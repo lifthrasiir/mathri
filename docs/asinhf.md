@@ -105,6 +105,34 @@ The errors are relative to the function, in `2^-24·|f(x)|`; a relative error `�
 
 Over all 2<sup>32</sup> words the largest errors are 1.53, 1.61 and 2.00 ulp for `asinhf`, `acoshf` and `atanhf` (against the binary64 libm). The `_p2` programs need FMA, and outside round-to-nearest they return `mathri_<f>_p0` instead, with no mode switch (`Mathri.Asinh.F32.P2.Inst.{asinhf,acoshf,atanhf}_p2_any`, through `Mathri.Registry.altModes32`). Without FMA their names run `mathri_<f>_p0`'s FMA-free variant.
 
+### Within 2<sup>6</sup> and 2<sup>16</sup> ulp
+
+`mathri_<f>_p6` and `mathri_<f>_p16` (`Mathri/Asinh/F32/Pn/Fn.lean`) drop the table and the two-word argument: everything is binary32 arithmetic with FMA, and the kernel is `logf_pN`'s table-free one ([log2f.md](log2f.md#within-26-and-216-ulp)) on a single binary32 `v ≥ 1/2`, with an exponent adjustment `n ∈ {0, 1}` for `log(2a)`:
+
+    ix = bits(v),  kk = (ix + 2^30 - OFF) >> 23
+    z  = value of (ix - kk·2^23 + 2^30),  f = z - 1             v = 2^(kk-128)·z, f exact
+    kf = value of (kk + 0x4b000000 + n) - (2^23 + 128)          = kk + n - 128, exact
+    ker(v, n) = fma(f, P(f), kf·C)  ≈ log(v·2^n)                 C = RN(log 2)
+
+`kf` is read off the word `kk + 0x4b000000 + n`, the binary32 `2^23 + kk + n`, which saves the integer-to-float conversion that the SPMD versions pay per lane. For finite `v ≥ 2^-126` the kernel is within `κ = 1.07(φ + 2^-21) + 2^-20` of `log(v·2^n)`, relatively (`ahKer_spec` in `Ker.lean`, the proof of `lp32Fast_spec` with the new `kf`), where `φ` is the fit of `P` (`LP32Inst`). With `a = |x|`:
+
+| | small arm | log arm | `log(2a)` arm |
+|---|---|---|---|
+| `asinhf` | `a < T`: `a + a³·Qs(a²)` | `a < 2^12`: `ker(a + √fma(a, a, 1), 0)` | `ker(a, 1)` |
+| `acoshf` | `x < 1 + T`: `√(2t)·(1 + t·R(t))`, `t = x - 1` exact | `x < 2^12`: `ker(x + √fma(x, x, -1), 0)` | `ker(x, 1)` |
+| `atanhf` | `a < T`: `a + a³·Qt(a²)` | `ker((1 + a)/(1 - a), 0)·1/2` | |
+
+The odd arms are `fma(a·t, Q(t), a)` with `t = RN(a²)`, and the `acoshf` arm `fma(s·t, R(t), s)` with `s = RN(√RN(t + t))`, so that the error stays relative near 0 and near `x = 1` (where `acosh` has a square-root singularity). Every arm runs, the ones an input does not take on `0` or `1` so that they raise no flag, and selects pick the result (no branch in the C). The fast paths take `2^-12 ≤ |x| < ∞`, `1 < x < ∞` and `2^-12 ≤ |x| < 1`; every other input runs `mathri_<f>_p0`.
+
+- `p6`: `P` of degree 6 (the polynomial of `logf_p6`, checked against a tighter `φ = 1/713449`), `T = 1/4`, `Qs` and `Qt` of degree 1 and `R` of degree 2.
+- `p16`: `P` of degree 2, `T = 2^-6`, and no polynomial in the small arms: `a` for `asinhf` and `atanhf`, `√(2t)` for `acoshf`.
+
+The coefficients are minimax fits for the relative error, rounded to binary32 ([`tools/synth_asinhf_pn32.py`](../tools/synth_asinhf_pn32.py), `Mathri/Asinh/F32/P6/Data.lean`, `P16/Data.lean`). The fits of the small arms are checked against series with exact rational coefficients, so that no function is evaluated near 0 by `interval`, which loses the relative error there to cancellation (`FitReal.lean`): `asinh` through `sinh` (`|p - arsinh a| ≤ |sinh p - a|`, since `sinh x - x` grows), with `sinh` to degree 9; `acosh` through `arcosh(1 + 2b²) = 2·arsinh b`; `atanh` through the series of `log(1 ± a)` to degree 16 (`Real.abs_log_sub_add_sum_range_le`). `ring` checks the identities between the polynomials and the series, `interval` the bounds of their differences.
+
+The log arms are within `κ·(1 + c/m) + c/m` of the function, relatively (`LogArm.lean`), with `c` the error of the argument in `log`: `2.7·2^-24` for `asinhf` and `acoshf`, whose argument `RN(a + RN(√RN(a² ± 1)))` is within `2.62·(2^-24 + 2^-50)` of its value, and `3.1·2^-24` for `atanhf` (`Arg.lean`); `m` is a lower bound of the function on the arm (`log w ≥ (w - 1)/w`). The small arms are within `(e₁ + e₂)/(1 - d - e₂)` (`Small.lean`, `small_comb`): `e₁ = 8·2^-24` for the rounding of the odd arm, `e₂` the fit and `d = 3/16` the distance of the polynomial to `a`; for `acoshf`, `(e₁ + e₂)/0.9` with `e₁ = 16·2^-24` (`p16`: `2·2^-24`) and `arcosh(1 + t) ≥ 0.9·√(2t)` for `t ≤ 1/4`. The obligations in `Pn/Spec.lean` take any data and the bounds of the tier, which `Inst.lean` checks with `norm_num`, with no axiom (`Mathri.Asinh.F32.P6.Inst`, `P16.Inst`).
+
+Over all 2<sup>32</sup> words (`tests/exhaustive_sinf.c`, the scalar and the x16 versions) the largest errors are 25.0, 7.5 and 24.0 ulp (`p6`) and 36336, 36331.5 and 36335 ulp (`p16`) for `asinhf`, `acoshf` and `atanhf`. Those of `p16` all come from the fit of `P` in the log arms; those of `p6` from the log arm of `asinhf` just above `1/4`, where the argument counts most, and from the fit of `Qt` for `atanhf`. Like `p2` they need FMA, return `mathri_<f>_p0` outside round-to-nearest (`…_p6_any`, `…_p16_any`), and without FMA their names run `mathri_<f>_p0`'s FMA-free variant. In throughput `p6` is 1.6–1.9 times as fast as `p2` in the SPMD versions and up to 25% faster in scalar, with about `p2`'s scalar latency; `p16` is a further 25–35% faster in the SPMD versions and 7–17% in scalar latency. Kernels of degree 3 to 5 gained about 10% or less each over `p6` and were not kept.
+
 ## Correct rounding
 
 The previous `mathri_<f>_cr` (`Mathri.Asinh.F32.Inst`, replaced by the [CellPoly](#cellpoly) program) is the same program with the hard cases of its TMD axiom as exceptions, keyed on the word of `|x|` for `asinhf` and `atanhf` and on the word of `x` for `acoshf`. The axioms `Mathri.TMD.asinhf_tmd`, `acoshf_tmd` and `atanhf_tmd` in [`Mathri/Asinh/F32/CR/TMD.lean`](../Mathri/Asinh/F32/CR/TMD.lean) take the margin `16·2^-53·|F|` around every input of the domain: the kernel bound, the same for the three. The domain is the words `0 … 0x7f7fffff` for `asinhf` (the finite `x ≥ +0`), `0x3f800000 … 0x7f7fffff` for `acoshf` and `0 … 0x3f7fffff` for `atanhf` (`+0 ≤ x < 1`). [`tools/tmd_asinhf.c`](../tools/tmd_asinhf.c) decided them with MPFR, with `F` enclosed at 128 bits by directed roundings and an input listed exactly when `RN(lo - b)` and `RN(hi + b)` differ, and found 55, 50 and 5 hard cases. The exceptions return the listed words; `HardOK` checks only that the words are finite binary32 values (`asinhf_hard`, `acoshf_hard`, `atanhf_hard`), and the axiom gives their values. The three promises are `asinhfG_cr`, `acoshfG_cr` and `atanhfG_cr` in `Spec.lean`, under `HypTMD`.

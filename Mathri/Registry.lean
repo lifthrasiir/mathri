@@ -123,6 +123,8 @@ public import Mathri.Asinh.F32.Inst
 public import Mathri.Asinh.F32.CR.CellPoly.Inst
 public import Mathri.Asinh.F32.P0.Inst
 public import Mathri.Asinh.F32.P2.Inst
+public import Mathri.Asinh.F32.P6.Inst
+public import Mathri.Asinh.F32.P16.Inst
 public import Mathri.Asinh.F64.Inst
 public import Mathri.Asinh.F64.P1.Inst
 public import Mathri.Asinh.F64.P26.Inst
@@ -395,19 +397,25 @@ def tanhf : Fam where
 
 def asinhf : Fam where
   F := Asinh.asinhf
-  ladder := [sole Asinh.ofAsinhf Asinh.F32.P2.Inst.asinhf_p2,
+  ladder := [sole Asinh.ofAsinhf Asinh.F32.P16.Inst.asinhf_p16,
+    sole Asinh.ofAsinhf Asinh.F32.P6.Inst.asinhf_p6,
+    sole Asinh.ofAsinhf Asinh.F32.P2.Inst.asinhf_p2,
     memN Asinh.ofAsinhf Asinh.F32.P0.Inst.asinhf_p0 Asinh.F32.P0.Inst.asinhf_p0NoFma,
     sole Asinh.ofAsinhfCR Asinh.F32.CR.CellPoly.Inst.asinhf_cr]
 
 def acoshf : Fam where
   F := Asinh.acoshf
-  ladder := [sole Asinh.ofAcoshf Asinh.F32.P2.Inst.acoshf_p2,
+  ladder := [sole Asinh.ofAcoshf Asinh.F32.P16.Inst.acoshf_p16,
+    sole Asinh.ofAcoshf Asinh.F32.P6.Inst.acoshf_p6,
+    sole Asinh.ofAcoshf Asinh.F32.P2.Inst.acoshf_p2,
     memN Asinh.ofAcoshf Asinh.F32.P0.Inst.acoshf_p0 Asinh.F32.P0.Inst.acoshf_p0NoFma,
     sole Asinh.ofAcoshfCR Asinh.F32.CR.CellPoly.Inst.acoshf_cr]
 
 def atanhf : Fam where
   F := Asinh.atanhf
-  ladder := [sole Asinh.ofAtanhf Asinh.F32.P2.Inst.atanhf_p2,
+  ladder := [sole Asinh.ofAtanhf Asinh.F32.P16.Inst.atanhf_p16,
+    sole Asinh.ofAtanhf Asinh.F32.P6.Inst.atanhf_p6,
+    sole Asinh.ofAtanhf Asinh.F32.P2.Inst.atanhf_p2,
     memN Asinh.ofAtanhf Asinh.F32.P0.Inst.atanhf_p0 Asinh.F32.P0.Inst.atanhf_p0NoFma,
     sole Asinh.ofAtanhfCR Asinh.F32.CR.CellPoly.Inst.atanhf_cr]
 
@@ -1257,12 +1265,30 @@ def altModes32 : List AltMode32 :=
    Asinh.altAsinhf Asinh.F32.P2.Inst.asinhf_p2 Asinh.F32.P0.Inst.asinhf_p0
      Asinh.F32.P0.Inst.asinhf_p0_any "Mathri.Asinh.F32.P0.Inst.asinhf_p0_any"
      Asinh.F32.P2.Inst.asinhf_p2_any "Mathri.Asinh.F32.P2.Inst.asinhf_p2_any",
+   Asinh.altAsinhf Asinh.F32.P6.Inst.asinhf_p6 Asinh.F32.P0.Inst.asinhf_p0
+     Asinh.F32.P0.Inst.asinhf_p0_any "Mathri.Asinh.F32.P0.Inst.asinhf_p0_any"
+     Asinh.F32.P6.Inst.asinhf_p6_any "Mathri.Asinh.F32.P6.Inst.asinhf_p6_any",
+   Asinh.altAsinhf Asinh.F32.P16.Inst.asinhf_p16 Asinh.F32.P0.Inst.asinhf_p0
+     Asinh.F32.P0.Inst.asinhf_p0_any "Mathri.Asinh.F32.P0.Inst.asinhf_p0_any"
+     Asinh.F32.P16.Inst.asinhf_p16_any "Mathri.Asinh.F32.P16.Inst.asinhf_p16_any",
    Asinh.altAcoshf Asinh.F32.P2.Inst.acoshf_p2 Asinh.F32.P0.Inst.acoshf_p0
      Asinh.F32.P0.Inst.acoshf_p0_any "Mathri.Asinh.F32.P0.Inst.acoshf_p0_any"
      Asinh.F32.P2.Inst.acoshf_p2_any "Mathri.Asinh.F32.P2.Inst.acoshf_p2_any",
+   Asinh.altAcoshf Asinh.F32.P6.Inst.acoshf_p6 Asinh.F32.P0.Inst.acoshf_p0
+     Asinh.F32.P0.Inst.acoshf_p0_any "Mathri.Asinh.F32.P0.Inst.acoshf_p0_any"
+     Asinh.F32.P6.Inst.acoshf_p6_any "Mathri.Asinh.F32.P6.Inst.acoshf_p6_any",
+   Asinh.altAcoshf Asinh.F32.P16.Inst.acoshf_p16 Asinh.F32.P0.Inst.acoshf_p0
+     Asinh.F32.P0.Inst.acoshf_p0_any "Mathri.Asinh.F32.P0.Inst.acoshf_p0_any"
+     Asinh.F32.P16.Inst.acoshf_p16_any "Mathri.Asinh.F32.P16.Inst.acoshf_p16_any",
    Asinh.altAtanhf Asinh.F32.P2.Inst.atanhf_p2 Asinh.F32.P0.Inst.atanhf_p0
      Asinh.F32.P0.Inst.atanhf_p0_any "Mathri.Asinh.F32.P0.Inst.atanhf_p0_any"
      Asinh.F32.P2.Inst.atanhf_p2_any "Mathri.Asinh.F32.P2.Inst.atanhf_p2_any",
+   Asinh.altAtanhf Asinh.F32.P6.Inst.atanhf_p6 Asinh.F32.P0.Inst.atanhf_p0
+     Asinh.F32.P0.Inst.atanhf_p0_any "Mathri.Asinh.F32.P0.Inst.atanhf_p0_any"
+     Asinh.F32.P6.Inst.atanhf_p6_any "Mathri.Asinh.F32.P6.Inst.atanhf_p6_any",
+   Asinh.altAtanhf Asinh.F32.P16.Inst.atanhf_p16 Asinh.F32.P0.Inst.atanhf_p0
+     Asinh.F32.P0.Inst.atanhf_p0_any "Mathri.Asinh.F32.P0.Inst.atanhf_p0_any"
+     Asinh.F32.P16.Inst.atanhf_p16_any "Mathri.Asinh.F32.P16.Inst.atanhf_p16_any",
    Atan.altAsinf Atan.F32.P1.Inst.asinf_p1 Atan.F32.Inst.asinf_p0w Atan.F32.Inst.asinf_p0w_any
      "Mathri.Atan.F32.Inst.asinf_p0w_any" asinf_p1_any "Mathri.Registry.asinf_p1_any",
    Atan.altAsinf Atan.F32.P6.Inst.asinf_p6 Atan.F32.Inst.asinf_p0w Atan.F32.Inst.asinf_p0w_any
