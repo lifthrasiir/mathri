@@ -472,6 +472,8 @@ public import Mathri.Exp.F32.CR.Tiny
 public import Mathri.Exp.F32.Fn
 public import Mathri.Exp.F32.Inst
 public import Mathri.Exp.F32.Kernel
+public import Mathri.Exp.F32.NoFma.PnFn
+public import Mathri.Exp.F32.NoFma.PnRed
 public import Mathri.Exp.F32.P0.Fn
 public import Mathri.Exp.F32.P0.Gen
 public import Mathri.Exp.F32.P0.NoFma
@@ -485,8 +487,12 @@ public import Mathri.Exp.F32.P1.Poly
 public import Mathri.Exp.F32.P1.Red
 public import Mathri.Exp.F32.P16.Cert
 public import Mathri.Exp.F32.P16.Gen
+public import Mathri.Exp.F32.P16.NoFma
+public import Mathri.Exp.F32.P16.NoFma.Cert
 public import Mathri.Exp.F32.P6.Cert
 public import Mathri.Exp.F32.P6.Gen
+public import Mathri.Exp.F32.P6.NoFma
+public import Mathri.Exp.F32.P6.NoFma.Cert
 public import Mathri.Exp.F32.PnFn
 public import Mathri.Exp.F32.PnRed
 public import Mathri.Exp.F32.Red
@@ -540,6 +546,7 @@ public import Mathri.Exp2.F32.Err
 public import Mathri.Exp2.F32.Fn
 public import Mathri.Exp2.F32.Inst
 public import Mathri.Exp2.F32.Kernel
+public import Mathri.Exp2.F32.NoFma.PnPoly
 public import Mathri.Exp2.F32.P0.Core
 public import Mathri.Exp2.F32.P0.Err
 public import Mathri.Exp2.F32.P0.Fn
@@ -559,8 +566,12 @@ public import Mathri.Exp2.F32.P1.Poly
 public import Mathri.Exp2.F32.P1.Red
 public import Mathri.Exp2.F32.P16.Cert
 public import Mathri.Exp2.F32.P16.Gen
+public import Mathri.Exp2.F32.P16.NoFma
+public import Mathri.Exp2.F32.P16.NoFma.Cert
 public import Mathri.Exp2.F32.P6.Cert
 public import Mathri.Exp2.F32.P6.Gen
+public import Mathri.Exp2.F32.P6.NoFma
+public import Mathri.Exp2.F32.P6.NoFma.Cert
 public import Mathri.Exp2.F32.PnFn
 public import Mathri.Exp2.F32.PnPoly
 public import Mathri.Exp2.F32.PnRed
