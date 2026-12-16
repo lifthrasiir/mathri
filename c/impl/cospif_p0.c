@@ -14,13 +14,24 @@ MATHRI_IMPL_ALT float mathri_impl_cospif_p0(float x) {
   __asm__("" : "+r"(k_f32));
   const float kf0 = k_f32[0];
   const float kf1 = k_f32[1];
+  static const double k_f64_tab[8] = {0x1p-60, 0x1p-53, 0x1.03c1705264214p-26, -0x1.3bd3cc9bb44c3p-12, 0x1.9f9c21837d338p-29, -0x1.a51a662515056p-14, 0x1.8p52, 0x1p7};
+  const double *k_f64 = k_f64_tab;
+  __asm__("" : "+r"(k_f64));
+  const double kd0 = k_f64[0];
+  const double kd1 = k_f64[1];
+  const double kd2 = k_f64[2];
+  const double kd3 = k_f64[3];
+  const double kd4 = k_f64[4];
+  const double kd5 = k_f64[5];
+  const double kd6 = k_f64[6];
+  const double kd7 = k_f64[7];
   const uint32_t v0 = mathri_bits(x);
   const uint32_t v1 = v0 & 0x7fffffff;
   if (v1 < 0x7f800000) {
     if (mathri_float(mathri_bits(x) & 0x7fffffff) < kf0) {
-      const double v2 = (double)mathri_float(mathri_bits(x) & 0x7fffffff) * 0x1p7;
-      const double v3 = v2 + 0x1.8p52;
-      const double v4 = v2 - (v3 - 0x1.8p52);
+      const double v2 = (double)mathri_float(mathri_bits(x) & 0x7fffffff) * kd7;
+      const double v3 = v2 + kd6;
+      const double v4 = v2 - (v3 - kd6);
       double v26;
       if (0x1p-1 < v4) {
         v26 = v3 + 0x1p0;
@@ -34,7 +45,7 @@ MATHRI_IMPL_ALT float mathri_impl_cospif_p0(float x) {
         v26 = v25;
       }
       const double v5 = v26;
-      const double v6 = v2 - (v5 - 0x1.8p52);
+      const double v6 = v2 - (v5 - kd6);
       const uint32_t v7 = (uint32_t)mathri_bits64(v5);
       const double v18 = v6;
       const uint32_t v19 = v7 + 64;
@@ -42,10 +53,10 @@ MATHRI_IMPL_ALT float mathri_impl_cospif_p0(float x) {
       const double v22 = mathri_double(mathri_tab_b18a7adc[v19 & 0xff]);
       const double v23 = v18 * v18;
       const double v24 = v22 * v18;
-      const double v20 = __builtin_fma(v21 * v23, __builtin_fma(0x1.03c1705264214p-26, v23, -0x1.3bd3cc9bb44c3p-12), v21) + __builtin_fma(v24 * v23, __builtin_fma(0x1.9f9c21837d338p-29, v23, -0x1.a51a662515056p-14), v24);
+      const double v20 = __builtin_fma(v21 * v23, __builtin_fma(kd2, v23, kd3), v21) + __builtin_fma(v24 * v23, __builtin_fma(kd4, v23, kd5), v24);
       const double v8 = mathri_bits64(v20) == UINT64_C(0x8000000000000000) ? 0.0 : v20;
       const double v9 = mathri_opq64(0x1p0);
-      if (v9 - 0x1p-60 < v9 + 0x1p-53) {
+      if (v9 - kd0 < v9 + kd1) {
         const uint64_t v10 = mathri_bits64(v8);
         const uint64_t v11 = v10 & UINT64_C(0x7fffffffffffffff);
         const uint64_t v12 = v11 >> 52;
@@ -80,13 +91,24 @@ MATHRI_IMPL_ALT float mathri_impl_cospif_p0(float x) {
   __asm__("" : "+r"(k_f32));
   const float kf0 = k_f32[0];
   const float kf1 = k_f32[1];
+  static const double k_f64_tab[8] = {0x1p-60, 0x1p-53, -0x1.a51a662515056p-14, 0x1.9f9c21837d338p-29, -0x1.3bd3cc9bb44c3p-12, 0x1.03c1705264214p-26, 0x1.8p52, 0x1p7};
+  const double *k_f64 = k_f64_tab;
+  __asm__("" : "+r"(k_f64));
+  const double kd0 = k_f64[0];
+  const double kd1 = k_f64[1];
+  const double kd2 = k_f64[2];
+  const double kd3 = k_f64[3];
+  const double kd4 = k_f64[4];
+  const double kd5 = k_f64[5];
+  const double kd6 = k_f64[6];
+  const double kd7 = k_f64[7];
   const uint32_t v0 = mathri_bits(x);
   const uint32_t v1 = v0 & 0x7fffffff;
   if (v1 < 0x7f800000) {
     if (mathri_float(mathri_bits(x) & 0x7fffffff) < kf0) {
-      const double v2 = (double)mathri_float(mathri_bits(x) & 0x7fffffff) * 0x1p7;
-      const double v3 = v2 + 0x1.8p52;
-      const double v4 = v2 - (v3 - 0x1.8p52);
+      const double v2 = (double)mathri_float(mathri_bits(x) & 0x7fffffff) * kd7;
+      const double v3 = v2 + kd6;
+      const double v4 = v2 - (v3 - kd6);
       double v28;
       if (0x1p-1 < v4) {
         v28 = v3 + 0x1p0;
@@ -100,7 +122,7 @@ MATHRI_IMPL_ALT float mathri_impl_cospif_p0(float x) {
         v28 = v27;
       }
       const double v5 = v28;
-      const double v6 = v2 - (v5 - 0x1.8p52);
+      const double v6 = v2 - (v5 - kd6);
       const uint32_t v7 = (uint32_t)mathri_bits64(v5);
       const double v18 = v6;
       const uint32_t v19 = v7 + 64;
@@ -108,12 +130,12 @@ MATHRI_IMPL_ALT float mathri_impl_cospif_p0(float x) {
       const double v22 = mathri_double(mathri_tab_b18a7adc[v19 & 0xff]);
       const double v23 = v18 * v18;
       const double v24 = v22 * v18;
-      const double v25 = -0x1.3bd3cc9bb44c3p-12 + 0x1.03c1705264214p-26 * v23;
-      const double v26 = -0x1.a51a662515056p-14 + 0x1.9f9c21837d338p-29 * v23;
+      const double v25 = kd4 + kd5 * v23;
+      const double v26 = kd2 + kd3 * v23;
       const double v20 = v21 + v21 * v23 * v25 + (v24 + v24 * v23 * v26);
       const double v8 = mathri_bits64(v20) == UINT64_C(0x8000000000000000) ? 0.0 : v20;
       const double v9 = mathri_opq64(0x1p0);
-      if (v9 - 0x1p-60 < v9 + 0x1p-53) {
+      if (v9 - kd0 < v9 + kd1) {
         const uint64_t v10 = mathri_bits64(v8);
         const uint64_t v11 = v10 & UINT64_C(0x7fffffffffffffff);
         const uint64_t v12 = v11 >> 52;

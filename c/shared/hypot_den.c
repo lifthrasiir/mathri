@@ -3,12 +3,16 @@
 
 MATHRI_HIDDEN __attribute__((noinline, cold)) double mathri_hypot_den(uint64_t p0, uint64_t p1) {
   MATHRI_FP_EXCEPT
+  static const double k_f64_tab[1] = {0x1p52};
+  const double *k_f64 = k_f64_tab;
+  __asm__("" : "+r"(k_f64));
+  const double kd0 = k_f64[0];
   const double v0 = (double)mathri_i64(p0);
   const double v1 = (double)mathri_i64(p1);
   const double v2 = mathri_sqrt(v0 * v0 + v1 * v1);
   uint64_t v5;
-  if (v2 < 0x1p52) {
-    v5 = mathri_bits64(v2 + 0x1p52) - UINT64_C(0x4330000000000000);
+  if (v2 < kd0) {
+    v5 = mathri_bits64(v2 + kd0) - UINT64_C(0x4330000000000000);
   } else {
     v5 = mathri_bits64(v2) - UINT64_C(0x4320000000000000);
   }

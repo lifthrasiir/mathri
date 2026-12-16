@@ -7,13 +7,18 @@ MATHRI_RM_RETRY2(MATHRI_IMPL, float, mathri_impl_hypotf_p20)
 MATHRI_IMPL float mathri_impl_hypotf_p20(float x, float y) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_hypotf_p20, x, y);
+  static const double k_f64_tab[2] = {0x1.ebbep-1, 0x1.976p-2};
+  const double *k_f64 = k_f64_tab;
+  __asm__("" : "+r"(k_f64));
+  const double kd0 = k_f64[0];
+  const double kd1 = k_f64[1];
   const uint32_t v0 = mathri_bits(x) & 0x7fffffff;
   const uint32_t v1 = mathri_bits(y) & 0x7fffffff;
   if (((v0 + 0x800000) | (v1 + 0x800000)) < 0x80000000) {
     const float v3 = mathri_float(mathri_bits(x) & 0x7fffffff);
     const float v4 = mathri_float(mathri_bits(y) & 0x7fffffff);
     const int v5 = v3 < v4;
-    const float v2 = (float)(0x1.ebbep-1 * (double)(v5 ? v4 : v3) + 0x1.976p-2 * (double)(v5 ? v3 : v4));
+    const float v2 = (float)(kd0 * (double)(v5 ? v4 : v3) + kd1 * (double)(v5 ? v3 : v4));
     mathri_flag_underflow_f(v2);
     return v2;
   } else {

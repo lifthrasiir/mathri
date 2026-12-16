@@ -460,6 +460,11 @@ static __attribute__((unused)) uint64_t mathri_pow_exact(const char *mathri_fn, 
 
 MATHRI_HIDDEN __attribute__((noinline, cold)) uint64_t mathri_pow_accurate(const char *mathri_fn, uint64_t p0, uint64_t p1, uint64_t p2, double p3) {
   MATHRI_FP_EXCEPT
+  static const double k_f64_tab[2] = {0x1p1023, 0x0.0000000000001p-1022};
+  const double *k_f64 = k_f64_tab;
+  __asm__("" : "+r"(k_f64));
+  const double kd0 = k_f64[0];
+  const double kd1 = k_f64[1];
   const uint64_t v4 = mathri_pow_accurate_word(p1 >> 52, (p1 & UINT64_C(0xfffffffffffff)) | UINT64_C(0x10000000000000), p0);
   const uint64_t v0 = v4;
   uint64_t v3;
@@ -471,11 +476,11 @@ MATHRI_HIDDEN __attribute__((noinline, cold)) uint64_t mathri_pow_accurate(const
   }
   const uint64_t v1 = v3;
   if (UINT64_C(0x7fefffffffffffff) < v1) {
-    mathri_flag_overflow_d(0x1p1023);
+    mathri_flag_overflow_d(kd0);
     return v1;
   } else {
     if (v1 < UINT64_C(0x10000000000001)) {
-      mathri_flag_underflow_d(0x0.0000000000001p-1022);
+      mathri_flag_underflow_d(kd1);
       return v1;
     } else {
       return v1;
