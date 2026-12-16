@@ -63,6 +63,8 @@ On an AMD Zen 5, as in [log2f.md](log2f.md#without-fma) (latency / throughput in
 | `mathri_logf_p1` with FMA | 7.93 / 1.37 | 11.5 / 0.93 | 14.4 / 0.79 | 19.1 / 0.86 |
 | libm `logf` | 49.0 / 36.2 | | | |
 
+`mathri_logf_p6` and `mathri_logf_p16` are `mathri_log2f_p6` and `_p16`'s table-free programs in base `e` ([log2f.md](log2f.md#within-26-and-216-ulp)), with their own coefficients (`PE` in `Mathri/Log2/F32/P6/Data.lean`, `P16/Data.lean`) and `C = RN(log 2)`, so that `kc = RN(k·C)` (within `1.6u·|k|·log 2`): within 2<sup>6</sup> and 2<sup>16</sup> ulp with no axiom (`Mathri.Log.lp32Fn_log`). The largest errors over all 2<sup>32</sup> words are 19.8 ulp and 42195 ulp. Outside round-to-nearest they return `mathri_logf_p0`, as `p1` does; they need FMA.
+
 ## Correct rounding
 
 `mathri_logf_cr` is one program for every rounding mode, with no rounding-mode guard ([cellpoly.md](cellpoly.md), [log2f.md](log2f.md#correct-rounding)), correctly rounded under the one axiom `Mathri.TMD.logf_cell`. Its kernel is the CellPoly kernel of `log2f`, with its own coefficients, times `LN2`. The product is rounded in the caller's mode, and so is the final conversion ([`tools/cellpoly/generated/logf.c`](../tools/cellpoly/generated/logf.c)):

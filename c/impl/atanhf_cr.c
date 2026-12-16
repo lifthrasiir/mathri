@@ -6,21 +6,34 @@
    In the directed rounding modes: correctly rounded in that mode, by the same program without the rounding-mode guard, Lean: Mathri.Asinh.F32.CR.CellPoly.Inst.atanhf_spec */
 MATHRI_IMPL float mathri_impl_atanhf_cr(float x) {
   MATHRI_FP_EXCEPT
+  static const double k_f64_tab[10] = {0x1.0000004p0, 0x1.62e42fefa3ap-1, -0x1.0ca86c3898dp-49, -0x1.0000000000001p-1, 0x1.55555556b3372p-2, -0x1.000004682b1f2p-2, 0x1.99a3e0a822708p-3, -0x1.5a75174390203p-3, 0x1.07a5127a8265ap-2, 0x1.ff8p9};
+  const double *k_f64 = k_f64_tab;
+  __asm__("" : "+r"(k_f64));
+  const double kd0 = k_f64[0];
+  const double kd1 = k_f64[1];
+  const double kd2 = k_f64[2];
+  const double kd3 = k_f64[3];
+  const double kd4 = k_f64[4];
+  const double kd5 = k_f64[5];
+  const double kd6 = k_f64[6];
+  const double kd7 = k_f64[7];
+  const double kd8 = k_f64[8];
+  const double kd9 = k_f64[9];
   const uint32_t v0 = mathri_bits(x);
   const uint32_t v1 = v0 & 0x7fffffff;
   if (v1 < 0x39800000) {
-    return (float)((double)x * 0x1.0000004p0);
+    return (float)((double)x * kd0);
   } else {
     if (v1 < 0x3f800000) {
       const double v3 = (double)mathri_float(v1);
       const double v4 = (v3 + v3) / (0x1p0 - v3);
       const uint64_t v5 = mathri_bits64(0x1p0 + v4);
       const double v6 = (v4 - (mathri_double(v5 & UINT64_C(0xffffe00000000000)) - 0x1p0)) * mathri_double((2046 - (v5 >> 52)) << 52) * mathri_double(mathri_tab_8e6e4252[(uint32_t)(v5 >> 45) & 127]);
-      const double v7 = (double)mathri_i64(v5 >> 52) - 0x1.ff8p9;
+      const double v7 = (double)mathri_i64(v5 >> 52) - kd9;
       const double v8 = v6;
       const double v9 = v8 * v8;
       const double v10 = v9 * v9;
-      const double v2 = (v7 * 0x1.62e42fefa3ap-1 + mathri_double(mathri_tab_9029cd97[(uint32_t)(v5 >> 45) & 127]) + (v7 * (-0x1.0ca86c3898dp-49) + mathri_double(mathri_tab_eca2c45c[(uint32_t)(v5 >> 45) & 127]) + (v6 + v9 * (-0x1.0000000000001p-1 + v8 * 0x1.55555556b3372p-2 + v9 * (-0x1.000004682b1f2p-2 + v8 * 0x1.99a3e0a822708p-3) + v10 * (-0x1.5a75174390203p-3 + v8 * 0x1.07a5127a8265ap-2))))) * 0x1p-1;
+      const double v2 = (v7 * kd1 + mathri_double(mathri_tab_9029cd97[(uint32_t)(v5 >> 45) & 127]) + (v7 * kd2 + mathri_double(mathri_tab_eca2c45c[(uint32_t)(v5 >> 45) & 127]) + (v6 + v9 * (kd3 + v8 * kd4 + v9 * (kd5 + v8 * kd6) + v10 * (kd7 + v8 * kd8))))) * 0x1p-1;
       return (float)(v1 < v0 ? -v2 : v2);
     } else {
       if (v1 == 0x3f800000) {

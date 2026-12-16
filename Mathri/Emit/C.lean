@@ -41,8 +41,8 @@ printed for every target otherwise. Each function and table records what it call
 Lets become `const` locals, and a let whose variable no printed code reads is dropped (the body is
 printed first, so a chain of dead lets goes as a whole). A table becomes a `static const` array
 of the file, one per distinct table, its entries in the narrowest unsigned type that holds them
-(`table`); the pool of binary32 constants that are not cheap to write in place is a `static const`
-array at the top of the function (`f32K`). A conditional in tail position becomes `if`/`else` with a `return` in
+(`table`); the pools of binary32 and binary64 constants that are not cheap to write in place are
+`static const` arrays at the top of the function (`f32K`, `f64K`). A conditional in tail position becomes `if`/`else` with a `return` in
 each arm; elsewhere it is `?:` when its arms are names, literals or calls of one argument, and
 otherwise `if`/`else` assigning a local, so that only the arm taken does its work (every node is pure, so the choice
 changes the work done, not the result).
@@ -186,6 +186,8 @@ structure St where
   md : Std.HashSet String := {}
   /-- The scalar printer's pool of binary32 constants of the function: their literals (`f32K`). -/
   sk : Array String := #[]
+  /-- The scalar printer's pool of binary64 constants of the function: their literals (`f64K`). -/
+  dk : Array String := #[]
 
 abbrev M := StateT St (Except String)
 
@@ -276,16 +278,38 @@ def f32K (w : Nat) : M String := do
   if i == st.sk.size then set { st with sk := st.sk.push x }
   return s!"kf{i}"
 
-/-- The declarations of a function's pool of binary32 constants: a `static const` array read
+/-- Whether a binary64 constant costs one instruction where it is written: `0` (AArch64 `movi`), or
+a value of AArch64 `fmov`'s immediates `±(16 + m)/16 · 2^e`, `0 ≤ m < 16`, `-3 ≤ e ≤ 4`. Any other
+is built in a general register (up to four `mov`/`movk`) and moved over, so the printer reads it from
+the function's pool instead (`f64K`). -/
+def f64Cheap (w : Nat) : Bool :=
+  let e := (w >>> 52) % 2048
+  w == 0 || (w % 2 ^ 48 == 0 && 1020 ≤ e && e ≤ 1027)
+
+/-- A binary64 constant: its literal where that is cheap (`f64Cheap`), and otherwise an entry of
+the function's pool, `kd<i>`, which holds the same literal (see `skPool`). -/
+def f64K (w : Nat) : M String := do
+  let x ← liftM (m := Except String) (f64Lit w)
+  if f64Cheap w then return x
+  let st ← get
+  let i := (st.dk.findIdx? (· == x)).getD st.dk.size
+  if i == st.dk.size then set { st with dk := st.dk.push x }
+  return s!"kd{i}"
+
+/-- The declarations of a function's pools of binary32 and binary64 constants: `static const` arrays read
 through a pointer the compiler cannot see through (an empty `asm` produces it), so that a constant
 costs one load rather than a sequence of moves through a general register. Every entry is read
-into its local `kf<i>` on entry: loads that run on every path leave the compiler free to compute
+into its local `kf<i>` (`kd<i>`) on entry: loads that run on every path leave the compiler free to compute
 both arms of a conditional and select, which a load through the pointer in one arm would not. -/
-def skPool (sk : Array String) : Array String :=
-  if sk.isEmpty then #[] else
+def skPool (sk : Array String) (dk : Array String := #[]) : Array String :=
+  (if sk.isEmpty then #[] else
     #[s!"static const float k_f32_tab[{sk.size}] = \{{", ".intercalate sk.toList}};",
       "const float *k_f32 = k_f32_tab;", "__asm__(\"\" : \"+r\"(k_f32));"] ++
-      (List.range sk.size).toArray.map fun i => s!"const float kf{i} = k_f32[{i}];"
+      (List.range sk.size).toArray.map fun i => s!"const float kf{i} = k_f32[{i}];") ++
+  (if dk.isEmpty then #[] else
+    #[s!"static const double k_f64_tab[{dk.size}] = \{{", ".intercalate dk.toList}};",
+      "const double *k_f64 = k_f64_tab;", "__asm__(\"\" : \"+r\"(k_f64));"] ++
+      (List.range dk.size).toArray.map fun i => s!"const double kd{i} = k_f64[{i}];")
 
 /-! ## Printed expressions
 
@@ -552,7 +576,7 @@ def funDef (ps : List Ty) (t : Ty) (name : String) (hint : Inline) (fails fma : 
     for (ty, j) in t.leaves.zip (List.range t.leaves.length) do fields := fields.push s!"{← tyM ty} r{j};"
     struct_ := s!"struct {cname}_r \{ {" ".intercalate fields.toList} };\n"
   let ps' := if params.isEmpty then "void" else ", ".intercalate params.toList
-  let body' := #["MATHRI_FP_EXCEPT"] ++ skPool st'.sk ++ voids ++ lines
+  let body' := #["MATHRI_FP_EXCEPT"] ++ skPool st'.sk st'.dk ++ voids ++ lines
   addFun { name, hint, struct_, proto := s!"{rty} {cname}({ps'})",
            body := " {\n" ++ "\n".intercalate (indent body').toList ++ "\n}\n", fma, refs := st'.refs }
   noteRef name
@@ -568,7 +592,7 @@ def exprE (mode : Mode) {Γ : List Ty} {t : Ty} : Exp Γ t → List (List CE) �
     return (#[], vs)
   | .f32 w, _ => return (#[], [{ s := ← f32K w }])
   | @Exp.word _ n w, _ => return (#[], [← liftM (m := Except String) (wordCE n w)])
-  | .f64 w, _ => return (#[], [{ s := ← liftM (m := Except String) (f64Lit w) }])
+  | .f64 w, _ => return (#[], [{ s := ← f64K w }])
   | .add a b, ns | .add64 a b, ns => do
     let (s1, a) ← exprE none a ns
     let a ← one a
@@ -1497,7 +1521,7 @@ def defn {Γ : List Ty} {t : Ty} (rty name : String) (ps : List String) (body : 
   let (lines, st) ← (tail body (names.reverse.map ([·])) m).run { funs }
   let conv := if intArg then ps.getLast?.toList.map fun n => s!"const uint64_t {n}_u = (uint64_t){n};"
     else []
-  let lines := skPool st.sk ++ conv.toArray ++ lines
+  let lines := skPool st.sk st.dk ++ conv.toArray ++ lines
   -- an interval version that can fail: only of a float and an integer (`MATHRI_RM_RETRYRNI2`)
   if rty != aty && body.hasFail && !intArg then throw s!"{name}: an interval version that can fail"
   return (⟨newFuns st.funs funs.size,

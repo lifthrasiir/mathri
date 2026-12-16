@@ -6,6 +6,18 @@
    In the directed rounding modes: correctly rounded in that mode, by the same program without the rounding-mode guard, Lean: Mathri.Asinh.F32.CR.CellPoly.Inst.acoshf_spec */
 MATHRI_IMPL float mathri_impl_acoshf_cr(float x) {
   MATHRI_FP_EXCEPT
+  static const double k_f64_tab[9] = {0x1.62e42fefa3ap-1, -0x1.0ca86c3898dp-49, -0x1.000000000073ep-1, 0x1.5555555987fbap-2, -0x1.000006ea8a331p-2, 0x1.99a3ef0fe452p-3, -0x1.58db5e4a1dabp-3, 0x1.92c1a38eb0ad6p-3, 0x1.ff8p9};
+  const double *k_f64 = k_f64_tab;
+  __asm__("" : "+r"(k_f64));
+  const double kd0 = k_f64[0];
+  const double kd1 = k_f64[1];
+  const double kd2 = k_f64[2];
+  const double kd3 = k_f64[3];
+  const double kd4 = k_f64[4];
+  const double kd5 = k_f64[5];
+  const double kd6 = k_f64[6];
+  const double kd7 = k_f64[7];
+  const double kd8 = k_f64[8];
   const uint32_t v0 = mathri_bits(x);
   const uint32_t v1 = v0;
   if (v1 - 0x3f800001 < 0x3fffffff) {
@@ -17,11 +29,11 @@ MATHRI_IMPL float mathri_impl_acoshf_cr(float x) {
       const double v4 = v3 - 0x1p0 + mathri_sqrt((v3 - 0x1p0) * (v3 - 0x1p0 + 0x1p1));
       const uint64_t v5 = mathri_bits64(0x1p0 + v4);
       const double v6 = (v4 - (mathri_double(v5 & UINT64_C(0xffffe00000000000)) - 0x1p0)) * mathri_double((2046 - (v5 >> 52)) << 52) * mathri_double(mathri_tab_8e6e4252[(uint32_t)(v5 >> 45) & 127]);
-      const double v7 = (double)mathri_i64(v5 >> 52) - 0x1.ff8p9;
+      const double v7 = (double)mathri_i64(v5 >> 52) - kd8;
       const double v8 = v6;
       const double v9 = v8 * v8;
       const double v10 = v9 * v9;
-      return (float)(v7 * 0x1.62e42fefa3ap-1 + mathri_double(mathri_tab_9029cd97[(uint32_t)(v5 >> 45) & 127]) + (v7 * (-0x1.0ca86c3898dp-49) + mathri_double(mathri_tab_eca2c45c[(uint32_t)(v5 >> 45) & 127]) + (v6 + v9 * (-0x1.000000000073ep-1 + v8 * 0x1.5555555987fbap-2 + v9 * (-0x1.000006ea8a331p-2 + v8 * 0x1.99a3ef0fe452p-3) + v10 * (-0x1.58db5e4a1dabp-3 + v8 * 0x1.92c1a38eb0ad6p-3)))));
+      return (float)(v7 * kd0 + mathri_double(mathri_tab_9029cd97[(uint32_t)(v5 >> 45) & 127]) + (v7 * kd1 + mathri_double(mathri_tab_eca2c45c[(uint32_t)(v5 >> 45) & 127]) + (v6 + v9 * (kd2 + v8 * kd3 + v9 * (kd4 + v8 * kd5) + v10 * (kd6 + v8 * kd7)))));
     }
   } else {
     if (v1 == 0x3f800000) {

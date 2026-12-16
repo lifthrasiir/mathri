@@ -22,6 +22,15 @@ MATHRI_IMPL float mathri_impl_exp2f_p1(float x) {
   const float kf6 = k_f32[6];
   const float kf7 = k_f32[7];
   const float kf8 = k_f32[8];
+  static const double k_f64_tab[6] = {0x1.62e42fefa39efp-1, 0x1.ebfbdff82c58fp-3, 0x1.c6b08d704a0cp-5, 0x1.3b2ab6fba4e77p-7, 0x1.5d87fe78a6731p-10, 0x1.8p46};
+  const double *k_f64 = k_f64_tab;
+  __asm__("" : "+r"(k_f64));
+  const double kd0 = k_f64[0];
+  const double kd1 = k_f64[1];
+  const double kd2 = k_f64[2];
+  const double kd3 = k_f64[3];
+  const double kd4 = k_f64[4];
+  const double kd5 = k_f64[5];
   if ((mathri_bits(x) & 0x7fffffff) < 0x42fc0000) {
     const float v0 = x + kf6;
     const float v1 = x - (v0 - kf6);
@@ -36,11 +45,11 @@ MATHRI_IMPL float mathri_impl_exp2f_p1(float x) {
           return 0.0f;
         } else {
           const double v4 = (double)x;
-          const double v5 = v4 + 0x1.8p46;
-          const double v6 = v4 - (v5 - 0x1.8p46);
+          const double v5 = v4 + kd5;
+          const double v6 = v4 - (v5 - kd5);
           const uint64_t v7 = mathri_bits64(v5);
           const double v8 = mathri_double(mathri_tab_15f6866a[v7 & 63]) * mathri_double(((v7 >> 6) << 52) + UINT64_C(0x3ff0000000000000));
-          const double v9 = v6 * (0x1.62e42fefa39efp-1 + v6 * (0x1.ebfbdff82c58fp-3 + v6 * (0x1.c6b08d704a0cp-5 + v6 * (0x1.3b2ab6fba4e77p-7 + v6 * 0x1.5d87fe78a6731p-10))));
+          const double v9 = v6 * (kd0 + v6 * (kd1 + v6 * (kd2 + v6 * (kd3 + v6 * kd4))));
           return (float)(v8 + v8 * v9);
         }
       } else {
@@ -295,21 +304,4 @@ MATHRI_THUNK32(exp2f, p2, exp2f_p1)
 MATHRI_THUNK32(exp2f, p3, exp2f_p1)
 MATHRI_THUNK32(exp2f, p4, exp2f_p1)
 MATHRI_THUNK32(exp2f, p5, exp2f_p1)
-MATHRI_THUNK32(exp2f, p6, exp2f_p1)
-MATHRI_THUNK32(exp2f, p7, exp2f_p1)
-MATHRI_THUNK32(exp2f, p8, exp2f_p1)
-MATHRI_THUNK32(exp2f, p9, exp2f_p1)
-MATHRI_THUNK32(exp2f, p10, exp2f_p1)
-MATHRI_THUNK32(exp2f, p11, exp2f_p1)
-MATHRI_THUNK32(exp2f, p12, exp2f_p1)
-MATHRI_THUNK32(exp2f, p13, exp2f_p1)
-MATHRI_THUNK32(exp2f, p14, exp2f_p1)
-MATHRI_THUNK32(exp2f, p15, exp2f_p1)
-MATHRI_THUNK32(exp2f, p16, exp2f_p1)
-MATHRI_THUNK32(exp2f, p17, exp2f_p1)
-MATHRI_THUNK32(exp2f, p18, exp2f_p1)
-MATHRI_THUNK32(exp2f, p19, exp2f_p1)
-MATHRI_THUNK32(exp2f, p20, exp2f_p1)
-MATHRI_THUNK32(exp2f, p21, exp2f_p1)
-MATHRI_THUNK32(exp2f, p22, exp2f_p1)
 #endif
