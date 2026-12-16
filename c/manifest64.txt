@@ -68,10 +68,16 @@ mathri_cosh_cr cr any
 mathri_tanh_p2 2 fma
 mathri_tanh_p0 0 any
 mathri_tanh_cr cr any
+mathri_asinh_p26 26 fma
+mathri_asinh_p1 1 fma
 mathri_asinh_p0 0 fma
 mathri_asinh_cr cr any
+mathri_acosh_p26 26 fma
+mathri_acosh_p1 1 fma
 mathri_acosh_p0 0 fma
 mathri_acosh_cr cr any
+mathri_atanh_p26 26 fma
+mathri_atanh_p1 1 fma
 mathri_atanh_p0 0 fma
 mathri_atanh_cr cr any
 mathri_exp2_in in any

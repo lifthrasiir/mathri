@@ -121,6 +121,8 @@ public import Mathri.Asinh.F32.CR.CellPoly.Inst
 public import Mathri.Asinh.F32.P0.Inst
 public import Mathri.Asinh.F32.P2.Inst
 public import Mathri.Asinh.F64.Inst
+public import Mathri.Asinh.F64.P1.Inst
+public import Mathri.Asinh.F64.P26.Inst
 public import Mathri.Asinh.F64.CR.Inst
 public import Mathri.Asinh.F64.IN.Inst
 public import Mathri.Asinh.Promise
@@ -571,17 +573,23 @@ def tanh : Fam where
 
 def asinh : Fam where
   F := Asinh.asinh
-  ladder := [sole Asinh.ofAsinh Asinh.F64.Inst.asinh_p0,
+  ladder := [sole Asinh.ofAsinh Asinh.F64.P26.Inst.asinh_p26,
+    sole Asinh.ofAsinh Asinh.F64.P1.Inst.asinh_p1,
+    sole Asinh.ofAsinh Asinh.F64.Inst.asinh_p0,
     mem Asinh.ofAsinhCR NoFma.forAsinhCR Asinh.F64.CR.Inst.asinh_cr]
 
 def acosh : Fam where
   F := Asinh.acosh
-  ladder := [sole Asinh.ofAcosh Asinh.F64.Inst.acosh_p0,
+  ladder := [sole Asinh.ofAcosh Asinh.F64.P26.Inst.acosh_p26,
+    sole Asinh.ofAcosh Asinh.F64.P1.Inst.acosh_p1,
+    sole Asinh.ofAcosh Asinh.F64.Inst.acosh_p0,
     mem Asinh.ofAcoshCR NoFma.forAcoshCR Asinh.F64.CR.Inst.acosh_cr]
 
 def atanh : Fam where
   F := Asinh.atanh
-  ladder := [sole Asinh.ofAtanh Asinh.F64.Inst.atanh_p0,
+  ladder := [sole Asinh.ofAtanh Asinh.F64.P26.Inst.atanh_p26,
+    sole Asinh.ofAtanh Asinh.F64.P1.Inst.atanh_p1,
+    sole Asinh.ofAtanh Asinh.F64.Inst.atanh_p0,
     mem Asinh.ofAtanhCR NoFma.forAtanhCR Asinh.F64.CR.Inst.atanh_cr]
 
 /-- Every family, in the order of the C. -/

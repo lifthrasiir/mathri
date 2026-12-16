@@ -611,7 +611,9 @@ MATHRI_GRID64(MATHRI_DECL64, tanh)
    asinh(x), and mathri_asinh_cr(x) is asinh(x) correctly rounded to nearest-even; +-inf give
    +-inf, +-0 give +-0, NaN gives NaN.
    mathri_asinh_cr runs mathri_asinh_cr (Lean: Mathri.Asinh.F64.CR.Inst.asinh_cr (axiom: Mathri.TMD.asinh_tmd)),
-   mathri_asinh_p0..p51 run mathri_asinh_p0 (Lean: Mathri.Asinh.F64.Inst.asinh_p0).
+   mathri_asinh_p0 runs mathri_asinh_p0 (Lean: Mathri.Asinh.F64.Inst.asinh_p0),
+   mathri_asinh_p1..p25 run mathri_asinh_p1 (Lean: Mathri.Asinh.F64.P1.Inst.asinh_p1),
+   mathri_asinh_p26..p51 run mathri_asinh_p26 (Lean: Mathri.Asinh.F64.P26.Inst.asinh_p26).
    Without hardware FMA: mathri_asinh_cr..p51 run mathri_asinh_cr (Lean: Mathri.Asinh.F64.CR.NoFma.asinh_crNoFma (axiom: Mathri.TMD.asinh_tmd)).
    The versions _x2/_x4/_x8 run the same programs lane by lane. */
 MATHRI_GRID64(MATHRI_DECL64, asinh)
@@ -620,7 +622,9 @@ MATHRI_GRID64(MATHRI_DECL64, asinh)
    acosh(x), and mathri_acosh_cr(x) is acosh(x) correctly rounded to nearest-even; +inf gives
    +inf, every other input (x < 1, -inf, NaN) a NaN.
    mathri_acosh_cr runs mathri_acosh_cr (Lean: Mathri.Asinh.F64.CR.Inst.acosh_cr (axiom: Mathri.TMD.acosh_tmd)),
-   mathri_acosh_p0..p51 run mathri_acosh_p0 (Lean: Mathri.Asinh.F64.Inst.acosh_p0).
+   mathri_acosh_p0 runs mathri_acosh_p0 (Lean: Mathri.Asinh.F64.Inst.acosh_p0),
+   mathri_acosh_p1..p25 run mathri_acosh_p1 (Lean: Mathri.Asinh.F64.P1.Inst.acosh_p1),
+   mathri_acosh_p26..p51 run mathri_acosh_p26 (Lean: Mathri.Asinh.F64.P26.Inst.acosh_p26).
    Without hardware FMA: mathri_acosh_cr..p51 run mathri_acosh_cr (Lean: Mathri.Asinh.F64.CR.NoFma.acosh_crNoFma (axiom: Mathri.TMD.acosh_tmd)).
    The versions _x2/_x4/_x8 run the same programs lane by lane. */
 MATHRI_GRID64(MATHRI_DECL64, acosh)
@@ -629,7 +633,9 @@ MATHRI_GRID64(MATHRI_DECL64, acosh)
    ulp of atanh(x), and mathri_atanh_cr(x) is atanh(x) correctly rounded to nearest-even; +-1
    give +-inf, every input outside [-1, 1] a NaN; +-0 give +-0, NaN gives NaN.
    mathri_atanh_cr runs mathri_atanh_cr (Lean: Mathri.Asinh.F64.CR.Inst.atanh_cr (axiom: Mathri.TMD.atanh_tmd)),
-   mathri_atanh_p0..p51 run mathri_atanh_p0 (Lean: Mathri.Asinh.F64.Inst.atanh_p0).
+   mathri_atanh_p0 runs mathri_atanh_p0 (Lean: Mathri.Asinh.F64.Inst.atanh_p0),
+   mathri_atanh_p1..p25 run mathri_atanh_p1 (Lean: Mathri.Asinh.F64.P1.Inst.atanh_p1),
+   mathri_atanh_p26..p51 run mathri_atanh_p26 (Lean: Mathri.Asinh.F64.P26.Inst.atanh_p26).
    Without hardware FMA: mathri_atanh_cr..p51 run mathri_atanh_cr (Lean: Mathri.Asinh.F64.CR.NoFma.atanh_crNoFma (axiom: Mathri.TMD.atanh_tmd)).
    The versions _x2/_x4/_x8 run the same programs lane by lane. */
 MATHRI_GRID64(MATHRI_DECL64, atanh)
@@ -3098,6 +3104,38 @@ mathri_f64x4 mathri_impl_tanh_cr_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_tanh_cr_x8(mathri_f64x8 x);
 #endif
 #if MATHRI_FMA
+double mathri_impl_asinh_p26(double x);
+#endif
+#if MATHRI_FMA
+mathri_f64x2 mathri_impl_asinh_p26_x2(mathri_f64x2 x);
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+mathri_f64x4 mathri_impl_asinh_p26_x4(mathri_f64x4 x);
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+mathri_f64x8 mathri_impl_asinh_p26_x8(mathri_f64x8 x);
+#endif
+#endif
+#if MATHRI_FMA
+double mathri_impl_asinh_p1(double x);
+#endif
+#if MATHRI_FMA
+mathri_f64x2 mathri_impl_asinh_p1_x2(mathri_f64x2 x);
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+mathri_f64x4 mathri_impl_asinh_p1_x4(mathri_f64x4 x);
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+mathri_f64x8 mathri_impl_asinh_p1_x8(mathri_f64x8 x);
+#endif
+#endif
+#if MATHRI_FMA
 double mathri_impl_asinh_p0(double x);
 #endif
 #if MATHRI_FMA
@@ -3122,6 +3160,38 @@ mathri_f64x4 mathri_impl_asinh_cr_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_asinh_cr_x8(mathri_f64x8 x);
 #endif
 #if MATHRI_FMA
+double mathri_impl_acosh_p26(double x);
+#endif
+#if MATHRI_FMA
+mathri_f64x2 mathri_impl_acosh_p26_x2(mathri_f64x2 x);
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+mathri_f64x4 mathri_impl_acosh_p26_x4(mathri_f64x4 x);
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+mathri_f64x8 mathri_impl_acosh_p26_x8(mathri_f64x8 x);
+#endif
+#endif
+#if MATHRI_FMA
+double mathri_impl_acosh_p1(double x);
+#endif
+#if MATHRI_FMA
+mathri_f64x2 mathri_impl_acosh_p1_x2(mathri_f64x2 x);
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+mathri_f64x4 mathri_impl_acosh_p1_x4(mathri_f64x4 x);
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+mathri_f64x8 mathri_impl_acosh_p1_x8(mathri_f64x8 x);
+#endif
+#endif
+#if MATHRI_FMA
 double mathri_impl_acosh_p0(double x);
 #endif
 #if MATHRI_FMA
@@ -3144,6 +3214,38 @@ mathri_f64x4 mathri_impl_acosh_cr_x4(mathri_f64x4 x);
 #endif
 #ifdef MATHRI_VEC512
 mathri_f64x8 mathri_impl_acosh_cr_x8(mathri_f64x8 x);
+#endif
+#if MATHRI_FMA
+double mathri_impl_atanh_p26(double x);
+#endif
+#if MATHRI_FMA
+mathri_f64x2 mathri_impl_atanh_p26_x2(mathri_f64x2 x);
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+mathri_f64x4 mathri_impl_atanh_p26_x4(mathri_f64x4 x);
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+mathri_f64x8 mathri_impl_atanh_p26_x8(mathri_f64x8 x);
+#endif
+#endif
+#if MATHRI_FMA
+double mathri_impl_atanh_p1(double x);
+#endif
+#if MATHRI_FMA
+mathri_f64x2 mathri_impl_atanh_p1_x2(mathri_f64x2 x);
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+mathri_f64x4 mathri_impl_atanh_p1_x4(mathri_f64x4 x);
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+mathri_f64x8 mathri_impl_atanh_p1_x8(mathri_f64x8 x);
+#endif
 #endif
 #if MATHRI_FMA
 double mathri_impl_atanh_p0(double x);
