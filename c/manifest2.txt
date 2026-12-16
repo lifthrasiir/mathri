@@ -9,6 +9,9 @@ mathri_powrf_cr 32 cr any
 mathri_hypot_p49 64 49 any
 mathri_hypot_p45 64 45 any
 mathri_hypot_cr 64 cr any
+mathri_atan2_p27 64 27 any
+mathri_atan2_p12 64 12 any
+mathri_atan2_p3 64 3 any
 mathri_atan2_p0 64 0 any
 mathri_atan2_cr 64 cr any
 mathri_pow_p0 64 0 any

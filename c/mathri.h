@@ -550,7 +550,10 @@ MATHRI_GRID64(MATHRI_DECL64, acos)
    atan2(y, x) correctly rounded to nearest-even; zeros, infinities and NaN follow ISO C Annex F
    (atan2(+-0, x) is +-0 for x with a clear sign bit, +-RN(pi) otherwise).
    mathri_atan2_cr runs mathri_atan2_cr (Lean: Mathri.Atan2.F64.CR.Inst.atan2_cr (axiom: Mathri.TMD.atan2_tmd)),
-   mathri_atan2_p0..p51 run mathri_atan2_p0 (Lean: Mathri.Atan2.F64.P0.Inst.atan2_p0).
+   mathri_atan2_p0..p2 run mathri_atan2_p0 (Lean: Mathri.Atan2.F64.P0.Inst.atan2_p0),
+   mathri_atan2_p3..p11 run mathri_atan2_p3 (Lean: Mathri.Atan2.F64.P3.Inst.atan2_p3),
+   mathri_atan2_p12..p26 run mathri_atan2_p12 (Lean: Mathri.Atan2.F64.P12.Inst.atan2_p12),
+   mathri_atan2_p27..p51 run mathri_atan2_p27 (Lean: Mathri.Atan2.F64.P27.Inst.atan2_p27).
    The versions _x2/_x4/_x8 run the same programs lane by lane. */
 MATHRI_GRID64(MATHRI_DECL64_2, atan2)
 
@@ -2596,6 +2599,30 @@ mathri_f64x4 mathri_impl_acos_cr_x4(mathri_f64x4 x);
 #endif
 #ifdef MATHRI_VEC512
 mathri_f64x8 mathri_impl_acos_cr_x8(mathri_f64x8 x);
+#endif
+double mathri_impl_atan2_p27(double x, double y);
+mathri_f64x2 mathri_impl_atan2_p27_x2(mathri_f64x2 x, mathri_f64x2 y);
+#ifdef MATHRI_VEC256
+mathri_f64x4 mathri_impl_atan2_p27_x4(mathri_f64x4 x, mathri_f64x4 y);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f64x8 mathri_impl_atan2_p27_x8(mathri_f64x8 x, mathri_f64x8 y);
+#endif
+double mathri_impl_atan2_p12(double x, double y);
+mathri_f64x2 mathri_impl_atan2_p12_x2(mathri_f64x2 x, mathri_f64x2 y);
+#ifdef MATHRI_VEC256
+mathri_f64x4 mathri_impl_atan2_p12_x4(mathri_f64x4 x, mathri_f64x4 y);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f64x8 mathri_impl_atan2_p12_x8(mathri_f64x8 x, mathri_f64x8 y);
+#endif
+double mathri_impl_atan2_p3(double x, double y);
+mathri_f64x2 mathri_impl_atan2_p3_x2(mathri_f64x2 x, mathri_f64x2 y);
+#ifdef MATHRI_VEC256
+mathri_f64x4 mathri_impl_atan2_p3_x4(mathri_f64x4 x, mathri_f64x4 y);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f64x8 mathri_impl_atan2_p3_x8(mathri_f64x8 x, mathri_f64x8 y);
 #endif
 double mathri_impl_atan2_p0(double x, double y);
 mathri_f64x2 mathri_impl_atan2_p0_x2(mathri_f64x2 x, mathri_f64x2 y);

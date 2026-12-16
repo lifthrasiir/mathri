@@ -357,6 +357,11 @@ public import Mathri.Atan2.F64.Gen
 public import Mathri.Atan2.F64.IN.TMD
 public import Mathri.Atan2.F64.P0.Inst
 public import Mathri.Atan2.F64.P0.Spec
+public import Mathri.Atan2.F64.P12.Inst
+public import Mathri.Atan2.F64.P27.Inst
+public import Mathri.Atan2.F64.P3.Inst
+public import Mathri.Atan2.F64.PnSpec
+public import Mathri.Atan2.F64.PnTail
 public import Mathri.Atan2.F64.Spec
 public import Mathri.Atan2.F64.Word
 public import Mathri.Atan2.Promise

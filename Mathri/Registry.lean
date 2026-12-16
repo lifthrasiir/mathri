@@ -90,6 +90,9 @@ public import Mathri.Atan.F64.CR.Inst
 public import Mathri.Atan.F64.IN.Inst
 public import Mathri.Atan2.F64.CR.Inst
 public import Mathri.Atan2.F64.P0.Inst
+public import Mathri.Atan2.F64.P3.Inst
+public import Mathri.Atan2.F64.P12.Inst
+public import Mathri.Atan2.F64.P27.Inst
 public import Mathri.Atan.F64.P0.Inst
 public import Mathri.Atan.F64.P0.SqInst
 public import Mathri.Atan.F64.P2.Inst
@@ -494,7 +497,11 @@ def acos : Fam where
 
 def atan2 : Fam where
   F := Atan2.atan2
-  ladder := [memN Atan2.ofAtan2 Atan2.F64.P0.Inst.atan2_p0 Atan2.F64.P0.Inst.atan2_p0NoFma,
+  ladder := [
+    memN Atan2.ofAtan2 Atan2.F64.P27.Inst.atan2_p27 Atan2.F64.P27.Inst.atan2_p27NoFma,
+    memN Atan2.ofAtan2 Atan2.F64.P12.Inst.atan2_p12 Atan2.F64.P12.Inst.atan2_p12NoFma,
+    memN Atan2.ofAtan2 Atan2.F64.P3.Inst.atan2_p3 Atan2.F64.P3.Inst.atan2_p3NoFma,
+    memN Atan2.ofAtan2 Atan2.F64.P0.Inst.atan2_p0 Atan2.F64.P0.Inst.atan2_p0NoFma,
     memN Atan2.ofAtan2CR Atan2.F64.CR.Inst.atan2_cr Atan2.F64.CR.Inst.atan2_crNoFma]
 
 def pow : Fam where

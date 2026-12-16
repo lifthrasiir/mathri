@@ -32,6 +32,20 @@ The magnitude of `atan2(y, x)` is `arctan Q`, `π/2 - arctan Q`, `π/2 + arctan 
 
 `mathri_atan2_p0` is faithful with no axiom (`Mathri/Atan2/F64/P0/Spec.lean`). Its tiny branch returns `RN(a/b)`, within `2^-54` relatively of `arctan Q`. Its tail runs the reduction and the core of the binary64 [`atan`](atan.md) (`a64DivS`, `a64Ker`) on `A/B` and combines the result `K` with `π/2` or `π`, rounding once.
 
+`mathri_atan2_p3`, `mathri_atan2_p12` and `mathri_atan2_p27` (`Mathri/Atan2/F64/P{3,12,27}/Inst.lean`) are within `2^3`, `2^12` and `2^27` ulp with no axiom. They share the p0 shell and tiny branch. Their tail (`a2TailPn` in `Mathri/Atan2/F64/PnTail.lean`) runs on one path with selects, which the SPMD versions run too:
+
+    q = RN(A/B), ku = ±q, (ch, cl) = 0, π/2 or π     by x > 0 and inv
+    r ≈ ch + cl + ku + ku·w·P(w), w = RN(ku·ku)      the tail of the binary64 atan pN
+    x > 0, |y| ≤ |x|, q < 2^-27  →  q
+    otherwise                    →  r
+
+`P` is the polynomial of the binary64 [`atan`](atan.md) pN of the same tier (`Mathri.Atan.F64.P{3,12,27}.AtanPoly`). There is no division by a reduced argument and no table. `Mathri.Atan2.atan2G_pn` (`Mathri/Atan2/F64/PnSpec.lean`) proves the bound from the tier's kernel bound `D`:
+
+- the case `arctan Q` is relative, since `arctan Q ≥ (100/135)·Q` on `[0, 1]` (`atan_ge_lin`);
+- the cases `π/2 ± arctan Q` and `π - arctan Q` are absolute, with the result at least `1/2`.
+
+Below `q = 2^-27`, `q` itself is within 2 ulp of `arctan Q`. Without FMA, each name runs the faithful FMA-free `mathri_atan2_p0`.
+
 ## Correct rounding
 
 `mathri_atan2_cr` (`Mathri/Atan2/F64/CR/Fn.lean`, proved in `Spec.lean`, instances in `Inst.lean`):
