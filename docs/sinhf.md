@@ -265,3 +265,23 @@ On an AMD Zen 5 (x86-64, AVX-512), `tests/bench_table.c`, latency / throughput i
 | `tanhf` | 16.7 / 3.75 | 19.0 / 5.34 | 12.2 / 4.80 (`p3`) | 23.5 / 11.1 |
 | `tanhf_x16` | 22.5 / 0.56 | 33.7 / 1.36 | 16.6 / 0.34 | |
 
+
+### `tanhf_p6`, `tanhf_p17` without FMA
+
+`Mathri.Sinh.F32.P{6,17}.NoFma.GenTanh` run the FMA programs' coefficients and clamps with a product and a sum for each FMA ([`Mathri/Sinh/F32/NoFma/`](../Mathri/Sinh/F32/NoFma/): `hornerM`, `oddPolyM`, `ratM`, with their rounding errors as real functions of `S = a²`, as `oddPoly_spec` and `rat_spec` for the FMA steps). Only the rounding certificates are new (`P6/NoFma/Round.lean`, `P17/NoFma/Round.lean`, by `interval`):
+
+| | kernel against its model | total | promise |
+|---|---|---|---|
+| `tanhf_p6` | `14·2^-24·R` (`11` with FMA) | `36·2^-24` (tail `t6m_tail`) | 64 ulp |
+| `tanhf_p17` | `64·2^-24·R`, the FMA allowance | `100100·2^-24` (FMA's tail) | `2^17` ulp |
+
+The approximation proofs (the cells) are the FMA programs'. Both take the FMA-free `mathri_tanhf_p0` (`tanhf_p0NoFma`) on infinities and NaN and, outside round-to-nearest, through `tanhf_alt` (`tanhf_p6_any`, `tanhf_p17_any`). Exhaustively without FMA the largest errors are 23.5 ulp (`p6`, at `0x1.a4040ep+2`) and 97232 ulp (`p17`, at `0x1.4ccccap+1`).
+
+On an AMD Zen 5, `tests/bench_table.c`, latency / throughput in ns, the minimum of six alternating runs on a loaded machine (most cells varied by more than 15% between runs); without FMA these names run `mathri_tanhf_p0` today:
+
+| Function | without FMA | with FMA | `tanhf_p0` without FMA | libm |
+|---|---|---|---|---|
+| `tanhf_p6` | 9.66 / 4.18 | 9.00 / 4.33 | 17.6 / 4.97 | 22.2 / 10.0 |
+| `tanhf_p6_x16` | 14.6 / 0.17 | 14.0 / 0.16 | 30.6 / 1.24 | |
+| `tanhf_p17` | 8.54 / 4.12 | 8.01 / 4.15 | | |
+| `tanhf_p17_x16` | 13.4 / 0.14 | 12.2 / 0.14 | | |
