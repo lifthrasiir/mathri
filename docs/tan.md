@@ -7,6 +7,10 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
 | libm `tan` | 78.7 / 22.3 | 78.5 / 21.7 | 78.6 / 21.7 | 78.6 / 21.7 |
+| `mathri_tan_cr` | 130 / 71.3<br>(229 / 123) | 334 / 336<br>(470 / 471) | 335 / 337<br>(470 / 471) | 347 / 349<br>(481 / 482) |
+| `mathri_tan_cr_x2` | 182 / 66.2<br>(298 / 116) | 442 / 230<br>(651 / 330) | 444 / 229<br>(653 / 329) | 449 / 229<br>(653 / 330) |
+| `mathri_tan_cr_x4` | 317 / 65.1<br>(481 / 104) | 730 / 180<br>(1041 / 258) | 729 / 180<br>(1049 / 259) | 737 / 180<br>(1058 / 259) |
+| `mathri_tan_cr_x8` | 546 / 65.9<br>(832 / 100) | 1268 / 158<br>(1829 / 228) | 1280 / 158<br>(1847 / 229) | 1280 / 158<br>(1859 / 230) |
 | `mathri_tan_p0` | 76.8 / 28.9<br>(153 / 40.9) | 158 / 165<br>(233 / 236) | 160 / 165<br>(233 / 236) | 159 / 165<br>(233 / 236) |
 | `mathri_tan_p0_x2` | 93.8 / 22.7<br>(181 / 44.5) | 182 / 93.6<br>(246 / 125) | 182 / 92.5<br>(245 / 125) | 182 / 93.2<br>(245 / 125) |
 | `mathri_tan_p0_x4` | 146 / 21.5<br>(233 / 40.2) | 242 / 57.0<br>(321 / 77.3) | 242 / 57.2<br>(322 / 77.5) | 245 / 58.0<br>(321 / 77.2) |
@@ -84,6 +88,8 @@ On an AMD Zen 5 (x86-64, AVX-512), with `tests/bench_table.c` built with `-DMATH
 
 | Function | RN | RD | RZ |
 |---|---|---|---|
+| `mathri_tan_cr` | 27.8 / 19.5 | 64.6 / 57.8 | 69.7 / 65.9 |
+| `mathri_tan_cr_x8` | 124.4 / 14.2 | 330.6 / 39.7 | 331.9 / 40.0 |
 | `mathri_tan_in` | 36.2 / 23.6 | 39.5 / 31.9 | 40.6 / 33.8 |
 | `mathri_tan_in_x8` | 152.7 / 17.7 | 157.5 / 18.3 | 168.7 / 20.2 |
 
@@ -110,10 +116,12 @@ The FMA-free `mathri_tan_p0` divides the two parts of the FMA-free correctly rou
 |---|---|---|
 | `mathri_tan_p0` | 31.8 / 17.8* | 18.4 / 8.30* |
 | `mathri_tan_p0_x8` | 74.5 / 7.70 | 35.0 / 2.86* |
+| `mathri_tan_cr` | 52.6 / 47.0 | 40.5 / 33.6 |
+| `mathri_tan_cr_x8` | 210.8 / 23.2* | 182.3 / 21.5 |
 
 The quotient of `mathri_tan_p0` is within only 2<sup>-56</sup>, too loose for a useful Ziv test. `mathri_tan_cr` and `mathri_tan_in` without FMA therefore run another fast path, as precise as the one with FMA ([`Mathri/Tan/F64/CR/NoFma.lean`](../Mathri/Tan/F64/CR/NoFma.lean), [`Mathri/Tan/F64/IN/NoFma.lean`](../Mathri/Tan/F64/IN/NoFma.lean)):
 
-* the Payne–Hanek reduction without FMA of `mathri_sin`, on every `|x| ≥ 2^-26` (below, the fast path fails and the accurate path takes over), within 2<sup>-69</sup>·|r| + 2<sup>-126</sup>;
+* the Payne–Hanek reduction without FMA of `mathri_sin`, on every `|x| ≥ 2^-26` (below, the fast path fails and the accurate path takes over), within 2<sup>-69</sup>·|r| + 2<sup>-126</sup>; `cr` reduces by Cody–Waite without FMA below 64 instead (`nfTanFastC`);
 * the pair kernel of `mathri_sin_cr` with its six exact products `fma(a, b, -ab)` by Dekker's product and its other FMAs as a product and a sum (`Mathri.Sin.c64FKPN`, `sin_cr_nf_pair`). The proof is that of the kernel with FMA: each FMA's error is stated as a product within its own bound and a sum (`Mathri.F64.fmaN_spec`, `fmsN_near`), and the FMA case takes the exact product. `h + l` is within 51·2<sup>-69</sup>·|sin X|, against 37 with FMA (`Mathri.NoFma.nfFKP_ok`); at |sin X| = 2<sup>-61</sup> the absolute errors of the kernel and the reduction dominate;
 * the quotient with the remainder `sh - q·ch` by Dekker's product and `(t + sl) - q·cl` in two roundings (`Mathri.Tan.tanQN`), still within 2<sup>-61</sup>·|tan x| (`tq_specN`);
 * Ziv's test at 2<sup>-60</sup> (`cr`) or the test and step toward zero (`in`), unchanged.

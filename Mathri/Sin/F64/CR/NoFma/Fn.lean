@@ -3,6 +3,7 @@ The correctly rounded binary64 `sin` without FMA, with its fast path, as `Mathri
 NaN for NaN and infinities, `x` itself below `2^-26` (`roundAt_sin_tiny64`), else the fast path
 (`nfCRFast`: Payne–Hanek without FMA and the kernel `nfCRKer` with Ziv's test), and the accurate
 path (`accIR`, integer arithmetic) when the fast path's result is not finite (the test failed).
+Below 64 the fast path reduces by Cody–Waite without FMA instead (`nfCRFastC`, `nfCW_oks`).
 It meets `SinSpec64CR`.
 -/
 module
@@ -10,12 +11,44 @@ module
 public import Mathri.Sin.F64.CR.NoFma.FastKernelIR
 public import Mathri.Sin.F64.NoFma.FnIR
 public import Mathri.Sin.F64.CR.Fn
+public import Mathri.Sin.F64.NoFma.FnCW
+import Mathri.F64.Word
+import Mathri.Sin.F64.Core
 
 @[expose] public section
 
 namespace Mathri.NoFma
 
 open Mathri.Sin Mathri.F64 Mathri.IR Mathri.IR.Lin FloatLib.Floats Formats.BinaryInterchange
+
+/-- The fast path for `2^-26 ≤ |x| < 2^1024`: Cody–Waite without FMA below 64, else `nfCRFast`. -/
+def nfCRFastC (ker : BitVec 32 → Binary64 → Binary64 → Binary64) (x : Binary64) : Binary64 :=
+  if (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64).toNat <
+      (0x4050000000000000#64).toNat then
+    ker ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (nfCWF x).1)).setWidth 32) (nfCWF x).2.1
+      (nfCWF x).2.2
+  else nfCRFast ker x
+
+set_option maxRecDepth 10000 in
+/-- **The fast path is correctly rounded or not finite.** -/
+theorem nfCRFastC_spec {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (hk : NfCRKerOK ker)
+    {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 26 ≤ |val x|) :
+    ¬ Fin64 (nfCRFastC ker x) ∨
+      (Fin64 (nfCRFastC ker x) ∧ val (nfCRFastC ker x) = Model.roundAt fmt (Real.sin (val x))) := by
+  have c3 : (0x4050000000000000#64).toNat = 1029 * 2 ^ 52 := rfl
+  have hfw := (fin_iff_word64 x).1 hx
+  unfold nfCRFastC
+  rw [F64.word64_abs_toNat, c3]
+  by_cases hc : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 1029 * 2 ^ 52
+  · simp only [hc, ↓reduceIte]
+    have hhi := abs_lt_of_word hx (T := 1029) (by norm_num) (by omega)
+    rw [show (2 : ℝ) ^ ((1029 : ℕ) - 1023 : ℤ) = 64 by norm_num] at hhi
+    obtain ⟨K, hidx, frh, frl, hr, hh, hl, hrh0, hred⟩ :=
+      nfCW_oks hx (le_trans (by norm_num) hlo) hhi
+    exact hk (cw_idx hidx) frh frl hh hl hrh0 (X := val x) (r := val x - K * Real.pi / 128)
+      (by congr 1; ring) hr hred (d1_sin_lower (onGrid_val hx) hlo (abs_val_lt_1024 hx))
+  · simp only [hc, ↓reduceIte]
+    exact nfCRFast_spec hk hx hlo
 
 /-- The whole program, for a kernel program `kerIR` and an accurate path `acc` whose context holds,
 on top, the word of `x`. -/
@@ -26,7 +59,7 @@ def nfCRIRG (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64)
     (.ite (.ult (v# 0) (.word (0x7ff0000000000000#64)))
       (.ite (.ult (v# 0) (.word (0x3e50000000000000#64)))
         (.flag .underflow (v# 2) (v# 2))
-        (.let_ (nfPHIR kerIR)
+        (.let_ (.ite (.ult (v# 0) (.word (0x4050000000000000#64))) (nfCWIR kerIR) (nfPHIR kerIR))
           (.ite (.ult (.and (.bits64 (v# 0)) (.word (0x7fffffffffffffff#64)))
               (.word (0x7ff0000000000000#64)))
             (v# 0)
@@ -47,7 +80,7 @@ private theorem nfCRFnG_run {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u3
       if ax.toNat < (0x7ff0000000000000#64).toNat then
         if ax.toNat < (0x3e50000000000000#64).toNat then x
         else
-          let y := nfCRFast ker x
+          let y := nfCRFastC ker x
           if (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits y) &&& 0x7fffffffffffffff#64).toNat <
               (0x7ff0000000000000#64).toNat then y
           else acc.evalP (fun w => ExecFloat.Binary.ofNatBits w)
@@ -55,6 +88,7 @@ private theorem nfCRFnG_run {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u3
       else ExecFloat.Binary.ofNatBits (0x7ff8000000000000#64).toNat := by
   unfold nfCRFnG Fn1D.run Exp.eval nfCRIRG
   simp only [Exp.evalP, Env.get, nfPHIR_eval hk, decide_eq_true_eq]
+  rw [nfCWIR_eval hk]
   rfl
 
 set_option maxRecDepth 10000 in
@@ -97,8 +131,8 @@ private theorem nfCRFnG_spec {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u
     simp only [ht, ↓reduceIte]
     have hlo := (le_abs_of_word hx (T := 997) (by norm_num) (by omega)).1
     rw [e26] at hlo
-    have hfast := nfCRFast_spec hok hx hlo
-    generalize nfCRFast ker x = y at hfast ⊢
+    have hfast := nfCRFastC_spec hok hx hlo
+    generalize nfCRFastC ker x = y at hfast ⊢
     rw [hax]
     by_cases hy : ExecFloat.Binary.toNatBits y % 2 ^ 63 < 2047 * 2 ^ 52
     · simp only [hy, ↓reduceIte]
