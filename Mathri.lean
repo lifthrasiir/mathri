@@ -17,6 +17,7 @@ public import Mathri.Asinh.F32.P0.Poly
 public import Mathri.Asinh.F32.P0.Spec
 public import Mathri.Asinh.F32.P16.Data
 public import Mathri.Asinh.F32.P16.Inst
+public import Mathri.Asinh.F32.P16.NoFma
 public import Mathri.Asinh.F32.P2.Arg
 public import Mathri.Asinh.F32.P2.ArgAcosh
 public import Mathri.Asinh.F32.P2.ArgAsinh
@@ -31,6 +32,8 @@ public import Mathri.Asinh.F32.P2.Ops
 public import Mathri.Asinh.F32.P2.Spec
 public import Mathri.Asinh.F32.P6.Data
 public import Mathri.Asinh.F32.P6.Inst
+public import Mathri.Asinh.F32.P6.NoFma
+public import Mathri.Asinh.F32.P6.NoFma.Data
 public import Mathri.Asinh.F32.Pn.Arg
 public import Mathri.Asinh.F32.Pn.Fit
 public import Mathri.Asinh.F32.Pn.FitReal
@@ -38,6 +41,13 @@ public import Mathri.Asinh.F32.Pn.Fn
 public import Mathri.Asinh.F32.Pn.IR
 public import Mathri.Asinh.F32.Pn.Ker
 public import Mathri.Asinh.F32.Pn.LogArm
+public import Mathri.Asinh.F32.Pn.NoFma.Arg
+public import Mathri.Asinh.F32.Pn.NoFma.Fn
+public import Mathri.Asinh.F32.Pn.NoFma.IR
+public import Mathri.Asinh.F32.Pn.NoFma.Ker
+public import Mathri.Asinh.F32.Pn.NoFma.LogArm
+public import Mathri.Asinh.F32.Pn.NoFma.Small
+public import Mathri.Asinh.F32.Pn.NoFma.Spec
 public import Mathri.Asinh.F32.Pn.Small
 public import Mathri.Asinh.F32.Pn.Spec
 public import Mathri.Asinh.F32.Pn.Wrap
