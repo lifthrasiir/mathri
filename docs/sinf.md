@@ -40,6 +40,26 @@ The axiom is also proved, in the optional target `MathriTMD` (`python tools/buil
 
 The program of `mathri_sinf_cr` uses no FMA. Without its hard cases it is faithful with no axiom, because every binary32 value is at least 2<sup>-29</sup> from the nonzero multiples of π (`Mathri/Sin/F32/NoFma.lean`). It is the FMA-free program of every binary32 `sin`: one shared C function, `mathri_sinf_nofma`. The timings without FMA are in parentheses in the table of [Timings](#timings).
 
+### SPMD without tables
+
+`Mathri.Sin.F32.P0.NoFma.certified` is a faithful binary32 `sin` in every rounding mode for the SPMD versions without FMA (theorems `Mathri.Sin.F32.P0.NoFma.certified` and `.any`; proofs in `Mathri/Sin/F32/P0/NoFma/`). It is not registered yet: the scalar function would keep `mathri_sinf_cr`, which is faster there, and the x4, x8 and x16 versions would run this program. It shares the reduction and the two binary64 polynomials of the FMA-free `tanf` kernel ([`docs/tanf.md`](tanf.md#without-fma)) and the paths of `Mathri/Tan/F32/P0/Paths.lean`; in place of the quotient it chooses on the words:
+
+    i' = i + 32;  y = (i' & 63) - 32 + t;  s ≈ sin(π·y/128), c ≈ cos(π·y/128)
+    r  = (bit 6 of i' ? c : s), negated by bit 7 of i'
+
+Both `s` and `c` are within `15·2^-31` relative plus the reduction's error (`nfSC_spec`), so `r` is within `2^-25·|sin x|` (`nsMain_bound`, with the distance of binary32 values to the multiples of π/2), and faithful after the last rounding (`nsFn_faithful`). Below 2<sup>-12</sup> it returns `x`.
+
+`tools/check_c.py` with `NOFMA=1`, with this program also as the scalar function, found it faithful on every input (1.0000 ulp at most), the x4, x8 and x16 versions equal to the scalar one, its flags correct, the other modes as round-to-nearest, and its results equal to the Lean evaluator's. A separate exhaustive run of the x16 version in the four rounding modes, against `mathri_sin_cr`, found no input that was not faithful.
+
+On an AMD Zen 5 (Windows, MinGW gcc 15, `-O3 -march=native`, `-DMATHRI_NO_FMA`, ns per call, `|x| ≤ π/2`, latency / throughput; the throughputs are the minimum of 45 interleaved runs, on a machine shared with other jobs, so single runs differed by more than 15%):
+
+| Function | scalar | x4 | x8 | x16 |
+|---|---|---|---|---|
+| this program | 14.4 / 3.85 | 18.0 / 1.90 | 20.5 / 0.94 | 25.2 / 0.89 |
+| `mathri_sinf_cr` | 9.0 / 2.11 | 18.1 / 1.68 | 21.6 / 1.09 | 26.6 / 1.17 |
+
+So it gains about 15% at x8 and 30% at x16, and loses 13% at x4. Polynomials of lower degree, as a `p12` program could use (sine of degree 3, cosine of degree 4; timed with the C edited, neither fitted nor proved), cut the x8 and x16 throughputs by another 15% (about 0.80 and 0.73).
+
 ## CellPoly
 
 A second program, `mathri_cellpoly_sinf` in [`tools/cellpoly/generated/sinf.c`](../tools/cellpoly/generated/sinf.c) (the generator in `tools/cellpoly/src/funcs/trig.rs`, see [cellpoly.md](cellpoly.md)), is correctly rounded in all six rounding modes with no rounding-mode guard and no accurate path: one binary64 kernel, then the hardware's conversion to binary32 in the caller's mode. The reduction is that of `mathri_sinf_cr` modulo π (`a/π = N + u`, `|u| ≤ 1/2`): Cody–Waite below 2<sup>20</sup>, the 128-bit Payne–Hanek tables above. One even polynomial of degree 14 in `u` (8 coefficients in `S = u²`), evaluated by Estrin's scheme, gives `q = u·P(S) ≈ sin(πu)`, whose sign bit is flipped by the parity of `N` and the sign of `x`. Below 2<sup>-12</sup> the program returns `x·(1 - 2^-28)`, exact in binary64 and strictly inside the cell of `sin x`.

@@ -99,7 +99,7 @@ In round-down, round-up and round-toward-zero, `mathri_tanf_cr` and its SPMD ver
 
 ## Without FMA
 
-`Mathri.Tan.F32.P0.NoFma.certified` is a faithful binary32 `tan` in every rounding mode that uses neither FMA nor tables below 2<sup>20</sup> (theorems `Mathri.Tan.F32.P0.NoFma.certified` and `.any`; proofs in `Mathri/Tan/F32/P0/NoFma/`). It is written for the FMA-free ladder, to replace the FMA-free variant of `mathri_tanf_p0` above, and is not registered yet. It keeps the reduction of `mathri_tanf_p0` (the rounding on the bits of `kf` below 2<sup>20</sup>, the Payne–Hanek path of `mathri_sinf_cr` above) and its last rounding `rndBIR`, and replaces the table and the kernel by two polynomials in binary64:
+`Mathri.Tan.F32.P0.NoFma.certified` is a faithful binary32 `tan` in every rounding mode that uses neither FMA nor tables below 2<sup>20</sup> (theorems `Mathri.Tan.F32.P0.NoFma.certified` and `.any`; proofs in `Mathri/Tan/F32/P0/NoFma/`). It is written for the SPMD versions of the FMA-free ladder and is not registered yet: the scalar `mathri_tanf_p0` without FMA would run `mathri_tanf_cr` (faster in scalar code, see the table below), and its x4, x8 and x16 versions this program. The program and the table kernel of `mathri_tanf_p0` share one shell, the reductions and the last rounding with its proof (`Mathri/Tan/F32/P0/Paths.lean`, `Shell.lean`). It keeps the reduction of `mathri_tanf_p0` (the rounding on the bits of `kf` below 2<sup>20</sup>, the Payne–Hanek path of `mathri_sinf_cr` above) and its last rounding `rndBIR`, and replaces the table and the kernel by two polynomials in binary64:
 
     i' = i + 32;  j = (i' & 63) - 32                 (K = 64·q + j, -32 ≤ j < 32)
     y  = j + t;  z = y·y;  z2 = z·z                  (|y| ≤ 2081/64)
