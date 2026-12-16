@@ -51,13 +51,13 @@ const mathri_impl mathri_impls[] = {
   {"mathri_sinf_p0", "sinf", 32, 0, 0.0, 16, 1, MATHRI_IMPL_NOFMA, "Mathri.NoFma.sinf_spec", 0, (mathri_fnptr)mathri_impl_sinf_p0_x16},
 #endif
 #endif
-  {"mathri_sinf_cr", "sinf", 32, -1, 0.0, 1, 1, 0u, "Mathri.Sin.F32.CR.Gen.certified", "Mathri.TMD.sinf_tmd", (mathri_fnptr)mathri_impl_sinf_cr},
-  {"mathri_sinf_cr", "sinf", 32, -1, 0.0, 4, 1, 0u, "Mathri.Sin.F32.CR.Gen.certified", "Mathri.TMD.sinf_tmd", (mathri_fnptr)mathri_impl_sinf_cr_x4},
+  {"mathri_sinf_cr", "sinf", 32, -1, 0.0, 1, 1, 0u, "Mathri.Sin.F32.CR.CellPoly.Inst.sinf_spec", "Mathri.TMD.sinf_tmd, Mathri.TMD.sinf_cell", (mathri_fnptr)mathri_impl_sinf_cr},
+  {"mathri_sinf_cr", "sinf", 32, -1, 0.0, 4, 1, 0u, "Mathri.Sin.F32.CR.CellPoly.Inst.sinf_spec", "Mathri.TMD.sinf_tmd, Mathri.TMD.sinf_cell", (mathri_fnptr)mathri_impl_sinf_cr_x4},
 #ifdef MATHRI_VEC256
-  {"mathri_sinf_cr", "sinf", 32, -1, 0.0, 8, 1, 0u, "Mathri.Sin.F32.CR.Gen.certified", "Mathri.TMD.sinf_tmd", (mathri_fnptr)mathri_impl_sinf_cr_x8},
+  {"mathri_sinf_cr", "sinf", 32, -1, 0.0, 8, 1, 0u, "Mathri.Sin.F32.CR.CellPoly.Inst.sinf_spec", "Mathri.TMD.sinf_tmd, Mathri.TMD.sinf_cell", (mathri_fnptr)mathri_impl_sinf_cr_x8},
 #endif
 #ifdef MATHRI_VEC512
-  {"mathri_sinf_cr", "sinf", 32, -1, 0.0, 16, 1, 0u, "Mathri.Sin.F32.CR.Gen.certified", "Mathri.TMD.sinf_tmd", (mathri_fnptr)mathri_impl_sinf_cr_x16},
+  {"mathri_sinf_cr", "sinf", 32, -1, 0.0, 16, 1, 0u, "Mathri.Sin.F32.CR.CellPoly.Inst.sinf_spec", "Mathri.TMD.sinf_tmd, Mathri.TMD.sinf_cell", (mathri_fnptr)mathri_impl_sinf_cr_x16},
 #endif
 #if MATHRI_FMA
   {"mathri_sinf_p3_cut256", "sinf", 32, 3, 0.0, 1, 1, MATHRI_IMPL_WORK, "Mathri.Sin.F32.P3.GenCut256.sin_spec", 0, (mathri_fnptr)mathri_impl_sinf_p3_cut256},
@@ -179,13 +179,13 @@ const mathri_impl mathri_impls[] = {
   {"mathri_cosf_p0", "cosf", 32, 0, 0.0, 16, 1, MATHRI_IMPL_NOFMA, "Mathri.NoFma.cosf_spec", 0, (mathri_fnptr)mathri_impl_cosf_p0_x16},
 #endif
 #endif
-  {"mathri_cosf_cr", "cosf", 32, -1, 0.0, 1, 1, 0u, "Mathri.Cos.F32.CR.Gen.certified", "Mathri.TMD.cosf_tmd", (mathri_fnptr)mathri_impl_cosf_cr},
-  {"mathri_cosf_cr", "cosf", 32, -1, 0.0, 4, 1, 0u, "Mathri.Cos.F32.CR.Gen.certified", "Mathri.TMD.cosf_tmd", (mathri_fnptr)mathri_impl_cosf_cr_x4},
+  {"mathri_cosf_cr", "cosf", 32, -1, 0.0, 1, 1, 0u, "Mathri.Cos.F32.CR.CellPoly.Inst.cosf_spec", "Mathri.TMD.cosf_tmd, Mathri.TMD.cosf_cell", (mathri_fnptr)mathri_impl_cosf_cr},
+  {"mathri_cosf_cr", "cosf", 32, -1, 0.0, 4, 1, 0u, "Mathri.Cos.F32.CR.CellPoly.Inst.cosf_spec", "Mathri.TMD.cosf_tmd, Mathri.TMD.cosf_cell", (mathri_fnptr)mathri_impl_cosf_cr_x4},
 #ifdef MATHRI_VEC256
-  {"mathri_cosf_cr", "cosf", 32, -1, 0.0, 8, 1, 0u, "Mathri.Cos.F32.CR.Gen.certified", "Mathri.TMD.cosf_tmd", (mathri_fnptr)mathri_impl_cosf_cr_x8},
+  {"mathri_cosf_cr", "cosf", 32, -1, 0.0, 8, 1, 0u, "Mathri.Cos.F32.CR.CellPoly.Inst.cosf_spec", "Mathri.TMD.cosf_tmd, Mathri.TMD.cosf_cell", (mathri_fnptr)mathri_impl_cosf_cr_x8},
 #endif
 #ifdef MATHRI_VEC512
-  {"mathri_cosf_cr", "cosf", 32, -1, 0.0, 16, 1, 0u, "Mathri.Cos.F32.CR.Gen.certified", "Mathri.TMD.cosf_tmd", (mathri_fnptr)mathri_impl_cosf_cr_x16},
+  {"mathri_cosf_cr", "cosf", 32, -1, 0.0, 16, 1, 0u, "Mathri.Cos.F32.CR.CellPoly.Inst.cosf_spec", "Mathri.TMD.cosf_tmd, Mathri.TMD.cosf_cell", (mathri_fnptr)mathri_impl_cosf_cr_x16},
 #endif
 #if MATHRI_FMA
   {"mathri_cosf_p0_any", "cosf", 32, 0, 0.0, 1, 1, MATHRI_IMPL_WORK, "Mathri.Cos.F32.P0.GenAny.certified", 0, (mathri_fnptr)mathri_impl_cosf_p0_any},
@@ -235,13 +235,13 @@ const mathri_impl mathri_impls[] = {
   {"mathri_tanf_p0", "tanf", 32, 0, 0.0, 16, 1, MATHRI_IMPL_NOFMA, "Mathri.Tan.F32.P0.Gen.noFma", 0, (mathri_fnptr)mathri_impl_tanf_p0_x16},
 #endif
 #endif
-  {"mathri_tanf_cr", "tanf", 32, -1, 0.0, 1, 1, 0u, "Mathri.Tan.F32.Inst.cr", "Mathri.TMD.tanf_tmd", (mathri_fnptr)mathri_impl_tanf_cr},
-  {"mathri_tanf_cr", "tanf", 32, -1, 0.0, 4, 1, 0u, "Mathri.Tan.F32.Inst.cr", "Mathri.TMD.tanf_tmd", (mathri_fnptr)mathri_impl_tanf_cr_x4},
+  {"mathri_tanf_cr", "tanf", 32, -1, 0.0, 1, 1, 0u, "Mathri.Tan.F32.CR.CellPoly.Inst.tanf_spec", "Mathri.TMD.tanf_tmd, Mathri.TMD.tanf_cell", (mathri_fnptr)mathri_impl_tanf_cr},
+  {"mathri_tanf_cr", "tanf", 32, -1, 0.0, 4, 1, 0u, "Mathri.Tan.F32.CR.CellPoly.Gen.cr", "Mathri.TMD.tanf_cell", (mathri_fnptr)mathri_impl_tanf_cr_x4},
 #ifdef MATHRI_VEC256
-  {"mathri_tanf_cr", "tanf", 32, -1, 0.0, 8, 1, 0u, "Mathri.Tan.F32.Inst.cr", "Mathri.TMD.tanf_tmd", (mathri_fnptr)mathri_impl_tanf_cr_x8},
+  {"mathri_tanf_cr", "tanf", 32, -1, 0.0, 8, 1, 0u, "Mathri.Tan.F32.CR.CellPoly.Gen.cr", "Mathri.TMD.tanf_cell", (mathri_fnptr)mathri_impl_tanf_cr_x8},
 #endif
 #ifdef MATHRI_VEC512
-  {"mathri_tanf_cr", "tanf", 32, -1, 0.0, 16, 1, 0u, "Mathri.Tan.F32.Inst.cr", "Mathri.TMD.tanf_tmd", (mathri_fnptr)mathri_impl_tanf_cr_x16},
+  {"mathri_tanf_cr", "tanf", 32, -1, 0.0, 16, 1, 0u, "Mathri.Tan.F32.CR.CellPoly.Gen.cr", "Mathri.TMD.tanf_cell", (mathri_fnptr)mathri_impl_tanf_cr_x16},
 #endif
 #if MATHRI_FMA
   {"mathri_sinpif_p1", "sinpif", 32, 1, 0.0, 1, 1, 0u, "Mathri.Pi.F32.Inst.sinpif_p1", 0, (mathri_fnptr)mathri_impl_sinpif_p1},

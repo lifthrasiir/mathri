@@ -35,14 +35,10 @@ def forSin (c : CertifiedSin) : Option CertifiedSin := sinfOf c
 
 def forSinFull (c : CertifiedSinFull) : Option CertifiedSinFull := sinfFullOf c
 
-def forSinCR (_ : CertifiedSinCR) : Option CertifiedSinCR := none
-
 def forCos (c : Mathri.Cos.CertifiedCos) : Option Mathri.Cos.CertifiedCos := cosfOf c
 
 def forCosFull (c : Mathri.Cos.CertifiedCosFull) : Option Mathri.Cos.CertifiedCosFull :=
   cosfFullOf c
-
-def forCosCR (_ : Mathri.Cos.CertifiedCosCR) : Option Mathri.Cos.CertifiedCosCR := none
 
 def forSin64 (c : CertifiedSin64) : Option CertifiedSin64 :=
   if c.fn.body.hasFma then sinOf c else none

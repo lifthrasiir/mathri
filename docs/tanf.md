@@ -58,10 +58,10 @@ A second program, `mathri_cellpoly_tanf` in [`tools/cellpoly/generated/tanf.c`](
 
 The exhaustive test `tests/exhaustive_cellpoly.c` (RN, RD, RU, RZ, all 2<sup>32</sup> words) finds no wrong result. In the four modes, on the special inputs and every 997th word, the exception flags are those of `mathri_tanf_cr`, except one case: at `±2^-126`, `mathri_tanf_cr` raises underflow and CellPoly does not. `tan(±2^-126)` is normal, so CellPoly's flags are the right ones there.
 
-**The dual.** `mathri_tanf_cr` becomes a dual program (`Mathri.CellPoly.dualFn`): the arithmetic test of [sinf.md](sinf.md#cellpoly) picks the current program in round-to-nearest-even and the CellPoly program otherwise.
-- `Mathri.Tan.F32.CR.CellPoly.Gen.dual_spec` holds in every mode under `tanf_tmd` and `tanf_cell`, and `Gen.cr` keeps the family's promise.
-- The CellPoly program alone is `Gen.fn`, and `Gen.spec` holds in every mode under `tanf_cell` alone.
-- The instance is written by [`tools/gen_tanf_cr.py`](../tools/gen_tanf_cr.py).
+**The dual.** `mathri_tanf_cr` is a dual program (`Mathri.F32.dualFn`): the arithmetic test of [sinf.md](sinf.md#cellpoly) picks the current program in round-to-nearest-even and the CellPoly program otherwise.
+- `Mathri.Tan.F32.CR.CellPoly.Inst.tanf_spec` holds in every mode under `tanf_tmd` and `tanf_cell`, and `Inst.tanf_cr` keeps the family's promise.
+- The CellPoly program alone is `Gen.fn`, and `Gen.spec` holds in every mode under `tanf_cell` alone; `Gen.cr` keeps the family's promise. `Gen` is written by [`tools/gen_tanf_cr.py`](../tools/gen_tanf_cr.py).
+- The SPMD versions run the CellPoly program alone, in every mode (`Gen.cr`). On an AMD Ryzen 7 9700X (Zen 5) in round-to-nearest (ns, `tests/bench_table.c`, the minimum of two alternating runs) it is faster there at 8 and 16 lanes: throughput x4 / x8 / x16 1.93 / 1.72 / 1.41 for the current program, 2.30 / 1.27 / 1.03 for CellPoly. The scalar function keeps the current program in round-to-nearest: 10.5 / 2.7 (latency / throughput) against CellPoly's 16.1 / 10.0.
 
 On the M4 (latency / throughput in cycles, `|x| ≤ π/2`, `-O2 -frounding-math -ffp-contract=off`, the minimum of two alternating runs):
 

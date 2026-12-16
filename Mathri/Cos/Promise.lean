@@ -56,8 +56,8 @@ def altCosf (c c0 : CertifiedCosFull) (h0 : ∀ m : IR.Mode, CosSpecFull (c0.fn.
     (h : ∀ m : IR.Mode, CosSpecFull (c.fn.runAlt c0.fn m) c.p) (thm : String) : AltMode32 :=
   ⟨cosf, cosfOn, fun _ a => by cases a <;> exact Iff.rfl, ofCosf c, anyCosf c0 h0 thm0, h, thm⟩
 
-def ofCosfCR (c : CertifiedCosCR) : Impl cosf :=
-  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.cosf_tmd", c.sound, none⟩
+def ofCosfCR (c : CertifiedCosCR) (ax : String := "Mathri.TMD.cosf_tmd") : Impl cosf :=
+  ⟨c.fn, .cr, c.theorem_, some ax, c.sound, none⟩
 
 /-- The promise of `mathri_cos_<acc>`. -/
 def cosPromise (f : IR.Fn1D) : Acc → Prop
