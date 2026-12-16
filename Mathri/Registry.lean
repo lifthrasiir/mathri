@@ -95,6 +95,7 @@ public import Mathri.Atan.Promise
 public import Mathri.Asinh.F32.Inst
 public import Mathri.Asinh.F32.CR.CellPoly.Inst
 public import Mathri.Asinh.F32.P0.Inst
+public import Mathri.Asinh.F32.P2.Inst
 public import Mathri.Asinh.F64.Inst
 public import Mathri.Asinh.F64.CR.Inst
 public import Mathri.Asinh.F64.IN.Inst
@@ -334,17 +335,20 @@ def tanhf : Fam where
 
 def asinhf : Fam where
   F := Asinh.asinhf
-  ladder := [memN Asinh.ofAsinhf Asinh.F32.P0.Inst.asinhf_p0 Asinh.F32.P0.Inst.asinhf_p0NoFma,
+  ladder := [sole Asinh.ofAsinhf Asinh.F32.P2.Inst.asinhf_p2,
+    memN Asinh.ofAsinhf Asinh.F32.P0.Inst.asinhf_p0 Asinh.F32.P0.Inst.asinhf_p0NoFma,
     sole Asinh.ofAsinhfCR Asinh.F32.CR.CellPoly.Inst.asinhf_cr]
 
 def acoshf : Fam where
   F := Asinh.acoshf
-  ladder := [memN Asinh.ofAcoshf Asinh.F32.P0.Inst.acoshf_p0 Asinh.F32.P0.Inst.acoshf_p0NoFma,
+  ladder := [sole Asinh.ofAcoshf Asinh.F32.P2.Inst.acoshf_p2,
+    memN Asinh.ofAcoshf Asinh.F32.P0.Inst.acoshf_p0 Asinh.F32.P0.Inst.acoshf_p0NoFma,
     sole Asinh.ofAcoshfCR Asinh.F32.CR.CellPoly.Inst.acoshf_cr]
 
 def atanhf : Fam where
   F := Asinh.atanhf
-  ladder := [memN Asinh.ofAtanhf Asinh.F32.P0.Inst.atanhf_p0 Asinh.F32.P0.Inst.atanhf_p0NoFma,
+  ladder := [sole Asinh.ofAtanhf Asinh.F32.P2.Inst.atanhf_p2,
+    memN Asinh.ofAtanhf Asinh.F32.P0.Inst.atanhf_p0 Asinh.F32.P0.Inst.atanhf_p0NoFma,
     sole Asinh.ofAtanhfCR Asinh.F32.CR.CellPoly.Inst.atanhf_cr]
 
 def sin : Fam where
@@ -965,7 +969,16 @@ def altModes32 : List AltMode32 :=
    Pi.altPi32 Pi.F32.Inst.tanpif_p3 Pi.F32.P0.Inst.tanpif_p0 Pi.F32.P0.Inst.tanpif_p0_any
      "Mathri.Pi.F32.P0.Inst.tanpif_p0_any" tanpif_p3_any "Mathri.Registry.tanpif_p3_any",
    asinfAny.alt (Atan.ofAsinf Atan.F32.Inst.asinf_p0) rfl "Mathri.Registry.asinf_p0_any",
-   acosfAny.alt (Atan.ofAcosf Atan.F32.Inst.acosf_p0) rfl "Mathri.Registry.acosf_p0_any"]
+   acosfAny.alt (Atan.ofAcosf Atan.F32.Inst.acosf_p0) rfl "Mathri.Registry.acosf_p0_any",
+   Asinh.altAsinhf Asinh.F32.P2.Inst.asinhf_p2 Asinh.F32.P0.Inst.asinhf_p0
+     Asinh.F32.P0.Inst.asinhf_p0_any "Mathri.Asinh.F32.P0.Inst.asinhf_p0_any"
+     Asinh.F32.P2.Inst.asinhf_p2_any "Mathri.Asinh.F32.P2.Inst.asinhf_p2_any",
+   Asinh.altAcoshf Asinh.F32.P2.Inst.acoshf_p2 Asinh.F32.P0.Inst.acoshf_p0
+     Asinh.F32.P0.Inst.acoshf_p0_any "Mathri.Asinh.F32.P0.Inst.acoshf_p0_any"
+     Asinh.F32.P2.Inst.acoshf_p2_any "Mathri.Asinh.F32.P2.Inst.acoshf_p2_any",
+   Asinh.altAtanhf Asinh.F32.P2.Inst.atanhf_p2 Asinh.F32.P0.Inst.atanhf_p0
+     Asinh.F32.P0.Inst.atanhf_p0_any "Mathri.Asinh.F32.P0.Inst.atanhf_p0_any"
+     Asinh.F32.P2.Inst.atanhf_p2_any "Mathri.Asinh.F32.P2.Inst.atanhf_p2_any"]
 
 /-- The binary32 `sin` programs on a domain `|x| ≤ M`: work versions. -/
 def sinfDomain : List Sin.CertifiedSin := [

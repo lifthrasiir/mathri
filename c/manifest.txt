@@ -46,10 +46,13 @@ mathri_coshf_p0 full 0 any
 mathri_coshf_cr full cr any
 mathri_tanhf_p0 full 0 any
 mathri_tanhf_cr full cr any
+mathri_asinhf_p2 full 2 fma
 mathri_asinhf_p0 full 0 any
 mathri_asinhf_cr full cr any
+mathri_acoshf_p2 full 2 fma
 mathri_acoshf_p0 full 0 any
 mathri_acoshf_cr full cr any
+mathri_atanhf_p2 full 2 fma
 mathri_atanhf_p0 full 0 any
 mathri_atanhf_cr full cr any
 mathri_sinf_p3_m256 256 3 any

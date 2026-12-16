@@ -7,7 +7,7 @@
    In every rounding mode, without the rounding-mode guard, Lean: Mathri.Asinh.F32.P0.Inst.acoshf_p0_any
    Without hardware FMA, in every rounding mode, without the rounding-mode guard, Lean: Mathri.Asinh.F32.P0.Inst.acoshf_p0NoFma_any */
 #if MATHRI_FMA
-MATHRI_IMPL float mathri_impl_acoshf_p0(float x) {
+MATHRI_IMPL_ALT float mathri_impl_acoshf_p0(float x) {
   MATHRI_FP_EXCEPT
   static const float k_f32_tab[1] = {0x0.000002p-126f};
   const float *k_f32 = k_f32_tab;
@@ -84,7 +84,7 @@ MATHRI_IMPL float mathri_impl_acoshf_p0(float x) {
   }
 }
 #else
-MATHRI_IMPL float mathri_impl_acoshf_p0(float x) {
+MATHRI_IMPL_ALT float mathri_impl_acoshf_p0(float x) {
   MATHRI_FP_EXCEPT
   static const float k_f32_tab[1] = {0x0.000002p-126f};
   const float *k_f32 = k_f32_tab;
@@ -164,7 +164,7 @@ MATHRI_IMPL float mathri_impl_acoshf_p0(float x) {
 
 /* mathri_impl_acoshf_p0, lane by lane on 4 lanes. */
 #if MATHRI_FMA
-MATHRI_IMPL mathri_f32x4 mathri_impl_acoshf_p0_x4(mathri_f32x4 x) {
+MATHRI_IMPL_ALT mathri_f32x4 mathri_impl_acoshf_p0_x4(mathri_f32x4 x) {
   const mv_f32x4 xv = mv_in_f32x4(x);
   static const mv_u32x4 mv_u32x4_k[5] = {MV_K_u32x4(0x3f800000), MV_K_u32x4(0x40000000), MV_K_u32x4(0x40000001), MV_K_u32x4(0x7f800000), MV_K_u32x4(0x7fc00000)};
   const mv_u32x4 *k_u32x4 = mv_u32x4_k;
@@ -250,7 +250,7 @@ MATHRI_IMPL mathri_f32x4 mathri_impl_acoshf_p0_x4(mathri_f32x4 x) {
   return mv_out_f32x4(v67);
 }
 #else
-MATHRI_IMPL mathri_f32x4 mathri_impl_acoshf_p0_x4(mathri_f32x4 x) {
+MATHRI_IMPL_ALT mathri_f32x4 mathri_impl_acoshf_p0_x4(mathri_f32x4 x) {
   const mv_f32x4 xv = mv_in_f32x4(x);
   static const mv_u32x4 mv_u32x4_k[5] = {MV_K_u32x4(0x3f800000), MV_K_u32x4(0x40000000), MV_K_u32x4(0x40000001), MV_K_u32x4(0x7f800000), MV_K_u32x4(0x7fc00000)};
   const mv_u32x4 *k_u32x4 = mv_u32x4_k;
@@ -340,7 +340,7 @@ MATHRI_IMPL mathri_f32x4 mathri_impl_acoshf_p0_x4(mathri_f32x4 x) {
 /* mathri_impl_acoshf_p0, lane by lane on 8 lanes. */
 #ifdef MATHRI_VEC256
 #if MATHRI_FMA
-MATHRI_IMPL mathri_f32x8 mathri_impl_acoshf_p0_x8(mathri_f32x8 x) {
+MATHRI_IMPL_ALT mathri_f32x8 mathri_impl_acoshf_p0_x8(mathri_f32x8 x) {
   const mv_f32x8 xv = mv_in_f32x8(x);
   static const mv_u32x8 mv_u32x8_k[5] = {MV_K_u32x8(0x3f800000), MV_K_u32x8(0x40000000), MV_K_u32x8(0x40000001), MV_K_u32x8(0x7f800000), MV_K_u32x8(0x7fc00000)};
   const mv_u32x8 *k_u32x8 = mv_u32x8_k;
@@ -426,7 +426,7 @@ MATHRI_IMPL mathri_f32x8 mathri_impl_acoshf_p0_x8(mathri_f32x8 x) {
   return mv_out_f32x8(v67);
 }
 #else
-MATHRI_IMPL mathri_f32x8 mathri_impl_acoshf_p0_x8(mathri_f32x8 x) {
+MATHRI_IMPL_ALT mathri_f32x8 mathri_impl_acoshf_p0_x8(mathri_f32x8 x) {
   const mv_f32x8 xv = mv_in_f32x8(x);
   static const mv_u32x8 mv_u32x8_k[5] = {MV_K_u32x8(0x3f800000), MV_K_u32x8(0x40000000), MV_K_u32x8(0x40000001), MV_K_u32x8(0x7f800000), MV_K_u32x8(0x7fc00000)};
   const mv_u32x8 *k_u32x8 = mv_u32x8_k;
@@ -517,7 +517,7 @@ MATHRI_IMPL mathri_f32x8 mathri_impl_acoshf_p0_x8(mathri_f32x8 x) {
 /* mathri_impl_acoshf_p0, lane by lane on 16 lanes. */
 #ifdef MATHRI_VEC512
 #if MATHRI_FMA
-MATHRI_IMPL mathri_f32x16 mathri_impl_acoshf_p0_x16(mathri_f32x16 x) {
+MATHRI_IMPL_ALT mathri_f32x16 mathri_impl_acoshf_p0_x16(mathri_f32x16 x) {
   const mv_f32x16 xv = mv_in_f32x16(x);
   static const mv_u32x16 mv_u32x16_k[5] = {MV_K_u32x16(0x3f800000), MV_K_u32x16(0x40000000), MV_K_u32x16(0x40000001), MV_K_u32x16(0x7f800000), MV_K_u32x16(0x7fc00000)};
   const mv_u32x16 *k_u32x16 = mv_u32x16_k;
@@ -603,7 +603,7 @@ MATHRI_IMPL mathri_f32x16 mathri_impl_acoshf_p0_x16(mathri_f32x16 x) {
   return mv_out_f32x16(v67);
 }
 #else
-MATHRI_IMPL mathri_f32x16 mathri_impl_acoshf_p0_x16(mathri_f32x16 x) {
+MATHRI_IMPL_ALT mathri_f32x16 mathri_impl_acoshf_p0_x16(mathri_f32x16 x) {
   const mv_f32x16 xv = mv_in_f32x16(x);
   static const mv_u32x16 mv_u32x16_k[5] = {MV_K_u32x16(0x3f800000), MV_K_u32x16(0x40000000), MV_K_u32x16(0x40000001), MV_K_u32x16(0x7f800000), MV_K_u32x16(0x7fc00000)};
   const mv_u32x16 *k_u32x16 = mv_u32x16_k;
@@ -694,6 +694,7 @@ MATHRI_IMPL mathri_f32x16 mathri_impl_acoshf_p0_x16(mathri_f32x16 x) {
 /* The public names that run it. */
 MATHRI_THUNK32(acoshf, p0, acoshf_p0)
 MATHRI_THUNK32(acoshf, p1, acoshf_p0)
+#if !MATHRI_FMA
 MATHRI_THUNK32(acoshf, p2, acoshf_p0)
 MATHRI_THUNK32(acoshf, p3, acoshf_p0)
 MATHRI_THUNK32(acoshf, p4, acoshf_p0)
@@ -715,3 +716,4 @@ MATHRI_THUNK32(acoshf, p19, acoshf_p0)
 MATHRI_THUNK32(acoshf, p20, acoshf_p0)
 MATHRI_THUNK32(acoshf, p21, acoshf_p0)
 MATHRI_THUNK32(acoshf, p22, acoshf_p0)
+#endif

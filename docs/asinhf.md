@@ -78,6 +78,33 @@ The other inputs are fixed, on the words:
 
 These programs use no FMA (the `log2` kernel is its FMA-free one). `mathri_<f>_cr` is such a program, so it is its own FMA-free program and gives the same bits on every target; `mathri_<f>_p0` runs it with a `log2` kernel with FMA and another last rounding, and its FMA-free variant as it is ([below](#directed-rounding-modes)). The exhaustive test `tests/exhaustive_sinf.c` checks the `_p0` programs on all 2<sup>32</sup> words against MPFR (through the reference table of the function, `tests/reftab.h`), with the special inputs above.
 
+### Within 4 ulp
+
+`mathri_asinhf_p2`, `mathri_acoshf_p2` and `mathri_atanhf_p2` compute in binary32 arithmetic with FMA (`Mathri/Asinh/F32/P2/Fn.lean`). Their kernel is `mathri_logf_p1`'s ([logf.md](logf.md), [log2f.md](log2f.md#within-2-ulp)), with its reduction, tables and coefficients (`PE` in `Mathri/Log2/F32/P1/Data.lean`), applied to `(vh + vl)·2^adj`, a sum of two binary32 values:
+
+    ix = bits(vh),  kk = (ix + 2^30 - OFF) >> 23,  j = ((ix + 2^30 - OFF) >> 16) mod 128
+    z  = value of (ix - kk·2^23 + 2^30)                  vh = 2^(kk-128)·z
+    w  = fma(z, R[j], -1),  kf = kk + adj - 128
+    s  = fma(kf, CH, Lh[j]),  lo = fma(kf, CL, Ll[j])
+    c  = (vl·2^(128-kk))·R[j],  lo2 = fma(-w, c, lo + c)  ≈ lo + log(1 + vl/vh)
+    log((vh + vl)·2^adj) ≈ s + fma(w, C0, fma(w·w, q, lo2)),  q = fma(w, fma(w, C3, C2), C1)
+
+`2^(128-kk)` is the word `(255 - kk)·2^23`, so `vl·2^(128-kk)` is exact. For `1 ≤ vh < 2^126`, `|vl| ≤ 2^-23·vh`, `adj ≤ 3` and `X = (vh + vl)·2^adj ≥ 1 + 2^-13`, the result is within `2·2^-24·log X` (`a2Ker_spec` in `Kernel.lean`; the real analysis in `KerReal.lean` and `KerGen.lean`).
+
+With `a = |x|`:
+
+| | input | `vh`, `vl`, `adj` | error of the argument |
+|---|---|---|---|
+| `asinhf` | `2^-12 ≤ a < 2^12` | `u = fma(a, a/(1 + √fma(a, a, 1)), a)`, `vh = 1 + u`, `vl = u - (vh - 1)`, 0 | `1.9·2^-24` (`ArgAsinh.lean`) |
+| | `2^12 ≤ a` finite | `a/4`, 0, 3: `log 2a` | `2^-29` |
+| `acoshf` | `1 + 2^-23 ≤ x < 2^12` | `s = √fma(x, x, -1)`, `vh = x + s`, `vl = s - (vh - x)` (Fast2Sum), 0 | `1.7·2^-24` (`ArgAcosh.lean`) |
+| | `2^12 ≤ x` finite | `x/4`, 0, 3: `log 2x` | `2^-27` |
+| `atanhf` | `2^-12 ≤ a ≤ 1 - 2^-22` | `u = (a + a)/(1 - a)`, `vh = 1 + u`, `vl = u - (vh - 1)`, 0; the kernel halved | `(2 - 2^-12)·2^-24` (`ArgAtanh.lean`) |
+
+The errors are relative to the function, in `2^-24·|f(x)|`; a relative error `δ` of `u` costs `δ·(1 + 2δ)·u/(1 + u)` relatively in `log(1 + u)` (`log_step32` in `Ops.lean`), and `u/(1 + u) ≤ log(1 + u)·(2 + u)/(2 + 2u)` keeps it within the function's own size. With the kernel's `2·2^-24` and the last rounding the total is within `4·2^-24·|f(x)|`, at most 4 ulp (`a2_combine`, `a2_ulp` in `Arg.lean`). The sign of `x` goes back on the word (`Mathri.F32.sgnOr`). The small and large arms of `asinhf` and `acoshf` both run, the small one on 0 or 1 in place of a large input so that it raises no flag, and a select picks one. Every other input (`|x| < 2^-12`, the ends `±1` of `atanhf`, `x = 1` of `acoshf`, infinities, NaNs and the outside of each domain) runs `mathri_<f>_p0`, whose values and special cases are the ones above. The theorems are `a2AsinhFn_spec`, `a2AcoshFn_spec` and `a2AtanhFn_spec` in `Spec.lean`, and the programs `Mathri.Asinh.F32.P2.Inst`.
+
+Over all 2<sup>32</sup> words the largest errors are 1.53, 1.61 and 2.00 ulp for `asinhf`, `acoshf` and `atanhf` (against the binary64 libm). The `_p2` programs need FMA, and outside round-to-nearest they return `mathri_<f>_p0` instead, with no mode switch (`Mathri.Asinh.F32.P2.Inst.{asinhf,acoshf,atanhf}_p2_any`, through `Mathri.Registry.altModes32`). Without FMA their names run `mathri_<f>_p0`'s FMA-free variant.
+
 ## Correct rounding
 
 The previous `mathri_<f>_cr` (`Mathri.Asinh.F32.Inst`, replaced by the [CellPoly](#cellpoly) program) is the same program with the hard cases of its TMD axiom as exceptions, keyed on the word of `|x|` for `asinhf` and `atanhf` and on the word of `x` for `acoshf`. The axioms `Mathri.TMD.asinhf_tmd`, `acoshf_tmd` and `atanhf_tmd` in [`Mathri/Asinh/F32/CR/TMD.lean`](../Mathri/Asinh/F32/CR/TMD.lean) take the margin `16·2^-53·|F|` around every input of the domain: the kernel bound, the same for the three. The domain is the words `0 … 0x7f7fffff` for `asinhf` (the finite `x ≥ +0`), `0x3f800000 … 0x7f7fffff` for `acoshf` and `0 … 0x3f7fffff` for `atanhf` (`+0 ≤ x < 1`). [`tools/tmd_asinhf.c`](../tools/tmd_asinhf.c) decided them with MPFR, with `F` enclosed at 128 bits by directed roundings and an input listed exactly when `RN(lo - b)` and `RN(hi + b)` differ, and found 55, 50 and 5 hard cases. The exceptions return the listed words; `HardOK` checks only that the words are finite binary32 values (`asinhf_hard`, `acoshf_hard`, `atanhf_hard`), and the axiom gives their values. The three promises are `asinhfG_cr`, `acoshfG_cr` and `atanhfG_cr` in `Spec.lean`, under `HypTMD`.
