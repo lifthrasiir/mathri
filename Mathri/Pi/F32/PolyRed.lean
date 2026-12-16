@@ -8,6 +8,9 @@ and exact:
     q  = bits(t)                                  -- N mod 4 in its two low bits
 
 so `πa = (8M + N)·π/2 + πr`. Also: words of finite zeros, and values of words.
+
+The products `a1·2` and `(t - 1.5·2^23)·(-0.5)` are exact, so the FMA-free programs (`nf = true`)
+compute `t` and `r` as a product and a sum, with the same values.
 -/
 module
 
@@ -34,12 +37,16 @@ def mhalf : Binary32 := ExecFloat.Binary.ofNatBits 0xbf000000
 
 /-- `a1 = a < 2^21 ? a : a - ((a + 2^25) - 2^25)`. -/
 def pqA (a : Binary32) : Binary32 := if a < c21 then a else a - ((a + c25) - c25)
+/-- `x·y + z`: one FMA, or with `nf` a product and a sum. -/
+def pqFma (nf : Bool) (x y z : Binary32) : Binary32 :=
+  if nf then x * y + z else ExecFloat.Binary.fma x y z
 /-- `t = fma(a1, 2, 1.5·2^23)`. -/
-def pqT (a : Binary32) : Binary32 := ExecFloat.Binary.fma (pqA a) two c15
+def pqT (nf : Bool) (a : Binary32) : Binary32 := pqFma nf (pqA a) two c15
 /-- `r = fma(t - 1.5·2^23, -0.5, a1)`. -/
-def pqR (a : Binary32) : Binary32 := ExecFloat.Binary.fma (pqT a - c15) mhalf (pqA a)
+def pqR (nf : Bool) (a : Binary32) : Binary32 := pqFma nf (pqT nf a - c15) mhalf (pqA a)
 /-- The quadrant in the two low bits. -/
-def pqQ (a : Binary32) : BitVec 32 := BitVec.ofNat 32 (ExecFloat.Binary.toNatBits (pqT a))
+def pqQ (nf : Bool) (a : Binary32) : BitVec 32 :=
+  BitVec.ofNat 32 (ExecFloat.Binary.toNatBits (pqT nf a))
 
 theorem c21_dec : Fin32 c21 ∧ val c21 = ((2 ^ 21 : ℚ) : ℝ) :=
     F32.of_decodes (by decide +kernel)
@@ -133,6 +140,23 @@ private theorem bits_mod_four {t : Binary32} (ht : Fin32 t) {n : ℤ} (hv : val 
 
 /-! ## The reduction -/
 
+/-- `pqFma` with an exact product: the sum rounded once, as one FMA. -/
+private theorem pqFma_spec (nf : Bool) {x y z : Binary32} (hx : Fin32 x) (hy : Fin32 y) (hz : Fin32 z)
+    (hg : OnGrid (val x * val y)) (hxy : |val x * val y| ≤ 2 ^ (127 : ℤ))
+    (hr : |val x * val y + val z| ≤ 2 ^ (127 : ℤ)) :
+    Fin32 (pqFma nf x y z) ∧ val (pqFma nf x y z) = Model.roundAt fmt (val x * val y + val z) := by
+  cases nf
+  · have hf := fma_fin hx hy hz hr
+    exact ⟨hf, fma_val hf⟩
+  · have hm := mul_fin hx hy hxy
+    have hmv : val (x * y) = val x * val y := by rw [mul_val hm, roundAt_of_onGrid hg]
+    have hf := add_fin hm hz (by rw [hmv]; exact hr)
+    exact ⟨hf, by show val (x * y + z) = _; rw [add_val hf, hmv]⟩
+
+private theorem onGrid_mul_two {x : ℝ} (h : OnGrid x) : OnGrid (x * 2) := by
+  obtain ⟨m, e, rfl, hm, he⟩ := h
+  exact ⟨m, e + 1, by rw [zpow_add₀ (by norm_num)]; ring, hm, by omega⟩
+
 /-- A grid value `A ≥ 1/4` is an integer multiple of `2^-25`. -/
 private theorem grid25 {A : ℝ} (hg : OnGrid A) (h : 1 / 4 ≤ A) : ∃ m : ℤ, A = m * 2 ^ (-25 : ℤ) := by
   obtain ⟨m, hm⟩ := exists_int_of_le hg (-2) (by
@@ -209,9 +233,9 @@ private theorem pqA_spec {a : Binary32} (ha : Fin32 a) (h0 : 0 ≤ val a) (h1 : 
     fun h => absurd h (not_lt.2 hc)⟩
 
 /-- **The reduction**: `a = N/2 + r` with `|r| ≤ 1/4`, exactly, and `N mod 4` in `q`. -/
-theorem pq_spec {a : Binary32} (ha : Fin32 a) (h0 : 0 ≤ val a) (h1 : val a < 2 ^ 23) :
-    Fin32 (pqR a) ∧ |val (pqR a)| ≤ 1 / 4 ∧ ∃ N : ℤ, val a = N / 2 + val (pqR a) ∧
-      (((pqQ a).toNat % 4 : ℕ) : ℤ) = N % 4 ∧ (val a < 1 / 4 → N = 0) := by
+theorem pq_spec (nf : Bool) {a : Binary32} (ha : Fin32 a) (h0 : 0 ≤ val a) (h1 : val a < 2 ^ 23) :
+    Fin32 (pqR nf a) ∧ |val (pqR nf a)| ≤ 1 / 4 ∧ ∃ N : ℤ, val a = N / 2 + val (pqR nf a) ∧
+      (((pqQ nf a).toNat % 4 : ℕ) : ℤ) = N % 4 ∧ (val a < 1 / 4 → N = 0) := by
   obtain ⟨haf, M, hav, hA1lo, hA1hi, hM0⟩ := pqA_spec ha h0 h1
   obtain ⟨twof, twov⟩ := two_dec
   obtain ⟨c15f, c15v⟩ := c15_dec
@@ -221,28 +245,36 @@ theorem pq_spec {a : Binary32} (ha : Fin32 a) (h0 : 0 ≤ val a) (h1 : val a < 2
   obtain ⟨n, hn, hd, hlo, hhi⟩ := round_int (y := 2 * val (pqA a) + 12582912) 0 le_rfl
     (by linarith only [hA1lo]) (by linarith only [hA1hi])
   rw [zpow_zero, mul_one, mul_one] at hn
-  have htf : Fin32 (pqT a) := fma_fin haf twof c15f (by
-    rw [twov, c15v, abs_le]; constructor <;> linarith only [hA1lo, hA1hi])
-  have htv : val (pqT a) = n := by
-    rw [pqT, fma_val htf, twov, c15v, ← hn]; ring_nf
+  obtain ⟨htf, htv⟩ := pqFma_spec nf haf twof c15f (by rw [twov]; exact onGrid_mul_two (onGrid_val haf))
+    (by rw [twov, abs_le]; constructor <;> linarith only [hA1lo, hA1hi])
+    (by rw [twov, c15v, abs_le]; constructor <;> linarith only [hA1lo, hA1hi])
+  change Fin32 (pqT nf a) at htf
+  replace htv : val (pqT nf a) = n := by
+    rw [pqT, htv, twov, c15v, ← hn]; ring_nf
   have hnlo : (2 ^ 23 : ℝ) ≤ n := by exact_mod_cast hlo
   have hnhi : (n : ℝ) ≤ 2 ^ 24 := by exact_mod_cast hhi
-  have hkf : Fin32 (pqT a - c15) := sub_fin htf c15f (by
+  have hkf : Fin32 (pqT nf a - c15) := sub_fin htf c15f (by
     rw [htv, c15v, abs_le]; constructor <;> linarith only [hnlo, hnhi])
-  have hkv : val (pqT a - c15) = ((n - 12582912 : ℤ) : ℝ) := by
+  have hkv : val (pqT nf a - c15) = ((n - 12582912 : ℤ) : ℝ) := by
     have hg := onGrid_of_int_le (n - 12582912) 0 (by rw [abs_le]; constructor <;> omega)
       (by norm_num)
     rw [zpow_zero, mul_one] at hg
     rw [sub_exact hkf (by rw [htv, c15v]; push_cast at hg ⊢; exact hg), htv, c15v]; push_cast; ring
   -- `r = a - 4M - N/2`
   have hd' := abs_le.mp hd
-  have hrval : val (pqT a - c15) * val mhalf + val (pqA a) =
+  have hrval : val (pqT nf a - c15) * val mhalf + val (pqA a) =
       val a - 4 * M - ((n - 12582912 : ℤ) : ℝ) / 2 := by
     rw [hkv, mhv, hav]; ring
   have hr4 : |val a - 4 * M - ((n - 12582912 : ℤ) : ℝ) / 2| ≤ 1 / 4 := by
     push_cast; rw [abs_le]; constructor <;> linarith only [hav, hd']
-  have hrf : Fin32 (pqR a) := fma_fin hkf mhf haf (by
-    rw [hrval]; exact hr4.trans (by norm_num))
+  have hkg : OnGrid (val (pqT nf a - c15) * val mhalf) := by
+    have hg := onGrid_of_int_le (12582912 - n) (-1) (by rw [abs_le]; constructor <;> omega)
+      (by norm_num)
+    rw [hkv, mhv]; convert hg using 1; push_cast; norm_num; ring
+  obtain ⟨hrf, hrv0⟩ := pqFma_spec nf hkf mhf haf hkg
+    (by rw [hkv, mhv, abs_le]; push_cast; constructor <;> linarith only [hnlo, hnhi])
+    (by rw [hrval]; exact hr4.trans (by norm_num))
+  change Fin32 (pqR nf a) at hrf
   have hsmall : val a < 1 / 4 → M = 0 ∧ n = 12582912 := by
     intro hA
     have hM : M = 0 := hM0 (by linarith only [hA])
@@ -264,16 +296,16 @@ theorem pq_spec {a : Binary32} (ha : Fin32 a) (h0 : 0 ≤ val a) (h1 : val a < 2
     · obtain ⟨hM, hn0⟩ := hsmall (by linarith only [hA])
       subst hM hn0
       simpa using onGrid_val ha
-  have hrv : val (pqR a) = val a - 4 * M - ((n - 12582912 : ℤ) : ℝ) / 2 := by
-    rw [pqR, fma_exact hrf (by rw [hrval]; exact hgrid), hrval]
+  have hrv : val (pqR nf a) = val a - 4 * M - ((n - 12582912 : ℤ) : ℝ) / 2 := by
+    rw [pqR, hrv0, hrval, roundAt_of_onGrid hgrid]
   refine ⟨hrf, by rw [hrv]; exact hr4, 8 * M + (n - 12582912), by rw [hrv]; push_cast; ring, ?_, ?_⟩
   · -- the quadrant from the word of `t`
     have hbt := bits_mod_four htf htv hlo hhi
-    have ht32 : ExecFloat.Binary.toNatBits (pqT a) < 2 ^ 32 :=
-      (ExecFloat.Binary.toModel (pqT a)).toNatBits_lt_two_pow
+    have ht32 : ExecFloat.Binary.toNatBits (pqT nf a) < 2 ^ 32 :=
+      (ExecFloat.Binary.toModel (pqT nf a)).toNatBits_lt_two_pow
     unfold pqQ
     rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt ht32]
-    generalize ExecFloat.Binary.toNatBits (pqT a) = bt at hbt ht32
+    generalize ExecFloat.Binary.toNatBits (pqT nf a) = bt at hbt ht32
     omega
   · intro hA
     obtain ⟨hM, hn0⟩ := hsmall hA
