@@ -212,7 +212,10 @@ class Check:
             build += ['--jobs', n]
             env['LEAN_NUM_THREADS'] = n
         run(*build, env=env)
-        run('lake', 'build', 'mathri-emit', 'diff-eval', 'diff-eval64', 'diff-eval2', env=env)
+        # One at a time: each imports every certified program (tools/leancaps.txt), and together
+        # they reached 19 GB.
+        for exe in ('mathri-emit', 'diff-eval', 'diff-eval64', 'diff-eval2'):
+            run('lake', 'build', exe, env=env)
         h = self.src / 'internal.h'
         if (os.environ.get('FORCE_EMIT', '0') == '1' or not h.exists()
                 or self.lean_exe('mathri-emit').stat().st_mtime > h.stat().st_mtime):
@@ -341,13 +344,24 @@ class Check:
     def check_default_link(self):
         """The library as c/Makefile builds it, without MATHRI_IMPLS, links every public name of
         abi/exports.txt: a program that takes the address of each pulls in every object and what
-        it calls (a program another runs outside round-to-nearest, MATHRI_RM_ALT, among them)."""
+        it calls (a program another runs outside round-to-nearest, MATHRI_RM_ALT, among them).
+        Wide vector versions are left out where mathri.h does not declare them: their lane guards
+        (MATHRI_VEC256, MATHRI_VEC512) need AVX or AVX-512 on x86. Every other name must be
+        declared."""
         names = [line.split()[0] for line in
                  (ROOT / 'abi' / 'exports.txt').read_text(encoding='utf-8').splitlines()
                  if line.strip() and not line.startswith('#')]
         flags = self.cflags
         self.cflags = [f for f in flags if f != '-DMATHRI_IMPLS=1']
         try:
+            declared = set(re.findall(r'\b(mathri_\w+)\s*\(', run(
+                self.cc, self.cflags, '-E', '-P', '-x', 'c', self.src / 'mathri.h', capture=True)))
+            bad = [n for n in names if n not in declared and not re.search(r'_x(4|8|16)$', n)]
+            if bad:
+                fail('mathri.h does not declare ' + ' '.join(bad))
+            left = len(names)
+            names = [n for n in names if n in declared]
+            left -= len(names)
             self.objects(('default', None))
             # named here: the linker's own report can be lost (MinGW under MSYS)
             undef = self.outside(self.lib('default'))
@@ -365,7 +379,8 @@ class Check:
             self.run_exe(exe)
         finally:
             self.cflags = flags
-        say(f'default build (no MATHRI_IMPLS): {len(names)} public names link')
+        say(f'default build (no MATHRI_IMPLS): {len(names)} public names link' +
+            (f' ({left} wide vector versions not declared for this target)' if left else ''))
 
     def macros(self):
         return run(self.cc, self.cflags, '-E', '-dM', '-x', 'c', self.src / 'internal.h',
@@ -514,7 +529,7 @@ def rows2(c, bits):
     name matches REGEX from the start."""
     only = os.environ.get('ONLY')
     return [r for r in c.manifest('manifest2.txt', 4) + c.manifest('manifestn.txt', 4)
-            if r[1] == str(bits) and not (c.nofma and r[3] == 'fma')
+            if r[1] == str(bits) and r[3] != ('fma' if c.nofma else 'nofma')
             and not (only and not re.match(only, r[0]))]
 
 
