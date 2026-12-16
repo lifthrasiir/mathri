@@ -631,7 +631,8 @@ MATHRI_GRID64(MATHRI_DECL64, atanh)
    overflow threshold up); zeros, infinities, NaN and x < 0 with y not an integer follow ISO C
    Annex F.
    mathri_pow_cr runs mathri_pow_cr (Lean: Mathri.Pow.F64.CR.Inst.pow_cr (axiom: Mathri.TMD.pow_tmd)),
-   mathri_pow_p0..p51 run mathri_pow_p0 (Lean: Mathri.Pow.F64.P0.Inst.pow_p0).
+   mathri_pow_p0..p11 run mathri_pow_p0 (Lean: Mathri.Pow.F64.P0.Inst.pow_p0),
+   mathri_pow_p12..p51 run mathri_pow_p12 (Lean: Mathri.Pow.F64.P12.Inst.pow_p12).
    The versions _x2/_x4/_x8 run the same programs lane by lane. */
 MATHRI_GRID64(MATHRI_DECL64_2, pow)
 
@@ -642,7 +643,8 @@ MATHRI_GRID64(MATHRI_DECL64_2, pow)
    |n| > 2^53, where no search of the hardest cases exists, mathri_pown_cr may find that it cannot
    round x^n (|x| near 1): it then reports the call on stderr and exits.
    mathri_pown_cr runs mathri_pown_cr (Lean: Mathri.Pow.F64.CR.Inst.pown_cr (axiom: Mathri.TMD.pow_tmd)),
-   mathri_pown_p0..p51 run mathri_pown_p0 (Lean: Mathri.Pow.F64.P0.Inst.pown_p0).
+   mathri_pown_p0..p11 run mathri_pown_p0 (Lean: Mathri.Pow.F64.P0.Inst.pown_p0),
+   mathri_pown_p12..p51 run mathri_pown_p12 (Lean: Mathri.Pow.F64.P12.Inst.pown_p12).
    The versions _x2/_x4/_x8 run the same programs lane by lane. */
 MATHRI_GRID64(MATHRI_DECL64_n, pown)
 
@@ -651,7 +653,8 @@ MATHRI_GRID64(MATHRI_DECL64_n, pown)
    and mathri_powr_cr(x, y) is x^y correctly rounded to nearest-even (+inf from the overflow
    threshold up); zeros, infinities, NaN and x < 0 follow ISO C Annex F (F.10.4.7).
    mathri_powr_cr runs mathri_powr_cr (Lean: Mathri.Pow.F64.CR.Inst.powr_cr (axiom: Mathri.TMD.pow_tmd)),
-   mathri_powr_p0..p51 run mathri_powr_p0 (Lean: Mathri.Pow.F64.P0.Inst.powr_p0).
+   mathri_powr_p0..p11 run mathri_powr_p0 (Lean: Mathri.Pow.F64.P0.Inst.powr_p0),
+   mathri_powr_p12..p51 run mathri_powr_p12 (Lean: Mathri.Pow.F64.P12.Inst.powr_p12).
    The versions _x2/_x4/_x8 run the same programs lane by lane. */
 MATHRI_GRID64(MATHRI_DECL64_2, powr)
 
@@ -3109,6 +3112,14 @@ mathri_f64x4 mathri_impl_atanh_cr_x4(mathri_f64x4 x);
 #ifdef MATHRI_VEC512
 mathri_f64x8 mathri_impl_atanh_cr_x8(mathri_f64x8 x);
 #endif
+double mathri_impl_pow_p12(double x, double y);
+mathri_f64x2 mathri_impl_pow_p12_x2(mathri_f64x2 x, mathri_f64x2 y);
+#ifdef MATHRI_VEC256
+mathri_f64x4 mathri_impl_pow_p12_x4(mathri_f64x4 x, mathri_f64x4 y);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f64x8 mathri_impl_pow_p12_x8(mathri_f64x8 x, mathri_f64x8 y);
+#endif
 double mathri_impl_pow_p0(double x, double y);
 mathri_f64x2 mathri_impl_pow_p0_x2(mathri_f64x2 x, mathri_f64x2 y);
 #ifdef MATHRI_VEC256
@@ -3125,6 +3136,14 @@ mathri_f64x4 mathri_impl_pow_cr_x4(mathri_f64x4 x, mathri_f64x4 y);
 #ifdef MATHRI_VEC512
 mathri_f64x8 mathri_impl_pow_cr_x8(mathri_f64x8 x, mathri_f64x8 y);
 #endif
+double mathri_impl_pown_p12(double x, long long n);
+mathri_f64x2 mathri_impl_pown_p12_x2(mathri_f64x2 x, mathri_i64x2 n);
+#ifdef MATHRI_VEC256
+mathri_f64x4 mathri_impl_pown_p12_x4(mathri_f64x4 x, mathri_i64x4 n);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f64x8 mathri_impl_pown_p12_x8(mathri_f64x8 x, mathri_i64x8 n);
+#endif
 double mathri_impl_pown_p0(double x, long long n);
 mathri_f64x2 mathri_impl_pown_p0_x2(mathri_f64x2 x, mathri_i64x2 n);
 #ifdef MATHRI_VEC256
@@ -3140,6 +3159,14 @@ mathri_f64x4 mathri_impl_pown_cr_x4(mathri_f64x4 x, mathri_i64x4 n);
 #endif
 #ifdef MATHRI_VEC512
 mathri_f64x8 mathri_impl_pown_cr_x8(mathri_f64x8 x, mathri_i64x8 n);
+#endif
+double mathri_impl_powr_p12(double x, double y);
+mathri_f64x2 mathri_impl_powr_p12_x2(mathri_f64x2 x, mathri_f64x2 y);
+#ifdef MATHRI_VEC256
+mathri_f64x4 mathri_impl_powr_p12_x4(mathri_f64x4 x, mathri_f64x4 y);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f64x8 mathri_impl_powr_p12_x8(mathri_f64x8 x, mathri_f64x8 y);
 #endif
 double mathri_impl_powr_p0(double x, double y);
 mathri_f64x2 mathri_impl_powr_p0_x2(mathri_f64x2 x, mathri_f64x2 y);

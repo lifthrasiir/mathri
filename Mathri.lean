@@ -949,6 +949,10 @@ public import Mathri.Pow.F64.Kernel
 public import Mathri.Pow.F64.P0.Inst
 public import Mathri.Pow.F64.P0.Spec
 public import Mathri.Pow.F64.P0.SpecN
+public import Mathri.Pow.F64.P12.Core
+public import Mathri.Pow.F64.P12.Fn
+public import Mathri.Pow.F64.P12.Inst
+public import Mathri.Pow.F64.P12.Spec
 public import Mathri.Pow.F64.Scale
 public import Mathri.Pow.F64.Shell
 public import Mathri.Pow.F64.ShellN

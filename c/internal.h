@@ -3437,6 +3437,7 @@ MATHRI_HIDDEN struct mathri_arc_sqrt_r mathri_arc_sqrt(uint64_t p0, uint64_t p1,
 MATHRI_HIDDEN extern const uint32_t mathri_tab_16af029d[2048];
 struct mathri_asinh_sqrt_r { uint64_t r0; uint64_t r1; uint64_t r2; uint64_t r3; uint64_t r4; uint64_t r5; };
 MATHRI_HIDDEN struct mathri_asinh_sqrt_r mathri_asinh_sqrt(uint64_t p0, uint64_t p1, uint64_t p2, uint64_t p3, uint64_t p4, uint64_t p5, uint64_t p6, uint64_t p7, uint64_t p8, uint64_t p9, uint64_t p10, uint64_t p11);
+MATHRI_HIDDEN __attribute__((noinline, cold)) double mathri_pow_exp2_p12(double p0);
 MATHRI_HIDDEN extern const uint64_t mathri_tab_b5bdaddf[64];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_77290d50[512];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_f47ec330[512];
