@@ -45,6 +45,9 @@ structure LQ32Words where
 /-- A binary32 constant from its word. -/
 abbrev d32 (w : Nat) : Binary32 := ExecFloat.Binary.ofNatBits w
 
+/-- `1`. -/
+def wOne32 : Nat := 0x3f800000
+
 /-- `-1`. -/
 def wMOne32 : Nat := 0xbf800000
 /-- `128`, the bias of `kk`. -/

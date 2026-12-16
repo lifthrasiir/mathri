@@ -46,8 +46,6 @@ structure LQN32Words where
   /-- The words of `c`, for the scalar program. -/
   C : List (BitVec 32)
 
-/-- `1`. -/
-def wOne32 : Nat := 0x3f800000
 /-- The word of the bottom of the interval `72`, the first of the seven around `1`. -/
 def wC1Lo32 : BitVec 32 := 0x3f7b8000#32
 /-- The width of the seven intervals around `1`, in words. -/

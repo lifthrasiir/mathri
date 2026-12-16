@@ -31,9 +31,6 @@ structure LP32Words where
   wCH : Nat
   cs : List Nat
 
-/-- `1`. -/
-def wOne32 : Nat := 0x3f800000
-
 /-- `P(f)` by Horner's scheme, one FMA per coefficient after the last. -/
 def lp32Horn (f : Binary32) : List Nat → Binary32
   | [] => d32 0
