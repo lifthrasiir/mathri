@@ -55,6 +55,9 @@ public import Mathri.Tan.F64.CR.Gen
 public import Mathri.Tan.F64.CR.GenAcc
 public import Mathri.Tan.F32.Inst
 public import Mathri.Tan.F32.P0.Gen
+public import Mathri.Tan.F32.P0.NoFma
+public import Mathri.Sin.F32.P0.NoFma
+public import Mathri.Cos.F32.P0.NoFma
 public import Mathri.Tan.F32.P3.Gen
 public import Mathri.Pi.F32.Inst
 public import Mathri.Pi.F32.P2.Gen
@@ -251,7 +254,7 @@ measurements, with FMA and without.
   or once when they are the same program. A program in only one of them is printed only for its
   targets.
 - A program appears once in a ladder, under the accuracy it is proved for: not one body relabeled
-  at several rungs. `NoFma.forSin64`, `forCos64`, `forTan64`, `forSinFull`, `forCosFull` give
+  at several rungs. `NoFma.forSin64`, `forCos64`, `forTan64` give
   the same faithful program whatever rung they are given, so the FMA-free ladders take them once,
   from `p0`.
 - A rung may run separate programs in scalar code and in the SPMD versions (`rungAt`), at an
@@ -307,10 +310,13 @@ def sinf : Fam where
     prog Sin.ofSinf Sin.F32.P0.Gen.certified,
     { impl := Sin.ofSinfCR Sin.F32.CR.CellPoly.Inst.sinf_cr
         "Mathri.TMD.sinf_tmd, Mathri.TMD.sinf_cell" }]
-  ladderNoFma := List.reduceOption [
-    auto Sin.ofSinf NoFma.forSinFull Sin.F32.P0.Gen.certified,
-    some { impl := Sin.ofSinfCR Sin.F32.CR.CellPoly.Inst.sinf_cr
-             "Mathri.TMD.sinf_tmd, Mathri.TMD.sinf_cell" }]
+  ladderNoFma := [
+    rungAt (.p 0)
+      { impl := Sin.ofSinfCR Sin.F32.CR.CellPoly.Inst.sinf_cr
+          "Mathri.TMD.sinf_tmd, Mathri.TMD.sinf_cell" }
+      (prog Sin.ofSinf Sin.F32.P0.NoFma.certified),
+    { impl := Sin.ofSinfCR Sin.F32.CR.CellPoly.Inst.sinf_cr
+        "Mathri.TMD.sinf_tmd, Mathri.TMD.sinf_cell" }]
   work := [
     prog Sin.ofSinf Sin.F32.P3.GenCut256.certified,
     prog Sin.ofSinf Sin.F32.P3.GenCut4.certified,
@@ -324,10 +330,13 @@ def cosf : Fam where
     prog Cos.ofCosf Cos.F32.P0.Gen.certified,
     { impl := Cos.ofCosfCR Cos.F32.CR.CellPoly.Inst.cosf_cr
         "Mathri.TMD.cosf_tmd, Mathri.TMD.cosf_cell" }]
-  ladderNoFma := List.reduceOption [
-    auto Cos.ofCosf NoFma.forCosFull Cos.F32.P0.Gen.certified,
-    some { impl := Cos.ofCosfCR Cos.F32.CR.CellPoly.Inst.cosf_cr
-             "Mathri.TMD.cosf_tmd, Mathri.TMD.cosf_cell" }]
+  ladderNoFma := [
+    rungAt (.p 0)
+      { impl := Cos.ofCosfCR Cos.F32.CR.CellPoly.Inst.cosf_cr
+          "Mathri.TMD.cosf_tmd, Mathri.TMD.cosf_cell" }
+      (prog Cos.ofCosf Cos.F32.P0.NoFma.certified),
+    { impl := Cos.ofCosfCR Cos.F32.CR.CellPoly.Inst.cosf_cr
+        "Mathri.TMD.cosf_tmd, Mathri.TMD.cosf_cell" }]
   work := [prog Cos.ofCosf Cos.F32.P0.GenAny.certified]
   workNoFma := [prog Cos.ofCosf Cos.F32.P0.GenAny.noFma]
 
@@ -337,7 +346,12 @@ def tanf : Fam where
     { impl := Tan.ofTanfCR Tan.F32.CR.CellPoly.Inst.tanf_cr
         "Mathri.TMD.tanf_tmd, Mathri.TMD.tanf_cell"
       spmd := some (Tan.ofTanfCR Tan.F32.CR.CellPoly.Gen.cr "Mathri.TMD.tanf_cell") }]
-  ladderNoFma := [prog Tan.ofTanf Tan.F32.P0.Gen.noFma,
+  ladderNoFma := [
+    rungAt (.p 0)
+      { impl := Tan.ofTanfCR Tan.F32.CR.CellPoly.Inst.tanf_cr
+          "Mathri.TMD.tanf_tmd, Mathri.TMD.tanf_cell"
+        spmd := some (Tan.ofTanfCR Tan.F32.CR.CellPoly.Gen.cr "Mathri.TMD.tanf_cell") }
+      (prog Tan.ofTanf Tan.F32.P0.NoFma.certified),
     { impl := Tan.ofTanfCR Tan.F32.CR.CellPoly.Inst.tanf_cr
         "Mathri.TMD.tanf_tmd, Mathri.TMD.tanf_cell"
       spmd := some (Tan.ofTanfCR Tan.F32.CR.CellPoly.Gen.cr "Mathri.TMD.tanf_cell") }]
@@ -1142,7 +1156,9 @@ def anyModes32NoFma : List AnyMode32 :=
      "Mathri.Sinh.F32.P0.Inst.coshf_p0NoFma_any",
    Sinh.anyTanhf Sinh.F32.P0.Inst.tanhf_p0NoFma Sinh.F32.P0.Inst.tanhf_p0NoFma_any
      "Mathri.Sinh.F32.P0.Inst.tanhf_p0NoFma_any",
-   Tan.anyTanf Tan.F32.P0.Gen.noFma Tan.F32.P0.Gen.noFma_any "Mathri.Tan.F32.P0.Gen.noFma_any",
+   Tan.anyTanf Tan.F32.P0.NoFma.certified Tan.F32.P0.NoFma.any "Mathri.Tan.F32.P0.NoFma.any",
+   Sin.anySinf Sin.F32.P0.NoFma.certified Sin.F32.P0.NoFma.any "Mathri.Sin.F32.P0.NoFma.any",
+   Cos.anyCosf Cos.F32.P0.NoFma.certified Cos.F32.P0.NoFma.any "Mathri.Cos.F32.P0.NoFma.any",
    Sin.anySinf Sin.F32.P0.GenAny.noFma Sin.F32.P0.GenAny.noFma_any
      "Mathri.Sin.F32.P0.GenAny.noFma_any",
    Cos.anyCosf Cos.F32.P0.GenAny.noFma Cos.F32.P0.GenAny.noFma_any
