@@ -6,6 +6,7 @@ binary32 products and sums one at a time, `q` (`lqnQ_spec`), and the tails again
 module
 
 public import Mathri.Log2.F32.P1.NoFma.Table
+public import Mathri.Log2.F32.NoFma.Step
 import Mathri.Log2.F32.P1.NoFma.Err
 
 @[expose] public section
@@ -15,24 +16,6 @@ namespace Mathri.Log2
 open Mathri.F32 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
 set_option exponentiation.threshold 2000
-
-/-- A product below `B ≤ 2000`: finite, one rounding. -/
-theorem mul_stepN32 {a b : Binary32} (fa : Fin32 a) (fb : Fin32 b) {B : ℝ}
-    (hB : |val a * val b| ≤ B) (hB1 : B ≤ 2000) :
-    Fin32 (a * b) ∧ |val (a * b) - val a * val b| ≤ 1 / 2 ^ 24 * |val a * val b| + 1 / 2 ^ 150 := by
-  have f := mul_fin fa fb (big32 (hB.trans (by linarith only [hB1])))
-  have e := mul_err f
-  rw [uη32] at e
-  exact ⟨f, e⟩
-
-/-- A sum below `B ≤ 2000`: finite, one rounding. -/
-theorem add_stepN32 {a b : Binary32} (fa : Fin32 a) (fb : Fin32 b) {B : ℝ}
-    (hB : |val a + val b| ≤ B) (hB1 : B ≤ 2000) :
-    Fin32 (a + b) ∧ |val (a + b) - (val a + val b)| ≤ 1 / 2 ^ 24 * |val a + val b| + 1 / 2 ^ 150 := by
-  have f := add_fin fa fb (big32 (hB.trans (by linarith only [hB1])))
-  have e := (ExecFloat.Binary.abs_toReal_add_sub_le f).trans (halfUlp_le _)
-  rw [uη32] at e
-  exact ⟨f, e⟩
 
 /-- A rounding within `u·|X| + η` of `X`, `|X| ≤ B`, is at most `2B + 1`. -/
 private theorem rnd_le {x X B : ℝ} (h : |x - X| ≤ 1 / 2 ^ 24 * |X| + 1 / 2 ^ 150) (hX : |X| ≤ B) :
@@ -138,18 +121,6 @@ theorem lqnTail2_spec {b2 : Bool} {P : LQ32Words} {ch cl c0 c1 c2 c3 c0h c0l : �
   rw [hP]
   exact lqn_tail_real rfl (by norm_num) hw hQ eq hlb' (abs_nonneg _) ew2 ep em eB' eB
     (le_refl _) et
-
-theorem mul0_32 {a b : Binary32} (fa : Fin32 a) (fb : Fin32 b) (h : val a * val b = 0) :
-    Fin32 (a * b) ∧ val (a * b) = 0 := by
-  have f := mul_fin fa fb (by rw [h, abs_zero]; positivity)
-  refine ⟨f, ?_⟩
-  rw [mul_val f, h]; exact roundAt_of_onGrid (by simpa using onGrid_of_int 0 0 (by norm_num) (by norm_num))
-
-theorem add0_32 {a b : Binary32} (fa : Fin32 a) (fb : Fin32 b) (h : val a + val b = 0) :
-    Fin32 (a + b) ∧ val (a + b) = 0 := by
-  have f := add_fin fa fb (by rw [h, abs_zero]; positivity)
-  refine ⟨f, ?_⟩
-  rw [add_val f, h]; exact roundAt_of_onGrid (by simpa using onGrid_of_int 0 0 (by norm_num) (by norm_num))
 
 /-- The tail in base `2` at `w = lo = 0`: `0`. -/
 theorem lqnTail2_zero {b2 : Bool} {P : LQ32Words} {ch cl c0 c1 c2 c3 : ℚ}
