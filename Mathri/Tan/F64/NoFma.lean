@@ -1,9 +1,8 @@
 /-
-The faithful binary64 `tan` for targets without FMA: the fast `sin` program without FMA
-(`Mathri.NoFma.nfFn`: Payne–Hanek on every `|x| ≥ 2^-26`, `x` itself below), with a kernel that runs
-the two parts of the correctly rounded kernel without FMA (`Mathri.NoFma.nfCRKP`) at the table
-entries `k` and `k + 64` and divides them as double-doubles without FMA (`nfTanQ`). It serves every
-`tan` of accuracy `p ≥ 0`, with no axiom.
+The kernel of the faithful binary64 `tan` for targets without FMA: the two parts of the correctly
+rounded kernel without FMA (`Mathri.NoFma.nfCRKP`) at the table entries `k` and `k + 64`, divided
+as double-doubles without FMA (`nfTanQ`). `mathri_tan_p0` runs it after the reductions of
+`Mathri.Tan.F64.NoFma.FnCW` (`Mathri.Tan.F64.P0.NoFma`).
 -/
 module
 
@@ -207,23 +206,5 @@ theorem nfTanKerIR_eval (ws : List (BitVec 64)) : D1KerIR (nfTanKerIR ws) (nfTan
   simp only [nfTanKerIR, Exp.evalP, Env.get, Env.pushT, nfTanKer, nfTanPair, nfTanQ,
     hi, hiWord]
   rfl
-
-/-- The faithful `tan` without FMA under the name `name`, printed with the kernel `tan_nf_kernel`. -/
-def nfTanFn (name : String) : Fn1D :=
-  nfFn name (kerCall "tan_nf_kernel" (nfTanKerIR Mathri.Sin.F64.TableData.T.ws))
-
-/-- **The `tan` without FMA is within `2^p` ulps** of `tan` on every input, for every `p ≥ 0`,
-with no axiom. -/
-theorem nfTanFn_spec (name : String) (p : ℤ) (hp : 0 ≤ p) : TanSpec64 (nfTanFn name).run p := by
-  have e : (nfTanFn name).run = nfSinG (nfTanKer (nfCRKP Mathri.Sin.F64.TableData.T.ws)) :=
-    funext (nfFn_run (kerCall_eval _ (nfTanKerIR_eval _)) name)
-  rw [e]
-  exact nfTanG_spec (nfTanKer_ok (nfCRKP_ok Mathri.Sin.F64.TableData.T_ok d1TabCR_ok)) hp
-
-/-- The variant of a binary64 `tan` with an FMA, when its accuracy allows. -/
-def tanOf (c : CertifiedTan64) : Option CertifiedTan64 :=
-  if h : 0 ≤ c.p then
-    some ⟨nfTanFn c.fn.name, c.p, "Mathri.Tan.nfTanFn_spec", nfTanFn_spec c.fn.name c.p h⟩
-  else none
 
 end Mathri.Tan

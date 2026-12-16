@@ -1,8 +1,8 @@
 /-
-The binary64 `cos` for targets without FMA: the fast faithful `sin` program without FMA
-(`Mathri.Sin.F64.NoFma.Fn`), Payne–Hanek on every `|x| ≥ 2^-26` and its kernel at the table entry
-`k + 64`, as `Mathri.Cos.F64.Fn` does for the family with FMA. It serves every `cos` of accuracy
-`p ≥ 0`, with no axiom.
+The binary64 `cos` for targets without FMA, after Payne–Hanek: the `sin` kernel without FMA at the
+table entry `k + 64`, as `Mathri.Cos.F64.Fn` does for the family with FMA (`nfCosG`, `nfCosIR`).
+The programs of `mathri_cos_pN` and `mathri_cos_cr` build on it (`Mathri.Cos.F64.NoFma.FnCW`,
+`Mathri.Cos.F64.CR.NoFma`).
 -/
 module
 
@@ -117,24 +117,5 @@ private theorem nfCosIR_run {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u3
     rw [BitVec.toNat_and]
     exact Nat.not_le.2 (lt_of_le_of_lt Nat.and_le_right (by decide))
   simp only [not_le.1 hs, ↓reduceIte]
-
-/-- The fast `cos` without FMA under the name `name`: its kernel is the `sin` one,
-`sin_nf_kernel`, printed once for both. -/
-def cosFastFn (name : String) : Fn1D :=
-  ⟨name, nfCosIR (kerCallAt "sin_nf_kernel" (nfKerIR Mathri.Sin.F64.TableData.T.ws) 64#32)⟩
-
-/-- **The fast `cos` without FMA is within `2^p` ulps** of `cos` on every input, for every `p ≥ 0`,
-with no axiom. -/
-theorem cosFast_spec (name : String) (p : ℤ) (hp : 0 ≤ p) : CosSpec64 (cosFastFn name).run p := by
-  have e : (cosFastFn name).run = nfCosG (nfKer Mathri.Sin.F64.TableData.T.ws) :=
-    funext (nfCosIR_run (kerCallAt_eval _ _ (nfKerIR_eval _)))
-  rw [e]
-  exact nfCosG_spec (kerOK_mono (nfKer_ok Mathri.Sin.F64.TableData.T_ok) hp) le_rfl hp
-
-/-- The variant of a binary64 `cos` with an FMA, when its accuracy allows. -/
-def cosOf (c : CertifiedCos64) : Option CertifiedCos64 :=
-  if h : 0 ≤ c.p then
-    some ⟨cosFastFn c.fn.name, c.p, "Mathri.Cos.cosFast_spec", cosFast_spec c.fn.name c.p h⟩
-  else none
 
 end Mathri.Cos

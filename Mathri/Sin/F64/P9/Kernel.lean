@@ -23,7 +23,7 @@ namespace Mathri.Sin
 open Mathri.F64 FloatLib.Floats
 
 /-- The degree-5 `sin` polynomial: the faithful one without its `h^7` term. -/
-private theorem d3_polys {h : ℝ} (hh : |h| ≤ 1 / 80) :
+theorem d3_polys {h : ℝ} (hh : |h| ≤ 1 / 80) :
     |Real.sin h - h - h * (h * h) * ((d1S1 : ℝ) + h * h * ((d1S2 : ℝ) + h * h * 0))| ≤
       1 / 2 ^ 37 * (|h| * (h * h)) := by
   have h1 := d1_polys hh
@@ -49,7 +49,7 @@ private theorem d3_polys {h : ℝ} (hh : |h| ≤ 1 / 80) :
   linarith
 
 /-- The degree-4 `cos` polynomial: the faithful one without its `h^6` term. -/
-private theorem d3_polyc {h : ℝ} (hh : |h| ≤ 1 / 80) :
+theorem d3_polyc {h : ℝ} (hh : |h| ≤ 1 / 80) :
     |Real.cos h - 1 - h * h * (-1 / 2 + h * h * ((d1C2 : ℝ) + h * h * 0))| ≤
       1 / 2 ^ 34 * (h * h) := by
   have h1 := d1_polyc hh

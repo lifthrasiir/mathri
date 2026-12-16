@@ -62,9 +62,20 @@ static double rand_exp(uint64_t *s, int lo, int hi) {
   return d_of((r & 0x800fffffffffffffu) | (e << 52));
 }
 
-enum { C_BITS, C_SMALL, C_PI, C_NEARPI, C_BORDER, C_HUGE, C_FIXED, NCLASS };
+/* A word moved by a random signed amount below 2^j words, j in [0, 44] uniform: from a few ulps
+ * to about 2^-8 relative. */
+static double nudge(uint64_t *s, double x) {
+  int j = (int)(next(s) % 45);
+  int64_t d = (int64_t)(next(s) & ((UINT64_C(1) << j) - 1));
+  return d_of(u_of(x) + (uint64_t)((next(s) & 1) ? -d : d));
+}
+
+/* C_CW to C_NEARPI64 cover the Cody–Waite reduction of the binary64 sin, cos and tan, below 64
+ * (|x| < 64 by word compare), and its border with Payne–Hanek. */
+enum { C_BITS, C_SMALL, C_PI, C_NEARPI, C_BORDER, C_HUGE, C_CW, C_AT64, C_NEARPI64, C_FIXED, NCLASS };
 static const char *names[NCLASS] = {"any word", "|x| in [2^-30, 2^40)", "[-pi, pi]",
                                     "near k pi/2", "2^-27..2^-25, 2^29..2^31", "|x| >= 2^500",
+                                    "|x| in [2^-27, 64)", "[32, 128), near 64", "near k pi/2 < 64",
                                     "fixed hard cases"};
 
 /* The hardest input for the reduction, words near pi/2, pi, 2pi, 3pi/2, and the branch borders. */
@@ -126,6 +137,15 @@ static void *run(void *arg) {
     }
     case C_BORDER: xd = (next(&st) & 1) ? rand_exp(&st, -28, -26) : rand_exp(&st, 29, 30); break;
     case C_HUGE: xd = rand_exp(&st, 500, 1023); break;
+    case C_CW: xd = rand_exp(&st, -27, 5); break;
+    case C_AT64: xd = (next(&st) & 1) ? rand_exp(&st, 5, 6) : nudge(&st, (next(&st) & 1) ? -64.0 : 64.0); break;
+    case C_NEARPI64: {
+      /* the double nearest k pi/2, k in [1, 40] (40 pi/2 < 64 < 41 pi/2), nudged */
+      mpfr_mul_ui(k, pih, 1 + (unsigned long)(next(&st) % 40), MPFR_RNDN);
+      xd = nudge(&st, mpfr_get_d(k, MPFR_RNDN));
+      if (next(&st) & 1) xd = -xd;
+      break;
+    }
     default: xd = d_of(fixed[it]); if (it & 1) xd = -xd; break;
     }
 #ifdef MATHRI_TEST_DIR

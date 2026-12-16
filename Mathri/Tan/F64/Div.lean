@@ -33,7 +33,7 @@ def tanKerD (ker : BitVec 32 → Binary64 → Binary64 → Binary64) (i : BitVec
 
 /-- The quotient of two values within `E` relative of `S` and `C` is within `2E(1 + 2E)` relative
 of `S/C`. -/
-private theorem quot_rel {s c S C E : ℝ} (hs : |s - S| ≤ E * |S|) (hc : |c - C| ≤ E * |C|) (hE0 : 0 ≤ E)
+theorem quot_rel {s c S C E : ℝ} (hs : |s - S| ≤ E * |S|) (hc : |c - C| ≤ E * |C|) (hE0 : 0 ≤ E)
     (hE : E ≤ 1 / 4) (hC : C ≠ 0) :
     c ≠ 0 ∧ |s / c - S / C| ≤ 2 * E * (1 + 2 * E) * |S / C| := by
   have hCp : 0 < |C| := abs_pos.2 hC

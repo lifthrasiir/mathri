@@ -39,20 +39,11 @@ def forCos (c : Mathri.Cos.CertifiedCos) : Option Mathri.Cos.CertifiedCos := cos
 def forCosFull (c : Mathri.Cos.CertifiedCosFull) : Option Mathri.Cos.CertifiedCosFull :=
   cosfFullOf c
 
-def forSin64 (c : CertifiedSin64) : Option CertifiedSin64 :=
-  if c.fn.body.hasFma then sinOf c else none
-
 def forSin64CR (c : CertifiedSin64CR) : Option CertifiedSin64CR :=
   if c.fn.body.hasFma then some (sinCROf c) else none
 
-def forCos64 (c : Mathri.Cos.CertifiedCos64) : Option Mathri.Cos.CertifiedCos64 :=
-  if c.fn.body.hasFma then Mathri.Cos.cosOf c else none
-
 def forCos64CR (c : Mathri.Cos.CertifiedCos64CR) : Option Mathri.Cos.CertifiedCos64CR :=
   if c.fn.body.hasFma then some (Mathri.Cos.cosCROf c) else none
-
-def forTan64 (c : Mathri.Tan.CertifiedTan64) : Option Mathri.Tan.CertifiedTan64 :=
-  if c.fn.body.hasFma then Mathri.Tan.tanOf c else none
 
 /-- The correctly rounded binary64 `tan`'s variant: Payne–Hanek, the pair kernel and the quotient
 without FMA (Dekker's products), Ziv's test, then the accurate path. -/

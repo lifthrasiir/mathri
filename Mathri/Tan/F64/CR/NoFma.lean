@@ -4,6 +4,7 @@ path that has no FMA. It reduces by Payne–Hanek without FMA (`nfPH_spec`, from
 the fast path fails), evaluates the pair kernel at `k` and `k + 64` without FMA (`c64FKPN true`,
 within `51·2^-69` relative: `nfFKP_ok`), forms the quotient with the residues by Dekker's product
 (`tanQN true`, still within `2^-61·|tan x|`: `tq_specN`), and keeps Ziv's test at `2^-60`.
+Below 64 it reduces by Cody–Waite without FMA instead (`nfTanFastC`, `nfCW_oks`).
 -/
 module
 
@@ -11,6 +12,7 @@ public import Mathri.Tan.F64.CR.Fn
 public import Mathri.Sin.F64.CR.NoFma.Pair
 public import Mathri.Sin.F64.CR.NoFma.PairIR
 public import Mathri.Sin.F64.NoFma.FnIR
+public import Mathri.Sin.F64.NoFma.FnCW
 import Mathri.Sin.F64.NoFma.PHR
 import Mathri.Tan.F64.CR.Acc
 import Mathri.Cos.F64.Lower
@@ -145,6 +147,46 @@ theorem nfTanFast_ok {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (h
   fun hx hlo => nfTanFastG_ok (R := fun y t => Fin64 y ∧ val y = Model.roundAt fmt t)
     (fun hf h => ⟨neg_fin hf, by rw [val_neg hf, h.2, Model.roundAt_neg_nearest]⟩) hk hx hlo
 
+/-- The fast path with Cody–Waite without FMA below 64. -/
+def nfTanFastC (ker : BitVec 32 → Binary64 → Binary64 → Binary64) (x : Binary64) : Binary64 :=
+  if (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64).toNat <
+      (0x3e50000000000000#64).toNat then
+    ExecFloat.Binary.ofNatBits (0x7ff8000000000000#64).toNat
+  else if (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64).toNat <
+      (0x4050000000000000#64).toNat then
+    ker ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (nfCWF x).1)).setWidth 32) (nfCWF x).2.1
+      (nfCWF x).2.2
+  else nfTanFastG ker x
+
+set_option maxRecDepth 10000 in
+/-- **The fast path with Cody–Waite is correctly rounded or not finite.** -/
+theorem nfTanFastC_ok {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (hk : TanNfKerCROK ker) :
+    TanFastOK (nfTanFastC ker) := by
+  intro x hx hlo
+  have c2 : (0x3e50000000000000#64).toNat = 997 * 2 ^ 52 := rfl
+  have hfw := (fin_iff_word64 x).1 hx
+  have hw := toNatBits_lt64 x
+  unfold nfTanFastC
+  rw [F64.word64_abs_toNat, c2]
+  by_cases ht : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 997 * 2 ^ 52
+  · simp only [ht, ↓reduceIte]
+    left; unfold Fin64; decide
+  simp only [ht, ↓reduceIte]
+  by_cases hc : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 1029 * 2 ^ 52
+  · -- Cody–Waite
+    have c3 : (0x4050000000000000#64).toNat = 1029 * 2 ^ 52 := rfl
+    rw [c3]
+    have hhi := abs_lt_of_word hx (T := 1029) (by norm_num) (by omega)
+    rw [show (2 : ℝ) ^ ((1029 : ℕ) - 1023 : ℤ) = 64 by norm_num] at hhi
+    obtain ⟨K, hidx, frh, frl, hr, hh, hl, hrh0, hred⟩ := nfCW_oks hx hlo hhi
+    simp only [hc, ↓reduceIte]
+    exact hk (cw_idx hidx) frh frl hh hl hrh0 (x := val x) hr hred (sin_lower27 hx hlo)
+      (d1_cos_lower (onGrid_val hx) (abs_val_lt_1024 hx))
+  · have c3 : (0x4050000000000000#64).toNat = 1029 * 2 ^ 52 := rfl
+    rw [c3]
+    simp only [hc, ↓reduceIte]
+    exact nfTanFast_ok hk hx hlo
+
 /-! ## The program -/
 
 /-- The kernel without FMA with its test as a program, in the context `[rl, rh, i, …]`: the pair
@@ -192,16 +234,31 @@ theorem nfTanFastIR_eval {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :
   unfold nfTanFastIR nfTanFastG
   simp only [Exp.evalP, Env.get, nfPHIR_eval hk, decide_eq_true_eq]
 
+/-- The fast path with Cody–Waite as a program on `[ax, ux, x]`. -/
+def nfTanFastCIR (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64) :
+    Exp [.u64, .u64, .f64] .f64 :=
+  .ite (.ult (v# 0) (.word (0x3e50000000000000#64))) (.ofBits64 (.word (0x7ff8000000000000#64)))
+    (.ite (.ult (v# 0) (.word (0x4050000000000000#64))) (nfCWIR kerIR) (nfTanFastIR kerIR))
+
+theorem nfTanFastCIR_eval {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64}
+    {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (hk : D1KerIR kerIR ker) :
+    TanFastIR (nfTanFastCIR kerIR) (nfTanFastC ker) := by
+  intro x
+  have h := nfTanFastIR_eval hk x
+  unfold nfTanFastCIR nfTanFastC
+  simp only [Exp.evalP, Env.get, decide_eq_true_eq]
+  rw [nfCWIR_eval hk, h]
+
 set_option compiler.extract_closed false in
 /-- The function without FMA, on the faithful family's table. -/
 def nfTanCRFn (name : String) : Fn1D :=
-  tanCRFnG name (nfTanFastIR (kerCall "tan_cr_nf_kernel" (nfTanKerZIR Mathri.Sin.F64.TableData.T.ws)))
+  tanCRFnG name (nfTanFastCIR (kerCall "tan_cr_nf_kernel" (nfTanKerZIR Mathri.Sin.F64.TableData.T.ws)))
     (accCallT _)
 
 /-- **The correctly rounded binary64 `tan` without FMA** (axiom `Mathri.TMD.tan_tmd`). -/
 theorem nfTanCRFn_spec (name : String) : TanSpec64CR (nfTanCRFn name).run :=
-  tanCRFnG_spec (nfTanFastIR_eval (kerCall_eval _ (nfTanKerZIR_eval _)))
-    (nfTanFast_ok (nfTanKerZ_ok (nfFKP_ok Mathri.Sin.F64.TableData.T_ok d1TabCR_ok)))
+  tanCRFnG_spec (nfTanFastCIR_eval (kerCall_eval _ (nfTanKerZIR_eval _)))
+    (nfTanFastC_ok (nfTanKerZ_ok (nfFKP_ok Mathri.Sin.F64.TableData.T_ok d1TabCR_ok)))
     (fun ρ _ hw hx hlo => accCallT_eval _ ρ hw hx hlo) name
 
 end Mathri.Tan
