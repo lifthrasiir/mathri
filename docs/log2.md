@@ -87,7 +87,7 @@ Either way the result is within `2u·|log_b x|`, hence 2 ulp, with no axiom (`lq
 
 `R = 1` and `T = 0` on the interval around 1 only (`z ∈ [0.9974, 1.0026)`), so `|w| ≤ 1/255` everywhere, and the other intervals stay at least 1/385 away from 1 (`lrTabOK` in `Mathri/Log2/F64/PnTable.lean`). The same program computes `log x` (`mathri_log_p3`, `mathri_log_p26`), and the proof is generic over the base as `p1`'s. `C0 = RN(1/L)` and `C1 …` are a least-squares fit of `log(1 + w)/(L·w)` on `[-1/255, 1/255]`, which `interval` checks against the series within `φ·|w|` (`lrPoly`): about 2<sup>-54.5</sup> for `p3`, 2<sup>-27.4</sup> for `p26`. [`tools/synth_log_pn.py`](../tools/synth_log_pn.py) writes the data to `Mathri/Log2/F64/P3/Data.lean` and `P26/Data.lean`.
 
-Three cases bound the result, each within `6.3u·|log_b x| + 1.51·φ·L·|log_b x|` (`lr_one_real`, `lr_far_real`, `lr_k_real` in `Mathri/Log2/F64/PnErr.lean`, `lr64Fast_spec` in `PnCore.lean`): `k = 0` with `R = 1`, where `w = z - 1` exactly and `s = 0`; `k = 0` elsewhere, where `|log z| ≥ 1/386` against `|w| ≤ 1/256`; and `k ≠ 0`, where `|log x| ≥ 0.26·|k|`. This gives 6.8 ulp for `p3` and 2<sup>25.7</sup> ulp for `p26`, with no axiom (`lr64Fn_log2` in `PnSpec.lean`). The largest errors measured are 2.39 ulp and 2<sup>25.40</sup> ulp. Both need FMA: they have no FMA-free variant, and without FMA the names run `p1`'s.
+Three cases bound the result, each within `6.3u·|log_b x| + 1.51·φ·L·|log_b x|` (`lr_one_real`, `lr_far_real`, `lr_k_real` in `Mathri/Log2/F64/PnErr.lean`, `lr64Fast_spec` in `PnCore.lean`): `k = 0` with `R = 1`, where `w = z - 1` exactly and `s = 0`; `k = 0` elsewhere, where `|log z| ≥ 1/386` against `|w| ≤ 1/256`; and `k ≠ 0`, where `|log x| ≥ 0.26·|k|`. This gives 6.8 ulp for `p3` and 2<sup>25.7</sup> ulp for `p26`, with no axiom (`lr64Fn_log2` in `PnSpec.lean`). The largest errors measured are 2.39 ulp and 2<sup>25.40</sup> ulp. Their FMA-free variants are at the end of [Without FMA](#without-fma).
 
 ### Without FMA
 
@@ -119,6 +119,38 @@ Each rounding added is multiplied by `wh` or `ζ`: the body stays within 2<sup>-
     p1:  s + (ch·hi(w, 26) + ((ch·(w - hi(w, 26)) + (C0 - ch)·w) + (w2·q + lo)))
 
 `w` is within `u·|w*| + 2^-71` of `w*`, and `z - 1` exactly where `R = 1`. Every part of `w` is a multiple of 2<sup>-106</sup>, so `w` is zero or at least 2<sup>-106</sup> and its split is exact (`lq64n_w` in `Red.lean`). Estrin's scheme keeps its `3u` with each product rounded before its sum (`lq64_q_real`). The tail is within `u·|V| + 16u·w² + 4u·|lo| + 2^-71·|w| + 2^-185` of `V = w·P(w) + lo` (`lq64n_tail_real` in `Err.lean`); at `x = 1` every step is zero. This leaves both cases within their bounds, `0.99u` and `2u` (`lq64n_gen_real`, `lq64n_one_real`). The other inputs go to `cr`'s shell (`l64Shell`), which scales a subnormal `x` by 2<sup>52</sup> with the offset 1076 in place of 1024 (`l64Pre`); the fast path covers every finite `x > 0`. It is within 2 ulp with no axiom (`lq64nFn_log2` in `Mathri/Log2/F64/P1/NoFma.lean`); the largest error measured is 0.70 ulp, and it takes 17.2 / 3.5 ns (the accurate path alone 113 / 97 ns).
+
+`mathri_log2_p26` and `mathri_log2_p3` have FMA-free programs too (theorems `Mathri.Log2.F64.P26.Gen.p26NoFma` and `P3.Gen.p3NoFma`), with `PnFn`'s test, reduction, tables and coefficients, and the FMA-free `p0` as the fallback. `p26` turns every FMA into a product and a sum, each rounded (`Mathri/Log2/F64/P26/NoFma`):
+
+    w  = z·R[j] - 1,  w2 = w·w,  q = w·C2 + C1
+    s  = k·C + T[j],  a = w·C0 + s                     s + w in base e
+    p26: w2·q + a
+
+Rounding `z·R[j]` leaves `w` within `3·2^-53` of `z·R[j] - 1`, and off 1 `|log_b x| ≥ 1/386`: the three cases (`lrn_one_real`, `lrn_far_real`, `lrn_k_real` in `Err.lean`, through `lrn_assemble` in `Mathri/Log2/F64/NoFma/PnErr.lean`) are each within `4096u·|log_b x| + 1.51·φ·L·|log_b x|`, and the instance checks `4097u + 1.51·φ·L ≤ 2^26·u` (`lr64nFast_spec` in `Core.lean`): within 2<sup>26</sup> ulp with no axiom (`lr64nFn_log2` in `Mathri/Log2/F64/P26/NoFma.lean`). The largest error measured is 2<sup>25.40</sup> ulp, as with FMA.
+
+`p3` cannot round those products: off 1, `|w|/(L·|log_b x|)` reaches 1.51 and `|T[j]|/|log_b x|` 2.5, so rounding `z·R[j]` or `w·C0` costs as much as an ulp each. Its program (`Mathri/Log2/F64/P3/NoFma/Fn.lean`) splits both as `p1`'s does, and ends in a sum of two parts:
+
+    zh = hi(z, 27),  w = (zh·hi(R, 26) - 1) + (zh·(R - hi(R, 26)) + (z - zh)·R)
+    q  = w4·C5 + (w2·(w·C4 + C3) + (w·C2 + C1))        w2 = w·w, w4 = w2·w2
+    m  = w2·q,  ch = hi(C0, 27)
+    b  = (k + T[j]) + ch·hi(w, 26)                     C = 1; ch·hi(w, 26) exact
+    e  = (ch·(w - hi(w, 26)) + (C0 - ch)·w) + m
+    p3: b + e
+
+In base `e` (`C0 = 1`) the split moves to `k·C`: `ch = hi(C, 27)`, `b = (k·ch + T[j]) + w` with `k·ch` exact, and `e = k·(C - ch) + m`. As with FMA, only `k·C + T[j]` (exact when `k = 0`), `b` and the last sum round at the size of the result. Estrin's scheme without FMA keeps `3u` (`q5n_real` in `Kernel.lean`). `b + e - m` is within `(1 + u)·Es + u·|w·C0 + k·C + T| + 2^-70·|w| + 2^-75·|k| + 2u·|m| + 4η` of `w·C0 + k·C + T`, `Es` the error of `k·C + T[j]` (`lr3n_tail2`, `lr3n_tailE` in `Err.lean`, `η = 2^-190`), and the three cases are within 2.6u, 6.1u and 6.1u·|log_b x|, all under `7u·|log_b x| + 1.51·φ·L·|log_b x| + 16η` (`lr3_one_real`, `lr3_far_real`, `lr3_k_real`; `lr3nFast_spec` in `Core.lean`, where at `x = 1` every step is zero). That is 7.5 ulp, with no axiom (`lr3nFn_log2` in `Mathri/Log2/F64/P3/NoFma.lean`). The largest error measured is 1.94 ulp (2.39 with FMA).
+
+On an AMD Zen 5 (MinGW gcc 15, `-O2 -march=native`, with `-DMATHRI_NO_FMA` for the FMA-free builds), latency / throughput in ns, the minimum of six alternating runs on a loaded machine (* a row whose runs varied by more than 15%). Without FMA the names ran the FMA-free `mathri_log2_p1` before:
+
+| | scalar | x2 | x4 | x8 |
+|---|---|---|---|---|
+| FMA-free `mathri_log2_p26` | 8.28 / 1.45* | 13.8 / 1.44 | 15.4 / 1.01* | 18.3 / 0.826* |
+| FMA-free `mathri_log2_p3` | 12.5 / 3.50 | 16.9 / 2.99 | 20.4 / 1.71* | 22.7 / 1.07 |
+| before: FMA-free `mathri_log2_p1` | 14.1 / 4.51 | 21.6 / 4.38 | 24.7 / 2.45* | 25.2 / 1.41 |
+| `mathri_log2_p26` with FMA | 7.48 / 1.44* | 12.8 / 1.46 | 14.8 / 0.983* | 17.6 / 0.800* |
+| `mathri_log2_p3` with FMA | 9.05 / 1.73 | 14.4 / 1.56 | 16.2 / 1.01* | 19.1 / 0.838* |
+| libm `log2` | 40.5 / 31.8 | | | |
+
+Without FMA, `p26` costs about 10% over its FMA program, and has three times the throughput of the FMA-free `p1` in scalar and 1.7 times at x8. `p3` pays twice for its splits in scalar throughput against its FMA program, but still gains 11% in latency and 22–32% in throughput over the FMA-free `p1` at every width, so without FMA the scalar and the SPMD `p3` names are to run it, and the `p26` names the FMA-free `p26` (rungs of the FMA-free ladder in `Mathri.Registry`, once that ladder takes programs of its own above `p1`).
 
 ## Correct rounding
 
