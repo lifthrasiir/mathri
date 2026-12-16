@@ -49,17 +49,28 @@ def sfLo (ax : BitVec 32) : Bool := decide (ax.toNat < (0x3f000000#32).toNat)
 def sfW (lo : Bool) (a : Binary64) : Binary64 :=
   if lo = true then a * a else (d64 wOne64 - a) * d64 wHalf64
 
-/-- `t ≈ arcsin u` on the magnitude word `ax`. -/
-def sfCore (ax : BitVec 32) : Binary64 :=
+/-- `t ≈ arcsin u` on the magnitude word `ax`, the last step `st u w` given. -/
+def sfCoreG (st : Binary64 → Binary64 → Binary64) (ax : BitVec 32) : Binary64 :=
   let a := ofW ax
   let w := sfW (sfLo ax) a
   let u := if sfLo ax = true then a else ExecFloat.Binary.sqrt w
-  ExecFloat.Binary.fma (u * w) (sfPoly w) u
+  st u w
+
+/-- The last step of the core: `fma(u·w, P(w), u)`. -/
+def sfStep (u w : Binary64) : Binary64 := ExecFloat.Binary.fma (u * w) (sfPoly w) u
+
+/-- `t ≈ arcsin u` on the magnitude word `ax`. -/
+def sfCore (ax : BitVec 32) : Binary64 := sfCoreG sfStep ax
+
+/-- `arcsin a` on the magnitude word `ax`, around the core's step `st` and the last operation
+`lst t k c ≈ t·k + c`. -/
+def sfAsinKG (st : Binary64 → Binary64 → Binary64) (lst : Binary64 → Binary64 → Binary64 → Binary64)
+    (ax : BitVec 32) : Binary64 :=
+  if sfLo ax = true then sfCoreG st ax
+  else lst (sfCoreG st ax) (d64 wMTwo64) (d64 wPI2h)
 
 /-- `arcsin a` on the magnitude word `ax`. -/
-def sfAsinK (ax : BitVec 32) : Binary64 :=
-  if sfLo ax = true then sfCore ax
-  else ExecFloat.Binary.fma (sfCore ax) (d64 wMTwo64) (d64 wPI2h)
+def sfAsinK (ax : BitVec 32) : Binary64 := sfAsinKG sfStep ExecFloat.Binary.fma ax
 
 /-- The factor `k` of `acos` on the word `ux`. -/
 def sfAcosKk (ux : BitVec 32) : Binary64 :=
@@ -73,9 +84,13 @@ def sfAcosKc (ux : BitVec 32) : Binary64 :=
   if sfLo (ux &&& 0x7fffffff#32) = true then d64 wPI2h
   else (if pos = true then d64 wZero64 else d64 wPIh)
 
+/-- `arccos x` on the word `ux` of `x`, around `st` and `lst` (as `sfAsinKG`). -/
+def sfAcosKG (st : Binary64 → Binary64 → Binary64) (lst : Binary64 → Binary64 → Binary64 → Binary64)
+    (ux : BitVec 32) : Binary64 :=
+  lst (sfCoreG st (ux &&& 0x7fffffff#32)) (sfAcosKk ux) (sfAcosKc ux)
+
 /-- `arccos x` on the word `ux` of `x`. -/
-def sfAcosK (ux : BitVec 32) : Binary64 :=
-  ExecFloat.Binary.fma (sfCore (ux &&& 0x7fffffff#32)) (sfAcosKk ux) (sfAcosKc ux)
+def sfAcosK (ux : BitVec 32) : Binary64 := sfAcosKG sfStep ExecFloat.Binary.fma ux
 
 /-! ## The programs -/
 
@@ -153,7 +168,7 @@ set_option maxRecDepth 20000 in
 private theorem sfCoreIR_eval (ax : BitVec 32) (ρ : Env Γ) :
     (sfCoreIR (Γ := Γ)).evalP pool (.cons (sfLo ax) (.cons ax ρ)) = sfCore ax := by
   simp only [sfCoreIR, Exp.evalP, Env.get, sfPolyIR_eval]
-  unfold sfCore sfW
+  unfold sfCore sfCoreG sfStep sfW
   cases sfLo ax <;> rfl
 
 set_option maxRecDepth 20000 in
@@ -161,7 +176,7 @@ theorem sfAsinKIR_eval (ax : BitVec 32) (ρ : Env Γ) :
     (sfAsinKIR (Γ := Γ)).evalP pool (.cons ax ρ) = sfAsinK ax := by
   simp only [sfAsinKIR, Exp.evalP, Env.get]
   rw [show decide (ax.toNat < (0x3f000000#32).toNat) = sfLo ax from rfl, sfCoreIR_eval]
-  unfold sfAsinK
+  unfold sfAsinK sfAsinKG
   cases sfLo ax <;> rfl
 
 set_option maxRecDepth 20000 in
@@ -171,7 +186,7 @@ theorem sfAcosKIR_eval (ux : BitVec 32) (ρ : Env Γ) :
   simp only [sfAcosKIR, Exp.evalP, Env.get]
   rw [show decide ((ux &&& 0x7fffffff#32).toNat < (0x3f000000#32).toNat) =
     sfLo (ux &&& 0x7fffffff#32) from rfl, sfCoreIR_eval]
-  unfold sfAcosK sfAcosKk sfAcosKc
+  unfold sfAcosK sfAcosKG sfAcosKk sfAcosKc
   cases sfLo (ux &&& 0x7fffffff#32) <;> cases decide (ux.toNat < (0x80000000#32).toNat) <;> rfl
 
 end

@@ -79,7 +79,7 @@ The wrappers bring every input to such a `q`, as `atan2` does in the first octan
 
 With the quotient within `2.9·2^-53` relatively, every kernel is within `12·2^-53·|F|` of its function `F` (`atanKer_spec` in `AtanKer.lean`, `asinKer_spec` and `acosKer_spec` in `AsinKer.lean`; the outer error is `at_out_real` in `OutErr.lean`). The worst case is `π/2 - K(s/a)`, about `11.9·2^-53`. That is far below half an ulp, so the programs are faithful with no axiom (`Mathri/Atan/F32/Spec.lean`); over all 2<sup>32</sup> words their largest error is 0.5000 ulp. NaN gives NaN, `atanf(±∞) = ±RN(π/2)`, `asinf` and `acosf` give NaN outside `[-1, 1]`, and `atanf` and `asinf` return `±0` as they are.
 
-These programs use no FMA. `mathri_<f>_cr` is such a program, so it is its own FMA-free program and gives the same bits on every target. `mathri_atanf_p0` runs it with a core with FMA and another last rounding, and its FMA-free variant with this core ([below](#directed-rounding-modes)).
+These programs use no FMA. `mathri_<f>_cr` is such a program, so it is its own FMA-free program and gives the same bits on every target. `mathri_atanf_p0` runs it with a core with FMA and another last rounding ([below](#directed-rounding-modes)); `mathri_atanf_p0_any` runs it with this core, without FMA, for the FMA-free programs of [Without FMA](#without-fma) outside round-to-nearest.
 
 ### `asinf` and `acosf` p0
 
@@ -91,7 +91,7 @@ These programs use no FMA. `mathri_<f>_cr` is such a program, so it is its own F
 
 and `arcsin a = π/2 - 2·arcsin √w` above 1/2. `asinf` returns `t` below 1/2 and `fma(t, -2, π/2)` above; `acosf` returns `fma(t, k, c)` with `(k, c) = (∓1, π/2)` below 1/2, `(2, 0)` for `x ≥ 1/2` and `(-2, π)` for `x ≤ -1/2`. Both arms are computed and selected, so the kernels have no branch. `P` has degree 6 in `w` (`arcsin z ≈ z + z³·P(z²)` on `[0, 1/2]` within `1.01·2^-30·z`), is evaluated by Estrin's scheme, and comes from a Remez fit by [`tools/synth_asinf_p0.py`](../tools/synth_asinf_p0.py). The kernel checks the fit, on its derivative `1/√(1 - v)`, on boxes (`SqCert.lean`, `SqApprox.lean`). The kernels are within `2^-26` of `arcsin a` and `arccos x`, relatively (`sfAsinK_spec`, `sfAcosK_spec` in `SqKer.lean`). At `|x| = 1` they are evaluated: `π/2`, `0` and `π`.
 
-The result is rounded by the hardware's conversion, which is faithful in round-to-nearest (`asinfFnR_faithful`, `acosfFnR_faithful` in `Mathri/Atan/F32/P0/Fn.lean`). Outside round-to-nearest the two programs return `mathri_asinf_p0_any` and `mathri_acosf_p0_any`, the programs on the arctangent core described [below](#directed-rounding-modes), with no mode switch (`MATHRI_RM_ALT`; theorems `Mathri.Registry.asinf_p0_any` and `acosf_p0_any`). The kernels use FMA: without it, `mathri_asinf_p0` and `mathri_acosf_p0` are the programs on the arctangent core (`Mathri.Atan.F32.Inst.asinf_p0nf`, `acosf_p0nf`).
+The result is rounded by the hardware's conversion, which is faithful in round-to-nearest (`asinfFnR_faithful`, `acosfFnR_faithful` in `Mathri/Atan/F32/P0/Fn.lean`). Outside round-to-nearest the two programs return `mathri_asinf_p0_any` and `mathri_acosf_p0_any`, the programs on the arctangent core described [below](#directed-rounding-modes), with no mode switch (`MATHRI_RM_ALT`; theorems `Mathri.Registry.asinf_p0_any` and `acosf_p0_any`). The kernels use FMA: without it, `mathri_asinf_p0` and `mathri_acosf_p0` run the same kernels with multiplications and additions ([Without FMA](#without-fma)).
 
 ### p1
 
@@ -133,6 +133,35 @@ The three are proved in round-to-nearest only (`Mathri.Atan.F32.P1.Inst`); in th
 Over all 2<sup>32</sup> words in round-to-nearest, the largest errors are 30.4 ulp (`asinf_p6`), 11.9 ulp (`atanf_p4`) and 3852 ulp (`atanf_p13`) against the double-precision libm.
 
 The same shorter polynomial gives an `acosf_p6` (28.7 ulp), which the generated modules still prove (`acosf_p6` in `Mathri.Atan.F32.P6.Inst`) but which is not in the ladder: it was measured under 10% faster than `acosf_p1` except at `x8`.
+
+### Without FMA
+
+The FMA-free programs of round-to-nearest are their own programs, not the FMA programs with each FMA split (`Mathri/Atan/F32/NoFma/`, `Mathri/Atan/F32/P0/NoFma/`):
+
+- `atanf` p0 and p13 (`Mathri.Atan.F32.P0.NoFma.atanf_p0`, `Mathri.Atan.F32.P13.NoFma.atanf_p13`) take `q = a` or `q = RN(1/a)` (both computed and selected), `t = q + (q·q²)·P(q²)` in binary64 multiplications and additions, `P` by Estrin's scheme, and `RN(π/2 - t)` above 1, with no table. `P` has degree 9 and 4. [`tools/synth_atanf_nf.py`](../tools/synth_atanf_nf.py) fits it on the derivative of `arctan`, `1/(1 + v)`, and the kernel checks that fit and the bound on `|P|` on boxes (`AtCert.lean`; `atN_approx` and `at_bound` in `Mathri/Atan/F32/NoFma/AtApprox.lean`). The script also writes the error chain of the evaluation (`AtPoly.lean`). The kernel is within `c·arctan a` of `arctan a`, with `c = 2^-26.15` and `2^-13.35` (`atNK_spec` in `AtKer.lean`). `Mathri.F32.NearLast.close` turns that into `2^p` ulp once rounded: it needs `1/2 + 2^25·c ≤ 2^p`.
+- `asinf` p0 and `acosf` p0 (`Mathri.Atan.F32.P0.NoFma.asinf_p0`, `acosf_p0`) run the kernel of [above](#asinf-and-acosf-p0) with `t = u + (u·w)·P(w)` (`P` by Estrin's scheme without FMA, `NoFma/SqPoly.lean`) and `RN(t·k) + c` in place of `fma(t, k, c)`. `t·k` is exact for `k = ±1, ±2`, so the last step rounds once, as the FMA does. The proofs of `SqKer.lean` take the step and the last operation as parameters (`SfStepOK`, `SfLastOK`), so the FMA kernels and these share them (`nfAsinK_spec`, `nfAcosK_spec` in `NoFma/SqKer.lean`).
+
+All four round to binary32 by the hardware's conversion, so they are proved in round-to-nearest only. In the other modes they run `mathri_atanf_p0_any`, `mathri_asinf_p0_any` and `mathri_acosf_p0_any`, faithful in every mode and FMA-free (`MATHRI_RM_ALT`, listed in `Mathri.Registry.altModes32NoFma`; theorems `Mathri.Registry.atanf_p0_nf_any`, `atanf_p13_nf_any`, `asinf_p0_nf_any` and `acosf_p0_nf_any`). Without FMA, the names `p1` and `p4` of `atanf`, `p1` and `p6` of `asinf` and `p1` of `acosf` run the `p0` programs. Over all 2<sup>32</sup> words, built without FMA, the largest errors of `atanf` p0 and p13 are 1 and 418 ulp (bounds 1 and 8192), and those of `asinf` and `acosf` p0 are 1 ulp each, as the test reports them.
+
+On an AMD Ryzen 7 9700X (Windows, GCC 15.2, `-O2 -march=native`; the FMA-free builds with `-DMATHRI_NO_FMA`, checked to have no FMA instruction), in ns, latency / throughput, minimum of two alternating runs on a loaded machine. The columns are the FMA-free build before these programs, the FMA-free build with them, and the FMA build:
+
+| Function | before | without FMA | with FMA |
+|---|---|---|---|
+| libm `atanf` | 47.2 / 39.4 | | |
+| `mathri_atanf_cr` | 15.1 / 6.37 | 14.9 / 6.14 | 15.0 / 6.07 |
+| `mathri_atanf_cr_x16` | 41.4 / 1.84 | 41.9 / 1.80 | 41.9 / 1.86 |
+| `mathri_atanf_p0` | 21.3 / 6.77 | 15.8 / 5.85 | 20.5 / 7.03 |
+| `mathri_atanf_p0_x16` | 40.9 / 1.85 | 24.3 / 0.70 | 37.8 / 1.76 |
+| `mathri_atanf_p13` | — | 14.7 / 5.51 | |
+| `mathri_atanf_p13_x16` | — | 21.8 / 0.55 | |
+| libm `asinf` | 55.0 / 47.4 | | |
+| `mathri_asinf_p0` | 27.2 / 10.5 | 16.4 / 6.49 | 16.2 / 6.33 |
+| `mathri_asinf_p0_x16` | 52.1 / 2.46 | 23.4 / 0.65 | 24.2 / 0.54 |
+| libm `acosf` | 50.8 / 41.9 | | |
+| `mathri_acosf_p0` | 27.1 / 10.9 | 16.5 / 10.6 | 16.6 / 8.92 |
+| `mathri_acosf_p0_x16` | 52.2 / 2.60 | 22.6 / 0.64 | 22.6 / 0.61 |
+
+An `asinf` at p6 on the same kernel with `P` of degree 4 was within 0.58 ulp, but it saved about 12% of the x16 throughput and nothing in scalar code, so it has no program. Nor has `atanf` at p4 without FMA: with `P` of degree 7 (15.4 / 5.66, x16 22.9 / 0.62) it gained too little over p0.
 
 ## Correct rounding
 
@@ -211,7 +240,7 @@ The 2<sup>-150</sup> keeps `+0` out of reach of the kernels' values. `arccos x` 
 
 ## Directed rounding modes
 
-`mathri_atanf_p0`, `mathri_asinf_p0_any`, `mathri_acosf_p0_any` (and, without FMA, `mathri_asinf_p0` and `mathri_acosf_p0`) and their SPMD versions have no rounding-mode guard: they are faithful in every rounding mode. `mathri_atanf_p0` is, with FMA or without (theorems `Mathri.Atan.F32.P0.Inst.atanf_p0_any` and `atanf_p0NoFma_any`, listed in `Mathri.Registry.anyModes32` and `anyModes32NoFma`; proofs in `Mathri/Atan/F32/AnyMode/` and `Mathri/Atan/F32/P0/`); the programs of `asinf` and `acosf` are those on the arctangent core with the last rounding on the words (theorems `Mathri.Atan.F32.Inst.{asinf_p0w,acosf_p0w}_any` and, without FMA, `…_p0nf_any`; proofs in `Mathri/Atan/F32/AnyMode/`). With FMA the core of `mathri_atanf_p0` takes three more FMAs (`Mathri.Atan.atKFmaIR` in `Mathri/Atan/F32/P0/Core.lean`, shared with `mathri_atan2f_p0`):
+`mathri_atanf_p0` (with FMA), `mathri_atanf_p0_any`, `mathri_asinf_p0_any`, `mathri_acosf_p0_any` and their SPMD versions have no rounding-mode guard: they are faithful in every rounding mode. `mathri_atanf_p0` is with FMA, and `mathri_atanf_p0_any` is its FMA-free core (theorems `Mathri.Atan.F32.P0.Inst.atanf_p0_any` and `Mathri.Atan.F32.P0.Work.atanf_p0w_any`, listed in `Mathri.Registry.anyModes32`; proofs in `Mathri/Atan/F32/AnyMode/` and `Mathri/Atan/F32/P0/`); the programs of `asinf` and `acosf` are those on the arctangent core with the last rounding on the words (theorems `Mathri.Atan.F32.Inst.{asinf_p0w,acosf_p0w}_any`; proofs in `Mathri/Atan/F32/AnyMode/`). With FMA the core of `mathri_atanf_p0` takes three more FMAs (`Mathri.Atan.atKFmaIR` in `Mathri/Atan/F32/P0/Core.lean`, shared with `mathri_atan2f_p0`):
 
     s = fma(q, 64, SH)                 t = (s - SH)·2^-6
     h = (q - t)/fma(q, t, 1)           S = h·h

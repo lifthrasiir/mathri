@@ -195,6 +195,11 @@ public import Mathri.Atan.F32.Err
 public import Mathri.Atan.F32.Fn
 public import Mathri.Atan.F32.Inst
 public import Mathri.Atan.F32.Kernel
+public import Mathri.Atan.F32.NoFma.AtApprox
+public import Mathri.Atan.F32.NoFma.AtKer
+public import Mathri.Atan.F32.NoFma.Eval
+public import Mathri.Atan.F32.NoFma.Fn
+public import Mathri.Atan.F32.NoFma.Shell
 public import Mathri.Atan.F32.OutErr
 public import Mathri.Atan.F32.P0.AtanFn
 public import Mathri.Atan.F32.P0.AtanSpec
@@ -203,7 +208,15 @@ public import Mathri.Atan.F32.P0.Err
 public import Mathri.Atan.F32.P0.Fn
 public import Mathri.Atan.F32.P0.Inst
 public import Mathri.Atan.F32.P0.Kernel
+public import Mathri.Atan.F32.P0.NoFma
+public import Mathri.Atan.F32.P0.NoFma.AtCert
+public import Mathri.Atan.F32.P0.NoFma.AtData
+public import Mathri.Atan.F32.P0.NoFma.AtPoly
+public import Mathri.Atan.F32.P0.NoFma.SqFn
+public import Mathri.Atan.F32.P0.NoFma.SqKer
+public import Mathri.Atan.F32.P0.NoFma.SqPoly
 public import Mathri.Atan.F32.P0.Red
+public import Mathri.Atan.F32.P0.Work
 public import Mathri.Atan.F32.P1.Alt
 public import Mathri.Atan.F32.P1.Ana
 public import Mathri.Atan.F32.P1.Approx
@@ -225,6 +238,10 @@ public import Mathri.Atan.F32.P13.Cert
 public import Mathri.Atan.F32.P13.Data
 public import Mathri.Atan.F32.P13.Fn
 public import Mathri.Atan.F32.P13.Inst
+public import Mathri.Atan.F32.P13.NoFma
+public import Mathri.Atan.F32.P13.NoFma.AtCert
+public import Mathri.Atan.F32.P13.NoFma.AtData
+public import Mathri.Atan.F32.P13.NoFma.AtPoly
 public import Mathri.Atan.F32.P13.Pcs
 public import Mathri.Atan.F32.P4.Approx
 public import Mathri.Atan.F32.P4.Cert
@@ -668,6 +685,7 @@ public import Mathri.F32.Cmp
 public import Mathri.F32.Cvt
 public import Mathri.F32.EFT
 public import Mathri.F32.Grid
+public import Mathri.F32.NearClose
 public import Mathri.F32.Ops
 public import Mathri.F32.PiDist
 public import Mathri.F32.RndB
