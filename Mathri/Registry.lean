@@ -385,7 +385,11 @@ def log2f : Fam where
   ladder := [prog Log2.ofLog2f Log2.F32.P16.Gen.p16, prog Log2.ofLog2f Log2.F32.P6.Gen.p6,
     prog Log2.ofLog2f Log2.F32.P1.Gen.p1, prog Log2.ofLog2f Log2.F32.P0.Gen.certified,
     prog Log2.ofLog2fCR Log2.F32.CR.CellPoly.Gen.cr]
-  ladderNoFma := [prog Log2.ofLog2f Log2.F32.P0.Gen.noFma,
+  ladderNoFma := [prog Log2.ofLog2f Log2.F32.P16.Gen.p16NoFma,
+    rungAt (.p 6) (progV Log2.ofLog2f Log2.F32.P1.Gen.p1NoFma Log2.F32.P1.Gen.p1NoFmaSpmd)
+      (prog Log2.ofLog2f Log2.F32.P6.Gen.p6NoFma),
+    progV Log2.ofLog2f Log2.F32.P1.Gen.p1NoFma Log2.F32.P1.Gen.p1NoFmaSpmd,
+    prog Log2.ofLog2f Log2.F32.P0.Gen.noFma,
     prog Log2.ofLog2fCR Log2.F32.CR.CellPoly.Gen.cr]
 
 def logf : Fam where
@@ -393,7 +397,11 @@ def logf : Fam where
   ladder := [prog Log.ofLogf Log.F32.P16.Gen.p16, prog Log.ofLogf Log.F32.P6.Gen.p6,
     prog Log.ofLogf Log.F32.P1.Gen.p1, prog Log.ofLogf Log.F32.P0.Gen.certified,
     prog Log.ofLogfCR Log.F32.CR.CellPoly.Gen.cr]
-  ladderNoFma := [prog Log.ofLogf Log.F32.P0.Gen.noFma, prog Log.ofLogfCR Log.F32.CR.CellPoly.Gen.cr]
+  ladderNoFma := [prog Log.ofLogf Log.F32.P16.Gen.p16NoFma,
+    rungAt (.p 6) (progV Log.ofLogf Log.F32.P1.Gen.p1NoFma Log.F32.P1.Gen.p1NoFmaSpmd)
+      (prog Log.ofLogf Log.F32.P6.Gen.p6NoFma),
+    progV Log.ofLogf Log.F32.P1.Gen.p1NoFma Log.F32.P1.Gen.p1NoFmaSpmd,
+    prog Log.ofLogf Log.F32.P0.Gen.noFma, prog Log.ofLogfCR Log.F32.CR.CellPoly.Gen.cr]
 
 def atanf : Fam where
   F := Atan.atanf
@@ -601,7 +609,9 @@ def log2 : Fam where
   ladder := [prog Log2.ofLog2 Log2.F64.P26.Gen.p26, prog Log2.ofLog2 Log2.F64.P3.Gen.p3,
     prog Log2.ofLog2 Log2.F64.P1.Gen.p1, prog Log2.ofLog2 Log2.F64.Inst.p0,
     prog Log2.ofLog2CR Log2.F64.Inst.cr]
-  ladderNoFma := List.reduceOption [auto Log2.ofLog2 NoFma.forLog2P1 Log2.F64.P1.Gen.p1,
+  ladderNoFma := List.reduceOption [some (prog Log2.ofLog2 Log2.F64.P26.Gen.p26NoFma),
+    some (prog Log2.ofLog2 Log2.F64.P3.Gen.p3NoFma),
+    auto Log2.ofLog2 NoFma.forLog2P1 Log2.F64.P1.Gen.p1,
     auto Log2.ofLog2 NoFma.forLog2P0 Log2.F64.Inst.p0,
     auto Log2.ofLog2CR NoFma.forLog2CR Log2.F64.Inst.cr]
 
@@ -610,7 +620,9 @@ def log : Fam where
   ladder := [prog Log.ofLog Log.F64.P26.Gen.p26, prog Log.ofLog Log.F64.P3.Gen.p3,
     prog Log.ofLog Log.F64.P1.Gen.p1, prog Log.ofLog Log.F64.Inst.p0,
     prog Log.ofLogCR Log.F64.Inst.cr]
-  ladderNoFma := List.reduceOption [auto Log.ofLog NoFma.forLogP1 Log.F64.P1.Gen.p1,
+  ladderNoFma := List.reduceOption [some (prog Log.ofLog Log.F64.P26.Gen.p26NoFma),
+    some (prog Log.ofLog Log.F64.P3.Gen.p3NoFma),
+    auto Log.ofLog NoFma.forLogP1 Log.F64.P1.Gen.p1,
     auto Log.ofLog NoFma.forLogP0 Log.F64.Inst.p0,
     auto Log.ofLogCR NoFma.forLogCR Log.F64.Inst.cr]
 
@@ -1346,6 +1358,30 @@ theorem logf_p16_any (m : IR.Mode) :
     Log.LogSpec32 (Log.F32.P16.Gen.p16.fn.runAlt Log.F32.P0.Gen.certified.fn m) 16 :=
   Log.logf_alt _ _ Log.F32.P0.Gen.any (by decide) m
 
+/-- The FMA-free `mathri_logf_p6` keeps its promise in every rounding mode: the FMA-free
+`mathri_logf_p0` outside round-to-nearest. -/
+theorem logf_p6_nf_any (m : IR.Mode) :
+    Log.LogSpec32 (Log.F32.P6.Gen.p6NoFma.fn.runAlt Log.F32.P0.Gen.noFma.fn m) 6 :=
+  Log.logf_alt _ _ Log.F32.P0.Gen.noFma_any (by decide) m
+
+/-- The FMA-free `mathri_logf_p16` keeps its promise in every rounding mode: the FMA-free
+`mathri_logf_p0` outside round-to-nearest. -/
+theorem logf_p16_nf_any (m : IR.Mode) :
+    Log.LogSpec32 (Log.F32.P16.Gen.p16NoFma.fn.runAlt Log.F32.P0.Gen.noFma.fn m) 16 :=
+  Log.logf_alt _ _ Log.F32.P0.Gen.noFma_any (by decide) m
+
+/-- The FMA-free `mathri_log2f_p6` keeps its promise in every rounding mode: the FMA-free
+`mathri_log2f_p0` outside round-to-nearest. -/
+theorem log2f_p6_nf_any (m : IR.Mode) :
+    Log2.Log2Spec32 (Log2.F32.P6.Gen.p6NoFma.fn.runAlt Log2.F32.P0.Gen.noFma.fn m) 6 :=
+  Log2.log2f_alt _ _ Log2.F32.P0.Gen.noFma_any (by decide) m
+
+/-- The FMA-free `mathri_log2f_p16` keeps its promise in every rounding mode: the FMA-free
+`mathri_log2f_p0` outside round-to-nearest. -/
+theorem log2f_p16_nf_any (m : IR.Mode) :
+    Log2.Log2Spec32 (Log2.F32.P16.Gen.p16NoFma.fn.runAlt Log2.F32.P0.Gen.noFma.fn m) 16 :=
+  Log2.log2f_alt _ _ Log2.F32.P0.Gen.noFma_any (by decide) m
+
 /-- `mathri_asinf_p1` keeps its promise in every rounding mode: `mathri_asinf_p0w` outside
 round-to-nearest. -/
 theorem asinf_p1_any (m : IR.Mode) :
@@ -1494,7 +1530,16 @@ round-to-nearest, an FMA-free program proved in every mode (`Mathri.AltMode32`; 
 place of the guard on targets without FMA. A program of both ladders alike takes `altModes32`
 instead. -/
 def altModes32NoFma : List AltMode32 :=
-  []
+  -- not the FMA-free `logf_p1`, `log2f_p1`: their SPMD versions, a program of their own, keep the
+  -- guard, and outside round-to-nearest the scalar function would disagree with them
+  [Log.altLogf Log.F32.P6.Gen.p6NoFma Log.F32.P0.Gen.noFma Log.F32.P0.Gen.noFma_any
+     "Mathri.Log.F32.P0.Gen.noFma_any" logf_p6_nf_any "Mathri.Registry.logf_p6_nf_any",
+   Log.altLogf Log.F32.P16.Gen.p16NoFma Log.F32.P0.Gen.noFma Log.F32.P0.Gen.noFma_any
+     "Mathri.Log.F32.P0.Gen.noFma_any" logf_p16_nf_any "Mathri.Registry.logf_p16_nf_any",
+   Log2.altLog2f Log2.F32.P6.Gen.p6NoFma Log2.F32.P0.Gen.noFma Log2.F32.P0.Gen.noFma_any
+     "Mathri.Log2.F32.P0.Gen.noFma_any" log2f_p6_nf_any "Mathri.Registry.log2f_p6_nf_any",
+   Log2.altLog2f Log2.F32.P16.Gen.p16NoFma Log2.F32.P0.Gen.noFma Log2.F32.P0.Gen.noFma_any
+     "Mathri.Log2.F32.P0.Gen.noFma_any" log2f_p16_nf_any "Mathri.Registry.log2f_p16_nf_any"]
 
 /-- The binary32 `sin` programs on a domain `|x| ≤ M`: work versions. -/
 def sinfDomain : List Sin.CertifiedSin := [
