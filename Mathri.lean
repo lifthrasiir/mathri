@@ -24,6 +24,10 @@ public import Mathri.Asinh.F32.P2.ArgAsinh
 public import Mathri.Asinh.F32.P2.ArgAtanh
 public import Mathri.Asinh.F32.P2.Fn
 public import Mathri.Asinh.F32.P2.Inst
+public import Mathri.Asinh.F32.P2.NoFma
+public import Mathri.Asinh.F32.P2.NoFma.Fn
+public import Mathri.Asinh.F32.P2.NoFma.Ker
+public import Mathri.Asinh.F32.P2.NoFma.Spec
 public import Mathri.Asinh.F32.P2.KerGen
 public import Mathri.Asinh.F32.P2.Kernel
 public import Mathri.Asinh.F32.P2.KerOps
