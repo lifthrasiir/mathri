@@ -1,7 +1,8 @@
 /-
 The FMA-free binary32 `atanf_p13` of round-to-nearest, within `2^13` ulp there with no axiom:
 `Mathri.Atan.atanfFnN` around the polynomial of degree 4 of `Mathri.Atan.F32.P13.NoFma.AtPoly`. In
-the other modes the registry runs `Mathri.Atan.F32.P0.Inst.atanf_p0NoFma` instead.
+the other modes the registry runs `mathri_atanf_p0_any` (`Mathri.Atan.F32.P0.Work.atanf_p0w`)
+instead.
 -/
 module
 

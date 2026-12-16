@@ -181,6 +181,7 @@ public import Mathri.Atan.F32.P0.NoFma.SqFn
 public import Mathri.Atan.F32.P0.NoFma.SqKer
 public import Mathri.Atan.F32.P0.NoFma.SqPoly
 public import Mathri.Atan.F32.P0.Red
+public import Mathri.Atan.F32.P0.Work
 public import Mathri.Atan.F32.P1.Alt
 public import Mathri.Atan.F32.P1.Ana
 public import Mathri.Atan.F32.P1.Approx

@@ -1,8 +1,8 @@
 /-
 The FMA-free binary32 `atanf_p0`, `asinf_p0` and `acosf_p0` of round-to-nearest (`atanf_p0`,
 `asinf_p0`, `acosf_p0` here), faithful there with no axiom; in the other modes the registry runs the
-FMA-free programs of every mode (`Mathri.Atan.F32.P0.Inst.atanf_p0NoFma`,
-`Mathri.Atan.F32.Inst.asinf_p0nf`, `acosf_p0nf`) instead.
+FMA-free programs of every mode (`mathri_<f>_p0_any`: `Mathri.Atan.F32.P0.Work.atanf_p0w`,
+`Mathri.Atan.F32.Inst.asinf_p0w`, `acosf_p0w`) instead.
 
 * `atanf_p0`: `Mathri.Atan.atanfFnN` around the polynomial of degree 9 of
   `Mathri.Atan.F32.P0.NoFma.AtPoly`.

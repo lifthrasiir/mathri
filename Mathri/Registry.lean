@@ -102,6 +102,9 @@ public import Mathri.Log.F32.P0.Gen
 public import Mathri.Log.F64.Inst
 public import Mathri.Atan.F32.Inst
 public import Mathri.Atan.F32.P0.Inst
+public import Mathri.Atan.F32.P0.NoFma
+public import Mathri.Atan.F32.P0.Work
+public import Mathri.Atan.F32.P13.NoFma
 public import Mathri.Atan.F32.P1.Inst
 public import Mathri.Atan.F32.P4.Inst
 public import Mathri.Atan.F32.P6.Inst
@@ -402,8 +405,11 @@ def atanf : Fam where
     prog Atan.ofAtanf Atan.F32.P1.Inst.atanf_p1,
     prog Atan.ofAtanf Atan.F32.P0.Inst.atanf_p0,
     prog Atan.ofAtanfCR Atan.F32.CR.CellPoly.Gen.cr]
-  ladderNoFma := [prog Atan.ofAtanf Atan.F32.P0.Inst.atanf_p0NoFma,
+  ladderNoFma := [prog Atan.ofAtanf Atan.F32.P13.NoFma.atanf_p13,
+    prog Atan.ofAtanf Atan.F32.P0.NoFma.atanf_p0,
     prog Atan.ofAtanfCR Atan.F32.CR.CellPoly.Gen.cr]
+  work := [prog Atan.ofAtanf Atan.F32.P0.Work.atanf_p0w]
+  workNoFma := [prog Atan.ofAtanf Atan.F32.P0.Work.atanf_p0w]
 
 def asinf : Fam where
   F := Atan.asinf
@@ -411,7 +417,7 @@ def asinf : Fam where
     prog Atan.ofAsinf Atan.F32.P1.Inst.asinf_p1,
     prog Atan.ofAsinf Atan.F32.Inst.asinf_p0,
     prog Atan.ofAsinfCR Atan.F32.CR.CellPoly.AsinGen.cr]
-  ladderNoFma := [prog Atan.ofAsinf Atan.F32.Inst.asinf_p0nf,
+  ladderNoFma := [prog Atan.ofAsinf Atan.F32.P0.NoFma.asinf_p0,
     prog Atan.ofAsinfCR Atan.F32.CR.CellPoly.AsinGen.cr]
   work := [prog Atan.ofAsinf Atan.F32.Inst.asinf_p0w]
   workNoFma := [prog Atan.ofAsinf Atan.F32.Inst.asinf_p0w]
@@ -421,7 +427,7 @@ def acosf : Fam where
   ladder := [prog Atan.ofAcosf Atan.F32.P1.Inst.acosf_p1,
     prog Atan.ofAcosf Atan.F32.Inst.acosf_p0,
     prog Atan.ofAcosfCR Atan.F32.CR.CellPoly.AcosGen.cr]
-  ladderNoFma := [prog Atan.ofAcosf Atan.F32.Inst.acosf_p0nf,
+  ladderNoFma := [prog Atan.ofAcosf Atan.F32.P0.NoFma.acosf_p0,
     prog Atan.ofAcosfCR Atan.F32.CR.CellPoly.AcosGen.cr]
   work := [prog Atan.ofAcosf Atan.F32.Inst.acosf_p0w]
   workNoFma := [prog Atan.ofAcosf Atan.F32.Inst.acosf_p0w]
@@ -943,6 +949,27 @@ def dirs64N : List Dir64N :=
      Pow.ofPownIn Pow.F64.IN.Inst.pown_in Pow.F64.IN.Inst.pown_inNoFma,
      fun _ h x n hx hd hf => by rw [Erased.out_mk]; exact h.1 x n hx hd hf⟩]
 
+/-- The program run outside round-to-nearest by the FMA-free `mathri_atanf_p0` and
+`mathri_atanf_p13`. -/
+def atanfAny : AnyMode32 :=
+  Atan.anyAtanf Atan.F32.P0.Work.atanf_p0w Atan.F32.P0.Work.atanf_p0w_any
+    "Mathri.Atan.F32.P0.Work.atanf_p0w_any"
+
+/-- The FMA-free `mathri_atanf_p0` keeps its promise in every rounding mode:
+`mathri_atanf_p0_any` outside round-to-nearest. -/
+theorem atanf_p0_nf_any (m : IR.Mode) :
+    Atan.AtanSpec32
+      (Atan.F32.P0.NoFma.atanf_p0.fn.runAlt Atan.F32.P0.Work.atanf_p0w.fn m) 0 :=
+  atanfAny.alt_any (Atan.ofAtanf Atan.F32.P0.NoFma.atanf_p0) rfl m
+
+/-- The FMA-free `mathri_atanf_p13` keeps its promise in every rounding mode:
+`mathri_atanf_p0_any` outside round-to-nearest. -/
+theorem atanf_p13_nf_any (m : IR.Mode) :
+    Atan.AtanSpec32
+      (Atan.F32.P13.NoFma.atanf_p13.fn.runAlt Atan.F32.P0.Work.atanf_p0w.fn m) 13 :=
+  Atan.atanf_alt Atan.F32.P13.NoFma.atanf_p13 Atan.F32.P0.Work.atanf_p0w
+    Atan.F32.P0.Work.atanf_p0w_any (by decide) m
+
 /-- The program run outside round-to-nearest by `mathri_asinf_p0`. -/
 def asinfAny : AnyMode32 :=
   Atan.anyAsinf Atan.F32.Inst.asinf_p0w Atan.F32.Inst.asinf_p0w_any
@@ -964,6 +991,20 @@ round-to-nearest. -/
 theorem acosf_p0_any (m : IR.Mode) :
     Atan.AcosSpec32 (Atan.F32.Inst.acosf_p0.fn.runAlt Atan.F32.Inst.acosf_p0w.fn m) 0 :=
   acosfAny.alt_any (Atan.ofAcosf Atan.F32.Inst.acosf_p0) rfl m
+
+/-- The FMA-free `mathri_asinf_p0` keeps its promise in every rounding mode:
+`mathri_asinf_p0_any` outside round-to-nearest. -/
+theorem asinf_p0_nf_any (m : IR.Mode) :
+    Atan.AsinSpec32
+      (Atan.F32.P0.NoFma.asinf_p0.fn.runAlt Atan.F32.Inst.asinf_p0w.fn m) 0 :=
+  asinfAny.alt_any (Atan.ofAsinf Atan.F32.P0.NoFma.asinf_p0) rfl m
+
+/-- The FMA-free `mathri_acosf_p0` keeps its promise in every rounding mode:
+`mathri_acosf_p0_any` outside round-to-nearest. -/
+theorem acosf_p0_nf_any (m : IR.Mode) :
+    Atan.AcosSpec32
+      (Atan.F32.P0.NoFma.acosf_p0.fn.runAlt Atan.F32.Inst.acosf_p0w.fn m) 0 :=
+  acosfAny.alt_any (Atan.ofAcosf Atan.F32.P0.NoFma.acosf_p0) rfl m
 
 /-- The correctly rounded binary32 programs that round in every mode themselves
 (`Mathri.CRMode32`): printed without the rounding-mode guard and without a cold path. -/
@@ -1113,6 +1154,7 @@ def anyModes32 : List AnyMode32 :=
      "Mathri.Pi.F32.P0.Inst.tanpif_p0_any",
    Atan.anyAtanf Atan.F32.P0.Inst.atanf_p0 Atan.F32.P0.Inst.atanf_p0_any
      "Mathri.Atan.F32.P0.Inst.atanf_p0_any",
+   atanfAny,
    asinfAny,
    acosfAny,
    Asinh.anyAsinhf Asinh.F32.P0.Inst.asinhf_p0 Asinh.F32.P0.Inst.asinhf_p0_any
@@ -1153,12 +1195,6 @@ def anyModes32NoFma : List AnyMode32 :=
      "Mathri.Pi.F32.P0.Inst.cospif_p0NoFma_any",
    Pi.anyPi32 Pi.F32.P0.Inst.tanpif_p0NoFma Pi.F32.P0.Inst.tanpif_p0NoFma_any
      "Mathri.Pi.F32.P0.Inst.tanpif_p0NoFma_any",
-   Atan.anyAtanf Atan.F32.P0.Inst.atanf_p0NoFma Atan.F32.P0.Inst.atanf_p0NoFma_any
-     "Mathri.Atan.F32.P0.Inst.atanf_p0NoFma_any",
-   Atan.anyAsinf Atan.F32.Inst.asinf_p0nf Atan.F32.Inst.asinf_p0nf_any
-     "Mathri.Atan.F32.Inst.asinf_p0nf_any",
-   Atan.anyAcosf Atan.F32.Inst.acosf_p0nf Atan.F32.Inst.acosf_p0nf_any
-     "Mathri.Atan.F32.Inst.acosf_p0nf_any",
    Asinh.anyAsinhf Asinh.F32.P0.Inst.asinhf_p0NoFma Asinh.F32.P0.Inst.asinhf_p0NoFma_any
      "Mathri.Asinh.F32.P0.Inst.asinhf_p0NoFma_any",
    Asinh.anyAcoshf Asinh.F32.P0.Inst.acoshf_p0NoFma Asinh.F32.P0.Inst.acoshf_p0NoFma_any
@@ -1494,7 +1530,12 @@ round-to-nearest, an FMA-free program proved in every mode (`Mathri.AltMode32`; 
 place of the guard on targets without FMA. A program of both ladders alike takes `altModes32`
 instead. -/
 def altModes32NoFma : List AltMode32 :=
-  []
+  [Atan.altAtanf Atan.F32.P13.NoFma.atanf_p13 Atan.F32.P0.Work.atanf_p0w
+     Atan.F32.P0.Work.atanf_p0w_any "Mathri.Atan.F32.P0.Work.atanf_p0w_any" atanf_p13_nf_any
+     "Mathri.Registry.atanf_p13_nf_any",
+   atanfAny.alt (Atan.ofAtanf Atan.F32.P0.NoFma.atanf_p0) rfl "Mathri.Registry.atanf_p0_nf_any",
+   asinfAny.alt (Atan.ofAsinf Atan.F32.P0.NoFma.asinf_p0) rfl "Mathri.Registry.asinf_p0_nf_any",
+   acosfAny.alt (Atan.ofAcosf Atan.F32.P0.NoFma.acosf_p0) rfl "Mathri.Registry.acosf_p0_nf_any"]
 
 /-- The binary32 `sin` programs on a domain `|x| ≤ M`: work versions. -/
 def sinfDomain : List Sin.CertifiedSin := [
