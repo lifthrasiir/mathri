@@ -27,7 +27,8 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 ## Programs
 
 * `p0`: reduction modulo π/2, Cody–Waite with a Payne–Hanek path above it, then the sine kernel or the cosine kernel depending on the quadrant (`Mathri/Sin/F32/P0/CW*.lean`).
-* `p3`: Cody–Waite reduction modulo π, with a Payne–Hanek path above it, and an odd kernel only (`Mathri/Sin/F32/CW*.lean`).
+* `p3`: Cody–Waite reduction modulo π, with a Payne–Hanek path above it, and an odd kernel of degree 9 only (`Mathri/Sin/F32/CW*.lean`). One integer test on the word of `|x|` (below the word of 2<sup>15</sup>) replaces the finiteness test and the comparison with the cutoff, and the inputs below 2<sup>-12</sup> take a select instead of a branch (`Mathri/Sin/F32/WordFn.lean`, `tools/synth_sinf_word.py`): the SPMD versions test one lane mask on the common path instead of three. The function is that of the branchy shell (`sinWordFn_run`), so the proof carries over.
+* `p12`: the program of `p3` with an odd kernel of degree 5 (relative 2<sup>-12.83</sup> with the reduction's error; exhaustively 2290 ulp at most).
 * `cr`: a π/128 table indexed by `K mod 256`, with a binary64 kernel. The reduction is fast below 2<sup>20</sup> and a 128-bit Payne–Hanek one above. Inputs below 2<sup>-12</sup> return `x`, and a short list of exceptions is answered directly (`Mathri/Sin/F32/CR/Fn.lean`, `Mathri/Sin/F32/CR/Spec.lean`).
 
 ## Correct rounding

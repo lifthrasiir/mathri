@@ -444,7 +444,9 @@ public import Mathri.Cos.F32.P0.AnyFn
 public import Mathri.Cos.F32.P0.AnySpec
 public import Mathri.Cos.F32.P0.CW
 public import Mathri.Cos.F32.P0.Fn
+public import Mathri.Cos.F32.P12.Gen
 public import Mathri.Cos.F32.PH
+public import Mathri.Cos.F32.WordFn
 public import Mathri.Cos.F64.CR.Acc
 public import Mathri.Cos.F64.CR.Fn
 public import Mathri.Cos.F64.CR.NoFma
@@ -1061,7 +1063,9 @@ public import Mathri.Sin.F32.P0.Fn
 public import Mathri.Sin.F32.P0.Kernel
 public import Mathri.Sin.F32.P0.PH
 public import Mathri.Sin.F32.P0.Red
+public import Mathri.Sin.F32.P12.Gen
 public import Mathri.Sin.F32.PH
+public import Mathri.Sin.F32.WordFn
 public import Mathri.Sin.F64.Approx
 public import Mathri.Sin.F64.Core
 public import Mathri.Sin.F64.CR.Acc
@@ -1327,13 +1331,13 @@ public import Mathri.Tan.F32.P3.Alt
 public import Mathri.Tan.F32.P3.CW
 public import Mathri.Tan.F32.P3.Fn
 public import Mathri.Tan.F32.P3.Gen
+public import Mathri.Tan.F32.P3.RatFn
+public import Mathri.Tan.F32.P3.RatKer
+public import Mathri.Tan.F32.P3.RatRed
 public import Mathri.Tan.F32.Tiny
 public import Mathri.Tan.F64.CR.Acc
 public import Mathri.Tan.F64.CR.AccDiv
 public import Mathri.Tan.F64.CR.Fn
-public import Mathri.Tan.F32.P3.RatFn
-public import Mathri.Tan.F32.P3.RatKer
-public import Mathri.Tan.F32.P3.RatRed
 public import Mathri.Tan.F64.CR.LinAcc
 public import Mathri.Tan.F64.CR.NoFma
 public import Mathri.Tan.F64.CR.TMD

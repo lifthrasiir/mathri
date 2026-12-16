@@ -145,7 +145,8 @@ typedef struct mathri_f64x8_in { mathri_f64x8 lo, hi; } mathri_f64x8_in;
    give +-0.
    mathri_sinf_cr runs mathri_sinf_cr (Lean: Mathri.Sin.F32.CR.CellPoly.Inst.sinf_spec (axiom: Mathri.TMD.sinf_tmd, Mathri.TMD.sinf_cell)),
    mathri_sinf_p0..p2 run mathri_sinf_p0 (Lean: Mathri.Sin.F32.P0.Gen.sin_spec),
-   mathri_sinf_p3..p22 run mathri_sinf_p3 (Lean: Mathri.Sin.F32.P3.Gen.sin_spec).
+   mathri_sinf_p3..p11 run mathri_sinf_p3 (Lean: Mathri.Sin.F32.P3.Gen.sin_spec),
+   mathri_sinf_p12..p22 run mathri_sinf_p12 (Lean: Mathri.Sin.F32.P12.Gen.sin_spec).
    Without hardware FMA: mathri_sinf_cr runs mathri_sinf_cr (Lean: Mathri.Sin.F32.CR.CellPoly.Inst.sinf_spec (axiom: Mathri.TMD.sinf_tmd, Mathri.TMD.sinf_cell)),
    mathri_sinf_p0..p22 run mathri_sinf_p0 (Lean: Mathri.NoFma.sinf_spec).
    The versions _x4/_x8/_x16 run the same programs lane by lane. */
@@ -155,7 +156,8 @@ MATHRI_GRID32(MATHRI_DECL32, sinf)
    mathri_cosf_cr(x) is cos(x) correctly rounded to nearest-even; NaN and infinities give NaN.
    mathri_cosf_cr runs mathri_cosf_cr (Lean: Mathri.Cos.F32.CR.CellPoly.Inst.cosf_spec (axiom: Mathri.TMD.cosf_tmd, Mathri.TMD.cosf_cell)),
    mathri_cosf_p0..p2 run mathri_cosf_p0 (Lean: Mathri.Cos.F32.P0.Gen.cos_spec),
-   mathri_cosf_p3..p22 run mathri_cosf_p3 (Lean: Mathri.Cos.F32.P3.Gen.cos_spec).
+   mathri_cosf_p3..p11 run mathri_cosf_p3 (Lean: Mathri.Cos.F32.P3.Gen.cos_spec),
+   mathri_cosf_p12..p22 run mathri_cosf_p12 (Lean: Mathri.Cos.F32.P12.Gen.cos_spec).
    Without hardware FMA: mathri_cosf_cr runs mathri_cosf_cr (Lean: Mathri.Cos.F32.CR.CellPoly.Inst.cosf_spec (axiom: Mathri.TMD.cosf_tmd, Mathri.TMD.cosf_cell)),
    mathri_cosf_p0..p22 run mathri_cosf_p0 (Lean: Mathri.NoFma.cosf_spec).
    The versions _x4/_x8/_x16 run the same programs lane by lane. */
@@ -1448,6 +1450,22 @@ mathri_f64x8_in mathri_atan2_in_x8(mathri_f64x8 x, mathri_f64x8 y);
 #if MATHRI_IMPLS
 /* The programs, under their own names. */
 #if MATHRI_FMA
+float mathri_impl_sinf_p12(float x);
+#endif
+#if MATHRI_FMA
+mathri_f32x4 mathri_impl_sinf_p12_x4(mathri_f32x4 x);
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+mathri_f32x8 mathri_impl_sinf_p12_x8(mathri_f32x8 x);
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+mathri_f32x16 mathri_impl_sinf_p12_x16(mathri_f32x16 x);
+#endif
+#endif
+#if MATHRI_FMA
 float mathri_impl_sinf_p3(float x);
 #endif
 #if MATHRI_FMA
@@ -1518,6 +1536,22 @@ mathri_f32x8 mathri_impl_sinf_p0_any_x8(mathri_f32x8 x);
 #endif
 #ifdef MATHRI_VEC512
 mathri_f32x16 mathri_impl_sinf_p0_any_x16(mathri_f32x16 x);
+#endif
+#if MATHRI_FMA
+float mathri_impl_cosf_p12(float x);
+#endif
+#if MATHRI_FMA
+mathri_f32x4 mathri_impl_cosf_p12_x4(mathri_f32x4 x);
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+mathri_f32x8 mathri_impl_cosf_p12_x8(mathri_f32x8 x);
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+mathri_f32x16 mathri_impl_cosf_p12_x16(mathri_f32x16 x);
+#endif
 #endif
 #if MATHRI_FMA
 float mathri_impl_cosf_p3(float x);
