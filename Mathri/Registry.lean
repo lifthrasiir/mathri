@@ -51,6 +51,7 @@ public import Mathri.Tan.F64.CR.Gen
 public import Mathri.Tan.F64.CR.GenAcc
 public import Mathri.Tan.F32.Inst
 public import Mathri.Tan.F32.P0.Gen
+public import Mathri.Tan.F32.P3.Gen
 public import Mathri.Pi.F32.Inst
 public import Mathri.Pi.F32.CR.CellPoly.Inst
 public import Mathri.Pi.F32.P0.Inst
@@ -226,7 +227,8 @@ def cosf : Fam where
 
 def tanf : Fam where
   F := Tan.tanf
-  ladder := [memN Tan.ofTanf Tan.F32.P0.Gen.certified Tan.F32.P0.Gen.noFma,
+  ladder := [sole Tan.ofTanf Tan.F32.P3.Gen.certified,
+    memN Tan.ofTanf Tan.F32.P0.Gen.certified Tan.F32.P0.Gen.noFma,
     sole Tan.ofTanfCR Tan.F32.Inst.cr]
 
 def sinpif : Fam where
@@ -882,6 +884,12 @@ theorem sinf_p3_any (m : IR.Mode) :
     Sin.SinSpecFull (Sin.F32.P3.Gen.certified.fn.runAlt Sin.F32.P0.GenAny.certified.fn m) 3 :=
   Sin.sinf_alt _ _ Sin.F32.P0.GenAny.any (by decide) m
 
+/-- `mathri_tanf_p3` keeps its promise in every rounding mode: `mathri_tanf_p0` outside
+round-to-nearest. -/
+theorem tanf_p3_any (m : IR.Mode) :
+    Tan.TanSpecFull (Tan.F32.P3.Gen.certified.fn.runAlt Tan.F32.P0.Gen.certified.fn m) 3 :=
+  Tan.F32.P3.Gen.any m
+
 /-- `mathri_cosf_p0` keeps its promise in every rounding mode: `mathri_cosf_p0_any` outside
 round-to-nearest. -/
 theorem cosf_p0_any (m : IR.Mode) :
@@ -940,6 +948,8 @@ def altModes32 : List AltMode32 :=
      "Mathri.Sin.F32.P0.GenAny.any" sinf_p0_any "Mathri.Registry.sinf_p0_any",
    Sin.altSinf Sin.F32.P3.Gen.certified Sin.F32.P0.GenAny.certified Sin.F32.P0.GenAny.any
      "Mathri.Sin.F32.P0.GenAny.any" sinf_p3_any "Mathri.Registry.sinf_p3_any",
+   Tan.altTanf Tan.F32.P3.Gen.certified Tan.F32.P0.Gen.certified Tan.F32.P0.Gen.any
+     "Mathri.Tan.F32.P0.Gen.any" tanf_p3_any "Mathri.Registry.tanf_p3_any",
    Cos.altCosf Cos.F32.P0.Gen.certified Cos.F32.P0.GenAny.certified Cos.F32.P0.GenAny.any
      "Mathri.Cos.F32.P0.GenAny.any" cosf_p0_any "Mathri.Registry.cosf_p0_any",
    Cos.altCosf Cos.F32.P3.Gen.certified Cos.F32.P0.GenAny.certified Cos.F32.P0.GenAny.any

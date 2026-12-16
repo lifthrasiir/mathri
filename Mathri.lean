@@ -1022,6 +1022,10 @@ public import Mathri.Tan.F32.P0.Err
 public import Mathri.Tan.F32.P0.Fn
 public import Mathri.Tan.F32.P0.Gen
 public import Mathri.Tan.F32.P0.Spec
+public import Mathri.Tan.F32.P3.Alt
+public import Mathri.Tan.F32.P3.CW
+public import Mathri.Tan.F32.P3.Fn
+public import Mathri.Tan.F32.P3.Gen
 public import Mathri.Tan.F32.Tiny
 public import Mathri.Tan.F64.CR.Acc
 public import Mathri.Tan.F64.CR.AccDiv
