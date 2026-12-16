@@ -1128,6 +1128,9 @@ public import Mathri.Sinh.F32.CR.TMD
 public import Mathri.Sinh.F32.Fn
 public import Mathri.Sinh.F32.Inst
 public import Mathri.Sinh.F32.Kernel
+public import Mathri.Sinh.F32.NoFma.Horner
+public import Mathri.Sinh.F32.NoFma.OddPoly
+public import Mathri.Sinh.F32.NoFma.Rat
 public import Mathri.Sinh.F32.P0.Fn
 public import Mathri.Sinh.F32.P0.Inst
 public import Mathri.Sinh.F32.P0.Kernel
@@ -1145,6 +1148,9 @@ public import Mathri.Sinh.F32.P0.TanhKernel
 public import Mathri.Sinh.F32.P0.TanhSpec
 public import Mathri.Sinh.F32.P17.Coef
 public import Mathri.Sinh.F32.P17.GenTanh
+public import Mathri.Sinh.F32.P17.NoFma.GenTanh
+public import Mathri.Sinh.F32.P17.NoFma.Round
+public import Mathri.Sinh.F32.P17.NoFma.Spec
 public import Mathri.Sinh.F32.P17.PolyTanh
 public import Mathri.Sinh.F32.P17.Round
 public import Mathri.Sinh.F32.P17.Spec
@@ -1182,6 +1188,9 @@ public import Mathri.Sinh.F32.P3.Kernel
 public import Mathri.Sinh.F32.P3.Spec
 public import Mathri.Sinh.F32.P6.Coef
 public import Mathri.Sinh.F32.P6.GenTanh
+public import Mathri.Sinh.F32.P6.NoFma.GenTanh
+public import Mathri.Sinh.F32.P6.NoFma.Round
+public import Mathri.Sinh.F32.P6.NoFma.Spec
 public import Mathri.Sinh.F32.P6.RatIR
 public import Mathri.Sinh.F32.P6.Round
 public import Mathri.Sinh.F32.P6.Safe
