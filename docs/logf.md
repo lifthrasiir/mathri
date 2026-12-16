@@ -63,7 +63,21 @@ On an AMD Zen 5, as in [log2f.md](log2f.md#without-fma) (latency / throughput in
 | `mathri_logf_p1` with FMA | 7.93 / 1.37 | 11.5 / 0.93 | 14.4 / 0.79 | 19.1 / 0.86 |
 | libm `logf` | 49.0 / 36.2 | | | |
 
-`mathri_logf_p6` and `mathri_logf_p16` are `mathri_log2f_p6` and `_p16`'s table-free programs in base `e` ([log2f.md](log2f.md#within-26-and-216-ulp)), with their own coefficients (`PE` in `Mathri/Log2/F32/P6/Data.lean`, `P16/Data.lean`) and `C = RN(log 2)`, so that `kc = RN(k·C)` (within `1.6u·|k|·log 2`): within 2<sup>6</sup> and 2<sup>16</sup> ulp with no axiom (`Mathri.Log.lp32Fn_log`). The largest errors over all 2<sup>32</sup> words are 19.8 ulp and 42195 ulp. Outside round-to-nearest they return `mathri_logf_p0`, as `p1` does; they need FMA.
+`mathri_logf_p6` and `mathri_logf_p16` are `mathri_log2f_p6` and `_p16`'s table-free programs in base `e` ([log2f.md](log2f.md#within-26-and-216-ulp)), with their own coefficients (`PE` in `Mathri/Log2/F32/P6/Data.lean`, `P16/Data.lean`) and `C = RN(log 2)`, so that `kc = RN(k·C)` (within `1.6u·|k|·log 2`): within 2<sup>6</sup> and 2<sup>16</sup> ulp with no axiom (`Mathri.Log.lp32Fn_log`). The largest errors over all 2<sup>32</sup> words are 19.8 ulp and 42195 ulp. Outside round-to-nearest they return `mathri_logf_p0`, as `p1` does.
+
+Their FMA-free variants are those of `mathri_log2f_p6` and `_p16` in base `e` ([log2f.md](log2f.md#without-fma-1)): products and sums rounded one at a time, `RN(RN(f·P(f)) + kc)`, with the FMA-free `mathri_logf_p0` as the fallback, within 2<sup>6</sup> and 2<sup>16</sup> ulp with no axiom (`Mathri.Log.F32.P6.Gen.p6NoFma`, `P16.Gen.p16NoFma`, `Mathri.Log.lpn32Fn_log`). `p16` keeps the instance `instE` of `P16/Data.lean`; `p6` keeps its coefficients with `φ = 1/570981` (`instNE` in `Mathri/Log2/F32/P6/NoFma/Data.lean`). The largest errors over all 2<sup>32</sup> words are 20.0 ulp and 42195 ulp, the same for the scalar functions and the x16 versions. On an AMD Zen 5, as above:
+
+| | scalar | x4 | x8 | x16 |
+|---|---|---|---|---|
+| FMA-free `mathri_logf_p6` | 11.5 / 1.83* | 13.2 / 0.656* | 14.6 / 0.352* | 15.4 / 0.227* |
+| FMA-free `mathri_logf_p16` | 7.03 / 1.15* | 8.43 / 0.489* | 10.3 / 0.255* | 11.6 / 0.169* |
+| FMA-free `mathri_logf_p1` | 8.89 / 1.62* | 12.9 / 0.991* | 15.3 / 0.803* | 19.1 / 0.840* |
+| before: FMA-free `mathri_logf_p0` | 10.3 / 1.70* | 17.1 / 1.27* | 21.5 / 0.972* | 25.3 / 1.06* |
+| `mathri_logf_p6` with FMA | 8.86 / 1.31* | 10.5 / 0.580* | 12.2 / 0.298* | 13.3 / 0.202* |
+| `mathri_logf_p16` with FMA | 5.98 / 0.986* | 7.44 / 0.484* | 9.35 / 0.246* | 11.6 / 0.172* |
+| libm `logf` | 44.2 / 29.7 | | | |
+
+(* runs varied by more than 15%: the fourth round of this table ran on a busier machine.) As in base 2, the scalar `mathri_logf_p6` runs the FMA-free `p1`, and its SPMD versions the FMA-free `p6`.
 
 ## Correct rounding
 

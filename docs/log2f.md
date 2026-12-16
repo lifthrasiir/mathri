@@ -112,7 +112,30 @@ The SPMD versions gain 15–20%; the scalar function is about as fast as the bin
 
 `P` has degree 6 in `p6` and 2 in `p16`, the minimax polynomials of `log(1 + f)/(L·f)` on `[-153/512, 103/256]` for the relative error, rounded to binary32 ([`tools/synth_log_pn32.py`](../tools/synth_log_pn32.py), `Mathri/Log2/F32/P6/Data.lean`, `P16/Data.lean`). Since `f` is exact and `kc = 0` when `k = 0`, the result near `x = 1` is `RN(f·P(f))`: the error stays relative to `log2 x` there without a table (a reduction to `[1, 2)` would cancel `-1 + log2 z` just below 1). The proof (`lp32Fast_spec` in `Mathri/Log2/F32/PnCore.lean`) is generic in the degree and the base, with obligations `LP32Inst`: `interval` checks `|P - S| ≤ φ·S` against the partial sum `S` of the series to degree 18, which leaves at most `2^-21` relatively; Horner's scheme is within `2^-21` of `P(f)` (`lp32Horn_spec`); with `k ≠ 0`, `|log_b x| ≥ 0.4869·|k|·log_b 2`, so the error of `g = log_b(1 + f)` counts at most 1.054 times. The result is within `(1.07(φ + 2^-21) + 2^-20)·|log_b x|`, which the instance bounds by `2^(N-24)·|log_b x|`, with no axiom (`lp32Fn_log2`). The largest errors over all 2<sup>32</sup> words are 19.9 ulp (`p6`, 2<sup>4.31</sup>) and 43752 ulp (`p16`, 2<sup>15.42</sup>), both at `k = 1`, `z` near 0.70, where `|log2 x|` is smallest against `|g|`.
 
-Like `p1` they need FMA; without FMA their names run `mathri_log2f_p0`'s FMA-free variant. `p16` is the same program with four coefficients fewer, 10–15% faster than `p6` in the SPMD versions and 20–30% in scalar latency and throughput. A degree-4 tier (`p10`) was about 9% faster than `p6` in the SPMD versions, with the same scalar throughput, and was not kept.
+Their FMA-free variants are in [Without FMA](#without-fma-1). `p16` is the same program with four coefficients fewer, 10–15% faster than `p6` in the SPMD versions and 20–30% in scalar latency and throughput. A degree-4 tier (`p10`) was about 9% faster than `p6` in the SPMD versions, with the same scalar throughput, and was not kept.
+
+#### Without FMA
+
+The FMA-free `mathri_log2f_p6` and `_p16` (`Mathri/Log2/F32/NoFma/PnFn.lean`, theorems `Mathri.Log2.F32.P6.Gen.p6NoFma` and `P16.Gen.p16NoFma`) are the same program with every FMA split into a product and a sum, each rounded on its own, and the FMA-free `mathri_log2f_p0` as the fallback:
+
+    p  = RN(RN(f·p) + Cᵢ)                   Horner's scheme, from the last coefficient
+    RN(RN(f·P(f)) + kc)
+
+Over `|f| ≤ 0.41` Horner's scheme stays within `7·2^-24` of `P(f)` (`lpn32Horn_spec` in `Mathri/Log2/F32/NoFma/PnKernel.lean`), and the rounding of `f·P(f)` that the FMA saved costs `2^-21` relatively: the result is within `(1.07(φ + 2^-21) + 3·2^-21)·|log_b x|` (`lpn32Fast_spec` in `NoFma/PnCore.lean`, with the cases `lpn32_zero_real` and `lpn32_k_real` of `NoFma/PnErr.lean`), which the instance `LPN32Inst` bounds by `2^(N-24)·|log_b x|` on top of the instance `LP32Inst` of the polynomial. `p16` keeps the instance of `P16/Data.lean`: its `φ = 1/275` still fits. `p6`'s `φ = 1/455163` was the largest the bound with FMA allows, so `P6/NoFma/Data.lean` checks the same coefficients again with `φ = 1/570981` (the fit is 2<sup>-19.74</sup>, within `0.9·φ`); [`tools/synth_log_pn32.py`](../tools/synth_log_pn32.py) writes it with `nofma`. Both are within 2<sup>6</sup> and 2<sup>16</sup> ulp with no axiom (`lpn32Fn_log2`). The largest errors over all 2<sup>32</sup> words are 20.5 ulp (`p6`) and 43753 ulp (`p16`), the same for the scalar functions and the x16 versions.
+
+On an AMD Zen 5 (MinGW gcc 15, `-O2 -march=native`, with `-DMATHRI_NO_FMA` for the FMA-free builds), latency / throughput in ns, the minimum of four alternating runs on a loaded machine (* a cell whose runs varied by more than 15%). Without FMA the names ran the FMA-free `mathri_log2f_p0` before:
+
+| | scalar | x4 | x8 | x16 |
+|---|---|---|---|---|
+| FMA-free `mathri_log2f_p6` | 11.5 / 1.82 | 13.0 / 0.637 | 14.9 / 0.355 | 15.8 / 0.228* |
+| FMA-free `mathri_log2f_p16` | 7.04 / 1.14 | 8.40 / 0.461 | 10.4 / 0.257* | 11.7 / 0.179* |
+| FMA-free `mathri_log2f_p1` | 9.27 / 1.65 | 13.4 / 1.01 | 15.9 / 0.851 | 19.9 / 0.874 |
+| before: FMA-free `mathri_log2f_p0` | 9.66 / 1.64* | 16.2 / 1.21 | 20.5 / 0.947 | 25.0 / 1.03 |
+| `mathri_log2f_p6` with FMA | 8.88 / 1.24 | 10.4 / 0.565 | 12.1 / 0.294* | 13.1 / 0.196* |
+| `mathri_log2f_p16` with FMA | 5.82 / 0.951* | 7.40 / 0.438 | 9.66 / 0.241 | 11.8 / 0.174 |
+| libm `log2f` | 34.2 / 26.4 | | | |
+
+Without FMA, Horner's scheme of degree 6 is a chain of twelve roundings: the scalar `p6` is slower than the FMA-free `p1` in both latency and throughput, so the scalar `mathri_log2f_p6` runs the FMA-free `p1` (within 2 ulp) and only its SPMD versions run the FMA-free `p6`, 3.8 times the throughput of `p1` at x16. `p16` is faster everywhere.
 
 ## Correct rounding
 
