@@ -1,10 +1,9 @@
 /-
-The FMA-free variants of the certified functions (`Mathri.Registry` attaches them to their
-programs): the C prints the original under `#if MATHRI_FMA` and the variant under `#else`
-(`MathriEmit`). A function with an FMA and no variant here exists only
-on targets with hardware FMA; one without an FMA needs none.
-
-Each variant has the original's name and promise (domain and accuracy), with its own proof.
+Automatic FMA-free variants of certified programs: each makes, from a program with FMA, a program
+without FMA under the same name and with the same promise (domain and accuracy), with its own
+proof, or `none`. `Mathri.Registry` puts them in the families' FMA-free ladders
+(`Mathri.Registry.Fam.ladderNoFma`, through `Mathri.Registry.auto`); the C prints the original
+under `#if MATHRI_FMA` and the variant under `#else` (`MathriEmit`).
 -/
 module
 
