@@ -1049,6 +1049,15 @@ public import Mathri.Tan.F32.Lower
 public import Mathri.Tan.F32.P0.Err
 public import Mathri.Tan.F32.P0.Fn
 public import Mathri.Tan.F32.P0.Gen
+public import Mathri.Tan.F32.P0.NoFma
+public import Mathri.Tan.F32.P0.NoFma.Cert
+public import Mathri.Tan.F32.P0.NoFma.Core
+public import Mathri.Tan.F32.P0.NoFma.Err
+public import Mathri.Tan.F32.P0.NoFma.Fn
+public import Mathri.Tan.F32.P0.NoFma.Kernel
+public import Mathri.Tan.F32.P0.NoFma.Poly
+public import Mathri.Tan.F32.P0.NoFma.PolyErr
+public import Mathri.Tan.F32.P0.NoFma.Spec
 public import Mathri.Tan.F32.P0.Spec
 public import Mathri.Tan.F32.Tiny
 public import Mathri.Tan.F64.CR.Acc
