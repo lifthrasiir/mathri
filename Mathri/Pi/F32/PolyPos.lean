@@ -25,6 +25,10 @@ namespace Mathri.Pi
 
 open Mathri.F32 Mathri.TMD FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
+-- `nf`: with an FMA (`false`) or without (`true`); the reduction's values are the same
+-- (`Mathri.Pi.pq_spec`).
+variable {nf : Bool}
+
 /-- What the program needs of its kernels. -/
 structure PQKerOK (ks kc : Binary32 → Binary32) (εs εc εa : ℝ) : Prop where
   s0 : ∀ r : Binary32, Fin32 r → val r = 0 → Fin32 (ks r) ∧ val (ks r) = 0
@@ -249,50 +253,50 @@ private theorem bit1_add1 (q : BitVec 32) : ((q + 1#32).toNat / 2 % 2 = 1) = ((q
 private theorem main_sin {ks kc : Binary32 → Binary32} {εs εc εa : ℝ} (hK : PQKerOK ks kc εs εc εa) {p : ℤ}
     (hb1 : εs * 2 ^ 24 ≤ 2 ^ p) (hb2 : εa * 2 ^ 24 ≤ 2 ^ p) {a : Binary32} (ha : Fin32 a)
     (h16 : (2 : ℝ) ^ (-16 : ℤ) ≤ val a) (h23 : val a < 2 ^ 23) (hns : ∀ n : ℤ, val a ≠ n) :
-    Acc32 (some p) (pqMain ks kc .sin a) (Real.sin (Real.pi * val a)) := by
-  obtain ⟨hrf, hr4, N, hav, hQ, -⟩ := pq_spec ha (le_trans (by positivity) h16) h23
-  obtain ⟨hs, -⟩ := quad N _ hQ (val (pqR a))
+    Acc32 (some p) (pqMain nf ks kc .sin a) (Real.sin (Real.pi * val a)) := by
+  obtain ⟨hrf, hr4, N, hav, hQ, -⟩ := pq_spec nf ha (le_trans (by positivity) h16) h23
+  obtain ⟨hs, -⟩ := quad N _ hQ (val (pqR nf a))
   have hQ' := hQ
   rw [hav, hs]
-  show Acc32 _ (pqSel (pqQ a) (ks (pqR a)) (kc (pqR a)) 0#32) _
-  by_cases hE : (pqQ a).toNat % 2 = 0
-  · have hr0 : val (pqR a) ≠ 0 := by
+  show Acc32 _ (pqSel (pqQ nf a) (ks (pqR nf a)) (kc (pqR nf a)) 0#32) _
+  by_cases hE : (pqQ nf a).toNat % 2 = 0
+  · have hr0 : val (pqR nf a) ≠ 0 := by
       intro h0
       obtain ⟨n, rfl⟩ : ∃ n, N = 2 * n := ⟨N / 2, by omega⟩
       exact hns n (by rw [hav, h0]; push_cast; ring)
     obtain ⟨kf, k2, -, ke⟩ := ks_acc hK hrf (r_ge ha h16 hav hr0) hr4
-    obtain ⟨sf, sv, -⟩ := sel_spec (pqQ a) 0#32 (ks (pqR a)) (kc (pqR a)) (by rw [ite_eq_left hE]; exact kf)
+    obtain ⟨sf, sv, -⟩ := sel_spec (pqQ nf a) 0#32 (ks (pqR nf a)) (kc (pqR nf a)) (by rw [ite_eq_left hE]; exact kf)
       (by rw [ite_eq_left hE]; exact k2)
     rw [ite_eq_left hE] at sv
     simp only [bit1_add0] at sv
-    rw [ite_eq_left (by omega : (pqQ a).toNat % 4 % 2 = 0)]
+    rw [ite_eq_left (by omega : (pqQ nf a).toNat % 4 % 2 = 0)]
     exact acc_sign sf _ sv ke hb1
   · obtain ⟨kf, k2, -, ke, -⟩ := kc_acc hK hrf hr4
-    obtain ⟨sf, sv, -⟩ := sel_spec (pqQ a) 0#32 (ks (pqR a)) (kc (pqR a)) (by rw [ite_eq_right hE]; exact kf)
+    obtain ⟨sf, sv, -⟩ := sel_spec (pqQ nf a) 0#32 (ks (pqR nf a)) (kc (pqR nf a)) (by rw [ite_eq_right hE]; exact kf)
       (by rw [ite_eq_right hE]; exact k2)
     rw [ite_eq_right hE] at sv
     simp only [bit1_add0] at sv
-    rw [ite_eq_right (by omega : ¬ (pqQ a).toNat % 4 % 2 = 0)]
+    rw [ite_eq_right (by omega : ¬ (pqQ nf a).toNat % 4 % 2 = 0)]
     exact acc_sign sf _ sv ke hb2
 
 /-- **`cospi` on the reduced path.** -/
 private theorem main_cos {ks kc : Binary32 → Binary32} {εs εc εa : ℝ} (hK : PQKerOK ks kc εs εc εa) {p : ℤ}
     (hb1 : εs * 2 ^ 24 ≤ 2 ^ p) (hb2 : εa * 2 ^ 24 ≤ 2 ^ p) {a : Binary32} (ha : Fin32 a)
     (h0 : 0 ≤ val a) (h23 : val a < 2 ^ 23) (hns : ∀ n : ℤ, val a ≠ n + 1 / 2) :
-    Acc32 (some p) (pqMain ks kc .cos a) (Real.cos (Real.pi * val a)) := by
-  obtain ⟨hrf, hr4, N, hav, hQ, hN0⟩ := pq_spec ha h0 h23
-  obtain ⟨-, hc⟩ := quad N _ hQ (val (pqR a))
+    Acc32 (some p) (pqMain nf ks kc .cos a) (Real.cos (Real.pi * val a)) := by
+  obtain ⟨hrf, hr4, N, hav, hQ, hN0⟩ := pq_spec nf ha h0 h23
+  obtain ⟨-, hc⟩ := quad N _ hQ (val (pqR nf a))
   rw [hav, hc]
-  show Acc32 _ (pqSel (pqQ a) (kc (pqR a)) (ks (pqR a)) 1#32) _
-  by_cases hE : (pqQ a).toNat % 2 = 0
+  show Acc32 _ (pqSel (pqQ nf a) (kc (pqR nf a)) (ks (pqR nf a)) 1#32) _
+  by_cases hE : (pqQ nf a).toNat % 2 = 0
   · obtain ⟨kf, k2, -, ke, -⟩ := kc_acc hK hrf hr4
-    obtain ⟨sf, sv, -⟩ := sel_spec (pqQ a) 1#32 (kc (pqR a)) (ks (pqR a)) (by rw [ite_eq_left hE]; exact kf)
+    obtain ⟨sf, sv, -⟩ := sel_spec (pqQ nf a) 1#32 (kc (pqR nf a)) (ks (pqR nf a)) (by rw [ite_eq_left hE]; exact kf)
       (by rw [ite_eq_left hE]; exact k2)
     rw [ite_eq_left hE] at sv
     simp only [bit1_add1] at sv
-    rw [ite_eq_left (by omega : (pqQ a).toNat % 4 % 2 = 0)]
+    rw [ite_eq_left (by omega : (pqQ nf a).toNat % 4 % 2 = 0)]
     exact acc_sign sf _ sv ke hb2
-  · have hr0 : val (pqR a) ≠ 0 := by
+  · have hr0 : val (pqR nf a) ≠ 0 := by
       intro h0
       obtain ⟨n, rfl⟩ : ∃ n, N = 2 * n + 1 := ⟨N / 2, by omega⟩
       exact hns n (by rw [hav, h0]; push_cast; ring)
@@ -301,11 +305,11 @@ private theorem main_cos {ks kc : Binary32 → Binary32} {εs εc εa : ℝ} (hK
       have := hN0 (by push Not at h; exact h.trans (by norm_num))
       subst this; simp at hQ; omega
     obtain ⟨kf, k2, -, ke⟩ := ks_acc hK hrf (r_ge ha h16 hav hr0) hr4
-    obtain ⟨sf, sv, -⟩ := sel_spec (pqQ a) 1#32 (kc (pqR a)) (ks (pqR a)) (by rw [ite_eq_right hE]; exact kf)
+    obtain ⟨sf, sv, -⟩ := sel_spec (pqQ nf a) 1#32 (kc (pqR nf a)) (ks (pqR nf a)) (by rw [ite_eq_right hE]; exact kf)
       (by rw [ite_eq_right hE]; exact k2)
     rw [ite_eq_right hE] at sv
     simp only [bit1_add1] at sv
-    rw [ite_eq_right (by omega : ¬ (pqQ a).toNat % 4 % 2 = 0)]
+    rw [ite_eq_right (by omega : ¬ (pqQ nf a).toNat % 4 % 2 = 0)]
     exact acc_sign sf _ sv ke hb1
 
 /-! ## The quotient of `tanpi` -/
@@ -420,50 +424,50 @@ private theorem abs_ite_neg (b : Prop) [Decidable b] (X : ℝ) : |if b then -X e
 private theorem main_tan {ks kc : Binary32 → Binary32} {εs εc εa : ℝ} (hK : PQKerOK ks kc εs εc εa) {p : ℤ}
     (hb : (εs + εc) * 2 ^ 24 + 2 ≤ 2 ^ p) {a : Binary32} (ha : Fin32 a)
     (h16 : (2 : ℝ) ^ (-16 : ℤ) ≤ val a) (h23 : val a < 2 ^ 23) (hns : ∀ n : ℤ, 2 * val a ≠ n) :
-    Acc32 (some p) (pqMain ks kc .tan a) (Real.tan (Real.pi * val a)) := by
-  obtain ⟨hrf, hr4, N, hav, hQ, -⟩ := pq_spec ha (le_trans (by positivity) h16) h23
-  obtain ⟨hs, hc⟩ := quad N _ hQ (val (pqR a))
-  have hr0 : val (pqR a) ≠ 0 := fun h0 => hns N (by rw [hav, h0]; ring)
+    Acc32 (some p) (pqMain nf ks kc .tan a) (Real.tan (Real.pi * val a)) := by
+  obtain ⟨hrf, hr4, N, hav, hQ, -⟩ := pq_spec nf ha (le_trans (by positivity) h16) h23
+  obtain ⟨hs, hc⟩ := quad N _ hQ (val (pqR nf a))
+  have hr0 : val (pqR nf a) ≠ 0 := fun h0 => hns N (by rw [hav, h0]; ring)
   have h39 := r_ge ha h16 hav hr0
   obtain ⟨sf, s2, se, -⟩ := ks_acc hK hrf h39 hr4
   obtain ⟨cf, c2, ce, -, cge⟩ := kc_acc hK hrf hr4
-  have hS : (2 : ℝ) ^ (-38 : ℤ) ≤ |Real.sin (Real.pi * val (pqR a))| := by
-    have := sin_pi_ge (r := val (pqR a)) (by linarith only [hr4])
+  have hS : (2 : ℝ) ^ (-38 : ℤ) ≤ |Real.sin (Real.pi * val (pqR nf a))| := by
+    have := sin_pi_ge (r := val (pqR nf a)) (by linarith only [hr4])
     calc (2 : ℝ) ^ (-38 : ℤ) = 2 * 2 ^ (-39 : ℤ) := by norm_num
-      _ ≤ 2 * |val (pqR a)| := by linarith only [h39]
+      _ ≤ 2 * |val (pqR nf a)| := by linarith only [h39]
       _ ≤ _ := this
-  have hS0 : Real.sin (Real.pi * val (pqR a)) ≠ 0 := fun h => by
+  have hS0 : Real.sin (Real.pi * val (pqR nf a)) ≠ 0 := fun h => by
     rw [h, abs_zero] at hS; exact absurd hS (not_le.2 (by positivity))
-  have hC0 : Real.cos (Real.pi * val (pqR a)) ≠ 0 := fun h => by
+  have hC0 : Real.cos (Real.pi * val (pqR nf a)) ≠ 0 := fun h => by
     rw [h, abs_zero] at cge; norm_num at cge
-  have hC38 : (2 : ℝ) ^ (-38 : ℤ) ≤ |Real.cos (Real.pi * val (pqR a))| :=
+  have hC38 : (2 : ℝ) ^ (-38 : ℤ) ≤ |Real.cos (Real.pi * val (pqR nf a))| :=
     le_trans (by norm_num) cge
   rw [Real.tan_eq_sin_div_cos, hav, hs, hc]
-  show Acc32 _ (pqSel (pqQ a) (ks (pqR a)) (kc (pqR a)) 0#32 /
-    pqSel (pqQ a) (kc (pqR a)) (ks (pqR a)) 1#32) _
-  by_cases hE : (pqQ a).toNat % 2 = 0
-  · obtain ⟨f1, v1, -⟩ := sel_spec (pqQ a) 0#32 (ks (pqR a)) (kc (pqR a)) (by rw [ite_eq_left hE]; exact sf)
+  show Acc32 _ (pqSel (pqQ nf a) (ks (pqR nf a)) (kc (pqR nf a)) 0#32 /
+    pqSel (pqQ nf a) (kc (pqR nf a)) (ks (pqR nf a)) 1#32) _
+  by_cases hE : (pqQ nf a).toNat % 2 = 0
+  · obtain ⟨f1, v1, -⟩ := sel_spec (pqQ nf a) 0#32 (ks (pqR nf a)) (kc (pqR nf a)) (by rw [ite_eq_left hE]; exact sf)
       (by rw [ite_eq_left hE]; exact s2)
-    obtain ⟨f2, v2, -⟩ := sel_spec (pqQ a) 1#32 (kc (pqR a)) (ks (pqR a)) (by rw [ite_eq_left hE]; exact cf)
+    obtain ⟨f2, v2, -⟩ := sel_spec (pqQ nf a) 1#32 (kc (pqR nf a)) (ks (pqR nf a)) (by rw [ite_eq_left hE]; exact cf)
       (by rw [ite_eq_left hE]; exact c2)
     rw [ite_eq_left hE] at v1 v2
     simp only [bit1_add0] at v1
     simp only [bit1_add1] at v2
-    have hE' : (pqQ a).toNat % 4 % 2 = 0 := by omega
+    have hE' : (pqQ nf a).toNat % 4 % 2 = 0 := by omega
     simp only [ite_eq_left hE']
     refine quot_acc f1 f2 (by rw [v1]; exact rel_sign _ se) (by rw [v2]; exact rel_sign _ ce)
       hK.εs0 hK.εs1 hK.εc0 hK.εc1 ?_ ?_ ?_ hb
     · split_ifs <;> simp [hS0]
     · rw [abs_ite_neg]; exact Real.abs_sin_le_one _
     · rw [abs_ite_neg]; exact hC38
-  · obtain ⟨f1, v1, -⟩ := sel_spec (pqQ a) 0#32 (ks (pqR a)) (kc (pqR a)) (by rw [ite_eq_right hE]; exact cf)
+  · obtain ⟨f1, v1, -⟩ := sel_spec (pqQ nf a) 0#32 (ks (pqR nf a)) (kc (pqR nf a)) (by rw [ite_eq_right hE]; exact cf)
       (by rw [ite_eq_right hE]; exact c2)
-    obtain ⟨f2, v2, -⟩ := sel_spec (pqQ a) 1#32 (kc (pqR a)) (ks (pqR a)) (by rw [ite_eq_right hE]; exact sf)
+    obtain ⟨f2, v2, -⟩ := sel_spec (pqQ nf a) 1#32 (kc (pqR nf a)) (ks (pqR nf a)) (by rw [ite_eq_right hE]; exact sf)
       (by rw [ite_eq_right hE]; exact s2)
     rw [ite_eq_right hE] at v1 v2
     simp only [bit1_add0] at v1
     simp only [bit1_add1] at v2
-    have hE' : ¬ (pqQ a).toNat % 4 % 2 = 0 := by omega
+    have hE' : ¬ (pqQ nf a).toNat % 4 % 2 = 0 := by omega
     simp only [ite_eq_right hE']
     refine quot_acc f1 f2 (by rw [v1]; exact rel_sign _ ce) (by rw [v2]; exact rel_sign _ se)
       hK.εc0 hK.εc1 hK.εs0 hK.εs1 ?_ ?_ ?_ (by rw [add_comm εc]; exact hb)
@@ -484,7 +488,7 @@ private theorem tiny_dec : Fin32 (ExecFloat.Binary.ofNatBits wTiny : Binary32) �
 /-- The positive path of the program in the form on `a` that the proofs take. -/
 private theorem pqPos_eq {ks kc : Binary32 → Binary32} {wPI : Nat} {fn : PiFn} {ax : BitVec 32}
     {a : Binary32} (ha : Fin32 a) :
-    pqPos ks kc wPI fn ax a = if a < c23 then pqLow ks kc wPI fn a else pqInt fn ax := by
+    pqPos nf ks kc wPI fn ax a = if a < c23 then pqLow nf ks kc wPI fn a else pqInt fn ax := by
   obtain ⟨c21f, c21v⟩ := c21_dec
   obtain ⟨c23f, c23v⟩ := c23_dec
   obtain ⟨tf, tv⟩ := tiny_dec
@@ -650,9 +654,9 @@ private theorem int_cos {a : Binary32} (ha : Fin32 a) (h23 : 2 ^ 23 ≤ val a) (
 /-- At `a = M/2`: `r = 0` and `q ≡ M (mod 4)`. -/
 private theorem red_zero {a : Binary32} (ha : Fin32 a) (h0 : 0 ≤ val a) (h23 : val a < 2 ^ 23) {M : ℤ}
     (hM : 2 * val a = M) :
-    Fin32 (pqR a) ∧ val (pqR a) = 0 ∧ (((pqQ a).toNat % 4 : ℕ) : ℤ) = M % 4 := by
-  obtain ⟨hrf, hr4, N, hav, hQ, -⟩ := pq_spec ha h0 h23
-  have h2r : 2 * val (pqR a) = ((M - N : ℤ) : ℝ) := by push_cast; rw [← hM, hav]; ring
+    Fin32 (pqR nf a) ∧ val (pqR nf a) = 0 ∧ (((pqQ nf a).toNat % 4 : ℕ) : ℤ) = M % 4 := by
+  obtain ⟨hrf, hr4, N, hav, hQ, -⟩ := pq_spec nf ha h0 h23
+  have h2r : 2 * val (pqR nf a) = ((M - N : ℤ) : ℝ) := by push_cast; rw [← hM, hav]; ring
   have hMN : M - N = 0 := by
     have h1 : |((M - N : ℤ) : ℝ)| ≤ 1 / 2 := by rw [← h2r, abs_mul]; norm_num; linarith only [hr4]
     have h2 : |M - N| < 1 := by
@@ -717,7 +721,7 @@ theorem pqPos_acc {ks kc : Binary32 → Binary32} {εs εc εa : ℝ} (hK : PQKe
     {fn : PiFn} {p : ℤ} (hb : PQBound εs εc εa fn p) {a : Binary32} (ha : Fin32 a)
     (h0 : 0 ≤ val a) (h24 : val a < 2 ^ 24)
     (hns : ¬ pifSpecial fn (val a)) :
-    Acc32 (some p) (pqPos ks kc wPI32 fn (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits a)) a)
+    Acc32 (some p) (pqPos nf ks kc wPI32 fn (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits a)) a)
       (pifR fn (val a)) := by
   obtain ⟨cf, cv⟩ := c23_dec
   obtain ⟨tf, tv⟩ := tiny_dec
@@ -733,7 +737,7 @@ theorem pqPos_acc {ks kc : Binary32 → Binary32} {εs εc εa : ℝ} (hK : PQKe
       obtain ⟨b1, b2, b3⟩ := hb
       have hns' : ∀ n : ℤ, val a ≠ n := fun n h => hns ⟨n, h⟩
       show Acc32 _ (if a < ExecFloat.Binary.ofNatBits wTiny then a * ExecFloat.Binary.ofNatBits wPI32
-        else pqMain ks kc .sin a) (Real.sin (Real.pi * val a))
+        else pqMain nf ks kc .sin a) (Real.sin (Real.pi * val a))
       split_ifs with ht
       · have ht' := htiny.1 ht
         have hpos : 0 < val a := lt_of_le_of_ne h0 (fun h => hns' 0 (by rw [← h]; simp))
@@ -748,7 +752,7 @@ theorem pqPos_acc {ks kc : Binary32 → Binary32} {εs εc εa : ℝ} (hK : PQKe
       obtain ⟨b1, b2⟩ := hb
       have hns' : ∀ n : ℤ, 2 * val a ≠ n := fun n h => hns ⟨n, h⟩
       show Acc32 _ (if a < ExecFloat.Binary.ofNatBits wTiny then a * ExecFloat.Binary.ofNatBits wPI32
-        else pqMain ks kc .tan a) (Real.tan (Real.pi * val a))
+        else pqMain nf ks kc .tan a) (Real.tan (Real.pi * val a))
       split_ifs with ht
       · have ht' := htiny.1 ht
         have hpos : 0 < val a := lt_of_le_of_ne h0 (fun h => hns' 0 (by rw [← h]; simp))
@@ -775,7 +779,7 @@ theorem pqPos_sin_int {ks kc : Binary32 → Binary32} {εs εc εa : ℝ} (hK : 
     {a : Binary32} (ha : Fin32 a) (hw31 : ExecFloat.Binary.toNatBits a < 2 ^ 31)
     (h24 : val a < 2 ^ 24) {m : ℕ} (hm : val a = m) :
     ExecFloat.Binary.toNatBits
-      (pqPos ks kc wPI32 .sin (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits a)) a) = 0 := by
+      (pqPos nf ks kc wPI32 .sin (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits a)) a) = 0 := by
   obtain ⟨cf, cv⟩ := c23_dec
   push_cast at cv
   have h0 : 0 ≤ val a := by rw [hm]; positivity
@@ -783,14 +787,14 @@ theorem pqPos_sin_int {ks kc : Binary32 → Binary32} {εs εc εa : ℝ} (hK : 
   split_ifs with hc
   · have h23 : val a < 2 ^ 23 := by rw [← cv]; exact (lt_iff ha cf).1 hc
     show ExecFloat.Binary.toNatBits (if a < ExecFloat.Binary.ofNatBits wTiny then
-      a * ExecFloat.Binary.ofNatBits wPI32 else pqMain ks kc .sin a) = 0
+      a * ExecFloat.Binary.ofNatBits wPI32 else pqMain nf ks kc .sin a) = 0
     split_ifs with ht
     · obtain ⟨-, rfl⟩ := tiny_int ha hw31 hm ht
       decide +kernel
-    · obtain ⟨rf, r0, hQ⟩ := red_zero ha h0 h23 (M := 2 * m) (by rw [hm]; push_cast; ring)
+    · obtain ⟨rf, r0, hQ⟩ := red_zero (nf := nf) ha h0 h23 (M := 2 * m) (by rw [hm]; push_cast; ring)
       obtain ⟨kf, kv⟩ := hK.s0 _ rf r0
-      have hE : (pqQ a).toNat % 2 = 0 := by omega
-      obtain ⟨-, sv, sw⟩ := sel_spec (pqQ a) 0#32 (ks (pqR a)) (kc (pqR a))
+      have hE : (pqQ nf a).toNat % 2 = 0 := by omega
+      obtain ⟨-, sv, sw⟩ := sel_spec (pqQ nf a) 0#32 (ks (pqR nf a)) (kc (pqR nf a))
         (by rw [ite_eq_left hE]; exact kf) (by rw [ite_eq_left hE, kv]; norm_num)
       exact sw (by rw [sv, ite_eq_left hE, kv]; simp)
   · rfl
@@ -801,7 +805,7 @@ theorem pqPos_tan_int {ks kc : Binary32 → Binary32} {εs εc εa : ℝ} (hK : 
     {a : Binary32} (ha : Fin32 a) (hw31 : ExecFloat.Binary.toNatBits a < 2 ^ 31)
     (h24 : val a < 2 ^ 24) {m : ℕ} (hm : val a = m) :
     ExecFloat.Binary.toNatBits
-      (pqPos ks kc wPI32 .tan (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits a)) a) =
+      (pqPos nf ks kc wPI32 .tan (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits a)) a) =
         m % 2 * 2 ^ 31 := by
   obtain ⟨cf, cv⟩ := c23_dec
   push_cast at cv
@@ -810,26 +814,26 @@ theorem pqPos_tan_int {ks kc : Binary32 → Binary32} {εs εc εa : ℝ} (hK : 
   split_ifs with hc
   · have h23 : val a < 2 ^ 23 := by rw [← cv]; exact (lt_iff ha cf).1 hc
     show ExecFloat.Binary.toNatBits (if a < ExecFloat.Binary.ofNatBits wTiny then
-      a * ExecFloat.Binary.ofNatBits wPI32 else pqMain ks kc .tan a) = _
+      a * ExecFloat.Binary.ofNatBits wPI32 else pqMain nf ks kc .tan a) = _
     split_ifs with ht
     · obtain ⟨rfl, rfl⟩ := tiny_int ha hw31 hm ht
       decide +kernel
-    · obtain ⟨rf, r0, hQ⟩ := red_zero ha h0 h23 (M := 2 * m) (by rw [hm]; push_cast; ring)
+    · obtain ⟨rf, r0, hQ⟩ := red_zero (nf := nf) ha h0 h23 (M := 2 * m) (by rw [hm]; push_cast; ring)
       obtain ⟨kf, kv⟩ := hK.s0 _ rf r0
       have kc1 := hK.c0 _ rf r0
       obtain ⟨cf', -⟩ := hK.c _ rf (by rw [r0]; norm_num)
-      have hE : (pqQ a).toNat % 2 = 0 := by omega
-      obtain ⟨-, sv, sw⟩ := sel_spec (pqQ a) 0#32 (ks (pqR a)) (kc (pqR a))
+      have hE : (pqQ nf a).toNat % 2 = 0 := by omega
+      obtain ⟨-, sv, sw⟩ := sel_spec (pqQ nf a) 0#32 (ks (pqR nf a)) (kc (pqR nf a))
         (by rw [ite_eq_left hE]; exact kf) (by rw [ite_eq_left hE, kv]; norm_num)
-      obtain ⟨-, cv', -⟩ := sel_spec (pqQ a) 1#32 (kc (pqR a)) (ks (pqR a))
+      obtain ⟨-, cv', -⟩ := sel_spec (pqQ nf a) 1#32 (kc (pqR nf a)) (ks (pqR nf a))
         (by rw [ite_eq_left hE]; exact cf') (by rw [ite_eq_left hE, kc1]; norm_num)
       have hsp := eq_zero_of_bits (sw (by rw [sv, ite_eq_left hE, kv]; simp))
       rw [ite_eq_left hE, kc1] at cv'
       simp only [bit1_add1] at cv'
-      have hb : ((pqQ a).toNat % 4 + 1) % 4 / 2 = 1 ↔ m % 2 = 1 := by omega
+      have hb : ((pqQ nf a).toNat % 4 + 1) % 4 / 2 = 1 ↔ m % 2 = 1 := by omega
       have hcp := eq_pm1 _ cv'
-      show ExecFloat.Binary.toNatBits (pqSel (pqQ a) (ks (pqR a)) (kc (pqR a)) 0#32 /
-        pqSel (pqQ a) (kc (pqR a)) (ks (pqR a)) 1#32) = _
+      show ExecFloat.Binary.toNatBits (pqSel (pqQ nf a) (ks (pqR nf a)) (kc (pqR nf a)) 0#32 /
+        pqSel (pqQ nf a) (kc (pqR nf a)) (ks (pqR nf a)) 1#32) = _
       rw [hsp, hcp]
       rcases Nat.mod_two_eq_zero_or_one m with h | h
       · rw [ite_eq_right (by rw [hb, h]; simp), h]; decide +kernel
@@ -855,7 +859,7 @@ set_option maxRecDepth 8000 in
 theorem pqPos_cos_half {ks kc : Binary32 → Binary32} {εs εc εa : ℝ} (hK : PQKerOK ks kc εs εc εa)
     {a : Binary32} (ha : Fin32 a) {m : ℕ} (hm : val a = m + 1 / 2) :
     ExecFloat.Binary.toNatBits
-      (pqPos ks kc wPI32 .cos (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits a)) a) = 0 := by
+      (pqPos nf ks kc wPI32 .cos (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits a)) a) = 0 := by
   obtain ⟨cf, cv⟩ := c23_dec
   push_cast at cv
   have h0 : 0 ≤ val a := by rw [hm]; positivity
@@ -863,11 +867,11 @@ theorem pqPos_cos_half {ks kc : Binary32 → Binary32} {εs εc εa : ℝ} (hK :
   have h23 : val a < 2 ^ 23 := by rw [← cv]; exact (lt_iff ha cf).1 hc
   rw [pqPos_eq ha]
   rw [ite_eq_left hc]
-  show ExecFloat.Binary.toNatBits (pqSel (pqQ a) (kc (pqR a)) (ks (pqR a)) 1#32) = 0
-  obtain ⟨rf, r0, hQ⟩ := red_zero ha h0 h23 (M := 2 * m + 1) (by rw [hm]; push_cast; ring)
+  show ExecFloat.Binary.toNatBits (pqSel (pqQ nf a) (kc (pqR nf a)) (ks (pqR nf a)) 1#32) = 0
+  obtain ⟨rf, r0, hQ⟩ := red_zero (nf := nf) ha h0 h23 (M := 2 * m + 1) (by rw [hm]; push_cast; ring)
   obtain ⟨kf, kv⟩ := hK.s0 _ rf r0
-  have hE : ¬ (pqQ a).toNat % 2 = 0 := by omega
-  obtain ⟨-, sv, sw⟩ := sel_spec (pqQ a) 1#32 (kc (pqR a)) (ks (pqR a))
+  have hE : ¬ (pqQ nf a).toNat % 2 = 0 := by omega
+  obtain ⟨-, sv, sw⟩ := sel_spec (pqQ nf a) 1#32 (kc (pqR nf a)) (ks (pqR nf a))
     (by rw [ite_eq_right hE]; exact kf) (by rw [ite_eq_right hE, kv]; norm_num)
   exact sw (by rw [sv, ite_eq_right hE, kv]; simp)
 
@@ -876,7 +880,7 @@ set_option maxRecDepth 8000 in
 theorem pqPos_tan_half {ks kc : Binary32 → Binary32} {εs εc εa : ℝ} (hK : PQKerOK ks kc εs εc εa)
     {a : Binary32} (ha : Fin32 a) {m : ℕ} (hm : val a = m + 1 / 2) :
     ExecFloat.Binary.toNatBits
-      (pqPos ks kc wPI32 .tan (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits a)) a) =
+      (pqPos nf ks kc wPI32 .tan (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits a)) a) =
         0x7f800000 + m % 2 * 2 ^ 31 := by
   obtain ⟨cf, cv⟩ := c23_dec
   obtain ⟨tf, tv⟩ := tiny_dec
@@ -891,23 +895,23 @@ theorem pqPos_tan_half {ks kc : Binary32 → Binary32} {εs εc εa : ℝ} (hK :
   rw [pqPos_eq ha]
   rw [ite_eq_left hc]
   show ExecFloat.Binary.toNatBits (if a < ExecFloat.Binary.ofNatBits wTiny then
-      a * ExecFloat.Binary.ofNatBits wPI32 else pqMain ks kc .tan a) = _
+      a * ExecFloat.Binary.ofNatBits wPI32 else pqMain nf ks kc .tan a) = _
   rw [ite_eq_right ht]
-  show ExecFloat.Binary.toNatBits (pqSel (pqQ a) (ks (pqR a)) (kc (pqR a)) 0#32 /
-    pqSel (pqQ a) (kc (pqR a)) (ks (pqR a)) 1#32) = _
-  obtain ⟨rf, r0, hQ⟩ := red_zero ha h0 h23 (M := 2 * m + 1) (by rw [hm]; push_cast; ring)
+  show ExecFloat.Binary.toNatBits (pqSel (pqQ nf a) (ks (pqR nf a)) (kc (pqR nf a)) 0#32 /
+    pqSel (pqQ nf a) (kc (pqR nf a)) (ks (pqR nf a)) 1#32) = _
+  obtain ⟨rf, r0, hQ⟩ := red_zero (nf := nf) ha h0 h23 (M := 2 * m + 1) (by rw [hm]; push_cast; ring)
   obtain ⟨kf, kv⟩ := hK.s0 _ rf r0
   have kc1 := hK.c0 _ rf r0
   obtain ⟨cf', -⟩ := hK.c _ rf (by rw [r0]; norm_num)
-  have hE : ¬ (pqQ a).toNat % 2 = 0 := by omega
-  obtain ⟨-, sv, -⟩ := sel_spec (pqQ a) 0#32 (ks (pqR a)) (kc (pqR a))
+  have hE : ¬ (pqQ nf a).toNat % 2 = 0 := by omega
+  obtain ⟨-, sv, -⟩ := sel_spec (pqQ nf a) 0#32 (ks (pqR nf a)) (kc (pqR nf a))
     (by rw [ite_eq_right hE]; exact cf') (by rw [ite_eq_right hE, kc1]; norm_num)
-  obtain ⟨-, cv', cw⟩ := sel_spec (pqQ a) 1#32 (kc (pqR a)) (ks (pqR a))
+  obtain ⟨-, cv', cw⟩ := sel_spec (pqQ nf a) 1#32 (kc (pqR nf a)) (ks (pqR nf a))
     (by rw [ite_eq_right hE]; exact kf) (by rw [ite_eq_right hE, kv]; norm_num)
   have hcp := eq_zero_of_bits (cw (by rw [cv', ite_eq_right hE, kv]; simp))
   rw [ite_eq_right hE, kc1] at sv
   simp only [bit1_add0] at sv
-  have hb : (pqQ a).toNat % 4 / 2 = 1 ↔ m % 2 = 1 := by omega
+  have hb : (pqQ nf a).toNat % 4 / 2 = 1 ↔ m % 2 = 1 := by omega
   have hsp := eq_pm1 _ sv
   rw [hsp, hcp]
   rcases Nat.mod_two_eq_zero_or_one m with h | h

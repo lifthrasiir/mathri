@@ -20,13 +20,13 @@ namespace Mathri.Pi.Mod1
 
 open Mathri.F32 Mathri.Kernel Mathri.Pi FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
-variable {c : Binary32} {cs : List Binary32} {ε : ℝ}
+variable {nf : Bool} {c : Binary32} {cs : List Binary32} {ε : ℝ}
 
 /-- `chalf - |r|` against `cos(πr)`: `K(h)` within `ε + 0.8·2^-24` relative, for `|r| < 1/2`
 a multiple of `2^-25` from `1/4` on. -/
-theorem den_err (hK : KOK c cs ε) {r : Binary32} (hr : Fin32 r) (h2 : |val r| < 1 / 2) :
-    Fin32 (kK c cs (chalf - ExecFloat.Binary.abs r)) ∧
-      |val (kK c cs (chalf - ExecFloat.Binary.abs r)) - Real.cos (Real.pi * val r)| ≤
+theorem den_err (hK : KOK nf c cs ε) {r : Binary32} (hr : Fin32 r) (h2 : |val r| < 1 / 2) :
+    Fin32 (kK nf c cs (chalf - ExecFloat.Binary.abs r)) ∧
+      |val (kK nf c cs (chalf - ExecFloat.Binary.abs r)) - Real.cos (Real.pi * val r)| ≤
         (ε + 8 / 10 * 2 ^ (-24 : ℤ)) * |Real.cos (Real.pi * val r)| ∧
       (2 : ℝ) ^ (-24 : ℤ) ≤ |Real.cos (Real.pi * val r)| := by
   obtain ⟨hf, hv⟩ := chalf_dec
@@ -127,7 +127,7 @@ theorem den_err (hK : KOK c cs ε) {r : Binary32} (hr : Fin32 r) (h2 : |val r| <
       nlinarith only [hε1, hε, hq]
     have k3 : 8 / 10 * 2 ^ (-24 : ℤ) * (7071 / 10000) ≤ 8 / 10 * 2 ^ (-24 : ℤ) * C :=
       mul_le_mul_of_nonneg_left hC (by positivity)
-    have t := abs_sub_le (val (kK c cs (chalf - ExecFloat.Binary.abs r))) s C
+    have t := abs_sub_le (val (kK nf c cs (chalf - ExecFloat.Binary.abs r))) s C
     rw [hCa, add_mul]
     generalize (2 : ℝ) ^ (-24 : ℤ) = q at *
     generalize η = Y at *
@@ -138,9 +138,9 @@ noncomputable def tanB (ε : ℝ) : ℝ :=
   (2 * ε + 8 / 10 * 2 ^ (-24 : ℤ)) * (1 + 2 * (ε + 8 / 10 * 2 ^ (-24 : ℤ))) * 2 ^ 24 + 3
 
 /-- **`tanpi`** on the positive path. -/
-theorem pos_tan (hK : KOK c cs ε) {p : ℤ} (hp : tanB ε ≤ 2 ^ p) {a : Binary32}
+theorem pos_tan (hK : KOK nf c cs ε) {p : ℤ} (hp : tanB ε ≤ 2 ^ p) {a : Binary32}
     (ha : Fin32 a) (h0 : 0 ≤ val a) (h24 : val a < 2 ^ 24) (hns : ∀ n : ℤ, 2 * val a ≠ n) :
-    Acc32 (some p) (mPos c cs .tan a) (Real.tan (Real.pi * val a)) := by
+    Acc32 (some p) (mPos nf c cs .tan a) (Real.tan (Real.pi * val a)) := by
   obtain ⟨M, hA⟩ := mA_A1 ha h0 h24
   obtain ⟨rf, -, r2, n, hwn, hpar, -, -⟩ := mR_spec hA.fin (hA.le2.trans (by norm_num))
   set r := mR (mA a)
@@ -161,8 +161,8 @@ theorem pos_tan (hK : KOK c cs ε) {p : ℤ} (hp : tanB ε ≤ 2 ^ p) {a : Binar
   -- the denominator
   obtain ⟨df, de, dge⟩ := den_err hK rf hr2
   obtain ⟨gf, gv⟩ := flip_spec df (mT (mA a)) hpar
-  show Acc32 _ ((flip (kK c cs r) (mT (mA a)) + ExecFloat.Binary.ofNatBits 0) /
-    flip (kK c cs (chalf - ExecFloat.Binary.abs r)) (mT (mA a))) _
+  show Acc32 _ ((flip (kK nf c cs r) (mT (mA a)) + ExecFloat.Binary.ofNatBits 0) /
+    flip (kK nf c cs (chalf - ExecFloat.Binary.abs r)) (mT (mA a))) _
   have hS := sin_pi_ge (r := val r) r2
   have hS0 : 0 < |Real.sin (Real.pi * val r)| := lt_of_lt_of_le (by positivity) hS
   have htan : Real.tan (Real.pi * val a) =

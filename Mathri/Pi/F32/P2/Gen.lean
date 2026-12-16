@@ -17,14 +17,14 @@ open Mathri.Pi.F32.P2 (Cert.c Cert.cs Cert.ε Cert.ker_ok Cert.sp_ok)
 
 def sinpif_p2 : CertifiedPi32 where
   which := .sin
-  fn := mFn Cert.c Cert.cs .sin "mathri_sinpif_p2"
+  fn := mFn false Cert.c Cert.cs .sin "mathri_sinpif_p2"
   p := some 2
   theorem_ := "Mathri.Pi.F32.P2.Gen.sinpif_p2"
   sound := mFn_spec Cert.ker_ok Cert.sp_ok (by unfold PBound Cert.ε; norm_num) _
 
 def cospif_p2 : CertifiedPi32 where
   which := .cos
-  fn := mFn Cert.c Cert.cs .cos "mathri_cospif_p2"
+  fn := mFn false Cert.c Cert.cs .cos "mathri_cospif_p2"
   p := some 2
   theorem_ := "Mathri.Pi.F32.P2.Gen.cospif_p2"
   sound := mFn_spec Cert.ker_ok Cert.sp_ok (by unfold PBound Cert.ε; norm_num) _

@@ -14,8 +14,11 @@ namespace Mathri.Pi
 open Mathri.IR Mathri.Sin Mathri.TMD FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 open Mathri.F32 (word_abs_toNat)
 
+-- `nf`: with an FMA (`false`) or without (`true`).
+variable {nf : Bool}
+
 private theorem pqF_nan (ks kc : Binary32 → Binary32) (wPI : Nat) (fn : PiFn) {x : Binary32}
-    (hx : ¬ F32.Fin32 x) : ExecFloat.Binary.isNaN (pqF ks kc wPI fn x) = true := by
+    (hx : ¬ F32.Fin32 x) : ExecFloat.Binary.isNaN (pqF nf ks kc wPI fn x) = true := by
   have hw : ExecFloat.Binary.toNatBits x < 2 ^ 32 := F32.bits32_lt x
   have hinf : (0x7f800000#32).toNat = 255 * 2 ^ 23 := rfl
   have hfw : ExecFloat.Binary.toNatBits x / 2 ^ 23 % 256 = 255 := by
@@ -27,8 +30,8 @@ private theorem pqF_nan (ks kc : Binary32 → Binary32) (wPI : Nat) (fn : PiFn) 
 
 private theorem pqF_main (ks kc : Binary32 → Binary32) (wPI : Nat) (fn : PiFn) {x : Binary32}
     (hx : F32.Fin32 x) (hs : |F32.val x| < 2 ^ 24) :
-    pqF ks kc wPI fn x = pfSign fn (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))
-      (pqPos ks kc wPI fn (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits (ExecFloat.Binary.abs x)))
+    pqF nf ks kc wPI fn x = pfSign fn (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))
+      (pqPos nf ks kc wPI fn (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits (ExecFloat.Binary.abs x)))
         (ExecFloat.Binary.abs x)) := by
   have hw : ExecFloat.Binary.toNatBits x < 2 ^ 32 := F32.bits32_lt x
   have hinf : (0x7f800000#32).toNat = 255 * 2 ^ 23 := rfl
@@ -44,7 +47,7 @@ private theorem pqF_main (ks kc : Binary32 → Binary32) (wPI : Nat) (fn : PiFn)
 
 private theorem pqF_big (ks kc : Binary32 → Binary32) (wPI : Nat) (fn : PiFn) {x : Binary32}
     (hx : F32.Fin32 x) (hs : ¬ |F32.val x| < 2 ^ 24) :
-    pqF ks kc wPI fn x = pfBig fn (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) := by
+    pqF nf ks kc wPI fn x = pfBig fn (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) := by
   have hw : ExecFloat.Binary.toNatBits x < 2 ^ 32 := F32.bits32_lt x
   have hinf : (0x7f800000#32).toNat = 255 * 2 ^ 23 := rfl
   have hfw := (F32.fin_iff_word x).1 hx
@@ -63,13 +66,13 @@ variable {ks kc : Binary32 → Binary32} {εs εc εa : ℝ}
 /-- **The accuracy off the special points.** -/
 private theorem pqF_acc (hK : PQKerOK ks kc εs εc εa) {fn : PiFn} {p : ℤ} (hb : PQBound εs εc εa fn p)
     {x : Binary32} (hx : F32.Fin32 x) (hns : ¬ pifSpecial fn (F32.val x)) :
-    Acc32 (some p) (pqF ks kc wPI32 fn x) (pifR fn (F32.val x)) := by
+    Acc32 (some p) (pqF nf ks kc wPI32 fn x) (pifR fn (F32.val x)) := by
   by_cases hs : |F32.val x| < 2 ^ 24
   · rw [pqF_main ks kc wPI32 fn hx hs]
     obtain ⟨haf, -, hav, ha0, ha24⟩ := abs_facts hx hs
     set a := ExecFloat.Binary.abs x
     have hns' : ¬ pifSpecial fn (F32.val a) := hav ▸ pifSpecial_abs hns
-    have hacc := pqPos_acc hK hb haf ha0 ha24 hns'
+    have hacc := pqPos_acc (nf := nf) hK hb haf ha0 ha24 hns'
     by_cases hc : fn = .cos
     · subst hc
       have : pifR .cos (F32.val x) = pifR .cos (F32.val a) := by
@@ -109,7 +112,7 @@ private theorem abs_nat_half {x : Binary32} (hx : F32.Fin32 x) {n : ℤ} (hn : F
 
 private theorem pqF_sin_int (hK : PQKerOK ks kc εs εc εa) {x : Binary32} (hx : F32.Fin32 x) {n : ℤ}
     (hn : F32.val x = n) :
-    ExecFloat.Binary.toNatBits (pqF ks kc wPI32 .sin x) = zeroOf32 x := by
+    ExecFloat.Binary.toNatBits (pqF nf ks kc wPI32 .sin x) = zeroOf32 x := by
   by_cases hs : |F32.val x| < 2 ^ 24
   · rw [pqF_main ks kc wPI32 .sin hx hs]
     obtain ⟨haf, hw31, -, -, ha24⟩ := abs_facts hx hs
@@ -119,7 +122,7 @@ private theorem pqF_sin_int (hK : PQKerOK ks kc εs εc εa) {x : Binary32} (hx 
 
 private theorem pqF_cos_half (hK : PQKerOK ks kc εs εc εa) {x : Binary32} (hx : F32.Fin32 x) {n : ℤ}
     (hn : F32.val x = n + 1 / 2) :
-    ExecFloat.Binary.toNatBits (pqF ks kc wPI32 .cos x) = 0 := by
+    ExecFloat.Binary.toNatBits (pqF nf ks kc wPI32 .cos x) = 0 := by
   have hs := half_small hx hn
   rw [pqF_main ks kc wPI32 .cos hx hs]
   obtain ⟨haf, -, -, -, -⟩ := abs_facts hx hs
@@ -127,7 +130,7 @@ private theorem pqF_cos_half (hK : PQKerOK ks kc εs εc εa) {x : Binary32} (hx
 
 private theorem pqF_tan_int (hK : PQKerOK ks kc εs εc εa) {x : Binary32} (hx : F32.Fin32 x) {n : ℤ}
     (hn : F32.val x = n) :
-    ExecFloat.Binary.toNatBits (pqF ks kc wPI32 .tan x) =
+    ExecFloat.Binary.toNatBits (pqF nf ks kc wPI32 .tan x) =
       (ExecFloat.Binary.toNatBits x / 2 ^ 31 + n.natAbs) % 2 * 2 ^ 31 := by
   have hs01 : ExecFloat.Binary.toNatBits x / 2 ^ 31 < 2 := by have := F32.bits32_lt x; omega
   by_cases hs : |F32.val x| < 2 ^ 24
@@ -146,7 +149,7 @@ private theorem pqF_tan_int (hK : PQKerOK ks kc εs εc εa) {x : Binary32} (hx 
 
 private theorem pqF_tan_half (hK : PQKerOK ks kc εs εc εa) {x : Binary32} (hx : F32.Fin32 x) {n : ℤ}
     (hn : F32.val x = n + 1 / 2) :
-    ExecFloat.Binary.toNatBits (pqF ks kc wPI32 .tan x) = 0x7f800000 + n.natAbs % 2 * 2 ^ 31 := by
+    ExecFloat.Binary.toNatBits (pqF nf ks kc wPI32 .tan x) = 0x7f800000 + n.natAbs % 2 * 2 ^ 31 := by
   have hs := half_small hx hn
   rw [pqF_main ks kc wPI32 .tan hx hs]
   obtain ⟨haf, -, -, -, -⟩ := abs_facts hx hs
@@ -169,11 +172,11 @@ private theorem pqF_tan_half (hK : PQKerOK ks kc εs εc εa) {x : Binary32} (hx
 theorem pqFn_spec {ksIR kcIR : {Γ : List Ty} → Exp (.f32 :: Γ) .f32} (hs : PKerIR ksIR ks)
     (hc : PKerIR kcIR kc) (hK : PQKerOK ks kc εs εc εa) {fn : PiFn} {p : ℤ}
     (hb : PQBound εs εc εa fn p) (name : String) :
-    PiSpec32 fn (pqFn ksIR kcIR wPI32 fn name).run (some p) := by
-  have hrun : ∀ x, (pqFn ksIR kcIR wPI32 fn name).run x = pqF ks kc wPI32 fn x :=
-    pqFn_run hs hc wPI32 fn name
+    PiSpec32 fn (pqFn nf ksIR kcIR wPI32 fn name).run (some p) := by
+  have hrun : ∀ x, (pqFn nf ksIR kcIR wPI32 fn name).run x = pqF nf ks kc wPI32 fn x :=
+    pqFn_run hs hc nf wPI32 fn name
   have hnan : ∀ x : Binary32, ¬ F32.Fin32 x →
-      ExecFloat.Binary.isNaN ((pqFn ksIR kcIR wPI32 fn name).run x) = true := fun x hx => by
+      ExecFloat.Binary.isNaN ((pqFn nf ksIR kcIR wPI32 fn name).run x) = true := fun x hx => by
     rw [hrun]; exact pqF_nan ks kc wPI32 fn hx
   cases fn with
   | sin =>

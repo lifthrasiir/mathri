@@ -69,8 +69,8 @@ theorem cert : ∀ S ∈ Set.Icc (0 : ℝ) (1 / 4),
   intro S hS
   exact cert_0 S ⟨hS.1, hS.2⟩
 
-theorem ker_ok : KOK (ExecFloat.Binary.ofNatBits c) (cs.map ExecFloat.Binary.ofNatBits) ε := by
-  show KOK (ExecFloat.Binary.ofNatBits 0x40490FDB) (ExecFloat.Binary.ofNatBits 0xC0A55DE1 :: [ExecFloat.Binary.ofNatBits 0x4023343B, ExecFloat.Binary.ofNatBits 0xBF192344, ExecFloat.Binary.ofNatBits 0x3D9EA122]) ε
+theorem ker_ok : KOK false (ExecFloat.Binary.ofNatBits c) (cs.map ExecFloat.Binary.ofNatBits) ε := by
+  show KOK false (ExecFloat.Binary.ofNatBits 0x40490FDB) (ExecFloat.Binary.ofNatBits 0xC0A55DE1 :: [ExecFloat.Binary.ofNatBits 0x4023343B, ExecFloat.Binary.ofNatBits 0xBF192344, ExecFloat.Binary.ofNatBits 0x3D9EA122]) ε
   refine ⟨fun r hr h2 => ?_, by unfold ε; positivity, by unfold ε; norm_num⟩
   refine kK_err d_0.1 d_1.1 ?_ (by rw [d_0.2]; norm_num [abs_le]) (by rw [d_1.2]; norm_num [abs_le])
     ?_ (by unfold ε; positivity) (N := 7) ?_ hr h2
@@ -89,7 +89,7 @@ theorem ker_ok : KOK (ExecFloat.Binary.ofNatBits c) (cs.map ExecFloat.Binary.ofN
     convert h using 3; norm_num [Nat.factorial]
 
 set_option maxRecDepth 100000 in
-theorem sp_ok : spOK (ExecFloat.Binary.ofNatBits c) (cs.map ExecFloat.Binary.ofNatBits) = true := by
+theorem sp_ok : spOK false (ExecFloat.Binary.ofNatBits c) (cs.map ExecFloat.Binary.ofNatBits) = true := by
   decide +kernel
 
 end Mathri.Pi.F32.P2.Cert

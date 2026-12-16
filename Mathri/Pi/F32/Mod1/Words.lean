@@ -25,29 +25,29 @@ def halfW : List (Nat × ℤ) := [(0x3f000000, 0), (0xbf000000, -1), (0x3fc00000
 
 /-- What the program after `a1` must give at the special points: `sinpi` and `cospi` `+0`,
 `tanpi` `±0` and `±∞` by the parity. -/
-def spOK (c : Binary32) (cs : List Binary32) : Bool :=
+def spOK (nf : Bool) (c : Binary32) (cs : List Binary32) : Bool :=
   intW.all (fun e =>
-    ExecFloat.Binary.toNatBits (mMain c cs .sin (ExecFloat.Binary.ofNatBits e.1)) == 0 &&
-    ExecFloat.Binary.toNatBits (mMain c cs .tan (ExecFloat.Binary.ofNatBits e.1)) ==
+    ExecFloat.Binary.toNatBits (mMain nf c cs .sin (ExecFloat.Binary.ofNatBits e.1)) == 0 &&
+    ExecFloat.Binary.toNatBits (mMain nf c cs .tan (ExecFloat.Binary.ofNatBits e.1)) ==
       (e.2 % 2).toNat * 2 ^ 31) &&
   halfW.all (fun e =>
-    ExecFloat.Binary.toNatBits (mMain c cs .cos (ExecFloat.Binary.ofNatBits e.1)) == 0 &&
-    ExecFloat.Binary.toNatBits (mMain c cs .tan (ExecFloat.Binary.ofNatBits e.1)) ==
+    ExecFloat.Binary.toNatBits (mMain nf c cs .cos (ExecFloat.Binary.ofNatBits e.1)) == 0 &&
+    ExecFloat.Binary.toNatBits (mMain nf c cs .tan (ExecFloat.Binary.ofNatBits e.1)) ==
       0x7f800000 + (e.2 % 2).toNat * 2 ^ 31)
 
-theorem spOK_int {c : Binary32} {cs : List Binary32} (h : spOK c cs = true) {e : Nat × ℤ}
+theorem spOK_int {nf : Bool} {c : Binary32} {cs : List Binary32} (h : spOK nf c cs = true) {e : Nat × ℤ}
     (he : e ∈ intW) :
-    ExecFloat.Binary.toNatBits (mMain c cs .sin (ExecFloat.Binary.ofNatBits e.1)) = 0 ∧
-    ExecFloat.Binary.toNatBits (mMain c cs .tan (ExecFloat.Binary.ofNatBits e.1)) =
+    ExecFloat.Binary.toNatBits (mMain nf c cs .sin (ExecFloat.Binary.ofNatBits e.1)) = 0 ∧
+    ExecFloat.Binary.toNatBits (mMain nf c cs .tan (ExecFloat.Binary.ofNatBits e.1)) =
       (e.2 % 2).toNat * 2 ^ 31 := by
   unfold spOK at h
   simp only [Bool.and_eq_true, List.all_eq_true, beq_iff_eq] at h
   exact h.1 e he
 
-theorem spOK_half {c : Binary32} {cs : List Binary32} (h : spOK c cs = true) {e : Nat × ℤ}
+theorem spOK_half {nf : Bool} {c : Binary32} {cs : List Binary32} (h : spOK nf c cs = true) {e : Nat × ℤ}
     (he : e ∈ halfW) :
-    ExecFloat.Binary.toNatBits (mMain c cs .cos (ExecFloat.Binary.ofNatBits e.1)) = 0 ∧
-    ExecFloat.Binary.toNatBits (mMain c cs .tan (ExecFloat.Binary.ofNatBits e.1)) =
+    ExecFloat.Binary.toNatBits (mMain nf c cs .cos (ExecFloat.Binary.ofNatBits e.1)) = 0 ∧
+    ExecFloat.Binary.toNatBits (mMain nf c cs .tan (ExecFloat.Binary.ofNatBits e.1)) =
       0x7f800000 + (e.2 % 2).toNat * 2 ^ 31 := by
   unfold spOK at h
   simp only [Bool.and_eq_true, List.all_eq_true, beq_iff_eq] at h
@@ -122,7 +122,7 @@ theorem half_word {x : Binary32} {j : ℤ} (hv : val x = j + 1 / 2)
 
 /-! ## The positive path at the special points -/
 
-variable {c : Binary32} {cs : List Binary32}
+variable {nf : Bool} {c : Binary32} {cs : List Binary32}
 
 /-- `a1` at an integer `a = m`: a word of `intW` with `m ≡ j (mod 2)`. -/
 theorem a1_int {a : Binary32} (ha : Fin32 a) {m : ℕ} (hm : val a = m) (h24 : val a < 2 ^ 24) :
@@ -144,25 +144,25 @@ theorem a1_half {a : Binary32} (ha : Fin32 a) {m : ℕ} (hm : val a = m + 1 / 2)
   obtain ⟨e, he, hx, hj⟩ := half_word hv hA.le2
   exact ⟨e, he, hx, by rw [hj]; omega⟩
 
-theorem pos_sin_int (h : spOK c cs = true) {a : Binary32} (ha : Fin32 a) {m : ℕ} (hm : val a = m)
-    (h24 : val a < 2 ^ 24) : ExecFloat.Binary.toNatBits (mPos c cs .sin a) = 0 := by
+theorem pos_sin_int (h : spOK nf c cs = true) {a : Binary32} (ha : Fin32 a) {m : ℕ} (hm : val a = m)
+    (h24 : val a < 2 ^ 24) : ExecFloat.Binary.toNatBits (mPos nf c cs .sin a) = 0 := by
   obtain ⟨e, he, hx, -⟩ := a1_int ha hm h24
   unfold mPos; rw [hx]; exact (spOK_int h he).1
 
-theorem pos_tan_int (h : spOK c cs = true) {a : Binary32} (ha : Fin32 a) {m : ℕ} (hm : val a = m)
+theorem pos_tan_int (h : spOK nf c cs = true) {a : Binary32} (ha : Fin32 a) {m : ℕ} (hm : val a = m)
     (h24 : val a < 2 ^ 24) :
-    ExecFloat.Binary.toNatBits (mPos c cs .tan a) = m % 2 * 2 ^ 31 := by
+    ExecFloat.Binary.toNatBits (mPos nf c cs .tan a) = m % 2 * 2 ^ 31 := by
   obtain ⟨e, he, hx, hp⟩ := a1_int ha hm h24
   unfold mPos; rw [hx, (spOK_int h he).2, hp]
 
-theorem pos_cos_half (h : spOK c cs = true) {a : Binary32} (ha : Fin32 a) {m : ℕ}
-    (hm : val a = m + 1 / 2) : ExecFloat.Binary.toNatBits (mPos c cs .cos a) = 0 := by
+theorem pos_cos_half (h : spOK nf c cs = true) {a : Binary32} (ha : Fin32 a) {m : ℕ}
+    (hm : val a = m + 1 / 2) : ExecFloat.Binary.toNatBits (mPos nf c cs .cos a) = 0 := by
   obtain ⟨e, he, hx, -⟩ := a1_half ha hm
   unfold mPos; rw [hx]; exact (spOK_half h he).1
 
-theorem pos_tan_half (h : spOK c cs = true) {a : Binary32} (ha : Fin32 a) {m : ℕ}
+theorem pos_tan_half (h : spOK nf c cs = true) {a : Binary32} (ha : Fin32 a) {m : ℕ}
     (hm : val a = m + 1 / 2) :
-    ExecFloat.Binary.toNatBits (mPos c cs .tan a) = 0x7f800000 + m % 2 * 2 ^ 31 := by
+    ExecFloat.Binary.toNatBits (mPos nf c cs .tan a) = 0x7f800000 + m % 2 * 2 ^ 31 := by
   obtain ⟨e, he, hx, hp⟩ := a1_half ha hm
   unfold mPos; rw [hx, (spOK_half h he).2, hp]
 

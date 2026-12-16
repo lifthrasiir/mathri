@@ -15,7 +15,7 @@ open Mathri.Pi.F32.P12 (Cert.c Cert.cs Cert.ε Cert.ker_ok Cert.sp_ok)
 
 def tanpif_p13 : CertifiedPi32 where
   which := .tan
-  fn := mFn Cert.c Cert.cs .tan "mathri_tanpif_p13"
+  fn := mFn false Cert.c Cert.cs .tan "mathri_tanpif_p13"
   p := some 13
   theorem_ := "Mathri.Pi.F32.P13.Gen.tanpif_p13"
   sound := mFn_spec Cert.ker_ok Cert.sp_ok (by unfold PBound tanB Cert.ε; norm_num) _

@@ -14,11 +14,11 @@ namespace Mathri.Pi.Mod1
 
 open Mathri.F32 Mathri.Kernel Mathri.Pi FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
-/-- What the program needs of its kernel `K = kK c cs`. -/
-structure KOK (c : Binary32) (cs : List Binary32) (ε : ℝ) : Prop where
+/-- What the program needs of its kernel `K = kK nf c cs`. -/
+structure KOK (nf : Bool) (c : Binary32) (cs : List Binary32) (ε : ℝ) : Prop where
   k : ∀ r : Binary32, Fin32 r → |val r| ≤ 1 / 2 →
-    Fin32 (kK c cs r) ∧
-      |val (kK c cs r) - Real.sin (Real.pi * val r)| ≤ ε * |Real.sin (Real.pi * val r)| + η
+    Fin32 (kK nf c cs r) ∧
+      |val (kK nf c cs r) - Real.sin (Real.pi * val r)| ≤ ε * |Real.sin (Real.pi * val r)| + η
   ε0 : 0 ≤ ε
   ε1 : ε ≤ 2 ^ (-12 : ℤ)
 

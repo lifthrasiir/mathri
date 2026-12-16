@@ -204,10 +204,13 @@ def main():
     dec = []
     for name, x in [('PH', PH), ('PL', PL)] + [(f's{i}', x) for i, x in enumerate(sc)] + \
             [(f'c{i}', x) for i, x in enumerate(cc)]:
+        hv = (f"  have h := Mathri.F32.of_decodes (w := 0x{word(x):08X}) (q := {F(x).numerator}/{F(x).denominator})"
+              f" (by decide +kernel)")
+        if len(hv) > 100:
+            hv = hv.replace(" (q := ", " (q :=\n      ", 1)
         dec.append(f"theorem d_{name} : Fin32 (ExecFloat.Binary.ofNatBits 0x{word(x):08X} : Binary32) ∧\n"
                    f"    val (ExecFloat.Binary.ofNatBits 0x{word(x):08X} : Binary32) = {lq(F(x))} := by\n"
-                   f"  have h := of_dec32 (w := 0x{word(x):08X}) (q := {F(x).numerator}/{F(x).denominator})"
-                   f" (by decide +kernel)\n  push_cast at h; exact h\n")
+                   f"{hv}\n  push_cast at h; exact h\n")
 
     cs_w = lambda xs, p: "[" + ", ".join(f"ExecFloat.Binary.ofNatBits 0x{word(x):08X}" for x in xs) + "]"
     sin_tail = f"Real.pi ^ {2 * N + 3} * (1 / 16) ^ {N + 1} / {math.factorial(2 * N + 3)}"
@@ -327,7 +330,7 @@ noncomputable def εa : ℝ := {ea.numerator} / {ea.denominator} / 2 ^ 24
 
 ''' + KEROK.format(**fmt) + '''end Mathri.Pi.F32.PolyCert
 ''')
-    with open(OUT, 'w') as f:
+    with open(OUT, 'w', encoding='utf-8') as f:
         f.write(as_module(text))
     print("wrote", os.path.relpath(OUT, ROOT))
 

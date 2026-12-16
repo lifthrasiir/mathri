@@ -94,7 +94,7 @@ theorem bound (fn : PiFn) (p : ℤ) (h : match fn with
 
 def sinpif_p1 : CertifiedPi32 where
   which := .sin
-  fn := pqFn PolyCert.ksIR PolyCert.kcIR wPI32 .sin "mathri_sinpif_p1"
+  fn := pqFn false PolyCert.ksIR PolyCert.kcIR wPI32 .sin "mathri_sinpif_p1"
   p := some 1
   theorem_ := "Mathri.Pi.F32.Inst.sinpif_p1"
   sound := pqFn_spec PolyCert.ksIR_ok PolyCert.kcIR_ok PolyCert.ker_ok
@@ -102,7 +102,7 @@ def sinpif_p1 : CertifiedPi32 where
 
 def cospif_p1 : CertifiedPi32 where
   which := .cos
-  fn := pqFn PolyCert.ksIR PolyCert.kcIR wPI32 .cos "mathri_cospif_p1"
+  fn := pqFn false PolyCert.ksIR PolyCert.kcIR wPI32 .cos "mathri_cospif_p1"
   p := some 1
   theorem_ := "Mathri.Pi.F32.Inst.cospif_p1"
   sound := pqFn_spec PolyCert.ksIR_ok PolyCert.kcIR_ok PolyCert.ker_ok
@@ -110,7 +110,7 @@ def cospif_p1 : CertifiedPi32 where
 
 def tanpif_p3 : CertifiedPi32 where
   which := .tan
-  fn := pqFn PolyCert.ksIR PolyCert.kcIR wPI32 .tan "mathri_tanpif_p3"
+  fn := pqFn false PolyCert.ksIR PolyCert.kcIR wPI32 .tan "mathri_tanpif_p3"
   p := some 3
   theorem_ := "Mathri.Pi.F32.Inst.tanpif_p3"
   sound := pqFn_spec PolyCert.ksIR_ok PolyCert.kcIR_ok PolyCert.ker_ok
