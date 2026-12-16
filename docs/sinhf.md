@@ -82,6 +82,50 @@ With the kernels within `28`, `5` and `36·2^-53` of the functions, far below ha
 
 These programs use no FMA. `mathri_<f>_cr` is such a program (below), so it is its own FMA-free program and gives the same bits on every target. `mathri_<f>_p0` runs them with an FMA core and another last rounding, and their FMA-free variants run them as they are ([below](#directed-rounding-modes)).
 
+### `mathri_sinhf_p2`, `mathri_coshf_p2`, `mathri_tanhf_p3`
+
+Faster programs in binary32 arithmetic with FMA, built on the reduction and the polynomial of [`mathri_expf_p1`](expf.md) (`Mathri/Sinh/F32/P2`, `P3`). With `a = |x|`, `t = fma(a, 1/log 2, 1.5·2^23)`, `n = t - 1.5·2^23`, `r = fma(n, LN2L, fma(n, -LN2H, a))` (`|r| ≤ 0.3466`, within `2^-26 + 126·2^-53` of `a - n·log 2`: `shRed`), and the powers of two built from the word of `t`, `hi = ±2^(n-1)` and `m = 2^-n`:
+
+    sinhf, coshf (|x| < 87):
+      w = m·m (cosh), -(m·m) (sinh)                       -- exact for n ≤ 74
+      T = fma((1+w)·s, fma(s, fma(s, E6, E4), E2), fma(((1-w)·r)·s, fma(s, E5, E3), fma(1-w, r, w)))
+      y = fma(T, hi, hi)                                  -- hi·(e^r + w·e^-r), s = r·r
+    sinhf (|x| < 1.25):  y = fma(x·x², fma(x², fma(x², fma(x², S9, S7), S5), S3), x)
+    tanhf (2^-12 ≤ |x| < 10), on z = 2|x| (t = fma(a, 2/log 2, 1.5·2^23)):
+      q = fma(s, fma(s, E6, fma(r, E5, E4)), fma(r, E3, E2))
+      y = ±fma(s, q, r + (1 - m)) / fma(s, q, r + (1 + m))   -- (e^ρ - 2^-n)/(e^ρ + 2^-n)
+    tanhf (|x| < 2^-12):  y = x
+
+`E2 … E6` are `mathri_expf_p1`'s coefficients, `S3 … S9` binary32 coefficients fitted to `sinh` on `[0, 1.25]`. Above the thresholds (`|x| ≥ 87` for `sinhf` and `coshf`, `|x| ≥ 10` for `tanhf`: overflow, `±∞`, NaN) and outside round-to-nearest, the programs run `mathri_<f>_p0`, whose promise is the stronger.
+
+The bounds hold with no axiom (`Mathri.Sinh.F32.P2.GenSinh.sinhf_p2`, `GenCosh.coshf_p2`, `Mathri.Sinh.F32.P3.GenTanh.tanhf_p3`, and their `…_any` in every mode):
+
+| | path | bound | how |
+|---|---|---|---|
+| `sinhf_p2`, `coshf_p2` | kernel | 4 ulp | the roundings of `T` as explicit functions of `r` and `w` (`shT_spec`), the Taylor remainder of `e^r` at degree 9, the reduction; `interval` checks `≤ 2.99·2^-24` relative on seven ranges of `r` and `w` (`Bound.lean`) |
+| `sinhf_p2` | polynomial | 4 ulp | `interval` against `sinh`'s Taylor polynomial of degree 13 on `[2^-12, 1.25]` (`PolySpec.lean`); below `2^-12` in closed form |
+| `tanhf_p3` | quotient | 8 ulp | `N = fma(s, q, r + (1 - m))` and `D = fma(s, q, r + (1 + m))` share `s·q`, whose error (with the polynomial's and the reduction's) enters `N/D` only through `2m/(e^ρ + m)²` (`tanh_div`); `1 - 2^-n` and `1 + 2^-n` are exact up to `n = 24` and `23`. `interval` checks the total below `7·2^-24·tanh|x| + 2^-149` for `n = 0`, `1`, `2`, `3 … 23`, `24`, `25 … 29` (`Bound*.lean`) |
+
+Exhaustively (all 2<sup>32</sup> inputs, round-to-nearest) the largest errors are 1.48 ulp (`sinhf_p2`), 1.45 ulp (`coshf_p2`) and 3.47 ulp (`tanhf_p3`).
+
+### `mathri_tanhf_p6`, `mathri_tanhf_p17`
+
+No exponential: one approximation of `tanh` itself on `[0, Xc]`, clamped above, in binary32 arithmetic with FMA and no branch on finite inputs (`Mathri/Sinh/F32/P6`, `P17`). With `a = |x|` and `a' = min(a, Xc)`, `s = a'·a'`:
+
+    tanhf_p6  (Xc = 7):    y = ±(a'·P(s))/Q(s)        P = fma(s, fma(s, fma(s, P3, P2), P1), 1), Q likewise
+    tanhf_p17 (Xc ≈ 2.6):  y = ±fma(a'·s, H(s), a')    H = fma(s, fma(s, fma(s, H3, H2), H1), H0)
+
+The coefficients are binary32, fitted to `tanh` in relative error with the clamp's value counted against every `tanh t`, `t ≥ Xc` (`Coef.lean`). `±∞` and NaN, and every input outside round-to-nearest, go to `mathri_tanhf_p0` (a cold call). The bounds hold with no axiom (`Mathri.Sinh.F32.P6.GenTanh.tanhf_p6`, `Mathri.Sinh.F32.P17.GenTanh.tanhf_p17`, and their `…_any`), from three parts, relative to `tanh|x|` (`Mathri.Sinh.kerTanh`):
+
+| | rounding of the kernel | approximation | at the clamp | bound |
+|---|---|---|---|---|
+| `tanhf_p6` | `11·2^-24·R` (`rat_spec`, `interval` on `[0, 49]`: `Round.lean`) | `21·2^-24` | `1 - R(7)` and `R(7) - tanh 7` within it | `33·2^-24` → 64 ulp |
+| `tanhf_p17` | `64·2^-24·R` (`oddPoly_spec`) | `100000·2^-24` | likewise | `100100·2^-24` → `2^17` ulp |
+
+`interval` cannot see a relative error of `2^-20` between `a·P/Q` and `tanh a` through the cancellation, so the approximation is proved by exact polynomial arithmetic that the kernel runs (`Mathri.Sinh.Cell`, `decide +kernel`): on cells `|a - c| ≤ h` of `[1/8, Xc]`, `e^(-2a) = e^(-2c)·e^(-2t)`, with `e^(-2c)` in a rational enclosure carried from cell to cell by one product (rounded outward to `2^-64`) and `e^(-2t)` between Taylor's polynomials of degree 9 (`tay_bound`); `|R - tanh| ≤ Ka·tanh` is linear in `e^(-2a)`, so each side becomes a polynomial inequality in `t`, bounded by its quadratic part exactly and the rest by the absolute values of its coefficients (`loB`). Below `1/8` the cells are in `S = a²`, against `tanh`'s binary64 Taylor polynomial (`tanh_poly`). `tools/synth_tanhf_cells.py` runs the same checks and writes the certificates (`TCell*.lean`: 55 cells of width `1/8` for `p6`, 40 of width `1/16` for `p17`).
+
+Exhaustively (all 2<sup>32</sup> inputs, round-to-nearest) the largest errors are 22.28 ulp (`tanhf_p6`, at `0x1.12d67cp+2`) and 97234.8 ulp (`tanhf_p17`, at `0x1.4ccccap+1`, just below the clamp; a relative error below `2^-7.4`).
+
 ## Correct rounding
 
 `mathri_<f>_cr` is the same program with the hard cases of its TMD axiom as exceptions, keyed on the word of `|x|`. The axioms `Mathri.TMD.sinhf_tmd`, `coshf_tmd` and `tanhf_tmd` in [`Mathri/Sinh/F32/CR/TMD.lean`](../Mathri/Sinh/F32/CR/TMD.lean) take the margin `c·2^-53·|F|` around every input of the domain, with `c` = 28, 6 and 36 (the kernel bounds, `coshf`'s rounded up from 5). The domain is the words `0 … 0x42b2d4fc` for `sinhf` and `coshf`, below the overflow threshold, and `0 … 0x411fffff` for `tanhf`, below 10: the functions are odd or even, so the words of `x ≥ +0` suffice. [`tools/tmd_sinhf.c`](../tools/tmd_sinhf.c) decided them with MPFR, with `F` enclosed at 128 bits by directed roundings and an input listed exactly when `RN(lo - b)` and `RN(hi + b)` differ, and found 13, 3 and 13 hard cases. The exceptions return the listed words; `HardOK` checks only that the words are finite binary32 values (`sinhf_hard`, `coshf_hard`, `tanhf_hard`), and the axiom gives their values. The three promises are `sinhfFn_cr`, `coshfFn_cr` and `tanhfFn_cr` in `Spec.lean`, under `HypTMD`.

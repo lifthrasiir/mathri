@@ -145,6 +145,33 @@ The accurate path (`AtanhAcc.lean`, `AtanhLinV.lean`, `AtanhLinAcc.lean`, the C 
 
 `Mathri.TMD.atanh_tmd` ([`AtanhTMD.lean`](../Mathri/Asinh/F64/CR/AtanhTMD.lean)): for a finite `x` with `2^-27 ≤ |x| < 1`, every real within `2^-118·|artanh x|` of `artanh x` rounds to nearest as `artanh x`. CORE-MATH's list (`src/binary64/atanh/atanh.wc`) comes no closer than `2^-109.20`, at `0x1.447027c857b99p-12`. On `[2^-27, 2^-26)`, below the list, `artanh x - x` runs from `0.08` to `0.67` ulp of `x` and crosses a rounding boundary once, near `0x1.d12ed0af1a27fp-27` (`x³/3 = 2^-80`); [`tools/tmd_hyp64.c`](../tools/tmd_hyp64.c) checks the `2^20` words around it and around `2^-27`. The theorem is `atanhCRFn_spec` (`AtanhSpec.lean`).
 
+### `p1` and `p26`: faster programs
+
+`mathri_<f>_p1` (within 2 ulp) and `mathri_<f>_p26` (within `2^26` ulp) take their logarithm from the reduction and the tables `R`, `Lh` (and `Ll`) of `mathri_log_p1` ([log.md](log.md), `Mathri.Log2.F64.P1.Data`), base `e`: `th = 2^k·z`, `z·R[j] = 1 + w*`, `w = fma(z, R, -1)` exactly as there (`lnRed_spec` in [`Mathri/Asinh/F64/LnRed.lean`](../Mathri/Asinh/F64/LnRed.lean)), with `K = k + e` from a binary64 `off = 1024 - e`, so that one kernel gives `log th + e·log 2`. Both need FMA and have no FMA-free variant: without FMA, `mathri_<f>_p1` and `_p26` run `cr` as `p0` does. The shells (tiny inputs, the special values, the sign) are those of `p0` with the kernel and the tiny threshold as parameters ([`Mathri/Asinh/F64/Shell.lean`](../Mathri/Asinh/F64/Shell.lean)).
+
+`p1` keeps the double-double reductions of `p0` and folds the low word `tl` into the low part of `log_p1`'s kernel ([`Mathri/Asinh/F64/P1/Kernel.lean`](../Mathri/Asinh/F64/P1/Kernel.lean)): with `sc = 2^-k` built from the exponent word,
+
+    d   = tl·sc·R[j]                              ≈ tl/th·(1 + w*)
+    lo  = fma(kf, CL, Ll[j]) + fma(d, w·w - w, d) ≈ K·CL + Ll + log(1 + tl/th)
+    y   = fma(kf, CH, Lh[j]) + tail(w, lo)         the degree-7 tail of log_p1
+
+    asinh:  a < 2^-26 → x;  a < 2^25 → lnP1(th, tl, 1024);  else lnP1(a/2, 0, 1022)   (log 2a)
+    acosh:  x < 2^25 → lnP1(th, tl, 1024);  else lnP1(x/2, 0, 1022)                      (log 2x)
+    atanh:  a < 2^-26 → x;  lnP1(q, ql, 1024)/2
+
+The kernel is within `1.86u·|y|` of `y = log(th + tl) + e·log 2` (`lnP1_spec` in `P1/KerSpec.lean`; near `1` from `lnP1_one`, elsewhere from `lnP1_gen` in `P1/ErrCase.lean`), the reductions within `2^-98`, so the result is within `2u·|f|`, 2 ulp (`asinhP1F_spec`, `acoshP1F_spec`, `atanhP1F_spec` in `P1/Spec.lean`). The large branches halve `a` rather than pass `th = a`: `sc = 2^-k` is the word `(2047 - kk) << 52`, which is `-∞` for `k = 1024`, and the halving keeps `th ≤ 2^1023`.
+
+`p26` reduces to one word and drops the low parts, `sc` and `Ll` ([`Mathri/Asinh/F64/P26/Fn.lean`](../Mathri/Asinh/F64/P26/Fn.lean)):
+
+    y = fma(kf, CH, Lh[j]) + fma(w·w, fma(w·w, q3, fma(w, q2, q1)), w)
+
+    asinh:  a < 2^-13 → x;  a < 2^25 → ln26(a + √(a·a + 1), 1024);  else ln26(a, 1023)
+    acosh:  x < 2^25: u = x - 1, r = √(u·u + 2u),  r < 2^-13 → r,  else ln26(x + r, 1024);
+            else ln26(x, 1023)
+    atanh:  a < 2^-13 → x;  ln26((1 + a)/(1 - a), 1024)/2
+
+The cubic is within `3·2^-30·|w|` of `log(1 + w)` on the interval of the tables (`q26_poly` in `P26/Poly.lean`, by `interval`), the kernel within `2^-28·|y|` (`ln26_spec`, `k26_real` in `P26/Err.lean`), each reduction within `2^-47` (`P26/Red.lean`), and the small branches within `2^-28`: `x - arsinh x ≤ arsinh(x)³/6`, `artanh x - x ≤ x³/2`, `√(x² - 1) - arcosh x ≤ arcosh(x)³/6`. The result is within `2^-27·|f|`, `2^26` ulp (`P26/Spec.lean`). `x - 1` and `u + u` are exact, but the proof only uses that each is rounded once.
+
 ### Interval versions
 
 `mathri_asinh_in`, `mathri_acosh_in` and `mathri_atanh_in` (`Mathri/Asinh/F64/IN/`, theorems `Mathri.Asinh.F64.IN.Inst.asinh_in`, `acosh_in`, `atanh_in`) return a strict enclosure `[lo, hi]` of `f(x)` (`AsinhSpec64In`, `AcoshSpec64In`, `AtanhSpec64In`, `Mathri.F64.EnclX`), so that `lo` and `hi` are its directed roundings. `lo = hi` only on the exact results: `±0` (`[x, x]`) and `acosh(1)` (`[+0, +0]`); `±∞`, `atanh(±1)` and the NaNs are those of `cr`, at both ends. Every other path yields `z = RZ(f(x))` (`Mathri.F64.TruncOK`), and the ends are `z` and its neighbour away from zero (`endsSF(z, bits z)`):

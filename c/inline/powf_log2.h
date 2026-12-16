@@ -5,13 +5,24 @@
 
 static inline __attribute__((always_inline, unused)) double mathri_powf_log2(float p0, uint32_t p1) {
   MATHRI_FP_EXCEPT
+  static const double k_f64_tab[8] = {0x1p10, 0x1.71547652b82fep0, -0x1.71547652b82fep-1, 0x1.ec709dc3a03fdp-2, -0x1.71547652b82fep-2, 0x1.2776c50ef9bfep-2, -0x1.ec709dc3a03fdp-3, 0x1.a61762a7aded9p-3};
+  const double *k_f64 = k_f64_tab;
+  __asm__("" : "+r"(k_f64));
+  const double kd0 = k_f64[0];
+  const double kd1 = k_f64[1];
+  const double kd2 = k_f64[2];
+  const double kd3 = k_f64[3];
+  const double kd4 = k_f64[4];
+  const double kd5 = k_f64[5];
+  const double kd6 = k_f64[6];
+  const double kd7 = k_f64[7];
   (void)p1;
   const uint64_t v0 = mathri_bits64((double)p0);
   const uint64_t v1 = v0 + UINT64_C(0x19955555555555);
   const uint64_t v2 = v1 >> 52;
   const uint64_t v3 = v1 >> 45;
   const double v4 = mathri_double(v0 - (v2 << 52) + UINT64_C(0x4000000000000000)) * mathri_double(mathri_tab_7f37d3e7[v3 & 127]) - 0x1p0;
-  return (double)mathri_i64(v2) - 0x1p10 + mathri_double(mathri_tab_a3766973[v3 & 127]) + (v4 * (0x1.71547652b82fep0 + v4 * (-0x1.71547652b82fep-1 + v4 * (0x1.ec709dc3a03fdp-2 + v4 * (-0x1.71547652b82fep-2 + v4 * (0x1.2776c50ef9bfep-2 + v4 * (-0x1.ec709dc3a03fdp-3 + v4 * 0x1.a61762a7aded9p-3)))))) + mathri_double(mathri_tab_e94b3e09[v3 & 127]));
+  return (double)mathri_i64(v2) - kd0 + mathri_double(mathri_tab_a3766973[v3 & 127]) + (v4 * (kd1 + v4 * (kd2 + v4 * (kd3 + v4 * (kd4 + v4 * (kd5 + v4 * (kd6 + v4 * kd7)))))) + mathri_double(mathri_tab_e94b3e09[v3 & 127]));
 }
 
 #endif

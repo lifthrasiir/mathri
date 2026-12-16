@@ -505,6 +505,18 @@ MATHRI_RM_RETRYR(MATHRI_IMPL, mathri_f64_in, double, mathri_impl_sin_in)
 MATHRI_IMPL mathri_f64_in mathri_impl_sin_in(double x) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_sin_in, x);
+  static const double k_f64_tab[9] = {-0x1.f1976b7ed8fbcp-116, 0x1.1a62633145c07p-60, -0x1.921fb54442d18p-6, 0x1.8p52, 0x1.45f306dc9c883p5, 0x1.921fb54442d18p-6, 0x1p-157, 0x1p-105, 0x1p-53};
+  const double *k_f64 = k_f64_tab;
+  __asm__("" : "+r"(k_f64));
+  const double kd0 = k_f64[0];
+  const double kd1 = k_f64[1];
+  const double kd2 = k_f64[2];
+  const double kd3 = k_f64[3];
+  const double kd4 = k_f64[4];
+  const double kd5 = k_f64[5];
+  const double kd6 = k_f64[6];
+  const double kd7 = k_f64[7];
+  const double kd8 = k_f64[8];
   const uint64_t v0 = mathri_bits64(x);
   const uint64_t v1 = v0 & UINT64_C(0x7fffffffffffffff);
   if (v1 < UINT64_C(0x7ff0000000000000)) {
@@ -519,14 +531,14 @@ MATHRI_IMPL mathri_f64_in mathri_impl_sin_in(double x) {
     } else {
       double v79;
       if (v1 < UINT64_C(0x41d0000000000000)) {
-        const double v18 = __builtin_fma(x, 0x1.45f306dc9c883p5, 0x1.8p52);
-        const double v19 = v18 - 0x1.8p52;
-        const double v20 = __builtin_fma(v19, -0x1.921fb54442d18p-6, x);
-        const double v21 = v19 * 0x1.1a62633145c07p-60;
-        const double v22 = __builtin_fma(v19, 0x1.1a62633145c07p-60, -v21);
+        const double v18 = __builtin_fma(x, kd4, kd3);
+        const double v19 = v18 - kd3;
+        const double v20 = __builtin_fma(v19, kd2, x);
+        const double v21 = v19 * kd1;
+        const double v22 = __builtin_fma(v19, kd1, -v21);
         const uint32_t v23 = (uint32_t)mathri_bits64(v18);
         const double v24 = v20 - v21;
-        const double v25 = v20 - v24 - v21 - __builtin_fma(v19, -0x1.f1976b7ed8fbcp-116, v22);
+        const double v25 = v20 - v24 - v21 - __builtin_fma(v19, kd0, v22);
         const double v26 = mathri_sin_in_kernel(v23, v24, v25);
         v79 = v26;
       } else {
@@ -572,14 +584,14 @@ MATHRI_IMPL mathri_f64_in mathri_impl_sin_in(double x) {
         const uint64_t v66 = (v65 << 8) >> 11;
         const uint64_t v67 = ((v65 & 7) << 49) + (v63 >> 15);
         const uint64_t v68 = ((v63 & 0x7fff) << 37) + (v62 >> 27);
-        const double v69 = __builtin_fma((double)mathri_i64(v66), 0x1p-53, -0x1p-1);
-        const double v70 = (double)mathri_i64(v67) * 0x1p-105;
-        const double v71 = (double)mathri_i64(v68) * 0x1p-157;
+        const double v69 = __builtin_fma((double)mathri_i64(v66), kd8, -0x1p-1);
+        const double v70 = (double)mathri_i64(v67) * kd7;
+        const double v71 = (double)mathri_i64(v68) * kd6;
         const double v72 = v69 + v70;
         const double v73 = v69 - v72 + v70 + v71;
         const uint32_t v74 = (uint32_t)(v65 >> 56);
-        const double v75 = v72 * 0x1.921fb54442d18p-6;
-        const double v76 = __builtin_fma(v72, 0x1.921fb54442d18p-6, -v75) + __builtin_fma(v72, 0x1.1a62633145c07p-60, v73 * 0x1.921fb54442d18p-6);
+        const double v75 = v72 * kd5;
+        const double v76 = __builtin_fma(v72, kd5, -v75) + __builtin_fma(v72, kd1, v73 * kd5);
         const double v78 = mathri_sin_in_kernel(v74, v75, v76);
         const double v77 = v78;
         v79 = v0 < UINT64_C(0x8000000000000000) ? v77 : -v77;
@@ -611,6 +623,14 @@ MATHRI_RM_RETRYR(MATHRI_IMPL, mathri_f64_in, double, mathri_impl_sin_in)
 MATHRI_IMPL mathri_f64_in mathri_impl_sin_in(double x) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_sin_in, x);
+  static const double k_f64_tab[5] = {0x1.921fb4p-6, 0x1.4442d18469899p-30, 0x1p-157, 0x1p-105, 0x1p-53};
+  const double *k_f64 = k_f64_tab;
+  __asm__("" : "+r"(k_f64));
+  const double kd0 = k_f64[0];
+  const double kd1 = k_f64[1];
+  const double kd2 = k_f64[2];
+  const double kd3 = k_f64[3];
+  const double kd4 = k_f64[4];
   const uint64_t v0 = mathri_bits64(x);
   const uint64_t v1 = v0 & UINT64_C(0x7fffffffffffffff);
   if (v1 < UINT64_C(0x7ff0000000000000)) {
@@ -665,17 +685,17 @@ MATHRI_IMPL mathri_f64_in mathri_impl_sin_in(double x) {
       const uint64_t v57 = (v56 << 8) >> 11;
       const uint64_t v58 = ((v56 & 7) << 49) + (v54 >> 15);
       const uint64_t v59 = ((v54 & 0x7fff) << 37) + (v53 >> 27);
-      const double v60 = (double)mathri_i64(v57) * 0x1p-53 + (-0x1p-1);
-      const double v61 = (double)mathri_i64(v58) * 0x1p-105;
-      const double v62 = (double)mathri_i64(v59) * 0x1p-157;
+      const double v60 = (double)mathri_i64(v57) * kd4 + (-0x1p-1);
+      const double v61 = (double)mathri_i64(v58) * kd3;
+      const double v62 = (double)mathri_i64(v59) * kd2;
       const double v63 = v60 + v61;
       const double v64 = v60 - v63 + v61 + v62;
       const double v65 = mathri_double((mathri_bits64(v63) >> 26) << 26);
-      const double v66 = v65 * 0x1.921fb4p-6;
-      const double v67 = (v63 - v65) * 0x1.921fb4p-6 + v63 * 0x1.4442d18469899p-30;
+      const double v66 = v65 * kd0;
+      const double v67 = (v63 - v65) * kd0 + v63 * kd1;
       const uint32_t v68 = (uint32_t)(v56 >> 56);
       const double v69 = v66 + v67;
-      const double v70 = v66 - v69 + v67 + v64 * 0x1.921fb4p-6;
+      const double v70 = v66 - v69 + v67 + v64 * kd0;
       const double v72 = mathri_sin_in_nf_kernel(v68, v69, v70);
       const double v71 = v72;
       const double v8 = v0 < UINT64_C(0x8000000000000000) ? v71 : -v71;
