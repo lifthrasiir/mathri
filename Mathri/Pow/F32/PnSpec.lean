@@ -116,18 +116,18 @@ theorem pzTestW_bits {x y : Binary32} (h : pzTestW (wordOf x) (wordOf y) = true)
   refine ⟨by omega, by omega, fun e => m (BitVec.eq_of_toNat_eq (by rw [hx, e]; rfl)), by omega,
     by omega⟩
 
-theorem pzTestNW_bits {x : Binary32} {n : BitVec 64} (h : pzTestNW (wordOf x) n = true) :
+theorem pzTestNW_bits {x : Binary32} (h : pzTestNW (wordOf x) = true) :
     2 ^ 23 ≤ ExecFloat.Binary.toNatBits x ∧ ExecFloat.Binary.toNatBits x < 0x7f800000 ∧
-      ExecFloat.Binary.toNatBits x ≠ 0x3f800000 ∧ n ≠ 0#64 := by
-  simp only [pzTestNW, decide_eq_true_eq] at h
-  obtain ⟨h1, h2, h3⟩ := fast_or3 h
+      ExecFloat.Binary.toNatBits x ≠ 0x3f800000 := by
+  simp only [pzTestNW, decide_eq_true_eq, BitVec.toNat_or] at h
+  have h1 := lt_of_le_of_lt Nat.left_le_or h
+  have h2 := lt_of_le_of_lt Nat.right_le_or h
   have hx := wordOf_toNat x
   have m := mask_lt h2
-  have m3 := mask_lt h3
   rw [BitVec.toNat_sub, hx] at h1
   simp only [BitVec.toNat_ofNat] at h1
   have hb := bits32_lt x
-  exact ⟨by omega, by omega, fun e => m (BitVec.eq_of_toNat_eq (by rw [hx, e]; rfl)), m3⟩
+  exact ⟨by omega, by omega, fun e => m (BitVec.eq_of_toNat_eq (by rw [hx, e]; rfl))⟩
 
 theorem pzSmallN_spec {n : BitVec 64} (h : pzSmallN n = true) : |n.toInt| < 2 ^ 24 := by
   simp only [pzSmallN, decide_eq_true_eq] at h
@@ -289,15 +289,27 @@ theorem pzG_powrf {Lg K : Binary32 → Binary32} {ρ ε : ℝ} {N : ℤ} (hL : P
 theorem pznG_pownf {Lg K : Binary32 → Binary32} {ρ ε : ℝ} {N : ℤ} (hL : PzLog Lg ρ) (hK : PzKer K ε)
     (hB : PzBound ρ ε N) {slow : Binary32 → BitVec 64 → Binary32} (hs : PownSpec32 slow 0) :
     PownSpec32 (pznG Lg K slow) N := by
+  have h0 : ∀ x, pznG Lg K slow x 0#64 = slow x 0#64 := by
+    intro x
+    have e : slow x 0#64 = ExecFloat.Binary.ofNatBits 0x3f800000 := hs.2.1 x
+    unfold pznG
+    by_cases ht : pzTestNW (wordOf x) = true
+    · rw [ite_eq_left ht, ite_eq_left (decide_eq_true rfl), e]
+    · rw [ite_eq_right ht]
   have hsl : ∀ x n, ¬ (2 ^ 23 ≤ ExecFloat.Binary.toNatBits x ∧ ExecFloat.Binary.toNatBits x < 0x7f800000 ∧
       ExecFloat.Binary.toNatBits x ≠ 0x3f800000 ∧ n ≠ 0#64) → pznG Lg K slow x n = slow x n := by
     intro x n hn
+    by_cases hz : n = 0#64
+    · rw [hz]; exact h0 x
     unfold pznG
-    rw [ite_eq_right (fun h => hn (pzTestNW_bits h))]
+    rw [ite_eq_right (fun h => hn ⟨(pzTestNW_bits h).1, (pzTestNW_bits h).2.1, (pzTestNW_bits h).2.2, hz⟩)]
   refine ⟨fun x n hxf hx0 => ?_, ?_⟩
-  · unfold pznG
-    split_ifs with ht hn hg
-    · obtain ⟨h1, h2, h3, -⟩ := pzTestNW_bits ht
+  · by_cases hz : n = 0#64
+    · rw [hz, h0 x]; exact close32_mono (hs.1 x 0#64 hxf hx0) hB.N0
+    unfold pznG
+    split_ifs with ht hz' hn hg
+    · exact absurd (of_decide_eq_true hz') hz
+    · obtain ⟨h1, h2, h3⟩ := pzTestNW_bits ht
       have hn' := pzSmallN_spec hn
       obtain ⟨fy, vy⟩ := cvt_spec n
       have hy : val (cvtF n) = (n.toInt : ℝ) := by

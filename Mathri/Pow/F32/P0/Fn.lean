@@ -161,18 +161,18 @@ def pqFastW (ux ay : BitVec 32) : Bool :=
   decide ((pqMax (ux - 1#32) (ay - 1#32) |||
     (if decide (ux = 0x3f800000#32) then 0xffffffff#32 else 0#32)).toNat < (0x7f7fffff#32).toNat)
 
-/-- The fast test of `pownf` on the word `ux` of `x` and `n`: `x` positive and finite, `n ≠ 0`. -/
-def pqFastNW (ux : BitVec 32) (n : BitVec 64) : Bool :=
-  decide (((ux - 1#32) ||| (if decide (n = 0#64) then 0xffffffff#32 else 0#32)).toNat < (0x7f7fffff#32).toNat)
+/-- The fast test of `pownf` on the word `ux` of `x`: `x` positive and finite. `n = 0` stays on the
+fast path, where a select gives `1`: SPMD lanes with `n = 0` do not take the slow path. -/
+def pqFastNW (ux : BitVec 32) : Bool :=
+  decide ((ux - 1#32).toNat < (0x7f7fffff#32).toNat)
 
 def pqFastIR {Γ : List Ty} (ux ay : Exp Γ .u32) : Exp Γ .bool :=
   .ult (.or (.ite (.ult (.isub ux (.word 1#32)) (.isub ay (.word 1#32))) (.isub ay (.word 1#32))
       (.isub ux (.word 1#32)))
     (.ite (.eq ux (.word 0x3f800000#32)) (.word 0xffffffff#32) (.word 0#32))) (.word 0x7f7fffff#32)
 
-def pqFastNIR {Γ : List Ty} (ux : Exp Γ .u32) (n : Exp Γ .u64) : Exp Γ .bool :=
-  .ult (.or (.isub ux (.word 1#32)) (.ite (.eq n (.word 0#64)) (.word 0xffffffff#32) (.word 0#32)))
-    (.word 0x7f7fffff#32)
+def pqFastNIR {Γ : List Ty} (ux : Exp Γ .u32) : Exp Γ .bool :=
+  .ult (.isub ux (.word 1#32)) (.word 0x7f7fffff#32)
 
 /-- `powf` with the fast path. -/
 def powfQG (mag : BitVec 32 → Binary64 → BitVec 32) (x y : Binary32) : Binary32 :=
@@ -181,7 +181,9 @@ def powfQG (mag : BitVec 32 → Binary64 → BitVec 32) (x y : Binary32) : Binar
 
 /-- `pownf` with the fast path. -/
 def pownfQG (mag : BitVec 32 → Binary64 → BitVec 32) (x : Binary32) (n : BitVec 64) : Binary32 :=
-  if pqFastNW (wordOf x) n then ofW32 (mag (wordOf x) (cvt64F n)) else pownfG mag x n
+  if pqFastNW (wordOf x) then
+    ofW32 (if decide (n = 0#64) then 0x3f800000#32 else mag (wordOf x) (cvt64F n))
+  else pownfG mag x n
 
 /-- `powrf` with the fast path. -/
 def powrfQG (mag : BitVec 32 → Binary64 → BitVec 32) (x y : Binary32) : Binary32 :=
@@ -196,7 +198,8 @@ def powfQIR (mag : ∀ {Γ' : List Ty}, Exp Γ' .u32 → Exp Γ' .f64 → Exp Γ
 
 def pownfQIR (mag : ∀ {Γ' : List Ty}, Exp Γ' .u32 → Exp Γ' .f64 → Exp Γ' .u32) :
     Exp [.u64, .f32] .f32 :=
-  .ite (pqFastNIR (.bits (v# 1)) (v# 0)) (.ofBits (mag (.bits (v# 1)) (.cvt64 (v# 0))))
+  .ite (pqFastNIR (.bits (v# 1)))
+    (.ofBits (.ite (.eq (v# 0) (.word 0#64)) (.word 0x3f800000#32) (mag (.bits (v# 1)) (.cvt64 (v# 0)))))
     (.call (ps := [.f32, .u64]) "pownf_q_slow" .cold (pownfIR mag) (.tcons (v# 1) (.tcons (v# 0) .tnil)))
 
 def powrfQIR (mag : ∀ {Γ' : List Ty}, Exp Γ' .u32 → Exp Γ' .f64 → Exp Γ' .u32) :
@@ -288,15 +291,10 @@ theorem pqFastW_bits {ux ay : BitVec 32} (h : pqFastW ux ay = true) :
   have := mask_lt h3
   exact ⟨a1, a2, b1, b2, this⟩
 
-theorem pqFastNW_bits {ux : BitVec 32} {n : BitVec 64} (h : pqFastNW ux n = true) :
-    1 ≤ ux.toNat ∧ ux.toNat < 2139095040 ∧ n ≠ 0#64 := by
+theorem pqFastNW_bits {ux : BitVec 32} (h : pqFastNW ux = true) :
+    1 ≤ ux.toNat ∧ ux.toNat < 2139095040 := by
   simp only [pqFastNW, decide_eq_true_eq] at h
-  simp only [BitVec.toNat_or] at h
-  have h1 := lt_of_le_of_lt Nat.left_le_or h
-  have h3 := lt_of_le_of_lt Nat.right_le_or h
-  obtain ⟨a1, a2⟩ := sub_one_lt h1
-  have := mask_lt h3
-  exact ⟨a1, a2, this⟩
+  exact sub_one_lt h
 
 theorem powfQG_eq (mag : BitVec 32 → Binary64 → BitVec 32) : powfQG mag = powfG mag := by
   funext x y
@@ -322,7 +320,9 @@ theorem pownfQG_eq (mag : BitVec 32 → Binary64 → BitVec 32) : pownfQG mag = 
   unfold pownfQG
   split
   · rename_i h
-    obtain ⟨h1, h2, h3⟩ := pqFastNW_bits h
+    obtain ⟨h1, h2⟩ := pqFastNW_bits h
+    by_cases h3 : n = 0#64
+    · unfold pownfG; simp [h3]
     have hA := and_low h2
     have e2 : ¬ (0x7f800000#32).toNat < (wordOf x).toNat := by show ¬ 2139095040 < _; omega
     have e4 : ¬ (wordOf x).toNat < (1#32).toNat := by show ¬ _ < 1; omega
