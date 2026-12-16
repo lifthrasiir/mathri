@@ -535,7 +535,9 @@ program under its name (`nf`, or `p` itself when only FMA-free ladders have it) 
 an entry of `Mathri.Registry.altModes32NoFma`, whose fallback is an FMA-free program proved in
 every mode (`anyModes32NoFma`, or a program of both ladders in `anyModes32`: `main` checks that it
 is guard-free without FMA); without one it keeps the guard. A program of both ladders alike takes
-the entry of `altModes32` in both. -/
+the entry of `altModes32` in both. A program whose SPMD versions run a program of their own
+(`Registry.progV`) takes no entry: those would keep the guard and, outside round-to-nearest, return
+other results than the scalar function. -/
 def withAlt (p : Prog) : Except String Prog := do
   let a? := if p.when == .nofma then none else altRefs.find? (·.name == p.name)
   let n? := altNfRefs.find? (·.name == p.name)
@@ -549,10 +551,12 @@ def withAlt (p : Prog) : Except String Prog := do
     if p.anyMode.isSome then throw s!"{p.name}: a fallback for a program proved in every mode"
     if !anyRefs.any (fun r => r.name == a.alt.name && r.theorem_ == a.alt.theorem_) then
       throw s!"{p.name}: its fallback {a.alt.name} is not in Registry.anyModes32"
+    if p.vtheorem.isSome then
+      throw s!"{p.name}: a fallback, but its SPMD versions run a program of their own"
     let g := implName a.alt.name
-    let vcode := if p.vtheorem.isNone then fun L => altCode p.name s!"{g}_x{L}" (p.vcode L)
-      else p.vcode
-    q := { q with code := altCode p.name g p.code, vcode, alt := some (a.alt.name, a.theorem_) }
+    q := { q with code := altCode p.name g p.code,
+                  vcode := fun L => altCode p.name s!"{g}_x{L}" (p.vcode L),
+                  alt := some (a.alt.name, a.theorem_) }
   if let some n := n? then
     if n.acc != p.acc then
       throw s!"{p.name}: the FMA-free program proved in every mode is not the one printed"
@@ -565,16 +569,20 @@ def withAlt (p : Prog) : Except String Prog := do
       if n.implThm != p.theorem_ then
         throw s!"{p.name}: the FMA-free program proved in every mode is not the one printed"
       if p.anyMode.isSome then throw s!"{p.name}: a fallback for a program proved in every mode"
-      let vcode := if p.vtheorem.isNone then fun L => altCode p.name s!"{g}_x{L}" (p.vcode L)
-        else p.vcode
-      q := { q with code := altCode p.name g p.code, vcode, alt := some (n.alt.name, n.theorem_) }
+      if p.vtheorem.isSome then
+        throw s!"{p.name}: an FMA-free fallback, but its SPMD versions run a program of their own"
+      q := { q with code := altCode p.name g p.code,
+                    vcode := fun L => altCode p.name s!"{g}_x{L}" (p.vcode L),
+                    alt := some (n.alt.name, n.theorem_) }
     | _, some (c, v, t) =>
       if n.implThm != t then
         throw s!"{p.name}: the FMA-free program proved in every mode is not the one printed"
       if p.nfAnyMode.isSome then
         throw s!"{p.name}: a fallback for an FMA-free program proved in every mode"
-      let v' := if p.nvtheorem.isNone then fun L => altCode p.name s!"{g}_x{L}" (v L) else v
-      q := { q with nf := some (altCode p.name g c, v', t), nfAlt := some (n.alt.name, n.theorem_) }
+      if p.nvtheorem.isSome then
+        throw s!"{p.name}: an FMA-free fallback, but its SPMD versions run a program of their own"
+      q := { q with nf := some (altCode p.name g c, fun L => altCode p.name s!"{g}_x{L}" (v L), t),
+                    nfAlt := some (n.alt.name, n.theorem_) }
     | _, none =>
       throw s!"{p.name}: in Registry.altModes32NoFma, but the same program in both ladders: \
         list it in Registry.altModes32"
