@@ -22,19 +22,19 @@ namespace Mathri.Sinh
 open Finset
 
 /-- The coefficients' values. -/
-noncomputable abbrev qC2 : ℝ := 4503599639518709 / 9007199254740992
-noncomputable abbrev qC4 : ℝ := 750596299792051 / 18014398509481984
-noncomputable abbrev qC6 : ℝ := 6425772833949077 / 4611686018427387904
-noncomputable abbrev qS3 : ℝ := 6004799508557901 / 36028797018963968
-noncomputable abbrev qS5 : ℝ := 4803826671587273 / 576460752303423488
-noncomputable abbrev qS7 : ℝ := 3669245033645783 / 18446744073709551616
+noncomputable abbrev nfqC2 : ℝ := 4503599639518709 / 9007199254740992
+noncomputable abbrev nfqC4 : ℝ := 750596299792051 / 18014398509481984
+noncomputable abbrev nfqC6 : ℝ := 6425772833949077 / 4611686018427387904
+noncomputable abbrev nfqS3 : ℝ := 6004799508557901 / 36028797018963968
+noncomputable abbrev nfqS5 : ℝ := 4803826671587273 / 576460752303423488
+noncomputable abbrev nfqS7 : ℝ := 3669245033645783 / 18446744073709551616
 
 /-- `cosh R`'s polynomial in exact arithmetic. -/
-noncomputable def nfCR (R : ℝ) : ℝ := (1 + R * R * qC2) + (R * R) * (R * R) * (qC4 + R * R * qC6)
+noncomputable def nfCR (R : ℝ) : ℝ := (1 + R * R * nfqC2) + (R * R) * (R * R) * (nfqC4 + R * R * nfqC6)
 
 /-- `sinh R`'s polynomial in exact arithmetic. -/
 noncomputable def nfSR (R : ℝ) : ℝ :=
-  R + R * (R * R) * ((qS3 + R * R * qS5) + (R * R) * (R * R) * qS7)
+  R + R * (R * R) * ((nfqS3 + R * R * nfqS5) + (R * R) * (R * R) * nfqS7)
 
 /-- `e^x` and `e^-x` to degree `n - 1`, on `|x| ≤ 1`. -/
 private theorem nf_exp2 {x : ℝ} (hx : |x| ≤ 1) (n : ℕ) (hn : 0 < n) :

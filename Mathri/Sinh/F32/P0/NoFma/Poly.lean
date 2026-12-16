@@ -50,10 +50,10 @@ private theorem st_chain {x z w a b : ℝ} (h1 : |x - z| ≤ 1 / 900719925474099
 /-! ## The coefficients -/
 
 theorem nfCoef :
-    (Fin64 (f64w wOne64) ∧ val (f64w wOne64) = 1) ∧ (Fin64 (f64w nfC2) ∧ val (f64w nfC2) = qC2) ∧
-      (Fin64 (f64w nfC4) ∧ val (f64w nfC4) = qC4) ∧ (Fin64 (f64w nfC6) ∧ val (f64w nfC6) = qC6) ∧
-      (Fin64 (f64w nfS3) ∧ val (f64w nfS3) = qS3) ∧ (Fin64 (f64w nfS5) ∧ val (f64w nfS5) = qS5) ∧
-      (Fin64 (f64w nfS7) ∧ val (f64w nfS7) = qS7) := by
+    (Fin64 (f64w wOne64) ∧ val (f64w wOne64) = 1) ∧ (Fin64 (f64w nfC2) ∧ val (f64w nfC2) = nfqC2) ∧
+      (Fin64 (f64w nfC4) ∧ val (f64w nfC4) = nfqC4) ∧ (Fin64 (f64w nfC6) ∧ val (f64w nfC6) = nfqC6) ∧
+      (Fin64 (f64w nfS3) ∧ val (f64w nfS3) = nfqS3) ∧ (Fin64 (f64w nfS5) ∧ val (f64w nfS5) = nfqS5) ∧
+      (Fin64 (f64w nfS7) ∧ val (f64w nfS7) = nfqS7) := by
   obtain ⟨f0, v0⟩ := of_decodes (w := wOne64) (q := 1) (by decide +kernel)
   obtain ⟨f1, v1⟩ := of_decodes (w := nfC2) (q := 4503599639518709 / 9007199254740992) (by decide +kernel)
   obtain ⟨f2, v2⟩ := of_decodes (w := nfC4) (q := 750596299792051 / 18014398509481984) (by decide +kernel)
@@ -63,9 +63,9 @@ theorem nfCoef :
   obtain ⟨f5, v5⟩ := of_decodes (w := nfS5) (q := 4803826671587273 / 576460752303423488) (by decide +kernel)
   obtain ⟨f6, v6⟩ := of_decodes (w := nfS7) (q := 3669245033645783 / 18446744073709551616)
     (by decide +kernel)
-  refine ⟨⟨f0, by rw [v0]; norm_num [qC2, qC4, qC6, qS3, qS5, qS7]⟩, ⟨f1, by rw [v1]; norm_num [qC2, qC4, qC6, qS3, qS5, qS7]⟩, ⟨f2, by rw [v2]; norm_num [qC2, qC4, qC6, qS3, qS5, qS7]⟩,
-    ⟨f3, by rw [v3]; norm_num [qC2, qC4, qC6, qS3, qS5, qS7]⟩, ⟨f4, by rw [v4]; norm_num [qC2, qC4, qC6, qS3, qS5, qS7]⟩, ⟨f5, by rw [v5]; norm_num [qC2, qC4, qC6, qS3, qS5, qS7]⟩,
-    ⟨f6, by rw [v6]; norm_num [qC2, qC4, qC6, qS3, qS5, qS7]⟩⟩
+  refine ⟨⟨f0, by rw [v0]; norm_num [nfqC2, nfqC4, nfqC6, nfqS3, nfqS5, nfqS7]⟩, ⟨f1, by rw [v1]; norm_num [nfqC2, nfqC4, nfqC6, nfqS3, nfqS5, nfqS7]⟩, ⟨f2, by rw [v2]; norm_num [nfqC2, nfqC4, nfqC6, nfqS3, nfqS5, nfqS7]⟩,
+    ⟨f3, by rw [v3]; norm_num [nfqC2, nfqC4, nfqC6, nfqS3, nfqS5, nfqS7]⟩, ⟨f4, by rw [v4]; norm_num [nfqC2, nfqC4, nfqC6, nfqS3, nfqS5, nfqS7]⟩, ⟨f5, by rw [v5]; norm_num [nfqC2, nfqC4, nfqC6, nfqS3, nfqS5, nfqS7]⟩,
+    ⟨f6, by rw [v6]; norm_num [nfqC2, nfqC4, nfqC6, nfqS3, nfqS5, nfqS7]⟩⟩
 
 /-! ## `s` and `s2` -/
 
@@ -117,8 +117,8 @@ theorem nfCP_spec{r : Binary64} (fr : Fin64 r) (hR : |val r| ≤ 3467 / 10000) :
   have hXa : |X| ≤ 1203 / 10000 := by rw [abs_of_nonneg hX0]; exact hX1
   have hX2 : |X * X| ≤ 1203 / 10000 * (1203 / 10000) := pm hXa hXa
   -- p1 = s·C2, q1 = 1 + p1
-  have a1 : |val (f64w nfC2)| ≤ 1 / 2 + 1 / 2 ^ 28 := by rw [v1]; norm_num [qC2, qC4, qC6, qS3, qS5, qS7]
-  have d1 : |val s * val (f64w nfC2) - X * qC2| ≤ 1 / 2 ^ 56 * (1 / 2 + 1 / 2 ^ 28) :=
+  have a1 : |val (f64w nfC2)| ≤ 1 / 2 + 1 / 2 ^ 28 := by rw [v1]; norm_num [nfqC2, nfqC4, nfqC6, nfqS3, nfqS5, nfqS7]
+  have d1 : |val s * val (f64w nfC2) - X * nfqC2| ≤ 1 / 2 ^ 56 * (1 / 2 + 1 / 2 ^ 28) :=
     (err_mul es (by rw [v1, sub_self, abs_zero]) hXa a1).trans (by norm_num)
   have b1 : |val s * val (f64w nfC2)| ≤ 1204 / 10000 * (1 / 2 + 1 / 2 ^ 28) := pm hs a1
   obtain ⟨fp1, ep1⟩ := st_mul fs f1 (b1.trans (by norm_num))
@@ -126,12 +126,12 @@ theorem nfCP_spec{r : Binary64} (fr : Fin64 r) (hR : |val r| ≤ 3467 / 10000) :
   set p1 := s * f64w nfC2
   have hp1 : |val p1| ≤ 61 / 1000 := by
     have := abs_le_of_sub ep1'
-    have : |X * qC2| ≤ 1203 / 10000 * (1 / 2 + 1 / 2 ^ 28) := pm hXa (by norm_num [qC2, qC4, qC6, qS3, qS5, qS7])
+    have : |X * nfqC2| ≤ 1203 / 10000 * (1 / 2 + 1 / 2 ^ 28) := pm hXa (by norm_num [nfqC2, nfqC4, nfqC6, nfqS3, nfqS5, nfqS7])
     linarith
-  have d2 : |val (f64w wOne64) + val p1 - (1 + X * qC2)| ≤
+  have d2 : |val (f64w wOne64) + val p1 - (1 + X * nfqC2)| ≤
       1 / 2 ^ 56 * (1 / 2 + 1 / 2 ^ 28) + 1204 / 10000 * (1 / 2 + 1 / 2 ^ 28) / 9007199254740992 +
         1 / 2 ^ 200 := by
-    rw [v0, show (1 : ℝ) + val p1 - (1 + X * qC2) = val p1 - X * qC2 by ring]; exact ep1'
+    rw [v0, show (1 : ℝ) + val p1 - (1 + X * nfqC2) = val p1 - X * nfqC2 by ring]; exact ep1'
   have b2 : |val (f64w wOne64) + val p1| ≤ 1 + 61 / 1000 := by
     rw [v0]; refine (abs_add_le _ _).trans ?_; rw [abs_one]; linarith only [hp1]
   obtain ⟨fq1, eq1⟩ := st_add f0 fp1 (b2.trans (by norm_num))
@@ -143,8 +143,8 @@ theorem nfCP_spec{r : Binary64} (fr : Fin64 r) (hR : |val r| ≤ 3467 / 10000) :
       mul_le_mul_of_nonneg_left (b2.trans (by norm_num)) (by norm_num)
     linarith
   -- p2 = s·C6, q2 = C4 + p2
-  have a3 : |val (f64w nfC6)| ≤ 14 / 10000 := by rw [v3]; norm_num [qC2, qC4, qC6, qS3, qS5, qS7]
-  have d3 : |val s * val (f64w nfC6) - X * qC6| ≤ 1 / 2 ^ 56 * (14 / 10000) :=
+  have a3 : |val (f64w nfC6)| ≤ 14 / 10000 := by rw [v3]; norm_num [nfqC2, nfqC4, nfqC6, nfqS3, nfqS5, nfqS7]
+  have d3 : |val s * val (f64w nfC6) - X * nfqC6| ≤ 1 / 2 ^ 56 * (14 / 10000) :=
     (err_mul es (by rw [v3, sub_self, abs_zero]) hXa a3).trans (by norm_num)
   have b3 : |val s * val (f64w nfC6)| ≤ 1204 / 10000 * (14 / 10000) := pm hs a3
   obtain ⟨fp2, ep2⟩ := st_mul fs f3 (b3.trans (by norm_num))
@@ -152,14 +152,14 @@ theorem nfCP_spec{r : Binary64} (fr : Fin64 r) (hR : |val r| ≤ 3467 / 10000) :
   set p2 := s * f64w nfC6
   have hp2 : |val p2| ≤ 2 / 10000 := by
     have := abs_le_of_sub ep2'
-    have : |X * qC6| ≤ 1203 / 10000 * (14 / 10000) := pm hXa (by norm_num [qC2, qC4, qC6, qS3, qS5, qS7])
+    have : |X * nfqC6| ≤ 1203 / 10000 * (14 / 10000) := pm hXa (by norm_num [nfqC2, nfqC4, nfqC6, nfqS3, nfqS5, nfqS7])
     linarith
-  have d4 : |val (f64w nfC4) + val p2 - (qC4 + X * qC6)| ≤
+  have d4 : |val (f64w nfC4) + val p2 - (nfqC4 + X * nfqC6)| ≤
       1 / 2 ^ 56 * (14 / 10000) + 1204 / 10000 * (14 / 10000) / 9007199254740992 + 1 / 2 ^ 200 := by
-    rw [v2, show qC4 + val p2 - (qC4 + X * qC6) = val p2 - X * qC6 by ring]; exact ep2'
+    rw [v2, show nfqC4 + val p2 - (nfqC4 + X * nfqC6) = val p2 - X * nfqC6 by ring]; exact ep2'
   have b4 : |val (f64w nfC4) + val p2| ≤ 42 / 1000 := by
     rw [v2]; refine (abs_add_le _ _).trans ?_
-    have : |qC4| ≤ 4167 / 100000 := by norm_num [qC2, qC4, qC6, qS3, qS5, qS7]
+    have : |nfqC4| ≤ 4167 / 100000 := by norm_num [nfqC2, nfqC4, nfqC6, nfqS3, nfqS5, nfqS7]
     linarith only [hp2, this]
   obtain ⟨fq2, eq2⟩ := st_add f2 fp2 (b4.trans (by norm_num))
   have eq2' := st_chain eq2 d4 b4
@@ -170,12 +170,12 @@ theorem nfCP_spec{r : Binary64} (fr : Fin64 r) (hR : |val r| ≤ 3467 / 10000) :
       mul_le_mul_of_nonneg_left (b4.trans (by norm_num)) (by norm_num)
     linarith
   -- p3 = s2·q2
-  have hC : |qC4 + X * qC6| ≤ 42 / 1000 := by
+  have hC : |nfqC4 + X * nfqC6| ≤ 42 / 1000 := by
     refine (abs_add_le _ _).trans ?_
-    have : |X * qC6| ≤ 1203 / 10000 * (14 / 10000) := pm hXa (by norm_num [qC2, qC4, qC6, qS3, qS5, qS7])
-    have : |qC4| ≤ 4167 / 100000 := by norm_num [qC2, qC4, qC6, qS3, qS5, qS7]
+    have : |X * nfqC6| ≤ 1203 / 10000 * (14 / 10000) := pm hXa (by norm_num [nfqC2, nfqC4, nfqC6, nfqS3, nfqS5, nfqS7])
+    have : |nfqC4| ≤ 4167 / 100000 := by norm_num [nfqC2, nfqC4, nfqC6, nfqS3, nfqS5, nfqS7]
     linarith
-  have d5 : |val s2 * val q2 - X * X * (qC4 + X * qC6)| ≤
+  have d5 : |val s2 * val q2 - X * X * (nfqC4 + X * nfqC6)| ≤
       1 / 2 ^ 57 * (43 / 1000) + 1203 / 10000 * (1203 / 10000) * (1 / 2 ^ 55) :=
     err_mul es2 (eq2'.trans (by norm_num)) hX2 hq2
   have b5 : |val s2 * val q2| ≤ 146 / 10000 * (43 / 1000) := pm hs2 hq2
@@ -184,12 +184,12 @@ theorem nfCP_spec{r : Binary64} (fr : Fin64 r) (hR : |val r| ≤ 3467 / 10000) :
   set p3 := s2 * q2
   have hp3 : |val p3| ≤ 7 / 10000 := by
     have := abs_le_of_sub ep3'
-    have : |X * X * (qC4 + X * qC6)| ≤ 1203 / 10000 * (1203 / 10000) * (42 / 1000) := pm hX2 hC
+    have : |X * X * (nfqC4 + X * nfqC6)| ≤ 1203 / 10000 * (1203 / 10000) * (42 / 1000) := pm hX2 hC
     linarith
   -- C = q1 + p3
   have d6 : |val q1 + val p3 - nfCR R| ≤ 1 / 2 ^ 52 + 1 / 2 ^ 55 := by
     have e : val q1 + val p3 - nfCR R =
-        (val q1 - (1 + X * qC2)) + (val p3 - X * X * (qC4 + X * qC6)) := by
+        (val q1 - (1 + X * nfqC2)) + (val p3 - X * X * (nfqC4 + X * nfqC6)) := by
       unfold nfCR; ring
     rw [e]; refine (abs_add_le _ _).trans ?_
     have h1 := eq1'; have h2 := ep3'
@@ -216,8 +216,8 @@ theorem nfSP_spec{r : Binary64} (fr : Fin64 r) (hR : |val r| ≤ 3467 / 10000) :
   have hX2 : |X * X| ≤ 1203 / 10000 * (1203 / 10000) := pm hXa hXa
   have hRa : 0 ≤ |R| := abs_nonneg R
   -- p4 = s·S5, q3 = S3 + p4
-  have a5 : |val (f64w nfS5)| ≤ 84 / 10000 := by rw [v5]; norm_num [qC2, qC4, qC6, qS3, qS5, qS7]
-  have d1 : |val s * val (f64w nfS5) - X * qS5| ≤ 1 / 2 ^ 56 * (84 / 10000) :=
+  have a5 : |val (f64w nfS5)| ≤ 84 / 10000 := by rw [v5]; norm_num [nfqC2, nfqC4, nfqC6, nfqS3, nfqS5, nfqS7]
+  have d1 : |val s * val (f64w nfS5) - X * nfqS5| ≤ 1 / 2 ^ 56 * (84 / 10000) :=
     (err_mul es (by rw [v5, sub_self, abs_zero]) hXa a5).trans (by norm_num)
   have b1 : |val s * val (f64w nfS5)| ≤ 1204 / 10000 * (84 / 10000) := pm hs a5
   obtain ⟨fp4, ep4⟩ := st_mul fs f5 (b1.trans (by norm_num))
@@ -225,14 +225,14 @@ theorem nfSP_spec{r : Binary64} (fr : Fin64 r) (hR : |val r| ≤ 3467 / 10000) :
   set p4 := s * f64w nfS5
   have hp4 : |val p4| ≤ 11 / 10000 := by
     have := abs_le_of_sub ep4'
-    have : |X * qS5| ≤ 1203 / 10000 * (84 / 10000) := pm hXa (by norm_num [qC2, qC4, qC6, qS3, qS5, qS7])
+    have : |X * nfqS5| ≤ 1203 / 10000 * (84 / 10000) := pm hXa (by norm_num [nfqC2, nfqC4, nfqC6, nfqS3, nfqS5, nfqS7])
     linarith
-  have d2 : |val (f64w nfS3) + val p4 - (qS3 + X * qS5)| ≤
+  have d2 : |val (f64w nfS3) + val p4 - (nfqS3 + X * nfqS5)| ≤
       1 / 2 ^ 56 * (84 / 10000) + 1204 / 10000 * (84 / 10000) / 9007199254740992 + 1 / 2 ^ 200 := by
-    rw [v3, show qS3 + val p4 - (qS3 + X * qS5) = val p4 - X * qS5 by ring]; exact ep4'
+    rw [v3, show nfqS3 + val p4 - (nfqS3 + X * nfqS5) = val p4 - X * nfqS5 by ring]; exact ep4'
   have b2 : |val (f64w nfS3) + val p4| ≤ 168 / 1000 := by
     rw [v3]; refine (abs_add_le _ _).trans ?_
-    have : |qS3| ≤ 16667 / 100000 := by norm_num [qC2, qC4, qC6, qS3, qS5, qS7]
+    have : |nfqS3| ≤ 16667 / 100000 := by norm_num [nfqC2, nfqC4, nfqC6, nfqS3, nfqS5, nfqS7]
     linarith only [hp4, this]
   obtain ⟨fq3, eq3⟩ := st_add f3 fp4 (b2.trans (by norm_num))
   have eq3' := st_chain eq3 d2 b2
@@ -243,8 +243,8 @@ theorem nfSP_spec{r : Binary64} (fr : Fin64 r) (hR : |val r| ≤ 3467 / 10000) :
       mul_le_mul_of_nonneg_left (b2.trans (by norm_num)) (by norm_num)
     linarith
   -- p5 = s2·S7, q4 = q3 + p5
-  have a7 : |val (f64w nfS7)| ≤ 2 / 10000 := by rw [v7]; norm_num [qC2, qC4, qC6, qS3, qS5, qS7]
-  have d3 : |val s2 * val (f64w nfS7) - X * X * qS7| ≤ 1 / 2 ^ 57 * (2 / 10000) :=
+  have a7 : |val (f64w nfS7)| ≤ 2 / 10000 := by rw [v7]; norm_num [nfqC2, nfqC4, nfqC6, nfqS3, nfqS5, nfqS7]
+  have d3 : |val s2 * val (f64w nfS7) - X * X * nfqS7| ≤ 1 / 2 ^ 57 * (2 / 10000) :=
     (err_mul es2 (by rw [v7, sub_self, abs_zero]) hX2 a7).trans (by norm_num)
   have b3 : |val s2 * val (f64w nfS7)| ≤ 146 / 10000 * (2 / 10000) := pm hs2 a7
   obtain ⟨fp5, ep5⟩ := st_mul fs2 f7 (b3.trans (by norm_num))
@@ -252,11 +252,11 @@ theorem nfSP_spec{r : Binary64} (fr : Fin64 r) (hR : |val r| ≤ 3467 / 10000) :
   set p5 := s2 * f64w nfS7
   have hp5 : |val p5| ≤ 1 / 100000 := by
     have := abs_le_of_sub ep5'
-    have : |X * X * qS7| ≤ 1203 / 10000 * (1203 / 10000) * (2 / 10000) := pm hX2 (by norm_num [qC2, qC4, qC6, qS3, qS5, qS7])
+    have : |X * X * nfqS7| ≤ 1203 / 10000 * (1203 / 10000) * (2 / 10000) := pm hX2 (by norm_num [nfqC2, nfqC4, nfqC6, nfqS3, nfqS5, nfqS7])
     linarith
-  set P := (qS3 + X * qS5) + X * X * qS7
+  set P := (nfqS3 + X * nfqS5) + X * X * nfqS7
   have d4 : |val q3 + val p5 - P| ≤ 1 / 2 ^ 55 := by
-    have e : val q3 + val p5 - P = (val q3 - (qS3 + X * qS5)) + (val p5 - X * X * qS7) := by ring
+    have e : val q3 + val p5 - P = (val q3 - (nfqS3 + X * nfqS5)) + (val p5 - X * X * nfqS7) := by ring
     rw [e]; refine (abs_add_le _ _).trans ?_
     have h1 := eq3'; have h2 := ep5'
     norm_num at h1 h2 ⊢; linarith only [h1, h2]
