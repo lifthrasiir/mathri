@@ -77,6 +77,19 @@ The tables (`P2` in `Mathri/Log2/F32/P1/Data.lean`) have `R = 1` and `Lh = Ll = 
 
 It needs FMA, and has no FMA-free variant: without FMA, `mathri_log2f_p1` and the names it serves run `mathri_log2f_p0`'s FMA-free variant.
 
+### Within 2<sup>6</sup> and 2<sup>16</sup> ulp
+
+`mathri_log2f_p6` and `mathri_log2f_p16` (`Mathri/Log2/F32/PnFn.lean`) drop the table: they keep `p1`'s reduction, binary32 arithmetic and fallback to `mathri_log2f_p0` off the positive normal numbers, and evaluate one polynomial in `f = z - 1` on the whole range of `z`:
+
+    kk = (bits(x) + (2^30 - OFF)) >> 23,  z = value of bits(x) - kk·2^23 + 2^30     z ∈ [0.70, 1.41)
+    kc = (kk - 128)·C                       C = RN(log_b 2), 1 here: exact
+    f  = z - 1                              exact (Sterbenz)
+    fma(f, P(f), kc)                        P = C0 + f·(C1 + …) by Horner's scheme
+
+`P` has degree 6 in `p6` and 2 in `p16`, the minimax polynomials of `log(1 + f)/(L·f)` on `[-153/512, 103/256]` for the relative error, rounded to binary32 ([`tools/synth_log_pn32.py`](../tools/synth_log_pn32.py), `Mathri/Log2/F32/P6/Data.lean`, `P16/Data.lean`). Since `f` is exact and `kc = 0` when `k = 0`, the result near `x = 1` is `RN(f·P(f))`: the error stays relative to `log2 x` there without a table (a reduction to `[1, 2)` would cancel `-1 + log2 z` just below 1). The proof (`lp32Fast_spec` in `Mathri/Log2/F32/PnCore.lean`) is generic in the degree and the base, with obligations `LP32Inst`: `interval` checks `|P - S| ≤ φ·S` against the partial sum `S` of the series to degree 18, which leaves at most `2^-21` relatively; Horner's scheme is within `2^-21` of `P(f)` (`lp32Horn_spec`); with `k ≠ 0`, `|log_b x| ≥ 0.4869·|k|·log_b 2`, so the error of `g = log_b(1 + f)` counts at most 1.054 times. The result is within `(1.07(φ + 2^-21) + 2^-20)·|log_b x|`, which the instance bounds by `2^(N-24)·|log_b x|`, with no axiom (`lp32Fn_log2`). The largest errors over all 2<sup>32</sup> words are 19.9 ulp (`p6`, 2<sup>4.31</sup>) and 43752 ulp (`p16`, 2<sup>15.42</sup>), both at `k = 1`, `z` near 0.70, where `|log2 x|` is smallest against `|g|`.
+
+Like `p1` they need FMA; without FMA their names run `mathri_log2f_p0`'s FMA-free variant. `p16` is the same program with four coefficients fewer, 10–15% faster than `p6` in the SPMD versions and 20–30% in scalar latency and throughput. A degree-4 tier (`p10`) was about 9% faster than `p6` in the SPMD versions, with the same scalar throughput, and was not kept.
+
 ## Correct rounding
 
 `mathri_log2f_cr` is one program for every rounding mode ([cellpoly.md](cellpoly.md)): no rounding-mode guard, correctly rounded in RN, RD, RU and RZ (and the two away modes of the proof), under the one axiom `Mathri.TMD.log2f_cell`. The program, printed by [`tools/cellpoly`](../tools/cellpoly) (`--features log`, `tools/cellpoly/src/funcs/log.rs`) into [`tools/cellpoly/generated/log2f.c`](../tools/cellpoly/generated/log2f.c), keeps the reduction and the tables of the [kernel](#programs) above. Only the polynomial changes, to degree 6:
