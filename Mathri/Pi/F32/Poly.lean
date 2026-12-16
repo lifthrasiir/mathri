@@ -66,17 +66,17 @@ noncomputable def sB (c : ℝ) (cs : List ℝ) (S : ℝ) : ℝ :=
 def sSafe (c : ℝ) (cs : List ℝ) (S : ℝ) : Prop :=
   hornerSafe S (kEs S) c cs ∧ |hornerR S c cs| + hornerE S (kEs S) c cs ≤ 2 ^ (100 : ℤ)
 
-private theorem two_127_eq : (2 : ℝ) ^ (127 : ℤ) = 134217728 * 2 ^ (100 : ℤ) := by
+theorem two_127_eq : (2 : ℝ) ^ (127 : ℤ) = 134217728 * 2 ^ (100 : ℤ) := by
   rw [show (127 : ℤ) = 27 + 100 by norm_num, zpow_add₀ (by norm_num)]; norm_num
 
-private theorem one_le_two_100 : (1 : ℝ) ≤ 2 ^ (100 : ℤ) := one_le_zpow₀ (by norm_num) (by norm_num)
+theorem one_le_two_100 : (1 : ℝ) ≤ 2 ^ (100 : ℤ) := one_le_zpow₀ (by norm_num) (by norm_num)
 
 private theorem u_le : u ≤ 1 / 16 := by rw [u_eq]; norm_num
 
 private theorem η_le : η ≤ 1 := by rw [η_eq]; norm_num
 
 /-- A rounded product whose exact value is within `e` of `Z`. -/
-private theorem mul_near {a b : Binary32} (ha : Fin32 a) (hb : Fin32 b) {Z e : ℝ}
+theorem mul_near32 {a b : Binary32} (ha : Fin32 a) (hb : Fin32 b) {Z e : ℝ}
     (he : |val a * val b - Z| ≤ e) (hbig : |Z| + e ≤ 2 ^ (127 : ℤ)) :
     Fin32 (a * b) ∧ |val (a * b) - Z| ≤ u * (|Z| + e) + η + e := by
   have hz : |val a * val b| ≤ |Z| + e := by
@@ -110,12 +110,12 @@ private theorem near_mono {d Z e B U H : ℝ} (h : d ≤ U * (|Z| + e) + H + e) 
   linarith only [h, this]
 
 /-- `fl(r·r)`, for `|r| ≤ 1/4`. -/
-private theorem sq_near {r : Binary32} (hr : Fin32 r) (hx : |val r| ≤ 1 / 4) :
+theorem sq_near32 {r : Binary32} (hr : Fin32 r) (hx : |val r| ≤ 1 / 4) :
     Fin32 (r * r) ∧ |val (r * r) - val r ^ 2| ≤ kEs (val r ^ 2) := by
   have hS0 : 0 ≤ val r ^ 2 := sq_nonneg _
   have hS1 : val r ^ 2 ≤ 1 / 16 := by
     rw [← sq_abs]; nlinarith [abs_nonneg (val r)]
-  obtain ⟨h1, h2⟩ := mul_near hr hr (Z := val r ^ 2) (e := 0) (by rw [← sq, sub_self, abs_zero])
+  obtain ⟨h1, h2⟩ := mul_near32 hr hr (Z := val r ^ 2) (e := 0) (by rw [← sq, sub_self, abs_zero])
     (by rw [abs_of_nonneg hS0, two_127_eq]; linarith only [hS1, one_le_two_100])
   refine ⟨h1, ?_⟩
   unfold kEs; rw [abs_of_nonneg hS0] at h2; linarith only [h2]
@@ -154,29 +154,27 @@ private theorem sT_le {c : ℝ} {cs : List ℝ} {S : ℝ} (hS0 : 0 ≤ S) (hS1 :
       (by norm_num)
   refine ⟨by positivity, by linarith, by positivity, by linarith⟩
 
-/-- `t = fl(fl(r·s)·q)` against `S·r·Q`. -/
-private theorem sinT_spec {c : Binary32} {cs : List Binary32} (hc : Fin32 c) (hcs : ∀ d ∈ cs, Fin32 d)
-    {r : Binary32} (hr : Fin32 r) (hx : |val r| ≤ 1 / 4)
-    (hsafe : sSafe (val c) (cs.map val) (val r ^ 2)) :
-    Fin32 (r * (r * r) * hornerF (r * r) c cs) ∧
-      |val (r * (r * r) * hornerF (r * r) c cs) -
-          val r ^ 2 * val r * hornerR (val r ^ 2) (val c) (cs.map val)| ≤
-        |val r| * sTA (val c) (cs.map val) (val r ^ 2) + sTB (val c) (cs.map val) (val r ^ 2) := by
-  obtain ⟨hhs, hQE⟩ := hsafe
-  obtain ⟨hsfin, hes⟩ := sq_near hr hx
+/-- `sTA` on any `Q` within `E` of `q`. -/
+noncomputable def sTAq (Q E S : ℝ) : ℝ :=
+  (S + sG S) * E + sG S * |Q| + u * ((S + sG S) * (|Q| + E))
+
+/-- `sTB` on any `Q` within `E` of `q`. -/
+noncomputable def sTBq (Q E : ℝ) : ℝ := (1 + u) * η * (E + |Q|) + η
+
+/-- `t = fl(fl(r·s)·q)` against `S·r·Q`, for any `q` within `E` of `Q`. -/
+theorem sinT_near {q : Binary32} (hq : Fin32 q) {Q E : ℝ} (hqe : |val q - Q| ≤ E)
+    (hQE : |Q| + E ≤ 2 ^ (100 : ℤ)) {r : Binary32} (hr : Fin32 r) (hx : |val r| ≤ 1 / 4) :
+    Fin32 (r * (r * r) * q) ∧ |val (r * (r * r) * q) - val r ^ 2 * val r * Q| ≤
+      |val r| * sTAq Q E (val r ^ 2) + sTBq Q E := by
+  obtain ⟨hsfin, hes⟩ := sq_near32 hr hx
   have hS0 : 0 ≤ val r ^ 2 := sq_nonneg _
   have hS1 : val r ^ 2 ≤ 1 / 16 := by
     rw [← sq_abs]; nlinarith [abs_nonneg (val r)]
   obtain ⟨hes0, hes1⟩ := kEs_le hS0 (by linarith only [hS1])
-  obtain ⟨hq, hqe⟩ := horner_spec (r * r) _ _ hsfin hes c cs hc hcs hhs
-  have hE0 := hornerE_nonneg (val r ^ 2) (kEs (val r ^ 2)) hes0 (val c) (cs.map val)
-  unfold sTA sTB sG
-  generalize hornerF (r * r) c cs = q at hq hqe ⊢
-  generalize hornerR (val r ^ 2) (val c) (cs.map val) = Q at hqe hQE ⊢
-  generalize hornerE (val r ^ 2) (kEs (val r ^ 2)) (val c) (cs.map val) = E at hqe hQE hE0 ⊢
+  have hE0 : 0 ≤ E := (abs_nonneg _).trans hqe
+  unfold sTAq sTBq sG
   generalize kEs (val r ^ 2) = es at hes hes0 hes1 ⊢
   generalize hS : val r ^ 2 = S at hes hS0 hS1 hQE ⊢
-  clear hhs
   have hax0 := abs_nonneg (val r)
   -- m = fl(r·s)
   have hm1 : |val r * val (r * r) - S * val r| ≤ |val r| * es := by
@@ -187,7 +185,7 @@ private theorem sinT_spec {c : Binary32} {cs : List Binary32} (hc : Fin32 c) (hc
     have h1 := mul_le_mul hS1 hx hax0 (by norm_num)
     have h2 := mul_le_mul hx hes1 hes0 (by norm_num)
     linarith only [h1, h2, one_le_two_100]
-  obtain ⟨hmfin, hm⟩ := mul_near hr hsfin hm1 hm2
+  obtain ⟨hmfin, hm⟩ := mul_near32 hr hsfin hm1 hm2
   rw [abs_mul, abs_of_nonneg hS0] at hm
   generalize hmv : val (r * (r * r)) = m at hm
   -- t = fl(m·q)
@@ -232,10 +230,23 @@ private theorem sinT_spec {c : Binary32} {cs : List Binary32} (hc : Fin32 c) (hc
       = (S * |val r| + |val r| * γ + η) * (|Q| + E) by ring]
     linarith only [h3, hM]
   rw [← hmv] at ht1
-  obtain ⟨htfin, ht⟩ := mul_near hmfin hq ht1 ht2
+  obtain ⟨htfin, ht⟩ := mul_near32 hmfin hq ht1 ht2
   refine ⟨htfin, ?_⟩
   rw [hSxQ] at ht
   exact ht.trans (le_of_eq (by ring))
+
+/-- `t = fl(fl(r·s)·q)` against `S·r·Q`. -/
+private theorem sinT_spec {c : Binary32} {cs : List Binary32} (hc : Fin32 c) (hcs : ∀ d ∈ cs, Fin32 d)
+    {r : Binary32} (hr : Fin32 r) (hx : |val r| ≤ 1 / 4)
+    (hsafe : sSafe (val c) (cs.map val) (val r ^ 2)) :
+    Fin32 (r * (r * r) * hornerF (r * r) c cs) ∧
+      |val (r * (r * r) * hornerF (r * r) c cs) -
+          val r ^ 2 * val r * hornerR (val r ^ 2) (val c) (cs.map val)| ≤
+        |val r| * sTA (val c) (cs.map val) (val r ^ 2) + sTB (val c) (cs.map val) (val r ^ 2) := by
+  obtain ⟨hhs, hQE⟩ := hsafe
+  obtain ⟨hsfin, hes⟩ := sq_near32 hr hx
+  obtain ⟨hq, hqe⟩ := horner_spec (r * r) _ _ hsfin hes c cs hc hcs hhs
+  exact sinT_near hq hqe hQE hr hx
 
 private theorem sinPK_spec {PH PL c : Binary32} {cs : List Binary32} (hPH : Fin32 PH) (hPL : Fin32 PL)
     (hPH4 : |val PH| ≤ 4) (hPL1 : |val PL| ≤ 1) (hc : Fin32 c) (hcs : ∀ d ∈ cs, Fin32 d)
@@ -337,7 +348,7 @@ noncomputable def piSinT (N : ℕ) (S : ℝ) : ℝ :=
   ∑ j ∈ range N, (-1 : ℝ) ^ (j + 1) * Real.pi ^ (2 * j + 3) / ((2 * j + 3).factorial : ℝ) * S ^ (j + 1)
 
 /-- `r·(PH + PL) + r³·Q(r²)` against `sin(πr)`, for `|r| ≤ 1/4`. -/
-private theorem sinP_approx (P : ℝ) (c : ℝ) (cs : List ℝ) (N : ℕ) (x : ℝ) (hx : |x| ≤ 1 / 4) :
+theorem sinP_approx (P : ℝ) (c : ℝ) (cs : List ℝ) (N : ℕ) (x : ℝ) (hx : |x| ≤ 1 / 4) :
     |x * P + x ^ 2 * x * hornerR (x ^ 2) c cs - Real.sin (Real.pi * x)| ≤
       |x| * (|P - Real.pi| + |x ^ 2 * hornerR (x ^ 2) c cs - piSinT N (x ^ 2)| +
         Real.pi ^ (2 * N + 3) * (1 / 16) ^ (N + 1) / ((2 * N + 3).factorial : ℝ)) := by
@@ -429,8 +440,21 @@ theorem sinPK_rel {PH PL c : Binary32} {cs : List Binary32} (hPH : Fin32 PH) (hP
 noncomputable def piCosT (N : ℕ) (S : ℝ) : ℝ :=
   ∑ j ∈ range N, (-1 : ℝ) ^ (j + 1) * Real.pi ^ (2 * j + 2) / ((2 * j + 2).factorial : ℝ) * S ^ (j + 1)
 
+/-- `cos(πr) ≥ 1 - π²r²/2 ≥ 0` for `|r| ≤ 1/4`. -/
+theorem cos_lb32 {x : ℝ} (hx : |x| ≤ 1 / 4) :
+    0 ≤ 1 - Real.pi ^ 2 * x ^ 2 / 2 ∧ 1 - Real.pi ^ 2 * x ^ 2 / 2 ≤ Real.cos (Real.pi * x) := by
+  have hS1 : x ^ 2 ≤ 1 / 16 := by rw [← sq_abs]; nlinarith [abs_nonneg x]
+  refine ⟨?_, ?_⟩
+  · have h4 := Real.pi_le_four
+    have h0 := Real.pi_pos
+    have : Real.pi ^ 2 ≤ 16 := by nlinarith
+    have := mul_le_mul this hS1 (sq_nonneg _) (by norm_num)
+    linarith
+  · have := Real.one_sub_sq_div_two_le_cos (x := Real.pi * x)
+    rwa [mul_pow] at this
+
 /-- `1 + S·Q(S)` against `cos(πr)`, for `|r| ≤ 1/4`. -/
-private theorem cosP_approx (c : ℝ) (cs : List ℝ) (N : ℕ) (x : ℝ) (hx : |x| ≤ 1 / 4) :
+theorem cosP_approx (c : ℝ) (cs : List ℝ) (N : ℕ) (x : ℝ) (hx : |x| ≤ 1 / 4) :
     |hornerR (x ^ 2) 1 (c :: cs) - Real.cos (Real.pi * x)| ≤
       |x ^ 2 * hornerR (x ^ 2) c cs - piCosT N (x ^ 2)| +
         Real.pi ^ (2 * N + 2) * (1 / 16) ^ (N + 1) / ((2 * N + 2).factorial : ℝ) := by
@@ -474,7 +498,7 @@ theorem cosPK_rel {ONE c : Binary32} {cs : List Binary32} (hONE : Fin32 ONE) (hO
         εk * |Real.cos (Real.pi * val r)| := by
   have hS1 : val r ^ 2 ≤ 1 / 16 := by rw [← sq_abs]; nlinarith [abs_nonneg (val r)]
   have hS : val r ^ 2 ∈ Set.Icc (0 : ℝ) (1 / 16) := ⟨sq_nonneg _, hS1⟩
-  obtain ⟨hsfin, hes⟩ := sq_near hr hhi
+  obtain ⟨hsfin, hes⟩ := sq_near32 hr hhi
   have hcs' : ∀ d ∈ c :: cs, Fin32 d := by
     intro d hd
     rcases List.mem_cons.mp hd with rfl | hd
@@ -519,7 +543,7 @@ theorem cosPK_abs {ONE c : Binary32} {cs : List Binary32} (hONE : Fin32 ONE) (hO
       |val (cosPK ONE c cs r) - Real.cos (Real.pi * val r)| ≤ εa := by
   have hS1 : val r ^ 2 ≤ 1 / 16 := by rw [← sq_abs]; nlinarith [abs_nonneg (val r)]
   have hS : val r ^ 2 ∈ Set.Icc (0 : ℝ) (1 / 16) := ⟨sq_nonneg _, hS1⟩
-  obtain ⟨hsfin, hes⟩ := sq_near hr hhi
+  obtain ⟨hsfin, hes⟩ := sq_near32 hr hhi
   have hcs' : ∀ d ∈ c :: cs, Fin32 d := by
     intro d hd
     rcases List.mem_cons.mp hd with rfl | hd
@@ -566,7 +590,7 @@ private theorem hornerF_zero {s : Binary32} (hs : Fin32 s) (h0 : val s = 0) {es 
     show val (ExecFloat.Binary.fma s (hornerF s d ds) c) = val c
     rw [fma_exact hf (by rw [h0, zero_mul, zero_add]; exact onGrid_val hc), h0, zero_mul, zero_add]
 
-private theorem mul_zero_val {a b : Binary32} (ha : Fin32 a) (hb : Fin32 b) (h0 : val a = 0) :
+theorem mul_zero_val32 {a b : Binary32} (ha : Fin32 a) (hb : Fin32 b) (h0 : val a = 0) :
     Fin32 (a * b) ∧ val (a * b) = 0 := by
   have hf : Fin32 (a * b) := mul_fin ha hb (by rw [h0, zero_mul, abs_zero]; positivity)
   exact ⟨hf, by rw [mul_val hf, h0, zero_mul]; exact roundAt_of_onGrid ⟨0, 0, by simp, by norm_num, by norm_num⟩⟩
@@ -581,10 +605,10 @@ theorem sinPK_zero {PH PL c : Binary32} {cs : List Binary32} (hPH : Fin32 PH) (h
     (hc : Fin32 c) (hcs : ∀ d ∈ cs, Fin32 d) (hsafe : sSafe (val c) (cs.map val) 0)
     {r : Binary32} (hr : Fin32 r) (h0 : val r = 0) :
     Fin32 (sinPK PH PL c cs r) ∧ val (sinPK PH PL c cs r) = 0 := by
-  obtain ⟨h1, h1v⟩ := mul_zero_val hr hr h0
-  obtain ⟨h2, h2v⟩ := mul_zero_val hr h1 h0
+  obtain ⟨h1, h1v⟩ := mul_zero_val32 hr hr h0
+  obtain ⟨h2, h2v⟩ := mul_zero_val32 hr h1 h0
   obtain ⟨hq, -⟩ := hornerF_zero h1 h1v (kEs_nonneg 0 le_rfl) c cs hc hcs hsafe.1
-  obtain ⟨h3, h3v⟩ := mul_zero_val h2 hq h2v
+  obtain ⟨h3, h3v⟩ := mul_zero_val32 h2 hq h2v
   obtain ⟨h4, h4v⟩ := fma_zero_val hr hPL h3 h0 h3v
   exact fma_zero_val hr hPH h4 h0 h4v
 
@@ -592,7 +616,7 @@ theorem cosPK_zero {ONE c : Binary32} {cs : List Binary32} (hONE : Fin32 ONE) (h
     (hcs : ∀ d ∈ cs, Fin32 d) (hsafe : hornerSafe 0 (kEs 0) (val ONE) (val c :: cs.map val))
     {r : Binary32} (hr : Fin32 r) (h0 : val r = 0) :
     Fin32 (cosPK ONE c cs r) ∧ val (cosPK ONE c cs r) = val ONE := by
-  obtain ⟨h1, h1v⟩ := mul_zero_val hr hr h0
+  obtain ⟨h1, h1v⟩ := mul_zero_val32 hr hr h0
   exact hornerF_zero h1 h1v (kEs_nonneg 0 le_rfl) ONE (c :: cs) hONE (by
     intro d hd
     rcases List.mem_cons.mp hd with rfl | hd

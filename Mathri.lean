@@ -669,6 +669,7 @@ public import Mathri.Pi.F32.CR.TMD
 public import Mathri.Pi.F32.Err
 public import Mathri.Pi.F32.Fn
 public import Mathri.Pi.F32.Inst
+public import Mathri.Pi.F32.NoFma
 public import Mathri.Pi.F32.P0.Fn
 public import Mathri.Pi.F32.P0.Inst
 public import Mathri.Pi.F32.P0.KerSpec
