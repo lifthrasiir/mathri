@@ -126,8 +126,8 @@ theorem kK_err {c d : Binary32} {ds : List Binary32} (hc : Fin32 c) (hd : Fin32 
       kRnd (val c) (val d :: ds.map val) S + kTay (val c) (val d) (ds.map val) N S ≤
         ε * (Real.pi * Mathri.Real.sinL (Real.pi ^ 2 * S)))
     {r : Binary32} (hr : Fin32 r) (h2 : |val r| ≤ 1 / 2) :
-    Fin32 (kK c (d :: ds) r) ∧
-      |val (kK c (d :: ds) r) - Real.sin (Real.pi * val r)| ≤
+    Fin32 (kK false c (d :: ds) r) ∧
+      |val (kK false c (d :: ds) r) - Real.sin (Real.pi * val r)| ≤
         ε * |Real.sin (Real.pi * val r)| + η := by
   have hS0 : 0 ≤ val r ^ 2 := sq_nonneg _
   have hS4 : val r ^ 2 ≤ 1 / 4 := by rw [← sq_abs]; nlinarith only [abs_nonneg (val r), h2]

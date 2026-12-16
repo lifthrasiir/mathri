@@ -19,26 +19,26 @@ namespace Mathri.Pi.Mod1
 
 open Mathri.F32 Mathri.Kernel Mathri.Pi FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
-variable {c : Binary32} {cs : List Binary32} {ε : ℝ}
+variable {nf : Bool} {c : Binary32} {cs : List Binary32} {ε : ℝ}
 
 /-- `K(r)` is at most `2` in magnitude. -/
-theorem k_le2 (hK : KOK c cs ε) {r : Binary32} (hr : Fin32 r) (h2 : |val r| ≤ 1 / 2) :
-    |val (kK c cs r)| ≤ 2 := by
+theorem k_le2 (hK : KOK nf c cs ε) {r : Binary32} (hr : Fin32 r) (h2 : |val r| ≤ 1 / 2) :
+    |val (kK nf c cs r)| ≤ 2 := by
   obtain ⟨-, ke⟩ := hK.k r hr h2
   have hs := Real.abs_sin_le_one (Real.pi * val r)
   have hε := hK.ε1
   rw [show (2 : ℝ) ^ (-12 : ℤ) = 1 / 4096 by norm_num] at hε
   have hη : η ≤ 1 / 2 := by rw [η_eq]; norm_num
-  have h1 := abs_sub_abs_le_abs_sub (val (kK c cs r)) (Real.sin (Real.pi * val r))
+  have h1 := abs_sub_abs_le_abs_sub (val (kK nf c cs r)) (Real.sin (Real.pi * val r))
   have h2 := mul_le_mul hε hs (abs_nonneg _) (by norm_num)
   generalize η = Y at *
   linarith only [h1, ke, h2, hη, hs]
 
 /-- The common tail: `flip(K(r)) + 0` from `w = n + r`. -/
-theorem tail_spec (hK : KOK c cs ε) {w : Binary32} (hw : Fin32 w) (h5 : |val w| ≤ 5 / 2) :
+theorem tail_spec (hK : KOK nf c cs ε) {w : Binary32} (hw : Fin32 w) (h5 : |val w| ≤ 5 / 2) :
     ∃ n : ℤ, val w = n + val (mR w) ∧
-      Fin32 (flip (kK c cs (mR w)) (mT w) + ExecFloat.Binary.ofNatBits 0) ∧
-      |val (flip (kK c cs (mR w)) (mT w) + ExecFloat.Binary.ofNatBits 0) -
+      Fin32 (flip (kK nf c cs (mR w)) (mT w) + ExecFloat.Binary.ofNatBits 0) ∧
+      |val (flip (kK nf c cs (mR w)) (mT w) + ExecFloat.Binary.ofNatBits 0) -
           sgn n * Real.sin (Real.pi * val (mR w))| ≤
         ε * |sgn n * Real.sin (Real.pi * val (mR w))| + η := by
   obtain ⟨rf, -, r2, n, hwn, hpar, -, -⟩ := mR_spec hw h5
@@ -51,9 +51,9 @@ theorem tail_spec (hK : KOK c cs ε) {w : Binary32} (hw : Fin32 w) (h5 : |val w|
   exact ke
 
 /-- **`sinpi`** on the positive path. -/
-theorem pos_sin (hK : KOK c cs ε) {p : ℤ} (hp : ε * 2 ^ 24 + 1 / 2 ≤ 2 ^ p) {a : Binary32}
+theorem pos_sin (hK : KOK nf c cs ε) {p : ℤ} (hp : ε * 2 ^ 24 + 1 / 2 ≤ 2 ^ p) {a : Binary32}
     (ha : Fin32 a) (h0 : 0 ≤ val a) (h24 : val a < 2 ^ 24) (hns : ∀ n : ℤ, val a ≠ n) :
-    Acc32 (some p) (mPos c cs .sin a) (Real.sin (Real.pi * val a)) := by
+    Acc32 (some p) (mPos nf c cs .sin a) (Real.sin (Real.pi * val a)) := by
   obtain ⟨M, hA⟩ := mA_A1 ha h0 h24
   obtain ⟨n, hwn, yf, ye⟩ := tail_spec hK hA.fin (hA.le2.trans (by norm_num))
   have hv : Real.sin (Real.pi * val a) = sgn n * Real.sin (Real.pi * val (mR (mA a))) := by
@@ -91,13 +91,13 @@ theorem sqrt2_pi_le : Real.sqrt 2 / 2 * Real.pi / 4 ≤ 5554 / 10000 := by
   linarith only [this]
 
 /-- **`cospi`** on the positive path. -/
-theorem pos_cos (hK : KOK c cs ε) {p : ℤ} (hp : ε * 2 ^ 24 + 9 / 16 ≤ 2 ^ p) {a : Binary32}
+theorem pos_cos (hK : KOK nf c cs ε) {p : ℤ} (hp : ε * 2 ^ 24 + 9 / 16 ≤ 2 ^ p) {a : Binary32}
     (ha : Fin32 a) (h0 : 0 ≤ val a) (h24 : val a < 2 ^ 24) (hns : ∀ n : ℤ, val a ≠ n + 1 / 2) :
-    Acc32 (some p) (mPos c cs .cos a) (Real.cos (Real.pi * val a)) := by
+    Acc32 (some p) (mPos nf c cs .cos a) (Real.cos (Real.pi * val a)) := by
   obtain ⟨M, hA⟩ := mA_A1 ha h0 h24
   obtain ⟨wf, w5, -, hcase⟩ := mWcos_spec ha h0 hA
   obtain ⟨n, hwn, yf, ye⟩ := tail_spec hK wf w5
-  show Acc32 _ (flip (kK c cs (mR (chalf - mA a))) (mT (chalf - mA a)) +
+  show Acc32 _ (flip (kK nf c cs (mR (chalf - mA a))) (mT (chalf - mA a)) +
     ExecFloat.Binary.ofNatBits 0) _
   have hsw : Real.sin (Real.pi * val (chalf - mA a)) =
       sgn n * Real.sin (Real.pi * val (mR (chalf - mA a))) := by
@@ -158,7 +158,7 @@ theorem pos_cos (hK : KOK c cs ε) {p : ℤ} (hp : ε * 2 ^ 24 + 9 / 16 ≤ 2 ^ 
       have : ε ≤ 1 / 4096 := by rw [show (2 : ℝ) ^ (-12 : ℤ) = 1 / 4096 by norm_num] at hε1; exact hε1
       have h24 : (0 : ℝ) < 2 ^ (-24 : ℤ) := by positivity
       nlinarith only [this, hε, h24]
-    have t := abs_sub_le (val (flip (kK c cs (mR (chalf - mA a))) (mT (chalf - mA a)) +
+    have t := abs_sub_le (val (flip (kK nf c cs (mR (chalf - mA a))) (mT (chalf - mA a)) +
       ExecFloat.Binary.ofNatBits 0)) s v
     generalize ulp v = U at *
     generalize (2 : ℝ) ^ (-24 : ℤ) = q at *

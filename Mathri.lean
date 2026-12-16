@@ -839,6 +839,7 @@ public import Mathri.Pi.F32.Mod1.Acc
 public import Mathri.Pi.F32.Mod1.Core
 public import Mathri.Pi.F32.Mod1.Fn
 public import Mathri.Pi.F32.Mod1.Kernel
+public import Mathri.Pi.F32.Mod1.NoFma.Kernel
 public import Mathri.Pi.F32.Mod1.Quot
 public import Mathri.Pi.F32.Mod1.Red
 public import Mathri.Pi.F32.Mod1.Spec

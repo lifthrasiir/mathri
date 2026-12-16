@@ -45,7 +45,7 @@ theorem sinNK_rel {PI c : Binary32} {cs : List Binary32} (hPI : Fin32 PI) (hPI4 
       (hornerME (val r ^ 2) (kEs (val r ^ 2)) (val c) (cs.map val)) := by
     obtain ⟨hes0, hes1⟩ := kEs_small hS0 hS1
     obtain ⟨hsfin, hes⟩ := sq_near32 hr hhi
-    obtain ⟨-, -, -, hE0, -⟩ := hornerMA_spec (r * r) hsfin hes hS0 hS1 hes0 hes1 c cs hc hcs hc8
+    obtain ⟨-, -, -, hE0, -⟩ := hornerMA_spec (r * r) hsfin hes hS0 (hS1.trans (by norm_num)) hes0 hes1 c cs hc hcs hc8
       hcs8
     unfold nB sTBq
     have : (0 : ℝ) ≤ η := by positivity
@@ -96,7 +96,7 @@ private theorem cosNK_err {ONE c : Binary32} {cs : List Binary32} (hONE : Fin32 
     rcases List.mem_cons.mp hd with rfl | hd
     · exact hc8
     · exact hcs8 d hd
-  obtain ⟨hfin, herr, -⟩ := hornerMA_spec (r * r) hsfin hes hS0 hS1 hes0 hes1 ONE (c :: cs) hONE
+  obtain ⟨hfin, herr, -⟩ := hornerMA_spec (r * r) hsfin hes hS0 (hS1.trans (by norm_num)) hes0 hes1 ONE (c :: cs) hONE
     hcs' (by rw [hONEv]; norm_num) hcs8'
   refine ⟨hfin, ?_⟩
   rw [List.map_cons, hONEv] at herr

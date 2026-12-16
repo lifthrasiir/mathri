@@ -114,7 +114,7 @@ theorem sinNK_spec {PI c : Binary32} {cs : List Binary32} (hPI : Fin32 PI) (hPI4
   have hS0 : 0 ≤ val r ^ 2 := sq_nonneg _
   have hS1 : val r ^ 2 ≤ 1 / 16 := by rw [← sq_abs]; nlinarith [abs_nonneg (val r)]
   obtain ⟨hes0, hes1⟩ := kEs_small hS0 hS1
-  obtain ⟨hq, hqe, hR, hE0, hE1⟩ := hornerMA_spec (r * r) hsfin hes hS0 hS1 hes0 hes1 c cs hc hcs
+  obtain ⟨hq, hqe, hR, hE0, hE1⟩ := hornerMA_spec (r * r) hsfin hes hS0 (hS1.trans (by norm_num)) hes0 hes1 c cs hc hcs
     hc8 hcs8
   obtain ⟨ht, hte⟩ := sinT_near hq hqe (by linarith only [hR, hE1, one_le_two_100]) hr hx
   obtain ⟨hA0, hA1, hB0, hB1⟩ := sT_small hS0 hS1 hR hE0 hE1
