@@ -3,9 +3,10 @@ The binary32 `sinh`, `cosh` and `tanh` of `Mathri.Sinh.F32.Fn` against their pro
 kernels (`sinhKer_spec`, `coshKer_spec`, `tanhKer_spec`: within `28`, `5` and `36·2^-53` of the
 function, relatively).
 
-Without exceptions they are faithful with no axiom (`sinhfFn_faithful`, …): the bounds are below
-half an ulp. With the hard cases of `Mathri.TMD.sinhf_tmd` (and `coshf_tmd`, `tanhf_tmd`) as
-exceptions they are correctly rounded (`sinhfFn_cr`, …). Past the threshold `0x42b2d4fd`, `sinh`
+Without exceptions the shells are faithful around any kernel within `2^-26` of the function
+(`sinhfG_faithful`, `coshfG_faithful`, `tanhfG_faithful`), with no axiom, so these programs are
+faithful: their bounds are below half an ulp. With the hard cases of `Mathri.TMD.sinhf_tmd` (and
+`coshf_tmd`, `tanhf_tmd`) as exceptions they are correctly rounded (`sinhfFn_cr`, …). Past the threshold `0x42b2d4fd`, `sinh`
 and `cosh` are at least `2^128` and the programs return `±∞`; below it they are below
 `2^128·(1 - 2^-21)`. From `10` up, `RN(tanh x) = 1`.
 -/
@@ -242,22 +243,25 @@ private theorem sinhfG_fin (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 
       (rndF (ker (wordOf x &&& 0x7fffffff#32)))) (wordOf x) := by
   unfold sinhfG; rw [ite_eq_left_of_eq_true _ _ (eq_true h)]
 
-/-- **`sinhf`, faithful** without exceptions, with no axiom. -/
-private theorem sinhfFn_faithful {S : ShWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il d3 d5 d7 d9 : ℚ}
-    (hI : ShInst S c1 c2 c3 c4 c5 n il d3 d5 d7 d9) (name : String)
-    (hz : ZeroOK (sinhfF S []) = true) : SinhSpec32 (sinhfFn S [] name).run 0 := by
-  have hrun : (sinhfFn S [] name).run = sinhfF S [] := funext (sinhfFn_run S [] name _)
-  rw [hrun]
-  obtain ⟨hn, hi, hni, ho, hno⟩ := sinhfG_ends (sinhKerF S) []
+/-- **The `sinhf` shell is faithful** without exceptions, around a kernel within `2^-26` of
+`sinh |x|`, with no axiom. -/
+theorem sinhfG_faithful {ker : BitVec 32 → Binary64}
+    (hK : ∀ x : Binary32, F32.Fin32 x → |F32.val x| ≤ 11719932 / 131072 → F32.val x ≠ 0 →
+      Fin64 (ker (wordOf x &&& 0x7fffffff#32)) ∧
+      |val (ker (wordOf x &&& 0x7fffffff#32)) - Real.sinh (|F32.val x|)| ≤
+        Real.sinh (|F32.val x|) / 2 ^ 26 ∧
+      val (ker (wordOf x &&& 0x7fffffff#32)) ≤ 2 ^ 128 * (1 - 1 / 2 ^ 21))
+    (hz : ZeroOK (sinhfG ker []) = true) : SinhSpec32 (sinhfG ker []) 0 := by
+  obtain ⟨hn, hi, hni, ho, hno⟩ := sinhfG_ends ker []
   refine ⟨fun x hx hs => ?_, ho, hno, hi, hni, hn, zeros_of_ok hz⟩
   by_cases h0 : F32.val x = 0
   · rw [zeros_of_ok hz x hx h0, h0, Real.sinh_zero, sub_zero, abs_zero]
     exact ⟨hx, mul_nonneg (by positivity) (ulp_nonneg 0)⟩
   have hb := below_thr_sinh hx hs
-  rw [sinhfF, sinhfG_fin _ _ hb]
-  obtain ⟨fK, eK, hK⟩ := sinhKer_spec hI hx (abs_le_thr hx hb) h0
+  rw [sinhfG_fin _ _ hb]
+  obtain ⟨fK, eK, hK⟩ := hK x hx (abs_le_thr hx hb) h0
   have hF0 : 0 ≤ Real.sinh (|F32.val x|) := Real.sinh_nonneg_iff.2 (abs_nonneg _)
-  exact odd_faithful2 Real.sinh_neg hx fK hF0 eK (by linarith only [hF0]) hK
+  exact odd_faithful2 Real.sinh_neg hx fK hF0 eK le_rfl hK
 
 /-- **`sinhf`, correctly rounded** with the hard cases as exceptions, given the axiom. -/
 theorem sinhfFn_cr {S : ShWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il d3 d5 d7 d9 : ℚ}
@@ -309,18 +313,21 @@ private theorem coshfG_fin (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 
       (rndF (ker (wordOf x &&& 0x7fffffff#32))) := by
   unfold coshfG; rw [ite_eq_left_of_eq_true _ _ (eq_true h)]
 
-/-- **`coshf`, faithful** without exceptions, with no axiom. -/
-private theorem coshfFn_faithful {S : ShWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il : ℚ}
-    (hI : Mathri.Exp.EfInst S.E c1 c2 c3 c4 c5 n il) (name : String) :
-    CoshSpec32 (coshfFn S [] name).run 0 := by
-  have hrun : (coshfFn S [] name).run = coshfF S [] := funext (coshfFn_run S [] name _)
-  rw [hrun]
-  refine ⟨fun x hx hs => ?_, coshfG_ends (coshKerF S) []⟩
+/-- **The `coshf` shell is faithful** without exceptions, around a kernel within `2^-26` of
+`cosh x`, with no axiom. -/
+theorem coshfG_faithful {ker : BitVec 32 → Binary64}
+    (hK : ∀ x : Binary32, F32.Fin32 x → |F32.val x| ≤ 11719932 / 131072 →
+      Fin64 (ker (wordOf x &&& 0x7fffffff#32)) ∧
+      |val (ker (wordOf x &&& 0x7fffffff#32)) - Real.cosh (F32.val x)| ≤
+        Real.cosh (F32.val x) / 2 ^ 26 ∧
+      val (ker (wordOf x &&& 0x7fffffff#32)) ≤ 2 ^ 128 * (1 - 1 / 2 ^ 21)) :
+    CoshSpec32 (coshfG ker []) 0 := by
+  refine ⟨fun x hx hs => ?_, coshfG_ends ker []⟩
   have hb := below_thr hx hs
-  rw [coshfF, coshfG_fin _ _ hb]
-  obtain ⟨fK, eK, hK⟩ := coshKer_spec hI hx (abs_le_thr hx hb)
+  rw [coshfG_fin _ _ hb]
+  obtain ⟨fK, eK, hK⟩ := hK x hx (abs_le_thr hx hb)
   have hF0 : 0 ≤ Real.cosh (F32.val x) := (Real.cosh_pos _).le
-  obtain ⟨f, e⟩ := rnd_faithful2 fK hF0 eK (by linarith only [hF0]) hK
+  obtain ⟨f, e⟩ := rnd_faithful2 fK hF0 eK le_rfl hK
   exact ⟨f, by rw [zpow_zero, one_mul]; exact e⟩
 
 /-- **`coshf`, correctly rounded** with the hard cases as exceptions, given the axiom. -/
@@ -412,10 +419,11 @@ private theorem tanhfG_ends (ker : BitVec 32 → Binary64) (ex : List (BitVec 32
   · unfold tanhfG; simp +decide only [ite_true, ite_false]
 
 /-- On a finite nonzero `x`, either side of `10`: the value, from what the kernel gives. -/
-private theorem tanhfG_val {S : ShWords} {ex : List (BitVec 32 × BitVec 32)} {x : Binary32}
+private theorem tanhfG_val {ker : BitVec 32 → Binary64} {ex : List (BitVec 32 × BitVec 32)}
+    {x : Binary32}
     (hx : F32.Fin32 x) (hbig : ¬ (wordOf x &&& 0x7fffffff#32).toNat < (0x41200000#32).toNat) :
-    F32.Fin32 (tanhfG (tanhKerF S) ex x) ∧
-      F32.val (tanhfG (tanhKerF S) ex x) = Model.roundAt F32.fmt (Real.tanh (F32.val x)) := by
+    F32.Fin32 (tanhfG ker ex x) ∧
+      F32.val (tanhfG ker ex x) = Model.roundAt F32.fmt (Real.tanh (F32.val x)) := by
   have hw : F32.wordAbs32 0x41200000 = 10 := by unfold F32.wordAbs32; norm_num
   have hc := F32.word_cmp32 hx (c := 0x41200000) (by norm_num)
   rw [hw, ← ax_toNat] at hc
@@ -430,32 +438,35 @@ private theorem tanhfG_val {S : ShWords} {ex : List (BitVec 32 × BitVec 32)} {x
   obtain ⟨f1, v1⟩ := one32_val
   exact odd_rn Real.tanh_neg hx f1 (by rw [v1, tanh_rn_one h10])
 
-/-- **`tanhf`, faithful** without exceptions, with no axiom. -/
-private theorem tanhfFn_faithful {S : ShWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il d3 d5 d7 d9 : ℚ}
-    (hI : ShInst S c1 c2 c3 c4 c5 n il d3 d5 d7 d9) (name : String)
-    (hz : ZeroOK (tanhfF S []) = true) : TanhSpec32 (tanhfFn S [] name).run 0 := by
-  have hrun : (tanhfFn S [] name).run = tanhfF S [] := funext (tanhfFn_run S [] name _)
-  rw [hrun]
-  obtain ⟨hn, hi, hni⟩ := tanhfG_ends (tanhKerF S) []
+/-- **The `tanhf` shell is faithful** without exceptions, around a kernel within `2^-26` of
+`tanh |x|` below `10`, with no axiom. -/
+theorem tanhfG_faithful {ker : BitVec 32 → Binary64}
+    (hK : ∀ x : Binary32, F32.Fin32 x →
+      (wordOf x &&& 0x7fffffff#32).toNat < (0x41200000#32).toNat → F32.val x ≠ 0 →
+      Fin64 (ker (wordOf x &&& 0x7fffffff#32)) ∧
+      |val (ker (wordOf x &&& 0x7fffffff#32)) - Real.tanh (|F32.val x|)| ≤
+        Real.tanh (|F32.val x|) / 2 ^ 26)
+    (hz : ZeroOK (tanhfG ker []) = true) : TanhSpec32 (tanhfG ker []) 0 := by
+  obtain ⟨hn, hi, hni⟩ := tanhfG_ends ker []
   refine ⟨fun x hx => ?_, hi, hni, hn, zeros_of_ok hz⟩
   by_cases h0 : F32.val x = 0
   · rw [zeros_of_ok hz x hx h0, h0, Real.tanh_zero, sub_zero, abs_zero]
     exact ⟨hx, mul_nonneg (by positivity) (ulp_nonneg 0)⟩
   by_cases hb : (wordOf x &&& 0x7fffffff#32).toNat < (0x41200000#32).toNat
-  · have e : tanhfF S [] x = sgnOr (atExF [] (wordOf x &&& 0x7fffffff#32)
-        (rndF (tanhKerF S (wordOf x &&& 0x7fffffff#32)))) (wordOf x) := by
-      unfold tanhfF tanhfG; rw [ite_eq_left_of_eq_true _ _ (eq_true hb)]
+  · have e : tanhfG ker [] x = sgnOr (atExF [] (wordOf x &&& 0x7fffffff#32)
+        (rndF (ker (wordOf x &&& 0x7fffffff#32)))) (wordOf x) := by
+      unfold tanhfG; rw [ite_eq_left_of_eq_true _ _ (eq_true hb)]
     rw [e]
-    obtain ⟨fK, eK⟩ := tanhKer_spec hI hx hb h0
+    obtain ⟨fK, eK⟩ := hK x hx hb h0
     have hF0 := tanh_nonneg' (abs_nonneg (F32.val x))
-    have hK : val (tanhKerF S (wordOf x &&& 0x7fffffff#32)) ≤ 2 ^ 128 * (1 - 1 / 2 ^ 21) := by
+    have hK : val (ker (wordOf x &&& 0x7fffffff#32)) ≤ 2 ^ 128 * (1 - 1 / 2 ^ 21) := by
       have := (abs_le.1 eK).2
       have h1 := Real.tanh_lt_one (|F32.val x|)
       linarith only [this, h1, hF0]
-    exact odd_faithful2 Real.tanh_neg hx fK hF0 eK (by linarith only [hF0]) hK
-  · obtain ⟨f, v⟩ := tanhfG_val (S := S) (ex := []) hx hb
+    exact odd_faithful2 Real.tanh_neg hx fK hF0 eK le_rfl hK
+  · obtain ⟨f, v⟩ := tanhfG_val (ker := ker) (ex := []) hx hb
     refine ⟨f, ?_⟩
-    rw [tanhfF, v, zpow_zero, one_mul]
+    rw [v, zpow_zero, one_mul]
     exact F32.faithful (by rw [sub_self, abs_zero]; exact div_nonneg (ulp_nonneg _) (by norm_num))
 
 /-- **`tanhf`, correctly rounded** with the hard cases as exceptions, given the axiom. -/
