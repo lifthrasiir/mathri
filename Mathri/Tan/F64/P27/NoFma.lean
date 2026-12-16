@@ -1,5 +1,5 @@
 /-
-`mathri_tan_p27` without FMA: the short Cody–Waite without FMA (`nfCWF5`) below 128, Payne–Hanek
+`mathri_tan_p27` without FMA: the short Cody–Waite without FMA (`nfCWF5`) below 64, Payne–Hanek
 without FMA above, and the kernel `d5nKer` at the table entries `k` and `k + 64`, divided once,
 within `2^27` ulps, with no axiom.
 -/

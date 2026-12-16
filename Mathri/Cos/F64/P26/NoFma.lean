@@ -1,5 +1,5 @@
 /-
-`mathri_cos_p26` without FMA: the short Cody–Waite without FMA (`nfCWF5`) below 128, Payne–Hanek
+`mathri_cos_p26` without FMA: the short Cody–Waite without FMA (`nfCWF5`) below 64, Payne–Hanek
 without FMA above, and the kernel `d5nKer` at the table entry `k + 64`, within `2^26` ulps, with no
 axiom.
 -/

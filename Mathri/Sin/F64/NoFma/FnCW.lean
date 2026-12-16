@@ -4,7 +4,7 @@ The binary64 `sin` without FMA with a Cody–Waite reduction, for the `pN` kerne
     ux = bits(x); ax = ux & 0x7fff…
     ax not finite        → NaN
     |x| < 2^-26          → x                                        (`d1_tiny`)
-    |x| < 128            → kernel(k, rh, rl) of Cody–Waite without FMA   (`NfCWOK`)
+    |x| < 64             → kernel(k, rh, rl) of Cody–Waite without FMA   (`NfCWOK`)
     otherwise            → ±kernel(k, rh, rl) of Payne–Hanek on |x|     (`nfPH_spec`)
 
 The faithful program without FMA (`nfSinG`) runs Payne–Hanek on every input.
@@ -30,7 +30,7 @@ def nfCSinG (cw : Binary64 → Binary64 × Binary64 × Binary64)
     if (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64).toNat <
         (0x3e50000000000000#64).toNat then x
     else if (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64).toNat <
-        (0x4060000000000000#64).toNat then
+        (0x4050000000000000#64).toNat then
       ker ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (cw x).1)).setWidth 32)
         (cw x).2.1 (cw x).2.2
     else if (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)).toNat < (0x8000000000000000#64).toNat then
@@ -81,10 +81,10 @@ theorem nfCSinG_spec {cw : Binary64 → Binary64 × Binary64 × Binary64}
     rw [BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt (toNatBits_lt64 x)
   have c1 : (0x7ff0000000000000#64).toNat = 2047 * 2 ^ 52 := rfl
   have c2 : (0x3e50000000000000#64).toNat = 997 * 2 ^ 52 := rfl
-  have c3 : (0x4060000000000000#64).toNat = 1030 * 2 ^ 52 := rfl
+  have c3 : (0x4050000000000000#64).toNat = 1029 * 2 ^ 52 := rfl
   have c4 : (0x8000000000000000#64).toNat = 2 ^ 63 := rfl
   have e26 : (2 : ℝ) ^ ((997 : ℕ) - 1023 : ℤ) = 1 / 2 ^ 26 := by norm_num
-  have e7 : (2 : ℝ) ^ ((1030 : ℕ) - 1023 : ℤ) = 128 := by norm_num
+  have e7 : (2 : ℝ) ^ ((1029 : ℕ) - 1023 : ℤ) = 64 := by norm_num
   refine ⟨fun x hx => ?_, fun x hx => ?_, fun x hx h0 => ?_⟩
   · have hfw := (fin_iff_word64 x).1 hx
     have hw := toNatBits_lt64 x
@@ -104,12 +104,12 @@ theorem nfCSinG_spec {cw : Binary64 → Binary64 × Binary64 × Binary64}
     have hlo := (le_abs_of_word hx (T := 997) (by norm_num) (by omega)).1
     rw [e26] at hlo
     have hlow := d1_sin_lower (onGrid_val hx) hlo (abs_val_lt_1024 hx)
-    by_cases hc : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 1030 * 2 ^ 52
+    by_cases hc : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 1029 * 2 ^ 52
     · -- Cody–Waite
       simp only [hc, ↓reduceIte]
-      have hhi := abs_lt_of_word hx (T := 1030) (by norm_num) (by omega)
+      have hhi := abs_lt_of_word hx (T := 1029) (by norm_num) (by omega)
       rw [e7] at hhi
-      obtain ⟨K, hidx, frh, frl, hr, hh, hl, hrh0, hred⟩ := hcw hx (le_trans (by norm_num) hlo) hhi
+      obtain ⟨K, hidx, frh, frl, hr, hh, hl, hrh0, hred⟩ := hcw hx (le_trans (by norm_num) hlo) (hhi.trans (by norm_num))
       exact hk (K := K) (cw_idx hidx) frh frl hh hl hrh0 (r := val x - K * Real.pi / 128)
         (by congr 1; ring) hr hred hlow
     -- Payne–Hanek
@@ -204,7 +204,7 @@ def nfCIR (cwIR : Exp [.u64, .u64, .f64] .f64)
   (.let_ (.and (v# 0) (.word (0x7fffffffffffffff#64)))
     (.ite (.ult (v# 0) (.word (0x7ff0000000000000#64))) (.ite (.ult (v# 0) (.word (0x3e50000000000000#64)))
       (.flag .underflow (v# 2) (v# 2))
-      (.ite (.ult (v# 0) (.word (0x4060000000000000#64))) (cwIR) (nfPHIR kerIR)))
+      (.ite (.ult (v# 0) (.word (0x4050000000000000#64))) (cwIR) (nfPHIR kerIR)))
       (.flag .invalid (v# 2) (.ofBits64 (.word (0x7ff8000000000000#64))))))
 
 /-- The function of a Cody–Waite program and a kernel program. -/

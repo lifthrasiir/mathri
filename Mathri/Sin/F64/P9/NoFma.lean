@@ -1,5 +1,5 @@
 /-
-`mathri_sin_p9` without FMA: the short Cody–Waite without FMA (`nfCWF5`) below 128, Payne–Hanek
+`mathri_sin_p9` without FMA: the short Cody–Waite without FMA (`nfCWF5`) below 64, Payne–Hanek
 without FMA above, and the kernel `d3nKer`, within `2^9` ulps, with no axiom.
 -/
 module

@@ -9,7 +9,8 @@ The Cody–Waite reduction without FMA, for `2^-27 ≤ |x| < 128`:
 
 `INV ≈ 128/π`, `SHIFT = 1.5·2^52`, `C1 + C2 + C3 = π/128` to `2^-147`. The result: the table index
 `k mod 256` and `(rh, rl)` with `rh + rl = x - kπ/128` to `2^-103·|r| + 2^-126` (`nfCW_ok`). The
-short form, `rl = -(k·C3)`, is within `2^-52·|r| + 2^-126` (`nfCW5_ok`).
+short form, `rl = -(k·C3)`, is within `2^-52·|r| + 2^-126` (`nfCW5_ok`). Below 64, where `|k| ≤ 2609`,
+`|rl| ≤ 2^-51·|rh| + 2^-76`, as Payne–Hanek's (`nfCW_oks`): the correctly rounded kernels ask it.
 -/
 module
 
@@ -327,7 +328,8 @@ theorem nfCW_spec {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 27 ≤ |val x|)
       Fin64 (nfCWF5 x).2.2 ∧
       |val (nfCWF5 x).2.2| ≤ 1 / 2 ^ 74 ∧
       |val (nfCWF x).2.1 + val (nfCWF5 x).2.2 - (val x - K * Real.pi / 128)| ≤
-        1 / 2 ^ 52 * |val x - K * Real.pi / 128| + 1 / 2 ^ 126 := by
+        1 / 2 ^ 52 * |val x - K * Real.pi / 128| + 1 / 2 ^ 126 ∧
+      (|val x| < 64 → |val (nfCWF x).2.2| ≤ 1 / 2 ^ 51 * |val (nfCWF x).2.1| + 1 / 2 ^ 76) := by
   obtain ⟨K, hidx, hkff, hkv, hKp, hKb⟩ := nfCW_index hx hhi
   obtain ⟨⟨hC1f, hC1v⟩, ⟨hC2f, hC2v⟩, ⟨hC3f, hC3v⟩⟩ := nfCW_consts
   obtain ⟨hP123, hP12, -⟩ := nfCW_P123
@@ -451,7 +453,7 @@ theorem nfCW_spec {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 27 ≤ |val x|)
   have hzr3 : z - K * qCW3 - r = K * (Real.pi / 128 - (qCW1 + qCW2 + qCW3)) := by
     have := hzr; linear_combination this
   refine ⟨hrhf, hrlf, hrb.trans (mul_le_mul_of_nonneg_left (by norm_num) (by positivity)),
-    by linarith only [hrhb], ?_, ?_, ?_, neg_fin hff, ?_, ?_⟩
+    by linarith only [hrhb], ?_, ?_, ?_, neg_fin hff, ?_, ?_, fun h64 => ?_⟩
   · -- |rl|
     have hrle' := abs_le_of_sub hrle
     have := mul_le_mul_of_nonneg_left hef' (by norm_num : (0 : ℝ) ≤ 1 / 9007199254740992)
@@ -494,6 +496,27 @@ theorem nfCW_spec {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 27 ≤ |val x|)
     rw [abs_sub_comm (val f)] at hfe
     refine (abs_add_three _ _ _).trans ?_
     linarith only [hrhe, h4, hfe, hKP3, hKP, abs_nonneg r]
+  · -- |rl| below 64: `|k| ≤ 2609`, so `|k·C3| ≤ 0.6·2^-76`
+    have hX64 : |X * (5734161139222659 / 140737488355328)| ≤ 2608 := by
+      refine (abs_mul_le_const (by norm_num) h64.le).trans ?_; norm_num
+    have hK64 : |(K : ℝ)| ≤ 2609 := by
+      rw [abs_le] at hKp hX64 ⊢; constructor <;> linarith only [hKp, hX64]
+    have hq3 : |(qCW3 : ℝ)| = 8290863736368855 / 2 ^ 141 := by
+      unfold qCW3; push_cast; norm_num [abs_div]
+    have hKq : |(K : ℝ) * qCW3| ≤ 6 / 10 / 2 ^ 76 := by
+      rw [abs_mul, hq3]
+      calc |(K : ℝ)| * (8290863736368855 / 2 ^ 141) ≤ 2609 * (8290863736368855 / 2 ^ 141) :=
+            mul_le_mul_of_nonneg_right hK64 (by norm_num)
+        _ ≤ 6 / 10 / 2 ^ 76 := by norm_num
+    have hfb' : |val f| ≤ 6 / 10 / 2 ^ 76 * (1 + 1 / 2 ^ 53) + 1 / 2 ^ 200 := by
+      have := abs_le_of_sub hfe
+      linarith only [this, hKq]
+    have hef2 : |val (r1 - rh - w) - val f| ≤ 1 / 2 ^ 52 * |val rh| +
+        (6 / 10 / 2 ^ 76 * (1 + 1 / 2 ^ 53) + 1 / 2 ^ 200) + 1 / 2 ^ 199 :=
+      (abs_sub _ _).trans (by linarith only [hea, hfb'])
+    have hrle' := abs_le_of_sub hrle
+    have := mul_le_mul_of_nonneg_left hef2 (by norm_num : (0 : ℝ) ≤ 1 / 9007199254740992)
+    linarith only [this, hrle', hef2, abs_nonneg (val rh)]
 
 theorem nfCW_ok : NfCWOK nfCWF (1 / 2 ^ 62) := fun {x} hx hlo hhi => by
   obtain ⟨K, h1, h2, h3, h4, h5, h6, h7, h8, -⟩ := nfCW_spec hx hlo hhi
@@ -502,10 +525,30 @@ theorem nfCW_ok : NfCWOK nfCWF (1 / 2 ^ 62) := fun {x} hx hlo hhi => by
   exact ⟨K, h1, h2, h3, h4, h5, by linarith, h7, by linarith⟩
 
 theorem nfCW5_ok : NfCWOK nfCWF5 (1 / 2 ^ 52) := fun {x} hx hlo hhi => by
-  obtain ⟨K, h1, h2, -, h4, h5, -, h7, -, h9, h10, h11⟩ := nfCW_spec hx hlo hhi
+  obtain ⟨K, h1, h2, -, h4, h5, -, h7, -, h9, h10, h11, -⟩ := nfCW_spec hx hlo hhi
   have := abs_nonneg (val (nfCWF x).2.1)
   have e5 : (nfCWF5 x).2.1 = (nfCWF x).2.1 := rfl
   have := abs_nonneg (val x - K * Real.pi / 128)
   exact ⟨K, h1, h2, h9, h4, h5, by rw [e5]; linarith, h7, by rw [e5]; linarith⟩
+
+/-- **A Cody–Waite reduction's promise without FMA on `2^-27 ≤ |x| < 64`, as Payne–Hanek's**
+(`nfPH_spec`), on `x` itself: what the correctly rounded kernels and the faithful `tan` kernel
+without FMA take. -/
+def NfCWOKs (cw : Binary64 → Binary64 × Binary64 × Binary64) : Prop :=
+  ∀ {x : Binary64}, Fin64 x → 1 / 2 ^ 27 ≤ |val x| → |val x| < 64 →
+    ∃ K : ℤ, (ExecFloat.Binary.toNatBits (cw x).1 : ℤ) % 256 = K % 256 ∧
+      Fin64 (cw x).2.1 ∧ Fin64 (cw x).2.2 ∧
+      |val x - K * Real.pi / 128| ≤ Real.pi / 256 * (1 + 1 / 2 ^ 10) ∧
+      |val (cw x).2.1| ≤ 1 / 80 ∧
+      |val (cw x).2.2| ≤ 1 / 2 ^ 51 * |val (cw x).2.1| + 1 / 2 ^ 76 ∧
+      (val (cw x).2.1 = 0 ∨ 1 / 2 ^ 200 ≤ |val (cw x).2.1|) ∧
+      |val (cw x).2.1 + val (cw x).2.2 - (val x - K * Real.pi / 128)| ≤
+        1 / 2 ^ 69 * |val x - K * Real.pi / 128| + 1 / 2 ^ 126
+
+theorem nfCW_oks : NfCWOKs nfCWF := fun {x} hx hlo hhi => by
+  obtain ⟨K, h1, h2, h3, h4, h5, -, h7, h8, -, -, -, h12⟩ :=
+    nfCW_spec hx hlo (hhi.trans (by norm_num))
+  have := abs_nonneg (val x - K * Real.pi / 128)
+  exact ⟨K, h1, h2, h3, h4, h5, h12 hhi, h7, by linarith only [h8, this]⟩
 
 end Mathri.NoFma

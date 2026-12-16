@@ -1,5 +1,5 @@
 /-
-`mathri_tan_p2` without FMA: Cody–Waite without FMA (`nfCWF`) below 128, Payne–Hanek without FMA
+`mathri_tan_p2` without FMA: Cody–Waite without FMA (`nfCWF`) below 64, Payne–Hanek without FMA
 above, and the faithful kernel `nfKer` at the table entries `k` and `k + 64`, divided once, within
 `2^2` ulps, with no axiom.
 -/

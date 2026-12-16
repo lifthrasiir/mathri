@@ -1,12 +1,14 @@
 /-
-The binary64 `tan` without FMA with a Cody–Waite reduction, for the `pN` kernels: the `sin`
-program of `Mathri.Sin.F64.NoFma.FnCW` with the quotient kernel `tanKerD` (a `sin` kernel at the
-table entries `k` and `k + 64`, divided once), from a `sin` kernel within `E·|sin X|`.
+The binary64 `tan` without FMA with a Cody–Waite reduction: the `sin` program of
+`Mathri.Sin.F64.NoFma.FnCW` with a `tan` kernel (`nfCTanG_gen`). For the `pN` kernels, the quotient
+kernel `tanKerD` (a `sin` kernel at the table entries `k` and `k + 64`, divided once), from a `sin`
+kernel within `E·|sin X|` (`nfCTanG_spec`).
 -/
 module
 
 public import Mathri.Sin.F64.NoFma.FnCW
 public import Mathri.Tan.F64.Div
+public import Mathri.Tan.F64.NoFma
 import Mathri.F64.Word
 import Mathri.Sin.F64.Core
 import Mathri.Cos.F64.Lower
@@ -67,13 +69,17 @@ private theorem tanKerD_red {ker : BitVec 32 → Binary64 → Binary64 → Binar
   exact ulp_of_rel64 (rel_round64 hq hTl) hp
 
 set_option maxRecDepth 10000 in
-/-- **The model is a `tan` within `2^p` ulps** for a `sin` kernel within `E·|sin X|`, from a
-Cody–Waite reduction at least as precise as the kernel asks, `ε ≥ 2^-62`. -/
-theorem nfCTanG_spec {cw : Binary64 → Binary64 × Binary64 × Binary64}
-    {ker : BitVec 32 → Binary64 → Binary64 → Binary64} {ε E : ℝ} {p : ℤ} (hcw : NfCWOK cw ε)
-    (hk : D1KerRel ker ε E) (hε : 1 / 2 ^ 62 ≤ ε) (hE0 : 0 ≤ E) (hE : E ≤ 1 / 4)
-    (hpE : (2 * E * (1 + 2 * E) + 1 / 2 ^ 53 * (1 + 2 * E * (1 + 2 * E)) + 1 / 2 ^ 139) * 2 ^ 53 ≤
-      2 ^ p) (hp : 0 ≤ p) : TanSpec64 (nfCSinG cw (tanKerD ker)) p := by
+/-- **The model is a `tan` within `2^p` ulps** for a kernel within `2^p` ulps on the Cody–Waite
+branch (`hcw`) and on Payne–Hanek's reduction (`TanNfKerOK`). -/
+theorem nfCTanG_gen {cw : Binary64 → Binary64 × Binary64 × Binary64}
+    {ker : BitVec 32 → Binary64 → Binary64 → Binary64} {p : ℤ}
+    (hcw : ∀ {x : Binary64}, Fin64 x → 1 / 2 ^ 26 ≤ |val x| → |val x| < 64 →
+      1 / 2 ^ 61 ≤ |Real.sin (val x)| → 1 / 2 ^ 61 ≤ |Real.cos (val x)| →
+      Fin64 (ker ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (cw x).1)).setWidth 32) (cw x).2.1
+        (cw x).2.2) ∧
+      |val (ker ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (cw x).1)).setWidth 32) (cw x).2.1
+        (cw x).2.2) - Real.tan (val x)| ≤ 2 ^ p * ulp (Real.tan (val x)))
+    (hph : TanNfKerOK ker p) (hp : 0 ≤ p) : TanSpec64 (nfCSinG cw ker) p := by
   have hp1 : (1 : ℝ) ≤ 2 ^ p := one_le_zpow₀ (by norm_num) hp
   have hax : ∀ x : Binary64, (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&&
       0x7fffffffffffffff#64).toNat = ExecFloat.Binary.toNatBits x % 2 ^ 63 := by
@@ -85,10 +91,10 @@ theorem nfCTanG_spec {cw : Binary64 → Binary64 × Binary64 × Binary64}
     rw [BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt (toNatBits_lt64 x)
   have c1 : (0x7ff0000000000000#64).toNat = 2047 * 2 ^ 52 := rfl
   have c2 : (0x3e50000000000000#64).toNat = 997 * 2 ^ 52 := rfl
-  have c3 : (0x4060000000000000#64).toNat = 1030 * 2 ^ 52 := rfl
+  have c3 : (0x4050000000000000#64).toNat = 1029 * 2 ^ 52 := rfl
   have c4 : (0x8000000000000000#64).toNat = 2 ^ 63 := rfl
   have e26 : (2 : ℝ) ^ ((997 : ℕ) - 1023 : ℤ) = 1 / 2 ^ 26 := by norm_num
-  have e7 : (2 : ℝ) ^ ((1030 : ℕ) - 1023 : ℤ) = 128 := by norm_num
+  have e7 : (2 : ℝ) ^ ((1029 : ℕ) - 1023 : ℤ) = 64 := by norm_num
   refine ⟨fun x hx => ?_, fun x hx => ?_, fun x hx h0 => ?_⟩
   · have hfw := (fin_iff_word64 x).1 hx
     have hw := toNatBits_lt64 x
@@ -109,23 +115,22 @@ theorem nfCTanG_spec {cw : Binary64 → Binary64 × Binary64 × Binary64}
     rw [e26] at hlo
     have hS := d1_sin_lower (onGrid_val hx) hlo (abs_val_lt_1024 hx)
     have hC := d1_cos_lower (onGrid_val hx) (abs_val_lt_1024 hx)
-    by_cases hc : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 1030 * 2 ^ 52
+    by_cases hc : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 1029 * 2 ^ 52
     · -- Cody–Waite
       simp only [hc, ↓reduceIte]
-      have hhi := abs_lt_of_word hx (T := 1030) (by norm_num) (by omega)
+      have hhi := abs_lt_of_word hx (T := 1029) (by norm_num) (by omega)
       rw [e7] at hhi
-      obtain ⟨K, hidx, frh, frl, hr, hh, hl, hrh0, hred⟩ := hcw hx (le_trans (by norm_num) hlo) hhi
-      exact tanKerD_red hk hE0 hE hpE (K := K) (cw_idx hidx) frh frl hh hl hrh0 hr hred hS hC
+      exact hcw hx hlo hhi hS hC
     -- Payne–Hanek
     simp only [hc, ↓reduceIte]
     obtain ⟨-, hpos, hneg⟩ := le_abs_of_word hx (T := 997) (by norm_num) (by omega)
-    obtain ⟨K, hidx, frh, frl, hr, hh, hl, hrh0, hred⟩ := nfPH_ker hx hlo hε
+    obtain ⟨K, hidx, frh, frl, hr, hh, hl, hrh0, hred⟩ := nfPH_spec hx hlo
     have hS' : 1 / 2 ^ 61 ≤ |Real.sin (|val x|)| := by
       rcases abs_choice (val x) with h | h <;> rw [h]
       · exact hS
       · rw [Real.sin_neg, abs_neg]; exact hS
     have hC' : 1 / 2 ^ 61 ≤ |Real.cos (|val x|)| := by rwa [Real.cos_abs]
-    obtain ⟨hf, he⟩ := tanKerD_red hk hE0 hE hpE hidx frh frl hh hl hrh0 (x := |val x|) hr hred hS' hC'
+    obtain ⟨hf, he⟩ := hph hidx frh frl hh hl hrh0 (x := |val x|) hr hred hS' hC'
     by_cases hs : ExecFloat.Binary.toNatBits x < 2 ^ 63
     · simp only [hs, ↓reduceIte]
       rw [abs_of_nonneg (hpos hs)] at he
@@ -134,8 +139,8 @@ theorem nfCTanG_spec {cw : Binary64 → Binary64 × Binary64 × Binary64}
       have hn : |val x| = -val x := abs_of_nonpos (hneg (by omega))
       rw [hn, Real.tan_neg] at he
       refine ⟨neg_fin hf, ?_⟩
-      rw [val_neg hf, ← ulp_neg, show -val (tanKerD ker (nfPHR x).1 (nfPHR x).2.1 (nfPHR x).2.2) -
-        Real.tan (val x) = -(val (tanKerD ker (nfPHR x).1 (nfPHR x).2.1 (nfPHR x).2.2) -
+      rw [val_neg hf, ← ulp_neg, show -val (ker (nfPHR x).1 (nfPHR x).2.1 (nfPHR x).2.2) -
+        Real.tan (val x) = -(val (ker (nfPHR x).1 (nfPHR x).2.1 (nfPHR x).2.2) -
           -Real.tan (val x)) by ring, abs_neg]
       exact he
   · -- NaN and infinities
@@ -160,6 +165,26 @@ theorem nfCTanG_spec {cw : Binary64 → Binary64 × Binary64 × Binary64}
       have := toNatBits_lt64 x; omega
     rw [hax, c1, c2]
     simp only [hf1, ht, ↓reduceIte]
+
+
+set_option maxRecDepth 10000 in
+/-- **The model is a `tan` within `2^p` ulps** for a `sin` kernel within `E·|sin X|`, from a
+Cody–Waite reduction at least as precise as the kernel asks, `ε ≥ 2^-62`. -/
+theorem nfCTanG_spec {cw : Binary64 → Binary64 × Binary64 × Binary64}
+    {ker : BitVec 32 → Binary64 → Binary64 → Binary64} {ε E : ℝ} {p : ℤ} (hcw : NfCWOK cw ε)
+    (hk : D1KerRel ker ε E) (hε : 1 / 2 ^ 62 ≤ ε) (hE0 : 0 ≤ E) (hE : E ≤ 1 / 4)
+    (hpE : (2 * E * (1 + 2 * E) + 1 / 2 ^ 53 * (1 + 2 * E * (1 + 2 * E)) + 1 / 2 ^ 139) * 2 ^ 53 ≤
+      2 ^ p) (hp : 0 ≤ p) : TanSpec64 (nfCSinG cw (tanKerD ker)) p := by
+  refine nfCTanG_gen (fun {x} hx hlo hhi hS hC => ?_)
+    (fun {i K rh rl x} hi frh frl hh hl hrh0 hr hred hS hC => ?_) hp
+  · obtain ⟨K, hidx, frh, frl, hr, hh, hl, hrh0, hred⟩ :=
+      hcw hx (le_trans (by norm_num) hlo) (hhi.trans (by norm_num))
+    exact tanKerD_red hk hE0 hE hpE (K := K) (cw_idx hidx) frh frl hh hl hrh0 hr hred hS hC
+  · have h1 := abs_nonneg (val rh)
+    have h2 := abs_nonneg (x - K * Real.pi / 128)
+    have h3 := mul_le_mul_of_nonneg_right (le_trans (by norm_num) hε : (1 : ℝ) / 2 ^ 69 ≤ ε) h2
+    exact tanKerD_red hk hE0 hE hpE hi frh frl hh (by linarith only [hl, h1]) hrh0 hr
+      (by linarith only [hred, h3]) hS hC
 
 /-- The function: the program `nfCFn` with the quotient kernel, printed once as the C function
 `tname` around the `sin` kernel `kname`, on the Cody–Waite program `cw` (`nfCWIR` or `nfCW5IR`). -/

@@ -7,10 +7,6 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
 | libm `tan` | 78.7 / 22.3 | 78.5 / 21.7 | 78.6 / 21.7 | 78.6 / 21.7 |
-| `mathri_tan_cr` | 130 / 71.3<br>(229 / 123) | 334 / 336<br>(470 / 471) | 335 / 337<br>(470 / 471) | 347 / 349<br>(481 / 482) |
-| `mathri_tan_cr_x2` | 182 / 66.2<br>(298 / 116) | 442 / 230<br>(651 / 330) | 444 / 229<br>(653 / 329) | 449 / 229<br>(653 / 330) |
-| `mathri_tan_cr_x4` | 317 / 65.1<br>(481 / 104) | 730 / 180<br>(1041 / 258) | 729 / 180<br>(1049 / 259) | 737 / 180<br>(1058 / 259) |
-| `mathri_tan_cr_x8` | 546 / 65.9<br>(832 / 100) | 1268 / 158<br>(1829 / 228) | 1280 / 158<br>(1847 / 229) | 1280 / 158<br>(1859 / 230) |
 | `mathri_tan_p0` | 76.8 / 28.9<br>(153 / 40.9) | 158 / 165<br>(233 / 236) | 160 / 165<br>(233 / 236) | 159 / 165<br>(233 / 236) |
 | `mathri_tan_p0_x2` | 93.8 / 22.7<br>(181 / 44.5) | 182 / 93.6<br>(246 / 125) | 182 / 92.5<br>(245 / 125) | 182 / 93.2<br>(245 / 125) |
 | `mathri_tan_p0_x4` | 146 / 21.5<br>(233 / 40.2) | 242 / 57.0<br>(321 / 77.3) | 242 / 57.2<br>(322 / 77.5) | 245 / 58.0<br>(321 / 77.2) |
@@ -88,8 +84,6 @@ On an AMD Zen 5 (x86-64, AVX-512), with `tests/bench_table.c` built with `-DMATH
 
 | Function | RN | RD | RZ |
 |---|---|---|---|
-| `mathri_tan_cr` | 27.8 / 19.5 | 64.6 / 57.8 | 69.7 / 65.9 |
-| `mathri_tan_cr_x8` | 124.4 / 14.2 | 330.6 / 39.7 | 331.9 / 40.0 |
 | `mathri_tan_in` | 36.2 / 23.6 | 39.5 / 31.9 | 40.6 / 33.8 |
 | `mathri_tan_in_x8` | 152.7 / 17.7 | 157.5 / 18.3 | 168.7 / 20.2 |
 
@@ -97,7 +91,7 @@ In a directed mode `mathri_tan_cr` runs the interval version alone, on top of th
 
 ## Without FMA
 
-The FMA-free program divides the two parts of the FMA-free correctly rounded kernel of `mathri_sin_cr`, at `k` and `k + 64`. The product `q·ch` is split by clearing bits, as in the FMA-free kernels.
+The FMA-free `mathri_tan_p0` divides the two parts of the FMA-free correctly rounded kernel of `mathri_sin_cr`, at `k` and `k + 64`. The product `q·ch` is split by clearing bits, as in the FMA-free kernels. It reduces as [`mathri_sin_p0` without FMA](sin.md#pn-without-fma) does, by Cody–Waite below 64 (`Mathri.Tan.F64.P0.NoFma.certified`, through `Mathri.Tan.nfCTanG_gen`); the kernel asks `|rl| ≤ 2^-51·|rh| + 2^-76`, which `nfCW_oks` gives there. On 3.2 million inputs per class against MPFR its largest error is 0.667 ulps.
 
 `mathri_tan_p2`, `p10` and `p27` have their own programs ([`Mathri/Tan/F64/NoFma/FnCW.lean`](../Mathri/Tan/F64/NoFma/FnCW.lean), theorems `Mathri.Tan.F64.P2.NoFma.certified` and so on): the reductions of [`mathri_sin_pN` without FMA](sin.md#pn-without-fma) and one division of two `sin` kernels without FMA at `k` and `k + 64`, as with FMA. `p2` divides the faithful kernel of `mathri_sin_p0` (`sin_nf_kernel`, within 23·2<sup>-57</sup> = 1.44·2<sup>-53</sup> relative, `nfKer_rel`): `RN(s/c)` is within (2·1.44 + 1)·2<sup>-53</sup>, under 4 ulps. `p10` and `p27` divide `d3nKer` and `d5nKer` of `mathri_sin_p9` and `p26`. On 3.2 million inputs per class against MPFR the largest errors are 1.93, 29.8 and 1.3·2<sup>22</sup> ulps. On an AMD Zen 5, measured as in [sin.md](sin.md#pn-without-fma), in ns, latency / throughput:
 
@@ -109,8 +103,13 @@ The FMA-free program divides the two parts of the FMA-free correctly rounded ker
 | `mathri_tan_p10_x8` | 25.3 / 1.63 | 24.8 / 1.78 |
 | `mathri_tan_p2` | 12.3 / 3.74 | 12.8 / 5.17 |
 | `mathri_tan_p2_x8` | 31.4 / 2.59 | 29.9 / 2.43 |
-| `mathri_tan_p0` | 17.3 / 8.44 | 27.0 / 14.6 |
-| `mathri_tan_p0_x8` | 38.8 / 3.41 | 55.0 / 5.30 |
+
+`p0` and `cr` without FMA, before and now, measured as in [sin.md](sin.md#pn-without-fma) (with FMA in that session: `p0` 19.9 / 11.9, `cr` 37.3 / 30.4):
+
+| Function | without FMA, before | without FMA, now |
+|---|---|---|
+| `mathri_tan_p0` | 31.8 / 17.8* | 18.4 / 8.30* |
+| `mathri_tan_p0_x8` | 74.5 / 7.70 | 35.0 / 2.86* |
 
 The quotient of `mathri_tan_p0` is within only 2<sup>-56</sup>, too loose for a useful Ziv test. `mathri_tan_cr` and `mathri_tan_in` without FMA therefore run another fast path, as precise as the one with FMA ([`Mathri/Tan/F64/CR/NoFma.lean`](../Mathri/Tan/F64/CR/NoFma.lean), [`Mathri/Tan/F64/IN/NoFma.lean`](../Mathri/Tan/F64/IN/NoFma.lean)):
 
