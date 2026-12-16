@@ -986,6 +986,7 @@ MATHRI_IMPL mathri_f64x8 mathri_impl_sinh_p0_x8(mathri_f64x8 x) {
 /* The public names that run it. */
 MATHRI_THUNK64(sinh, p0, sinh_p0)
 MATHRI_THUNK64(sinh, p1, sinh_p0)
+#if !MATHRI_FMA
 MATHRI_THUNK64(sinh, p2, sinh_p0)
 MATHRI_THUNK64(sinh, p3, sinh_p0)
 MATHRI_THUNK64(sinh, p4, sinh_p0)
@@ -1036,3 +1037,4 @@ MATHRI_THUNK64(sinh, p48, sinh_p0)
 MATHRI_THUNK64(sinh, p49, sinh_p0)
 MATHRI_THUNK64(sinh, p50, sinh_p0)
 MATHRI_THUNK64(sinh, p51, sinh_p0)
+#endif

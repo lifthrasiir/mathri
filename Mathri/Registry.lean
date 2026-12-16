@@ -131,6 +131,7 @@ public import Mathri.Sinh.F32.P2.GenSinh
 public import Mathri.Sinh.F32.P2.GenCosh
 public import Mathri.Sinh.F32.P3.GenTanh
 public import Mathri.Sinh.F64.Inst
+public import Mathri.Sinh.F64.P2.Inst
 public import Mathri.Sinh.F64.P0.GenTanh
 public import Mathri.Sinh.F64.CR.Inst
 public import Mathri.Sinh.Promise
@@ -552,15 +553,21 @@ def pown : Fam where
 
 def sinh : Fam where
   F := Sinh.sinh
-  ladder := [mem Sinh.ofSinh NoFma.forSinhP0 Sinh.F64.Inst.sinh_p0, mem Sinh.ofSinhCR NoFma.forSinhCR Sinh.F64.CR.Inst.sinh_cr]
+  ladder := [sole Sinh.ofSinh Sinh.F64.P2.Inst.sinh_p2,
+    mem Sinh.ofSinh NoFma.forSinhP0 Sinh.F64.Inst.sinh_p0,
+    mem Sinh.ofSinhCR NoFma.forSinhCR Sinh.F64.CR.Inst.sinh_cr]
 
 def cosh : Fam where
   F := Sinh.cosh
-  ladder := [mem Sinh.ofCosh NoFma.forCoshP0 Sinh.F64.Inst.cosh_p0, mem Sinh.ofCoshCR NoFma.forCoshCR Sinh.F64.CR.Inst.cosh_cr]
+  ladder := [sole Sinh.ofCosh Sinh.F64.P2.Inst.cosh_p2,
+    mem Sinh.ofCosh NoFma.forCoshP0 Sinh.F64.Inst.cosh_p0,
+    mem Sinh.ofCoshCR NoFma.forCoshCR Sinh.F64.CR.Inst.cosh_cr]
 
 def tanh : Fam where
   F := Sinh.tanh
-  ladder := [mem Sinh.ofTanh NoFma.forTanhP0 Sinh.F64.P0.GenTanh.tanh_p0, mem Sinh.ofTanhCR NoFma.forTanhCR Sinh.F64.CR.Inst.tanh_cr]
+  ladder := [sole Sinh.ofTanh Sinh.F64.P2.Inst.tanh_p2,
+    mem Sinh.ofTanh NoFma.forTanhP0 Sinh.F64.P0.GenTanh.tanh_p0,
+    mem Sinh.ofTanhCR NoFma.forTanhCR Sinh.F64.CR.Inst.tanh_cr]
 
 def asinh : Fam where
   F := Asinh.asinh

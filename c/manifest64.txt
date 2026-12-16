@@ -59,10 +59,13 @@ mathri_acos_p10 10 any
 mathri_acos_p2 2 any
 mathri_acos_p0 0 any
 mathri_acos_cr cr any
+mathri_sinh_p2 2 fma
 mathri_sinh_p0 0 any
 mathri_sinh_cr cr any
+mathri_cosh_p2 2 fma
 mathri_cosh_p0 0 any
 mathri_cosh_cr cr any
+mathri_tanh_p2 2 fma
 mathri_tanh_p0 0 any
 mathri_tanh_cr cr any
 mathri_asinh_p0 0 fma
