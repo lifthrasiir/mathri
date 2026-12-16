@@ -10,7 +10,7 @@ module
 
 public import Mathri.Log2.F64.P26.NoFma.Fn
 public import Mathri.Log2.F64.P26.NoFma.Kernel
-public import Mathri.Log2.F64.PnCore
+public import Mathri.Log2.F64.NoFma.PnInst
 import Mathri.Log2.F64.P26.NoFma.Err
 import Mathri.Log2.F64.Red
 import Mathri.Log2.F64.Spec
@@ -22,16 +22,6 @@ namespace Mathri.Log2
 open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
 set_option exponentiation.threshold 2000
-
-/-- An instance's obligations hold for any program of its polynomial with the same coefficients. -/
-theorem LR64Inst.ofQc {b2 : Bool} {P : LR64Words} {Q : LRQ} {c c0 φ : ℚ} {p : ℕ}
-    (hI : LR64Inst b2 P Q c c0 φ p) (Q' : LRQ) (h : Q'.Qc = Q.Qc) : LR64Inst b2 P Q' c c0 φ p where
-  dec := hI.dec
-  base := hI.base
-  tab := hI.tab
-  φb := hI.φb
-  poly := by rw [h]; exact hI.poly
-  acc := hI.acc
 
 /-- The fast path, through `a`. -/
 private theorem lr64nFast_eq (P : LR64Words) (Q : LRQ) (x : Binary64) :

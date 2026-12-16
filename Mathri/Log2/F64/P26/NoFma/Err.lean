@@ -1,6 +1,6 @@
 /-
 The error of the FMA-free binary64 `log2_p26` and `log_p26` kernels
-(`Mathri.Log2.F64.P26.NoFma.Fn`) on real numbers, with `u = 2^-53`: every rounding within `u·|v| + η`
+(`Mathri.Log2.F64.P26.NoFma.Fn`) on real numbers, by `lrn_assemble`, with `u = 2^-53`: every rounding within `u·|v| + η`
 of its argument `v`.
 
 With `Y = log_b x = k·Lb + λ + log(1 + w*)/L` as in `Mathri.Log2.F64.PnErr`, the kernel computes,
@@ -9,100 +9,19 @@ each product rounded before its sum,
     w = RN(RN(z·R) - 1),  w2 = RN(w·w),  q ≈ Q(w),  s = RN(RN(k·C) + T),
     a = RN(RN(w·C0) + s),  m = RN(w2·q),  y = RN(m + a)
 
-* `lrn_assemble`: `y - Y` from the error of each step;
 * `lrn_one_real`, `lrn_far_real`, `lrn_k_real`: the three cases of `Mathri.Log2.F64.PnCore`, each
   within `2^12·u·|Y| + 1.51·φ·L·|Y| + 16η`. Off `1` the rounding of `z·R` costs up to `u`, against
   `|Y| ≥ 1/386`: about `1.7·10^3·u·|Y|`.
 -/
 module
 
-public import Mathri.Log2.F64.PnErr
+public import Mathri.Log2.F64.NoFma.PnErr
 
 @[expose] public section
 
 namespace Mathri.Log2
 
 set_option exponentiation.threshold 2000
-
-set_option maxHeartbeats 1000000 in
-/-- **The assembly**: `y` against `Y`, from the errors of each step. -/
-theorem lrn_assemble {η L Y k C Lb T lam ws w s a w2 q Q C0 m y φ εC Es ET Ew Ea : ℝ}
-    (hη0 : 0 ≤ η) (hL : 69 / 100 ≤ L)
-    (hY : Y = k * Lb + lam + Real.log (1 + ws) / L)
-    (hw : |w - ws| ≤ Ew) (hwW : |w| ≤ 1 / 255) (hwsW : |ws| ≤ 1 / 255)
-    (hT : |T - lam| ≤ ET) (hs : |s - (k * C + T)| ≤ Es) (hC : |k * (C - Lb)| ≤ εC)
-    (hw2 : |w2 - w * w| ≤ 1 / 2 ^ 53 * |w * w| + η)
-    (hq : |q - Q| ≤ 4 / 2 ^ 53) (hQ : |Q| ≤ 1)
-    (ha : |a - (w * C0 + s)| ≤ Ea)
-    (hm : |m - w2 * q| ≤ 1 / 2 ^ 53 * |w2 * q| + η)
-    (hy : |y - (m + a)| ≤ 1 / 2 ^ 53 * |m + a| + η)
-    (hP : |w * (C0 + w * Q) - Real.log (1 + w) / L| ≤ φ * |w|) :
-    |y - Y| ≤ (1 + 1 / 2 ^ 53) * (εC + ET + Es + Ea + φ * |w| + 3 / 2 * Ew +
-      7 / 2 ^ 53 * (w * w) + 4 * η) + 1 / 2 ^ 53 * |Y| + η := by
-  have hL0 : 0 < L := by linarith only [hL]
-  have hww0 : 0 ≤ w * w := mul_self_nonneg w
-  rw [abs_of_nonneg hww0] at hw2
-  -- `log(1 + w) - log(1 + w*)`
-  have hl := log_one_add_sub hwW hwsW (by norm_num : (1 : ℝ) / 255 < 1)
-  have hEw : |Real.log (1 + w) / L - Real.log (1 + ws) / L| ≤ 3 / 2 * Ew := by
-    rw [← sub_div, abs_div, abs_of_pos hL0, div_le_iff₀ hL0]
-    have hEw0 : 0 ≤ Ew := (abs_nonneg _).trans hw
-    have e : |w - ws| / (1 - 1 / 255) = 255 / 254 * |w - ws| := by ring
-    have h1 : 255 / 254 * Ew ≤ 3 / 2 * Ew * L := by nlinarith only [hEw0, hL]
-    linarith only [hl, e, hw, h1]
-  -- `V = w·C0 + k·C + T + w²·Q` against `Y`
-  have hV : |w * C0 + (k * C + T) + w * w * Q - Y| ≤ εC + ET + φ * |w| + 3 / 2 * Ew := by
-    have e : w * C0 + (k * C + T) + w * w * Q - Y = k * (C - Lb) + (T - lam) +
-        (w * (C0 + w * Q) - Real.log (1 + w) / L) +
-        (Real.log (1 + w) / L - Real.log (1 + ws) / L) := by rw [hY]; ring
-    rw [e]
-    have a2 := abs_add_le (k * (C - Lb) + (T - lam) + (w * (C0 + w * Q) - Real.log (1 + w) / L))
-      (Real.log (1 + w) / L - Real.log (1 + ws) / L)
-    have a3 := abs_add_le (k * (C - Lb) + (T - lam)) (w * (C0 + w * Q) - Real.log (1 + w) / L)
-    have a4 := abs_add_le (k * (C - Lb)) (T - lam)
-    linarith only [a2, a3, a4, hC, hT, hP, hEw]
-  -- `m - w²·Q`
-  have hqb : |q| ≤ 1 + 4 / 2 ^ 53 := by
-    have := abs_sub_abs_le_abs_sub q Q; linarith only [this, hq, hQ]
-  have hw2b : |w2| ≤ w * w + w * w / 2 ^ 53 + η := by
-    have := abs_sub_abs_le_abs_sub w2 (w * w)
-    rw [abs_of_nonneg hww0] at this; linarith only [this, hw2]
-  have hw2q : |w2 * q| ≤ (w * w + w * w / 2 ^ 53 + η) * (1 + 4 / 2 ^ 53) := by
-    rw [abs_mul]; exact mul_le_mul hw2b hqb (abs_nonneg _) (by positivity)
-  have hE6 : |w2 * q - w * w * Q| ≤ (w * w / 2 ^ 53 + η) * (1 + 4 / 2 ^ 53) + 4 / 2 ^ 53 * (w * w) := by
-    have e : w2 * q - w * w * Q = (w2 - w * w) * q + w * w * (q - Q) := by ring
-    rw [e]
-    refine (abs_add_le _ _).trans ?_
-    rw [abs_mul, abs_mul, abs_of_nonneg hww0]
-    have h1 : |w2 - w * w| * |q| ≤ (w * w / 2 ^ 53 + η) * (1 + 4 / 2 ^ 53) :=
-      mul_le_mul (by linarith only [hw2]) hqb (abs_nonneg _) (by positivity)
-    have h2 : w * w * |q - Q| ≤ w * w * (4 / 2 ^ 53) := mul_le_mul_of_nonneg_left hq hww0
-    linarith only [h1, h2]
-  have hmQ : |m - w * w * Q| ≤ 7 / 2 ^ 53 * (w * w) + 4 * η := by
-    have e : m - w * w * Q = (m - w2 * q) + (w2 * q - w * w * Q) := by ring
-    rw [e]
-    have a1 := abs_add_le (m - w2 * q) (w2 * q - w * w * Q)
-    have h1 := mul_le_mul_of_nonneg_left hw2q (by norm_num : (0 : ℝ) ≤ 1 / 2 ^ 53)
-    linarith only [a1, hm, hE6, h1, hww0, hη0]
-  -- `m + a - Y`
-  have hD : |m + a - Y| ≤ εC + ET + Es + Ea + φ * |w| + 3 / 2 * Ew + 7 / 2 ^ 53 * (w * w) +
-      4 * η := by
-    have e : m + a - Y = (m - w * w * Q) + (a - (w * C0 + s)) + (s - (k * C + T)) +
-        (w * C0 + (k * C + T) + w * w * Q - Y) := by ring
-    rw [e]
-    have b1 := abs_add_le ((m - w * w * Q) + (a - (w * C0 + s)) + (s - (k * C + T)))
-      (w * C0 + (k * C + T) + w * w * Q - Y)
-    have b2 := abs_add_le ((m - w * w * Q) + (a - (w * C0 + s))) (s - (k * C + T))
-    have b3 := abs_add_le (m - w * w * Q) (a - (w * C0 + s))
-    linarith only [b1, b2, b3, hmQ, ha, hs, hV]
-  have hma : |m + a| ≤ |Y| + (εC + ET + Es + Ea + φ * |w| + 3 / 2 * Ew + 7 / 2 ^ 53 * (w * w) +
-      4 * η) := by
-    have := abs_sub_abs_le_abs_sub (m + a) Y; linarith only [this, hD]
-  have h1 := mul_le_mul_of_nonneg_left hma (by norm_num : (0 : ℝ) ≤ 1 / 2 ^ 53)
-  have e : y - Y = (y - (m + a)) + (m + a - Y) := by ring
-  rw [e]
-  have := abs_add_le (y - (m + a)) (m + a - Y)
-  linarith only [this, hy, hD, h1]
 
 /-- `|w·C0| ≤ (3/2)·|w|`. -/
 private theorem abs_mul_c0 {w C0 : ℝ} (hC0 : |C0| ≤ 3 / 2) : |w * C0| ≤ 3 / 2 * |w| := by
@@ -141,7 +60,8 @@ theorem lrn_one_real {η L Y w s a w2 q Q C0 m y φ : ℝ}
     have := mul_le_mul_of_nonneg_left hwG hφ0; linarith only [this]
   have hφLG : 0 ≤ φ * (L * |Y|) := mul_nonneg hφ0 (mul_nonneg hL0.le hG0)
   have hφw : 0 ≤ φ * |w| := mul_nonneg hφ0 hw0
-  linarith only [h, h1, hww, hwG, hLG, hφLG, hφw, hG0, hw0, hη0]
+  have hE := ew_div (Ew := 0) le_rfl hL
+  linarith only [h, h1, hE, hww, hwG, hLG, hφLG, hφw, hG0, hw0, hη0]
 
 /-- **Off `1`, `k = 0`**: `s = T`, and `|log z| = L·|Y| ≥ 1/386` with `|w*| ≤ 1/256`. -/
 theorem lrn_far_real {η L Y T lam ws w s a w2 q Q C0 m y φ : ℝ}
@@ -210,7 +130,8 @@ theorem lrn_far_real {η L Y T lam ws w s a w2 q Q C0 m y φ : ℝ}
     rw [← abs_mul_abs_self w]; exact mul_le_mul_of_nonneg_right hwW hw0
   have hφLG : 0 ≤ φ * (L * |Y|) := mul_nonneg hφ0 (mul_nonneg hL0.le hG0)
   have hφw : 0 ≤ φ * |w| := mul_nonneg hφ0 hw0
-  linarith only [h, h1, h73, hww, hwY, hTb, h94, hG1, hφLG, hφw, hG0, hw0, hη0]
+  have hE := ew_div (Ew := 3 / 2 ^ 53) (by norm_num) hL
+  linarith only [h, h1, hE, h73, hww, hwY, hTb, h94, hG1, hφLG, hφw, hG0, hw0, hη0]
 
 /-- **`k ≠ 0`**: `|Y| ≥ 0.26·|k|`, `|T| ≤ 0.52`, `|C - Lb| ≤ 2^-55`. -/
 theorem lrn_k_real {η L Y k C Lb T lam ws w s a w2 q Q C0 m y φ : ℝ}
@@ -271,6 +192,7 @@ theorem lrn_k_real {η L Y k C Lb T lam ws w s a w2 q Q C0 m y φ : ℝ}
     rw [← abs_mul_abs_self w]; exact mul_le_mul_of_nonneg_right hwW hw0
   have hφLG : 0 ≤ φ * (L * |Y|) := mul_nonneg hφ0 (mul_nonneg hL0.le hG0)
   have hφw : 0 ≤ φ * |w| := mul_nonneg hφ0 hw0
-  linarith only [h, h1, h94, hww, hwY, hTb, hG1, hφLG, hφw, hG0, hw0, hη0]
+  have hE := ew_div (Ew := 3 / 2 ^ 53) (by norm_num) hL
+  linarith only [h, h1, hE, h94, hww, hwY, hTb, hG1, hφLG, hφw, hG0, hw0, hη0]
 
 end Mathri.Log2

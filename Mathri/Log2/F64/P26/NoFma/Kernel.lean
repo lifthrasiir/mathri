@@ -1,12 +1,12 @@
 /-
 The FMA-free polynomial `q` of the binary64 `log2_p26` and `log_p26`
 (`Mathri.Log2.F64.P26.NoFma.Fn`): `q = w·C2 + C1`, the product rounded before its sum, within `1u`
-of `Q(w) = C1 + C2·w` for `|w| ≤ 1/255`, as an `LRQ` (`lrq2n`) with the coefficients of `lrq2`;
-and a product rounded before its sum, in general (`mul_add_two`).
+of `Q(w) = C1 + C2·w` for `|w| ≤ 1/255`, as an `LRQ` (`lrq2n`) with the coefficients of `lrq2`.
 -/
 module
 
 public import Mathri.Log2.F64.P26.Kernel
+public import Mathri.Log2.F64.NoFma.Step
 
 @[expose] public section
 
@@ -15,30 +15,6 @@ namespace Mathri.Log2
 open Mathri.IR Mathri.F64 FloatLib.Floats
 
 set_option exponentiation.threshold 2000
-
-/-- A product rounded before its sum, both below `B ≤ 1500`: within `2u·|a·b| + u·|a·b + c| + 3η`
-of `a·b + c`. -/
-theorem mul_add_two {a b c : Binary64} (fa : Fin64 a) (fb : Fin64 b) (fc : Fin64 c) {B : ℝ}
-    (hB : |val a * val b| ≤ B) (hB' : |val a * val b + val c| ≤ B) (hB1 : B ≤ 1500) :
-    Fin64 (a * b + c) ∧
-      |val (a * b + c) - (val a * val b + val c)| ≤
-        2 / 2 ^ 53 * |val a * val b| + 1 / 2 ^ 53 * |val a * val b + val c| + 3 / 2 ^ 1075 := by
-  obtain ⟨fm, em, -⟩ := mul_step fa fb hB (by linarith only [hB1])
-  have h0 := abs_nonneg (val a * val b)
-  have h1 : |val (a * b) + val c| ≤ |val a * val b + val c| + |val (a * b) - val a * val b| := by
-    have := abs_add_le (val a * val b + val c) (val (a * b) - val a * val b)
-    rwa [show val a * val b + val c + (val (a * b) - val a * val b) = val (a * b) + val c by ring]
-      at this
-  have f := add_fin fm fc (big4096 (by linarith only [h1, em, hB, hB', hB1, h0]))
-  have es := rn64 (val (a * b) + val c)
-  rw [← add_val f] at es
-  refine ⟨f, ?_⟩
-  have e : val (a * b + c) - (val a * val b + val c) =
-      (val (a * b + c) - (val (a * b) + val c)) + (val (a * b) - val a * val b) := by ring
-  rw [e]
-  have h2 := abs_add_le (val (a * b + c) - (val (a * b) + val c)) (val (a * b) - val a * val b)
-  have h3 := mul_le_mul_of_nonneg_left h1 (by norm_num : (0 : ℝ) ≤ 1 / 2 ^ 53)
-  linarith only [es, em, h2, h3, h0]
 
 /-- `q` on `w` (`w2` unused). -/
 def q2nf (c1 c2 : Nat) (w _w2 : Binary64) : Binary64 :=
