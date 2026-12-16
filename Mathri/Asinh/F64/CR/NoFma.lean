@@ -2,8 +2,8 @@
 The FMA-free variants of the binary64 `asinh_cr`, `acosh_cr` and `atanh_cr`
 (`Mathri.Asinh.F64.CR.Inst`): the same programs with `nf`, whose reductions run on Dekker's
 products (`Mathri.F64.fmsN`, `resN`, `fnmaN`) and whose Ziv test is `Mathri.Asinh.asnZiv`
-(`Mathri.Asinh.F64.CR.NoFma.Ziv`), with the same data and under the same axioms. Without FMA the
-faithful `p0` names run these too (a correctly rounded program keeps the promise of `p0`).
+(`Mathri.Asinh.F64.CR.NoFma.Ziv`), with the same data and under the same axioms. The faithful
+`p0` names have their own FMA-free programs (`Mathri.Asinh.F64.P0.NoFma`).
 -/
 module
 

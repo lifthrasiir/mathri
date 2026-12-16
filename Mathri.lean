@@ -97,6 +97,11 @@ public import Mathri.Asinh.F64.IN.Spec
 public import Mathri.Asinh.F64.IN.TMD
 public import Mathri.Asinh.F64.Inst
 public import Mathri.Asinh.F64.Kernel
+public import Mathri.Asinh.F64.P0.NoFma
+public import Mathri.Asinh.F64.P0.NoFma.Core
+public import Mathri.Asinh.F64.P0.NoFma.Fn
+public import Mathri.Asinh.F64.P0.NoFma.Kernel
+public import Mathri.Asinh.F64.P0.NoFma.Spec
 public import Mathri.Asinh.F64.Red
 public import Mathri.Asinh.F64.RedErr
 public import Mathri.Asinh.F64.RedSpec
