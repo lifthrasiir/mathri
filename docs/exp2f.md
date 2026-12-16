@@ -68,7 +68,7 @@ It uses FMA; without it, `mathri_exp2f_p1` runs the FMA-free `p0` ([Without FMA]
 
 The bound is `125`, not `126`: then `k ≥ -125`, and `p ≥ 1/2` makes `p·2^k` a normal number for any kernel within `2^-8` of `2^r` (`e2pFastL_spec` in `Mathri/Exp2/F32/PnRed.lean`), where `p1` needs `p ≥ 1` at `k = -126`. Both kernels keep the constant term `1`, so `2^0 = 1` exactly, and are a relative minimax fit by [`tools/synth_expf32_pn.py`](../tools/synth_expf32_pn.py), which also writes their certificates (`Mathri/Exp2/F32/P6/Cert.lean`, `Mathri/Exp2/F32/P16/Cert.lean`, against Horner's error bound with coefficients up to 2, `Mathri.Exp2.e2pKL_rel`): degree 4 is within 58.86·2<sup>-24</sup> of 2<sup>r</sup> on `|r| ≤ 1/2` (49.05 on a grid; the margin keeps `interval` fast), degree 2 within 39530·2<sup>-24</sup> (32942). So the fast paths are within 58.9 and 39531 ulp of 2<sup>x</sup>: `p6` and `p16` (`Mathri.Exp2.e2pLFn_spec`). The exhaustive test finds at most 43.0 and 27524 ulp. Degree 3 would be `p11` (1345 ulp exhaustively) and was not clearly faster than degree 4.
 
-Estrin's scheme gives degree 4 one FMA of latency less but one operation more, and lower SPMD throughput on the M4. Outside round-to-nearest both return `mathri_exp2f_p0`, as `mathri_exp2f_p1` does ([Directed rounding modes](#directed-rounding-modes)). They use FMA, and have no FMA-free variant: without `MATHRI_FMA` they are not compiled.
+Estrin's scheme gives degree 4 one FMA of latency less but one operation more, and lower SPMD throughput on the M4. Outside round-to-nearest both return `mathri_exp2f_p0`, as `mathri_exp2f_p1` does ([Directed rounding modes](#directed-rounding-modes)). They use FMA; without it they run the programs of [`p6` and `p16` without FMA](#p6-and-p16-without-fma).
 
 ## Correct rounding
 
@@ -160,3 +160,26 @@ On an AMD Zen 5 (Ryzen 7 9700X, GCC 15 `-O2 -march=native`, `tests/bench_table.c
 | libm `exp2f` | 25.4 / 7.0 | 26.3 / 7.1 |
 
 Without FMA `mathri_exp2f_p1` was not compiled before; it now runs this `p0`.
+
+### `p6` and `p16` without FMA
+
+Without FMA, `mathri_exp2f_p6` and `mathri_exp2f_p16` keep the fast path and degrees of [`p6` and `p16`](#p6-and-p16-in-binary32) and replace each FMA of Horner's scheme by a rounded product and a rounded sum (`hornerNF` and `e2pKN` in `Mathri/Exp2/F32/NoFma/PnPoly.lean`; `Mathri.Exp2.F32.P6.NoFma.certified`, `Mathri.Exp2.F32.P16.NoFma.certified`); the reduction and the scaling have no FMA already. `hornerNE` bounds the error of the extra roundings on `|r| ≤ 1/2` with coefficients up to 2, and `tools/synth_expf32_pn.py --nofma` fits against that bound and writes the certificates (`Mathri/Exp2/F32/P6/NoFma/Cert.lean`, `Mathri/Exp2/F32/P16/NoFma/Cert.lean`): degree 4 is within 59.46·2<sup>-24</sup> of 2<sup>r</sup> (49.55 on the grid), degree 2 within 39531·2<sup>-24</sup>. So the fast paths are within 59.5 and 39531 ulp of 2<sup>x</sup> (`Mathri.Exp2.e2pLFn_spec`, generic in the kernel). The exhaustive test finds at most 43.0 and 27524 ulp, with the SPMD versions identical lane by lane.
+
+Outside round-to-nearest they return the FMA-free `mathri_exp2f_p0`, as the programs with FMA return theirs (`MATHRI_RM_ALT`, `Mathri.Registry.altModes32NoFma`). The RD column below was measured before that fallback, with the rounding-mode guard, which runs the program again in round-to-nearest.
+
+On the Zen 5 of [Without FMA](#without-fma) (the minimum of four alternating runs), latency / throughput in ns:
+
+| Function | RN | RD |
+|---|---|---|
+| `mathri_exp2f_p16` without FMA | 5.3 / 1.1* | 14.9 / 16.4 |
+| `mathri_exp2f_p16_x16` without FMA | 10.3 / 0.14 | 22.3* / 1.0 |
+| `mathri_exp2f_p6` without FMA | 7.7 / 1.4 | 14.6 / 14.9* |
+| `mathri_exp2f_p6_x16` without FMA | 12.6 / 0.14 | 24.5 / 1.0 |
+| `mathri_exp2f_p0` without FMA | 6.9 / 1.5* | 8.8 / 2.2* |
+| `mathri_exp2f_p0_x16` without FMA | 23.9 / 0.85* | 25.3 / 0.80* |
+| `mathri_exp2f_p16` with FMA | 4.3 / 1.3 | 10.2 / 2.6 |
+| `mathri_exp2f_p16_x16` with FMA | 9.0 / 0.13 | 30.6 / 1.1 |
+| `mathri_exp2f_p6` with FMA | 5.9 / 1.3 | 10.2 / 2.6 |
+| `mathri_exp2f_p6_x16` with FMA | 10.5 / 0.13 | 29.9 / 1.0 |
+
+In scalar code the FMA-free `p0` is faster than the FMA-free `p6` in both modes, and its error is smaller, so `mathri_exp2f_p6` runs `p0` there and the degree-4 program only in its SPMD versions, where it is several times faster than `p0`. In scalar code the degree-2 program is faster than `p0` in round-to-nearest, and outside it runs `p0`; `mathri_exp2f_p16` runs it, in scalar code and SPMD.

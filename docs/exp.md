@@ -69,7 +69,7 @@ It uses FMA; without it, `mathri_exp_p1` runs the variant of [Without FMA](#with
 
 `INV`, `L2H` and the table are `p1`'s, `C3` the binary64 value nearest to `1/6`. Without `L2L`, `z` is `x - n·L2H` exactly, within `259072·7·2^-66 ≈ 2^-45.3` of `x - n·log 2/256`. `C2` is the binary64 value nearest to `1/2 + b·h²/24`, `b = 0.828` (near `2(√2 - 1)`) and `h = 0.0013541` the bound on `|z|` ([`tools/synth_exp_p9.py`](../tools/synth_exp_p9.py)): it moves the `z⁴/24` that the cubic leaves out onto `z²`, and on `|z| ≤ h`, `|z⁴ - b·h²·z²| ≤ 0.172·h⁴` (`efP9_quart`), so the polynomial is within `2^-45.2` of `e^z - 1` instead of Taylor's `2^-42.7`. `p = z·q` is within `480·2^-53` of `e^zt - 1` (`efP9Q_round`), and `exp2_p1`'s last step, for that bound, gives under 482 ulp (`p9Fin`, `efP9Fast_spec`): `p9`. The random tests (4·10<sup>8</sup> inputs) find at most 427 ulp; with Taylor's `C2` it would be 1471 ulp (`p11`), and with `p1`'s two-step reduction 217 ulp (`p8`), for one more FMA on the critical path.
 
-It uses FMA; without it, `mathri_exp_p9` is served as described in [Without FMA](#without-fma).
+It uses FMA; without it, `mathri_exp_p9` runs the FMA-free `p1` ([Without FMA](#without-fma)).
 
 ## Correct rounding
 
@@ -143,4 +143,4 @@ On an AMD Zen 5 (as in [exp2.md](exp2.md#without-fma)), latency / throughput in 
 | `mathri_exp_p0` | 15.4 / 5.1 | 13.3 / 6.1* |
 | libm `exp` | 30.5 / 9.2 | |
 
-An asterisk marks a cell whose two best runs differ by more than 15%. Before, `mathri_exp_p1` without FMA ran `p0` (14.8 / 5.2). Without FMA, `mathri_exp_p9` runs this `p1` (see below).
+An asterisk marks a cell whose two best runs differ by more than 15%. Before, `mathri_exp_p1` without FMA ran `p0` (14.8 / 5.2). Without FMA, `mathri_exp_p9` runs this `p1`: an FMA-free `p9` (the one-step reduction with `L2H` and `L2L`, the cubic without FMA) was 5–10% faster than the FMA-free `p1` in a C prototype on the same machine (8.3–9.2 against 8.4–10.0 ns latency, the same throughput), and `p1` is 8.2 / 1.4 here against 6.0 / 1.2 for `mathri_exp_p9` with FMA, and 14.7 / 0.69 against 14.1 / 0.60 for the `_x8` versions: too little for a second program.
