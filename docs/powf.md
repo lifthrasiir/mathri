@@ -80,25 +80,17 @@ Zen 5 (same machine and flags as below, `-DMATHRI_NO_FMA`), latency / throughput
 | `mathri_powf_p9_x4` / `_x8` / `_x16` | 28.9 / 2.6, 33.2 / 1.55, 39.0 / 1.34 | 38.7 / 5.3, 43.0 / 3.0, 49.6 / 2.1 | 18.6 / 2.4, 22.1 / 1.26, 28.2 / 1.12 |
 | `mathri_powf_p14` | 19.8 / 4.7 | 27.8 / 8.8 | 16.2 / 3.3 |
 | `mathri_powf_p14_x4` / `_x8` / `_x16` | 21.5 / 1.56, 23.3 / 0.78, 24.6 / 0.44 | 38.7 / 5.3, 43.0 / 3.0, 49.6 / 2.1 | 18.2 / 1.2, 20.0 / 0.64, 21.2 / 0.41 |
-| `mathri_pownf_p9` | 17.3 / 5.4 | 20.8 / 7.1 | 10.8 / 3.7 |
-| `mathri_pownf_p9_x4` / `_x8` / `_x16` | 32.9 / 4.3, 39.3 / 3.2, 53.8 / 2.9 | 35.8 / 4.1, 40.3 / 2.4, 48.7 / 2.1 | 24.7 / 3.9, 34.6 / 3.5, 59.0 / 3.5 |
-| `mathri_pownf_p14` | 15.2 / 4.7 | 20.8 / 7.1 | 11.6 / 3.7 |
-| `mathri_pownf_p14_x4` / `_x8` / `_x16` | 25.7 / 3.5, 31.6 / 2.8, 43.1 / 2.4 | 35.8 / 4.1, 40.3 / 2.4, 48.7 / 2.1 | 24.2 / 3.7, 30.1 / 3.1, 43.5 / 2.5 |
+| `mathri_pownf_p9` | 16.1 / 5.0 | 20.2 / 6.8 | 9.9 / 3.2 |
+| `mathri_pownf_p9_x4` / `_x8` / `_x16` | 30.0 / 2.9, 33.1 / 1.79, 38.5 / 1.48 | 32.7 / 3.9, 36.9 / 2.25, 47.0 / 1.99 | 19.4 / 1.77, 23.5 / 1.50, 27.6 / 1.23 |
+| `mathri_pownf_p14` | 13.9 / 4.2 | 20.2 / 6.8 | 10.2 / 3.1 |
+| `mathri_pownf_p14_x4` / `_x8` / `_x16` | 21.0 / 1.62, 23.0 / 0.85, 25.0 / 0.68 | 32.7 / 3.9, 36.9 / 2.25, 47.0 / 1.99 | 17.2 / 1.24, 19.3 / 0.74, 21.2 / 0.63 |
 | `mathri_powrf_p9` | 22.5 / 6.0 | 25.6 / 7.5 | 15.5 / 3.4 |
 | `mathri_powrf_p9_x4` / `_x8` / `_x16` | 28.6 / 2.6, 32.9 / 1.54, 39.1 / 1.36 | 38.8 / 5.2, 41.0 / 2.8, 50.8 / 2.2 | 19.9 / 1.7, 24.1 / 1.26, 32.0 / 1.33 |
 | `mathri_powrf_p14` | 19.8 / 4.7 | 25.6 / 7.5 | 16.3 / 3.3 |
 | `mathri_powrf_p14_x4` / `_x8` / `_x16` | 21.8 / 1.58, 23.9 / 0.80, 25.2 / 0.44 | 38.8 / 5.2, 41.0 / 2.8, 50.8 / 2.2 | 18.4 / 1.66, 20.6 / 1.02, 22.0 / 0.63 |
 | libm `powf` | 81 / 68 | | |
 
-The SPMD `pownf` of the fast path is slower than that of p0 on 16 lanes, with FMA too: it converts the vector of `int64_t`. Without FMA, in one build (the minimum of four runs):
-
-| | `_x4` | `_x8` | `_x16` |
-|---|---|---|---|
-| `mathri_pownf_p0` | 32.4 / 3.79 | 36.9 / 2.15 | 45.8 / 1.99 |
-| `mathri_pownf_p9` | 30.3 / 3.77 | 36.0 / 2.81 | 50.4 / 2.70 |
-| `mathri_pownf_p14` | 24.0 / 3.34 | 28.9 / 2.63 | 40.7 / 2.24 |
-
-p0 matches p9 on 4 lanes and is faster on 8 and 16 (throughput 23% and 26%; latency 9% on 16), so the SPMD versions of the FMA-free `pownf_p9` run p0. p14 has the shorter latency at every width and the better throughput on 4 lanes, and keeps its own SPMD versions, although p0 has 18% and 11% more throughput on 8 and 16.
+The `pownf` rows are from after `n = 0` joined the fast path (f84be32b), in one build each: the minimum of 14 runs without FMA and of 4 with FMA. Before that, one lane in nine of the bench took the slow path, and the SPMD versions ran almost every call lane by lane. Now p9 and p14 beat p0 at every width without FMA, so each runs its own program in its SPMD versions.
 
 `pownf` is the only function of a float and a `long long` (`IR.Fn2N`, `Kind.f32n`). Its body reads `n` as a 64-bit word, which the C function copies from its `long long` parameter. Its SPMD versions take `n` as `mathri_i64xL`, the vector of `L` `int64_t`, whatever the lanes of the float.
 
