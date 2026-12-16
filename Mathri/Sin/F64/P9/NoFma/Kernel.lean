@@ -20,9 +20,9 @@ import Mathri.Sin.F64.NoFma.Kernel
 
 @[expose] public section
 
-namespace Mathri.Pi
+namespace Mathri.Sin
 
-open Mathri.Sin Mathri.IR Mathri.F64 FloatLib.Floats
+open Mathri.IR Mathri.F64 FloatLib.Floats
 
 set_option maxHeartbeats 2000000 in
 /-- The rounding and approximation error of the `p = 9` kernel without FMA, on real numbers. -/
@@ -243,4 +243,4 @@ theorem d3nKerIR_eval (ws : List (BitVec 64)) : D1KerIR (d3nKerIR ws) (d3nKer ws
   intro Γ i rh rl ρ
   simp only [d3nKerIR, Exp.evalP, Env.get, d3nKer, d3nKS]
 
-end Mathri.Pi
+end Mathri.Sin

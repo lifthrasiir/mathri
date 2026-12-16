@@ -701,13 +701,10 @@ public import Mathri.Pi.F64.IN.Promise
 public import Mathri.Pi.F64.IN.Spec
 public import Mathri.Pi.F64.IN.TMD
 public import Mathri.Pi.F64.IN.Tiny
-public import Mathri.Pi.F64.P2.NoFma.Kernel
 public import Mathri.Pi.F64.Fn
 public import Mathri.Pi.F64.Inst
 public import Mathri.Pi.F64.NoFma
 public import Mathri.Pi.F64.NoFma.Inst
-public import Mathri.Pi.F64.NoFma.KernelP26
-public import Mathri.Pi.F64.NoFma.KernelP9
 public import Mathri.Pi.F64.NoFma.Red
 public import Mathri.Pi.F64.NoFma.Short
 public import Mathri.Pi.F64.Red
@@ -916,9 +913,12 @@ public import Mathri.Sin.F64.NoFma.Kernel
 public import Mathri.Sin.F64.NoFma.PHF
 public import Mathri.Sin.F64.NoFma.PHR
 public import Mathri.Sin.F64.P2.Kernel
+public import Mathri.Sin.F64.P2.NoFma.Kernel
 public import Mathri.Sin.F64.P26.Kernel
+public import Mathri.Sin.F64.P26.NoFma.Kernel
 public import Mathri.Sin.F64.P29.KernelF32
 public import Mathri.Sin.F64.P9.Kernel
+public import Mathri.Sin.F64.P9.NoFma.Kernel
 public import Mathri.Sin.F64.PH
 public import Mathri.Sin.F64.PHF
 public import Mathri.Sin.F64.PHR

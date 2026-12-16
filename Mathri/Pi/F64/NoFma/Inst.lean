@@ -12,9 +12,9 @@ module
 
 public import Mathri.Pi.F64.NoFma
 public import Mathri.Pi.F64.NoFma.Short
-public import Mathri.Pi.F64.NoFma.KernelP26
-public import Mathri.Pi.F64.NoFma.KernelP9
-public import Mathri.Pi.F64.P2.NoFma.Kernel
+public import Mathri.Sin.F64.P26.NoFma.Kernel
+public import Mathri.Sin.F64.P9.NoFma.Kernel
+public import Mathri.Sin.F64.P2.NoFma.Kernel
 public import Mathri.Sin.F64.NoFma.Fn
 public import Mathri.Sin.F64.NoFma.FnIR
 import Mathri.Sin.F64.TableData

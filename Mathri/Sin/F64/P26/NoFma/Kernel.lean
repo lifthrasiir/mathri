@@ -15,9 +15,9 @@ public import Mathri.Sin.F64.FnIR
 
 @[expose] public section
 
-namespace Mathri.Pi
+namespace Mathri.Sin
 
-open Mathri.Sin Mathri.IR Mathri.F64 FloatLib.Floats
+open Mathri.IR Mathri.F64 FloatLib.Floats
 
 set_option maxHeartbeats 2000000 in
 /-- The kernel's rounding and truncation errors without FMA, on real numbers: each hypothesis is
@@ -289,4 +289,4 @@ theorem d5nKerIR_eval (ws : List (BitVec 64)) : D1KerIR (d5nKerIR ws) (d5nKer ws
   intro Γ i rh rl ρ
   simp only [d5nKerIR, Exp.evalP, Env.get, d5nKer, d5nKS, d5nKQ]
 
-end Mathri.Pi
+end Mathri.Sin

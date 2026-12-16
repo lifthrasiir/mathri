@@ -20,9 +20,9 @@ import Mathri.Sin.F64.NoFma.Kernel
 
 @[expose] public section
 
-namespace Mathri.Pi
+namespace Mathri.Sin
 
-open Mathri.Sin Mathri.IR Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
+open Mathri.IR Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
 /-- `sin` near a multiple of `π/128`: no multiple of `π` is nearer than `0.99·|r|`, and there
 `sin` is at least `0.985·|r|`. -/
@@ -393,4 +393,4 @@ theorem d2nKerIR_eval (ws : List (BitVec 64)) : D1KerIR (d2nKerIR ws) (d2nKer ws
   intro Γ i rh rl ρ
   simp only [d2nKerIR, Exp.evalP, Env.get, d2nKer, d2nKS]
 
-end Mathri.Pi
+end Mathri.Sin
