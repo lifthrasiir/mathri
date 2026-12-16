@@ -150,7 +150,7 @@ On an AMD Zen 5 (MinGW gcc 15, `-O2 -march=native`, with `-DMATHRI_NO_FMA` for t
 | `mathri_log2_p3` with FMA | 9.05 / 1.73 | 14.4 / 1.56 | 16.2 / 1.01* | 19.1 / 0.838* |
 | libm `log2` | 40.5 / 31.8 | | | |
 
-Without FMA, `p26` costs about 10% over its FMA program, and has three times the throughput of the FMA-free `p1` in scalar and 1.7 times at x8. `p3` pays twice for its splits in scalar throughput against its FMA program, but still gains 11% in latency and 22–32% in throughput over the FMA-free `p1` at every width, so without FMA the scalar and the SPMD `p3` names are to run it, and the `p26` names the FMA-free `p26` (rungs of the FMA-free ladder in `Mathri.Registry`, once that ladder takes programs of its own above `p1`).
+Without FMA, `p26` costs about 10% over its FMA program, and has three times the throughput of the FMA-free `p1` in scalar and 1.7 times at x8. `p3` pays twice for its splits in scalar throughput against its FMA program, but still gains 11% in latency and 22–32% in throughput over the FMA-free `p1` at every width, so without FMA the scalar and the SPMD `p3` names run it, and the `p26` names the FMA-free `p26` (`Mathri.Registry.log2`, `ladderNoFma`).
 
 ## Correct rounding
 

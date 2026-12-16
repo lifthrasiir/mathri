@@ -60,7 +60,7 @@ Both functions run a kernel of the binary64 `log2` ([log2.md](log2.md)) up to it
 | `mathri_log_p3` with FMA | 8.96 / 1.57 | 14.6 / 1.52 | 16.3 / 0.999 | 18.6 / 0.821 |
 | libm `log` | 49.8 / 35.6 | | | |
 
-`p3` gains 11% in latency and 28–38% in throughput over the FMA-free `p1` at every width, so without FMA the scalar and the SPMD `p3` names are to run it, and the `p26` names the FMA-free `p26`.
+`p3` gains 11% in latency and 28–38% in throughput over the FMA-free `p1` at every width, so without FMA the scalar and the SPMD `p3` names run it, and the `p26` names the FMA-free `p26` (`Mathri.Registry.log`, `ladderNoFma`).
 
 ## Correct rounding
 
