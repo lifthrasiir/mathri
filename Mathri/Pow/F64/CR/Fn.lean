@@ -65,7 +65,8 @@ def pcAccBodyIR (acc : Exp [.u64, .u64, .u64] .u64) (ex : Exp [.f64, .u64] .u64)
   -- [r, aw, …]
   (.ite (.ult (.word 0x7fefffffffffffff#64) (v# 0))
     (.flag .overflow (.f64 0x7fe0000000000000) (v# 0))
-    (.ite (.ult (v# 0) (.word wMinN)) (.flag .underflow (.f64 1) (v# 0)) (v# 0))))
+    -- underflow at or below `2^-1022`: a result of `2^-1022` may be tiny after rounding
+    (.ite (.ult (v# 0) (.word 0x0010000000000001#64)) (.flag .underflow (.f64 1) (v# 0)) (v# 0))))
 
 /-- The call of the accurate path on `W`, `wy`, `ax`, `y`. -/
 def pcAccIR (acc : Exp [.u64, .u64, .u64] .u64) (ex : Exp [.f64, .u64] .u64) {Γ : List Ty}

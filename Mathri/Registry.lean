@@ -89,6 +89,7 @@ public import Mathri.Atan.F32.P1.Inst
 public import Mathri.Atan.F64.CR.Inst
 public import Mathri.Atan.F64.IN.Inst
 public import Mathri.Atan2.F64.CR.Inst
+public import Mathri.Atan2.F64.IN.Inst
 public import Mathri.Atan2.F64.P0.Inst
 public import Mathri.Atan2.F64.P3.Inst
 public import Mathri.Atan2.F64.P12.Inst
@@ -142,6 +143,7 @@ public import Mathri.Pow.F32.Inst
 public import Mathri.Pow.F32.P0.Inst
 public import Mathri.Pow.F64.P0.Inst
 public import Mathri.Pow.F64.CR.Inst
+public import Mathri.Pow.F64.IN.Inst
 public import Mathri.Hypot.F32.CR.Gen
 public import Mathri.Hypot.F32.IN.Gen
 public import Mathri.Exp.F32.IN.Gen
@@ -576,6 +578,9 @@ def inFams : List InFam :=
    ⟨Pow.powfIn, Pow.ofPowfIn Pow.F32.IN.Inst.powf_in⟩,
    ⟨Pow.pownfIn, Pow.ofPownfIn Pow.F32.IN.Inst.pownf_in⟩,
    ⟨Pow.powrfIn, Pow.ofPowrfIn Pow.F32.IN.Inst.powrf_in⟩,
+   ⟨Pow.powIn, Pow.ofPowIn Pow.F64.IN.Inst.pow_in Pow.F64.IN.Inst.pow_inNoFma⟩,
+   ⟨Pow.pownIn, Pow.ofPownIn Pow.F64.IN.Inst.pown_in Pow.F64.IN.Inst.pown_inNoFma⟩,
+   ⟨Pow.powrIn, Pow.ofPowrIn Pow.F64.IN.Inst.powr_in Pow.F64.IN.Inst.powr_inNoFma⟩,
    ⟨Atan.atanfIn, Atan.ofAtanfIn Atan.F32.IN.Inst.atanf_in⟩,
    ⟨Atan.asinfIn, Atan.ofAsinfIn Atan.F32.IN.Inst.asinf_in⟩,
    ⟨Atan.acosfIn, Atan.ofAcosfIn Atan.F32.IN.Inst.acosf_in⟩,
@@ -604,7 +609,8 @@ def inFams : List InFam :=
    ⟨Hypot.hypotIn, Hypot.ofHypotIn Hypot.F64.IN.Gen.certified Hypot.F64.IN.Gen.inNoFma⟩,
    ⟨Asinh.asinhIn, Asinh.ofAsinhIn Asinh.F64.IN.Inst.asinh_in Asinh.F64.IN.Inst.asinh_inNoFma⟩,
    ⟨Asinh.acoshIn, Asinh.ofAcoshIn Asinh.F64.IN.Inst.acosh_in Asinh.F64.IN.Inst.acosh_inNoFma⟩,
-   ⟨Asinh.atanhIn, Asinh.ofAtanhIn Asinh.F64.IN.Inst.atanh_in Asinh.F64.IN.Inst.atanh_inNoFma⟩]
+   ⟨Asinh.atanhIn, Asinh.ofAtanhIn Asinh.F64.IN.Inst.atanh_in Asinh.F64.IN.Inst.atanh_inNoFma⟩,
+   ⟨Atan2.atan2In, Atan2.ofAtan2In Atan2.F64.IN.Inst.atan2_in Atan2.F64.IN.Inst.atan2_inNoFma⟩]
 
 /-- The families whose `mathri_<func>_cr` takes the directed rounding modes from a strict interval
 version (`Mathri.Dir32`), in the order of the C. -/
@@ -703,7 +709,25 @@ from a strict interval version (`Mathri.Dir64Of2`), in the order of the C. -/
 def dirs64Of2 : List Dir64Of2 :=
   [⟨"hypot", .mk Hypot.norm, fun _ _ => True, Hypot.hypotIn,
      Hypot.ofHypotIn Hypot.F64.IN.Gen.certified Hypot.F64.IN.Gen.inNoFma,
-     fun _ h x y hx hy _ => by rw [Erased.out_mk]; exact h.1 x y hx hy⟩]
+     fun _ h x y hx hy _ => by rw [Erased.out_mk]; exact h.1 x y hx hy⟩,
+   ⟨"pow", .mk Pow.powR, fun vx vy => vx ≠ 0 ∧ (0 < vx ∨ Pow.IsInt vy), Pow.powIn,
+     Pow.ofPowIn Pow.F64.IN.Inst.pow_in Pow.F64.IN.Inst.pow_inNoFma,
+     fun _ h x y hx hy hd => by rw [Erased.out_mk]; exact h.1 x y ⟨hx, hy, hd.1, hd.2⟩⟩,
+   ⟨"powr", .mk Pow.powR, fun vx _ => 0 < vx, Pow.powrIn,
+     Pow.ofPowrIn Pow.F64.IN.Inst.powr_in Pow.F64.IN.Inst.powr_inNoFma,
+     fun _ h x y hx hy hd => by rw [Erased.out_mk]; exact h.1 x y ⟨hx, hy, hd⟩⟩,
+   ⟨"atan2", .mk Real.atan2R, fun vy vx => vy ≠ 0 ∧ vx ≠ 0, Atan2.atan2In,
+     Atan2.ofAtan2In Atan2.F64.IN.Inst.atan2_in Atan2.F64.IN.Inst.atan2_inNoFma,
+     fun _ h y x hy hx hd => by rw [Erased.out_mk]; exact h.1 y x hy hx hd.1 hd.2⟩]
+
+/-- The binary64 families of a float and an integer whose `mathri_<func>_cr` takes the directed
+rounding modes from a strict interval version that may fail (`Mathri.Dir64N`), in the order of the
+C: `pown` for `|n| > 2^53`, where a run that returns is correctly rounded and a run that cannot
+decide aborts in `mathri_fail`. -/
+def dirs64N : List Dir64N :=
+  [⟨"pown", .mk fun x n => x ^ n, fun vx _ => vx ≠ 0, Pow.pownIn,
+     Pow.ofPownIn Pow.F64.IN.Inst.pown_in Pow.F64.IN.Inst.pown_inNoFma,
+     fun _ h x n hx hd hf => by rw [Erased.out_mk]; exact h.1 x n hx hd hf⟩]
 
 /-- The program run outside round-to-nearest by `mathri_asinf_p0`. -/
 def asinfAny : AnyMode32 :=

@@ -324,7 +324,7 @@ static __attribute__((noinline, cold, unused)) uint32_t mathri_atan2f_accurate(u
 /* mathri_impl_atan2f_cr: mathri_atan2f_cr, correctly rounded.
    Lean: Mathri.Atan2.F32.Inst.atan2f_cr (axiom: Mathri.TMD.atan2f_tmd)
    In the directed rounding modes: the end of mathri_atan2f_in the mode selects, Lean: Mathri.Dir32Of2.isRound (atan2f in Mathri.Registry.dirs32Of2) */
-MATHRI_RM_DIR2(MATHRI_IMPL, float, mathri_impl_atan2f_cr, mathri_atan2f_in, mathri_f32_in)
+MATHRI_RM_DIR2(MATHRI_IMPL, float, mathri_impl_atan2f_cr, mathri_atan2f_in, mathri_f32_in, 0)
 MATHRI_IMPL float mathri_impl_atan2f_cr(float x, float y) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_atan2f_cr, x, y);

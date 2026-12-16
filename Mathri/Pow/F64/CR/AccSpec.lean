@@ -133,6 +133,21 @@ theorem paAccYE_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
   have h := paAcc_near hD hpos (Toff := paT D (l64AccW x) Y E) hT
   paOut_spec h.1 h.2 hne
 
+/-- **The accurate path's sum** on `Y`, `E`: within `64·2^(ie' - 2304)` of `x^y`, for
+`y = ±Y·2^(E mod 2048 - 1075)`, `|y| < 2^64`. -/
+theorem paAccYE_near {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+    (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) {DL : L64AccData}
+    (hDL : L64AccOK W DL = true) {D : PAccData} (hD : PAccOK D) (hRn : D.Rn = DL.Rn)
+    {x : Binary64} (hx : Fin64 x) (hpos : 0 < val x) {Y E : ℕ} {yv : ℝ} (hbe2 : E % 2048 ≤ 1086)
+    (hyv : yv = (if E / 2048 % 2 = 1 then -1 else 1) * (Y : ℝ) *
+      (2 : ℝ) ^ (((E % 2048 : ℕ) : ℤ) - 1075))
+    (hy64 : |yv| < 2 ^ 64) (hyL : |yv * Real.logb 2 (val x)| ≤ 1100) :
+    let Toff := paT D (l64AccW x) Y E
+    paExp D Toff < 2 ^ 256 ∧
+      |val x ^ yv - (2 ^ 256 + paExp D Toff : ℕ) * (2 : ℝ) ^ (((Toff / 2 ^ 256 : ℕ) : ℤ) - 2304)| <
+      64 * (2 : ℝ) ^ (((Toff / 2 ^ 256 : ℕ) : ℤ) - 2304) :=
+  paAcc_near hD hpos (paToff_err hbe2 hyv hy64 hyL (paLog_err hI hDL hD hRn hx hpos)).1
+
 /-- A normal `y` below `2^64` as `paAccYE` reads its word. -/
 theorem paYE_of_word {y : Binary64} (hy : Fin64 y)
     (hbe1 : 953 ≤ ExecFloat.Binary.toNatBits y / 2 ^ 52 % 2048)

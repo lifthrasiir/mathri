@@ -34,7 +34,7 @@ A function whose C, test sources and compiler have not changed since it passed i
 Usage: tools/check_c.py [OUTDIR]   (objects and tests; default build/c)
 
 With LEAN=0 the C in c/ is checked as it is, without Lean: nothing is emitted and the differential
-tests are skipped. Two runs at once must not both emit (they would rewrite c/ under each other).
+tests are skipped. MATHRI_C=DIR takes the C in DIR in place of c/. Two runs at once must not both emit (they would rewrite c/ under each other).
 With NOFMA=1 (default OUTDIR build/c-nofma) the C is compiled with -DMATHRI_NO_FMA, as for a target
 without FMA: the functions that exist only with FMA (manifest field `fma`) are skipped, the objects
 are checked to have no FMA instruction, and the differential test runs the FMA-free variants.
@@ -42,9 +42,8 @@ CC, MPFR_PREFIX, NRANDOM, NPAIRS, NM and OBJDUMP override the compiler, MPFR's p
 SPMD sample, the pairs per class of the two-argument tests and the tools. NTHREADS sets the threads
 of the compiler and the tests (default: the CPUs the process may run on), and of the Lean build:
 at most NTHREADS modules at once, each on one thread (tools/buildpar.py --jobs). ONLY=REGEX checks
-only the binary32 functions whose name matches REGEX from the start, and skips the two-argument
-tests. Run
-under tools/leanw.py: it builds and runs Lean (unless LEAN=0).
+only the binary32 functions whose name matches REGEX from the start, of one argument or two, and
+fails if none does. Run under tools/leanw.py: it builds and runs Lean (unless LEAN=0).
 """
 import os
 import re
@@ -52,7 +51,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from checklib import POLES, Check, any_mode, check2, fail, family, file_hash, say  # noqa: E402
+from checklib import POLES, Check, any_mode, check2, fail, family, file_hash, rows2, say  # noqa: E402
 from reftab import fresh, header, table_dir  # noqa: E402
 
 LAYERS = [('mathri', None), ('mathri_ref', '-DMATHRI_VEC_REFERENCE'),
@@ -82,6 +81,7 @@ def main():
     c.objects(*LAYERS)
     c.check_object()
     c.check_exports()
+    c.check_default_link()
 
     # The lane counts the target has, the widest last.
     macros = c.macros()
@@ -96,6 +96,8 @@ def main():
     only = os.environ.get('ONLY')
     if only:
         rows = [r for r in rows if re.match(only, r[0])]
+        if not rows and not rows2(c, 32):
+            fail(f'ONLY={only}: no binary32 function matches')
     tabs = table_dir()
     os.environ['MATHRI_REFTAB'] = str(tabs)
     funcs = sorted({table_of(r[0]) for r in rows})
@@ -195,7 +197,7 @@ def main():
                    f'-DPOLE={POLES.get(family(name), 0)}', f'-DM={0 if M == "full" else M}', '-Itests', c.inc,
                    dflags, 'tests/flags32.c', c.lib(), *([c.mpfr_lib] if dirm else []), '-lm', '-lpthread')
             say('flags: ', end='')
-            c.run_exe(f'flags_{name}', c.ncpu)
+            c.run_flags(f'flags_{name}', c.ncpu, p)
 
         # Rounding modes: in RU, RD and RZ the function and its SPMD versions give the RN bits; a
         # function without the guard, the scalar function's bits in that mode.
@@ -209,8 +211,7 @@ def main():
     # The guard compiles away with -DMATHRI_RM_GUARD=0.
     c.objects(('mathri_norm', '-DMATHRI_RM_GUARD=0'))
 
-    if not only:
-        check2(c, 32, lanes, ['tools/check_c.py', 'tools/checklib.py'])
+    check2(c, 32, lanes, ['tools/check_c.py', 'tools/checklib.py'])
 
     # Differential: the C against FloatLib's semantics, bit for bit (NaN payloads included on
     # AArch64; elsewhere any NaN for a NaN: x86 produces a different default NaN).

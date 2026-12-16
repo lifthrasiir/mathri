@@ -90,8 +90,9 @@ private theorem gX8_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {M Mv : ℕ
 
 /-! ## The program -/
 
-/-- The accurate path of `atan2` from the words `wa`, `wb` and the code `qw`. -/
-def gA2 (D : A2AccData) (wa wb qw : ℕ) : Gen ℕ := do
+/-- The accurate path of `atan2` from the words `wa`, `wb` and the code `qw`, with the output
+`out` on the limbs of `N` and the word of `e` (`gA2Out` for `cr`). -/
+def gA2G (out : ℕ × ℕ × ℕ → List ℕ → ℕ → Gen ℕ) (D : A2AccData) (wa wb qw : ℕ) : Gen ℕ := do
   let c ← gCst
   let da ← gDec c wa
   let db ← gDec c wb
@@ -120,20 +121,33 @@ def gA2 (D : A2AccData) (wa wb qw : ℕ) : Gen ℕ := do
   let V ← selLimbs iv Vt Vf
   let e1 ← Gen.emit (.sel xp dw c.2.2)
   let e ← Gen.emit (.sel iv c.2.2 e1)
-  gA2Out c V e
+  out c V e
+
+/-- The accurate path of `atan2_cr`. -/
+abbrev gA2 (D : A2AccData) (wa wb qw : ℕ) : Gen ℕ := gA2G gA2Out D wa wb qw
 
 /-- `θ'/2^d` by the scale `2^(57-d)`. -/
 private theorem b_q_eq (t d : ℕ) (hd : d ≤ 57) : t * 2 ^ (57 - d) / 2 ^ (32 * 1 + 25) = t / 2 ^ d := by
   rw [show (2 : ℕ) ^ (32 * 1 + 25) = 2 ^ d * 2 ^ (57 - d) by rw [← pow_add]; congr 1; omega,
     Nat.mul_div_mul_right _ _ (by positivity)]
 
-/-- **The accurate path of `atan2` as a word program.** -/
-private theorem gA2_spec (ρ₀ : Env Γ₀) {D : A2AccData} (hD : A2LinOK D = true) {wa wb qw Wa Wb : ℕ}
+/-- What an output `out` computes: the word `F N e` from the 8 limbs of `N` and the word of
+`e ≤ 700`. -/
+def A2OutSpec (out : ℕ × ℕ × ℕ → List ℕ → ℕ → Gen ℕ) (F : ℕ → ℕ → ℕ) : Prop :=
+  ∀ {Γ₀ : List Ty} (ρ₀ : Env Γ₀) (c : ℕ × ℕ × ℕ) (N : List ℕ) (ew Nv e : ℕ), e ≤ 700 →
+    Spec ρ₀ (out c N ew) (fun vs => Cst vs c ∧ LV vs N 8 Nv ∧ Has vs ew (ow e))
+      (fun o vs => Has vs o (ow (F Nv e)))
+
+theorem gA2Out_out : A2OutSpec gA2Out a2Out := fun ρ₀ _ _ _ _ _ he => gA2Out_spec ρ₀ he
+
+/-- **The accurate path of `atan2` as a word program**, with the output `out` computing `F`. -/
+private theorem gA2G_spec (ρ₀ : Env Γ₀) {out : ℕ × ℕ × ℕ → List ℕ → ℕ → Gen ℕ} {F : ℕ → ℕ → ℕ}
+    (hout : A2OutSpec out F) {D : A2AccData} (hD : A2LinOK D = true) {wa wb qw Wa Wb : ℕ}
     {xpos inv : Bool} (hWa : Wa < 2 ^ 64) (hWb : Wb < 2 ^ 64) (hP : A2AccPre D Wa Wb xpos inv) :
-    Spec ρ₀ (gA2 D wa wb qw)
+    Spec ρ₀ (gA2G out D wa wb qw)
       (fun vs => Has vs wa (ow Wa) ∧ Has vs wb (ow Wb) ∧ Has vs qw (ow (a2Code xpos inv)))
-      (fun o vs => Has vs o (ow (a2Acc D Wa Wb xpos inv))) := by
-  unfold gA2
+      (fun o vs => Has vs o (ow (F (a2N D Wa Wb xpos inv).1 (a2N D Wa Wb xpos inv).2))) := by
+  unfold gA2G
   obtain ⟨hNv, heq⟩ := a2N_sel D Wa Wb xpos inv hP
   obtain ⟨hd, hth, -⟩ := hP
   set d := a2E Wb - a2E Wa with hdd
@@ -233,28 +247,34 @@ private theorem gA2_spec (ρ₀ : Env Γ₀) {D : A2AccData} (hD : A2LinOK D = t
       split_ifs <;> rfl)
     fun e vs27 e27 he => ?_
   have he700 : (a2N D Wa Wb xpos inv).2 ≤ 700 := by rw [← heq]; split_ifs <;> omega
-  exact Spec.last (gA2Out_spec ρ₀ (c := c) he700)
+  exact Spec.last (hout ρ₀ c V e _ _ he700)
     (fun vs hv => ⟨hc.mono (by ext_tac), hV.mono (by ext_tac), he.mono hv⟩) fun _ _ _ h => h
 
 /-! ## The chain -/
 
 /-- The accurate path of `atan2` on the input words `inp 0` (`wa`), `inp 1` (`wb`) and `inp 2`
-(the code). -/
-def gA2X (D : A2AccData) : Gen ℕ := do
+(the code), with the output `out`. -/
+def gA2XG (out : ℕ × ℕ × ℕ → List ℕ → ℕ → Gen ℕ) (D : A2AccData) : Gen ℕ := do
   let wa ← Gen.emit (.inp 0)
   let wb ← Gen.emit (.inp 1)
   let qw ← Gen.emit (.inp 2)
-  gA2 D wa wb qw
+  gA2G out D wa wb qw
+
+/-- The accurate path of `atan2_cr` on the input words. -/
+abbrev gA2X (D : A2AccData) : Gen ℕ := gA2XG gA2Out D
 
 /-- **The chain of the accurate path**: on an environment whose words `0`, `1`, `2` are `wa`,
-`wb` and the code, its last word is `a2Acc D wa wb xpos inv`. -/
-theorem gA2X_run (ρ : Env Γ₀) {D : A2AccData} (hD : A2LinOK D = true) {wa wb : BitVec 64}
+`wb` and the code, its last word is `F N e` on `a2N D wa wb xpos inv`. -/
+theorem gA2XG_run (ρ : Env Γ₀) {out : ℕ × ℕ × ℕ → List ℕ → ℕ → Gen ℕ} {F : ℕ → ℕ → ℕ}
+    (hout : A2OutSpec out F) {D : A2AccData} (hD : A2LinOK D = true) {wa wb : BitVec 64}
     {xpos inv : Bool} (h0 : ρ.word 0 = wa) (h1 : ρ.word 1 = wb)
     (h2 : ρ.word 2 = ow (a2Code xpos inv)) (hP : A2AccPre D wa.toNat wb.toNat xpos inv) :
-    (Lin.run ρ (gA2X D 0).1 []).getD (gA2X D 0).2 0 = ow (a2Acc D wa.toNat wb.toNat xpos inv) := by
-  have hS : Spec ρ (gA2X D) (fun vs => vs = [])
-      (fun o vs => Has vs o (ow (a2Acc D wa.toNat wb.toNat xpos inv))) := by
-    unfold gA2X
+    (Lin.run ρ (gA2XG out D 0).1 []).getD (gA2XG out D 0).2 0 =
+      ow (F (a2N D wa.toNat wb.toNat xpos inv).1 (a2N D wa.toNat wb.toNat xpos inv).2) := by
+  have hS : Spec ρ (gA2XG out D) (fun vs => vs = [])
+      (fun o vs => Has vs o
+        (ow (F (a2N D wa.toNat wb.toNat xpos inv).1 (a2N D wa.toNat wb.toNat xpos inv).2))) := by
+    unfold gA2XG
     refine Spec.start fun vs0 _ => ?_
     refine Spec.emit_step (w := ow wa.toNat) (fun _ _ => by
       simp only [Ins.sem]; rw [h0]; exact BitVec.eq_of_toNat_eq (ow_toNat wa.isLt).symm)
@@ -264,12 +284,19 @@ theorem gA2X_run (ρ : Env Γ₀) {D : A2AccData} (hD : A2LinOK D = true) {wa wb
       fun b vs2 e2 hb => ?_
     refine Spec.emit_step (w := ow (a2Code xpos inv)) (fun _ _ => by simp only [Ins.sem]; rw [h2])
       fun q vs3 e3 hq => ?_
-    exact Spec.last (gA2_spec ρ hD wa.isLt wb.isLt hP)
+    exact Spec.last (gA2G_spec ρ hout hD wa.isLt wb.isLt hP)
       (fun vs hv => ⟨ha.mono (by ext_tac), hb.mono (by ext_tac), hq.mono hv⟩) fun _ _ _ h => h
   have hS0 := hS [] rfl
   rw [List.length_nil] at hS0
   obtain ⟨ws, hrun, hhas⟩ := hS0
   rw [List.nil_append] at hrun hhas
   rw [hrun, hhas.2]
+
+/-- **The chain of the accurate path of `atan2_cr`**: its last word is `a2Acc D wa wb xpos inv`. -/
+theorem gA2X_run (ρ : Env Γ₀) {D : A2AccData} (hD : A2LinOK D = true) {wa wb : BitVec 64}
+    {xpos inv : Bool} (h0 : ρ.word 0 = wa) (h1 : ρ.word 1 = wb)
+    (h2 : ρ.word 2 = ow (a2Code xpos inv)) (hP : A2AccPre D wa.toNat wb.toNat xpos inv) :
+    (Lin.run ρ (gA2X D 0).1 []).getD (gA2X D 0).2 0 = ow (a2Acc D wa.toNat wb.toNat xpos inv) :=
+  gA2XG_run ρ gA2Out_out hD h0 h1 h2 hP
 
 end Mathri.Atan2

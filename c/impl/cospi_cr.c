@@ -478,7 +478,7 @@ static __attribute__((noinline, cold, unused)) double mathri_c64_cospi_accurate(
    Without hardware FMA: an FMA-free program, Lean: Mathri.Pi.F64.Inst.cospi_crNoFma
    In the directed rounding modes: the end of mathri_cospi_in the mode selects, Lean: Mathri.Dir64.isRound (cospi in Mathri.Registry.dirs64) */
 #if MATHRI_FMA
-MATHRI_RM_DIR(MATHRI_IMPL, double, mathri_impl_cospi_cr, mathri_cospi_in, mathri_f64_in)
+MATHRI_RM_DIR(MATHRI_IMPL, double, mathri_impl_cospi_cr, mathri_cospi_in, mathri_f64_in, 0)
 MATHRI_IMPL double mathri_impl_cospi_cr(double x) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_cospi_cr, x);
@@ -530,7 +530,7 @@ MATHRI_IMPL double mathri_impl_cospi_cr(double x) {
   }
 }
 #else
-MATHRI_RM_DIR(MATHRI_IMPL, double, mathri_impl_cospi_cr, mathri_cospi_in, mathri_f64_in)
+MATHRI_RM_DIR(MATHRI_IMPL, double, mathri_impl_cospi_cr, mathri_cospi_in, mathri_f64_in, 0)
 MATHRI_IMPL double mathri_impl_cospi_cr(double x) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_cospi_cr, x);

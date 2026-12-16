@@ -4,7 +4,7 @@
 /* mathri_impl_tanf_cr: mathri_tanf_cr, correctly rounded.
    Lean: Mathri.Tan.F32.Inst.cr (axiom: Mathri.TMD.tanf_tmd)
    In the directed rounding modes: the end of mathri_tanf_in the mode selects, Lean: Mathri.Dir32.isRound (tanf in Mathri.Registry.dirs32) */
-MATHRI_RM_DIR(MATHRI_IMPL, float, mathri_impl_tanf_cr, mathri_tanf_in, mathri_f32_in)
+MATHRI_RM_DIR(MATHRI_IMPL, float, mathri_impl_tanf_cr, mathri_tanf_in, mathri_f32_in, 0)
 MATHRI_IMPL float mathri_impl_tanf_cr(float x) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_tanf_cr, x);

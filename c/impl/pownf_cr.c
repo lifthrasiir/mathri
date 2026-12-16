@@ -8,7 +8,7 @@
 /* mathri_impl_pownf_cr: mathri_pownf_cr, correctly rounded.
    Lean: Mathri.Pow.F32.Inst.pownf_cr (axiom: Mathri.TMD.powf_tmd, Mathri.TMD.pownf_tmd)
    In the directed rounding modes: the end of mathri_pownf_in the mode selects, Lean: Mathri.Dir32N.isRound (pownf in Mathri.Registry.dirs32N) */
-MATHRI_RM_DIRI2(MATHRI_IMPL, float, long long, mathri_impl_pownf_cr, mathri_pownf_in, mathri_f32_in)
+MATHRI_RM_DIRI2(MATHRI_IMPL, float, long long, mathri_impl_pownf_cr, mathri_pownf_in, mathri_f32_in, n > -0x20000000000000 && n < 0x20000000000000 ? mathri_pown_in(__builtin_fabs((double)x), n).lo >= 0x1p128 : 1)
 MATHRI_IMPL float mathri_impl_pownf_cr(float x, long long n) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_pownf_cr, x, n);

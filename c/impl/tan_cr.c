@@ -14,7 +14,7 @@
    Without hardware FMA: an FMA-free program, Lean: Mathri.Tan.nfTanCRFn_spec
    In the directed rounding modes: the end of mathri_tan_in the mode selects, Lean: Mathri.Dir64.isRound (tan in Mathri.Registry.dirs64) */
 #if MATHRI_FMA
-MATHRI_RM_DIR(MATHRI_IMPL, double, mathri_impl_tan_cr, mathri_tan_in, mathri_f64_in)
+MATHRI_RM_DIR(MATHRI_IMPL, double, mathri_impl_tan_cr, mathri_tan_in, mathri_f64_in, 0)
 MATHRI_IMPL double mathri_impl_tan_cr(double x) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_tan_cr, x);
@@ -107,7 +107,7 @@ MATHRI_IMPL double mathri_impl_tan_cr(double x) {
   }
 }
 #else
-MATHRI_RM_DIR(MATHRI_IMPL, double, mathri_impl_tan_cr, mathri_tan_in, mathri_f64_in)
+MATHRI_RM_DIR(MATHRI_IMPL, double, mathri_impl_tan_cr, mathri_tan_in, mathri_f64_in, 0)
 MATHRI_IMPL double mathri_impl_tan_cr(double x) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_tan_cr, x);

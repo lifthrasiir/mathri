@@ -22,4 +22,7 @@ mathri_hypotf_in 32 in any
 mathri_atan2f_in 32 in any
 mathri_powf_in 32 in any
 mathri_powrf_in 32 in any
+mathri_pow_in 64 in any
+mathri_powr_in 64 in any
 mathri_hypot_in 64 in any
+mathri_atan2_in 64 in any

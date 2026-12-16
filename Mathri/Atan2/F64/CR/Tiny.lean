@@ -72,12 +72,12 @@ def wE (w : ℕ) : ℕ := max (w / 2 ^ 52) 1
 /-- The significand of a word with a clear sign. -/
 def wM (w : ℕ) : ℕ := w - (wE w - 1) * 2 ^ 52
 
-private theorem wExp_toNat (w : BitVec 64) : (wExp w).toNat = wE w.toNat := by
+theorem wExp_toNat (w : BitVec 64) : (wExp w).toNat = wE w.toNat := by
   unfold wExp wE
   split_ifs with h <;> simp only [BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow,
     BitVec.toNat_ofNat] at h ⊢ <;> omega
 
-private theorem wMan_toNat {w : BitVec 64} (hw : w.toNat < 2 ^ 63) : (wMan w).toNat = wM w.toNat := by
+theorem wMan_toNat {w : BitVec 64} (hw : w.toNat < 2 ^ 63) : (wMan w).toNat = wM w.toNat := by
   have he := wExp_toNat w
   unfold wMan wM
   rw [BitVec.toNat_sub, BitVec.toNat_shiftLeft, BitVec.toNat_sub, he]
@@ -89,17 +89,17 @@ private theorem wMan_toNat {w : BitVec 64} (hw : w.toNat < 2 ^ 63) : (wMan w).to
   rw [Nat.mod_eq_of_lt (show (max (w.toNat / 2 ^ 52) 1 - 1) * 2 ^ 52 < 2 ^ 64 by omega)]
   omega
 
-private theorem mask_toNat (x : Binary64) :
+theorem mask_toNat (x : Binary64) :
     (bits64 x &&& mask63).toNat = ExecFloat.Binary.toNatBits x % 2 ^ 63 := by
   have hw := toNatBits_lt64 x
   unfold mask63
   rw [BitVec.toNat_and, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hw,
     show (0x7fffffffffffffff#64).toNat = 2 ^ 63 - 1 by decide, Nat.and_two_pow_sub_one_eq_mod]
 
-private theorem wM_lt (w : ℕ) (hw : w < 2 ^ 63) : wM w < 2 ^ 53 := by unfold wM wE; omega
+theorem wM_lt (w : ℕ) (hw : w < 2 ^ 63) : wM w < 2 ^ 53 := by unfold wM wE; omega
 
 /-- `|x|` from its word: `wM w · 2^(wE w - 1075)`. -/
-private theorem abs_val_dec {x : Binary64} (hx : Fin64 x) :
+theorem abs_val_dec {x : Binary64} (hx : Fin64 x) :
     |val x| = (wM (ExecFloat.Binary.toNatBits x % 2 ^ 63) : ℝ) *
       2 ^ ((wE (ExecFloat.Binary.toNatBits x % 2 ^ 63) : ℤ) - 1075) := by
   generalize hw : ExecFloat.Binary.toNatBits x % 2 ^ 63 = w

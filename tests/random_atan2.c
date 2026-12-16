@@ -1,7 +1,13 @@
 /* A binary64 atan2 (FN, first argument y) against MPFR on random and hard pairs.
 
    P < 0 (cr): bit for bit against RN(atan2(y, x)).
+   With -DMATHRI_TEST_DIR (P < 0, a function correctly rounded in every mode, Mathri.Dir64Of2; build
+   with -frounding-math): also in RD, RU and RZ, bit for bit against atan2(y, x) rounded in that
+   mode by MPFR (any NaN for a NaN).
    P >= 0 (pN): within 2^P ulp of atan2(y, x) (Mathri.Atan2.Atan2Spec64).
+   With -DMATHRI_TEST_IN (FN an interval version, mathri_f64_in FN(double, double)): lo = RD and
+   hi = RU of atan2(y, x), bit for bit (Mathri.Atan2.Atan2Spec64In: a strict enclosure on finite
+   nonzero pairs, the ends of the rounding of C99's values elsewhere); [NaN, NaN] on a NaN.
    Both: NaN on a NaN; zeros and infinities bit for bit against RN of C99's values (as MPFR has
    them: atan2(±0, -0) = ±π, atan2(±∞, -∞) = ±3π/4, …).
 
@@ -9,9 +15,12 @@
    ratios 2^-120 … 1, across the tiny range (x > 0, |y/x| ≤ 2^-54) and the clamp; the tiny range
    aimed at a midpoint; the continued-fraction convergents of tan m for random midpoints m (the hard
    cases of rounding); subnormals, and pairs that need the prescaling (both below 2^-968); the
-   special words.
+   special words. The convergents also aim at binary64 values (the hard cases of the directed
+   modes). An optional file in the format of CORE-MATH's atan2.wc (lines `y,x`) adds its hard pairs,
+   with every sign.
 
-   cc -O2 -DFN=mathri_atan2_p0 -DP=0 random_atan2.c mathri.o -lmpfr -lgmp; ./a.out [N] */
+   cc -O2 -DFN=mathri_atan2_p0 -DP=0 random_atan2.c mathri.o -lmpfr -lgmp; ./a.out [N [atan2.wc]] */
+#include <fenv.h>
 #include <math.h>
 #include <mpfr.h>
 #include <stdint.h>
@@ -19,7 +28,12 @@
 #include <stdlib.h>
 #include <string.h>
 
+#ifdef MATHRI_TEST_IN
+typedef struct mathri_f64_in { double lo, hi; } mathri_f64_in;
+mathri_f64_in FN(double, double);
+#else
 double FN(double, double);
+#endif
 
 static uint64_t b64(double f) { uint64_t u; memcpy(&u, &f, 8); return u; }
 static double f64(uint64_t u) { double f; memcpy(&f, &u, 8); return f; }
@@ -39,25 +53,68 @@ static void bad(double y, double x, double got, const char *why) {
   if (nbad++ < 20) printf("BAD %s: y=%a x=%a got=%a\n", why, y, x, got);
 }
 
+/* atan2(y, x) rounded to binary64 in the mode r by MPFR, with my, mx set */
+static double atan2_r(mpfr_rnd_t r) {
+  mpfr_set_emin(-1073);
+  mpfr_set_emax(1024);
+  int tern = mpfr_atan2(mw, my, mx, r);
+  mpfr_subnormalize(mw, tern, r);
+  mpfr_set_emin(mpfr_get_emin_min());
+  mpfr_set_emax(mpfr_get_emax_max());
+  return mpfr_get_d(mw, r);
+}
+
+#ifdef MATHRI_TEST_IN
 static void check(double y, double x) {
-  double got = FN(y, x);
+  mathri_f64_in got = FN(y, x);
   ntest++;
   if (isnan(x) || isnan(y)) {
-    if (!isnan(got)) bad(y, x, got, "nan");
+    if (!isnan(got.lo) || !isnan(got.hi)) bad(y, x, got.lo, "nan");
     return;
   }
   mpfr_set_d(mx, x, MPFR_RNDN);
   mpfr_set_d(my, y, MPFR_RNDN);
-  /* RN(atan2(y, x)) in binary64 */
-  mpfr_set_emin(-1073);
-  mpfr_set_emax(1024);
-  int tern = mpfr_atan2(mw, my, mx, MPFR_RNDN);
-  mpfr_subnormalize(mw, tern, MPFR_RNDN);
-  mpfr_set_emin(mpfr_get_emin_min());
-  mpfr_set_emax(mpfr_get_emax_max());
-  double want = mpfr_get_d(mw, MPFR_RNDN);
+  if (b64(got.lo) != b64(atan2_r(MPFR_RNDD))) bad(y, x, got.lo, "lo");
+  if (b64(got.hi) != b64(atan2_r(MPFR_RNDU))) bad(y, x, got.hi, "hi");
+}
+#else
+#if defined(MATHRI_TEST_DIR) && P < 0
+static const int dmodes[3] = {FE_DOWNWARD, FE_UPWARD, FE_TOWARDZERO};
+static const mpfr_rnd_t drnd[3] = {MPFR_RNDD, MPFR_RNDU, MPFR_RNDZ};
+static const char *dname[3] = {"RD", "RU", "RZ"};
+
+/* FN in the directed mode k, against MPFR's atan2(y, x) rounded in that mode (mx, my set). */
+static void check_dir(double y, double x) {
+  for (int k = 0; k < 3; k++) {
+    fesetround(dmodes[k]);
+    double got = FN(y, x);
+    fesetround(FE_TONEAREST);
+    if (isnan(x) || isnan(y)) {
+      if (!isnan(got)) bad(y, x, got, dname[k]);
+      continue;
+    }
+    if (b64(got) != b64(atan2_r(drnd[k]))) bad(y, x, got, dname[k]);
+  }
+}
+#define CHECK_DIR(y, x) check_dir(y, x)
+#else
+#define CHECK_DIR(y, x) ((void)0)
+#endif
+
+static void check(double y, double x) {
+  double got = FN(y, x);
+  ntest++;
+  mpfr_set_d(mx, x, MPFR_RNDN);
+  mpfr_set_d(my, y, MPFR_RNDN);
+  if (isnan(x) || isnan(y)) {
+    if (!isnan(got)) bad(y, x, got, "nan");
+    CHECK_DIR(y, x);
+    return;
+  }
+  double want = atan2_r(MPFR_RNDN); /* RN(atan2(y, x)) */
 #if P < 0
   if (b64(got) != b64(want)) bad(y, x, got, "cr");
+  CHECK_DIR(y, x);
 #else
   if (x == 0 || y == 0 || isinf(x) || isinf(y)) {
     if (b64(got) != b64(want)) bad(y, x, got, "special");
@@ -74,6 +131,7 @@ static void check(double y, double x) {
   if (isnan(got) || isinf(got) || mpfr_cmp(mt, mu) > 0) bad(y, x, got, "ulp");
 #endif
 }
+#endif
 
 /* (±y, ±x) */
 static void check4(double y, double x) {
@@ -83,14 +141,17 @@ static void check4(double y, double x) {
   check(-y, -x);
 }
 
-/* The convergents p/q of β·2^-d (β = |tan m|) for a random midpoint m in [2^-54, π): each pair
-   (kp, kq) in [2^52, 2^53)^2, at a random scale, with y = kp·2^(s + d) and x = ±kq·2^s. */
-static void hard(mpfr_t m, mpfr_t b, mpfr_t t, mpfr_t pi2) {
+/* The convergents p/q of β·2^-d (β = |tan m|) for a random midpoint m in [2^-54, π) (a random
+   binary64 m for `exact`): each pair (kp, kq) in [2^52, 2^53)^2, at a random scale, with
+   y = kp·2^(s + d) and x = ±kq·2^s. */
+static void hard(mpfr_t m, mpfr_t b, mpfr_t t, mpfr_t pi2, int exact) {
   uint64_t w = 0x3c90000000000000u + rnd64() % (0x400921fb54442d18u - 0x3c90000000000000u + 1);
   mpfr_set_d(m, f64(w), MPFR_RNDN);
-  mpfr_set_d(t, f64(w + 1), MPFR_RNDN);
-  mpfr_add(m, m, t, MPFR_RNDN);
-  mpfr_mul_2si(m, m, -1, MPFR_RNDN);
+  if (!exact) {
+    mpfr_set_d(t, f64(w + 1), MPFR_RNDN);
+    mpfr_add(m, m, t, MPFR_RNDN);
+    mpfr_mul_2si(m, m, -1, MPFR_RNDN);
+  }
   int side = mpfr_cmp(m, pi2) < 0 ? 1 : -1;
   mpfr_tan(b, m, MPFR_RNDN);
   mpfr_abs(b, b, MPFR_RNDN);
@@ -175,7 +236,10 @@ int main(int argc, char **argv) {
     mpfr_inits2(512, m, b, t, pi2, (mpfr_ptr)0);
     mpfr_const_pi(pi2, MPFR_RNDN);
     mpfr_mul_2si(pi2, pi2, -1, MPFR_RNDN);
-    for (long i = 0; i < n / 16; i++) hard(m, b, t, pi2);
+    for (long i = 0; i < n / 16; i++) hard(m, b, t, pi2, 0);
+#if (defined(MATHRI_TEST_DIR) && P < 0) || defined(MATHRI_TEST_IN)
+    for (long i = 0; i < n / 16; i++) hard(m, b, t, pi2, 1);
+#endif
     mpfr_clears(m, b, t, pi2, (mpfr_ptr)0);
   }
   /* subnormals and the prescaling range (both below 2^-968) */
@@ -193,6 +257,23 @@ int main(int argc, char **argv) {
                                 0x3c90000000000000u, 0x3c80000000000000u, 0x0350000000000000u};
   for (unsigned i = 0; i < sizeof sp / sizeof *sp; i++)
     for (unsigned j = 0; j < sizeof sp / sizeof *sp; j++) check(f64(sp[i]), f64(sp[j]));
+  if (argc > 2) {
+    FILE *f = fopen(argv[2], "r");
+    if (!f) {
+      perror(argv[2]);
+      return 2;
+    }
+    char line[256];
+    long nh = 0;
+    while (fgets(line, sizeof line, f)) {
+      double y, x;
+      if (line[0] == '#' || sscanf(line, "%la,%la", &y, &x) != 2) continue;
+      nh++;
+      check4(y, x);
+    }
+    fclose(f);
+    printf("%ld hard pairs\n", nh);
+  }
   printf("%ld tests (%ld hard ratios), %ld bad\n", ntest, nhard, nbad);
   return nbad != 0;
 }

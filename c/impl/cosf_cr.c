@@ -4,7 +4,7 @@
 /* mathri_impl_cosf_cr: mathri_cosf_cr, correctly rounded.
    Lean: Mathri.Cos.F32.CR.Gen.certified (axiom: Mathri.TMD.cosf_tmd)
    In the directed rounding modes: the end of mathri_cosf_in the mode selects, Lean: Mathri.Dir32.isRound (cosf in Mathri.Registry.dirs32) */
-MATHRI_RM_DIR(MATHRI_IMPL, float, mathri_impl_cosf_cr, mathri_cosf_in, mathri_f32_in)
+MATHRI_RM_DIR(MATHRI_IMPL, float, mathri_impl_cosf_cr, mathri_cosf_in, mathri_f32_in, 0)
 MATHRI_IMPL float mathri_impl_cosf_cr(float x) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_cosf_cr, x);

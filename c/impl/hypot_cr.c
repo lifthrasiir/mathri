@@ -6,7 +6,7 @@
    Without hardware FMA: an FMA-free program, Lean: Mathri.Hypot.F64.hypotCR_spec
    In the directed rounding modes: the end of mathri_hypot_in the mode selects, Lean: Mathri.Dir64Of2.isRound (hypot in Mathri.Registry.dirs64Of2) */
 #if MATHRI_FMA
-MATHRI_RM_DIR2(MATHRI_IMPL, double, mathri_impl_hypot_cr, mathri_hypot_in, mathri_f64_in)
+MATHRI_RM_DIR2(MATHRI_IMPL, double, mathri_impl_hypot_cr, mathri_hypot_in, mathri_f64_in, mathri_hypot_in(x * 0.5, y * 0.5).lo >= 0x1p1023)
 MATHRI_IMPL double mathri_impl_hypot_cr(double x, double y) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_hypot_cr, x, y);
@@ -124,7 +124,7 @@ MATHRI_IMPL double mathri_impl_hypot_cr(double x, double y) {
   }
 }
 #else
-MATHRI_RM_DIR2(MATHRI_IMPL, double, mathri_impl_hypot_cr, mathri_hypot_in, mathri_f64_in)
+MATHRI_RM_DIR2(MATHRI_IMPL, double, mathri_impl_hypot_cr, mathri_hypot_in, mathri_f64_in, mathri_hypot_in(x * 0.5, y * 0.5).lo >= 0x1p1023)
 MATHRI_IMPL double mathri_impl_hypot_cr(double x, double y) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_hypot_cr, x, y);

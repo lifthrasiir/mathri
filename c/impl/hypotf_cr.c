@@ -154,7 +154,7 @@ static inline __attribute__((always_inline, unused)) mv_f64x16 mathri_hypotf_ker
 /* mathri_impl_hypotf_cr: mathri_hypotf_cr, correctly rounded.
    Lean: Mathri.Hypot.F32.hypotfCR_spec
    In the directed rounding modes: the end of mathri_hypotf_in the mode selects, Lean: Mathri.Dir32Of2.isRound (hypotf in Mathri.Registry.dirs32Of2) */
-MATHRI_RM_DIR2(MATHRI_IMPL, float, mathri_impl_hypotf_cr, mathri_hypotf_in, mathri_f32_in)
+MATHRI_RM_DIR2(MATHRI_IMPL, float, mathri_impl_hypotf_cr, mathri_hypotf_in, mathri_f32_in, mathri_hypotf_in(x * 0.5f, y * 0.5f).lo >= 0x1p127f)
 MATHRI_IMPL float mathri_impl_hypotf_cr(float x, float y) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_hypotf_cr, x, y);

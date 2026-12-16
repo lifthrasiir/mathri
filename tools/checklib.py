@@ -97,7 +97,7 @@ class Check:
         os.chdir(ROOT)
         self.nofma = os.environ.get('NOFMA', '0') == '1'
         self.lean = os.environ.get('LEAN', '1') != '0'
-        self.src = Path('c')
+        self.src = Path(os.environ.get('MATHRI_C') or 'c')
         self.out = Path(sys.argv[1] if len(sys.argv) > 1 else
                         default_out + ('-nofma' if self.nofma else ''))
         self.out.mkdir(parents=True, exist_ok=True)
@@ -163,6 +163,19 @@ class Check:
     def run_exe(self, exe, *args, stdin=None, stdout=None):
         """Run a test program of the output directory (standard input empty unless `stdin`)."""
         run(self.exe(exe), *args, stdin=stdin, stdout=stdout)
+
+    def run_flags(self, exe, n, p):
+        """Run a test of the exception flags (tests/flags32.c, tests/flags_sample.c), which prints
+        a count per kind of deviation and exits 1 on any. Only `_cr` promises Annex F's flags (see
+        the README), so the deviations of another accuracy (p) are a warning; a crash still fails."""
+        cmd = flat([self.exe(exe), n])
+        sys.stdout.flush()
+        with open(os.devnull, 'rb') as fin:
+            r = subprocess.run(cmd, stdin=fin)
+        if r.returncode == 1 and p != 'cr':
+            say(f'warning: {exe}: the flags above deviate from Annex F, which _p{p} does not promise')
+        elif r.returncode != 0:
+            fail(f'{shlex.join(cmd)}: exit {r.returncode}')
 
     @property
     def mpfr_inc(self):
@@ -280,9 +293,9 @@ class Check:
         """The symbols an object needs from outside."""
         return set(run(os.environ.get('NM') or 'nm', '-u', obj, capture=True).split()) - {'U'}
 
-    def check_object(self):
-        """The objects need no symbol from outside but those of `mathri_fail` (the report of a program
-        that cannot round, from the C library), and without FMA they hold no FMA instruction."""
+    def outside(self, lib):
+        """The symbols the archive LIB needs from outside but those of `mathri_fail` (the report of
+        a program that cannot round, from the C library); it fails on a symbol defined twice."""
         # `mathri_fail` alone, cut from the prelude in internal.h, compiled as the reference
         src = (self.src / 'internal.h').read_text(encoding='utf-8')
         m = re.search(r'^/\* Failure \(IR `fail`\).*?^}\n', src, re.S | re.M)
@@ -294,17 +307,21 @@ class Check:
         self.compile('-c', self.o('fail_ref.c'), '-o', self.o('fail_ref.o'))
         allowed = self.undefined(self.o('fail_ref.o'))
         nm = os.environ.get('NM') or 'nm'
-        undef = self.symbols(run(nm, '-u', self.lib(), capture=True))
+        undef = self.symbols(run(nm, '-u', lib, capture=True))
         defined = [line.split()[-1] for line in
-                   run(nm, '-g', '--defined-only', self.lib(), capture=True).splitlines()
+                   run(nm, '-g', '--defined-only', lib, capture=True).splitlines()
                    if line.strip() and not line.endswith(':')]
         # MinGW's `.refptr.X`, the address of X for code that may find it in a DLL, sits in a
         # link-once section of every object that reads X: the linker keeps one
         dup = {d for d in defined if defined.count(d) > 1 and not d.startswith('.refptr.')}
         if dup:  # the archive links one of them silently
             fail('symbols defined twice: ' + ' '.join(sorted(dup)))
-        undef -= set(defined)
-        undef -= allowed
+        return undef - set(defined) - allowed
+
+    def check_object(self):
+        """The objects need no symbol from outside but those of `mathri_fail`, and without FMA they
+        hold no FMA instruction."""
+        undef = self.outside(self.lib())
         if undef:
             fail('symbols from outside: ' + ' '.join(sorted(undef)))
         say('nm -u: only those of mathri_fail')
@@ -320,6 +337,35 @@ class Check:
         exe = 'exports_' + Path(sys.argv[0]).stem
         self.link(exe, self.inc, 'tests/exports.c', self.lib())
         self.run_exe(exe, '2000')
+
+    def check_default_link(self):
+        """The library as c/Makefile builds it, without MATHRI_IMPLS, links every public name of
+        abi/exports.txt: a program that takes the address of each pulls in every object and what
+        it calls (a program another runs outside round-to-nearest, MATHRI_RM_ALT, among them)."""
+        names = [line.split()[0] for line in
+                 (ROOT / 'abi' / 'exports.txt').read_text(encoding='utf-8').splitlines()
+                 if line.strip() and not line.startswith('#')]
+        flags = self.cflags
+        self.cflags = [f for f in flags if f != '-DMATHRI_IMPLS=1']
+        try:
+            self.objects(('default', None))
+            # named here: the linker's own report can be lost (MinGW under MSYS)
+            undef = self.outside(self.lib('default'))
+            if undef:
+                fail('the default build needs symbols from outside: ' + ' '.join(sorted(undef)))
+            # declared as arrays, not by their prototypes: only the link is tested; the table is
+            # external, so that the compiler keeps every address in it
+            src = self.o('default_link.c')
+            src.write_text(''.join(f'extern char {n}[];\n' for n in names) +
+                           'void *const mathri_default_link[] = {\n' +
+                           ''.join(f'  {n},\n' for n in names) +
+                           '};\nint main(void) { return 0; }\n', encoding='utf-8')
+            exe = 'default_link_' + Path(sys.argv[0]).stem
+            self.link(exe, src, self.lib('default'))
+            self.run_exe(exe)
+        finally:
+            self.cflags = flags
+        say(f'default build (no MATHRI_IMPLS): {len(names)} public names link')
 
     def macros(self):
         return run(self.cc, self.cflags, '-E', '-dM', '-x', 'c', self.src / 'internal.h',
@@ -463,23 +509,36 @@ def flag_defs(name):
             ['-DPOW'] * (f in ('pow', 'pown', 'powr')))
 
 
+def rows2(c, bits):
+    """check2's rows (manifest2.txt and manifestn.txt) of one format; with ONLY=REGEX, those whose
+    name matches REGEX from the start."""
+    only = os.environ.get('ONLY')
+    return [r for r in c.manifest('manifest2.txt', 4) + c.manifest('manifestn.txt', 4)
+            if r[1] == str(bits) and not (c.nofma and r[3] == 'fma')
+            and not (only and not re.match(only, r[0]))]
+
+
 def check2(c, bits, lanes, scripts):
     """The functions of two arguments of one format (manifest2.txt, bits 32 or 64): against MPFR on
     random and hard pairs, the SPMD versions against the scalar function on pairs (tests/vec2.c),
     the rounding-mode guard, the exception flags (tests/flags_sample.c), and the differential test
-    (tests/DiffEval2.lean). An interval version
+    (tests/DiffEval2.lean); with ONLY=REGEX, only the rows of rows2(). An interval version
     (p = in) gets its own harness (lo = RD, hi = RU against MPFR) and -DMATHRI_TEST_IN elsewhere; a
     function of a float or double and a long long (manifestn.txt, pown) -DMATHRI_TEST_INT. A function
     correctly rounded in every mode (MATHRI_RM_DIR2, Mathri.Dir32Of2) gets -DMATHRI_TEST_DIR in its
     harness (each directed mode against MPFR) and in tests/rmode.c (the SPMD versions as the scalar
     function in each mode); one proved in every mode without the guard (Mathri.AnyMode32Of2)
-    -DMATHRI_TEST_ANY in its harness (each directed mode within 2^p ulp) and in tests/rmode.c."""
+    -DMATHRI_TEST_ANY in its harness (each directed mode within 2^p ulp) and in tests/rmode.c. A
+    correctly rounded pown or pownf runs tests/pown_window.c too: its overflow flag in the directed
+    modes where |x^n| is between the largest finite value and the next power of two."""
     npairs = os.environ.get('NPAIRS') or '1000000'
     f64 = ['-DMATHRI_TEST_F64'] if bits == 64 else []
-    common_c = c.common(*scripts, 'tests/vec2.c', 'tests/rmode.c', 'tests/flags_sample.c')
+    common_c = c.common(*scripts, 'tests/vec2.c', 'tests/rmode.c', 'tests/flags_sample.c',
+                        'tests/pown_window.c')
     common_d = c.common(*scripts, 'tests/diff2.c', 'tests/DiffEval2.lean')
-    rows = [r for r in c.manifest('manifest2.txt', 4) + c.manifest('manifestn.txt', 4)
-            if r[1] == str(bits) and not (c.nofma and r[3] == 'fma')]
+    rows = rows2(c, bits)
+    if not rows:
+        return
     intargs = {r[0] for r in c.manifest('manifestn.txt', 4)}
     diffs = []
     for name, b, p, req in rows:
@@ -488,7 +547,8 @@ def check2(c, bits, lanes, scripts):
             diffs.append(name)
         harness = next(h for pre, h in RANDOM2 if name.startswith(pre))
         ctext = (Path(c.src) / 'impl' / f'{name[len("mathri_"):]}.c').read_text(encoding='utf-8')
-        dirm = p == 'cr' and 'MATHRI_RM_DIR2(' in ctext
+        # MATHRI_RM_DIR2, MATHRI_RM_DIRN2 and, of an integer argument, MATHRI_RM_DIRI2, MATHRI_RM_DIRNI2
+        dirm = p == 'cr' and re.search(r'MATHRI_RM_DIRN?I?2\(', ctext) is not None
         # a program proved in every rounding mode, printed without the guard (Mathri.AnyMode32Of2)
         anym = any_mode(ctext, c.impl(name), c.nofma)
         k = c.key(common_c, name,
@@ -523,6 +583,12 @@ def check2(c, bits, lanes, scripts):
                f'-DFN={c.impl(name)}', c.inc, 'tests/rmode.c',
                c.lib())
         c.run_exe(f'rmode_{name}', 65536)
+        # pown and pownf in the directed modes around the overflow threshold, where overflow
+        # depends on whether |x^n| reaches 2^1024 (2^128): MathriEmit.dirOverflow's test.
+        if dirm and name in intargs:
+            c.link(f'window_{name}', '-frounding-math', f64, f'-DFN={c.impl(name)}', c.inc,
+                   c.mpfr_inc, 'tests/pown_window.c', c.lib(), c.mpfr_lib, '-lm')
+            c.run_exe(f'window_{name}')
         # Exception flags (C's Annex F, all but inexact), on sampled pairs; not of an interval
         # version, which is no C function.
         if p != 'in':
@@ -531,7 +597,7 @@ def check2(c, bits, lanes, scripts):
                    *flag_defs(name), f'-DFN={c.impl(name)}', c.inc, 'tests/flags_sample.c',
                    c.lib(), '-lm')
             say('flags: ', end='')
-            c.run_exe(f'flags2_{name}', 1000000)
+            c.run_flags(f'flags2_{name}', 1000000, p)
         c.passed(name, 'c', k)
 
     if not diffs:

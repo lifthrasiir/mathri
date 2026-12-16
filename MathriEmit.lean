@@ -32,7 +32,8 @@ Programs and names (`Mathri.Registry`, `Mathri.Promise`):
   jump once compiled. Every program of a ladder must be chosen by some name. A family whose ladder
   is still empty has no public names, only its work versions;
 * the work versions (`Fam.work`, `sinfDomain`, `cosfDomain`) are printed only with `MATHRI_IMPLS`,
-  for tests and measurements.
+  for tests and measurements, except one that another program runs outside round-to-nearest
+  (`Registry.altModes32`): every build compiles that one, hidden.
 
 Only values of `Mathri.Impl` (and `CertifiedSin`, `CertifiedCos` for the work versions on a domain)
 are printed, and building one needs its proof, so this program does not build unless every proof
@@ -196,29 +197,87 @@ def printInVec : {Fn : Type} → InKind Fn → Fn → Nat → Code
 /-- `c` with the cold path of the directed modes (`MATHRI_RM_DIR`, `MATHRI_RM_DIRV` on `L` lanes;
 `MATHRI_RM_DIR2`, `MATHRI_RM_DIRV2` for two arguments) in place of the rounding-mode guard's
 (`MATHRI_RM_RETRY`, `MATHRI_RM_RETRY2`): it returns the end of `g`, the public name of a strict
-interval version, that the mode selects. -/
-def dirCode (g : String) (is64 two : Bool) (L : Option Nat) (c : Code) (int : Bool := false) :
+interval version, that the mode selects. A program that can fail (`MATHRI_RM_RETRYN2`) gets
+`MATHRI_RM_DIRN2`, `MATHRI_RM_DIRVN2`, which take its name and ignore it: the directed modes run
+only `g`, never the program. -/
+def dirCode (g o : String) (is64 two : Bool) (L : Option Nat) (c : Code) (int : Bool := false) :
     Code := fun fs => do
   let (p, fs') ← c fs
   let n := if int then "I2" else if two then "2" else ""
-  let pre := s!"MATHRI_RM_RETRY{n}("
   let (first, rest) := match p.defn.splitOn "\n" with
     | f :: r => (f, r)
     | [] => ("", [])
+  -- a program that can fail (`MATHRI_RM_RETRYN2`): its directed modes ignore the name it takes
+  let fl := if first.startsWith s!"MATHRI_RM_RETRYN{n}(" then "N" else ""
+  let pre := s!"MATHRI_RM_RETRY{fl}{n}("
   if !first.startsWith pre || !first.endsWith ")" then
     throw s!"{g}: the directed modes of a program without the plain guard: {first}"
-  let (st, ty, ni, f) ← match ((first.drop pre.length).dropEnd 1).toString.splitOn ", " with
-    | [st, ty, f] =>
-        if int then throw s!"{g}: an unexpected guard: {first}" else pure (st, ty, "", f)
-    | [st, ty, ni, f] =>
-        if int then pure (st, ty, ni ++ ", ", f) else throw s!"{g}: an unexpected guard: {first}"
+  -- the storage class may hold ", " itself (`static __attribute__((noinline, unused))`): the other
+  -- fields are read from the end
+  let parts := ((first.drop pre.length).dropEnd 1).toString.splitOn ", "
+  let k := if int then 3 else 2
+  if parts.length < k + 1 then throw s!"{g}: an unexpected guard: {first}"
+  let st := ", ".intercalate (parts.take (parts.length - k))
+  let (ty, ni, f) ← match parts.drop (parts.length - k) with
+    | [ty, f] => pure (ty, "", f)
+    | [ty, ni, f] => pure (ty, ni ++ ", ", f)
     | _ => throw s!"{g}: an unexpected guard: {first}"
   let line := match L with
-    | none => s!"MATHRI_RM_DIR{n}({st}, {ty}, {ni}{f}, {g}, mathri_f{if is64 then 64 else 32}_in)"
+    | none => s!"MATHRI_RM_DIR{fl}{n}({st}, {ty}, {ni}{f}, {g}, mathri_f{if is64 then 64 else 32}_in, {o})"
     | some L =>
       let I := if is64 then s!"mathri_i64x{L}" else s!"mathri_m32x{L}"
-      s!"MATHRI_RM_DIRV{n}({st}, {ty}, {ni}{I}, {f}, {g}_x{L}, {ty}_in)"
+      s!"MATHRI_RM_DIRV{fl}{n}({st}, {ty}, {ni}{I}, {f}, {g}_x{L}, {ty}_in)"
   return ({ p with defn := "\n".intercalate (line :: rest) }, fs')
+
+/-- The overflow test of a family's directed modes, `O` of `MATHRI_RM_DIR` (c/internal.h): a C
+expression of the arguments (`x`; `y` or `n`) that tells whether the exact result reaches `2^128`
+(binary64: `2^1024`) in magnitude, where the end of the largest finite magnitude overflows too. The
+C runs it in round-to-nearest, only when one end of the interval version is infinite and the other
+finite (the exact result is past the largest finite value). The exception flags are not stated in
+Lean: the tests check them (tests/flags32.c, tests/flags_sample.c).
+- `0`: the results of finite arguments stay below the largest finite value.
+- `exp`, `exp2`, `sinh`, `cosh`: a threshold on `x`: the greatest binary64 below `ln 2^1024`, `1024`,
+  and the greatest binary64 below `arsinh 2^1024` and `arcosh 2^1024` (the same one).
+- `hypot`, `hypotf`: homogeneous, so the interval version on the halved arguments against `2^1023`
+  (`2^127`); halving is exact but for a subnormal argument, which moves the result by far less than
+  its distance to `2^1023`.
+- `powf`, `powrf`: `|x|^y ≥ 2^128` exactly when `|x|^(y/2) ≥ 2^64`, from the interval version
+  (`y/2` is exact: a subnormal `y` gives a result near 1). `pownf`: for `n` below `2^53` in
+  magnitude from the binary64 `pown_in`, which never fails there: `|x|` is exact in binary64 and
+  `2^128` a binary64 value, so the strict interval (`[v, v]`, or `x^n` strictly inside one ulp)
+  cannot straddle it. A larger `n` overflows everywhere past the largest finite value: an
+  `|x|^n > 1` with `|n| ≥ 2^31` is at least `(1 + 2^-23)^(2^31)` or `(1 - 2^-24)^(-2^31)`, past
+  `e^128 > 2^128`. `pown`: the same as `powf` for an even `n` (`pown_in` on `n/2`), with `pow` for
+  an odd `n` below `2^53` in magnitude (`n/2` exact). A larger odd `n` overflows past the largest
+  finite value but at two magnitudes of `x`, listed: `|x^n|` in `(2^1024 (1 - 2^-53), 2^1024)` with
+  `|n| > 2^53` needs `|log2 |x|| < 1024 / 2^53 = 2^-43`, i.e. `|x| = 1 + k 2^-52` with `k < 355` or
+  `1 - k 2^-53` with `k < 710`, and for each such `x` only the `n` next to `1024 / log2 |x|` can
+  land there. tests/pown_window.c enumerates all of them against MPFR: the odd `n` that do are
+  `(0x1.fffffffffffffp-1, -6393154322601327475)` and `(0x1.ffffffffffffbp-1,
+  -1278630864520265211)`, each for both signs of `x`. -/
+def dirOverflow : String → Except String String
+  | "sinf" | "cosf" | "tanf" | "atan2f" | "sin" | "cos" | "tan" | "sinpi" | "cospi" | "tanpi"
+  | "log2" | "log" | "atan" | "asin" | "acos" | "tanh" | "asinh" | "acosh" | "atanh" | "atan2" =>
+      pure "0"
+  | "exp" => pure "x > 0x1.62e42fefa39efp+9"
+  | "exp2" => pure "x >= 0x1p10"
+  | "sinh" | "cosh" => pure "__builtin_fabs(x) > 0x1.633ce8fb9f87dp+9"
+  | "hypot" => pure "mathri_hypot_in(x * 0.5, y * 0.5).lo >= 0x1p1023"
+  | "hypotf" => pure "mathri_hypotf_in(x * 0.5f, y * 0.5f).lo >= 0x1p127f"
+  | "powf" => pure "mathri_powf_in(__builtin_fabsf(x), y * 0.5f).lo >= 0x1p64f"
+  | "powrf" => pure "mathri_powrf_in(x, y * 0.5f).lo >= 0x1p64f"
+  | "pow" => pure "mathri_pow_in(__builtin_fabs(x), y * 0.5).lo >= 0x1p512"
+  | "powr" => pure "mathri_powr_in(x, y * 0.5).lo >= 0x1p512"
+  | "pownf" => pure ("n > -0x20000000000000 && n < 0x20000000000000 ? " ++
+      "mathri_pown_in(__builtin_fabs((double)x), n).lo >= 0x1p128 : 1")
+  | "pown" => pure ("(n & 1) == 0 ? mathri_pown_in(__builtin_fabs(x), n / 2).lo >= 0x1p512 : " ++
+      "n > -0x20000000000000 && n < 0x20000000000000 ? " ++
+      "mathri_pow_in(__builtin_fabs(x), (double)n * 0.5).lo >= 0x1p512 : " ++
+      "/* an odd |n| > 2^53: overflow but at the only two x^n in (DBL_MAX, 2^1024) " ++
+      "(MathriEmit.dirOverflow, tests/pown_window.c) */ " ++
+      "!((__builtin_fabs(x) == 0x1.fffffffffffffp-1 && n == -6393154322601327475LL) || " ++
+      "(__builtin_fabs(x) == 0x1.ffffffffffffbp-1 && n == -1278630864520265211LL))")
+  | f => throw s!"{f}: no overflow test for the directed modes (MathriEmit.dirOverflow)"
 
 /-- A family's entry in `Mathri.Registry.dirs32`, `Mathri.Registry.dirs32Of2`,
 `Mathri.Registry.dirs64` or `Mathri.Registry.dirs64Of2`: its name, the name of its interval family,
@@ -254,22 +313,34 @@ def DirRef.ofN (d : Dir32N) : DirRef :=
   ⟨d.func, d.inF.name, d.inF.progs.name d.impl.fn, true, false,
    s!"Mathri.Dir32N.isRound ({d.func} in Mathri.Registry.dirs32N)", "dirs32N", true⟩
 
+def DirRef.ofN64 (d : Dir64N) : DirRef :=
+  ⟨d.func, d.inF.name, d.inF.progs.name d.impl.fn, true, true,
+   s!"Mathri.Dir64N.isRound ({d.func} in Mathri.Registry.dirs64N)", "dirs64N", true⟩
+
 /-- Every directed-mode entry: binary32 and binary64, of one argument, of two, and of a float and
 an integer. -/
 def dirRefs : List DirRef :=
   Registry.dirs32.map .of1 ++ Registry.dirs32Of2.map .of2 ++ Registry.dirs64.map .of64 ++
-    Registry.dirs64Of2.map .of64Of2 ++ Registry.dirs32N.map .ofN
+    Registry.dirs64Of2.map .of64Of2 ++ Registry.dirs32N.map .ofN ++ Registry.dirs64N.map .ofN64
 
-/-- `p` with the directed modes of `d`, when it is the correctly rounded program of `d`'s family. -/
+/-- `p` with the directed modes of `d`, when it is the correctly rounded program of `d`'s family.
+A program that can fail (`mathri_atan2_cr`) takes them too when it has two arguments: they run only
+the interval version, which for `atan2` cannot fail (its family has no `InFamily.mayFail`), so
+`Mathri.Dir64Of2.isRound` covers them; round-to-nearest still runs the program. `mathri_pown_cr`
+(a float and an integer) takes them from `pown_in`, which can fail too (`Mathri.Dir64N`): a run that
+returns is the directed rounding, and one that cannot decide stops in `mathri_fail`, where the
+round-to-nearest program can as well (`|n| > 2^53`). -/
 def withDir (p : Prog) (d : Option DirRef) : Except String Prog := do
   let some d := d | return p
   if p.acc != .cr || p.work || p.ival then return p
   if p.is64 != d.is64 || p.sig != (if d.int then .int else if d.two then .two else .one) then
     throw s!"{p.name}: directed modes for a program that is not binary{if d.is64 then 64 else 32} of {if d.two then 2 else 1} argument(s)"
-  if p.fails then throw s!"{p.name}: directed modes for a program that can fail"
+  if p.fails && p.sig != .two && p.sig != .int then
+    throw s!"{p.name}: directed modes for a program that can fail, not of two arguments"
   let g := d.g
   if g != s!"mathri_{d.inName}_in" then throw s!"{g}: not the interval version of {d.inName}"
-  let wrap (c : Code) (L : Option Nat) : Code := dirCode g d.is64 d.two L c d.int
+  let o ← dirOverflow d.func
+  let wrap (c : Code) (L : Option Nat) : Code := dirCode g o d.is64 d.two L c d.int
   return { p with code := wrap p.code none, vcode := fun L => wrap (p.vcode L) (some L),
                   nf := p.nf.map fun (c, v, t) => (wrap c none, fun L => wrap (v L) (some L), t),
                   dir := some (g, d.theorem_) }
@@ -429,17 +500,20 @@ def progOfIn {Fn : Type} (F : InFamily Fn) (i : InImpl F) : Except String Prog :
   let k := F.progs
   let name := k.name i.fn
   if name != s!"mathri_{F.name}_in" then throw s!"{name}: not the interval version of {F.name}"
-  if k.hasFail i.fn then throw s!"{name}: an interval version that can fail"
+  -- only a family whose promise says where a run may fail (`InFamily.mayFail`) can fail
+  let fails := k.hasFail i.fn
+  if fails && F.mayFail.isNone then throw s!"{name}: an interval version that can fail"
   if let some v := i.nf then
     if k.name v.fn != name then throw s!"{name}: its FMA-free variant is named {k.name v.fn}"
     if k.hasFma v.fn then throw s!"{name}: its FMA-free variant uses FMA"
-    if k.hasFail v.fn then throw s!"{name}: an interval version that can fail"
+    if k.hasFail v.fn != fails then throw s!"{name}: its variants differ in whether they can fail"
     if !k.hasFma i.fn then throw s!"{name}: an FMA-free variant of a program without FMA"
   return { name, func := F.name, is64 := k.is64, acc := .cr, work := false,
            sig := Sig.of k.arity k.intArg,
            theorem_ := i.theorem_, axiom_ := i.axiom_, fma := k.hasFma i.fn,
            code := printInFn k i.fn, vcode := printInVec k i.fn,
-           nf := i.nf.map fun v => (printInFn k v.fn, printInVec k v.fn, v.theorem_), ival := true }
+           nf := i.nf.map fun v => (printInFn k v.fn, printInVec k v.fn, v.theorem_), ival := true,
+           fails }
 
 /-- A work version of `sinf` on a domain. -/
 def progSinM (c : Mathri.Sin.CertifiedSin) : Prog :=
@@ -1059,7 +1133,10 @@ def main (args : List String) : IO UInt32 := do
       String.join ([When.any, .fma, .nofma].map fun w =>
         guardWhen w (String.join (mine.toList.filterMap fun (_, w', l) => if w' == w then some l else none)))
     let body := unitHead funs pl (.prog p.name) refs "../" ++ "\n" ++ text ++ th
-    let (wo, wc) := if p.work then ("#if MATHRI_IMPLS\n", "#endif\n") else ("", "")
+    -- a work version is compiled only with `MATHRI_IMPLS`, but not one that another program runs
+    -- outside round-to-nearest (`MATHRI_RM_ALT`): that one every build needs
+    let fallback := altRefs.any (·.alt.name == p.name)
+    let (wo, wc) := if p.work && !fallback then ("#if MATHRI_IMPLS\n", "#endif\n") else ("", "")
     IO.FS.writeFile (dir / s!"impl/{(p.name.drop 7).toString}.c") (genLine ++ wo ++ body ++ wc)
   for f in funs do
     if pl.get? f.name == some (.own f.name) then

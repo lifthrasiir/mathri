@@ -216,23 +216,26 @@ theorem powrG_endsD : PowrEnds64 (powrG mag) := by
 
 /-! ## The domain -/
 
-/-- **The shell on finite `x > 0` and finite `y`**, from the core's word on `x`, `y` alone
-(`x ≠ 1`): for a property `Q` that holds of `1` and the core's word. -/
-theorem powrG_domD_at (Q : Binary64 → ℝ → Prop)
-    (hQ1 : Q (ExecFloat.Binary.ofNatBits 0x3ff0000000000000) 1) {x y : Binary64}
+/-- **The shell on finite `x > 0` and finite `y`, around two cores**, from their words on `x`, `y`
+alone (`x ≠ 1`): for a property `Q` of two results that holds of `1` and the cores' words. -/
+theorem powrG_dom2_at (mag₁ mag₂ : BitVec 64 → Binary64 → BitVec 64) (Q : Binary64 → Binary64 → ℝ → Prop)
+    (hQ1 : Q (ExecFloat.Binary.ofNatBits 0x3ff0000000000000) (ExecFloat.Binary.ofNatBits 0x3ff0000000000000) 1)
+    {x y : Binary64}
     (hmag : Fin64 (ofW64 (word64 x &&& 0x7fffffffffffffff#64)) →
       0 < val (ofW64 (word64 x &&& 0x7fffffffffffffff#64)) → Fin64 y → val y ≠ 0 →
       ExecFloat.Binary.toNatBits x % 2 ^ 63 ≠ 0x3ff0000000000000 →
-        Q (ofW64 (mag (word64 x &&& 0x7fffffffffffffff#64) y))
+        Q (ofW64 (mag₁ (word64 x &&& 0x7fffffffffffffff#64) y))
+          (ofW64 (mag₂ (word64 x &&& 0x7fffffffffffffff#64) y))
           (val (ofW64 (word64 x &&& 0x7fffffffffffffff#64)) ^ val y))
-    (hd : PowrDom64 x y) : Q (powrG mag x y) (powR (val x) (val y)) := by
+    (hd : PowrDom64 x y) : Q (powrG mag₁ x y) (powrG mag₂ x y) (powR (val x) (val y)) := by
   obtain ⟨hxf, hyf, hx0⟩ := hd
-  rw [powrG_eqD]
+  rw [powrG_eqD mag₁, powrG_eqD mag₂]
   have hX1 := word_fin hxf
   have hX2 := word_nonzero hxf hx0.ne'
   have hs := pos_wordD hxf hx0
   have hYf := word_fin hyf
-  rw [powrN_numD mag (not_nan_of_fin hxf) (not_nan_of_fin hyf) (by omega)]
+  rw [powrN_numD mag₁ (not_nan_of_fin hxf) (not_nan_of_fin hyf) (by omega),
+    powrN_numD mag₂ (not_nan_of_fin hxf) (not_nan_of_fin hyf) (by omega)]
   simp only [show ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < 1 by omega,
     show ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 = 0x7ff0000000000000 by omega, hYf, decide_true, decide_false,
     Bool.false_eq_true, ite_true, ite_false]
@@ -255,6 +258,26 @@ theorem powrG_domD_at (Q : Binary64 → ℝ → Prop)
     rw [hax, val_abs hxf, abs_of_pos hx0]
   have := hmag haf (by rw [hav]; exact hx0) hyf hy0 h1
   rwa [hav] at this
+
+/-- **The shell on finite `x > 0` and finite `y`**, from the core's word on `x`, `y` alone
+(`x ≠ 1`): for a property `Q` that holds of `1` and the core's word. -/
+theorem powrG_domD_at (Q : Binary64 → ℝ → Prop)
+    (hQ1 : Q (ExecFloat.Binary.ofNatBits 0x3ff0000000000000) 1) {x y : Binary64}
+    (hmag : Fin64 (ofW64 (word64 x &&& 0x7fffffffffffffff#64)) →
+      0 < val (ofW64 (word64 x &&& 0x7fffffffffffffff#64)) → Fin64 y → val y ≠ 0 →
+      ExecFloat.Binary.toNatBits x % 2 ^ 63 ≠ 0x3ff0000000000000 →
+        Q (ofW64 (mag (word64 x &&& 0x7fffffffffffffff#64) y))
+          (val (ofW64 (word64 x &&& 0x7fffffffffffffff#64)) ^ val y))
+    (hd : PowrDom64 x y) : Q (powrG mag x y) (powR (val x) (val y)) :=
+  powrG_dom2_at mag mag (fun z _ r => Q z r) hQ1 hmag hd
+
+/-- **The shell on finite `x > 0` and finite `y`, around two cores.** -/
+theorem powrG_dom2 (mag₁ mag₂ : BitVec 64 → Binary64 → BitVec 64) (Q : Binary64 → Binary64 → ℝ → Prop)
+    (hQ1 : Q (ExecFloat.Binary.ofNatBits 0x3ff0000000000000) (ExecFloat.Binary.ofNatBits 0x3ff0000000000000) 1)
+    (hmag : ∀ ax (y : Binary64), Fin64 (ofW64 ax) → 0 < val (ofW64 ax) → Fin64 y →
+      val y ≠ 0 → Q (ofW64 (mag₁ ax y)) (ofW64 (mag₂ ax y)) (val (ofW64 ax) ^ val y))
+    {x y : Binary64} (hd : PowrDom64 x y) : Q (powrG mag₁ x y) (powrG mag₂ x y) (powR (val x) (val y)) :=
+  powrG_dom2_at mag₁ mag₂ Q hQ1 (fun h1 h2 h3 h4 _ => hmag _ y h1 h2 h3 h4) hd
 
 /-- **The shell on finite `x > 0` and finite `y`**, for a property `Q` that holds of `1` and the
 core's words. -/

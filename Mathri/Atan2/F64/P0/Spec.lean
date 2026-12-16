@@ -150,7 +150,7 @@ private theorem atan2G_faith {tF : Binary64 → Binary64 → Bool → Bool → B
     · obtain ⟨f, e⟩ := clamp_faith xpos inv himp (Real.arctan_nonneg.2 hQ0)
         ((Real.arctan_le_self hQ0).trans (hQ.trans (by norm_num)))
       exact ⟨_, f, e, hr⟩
-    · obtain ⟨f, e⟩ := hT A B xpos inv fA fB hB1 hB2 hAB hQ
+    · obtain ⟨f, e⟩ := hT A B xpos inv fA fB hB1 hB2 hAB hQ.le
       rw [hq] at e
       exact ⟨_, f, e, hr⟩
   obtain ⟨f, e, hu⟩ := shell64_close _ hy hx hy0 hx0 fr hg er

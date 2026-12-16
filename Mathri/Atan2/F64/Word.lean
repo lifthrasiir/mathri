@@ -154,7 +154,7 @@ theorem w64_cs (r y : Binary64) :
 
 set_option maxRecDepth 8000 in
 /-- A nonnegative finite word: finite. -/
-private theorem w64_fin_of {w : ℕ} (h : w < 0x7ff0000000000000) : Fin64 (d64 w) := by
+theorem w64_fin_of {w : ℕ} (h : w < 0x7ff0000000000000) : Fin64 (d64 w) := by
   show ExecFloat.Binary.isFinite _ = true
   rw [fin_iff_word64, toNatBits_ofNatBits_lt _ (by omega)]; omega
 

@@ -382,7 +382,7 @@ static __attribute__((noinline, cold, unused)) double mathri_acos_accurate(uint6
    Without hardware FMA: an FMA-free program, Lean: Mathri.Atan.F64.CR.Inst.acos_crNoFma
    In the directed rounding modes: the end of mathri_acos_in the mode selects, Lean: Mathri.Dir64.isRound (acos in Mathri.Registry.dirs64) */
 #if MATHRI_FMA
-MATHRI_RM_DIR(MATHRI_IMPL, double, mathri_impl_acos_cr, mathri_acos_in, mathri_f64_in)
+MATHRI_RM_DIR(MATHRI_IMPL, double, mathri_impl_acos_cr, mathri_acos_in, mathri_f64_in, 0)
 MATHRI_IMPL double mathri_impl_acos_cr(double x) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_acos_cr, x);
@@ -465,7 +465,7 @@ MATHRI_IMPL double mathri_impl_acos_cr(double x) {
   }
 }
 #else
-MATHRI_RM_DIR(MATHRI_IMPL, double, mathri_impl_acos_cr, mathri_acos_in, mathri_f64_in)
+MATHRI_RM_DIR(MATHRI_IMPL, double, mathri_impl_acos_cr, mathri_acos_in, mathri_f64_in, 0)
 MATHRI_IMPL double mathri_impl_acos_cr(double x) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_acos_cr, x);

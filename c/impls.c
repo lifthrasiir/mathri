@@ -3395,6 +3395,78 @@ const mathri_impl mathri_impls[] = {
 #ifdef MATHRI_VEC512
   {"mathri_powrf_in", "powrf", 32, -2, 0.0, 16, 2, 0u, "Mathri.Pow.F32.IN.Inst.powrf_in", "Mathri.TMD.powf_in_tmd", (mathri_fnptr)mathri_impl_powrf_in_x16},
 #endif
+#if MATHRI_FMA
+  {"mathri_pow_in", "pow", 64, -2, 0.0, 1, 2, 0u, "Mathri.Pow.F64.IN.Inst.pow_in", "Mathri.TMD.pow_in_tmd", (mathri_fnptr)mathri_impl_pow_in},
+#else
+  {"mathri_pow_in", "pow", 64, -2, 0.0, 1, 2, MATHRI_IMPL_NOFMA, "Mathri.Pow.F64.IN.Inst.pow_inNoFma", "Mathri.TMD.pow_in_tmd", (mathri_fnptr)mathri_impl_pow_in},
+#endif
+#if MATHRI_FMA
+  {"mathri_pow_in", "pow", 64, -2, 0.0, 2, 2, 0u, "Mathri.Pow.F64.IN.Inst.pow_in", "Mathri.TMD.pow_in_tmd", (mathri_fnptr)mathri_impl_pow_in_x2},
+#else
+  {"mathri_pow_in", "pow", 64, -2, 0.0, 2, 2, MATHRI_IMPL_NOFMA, "Mathri.Pow.F64.IN.Inst.pow_inNoFma", "Mathri.TMD.pow_in_tmd", (mathri_fnptr)mathri_impl_pow_in_x2},
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+  {"mathri_pow_in", "pow", 64, -2, 0.0, 4, 2, 0u, "Mathri.Pow.F64.IN.Inst.pow_in", "Mathri.TMD.pow_in_tmd", (mathri_fnptr)mathri_impl_pow_in_x4},
+#else
+  {"mathri_pow_in", "pow", 64, -2, 0.0, 4, 2, MATHRI_IMPL_NOFMA, "Mathri.Pow.F64.IN.Inst.pow_inNoFma", "Mathri.TMD.pow_in_tmd", (mathri_fnptr)mathri_impl_pow_in_x4},
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+  {"mathri_pow_in", "pow", 64, -2, 0.0, 8, 2, 0u, "Mathri.Pow.F64.IN.Inst.pow_in", "Mathri.TMD.pow_in_tmd", (mathri_fnptr)mathri_impl_pow_in_x8},
+#else
+  {"mathri_pow_in", "pow", 64, -2, 0.0, 8, 2, MATHRI_IMPL_NOFMA, "Mathri.Pow.F64.IN.Inst.pow_inNoFma", "Mathri.TMD.pow_in_tmd", (mathri_fnptr)mathri_impl_pow_in_x8},
+#endif
+#endif
+#if MATHRI_FMA
+  {"mathri_pown_in", "pown", 64, -2, 0.0, 1, 3, 0u, "Mathri.Pow.F64.IN.Inst.pown_in", "Mathri.TMD.pow_in_tmd", (mathri_fnptr)mathri_impl_pown_in},
+#else
+  {"mathri_pown_in", "pown", 64, -2, 0.0, 1, 3, MATHRI_IMPL_NOFMA, "Mathri.Pow.F64.IN.Inst.pown_inNoFma", "Mathri.TMD.pow_in_tmd", (mathri_fnptr)mathri_impl_pown_in},
+#endif
+#if MATHRI_FMA
+  {"mathri_pown_in", "pown", 64, -2, 0.0, 2, 3, 0u, "Mathri.Pow.F64.IN.Inst.pown_in", "Mathri.TMD.pow_in_tmd", (mathri_fnptr)mathri_impl_pown_in_x2},
+#else
+  {"mathri_pown_in", "pown", 64, -2, 0.0, 2, 3, MATHRI_IMPL_NOFMA, "Mathri.Pow.F64.IN.Inst.pown_inNoFma", "Mathri.TMD.pow_in_tmd", (mathri_fnptr)mathri_impl_pown_in_x2},
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+  {"mathri_pown_in", "pown", 64, -2, 0.0, 4, 3, 0u, "Mathri.Pow.F64.IN.Inst.pown_in", "Mathri.TMD.pow_in_tmd", (mathri_fnptr)mathri_impl_pown_in_x4},
+#else
+  {"mathri_pown_in", "pown", 64, -2, 0.0, 4, 3, MATHRI_IMPL_NOFMA, "Mathri.Pow.F64.IN.Inst.pown_inNoFma", "Mathri.TMD.pow_in_tmd", (mathri_fnptr)mathri_impl_pown_in_x4},
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+  {"mathri_pown_in", "pown", 64, -2, 0.0, 8, 3, 0u, "Mathri.Pow.F64.IN.Inst.pown_in", "Mathri.TMD.pow_in_tmd", (mathri_fnptr)mathri_impl_pown_in_x8},
+#else
+  {"mathri_pown_in", "pown", 64, -2, 0.0, 8, 3, MATHRI_IMPL_NOFMA, "Mathri.Pow.F64.IN.Inst.pown_inNoFma", "Mathri.TMD.pow_in_tmd", (mathri_fnptr)mathri_impl_pown_in_x8},
+#endif
+#endif
+#if MATHRI_FMA
+  {"mathri_powr_in", "powr", 64, -2, 0.0, 1, 2, 0u, "Mathri.Pow.F64.IN.Inst.powr_in", "Mathri.TMD.pow_in_tmd", (mathri_fnptr)mathri_impl_powr_in},
+#else
+  {"mathri_powr_in", "powr", 64, -2, 0.0, 1, 2, MATHRI_IMPL_NOFMA, "Mathri.Pow.F64.IN.Inst.powr_inNoFma", "Mathri.TMD.pow_in_tmd", (mathri_fnptr)mathri_impl_powr_in},
+#endif
+#if MATHRI_FMA
+  {"mathri_powr_in", "powr", 64, -2, 0.0, 2, 2, 0u, "Mathri.Pow.F64.IN.Inst.powr_in", "Mathri.TMD.pow_in_tmd", (mathri_fnptr)mathri_impl_powr_in_x2},
+#else
+  {"mathri_powr_in", "powr", 64, -2, 0.0, 2, 2, MATHRI_IMPL_NOFMA, "Mathri.Pow.F64.IN.Inst.powr_inNoFma", "Mathri.TMD.pow_in_tmd", (mathri_fnptr)mathri_impl_powr_in_x2},
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+  {"mathri_powr_in", "powr", 64, -2, 0.0, 4, 2, 0u, "Mathri.Pow.F64.IN.Inst.powr_in", "Mathri.TMD.pow_in_tmd", (mathri_fnptr)mathri_impl_powr_in_x4},
+#else
+  {"mathri_powr_in", "powr", 64, -2, 0.0, 4, 2, MATHRI_IMPL_NOFMA, "Mathri.Pow.F64.IN.Inst.powr_inNoFma", "Mathri.TMD.pow_in_tmd", (mathri_fnptr)mathri_impl_powr_in_x4},
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+  {"mathri_powr_in", "powr", 64, -2, 0.0, 8, 2, 0u, "Mathri.Pow.F64.IN.Inst.powr_in", "Mathri.TMD.pow_in_tmd", (mathri_fnptr)mathri_impl_powr_in_x8},
+#else
+  {"mathri_powr_in", "powr", 64, -2, 0.0, 8, 2, MATHRI_IMPL_NOFMA, "Mathri.Pow.F64.IN.Inst.powr_inNoFma", "Mathri.TMD.pow_in_tmd", (mathri_fnptr)mathri_impl_powr_in_x8},
+#endif
+#endif
   {"mathri_atanf_in", "atanf", 32, -2, 0.0, 1, 1, 0u, "Mathri.Atan.F32.IN.Inst.atanf_in", "Mathri.TMD.atanf_in_tmd", (mathri_fnptr)mathri_impl_atanf_in},
   {"mathri_atanf_in", "atanf", 32, -2, 0.0, 4, 1, 0u, "Mathri.Atan.F32.IN.Inst.atanf_in", "Mathri.TMD.atanf_in_tmd", (mathri_fnptr)mathri_impl_atanf_in_x4},
 #ifdef MATHRI_VEC256
@@ -3945,6 +4017,30 @@ const mathri_impl mathri_impls[] = {
   {"mathri_atanh_in", "atanh", 64, -2, 0.0, 8, 1, 0u, "Mathri.Asinh.F64.IN.Inst.atanh_in", "Mathri.TMD.atanh_in_tmd", (mathri_fnptr)mathri_impl_atanh_in_x8},
 #else
   {"mathri_atanh_in", "atanh", 64, -2, 0.0, 8, 1, MATHRI_IMPL_NOFMA, "Mathri.Asinh.F64.IN.Inst.atanh_inNoFma", "Mathri.TMD.atanh_in_tmd", (mathri_fnptr)mathri_impl_atanh_in_x8},
+#endif
+#endif
+#if MATHRI_FMA
+  {"mathri_atan2_in", "atan2", 64, -2, 0.0, 1, 2, 0u, "Mathri.Atan2.F64.IN.Inst.atan2_in", "Mathri.TMD.atan2_in_tmd", (mathri_fnptr)mathri_impl_atan2_in},
+#else
+  {"mathri_atan2_in", "atan2", 64, -2, 0.0, 1, 2, MATHRI_IMPL_NOFMA, "Mathri.Atan2.F64.IN.Inst.atan2_inNoFma", "Mathri.TMD.atan2_in_tmd", (mathri_fnptr)mathri_impl_atan2_in},
+#endif
+#if MATHRI_FMA
+  {"mathri_atan2_in", "atan2", 64, -2, 0.0, 2, 2, 0u, "Mathri.Atan2.F64.IN.Inst.atan2_in", "Mathri.TMD.atan2_in_tmd", (mathri_fnptr)mathri_impl_atan2_in_x2},
+#else
+  {"mathri_atan2_in", "atan2", 64, -2, 0.0, 2, 2, MATHRI_IMPL_NOFMA, "Mathri.Atan2.F64.IN.Inst.atan2_inNoFma", "Mathri.TMD.atan2_in_tmd", (mathri_fnptr)mathri_impl_atan2_in_x2},
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+  {"mathri_atan2_in", "atan2", 64, -2, 0.0, 4, 2, 0u, "Mathri.Atan2.F64.IN.Inst.atan2_in", "Mathri.TMD.atan2_in_tmd", (mathri_fnptr)mathri_impl_atan2_in_x4},
+#else
+  {"mathri_atan2_in", "atan2", 64, -2, 0.0, 4, 2, MATHRI_IMPL_NOFMA, "Mathri.Atan2.F64.IN.Inst.atan2_inNoFma", "Mathri.TMD.atan2_in_tmd", (mathri_fnptr)mathri_impl_atan2_in_x4},
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+  {"mathri_atan2_in", "atan2", 64, -2, 0.0, 8, 2, 0u, "Mathri.Atan2.F64.IN.Inst.atan2_in", "Mathri.TMD.atan2_in_tmd", (mathri_fnptr)mathri_impl_atan2_in_x8},
+#else
+  {"mathri_atan2_in", "atan2", 64, -2, 0.0, 8, 2, MATHRI_IMPL_NOFMA, "Mathri.Atan2.F64.IN.Inst.atan2_inNoFma", "Mathri.TMD.atan2_in_tmd", (mathri_fnptr)mathri_impl_atan2_in_x8},
 #endif
 #endif
 };
@@ -9002,6 +9098,30 @@ MATHRI_EXPORT64(powr, p51, powr_p0)
 #ifdef MATHRI_VEC512
   {"mathri_powrf_in", "mathri_powrf_in", 16, (mathri_fnptr)mathri_powrf_in_x16},
 #endif
+  {"mathri_pow_in", "mathri_pow_in", 1, (mathri_fnptr)mathri_pow_in},
+  {"mathri_pow_in", "mathri_pow_in", 2, (mathri_fnptr)mathri_pow_in_x2},
+#ifdef MATHRI_VEC256
+  {"mathri_pow_in", "mathri_pow_in", 4, (mathri_fnptr)mathri_pow_in_x4},
+#endif
+#ifdef MATHRI_VEC512
+  {"mathri_pow_in", "mathri_pow_in", 8, (mathri_fnptr)mathri_pow_in_x8},
+#endif
+  {"mathri_pown_in", "mathri_pown_in", 1, (mathri_fnptr)mathri_pown_in},
+  {"mathri_pown_in", "mathri_pown_in", 2, (mathri_fnptr)mathri_pown_in_x2},
+#ifdef MATHRI_VEC256
+  {"mathri_pown_in", "mathri_pown_in", 4, (mathri_fnptr)mathri_pown_in_x4},
+#endif
+#ifdef MATHRI_VEC512
+  {"mathri_pown_in", "mathri_pown_in", 8, (mathri_fnptr)mathri_pown_in_x8},
+#endif
+  {"mathri_powr_in", "mathri_powr_in", 1, (mathri_fnptr)mathri_powr_in},
+  {"mathri_powr_in", "mathri_powr_in", 2, (mathri_fnptr)mathri_powr_in_x2},
+#ifdef MATHRI_VEC256
+  {"mathri_powr_in", "mathri_powr_in", 4, (mathri_fnptr)mathri_powr_in_x4},
+#endif
+#ifdef MATHRI_VEC512
+  {"mathri_powr_in", "mathri_powr_in", 8, (mathri_fnptr)mathri_powr_in_x8},
+#endif
   {"mathri_atanf_in", "mathri_atanf_in", 1, (mathri_fnptr)mathri_atanf_in},
   {"mathri_atanf_in", "mathri_atanf_in", 4, (mathri_fnptr)mathri_atanf_in_x4},
 #ifdef MATHRI_VEC256
@@ -9233,6 +9353,14 @@ MATHRI_EXPORT64(powr, p51, powr_p0)
 #endif
 #ifdef MATHRI_VEC512
   {"mathri_atanh_in", "mathri_atanh_in", 8, (mathri_fnptr)mathri_atanh_in_x8},
+#endif
+  {"mathri_atan2_in", "mathri_atan2_in", 1, (mathri_fnptr)mathri_atan2_in},
+  {"mathri_atan2_in", "mathri_atan2_in", 2, (mathri_fnptr)mathri_atan2_in_x2},
+#ifdef MATHRI_VEC256
+  {"mathri_atan2_in", "mathri_atan2_in", 4, (mathri_fnptr)mathri_atan2_in_x4},
+#endif
+#ifdef MATHRI_VEC512
+  {"mathri_atan2_in", "mathri_atan2_in", 8, (mathri_fnptr)mathri_atan2_in_x8},
 #endif
 };
 const unsigned mathri_nexports = sizeof mathri_exports / sizeof mathri_exports[0];

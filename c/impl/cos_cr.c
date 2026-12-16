@@ -14,7 +14,7 @@
    Without hardware FMA: an FMA-free program, Lean: Mathri.Cos.nfCosCRFn_spec
    In the directed rounding modes: the end of mathri_cos_in the mode selects, Lean: Mathri.Dir64.isRound (cos in Mathri.Registry.dirs64) */
 #if MATHRI_FMA
-MATHRI_RM_DIR(MATHRI_IMPL, double, mathri_impl_cos_cr, mathri_cos_in, mathri_f64_in)
+MATHRI_RM_DIR(MATHRI_IMPL, double, mathri_impl_cos_cr, mathri_cos_in, mathri_f64_in, 0)
 MATHRI_IMPL double mathri_impl_cos_cr(double x) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_cos_cr, x);
@@ -106,7 +106,7 @@ MATHRI_IMPL double mathri_impl_cos_cr(double x) {
   }
 }
 #else
-MATHRI_RM_DIR(MATHRI_IMPL, double, mathri_impl_cos_cr, mathri_cos_in, mathri_f64_in)
+MATHRI_RM_DIR(MATHRI_IMPL, double, mathri_impl_cos_cr, mathri_cos_in, mathri_f64_in, 0)
 MATHRI_IMPL double mathri_impl_cos_cr(double x) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_cos_cr, x);

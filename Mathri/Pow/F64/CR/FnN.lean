@@ -47,7 +47,8 @@ def pncAccBodyIR (acc : Exp [.u64, .u64, .u64] .u64) : Exp [.f64, .f64, .u64, .u
     (.fail (.tcons (.ofBits64 (v# 3)) (.tcons (v# 2) (.tcons (v# 1) .tnil))))
     (.ite (.ult (.word 0x7fefffffffffffff#64) (v# 0))
       (.flag .overflow (.f64 0x7fe0000000000000) (v# 0))
-      (.ite (.ult (v# 0) (.word wMinN)) (.flag .underflow (.f64 1) (v# 0)) (v# 0))))
+      -- underflow at or below `2^-1022`: a result of `2^-1022` may be tiny after rounding
+      (.ite (.ult (v# 0) (.word 0x0010000000000001#64)) (.flag .underflow (.f64 1) (v# 0)) (v# 0))))
 
 /-- The call of `pown`'s accurate path on `W`, `n`, `ax`, `nh`, `nl`. -/
 def pncAccIR (acc : Exp [.u64, .u64, .u64] .u64) {Γ : List Ty} (W n ax : Exp Γ .u64)

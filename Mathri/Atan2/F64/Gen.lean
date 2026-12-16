@@ -110,7 +110,7 @@ def A2Out (k : Binary64 → α) (tn : Binary64 → Binary64 → α)
     r = k (if xpos then d64 wPI2h else if inv then d64 wPI2h else d64 wPIh)) ∨
   -- the tail
   (∃ A B : Binary64, Fin64 A ∧ Fin64 B ∧ 1 / 2 ≤ val B ∧ val B < 1 ∧ val A ≤ val B ∧
-    1 / 2 ^ 55 ≤ val A / val B ∧ val A / val B = val a / val b ∧ r = tF A B xpos inv)
+    1 / 2 ^ 55 < val A / val B ∧ val A / val B = val a / val b ∧ r = tF A B xpos inv)
 
 set_option maxRecDepth 8000 in
 private theorem a2Br_out (k : Binary64 → α) (tn : Binary64 → Binary64 → α)
