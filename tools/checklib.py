@@ -457,22 +457,22 @@ class Check:
         a, b = (self.o(t).read_bytes().replace(b'\r\n', b'\n') for t in (txt_c, txt_lean))
         nans = 0
         if a != b:
-            la, lb = a.split(b'\n'), b.split(b'\n')
+            # Each line names its program and input, so the order does not matter: the C lists a
+            # family's programs in the order of its FMA ladder, Lean in that of the target's ladder
+            # (an FMA-free `rungAt` may run them in another order).
+            la, lb = sorted(a.split(b'\n')), sorted(b.split(b'\n'))
             # Off AArch64 the hardware's default NaN differs from FloatLib's (x86: sign set), so
             # there two NaNs are the same result; on AArch64 the payloads must match too.
             loose = not re.match(r'(arm64|aarch64)', platform.machine().lower())
-            bad = len(la) != len(lb)
-            i = min(len(la), len(lb)) - 1
-            for i, (x, y) in enumerate(zip(la, lb)):
+            if len(la) != len(lb):
+                fail(f'{self.o(txt_c)} {self.o(txt_lean)} differ: {len(la)} lines against {len(lb)}')
+            for x, y in zip(la, lb):
                 if x == y:
                     continue
                 if loose and same_but_nan(x, y):
                     nans += 1
                     continue
-                bad = True
-                break
-            if bad:
-                fail(f'{self.o(txt_c)} {self.o(txt_lean)} differ: line {i + 1}')
+                fail(f'{self.o(txt_c)} {self.o(txt_lean)} differ: {x!r} against {y!r} (sorted)')
         n = a.count(b'\n')
         say(f'differential test: {n} results identical' +
             (f' ({nans} with NaNs of different bits, as the hardware makes them)' if nans else ''))
