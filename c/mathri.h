@@ -173,7 +173,9 @@ MATHRI_GRID32(MATHRI_DECL32, tanf)
    nearest-even; sinpi(n) = +-0 with the sign of x for every integer n; NaN and infinities give NaN.
    mathri_sinpif_cr runs mathri_sinpif_cr (Lean: Mathri.Pi.F32.CR.CellPoly.Inst.sinpif_spec (axiom: Mathri.TMD.sinpif_tmd, Mathri.TMD.sinpif_cell)),
    mathri_sinpif_p0 runs mathri_sinpif_p0 (Lean: Mathri.Pi.F32.P0.Inst.sinpif_p0),
-   mathri_sinpif_p1..p22 run mathri_sinpif_p1 (Lean: Mathri.Pi.F32.Inst.sinpif_p1).
+   mathri_sinpif_p1 runs mathri_sinpif_p1 (Lean: Mathri.Pi.F32.Inst.sinpif_p1),
+   mathri_sinpif_p2..p11 run mathri_sinpif_p2 (Lean: Mathri.Pi.F32.P2.Gen.sinpif_p2),
+   mathri_sinpif_p12..p22 run mathri_sinpif_p12 (Lean: Mathri.Pi.F32.P12.Gen.sinpif_p12).
    Without hardware FMA: mathri_sinpif_cr runs mathri_sinpif_cr (Lean: Mathri.Pi.F32.CR.CellPoly.Inst.sinpif_spec (axiom: Mathri.TMD.sinpif_tmd, Mathri.TMD.sinpif_cell)),
    mathri_sinpif_p0..p22 run mathri_sinpif_p0 (Lean: Mathri.Pi.F32.P0.Inst.sinpif_p0NoFma).
    The versions _x4/_x8/_x16 run the same programs lane by lane. */
@@ -184,7 +186,9 @@ MATHRI_GRID32(MATHRI_DECL32, sinpif)
    nearest-even; cospi(n + 1/2) = +0 for every integer n; NaN and infinities give NaN.
    mathri_cospif_cr runs mathri_cospif_cr (Lean: Mathri.Pi.F32.CR.CellPoly.Inst.cospif_spec (axiom: Mathri.TMD.cospif_tmd, Mathri.TMD.cospif_cell)),
    mathri_cospif_p0 runs mathri_cospif_p0 (Lean: Mathri.Pi.F32.P0.Inst.cospif_p0),
-   mathri_cospif_p1..p22 run mathri_cospif_p1 (Lean: Mathri.Pi.F32.Inst.cospif_p1).
+   mathri_cospif_p1 runs mathri_cospif_p1 (Lean: Mathri.Pi.F32.Inst.cospif_p1),
+   mathri_cospif_p2..p11 run mathri_cospif_p2 (Lean: Mathri.Pi.F32.P2.Gen.cospif_p2),
+   mathri_cospif_p12..p22 run mathri_cospif_p12 (Lean: Mathri.Pi.F32.P12.Gen.cospif_p12).
    Without hardware FMA: mathri_cospif_cr runs mathri_cospif_cr (Lean: Mathri.Pi.F32.CR.CellPoly.Inst.cospif_spec (axiom: Mathri.TMD.cospif_tmd, Mathri.TMD.cospif_cell)),
    mathri_cospif_p0..p22 run mathri_cospif_p0 (Lean: Mathri.Pi.F32.P0.Inst.cospif_p0NoFma).
    The versions _x4/_x8/_x16 run the same programs lane by lane. */
@@ -196,7 +200,9 @@ MATHRI_GRID32(MATHRI_DECL32, cospif)
    -inf for odd n; NaN and infinities give NaN.
    mathri_tanpif_cr runs mathri_tanpif_cr (Lean: Mathri.Pi.F32.CR.CellPoly.Inst.tanpif_spec (axiom: Mathri.TMD.tanpif_tmd, Mathri.TMD.tanpif_cell)),
    mathri_tanpif_p0..p2 run mathri_tanpif_p0 (Lean: Mathri.Pi.F32.P0.Inst.tanpif_p0),
-   mathri_tanpif_p3..p22 run mathri_tanpif_p3 (Lean: Mathri.Pi.F32.Inst.tanpif_p3).
+   mathri_tanpif_p3 runs mathri_tanpif_p3 (Lean: Mathri.Pi.F32.Inst.tanpif_p3),
+   mathri_tanpif_p4..p12 run mathri_tanpif_p4 (Lean: Mathri.Pi.F32.P4.Gen.tanpif_p4),
+   mathri_tanpif_p13..p22 run mathri_tanpif_p13 (Lean: Mathri.Pi.F32.P13.Gen.tanpif_p13).
    Without hardware FMA: mathri_tanpif_cr runs mathri_tanpif_cr (Lean: Mathri.Pi.F32.CR.CellPoly.Inst.tanpif_spec (axiom: Mathri.TMD.tanpif_tmd, Mathri.TMD.tanpif_cell)),
    mathri_tanpif_p0..p22 run mathri_tanpif_p0 (Lean: Mathri.Pi.F32.P0.Inst.tanpif_p0NoFma).
    The versions _x4/_x8/_x16 run the same programs lane by lane. */
@@ -1453,6 +1459,38 @@ mathri_f32x8 mathri_impl_tanf_cr_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_tanf_cr_x16(mathri_f32x16 x);
 #endif
 #if MATHRI_FMA
+float mathri_impl_sinpif_p12(float x);
+#endif
+#if MATHRI_FMA
+mathri_f32x4 mathri_impl_sinpif_p12_x4(mathri_f32x4 x);
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+mathri_f32x8 mathri_impl_sinpif_p12_x8(mathri_f32x8 x);
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+mathri_f32x16 mathri_impl_sinpif_p12_x16(mathri_f32x16 x);
+#endif
+#endif
+#if MATHRI_FMA
+float mathri_impl_sinpif_p2(float x);
+#endif
+#if MATHRI_FMA
+mathri_f32x4 mathri_impl_sinpif_p2_x4(mathri_f32x4 x);
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+mathri_f32x8 mathri_impl_sinpif_p2_x8(mathri_f32x8 x);
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+mathri_f32x16 mathri_impl_sinpif_p2_x16(mathri_f32x16 x);
+#endif
+#endif
+#if MATHRI_FMA
 float mathri_impl_sinpif_p1(float x);
 #endif
 #if MATHRI_FMA
@@ -1485,6 +1523,38 @@ mathri_f32x8 mathri_impl_sinpif_cr_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_sinpif_cr_x16(mathri_f32x16 x);
 #endif
 #if MATHRI_FMA
+float mathri_impl_cospif_p12(float x);
+#endif
+#if MATHRI_FMA
+mathri_f32x4 mathri_impl_cospif_p12_x4(mathri_f32x4 x);
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+mathri_f32x8 mathri_impl_cospif_p12_x8(mathri_f32x8 x);
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+mathri_f32x16 mathri_impl_cospif_p12_x16(mathri_f32x16 x);
+#endif
+#endif
+#if MATHRI_FMA
+float mathri_impl_cospif_p2(float x);
+#endif
+#if MATHRI_FMA
+mathri_f32x4 mathri_impl_cospif_p2_x4(mathri_f32x4 x);
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+mathri_f32x8 mathri_impl_cospif_p2_x8(mathri_f32x8 x);
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+mathri_f32x16 mathri_impl_cospif_p2_x16(mathri_f32x16 x);
+#endif
+#endif
+#if MATHRI_FMA
 float mathri_impl_cospif_p1(float x);
 #endif
 #if MATHRI_FMA
@@ -1515,6 +1585,38 @@ mathri_f32x8 mathri_impl_cospif_cr_x8(mathri_f32x8 x);
 #endif
 #ifdef MATHRI_VEC512
 mathri_f32x16 mathri_impl_cospif_cr_x16(mathri_f32x16 x);
+#endif
+#if MATHRI_FMA
+float mathri_impl_tanpif_p13(float x);
+#endif
+#if MATHRI_FMA
+mathri_f32x4 mathri_impl_tanpif_p13_x4(mathri_f32x4 x);
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+mathri_f32x8 mathri_impl_tanpif_p13_x8(mathri_f32x8 x);
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+mathri_f32x16 mathri_impl_tanpif_p13_x16(mathri_f32x16 x);
+#endif
+#endif
+#if MATHRI_FMA
+float mathri_impl_tanpif_p4(float x);
+#endif
+#if MATHRI_FMA
+mathri_f32x4 mathri_impl_tanpif_p4_x4(mathri_f32x4 x);
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+mathri_f32x8 mathri_impl_tanpif_p4_x8(mathri_f32x8 x);
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+mathri_f32x16 mathri_impl_tanpif_p4_x16(mathri_f32x16 x);
+#endif
 #endif
 #if MATHRI_FMA
 float mathri_impl_tanpif_p3(float x);
