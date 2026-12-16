@@ -6,8 +6,7 @@ programs are in `Mathri.Atan.F32.CR.CellPoly`.
 `mathri_asinf_p0` and `mathri_acosf_p0` are the programs of round-to-nearest on the square-root
 reduction (`Mathri.Atan.F32.P0.Fn`, with FMA); the registry runs `asinf_p0w` and `acosf_p0w`
 (`mathri_<f>_p0_any`, faithful in every rounding mode with no axiom, `Mathri.Atan.F32.AnyMode`)
-outside round-to-nearest, and `asinf_p0nf`, `acosf_p0nf` (the same programs under the public name)
-without FMA.
+outside round-to-nearest. Without FMA the public names run `Mathri.Atan.F32.P0.NoFma`.
 -/
 module
 
@@ -41,16 +40,6 @@ def asinf_p0w : CertifiedAsinf where
 theorem asinf_p0w_any (m : Mathri.IR.Mode) : AsinSpec32 (asinf_p0w.fn.runM m) 0 :=
   asinfFnW_faithful inst _ m
 
-/-- `mathri_asinf_p0` without FMA: the program of `asinf_p0w`. -/
-def asinf_p0nf : CertifiedAsinf where
-  fn := asinfFnW W "mathri_asinf_p0"
-  p := 0
-  theorem_ := "Mathri.Atan.F32.Inst.asinf_p0nf"
-  sound := asinfFnW_faithful_rn inst _
-
-theorem asinf_p0nf_any (m : Mathri.IR.Mode) : AsinSpec32 (asinf_p0nf.fn.runM m) 0 :=
-  asinfFnW_faithful inst _ m
-
 def acosf_p0 : CertifiedAcosf where
   fn := acosfFnR "mathri_acosf_p0"
   p := 0
@@ -65,16 +54,6 @@ def acosf_p0w : CertifiedAcosf where
   sound := acosfFnW_faithful_rn inst _
 
 theorem acosf_p0w_any (m : Mathri.IR.Mode) : AcosSpec32 (acosf_p0w.fn.runM m) 0 :=
-  acosfFnW_faithful inst _ m
-
-/-- `mathri_acosf_p0` without FMA: the program of `acosf_p0w`. -/
-def acosf_p0nf : CertifiedAcosf where
-  fn := acosfFnW W "mathri_acosf_p0"
-  p := 0
-  theorem_ := "Mathri.Atan.F32.Inst.acosf_p0nf"
-  sound := acosfFnW_faithful_rn inst _
-
-theorem acosf_p0nf_any (m : Mathri.IR.Mode) : AcosSpec32 (acosf_p0nf.fn.runM m) 0 :=
   acosfFnW_faithful inst _ m
 
 end Mathri.Atan.F32.Inst
