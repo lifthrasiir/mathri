@@ -47,7 +47,50 @@ Without FMA, the three names run the earlier programs (`Mathri/Pow/F32/P0/Spec.l
       if |t| < 125          2^t by the fast path of exp2f_p6 (degree 4)
     otherwise               the faithful p0 program on (x, y), as a cold function
 
-The bounds on `y` keep `y·L` normal, so the fast path raises no spurious overflow or underflow. Since `|t|` reaches 125, the relative error `ρ` of `L` grows into `2^(126ρ) - 1` in the result (`pz_real` in `PnErr.lean`): with `ρ = 2^-22` that is about `2^8.8` ulp, with `ρ = 2^-17` about `2^13.5`. Measured (`10^9` pairs aimed at large `|y·log2 x|` and `x` near 1), the largest errors are `2^7.4` and `2^10.8` ulp. Without FMA, the three names keep the faithful programs.
+The bounds on `y` keep `y·L` normal, so the fast path raises no spurious overflow or underflow. Since `|t|` reaches 125, the relative error `ρ` of `L` grows into `2^(126ρ) - 1` in the result (`pz_real` in `PnErr.lean`): with `ρ = 2^-22` that is about `2^8.8` ulp, with `ρ = 2^-17` about `2^13.5`. Measured (`10^9` pairs aimed at large `|y·log2 x|` and `x` near 1), the largest errors are `2^7.4` and `2^10.8` ulp. Their FMA-free variants follow.
+
+### Without FMA
+
+`mathri_powf_p9` and `mathri_powf_p14` (and the same for `pownf` and `powrf`) have FMA-free variants with no axiom (`Mathri.Pow.F32.P9.NoFma`, `Mathri.Pow.F32.P14.NoFma`). They run the same fast path (`pzG`, `pznG`) with other kernels, and the FMA-free faithful programs (`Mathri.Pow.F32.Inst`) as the cold function:
+
+    p9:   L = RN32(log2 x)    the binary64 kernel of the FMA-free p0 (powf_log2, Mathri.Log2.l2KerF), rounded
+    p14:  L ≈ log2 x          log2f_p6's fast path, each Horner step a product and a sum,
+                              then RN(RN(f·H) + k) for fma(f, H, k)              (Mathri.Pow.lgM)
+    both: 2^t                 exp2f_p6's coefficients, each Horner step a product and a sum (Mathri.Pow.e2mK)
+
+`Mathri.Pow.hornerM` (`Mathri/Pow/F32/NoFma/Horner.lean`) is Horner's rule without FMA, and `hornerME` bounds its error as a real function of the argument. `tools/synth_powf_nf.py` writes two `interval` certificates on it:
+
+* `2^r` (`NoFma/ExpCert.lean`): within `59.46·2^-24` relatively on `|r| ≤ 1/2`, against `58.86` with FMA.
+* `log2` for p14 (`P14/NoFma/LogCert.lean`): on `f ∈ [-153/512, 103/256]`, the error of the steps and the rounding of `f·H` stay within `4.94·2^-24`. `lgM_rel` writes the result as `RN(f·Ph + k)` with `Ph = RN(f·H)/f`, which is within `2^-21` of `P(f)` when that error is below `7·2^-24`. Then `lp32_zero_real` and `lp32_k_real`, the lemmas of the FMA kernel, give the same bound, `2^6·2^-24`, but relative to `log2 x` rather than in ulp.
+
+The error budget (`PzBound`):
+
+| | `ρ` of `L` | `a` | total |
+|---|---|---|---|
+| p9 | `2^-24 + 2^-40` | `175·2^-24` | below `235·2^-24` (within `2^8` ulp) |
+| p14 | `2^-18` | `5677·2^-24` | below `5740·2^-24` (within `2^13` ulp) |
+
+With FMA, `a` is `437` and `11267·2^-24`: there, the kernel's bound in ulp becomes the relative `ρ` with a factor of 2.
+
+Zen 5 (same machine and flags as below, `-DMATHRI_NO_FMA`), latency / throughput in ns, the minimum of two alternating runs on a loaded machine. "Before" is what the names ran without FMA: the faithful p0.
+
+| Function | FMA-free | before | with FMA |
+|---|---|---|---|
+| `mathri_powf_p9` | 22.5 / 5.9 | 27.8 / 8.8 | 14.8 / 3.2 |
+| `mathri_powf_p9_x4` / `_x8` / `_x16` | 28.9 / 2.6, 33.2 / 1.55, 39.0 / 1.34 | 38.7 / 5.3, 43.0 / 3.0, 49.6 / 2.1 | 18.6 / 2.4, 22.1 / 1.26, 28.2 / 1.12 |
+| `mathri_powf_p14` | 19.8 / 4.7 | 27.8 / 8.8 | 16.2 / 3.3 |
+| `mathri_powf_p14_x4` / `_x8` / `_x16` | 21.5 / 1.56, 23.3 / 0.78, 24.6 / 0.44 | 38.7 / 5.3, 43.0 / 3.0, 49.6 / 2.1 | 18.2 / 1.2, 20.0 / 0.64, 21.2 / 0.41 |
+| `mathri_pownf_p9` | 16.1 / 5.0 | 20.2 / 6.8 | 9.9 / 3.2 |
+| `mathri_pownf_p9_x4` / `_x8` / `_x16` | 30.0 / 2.9, 33.1 / 1.79, 38.5 / 1.48 | 32.7 / 3.9, 36.9 / 2.25, 47.0 / 1.99 | 19.4 / 1.77, 23.5 / 1.50, 27.6 / 1.23 |
+| `mathri_pownf_p14` | 13.9 / 4.2 | 20.2 / 6.8 | 10.2 / 3.1 |
+| `mathri_pownf_p14_x4` / `_x8` / `_x16` | 21.0 / 1.62, 23.0 / 0.85, 25.0 / 0.68 | 32.7 / 3.9, 36.9 / 2.25, 47.0 / 1.99 | 17.2 / 1.24, 19.3 / 0.74, 21.2 / 0.63 |
+| `mathri_powrf_p9` | 22.5 / 6.0 | 25.6 / 7.5 | 15.5 / 3.4 |
+| `mathri_powrf_p9_x4` / `_x8` / `_x16` | 28.6 / 2.6, 32.9 / 1.54, 39.1 / 1.36 | 38.8 / 5.2, 41.0 / 2.8, 50.8 / 2.2 | 19.9 / 1.7, 24.1 / 1.26, 32.0 / 1.33 |
+| `mathri_powrf_p14` | 19.8 / 4.7 | 25.6 / 7.5 | 16.3 / 3.3 |
+| `mathri_powrf_p14_x4` / `_x8` / `_x16` | 21.8 / 1.58, 23.9 / 0.80, 25.2 / 0.44 | 38.8 / 5.2, 41.0 / 2.8, 50.8 / 2.2 | 18.4 / 1.66, 20.6 / 1.02, 22.0 / 0.63 |
+| libm `powf` | 81 / 68 | | |
+
+The `pownf` rows are from after `n = 0` joined the fast path (f84be32b), in one build each: the minimum of 14 runs without FMA and of 4 with FMA. Before that, one lane in nine of the bench took the slow path, and the SPMD versions ran almost every call lane by lane. Now p9 and p14 beat p0 at every width without FMA, so each runs its own program in its SPMD versions.
 
 `pownf` is the only function of a float and a `long long` (`IR.Fn2N`, `Kind.f32n`). Its body reads `n` as a 64-bit word, which the C function copies from its `long long` parameter. Its SPMD versions take `n` as `mathri_i64xL`, the vector of `L` `int64_t`, whatever the lanes of the float.
 

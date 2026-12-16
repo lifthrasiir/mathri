@@ -38,11 +38,12 @@ def pzTestW (ux uy : BitVec 32) : Bool :=
       else 0xffffffff#32) |||
     (if decide (ux = 0x3f800000#32) then 0xffffffff#32 else 0#32)).toNat < (0x7f000000#32).toNat)
 
-/-- The fast test of `pownf` on the word `ux` of `x` and `n`: `x` positive normal and not `1`,
-`n ≠ 0`. -/
-def pzTestNW (ux : BitVec 32) (n : BitVec 64) : Bool :=
-  decide (((ux - 0x00800000#32) ||| (if decide (ux = 0x3f800000#32) then 0xffffffff#32 else 0#32) |||
-    (if decide (n = 0#64) then 0xffffffff#32 else 0#32)).toNat < (0x7f000000#32).toNat)
+/-- The fast test of `pownf` on the word `ux` of `x`: `x` positive normal and not `1`. `n = 0`
+stays on the fast path, where a select gives `1`: SPMD lanes with `n = 0` do not take the slow
+path. -/
+def pzTestNW (ux : BitVec 32) : Bool :=
+  decide (((ux - 0x00800000#32) ||| (if decide (ux = 0x3f800000#32) then 0xffffffff#32 else 0#32)).toNat <
+    (0x7f000000#32).toNat)
 
 /-- `|n| < 2^24`: `n + (2^24 - 1)` below `2^25 - 1`, unsigned. -/
 def pzSmallN (n : BitVec 64) : Bool := decide ((n + 0xffffff#64).toNat < (0x1ffffff#64).toNat)
@@ -63,8 +64,9 @@ def pzG (Lg K : Binary32 → Binary32) (slow : Binary32 → Binary32 → Binary3
 /-- `pownf` within `2^N` ulp, around the faithful `slow`. -/
 def pznG (Lg K : Binary32 → Binary32) (slow : Binary32 → BitVec 64 → Binary32) (x : Binary32)
     (n : BitVec 64) : Binary32 :=
-  if pzTestNW (wordOf x) n then
-    if pzSmallN n then
+  if pzTestNW (wordOf x) then
+    if decide (n = 0#64) then ExecFloat.Binary.ofNatBits 0x3f800000
+    else if pzSmallN n then
       if pzGate (cvtF n * Lg x) then Exp2.e2pFast K (cvtF n * Lg x) else slow x n
     else slow x n
   else slow x n
@@ -77,10 +79,9 @@ def pzTestIR {Γ : List Ty} (ux uy : Exp Γ .u32) : Exp Γ .bool :=
         (.word 0#32) (.word 0xffffffff#32)))
     (.ite (.eq ux (.word 0x3f800000#32)) (.word 0xffffffff#32) (.word 0#32))) (.word 0x7f000000#32)
 
-def pzTestNIR {Γ : List Ty} (ux : Exp Γ .u32) (n : Exp Γ .u64) : Exp Γ .bool :=
-  .ult (.or (.or (.isub ux (.word 0x00800000#32))
-      (.ite (.eq ux (.word 0x3f800000#32)) (.word 0xffffffff#32) (.word 0#32)))
-    (.ite (.eq n (.word 0#64)) (.word 0xffffffff#32) (.word 0#32))) (.word 0x7f000000#32)
+def pzTestNIR {Γ : List Ty} (ux : Exp Γ .u32) : Exp Γ .bool :=
+  .ult (.or (.isub ux (.word 0x00800000#32))
+      (.ite (.eq ux (.word 0x3f800000#32)) (.word 0xffffffff#32) (.word 0#32))) (.word 0x7f000000#32)
 
 def pzSmallNIR {Γ : List Ty} (n : Exp Γ .u64) : Exp Γ .bool :=
   .ult (.iadd n (.word 0xffffff#64)) (.word 0x1ffffff#64)
@@ -112,8 +113,8 @@ def pzIR (lg ker : ∀ {Δ : List Ty}, Exp (.f32 :: Δ) .f32) (name : String)
 /-- `pownf`, in the context `[n, x]`. -/
 def pznIR (lg ker : ∀ {Δ : List Ty}, Exp (.f32 :: Δ) .f32) (name : String)
     (slow : Exp [.u64, .f32] .f32) : Exp [.u64, .f32] .f32 :=
-  .ite (pzTestNIR (.bits (v# 1)) (v# 0))
-    (.ite (pzSmallNIR (v# 0))
+  .ite (pzTestNIR (.bits (v# 1)))
+    (.ite (.eq (v# 0) (.word 0#64)) (.ofBits (.word 0x3f800000#32)) <| .ite (pzSmallNIR (v# 0))
       -- t: [n, x]
       (.let_ (.mul (.cvt (v# 0)) (.let_ (v# 1) lg))
         -- [t, n, x]

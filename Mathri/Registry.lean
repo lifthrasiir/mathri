@@ -190,6 +190,8 @@ public import Mathri.Pow.F32.Inst
 public import Mathri.Pow.F32.P0.Inst
 public import Mathri.Pow.F32.P9.Inst
 public import Mathri.Pow.F32.P14.Inst
+public import Mathri.Pow.F32.P14.NoFma
+public import Mathri.Pow.F32.P9.NoFma
 public import Mathri.Pow.F64.P0.Inst
 public import Mathri.Pow.F64.P12.Inst
 public import Mathri.Pow.F64.CR.Inst
@@ -460,19 +462,25 @@ def powf : Fam where
   F := Pow.powf
   ladder := [prog Pow.ofPowf Pow.F32.P14.Inst.powf_p14, prog Pow.ofPowf Pow.F32.P9.Inst.powf_p9,
     prog Pow.ofPowf Pow.F32.P0.Inst.powf_p0, prog Pow.ofPowfCR Pow.F32.Inst.powf_cr]
-  ladderNoFma := [prog Pow.ofPowf Pow.F32.Inst.powf_p0, prog Pow.ofPowfCR Pow.F32.Inst.powf_cr]
+  ladderNoFma := [prog Pow.ofPowf Pow.F32.P14.NoFma.powf_p14,
+    prog Pow.ofPowf Pow.F32.P9.NoFma.powf_p9, prog Pow.ofPowf Pow.F32.Inst.powf_p0,
+    prog Pow.ofPowfCR Pow.F32.Inst.powf_cr]
 
 def pownf : Fam where
   F := Pow.pownf
   ladder := [prog Pow.ofPownf Pow.F32.P14.Inst.pownf_p14, prog Pow.ofPownf Pow.F32.P9.Inst.pownf_p9,
     prog Pow.ofPownf Pow.F32.P0.Inst.pownf_p0, prog Pow.ofPownfCR Pow.F32.Inst.pownf_cr]
-  ladderNoFma := [prog Pow.ofPownf Pow.F32.Inst.pownf_p0, prog Pow.ofPownfCR Pow.F32.Inst.pownf_cr]
+  ladderNoFma := [prog Pow.ofPownf Pow.F32.P14.NoFma.pownf_p14,
+    prog Pow.ofPownf Pow.F32.P9.NoFma.pownf_p9, prog Pow.ofPownf Pow.F32.Inst.pownf_p0,
+    prog Pow.ofPownfCR Pow.F32.Inst.pownf_cr]
 
 def powrf : Fam where
   F := Pow.powrf
   ladder := [prog Pow.ofPowrf Pow.F32.P14.Inst.powrf_p14, prog Pow.ofPowrf Pow.F32.P9.Inst.powrf_p9,
     prog Pow.ofPowrf Pow.F32.P0.Inst.powrf_p0, prog Pow.ofPowrfCR Pow.F32.Inst.powrf_cr]
-  ladderNoFma := [prog Pow.ofPowrf Pow.F32.Inst.powrf_p0, prog Pow.ofPowrfCR Pow.F32.Inst.powrf_cr]
+  ladderNoFma := [prog Pow.ofPowrf Pow.F32.P14.NoFma.powrf_p14,
+    prog Pow.ofPowrf Pow.F32.P9.NoFma.powrf_p9, prog Pow.ofPowrf Pow.F32.Inst.powrf_p0,
+    prog Pow.ofPowrfCR Pow.F32.Inst.powrf_cr]
 
 def atan2f : Fam where
   F := Atan2.atan2f

@@ -5,12 +5,18 @@
 #if MATHRI_FMA
 MATHRI_HIDDEN __attribute__((noinline, cold)) float mathri_powrf_pn_slow(float p0, float p1) {
   MATHRI_FP_EXCEPT
-  if (((mathri_bits(p0) - 1) | ((mathri_bits(p1) & 0x7fffffff) - 1) | (mathri_bits(p0) == 0x3f800000 ? 0xffffffff : 0)) < 0x7f7fffff) {
-    const uint32_t v0 = mathri_powf_q_core(mathri_bits(p0), (double)p1);
-    return mathri_float(v0);
+  uint32_t v0;
+  if (mathri_bits(p0) - 1 < (mathri_bits(p1) & 0x7fffffff) - 1) {
+    v0 = (mathri_bits(p1) & 0x7fffffff) - 1;
   } else {
-    const float v1 = mathri_powrf_q_slow(p0, p1);
-    return v1;
+    v0 = mathri_bits(p0) - 1;
+  }
+  if ((v0 | (mathri_bits(p0) == 0x3f800000 ? 0xffffffff : 0)) < 0x7f7fffff) {
+    const uint32_t v1 = mathri_powf_q_core(mathri_bits(p0), (double)p1);
+    return mathri_float(v1);
+  } else {
+    const float v2 = mathri_powrf_q_slow(p0, p1);
+    return v2;
   }
 }
 #endif

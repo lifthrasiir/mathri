@@ -23,7 +23,7 @@ open Mathri.F32 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 set_option exponentiation.threshold 2000
 
 /-- `kk - 128`, exactly, for `kk = q ≤ 256`. -/
-private theorem lp32_kf {kk : BitVec 32} {q : ℕ} (hq : kk.toNat = q) (hq2 : q ≤ 256) :
+theorem lp32_kf{kk : BitVec 32} {q : ℕ} (hq : kk.toNat = q) (hq2 : q ≤ 256) :
     Fin32 (cvtF (kk.setWidth 64) - d32 w128f) ∧
       val (cvtF (kk.setWidth 64) - d32 w128f) = (q : ℝ) - 128 := by
   obtain ⟨fc, vc⟩ := cvt_spec (kk.setWidth 64)
@@ -68,7 +68,7 @@ private theorem lp32_sub1 {z : ℝ} (hg : OnGrid z) (h1 : 1 / 2 ≤ z) (h2 : z �
   exact_mod_cast this
 
 /-- `f = z - 1`, exactly, and `|f| ≥ 2^-24` unless `z = 1`. -/
-private theorem lp32_f {z : Binary32} (fz : Fin32 z) (h1 : 1 / 2 ≤ val z) (h2 : val z ≤ 3 / 2) :
+theorem lp32_f{z : Binary32} (fz : Fin32 z) (h1 : 1 / 2 ≤ val z) (h2 : val z ≤ 3 / 2) :
     Fin32 (z - d32 wOne32) ∧ val (z - d32 wOne32) = val z - 1 ∧
       (val z ≠ 1 → 1 / 2 ^ 24 ≤ |val z - 1|) := by
   obtain ⟨f1, v1⟩ := F32.of_decodes (w := wOne32) (q := 1) (by decide +kernel)
@@ -88,7 +88,7 @@ private theorem lp32_f {z : Binary32} (fz : Fin32 z) (h1 : 1 / 2 ≤ val z) (h2 
   linarith only [mul_le_mul_of_nonneg_right this (by norm_num : (0 : ℝ) ≤ 1 / 2 ^ 24)]
 
 /-- The range of `z`. -/
-private theorem lp32_zrange {zw : ℕ} (h1 : wOff32 ≤ zw) (h2 : zw ≤ wOff32 + 2 ^ 23) :
+theorem lp32_zrange{zw : ℕ} (h1 : wOff32 ≤ zw) (h2 : zw ≤ wOff32 + 2 ^ 23) :
     359 / 512 ≤ wordAbs32 zw ∧ wordAbs32 zw ≤ 359 / 256 := by
   have a : wordAbs32 wOff32 = 359 / 512 := by norm_num [wordAbs32, wOff32]
   have b : wordAbs32 (wOff32 + 2 ^ 23) = 359 / 256 := by norm_num [wordAbs32, wOff32]
