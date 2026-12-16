@@ -1331,6 +1331,9 @@ public import Mathri.Tan.F32.Tiny
 public import Mathri.Tan.F64.CR.Acc
 public import Mathri.Tan.F64.CR.AccDiv
 public import Mathri.Tan.F64.CR.Fn
+public import Mathri.Tan.F32.P3.RatFn
+public import Mathri.Tan.F32.P3.RatKer
+public import Mathri.Tan.F32.P3.RatRed
 public import Mathri.Tan.F64.CR.LinAcc
 public import Mathri.Tan.F64.CR.NoFma
 public import Mathri.Tan.F64.CR.TMD
