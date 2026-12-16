@@ -19,6 +19,7 @@ public import Mathri.Tan.F32.P0.Err
 public import Mathri.F32.RndB
 public import Mathri.Sin.F32.AnyMode.Slow
 public import Mathri.Tan.F32.AnyMode.Red
+public import Mathri.Tan.F32.P0.Paths
 
 @[expose] public section
 
@@ -59,50 +60,17 @@ private theorem tfQIRG_evalM {Γ : List Ty} (m : Mode) (pool : Nat → Binary32)
 
 /-- The fast path, in the context `[ax, ux, x]`, with the reduction `tfRedM`. -/
 def tfFastIRG (k : KerImpl) (W : CRWords) : Exp [.u32, .u32, .f32] .f64 :=
-  .let_ (.ext (v# 2))
-  (.let_ (.add64 (.mul64 (v# 0) (.f64 wMK)) (.f64 wC30))
-  (.let_ (.shr (.iadd (.and (.bits64 (v# 0)) (.word 0xfffffffffffff#64)) (.word 0x200000#64)) 22)
-  (.let_ (.add64 (.sub64 (.mul64 (v# 2) (.f64 wMHI)) (.cvt64 (.isub (v# 0) (.word 0x20000000#64))))
-    (.mul64 (v# 2) (.f64 wMLO)))
-  (.let_ (.trunc (v# 1))
-    (tfQIRG k W)))))
+  fastIRK (fun _ => tfQIRG k W)
 
 private theorem tfFastIRG_evalM (m : Mode) (k : KerImpl) (W : CRWords) (ax ux : BitVec 32)
     (x : Binary32) :
     (tfFastIRG k W).evalM m (fun w => ExecFloat.Binary.ofNatBits w)
-      (.cons ax (.cons ux (.cons x .nil))) = tfQGM m (k.F m) W (tfRedM m x).1 (tfRedM m x).2 := by
-  simp only [tfFastIRG, Exp.evalM, Env.get, tfQIRG_evalM]
-  rfl
+      (.cons ax (.cons ux (.cons x .nil))) = tfQGM m (k.F m) W (tfRedM m x).1 (tfRedM m x).2 :=
+  fastIRK_evalM m _ _ (fun _ ρ i t => tfQIRG_evalM m _ k W i t ρ) ax ux x
 
-/-- The 128-bit Payne–Hanek path, in the context `[ax, ux, x]` (`Mathri.Tan.tfSlowIR` with the
-kernel `k`). -/
+/-- The 128-bit Payne–Hanek path, in the context `[ax, ux, x]`, with the kernel `k`. -/
 def tfSlowIRG (k : KerImpl) (W : CRWords) : Exp [.u32, .u32, .f32] .f64 :=
-  .let_ (.zext (.iadd (.and (v# 1) (.word 0x7fffff#32)) (.word 0x800000#32)))
-  (.let_ (.and (.shr (v# 2) 23) (.word 0xff#32))
-  (.let_ (.imul (v# 1) (.table W.T3 (v# 0)))
-  (.let_ (.iadd (.imul (v# 2) (.table W.T2 (v# 1)))
-    (.shr (v# 0) 32))
-  (.let_ (.iadd (.imul (v# 3) (.table W.T1 (v# 2)))
-    (.shr (v# 0) 32))
-  (.let_ (.iadd (.imul (v# 4)
-      (.table W.T0 (v# 3)))
-    (.shr (v# 0) 32))
-  (.let_ (.iadd (.shl (v# 0) 32) (.and (v# 1) (.word 0xffffffff#64)))
-  (.let_ (.iadd (.shl (.and (v# 3) (.word 0xffffffff#64)) 32)
-    (.and (v# 4) (.word 0xffffffff#64)))
-  (.let_ (.iadd (v# 1) (.word 0x80000000000000#64))
-  (.let_ (.isub (.and (v# 0) (.word 0xffffffffffffff#64)) (.word 0x80000000000000#64))
-  (.let_ (.and (v# 3) (.word 0xff#64))
-  (.let_ (.add64
-      (.mul64 (.cvt64 (.isub (v# 1) (v# 0))) (.f64 w2m56))
-      (.mul64 (.cvt64 (.iadd (.shl (v# 0) 45) (.shr (v# 3) 19)))
-        (.f64 w2m101)))
-  (.let_ (.trunc (.shr (v# 3) 56))
-  -- q: context [i, t, lb, rem, r, flo, fhi, P0, P1, P2, P3, b, m, ax, ux, x]
-  (.let_ (tfQIRG k W)
-    (.ite (.lt (v# 16)
-        (.f32 0))
-      (.neg64 (v# 0)) (v# 0)))))))))))))))
+  slowIRK W true (fun _ => tfQIRG k W)
 
 private theorem tfSlowIRG_evalM (m : Mode) (k : KerImpl) (W : CRWords) (ax ux : BitVec 32)
     (x : Binary32) :
@@ -113,9 +81,8 @@ private theorem tfSlowIRG_evalM (m : Mode) (k : KerImpl) (W : CRWords) (ax ux : 
       else
         tfQGM m (k.F m) W (crPHFM m W.T0 W.T1 W.T2 W.T3 ux).1
           (crPHFM m W.T0 W.T1 W.T2 W.T3 ux).2 := by
-  simp only [tfSlowIRG, Exp.evalM, Env.get, tfQIRG_evalM, decide_eq_true_eq]
-  rfl
-
+  rw [tfSlowIRG, slowIRK_evalM m W true _ _ (fun _ ρ i t => tfQIRG_evalM m _ k W i t ρ)]
+  simp only [true_and]
 /-- The whole program in any mode: no exceptions, the last rounding `rndBIR`. -/
 def tfIRG (k : KerImpl) (W : CRWords) : Exp [.f32] .f32 :=
   .let_ (.bits (v# 0))

@@ -61,10 +61,4 @@ def cosfOf (c : CertifiedCos) : Option CertifiedCos :=
       cosSpec_of_full (cosf_spec c.fn.name c.p h) _⟩
   else none
 
-/-- The variant of a full-domain function, when its accuracy allows. -/
-def cosfFullOf (c : CertifiedCosFull) : Option CertifiedCosFull :=
-  if h : 0 ≤ c.p then
-    some ⟨cosfFn c.fn.name, c.p, "Mathri.NoFma.cosf_spec", cosf_spec c.fn.name c.p h⟩
-  else none
-
 end Mathri.NoFma

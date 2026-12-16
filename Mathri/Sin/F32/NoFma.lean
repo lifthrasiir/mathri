@@ -62,10 +62,4 @@ def sinfOf (c : CertifiedSin) : Option CertifiedSin :=
       sinSpec_of_full (sinf_spec c.fn.name c.p h) _⟩
   else none
 
-/-- The variant of a full-domain function, when its accuracy allows. -/
-def sinfFullOf (c : CertifiedSinFull) : Option CertifiedSinFull :=
-  if h : 0 ≤ c.p then
-    some ⟨sinfFn c.fn.name, c.p, "Mathri.NoFma.sinf_spec", sinf_spec c.fn.name c.p h⟩
-  else none
-
 end Mathri.NoFma

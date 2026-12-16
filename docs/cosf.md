@@ -43,7 +43,18 @@ The axiom is also proved, in the optional target `MathriTMD`, as `sinf_tmd` is (
 
 ## Without FMA
 
-The program of `mathri_cosf_cr` uses no FMA. Without its exception it is faithful with no axiom, because every binary32 value is at least 2<sup>-30</sup> from the odd multiples of π/2 (the binade rows of `mathri_cosf_p0`; `Mathri/Cos/F32/CR/Faithful.lean`). It is the FMA-free program of every binary32 `cos`: one shared C function, `mathri_cosf_nofma` (`Mathri/Cos/F32/NoFma.lean`). The timings without FMA are in parentheses in the table of [Timings](#timings).
+The program of `mathri_cosf_cr` uses no FMA. Without its exception it is faithful with no axiom, because every binary32 value is at least 2<sup>-30</sup> from the odd multiples of π/2 (the binade rows of `mathri_cosf_p0`; `Mathri/Cos/F32/CR/Faithful.lean`). Without FMA, `mathri_cosf_cr` keeps its own program, and the scalar `p0` and `p3` run it too: the `p0` rung of the FMA-free ladder runs `mathri_cosf_cr` in scalar code and the program below in the x4, x8 and x16 versions (`rungAt` in `Mathri.Registry.cosf`). The timings without FMA in parentheses in the table of [Timings](#timings) are those of the earlier FMA-free `p0` (`mathri_cosf_nofma`, `Mathri/Cos/F32/NoFma.lean`), and were not measured again.
+
+### SPMD without tables
+
+`Mathri.Cos.F32.P0.NoFma.certified` is the `cos` of the SPMD program of [`docs/sinf.md`](sinf.md#spmd-without-tables), faithful in every rounding mode with no axiom (proofs in `Mathri/Cos/F32/P0/NoFma/Spec.lean` and `Mathri/Sin/F32/P0/NoFma/`). It runs the same kernel at the index `i + 64` (`cos x = sin(x + π/2)`, `ncKIR`), so it needs no sign on the Payne–Hanek path, and returns 1 below 2<sup>-12</sup>. The x4, x8 and x16 versions of `p0` and `p3` run it without FMA; their scalar function runs `mathri_cosf_cr`. The checks are those of `sinf` (1.0000 ulp at most on every input, in every mode).
+
+On the same Zen 5, as in `docs/sinf.md`:
+
+| Function | scalar | x4 | x8 | x16 |
+|---|---|---|---|---|
+| this program | 14.1 / 3.66 | 18.2 / 1.93 | 20.4 / 0.96 | 24.5 / 0.89 |
+| `mathri_cosf_cr` | 8.8 / 2.18 | 16.7 / 1.63 | 21.6 / 1.11 | 26.7 / 1.25 |
 
 ## CellPoly
 

@@ -1,9 +1,9 @@
 /-
-`mathri_tanf_p0`: faithful in every rounding mode with no axiom, with FMA (`certified`, `any`), and
-its FMA-free variant under the same name (`noFma`, `noFma_any`). Both run the tables of
-`mathri_sinf_cr` (`Mathri.Sin.F32.CR.Gen`) and the last rounding `Mathri.F32.rndBIR`: the
-conversion in round-to-nearest, on the words in the other modes (`Mathri.Tan.F32.P0.Spec`). The
-kernel with FMA is `Mathri.Sin.KerImpl.fma`, the FMA-free one `Mathri.Sin.KerImpl.plain`.
+`mathri_tanf_p0` with FMA: faithful in every rounding mode with no axiom (`certified`, `any`). It
+runs the tables of `mathri_sinf_cr` (`Mathri.Sin.F32.CR.Gen`), the kernel
+`Mathri.Sin.KerImpl.fma` and the last rounding `Mathri.F32.rndBIR`: the conversion in
+round-to-nearest, on the words in the other modes (`Mathri.Tan.F32.P0.Spec`). Without FMA the
+name runs `Mathri.Tan.F32.P0.NoFma`.
 -/
 module
 
@@ -27,16 +27,5 @@ def certified : CertifiedTanFull where
 /-- `certified` is faithful in every rounding mode. -/
 theorem any (m : Mathri.IR.Mode) : TanSpecFull (certified.fn.runM m) 0 :=
   tfFnG_faithful .fma Mathri.Tan.F32.Inst.inst _ m
-
-/-- The FMA-free variant, in every rounding mode. -/
-def noFma : CertifiedTanFull where
-  fn := tfFnG .plain Mathri.Sin.F32.CR.Gen.W "mathri_tanf_p0"
-  p := 0
-  theorem_ := "Mathri.Tan.F32.P0.Gen.noFma"
-  sound := tfFnG_faithful_rn .plain Mathri.Tan.F32.Inst.inst _
-
-/-- `noFma` is faithful in every rounding mode. -/
-theorem noFma_any (m : Mathri.IR.Mode) : TanSpecFull (noFma.fn.runM m) 0 :=
-  tfFnG_faithful .plain Mathri.Tan.F32.Inst.inst _ m
 
 end Mathri.Tan.F32.P0.Gen

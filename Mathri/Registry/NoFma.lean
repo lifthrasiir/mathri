@@ -32,12 +32,7 @@ open Mathri.Sin
 
 def forSin (c : CertifiedSin) : Option CertifiedSin := sinfOf c
 
-def forSinFull (c : CertifiedSinFull) : Option CertifiedSinFull := sinfFullOf c
-
 def forCos (c : Mathri.Cos.CertifiedCos) : Option Mathri.Cos.CertifiedCos := cosfOf c
-
-def forCosFull (c : Mathri.Cos.CertifiedCosFull) : Option Mathri.Cos.CertifiedCosFull :=
-  cosfFullOf c
 
 def forSin64CR (c : CertifiedSin64CR) : Option CertifiedSin64CR :=
   if c.fn.body.hasFma then some (sinCROf c) else none
