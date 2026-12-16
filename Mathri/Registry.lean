@@ -143,8 +143,12 @@ public import Mathri.Sinh.F32.P2.GenCosh
 public import Mathri.Sinh.F32.P3.GenTanh
 public import Mathri.Sinh.F32.P6.GenTanh
 public import Mathri.Sinh.F32.P17.GenTanh
+public import Mathri.Sinh.F32.P0.NoFma.Inst
+public import Mathri.Sinh.F32.P6.NoFma.GenTanh
+public import Mathri.Sinh.F32.P17.NoFma.GenTanh
 public import Mathri.Sinh.F64.Inst
 public import Mathri.Sinh.F64.P2.Inst
+public import Mathri.Sinh.F64.P2.NoFma
 public import Mathri.Sinh.F64.P0.GenTanh
 public import Mathri.Sinh.F64.CR.Inst
 public import Mathri.Sinh.Promise
@@ -458,10 +462,12 @@ def sinhf : Fam where
     { impl := Sinh.ofSinhfCR Sinh.F32.CR.CellPoly.Inst.sinhf_cr
         "Mathri.TMD.sinhf_tmd, Mathri.TMD.sinhf_cell"
       spmd := some (Sinh.ofSinhfCR Sinh.F32.CR.CellPoly.GenSinh.cr "Mathri.TMD.sinhf_cell") }]
-  ladderNoFma := [prog Sinh.ofSinhf Sinh.F32.P0.Inst.sinhf_p0NoFma,
+  ladderNoFma := [prog Sinh.ofSinhf Sinh.F32.P0.NoFma.Inst.sinhf_p0,
     { impl := Sinh.ofSinhfCR Sinh.F32.CR.CellPoly.Inst.sinhf_cr
         "Mathri.TMD.sinhf_tmd, Mathri.TMD.sinhf_cell"
       spmd := some (Sinh.ofSinhfCR Sinh.F32.CR.CellPoly.GenSinh.cr "Mathri.TMD.sinhf_cell") }]
+  -- the fallback of `p0` outside round-to-nearest (`altModes32NoFma`)
+  workNoFma := [prog Sinh.ofSinhf Sinh.F32.P0.Inst.sinhf_p0NoFma]
 
 def coshf : Fam where
   F := Sinh.coshf
@@ -470,10 +476,11 @@ def coshf : Fam where
     { impl := Sinh.ofCoshfCR Sinh.F32.CR.CellPoly.Inst.coshf_cr
         "Mathri.TMD.coshf_tmd, Mathri.TMD.coshf_cell"
       spmd := some (Sinh.ofCoshfCR Sinh.F32.CR.CellPoly.GenCosh.cr "Mathri.TMD.coshf_cell") }]
-  ladderNoFma := [prog Sinh.ofCoshf Sinh.F32.P0.Inst.coshf_p0NoFma,
+  ladderNoFma := [prog Sinh.ofCoshf Sinh.F32.P0.NoFma.Inst.coshf_p0,
     { impl := Sinh.ofCoshfCR Sinh.F32.CR.CellPoly.Inst.coshf_cr
         "Mathri.TMD.coshf_tmd, Mathri.TMD.coshf_cell"
       spmd := some (Sinh.ofCoshfCR Sinh.F32.CR.CellPoly.GenCosh.cr "Mathri.TMD.coshf_cell") }]
+  workNoFma := [prog Sinh.ofCoshf Sinh.F32.P0.Inst.coshf_p0NoFma]
 
 def tanhf : Fam where
   F := Sinh.tanhf
@@ -484,10 +491,13 @@ def tanhf : Fam where
     { impl := Sinh.ofTanhfCR Sinh.F32.CR.CellPoly.Inst.tanhf_cr
         "Mathri.TMD.tanhf_tmd, Mathri.TMD.tanhf_cell"
       spmd := some (Sinh.ofTanhfCR Sinh.F32.CR.CellPoly.GenTanh.cr "Mathri.TMD.tanhf_cell") }]
-  ladderNoFma := [prog Sinh.ofTanhf Sinh.F32.P0.Inst.tanhf_p0NoFma,
+  ladderNoFma := [prog Sinh.ofTanhf Sinh.F32.P17.NoFma.GenTanh.tanhf_p17,
+    prog Sinh.ofTanhf Sinh.F32.P6.NoFma.GenTanh.tanhf_p6,
+    prog Sinh.ofTanhf Sinh.F32.P0.NoFma.Inst.tanhf_p0,
     { impl := Sinh.ofTanhfCR Sinh.F32.CR.CellPoly.Inst.tanhf_cr
         "Mathri.TMD.tanhf_tmd, Mathri.TMD.tanhf_cell"
       spmd := some (Sinh.ofTanhfCR Sinh.F32.CR.CellPoly.GenTanh.cr "Mathri.TMD.tanhf_cell") }]
+  workNoFma := [prog Sinh.ofTanhf Sinh.F32.P0.Inst.tanhf_p0NoFma]
 
 def asinhf : Fam where
   F := Asinh.asinhf
@@ -722,14 +732,16 @@ def sinh : Fam where
   F := Sinh.sinh
   ladder := [prog Sinh.ofSinh Sinh.F64.P2.Inst.sinh_p2, prog Sinh.ofSinh Sinh.F64.Inst.sinh_p0,
     prog Sinh.ofSinhCR Sinh.F64.CR.Inst.sinh_cr]
-  ladderNoFma := List.reduceOption [auto Sinh.ofSinh NoFma.forSinhP0 Sinh.F64.Inst.sinh_p0,
+  ladderNoFma := List.reduceOption [some (prog Sinh.ofSinh Sinh.F64.P2.NoFma.sinh_p2NoFma),
+    auto Sinh.ofSinh NoFma.forSinhP0 Sinh.F64.Inst.sinh_p0,
     auto Sinh.ofSinhCR NoFma.forSinhCR Sinh.F64.CR.Inst.sinh_cr]
 
 def cosh : Fam where
   F := Sinh.cosh
   ladder := [prog Sinh.ofCosh Sinh.F64.P2.Inst.cosh_p2, prog Sinh.ofCosh Sinh.F64.Inst.cosh_p0,
     prog Sinh.ofCoshCR Sinh.F64.CR.Inst.cosh_cr]
-  ladderNoFma := List.reduceOption [auto Sinh.ofCosh NoFma.forCoshP0 Sinh.F64.Inst.cosh_p0,
+  ladderNoFma := List.reduceOption [some (prog Sinh.ofCosh Sinh.F64.P2.NoFma.cosh_p2NoFma),
+    auto Sinh.ofCosh NoFma.forCoshP0 Sinh.F64.Inst.cosh_p0,
     auto Sinh.ofCoshCR NoFma.forCoshCR Sinh.F64.CR.Inst.cosh_cr]
 
 def tanh : Fam where
@@ -737,7 +749,8 @@ def tanh : Fam where
   ladder := [prog Sinh.ofTanh Sinh.F64.P2.Inst.tanh_p2,
     prog Sinh.ofTanh Sinh.F64.P0.GenTanh.tanh_p0,
     prog Sinh.ofTanhCR Sinh.F64.CR.Inst.tanh_cr]
-  ladderNoFma := List.reduceOption [auto Sinh.ofTanh NoFma.forTanhP0 Sinh.F64.P0.GenTanh.tanh_p0,
+  ladderNoFma := List.reduceOption [some (prog Sinh.ofTanh Sinh.F64.P2.NoFma.tanh_p2NoFma),
+    auto Sinh.ofTanh NoFma.forTanhP0 Sinh.F64.P0.GenTanh.tanh_p0,
     auto Sinh.ofTanhCR NoFma.forTanhCR Sinh.F64.CR.Inst.tanh_cr]
 
 def asinh : Fam where
@@ -1488,13 +1501,46 @@ def altModes32 : List AltMode32 :=
      Sinh.F32.P0.Inst.tanhf_p0_any "Mathri.Sinh.F32.P0.Inst.tanhf_p0_any"
      Sinh.F32.P17.GenTanh.tanhf_p17_any "Mathri.Sinh.F32.P17.GenTanh.tanhf_p17_any"]
 
+/-- The FMA-free `mathri_sinhf_p0` (`Mathri.Sinh.F32.P0.NoFma.Inst`, proved in round-to-nearest)
+is faithful in every mode: `mathri_sinhf_p0_any` outside round-to-nearest. -/
+theorem sinhf_p0_nf_any (m : IR.Mode) :
+    Sinh.SinhSpec32 (Sinh.F32.P0.NoFma.Inst.sinhf_p0.fn.runAlt Sinh.F32.P0.Inst.sinhf_p0NoFma.fn m)
+      0 :=
+  Sinh.sinhf_alt _ _ Sinh.F32.P0.Inst.sinhf_p0NoFma_any (by decide) m
+
+/-- The FMA-free `mathri_coshf_p0` in every mode, as `sinhf_p0_nf_any`. -/
+theorem coshf_p0_nf_any (m : IR.Mode) :
+    Sinh.CoshSpec32 (Sinh.F32.P0.NoFma.Inst.coshf_p0.fn.runAlt Sinh.F32.P0.Inst.coshf_p0NoFma.fn m)
+      0 :=
+  Sinh.coshf_alt _ _ Sinh.F32.P0.Inst.coshf_p0NoFma_any (by decide) m
+
+/-- The FMA-free `mathri_tanhf_p0` in every mode, as `sinhf_p0_nf_any`. -/
+theorem tanhf_p0_nf_any (m : IR.Mode) :
+    Sinh.TanhSpec32 (Sinh.F32.P0.NoFma.Inst.tanhf_p0.fn.runAlt Sinh.F32.P0.Inst.tanhf_p0NoFma.fn m)
+      0 :=
+  Sinh.tanhf_alt _ _ Sinh.F32.P0.Inst.tanhf_p0NoFma_any (by decide) m
+
 /-- The programs of FMA-free ladders (`Fam.ladderNoFma`, `Fam.workNoFma`) that run, outside
 round-to-nearest, an FMA-free program proved in every mode (`Mathri.AltMode32`; the fallback in
 `anyModes32NoFma`, or a program of both ladders in `anyModes32`): printed with `MATHRI_RM_ALT` in
 place of the guard on targets without FMA. A program of both ladders alike takes `altModes32`
 instead. -/
 def altModes32NoFma : List AltMode32 :=
-  []
+  [Sinh.altSinhf Sinh.F32.P0.NoFma.Inst.sinhf_p0 Sinh.F32.P0.Inst.sinhf_p0NoFma
+     Sinh.F32.P0.Inst.sinhf_p0NoFma_any "Mathri.Sinh.F32.P0.Inst.sinhf_p0NoFma_any"
+     sinhf_p0_nf_any "Mathri.Registry.sinhf_p0_nf_any",
+   Sinh.altCoshf Sinh.F32.P0.NoFma.Inst.coshf_p0 Sinh.F32.P0.Inst.coshf_p0NoFma
+     Sinh.F32.P0.Inst.coshf_p0NoFma_any "Mathri.Sinh.F32.P0.Inst.coshf_p0NoFma_any"
+     coshf_p0_nf_any "Mathri.Registry.coshf_p0_nf_any",
+   Sinh.altTanhf Sinh.F32.P0.NoFma.Inst.tanhf_p0 Sinh.F32.P0.Inst.tanhf_p0NoFma
+     Sinh.F32.P0.Inst.tanhf_p0NoFma_any "Mathri.Sinh.F32.P0.Inst.tanhf_p0NoFma_any"
+     tanhf_p0_nf_any "Mathri.Registry.tanhf_p0_nf_any",
+   Sinh.altTanhf Sinh.F32.P6.NoFma.GenTanh.tanhf_p6 Sinh.F32.P0.Inst.tanhf_p0NoFma
+     Sinh.F32.P0.Inst.tanhf_p0NoFma_any "Mathri.Sinh.F32.P0.Inst.tanhf_p0NoFma_any"
+     Sinh.F32.P6.NoFma.GenTanh.tanhf_p6_any "Mathri.Sinh.F32.P6.NoFma.GenTanh.tanhf_p6_any",
+   Sinh.altTanhf Sinh.F32.P17.NoFma.GenTanh.tanhf_p17 Sinh.F32.P0.Inst.tanhf_p0NoFma
+     Sinh.F32.P0.Inst.tanhf_p0NoFma_any "Mathri.Sinh.F32.P0.Inst.tanhf_p0NoFma_any"
+     Sinh.F32.P17.NoFma.GenTanh.tanhf_p17_any "Mathri.Sinh.F32.P17.NoFma.GenTanh.tanhf_p17_any"]
 
 /-- The binary32 `sin` programs on a domain `|x| ≤ M`: work versions. -/
 def sinfDomain : List Sin.CertifiedSin := [

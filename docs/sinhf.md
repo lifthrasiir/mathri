@@ -208,7 +208,7 @@ The strict axioms `Mathri.TMD.sinhf_in_tmd`, `coshf_in_tmd` and `tanhf_in_tmd` (
 
 ## Directed rounding modes
 
-`mathri_sinhf_p0`, `mathri_coshf_p0`, `mathri_tanhf_p0` and their SPMD versions have no rounding-mode guard, with FMA or without: the programs and their FMA-free variants are faithful in every rounding mode (theorems `Mathri.Sinh.F32.P0.Inst.{sinhf,coshf,tanhf}_p0_any` and `…_p0NoFma_any`, listed in `Mathri.Registry.anyModes32` and `anyModes32NoFma`; proofs in `Mathri/Sinh/F32/AnyMode/` and `Mathri/Sinh/F32/P0/`). With FMA the exponentials run the kernel of `mathri_expf_p0` (`Mathri.Exp.efKerFmaM`, [expf.md](expf.md#directed-rounding-modes)), and the polynomial below 1/8 runs Horner's scheme in `a²` one FMA per step, with its last step one FMA:
+`mathri_sinhf_p0`, `mathri_coshf_p0`, `mathri_tanhf_p0` and their SPMD versions have no rounding-mode guard, with FMA or without. With FMA the programs are faithful in every rounding mode (theorems `Mathri.Sinh.F32.P0.Inst.{sinhf,coshf,tanhf}_p0_any`, listed in `Mathri.Registry.anyModes32`; proofs in `Mathri/Sinh/F32/AnyMode/` and `Mathri/Sinh/F32/P0/`). Without FMA the faster programs of [Without FMA](#without-fma), proved in round-to-nearest, run FMA-free table variants outside it (`MATHRI_RM_ALT`): `mathri_<f>_p0_any` (`…_p0NoFma`, faithful in every mode by `…_p0NoFma_any`, in `anyModes32NoFma`; the entries `Mathri.Registry.{sinhf,coshf,tanhf}_p0_nf_any` of `altModes32NoFma`). With FMA the exponentials run the kernel of `mathri_expf_p0` (`Mathri.Exp.efKerFmaM`, [expf.md](expf.md#directed-rounding-modes)), and the polynomial below 1/8 runs Horner's scheme in `a²` one FMA per step, with its last step one FMA:
 
     a2 = a·a,  q = fma(a2, fma(a2, fma(a2, S9, S7), S5), S3),  y = fma(a·a2, q, a)
 
@@ -226,7 +226,7 @@ In round-down the three scalar functions were 17.5 / 3.7, 17.1 / 3.4 and 20.1 / 
 
 ## Without FMA
 
-The FMA-free variants above evaluate two exponentials with a table each. `Mathri.Sinh.F32.P0.NoFma.Inst.{sinhf,coshf,tanhf}_p0` ([`Mathri/Sinh/F32/P0/NoFma/`](../Mathri/Sinh/F32/P0/NoFma/)) reduce `a = |x|` once, with no table, and take `sinh` and `cosh` of the reduced argument from two short polynomials, all in binary64 without FMA:
+The FMA-free table variants above evaluate two exponentials with a table each; they serve only the directed modes. `Mathri.Sinh.F32.P0.NoFma.Inst.{sinhf,coshf,tanhf}_p0`, the FMA-free `mathri_<f>_p0`, ([`Mathri/Sinh/F32/P0/NoFma/`](../Mathri/Sinh/F32/P0/NoFma/)) reduce `a = |x|` once, with no table, and take `sinh` and `cosh` of the reduced argument from two short polynomials, all in binary64 without FMA:
 
     t = a·INV + 1.5·2^52,  n = t - 1.5·2^52,  r = a - n·LN2          INV ≈ 1/log 2, LN2 ≈ log 2
     hi = 2^(n-1),  lo = 2^(-n-1)                                       from the low word of t
@@ -252,7 +252,7 @@ The error budget, relative unless marked (`Red.lean`, `PolyR.lean`, `Poly.lean`,
 | `coshf`'s kernel | `2^-29` (`cosh a ≥ 0.3·2^n`) | `nfCoshA_spec` |
 | `tanhf`'s quotient, rounded | `2^-26` | `nfTanhA_spec` |
 
-All three are below `2^-26`, so the shells of `Mathri/Sinh/F32/Spec.lean` round them faithfully (`sinhfG_faithful`, `coshfG_faithful`, `tanhfG_faithful`), with no axiom. The proofs are of round-to-nearest only: in a directed mode the shifter's `t - 1.5·2^52` is no longer the integer `n` (in round-up, for a small `a`), so the programs need the guard, or `MATHRI_RM_ALT` to the faithful-in-every-mode variants above. The C, emitted with these programs as the FMA-free variants of `p0` and built with `-DMATHRI_NO_FMA`, passes `tools/check_c.py` (`NOFMA=1`): all 2<sup>32</sup> words within 1 ulp of MPFR, the SPMD versions identical to the scalar ones, the flags, the guard, and no FMA instruction.
+All three are below `2^-26`, so the shells of `Mathri/Sinh/F32/Spec.lean` round them faithfully (`sinhfG_faithful`, `coshfG_faithful`, `tanhfG_faithful`), with no axiom. The proofs are of round-to-nearest only: in a directed mode the shifter's `t - 1.5·2^52` is no longer the integer `n` (in round-up, for a small `a`), so the programs take `MATHRI_RM_ALT` to the faithful-in-every-mode table variants above ([Directed rounding modes](#directed-rounding-modes)). The C, emitted with these programs as the FMA-free variants of `p0` and built with `-DMATHRI_NO_FMA`, passes `tools/check_c.py` (`NOFMA=1`): all 2<sup>32</sup> words within 1 ulp of MPFR, the SPMD versions identical to the scalar ones, the flags, the guard, and no FMA instruction.
 
 On an AMD Zen 5 (x86-64, AVX-512), `tests/bench_table.c`, latency / throughput in ns, round-to-nearest, the minimum of six alternating runs on a loaded machine (`p0` with the guard, `MATHRI_RM_ENTRY`):
 
@@ -275,9 +275,9 @@ On an AMD Zen 5 (x86-64, AVX-512), `tests/bench_table.c`, latency / throughput i
 | `tanhf_p6` | `14·2^-24·R` (`11` with FMA) | `36·2^-24` (tail `t6m_tail`) | 64 ulp |
 | `tanhf_p17` | `64·2^-24·R`, the FMA allowance | `100100·2^-24` (FMA's tail) | `2^17` ulp |
 
-The approximation proofs (the cells) are the FMA programs'. Both take the FMA-free `mathri_tanhf_p0` (`tanhf_p0NoFma`) on infinities and NaN and, outside round-to-nearest, through `tanhf_alt` (`tanhf_p6_any`, `tanhf_p17_any`). Exhaustively without FMA the largest errors are 23.5 ulp (`p6`, at `0x1.a4040ep+2`) and 97232 ulp (`p17`, at `0x1.4ccccap+1`).
+The approximation proofs (the cells) are the FMA programs'. Both take the FMA-free table variant `tanhf_p0NoFma` (`mathri_tanhf_p0_any`) on infinities and NaN and, outside round-to-nearest, through `tanhf_alt` (`tanhf_p6_any`, `tanhf_p17_any`, entries of `Mathri.Registry.altModes32NoFma`). Exhaustively without FMA the largest errors are 23.5 ulp (`p6`, at `0x1.a4040ep+2`) and 97232 ulp (`p17`, at `0x1.4ccccap+1`).
 
-On an AMD Zen 5, `tests/bench_table.c`, latency / throughput in ns, the minimum of six alternating runs on a loaded machine (most cells varied by more than 15% between runs); without FMA these names run `mathri_tanhf_p0` today:
+On an AMD Zen 5, `tests/bench_table.c`, latency / throughput in ns, the minimum of six alternating runs on a loaded machine (most cells varied by more than 15% between runs); before these programs, the names ran `mathri_tanhf_p0` without FMA:
 
 | Function | without FMA | with FMA | `tanhf_p0` without FMA | libm |
 |---|---|---|---|---|

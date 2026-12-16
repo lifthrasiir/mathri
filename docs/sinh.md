@@ -204,7 +204,7 @@ On an x86-64 desktop (Windows, gcc 15, `-O3 -march=native`), in ns, latency / th
 | `tanh_p2` | 15.6 / 6.35 | 14.7 / 6.49 | 24.8 / 7.84 | 21.3 / 9.53 |
 | `tanh_p2_x8` | 21.5 / 1.02 | 20.5 / 0.86 | 37.0 / 2.35 | |
 
-Without FMA the `p2` rung is now 2.3–2.9 times the throughput of `p0` in SPMD and as fast as the FMA programs within the noise; scalar `sinh` gains least (1.1 times `p0`). The ladders are to list each `p2` with its variant: `memN Sinh.ofSinh Sinh.F64.P2.Inst.sinh_p2 Sinh.F64.P2.NoFma.sinh_p2NoFma`, and the same for `cosh` and `tanh`.
+Without FMA the `p2` rung is now 2.3–2.9 times the throughput of `p0` in SPMD and as fast as the FMA programs within the noise; scalar `sinh` gains least (1.1 times `p0`). Each family's `ladderNoFma` in [`Mathri/Registry.lean`](../Mathri/Registry.lean) lists its `p2` program first (`prog Sinh.ofSinh Sinh.F64.P2.NoFma.sinh_p2NoFma`, and the same for `cosh` and `tanh`).
 
 ### Tests
 
