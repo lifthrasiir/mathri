@@ -1,0 +1,73 @@
+# `mathri_log2p1f_*`: binary32 `log2(1 + x)`
+
+## Timings
+
+Rough, on an Apple M4 under heavy load (another 30–40 processes): throughput in cycles per call, scalar,
+round-to-nearest, minimum of two runs over 4096 inputs in `(-0.9, 1000)`: `mathri_log2p1f_cr` 18.7,
+`mathri_log2p1f_p0` 16.8, its FMA-free variant 15.7; `log2f(1 + x)` of the system libm (not
+`log2p1`: it loses `x` below 2<sup>-24</sup>) 10.1. Latencies were too noisy under that load to report.
+To be measured as in the [README](../README.md#functions) once the functions are wired.
+
+## Programs
+
+Three programs, every operation rounding in the caller's mode, one shell
+(`Mathri/Log2p1/F32/Fn.lean`). With `X` the binary64 extension of `x`:
+
+    |x| < 2^-13:   ys = X·(s1 + X·(s2 + X·(s3 + X·s4)))       sᵢ = RN((-1)^(i+1)/(i·ln 2))
+    otherwise:     v  = 1 + X                                  exact below 2^24
+                   vh = rnd32(x ≥ 2^24 ? X : v)                a binary32
+                   c  = (v - vh)/vh                            v - vh exact
+                   ym = K(vh) + c·(t1 + c·t2)                  log2 vh + log2(1 + c)
+
+`K` is a binary32 `log2` kernel of `mathri_log2f_*` (`Mathri.Log2.l2KerGM`: the reduction and the
+tables of `Mathri.Log2.F32.Inst`, with a tail), called as a C function on the word and the value of
+`vh`. `t1 = RN(1/ln 2)`, `t2 = RN(-1/(2 ln 2))`. From `2^24` on, `1 + x` is not exact in binary32
+but `x` itself is, and `c ≈ 1/x`. The result is `fin(y)`:
+
+* `mathri_log2p1f_cr`: `K` is the kernel of `mathri_log2f_cr` (CellPoly,
+  [cellpoly.md](cellpoly.md), [log2f.md](log2f.md#correct-rounding)), `fin` the conversion in the
+  caller's mode behind the exceptions (perfect hash on the word of `x`). One program for every mode.
+* `mathri_log2p1f_p0`: `K` is the kernel of `mathri_log2f_p0` (degree-3 tail with FMA); `fin` is
+  `Mathri.F32.rndBIR`, a binary32 at least as close as RN in any mode. Faithful in every mode, no
+  mode switch.
+* the FMA-free `mathri_log2p1f_p0` (`-DMATHRI_NO_FMA`): the same with the FMA-free tail of
+  `mathri_log2f_p0` (`Mathri.Log2.l2nTailIR`). The `cr` program needs no FMA: it serves both ladders.
+
+The other inputs, on the word: `±0` give `x`; `-1` gives `-∞` with divide-by-zero; `+∞` gives `+∞`;
+below `-1`, `-∞` and NaNs give the quiet NaN with invalid (none for a quiet NaN `x`:
+the flag is raised by `(x - x)·∞`). The domain test `-1 < x < +∞` is one comparison on
+the word: `ux < 0x7f800000 + ((ux >> 31) << 30)`.
+
+**Error.** Below `2^-13` the polynomial is within `4·2^-52·|L|` of `L = log2(1 + x)` (`lpSmall_err`,
+`Mathri/Log2p1/F32/Small.lean`). Above, `vh` is within `2^-23` of `1 + x`, so `|c| ≤ 2^-22`;
+the correction is within `3.5·2^-52·|c| + 1.5·δ + |c|³/2 + 2c⁴` of `log2(1 + γ)`, `γ` the exact
+quotient (`corr_err`, `Corr.lean`), and with the kernel's `eK·|log2 vh|` the arm is within
+`(eK(1 + 2^-9) + 1.25·2^-52)·|L|` (`lpMain_err`, `Arm.lean`). The p0 kernels have
+`eK = 0.6·2^-26`: faithful with no axiom (`lpFnP0_faithful`, `P0/Spec.lean`). The cr kernel has
+`eK = 10.7·2^-52` near `vh = 1` and `2.375·2^-52` from `|vh - 1| ≥ 1/32` on, which holds for
+`|x| ≥ 1/16`: the arm is within `11.97·2^-52·|L|` below `1/16` and `3.64·2^-52·|L|` above.
+At `x = 2^k - 1`, `c = 0` and the arm is exactly `k` (`lpMain_exact`).
+
+**The axiom** `Mathri.TMD.log2p1f_cell` in
+[`Mathri/Log2p1/F32/CR/TMD.lean`](../Mathri/Log2p1/F32/CR/TMD.lean): on every finite `x > -1`,
+`x ≠ 0`, but `x = 2^k - 1`, `|L|` lies inside a cell of the 25-bit grid with a margin of
+`2^-48·|L|` below `|x| = 1/16` and `2^-50·|L|` above, unless `x` is listed with its cell.
+[`tools/gen_log2p1f_tmd.c`](../tools/gen_log2p1f_tmd.c) `48 50` decided it: CORE-MATH's
+`cr_log2p1` as a filter, then MPFR enclosures at 320 bits (`x` up to `2^128` puts `L` within
+`2^-128` of an integer).
+
+**The generator** [`tools/gen_log2p1f_cr.py`](../tools/gen_log2p1f_cr.py) writes the list into the
+axiom's module and the modules of `Mathri/Log2p1/F32/CR/`: it evaluates the arm (the binary64 before
+the conversion, `lpArmW`) at the 641 listed inputs in the six modes by `#eval` in Lean. At 541 the
+result lies strictly inside the listed cell, with the sign of `x`, in every mode: they are
+evaluated inputs (`Data.ev`, checked by `lpEvalOK`, and the evaluation itself by `decide +kernel`
+per mode and third of the list, `CertRun<mode><part>`). The other 100 (among them `x = 2^k` for
+`48 ≤ k ≤ 127`, where `|L|` is just above the integer `k` and the arm gives `k`) are exceptions whose
+result is the binary64 in the middle of the cell (`lpExcOK`, a perfect hash of 256 slots checked
+on literal tables, `CertKeys`, `CertVals`, `CertHash`); `lpNearExc` checks that every listed input
+is one or the other.
+
+**The proofs.** `Mathri.Log2p1.F32.CR.Gen.spec m : Log2p1Spec32RM m (fn.runM m)` under the axiom
+alone (`lpCR_spec` in `Mathri/Log2p1/F32/CR/Spec.lean`); `cr` is the family's promise `.cr` in
+round-to-nearest. `Mathri.Log2p1.F32.P0.Gen.any m` and `noFma_any m` give
+`Log2p1Spec32 (fn.runM m) 0` in every mode with no axiom.

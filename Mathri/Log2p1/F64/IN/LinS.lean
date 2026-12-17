@@ -1,0 +1,327 @@
+/-
+The small accurate path of the binary64 `log2p1_in` (`|x| < 2^-8`) as a straight-line word program
+(`gAccSZ`), proved to compute `Mathri.Log2p1.lpAccSZ`: `cr`'s `gAccS` with `log2_in`'s truncating
+output (`Mathri.Log2.gOutZ`) in place of `gFixOut`, and the subnormal word truncated (no `2^127`
+added before the shift). The proof is `gAccS_spec`'s.
+-/
+module
+
+public import Mathri.IR.LinLong
+public import Mathri.Log2p1.F64.IN.AccS
+public import Mathri.Log2.F64.CR.LinKernel
+public import Mathri.Log2.F64.IN.LinOut
+public import Mathri.F64.FixOut
+
+@[expose] public section
+
+namespace Mathri.Log2p1
+
+open Mathri.IR Mathri.IR.Lin Mathri.Log2 Mathri.F64
+
+variable {Γ₀ : List Ty}
+
+set_option maxRecDepth 20000
+set_option exponentiation.threshold 2000
+
+/-- The small accurate path of `_in`, from the word `wb` of `x`. -/
+def gAccSZ (C : List ℕ) (wb : ℕ) : Gen ℕ := do
+  let c ← gCst
+  let e0 ← Gen.emit (.shr wb 52)
+  let c11 ← Gen.emit (.const (ow (2 ^ 11 - 1)))
+  let eT ← Gen.emit (.and e0 c11)
+  let c52 ← Gen.emit (.const (ow (2 ^ 52 - 1)))
+  let m ← Gen.emit (.and wb c52)
+  let h52 ← Gen.emit (.const (ow (2 ^ 52)))
+  let mx ← Gen.emit (.add m h52)
+  let sg ← Gen.emit (.shr wb 63)
+  -- `a`
+  let c819 ← Gen.emit (.const (ow 819))
+  let t ← gSubW c eT c819
+  let lt ← Gen.emit (.ltu eT c819)
+  let ms ← Gen.emit (.sel lt c.2.2 mx)
+  let ms0 ← Gen.emit (.and ms c.1)
+  let ms1 ← Gen.emit (.shr ms 32)
+  let P2 ← gPow2 c t 7
+  let a ← gMulShr c [ms0, ms1] P2 4 0 4
+  -- `N` and the normal word
+  let H ← gHorL c.1 c.2.1 sg a C
+  let mx0 ← Gen.emit (.and mx c.1)
+  let mx1 ← Gen.emit (.shr mx 32)
+  let NH ← mulLimbs c.1 [mx0, mx1] H
+  let N2 ← gAdd c NH NH
+  let isSub ← Gen.emit (.ltu eT c.2.1)
+  let Cs ← constLimbs (2 ^ 180) 8
+  let N ← selLimbs isSub Cs (N2 ++ [c.2.2])
+  let bits ← gOutZ N sg
+  let es ← Gen.emit (.shl eT 52)
+  let b1 ← Gen.emit (.add bits es)
+  let c979 ← Gen.emit (.const (ow (979 * 2 ^ 52)))
+  let rN ← Gen.emit (.sub b1 c979)
+  -- the subnormal word
+  let m0 ← Gen.emit (.and m c.1)
+  let m1 ← Gen.emit (.shr m 32)
+  let K1 ← constLimbs (2 * C.getD 0 0 - 3) 5
+  let Q ← mulLimbs c.1 [m0, m1] K1
+  let q ← gShr c Q 4 0 2
+  let qh ← Gen.emit (.shl (q.getD 1 0) 32)
+  let qw ← Gen.emit (.add (q.getD 0 0) qh)
+  let ss ← Gen.emit (.shl sg 63)
+  let rS ← Gen.emit (.add qw ss)
+  let r ← Gen.emit (.sel isSub rS rN)
+  return r
+
+/-- Two words as two limbs. -/
+private theorem lv_two'' {vs : List (BitVec 64)} {i0 i1 V : ℕ} (hV : V < 2 ^ 64)
+    (h0 : Has vs i0 (ow (V % 2 ^ 32))) (h1 : Has vs i1 (ow (V / 2 ^ 32))) : LV vs [i0, i1] 2 V := by
+  have hl := (LV.single h0 (Nat.mod_lt _ (by norm_num))).append
+    (LV.single h1 (by rw [Nat.div_lt_iff_lt_mul (by norm_num)]; omega))
+  exact hl.eq (by omega)
+
+/-- `a` is `lpA`. -/
+private theorem a_val' {mx E : ℕ} (hmx : mx < 2 ^ 53) (hE : E ≤ 1014) :
+    (if E < 819 then 0 else mx) * (2 ^ (E - 819) % 2 ^ (32 * 7)) / 2 ^ (32 * 4 + 0) = lpA mx E := by
+  unfold lpA
+  rw [Nat.mod_eq_of_lt (Nat.pow_lt_pow_right (by norm_num) (by omega)), show 32 * 4 + 0 = 128 by norm_num]
+  by_cases h1 : E < 819
+  · rw [ite_eq_left_of_eq_true _ _ (eq_true h1), ite_eq_right_of_eq_false _ _ (eq_false (by omega)), Nat.zero_mul, Nat.zero_div, eq_comm, Nat.div_eq_zero_iff_lt
+      (by positivity)]
+    exact lt_of_lt_of_le hmx (Nat.pow_le_pow_right (by norm_num) (by omega))
+  rw [ite_eq_right_of_eq_false _ _ (eq_false h1)]
+  by_cases h2 : 947 ≤ E
+  · rw [ite_eq_left_of_eq_true _ _ (eq_true h2), show E - 819 = (E - 947) + 128 by omega, Nat.pow_add, ← Nat.mul_assoc,
+      Nat.mul_div_cancel _ (by positivity)]
+  · rw [ite_eq_right_of_eq_false _ _ (eq_false h2), show (128 : ℕ) = (947 - E) + (E - 819) by omega, Nat.pow_add,
+      Nat.mul_div_mul_right _ _ (by positivity)]
+
+/-- The word of `±` a sign bit. -/
+private theorem ow_sgn' {W : ℕ} (hW : W < 2 ^ 64) :
+    ow (W / 2 ^ 63) = ow (if decide (W / 2 ^ 63 = 1) then 1 else 0) := by
+  by_cases h : W / 2 ^ 63 = 1
+  · rw [decide_eq_true h, ite_eq_left_of_eq_true _ _ (eq_true rfl), h]
+  · rw [decide_eq_false h, ite_eq_right_of_eq_false _ _ (eq_false Bool.false_ne_true), show W / 2 ^ 63 = 0 by omega]
+
+private theorem bv_sgn' (b : Bool) : ow (if b then 1 else 0) = (if b then 1 else 0 : BitVec 64) := by
+  cases b <;> rfl
+
+/-- The normal word. -/
+private theorem norm_wordZ {N E : ℕ} (s : Bool) (hlo : 2 ^ 180 ≤ N) (hhi : N < 2 ^ 225) (hE : 1 ≤ E)
+    (hE2 : E ≤ 1014) :
+    BitVec.ofNat 64 (c64BitsZ N s) + ow (E * 2 ^ 52) - ow (979 * 2 ^ 52) =
+      ow (c64BitsZ N s + E * 2 ^ 52 - 979 * 2 ^ 52) := by
+  obtain ⟨hL1, hL2, -, hM2, -, -⟩ := Mathri.Sin.c64z_mant (le_trans (by norm_num) hlo) hhi
+  have hL : 180 ≤ N.log2 := (Nat.le_log2 (by positivity)).2 hlo
+  have he := c64BitsZ_eq (le_trans (by norm_num) hlo) s
+  have h1 : c64BitsZ N s < 2 ^ 63 + 1024 * 2 ^ 52 := by
+    rw [he]; unfold Mathri.Sin.c64BitsZ; split_ifs <;> omega
+  have h2 : (N.log2 + 798) * 2 ^ 52 ≤ c64BitsZ N s := by
+    rw [he]; unfold Mathri.Sin.c64BitsZ
+    exact le_trans (Nat.le_add_left _ _) (Nat.le_add_right _ _)
+  show ow (c64BitsZ N s) + ow (E * 2 ^ 52) - ow (979 * 2 ^ 52) = _
+  generalize c64BitsZ N s = B at h1 h2 ⊢
+  have hb1 : 979 * 2 ^ 52 ≤ B + E * 2 ^ 52 := by
+    have h3 : 978 * 2 ^ 52 ≤ (N.log2 + 798) * 2 ^ 52 := Nat.mul_le_mul_right _ (by omega)
+    have h4 : 1 * 2 ^ 52 ≤ E * 2 ^ 52 := Nat.mul_le_mul_right _ hE
+    linarith only [h2, h3, h4]
+  have hb2 : B + E * 2 ^ 52 < 2 ^ 64 := by
+    have h3 : E * 2 ^ 52 ≤ 1014 * 2 ^ 52 := Nat.mul_le_mul_right _ hE2
+    linarith only [h1, h3]
+  rw [ow_add, ow_sub hb1 hb2]
+
+/-- The subnormal word. -/
+private theorem sub_word' {qV s : ℕ} (hq : qV < 2 ^ 63) (_hs : s < 2) :
+    ow (qV % 2 ^ 32) + ow (qV / 2 ^ 32 % 2 ^ 32 * 2 ^ 32) + ow (s * 2 ^ 63) = ow (qV + s * 2 ^ 63) := by
+  rw [ow_add, ow_add]; congr 1; omega
+
+/-- **The small accurate path as a word program.** -/
+theorem gAccSZ_spec (ρ₀ : Env Γ₀) {C : List ℕ} {wb W : ℕ} (hW : W < 2 ^ 64) (hP : LpSPre C W) :
+    Spec ρ₀ (gAccSZ C wb) (fun vs => Has vs wb (ow W))
+      (fun o vs => Has vs o (ow (lpAccSZ C W))) := by
+  obtain ⟨hH, hHL, hC1, hC2, hN⟩ := hP
+  unfold gAccSZ
+  refine Spec.start fun vs0 hw => ?_
+  refine Spec.gen_step (gCst_spec ρ₀) (fun _ _ => trivial) fun c vs1 e1 hc => ?_
+  refine Spec.emit_step (w := ow (W / 2 ^ 52))
+    (fun vs hv => by rw [sem_shr (hw.mono (by ext_tac)), ow_shr hW]) fun e0 vs2 e2 he0 => ?_
+  refine Spec.emit_step (w := ow (2 ^ 11 - 1)) (fun _ _ => rfl) fun c11 vs3 e3 hc11 => ?_
+  refine Spec.emit_step (w := ow (W / 2 ^ 52 % 2 ^ 11))
+    (fun vs hv => by
+      rw [sem_and (he0.mono (by ext_tac)) (hc11.mono hv), ow_and (by omega) (by norm_num)])
+    fun eT vs4 e4 heT => ?_
+  set E := W / 2 ^ 52 % 2 ^ 11 with hEd
+  have hE' : W / 2 ^ 52 % 2048 = E := rfl
+  rw [hE'] at hN
+  have hE11 : E < 2048 := Nat.mod_lt _ (by norm_num)
+  refine Spec.emit_step (w := ow (2 ^ 52 - 1)) (fun _ _ => rfl) fun c52 vs5 e5 hc52 => ?_
+  refine Spec.emit_step (w := ow (W % 2 ^ 52))
+    (fun vs hv => by rw [sem_and (hw.mono (by ext_tac)) (hc52.mono hv), ow_and hW (by norm_num)])
+    fun m vs6 e6 hm => ?_
+  refine Spec.emit_step (w := ow (2 ^ 52)) (fun _ _ => rfl) fun h52 vs7 e7 hh52 => ?_
+  set MX := 2 ^ 52 + W % 2 ^ 52 with hMX
+  have hMX53 : MX < 2 ^ 53 := by omega
+  refine Spec.emit_step (w := ow MX)
+    (fun vs hv => by rw [sem_add (hm.mono (by ext_tac)) (hh52.mono hv), ow_add, Nat.add_comm])
+    fun mx vs8 e8 hmx => ?_
+  set sb := decide (W / 2 ^ 63 = 1) with hsb
+  refine Spec.emit_step (w := ow (if sb then 1 else 0))
+    (fun vs hv => by rw [sem_shr (hw.mono (by ext_tac)), ow_shr hW, ow_sgn' hW]) fun sg vs9 e9 hsg => ?_
+  -- `a`
+  refine Spec.emit_step (w := ow 819) (fun _ _ => rfl) fun c819 vs10 e10 hc819 => ?_
+  refine Spec.gen_step (gSubW_spec ρ₀ (c := c) (A := E) (B := 819) (by omega) (by norm_num))
+    (fun vs hv => ⟨hc.mono (by ext_tac), heT.mono (by ext_tac), hc819.mono hv⟩)
+    fun t vs11 e11 ht => ?_
+  refine Spec.emit_step (w := ow (if E < 819 then 1 else 0))
+    (fun vs hv => by
+      rw [sem_ltu (heT.mono (by ext_tac)) (hc819.mono (by ext_tac)), ow_ltu (by omega) (by norm_num)])
+    fun lt vs12 e12 hlt => ?_
+  set MS := if E < 819 then 0 else MX with hMS
+  have hMS53 : MS < 2 ^ 53 := by rw [hMS]; split_ifs <;> omega
+  refine Spec.emit_step (w := ow MS)
+    (fun vs hv => by
+      rw [sem_sel (hlt.mono (by ext_tac)) (hc.2.2.mono (by ext_tac)) (hmx.mono (by ext_tac)),
+        ow_sel (by split_ifs <;> norm_num), hMS]
+      split_ifs <;> simp_all)
+    fun ms vs13 e13 hms => ?_
+  refine Spec.emit_step (w := ow (MS % 2 ^ 32))
+    (fun vs hv => by rw [sem_and (hms.mono (by ext_tac)) (hc.1.mono (by ext_tac)), ow_and32 (by omega)])
+    fun ms0 vs14 e14 hms0 => ?_
+  refine Spec.emit_step (w := ow (MS / 2 ^ 32))
+    (fun vs hv => by rw [sem_shr (hms.mono (by ext_tac)), ow_shr (by omega)]) fun ms1 vs15 e15 hms1 => ?_
+  have hMSl : LV vs15 [ms0, ms1] 2 MS := lv_two'' (by omega) (hms0.mono (by ext_tac)) hms1
+  refine Spec.gen_step (gPow2_spec ρ₀ (c := c) (s := t) (S := E - 819) (by omega) 7 (by norm_num))
+    (fun vs hv => ⟨hc.mono (by ext_tac), ht.mono (by ext_tac)⟩)
+    fun P2 vs16 e16 hP2 => ?_
+  -- the value of `a`
+  set AV := MS * (2 ^ (E - 819) % 2 ^ (32 * 7)) / 2 ^ (32 * 4 + 0) with hAV
+  have hAV0 : E = 0 → AV = 0 := by
+    intro h0; rw [hAV, hMS, ite_eq_left_of_eq_true _ _ (eq_true (by omega))]; simp
+  have hAVl : E ≠ 0 → AV = lpA MX E := fun h0 => a_val' hMX53 (hN h0).1
+  have hA120 : AV ≤ 2 ^ 120 := by
+    by_cases h0 : E = 0
+    · rw [hAV0 h0]; positivity
+    · rw [hAVl h0]; exact (hN h0).2.1
+  refine Spec.gen_step (gMulShr_spec ρ₀ (c := c) (a := [ms0, ms1]) (b := P2) (by norm_num) 4
+      (by norm_num) 4 (lt_of_le_of_lt hA120 (by norm_num)))
+    (fun vs hv => ⟨hc.mono (by ext_tac), hMSl.mono (by ext_tac), hP2.mono hv⟩)
+    fun a vs17 e17 ha => ?_
+  rw [← hAV] at ha
+  -- `H`, `N`
+  refine Spec.gen_step (gHorL_spec ρ₀ (mask := c.1) (one := c.2.1) (neg := sg) (nb := sb) a ha.2.1 C hH hHL)
+    (fun vs hv => ⟨hc.1.mono (by ext_tac), hc.2.1.mono (by ext_tac), hsg.mono (by ext_tac),
+      Limbs.mono ha.1 hv, by rw [lval_mono ha.1 hv, ha.2.2]; exact hA120⟩)
+    fun H vs18 e18 ⟨hH1, hH2, hH3⟩ => ?_
+  rw [lval_mono ha.1 e18, ha.2.2] at hH3
+  set HV := l64Hor sb AV C with hHV
+  have hHl : LV vs18 H 4 HV := ⟨hH1, hH2, hH3⟩
+  refine Spec.emit_step (w := ow (MX % 2 ^ 32))
+    (fun vs hv => by rw [sem_and (hmx.mono (by ext_tac)) (hc.1.mono (by ext_tac)), ow_and32 (by omega)])
+    fun mx0 vs19 e19 hmx0 => ?_
+  refine Spec.emit_step (w := ow (MX / 2 ^ 32))
+    (fun vs hv => by rw [sem_shr (hmx.mono (by ext_tac)), ow_shr (by omega)]) fun mx1 vs20 e20 hmx1 => ?_
+  have hMXl : LV vs20 [mx0, mx1] 2 MX := lv_two'' (by omega) (hmx0.mono (by ext_tac)) hmx1
+  refine Spec.gen_step (gMulLV_spec ρ₀ (c := c) (by norm_num))
+    (fun vs hv => ⟨hc.mono (by ext_tac), hMXl.mono hv, hHl.mono (by ext_tac)⟩)
+    fun NH vs21 e21 hNH => ?_
+  refine Spec.gen_step (gAdd_spec ρ₀ (c := c))
+    (fun vs hv => ⟨hc.mono (by ext_tac), hNH.mono hv, hNH.mono hv⟩)
+    fun N2 vs22 e22 hN2 => ?_
+  refine Spec.emit_step (w := ow (if E < 1 then 1 else 0))
+    (fun vs hv => by
+      rw [sem_ltu (heT.mono (by ext_tac)) (hc.2.1.mono (by ext_tac)), ow_toNat (by omega),
+        show (1 : BitVec 64).toNat = 1 from rfl]
+      split_ifs <;> rfl)
+    fun isSub vs23 e23 hisSub => ?_
+  refine Spec.gen_step (gConst_spec ρ₀ (c := 2 ^ 180) (n := 8) (by norm_num))
+    (fun _ _ => trivial) fun Cs vs24 e24 hCs => ?_
+  have hN2p : LV vs24 (N2 ++ [c.2.2]) 8 (MX * HV + MX * HV) :=
+    (hN2.mono (by ext_tac)).pad (hc.2.2.mono (by ext_tac)) 1
+  refine Spec.gen_step (gSel_spec ρ₀ (s := isSub) (w := ow (if E < 1 then 1 else 0)))
+    (fun vs hv => ⟨hisSub.mono (by ext_tac), hCs.mono hv, hN2p.mono hv⟩)
+    fun N vs25 e25 hNl => ?_
+  rw [ow_sel (by split_ifs <;> norm_num), ite_pos01] at hNl
+  set NV := if E < 1 then 2 ^ 180 else MX * HV + MX * HV with hNV
+  have hNVb : 2 ^ 180 ≤ NV ∧ NV < 2 ^ 225 := by
+    rw [hNV]
+    by_cases h0 : E < 1
+    · rw [ite_eq_left_of_eq_true _ _ (eq_true h0)]; norm_num
+    · rw [ite_eq_right_of_eq_false _ _ (eq_false h0)]
+      obtain ⟨-, -, h1, h2⟩ := hN (by omega)
+      have e : MX * HV + MX * HV = lpN C W := by
+        rw [lpN, hE', ← hsb, ← hMX, hHV, hAVl (by omega)]; ring
+      rw [e]; exact ⟨h1, h2⟩
+  refine Spec.gen_step (gOutZ_spec ρ₀ (sb := sb) hNl.2.1 (le_trans (by norm_num) hNVb.1) hNVb.2)
+    (fun vs hv => ⟨Limbs.mono hNl.1 hv, by rw [lval_mono hNl.1 hv, hNl.2.2],
+      by rw [← bv_sgn']; exact hsg.mono (by ext_tac)⟩)
+    fun bits vs26 e26 hbits => ?_
+  refine Spec.emit_step (w := ow (E * 2 ^ 52))
+    (fun vs hv => by rw [sem_shl (heT.mono (by ext_tac)), ow_shl]) fun es vs27 e27 hes => ?_
+  refine Spec.emit_step (w := BitVec.ofNat 64 (c64BitsZ NV sb) + ow (E * 2 ^ 52))
+    (fun vs hv => sem_add (hbits.mono (by ext_tac)) (hes.mono hv)) fun b1 vs28 e28 hb1 => ?_
+  refine Spec.emit_step (w := ow (979 * 2 ^ 52)) (fun _ _ => rfl) fun c979 vs29 e29 hc979 => ?_
+  refine Spec.emit_step (w := BitVec.ofNat 64 (c64BitsZ NV sb) + ow (E * 2 ^ 52) - ow (979 * 2 ^ 52))
+    (fun vs hv => sem_sub (hb1.mono (by ext_tac)) (hc979.mono hv)) fun rN vs30 e30 hrN => ?_
+  -- the subnormal word
+  refine Spec.emit_step (w := ow (W % 2 ^ 52 % 2 ^ 32))
+    (fun vs hv => by rw [sem_and (hm.mono (by ext_tac)) (hc.1.mono (by ext_tac)), ow_and32 (by omega)])
+    fun m0 vs31 e31 hm0 => ?_
+  refine Spec.emit_step (w := ow (W % 2 ^ 52 / 2 ^ 32))
+    (fun vs hv => by rw [sem_shr (hm.mono (by ext_tac)), ow_shr (by omega)]) fun m1 vs32 e32 hm1 => ?_
+  have hml : LV vs32 [m0, m1] 2 (W % 2 ^ 52) := lv_two'' (by omega) (hm0.mono (by ext_tac)) hm1
+  set K1 := 2 * C.getD 0 0 - 3 with hK1
+  have hK1b : K1 < 2 ^ (32 * 5) := by omega
+  refine Spec.gen_step (gConst_spec ρ₀ (c := K1) (n := 5) hK1b) (fun _ _ => trivial)
+    fun K vs33 e33 hK => ?_
+  refine Spec.gen_step (gMulLV_spec ρ₀ (c := c) (by norm_num))
+    (fun vs hv => ⟨hc.mono (by ext_tac), hml.mono (by ext_tac), hK.mono hv⟩)
+    fun Q vs34 e34 hQ => ?_
+  set qV := W % 2 ^ 52 * K1 / 2 ^ (32 * 4 + 0) with hqV
+  have hqb : qV < 2 ^ 63 := by
+    rw [hqV, Nat.div_lt_iff_lt_mul (by positivity)]
+    have : W % 2 ^ 52 * K1 < 2 ^ 52 * 2 ^ 131 := Nat.mul_lt_mul_of_lt_of_le (Nat.mod_lt _ (by norm_num))
+      (by omega) (by positivity)
+    have e : (2 : ℕ) ^ 52 * 2 ^ 131 = 2 ^ 183 := by norm_num
+    omega
+  refine Spec.gen_step (gShr_spec' ρ₀ (c := c) (X := Q) 4 (r := 0) (by norm_num) 2
+      (by rw [← hqV]; exact lt_of_lt_of_le hqb (by norm_num)))
+    (fun vs hv => ⟨hc.mono (by ext_tac), hQ.mono hv⟩)
+    fun q vs37 e37 hq => ?_
+  rw [← hqV] at hq
+  have hq0 := hq.limb (k := 0) (by norm_num)
+  have hq1 := hq.limb (k := 1) (by norm_num)
+  simp only [Nat.mul_zero, pow_zero, Nat.div_one, Nat.mul_one] at hq0 hq1
+  refine Spec.emit_step (w := ow (qV / 2 ^ 32 % 2 ^ 32 * 2 ^ 32))
+    (fun vs hv => by rw [sem_shl (hq1.mono hv), ow_shl]) fun qh vs38 e38 hqh => ?_
+  refine Spec.emit_step (w := ow (qV % 2 ^ 32) + ow (qV / 2 ^ 32 % 2 ^ 32 * 2 ^ 32))
+    (fun vs hv => sem_add (hq0.mono (by ext_tac)) (hqh.mono hv)) fun qw vs39 e39 hqw => ?_
+  refine Spec.emit_step (w := ow ((if sb then 1 else 0) * 2 ^ 63))
+    (fun vs hv => by rw [sem_shl (hsg.mono (by ext_tac)), ow_shl]) fun ss vs40 e40 hss => ?_
+  refine Spec.emit_step
+    (w := ow (qV % 2 ^ 32) + ow (qV / 2 ^ 32 % 2 ^ 32 * 2 ^ 32) + ow ((if sb then 1 else 0) * 2 ^ 63))
+    (fun vs hv => sem_add (hqw.mono (by ext_tac)) (hss.mono hv)) fun rS vs41 e41 hrS => ?_
+  -- the choice
+  have hsub : E = 0 → lpAccSZ C W = qV + (if sb then 1 else 0) * 2 ^ 63 := by
+    intro h0
+    have e1 : (if sb then 1 else 0) = W / 2 ^ 63 := by
+      by_cases h : W / 2 ^ 63 = 1
+      · rw [hsb, decide_eq_true h, ite_eq_left_of_eq_true _ _ (eq_true rfl), h]
+      · rw [hsb, decide_eq_false h, ite_eq_right_of_eq_false _ _ (eq_false Bool.false_ne_true)]; omega
+    rw [e1, hqV]
+    unfold lpAccSZ lpSubZ
+    rw [hE', ite_eq_left_of_eq_true _ _ (eq_true h0)]
+  have hnorm : E ≠ 0 → lpAccSZ C W = c64BitsZ NV sb + E * 2 ^ 52 - 979 * 2 ^ 52 := by
+    intro h0
+    rw [hNV, ite_eq_right_of_eq_false _ _ (eq_false (by omega))]
+    have eN : lpN C W = MX * HV + MX * HV := by
+      rw [lpN, hE', ← hsb, ← hMX, hHV, hAVl h0]; ring
+    unfold lpAccSZ
+    rw [hE', ite_eq_right_of_eq_false _ _ (eq_false h0), eN]
+  refine (Spec.emit (ρ₀ := ρ₀) (i := .sel isSub rS rN) (w := ow (lpAccSZ C W)) (F := fun _ => True)
+    (fun _ _ _ => trivial)).conseq (fun vs hv => ⟨?_, trivial⟩) (fun o vs h => h.1)
+  rw [sem_sel (ρ₀ := ρ₀) (hisSub.mono (by ext_tac)) (hrS.mono hv) (hrN.mono (by ext_tac)),
+    ow_sel (c := if E < 1 then 1 else 0) (by split_ifs <;> norm_num)]
+  by_cases h0 : E < 1
+  · rw [ite_eq_left_of_eq_true _ _ (eq_true h0), ite_eq_left_of_eq_true _ _ (eq_true (by norm_num)), sub_word' hqb (by split_ifs <;> norm_num), hsub (by omega)]
+  · rw [ite_eq_right_of_eq_false _ _ (eq_false h0), ite_eq_right_of_eq_false _ _ (eq_false (by norm_num))]
+    obtain ⟨hE2, -, -, -⟩ := hN (by omega)
+    rw [norm_wordZ sb hNVb.1 hNVb.2 (by omega) hE2, hnorm (by omega)]
+
+end Mathri.Log2p1
