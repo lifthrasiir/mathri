@@ -4,11 +4,11 @@ the promises of its kernel (`E10KerGood`, that of `p0`) and of its accurate path
 (`E10InAccSpec`), under the strict axiom `Mathri.TMD.exp10_in_tmd`.
 
 The shell gives `[MAX, +∞]`, `[+0, 2^-1074]` and `endsF(1, x)` (`Mathri.Exp10.F64.IN.Shell`). On
-the main path the integers `1 … 22` give `[10^x, 10^x]` (`exact_enclX`); the other inputs from `1`
-to `22` take the accurate path, the rest `exp2_in`'s main path on `x·log2 10`
-(`Mathri.Exp2.e64InMainG_spec`). Its ends are strict (`Mathri.F64.EnclX`) since `10^x` is no
-binary64 there (`e10_ne`): the axiom keeps every binary64 `2^-118·10^x` away, but at its three
-listed inputs, where it places `10^x` between a binary64 and the next one.
+the main path the integers `1 … 22` give `[10^x, 10^x]` (`exact_enclX`); every other input takes
+`exp2_in`'s main path on `x·log2 10` (`Mathri.Exp2.e64InMainG_spec`). Its ends are strict
+(`Mathri.F64.EnclX`) since `10^x` is no binary64 there (`e10_ne`): the axiom keeps every binary64
+`2^-118·10^x` away, but at its three listed inputs, where it places `10^x` between a binary64 and
+the next one.
 -/
 module
 
@@ -54,9 +54,6 @@ private def e10ExOK : Bool :=
 
 private theorem e10ExOK_eq : e10ExOK = true := by decide +kernel
 
-private theorem ex_range : e10Ex64.all (fun p => decide ((BitVec.ofNat 64 p.2.1 - wEx1).toNat < wExSpan.toNat)) =
-    true := by decide
-
 private theorem ex_words : e10Ex64.map (·.2.1) = Mathri.TMD.exp10Exact64 := by decide
 
 /-- The word of `x` is that of an entry. -/
@@ -100,15 +97,6 @@ private theorem not_exact_of {x : Binary64}
   intro h
   obtain ⟨p, hp, he⟩ := List.mem_map.1 (List.contains_iff_mem.1 h)
   exact hn p hp (by rw [he])
-
-/-- No exact case outside the guard. -/
-private theorem not_exact_guard {x : Binary64}
-    (hg : ¬ (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) - wEx1).toNat < wExSpan.toNat) :
-    ∀ p ∈ e10Ex64, BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) ≠ BitVec.ofNat 64 p.2.1 := by
-  intro p hp he
-  have := List.all_eq_true.1 ex_range p hp
-  rw [decide_eq_true_eq, ← he] at this
-  exact hg this
 
 /-! ## No binary64 at `10^x` -/
 
@@ -169,15 +157,12 @@ theorem e10InMain_specX {ker : Ker64} {acc : BitVec 64 → Binary64} (hK : E10Ke
   have hv := exp10_ge_min hl
   have hlt : val x * (Real.log 10 / Real.log 2) < 1024 := by linarith only [hX]
   unfold e10InMain
-  split_ifs with hg
-  · rcases exactM_spec e10Ex64 (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x))
-        (accSplit (acc (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)))) with
-      ⟨p, hp, hu, he⟩ | ⟨hn, he⟩
-    · rw [he]; exact exact_enclX hp hu
-    · rw [he]
-      have hne := not_exact_of hn
-      exact enclX_of_ne (hA x hx hl hX ht hne) (e10_ne htmd hx hl hlt ht hne) hv
-  · have hne := not_exact_of (not_exact_guard hg)
+  rcases exactM_spec e10Ex64 (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x))
+      (e64InMainG wSubInT ker acc x) with
+    ⟨p, hp, hu, he⟩ | ⟨hn, he⟩
+  · rw [he]; exact exact_enclX hp hu
+  · rw [he]
+    have hne := not_exact_of hn
     have hE := e64InMainG_spec (hK x hx (by linarith only [hl]) hlt) hX (wordT_subIn_iff hx ht)
       (by rw [← exp10_eq_two_rpow]; exact hA x hx hl hX ht hne)
     rw [← exp10_eq_two_rpow] at hE

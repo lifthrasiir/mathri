@@ -8,9 +8,8 @@ The binary64 `exp10_in` as a MathriIR program, and its Lean model: the shell and
     x ≥ 0x1.34413509f79ffp8   → [MAX, +∞]      (the least binary64 above 1024·log10 2)
     x < -0x1.434e6420f4373p8  → [+0, 2^-1074]  (the greatest binary64 up to 1074·log10 2)
     |x| < 2^-56               → endsF(1, ux): 10^x - 1 has the sign of x
-    1 ≤ x ≤ 22                → [10^x, 10^x] at the integers (`e10Ex64`, one test and one load of
-                                `e10ExTab`), the accurate path
-                                otherwise: one unsigned comparison on the hot path
+    1 ≤ x ≤ 22, integer       → [10^x, 10^x] (`e10Ex64`, guarded by `ux << 16 == 0` so almost
+                                every input skips the range test and table load)
     otherwise                 → endsF(c, e) from the main path of `exp2_in`, with its fast path
                                 from `x·log2 10 ≥ -1021` up
 -/
@@ -57,13 +56,10 @@ def exactM : List (ℕ × ℕ × ℕ) → BitVec 64 → Binary64 × BitVec 64 �
   | [], _, r => r
   | (_, a, b) :: t, u, r => if u = BitVec.ofNat 64 a then (d64 b, 0#64) else exactM t u r
 
-/-- The main path: the exact cases and the accurate path from `1` to `22`, `exp2_in`'s main path
-elsewhere. -/
+/-- The main path: the exact cases `1 … 22`, and `exp2_in`'s main path everywhere else. -/
 def e10InMain (ker : Ker64) (acc : BitVec 64 → Binary64) (x : Binary64) : Binary64 × BitVec 64 :=
-  if (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) - wEx1).toNat < wExSpan.toNat then
-    exactM e10Ex64 (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x))
-      (accSplit (acc (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x))))
-  else e64InMainG wSubInT ker acc x
+  exactM e10Ex64 (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x))
+    (e64InMainG wSubInT ker acc x)
 
 /-- The enclosure around a kernel and an accurate path. -/
 def e10InF (ker : Ker64) (acc : BitVec 64 → Binary64) : Binary64 → Binary64 × Binary64 :=
@@ -149,48 +145,24 @@ private theorem exactSel_eq (u : BitVec 64) (hR : (u - wEx1).toNat < wExSpan.toN
       exact hl
     simp only [exactSel, hs, hn, ite_false]
 
-/-- The exact cases, on the word `ux` of the context `[x, ax, ux, x]`, before `r`: one test and
-one load of the table `e10ExTab`. -/
-def exactIR (r : Exp MainCtx (.tup [.f64, .u64])) : Exp MainCtx (.tup [.f64, .u64]) :=
-  .ite (.eq (.or (.shl (v# 2) 16)
-      (.shr (.table e10ExTab (.trunc (.shr (.isub (v# 2) (.word wEx1)) 48))) 63)) (.word 0#64))
-    (.tcons (.ofBits64 (.table e10ExTab (.trunc (.shr (.isub (v# 2) (.word wEx1)) 48))))
-      (.tcons (.word 0#64) .tnil))
-    r
+private theorem ex_in_range : ∀ p ∈ e10Ex64,
+    (BitVec.ofNat 64 p.2.1 - wEx1).toNat < wExSpan.toNat := by decide
 
-private theorem exactIR_eval (r : Exp MainCtx (.tup [.f64, .u64]))
-    (rF : Binary64 × BitVec 64) (x : Binary64) (ax : BitVec 64)
-    (hR : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) - wEx1).toNat < wExSpan.toNat)
-    (hr : r.evalP (fun w => ExecFloat.Binary.ofNatBits w)
-      (.cons x (.cons ax (.cons (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)) (.cons x .nil)))) =
-      (rF.1, rF.2, ())) :
-    (exactIR r).evalP (fun w => ExecFloat.Binary.ofNatBits w)
-      (.cons x (.cons ax (.cons (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)) (.cons x .nil)))) =
-      ((exactM e10Ex64 (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)) rF).1,
-        (exactM e10Ex64 (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)) rF).2, ()) := by
-  have hs := exactSel_eq _ hR
-  generalize BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) = u at hs hr ⊢
-  simp only [exactIR, Exp.evalP, Env.get]
-  rw [exactM_find, ← exactL, ← hs]
-  unfold exactSel e10ExAt
-  by_cases h : (u <<< 16 ||| e10ExTab.getD ((BitVec.setWidth 32 ((u - wEx1) >>> 48)).toNat %
-    e10ExTab.length) 0 >>> 63) = 0#64
-  · simp only [h, decide_true, ite_true]
-  · simp only [h, decide_false, ite_false, Bool.false_eq_true]
-    exact hr
-
-/-- The split of an accurate result, as `Mathri.Exp2.accSplitIR`. -/
-private theorem accSplitIR_eval' {Γ : List Ty} (r : Exp Γ .f64) (ρ : Env Γ) :
-    (accSplitIR r).evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ =
-      ((accSplit (r.evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ)).1,
-        (accSplit (r.evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ)).2, ()) := by
-  simp only [accSplitIR, accSplit, absF, Exp.evalP, Env.get]
+/-- Exactness predicate on `[x, ax, ux, x]`: `ux << 16 == 0` first so almost every input skips
+the range check and table load. -/
+def isExactIR : Exp MainCtx .bool :=
+  .ite (.eq (.shl (v# 2) 16) (.word 0#64))
+    (.ite (.ult (.isub (v# 2) (.word wEx1)) (.word wExSpan))
+      (.eq (.shr (.table e10ExTab (.trunc (.shr (.isub (v# 2) (.word wEx1)) 48))) 63) (.word 0#64))
+      (.eq (.word 1#64) (.word 0#64)))
+    (.eq (.word 1#64) (.word 0#64))
 
 /-- The main path, in the context `[x, ax, ux, x]`. -/
 def e10InMainIR (kerIR : Ker64IR) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) :
     Exp MainCtx (.tup [.f64, .u64]) :=
-  .ite (.ult (.isub (v# 2) (.word wEx1)) (.word wExSpan))
-    (exactIR (accSplitIR (.let_ (v# 2) (acc _))))
+  .ite isExactIR
+    (.tcons (.ofBits64 (.table e10ExTab (.trunc (.shr (.isub (v# 2) (.word wEx1)) 48))))
+      (.tcons (.word 0#64) .tnil))
     (e64InMainIRG wSubInT kerIR acc)
 
 private theorem e10InMainIR_eval {kerIR : Ker64IR} {ker : Ker64} (hk : kerIR.Eval ker)
@@ -199,15 +171,40 @@ private theorem e10InMainIR_eval {kerIR : Ker64IR} {ker : Ker64} (hk : kerIR.Eva
     (e10InMainIR kerIR acc).evalP (fun w => ExecFloat.Binary.ofNatBits w)
       (.cons x (.cons ax (.cons (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)) (.cons x .nil)))) =
       ((e10InMain ker accF x).1, (e10InMain ker accF x).2, ()) := by
-  simp only [e10InMainIR, Exp.evalP, Env.get, decide_eq_true_eq]
+  have hm := e64InMainIRG_eval wSubInT hk hacc x ax
   unfold e10InMain
-  split
-  · next hR =>
-    refine exactIR_eval _ _ x ax hR ?_
-    rw [accSplitIR_eval']
-    simp only [Exp.evalP, Env.get]
-    rw [hacc]
-  · exact e64InMainIRG_eval wSubInT hk hacc x ax
+  rw [exactM_find, ← exactL]
+  generalize hU : BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) = u at *
+  simp only [e10InMainIR, isExactIR, Exp.evalP, Env.get, decide_eq_true_eq]
+  by_cases h0 : u <<< 16 = 0#64
+  · simp only [h0, ite_true]
+    by_cases hR : (u - wEx1).toNat < wExSpan.toNat
+    · have hs := exactSel_eq u hR
+      rw [← hs]
+      unfold exactSel e10ExAt
+      simp only [hR, ite_true, h0, BitVec.zero_or]
+      by_cases ht : e10ExTab.getD ((BitVec.setWidth 32 ((u - wEx1) >>> 48)).toNat %
+          e10ExTab.length) 0 >>> 63 = 0#64
+      · simp only [ht, decide_true, ite_true]
+      · simp only [ht, decide_false, ite_false, Bool.false_eq_true]
+        exact hm
+    · simp only [hR, ite_false, show (1#64 : BitVec 64) ≠ 0#64 by decide]
+      have hn : exactL u = none := by
+        rw [exactL, Option.map_eq_none_iff, List.find?_eq_none]
+        intro p hp hpu
+        exact hR (by rw [of_decide_eq_true hpu]; exact ex_in_range p hp)
+      rw [hn]
+      exact hm
+  · simp only [h0, ite_false, show (1#64 : BitVec 64) ≠ 0#64 by decide]
+    have hn : exactL u = none := by
+      rw [exactL, Option.map_eq_none_iff, List.find?_eq_none]
+      intro p hp hpu
+      obtain ⟨hl, hlt⟩ := ex_low p hp
+      apply h0
+      rw [shl16_eq_zero, of_decide_eq_true hpu, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hlt]
+      exact hl
+    rw [hn]
+    exact hm
 
 /-- The function of a kernel program and an accurate path program. -/
 def e10InFn (kerIR : Ker64IR) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) (name : String) : Fn1DI :=
