@@ -16,15 +16,15 @@ Every other input gets the value Annex F gives (`PowEnds32`, `PownEnds32`, `Powr
 
 `Mathri/Pow/F32/Fn.lean`. The three functions share one core, `pwMag`, which reads the word `ax` of `|x|` (finite, nonzero) and the exponent as a binary64 `yd`:
 
-    L = log2|x|        the binary64 kernel of log2f (Mathri.Log2.l2KerF)
+    L = log2|x|        the tables of log2f with an FMA-free Estrin degree-7 polynomial (pwLog)
     t = RN(yd·L)
     t < -151           → +0, raising underflow
     t ≥ 128            → +∞, raising overflow
-    otherwise          → E ≈ 2^t from the core of exp2f, then the tail on E
+    otherwise          → E ≈ 2^t from exp2f's table and an FMA-free Estrin degree-5 polynomial (pwE), then the tail on E
 
-The faithful tail is `RN32(E)`. For `|yd| ≤ 2^128`, `|t - y·log2|x|| ≤ 2^-42` on the middle range (`pwT_spec` in `Kernel.lean`), and `E` is within `2^-41` of `|x|^y` relatively (`pwCore_spec`). Larger exponents only reach the two ends (`pwMag_big` in `PownBig.lean`): for `x ≠ 1`, `|log2 x| ≥ 2^-24`.
+The faithful tail is `RN32(E)`. For `|yd| ≤ 2^128`, `|t - y·log2|x|| ≤ 2^-42` on the middle range (`pwT_specG` in `Kernel.lean`), and `E` is within `2^-41` of `|x|^y` relatively (`pwCore_specG`). Larger exponents only reach the two ends (`pwMag_bigG` in `PownBig.lean`): for `x ≠ 1`, `|log2 x| ≥ 2^-24`.
 
-The shells (`Shell.lean`, `ShellN.lean`, `ShellR.lean`) handle the special values, the sign, and whether `y` is an integer and odd, from its word (`Word.lean`). `pownf` converts `n` to binary64. That conversion is exact for `|n| < 2^53`. Above it, the result is `0` or `±∞` whatever the rounding (`pwMag_big`).
+The shells (`Shell.lean`, `ShellN.lean`, `ShellR.lean`) handle the special values, the sign, and whether `y` is an integer and odd, from its word (`Word.lean`), and are kept behind a fast-path guard (`powfQIRG` / `powfQIRI`) that sends positive finite `x ≠ 1` and finite `y ≠ 0` (`n ≠ 0` handled by a select for `pownf`) straight to the core while moving the exception shell to a cold function. `pownf` converts `n` to binary64. That conversion is exact for `|n| < 2^53`. Above it, the result is `0` or `±∞` whatever the rounding (`pwMag_bigG`).
 
 `mathri_powf_p0`, `mathri_pownf_p0` and `mathri_powrf_p0` are faithful with no axiom. With FMA they run a cheaper core, `pqMag` (`Mathri/Pow/F32/P0/Fn.lean`), proved in `Mathri.Pow.F32.P0.Inst`:
 
@@ -173,29 +173,41 @@ Apple M4, `0 < x ≤ π/2`, `|y| ≤ 4` (for `pownf`, the integers `|n| ≤ 4`),
 
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
-| `mathri_powf_cr` | 128 / 34.0<br>(128 / 34.1) | 218 / 220<br>(217 / 219) | 220 / 221<br>(220 / 220) | 217 / 220<br>(220 / 221) |
-| `mathri_powf_cr_x4` | 157 / 21.4<br>(157 / 21.4) | 252 / 64.7<br>(253 / 64.8) | 252 / 64.4<br>(253 / 64.9) | 252 / 64.7<br>(252 / 65.2) |
-| `mathri_powf_cr_x8` | 201 / 18.9<br>(202 / 18.8) | 329 / 39.5<br>(329 / 39.4) | 330 / 39.6<br>(328 / 39.4) | 330 / 39.6<br>(329 / 39.5) |
-| `mathri_powf_cr_x16` | 269 / 16.6<br>(269 / 16.5) | 419 / 26.6<br>(419 / 26.9) | 418 / 26.7<br>(420 / 26.9) | 418 / 26.7<br>(419 / 26.9) |
-| `mathri_powf_p0` | 124 / 30.4<br>(124 / 30.6) | 213 / 215<br>(213 / 216) | 215 / 217<br>(216 / 217) | 216 / 215<br>(216 / 215) |
-| `mathri_powf_p0_x4` | 151 / 20.1<br>(151 / 20.2) | 248 / 63.4<br>(248 / 63.3) | 248 / 63.4<br>(247 / 63.1) | 248 / 63.3<br>(248 / 63.3) |
-| `mathri_powf_p0_x8` | 207 / 18.4<br>(207 / 18.3) | 321 / 38.5<br>(320 / 38.7) | 321 / 38.6<br>(321 / 38.6) | 321 / 38.5<br>(322 / 38.5) |
-| `mathri_powf_p0_x16` | 268 / 16.2<br>(268 / 16.2) | 407 / 25.3<br>(408 / 25.3) | 406 / 25.4<br>(408 / 25.2) | 407 / 25.3<br>(407 / 25.3) |
-| `mathri_pownf_cr` | 84.3 / 24.3<br>(84.4 / 24.2) | 198 / 199<br>(197 / 198) | 198 / 199<br>(197 / 198) | 198 / 199<br>(197 / 198) |
-| `mathri_pownf_cr_x4` | 148 / 19.1<br>(148 / 19.1) | 254 / 64.8<br>(254 / 65.1) | 254 / 64.7<br>(254 / 64.9) | 254 / 65.0<br>(254 / 65.7) |
-| `mathri_pownf_cr_x8` | 193 / 16.8<br>(193 / 16.7) | 296 / 36.1<br>(294 / 35.7) | 294 / 35.7<br>(294 / 35.7) | 294 / 35.6<br>(294 / 35.6) |
-| `mathri_pownf_cr_x16` | 239 / 14.9<br>(238 / 14.9) | 408 / 24.7<br>(409 / 24.7) | 408 / 24.7<br>(408 / 24.7) | 409 / 24.7<br>(408 / 24.7) |
-| `mathri_pownf_p0` | 79.6 / 21.5<br>(79.8 / 21.5) | 193 / 193<br>(195 / 194) | 193 / 193<br>(193 / 194) | 193 / 193<br>(197 / 194) |
-| `mathri_pownf_p0_x4` | 143 / 18.1<br>(143 / 18.1) | 243 / 61.6<br>(240 / 61.6) | 243 / 61.5<br>(242 / 62.0) | 243 / 61.6<br>(242 / 62.1) |
-| `mathri_pownf_p0_x8` | 177 / 15.9<br>(177 / 15.9) | 291 / 34.9<br>(291 / 34.8) | 292 / 34.7<br>(291 / 34.9) | 293 / 34.9<br>(291 / 34.8) |
-| `mathri_pownf_p0_x16` | 234 / 14.1<br>(234 / 14.1) | 385 / 23.7<br>(387 / 23.7) | 385 / 23.7<br>(386 / 23.7) | 386 / 23.7<br>(386 / 23.6) |
-| `mathri_powrf_cr` | 118 / 24.3<br>(118 / 24.3) | 202 / 205<br>(202 / 208) | 202 / 205<br>(202 / 207) | 202 / 204<br>(202 / 205) |
-| `mathri_powrf_cr_x4` | 151 / 19.4<br>(151 / 19.4) | 241 / 62.7<br>(243 / 63.1) | 241 / 62.5<br>(243 / 63.2) | 240 / 62.5<br>(243 / 62.9) |
-| `mathri_powrf_cr_x8` | 192 / 16.9<br>(192 / 16.8) | 297 / 35.4<br>(296 / 35.4) | 297 / 35.5<br>(296 / 35.5) | 296 / 35.5<br>(297 / 35.4) |
-| `mathri_powrf_cr_x16` | 240 / 14.3<br>(240 / 14.3) | 387 / 24.1<br>(386 / 24.1) | 386 / 24.1<br>(386 / 24.0) | 387 / 24.1<br>(386 / 24.1) |
-| `mathri_powrf_p0` | 113 / 21.9<br>(113 / 21.9) | 199 / 202<br>(198 / 198) | 199 / 202<br>(197 / 200) | 199 / 202<br>(197 / 198) |
-| `mathri_powrf_p0_x4` | 147 / 18.4<br>(147 / 18.3) | 240 / 60.6<br>(239 / 60.5) | 240 / 60.5<br>(239 / 60.5) | 239 / 60.5<br>(240 / 60.6) |
-| `mathri_powrf_p0_x8` | 194 / 16.9<br>(194 / 16.9) | 308 / 36.9<br>(309 / 37.0) | 308 / 36.8<br>(309 / 37.1) | 307 / 36.9<br>(308 / 37.0) |
-| `mathri_powrf_p0_x16` | 240 / 14.1<br>(240 / 13.8) | 396 / 24.7<br>(397 / 24.7) | 396 / 24.7<br>(396 / 24.7) | 396 / 24.7<br>(397 / 24.7) |
+| `mathri_powf_cr` | 95.6 / 17.6<br>(95.6 / 17.6) | 221 / 223<br>(220 / 221) | 221 / 226<br>(222 / 222) | 221 / 223<br>(221 / 223) |
+| `mathri_powf_cr_x4` | 118 / 15.1<br>(118 / 15.1) | 229 / 59.0<br>(228 / 59.0) | 229 / 58.9<br>(229 / 59.0) | 231 / 58.9<br>(231 / 58.6) |
+| `mathri_powf_cr_x8` | 158 / 13.5<br>(157 / 13.5) | 298 / 36.0<br>(298 / 36.0) | 298 / 36.0<br>(300 / 36.0) | 309 / 36.8<br>(310 / 36.7) |
+| `mathri_powf_cr_x16` | 204 / 11.2<br>(206 / 11.3) | 403 / 24.8<br>(400 / 24.8) | 406 / 25.0<br>(404 / 24.8) | 415 / 25.6<br>(413 / 25.3) |
+| `mathri_powf_p0` | 73.6 / 10.5<br>(91.5 / 15.7) | 158 / 159<br>(182 / 183) | 156 / 157<br>(182 / 182) | 156 / 159<br>(180 / 182) |
+| `mathri_powf_p0_x4` | 94.3 / 9.5<br>(115 / 13.7) | 179 / 45.3<br>(198 / 51.1) | 181 / 45.3<br>(198 / 51.1) | 180 / 45.3<br>(198 / 51.1) |
+| `mathri_powf_p0_x8` | 123 / 8.7<br>(155 / 12.8) | 214 / 25.9<br>(248 / 30.7) | 214 / 25.9<br>(248 / 30.7) | 215 / 25.8<br>(248 / 30.6) |
+| `mathri_powf_p0_x16` | 155 / 8.2<br>(199 / 10.8) | 277 / 16.8<br>(315 / 18.9) | 277 / 16.6<br>(314 / 18.9) | 278 / 16.8<br>(314 / 18.9) |
+| `mathri_powf_in` | 112 / 22.5<br>(112 / 22.7) | 197 / 200<br>(197 / 199) | 197 / 200<br>(197 / 200) | 197 / 200<br>(197 / 199) |
+| `mathri_powf_in_x4` | 140 / 19.9<br>(140 / 19.9) | 233 / 58.4<br>(232 / 58.5) | 233 / 58.5<br>(232 / 58.1) | 233 / 58.4<br>(232 / 58.3) |
+| `mathri_powf_in_x8` | 186 / 17.5<br>(186 / 17.5) | 277 / 34.1<br>(275 / 34.2) | 276 / 34.3<br>(276 / 34.2) | 277 / 34.3<br>(276 / 34.2) |
+| `mathri_powf_in_x16` | 275 / 15.8<br>(274 / 15.8) | 380 / 23.8<br>(380 / 23.6) | 380 / 23.7<br>(380 / 23.8) | 380 / 23.7<br>(378 / 23.6) |
+| `mathri_pownf_cr` | 60.6 / 16.1<br>(60.5 / 16.2) | 204 / 206<br>(204 / 206) | 204 / 206<br>(205 / 207) | 204 / 206<br>(205 / 207) |
+| `mathri_pownf_cr_x4` | 120 / 15.6<br>(119 / 15.6) | 232 / 59.1<br>(232 / 59.2) | 232 / 59.2<br>(232 / 59.2) | 232 / 59.1<br>(233 / 59.0) |
+| `mathri_pownf_cr_x8` | 160 / 13.7<br>(160 / 13.7) | 300 / 36.4<br>(301 / 36.5) | 302 / 36.5<br>(302 / 36.6) | 311 / 37.6<br>(312 / 37.8) |
+| `mathri_pownf_cr_x16` | 211 / 11.5<br>(211 / 11.5) | 436 / 27.2<br>(438 / 27.2) | 438 / 27.2<br>(438 / 27.3) | 450 / 27.9<br>(451 / 27.9) |
+| `mathri_pownf_p0` | 40.1 / 11.1<br>(56.5 / 14.5) | 147 / 147<br>(170 / 170) | 147 / 147<br>(169 / 170) | 147 / 147<br>(169 / 170) |
+| `mathri_pownf_p0_x4` | 97.3 / 9.8<br>(116 / 14.3) | 182 / 45.8<br>(200 / 51.4) | 182 / 45.8<br>(200 / 51.3) | 182 / 45.8<br>(200 / 51.4) |
+| `mathri_pownf_p0_x8` | 125 / 9.0<br>(154 / 13.1) | 224 / 26.1<br>(254 / 30.7) | 224 / 26.1<br>(254 / 30.8) | 223 / 26.1<br>(253 / 30.8) |
+| `mathri_pownf_p0_x16` | 161 / 8.4<br>(203 / 10.8) | 285 / 17.4<br>(317 / 19.8) | 284 / 17.5<br>(318 / 19.7) | 285 / 17.4<br>(317 / 19.7) |
+| `mathri_pownf_in` | 67.9 / 22.5<br>(68.0 / 22.5) | 183 / 184<br>(183 / 184) | 182 / 184<br>(183 / 184) | 182 / 183<br>(183 / 184) |
+| `mathri_pownf_in_x4` | 141 / 20.4<br>(141 / 20.4) | 230 / 58.8<br>(229 / 58.8) | 230 / 58.8<br>(230 / 58.8) | 229 / 58.7<br>(229 / 58.8) |
+| `mathri_pownf_in_x8` | 191 / 17.8<br>(191 / 17.8) | 280 / 34.5<br>(281 / 34.5) | 281 / 34.4<br>(281 / 34.5) | 281 / 34.5<br>(281 / 34.5) |
+| `mathri_pownf_in_x16` | 280 / 16.6<br>(281 / 16.5) | 411 / 25.9<br>(411 / 25.9) | 412 / 25.9<br>(413 / 26.0) | 412 / 25.9<br>(412 / 25.8) |
+| `mathri_powrf_cr` | 95.6 / 17.6<br>(95.6 / 17.6) | 220 / 222<br>(220 / 221) | 222 / 222<br>(220 / 222) | 220 / 221<br>(221 / 223) |
+| `mathri_powrf_cr_x4` | 118 / 15.1<br>(118 / 15.2) | 229 / 59.3<br>(229 / 58.9) | 229 / 59.0<br>(230 / 58.7) | 230 / 58.4<br>(232 / 58.8) |
+| `mathri_powrf_cr_x8` | 158 / 13.6<br>(158 / 13.5) | 298 / 35.9<br>(299 / 36.1) | 298 / 35.9<br>(301 / 36.2) | 307 / 36.8<br>(309 / 36.9) |
+| `mathri_powrf_cr_x16` | 205 / 11.2<br>(206 / 11.2) | 403 / 24.9<br>(405 / 25.0) | 404 / 25.0<br>(406 / 25.1) | 416 / 25.6<br>(417 / 25.6) |
+| `mathri_powrf_p0` | 73.6 / 10.5<br>(91.7 / 15.7) | 155 / 158<br>(181 / 182) | 158 / 158<br>(182 / 182) | 158 / 159<br>(182 / 182) |
+| `mathri_powrf_p0_x4` | 94.4 / 9.5<br>(115 / 13.7) | 180 / 45.1<br>(198 / 51.1) | 181 / 45.5<br>(198 / 51.1) | 177 / 45.1<br>(198 / 51.0) |
+| `mathri_powrf_p0_x8` | 123 / 8.8<br>(155 / 12.8) | 213 / 25.6<br>(248 / 30.7) | 214 / 25.7<br>(248 / 30.7) | 213 / 25.7<br>(248 / 30.7) |
+| `mathri_powrf_p0_x16` | 155 / 8.1<br>(198 / 10.8) | 278 / 16.6<br>(315 / 18.8) | 278 / 16.8<br>(316 / 18.7) | 278 / 16.9<br>(316 / 18.9) |
+| `mathri_powrf_in` | 113 / 22.7<br>(112 / 22.5) | 197 / 199<br>(197 / 197) | 197 / 199<br>(196 / 198) | 197 / 198<br>(196 / 198) |
+| `mathri_powrf_in_x4` | 140 / 19.9<br>(140 / 19.9) | 233 / 58.1<br>(233 / 58.5) | 233 / 58.3<br>(233 / 58.5) | 233 / 58.1<br>(232 / 58.3) |
+| `mathri_powrf_in_x8` | 186 / 17.5<br>(186 / 17.5) | 276 / 34.2<br>(276 / 34.2) | 275 / 34.2<br>(276 / 34.2) | 277 / 34.0<br>(277 / 34.2) |
+| `mathri_powrf_in_x16` | 275 / 15.7<br>(275 / 15.8) | 379 / 23.6<br>(380 / 23.7) | 384 / 23.6<br>(379 / 23.6) | 379 / 23.6<br>(379 / 23.6) |
 | libm `powf` | 72.3 / 9.3 | 72.3 / 9.3 | 72.3 / 9.3 | 72.3 / 9.3 |
 

@@ -7,14 +7,14 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
 | libm `tan` | 78.7 / 22.3 | 78.5 / 21.7 | 78.6 / 21.7 | 78.6 / 21.7 |
-| `mathri_tan_cr` | 130 / 71.3<br>(229 / 123) | 334 / 336<br>(470 / 471) | 335 / 337<br>(470 / 471) | 347 / 349<br>(481 / 482) |
-| `mathri_tan_cr_x2` | 182 / 66.2<br>(298 / 116) | 442 / 230<br>(651 / 330) | 444 / 229<br>(653 / 329) | 449 / 229<br>(653 / 330) |
-| `mathri_tan_cr_x4` | 317 / 65.1<br>(481 / 104) | 730 / 180<br>(1041 / 258) | 729 / 180<br>(1049 / 259) | 737 / 180<br>(1058 / 259) |
-| `mathri_tan_cr_x8` | 546 / 65.9<br>(832 / 100) | 1268 / 158<br>(1829 / 228) | 1280 / 158<br>(1847 / 229) | 1280 / 158<br>(1859 / 230) |
-| `mathri_tan_p0` | 76.8 / 28.9<br>(153 / 40.9) | 158 / 165<br>(233 / 236) | 160 / 165<br>(233 / 236) | 159 / 165<br>(233 / 236) |
-| `mathri_tan_p0_x2` | 93.8 / 22.7<br>(181 / 44.5) | 182 / 93.6<br>(246 / 125) | 182 / 92.5<br>(245 / 125) | 182 / 93.2<br>(245 / 125) |
-| `mathri_tan_p0_x4` | 146 / 21.5<br>(233 / 40.2) | 242 / 57.0<br>(321 / 77.3) | 242 / 57.2<br>(322 / 77.5) | 245 / 58.0<br>(321 / 77.2) |
-| `mathri_tan_p0_x8` | 220 / 23.1<br>(333 / 35.6) | 327 / 40.1<br>(446 / 54.5) | 327 / 40.2<br>(446 / 54.6) | 328 / 40.1<br>(447 / 54.6) |
+| `mathri_tan_cr` | 107 / 38.7<br>(161 / 75.3) | 228 / 233<br>(341 / 340) | 230 / 233<br>(341 / 340) | 238 / 243<br>(353 / 350) |
+| `mathri_tan_cr_x2` | 127 / 33.9<br>(175 / 56.0) | 238 / 122<br>(360 / 183) | 238 / 123<br>(361 / 183) | 241 / 123<br>(363 / 183) |
+| `mathri_tan_cr_x4` | 185 / 32.4<br>(273 / 53.8) | 318 / 77.1<br>(502 / 123) | 320 / 77.4<br>(504 / 123) | 328 / 79.6<br>(512 / 126) |
+| `mathri_tan_cr_x8` | 282 / 32.3<br>(436 / 50.9) | 436 / 53.8<br>(728 / 90.6) | 436 / 53.8<br>(728 / 90.5) | 453 / 54.9<br>(742 / 91.7) |
+| `mathri_tan_p0` | 76.9 / 28.5<br>(85.6 / 22.0) | 159 / 163<br>(169 / 172) | 159 / 164<br>(169 / 172) | 159 / 163<br>(169 / 172) |
+| `mathri_tan_p0_x2` | 95.7 / 23.2<br>(92.7 / 18.1) | 183 / 93.8<br>(178 / 91.5) | 181 / 94.1<br>(178 / 91.6) | 182 / 93.8<br>(178 / 91.5) |
+| `mathri_tan_p0_x4` | 147 / 21.7<br>(136 / 17.5) | 237 / 56.5<br>(223 / 54.1) | 237 / 56.6<br>(223 / 54.3) | 237 / 56.4<br>(222 / 54.2) |
+| `mathri_tan_p0_x8` | 220 / 23.1<br>(176 / 17.0) | 323 / 39.4<br>(276 / 33.5) | 323 / 39.3<br>(276 / 33.5) | 323 / 39.2<br>(277 / 33.4) |
 | `mathri_tan_p2` | 56.4 / 13.0<br>(153 / 40.3) | 143 / 143<br>(229 / 230) | 143 / 144<br>(229 / 230) | 143 / 144<br>(229 / 230) |
 | `mathri_tan_p2_x2` | 76.4 / 12.8<br>(182 / 44.5) | 163 / 84.1<br>(245 / 124) | 163 / 84.0<br>(246 / 125) | 162 / 84.0<br>(241 / 125) |
 | `mathri_tan_p2_x4` | 113 / 13.3<br>(233 / 40.0) | 209 / 48.2<br>(322 / 77.0) | 208 / 48.4<br>(321 / 77.2) | 209 / 48.4<br>(321 / 77.3) |
@@ -27,10 +27,10 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | `mathri_tan_p27_x2` | 61.8 / 7.5<br>(182 / 44.5) | 148 / 76.6<br>(246 / 125) | 148 / 75.1<br>(246 / 125) | 149 / 75.4<br>(244 / 125) |
 | `mathri_tan_p27_x4` | 92.3 / 7.5<br>(233 / 40.3) | 185 / 42.2<br>(321 / 77.8) | 185 / 42.5<br>(321 / 77.8) | 186 / 42.5<br>(321 / 77.5) |
 | `mathri_tan_p27_x8` | 108 / 7.7<br>(333 / 35.8) | 207 / 25.1<br>(446 / 54.2) | 207 / 25.2<br>(446 / 54.3) | 208 / 25.2<br>(446 / 54.3) |
-| `mathri_tan_in` | 153 / 75.6<br>(252 / 134) | 240 / 245<br>(332 / 333) | 241 / 245<br>(332 / 333) | 240 / 245<br>(332 / 332) |
-| `mathri_tan_in_x2` | 203 / 72.9<br>(318 / 120) | 293 / 149<br>(405 / 206) | 295 / 150<br>(406 / 206) | 293 / 150<br>(406 / 206) |
-| `mathri_tan_in_x4` | 340 / 71.8<br>(506 / 110) | 440 / 109<br>(604 / 150) | 443 / 109<br>(598 / 150) | 440 / 110<br>(599 / 150) |
-| `mathri_tan_in_x8` | 600 / 72.0<br>(874 / 105) | 696 / 87.2<br>(977 / 123) | 696 / 87.1<br>(984 / 123) | 691 / 87.2<br>(984 / 123) |
+| `mathri_tan_in` | 128 / 41.6<br>(244 / 109) | 213 / 218<br>(326 / 324) | 213 / 218<br>(326 / 324) | 213 / 218<br>(325 / 324) |
+| `mathri_tan_in_x2` | 145 / 39.9<br>(275 / 90.9) | 235 / 120<br>(356 / 181) | 235 / 120<br>(357 / 181) | 234 / 120<br>(356 / 181) |
+| `mathri_tan_in_x4` | 211 / 38.5<br>(398 / 81.1) | 295 / 72.5<br>(478 / 119) | 296 / 72.4<br>(479 / 119) | 294 / 72.3<br>(478 / 119) |
+| `mathri_tan_in_x8` | 323 / 37.2<br>(619 / 73.4) | 423 / 53.0<br>(708 / 88.8) | 424 / 52.9<br>(710 / 88.8) | 421 / 53.0<br>(704 / 88.8) |
 
 ## Programs
 
@@ -56,7 +56,7 @@ The `p = 2` kernel of `sin` (3.4·2<sup>-53</sup>) would give only 2<sup>3</sup>
 
 ## Correct rounding
 
-`mathri_tan_cr` replaces the final rounding of `mathri_tan_p0` with Ziv's test: with `e = q·2^-60`, it takes `q + (ql - e)` when that rounds as `q + (ql + e)` does. Otherwise it goes to the accurate path:
+`mathri_tan_cr` fuses both table evaluations (`k` and `k + 64`) into `tanPairIR` so all `r`-only polynomials are computed once, renormalizes `(sh, sl)` and `(ch, cl)` with exact signed Fast2Sum (`f2s_signed`), and computes the quotient with one division (`inv = 1/ch'`, `q = sh'·inv`, `ql = fma(-q, cl', fma(-q, ch', sh') + sl')·inv`, `Mathri.Tan.tanQ`). This tightens the fast path's relative error from 2<sup>-61</sup> to `75·2^-69·|tan x|` with `|ql| ≤ 2^-48·|tan x|`, allowing Ziv's test with width `e = q·(5/2^65)`: it takes `q + (ql - e)` when that rounds as `q + (ql + e)` does. Otherwise it goes to the accurate path:
 
 * the 224-bit reduction and kernel of the accurate path of `mathri_sin_cr`, at `j` and `j + 64`, giving `sin` and `cos` as integers `N·2^-σ`;
 * both normalized to 161 bits;
@@ -65,7 +65,7 @@ The `p = 2` kernel of `sin` (3.4·2<sup>-53</sup>) would give only 2<sup>3</sup>
 
 The whole error is within 2<sup>-122</sup>·|tan x|. Below 2<sup>-27</sup> it returns `x`.
 
-The accurate path costs about three times that of `sin`: two kernels and the division. Since the test's width is the fast path's whole error bound, it fails on roughly 1% of inputs, which makes up about half of the scalar throughput of `mathri_tan_cr`.
+The accurate path costs about three times that of `sin`: two kernels and the division. With the tightened `5/2^65` test width, it fails on roughly 0.17% of inputs (down from ~1.1% with the earlier 2<sup>-60</sup> width).
 
 It rests on `Mathri.TMD.tan_tmd` in [`Mathri/Tan/F64/CR/TMD.lean`](../Mathri/Tan/F64/CR/TMD.lean). It states that no `tan x`, for finite `|x| ≥ 2^-27`, is within `2^-122·|tan x|` of a rounding boundary, with one exception: `0x1.dffffffffff1fp-22`, within 2<sup>-132.4</sup>. Its result is stated in the axiom and returned from a comparison. The statement is taken from CORE-MATH's list for `tan`, audited by [`tools/tmd_tan.c`](../tools/tmd_tan.c), with about 5 bits of margin.
 
@@ -74,7 +74,7 @@ The proofs are in `Mathri/Tan/F64/CR/AccDiv.lean` (the division and its error), 
 ## Interval version
 
 `mathri_tan_in` (`Mathri/Tan/F64/IN/`, theorem `Mathri.Tan.F64.IN.Gen.certified`) is `mathri_sin_in`'s program for `tan` ([sin.md](sin.md#interval-version), `TanSpec64In`):
-* The fast path computes the quotient `q + ql` of `mathri_tan_cr`, within 2<sup>-61</sup>·|tan x| of `tan x`. It is followed by `sin_in`'s test and step toward zero with `e = 2^-60` (`Mathri.Sin.zStep`), in place of Ziv's test.
+* The fast path computes the quotient `q + ql` of `mathri_tan_cr`, within `75·2^-69·|tan x|` of `tan x`. It is followed by `sin_in`'s test and step toward zero with `e = 5/2^65` (`Mathri.Sin.zStep`), in place of Ziv's test.
 * The accurate path truncates `cr`'s quotient instead of rounding it (`tanCoreG`, `Mathri/Tan/F64/IN/AccOut.lean`).
 * Below 2<sup>-27</sup>, `tan x` lies strictly between `x` and its neighbour away from zero, which are the ends; `±0` gives `[x, x]`.
 
@@ -122,9 +122,9 @@ The FMA-free `mathri_tan_p0` divides the two parts of the FMA-free correctly rou
 The quotient of `mathri_tan_p0` is within only 2<sup>-56</sup>, too loose for a useful Ziv test. `mathri_tan_cr` and `mathri_tan_in` without FMA therefore run another fast path, as precise as the one with FMA ([`Mathri/Tan/F64/CR/NoFma.lean`](../Mathri/Tan/F64/CR/NoFma.lean), [`Mathri/Tan/F64/IN/NoFma.lean`](../Mathri/Tan/F64/IN/NoFma.lean)):
 
 * the Payne–Hanek reduction without FMA of `mathri_sin`, on every `|x| ≥ 2^-26` (below, the fast path fails and the accurate path takes over), within 2<sup>-69</sup>·|r| + 2<sup>-126</sup>; `cr` reduces by Cody–Waite without FMA below 64 instead (`nfTanFastC`);
-* the pair kernel of `mathri_sin_cr` with its six exact products `fma(a, b, -ab)` by Dekker's product and its other FMAs as a product and a sum (`Mathri.Sin.c64FKPN`, `sin_cr_nf_pair`). The proof is that of the kernel with FMA: each FMA's error is stated as a product within its own bound and a sum (`Mathri.F64.fmaN_spec`, `fmsN_near`), and the FMA case takes the exact product. `h + l` is within 51·2<sup>-69</sup>·|sin X|, against 37 with FMA (`Mathri.NoFma.nfFKP_ok`); at |sin X| = 2<sup>-61</sup> the absolute errors of the kernel and the reduction dominate;
-* the quotient with the remainder `sh - q·ch` by Dekker's product and `(t + sl) - q·cl` in two roundings (`Mathri.Tan.tanQN`), still within 2<sup>-61</sup>·|tan x| (`tq_specN`);
-* Ziv's test at 2<sup>-60</sup> (`cr`) or the test and step toward zero (`in`), unchanged.
+* the shared `(sin, cos)` pair kernel of `mathri_sin_cr` without FMA (`nfTanPairIR`), computing the `r`-only polynomials and Dekker splits once and both table entries, within `51·2^-69·|sin X|` (`Mathri.NoFma.nfFKP_ok`);
+* exact Fast2Sum renormalization and the one-division quotient `Mathri.Tan.tanQN` (with `sh' - q·ch'` by Dekker's product and `(t + sl') - q·cl'` in two roundings), within `103·2^-69·|tan x|` (`tq_specN`);
+* Ziv's test (`cr`) or the test and step toward zero (`in`) with width `7/2^65`.
 
-Both run the same accurate paths, under the same axioms. They used to run the accurate path alone, about 3,650 cycles a call, now about 230 (`cr`) and 250 (`in`). Their timings are in parentheses in the table of [Timings](#timings).
+Both run the same accurate paths, under the same axioms. Their timings are in parentheses in the table of [Timings](#timings).
 

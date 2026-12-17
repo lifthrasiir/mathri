@@ -27,14 +27,18 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | `mathri_cosh_p0_x4` | 94.9 / 11.7<br>(110 / 14.9) | 198 / 45.4<br>(210 / 49.7) | 201 / 46.6<br>(210 / 49.7) | 198 / 45.6<br>(210 / 49.6) |
 | `mathri_cosh_p0_x8` | 141 / 12.6<br>(159 / 15.2) | 251 / 30.1<br>(280 / 33.9) | 251 / 30.0<br>(280 / 33.9) | 249 / 30.2<br>(281 / 33.7) |
 | libm `tanh` | 56.9 / 13.0 | 56.9 / 12.6 | 56.8 / 12.6 | 56.9 / 12.6 |
-| `mathri_tanh_cr` | 257 / 183<br>(279 / 192) | 338 / 338<br>(360 / 361) | 338 / 338<br>(359 / 362) | 337 / 338<br>(360 / 362) |
-| `mathri_tanh_cr_x2` | 426 / 179<br>(443 / 187) | 513 / 257<br>(531 / 266) | 511 / 257<br>(530 / 266) | 510 / 257<br>(528 / 266) |
-| `mathri_tanh_cr_x4` | 766 / 180<br>(791 / 187) | 873 / 215<br>(902 / 222) | 877 / 215<br>(901 / 222) | 874 / 215<br>(898 / 221) |
-| `mathri_tanh_cr_x8` | 1424 / 174<br>(1450 / 178) | 1546 / 191<br>(1577 / 196) | 1545 / 191<br>(1576 / 196) | 1542 / 191<br>(1572 / 196) |
+| `mathri_tanh_cr` | 98.9 / 20.8<br>(129 / 28.6) | 220 / 218<br>(249 / 251) | 219 / 219<br>(250 / 251) | 229 / 228<br>(260 / 261) |
+| `mathri_tanh_cr_x2` | 110 / 19.0<br>(135 / 24.7) | 223 / 113<br>(248 / 125) | 224 / 113<br>(248 / 126) | 225 / 112<br>(250 / 125) |
+| `mathri_tanh_cr_x4` | 153 / 19.8<br>(183 / 25.4) | 282 / 68.3<br>(315 / 76.9) | 283 / 68.6<br>(317 / 77.2) | 293 / 71.1<br>(327 / 79.4) |
+| `mathri_tanh_cr_x8` | 205 / 19.6<br>(246 / 24.4) | 372 / 45.6<br>(408 / 50.1) | 374 / 45.5<br>(410 / 49.9) | 390 / 46.6<br>(425 / 51.2) |
 | `mathri_tanh_p0` | 91.0 / 15.6<br>(122 / 21.4) | 167 / 169<br>(199 / 201) | 168 / 169<br>(199 / 201) | 167 / 169<br>(200 / 201) |
 | `mathri_tanh_p0_x2` | 90.5 / 12.6<br>(116 / 16.8) | 176 / 87.8<br>(201 / 102) | 175 / 87.6<br>(201 / 102) | 175 / 87.8<br>(201 / 102) |
 | `mathri_tanh_p0_x4` | 124 / 13.2<br>(152 / 17.6) | 224 / 52.0<br>(253 / 60.9) | 224 / 53.8<br>(253 / 61.0) | 225 / 53.8<br>(253 / 60.8) |
 | `mathri_tanh_p0_x8` | 155 / 13.3<br>(187 / 17.0) | 262 / 32.2<br>(292 / 36.1) | 262 / 32.3<br>(291 / 35.9) | 262 / 32.3<br>(292 / 35.4) |
+| `mathri_tanh_in` | 121 / 25.2<br>(151 / 34.0) | 203 / 204<br>(234 / 236) | 204 / 204<br>(234 / 236) | 204 / 204<br>(234 / 236) |
+| `mathri_tanh_in_x2` | 131 / 25.6<br>(159 / 32.9) | 222 / 111<br>(243 / 123) | 222 / 111<br>(243 / 123) | 222 / 111<br>(243 / 123) |
+| `mathri_tanh_in_x4` | 176 / 25.2<br>(210 / 31.4) | 257 / 64.0<br>(296 / 73.5) | 257 / 64.0<br>(297 / 73.5) | 257 / 63.9<br>(296 / 73.6) |
+| `mathri_tanh_in_x8` | 257 / 26.4<br>(296 / 30.8) | 362 / 45.0<br>(393 / 49.3) | 361 / 45.1<br>(394 / 49.3) | 361 / 45.0<br>(394 / 49.4) |
 
 ## Programs
 
@@ -130,7 +134,12 @@ On failure it runs one of two accurate paths on integers, both cold C functions:
 
 ### `tanh`: correct rounding
 
-`mathri_tanh_cr` (`Mathri.Sinh.F64.CR.Inst`, the files `Mathri/Sinh/F64/CR/Tanh*.lean`) keeps `p0`'s shell and thresholds: `x` below `2^-27` (`thCR_tiny`) and `±1` from `0x40330fc1931f09ca` up (`thCR_one`). Both fast paths, the polynomial below `1/8` and the quotient of `exp` kernels above, keep their pairs before the last rounding and run Ziv's test (`thCR_ziv`, `thPolyCR_spec`, `thExpCR_spec`). On failure both call one cold C function, `tanh_accurate`, on the word of `a` (polynomial range) or of `-2a` (`exp` range), which works in `atan`'s fixed point `2^190`:
+`mathri_tanh_cr` (`Mathri.Sinh.F64.CR.Inst`, the files `Mathri/Sinh/F64/CR/Tanh*.lean`) keeps `p0`'s shell and thresholds: `x` below `2^-27` (`thCR_tiny`) and `±1` from `0x40330fc1931f09ca` up (`thCR_one`). Both fast paths keep their pairs before the last rounding and run Ziv's test (`ziv_e`, `thPolyCR_spec`, `thExpCR_spec`):
+
+* below `1/8`: the polynomial pair `(a, l)` with `l = RN(az·h) < 0` and width `e = RN(l·(-11/2^53))` (following `|l| ≈ a³/3`, so tight for small `a`);
+* from `1/8` up: the exp path's one-division reciprocal quotient `inv = 1/dh`, `q0 = nh·inv`, `ql = (fma(-q0, dh, nh) + fma(-q0, dl, nl))·inv`, within `31·2^-69` (`ThND`) of `(nh + nl)/(dh + dl)` and of `tanh a`, tested with constant width `2^-64` (FMA) or `2^-63` (without FMA).
+
+On failure both call one cold C function, `tanh_accurate`, on the word of `a` (polynomial range) or of `-2a` (`exp` range), which works in `atan`'s fixed point `2^190`:
 
 * the listed hard word returns its listed result;
 * a positive word: the series of `sinh` and of `cosh` and their quotient (`TanhAccSer.lean`, `TanhLinSer.lean`);
@@ -172,7 +181,7 @@ Without FMA, all six run the same programs with three changes (`Mathri/Sinh/F64/
 
 * The kernel of `exp` is its FMA-free one ([exp.md](exp.md#without-fma), `efnKer64`), which meets the same `44·2^-69`. The proofs of the paths take any kernel that meets it (`ChKerGood`), so they apply unchanged.
 * `lo` of the big path of `cosh` and `sinh`, `th² - RN(th²)`, is Dekker's product, exact as the FMA's was (`SqGood dkE`).
-* `tanh`'s polynomial is Horner's scheme without FMA (`nfThPoly_spec`, `nfThPolyCR_spec`), and the remainder `nh - q0·dh` comes from split products, within `2^-68` instead of exact (`nfThDivF_good`, `nfThDivCRF_good`, in `Mathri/Sinh/F64/NoFma/{Poly,Div}.lean`). Both stay within the faithful margin and within the `T/2^57` of Ziv's test.
+* `tanh`'s polynomial is Horner's scheme without FMA (`nfThPoly_spec`, `nfThPolyCR_spec`), and the one-division exp quotient forms `nh - q0·dh` from split products, within `2^-68` instead of exact (`nfThDivF_good`, `nfThDivCRF_good`, in `Mathri/Sinh/F64/NoFma/{Poly,Div}.lean`). Both stay within the faithful margin and within the `|l|·11/2^53` (polynomial) and `2^-63` (exp) widths of Ziv's test and `tanh_in`.
 
 On random inputs against MPFR the largest errors without FMA are 0.5002 (`cosh_p0`), 0.6884 (`sinh_p0`) and 0.5257 ulp (`tanh_p0`), and the `cr` programs round every CORE-MATH hard case correctly.
 
@@ -219,7 +228,7 @@ Without FMA the `p2` rung is now 2.3–2.9 times the throughput of `p0` in SPMD 
                     cosh: [1, 1⁺]                                       ([x, x] at ±0 for sinh and tanh)
     the fast paths  cr's, up to the pair (h, l) of Ziv's test; y = h + l, d = (h - y) + l:
                     |d| > |W| → z = y stepped toward zero when d has the other sign (`zStepW`),
-                    W the width of cr's test (`RN(h·2^-56)` for tanh)
+                    W the width of cr's test (`RN(l·(-11/2^53))` / `2^-64` (or `2^-63` without FMA) for tanh)
                     otherwise the accurate path of cr, truncated toward zero (`atan`'s `arcOutZ`)
     sinh, cosh: from the overflow word, z = the largest finite binary64 (`[max, +∞]`)
     tanh: from 19, z = 1 - 2^-53 (`[1 - 2^-53, 1]`), and [±1, ±1] at ±∞
@@ -228,7 +237,7 @@ The tiny and big branches need no axiom (`Mathri/Sinh/F64/IN/{Tiny,Big}.lean`). 
 
 The axioms (`Mathri.TMD.sinh_in_tmd`, `cosh_in_tmd`, `tanh_in_tmd` in [`Mathri/Sinh/F64/IN/TMD.lean`](../Mathri/Sinh/F64/IN/TMD.lean)) are the `cr` axioms with binary64 numbers in place of midpoints, at 2<sup>-118</sup>·|f(x)|, from 2<sup>-26</sup> up, with 2, 8 and 2 listed exceptions: the families `1.875·2^-k` (`sinh`, `tanh`) and `1.5·2^-k`, `1.125·2^-k`, … (`cosh`), where the first terms of the series are nearly a binary64, the closest at 2<sup>-142.23</sup> (`cosh`, `0x1.7fffffffffff7p-23`). `tools/tmd_hyp64.c in` checks them, and every other input of CORE-MATH's lists and of 2<sup>20</sup> words on each side of the branch points.
 
-The fast test of `tanh_in`, as Ziv's test of `tanh_cr`, rests on the bound 2<sup>-57</sup>·tanh a of the pair's error, a sixteenth of an ulp at most: both send about a fifth of the inputs in `[-5, 5]` to the accurate path (`sinh_in` and `cosh_in` under 1%). A tighter bound for the polynomial (about a²·2<sup>-51</sup>·tanh a) and for the exp path's quotient would serve both.
+The fast test of `tanh_in` and Ziv's test of `tanh_cr` share the same tightened bounds (`|l|·11/2^53` on the polynomial path, `2^-64` with FMA and `2^-63` without FMA on the exp path), keeping accurate-path fallbacks under 0.1% on `|x| ≤ π/2` (down from ~19% with the earlier `h·2^-56`).
 
 Without FMA, `sinh_in` and `cosh_in` run the kernel of `exp` without FMA and Dekker's square, as `cr` does; `tanh_in` the FMA-free polynomial and quotient of `cr` (`Mathri/Sinh/F64/IN/NoFma/`).
 

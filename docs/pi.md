@@ -57,14 +57,14 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | `mathri_cospi_in_x2` | 119 / 27.3<br>(172 / 54.9) | 209 / 107<br>(261 / 131) | 209 / 106<br>(261 / 131) | 211 / 107<br>(261 / 132) |
 | `mathri_cospi_in_x4` | 159 / 26.0<br>(269 / 52.9) | 252 / 62.9<br>(360 / 90.1) | 251 / 63.0<br>(360 / 90.1) | 252 / 62.9<br>(358 / 90.0) |
 | `mathri_cospi_in_x8` | 233 / 25.5<br>(446 / 53.7) | 350 / 43.0<br>(574 / 71.7) | 349 / 42.9<br>(572 / 71.8) | 350 / 43.0<br>(577 / 71.9) |
-| `mathri_tanpi_cr` | 150 / 78.1<br>(200 / 124) | 343 / 344<br>(432 / 441) | 339 / 343<br>(434 / 443) | 351 / 356<br>(443 / 453) |
-| `mathri_tanpi_cr_x2` | 207 / 74.1<br>(242 / 90.8) | 475 / 241<br>(542 / 273) | 474 / 241<br>(539 / 273) | 476 / 242<br>(546 / 272) |
-| `mathri_tanpi_cr_x4` | 350 / 72.9<br>(412 / 87.7) | 760 / 188<br>(904 / 223) | 762 / 188<br>(905 / 224) | 774 / 189<br>(914 / 225) |
-| `mathri_tanpi_cr_x8` | 600 / 71.7<br>(739 / 88.3) | 1363 / 169<br>(1624 / 203) | 1348 / 169<br>(1618 / 202) | 1371 / 170<br>(1633 / 203) |
-| `mathri_tanpi_p0` | 102 / 34.0<br>(128 / 31.0) | 177 / 186<br>(208 / 211) | 177 / 186<br>(208 / 211) | 177 / 186<br>(207 / 209) |
-| `mathri_tanpi_p0_x2` | 115 / 27.0<br>(113 / 24.1) | 200 / 104<br>(197 / 99.3) | 199 / 104<br>(196 / 100.0) | 201 / 104<br>(200 / 99.6) |
-| `mathri_tanpi_p0_x4` | 172 / 26.6<br>(163 / 22.7) | 271 / 63.9<br>(258 / 61.2) | 270 / 64.2<br>(257 / 61.1) | 271 / 64.2<br>(257 / 61.1) |
-| `mathri_tanpi_p0_x8` | 242 / 25.8<br>(212 / 21.4) | 369 / 44.7<br>(322 / 39.0) | 369 / 44.7<br>(322 / 38.9) | 369 / 44.8<br>(321 / 39.0) |
+| `mathri_tanpi_cr` | 125 / 45.9<br>(191 / 97.3) | 233 / 236<br>(299 / 302) | 231 / 234<br>(299 / 303) | 242 / 244<br>(308 / 314) |
+| `mathri_tanpi_cr_x2` | 150 / 41.0<br>(199 / 61.7) | 253 / 131<br>(307 / 156) | 255 / 130<br>(308 / 156) | 256 / 130<br>(309 / 156) |
+| `mathri_tanpi_cr_x4` | 211 / 37.7<br>(303 / 58.9) | 332 / 80.2<br>(425 / 104) | 334 / 80.0<br>(426 / 104) | 341 / 83.0<br>(433 / 107) |
+| `mathri_tanpi_cr_x8` | 321 / 36.6<br>(468 / 54.3) | 470 / 57.7<br>(622 / 76.5) | 468 / 57.8<br>(623 / 76.8) | 482 / 58.9<br>(632 / 77.8) |
+| `mathri_tanpi_p0` | 104 / 33.8<br>(127 / 31.1) | 180 / 181<br>(205 / 206) | 180 / 181<br>(205 / 205) | 180 / 181<br>(205 / 206) |
+| `mathri_tanpi_p0_x2` | 117 / 27.9<br>(114 / 24.4) | 202 / 103<br>(195 / 100) | 196 / 101<br>(196 / 101) | 202 / 103<br>(195 / 98.8) |
+| `mathri_tanpi_p0_x4` | 170 / 26.8<br>(163 / 22.5) | 261 / 62.3<br>(254 / 61.0) | 261 / 62.4<br>(250 / 60.9) | 261 / 62.5<br>(254 / 61.0) |
+| `mathri_tanpi_p0_x8` | 247 / 26.6<br>(213 / 21.5) | 376 / 45.5<br>(316 / 38.4) | 375 / 45.5<br>(316 / 38.5) | 376 / 45.5<br>(316 / 38.4) |
 | `mathri_tanpi_p2` | 83.4 / 15.5<br>(—) | 160 / 162<br>(—) | 160 / 163<br>(—) | 160 / 162<br>(—) |
 | `mathri_tanpi_p2_x2` | 96.5 / 17.4<br>(—) | 178 / 91.0<br>(—) | 178 / 90.9<br>(—) | 178 / 90.9<br>(—) |
 | `mathri_tanpi_p2_x4` | 134 / 17.7<br>(—) | 228 / 54.3<br>(—) | 232 / 54.4<br>(—) | 232 / 54.5<br>(—) |
@@ -77,10 +77,10 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | `mathri_tanpi_p27_x2` | 80.7 / 11.1<br>(—) | 163 / 81.2<br>(—) | 163 / 82.1<br>(—) | 163 / 81.5<br>(—) |
 | `mathri_tanpi_p27_x4` | 112 / 11.2<br>(—) | 211 / 48.8<br>(—) | 211 / 48.9<br>(—) | 211 / 48.9<br>(—) |
 | `mathri_tanpi_p27_x8` | 132 / 10.7<br>(—) | 236 / 28.5<br>(—) | 235 / 28.5<br>(—) | 235 / 28.4<br>(—) |
-| `mathri_tanpi_in` | 159 / 78.0<br>(208 / 123) | 239 / 242<br>(298 / 301) | 241 / 242<br>(298 / 302) | 240 / 242<br>(298 / 302) |
-| `mathri_tanpi_in_x2` | 219 / 77.2<br>(255 / 94.0) | 309 / 158<br>(345 / 175) | 310 / 158<br>(346 / 175) | 308 / 158<br>(347 / 174) |
-| `mathri_tanpi_in_x4` | 360 / 75.3<br>(426 / 90.8) | 446 / 112<br>(515 / 129) | 453 / 112<br>(516 / 129) | 454 / 112<br>(517 / 129) |
-| `mathri_tanpi_in_x8` | 620 / 73.4<br>(758 / 90.4) | 729 / 91.9<br>(873 / 110) | 738 / 92.1<br>(881 / 110) | 735 / 92.3<br>(875 / 110) |
+| `mathri_tanpi_in` | 133 / 45.4<br>(201 / 97.6) | 220 / 222<br>(284 / 285) | 221 / 221<br>(284 / 284) | 218 / 221<br>(284 / 285) |
+| `mathri_tanpi_in_x2` | 165 / 45.0<br>(217 / 67.3) | 249 / 128<br>(305 / 155) | 251 / 128<br>(306 / 155) | 250 / 128<br>(305 / 155) |
+| `mathri_tanpi_in_x4` | 226 / 41.6<br>(320 / 64.2) | 306 / 75.4<br>(400 / 99.6) | 308 / 75.4<br>(404 / 99.6) | 306 / 75.4<br>(401 / 99.8) |
+| `mathri_tanpi_in_x8` | 350 / 38.8<br>(493 / 57.1) | 452 / 56.4<br>(609 / 75.5) | 453 / 56.4<br>(607 / 75.6) | 450 / 56.4<br>(607 / 75.5) |
 
 ## What is promised
 
@@ -131,7 +131,7 @@ The kernels ask for `|sin(πa)|` and `|cos(πa)|` of at least 2<sup>-61</sup> wh
 
 * Elsewhere on `[2^-60, 2^52)` the kernel is that of [`mathri_sin_cr`](sin.md), with its Ziv test, at `K` or `K + 64`. If the test fails, the result is infinite and the accurate path (`c64_sinpi_accurate` or `c64_cospi_accurate`) runs on the word of `x`. That path is the integer reduction and the kernel of the accurate path of `mathri_sin_cr`, with `2^1258` in place of `⌊2^1258/π⌋`. The reduction is then exact: `128a = K + φ` with `φ` a multiple of `2^-224`. The kernel is within `2^-126` relative, under the `2^-120` of the axiom ([`Mathri/Pi/F64/CR/Acc.lean`](../Mathri/Pi/F64/CR/Acc.lean)).
 
-  `tanpi` runs the kernel of [`mathri_tan_cr`](tan.md) instead: the quotient of the double-doubles at `K` and `K + 64`, with its Ziv test (`tan_cr_kernel`). Its accurate path (`c64_tanpi_accurate`) is that of `mathri_tan_cr` on the exact reduction above: both integer kernels, each within `2^-126` of `sin(πa)` and `cos(πa)`, and their quotient by restoring division, rounded once. The result is within `2^-122` relative of `tan(πa)`, under the `2^-120` of `tanpi_tmd`, so unlike `tan` it needs no exception ([`Mathri/Pi/F64/CR/AccTan.lean`](../Mathri/Pi/F64/CR/AccTan.lean)). It costs what `mathri_tan_cr` does on the same inputs: the test of the quotient kernel fails on about 1.1% of the inputs of the timing (`sinpi`: 0.16%), and the accurate path then dominates, in the SPMD versions too.
+  `tanpi` runs the kernel of [`mathri_tan_cr`](tan.md) instead: the shared pair and one-division quotient at `K` and `K + 64`, with its Ziv test (`tan_cr_kernel`, width `5/2^65`). Its accurate path (`c64_tanpi_accurate`) is that of `mathri_tan_cr` on the exact reduction above: both integer kernels, each within `2^-126` of `sin(πa)` and `cos(πa)`, and their quotient by restoring division, rounded once. The result is within `2^-122` relative of `tan(πa)`, under the `2^-120` of `tanpi_tmd`, so unlike `tan` it needs no exception ([`Mathri/Pi/F64/CR/AccTan.lean`](../Mathri/Pi/F64/CR/AccTan.lean)). With the tightened `5/2^65` Ziv width, the test fails on roughly 0.17% of inputs (like `sinpi`, down from ~1.1%).
 * Below `2^-60`, `cospi` returns 1, since `cos(πa)` is within `2^-116` of 1 and never reaches the midpoint `1 - 2^-54`. `sinpi` and `tanpi` compute `RN(πx)` in integers (`c64_pix_tiny`): `P = m·⌊π·2^126⌋` for the significand `m`, and the odd `2P + 1` scaled to the exponent of `x` is within `2^-126` relative of `πm` and never a tie. Shifting it with its round bit and sticky bit gives `RN(πx)`, subnormals included ([`Mathri/Pi/F64/CR/LinTiny*.lean`](../Mathri/Pi/F64/CR/LinTiny.lean)). `sin(πa)` and `tan(πa)` are within `2^-118` relative of `πa`, so `pix_tmd` makes `RN(sin(πa)) = RN(tan(πa)) = RN(πa)`.
 
 The proofs are `Mathri.Pi.ppCRFn_spec` and `ppTanCRFn_spec` in [`Mathri/Pi/F64/CR/Spec.lean`](../Mathri/Pi/F64/CR/Spec.lean).

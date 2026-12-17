@@ -7,18 +7,18 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
 | libm `__exp10` | 64.8 / 18.8 | 64.9 / 18.7 | 64.8 / 18.8 | 64.9 / 18.7 |
-| `mathri_exp10_cr` | 75.0 / 23.9<br>(89.9 / 25.8) | 242 / 241<br>(254 / 253) | 244 / 242<br>(258 / 255) | 247 / 241<br>(259 / 253) |
-| `mathri_exp10_cr_x2` | 73.8 / 15.3<br>(82.9 / 17.3) | 301 / 152<br>(310 / 157) | 303 / 152<br>(311 / 157) | 307 / 152<br>(316 / 157) |
-| `mathri_exp10_cr_x4` | 91.1 / 12.0<br>(105 / 14.5) | 506 / 123<br>(506 / 124) | 509 / 123<br>(507 / 124) | 514 / 125<br>(517 / 126) |
-| `mathri_exp10_cr_x8` | 124 / 11.3<br>(135 / 13.4) | 789 / 97.4<br>(821 / 102) | 791 / 97.3<br>(822 / 102) | 803 / 99.0<br>(837 / 103) |
+| `mathri_exp10_cr` | 75.0 / 23.9<br>(90.0 / 25.7) | 193 / 191<br>(201 / 200) | 195 / 193<br>(201 / 201) | 197 / 192<br>(203 / 200) |
+| `mathri_exp10_cr_x2` | 73.8 / 15.2<br>(82.8 / 17.1) | 177 / 89.7<br>(187 / 95.9) | 177 / 89.7<br>(188 / 96.2) | 179 / 89.5<br>(190 / 96.3) |
+| `mathri_exp10_cr_x4` | 91.1 / 12.0<br>(104 / 14.4) | 225 / 53.1<br>(239 / 57.4) | 226 / 53.2<br>(242 / 57.8) | 238 / 55.7<br>(250 / 60.3) |
+| `mathri_exp10_cr_x8` | 124 / 11.4<br>(135 / 13.4) | 282 / 34.3<br>(297 / 36.2) | 283 / 34.0<br>(299 / 35.9) | 301 / 35.3<br>(314 / 37.4) |
 | `mathri_exp10_p0` | 68.4 / 21.1<br>(83.5 / 22.6) | 149 / 148<br>(161 / 161) | 149 / 148<br>(162 / 161) | 149 / 147<br>(162 / 161) |
 | `mathri_exp10_p0_x2` | 72.8 / 12.1<br>(83.4 / 13.9) | 155 / 78.1<br>(167 / 85.0) | 155 / 78.3<br>(166 / 84.7) | 155 / 78.2<br>(167 / 85.0) |
 | `mathri_exp10_p0_x4` | 90.3 / 9.5<br>(102 / 11.6) | 180 / 42.0<br>(196 / 47.0) | 180 / 42.0<br>(196 / 47.0) | 181 / 41.9<br>(196 / 47.0) |
 | `mathri_exp10_p0_x8` | 105 / 9.4<br>(116 / 11.3) | 210 / 24.7<br>(239 / 29.2) | 210 / 24.6<br>(239 / 29.2) | 210 / 24.7<br>(238 / 29.2) |
-| `mathri_exp10_in` | 139 / 78.5<br>(152 / 79.9) | 215 / 215<br>(229 / 228) | 216 / 216<br>(229 / 228) | 216 / 216<br>(229 / 229) |
-| `mathri_exp10_in_x2` | 213 / 78.7<br>(220 / 80.4) | 300 / 151<br>(309 / 156) | 300 / 151<br>(310 / 156) | 300 / 151<br>(309 / 156) |
-| `mathri_exp10_in_x4` | 396 / 83.1<br>(399 / 82.9) | 479 / 119<br>(484 / 121) | 479 / 119<br>(484 / 120) | 480 / 119<br>(484 / 121) |
-| `mathri_exp10_in_x8` | 671 / 81.8<br>(692 / 84.9) | 777 / 96.9<br>(807 / 101) | 778 / 96.8<br>(808 / 101) | 778 / 97.0<br>(809 / 101) |
+| `mathri_exp10_in` | 83.6 / 25.7<br>(98.3 / 26.8) | 166 / 165<br>(176 / 175) | 166 / 165<br>(176 / 175) | 166 / 165<br>(176 / 175) |
+| `mathri_exp10_in_x2` | 85.0 / 19.4<br>(95.7 / 21.5) | 178 / 88.7<br>(189 / 95.0) | 178 / 88.8<br>(189 / 95.0) | 178 / 88.7<br>(189 / 94.9) |
+| `mathri_exp10_in_x4` | 124 / 18.2<br>(134 / 19.4) | 206 / 50.3<br>(216 / 54.0) | 207 / 50.2<br>(217 / 53.9) | 207 / 50.4<br>(217 / 53.9) |
+| `mathri_exp10_in_x8` | 162 / 18.5<br>(174 / 20.2) | 273 / 33.7<br>(291 / 35.9) | 274 / 33.7<br>(291 / 35.8) | 274 / 33.7<br>(291 / 35.8) |
 
 ## Programs
 
@@ -55,10 +55,10 @@ It rests on `Mathri.TMD.exp10_tmd` in [`Mathri/Exp10/F64/CR/TMD.lean`](../Mathri
 
 In round-down, round-up and round-toward-zero, `mathri_exp10_cr` takes the end of `mathri_exp10_in` that the mode selects (entry `exp10` of `Mathri.Registry.dirs64`), as the binary64 `exp` does ([exp.md](exp.md#directed-rounding-modes)); without FMA it takes the FMA-free interval version. `mathri_exp10_in` ([`Mathri/Exp10/F64/IN/`](../Mathri/Exp10/F64/IN)) promises a strict enclosure of `10^x` (`Exp10Spec64In`, `Mathri.F64.EnclX`; theorems `Mathri.Exp10.F64.IN.Gen.certified` and `.inNoFma`, each proved on its own). It is `mathri_exp2_in`'s shell and main path on `x·log2 10` (`Fn.lean`), around `mathri_exp10_cr`'s kernel, with one change in front:
 
-    1 ≤ x ≤ 22 (one unsigned comparison of the word):  [10^x, 10^x] at the integers, the accurate path otherwise
+    x an exact integer in 1 … 22:  [10^x, 10^x]
     otherwise:  exp2_in's main path, its fast path from x·log2 10 ≥ -1021 up
 
-So the integers `1 … 22`, where `10^x` is a binary64, give `[10^x, 10^x]` without a rounding and raise no flag (`exact_enclX` in `Spec.lean`). One test finds them, with one load: `j = (ux - bits(1)) >> 48` is the integer part and the top four fraction bits of `x`, the table `e10ExTab` holds at `j` the word of `10^n` when `bits(1) + j·2^48` is the word of the integer `n`, and the sign bit elsewhere, and `x` is exact when its low 48 bits and the entry's sign bit are zero (`exactSel_eq` in `Fn.lean`, the 71 entries checked by `decide`). A chain of 22 comparisons would keep its masks live in the SPMD versions, past a page of stack in `x8`. Unlike `exp`, it needs no tiny path: `e^x` comes close to the binary64 numbers next to `1` at `x = ±2^-k`, but `10^x = 1 + x·log 10 + …` has no such family, so the main path serves down to `2^-56`, and below it the shell's `endsF(1, x)` (`10^x - 1` has the sign of `x`). `10^23`, a midpoint, needs nothing here.
+So the integers `1 … 22`, where `10^x` is a binary64, give `[10^x, 10^x]` without a rounding and raise no flag (`exact_enclX` in `Spec.lean`), while non-integer inputs in `[1, 22]` stay on the fast path. A pre-filter `(ux << 16) == 0` (`isExactIR`) skips the range test and table load on nearly all inputs; when the low 48 bits are zero and `1 ≤ x ≤ 22`, `j = (ux - bits(1)) >> 48` indexes the 71-entry table `e10ExTab` holding the word of `10^n` at exact integers and the sign bit elsewhere (`exactSel_eq` in `Fn.lean`, checked by `decide`). A chain of 22 comparisons would keep its masks live in the SPMD versions, past a page of stack in `x8`. Unlike `exp`, it needs no tiny path: `e^x` comes close to the binary64 numbers next to `1` at `x = ±2^-k`, but `10^x = 1 + x·log 10 + …` has no such family, so the main path serves down to `2^-56`, and below it the shell's `endsF(1, x)` (`10^x - 1` has the sign of `x`). `10^23`, a midpoint, needs nothing here.
 
 The accurate path is `mathri_exp2_in`'s, with its truncating output, on the reduction of `mathri_exp10_cr` (`exp10_accurate_in`, `AccIn.lean`). It rests on the axiom `Mathri.TMD.exp10_in_tmd` ([`Mathri/Exp10/F64/IN/TMD.lean`](../Mathri/Exp10/F64/IN/TMD.lean)): off the integers `1 … 22`, no binary64 lies within 2<sup>-118</sup>·10<sup>x</sup> of 10<sup>x</sup>, for `-1074 ≤ x·log2 10 < 1024` and `|x| ≥ 2^-56`. Three inputs come closer, `x0 = 0x1.d7d271ab4eeb4p-2` and `x0 ± 1`, at 2<sup>-118.45</sup>·10<sup>x</sup> below the binary64 above 10<sup>x</sup>. The axiom lists them with the binary64 below 10<sup>x</sup>, and the accurate path returns that enclosure for them before its call. [`tools/tmd_exp10.c`](../tools/tmd_exp10.c) `in` checks the axiom against CORE-MATH's `exp10.wc`, the integers, the crossings of 10<sup>x</sup> with `1 + 2^-52` and `1 - 2^-53`, and both ends: OK, the closest of the others at 2<sup>-113.48</sup>·10<sup>x</sup> (`-0x1.f28e0e25574a5p-32`), and the listed three inside their cells (about 1 minute on 2 threads).
 
