@@ -29,10 +29,10 @@ def nfTanPairZ (kp : BitVec 32 → Binary64 → Binary64 → Binary64 × Binary6
     (rh rl : Binary64) : Binary64 × Binary64 :=
   tanQN true (kp i rh rl).1 (kp i rh rl).2 (kp (i + 64#32) rh rl).1 (kp (i + 64#32) rh rl).2
 
-/-- The quotient kernel without FMA, with Ziv's test. -/
+/-- The quotient kernel without FMA, with Ziv's test (`wE112 = 7·2^-65 = 112·2^-69`). -/
 def nfTanKerZ (kp : BitVec 32 → Binary64 → Binary64 → Binary64 × Binary64) (i : BitVec 32)
     (rh rl : Binary64) : Binary64 :=
-  tanZiv (nfTanPairZ kp i rh rl).1 (nfTanPairZ kp i rh rl).2
+  tanZivG wE112 (nfTanPairZ kp i rh rl).1 (nfTanPairZ kp i rh rl).2
 
 /-- **A `tan` kernel's promise without FMA**: on the reduction `nfPH_spec` gives, a non-finite
 value (the test failed) or a value `R`-related to `tan x`. -/
@@ -50,7 +50,8 @@ def TanNfKerCROK (ker : BitVec 32 → Binary64 → Binary64 → Binary64) : Prop
   TanNfKerG (fun y t => Fin64 y ∧ val y = Model.roundAt fmt t) ker
 
 set_option maxRecDepth 10000 in
-/-- **The quotient of the pair kernel without FMA is within `2^-61·|tan x|`.** -/
+/-- **The quotient of the pair kernel without FMA is within `103·2^-69·|tan x|`** with
+`|ql| ≤ 2^-48·|tan x|`. -/
 theorem nfTanPairZ_spec {kp : BitVec 32 → Binary64 → Binary64 → Binary64 × Binary64}
     (hk : C64NfKerPOK kp) {i : BitVec 32} {K : ℤ} {rh rl : Binary64} {x : ℝ}
     (hi : (i.toNat : ℤ) % 256 = K % 256) (frh : Fin64 rh) (frl : Fin64 rl) (hh : |val rh| ≤ 1 / 80)
@@ -61,8 +62,8 @@ theorem nfTanPairZ_spec {kp : BitVec 32 → Binary64 → Binary64 → Binary64 �
     (hS : 1 / 2 ^ 61 ≤ |Real.sin x|) (hC : 1 / 2 ^ 61 ≤ |Real.cos x|) :
     Fin64 (nfTanPairZ kp i rh rl).1 ∧ Fin64 (nfTanPairZ kp i rh rl).2 ∧
       |val (nfTanPairZ kp i rh rl).1 + val (nfTanPairZ kp i rh rl).2 - Real.tan x| ≤
-        1 / 2 ^ 61 * |Real.tan x| ∧
-      |val (nfTanPairZ kp i rh rl).2| ≤ 1 / 2 ^ 10 * |Real.tan x| := by
+        103 / 2 ^ 69 * |Real.tan x| ∧
+      |val (nfTanPairZ kp i rh rl).2| ≤ 1 / 2 ^ 48 * |Real.tan x| := by
   obtain ⟨fs1, fs2, es, ls⟩ := hk (X := x) (r := x - K * Real.pi / 128) hi frh frl hh hl hrh0
     (by congr 1; ring) hr hred hS
   have hS' : 1 / 2 ^ 61 ≤ |Real.sin (x + Real.pi / 2)| := by rwa [Real.sin_add_pi_div_two]
@@ -74,12 +75,14 @@ theorem nfTanPairZ_spec {kp : BitVec 32 → Binary64 → Binary64 → Binary64 �
   rwa [← Real.tan_eq_sin_div_cos] at hq
 
 set_option maxRecDepth 10000 in
-/-- **The kernel without FMA with its test is correctly rounded or not finite.** -/
+/-- **The kernel without FMA with its test (`wE112`) is correctly rounded or not finite.** -/
 theorem nfTanKerZ_ok {kp : BitVec 32 → Binary64 → Binary64 → Binary64 × Binary64}
     (hk : C64NfKerPOK kp) : TanNfKerCROK (nfTanKerZ kp) := by
   intro i K rh rl x hi frh frl hh hl hrh0 hr hred hS hC
   obtain ⟨fh, fl, hrel, hlr⟩ := nfTanPairZ_spec hk hi frh frl hh hl hrh0 hr hred hS hC
-  exact tanZiv_ok fh fl hrel hlr hS hC
+  obtain ⟨fE, vE⟩ := wE112_val
+  exact tanZivG_ok (e := 7 / 2 ^ 65) fh fl fE (by rw [vE]; norm_num) (by norm_num) (by norm_num)
+    (by norm_num) (by norm_num) (by norm_num) hrel hlr hS hC
 
 /-! ## The fast path -/
 
@@ -189,37 +192,100 @@ theorem nfTanFastC_ok {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (
 
 /-! ## The program -/
 
-/-- The kernel without FMA with its test as a program, in the context `[rl, rh, i, …]`: the pair
-kernel without FMA at `i` and `i + 64`, `t = sh - q·ch` and `t2 = (t + sl) - q·cl` by Dekker's
-product, then Ziv's test on `q + t2 / (ch + cl)` (`tanZivIR`). -/
-def nfTanKerZIR (ws : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: .f64 :: .u32 :: Γ) .f64 :=
-  -- [sl, sh, rl, rh, i]
-  .unpack (.call (ps := [.u32, .f64, .f64]) "sin_cr_nf_pair" .hot (nfFKPIR ws (Γ := []))
-    (.tcons (v# 2) (.tcons (v# 1) (.tcons (v# 0) .tnil))))
-  -- [cl, ch, sl, sh, rl, rh, i]
-  (.unpack (Γ := .f64 :: .f64 :: .f64 :: .f64 :: .u32 :: Γ)
-    (.call (ps := [.u32, .f64, .f64]) "sin_cr_nf_pair" .hot (nfFKPIR ws (Γ := []))
-      (.tcons (.iadd (v# 4) (.word 64#32))
-        (.tcons (v# 3) (.tcons (v# 2) .tnil))))
-  -- q: [q, cl, ch, sl, sh, …]
-  (.let_ (.div64 (v# 3) (v# 1))
-  -- t: [t, q, cl, ch, sl, sh, …]
-  (.let_ (resNIR true (v# 0) (v# 2) (v# 4))
-  -- t2: [t2, t, q, cl, ch, sl, sh, …]
-  (.let_ (fnmaNIR true (v# 1) (v# 2) (.add64 (v# 0) (v# 4)))
-    (.call (ps := [.f64, .f64]) "tan_cr_ziv" .hot tanZivIR
-      (.tcons (v# 2)
-        (.tcons (.div64 (v# 0) (.add64 (v# 4)
-          (v# 3))) .tnil)))))))
+/-- The table-dependent half of `c64FKSN true` in a context with
+`[cl, ch, sl, sh, rr, st, pcs, n, ze, z, rl, rh, …]` on top. -/
+def nfTabPartIR {Γ : List Ty} :
+    Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: Γ)
+      (.tup [.f64, .f64]) :=
+  .let_ (.mul64 (v# 1) (v# 11))
+  (.let_ (dkPCall (v# 2) (v# 12) (v# 0))
+  (.let_ (.add64 (v# 5) (v# 1))
+  (.let_ (.add64 (.sub64 (v# 6) (v# 0)) (v# 2))
+  (.let_ (.mul64 (.f64 wNH) (v# 7))
+  (.let_ (.mul64 (v# 0) (v# 14))
+  (.let_ (dkPCall (v# 1) (v# 15) (v# 0))
+  (.let_ (.mul64 (v# 8) (v# 14))
+  (.let_ (dkPCall (v# 9) (v# 15) (v# 0))
+  (.let_ (.add64 (v# 6) (v# 3))
+  (.let_ (.add64 (.sub64 (v# 7) (v# 0)) (v# 4))
+  (.let_ (.add64 (v# 1) (v# 3))
+  (.let_ (.add64 (.sub64 (v# 2) (v# 0)) (v# 4))
+  (.let_ (.add64 (.mul64 (v# 16) (v# 19)) (.add64 (.mul64 (v# 8) (v# 21))
+      (.add64 (.mul64 (.neg64 (v# 16)) (v# 17)) (.add64 (.mul64 (.mul64 (.f64 wNH) (v# 15)) (v# 22)) (v# 6)))))
+  (.let_ (.add64 (.mul64 (v# 15) (v# 19)) (.add64 (.mul64 (v# 14) (v# 21)) (v# 5)))
+  (.let_ (.add64 (.add64 (.add64 (v# 17) (v# 11)) (.add64 (.mul64 (v# 15) (v# 26)) (v# 13)))
+      (.mul64 (v# 16) (v# 25)))
+    (.tcons (v# 4) (.tcons (.add64 (.add64 (v# 5) (v# 3))
+      (.add64 (v# 0) (.add64 (v# 2) (v# 1)))) .tnil)))))))))))))))))
 
-set_option maxRecDepth 10000 in
+/-- The shared `(sin, cos)` pair and one-division quotient `(q, ql)` without FMA
+(`nfTanPairZ (c64FKPN true ws)`), in the context `[rl, rh, i, …]`. -/
+def nfTanPairIR (ws : List (BitVec 64)) {Γ : List Ty} :
+    Exp (.f64 :: .f64 :: .u32 :: Γ) (.tup [.f64, .f64]) :=
+  .let_ (.mul64 (v# 1) (v# 1))
+  (.let_ (dkPCall (v# 2) (v# 2) (v# 0))
+  (.let_ (.mul64 (v# 3) (v# 1))
+  (.let_ (dkPCall (v# 4) (v# 2) (v# 0))
+  (.let_ (.mul64 (v# 1) (.f64 wS1))
+  (.let_ (dkPCall (v# 2) (.f64 wS1) (v# 0))
+  (.let_ (.mul64 (.mul64 (v# 5) (v# 5))
+      (.add64 (.mul64 (v# 5) (.add64 (.mul64 (v# 5) (.f64 wC4)) (.f64 wC3))) (.f64 wC2)))
+  (.let_ (.add64 (.add64
+      (.mul64 (v# 4) (.mul64 (v# 6) (.add64 (.mul64 (v# 6) (.add64 (.mul64 (v# 6) (.f64 wS4)) (.f64 wS3))) (.f64 wS2))))
+      (.add64 (.mul64 (.add64 (v# 3) (.mul64 (v# 8) (v# 5))) (.f64 wS1)) (.add64 (.mul64 (v# 4) (.f64 wS1l)) (v# 1))))
+      (.mul64 (.mul64 (.f64 wNH) (v# 6)) (v# 7)))
+  (.let_ (.mul64 (v# 9) (v# 8))
+  (.let_ (.shl (v# 11) 2)
+  (.unpack
+    (.let_ (v# 11) (.let_ (v# 11) (.let_ (v# 11) (.let_ (v# 11) (.let_ (v# 9)
+    (.let_ (v# 8) (.let_ (v# 8) (.let_ (v# 8)
+      (.let_ (.ofBits64 (.table ws (v# 8)))
+      (.let_ (.ofBits64 (.table ws (.iadd (v# 9) (.word (1#32)))))
+      (.let_ (.ofBits64 (.table ws (.iadd (v# 10) (.word (2#32)))))
+      (.let_ (.ofBits64 (.table ws (.iadd (v# 11) (.word (3#32)))))
+        nfTabPartIR))))))))))))
+  (.let_ (.shl (.iadd (v# 14) (.word 64#32)) 2)
+  (.unpack
+    (.let_ (v# 14) (.let_ (v# 14) (.let_ (v# 14) (.let_ (v# 14) (.let_ (v# 12)
+    (.let_ (v# 11) (.let_ (v# 11) (.let_ (v# 11)
+      (.let_ (.ofBits64 (.table ws (v# 8)))
+      (.let_ (.ofBits64 (.table ws (.iadd (v# 9) (.word (1#32)))))
+      (.let_ (.ofBits64 (.table ws (.iadd (v# 10) (.word (2#32)))))
+      (.let_ (.ofBits64 (.table ws (.iadd (v# 11) (.word (3#32)))))
+        nfTabPartIR))))))))))))
+  (.let_ (.add64 (v# 4) (v# 3))
+  (.let_ (.add64 (.sub64 (v# 5) (v# 0)) (v# 4))
+  (.let_ (.add64 (v# 3) (v# 2))
+  (.let_ (.add64 (.sub64 (v# 4) (v# 0)) (v# 3))
+  (.let_ (.div64 (.f64 wTanOne) (v# 1))
+  (.let_ (.mul64 (v# 4) (v# 0))
+  (.let_ (resNIR true (v# 0) (v# 3) (v# 5))
+  (.let_ (fnmaNIR true (v# 1) (v# 3) (.add64 (v# 0) (v# 5)))
+    (.tcons (v# 2) (.tcons (.mul64 (v# 0) (v# 3)) .tnil))))))))))))))))))))))
+
+set_option maxRecDepth 100000 in
+theorem nfTanPairIR_eval (ws : List (BitVec 64)) {Γ : List Ty} (i : BitVec 32) (rh rl : Binary64)
+    (ρ : Env Γ) : (nfTanPairIR ws (Γ := Γ)).evalP (fun w => ExecFloat.Binary.ofNatBits w)
+      (.cons rl (.cons rh (.cons i ρ))) =
+        ((nfTanPairZ (c64FKPN true ws) i rh rl).1, (nfTanPairZ (c64FKPN true ws) i rh rl).2, ()) := by
+  simp only [nfTanPairIR, nfTabPartIR, Exp.evalP, resNIR, fnmaNIR, ↓reduceIte, Env.pushT,
+    List.reverseAux, Env.get, dkPCall_eval, nfTanPairZ, tanQN, resN, fnmaN, c64FKPN, c64FKSN,
+    fmsN, fmaN]
+
+/-- The kernel without FMA with its test as a program, in the context `[rl, rh, i, …]`: shared
+`(sin, cos)` pair and one-division quotient without FMA, then Ziv's test (`wE112`). -/
+def nfTanKerZIR (ws : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: .f64 :: .u32 :: Γ) .f64 :=
+  .unpack (nfTanPairIR ws)
+    (.call (ps := [.f64, .f64]) "tan_cr_nf_ziv" .hot (tanZivGIR wE112)
+      (.tcons (v# 1) (.tcons (v# 0) .tnil)))
+
+set_option maxRecDepth 100000 in
 theorem nfTanKerZIR_eval (ws : List (BitVec 64)) :
     D1KerIR (nfTanKerZIR ws) (nfTanKerZ (c64FKPN true ws)) := by
   intro Γ i rh rl ρ
-  simp only [nfTanKerZIR, Exp.evalP, resNIR, fnmaNIR, ↓reduceIte, Env.pushT, List.reverseAux,
-    Env.get, nfFKPIR_eval, dkPCall_eval]
-  refine (tanZivIR_eval' _).trans ?_
-  simp only [Env.get, nfTanKerZ, nfTanPairZ, tanQN, resN, fnmaN, ↓reduceIte]
+  simp only [nfTanKerZIR, Exp.evalP, nfTanPairIR_eval, Env.pushT, List.reverseAux]
+  refine (tanZivGIR_eval' wE112 _).trans ?_
+  simp only [Env.get, nfTanKerZ]
 
 /-- The fast path program without FMA, on `[ax, ux, x]`. -/
 def nfTanFastIR (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64) :

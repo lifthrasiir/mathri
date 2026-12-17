@@ -17,48 +17,35 @@ namespace Mathri.Tan
 open Mathri.Sin Mathri.NoFma Mathri.F64 Mathri.IR FloatLib.Floats
 open FloatLib.Floats.Formats.BinaryInterchange
 
-/-- The quotient kernel of `tan_in` without FMA. -/
+/-- The quotient kernel of `tan_in` without FMA (`wE112`). -/
 def nfTanKerZIn (kp : BitVec 32 → Binary64 → Binary64 → Binary64 × Binary64) (i : BitVec 32)
     (rh rl : Binary64) : Binary64 :=
-  zStep (ExecFloat.Binary.ofNatBits wE60) (nfTanPairZ kp i rh rl).1 (nfTanPairZ kp i rh rl).2
+  zStep (ExecFloat.Binary.ofNatBits wE112) (nfTanPairZ kp i rh rl).1 (nfTanPairZ kp i rh rl).2
 
 /-- **The kernel of `tan_in` without FMA is a strict truncation or not finite.** -/
 theorem nfTanKerZIn_ok {kp : BitVec 32 → Binary64 → Binary64 → Binary64 × Binary64}
     (hk : C64NfKerPOK kp) : TanNfKerG TruncOK (nfTanKerZIn kp) := by
   intro i K rh rl x hi frh frl hh hl hrh0 hr hred hS hC
   obtain ⟨fh, fl, hrel, hlr⟩ := nfTanPairZ_spec hk hi frh frl hh hl hrh0 hr hred hS hC
-  exact tanZStep_ok fh fl hrel hlr hS hC
+  obtain ⟨fE, vE⟩ := wE112_val
+  exact tanZStepG_ok (e := 7 / 2 ^ 65) fh fl fE (by rw [vE]; norm_num) (by norm_num) (by norm_num)
+    (by norm_num) (by norm_num) (by norm_num) hrel
+    (hlr.trans (mul_le_mul_of_nonneg_right (by norm_num) (abs_nonneg _))) hS hC
 
-/-- The kernel of `tan_in` without FMA as a program, in the context `[rl, rh, i, …]`:
-`nfTanKerZIR` with the test and the step toward zero in place of Ziv's test. -/
+/-- The kernel of `tan_in` without FMA as a program, in the context `[rl, rh, i, …]`: shared
+`(sin, cos)` pair and one-division quotient without FMA, then the test and step (`wE112`). -/
 def nfTanKerZInIR (ws : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: .f64 :: .u32 :: Γ) .f64 :=
-  -- [sl, sh, rl, rh, i]
-  .unpack (.call (ps := [.u32, .f64, .f64]) "sin_cr_nf_pair" .hot (nfFKPIR ws (Γ := []))
-    (.tcons (v# 2) (.tcons (v# 1) (.tcons (v# 0) .tnil))))
-  -- [cl, ch, sl, sh, rl, rh, i]
-  (.unpack (Γ := .f64 :: .f64 :: .f64 :: .f64 :: .u32 :: Γ)
-    (.call (ps := [.u32, .f64, .f64]) "sin_cr_nf_pair" .hot (nfFKPIR ws (Γ := []))
-      (.tcons (.iadd (v# 4) (.word 64#32))
-        (.tcons (v# 3) (.tcons (v# 2) .tnil))))
-  -- q: [q, cl, ch, sl, sh, …]
-  (.let_ (.div64 (v# 3) (v# 1))
-  -- t: [t, q, cl, ch, sl, sh, …]
-  (.let_ (resNIR true (v# 0) (v# 2) (v# 4))
-  -- t2: [t2, t, q, cl, ch, sl, sh, …]
-  (.let_ (fnmaNIR true (v# 1) (v# 2) (.add64 (v# 0) (v# 4)))
-    (.call (ps := [.f64, .f64]) "tan_in_step" .hot (zStepIR wE60)
-      (.tcons (v# 2)
-        (.tcons (.div64 (v# 0) (.add64 (v# 4)
-          (v# 3))) .tnil)))))))
+  .unpack (nfTanPairIR ws)
+    (.call (ps := [.f64, .f64]) "tan_in_nf_step" .hot (zStepIR wE112)
+      (.tcons (v# 1) (.tcons (v# 0) .tnil)))
 
-set_option maxRecDepth 10000 in
+set_option maxRecDepth 100000 in
 theorem nfTanKerZInIR_eval (ws : List (BitVec 64)) :
     D1KerIR (nfTanKerZInIR ws) (nfTanKerZIn (c64FKPN true ws)) := by
   intro Γ i rh rl ρ
-  simp only [nfTanKerZInIR, Exp.evalP, resNIR, fnmaNIR, ↓reduceIte, Env.pushT, List.reverseAux,
-    Env.get, nfFKPIR_eval, dkPCall_eval]
-  refine (zStepIR_eval _ _).trans ?_
-  simp only [Env.get, nfTanKerZIn, nfTanPairZ, tanQN, resN, fnmaN, ↓reduceIte]
+  simp only [nfTanKerZInIR, Exp.evalP, nfTanPairIR_eval, Env.pushT, List.reverseAux]
+  refine (zStepIR_eval wE112 _).trans ?_
+  simp only [Env.get, nfTanKerZIn]
 
 set_option compiler.extract_closed false in
 /-- The function without FMA, on the faithful family's table. -/

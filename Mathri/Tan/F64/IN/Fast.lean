@@ -18,10 +18,10 @@ open Mathri.Sin Mathri.Cos Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.Bi
 
 set_option maxRecDepth 10000
 
-/-- The quotient kernel of `tan_in` at the table entries `i` and `i + 64`. -/
+/-- The quotient kernel of `tan_in` at the table entries `i` and `i + 64` (`wE80`). -/
 def tanKerZIn (kp : BitVec 32 → Binary64 → Binary64 → Binary64 × Binary64) (i : BitVec 32)
     (rh rl : Binary64) : Binary64 :=
-  zStep (ExecFloat.Binary.ofNatBits wE60) (tanPair kp i rh rl).1 (tanPair kp i rh rl).2
+  zStep (ExecFloat.Binary.ofNatBits wE80) (tanPair kp i rh rl).1 (tanPair kp i rh rl).2
 
 /-- **The promise of a kernel of `tan_in`**: as `TanKerCROK`, a non-finite value (the test failed)
 or a strict truncation of `tan x`. -/
@@ -33,15 +33,18 @@ def TanKerZOK (ker : BitVec 32 → Binary64 → Binary64 → Binary64) : Prop :=
     1 / 2 ^ 61 ≤ |Real.sin x| → 1 / 2 ^ 61 ≤ |Real.cos x| →
     ¬ Fin64 (ker i rh rl) ∨ TruncOK (ker i rh rl) (Real.tan x)
 
-/-- **The test and step toward zero on a quotient within `2^-61·|tan x|`** give a strict truncation
-of `tan x` or a non-finite value. -/
-theorem tanZStep_ok {h l : Binary64} {x : ℝ} (fh : Fin64 h) (fl : Fin64 l)
-    (hrel : |val h + val l - Real.tan x| ≤ 1 / 2 ^ 61 * |Real.tan x|)
+/-- **The test and step toward zero on a quotient within `K·|tan x|`** with width `wE` give a
+strict truncation of `tan x` or a non-finite value. -/
+theorem tanZStepG_ok {wE : ℕ} {h l : Binary64} {x K e : ℝ} (fh : Fin64 h) (fl : Fin64 l)
+    (fE : Fin64 (ExecFloat.Binary.ofNatBits wE : Binary64))
+    (vE : val (ExecFloat.Binary.ofNatBits wE : Binary64) = e)
+    (he0 : 0 < e) (he1 : e ≤ 1 / 2 ^ 50) (hK0 : 0 ≤ K) (hK1 : K ≤ 1 / 2 ^ 58)
+    (hKe : K * (1 + 1 / 2 ^ 9) * (1 + 1 / 2 ^ 52) + 1 / 2 ^ 120 ≤ e * (1 - 1 / 2 ^ 52))
+    (hrel : |val h + val l - Real.tan x| ≤ K * |Real.tan x|)
     (hlr : |val l| ≤ 1 / 2 ^ 10 * |Real.tan x|)
     (hS : 1 / 2 ^ 61 ≤ |Real.sin x|) (hC : 1 / 2 ^ 61 ≤ |Real.cos x|) :
-    ¬ Fin64 (zStep (ExecFloat.Binary.ofNatBits wE60) h l) ∨
-      TruncOK (zStep (ExecFloat.Binary.ofNatBits wE60) h l) (Real.tan x) := by
-  obtain ⟨fE, vE⟩ := wE60_val
+    ¬ Fin64 (zStep (ExecFloat.Binary.ofNatBits wE) h l) ∨
+      TruncOK (zStep (ExecFloat.Binary.ofNatBits wE) h l) (Real.tan x) := by
   have hC0 : (0 : ℝ) < |Real.cos x| := lt_of_lt_of_le (by norm_num) hC
   have hT : |Real.tan x| ≤ 2 ^ 61 := by
     rw [Real.tan_eq_sin_div_cos, abs_div, div_le_iff₀ hC0]
@@ -54,8 +57,19 @@ theorem tanZStep_ok {h l : Binary64} {x : ℝ} (fh : Fin64 h) (fl : Fin64 l)
     have := Real.abs_cos_le_one x
     have := mul_le_mul_of_nonneg_left this (by norm_num : (0 : ℝ) ≤ 1 / 2 ^ 61)
     linarith only [this, hS]
-  exact zStep_ok fh fl fE (by rw [vE]) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num) (by norm_num) hrel hlr hTl (hT.trans (by norm_num))
+  exact zStep_ok fh fl fE vE he0 he1 hK0 hK1 hKe hrel hlr hTl (hT.trans (by norm_num))
+
+/-- **The test and step toward zero on a quotient within `75·2^-69·|tan x|`** (`wE80`). -/
+theorem tanZStep_ok {h l : Binary64} {x : ℝ} (fh : Fin64 h) (fl : Fin64 l)
+    (hrel : |val h + val l - Real.tan x| ≤ 75 / 2 ^ 69 * |Real.tan x|)
+    (hlr : |val l| ≤ 1 / 2 ^ 48 * |Real.tan x|)
+    (hS : 1 / 2 ^ 61 ≤ |Real.sin x|) (hC : 1 / 2 ^ 61 ≤ |Real.cos x|) :
+    ¬ Fin64 (zStep (ExecFloat.Binary.ofNatBits wE80) h l) ∨
+      TruncOK (zStep (ExecFloat.Binary.ofNatBits wE80) h l) (Real.tan x) := by
+  obtain ⟨fE, vE⟩ := wE80_val
+  exact tanZStepG_ok (e := 5 / 2 ^ 65) fh fl fE (by rw [vE]; norm_num) (by norm_num) (by norm_num)
+    (by norm_num) (by norm_num) (by norm_num) hrel
+    (hlr.trans (mul_le_mul_of_nonneg_right (by norm_num) (abs_nonneg _))) hS hC
 
 /-- **The kernel of `tan_in` keeps its promise.** -/
 theorem tanKerZIn_ok {kp : BitVec 32 → Binary64 → Binary64 → Binary64 × Binary64}

@@ -115,7 +115,7 @@ def tanPair (kp : BitVec 32 → Binary64 → Binary64 → Binary64 × Binary64) 
   tanQ (kp i rh rl).1 (kp i rh rl).2 (kp (i + 64#32) rh rl).1 (kp (i + 64#32) rh rl).2
 
 set_option maxRecDepth 10000 in
-/-- **The quotient of the pair kernel is within `2^-61·|tan x|`.** -/
+/-- **The quotient of the pair kernel is within `75·2^-69·|tan x|`** with `|ql| ≤ 2^-48·|tan x|`. -/
 theorem tanPair_spec {kp : BitVec 32 → Binary64 → Binary64 → Binary64 × Binary64}
     (hk : C64KerPOK kp) {i : BitVec 32} {K : ℤ} {rh rl : Binary64} {x : ℝ}
     (hi : (i.toNat : ℤ) % 256 = K % 256) (frh : Fin64 rh) (frl : Fin64 rl) (hh : |val rh| ≤ 1 / 80)
@@ -126,8 +126,8 @@ theorem tanPair_spec {kp : BitVec 32 → Binary64 → Binary64 → Binary64 × B
     (hS : 1 / 2 ^ 61 ≤ |Real.sin x|) (hC : 1 / 2 ^ 61 ≤ |Real.cos x|) :
     Fin64 (tanPair kp i rh rl).1 ∧ Fin64 (tanPair kp i rh rl).2 ∧
       |val (tanPair kp i rh rl).1 + val (tanPair kp i rh rl).2 - Real.tan x| ≤
-        1 / 2 ^ 61 * |Real.tan x| ∧
-      |val (tanPair kp i rh rl).2| ≤ 1 / 2 ^ 10 * |Real.tan x| := by
+        75 / 2 ^ 69 * |Real.tan x| ∧
+      |val (tanPair kp i rh rl).2| ≤ 1 / 2 ^ 48 * |Real.tan x| := by
   obtain ⟨fs1, fs2, es, ls⟩ := hk (X := x) (r := x - K * Real.pi / 128) hi frh frl hh hl hrh0
     (by congr 1; ring) hr hred hS
   have hS' : 1 / 2 ^ 61 ≤ |Real.sin (x + Real.pi / 2)| := by rwa [Real.sin_add_pi_div_two]
@@ -137,28 +137,38 @@ theorem tanPair_spec {kp : BitVec 32 → Binary64 → Binary64 → Binary64 × B
   rw [Real.tan_eq_sin_div_cos]
   exact tq_spec fs1 fs2 fc1 fc2 hS (Real.abs_sin_le_one x) hC (Real.abs_cos_le_one x) es ls ec lc
 
-/-- The faithful kernel: `RN(q + ql)`. -/
+/-- The faithful kernel: `RN(q + ql)` using the low-latency quotient `tanQ0` (`q = sh / ch`
+starts in parallel with `sl` and `cl`). -/
 def tanKer (kp : BitVec 32 → Binary64 → Binary64 → Binary64 × Binary64) (i : BitVec 32)
     (rh rl : Binary64) : Binary64 :=
-  (tanPair kp i rh rl).1 + (tanPair kp i rh rl).2
+  let s := kp i rh rl
+  let c := kp (i + 64#32) rh rl
+  let p := tanQ0 s.1 s.2 c.1 c.2
+  p.1 + p.2
 
 set_option maxRecDepth 10000 in
 /-- **The faithful kernel is within one ulp.** -/
 theorem tanKer_ok {kp : BitVec 32 → Binary64 → Binary64 → Binary64 × Binary64}
     (hk : C64KerPOK kp) : TanKerOK (tanKer kp) 0 := by
   intro i K rh rl x hi frh frl hh hl hrh0 hr hred hS hC
-  obtain ⟨f1, f2, e, -⟩ := tanPair_spec hk hi frh frl hh hl hrh0 hr hred hS hC
-  set q := (tanPair kp i rh rl).1
-  set ql := (tanPair kp i rh rl).2
+  obtain ⟨fs1, fs2, es, ls⟩ := hk (X := x) (r := x - K * Real.pi / 128) hi frh frl hh hl hrh0
+    (by congr 1; ring) hr hred hS
+  have hS' : 1 / 2 ^ 61 ≤ |Real.sin (x + Real.pi / 2)| := by rwa [Real.sin_add_pi_div_two]
+  obtain ⟨fc1, fc2, ec, lc⟩ := hk (X := x + Real.pi / 2) (r := x - K * Real.pi / 128)
+    (idx_add64 hi) frh frl hh hl hrh0 (by congr 1; push_cast; ring) hr hred hS'
+  rw [Real.sin_add_pi_div_two] at ec lc
+  obtain ⟨f1, f2, e⟩ := tq0_spec fs1 fs2 fc1 fc2 hS (Real.abs_sin_le_one x) hC (Real.abs_cos_le_one x) es ls ec lc
+  rw [← Real.tan_eq_sin_div_cos] at e
+  set p := tanQ0 (kp i rh rl).1 (kp i rh rl).2 (kp (i + 64#32) rh rl).1 (kp (i + 64#32) rh rl).2
   have hT : |Real.tan x| ≤ 2 ^ 61 := by
     rw [Real.tan_eq_sin_div_cos, abs_div, div_le_iff₀ (lt_of_lt_of_le (by norm_num) hC)]
     have := Real.abs_sin_le_one x
     calc |Real.sin x| ≤ 1 := this
       _ = 2 ^ 61 * (1 / 2 ^ 61) := by norm_num
       _ ≤ 2 ^ 61 * |Real.cos x| := by gcongr
-  have hz : |val q + val ql| ≤ 2 ^ 62 := by
-    have := abs_sub_abs_le_abs_sub (val q + val ql) (Real.tan x); nlinarith
-  have fs : Fin64 (q + ql) := add_fin f1 f2 (hz.trans (by norm_num))
+  have hz : |val p.1 + val p.2| ≤ 2 ^ 62 := by
+    have := abs_sub_abs_le_abs_sub (val p.1 + val p.2) (Real.tan x); nlinarith
+  have fs : Fin64 (p.1 + p.2) := add_fin f1 f2 (hz.trans (by norm_num))
   unfold tanKer
   refine ⟨fs, ?_⟩
   rw [add_val fs, zpow_zero, one_mul]
@@ -269,36 +279,177 @@ theorem tanG_spec {cw : Binary64 → Binary64 × Binary64 × Binary64}
 
 /-! ## The program -/
 
-/-- The faithful kernel as a program, in the context `[rl, rh, i, …]`:
+/-- The table-dependent half of `c64FKS` in a context with
+`[cl, ch, sl, sh, rr, st, pcs, n, ze, z, rl, rh, …]` on top. -/
+def c64TabPartIR {Γ : List Ty} :
+    Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: Γ)
+      (.tup [.f64, .f64]) :=
+  -- [cl(0), ch(1), sl(2), sh(3), rr(4), st(5), pcs(6), n(7), ze(8), z(9), rl(10), rh(11)]
+  -- p: [p(0), cl(1), ch(2), sl(3), sh(4), rr(5), st(6), pcs(7), n(8), ze(9), z(10), rl(11), rh(12)]
+  .let_ (.mul64 (v# 1) (v# 11))
+  -- pe: [pe(0), p(1), cl(2), ch(3), sl(4), sh(5), rr(6), st(7), pcs(8), n(9), ze(10), z(11), rl(12), rh(13)]
+  (.let_ (.fma64 (v# 2) (v# 12) (.neg64 (v# 0)))
+  -- s0: [s0(0), pe(1), p(2), cl(3), ch(4), sl(5), sh(6), rr(7), st(8), pcs(9), n(10), ze(11), z(12), rl(13), rh(14)]
+  (.let_ (.add64 (v# 5) (v# 1))
+  -- se: [se(0), s0(1), pe(2), p(3), cl(4), ch(5), sl(6), sh(7), rr(8), st(9), pcs(10), n(11), ze(12), z(13), rl(14), rh(15)]
+  (.let_ (.add64 (.sub64 (v# 6) (v# 0)) (v# 2))
+  -- hs: [hs(0), se(1), s0(2), pe(3), p(4), cl(5), ch(6), sl(7), sh(8), rr(9), st(10), pcs(11), n(12), ze(13), z(14), rl(15), rh(16)]
+  (.let_ (.mul64 (.f64 wNH) (v# 7))
+  -- w: [w(0), hs(1), se(2), s0(3), pe(4), p(5), cl(6), ch(7), sl(8), sh(9), rr(10), st(11), pcs(12), n(13), ze(14), z(15), rl(16), rh(17)]
+  (.let_ (.mul64 (v# 0) (v# 14))
+  -- we: [we(0), w(1), hs(2), se(3), s0(4), pe(5), p(6), cl(7), ch(8), sl(9), sh(10), rr(11), st(12), pcs(13), n(14), ze(15), z(16), rl(17), rh(18)]
+  (.let_ (.fma64 (v# 1) (v# 15) (.neg64 (v# 0)))
+  -- v: [v(0), we(1), w(2), hs(3), se(4), s0(5), pe(6), p(7), cl(8), ch(9), sl(10), sh(11), rr(12), st(13), pcs(14), n(15), ze(16), z(17), rl(18), rh(19)]
+  (.let_ (.mul64 (v# 8) (v# 14))
+  -- ve: [ve(0), v(1), we(2), w(3), hs(4), se(5), s0(6), pe(7), p(8), cl(9), ch(10), sl(11), sh(12), rr(13), st(14), pcs(15), n(16), ze(17), z(18), rl(19), rh(20)]
+  (.let_ (.fma64 (v# 9) (v# 15) (.neg64 (v# 0)))
+  -- h1: [h1(0), ve(1), v(2), we(3), w(4), hs(5), se(6), s0(7), pe(8), p(9), cl(10), ch(11), sl(12), sh(13), rr(14), st(15), pcs(16), n(17), ze(18), z(19), rl(20), rh(21)]
+  (.let_ (.add64 (v# 6) (v# 3))
+  -- l1: [l1(0), h1(1), ve(2), v(3), we(4), w(5), hs(6), se(7), s0(8), pe(9), p(10), cl(11), ch(12), sl(13), sh(14), rr(15), st(16), pcs(17), n(18), ze(19), z(20), rl(21), rh(22)]
+  (.let_ (.add64 (.sub64 (v# 7) (v# 0)) (v# 4))
+  -- h2: [h2(0), l1(1), h1(2), ve(3), v(4), we(5), w(6), hs(7), se(8), s0(9), pe(10), p(11), cl(12), ch(13), sl(14), sh(15), rr(16), st(17), pcs(18), n(19), ze(20), z(21), rl(22), rh(23)]
+  (.let_ (.add64 (v# 1) (v# 3))
+  -- l2: [l2(0), h2(1), l1(2), h1(3), ve(4), v(5), we(6), w(7), hs(8), se(9), s0(10), pe(11), p(12), cl(13), ch(14), sl(15), sh(16), rr(17), st(18), pcs(19), n(20), ze(21), z(22), rl(23), rh(24)]
+  (.let_ (.add64 (.sub64 (v# 2) (v# 0)) (v# 4))
+  -- tc:
+  (.let_ (.fma64 (v# 16) (v# 19) (.fma64 (v# 8) (v# 21)
+      (.fma64 (.neg64 (v# 16)) (v# 17) (.fma64 (.mul64 (.f64 wNH) (v# 15)) (v# 22) (v# 6)))))
+  -- ts: [ts(0), tc(1), l2(2), h2(3), l1(4), h1(5), ve(6), v(7), we(8), w(9), hs(10), se(11), s0(12), pe(13), p(14), cl(15), ch(16), sl(17), sh(18), rr(19), st(20), pcs(21), n(22), ze(23), z(24), rl(25), rh(26)]
+  (.let_ (.fma64 (v# 15) (v# 19) (.fma64 (v# 14) (v# 21) (v# 5)))
+  -- t0: [t0(0), ts(1), tc(2), l2(3), h2(4), l1(5), ..., cl(16), ch(17), sl(18), sh(19), ..., rl(26), rh(27)]
+  (.let_ (.add64 (.add64 (.add64 (v# 17) (v# 11)) (.fma64 (v# 15) (v# 26) (v# 13)))
+      (.mul64 (v# 16) (v# 25)))
+    (.tcons (v# 4) (.tcons (.add64 (.add64 (v# 5) (v# 3))
+      (.add64 (v# 0) (.add64 (v# 2) (v# 1)))) .tnil)))))))))))))))))
 
-    (sh, sl) = pair(i, rh, rl); (ch, cl) = pair(i + 64, rh, rl)
-    q = sh / ch; t = fma(-q, ch, sh); t2 = fma(-q, cl, t + sl)
-    q + t2 / (ch + cl) -/
+/-- The shared `(sin, cos)` pair and one-division quotient `(q, ql)` (`tanPair (c64FKP ws)`) as a
+program in the context `[rl, rh, i, …]`. Computes all `r`-only polynomials once, both table
+entries, Fast2Sum renormalization of `(sh, sl)` and `(ch, cl)`, and `tanQ`. -/
+def tanPairIR (ws : List (BitVec 64)) {Γ : List Ty} :
+    Exp (.f64 :: .f64 :: .u32 :: Γ) (.tup [.f64, .f64]) :=
+  -- [rl(0), rh(1), i(2)]
+  -- z: [z(0), rl(1), rh(2), i(3)]
+  .let_ (.mul64 (v# 1) (v# 1))
+  -- ze: [ze(0), z(1), rl(2), rh(3), i(4)]
+  (.let_ (.fma64 (v# 2) (v# 2) (.neg64 (v# 0)))
+  -- m: [m(0), ze(1), z(2), rl(3), rh(4), i(5)]
+  (.let_ (.mul64 (v# 3) (v# 1))
+  -- me: [me(0), m(1), ze(2), z(3), rl(4), rh(5), i(6)]
+  (.let_ (.fma64 (v# 4) (v# 2) (.neg64 (v# 0)))
+  -- n: [n(0), me(1), m(2), ze(3), z(4), rl(5), rh(6), i(7)]
+  (.let_ (.mul64 (v# 1) (.f64 wS1))
+  -- ne: [ne(0), n(1), me(2), m(3), ze(4), z(5), rl(6), rh(7), i(8)]
+  (.let_ (.fma64 (v# 2) (.f64 wS1) (.neg64 (v# 0)))
+  -- pcs: [pcs(0), ne(1), n(2), me(3), m(4), ze(5), z(6), rl(7), rh(8), i(9)]
+  (.let_ (.mul64 (.mul64 (v# 5) (v# 5))
+      (.fma64 (v# 5) (.fma64 (v# 5) (.f64 wC4) (.f64 wC3)) (.f64 wC2)))
+  -- st: [st(0), pcs(1), ne(2), n(3), me(4), m(5), ze(6), z(7), rl(8), rh(9), i(10)]
+  (.let_ (.add64 (.add64
+      (.mul64 (v# 4) (.mul64 (v# 6) (.fma64 (v# 6) (.fma64 (v# 6) (.f64 wS4) (.f64 wS3)) (.f64 wS2))))
+      (.fma64 (.add64 (v# 3) (.mul64 (v# 8) (v# 5))) (.f64 wS1) (.fma64 (v# 4) (.f64 wS1l) (v# 1))))
+      (.mul64 (.mul64 (.f64 wNH) (v# 6)) (v# 7)))
+  -- rr: [rr(0), st(1), pcs(2), ne(3), n(4), me(5), m(6), ze(7), z(8), rl(9), rh(10), i(11)]
+  (.let_ (.mul64 (v# 9) (v# 8))
+  -- Pack shared `[rr, st, pcs, n, ze, z, rl, rh]` cleanly by letting them sit beneath the table loads:
+  -- Actually let's rebind `[rr, st, pcs, n, ze, z, rl, rh]` via a tiny let-block? No, even cleaner:
+  -- sin pair at `i << 2`
+  (.let_ (.shl (v# 11) 2)
+  -- [idx(0), rr(1), st(2), pcs(3), ne(4), n(5), me(6), m(7), ze(8), z(9), rl(10), rh(11), i(12)]
+  (.unpack
+    (.let_ (v# 11) (.let_ (v# 11) (.let_ (v# 11) (.let_ (v# 11) (.let_ (v# 9)
+    (.let_ (v# 8) (.let_ (v# 8) (.let_ (v# 8)
+      (.let_ (.ofBits64 (.table ws (v# 8)))
+      (.let_ (.ofBits64 (.table ws (.iadd (v# 9) (.word (1#32)))))
+      (.let_ (.ofBits64 (.table ws (.iadd (v# 10) (.word (2#32)))))
+      (.let_ (.ofBits64 (.table ws (.iadd (v# 11) (.word (3#32)))))
+        c64TabPartIR))))))))))))
+  -- [sl(0), sh(1), idx(2), rr(3), st(4), pcs(5), ne(6), n(7), me(8), m(9), ze(10), z(11), rl(12), rh(13), i(14)]
+  (.let_ (.shl (.iadd (v# 14) (.word 64#32)) 2)
+  -- [idx2(0), sl(1), sh(2), idx(3), rr(4), st(5), pcs(6), ne(7), n(8), me(9), m(10), ze(11), z(12), rl(13), rh(14), i(15)]
+  (.unpack
+    (.let_ (v# 14) (.let_ (v# 14) (.let_ (v# 14) (.let_ (v# 14) (.let_ (v# 12)
+    (.let_ (v# 11) (.let_ (v# 11) (.let_ (v# 11)
+      (.let_ (.ofBits64 (.table ws (v# 8)))
+      (.let_ (.ofBits64 (.table ws (.iadd (v# 9) (.word (1#32)))))
+      (.let_ (.ofBits64 (.table ws (.iadd (v# 10) (.word (2#32)))))
+      (.let_ (.ofBits64 (.table ws (.iadd (v# 11) (.word (3#32)))))
+        c64TabPartIR))))))))))))
+  -- [cl(0), ch(1), idx2(2), sl(3), sh(4), ...]
+  -- Fast2Sum renormalization + 1-division quotient:
+  -- sh': [sh'(0), cl(1), ch(2), idx2(3), sl(4), sh(5), ...]
+  (.let_ (.add64 (v# 4) (v# 3))
+  -- sl': [sl'(0), sh'(1), cl(2), ch(3), idx2(4), sl(5), sh(6), ...]
+  (.let_ (.add64 (.sub64 (v# 5) (v# 0)) (v# 4))
+  -- ch': [ch'(0), sl'(1), sh'(2), cl(3), ch(4), ...]
+  (.let_ (.add64 (v# 3) (v# 2))
+  -- cl': [cl'(0), ch'(1), sl'(2), sh'(3), cl(4), ch(5), ...]
+  (.let_ (.add64 (.sub64 (v# 4) (v# 0)) (v# 3))
+  -- inv: [inv(0), cl'(1), ch'(2), sl'(3), sh'(4), ...]
+  (.let_ (.div64 (.f64 wTanOne) (v# 1))
+  -- q: [q(0), inv(1), cl'(2), ch'(3), sl'(4), sh'(5), ...]
+  (.let_ (.mul64 (v# 4) (v# 0))
+  -- t: [t(0), q(1), inv(2), cl'(3), ch'(4), sl'(5), sh'(6), ...]
+  (.let_ (.fma64 (.neg64 (v# 0)) (v# 3) (v# 5))
+  -- t2: [t2(0), t(1), q(2), inv(3), cl'(4), ch'(5), sl'(6), sh'(7), ...]
+  (.let_ (.fma64 (.neg64 (v# 1)) (v# 3) (.add64 (v# 0) (v# 5)))
+    (.tcons (v# 2) (.tcons (.mul64 (v# 0) (v# 3)) .tnil))))))))))))))))))))))
+
+set_option maxRecDepth 100000 in
+theorem tanPairIR_eval (ws : List (BitVec 64)) {Γ : List Ty} (i : BitVec 32) (rh rl : Binary64)
+    (ρ : Env Γ) : (tanPairIR ws (Γ := Γ)).evalP (fun w => ExecFloat.Binary.ofNatBits w)
+      (.cons rl (.cons rh (.cons i ρ))) =
+        ((tanPair (c64FKP ws) i rh rl).1, (tanPair (c64FKP ws) i rh rl).2, ()) := by
+  simp only [tanPairIR, c64TabPartIR, Exp.evalP, Env.pushT, List.reverseAux, Env.get,
+    tanPair, tanQ, c64FKP, c64FKS]
+
+/-- The faithful kernel as a program, in the context `[rl, rh, i, …]`: shares the `r`-only
+polynomials and starts `q = sh / ch` before `sl` and `cl` complete. -/
 def tanKerIR (ws : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: .f64 :: .u32 :: Γ) .f64 :=
-  -- [sl, sh, rl, rh, i]
-  .unpack (.call (ps := [.u32, .f64, .f64]) "sin_cr_pair" .hot (c64FKPIR ws (Γ := []))
-    (.tcons (v# 2) (.tcons (v# 1) (.tcons (v# 0) .tnil))))
-  -- [cl, ch, sl, sh, rl, rh, i]
-  (.unpack (Γ := .f64 :: .f64 :: .f64 :: .f64 :: .u32 :: Γ)
-    (.call (ps := [.u32, .f64, .f64]) "sin_cr_pair" .hot (c64FKPIR ws (Γ := []))
-      (.tcons (.iadd (v# 4) (.word 64#32))
-        (.tcons (v# 3) (.tcons (v# 2) .tnil))))
-  -- q: [q, cl, ch, sl, sh, …]
-  (.let_ (.div64 (v# 3) (v# 1))
-  -- t: [t, q, cl, ch, sl, sh, …]
-  (.let_ (.fma64 (.neg64 (v# 0)) (v# 2) (v# 4))
-  -- t2: [t2, t, q, cl, ch, sl, sh, …]
-  (.let_ (.fma64 (.neg64 (v# 1)) (v# 2)
-      (.add64 (v# 0) (v# 4)))
-    (.add64 (v# 2)
-      (.div64 (v# 0) (.add64 (v# 4)
-        (v# 3))))))))
+  .let_ (.mul64 (v# 1) (v# 1))
+  (.let_ (.fma64 (v# 2) (v# 2) (.neg64 (v# 0)))
+  (.let_ (.mul64 (v# 3) (v# 1))
+  (.let_ (.fma64 (v# 4) (v# 2) (.neg64 (v# 0)))
+  (.let_ (.mul64 (v# 1) (.f64 wS1))
+  (.let_ (.fma64 (v# 2) (.f64 wS1) (.neg64 (v# 0)))
+  (.let_ (.mul64 (.mul64 (v# 5) (v# 5))
+      (.fma64 (v# 5) (.fma64 (v# 5) (.f64 wC4) (.f64 wC3)) (.f64 wC2)))
+  (.let_ (.add64 (.add64
+      (.mul64 (v# 4) (.mul64 (v# 6) (.fma64 (v# 6) (.fma64 (v# 6) (.f64 wS4) (.f64 wS3)) (.f64 wS2))))
+      (.fma64 (.add64 (v# 3) (.mul64 (v# 8) (v# 5))) (.f64 wS1) (.fma64 (v# 4) (.f64 wS1l) (v# 1))))
+      (.mul64 (.mul64 (.f64 wNH) (v# 6)) (v# 7)))
+  (.let_ (.mul64 (v# 9) (v# 8))
+  (.let_ (.shl (v# 11) 2)
+  (.unpack
+    (.let_ (v# 11) (.let_ (v# 11) (.let_ (v# 11) (.let_ (v# 11) (.let_ (v# 9)
+    (.let_ (v# 8) (.let_ (v# 8) (.let_ (v# 8)
+      (.let_ (.ofBits64 (.table ws (v# 8)))
+      (.let_ (.ofBits64 (.table ws (.iadd (v# 9) (.word (1#32)))))
+      (.let_ (.ofBits64 (.table ws (.iadd (v# 10) (.word (2#32)))))
+      (.let_ (.ofBits64 (.table ws (.iadd (v# 11) (.word (3#32)))))
+        c64TabPartIR))))))))))))
+  (.let_ (.shl (.iadd (v# 14) (.word 64#32)) 2)
+  (.unpack
+    (.let_ (v# 14) (.let_ (v# 14) (.let_ (v# 14) (.let_ (v# 14) (.let_ (v# 12)
+    (.let_ (v# 11) (.let_ (v# 11) (.let_ (v# 11)
+      (.let_ (.ofBits64 (.table ws (v# 8)))
+      (.let_ (.ofBits64 (.table ws (.iadd (v# 9) (.word (1#32)))))
+      (.let_ (.ofBits64 (.table ws (.iadd (v# 10) (.word (2#32)))))
+      (.let_ (.ofBits64 (.table ws (.iadd (v# 11) (.word (3#32)))))
+        c64TabPartIR))))))))))))
+  -- [cl(0), ch(1), idx2(2), sl(3), sh(4), ...]
+  -- q: [q(0), cl(1), ch(2), idx2(3), sl(4), sh(5), ...]
+  (.let_ (.div64 (v# 4) (v# 1))
+  -- t: [t(0), q(1), cl(2), ch(3), idx2(4), sl(5), sh(6), ...]
+  (.let_ (.fma64 (.neg64 (v# 0)) (v# 2) (v# 5))
+  -- t2: [t2(0), t(1), q(2), cl(3), ch(4), idx2(5), sl(6), sh(7), ...]
+  (.let_ (.fma64 (.neg64 (v# 1)) (v# 2) (.add64 (v# 0) (v# 5)))
+    (.add64 (v# 2) (.div64 (v# 0) (.add64 (v# 4) (v# 3)))))))))))))))))))
 
-set_option maxRecDepth 10000 in
+set_option maxRecDepth 100000 in
 theorem tanKerIR_eval (ws : List (BitVec 64)) : D1KerIR (tanKerIR ws) (tanKer (c64FKP ws)) := by
   intro Γ i rh rl ρ
-  simp only [tanKerIR, Exp.evalP, Env.get, Env.pushT, tanKer, tanPair, tanQ]
-  rfl
+  simp only [tanKerIR, c64TabPartIR, Exp.evalP, Env.pushT, List.reverseAux, Env.get,
+    tanKer, tanQ0, c64FKP, c64FKS]
 
 /-- The faithful `tan` on a table: the `sin` family's program with the kernel `tanKerIR`, printed
 once as the C function `tan_p0_kernel`. -/

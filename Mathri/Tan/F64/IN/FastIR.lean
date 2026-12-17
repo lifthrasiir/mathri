@@ -38,37 +38,18 @@ theorem zStepIR_eval (wE : ℕ) (e : Env [.f64, .f64]) :
       cases e
       simp only [zStepIR, Exp.evalP, Env.get, mask_ofNat, decide_eq_true_eq, zStep, stepZ]
 
-/-- The kernel of `tan_in`, in the context `[rl, rh, i, …]`: `tanKerZIR` with the test and the step
-toward zero in place of Ziv's test. -/
+/-- The kernel of `tan_in`, in the context `[rl, rh, i, …]`: shared `(sin, cos)` pair and
+one-division quotient (`tanPairIR`), then the test and step toward zero (`wE80`). -/
 def tanKerZInIR (ws : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: .f64 :: .u32 :: Γ) .f64 :=
-  -- [sl, sh, rl, rh, i]
-  .unpack (.call (ps := [.u32, .f64, .f64]) "sin_cr_pair" .hot (c64FKPIR ws (Γ := []))
-    (.tcons (v# 2) (.tcons (v# 1) (.tcons (v# 0) .tnil))))
-  -- [cl, ch, sl, sh, rl, rh, i]
-  (.unpack (Γ := .f64 :: .f64 :: .f64 :: .f64 :: .u32 :: Γ)
-    (.call (ps := [.u32, .f64, .f64]) "sin_cr_pair" .hot (c64FKPIR ws (Γ := []))
-      (.tcons (.iadd (v# 4) (.word 64#32))
-        (.tcons (v# 3) (.tcons (v# 2) .tnil))))
-  -- q: [q, cl, ch, sl, sh, …]
-  (.let_ (.div64 (v# 3) (v# 1))
-  -- t: [t, q, cl, ch, sl, sh, …]
-  (.let_ (.fma64 (.neg64 (v# 0)) (v# 2) (v# 4))
-  -- t2: [t2, t, q, cl, ch, sl, sh, …]
-  (.let_ (.fma64 (.neg64 (v# 1)) (v# 2)
-      (.add64 (v# 0) (v# 4)))
-    (.call (ps := [.f64, .f64]) "tan_in_step" .hot (zStepIR wE60)
-      (.tcons (v# 2)
-        (.tcons (.div64 (v# 0) (.add64 (v# 4)
-          (v# 3))) .tnil)))))))
+  .unpack (tanPairIR ws)
+    (.call (ps := [.f64, .f64]) "tan_in_step" .hot (zStepIR wE80)
+      (.tcons (v# 1) (.tcons (v# 0) .tnil)))
 
-set_option maxRecDepth 10000 in
+set_option maxRecDepth 100000 in
 theorem tanKerZInIR_eval (ws : List (BitVec 64)) : D1KerIR (tanKerZInIR ws) (tanKerZIn (c64FKP ws)) := by
   intro Γ i rh rl ρ
-  simp only [tanKerZInIR, Exp.evalP, Env.get, Env.pushT, List.reverseAux, c64FKPIR_eval]
-  refine (zStepIR_eval _ _).trans ?_
-  unfold tanKerZIn
-  refine congrArg₂ (zStep _) ?_ ?_
-  · simp only [Env.get, tanPair, tanQ]
-  · simp only [Env.get, tanPair, tanQ]
+  simp only [tanKerZInIR, Exp.evalP, tanPairIR_eval, Env.pushT, List.reverseAux]
+  refine (zStepIR_eval wE80 _).trans ?_
+  simp only [Env.get, tanKerZIn]
 
 end Mathri.Tan
