@@ -3480,6 +3480,8 @@ MATHRI_HIDDEN extern const uint32_t mathri_tab_a762396c[32];
 MATHRI_HIDDEN extern const uint64_t mathri_tab_e13f1450[32];
 MATHRI_HIDDEN extern const uint64_t mathri_tab_d39a315f[128];
 MATHRI_HIDDEN extern const uint64_t mathri_tab_7abab811[128];
+MATHRI_HIDDEN extern const uint32_t mathri_tab_144e0c2e[64];
+MATHRI_HIDDEN extern const uint64_t mathri_tab_8ec7c798[64];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_dd1a0119[64];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_c2ac228a[64];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_d0800dfe[32];

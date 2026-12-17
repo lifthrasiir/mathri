@@ -291,7 +291,7 @@ Lean: the tests check them (tests/flags32.c, tests/flags_sample.c).
   `ln 2^1024` (by a relative `2^-45`), and the next binary64 is past `ln (2^1024 + 1)`.
 - `exp10m1`: the threshold of `exp10`: `10^x - 1` is past `2^1024` already at the least binary64
   above `1024 log10 2`, and below `2^1024` (by a relative `2^-42`) at the binary64 before it.
-- `log10`: `0`, as `log`.
+- `log10`, `log1p`: `0`, as `log`.
 - `hypot`, `hypotf`: homogeneous, so the interval version on the halved arguments against `2^1023`
   (`2^127`); halving is exact but for a subnormal argument, which moves the result by far less than
   its distance to `2^1023`.
@@ -320,6 +320,7 @@ def dirOverflow : String → Except String String
   | "expm1" => pure "x > 0x1.62e42fefa39efp+9"
   | "exp10m1" => pure "x >= 0x1.34413509f79ffp+8"
   | "log10" => pure "0"
+  | "log1p" => pure "0"
   | "sinh" | "cosh" => pure "__builtin_fabs(x) > 0x1.633ce8fb9f87dp+9"
   | "hypot" => pure "mathri_hypot_in(x * 0.5, y * 0.5).lo >= 0x1p1023"
   | "hypotf" => pure "mathri_hypotf_in(x * 0.5f, y * 0.5f).lo >= 0x1p127f"
@@ -954,6 +955,13 @@ def guardWhen (w : When) (ls : String) : String :=
   | .fma => "#if MATHRI_FMA\n" ++ ls ++ "#endif\n"
   | .nofma => "#if !MATHRI_FMA\n" ++ ls ++ "#endif\n"
 
+/-- The other names of a family (`mathri_<alias>_<a>` beside `mathri_<func>_<a>`, and `_in`): the
+same programs under the name C23 also gives the function. -/
+def aliases : String → List String
+  | "log1pf" => ["logp1f"]
+  | "log1p" => ["logp1"]
+  | _ => []
+
 /-- The public names of a family: their definitions (by the program each runs, and when),
 declarations, `exports.txt` lines and `mathri_exports` rows. -/
 def emitDisp (d : Disp) (thm : Bool → String → String) (fails : String → Bool) :
@@ -1287,18 +1295,21 @@ def main (args : List String) : IO UInt32 := do
   let mut exports := ""
   let mut exportRow := ""
   let mut thunks : Array (String × When × String) := #[]
-  for d in disps do
-    let (defs, decls, lines, rows) := emitDisp d thm fun n => (progs.find? (·.name == n)).any (·.fails)
-    thunks := thunks ++ defs
-    hdr := hdr ++ decls ++ "\n"
-    exports := exports ++ lines
-    exportRow := exportRow ++ rows
-  for (p, doc) in ins do
-    let (defs, decls, lines, rows) := emitIn p doc
-    thunks := thunks ++ defs
-    hdr := hdr ++ decls ++ "\n"
-    exports := exports ++ lines
-    exportRow := exportRow ++ rows
+  for d0 in disps do
+    let named f := { d0 with func := f, doc := s!"the C23 name of {d0.func}, the same programs. {d0.doc}" }
+    for d in d0 :: (aliases d0.func).map named do
+      let (defs, decls, lines, rows) := emitDisp d thm fun n => (progs.find? (·.name == n)).any (·.fails)
+      thunks := thunks ++ defs
+      hdr := hdr ++ decls ++ "\n"
+      exports := exports ++ lines
+      exportRow := exportRow ++ rows
+  for (p0, doc) in ins do
+    for p in p0 :: (aliases p0.func).map fun f => { p0 with func := f } do
+      let (defs, decls, lines, rows) := emitIn p doc
+      thunks := thunks ++ defs
+      hdr := hdr ++ decls ++ "\n"
+      exports := exports ++ lines
+      exportRow := exportRow ++ rows
   hdr := hdr ++ "#if MATHRI_IMPLS\n/* The programs, under their own names. */\n" ++ implDecl ++ "\n" ++
     implsTypes ++ "extern const mathri_impl mathri_impls[];\nextern const unsigned mathri_nimpls;\n" ++
     "extern const mathri_export mathri_exports[];\nextern const unsigned mathri_nexports;\n#endif\n\n#endif\n"
