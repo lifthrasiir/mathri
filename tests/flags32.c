@@ -102,9 +102,28 @@ static void note(job *j, int k, uint32_t w, int m) {
 }
 
 #ifdef MATHRI_TEST_DIR
+/* APPROX64: |f(x)| within a few 2^-53 relative (tests/reftab.h), for the families that overflow,
+   so that overflows() calls MPFR only near 2^128 (1 to 4 us a call, on 2^30 words in two modes). */
+#if defined MATHRI_TEST_EXP || defined MATHRI_TEST_EXPM1
+#define APPROX64(x) rt_exp(x)
+#elif defined MATHRI_TEST_EXP2 || defined MATHRI_TEST_EXP2M1
+#define APPROX64(x) rt_exp2(x)
+#elif defined MATHRI_TEST_EXP10 || defined MATHRI_TEST_EXP10M1
+#define APPROX64(x) rt_exp10(x)
+#elif defined MATHRI_TEST_SINH || defined MATHRI_TEST_COSH
+#define APPROX64(x) (0.5 * rt_exp(fabsf(x))) /* e^-2|x| is far below 2^-53 near overflow */
+#endif
+
 /* Whether f(x), rounded in mode m to 24 bits with an unbounded exponent, exceeds the largest
    finite binary32 in magnitude. */
 static int overflows(float x, int m) {
+#ifdef APPROX64
+  /* 2^-20 apart from the threshold, the approximation decides in every mode: past 2^128 every
+     rounding is at least 2^128, below FLT_MAX none exceeds it */
+  double ap = fabs(APPROX64(x));
+  if (ap >= 0x1.00001p128) return 1;
+  if (ap <= 0x1.fffffp127) return 0;
+#endif
   mpfr_t a, b;
   mpfr_init2(a, 24);
   mpfr_init2(b, 24);
