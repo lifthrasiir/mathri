@@ -287,6 +287,8 @@ Lean: the tests check them (tests/flags32.c, tests/flags_sample.c).
 - `exp10`: `x ≥ 0x1.34413509f79ffp+8`, the least binary64 above `1024 log10 2`.
 - `exp2m1`: `x > 1024`: `2^x - 1 ≥ 2^1024` from `log2 (2^1024 + 1)` up, and the least binary64 above
   `1024` is past it.
+- `expm1`: the threshold of `exp`: `e^x - 1` stays below `2^1024` up to the greatest binary64 below
+  `ln 2^1024` (by a relative `2^-45`), and the next binary64 is past `ln (2^1024 + 1)`.
 - `hypot`, `hypotf`: homogeneous, so the interval version on the halved arguments against `2^1023`
   (`2^127`); halving is exact but for a subnormal argument, which moves the result by far less than
   its distance to `2^1023`.
@@ -312,6 +314,7 @@ def dirOverflow : String → Except String String
   | "exp2" => pure "x >= 0x1p10"
   | "exp10" => pure "x >= 0x1.34413509f79ffp+8"
   | "exp2m1" => pure "x > 0x1p10"
+  | "expm1" => pure "x > 0x1.62e42fefa39efp+9"
   | "sinh" | "cosh" => pure "__builtin_fabs(x) > 0x1.633ce8fb9f87dp+9"
   | "hypot" => pure "mathri_hypot_in(x * 0.5, y * 0.5).lo >= 0x1p1023"
   | "hypotf" => pure "mathri_hypotf_in(x * 0.5f, y * 0.5f).lo >= 0x1p127f"

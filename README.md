@@ -66,6 +66,8 @@ When `MATHRI_IMPLS` is set to 1 (typically for tests), `mathri.h` also declares 
 | **[`exp2m1`](docs/exp2m1.md)** | TBD | TBD | TBD | TBD | [`exp2m1_tmd`](Mathri/Exp2m1/F64/CR/TMD.lean#L46) |
 | **[`exp2m1f`](docs/exp2m1f.md)** | TBD | TBD | TBD |  | [`exp2m1f_cell`](Mathri/Exp2m1/F32/CR/TMD.lean#L223) |
 | **[`expf`](docs/expf.md)** | 35.6 / 4.5 | 55.5 / 11.0 | 44.3 / 11.0 | 76.5 / 13.0 | ([`expf_cell`](Mathri/Exp/F32/CR/TMD.lean#L127)) |
+| **[`expm1`](docs/expm1.md)** | TBD | TBD | TBD | TBD | [`expm1_tmd`](Mathri/Expm1/F64/CR/TMD.lean#L45) |
+| **[`expm1f`](docs/expm1f.md)** | TBD | TBD | TBD |  | [`expm1f_cell`](Mathri/Expm1/F32/CR/TMD.lean#L145) |
 | **[`hypot`](docs/hypot.md)** | 43.7 / 5.0 | 59.9 / 8.1 | 59.9 / 8.1 | 78.6 / 12.1 | — |
 | **[`hypotf`](docs/hypotf.md)** | 31.0 / 4.0 | 33.0 / 4.0 | 33.0 / 4.0 | 59.4 / 6.5 | — |
 | **[`log`](docs/log.md)** | 49.6 / 18.4 | 83.5 / 19.6 | 53.9 / 13.0 | 104 / 24.7 | [`log_tmd`](Mathri/Log/F64/CR/TMD.lean#L39) |
