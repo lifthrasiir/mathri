@@ -108,6 +108,8 @@ mathri_log1pf_p0 full 0 any
 mathri_log1pf_cr full cr any
 mathri_log2p1f_p0 full 0 any
 mathri_log2p1f_cr full cr any
+mathri_log10p1f_p0 full 0 any
+mathri_log10p1f_cr full cr any
 mathri_sinf_p3_m256 256 3 any
 mathri_sinf_p5_m256 256 5 any
 mathri_sinf_p3_m32768 32768 3 any

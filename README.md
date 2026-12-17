@@ -75,6 +75,8 @@ When `MATHRI_IMPLS` is set to 1 (typically for tests), `mathri.h` also declares 
 | **[`log`](docs/log.md)** | 49.6 / 18.4 | 83.5 / 19.6 | 53.9 / 13.0 | 104 / 24.7 | [`log_tmd`](Mathri/Log/F64/CR/TMD.lean#L39) |
 | **[`log10`](docs/log10.md)** | TBD | TBD | TBD | TBD | [`log10_tmd`](Mathri/Log10/F64/CR/TMD.lean#L51) |
 | **[`log10f`](docs/log10f.md)** | TBD | TBD | TBD |  | [`log10f_cell`](Mathri/Log10/F32/CR/TMD.lean#L146) |
+| **[`log10p1`](docs/log10p1.md)** | TBD | TBD | TBD | TBD | [`log10p1_tmd`](Mathri/Log10p1/F64/CR/TMD.lean#L55) |
+| **[`log10p1f`](docs/log10p1f.md)** | TBD | TBD | TBD |  | [`log10p1f_cell`](Mathri/Log10p1/F32/CR/TMD.lean#L461) |
 | **[`log1p`](docs/log1p.md)** (also `logp1`) | TBD | TBD | TBD | TBD | [`log1p_tmd`](Mathri/Log1p/F64/CR/TMD.lean#L46), [`log1p_tmd_small`](Mathri/Log1p/F64/CR/TMD.lean#L59) |
 | **[`log1pf`](docs/log1pf.md)** (also `logp1f`) | TBD | TBD | TBD |  | [`log1pf_cell`](Mathri/Log1p/F32/CR/TMD.lean#L253) |
 | **[`log2`](docs/log2.md)** | 50.2 / 18.8 | 82.4 / 17.6 | 50.6 / 12.0 | 100 / 22.5 | [`log2_tmd`](Mathri/Log2/F64/CR/TMD.lean#L40) |

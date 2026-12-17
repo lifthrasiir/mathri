@@ -99,6 +99,8 @@ mathri_log1p_p0 0 any
 mathri_log1p_cr cr any
 mathri_log2p1_p0 0 any
 mathri_log2p1_cr cr any
+mathri_log10p1_p0 0 any
+mathri_log10p1_cr cr any
 mathri_exp2_in in any
 mathri_exp_in in any
 mathri_log2_in in any
@@ -125,3 +127,4 @@ mathri_exp10m1_in in any
 mathri_log10_in in any
 mathri_log1p_in in any
 mathri_log2p1_in in any
+mathri_log10p1_in in any
