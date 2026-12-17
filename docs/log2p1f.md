@@ -2,11 +2,18 @@
 
 ## Timings
 
-Rough, on an Apple M4 under heavy load (another 30–40 processes): throughput in cycles per call, scalar,
-round-to-nearest, minimum of two runs over 4096 inputs in `(-0.9, 1000)`: `mathri_log2p1f_cr` 18.7,
-`mathri_log2p1f_p0` 16.8, its FMA-free variant 15.7; `log2f(1 + x)` of the system libm (not
-`log2p1`: it loses `x` below 2<sup>-24</sup>) 10.1. Latencies were too noisy under that load to report.
-To be measured as in the [README](../README.md#functions) once the functions are wired.
+On an Apple M4, measured as in the [README](../README.md#functions) on `|x|` for the `|x| ≤ π/2` inputs of the other functions: latency is core cycles per call with each input depending on the previous result, throughput cycles per element (the M4's performance cores run at up to 4.4 GHz, about 4.4 cycles per ns). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`): in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs. The system libm has no `log2p1f`. `_cr` uses no FMA: the FMA-free build runs the same code.
+
+| Function | RN | RD | RU | RZ |
+|---|---|---|---|---|
+| `mathri_log2p1f_cr` | 83.6 / 10.8<br>(83.7 / 10.9) | 83.7 / 10.9<br>(83.6 / 11.0) | 83.7 / 10.9<br>(83.6 / 10.9) | 83.7 / 10.9<br>(83.7 / 10.9) |
+| `mathri_log2p1f_cr_x4` | 98.9 / 10.6<br>(98.9 / 10.7) | 99.0 / 10.6<br>(98.9 / 10.6) | 98.8 / 10.6<br>(98.9 / 10.6) | 98.8 / 10.6<br>(98.9 / 10.6) |
+| `mathri_log2p1f_cr_x8` | 132 / 9.7<br>(132 / 9.7) | 132 / 9.7<br>(132 / 9.7) | 132 / 9.7<br>(132 / 9.7) | 133 / 9.7<br>(132 / 9.7) |
+| `mathri_log2p1f_cr_x16` | 208 / 10.2<br>(208 / 10.2) | 207 / 10.3<br>(208 / 10.2) | 207 / 10.3<br>(208 / 10.3) | 208 / 10.3<br>(208 / 10.2) |
+| `mathri_log2p1f_p0` | 62.1 / 9.0<br>(68.5 / 9.2) | 74.5 / 10.2<br>(80.5 / 11.0) | 74.5 / 10.1<br>(80.4 / 11.0) | 74.5 / 10.1<br>(80.5 / 11.0) |
+| `mathri_log2p1f_p0_x4` | 76.7 / 8.3<br>(82.9 / 8.9) | 90.1 / 10.8<br>(96.2 / 11.6) | 90.1 / 10.8<br>(96.1 / 11.6) | 90.1 / 10.8<br>(96.2 / 11.6) |
+| `mathri_log2p1f_p0_x8` | 105 / 7.8<br>(113 / 8.2) | 130 / 10.3<br>(138 / 11.0) | 130 / 10.3<br>(138 / 11.0) | 130 / 10.3<br>(138 / 11.0) |
+| `mathri_log2p1f_p0_x16` | 154 / 7.8<br>(168 / 9.2) | 187 / 10.1<br>(190 / 10.2) | 187 / 10.1<br>(190 / 10.2) | 187 / 10.0<br>(190 / 10.2) |
 
 ## Programs
 

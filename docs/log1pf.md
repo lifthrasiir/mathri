@@ -2,6 +2,22 @@
 
 C23 also names it `logp1f`: every `mathri_log1pf_<a>` is also exported as `mathri_logp1f_<a>`, the same program (`MathriEmit.aliases`).
 
+## Timings
+
+On an Apple M4, measured as in the [README](../README.md#functions) on `|x|` for the `|x| ≤ π/2` inputs of the other functions: latency is core cycles per call with each input depending on the previous result, throughput cycles per element (the M4's performance cores run at up to 4.4 GHz, about 4.4 cycles per ns). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`), the system libm's once: in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs. `_cr` uses no FMA: the FMA-free build runs the same code.
+
+| Function | RN | RD | RU | RZ |
+|---|---|---|---|---|
+| libm `log1pf` | 42.3 / 7.0 | 41.9 / 7.0 | 41.9 / 7.0 | 41.9 / 7.0 |
+| `mathri_log1pf_cr` | 81.2 / 14.4<br>(81.1 / 14.2) | 80.9 / 14.2<br>(80.9 / 14.2) | 80.8 / 14.2<br>(80.9 / 14.3) | 80.8 / 14.2<br>(80.9 / 14.3) |
+| `mathri_log1pf_cr_x4` | 97.5 / 12.3<br>(100 / 12.2) | 97.1 / 12.0<br>(99.1 / 12.3) | 97.3 / 12.1<br>(100 / 12.3) | 97.0 / 12.1<br>(98.5 / 12.2) |
+| `mathri_log1pf_cr_x8` | 139 / 11.6<br>(139 / 11.7) | 139 / 11.7<br>(139 / 11.6) | 139 / 11.6<br>(138 / 11.6) | 139 / 11.6<br>(139 / 11.6) |
+| `mathri_log1pf_cr_x16` | 205 / 10.9<br>(205 / 10.9) | 205 / 11.0<br>(205 / 11.0) | 205 / 11.0<br>(205 / 10.9) | 205 / 10.9<br>(205 / 11.0) |
+| `mathri_log1pf_p0` | 102 / 19.3<br>(103 / 21.7) | 104 / 18.9<br>(104 / 21.0) | 104 / 18.9<br>(104 / 21.0) | 104 / 18.9<br>(104 / 21.0) |
+| `mathri_log1pf_p0_x4` | 114 / 14.7<br>(120 / 15.7) | 128 / 17.5<br>(134 / 18.6) | 128 / 17.5<br>(134 / 18.6) | 128 / 17.5<br>(134 / 18.6) |
+| `mathri_log1pf_p0_x8` | 154 / 13.3<br>(161 / 13.9) | 171 / 16.0<br>(180 / 16.4) | 171 / 16.0<br>(180 / 16.5) | 171 / 16.1<br>(180 / 16.4) |
+| `mathri_log1pf_p0_x16` | 241 / 13.6<br>(239 / 12.9) | 272 / 15.7<br>(268 / 15.0) | 272 / 15.7<br>(268 / 15.0) | 273 / 15.7<br>(268 / 15.0) |
+
 ## Programs
 
 Every operation of the kernels below is binary64 and rounds in the caller's mode. `X` is `x` in
@@ -110,7 +126,7 @@ Run in `~/scratch/c23/log1p`, through the printed C (`Mathri.Emit`).
 | `log1pf_p0` (FMA) | 0/0/0/0 | 0 | 0.5 ulp |
 | `log1pf_p0` (FMA-free) | 0/0/0/0 | 0 | 0.5 ulp |
 
-## Timings
+## Rough timings on other inputs
 
 Apple M4, `~/scratch/c23/log1p/bench.c`. The figures are in ns per call: the minimum over 200
 repetitions of 4096 inputs `x ∈ [-0.75, 4)` (`1 + x` for `logf`), over two alternating runs.

@@ -2,20 +2,20 @@
 
 ## Timings
 
-Rough timings on an Apple M4 (a standalone harness, not yet `tests/bench_table.c`, on a machine loaded by other jobs), `|x| ≤ π/2`, shuffled inputs, in core cycles: the scalar function's latency / throughput, and the SPMD versions' throughput per element, each the minimum of two alternating runs, in round-to-nearest (RN), down (RD), up (RU) and toward zero (RZ). The program has no FMA, so the FMA-free build is the same code. The binary32 `exp` of the same build is given for comparison.
+On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functions): latency is core cycles per call with each input depending on the previous result, throughput cycles per element (the M4's performance cores run at up to 4.4 GHz, about 4.4 cycles per ns). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`): in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs. The system libm has no `exp10m1f`. The programs use no FMA: the FMA-free build runs the same code.
 
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
-| `mathri_exp10m1f_cr` | 62.3 / 8.4 | 62.3 / 8.3 | 62.4 / 8.4 | 62.3 / 8.3 |
-| `mathri_exp10m1f_cr_x4/_x8/_x16` | 13.1 / 12.0 / 11.9 | 13.1 / 12.0 / 11.8 | 13.1 / 12.0 / 11.9 | 13.1 / 12.0 / 11.9 |
-| `mathri_exp10m1f_p0` | 68.1 / 9.1 | 76.1 / 10.2 | 74.1 / 10.3 | 76.4 / 10.2 |
-| `mathri_exp10m1f_p0_x4/_x8/_x16` | 13.1 / 12.1 / 12.4 | 15.7 / 14.9 / 14.6 | 15.7 / 14.9 / 14.6 | 15.7 / 14.9 / 14.7 |
-| `mathri_expf_cr` (for comparison) | 53.7 / 7.0 | 54.0 / 7.0 | 54.0 / 7.1 | 53.9 / 8.0 |
-| `mathri_expf_cr_x4/_x8/_x16` | 9.5 / 8.4 / 8.5 | 9.5 / 8.4 / 8.5 | 9.5 / 8.4 / 8.5 | 9.5 / 8.4 / 8.5 |
-| `mathri_expf_p0` (for comparison) | 43.9 / 8.0 | 57.1 / 8.0 | 58.1 / 8.1 | 57.8 / 8.0 |
-| `mathri_expf_p0_x4/_x8/_x16` | 8.3 / 7.7 / 7.8 | 10.5 / 9.9 / 10.5 | 10.5 / 9.9 / 10.7 | 10.5 / 9.9 / 10.4 |
+| `mathri_exp10m1f_cr` | 62.2 / 8.4<br>(62.1 / 8.4) | 62.2 / 8.4<br>(62.0 / 8.4) | 62.1 / 8.4<br>(62.2 / 8.4) | 62.2 / 8.4<br>(62.2 / 8.4) |
+| `mathri_exp10m1f_cr_x4` | 83.5 / 10.6<br>(84.0 / 10.6) | 83.5 / 10.6<br>(83.0 / 10.6) | 83.3 / 10.7<br>(83.4 / 10.7) | 83.0 / 10.7<br>(84.0 / 10.7) |
+| `mathri_exp10m1f_cr_x8` | 125 / 10.3<br>(125 / 10.3) | 125 / 10.3<br>(125 / 10.3) | 125 / 10.3<br>(125 / 10.4) | 125 / 10.3<br>(125 / 10.4) |
+| `mathri_exp10m1f_cr_x16` | 198 / 10.1<br>(199 / 10.2) | 198 / 10.2<br>(197 / 10.2) | 198 / 10.3<br>(197 / 10.2) | 199 / 10.2<br>(197 / 10.2) |
+| `mathri_exp10m1f_p0` | 61.8 / 9.1<br>(61.8 / 9.1) | 73.8 / 9.9<br>(73.7 / 9.9) | 73.8 / 9.9<br>(73.6 / 9.9) | 73.8 / 9.9<br>(73.6 / 9.9) |
+| `mathri_exp10m1f_p0_x4` | 82.0 / 10.3<br>(81.9 / 10.4) | 95.1 / 13.0<br>(94.6 / 13.0) | 94.6 / 13.1<br>(94.8 / 13.0) | 94.7 / 13.0<br>(94.7 / 13.0) |
+| `mathri_exp10m1f_p0_x8` | 117 / 9.8<br>(118 / 9.8) | 141 / 12.3<br>(141 / 12.3) | 141 / 12.4<br>(140 / 12.3) | 141 / 12.3<br>(141 / 12.3) |
+| `mathri_exp10m1f_p0_x16` | 192 / 10.3<br>(189 / 10.2) | 221 / 12.3<br>(222 / 12.3) | 220 / 12.3<br>(221 / 12.3) | 220 / 12.3<br>(222 / 12.3) |
 
-`mathri_exp10m1f_cr` is faster than `mathri_exp10m1f_p0` in every mode: `p0` pays for the test of the rounding mode and the rounding on the words, `cr` only for one hash lookup.
+`mathri_exp10m1f_cr` is as fast as `mathri_exp10m1f_p0` in round-to-nearest and faster in the other modes: `p0` pays for the test of the rounding mode and the rounding on the words, `cr` only for one hash lookup.
 
 ## Programs
 

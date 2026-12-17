@@ -2,6 +2,26 @@
 
 C23 also names it `logp1`: every `mathri_log1p_<a>` is also exported as `mathri_logp1_<a>`, the same program (`MathriEmit.aliases`).
 
+## Timings
+
+On an Apple M4, measured as in the [README](../README.md#functions) on `|x|` for the `|x| ≤ π/2` inputs of the other functions: latency is core cycles per call with each input depending on the previous result, throughput cycles per element (the M4's performance cores run at up to 4.4 GHz, about 4.4 cycles per ns). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`), the system libm's once: in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs.
+
+| Function | RN | RD | RU | RZ |
+|---|---|---|---|---|
+| libm `log1p` | 55.6 / 17.6 | 55.6 / 17.6 | 55.5 / 17.6 | 55.6 / 17.7 |
+| `mathri_log1p_cr` | 101 / 23.2<br>(116 / 36.5) | 234 / 237<br>(240 / 243) | 234 / 238<br>(242 / 244) | 235 / 237<br>(242 / 245) |
+| `mathri_log1p_cr_x2` | 108 / 20.2<br>(123 / 27.8) | 218 / 111<br>(228 / 116) | 220 / 111<br>(229 / 116) | 221 / 111<br>(231 / 117) |
+| `mathri_log1p_cr_x4` | 138 / 18.7<br>(163 / 26.7) | 271 / 65.8<br>(294 / 71.0) | 271 / 66.0<br>(294 / 71.1) | 282 / 68.4<br>(305 / 73.5) |
+| `mathri_log1p_cr_x8` | 181 / 17.5<br>(239 / 24.4) | 320 / 39.2<br>(361 / 44.1) | 321 / 39.1<br>(362 / 44.0) | 333 / 40.2<br>(378 / 45.2) |
+| `mathri_log1p_p0` | 100 / 19.8<br>(108 / 29.9) | 178 / 182<br>(188 / 190) | 180 / 182<br>(188 / 189) | 178 / 182<br>(188 / 189) |
+| `mathri_log1p_p0_x2` | 97.8 / 15.5<br>(102 / 20.2) | 178 / 91.9<br>(191 / 97.6) | 178 / 91.9<br>(191 / 97.7) | 178 / 91.9<br>(191 / 96.3) |
+| `mathri_log1p_p0_x4` | 125 / 15.2<br>(135 / 18.9) | 219 / 52.5<br>(230 / 54.9) | 218 / 52.4<br>(229 / 54.9) | 218 / 52.5<br>(229 / 54.7) |
+| `mathri_log1p_p0_x8` | 142 / 13.1<br>(171 / 17.3) | 244 / 29.6<br>(274 / 33.1) | 245 / 29.4<br>(274 / 33.1) | 245 / 29.6<br>(274 / 33.0) |
+| `mathri_log1p_in` | 138 / 29.4<br>(146 / 40.0) | 222 / 223<br>(228 / 230) | 222 / 224<br>(228 / 228) | 222 / 222<br>(228 / 228) |
+| `mathri_log1p_in_x2` | 127 / 26.3<br>(137 / 33.0) | 217 / 110<br>(227 / 115) | 217 / 110<br>(226 / 115) | 217 / 110<br>(226 / 115) |
+| `mathri_log1p_in_x4` | 169 / 24.6<br>(186 / 32.0) | 256 / 63.8<br>(277 / 68.3) | 255 / 63.8<br>(277 / 68.2) | 256 / 63.8<br>(277 / 68.3) |
+| `mathri_log1p_in_x8` | 204 / 21.3<br>(246 / 27.5) | 310 / 38.3<br>(351 / 43.5) | 309 / 38.4<br>(351 / 43.5) | 310 / 38.3<br>(351 / 43.5) |
+
 ## Programs
 
 ### `mathri_log1p_p0` (FMA) and its FMA-free variant
@@ -161,7 +181,7 @@ disagreement between CORE-MATH and MPFR.
 * each accurate path called directly on 3·10^7 random inputs of its range, and on the words around
   every power of two, against `cr_log1p` in RZ: 0 wrong.
 
-## Timings
+## Rough timings on other inputs
 
 Apple M4, `~/scratch/c23/log1p/bench.c`. The figures are in ns per call: the minimum over 200
 repetitions of 4096 inputs `x ∈ [-0.75, 4)` (`1 + x` for `log`), over two alternating runs.

@@ -2,14 +2,19 @@
 
 ## Timings
 
-Preliminary, until the shared benchmark (`tests/bench_table.c`) covers `exp10f`: on an Apple M4, `|x| ≤ π/2`, round-to-nearest, core cycles per element (latency with each input depending on the previous result, scalar throughput, `_x16` throughput), minimum of two runs of a scratch harness in one binary, next to the binary32 `exp`'s programs in the same binary. Each cell gives the program with FMA and, in parentheses, its FMA-free variant; `mathri_exp10f_cr` has no FMA and serves both.
+On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functions): latency is core cycles per call with each input depending on the previous result, throughput cycles per element (the M4's performance cores run at up to 4.4 GHz, about 4.4 cycles per ns). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`), the system libm's once: in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs. `_cr` uses no FMA: the FMA-free build runs the same code.
 
-| Function | latency | throughput | `_x16` throughput |
-|---|---|---|---|
-| `mathri_expf_p0` | 43.8 | 8.3 | 5.1 |
-| `mathri_exp10f_p0` | 43.8 (53.8) | 8.3 (8.3) | 5.1 (5.8) |
-| `mathri_expf_cr` | 54.2 | 8.3 | 6.9 |
-| `mathri_exp10f_cr` | 54.2 | 8.3 | 6.8 |
+| Function | RN | RD | RU | RZ |
+|---|---|---|---|---|
+| libm `__exp10f` | 41.9 / 5.0 | 40.2 / 5.0 | 40.0 / 5.0 | 40.3 / 5.0 |
+| `mathri_exp10f_cr` | 53.8 / 8.1<br>(54.0 / 8.0) | 53.7 / 7.0<br>(54.0 / 8.1) | 53.7 / 8.0<br>(53.7 / 8.1) | 54.0 / 8.0<br>(54.0 / 8.0) |
+| `mathri_exp10f_cr_x4` | 70.6 / 7.1<br>(71.4 / 7.2) | 70.8 / 7.1<br>(70.7 / 7.1) | 70.3 / 7.1<br>(70.3 / 7.1) | 71.0 / 7.1<br>(70.7 / 7.2) |
+| `mathri_exp10f_cr_x8` | 99.0 / 7.1<br>(99.3 / 7.1) | 99.2 / 7.0<br>(99.1 / 7.1) | 99.3 / 7.1<br>(99.3 / 7.1) | 99.3 / 7.1<br>(99.2 / 7.1) |
+| `mathri_exp10f_cr_x16` | 133 / 6.7<br>(133 / 6.7) | 134 / 6.7<br>(133 / 6.7) | 133 / 6.7<br>(133 / 6.7) | 133 / 6.7<br>(133 / 6.7) |
+| `mathri_exp10f_p0` | 43.4 / 8.1<br>(53.6 / 8.1) | 55.2 / 8.1<br>(66.3 / 8.0) | 55.3 / 8.0<br>(65.8 / 8.0) | 55.3 / 8.0<br>(66.3 / 8.0) |
+| `mathri_exp10f_p0_x4` | 55.8 / 5.5<br>(67.1 / 6.3) | 69.6 / 7.8<br>(80.2 / 9.0) | 69.4 / 7.8<br>(80.7 / 9.0) | 69.2 / 7.9<br>(80.5 / 8.9) |
+| `mathri_exp10f_p0_x8` | 82.7 / 5.0<br>(96.8 / 5.9) | 104 / 7.4<br>(111 / 8.2) | 104 / 7.4<br>(111 / 8.2) | 104 / 7.4<br>(112 / 8.2) |
+| `mathri_exp10f_p0_x16` | 108 / 5.1<br>(120 / 5.5) | 148 / 7.1<br>(151 / 7.5) | 149 / 7.2<br>(152 / 7.6) | 148 / 7.1<br>(151 / 7.6) |
 
 ## Programs
 

@@ -4,27 +4,25 @@ Two public names: `mathri_expm1_p0` (faithful, no axiom) and `mathri_expm1_cr` (
 
 ## Timings
 
-On an Apple M4, `|x| ≤ π/2`, latency / throughput in core cycles, measured with a scratch copy of the loop of `tests/bench_table.c` on the C the printer writes (with the rounding-mode guard), in round-to-nearest; the minimum of two alternating runs. Each cell gives the program with FMA and, in parentheses, its FMA-free variant.
+On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functions): latency is core cycles per call with each input depending on the previous result, throughput cycles per element (the M4's performance cores run at up to 4.4 GHz, about 4.4 cycles per ns). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`), the system libm's once: in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs.
 
-| Function | RN |
-|---|---|
-| libm `expm1` | 50.4 / 16.5 |
-| libm `exp` (for scale) | 58.3 / 19.0 |
-| CORE-MATH `cr_expm1` (for scale) | 60.6 / 14.9 |
-| `mathri_expm1_cr` | 76.1 / 24.5<br>(88.0 / 26.5) |
-| `mathri_expm1_cr_x2` | 99.6 / 28.9<br>(110 / 32.0) |
-| `mathri_expm1_cr_x4` | 151 / 27.0<br>(167 / 31.4) |
-| `mathri_expm1_cr_x8` | 253 / 28.0<br>(283 / 31.5) |
-| `mathri_expm1_p0` | 71.6 / 21.0<br>(80.4 / 22.6) |
-| `mathri_expm1_p0_x2` | 87.1 / 22.2<br>(97.8 / 25.0) |
-| `mathri_expm1_p0_x4` | 126 / 20.0<br>(144 / 23.6) |
-| `mathri_expm1_p0_x8` | 202 / 20.8<br>(225 / 23.7) |
-| `mathri_expm1_in` | 94.5 / 28.0<br>(109 / 30.2) |
-| `mathri_expm1_in_x2` | 116 / 32.3<br>(128 / 35.5) |
-| `mathri_expm1_in_x4` | 169 / 32.0<br>(186 / 35.8) |
-| `mathri_expm1_in_x8` | 281 / 32.4<br>(310 / 35.8) |
+| Function | RN | RD | RU | RZ |
+|---|---|---|---|---|
+| libm `expm1` | 53.4 / 16.4 | 53.3 / 16.4 | 53.3 / 16.6 | 53.3 / 16.5 |
+| `mathri_expm1_cr` | 78.2 / 24.6<br>(89.2 / 26.6) | 199 / 200<br>(214 / 213) | 199 / 199<br>(215 / 214) | 206 / 201<br>(219 / 215) |
+| `mathri_expm1_cr_x2` | 99.1 / 28.2<br>(112 / 30.9) | 210 / 106<br>(222 / 113) | 211 / 107<br>(223 / 113) | 213 / 107<br>(226 / 113) |
+| `mathri_expm1_cr_x4` | 154 / 26.6<br>(169 / 30.9) | 281 / 67.9<br>(299 / 71.6) | 283 / 68.3<br>(300 / 72.2) | 292 / 70.4<br>(311 / 74.6) |
+| `mathri_expm1_cr_x8` | 255 / 27.7<br>(284 / 31.3) | 392 / 48.2<br>(426 / 52.3) | 393 / 48.0<br>(428 / 52.2) | 409 / 49.2<br>(445 / 53.5) |
+| `mathri_expm1_p0` | 73.7 / 20.9<br>(86.0 / 22.8) | 150 / 148<br>(163 / 161) | 150 / 148<br>(162 / 161) | 150 / 148<br>(161 / 160) |
+| `mathri_expm1_p0_x2` | 88.7 / 21.4<br>(99.6 / 24.1) | 170 / 86.5<br>(184 / 93.7) | 170 / 86.5<br>(184 / 93.6) | 170 / 86.4<br>(184 / 93.7) |
+| `mathri_expm1_p0_x4` | 129 / 20.0<br>(147 / 23.5) | 221 / 53.3<br>(242 / 58.4) | 222 / 53.3<br>(243 / 58.4) | 222 / 53.1<br>(243 / 58.5) |
+| `mathri_expm1_p0_x8` | 204 / 20.1<br>(228 / 23.5) | 318 / 38.7<br>(324 / 39.2) | 319 / 38.8<br>(325 / 39.3) | 318 / 38.6<br>(325 / 39.5) |
+| `mathri_expm1_in` | 97.0 / 28.1<br>(111 / 30.5) | 174 / 175<br>(189 / 188) | 174 / 174<br>(189 / 189) | 174 / 175<br>(189 / 188) |
+| `mathri_expm1_in_x2` | 118 / 31.5<br>(129 / 34.8) | 207 / 106<br>(221 / 112) | 207 / 106<br>(221 / 112) | 207 / 105<br>(221 / 112) |
+| `mathri_expm1_in_x4` | 172 / 31.2<br>(189 / 35.3) | 258 / 64.1<br>(278 / 68.2) | 259 / 64.0<br>(278 / 68.5) | 259 / 64.0<br>(277 / 68.4) |
+| `mathri_expm1_in_x8` | 277 / 31.4<br>(314 / 35.3) | 371 / 46.6<br>(408 / 51.2) | 372 / 46.6<br>(408 / 51.3) | 372 / 46.5<br>(408 / 51.0) |
 
-The `_in` rows were taken the same way but later (`expm1_cr` again at 75.7 / 24.7 next to them), on the C without the guard, with the latency loop chained through `lo`. The table should be retaken with `tests/bench_table.c` once the functions are wired in, in the four modes.
+In an earlier scratch run in round-to-nearest, CORE-MATH's `cr_expm1` took 60.6 / 14.9 where `mathri_expm1_cr` took 76.1 / 24.5 (88.0 / 26.5).
 
 ## Programs
 

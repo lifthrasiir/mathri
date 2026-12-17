@@ -2,11 +2,24 @@
 
 ## Timings
 
-Rough, on an Apple M4 under load, in ns per call (scalar, round-to-nearest, minimum of 300 passes
-over 4096 inputs uniform in `[-0.75, 4)`, two runs): `mathri_log2p1_p0` throughput 4.4, latency
-23.4; its FMA-free variant 6.6 and 27.6; CORE-MATH's `cr_log2p1` 5.9 and 28.1; `log1p` of the
-system libm 3.7 and 17.3; on `1 + x`, `mathri_log2_p0` 2.9 and 16.6, `mathri_log2_cr` 5.9 and 27.8.
-To be measured in cycles as in the [README](../README.md#functions) once the function is wired.
+On an Apple M4, measured as in the [README](../README.md#functions) on `|x|` for the `|x| ≤ π/2` inputs of the other functions: latency is core cycles per call with each input depending on the previous result, throughput cycles per element (the M4's performance cores run at up to 4.4 GHz, about 4.4 cycles per ns). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`): in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs. The system libm has no `log2p1`.
+
+| Function | RN | RD | RU | RZ |
+|---|---|---|---|---|
+| `mathri_log2p1_cr` | 103 / 23.1<br>(106 / 32.1) | 217 / 220<br>(217 / 220) | 218 / 221<br>(217 / 221) | 218 / 221<br>(218 / 221) |
+| `mathri_log2p1_cr_x2` | 110 / 20.3<br>(115 / 24.3) | 210 / 107<br>(213 / 109) | 211 / 108<br>(214 / 109) | 213 / 107<br>(216 / 110) |
+| `mathri_log2p1_cr_x4` | 142 / 19.3<br>(147 / 22.7) | 289 / 70.2<br>(279 / 66.4) | 290 / 70.3<br>(280 / 67.1) | 301 / 73.1<br>(289 / 69.3) |
+| `mathri_log2p1_cr_x8` | 180 / 17.5<br>(202 / 21.0) | 319 / 38.8<br>(348 / 42.5) | 319 / 38.7<br>(349 / 42.4) | 333 / 40.0<br>(367 / 43.9) |
+| `mathri_log2p1_p0` | 70.0 / 12.6<br>(81.7 / 18.5) | 149 / 150<br>(160 / 163) | 149 / 150<br>(160 / 163) | 149 / 150<br>(160 / 163) |
+| `mathri_log2p1_p0_x2` | 69.0 / 10.8<br>(77.0 / 13.9) | 151 / 77.2<br>(160 / 82.9) | 151 / 76.0<br>(160 / 82.9) | 151 / 77.3<br>(160 / 82.9) |
+| `mathri_log2p1_p0_x4` | 93.7 / 10.9<br>(104 / 13.4) | 187 / 44.0<br>(198 / 47.0) | 187 / 43.9<br>(198 / 47.0) | 186 / 44.0<br>(198 / 47.1) |
+| `mathri_log2p1_p0_x8` | 117 / 10.3<br>(133 / 12.6) | 219 / 26.3<br>(235 / 28.2) | 218 / 26.3<br>(234 / 28.1) | 218 / 26.3<br>(236 / 28.1) |
+| `mathri_log2p1_in` | 121 / 25.6<br>(124 / 33.9) | 202 / 206<br>(201 / 205) | 201 / 206<br>(201 / 206) | 202 / 206<br>(202 / 206) |
+| `mathri_log2p1_in_x2` | 120 / 25.6<br>(120 / 30.2) | 212 / 107<br>(214 / 110) | 212 / 107<br>(214 / 109) | 212 / 108<br>(214 / 110) |
+| `mathri_log2p1_in_x4` | 178 / 27.4<br>(164 / 29.5) | 268 / 67.3<br>(258 / 64.2) | 268 / 67.2<br>(258 / 64.0) | 268 / 67.2<br>(258 / 63.8) |
+| `mathri_log2p1_in_x8` | 199 / 21.8<br>(226 / 26.7) | 310 / 38.4<br>(339 / 42.1) | 309 / 38.3<br>(338 / 42.0) | 310 / 38.4<br>(339 / 42.0) |
+
+An earlier scratch run in round-to-nearest, in ns on `x` uniform in `[-0.75, 4)`, put CORE-MATH's `cr_log2p1` at 28.1 / 5.9 against `mathri_log2p1_p0` at 23.4 / 4.4 (27.6 / 6.6).
 
 ## Programs
 
@@ -124,7 +137,7 @@ and FMA-free: every input of `log2p1.wc` (1,263,804) and `10^8` random inputs (a
 CORE-MATH (10^6 inputs, as for `p0`): the same in round-to-nearest except an extra inexact at the
 exact `x = 2^k - 1`, `k ∈ [-53, 52]` (allowed by Annex F as the README states).
 
-Rough timings (same setup as above): `mathri_log2p1_cr` throughput 6.6 ns, latency 28.1 ns; its
+Rough timings (scalar, round-to-nearest, ns per call, `x` uniform in `[-0.75, 4)`): `mathri_log2p1_cr` throughput 6.6 ns, latency 28.1 ns; its
 FMA-free variant 9.3 and 29.3; CORE-MATH's `cr_log2p1` 4.6 and 21.7.
 
 ## Interval version

@@ -2,22 +2,21 @@
 
 ## Timings
 
-On an Apple M4, `|x| ≤ π/2`, latency / throughput in core cycles (as in the [README](../README.md#functions)), measured with a scratch copy of the loop of `tests/bench_table.c` on the guard-free C the printer writes for these programs, in round-to-nearest; the minimum of two alternating runs. `mathri_expm1f_cr` uses no FMA and is the same program in the FMA-free build; `mathri_expm1f_p0` is given with FMA and, in parentheses, its FMA-free variant.
+On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functions): latency is core cycles per call with each input depending on the previous result, throughput cycles per element (the M4's performance cores run at up to 4.4 GHz, about 4.4 cycles per ns). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`), the system libm's once: in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs. `_cr` uses no FMA: the FMA-free build runs the same code.
 
-| Function | RN |
-|---|---|
-| libm `expm1f` | 50.0 / 17.5 |
-| libm `expf` (for scale) | 33.0 / 4.5 |
-| `mathri_expm1f_cr` | 81.4 / 11.4 |
-| `mathri_expm1f_cr_x4` | 112 / 12.4 |
-| `mathri_expm1f_cr_x8` | 140 / 11.0 |
-| `mathri_expm1f_cr_x16` | 190 / 10.3 |
-| `mathri_expm1f_p0` | 43.2 / 7.0<br>(53.9 / 7.5) |
-| `mathri_expm1f_p0_x4` | 54.3 / 6.2<br>(65.4 / 6.9) |
-| `mathri_expm1f_p0_x8` | 81.5 / 6.1<br>(92.2 / 6.6) |
-| `mathri_expm1f_p0_x16` | 120 / 5.8<br>(131 / 6.4) |
+| Function | RN | RD | RU | RZ |
+|---|---|---|---|---|
+| libm `expm1f` | 53.2 / 17.5 | 53.2 / 17.5 | 53.2 / 17.5 | 53.2 / 17.5 |
+| `mathri_expm1f_cr` | 84.5 / 11.4<br>(83.7 / 11.4) | 84.5 / 11.5<br>(84.6 / 11.4) | 84.5 / 11.4<br>(84.5 / 11.4) | 84.5 / 11.4<br>(83.7 / 11.4) |
+| `mathri_expm1f_cr_x4` | 98.6 / 10.5<br>(98.5 / 10.5) | 98.5 / 10.5<br>(98.5 / 10.5) | 98.4 / 10.5<br>(98.5 / 10.5) | 98.5 / 10.5<br>(98.5 / 10.5) |
+| `mathri_expm1f_cr_x8` | 129 / 9.6<br>(129 / 9.6) | 129 / 9.6<br>(129 / 9.6) | 129 / 9.6<br>(129 / 9.6) | 129 / 9.7<br>(129 / 9.7) |
+| `mathri_expm1f_cr_x16` | 187 / 9.5<br>(187 / 9.5) | 188 / 9.5<br>(187 / 9.5) | 187 / 9.5<br>(187 / 9.5) | 187 / 9.5<br>(187 / 9.5) |
+| `mathri_expm1f_p0` | 45.2 / 7.1<br>(55.8 / 8.1) | 58.1 / 8.0<br>(67.6 / 8.6) | 58.1 / 8.0<br>(67.7 / 8.6) | 58.1 / 8.1<br>(67.6 / 8.6) |
+| `mathri_expm1f_p0_x4` | 55.9 / 5.3<br>(66.8 / 6.2) | 69.2 / 7.8<br>(80.1 / 8.9) | 69.2 / 7.8<br>(80.2 / 8.9) | 69.2 / 7.8<br>(80.1 / 8.8) |
+| `mathri_expm1f_p0_x8` | 83.9 / 5.2<br>(95.4 / 5.9) | 106 / 7.6<br>(116 / 8.3) | 106 / 7.6<br>(116 / 8.3) | 106 / 7.6<br>(116 / 8.3) |
+| `mathri_expm1f_p0_x16` | 117 / 5.4<br>(127 / 6.0) | 153 / 7.4<br>(163 / 8.2) | 153 / 7.3<br>(164 / 8.2) | 153 / 7.4<br>(165 / 8.2) |
 
-These were taken on a heavily loaded machine (load average about 43 on 10 cores); the core cycles count only the process's own, but the table should be retaken with `tests/bench_table.c` once the functions are wired in. Both programs take the same time in every rounding mode (no guard, no mode switch). The SPMD versions of `cr` gain little over the scalar function, probably because the lanes run both the polynomial and the kernel, and the division of the negative finish (not profiled).
+The SPMD versions of `cr` gain little over the scalar function, probably because the lanes run both the polynomial and the kernel, and the division of the negative finish (not profiled).
 
 ## Programs
 

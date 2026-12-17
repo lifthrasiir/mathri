@@ -2,14 +2,24 @@
 
 ## Timings
 
-Rough timings on an Apple M4 (a standalone harness, not yet `tests/bench_table.c`, on a machine loaded by other jobs), shuffled inputs, in core cycles: the scalar function's latency / throughput, and the SPMD `_x8` throughput per element, the minimum of three runs, round-to-nearest, without the rounding-mode guard. The binary64 `exp10` of the same build is given for comparison.
+On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functions): latency is core cycles per call with each input depending on the previous result, throughput cycles per element (the M4's performance cores run at up to 4.4 GHz, about 4.4 cycles per ns). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`): in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs. The system libm has no `exp10m1`.
 
-| Function | `\|x\| ≤ π/2` | `\|x\| ≤ 0.003` |
-|---|---|---|
-| `mathri_exp10m1_p0` | 56.7 / 10.5, x8 10.2 | 47.7 / 6.7, x8 5.5 |
-| `mathri_exp10m1_p0` (FMA-free) | 70.6 / 13.6, x8 11.9 | 47.7 / 6.6, x8 5.4 |
-| `mathri_exp10_p0` (for comparison) | 52.9 / 11.4, x8 8.9 | 52.5 / 11.3, x8 9.0 |
-| `mathri_exp10_p0` FMA-free (for comparison) | 67.2 / 12.4, x8 11.2 | 67.2 / 12.4, x8 11.1 |
+| Function | RN | RD | RU | RZ |
+|---|---|---|---|---|
+| `mathri_exp10m1_cr` | 76.8 / 23.6<br>(89.4 / 25.3) | 195 / 194<br>(209 / 210) | 199 / 195<br>(211 / 210) | 201 / 197<br>(216 / 211) |
+| `mathri_exp10m1_cr_x2` | 96.7 / 27.5<br>(109 / 30.2) | 206 / 105<br>(219 / 112) | 207 / 105<br>(220 / 112) | 209 / 104<br>(223 / 112) |
+| `mathri_exp10m1_cr_x4` | 157 / 25.6<br>(175 / 30.7) | 287 / 69.0<br>(310 / 74.2) | 287 / 69.1<br>(309 / 74.4) | 297 / 71.4<br>(321 / 77.0) |
+| `mathri_exp10m1_cr_x8` | 239 / 25.6<br>(267 / 29.3) | 391 / 47.8<br>(410 / 50.2) | 392 / 48.2<br>(410 / 50.0) | 401 / 48.8<br>(423 / 51.2) |
+| `mathri_exp10m1_p0` | 56.7 / 11.1<br>(70.2 / 13.5) | 142 / 142<br>(154 / 156) | 142 / 143<br>(154 / 156) | 142 / 143<br>(154 / 156) |
+| `mathri_exp10m1_p0_x2` | 62.6 / 10.3<br>(73.7 / 12.5) | 150 / 75.5<br>(159 / 80.6) | 150 / 75.7<br>(159 / 80.5) | 150 / 75.5<br>(159 / 80.5) |
+| `mathri_exp10m1_p0_x4` | 88.6 / 10.4<br>(101 / 12.8) | 180 / 42.1<br>(194 / 45.9) | 180 / 42.1<br>(195 / 46.2) | 180 / 42.0<br>(195 / 46.0) |
+| `mathri_exp10m1_p0_x8` | 115 / 10.1<br>(129 / 11.9) | 213 / 25.2<br>(236 / 28.5) | 215 / 25.3<br>(236 / 28.5) | 214 / 25.3<br>(236 / 28.6) |
+| `mathri_exp10m1_in` | 91.7 / 27.1<br>(108 / 29.4) | 171 / 171<br>(185 / 184) | 171 / 171<br>(185 / 184) | 170 / 171<br>(185 / 184) |
+| `mathri_exp10m1_in_x2` | 114 / 31.0<br>(126 / 34.6) | 205 / 104<br>(218 / 111) | 205 / 104<br>(218 / 111) | 205 / 104<br>(218 / 111) |
+| `mathri_exp10m1_in_x4` | 175 / 31.6<br>(200 / 35.9) | 265 / 65.4<br>(287 / 70.5) | 265 / 65.5<br>(287 / 70.5) | 264 / 65.6<br>(287 / 70.3) |
+| `mathri_exp10m1_in_x8` | 270 / 30.1<br>(297 / 33.7) | 367 / 45.6<br>(392 / 49.2) | 367 / 45.6<br>(392 / 49.1) | 366 / 45.6<br>(391 / 49.0) |
+
+On `|x| ≤ 0.003` (the polynomial path only), an earlier standalone harness gave `mathri_exp10m1_p0` 47.7 / 6.7 cycles, `_x8` 5.5 per element, with FMA or without.
 
 ## Programs
 
@@ -104,7 +114,7 @@ Against CORE-MATH's `cr_exp10m1` (MPFR `mpfr_exp10m1` on mismatch), round-to-nea
 
 `mathri_exp10m1_cr`, with and without FMA: every input of `exp10m1.wc` with both signs, the edges and 1.2·10^8 random inputs (value-uniform, word-uniform and log-uniform down to the subnormals), round-to-nearest, bit-exact against CORE-MATH, with the SPMD `_x2`, `_x4`, `_x8` equal to the scalar; the accurate path alone on 4·10^7 random inputs. The C printed from `Mathri.Exp10m1.F64.CR.Gen` is byte-identical to the tested C, and a re-run of it (every `exp10m1.wc` input with both signs, the edges, 2·10^7 random inputs) gives the same result. The flags match CORE-MATH's except the invalid flag on a signaling NaN.
 
-Timings of `cr` (same harness as above):
+Earlier timings of `cr` with a standalone harness on a loaded machine (core cycles, latency / throughput and `_x8` throughput per element, round-to-nearest), on two input ranges:
 
 | Function | `\|x\| ≤ π/2` | `\|x\| ≤ 0.02` |
 |---|---|---|

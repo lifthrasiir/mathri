@@ -2,30 +2,26 @@
 
 ## Timings
 
-Rough, on an Apple M4, in core cycles per call, round-to-nearest, minimum of two alternating rounds of the loop of `tests/bench_table.c` on the printed C (the `cr` rows and CORE-MATH measured together, load average about 5; the `p0` rows earlier under a load average of about 35, and the same within 10% in the later run). Inputs uniform in `|x| ≤ π/2`, and in `|x| ≤ 60` for the second number of each `cr` cell. CORE-MATH's `cr_exp2m1` has no SPMD version: its x8 column is a loop over the lanes. To be measured again on a quiet machine.
+On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functions): latency is core cycles per call with each input depending on the previous result, throughput cycles per element (the M4's performance cores run at up to 4.4 GHz, about 4.4 cycles per ns). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`): in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs. The system libm has no `exp2m1`.
 
-| | latency | throughput | x8 throughput |
-|---|---|---|---|
-| `mathri_exp2m1_p0` | 49 | 9.8 | 10.2 |
-| `mathri_exp2m1_p0` (FMA-free) | 63 | 11.6 | 11.3 |
-| `mathri_exp2m1_cr` | 61 / 44 | 17.1 / 15.1 | 29.7 / 25.6 |
-| `mathri_exp2m1_cr` (FMA-free) | 67 / 52 | 16.5 / 15.3 | 34.1 / 28.0 |
-| CORE-MATH `cr_exp2m1` | 72 / 62 | 18.6 / 17.9 | 17.0 / 16.7 |
+| Function | RN | RD | RU | RZ |
+|---|---|---|---|---|
+| `mathri_exp2m1_cr` | 74.0 / 28.7<br>(88.3 / 30.1) | 197 / 196<br>(216 / 214) | 201 / 198<br>(217 / 214) | 199 / 198<br>(214 / 215) |
+| `mathri_exp2m1_cr_x2` | 111 / 31.7<br>(121 / 34.2) | 214 / 108<br>(225 / 114) | 214 / 108<br>(225 / 114) | 217 / 108<br>(229 / 115) |
+| `mathri_exp2m1_cr_x4` | 181 / 30.6<br>(190 / 34.7) | 306 / 73.8<br>(329 / 79.4) | 307 / 73.8<br>(329 / 79.5) | 316 / 76.2<br>(340 / 81.9) |
+| `mathri_exp2m1_cr_x8` | 291 / 32.1<br>(320 / 35.4) | 434 / 52.9<br>(468 / 56.8) | 433 / 53.2<br>(465 / 57.1) | 446 / 54.4<br>(480 / 58.4) |
+| `mathri_exp2m1_p0` | 50.5 / 9.7<br>(64.3 / 11.4) | 134 / 134<br>(147 / 148) | 134 / 134<br>(147 / 148) | 134 / 134<br>(147 / 148) |
+| `mathri_exp2m1_p0_x2` | 58.8 / 10.4<br>(68.2 / 11.7) | 147 / 73.7<br>(153 / 78.8) | 147 / 74.0<br>(153 / 78.8) | 147 / 73.8<br>(152 / 78.7) |
+| `mathri_exp2m1_p0_x4` | 86.4 / 10.1<br>(94.5 / 11.5) | 182 / 41.1<br>(188 / 44.5) | 181 / 41.3<br>(188 / 44.5) | 181 / 40.9<br>(187 / 44.7) |
+| `mathri_exp2m1_p0_x8` | 115 / 10.0<br>(122 / 11.1) | 216 / 25.5<br>(223 / 26.6) | 215 / 25.5<br>(223 / 26.6) | 216 / 25.5<br>(223 / 26.6) |
+| `mathri_exp2m1_in` | 91.2 / 31.3<br>(106 / 33.1) | 170 / 170<br>(187 / 187) | 171 / 171<br>(186 / 187) | 171 / 171<br>(187 / 187) |
+| `mathri_exp2m1_in_x2` | 122 / 35.5<br>(132 / 38.0) | 216 / 108<br>(229 / 114) | 217 / 108<br>(228 / 114) | 216 / 108<br>(229 / 114) |
+| `mathri_exp2m1_in_x4` | 199 / 36.2<br>(211 / 39.8) | 284 / 70.4<br>(301 / 74.3) | 285 / 70.4<br>(301 / 74.4) | 285 / 70.4<br>(301 / 74.3) |
+| `mathri_exp2m1_in_x8` | 319 / 37.3<br>(353 / 40.7) | 413 / 51.6<br>(447 / 56.6) | 411 / 51.6<br>(447 / 56.3) | 413 / 51.6<br>(448 / 56.6) |
 
 The SPMD `cr` computes both the small path and the exp path in every lane and selects (no branch on `x` between `2^-53` and `1024`), which costs more than the branch of the scalar code.
 
-`mathri_exp2m1_in` was measured later with another loop (the scratch harness of `mathri_expm1_in`: minimum of 5 shuffled passes of `2^18` inputs, the latency chained through `lo`, on the C without the guard), next to the `cr` programs and CORE-MATH in the same run; load average about 3.7. Latency / throughput, `|x| ≤ π/2` then `|x| ≤ 60`, FMA (FMA-free):
-
-| | `|x| ≤ π/2` | `|x| ≤ 60` |
-|---|---|---|
-| `mathri_exp2m1_cr` (same run) | 71.7 / 28.5<br>(86.2 / 30.3) | 66.6 / 26.3<br>(80.1 / 27.7) |
-| `mathri_exp2m1_in` | 89.2 / 30.7<br>(104 / 32.9) | 83.6 / 28.8<br>(97.0 / 30.3) |
-| `mathri_exp2m1_in_x2` | 121 / 36.8<br>(132 / 39.1) | 110 / 33.1<br>(119 / 35.2) |
-| `mathri_exp2m1_in_x4` | 199 / 37.1<br>(207 / 40.2) | 173 / 32.2<br>(177 / 34.1) |
-| `mathri_exp2m1_in_x8` | 326 / 37.5<br>(356 / 41.1) | 266 / 30.9<br>(288 / 33.6) |
-| CORE-MATH `cr_exp2m1` (same run) | 76.1 / 30.3 | 73.0 / 29.6 |
-
-The table should be retaken with `tests/bench_table.c` once `_in` is wired in, in the four modes.
+An earlier scratch run in round-to-nearest put CORE-MATH's `cr_exp2m1` (no SPMD version) next to `mathri_exp2m1_cr`: on `|x| ≤ π/2` 76.1 / 30.3 against 71.7 / 28.5 (86.2 / 30.3); on `|x| ≤ 60` 73.0 / 29.6 against 66.6 / 26.3 (80.1 / 27.7).
 
 ## Programs
 

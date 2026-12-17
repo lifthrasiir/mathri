@@ -1,5 +1,24 @@
 # `mathri_log10p1_*`: binary64 `log10(1 + x)`
 
+## Timings
+
+On an Apple M4, measured as in the [README](../README.md#functions) on `|x|` for the `|x| ≤ π/2` inputs of the other functions: latency is core cycles per call with each input depending on the previous result, throughput cycles per element (the M4's performance cores run at up to 4.4 GHz, about 4.4 cycles per ns). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`): in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs. The system libm has no `log10p1`.
+
+| Function | RN | RD | RU | RZ |
+|---|---|---|---|---|
+| `mathri_log10p1_cr` | 105 / 25.1<br>(111 / 37.4) | 233 / 237<br>(240 / 244) | 234 / 238<br>(241 / 245) | 235 / 238<br>(241 / 244) |
+| `mathri_log10p1_cr_x2` | 116 / 24.3<br>(120 / 29.7) | 227 / 115<br>(232 / 117) | 229 / 115<br>(233 / 117) | 230 / 115<br>(234 / 118) |
+| `mathri_log10p1_cr_x4` | 154 / 23.1<br>(161 / 28.0) | 278 / 67.0<br>(289 / 69.2) | 279 / 67.4<br>(291 / 69.5) | 289 / 69.9<br>(302 / 71.9) |
+| `mathri_log10p1_cr_x8` | 214 / 21.1<br>(268 / 29.7) | 337 / 41.0<br>(401 / 49.0) | 338 / 41.1<br>(400 / 49.0) | 349 / 41.3<br>(414 / 50.0) |
+| `mathri_log10p1_p0` | 100 / 20.6<br>(107 / 32.9) | 178 / 179<br>(188 / 191) | 180 / 181<br>(189 / 192) | 180 / 181<br>(188 / 192) |
+| `mathri_log10p1_p0_x2` | 100 / 16.4<br>(104 / 21.9) | 184 / 95.4<br>(189 / 96.4) | 185 / 95.2<br>(190 / 96.5) | 185 / 95.3<br>(189 / 96.8) |
+| `mathri_log10p1_p0_x4` | 127 / 16.0<br>(137 / 21.2) | 222 / 53.1<br>(232 / 55.6) | 222 / 53.1<br>(232 / 55.6) | 222 / 53.2<br>(232 / 55.6) |
+| `mathri_log10p1_p0_x8` | 152 / 14.2<br>(191 / 19.7) | 260 / 31.5<br>(291 / 35.4) | 261 / 31.5<br>(292 / 35.4) | 261 / 31.5<br>(292 / 35.2) |
+| `mathri_log10p1_in` | 137 / 30.4<br>(144 / 41.4) | 218 / 221<br>(227 / 228) | 218 / 221<br>(227 / 228) | 218 / 221<br>(227 / 228) |
+| `mathri_log10p1_in_x2` | 130 / 27.7<br>(134 / 34.4) | 224 / 114<br>(230 / 116) | 224 / 114<br>(231 / 117) | 224 / 114<br>(230 / 117) |
+| `mathri_log10p1_in_x4` | 173 / 27.9<br>(177 / 32.3) | 264 / 65.3<br>(272 / 66.6) | 264 / 65.4<br>(272 / 66.5) | 264 / 65.3<br>(272 / 66.6) |
+| `mathri_log10p1_in_x8` | 209 / 23.6<br>(261 / 30.8) | 319 / 39.3<br>(384 / 47.3) | 319 / 39.3<br>(382 / 47.0) | 320 / 39.4<br>(382 / 47.3) |
+
 ## Programs
 
 `Mathri/Log10p1/F64/Fn.lean`, two double-double evaluations `rh + tl ≈ F = log10(1 + x)`, with FMA
@@ -198,7 +217,7 @@ Run in `~/scratch/c23/log10p1/cr64`, through the printed C, FMA and FMA-free bui
 * the flags (invalid, divide-by-zero, underflow, inexact) against CORE-MATH, MPFR deciding
   CORE-MATH's spurious ones: no error.
 
-## Timings
+## Rough timings on other inputs
 
 Rough, Apple M4, `x` uniform in `[-0.75, 4)`, guard dropped, ns per call (throughput, latency):
 `log10p1_p0` 5.6, 26.9; FMA-free 9.0, 28.8; CORE-MATH `cr_log10p1` 4.9, 23.0; libm `log10(1 + x)`

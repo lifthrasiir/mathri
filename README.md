@@ -59,30 +59,30 @@ When `MATHRI_IMPLS` is set to 1 (typically for tests), `mathri.h` also declares 
 | **[`cospi`](docs/pi.md)** | 48.1 / 20.6 | 87.5 / 25.8 | 62.5 / 11.1 | 109 / 29.5 | [`sinpi_tmd`](Mathri/Pi/F64/CR/TMD.lean#L59), [`cospi_tmd`](Mathri/Pi/F64/CR/TMD.lean#L62), [`pix_tmd`](Mathri/Pi/F64/CR/TMD.lean#L74) |
 | **[`cospif`](docs/pif.md)** | 43.6 / 20.4 | 47.4 / 9.3 | 56.1 / 10.0 | 69.0 / 12.0 | ([`cospif_tmd`](Mathri/Pi/F32/CR/TMD.lean#L120), [`cospif_cell`](Mathri/Pi/F32/CR/CellPoly/TMD.lean#L596)) |
 | **[`exp`](docs/exp.md)** | 64.8 / 19.1 | 79.2 / 25.0 | 73.3 / 23.5 | 83.8 / 27.1 | [`exp_tmd`](Mathri/Exp/F64/CR/TMD.lean#L42) |
-| **[`exp10`](docs/exp10.md)** | TBD | TBD | TBD | TBD | [`exp10_tmd`](Mathri/Exp10/F64/CR/TMD.lean#L46) |
-| **[`exp10f`](docs/exp10f.md)** | TBD | TBD | TBD |  | [`exp10f_cell`](Mathri/Exp10/F32/CR/TMD.lean#L103) |
-| **[`exp10m1`](docs/exp10m1.md)** | TBD | TBD | TBD | TBD | [`exp10m1_tmd`](Mathri/Exp10m1/F64/CR/TMD.lean#L45) |
-| **[`exp10m1f`](docs/exp10m1f.md)** | TBD | TBD | TBD |  | [`exp10m1f_cell`](Mathri/Exp10m1/F32/CR/TMD.lean#L78) |
+| **[`exp10`](docs/exp10.md)** | 64.8 / 18.8 | 75.0 / 23.9 | 68.4 / 21.1 | 139 / 78.5 | [`exp10_tmd`](Mathri/Exp10/F64/CR/TMD.lean#L46) |
+| **[`exp10f`](docs/exp10f.md)** | 41.9 / 5.0 | 53.8 / 8.1 | 43.4 / 8.1 |  | [`exp10f_cell`](Mathri/Exp10/F32/CR/TMD.lean#L103) |
+| **[`exp10m1`](docs/exp10m1.md)** | — | 76.8 / 23.6 | 56.7 / 11.1 | 91.7 / 27.1 | [`exp10m1_tmd`](Mathri/Exp10m1/F64/CR/TMD.lean#L45) |
+| **[`exp10m1f`](docs/exp10m1f.md)** | — | 62.2 / 8.4 | 61.8 / 9.1 |  | [`exp10m1f_cell`](Mathri/Exp10m1/F32/CR/TMD.lean#L78) |
 | **[`exp2`](docs/exp2.md)** | 44.1 / 6.0 | 70.2 / 25.7 | 63.5 / 22.9 | 76.5 / 25.5 | [`exp2_tmd`](Mathri/Exp2/F64/CR/TMD.lean#L42) |
 | **[`exp2f`](docs/exp2f.md)** | 34.8 / 4.6 | 49.3 / 9.1 | 38.7 / 9.0 | 71.7 / 12.1 | ([`exp2f_cell`](Mathri/Exp2/F32/CR/TMD.lean#L87)) |
-| **[`exp2m1`](docs/exp2m1.md)** | TBD | TBD | TBD | TBD | [`exp2m1_tmd`](Mathri/Exp2m1/F64/CR/TMD.lean#L46) |
-| **[`exp2m1f`](docs/exp2m1f.md)** | TBD | TBD | TBD |  | [`exp2m1f_cell`](Mathri/Exp2m1/F32/CR/TMD.lean#L223) |
+| **[`exp2m1`](docs/exp2m1.md)** | — | 74.0 / 28.7 | 50.5 / 9.7 | 91.2 / 31.3 | [`exp2m1_tmd`](Mathri/Exp2m1/F64/CR/TMD.lean#L46) |
+| **[`exp2m1f`](docs/exp2m1f.md)** | — | 61.2 / 8.3 | 73.2 / 8.9 |  | [`exp2m1f_cell`](Mathri/Exp2m1/F32/CR/TMD.lean#L223) |
 | **[`expf`](docs/expf.md)** | 35.6 / 4.5 | 55.5 / 11.0 | 44.3 / 11.0 | 76.5 / 13.0 | ([`expf_cell`](Mathri/Exp/F32/CR/TMD.lean#L127)) |
-| **[`expm1`](docs/expm1.md)** | TBD | TBD | TBD | TBD | [`expm1_tmd`](Mathri/Expm1/F64/CR/TMD.lean#L45) |
-| **[`expm1f`](docs/expm1f.md)** | TBD | TBD | TBD |  | [`expm1f_cell`](Mathri/Expm1/F32/CR/TMD.lean#L145) |
+| **[`expm1`](docs/expm1.md)** | 53.4 / 16.4 | 78.2 / 24.6 | 73.7 / 20.9 | 97.0 / 28.1 | [`expm1_tmd`](Mathri/Expm1/F64/CR/TMD.lean#L45) |
+| **[`expm1f`](docs/expm1f.md)** | 53.2 / 17.5 | 84.5 / 11.4 | 45.2 / 7.1 |  | [`expm1f_cell`](Mathri/Expm1/F32/CR/TMD.lean#L145) |
 | **[`hypot`](docs/hypot.md)** | 43.7 / 5.0 | 59.9 / 8.1 | 59.9 / 8.1 | 78.6 / 12.1 | — |
 | **[`hypotf`](docs/hypotf.md)** | 31.0 / 4.0 | 33.0 / 4.0 | 33.0 / 4.0 | 59.4 / 6.5 | — |
 | **[`log`](docs/log.md)** | 49.6 / 18.4 | 83.5 / 19.6 | 53.9 / 13.0 | 104 / 24.7 | [`log_tmd`](Mathri/Log/F64/CR/TMD.lean#L39) |
-| **[`log10`](docs/log10.md)** | TBD | TBD | TBD | TBD | [`log10_tmd`](Mathri/Log10/F64/CR/TMD.lean#L51) |
-| **[`log10f`](docs/log10f.md)** | TBD | TBD | TBD |  | [`log10f_cell`](Mathri/Log10/F32/CR/TMD.lean#L146) |
-| **[`log10p1`](docs/log10p1.md)** | TBD | TBD | TBD | TBD | [`log10p1_tmd`](Mathri/Log10p1/F64/CR/TMD.lean#L55) |
-| **[`log10p1f`](docs/log10p1f.md)** | TBD | TBD | TBD |  | [`log10p1f_cell`](Mathri/Log10p1/F32/CR/TMD.lean#L461) |
-| **[`log1p`](docs/log1p.md)** (also `logp1`) | TBD | TBD | TBD | TBD | [`log1p_tmd`](Mathri/Log1p/F64/CR/TMD.lean#L46), [`log1p_tmd_small`](Mathri/Log1p/F64/CR/TMD.lean#L59) |
-| **[`log1pf`](docs/log1pf.md)** (also `logp1f`) | TBD | TBD | TBD |  | [`log1pf_cell`](Mathri/Log1p/F32/CR/TMD.lean#L253) |
+| **[`log10`](docs/log10.md)** | 50.0 / 19.0 | 83.0 / 18.0 | 53.4 / 9.1 | 103 / 21.4 | [`log10_tmd`](Mathri/Log10/F64/CR/TMD.lean#L51) |
+| **[`log10f`](docs/log10f.md)** | 41.3 / 5.5 | 68.9 / 8.5 | 47.5 / 7.0 |  | [`log10f_cell`](Mathri/Log10/F32/CR/TMD.lean#L146) |
+| **[`log10p1`](docs/log10p1.md)** | — | 105 / 25.1 | 100 / 20.6 | 137 / 30.4 | [`log10p1_tmd`](Mathri/Log10p1/F64/CR/TMD.lean#L55) |
+| **[`log10p1f`](docs/log10p1f.md)** | — | 78.9 / 12.0 | 79.2 / 12.3 |  | [`log10p1f_cell`](Mathri/Log10p1/F32/CR/TMD.lean#L461) |
+| **[`log1p`/`logp1`](docs/log1p.md)** | 55.6 / 17.6 | 101 / 23.2 | 100 / 19.8 | 138 / 29.4 | [`log1p_tmd`](Mathri/Log1p/F64/CR/TMD.lean#L46), [`log1p_tmd_small`](Mathri/Log1p/F64/CR/TMD.lean#L59) |
+| **[`log1pf`/`logp1f`](docs/log1pf.md)** | 42.3 / 7.0 | 81.2 / 14.4 | 102 / 19.3 |  | [`log1pf_cell`](Mathri/Log1p/F32/CR/TMD.lean#L253) |
 | **[`log2`](docs/log2.md)** | 50.2 / 18.8 | 82.4 / 17.6 | 50.6 / 12.0 | 100 / 22.5 | [`log2_tmd`](Mathri/Log2/F64/CR/TMD.lean#L40) |
 | **[`log2f`](docs/log2f.md)** | 43.3 / 5.5 | 66.0 / 9.4 | 44.0 / 9.0 | 92.3 / 13.5 | ([`log2f_cell`](Mathri/Log2/F32/CR/CellPoly/TMD.lean#L255)) |
-| **[`log2p1`](docs/log2p1.md)** | TBD | TBD | TBD | TBD | [`log2p1_tmd`](Mathri/Log2p1/F64/CR/TMD.lean#L44) |
-| **[`log2p1f`](docs/log2p1f.md)** | TBD | TBD | TBD |  | [`log2p1f_cell`](Mathri/Log2p1/F32/CR/TMD.lean#L687) |
+| **[`log2p1`](docs/log2p1.md)** | — | 103 / 23.1 | 70.0 / 12.6 | 121 / 25.6 | [`log2p1_tmd`](Mathri/Log2p1/F64/CR/TMD.lean#L44) |
+| **[`log2p1f`](docs/log2p1f.md)** | — | 83.6 / 10.8 | 62.1 / 9.0 |  | [`log2p1f_cell`](Mathri/Log2p1/F32/CR/TMD.lean#L687) |
 | **[`logf`](docs/logf.md)** | 36.0 / 6.0 | 69.0 / 11.0 | 47.3 / 9.0 | 97.1 / 15.1 | ([`logf_cell`](Mathri/Log/F32/CR/CellPoly/TMD.lean#L144)) |
 | **[`pow`](docs/pow.md)** | 91.0 / 32.1 | 149 / 59.7 | 132 / 40.4 |  | [`pow_tmd`](Mathri/Pow/F64/CR/TMD.lean#L54) |
 | **[`powf`](docs/powf.md)** | 72.3 / 9.3 | 128 / 34.0 | 124 / 30.4 |  | [`powf_tmd`](Mathri/Pow/F32/CR/TMD.lean#L73) |
@@ -103,7 +103,7 @@ When `MATHRI_IMPLS` is set to 1 (typically for tests), `mathri.h` also declares 
 | **[`tanpi`](docs/pi.md)** | 56.0 / 20.0 | 150 / 78.5 | 102 / 34.0 | 160 / 78.1 | [`tanpi_tmd`](Mathri/Pi/F64/CR/TMD.lean#L65), [`pix_tmd`](Mathri/Pi/F64/CR/TMD.lean#L74) |
 | **[`tanpif`](docs/pif.md)** | 50.0 / 19.9 | 68.3 / 11.3 | 77.0 / 13.0 | 83.0 / 14.0 | ([`tanpif_tmd`](Mathri/Pi/F32/CR/TMD.lean#L125), [`tanpif_cell`](Mathri/Pi/F32/CR/CellPoly/TMD.lean#L600)) |
 
-Here each timing reads **latency / throughput** on an Apple M4 in cycles; latency is calculated from cycles per call each input depending on the previous result, throughput is from cycles per element. All figures are measured from the M4's performance cores (~4.4 GHz) and every set of inputs are randomized to avoid the branch predictor from learning their order. The minimums of three repetitions over 2<sup>18</sup> inputs, then of two alternating runs, are shown here. The testing domain is limited to typical inputs (e.g. `|y| ≤ 4` for power functions). More timings and detailed notes are linked from its name.
+Here each timing reads **latency / (reciprocal) throughput** on an Apple M4 in cycles; latency is calculated from cycles per call each input depending on the previous result, throughput is from cycles per element. All figures are measured from the M4's performance cores (~4.4 GHz) and every set of inputs are randomized to avoid the branch predictor from learning their order. The minimums of three repetitions over 2<sup>18</sup> inputs, then of two alternating runs, are shown here. The testing domain is limited to typical inputs (e.g. `|y| ≤ 4` for power functions). More timings and detailed notes are linked from its name.
 
 Each program comes with a Lean theorem (named in `mathri.h`) stating its error bound in ulps of the exact result. Normally Lean's standard three axioms (`propext`, `Classical.choice`, `Quot.sound`) are enough, but `_cr` functions are prone to the [table-maker's dilemma](https://en.wikipedia.org/wiki/Rounding#Table-maker's_dilemma) (TMD) so they require additional TMD axioms, mostly adopted from CORE-MATH's lists of hard-to-round inputs. In order to save the checking time, binary32 functions also require TMD "axioms" which are separately proven from the optional target `MathriTMD` ([`MathriTMD.lean`](MathriTMD.lean)); they are denoted in parentheses.
 

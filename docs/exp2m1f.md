@@ -2,12 +2,18 @@
 
 ## Timings
 
-Rough, on an Apple M4 under heavy load from other jobs (load average about 35), `|x| ≤ π/2`, in core cycles per call, round-to-nearest, minimum of two alternating rounds of the loop of `tests/bench_table.c` on the printed C; the programs use no FMA, so the FMA-free build runs the same code. To be measured again on a quiet machine.
+On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functions): latency is core cycles per call with each input depending on the previous result, throughput cycles per element (the M4's performance cores run at up to 4.4 GHz, about 4.4 cycles per ns). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`): in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs. The system libm has no `exp2m1f`. The programs use no FMA: the FMA-free build runs the same code.
 
-| | latency | throughput | x16 throughput |
-|---|---|---|---|
-| `mathri_exp2m1f_p0` | 72 | 9.2 | 11.1 |
-| `mathri_exp2m1f_cr` | 60 | 8.5 | 10.2 |
+| Function | RN | RD | RU | RZ |
+|---|---|---|---|---|
+| `mathri_exp2m1f_cr` | 61.2 / 8.3<br>(61.1 / 8.3) | 61.2 / 8.3<br>(61.2 / 8.3) | 61.1 / 8.3<br>(61.2 / 8.3) | 61.2 / 8.3<br>(60.8 / 8.3) |
+| `mathri_exp2m1f_cr_x4` | 78.2 / 8.5<br>(78.2 / 8.5) | 78.3 / 8.5<br>(78.3 / 8.5) | 78.3 / 8.5<br>(78.3 / 8.5) | 78.3 / 8.5<br>(78.3 / 8.5) |
+| `mathri_exp2m1f_cr_x8` | 115 / 8.3<br>(115 / 8.3) | 115 / 8.3<br>(115 / 8.3) | 115 / 8.3<br>(115 / 8.3) | 115 / 8.3<br>(115 / 8.3) |
+| `mathri_exp2m1f_cr_x16` | 158 / 8.3<br>(159 / 8.2) | 158 / 8.3<br>(158 / 8.4) | 158 / 8.3<br>(158 / 8.4) | 158 / 8.3<br>(158 / 8.4) |
+| `mathri_exp2m1f_p0` | 73.2 / 8.9<br>(73.4 / 8.9) | 73.2 / 8.9<br>(73.2 / 8.9) | 73.2 / 8.9<br>(73.4 / 8.9) | 73.4 / 8.9<br>(73.4 / 8.9) |
+| `mathri_exp2m1f_p0_x4` | 90.4 / 10.2<br>(90.2 / 10.2) | 90.3 / 10.2<br>(90.3 / 10.2) | 90.3 / 10.2<br>(90.2 / 10.2) | 90.2 / 10.2<br>(90.2 / 10.2) |
+| `mathri_exp2m1f_p0_x8` | 125 / 9.5<br>(124 / 9.5) | 125 / 9.5<br>(125 / 9.5) | 125 / 9.5<br>(125 / 9.5) | 125 / 9.5<br>(125 / 9.5) |
+| `mathri_exp2m1f_p0_x16` | 174 / 9.1<br>(174 / 9.1) | 172 / 9.1<br>(174 / 9.2) | 173 / 9.1<br>(174 / 9.1) | 173 / 9.1<br>(174 / 9.2) |
 
 ## Programs
 

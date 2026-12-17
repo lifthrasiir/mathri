@@ -1,5 +1,20 @@
 # `mathri_log10p1f_*`: binary32 `log10(1 + x)`
 
+## Timings
+
+On an Apple M4, measured as in the [README](../README.md#functions) on `|x|` for the `|x| ≤ π/2` inputs of the other functions: latency is core cycles per call with each input depending on the previous result, throughput cycles per element (the M4's performance cores run at up to 4.4 GHz, about 4.4 cycles per ns). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`): in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs. The system libm has no `log10p1f`. The programs use no FMA: the FMA-free build runs the same code.
+
+| Function | RN | RD | RU | RZ |
+|---|---|---|---|---|
+| `mathri_log10p1f_cr` | 78.9 / 12.0<br>(78.9 / 12.0) | 78.9 / 12.0<br>(79.0 / 12.0) | 79.0 / 12.0<br>(78.8 / 12.0) | 78.9 / 12.0<br>(79.0 / 12.0) |
+| `mathri_log10p1f_cr_x4` | 105 / 12.6<br>(105 / 12.6) | 107 / 12.6<br>(105 / 12.7) | 107 / 12.6<br>(105 / 12.7) | 107 / 12.5<br>(105 / 12.7) |
+| `mathri_log10p1f_cr_x8` | 145 / 11.7<br>(145 / 11.8) | 145 / 11.8<br>(145 / 11.8) | 145 / 11.8<br>(145 / 11.8) | 145 / 11.8<br>(145 / 11.8) |
+| `mathri_log10p1f_cr_x16` | 211 / 11.3<br>(210 / 11.2) | 210 / 11.1<br>(211 / 11.2) | 210 / 11.1<br>(212 / 11.1) | 210 / 11.1<br>(211 / 11.2) |
+| `mathri_log10p1f_p0` | 79.2 / 12.3<br>(78.9 / 12.2) | 89.1 / 13.3<br>(89.2 / 13.3) | 89.1 / 13.4<br>(89.2 / 13.4) | 89.2 / 13.4<br>(89.2 / 13.3) |
+| `mathri_log10p1f_p0_x4` | 103 / 11.2<br>(103 / 11.1) | 116 / 14.6<br>(116 / 14.6) | 116 / 14.7<br>(116 / 14.6) | 116 / 14.7<br>(116 / 14.7) |
+| `mathri_log10p1f_p0_x8` | 131 / 10.4<br>(131 / 10.3) | 150 / 13.0<br>(150 / 13.1) | 150 / 13.0<br>(149 / 13.0) | 149 / 13.0<br>(149 / 13.1) |
+| `mathri_log10p1f_p0_x16` | 185 / 9.6<br>(184 / 9.6) | 216 / 11.8<br>(216 / 11.8) | 216 / 11.9<br>(216 / 11.8) | 216 / 11.8<br>(216 / 11.8) |
+
 ## Programs
 
 Two programs, both without FMA (each serves the FMA ladder and the FMA-free ladder as it is), both
