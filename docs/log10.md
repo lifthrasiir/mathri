@@ -1,0 +1,67 @@
+# `mathri_log10_*`: binary64 base-10 logarithm
+
+## Timings
+
+Rough timings only, to be replaced by `tests/bench_table.c` runs: an Apple M4 under heavy load (load average about 40), a scratch benchmark of the printed C on random `x ∈ (0, π/2]`, latency / throughput in ns per call, round-to-nearest, the minimum of two runs (cells vary by up to 2× between runs).
+
+| Function | RN |
+|---|---|
+| libm `log10` | 18.1 / 3.8 |
+| `mathri_log_cr` (for comparison) | 54.0 / 6.5 |
+| `mathri_log10_cr` | 37.2 / 7.4<br>(56.6 / 12.4) |
+| `mathri_log10_p0` | 29.3 / 3.7<br>(34.7 / 9.7) |
+| `mathri_log10_in` | 48.7 / 8.8<br>(90.3 / 18.3) |
+
+In parentheses: the FMA-free variant (`-DMATHRI_NO_FMA`).
+
+## Programs
+
+Both functions are those of the binary64 `log` ([log.md](log.md)) with `log10 2` in place of `log 2`: a kernel of the binary64 `log2` ([log2.md](log2.md)) up to its result `h + l ≈ log2 x`, times `log10 2` as a double-double `LH + LL` (`Mathri/Log10/F64/Fn.lean`):
+
+    rh = h·LH                                    LH = RN(log10 2) = 0x3fd34413509f79ff
+    t  = fma(h, LL, fma(h, LH, -rh))             LL = 0xbc49dc1da994fd21; the inner FMA is exact
+    p0:  rh + fma(l, LH, t)
+
+`LH + LL` is within 2<sup>-108</sup> of `log10 2`. For a kernel within `K·|log2 x|` whose `|l|` is at most `Lr·|log2 x|`, `rh + l·LH + t` is within `(K + 0.42·Lr·2^-55 + 2^-100)·|log10 x|` of `log10 x` (`lg_sumG` in `Mathri/Log10/F64/Err.lean`): the error of `log`'s with the constants of `log10 2 ∈ (0.30102, 0.30104)` (`Mathri.Log10.lg2_gt`, `lg2_lt` in `Mathri/Log10/Real.lean`, from `log 10 = 3·log 2 + log(5/4)` and FloatLib's enclosures).
+
+`mathri_log10_p0` runs the kernel of `mathri_log2_p0` (`Mathri/Log10/F64/P0/Fn.lean`) and is faithful with no axiom (`lgpFn_faithful`). Without FMA it runs the FMA-free kernel of `mathri_log2_p0` and the product by `log10 2` without FMA (`Mathri/Log10/F64/P0/NoFma.lean`):
+
+    h1 = hi(h, 27),  c = hi(LH, 24) = 5050445·2^-24,  cr = RN((LH - c) + LL)
+    p0:  h1·c + (l·LH + (h·cr + (h - h1)·c))
+
+`h1·c` and `(h - h1)·c` are exact (`lg_th` in `Mathri/Log10/F64/NoFma/Err.lean`, `log`'s `l64n_th` for `c ∈ [1/4, 1/2]`), and the sum is faithful with no axiom (`lgnFn_faithful`).
+
+The special inputs are `log2`'s, in its shell (`l64Shell`): `±0` give `-∞`, `x < 0` and `-∞` give NaN, `+∞` gives `+∞`, NaN gives NaN.
+
+## Correct rounding
+
+`mathri_log10_cr` first looks `x` up among the powers of ten (`Mathri/Log10/F64/Pow.lean`): `10^0 … 10^22` have distinct exponents modulo 128, so a 128-entry table indexed by the exponent field holds the word of the power of ten with that exponent (or 0), and a second the binary64 `k`. When the word of `x` is in its slot, the result is `k`, exactly and with no flag (`lgPow_hit_round`). Otherwise it runs `log`'s Ziv test on the same values, with `e = RN(rh·2^-63)`:
+
+    lb = rh + fma(l, LH, t - e),  ub = rh + fma(l, LH, t + e)
+
+and when `lb` and `ub` are the same word, `lb` is `RN(log10 x)` (`lgZiv` in `Mathri/Log10/F64/Spec.lean`). Without FMA, it runs `log`'s FMA-free test (`lgnZiv` in `Mathri/Log10/F64/CR/NoFma.lean`) on the head and tail of the FMA-free product (`lgHeadD` in `Mathri/Log10/F64/NoFma/Core.lean`), with `e = RN(|rh|·2^-61)`.
+
+Otherwise it calls the accurate path (`log10_accurate`): `log2`'s up to `T = |S1 - S2| ≈ |log2 x|·2^256` and its sign, then `T' = ⌊T·C/2^256⌋` with `C = ⌊log10 2·2^256⌋` (8 limbs, `Mathri.Log10.lg2N256`, checked by the kernel against FloatLib's enclosures), and `log2`'s output (`gOutT`). `±T'` is within (2<sup>-120</sup> + 2<sup>-180</sup>)·|log10 x|·2<sup>256</sup> of `log10 x·2^256` (`lgT_err` in `Mathri/Log10/F64/CR/Acc.lean`).
+
+It rests on `Mathri.TMD.log10_tmd` in [`Mathri/Log10/F64/CR/TMD.lean`](../Mathri/Log10/F64/CR/TMD.lean): no finite binary64 `x > 0` but one has `log10 x` within 2<sup>-119</sup>·|log10 x| of a rounding boundary. The one is `x = 0x1.e12d66744ff81p+429`, whose `log10` lies 2<sup>-121.78</sup>·|log10 x| above a midpoint: the axiom states its rounding, `0x1.02d4f53729e45p+7`, and the accurate path returns it (a compare and a select at its end, `gLgAcc`). Of the other cases of CORE-MATH's list (`src/binary64/log10/log10.wc`), the closest is `0x1.ed8c87c3bf5cfp-49`, at 2<sup>-115.91</sup>·|log10 x|. `tmd_log10.c` (a variant of `tools/tmd_log.c`) re-checks the list with MPFR, along with 2<sup>21</sup> inputs around 1 and around 2<sup>-1022</sup>.
+
+## Interval version
+
+`mathri_log10_in` (`Mathri/Log10/F64/IN/`, theorem `Mathri.Log10.F64.IN.Gen.certified`) returns a strict enclosure `[lo, hi]` of `log10 x` (`Log10Spec64In`), `log_in`'s program with `log10 2` ([log.md](log.md#interval-version)):
+
+    x = 10^k (table above)                 → [k, k]
+    l' = fma(l, LH, t);  y = rh + l';  d = (rh - y) + l'
+    |d| > |y|·2^-62                        → endsSF(y, d)
+    else the accurate path, truncated: c = RZ(log10 x), e = bits(c)
+
+The powers of ten are the only exact results; the table replaces `log_in`'s test of `x = 1`. Past the test, the fast path's ends enclose `log10 x` with no axiom (`lgInFast_encl`, `lgnInFast_encl` without FMA: there `|d| ≤ 2^-13·|log2 x|`, within `log2_in`'s `2^-11·|log10 x|`). The accurate path (`log10_accurate_in`) rounds `T'/2^256` toward zero (`lgAccIn`, `Mathri/Log10/F64/IN/AccOut.lean`).
+
+It rests on `Mathri.TMD.log10_in_tmd` in [`Mathri/Log10/F64/IN/TMD.lean`](../Mathri/Log10/F64/IN/TMD.lean): `log10_tmd` with binary64 numbers in place of midpoints, off the powers of ten and one input, `0x1.ce41d8fa665fap+4`, whose `log10` lies 2<sup>-120.2</sup>·|log10 x| above `0x1.75f49c6ad3badp+0`: the axiom states that it lies strictly between that binary64 and the next, and the accurate path returns the lower one (`hard_encl`). The closest of the others is `0x1.27d838f22d0ap-2`, at 2<sup>-118.76</sup>·|log10 x|, 0.24 bit inside the bound. Off the powers of ten the axiom also makes the enclosure strict (`log10_strict` in `Mathri/Log10/F64/IN/Spec.lean`).
+
+## Directed rounding modes
+
+As for `log` ([log.md](log.md#directed-rounding-modes)): in round-down, round-up and round-toward-zero, `mathri_log10_cr` returns the end of `mathri_log10_in` that the mode selects (entry `log10` of `Mathri.Registry.dirs64`), and without FMA the FMA-free interval version's.
+
+## Tests
+
+Tested outside the shared wiring (scratch harness against MPFR, and CORE-MATH's `cr_log10` with MPFR on a mismatch), with and without FMA: `mathri_log10_cr` bit-exact in round-to-nearest on 10<sup>8</sup> inputs in eight classes (random words, `[1/2, 2]`, near 1, subnormals, near powers of two and of ten), all of `log10.wc` and the exceptions, and its SPMD versions (x2, x4, x8) lane by lane on 10<sup>6</sup> per class; `mathri_log10_in` equal to `[RD, RU]` on the same inputs (exact at the powers of ten); `mathri_log10_p0` faithful in RN, RD, RU and RZ, the largest error 0.513 ulp (0.518 ulp without FMA). The flags: no flag at `10^k`, `k = 0 … 22`, divide-by-zero at `±0`, invalid for `x < 0`, `-∞` and signalling NaNs, at most inexact elsewhere (10<sup>7</sup> random words).
