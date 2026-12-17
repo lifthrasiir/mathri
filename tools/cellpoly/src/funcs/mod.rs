@@ -14,6 +14,8 @@ mod atan;
 mod exp;
 #[cfg(feature = "exp2")]
 mod exp2;
+#[cfg(feature = "exp10")]
+mod exp10;
 #[cfg(feature = "log")]
 mod log;
 #[cfg(feature = "pi")]
@@ -27,6 +29,7 @@ mod trig;
 pub const FAMILIES: &[(&str, &[&str])] = &[
     ("exp2", &["exp2f"]),
     ("exp", &["expf"]),
+    ("exp10", &["exp10f"]),
     ("log", &["logf", "log2f"]),
     ("sinh", &["sinhf", "coshf", "tanhf"]),
     ("trig", &["sinf", "cosf", "tanf"]),
@@ -45,6 +48,8 @@ pub fn by_name(name: &str) -> Result<Box<dyn Func>, String> {
         "exp2" => exp2::new(name),
         #[cfg(feature = "exp")]
         "exp" => exp::new(name),
+        #[cfg(feature = "exp10")]
+        "exp10" => exp10::new(name),
         #[cfg(feature = "log")]
         "log" => log::new(name),
         #[cfg(feature = "sinh")]

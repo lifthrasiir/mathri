@@ -3469,6 +3469,8 @@ MATHRI_HIDDEN extern const uint8_t mathri_tab_1fd78d49[32];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_0fb30255[2048];
 MATHRI_HIDDEN uint64_t mathri_pow_accurate_word(uint64_t p0, uint64_t p1, uint64_t p2);
 MATHRI_HIDDEN __attribute__((noinline, cold)) uint64_t mathri_pow_accurate(const char *mathri_fn, uint64_t p0, uint64_t p1, uint64_t p2, double p3);
+MATHRI_HIDDEN extern const uint32_t mathri_tab_8e8f91e0[16];
+MATHRI_HIDDEN extern const uint64_t mathri_tab_1bd7cefd[16];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_dd1a0119[64];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_c2ac228a[64];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_d0800dfe[32];
@@ -3496,6 +3498,7 @@ MATHRI_HIDDEN extern const uint32_t mathri_tab_0b93a2dc[128];
 MATHRI_HIDDEN __attribute__((noinline, cold)) double mathri_c64_pix_in_tiny(uint64_t p0);
 MATHRI_HIDDEN extern const uint64_t mathri_tab_9cd5451a[8];
 MATHRI_HIDDEN extern const uint64_t mathri_tab_3bf9febe[8];
+MATHRI_HIDDEN extern const uint64_t mathri_tab_ae5b4cba[128];
 
 /* The public names: each calls the program its promise picks (one jump). */
 #ifdef MATHRI_VEC256

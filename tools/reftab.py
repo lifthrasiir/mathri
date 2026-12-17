@@ -56,6 +56,7 @@ SHA256 = {
         'sinpif': 'd46447af8b09fcd9ea8acc7003674398d80e065b22d7cdc23370145b10f14741',
         'cospif': 'f649b0ef947b44b4dec281913cc82cac7e4399ef09c64be50cee73fdc4da79be',
         'tanpif': '91099eb476f290110647bb8b73bb2bd5585d692b7d6227c3ec5461af2877e3a6',
+        'exp10f': '5d2d7cd712be09729f23ea0e973d1f0fbfd896dc090f49af96da508f53ae454d',
     },
 }
 

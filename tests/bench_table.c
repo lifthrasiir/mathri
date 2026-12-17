@@ -240,6 +240,9 @@ int main(int argc, char **argv){
   S32(sinhf); S32(coshf); S32(tanhf); S32(asinhf); S64(sinh); S64(cosh); S64(tanh); S64(asinh);
 #ifdef __APPLE__
   S32(__sinpif); S32(__cospif); S32(__tanpif); S64(__sinpi); S64(__cospi); S64(__tanpi);
+  S32(__exp10f); S64(__exp10);
+#elif defined(__GLIBC__)
+  S32(exp10f); S64(exp10);
 #endif
   impls(0);
   for(int i=0;i<NA;i++){ fi[i]=fabsf(fi[i]); di[i]=fabs(di[i]); }

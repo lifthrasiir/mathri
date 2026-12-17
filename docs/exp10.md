@@ -1,0 +1,68 @@
+# `mathri_exp10_*`: binary64 base-10 exponential
+
+## Timings
+
+Preliminary, until the shared benchmark (`tests/bench_table.c`) covers `exp10`: on an Apple M4, `|x| ≤ π/2`, round-to-nearest, core cycles per element (latency with each input depending on the previous result, scalar throughput, `_x8` throughput), minimum of two runs of a scratch harness in one binary, next to the binary64 `exp`'s programs in the same binary. Each cell gives the program with FMA and, in parentheses, its FMA-free variant.
+
+| Function | latency | throughput | `_x8` throughput |
+|---|---|---|---|
+| `mathri_exp_p0` | 51.9 | 11.6 | 8.5 |
+| `mathri_exp10_p0` | 52.6 (64.6) | 12.5 (12.4) | 8.8 (11.1) |
+| `mathri_exp_cr` | 56.6 | 13.3 | 11.6 |
+| `mathri_exp10_cr` | 56.7 (69.3) | 13.5 (14.7) | 11.3 (13.4) |
+
+## Programs
+
+Both functions evaluate `10^x` as `2^(x·log2 10)` on one fast path (`Mathri/Exp10/F64/Fn.lean`), the binary64 `exp`'s ([exp.md](exp.md#programs)) with the constants of base 10. The kernel reduces `x` by multiples of `log10 2/4096` (Cody–Waite), then runs the binary64 `exp2`'s table product and the rest of its main path ([exp2.md](exp2.md)) on `x·log2 10`:
+
+    s  = x·INV + 1.5·2^52;  k = s - 1.5·2^52           k = round(4096·x·log2 10), INV ≈ 4096·log2 10
+    zh = fma(-k, L2H, x)                               exact
+    z  = fma(-k, L2L, zh)                              z ≈ x - k·log10 2/4096, |z| ≤ 3.68·10^-5
+    th + tl ≈ T0[i0]·T1[i1]                            exp2's tables, k = 4096·ie + 64·i0 + i1
+    p  = C1 + z·(C2 + z·(C3 + z·C4))                   (10^z - 1)/z, Ci ≈ log^i 10/i!
+    fl = fma(th·z, p, tl),  y = th + fl                ≈ 10^z·2^(i0/64 + i1/4096) = 2^(x·log2 10 - ie)
+
+As in `exp`, `zh` is exact: `L2H` is a multiple of 2<sup>-66</sup>, and `x` one of 2<sup>-67</sup> unless `k = 0` (`e10_zh_grid`). Unlike `exp`'s, the polynomial has no exact leading coefficient, so `z·C1` is one more rounding inside `p`; the bound on `|z|` is 2.3 times smaller in `x` but the same in `z·log 10`. `INV`, `L2H`, `L2L` and the coefficients `C1 … C4` (the binary64 values nearest to `log^i 10/i!`) come from [`tools/synth_exp10.py`](../tools/synth_exp10.py), and the kernel checks them against both ends of the 128-bit enclosures of log 10 (`Mathri.Exp10.ln10_mem`, `3·log 2 + log(5/4)` from FloatLib's series) and log 2 (`E10Inst64` in `Mathri/Exp10/F64/Kernel.lean`). `th + fl` is within 44·2<sup>-69</sup> of 2<sup>x·log2 10 - ie</sup>, relatively (`e10Ker64_spec`, the error in `e10Main_real`, `Mathri/Exp10/F64/Err.lean`): the bound of `exp2`'s kernels, so the main paths of `exp2` apply unchanged.
+
+The ends of the range are irrational, and the program tests `x` against the binary64 values around them: `x ≥ 0x1.34413509f79ffp8` (the least binary64 above 1024·log10 2) and `+∞` give `+∞`; `x ≤ -0x1.439b746e36b53p8` (the greatest binary64 at or below −1075·log10 2) and `-∞` give `+0`; `|x| < 2^-56` gives `1`; NaN gives NaN. The results below 2<sup>-1022</sup> (`x < -0x1.33a7146f72a42p8`, about −1022·log10 2) are rounded once onto the subnormal grid, as in `exp2`.
+
+So `mathri_exp10_p0` is faithful with no axiom (theorem `Mathri.Exp10.F64.P0.Gen.certified`). Its error, measured on CORE-MATH's hard cases and 10<sup>8</sup> random inputs, is at most 1.0000 ulp, on subnormal results. Both functions need an FMA; see [Without FMA](#without-fma).
+
+## Correct rounding
+
+`mathri_exp10_cr` runs the fast path with `exp2`'s Ziv test, and otherwise, and for every subnormal result, an accurate path: `exp2`'s straight-line integer program after the binary64 `exp`'s reduction with the constant of base 10 (`Mathri/Exp10/F64/CR/`):
+
+    A  = m·2^(E-967)                                    the significand and exponent of |x|, A < 2^117
+    P  = ⌊A·I/2^128⌋,  I = ⌊2^148·log2 10⌋              ≈ |x·log2 10|·2^128
+    Y  = 2^139 + P  or  2^139 - 2 - P                   ≈ (x·log2 10 + 2048)·2^128, from below
+
+The program is `exp`'s `gRedEY` itself; only `I` changes. It has 150 bits where `exp`'s has 149, but `|x| < 2^9` keeps `A` below 2<sup>117</sup>, so `P` stays below `7·2^136` and `Y` below 2<sup>140</sup> (`gRedE10Y_spec`). `I` is checked against 256-bit enclosures of log 10 and log 2 (`AE10Inst`, `ln10_mem256`). `Y` lies at most 2 units below `(x·log2 10 + 2048)·2^128` (`ae10Red_spec`), which `exp2`'s accurate path allows (`a64AccY_spec`); `ie` stays in range, since the binary64 values with `x·log2 10 > -1075` are at least 2<sup>-45</sup> above it (`e10_lo_margin`).
+
+It rests on `Mathri.TMD.exp10_tmd` in [`Mathri/Exp10/F64/CR/TMD.lean`](../Mathri/Exp10/F64/CR/TMD.lean): no binary64 `x` with `-1075 < x·log2 10 < 1024`, `|x| ≥ 2^-56` and `x ≠ 23` has `10^x` within 2<sup>-118</sup>·10<sup>x</sup> of a rounding boundary of round-to-nearest. The exact cases `10^n`, `1 ≤ n ≤ 22`, are binary64 numbers, half an ulp from the boundaries. `10^23` is a boundary itself: `5^23` has 54 bits, so `10^23` is the midpoint of two binary64 numbers. The axiom leaves `23` out, and the accurate path tests for it and returns `RN(10^11·10^12)`, the product of two binary64 numbers, which rounds the tie to even (`accE10` in `LinAcc.lean`). The test is on the accurate path only; the fast path is right wherever its rounding test passes. CORE-MATH's hard cases of `exp10` (`src/binary64/exp10/exp10.wc`, from Lefèvre's searches and BaCSeL's over every binade of the result) come no closer than 2<sup>-113.57</sup>·10<sup>x</sup> (`0x1.a83b1cf77989p-26`), and [`tools/tmd_exp10.c`](../tools/tmd_exp10.c) re-checks the list with MPFR, along with the inputs around the two crossings of tiny inputs with a midpoint and around both ends of the range.
+
+`Mathri.Exp10.F64.CR.Gen.cr` proves it correctly rounded in round-to-nearest; `#print axioms` gives Lean's three and `Mathri.TMD.exp10_tmd`. At the integers `1 … 22` the result is exact but the fast path raises inexact.
+
+## Directed rounding modes
+
+In round-down, round-up and round-toward-zero, `mathri_exp10_cr` takes the end of `mathri_exp10_in` that the mode selects (entry `exp10` of `Mathri.Registry.dirs64`), as the binary64 `exp` does ([exp.md](exp.md#directed-rounding-modes)); without FMA it takes the FMA-free interval version. `mathri_exp10_in` ([`Mathri/Exp10/F64/IN/`](../Mathri/Exp10/F64/IN)) promises a strict enclosure of `10^x` (`Exp10Spec64In`, `Mathri.F64.EnclX`; theorems `Mathri.Exp10.F64.IN.Gen.certified` and `.inNoFma`, each proved on its own). It is `mathri_exp2_in`'s shell and main path on `x·log2 10` (`Fn.lean`), around `mathri_exp10_cr`'s kernel, with one change in front:
+
+    1 ≤ x ≤ 22 (one unsigned comparison of the word):  [10^x, 10^x] at the integers, the accurate path otherwise
+    otherwise:  exp2_in's main path, its fast path from x·log2 10 ≥ -1021 up
+
+So the integers `1 … 22`, where `10^x` is a binary64, give `[10^x, 10^x]` without a rounding and raise no flag (`exact_enclX` in `Spec.lean`). One test finds them, with one load: `j = (ux - bits(1)) >> 48` is the integer part and the top four fraction bits of `x`, the table `e10ExTab` holds at `j` the word of `10^n` when `bits(1) + j·2^48` is the word of the integer `n`, and the sign bit elsewhere, and `x` is exact when its low 48 bits and the entry's sign bit are zero (`exactSel_eq` in `Fn.lean`, the 71 entries checked by `decide`). A chain of 22 comparisons would keep its masks live in the SPMD versions, past a page of stack in `x8`. Unlike `exp`, it needs no tiny path: `e^x` comes close to the binary64 numbers next to `1` at `x = ±2^-k`, but `10^x = 1 + x·log 10 + …` has no such family, so the main path serves down to `2^-56`, and below it the shell's `endsF(1, x)` (`10^x - 1` has the sign of `x`). `10^23`, a midpoint, needs nothing here.
+
+The accurate path is `mathri_exp2_in`'s, with its truncating output, on the reduction of `mathri_exp10_cr` (`exp10_accurate_in`, `AccIn.lean`). It rests on the axiom `Mathri.TMD.exp10_in_tmd` ([`Mathri/Exp10/F64/IN/TMD.lean`](../Mathri/Exp10/F64/IN/TMD.lean)): off the integers `1 … 22`, no binary64 lies within 2<sup>-118</sup>·10<sup>x</sup> of 10<sup>x</sup>, for `-1074 ≤ x·log2 10 < 1024` and `|x| ≥ 2^-56`. Three inputs come closer, `x0 = 0x1.d7d271ab4eeb4p-2` and `x0 ± 1`, at 2<sup>-118.45</sup>·10<sup>x</sup> below the binary64 above 10<sup>x</sup>. The axiom lists them with the binary64 below 10<sup>x</sup>, and the accurate path returns that enclosure for them before its call. [`tools/tmd_exp10.c`](../tools/tmd_exp10.c) `in` checks the axiom against CORE-MATH's `exp10.wc`, the integers, the crossings of 10<sup>x</sup> with `1 + 2^-52` and `1 - 2^-53`, and both ends: OK, the closest of the others at 2<sup>-113.48</sup>·10<sup>x</sup> (`-0x1.f28e0e25574a5p-32`), and the listed three inside their cells (about 1 minute on 2 threads).
+
+The ends are strict: `[10^n, 10^n]` at the integers, `[1, 1]` at `±0`, `[+0, 2^-1074]` below `-1074·log10 2`, `[MAX, +∞]` from `1024·log10 2` up, and elsewhere 10<sup>x</sup> is no binary64 (`e10_ne`: by the axiom, or between the listed binary64 and the next one).
+
+Tested before the shared wiring: the ends against CORE-MATH's `cr_exp10` in round-down, round-up and round-toward-zero (MPFR on a mismatch), on 10<sup>8</sup> random inputs, the edges and `exp10.wc`, the SPMD versions against the scalar function: no difference, with FMA and without.
+
+## Without FMA
+
+Without FMA, `mathri_exp10_p0` and `mathri_exp10_cr` run the same programs with three changes to the kernel (`e10nKer64` in `Mathri/Exp10/F64/NoFma/Kernel.lean`), each proved again:
+
+* The reduction splits `log10 2/4096` as `L2H + L2L` with a 30-bit `L2H = N/2^43`, so `kd·L2H` is exact (`|k| < 2^23`) and `zh = x - kd·L2H` is exact as with FMA; `z = zh - RN(kd·L2L)` is within 2<sup>-68</sup> + 2<sup>-72</sup> of `x - k·log10 2/4096` (`e10n_z` in `Red.lean`). The kernel checks `L2H + L2L` against the enclosures (`E10nRedInst`).
+* The table product is `exp2`'s without FMA ([exp2.md](exp2.md#without-fma)), within 2<sup>-70</sup>.
+* `fma(th·z, p, tl)` becomes `w = z·p; fl = th·w + (tl + tl·w)`: the low part is multiplied by `1 + w` as well, which keeps the error of the low part of the table out of the budget. `e10nMain_real` gives `44·2^-69` again.
+
+The proofs of `p0` and `cr`, which take any kernel within that bound (`e10FG_spec`, `e10CRFG_spec`), then apply unchanged (`Mathri/Exp10/F64/NoFma.lean`, theorems `Mathri.Exp10.F64.P0.Gen.noFma` and `Mathri.Exp10.F64.CR.Gen.crNoFma`). The accurate path has no FMA. The largest error measured for `p0` without FMA is 1.0000 ulp, on subnormal results.
