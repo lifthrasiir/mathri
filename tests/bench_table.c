@@ -254,6 +254,9 @@ int main(int argc, char **argv){
   S32(log2f); S32(logf); S64(log2); S64(log);
   S32(log10f); S64(log10);
   S32(log1pf); S64(log1p);
+#if defined(__GLIBC__) && (__GLIBC__ > 2 || __GLIBC_MINOR__ >= 40) /* glibc has log2p1 from 2.40 */
+  S32(log2p1f); S64(log2p1);
+#endif
   impls(1);
   srand(1); for(int i=0;i<NA;i++){ fi[i]=2.0f*rand()/(float)RAND_MAX-1.0f; di[i]=2.0*rand()/(double)RAND_MAX-1.0;}
   S32(asinf); S32(acosf); S64(asin); S64(acos); S32(atanhf); S64(atanh);

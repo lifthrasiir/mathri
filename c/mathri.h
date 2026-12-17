@@ -956,6 +956,26 @@ MATHRI_GRID64(MATHRI_DECL64, log1p)
    The versions _x2/_x4/_x8 run the same programs lane by lane. */
 MATHRI_GRID64(MATHRI_DECL64, logp1)
 
+/* log2p1f: for every finite binary32 x > -1, x != 0, mathri_log2p1f_pN(x) is finite and within 2^N
+   ulp of log2(1 + x), and mathri_log2p1f_cr(x) is log2(1 + x) correctly rounded to nearest-even;
+   +-0 give +-0, -1 gives -inf, x < -1 and -inf give NaN, +inf gives +inf, NaN gives NaN.
+   mathri_log2p1f_cr runs mathri_log2p1f_cr (Lean: Mathri.Log2p1.F32.CR.Gen.cr (axiom: Mathri.TMD.log2p1f_cell)),
+   mathri_log2p1f_p0..p22 run mathri_log2p1f_p0 (Lean: Mathri.Log2p1.F32.P0.Gen.certified).
+   Without hardware FMA: mathri_log2p1f_cr runs mathri_log2p1f_cr (Lean: Mathri.Log2p1.F32.CR.Gen.cr (axiom: Mathri.TMD.log2p1f_cell)),
+   mathri_log2p1f_p0..p22 run mathri_log2p1f_p0 (Lean: Mathri.Log2p1.F32.P0.Gen.noFma).
+   The versions _x4/_x8/_x16 run the same programs lane by lane. */
+MATHRI_GRID32(MATHRI_DECL32, log2p1f)
+
+/* log2p1: for every finite binary64 x > -1, x != 0, mathri_log2p1_pN(x) is finite and within 2^N
+   ulp of log2(1 + x), and mathri_log2p1_cr(x) is log2(1 + x) correctly rounded to nearest-even;
+   +-0 give +-0, -1 gives -inf, x < -1 and -inf give NaN, +inf gives +inf, NaN gives NaN.
+   mathri_log2p1_cr runs mathri_log2p1_cr (Lean: Mathri.Log2p1.F64.CR.Gen.certified (axiom: Mathri.TMD.log2p1_tmd)),
+   mathri_log2p1_p0..p51 run mathri_log2p1_p0 (Lean: Mathri.Log2p1.F64.P0.Gen.certified).
+   Without hardware FMA: mathri_log2p1_cr runs mathri_log2p1_cr (Lean: Mathri.Log2p1.F64.CR.Gen.noFma (axiom: Mathri.TMD.log2p1_tmd)),
+   mathri_log2p1_p0..p51 run mathri_log2p1_p0 (Lean: Mathri.Log2p1.F64.P0.Gen.noFma).
+   The versions _x2/_x4/_x8 run the same programs lane by lane. */
+MATHRI_GRID64(MATHRI_DECL64, log2p1)
+
 /* exp2f_in: for every finite binary32 x, mathri_exp2f_in(x) is [lo, hi] with lo <= 2^x <= hi and no
    finite binary32 strictly between lo and hi (lo == hi when 2^x is a binary32; hi = +inf above the
    largest finite value); +inf gives [+inf, +inf], -inf gives [+0, +0], NaN gives [NaN, NaN].
@@ -1758,6 +1778,21 @@ mathri_f64x4_in mathri_logp1_in_x4(mathri_f64x4 x);
 #endif
 #ifdef MATHRI_VEC512
 mathri_f64x8_in mathri_logp1_in_x8(mathri_f64x8 x);
+#endif
+
+/* log2p1_in: for every finite binary64 x > -1, x != 0, mathri_log2p1_in(x) is [lo, hi] with
+   lo <= log2(1 + x) <= hi and no finite binary64 strictly between lo and hi (lo == hi exactly
+   when log2(1 + x) is a binary64); +-0 give [x, x], -1 gives [-inf, -inf], +inf gives
+   [+inf, +inf], x < -1, -inf and NaN give [NaN, NaN].
+   mathri_log2p1_in runs mathri_log2p1_in (Lean: Mathri.Log2p1.F64.IN.Gen.certified (axiom: Mathri.TMD.log2p1_in_tmd)).
+   The versions _x2/_x4/_x8 run the same program lane by lane. */
+mathri_f64_in mathri_log2p1_in(double x);
+mathri_f64x2_in mathri_log2p1_in_x2(mathri_f64x2 x);
+#ifdef MATHRI_VEC256
+mathri_f64x4_in mathri_log2p1_in_x4(mathri_f64x4 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f64x8_in mathri_log2p1_in_x8(mathri_f64x8 x);
 #endif
 
 #if MATHRI_IMPLS
@@ -3874,6 +3909,38 @@ mathri_f64x4 mathri_impl_log1p_cr_x4(mathri_f64x4 x);
 #ifdef MATHRI_VEC512
 mathri_f64x8 mathri_impl_log1p_cr_x8(mathri_f64x8 x);
 #endif
+float mathri_impl_log2p1f_p0(float x);
+mathri_f32x4 mathri_impl_log2p1f_p0_x4(mathri_f32x4 x);
+#ifdef MATHRI_VEC256
+mathri_f32x8 mathri_impl_log2p1f_p0_x8(mathri_f32x8 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16 mathri_impl_log2p1f_p0_x16(mathri_f32x16 x);
+#endif
+float mathri_impl_log2p1f_cr(float x);
+mathri_f32x4 mathri_impl_log2p1f_cr_x4(mathri_f32x4 x);
+#ifdef MATHRI_VEC256
+mathri_f32x8 mathri_impl_log2p1f_cr_x8(mathri_f32x8 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16 mathri_impl_log2p1f_cr_x16(mathri_f32x16 x);
+#endif
+double mathri_impl_log2p1_p0(double x);
+mathri_f64x2 mathri_impl_log2p1_p0_x2(mathri_f64x2 x);
+#ifdef MATHRI_VEC256
+mathri_f64x4 mathri_impl_log2p1_p0_x4(mathri_f64x4 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f64x8 mathri_impl_log2p1_p0_x8(mathri_f64x8 x);
+#endif
+double mathri_impl_log2p1_cr(double x);
+mathri_f64x2 mathri_impl_log2p1_cr_x2(mathri_f64x2 x);
+#ifdef MATHRI_VEC256
+mathri_f64x4 mathri_impl_log2p1_cr_x4(mathri_f64x4 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f64x8 mathri_impl_log2p1_cr_x8(mathri_f64x8 x);
+#endif
 float mathri_impl_sinf_p3_m256(float x);
 mathri_f32x4 mathri_impl_sinf_p3_m256_x4(mathri_f32x4 x);
 #ifdef MATHRI_VEC256
@@ -4369,6 +4436,14 @@ mathri_f64x4_in mathri_impl_log1p_in_x4(mathri_f64x4 x);
 #endif
 #ifdef MATHRI_VEC512
 mathri_f64x8_in mathri_impl_log1p_in_x8(mathri_f64x8 x);
+#endif
+mathri_f64_in mathri_impl_log2p1_in(double x);
+mathri_f64x2_in mathri_impl_log2p1_in_x2(mathri_f64x2 x);
+#ifdef MATHRI_VEC256
+mathri_f64x4_in mathri_impl_log2p1_in_x4(mathri_f64x4 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f64x8_in mathri_impl_log2p1_in_x8(mathri_f64x8 x);
 #endif
 
 /* The enumeration (MATHRI_IMPLS), for the tests: no promise on its contents or its order. Call
