@@ -249,7 +249,8 @@ class Check:
         for name, flag in pairs:
             d = self.o(f'obj/{name}')
             d.mkdir(parents=True, exist_ok=True)
-            cmd = flat([self.cc, self.cflags, flag])
+            # -fstack-usage: each object's frame sizes beside it (.su), for check_object
+            cmd = flat([self.cc, self.cflags, flag, '-fstack-usage'])
             stamp, sig = d / 'command.txt', shlex.join(cmd) + '\n' + version
             same = stamp.exists() and stamp.read_text(encoding='utf-8') == sig
             objs = []
@@ -263,6 +264,7 @@ class Check:
             for obj in d.glob('*.o'):
                 if obj not in objs:
                     obj.unlink()
+                    obj.with_suffix('.su').unlink(missing_ok=True)
                     stale += 1
             lib = self.o(f'obj/{name}{LIB}')
             if stale or not lib.exists() or not same:
@@ -322,17 +324,38 @@ class Check:
         return undef - set(defined) - allowed
 
     def check_object(self):
-        """The objects need no symbol from outside but those of `mathri_fail`, and without FMA they
-        hold no FMA instruction."""
+        """The objects need no symbol from outside but those of `mathri_fail`, no function has a
+        stack frame past a page (`check_frames`), and without FMA they hold no FMA instruction."""
         undef = self.outside(self.lib())
         if undef:
             fail('symbols from outside: ' + ' '.join(sorted(undef)))
         say('nm -u: only those of mathri_fail')
+        self.check_frames()
         if self.nofma:
             dis = run(os.environ.get('OBJDUMP') or 'objdump', '-d', self.lib(), capture=True)
             if re.search(r'\s(v?fn?m(add|sub)|fml[as])', dis, re.I):
                 fail('an FMA instruction in the objects built without FMA')
             say('no FMA instruction')
+
+    def check_frames(self, name='mathri', page=4096):
+        """No function of the objects of NAME has a stack frame larger than a page: past it, the
+        compiler probes the stack with a call (`___chkstk_darwin` on Darwin, `__chkstk` on Windows),
+        a symbol from outside. The sizes are those the compiler reports (-fstack-usage, objects());
+        a long chain of SPMD tests whose values stay live is the usual cause."""
+        frames = []
+        for su in sorted(self.lib(name).with_suffix('').glob('*.su')):
+            for line in su.read_text(encoding='utf-8').splitlines():
+                # `file:line[:col]:function<TAB>bytes<TAB>qualifiers`
+                parts = line.split('\t')
+                if len(parts) >= 2 and parts[1].strip().isdigit():
+                    frames.append((int(parts[1]), parts[0].rsplit(':', 1)[-1]))
+        if not frames:
+            fail(f'{name}: no stack usage (.su) beside the objects')
+        big = sorted((f for f in frames if f[0] > page), reverse=True)
+        if big:
+            fail(f'stack frames past {page} bytes: ' + ', '.join(f'{f} ({n})' for n, f in big))
+        n, f = max(frames)
+        say(f'largest stack frame: {n} bytes ({f})')
 
     def check_exports(self):
         """Every public name against the program it runs, bit for bit (tests/exports.c)."""
