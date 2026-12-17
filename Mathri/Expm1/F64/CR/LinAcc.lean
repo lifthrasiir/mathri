@@ -1,0 +1,424 @@
+/-
+The accurate paths of the correctly rounded binary64 `expm1` as straight-line word programs, proved
+to compute their Nat models, and as cold C functions:
+
+- `expm1_accurate` on `[1/16, 1024·log 2)` (`gEmP`, the word `emAccPW D Y`): `exp`'s reduction and
+  kernel, `D = 2^128 + R - ⌊2^128·2^(160 - ie)/2^160⌋`, `atan`'s output on `D·2^62` and `ie` added to
+  the exponent field;
+- `expm1_accurate_neg` on `(-0x1.2b708872320e2p+5, -1/16]` (`gEmN`, the word `emAccNW D Y`):
+  `V = 2^190 - (2^128 + R)·2^(⌊Y/2^128⌋ - 1986)` and `atan`'s output with the sign;
+- `expm1_accurate_small` on `2^-54 ≤ |x| < 1/16` (`gEmSP`, `gEmSN`, the word `emAccSW w`): `tanh`'s
+  series (`Mathri.Sinh.gThSer`), `V = ⌊(Y1 ± (X1 - 2^197))/2^7⌋` and `atan`'s output, one program per
+  sign behind a test on the word.
+-/
+module
+
+public import Mathri.Expm1.F64.CR.AccP
+public import Mathri.Expm1.F64.CR.AccN
+public import Mathri.Expm1.F64.CR.AccS
+public import Mathri.Sinh.F64.CR.LinAcc
+public import Mathri.Sinh.F64.CR.TanhLinSer
+public import Mathri.Atan.F64.CR.LinAtan
+import Mathri.Sinh.F64.CR.SinhLinAccB
+
+@[expose] public section
+
+namespace Mathri.Expm1
+
+open Mathri.IR Mathri.IR.Lin Mathri.Exp2 Mathri.Exp FloatLib.Floats
+open Mathri.Atan (aF arcA arcS arcOut gArcOut gArcOut_spec prog_eval)
+open Mathri.Sinh (thSerXY gThSer gThSer_spec)
+
+variable {Γ₀ : List Ty}
+
+set_option maxRecDepth 20000
+set_option exponentiation.threshold 2000
+
+/-! ## `[1/16, 1024·log 2)` -/
+
+/-- The accurate path on `[1/16, 1024·log 2)`, from the word `xb` of `x`. -/
+def gEmP (I : ℕ) (D : A64Data) (xb : ℕ) : Gen ℕ := do
+  let c ← gCst
+  let Y ← gRedEY I xb
+  let op ← gSplit Y
+  let R ← gKer D op.1 op.2.1
+  let t ← constLimbs (2 ^ 128) 6
+  let Np ← gAdd c R t
+  let b ← Gen.emit (.const 2048)
+  let ie ← Gen.emit (.sub op.2.2 b)
+  let k ← Gen.emit (.const 160)
+  let s ← gSubW c k ie
+  let P ← gPow2 c s 6
+  let Sh ← gMulShr c t P 5 0 6
+  let Dl ← gSubSat c (Np.take 6) Sh
+  let q ← constLimbs (2 ^ 62) 2
+  let V ← gMulShr c Dl q 0 0 6
+  let o ← gArcOut c V c.2.2
+  let ies ← Gen.emit (.shl ie 52)
+  Gen.emit (.add o ies)
+
+/-- What the program on `[1/16, 1024·log 2)` needs of the word `W` of `x`. -/
+structure EmPOK (I : ℕ) (D : A64Data) (W : ℕ) : Prop where
+  w : W < 2 ^ 64
+  e1 : 967 ≤ W / 2 ^ 52 % 2048
+  e2 : W / 2 ^ 52 % 2048 ≤ 1032
+  y : ae64Red I W < 2 ^ 140
+  p1 : 2048 ≤ ae64Red I W / 2 ^ 128
+  d1 : 2 ^ 123 ≤ emBD D (ae64Red I W)
+  d2 : emBD D (ae64Red I W) < 2 ^ 129
+
+private theorem gEmP_spec (ρ₀ : Env Γ₀) {I : ℕ} {D : A64Data} (hI : AE64Inst I) (hD : A64LinOK D = true)
+    {xb W : ℕ} (hok : EmPOK I D W) :
+    Spec ρ₀ (gEmP I D xb) (fun vs => Has vs xb (ow W))
+      (fun o vs => Has vs o (ow (emAccPW D (ae64Red I W)))) := by
+  set Y := ae64Red I W with hYd
+  have hW := hok.w
+  have hYp := hok.y
+  have hp1 := hok.p1
+  unfold gEmP
+  refine Spec.start fun vs0 hx => ?_
+  refine Spec.gen_step (gCst_spec ρ₀) (fun _ _ => trivial) fun c vs1 e1 hc => ?_
+  refine Spec.gen_step (gRedEY_spec ρ₀ (xb := xb) (W := ow W) hI (by rw [ow_toNat hW]; exact hok.e1)
+      (by rw [ow_toNat hW]; exact hok.e2))
+    (fun vs hv => hx.mono (by ext_tac)) fun Y' vs2 e2 ⟨hY1, hY2, hY3⟩ => ?_
+  rw [ow_toNat hW] at hY3
+  refine Spec.gen_step (gSplit_spec ρ₀ Y' (YV := Y) hYp.le)
+    (fun vs hv => ⟨Limbs.mono hY1 hv, hY2, by rw [lval_mono hY1 hv]; exact hY3⟩)
+    fun op vs3 e3 ⟨hU1, hU2, hU3, hi0, hie0⟩ => ?_
+  refine Spec.gen_step (gKer_spec ρ₀ hD hU2 (I := Y / 2 ^ 122 % 64) (Nat.mod_lt _ (by norm_num)))
+    (fun vs hv => ⟨Limbs.mono hU1 hv, by rw [lval_mono hU1 hv, hU3]; exact Nat.mod_lt _ (by positivity),
+      hi0.mono hv⟩)
+    fun R vs4 e4 ⟨hR1, hR2, hR3, hR4⟩ => ?_
+  rw [lval_mono hU1 e4, hU3] at hR3
+  set vR := a64R D (Y / 2 ^ 122 % 64) (Y % 2 ^ 122) with hvR
+  have lR : LV vs4 R 6 vR := ⟨hR1, hR2, hR3⟩
+  have bR : vR < 2 ^ 130 := by rw [← hR3]; exact hR4
+  refine Spec.gen_step (gConst_spec ρ₀ (c := 2 ^ 128) (n := 6) (by norm_num)) (fun _ _ => trivial)
+    fun t vs5 e5 ht => ?_
+  refine Spec.gen_step (gAdd_spec ρ₀ (c := c) (x := R) (y := t) (n := 6) (vx := vR) (vy := 2 ^ 128))
+    (fun vs hv => ⟨hc.mono (by ext_tac), lR.mono (by ext_tac), ht.mono hv⟩) fun Np vs6 e6 hNp => ?_
+  -- `ie` and the shift `s = 160 - ie`
+  have hiep : Y / 2 ^ 128 < 2 ^ 64 := by omega
+  refine Spec.emit_step (w := ow 2048) (fun _ _ => rfl) fun b vs7 e7 hb => ?_
+  refine Spec.emit_step (w := ow (Y / 2 ^ 128 - 2048))
+    (fun vs hv => by rw [sem_sub (hie0.mono (by ext_tac)) (hb.mono hv)]; exact ow_sub hp1 hiep)
+    fun ie vs8 e8 hie => ?_
+  refine Spec.emit_step (w := ow 160) (fun _ _ => rfl) fun k vs9 e9 hk => ?_
+  set S := 160 - (Y / 2 ^ 128 - 2048) with hSd
+  refine Spec.gen_step (gSubW_spec ρ₀ (c := c) (a := k) (b := ie) (A := 160) (by norm_num) (by omega))
+    (fun vs hv => ⟨hc.mono (by ext_tac), hk.mono hv, hie.mono (by ext_tac)⟩) fun s vs10 e10 hs => ?_
+  have hS : S ≤ 160 := by omega
+  refine Spec.gen_step (gPow2_spec ρ₀ (c := c) (s := s) (S := S) (by omega) 6 (by norm_num))
+    (fun vs hv => ⟨hc.mono (by ext_tac), hs.mono hv⟩) fun P vs11 e11 hP => ?_
+  have hP' : 2 ^ S % 2 ^ (32 * 6) = 2 ^ S :=
+    Nat.mod_eq_of_lt (Nat.pow_lt_pow_right (by norm_num) (by omega))
+  rw [hP'] at hP
+  have hbd : 2 ^ 128 * 2 ^ S / 2 ^ (32 * 5 + 0) < 2 ^ (32 * 6) := by
+    rw [show 32 * 5 + 0 = (160 - S) + S by omega, Nat.pow_add, Nat.mul_div_mul_right _ _ (by positivity)]
+    calc 2 ^ 128 / 2 ^ (160 - S) ≤ 2 ^ 128 := Nat.div_le_self _ _
+      _ < 2 ^ (32 * 6) := by norm_num
+  refine Spec.gen_step (gMulShr_spec ρ₀ (c := c) (a := t) (b := P) (na := 6) (nb := 6)
+      (va := 2 ^ 128) (vb := 2 ^ S) (by norm_num) 5 (r := 0) (by norm_num) 6 hbd)
+    (fun vs hv => ⟨hc.mono (by ext_tac), ht.mono (by ext_tac), hP.mono hv⟩) fun Sh vs12 e12 hSh => ?_
+  have lNp6 : LV vs12 (Np.take 6) 6 (vR + 2 ^ 128) :=
+    (hNp.take 6 (by norm_num) (by omega)).mono (by ext_tac)
+  refine Spec.gen_step (gSubSat_spec ρ₀ (c := c) (x := Np.take 6) (y := Sh) (n := 6))
+    (fun vs hv => ⟨hc.mono (by ext_tac), lNp6.mono hv, hSh.mono hv⟩) fun Dl vs13 e13 hDl => ?_
+  set vD := emBD D Y with hvD
+  have hDv : vR + 2 ^ 128 - 2 ^ 128 * 2 ^ S / 2 ^ (32 * 5 + 0) = vD := by
+    rw [hvD, emBD, show 32 * 5 + 0 = 160 by norm_num, Nat.add_comm vR]; rfl
+  rw [hDv] at hDl
+  have hD2 : vD < 2 ^ 129 := hok.d2
+  have hD1 : 2 ^ 123 ≤ vD := hok.d1
+  refine Spec.gen_step (gConst_spec ρ₀ (c := 2 ^ 62) (n := 2) (by norm_num)) (fun _ _ => trivial)
+    fun q vs14 e14 hq => ?_
+  have hb2 : vD * 2 ^ 62 / 2 ^ (32 * 0 + 0) < 2 ^ (32 * 6) := by
+    rw [show 32 * 0 + 0 = 0 by norm_num, pow_zero, Nat.div_one]; omega
+  refine Spec.gen_step (gMulShr_spec ρ₀ (c := c) (a := Dl) (b := q) (na := 6) (nb := 2) (va := vD)
+      (vb := 2 ^ 62) (by norm_num) 0 (r := 0) (by norm_num) 6 hb2)
+    (fun vs hv => ⟨hc.mono (by ext_tac), hDl.mono (by ext_tac), hq.mono hv⟩) fun V vs15 e15 hV => ?_
+  rw [show 32 * 0 + 0 = 0 by norm_num, pow_zero, Nat.div_one] at hV
+  have hz : Has vs15 c.2.2 (if false then 1 else 0) := hc.2.2.mono (by ext_tac)
+  refine Spec.gen_step (gArcOut_spec ρ₀ (c := c) (V := V) (Vv := vD * 2 ^ 62) false (by omega) (by omega))
+    (fun vs hv => ⟨hc.mono (by ext_tac), hV.mono hv, hz.mono hv⟩) fun o vs16 e16 ho => ?_
+  refine Spec.emit_step (w := ow ((Y / 2 ^ 128 - 2048) * 2 ^ 52))
+    (fun vs hv => by rw [sem_shl (hie.mono (by ext_tac)), ow_shl]) fun ies vs17 e17 hies => ?_
+  refine Spec.last (Spec.emit (F := fun _ => True) (fun _ _ _ => trivial))
+    (fun vs hv => ⟨sem_add (ho.mono (by ext_tac)) (hies.mono hv), trivial⟩)
+    fun r vs _ h => ⟨h.1.1, h.1.2.trans ?_⟩
+  rw [ow_add]; exact (Mathri.Sinh.ow_mod64 _).symm
+
+/-! ## `(-0x1.2b708872320e2p+5, -1/16]` -/
+
+/-- The accurate path on `(-0x1.2b708872320e2p+5, -1/16]`, from the word `xb` of `x`. -/
+def gEmN (I : ℕ) (D : A64Data) (xb : ℕ) : Gen ℕ := do
+  let c ← gCst
+  let Y ← gRedEY I xb
+  let op ← gSplit Y
+  let R ← gKer D op.1 op.2.1
+  let t ← constLimbs (2 ^ 128) 6
+  let Nn ← gAdd c R t
+  let b ← Gen.emit (.const 1986)
+  let s ← gSubW c op.2.2 b
+  let P ← gPow2 c s 6
+  let M ← gMulShr c Nn P 0 0 6
+  let F ← constLimbs (2 ^ 190) 6
+  let V ← gSubSat c F M
+  gArcOut c V c.2.1
+
+/-- What the program on `(-0x1.2b708872320e2p+5, -1/16]` needs of the word `W` of `x`. -/
+structure EmNOK (I : ℕ) (D : A64Data) (W : ℕ) : Prop where
+  w : W < 2 ^ 64
+  e1 : 967 ≤ W / 2 ^ 52 % 2048
+  e2 : W / 2 ^ 52 % 2048 ≤ 1032
+  y : ae64Red I W < 2 ^ 140
+  p1 : 1993 ≤ ae64Red I W / 2 ^ 128
+  p2 : ae64Red I W / 2 ^ 128 ≤ 2047
+  v1 : 2 ^ 134 ≤ emNV D (ae64Red I W)
+  v2 : emNV D (ae64Red I W) < 2 ^ 192
+
+private theorem gEmN_spec (ρ₀ : Env Γ₀) {I : ℕ} {D : A64Data} (hI : AE64Inst I) (hD : A64LinOK D = true)
+    {xb W : ℕ} (hok : EmNOK I D W) :
+    Spec ρ₀ (gEmN I D xb) (fun vs => Has vs xb (ow W))
+      (fun o vs => Has vs o (ow (emAccNW D (ae64Red I W)))) := by
+  set Y := ae64Red I W with hYd
+  have hW := hok.w
+  have hYp := hok.y
+  have hp1 := hok.p1
+  have hp2 := hok.p2
+  unfold gEmN
+  refine Spec.start fun vs0 hx => ?_
+  refine Spec.gen_step (gCst_spec ρ₀) (fun _ _ => trivial) fun c vs1 e1 hc => ?_
+  refine Spec.gen_step (gRedEY_spec ρ₀ (xb := xb) (W := ow W) hI (by rw [ow_toNat hW]; exact hok.e1)
+      (by rw [ow_toNat hW]; exact hok.e2))
+    (fun vs hv => hx.mono (by ext_tac)) fun Y' vs2 e2 ⟨hY1, hY2, hY3⟩ => ?_
+  rw [ow_toNat hW] at hY3
+  refine Spec.gen_step (gSplit_spec ρ₀ Y' (YV := Y) hYp.le)
+    (fun vs hv => ⟨Limbs.mono hY1 hv, hY2, by rw [lval_mono hY1 hv]; exact hY3⟩)
+    fun op vs3 e3 ⟨hU1, hU2, hU3, hi0, hie0⟩ => ?_
+  refine Spec.gen_step (gKer_spec ρ₀ hD hU2 (I := Y / 2 ^ 122 % 64) (Nat.mod_lt _ (by norm_num)))
+    (fun vs hv => ⟨Limbs.mono hU1 hv, by rw [lval_mono hU1 hv, hU3]; exact Nat.mod_lt _ (by positivity),
+      hi0.mono hv⟩)
+    fun R vs4 e4 ⟨hR1, hR2, hR3, hR4⟩ => ?_
+  rw [lval_mono hU1 e4, hU3] at hR3
+  set vR := a64R D (Y / 2 ^ 122 % 64) (Y % 2 ^ 122) with hvR
+  have lR : LV vs4 R 6 vR := ⟨hR1, hR2, hR3⟩
+  have bR : vR < 2 ^ 130 := by rw [← hR3]; exact hR4
+  refine Spec.gen_step (gConst_spec ρ₀ (c := 2 ^ 128) (n := 6) (by norm_num)) (fun _ _ => trivial)
+    fun t vs5 e5 ht => ?_
+  refine Spec.gen_step (gAdd_spec ρ₀ (c := c) (x := R) (y := t) (n := 6) (vx := vR) (vy := 2 ^ 128))
+    (fun vs hv => ⟨hc.mono (by ext_tac), lR.mono (by ext_tac), ht.mono hv⟩) fun Nn vs6 e6 hNn => ?_
+  have hiep : Y / 2 ^ 128 < 2 ^ 64 := by omega
+  refine Spec.emit_step (w := ow 1986) (fun _ _ => rfl) fun b vs7 e7 hb => ?_
+  set S := Y / 2 ^ 128 - 1986 with hSd
+  refine Spec.gen_step (gSubW_spec ρ₀ (c := c) (a := op.2.2) (b := b) hiep (by norm_num))
+    (fun vs hv => ⟨hc.mono (by ext_tac), hie0.mono (by ext_tac), hb.mono hv⟩) fun s vs8 e8 hs => ?_
+  have hS : S ≤ 61 := by omega
+  refine Spec.gen_step (gPow2_spec ρ₀ (c := c) (s := s) (S := S) (by omega) 6 (by norm_num))
+    (fun vs hv => ⟨hc.mono (by ext_tac), hs.mono hv⟩) fun P vs9 e9 hP => ?_
+  have hP' : 2 ^ S % 2 ^ (32 * 6) = 2 ^ S :=
+    Nat.mod_eq_of_lt (Nat.pow_lt_pow_right (by norm_num) (by omega))
+  rw [hP'] at hP
+  have hM : (vR + 2 ^ 128) * 2 ^ S < 2 ^ 192 := by
+    calc (vR + 2 ^ 128) * 2 ^ S < 2 ^ 131 * 2 ^ 61 :=
+          Nat.mul_lt_mul_of_lt_of_le (by omega) (Nat.pow_le_pow_right (by norm_num) hS) (by positivity)
+      _ = 2 ^ 192 := by norm_num
+  have hbd : (vR + 2 ^ 128) * 2 ^ S / 2 ^ (32 * 0 + 0) < 2 ^ (32 * 6) := by
+    rw [show 32 * 0 + 0 = 0 by norm_num, pow_zero, Nat.div_one]; exact hM
+  refine Spec.gen_step (gMulShr_spec ρ₀ (c := c) (a := Nn) (b := P) (na := 7) (nb := 6)
+      (va := vR + 2 ^ 128) (vb := 2 ^ S) (by norm_num) 0 (r := 0) (by norm_num) 6 hbd)
+    (fun vs hv => ⟨hc.mono (by ext_tac), hNn.mono (by ext_tac), hP.mono hv⟩) fun M vs10 e10 hMl => ?_
+  rw [show 32 * 0 + 0 = 0 by norm_num, pow_zero, Nat.div_one] at hMl
+  refine Spec.gen_step (gConst_spec ρ₀ (c := 2 ^ 190) (n := 6) (by norm_num)) (fun _ _ => trivial)
+    fun F vs11 e11 hF => ?_
+  refine Spec.gen_step (gSubSat_spec ρ₀ (c := c) (x := F) (y := M) (n := 6))
+    (fun vs hv => ⟨hc.mono (by ext_tac), hF.mono hv, hMl.mono (by ext_tac)⟩) fun V vs12 e12 hV => ?_
+  have hVv : 2 ^ 190 - (vR + 2 ^ 128) * 2 ^ S = emNV D Y := by
+    rw [emNV, Nat.add_comm vR]; rfl
+  rw [hVv] at hV
+  have hone : Has vs12 c.2.1 (if true then 1 else 0) := hc.2.1.mono (by ext_tac)
+  exact Spec.last (gArcOut_spec ρ₀ (c := c) (V := V) (Vv := emNV D Y) true hok.v1 hok.v2)
+    (fun vs hv => ⟨hc.mono (by ext_tac), hV.mono hv, hone.mono hv⟩) fun _ _ _ h => h
+
+/-! ## `2^-54 ≤ |x| < 1/16` -/
+
+/-- The series on `x > 0`, from the word `xb` of `x`. -/
+def gEmSP (xb : ℕ) : Gen ℕ := do
+  let c ← gCst
+  let o ← gThSer c xb
+  let T ← constLimbs (2 ^ 197) 7
+  let Sm ← gAdd c o.2 o.1
+  let P ← gSubSat c (Sm.take 7) T
+  let V ← gShr c P 0 7 6
+  gArcOut c V c.2.2
+
+/-- The series on `x < 0`, from the word `xb` of `x`. -/
+def gEmSN (xb : ℕ) : Gen ℕ := do
+  let c ← gCst
+  let o ← gThSer c xb
+  let T ← constLimbs (2 ^ 197) 7
+  let Sm ← gAdd c o.2 T
+  let P ← gSubSat c (Sm.take 7) o.1
+  let V ← gShr c P 0 7 6
+  gArcOut c V c.2.1
+
+/-- What the series needs of the word `w` of `x`. -/
+structure EmSOK (w : ℕ) : Prop where
+  lt : w < 2 ^ 64
+  a8 : arcA w * 8 ≤ aF
+  x : (thSerXY w).1 < 2 ^ 199
+  y : (thSerXY w).2 < 2 ^ 199
+  v1 : 2 ^ 134 ≤ emSV w
+  v2 : emSV w < 2 ^ 192
+
+private theorem gEmS_spec (ρ₀ : Env Γ₀) {xb w : ℕ} (hok : EmSOK w) :
+    Spec ρ₀ (cond (arcS w) (gEmSN xb) (gEmSP xb)) (fun vs => Has vs xb (ow w))
+      (fun o vs => Has vs o (ow (emAccSW w))) := by
+  have hX := hok.x
+  have hY := hok.y
+  by_cases hs : arcS w = true
+  · rw [hs]
+    unfold gEmSN
+    refine Spec.start fun vs0 hx => ?_
+    refine Spec.gen_step (gCst_spec ρ₀) (fun _ _ => trivial) fun c vs1 e1 hc => ?_
+    refine Spec.gen_step (gThSer_spec ρ₀ (c := c) hok.lt hok.a8)
+      (fun vs hv => ⟨hc.mono hv, hx.mono (by ext_tac)⟩) fun o vs2 e2 ⟨hX1, hY1⟩ => ?_
+    refine Spec.gen_step (gConst_spec ρ₀ (c := 2 ^ 197) (n := 7) (by norm_num)) (fun _ _ => trivial)
+      fun T vs3 e3 hT => ?_
+    refine Spec.gen_step (gAdd_spec ρ₀ (c := c) (x := o.2) (y := T) (n := 7))
+      (fun vs hv => ⟨hc.mono (by ext_tac), hY1.mono (by ext_tac), hT.mono hv⟩) fun Sm vs4 e4 hSm => ?_
+    have lS : LV vs4 (Sm.take 7) 7 ((thSerXY w).2 + 2 ^ 197) := hSm.take 7 (by norm_num) (by omega)
+    refine Spec.gen_step (gSubSat_spec ρ₀ (c := c) (x := Sm.take 7) (y := o.1) (n := 7))
+      (fun vs hv => ⟨hc.mono (by ext_tac), lS.mono hv, hX1.mono (by ext_tac)⟩) fun P vs5 e5 hP => ?_
+    have hV : emSV w = ((thSerXY w).2 + 2 ^ 197 - (thSerXY w).1) / 2 ^ (32 * 0 + 7) := by
+      unfold emSV; rw [ite_eq_left hs]
+    have hb : ((thSerXY w).2 + 2 ^ 197 - (thSerXY w).1) / 2 ^ (32 * 0 + 7) < 2 ^ (32 * 6) := by
+      rw [← hV]; exact hok.v2
+    refine Spec.gen_step (gShr_spec' ρ₀ (c := c) 0 (by norm_num) 6 hb)
+      (fun vs hv => ⟨hc.mono (by ext_tac), hP.mono hv⟩) fun V vs6 e6 hVl => ?_
+    rw [← hV] at hVl
+    have hone : Has vs6 c.2.1 (if true then 1 else 0) := hc.2.1.mono (by ext_tac)
+    refine Spec.last (gArcOut_spec ρ₀ (c := c) (V := V) (Vv := emSV w) true hok.v1 hok.v2)
+      (fun vs hv => ⟨hc.mono (by ext_tac), hVl.mono hv, hone.mono hv⟩) fun _ _ _ h => ?_
+    unfold emAccSW; rw [hs]; exact h
+  · rw [Bool.eq_false_iff.2 hs]
+    unfold gEmSP
+    refine Spec.start fun vs0 hx => ?_
+    refine Spec.gen_step (gCst_spec ρ₀) (fun _ _ => trivial) fun c vs1 e1 hc => ?_
+    refine Spec.gen_step (gThSer_spec ρ₀ (c := c) hok.lt hok.a8)
+      (fun vs hv => ⟨hc.mono hv, hx.mono (by ext_tac)⟩) fun o vs2 e2 ⟨hX1, hY1⟩ => ?_
+    refine Spec.gen_step (gConst_spec ρ₀ (c := 2 ^ 197) (n := 7) (by norm_num)) (fun _ _ => trivial)
+      fun T vs3 e3 hT => ?_
+    refine Spec.gen_step (gAdd_spec ρ₀ (c := c) (x := o.2) (y := o.1) (n := 7))
+      (fun vs hv => ⟨hc.mono (by ext_tac), hY1.mono (by ext_tac), hX1.mono (by ext_tac)⟩)
+      fun Sm vs4 e4 hSm => ?_
+    have lS : LV vs4 (Sm.take 7) 7 ((thSerXY w).2 + (thSerXY w).1) := hSm.take 7 (by norm_num) (by omega)
+    refine Spec.gen_step (gSubSat_spec ρ₀ (c := c) (x := Sm.take 7) (y := T) (n := 7))
+      (fun vs hv => ⟨hc.mono (by ext_tac), lS.mono hv, hT.mono (by ext_tac)⟩) fun P vs5 e5 hP => ?_
+    have hV : emSV w = ((thSerXY w).2 + (thSerXY w).1 - 2 ^ 197) / 2 ^ (32 * 0 + 7) := by
+      unfold emSV; rw [ite_eq_right hs]
+    have hb : ((thSerXY w).2 + (thSerXY w).1 - 2 ^ 197) / 2 ^ (32 * 0 + 7) < 2 ^ (32 * 6) := by
+      rw [← hV]; exact hok.v2
+    refine Spec.gen_step (gShr_spec' ρ₀ (c := c) 0 (by norm_num) 6 hb)
+      (fun vs hv => ⟨hc.mono (by ext_tac), hP.mono hv⟩) fun V vs6 e6 hVl => ?_
+    rw [← hV] at hVl
+    have hz : Has vs6 c.2.2 (if false then 1 else 0) := hc.2.2.mono (by ext_tac)
+    refine Spec.last (gArcOut_spec ρ₀ (c := c) (V := V) (Vv := emSV w) false hok.v1 hok.v2)
+      (fun vs hv => ⟨hc.mono (by ext_tac), hVl.mono hv, hz.mono hv⟩) fun _ _ _ h => ?_
+    unfold emAccSW; rw [Bool.eq_false_iff.2 hs]; exact h
+
+/-! ## MathriIR -/
+
+/-- A word program as MathriIR, on the word on top of the context. -/
+def emLinIR (g : ℕ → Gen ℕ) (Γ : List Ty) : Exp Γ .f64 :=
+  Lin.compile (fun _ e => .ofBits64 e) Γ ((do let x ← Gen.emit (.inp 0); g x : Gen ℕ) 0).1
+    ((do let x ← Gen.emit (.inp 0); g x : Gen ℕ) 0).2
+
+/-- The body of `expm1_accurate_small`: the program of the sign of `x`. -/
+def emAccSIR : Exp [.u64] .f64 :=
+  .ite (.ult (.var .zero) (.word 0x8000000000000000#64)) (emLinIR gEmSP [.u64]) (emLinIR gEmSN [.u64])
+
+set_option compiler.extract_closed false in
+/-- `expm1_accurate`, on the word on top of the context. -/
+def emAccPCall (I : ℕ) (D : A64Data) (Γ : List Ty) : Exp (.u64 :: Γ) .f64 :=
+  .call (ps := [.u64]) "expm1_accurate" .cold (emLinIR (gEmP I D) [.u64]) (.tcons (.var .zero) .tnil)
+
+set_option compiler.extract_closed false in
+/-- `expm1_accurate_neg`, on the word on top of the context. -/
+def emAccNCall (I : ℕ) (D : A64Data) (Γ : List Ty) : Exp (.u64 :: Γ) .f64 :=
+  .call (ps := [.u64]) "expm1_accurate_neg" .cold (emLinIR (gEmN I D) [.u64]) (.tcons (.var .zero) .tnil)
+
+set_option compiler.extract_closed false in
+/-- `expm1_accurate_small`, on the word on top of the context. -/
+def emAccSCall (Γ : List Ty) : Exp (.u64 :: Γ) .f64 :=
+  .call (ps := [.u64]) "expm1_accurate_small" .cold emAccSIR (.tcons (.var .zero) .tnil)
+
+/-- The accurate paths as functions of the word. -/
+def emAccPF (I : ℕ) (D : A64Data) (w : BitVec 64) : Binary64 :=
+  (emAccPCall I D []).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons w .nil)
+
+def emAccNF (I : ℕ) (D : A64Data) (w : BitVec 64) : Binary64 :=
+  (emAccNCall I D []).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons w .nil)
+
+def emAccSF (w : BitVec 64) : Binary64 :=
+  (emAccSCall []).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons w .nil)
+
+theorem emAccPCall_ir (I : ℕ) (D : A64Data) : AccIR (emAccPCall I D) (emAccPF I D) := fun _Γ ρ w =>
+  (call_top _ "expm1_accurate" .cold (emLinIR (gEmP I D) [.u64]) w ρ).trans
+    (call_top _ "expm1_accurate" .cold (emLinIR (gEmP I D) [.u64]) w .nil).symm
+
+theorem emAccNCall_ir (I : ℕ) (D : A64Data) : AccIR (emAccNCall I D) (emAccNF I D) := fun _Γ ρ w =>
+  (call_top _ "expm1_accurate_neg" .cold (emLinIR (gEmN I D) [.u64]) w ρ).trans
+    (call_top _ "expm1_accurate_neg" .cold (emLinIR (gEmN I D) [.u64]) w .nil).symm
+
+theorem emAccSCall_ir : AccIR emAccSCall emAccSF := fun _Γ ρ w =>
+  (Mathri.Atan.arc_call_top _ "expm1_accurate_small" .cold emAccSIR w ρ).trans
+    (Mathri.Atan.arc_call_top _ "expm1_accurate_small" .cold emAccSIR w .nil).symm
+
+/-- **`expm1_accurate`** on the word `W` of `x`. -/
+theorem emAccPF_eval {I : ℕ} {D : A64Data} (hI : AE64Inst I) (hD : A64LinOK D = true) {W : ℕ}
+    (hok : EmPOK I D W) :
+    emAccPF I D (ow W) = ExecFloat.Binary.ofNatBits (emAccPW D (ae64Red I W)) := by
+  unfold emAccPF emAccPCall
+  rw [call_top]
+  exact prog_eval _ _ (word_cons_zero .nil (ow W)) (Nat.mod_lt _ (by norm_num)) fun xb => by
+    rw [ow_toNat hok.w]; exact gEmP_spec _ hI hD hok
+
+/-- **`expm1_accurate_neg`** on the word `W` of `x`. -/
+theorem emAccNF_eval {I : ℕ} {D : A64Data} (hI : AE64Inst I) (hD : A64LinOK D = true) {W : ℕ}
+    (hok : EmNOK I D W) :
+    emAccNF I D (ow W) = ExecFloat.Binary.ofNatBits (emAccNW D (ae64Red I W)) := by
+  unfold emAccNF emAccNCall
+  rw [call_top]
+  exact prog_eval _ _ (word_cons_zero .nil (ow W)) (Mathri.Atan.arcOut_lt hok.v1 hok.v2 _) fun xb => by
+    rw [ow_toNat hok.w]; exact gEmN_spec _ hI hD hok
+
+/-- **`expm1_accurate_small`** on the word `w` of `x`. -/
+theorem emAccSF_eval {w : ℕ} (hok : EmSOK w) :
+    emAccSF (ow w) = ExecFloat.Binary.ofNatBits (emAccSW w) := by
+  unfold emAccSF emAccSCall
+  rw [Mathri.Atan.arc_call_top]
+  have hw := ow_toNat hok.lt
+  by_cases hs : arcS w = true
+  · have hlt : ¬ w < 2 ^ 63 := by simpa [arcS] using hs
+    have e : emAccSIR.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons (ow w) .nil) =
+        (emLinIR gEmSN [.u64]).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons (ow w) .nil) := by
+      simp only [emAccSIR, Exp.evalP, Env.get, hw]
+      split_ifs with h
+      · exact absurd h (by simpa using hlt)
+      · rfl
+    rw [e]
+    exact prog_eval _ _ (word_cons_zero .nil (ow w)) (Mathri.Atan.arcOut_lt hok.v1 hok.v2 _) fun xb => by
+      rw [hw]; have := gEmS_spec (Γ₀ := [.u64]) (.cons (ow w) .nil) (xb := xb) hok; rw [hs] at this; exact this
+  · have hlt : w < 2 ^ 63 := by simpa [arcS] using hs
+    have e : emAccSIR.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons (ow w) .nil) =
+        (emLinIR gEmSP [.u64]).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons (ow w) .nil) := by
+      simp only [emAccSIR, Exp.evalP, Env.get, hw]
+      split_ifs with h
+      · rfl
+      · exact absurd (by simpa using hlt) h
+    rw [e]
+    exact prog_eval _ _ (word_cons_zero .nil (ow w)) (Mathri.Atan.arcOut_lt hok.v1 hok.v2 _) fun xb => by
+      rw [hw]; have := gEmS_spec (Γ₀ := [.u64]) (.cons (ow w) .nil) (xb := xb) hok; rw [Bool.eq_false_iff.2 hs] at this; exact this
+
+end Mathri.Expm1
