@@ -9,7 +9,8 @@
  *     c = 3·d + s,  d = ord(RN) - ord(A),
  *
  * ord the binary32 grid as consecutive integers (ord(±0) = 0, so a zero RN is stored as +0: the
- * harnesses check the signed zeros of sinpi, cospi and tanpi apart).  A is accurate enough that
+ * harnesses check the signed zeros of sinpi, cospi and tanpi apart, and reftab_get gives the zeros
+ * of the functions marked zsign, such as expm1 and log1p, the sign of x).  A is accurate enough that
  * d = 0 almost everywhere, and f(x) is exact (s = 0) only at a few words, or at words a rule of the
  * function tells (sinpi and cospi: where 2x is an integer, tanpi: where 4x is; by Niven's theorem
  * these are all, and the generator checks it word by word).  So a word with d = 0 and s = 0 exactly
@@ -236,6 +237,9 @@ static double reftab_sin_shift(float x, int shift) {
 #define RT_LN2HI 0x1.62e42feep-1 /* 32 bits: k·RT_LN2HI is exact for |k| < 2^21 */
 #define RT_LN2LO 0x1.a39ef35793c76p-33
 #define RT_INVLN2 0x1.71547652b82fep0
+#define RT_LN10 0x1.26bb1bbb55516p1
+#define RT_L2_10HI 0x1.a934f09p1 /* 29 bits: x·RT_L2_10HI is exact for a binary32 x */
+#define RT_L2_10LO 0x1.e68dc57f2496p-29
 
 static double rt_bits(uint64_t u) { double d; memcpy(&d, &u, 8); return d; }
 
@@ -261,6 +265,31 @@ static double rt_exp(double t) {
   int64_t k = rt_round(t * RT_INVLN2);
   double r = t - (double)k * RT_LN2HI - (double)k * RT_LN2LO;
   return rt_scale(rt_expr(r), (int)k);
+}
+
+/* e^t - 1, relatively accurate near 0 */
+static double rt_expm1(double t) {
+  if (t > -0.36 && t < 0.36) {
+    double q = 1;
+    for (int k = 20; k >= 2; k--) q = 1 + q * t / k;
+    return t * q;
+  }
+  return rt_exp(t) - 1;
+}
+
+/* 2^x and 10^x for a binary32 x */
+static double rt_exp2(float x) {
+  if (x >= 129) return __builtin_inf();
+  if (x <= -200) return 0;
+  int64_t n = rt_round(x);
+  return rt_scale(rt_expr(((double)x - (double)n) * RT_LN2), (int)n);
+}
+static double rt_exp10(float x) {
+  if (x >= 39) return __builtin_inf();
+  if (x <= -61) return 0;
+  double h = (double)x * RT_L2_10HI; /* exact */
+  int64_t n = rt_round(h);
+  return rt_scale(rt_expr(((h - (double)n) + (double)x * RT_L2_10LO) * RT_LN2), (int)n);
 }
 
 /* 2 atanh s = log((1 + s)/(1 - s)) for |s| <= 0.18 */
@@ -352,12 +381,7 @@ static float reftab_approx_tanf(float a) {
   return (float)(reftab_sin_shift(a, 0) / reftab_sin_shift(a, 1));
 }
 static float reftab_approx_expf(float x) { return (float)rt_exp(x); }
-static float reftab_approx_exp2f(float x) {
-  if (x >= 129) return __builtin_inff();
-  if (x <= -200) return 0;
-  int64_t n = rt_round(x);
-  return (float)rt_scale(rt_expr(((double)x - (double)n) * RT_LN2), (int)n);
-}
+static float reftab_approx_exp2f(float x) { return (float)rt_exp2(x); }
 static float reftab_approx_logf(float x) { return (float)rt_log(x); }
 static float reftab_approx_log2f(float x) {
   if (x == 0) return -__builtin_inff();
@@ -410,6 +434,19 @@ static float reftab_approx_tanpif(float a) {
   return (float)(s / c);
 }
 
+static float reftab_approx_exp10f(float x) { return (float)rt_exp10(x); }
+static float reftab_approx_expm1f(float x) { return (float)rt_expm1(x); }
+static float reftab_approx_exp2m1f(float x) {
+  return (float)(fabsf(x) < 0.5f ? rt_expm1((double)x * RT_LN2) : rt_exp2(x) - 1);
+}
+static float reftab_approx_exp10m1f(float x) {
+  return (float)(fabsf(x) < 0.15f ? rt_expm1((double)x * RT_LN10) : rt_exp10(x) - 1);
+}
+static float reftab_approx_log10f(float x) { return (float)(rt_log(x) / RT_LN10); }
+static float reftab_approx_log1pf(float x) { return (float)rt_log1p(x); }
+static float reftab_approx_log2p1f(float x) { return (float)(rt_log1p(x) / RT_LN2); }
+static float reftab_approx_log10p1f(float x) { return (float)(rt_log1p(x) / RT_LN10); }
+
 /* ---- the functions ---- */
 
 typedef struct {
@@ -418,31 +455,45 @@ typedef struct {
   uint32_t lo[4], n[4];
   float (*approx)(float);
   int exact_k; /* f(x) is exact where x·2^k is an integer (|x| here); -1: no rule */
+  int zsign;   /* a zero f(x) has the sign of x (f(-0) = -0, and the negative x whose f(x) rounds
+                  to zero): the table stores +0, reftab_get gives the sign back */
 } reftab_spec;
 
 #define RT_FULL {0}, {0x7f800000u}
+#define RT_ALL {0, 0x80000000u}, {0x7f800000u, 0x7f800000u} /* every finite word */
+#define RT_P1 {0, 0x80000000u}, {0x7f800000u, 0x3f800001u} /* x >= -1 */
 static const reftab_spec reftab_specs[] = {
-    {"sinf", REFTAB_ODD, 1, RT_FULL, reftab_approx_sinf, -1},
-    {"cosf", REFTAB_EVEN, 1, RT_FULL, reftab_approx_cosf, -1},
-    {"tanf", REFTAB_ODD, 1, RT_FULL, reftab_approx_tanf, -1},
-    {"expf", REFTAB_NONE, 2, {0, 0x80000000u}, {0x7f800000u, 0x7f800000u}, reftab_approx_expf, -1},
-    {"exp2f", REFTAB_NONE, 2, {0, 0x80000000u}, {0x7f800000u, 0x7f800000u}, reftab_approx_exp2f, -1},
-    {"logf", REFTAB_NONE, 1, RT_FULL, reftab_approx_logf, -1},
-    {"log2f", REFTAB_NONE, 1, RT_FULL, reftab_approx_log2f, -1},
-    {"atanf", REFTAB_ODD, 1, RT_FULL, reftab_approx_atanf, -1},
-    {"asinf", REFTAB_ODD, 1, {0}, {0x3f800001u}, reftab_approx_asinf, -1},
-    {"acosf", REFTAB_NONE, 2, {0, 0x80000000u}, {0x3f800001u, 0x3f800001u}, reftab_approx_acosf, -1},
-    {"sinhf", REFTAB_ODD, 1, RT_FULL, reftab_approx_sinhf, -1},
-    {"coshf", REFTAB_EVEN, 1, RT_FULL, reftab_approx_coshf, -1},
-    {"tanhf", REFTAB_ODD, 1, RT_FULL, reftab_approx_tanhf, -1},
-    {"asinhf", REFTAB_ODD, 1, RT_FULL, reftab_approx_asinhf, -1},
-    {"acoshf", REFTAB_NONE, 1, {0x3f800000u}, {0x7f800000u - 0x3f800000u}, reftab_approx_acoshf, -1},
-    {"atanhf", REFTAB_ODD, 1, {0}, {0x3f800000u}, reftab_approx_atanhf, -1},
-    {"sinpif", REFTAB_ODD, 1, RT_FULL, reftab_approx_sinpif, 1},
-    {"cospif", REFTAB_EVEN, 1, RT_FULL, reftab_approx_cospif, 1},
-    {"tanpif", REFTAB_ODD, 1, RT_FULL, reftab_approx_tanpif, 2},
+    {"sinf", REFTAB_ODD, 1, RT_FULL, reftab_approx_sinf, -1, 0},
+    {"cosf", REFTAB_EVEN, 1, RT_FULL, reftab_approx_cosf, -1, 0},
+    {"tanf", REFTAB_ODD, 1, RT_FULL, reftab_approx_tanf, -1, 0},
+    {"expf", REFTAB_NONE, 2, {0, 0x80000000u}, {0x7f800000u, 0x7f800000u}, reftab_approx_expf, -1, 0},
+    {"exp2f", REFTAB_NONE, 2, {0, 0x80000000u}, {0x7f800000u, 0x7f800000u}, reftab_approx_exp2f, -1, 0},
+    {"logf", REFTAB_NONE, 1, RT_FULL, reftab_approx_logf, -1, 0},
+    {"log2f", REFTAB_NONE, 1, RT_FULL, reftab_approx_log2f, -1, 0},
+    {"atanf", REFTAB_ODD, 1, RT_FULL, reftab_approx_atanf, -1, 0},
+    {"asinf", REFTAB_ODD, 1, {0}, {0x3f800001u}, reftab_approx_asinf, -1, 0},
+    {"acosf", REFTAB_NONE, 2, {0, 0x80000000u}, {0x3f800001u, 0x3f800001u}, reftab_approx_acosf, -1, 0},
+    {"sinhf", REFTAB_ODD, 1, RT_FULL, reftab_approx_sinhf, -1, 0},
+    {"coshf", REFTAB_EVEN, 1, RT_FULL, reftab_approx_coshf, -1, 0},
+    {"tanhf", REFTAB_ODD, 1, RT_FULL, reftab_approx_tanhf, -1, 0},
+    {"asinhf", REFTAB_ODD, 1, RT_FULL, reftab_approx_asinhf, -1, 0},
+    {"acoshf", REFTAB_NONE, 1, {0x3f800000u}, {0x7f800000u - 0x3f800000u}, reftab_approx_acoshf, -1, 0},
+    {"atanhf", REFTAB_ODD, 1, {0}, {0x3f800000u}, reftab_approx_atanhf, -1, 0},
+    {"sinpif", REFTAB_ODD, 1, RT_FULL, reftab_approx_sinpif, 1, 0},
+    {"cospif", REFTAB_EVEN, 1, RT_FULL, reftab_approx_cospif, 1, 0},
+    {"tanpif", REFTAB_ODD, 1, RT_FULL, reftab_approx_tanpif, 2, 0},
+    {"exp10f", REFTAB_NONE, 2, RT_ALL, reftab_approx_exp10f, -1, 0},
+    {"expm1f", REFTAB_NONE, 2, RT_ALL, reftab_approx_expm1f, -1, 1},
+    {"exp2m1f", REFTAB_NONE, 2, RT_ALL, reftab_approx_exp2m1f, -1, 1},
+    {"exp10m1f", REFTAB_NONE, 2, RT_ALL, reftab_approx_exp10m1f, -1, 1},
+    {"log10f", REFTAB_NONE, 1, RT_FULL, reftab_approx_log10f, -1, 0},
+    {"log1pf", REFTAB_NONE, 2, RT_P1, reftab_approx_log1pf, -1, 1},
+    {"log2p1f", REFTAB_NONE, 2, RT_P1, reftab_approx_log2p1f, -1, 1},
+    {"log10p1f", REFTAB_NONE, 2, RT_P1, reftab_approx_log10p1f, -1, 1},
 };
 #undef RT_FULL
+#undef RT_ALL
+#undef RT_P1
 
 static const reftab_spec *reftab_find(const char *func) {
   for (size_t k = 0; k < sizeof reftab_specs / sizeof *reftab_specs; k++)
@@ -547,6 +598,7 @@ static inline int reftab_get(const reftab *t, float x, float *rn, int *side) {
   int d = (c - s) / 3;
   float r = reftab_of_ord(reftab_ord(t->spec->approx(reftab_f(a))) + d);
   if (t->h.sym == REFTAB_ODD && (u >> 31)) { r = -r; s = -s; }
+  if (t->spec->zsign && r == 0 && (u >> 31)) r = -r;
   *rn = r;
   *side = s;
   return 1;

@@ -13,7 +13,13 @@
  * give ±1 (tanh), and ±0 come back (sinh, tanh); with -DMATHRI_TEST_ASINH, of an asinh, where NaN
  * gives NaN, ±inf give ±inf and ±0 come back; with -DMATHRI_TEST_ACOSH, of an acosh, where every
  * input below 1 (-inf included) gives NaN and +inf gives +inf; with -DMATHRI_TEST_ATANH, of an
- * atanh, where every input outside [-1, 1] gives NaN, ±1 give ±inf and ±0 come back.  Reports the
+ * atanh, where every input outside [-1, 1] gives NaN, ±1 give ±inf and ±0 come back; with
+ * -DMATHRI_TEST_EXP10, as for exp, every x >= 0x1.344136p5 (the least float above 128 log10 2)
+ * giving +inf; with -DMATHRI_TEST_EXPM1 (EXP2M1, EXP10M1), of an expm1 (exp2m1, exp10m1), where
+ * +inf and every x from the overflow threshold of exp (exp2, exp10) up give +inf, -inf gives -1 and
+ * ±0 come back; with -DMATHRI_TEST_LOG10, as for log; with -DMATHRI_TEST_LOG1P (LOG2P1, LOG10P1),
+ * of a log1p (log2p1, log10p1), where every input below -1 (-inf included) gives NaN, -1 gives -inf,
+ * +inf gives +inf and ±0 come back.  Reports the
  * largest error in ulp of the true value (Flocq's ulp: the grid spacing at sin(x), 2^-149 below the
  * normal range) and fails if it exceeds 2^p.
  *
@@ -97,8 +103,33 @@ static int P;
 #elif defined MATHRI_TEST_ATANH
 #define ZERO_KEPT 1
 #define ATANH_SPECIALS 1
+#elif defined MATHRI_TEST_EXP10
+#define ZERO_KEPT 0
+#define OVF 0x1.344136p5f
+#elif defined MATHRI_TEST_EXPM1
+#define ZERO_KEPT 1
+#define OVF 0x1.62e43p6f
+#define OVF_NEG 0xbf800000u
+#elif defined MATHRI_TEST_EXP2M1
+#define ZERO_KEPT 1
+#define OVF 128.0f
+#define OVF_NEG 0xbf800000u
+#elif defined MATHRI_TEST_EXP10M1
+#define ZERO_KEPT 1
+#define OVF 0x1.344136p5f
+#define OVF_NEG 0xbf800000u
+#elif defined MATHRI_TEST_LOG10
+#define ZERO_KEPT 0
+#define LOG_SPECIALS 1
+#elif defined MATHRI_TEST_LOG1P || defined MATHRI_TEST_LOG2P1 || defined MATHRI_TEST_LOG10P1
+#define ZERO_KEPT 1
+#define LOG1P_SPECIALS 1
 #else
 #define ZERO_KEPT 1
+#endif
+
+#ifndef OVF_NEG
+#define OVF_NEG 0u
 #endif
 
 static float f_of(uint32_t u) { float f; memcpy(&f, &u, 4); return f; }
@@ -133,7 +164,7 @@ static void *run(void *arg) {
     j->n++;
 #ifdef OVF
     if (!isfinite(x)) {
-      uint32_t want = isnan(x) ? 0 : (x > 0 ? 0x7f800000u : 0);
+      uint32_t want = isnan(x) ? 0 : (x > 0 ? 0x7f800000u : OVF_NEG);
       if (isnan(x) ? !isnan(y) : u_of(y) != want) j->special++;
       continue;
     }
@@ -160,6 +191,10 @@ static void *run(void *arg) {
 #elif defined ATANH_SPECIALS
     if (!(fabsf(x) <= 1)) { if (!isnan(y)) j->special++; continue; }
     if (fabsf(x) == 1) { if (u_of(y) != (x > 0 ? 0x7f800000u : 0xff800000u)) j->special++; continue; }
+#elif defined LOG1P_SPECIALS
+    if (!(x >= -1)) { if (!isnan(y)) j->special++; continue; }
+    if (x == -1) { if (u_of(y) != 0xff800000u) j->special++; continue; }
+    if (isinf(x)) { if (u_of(y) != 0x7f800000u) j->special++; continue; }
 #else
     if (!isfinite(x)) { if (!isnan(y)) j->special++; continue; }
 #endif

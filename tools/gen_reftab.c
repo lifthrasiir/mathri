@@ -8,7 +8,8 @@
  * the approximation of tests/reftab.h.  Stops if more than 2^20 words are exceptions (the
  * approximation is off), if the function's rule of exact values names an inexact one, if f(x) or the
  * approximation is NaN, if RN is -0 (except for tanpi, whose
- * zeros the harness checks apart), or if the bits of 2/pi in tests/reftab.h are wrong.
+ * zeros the harness checks apart, and for a negative x of a function marked zsign), if a zero RN of
+ * such a function has not the sign of x, or if the bits of 2/pi in tests/reftab.h are wrong.
  */
 #include <mpfr.h>
 #include <pthread.h>
@@ -22,6 +23,8 @@ static const struct { const char *func; mpfr_fn ref; } refs[] = {
     {"asinf", mpfr_asin},   {"acosf", mpfr_acos},   {"sinhf", mpfr_sinh},   {"coshf", mpfr_cosh},
     {"tanhf", mpfr_tanh},   {"asinhf", mpfr_asinh}, {"acoshf", mpfr_acosh}, {"atanhf", mpfr_atanh},
     {"sinpif", mpfr_sinpi}, {"cospif", mpfr_cospi}, {"tanpif", mpfr_tanpi},
+    {"exp10f", mpfr_exp10}, {"expm1f", mpfr_expm1}, {"exp2m1f", mpfr_exp2m1}, {"exp10m1f", mpfr_exp10m1},
+    {"log10f", mpfr_log10}, {"log1pf", mpfr_log1p}, {"log2p1f", mpfr_log2p1}, {"log10p1f", mpfr_log10p1},
 };
 
 #define MAXEXC (1u << 20)
@@ -65,7 +68,11 @@ static void *run(void *arg) {
     inex = mpfr_subnormalize(y, inex, MPFR_RNDN);
     float rn = mpfr_get_flt(y, MPFR_RNDN), A = S.approx(xf);
     if (mpfr_nan_p(y) || isnan(A)) { stop("NaN", w, 0); break; }
-    if (rn == 0 && signbit(rn) && strcmp(S.func, "tanpif")) { stop("-0", w, 0); break; }
+    if (rn == 0 && signbit(rn) && strcmp(S.func, "tanpif") && !(S.zsign && signbit(xf))) {
+      stop("-0", w, 0);
+      break;
+    }
+    if (rn == 0 && S.zsign && !signbit(rn) != !signbit(xf)) { stop("the zero has not the sign of x", w, 0); break; }
     int s = inex > 0 ? -1 : inex < 0 ? 1 : 0;
     int64_t d = reftab_ord(rn) - reftab_ord(A);
     if (id == 0 && (i & 0x3ffffff) == 0) {

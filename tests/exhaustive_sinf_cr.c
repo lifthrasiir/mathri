@@ -13,7 +13,11 @@
  * (tanh); with -DMATHRI_TEST_ASINH, for asinh, where ±inf give ±inf; with -DMATHRI_TEST_ACOSH, for
  * acosh, where every input below 1 (-inf included) gives NaN and +inf gives +inf, with no clause on
  * ±0; with -DMATHRI_TEST_ATANH, for atanh, where every input outside [-1, 1] gives NaN and ±1 give
- * ±inf.  With -DLANES=L, the same of the SPMD FN_xL (tests/lanes32.h).
+ * ±inf; with -DMATHRI_TEST_EXP10, as for exp; with -DMATHRI_TEST_EXPM1 (EXP2M1, EXP10M1), for expm1
+ * (exp2m1, exp10m1), where +inf gives +inf, -inf gives -1 and ±0 come back; with -DMATHRI_TEST_LOG10, as
+ * for log; with -DMATHRI_TEST_LOG1P (LOG2P1, LOG10P1), for log1p (log2p1, log10p1), where every input
+ * below -1 (-inf included) gives NaN, -1 gives -inf, +inf gives +inf and ±0 come back.  With
+ * -DLANES=L, the same of the SPMD FN_xL (tests/lanes32.h).
  *
  * The correctly rounded values are those of the function's table (tests/reftab.h,
  * -DREFTAB=\"sinf\" and so on, in the directory $MATHRI_REFTAB), made with MPFR.
@@ -90,8 +94,25 @@ static reftab tab;
 #elif defined MATHRI_TEST_ATANH
 #define ZERO_KEPT 1
 #define ATANH_SPECIALS 1
+#elif defined MATHRI_TEST_EXP10
+#define ZERO_KEPT 0
+#define EXP_SPECIALS 1
+#elif defined MATHRI_TEST_EXPM1 || defined MATHRI_TEST_EXP2M1 || defined MATHRI_TEST_EXP10M1
+#define ZERO_KEPT 1
+#define EXP_SPECIALS 1
+#define EXP_NEG 0xbf800000u
+#elif defined MATHRI_TEST_LOG10
+#define ZERO_KEPT 0
+#define LOG_SPECIALS 1
+#elif defined MATHRI_TEST_LOG1P || defined MATHRI_TEST_LOG2P1 || defined MATHRI_TEST_LOG10P1
+#define ZERO_KEPT 1
+#define LOG1P_SPECIALS 1
 #else
 #define ZERO_KEPT 1
+#endif
+
+#ifndef EXP_NEG
+#define EXP_NEG 0u
 #endif
 
 static float f_of(uint32_t u) { float f; memcpy(&f, &u, 4); return f; }
@@ -113,7 +134,7 @@ static void *run(void *arg) {
     j->n++;
 #ifdef EXP_SPECIALS
     if (!isfinite(xf)) {
-      uint32_t want = isnan(xf) ? 0 : (xf > 0 ? 0x7f800000u : 0);
+      uint32_t want = isnan(xf) ? 0 : (xf > 0 ? 0x7f800000u : EXP_NEG);
       if (isnan(xf) ? !isnan(yf) : u_of(yf) != want) j->special++;
       continue;
     }
@@ -139,6 +160,10 @@ static void *run(void *arg) {
 #elif defined ATANH_SPECIALS
     if (!(fabsf(xf) <= 1)) { if (!isnan(yf)) j->special++; continue; }
     if (fabsf(xf) == 1) { if (u_of(yf) != (xf > 0 ? 0x7f800000u : 0xff800000u)) j->special++; continue; }
+#elif defined LOG1P_SPECIALS
+    if (!(xf >= -1)) { if (!isnan(yf)) j->special++; continue; }
+    if (xf == -1) { if (u_of(yf) != 0xff800000u) j->special++; continue; }
+    if (isinf(xf)) { if (u_of(yf) != 0x7f800000u) j->special++; continue; }
 #else
     if (!isfinite(xf)) { if (!isnan(yf)) j->special++; continue; }
 #endif

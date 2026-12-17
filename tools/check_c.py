@@ -65,7 +65,9 @@ TEST_DEF = [('mathri_cosf', '-DMATHRI_TEST_COS'), ('mathri_tanf', '-DMATHRI_TEST
             ('mathri_coshf', '-DMATHRI_TEST_COSH'), ('mathri_tanhf', '-DMATHRI_TEST_TANH'),
             ('mathri_asinhf', '-DMATHRI_TEST_ASINH'), ('mathri_acoshf', '-DMATHRI_TEST_ACOSH'),
             ('mathri_atanhf', '-DMATHRI_TEST_ATANH'), ('mathri_sinpif', '-DMATHRI_TEST_SINPI'),
-            ('mathri_cospif', '-DMATHRI_TEST_COSPI'), ('mathri_tanpif', '-DMATHRI_TEST_TANPI')]
+            ('mathri_cospif', '-DMATHRI_TEST_COSPI'), ('mathri_tanpif', '-DMATHRI_TEST_TANPI'),
+            *((f'mathri_{f}f', f'-DMATHRI_TEST_{f.upper()}') for f in
+              ('exp10', 'expm1', 'exp2m1', 'exp10m1', 'log10', 'log1p', 'log2p1', 'log10p1'))]
 PIF = re.compile(r'mathri_(sin|cos|tan)pif_')
 
 

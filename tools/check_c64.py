@@ -6,7 +6,10 @@ tests/random_pi64.c; its exp2 and exp for mathri_exp2_* and mathri_exp_*, by
 tests/random_exp2_64.c; its log2 and log for mathri_log2_* and mathri_log_*, by
 tests/random_log2_64.c; its atan, asin and acos for mathri_atan_*, mathri_asin_* and
 mathri_acos_*, by tests/random_atan64.c; sinh, cosh, tanh, asinh, acosh and atanh for
-mathri_sinh_* … mathri_atanh_*, by tests/random_hyp64.c), its SPMD versions
+mathri_sinh_* … mathri_atanh_*, by tests/random_hyp64.c; exp10, expm1, exp2m1, exp10m1, log10,
+log1p, log2p1 and log10p1 by tests/random_cm64.c, with CORE-MATH's correctly rounded function as the
+reference (CORE_MATH: a CORE-MATH checkout, default ../core-math) and MPFR deciding where the two
+differ), its SPMD versions
 against it, the rounding-mode guard, the exception flags against C's Annex F on sampled inputs
 (tests/flags_sample.c), and the differential test of the printer; every public name
 against the program it runs (tests/exports.c, both formats); the functions of two binary64 arguments
@@ -20,7 +23,8 @@ With SIN_WC naming CORE-MATH's src/binary64/sin/sin.wc (COS_WC its cos/cos.wc, T
 the correctly rounded functions are also run on its hard-to-round inputs (SINPI_WC, COSPI_WC and
 TANPI_WC: sinpi/sinpi.wc, cospi/cospi.wc and tanpi/tanpi.wc, for mathri_{sin,cos,tan}pi_cr; EXP2_WC:
 exp2/exp2.wc, for mathri_exp2_cr; EXP_WC: exp/exp.wc, for mathri_exp_cr; LOG2_WC: log2/log2.wc,
-for mathri_log2_cr; LOG_WC: log/log.wc, for mathri_log_cr).
+for mathri_log2_cr; LOG_WC: log/log.wc, for mathri_log_cr; EXP10_WC … LOG10P1_WC likewise, which
+default to the files of $CORE_MATH).
 With NOFMA=1 (default OUTDIR build/c-nofma), as for a target without FMA, and with LEAN=0, without
 Lean: see tools/check_c.py.
 A function whose C, test sources, inputs and compiler have not changed since it passed is not
@@ -42,7 +46,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from checklib import Check, check2, fail, file_hash, flag_defs, rows2, say  # noqa: E402
+from checklib import ROOT, Check, check2, fail, file_hash, flag_defs, rows2, run, say  # noqa: E402
 
 LAYERS = [('mathri', None), ('mathri_ref', '-DMATHRI_VEC_REFERENCE'),
           ('mathri_nb', '-DMATHRI_VEC_NO_BUILTINS'), ('mathri_fb', '-DMATHRI_VEC_FALLBACK')]
@@ -53,22 +57,44 @@ ATAN = ('mathri_atan_', 'mathri_asin_', 'mathri_acos_')
 # which their names start with.
 HYP = ('sinh', 'cosh', 'tanh', 'asinh', 'acosh', 'atanh')
 POSIX = '-D_POSIX_C_SOURCE=200809L'
+# The families checked by tests/random_cm64.c against CORE-MATH's correctly rounded function
+# (cr_<f>, src/binary64/<f>/<f>.c of $CORE_MATH, default ../core-math), MPFR deciding where they differ.
+CM = ('exp10', 'expm1', 'exp2m1', 'exp10m1', 'log10', 'log1p', 'log2p1', 'log10p1')
+
+
+def cm_of(name):
+    """The CORE-MATH function of a family of CM, or None."""
+    return next((f for f in CM if name.startswith(f'mathri_{f}_')), None)
+
+
+def core_math():
+    d = Path(os.environ.get('CORE_MATH') or ROOT.parent / 'core-math')
+    if not (d / 'src' / 'binary64').is_dir():
+        fail(f'no CORE-MATH checkout in {d}: set CORE_MATH to one')
+    return d
 # The file of hard-to-round inputs of a function: the first matching prefix.
 WC = [('mathri_sinpi_', 'SINPI_WC'), ('mathri_cospi_', 'COSPI_WC'), ('mathri_tanpi_', 'TANPI_WC'),
       ('mathri_exp2_', 'EXP2_WC'), ('mathri_exp_', 'EXP_WC'), ('mathri_log2_', 'LOG2_WC'),
       ('mathri_log_', 'LOG_WC'), ('mathri_atan_', 'ATAN_WC'),
       ('mathri_asin_', 'ASIN_WC'), ('mathri_acos_', 'ACOS_WC'),
-      *((f'mathri_{h}_', f'{h.upper()}_WC') for h in HYP), ('mathri_cos', 'COS_WC'),
+      *((f'mathri_{h}_', f'{h.upper()}_WC') for h in HYP),
+      *((f'mathri_{f}_', f'{f.upper()}_WC') for f in CM), ('mathri_cos', 'COS_WC'),
       ('mathri_tan', 'TAN_WC'), ('', 'SIN_WC')]
 
 
 def wc_of(name):
-    """The file of hard-to-round inputs given for the function, or None."""
-    return os.environ.get(next(v for pre, v in WC if name.startswith(pre))) or None
+    """The file of hard-to-round inputs given for the function, or None; for a family of CM, by
+    default CORE-MATH's."""
+    wc = os.environ.get(next(v for pre, v in WC if name.startswith(pre)))
+    if not wc and (f := cm_of(name)):
+        wc = core_math() / 'src' / 'binary64' / f / f'{f}.wc'
+    return wc or None
 
 
 def random_test(name):
     """The source of the function's random test."""
+    if cm_of(name):
+        return 'random_cm64.c'
     if PI.match(name):
         return 'random_pi64.c'
     if name.startswith(('mathri_exp2_', 'mathri_exp_')):
@@ -84,6 +110,8 @@ def random_test(name):
 
 def test_defs(name):
     """(-D flags of the random test, -D flags of the hard-case test)."""
+    if f := cm_of(name):
+        return [f'-DMATHRI_TEST_{f.upper()}'], [f'-DMATHRI_TEST_{f.upper()}']
     if mt := PI.match(name):
         return [f'-DKIND={["sin", "cos", "tan"].index(mt.group(1))}'], \
             [f'-DMATHRI_TEST_{mt.group(1).upper()}PI']
@@ -128,8 +156,19 @@ def main():
         """The key of a function's checks: it covers its random test and its file of hard cases."""
         wc = wc_of(name)
         hard = file_hash(wc) if p in ('cr', 'in') and wc else ''
+        cm = file_hash(cm_src(f)) if (f := cm_of(name)) else ''
         return c.key(common_c, name,
-                     f'{name} {p} {req} {n} {file_hash("tests/" + random_test(name))} {hard}')
+                     f'{name} {p} {req} {n} {file_hash("tests/" + random_test(name))} {hard} {cm}')
+
+    def cm_src(f):
+        return core_math() / 'src' / 'binary64' / f / f'{f}.c'
+
+    def cm_obj(f):
+        """CORE-MATH's cr_<f>, compiled with its own flags (every rounding mode)."""
+        o = c.o(f'cm_{f}.o')
+        run(c.cc, '-O2', '-std=gnu11', '-frounding-math', '-ffp-contract=off', '-w', '-c', cm_src(f),
+            '-o', o)
+        return o
 
     rows = [r for r in c.manifest('manifest64.txt', 3) if r[2] != ('fma' if c.nofma else 'nofma')]
     only = os.environ.get('ONLY')
@@ -158,8 +197,9 @@ def main():
         rdef, hdef = test_defs(name)
         ival = ['-DMATHRI_TEST_IN'] if p == 'in' else []
         ival += ['-DMATHRI_TEST_DIR', '-frounding-math'] if dirm(name, p) else []
+        cm = [f'-DCM_F=cr_{f}', cm_obj(f)] if (f := cm_of(name)) else []
         c.link(f'random_{name}', POSIX, f'-DFN={c.impl(name)}', rdef, ival, c.inc, c.mpfr_inc,
-               f'tests/{random_test(name)}', mathri_o, c.mpfr_lib, '-lpthread')
+               f'tests/{random_test(name)}', cm, mathri_o, c.mpfr_lib, '-lpthread')
         c.run_exe(f'random_{name}', p, n, c.ncpu)
         wc = wc_of(name)
         if p in ('cr', 'in') and wc:

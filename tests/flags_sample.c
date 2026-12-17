@@ -9,12 +9,13 @@
  * infinity elsewhere; underflow where the result is below the least normal and inexact. A tiny
  * nonzero result is inexact but for hypot (-DHYPOT), where it is checked exactly, and exp2 (-DEXP2),
  * exact at the integers; a zero result
- * from finite arguments whose first is not zero is an underflow with -DZERO_UF (exp and exp2, whose
- * zero is below the least subnormal; atan2(y, x), whose y/x is). Inexact is not checked, and
+ * from finite arguments whose first is not zero is an underflow with -DZERO_UF (exp, exp2 and exp10,
+ * whose zero is below the least subnormal; log10p1 of the least subnormals; atan2(y, x), whose y/x
+ * is). Inexact is not checked, and
  * neither are signaling NaNs.
  *
  * POLE: 0 none, 1 at +-0 (log), 2 at +-1 (atanh), 3 at the odd multiples of 1/2 (tanpi), 4 at
- * (+-0, y) for finite y < 0 (pow, powr; two arguments). A tiny nonzero result of pow and powr
+ * (+-0, y) for finite y < 0 (pow, powr; two arguments), 5 at -1 (log1p). A tiny nonzero result of pow and powr
  * (-DPOW) is exact where x^y computed in binary64 (binary32) or binary80 (binary64) is.
  *
  * With -DINTARG (and -DARGS2) the second argument is a long long (pown): the sampled values are
@@ -115,6 +116,7 @@ static int pole(const T *args) {
   case 1: return a == 0;
   case 2: return a == 1;
   case 3: return a < 0x1p60 && a - floor(a) == 0.5;
+  case 5: return NARG == 1 && args[0] == -1;
   default: return 0;
   }
 }
@@ -249,8 +251,10 @@ int main(int argc, char **argv) {
   add(INFINITY);
   add(NAN);
   add(MAXF);
-  /* thresholds: exp, exp2, sinh, cosh overflow and underflow; tiny inputs */
+  /* thresholds: exp, exp2, exp10, sinh, cosh overflow and underflow; tiny inputs */
 #ifdef F64
+  add(308.25);
+  add(323.6);
   add(709.78);
   add(710.5);
   add(745.2);
@@ -261,6 +265,8 @@ int main(int argc, char **argv) {
   add(0x1p-1000);
   add(0x1p-1020);
 #else
+  add(38.53);
+  add(45.2);
   add(88.8);
   add(89.5);
   add(104);

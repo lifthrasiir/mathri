@@ -38,6 +38,22 @@
 #define MPFR_REF mpfr_cospi
 #elif defined MATHRI_TEST_TANPI
 #define MPFR_REF mpfr_tanpi
+#elif defined MATHRI_TEST_EXP10
+#define MPFR_REF mpfr_exp10
+#elif defined MATHRI_TEST_EXPM1
+#define MPFR_REF mpfr_expm1
+#elif defined MATHRI_TEST_EXP2M1
+#define MPFR_REF mpfr_exp2m1
+#elif defined MATHRI_TEST_EXP10M1
+#define MPFR_REF mpfr_exp10m1
+#elif defined MATHRI_TEST_LOG10
+#define MPFR_REF mpfr_log10
+#elif defined MATHRI_TEST_LOG1P
+#define MPFR_REF mpfr_log1p
+#elif defined MATHRI_TEST_LOG2P1
+#define MPFR_REF mpfr_log2p1
+#elif defined MATHRI_TEST_LOG10P1
+#define MPFR_REF mpfr_log10p1
 #else
 #define MPFR_REF mpfr_sin
 #endif
