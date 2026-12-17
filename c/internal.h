@@ -3471,6 +3471,8 @@ MATHRI_HIDDEN uint64_t mathri_pow_accurate_word(uint64_t p0, uint64_t p1, uint64
 MATHRI_HIDDEN __attribute__((noinline, cold)) uint64_t mathri_pow_accurate(const char *mathri_fn, uint64_t p0, uint64_t p1, uint64_t p2, double p3);
 MATHRI_HIDDEN extern const uint32_t mathri_tab_8e8f91e0[16];
 MATHRI_HIDDEN extern const uint64_t mathri_tab_1bd7cefd[16];
+MATHRI_HIDDEN extern const uint32_t mathri_tab_6627ac1a[1024];
+MATHRI_HIDDEN extern const uint64_t mathri_tab_09f00f22[1024];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_dd1a0119[64];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_c2ac228a[64];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_d0800dfe[32];

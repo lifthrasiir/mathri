@@ -87,6 +87,8 @@ mathri_atanh_p0 0 any
 mathri_atanh_cr cr any
 mathri_exp10_p0 0 any
 mathri_exp10_cr cr any
+mathri_exp2m1_p0 0 any
+mathri_exp2m1_cr cr any
 mathri_exp2_in in any
 mathri_exp_in in any
 mathri_log2_in in any
@@ -107,3 +109,4 @@ mathri_asinh_in in any
 mathri_acosh_in in any
 mathri_atanh_in in any
 mathri_exp10_in in any
+mathri_exp2m1_in in any

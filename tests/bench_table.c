@@ -243,6 +243,9 @@ int main(int argc, char **argv){
   S32(__exp10f); S64(__exp10);
 #elif defined(__GLIBC__)
   S32(exp10f); S64(exp10);
+#if __GLIBC__ > 2 || __GLIBC_MINOR__ >= 40 /* the libm column only: glibc has exp2m1 from 2.40 */
+  S32(exp2m1f); S64(exp2m1);
+#endif
 #endif
   impls(0);
   for(int i=0;i<NA;i++){ fi[i]=fabsf(fi[i]); di[i]=fabs(di[i]); }
