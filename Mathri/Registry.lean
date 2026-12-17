@@ -269,6 +269,11 @@ public import Mathri.Exp10m1.F32.CR.Gen
 public import Mathri.Exp10m1.F64.P0.Gen
 public import Mathri.Exp10m1.F64.CR.Gen
 public import Mathri.Exp10m1.F64.IN.Gen
+public import Mathri.Log10.Promise
+public import Mathri.Log10.F32.P0.Gen
+public import Mathri.Log10.F32.CR.Gen
+public import Mathri.Log10.F64.Inst
+public import Mathri.Log10.F64.IN.Gen
 
 @[expose] public section
 
@@ -501,6 +506,11 @@ def exp10m1f : Fam where
     prog Exp10m1.ofExp10m1fCR Exp10m1.F32.CR.Gen.cr]
   ladderNoFma := [prog Exp10m1.ofExp10m1f Exp10m1.F32.P0.Gen.certified,
     prog Exp10m1.ofExp10m1fCR Exp10m1.F32.CR.Gen.cr]
+
+def log10f : Fam where
+  F := Log10.log10f
+  ladder := [prog Log10.ofLog10f Log10.F32.P0.Gen.certified, prog Log10.ofLog10fCR Log10.F32.CR.Gen.cr]
+  ladderNoFma := [prog Log10.ofLog10f Log10.F32.P0.Gen.noFma, prog Log10.ofLog10fCR Log10.F32.CR.Gen.cr]
 
 def log2f : Fam where
   F := Log2.log2f
@@ -797,6 +807,12 @@ def exp10m1 : Fam where
   ladderNoFma := [prog Exp10m1.ofExp10m1 Exp10m1.F64.P0.Gen.noFma,
     prog Exp10m1.ofExp10m1CR Exp10m1.F64.CR.Gen.crNoFma]
 
+def log10 : Fam where
+  F := Log10.log10
+  ladder := [prog Log10.ofLog10 Log10.F64.Inst.p0, prog Log10.ofLog10CR Log10.F64.Inst.cr]
+  ladderNoFma := [prog Log10.ofLog10 Log10.F64.Inst.p0NoFma,
+    prog Log10.ofLog10CR Log10.F64.Inst.crNoFma]
+
 def log2 : Fam where
   F := Log2.log2
   ladder := [prog Log2.ofLog2 Log2.F64.P26.Gen.p26, prog Log2.ofLog2 Log2.F64.P3.Gen.p3,
@@ -989,7 +1005,8 @@ def fams : List Fam :=
    atan2, sinh, cosh, tanh, asinh, acosh, atanh, pow, pown, powr,
    exp10f, exp10, exp2m1f, exp2m1,
    expm1f, expm1,
-   exp10m1f, exp10m1]
+   exp10m1f, exp10m1,
+   log10f, log10]
 
 /-- An interval version and its program (`mathri_<func>_in`). -/
 structure InFam where
@@ -1051,7 +1068,8 @@ def inFams : List InFam :=
    ⟨Exp2m1.exp2m1In, Exp2m1.ofExp2m1In Exp2m1.F64.IN.Gen.certified Exp2m1.F64.IN.Gen.inNoFma⟩,
    ⟨Expm1.expm1In, Expm1.ofExpm1In Expm1.F64.IN.Gen.certified Expm1.F64.IN.Gen.inNoFma⟩,
    ⟨Exp10m1.exp10m1In,
-     Exp10m1.ofExp10m1In Exp10m1.F64.IN.Gen.certified Exp10m1.F64.IN.Gen.inNoFma⟩]
+     Exp10m1.ofExp10m1In Exp10m1.F64.IN.Gen.certified Exp10m1.F64.IN.Gen.inNoFma⟩,
+   ⟨Log10.log10In, Log10.ofLog10In Log10.F64.IN.Gen.certified Log10.F64.IN.Gen.inNoFma⟩]
 
 /-- The families whose `mathri_<func>_cr` takes the directed rounding modes from a strict interval
 version (`Mathri.Dir32`), in the order of the C. -/
@@ -1150,7 +1168,10 @@ def dirs64 : List Dir64 :=
      fun _ h x hx _ => by rw [Erased.out_mk]; exact h.1 x hx⟩,
    ⟨"exp10m1", .mk fun x => (10 : ℝ) ^ x - 1, fun _ => True, Exp10m1.exp10m1In,
      Exp10m1.ofExp10m1In Exp10m1.F64.IN.Gen.certified Exp10m1.F64.IN.Gen.inNoFma,
-     fun _ h x hx _ => by rw [Erased.out_mk]; exact h.1 x hx⟩]
+     fun _ h x hx _ => by rw [Erased.out_mk]; exact h.1 x hx⟩,
+   ⟨"log10", .mk (Real.logb 10), (0 < ·), Log10.log10In,
+     Log10.ofLog10In Log10.F64.IN.Gen.certified Log10.F64.IN.Gen.inNoFma,
+     fun _ h x hx hd => by rw [Erased.out_mk]; exact h.1 x hx hd⟩]
 
 /-- The binary64 families of two arguments whose `mathri_<func>_cr` takes the directed rounding modes
 from a strict interval version (`Mathri.Dir64Of2`), in the order of the C. -/
@@ -1346,7 +1367,10 @@ def crModes32 : List CRMode32 :=
    ⟨Exp10m1.exp10m1f, .mk Exp10m1.e10m1, fun _ => True,
      Exp10m1.ofExp10m1fCR Exp10m1.F32.CR.Gen.cr, rfl, fun {m} _ x hx _ h0 => by
        rw [Erased.out_mk] at h0 ⊢; exact Exp10m1.F32.CR.Gen.isRound m x hx h0,
-     "Mathri.Exp10m1.F32.CR.Gen.spec"⟩]
+     "Mathri.Exp10m1.F32.CR.Gen.spec"⟩,
+   ⟨Log10.log10f, .mk (Real.logb 10), (0 < ·), Log10.ofLog10fCR Log10.F32.CR.Gen.cr, rfl,
+     fun {m} _ x hx hd _ => by rw [Erased.out_mk]; exact (Log10.F32.CR.Gen.spec m).1 x hx hd,
+     "Mathri.Log10.F32.CR.Gen.spec"⟩]
 
 /-- The SPMD versions' programs (`Rung.spmd`) of entries of `crModes32` that round in every
 mode themselves (`Mathri.CRMode32`, with the SPMD program as `impl`): the SPMD versions are printed
@@ -1413,7 +1437,8 @@ def anyModes32 : List AnyMode32 :=
      "Mathri.Exp2m1.F32.P0.Gen.any",
    Expm1.anyExpm1f Expm1.F32.P0.Gen.certified Expm1.F32.P0.Gen.any "Mathri.Expm1.F32.P0.Gen.any",
    Exp10m1.anyExp10m1f Exp10m1.F32.P0.Gen.certified Exp10m1.F32.P0.Gen.any
-     "Mathri.Exp10m1.F32.P0.Gen.any"]
+     "Mathri.Exp10m1.F32.P0.Gen.any",
+   Log10.anyLog10f Log10.F32.P0.Gen.certified Log10.F32.P0.Gen.any "Mathri.Log10.F32.P0.Gen.any"]
 
 /-- The binary32 programs of two arguments proved in every rounding mode (`Mathri.AnyMode32Of2`):
 printed without the rounding-mode guard. -/
@@ -1457,7 +1482,9 @@ def anyModes32NoFma : List AnyMode32 :=
    Exp10.anyExp10f Exp10.F32.P0.Gen.noFma Exp10.F32.P0.Gen.noFma_any
      "Mathri.Exp10.F32.P0.Gen.noFma_any",
    Expm1.anyExpm1f Expm1.F32.P0.Gen.noFma Expm1.F32.P0.Gen.noFma_any
-     "Mathri.Expm1.F32.P0.Gen.noFma_any"]
+     "Mathri.Expm1.F32.P0.Gen.noFma_any",
+   Log10.anyLog10f Log10.F32.P0.Gen.noFma Log10.F32.P0.Gen.noFma_any
+     "Mathri.Log10.F32.P0.Gen.noFma_any"]
 
 /-- The FMA-free variants of programs of two arguments proved in every rounding mode
 (`Mathri.AnyMode32Of2`): printed without the rounding-mode guard, as `anyModes32NoFma`. -/
