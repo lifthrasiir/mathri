@@ -35,8 +35,8 @@ static inline __attribute__((always_inline, unused)) uint32_t mathri_powf_core_i
       const double v3 = v1 - (v2 - kd9);
       const uint64_t v4 = mathri_bits64(v2);
       const double v10 = mathri_double(mathri_tab_15f6866a[v4 & 63]) * mathri_double(((v4 >> 6) << 52) + UINT64_C(0x3ff0000000000000));
-      const double v11 = v3 * (kd4 + v3 * (kd5 + v3 * (kd6 + v3 * (kd7 + v3 * kd8))));
-      const double v5 = v10 + v10 * v11;
+      const double v11 = v3 * v3;
+      const double v5 = v10 + v10 * (v3 * kd4 + v11 * (kd5 + v3 * kd6 + v11 * (kd7 + v3 * kd8)));
       const uint32_t v6 = p0;
       const double v7 = p1;
       const double v8 = v5;

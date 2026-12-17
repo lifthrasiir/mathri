@@ -418,7 +418,7 @@ private theorem yOne_in {ax : BitVec 32} (hxf : F32.Fin32 (ofW32 ax)) (hx0 : 0 <
   exact F32.enclX_self hxf
 
 /-- **The core of `powf_in` encloses `X^yd`.** -/
-theorem pwMag_inG {W : L2Words} {a1 a2 a3 a4 a5 a6 a7 : ℚ} (hL : L2Inst W a1 a2 a3 a4 a5 a6 a7)
+theorem pwMag_inG {lg : Binary32 → Binary64} (hL : PwLogSpec lg)
     {E : E2Words} {c1 c2 c3 c4 c5 : ℚ} (hE : E2Inst E c1 c2 c3 c4 c5)
     {WL : L64Words} {d1h d1l d2h d2l d3 d4 d5 d6 d7 d8 d9 : ℚ}
     (hI : L64Inst WL d1h d1l d2h d2l d3 d4 d5 d6 d7 d8 d9) {DL : L64AccData}
@@ -429,16 +429,16 @@ theorem pwMag_inG {W : L2Words} {a1 a2 a3 a4 a5 a6 a7 : ℚ} (hL : L2Inst W a1 a
     (hy128 : |val yd| ≤ 2 ^ (128 : ℤ))
     (hnear : 0x1715476 / 2 ^ 56 < |val yd| → 1 / 2 ^ 151 ≤ F32.val (ofW32 ax) ^ val yd →
       F32.val (ofW32 ax) ^ val yd ≤ 2 ^ 128 → PowNear (F32.val (ofW32 ax) ^ val yd)) :
-    InN (pwMag (l2KerF W) E (pwTailIn DL DE) ax yd).toNat (F32.val (ofW32 ax) ^ val yd) := by
-  obtain ⟨htf, hmid, -, -⟩ := pwT_spec hL hxf hx0 hyd hy128
-  obtain ⟨-, hlo, hhi, hcore⟩ := pwCore_spec hL hE hxf hx0 hyd hy128
+    InN (pwMag lg E (pwTailIn DL DE) ax yd).toNat (F32.val (ofW32 ax) ^ val yd) := by
+  obtain ⟨htf, hmid, -, -⟩ := pwT_specG hL hxf hx0 hyd hy128
+  obtain ⟨-, hlo, hhi, hcore⟩ := pwCore_specG hL hE hxf hx0 hyd hy128
   have hXY := rpow_eq_two_rpow hx0 (val yd)
   have hR0 : 0 < F32.val (ofW32 ax) ^ val yd := Real.rpow_pos_of_pos hx0 _
   obtain ⟨hM151f, hM151⟩ := wM151_spec
   obtain ⟨h128f, h128⟩ := w128_spec
   unfold pwMag
   simp only []
-  generalize pwT (l2KerF W) ax yd = t at htf hmid hlo hhi hcore ⊢
+  generalize pwT lg ax yd = t at htf hmid hlo hhi hcore ⊢
   by_cases h1 : t < f64w wM151
   · -- `+0`
     have h1' : val t < -151 := by rw [lt_iff htf hM151f, hM151] at h1; exact h1

@@ -34,7 +34,7 @@ theorem ker_ok : PzOK (fun {Δ} => e2mKIR (Γ := Δ) F32.NoFma.ExpCert.cw) K :=
 
 /-- The faithful fallback. -/
 abbrev magF : BitVec 32 → Binary64 → BitVec 32 :=
-  pwMag (Log2.l2KerF Log2.F32.Inst.W) Exp2.F32.Inst.W pwTailP0
+  pwMag (pwLog Log2.F32.Inst.W) Exp2.F32.Inst.W pwTailP0
 
 theorem bound : PzBound (1 / 2 ^ 24 + 1 / 2 ^ 40) F32.NoFma.ExpCert.ε 9 where
   ρ0 := by positivity
@@ -56,7 +56,7 @@ def powf_p9 : CertifiedPowf where
         pzIR_eval lgN9_ok ker_ok _ (fun x y => powfIR_eval Inst.magP0_ok x y) x y
     rw [h]
     exact pzG_powf lgN9_rel F32.NoFma.ExpCert.ker_ok bound
-      (Mathri.Pow.powf_p0 Log2.F32.Inst.inst Exp2.F32.Inst.inst)
+      (Mathri.Pow.powf_p0 (pwLog_spec Log2.F32.Inst.inst) Exp2.F32.Inst.inst)
 
 def pownf_p9 : CertifiedPownf where
   fn := ⟨"mathri_pownf_p9", pznIR lgN9IR (e2mKIR F32.NoFma.ExpCert.cw) "pownf_nf_slow"
@@ -70,7 +70,7 @@ def pownf_p9 : CertifiedPownf where
         pznIR_eval lgN9_ok ker_ok _ (fun x n => pownfIR_eval Inst.magP0_ok x n) x n
     rw [h]
     exact pznG_pownf lgN9_rel F32.NoFma.ExpCert.ker_ok bound
-      (Mathri.Pow.pownf_p0 Log2.F32.Inst.inst Exp2.F32.Inst.inst)
+      (Mathri.Pow.pownf_p0 (pwLog_spec Log2.F32.Inst.inst) Exp2.F32.Inst.inst)
 
 def powrf_p9 : CertifiedPowrf where
   fn := ⟨"mathri_powrf_p9", pzIR lgN9IR (e2mKIR F32.NoFma.ExpCert.cw) "powrf_nf_slow"
@@ -84,6 +84,6 @@ def powrf_p9 : CertifiedPowrf where
         pzIR_eval lgN9_ok ker_ok _ (fun x y => powrfIR_eval Inst.magP0_ok x y) x y
     rw [h]
     exact pzG_powrf lgN9_rel F32.NoFma.ExpCert.ker_ok bound
-      (Mathri.Pow.powrf_p0 Log2.F32.Inst.inst Exp2.F32.Inst.inst)
+      (Mathri.Pow.powrf_p0 (pwLog_spec Log2.F32.Inst.inst) Exp2.F32.Inst.inst)
 
 end Mathri.Pow.F32.P9.NoFma

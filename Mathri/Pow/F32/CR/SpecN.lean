@@ -72,7 +72,7 @@ private theorem rn32_huge {r : ℝ} (h : 2 ^ (128 : ℤ) ≤ r) : RN32 (ofW32 0x
   · unfold infOf32; rw [ite_eq_right (not_lt.2 h0.le)]; rfl
 
 /-- **The correctly rounded magnitude on `(double)n`**, for finite `X > 0` and `n ≠ 0`. -/
-private theorem pwnMag_cr {W : L2Words} {a1 a2 a3 a4 a5 a6 a7 : ℚ} (hL : L2Inst W a1 a2 a3 a4 a5 a6 a7)
+private theorem pwnMag_cr {lg : Binary32 → Binary64} (hL : PwLogSpec lg)
     {E : E2Words} {c1 c2 c3 c4 c5 : ℚ} (hE : E2Inst E c1 c2 c3 c4 c5)
     {WL : L64Words} {d1h d1l d2h d2l d3 d4 d5 d6 d7 d8 d9 : ℚ}
     (hI : L64Inst WL d1h d1l d2h d2l d3 d4 d5 d6 d7 d8 d9) {DL : L64AccData}
@@ -80,8 +80,8 @@ private theorem pwnMag_cr {W : L2Words} {a1 a2 a3 a4 a5 a6 a7 : ℚ} (hL : L2Ins
     (hDE : A64DataOK DE = true) (hEL : A64LinOK DE = true)
     {ax : BitVec 32} (hxf : F32.Fin32 (ofW32 ax)) (hx0 : 0 < F32.val (ofW32 ax))
     {n : BitVec 64} (hn : n ≠ 0) :
-    (pwMag (l2KerF W) E (pwTailCR DL DE) ax (cvt64F n)).toNat < 2 ^ 31 ∧
-      RN32 (ofW32 (pwMag (l2KerF W) E (pwTailCR DL DE) ax (cvt64F n)))
+    (pwMag lg E (pwTailCR DL DE) ax (cvt64F n)).toNat < 2 ^ 31 ∧
+      RN32 (ofW32 (pwMag lg E (pwTailCR DL DE) ax (cvt64F n)))
         (F32.val (ofW32 ax) ^ n.toInt) := by
   obtain ⟨hcf, hcv⟩ := cvt64_spec n
   obtain ⟨hb1, hb2, hY63⟩ := cvt_big n
@@ -106,18 +106,18 @@ private theorem pwnMag_cr {W : L2Words} {a1 a2 a3 a4 a5 a6 a7 : ℚ} (hL : L2Ins
     have := pwMag_crG hL hE hI hDL hLL hDE hEL hxf hx0 hcf (le_trans (by norm_num) hYa) hy128
       (fun _ _ => by rw [hx1, Real.one_rpow]; exact powFar_one (by norm_num) (by norm_num))
     rwa [hx1, Real.one_rpow, ← one_zpow (α := ℝ) n.toInt, ← hx1] at this
-  rcases pwMag_big hL E (pwTailCR DL DE) hxf hx0 hx1 hn53 with ⟨hm, hr⟩ | ⟨hm, hr⟩
+  rcases pwMag_bigG hL E (pwTailCR DL DE) hxf hx0 hx1 hn53 with ⟨hm, hr⟩ | ⟨hm, hr⟩
   · rw [hm]; exact ⟨by norm_num, rn32_tiny (zpow_pos hx0 _) hr⟩
   · rw [hm]; exact ⟨by norm_num, rn32_huge hr⟩
 
 /-- **`pownf` correctly rounded** (axioms `Mathri.TMD.powf_tmd` and `Mathri.TMD.pownf_tmd`). -/
-theorem pownf_cr {W : L2Words} {a1 a2 a3 a4 a5 a6 a7 : ℚ} (hL : L2Inst W a1 a2 a3 a4 a5 a6 a7)
+theorem pownf_cr {lg : Binary32 → Binary64} (hL : PwLogSpec lg)
     {E : E2Words} {c1 c2 c3 c4 c5 : ℚ} (hE : E2Inst E c1 c2 c3 c4 c5)
     {WL : L64Words} {d1h d1l d2h d2l d3 d4 d5 d6 d7 d8 d9 : ℚ}
     (hI : L64Inst WL d1h d1l d2h d2l d3 d4 d5 d6 d7 d8 d9) {DL : L64AccData}
     (hDL : L64AccOK WL DL = true) (hLL : L64LinOK DL = true) {DE : A64Data}
     (hDE : A64DataOK DE = true) (hEL : A64LinOK DE = true) :
-    PownSpec32CR (pownfG (pwMag (l2KerF W) E (pwTailCR DL DE))) := by
+    PownSpec32CR (pownfG (pwMag lg E (pwTailCR DL DE))) := by
   refine ⟨fun x n hxf hx0 => ?_, pownfG_ends _⟩
   refine (pownfG_dom _ (fun z r => r ≠ 0 ∧ RN32 z r) ⟨one_ne_zero, rn32_one⟩
     (fun m r hm h => ⟨neg_ne_zero.2 h.1, rn32_neg hm h.1 h.2⟩)

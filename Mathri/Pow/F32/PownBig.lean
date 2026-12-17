@@ -157,21 +157,20 @@ namespace Mathri.Pow
 open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 open Mathri.Exp2 (E2Words)
 
-/-- **The core on `|n| ≥ 2^53`**, for `|x| ≠ 1`, with any tail: `+0` where `|x|^n < 2^-150`, `+∞`
-where `|x|^n ≥ 2^128`. -/
-theorem pwMag_big {W : Mathri.Log2.L2Words} {a1 a2 a3 a4 a5 a6 a7 : ℚ}
-    (hL : Mathri.Log2.L2Inst W a1 a2 a3 a4 a5 a6 a7) (E : E2Words)
+/-- **The core on `|n| ≥ 2^53`**, for `|x| ≠ 1`, with any `log2` kernel meeting `PwLogSpec` and any
+tail: `+0` where `|x|^n < 2^-150`, `+∞` where `|x|^n ≥ 2^128`. -/
+theorem pwMag_bigG {lg : Binary32 → Binary64} (hL : PwLogSpec lg) (E : E2Words)
     (tl : Binary64 → Binary64 → BitVec 32 → BitVec 32) {ax : BitVec 32}
     (hxf : F32.Fin32 (ofW32 ax)) (hx0 : 0 < F32.val (ofW32 ax)) (hx1 : F32.val (ofW32 ax) ≠ 1)
     {n : BitVec 64} (hn : 2 ^ 53 ≤ |(n.toInt : ℝ)|) :
-    (pwMag (Mathri.Log2.l2KerF W) E tl ax (cvt64F n) = 0#32 ∧
+    (pwMag lg E tl ax (cvt64F n) = 0#32 ∧
         F32.val (ofW32 ax) ^ n.toInt < 2 ^ (-150 : ℤ)) ∨
-      (pwMag (Mathri.Log2.l2KerF W) E tl ax (cvt64F n) = 0x7f800000#32 ∧
+      (pwMag lg E tl ax (cvt64F n) = 0x7f800000#32 ∧
         2 ^ (128 : ℤ) ≤ F32.val (ofW32 ax) ^ n.toInt) := by
   obtain ⟨hcf, -⟩ := cvt64_spec n
   obtain ⟨hY1, hY2, hY63⟩ := cvt_big n
   have hy : |val (cvt64F n)| ≤ 2 ^ (128 : ℤ) := hY63.trans (by norm_num)
-  obtain ⟨htf, hmid, hlo, hhi⟩ := pwT_spec hL hxf hx0 hcf hy
+  obtain ⟨htf, hmid, hlo, hhi⟩ := pwT_specG hL hxf hx0 hcf hy
   have hℓ := logb_far hxf hx0 hx1
   obtain ⟨hbig, hneg, hpos⟩ := big_sign hn hY1 hY2 hℓ
   have hXn : F32.val (ofW32 ax) ^ n.toInt = (2 : ℝ) ^ ((n.toInt : ℝ) * Real.logb 2 (F32.val (ofW32 ax))) := by
@@ -181,7 +180,7 @@ theorem pwMag_big {W : Mathri.Log2.L2Words} {a1 a2 a3 a4 a5 a6 a7 : ℚ}
   obtain ⟨h128f, h128⟩ := w128_spec
   unfold pwMag
   simp only []
-  generalize pwT (Mathri.Log2.l2KerF W) ax (cvt64F n) = t at htf hmid hlo hhi ⊢
+  generalize pwT lg ax (cvt64F n) = t at htf hmid hlo hhi ⊢
   generalize val (cvt64F n) * Real.logb 2 (F32.val (ofW32 ax)) = Yℓ at hmid hlo hhi hbig hneg hpos
   generalize (n.toInt : ℝ) * Real.logb 2 (F32.val (ofW32 ax)) = nℓ at hneg hpos ⊢
   by_cases h1 : t < f64w wM151

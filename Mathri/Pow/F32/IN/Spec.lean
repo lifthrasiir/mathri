@@ -72,7 +72,7 @@ theorem powf_near {x y : Binary32} (hx : F32.Fin32 x) (h0 : 0 < F32.val x) (hy :
   · exact .inr (tiny_far (by unfold powR; exact Real.rpow_pos_of_pos h0 _) h1)
 
 /-- The magnitude on the binary64 of a finite binary32 `y ≠ 0`. -/
-private theorem pwMag_in {W : L2Words} {a1 a2 a3 a4 a5 a6 a7 : ℚ} (hL : L2Inst W a1 a2 a3 a4 a5 a6 a7)
+private theorem pwMag_in {lg : Binary32 → Binary64} (hL : PwLogSpec lg)
     {E : E2Words} {c1 c2 c3 c4 c5 : ℚ} (hE : E2Inst E c1 c2 c3 c4 c5)
     {WL : L64Words} {d1h d1l d2h d2l d3 d4 d5 d6 d7 d8 d9 : ℚ}
     (hI : L64Inst WL d1h d1l d2h d2l d3 d4 d5 d6 d7 d8 d9) {DL : L64AccData}
@@ -80,7 +80,7 @@ private theorem pwMag_in {W : L2Words} {a1 a2 a3 a4 a5 a6 a7 : ℚ} (hL : L2Inst
     (hDE : A64DataOK DE = true) (hEL : A64LinOK DE = true)
     {ax : BitVec 32} (hxf : F32.Fin32 (ofW32 ax)) (hx0 : 0 < F32.val (ofW32 ax))
     {y : Binary32} (hyf : F32.Fin32 y) (hy0 : F32.val y ≠ 0) :
-    InN (pwMag (l2KerF W) E (pwTailIn DL DE) ax (extF y)).toNat (F32.val (ofW32 ax) ^ F32.val y) := by
+    InN (pwMag lg E (pwTailIn DL DE) ax (extF y)).toNat (F32.val (ofW32 ax) ^ F32.val y) := by
   obtain ⟨hyd, hydv⟩ := ext_spec hyf
   have := pwMag_inG hL hE hI hDL hLL hDE hEL hxf hx0 hyd (by rw [hydv]; exact abs_ge_149 hyf hy0)
     (by rw [hydv]; exact abs_le_128 hyf)
@@ -88,26 +88,26 @@ private theorem pwMag_in {W : L2Words} {a1 a2 a3 a4 a5 a6 a7 : ℚ} (hL : L2Inst
   rwa [hydv] at this
 
 /-- **`powf_in` encloses `x^y` strictly** (axiom `Mathri.TMD.powf_in_tmd`). -/
-theorem powf_in {W : L2Words} {a1 a2 a3 a4 a5 a6 a7 : ℚ} (hL : L2Inst W a1 a2 a3 a4 a5 a6 a7)
+theorem powf_in {lg : Binary32 → Binary64} (hL : PwLogSpec lg)
     {E : E2Words} {c1 c2 c3 c4 c5 : ℚ} (hE : E2Inst E c1 c2 c3 c4 c5)
     {WL : L64Words} {d1h d1l d2h d2l d3 d4 d5 d6 d7 d8 d9 : ℚ}
     (hI : L64Inst WL d1h d1l d2h d2l d3 d4 d5 d6 d7 d8 d9) {DL : L64AccData}
     (hDL : L64AccOK WL DL = true) (hLL : L64LinOK DL = true) {DE : A64Data}
     (hDE : A64DataOK DE = true) (hEL : A64LinOK DE = true) :
-    PowSpec32In (fun x y => ((powfGI (pwMag (l2KerF W) E (pwTailIn DL DE)) x y).1,
-      (powfGI (pwMag (l2KerF W) E (pwTailIn DL DE)) x y).2.1)) :=
+    PowSpec32In (fun x y => ((powfGI (pwMag lg E (pwTailIn DL DE)) x y).1,
+      (powfGI (pwMag lg E (pwTailIn DL DE)) x y).2.1)) :=
   ⟨fun _ _ hd => powfGI_dom _ (fun _ _ h1 h2 h3 h4 => pwMag_in hL hE hI hDL hLL hDE hEL h1 h2 h3 h4) hd,
     (powfGI_ends _).1, (powfGI_ends _).2⟩
 
 /-- **`powrf_in` encloses `x^y` strictly** (axiom `Mathri.TMD.powf_in_tmd`). -/
-theorem powrf_in {W : L2Words} {a1 a2 a3 a4 a5 a6 a7 : ℚ} (hL : L2Inst W a1 a2 a3 a4 a5 a6 a7)
+theorem powrf_in {lg : Binary32 → Binary64} (hL : PwLogSpec lg)
     {E : E2Words} {c1 c2 c3 c4 c5 : ℚ} (hE : E2Inst E c1 c2 c3 c4 c5)
     {WL : L64Words} {d1h d1l d2h d2l d3 d4 d5 d6 d7 d8 d9 : ℚ}
     (hI : L64Inst WL d1h d1l d2h d2l d3 d4 d5 d6 d7 d8 d9) {DL : L64AccData}
     (hDL : L64AccOK WL DL = true) (hLL : L64LinOK DL = true) {DE : A64Data}
     (hDE : A64DataOK DE = true) (hEL : A64LinOK DE = true) :
-    PowrSpec32In (fun x y => ((powrfGI (pwMag (l2KerF W) E (pwTailIn DL DE)) x y).1,
-      (powrfGI (pwMag (l2KerF W) E (pwTailIn DL DE)) x y).2.1)) :=
+    PowrSpec32In (fun x y => ((powrfGI (pwMag lg E (pwTailIn DL DE)) x y).1,
+      (powrfGI (pwMag lg E (pwTailIn DL DE)) x y).2.1)) :=
   ⟨fun _ _ hd => powrfGI_dom _ (fun _ _ h1 h2 h3 h4 => pwMag_in hL hE hI hDL hLL hDE hEL h1 h2 h3 h4) hd,
     (powrfGI_ends _).1, (powrfGI_ends _).2⟩
 
@@ -145,7 +145,7 @@ private theorem pown_near {ax : BitVec 32} (hxf : F32.Fin32 (ofW32 ax)) (hx0 : 0
     exact .inr (Mathri.TMD.pownf_in_tmd _ n hxf hx0 (not_lt.1 hs) hv1 hv2)
 
 /-- **The enclosing magnitude on `(double)n`**, for finite `X > 0` and `n ≠ 0`. -/
-private theorem pwnMag_in {W : L2Words} {a1 a2 a3 a4 a5 a6 a7 : ℚ} (hL : L2Inst W a1 a2 a3 a4 a5 a6 a7)
+private theorem pwnMag_in {lg : Binary32 → Binary64} (hL : PwLogSpec lg)
     {E : E2Words} {c1 c2 c3 c4 c5 : ℚ} (hE : E2Inst E c1 c2 c3 c4 c5)
     {WL : L64Words} {d1h d1l d2h d2l d3 d4 d5 d6 d7 d8 d9 : ℚ}
     (hI : L64Inst WL d1h d1l d2h d2l d3 d4 d5 d6 d7 d8 d9) {DL : L64AccData}
@@ -153,7 +153,7 @@ private theorem pwnMag_in {W : L2Words} {a1 a2 a3 a4 a5 a6 a7 : ℚ} (hL : L2Ins
     (hDE : A64DataOK DE = true) (hEL : A64LinOK DE = true)
     {ax : BitVec 32} (hxf : F32.Fin32 (ofW32 ax)) (hx0 : 0 < F32.val (ofW32 ax))
     {n : BitVec 64} (hn : n ≠ 0) :
-    InN (pwMag (l2KerF W) E (pwTailIn DL DE) ax (cvt64F n)).toNat (F32.val (ofW32 ax) ^ n.toInt) := by
+    InN (pwMag lg E (pwTailIn DL DE) ax (cvt64F n)).toNat (F32.val (ofW32 ax) ^ n.toInt) := by
   obtain ⟨hcf, hcv⟩ := cvt64_spec n
   obtain ⟨hb1, hb2, hY63⟩ := cvt_big n
   have hy128 : |val (cvt64F n)| ≤ 2 ^ (128 : ℤ) := hY63.trans (by norm_num)
@@ -177,20 +177,20 @@ private theorem pwnMag_in {W : L2Words} {a1 a2 a3 a4 a5 a6 a7 : ℚ} (hL : L2Ins
     have := pwMag_inG hL hE hI hDL hLL hDE hEL hxf hx0 hcf (le_trans (by norm_num) hYa) hy128
       (fun _ _ _ => by rw [hx1, Real.one_rpow]; exact one_near)
     rwa [hx1, Real.one_rpow, ← one_zpow (α := ℝ) n.toInt, ← hx1] at this
-  rcases pwMag_big hL E (pwTailIn DL DE) hxf hx0 hx1 hn53 with ⟨hm, hr⟩ | ⟨hm, hr⟩
+  rcases pwMag_bigG hL E (pwTailIn DL DE) hxf hx0 hx1 hn53 with ⟨hm, hr⟩ | ⟨hm, hr⟩
   · rw [hm]; exact in_zero (zpow_pos hx0 _) (lt_of_lt_of_le hr (by norm_num))
   · rw [hm]; exact in_inf (lt_of_lt_of_le (by norm_num) hr)
 
 /-- **`pownf_in` encloses `x^n` strictly** (axioms `Mathri.TMD.powf_in_tmd` and
 `Mathri.TMD.pownf_in_tmd`). -/
-theorem pownf_in {W : L2Words} {a1 a2 a3 a4 a5 a6 a7 : ℚ} (hL : L2Inst W a1 a2 a3 a4 a5 a6 a7)
+theorem pownf_in {lg : Binary32 → Binary64} (hL : PwLogSpec lg)
     {E : E2Words} {c1 c2 c3 c4 c5 : ℚ} (hE : E2Inst E c1 c2 c3 c4 c5)
     {WL : L64Words} {d1h d1l d2h d2l d3 d4 d5 d6 d7 d8 d9 : ℚ}
     (hI : L64Inst WL d1h d1l d2h d2l d3 d4 d5 d6 d7 d8 d9) {DL : L64AccData}
     (hDL : L64AccOK WL DL = true) (hLL : L64LinOK DL = true) {DE : A64Data}
     (hDE : A64DataOK DE = true) (hEL : A64LinOK DE = true) :
-    PownSpec32In (fun x n => ((pownfGI (pwMag (l2KerF W) E (pwTailIn DL DE)) x n).1,
-      (pownfGI (pwMag (l2KerF W) E (pwTailIn DL DE)) x n).2.1)) :=
+    PownSpec32In (fun x n => ((pownfGI (pwMag lg E (pwTailIn DL DE)) x n).1,
+      (pownfGI (pwMag lg E (pwTailIn DL DE)) x n).2.1)) :=
   ⟨fun _ _ hxf hx0 => pownfGI_dom _ (fun hn _ h1 h2 => pwnMag_in hL hE hI hDL hLL hDE hEL h1 h2 hn)
     hxf hx0, (pownfGI_ends _).1, (pownfGI_ends _).2⟩
 

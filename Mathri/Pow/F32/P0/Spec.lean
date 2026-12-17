@@ -32,15 +32,15 @@ set_option maxRecDepth 8000 in
 /-- **The faithful magnitude.** On finite `X = |x| > 0` and `|Y| ≤ 2^128`, the core with the tail
 `RN32(E)` returns a word below `2^31` within an ulp of `X^Y`, or `+∞` past the largest finite
 value. -/
-private theorem pwMag_p0 {W : Mathri.Log2.L2Words} {a1 a2 a3 a4 a5 a6 a7 : ℚ}
-    (hL : Mathri.Log2.L2Inst W a1 a2 a3 a4 a5 a6 a7) {E : E2Words} {c1 c2 c3 c4 c5 : ℚ}
+private theorem pwMag_p0 {lg : Binary32 → Binary64} (hL : PwLogSpec lg)
+    {E : E2Words} {c1 c2 c3 c4 c5 : ℚ}
     (hE : E2Inst E c1 c2 c3 c4 c5) {ax : BitVec 32} (hxf : F32.Fin32 (ofW32 ax))
     (hx0 : 0 < F32.val (ofW32 ax)) {yd : Binary64} (hyf : Fin64 yd)
     (hy : |val yd| ≤ 2 ^ (128 : ℤ)) :
-    (pwMag (Mathri.Log2.l2KerF W) E pwTailP0 ax yd).toNat < 2 ^ 31 ∧
-      Close32 (ofW32 (pwMag (Mathri.Log2.l2KerF W) E pwTailP0 ax yd))
+    (pwMag lg E pwTailP0 ax yd).toNat < 2 ^ 31 ∧
+      Close32 (ofW32 (pwMag lg E pwTailP0 ax yd))
         (F32.val (ofW32 ax) ^ val yd) 0 := by
-  obtain ⟨htf, hlo, hhi, hmid⟩ := pwCore_spec hL hE hxf hx0 hyf hy
+  obtain ⟨htf, hlo, hhi, hmid⟩ := pwCore_specG hL hE hxf hx0 hyf hy
   have hR0 : 0 < F32.val (ofW32 ax) ^ val yd := Real.rpow_pos_of_pos hx0 _
   generalize F32.val (ofW32 ax) ^ val yd = R at hlo hhi hmid hR0 ⊢
   have hu := F32.ulp_ge R
@@ -52,7 +52,7 @@ private theorem pwMag_p0 {W : Mathri.Log2.L2Words} {a1 a2 a3 a4 a5 a6 a7 : ℚ}
   obtain ⟨h128f, h128⟩ := w128_spec
   unfold pwMag
   simp only []
-  generalize pwT (Mathri.Log2.l2KerF W) ax yd = t at htf hlo hhi hmid ⊢
+  generalize pwT lg ax yd = t at htf hlo hhi hmid ⊢
   by_cases h1 : t < f64w wM151
   · -- `+0`
     rw [lt_iff htf hM151f, hM151] at h1
@@ -165,10 +165,9 @@ private theorem close32_neg {m : BitVec 32} {r : ℝ} {p : ℤ} (hm : m.toNat < 
     decide
 
 /-- **`powf` within an ulp**, with no axiom. -/
-theorem powf_p0 {W : Mathri.Log2.L2Words} {a1 a2 a3 a4 a5 a6 a7 : ℚ}
-    (hL : Mathri.Log2.L2Inst W a1 a2 a3 a4 a5 a6 a7) {E : E2Words} {c1 c2 c3 c4 c5 : ℚ}
+theorem powf_p0 {lg : Binary32 → Binary64} (hL : PwLogSpec lg) {E : E2Words} {c1 c2 c3 c4 c5 : ℚ}
     (hE : E2Inst E c1 c2 c3 c4 c5) :
-    PowSpec32 (powfG (pwMag (Mathri.Log2.l2KerF W) E pwTailP0)) 0 := by
+    PowSpec32 (powfG (pwMag lg E pwTailP0)) 0 := by
   refine ⟨fun x y hd => ?_, powfG_ends _⟩
   refine (powfG_dom _ (fun z r => r ≠ 0 ∧ Close32 z r 0) ⟨one_ne_zero, close32_one⟩
     (fun m r hm h => ⟨neg_ne_zero.2 h.1, close32_neg hm h.1 h.2⟩)
@@ -202,12 +201,12 @@ private theorem close32_inf {R : ℝ} (h : 2 ^ (128 : ℤ) ≤ R) : Close32 (ofW
 
 set_option maxRecDepth 8000 in
 /-- The faithful core on the exponent `(double)n`, against `|x|^n`. -/
-private theorem pwnMag_p0 {W : Mathri.Log2.L2Words} {a1 a2 a3 a4 a5 a6 a7 : ℚ}
-    (hL : Mathri.Log2.L2Inst W a1 a2 a3 a4 a5 a6 a7) {E : E2Words} {c1 c2 c3 c4 c5 : ℚ}
+private theorem pwnMag_p0 {lg : Binary32 → Binary64} (hL : PwLogSpec lg)
+    {E : E2Words} {c1 c2 c3 c4 c5 : ℚ}
     (hE : E2Inst E c1 c2 c3 c4 c5) {ax : BitVec 32} (hxf : F32.Fin32 (ofW32 ax))
     (hx0 : 0 < F32.val (ofW32 ax)) (n : BitVec 64) :
-    (pwMag (Mathri.Log2.l2KerF W) E pwTailP0 ax (cvt64F n)).toNat < 2 ^ 31 ∧
-      Close32 (ofW32 (pwMag (Mathri.Log2.l2KerF W) E pwTailP0 ax (cvt64F n)))
+    (pwMag lg E pwTailP0 ax (cvt64F n)).toNat < 2 ^ 31 ∧
+      Close32 (ofW32 (pwMag lg E pwTailP0 ax (cvt64F n)))
         (F32.val (ofW32 ax) ^ n.toInt) 0 := by
   obtain ⟨hcf, hcv⟩ := cvt64_spec n
   obtain ⟨-, -, hY63⟩ := cvt_big n
@@ -222,17 +221,16 @@ private theorem pwnMag_p0 {W : Mathri.Log2.L2Words} {a1 a2 a3 a4 a5 a6 a7 : ℚ}
     · have hn : 2 ^ 53 ≤ |(n.toInt : ℝ)| := by
         have : (2 : ℤ) ^ 53 ≤ |n.toInt| := not_lt.1 hs
         exact_mod_cast this
-      rcases pwMag_big hL E pwTailP0 hxf hx0 hx1 hn with ⟨hm, hr⟩ | ⟨hm, hr⟩
+      rcases pwMag_bigG hL E pwTailP0 hxf hx0 hx1 hn with ⟨hm, hr⟩ | ⟨hm, hr⟩
       · rw [hm]
         exact ⟨by norm_num, close32_zero (zpow_pos hx0 _) hr⟩
       · rw [hm]
         exact ⟨by norm_num, close32_inf hr⟩
 
 /-- **`pownf` within an ulp**, with no axiom. -/
-theorem pownf_p0 {W : Mathri.Log2.L2Words} {a1 a2 a3 a4 a5 a6 a7 : ℚ}
-    (hL : Mathri.Log2.L2Inst W a1 a2 a3 a4 a5 a6 a7) {E : E2Words} {c1 c2 c3 c4 c5 : ℚ}
+theorem pownf_p0 {lg : Binary32 → Binary64} (hL : PwLogSpec lg) {E : E2Words} {c1 c2 c3 c4 c5 : ℚ}
     (hE : E2Inst E c1 c2 c3 c4 c5) :
-    PownSpec32 (pownfG (pwMag (Mathri.Log2.l2KerF W) E pwTailP0)) 0 := by
+    PownSpec32 (pownfG (pwMag lg E pwTailP0)) 0 := by
   refine ⟨fun x n hxf hx0 => ?_, pownfG_ends _⟩
   refine (pownfG_dom _ (fun z r => r ≠ 0 ∧ Close32 z r 0) ⟨one_ne_zero, close32_one⟩
     (fun m r hm h => ⟨neg_ne_zero.2 h.1, close32_neg hm h.1 h.2⟩)
@@ -241,10 +239,9 @@ theorem pownf_p0 {W : Mathri.Log2.L2Words} {a1 a2 a3 a4 a5 a6 a7 : ℚ}
   exact ⟨hm, (zpow_pos h2 _).ne', hc⟩
 
 /-- **`powrf` within an ulp**, with no axiom. -/
-theorem powrf_p0 {W : Mathri.Log2.L2Words} {a1 a2 a3 a4 a5 a6 a7 : ℚ}
-    (hL : Mathri.Log2.L2Inst W a1 a2 a3 a4 a5 a6 a7) {E : E2Words} {c1 c2 c3 c4 c5 : ℚ}
+theorem powrf_p0 {lg : Binary32 → Binary64} (hL : PwLogSpec lg) {E : E2Words} {c1 c2 c3 c4 c5 : ℚ}
     (hE : E2Inst E c1 c2 c3 c4 c5) :
-    PowrSpec32 (powrfG (pwMag (Mathri.Log2.l2KerF W) E pwTailP0)) 0 :=
+    PowrSpec32 (powrfG (pwMag lg E pwTailP0)) 0 :=
   ⟨fun _ _ hd => powrfG_dom _ (fun z r => Close32 z r 0) close32_one
     (fun _ y h1 h2 h3 _ => by
       obtain ⟨hyd, hydv⟩ := ext_spec h3

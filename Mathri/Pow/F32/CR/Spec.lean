@@ -127,7 +127,7 @@ private theorem pwTail_acc {WL : L64Words} {d1h d1l d2h d2l d3 d4 d5 d6 d7 d8 d9
 /-- **The correctly rounded magnitude.** On finite `X = |x| > 0` and a finite exponent `yd` with
 `2^-149 ≤ |yd| ≤ 2^128`, where `X^yd` is far from the rounding boundaries, the core with the
 correctly rounded tail returns the word of `RN(X^yd)`, below `2^31`. -/
-theorem pwMag_crG {W : L2Words} {a1 a2 a3 a4 a5 a6 a7 : ℚ} (hL : L2Inst W a1 a2 a3 a4 a5 a6 a7)
+theorem pwMag_crG {lg : Binary32 → Binary64} (hL : PwLogSpec lg)
     {E : E2Words} {c1 c2 c3 c4 c5 : ℚ} (hE : E2Inst E c1 c2 c3 c4 c5)
     {WL : L64Words} {d1h d1l d2h d2l d3 d4 d5 d6 d7 d8 d9 : ℚ}
     (hI : L64Inst WL d1h d1l d2h d2l d3 d4 d5 d6 d7 d8 d9) {DL : L64AccData}
@@ -138,11 +138,11 @@ theorem pwMag_crG {W : L2Words} {a1 a2 a3 a4 a5 a6 a7 : ℚ} (hL : L2Inst W a1 a
     (hy128 : |val yd| ≤ 2 ^ (128 : ℤ))
     (hfar : 1 / 2 ^ 151 ≤ F32.val (ofW32 ax) ^ val yd → F32.val (ofW32 ax) ^ val yd ≤ 2 ^ 128 →
       PowFar (F32.val (ofW32 ax) ^ val yd)) :
-    (pwMag (l2KerF W) E (pwTailCR DL DE) ax yd).toNat < 2 ^ 31 ∧
-      RN32 (ofW32 (pwMag (l2KerF W) E (pwTailCR DL DE) ax yd))
+    (pwMag lg E (pwTailCR DL DE) ax yd).toNat < 2 ^ 31 ∧
+      RN32 (ofW32 (pwMag lg E (pwTailCR DL DE) ax yd))
         (F32.val (ofW32 ax) ^ val yd) := by
-  obtain ⟨htf, hmid, -, -⟩ := pwT_spec hL hxf hx0 hyd hy128
-  obtain ⟨-, hlo, hhi, hcore⟩ := pwCore_spec hL hE hxf hx0 hyd hy128
+  obtain ⟨htf, hmid, -, -⟩ := pwT_specG hL hxf hx0 hyd hy128
+  obtain ⟨-, hlo, hhi, hcore⟩ := pwCore_specG hL hE hxf hx0 hyd hy128
   have hXY := rpow_eq_two_rpow hx0 (val yd)
   have hR0 : 0 < F32.val (ofW32 ax) ^ val yd := Real.rpow_pos_of_pos hx0 _
   have hinf : infOf32 (F32.val (ofW32 ax) ^ val yd) = ofW32 0x7f800000#32 := by
@@ -151,7 +151,7 @@ theorem pwMag_crG {W : L2Words} {a1 a2 a3 a4 a5 a6 a7 : ℚ} (hL : L2Inst W a1 a
   obtain ⟨h128f, h128⟩ := w128_spec
   unfold pwMag
   simp only []
-  generalize pwT (l2KerF W) ax yd = t at htf hmid hlo hhi hcore ⊢
+  generalize pwT lg ax yd = t at htf hmid hlo hhi hcore ⊢
   by_cases h1 : t < f64w wM151
   · -- `+0`
     have h1' : val t < -151 := by rw [lt_iff htf hM151f, hM151] at h1; exact h1
@@ -200,7 +200,7 @@ theorem pwMag_crG {W : L2Words} {a1 a2 a3 a4 a5 a6 a7 : ℚ} (hL : L2Inst W a1 a
       rw [abs_of_pos hR0] at h; linarith only [h, hR]
 
 /-- The magnitude on the binary64 of a finite binary32 `y ≠ 0`. -/
-private theorem pwMag_cr {W : L2Words} {a1 a2 a3 a4 a5 a6 a7 : ℚ} (hL : L2Inst W a1 a2 a3 a4 a5 a6 a7)
+private theorem pwMag_cr {lg : Binary32 → Binary64} (hL : PwLogSpec lg)
     {E : E2Words} {c1 c2 c3 c4 c5 : ℚ} (hE : E2Inst E c1 c2 c3 c4 c5)
     {WL : L64Words} {d1h d1l d2h d2l d3 d4 d5 d6 d7 d8 d9 : ℚ}
     (hI : L64Inst WL d1h d1l d2h d2l d3 d4 d5 d6 d7 d8 d9) {DL : L64AccData}
@@ -208,8 +208,8 @@ private theorem pwMag_cr {W : L2Words} {a1 a2 a3 a4 a5 a6 a7 : ℚ} (hL : L2Inst
     (hDE : A64DataOK DE = true) (hEL : A64LinOK DE = true)
     {ax : BitVec 32} (hxf : F32.Fin32 (ofW32 ax)) (hx0 : 0 < F32.val (ofW32 ax))
     {y : Binary32} (hyf : F32.Fin32 y) (hy0 : F32.val y ≠ 0) :
-    (pwMag (l2KerF W) E (pwTailCR DL DE) ax (extF y)).toNat < 2 ^ 31 ∧
-      RN32 (ofW32 (pwMag (l2KerF W) E (pwTailCR DL DE) ax (extF y)))
+    (pwMag lg E (pwTailCR DL DE) ax (extF y)).toNat < 2 ^ 31 ∧
+      RN32 (ofW32 (pwMag lg E (pwTailCR DL DE) ax (extF y)))
         (F32.val (ofW32 ax) ^ F32.val y) := by
   obtain ⟨hyd, hydv⟩ := ext_spec hyf
   have := pwMag_crG hL hE hI hDL hLL hDE hEL hxf hx0 hyd (by rw [hydv]; exact abs_ge_149 hyf hy0)
@@ -249,13 +249,13 @@ theorem rn32_neg {m : BitVec 32} {r : ℝ} (hm : m.toNat < 2 ^ 31) (hr0 : r ≠ 
       decide
 
 /-- **`powf` correctly rounded** (axiom `Mathri.TMD.powf_tmd`). -/
-theorem powf_cr {W : L2Words} {a1 a2 a3 a4 a5 a6 a7 : ℚ} (hL : L2Inst W a1 a2 a3 a4 a5 a6 a7)
+theorem powf_cr {lg : Binary32 → Binary64} (hL : PwLogSpec lg)
     {E : E2Words} {c1 c2 c3 c4 c5 : ℚ} (hE : E2Inst E c1 c2 c3 c4 c5)
     {WL : L64Words} {d1h d1l d2h d2l d3 d4 d5 d6 d7 d8 d9 : ℚ}
     (hI : L64Inst WL d1h d1l d2h d2l d3 d4 d5 d6 d7 d8 d9) {DL : L64AccData}
     (hDL : L64AccOK WL DL = true) (hLL : L64LinOK DL = true) {DE : A64Data}
     (hDE : A64DataOK DE = true) (hEL : A64LinOK DE = true) :
-    PowSpec32CR (powfG (pwMag (l2KerF W) E (pwTailCR DL DE))) := by
+    PowSpec32CR (powfG (pwMag lg E (pwTailCR DL DE))) := by
   refine ⟨fun x y hd => ?_, powfG_ends _⟩
   refine (powfG_dom _ (fun z r => r ≠ 0 ∧ RN32 z r) ⟨one_ne_zero, rn32_one⟩
     (fun m r hm h => ⟨neg_ne_zero.2 h.1, rn32_neg hm h.1 h.2⟩)
@@ -264,13 +264,13 @@ theorem powf_cr {W : L2Words} {a1 a2 a3 a4 a5 a6 a7 : ℚ} (hL : L2Inst W a1 a2 
   exact ⟨hm, (Real.rpow_pos_of_pos h2 _).ne', hc⟩
 
 /-- **`powrf` correctly rounded** (axiom `Mathri.TMD.powf_tmd`). -/
-theorem powrf_cr {W : L2Words} {a1 a2 a3 a4 a5 a6 a7 : ℚ} (hL : L2Inst W a1 a2 a3 a4 a5 a6 a7)
+theorem powrf_cr {lg : Binary32 → Binary64} (hL : PwLogSpec lg)
     {E : E2Words} {c1 c2 c3 c4 c5 : ℚ} (hE : E2Inst E c1 c2 c3 c4 c5)
     {WL : L64Words} {d1h d1l d2h d2l d3 d4 d5 d6 d7 d8 d9 : ℚ}
     (hI : L64Inst WL d1h d1l d2h d2l d3 d4 d5 d6 d7 d8 d9) {DL : L64AccData}
     (hDL : L64AccOK WL DL = true) (hLL : L64LinOK DL = true) {DE : A64Data}
     (hDE : A64DataOK DE = true) (hEL : A64LinOK DE = true) :
-    PowrSpec32CR (powrfG (pwMag (l2KerF W) E (pwTailCR DL DE))) :=
+    PowrSpec32CR (powrfG (pwMag lg E (pwTailCR DL DE))) :=
   ⟨fun _ _ hd => powrfG_dom _ RN32 rn32_one
     (fun _ _ h1 h2 h3 h4 => (pwMag_cr hL hE hI hDL hLL hDE hEL h1 h2 h3 h4).2) hd, powrfG_ends _⟩
 

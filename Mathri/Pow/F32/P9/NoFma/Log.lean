@@ -10,8 +10,9 @@ relatively within `2^-24 + 2^-40` (`lgN9_rel`).
 module
 
 public import Mathri.Pow.F32.PnSpec
+public import Mathri.Pow.F32.Fn
 public import Mathri.Log2.F32.Inst
-import Mathri.Log2.F32.Kernel
+import Mathri.Pow.F32.Kernel
 import Mathri.Log2.F32.Spec
 import Mathri.Log2.F32.P1.Red
 import Mathri.F32.EFT
@@ -25,16 +26,16 @@ open Mathri.IR FloatLib.Floats
 set_option exponentiation.threshold 2000
 
 /-- The `log2` kernel: that of the FMA-free faithful powers, rounded to binary32. -/
-def lgN9 (x : Binary32) : Binary32 := F64.rndF (Log2.l2KerF Log2.F32.Inst.W x)
+def lgN9 (x : Binary32) : Binary32 := F64.rndF (pwLog Log2.F32.Inst.W x)
 
 /-- The kernel, on `x` on top of the context: the call of `powf_log2`, then `rnd`. -/
 def lgN9IR {Γ : List Ty} : Exp (.f32 :: Γ) .f32 :=
-  .rnd (.call (ps := [.f32, .u32]) "powf_log2" .hot (Log2.l2KerIR Log2.F32.Inst.W)
+  .rnd (.call (ps := [.f32, .u32]) "powf_log2" .hot (pwLogIR Log2.F32.Inst.W)
     (.tcons (v# 0) (.tcons (.bits (v# 0)) .tnil)))
 
 theorem lgN9_ok : PzOK (fun {Δ} => lgN9IR (Γ := Δ)) lgN9 := by
   intro Δ a ρ
-  have h := Mathri.Log2.l2KerIR_eval Log2.F32.Inst.W (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits a)) a
+  have h := pwLogIR_ok Log2.F32.Inst.W (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits a)) a
   simp only [lgN9IR, Exp.evalP, Env.get, Env.pushT]
   exact congrArg F64.rndF h
 
@@ -62,11 +63,11 @@ theorem lgN9_rel : PzLog lgN9 (1 / 2 ^ 24 + 1 / 2 ^ 40) := by
   have hx0 : 0 < F32.val x := by
     rw [hv, Mathri.Log2.wordAbs32]
     exact mul_pos (by positivity) (zpow_pos (by norm_num) _)
-  obtain ⟨hLf, hLb⟩ := Mathri.Log2.l2Ker_spec Log2.F32.Inst.inst hf hx0
+  obtain ⟨hLf, hLb⟩ := pwLog_spec Log2.F32.Inst.inst hf hx0
   have hℓe : Real.log (F32.val x) / Real.log 2 = Real.logb 2 (F32.val x) := rfl
   rw [hℓe]
   set ℓ := Real.logb 2 (F32.val x) with hℓd
-  set L := F64.val (Log2.l2KerF Log2.F32.Inst.W x) with hLd
+  set L := F64.val (pwLog Log2.F32.Inst.W x) with hLd
   have hl := abs_log_ne_one32 hf hx0 hx1
   have hL2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
   have hL21 : Real.log 2 < 1 := by
@@ -77,13 +78,9 @@ theorem lgN9_rel : PzLog lgN9 (1 / 2 ^ 24 + 1 / 2 ^ 40) := by
     linarith only [this, hl]
   have hℓ150 := Mathri.Log2.abs_logb2_le hf hx0
   have hLb' : |L - ℓ| ≤ 7 * (1 / 2 ^ 53) * |ℓ| + 8 * F64.η := by
-    refine hLb.trans ?_
-    have : (if |F32.val x - 1| < 1 / 32 then (7 : ℝ) else 7 / 4) ≤ 7 := by split_ifs <;> norm_num
     have hu : (F64.u : ℝ) = 1 / 2 ^ 53 := by norm_num
-    rw [hu]
-    have := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right this
-      (by norm_num : (0 : ℝ) ≤ 1 / 2 ^ 53)) (abs_nonneg ℓ)
-    linarith only [this]
+    rw [hu] at hLb
+    exact hLb
   have hH : (F64.η : ℝ) ≤ 1 / 2 ^ 1000 := by norm_num
   generalize (F64.η : ℝ) = H at hLb' hH
   have hLa : |L| ≤ 2 ^ (127 : ℤ) := by

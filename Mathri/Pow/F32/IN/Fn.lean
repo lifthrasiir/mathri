@@ -19,6 +19,7 @@ the special values of Annex F at both ends.
 module
 
 public import Mathri.Pow.F32.CR.Fn
+public import Mathri.Pow.F32.P0.Fn
 public import Mathri.Pow.F32.IN.Gate
 public import Mathri.Pow.F32.IN.LinAcc
 public import Mathri.F32.EndsEx
@@ -125,6 +126,19 @@ theorem magIR_eval {Γ : List Ty} (m : Exp Γ .u32) (neg : Exp (.u32 :: Γ) .boo
       magE (m.evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ)
         (neg.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons (m.evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ) ρ)) := by
   simp only [magIR, magE, decHi, decLo, Exp.evalP, Env.get]
+
+/-- `magE m false` as a program, on the word `m` (positive fast path, no sign branch). -/
+def magPosIR {Γ : List Ty} (m : Exp Γ .u32) : Exp Γ (.tup [.f32, .f32]) :=
+  -- [m, …]; [a, m, …]; [lo, a, m, …]; [hi, lo, a, m, …]
+  .let_ m (.let_ (.and (v# 0) (.word 0x7fffffff#32))
+  (.let_ (.ite (.ult (v# 0) (.word 0x7f7fffff#32)) (v# 0) (.word 0x7f7fffff#32))
+  (.let_ (.isub (.iadd (v# 0) (.word 1#32)) (.shr (v# 2) 31))
+    (.tcons (.ofBits (v# 1)) (.tcons (.ofBits (v# 0)) .tnil)))))
+
+theorem magPosIR_eval {Γ : List Ty} (m : Exp Γ .u32) (ρ : Env Γ) :
+    (magPosIR m).evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ =
+      magE (m.evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ) false := by
+  simp only [magPosIR, magE, decHi, decLo, Exp.evalP, Env.get, Bool.false_eq_true, ite_false]
 
 /-! ## The shells -/
 
@@ -339,5 +353,155 @@ theorem powrfIRI_eval {mag : ∀ {Γ' : List Ty}, Exp Γ' .u32 → Exp Γ' .f64 
       powrfGIW magF x y := by
   simp only [powrfIRI, dupIR, Exp.evalP, Env.get, hm, magIR_eval, ite_self]
   rfl
+
+/-! ## Fast-path wrappers -/
+
+/-- `powf_in` with the positive finite fast path. -/
+def powfQGIW (mag : BitVec 32 → Binary64 → BitVec 32) (x y : Binary32) : Ends32 :=
+  if pqFastW (wordOf x) (wordOf y &&& 0x7fffffff#32) then magE (mag (wordOf x) (extF y)) false
+  else powfGIW mag x y
+
+/-- `pownf_in` with the positive finite fast path. -/
+def pownfQGIW (mag : BitVec 32 → Binary64 → BitVec 32) (x : Binary32) (n : BitVec 64) : Ends32 :=
+  if pqFastNW (wordOf x) then
+    magE (if decide (n = 0#64) then 0xbf800000#32 else mag (wordOf x) (cvt64F n)) false
+  else pownfGIW mag x n
+
+/-- `powrf_in` with the positive finite fast path. -/
+def powrfQGIW (mag : BitVec 32 → Binary64 → BitVec 32) (x y : Binary32) : Ends32 :=
+  if pqFastW (wordOf x) (wordOf y &&& 0x7fffffff#32) then magE (mag (wordOf x) (extF y)) false
+  else powrfGIW mag x y
+
+def powfQIRI (mag : ∀ {Γ' : List Ty}, Exp Γ' .u32 → Exp Γ' .f64 → Exp Γ' .u32) :
+    Exp [.f32, .f32] (.tup [.f32, .f32]) :=
+  .ite (pqFastIR (.bits (v# 1)) (.and (.bits (v# 0)) (.word 0x7fffffff#32)))
+    (magPosIR (mag (.bits (v# 1)) (.ext (v# 0))))
+    (.call (ps := [.f32, .f32]) "powf_in_slow" .cold (powfIRI mag) (.tcons (v# 1) (.tcons (v# 0) .tnil)))
+
+def pownfQIRI (mag : ∀ {Γ' : List Ty}, Exp Γ' .u32 → Exp Γ' .f64 → Exp Γ' .u32) :
+    Exp [.u64, .f32] (.tup [.f32, .f32]) :=
+  .ite (pqFastNIR (.bits (v# 1)))
+    (magPosIR (.ite (.eq (v# 0) (.word 0#64)) (.word 0xbf800000#32) (mag (.bits (v# 1)) (.cvt64 (v# 0)))))
+    (.call (ps := [.f32, .u64]) "pownf_in_slow" .cold (pownfIRI mag) (.tcons (v# 1) (.tcons (v# 0) .tnil)))
+
+def powrfQIRI (mag : ∀ {Γ' : List Ty}, Exp Γ' .u32 → Exp Γ' .f64 → Exp Γ' .u32) :
+    Exp [.f32, .f32] (.tup [.f32, .f32]) :=
+  .ite (pqFastIR (.bits (v# 1)) (.and (.bits (v# 0)) (.word 0x7fffffff#32)))
+    (magPosIR (mag (.bits (v# 1)) (.ext (v# 0))))
+    (.call (ps := [.f32, .f32]) "powrf_in_slow" .cold (powrfIRI mag) (.tcons (v# 1) (.tcons (v# 0) .tnil)))
+
+theorem powfQIRI_eval {mag : ∀ {Γ' : List Ty}, Exp Γ' .u32 → Exp Γ' .f64 → Exp Γ' .u32}
+    {magF : BitVec 32 → Binary64 → BitVec 32} (hm : PwMagOK mag magF) (x y : Binary32) :
+    (powfQIRI mag).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons x .nil)) =
+      powfQGIW magF x y := by
+  have h := powfIRI_eval hm x y
+  have hc : (Exp.call (ps := [.f32, .f32]) "powf_in_slow" .cold (powfIRI mag)
+      (.tcons (v# 1) (.tcons (v# 0) .tnil))).evalP
+      (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons x .nil)) =
+      (powfIRI mag).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons x .nil)) := rfl
+  unfold powfQIRI
+  rw [Exp.evalP, hc, h]
+  simp only [pqFastIR, magPosIR_eval, Exp.evalP, Env.get, hm]
+  rfl
+
+theorem pownfQIRI_eval {mag : ∀ {Γ' : List Ty}, Exp Γ' .u32 → Exp Γ' .f64 → Exp Γ' .u32}
+    {magF : BitVec 32 → Binary64 → BitVec 32} (hm : PwMagOK mag magF) (x : Binary32)
+    (n : BitVec 64) :
+    (pownfQIRI mag).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons n (.cons x .nil)) =
+      pownfQGIW magF x n := by
+  have h := pownfIRI_eval hm x n
+  have hc : (Exp.call (ps := [.f32, .u64]) "pownf_in_slow" .cold (pownfIRI mag)
+      (.tcons (v# 1) (.tcons (v# 0) .tnil))).evalP
+      (fun w => ExecFloat.Binary.ofNatBits w) (.cons n (.cons x .nil)) =
+      (pownfIRI mag).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons n (.cons x .nil)) := rfl
+  unfold pownfQIRI
+  rw [Exp.evalP, hc, h]
+  simp only [pqFastNIR, magPosIR_eval, Exp.evalP, Env.get, hm]
+  rfl
+
+theorem powrfQIRI_eval {mag : ∀ {Γ' : List Ty}, Exp Γ' .u32 → Exp Γ' .f64 → Exp Γ' .u32}
+    {magF : BitVec 32 → Binary64 → BitVec 32} (hm : PwMagOK mag magF) (x y : Binary32) :
+    (powrfQIRI mag).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons x .nil)) =
+      powrfQGIW magF x y := by
+  have h := powrfIRI_eval hm x y
+  have hc : (Exp.call (ps := [.f32, .f32]) "powrf_in_slow" .cold (powrfIRI mag)
+      (.tcons (v# 1) (.tcons (v# 0) .tnil))).evalP
+      (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons x .nil)) =
+      (powrfIRI mag).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons x .nil)) := rfl
+  unfold powrfQIRI
+  rw [Exp.evalP, hc, h]
+  simp only [pqFastIR, magPosIR_eval, Exp.evalP, Env.get, hm]
+  rfl
+
+private theorem and_lowI {a : BitVec 32} (h : a.toNat < 2139095040) : a &&& 0x7fffffff#32 = a := by
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_and, show (0x7fffffff#32).toNat = 2 ^ 31 - 1 from rfl,
+    Nat.and_two_pow_sub_one_eq_mod]
+  exact Nat.mod_eq_of_lt (by omega)
+
+private theorem and_signI {a : BitVec 32} (h : a.toNat < 2139095040) : a &&& 0x80000000#32 = 0#32 := by
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_and, show (0x80000000#32).toNat = 2 ^ 31 from rfl, Nat.and_two_pow,
+    Nat.testBit_lt_two_pow (by omega)]
+  rfl
+
+theorem powfQGIW_eq (mag : BitVec 32 → Binary64 → BitVec 32) : powfQGIW mag = powfGIW mag := by
+  funext x y
+  unfold powfQGIW
+  split
+  · rename_i h
+    obtain ⟨h1, h2, h3, h4, h5⟩ := pqFastW_bits h
+    have hA := and_lowI h2
+    have hs : ¬ (0x7fffffff#32).toNat < (wordOf x).toNat := by show ¬ 2147483647 < _; omega
+    unfold powfGIW
+    have e1 : ¬ (wordOf y &&& 0x7fffffff#32).toNat < (1#32).toNat := by show ¬ _ < 1; omega
+    have e2 : ¬ (0x7f800000#32).toNat < (wordOf x).toNat := by show ¬ 2139095040 < _; omega
+    have e3 : ¬ (0x7f800000#32).toNat < (wordOf y &&& 0x7fffffff#32).toNat := by show ¬ 2139095040 < _; omega
+    have e4 : ¬ (wordOf x).toNat < (1#32).toNat := by show ¬ _ < 1; omega
+    have e5 : wordOf x ≠ 0x7f800000#32 := fun e => by rw [e] at h2; simp at h2
+    have e6 : (wordOf y &&& 0x7fffffff#32).toNat < (0x7f800000#32).toNat := by show _ < 2139095040; omega
+    simp only [hA, e1, e2, e3, e4, e5, e6, hs, h5, decide_false, decide_true, Bool.false_eq_true,
+      ite_false, ite_true]
+  · rfl
+
+theorem pownfQGIW_eq (mag : BitVec 32 → Binary64 → BitVec 32) : pownfQGIW mag = pownfGIW mag := by
+  funext x n
+  unfold pownfQGIW
+  split
+  · rename_i h
+    obtain ⟨h1, h2⟩ := pqFastNW_bits h
+    by_cases h3 : n = 0#64
+    · unfold pownfGIW
+      simp only [h3, decide_true, ite_true, magE, decHi, decLo, dupE, Bool.false_eq_true, ite_false]
+      rfl
+    have hA := and_lowI h2
+    have e2 : ¬ (0x7f800000#32).toNat < (wordOf x).toNat := by show ¬ 2139095040 < _; omega
+    have e4 : ¬ (wordOf x).toNat < (1#32).toNat := by show ¬ _ < 1; omega
+    have e5 : wordOf x ≠ 0x7f800000#32 := fun e => by rw [e] at h2; simp at h2
+    have e6 : wordOf x &&& 0x80000000#32 = 0#32 := and_signI h2
+    have e7 : (0#32 : BitVec 32) ≠ 0x80000000#32 := by decide
+    unfold pownfGIW
+    simp only [hA, e2, e4, e5, e6, e7, h3, decide_false, Bool.false_eq_true, ite_false]
+    cases decide (n &&& 1#64 = 1#64) <;> rfl
+  · rfl
+
+theorem powrfQGIW_eq (mag : BitVec 32 → Binary64 → BitVec 32) : powrfQGIW mag = powrfGIW mag := by
+  funext x y
+  unfold powrfQGIW
+  split
+  · rename_i h
+    obtain ⟨h1, h2, h3, h4, h5⟩ := pqFastW_bits h
+    have hA := and_lowI h2
+    have e1 : ¬ (wordOf y &&& 0x7fffffff#32).toNat < (1#32).toNat := by show ¬ _ < 1; omega
+    have e2 : ¬ (0x7f800000#32).toNat < (wordOf x).toNat := by show ¬ 2139095040 < _; omega
+    have e3 : ¬ (0x7f800000#32).toNat < (wordOf y &&& 0x7fffffff#32).toNat := by show ¬ 2139095040 < _; omega
+    have e4 : ¬ (wordOf x).toNat < (1#32).toNat := by show ¬ _ < 1; omega
+    have e5 : wordOf x ≠ 0x7f800000#32 := fun e => by rw [e] at h2; simp at h2
+    have e6 : (wordOf y &&& 0x7fffffff#32).toNat < (0x7f800000#32).toNat := by show _ < 2139095040; omega
+    have e7 : ¬ (0x80000000#32).toNat < (wordOf x).toNat := by show ¬ 2147483648 < _; omega
+    unfold powrfGIW
+    simp only [hA, e1, e2, e3, e4, e5, e6, e7, h5, decide_false, decide_true, Bool.false_eq_true,
+      ite_false, ite_true]
+  · rfl
 
 end Mathri.Pow

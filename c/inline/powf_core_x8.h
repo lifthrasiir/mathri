@@ -33,8 +33,8 @@ static inline __attribute__((always_inline, unused)) mv_u32x8 mathri_powf_core_x
       const mv_f64x8 v9 = mv_sub_f64x8(v1, mv_sub_f64x8(v8, k_f64x8[7]));
       const mv_u64x8 v10 = mv_bits_f64x8(v8);
       const mv_f64x8 v15 = mv_mul_f64x8(mv_ofbits_u64x8(mv_gather_u64x8(mathri_tab_15f6866a, mv_trunc_u64x8(v10), 63u)), mv_ofbits_u64x8(mv_add_u64x8(mv_shl_u64x8(mv_shr_u64x8(v10, 6), 52), k_u64x8[0])));
-      const mv_f64x8 v16 = mv_mul_f64x8(v9, mv_add_f64x8(k_f64x8[2], mv_mul_f64x8(v9, mv_add_f64x8(k_f64x8[3], mv_mul_f64x8(v9, mv_add_f64x8(k_f64x8[4], mv_mul_f64x8(v9, mv_add_f64x8(k_f64x8[5], mv_mul_f64x8(v9, k_f64x8[6])))))))));
-      const mv_f64x8 v11 = mv_add_f64x8(v15, mv_mul_f64x8(v15, v16));
+      const mv_f64x8 v16 = mv_mul_f64x8(v9, v9);
+      const mv_f64x8 v11 = mv_add_f64x8(v15, mv_mul_f64x8(v15, mv_add_f64x8(mv_mul_f64x8(v9, k_f64x8[2]), mv_mul_f64x8(v16, mv_add_f64x8(mv_add_f64x8(k_f64x8[3], mv_mul_f64x8(v9, k_f64x8[4])), mv_mul_f64x8(v16, mv_add_f64x8(k_f64x8[5], mv_mul_f64x8(v9, k_f64x8[6]))))))));
       const mv_f64x8 v14 = v11;
       v18 = mv_bits_f32x8(mv_rnd_f64x8(v14));
     }

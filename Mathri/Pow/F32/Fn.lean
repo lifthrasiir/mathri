@@ -38,8 +38,8 @@ namespace Mathri.Pow
 
 open Mathri.IR Mathri.F64 FloatLib.Floats
 open Mathri.F32 (wordOf)
-open Mathri.Log2 (L2Words l2KerF l2KerIR)
-open Mathri.Exp2 (E2Words e2CoreF e2CoreIR wSH)
+open Mathri.Log2 (L2Words L2Ctx l2KerF l2KerIR l2KerG l2KerIRG)
+open Mathri.Exp2 (E2Words e2CoreF e2CoreIR wSH wBias e2TabF e2ScaleF)
 
 /-- The binary32 value of a word. -/
 abbrev ofW32 (w : BitVec 32) : Binary32 := ExecFloat.Binary.ofNatBits w.toNat
@@ -91,15 +91,80 @@ def yOddW (ay : BitVec 32) : Bool :=
     else decide ((126#32).toNat < (ay >>> 23).toNat))
   else decide ((ay >>> 23).toNat < (151#32).toNat)
 
+/-! ## Estrin polynomials for `powf` (no FMA) -/
+
+/-- Estrin degree-7 polynomial for `log2(1 + w)` on `L2Words`:
+`w·(C1 + w·((C2 + w·C3) + w²·((C4 + w·C5) + w²·(C6 + w·C7))))`. -/
+def pwLogPoly (W : L2Words) (w : Binary64) : Binary64 :=
+  let w2 := w * w
+  let p23 := f64w W.wC2 + w * f64w W.wC3
+  let p45 := f64w W.wC4 + w * f64w W.wC5
+  let p67 := f64w W.wC6 + w * f64w W.wC7
+  w * (f64w W.wC1 + w * (p23 + w2 * (p45 + w2 * p67)))
+
+/-- The Estrin tail of the logarithm: `pwLogPoly W w + ll`. -/
+def pwLogTail (W : L2Words) (w ll : Binary64) : Binary64 := pwLogPoly W w + ll
+
+/-- The Estrin logarithm kernel on `L2Words`. -/
+abbrev pwLog (W : L2Words) : Binary32 → Binary64 := l2KerG W (pwLogTail W)
+
+/-- The Estrin tail as a program with `w` on top of `L2Ctx`. -/
+def pwLogTailIR (W : L2Words) (ll : Exp L2Ctx .f64) : Exp L2Ctx .f64 :=
+  .add64
+    (.let_ (.mul64 (v# 0) (v# 0))
+      (.mul64 (v# 1)
+        (.add64 (.f64 W.wC1)
+          (.mul64 (v# 1)
+            (.add64 (.add64 (.f64 W.wC2) (.mul64 (v# 1) (.f64 W.wC3)))
+              (.mul64 (v# 0)
+                (.add64 (.add64 (.f64 W.wC4) (.mul64 (v# 1) (.f64 W.wC5)))
+                  (.mul64 (v# 0) (.add64 (.f64 W.wC6) (.mul64 (v# 1) (.f64 W.wC7)))))))))))
+    ll
+
+/-- The Estrin logarithm program on `[ux, x]`. -/
+abbrev pwLogIR (W : L2Words) : Exp [.u32, .f32] .f64 := l2KerIRG W (pwLogTailIR W)
+
+/-- Estrin degree-5 polynomial for `2^r - 1` on `E2Words`:
+`r·C1 + r²·((C2 + r·C3) + r²·(C4 + r·C5))`. -/
+def pwE2Poly (W : E2Words) (r : Binary64) : Binary64 :=
+  let r2 := r * r
+  let q23 := f64w W.wC2 + r * f64w W.wC3
+  let q45 := f64w W.wC4 + r * f64w W.wC5
+  r * f64w W.wC1 + r2 * (q23 + r2 * q45)
+
+/-- The Estrin exponential core: `te + te·pwE2Poly W r`. -/
+def pwE2Core (W : E2Words) (sb : BitVec 64) (r : Binary64) : Binary64 :=
+  let te := e2TabF W sb * e2ScaleF sb
+  te + te * pwE2Poly W r
+
+/-- The Estrin exponential core as a program on `[sb, r, …]`. -/
+def pwE2CoreIR (W : E2Words) {Γ : List Ty} : Exp (.u64 :: .f64 :: Γ) .f64 :=
+  -- te: [te, sb, r, …]
+  .let_ (.mul64 (.ofBits64 (.table W.T (.trunc (v# 0))))
+      (.ofBits64 (.iadd (.shl (.shr (v# 0) 6) 52) (.word wBias))))
+  -- r2: [r2, te, sb, r, …]
+  (.let_ (.mul64 (v# 2) (v# 2))
+    (.add64 (v# 1) (.mul64 (v# 1)
+      (.add64 (.mul64 (v# 3) (.f64 W.wC1))
+        (.mul64 (v# 0)
+          (.add64 (.add64 (.f64 W.wC2) (.mul64 (v# 3) (.f64 W.wC3)))
+            (.mul64 (v# 0) (.add64 (.f64 W.wC4) (.mul64 (v# 3) (.f64 W.wC5))))))))))
+
+theorem pwE2CoreIR_eval (W : E2Words) (pool : Nat → Binary32) {Γ : List Ty} (sb : BitVec 64)
+    (r : Binary64) (ρ : Env Γ) :
+    (pwE2CoreIR W (Γ := Γ)).evalP pool (.cons sb (.cons r ρ)) = pwE2Core W sb r := by
+  simp only [pwE2CoreIR, Exp.evalP, Env.get, pwE2Core, pwE2Poly]
+  rfl
+
 /-! ## The core -/
 
 /-- `t = yd·log2|x|`, with the logarithm `lg`. -/
 def pwT (lg : Binary32 → Binary64) (ax : BitVec 32) (yd : Binary64) : Binary64 := yd * lg (ofW32 ax)
 
-/-- `E ≈ 2^t`, by the core of `exp2f`. -/
+/-- `E ≈ 2^t`, by the Estrin core of `exp2f`. -/
 def pwE (E : E2Words) (t : Binary64) : Binary64 :=
   let s := t + f64w wSH
-  e2CoreF E (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits s)) (t - (s - f64w wSH))
+  pwE2Core E (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits s)) (t - (s - f64w wSH))
 
 /-- The magnitude word of `|x|^y`, with the tail `tl E yd ax`. -/
 def pwMag (lg : Binary32 → Binary64) (E : E2Words)
@@ -238,7 +303,7 @@ def pwMagIR (lg : Exp [.u32, .f32] .f64) (E : E2Words)
       (.let_ (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH)))
       (.let_ (.bits64 (v# 1))
       -- E: [sb, r, s, t, L, yd, ax]
-      (.let_ (e2CoreIR E)
+      (.let_ (pwE2CoreIR E)
       -- [E, sb, r, s, t, L, yd, ax] → [ax, …] → [yd, ax, …] → [E, yd, ax, …]
       (.let_ (v# 7) (.let_ (v# 7) (.let_ (v# 2) tl)))))))
       (.flag .overflow (.f32 0x7f000000) (.word 0x7f800000#32)))))
@@ -403,7 +468,7 @@ private theorem pwMagIR_eval {lg : Exp [.u32, .f32] .f64} {lgF : Binary32 → Bi
       pwMag lgF E tF ax yd := by
   unfold PwTailOK at htl
   unfold PwLogOK at hlg
-  simp only [pwMagIR, Exp.evalP, Env.get, Env.pushT, htl, Mathri.Exp2.e2CoreIR_eval]
+  simp only [pwMagIR, Exp.evalP, Env.get, Env.pushT, htl, pwE2CoreIR_eval]
   erw [hlg]
   rfl
 
@@ -425,6 +490,11 @@ theorem pwCallIR_ok (name : String) {lg : Exp [.u32, .f32] .f64} {lgF : Binary32
   rw [pwCall_eval, pwMagIR_eval hlg E htl]
 
 theorem l2KerIR_ok (W : L2Words) : PwLogOK (l2KerIR W) (l2KerF W) := Mathri.Log2.l2KerIR_eval W
+
+theorem pwLogIR_ok (W : L2Words) : PwLogOK (pwLogIR W) (pwLog W) := fun ux x =>
+  Mathri.Log2.l2KerIRG_eval W (tlF := pwLogTail W) (fun e ρ => by
+    cases ρ
+    simp only [pwLogTailIR, Exp.evalP, Env.get, pwLogTail, pwLogPoly]) ux x
 
 theorem powfIR_eval {mag : ∀ {Γ' : List Ty}, Exp Γ' .u32 → Exp Γ' .f64 → Exp Γ' .u32}
     {magF : BitVec 32 → Binary64 → BitVec 32} (hm : PwMagOK mag magF) (x y : Binary32) :

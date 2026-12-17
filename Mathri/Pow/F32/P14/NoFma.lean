@@ -56,7 +56,7 @@ def powf_p14 : CertifiedPowf where
         pzIR_eval (lgM_ok _) P9.NoFma.ker_ok _ (fun x y => powfIR_eval Inst.magP0_ok x y) x y
     rw [h]
     exact pzG_powf log_rel F32.NoFma.ExpCert.ker_ok bound
-      (Mathri.Pow.powf_p0 Log2.F32.Inst.inst Exp2.F32.Inst.inst)
+      (Mathri.Pow.powf_p0 (pwLog_spec Log2.F32.Inst.inst) Exp2.F32.Inst.inst)
 
 def pownf_p14 : CertifiedPownf where
   fn := ⟨"mathri_pownf_p14", pznIR (lgMIR Log2.F32.P6.Data.P2) (e2mKIR F32.NoFma.ExpCert.cw)
@@ -71,7 +71,7 @@ def pownf_p14 : CertifiedPownf where
         pznIR_eval (lgM_ok _) P9.NoFma.ker_ok _ (fun x n => pownfIR_eval Inst.magP0_ok x n) x n
     rw [h]
     exact pznG_pownf log_rel F32.NoFma.ExpCert.ker_ok bound
-      (Mathri.Pow.pownf_p0 Log2.F32.Inst.inst Exp2.F32.Inst.inst)
+      (Mathri.Pow.pownf_p0 (pwLog_spec Log2.F32.Inst.inst) Exp2.F32.Inst.inst)
 
 def powrf_p14 : CertifiedPowrf where
   fn := ⟨"mathri_powrf_p14", pzIR (lgMIR Log2.F32.P6.Data.P2) (e2mKIR F32.NoFma.ExpCert.cw)
@@ -85,6 +85,6 @@ def powrf_p14 : CertifiedPowrf where
         pzIR_eval (lgM_ok _) P9.NoFma.ker_ok _ (fun x y => powrfIR_eval Inst.magP0_ok x y) x y
     rw [h]
     exact pzG_powrf log_rel F32.NoFma.ExpCert.ker_ok bound
-      (Mathri.Pow.powrf_p0 Log2.F32.Inst.inst Exp2.F32.Inst.inst)
+      (Mathri.Pow.powrf_p0 (pwLog_spec Log2.F32.Inst.inst) Exp2.F32.Inst.inst)
 
 end Mathri.Pow.F32.P14.NoFma
