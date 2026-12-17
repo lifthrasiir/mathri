@@ -26,34 +26,41 @@ open Mathri.F64 Mathri.Exp2 Mathri.Sin FloatLib.Floats FloatLib.Floats.Formats.B
 
 set_option exponentiation.threshold 2000
 
-/-- **The last step of `tanh_in`'s fast paths**: on a pair `(h, l)` within `2^-57·T` of
-`T ∈ [2^-28, 1]`, `|l| ≤ 2^-6·T`, with the width `RN(h·2^-56)`, a strict truncation of `T` or not
-finite. -/
-theorem zStepTh_ok {h l : Binary64} {T : ℝ} (fh : Fin64 h) (fl : Fin64 l)
-    (hy : |val h + val l - T| ≤ T / 2 ^ 57) (hl : |val l| ≤ T / 2 ^ 6) (hT0 : 1 / 2 ^ 28 ≤ T)
-    (hT1 : T ≤ 1) :
-    ¬ Fin64 (zStepW (h * d64 wE56) h l) ∨ TruncOK (zStepW (h * d64 wE56) h l) T := by
+/-- **The last step of `tanh_in`'s polynomial path**, with width `W = RN(l·(-11·2^-53))`. -/
+theorem zStepThPoly_ok {a l : Binary64} {s T : ℝ} (fa : Fin64 a) (fl : Fin64 l)
+    (ha0 : 1 / 2 ^ 27 ≤ val a) (ha1 : val a < 1 / 8) (hs0 : 1 / 2 ^ 54 ≤ s) (hs1 : s ≤ 1 / 64)
+    (h1 : |val a + val l - T| ≤ 3 * (val a * s) / 2 ^ 53 + 1 / 2 ^ 196)
+    (h2 : 32 / 100 * (val a * s) ≤ -val l) (h3 : -val l ≤ 35 / 100 * (val a * s) + 1 / 2 ^ 197)
+    (hT0 : 1 / 2 ^ 28 ≤ T) (hT1 : T ≤ 1) :
+    ¬ Fin64 (zStepW (l * d64 wEM11) a l) ∨ TruncOK (zStepW (l * d64 wEM11) a l) T := by
+  have ha : 0 < val a := lt_of_lt_of_le (by norm_num) ha0
   have hT : 0 < T := lt_of_lt_of_le (by norm_num) hT0
-  have hy' := abs_le.1 hy
-  have hl' := abs_le.1 hl
-  have hh0 : T * (1 - 1 / 2 ^ 5) ≤ val h := by linarith only [hy'.1, hl'.2, hT]
-  have hh1 : val h ≤ 2 := by linarith only [hy'.2, hl'.1, hT1, hT]
-  have hhp : 0 < val h := by linarith only [hh0, hT]
-  obtain ⟨fE, vE⟩ := wE56_spec
-  have fW : Fin64 (h * d64 wE56) := mul_fin fh fE (le_2_1023' (by
-    rw [vE, abs_mul, abs_of_pos hhp]; norm_num; linarith only [hh1]))
-  have ee : |val (h * d64 wE56) - val h * (1 / 2 ^ 56)| ≤ u * |val h * (1 / 2 ^ 56)| + η := by
-    rw [mul_val fW, vE]; exact roundAt_err _
-  rw [u_val, abs_of_pos (mul_pos hhp (by norm_num))] at ee
-  have ve := (abs_le.1 ee).1
-  have hη := η_le
-  have hηT : η ≤ T / 2 ^ 200 := by linarith only [hη, hT0]
-  have hW0 : 0 ≤ val (h * d64 wE56) := by linarith only [ve, hh0, hηT, hT]
-  refine zStepW_ok fh fl fW (s := T) (B := T / 2 ^ 57) (by rw [abs_of_pos hT]; linarith only [hT])
-    ?_ hy (by rw [abs_of_pos hT]; linarith only [hl, hT]) (by rw [abs_of_pos hT]; linarith only [hT0])
+  have has_lo : 1 / 2 ^ 81 ≤ val a * s := by
+    calc (1 : ℝ) / 2 ^ 81 = 1 / 2 ^ 27 * (1 / 2 ^ 54) := by norm_num
+      _ ≤ val a * s := mul_le_mul ha0 hs0 (by norm_num) ha.le
+  have has_hi : val a * s ≤ val a / 64 := by
+    rw [show val a / 64 = val a * (1 / 64) by ring]
+    exact mul_le_mul_of_nonneg_left hs1 ha.le
+  have hl_neg : val l < 0 := by linarith only [h2, has_lo]
+  have hal : |val l| = -val l := abs_of_neg hl_neg
+  have hal1 : |val l| ≤ 1 := by rw [hal]; linarith only [h3, has_hi, ha1]
+  obtain ⟨fE, vE⟩ := wEM11_spec
+  obtain ⟨fW, eW, -⟩ := rn_mul fl fE hal1 (show |val (d64 wEM11)| ≤ 1 by rw [vE]; norm_num)
+    (by norm_num)
+  have eW' := weaken_η eW
+  rw [vE, show val l * -(11 / 2 ^ 53) = -val l * (11 / 2 ^ 53) by ring,
+    abs_of_pos (by linarith only [hl_neg] : (0 : ℝ) < -val l * (11 / 2 ^ 53))] at eW'
+  have hW' := abs_le.1 eW'
+  have hW0 : 0 ≤ val (l * d64 wEM11) := by linarith only [hW'.1, h2, has_lo]
+  have h1' := abs_le.1 h1
+  have hT_lo : val a - val a / 100 ≤ T := by linarith only [h1'.2, h3, has_hi, ha0]
+  refine zStepW_ok fa fl fW (s := T) (B := 3 * (val a * s) / 2 ^ 53 + 1 / 2 ^ 196)
+    (by rw [abs_of_pos hT]; linarith only [has_hi, ha0, hT_lo])
+    (by rw [abs_of_nonneg hW0]; linarith only [hW'.1, h2, has_lo])
+    h1
+    (by rw [hal, abs_of_pos hT]; linarith only [h3, has_hi, ha0, hT_lo])
+    (by rw [abs_of_pos hT]; linarith only [hT0])
     (by rw [abs_of_pos hT]; linarith only [hT1])
-  rw [abs_of_nonneg hW0]
-  linarith only [ve, hh0, hηT, hT, hT0]
 
 /-- The low part `a·(z·h₃)` of the polynomial path's pair, on `a`. -/
 noncomputable def thPolyLIn (a : Binary64) : Binary64 :=
@@ -68,14 +75,16 @@ noncomputable def thPolyLIn (a : Binary64) : Binary64 :=
 
 /-- The polynomial fast path of `tanh_in`, on `a`. -/
 noncomputable def thPolyIn (a : Binary64) : Binary64 :=
-  zStepW (a * d64 wE56) a (thPolyLIn a)
+  zStepW (thPolyLIn a * d64 wEM11) a (thPolyLIn a)
 
 set_option maxRecDepth 10000 in
 /-- **The pair of the polynomial path** on `2^-27 ≤ a < 1/8`, as in `Mathri.Sinh.thPolyCR_spec`. -/
 theorem thPolyL_pair {a : Binary64} (fa : Fin64 a) (h0 : 1 / 2 ^ 27 ≤ val a) (h1 : val a < 1 / 8) :
-    Fin64 (thPolyLIn a) ∧ |val a + val (thPolyLIn a) - Real.tanh (val a)| ≤ Real.tanh (val a) / 2 ^ 57 ∧
-      |val (thPolyLIn a)| ≤ Real.tanh (val a) / 2 ^ 6 ∧ 1 / 2 ^ 28 ≤ Real.tanh (val a) ∧
-      Real.tanh (val a) ≤ 1 := by
+    Fin64 (thPolyLIn a) ∧
+      |val a + val (thPolyLIn a) - Real.tanh (val a)| ≤ 3 * (val a * val a ^ 2) / 2 ^ 53 + 1 / 2 ^ 196 ∧
+      32 / 100 * (val a * val a ^ 2) ≤ -val (thPolyLIn a) ∧
+      -val (thPolyLIn a) ≤ 35 / 100 * (val a * val a ^ 2) + 1 / 2 ^ 197 ∧
+      1 / 2 ^ 28 ≤ Real.tanh (val a) ∧ Real.tanh (val a) ≤ 1 := by
   have ha0 : 0 < val a := lt_of_lt_of_le (by norm_num) h0
   have aa : |val a| ≤ 1 / 8 := by rw [abs_of_pos ha0]; exact h1.le
   set s := val a ^ 2 with hsd
@@ -161,7 +170,12 @@ theorem thPolyL_pair {a : Binary64} (fa : Fin64 a) (h0 : 1 / 2 ^ 27 ≤ val a) (
 `tanh a`, or not finite. -/
 theorem thPolyIn_spec {a : Binary64} (fa : Fin64 a) (h0 : 1 / 2 ^ 27 ≤ val a) (h1 : val a < 1 / 8) :
     ¬ Fin64 (thPolyIn a) ∨ TruncOK (thPolyIn a) (Real.tanh (val a)) := by
-  obtain ⟨fl, k1, k2, k3, k4⟩ := thPolyL_pair fa h0 h1
-  exact zStepTh_ok fa fl k1 k2 k3 k4
+  have ha0 : 0 < val a := lt_of_lt_of_le (by norm_num) h0
+  have hs0 : 1 / 2 ^ 54 ≤ val a ^ 2 := by
+    have : (1 / 2 ^ 27 : ℝ) ^ 2 ≤ val a ^ 2 := pow_le_pow_left₀ (by norm_num) h0 2
+    norm_num at this ⊢; linarith only [this]
+  have hs1 : val a ^ 2 ≤ 1 / 64 := by nlinarith only [ha0, h1]
+  obtain ⟨fl, k1, k2, k3, k4, k5⟩ := thPolyL_pair fa h0 h1
+  exact zStepThPoly_ok fa fl h0 h1 hs0 hs1 k1 k2 k3 k4 k5
 
 end Mathri.Sinh

@@ -39,11 +39,11 @@ kernel, polynomial path and remainder that keep their promises. -/
 theorem thInFast_ok {ker : Ker64} (hK : ChKerGood ker) {poly : Binary64 → Binary64}
     (hpoly : ∀ a : Binary64, Fin64 a → 1 / 2 ^ 27 ≤ val a → val a < 1 / 8 →
       ¬ Fin64 (poly a) ∨ TruncOK (poly a) (Real.tanh (val a)))
-    {rem : Binary64 → Binary64 → Binary64 → Binary64} (hrem : ThDivPairGood rem)
+    {dv : Binary64 → Binary64 → Binary64 → Binary64 → Binary64} (hdv : ThDivInGood dv)
     (a : Binary64) (fa : Fin64 a) (h63 : ExecFloat.Binary.toNatBits a < 2 ^ 63)
     (ht : wTinyIn64.toNat ≤ ExecFloat.Binary.toNatBits a)
     (hb : ExecFloat.Binary.toNatBits a < wThBigIn.toNat) :
-    ¬ Fin64 (thInFastK ker poly rem a) ∨ TruncOK (thInFastK ker poly rem a) (Real.tanh (val a)) := by
+    ¬ Fin64 (thInFastK ker poly dv a) ∨ TruncOK (thInFastK ker poly dv a) (Real.tanh (val a)) := by
   have hm : ExecFloat.Binary.toNatBits a % 2 ^ 63 = ExecFloat.Binary.toNatBits a := Nat.mod_eq_of_lt h63
   have hva := abs_val_of_word fa h63
   have htw : wTinyIn64.toNat = 0x3e50000000000000 := rfl
@@ -66,7 +66,7 @@ theorem thInFast_ok {ker : Ker64} (hK : ChKerGood ker) {poly : Binary64 → Bina
     have kb := th_kb ha2 h20
     have kp := hK _ fm (by rw [vm]; exact kb.1) (by rw [vm]; exact kb.2)
     rw [vm] at kp
-    exact thExpInK_spec hrem ha2 h20 kp
+    exact thExpInK_spec hdv ha2 h20 kp
 
 /-- From `19` on, `1 - 2^-53` truncates `tanh a` strictly. -/
 theorem thInBig_trunc (a : Binary64) (fa : Fin64 a) (h63 : ExecFloat.Binary.toNatBits a < 2 ^ 63)

@@ -127,26 +127,39 @@ private theorem th_f2s_sub {P : Binary64} (fP : Fin64 P) (hP0 : 0 ≤ val P) (hP
     rw [vd, abs_le]; constructor <;> linarith only [hn0, hn1, hP0, hP1])
   exact ⟨fn, vn, fe, by rw [ve, vd]; ring⟩
 
-/-- The ratio `N/D` against `(1/2 - A)/(1/2 + A)`. -/
+/-- The ratio `N/D` against `(1/2 - A)/(1/2 + A)`, to `31·2^-69`. -/
 private theorem th_ratio {N D A : ℝ} (hA0 : 0 ≤ A) (hA1 : A ≤ 3903 / 10000)
-    (hN : |N - (1 / 2 - A)| ≤ 1 / 2 ^ 64) (hD : |D - (1 / 2 + A)| ≤ 1 / 2 ^ 64) :
-    |N / D - (1 / 2 - A) / (1 / 2 + A)| ≤ 1 / 2 ^ 61 := by
+    (hN : |N - (1 / 2 - A)| ≤ 60 / 2 ^ 69 * A + 1 / 2 ^ 105)
+    (hD : |D - (1 / 2 + A)| ≤ 60 / 2 ^ 69 * A + 1 / 2 ^ 105) :
+    |N / D - (1 / 2 - A) / (1 / 2 + A)| ≤ 31 / 2 ^ 69 := by
   have hD' := abs_le.1 hD
-  have hD0 : 1 / 4 ≤ D := by linarith only [hD'.1, hA0]
+  have hD0 : 1 / 4 ≤ D := by linarith only [hD'.1, hA0, hA1]
   have hS0 : 0 < 1 / 2 + A := by linarith only [hA0]
-  have hD1 : 49 / 100 ≤ D := by linarith only [hD'.1, hA0]
+  have hD1 : 49 / 100 ≤ D := by linarith only [hD'.1, hA0, hA1]
   have hP : 6 / 25 ≤ D * (1 / 2 + A) := by nlinarith only [hD1, hA0]
+  have hS1 : 1 / 2 + A ≤ 1 := by linarith only [hA1]
+  have hSq : 2 * A ≤ (1 / 2 + A) * (1 / 2 + A) := by
+    have : 0 ≤ (1 / 2 - A) ^ 2 := sq_nonneg _
+    linarith only [this]
+  have hDlo : 1 / 2 + A - 1 / 2 ^ 64 ≤ D := by linarith only [hD'.1, hA0, hA1]
+  have hDA : 2 * A - 1 / 2 ^ 64 ≤ D * (1 / 2 + A) := by
+    have h1 : (1 / 2 + A - 1 / 2 ^ 64) * (1 / 2 + A) ≤ D * (1 / 2 + A) :=
+      mul_le_mul_of_nonneg_right hDlo hS0.le
+    linarith only [h1, hSq, hS1]
   rw [div_sub_div _ _ (by linarith only [hD0]) hS0.ne', abs_div,
     abs_of_pos (by linarith only [hP] : (0 : ℝ) < D * (1 / 2 + A)), div_le_iff₀ (by linarith only [hP])]
   have e : N * (1 / 2 + A) - D * (1 / 2 - A) =
       (N - (1 / 2 - A)) * (1 / 2 + A) - (1 / 2 - A) * (D - (1 / 2 + A)) := by ring
-  have k1 : |(N - (1 / 2 - A)) * (1 / 2 + A)| ≤ 1 / 2 ^ 64 * (9 / 10) :=
-    pm hN (by rw [abs_of_pos hS0]; linarith only [hA1])
-  have k2 : |(1 / 2 - A) * (D - (1 / 2 + A))| ≤ 1 / 2 * (1 / 2 ^ 64) :=
-    pm (by rw [abs_le]; constructor <;> linarith only [hA0, hA1]) hD
+  have k1 : |(N - (1 / 2 - A)) * (1 / 2 + A)| ≤ (60 / 2 ^ 69 * A + 1 / 2 ^ 105) * (1 / 2 + A) := by
+    rw [abs_mul, abs_of_pos hS0]; exact mul_le_mul_of_nonneg_right hN hS0.le
+  have k2 : |(1 / 2 - A) * (D - (1 / 2 + A))| ≤ (1 / 2 - A) * (60 / 2 ^ 69 * A + 1 / 2 ^ 105) := by
+    have h12 : 0 ≤ 1 / 2 - A := by linarith only [hA1]
+    rw [abs_mul, abs_of_nonneg h12]; exact mul_le_mul_of_nonneg_left hD h12
+  have ksum : (60 / 2 ^ 69 * A + 1 / 2 ^ 105) * (1 / 2 + A) +
+      (1 / 2 - A) * (60 / 2 ^ 69 * A + 1 / 2 ^ 105) = 60 / 2 ^ 69 * A + 1 / 2 ^ 105 := by ring
   rw [e]
   have := abs_sub (((N - (1 / 2 - A)) * (1 / 2 + A))) ((1 / 2 - A) * (D - (1 / 2 + A)))
-  linarith only [this, k1, k2, hP]
+  linarith only [this, k1, k2, ksum, hP, hDA]
 
 /-! ## The path -/
 
@@ -191,11 +204,11 @@ private theorem thExpF_ND (E : E64eWords) (a : Binary64) :
   rfl
 
 /-- What the exp path's numerator and denominator satisfy, against `T = tanh a`: the hypotheses of
-the quotient (`Mathri.Sinh.thDiv_spec`), `N/D` within `2^-61` of `T`, and `T ≥ 1/9`. -/
+the quotient (`Mathri.Sinh.thDiv_spec`), `N/D` within `31·2^-69` of `T`, and `T ≥ 1/9`. -/
 def ThND (nh nl dh dl : Binary64) (T : ℝ) : Prop :=
   Fin64 nh ∧ Fin64 nl ∧ Fin64 dh ∧ Fin64 dl ∧ 1 / 2 ≤ val dh ∧ val dh ≤ 1 ∧ 0 ≤ val nh ∧
     val nh ≤ 1 / 2 ∧ |val nl| ≤ 1 / 2 ^ 52 ∧ |val dl| ≤ 1 / 2 ^ 52 ∧
-    |(val nh + val nl) / (val dh + val dl) - T| ≤ 1 / 2 ^ 61 ∧ 1 / 9 ≤ T
+    |(val nh + val nl) / (val dh + val dl) - T| ≤ 31 / 2 ^ 69 ∧ 1 / 9 ≤ T
 
 set_option maxRecDepth 10000 in
 /-- **The numerator and the denominator of the exp path**, around any kernel, on `1/8 ≤ a ≤ 20`, given the kernel's
@@ -298,10 +311,12 @@ theorem thExpNDK_spec {ker : Ker64} {a : Binary64} (h0 : 1 / 8 ≤ val a)
   have adl : |val (e.1 - (dh - d64 wHalf64) + e.2)| ≤ 1 / 2 ^ 52 := by
     rw [abs_le]; constructor <;> linarith only [edl'.1, edl'.2, bde'.1, bde'.2, bde]
   -- `N` and `D`
-  have hN : |val nh + val (d64 wHalf64 - nh - e.1 - e.2) - (1 / 2 - A)| ≤ 1 / 2 ^ 64 := by
+  have hN : |val nh + val (d64 wHalf64 - nh - e.1 - e.2) - (1 / 2 - A)| ≤
+      60 / 2 ^ 69 * A + 1 / 2 ^ 105 := by
     rw [abs_le]; constructor <;>
       linarith only [enl'.1, enl'.2, vne, ve, hV'.1, hV'.2, hA1, hA0, bne]
-  have hD : |val dh + val (e.1 - (dh - d64 wHalf64) + e.2) - (1 / 2 + A)| ≤ 1 / 2 ^ 64 := by
+  have hD : |val dh + val (e.1 - (dh - d64 wHalf64) + e.2) - (1 / 2 + A)| ≤
+      60 / 2 ^ 69 * A + 1 / 2 ^ 105 := by
     rw [abs_le]; constructor <;>
       linarith only [edl'.1, edl'.2, vde, ve, hV'.1, hV'.2, hA1, hA0, bde]
   have hR := th_ratio hA0.le hA1 hN hD

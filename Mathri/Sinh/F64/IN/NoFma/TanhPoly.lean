@@ -31,18 +31,19 @@ noncomputable def nfThPolyLIn (a : Binary64) : Binary64 :=
 
 /-- The FMA-free polynomial fast path of `tanh_in`, on `a`. -/
 noncomputable def nfThPolyIn (a : Binary64) : Binary64 :=
-  zStepW (a * d64 wE56) a (nfThPolyLIn a)
+  zStepW (nfThPolyLIn a * d64 wEM11) a (nfThPolyLIn a)
 
-set_option maxHeartbeats 400000 in
 set_option maxHeartbeats 400000 in
 set_option maxRecDepth 10000 in
 /-- **The pair of the FMA-free polynomial path** on `2^-27 ≤ a < 1/8`, as in
 `Mathri.Sinh.nfThPolyCR_spec`. -/
 theorem nfThPolyL_pair {a : Binary64} (fa : Fin64 a) (h0 : 1 / 2 ^ 27 ≤ val a) (h1 : val a < 1 / 8) :
     Fin64 (nfThPolyLIn a) ∧
-      |val a + val (nfThPolyLIn a) - Real.tanh (val a)| ≤ Real.tanh (val a) / 2 ^ 57 ∧
-      |val (nfThPolyLIn a)| ≤ Real.tanh (val a) / 2 ^ 6 ∧ 1 / 2 ^ 28 ≤ Real.tanh (val a) ∧
-      Real.tanh (val a) ≤ 1 := by
+      |val a + val (nfThPolyLIn a) - Real.tanh (val a)| ≤
+        3 * (val a * val a ^ 2) / 2 ^ 53 + 1 / 2 ^ 196 ∧
+      32 / 100 * (val a * val a ^ 2) ≤ -val (nfThPolyLIn a) ∧
+      -val (nfThPolyLIn a) ≤ 35 / 100 * (val a * val a ^ 2) + 1 / 2 ^ 197 ∧
+      1 / 2 ^ 28 ≤ Real.tanh (val a) ∧ Real.tanh (val a) ≤ 1 := by
   obtain ⟨ha0, aa, hs0, hs1, fz, ez', hz, az⟩ := nf_th_z fa h0 h1
   set s := val a ^ 2 with hsd
   have hsp : 0 ≤ s := le_trans (by norm_num) hs0
@@ -90,7 +91,12 @@ theorem nfThPolyL_pair {a : Binary64} (fa : Fin64 a) (h0 : 1 / 2 ^ 27 ≤ val a)
 `tanh a`, or not finite. -/
 theorem nfThPolyIn_spec {a : Binary64} (fa : Fin64 a) (h0 : 1 / 2 ^ 27 ≤ val a) (h1 : val a < 1 / 8) :
     ¬ Fin64 (nfThPolyIn a) ∨ TruncOK (nfThPolyIn a) (Real.tanh (val a)) := by
-  obtain ⟨fl, k1, k2, k3, k4⟩ := nfThPolyL_pair fa h0 h1
-  exact zStepTh_ok fa fl k1 k2 k3 k4
+  have ha0 : 0 < val a := lt_of_lt_of_le (by norm_num) h0
+  have hs0 : 1 / 2 ^ 54 ≤ val a ^ 2 := by
+    have : (1 / 2 ^ 27 : ℝ) ^ 2 ≤ val a ^ 2 := pow_le_pow_left₀ (by norm_num) h0 2
+    norm_num at this ⊢; linarith only [this]
+  have hs1 : val a ^ 2 ≤ 1 / 64 := by nlinarith only [ha0, h1]
+  obtain ⟨fl, k1, k2, k3, k4, k5⟩ := nfThPolyL_pair fa h0 h1
+  exact zStepThPoly_ok fa fl h0 h1 hs0 hs1 k1 k2 k3 k4 k5
 
 end Mathri.Sinh

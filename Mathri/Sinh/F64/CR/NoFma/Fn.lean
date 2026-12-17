@@ -124,7 +124,7 @@ def nfThPolyCRIR (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) {Γ : List Ty}
   -- [l, h3, z, a, …]
   (.let_ (.mul64 (v# 2) (.mul64 (v# 1) (v# 0)))
   -- [e, l, h3, z, a, …]
-  (.let_ (.mul64 (v# 3) (.f64 wE56))
+  (.let_ (.mul64 (v# 0) (.f64 wEM11))
   -- [lb, e, l, h3, z, a, …]
   (.let_ (.add64 (v# 4) (.sub64 (v# 1) (v# 0)))
   -- [ub, lb, e, l, h3, z, a, …]
@@ -164,15 +164,13 @@ def nfThExpCRIR (En : E64enWords) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f6
   (.let_ nfRemIR
   -- [l, r, q0, dl, nl, dh, nh, …]
   (.let_ (.div64 (.add64 (v# 0) (.sub64 (v# 3) (.mul64 (v# 1) (v# 2)))) (v# 4))
-  -- [e, l, r, q0, …]
-  (.let_ (.mul64 (v# 2) (.f64 wE56))
-  -- [lb, e, l, r, q0, …]
-  (.let_ (.add64 (v# 3) (.sub64 (v# 1) (v# 0)))
-  -- [ub, lb, e, l, r, q0, dl, nl, dh, nh, Pl, Ph, F, P, q, sb, fl, th, m, a, …]
-  (.let_ (.add64 (v# 4) (.add64 (v# 2) (v# 1)))
+  -- [lb, l, r, q0, …]
+  (.let_ (.add64 (v# 2) (.sub64 (v# 0) (.f64 wE63)))
+  -- [ub, lb, l, r, q0, dl, nl, dh, nh, Pl, Ph, F, P, q, sb, fl, th, m, a, …]
+  (.let_ (.add64 (v# 3) (.add64 (v# 1) (.f64 wE63)))
   (.ite (.ult (.word 0#64) (.xor (.bits64 (v# 1)) (.bits64 (v# 0))))
-    (.let_ (.bits64 (v# 18)) (acc _))
-    (v# 1))))))))))))))))))
+    (.let_ (.bits64 (v# 17)) (acc _))
+    (v# 1)))))))))))))))))
 
 /-! ## Runs -/
 
@@ -218,7 +216,7 @@ private theorem nfThPolyCRIR_eval {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f6
     (nfThPolyCRIR acc).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons a ρ) =
       nfThPolyCRF accF a := by
   unfold AccIR at hacc
-  simp only [nfThPolyCRIR, nfThPolyCRF, nfThH3IR, chZivF, Exp.evalP, hacc, Env.get,
+  simp only [nfThPolyCRIR, nfThPolyCRF, nfThH3IR, zivEF, Exp.evalP, hacc, Env.get,
     decide_eq_true_eq]
   rfl
 
@@ -230,7 +228,7 @@ private theorem nfThExpCRIR_eval (En : E64enWords) {acc : (Γ : List Ty) → Exp
   have hk := efnKer64IR_Eval En
   unfold Ker64IR.Eval at hk
   unfold AccIR at hacc
-  simp only [nfThExpCRIR, thExpCRK, nfThDivCRF, thExpNDK, nfRemIR, hiIR, chZivF, scaleIR,
+  simp only [nfThExpCRIR, thExpCRK, nfThDivCRF, thExpNDK, nfRemIR, hiIR, zivEF, scaleIR,
     Exp.evalP, hk, hacc, Env.pushT, List.reverseAux, Env.get, decide_eq_true_eq]
   rfl
 

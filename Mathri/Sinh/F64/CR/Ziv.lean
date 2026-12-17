@@ -208,6 +208,30 @@ theorem wE50_spec : Fin64 (d64 wE50) ∧ val (d64 wE50) = 1 / 2 ^ 50 := by
   have := of_decodes (w := wE50) (q := 1 / 2 ^ 50) (by decide +kernel)
   exact ⟨this.1, by rw [this.2]; norm_num⟩
 
+/-- `2^-64`, the constant width of `tanh`'s exp fast path with FMA. -/
+def wE64 : Nat := 0x3bf0000000000000
+
+set_option maxRecDepth 10000 in
+theorem wE64_spec : Fin64 (d64 wE64) ∧ val (d64 wE64) = 1 / 2 ^ 64 := by
+  have := of_decodes (w := wE64) (q := 1 / 2 ^ 64) (by decide +kernel)
+  exact ⟨this.1, by rw [this.2]; norm_num⟩
+
+/-- `2^-63`, the constant width of `tanh`'s exp fast path without FMA. -/
+def wE63 : Nat := 0x3c00000000000000
+
+set_option maxRecDepth 10000 in
+theorem wE63_spec : Fin64 (d64 wE63) ∧ val (d64 wE63) = 1 / 2 ^ 63 := by
+  have := of_decodes (w := wE63) (q := 1 / 2 ^ 63) (by decide +kernel)
+  exact ⟨this.1, by rw [this.2]; norm_num⟩
+
+/-- `-11·2^-53`, the multiplier of `tanh`'s polynomial fast path's width (`e = RN(l·(-11·2^-53)) > 0`). -/
+def wEM11 : Nat := 0xbcd6000000000000
+
+set_option maxRecDepth 10000 in
+theorem wEM11_spec : Fin64 (d64 wEM11) ∧ val (d64 wEM11) = -(11 / 2 ^ 53) := by
+  have := of_decodes (w := wEM11) (q := -(11 / 2 ^ 53)) (by decide +kernel)
+  exact ⟨this.1, by rw [this.2]; norm_num⟩
+
 set_option maxHeartbeats 1000000 in
 /-- **Ziv's rounding test** with any width `e ≥ 0` that covers the error `δ` of `h + l` and the
 roundings of `l ± e`: `RN(h + RN(l - e))` and `RN(h + RN(l + e))` bracket `RN(y)`. -/

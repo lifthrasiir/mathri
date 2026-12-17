@@ -26,15 +26,15 @@ set_option maxRecDepth 100000 in
 /-- **`tanh_in` keeps its promise**, on any kernel, polynomial path and remainder that the fast
 paths admit. -/
 theorem tanhInFnG_spec {kerIR : Ker64IR} {ker : Ker64} {polyIR : {Γ : List Ty} → Exp (.f64 :: Γ) .f64}
-    {remIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: Γ) .f64}
-    {poly : Binary64 → Binary64} {rem : Binary64 → Binary64 → Binary64 → Binary64}
-    (hf : HypFastIR (thInFastIR kerIR polyIR remIR) (thInFastK ker poly rem)) (hK : ChKerGood ker)
+    {divIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .f64 :: .f64 :: Γ) .f64}
+    {poly : Binary64 → Binary64} {dv : Binary64 → Binary64 → Binary64 → Binary64 → Binary64}
+    (hf : HypFastIR (thInFastIR kerIR polyIR divIR) (thInFastK ker poly dv)) (hK : ChKerGood ker)
     (hpoly : ∀ a : Binary64, Fin64 a → 1 / 2 ^ 27 ≤ val a → val a < 1 / 8 →
       ¬ Fin64 (poly a) ∨ TruncOK (poly a) (Real.tanh (val a)))
-    (hrem : ThDivPairGood rem) {I : ℕ} (hI : AE64Inst I) {E : A64Data} (hE : A64DataOK E = true)
+    (hdv : ThDivInGood dv) {I : ℕ} (hI : AE64Inst I) {E : A64Data} (hE : A64DataOK E = true)
     (hEL : A64LinOK E = true) {D : Mathri.Atan.ArcAccData} (hD : Mathri.Atan.ArcAccInst D)
     (hL : Mathri.Atan.ArcLinOK D = true) (name : String) :
-    TanhSpec64In (tanhInFnG kerIR polyIR remIR I E D name).run := by
+    TanhSpec64In (tanhInFnG kerIR polyIR divIR I E D name).run := by
   have hrun := hypInFnG_run (odd := true) (tinyW := wTinyIn64) (bigW := wThBigIn)
     (bigC := 0x3fefffffffffffff#64) (tiny := thInTinyIR) (inf := thInInfIR) (acc := thInAccIR I E D)
     hf name
@@ -43,7 +43,7 @@ theorem tanhInFnG_spec {kerIR : Ker64IR} {ker : Ker64} {polyIR : {Γ : List Ty} 
   refine ⟨fun x hx => ?_, ?_, ?_, fun x hx => ?_, fun x hx h0 => ?_⟩
   · by_cases ht : wTinyIn64.toNat ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63
     · exact hypInFnG_main hf (f := Real.tanh) (fun t => by simp [Real.tanh_neg])
-        (thInFast_ok hK hpoly hrem) (thInAccIR_ok hI hE hEL hD hL) thInBig_trunc name hx ht
+        (thInFast_ok hK hpoly hdv) (thInAccIR_ok hI hE hEL hD hL) thInBig_trunc name hx ht
     · have hfw := (fin_iff_word64 x).1 hx
       have hw := toNatBits_lt64 x
       have hab := (word_cmp hx (c := 0x3e50000000000000) (by norm_num)).1 (by omega)

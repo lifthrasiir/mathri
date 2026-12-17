@@ -46,7 +46,8 @@ def nfThPolyF (a : Binary64) : Binary64 :=
 def nfThPolyCRF (acc : BitVec 64 → Binary64) (a : Binary64) : Binary64 :=
   let z := a * a
   let h3 := z * nfThH5 z + d64 wTC3
-  chZivF id acc (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits a)) a (a * (z * h3))
+  let l := a * (z * h3)
+  zivEF id acc (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits a)) a l (l * d64 wEM11)
 
 /-- One step `h' = RN(RN(z·h) + c)` against `c + s·H`. -/
 theorem nf_th_step {z s h H c m h' : ℝ} (hz : |z - s| ≤ s / 2 ^ 52) (hs0 : 0 ≤ s)
@@ -303,12 +304,11 @@ theorem nfThPolyCR_spec : ThPolyCRGood nfThPolyCRF := by
   rw [← hP] at g
   push_cast at g
   have key := thCR_polyR3 h0 h1 hsd ez' b5 d3 (weaken_η ew) (weaken_η el) g
-  unfold chZivF
+  unfold zivEF
   simp only
   split_ifs with hb
   · exact Or.inl rfl
   right
-  obtain ⟨fE, vE⟩ := wE56_spec
-  exact thCR_ziv fa gl fE vE key.1 le_rfl key.2.1 key.2.2.1 key.2.2.2 (by rw [eq_of_xor hb])
+  exact thPolyZiv_ok fa gl h0 h1 hs0 hs1 key.1 key.2.1 key.2.2.1 (by rw [eq_of_xor hb])
 
 end Mathri.Sinh

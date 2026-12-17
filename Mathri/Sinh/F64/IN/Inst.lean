@@ -70,24 +70,24 @@ def sinh_inNoFma : CertifiedSinhIn where
 set_option compiler.extract_closed false in
 /-- `mathri_tanh_in`. -/
 def tanh_in : CertifiedTanhIn where
-  fn := tanhInFnG (efKer64IR Mathri.Exp.F64.Inst.E) thPolyInIR fmaRemInIR Mathri.Exp.F64.Inst.I
+  fn := tanhInFnG (efKer64IR Mathri.Exp.F64.Inst.E) thPolyInIR thDiv1InIR Mathri.Exp.F64.Inst.I
     Mathri.Exp2.F64.Data.D Mathri.Atan.F64.CR.AccData.D "mathri_tanh_in"
   theorem_ := "Mathri.Sinh.F64.IN.Inst.tanh_in"
   sound := tanhInFnG_spec (thInFastIR_fma (efKer64IR_Eval _))
     (fun _ hx hl hhi => efKer64_spec Mathri.Exp.F64.Inst.inst hx hl hhi)
-    (fun _ fa h0 h1 => thPolyIn_spec fa h0 h1) fmaRemIn_good Mathri.Exp.F64.Inst.instI
+    (fun _ fa h0 h1 => thPolyIn_spec fa h0 h1) thDiv1In_good Mathri.Exp.F64.Inst.instI
     Mathri.Exp2.F64.Inst.dataOK Mathri.Exp2.F64.Inst.linOK Mathri.Atan.F64.CR.AccData.inst
     Mathri.Atan.F64.CR.Inst.lin _
 
 set_option compiler.extract_closed false in
 /-- `mathri_tanh_in` without FMA. -/
 def tanh_inNoFma : CertifiedTanhIn where
-  fn := tanhInFnG (efnKer64IR Mathri.Exp.F64.Inst.En) nfThPolyInIR nfRemIR Mathri.Exp.F64.Inst.I
+  fn := tanhInFnG (efnKer64IR Mathri.Exp.F64.Inst.En) nfThPolyInIR nfThDivInIR Mathri.Exp.F64.Inst.I
     Mathri.Exp2.F64.Data.D Mathri.Atan.F64.CR.AccData.D "mathri_tanh_in"
   theorem_ := "Mathri.Sinh.F64.IN.Inst.tanh_inNoFma"
   sound := tanhInFnG_spec (thInFastIR_nf (efnKer64IR_Eval _))
     (fun _ hx hl hhi => efnKer64_spec Mathri.Exp.F64.Inst.inst Mathri.Exp.F64.Inst.instN hx hl hhi)
-    (fun _ fa h0 h1 => nfThPolyIn_spec fa h0 h1) nfRemIn_good Mathri.Exp.F64.Inst.instI
+    (fun _ fa h0 h1 => nfThPolyIn_spec fa h0 h1) nfThDivIn_good Mathri.Exp.F64.Inst.instI
     Mathri.Exp2.F64.Inst.dataOK Mathri.Exp2.F64.Inst.linOK Mathri.Atan.F64.CR.AccData.inst
     Mathri.Atan.F64.CR.Inst.lin _
 

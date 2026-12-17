@@ -37,11 +37,12 @@ def nfThDivF (nh nl dh dl : Binary64) : Binary64 :=
   let q0 := nh / dh
   q0 + (nfRem nh dh q0 + (nl - q0 * dl)) / dh
 
-/-- The quotient as the pair `(q0, ql)`, then Ziv's test; on failure, the accurate path on `w`. -/
+/-- The quotient as the pair `(q0, ql)`, then Ziv's test with constant width `2^-63`; on failure,
+the accurate path on `w`. -/
 def nfThDivCRF (acc : BitVec 64 → Binary64) (w : BitVec 64) (nh nl dh dl : Binary64) :
     Binary64 :=
   let q0 := nh / dh
-  chZivF id acc w q0 ((nfRem nh dh q0 + (nl - q0 * dl)) / dh)
+  zivEF id acc w q0 ((nfRem nh dh q0 + (nl - q0 * dl)) / dh) (d64 wE63)
 
 /-- The quotient on reals without FMA: each hypothesis is one operation, `p + pe` the split
 product. -/
@@ -229,7 +230,7 @@ theorem nfThDivF_good : ThDivGood nfThDivF := by
 
 /-- **The quotient's fast path without FMA keeps `cr`'s promise** (`ThDivCRGood`). -/
 theorem nfThDivCRF_good : ThDivCRGood nfThDivCRF := by
-  intro acc w nh nl dh dl T ⟨fnh, fnl, fdh, fdl, hdh1, hdh2, hnh0, hnh1, anl, adl, hR, hT9⟩ hT1
+  intro acc w nh nl dh dl T ⟨fnh, fnl, fdh, fdl, hdh1, hdh2, hnh0, hnh1, anl, adl, hR, hT9⟩ _
   have hnh : 1 / 32 ≤ val nh := by
     have hd := abs_le.1 adl
     have hn := abs_le.1 anl
@@ -239,19 +240,20 @@ theorem nfThDivCRF_good : ThDivCRGood nfThDivCRF := by
       linarith only [hR'.1, hT9]
     rw [le_div_iff₀ hD0] at h1
     linarith only [h1, hdh1, hd.1, hn.2]
-  obtain ⟨fq, -, -, fql, aql, key⟩ := nfThDiv_ops fnh fnl fdh fdl hdh1 hdh2 hnh hnh1 anl adl
-  unfold nfThDivCRF chZivF
+  obtain ⟨fq, aq, -, fql, aql, key⟩ := nfThDiv_ops fnh fnl fdh fdl hdh1 hdh2 hnh hnh1 anl adl
+  unfold nfThDivCRF zivEF
   simp only
   split_ifs with hb
   · exact Or.inl rfl
   right
-  obtain ⟨fE, vE⟩ := wE56_spec
+  obtain ⟨fE, vE⟩ := wE63_spec
   have hy : |val (nh / dh) + val ((nfRem nh dh (nh / dh) + (nl - nh / dh * dl)) / dh) - T| ≤
-      T / 2 ^ 57 := by
+      33 / 2 ^ 69 := by
     have := abs_sub_le (val (nh / dh) + val ((nfRem nh dh (nh / dh) + (nl - nh / dh * dl)) / dh))
       ((val nh + val nl) / (val dh + val dl)) T
-    linarith only [this, key, hR, hT9]
-  exact thCR_ziv fq fql fE vE hy le_rfl (by linarith only [aql, hT9]) (by linarith only [hT9]) hT1
-    (by rw [eq_of_xor hb])
+    linarith only [this, key, hR]
+  exact ziv_e fq fql fE hy (by rw [vE]; norm_num) (by rw [vE]; norm_num)
+    (aql.trans (by norm_num)) (aq.trans (by norm_num))
+    (by rw [vE]; linarith only [aql]) (by rw [eq_of_xor hb])
 
 end Mathri.Sinh

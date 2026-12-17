@@ -11,7 +11,7 @@ module
 
 public import Mathri.Sinh.F64.TanhKernel
 public import Mathri.Sinh.F64.CR.FastFn
-import Mathri.Sinh.F64.CR.TanhZiv
+import Mathri.Sinh.F64.P0.TanhDiv
 import Mathri.Exp2.F64.CR.Fast
 
 @[expose] public section
@@ -23,85 +23,155 @@ open FloatLib.Floats.Formats.BinaryInterchange
 
 set_option exponentiation.threshold 2000
 
-/-- The quotient `(nh + nl)/(dh + dl)` as the pair `(q0, ql)`, then Ziv's test; on failure, the
-accurate path on the word `w`. -/
+/-- The quotient `(nh + nl)/(dh + dl)` with one division as the pair `(q0, ql)`, then Ziv's test
+with constant width `2^-64`; on failure, the accurate path on the word `w`. -/
 def thDivCRF (acc : BitVec 64 → Binary64) (w : BitVec 64) (nh nl dh dl : Binary64) : Binary64 :=
-  let q0 := nh / dh
-  let r := ExecFloat.Binary.fma (-q0) dh nh
-  chZivF id acc w q0 ((r + (nl - q0 * dl)) / dh)
+  let inv := d64 wOne64 / dh
+  let q0 := nh * inv
+  let ql := (ExecFloat.Binary.fma (-q0) dh nh + ExecFloat.Binary.fma (-q0) dl nl) * inv
+  zivEF id acc w q0 ql (d64 wE64)
 
 /-- The exp fast path on `a`, with the accurate path `acc` on the word of `-2a`. -/
 def thExpCRF (E : E64eWords) (acc : BitVec 64 → Binary64) (a : Binary64) : Binary64 :=
   thDivCRF acc (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (-(a + a)))) (thExpND E a).1
     (thExpND E a).2.1 (thExpND E a).2.2.1 (thExpND E a).2.2.2
 
-/-- The low part of the quotient is small. -/
-theorem thCR_ql {nh nl dh dl q0 ql : ℝ} (hdh1 : 1 / 2 ≤ dh) (hdh2 : dh ≤ 1) (hnh0 : 0 ≤ nh)
-    (hnh1 : nh ≤ 1 / 2) (hnl : |nl| ≤ 1 / 2 ^ 52) (hdl : |dl| ≤ 1 / 2 ^ 52)
-    (hq0 : |q0 - nh / dh| ≤ 1 / 9007199254740992 * |nh / dh| + 1 / 2 ^ 200)
-    (key : |q0 + ql - (nh + nl) / (dh + dl)| ≤ 1 / 2 ^ 95) : |ql| ≤ 1 / 2 ^ 48 := by
-  have hd0 : 0 < dh := by linarith only [hdh1]
-  have hdl' := abs_le.1 hdl
-  have hD : 1 / 4 ≤ dh + dl := by linarith only [hdh1, hdl'.1]
-  have hq : nh / dh ≤ 1 := by rw [div_le_one hd0]; linarith only [hnh1, hdh1]
-  have hq' : 0 ≤ nh / dh := div_nonneg hnh0 hd0.le
-  have e : (nh + nl) / (dh + dl) - nh / dh = (nl * dh - nh * dl) / ((dh + dl) * dh) := by
-    field_simp; ring
-  have k1 : |nl * dh| ≤ 1 / 2 ^ 52 * 1 := pm hnl (by rw [abs_of_pos hd0]; exact hdh2)
-  have k2 : |nh * dl| ≤ 1 / 2 * (1 / 2 ^ 52) := pm (by rw [abs_of_nonneg hnh0]; exact hnh1) hdl
-  have hP : 1 / 8 ≤ (dh + dl) * dh := by nlinarith only [hD, hdh1]
-  have k3 : |(nh + nl) / (dh + dl) - nh / dh| ≤ 12 / 2 ^ 52 := by
-    have hP0 : 0 < (dh + dl) * dh := by linarith only [hP]
-    rw [e, abs_div, abs_of_pos hP0, div_le_iff₀ hP0]
-    have := abs_sub (nl * dh) (nh * dl)
-    have k4 : 12 / 2 ^ 52 * (1 / 8) ≤ 12 / 2 ^ 52 * ((dh + dl) * dh) :=
-      mul_le_mul_of_nonneg_left hP (by norm_num)
-    linarith only [this, k1, k2, k4]
-  rw [abs_of_nonneg hq'] at hq0
-  have t := abs_sub_le ql (q0 + ql - (nh + nl) / (dh + dl)) 0
-  have e2 : ql - (q0 + ql - (nh + nl) / (dh + dl)) = (nh + nl) / (dh + dl) - nh / dh + (nh / dh - q0) := by
-    ring
-  have t1 : |ql - (q0 + ql - (nh + nl) / (dh + dl))| ≤ 12 / 2 ^ 52 + (1 / 2 ^ 53 + 1 / 2 ^ 200) := by
-    rw [e2]
-    refine (abs_add_le _ _).trans (add_le_add k3 ?_)
-    rw [abs_sub_comm]; linarith only [hq0, hq]
-  rw [sub_zero, sub_zero] at t
-  linarith only [t, t1, key]
-
-/-- **The quotient's fast path**: for `N/D` within `2^-61` of `T ≥ 1/9`, `T ≤ 1`, the accurate
-path or `RN(T)`. -/
-private theorem thDivCR_spec {acc : BitVec 64 → Binary64} {w : BitVec 64} {nh nl dh dl : Binary64} {T : ℝ}
-    (hND : ThND nh nl dh dl T) (hT1 : T ≤ 1) :
-    thDivCRF acc w nh nl dh dl = acc w ∨
-      (Fin64 (thDivCRF acc w nh nl dh dl) ∧ val (thDivCRF acc w nh nl dh dl) = Model.roundAt fmt T) := by
-  obtain ⟨fnh, fnl, fdh, fdl, hdh1, hdh2, hnh0, hnh1, hnl, hdl, hT, hT9⟩ := hND
+/-- **The one-division pair `(q0, ql)`**: finite, within `63·2^-70` of `T`, with `|ql| ≤ 2^-44`
+and `|q0| ≤ 3`. Shared by `tanh_cr` and `tanh_in`. -/
+theorem thDiv1Pair_spec {nh nl dh dl : Binary64} {T : ℝ} (hND : ThND nh nl dh dl T) :
+    let inv := d64 wOne64 / dh
+    let q0 := nh * inv
+    let ql := (ExecFloat.Binary.fma (-q0) dh nh + ExecFloat.Binary.fma (-q0) dl nl) * inv
+    Fin64 q0 ∧ Fin64 ql ∧ |val q0 + val ql - T| ≤ 63 / 2 ^ 70 ∧ |val ql| ≤ 1 / 2 ^ 44 ∧
+      |val q0| ≤ 3 := by
+  intro inv q0 ql
+  obtain ⟨fnh, fnl, fdh, fdl, hdh1, hdh2, hnh0, hnh1, anl, adl, hR, hT9⟩ := hND
+  have h1s : Fin64 (d64 wOne64) ∧ val (d64 wOne64) = 1 := by
+    have := of_decodes (w := wOne64) (q := 1) (by decide +kernel)
+    exact ⟨this.1, by rw [this.2]; norm_num⟩
+  obtain ⟨f1, v1⟩ := h1s
   have ann : |val nh| ≤ 1 / 2 := by rw [abs_of_nonneg hnh0]; exact hnh1
   have adh : |val dh| ≤ 1 := by rw [abs_of_pos (by linarith only [hdh1])]; exact hdh2
-  obtain ⟨fq, eq, aq⟩ := Mathri.F64.rn_div fnh fdh ann hdh1 (by norm_num)
+  obtain ⟨fi, ei, ai⟩ := Mathri.F64.rn_div f1 fdh (A := 1) (by rw [v1]; norm_num) hdh1 (by norm_num)
+  rw [v1] at ei
+  have hdh0 : 0 < val dh := by linarith only [hdh1]
+  have a1d : |1 / val dh| ≤ 2 := by
+    rw [abs_div, abs_one, abs_of_pos hdh0, div_le_iff₀ hdh0]; linarith only [hdh1]
+  have hinv : |val inv * (val dh + val dl) - 1| ≤ 1 / 2 ^ 49 := by
+    have e' := abs_le.1 (weaken_η ei)
+    have h1 : val inv * (val dh + val dl) - 1 =
+        (val inv - 1 / val dh) * val dh + val inv * val dl := by
+      field_simp; ring
+    have h2 : |(val inv - 1 / val dh) * val dh| ≤
+        (1 / 9007199254740992 * 2 + 1 / 2 ^ 200) * 1 := by
+      refine pm ?_ adh
+      rw [abs_le]; constructor <;> linarith only [e'.1, e'.2, a1d]
+    have h3 : |val inv * val dl| ≤ 5 * (1 / 2 ^ 52) := pm (ai.trans (by norm_num)) adl
+    rw [h1]
+    have := abs_add_le ((val inv - 1 / val dh) * val dh) (val inv * val dl)
+    linarith only [this, h2, h3]
+  have ainv : |val inv| ≤ 5 := ai.trans (by norm_num)
+  have ainv2 : |val inv| ≤ 3 := by
+    have := abs_le_of_sub (weaken_η ei); linarith only [this, a1d]
+  obtain ⟨fq, eq, aq⟩ := rn_mul fnh fi ann ainv (by norm_num)
   have fnq := neg_fin fq
-  have aq3 : |val (-(nh / dh))| ≤ 3 := by rw [val_neg fq, abs_neg]; linarith only [aq]
-  obtain ⟨fr, er, ar⟩ := rn_fma fnq fdh fnh aq3 adh ann (by norm_num)
-  obtain ⟨fm, em, am⟩ := rn_mul fq fdl aq hdl (by norm_num)
-  obtain ⟨fk, ek, ak⟩ := rn_sub fnl fm hnl am (by norm_num)
-  obtain ⟨fs, es, as2⟩ := rn_add fr fk ar ak (by norm_num)
-  obtain ⟨fql, eql, -⟩ := Mathri.F64.rn_div fs fdh as2 hdh1 (by norm_num)
-  rw [val_neg fq] at er
-  have key := thDiv_real hdh1 hdh2 hnh0 hnh1 hnl hdl (weaken_η eq) (weaken_η er) (weaken_η em)
-    (weaken_η ek) (weaken_η es) (weaken_η eql)
-  have hql := thCR_ql hdh1 hdh2 hnh0 hnh1 hnl hdl (weaken_η eq) key
-  unfold thDivCRF chZivF
+  have aq3 : |val q0| ≤ 3 := by
+    have := abs_le_of_sub (weaken_η eq)
+    have := pm ann ainv2
+    linarith only [‹|val q0| ≤ _›, this]
+  have anq : |val (-q0)| ≤ 2 * (1 / 2 * 5) + 1 := by rw [val_neg fq, abs_neg]; exact aq
+  obtain ⟨fr, er, ar⟩ := rn_fma fnq fdh fnh anq adh ann (by norm_num)
+  obtain ⟨fk, ek, ak⟩ := rn_fma fnq fdl fnl anq adl anl (by norm_num)
+  obtain ⟨fs, es, as⟩ := rn_add fr fk ar ak (by norm_num)
+  obtain ⟨fql, eql, -⟩ := rn_mul fs fi as ainv (by norm_num)
+  rw [val_neg fq] at er ek
+  have key := thDiv1_real hdh1 hdh2 hnh0 hnh1 anl adl (e := 1 / 2 ^ 49) (by norm_num) (by norm_num)
+    hinv (weaken_η eq) (weaken_η er) (weaken_η ek) (weaken_η es)
+  set Q := (val nh + val nl) / (val dh + val dl) with hQd
+  have hQ : |Q| ≤ 2 := by
+    have hdl' := abs_le.1 adl
+    have hD0 : 0 < val dh + val dl := by linarith only [hdh1, hdl'.1]
+    rw [hQd, abs_div, abs_of_pos hD0, div_le_iff₀ hD0]
+    have : |val nh + val nl| ≤ 1 / 2 + 1 / 2 ^ 52 :=
+      (abs_add_le _ _).trans (by rw [abs_of_nonneg hnh0]; linarith only [hnh1, anl])
+    linarith only [this, hdh1, hdl'.1]
+  have hQe : |Q| * (1 / 2 ^ 49 * (1 / 2 ^ 49 + 1 / 2 ^ 52)) ≤
+      2 * (1 / 2 ^ 49 * (1 / 2 ^ 49 + 1 / 2 ^ 52)) :=
+    mul_le_mul_of_nonneg_right hQ (by norm_num)
+  have hsiQ : |val (ExecFloat.Binary.fma (-q0) dh nh + ExecFloat.Binary.fma (-q0) dl nl) * val inv +
+      val q0 - Q| ≤ 3 / 2 ^ 72 := by linarith only [key, hQe]
+  -- Bound `|Q - q0|` to bound `|s * inv|`
+  have hD0 : 0 < val dh + val dl := by linarith only [hdh1, (abs_le.1 adl).1]
+  have hniQ : |val nh * val inv - Q| ≤ 1 / 2 ^ 47 := by
+    have e1 : (val nh * val inv - Q) * (val dh + val dl) =
+        Q * (val inv * (val dh + val dl) - 1) * (val dh + val dl) -
+        val nl * (1 + (val inv * (val dh + val dl) - 1)) := by
+      rw [hQd]; field_simp; ring
+    have k1 : |Q * (val inv * (val dh + val dl) - 1) * (val dh + val dl)| ≤
+        2 * (1 / 2 ^ 49) * (val dh + val dl) := by
+      rw [abs_mul, abs_of_pos hD0]
+      exact mul_le_mul_of_nonneg_right (pm hQ hinv) hD0.le
+    have h1e : |1 + (val inv * (val dh + val dl) - 1)| ≤ 1 + 1 / 2 ^ 49 :=
+      (abs_add_le _ _).trans (by rw [abs_one]; linarith only [hinv])
+    have k2 : |val nl * (1 + (val inv * (val dh + val dl) - 1))| ≤ 1 / 2 ^ 52 * (1 + 1 / 2 ^ 49) :=
+      pm anl h1e
+    have hD4 : 1 / 4 ≤ val dh + val dl := by linarith only [hdh1, (abs_le.1 adl).1]
+    have hprod : |val nh * val inv - Q| * (val dh + val dl) ≤ 1 / 2 ^ 47 * (val dh + val dl) := by
+      rw [← abs_of_pos hD0, ← abs_mul, abs_of_pos hD0, e1]
+      have := abs_sub (Q * (val inv * (val dh + val dl) - 1) * (val dh + val dl))
+        (val nl * (1 + (val inv * (val dh + val dl) - 1)))
+      linarith only [this, k1, k2, hD4]
+    exact le_of_mul_le_mul_right hprod hD0
+  have hQq : |Q - val q0| ≤ 1 / 2 ^ 46 := by
+    have eq' := weaken_η eq
+    have ani : |val nh * val inv| ≤ 2 := by have := pm ann ainv2; linarith only [this]
+    have := abs_sub_le Q (val nh * val inv) (val q0)
+    rw [abs_sub_comm (val nh * val inv) (val q0), abs_sub_comm Q (val nh * val inv)] at this
+    linarith only [this, hniQ, eq', ani]
+  have asi : |val (ExecFloat.Binary.fma (-q0) dh nh + ExecFloat.Binary.fma (-q0) dl nl) * val inv| ≤
+      1 / 2 ^ 45 := by
+    have e2 : val (ExecFloat.Binary.fma (-q0) dh nh + ExecFloat.Binary.fma (-q0) dl nl) * val inv =
+        (val (ExecFloat.Binary.fma (-q0) dh nh + ExecFloat.Binary.fma (-q0) dl nl) * val inv +
+          val q0 - Q) + (Q - val q0) := by ring
+    rw [e2]
+    have := abs_add_le (val (ExecFloat.Binary.fma (-q0) dh nh + ExecFloat.Binary.fma (-q0) dl nl) *
+      val inv + val q0 - Q) (Q - val q0)
+    linarith only [this, hsiQ, hQq]
+  have eql' : |val ql - val (ExecFloat.Binary.fma (-q0) dh nh + ExecFloat.Binary.fma (-q0) dl nl) *
+      val inv| ≤ 1 / 2 ^ 97 := by
+    have := weaken_η eql; linarith only [this, asi]
+  have hql : |val ql| ≤ 1 / 2 ^ 44 := by
+    have := abs_le_of_sub eql'; linarith only [this, asi]
+  have hqT : |val q0 + val ql - T| ≤ 63 / 2 ^ 70 := by
+    have e3 : val q0 + val ql - T =
+        (val ql - val (ExecFloat.Binary.fma (-q0) dh nh + ExecFloat.Binary.fma (-q0) dl nl) * val inv) +
+        (val (ExecFloat.Binary.fma (-q0) dh nh + ExecFloat.Binary.fma (-q0) dl nl) * val inv +
+          val q0 - Q) + (Q - T) := by ring
+    rw [e3]
+    have := abs_add_three
+      (val ql - val (ExecFloat.Binary.fma (-q0) dh nh + ExecFloat.Binary.fma (-q0) dl nl) * val inv)
+      (val (ExecFloat.Binary.fma (-q0) dh nh + ExecFloat.Binary.fma (-q0) dl nl) * val inv +
+        val q0 - Q)
+      (Q - T)
+    linarith only [this, eql', hsiQ, hR]
+  exact ⟨fq, fql, hqT, hql, aq3⟩
+
+/-- **The quotient's fast path**: for `N/D` within `31·2^-69` of `T ≥ 1/9`, `T ≤ 1`, the accurate
+path or `RN(T)`. -/
+private theorem thDivCR_spec {acc : BitVec 64 → Binary64} {w : BitVec 64} {nh nl dh dl : Binary64} {T : ℝ}
+    (hND : ThND nh nl dh dl T) (_ : T ≤ 1) :
+    thDivCRF acc w nh nl dh dl = acc w ∨
+      (Fin64 (thDivCRF acc w nh nl dh dl) ∧ val (thDivCRF acc w nh nl dh dl) = Model.roundAt fmt T) := by
+  obtain ⟨fq, fql, hqT, hql, aq3⟩ := thDiv1Pair_spec hND
+  unfold thDivCRF zivEF
   simp only
   split_ifs with hb
   · exact Or.inl rfl
   right
-  obtain ⟨fE, vE⟩ := wE56_spec
-  have hy : |val (nh / dh) + val ((ExecFloat.Binary.fma (-(nh / dh)) dh nh + (nl - nh / dh * dl)) / dh) -
-      T| ≤ T / 2 ^ 57 := by
-    have := abs_sub_le (val (nh / dh) + val ((ExecFloat.Binary.fma (-(nh / dh)) dh nh +
-      (nl - nh / dh * dl)) / dh)) ((val nh + val nl) / (val dh + val dl)) T
-    linarith only [this, key, hT, hT9]
-  exact thCR_ziv fq fql fE vE hy le_rfl (by linarith only [hql, hT9]) (by linarith only [hT9]) hT1
-    (by rw [eq_of_xor hb])
+  obtain ⟨fE, vE⟩ := wE64_spec
+  exact ziv_e fq fql fE hqT (by rw [vE]; norm_num) (by rw [vE]; norm_num)
+    (hql.trans (by norm_num)) (aq3.trans (by norm_num))
+    (by rw [vE]; linarith only [hql]) (by rw [eq_of_xor hb])
 
 /-- What the exp fast path needs of its quotient: the accurate path, or `RN(T)`, on what the
 numerator and denominator satisfy (`ThND`). -/

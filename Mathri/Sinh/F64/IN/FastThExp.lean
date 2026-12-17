@@ -24,62 +24,46 @@ open FloatLib.Floats.Formats.BinaryInterchange
 
 set_option exponentiation.threshold 2000
 
-/-- The remainder `nh - q0·dh` with FMA. -/
-def fmaRemIn (nh dh q0 : Binary64) : Binary64 := ExecFloat.Binary.fma (-q0) dh nh
+/-- The one-division quotient and `zStepW` with constant width `2^-64` (with FMA). -/
+noncomputable def thDiv1In (nh nl dh dl : Binary64) : Binary64 :=
+  let inv := d64 wOne64 / dh
+  let q0 := nh * inv
+  let ql := (ExecFloat.Binary.fma (-q0) dh nh + ExecFloat.Binary.fma (-q0) dl nl) * inv
+  zStepW (d64 wE64) q0 ql
 
-/-- The quotient `(nh + nl)/(dh + dl)` as the pair `(q0, ql)`, with the remainder `rem`. -/
-noncomputable def thDivPIn (rem : Binary64 → Binary64 → Binary64 → Binary64) (nh nl dh dl : Binary64) :
-    Binary64 × Binary64 :=
-  (nh / dh, (rem nh dh (nh / dh) + (nl - nh / dh * dl)) / dh)
-
-/-- What the exp fast path needs of its remainder: on what the numerator and denominator satisfy
-(`ThND`), the pair is within `2^-57·T` of `T`, its low part below `2^-6·T`. -/
-def ThDivPairGood (rem : Binary64 → Binary64 → Binary64 → Binary64) : Prop :=
+/-- What the exp fast path of `tanh_in` needs of its quotient step: on `ThND`, not finite or a
+strict truncation of `T`. -/
+def ThDivInGood (dv : Binary64 → Binary64 → Binary64 → Binary64 → Binary64) : Prop :=
   ∀ (nh nl dh dl : Binary64) (T : ℝ), ThND nh nl dh dl T → T ≤ 1 →
-    Fin64 (thDivPIn rem nh nl dh dl).1 ∧ Fin64 (thDivPIn rem nh nl dh dl).2 ∧
-      |val (thDivPIn rem nh nl dh dl).1 + val (thDivPIn rem nh nl dh dl).2 - T| ≤ T / 2 ^ 57 ∧
-      |val (thDivPIn rem nh nl dh dl).2| ≤ T / 2 ^ 6
+    ¬ Fin64 (dv nh nl dh dl) ∨ TruncOK (dv nh nl dh dl) T
 
-/-- **The quotient with FMA keeps the pair's bounds.** -/
-theorem fmaRemIn_good : ThDivPairGood fmaRemIn := by
-  intro nh nl dh dl T hND _
-  simp only [thDivPIn, fmaRemIn]
-  obtain ⟨fnh, fnl, fdh, fdl, hdh1, hdh2, hnh0, hnh1, hnl, hdl, hT, hT9⟩ := hND
-  have ann : |val nh| ≤ 1 / 2 := by rw [abs_of_nonneg hnh0]; exact hnh1
-  have adh : |val dh| ≤ 1 := by rw [abs_of_pos (by linarith only [hdh1])]; exact hdh2
-  obtain ⟨fq, eq, aq⟩ := Mathri.F64.rn_div fnh fdh ann hdh1 (by norm_num)
-  have fnq := neg_fin fq
-  have aq3 : |val (-(nh / dh))| ≤ 3 := by rw [val_neg fq, abs_neg]; linarith only [aq]
-  obtain ⟨fr, er, ar⟩ := rn_fma fnq fdh fnh aq3 adh ann (by norm_num)
-  obtain ⟨fm, em, am⟩ := rn_mul fq fdl aq hdl (by norm_num)
-  obtain ⟨fk, ek, ak⟩ := rn_sub fnl fm hnl am (by norm_num)
-  obtain ⟨fs, es, as2⟩ := rn_add fr fk ar ak (by norm_num)
-  obtain ⟨fql, eql, -⟩ := Mathri.F64.rn_div fs fdh as2 hdh1 (by norm_num)
-  rw [val_neg fq] at er
-  have key := thDiv_real hdh1 hdh2 hnh0 hnh1 hnl hdl (weaken_η eq) (weaken_η er) (weaken_η em)
-    (weaken_η ek) (weaken_η es) (weaken_η eql)
-  have hql := thCR_ql hdh1 hdh2 hnh0 hnh1 hnl hdl (weaken_η eq) key
-  refine ⟨fq, fql, ?_, by linarith only [hql, hT9]⟩
-  have := abs_sub_le (val (nh / dh) + val ((ExecFloat.Binary.fma (-(nh / dh)) dh nh +
-    (nl - nh / dh * dl)) / dh)) ((val nh + val nl) / (val dh + val dl)) T
-  linarith only [this, key, hT, hT9]
+/-- **The one-division quotient with FMA keeps `ThDivInGood`.** -/
+theorem thDiv1In_good : ThDivInGood thDiv1In := by
+  intro nh nl dh dl T hND hT1
+  have hT9 := hND.2.2.2.2.2.2.2.2.2.2.2
+  have hT : 0 < T := by linarith only [hT9]
+  obtain ⟨fq, fql, hqT, hql, -⟩ := thDiv1Pair_spec hND
+  obtain ⟨fW, vW⟩ := wE64_spec
+  exact zStepW_ok fq fql fW (s := T) (B := 63 / 2 ^ 70)
+    (by rw [abs_of_pos hT]; linarith only [hT9])
+    (by rw [vW]; norm_num)
+    hqT
+    (by rw [abs_of_pos hT]; linarith only [hql, hT9])
+    (by rw [abs_of_pos hT]; linarith only [hT9])
+    (by rw [abs_of_pos hT]; linarith only [hT1])
 
-/-- The exp fast path of `tanh_in` around any kernel and remainder, on `a`. -/
-noncomputable def thExpInK (ker : Ker64) (rem : Binary64 → Binary64 → Binary64 → Binary64)
+/-- The exp fast path of `tanh_in` around any kernel and quotient step, on `a`. -/
+noncomputable def thExpInK (ker : Ker64) (dv : Binary64 → Binary64 → Binary64 → Binary64 → Binary64)
     (a : Binary64) : Binary64 :=
   let nd := thExpNDK ker a
-  let p := thDivPIn rem nd.1 nd.2.1 nd.2.2.1 nd.2.2.2
-  zStepW (p.1 * d64 wE56) p.1 p.2
+  dv nd.1 nd.2.1 nd.2.2.1 nd.2.2.2
 
 /-- **The exp fast path of `tanh_in`** on `1/8 ≤ a ≤ 20`, given the kernel's promise on `-2a`: a
 strict truncation of `tanh a`, or not finite. -/
-theorem thExpInK_spec {ker : Ker64} {rem : Binary64 → Binary64 → Binary64 → Binary64}
-    (hrem : ThDivPairGood rem) {a : Binary64} (h0 : 1 / 8 ≤ val a) (h1 : val a ≤ 20)
+theorem thExpInK_spec {ker : Ker64} {dv : Binary64 → Binary64 → Binary64 → Binary64 → Binary64}
+    (hdv : ThDivInGood dv) {a : Binary64} (h0 : 1 / 8 ≤ val a) (h1 : val a ≤ 20)
     (hK : E64KerOK (-(2 * val a) / Real.log 2) (ker (-(a + a)))) :
-    ¬ Fin64 (thExpInK ker rem a) ∨ TruncOK (thExpInK ker rem a) (Real.tanh (val a)) := by
-  have hND := thExpNDK_spec h0 h1 hK
-  have hT9 := hND.2.2.2.2.2.2.2.2.2.2.2
-  obtain ⟨f1, f2, k1, k2⟩ := hrem _ _ _ _ _ hND (Real.tanh_lt_one _).le
-  exact zStepTh_ok f1 f2 k1 k2 (le_trans (by norm_num) hT9) (Real.tanh_lt_one _).le
+    ¬ Fin64 (thExpInK ker dv a) ∨ TruncOK (thExpInK ker dv a) (Real.tanh (val a)) :=
+  hdv _ _ _ _ _ (thExpNDK_spec h0 h1 hK) (Real.tanh_lt_one _).le
 
 end Mathri.Sinh

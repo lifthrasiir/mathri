@@ -34,10 +34,12 @@ def thPolyCRF (acc : BitVec 64 → Binary64) (a : Binary64) : Binary64 :=
   let h7 := ExecFloat.Binary.fma z h9 (d64 wTC7)
   let h5 := ExecFloat.Binary.fma z h7 (d64 wTC5)
   let h3 := ExecFloat.Binary.fma z h5 (d64 wTC3)
-  chZivF id acc (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits a)) a (a * (z * h3))
+  let l := a * (z * h3)
+  zivEF id acc (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits a)) a l (l * d64 wEM11)
 
 /-- **The pair on reals**, from the last Horner step's bound: `h₃` within `0.46·2^-53` of
-`C₃ + s·H₅`, `T` within `p0`'s bound of `a·(1 + s·(C₃ + s·H₅))`. -/
+`C₃ + s·H₅`, `T` within `p0`'s bound of `a·(1 + s·(C₃ + s·H₅))`. Gives the `a·s`-scaled error
+and two-sided bounds on `-l > 0`. -/
 theorem thCR_polyR3 {a s z H5 h3 w l T : ℝ} (ha0 : 1 / 2 ^ 27 ≤ a) (ha1 : a < 1 / 8)
     (hs : s = a ^ 2) (hz : |z - s| ≤ 1 / 9007199254740992 * |s| + 1 / 2 ^ 200)
     (hH5 : |H5| ≤ 1 / 2)
@@ -46,14 +48,23 @@ theorem thCR_polyR3 {a s z H5 h3 w l T : ℝ} (ha0 : 1 / 2 ^ 27 ≤ a) (ha1 : a 
     (el : |l - a * w| ≤ 1 / 9007199254740992 * |a * w| + 1 / 2 ^ 200)
     (hT : |T - a * (1 + s * (-6004799503160661 / 2 ^ 54 + s * H5))| ≤
       a * s * (3 / 2 ^ 54) + a ^ 14 / 2 ^ 32) :
-    |a + l - T| ≤ T / 2 ^ 57 ∧ |l| ≤ T / 2 ^ 6 ∧ 1 / 2 ^ 28 ≤ T ∧ T ≤ 1 := by
+    |a + l - T| ≤ 3 * (a * s) / 2 ^ 53 + 1 / 2 ^ 196 ∧
+      32 / 100 * (a * s) ≤ -l ∧ -l ≤ 35 / 100 * (a * s) + 1 / 2 ^ 197 ∧
+      1 / 2 ^ 28 ≤ T ∧ T ≤ 1 := by
   have ha : 0 < a := lt_of_lt_of_le (by norm_num) ha0
   have hs0 : 0 ≤ s := by rw [hs]; positivity
   have hs1 : s ≤ 1 / 64 := by rw [hs]; nlinarith only [ha, ha1]
+  have hs_lo : 1 / 2 ^ 54 ≤ s := by
+    rw [hs]; have : (1 / 2 ^ 27 : ℝ) ^ 2 ≤ a ^ 2 := pow_le_pow_left₀ (by norm_num) ha0 2
+    norm_num at this ⊢; linarith only [this]
+  have has_lo : 1 / 2 ^ 81 ≤ a * s := by
+    calc (1 : ℝ) / 2 ^ 81 = 1 / 2 ^ 27 * (1 / 2 ^ 54) := by norm_num
+      _ ≤ a * s := mul_le_mul ha0 hs_lo (by norm_num) ha.le
   rw [abs_of_nonneg hs0] at hz
   obtain ⟨c3, hc3⟩ : ∃ c : ℝ, c = -6004799503160661 / 2 ^ 54 := ⟨_, rfl⟩
   rw [← hc3] at d3 hT
   have hc3' : |c3| ≤ 33334 / 100000 := by rw [hc3, abs_le]; constructor <;> norm_num
+  have hc3_hi : c3 ≤ -(33333 / 100000) := by rw [hc3]; norm_num
   have k3 : |s * H5| ≤ s * (1 / 2) := by
     rw [abs_mul, abs_of_nonneg hs0]; exact mul_le_mul_of_nonneg_left hH5 hs0
   have bH3 : |c3 + s * H5| ≤ 33334 / 100000 + s / 2 := by
@@ -61,6 +72,8 @@ theorem thCR_polyR3 {a s z H5 h3 w l T : ℝ} (ha0 : 1 / 2 ^ 27 ≤ a) (ha1 : a 
   -- `w`
   obtain ⟨H3, hH3d⟩ : ∃ H, H = c3 + s * H5 := ⟨_, rfl⟩
   rw [← hH3d] at d3 bH3 hT
+  have hH3_hi : H3 ≤ -(325 / 1000) := by
+    have := (abs_le.1 k3).2; linarith only [hH3d, hc3_hi, this, hs1]
   have bh3 : |h3| ≤ 3413 / 10000 := by
     have := abs_le_of_sub d3; linarith only [this, bH3, hs1]
   have k4 : |(z - s) * h3| ≤ (s / 2 ^ 53 + 1 / 2 ^ 200) * (3413 / 10000) :=
@@ -91,16 +104,26 @@ theorem thCR_polyR3 {a s z H5 h3 w l T : ℝ} (ha0 : 1 / 2 ^ 27 ≤ a) (ha1 : a 
   have hsum : a + l - T = (l - a * w) + a * (w - s * H3) - (T - a * (1 + s * H3)) := by ring
   have has : a * s ≤ a * (1 / 64) := mul_le_mul_of_nonneg_left hs1 ha.le
   have has0 : 0 ≤ a * s := mul_nonneg ha.le hs0
-  have ha13 : a ^ 13 ≤ 1 / 8 ^ 13 := by
-    calc a ^ 13 ≤ (1 / 8) ^ 13 := pow_le_pow_left₀ ha.le ha1.le 13
-      _ = 1 / 8 ^ 13 := by norm_num
+  have ha11 : a ^ 11 ≤ 1 / 8 ^ 11 := by
+    calc a ^ 11 ≤ (1 / 8) ^ 11 := pow_le_pow_left₀ ha.le ha1.le 11
+      _ = 1 / 8 ^ 11 := by norm_num
+  have ha14_as : a ^ 14 ≤ (a * s) * (1 / 8 ^ 11) := by
+    rw [show a ^ 14 = (a * s) * a ^ 11 by rw [hs]; ring]
+    exact mul_le_mul_of_nonneg_left ha11 has0
   have ha14 : a ^ 14 ≤ a * (1 / 8 ^ 13) := by
+    have ha13 : a ^ 13 ≤ 1 / 8 ^ 13 := by
+      calc a ^ 13 ≤ (1 / 8) ^ 13 := pow_le_pow_left₀ ha.le ha1.le 13
+        _ = 1 / 8 ^ 13 := by norm_num
     rw [show a ^ 14 = a * a ^ 13 by ring]; exact mul_le_mul_of_nonneg_left ha13 ha.le
   have ha14' : 0 ≤ a ^ 14 := by positivity
   have hT' := abs_le.1 hT
   have hsH3 : |a * (s * H3)| ≤ a * (s * (3413 / 10000)) := by
     rw [abs_mul, abs_of_pos ha]; exact mul_le_mul_of_nonneg_left bsH ha.le
   have hsH3' := abs_le.1 hsH3
+  have hsH3_hi : a * (s * H3) ≤ -(325 / 1000) * (a * s) := by
+    rw [show a * (s * H3) = (a * s) * H3 by ring]
+    have := mul_le_mul_of_nonneg_left hH3_hi has0
+    linarith only [this]
   have e1 : a * (1 + s * H3) = a + a * (s * H3) := by ring
   have e2 : a * (s * (3413 / 10000)) = 3413 / 10000 * (a * s) := by ring
   have e3' : a * (11430 / 10000 * (s / 2 ^ 53) + 1 / 2 ^ 198) =
@@ -114,13 +137,18 @@ theorem thCR_polyR3 {a s z H5 h3 w l T : ℝ} (ha0 : 1 / 2 ^ 27 ≤ a) (ha1 : a 
   have hThi : T ≤ a + a / 150 := by linarith only [hT'.2, hsH3'.2, has, ha14, ha]
   have bl : |l - a * w| ≤ 342 / 1000 / 2 ^ 53 * (a * s) + a / 2 ^ 250 + 1 / 2 ^ 200 := by
     have := abs_nonneg (a * w); linarith only [el, kaw, this, ha]
-  refine ⟨?_, ?_, by linarith only [hTlo, ha0], by linarith only [hThi, ha1]⟩
+  have bl' := abs_le.1 bl
+  have kw' := abs_le.1 kw
+  have kaw' := abs_le.1 kaw
+  refine ⟨?_, ?_, ?_, by linarith only [hTlo, ha0], by linarith only [hThi, ha1]⟩
   · rw [hsum]
     have t1 := abs_sub (l - a * w + a * (w - s * H3)) (T - a * (1 + s * H3))
     have t2 := abs_add_le (l - a * w) (a * (w - s * H3))
-    linarith only [t1, t2, bl, kw, hT, has, has0, ha14, ha14', hTlo, ha0, ha]
-  · have := abs_le_of_sub bl
-    linarith only [this, kaw, has, has0, hTlo, ha0, ha]
+    linarith only [t1, t2, bl, kw, hT, has0, ha14_as, ha14', ha1, ha]
+  · have hmul : a * (w - s * H3) = a * w - a * (s * H3) := by ring
+    rw [hmul] at kw'
+    linarith only [bl'.2, kw'.2, hsH3_hi, has_lo, ha1, ha]
+  · linarith only [bl'.1, kaw'.1, has0, ha1, ha]
 
 /-- **The pair on reals**: each hypothesis is one operation, `H₅` the exact Horner value after
 `C₃`, `T` within `p0`'s bound of `a·(1 + s·(C₃ + s·H₅))`. -/
@@ -133,7 +161,9 @@ theorem thCR_polyR {a s z h5 H5 h3 w l T : ℝ} (ha0 : 1 / 2 ^ 27 ≤ a) (ha1 : 
     (el : |l - a * w| ≤ 1 / 9007199254740992 * |a * w| + 1 / 2 ^ 200)
     (hT : |T - a * (1 + s * (-6004799503160661 / 2 ^ 54 + s * H5))| ≤
       a * s * (3 / 2 ^ 54) + a ^ 14 / 2 ^ 32) :
-    |a + l - T| ≤ T / 2 ^ 57 ∧ |l| ≤ T / 2 ^ 6 ∧ 1 / 2 ^ 28 ≤ T ∧ T ≤ 1 := by
+    |a + l - T| ≤ 3 * (a * s) / 2 ^ 53 + 1 / 2 ^ 196 ∧
+      32 / 100 * (a * s) ≤ -l ∧ -l ≤ 35 / 100 * (a * s) + 1 / 2 ^ 197 ∧
+      1 / 2 ^ 28 ≤ T ∧ T ≤ 1 := by
   have ha : 0 < a := lt_of_lt_of_le (by norm_num) ha0
   have hs0 : 0 ≤ s := by rw [hs]; positivity
   have hs1 : s ≤ 1 / 64 := by rw [hs]; nlinarith only [ha, ha1]
@@ -162,6 +192,38 @@ theorem thCR_polyR {a s z h5 H5 h3 w l T : ℝ} (ha0 : 1 / 2 ^ 27 ≤ a) (ha1 : 
   rw [hc3] at d3
   exact thCR_polyR3 ha0 ha1 hs (by rw [abs_of_nonneg hs0]; exact hz) hH5
     (d3.trans (by norm_num)) ew el (by rw [← hc3]; exact hT)
+
+/-- **Ziv's test on the polynomial pair** with width `e = RN(l·(-11·2^-53))`. -/
+theorem thPolyZiv_ok {a l : Binary64} {s T : ℝ} (fa : Fin64 a) (fl : Fin64 l)
+    (ha0 : 1 / 2 ^ 27 ≤ val a) (ha1 : val a < 1 / 8) (hs0 : 1 / 2 ^ 54 ≤ s) (hs1 : s ≤ 1 / 64)
+    (h1 : |val a + val l - T| ≤ 3 * (val a * s) / 2 ^ 53 + 1 / 2 ^ 196)
+    (h2 : 32 / 100 * (val a * s) ≤ -val l) (h3 : -val l ≤ 35 / 100 * (val a * s) + 1 / 2 ^ 197)
+    (heq : val (a + (l - l * d64 wEM11)) = val (a + (l + l * d64 wEM11))) :
+    Fin64 (a + (l - l * d64 wEM11)) ∧ val (a + (l - l * d64 wEM11)) = Model.roundAt fmt T := by
+  have ha : 0 < val a := lt_of_lt_of_le (by norm_num) ha0
+  have has_lo : 1 / 2 ^ 81 ≤ val a * s := by
+    calc (1 : ℝ) / 2 ^ 81 = 1 / 2 ^ 27 * (1 / 2 ^ 54) := by norm_num
+      _ ≤ val a * s := mul_le_mul ha0 hs0 (by norm_num) ha.le
+  have has_hi : val a * s ≤ 1 / 512 := by
+    calc val a * s ≤ 1 / 8 * (1 / 64) := mul_le_mul ha1.le hs1 (by linarith only [hs0]) (by norm_num)
+      _ = 1 / 512 := by norm_num
+  have hl_neg : val l < 0 := by linarith only [h2, has_lo]
+  have hal : |val l| = -val l := abs_of_neg hl_neg
+  have hal1 : |val l| ≤ 1 := by rw [hal]; linarith only [h3, has_hi]
+  obtain ⟨fE, vE⟩ := wEM11_spec
+  obtain ⟨fe, ee, -⟩ := rn_mul fl fE hal1 (show |val (d64 wEM11)| ≤ 1 by rw [vE]; norm_num)
+    (by norm_num)
+  have ee' := weaken_η ee
+  rw [vE, show val l * -(11 / 2 ^ 53) = -val l * (11 / 2 ^ 53) by ring,
+    abs_of_pos (by linarith only [hl_neg] : (0 : ℝ) < -val l * (11 / 2 ^ 53))] at ee'
+  have he' := abs_le.1 ee'
+  have he0 : 0 ≤ val (l * d64 wEM11) := by linarith only [he'.1, h2, has_lo]
+  have he1 : val (l * d64 wEM11) ≤ 1 := by linarith only [he'.2, h3, has_hi]
+  have hH : |val a| ≤ 2 ^ 41 := by rw [abs_of_pos ha]; linarith only [ha1]
+  have hm : 3 * (val a * s) / 2 ^ 53 + 1 / 2 ^ 196 +
+      (|val l| + val (l * d64 wEM11)) / 2 ^ 53 + 1 / 2 ^ 200 ≤ val (l * d64 wEM11) := by
+    rw [hal]; linarith only [he'.1, he'.2, h2, h3, has_lo]
+  exact ziv_e fa fl fe h1 he0 he1 (hal1.trans (by norm_num)) hH hm heq
 
 set_option maxRecDepth 10000 in
 /-- **The polynomial fast path** on `2^-27 ≤ a < 1/8`: the accurate path, or `RN(tanh a)`. -/
@@ -248,12 +310,11 @@ theorem thPolyCR_spec {acc : BitVec 64 → Binary64} {a : Binary64} (fa : Fin64 
   rw [← hP] at g
   push_cast at g
   have key := thCR_polyR h0 h1 hsd ez' d5 b5 e3' (weaken_η ew) (weaken_η el) g
-  unfold chZivF
+  unfold zivEF
   simp only
   split_ifs with hb
   · exact Or.inl rfl
   right
-  obtain ⟨fE, vE⟩ := wE56_spec
-  exact thCR_ziv fa gl fE vE key.1 le_rfl key.2.1 key.2.2.1 key.2.2.2 (by rw [eq_of_xor hb])
+  exact thPolyZiv_ok fa gl h0 h1 hs0 hs1 key.1 key.2.1 key.2.2.1 (by rw [eq_of_xor hb])
 
 end Mathri.Sinh

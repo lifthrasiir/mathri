@@ -37,7 +37,7 @@ def thPolyCRIR (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) {Γ : List Ty} :
   -- [l, h3, z, a, …]
   (.let_ (.mul64 (v# 2) (.mul64 (v# 1) (v# 0)))
   -- [e, l, h3, z, a, …]
-  (.let_ (.mul64 (v# 3) (.f64 wE56))
+  (.let_ (.mul64 (v# 0) (.f64 wEM11))
   -- [lb, e, l, h3, z, a, …]
   (.let_ (.add64 (v# 4) (.sub64 (v# 1) (v# 0)))
   -- [ub, lb, e, l, h3, z, a, …]
@@ -71,27 +71,26 @@ def thExpCRIR (E : E64eWords) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) {
   (.let_ (.sub64 (.sub64 (.sub64 (.f64 wHalf64) (v# 1)) (v# 3)) (v# 2))
   -- [dl, nl, dh, nh, Pl, Ph, …]
   (.let_ (.add64 (.sub64 (v# 4) (.sub64 (v# 1) (.f64 wHalf64))) (v# 3))
-  -- [q0, dl, nl, dh, nh, …]
-  (.let_ (.div64 (v# 3) (v# 2))
-  -- [r, q0, dl, nl, dh, nh, …]
-  (.let_ (.fma64 (.neg64 (v# 0)) (v# 3) (v# 4))
-  -- [l, r, q0, dl, nl, dh, nh, …]
-  (.let_ (.div64 (.add64 (v# 0) (.sub64 (v# 3) (.mul64 (v# 1) (v# 2)))) (v# 4))
-  -- [e, l, r, q0, …]
-  (.let_ (.mul64 (v# 2) (.f64 wE56))
-  -- [lb, e, l, r, q0, …]
-  (.let_ (.add64 (v# 3) (.sub64 (v# 1) (v# 0)))
-  -- [ub, lb, e, l, r, q0, dl, nl, dh, nh, Pl, Ph, F, P, q, sb, fl, th, m, a, …]
-  (.let_ (.add64 (v# 4) (.add64 (v# 2) (v# 1)))
+  -- [inv, dl, nl, dh, nh, …]
+  (.let_ (.div64 (.f64 wOne64) (v# 2))
+  -- [q0, inv, dl, nl, dh, nh, …]
+  (.let_ (.mul64 (v# 4) (v# 0))
+  -- [ql, q0, inv, dl, nl, dh, nh, …]
+  (.let_ (.mul64 (.add64 (.fma64 (.neg64 (v# 0)) (v# 4) (v# 5))
+      (.fma64 (.neg64 (v# 0)) (v# 2) (v# 3))) (v# 1))
+  -- [lb, ql, q0, inv, …]
+  (.let_ (.add64 (v# 1) (.sub64 (v# 0) (.f64 wE64)))
+  -- [ub, lb, ql, q0, inv, dl, nl, dh, nh, Pl, Ph, F, P, q, sb, fl, th, m, a, …]
+  (.let_ (.add64 (v# 2) (.add64 (v# 1) (.f64 wE64)))
   (.ite (.ult (.word 0#64) (.xor (.bits64 (v# 1)) (.bits64 (v# 0))))
-    (.let_ (.bits64 (v# 18)) (acc _))
-    (v# 1))))))))))))))))))
+    (.let_ (.bits64 (v# 17)) (acc _))
+    (v# 1)))))))))))))))))
 
 private theorem thPolyCRIR_eval {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64} {accF : BitVec 64 → Binary64}
     (hacc : AccIR acc accF) {Γ : List Ty} (a : Binary64) (ρ : Env Γ) :
     (thPolyCRIR acc).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons a ρ) = thPolyCRF accF a := by
   unfold AccIR at hacc
-  simp only [thPolyCRIR, thPolyCRF, chZivF, Exp.evalP, hacc, Env.get, decide_eq_true_eq]
+  simp only [thPolyCRIR, thPolyCRF, zivEF, Exp.evalP, hacc, Env.get, decide_eq_true_eq]
   rfl
 
 private theorem thExpCRIR_eval (E : E64eWords) {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
@@ -100,7 +99,7 @@ private theorem thExpCRIR_eval (E : E64eWords) {acc : (Γ : List Ty) → Exp (.u
   have hk := efKer64IR_Eval E
   unfold Ker64IR.Eval at hk
   unfold AccIR at hacc
-  simp only [thExpCRIR, thExpCRF, thDivCRF, thExpND, chZivF, scaleIR, Exp.evalP, hk, hacc, Env.pushT,
+  simp only [thExpCRIR, thExpCRF, thDivCRF, thExpND, zivEF, scaleIR, Exp.evalP, hk, hacc, Env.pushT,
     List.reverseAux, Env.get, decide_eq_true_eq]
   rfl
 
