@@ -246,6 +246,7 @@ int main(int argc, char **argv){
   S32(exp10f); S64(exp10);
 #if __GLIBC__ > 2 || __GLIBC_MINOR__ >= 40 /* the libm column only: glibc has exp2m1 from 2.40 */
   S32(exp2m1f); S64(exp2m1);
+  S32(exp10m1f); S64(exp10m1);
 #endif
 #endif
   impls(0);

@@ -61,6 +61,8 @@ When `MATHRI_IMPLS` is set to 1 (typically for tests), `mathri.h` also declares 
 | **[`exp`](docs/exp.md)** | 64.8 / 19.1 | 79.2 / 25.0 | 73.3 / 23.5 | 83.8 / 27.1 | [`exp_tmd`](Mathri/Exp/F64/CR/TMD.lean#L42) |
 | **[`exp10`](docs/exp10.md)** | TBD | TBD | TBD | TBD | [`exp10_tmd`](Mathri/Exp10/F64/CR/TMD.lean#L46) |
 | **[`exp10f`](docs/exp10f.md)** | TBD | TBD | TBD |  | [`exp10f_cell`](Mathri/Exp10/F32/CR/TMD.lean#L103) |
+| **[`exp10m1`](docs/exp10m1.md)** | TBD | TBD | TBD | TBD | [`exp10m1_tmd`](Mathri/Exp10m1/F64/CR/TMD.lean#L45) |
+| **[`exp10m1f`](docs/exp10m1f.md)** | TBD | TBD | TBD |  | [`exp10m1f_cell`](Mathri/Exp10m1/F32/CR/TMD.lean#L78) |
 | **[`exp2`](docs/exp2.md)** | 44.1 / 6.0 | 70.2 / 25.7 | 63.5 / 22.9 | 76.5 / 25.5 | [`exp2_tmd`](Mathri/Exp2/F64/CR/TMD.lean#L42) |
 | **[`exp2f`](docs/exp2f.md)** | 34.8 / 4.6 | 49.3 / 9.1 | 38.7 / 9.0 | 71.7 / 12.1 | ([`exp2f_cell`](Mathri/Exp2/F32/CR/TMD.lean#L87)) |
 | **[`exp2m1`](docs/exp2m1.md)** | TBD | TBD | TBD | TBD | [`exp2m1_tmd`](Mathri/Exp2m1/F64/CR/TMD.lean#L46) |
