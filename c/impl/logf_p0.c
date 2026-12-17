@@ -593,27 +593,3 @@ MATHRI_IMPL_ALT mathri_f32x16 mathri_impl_logf_p0_x16(mathri_f32x16 x) {
 
 /* The public names that run it. */
 MATHRI_THUNK32(logf, p0, logf_p0)
-#if !MATHRI_FMA
-MATHRI_THUNK32(logf, p1, logf_p0)
-MATHRI_THUNK32(logf, p2, logf_p0)
-MATHRI_THUNK32(logf, p3, logf_p0)
-MATHRI_THUNK32(logf, p4, logf_p0)
-MATHRI_THUNK32(logf, p5, logf_p0)
-MATHRI_THUNK32(logf, p6, logf_p0)
-MATHRI_THUNK32(logf, p7, logf_p0)
-MATHRI_THUNK32(logf, p8, logf_p0)
-MATHRI_THUNK32(logf, p9, logf_p0)
-MATHRI_THUNK32(logf, p10, logf_p0)
-MATHRI_THUNK32(logf, p11, logf_p0)
-MATHRI_THUNK32(logf, p12, logf_p0)
-MATHRI_THUNK32(logf, p13, logf_p0)
-MATHRI_THUNK32(logf, p14, logf_p0)
-MATHRI_THUNK32(logf, p15, logf_p0)
-MATHRI_THUNK32(logf, p16, logf_p0)
-MATHRI_THUNK32(logf, p17, logf_p0)
-MATHRI_THUNK32(logf, p18, logf_p0)
-MATHRI_THUNK32(logf, p19, logf_p0)
-MATHRI_THUNK32(logf, p20, logf_p0)
-MATHRI_THUNK32(logf, p21, logf_p0)
-MATHRI_THUNK32(logf, p22, logf_p0)
-#endif

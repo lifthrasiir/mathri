@@ -671,27 +671,3 @@ MATHRI_IMPL_ALT mathri_f32x16 mathri_impl_cospif_p0_x16(mathri_f32x16 x) {
 
 /* The public names that run it. */
 MATHRI_THUNK32(cospif, p0, cospif_p0)
-#if !MATHRI_FMA
-MATHRI_THUNK32(cospif, p1, cospif_p0)
-MATHRI_THUNK32(cospif, p2, cospif_p0)
-MATHRI_THUNK32(cospif, p3, cospif_p0)
-MATHRI_THUNK32(cospif, p4, cospif_p0)
-MATHRI_THUNK32(cospif, p5, cospif_p0)
-MATHRI_THUNK32(cospif, p6, cospif_p0)
-MATHRI_THUNK32(cospif, p7, cospif_p0)
-MATHRI_THUNK32(cospif, p8, cospif_p0)
-MATHRI_THUNK32(cospif, p9, cospif_p0)
-MATHRI_THUNK32(cospif, p10, cospif_p0)
-MATHRI_THUNK32(cospif, p11, cospif_p0)
-MATHRI_THUNK32(cospif, p12, cospif_p0)
-MATHRI_THUNK32(cospif, p13, cospif_p0)
-MATHRI_THUNK32(cospif, p14, cospif_p0)
-MATHRI_THUNK32(cospif, p15, cospif_p0)
-MATHRI_THUNK32(cospif, p16, cospif_p0)
-MATHRI_THUNK32(cospif, p17, cospif_p0)
-MATHRI_THUNK32(cospif, p18, cospif_p0)
-MATHRI_THUNK32(cospif, p19, cospif_p0)
-MATHRI_THUNK32(cospif, p20, cospif_p0)
-MATHRI_THUNK32(cospif, p21, cospif_p0)
-MATHRI_THUNK32(cospif, p22, cospif_p0)
-#endif

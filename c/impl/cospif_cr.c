@@ -546,3 +546,16 @@ MATHRI_IMPL mathri_f32x16 mathri_impl_cospif_cr_x16(mathri_f32x16 x) {
 
 /* The public names that run it. */
 MATHRI_THUNK32(cospif, cr, cospif_cr)
+#if !MATHRI_FMA
+MATHRI_THUNKS32(cospif, p1, cospif_cr)
+MATHRI_THUNKS32(cospif, p2, cospif_cr)
+MATHRI_THUNKS32(cospif, p3, cospif_cr)
+MATHRI_THUNKS32(cospif, p4, cospif_cr)
+MATHRI_THUNKS32(cospif, p5, cospif_cr)
+MATHRI_THUNKS32(cospif, p6, cospif_cr)
+MATHRI_THUNKS32(cospif, p7, cospif_cr)
+MATHRI_THUNKS32(cospif, p8, cospif_cr)
+MATHRI_THUNKS32(cospif, p9, cospif_cr)
+MATHRI_THUNKS32(cospif, p10, cospif_cr)
+MATHRI_THUNKS32(cospif, p11, cospif_cr)
+#endif
