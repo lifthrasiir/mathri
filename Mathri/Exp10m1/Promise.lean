@@ -1,0 +1,91 @@
+/-
+The `exp10m1f` and `exp10m1` families (`Mathri.Promise`).
+-/
+module
+
+public import Mathri.Exp10m1.Spec
+public import Mathri.Promise
+
+@[expose] public section
+
+namespace Mathri.Exp10m1
+
+/-- The promise of `mathri_exp10m1f_<acc>`. -/
+def exp10m1fPromise (f : IR.Fn1) : Acc → Prop
+  | .cr => Exp10m1Spec32CR f.run
+  | .p n => Exp10m1Spec32 f.run n
+
+theorem exp10m1fPromise_weaken {f : IR.Fn1} :
+    ∀ {a b : Acc}, exp10m1fPromise f a → a.le b → exp10m1fPromise f b
+  | .cr, .cr, h, _ => h
+  | .cr, .p _, h, hn => ⟨fun x hx hl => F32.close_of_rn (h.1 x hx hl) hn, h.2⟩
+  | .p _, .p _, h, hmn => ⟨fun x hx hl => F32.close_mono (h.1 x hx hl) hmn, h.2⟩
+  | .p _, .cr, _, h => h.elim
+
+def exp10m1f : Family IR.Fn1 where
+  name := "exp10m1f"
+  progs := .f32
+  promise := exp10m1fPromise
+  weaken := exp10m1fPromise_weaken
+  doc := "for every finite binary32 x with 10^x - 1 < 2^128, mathri_exp10m1f_pN(x) is finite and
+   within 2^N ulp of 10^x - 1, and mathri_exp10m1f_cr(x) is 10^x - 1 correctly rounded to
+   nearest-even; larger x and +inf give +inf, -inf gives -1, +-0 give +-0, NaN gives NaN."
+
+def ofExp10m1f (c : CertifiedExp10m1f) : Impl exp10m1f :=
+  ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
+
+/-- The promise of `mathri_exp10m1f_<acc>`, of the function a program computes. -/
+def exp10m1fOn (g : FloatLib.Floats.Binary32 → FloatLib.Floats.Binary32) : Acc → Prop
+  | .cr => Exp10m1Spec32CR g
+  | .p n => Exp10m1Spec32 g n
+
+/-- A faithful program of `exp10m1f` proved in every rounding mode. -/
+def anyExp10m1f (c : CertifiedExp10m1f) (h : ∀ m : IR.Mode, Exp10m1Spec32 (c.fn.runM m) c.p)
+    (thm : String) : AnyMode32 :=
+  ⟨exp10m1f, exp10m1fOn, fun _ a => by cases a <;> exact Iff.rfl, ofExp10m1f c, h, thm⟩
+
+def ofExp10m1fCR (c : CertifiedExp10m1fCR) : Impl exp10m1f :=
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.exp10m1f_cell", c.sound, none⟩
+
+/-- The promise of `mathri_exp10m1_<acc>`. -/
+def exp10m1Promise (f : IR.Fn1D) : Acc → Prop
+  | .cr => Exp10m1Spec64CR f.run
+  | .p n => Exp10m1Spec64 f.run n
+
+theorem exp10m1Promise_weaken {f : IR.Fn1D} :
+    ∀ {a b : Acc}, exp10m1Promise f a → a.le b → exp10m1Promise f b
+  | .cr, .cr, h, _ => h
+  | .cr, .p _, h, hn => ⟨fun x hx hl => F64.close_of_rn (h.1 x hx hl) hn, h.2⟩
+  | .p _, .p _, h, hmn => ⟨fun x hx hl => F64.close_mono (h.1 x hx hl) hmn, h.2⟩
+  | .p _, .cr, _, h => h.elim
+
+def exp10m1 : Family IR.Fn1D where
+  name := "exp10m1"
+  progs := .f64
+  promise := exp10m1Promise
+  weaken := exp10m1Promise_weaken
+  doc := "for every finite binary64 x with 10^x - 1 < 2^1024, mathri_exp10m1_pN(x) is finite and
+   within 2^N ulp of 10^x - 1, and mathri_exp10m1_cr(x) is 10^x - 1 correctly rounded to
+   nearest-even; larger x and +inf give +inf, -inf gives -1, +-0 give +-0, NaN gives NaN."
+
+def ofExp10m1 (c : CertifiedExp10m1) : Impl exp10m1 :=
+  ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
+
+def ofExp10m1CR (c : CertifiedExp10m1CR) : Impl exp10m1 :=
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.exp10m1_tmd", c.sound, none⟩
+
+/-- The interval version of `exp10m1`. -/
+def exp10m1In : InFamily IR.Fn1DI where
+  name := "exp10m1"
+  progs := .f64
+  promise f := Exp10m1Spec64In f.run
+  doc := "for every finite binary64 x, mathri_exp10m1_in(x) is [lo, hi] with lo <= 10^x - 1 <= hi and
+   no finite binary64 strictly between lo and hi (lo == hi exactly at x = +-0 and at the integers
+   1 to 15; hi = +inf above the largest finite value); +inf gives [+inf, +inf], -inf gives [-1, -1],
+   NaN gives [NaN, NaN]."
+
+/-- The interval `exp10m1` with FMA, and its FMA-free variant. -/
+def ofExp10m1In (c n : CertifiedExp10m1In) : InImpl exp10m1In :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.exp10m1_in_tmd", c.sound, some ⟨n.fn, n.theorem_, n.sound⟩⟩
+
+end Mathri.Exp10m1
