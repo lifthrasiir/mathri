@@ -104,6 +104,7 @@ public import Mathri.Exp2.F32.P0.NoFma
 public import Mathri.Exp2.F32.P6.NoFma
 public import Mathri.Exp2.F32.P16.NoFma
 public import Mathri.Exp2.F64.Inst
+public import Mathri.Exp2.F64.AnyMode.Inst
 public import Mathri.Exp.F64.Inst
 public import Mathri.Exp.F64.P9.Gen
 public import Mathri.Log2.F32.Inst
@@ -2183,6 +2184,16 @@ def altModes32NoFma : List AltMode32 :=
    atanfAny.alt (Atan.ofAtanf Atan.F32.P0.NoFma.atanf_p0) rfl "Mathri.Registry.atanf_p0_nf_any",
    asinfAny.alt (Atan.ofAsinf Atan.F32.P0.NoFma.asinf_p0) rfl "Mathri.Registry.asinf_p0_nf_any",
    acosfAny.alt (Atan.ofAcosf Atan.F32.P0.NoFma.acosf_p0) rfl "Mathri.Registry.acosf_p0_nf_any"]
+
+/-- The binary64 programs that run, outside round-to-nearest, a program proved in the caller's
+mode on part of the domain (`Mathri.AltMode64`): printed with `MATHRI_RM_ALT64` in place of the
+guard, the program of the caller's mode hidden beside them. -/
+def altModes64 : List AltMode64 :=
+  [Exp2.F64.AnyMode.Inst.p0, Exp2.F64.AnyMode.Inst.p1]
+
+/-- The same for the programs of FMA-free ladders. -/
+def altModes64NoFma : List AltMode64 :=
+  [Exp2.F64.AnyMode.Inst.p0NoFma, Exp2.F64.AnyMode.Inst.p1NoFma]
 
 /-- The binary32 `sin` programs on a domain `|x| ≤ M`: work versions. -/
 def sinfDomain : List Sin.CertifiedSin := [

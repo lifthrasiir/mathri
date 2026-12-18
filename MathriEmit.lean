@@ -121,6 +121,11 @@ structure Prog where
   alt : Option (String × String) := none
   /-- The same for the FMA-free program `nf` (`Mathri.Registry.altModes32NoFma`). -/
   nfAlt : Option (String × String) := none
+  /-- The binary64 program run outside round-to-nearest on part of the domain in place of the
+  guard, and the theorem (`Mathri.Registry.altModes64`). -/
+  alt64 : Option (String × String) := none
+  /-- The same for the FMA-free program `nf` (`Mathri.Registry.altModes64NoFma`). -/
+  nfAlt64 : Option (String × String) := none
   /-- The theorem that the correctly rounded program rounds in every mode itself
   (`Mathri.Registry.crModes32`): it is printed without the guard and without a cold path. -/
   crMode : Option String := none
@@ -640,6 +645,94 @@ def withAlt (p : Prog) : Except String Prog := do
     | _, none =>
       throw s!"{p.name}: in Registry.altModes32NoFma, but the same program in both ladders: \
         list it in Registry.altModes32"
+  return q
+
+/-- An entry of `Mathri.Registry.altModes64` or `altModes64NoFma`. -/
+structure Alt64Ref where
+  name : String
+  implThm : String
+  acc : Acc
+  alt : IR.Fn1D
+  bound : BitVec 64
+  theorem_ : String
+
+def Alt64Ref.of (a : AltMode64) : Alt64Ref :=
+  ⟨a.F.progs.name a.impl.fn, a.impl.theorem_, a.impl.acc, a.alt, a.bound, a.theorem_⟩
+
+def alt64Refs : List Alt64Ref := Registry.altModes64.map .of
+
+def alt64NfRefs : List Alt64Ref := Registry.altModes64NoFma.map .of
+
+/-- `c` (the program `n`, or its SPMD version on `L` lanes) with `MATHRI_RM_ALT64` in place of the
+rounding-mode guard: outside round-to-nearest, `a.alt` (printed by `gc` after it, guard-free) when
+`|x|`'s word is below `a.bound` (on every lane), and otherwise `n`'s `__rn` (scalar) or the scalar
+program lane by lane, which gives the scalar function's results. -/
+def alt64Code (n : String) (a : Alt64Ref) (L : Option Nat) (c gc : Code) : Code := fun fs => do
+  let (p, fs1) ← c fs
+  let (g, fs2) ← anyCode a.alt.name gc fs1
+  let gname := implName a.alt.name ++ (L.map (s!"_x{·}")).getD ""
+  let b := s!"UINT64_C(0x{String.ofList (Nat.toDigits 16 a.bound.toNat)})"
+  let entry := match L with
+    | none => s!"  MATHRI_RM_ALT64({implName n}, {gname}, {b}, x);"
+    | some L => s!"  MATHRI_RM_ALT64V({implName n}, {gname}, {b}, {L}, x);"
+  let some gdecl := (g.defn.splitOn "\n").find? (·.startsWith "MATHRI_IMPL ")
+    | throw s!"{n}: no definition of {gname}"
+  let mut out : Array String := #[]
+  let mut k := 0
+  for l in p.defn.splitOn "\n" do
+    if l.startsWith "  MATHRI_RM_ENTRY(" then
+      if !l.endsWith ", x);" then throw s!"{n}: a guard of a program of one argument expected"
+      out := out.push entry
+      k := k + 1
+    else if l.startsWith "MATHRI_IMPL " then
+      out := out.push ((gdecl.dropEnd 2).toString ++ ";")
+      out := out.push l
+    else out := out.push l
+  if k != 1 then throw s!"{n}: no plain rounding-mode guard to replace"
+  return ({ p with helpers := p.helpers ++ g.helpers, defn := "\n".intercalate out.toList ++ g.defn,
+                   refs := p.refs ++ g.refs }, fs2)
+
+/-- `p` running, outside round-to-nearest, the program of `Mathri.Registry.altModes64` on part of
+the domain in place of the guard (`alt64Code`): the scalar program and the SPMD versions, which
+then run the program's SPMD versions. The FMA-free program does the same with an entry of
+`Mathri.Registry.altModes64NoFma`. -/
+def withAlt64 (p : Prog) : Except String Prog := do
+  let a? := if p.when == .nofma then none else alt64Refs.find? (·.name == p.name)
+  let n? := alt64NfRefs.find? (·.name == p.name)
+  if a?.isNone && n?.isNone then return p
+  if !p.is64 || p.sig != .one || p.ival || p.dir.isSome || p.alt.isSome then
+    throw s!"{p.name}: a binary64 fallback for a program that is not binary64 of one argument"
+  let gc (a : Alt64Ref) : Code := printFn .f64 a.alt
+  let gv (a : Alt64Ref) (L : Nat) : Code := printVec .f64 a.alt L
+  let mut q := p
+  if let some a := a? then
+    if a.implThm != p.theorem_ || a.acc != p.acc then
+      throw s!"{p.name}: the program run outside round-to-nearest is not the one printed"
+    if p.vtheorem.isSome then
+      throw s!"{p.name}: a binary64 fallback, but its SPMD versions run a program of their own"
+    q := { q with code := alt64Code p.name a none p.code (gc a),
+                  vcode := fun L => alt64Code p.name a (some L) (p.vcode L) (gv a L),
+                  alt64 := some (implName a.alt.name, a.theorem_) }
+  if let some n := n? then
+    if n.acc != p.acc then
+      throw s!"{p.name}: the FMA-free program run outside round-to-nearest is not the one printed"
+    match p.when, p.nf with
+    | .nofma, _ =>
+      if n.implThm != p.theorem_ then
+        throw s!"{p.name}: the FMA-free program run outside round-to-nearest is not the one printed"
+      q := { q with code := alt64Code p.name n none p.code (gc n),
+                    vcode := fun L => alt64Code p.name n (some L) (p.vcode L) (gv n L),
+                    alt64 := some (implName n.alt.name, n.theorem_) }
+    | _, some (c, v, t) =>
+      if n.implThm != t then
+        throw s!"{p.name}: the FMA-free program run outside round-to-nearest is not the one printed"
+      if p.nvtheorem.isSome then
+        throw s!"{p.name}: a binary64 fallback, but its SPMD versions run a program of their own"
+      q := { q with nf := some (alt64Code p.name n none c (gc n),
+                                fun L => alt64Code p.name n (some L) (v L) (gv n L), t),
+                    nfAlt64 := some (implName n.alt.name, n.theorem_) }
+    | _, none =>
+      throw s!"{p.name}: in Registry.altModes64NoFma, but the same program in both ladders"
   return q
 
 /-- The program of an interval version, checked to have its name and no `fail` node. -/
@@ -1198,7 +1291,7 @@ def main (args : List String) : IO UInt32 := do
       | .ok es => pure es
       | .error e => IO.eprintln e; return 1
     for (work, m?, n?) in entries do
-      match progOf φ.F work m? n? >>= (withDir · d) >>= withCR >>= withAny >>= withAlt with
+      match progOf φ.F work m? n? >>= (withDir · d) >>= withCR >>= withAny >>= withAlt >>= withAlt64 with
       | .ok p => progs := progs.push p
       | .error e => IO.eprintln e; return 1
   -- every directed-mode entry pairs a family with its own interval version, and reaches a program
@@ -1238,6 +1331,14 @@ def main (args : List String) : IO UInt32 := do
     if !progs.any (fun q => q.name == a.name &&
         (q.nfAlt.isSome || (q.when == .nofma && q.alt.isSome))) then
       IO.eprintln s!"Registry.altModes32NoFma: {a.name} reaches no program"; return 1
+  -- every entry of `altModes64` and `altModes64NoFma` reaches a program
+  for a in alt64Refs do
+    if !progs.any (fun q => q.alt64.isSome && q.when != .nofma && q.name == a.name) then
+      IO.eprintln s!"Registry.altModes64: {a.name} reaches no program"; return 1
+  for a in alt64NfRefs do
+    if !progs.any (fun q => q.name == a.name &&
+        (q.nfAlt64.isSome || (q.when == .nofma && q.alt64.isSome))) then
+      IO.eprintln s!"Registry.altModes64NoFma: {a.name} reaches no program"; return 1
   let mut progs' : Array Prog := #[]
   for q in progs do
     let is (o : Option (String × String)) := o.map (·.1) == some q.name
@@ -1325,6 +1426,12 @@ def main (args : List String) : IO UInt32 := do
        | none => "") ++
       (match p.nfAlt with
        | some (g, t) => s!"\n   Without hardware FMA, in every rounding mode, without the rounding-mode guard: {g} outside round-to-nearest, Lean: {t}"
+       | none => "") ++
+      (match p.alt64 with
+       | some (g, t) => s!"\n   In the directed rounding modes{if p.nf.isSome then " (with hardware FMA)" else ""}: {g}, without a change of mode, on the inputs it covers, Lean: {t}"
+       | none => "") ++
+      (match p.nfAlt64 with
+       | some (g, t) => s!"\n   Without hardware FMA, in the directed rounding modes: {g}, without a change of mode, on the inputs it covers, Lean: {t}"
        | none => "") ++ " */\n"
     let mut refs : Array String := #[]
     match emitOne p.name p.when p.code (p.nf.map (·.1)) funs with

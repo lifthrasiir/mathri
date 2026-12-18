@@ -14,6 +14,9 @@
  * With -DMATHRI_TEST_DIR (P = cr, a function that takes the directed modes from an interval version,
  * build with -frounding-math), FN called in round-down, round-up and round-toward-zero must also give
  * the value rounded in that mode and leave the mode as it was (tests/dir64.h).
+ * With -DMATHRI_TEST_RMODE=<mode> (FE_DOWNWARD, FE_UPWARD or FE_TOWARDZERO; build with
+ * -frounding-math), FN is called in that mode, and must keep its promise there: a program that runs
+ * a program proved in the caller's mode outside round-to-nearest (Mathri.AltMode64).
  *
  * Usage: random_exp2_64 P N THREADS   (P an integer, cr or in; N inputs per class)
  * Build: see tools/check_c64.py.
@@ -34,6 +37,18 @@
 
 #ifndef FN
 #error "build with -DFN=<function name>"
+#endif
+
+#ifdef MATHRI_TEST_RMODE
+#include <fenv.h>
+static double call_fn(double x) {
+  fesetround(MATHRI_TEST_RMODE);
+  double y = FN(x);
+  fesetround(FE_TONEAREST);
+  return y;
+}
+#else
+#define call_fn(x) FN(x)
 #endif
 
 static double d_of(uint64_t u) { double d; memcpy(&d, &u, 8); return d; }
@@ -159,7 +174,7 @@ static void *run(void *arg) {
     if (lo == hi) j->exact++;
     if (u_of(r.lo) != u_of(lo) || u_of(r.hi) != u_of(hi)) { if (!j->bad++) j->first_bad = u_of(xd); }
 #else
-    double yd = FN(xd);
+    double yd = call_fn(xd);
     j->count++;
     if (isnan(xd)) { if (!isnan(yd)) j->special++; continue; }
     if (xd >= X_HI) { if (u_of(yd) != 0x7ff0000000000000u) j->special++; continue; }

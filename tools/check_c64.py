@@ -37,6 +37,10 @@ MATHRI_RM_DIR) gets -DMATHRI_TEST_DIR in the random test, the file of hard cases
 input's neighbours), the rounding-mode test and the flag test: called in RD, RU and RZ, it must give
 the value rounded in that mode, its SPMD versions the scalar function's bits, and its flags those
 of that mode.
+A function that runs, outside round-to-nearest, a program proved in the caller's mode (its C has
+MATHRI_RM_ALT64) runs its random test in RD, RU and RZ as well, against the same promise, and gets
+-DMATHRI_TEST_DIR -DMATHRI_TEST_ANY in the rounding-mode test: its SPMD versions give in each mode
+the scalar function's bits.
 ONLY=REGEX checks only the binary64 functions whose name matches REGEX from the start, of one
 argument or two, and fails if none does. Run under tools/leanw.py: it builds and runs Lean (unless LEAN=0).
 """
@@ -157,8 +161,10 @@ def main():
         wc = wc_of(name)
         hard = file_hash(wc) if p in ('cr', 'in') and wc else ''
         cm = file_hash(cm_src(f)) if (f := cm_of(name)) else ''
+        alt = ' alt' if 'MATHRI_RM_ALT64(' in (Path(c.src) / 'impl' / f'{name[len("mathri_"):]}.c').read_text(
+            encoding='utf-8') else ''
         return c.key(common_c, name,
-                     f'{name} {p} {req} {n} {file_hash("tests/" + random_test(name))} {hard} {cm}')
+                     f'{name} {p} {req} {n} {file_hash("tests/" + random_test(name))} {hard} {cm}{alt}')
 
     def cm_src(f):
         return core_math() / 'src' / 'binary64' / f / f'{f}.c'
@@ -190,6 +196,12 @@ def main():
         return p == 'cr' and 'MATHRI_RM_DIR(' in (Path(c.src) / 'impl' / f'{name[len("mathri_"):]}.c').read_text(
             encoding='utf-8')
 
+    def altm(name):
+        """Whether a function runs, outside round-to-nearest, a program proved in the caller's mode
+        (MATHRI_RM_ALT64): its random test runs in each directed mode too."""
+        return 'MATHRI_RM_ALT64(' in (Path(c.src) / 'impl' / f'{name[len("mathri_"):]}.c').read_text(
+            encoding='utf-8')
+
     # Random words, and with the file of hard cases (p = cr) those, against MPFR.
     mathri_o = c.lib()
     for name, p, req in todo:
@@ -201,6 +213,12 @@ def main():
         c.link(f'random_{name}', POSIX, f'-DFN={c.impl(name)}', rdef, ival, c.inc, c.mpfr_inc,
                f'tests/{random_test(name)}', cm, mathri_o, c.mpfr_lib, '-lpthread')
         c.run_exe(f'random_{name}', p, n, c.ncpu)
+        for mode in ('FE_DOWNWARD', 'FE_UPWARD', 'FE_TOWARDZERO') if altm(name) else ():
+            say(f'{name} (p = {p}, {mode}):')
+            c.link(f'random_{name}_{mode}', POSIX, f'-DFN={c.impl(name)}', rdef, ival,
+                   f'-DMATHRI_TEST_RMODE={mode}', '-frounding-math', c.inc, c.mpfr_inc,
+                   f'tests/{random_test(name)}', cm, mathri_o, c.mpfr_lib, '-lpthread')
+            c.run_exe(f'random_{name}_{mode}', p, n, c.ncpu)
         wc = wc_of(name)
         if p in ('cr', 'in') and wc:
             c.link(f'hard_{name}', f'-DFN={c.impl(name)}', hdef, ival, c.inc, c.mpfr_inc,
@@ -228,6 +246,7 @@ def main():
     for name, p, req in todo:
         ival = ['-DMATHRI_TEST_IN'] if p == 'in' else []
         ival += ['-DMATHRI_TEST_DIR'] if dirm(name, p) else []
+        ival += ['-DMATHRI_TEST_DIR', '-DMATHRI_TEST_ANY'] if altm(name) else []
         c.link(f'rmode_{name}', '-frounding-math', '-DMATHRI_TEST_F64', ival, f'-DFN={c.impl(name)}', c.inc,
                'tests/rmode.c', mathri_o)
         c.run_exe(f'rmode_{name}', 16384 if name.endswith('cr_acc') else 65536)

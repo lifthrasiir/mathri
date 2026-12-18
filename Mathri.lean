@@ -915,6 +915,15 @@ public import Mathri.Exp2.F32.CR.FastFn
 public import Mathri.Exp2.F32.CR.FastSpec
 public import Mathri.Exp2.F32.CR.GenFma
 public import Mathri.Exp2.F32.CR.NoFma
+public import Mathri.Exp2.F64.AnyMode.Data
+public import Mathri.Exp2.F64.AnyMode.Fix
+public import Mathri.Exp2.F64.AnyMode.Fn
+public import Mathri.Exp2.F64.AnyMode.Inst
+public import Mathri.Exp2.F64.AnyMode.Kernel
+public import Mathri.Exp2.F64.AnyMode.Poly
+public import Mathri.Exp2.F64.AnyMode.Red
+public import Mathri.Exp2.F64.AnyMode.Spec
+public import Mathri.Exp2.F64.AnyMode.Table
 public import Mathri.F32.Bits
 public import Mathri.F32.Cell
 public import Mathri.F32.CellNeg
@@ -1674,6 +1683,7 @@ public import Mathri.Sin.F64.CR.Lin
 public import Mathri.Sin.F64.CR.LinAcc
 public import Mathri.Sin.F64.CR.LinKernel
 public import Mathri.F64.FixOut
+public import Mathri.F64.ModeFix
 public import Mathri.Sin.F64.CR.NoFma.Fast
 public import Mathri.Sin.F64.CR.NoFma.Fn
 public import Mathri.Sin.F64.CR.NoFma.FastKernelIR
@@ -1720,10 +1730,12 @@ public import Mathri.Sin.F64.PHR
 public import Mathri.Sin.F64.Poly
 public import Mathri.Sin.F64.Table
 public import Mathri.F64.Word
+public import Mathri.IR.Mode64
 public import Mathri.Log.F32.CR.CellPoly.GenFma
 public import Mathri.Log10.F32.CR.GenFma
 public import Mathri.Log1p.F64.P0.LnAddP
 public import Mathri.Log2.F32.CR.CellPoly.GenFma
+public import Mathri.Promise.Alt64
 public import Mathri.Sin.OddPolyApprox
 public import Mathri.Sin.Promise
 public import Mathri.Sin.Spec
