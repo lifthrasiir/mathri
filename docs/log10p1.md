@@ -37,8 +37,11 @@ or without (`nf`, Dekker's products in place of the FMAs):
 
 **`mathri_log10p1_p0`** returns `x·C1h` below 2<sup>-60</sup>, `RN(rh + tl)` of `smallT` below
 2<sup>-30</sup>, of `mainT` above. It runs behind the rounding-mode guard (round-to-nearest only),
-and has two programs: with FMA (`Mathri.Log10p1.F64.P0.Inst.log10p1_p0`) and without
-(`log10p1_p0NoFma`), the same IR on `nf`. Special values on the words: `±0 → ±0` (`x·C1h`),
+and has two programs: without FMA (`log10p1_p0NoFma`), the IR above on `nf`; with FMA
+(`Mathri.Log10p1.F64.P0.Inst.log10p1_p0`, `p0P` in `Mathri/Log10p1/F64/P0/Fn.lean`), `mainP` in
+place of `mainT`: the same steps on the kernel of `log2_p0` ([log2.md](log2.md),
+`Mathri.Log2.l64pKer`, within `(1.1·2^-55 + 2^-80)·|log2 X|`, a degree-7 polynomial and no
+double-double steps), about 15 cycles shorter. Special values on the words: `±0 → ±0` (`x·C1h`),
 `+∞ → +∞`, `-1 → -∞`, below `-1`, `-∞` and NaNs → NaN; the flags are unspecified.
 
 ## Error
@@ -53,8 +56,13 @@ and has two programs: with FMA (`Mathri.Log10p1.F64.P0.Inst.log10p1_p0`) and wit
   `c` against `log(1 + T/X)` and the other roundings stay below 2<sup>-102</sup>, against
   `|F| ≥ 2^-32`.
 
-Each is faithful by `Mathri.F64.faithful` (`ulp F ≥ 2^-53·|F|`): `p0F_faithful` in
-`Mathri/Log10p1/F64/P0/Spec.lean`, with no axiom, for both programs.
+* `mainP` is within 2<sup>-54</sup>·|F| (`mainP_spec`, `Mathri/Log10p1/F64/P0/Main.lean`; the real
+  sum `main_realP` in `P0/Err.lean`): the kernel's 9·2<sup>-58</sup>·|log2 X|, with `|l|` up to
+  2<sup>-7</sup>·|log2 X|, and the same roundings.
+
+Each is faithful by `Mathri.F64.faithful` (`ulp F ≥ 2^-53·|F|`), with no axiom: `p0F_faithful` in
+`Mathri/Log10p1/F64/P0/Spec.lean` for the FMA-free program, `p0P_faithful` in `P0/Main.lean` for
+the one with FMA.
 
 ## Hard-to-round cases
 

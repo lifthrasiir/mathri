@@ -1232,7 +1232,10 @@ public import Mathri.Log10p1.F64.IN.Spec
 public import Mathri.Log10p1.F64.IN.TMD
 public import Mathri.Log10p1.F64.IN.ZOut
 public import Mathri.Log10p1.F64.Main
+public import Mathri.Log10p1.F64.P0.Err
+public import Mathri.Log10p1.F64.P0.Fn
 public import Mathri.Log10p1.F64.P0.Inst
+public import Mathri.Log10p1.F64.P0.Main
 public import Mathri.Log10p1.F64.P0.Spec
 public import Mathri.Log10p1.F64.Small
 public import Mathri.Log10p1.Promise
