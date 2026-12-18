@@ -19,7 +19,6 @@ MATHRI_CFLAGS := -std=c99 -ffp-contract=off -fno-math-errno -Wno-psabi
 
 SRCS := impls.c $(wildcard impl/*.c shared/*.c table/*.c)
 OBJS := $(SRCS:%.c=$(BUILD)/%.o)
-HDRS := mathri.h internal.h tables.h $(wildcard inline/*.h)
 LIB := $(BUILD)/libmathri.a
 
 all: $(LIB)
@@ -29,9 +28,12 @@ $(LIB): $(OBJS)
 	$(AR) rcs $@ $(OBJS)
 	@echo "$@: MATHRI_FMA=$$($(CC) $(CFLAGS) $(MATHRI_CFLAGS) -dM -E internal.h | sed -n 's/^#define MATHRI_FMA //p')"
 
-$(BUILD)/%.o: %.c $(HDRS)
+# each object depends on the headers it includes (-MMD; -MP for a header that is gone)
+$(BUILD)/%.o: %.c
 	@mkdir -p $(@D)
-	$(CC) $(CFLAGS) $(MATHRI_CFLAGS) -c $< -o $@
+	$(CC) $(CFLAGS) $(MATHRI_CFLAGS) -MMD -MP -c $< -o $@
+
+-include $(OBJS:.o=.d)
 
 clean:
 	rm -rf $(BUILD)
