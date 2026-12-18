@@ -16,7 +16,10 @@ The main path scales a subnormal `x` by `2^52` (exactly), then runs the kernel o
     zr = z·R[j],  zl = fma(z, R[j], -zr),  wh = zr - 1      w = wh + zl = z·R[j] - 1 exactly
     s0 = (kk - a) + Lh[j]                                   exact: k + Lh[j]
     P1 = C1 + C2·w + w²·(C3 + … + C9·w^6)                   ≈ log2(1 + w)/w, as p1h + lo
-    th + tl ≈ w·P1                                          th = wh·p1h, exact low part by an FMA
+      q  = fma(wh, S, C3), S = C4 + … + C9·wh^5 by Estrin's scheme in FMAs
+      lo = fma(wh·(wh + 2zl), q, ((p1e + ul) + C1l) + fma(C2l, wh, C2h·zl))
+    th + tl ≈ w·P1                                          th = wh·p1h, exact low part by an FMA,
+                                                            tl = fma(wh,p1h,-th) + fma(wh+zl, lo, zl·p1h)
     h  = s0 + th,  e = (s0 - h) + th                        Fast2Sum: |th| ≤ |s0| or s0 = 0
     l  = (e + tl) + Ll[j]
 
@@ -24,7 +27,9 @@ The main path scales a subnormal `x` by `2^52` (exactly), then runs the kernel o
   the same word, `lb`; else the accurate path on the word of `x'`, its sign bit set when `x` was
   scaled.
 
-The programs need FMA (`zl`, `ul`, `tl`). `p0` (`Mathri.Log2.F64.P0.Fn`) runs the same reduction
+The programs need FMA (`zl`, `ul`, `q`, `lo`, `tl`); the kernel without FMA
+(`Mathri.Log2.F64.NoFma.Kernel`) is `l64KerIRP` around Dekker's products, with rounded products in
+`q` (`l64Q`, Estrin's scheme), `lo` and `tl`. `p0` (`Mathri.Log2.F64.P0.Fn`) runs the same reduction
 and tables (`l64KerB`) with a shorter body, and returns `h + l`.
 -/
 module
@@ -79,6 +84,16 @@ def l64Q (W : L64Words) (wh : Binary64) : Binary64 :=
   d64 W.wC3 + (wh * d64 W.wC4 + (w2 * (d64 W.wC5 + wh * d64 W.wC6) +
     w4 * ((d64 W.wC7 + wh * d64 W.wC8) + w2 * d64 W.wC9)))
 
+/-- `q = C3 + wh·(C4 + …)` with FMA: `C3 + wh·S` in one rounding, `S` by Estrin's scheme. -/
+def l64QF (W : L64Words) (wh : Binary64) : Binary64 :=
+  let w2 := wh * wh
+  let w4 := w2 * w2
+  ExecFloat.Binary.fma wh
+    (ExecFloat.Binary.fma w4 (ExecFloat.Binary.fma wh (d64 W.wC9) (d64 W.wC8))
+      (ExecFloat.Binary.fma w2 (ExecFloat.Binary.fma wh (d64 W.wC7) (d64 W.wC6))
+        (ExecFloat.Binary.fma wh (d64 W.wC5) (d64 W.wC4))))
+    (d64 W.wC3)
+
 /-- The kernel on `x` (normal, positive) and `a = 1024` (or `1076`): `(h, l)`. -/
 def l64Ker (W : L64Words) (x a : Binary64) : Binary64 × Binary64 :=
   let ix := (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x))
@@ -95,10 +110,11 @@ def l64Ker (W : L64Words) (x a : Binary64) : Binary64 × Binary64 :=
   let ul := (ExecFloat.Binary.fma (d64 W.wC2h) wh (-uu))
   let p1h := ((d64 W.wC1h) + uu)
   let p1e := (((d64 W.wC1h) - p1h) + uu)
-  let q := l64Q W wh
-  let lo := ((((p1e + ul) + (d64 W.wC1l)) + (((d64 W.wC2l) * wh) + ((d64 W.wC2h) * zl))) + ((wh * (wh + (zl + zl))) * q))
+  let q := l64QF W wh
+  let lo := ExecFloat.Binary.fma (wh * (wh + (zl + zl))) q
+    (((p1e + ul) + d64 W.wC1l) + ExecFloat.Binary.fma (d64 W.wC2l) wh (d64 W.wC2h * zl))
   let th := (wh * p1h)
-  let tl := ((ExecFloat.Binary.fma wh p1h (-th)) + (((wh + zl) * lo) + (zl * p1h)))
+  let tl := ExecFloat.Binary.fma wh p1h (-th) + ExecFloat.Binary.fma (wh + zl) lo (zl * p1h)
   let h := (s0 + th)
   let e := ((s0 - h) + th)
   (h, ((e + tl) + (l64Tab W.Ll iw)))
@@ -143,7 +159,8 @@ def l64CRFK (ker : Binary64 → Binary64 → Binary64 × Binary64) (acc : BitVec
 def l64TabIR {Γ : List Ty} (T : List (BitVec 64)) (i : Exp Γ .u64) : Exp Γ .f64 :=
   .ofBits64 (.table T (.trunc i))
 
-/-- The kernel on `x` on top of `a`: the tuple `(h, l)`. -/
+/-- The kernel without FMA in its polynomial on `x` on top of `a`, `tp` for the error of a
+product: the tuple `(h, l)`. -/
 def l64KerIRP (tp : ∀ {Γ : List Ty}, Exp Γ .f64 → Exp Γ .f64 → Exp Γ .f64 → Exp Γ .f64)
     (W : L64Words) {Γ : List Ty} : Exp (.f64 :: .f64 :: Γ) (.tup [.f64, .f64]) :=
   -- ix: [x, a]
@@ -197,14 +214,66 @@ def l64KerIRP (tp : ∀ {Γ : List Ty}, Exp Γ .f64 → Exp Γ .f64 → Exp Γ .
   -- [e, h, tl, th, lo, q, p1e, p1h, ul, uu, s0, wh, zl, zr, r, z, iw, kk, u, ix, x, a]
   (.tcons (v# 1) (.tcons (.add64 (.add64 (v# 0) (v# 2)) (l64TabIR W.Ll (v# 16))) .tnil)))))))))))))))))))))
 
-/-- The kernel as a program, the errors of the products by FMA. -/
+/-- The kernel as a program (`l64Ker`), on `[x, a, …]`. -/
 def l64KerIR (W : L64Words) {Γ : List Ty} : Exp (.f64 :: .f64 :: Γ) (.tup [.f64, .f64]) :=
-  l64KerIRP (fun a b p => .fma64 a b (.neg64 p)) W
+  -- ix: [x, a]
+  .let_ (.bits64 (v# 0))
+  -- u: [ix, x, a]
+  (.let_ (.iadd (v# 0) (.word wAdd))
+  -- kk: [u, ix, x, a]
+  (.let_ (.shr (v# 0) 52)
+  -- iw: [kk, u, ix, x, a]
+  (.let_ (.shr (v# 1) 45)
+  -- z: [iw, kk, u, ix, x, a]
+  (.let_ (.ofBits64 (.iadd (.isub (v# 3) (.shl (v# 1) 52)) (.word 0x4000000000000000#64)))
+  -- r: [z, iw, kk, u, ix, x, a]
+  (.let_ (l64TabIR W.R (v# 1))
+  -- zr: [r, z, iw, kk, u, ix, x, a]
+  (.let_ (.mul64 (v# 1) (v# 0))
+  -- zl: [zr, r, z, iw, kk, u, ix, x, a]
+  (.let_ (.fma64 (v# 2) (v# 1) (.neg64 (v# 0)))
+  -- wh: [zl, zr, r, z, iw, kk, u, ix, x, a]
+  (.let_ (.sub64 (v# 1) (.f64 wOne64))
+  -- s0: [wh, zl, zr, r, z, iw, kk, u, ix, x, a]
+  (.let_ (.add64 (.sub64 (.cvt64 (v# 6)) (v# 10)) (l64TabIR W.Lh (v# 5)))
+  -- uu: [s0, wh, zl, zr, r, z, iw, kk, u, ix, x, a]
+  (.let_ (.mul64 (.f64 W.wC2h) (v# 1))
+  -- ul: [uu, s0, wh, zl, zr, r, z, iw, kk, u, ix, x, a]
+  (.let_ (.fma64 (.f64 W.wC2h) (v# 2) (.neg64 (v# 0)))
+  -- p1h: [ul, uu, s0, wh, zl, zr, r, z, iw, kk, u, ix, x, a]
+  (.let_ (.add64 (.f64 W.wC1h) (v# 1))
+  -- p1e: [p1h, ul, uu, s0, wh, zl, zr, r, z, iw, kk, u, ix, x, a]
+  (.let_ (.add64 (.sub64 (.f64 W.wC1h) (v# 0)) (v# 2))
+  -- q: [p1e, p1h, ul, uu, s0, wh, zl, zr, r, z, iw, kk, u, ix, x, a]
+  (.let_ (.let_ (.mul64 (v# 5) (v# 5))
+    -- [w2, p1e, p1h, ul, uu, s0, wh(6), ...]
+    (.let_ (.mul64 (v# 0) (v# 0))
+    -- [w4, w2, p1e, p1h, ul, uu, s0, wh(7), ...]
+    (.fma64 (v# 7)
+      (.fma64 (v# 0) (.fma64 (v# 7) (.f64 W.wC9) (.f64 W.wC8))
+        (.fma64 (v# 1) (.fma64 (v# 7) (.f64 W.wC7) (.f64 W.wC6))
+          (.fma64 (v# 7) (.f64 W.wC5) (.f64 W.wC4))))
+      (.f64 W.wC3))))
+  -- lo: [q, p1e, p1h, ul, uu, s0, wh, zl, zr, r, z, iw, kk, u, ix, x, a]
+  (.let_ (.fma64 (.mul64 (v# 6) (.add64 (v# 6) (.add64 (v# 7) (v# 7)))) (v# 0)
+    (.add64 (.add64 (.add64 (v# 1) (v# 3)) (.f64 W.wC1l))
+      (.fma64 (.f64 W.wC2l) (v# 6) (.mul64 (.f64 W.wC2h) (v# 7)))))
+  -- th: [lo, q, p1e, p1h, ul, uu, s0, wh, zl, zr, r, z, iw, kk, u, ix, x, a]
+  (.let_ (.mul64 (v# 7) (v# 3))
+  -- tl: [th, lo, q, p1e, p1h, ul, uu, s0, wh, zl, zr, r, z, iw, kk, u, ix, x, a]
+  (.let_ (.add64 (.fma64 (v# 8) (v# 4) (.neg64 (v# 0)))
+    (.fma64 (.add64 (v# 8) (v# 9)) (v# 1) (.mul64 (v# 9) (v# 4))))
+  -- h: [tl, th, lo, q, p1e, p1h, ul, uu, s0, wh, zl, zr, r, z, iw, kk, u, ix, x, a]
+  (.let_ (.add64 (v# 8) (v# 1))
+  -- e: [h, tl, th, lo, q, p1e, p1h, ul, uu, s0, wh, zl, zr, r, z, iw, kk, u, ix, x, a]
+  (.let_ (.add64 (.sub64 (v# 9) (v# 0)) (v# 2))
+  -- [e, h, tl, th, lo, q, p1e, p1h, ul, uu, s0, wh, zl, zr, r, z, iw, kk, u, ix, x, a]
+  (.tcons (v# 1) (.tcons (.add64 (.add64 (v# 0) (v# 2)) (l64TabIR W.Ll (v# 16))) .tnil)))))))))))))))))))))
 
 theorem l64KerIR_eval (W : L64Words) (pool : Nat → Binary32) {Γ : List Ty} (x a : Binary64)
     (ρ : Env Γ) :
     (l64KerIR W).evalP pool (.cons x (.cons a ρ)) = ((l64Ker W x a).1, (l64Ker W x a).2, ()) := by
-  simp only [l64KerIR, l64KerIRP, l64TabIR, Exp.evalP, Env.get]
+  simp only [l64KerIR, l64TabIR, Exp.evalP, Env.get]
   rfl
 
 /-- `cr`'s main path around a kernel program, for an accurate path program on the word on top of

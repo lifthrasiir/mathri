@@ -10,6 +10,7 @@ module
 
 public import Mathri.Log2.F64.Spec
 public import Mathri.F64.TwoProd
+import Mathri.Log2.F64.Core
 
 @[expose] public section
 

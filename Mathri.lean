@@ -1352,6 +1352,7 @@ public import Mathri.Log2.F64.CR.LinRed
 public import Mathri.Log2.F64.CR.NoFma
 public import Mathri.Log2.F64.CR.Spec
 public import Mathri.Log2.F64.CR.TMD
+public import Mathri.Log2.F64.Core
 public import Mathri.Log2.F64.Data
 public import Mathri.Log2.F64.Err
 public import Mathri.Log2.F64.Fn
@@ -1367,6 +1368,8 @@ public import Mathri.Log2.F64.IN.Strict
 public import Mathri.Log2.F64.IN.TMD
 public import Mathri.Log2.F64.Inst
 public import Mathri.Log2.F64.Kernel
+public import Mathri.Log2.F64.Mid
+public import Mathri.Log2.F64.MidF
 public import Mathri.Log2.F64.NoFma.Kernel
 public import Mathri.Log2.F64.NoFma.PnErr
 public import Mathri.Log2.F64.NoFma.PnInst

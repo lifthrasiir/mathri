@@ -22,6 +22,7 @@ public import Mathri.Sinh.F64.CR.Ziv
 public import Mathri.Asinh.F64.CR.FastZiv
 import Mathri.Asinh.F64.CR.FastZivF
 import Mathri.Asinh.F64.Kernel
+import Mathri.Log2.F64.Core
 
 @[expose] public section
 

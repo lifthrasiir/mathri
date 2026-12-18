@@ -19,6 +19,7 @@ import Mathri.Exp2.F64.Spec
 import Mathri.F64.Word
 public import Mathri.Log2.F64.Red
 public import Mathri.Log2.Spec
+import Mathri.Log2.F64.Core
 
 @[expose] public section
 

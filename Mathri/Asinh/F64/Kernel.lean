@@ -27,6 +27,7 @@ public import Mathri.Asinh.F64.Err
 public import Mathri.Log.F64.Spec
 public import Mathri.Log2.F64.Kernel
 import Mathri.Log2.F64.Spec
+import Mathri.Log2.F64.Core
 
 @[expose] public section
 
