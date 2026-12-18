@@ -108,6 +108,7 @@ public import Mathri.Exp.F64.Inst
 public import Mathri.Exp.F64.P9.Gen
 public import Mathri.Log2.F32.Inst
 public import Mathri.Log2.F32.CR.CellPoly.Gen
+public import Mathri.Log2.F32.CR.CellPoly.GenFma
 public import Mathri.Log2.F32.P0.Gen
 public import Mathri.Log2.F64.Inst
 public import Mathri.Log2.F64.P1.Gen
@@ -118,6 +119,7 @@ public import Mathri.Log2.F32.P6.Gen
 public import Mathri.Log2.F32.P16.Gen
 public import Mathri.Log.F32.Inst
 public import Mathri.Log.F32.CR.CellPoly.Gen
+public import Mathri.Log.F32.CR.CellPoly.GenFma
 public import Mathri.Atan.F32.CR.CellPoly.Gen
 public import Mathri.Atan.F32.CR.CellPoly.AsinGen
 public import Mathri.Atan.F32.CR.CellPoly.AcosGen
@@ -279,6 +281,7 @@ public import Mathri.Exp10m1.F64.IN.Gen
 public import Mathri.Log10.Promise
 public import Mathri.Log10.F32.P0.Gen
 public import Mathri.Log10.F32.CR.Gen
+public import Mathri.Log10.F32.CR.GenFma
 public import Mathri.Log10.F64.Inst
 public import Mathri.Log10.F64.IN.Gen
 public import Mathri.Log1p.Promise
@@ -536,7 +539,8 @@ def exp10m1f : Fam where
 
 def log10f : Fam where
   F := Log10.log10f
-  ladder := [prog Log10.ofLog10f Log10.F32.P0.Gen.certified, prog Log10.ofLog10fCR Log10.F32.CR.Gen.cr]
+  ladder := [prog Log10.ofLog10f Log10.F32.P0.Gen.certified,
+    prog Log10.ofLog10fCR Log10.F32.CR.GenFma.cr]
   ladderNoFma := [prog Log10.ofLog10f Log10.F32.P0.Gen.noFma, prog Log10.ofLog10fCR Log10.F32.CR.Gen.cr]
 
 def log1pf : Fam where
@@ -565,7 +569,7 @@ def log2f : Fam where
   F := Log2.log2f
   ladder := [prog Log2.ofLog2f Log2.F32.P16.Gen.p16, prog Log2.ofLog2f Log2.F32.P6.Gen.p6,
     prog Log2.ofLog2f Log2.F32.P1.Gen.p1, prog Log2.ofLog2f Log2.F32.P0.Gen.certified,
-    prog Log2.ofLog2fCR Log2.F32.CR.CellPoly.Gen.cr]
+    prog Log2.ofLog2fCR Log2.F32.CR.CellPoly.GenFma.cr]
   ladderNoFma := [prog Log2.ofLog2f Log2.F32.P16.Gen.p16NoFma,
     rungAt (.p 6) (progV Log2.ofLog2f Log2.F32.P1.Gen.p1NoFma Log2.F32.P1.Gen.p1NoFmaSpmd)
       (prog Log2.ofLog2f Log2.F32.P6.Gen.p6NoFma),
@@ -577,7 +581,7 @@ def logf : Fam where
   F := Log.logf
   ladder := [prog Log.ofLogf Log.F32.P16.Gen.p16, prog Log.ofLogf Log.F32.P6.Gen.p6,
     prog Log.ofLogf Log.F32.P1.Gen.p1, prog Log.ofLogf Log.F32.P0.Gen.certified,
-    prog Log.ofLogfCR Log.F32.CR.CellPoly.Gen.cr]
+    prog Log.ofLogfCR Log.F32.CR.CellPoly.GenFma.cr]
   ladderNoFma := [prog Log.ofLogf Log.F32.P16.Gen.p16NoFma,
     rungAt (.p 6) (progV Log.ofLogf Log.F32.P1.Gen.p1NoFma Log.F32.P1.Gen.p1NoFmaSpmd)
       (prog Log.ofLogf Log.F32.P6.Gen.p6NoFma),
@@ -1352,14 +1356,14 @@ def crModes32 : List CRMode32 :=
    ⟨Exp.expf, .mk Real.exp, fun _ => True, Exp.ofExpfCR Exp.F32.CR.GenFma.cr, rfl,
      fun {m} _ x hx _ _ => by rw [Erased.out_mk]; exact (Exp.F32.CR.GenFma.spec m).1 x hx,
      "Mathri.Exp.F32.CR.GenFma.spec"⟩,
-   ⟨Log2.log2f, .mk fun x => Real.logb 2 x, fun x => 0 < x, Log2.ofLog2fCR Log2.F32.CR.CellPoly.Gen.cr,
+   ⟨Log2.log2f, .mk fun x => Real.logb 2 x, fun x => 0 < x,
+     Log2.ofLog2fCR Log2.F32.CR.CellPoly.GenFma.cr, rfl, fun {m} _ x hx hd _ => by
+       rw [Erased.out_mk]; exact (Log2.F32.CR.CellPoly.GenFma.spec m).1 x hx hd,
+     "Mathri.Log2.F32.CR.CellPoly.GenFma.spec"⟩,
+   ⟨Log.logf, .mk fun x => Real.log x, fun x => 0 < x, Log.ofLogfCR Log.F32.CR.CellPoly.GenFma.cr,
      rfl, fun {m} _ x hx hd _ => by
-       rw [Erased.out_mk]; exact (Log2.F32.CR.CellPoly.Gen.spec m).1 x hx hd,
-     "Mathri.Log2.F32.CR.CellPoly.Gen.spec"⟩,
-   ⟨Log.logf, .mk fun x => Real.log x, fun x => 0 < x, Log.ofLogfCR Log.F32.CR.CellPoly.Gen.cr,
-     rfl, fun {m} _ x hx hd _ => by
-       rw [Erased.out_mk]; exact (Log.F32.CR.CellPoly.Gen.spec m).1 x hx hd,
-     "Mathri.Log.F32.CR.CellPoly.Gen.spec"⟩,
+       rw [Erased.out_mk]; exact (Log.F32.CR.CellPoly.GenFma.spec m).1 x hx hd,
+     "Mathri.Log.F32.CR.CellPoly.GenFma.spec"⟩,
    ⟨Atan.atanf, .mk Real.arctan, fun _ => True, Atan.ofAtanfCR Atan.F32.CR.CellPoly.Gen.cr, rfl,
      fun {m} _ x hx _ h0 => by
        rw [Erased.out_mk] at h0 ⊢
@@ -1456,9 +1460,9 @@ def crModes32 : List CRMode32 :=
      Exp10m1.ofExp10m1fCR Exp10m1.F32.CR.Gen.cr, rfl, fun {m} _ x hx _ h0 => by
        rw [Erased.out_mk] at h0 ⊢; exact Exp10m1.F32.CR.Gen.isRound m x hx h0,
      "Mathri.Exp10m1.F32.CR.Gen.spec"⟩,
-   ⟨Log10.log10f, .mk (Real.logb 10), (0 < ·), Log10.ofLog10fCR Log10.F32.CR.Gen.cr, rfl,
-     fun {m} _ x hx hd _ => by rw [Erased.out_mk]; exact (Log10.F32.CR.Gen.spec m).1 x hx hd,
-     "Mathri.Log10.F32.CR.Gen.spec"⟩,
+   ⟨Log10.log10f, .mk (Real.logb 10), (0 < ·), Log10.ofLog10fCR Log10.F32.CR.GenFma.cr, rfl,
+     fun {m} _ x hx hd _ => by rw [Erased.out_mk]; exact (Log10.F32.CR.GenFma.spec m).1 x hx hd,
+     "Mathri.Log10.F32.CR.GenFma.spec"⟩,
    ⟨Log1p.log1pf, .mk fun v => Real.log (1 + v), (-1 < ·),
      Log1p.ofLog1pfCR Log1p.F32.CR.Gen.log1pf_cr, rfl, fun {m} _ x hx hd h0 => by
        rw [Erased.out_mk] at h0 ⊢
@@ -1489,7 +1493,18 @@ def crModes32NoFma : List CRMode32 :=
      "Mathri.Exp.F32.CR.NoFma.spec"⟩,
    ⟨Exp10.exp10f, .mk fun x => (10 : ℝ) ^ x, fun _ => True, Exp10.ofExp10fCR Exp10.F32.CR.NoFma.cr,
      rfl, fun {m} _ x hx _ _ => by rw [Erased.out_mk]; exact (Exp10.F32.CR.NoFma.spec m).1 x hx,
-     "Mathri.Exp10.F32.CR.NoFma.spec"⟩]
+     "Mathri.Exp10.F32.CR.NoFma.spec"⟩,
+   ⟨Log2.log2f, .mk fun x => Real.logb 2 x, fun x => 0 < x, Log2.ofLog2fCR Log2.F32.CR.CellPoly.Gen.cr,
+     rfl, fun {m} _ x hx hd _ => by
+       rw [Erased.out_mk]; exact (Log2.F32.CR.CellPoly.Gen.spec m).1 x hx hd,
+     "Mathri.Log2.F32.CR.CellPoly.Gen.spec"⟩,
+   ⟨Log.logf, .mk fun x => Real.log x, fun x => 0 < x, Log.ofLogfCR Log.F32.CR.CellPoly.Gen.cr,
+     rfl, fun {m} _ x hx hd _ => by
+       rw [Erased.out_mk]; exact (Log.F32.CR.CellPoly.Gen.spec m).1 x hx hd,
+     "Mathri.Log.F32.CR.CellPoly.Gen.spec"⟩,
+   ⟨Log10.log10f, .mk (Real.logb 10), (0 < ·), Log10.ofLog10fCR Log10.F32.CR.Gen.cr, rfl,
+     fun {m} _ x hx hd _ => by rw [Erased.out_mk]; exact (Log10.F32.CR.Gen.spec m).1 x hx hd,
+     "Mathri.Log10.F32.CR.Gen.spec"⟩]
 
 /-- The SPMD versions' programs (`Rung.spmd`) of entries of `crModes32` that round in every
 mode themselves (`Mathri.CRMode32`, with the SPMD program as `impl`): the SPMD versions are printed

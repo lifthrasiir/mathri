@@ -138,9 +138,8 @@ def lpFnCR (W : L2Words) (C : CPWords) (E : List (ℕ × ℕ)) (H : ExHash) (nam
 private theorem lcpKerIR_evalM' (m : Mode) (W : L2Words) (C : CPWords) (ux : BitVec 32)
     (x : Binary32) :
     (lcpKerIR W C).evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) =
-      lcpKerM m W C x := by
-  simp only [lcpKerIR, l2KerIRG, l2TabIR, cpTailIR, cpPolyIR, Exp.evalM, Env.get]
-  rfl
+      lcpKerM m W C x :=
+  lcpKerIR_evalM m W C ux x
 
 /-- **The program in the mode `m` is the model.** -/
 theorem lpFnCR_runM (m : Mode) (W : L2Words) (C : CPWords) {E : List (ℕ × ℕ)} {H : ExHash}

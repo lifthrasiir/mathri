@@ -157,7 +157,7 @@ def instance(fn: str, src: str | None = None):
         f'  {t} := [\n    ' + ',\n    '.join(', '.join(f'0x{v:016x}#64' for v in vs[i:i + 4])
                                          for i in range(0, 128, 4)) + ']'
         for t, vs in (('R', tab['R']), ('Lh', tab['LH']), ('Ll', tab['LL'])))
-    words = '⟨' + ', '.join(f'0x{word(c):016x}' for c in C) + '⟩'
+    words = '⟨' + ', '.join(f'0x{word(c):016x}' for c in C) + ', false⟩'
     ex = ',\n  '.join(f'(0x{w:08x}, 0x{word(z):016x})' for w, z in exc)
     if exc:
         hm, hb = exhash([w for w, _ in exc])

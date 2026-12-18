@@ -17,6 +17,9 @@ with the kernel of the other binary32 `log2` programs (`Mathri.Log2.l2KerGM`: th
     y2 = (k + Lh[j]) + (q + Ll[j])        log2f: y = y2
     y  = LN2·y2                           logf: LN2 = RN(log 2)
 
+or, with `C.fma` (the programs with FMA), the tail `fma(w, h, Ll[j])` with Estrin's scheme
+`h = fma(w², fma(w², fma(w, c6, c5), fma(w, c4, c3)), fma(w, c2, c1))`.
+
 Every operation rounds in the caller's mode, the final conversion included. At `x = 1` the kernel's
 zero would be `-0` in round-down, so the program returns `+0` there by a test of the word.
 -/
@@ -31,7 +34,7 @@ namespace Mathri.Log2
 
 open Mathri.IR Mathri.F64 Mathri.CellPoly FloatLib.Floats
 
-/-- The coefficient words of the tail's polynomial. -/
+/-- The coefficient words of the tail's polynomial, and whether the tail runs with FMA. -/
 structure CPWords where
   c1 : Nat
   c2 : Nat
@@ -39,6 +42,7 @@ structure CPWords where
   c4 : Nat
   c5 : Nat
   c6 : Nat
+  fma : Bool := false
 
 /-- The word of `LN2 = RN(log 2)`. -/
 def wLn2 : Nat := 0x3fe62e42fefa39ef
@@ -52,8 +56,15 @@ def cpPolyM (C : CPWords) (w : Binary64) : Binary64 :=
     (add64M m (f64w C.c3) (mul64M m w (add64M m (f64w C.c4) (mul64M m w
       (add64M m (f64w C.c5) (mul64M m w (f64w C.c6)))))))))))
 
-/-- The tail `q + Ll` in the mode `m`. -/
-def cpTailM (C : CPWords) (w ll : Binary64) : Binary64 := add64M m (cpPolyM m C w) ll
+/-- `h ≈ c1 + w·(c2 + … + w·c6)` by Estrin's scheme with FMA in the mode `m`. -/
+def cpEstrinM (C : CPWords) (w : Binary64) : Binary64 :=
+  fma64M m (mul64M m w w)
+    (fma64M m (mul64M m w w) (fma64M m w (f64w C.c6) (f64w C.c5)) (fma64M m w (f64w C.c4) (f64w C.c3)))
+    (fma64M m w (f64w C.c2) (f64w C.c1))
+
+/-- The tail in the mode `m`: `q + Ll`, or `fma(w, h, Ll)` with `C.fma`. -/
+def cpTailM (C : CPWords) (w ll : Binary64) : Binary64 :=
+  if C.fma then fma64M m w (cpEstrinM m C w) ll else add64M m (cpPolyM m C w) ll
 
 /-- The kernel of `log2f` in the mode `m`. -/
 abbrev lcpKerM (W : L2Words) (C : CPWords) : Binary32 → Binary64 := l2KerGM m W (cpTailM m C)
@@ -83,8 +94,16 @@ def cpPolyIR (C : CPWords) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
     (.mul64 (v# 0) (.add64 (.f64 C.c3) (.mul64 (v# 0) (.add64 (.f64 C.c4)
       (.mul64 (v# 0) (.add64 (.f64 C.c5) (.mul64 (v# 0) (.f64 C.c6)))))))))))
 
-/-- The tail `q + Ll`. -/
-def cpTailIR (C : CPWords) (ll : Exp L2Ctx .f64) : Exp L2Ctx .f64 := .add64 (cpPolyIR C) ll
+/-- `h` by Estrin's scheme with FMA, with `w` on top of the context. -/
+def cpEstrinIR (C : CPWords) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
+  .fma64 (.mul64 (v# 0) (v# 0))
+    (.fma64 (.mul64 (v# 0) (v# 0)) (.fma64 (v# 0) (.f64 C.c6) (.f64 C.c5))
+      (.fma64 (v# 0) (.f64 C.c4) (.f64 C.c3)))
+    (.fma64 (v# 0) (.f64 C.c2) (.f64 C.c1))
+
+/-- The tail `q + Ll`, or `fma(w, h, Ll)` with `C.fma`. -/
+def cpTailIR (C : CPWords) (ll : Exp L2Ctx .f64) : Exp L2Ctx .f64 :=
+  if C.fma then .fma64 (v# 0) (cpEstrinIR C) ll else .add64 (cpPolyIR C) ll
 
 /-- The kernel of `log2f`, in the context `[ux, x]`. -/
 abbrev lcpKerIR (W : L2Words) (C : CPWords) : Exp [.u32, .f32] .f64 := l2KerIRG W (cpTailIR C)
@@ -115,12 +134,15 @@ def lcpFnE (W : L2Words) (C : CPWords) (E : List (Nat × Nat)) (H : ExHash) (nam
 
 /-! ## The programs are the models -/
 
-private theorem lcpKerIR_evalM (m : Mode) (W : L2Words) (C : CPWords) (ux : BitVec 32)
+theorem lcpKerIR_evalM (m : Mode) (W : L2Words) (C : CPWords) (ux : BitVec 32)
     (x : Binary32) :
     (lcpKerIR W C).evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) =
       lcpKerM m W C x := by
-  simp only [lcpKerIR, l2KerIRG, l2TabIR, cpTailIR, cpPolyIR, Exp.evalM, Env.get]
-  rfl
+  unfold lcpKerIR lcpKerM cpTailIR cpTailM
+  cases C.fma <;>
+  · simp only [l2KerIRG, l2TabIR, cpPolyIR, cpEstrinIR, Exp.evalM, Env.get, Bool.false_eq_true,
+      ite_true, ite_false]
+    rfl
 
 private theorem lcpKerEIR_evalM (m : Mode) (W : L2Words) (C : CPWords) (ux : BitVec 32)
     (x : Binary32) :

@@ -90,6 +90,8 @@ Their FMA-free variants are those of `mathri_log2f_p6` and `_p16` in base `e` ([
 
 `Mathri.Log.F32.CR.CellPoly.Gen.spec` proves it correctly rounded in each of FloatLib's six rounding modes, `Gen.cr` keeps the family's promise in round-to-nearest, and `Mathri.Registry.crModes32` prints it without the guard. The previous program, the kernel above under the axiom `logf_tmd` with its 27 hard cases as exceptions, took the directed modes from `mathri_logf_in` behind a mode switch; it and its axiom are gone. The C that `mathri-emit` prints tests the 10 exceptions after the kernel, through a perfect hash; the generator's C tests them with a loop before it.
 
+With FMA the tail runs `fma(w, h, Ll[j])` with `h = fma(w², fma(w², fma(w, c6, c5), fma(w, c4, c3)), fma(w, c2, c1))` (Estrin's scheme, `Mathri.Log2.cpEstrinM` with `C.fma`), which shortens the dependency chain from six multiply-adds to three FMAs. `h` is within `2.9·2^-52` of `c1 + w·(c2 + …)` (`cpEstrin_real`), so `w·h` keeps Horner's bound `3·2^-52·|w|` on the polynomial (`cpTail_core`) and every theorem about the kernel holds for both tails. `Mathri.Log.F32.CR.CellPoly.GenFma` reuses the instance's coefficients, tables, exceptions and checks and evaluates only its hard inputs again with the FMA tail. `Mathri.Log.F32.CR.CellPoly.GenFma.cr` serves the targets with FMA; without FMA the program above stays (`Mathri.Registry.crModes32NoFma`).
+
 ### The proof
 
 The modules are in [`Mathri/Log/F32/CR/CellPoly/`](../Mathri/Log/F32/CR/CellPoly). They reuse those of `log2f` (`Mathri.Log2.F32.CR.CellPoly.*`):

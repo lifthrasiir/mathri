@@ -20,6 +20,7 @@ import Mathri.Log2.F32.Kernel
 import Mathri.Log2.F32.Red
 import Mathri.Log2.F32.Table
 import Mathri.F64.Err
+import Mathri.F64.EFT
 
 @[expose] public section
 
@@ -268,14 +269,15 @@ private theorem cast_abs_le {q c : ℚ} (h : |q| ≤ c) : |(q : ℝ)| ≤ c := b
   have := (Rat.cast_le (K := ℝ)).2 h; push_cast at this; exact this
 
 set_option maxHeartbeats 1000000 in
-/-- The tail in any mode, from `|w| ≤ 1/256`: the polynomial within `3U·|w| + 4η` of `P(w)`, the
-sum `q + Ll`, and at `w = 0`, `q = 0`. -/
-private theorem cpTail_core (m : Mode) {C : CPWords} {c : CPC} (hI : CPInst C c)
+/-- The tail of Horner's scheme in any mode, from `|w| ≤ 1/256`: the polynomial within
+`3U·|w| + 4η` of `P(w)`, the sum `q + Ll`, and at `w = 0`, `q = 0`. -/
+private theorem cpHorner_core (m : Mode) {C : CPWords} {c : CPC} (hI : CPInst C c)
     {w ll : Binary64} (hwf : Fin64 w) (hw : |val w| ≤ 1 / 256) (fll : Fin64 ll)
     (hll : |val ll| ≤ 1 / 2 ^ 44) :
-    Fin64 (cpPolyM m C w) ∧ Fin64 (cpTailM m C w ll) ∧ |val (cpTailM m C w ll)| ≤ 1 ∧
+    Fin64 (cpPolyM m C w) ∧ Fin64 (add64M m (cpPolyM m C w) ll) ∧
+      |val (add64M m (cpPolyM m C w) ll)| ≤ 1 ∧
       |val (cpPolyM m C w) - lcpPolyR c (val w)| ≤ 3 / 2 ^ 52 * |val w| + 4 * η ∧
-      |val (cpTailM m C w ll) - (val (cpPolyM m C w) + val ll)| ≤
+      |val (add64M m (cpPolyM m C w) ll) - (val (cpPolyM m C w) + val ll)| ≤
         2 * u * |val (cpPolyM m C w) + val ll| + 2 * η ∧
       (val w = 0 → val (cpPolyM m C w) = 0) ∧ |lcpPolyR c (val w)| ≤ 14456 / 10000 * |val w| := by
   obtain ⟨hc1, hc2, hc3, hc4, hc5, hc6⟩ := hI.bnd
@@ -332,9 +334,7 @@ private theorem cpTail_core (m : Mode) {C : CPWords} {c : CPC} (hI : CPInst C c)
       mul_le_mul_of_nonneg_left hw (by norm_num)
     have h4 : η ≤ 1 / 2 ^ 200 := η_le
     linarith only [h1, h2, h3, h4, hP']
-  obtain ⟨gt, et0, -⟩ := rm_add m g11 fll hqa hll (by norm_num)
-  have et : |val (cpTailM m C w ll) - (val (cpPolyM m C w) + val ll)| ≤
-      2 * u * |val (cpPolyM m C w) + val ll| + 2 * η := et0
+  obtain ⟨gt, et, -⟩ := rm_add m g11 fll hqa hll (by norm_num)
   refine ⟨g11, gt, ?_, hq', et, fun hw0 => ?_, hP'⟩
   · have h1 := abs_le_of_sub et
     have h2 : |val (cpPolyM m C w) + val ll| ≤ 1 / 64 + 1 / 2 ^ 44 :=
@@ -348,15 +348,212 @@ private theorem cpTail_core (m : Mode) {C : CPWords} {c : CPC} (hI : CPInst C c)
       (by rw [hw0, zero_mul]; exact onGrid_zero)
     exact hv.trans (by rw [hw0, zero_mul])
 
+/-- An FMA whose exact result is zero gives zero, in any mode. -/
+private theorem fma_zero (m : Mode) {a b c : Binary64} (ha : Fin64 a) (hb : Fin64 b) (hc : Fin64 c)
+    (h0 : val a * val b + val c = 0) : val (fma64M m a b c) = 0 := by
+  have hr : |val a * val b + val c| ≤ 2 ^ (1023 : ℤ) := by rw [h0, abs_zero]; positivity
+  have hv : val (fma64M m a b c) = Model.roundAt fmt (val a * val b + val c) m := by
+    unfold Fin64 val ExecFloat.Binary.isFinite ExecFloat.Binary.toReal at *
+    rw [ExecFloat.Binary.toModel_fma]
+    exact (Model.fma_finite_roundAt fmt_ieee ha hb hc (hr.trans big_le_posMax)).2
+  rw [hv, h0]
+  exact roundAtM_of_onGrid m onGrid_zero
+
+/-- `x·y` against `X·Y`, from `x` within `ex` of `X` and `y` within `ey` of `Y`. -/
+private theorem pert {x X y Y ex ey Xb yb : ℝ} (hx : |x - X| ≤ ex) (hy : |y - Y| ≤ ey)
+    (hX : |X| ≤ Xb) (hyb : |y| ≤ yb) : |x * y - X * Y| ≤ ex * yb + Xb * ey := by
+  rw [show x * y - X * Y = (x - X) * y + X * (y - Y) by ring]
+  refine (abs_add_le _ _).trans (add_le_add ?_ ?_) <;> rw [abs_mul]
+  · exact mul_le_mul hx hyb (abs_nonneg _) ((abs_nonneg _).trans hx)
+  · exact mul_le_mul hX hy (abs_nonneg _) ((abs_nonneg _).trans hX)
+
+/-- One rounded step `r ≈ z` against the target `Z` of `z`. -/
+private theorem rstep {r z Z e B H : ℝ} (hr : |r - z| ≤ 1 / 2 ^ 52 * |z| + H) (hz : |z - Z| ≤ e)
+    (hZ : |Z| ≤ B) : |r - Z| ≤ 1 / 2 ^ 52 * (B + e) + H + e := by
+  have h1 : |z| ≤ B + e := by have := abs_le_of_sub hz; linarith only [this, hZ]
+  have h2 : 1 / 2 ^ 52 * |z| ≤ 1 / 2 ^ 52 * (B + e) := mul_le_mul_of_nonneg_left h1 (by norm_num)
+  rw [show r - Z = (r - z) + (z - Z) by ring]
+  exact (abs_add_le _ _).trans (by linarith only [hr, hz, h2])
+
+/-- **Estrin's scheme with FMA** on real numbers: `h` within `2.9U + 6H` of
+`P1 = c1 + w·(c2 + … + w·c6)`, which is at most `1.4456`. -/
+theorem cpEstrin_real {w c1 c2 c3 c4 c5 c6 s a b c d h H : ℝ} (hH0 : 0 ≤ H)
+    (hH : H ≤ 1 / 2 ^ 1000)
+    (hw : |w| ≤ 1 / 256) (hc1 : |c1| ≤ 14427 / 10000) (hc2 : |c2| ≤ 73 / 100)
+    (hc3 : |c3| ≤ 49 / 100) (hc4 : |c4| ≤ 37 / 100) (hc5 : |c5| ≤ 3 / 10) (hc6 : |c6| ≤ 3 / 10)
+    (es : |s - w * w| ≤ 1 / 2 ^ 52 * |w * w| + H)
+    (ea : |a - (w * c6 + c5)| ≤ 1 / 2 ^ 52 * |w * c6 + c5| + H)
+    (eb : |b - (w * c4 + c3)| ≤ 1 / 2 ^ 52 * |w * c4 + c3| + H)
+    (ec : |c - (s * a + b)| ≤ 1 / 2 ^ 52 * |s * a + b| + H)
+    (ed : |d - (w * c2 + c1)| ≤ 1 / 2 ^ 52 * |w * c2 + c1| + H)
+    (eh : |h - (s * c + d)| ≤ 1 / 2 ^ 52 * |s * c + d| + H) :
+    |h - (c1 + w * (c2 + w * (c3 + w * (c4 + w * (c5 + w * c6)))))| ≤ 29 / 10 / 2 ^ 52 + 6 * H ∧
+      |c1 + w * (c2 + w * (c3 + w * (c4 + w * (c5 + w * c6))))| ≤ 14456 / 10000 := by
+  have hz : ∀ {x : ℝ}, |x - x| ≤ 0 := by intro x; rw [sub_self, abs_zero]
+  -- the targets
+  have hS : |w * w| ≤ 1 / 2 ^ 16 := (pm hw hw).trans (by norm_num)
+  have hA : |w * c6 + c5| ≤ 302 / 1000 :=
+    (abs_add_le _ _).trans (by linarith only [pm hw hc6, hc5])
+  have hB : |w * c4 + c3| ≤ 4915 / 10000 :=
+    (abs_add_le _ _).trans (by linarith only [pm hw hc4, hc3])
+  have hD : |w * c2 + c1| ≤ 144556 / 100000 :=
+    (abs_add_le _ _).trans (by linarith only [pm hw hc2, hc1])
+  have hC : |w * w * (w * c6 + c5) + (w * c4 + c3)| ≤ 4916 / 10000 :=
+    (abs_add_le _ _).trans (by linarith only [pm hS hA, hB])
+  have hP : |w * w * (w * w * (w * c6 + c5) + (w * c4 + c3)) + (w * c2 + c1)| ≤ 14456 / 10000 :=
+    (abs_add_le _ _).trans (by linarith only [pm hS hC, hD])
+  have eP : c1 + w * (c2 + w * (c3 + w * (c4 + w * (c5 + w * c6)))) =
+      w * w * (w * w * (w * c6 + c5) + (w * c4 + c3)) + (w * c2 + c1) := by ring
+  rw [eP]
+  refine ⟨?_, hP⟩
+  -- the steps
+  have es' := rstep es hz hS
+  have ea' := rstep ea hz hA
+  have eb' := rstep eb hz hB
+  have ed' := rstep ed hz hD
+  have has : |a| ≤ 31 / 100 := by
+    have := abs_le_of_sub ea'; linarith only [this, hA, hH]
+  have hss : |s| ≤ 1 / 2 ^ 15 := by
+    have := abs_le_of_sub es'; linarith only [this, hS, hH]
+  have hsa := pert es' ea' hS has
+  have hzc : |s * a + b - (w * w * (w * c6 + c5) + (w * c4 + c3))| ≤
+      (1 / 2 ^ 52 * (1 / 2 ^ 16 + 0) + H + 0) * (31 / 100) +
+        1 / 2 ^ 16 * (1 / 2 ^ 52 * (302 / 1000 + 0) + H + 0) +
+        (1 / 2 ^ 52 * (4915 / 10000 + 0) + H + 0) := by
+    rw [show s * a + b - (w * w * (w * c6 + c5) + (w * c4 + c3)) =
+      (s * a - w * w * (w * c6 + c5)) + (b - (w * c4 + c3)) by ring]
+    exact (abs_add_le _ _).trans (add_le_add hsa eb')
+  have ec' := rstep ec hzc hC
+  have hcs : |c| ≤ 1 / 2 := by
+    have := abs_le_of_sub ec'; linarith only [this, hC, hH]
+  have hsc := pert es' ec' hS hcs
+  have hzh : |s * c + d - (w * w * (w * w * (w * c6 + c5) + (w * c4 + c3)) + (w * c2 + c1))| ≤
+      (1 / 2 ^ 52 * (1 / 2 ^ 16 + 0) + H + 0) * (1 / 2) + 1 / 2 ^ 16 *
+        (1 / 2 ^ 52 * (4916 / 10000 + ((1 / 2 ^ 52 * (1 / 2 ^ 16 + 0) + H + 0) * (31 / 100) +
+          1 / 2 ^ 16 * (1 / 2 ^ 52 * (302 / 1000 + 0) + H + 0) +
+          (1 / 2 ^ 52 * (4915 / 10000 + 0) + H + 0))) + H +
+          ((1 / 2 ^ 52 * (1 / 2 ^ 16 + 0) + H + 0) * (31 / 100) +
+            1 / 2 ^ 16 * (1 / 2 ^ 52 * (302 / 1000 + 0) + H + 0) +
+            (1 / 2 ^ 52 * (4915 / 10000 + 0) + H + 0))) +
+      (1 / 2 ^ 52 * (144556 / 100000 + 0) + H + 0) := by
+    rw [show s * c + d - (w * w * (w * w * (w * c6 + c5) + (w * c4 + c3)) + (w * c2 + c1)) =
+      (s * c - w * w * (w * w * (w * c6 + c5) + (w * c4 + c3))) + (d - (w * c2 + c1)) by ring]
+    exact (abs_add_le _ _).trans (add_le_add hsc ed')
+  have eh' := rstep eh hzh hP
+  linarith only [eh', hH, hH0]
+
+/-- The tail of Estrin's scheme with FMA in any mode, from `|w| ≤ 1/256`: `q = w·h` within
+`3U·|w| + 4η` of `P(w)`, and the tail one rounding of `q + Ll`. -/
+private theorem cpEstrin_core (m : Mode) {C : CPWords} {c : CPC} (hI : CPInst C c)
+    {w ll : Binary64} (hwf : Fin64 w) (hw : |val w| ≤ 1 / 256) (fll : Fin64 ll)
+    (hll : |val ll| ≤ 1 / 2 ^ 44) :
+    Fin64 (cpEstrinM m C w) ∧
+      Fin64 (fma64M m w (cpEstrinM m C w) ll) ∧ |val (fma64M m w (cpEstrinM m C w) ll)| ≤ 1 ∧
+      |val w * val (cpEstrinM m C w) - lcpPolyR c (val w)| ≤ 3 / 2 ^ 52 * |val w| + 4 * η ∧
+      |val (fma64M m w (cpEstrinM m C w) ll) - (val w * val (cpEstrinM m C w) + val ll)| ≤
+        2 * u * |val w * val (cpEstrinM m C w) + val ll| + 2 * η := by
+  obtain ⟨hc1, hc2, hc3, hc4, hc5, hc6⟩ := hI.bnd
+  have hdec := hI.dec
+  simp only [Bool.and_eq_true] at hdec
+  obtain ⟨⟨⟨⟨⟨d1, d2⟩, d3⟩, d4⟩, d5⟩, d6⟩ := hdec
+  obtain ⟨f1, v1⟩ := of_decodes d1
+  obtain ⟨f2, v2⟩ := of_decodes d2
+  obtain ⟨f3, v3⟩ := of_decodes d3
+  obtain ⟨f4, v4⟩ := of_decodes d4
+  obtain ⟨f5, v5⟩ := of_decodes d5
+  obtain ⟨f6, v6⟩ := of_decodes d6
+  have r1 := cast_abs_le hc1
+  have r2 := cast_abs_le hc2
+  have r3 := cast_abs_le hc3
+  have r4 := cast_abs_le hc4
+  have r5 := cast_abs_le hc5
+  have r6 := cast_abs_le hc6
+  push_cast at r1 r2 r3 r4 r5 r6
+  rw [← v1] at r1
+  rw [← v2] at r2
+  rw [← v3] at r3
+  rw [← v4] at r4
+  rw [← v5] at r5
+  rw [← v6] at r6
+  obtain ⟨gs, es, as⟩ := rm_mul m hwf hwf hw hw (by norm_num)
+  obtain ⟨ga, ea, aa⟩ := rm_fma m hwf f6 f5 hw r6 r5 (by norm_num)
+  obtain ⟨gb, eb, ab⟩ := rm_fma m hwf f4 f3 hw r4 r3 (by norm_num)
+  obtain ⟨gc, ec, ac⟩ := rm_fma m gs ga gb as aa ab (by norm_num)
+  obtain ⟨gd, ed, ad⟩ := rm_fma m hwf f2 f1 hw r2 r1 (by norm_num)
+  obtain ⟨gh, eh, -⟩ := rm_fma m gs gc gd as ac ad (by norm_num)
+  have hu : 2 * u = 1 / 2 ^ 52 := by norm_num
+  rw [hu] at es ea eb ec ed eh
+  have hH0 : (0 : ℝ) ≤ 2 * η := by positivity
+  have hH : 2 * η ≤ 1 / 2 ^ 1000 := by norm_num
+  obtain ⟨hh, -⟩ := cpEstrin_real hH0 hH hw r1 r2 r3 r4 r5 r6 es ea eb ec ed eh
+  have hPd : lcpPolyR c (val w) = val w * (val (f64w C.c1) + val w * (val (f64w C.c2) +
+      val w * (val (f64w C.c3) + val w * (val (f64w C.c4) + val w * (val (f64w C.c5) +
+        val w * val (f64w C.c6)))))) := by
+    rw [lcpPolyR, v1, v2, v3, v4, v5, v6]
+  set h := cpEstrinM m C w with hhd
+  have hq : |val w * val h - lcpPolyR c (val w)| ≤ 3 / 2 ^ 52 * |val w| + 4 * η := by
+    rw [hPd, ← mul_sub, abs_mul]
+    have h1 : |val w| * |val h - (val (f64w C.c1) + val w * (val (f64w C.c2) +
+        val w * (val (f64w C.c3) + val w * (val (f64w C.c4) + val w * (val (f64w C.c5) +
+          val w * val (f64w C.c6))))))| ≤ |val w| * (29 / 10 / 2 ^ 52 + 6 * (2 * η)) :=
+      mul_le_mul_of_nonneg_left hh (abs_nonneg _)
+    have h2 : |val w| * (6 * (2 * η)) ≤ 1 / 256 * (6 * (2 * η)) :=
+      mul_le_mul_of_nonneg_right hw (by positivity)
+    have h3 : (0 : ℝ) ≤ η := by positivity
+    nlinarith only [h1, h2, h3, abs_nonneg (val w)]
+  have hha : |val h| ≤ 2 := by
+    have h1 : |val h| ≤ |val (f64w C.c1) + val w * (val (f64w C.c2) + val w * (val (f64w C.c3) +
+        val w * (val (f64w C.c4) + val w * (val (f64w C.c5) + val w * val (f64w C.c6)))))| +
+        (29 / 10 / 2 ^ 52 + 6 * (2 * η)) := abs_le_of_sub hh
+    have h2 : |val (f64w C.c1) + val w * (val (f64w C.c2) + val w * (val (f64w C.c3) +
+        val w * (val (f64w C.c4) + val w * (val (f64w C.c5) + val w * val (f64w C.c6)))))| ≤
+        14456 / 10000 := (cpEstrin_real hH0 hH hw r1 r2 r3 r4 r5 r6 es ea eb ec ed eh).2
+    linarith only [h1, h2, hH]
+  obtain ⟨gt, et, -⟩ := rm_fma m hwf gh fll hw hha hll (by norm_num)
+  refine ⟨gh, gt, ?_, hq, et⟩
+  have hqa : |val w * val h| ≤ 1 / 128 := by
+    rw [abs_mul]; exact (mul_le_mul hw hha (abs_nonneg _) (by norm_num)).trans (by norm_num)
+  have h1 := abs_le_of_sub et
+  have h2 : |val w * val h + val ll| ≤ 1 / 128 + 1 / 2 ^ 44 :=
+    (abs_add_le _ _).trans (add_le_add hqa hll)
+  have h3 : 2 * u * |val w * val h + val ll| ≤ 1 / 2 ^ 40 :=
+    (mul_le_mul_of_nonneg_left h2 (by positivity)).trans (by rw [hu]; norm_num)
+  have h4 : η ≤ 1 / 2 ^ 200 := η_le
+  exact h1.trans ((add_le_add h2 (add_le_add h3
+    (mul_le_mul_of_nonneg_left h4 (by norm_num)))).trans (by norm_num))
+
+/-- **The tail in any mode**, either scheme, from `|w| ≤ 1/256`: a real `q` within `3U·|w| + 4η`
+of `P(w)`, the tail one rounding of `q + Ll`, and `0` at `w = Ll = 0`. -/
+theorem cpTail_core (m : Mode) {C : CPWords} {c : CPC} (hI : CPInst C c)
+    {w ll : Binary64} (hwf : Fin64 w) (hw : |val w| ≤ 1 / 256) (fll : Fin64 ll)
+    (hll : |val ll| ≤ 1 / 2 ^ 44) :
+    Fin64 (cpTailM m C w ll) ∧ |val (cpTailM m C w ll)| ≤ 1 ∧
+      (∃ q : ℝ, |q - lcpPolyR c (val w)| ≤ 3 / 2 ^ 52 * |val w| + 4 * η ∧
+        |val (cpTailM m C w ll) - (q + val ll)| ≤ 2 * u * |q + val ll| + 2 * η) ∧
+      (val w = 0 → val ll = 0 → val (cpTailM m C w ll) = 0) ∧
+      |lcpPolyR c (val w)| ≤ 14456 / 10000 * |val w| := by
+  obtain ⟨gq, gt, ht1, hq, et, hq0, hP⟩ := cpHorner_core m hI hwf hw fll hll
+  unfold cpTailM
+  cases hf : C.fma
+  · simp only [Bool.false_eq_true, ite_false]
+    refine ⟨gt, ht1, ⟨_, hq, et⟩, fun hw0 hl0 => ?_, hP⟩
+    obtain ⟨-, hv⟩ := addM_exact m gq fll (by rw [hq0 hw0, hl0, add_zero, abs_zero]; positivity)
+      (by rw [hq0 hw0, hl0, add_zero]; exact onGrid_zero)
+    rw [hv, hq0 hw0, hl0, add_zero]
+  · simp only [ite_true]
+    obtain ⟨gh, gt', ht1', hq', et'⟩ := cpEstrin_core m hI hwf hw fll hll
+    refine ⟨gt', ht1', ⟨_, hq', et'⟩, fun hw0 hl0 => fma_zero m hwf gh fll ?_, hP⟩
+    rw [hw0, hl0, zero_mul, add_zero]
+
 /-- **The tail keeps the promise of the kernel** with `A = 7·2^-52`. -/
 theorem cpTail_ok (m : Mode) {C : CPWords} {c : CPC} (hI : CPInst C c) (hacc : CPAcc c) :
     L2TailOKM (cpTailM m C) (7 / 2 ^ 52) := by
   intro w ll hwf hw fll hll
-  obtain ⟨-, gt, ht1, hq, et, -, -⟩ := cpTail_core m hI hwf hw fll hll
-  refine ⟨gt, ht1, val (cpPolyM m C w), ?_, et⟩
+  obtain ⟨gt, ht1, ⟨q, hq, et⟩, -, -⟩ := cpTail_core m hI hwf hw fll hll
+  refine ⟨gt, ht1, q, ?_, et⟩
   have h1 := hacc (val w) hw
-  have e : val (cpPolyM m C w) - Real.logb 2 (1 + val w) =
-      (val (cpPolyM m C w) - lcpPolyR c (val w)) + (lcpPolyR c (val w) - Real.logb 2 (1 + val w)) := by
+  have e : q - Real.logb 2 (1 + val w) =
+      (q - lcpPolyR c (val w)) + (lcpPolyR c (val w) - Real.logb 2 (1 + val w)) := by
     ring
   rw [e]
   refine (abs_add_le _ _).trans ?_
@@ -455,14 +652,8 @@ theorem lcpKerM_pow2 (m : Mode) {W : L2Words} (htab : l2TabOK W.R W.Lh W.Ll = tr
   have hw256 : |val (sub64M m (mul64M m Z RR) (f64w wOne))| ≤ 1 / 256 := by
     rw [hw0, abs_zero]; norm_num
   have hll' : |val LL| ≤ 1 / 2 ^ 44 := by rw [vLl0, abs_zero]; positivity
-  obtain ⟨gq, -, -, -, -, hq0, -⟩ := cpTail_core m hI hWf hw256 fLl hll'
-  have hq0' := hq0 hw0
-  obtain ⟨gt, vt⟩ := addM_exact m gq fLl (by rw [hq0', vLl0, add_zero, abs_zero]; positivity)
-    (by rw [hq0', vLl0, add_zero]; exact onGrid_zero)
-  have vt0 : val (cpTailM m C (sub64M m (mul64M m Z RR) (f64w wOne)) LL) = 0 := by
-    show val (add64M m _ _) = 0
-    rw [vt, hq0', vLl0, add_zero]
-  have gt' : Fin64 (cpTailM m C (sub64M m (mul64M m Z RR) (f64w wOne)) LL) := gt
+  obtain ⟨gt', -, -, hq0, -⟩ := cpTail_core m hI hWf hw256 fLl hll'
+  have vt0 : val (cpTailM m C (sub64M m (mul64M m Z RR) (f64w wOne)) LL) = 0 := hq0 hw0 vLl0
   obtain ⟨fy, vy⟩ := addM_exact m hs0f gt' (by rw [hs0v, vt0, add_zero]; exact hk150.trans (by norm_num))
     (by rw [hs0v, vt0, add_zero]; exact hkg)
   rw [hK]
@@ -535,7 +726,7 @@ theorem lcpKerM_Q (m : Mode) {W : L2Words} (htab : l2TabOK W.R W.Lh W.Ll = true)
   obtain ⟨hWf, hWv⟩ := lcp_wM m (F32.onGrid_val hx) fZ vZ hzx hz7 fR vR hr0 hnr hwb'
   have hw256 : |val (sub64M m (mul64M m Z RR) (f64w wOne))| ≤ 1 / 256 := by rw [hWv]; exact hwb'
   have hll' : |val LL| ≤ 1 / 2 ^ 44 := by rw [vLl]; exact hll
-  obtain ⟨-, gt, at', hq, et, -, hP⟩ := cpTail_core m hI hWf hw256 fLl hll'
+  obtain ⟨gt, at', ⟨q, hq, et⟩, -, hP⟩ := cpTail_core m hI hWf hw256 fLl hll'
   have hs0a : |val (add64M m (sub64M m (cvt64M m kk) (f64w w1024)) LH)| ≤ 151 := by
     rw [hs0v]
     have : |(lh : ℝ)| ≤ 52 / 100 := hlh
@@ -552,8 +743,7 @@ theorem lcpKerM_Q (m : Mode) {W : L2Words} (htab : l2TabOK W.R W.Lh W.Ll = true)
   rw [hs0v] at ey
   rw [vLl] at et
   have hH : 2 * η ≤ 1 / 2 ^ 1000 := by norm_num
-  have hq2 : |val (cpPolyM m C (sub64M m (mul64M m Z RR) (f64w wOne))) -
-      lcpPolyR c (val (sub64M m (mul64M m Z RR) (f64w wOne)))| ≤
+  have hq2 : |q - lcpPolyR c (val (sub64M m (mul64M m Z RR) (f64w wOne)))| ≤
       3 / 2 ^ 52 * |val (sub64M m (mul64M m Z RR) (f64w wOne))| + 2 * (2 * η) := by
     linarith only [hq]
   exact lcp_total hH (abs_nonneg _) hP hq2 (by rw [vLl] at hll'; exact hll') et ey

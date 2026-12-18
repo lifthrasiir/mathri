@@ -37,7 +37,7 @@ private theorem lgcpKerIR_evalM (m : Mode) (W : L2Words) (C : CPWords) (ux : Bit
     (x : Binary32) :
     (lgcpKerIR W C).evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) =
       lgcpKerM m W C x := by
-  simp only [lgcpKerIR, lcpKerIR, l2KerIRG, l2TabIR, cpTailIR, cpPolyIR, Exp.evalM, Env.get]
+  simp only [lgcpKerIR, Exp.evalM, lcpKerIR_evalM]
   rfl
 
 private theorem cpExcIR_evalM' (m : Mode) {H : ExHash} {E : List (Nat × Nat)}
