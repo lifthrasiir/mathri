@@ -573,6 +573,12 @@ public import Mathri.Exp.F32.PnFn
 public import Mathri.Exp.F32.PnRed
 public import Mathri.Exp.F32.Red
 public import Mathri.Exp.F32.Spec
+public import Mathri.Exp.F64.AnyMode.Fn
+public import Mathri.Exp.F64.AnyMode.Inst
+public import Mathri.Exp.F64.AnyMode.Kernel
+public import Mathri.Exp.F64.AnyMode.Poly
+public import Mathri.Exp.F64.AnyMode.Red
+public import Mathri.Exp.F64.AnyMode.Spec
 public import Mathri.Exp.F64.CR.AccRed
 public import Mathri.Exp.F64.CR.AccSpec
 public import Mathri.Exp.F64.CR.LinAcc

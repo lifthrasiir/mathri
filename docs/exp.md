@@ -108,6 +108,16 @@ Without FMA, `mathri_exp_in` runs the FMA-free kernel below, and Dekker's square
 
 ## Directed rounding modes
 
+`mathri_exp_p0`, `mathri_exp_p1` (with and without FMA) and `mathri_exp_p9` run, in round-down, round-up and round-toward-zero and on `|x| < 690` (read off the word), a program of their own in the caller's mode, with no change of mode (`Mathri.AltMode64`, `Mathri.Registry.altModes64`, `MATHRI_RM_ALT64`); every other input goes to the round-to-nearest program behind the mode switch. That program ([`Mathri/Exp/F64/AnyMode/`](../Mathri/Exp/F64/AnyMode/)) shares the 512-entry table and the last three operations of [`exp2`'s](exp2.md#directed-rounding-modes):
+
+    s  = fma(x, INV, SH);  k = s - SH                  SH = 1.5·2^43: k = n/512, |x/log 2 - n/512| ≤ 1/511
+    z  = fma(k, -L2L, fma(k, -L2H, x))                 L2H: log 2 to 34 bits
+    t, tr                                              2^(n/512) ≈ t·(1 + tr), from the word of s
+    q  = fma(z², fma(z², fma(z, C5, C4), fma(z, C3, C2)), z + tr)     Cᵢ ≈ 1/i!, degree 5
+    y  = fma(t, q, t);  d = t - y;  e = fma(t, q, d);  result fma(2, e, y)
+
+Without FMA, `s = x·INV + SH` and `z = (x + k·(-L2H)) + k·(-L2L)` (`k·L2H` is exact: `512k` has 19 bits), the polynomial in Estrin's form with products and sums. Every rounding is in the caller's mode: `|z| ≤ 1/736`, `z` within 2·2<sup>-60</sup> of `x - n·log 2/512`, `q` within 14·2<sup>-60</sup> of `e^z - 1 + tr`, and `V = t + t·q` within 53·2<sup>-60</sup> of `e^x` (`expTQ_spec`), which `Mathri.F64.fixR_faithful` turns into a faithful result (`expAny_spec`, `expnAny_spec`).
+
 In round-down, round-up and round-toward-zero, `mathri_exp_cr` and its SPMD versions return the end of `mathri_exp_in` that the mode selects (`Mathri.Dir64.isRound`, entry `exp` of `Mathri.Registry.dirs64`); their exception flags come from the ends and the arguments, with no run of the round-to-nearest program (`MATHRI_RM_DIR` in c/internal.h), and without FMA they take the FMA-free interval version. The round-to-nearest path is unchanged. The theorem covers every finite `x`: `mathri_exp_in` promises a strict enclosure (`ExpSpec64In`, `Mathri.F64.EnclX`): `[v, v]` exactly when v = e<sup>x</sup> is a binary64, which is at `x = ±0` (`[1, 1]`, from the shell's `endsF(1, ±0)`, `Mathri.F64.enclX_rn`), and a lower end `+0` where e<sup>x</sup> < 2<sup>-1074</sup> (`[+0, 2^-1074]` below `-1074·log 2`, `Mathri.Exp2.enclX_min`). Elsewhere e<sup>x</sup> is no binary64 (`Mathri.Exp.exp_strict`, [`Mathri/Exp/F64/IN/Strict.lean`](../Mathri/Exp/F64/IN/Strict.lean)): below 2<sup>-53</sup> in magnitude it lies strictly between `1` and a neighbour of `1` (`exp_tiny_ne`), up to `1024·log 2` the axiom `exp_in_tmd` keeps every binary64 away, and above it e<sup>x</sup> is beyond the largest finite value; and it is at least 2<sup>-1074</sup>, so neither end is a zero of the wrong sign (`Mathri.F64.enclX_of_ne`, [`Mathri/F64/EndsX.lean`](../Mathri/F64/EndsX.lean)).
 
 `tools/check_c64.py` tests them in each mode against MPFR on random inputs and on CORE-MATH's hard cases with their neighbours (`-DMATHRI_TEST_DIR` in `tests/random_exp2_64.c`, `tests/dir64.h`, and in `tests/hard_sin64.c`), the SPMD versions against the scalar function (`tests/rmode.c`), and the flags on sampled inputs.
