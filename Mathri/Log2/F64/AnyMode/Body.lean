@@ -18,6 +18,7 @@ module
 public import Mathri.Log2.F64.P0.Kernel
 public import Mathri.IR.Mode64
 import Mathri.Log2.F64.AnyMode.Err
+import Mathri.Log2.F64.AnyMode.Steps
 import Mathri.F64.ModeDD
 import Mathri.F64.Err
 import Mathri.F64.FastSum
@@ -72,103 +73,6 @@ def L2mBodyOK (body : Binary64 → Binary64 → Binary64 → Binary64 → Binary
         (val z = 1 → val r = 1 →
           val (body z r s0 ll).1 = val s0 ∧ val (body z r s0 ll).2 = val ll)
 
-/-- The error of a rounding in any mode as `RD`. -/
-private theorem rdM {x z : ℝ} (h : |x - z| ≤ 2 * u * |z| + 2 * η) : RD x z := by
-  have := η_le; rw [u_eq] at h; unfold RD; linarith
-
-/-- A rounding in the mode `m` as `RD`. -/
-private theorem rd_of (m : Mode) {x X : ℝ} (h : x = Model.roundAt fmt X m) : RD x X := by
-  rw [h]; exact rdM (roundAtM_err m X)
-
-/-- Sterbenz near `1` in any mode: `v - 1` is exact, and nonzero only from `2^-53` up. -/
-private theorem l2m_sub1 (m : Mode) {v one : Binary64} (fv : Fin64 v) (fone : Fin64 one)
-    (vone : val one = 1) (h1 : 1 / 2 ≤ val v) (h2 : val v ≤ 2) :
-    Fin64 (ExecFloat.Binary.sub v one m) ∧ val (ExecFloat.Binary.sub v one m) = val v - 1 ∧
-      (val v - 1 = 0 ∨ 1 / 2 ^ 53 ≤ |val v - 1|) := by
-  obtain ⟨n, hn⟩ := exists_int_of_le (onGrid_val fv) (-1) (by
-    rw [abs_of_pos (by linarith only [h1])]; norm_num; exact h1)
-  rw [show (-1 : ℤ) - 52 = -53 by norm_num] at hn
-  have hd : val v - 1 = ((n - 2 ^ 53 : ℤ) : ℝ) * 2 ^ (-53 : ℤ) := by
-    rw [hn]; push_cast; ring_nf
-  have hnb : |n - 2 ^ 53| ≤ 2 ^ 53 := by
-    have hv1 : |val v - 1| ≤ 1 := by rw [abs_le]; constructor <;> linarith only [h1, h2]
-    rw [hd, abs_mul, abs_of_pos (two_zpow_pos _)] at hv1
-    have : |((n - 2 ^ 53 : ℤ) : ℝ)| ≤ 2 ^ 53 := by
-      have e : (2 : ℝ) ^ (-53 : ℤ) = 1 / 2 ^ 53 := by norm_num
-      rw [e] at hv1
-      have := mul_le_mul_of_nonneg_right hv1 (by norm_num : (0 : ℝ) ≤ 2 ^ 53)
-      rwa [mul_assoc, one_div, inv_mul_cancel₀ (by norm_num), mul_one, one_mul] at this
-    rw [← Int.cast_abs] at this
-    exact_mod_cast this
-  have hv1 : |val v - val one| ≤ 2 ^ (1023 : ℤ) := by
-    rw [vone]
-    have : |val v - 1| ≤ 1 := by rw [abs_le]; constructor <;> linarith only [h1, h2]
-    exact this.trans (by norm_num)
-  obtain ⟨hf, hv⟩ := subM_exact m fv fone hv1
-    (by rw [vone, hd]; exact onGrid_of_int_le _ _ hnb (by norm_num))
-  refine ⟨hf, by rw [hv, vone], ?_⟩
-  rcases eq_or_ne (n - 2 ^ 53) 0 with h0 | h0
-  · left; rw [hd, h0]; simp
-  · right
-    rw [hd, abs_mul, abs_of_pos (two_zpow_pos _), ← Int.cast_abs]
-    have : (1 : ℝ) ≤ ((|n - 2 ^ 53| : ℤ) : ℝ) := by
-      have := Int.one_le_abs h0; exact_mod_cast this
-    have e : (2 : ℝ) ^ (-53 : ℤ) = 1 / 2 ^ 53 := by norm_num
-    rw [e]
-    calc (1 : ℝ) / 2 ^ 53 = 1 * (1 / 2 ^ 53) := by ring
-      _ ≤ _ := mul_le_mul_of_nonneg_right this (by norm_num)
-
-/-- The first step of Fast2Sum on `s0` and `th`, then `e`, in any mode. -/
-private theorem l2m_f2s (m : Mode) {s t : Binary64} (fs : Fin64 s) (ft : Fin64 t)
-    (hsb : |val s| ≤ 1100) (htb : |val t| ≤ 1)
-    (hts : val s = 0 ∨ (|val t| ≤ |val s| ∧ 6 / 1000 ≤ |val s|)) :
-    Fin64 (ExecFloat.Binary.add s t m) ∧
-      val (ExecFloat.Binary.add s t m) = Model.roundAt fmt (val s + val t) m ∧
-      Fin64 (ExecFloat.Binary.add (ExecFloat.Binary.sub s (ExecFloat.Binary.add s t m) m) t m) ∧
-      val (ExecFloat.Binary.add (ExecFloat.Binary.sub s (ExecFloat.Binary.add s t m) m) t m) =
-        Model.roundAt fmt (val s + val t - val (ExecFloat.Binary.add s t m)) m := by
-  have hbig : (2202 : ℝ) ≤ 2 ^ (1023 : ℤ) := by norm_num
-  have hst : |val s + val t| ≤ 1101 := (abs_add_le _ _).trans (by linarith only [hsb, htb])
-  obtain ⟨fh, vh⟩ := addM_spec m fs ft (hst.trans (by linarith only [hbig]))
-  set h := ExecFloat.Binary.add s t m
-  have hhb : |val h| ≤ 1102 := by
-    have he := roundAtM_err m (val s + val t)
-    rw [← vh] at he
-    have := abs_le_of_sub he
-    have : 2 * u * |val s + val t| + 2 * η ≤ 1 := by
-      have := η_le; rw [u_eq]; nlinarith [abs_nonneg (val s + val t)]
-    linarith
-  have hg : OnGrid (val s - val h) := by
-    rcases hts with h0 | hts
-    · rw [h0, zero_sub]; exact onGrid_neg (onGrid_val fh)
-    · rw [vh]
-      refine f2s_first_onGrid m (onGrid_val fs) (onGrid_val ft) hts.1 ?_
-      exact le_trans (by norm_num) hts.2
-  obtain ⟨fd, vd⟩ := subM_exact m fs fh (by
-    have := abs_sub (val s) (val h); linarith only [this, hsb, hhb, hbig]) hg
-  obtain ⟨fe, ve⟩ := addM_spec m fd ft (by
-    rw [vd]; have := abs_add_le (val s - val h) (val t); have := abs_sub (val s) (val h)
-    linarith only [this, ‹|val s - val h + val t| ≤ |val s - val h| + |val t|›, hsb, hhb, htb,
-      hbig])
-  refine ⟨fh, vh, fe, ?_⟩
-  rw [ve, vd]; ring_nf
-
-/-- An operation whose exact result is `0` gives `0` in any mode. -/
-private theorem addM0 (m : Mode) {a b : Binary64} (fa : Fin64 a) (fb : Fin64 b)
-    (h : val a + val b = 0) : val (ExecFloat.Binary.add a b m) = 0 := by
-  obtain ⟨-, v⟩ := addM_exact m fa fb (by rw [h, abs_zero]; positivity) (by rw [h]; exact onGrid_zero)
-  rw [v, h]
-
-private theorem mulM0 (m : Mode) {a b : Binary64} (fa : Fin64 a) (fb : Fin64 b)
-    (h : val a * val b = 0) : val (ExecFloat.Binary.mul a b m) = 0 := by
-  obtain ⟨-, v⟩ := mulM_exact m fa fb (by rw [h, abs_zero]; positivity) (by rw [h]; exact onGrid_zero)
-  rw [v, h]
-
-private theorem fmaM0 (m : Mode) {a b c : Binary64} (fa : Fin64 a) (fb : Fin64 b) (fc : Fin64 c)
-    (h : val a * val b + val c = 0) : val (ExecFloat.Binary.fma a b c m) = 0 := by
-  obtain ⟨-, v⟩ := fmaM_val m fa fb fc (by rw [h, abs_zero]; positivity)
-  rw [v, h]; exact roundAtM_of_onGrid m onGrid_zero
-
 set_option maxHeartbeats 1000000 in
 set_option maxRecDepth 8000 in
 /-- The body on named steps. -/
@@ -215,7 +119,7 @@ private theorem l2mCore (m : Mode) {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c
   have r7 := cast_abs_le' hc7
   push_cast at r1l r2h r3 r4 r5 r6 r7
   have b1h : |val (d64 W.wC1h)| ≤ 1443 / 1000 := by
-    rw [v1h, abs_of_pos (by linarith)]; exact r1h
+    rw [v1h, abs_of_pos (by linarith only [r1h0])]; exact r1h
   have b1l : |val (d64 W.wC1l)| ≤ 1 / 2 ^ 54 := by rw [v1l]; exact r1l
   have b2h : |val (d64 W.wC2h)| ≤ 3 / 4 := by rw [v2h]; exact r2h
   have b3 : |val (d64 W.wC3)| ≤ 1 / 2 := by rw [v3]; exact r3
@@ -238,7 +142,7 @@ private theorem l2mCore (m : Mode) {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c
     rw [le_div_iff₀ (by norm_num)]
     linarith only [h1]
   obtain ⟨fzr, fzl, vzl⟩ := twoProdM m fz fr (hzr2.trans (by norm_num))
-    (Or.inr ⟨by rw [abs_of_pos (by linarith)]; linarith, hr28⟩)
+    (Or.inr ⟨by rw [abs_of_pos (by linarith only [hz7])]; linarith only [hz7], hr28⟩)
   set zr := ExecFloat.Binary.mul z r m with hzrd
   set zl := ExecFloat.Binary.fma z r (-zr) m with hzld
   have vzr : val zr = Model.roundAt fmt (val z * val r) m :=
@@ -255,9 +159,9 @@ private theorem l2mCore (m : Mode) {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c
   push_cast at vone
   have hzrb : |val zr - 1| ≤ 1 / 256 + 1 / 2 ^ 51 := by
     have e : val zr - 1 = (val z * val r - 1) - val zl := by rw [vzl]; ring
-    rw [e]; exact (abs_sub _ _).trans (by linarith)
-  obtain ⟨fwh, vwh, hwh0⟩ := l2m_sub1 m fzr fone vone (by linarith [(abs_le.1 hzrb).1])
-    (by linarith [(abs_le.1 hzrb).2])
+    rw [e]; exact (abs_sub _ _).trans (by linarith only [hwb, hzl])
+  obtain ⟨fwh, vwh, hwh0⟩ := l2m_sub1 m fzr fone vone (by linarith only [(abs_le.1 hzrb).1])
+    (by linarith only [(abs_le.1 hzrb).2])
   set wh := ExecFloat.Binary.sub zr (d64 wOne64) m with hwhd
   rw [← vwh] at hwh0
   have hw : val wh + val zl = val z * val r - 1 := by rw [vwh, vzl]; ring
@@ -275,7 +179,7 @@ private theorem l2mCore (m : Mode) {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c
     (by
       rcases hwh60 with h | h
       · left; rw [h, zero_mul]
-      · right; refine ⟨h, ?_⟩; rw [v1h, abs_of_pos (by linarith)]; linarith)
+      · right; refine ⟨h, ?_⟩; rw [v1h, abs_of_pos (by linarith only [r1h0])]; linarith only [r1h0])
   set th := ExecFloat.Binary.mul wh (d64 W.wC1h) m with hthd
   set t1 := ExecFloat.Binary.fma wh (d64 W.wC1h) (-th) m with ht1d
   have vth : val th = Model.roundAt fmt (val wh * val (d64 W.wC1h)) m :=
@@ -304,7 +208,7 @@ private theorem l2mCore (m : Mode) {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c
   obtain ⟨fm, em, am⟩ := rm_mul m fzl f1h hzl1 b1h (by norm_num)
   obtain ⟨ff, ef, af⟩ := rm_fma m fwh f1l fm hwp1 b1l am (by norm_num)
   obtain ⟨fg, vg⟩ := addM_exact m fzl fzl
-    ((abs_add_le _ _).trans (by linarith [show (1 : ℝ) ≤ 2 ^ (1023 : ℤ) by norm_num]))
+    ((abs_add_le _ _).trans (by linarith only [hzl, show (1 : ℝ) ≤ 2 ^ (1023 : ℤ) by norm_num]))
     (by rw [← two_mul]; exact onGrid_two_mul (onGrid_val fzl))
   have hgb : |val (ExecFloat.Binary.add zl zl m)| ≤ 1 := by
     rw [vg]; have := abs_add_le (val zl) (val zl); linarith only [this, hzl]

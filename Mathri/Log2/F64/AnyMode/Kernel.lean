@@ -166,7 +166,7 @@ theorem l2mKerB_spec (m : Mode)
   have hzhi : z ≤ (zHi j : ℝ) := by
     unfold zHi; rw [← wordAbs_eq]; exact (wordAbs_lt hzwlo hz2).le
   have hz7 : (7 : ℝ) / 10 ≤ z := zl7.trans hzlo
-  have hz0 : (0 : ℝ) < z := by linarith
+  have hz0 : (0 : ℝ) < z := by linarith only [hz7]
   -- `s0 = k + Lh`
   have hkn : ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) + wAdd) >>> 52).toNat < 2 ^ 53 := by
     omega
@@ -183,7 +183,7 @@ theorem l2mKerB_spec (m : Mode)
   rw [hkqA] at hkv
   obtain ⟨hs0f', hs0v'⟩ := l2_s0 hkf hkv (K := 1074) (G := 42) hkb (by norm_num) fLh vLh hlh hnl
   obtain ⟨hs0f, hs0v⟩ := addM_exact m hkf fLh
-    (by rw [hkv, vLh]; exact (abs_add_le _ _).trans (by linarith [show (1100 : ℝ) ≤ 2 ^ (1023 : ℤ) by norm_num]))
+    (by rw [hkv, vLh]; exact (abs_add_le _ _).trans (by linarith only [hkb, hlh, show (1100 : ℝ) ≤ 2 ^ (1023 : ℤ) by norm_num]))
     (by rw [hkv, vLh, ← hs0v']; exact onGrid_val hs0f')
   rw [hkv, vLh] at hs0v
   set Kr : ℝ := (((q : ℤ) - A : ℤ) : ℝ) with hKr
@@ -215,7 +215,7 @@ theorem l2mKerB_spec (m : Mode)
     ⟨((q : ℤ) - A) * 2 ^ 42 + nl, by
       rw [hs0v, hnl, hKr]; push_cast
       rw [show (2 : ℝ) ^ (-42 : ℤ) = 1 / 2 ^ 42 by norm_num]; ring⟩
-    (by rw [hs0v]; exact (abs_add_le _ _).trans (by linarith)) (by rw [vLl]; exact hll)
+    (by rw [hs0v]; exact (abs_add_le _ _).trans (by linarith only [hlh, hkb])) (by rw [vLl]; exact hll)
     (by rw [hs0v]; exact hs6)
   rw [vZ, vR, vLl, hs0v] at E1 E2 Ez
   rw [vZ, vR] at hth
@@ -260,9 +260,9 @@ theorem l2mKerB_spec (m : Mode)
         rw [this.1, this.2, hell1, hz1, Real.logb_one]
         simp
       · have hW53 : 1 / 2 ^ 53 ≤ |z - 1| := by
-          have := near1_grid (onGrid_val fZ) (by rw [vZ]; linarith) (by rw [vZ]; exact hz1)
+          have := near1_grid (onGrid_val fZ) (by rw [vZ]; linarith only [hz7]) (by rw [vZ]; exact hz1)
           rwa [vZ] at this
-        have hzn := Mathri.Real.logb2_near hz0 (by linarith [(abs_le.1 hwb').2])
+        have hzn := Mathri.Real.logb2_near hz0 (by linarith only [(abs_le.1 hwb').2])
         rw [← hell1] at hzn
         obtain ⟨r1, r2, r3⟩ := l2m_rel_one hc hL hzn hW53 hth E1 E2
         exact ⟨r1, r2, Or.inr r3⟩
@@ -270,20 +270,20 @@ theorem l2mKerB_spec (m : Mode)
       have hy9 : 1 / 512 ≤ |lam + ell| ∧ |z * r - 1| ≤ 108 / 100 * |lam + ell| := by
         rw [hyz]
         by_cases hn : |z - 1| ≤ 1 / 32
-        · have hzn := Mathri.Real.logb2_near hz0 (by linarith [(abs_le.1 hn).2])
-          constructor <;> linarith
+        · have hzn := Mathri.Real.logb2_near hz0 (by linarith only [(abs_le.1 hn).2])
+          constructor <;> linarith only [h2, hzn, h1]
         · have hf := Mathri.Real.logb2_far hz0 (le_of_lt (not_le.1 hn))
-          constructor <;> linarith
+          constructor <;> linarith only [hf, hwb']
       have hS : |lh + th| ≤ 54 / 100 := by
-        have := abs_add_le (lh : ℝ) th; linarith
+        have := abs_add_le (lh : ℝ) th; linarith only [hlh, hwb', hzl, hth, this]
       obtain ⟨r1, r2⟩ := l2m_rel_mid hc hL rfl hll hlam hy9.2 hy9.1 hzl hS E1 E2
-      exact ⟨r1, r2, Or.inr (by linarith [hy9.1])⟩
+      exact ⟨r1, r2, Or.inr (by linarith only [hy9.1])⟩
   · have hK1 : 1 ≤ |Kr| := by
       rw [hKr, ← Int.cast_abs]
       have := Int.one_le_abs hK; exact_mod_cast this
-    obtain ⟨r1, r2, r3⟩ := l2m_rel_far hc hL rfl hK1 hkb hlh hll hlam (by linarith [hwb']) hell' hzl
+    obtain ⟨r1, r2, r3⟩ := l2m_rel_far hc hL rfl hK1 hkb hlh hll hlam (by linarith only [hwb']) hell' hzl
       hth E1 E2
-    exact ⟨r1, r2, Or.inr (by linarith)⟩
+    exact ⟨r1, r2, Or.inr (by linarith only [r3])⟩
 
 /-! ## The main path -/
 
@@ -352,7 +352,7 @@ theorem l2mMainB_spec (m : Mode)
       (Real.logb 2 (val x) = 0 ∨ 1 / 2 ^ 54 ≤ |Real.logb 2 (val x)|) := by
   have hw63 : ExecFloat.Binary.toNatBits x < 2 ^ 63 := by
     by_contra h
-    have := (val_word_sign x hx).2.1 (by omega); linarith
+    have := (val_word_sign x hx).2.1 (by omega); linarith only [hpos, this]
   obtain ⟨f1, hlo, fa, hcase⟩ := l2mPre_spec m hx hpos hw63
   rcases hcase with ⟨va, vx⟩ | ⟨va, vx⟩
   · have hy : Real.logb 2 (val (l2mPre m x).1) + 1024 - ((1024 : ℤ) : ℝ) = Real.logb 2 (val x) := by

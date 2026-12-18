@@ -1350,6 +1350,7 @@ public import Mathri.Log2.F64.AnyMode.Err
 public import Mathri.Log2.F64.AnyMode.Fn
 public import Mathri.Log2.F64.AnyMode.Inst
 public import Mathri.Log2.F64.AnyMode.Kernel
+public import Mathri.Log2.F64.AnyMode.Steps
 public import Mathri.Log2.F64.CR.Acc
 public import Mathri.Log2.F64.CR.AccKernel
 public import Mathri.Log2.F64.CR.AccSpec
