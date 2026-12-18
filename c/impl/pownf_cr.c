@@ -60,7 +60,7 @@ static __attribute__((noinline, cold, unused)) float mathri_pownf_cr_slow(float 
 /* mathri_impl_pownf_cr: mathri_pownf_cr, correctly rounded.
    Lean: Mathri.Pow.F32.Inst.pownf_cr (axiom: Mathri.TMD.powf_tmd, Mathri.TMD.pownf_tmd)
    In the directed rounding modes: the end of mathri_pownf_in the mode selects, Lean: Mathri.Dir32N.isRound (pownf in Mathri.Registry.dirs32N) */
-MATHRI_RM_DIRI2(MATHRI_IMPL, float, long long, mathri_impl_pownf_cr, mathri_pownf_in, mathri_f32_in, n > -0x20000000000000 && n < 0x20000000000000 ? mathri_pown_in(__builtin_fabs((double)x), n).lo >= 0x1p128 : 1)
+MATHRI_RM_DIRI2(MATHRI_IMPL, float, long long, mathri_impl_pownf_cr, mathri_pownf_in, mathri_f32_in, n > -0x20000000000000 && n < 0x20000000000000 ? mathri_pown_in(mathri_fabs((double)x), n).lo >= 0x1p128 : 1)
 MATHRI_IMPL float mathri_impl_pownf_cr(float x, long long n) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_pownf_cr, x, n);
@@ -88,10 +88,10 @@ MATHRI_IMPL mathri_f32x4 mathri_impl_pownf_cr_x4(mathri_f32x4 x, mathri_i64x4 n)
   const mv_u64x4 nv = mv_in_i64x4(n);
   static const mv_u32x4 mv_u32x4_k[3] = {MV_K_u32x4(1), MV_K_u32x4(0x7f7fffff), MV_K_u32x4(0x3f800000)};
   const mv_u32x4 *k_u32x4 = mv_u32x4_k;
-  __asm__("" : "+r"(k_u32x4));
+  MATHRI_OPAQUE(k_u32x4);
   static const mv_u64x4 mv_u64x4_k[1] = {MV_K_u64x4(0)};
   const mv_u64x4 *k_u64x4 = mv_u64x4_k;
-  __asm__("" : "+r"(k_u64x4));
+  MATHRI_OPAQUE(k_u64x4);
   const mv_mx4 v0 = mv_ult_u32x4(mv_sub_u32x4(mv_bits_f32x4(xv), k_u32x4[0]), k_u32x4[1]);
   const mv_mx4 v1 = v0;
   const mv_mx4 v2 = mv_not_mx4(v0);
@@ -138,10 +138,10 @@ MATHRI_IMPL mathri_f32x8 mathri_impl_pownf_cr_x8(mathri_f32x8 x, mathri_i64x8 n)
   const mv_u64x8 nv = mv_in_i64x8(n);
   static const mv_u32x8 mv_u32x8_k[3] = {MV_K_u32x8(1), MV_K_u32x8(0x7f7fffff), MV_K_u32x8(0x3f800000)};
   const mv_u32x8 *k_u32x8 = mv_u32x8_k;
-  __asm__("" : "+r"(k_u32x8));
+  MATHRI_OPAQUE(k_u32x8);
   static const mv_u64x8 mv_u64x8_k[1] = {MV_K_u64x8(0)};
   const mv_u64x8 *k_u64x8 = mv_u64x8_k;
-  __asm__("" : "+r"(k_u64x8));
+  MATHRI_OPAQUE(k_u64x8);
   const mv_mx8 v0 = mv_ult_u32x8(mv_sub_u32x8(mv_bits_f32x8(xv), k_u32x8[0]), k_u32x8[1]);
   const mv_mx8 v1 = v0;
   const mv_mx8 v2 = mv_not_mx8(v0);
@@ -189,10 +189,10 @@ MATHRI_IMPL mathri_f32x16 mathri_impl_pownf_cr_x16(mathri_f32x16 x, mathri_i64x1
   const mv_u64x16 nv = mv_in_i64x16(n);
   static const mv_u32x16 mv_u32x16_k[3] = {MV_K_u32x16(1), MV_K_u32x16(0x7f7fffff), MV_K_u32x16(0x3f800000)};
   const mv_u32x16 *k_u32x16 = mv_u32x16_k;
-  __asm__("" : "+r"(k_u32x16));
+  MATHRI_OPAQUE(k_u32x16);
   static const mv_u64x16 mv_u64x16_k[1] = {MV_K_u64x16(0)};
   const mv_u64x16 *k_u64x16 = mv_u64x16_k;
-  __asm__("" : "+r"(k_u64x16));
+  MATHRI_OPAQUE(k_u64x16);
   const mv_mx16 v0 = mv_ult_u32x16(mv_sub_u32x16(mv_bits_f32x16(xv), k_u32x16[0]), k_u32x16[1]);
   const mv_mx16 v1 = v0;
   const mv_mx16 v2 = mv_not_mx16(v0);

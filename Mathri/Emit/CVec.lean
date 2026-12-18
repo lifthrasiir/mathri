@@ -109,7 +109,7 @@ def pool (vk : Array (String × Array String)) : Array String := Id.run do
     let k := s!"k_{tn}"
     out := out.push s!"static const {ty} {ty}_k[{lits.size}] = \{{", ".intercalate es}};"
     out := out.push s!"const {ty} *{k} = {ty}_k;"
-    out := out.push s!"__asm__(\"\" : \"+r\"({k}));"
+    out := out.push s!"MATHRI_OPAQUE({k});"
   return out
 
 /-! Masks come in two layouts: of 32-bit lanes (`mv_mxL`), and of 64-bit lanes (`mv_mdxL`), which
@@ -580,12 +580,9 @@ def guard (bytes : Nat) : Option String :=
 /-- The layer: the vector types `mv_TxL` (`T` = `f32`, `f64`, `u32`, `u64`; `m` for masks, lanes
 `-1` or `0`) and the operations `mv_OP_TxL` the printer calls, for 2 to 16 lanes, each lane by lane
 the scalar operation. This is the reference implementation, on GCC/Clang vector types: C operators,
-`__builtin_convertvector`, and the shims below (FMA, lane tests, gathers). -/
+`mathri_convertvector`, and the shims below (FMA, lane tests, gathers). -/
 def prelude : String := Id.run do
   let mut out := "
-#ifndef __has_builtin
-#define __has_builtin(x) 0
-#endif
 #ifndef MATHRI_VEC128
 #error \"mathri: the library needs GNU C vector extensions (GCC or Clang)\"
 #endif
@@ -610,10 +607,10 @@ def prelude : String := Id.run do
 #include <arm_neon.h>
 #define MATHRI_NEON_FMA 1
 #endif
-#if __has_builtin(__builtin_elementwise_fma) && !defined(MATHRI_VEC_NO_BUILTINS) && !defined(MATHRI_VEC_FALLBACK)
+#if MATHRI_HAS_ELEMENTWISE_FMA && !defined(MATHRI_VEC_NO_BUILTINS) && !defined(MATHRI_VEC_FALLBACK)
 #define MATHRI_BUILTIN_FMA 1
 #endif
-#if __has_builtin(__builtin_reduce_or) && !defined(MATHRI_VEC_NO_BUILTINS) && !defined(MATHRI_VEC_FALLBACK)
+#if MATHRI_HAS_REDUCE_OR && !defined(MATHRI_VEC_NO_BUILTINS) && !defined(MATHRI_VEC_FALLBACK)
 #define MATHRI_BUILTIN_REDUCE 1
 #endif
 #define MV_INLINE static inline __attribute__((unused, always_inline))
@@ -672,7 +669,7 @@ def prelude : String := Id.run do
     out := out ++ s!"typedef mathri_m32x{L} mv_mx{L};\n"
   -- FMA, by increasing width: a vector wider than the intrinsics is done as its two halves
   for L in Ls do
-    for (e, f, eb, sfx, neon) in [("f32", "__builtin_fmaf", 4, "ps", "f32"), ("f64", "__builtin_fma", 8, "pd", "f64")] do
+    for (e, f, eb, sfx, neon) in [("f32", "mathri_fmaf", 4, "ps", "f32"), ("f64", "mathri_fma", 8, "pd", "f64")] do
       let t := s!"mathri_{e}x{L}"
       let bytes := eb * L
       let d := if e == "f64" then "d" else ""
@@ -701,7 +698,7 @@ def prelude : String := Id.run do
       out := out ++ s!"
 MV_INLINE {t} mv_fma_{e}x{L}({t} a, {t} b, {t} c) \{
 #if defined(MATHRI_BUILTIN_FMA)
-  return __builtin_elementwise_fma(a, b, c);
+  return mathri_elementwise_fma(a, b, c);
 {x86}{arm}{split}#else
   {t} r = a;
   for (int i = 0; i < {L}; i++) r[i] = {f}(a[i], b[i], c[i]);
@@ -715,7 +712,7 @@ MV_INLINE {t} mv_fma_{e}x{L}({t} a, {t} b, {t} c) \{
   -- used where AVX2 is (0 for never). A vector wider than one instruction is two halves joined in
   -- registers, never through memory (a load over two stores would wait for both).
   out := out ++ "
-#if !defined(MATHRI_VEC_FALLBACK) && defined(__AVX2__) && __has_builtin(__builtin_shufflevector)
+#if !defined(MATHRI_VEC_FALLBACK) && defined(__AVX2__) && MATHRI_HAS_SHUFFLEVECTOR
 #define MATHRI_X86_GATHER 1
 #endif
 "
@@ -734,7 +731,7 @@ MV_INLINE {t} mv_fma_{e}x{L}({t} a, {t} b, {t} c) \{
           else if L = 16 then some ("defined(__AVX512F__)", s!"({t})_mm512_i32gather_epi32({ii}, (const void *)tb, 4)")
           else none
         else
-          if L = 2 then some ("1", s!"({t})_mm_i32gather_epi64((const long long *)tb, (__m128i)__builtin_shufflevector(i & m, i & m, 0, 1, 0, 1), 8)")
+          if L = 2 then some ("1", s!"({t})_mm_i32gather_epi64((const long long *)tb, (__m128i)mathri_shufflevector(i & m, i & m, 0, 1, 0, 1), 8)")
           else if L = 4 then some ("1", s!"({t})_mm256_i32gather_epi64((const long long *)tb, {ii}, 8)")
           else if L = 8 then some ("defined(__AVX512F__)", s!"({t})_mm512_i32gather_epi64({ii}, (const void *)tb, 8)")
           else none
@@ -742,13 +739,13 @@ MV_INLINE {t} mv_fma_{e}x{L}({t} a, {t} b, {t} c) \{
       -- in registers where the whole vector fits one (AVX-512F); else the vector lives in memory
       -- anyway, and a union stores the halves as wholes, read back as wholes
       let halves := s!"#if defined(__AVX512F__) && {w * L} <= 512
-  return __builtin_shufflevector(
-      mathri_hwgather_u{w}x{h}(tb, __builtin_shufflevector(i, i, {idx 0 h}), m),
-      mathri_hwgather_u{w}x{h}(tb, __builtin_shufflevector(i, i, {idx h L}), m), {idx 0 L});
+  return mathri_shufflevector(
+      mathri_hwgather_u{w}x{h}(tb, mathri_shufflevector(i, i, {idx 0 h}), m),
+      mathri_hwgather_u{w}x{h}(tb, mathri_shufflevector(i, i, {idx h L}), m), {idx 0 L});
 #else
   union \{ {t} v; mathri_u{w}x{h} h[2]; } r;
-  r.h[0] = mathri_hwgather_u{w}x{h}(tb, __builtin_shufflevector(i, i, {idx 0 h}), m);
-  r.h[1] = mathri_hwgather_u{w}x{h}(tb, __builtin_shufflevector(i, i, {idx h L}), m);
+  r.h[0] = mathri_hwgather_u{w}x{h}(tb, mathri_shufflevector(i, i, {idx 0 h}), m);
+  r.h[1] = mathri_hwgather_u{w}x{h}(tb, mathri_shufflevector(i, i, {idx h L}), m);
   return r.v;
 #endif
 "
@@ -784,10 +781,10 @@ static inline __attribute__((unused, always_inline)) {t} mv_gather_u{w}x{L}(cons
       for (n, opr) in [("add", "+"), ("sub", "-"), ("mul", "*")] do
         o := o ++ s!"{f} {t} mv_{n}_{e}x{L}({t} a, {t} b) \{ return a {opr} b; }\n"
       o := o ++ s!"{f} {t} mv_zero_{e}x{L}(void) \{ return ({t})MV_K_{e}x{L}(0); }\n"
-      o := o ++ s!"{f} void mv_store_{e}x{L}(void *p, {t} a) \{ __builtin_memcpy(p, &a, sizeof a); }\n"
-      o := o ++ s!"{f} {t} mv_load_{e}x{L}(const void *p) \{ {t} a; __builtin_memcpy(&a, p, sizeof a); return a; }\n"
+      o := o ++ s!"{f} void mv_store_{e}x{L}(void *p, {t} a) \{ mathri_memcpy(p, &a, sizeof a); }\n"
+      o := o ++ s!"{f} {t} mv_load_{e}x{L}(const void *p) \{ {t} a; mathri_memcpy(&a, p, sizeof a); return a; }\n"
       let w := if e == "f32" ∨ e == "u32" then 32 else 64
-      let mw := if w = 32 then s!"(mathri_u32x{L})mk" else s!"(mathri_u64x{L})__builtin_convertvector(mk, mathri_i64x{L})"
+      let mw := if w = 32 then s!"(mathri_u32x{L})mk" else s!"(mathri_u64x{L})mathri_convertvector(mk, mathri_i64x{L})"
       o := o ++ s!"{f} {t} mv_sel_{e}x{L}({m} mk, {t} a, {t} b) \{
   const mathri_u{w}x{L} w = {mw};
   return ({t})(((mathri_u{w}x{L})a & w) | ((mathri_u{w}x{L})b & ~w));
@@ -798,8 +795,8 @@ static inline __attribute__((unused, always_inline)) {t} mv_gather_u{w}x{L}(cons
       o := o ++ s!"{f} {t} mv_neg_{e}x{L}({t} a) \{ return -a; }\n"
       -- the square root: clang's builtin, else lane by lane (the scalar instruction)
       o := o ++ s!"{f} {t} mv_sqrt_{e}x{L}({t} a) \{
-#if __has_builtin(__builtin_elementwise_sqrt) && !defined(MATHRI_VEC_NO_BUILTINS) && !defined(MATHRI_VEC_FALLBACK)
-  return __builtin_elementwise_sqrt(a);
+#if MATHRI_HAS_ELEMENTWISE_SQRT && !defined(MATHRI_VEC_NO_BUILTINS) && !defined(MATHRI_VEC_FALLBACK)
+  return mathri_elementwise_sqrt(a);
 #else
   {t} r = a;
   for (int i = 0; i < {L}; i++) r[i] = {sq}(a[i]);
@@ -829,8 +826,8 @@ static inline __attribute__((unused, always_inline)) {t} mv_gather_u{w}x{L}(cons
     o := o ++ s!"{f} {md} mv_ult_u64x{L}(mv_u64x{L} a, mv_u64x{L} b) \{ return ({md})(a < b); }\n"
     o := o ++ s!"{f} {md} mv_eq_u64x{L}(mv_u64x{L} a, mv_u64x{L} b) \{ return ({md})(a == b); }\n"
     o := o ++ s!"{f} {md} mv_lt_f64x{L}(mv_f64x{L} a, mv_f64x{L} b) \{ return ({md})(a < b); }\n"
-    o := o ++ s!"{f} {m} mv_narrow_mdx{L}({md} a) \{ return __builtin_convertvector(a, {m}); }\n"
-    o := o ++ s!"{f} {md} mv_widen_mx{L}({m} a) \{ return __builtin_convertvector(a, {md}); }\n"
+    o := o ++ s!"{f} {m} mv_narrow_mdx{L}({md} a) \{ return mathri_convertvector(a, {m}); }\n"
+    o := o ++ s!"{f} {md} mv_widen_mx{L}({m} a) \{ return mathri_convertvector(a, {md}); }\n"
     o := o ++ s!"{f} {md} mv_and_mdx{L}({md} a, {md} b) \{ return a & b; }\n"
     o := o ++ s!"{f} {md} mv_andn_mdx{L}({md} a, {md} b) \{ return a & ~b; }\n"
     o := o ++ s!"{f} {md} mv_not_mdx{L}({md} a) \{ return ~a; }\n"
@@ -844,12 +841,12 @@ static inline __attribute__((unused, always_inline)) {t} mv_gather_u{w}x{L}(cons
     o := o ++ s!"{f} mv_f32x{L} mv_ofbits_u32x{L}(mv_u32x{L} a) \{ return (mv_f32x{L})a; }\n"
     o := o ++ s!"{f} mv_u64x{L} mv_bits_f64x{L}(mv_f64x{L} a) \{ return (mv_u64x{L})a; }\n"
     o := o ++ s!"{f} mv_f64x{L} mv_ofbits_u64x{L}(mv_u64x{L} a) \{ return (mv_f64x{L})a; }\n"
-    o := o ++ s!"{f} mv_u64x{L} mv_zext_u32x{L}(mv_u32x{L} a) \{ return __builtin_convertvector(a, mv_u64x{L}); }\n"
-    o := o ++ s!"{f} mv_u32x{L} mv_trunc_u64x{L}(mv_u64x{L} a) \{ return __builtin_convertvector(a, mv_u32x{L}); }\n"
-    o := o ++ s!"{f} mv_f64x{L} mv_ext_f32x{L}(mv_f32x{L} a) \{ return __builtin_convertvector(a, mv_f64x{L}); }\n"
-    o := o ++ s!"{f} mv_f32x{L} mv_rnd_f64x{L}(mv_f64x{L} a) \{ return __builtin_convertvector(a, mv_f32x{L}); }\n"
-    o := o ++ s!"{f} mv_f32x{L} mv_cvtf_u64x{L}(mv_u64x{L} a) \{ return __builtin_convertvector((mathri_i64x{L})a, mv_f32x{L}); }\n"
-    o := o ++ s!"{f} mv_f64x{L} mv_cvtd_u64x{L}(mv_u64x{L} a) \{ return __builtin_convertvector((mathri_i64x{L})a, mv_f64x{L}); }\n"
+    o := o ++ s!"{f} mv_u64x{L} mv_zext_u32x{L}(mv_u32x{L} a) \{ return mathri_convertvector(a, mv_u64x{L}); }\n"
+    o := o ++ s!"{f} mv_u32x{L} mv_trunc_u64x{L}(mv_u64x{L} a) \{ return mathri_convertvector(a, mv_u32x{L}); }\n"
+    o := o ++ s!"{f} mv_f64x{L} mv_ext_f32x{L}(mv_f32x{L} a) \{ return mathri_convertvector(a, mv_f64x{L}); }\n"
+    o := o ++ s!"{f} mv_f32x{L} mv_rnd_f64x{L}(mv_f64x{L} a) \{ return mathri_convertvector(a, mv_f32x{L}); }\n"
+    o := o ++ s!"{f} mv_f32x{L} mv_cvtf_u64x{L}(mv_u64x{L} a) \{ return mathri_convertvector((mathri_i64x{L})a, mv_f32x{L}); }\n"
+    o := o ++ s!"{f} mv_f64x{L} mv_cvtd_u64x{L}(mv_u64x{L} a) \{ return mathri_convertvector((mathri_i64x{L})a, mv_f64x{L}); }\n"
     -- masks
     o := o ++ s!"{f} {m} mv_and_mx{L}({m} a, {m} b) \{ return a & b; }\n"
     o := o ++ s!"{f} {m} mv_andn_mx{L}({m} a, {m} b) \{ return a & ~b; }\n"
@@ -857,11 +854,11 @@ static inline __attribute__((unused, always_inline)) {t} mv_gather_u{w}x{L}(cons
     o := o ++ s!"{f} {m} mv_true_mx{L}(void) \{ return ({m})MV_K_u32x{L}(-1); }\n"
     o := o ++ s!"{f} {m} mv_zero_mx{L}(void) \{ return ({m})MV_K_u32x{L}(0); }\n"
     o := o ++ s!"{f} {m} mv_sel_mx{L}({m} mk, {m} a, {m} b) \{ return (a & mk) | (b & ~mk); }\n"
-    o := o ++ s!"{f} void mv_store_mx{L}(int32_t *p, {m} a) \{ __builtin_memcpy(p, &a, sizeof a); }\n"
-    o := o ++ s!"{f} {m} mv_load_mx{L}(const int32_t *p) \{ {m} a; __builtin_memcpy(&a, p, sizeof a); return a; }\n"
+    o := o ++ s!"{f} void mv_store_mx{L}(int32_t *p, {m} a) \{ mathri_memcpy(p, &a, sizeof a); }\n"
+    o := o ++ s!"{f} {m} mv_load_mx{L}(const int32_t *p) \{ {m} a; mathri_memcpy(&a, p, sizeof a); return a; }\n"
     o := o ++ s!"{f} int mv_any_mx{L}({m} a) \{
 #ifdef MATHRI_BUILTIN_REDUCE
-  return __builtin_reduce_or(a) != 0;
+  return mathri_reduce_or(a) != 0;
 #else
   int32_t r = 0;
   for (int i = 0; i < {L}; i++) r |= a[i];

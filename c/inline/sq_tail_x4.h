@@ -7,7 +7,7 @@
 static inline __attribute__((always_inline, unused)) mv_f64x4 mathri_sq_poly_x4(mv_f64x4 p0, mv_mx4 act) {
   static const mv_f64x4 mv_f64x4_k[14] = {MV_K_f64x4(0x1.5555555555555p-3), MV_K_f64x4(0x1.344bdb300858p-5), MV_K_f64x4(-0x1.107631ede3a45p-5), MV_K_f64x4(0x1.f388139d1c36bp-6), MV_K_f64x4(-0x1.030855ffc425ap-9), MV_K_f64x4(0x1.62c4c44a04acp-7), MV_K_f64x4(0x1.311e0c873d024p-7), MV_K_f64x4(0x1.7c7a40ebde1d5p-7), MV_K_f64x4(0x1.c96a93ad30afbp-7), MV_K_f64x4(0x1.1c5053cada7e5p-6), MV_K_f64x4(0x1.6e8b90ef777edp-6), MV_K_f64x4(0x1.f1c71cf68fa01p-6), MV_K_f64x4(0x1.6db6db6c9e9d5p-5), MV_K_f64x4(0x1.333333333433p-4)};
   const mv_f64x4 *k_f64x4 = mv_f64x4_k;
-  __asm__("" : "+r"(k_f64x4));
+  MATHRI_OPAQUE(k_f64x4);
   (void)act;
   const mv_f64x4 v0 = mv_mul_f64x4(p0, p0);
   const mv_f64x4 v1 = mv_mul_f64x4(v0, v0);

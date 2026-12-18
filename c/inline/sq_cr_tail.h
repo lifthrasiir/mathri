@@ -8,7 +8,7 @@ static inline __attribute__((always_inline, unused)) struct mathri_sq_cr_poly_r 
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[21] = {0x1.5555555555555p-57, 0x1.5555555555555p-3, 0x1.6db6db6db6d49p-5, 0x1.34cp-63, 0x1.f1c71c71cc6fap-6, 0x1.3333333333333p-4, 0x1.c412cp-58, 0x1.6e8ba2e787ed4p-6, 0x1.762cdbc386dc7p-5, -0x1.084d10f8c5024p-4, 0x1.f62c142e1d269p-5, -0x1.a6d216c3ff1b3p-6, 0x1.0f37c68037fa3p-6, 0x1.55ccc29fa7c04p-9, 0x1.d104544c54fdbp-8, 0x1.d88463121d649p-8, 0x1.13578270a92d7p-7, 0x1.3fd4a21b8f32p-7, 0x1.7a88362c90f8ap-7, 0x1.c999906af8c17p-7, 0x1.1c4ec51935e87p-6};
   const double *k_f64 = k_f64_tab;
-  __asm__("" : "+r"(k_f64));
+  MATHRI_OPAQUE(k_f64);
   const double kd0 = k_f64[0];
   const double kd1 = k_f64[1];
   const double kd2 = k_f64[2];
@@ -86,7 +86,7 @@ static inline __attribute__((always_inline, unused)) struct mathri_sq_cr_tail_r 
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[6] = {0x1.aa7627a5d0dcap-4, 0x1.ca2e8ba169e89p-4, 0x1.f1c71c71cc6fap-4, 0x1.12492492491f7p-3, 0x1.3333333333333p-3, 0x1.5555555555555p-3};
   const double *k_f64 = k_f64_tab;
-  __asm__("" : "+r"(k_f64));
+  MATHRI_OPAQUE(k_f64);
   const double kd0 = k_f64[0];
   const double kd1 = k_f64[1];
   const double kd2 = k_f64[2];

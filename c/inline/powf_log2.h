@@ -7,7 +7,7 @@ static inline __attribute__((always_inline, unused)) double mathri_powf_log2(flo
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[8] = {0x1p10, 0x1.71547652b82fep0, -0x1.71547652b82fep-1, 0x1.ec709dc3a03fdp-2, -0x1.71547652b82fep-2, 0x1.2776c50ef9bfep-2, -0x1.ec709dc3a03fdp-3, 0x1.a61762a7aded9p-3};
   const double *k_f64 = k_f64_tab;
-  __asm__("" : "+r"(k_f64));
+  MATHRI_OPAQUE(k_f64);
   const double kd0 = k_f64[0];
   const double kd1 = k_f64[1];
   const double kd2 = k_f64[2];

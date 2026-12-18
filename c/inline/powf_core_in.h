@@ -8,11 +8,11 @@ static inline __attribute__((always_inline, unused)) uint32_t mathri_powf_core_i
   MATHRI_FP_EXCEPT
   static const float k_f32_tab[1] = {0x0.000002p-126f};
   const float *k_f32 = k_f32_tab;
-  __asm__("" : "+r"(k_f32));
+  MATHRI_OPAQUE(k_f32);
   const float kf0 = k_f32[0];
   static const double k_f64_tab[10] = {-0x1.2ep7, 0x1p7, 0x1.fffffff8p-150, 0x1.ffffffp127, 0x1.62e42fefa39efp-1, 0x1.ebfbdff82c58fp-3, 0x1.c6b08d704a0cp-5, 0x1.3b2ab6fba4e77p-7, 0x1.5d87fe78a6731p-10, 0x1.8p46};
   const double *k_f64 = k_f64_tab;
-  __asm__("" : "+r"(k_f64));
+  MATHRI_OPAQUE(k_f64);
   const double kd0 = k_f64[0];
   const double kd1 = k_f64[1];
   const double kd2 = k_f64[2];

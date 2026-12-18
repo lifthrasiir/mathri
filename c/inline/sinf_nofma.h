@@ -7,12 +7,12 @@ static inline __attribute__((always_inline, unused)) float mathri_sinf_nofma(flo
   MATHRI_FP_EXCEPT
   static const float k_f32_tab[2] = {0x1p-12f, 0x1p20f};
   const float *k_f32 = k_f32_tab;
-  __asm__("" : "+r"(k_f32));
+  MATHRI_OPAQUE(k_f32);
   const float kf0 = k_f32[0];
   const float kf1 = k_f32[1];
   static const double k_f64_tab[10] = {-0x1.a51a662515056p-14, 0x1.9f9c21837d338p-29, -0x1.3bd3cc9bb44c3p-12, 0x1.03c1705264214p-26, 0x1.45f306ep5, 0x1.8p52, -0x1.b1bbead603d8bp-26, 0x1.45f306dc9c883p5, 0x1p-56, 0x1p-101};
   const double *k_f64 = k_f64_tab;
-  __asm__("" : "+r"(k_f64));
+  MATHRI_OPAQUE(k_f64);
   const double kd0 = k_f64[0];
   const double kd1 = k_f64[1];
   const double kd2 = k_f64[2];

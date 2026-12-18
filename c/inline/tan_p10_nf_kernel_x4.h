@@ -7,7 +7,7 @@
 static inline __attribute__((always_inline, unused)) mv_f64x4 mathri_tan_p10_nf_kernel_x4(mv_u32x4 p0, mv_f64x4 p1, mv_f64x4 p2, mv_mx4 act) {
   static const mv_u32x4 mv_u32x4_k[1] = {MV_K_u32x4(64)};
   const mv_u32x4 *k_u32x4 = mv_u32x4_k;
-  __asm__("" : "+r"(k_u32x4));
+  MATHRI_OPAQUE(k_u32x4);
   (void)act;
   const mv_f64x4 v0 = mathri_sin_p9_nf_kernel_x4(p0, p1, p2, act);
   const mv_f64x4 v1 = mathri_sin_p9_nf_kernel_x4(mv_add_u32x4(p0, k_u32x4[0]), p1, p2, act);

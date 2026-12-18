@@ -16,7 +16,7 @@ MATHRI_IMPL float mathri_impl_sinf_p3_m32768(float x) {
   MATHRI_RM_ENTRY(mathri_impl_sinf_p3_m32768, x);
   static const float k_f32_tab[10] = {0x1p-12f, 0x1.5db54ap-19f, -0x1.9f6f6ap-13f, 0x1.110edp-7f, -0x1.55554cp-3f, 0x1.ee59dap-49f, 0x1.777a5cp-24f, -0x1.921fb6p1f, 0x1.8p23f, 0x1.45f306p-2f};
   const float *k_f32 = k_f32_tab;
-  __asm__("" : "+r"(k_f32));
+  MATHRI_OPAQUE(k_f32);
   const float kf0 = k_f32[0];
   const float kf1 = k_f32[1];
   const float kf2 = k_f32[2];
@@ -31,11 +31,11 @@ MATHRI_IMPL float mathri_impl_sinf_p3_m32768(float x) {
     mathri_flag_underflow_f(x);
     return x;
   } else {
-    const float v0 = __builtin_fmaf(x, kf9, kf8);
+    const float v0 = mathri_fmaf(x, kf9, kf8);
     const float v1 = v0 - kf8;
-    const float v2 = __builtin_fmaf(v1, kf5, __builtin_fmaf(v1, kf6, __builtin_fmaf(v1, kf7, x)));
+    const float v2 = mathri_fmaf(v1, kf5, mathri_fmaf(v1, kf6, mathri_fmaf(v1, kf7, x)));
     const float v4 = v2 * v2;
-    const float v3 = __builtin_fmaf(v4 * v2, __builtin_fmaf(v4, __builtin_fmaf(v4, __builtin_fmaf(v4, kf1, kf2), kf3), kf4), v2);
+    const float v3 = mathri_fmaf(v4 * v2, mathri_fmaf(v4, mathri_fmaf(v4, mathri_fmaf(v4, kf1, kf2), kf3), kf4), v2);
     return mathri_float(mathri_bits(v3) ^ (mathri_bits(v0) << 31));
   }
 }
@@ -57,7 +57,7 @@ MATHRI_IMPL mathri_f32x4 mathri_impl_sinf_p3_m32768_x4(mathri_f32x4 x) {
   const mv_f32x4 xv = mv_in_f32x4(x);
   static const mv_f32x4 mv_f32x4_k[10] = {MV_K_f32x4(0x1p-12f), MV_K_f32x4(0x1.5db54ap-19f), MV_K_f32x4(-0x1.9f6f6ap-13f), MV_K_f32x4(0x1.110edp-7f), MV_K_f32x4(-0x1.55554cp-3f), MV_K_f32x4(0x1.ee59dap-49f), MV_K_f32x4(0x1.777a5cp-24f), MV_K_f32x4(-0x1.921fb6p1f), MV_K_f32x4(0x1.8p23f), MV_K_f32x4(0x1.45f306p-2f)};
   const mv_f32x4 *k_f32x4 = mv_f32x4_k;
-  __asm__("" : "+r"(k_f32x4));
+  MATHRI_OPAQUE(k_f32x4);
   const mv_mx4 v0 = mv_lt_f32x4(mv_abs_f32x4(xv), k_f32x4[0]);
   const mv_mx4 v2 = mv_not_mx4(v0);
   mv_f32x4 v8 = mv_zero_f32x4();
@@ -91,7 +91,7 @@ MATHRI_IMPL mathri_f32x8 mathri_impl_sinf_p3_m32768_x8(mathri_f32x8 x) {
   const mv_f32x8 xv = mv_in_f32x8(x);
   static const mv_f32x8 mv_f32x8_k[10] = {MV_K_f32x8(0x1p-12f), MV_K_f32x8(0x1.5db54ap-19f), MV_K_f32x8(-0x1.9f6f6ap-13f), MV_K_f32x8(0x1.110edp-7f), MV_K_f32x8(-0x1.55554cp-3f), MV_K_f32x8(0x1.ee59dap-49f), MV_K_f32x8(0x1.777a5cp-24f), MV_K_f32x8(-0x1.921fb6p1f), MV_K_f32x8(0x1.8p23f), MV_K_f32x8(0x1.45f306p-2f)};
   const mv_f32x8 *k_f32x8 = mv_f32x8_k;
-  __asm__("" : "+r"(k_f32x8));
+  MATHRI_OPAQUE(k_f32x8);
   const mv_mx8 v0 = mv_lt_f32x8(mv_abs_f32x8(xv), k_f32x8[0]);
   const mv_mx8 v2 = mv_not_mx8(v0);
   mv_f32x8 v8 = mv_zero_f32x8();
@@ -126,7 +126,7 @@ MATHRI_IMPL mathri_f32x16 mathri_impl_sinf_p3_m32768_x16(mathri_f32x16 x) {
   const mv_f32x16 xv = mv_in_f32x16(x);
   static const mv_f32x16 mv_f32x16_k[10] = {MV_K_f32x16(0x1p-12f), MV_K_f32x16(0x1.5db54ap-19f), MV_K_f32x16(-0x1.9f6f6ap-13f), MV_K_f32x16(0x1.110edp-7f), MV_K_f32x16(-0x1.55554cp-3f), MV_K_f32x16(0x1.ee59dap-49f), MV_K_f32x16(0x1.777a5cp-24f), MV_K_f32x16(-0x1.921fb6p1f), MV_K_f32x16(0x1.8p23f), MV_K_f32x16(0x1.45f306p-2f)};
   const mv_f32x16 *k_f32x16 = mv_f32x16_k;
-  __asm__("" : "+r"(k_f32x16));
+  MATHRI_OPAQUE(k_f32x16);
   const mv_mx16 v0 = mv_lt_f32x16(mv_abs_f32x16(xv), k_f32x16[0]);
   const mv_mx16 v2 = mv_not_mx16(v0);
   mv_f32x16 v8 = mv_zero_f32x16();

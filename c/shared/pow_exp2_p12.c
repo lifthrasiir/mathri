@@ -6,7 +6,7 @@ MATHRI_HIDDEN __attribute__((noinline, cold)) double mathri_pow_exp2_p12(double 
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[8] = {0x0.0000000000001p-1022, 0x1.62e42fefa39efp-1, 0x1.ebfbdff82c58fp-3, 0x1.c6b08d704a0cp-5, 0x1.3b2ab6fba4e77p-7, 0x1.8p40, 0x1p-64, 0x1p1023};
   const double *k_f64 = k_f64_tab;
-  __asm__("" : "+r"(k_f64));
+  MATHRI_OPAQUE(k_f64);
   const double kd0 = k_f64[0];
   const double kd1 = k_f64[1];
   const double kd2 = k_f64[2];
@@ -43,7 +43,7 @@ MATHRI_HIDDEN __attribute__((noinline, cold)) double mathri_pow_exp2_p12(double 
         const double v12 = mathri_double(mathri_tab_70f67dfb[v9 & 63]);
         const double v13 = mathri_double(mathri_tab_0ede6b24[v9 & 63]);
         const double v14 = v10 * v12;
-        const double v15 = __builtin_fma(v10, v12, -v14) + (v10 * v13 + v11 * v12);
+        const double v15 = mathri_fma(v10, v12, -v14) + (v10 * v13 + v11 * v12);
         const double v16 = kd1 + (v8 * kd2 + v8 * v8 * (kd3 + v8 * kd4));
         const double v17 = v14 * v8 * v16 + v15;
         const double v18 = v14 + v17;

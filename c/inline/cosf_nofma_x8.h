@@ -6,16 +6,16 @@
 static inline __attribute__((always_inline, unused)) mv_f32x8 mathri_cosf_nofma_x8(mv_f32x8 p0, mv_mx8 act) {
   static const mv_u32x8 mv_u32x8_k[7] = {MV_K_u32x8(0x7f800000), MV_K_u32x8(64), MV_K_u32x8(0xff), MV_K_u32x8(0x7fffff), MV_K_u32x8(0x800000), MV_K_u32x8(0x7fc00000), MV_K_u32x8(0x7fffffff)};
   const mv_u32x8 *k_u32x8 = mv_u32x8_k;
-  __asm__("" : "+r"(k_u32x8));
+  MATHRI_OPAQUE(k_u32x8);
   static const mv_f32x8 mv_f32x8_k[3] = {MV_K_f32x8(0x1p-12f), MV_K_f32x8(0x1p0f), MV_K_f32x8(0x1p20f)};
   const mv_f32x8 *k_f32x8 = mv_f32x8_k;
-  __asm__("" : "+r"(k_f32x8));
+  MATHRI_OPAQUE(k_f32x8);
   static const mv_f64x8 mv_f64x8_k[10] = {MV_K_f64x8(-0x1.a51a662515056p-14), MV_K_f64x8(0x1.9f9c21837d338p-29), MV_K_f64x8(-0x1.3bd3cc9bb44c3p-12), MV_K_f64x8(0x1.03c1705264214p-26), MV_K_f64x8(0x1.45f306ep5), MV_K_f64x8(0x1.8p52), MV_K_f64x8(-0x1.b1bbead603d8bp-26), MV_K_f64x8(0x1.45f306dc9c883p5), MV_K_f64x8(0x1p-56), MV_K_f64x8(0x1p-101)};
   const mv_f64x8 *k_f64x8 = mv_f64x8_k;
-  __asm__("" : "+r"(k_f64x8));
+  MATHRI_OPAQUE(k_f64x8);
   static const mv_u64x8 mv_u64x8_k[4] = {MV_K_u64x8(0xff), MV_K_u64x8(UINT64_C(0xffffffffffffff)), MV_K_u64x8(UINT64_C(0x80000000000000)), MV_K_u64x8(0xffffffff)};
   const mv_u64x8 *k_u64x8 = mv_u64x8_k;
-  __asm__("" : "+r"(k_u64x8));
+  MATHRI_OPAQUE(k_u64x8);
   (void)act;
   const mv_u32x8 v0 = mv_bits_f32x8(p0);
   const mv_u32x8 v1 = mv_and_u32x8(v0, k_u32x8[6]);

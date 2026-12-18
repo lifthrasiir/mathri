@@ -7,7 +7,7 @@ struct mathri_a64_whi_x4_r { mv_f64x4 r0; mv_f64x4 r1; };
 static inline __attribute__((always_inline, unused)) struct mathri_a64_whi_x4_r mathri_a64_whi_x4(mv_f64x4 p0, mv_mx4 act) {
   static const mv_f64x4 mv_f64x4_k[1] = {MV_K_f64x4(0x1p0)};
   const mv_f64x4 *k_f64x4 = mv_f64x4_k;
-  __asm__("" : "+r"(k_f64x4));
+  MATHRI_OPAQUE(k_f64x4);
   (void)act;
   const mv_f64x4 v0 = mv_sub_f64x4(k_f64x4[0], p0);
   const mv_f64x4 v1 = mv_add_f64x4(k_f64x4[0], p0);

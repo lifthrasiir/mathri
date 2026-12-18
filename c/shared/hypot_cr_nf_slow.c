@@ -5,7 +5,7 @@ MATHRI_HIDDEN __attribute__((noinline, cold)) double mathri_hypot_cr_nf_slow(dou
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[3] = {0x1p-600, 0x1p-101, 0x1p600};
   const double *k_f64 = k_f64_tab;
-  __asm__("" : "+r"(k_f64));
+  MATHRI_OPAQUE(k_f64);
   const double kd0 = k_f64[0];
   const double kd1 = k_f64[1];
   const double kd2 = k_f64[2];

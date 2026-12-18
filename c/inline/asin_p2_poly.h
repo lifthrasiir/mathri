@@ -8,7 +8,7 @@ static inline __attribute__((always_inline, unused)) double mathri_asin_p2_poly(
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[13] = {0x1.323c87172e232p-5, -0x1.db4a55e4741eep-6, 0x1.c5e5c78237aaep-6, 0x1.1af15e09350c2p-10, 0x1.79b9b4b6b65aep-7, 0x1.70c8fa2b78729p-7, 0x1.cac21a14a2cap-7, 0x1.1c42638eb36f5p-6, 0x1.6e8c5930339dcp-6, 0x1.f1c7157fe987bp-6, 0x1.6db6db82af296p-5, 0x1.333333331084fp-4, 0x1.55555555556d3p-3};
   const double *k_f64 = k_f64_tab;
-  __asm__("" : "+r"(k_f64));
+  MATHRI_OPAQUE(k_f64);
   const double kd0 = k_f64[0];
   const double kd1 = k_f64[1];
   const double kd2 = k_f64[2];
@@ -22,21 +22,21 @@ static inline __attribute__((always_inline, unused)) double mathri_asin_p2_poly(
   const double kd10 = k_f64[10];
   const double kd11 = k_f64[11];
   const double kd12 = k_f64[12];
-  const double v0 = __builtin_fma(p0, kd11, kd12);
-  const double v1 = __builtin_fma(p0, kd9, kd10);
-  const double v2 = __builtin_fma(p0, kd7, kd8);
-  const double v3 = __builtin_fma(p0, kd5, kd6);
-  const double v4 = __builtin_fma(p0, kd3, kd4);
-  const double v5 = __builtin_fma(p0, kd1, kd2);
+  const double v0 = mathri_fma(p0, kd11, kd12);
+  const double v1 = mathri_fma(p0, kd9, kd10);
+  const double v2 = mathri_fma(p0, kd7, kd8);
+  const double v3 = mathri_fma(p0, kd5, kd6);
+  const double v4 = mathri_fma(p0, kd3, kd4);
+  const double v5 = mathri_fma(p0, kd1, kd2);
   const double v6 = p0 * p0;
-  const double v7 = __builtin_fma(v6, v1, v0);
-  const double v8 = __builtin_fma(v6, v3, v2);
-  const double v9 = __builtin_fma(v6, v5, v4);
+  const double v7 = mathri_fma(v6, v1, v0);
+  const double v8 = mathri_fma(v6, v3, v2);
+  const double v9 = mathri_fma(v6, v5, v4);
   const double v10 = v6 * v6;
-  const double v11 = __builtin_fma(v10, v8, v7);
-  const double v12 = __builtin_fma(v10, kd0, v9);
+  const double v11 = mathri_fma(v10, v8, v7);
+  const double v12 = mathri_fma(v10, kd0, v9);
   const double v13 = v10 * v10;
-  const double v14 = __builtin_fma(v13, v12, v11);
+  const double v14 = mathri_fma(v13, v12, v11);
   return v14;
 }
 #endif

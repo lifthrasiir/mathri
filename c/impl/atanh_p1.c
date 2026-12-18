@@ -11,7 +11,7 @@ MATHRI_IMPL double mathri_impl_atanh_p1(double x) {
   MATHRI_RM_ENTRY(mathri_impl_atanh_p1, x);
   static const double k_f64_tab[10] = {-0x1.f886a241557d5p-4, 0x1.24aa3402fc7dcp-3, -0x1.5555b3734462bp-3, 0x1.999998cffe191p-3, -0x1.fffffffd66b94p-3, 0x1.5555555556564p-2, -0x1.0000000000012p-1, 0x1.ef35793c7673p-45, 0x1.62e42fefa38p-1, 0x1p10};
   const double *k_f64 = k_f64_tab;
-  __asm__("" : "+r"(k_f64));
+  MATHRI_OPAQUE(k_f64);
   const double kd0 = k_f64[0];
   const double kd1 = k_f64[1];
   const double kd2 = k_f64[2];
@@ -35,7 +35,7 @@ MATHRI_IMPL double mathri_impl_atanh_p1(double x) {
       const double v5 = 0x1p0 - v2;
       const double v6 = 0x1p0 - v5 - v2;
       const double v7 = v3 / v5;
-      const double v8 = __builtin_fma(-v7, v6, __builtin_fma(-v7, v5, v3) + v4) / v5;
+      const double v8 = mathri_fma(-v7, v6, mathri_fma(-v7, v5, v3) + v4) / v5;
       const double v9 = kd9;
       const double v10 = v8;
       const double v11 = v7;
@@ -46,16 +46,16 @@ MATHRI_IMPL double mathri_impl_atanh_p1(double x) {
       const double v16 = mathri_double(v12 - (v14 << 52) + UINT64_C(0x4000000000000000));
       const double v17 = mathri_double((0x7ff - v14) << 52);
       const double v18 = mathri_double(mathri_tab_faf7357b[v15 & 127]);
-      const double v19 = __builtin_fma(v16, v18, -0x1p0);
+      const double v19 = mathri_fma(v16, v18, -0x1p0);
       const double v20 = (double)mathri_i64(v14) - v9;
-      const double v21 = __builtin_fma(v20, kd8, mathri_double(mathri_tab_8bb565f3[v15 & 127]));
-      const double v22 = __builtin_fma(v20, kd7, mathri_double(mathri_tab_ac3950aa[v15 & 127]));
+      const double v21 = mathri_fma(v20, kd8, mathri_double(mathri_tab_8bb565f3[v15 & 127]));
+      const double v22 = mathri_fma(v20, kd7, mathri_double(mathri_tab_ac3950aa[v15 & 127]));
       const double v23 = v10 * v17 * v18;
       const double v24 = v19 * v19;
-      const double v25 = __builtin_fma(v23, v24 - v19, v23);
+      const double v25 = mathri_fma(v23, v24 - v19, v23);
       const double v26 = v24 * v24;
-      const double v27 = __builtin_fma(v26, __builtin_fma(v24, kd0, __builtin_fma(v19, kd1, kd2)), __builtin_fma(v24, __builtin_fma(v19, kd3, kd4), __builtin_fma(v19, kd5, kd6)));
-      return mathri_double(mathri_bits64((v21 + __builtin_fma(v19, 0x1p0, __builtin_fma(v24, v27, v22 + v25))) * 0x1p-1) ^ (v0 & UINT64_C(0x8000000000000000)));
+      const double v27 = mathri_fma(v26, mathri_fma(v24, kd0, mathri_fma(v19, kd1, kd2)), mathri_fma(v24, mathri_fma(v19, kd3, kd4), mathri_fma(v19, kd5, kd6)));
+      return mathri_double(mathri_bits64((v21 + mathri_fma(v19, 0x1p0, mathri_fma(v24, v27, v22 + v25))) * 0x1p-1) ^ (v0 & UINT64_C(0x8000000000000000)));
     }
   } else {
     if (v1 < UINT64_C(0x3ff0000000000001)) {
@@ -74,7 +74,7 @@ MATHRI_IMPL double mathri_impl_atanh_p1(double x) {
   MATHRI_RM_ENTRY(mathri_impl_atanh_p1, x);
   static const double k_f64_tab[10] = {-0x1.f886a241557d5p-4, 0x1.24aa3402fc7dcp-3, -0x1.5555b3734462bp-3, 0x1.999998cffe191p-3, -0x1.fffffffd66b94p-3, 0x1.5555555556564p-2, -0x1.0000000000012p-1, 0x1.ef35793c7673p-45, 0x1.62e42fefa38p-1, 0x1p10};
   const double *k_f64 = k_f64_tab;
-  __asm__("" : "+r"(k_f64));
+  MATHRI_OPAQUE(k_f64);
   const double kd0 = k_f64[0];
   const double kd1 = k_f64[1];
   const double kd2 = k_f64[2];
@@ -149,10 +149,10 @@ MATHRI_IMPL mathri_f64x2 mathri_impl_atanh_p1_x2(mathri_f64x2 x) {
   const mv_f64x2 xv = mv_in_f64x2(x);
   static const mv_u64x2 mv_u64x2_k[10] = {MV_K_u64x2(UINT64_C(0x3ff0000000000000)), MV_K_u64x2(UINT64_C(0x3e50000000000000)), MV_K_u64x2(0x7ff), MV_K_u64x2(UINT64_C(0x4000000000000000)), MV_K_u64x2(UINT64_C(0x19955555555555)), MV_K_u64x2(UINT64_C(0x8000000000000000)), MV_K_u64x2(UINT64_C(0x3ff0000000000001)), MV_K_u64x2(UINT64_C(0x7ff0000000000000)), MV_K_u64x2(UINT64_C(0x7ff8000000000000)), MV_K_u64x2(UINT64_C(0x7fffffffffffffff))};
   const mv_u64x2 *k_u64x2 = mv_u64x2_k;
-  __asm__("" : "+r"(k_u64x2));
+  MATHRI_OPAQUE(k_u64x2);
   static const mv_f64x2 mv_f64x2_k[13] = {MV_K_f64x2(0x1p0), MV_K_f64x2(-0x1.f886a241557d5p-4), MV_K_f64x2(0x1.24aa3402fc7dcp-3), MV_K_f64x2(-0x1.5555b3734462bp-3), MV_K_f64x2(0x1.999998cffe191p-3), MV_K_f64x2(-0x1.fffffffd66b94p-3), MV_K_f64x2(0x1.5555555556564p-2), MV_K_f64x2(-0x1.0000000000012p-1), MV_K_f64x2(0x1.ef35793c7673p-45), MV_K_f64x2(0x1.62e42fefa38p-1), MV_K_f64x2(-0x1p0), MV_K_f64x2(0x1p10), MV_K_f64x2(0x1p-1)};
   const mv_f64x2 *k_f64x2 = mv_f64x2_k;
-  __asm__("" : "+r"(k_f64x2));
+  MATHRI_OPAQUE(k_f64x2);
   const mv_u64x2 v0 = mv_bits_f64x2(xv);
   const mv_u64x2 v1 = mv_and_u64x2(v0, k_u64x2[9]);
   const mv_mdx2 v2 = mv_ult_u64x2(v1, k_u64x2[0]);
@@ -208,10 +208,10 @@ MATHRI_IMPL mathri_f64x2 mathri_impl_atanh_p1_x2(mathri_f64x2 x) {
   const mv_f64x2 xv = mv_in_f64x2(x);
   static const mv_u64x2 mv_u64x2_k[11] = {MV_K_u64x2(UINT64_C(0x3ff0000000000000)), MV_K_u64x2(UINT64_C(0x3e50000000000000)), MV_K_u64x2(0x4000000), MV_K_u64x2(0x7ff), MV_K_u64x2(UINT64_C(0x4000000000000000)), MV_K_u64x2(UINT64_C(0x19955555555555)), MV_K_u64x2(UINT64_C(0x8000000000000000)), MV_K_u64x2(UINT64_C(0x3ff0000000000001)), MV_K_u64x2(UINT64_C(0x7ff0000000000000)), MV_K_u64x2(UINT64_C(0x7ff8000000000000)), MV_K_u64x2(UINT64_C(0x7fffffffffffffff))};
   const mv_u64x2 *k_u64x2 = mv_u64x2_k;
-  __asm__("" : "+r"(k_u64x2));
+  MATHRI_OPAQUE(k_u64x2);
   static const mv_f64x2 mv_f64x2_k[12] = {MV_K_f64x2(0x1p0), MV_K_f64x2(-0x1.f886a241557d5p-4), MV_K_f64x2(0x1.24aa3402fc7dcp-3), MV_K_f64x2(-0x1.5555b3734462bp-3), MV_K_f64x2(0x1.999998cffe191p-3), MV_K_f64x2(-0x1.fffffffd66b94p-3), MV_K_f64x2(0x1.5555555556564p-2), MV_K_f64x2(-0x1.0000000000012p-1), MV_K_f64x2(0x1.ef35793c7673p-45), MV_K_f64x2(0x1.62e42fefa38p-1), MV_K_f64x2(0x1p10), MV_K_f64x2(0x1p-1)};
   const mv_f64x2 *k_f64x2 = mv_f64x2_k;
-  __asm__("" : "+r"(k_f64x2));
+  MATHRI_OPAQUE(k_f64x2);
   const mv_u64x2 v0 = mv_bits_f64x2(xv);
   const mv_u64x2 v1 = mv_and_u64x2(v0, k_u64x2[10]);
   const mv_mdx2 v2 = mv_ult_u64x2(v1, k_u64x2[0]);
@@ -280,10 +280,10 @@ MATHRI_IMPL mathri_f64x4 mathri_impl_atanh_p1_x4(mathri_f64x4 x) {
   const mv_f64x4 xv = mv_in_f64x4(x);
   static const mv_u64x4 mv_u64x4_k[10] = {MV_K_u64x4(UINT64_C(0x3ff0000000000000)), MV_K_u64x4(UINT64_C(0x3e50000000000000)), MV_K_u64x4(0x7ff), MV_K_u64x4(UINT64_C(0x4000000000000000)), MV_K_u64x4(UINT64_C(0x19955555555555)), MV_K_u64x4(UINT64_C(0x8000000000000000)), MV_K_u64x4(UINT64_C(0x3ff0000000000001)), MV_K_u64x4(UINT64_C(0x7ff0000000000000)), MV_K_u64x4(UINT64_C(0x7ff8000000000000)), MV_K_u64x4(UINT64_C(0x7fffffffffffffff))};
   const mv_u64x4 *k_u64x4 = mv_u64x4_k;
-  __asm__("" : "+r"(k_u64x4));
+  MATHRI_OPAQUE(k_u64x4);
   static const mv_f64x4 mv_f64x4_k[13] = {MV_K_f64x4(0x1p0), MV_K_f64x4(-0x1.f886a241557d5p-4), MV_K_f64x4(0x1.24aa3402fc7dcp-3), MV_K_f64x4(-0x1.5555b3734462bp-3), MV_K_f64x4(0x1.999998cffe191p-3), MV_K_f64x4(-0x1.fffffffd66b94p-3), MV_K_f64x4(0x1.5555555556564p-2), MV_K_f64x4(-0x1.0000000000012p-1), MV_K_f64x4(0x1.ef35793c7673p-45), MV_K_f64x4(0x1.62e42fefa38p-1), MV_K_f64x4(-0x1p0), MV_K_f64x4(0x1p10), MV_K_f64x4(0x1p-1)};
   const mv_f64x4 *k_f64x4 = mv_f64x4_k;
-  __asm__("" : "+r"(k_f64x4));
+  MATHRI_OPAQUE(k_f64x4);
   const mv_u64x4 v0 = mv_bits_f64x4(xv);
   const mv_u64x4 v1 = mv_and_u64x4(v0, k_u64x4[9]);
   const mv_mdx4 v2 = mv_ult_u64x4(v1, k_u64x4[0]);
@@ -339,10 +339,10 @@ MATHRI_IMPL mathri_f64x4 mathri_impl_atanh_p1_x4(mathri_f64x4 x) {
   const mv_f64x4 xv = mv_in_f64x4(x);
   static const mv_u64x4 mv_u64x4_k[11] = {MV_K_u64x4(UINT64_C(0x3ff0000000000000)), MV_K_u64x4(UINT64_C(0x3e50000000000000)), MV_K_u64x4(0x4000000), MV_K_u64x4(0x7ff), MV_K_u64x4(UINT64_C(0x4000000000000000)), MV_K_u64x4(UINT64_C(0x19955555555555)), MV_K_u64x4(UINT64_C(0x8000000000000000)), MV_K_u64x4(UINT64_C(0x3ff0000000000001)), MV_K_u64x4(UINT64_C(0x7ff0000000000000)), MV_K_u64x4(UINT64_C(0x7ff8000000000000)), MV_K_u64x4(UINT64_C(0x7fffffffffffffff))};
   const mv_u64x4 *k_u64x4 = mv_u64x4_k;
-  __asm__("" : "+r"(k_u64x4));
+  MATHRI_OPAQUE(k_u64x4);
   static const mv_f64x4 mv_f64x4_k[12] = {MV_K_f64x4(0x1p0), MV_K_f64x4(-0x1.f886a241557d5p-4), MV_K_f64x4(0x1.24aa3402fc7dcp-3), MV_K_f64x4(-0x1.5555b3734462bp-3), MV_K_f64x4(0x1.999998cffe191p-3), MV_K_f64x4(-0x1.fffffffd66b94p-3), MV_K_f64x4(0x1.5555555556564p-2), MV_K_f64x4(-0x1.0000000000012p-1), MV_K_f64x4(0x1.ef35793c7673p-45), MV_K_f64x4(0x1.62e42fefa38p-1), MV_K_f64x4(0x1p10), MV_K_f64x4(0x1p-1)};
   const mv_f64x4 *k_f64x4 = mv_f64x4_k;
-  __asm__("" : "+r"(k_f64x4));
+  MATHRI_OPAQUE(k_f64x4);
   const mv_u64x4 v0 = mv_bits_f64x4(xv);
   const mv_u64x4 v1 = mv_and_u64x4(v0, k_u64x4[10]);
   const mv_mdx4 v2 = mv_ult_u64x4(v1, k_u64x4[0]);
@@ -412,10 +412,10 @@ MATHRI_IMPL mathri_f64x8 mathri_impl_atanh_p1_x8(mathri_f64x8 x) {
   const mv_f64x8 xv = mv_in_f64x8(x);
   static const mv_u64x8 mv_u64x8_k[10] = {MV_K_u64x8(UINT64_C(0x3ff0000000000000)), MV_K_u64x8(UINT64_C(0x3e50000000000000)), MV_K_u64x8(0x7ff), MV_K_u64x8(UINT64_C(0x4000000000000000)), MV_K_u64x8(UINT64_C(0x19955555555555)), MV_K_u64x8(UINT64_C(0x8000000000000000)), MV_K_u64x8(UINT64_C(0x3ff0000000000001)), MV_K_u64x8(UINT64_C(0x7ff0000000000000)), MV_K_u64x8(UINT64_C(0x7ff8000000000000)), MV_K_u64x8(UINT64_C(0x7fffffffffffffff))};
   const mv_u64x8 *k_u64x8 = mv_u64x8_k;
-  __asm__("" : "+r"(k_u64x8));
+  MATHRI_OPAQUE(k_u64x8);
   static const mv_f64x8 mv_f64x8_k[13] = {MV_K_f64x8(0x1p0), MV_K_f64x8(-0x1.f886a241557d5p-4), MV_K_f64x8(0x1.24aa3402fc7dcp-3), MV_K_f64x8(-0x1.5555b3734462bp-3), MV_K_f64x8(0x1.999998cffe191p-3), MV_K_f64x8(-0x1.fffffffd66b94p-3), MV_K_f64x8(0x1.5555555556564p-2), MV_K_f64x8(-0x1.0000000000012p-1), MV_K_f64x8(0x1.ef35793c7673p-45), MV_K_f64x8(0x1.62e42fefa38p-1), MV_K_f64x8(-0x1p0), MV_K_f64x8(0x1p10), MV_K_f64x8(0x1p-1)};
   const mv_f64x8 *k_f64x8 = mv_f64x8_k;
-  __asm__("" : "+r"(k_f64x8));
+  MATHRI_OPAQUE(k_f64x8);
   const mv_u64x8 v0 = mv_bits_f64x8(xv);
   const mv_u64x8 v1 = mv_and_u64x8(v0, k_u64x8[9]);
   const mv_mdx8 v2 = mv_ult_u64x8(v1, k_u64x8[0]);
@@ -471,10 +471,10 @@ MATHRI_IMPL mathri_f64x8 mathri_impl_atanh_p1_x8(mathri_f64x8 x) {
   const mv_f64x8 xv = mv_in_f64x8(x);
   static const mv_u64x8 mv_u64x8_k[11] = {MV_K_u64x8(UINT64_C(0x3ff0000000000000)), MV_K_u64x8(UINT64_C(0x3e50000000000000)), MV_K_u64x8(0x4000000), MV_K_u64x8(0x7ff), MV_K_u64x8(UINT64_C(0x4000000000000000)), MV_K_u64x8(UINT64_C(0x19955555555555)), MV_K_u64x8(UINT64_C(0x8000000000000000)), MV_K_u64x8(UINT64_C(0x3ff0000000000001)), MV_K_u64x8(UINT64_C(0x7ff0000000000000)), MV_K_u64x8(UINT64_C(0x7ff8000000000000)), MV_K_u64x8(UINT64_C(0x7fffffffffffffff))};
   const mv_u64x8 *k_u64x8 = mv_u64x8_k;
-  __asm__("" : "+r"(k_u64x8));
+  MATHRI_OPAQUE(k_u64x8);
   static const mv_f64x8 mv_f64x8_k[12] = {MV_K_f64x8(0x1p0), MV_K_f64x8(-0x1.f886a241557d5p-4), MV_K_f64x8(0x1.24aa3402fc7dcp-3), MV_K_f64x8(-0x1.5555b3734462bp-3), MV_K_f64x8(0x1.999998cffe191p-3), MV_K_f64x8(-0x1.fffffffd66b94p-3), MV_K_f64x8(0x1.5555555556564p-2), MV_K_f64x8(-0x1.0000000000012p-1), MV_K_f64x8(0x1.ef35793c7673p-45), MV_K_f64x8(0x1.62e42fefa38p-1), MV_K_f64x8(0x1p10), MV_K_f64x8(0x1p-1)};
   const mv_f64x8 *k_f64x8 = mv_f64x8_k;
-  __asm__("" : "+r"(k_f64x8));
+  MATHRI_OPAQUE(k_f64x8);
   const mv_u64x8 v0 = mv_bits_f64x8(xv);
   const mv_u64x8 v1 = mv_and_u64x8(v0, k_u64x8[10]);
   const mv_mdx8 v2 = mv_ult_u64x8(v1, k_u64x8[0]);

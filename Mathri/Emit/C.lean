@@ -5,8 +5,8 @@ contract below is the node's meaning in `Exp.evalP` (the table in `Mathri.IR`).
 Build contract, enforced by `c/prelude.h` where C can see it:
 
 * `FLT_EVAL_METHOD == 0`: `float` operations round to binary32 (`#error` otherwise);
-* FMA only where the target has it in hardware: `__builtin_fmaf` and `__builtin_fma` are printed
-  only under `#if MATHRI_FMA`, which holds with `__FMA__` or `__ARM_FEATURE_FMA` (and without
+* FMA only where the target has it in hardware: `mathri_fmaf` and `mathri_fma` (`__builtin_fmaf`,
+  `__builtin_fma`) are printed only under `#if MATHRI_FMA`, which holds with `__FMA__` or `__ARM_FEATURE_FMA` (and without
   `MATHRI_NO_FMA`), so that they are one fused instruction and never a library call. Elsewhere a
   function is its proved FMA-free variant, or is left out (see `MathriEmit`);
 * no contraction: `#pragma STDC FP_CONTRACT OFF` (not printed for GCC, which ignores it and warns),
@@ -27,11 +27,15 @@ Build contract, enforced by `c/prelude.h` where C can see it:
 
 The output calls no library function (`nm -u` of the object is empty) except where a program can
 fail (`fail`, below): bits move through a union,
-`fma` is the builtin, and only where the target has the instruction. The square root is one
+`fma` is the builtin (`mathri_fma`), and only where the target has the instruction. The square root is one
 instruction too (`mathri_sqrtf`, `mathri_sqrt`): `__builtin_sqrt` where errno is off
 (`__NO_MATH_ERRNO__`), else the instruction by an intrinsic (x86) or `asm` (AArch64), since with
 errno the builtin keeps a call of the library's `sqrt` for negative inputs. On other targets it is
 the builtin, which may call the library there unless errno is off (`-fno-math-errno`).
+
+The printed C writes no `__asm__` statement and no `__builtin_` function itself: it calls the
+macros of the first section of `c/prelude.h` (`mathri_fma`, `mathri_memcpy`, `MATHRI_OPAQUE`, …),
+the only place that names them, so that a port to another compiler or target replaces that section.
 
 A function the printer defines for the calls of a program (`call`) is guarded by `#if MATHRI_FMA`
 when its body has an FMA node, in the bodies it calls included (`Exp.hasFma`; `newFuns`), and
@@ -316,12 +320,12 @@ both arms of a conditional and select, which a load through the pointer in one a
 def skPool (sk : Array String) (dk : Array String := #[]) (body : Array String) : Array String :=
   (if sk.isEmpty then #[] else
     #[s!"static const float k_f32_tab[{sk.size}] = \{{", ".intercalate sk.toList}};",
-      "const float *k_f32 = k_f32_tab;", "__asm__(\"\" : \"+r\"(k_f32));"] ++
+      "const float *k_f32 = k_f32_tab;", "MATHRI_OPAQUE(k_f32);"] ++
       ((List.range sk.size).filter (fun i => mentions body s!"kf{i}")).toArray.map
         fun i => s!"const float kf{i} = k_f32[{i}];") ++
   (if dk.isEmpty then #[] else
     #[s!"static const double k_f64_tab[{dk.size}] = \{{", ".intercalate dk.toList}};",
-      "const double *k_f64 = k_f64_tab;", "__asm__(\"\" : \"+r\"(k_f64));"] ++
+      "const double *k_f64 = k_f64_tab;", "MATHRI_OPAQUE(k_f64);"] ++
       ((List.range dk.size).filter (fun i => mentions body s!"kd{i}")).toArray.map
         fun i => s!"const double kd{i} = k_f64[{i}];")
 
@@ -644,7 +648,7 @@ def exprE (mode : Mode) {Γ : List Ty} {t : Ty} : Exp Γ t → List (List CE) �
     let b ← one b
     let (s3, c) ← exprE none c ns
     let c ← one c
-    return (s1 ++ s2 ++ s3, [{ s := s!"__builtin_fmaf({a.s}, {b.s}, {c.s})" }])
+    return (s1 ++ s2 ++ s3, [{ s := s!"mathri_fmaf({a.s}, {b.s}, {c.s})" }])
   | .fma64 a b c, ns => do
     let (s1, a) ← exprE none a ns
     let a ← one a
@@ -652,7 +656,7 @@ def exprE (mode : Mode) {Γ : List Ty} {t : Ty} : Exp Γ t → List (List CE) �
     let b ← one b
     let (s3, c) ← exprE none c ns
     let c ← one c
-    return (s1 ++ s2 ++ s3, [{ s := s!"__builtin_fma({a.s}, {b.s}, {c.s})" }])
+    return (s1 ++ s2 ++ s3, [{ s := s!"mathri_fma({a.s}, {b.s}, {c.s})" }])
   | .neg a, ns | .neg64 a, ns => do
     let (s1, a) ← exprE none a ns
     let a ← one a

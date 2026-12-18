@@ -6,7 +6,7 @@ MATHRI_HIDDEN __attribute__((noinline, cold)) double mathri_hypot_cr_slow(double
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[3] = {0x1p-600, 0x1p-101, 0x1p600};
   const double *k_f64 = k_f64_tab;
-  __asm__("" : "+r"(k_f64));
+  MATHRI_OPAQUE(k_f64);
   const double kd0 = k_f64[0];
   const double kd1 = k_f64[1];
   const double kd2 = k_f64[2];
@@ -37,9 +37,9 @@ MATHRI_HIDDEN __attribute__((noinline, cold)) double mathri_hypot_cr_slow(double
             const double v12 = v10 * v10;
             const double v13 = v11 * v11;
             const double v14 = v12 + v13;
-            const double v15 = v13 - (v14 - v12) + (__builtin_fma(v10, v10, -v12) + __builtin_fma(v11, v11, -v13));
+            const double v15 = v13 - (v14 - v12) + (mathri_fma(v10, v10, -v12) + mathri_fma(v11, v11, -v13));
             const double v16 = mathri_sqrt(v14);
-            const double v17 = (v15 - __builtin_fma(v16, v16, -v14)) / (v16 + v16);
+            const double v17 = (v15 - mathri_fma(v16, v16, -v14)) / (v16 + v16);
             const double v18 = v16 * kd1;
             const double v19 = v16 + (v17 - v18);
             const double v20 = v16 + (v17 + v18);
@@ -61,9 +61,9 @@ MATHRI_HIDDEN __attribute__((noinline, cold)) double mathri_hypot_cr_slow(double
                 const double v25 = v23 * v23;
                 const double v26 = v24 * v24;
                 const double v27 = v25 + v26;
-                const double v28 = v26 - (v27 - v25) + (__builtin_fma(v23, v23, -v25) + __builtin_fma(v24, v24, -v26));
+                const double v28 = v26 - (v27 - v25) + (mathri_fma(v23, v23, -v25) + mathri_fma(v24, v24, -v26));
                 const double v29 = mathri_sqrt(v27);
-                const double v30 = (v28 - __builtin_fma(v29, v29, -v27)) / (v29 + v29);
+                const double v30 = (v28 - mathri_fma(v29, v29, -v27)) / (v29 + v29);
                 const double v31 = v29 * kd1;
                 const double v32 = v29 + (v30 - v31);
                 const double v33 = v29 + (v30 + v31);
@@ -83,9 +83,9 @@ MATHRI_HIDDEN __attribute__((noinline, cold)) double mathri_hypot_cr_slow(double
               const double v37 = v6 * v6;
               const double v38 = v7 * v7;
               const double v39 = v37 + v38;
-              const double v40 = v38 - (v39 - v37) + (__builtin_fma(v6, v6, -v37) + __builtin_fma(v7, v7, -v38));
+              const double v40 = v38 - (v39 - v37) + (mathri_fma(v6, v6, -v37) + mathri_fma(v7, v7, -v38));
               const double v41 = mathri_sqrt(v39);
-              const double v42 = (v40 - __builtin_fma(v41, v41, -v39)) / (v41 + v41);
+              const double v42 = (v40 - mathri_fma(v41, v41, -v39)) / (v41 + v41);
               const double v43 = v41 * kd1;
               const double v44 = v41 + (v42 - v43);
               const double v45 = v41 + (v42 + v43);

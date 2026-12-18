@@ -48,6 +48,126 @@
 #pragma STDC FP_CONTRACT OFF
 #endif
 
+/* The compiler and the target. Every __asm__ statement and every __builtin_ function of the C, here
+   and in the generated files, is behind a macro of this section: a port to another compiler or
+   target replaces this section and nothing else. As written: GCC or Clang, and inline asm on
+   AArch64 and x86. */
+#ifndef __has_builtin
+#define __has_builtin(x) 0
+#endif
+
+/* The builtins, by the name of the builtin (mathri_X for __builtin_X). */
+#define mathri_fma(a, b, c) __builtin_fma(a, b, c)
+#define mathri_fmaf(a, b, c) __builtin_fmaf(a, b, c)
+#define mathri_fabs(a) __builtin_fabs(a)
+#define mathri_fabsf(a) __builtin_fabsf(a)
+#define mathri_isinf(a) __builtin_isinf(a)
+#define mathri_isnan(a) __builtin_isnan(a)
+#define mathri_isless(a, b) __builtin_isless(a, b)
+#define mathri_signbit(a) __builtin_signbit(a)
+#define mathri_inf() __builtin_inf()
+#define mathri_inff() __builtin_inff()
+#define mathri_memcpy(d, s, n) __builtin_memcpy(d, s, n)
+#define mathri_memset(d, c, n) __builtin_memset(d, c, n)
+#define mathri_expect(e, v) __builtin_expect(e, v)
+/* Those of the vector layer (generated); MATHRI_HAS_X tells whether the compiler has one that not
+   every supported compiler has, and the layer falls back on per-lane code without it. */
+#define mathri_convertvector(a, T) __builtin_convertvector(a, T)
+#define mathri_shufflevector(...) __builtin_shufflevector(__VA_ARGS__)
+#define mathri_elementwise_fma(a, b, c) __builtin_elementwise_fma(a, b, c)
+#define mathri_elementwise_sqrt(a) __builtin_elementwise_sqrt(a)
+#define mathri_reduce_or(a) __builtin_reduce_or(a)
+#if __has_builtin(__builtin_shufflevector)
+#define MATHRI_HAS_SHUFFLEVECTOR 1
+#else
+#define MATHRI_HAS_SHUFFLEVECTOR 0
+#endif
+#if __has_builtin(__builtin_elementwise_fma)
+#define MATHRI_HAS_ELEMENTWISE_FMA 1
+#else
+#define MATHRI_HAS_ELEMENTWISE_FMA 0
+#endif
+#if __has_builtin(__builtin_elementwise_sqrt)
+#define MATHRI_HAS_ELEMENTWISE_SQRT 1
+#else
+#define MATHRI_HAS_ELEMENTWISE_SQRT 0
+#endif
+#if __has_builtin(__builtin_reduce_or)
+#define MATHRI_HAS_REDUCE_OR 1
+#else
+#define MATHRI_HAS_REDUCE_OR 0
+#endif
+
+/* Optimization barriers, no instruction. MATHRI_OPAQUE(v): v (a pointer or an integer) in a
+   general register, of a value the compiler no longer knows (the constant pools' pointers).
+   MATHRI_SPILL(v): v in memory, read and written there, so that no computation of v moves across
+   (the cold paths of the rounding-mode guard). Where the target has a register class for floating
+   point (MATHRI_FP_REG), MATHRI_OPAQUE_FP(v) does the same as MATHRI_OPAQUE in it, and
+   MATHRI_KEEP_FP(v) uses v, so that its computation is not removed. */
+#define MATHRI_OPAQUE(v) __asm__("" : "+r"(v))
+#define MATHRI_SPILL(v) __asm__ volatile("" : "+m"(v))
+#if defined(__x86_64__) || (defined(__i386__) && defined(__SSE2__))
+#define MATHRI_FP_REG "x"
+#elif defined(__aarch64__)
+#define MATHRI_FP_REG "w"
+#endif
+#ifdef MATHRI_FP_REG
+#define MATHRI_OPAQUE_FP(v) __asm__("" : "+" MATHRI_FP_REG(v))
+#define MATHRI_KEEP_FP(v) __asm__ volatile("" : : MATHRI_FP_REG(v))
+#endif
+
+/* The floating-point control and status registers, and single instructions. AArch64: FPCR and FPSR
+   (64-bit lvalues and values). x86: MXCSR (a 32-bit lvalue: the instructions go through memory),
+   and MATHRI_ADDPS(a, b), a += b on 4 floats by one instruction the compiler cannot fold or move
+   (VEX-encoded with AVX: a legacy SSE instruction among AVX ones, with the upper halves of the
+   registers dirty, pays a state transition on older Intel cores and a false dependency on the old
+   upper bits on Skylake and later). */
+#if defined(__aarch64__)
+#define MATHRI_FPCR_GET(c) __asm__ volatile("mrs %0, fpcr" : "=r"(c))
+#define MATHRI_FPCR_SET(c) __asm__ volatile("msr fpcr, %0" : : "r"(c) : "memory")
+#define MATHRI_FPSR_GET(s) __asm__ volatile("mrs %0, fpsr" : "=r"(s))
+#define MATHRI_FPSR_SET(s) __asm__ volatile("msr fpsr, %0" : : "r"(s) : "memory")
+#elif defined(__x86_64__) || defined(__i386__)
+#define MATHRI_MXCSR_GET(c) __asm__ volatile("stmxcsr %0" : "=m"(c))
+#define MATHRI_MXCSR_SET(c) __asm__ volatile("ldmxcsr %0" : : "m"(c) : "memory")
+#if defined(__AVX__)
+#define MATHRI_ADDPS(a, b) __asm__ volatile("vaddps %1, %0, %0" : "+x"(a) : "x"(b))
+#else
+#define MATHRI_ADDPS(a, b) __asm__ volatile("addps %1, %0" : "+x"(a) : "x"(b))
+#endif
+#endif
+
+/* The square root, IEEE 754 squareRoot: one instruction, never a call of the library's sqrt, which
+   __builtin_sqrt keeps for negative inputs unless errno is off. */
+#if defined(__NO_MATH_ERRNO__)
+#define mathri_sqrtf(a) __builtin_sqrtf(a)
+#define mathri_sqrt(a) __builtin_sqrt(a)
+#elif defined(__SSE2__) || defined(__x86_64__)
+#include <emmintrin.h>
+static inline __attribute__((always_inline)) float mathri_sqrtf(float a) {
+  return _mm_cvtss_f32(_mm_sqrt_ss(_mm_set_ss(a)));
+}
+static inline __attribute__((always_inline)) double mathri_sqrt(double a) {
+  const __m128d v = _mm_set_sd(a);
+  return _mm_cvtsd_f64(_mm_sqrt_sd(v, v));
+}
+#elif defined(__aarch64__)
+static inline __attribute__((always_inline)) float mathri_sqrtf(float a) {
+  float r;
+  __asm__("fsqrt %s0, %s1" : "=w"(r) : "w"(a));
+  return r;
+}
+static inline __attribute__((always_inline)) double mathri_sqrt(double a) {
+  double r;
+  __asm__("fsqrt %d0, %d1" : "=w"(r) : "w"(a));
+  return r;
+}
+#else
+/* Elsewhere the builtin, which may call the library's sqrt unless errno is off. */
+#define mathri_sqrtf(a) __builtin_sqrtf(a)
+#define mathri_sqrt(a) __builtin_sqrt(a)
+#endif
+
 /* The rounding-mode guard: the proofs hold in round-to-nearest, so with MATHRI_RM_GUARD (the
    default) every function checks the mode on entry and, in any other, sets round-to-nearest, calls
    itself again and restores the mode (on x86 the rounding bits only, keeping the flags raised
@@ -60,27 +180,27 @@
 typedef uint64_t mathri_rm_t;
 static inline __attribute__((always_inline)) mathri_rm_t mathri_rm_get(void) {
   uint64_t c;
-  __asm__ volatile("mrs %0, fpcr" : "=r"(c));
+  MATHRI_FPCR_GET(c);
   return c;
 }
 #define MATHRI_RM_NOT_RN() ((mathri_rm_get() & (UINT64_C(3) << 22)) != 0)
 static inline mathri_rm_t mathri_rm_set_rn(void) {
   uint64_t c = mathri_rm_get();
-  __asm__ volatile("msr fpcr, %0" : : "r"(c & ~(UINT64_C(3) << 22)) : "memory");
+  MATHRI_FPCR_SET(c & ~(UINT64_C(3) << 22));
   return c;
 }
 static inline void mathri_rm_restore(mathri_rm_t c) {
-  __asm__ volatile("msr fpcr, %0" : : "r"(c) : "memory");
+  MATHRI_FPCR_SET(c);
 }
 /* The exception flags (FPSR). */
 typedef uint64_t mathri_fl_t;
 static inline mathri_fl_t mathri_fl_get(void) {
   uint64_t s;
-  __asm__ volatile("mrs %0, fpsr" : "=r"(s));
+  MATHRI_FPSR_GET(s);
   return s;
 }
 static inline void mathri_fl_set(mathri_fl_t s) {
-  __asm__ volatile("msr fpsr, %0" : : "r"(s) : "memory");
+  MATHRI_FPSR_SET(s);
 }
 /* The directed mode of a saved FPCR: 1 down, 2 up, 3 toward zero (RMode 2, 1, 3). */
 static inline int mathri_rm_dir(mathri_rm_t c) {
@@ -90,43 +210,36 @@ static inline int mathri_rm_dir(mathri_rm_t c) {
 #elif defined(__x86_64__) || defined(__i386__)
 /* Reading MXCSR costs about 4.7 ns per call in throughput on Zen 5; one addition tells the mode
    instead: {1, -1} + {1.5*2^-24, -1.5*2^-24} is {1+u, -(1+u)} (u = 2^-23) in round-to-nearest
-   only (RU {1+u, -1}, RD {1, -(1+u)}, RZ {1, -1}). It raises the inexact flag. With AVX it is the
-   VEX encoding: a legacy SSE instruction among AVX ones, with the upper halves of the registers
-   dirty, pays a state transition (older Intel cores) or a merge with the old upper bits, a false
-   dependency (Skylake and later). */
+   only (RU {1+u, -1}, RD {1, -(1+u)}, RZ {1, -1}). It raises the inexact flag. */
 typedef float mathri_rm_v4f __attribute__((vector_size(16)));
 static inline __attribute__((always_inline)) int mathri_rm_not_rn(void) {
   mathri_rm_v4f a = {1.0f, -1.0f, 0.0f, 0.0f}, b = {0x1.8p-24f, -0x1.8p-24f, 0.0f, 0.0f};
   uint64_t u;
-#if defined(__AVX__)
-  __asm__ volatile("vaddps %1, %0, %0" : "+x"(a) : "x"(b));
-#else
-  __asm__ volatile("addps %1, %0" : "+x"(a) : "x"(b));
-#endif
-  __builtin_memcpy(&u, &a, 8);
+  MATHRI_ADDPS(a, b);
+  mathri_memcpy(&u, &a, 8);
   return u != UINT64_C(0xbf8000013f800001);
 }
 #define MATHRI_RM_NOT_RN() mathri_rm_not_rn()
 typedef uint32_t mathri_rm_t;
 static inline __attribute__((always_inline)) mathri_rm_t mathri_rm_get(void) {
   uint32_t c;
-  __asm__ volatile("stmxcsr %0" : "=m"(c));
+  MATHRI_MXCSR_GET(c);
   return c;
 }
 static inline mathri_rm_t mathri_rm_set_rn(void) {
   uint32_t c = mathri_rm_get(), n = c & ~0x6000u;
-  __asm__ volatile("ldmxcsr %0" : : "m"(n) : "memory");
+  MATHRI_MXCSR_SET(n);
   return c;
 }
 static inline void mathri_rm_restore(mathri_rm_t c) {
   uint32_t n = (mathri_rm_get() & ~0x6000u) | (c & 0x6000u);
-  __asm__ volatile("ldmxcsr %0" : : "m"(n) : "memory");
+  MATHRI_MXCSR_SET(n);
 }
 /* The exception flags, with the rest of MXCSR: set back in the same rounding mode. */
 typedef uint32_t mathri_fl_t;
 #define mathri_fl_get mathri_rm_get
 static inline void mathri_fl_set(mathri_fl_t s) {
-  __asm__ volatile("ldmxcsr %0" : : "m"(s) : "memory");
+  MATHRI_MXCSR_SET(s);
 }
 /* The directed mode of a saved MXCSR: 1 down, 2 up, 3 toward zero (its RC field). */
 static inline int mathri_rm_dir(mathri_rm_t c) { return (int)(c >> 13) & 3; }
@@ -168,56 +281,56 @@ static inline int mathri_rm_dir(mathri_rm_t c) { return (int)(c >> 13) & 3; }
   mathri_rm_t c = mathri_rm_set_rn(); \
   __VA_ARGS__ \
   T r = call; \
-  __asm__ volatile("" : "+m"(r)); \
+  MATHRI_SPILL(r); \
   mathri_rm_restore(c); \
   return r;
 #define MATHRI_RM_RETRY(S, T, f) S T f(T x); \
   static __attribute__((noinline, cold)) T f##__rn(T x) { \
-    MATHRI_RM_RUN(T, f(x), __asm__ volatile("" : "+m"(x));) \
+    MATHRI_RM_RUN(T, f(x), MATHRI_SPILL(x);) \
   }
 #define MATHRI_RM_RETRY2(S, T, f) S T f(T x, T y); \
   static __attribute__((noinline, cold)) T f##__rn(T x, T y) { \
-    MATHRI_RM_RUN(T, f(x, y), __asm__ volatile("" : "+m"(x)); __asm__ volatile("" : "+m"(y));) \
+    MATHRI_RM_RUN(T, f(x, y), MATHRI_SPILL(x); MATHRI_SPILL(y);) \
   }
 #define MATHRI_RM_RETRYN(S, T, f) S T f(const char *mathri_fn, T x); \
   static __attribute__((noinline, cold)) T f##__rn(const char *mathri_fn, T x) { \
-    MATHRI_RM_RUN(T, f(mathri_fn, x), __asm__ volatile("" : "+m"(x));) \
+    MATHRI_RM_RUN(T, f(mathri_fn, x), MATHRI_SPILL(x);) \
   }
 #define MATHRI_RM_RETRYN2(S, T, f) S T f(const char *mathri_fn, T x, T y); \
   static __attribute__((noinline, cold)) T f##__rn(const char *mathri_fn, T x, T y) { \
-    MATHRI_RM_RUN(T, f(mathri_fn, x, y), __asm__ volatile("" : "+m"(x)); __asm__ volatile("" : "+m"(y));) \
+    MATHRI_RM_RUN(T, f(mathri_fn, x, y), MATHRI_SPILL(x); MATHRI_SPILL(y);) \
   }
 #define MATHRI_RM_RETRYI2(S, T, I, f) S T f(T x, I n); \
   static __attribute__((noinline, cold)) T f##__rn(T x, I n) { \
-    MATHRI_RM_RUN(T, f(x, n), __asm__ volatile("" : "+m"(x)); __asm__ volatile("" : "+m"(n));) \
+    MATHRI_RM_RUN(T, f(x, n), MATHRI_SPILL(x); MATHRI_SPILL(n);) \
   }
 #define MATHRI_RM_RETRYNI2(S, T, I, f) S T f(const char *mathri_fn, T x, I n); \
   static __attribute__((noinline, cold)) T f##__rn(const char *mathri_fn, T x, I n) { \
-    MATHRI_RM_RUN(T, f(mathri_fn, x, n), __asm__ volatile("" : "+m"(x)); __asm__ volatile("" : "+m"(n));) \
+    MATHRI_RM_RUN(T, f(mathri_fn, x, n), MATHRI_SPILL(x); MATHRI_SPILL(n);) \
   }
 #define MATHRI_RM_RETRYR(S, R, T, f) S R f(T x); \
   static __attribute__((noinline, cold)) R f##__rn(T x) { \
-    MATHRI_RM_RUN(R, f(x), __asm__ volatile("" : "+m"(x));) \
+    MATHRI_RM_RUN(R, f(x), MATHRI_SPILL(x);) \
   }
 #define MATHRI_RM_RETRYR2(S, R, T, f) S R f(T x, T y); \
   static __attribute__((noinline, cold)) R f##__rn(T x, T y) { \
-    MATHRI_RM_RUN(R, f(x, y), __asm__ volatile("" : "+m"(x)); __asm__ volatile("" : "+m"(y));) \
+    MATHRI_RM_RUN(R, f(x, y), MATHRI_SPILL(x); MATHRI_SPILL(y);) \
   }
 #define MATHRI_RM_RETRYRI2(S, R, T, I, f) S R f(T x, I n); \
   static __attribute__((noinline, cold)) R f##__rn(T x, I n) { \
-    MATHRI_RM_RUN(R, f(x, n), __asm__ volatile("" : "+m"(x)); __asm__ volatile("" : "+m"(n));) \
+    MATHRI_RM_RUN(R, f(x, n), MATHRI_SPILL(x); MATHRI_SPILL(n);) \
   }
 #define MATHRI_RM_RETRYRNI2(S, R, T, I, f) S R f(const char *mathri_fn, T x, I n); \
   static __attribute__((noinline, cold)) R f##__rn(const char *mathri_fn, T x, I n) { \
-    MATHRI_RM_RUN(R, f(mathri_fn, x, n), __asm__ volatile("" : "+m"(x)); __asm__ volatile("" : "+m"(n));) \
+    MATHRI_RM_RUN(R, f(mathri_fn, x, n), MATHRI_SPILL(x); MATHRI_SPILL(n);) \
   }
 #define MATHRI_RM_DIR_RUN(g, R, args, O, ...) \
   mathri_rm_t c = mathri_rm_set_rn(); \
   __VA_ARGS__ \
   mathri_fl_t k = mathri_fl_get(); \
   R e = g args; \
-  __asm__ volatile("" : "+m"(e)); \
-  int o = __builtin_isinf(e.lo) != __builtin_isinf(e.hi) && (O); \
+  MATHRI_SPILL(e); \
+  int o = mathri_isinf(e.lo) != mathri_isinf(e.hi) && (O); \
   mathri_fl_set(k); \
   mathri_rm_restore(c); \
   int d = mathri_rm_dir(c);
@@ -225,11 +338,11 @@ static inline int mathri_rm_dir(mathri_rm_t c) { return (int)(c >> 13) & 3; }
   mathri_rm_t c = mathri_rm_set_rn(); \
   __VA_ARGS__ \
   R e = g args; \
-  __asm__ volatile("" : "+m"(e)); \
+  MATHRI_SPILL(e); \
   mathri_rm_restore(c); \
   int d = mathri_rm_dir(c);
 #define MATHRI_RM_DIR_SEL(T, nan, fin) \
-    T z = d == 2 || (d == 3 && __builtin_signbit(e.lo)) ? e.hi : e.lo; \
+    T z = d == 2 || (d == 3 && mathri_signbit(e.lo)) ? e.hi : e.lo; \
     mathri_rm_dir_flags_##T(z, e.lo, e.hi, nan, fin, o); \
     return z;
 /* Whether an argument is a NaN, whether it is finite: tests of its bits, which raise no flag (a
@@ -243,32 +356,32 @@ static inline int mathri_rm_dir(mathri_rm_t c) { return (int)(c >> 13) & 3; }
     return (T)(((I)e.hi & m) | ((I)e.lo & ~m));
 #define MATHRI_RM_DIR(S, T, f, g, R, O) S T f(T x); \
   static __attribute__((noinline, cold)) T f##__rn(T x) { \
-    MATHRI_RM_DIR_RUN(g, R, (x), O, __asm__ volatile("" : "+m"(x));) \
+    MATHRI_RM_DIR_RUN(g, R, (x), O, MATHRI_SPILL(x);) \
     MATHRI_RM_DIR_SEL(T, MATHRI_RM_DIR_NAN(T, x), MATHRI_RM_DIR_FIN(T, x)) \
   }
 #define MATHRI_RM_DIRV(S, T, I, f, g, R) S T f(T x); \
   static __attribute__((noinline, cold)) T f##__rn(T x) { \
-    MATHRI_RM_DIR_RUNV(g, R, (x), __asm__ volatile("" : "+m"(x));) \
+    MATHRI_RM_DIR_RUNV(g, R, (x), MATHRI_SPILL(x);) \
     MATHRI_RM_DIR_SELV(T, I) \
   }
 #define MATHRI_RM_DIR2(S, T, f, g, R, O) S T f(T x, T y); \
   static __attribute__((noinline, cold)) T f##__rn(T x, T y) { \
     MATHRI_RM_DIR_RUN(g, R, (x, y), O, \
-                      __asm__ volatile("" : "+m"(x)); __asm__ volatile("" : "+m"(y));) \
+                      MATHRI_SPILL(x); MATHRI_SPILL(y);) \
     MATHRI_RM_DIR_SEL(T, MATHRI_RM_DIR_NAN(T, x) || MATHRI_RM_DIR_NAN(T, y), \
                       MATHRI_RM_DIR_FIN(T, x) && MATHRI_RM_DIR_FIN(T, y)) \
   }
 #define MATHRI_RM_DIRV2(S, T, I, f, g, R) S T f(T x, T y); \
   static __attribute__((noinline, cold)) T f##__rn(T x, T y) { \
     MATHRI_RM_DIR_RUNV(g, R, (x, y), \
-                       __asm__ volatile("" : "+m"(x)); __asm__ volatile("" : "+m"(y));) \
+                       MATHRI_SPILL(x); MATHRI_SPILL(y);) \
     MATHRI_RM_DIR_SELV(T, I) \
   }
 #define MATHRI_RM_DIRN2(S, T, f, g, R, O) S T f(const char *mathri_fn, T x, T y); \
   static __attribute__((noinline, cold)) T f##__rn(const char *mathri_fn, T x, T y) { \
     (void)mathri_fn; \
     MATHRI_RM_DIR_RUN(g, R, (x, y), O, \
-                      __asm__ volatile("" : "+m"(x)); __asm__ volatile("" : "+m"(y));) \
+                      MATHRI_SPILL(x); MATHRI_SPILL(y);) \
     MATHRI_RM_DIR_SEL(T, MATHRI_RM_DIR_NAN(T, x) || MATHRI_RM_DIR_NAN(T, y), \
                       MATHRI_RM_DIR_FIN(T, x) && MATHRI_RM_DIR_FIN(T, y)) \
   }
@@ -276,37 +389,37 @@ static inline int mathri_rm_dir(mathri_rm_t c) { return (int)(c >> 13) & 3; }
   static __attribute__((noinline, cold)) T f##__rn(const char *mathri_fn, T x, T y) { \
     (void)mathri_fn; \
     MATHRI_RM_DIR_RUNV(g, R, (x, y), \
-                       __asm__ volatile("" : "+m"(x)); __asm__ volatile("" : "+m"(y));) \
+                       MATHRI_SPILL(x); MATHRI_SPILL(y);) \
     MATHRI_RM_DIR_SELV(T, I) \
   }
 #define MATHRI_RM_DIRI2(S, T, I, f, g, R, O) S T f(T x, I n); \
   static __attribute__((noinline, cold)) T f##__rn(T x, I n) { \
     MATHRI_RM_DIR_RUN(g, R, (x, n), O, \
-                      __asm__ volatile("" : "+m"(x)); __asm__ volatile("" : "+m"(n));) \
+                      MATHRI_SPILL(x); MATHRI_SPILL(n);) \
     MATHRI_RM_DIR_SEL(T, MATHRI_RM_DIR_NAN(T, x), MATHRI_RM_DIR_FIN(T, x)) \
   }
 #define MATHRI_RM_DIRVI2(S, T, I, M, f, g, R) S T f(T x, I n); \
   static __attribute__((noinline, cold)) T f##__rn(T x, I n) { \
     MATHRI_RM_DIR_RUNV(g, R, (x, n), \
-                       __asm__ volatile("" : "+m"(x)); __asm__ volatile("" : "+m"(n));) \
+                       MATHRI_SPILL(x); MATHRI_SPILL(n);) \
     MATHRI_RM_DIR_SELV(T, M) \
   }
 #define MATHRI_RM_DIRNI2(S, T, I, f, g, R, O) S T f(const char *mathri_fn, T x, I n); \
   static __attribute__((noinline, cold)) T f##__rn(const char *mathri_fn, T x, I n) { \
     (void)mathri_fn; \
     MATHRI_RM_DIR_RUN(g, R, (x, n), O, \
-                      __asm__ volatile("" : "+m"(x)); __asm__ volatile("" : "+m"(n));) \
+                      MATHRI_SPILL(x); MATHRI_SPILL(n);) \
     MATHRI_RM_DIR_SEL(T, MATHRI_RM_DIR_NAN(T, x), MATHRI_RM_DIR_FIN(T, x)) \
   }
 #define MATHRI_RM_DIRVNI2(S, T, I, M, f, g, R) S T f(const char *mathri_fn, T x, I n); \
   static __attribute__((noinline, cold)) T f##__rn(const char *mathri_fn, T x, I n) { \
     (void)mathri_fn; \
     MATHRI_RM_DIR_RUNV(g, R, (x, n), \
-                       __asm__ volatile("" : "+m"(x)); __asm__ volatile("" : "+m"(n));) \
+                       MATHRI_SPILL(x); MATHRI_SPILL(n);) \
     MATHRI_RM_DIR_SELV(T, M) \
   }
-#define MATHRI_RM_ENTRY(f, ...) if (__builtin_expect(MATHRI_RM_NOT_RN(), 0)) return f##__rn(__VA_ARGS__)
-#define MATHRI_RM_ALT(g, ...) if (__builtin_expect(MATHRI_RM_NOT_RN(), 0)) return g(__VA_ARGS__)
+#define MATHRI_RM_ENTRY(f, ...) if (mathri_expect(MATHRI_RM_NOT_RN(), 0)) return f##__rn(__VA_ARGS__)
+#define MATHRI_RM_ALT(g, ...) if (mathri_expect(MATHRI_RM_NOT_RN(), 0)) return g(__VA_ARGS__)
 #else
 #define MATHRI_RM_RETRY(S, T, f)
 #define MATHRI_RM_RETRY2(S, T, f)
@@ -370,10 +483,8 @@ static inline double mathri_double(uint64_t u) {
 /* The identity, opaque to the optimizer (IR `opq64`): keeps the compiler from packing independent
    scalar lines into vectors (SLP), whose lane moves cost latency. */
 static inline __attribute__((always_inline)) double mathri_opq64(double a) {
-#if defined(__aarch64__)
-  __asm__("" : "+w"(a));
-#elif defined(__x86_64__)
-  __asm__("" : "+x"(a));
+#ifdef MATHRI_OPAQUE_FP
+  MATHRI_OPAQUE_FP(a);
 #endif
   return a;
 }
@@ -387,18 +498,13 @@ static inline __attribute__((always_inline)) double mathri_opq64(double a) {
    largest subnormal, whose product rounds to the least normal.) An
    empty asm makes a opaque, so that the compiler does not fold the operation on a constant, and
    another takes its result, so that it is not removed: one instruction, with no memory access
-   (elsewhere, volatile accesses). */
-#if defined(__x86_64__) || (defined(__i386__) && defined(__SSE2__))
-#define MATHRI_FLAG_REG "x"
-#elif defined(__aarch64__)
-#define MATHRI_FLAG_REG "w"
-#endif
-#ifdef MATHRI_FLAG_REG
+   (MATHRI_OPAQUE_FP, MATHRI_KEEP_FP; elsewhere, volatile accesses). */
+#ifdef MATHRI_FP_REG
 #define MATHRI_FLAG(name, T, op) \
   static inline __attribute__((always_inline, unused)) void name(T b) { \
-    __asm__("" : "+" MATHRI_FLAG_REG(b)); \
+    MATHRI_OPAQUE_FP(b); \
     const T v = op; \
-    __asm__ volatile("" : : MATHRI_FLAG_REG(v)); \
+    MATHRI_KEEP_FP(v); \
   }
 #else
 #define MATHRI_FLAG(name, T, op) \
@@ -408,11 +514,11 @@ static inline __attribute__((always_inline)) double mathri_opq64(double a) {
     v = op; \
   }
 #endif
-MATHRI_FLAG(mathri_flag_invalid_f, float, (b - b) * __builtin_inff())
+MATHRI_FLAG(mathri_flag_invalid_f, float, (b - b) * mathri_inff())
 MATHRI_FLAG(mathri_flag_divbyzero_f, float, 1.0f / b)
 MATHRI_FLAG(mathri_flag_overflow_f, float, b * b)
 MATHRI_FLAG(mathri_flag_underflow_f, float, b * 0x1.fffffep-1f)
-MATHRI_FLAG(mathri_flag_invalid_d, double, (b - b) * __builtin_inf())
+MATHRI_FLAG(mathri_flag_invalid_d, double, (b - b) * mathri_inf())
 MATHRI_FLAG(mathri_flag_divbyzero_d, double, 1.0 / b)
 MATHRI_FLAG(mathri_flag_overflow_d, double, b * b)
 MATHRI_FLAG(mathri_flag_underflow_d, double, b * 0x1.fffffffffffffp-1)
@@ -420,22 +526,22 @@ MATHRI_FLAG(mathri_flag_inexact_f, float, b + 0x1p-100f)
 MATHRI_FLAG(mathri_flag_inexact_d, double, b + 0x1p-1000)
 static inline __attribute__((unused)) int mathri_rm_dir_nan_float(float a) {
   uint32_t u;
-  __builtin_memcpy(&u, &a, 4);
+  mathri_memcpy(&u, &a, 4);
   return (u & 0x7fffffffu) > 0x7f800000u;
 }
 static inline __attribute__((unused)) int mathri_rm_dir_fin_float(float a) {
   uint32_t u;
-  __builtin_memcpy(&u, &a, 4);
+  mathri_memcpy(&u, &a, 4);
   return (u & 0x7fffffffu) < 0x7f800000u;
 }
 static inline __attribute__((unused)) int mathri_rm_dir_nan_double(double a) {
   uint64_t u;
-  __builtin_memcpy(&u, &a, 8);
+  mathri_memcpy(&u, &a, 8);
   return (u & UINT64_C(0x7fffffffffffffff)) > UINT64_C(0x7ff0000000000000);
 }
 static inline __attribute__((unused)) int mathri_rm_dir_fin_double(double a) {
   uint64_t u;
-  __builtin_memcpy(&u, &a, 8);
+  mathri_memcpy(&u, &a, 8);
   return (u & UINT64_C(0x7fffffffffffffff)) < UINT64_C(0x7ff0000000000000);
 }
 /* The flags of a result y rounded in a directed mode from the ends [lo, hi] of the strict interval
@@ -452,55 +558,25 @@ static inline __attribute__((unused)) int mathri_rm_dir_fin_double(double a) {
 static inline __attribute__((unused)) void mathri_rm_dir_flags_float(float y, float lo, float hi,
                                                                       int nan, int fin, int o) {
   if (lo == hi) {
-    if (fin && __builtin_isinf(lo)) mathri_flag_divbyzero_f(0.0f);
-  } else if (__builtin_isnan(lo)) {
+    if (fin && mathri_isinf(lo)) mathri_flag_divbyzero_f(0.0f);
+  } else if (mathri_isnan(lo)) {
     if (!nan) mathri_flag_invalid_f(0.0f);
-  } else if (o || __builtin_isinf(y)) mathri_flag_overflow_f(0x1.fffffep127f);
-  else if (__builtin_isless(__builtin_fabsf(lo), 0x1p-126f) ||
-           __builtin_isless(__builtin_fabsf(hi), 0x1p-126f)) mathri_flag_underflow_f(0x1p-149f);
+  } else if (o || mathri_isinf(y)) mathri_flag_overflow_f(0x1.fffffep127f);
+  else if (mathri_isless(mathri_fabsf(lo), 0x1p-126f) ||
+           mathri_isless(mathri_fabsf(hi), 0x1p-126f)) mathri_flag_underflow_f(0x1p-149f);
   else mathri_flag_inexact_f(1.0f);
 }
 static inline __attribute__((unused)) void mathri_rm_dir_flags_double(double y, double lo, double hi,
                                                                        int nan, int fin, int o) {
   if (lo == hi) {
-    if (fin && __builtin_isinf(lo)) mathri_flag_divbyzero_d(0.0);
-  } else if (__builtin_isnan(lo)) {
+    if (fin && mathri_isinf(lo)) mathri_flag_divbyzero_d(0.0);
+  } else if (mathri_isnan(lo)) {
     if (!nan) mathri_flag_invalid_d(0.0);
-  } else if (o || __builtin_isinf(y)) mathri_flag_overflow_d(0x1.fffffffffffffp1023);
-  else if (__builtin_isless(__builtin_fabs(lo), 0x1p-1022) ||
-           __builtin_isless(__builtin_fabs(hi), 0x1p-1022)) mathri_flag_underflow_d(0x1p-1074);
+  } else if (o || mathri_isinf(y)) mathri_flag_overflow_d(0x1.fffffffffffffp1023);
+  else if (mathri_isless(mathri_fabs(lo), 0x1p-1022) ||
+           mathri_isless(mathri_fabs(hi), 0x1p-1022)) mathri_flag_underflow_d(0x1p-1074);
   else mathri_flag_inexact_d(1.0);
 }
 
-/* The square root, IEEE 754 squareRoot: one instruction, never a call of the library's sqrt, which
-   __builtin_sqrt keeps for negative inputs unless errno is off. */
-#if defined(__NO_MATH_ERRNO__)
-#define mathri_sqrtf(a) __builtin_sqrtf(a)
-#define mathri_sqrt(a) __builtin_sqrt(a)
-#elif defined(__SSE2__) || defined(__x86_64__)
-#include <emmintrin.h>
-static inline __attribute__((always_inline)) float mathri_sqrtf(float a) {
-  return _mm_cvtss_f32(_mm_sqrt_ss(_mm_set_ss(a)));
-}
-static inline __attribute__((always_inline)) double mathri_sqrt(double a) {
-  const __m128d v = _mm_set_sd(a);
-  return _mm_cvtsd_f64(_mm_sqrt_sd(v, v));
-}
-#elif defined(__aarch64__)
-static inline __attribute__((always_inline)) float mathri_sqrtf(float a) {
-  float r;
-  __asm__("fsqrt %s0, %s1" : "=w"(r) : "w"(a));
-  return r;
-}
-static inline __attribute__((always_inline)) double mathri_sqrt(double a) {
-  double r;
-  __asm__("fsqrt %d0, %d1" : "=w"(r) : "w"(a));
-  return r;
-}
-#else
-/* Elsewhere the builtin, which may call the library's sqrt unless errno is off. */
-#define mathri_sqrtf(a) __builtin_sqrtf(a)
-#define mathri_sqrt(a) __builtin_sqrt(a)
-#endif
 
 #endif

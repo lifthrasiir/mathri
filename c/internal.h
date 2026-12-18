@@ -6,9 +6,6 @@
 #include "tables.h"
 #include "prelude.h"
 
-#ifndef __has_builtin
-#define __has_builtin(x) 0
-#endif
 #ifndef MATHRI_VEC128
 #error "mathri: the library needs GNU C vector extensions (GCC or Clang)"
 #endif
@@ -33,10 +30,10 @@
 #include <arm_neon.h>
 #define MATHRI_NEON_FMA 1
 #endif
-#if __has_builtin(__builtin_elementwise_fma) && !defined(MATHRI_VEC_NO_BUILTINS) && !defined(MATHRI_VEC_FALLBACK)
+#if MATHRI_HAS_ELEMENTWISE_FMA && !defined(MATHRI_VEC_NO_BUILTINS) && !defined(MATHRI_VEC_FALLBACK)
 #define MATHRI_BUILTIN_FMA 1
 #endif
-#if __has_builtin(__builtin_reduce_or) && !defined(MATHRI_VEC_NO_BUILTINS) && !defined(MATHRI_VEC_FALLBACK)
+#if MATHRI_HAS_REDUCE_OR && !defined(MATHRI_VEC_NO_BUILTINS) && !defined(MATHRI_VEC_FALLBACK)
 #define MATHRI_BUILTIN_REDUCE 1
 #endif
 #define MV_INLINE static inline __attribute__((unused, always_inline))
@@ -296,8 +293,8 @@ MV_INLINE mv_f32x2 mv_neg_f32x2(mv_f32x2 a) { return mr_neg_f32_16(a); }
 MV_INLINE mv_f32x2 mv_sqrt_f32x2(mv_f32x2 a) { return mr_sqrt_f32_16(a); }
 MV_INLINE mv_f32x2 mv_abs_f32x2(mv_f32x2 a) { return mr_abs_f32_16(a); }
 MV_INLINE mv_f32x2 mv_zero_f32x2(void) { return (mv_f32x2)MV_K_f32x2(0); }
-MV_INLINE void mv_store_f32x2(void *p, mv_f32x2 a) { __builtin_memcpy(p, &a, 8); }
-MV_INLINE mv_f32x2 mv_load_f32x2(const void *p) { mv_f32x2 a = (mv_f32x2)MV_K_f32x2(0); __builtin_memcpy(&a, p, 8); return a; }
+MV_INLINE void mv_store_f32x2(void *p, mv_f32x2 a) { mathri_memcpy(p, &a, 8); }
+MV_INLINE mv_f32x2 mv_load_f32x2(const void *p) { mv_f32x2 a = (mv_f32x2)MV_K_f32x2(0); mathri_memcpy(&a, p, 8); return a; }
 MV_INLINE mv_f64x2 mv_add_f64x2(mv_f64x2 a, mv_f64x2 b) { return mr_add_f64_16(a, b); }
 MV_INLINE mv_f64x2 mv_sub_f64x2(mv_f64x2 a, mv_f64x2 b) { return mr_sub_f64_16(a, b); }
 MV_INLINE mv_f64x2 mv_mul_f64x2(mv_f64x2 a, mv_f64x2 b) { return mr_mul_f64_16(a, b); }
@@ -306,8 +303,8 @@ MV_INLINE mv_f64x2 mv_fma_f64x2(mv_f64x2 a, mv_f64x2 b, mv_f64x2 c) { return mr_
 MV_INLINE mv_f64x2 mv_neg_f64x2(mv_f64x2 a) { return mr_neg_f64_16(a); }
 MV_INLINE mv_f64x2 mv_sqrt_f64x2(mv_f64x2 a) { return mr_sqrt_f64_16(a); }
 MV_INLINE mv_f64x2 mv_zero_f64x2(void) { return (mv_f64x2)MV_K_f64x2(0); }
-MV_INLINE void mv_store_f64x2(void *p, mv_f64x2 a) { __builtin_memcpy(p, &a, 16); }
-MV_INLINE mv_f64x2 mv_load_f64x2(const void *p) { mv_f64x2 a = (mv_f64x2)MV_K_f64x2(0); __builtin_memcpy(&a, p, 16); return a; }
+MV_INLINE void mv_store_f64x2(void *p, mv_f64x2 a) { mathri_memcpy(p, &a, 16); }
+MV_INLINE mv_f64x2 mv_load_f64x2(const void *p) { mv_f64x2 a = (mv_f64x2)MV_K_f64x2(0); mathri_memcpy(&a, p, 16); return a; }
 MV_INLINE mv_u32x2 mv_add_u32x2(mv_u32x2 a, mv_u32x2 b) { return mr_add_u32_16(a, b); }
 MV_INLINE mv_u32x2 mv_sub_u32x2(mv_u32x2 a, mv_u32x2 b) { return mr_sub_u32_16(a, b); }
 MV_INLINE mv_u32x2 mv_mul_u32x2(mv_u32x2 a, mv_u32x2 b) { return mr_mul_u32_16(a, b); }
@@ -319,8 +316,8 @@ MV_INLINE mv_u32x2 mv_shrv_u32x2(mv_u32x2 a, mv_u32x2 b) { return mr_shrv_u32_16
 #define mv_shl_u32x2(a, k) mr_shl_u32_16(a, k)
 #define mv_shr_u32x2(a, k) mr_shr_u32_16(a, k)
 MV_INLINE mv_u32x2 mv_zero_u32x2(void) { return (mv_u32x2)MV_K_u32x2(0); }
-MV_INLINE void mv_store_u32x2(void *p, mv_u32x2 a) { __builtin_memcpy(p, &a, 8); }
-MV_INLINE mv_u32x2 mv_load_u32x2(const void *p) { mv_u32x2 a = (mv_u32x2)MV_K_u32x2(0); __builtin_memcpy(&a, p, 8); return a; }
+MV_INLINE void mv_store_u32x2(void *p, mv_u32x2 a) { mathri_memcpy(p, &a, 8); }
+MV_INLINE mv_u32x2 mv_load_u32x2(const void *p) { mv_u32x2 a = (mv_u32x2)MV_K_u32x2(0); mathri_memcpy(&a, p, 8); return a; }
 MV_INLINE mv_u64x2 mv_add_u64x2(mv_u64x2 a, mv_u64x2 b) { return mr_add_u64_16(a, b); }
 MV_INLINE mv_u64x2 mv_sub_u64x2(mv_u64x2 a, mv_u64x2 b) { return mr_sub_u64_16(a, b); }
 MV_INLINE mv_u64x2 mv_mul_u64x2(mv_u64x2 a, mv_u64x2 b) { return mr_mul_u64_16(a, b); }
@@ -334,8 +331,8 @@ MV_INLINE mv_u64x2 mv_mulh_u64x2(mv_u64x2 a, mv_u64x2 b) { return mr_mulh_u64_16
 #define mv_shl_u64x2(a, k) mr_shl_u64_16(a, k)
 #define mv_shr_u64x2(a, k) mr_shr_u64_16(a, k)
 MV_INLINE mv_u64x2 mv_zero_u64x2(void) { return (mv_u64x2)MV_K_u64x2(0); }
-MV_INLINE void mv_store_u64x2(void *p, mv_u64x2 a) { __builtin_memcpy(p, &a, 16); }
-MV_INLINE mv_u64x2 mv_load_u64x2(const void *p) { mv_u64x2 a = (mv_u64x2)MV_K_u64x2(0); __builtin_memcpy(&a, p, 16); return a; }
+MV_INLINE void mv_store_u64x2(void *p, mv_u64x2 a) { mathri_memcpy(p, &a, 16); }
+MV_INLINE mv_u64x2 mv_load_u64x2(const void *p) { mv_u64x2 a = (mv_u64x2)MV_K_u64x2(0); mathri_memcpy(&a, p, 16); return a; }
 MV_INLINE mv_u32x2 mv_bits_f32x2(mv_f32x2 a) { return (mr_u32_16)a; }
 MV_INLINE mv_f32x2 mv_ofbits_u32x2(mv_u32x2 a) { return (mr_f32_16)a; }
 MV_INLINE mv_u64x2 mv_bits_f64x2(mv_f64x2 a) { return (mr_u64_16)a; }
@@ -392,11 +389,11 @@ MV_INLINE mv_mdx2 mv_widen_mx2(mv_mx2 a) { return a; }
 MV_INLINE void mv_store_mdx2(int32_t *p, mv_mdx2 a) { mv_store_mx2(p, a); }
 MV_INLINE mv_f64x2 mv_seld_f64x2(mv_mdx2 k, mv_f64x2 a, mv_f64x2 b) { return mv_sel_f64x2(k, a, b); }
 MV_INLINE mv_u64x2 mv_seld_u64x2(mv_mdx2 k, mv_u64x2 a, mv_u64x2 b) { return mv_sel_u64x2(k, a, b); }
-MV_INLINE mv_f32x2 mv_in_f32x2(mathri_f32x2 a) { mv_f32x2 r; __builtin_memcpy(&r, &a, sizeof r); return r; }
-MV_INLINE mathri_f32x2 mv_out_f32x2(mv_f32x2 a) { mathri_f32x2 r; __builtin_memcpy(&r, &a, sizeof r); return r; }
+MV_INLINE mv_f32x2 mv_in_f32x2(mathri_f32x2 a) { mv_f32x2 r; mathri_memcpy(&r, &a, sizeof r); return r; }
+MV_INLINE mathri_f32x2 mv_out_f32x2(mv_f32x2 a) { mathri_f32x2 r; mathri_memcpy(&r, &a, sizeof r); return r; }
 MV_INLINE mv_f64x2 mv_in_f64x2(mathri_f64x2 a) { return (mv_f64x2)a; }
 MV_INLINE mathri_f64x2 mv_out_f64x2(mv_f64x2 a) { return (mathri_f64x2)a; }
-MV_INLINE mv_u64x2 mv_in_i64x2(mathri_i64x2 a) { mv_u64x2 r; __builtin_memset(&r, 0, sizeof r); __builtin_memcpy(&r, &a, sizeof a); return r; }
+MV_INLINE mv_u64x2 mv_in_i64x2(mathri_i64x2 a) { mv_u64x2 r; mathri_memset(&r, 0, sizeof r); mathri_memcpy(&r, &a, sizeof a); return r; }
 typedef mr_f32_16 mv_f32x4;
 #define MV_K_f32x4(x) {x, x, x, x}
 typedef mr_f64_32 mv_f64x4;
@@ -415,8 +412,8 @@ MV_INLINE mv_f32x4 mv_neg_f32x4(mv_f32x4 a) { return mr_neg_f32_16(a); }
 MV_INLINE mv_f32x4 mv_sqrt_f32x4(mv_f32x4 a) { return mr_sqrt_f32_16(a); }
 MV_INLINE mv_f32x4 mv_abs_f32x4(mv_f32x4 a) { return mr_abs_f32_16(a); }
 MV_INLINE mv_f32x4 mv_zero_f32x4(void) { return (mv_f32x4)MV_K_f32x4(0); }
-MV_INLINE void mv_store_f32x4(void *p, mv_f32x4 a) { __builtin_memcpy(p, &a, 16); }
-MV_INLINE mv_f32x4 mv_load_f32x4(const void *p) { mv_f32x4 a = (mv_f32x4)MV_K_f32x4(0); __builtin_memcpy(&a, p, 16); return a; }
+MV_INLINE void mv_store_f32x4(void *p, mv_f32x4 a) { mathri_memcpy(p, &a, 16); }
+MV_INLINE mv_f32x4 mv_load_f32x4(const void *p) { mv_f32x4 a = (mv_f32x4)MV_K_f32x4(0); mathri_memcpy(&a, p, 16); return a; }
 MV_INLINE mv_f64x4 mv_add_f64x4(mv_f64x4 a, mv_f64x4 b) { return mr_add_f64_32(a, b); }
 MV_INLINE mv_f64x4 mv_sub_f64x4(mv_f64x4 a, mv_f64x4 b) { return mr_sub_f64_32(a, b); }
 MV_INLINE mv_f64x4 mv_mul_f64x4(mv_f64x4 a, mv_f64x4 b) { return mr_mul_f64_32(a, b); }
@@ -425,8 +422,8 @@ MV_INLINE mv_f64x4 mv_fma_f64x4(mv_f64x4 a, mv_f64x4 b, mv_f64x4 c) { return mr_
 MV_INLINE mv_f64x4 mv_neg_f64x4(mv_f64x4 a) { return mr_neg_f64_32(a); }
 MV_INLINE mv_f64x4 mv_sqrt_f64x4(mv_f64x4 a) { return mr_sqrt_f64_32(a); }
 MV_INLINE mv_f64x4 mv_zero_f64x4(void) { return (mv_f64x4)MV_K_f64x4(0); }
-MV_INLINE void mv_store_f64x4(void *p, mv_f64x4 a) { __builtin_memcpy(p, &a, 32); }
-MV_INLINE mv_f64x4 mv_load_f64x4(const void *p) { mv_f64x4 a = (mv_f64x4)MV_K_f64x4(0); __builtin_memcpy(&a, p, 32); return a; }
+MV_INLINE void mv_store_f64x4(void *p, mv_f64x4 a) { mathri_memcpy(p, &a, 32); }
+MV_INLINE mv_f64x4 mv_load_f64x4(const void *p) { mv_f64x4 a = (mv_f64x4)MV_K_f64x4(0); mathri_memcpy(&a, p, 32); return a; }
 MV_INLINE mv_u32x4 mv_add_u32x4(mv_u32x4 a, mv_u32x4 b) { return mr_add_u32_16(a, b); }
 MV_INLINE mv_u32x4 mv_sub_u32x4(mv_u32x4 a, mv_u32x4 b) { return mr_sub_u32_16(a, b); }
 MV_INLINE mv_u32x4 mv_mul_u32x4(mv_u32x4 a, mv_u32x4 b) { return mr_mul_u32_16(a, b); }
@@ -438,8 +435,8 @@ MV_INLINE mv_u32x4 mv_shrv_u32x4(mv_u32x4 a, mv_u32x4 b) { return mr_shrv_u32_16
 #define mv_shl_u32x4(a, k) mr_shl_u32_16(a, k)
 #define mv_shr_u32x4(a, k) mr_shr_u32_16(a, k)
 MV_INLINE mv_u32x4 mv_zero_u32x4(void) { return (mv_u32x4)MV_K_u32x4(0); }
-MV_INLINE void mv_store_u32x4(void *p, mv_u32x4 a) { __builtin_memcpy(p, &a, 16); }
-MV_INLINE mv_u32x4 mv_load_u32x4(const void *p) { mv_u32x4 a = (mv_u32x4)MV_K_u32x4(0); __builtin_memcpy(&a, p, 16); return a; }
+MV_INLINE void mv_store_u32x4(void *p, mv_u32x4 a) { mathri_memcpy(p, &a, 16); }
+MV_INLINE mv_u32x4 mv_load_u32x4(const void *p) { mv_u32x4 a = (mv_u32x4)MV_K_u32x4(0); mathri_memcpy(&a, p, 16); return a; }
 MV_INLINE mv_u64x4 mv_add_u64x4(mv_u64x4 a, mv_u64x4 b) { return mr_add_u64_32(a, b); }
 MV_INLINE mv_u64x4 mv_sub_u64x4(mv_u64x4 a, mv_u64x4 b) { return mr_sub_u64_32(a, b); }
 MV_INLINE mv_u64x4 mv_mul_u64x4(mv_u64x4 a, mv_u64x4 b) { return mr_mul_u64_32(a, b); }
@@ -453,8 +450,8 @@ MV_INLINE mv_u64x4 mv_mulh_u64x4(mv_u64x4 a, mv_u64x4 b) { return mr_mulh_u64_32
 #define mv_shl_u64x4(a, k) mr_shl_u64_32(a, k)
 #define mv_shr_u64x4(a, k) mr_shr_u64_32(a, k)
 MV_INLINE mv_u64x4 mv_zero_u64x4(void) { return (mv_u64x4)MV_K_u64x4(0); }
-MV_INLINE void mv_store_u64x4(void *p, mv_u64x4 a) { __builtin_memcpy(p, &a, 32); }
-MV_INLINE mv_u64x4 mv_load_u64x4(const void *p) { mv_u64x4 a = (mv_u64x4)MV_K_u64x4(0); __builtin_memcpy(&a, p, 32); return a; }
+MV_INLINE void mv_store_u64x4(void *p, mv_u64x4 a) { mathri_memcpy(p, &a, 32); }
+MV_INLINE mv_u64x4 mv_load_u64x4(const void *p) { mv_u64x4 a = (mv_u64x4)MV_K_u64x4(0); mathri_memcpy(&a, p, 32); return a; }
 MV_INLINE mv_u32x4 mv_bits_f32x4(mv_f32x4 a) { return (mr_u32_16)a; }
 MV_INLINE mv_f32x4 mv_ofbits_u32x4(mv_u32x4 a) { return (mr_f32_16)a; }
 MV_INLINE mv_u64x4 mv_bits_f64x4(mv_f64x4 a) { return (mr_u64_32)a; }
@@ -515,7 +512,7 @@ MV_INLINE mv_f32x4 mv_in_f32x4(mathri_f32x4 a) { return (mv_f32x4)a; }
 MV_INLINE mathri_f32x4 mv_out_f32x4(mv_f32x4 a) { return (mathri_f32x4)a; }
 MV_INLINE mv_f64x4 mv_in_f64x4(mathri_f64x4 a) { return (mv_f64x4)a; }
 MV_INLINE mathri_f64x4 mv_out_f64x4(mv_f64x4 a) { return (mathri_f64x4)a; }
-MV_INLINE mv_u64x4 mv_in_i64x4(mathri_i64x4 a) { mv_u64x4 r; __builtin_memset(&r, 0, sizeof r); __builtin_memcpy(&r, &a, sizeof a); return r; }
+MV_INLINE mv_u64x4 mv_in_i64x4(mathri_i64x4 a) { mv_u64x4 r; mathri_memset(&r, 0, sizeof r); mathri_memcpy(&r, &a, sizeof a); return r; }
 typedef mr_f32_32 mv_f32x8;
 #define MV_K_f32x8(x) {x, x, x, x, x, x, x, x}
 typedef mr_f64_64 mv_f64x8;
@@ -534,8 +531,8 @@ MV_INLINE mv_f32x8 mv_neg_f32x8(mv_f32x8 a) { return mr_neg_f32_32(a); }
 MV_INLINE mv_f32x8 mv_sqrt_f32x8(mv_f32x8 a) { return mr_sqrt_f32_32(a); }
 MV_INLINE mv_f32x8 mv_abs_f32x8(mv_f32x8 a) { return mr_abs_f32_32(a); }
 MV_INLINE mv_f32x8 mv_zero_f32x8(void) { return (mv_f32x8)MV_K_f32x8(0); }
-MV_INLINE void mv_store_f32x8(void *p, mv_f32x8 a) { __builtin_memcpy(p, &a, 32); }
-MV_INLINE mv_f32x8 mv_load_f32x8(const void *p) { mv_f32x8 a = (mv_f32x8)MV_K_f32x8(0); __builtin_memcpy(&a, p, 32); return a; }
+MV_INLINE void mv_store_f32x8(void *p, mv_f32x8 a) { mathri_memcpy(p, &a, 32); }
+MV_INLINE mv_f32x8 mv_load_f32x8(const void *p) { mv_f32x8 a = (mv_f32x8)MV_K_f32x8(0); mathri_memcpy(&a, p, 32); return a; }
 MV_INLINE mv_f64x8 mv_add_f64x8(mv_f64x8 a, mv_f64x8 b) { return mr_add_f64_64(a, b); }
 MV_INLINE mv_f64x8 mv_sub_f64x8(mv_f64x8 a, mv_f64x8 b) { return mr_sub_f64_64(a, b); }
 MV_INLINE mv_f64x8 mv_mul_f64x8(mv_f64x8 a, mv_f64x8 b) { return mr_mul_f64_64(a, b); }
@@ -544,8 +541,8 @@ MV_INLINE mv_f64x8 mv_fma_f64x8(mv_f64x8 a, mv_f64x8 b, mv_f64x8 c) { return mr_
 MV_INLINE mv_f64x8 mv_neg_f64x8(mv_f64x8 a) { return mr_neg_f64_64(a); }
 MV_INLINE mv_f64x8 mv_sqrt_f64x8(mv_f64x8 a) { return mr_sqrt_f64_64(a); }
 MV_INLINE mv_f64x8 mv_zero_f64x8(void) { return (mv_f64x8)MV_K_f64x8(0); }
-MV_INLINE void mv_store_f64x8(void *p, mv_f64x8 a) { __builtin_memcpy(p, &a, 64); }
-MV_INLINE mv_f64x8 mv_load_f64x8(const void *p) { mv_f64x8 a = (mv_f64x8)MV_K_f64x8(0); __builtin_memcpy(&a, p, 64); return a; }
+MV_INLINE void mv_store_f64x8(void *p, mv_f64x8 a) { mathri_memcpy(p, &a, 64); }
+MV_INLINE mv_f64x8 mv_load_f64x8(const void *p) { mv_f64x8 a = (mv_f64x8)MV_K_f64x8(0); mathri_memcpy(&a, p, 64); return a; }
 MV_INLINE mv_u32x8 mv_add_u32x8(mv_u32x8 a, mv_u32x8 b) { return mr_add_u32_32(a, b); }
 MV_INLINE mv_u32x8 mv_sub_u32x8(mv_u32x8 a, mv_u32x8 b) { return mr_sub_u32_32(a, b); }
 MV_INLINE mv_u32x8 mv_mul_u32x8(mv_u32x8 a, mv_u32x8 b) { return mr_mul_u32_32(a, b); }
@@ -557,8 +554,8 @@ MV_INLINE mv_u32x8 mv_shrv_u32x8(mv_u32x8 a, mv_u32x8 b) { return mr_shrv_u32_32
 #define mv_shl_u32x8(a, k) mr_shl_u32_32(a, k)
 #define mv_shr_u32x8(a, k) mr_shr_u32_32(a, k)
 MV_INLINE mv_u32x8 mv_zero_u32x8(void) { return (mv_u32x8)MV_K_u32x8(0); }
-MV_INLINE void mv_store_u32x8(void *p, mv_u32x8 a) { __builtin_memcpy(p, &a, 32); }
-MV_INLINE mv_u32x8 mv_load_u32x8(const void *p) { mv_u32x8 a = (mv_u32x8)MV_K_u32x8(0); __builtin_memcpy(&a, p, 32); return a; }
+MV_INLINE void mv_store_u32x8(void *p, mv_u32x8 a) { mathri_memcpy(p, &a, 32); }
+MV_INLINE mv_u32x8 mv_load_u32x8(const void *p) { mv_u32x8 a = (mv_u32x8)MV_K_u32x8(0); mathri_memcpy(&a, p, 32); return a; }
 MV_INLINE mv_u64x8 mv_add_u64x8(mv_u64x8 a, mv_u64x8 b) { return mr_add_u64_64(a, b); }
 MV_INLINE mv_u64x8 mv_sub_u64x8(mv_u64x8 a, mv_u64x8 b) { return mr_sub_u64_64(a, b); }
 MV_INLINE mv_u64x8 mv_mul_u64x8(mv_u64x8 a, mv_u64x8 b) { return mr_mul_u64_64(a, b); }
@@ -572,8 +569,8 @@ MV_INLINE mv_u64x8 mv_mulh_u64x8(mv_u64x8 a, mv_u64x8 b) { return mr_mulh_u64_64
 #define mv_shl_u64x8(a, k) mr_shl_u64_64(a, k)
 #define mv_shr_u64x8(a, k) mr_shr_u64_64(a, k)
 MV_INLINE mv_u64x8 mv_zero_u64x8(void) { return (mv_u64x8)MV_K_u64x8(0); }
-MV_INLINE void mv_store_u64x8(void *p, mv_u64x8 a) { __builtin_memcpy(p, &a, 64); }
-MV_INLINE mv_u64x8 mv_load_u64x8(const void *p) { mv_u64x8 a = (mv_u64x8)MV_K_u64x8(0); __builtin_memcpy(&a, p, 64); return a; }
+MV_INLINE void mv_store_u64x8(void *p, mv_u64x8 a) { mathri_memcpy(p, &a, 64); }
+MV_INLINE mv_u64x8 mv_load_u64x8(const void *p) { mv_u64x8 a = (mv_u64x8)MV_K_u64x8(0); mathri_memcpy(&a, p, 64); return a; }
 MV_INLINE mv_u32x8 mv_bits_f32x8(mv_f32x8 a) { return (mr_u32_32)a; }
 MV_INLINE mv_f32x8 mv_ofbits_u32x8(mv_u32x8 a) { return (mr_f32_32)a; }
 MV_INLINE mv_u64x8 mv_bits_f64x8(mv_f64x8 a) { return (mr_u64_64)a; }
@@ -634,7 +631,7 @@ MV_INLINE mv_f32x8 mv_in_f32x8(mathri_f32x8 a) { return (mv_f32x8)a; }
 MV_INLINE mathri_f32x8 mv_out_f32x8(mv_f32x8 a) { return (mathri_f32x8)a; }
 MV_INLINE mv_f64x8 mv_in_f64x8(mathri_f64x8 a) { return (mv_f64x8)a; }
 MV_INLINE mathri_f64x8 mv_out_f64x8(mv_f64x8 a) { return (mathri_f64x8)a; }
-MV_INLINE mv_u64x8 mv_in_i64x8(mathri_i64x8 a) { mv_u64x8 r; __builtin_memset(&r, 0, sizeof r); __builtin_memcpy(&r, &a, sizeof a); return r; }
+MV_INLINE mv_u64x8 mv_in_i64x8(mathri_i64x8 a) { mv_u64x8 r; mathri_memset(&r, 0, sizeof r); mathri_memcpy(&r, &a, sizeof a); return r; }
 typedef mr_f32_64 mv_f32x16;
 #define MV_K_f32x16(x) {x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x}
 typedef struct { mr_f64_64 p[2]; } mv_f64x16;
@@ -653,8 +650,8 @@ MV_INLINE mv_f32x16 mv_neg_f32x16(mv_f32x16 a) { return mr_neg_f32_64(a); }
 MV_INLINE mv_f32x16 mv_sqrt_f32x16(mv_f32x16 a) { return mr_sqrt_f32_64(a); }
 MV_INLINE mv_f32x16 mv_abs_f32x16(mv_f32x16 a) { return mr_abs_f32_64(a); }
 MV_INLINE mv_f32x16 mv_zero_f32x16(void) { return (mv_f32x16)MV_K_f32x16(0); }
-MV_INLINE void mv_store_f32x16(void *p, mv_f32x16 a) { __builtin_memcpy(p, &a, 64); }
-MV_INLINE mv_f32x16 mv_load_f32x16(const void *p) { mv_f32x16 a = (mv_f32x16)MV_K_f32x16(0); __builtin_memcpy(&a, p, 64); return a; }
+MV_INLINE void mv_store_f32x16(void *p, mv_f32x16 a) { mathri_memcpy(p, &a, 64); }
+MV_INLINE mv_f32x16 mv_load_f32x16(const void *p) { mv_f32x16 a = (mv_f32x16)MV_K_f32x16(0); mathri_memcpy(&a, p, 64); return a; }
 MV_INLINE mv_f64x16 mv_add_f64x16(mv_f64x16 a, mv_f64x16 b) { mv_f64x16 r; r.p[0] = mr_add_f64_64(a.p[0], b.p[0]); r.p[1] = mr_add_f64_64(a.p[1], b.p[1]); return r; }
 MV_INLINE mv_f64x16 mv_sub_f64x16(mv_f64x16 a, mv_f64x16 b) { mv_f64x16 r; r.p[0] = mr_sub_f64_64(a.p[0], b.p[0]); r.p[1] = mr_sub_f64_64(a.p[1], b.p[1]); return r; }
 MV_INLINE mv_f64x16 mv_mul_f64x16(mv_f64x16 a, mv_f64x16 b) { mv_f64x16 r; r.p[0] = mr_mul_f64_64(a.p[0], b.p[0]); r.p[1] = mr_mul_f64_64(a.p[1], b.p[1]); return r; }
@@ -663,8 +660,8 @@ MV_INLINE mv_f64x16 mv_fma_f64x16(mv_f64x16 a, mv_f64x16 b, mv_f64x16 c) { mv_f6
 MV_INLINE mv_f64x16 mv_neg_f64x16(mv_f64x16 a) { mv_f64x16 r; r.p[0] = mr_neg_f64_64(a.p[0]); r.p[1] = mr_neg_f64_64(a.p[1]); return r; }
 MV_INLINE mv_f64x16 mv_sqrt_f64x16(mv_f64x16 a) { mv_f64x16 r; r.p[0] = mr_sqrt_f64_64(a.p[0]); r.p[1] = mr_sqrt_f64_64(a.p[1]); return r; }
 MV_INLINE mv_f64x16 mv_zero_f64x16(void) { return (mv_f64x16)MV_K_f64x16(0); }
-MV_INLINE void mv_store_f64x16(void *p, mv_f64x16 a) { __builtin_memcpy(p, &a, 128); }
-MV_INLINE mv_f64x16 mv_load_f64x16(const void *p) { mv_f64x16 a = (mv_f64x16)MV_K_f64x16(0); __builtin_memcpy(&a, p, 128); return a; }
+MV_INLINE void mv_store_f64x16(void *p, mv_f64x16 a) { mathri_memcpy(p, &a, 128); }
+MV_INLINE mv_f64x16 mv_load_f64x16(const void *p) { mv_f64x16 a = (mv_f64x16)MV_K_f64x16(0); mathri_memcpy(&a, p, 128); return a; }
 MV_INLINE mv_u32x16 mv_add_u32x16(mv_u32x16 a, mv_u32x16 b) { return mr_add_u32_64(a, b); }
 MV_INLINE mv_u32x16 mv_sub_u32x16(mv_u32x16 a, mv_u32x16 b) { return mr_sub_u32_64(a, b); }
 MV_INLINE mv_u32x16 mv_mul_u32x16(mv_u32x16 a, mv_u32x16 b) { return mr_mul_u32_64(a, b); }
@@ -676,8 +673,8 @@ MV_INLINE mv_u32x16 mv_shrv_u32x16(mv_u32x16 a, mv_u32x16 b) { return mr_shrv_u3
 #define mv_shl_u32x16(a, k) mr_shl_u32_64(a, k)
 #define mv_shr_u32x16(a, k) mr_shr_u32_64(a, k)
 MV_INLINE mv_u32x16 mv_zero_u32x16(void) { return (mv_u32x16)MV_K_u32x16(0); }
-MV_INLINE void mv_store_u32x16(void *p, mv_u32x16 a) { __builtin_memcpy(p, &a, 64); }
-MV_INLINE mv_u32x16 mv_load_u32x16(const void *p) { mv_u32x16 a = (mv_u32x16)MV_K_u32x16(0); __builtin_memcpy(&a, p, 64); return a; }
+MV_INLINE void mv_store_u32x16(void *p, mv_u32x16 a) { mathri_memcpy(p, &a, 64); }
+MV_INLINE mv_u32x16 mv_load_u32x16(const void *p) { mv_u32x16 a = (mv_u32x16)MV_K_u32x16(0); mathri_memcpy(&a, p, 64); return a; }
 MV_INLINE mv_u64x16 mv_add_u64x16(mv_u64x16 a, mv_u64x16 b) { mv_u64x16 r; r.p[0] = mr_add_u64_64(a.p[0], b.p[0]); r.p[1] = mr_add_u64_64(a.p[1], b.p[1]); return r; }
 MV_INLINE mv_u64x16 mv_sub_u64x16(mv_u64x16 a, mv_u64x16 b) { mv_u64x16 r; r.p[0] = mr_sub_u64_64(a.p[0], b.p[0]); r.p[1] = mr_sub_u64_64(a.p[1], b.p[1]); return r; }
 MV_INLINE mv_u64x16 mv_mul_u64x16(mv_u64x16 a, mv_u64x16 b) { mv_u64x16 r; r.p[0] = mr_mul_u64_64(a.p[0], b.p[0]); r.p[1] = mr_mul_u64_64(a.p[1], b.p[1]); return r; }
@@ -691,8 +688,8 @@ MV_INLINE mv_u64x16 mv_mulh_u64x16(mv_u64x16 a, mv_u64x16 b) { mv_u64x16 r; r.p[
 #define mv_shl_u64x16(a, k) __extension__ ({ const mv_u64x16 a_ = (a); mv_u64x16 r_; r_.p[0] = mr_shl_u64_64(a_.p[0], k); r_.p[1] = mr_shl_u64_64(a_.p[1], k); r_; })
 #define mv_shr_u64x16(a, k) __extension__ ({ const mv_u64x16 a_ = (a); mv_u64x16 r_; r_.p[0] = mr_shr_u64_64(a_.p[0], k); r_.p[1] = mr_shr_u64_64(a_.p[1], k); r_; })
 MV_INLINE mv_u64x16 mv_zero_u64x16(void) { return (mv_u64x16)MV_K_u64x16(0); }
-MV_INLINE void mv_store_u64x16(void *p, mv_u64x16 a) { __builtin_memcpy(p, &a, 128); }
-MV_INLINE mv_u64x16 mv_load_u64x16(const void *p) { mv_u64x16 a = (mv_u64x16)MV_K_u64x16(0); __builtin_memcpy(&a, p, 128); return a; }
+MV_INLINE void mv_store_u64x16(void *p, mv_u64x16 a) { mathri_memcpy(p, &a, 128); }
+MV_INLINE mv_u64x16 mv_load_u64x16(const void *p) { mv_u64x16 a = (mv_u64x16)MV_K_u64x16(0); mathri_memcpy(&a, p, 128); return a; }
 MV_INLINE mv_u32x16 mv_bits_f32x16(mv_f32x16 a) { return (mr_u32_64)a; }
 MV_INLINE mv_f32x16 mv_ofbits_u32x16(mv_u32x16 a) { return (mr_f32_64)a; }
 MV_INLINE mv_u64x16 mv_bits_f64x16(mv_f64x16 a) { mv_u64x16 r; r.p[0] = (mr_u64_64)a.p[0]; r.p[1] = (mr_u64_64)a.p[1]; return r; }
@@ -751,9 +748,9 @@ MV_INLINE mv_f64x16 mv_seld_f64x16(mv_mdx16 k, mv_f64x16 a, mv_f64x16 b) { retur
 MV_INLINE mv_u64x16 mv_seld_u64x16(mv_mdx16 k, mv_u64x16 a, mv_u64x16 b) { return mv_sel_u64x16(k, a, b); }
 MV_INLINE mv_f32x16 mv_in_f32x16(mathri_f32x16 a) { return (mv_f32x16)a; }
 MV_INLINE mathri_f32x16 mv_out_f32x16(mv_f32x16 a) { return (mathri_f32x16)a; }
-MV_INLINE mv_f64x16 mv_in_f64x16(mathri_f64x16 a) { mv_f64x16 r; __builtin_memcpy(&r, &a, sizeof r); return r; }
-MV_INLINE mathri_f64x16 mv_out_f64x16(mv_f64x16 a) { mathri_f64x16 r; __builtin_memcpy(&r, &a, sizeof r); return r; }
-MV_INLINE mv_u64x16 mv_in_i64x16(mathri_i64x16 a) { mv_u64x16 r; __builtin_memset(&r, 0, sizeof r); __builtin_memcpy(&r, &a, sizeof a); return r; }
+MV_INLINE mv_f64x16 mv_in_f64x16(mathri_f64x16 a) { mv_f64x16 r; mathri_memcpy(&r, &a, sizeof r); return r; }
+MV_INLINE mathri_f64x16 mv_out_f64x16(mv_f64x16 a) { mathri_f64x16 r; mathri_memcpy(&r, &a, sizeof r); return r; }
+MV_INLINE mv_u64x16 mv_in_i64x16(mathri_i64x16 a) { mv_u64x16 r; mathri_memset(&r, 0, sizeof r); mathri_memcpy(&r, &a, sizeof a); return r; }
 
 #elif defined(MATHRI_LAYER_AVX2)
 typedef float mr_f32_16 __attribute__((vector_size(16)));
@@ -955,8 +952,8 @@ MV_INLINE mv_f32x2 mv_neg_f32x2(mv_f32x2 a) { return mr_neg_f32_16(a); }
 MV_INLINE mv_f32x2 mv_sqrt_f32x2(mv_f32x2 a) { return mr_sqrt_f32_16(a); }
 MV_INLINE mv_f32x2 mv_abs_f32x2(mv_f32x2 a) { return mr_abs_f32_16(a); }
 MV_INLINE mv_f32x2 mv_zero_f32x2(void) { return (mv_f32x2)MV_K_f32x2(0); }
-MV_INLINE void mv_store_f32x2(void *p, mv_f32x2 a) { __builtin_memcpy(p, &a, 8); }
-MV_INLINE mv_f32x2 mv_load_f32x2(const void *p) { mv_f32x2 a = (mv_f32x2)MV_K_f32x2(0); __builtin_memcpy(&a, p, 8); return a; }
+MV_INLINE void mv_store_f32x2(void *p, mv_f32x2 a) { mathri_memcpy(p, &a, 8); }
+MV_INLINE mv_f32x2 mv_load_f32x2(const void *p) { mv_f32x2 a = (mv_f32x2)MV_K_f32x2(0); mathri_memcpy(&a, p, 8); return a; }
 MV_INLINE mv_f64x2 mv_add_f64x2(mv_f64x2 a, mv_f64x2 b) { return mr_add_f64_16(a, b); }
 MV_INLINE mv_f64x2 mv_sub_f64x2(mv_f64x2 a, mv_f64x2 b) { return mr_sub_f64_16(a, b); }
 MV_INLINE mv_f64x2 mv_mul_f64x2(mv_f64x2 a, mv_f64x2 b) { return mr_mul_f64_16(a, b); }
@@ -965,8 +962,8 @@ MV_INLINE mv_f64x2 mv_fma_f64x2(mv_f64x2 a, mv_f64x2 b, mv_f64x2 c) { return mr_
 MV_INLINE mv_f64x2 mv_neg_f64x2(mv_f64x2 a) { return mr_neg_f64_16(a); }
 MV_INLINE mv_f64x2 mv_sqrt_f64x2(mv_f64x2 a) { return mr_sqrt_f64_16(a); }
 MV_INLINE mv_f64x2 mv_zero_f64x2(void) { return (mv_f64x2)MV_K_f64x2(0); }
-MV_INLINE void mv_store_f64x2(void *p, mv_f64x2 a) { __builtin_memcpy(p, &a, 16); }
-MV_INLINE mv_f64x2 mv_load_f64x2(const void *p) { mv_f64x2 a = (mv_f64x2)MV_K_f64x2(0); __builtin_memcpy(&a, p, 16); return a; }
+MV_INLINE void mv_store_f64x2(void *p, mv_f64x2 a) { mathri_memcpy(p, &a, 16); }
+MV_INLINE mv_f64x2 mv_load_f64x2(const void *p) { mv_f64x2 a = (mv_f64x2)MV_K_f64x2(0); mathri_memcpy(&a, p, 16); return a; }
 MV_INLINE mv_u32x2 mv_add_u32x2(mv_u32x2 a, mv_u32x2 b) { return mr_add_u32_16(a, b); }
 MV_INLINE mv_u32x2 mv_sub_u32x2(mv_u32x2 a, mv_u32x2 b) { return mr_sub_u32_16(a, b); }
 MV_INLINE mv_u32x2 mv_mul_u32x2(mv_u32x2 a, mv_u32x2 b) { return mr_mul_u32_16(a, b); }
@@ -978,8 +975,8 @@ MV_INLINE mv_u32x2 mv_shrv_u32x2(mv_u32x2 a, mv_u32x2 b) { return mr_shrv_u32_16
 #define mv_shl_u32x2(a, k) mr_shl_u32_16(a, k)
 #define mv_shr_u32x2(a, k) mr_shr_u32_16(a, k)
 MV_INLINE mv_u32x2 mv_zero_u32x2(void) { return (mv_u32x2)MV_K_u32x2(0); }
-MV_INLINE void mv_store_u32x2(void *p, mv_u32x2 a) { __builtin_memcpy(p, &a, 8); }
-MV_INLINE mv_u32x2 mv_load_u32x2(const void *p) { mv_u32x2 a = (mv_u32x2)MV_K_u32x2(0); __builtin_memcpy(&a, p, 8); return a; }
+MV_INLINE void mv_store_u32x2(void *p, mv_u32x2 a) { mathri_memcpy(p, &a, 8); }
+MV_INLINE mv_u32x2 mv_load_u32x2(const void *p) { mv_u32x2 a = (mv_u32x2)MV_K_u32x2(0); mathri_memcpy(&a, p, 8); return a; }
 MV_INLINE mv_u64x2 mv_add_u64x2(mv_u64x2 a, mv_u64x2 b) { return mr_add_u64_16(a, b); }
 MV_INLINE mv_u64x2 mv_sub_u64x2(mv_u64x2 a, mv_u64x2 b) { return mr_sub_u64_16(a, b); }
 MV_INLINE mv_u64x2 mv_mul_u64x2(mv_u64x2 a, mv_u64x2 b) { return mr_mul_u64_16(a, b); }
@@ -993,8 +990,8 @@ MV_INLINE mv_u64x2 mv_mulh_u64x2(mv_u64x2 a, mv_u64x2 b) { return mr_mulh_u64_16
 #define mv_shl_u64x2(a, k) mr_shl_u64_16(a, k)
 #define mv_shr_u64x2(a, k) mr_shr_u64_16(a, k)
 MV_INLINE mv_u64x2 mv_zero_u64x2(void) { return (mv_u64x2)MV_K_u64x2(0); }
-MV_INLINE void mv_store_u64x2(void *p, mv_u64x2 a) { __builtin_memcpy(p, &a, 16); }
-MV_INLINE mv_u64x2 mv_load_u64x2(const void *p) { mv_u64x2 a = (mv_u64x2)MV_K_u64x2(0); __builtin_memcpy(&a, p, 16); return a; }
+MV_INLINE void mv_store_u64x2(void *p, mv_u64x2 a) { mathri_memcpy(p, &a, 16); }
+MV_INLINE mv_u64x2 mv_load_u64x2(const void *p) { mv_u64x2 a = (mv_u64x2)MV_K_u64x2(0); mathri_memcpy(&a, p, 16); return a; }
 MV_INLINE mv_u32x2 mv_bits_f32x2(mv_f32x2 a) { return (mr_u32_16)a; }
 MV_INLINE mv_f32x2 mv_ofbits_u32x2(mv_u32x2 a) { return (mr_f32_16)a; }
 MV_INLINE mv_u64x2 mv_bits_f64x2(mv_f64x2 a) { return (mr_u64_16)a; }
@@ -1051,11 +1048,11 @@ MV_INLINE int mv_any_mx2(mv_mx2 a) { return mr_any_16(mr_and_u32_16(a, (mr_u32_1
 MV_INLINE void mv_store_mx2(int32_t *p, mv_mx2 a) { mv_store_u32x2(p, a); }
 MV_INLINE mv_mx2 mv_load_mx2(const int32_t *p) { return mv_load_u32x2(p); }
 MV_INLINE void mv_store_mdx2(int32_t *p, mv_mdx2 a) { mv_store_mx2(p, mv_narrow_mdx2(a)); }
-MV_INLINE mv_f32x2 mv_in_f32x2(mathri_f32x2 a) { mv_f32x2 r; __builtin_memcpy(&r, &a, sizeof r); return r; }
-MV_INLINE mathri_f32x2 mv_out_f32x2(mv_f32x2 a) { mathri_f32x2 r; __builtin_memcpy(&r, &a, sizeof r); return r; }
+MV_INLINE mv_f32x2 mv_in_f32x2(mathri_f32x2 a) { mv_f32x2 r; mathri_memcpy(&r, &a, sizeof r); return r; }
+MV_INLINE mathri_f32x2 mv_out_f32x2(mv_f32x2 a) { mathri_f32x2 r; mathri_memcpy(&r, &a, sizeof r); return r; }
 MV_INLINE mv_f64x2 mv_in_f64x2(mathri_f64x2 a) { return (mv_f64x2)a; }
 MV_INLINE mathri_f64x2 mv_out_f64x2(mv_f64x2 a) { return (mathri_f64x2)a; }
-MV_INLINE mv_u64x2 mv_in_i64x2(mathri_i64x2 a) { mv_u64x2 r; __builtin_memset(&r, 0, sizeof r); __builtin_memcpy(&r, &a, sizeof a); return r; }
+MV_INLINE mv_u64x2 mv_in_i64x2(mathri_i64x2 a) { mv_u64x2 r; mathri_memset(&r, 0, sizeof r); mathri_memcpy(&r, &a, sizeof a); return r; }
 typedef mr_f32_16 mv_f32x4;
 #define MV_K_f32x4(x) {x, x, x, x}
 typedef mr_f64_32 mv_f64x4;
@@ -1074,8 +1071,8 @@ MV_INLINE mv_f32x4 mv_neg_f32x4(mv_f32x4 a) { return mr_neg_f32_16(a); }
 MV_INLINE mv_f32x4 mv_sqrt_f32x4(mv_f32x4 a) { return mr_sqrt_f32_16(a); }
 MV_INLINE mv_f32x4 mv_abs_f32x4(mv_f32x4 a) { return mr_abs_f32_16(a); }
 MV_INLINE mv_f32x4 mv_zero_f32x4(void) { return (mv_f32x4)MV_K_f32x4(0); }
-MV_INLINE void mv_store_f32x4(void *p, mv_f32x4 a) { __builtin_memcpy(p, &a, 16); }
-MV_INLINE mv_f32x4 mv_load_f32x4(const void *p) { mv_f32x4 a = (mv_f32x4)MV_K_f32x4(0); __builtin_memcpy(&a, p, 16); return a; }
+MV_INLINE void mv_store_f32x4(void *p, mv_f32x4 a) { mathri_memcpy(p, &a, 16); }
+MV_INLINE mv_f32x4 mv_load_f32x4(const void *p) { mv_f32x4 a = (mv_f32x4)MV_K_f32x4(0); mathri_memcpy(&a, p, 16); return a; }
 MV_INLINE mv_f64x4 mv_add_f64x4(mv_f64x4 a, mv_f64x4 b) { return mr_add_f64_32(a, b); }
 MV_INLINE mv_f64x4 mv_sub_f64x4(mv_f64x4 a, mv_f64x4 b) { return mr_sub_f64_32(a, b); }
 MV_INLINE mv_f64x4 mv_mul_f64x4(mv_f64x4 a, mv_f64x4 b) { return mr_mul_f64_32(a, b); }
@@ -1084,8 +1081,8 @@ MV_INLINE mv_f64x4 mv_fma_f64x4(mv_f64x4 a, mv_f64x4 b, mv_f64x4 c) { return mr_
 MV_INLINE mv_f64x4 mv_neg_f64x4(mv_f64x4 a) { return mr_neg_f64_32(a); }
 MV_INLINE mv_f64x4 mv_sqrt_f64x4(mv_f64x4 a) { return mr_sqrt_f64_32(a); }
 MV_INLINE mv_f64x4 mv_zero_f64x4(void) { return (mv_f64x4)MV_K_f64x4(0); }
-MV_INLINE void mv_store_f64x4(void *p, mv_f64x4 a) { __builtin_memcpy(p, &a, 32); }
-MV_INLINE mv_f64x4 mv_load_f64x4(const void *p) { mv_f64x4 a = (mv_f64x4)MV_K_f64x4(0); __builtin_memcpy(&a, p, 32); return a; }
+MV_INLINE void mv_store_f64x4(void *p, mv_f64x4 a) { mathri_memcpy(p, &a, 32); }
+MV_INLINE mv_f64x4 mv_load_f64x4(const void *p) { mv_f64x4 a = (mv_f64x4)MV_K_f64x4(0); mathri_memcpy(&a, p, 32); return a; }
 MV_INLINE mv_u32x4 mv_add_u32x4(mv_u32x4 a, mv_u32x4 b) { return mr_add_u32_16(a, b); }
 MV_INLINE mv_u32x4 mv_sub_u32x4(mv_u32x4 a, mv_u32x4 b) { return mr_sub_u32_16(a, b); }
 MV_INLINE mv_u32x4 mv_mul_u32x4(mv_u32x4 a, mv_u32x4 b) { return mr_mul_u32_16(a, b); }
@@ -1097,8 +1094,8 @@ MV_INLINE mv_u32x4 mv_shrv_u32x4(mv_u32x4 a, mv_u32x4 b) { return mr_shrv_u32_16
 #define mv_shl_u32x4(a, k) mr_shl_u32_16(a, k)
 #define mv_shr_u32x4(a, k) mr_shr_u32_16(a, k)
 MV_INLINE mv_u32x4 mv_zero_u32x4(void) { return (mv_u32x4)MV_K_u32x4(0); }
-MV_INLINE void mv_store_u32x4(void *p, mv_u32x4 a) { __builtin_memcpy(p, &a, 16); }
-MV_INLINE mv_u32x4 mv_load_u32x4(const void *p) { mv_u32x4 a = (mv_u32x4)MV_K_u32x4(0); __builtin_memcpy(&a, p, 16); return a; }
+MV_INLINE void mv_store_u32x4(void *p, mv_u32x4 a) { mathri_memcpy(p, &a, 16); }
+MV_INLINE mv_u32x4 mv_load_u32x4(const void *p) { mv_u32x4 a = (mv_u32x4)MV_K_u32x4(0); mathri_memcpy(&a, p, 16); return a; }
 MV_INLINE mv_u64x4 mv_add_u64x4(mv_u64x4 a, mv_u64x4 b) { return mr_add_u64_32(a, b); }
 MV_INLINE mv_u64x4 mv_sub_u64x4(mv_u64x4 a, mv_u64x4 b) { return mr_sub_u64_32(a, b); }
 MV_INLINE mv_u64x4 mv_mul_u64x4(mv_u64x4 a, mv_u64x4 b) { return mr_mul_u64_32(a, b); }
@@ -1112,8 +1109,8 @@ MV_INLINE mv_u64x4 mv_mulh_u64x4(mv_u64x4 a, mv_u64x4 b) { return mr_mulh_u64_32
 #define mv_shl_u64x4(a, k) mr_shl_u64_32(a, k)
 #define mv_shr_u64x4(a, k) mr_shr_u64_32(a, k)
 MV_INLINE mv_u64x4 mv_zero_u64x4(void) { return (mv_u64x4)MV_K_u64x4(0); }
-MV_INLINE void mv_store_u64x4(void *p, mv_u64x4 a) { __builtin_memcpy(p, &a, 32); }
-MV_INLINE mv_u64x4 mv_load_u64x4(const void *p) { mv_u64x4 a = (mv_u64x4)MV_K_u64x4(0); __builtin_memcpy(&a, p, 32); return a; }
+MV_INLINE void mv_store_u64x4(void *p, mv_u64x4 a) { mathri_memcpy(p, &a, 32); }
+MV_INLINE mv_u64x4 mv_load_u64x4(const void *p) { mv_u64x4 a = (mv_u64x4)MV_K_u64x4(0); mathri_memcpy(&a, p, 32); return a; }
 MV_INLINE mv_u32x4 mv_bits_f32x4(mv_f32x4 a) { return (mr_u32_16)a; }
 MV_INLINE mv_f32x4 mv_ofbits_u32x4(mv_u32x4 a) { return (mr_f32_16)a; }
 MV_INLINE mv_u64x4 mv_bits_f64x4(mv_f64x4 a) { return (mr_u64_32)a; }
@@ -1174,7 +1171,7 @@ MV_INLINE mv_f32x4 mv_in_f32x4(mathri_f32x4 a) { return (mv_f32x4)a; }
 MV_INLINE mathri_f32x4 mv_out_f32x4(mv_f32x4 a) { return (mathri_f32x4)a; }
 MV_INLINE mv_f64x4 mv_in_f64x4(mathri_f64x4 a) { return (mv_f64x4)a; }
 MV_INLINE mathri_f64x4 mv_out_f64x4(mv_f64x4 a) { return (mathri_f64x4)a; }
-MV_INLINE mv_u64x4 mv_in_i64x4(mathri_i64x4 a) { mv_u64x4 r; __builtin_memset(&r, 0, sizeof r); __builtin_memcpy(&r, &a, sizeof a); return r; }
+MV_INLINE mv_u64x4 mv_in_i64x4(mathri_i64x4 a) { mv_u64x4 r; mathri_memset(&r, 0, sizeof r); mathri_memcpy(&r, &a, sizeof a); return r; }
 typedef mr_f32_32 mv_f32x8;
 #define MV_K_f32x8(x) {x, x, x, x, x, x, x, x}
 typedef struct { mr_f64_32 p[2]; } mv_f64x8;
@@ -1193,8 +1190,8 @@ MV_INLINE mv_f32x8 mv_neg_f32x8(mv_f32x8 a) { return mr_neg_f32_32(a); }
 MV_INLINE mv_f32x8 mv_sqrt_f32x8(mv_f32x8 a) { return mr_sqrt_f32_32(a); }
 MV_INLINE mv_f32x8 mv_abs_f32x8(mv_f32x8 a) { return mr_abs_f32_32(a); }
 MV_INLINE mv_f32x8 mv_zero_f32x8(void) { return (mv_f32x8)MV_K_f32x8(0); }
-MV_INLINE void mv_store_f32x8(void *p, mv_f32x8 a) { __builtin_memcpy(p, &a, 32); }
-MV_INLINE mv_f32x8 mv_load_f32x8(const void *p) { mv_f32x8 a = (mv_f32x8)MV_K_f32x8(0); __builtin_memcpy(&a, p, 32); return a; }
+MV_INLINE void mv_store_f32x8(void *p, mv_f32x8 a) { mathri_memcpy(p, &a, 32); }
+MV_INLINE mv_f32x8 mv_load_f32x8(const void *p) { mv_f32x8 a = (mv_f32x8)MV_K_f32x8(0); mathri_memcpy(&a, p, 32); return a; }
 MV_INLINE mv_f64x8 mv_add_f64x8(mv_f64x8 a, mv_f64x8 b) { mv_f64x8 r; r.p[0] = mr_add_f64_32(a.p[0], b.p[0]); r.p[1] = mr_add_f64_32(a.p[1], b.p[1]); return r; }
 MV_INLINE mv_f64x8 mv_sub_f64x8(mv_f64x8 a, mv_f64x8 b) { mv_f64x8 r; r.p[0] = mr_sub_f64_32(a.p[0], b.p[0]); r.p[1] = mr_sub_f64_32(a.p[1], b.p[1]); return r; }
 MV_INLINE mv_f64x8 mv_mul_f64x8(mv_f64x8 a, mv_f64x8 b) { mv_f64x8 r; r.p[0] = mr_mul_f64_32(a.p[0], b.p[0]); r.p[1] = mr_mul_f64_32(a.p[1], b.p[1]); return r; }
@@ -1203,8 +1200,8 @@ MV_INLINE mv_f64x8 mv_fma_f64x8(mv_f64x8 a, mv_f64x8 b, mv_f64x8 c) { mv_f64x8 r
 MV_INLINE mv_f64x8 mv_neg_f64x8(mv_f64x8 a) { mv_f64x8 r; r.p[0] = mr_neg_f64_32(a.p[0]); r.p[1] = mr_neg_f64_32(a.p[1]); return r; }
 MV_INLINE mv_f64x8 mv_sqrt_f64x8(mv_f64x8 a) { mv_f64x8 r; r.p[0] = mr_sqrt_f64_32(a.p[0]); r.p[1] = mr_sqrt_f64_32(a.p[1]); return r; }
 MV_INLINE mv_f64x8 mv_zero_f64x8(void) { return (mv_f64x8)MV_K_f64x8(0); }
-MV_INLINE void mv_store_f64x8(void *p, mv_f64x8 a) { __builtin_memcpy(p, &a, 64); }
-MV_INLINE mv_f64x8 mv_load_f64x8(const void *p) { mv_f64x8 a = (mv_f64x8)MV_K_f64x8(0); __builtin_memcpy(&a, p, 64); return a; }
+MV_INLINE void mv_store_f64x8(void *p, mv_f64x8 a) { mathri_memcpy(p, &a, 64); }
+MV_INLINE mv_f64x8 mv_load_f64x8(const void *p) { mv_f64x8 a = (mv_f64x8)MV_K_f64x8(0); mathri_memcpy(&a, p, 64); return a; }
 MV_INLINE mv_u32x8 mv_add_u32x8(mv_u32x8 a, mv_u32x8 b) { return mr_add_u32_32(a, b); }
 MV_INLINE mv_u32x8 mv_sub_u32x8(mv_u32x8 a, mv_u32x8 b) { return mr_sub_u32_32(a, b); }
 MV_INLINE mv_u32x8 mv_mul_u32x8(mv_u32x8 a, mv_u32x8 b) { return mr_mul_u32_32(a, b); }
@@ -1216,8 +1213,8 @@ MV_INLINE mv_u32x8 mv_shrv_u32x8(mv_u32x8 a, mv_u32x8 b) { return mr_shrv_u32_32
 #define mv_shl_u32x8(a, k) mr_shl_u32_32(a, k)
 #define mv_shr_u32x8(a, k) mr_shr_u32_32(a, k)
 MV_INLINE mv_u32x8 mv_zero_u32x8(void) { return (mv_u32x8)MV_K_u32x8(0); }
-MV_INLINE void mv_store_u32x8(void *p, mv_u32x8 a) { __builtin_memcpy(p, &a, 32); }
-MV_INLINE mv_u32x8 mv_load_u32x8(const void *p) { mv_u32x8 a = (mv_u32x8)MV_K_u32x8(0); __builtin_memcpy(&a, p, 32); return a; }
+MV_INLINE void mv_store_u32x8(void *p, mv_u32x8 a) { mathri_memcpy(p, &a, 32); }
+MV_INLINE mv_u32x8 mv_load_u32x8(const void *p) { mv_u32x8 a = (mv_u32x8)MV_K_u32x8(0); mathri_memcpy(&a, p, 32); return a; }
 MV_INLINE mv_u64x8 mv_add_u64x8(mv_u64x8 a, mv_u64x8 b) { mv_u64x8 r; r.p[0] = mr_add_u64_32(a.p[0], b.p[0]); r.p[1] = mr_add_u64_32(a.p[1], b.p[1]); return r; }
 MV_INLINE mv_u64x8 mv_sub_u64x8(mv_u64x8 a, mv_u64x8 b) { mv_u64x8 r; r.p[0] = mr_sub_u64_32(a.p[0], b.p[0]); r.p[1] = mr_sub_u64_32(a.p[1], b.p[1]); return r; }
 MV_INLINE mv_u64x8 mv_mul_u64x8(mv_u64x8 a, mv_u64x8 b) { mv_u64x8 r; r.p[0] = mr_mul_u64_32(a.p[0], b.p[0]); r.p[1] = mr_mul_u64_32(a.p[1], b.p[1]); return r; }
@@ -1231,8 +1228,8 @@ MV_INLINE mv_u64x8 mv_mulh_u64x8(mv_u64x8 a, mv_u64x8 b) { mv_u64x8 r; r.p[0] = 
 #define mv_shl_u64x8(a, k) __extension__ ({ const mv_u64x8 a_ = (a); mv_u64x8 r_; r_.p[0] = mr_shl_u64_32(a_.p[0], k); r_.p[1] = mr_shl_u64_32(a_.p[1], k); r_; })
 #define mv_shr_u64x8(a, k) __extension__ ({ const mv_u64x8 a_ = (a); mv_u64x8 r_; r_.p[0] = mr_shr_u64_32(a_.p[0], k); r_.p[1] = mr_shr_u64_32(a_.p[1], k); r_; })
 MV_INLINE mv_u64x8 mv_zero_u64x8(void) { return (mv_u64x8)MV_K_u64x8(0); }
-MV_INLINE void mv_store_u64x8(void *p, mv_u64x8 a) { __builtin_memcpy(p, &a, 64); }
-MV_INLINE mv_u64x8 mv_load_u64x8(const void *p) { mv_u64x8 a = (mv_u64x8)MV_K_u64x8(0); __builtin_memcpy(&a, p, 64); return a; }
+MV_INLINE void mv_store_u64x8(void *p, mv_u64x8 a) { mathri_memcpy(p, &a, 64); }
+MV_INLINE mv_u64x8 mv_load_u64x8(const void *p) { mv_u64x8 a = (mv_u64x8)MV_K_u64x8(0); mathri_memcpy(&a, p, 64); return a; }
 MV_INLINE mv_u32x8 mv_bits_f32x8(mv_f32x8 a) { return (mr_u32_32)a; }
 MV_INLINE mv_f32x8 mv_ofbits_u32x8(mv_u32x8 a) { return (mr_f32_32)a; }
 MV_INLINE mv_u64x8 mv_bits_f64x8(mv_f64x8 a) { mv_u64x8 r; r.p[0] = (mr_u64_32)a.p[0]; r.p[1] = (mr_u64_32)a.p[1]; return r; }
@@ -1291,9 +1288,9 @@ MV_INLINE mv_mx8 mv_load_mx8(const int32_t *p) { return mv_load_u32x8(p); }
 MV_INLINE void mv_store_mdx8(int32_t *p, mv_mdx8 a) { mv_store_mx8(p, mv_narrow_mdx8(a)); }
 MV_INLINE mv_f32x8 mv_in_f32x8(mathri_f32x8 a) { return (mv_f32x8)a; }
 MV_INLINE mathri_f32x8 mv_out_f32x8(mv_f32x8 a) { return (mathri_f32x8)a; }
-MV_INLINE mv_f64x8 mv_in_f64x8(mathri_f64x8 a) { mv_f64x8 r; __builtin_memcpy(&r, &a, sizeof r); return r; }
-MV_INLINE mathri_f64x8 mv_out_f64x8(mv_f64x8 a) { mathri_f64x8 r; __builtin_memcpy(&r, &a, sizeof r); return r; }
-MV_INLINE mv_u64x8 mv_in_i64x8(mathri_i64x8 a) { mv_u64x8 r; __builtin_memset(&r, 0, sizeof r); __builtin_memcpy(&r, &a, sizeof a); return r; }
+MV_INLINE mv_f64x8 mv_in_f64x8(mathri_f64x8 a) { mv_f64x8 r; mathri_memcpy(&r, &a, sizeof r); return r; }
+MV_INLINE mathri_f64x8 mv_out_f64x8(mv_f64x8 a) { mathri_f64x8 r; mathri_memcpy(&r, &a, sizeof r); return r; }
+MV_INLINE mv_u64x8 mv_in_i64x8(mathri_i64x8 a) { mv_u64x8 r; mathri_memset(&r, 0, sizeof r); mathri_memcpy(&r, &a, sizeof a); return r; }
 typedef struct { mr_f32_32 p[2]; } mv_f32x16;
 #define MV_K_f32x16(x) {{{x, x, x, x, x, x, x, x}, {x, x, x, x, x, x, x, x}}}
 typedef struct { mr_f64_32 p[4]; } mv_f64x16;
@@ -1312,8 +1309,8 @@ MV_INLINE mv_f32x16 mv_neg_f32x16(mv_f32x16 a) { mv_f32x16 r; r.p[0] = mr_neg_f3
 MV_INLINE mv_f32x16 mv_sqrt_f32x16(mv_f32x16 a) { mv_f32x16 r; r.p[0] = mr_sqrt_f32_32(a.p[0]); r.p[1] = mr_sqrt_f32_32(a.p[1]); return r; }
 MV_INLINE mv_f32x16 mv_abs_f32x16(mv_f32x16 a) { mv_f32x16 r; r.p[0] = mr_abs_f32_32(a.p[0]); r.p[1] = mr_abs_f32_32(a.p[1]); return r; }
 MV_INLINE mv_f32x16 mv_zero_f32x16(void) { return (mv_f32x16)MV_K_f32x16(0); }
-MV_INLINE void mv_store_f32x16(void *p, mv_f32x16 a) { __builtin_memcpy(p, &a, 64); }
-MV_INLINE mv_f32x16 mv_load_f32x16(const void *p) { mv_f32x16 a = (mv_f32x16)MV_K_f32x16(0); __builtin_memcpy(&a, p, 64); return a; }
+MV_INLINE void mv_store_f32x16(void *p, mv_f32x16 a) { mathri_memcpy(p, &a, 64); }
+MV_INLINE mv_f32x16 mv_load_f32x16(const void *p) { mv_f32x16 a = (mv_f32x16)MV_K_f32x16(0); mathri_memcpy(&a, p, 64); return a; }
 MV_INLINE mv_f64x16 mv_add_f64x16(mv_f64x16 a, mv_f64x16 b) { mv_f64x16 r; r.p[0] = mr_add_f64_32(a.p[0], b.p[0]); r.p[1] = mr_add_f64_32(a.p[1], b.p[1]); r.p[2] = mr_add_f64_32(a.p[2], b.p[2]); r.p[3] = mr_add_f64_32(a.p[3], b.p[3]); return r; }
 MV_INLINE mv_f64x16 mv_sub_f64x16(mv_f64x16 a, mv_f64x16 b) { mv_f64x16 r; r.p[0] = mr_sub_f64_32(a.p[0], b.p[0]); r.p[1] = mr_sub_f64_32(a.p[1], b.p[1]); r.p[2] = mr_sub_f64_32(a.p[2], b.p[2]); r.p[3] = mr_sub_f64_32(a.p[3], b.p[3]); return r; }
 MV_INLINE mv_f64x16 mv_mul_f64x16(mv_f64x16 a, mv_f64x16 b) { mv_f64x16 r; r.p[0] = mr_mul_f64_32(a.p[0], b.p[0]); r.p[1] = mr_mul_f64_32(a.p[1], b.p[1]); r.p[2] = mr_mul_f64_32(a.p[2], b.p[2]); r.p[3] = mr_mul_f64_32(a.p[3], b.p[3]); return r; }
@@ -1322,8 +1319,8 @@ MV_INLINE mv_f64x16 mv_fma_f64x16(mv_f64x16 a, mv_f64x16 b, mv_f64x16 c) { mv_f6
 MV_INLINE mv_f64x16 mv_neg_f64x16(mv_f64x16 a) { mv_f64x16 r; r.p[0] = mr_neg_f64_32(a.p[0]); r.p[1] = mr_neg_f64_32(a.p[1]); r.p[2] = mr_neg_f64_32(a.p[2]); r.p[3] = mr_neg_f64_32(a.p[3]); return r; }
 MV_INLINE mv_f64x16 mv_sqrt_f64x16(mv_f64x16 a) { mv_f64x16 r; r.p[0] = mr_sqrt_f64_32(a.p[0]); r.p[1] = mr_sqrt_f64_32(a.p[1]); r.p[2] = mr_sqrt_f64_32(a.p[2]); r.p[3] = mr_sqrt_f64_32(a.p[3]); return r; }
 MV_INLINE mv_f64x16 mv_zero_f64x16(void) { return (mv_f64x16)MV_K_f64x16(0); }
-MV_INLINE void mv_store_f64x16(void *p, mv_f64x16 a) { __builtin_memcpy(p, &a, 128); }
-MV_INLINE mv_f64x16 mv_load_f64x16(const void *p) { mv_f64x16 a = (mv_f64x16)MV_K_f64x16(0); __builtin_memcpy(&a, p, 128); return a; }
+MV_INLINE void mv_store_f64x16(void *p, mv_f64x16 a) { mathri_memcpy(p, &a, 128); }
+MV_INLINE mv_f64x16 mv_load_f64x16(const void *p) { mv_f64x16 a = (mv_f64x16)MV_K_f64x16(0); mathri_memcpy(&a, p, 128); return a; }
 MV_INLINE mv_u32x16 mv_add_u32x16(mv_u32x16 a, mv_u32x16 b) { mv_u32x16 r; r.p[0] = mr_add_u32_32(a.p[0], b.p[0]); r.p[1] = mr_add_u32_32(a.p[1], b.p[1]); return r; }
 MV_INLINE mv_u32x16 mv_sub_u32x16(mv_u32x16 a, mv_u32x16 b) { mv_u32x16 r; r.p[0] = mr_sub_u32_32(a.p[0], b.p[0]); r.p[1] = mr_sub_u32_32(a.p[1], b.p[1]); return r; }
 MV_INLINE mv_u32x16 mv_mul_u32x16(mv_u32x16 a, mv_u32x16 b) { mv_u32x16 r; r.p[0] = mr_mul_u32_32(a.p[0], b.p[0]); r.p[1] = mr_mul_u32_32(a.p[1], b.p[1]); return r; }
@@ -1335,8 +1332,8 @@ MV_INLINE mv_u32x16 mv_shrv_u32x16(mv_u32x16 a, mv_u32x16 b) { mv_u32x16 r; r.p[
 #define mv_shl_u32x16(a, k) __extension__ ({ const mv_u32x16 a_ = (a); mv_u32x16 r_; r_.p[0] = mr_shl_u32_32(a_.p[0], k); r_.p[1] = mr_shl_u32_32(a_.p[1], k); r_; })
 #define mv_shr_u32x16(a, k) __extension__ ({ const mv_u32x16 a_ = (a); mv_u32x16 r_; r_.p[0] = mr_shr_u32_32(a_.p[0], k); r_.p[1] = mr_shr_u32_32(a_.p[1], k); r_; })
 MV_INLINE mv_u32x16 mv_zero_u32x16(void) { return (mv_u32x16)MV_K_u32x16(0); }
-MV_INLINE void mv_store_u32x16(void *p, mv_u32x16 a) { __builtin_memcpy(p, &a, 64); }
-MV_INLINE mv_u32x16 mv_load_u32x16(const void *p) { mv_u32x16 a = (mv_u32x16)MV_K_u32x16(0); __builtin_memcpy(&a, p, 64); return a; }
+MV_INLINE void mv_store_u32x16(void *p, mv_u32x16 a) { mathri_memcpy(p, &a, 64); }
+MV_INLINE mv_u32x16 mv_load_u32x16(const void *p) { mv_u32x16 a = (mv_u32x16)MV_K_u32x16(0); mathri_memcpy(&a, p, 64); return a; }
 MV_INLINE mv_u64x16 mv_add_u64x16(mv_u64x16 a, mv_u64x16 b) { mv_u64x16 r; r.p[0] = mr_add_u64_32(a.p[0], b.p[0]); r.p[1] = mr_add_u64_32(a.p[1], b.p[1]); r.p[2] = mr_add_u64_32(a.p[2], b.p[2]); r.p[3] = mr_add_u64_32(a.p[3], b.p[3]); return r; }
 MV_INLINE mv_u64x16 mv_sub_u64x16(mv_u64x16 a, mv_u64x16 b) { mv_u64x16 r; r.p[0] = mr_sub_u64_32(a.p[0], b.p[0]); r.p[1] = mr_sub_u64_32(a.p[1], b.p[1]); r.p[2] = mr_sub_u64_32(a.p[2], b.p[2]); r.p[3] = mr_sub_u64_32(a.p[3], b.p[3]); return r; }
 MV_INLINE mv_u64x16 mv_mul_u64x16(mv_u64x16 a, mv_u64x16 b) { mv_u64x16 r; r.p[0] = mr_mul_u64_32(a.p[0], b.p[0]); r.p[1] = mr_mul_u64_32(a.p[1], b.p[1]); r.p[2] = mr_mul_u64_32(a.p[2], b.p[2]); r.p[3] = mr_mul_u64_32(a.p[3], b.p[3]); return r; }
@@ -1350,8 +1347,8 @@ MV_INLINE mv_u64x16 mv_mulh_u64x16(mv_u64x16 a, mv_u64x16 b) { mv_u64x16 r; r.p[
 #define mv_shl_u64x16(a, k) __extension__ ({ const mv_u64x16 a_ = (a); mv_u64x16 r_; r_.p[0] = mr_shl_u64_32(a_.p[0], k); r_.p[1] = mr_shl_u64_32(a_.p[1], k); r_.p[2] = mr_shl_u64_32(a_.p[2], k); r_.p[3] = mr_shl_u64_32(a_.p[3], k); r_; })
 #define mv_shr_u64x16(a, k) __extension__ ({ const mv_u64x16 a_ = (a); mv_u64x16 r_; r_.p[0] = mr_shr_u64_32(a_.p[0], k); r_.p[1] = mr_shr_u64_32(a_.p[1], k); r_.p[2] = mr_shr_u64_32(a_.p[2], k); r_.p[3] = mr_shr_u64_32(a_.p[3], k); r_; })
 MV_INLINE mv_u64x16 mv_zero_u64x16(void) { return (mv_u64x16)MV_K_u64x16(0); }
-MV_INLINE void mv_store_u64x16(void *p, mv_u64x16 a) { __builtin_memcpy(p, &a, 128); }
-MV_INLINE mv_u64x16 mv_load_u64x16(const void *p) { mv_u64x16 a = (mv_u64x16)MV_K_u64x16(0); __builtin_memcpy(&a, p, 128); return a; }
+MV_INLINE void mv_store_u64x16(void *p, mv_u64x16 a) { mathri_memcpy(p, &a, 128); }
+MV_INLINE mv_u64x16 mv_load_u64x16(const void *p) { mv_u64x16 a = (mv_u64x16)MV_K_u64x16(0); mathri_memcpy(&a, p, 128); return a; }
 MV_INLINE mv_u32x16 mv_bits_f32x16(mv_f32x16 a) { mv_u32x16 r; r.p[0] = (mr_u32_32)a.p[0]; r.p[1] = (mr_u32_32)a.p[1]; return r; }
 MV_INLINE mv_f32x16 mv_ofbits_u32x16(mv_u32x16 a) { mv_f32x16 r; r.p[0] = (mr_f32_32)a.p[0]; r.p[1] = (mr_f32_32)a.p[1]; return r; }
 MV_INLINE mv_u64x16 mv_bits_f64x16(mv_f64x16 a) { mv_u64x16 r; r.p[0] = (mr_u64_32)a.p[0]; r.p[1] = (mr_u64_32)a.p[1]; r.p[2] = (mr_u64_32)a.p[2]; r.p[3] = (mr_u64_32)a.p[3]; return r; }
@@ -1408,11 +1405,11 @@ MV_INLINE int mv_any_mx16(mv_mx16 a) { return mr_any_32(mr_or_u32_32(a.p[0], a.p
 MV_INLINE void mv_store_mx16(int32_t *p, mv_mx16 a) { mv_store_u32x16(p, a); }
 MV_INLINE mv_mx16 mv_load_mx16(const int32_t *p) { return mv_load_u32x16(p); }
 MV_INLINE void mv_store_mdx16(int32_t *p, mv_mdx16 a) { mv_store_mx16(p, mv_narrow_mdx16(a)); }
-MV_INLINE mv_f32x16 mv_in_f32x16(mathri_f32x16 a) { mv_f32x16 r; __builtin_memcpy(&r, &a, sizeof r); return r; }
-MV_INLINE mathri_f32x16 mv_out_f32x16(mv_f32x16 a) { mathri_f32x16 r; __builtin_memcpy(&r, &a, sizeof r); return r; }
-MV_INLINE mv_f64x16 mv_in_f64x16(mathri_f64x16 a) { mv_f64x16 r; __builtin_memcpy(&r, &a, sizeof r); return r; }
-MV_INLINE mathri_f64x16 mv_out_f64x16(mv_f64x16 a) { mathri_f64x16 r; __builtin_memcpy(&r, &a, sizeof r); return r; }
-MV_INLINE mv_u64x16 mv_in_i64x16(mathri_i64x16 a) { mv_u64x16 r; __builtin_memset(&r, 0, sizeof r); __builtin_memcpy(&r, &a, sizeof a); return r; }
+MV_INLINE mv_f32x16 mv_in_f32x16(mathri_f32x16 a) { mv_f32x16 r; mathri_memcpy(&r, &a, sizeof r); return r; }
+MV_INLINE mathri_f32x16 mv_out_f32x16(mv_f32x16 a) { mathri_f32x16 r; mathri_memcpy(&r, &a, sizeof r); return r; }
+MV_INLINE mv_f64x16 mv_in_f64x16(mathri_f64x16 a) { mv_f64x16 r; mathri_memcpy(&r, &a, sizeof r); return r; }
+MV_INLINE mathri_f64x16 mv_out_f64x16(mv_f64x16 a) { mathri_f64x16 r; mathri_memcpy(&r, &a, sizeof r); return r; }
+MV_INLINE mv_u64x16 mv_in_i64x16(mathri_i64x16 a) { mv_u64x16 r; mathri_memset(&r, 0, sizeof r); mathri_memcpy(&r, &a, sizeof a); return r; }
 
 #elif defined(MATHRI_LAYER_NEON)
 typedef float mr_f32_8 __attribute__((vector_size(8)));
@@ -1537,8 +1534,8 @@ MV_INLINE mv_f32x2 mv_neg_f32x2(mv_f32x2 a) { return mr_neg_f32_8(a); }
 MV_INLINE mv_f32x2 mv_sqrt_f32x2(mv_f32x2 a) { return mr_sqrt_f32_8(a); }
 MV_INLINE mv_f32x2 mv_abs_f32x2(mv_f32x2 a) { return mr_abs_f32_8(a); }
 MV_INLINE mv_f32x2 mv_zero_f32x2(void) { return (mv_f32x2)MV_K_f32x2(0); }
-MV_INLINE void mv_store_f32x2(void *p, mv_f32x2 a) { __builtin_memcpy(p, &a, 8); }
-MV_INLINE mv_f32x2 mv_load_f32x2(const void *p) { mv_f32x2 a = (mv_f32x2)MV_K_f32x2(0); __builtin_memcpy(&a, p, 8); return a; }
+MV_INLINE void mv_store_f32x2(void *p, mv_f32x2 a) { mathri_memcpy(p, &a, 8); }
+MV_INLINE mv_f32x2 mv_load_f32x2(const void *p) { mv_f32x2 a = (mv_f32x2)MV_K_f32x2(0); mathri_memcpy(&a, p, 8); return a; }
 MV_INLINE mv_f64x2 mv_add_f64x2(mv_f64x2 a, mv_f64x2 b) { return mr_add_f64_16(a, b); }
 MV_INLINE mv_f64x2 mv_sub_f64x2(mv_f64x2 a, mv_f64x2 b) { return mr_sub_f64_16(a, b); }
 MV_INLINE mv_f64x2 mv_mul_f64x2(mv_f64x2 a, mv_f64x2 b) { return mr_mul_f64_16(a, b); }
@@ -1547,8 +1544,8 @@ MV_INLINE mv_f64x2 mv_fma_f64x2(mv_f64x2 a, mv_f64x2 b, mv_f64x2 c) { return mr_
 MV_INLINE mv_f64x2 mv_neg_f64x2(mv_f64x2 a) { return mr_neg_f64_16(a); }
 MV_INLINE mv_f64x2 mv_sqrt_f64x2(mv_f64x2 a) { return mr_sqrt_f64_16(a); }
 MV_INLINE mv_f64x2 mv_zero_f64x2(void) { return (mv_f64x2)MV_K_f64x2(0); }
-MV_INLINE void mv_store_f64x2(void *p, mv_f64x2 a) { __builtin_memcpy(p, &a, 16); }
-MV_INLINE mv_f64x2 mv_load_f64x2(const void *p) { mv_f64x2 a = (mv_f64x2)MV_K_f64x2(0); __builtin_memcpy(&a, p, 16); return a; }
+MV_INLINE void mv_store_f64x2(void *p, mv_f64x2 a) { mathri_memcpy(p, &a, 16); }
+MV_INLINE mv_f64x2 mv_load_f64x2(const void *p) { mv_f64x2 a = (mv_f64x2)MV_K_f64x2(0); mathri_memcpy(&a, p, 16); return a; }
 MV_INLINE mv_u32x2 mv_add_u32x2(mv_u32x2 a, mv_u32x2 b) { return mr_add_u32_8(a, b); }
 MV_INLINE mv_u32x2 mv_sub_u32x2(mv_u32x2 a, mv_u32x2 b) { return mr_sub_u32_8(a, b); }
 MV_INLINE mv_u32x2 mv_mul_u32x2(mv_u32x2 a, mv_u32x2 b) { return mr_mul_u32_8(a, b); }
@@ -1560,8 +1557,8 @@ MV_INLINE mv_u32x2 mv_shrv_u32x2(mv_u32x2 a, mv_u32x2 b) { return mr_shrv_u32_8(
 #define mv_shl_u32x2(a, k) mr_shl_u32_8(a, k)
 #define mv_shr_u32x2(a, k) mr_shr_u32_8(a, k)
 MV_INLINE mv_u32x2 mv_zero_u32x2(void) { return (mv_u32x2)MV_K_u32x2(0); }
-MV_INLINE void mv_store_u32x2(void *p, mv_u32x2 a) { __builtin_memcpy(p, &a, 8); }
-MV_INLINE mv_u32x2 mv_load_u32x2(const void *p) { mv_u32x2 a = (mv_u32x2)MV_K_u32x2(0); __builtin_memcpy(&a, p, 8); return a; }
+MV_INLINE void mv_store_u32x2(void *p, mv_u32x2 a) { mathri_memcpy(p, &a, 8); }
+MV_INLINE mv_u32x2 mv_load_u32x2(const void *p) { mv_u32x2 a = (mv_u32x2)MV_K_u32x2(0); mathri_memcpy(&a, p, 8); return a; }
 MV_INLINE mv_u64x2 mv_add_u64x2(mv_u64x2 a, mv_u64x2 b) { return mr_add_u64_16(a, b); }
 MV_INLINE mv_u64x2 mv_sub_u64x2(mv_u64x2 a, mv_u64x2 b) { return mr_sub_u64_16(a, b); }
 MV_INLINE mv_u64x2 mv_mul_u64x2(mv_u64x2 a, mv_u64x2 b) { return mr_mul_u64_16(a, b); }
@@ -1575,8 +1572,8 @@ MV_INLINE mv_u64x2 mv_mulh_u64x2(mv_u64x2 a, mv_u64x2 b) { return mr_mulh_u64_16
 #define mv_shl_u64x2(a, k) mr_shl_u64_16(a, k)
 #define mv_shr_u64x2(a, k) mr_shr_u64_16(a, k)
 MV_INLINE mv_u64x2 mv_zero_u64x2(void) { return (mv_u64x2)MV_K_u64x2(0); }
-MV_INLINE void mv_store_u64x2(void *p, mv_u64x2 a) { __builtin_memcpy(p, &a, 16); }
-MV_INLINE mv_u64x2 mv_load_u64x2(const void *p) { mv_u64x2 a = (mv_u64x2)MV_K_u64x2(0); __builtin_memcpy(&a, p, 16); return a; }
+MV_INLINE void mv_store_u64x2(void *p, mv_u64x2 a) { mathri_memcpy(p, &a, 16); }
+MV_INLINE mv_u64x2 mv_load_u64x2(const void *p) { mv_u64x2 a = (mv_u64x2)MV_K_u64x2(0); mathri_memcpy(&a, p, 16); return a; }
 MV_INLINE mv_u32x2 mv_bits_f32x2(mv_f32x2 a) { return (mr_u32_8)a; }
 MV_INLINE mv_f32x2 mv_ofbits_u32x2(mv_u32x2 a) { return (mr_f32_8)a; }
 MV_INLINE mv_u64x2 mv_bits_f64x2(mv_f64x2 a) { return (mr_u64_16)a; }
@@ -1637,7 +1634,7 @@ MV_INLINE mv_f32x2 mv_in_f32x2(mathri_f32x2 a) { return (mv_f32x2)a; }
 MV_INLINE mathri_f32x2 mv_out_f32x2(mv_f32x2 a) { return (mathri_f32x2)a; }
 MV_INLINE mv_f64x2 mv_in_f64x2(mathri_f64x2 a) { return (mv_f64x2)a; }
 MV_INLINE mathri_f64x2 mv_out_f64x2(mv_f64x2 a) { return (mathri_f64x2)a; }
-MV_INLINE mv_u64x2 mv_in_i64x2(mathri_i64x2 a) { mv_u64x2 r; __builtin_memset(&r, 0, sizeof r); __builtin_memcpy(&r, &a, sizeof a); return r; }
+MV_INLINE mv_u64x2 mv_in_i64x2(mathri_i64x2 a) { mv_u64x2 r; mathri_memset(&r, 0, sizeof r); mathri_memcpy(&r, &a, sizeof a); return r; }
 typedef mr_f32_16 mv_f32x4;
 #define MV_K_f32x4(x) {x, x, x, x}
 typedef struct { mr_f64_16 p[2]; } mv_f64x4;
@@ -1656,8 +1653,8 @@ MV_INLINE mv_f32x4 mv_neg_f32x4(mv_f32x4 a) { return mr_neg_f32_16(a); }
 MV_INLINE mv_f32x4 mv_sqrt_f32x4(mv_f32x4 a) { return mr_sqrt_f32_16(a); }
 MV_INLINE mv_f32x4 mv_abs_f32x4(mv_f32x4 a) { return mr_abs_f32_16(a); }
 MV_INLINE mv_f32x4 mv_zero_f32x4(void) { return (mv_f32x4)MV_K_f32x4(0); }
-MV_INLINE void mv_store_f32x4(void *p, mv_f32x4 a) { __builtin_memcpy(p, &a, 16); }
-MV_INLINE mv_f32x4 mv_load_f32x4(const void *p) { mv_f32x4 a = (mv_f32x4)MV_K_f32x4(0); __builtin_memcpy(&a, p, 16); return a; }
+MV_INLINE void mv_store_f32x4(void *p, mv_f32x4 a) { mathri_memcpy(p, &a, 16); }
+MV_INLINE mv_f32x4 mv_load_f32x4(const void *p) { mv_f32x4 a = (mv_f32x4)MV_K_f32x4(0); mathri_memcpy(&a, p, 16); return a; }
 MV_INLINE mv_f64x4 mv_add_f64x4(mv_f64x4 a, mv_f64x4 b) { mv_f64x4 r; r.p[0] = mr_add_f64_16(a.p[0], b.p[0]); r.p[1] = mr_add_f64_16(a.p[1], b.p[1]); return r; }
 MV_INLINE mv_f64x4 mv_sub_f64x4(mv_f64x4 a, mv_f64x4 b) { mv_f64x4 r; r.p[0] = mr_sub_f64_16(a.p[0], b.p[0]); r.p[1] = mr_sub_f64_16(a.p[1], b.p[1]); return r; }
 MV_INLINE mv_f64x4 mv_mul_f64x4(mv_f64x4 a, mv_f64x4 b) { mv_f64x4 r; r.p[0] = mr_mul_f64_16(a.p[0], b.p[0]); r.p[1] = mr_mul_f64_16(a.p[1], b.p[1]); return r; }
@@ -1666,8 +1663,8 @@ MV_INLINE mv_f64x4 mv_fma_f64x4(mv_f64x4 a, mv_f64x4 b, mv_f64x4 c) { mv_f64x4 r
 MV_INLINE mv_f64x4 mv_neg_f64x4(mv_f64x4 a) { mv_f64x4 r; r.p[0] = mr_neg_f64_16(a.p[0]); r.p[1] = mr_neg_f64_16(a.p[1]); return r; }
 MV_INLINE mv_f64x4 mv_sqrt_f64x4(mv_f64x4 a) { mv_f64x4 r; r.p[0] = mr_sqrt_f64_16(a.p[0]); r.p[1] = mr_sqrt_f64_16(a.p[1]); return r; }
 MV_INLINE mv_f64x4 mv_zero_f64x4(void) { return (mv_f64x4)MV_K_f64x4(0); }
-MV_INLINE void mv_store_f64x4(void *p, mv_f64x4 a) { __builtin_memcpy(p, &a, 32); }
-MV_INLINE mv_f64x4 mv_load_f64x4(const void *p) { mv_f64x4 a = (mv_f64x4)MV_K_f64x4(0); __builtin_memcpy(&a, p, 32); return a; }
+MV_INLINE void mv_store_f64x4(void *p, mv_f64x4 a) { mathri_memcpy(p, &a, 32); }
+MV_INLINE mv_f64x4 mv_load_f64x4(const void *p) { mv_f64x4 a = (mv_f64x4)MV_K_f64x4(0); mathri_memcpy(&a, p, 32); return a; }
 MV_INLINE mv_u32x4 mv_add_u32x4(mv_u32x4 a, mv_u32x4 b) { return mr_add_u32_16(a, b); }
 MV_INLINE mv_u32x4 mv_sub_u32x4(mv_u32x4 a, mv_u32x4 b) { return mr_sub_u32_16(a, b); }
 MV_INLINE mv_u32x4 mv_mul_u32x4(mv_u32x4 a, mv_u32x4 b) { return mr_mul_u32_16(a, b); }
@@ -1679,8 +1676,8 @@ MV_INLINE mv_u32x4 mv_shrv_u32x4(mv_u32x4 a, mv_u32x4 b) { return mr_shrv_u32_16
 #define mv_shl_u32x4(a, k) mr_shl_u32_16(a, k)
 #define mv_shr_u32x4(a, k) mr_shr_u32_16(a, k)
 MV_INLINE mv_u32x4 mv_zero_u32x4(void) { return (mv_u32x4)MV_K_u32x4(0); }
-MV_INLINE void mv_store_u32x4(void *p, mv_u32x4 a) { __builtin_memcpy(p, &a, 16); }
-MV_INLINE mv_u32x4 mv_load_u32x4(const void *p) { mv_u32x4 a = (mv_u32x4)MV_K_u32x4(0); __builtin_memcpy(&a, p, 16); return a; }
+MV_INLINE void mv_store_u32x4(void *p, mv_u32x4 a) { mathri_memcpy(p, &a, 16); }
+MV_INLINE mv_u32x4 mv_load_u32x4(const void *p) { mv_u32x4 a = (mv_u32x4)MV_K_u32x4(0); mathri_memcpy(&a, p, 16); return a; }
 MV_INLINE mv_u64x4 mv_add_u64x4(mv_u64x4 a, mv_u64x4 b) { mv_u64x4 r; r.p[0] = mr_add_u64_16(a.p[0], b.p[0]); r.p[1] = mr_add_u64_16(a.p[1], b.p[1]); return r; }
 MV_INLINE mv_u64x4 mv_sub_u64x4(mv_u64x4 a, mv_u64x4 b) { mv_u64x4 r; r.p[0] = mr_sub_u64_16(a.p[0], b.p[0]); r.p[1] = mr_sub_u64_16(a.p[1], b.p[1]); return r; }
 MV_INLINE mv_u64x4 mv_mul_u64x4(mv_u64x4 a, mv_u64x4 b) { mv_u64x4 r; r.p[0] = mr_mul_u64_16(a.p[0], b.p[0]); r.p[1] = mr_mul_u64_16(a.p[1], b.p[1]); return r; }
@@ -1694,8 +1691,8 @@ MV_INLINE mv_u64x4 mv_mulh_u64x4(mv_u64x4 a, mv_u64x4 b) { mv_u64x4 r; r.p[0] = 
 #define mv_shl_u64x4(a, k) __extension__ ({ const mv_u64x4 a_ = (a); mv_u64x4 r_; r_.p[0] = mr_shl_u64_16(a_.p[0], k); r_.p[1] = mr_shl_u64_16(a_.p[1], k); r_; })
 #define mv_shr_u64x4(a, k) __extension__ ({ const mv_u64x4 a_ = (a); mv_u64x4 r_; r_.p[0] = mr_shr_u64_16(a_.p[0], k); r_.p[1] = mr_shr_u64_16(a_.p[1], k); r_; })
 MV_INLINE mv_u64x4 mv_zero_u64x4(void) { return (mv_u64x4)MV_K_u64x4(0); }
-MV_INLINE void mv_store_u64x4(void *p, mv_u64x4 a) { __builtin_memcpy(p, &a, 32); }
-MV_INLINE mv_u64x4 mv_load_u64x4(const void *p) { mv_u64x4 a = (mv_u64x4)MV_K_u64x4(0); __builtin_memcpy(&a, p, 32); return a; }
+MV_INLINE void mv_store_u64x4(void *p, mv_u64x4 a) { mathri_memcpy(p, &a, 32); }
+MV_INLINE mv_u64x4 mv_load_u64x4(const void *p) { mv_u64x4 a = (mv_u64x4)MV_K_u64x4(0); mathri_memcpy(&a, p, 32); return a; }
 MV_INLINE mv_u32x4 mv_bits_f32x4(mv_f32x4 a) { return (mr_u32_16)a; }
 MV_INLINE mv_f32x4 mv_ofbits_u32x4(mv_u32x4 a) { return (mr_f32_16)a; }
 MV_INLINE mv_u64x4 mv_bits_f64x4(mv_f64x4 a) { mv_u64x4 r; r.p[0] = (mr_u64_16)a.p[0]; r.p[1] = (mr_u64_16)a.p[1]; return r; }
@@ -1754,9 +1751,9 @@ MV_INLINE mv_mx4 mv_load_mx4(const int32_t *p) { return mv_load_u32x4(p); }
 MV_INLINE void mv_store_mdx4(int32_t *p, mv_mdx4 a) { mv_store_mx4(p, mv_narrow_mdx4(a)); }
 MV_INLINE mv_f32x4 mv_in_f32x4(mathri_f32x4 a) { return (mv_f32x4)a; }
 MV_INLINE mathri_f32x4 mv_out_f32x4(mv_f32x4 a) { return (mathri_f32x4)a; }
-MV_INLINE mv_f64x4 mv_in_f64x4(mathri_f64x4 a) { mv_f64x4 r; __builtin_memcpy(&r, &a, sizeof r); return r; }
-MV_INLINE mathri_f64x4 mv_out_f64x4(mv_f64x4 a) { mathri_f64x4 r; __builtin_memcpy(&r, &a, sizeof r); return r; }
-MV_INLINE mv_u64x4 mv_in_i64x4(mathri_i64x4 a) { mv_u64x4 r; __builtin_memset(&r, 0, sizeof r); __builtin_memcpy(&r, &a, sizeof a); return r; }
+MV_INLINE mv_f64x4 mv_in_f64x4(mathri_f64x4 a) { mv_f64x4 r; mathri_memcpy(&r, &a, sizeof r); return r; }
+MV_INLINE mathri_f64x4 mv_out_f64x4(mv_f64x4 a) { mathri_f64x4 r; mathri_memcpy(&r, &a, sizeof r); return r; }
+MV_INLINE mv_u64x4 mv_in_i64x4(mathri_i64x4 a) { mv_u64x4 r; mathri_memset(&r, 0, sizeof r); mathri_memcpy(&r, &a, sizeof a); return r; }
 typedef struct { mr_f32_16 p[2]; } mv_f32x8;
 #define MV_K_f32x8(x) {{{x, x, x, x}, {x, x, x, x}}}
 typedef struct { mr_f64_16 p[4]; } mv_f64x8;
@@ -1775,8 +1772,8 @@ MV_INLINE mv_f32x8 mv_neg_f32x8(mv_f32x8 a) { mv_f32x8 r; r.p[0] = mr_neg_f32_16
 MV_INLINE mv_f32x8 mv_sqrt_f32x8(mv_f32x8 a) { mv_f32x8 r; r.p[0] = mr_sqrt_f32_16(a.p[0]); r.p[1] = mr_sqrt_f32_16(a.p[1]); return r; }
 MV_INLINE mv_f32x8 mv_abs_f32x8(mv_f32x8 a) { mv_f32x8 r; r.p[0] = mr_abs_f32_16(a.p[0]); r.p[1] = mr_abs_f32_16(a.p[1]); return r; }
 MV_INLINE mv_f32x8 mv_zero_f32x8(void) { return (mv_f32x8)MV_K_f32x8(0); }
-MV_INLINE void mv_store_f32x8(void *p, mv_f32x8 a) { __builtin_memcpy(p, &a, 32); }
-MV_INLINE mv_f32x8 mv_load_f32x8(const void *p) { mv_f32x8 a = (mv_f32x8)MV_K_f32x8(0); __builtin_memcpy(&a, p, 32); return a; }
+MV_INLINE void mv_store_f32x8(void *p, mv_f32x8 a) { mathri_memcpy(p, &a, 32); }
+MV_INLINE mv_f32x8 mv_load_f32x8(const void *p) { mv_f32x8 a = (mv_f32x8)MV_K_f32x8(0); mathri_memcpy(&a, p, 32); return a; }
 MV_INLINE mv_f64x8 mv_add_f64x8(mv_f64x8 a, mv_f64x8 b) { mv_f64x8 r; r.p[0] = mr_add_f64_16(a.p[0], b.p[0]); r.p[1] = mr_add_f64_16(a.p[1], b.p[1]); r.p[2] = mr_add_f64_16(a.p[2], b.p[2]); r.p[3] = mr_add_f64_16(a.p[3], b.p[3]); return r; }
 MV_INLINE mv_f64x8 mv_sub_f64x8(mv_f64x8 a, mv_f64x8 b) { mv_f64x8 r; r.p[0] = mr_sub_f64_16(a.p[0], b.p[0]); r.p[1] = mr_sub_f64_16(a.p[1], b.p[1]); r.p[2] = mr_sub_f64_16(a.p[2], b.p[2]); r.p[3] = mr_sub_f64_16(a.p[3], b.p[3]); return r; }
 MV_INLINE mv_f64x8 mv_mul_f64x8(mv_f64x8 a, mv_f64x8 b) { mv_f64x8 r; r.p[0] = mr_mul_f64_16(a.p[0], b.p[0]); r.p[1] = mr_mul_f64_16(a.p[1], b.p[1]); r.p[2] = mr_mul_f64_16(a.p[2], b.p[2]); r.p[3] = mr_mul_f64_16(a.p[3], b.p[3]); return r; }
@@ -1785,8 +1782,8 @@ MV_INLINE mv_f64x8 mv_fma_f64x8(mv_f64x8 a, mv_f64x8 b, mv_f64x8 c) { mv_f64x8 r
 MV_INLINE mv_f64x8 mv_neg_f64x8(mv_f64x8 a) { mv_f64x8 r; r.p[0] = mr_neg_f64_16(a.p[0]); r.p[1] = mr_neg_f64_16(a.p[1]); r.p[2] = mr_neg_f64_16(a.p[2]); r.p[3] = mr_neg_f64_16(a.p[3]); return r; }
 MV_INLINE mv_f64x8 mv_sqrt_f64x8(mv_f64x8 a) { mv_f64x8 r; r.p[0] = mr_sqrt_f64_16(a.p[0]); r.p[1] = mr_sqrt_f64_16(a.p[1]); r.p[2] = mr_sqrt_f64_16(a.p[2]); r.p[3] = mr_sqrt_f64_16(a.p[3]); return r; }
 MV_INLINE mv_f64x8 mv_zero_f64x8(void) { return (mv_f64x8)MV_K_f64x8(0); }
-MV_INLINE void mv_store_f64x8(void *p, mv_f64x8 a) { __builtin_memcpy(p, &a, 64); }
-MV_INLINE mv_f64x8 mv_load_f64x8(const void *p) { mv_f64x8 a = (mv_f64x8)MV_K_f64x8(0); __builtin_memcpy(&a, p, 64); return a; }
+MV_INLINE void mv_store_f64x8(void *p, mv_f64x8 a) { mathri_memcpy(p, &a, 64); }
+MV_INLINE mv_f64x8 mv_load_f64x8(const void *p) { mv_f64x8 a = (mv_f64x8)MV_K_f64x8(0); mathri_memcpy(&a, p, 64); return a; }
 MV_INLINE mv_u32x8 mv_add_u32x8(mv_u32x8 a, mv_u32x8 b) { mv_u32x8 r; r.p[0] = mr_add_u32_16(a.p[0], b.p[0]); r.p[1] = mr_add_u32_16(a.p[1], b.p[1]); return r; }
 MV_INLINE mv_u32x8 mv_sub_u32x8(mv_u32x8 a, mv_u32x8 b) { mv_u32x8 r; r.p[0] = mr_sub_u32_16(a.p[0], b.p[0]); r.p[1] = mr_sub_u32_16(a.p[1], b.p[1]); return r; }
 MV_INLINE mv_u32x8 mv_mul_u32x8(mv_u32x8 a, mv_u32x8 b) { mv_u32x8 r; r.p[0] = mr_mul_u32_16(a.p[0], b.p[0]); r.p[1] = mr_mul_u32_16(a.p[1], b.p[1]); return r; }
@@ -1798,8 +1795,8 @@ MV_INLINE mv_u32x8 mv_shrv_u32x8(mv_u32x8 a, mv_u32x8 b) { mv_u32x8 r; r.p[0] = 
 #define mv_shl_u32x8(a, k) __extension__ ({ const mv_u32x8 a_ = (a); mv_u32x8 r_; r_.p[0] = mr_shl_u32_16(a_.p[0], k); r_.p[1] = mr_shl_u32_16(a_.p[1], k); r_; })
 #define mv_shr_u32x8(a, k) __extension__ ({ const mv_u32x8 a_ = (a); mv_u32x8 r_; r_.p[0] = mr_shr_u32_16(a_.p[0], k); r_.p[1] = mr_shr_u32_16(a_.p[1], k); r_; })
 MV_INLINE mv_u32x8 mv_zero_u32x8(void) { return (mv_u32x8)MV_K_u32x8(0); }
-MV_INLINE void mv_store_u32x8(void *p, mv_u32x8 a) { __builtin_memcpy(p, &a, 32); }
-MV_INLINE mv_u32x8 mv_load_u32x8(const void *p) { mv_u32x8 a = (mv_u32x8)MV_K_u32x8(0); __builtin_memcpy(&a, p, 32); return a; }
+MV_INLINE void mv_store_u32x8(void *p, mv_u32x8 a) { mathri_memcpy(p, &a, 32); }
+MV_INLINE mv_u32x8 mv_load_u32x8(const void *p) { mv_u32x8 a = (mv_u32x8)MV_K_u32x8(0); mathri_memcpy(&a, p, 32); return a; }
 MV_INLINE mv_u64x8 mv_add_u64x8(mv_u64x8 a, mv_u64x8 b) { mv_u64x8 r; r.p[0] = mr_add_u64_16(a.p[0], b.p[0]); r.p[1] = mr_add_u64_16(a.p[1], b.p[1]); r.p[2] = mr_add_u64_16(a.p[2], b.p[2]); r.p[3] = mr_add_u64_16(a.p[3], b.p[3]); return r; }
 MV_INLINE mv_u64x8 mv_sub_u64x8(mv_u64x8 a, mv_u64x8 b) { mv_u64x8 r; r.p[0] = mr_sub_u64_16(a.p[0], b.p[0]); r.p[1] = mr_sub_u64_16(a.p[1], b.p[1]); r.p[2] = mr_sub_u64_16(a.p[2], b.p[2]); r.p[3] = mr_sub_u64_16(a.p[3], b.p[3]); return r; }
 MV_INLINE mv_u64x8 mv_mul_u64x8(mv_u64x8 a, mv_u64x8 b) { mv_u64x8 r; r.p[0] = mr_mul_u64_16(a.p[0], b.p[0]); r.p[1] = mr_mul_u64_16(a.p[1], b.p[1]); r.p[2] = mr_mul_u64_16(a.p[2], b.p[2]); r.p[3] = mr_mul_u64_16(a.p[3], b.p[3]); return r; }
@@ -1813,8 +1810,8 @@ MV_INLINE mv_u64x8 mv_mulh_u64x8(mv_u64x8 a, mv_u64x8 b) { mv_u64x8 r; r.p[0] = 
 #define mv_shl_u64x8(a, k) __extension__ ({ const mv_u64x8 a_ = (a); mv_u64x8 r_; r_.p[0] = mr_shl_u64_16(a_.p[0], k); r_.p[1] = mr_shl_u64_16(a_.p[1], k); r_.p[2] = mr_shl_u64_16(a_.p[2], k); r_.p[3] = mr_shl_u64_16(a_.p[3], k); r_; })
 #define mv_shr_u64x8(a, k) __extension__ ({ const mv_u64x8 a_ = (a); mv_u64x8 r_; r_.p[0] = mr_shr_u64_16(a_.p[0], k); r_.p[1] = mr_shr_u64_16(a_.p[1], k); r_.p[2] = mr_shr_u64_16(a_.p[2], k); r_.p[3] = mr_shr_u64_16(a_.p[3], k); r_; })
 MV_INLINE mv_u64x8 mv_zero_u64x8(void) { return (mv_u64x8)MV_K_u64x8(0); }
-MV_INLINE void mv_store_u64x8(void *p, mv_u64x8 a) { __builtin_memcpy(p, &a, 64); }
-MV_INLINE mv_u64x8 mv_load_u64x8(const void *p) { mv_u64x8 a = (mv_u64x8)MV_K_u64x8(0); __builtin_memcpy(&a, p, 64); return a; }
+MV_INLINE void mv_store_u64x8(void *p, mv_u64x8 a) { mathri_memcpy(p, &a, 64); }
+MV_INLINE mv_u64x8 mv_load_u64x8(const void *p) { mv_u64x8 a = (mv_u64x8)MV_K_u64x8(0); mathri_memcpy(&a, p, 64); return a; }
 MV_INLINE mv_u32x8 mv_bits_f32x8(mv_f32x8 a) { mv_u32x8 r; r.p[0] = (mr_u32_16)a.p[0]; r.p[1] = (mr_u32_16)a.p[1]; return r; }
 MV_INLINE mv_f32x8 mv_ofbits_u32x8(mv_u32x8 a) { mv_f32x8 r; r.p[0] = (mr_f32_16)a.p[0]; r.p[1] = (mr_f32_16)a.p[1]; return r; }
 MV_INLINE mv_u64x8 mv_bits_f64x8(mv_f64x8 a) { mv_u64x8 r; r.p[0] = (mr_u64_16)a.p[0]; r.p[1] = (mr_u64_16)a.p[1]; r.p[2] = (mr_u64_16)a.p[2]; r.p[3] = (mr_u64_16)a.p[3]; return r; }
@@ -1871,11 +1868,11 @@ MV_INLINE int mv_any_mx8(mv_mx8 a) { return mr_any_16(mr_or_u32_16(a.p[0], a.p[1
 MV_INLINE void mv_store_mx8(int32_t *p, mv_mx8 a) { mv_store_u32x8(p, a); }
 MV_INLINE mv_mx8 mv_load_mx8(const int32_t *p) { return mv_load_u32x8(p); }
 MV_INLINE void mv_store_mdx8(int32_t *p, mv_mdx8 a) { mv_store_mx8(p, mv_narrow_mdx8(a)); }
-MV_INLINE mv_f32x8 mv_in_f32x8(mathri_f32x8 a) { mv_f32x8 r; __builtin_memcpy(&r, &a, sizeof r); return r; }
-MV_INLINE mathri_f32x8 mv_out_f32x8(mv_f32x8 a) { mathri_f32x8 r; __builtin_memcpy(&r, &a, sizeof r); return r; }
-MV_INLINE mv_f64x8 mv_in_f64x8(mathri_f64x8 a) { mv_f64x8 r; __builtin_memcpy(&r, &a, sizeof r); return r; }
-MV_INLINE mathri_f64x8 mv_out_f64x8(mv_f64x8 a) { mathri_f64x8 r; __builtin_memcpy(&r, &a, sizeof r); return r; }
-MV_INLINE mv_u64x8 mv_in_i64x8(mathri_i64x8 a) { mv_u64x8 r; __builtin_memset(&r, 0, sizeof r); __builtin_memcpy(&r, &a, sizeof a); return r; }
+MV_INLINE mv_f32x8 mv_in_f32x8(mathri_f32x8 a) { mv_f32x8 r; mathri_memcpy(&r, &a, sizeof r); return r; }
+MV_INLINE mathri_f32x8 mv_out_f32x8(mv_f32x8 a) { mathri_f32x8 r; mathri_memcpy(&r, &a, sizeof r); return r; }
+MV_INLINE mv_f64x8 mv_in_f64x8(mathri_f64x8 a) { mv_f64x8 r; mathri_memcpy(&r, &a, sizeof r); return r; }
+MV_INLINE mathri_f64x8 mv_out_f64x8(mv_f64x8 a) { mathri_f64x8 r; mathri_memcpy(&r, &a, sizeof r); return r; }
+MV_INLINE mv_u64x8 mv_in_i64x8(mathri_i64x8 a) { mv_u64x8 r; mathri_memset(&r, 0, sizeof r); mathri_memcpy(&r, &a, sizeof a); return r; }
 typedef struct { mr_f32_16 p[4]; } mv_f32x16;
 #define MV_K_f32x16(x) {{{x, x, x, x}, {x, x, x, x}, {x, x, x, x}, {x, x, x, x}}}
 typedef struct { mr_f64_16 p[8]; } mv_f64x16;
@@ -1894,8 +1891,8 @@ MV_INLINE mv_f32x16 mv_neg_f32x16(mv_f32x16 a) { mv_f32x16 r; r.p[0] = mr_neg_f3
 MV_INLINE mv_f32x16 mv_sqrt_f32x16(mv_f32x16 a) { mv_f32x16 r; r.p[0] = mr_sqrt_f32_16(a.p[0]); r.p[1] = mr_sqrt_f32_16(a.p[1]); r.p[2] = mr_sqrt_f32_16(a.p[2]); r.p[3] = mr_sqrt_f32_16(a.p[3]); return r; }
 MV_INLINE mv_f32x16 mv_abs_f32x16(mv_f32x16 a) { mv_f32x16 r; r.p[0] = mr_abs_f32_16(a.p[0]); r.p[1] = mr_abs_f32_16(a.p[1]); r.p[2] = mr_abs_f32_16(a.p[2]); r.p[3] = mr_abs_f32_16(a.p[3]); return r; }
 MV_INLINE mv_f32x16 mv_zero_f32x16(void) { return (mv_f32x16)MV_K_f32x16(0); }
-MV_INLINE void mv_store_f32x16(void *p, mv_f32x16 a) { __builtin_memcpy(p, &a, 64); }
-MV_INLINE mv_f32x16 mv_load_f32x16(const void *p) { mv_f32x16 a = (mv_f32x16)MV_K_f32x16(0); __builtin_memcpy(&a, p, 64); return a; }
+MV_INLINE void mv_store_f32x16(void *p, mv_f32x16 a) { mathri_memcpy(p, &a, 64); }
+MV_INLINE mv_f32x16 mv_load_f32x16(const void *p) { mv_f32x16 a = (mv_f32x16)MV_K_f32x16(0); mathri_memcpy(&a, p, 64); return a; }
 MV_INLINE mv_f64x16 mv_add_f64x16(mv_f64x16 a, mv_f64x16 b) { mv_f64x16 r; r.p[0] = mr_add_f64_16(a.p[0], b.p[0]); r.p[1] = mr_add_f64_16(a.p[1], b.p[1]); r.p[2] = mr_add_f64_16(a.p[2], b.p[2]); r.p[3] = mr_add_f64_16(a.p[3], b.p[3]); r.p[4] = mr_add_f64_16(a.p[4], b.p[4]); r.p[5] = mr_add_f64_16(a.p[5], b.p[5]); r.p[6] = mr_add_f64_16(a.p[6], b.p[6]); r.p[7] = mr_add_f64_16(a.p[7], b.p[7]); return r; }
 MV_INLINE mv_f64x16 mv_sub_f64x16(mv_f64x16 a, mv_f64x16 b) { mv_f64x16 r; r.p[0] = mr_sub_f64_16(a.p[0], b.p[0]); r.p[1] = mr_sub_f64_16(a.p[1], b.p[1]); r.p[2] = mr_sub_f64_16(a.p[2], b.p[2]); r.p[3] = mr_sub_f64_16(a.p[3], b.p[3]); r.p[4] = mr_sub_f64_16(a.p[4], b.p[4]); r.p[5] = mr_sub_f64_16(a.p[5], b.p[5]); r.p[6] = mr_sub_f64_16(a.p[6], b.p[6]); r.p[7] = mr_sub_f64_16(a.p[7], b.p[7]); return r; }
 MV_INLINE mv_f64x16 mv_mul_f64x16(mv_f64x16 a, mv_f64x16 b) { mv_f64x16 r; r.p[0] = mr_mul_f64_16(a.p[0], b.p[0]); r.p[1] = mr_mul_f64_16(a.p[1], b.p[1]); r.p[2] = mr_mul_f64_16(a.p[2], b.p[2]); r.p[3] = mr_mul_f64_16(a.p[3], b.p[3]); r.p[4] = mr_mul_f64_16(a.p[4], b.p[4]); r.p[5] = mr_mul_f64_16(a.p[5], b.p[5]); r.p[6] = mr_mul_f64_16(a.p[6], b.p[6]); r.p[7] = mr_mul_f64_16(a.p[7], b.p[7]); return r; }
@@ -1904,8 +1901,8 @@ MV_INLINE mv_f64x16 mv_fma_f64x16(mv_f64x16 a, mv_f64x16 b, mv_f64x16 c) { mv_f6
 MV_INLINE mv_f64x16 mv_neg_f64x16(mv_f64x16 a) { mv_f64x16 r; r.p[0] = mr_neg_f64_16(a.p[0]); r.p[1] = mr_neg_f64_16(a.p[1]); r.p[2] = mr_neg_f64_16(a.p[2]); r.p[3] = mr_neg_f64_16(a.p[3]); r.p[4] = mr_neg_f64_16(a.p[4]); r.p[5] = mr_neg_f64_16(a.p[5]); r.p[6] = mr_neg_f64_16(a.p[6]); r.p[7] = mr_neg_f64_16(a.p[7]); return r; }
 MV_INLINE mv_f64x16 mv_sqrt_f64x16(mv_f64x16 a) { mv_f64x16 r; r.p[0] = mr_sqrt_f64_16(a.p[0]); r.p[1] = mr_sqrt_f64_16(a.p[1]); r.p[2] = mr_sqrt_f64_16(a.p[2]); r.p[3] = mr_sqrt_f64_16(a.p[3]); r.p[4] = mr_sqrt_f64_16(a.p[4]); r.p[5] = mr_sqrt_f64_16(a.p[5]); r.p[6] = mr_sqrt_f64_16(a.p[6]); r.p[7] = mr_sqrt_f64_16(a.p[7]); return r; }
 MV_INLINE mv_f64x16 mv_zero_f64x16(void) { return (mv_f64x16)MV_K_f64x16(0); }
-MV_INLINE void mv_store_f64x16(void *p, mv_f64x16 a) { __builtin_memcpy(p, &a, 128); }
-MV_INLINE mv_f64x16 mv_load_f64x16(const void *p) { mv_f64x16 a = (mv_f64x16)MV_K_f64x16(0); __builtin_memcpy(&a, p, 128); return a; }
+MV_INLINE void mv_store_f64x16(void *p, mv_f64x16 a) { mathri_memcpy(p, &a, 128); }
+MV_INLINE mv_f64x16 mv_load_f64x16(const void *p) { mv_f64x16 a = (mv_f64x16)MV_K_f64x16(0); mathri_memcpy(&a, p, 128); return a; }
 MV_INLINE mv_u32x16 mv_add_u32x16(mv_u32x16 a, mv_u32x16 b) { mv_u32x16 r; r.p[0] = mr_add_u32_16(a.p[0], b.p[0]); r.p[1] = mr_add_u32_16(a.p[1], b.p[1]); r.p[2] = mr_add_u32_16(a.p[2], b.p[2]); r.p[3] = mr_add_u32_16(a.p[3], b.p[3]); return r; }
 MV_INLINE mv_u32x16 mv_sub_u32x16(mv_u32x16 a, mv_u32x16 b) { mv_u32x16 r; r.p[0] = mr_sub_u32_16(a.p[0], b.p[0]); r.p[1] = mr_sub_u32_16(a.p[1], b.p[1]); r.p[2] = mr_sub_u32_16(a.p[2], b.p[2]); r.p[3] = mr_sub_u32_16(a.p[3], b.p[3]); return r; }
 MV_INLINE mv_u32x16 mv_mul_u32x16(mv_u32x16 a, mv_u32x16 b) { mv_u32x16 r; r.p[0] = mr_mul_u32_16(a.p[0], b.p[0]); r.p[1] = mr_mul_u32_16(a.p[1], b.p[1]); r.p[2] = mr_mul_u32_16(a.p[2], b.p[2]); r.p[3] = mr_mul_u32_16(a.p[3], b.p[3]); return r; }
@@ -1917,8 +1914,8 @@ MV_INLINE mv_u32x16 mv_shrv_u32x16(mv_u32x16 a, mv_u32x16 b) { mv_u32x16 r; r.p[
 #define mv_shl_u32x16(a, k) __extension__ ({ const mv_u32x16 a_ = (a); mv_u32x16 r_; r_.p[0] = mr_shl_u32_16(a_.p[0], k); r_.p[1] = mr_shl_u32_16(a_.p[1], k); r_.p[2] = mr_shl_u32_16(a_.p[2], k); r_.p[3] = mr_shl_u32_16(a_.p[3], k); r_; })
 #define mv_shr_u32x16(a, k) __extension__ ({ const mv_u32x16 a_ = (a); mv_u32x16 r_; r_.p[0] = mr_shr_u32_16(a_.p[0], k); r_.p[1] = mr_shr_u32_16(a_.p[1], k); r_.p[2] = mr_shr_u32_16(a_.p[2], k); r_.p[3] = mr_shr_u32_16(a_.p[3], k); r_; })
 MV_INLINE mv_u32x16 mv_zero_u32x16(void) { return (mv_u32x16)MV_K_u32x16(0); }
-MV_INLINE void mv_store_u32x16(void *p, mv_u32x16 a) { __builtin_memcpy(p, &a, 64); }
-MV_INLINE mv_u32x16 mv_load_u32x16(const void *p) { mv_u32x16 a = (mv_u32x16)MV_K_u32x16(0); __builtin_memcpy(&a, p, 64); return a; }
+MV_INLINE void mv_store_u32x16(void *p, mv_u32x16 a) { mathri_memcpy(p, &a, 64); }
+MV_INLINE mv_u32x16 mv_load_u32x16(const void *p) { mv_u32x16 a = (mv_u32x16)MV_K_u32x16(0); mathri_memcpy(&a, p, 64); return a; }
 MV_INLINE mv_u64x16 mv_add_u64x16(mv_u64x16 a, mv_u64x16 b) { mv_u64x16 r; r.p[0] = mr_add_u64_16(a.p[0], b.p[0]); r.p[1] = mr_add_u64_16(a.p[1], b.p[1]); r.p[2] = mr_add_u64_16(a.p[2], b.p[2]); r.p[3] = mr_add_u64_16(a.p[3], b.p[3]); r.p[4] = mr_add_u64_16(a.p[4], b.p[4]); r.p[5] = mr_add_u64_16(a.p[5], b.p[5]); r.p[6] = mr_add_u64_16(a.p[6], b.p[6]); r.p[7] = mr_add_u64_16(a.p[7], b.p[7]); return r; }
 MV_INLINE mv_u64x16 mv_sub_u64x16(mv_u64x16 a, mv_u64x16 b) { mv_u64x16 r; r.p[0] = mr_sub_u64_16(a.p[0], b.p[0]); r.p[1] = mr_sub_u64_16(a.p[1], b.p[1]); r.p[2] = mr_sub_u64_16(a.p[2], b.p[2]); r.p[3] = mr_sub_u64_16(a.p[3], b.p[3]); r.p[4] = mr_sub_u64_16(a.p[4], b.p[4]); r.p[5] = mr_sub_u64_16(a.p[5], b.p[5]); r.p[6] = mr_sub_u64_16(a.p[6], b.p[6]); r.p[7] = mr_sub_u64_16(a.p[7], b.p[7]); return r; }
 MV_INLINE mv_u64x16 mv_mul_u64x16(mv_u64x16 a, mv_u64x16 b) { mv_u64x16 r; r.p[0] = mr_mul_u64_16(a.p[0], b.p[0]); r.p[1] = mr_mul_u64_16(a.p[1], b.p[1]); r.p[2] = mr_mul_u64_16(a.p[2], b.p[2]); r.p[3] = mr_mul_u64_16(a.p[3], b.p[3]); r.p[4] = mr_mul_u64_16(a.p[4], b.p[4]); r.p[5] = mr_mul_u64_16(a.p[5], b.p[5]); r.p[6] = mr_mul_u64_16(a.p[6], b.p[6]); r.p[7] = mr_mul_u64_16(a.p[7], b.p[7]); return r; }
@@ -1932,8 +1929,8 @@ MV_INLINE mv_u64x16 mv_mulh_u64x16(mv_u64x16 a, mv_u64x16 b) { mv_u64x16 r; r.p[
 #define mv_shl_u64x16(a, k) __extension__ ({ const mv_u64x16 a_ = (a); mv_u64x16 r_; r_.p[0] = mr_shl_u64_16(a_.p[0], k); r_.p[1] = mr_shl_u64_16(a_.p[1], k); r_.p[2] = mr_shl_u64_16(a_.p[2], k); r_.p[3] = mr_shl_u64_16(a_.p[3], k); r_.p[4] = mr_shl_u64_16(a_.p[4], k); r_.p[5] = mr_shl_u64_16(a_.p[5], k); r_.p[6] = mr_shl_u64_16(a_.p[6], k); r_.p[7] = mr_shl_u64_16(a_.p[7], k); r_; })
 #define mv_shr_u64x16(a, k) __extension__ ({ const mv_u64x16 a_ = (a); mv_u64x16 r_; r_.p[0] = mr_shr_u64_16(a_.p[0], k); r_.p[1] = mr_shr_u64_16(a_.p[1], k); r_.p[2] = mr_shr_u64_16(a_.p[2], k); r_.p[3] = mr_shr_u64_16(a_.p[3], k); r_.p[4] = mr_shr_u64_16(a_.p[4], k); r_.p[5] = mr_shr_u64_16(a_.p[5], k); r_.p[6] = mr_shr_u64_16(a_.p[6], k); r_.p[7] = mr_shr_u64_16(a_.p[7], k); r_; })
 MV_INLINE mv_u64x16 mv_zero_u64x16(void) { return (mv_u64x16)MV_K_u64x16(0); }
-MV_INLINE void mv_store_u64x16(void *p, mv_u64x16 a) { __builtin_memcpy(p, &a, 128); }
-MV_INLINE mv_u64x16 mv_load_u64x16(const void *p) { mv_u64x16 a = (mv_u64x16)MV_K_u64x16(0); __builtin_memcpy(&a, p, 128); return a; }
+MV_INLINE void mv_store_u64x16(void *p, mv_u64x16 a) { mathri_memcpy(p, &a, 128); }
+MV_INLINE mv_u64x16 mv_load_u64x16(const void *p) { mv_u64x16 a = (mv_u64x16)MV_K_u64x16(0); mathri_memcpy(&a, p, 128); return a; }
 MV_INLINE mv_u32x16 mv_bits_f32x16(mv_f32x16 a) { mv_u32x16 r; r.p[0] = (mr_u32_16)a.p[0]; r.p[1] = (mr_u32_16)a.p[1]; r.p[2] = (mr_u32_16)a.p[2]; r.p[3] = (mr_u32_16)a.p[3]; return r; }
 MV_INLINE mv_f32x16 mv_ofbits_u32x16(mv_u32x16 a) { mv_f32x16 r; r.p[0] = (mr_f32_16)a.p[0]; r.p[1] = (mr_f32_16)a.p[1]; r.p[2] = (mr_f32_16)a.p[2]; r.p[3] = (mr_f32_16)a.p[3]; return r; }
 MV_INLINE mv_u64x16 mv_bits_f64x16(mv_f64x16 a) { mv_u64x16 r; r.p[0] = (mr_u64_16)a.p[0]; r.p[1] = (mr_u64_16)a.p[1]; r.p[2] = (mr_u64_16)a.p[2]; r.p[3] = (mr_u64_16)a.p[3]; r.p[4] = (mr_u64_16)a.p[4]; r.p[5] = (mr_u64_16)a.p[5]; r.p[6] = (mr_u64_16)a.p[6]; r.p[7] = (mr_u64_16)a.p[7]; return r; }
@@ -1990,11 +1987,11 @@ MV_INLINE int mv_any_mx16(mv_mx16 a) { return mr_any_16(mr_or_u32_16(mr_or_u32_1
 MV_INLINE void mv_store_mx16(int32_t *p, mv_mx16 a) { mv_store_u32x16(p, a); }
 MV_INLINE mv_mx16 mv_load_mx16(const int32_t *p) { return mv_load_u32x16(p); }
 MV_INLINE void mv_store_mdx16(int32_t *p, mv_mdx16 a) { mv_store_mx16(p, mv_narrow_mdx16(a)); }
-MV_INLINE mv_f32x16 mv_in_f32x16(mathri_f32x16 a) { mv_f32x16 r; __builtin_memcpy(&r, &a, sizeof r); return r; }
-MV_INLINE mathri_f32x16 mv_out_f32x16(mv_f32x16 a) { mathri_f32x16 r; __builtin_memcpy(&r, &a, sizeof r); return r; }
-MV_INLINE mv_f64x16 mv_in_f64x16(mathri_f64x16 a) { mv_f64x16 r; __builtin_memcpy(&r, &a, sizeof r); return r; }
-MV_INLINE mathri_f64x16 mv_out_f64x16(mv_f64x16 a) { mathri_f64x16 r; __builtin_memcpy(&r, &a, sizeof r); return r; }
-MV_INLINE mv_u64x16 mv_in_i64x16(mathri_i64x16 a) { mv_u64x16 r; __builtin_memset(&r, 0, sizeof r); __builtin_memcpy(&r, &a, sizeof a); return r; }
+MV_INLINE mv_f32x16 mv_in_f32x16(mathri_f32x16 a) { mv_f32x16 r; mathri_memcpy(&r, &a, sizeof r); return r; }
+MV_INLINE mathri_f32x16 mv_out_f32x16(mv_f32x16 a) { mathri_f32x16 r; mathri_memcpy(&r, &a, sizeof r); return r; }
+MV_INLINE mv_f64x16 mv_in_f64x16(mathri_f64x16 a) { mv_f64x16 r; mathri_memcpy(&r, &a, sizeof r); return r; }
+MV_INLINE mathri_f64x16 mv_out_f64x16(mv_f64x16 a) { mathri_f64x16 r; mathri_memcpy(&r, &a, sizeof r); return r; }
+MV_INLINE mv_u64x16 mv_in_i64x16(mathri_i64x16 a) { mv_u64x16 r; mathri_memset(&r, 0, sizeof r); mathri_memcpy(&r, &a, sizeof a); return r; }
 
 #else
 typedef mathri_f32x2 mv_f32x2;
@@ -2036,47 +2033,47 @@ typedef mathri_m32x16 mv_mx16;
 
 MV_INLINE mathri_f32x2 mv_fma_f32x2(mathri_f32x2 a, mathri_f32x2 b, mathri_f32x2 c) {
 #if defined(MATHRI_BUILTIN_FMA)
-  return __builtin_elementwise_fma(a, b, c);
+  return mathri_elementwise_fma(a, b, c);
 #elif defined(MATHRI_NEON_FMA)
   return (mathri_f32x2)vfma_f32((float32x2_t)c, (float32x2_t)a, (float32x2_t)b);
 #else
   mathri_f32x2 r = a;
-  for (int i = 0; i < 2; i++) r[i] = __builtin_fmaf(a[i], b[i], c[i]);
+  for (int i = 0; i < 2; i++) r[i] = mathri_fmaf(a[i], b[i], c[i]);
   return r;
 #endif
 }
 
 MV_INLINE mathri_f64x2 mv_fma_f64x2(mathri_f64x2 a, mathri_f64x2 b, mathri_f64x2 c) {
 #if defined(MATHRI_BUILTIN_FMA)
-  return __builtin_elementwise_fma(a, b, c);
+  return mathri_elementwise_fma(a, b, c);
 #elif defined(MATHRI_X86_FMA)
   return (mathri_f64x2)_mm_fmadd_pd((__m128d)a, (__m128d)b, (__m128d)c);
 #elif defined(MATHRI_NEON_FMA)
   return (mathri_f64x2)vfmaq_f64((float64x2_t)c, (float64x2_t)a, (float64x2_t)b);
 #else
   mathri_f64x2 r = a;
-  for (int i = 0; i < 2; i++) r[i] = __builtin_fma(a[i], b[i], c[i]);
+  for (int i = 0; i < 2; i++) r[i] = mathri_fma(a[i], b[i], c[i]);
   return r;
 #endif
 }
 
 MV_INLINE mathri_f32x4 mv_fma_f32x4(mathri_f32x4 a, mathri_f32x4 b, mathri_f32x4 c) {
 #if defined(MATHRI_BUILTIN_FMA)
-  return __builtin_elementwise_fma(a, b, c);
+  return mathri_elementwise_fma(a, b, c);
 #elif defined(MATHRI_X86_FMA)
   return (mathri_f32x4)_mm_fmadd_ps((__m128)a, (__m128)b, (__m128)c);
 #elif defined(MATHRI_NEON_FMA)
   return (mathri_f32x4)vfmaq_f32((float32x4_t)c, (float32x4_t)a, (float32x4_t)b);
 #else
   mathri_f32x4 r = a;
-  for (int i = 0; i < 4; i++) r[i] = __builtin_fmaf(a[i], b[i], c[i]);
+  for (int i = 0; i < 4; i++) r[i] = mathri_fmaf(a[i], b[i], c[i]);
   return r;
 #endif
 }
 
 MV_INLINE mathri_f64x4 mv_fma_f64x4(mathri_f64x4 a, mathri_f64x4 b, mathri_f64x4 c) {
 #if defined(MATHRI_BUILTIN_FMA)
-  return __builtin_elementwise_fma(a, b, c);
+  return mathri_elementwise_fma(a, b, c);
 #elif defined(MATHRI_X86_FMA) && defined(__AVX__)
   return (mathri_f64x4)_mm256_fmadd_pd((__m256d)a, (__m256d)b, (__m256d)c);
 #elif defined(MATHRI_X86_FMA) || defined(MATHRI_NEON_FMA)
@@ -2089,14 +2086,14 @@ MV_INLINE mathri_f64x4 mv_fma_f64x4(mathri_f64x4 a, mathri_f64x4 b, mathri_f64x4
   return r.v;
 #else
   mathri_f64x4 r = a;
-  for (int i = 0; i < 4; i++) r[i] = __builtin_fma(a[i], b[i], c[i]);
+  for (int i = 0; i < 4; i++) r[i] = mathri_fma(a[i], b[i], c[i]);
   return r;
 #endif
 }
 
 MV_INLINE mathri_f32x8 mv_fma_f32x8(mathri_f32x8 a, mathri_f32x8 b, mathri_f32x8 c) {
 #if defined(MATHRI_BUILTIN_FMA)
-  return __builtin_elementwise_fma(a, b, c);
+  return mathri_elementwise_fma(a, b, c);
 #elif defined(MATHRI_X86_FMA) && defined(__AVX__)
   return (mathri_f32x8)_mm256_fmadd_ps((__m256)a, (__m256)b, (__m256)c);
 #elif defined(MATHRI_X86_FMA) || defined(MATHRI_NEON_FMA)
@@ -2109,14 +2106,14 @@ MV_INLINE mathri_f32x8 mv_fma_f32x8(mathri_f32x8 a, mathri_f32x8 b, mathri_f32x8
   return r.v;
 #else
   mathri_f32x8 r = a;
-  for (int i = 0; i < 8; i++) r[i] = __builtin_fmaf(a[i], b[i], c[i]);
+  for (int i = 0; i < 8; i++) r[i] = mathri_fmaf(a[i], b[i], c[i]);
   return r;
 #endif
 }
 
 MV_INLINE mathri_f64x8 mv_fma_f64x8(mathri_f64x8 a, mathri_f64x8 b, mathri_f64x8 c) {
 #if defined(MATHRI_BUILTIN_FMA)
-  return __builtin_elementwise_fma(a, b, c);
+  return mathri_elementwise_fma(a, b, c);
 #elif defined(MATHRI_X86_FMA) && defined(__AVX512F__)
   return (mathri_f64x8)_mm512_fmadd_pd((__m512d)a, (__m512d)b, (__m512d)c);
 #elif defined(MATHRI_X86_FMA) || defined(MATHRI_NEON_FMA)
@@ -2129,14 +2126,14 @@ MV_INLINE mathri_f64x8 mv_fma_f64x8(mathri_f64x8 a, mathri_f64x8 b, mathri_f64x8
   return r.v;
 #else
   mathri_f64x8 r = a;
-  for (int i = 0; i < 8; i++) r[i] = __builtin_fma(a[i], b[i], c[i]);
+  for (int i = 0; i < 8; i++) r[i] = mathri_fma(a[i], b[i], c[i]);
   return r;
 #endif
 }
 
 MV_INLINE mathri_f32x16 mv_fma_f32x16(mathri_f32x16 a, mathri_f32x16 b, mathri_f32x16 c) {
 #if defined(MATHRI_BUILTIN_FMA)
-  return __builtin_elementwise_fma(a, b, c);
+  return mathri_elementwise_fma(a, b, c);
 #elif defined(MATHRI_X86_FMA) && defined(__AVX512F__)
   return (mathri_f32x16)_mm512_fmadd_ps((__m512)a, (__m512)b, (__m512)c);
 #elif defined(MATHRI_X86_FMA) || defined(MATHRI_NEON_FMA)
@@ -2149,14 +2146,14 @@ MV_INLINE mathri_f32x16 mv_fma_f32x16(mathri_f32x16 a, mathri_f32x16 b, mathri_f
   return r.v;
 #else
   mathri_f32x16 r = a;
-  for (int i = 0; i < 16; i++) r[i] = __builtin_fmaf(a[i], b[i], c[i]);
+  for (int i = 0; i < 16; i++) r[i] = mathri_fmaf(a[i], b[i], c[i]);
   return r;
 #endif
 }
 
 MV_INLINE mathri_f64x16 mv_fma_f64x16(mathri_f64x16 a, mathri_f64x16 b, mathri_f64x16 c) {
 #if defined(MATHRI_BUILTIN_FMA)
-  return __builtin_elementwise_fma(a, b, c);
+  return mathri_elementwise_fma(a, b, c);
 #elif defined(MATHRI_X86_FMA) || defined(MATHRI_NEON_FMA)
   union { mathri_f64x16 v; mathri_f64x8 h[2]; } ua, ub, uc, r;
   ua.v = a;
@@ -2167,17 +2164,17 @@ MV_INLINE mathri_f64x16 mv_fma_f64x16(mathri_f64x16 a, mathri_f64x16 b, mathri_f
   return r.v;
 #else
   mathri_f64x16 r = a;
-  for (int i = 0; i < 16; i++) r[i] = __builtin_fma(a[i], b[i], c[i]);
+  for (int i = 0; i < 16; i++) r[i] = mathri_fma(a[i], b[i], c[i]);
   return r;
 #endif
 }
 
-#if !defined(MATHRI_VEC_FALLBACK) && defined(__AVX2__) && __has_builtin(__builtin_shufflevector)
+#if !defined(MATHRI_VEC_FALLBACK) && defined(__AVX2__) && MATHRI_HAS_SHUFFLEVECTOR
 #define MATHRI_X86_GATHER 1
 #endif
 #ifdef MATHRI_X86_GATHER
 static inline __attribute__((unused, always_inline)) mathri_u64x2 mathri_hwgather_u64x2(const uint64_t *tb, mathri_u32x2 i, uint32_t m) {
-  return (mathri_u64x2)_mm_i32gather_epi64((const long long *)tb, (__m128i)__builtin_shufflevector(i & m, i & m, 0, 1, 0, 1), 8);
+  return (mathri_u64x2)_mm_i32gather_epi64((const long long *)tb, (__m128i)mathri_shufflevector(i & m, i & m, 0, 1, 0, 1), 8);
 }
 static inline __attribute__((unused, always_inline)) mathri_u32x4 mathri_hwgather_u32x4(const uint32_t *tb, mathri_u32x4 i, uint32_t m) {
   return (mathri_u32x4)_mm_i32gather_epi32((const int *)tb, (__m128i)(i & m), 4);
@@ -2193,13 +2190,13 @@ static inline __attribute__((unused, always_inline)) mathri_u64x8 mathri_hwgathe
   return (mathri_u64x8)_mm512_i32gather_epi64((__m256i)(i & m), (const void *)tb, 8);
 #else
 #if defined(__AVX512F__) && 512 <= 512
-  return __builtin_shufflevector(
-      mathri_hwgather_u64x4(tb, __builtin_shufflevector(i, i, 0, 1, 2, 3), m),
-      mathri_hwgather_u64x4(tb, __builtin_shufflevector(i, i, 4, 5, 6, 7), m), 0, 1, 2, 3, 4, 5, 6, 7);
+  return mathri_shufflevector(
+      mathri_hwgather_u64x4(tb, mathri_shufflevector(i, i, 0, 1, 2, 3), m),
+      mathri_hwgather_u64x4(tb, mathri_shufflevector(i, i, 4, 5, 6, 7), m), 0, 1, 2, 3, 4, 5, 6, 7);
 #else
   union { mathri_u64x8 v; mathri_u64x4 h[2]; } r;
-  r.h[0] = mathri_hwgather_u64x4(tb, __builtin_shufflevector(i, i, 0, 1, 2, 3), m);
-  r.h[1] = mathri_hwgather_u64x4(tb, __builtin_shufflevector(i, i, 4, 5, 6, 7), m);
+  r.h[0] = mathri_hwgather_u64x4(tb, mathri_shufflevector(i, i, 0, 1, 2, 3), m);
+  r.h[1] = mathri_hwgather_u64x4(tb, mathri_shufflevector(i, i, 4, 5, 6, 7), m);
   return r.v;
 #endif
 #endif
@@ -2209,26 +2206,26 @@ static inline __attribute__((unused, always_inline)) mathri_u32x16 mathri_hwgath
   return (mathri_u32x16)_mm512_i32gather_epi32((__m512i)(i & m), (const void *)tb, 4);
 #else
 #if defined(__AVX512F__) && 512 <= 512
-  return __builtin_shufflevector(
-      mathri_hwgather_u32x8(tb, __builtin_shufflevector(i, i, 0, 1, 2, 3, 4, 5, 6, 7), m),
-      mathri_hwgather_u32x8(tb, __builtin_shufflevector(i, i, 8, 9, 10, 11, 12, 13, 14, 15), m), 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15);
+  return mathri_shufflevector(
+      mathri_hwgather_u32x8(tb, mathri_shufflevector(i, i, 0, 1, 2, 3, 4, 5, 6, 7), m),
+      mathri_hwgather_u32x8(tb, mathri_shufflevector(i, i, 8, 9, 10, 11, 12, 13, 14, 15), m), 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15);
 #else
   union { mathri_u32x16 v; mathri_u32x8 h[2]; } r;
-  r.h[0] = mathri_hwgather_u32x8(tb, __builtin_shufflevector(i, i, 0, 1, 2, 3, 4, 5, 6, 7), m);
-  r.h[1] = mathri_hwgather_u32x8(tb, __builtin_shufflevector(i, i, 8, 9, 10, 11, 12, 13, 14, 15), m);
+  r.h[0] = mathri_hwgather_u32x8(tb, mathri_shufflevector(i, i, 0, 1, 2, 3, 4, 5, 6, 7), m);
+  r.h[1] = mathri_hwgather_u32x8(tb, mathri_shufflevector(i, i, 8, 9, 10, 11, 12, 13, 14, 15), m);
   return r.v;
 #endif
 #endif
 }
 static inline __attribute__((unused, always_inline)) mathri_u64x16 mathri_hwgather_u64x16(const uint64_t *tb, mathri_u32x16 i, uint32_t m) {
 #if defined(__AVX512F__) && 1024 <= 512
-  return __builtin_shufflevector(
-      mathri_hwgather_u64x8(tb, __builtin_shufflevector(i, i, 0, 1, 2, 3, 4, 5, 6, 7), m),
-      mathri_hwgather_u64x8(tb, __builtin_shufflevector(i, i, 8, 9, 10, 11, 12, 13, 14, 15), m), 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15);
+  return mathri_shufflevector(
+      mathri_hwgather_u64x8(tb, mathri_shufflevector(i, i, 0, 1, 2, 3, 4, 5, 6, 7), m),
+      mathri_hwgather_u64x8(tb, mathri_shufflevector(i, i, 8, 9, 10, 11, 12, 13, 14, 15), m), 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15);
 #else
   union { mathri_u64x16 v; mathri_u64x8 h[2]; } r;
-  r.h[0] = mathri_hwgather_u64x8(tb, __builtin_shufflevector(i, i, 0, 1, 2, 3, 4, 5, 6, 7), m);
-  r.h[1] = mathri_hwgather_u64x8(tb, __builtin_shufflevector(i, i, 8, 9, 10, 11, 12, 13, 14, 15), m);
+  r.h[0] = mathri_hwgather_u64x8(tb, mathri_shufflevector(i, i, 0, 1, 2, 3, 4, 5, 6, 7), m);
+  r.h[1] = mathri_hwgather_u64x8(tb, mathri_shufflevector(i, i, 8, 9, 10, 11, 12, 13, 14, 15), m);
   return r.v;
 #endif
 }
@@ -2291,8 +2288,8 @@ MV_INLINE mv_f32x2 mv_add_f32x2(mv_f32x2 a, mv_f32x2 b) { return a + b; }
 MV_INLINE mv_f32x2 mv_sub_f32x2(mv_f32x2 a, mv_f32x2 b) { return a - b; }
 MV_INLINE mv_f32x2 mv_mul_f32x2(mv_f32x2 a, mv_f32x2 b) { return a * b; }
 MV_INLINE mv_f32x2 mv_zero_f32x2(void) { return (mv_f32x2)MV_K_f32x2(0); }
-MV_INLINE void mv_store_f32x2(void *p, mv_f32x2 a) { __builtin_memcpy(p, &a, sizeof a); }
-MV_INLINE mv_f32x2 mv_load_f32x2(const void *p) { mv_f32x2 a; __builtin_memcpy(&a, p, sizeof a); return a; }
+MV_INLINE void mv_store_f32x2(void *p, mv_f32x2 a) { mathri_memcpy(p, &a, sizeof a); }
+MV_INLINE mv_f32x2 mv_load_f32x2(const void *p) { mv_f32x2 a; mathri_memcpy(&a, p, sizeof a); return a; }
 MV_INLINE mv_f32x2 mv_sel_f32x2(mv_mx2 mk, mv_f32x2 a, mv_f32x2 b) {
   const mathri_u32x2 w = (mathri_u32x2)mk;
   return (mv_f32x2)(((mathri_u32x2)a & w) | ((mathri_u32x2)b & ~w));
@@ -2301,18 +2298,18 @@ MV_INLINE mv_f64x2 mv_add_f64x2(mv_f64x2 a, mv_f64x2 b) { return a + b; }
 MV_INLINE mv_f64x2 mv_sub_f64x2(mv_f64x2 a, mv_f64x2 b) { return a - b; }
 MV_INLINE mv_f64x2 mv_mul_f64x2(mv_f64x2 a, mv_f64x2 b) { return a * b; }
 MV_INLINE mv_f64x2 mv_zero_f64x2(void) { return (mv_f64x2)MV_K_f64x2(0); }
-MV_INLINE void mv_store_f64x2(void *p, mv_f64x2 a) { __builtin_memcpy(p, &a, sizeof a); }
-MV_INLINE mv_f64x2 mv_load_f64x2(const void *p) { mv_f64x2 a; __builtin_memcpy(&a, p, sizeof a); return a; }
+MV_INLINE void mv_store_f64x2(void *p, mv_f64x2 a) { mathri_memcpy(p, &a, sizeof a); }
+MV_INLINE mv_f64x2 mv_load_f64x2(const void *p) { mv_f64x2 a; mathri_memcpy(&a, p, sizeof a); return a; }
 MV_INLINE mv_f64x2 mv_sel_f64x2(mv_mx2 mk, mv_f64x2 a, mv_f64x2 b) {
-  const mathri_u64x2 w = (mathri_u64x2)__builtin_convertvector(mk, mathri_i64x2);
+  const mathri_u64x2 w = (mathri_u64x2)mathri_convertvector(mk, mathri_i64x2);
   return (mv_f64x2)(((mathri_u64x2)a & w) | ((mathri_u64x2)b & ~w));
 }
 MV_INLINE mv_u32x2 mv_add_u32x2(mv_u32x2 a, mv_u32x2 b) { return a + b; }
 MV_INLINE mv_u32x2 mv_sub_u32x2(mv_u32x2 a, mv_u32x2 b) { return a - b; }
 MV_INLINE mv_u32x2 mv_mul_u32x2(mv_u32x2 a, mv_u32x2 b) { return a * b; }
 MV_INLINE mv_u32x2 mv_zero_u32x2(void) { return (mv_u32x2)MV_K_u32x2(0); }
-MV_INLINE void mv_store_u32x2(void *p, mv_u32x2 a) { __builtin_memcpy(p, &a, sizeof a); }
-MV_INLINE mv_u32x2 mv_load_u32x2(const void *p) { mv_u32x2 a; __builtin_memcpy(&a, p, sizeof a); return a; }
+MV_INLINE void mv_store_u32x2(void *p, mv_u32x2 a) { mathri_memcpy(p, &a, sizeof a); }
+MV_INLINE mv_u32x2 mv_load_u32x2(const void *p) { mv_u32x2 a; mathri_memcpy(&a, p, sizeof a); return a; }
 MV_INLINE mv_u32x2 mv_sel_u32x2(mv_mx2 mk, mv_u32x2 a, mv_u32x2 b) {
   const mathri_u32x2 w = (mathri_u32x2)mk;
   return (mv_u32x2)(((mathri_u32x2)a & w) | ((mathri_u32x2)b & ~w));
@@ -2321,16 +2318,16 @@ MV_INLINE mv_u64x2 mv_add_u64x2(mv_u64x2 a, mv_u64x2 b) { return a + b; }
 MV_INLINE mv_u64x2 mv_sub_u64x2(mv_u64x2 a, mv_u64x2 b) { return a - b; }
 MV_INLINE mv_u64x2 mv_mul_u64x2(mv_u64x2 a, mv_u64x2 b) { return a * b; }
 MV_INLINE mv_u64x2 mv_zero_u64x2(void) { return (mv_u64x2)MV_K_u64x2(0); }
-MV_INLINE void mv_store_u64x2(void *p, mv_u64x2 a) { __builtin_memcpy(p, &a, sizeof a); }
-MV_INLINE mv_u64x2 mv_load_u64x2(const void *p) { mv_u64x2 a; __builtin_memcpy(&a, p, sizeof a); return a; }
+MV_INLINE void mv_store_u64x2(void *p, mv_u64x2 a) { mathri_memcpy(p, &a, sizeof a); }
+MV_INLINE mv_u64x2 mv_load_u64x2(const void *p) { mv_u64x2 a; mathri_memcpy(&a, p, sizeof a); return a; }
 MV_INLINE mv_u64x2 mv_sel_u64x2(mv_mx2 mk, mv_u64x2 a, mv_u64x2 b) {
-  const mathri_u64x2 w = (mathri_u64x2)__builtin_convertvector(mk, mathri_i64x2);
+  const mathri_u64x2 w = (mathri_u64x2)mathri_convertvector(mk, mathri_i64x2);
   return (mv_u64x2)(((mathri_u64x2)a & w) | ((mathri_u64x2)b & ~w));
 }
 MV_INLINE mv_f32x2 mv_neg_f32x2(mv_f32x2 a) { return -a; }
 MV_INLINE mv_f32x2 mv_sqrt_f32x2(mv_f32x2 a) {
-#if __has_builtin(__builtin_elementwise_sqrt) && !defined(MATHRI_VEC_NO_BUILTINS) && !defined(MATHRI_VEC_FALLBACK)
-  return __builtin_elementwise_sqrt(a);
+#if MATHRI_HAS_ELEMENTWISE_SQRT && !defined(MATHRI_VEC_NO_BUILTINS) && !defined(MATHRI_VEC_FALLBACK)
+  return mathri_elementwise_sqrt(a);
 #else
   mv_f32x2 r = a;
   for (int i = 0; i < 2; i++) r[i] = mathri_sqrtf(a[i]);
@@ -2340,8 +2337,8 @@ MV_INLINE mv_f32x2 mv_sqrt_f32x2(mv_f32x2 a) {
 MV_INLINE mv_f32x2 mv_div_f32x2(mv_f32x2 a, mv_f32x2 b) { return a / b; }
 MV_INLINE mv_f64x2 mv_neg_f64x2(mv_f64x2 a) { return -a; }
 MV_INLINE mv_f64x2 mv_sqrt_f64x2(mv_f64x2 a) {
-#if __has_builtin(__builtin_elementwise_sqrt) && !defined(MATHRI_VEC_NO_BUILTINS) && !defined(MATHRI_VEC_FALLBACK)
-  return __builtin_elementwise_sqrt(a);
+#if MATHRI_HAS_ELEMENTWISE_SQRT && !defined(MATHRI_VEC_NO_BUILTINS) && !defined(MATHRI_VEC_FALLBACK)
+  return mathri_elementwise_sqrt(a);
 #else
   mv_f64x2 r = a;
   for (int i = 0; i < 2; i++) r[i] = mathri_sqrt(a[i]);
@@ -2372,8 +2369,8 @@ typedef mathri_i64x2 mv_mdx2;
 MV_INLINE mv_mdx2 mv_ult_u64x2(mv_u64x2 a, mv_u64x2 b) { return (mv_mdx2)(a < b); }
 MV_INLINE mv_mdx2 mv_eq_u64x2(mv_u64x2 a, mv_u64x2 b) { return (mv_mdx2)(a == b); }
 MV_INLINE mv_mdx2 mv_lt_f64x2(mv_f64x2 a, mv_f64x2 b) { return (mv_mdx2)(a < b); }
-MV_INLINE mv_mx2 mv_narrow_mdx2(mv_mdx2 a) { return __builtin_convertvector(a, mv_mx2); }
-MV_INLINE mv_mdx2 mv_widen_mx2(mv_mx2 a) { return __builtin_convertvector(a, mv_mdx2); }
+MV_INLINE mv_mx2 mv_narrow_mdx2(mv_mdx2 a) { return mathri_convertvector(a, mv_mx2); }
+MV_INLINE mv_mdx2 mv_widen_mx2(mv_mx2 a) { return mathri_convertvector(a, mv_mdx2); }
 MV_INLINE mv_mdx2 mv_and_mdx2(mv_mdx2 a, mv_mdx2 b) { return a & b; }
 MV_INLINE mv_mdx2 mv_andn_mdx2(mv_mdx2 a, mv_mdx2 b) { return a & ~b; }
 MV_INLINE mv_mdx2 mv_not_mdx2(mv_mdx2 a) { return ~a; }
@@ -2387,23 +2384,23 @@ MV_INLINE mv_u32x2 mv_bits_f32x2(mv_f32x2 a) { return (mv_u32x2)a; }
 MV_INLINE mv_f32x2 mv_ofbits_u32x2(mv_u32x2 a) { return (mv_f32x2)a; }
 MV_INLINE mv_u64x2 mv_bits_f64x2(mv_f64x2 a) { return (mv_u64x2)a; }
 MV_INLINE mv_f64x2 mv_ofbits_u64x2(mv_u64x2 a) { return (mv_f64x2)a; }
-MV_INLINE mv_u64x2 mv_zext_u32x2(mv_u32x2 a) { return __builtin_convertvector(a, mv_u64x2); }
-MV_INLINE mv_u32x2 mv_trunc_u64x2(mv_u64x2 a) { return __builtin_convertvector(a, mv_u32x2); }
-MV_INLINE mv_f64x2 mv_ext_f32x2(mv_f32x2 a) { return __builtin_convertvector(a, mv_f64x2); }
-MV_INLINE mv_f32x2 mv_rnd_f64x2(mv_f64x2 a) { return __builtin_convertvector(a, mv_f32x2); }
-MV_INLINE mv_f32x2 mv_cvtf_u64x2(mv_u64x2 a) { return __builtin_convertvector((mathri_i64x2)a, mv_f32x2); }
-MV_INLINE mv_f64x2 mv_cvtd_u64x2(mv_u64x2 a) { return __builtin_convertvector((mathri_i64x2)a, mv_f64x2); }
+MV_INLINE mv_u64x2 mv_zext_u32x2(mv_u32x2 a) { return mathri_convertvector(a, mv_u64x2); }
+MV_INLINE mv_u32x2 mv_trunc_u64x2(mv_u64x2 a) { return mathri_convertvector(a, mv_u32x2); }
+MV_INLINE mv_f64x2 mv_ext_f32x2(mv_f32x2 a) { return mathri_convertvector(a, mv_f64x2); }
+MV_INLINE mv_f32x2 mv_rnd_f64x2(mv_f64x2 a) { return mathri_convertvector(a, mv_f32x2); }
+MV_INLINE mv_f32x2 mv_cvtf_u64x2(mv_u64x2 a) { return mathri_convertvector((mathri_i64x2)a, mv_f32x2); }
+MV_INLINE mv_f64x2 mv_cvtd_u64x2(mv_u64x2 a) { return mathri_convertvector((mathri_i64x2)a, mv_f64x2); }
 MV_INLINE mv_mx2 mv_and_mx2(mv_mx2 a, mv_mx2 b) { return a & b; }
 MV_INLINE mv_mx2 mv_andn_mx2(mv_mx2 a, mv_mx2 b) { return a & ~b; }
 MV_INLINE mv_mx2 mv_not_mx2(mv_mx2 a) { return ~a; }
 MV_INLINE mv_mx2 mv_true_mx2(void) { return (mv_mx2)MV_K_u32x2(-1); }
 MV_INLINE mv_mx2 mv_zero_mx2(void) { return (mv_mx2)MV_K_u32x2(0); }
 MV_INLINE mv_mx2 mv_sel_mx2(mv_mx2 mk, mv_mx2 a, mv_mx2 b) { return (a & mk) | (b & ~mk); }
-MV_INLINE void mv_store_mx2(int32_t *p, mv_mx2 a) { __builtin_memcpy(p, &a, sizeof a); }
-MV_INLINE mv_mx2 mv_load_mx2(const int32_t *p) { mv_mx2 a; __builtin_memcpy(&a, p, sizeof a); return a; }
+MV_INLINE void mv_store_mx2(int32_t *p, mv_mx2 a) { mathri_memcpy(p, &a, sizeof a); }
+MV_INLINE mv_mx2 mv_load_mx2(const int32_t *p) { mv_mx2 a; mathri_memcpy(&a, p, sizeof a); return a; }
 MV_INLINE int mv_any_mx2(mv_mx2 a) {
 #ifdef MATHRI_BUILTIN_REDUCE
-  return __builtin_reduce_or(a) != 0;
+  return mathri_reduce_or(a) != 0;
 #else
   int32_t r = 0;
   for (int i = 0; i < 2; i++) r |= a[i];
@@ -2422,8 +2419,8 @@ MV_INLINE mv_f32x4 mv_add_f32x4(mv_f32x4 a, mv_f32x4 b) { return a + b; }
 MV_INLINE mv_f32x4 mv_sub_f32x4(mv_f32x4 a, mv_f32x4 b) { return a - b; }
 MV_INLINE mv_f32x4 mv_mul_f32x4(mv_f32x4 a, mv_f32x4 b) { return a * b; }
 MV_INLINE mv_f32x4 mv_zero_f32x4(void) { return (mv_f32x4)MV_K_f32x4(0); }
-MV_INLINE void mv_store_f32x4(void *p, mv_f32x4 a) { __builtin_memcpy(p, &a, sizeof a); }
-MV_INLINE mv_f32x4 mv_load_f32x4(const void *p) { mv_f32x4 a; __builtin_memcpy(&a, p, sizeof a); return a; }
+MV_INLINE void mv_store_f32x4(void *p, mv_f32x4 a) { mathri_memcpy(p, &a, sizeof a); }
+MV_INLINE mv_f32x4 mv_load_f32x4(const void *p) { mv_f32x4 a; mathri_memcpy(&a, p, sizeof a); return a; }
 MV_INLINE mv_f32x4 mv_sel_f32x4(mv_mx4 mk, mv_f32x4 a, mv_f32x4 b) {
   const mathri_u32x4 w = (mathri_u32x4)mk;
   return (mv_f32x4)(((mathri_u32x4)a & w) | ((mathri_u32x4)b & ~w));
@@ -2432,18 +2429,18 @@ MV_INLINE mv_f64x4 mv_add_f64x4(mv_f64x4 a, mv_f64x4 b) { return a + b; }
 MV_INLINE mv_f64x4 mv_sub_f64x4(mv_f64x4 a, mv_f64x4 b) { return a - b; }
 MV_INLINE mv_f64x4 mv_mul_f64x4(mv_f64x4 a, mv_f64x4 b) { return a * b; }
 MV_INLINE mv_f64x4 mv_zero_f64x4(void) { return (mv_f64x4)MV_K_f64x4(0); }
-MV_INLINE void mv_store_f64x4(void *p, mv_f64x4 a) { __builtin_memcpy(p, &a, sizeof a); }
-MV_INLINE mv_f64x4 mv_load_f64x4(const void *p) { mv_f64x4 a; __builtin_memcpy(&a, p, sizeof a); return a; }
+MV_INLINE void mv_store_f64x4(void *p, mv_f64x4 a) { mathri_memcpy(p, &a, sizeof a); }
+MV_INLINE mv_f64x4 mv_load_f64x4(const void *p) { mv_f64x4 a; mathri_memcpy(&a, p, sizeof a); return a; }
 MV_INLINE mv_f64x4 mv_sel_f64x4(mv_mx4 mk, mv_f64x4 a, mv_f64x4 b) {
-  const mathri_u64x4 w = (mathri_u64x4)__builtin_convertvector(mk, mathri_i64x4);
+  const mathri_u64x4 w = (mathri_u64x4)mathri_convertvector(mk, mathri_i64x4);
   return (mv_f64x4)(((mathri_u64x4)a & w) | ((mathri_u64x4)b & ~w));
 }
 MV_INLINE mv_u32x4 mv_add_u32x4(mv_u32x4 a, mv_u32x4 b) { return a + b; }
 MV_INLINE mv_u32x4 mv_sub_u32x4(mv_u32x4 a, mv_u32x4 b) { return a - b; }
 MV_INLINE mv_u32x4 mv_mul_u32x4(mv_u32x4 a, mv_u32x4 b) { return a * b; }
 MV_INLINE mv_u32x4 mv_zero_u32x4(void) { return (mv_u32x4)MV_K_u32x4(0); }
-MV_INLINE void mv_store_u32x4(void *p, mv_u32x4 a) { __builtin_memcpy(p, &a, sizeof a); }
-MV_INLINE mv_u32x4 mv_load_u32x4(const void *p) { mv_u32x4 a; __builtin_memcpy(&a, p, sizeof a); return a; }
+MV_INLINE void mv_store_u32x4(void *p, mv_u32x4 a) { mathri_memcpy(p, &a, sizeof a); }
+MV_INLINE mv_u32x4 mv_load_u32x4(const void *p) { mv_u32x4 a; mathri_memcpy(&a, p, sizeof a); return a; }
 MV_INLINE mv_u32x4 mv_sel_u32x4(mv_mx4 mk, mv_u32x4 a, mv_u32x4 b) {
   const mathri_u32x4 w = (mathri_u32x4)mk;
   return (mv_u32x4)(((mathri_u32x4)a & w) | ((mathri_u32x4)b & ~w));
@@ -2452,16 +2449,16 @@ MV_INLINE mv_u64x4 mv_add_u64x4(mv_u64x4 a, mv_u64x4 b) { return a + b; }
 MV_INLINE mv_u64x4 mv_sub_u64x4(mv_u64x4 a, mv_u64x4 b) { return a - b; }
 MV_INLINE mv_u64x4 mv_mul_u64x4(mv_u64x4 a, mv_u64x4 b) { return a * b; }
 MV_INLINE mv_u64x4 mv_zero_u64x4(void) { return (mv_u64x4)MV_K_u64x4(0); }
-MV_INLINE void mv_store_u64x4(void *p, mv_u64x4 a) { __builtin_memcpy(p, &a, sizeof a); }
-MV_INLINE mv_u64x4 mv_load_u64x4(const void *p) { mv_u64x4 a; __builtin_memcpy(&a, p, sizeof a); return a; }
+MV_INLINE void mv_store_u64x4(void *p, mv_u64x4 a) { mathri_memcpy(p, &a, sizeof a); }
+MV_INLINE mv_u64x4 mv_load_u64x4(const void *p) { mv_u64x4 a; mathri_memcpy(&a, p, sizeof a); return a; }
 MV_INLINE mv_u64x4 mv_sel_u64x4(mv_mx4 mk, mv_u64x4 a, mv_u64x4 b) {
-  const mathri_u64x4 w = (mathri_u64x4)__builtin_convertvector(mk, mathri_i64x4);
+  const mathri_u64x4 w = (mathri_u64x4)mathri_convertvector(mk, mathri_i64x4);
   return (mv_u64x4)(((mathri_u64x4)a & w) | ((mathri_u64x4)b & ~w));
 }
 MV_INLINE mv_f32x4 mv_neg_f32x4(mv_f32x4 a) { return -a; }
 MV_INLINE mv_f32x4 mv_sqrt_f32x4(mv_f32x4 a) {
-#if __has_builtin(__builtin_elementwise_sqrt) && !defined(MATHRI_VEC_NO_BUILTINS) && !defined(MATHRI_VEC_FALLBACK)
-  return __builtin_elementwise_sqrt(a);
+#if MATHRI_HAS_ELEMENTWISE_SQRT && !defined(MATHRI_VEC_NO_BUILTINS) && !defined(MATHRI_VEC_FALLBACK)
+  return mathri_elementwise_sqrt(a);
 #else
   mv_f32x4 r = a;
   for (int i = 0; i < 4; i++) r[i] = mathri_sqrtf(a[i]);
@@ -2471,8 +2468,8 @@ MV_INLINE mv_f32x4 mv_sqrt_f32x4(mv_f32x4 a) {
 MV_INLINE mv_f32x4 mv_div_f32x4(mv_f32x4 a, mv_f32x4 b) { return a / b; }
 MV_INLINE mv_f64x4 mv_neg_f64x4(mv_f64x4 a) { return -a; }
 MV_INLINE mv_f64x4 mv_sqrt_f64x4(mv_f64x4 a) {
-#if __has_builtin(__builtin_elementwise_sqrt) && !defined(MATHRI_VEC_NO_BUILTINS) && !defined(MATHRI_VEC_FALLBACK)
-  return __builtin_elementwise_sqrt(a);
+#if MATHRI_HAS_ELEMENTWISE_SQRT && !defined(MATHRI_VEC_NO_BUILTINS) && !defined(MATHRI_VEC_FALLBACK)
+  return mathri_elementwise_sqrt(a);
 #else
   mv_f64x4 r = a;
   for (int i = 0; i < 4; i++) r[i] = mathri_sqrt(a[i]);
@@ -2503,8 +2500,8 @@ typedef mathri_i64x4 mv_mdx4;
 MV_INLINE mv_mdx4 mv_ult_u64x4(mv_u64x4 a, mv_u64x4 b) { return (mv_mdx4)(a < b); }
 MV_INLINE mv_mdx4 mv_eq_u64x4(mv_u64x4 a, mv_u64x4 b) { return (mv_mdx4)(a == b); }
 MV_INLINE mv_mdx4 mv_lt_f64x4(mv_f64x4 a, mv_f64x4 b) { return (mv_mdx4)(a < b); }
-MV_INLINE mv_mx4 mv_narrow_mdx4(mv_mdx4 a) { return __builtin_convertvector(a, mv_mx4); }
-MV_INLINE mv_mdx4 mv_widen_mx4(mv_mx4 a) { return __builtin_convertvector(a, mv_mdx4); }
+MV_INLINE mv_mx4 mv_narrow_mdx4(mv_mdx4 a) { return mathri_convertvector(a, mv_mx4); }
+MV_INLINE mv_mdx4 mv_widen_mx4(mv_mx4 a) { return mathri_convertvector(a, mv_mdx4); }
 MV_INLINE mv_mdx4 mv_and_mdx4(mv_mdx4 a, mv_mdx4 b) { return a & b; }
 MV_INLINE mv_mdx4 mv_andn_mdx4(mv_mdx4 a, mv_mdx4 b) { return a & ~b; }
 MV_INLINE mv_mdx4 mv_not_mdx4(mv_mdx4 a) { return ~a; }
@@ -2518,23 +2515,23 @@ MV_INLINE mv_u32x4 mv_bits_f32x4(mv_f32x4 a) { return (mv_u32x4)a; }
 MV_INLINE mv_f32x4 mv_ofbits_u32x4(mv_u32x4 a) { return (mv_f32x4)a; }
 MV_INLINE mv_u64x4 mv_bits_f64x4(mv_f64x4 a) { return (mv_u64x4)a; }
 MV_INLINE mv_f64x4 mv_ofbits_u64x4(mv_u64x4 a) { return (mv_f64x4)a; }
-MV_INLINE mv_u64x4 mv_zext_u32x4(mv_u32x4 a) { return __builtin_convertvector(a, mv_u64x4); }
-MV_INLINE mv_u32x4 mv_trunc_u64x4(mv_u64x4 a) { return __builtin_convertvector(a, mv_u32x4); }
-MV_INLINE mv_f64x4 mv_ext_f32x4(mv_f32x4 a) { return __builtin_convertvector(a, mv_f64x4); }
-MV_INLINE mv_f32x4 mv_rnd_f64x4(mv_f64x4 a) { return __builtin_convertvector(a, mv_f32x4); }
-MV_INLINE mv_f32x4 mv_cvtf_u64x4(mv_u64x4 a) { return __builtin_convertvector((mathri_i64x4)a, mv_f32x4); }
-MV_INLINE mv_f64x4 mv_cvtd_u64x4(mv_u64x4 a) { return __builtin_convertvector((mathri_i64x4)a, mv_f64x4); }
+MV_INLINE mv_u64x4 mv_zext_u32x4(mv_u32x4 a) { return mathri_convertvector(a, mv_u64x4); }
+MV_INLINE mv_u32x4 mv_trunc_u64x4(mv_u64x4 a) { return mathri_convertvector(a, mv_u32x4); }
+MV_INLINE mv_f64x4 mv_ext_f32x4(mv_f32x4 a) { return mathri_convertvector(a, mv_f64x4); }
+MV_INLINE mv_f32x4 mv_rnd_f64x4(mv_f64x4 a) { return mathri_convertvector(a, mv_f32x4); }
+MV_INLINE mv_f32x4 mv_cvtf_u64x4(mv_u64x4 a) { return mathri_convertvector((mathri_i64x4)a, mv_f32x4); }
+MV_INLINE mv_f64x4 mv_cvtd_u64x4(mv_u64x4 a) { return mathri_convertvector((mathri_i64x4)a, mv_f64x4); }
 MV_INLINE mv_mx4 mv_and_mx4(mv_mx4 a, mv_mx4 b) { return a & b; }
 MV_INLINE mv_mx4 mv_andn_mx4(mv_mx4 a, mv_mx4 b) { return a & ~b; }
 MV_INLINE mv_mx4 mv_not_mx4(mv_mx4 a) { return ~a; }
 MV_INLINE mv_mx4 mv_true_mx4(void) { return (mv_mx4)MV_K_u32x4(-1); }
 MV_INLINE mv_mx4 mv_zero_mx4(void) { return (mv_mx4)MV_K_u32x4(0); }
 MV_INLINE mv_mx4 mv_sel_mx4(mv_mx4 mk, mv_mx4 a, mv_mx4 b) { return (a & mk) | (b & ~mk); }
-MV_INLINE void mv_store_mx4(int32_t *p, mv_mx4 a) { __builtin_memcpy(p, &a, sizeof a); }
-MV_INLINE mv_mx4 mv_load_mx4(const int32_t *p) { mv_mx4 a; __builtin_memcpy(&a, p, sizeof a); return a; }
+MV_INLINE void mv_store_mx4(int32_t *p, mv_mx4 a) { mathri_memcpy(p, &a, sizeof a); }
+MV_INLINE mv_mx4 mv_load_mx4(const int32_t *p) { mv_mx4 a; mathri_memcpy(&a, p, sizeof a); return a; }
 MV_INLINE int mv_any_mx4(mv_mx4 a) {
 #ifdef MATHRI_BUILTIN_REDUCE
-  return __builtin_reduce_or(a) != 0;
+  return mathri_reduce_or(a) != 0;
 #else
   int32_t r = 0;
   for (int i = 0; i < 4; i++) r |= a[i];
@@ -2553,8 +2550,8 @@ MV_INLINE mv_f32x8 mv_add_f32x8(mv_f32x8 a, mv_f32x8 b) { return a + b; }
 MV_INLINE mv_f32x8 mv_sub_f32x8(mv_f32x8 a, mv_f32x8 b) { return a - b; }
 MV_INLINE mv_f32x8 mv_mul_f32x8(mv_f32x8 a, mv_f32x8 b) { return a * b; }
 MV_INLINE mv_f32x8 mv_zero_f32x8(void) { return (mv_f32x8)MV_K_f32x8(0); }
-MV_INLINE void mv_store_f32x8(void *p, mv_f32x8 a) { __builtin_memcpy(p, &a, sizeof a); }
-MV_INLINE mv_f32x8 mv_load_f32x8(const void *p) { mv_f32x8 a; __builtin_memcpy(&a, p, sizeof a); return a; }
+MV_INLINE void mv_store_f32x8(void *p, mv_f32x8 a) { mathri_memcpy(p, &a, sizeof a); }
+MV_INLINE mv_f32x8 mv_load_f32x8(const void *p) { mv_f32x8 a; mathri_memcpy(&a, p, sizeof a); return a; }
 MV_INLINE mv_f32x8 mv_sel_f32x8(mv_mx8 mk, mv_f32x8 a, mv_f32x8 b) {
   const mathri_u32x8 w = (mathri_u32x8)mk;
   return (mv_f32x8)(((mathri_u32x8)a & w) | ((mathri_u32x8)b & ~w));
@@ -2563,18 +2560,18 @@ MV_INLINE mv_f64x8 mv_add_f64x8(mv_f64x8 a, mv_f64x8 b) { return a + b; }
 MV_INLINE mv_f64x8 mv_sub_f64x8(mv_f64x8 a, mv_f64x8 b) { return a - b; }
 MV_INLINE mv_f64x8 mv_mul_f64x8(mv_f64x8 a, mv_f64x8 b) { return a * b; }
 MV_INLINE mv_f64x8 mv_zero_f64x8(void) { return (mv_f64x8)MV_K_f64x8(0); }
-MV_INLINE void mv_store_f64x8(void *p, mv_f64x8 a) { __builtin_memcpy(p, &a, sizeof a); }
-MV_INLINE mv_f64x8 mv_load_f64x8(const void *p) { mv_f64x8 a; __builtin_memcpy(&a, p, sizeof a); return a; }
+MV_INLINE void mv_store_f64x8(void *p, mv_f64x8 a) { mathri_memcpy(p, &a, sizeof a); }
+MV_INLINE mv_f64x8 mv_load_f64x8(const void *p) { mv_f64x8 a; mathri_memcpy(&a, p, sizeof a); return a; }
 MV_INLINE mv_f64x8 mv_sel_f64x8(mv_mx8 mk, mv_f64x8 a, mv_f64x8 b) {
-  const mathri_u64x8 w = (mathri_u64x8)__builtin_convertvector(mk, mathri_i64x8);
+  const mathri_u64x8 w = (mathri_u64x8)mathri_convertvector(mk, mathri_i64x8);
   return (mv_f64x8)(((mathri_u64x8)a & w) | ((mathri_u64x8)b & ~w));
 }
 MV_INLINE mv_u32x8 mv_add_u32x8(mv_u32x8 a, mv_u32x8 b) { return a + b; }
 MV_INLINE mv_u32x8 mv_sub_u32x8(mv_u32x8 a, mv_u32x8 b) { return a - b; }
 MV_INLINE mv_u32x8 mv_mul_u32x8(mv_u32x8 a, mv_u32x8 b) { return a * b; }
 MV_INLINE mv_u32x8 mv_zero_u32x8(void) { return (mv_u32x8)MV_K_u32x8(0); }
-MV_INLINE void mv_store_u32x8(void *p, mv_u32x8 a) { __builtin_memcpy(p, &a, sizeof a); }
-MV_INLINE mv_u32x8 mv_load_u32x8(const void *p) { mv_u32x8 a; __builtin_memcpy(&a, p, sizeof a); return a; }
+MV_INLINE void mv_store_u32x8(void *p, mv_u32x8 a) { mathri_memcpy(p, &a, sizeof a); }
+MV_INLINE mv_u32x8 mv_load_u32x8(const void *p) { mv_u32x8 a; mathri_memcpy(&a, p, sizeof a); return a; }
 MV_INLINE mv_u32x8 mv_sel_u32x8(mv_mx8 mk, mv_u32x8 a, mv_u32x8 b) {
   const mathri_u32x8 w = (mathri_u32x8)mk;
   return (mv_u32x8)(((mathri_u32x8)a & w) | ((mathri_u32x8)b & ~w));
@@ -2583,16 +2580,16 @@ MV_INLINE mv_u64x8 mv_add_u64x8(mv_u64x8 a, mv_u64x8 b) { return a + b; }
 MV_INLINE mv_u64x8 mv_sub_u64x8(mv_u64x8 a, mv_u64x8 b) { return a - b; }
 MV_INLINE mv_u64x8 mv_mul_u64x8(mv_u64x8 a, mv_u64x8 b) { return a * b; }
 MV_INLINE mv_u64x8 mv_zero_u64x8(void) { return (mv_u64x8)MV_K_u64x8(0); }
-MV_INLINE void mv_store_u64x8(void *p, mv_u64x8 a) { __builtin_memcpy(p, &a, sizeof a); }
-MV_INLINE mv_u64x8 mv_load_u64x8(const void *p) { mv_u64x8 a; __builtin_memcpy(&a, p, sizeof a); return a; }
+MV_INLINE void mv_store_u64x8(void *p, mv_u64x8 a) { mathri_memcpy(p, &a, sizeof a); }
+MV_INLINE mv_u64x8 mv_load_u64x8(const void *p) { mv_u64x8 a; mathri_memcpy(&a, p, sizeof a); return a; }
 MV_INLINE mv_u64x8 mv_sel_u64x8(mv_mx8 mk, mv_u64x8 a, mv_u64x8 b) {
-  const mathri_u64x8 w = (mathri_u64x8)__builtin_convertvector(mk, mathri_i64x8);
+  const mathri_u64x8 w = (mathri_u64x8)mathri_convertvector(mk, mathri_i64x8);
   return (mv_u64x8)(((mathri_u64x8)a & w) | ((mathri_u64x8)b & ~w));
 }
 MV_INLINE mv_f32x8 mv_neg_f32x8(mv_f32x8 a) { return -a; }
 MV_INLINE mv_f32x8 mv_sqrt_f32x8(mv_f32x8 a) {
-#if __has_builtin(__builtin_elementwise_sqrt) && !defined(MATHRI_VEC_NO_BUILTINS) && !defined(MATHRI_VEC_FALLBACK)
-  return __builtin_elementwise_sqrt(a);
+#if MATHRI_HAS_ELEMENTWISE_SQRT && !defined(MATHRI_VEC_NO_BUILTINS) && !defined(MATHRI_VEC_FALLBACK)
+  return mathri_elementwise_sqrt(a);
 #else
   mv_f32x8 r = a;
   for (int i = 0; i < 8; i++) r[i] = mathri_sqrtf(a[i]);
@@ -2602,8 +2599,8 @@ MV_INLINE mv_f32x8 mv_sqrt_f32x8(mv_f32x8 a) {
 MV_INLINE mv_f32x8 mv_div_f32x8(mv_f32x8 a, mv_f32x8 b) { return a / b; }
 MV_INLINE mv_f64x8 mv_neg_f64x8(mv_f64x8 a) { return -a; }
 MV_INLINE mv_f64x8 mv_sqrt_f64x8(mv_f64x8 a) {
-#if __has_builtin(__builtin_elementwise_sqrt) && !defined(MATHRI_VEC_NO_BUILTINS) && !defined(MATHRI_VEC_FALLBACK)
-  return __builtin_elementwise_sqrt(a);
+#if MATHRI_HAS_ELEMENTWISE_SQRT && !defined(MATHRI_VEC_NO_BUILTINS) && !defined(MATHRI_VEC_FALLBACK)
+  return mathri_elementwise_sqrt(a);
 #else
   mv_f64x8 r = a;
   for (int i = 0; i < 8; i++) r[i] = mathri_sqrt(a[i]);
@@ -2634,8 +2631,8 @@ typedef mathri_i64x8 mv_mdx8;
 MV_INLINE mv_mdx8 mv_ult_u64x8(mv_u64x8 a, mv_u64x8 b) { return (mv_mdx8)(a < b); }
 MV_INLINE mv_mdx8 mv_eq_u64x8(mv_u64x8 a, mv_u64x8 b) { return (mv_mdx8)(a == b); }
 MV_INLINE mv_mdx8 mv_lt_f64x8(mv_f64x8 a, mv_f64x8 b) { return (mv_mdx8)(a < b); }
-MV_INLINE mv_mx8 mv_narrow_mdx8(mv_mdx8 a) { return __builtin_convertvector(a, mv_mx8); }
-MV_INLINE mv_mdx8 mv_widen_mx8(mv_mx8 a) { return __builtin_convertvector(a, mv_mdx8); }
+MV_INLINE mv_mx8 mv_narrow_mdx8(mv_mdx8 a) { return mathri_convertvector(a, mv_mx8); }
+MV_INLINE mv_mdx8 mv_widen_mx8(mv_mx8 a) { return mathri_convertvector(a, mv_mdx8); }
 MV_INLINE mv_mdx8 mv_and_mdx8(mv_mdx8 a, mv_mdx8 b) { return a & b; }
 MV_INLINE mv_mdx8 mv_andn_mdx8(mv_mdx8 a, mv_mdx8 b) { return a & ~b; }
 MV_INLINE mv_mdx8 mv_not_mdx8(mv_mdx8 a) { return ~a; }
@@ -2649,23 +2646,23 @@ MV_INLINE mv_u32x8 mv_bits_f32x8(mv_f32x8 a) { return (mv_u32x8)a; }
 MV_INLINE mv_f32x8 mv_ofbits_u32x8(mv_u32x8 a) { return (mv_f32x8)a; }
 MV_INLINE mv_u64x8 mv_bits_f64x8(mv_f64x8 a) { return (mv_u64x8)a; }
 MV_INLINE mv_f64x8 mv_ofbits_u64x8(mv_u64x8 a) { return (mv_f64x8)a; }
-MV_INLINE mv_u64x8 mv_zext_u32x8(mv_u32x8 a) { return __builtin_convertvector(a, mv_u64x8); }
-MV_INLINE mv_u32x8 mv_trunc_u64x8(mv_u64x8 a) { return __builtin_convertvector(a, mv_u32x8); }
-MV_INLINE mv_f64x8 mv_ext_f32x8(mv_f32x8 a) { return __builtin_convertvector(a, mv_f64x8); }
-MV_INLINE mv_f32x8 mv_rnd_f64x8(mv_f64x8 a) { return __builtin_convertvector(a, mv_f32x8); }
-MV_INLINE mv_f32x8 mv_cvtf_u64x8(mv_u64x8 a) { return __builtin_convertvector((mathri_i64x8)a, mv_f32x8); }
-MV_INLINE mv_f64x8 mv_cvtd_u64x8(mv_u64x8 a) { return __builtin_convertvector((mathri_i64x8)a, mv_f64x8); }
+MV_INLINE mv_u64x8 mv_zext_u32x8(mv_u32x8 a) { return mathri_convertvector(a, mv_u64x8); }
+MV_INLINE mv_u32x8 mv_trunc_u64x8(mv_u64x8 a) { return mathri_convertvector(a, mv_u32x8); }
+MV_INLINE mv_f64x8 mv_ext_f32x8(mv_f32x8 a) { return mathri_convertvector(a, mv_f64x8); }
+MV_INLINE mv_f32x8 mv_rnd_f64x8(mv_f64x8 a) { return mathri_convertvector(a, mv_f32x8); }
+MV_INLINE mv_f32x8 mv_cvtf_u64x8(mv_u64x8 a) { return mathri_convertvector((mathri_i64x8)a, mv_f32x8); }
+MV_INLINE mv_f64x8 mv_cvtd_u64x8(mv_u64x8 a) { return mathri_convertvector((mathri_i64x8)a, mv_f64x8); }
 MV_INLINE mv_mx8 mv_and_mx8(mv_mx8 a, mv_mx8 b) { return a & b; }
 MV_INLINE mv_mx8 mv_andn_mx8(mv_mx8 a, mv_mx8 b) { return a & ~b; }
 MV_INLINE mv_mx8 mv_not_mx8(mv_mx8 a) { return ~a; }
 MV_INLINE mv_mx8 mv_true_mx8(void) { return (mv_mx8)MV_K_u32x8(-1); }
 MV_INLINE mv_mx8 mv_zero_mx8(void) { return (mv_mx8)MV_K_u32x8(0); }
 MV_INLINE mv_mx8 mv_sel_mx8(mv_mx8 mk, mv_mx8 a, mv_mx8 b) { return (a & mk) | (b & ~mk); }
-MV_INLINE void mv_store_mx8(int32_t *p, mv_mx8 a) { __builtin_memcpy(p, &a, sizeof a); }
-MV_INLINE mv_mx8 mv_load_mx8(const int32_t *p) { mv_mx8 a; __builtin_memcpy(&a, p, sizeof a); return a; }
+MV_INLINE void mv_store_mx8(int32_t *p, mv_mx8 a) { mathri_memcpy(p, &a, sizeof a); }
+MV_INLINE mv_mx8 mv_load_mx8(const int32_t *p) { mv_mx8 a; mathri_memcpy(&a, p, sizeof a); return a; }
 MV_INLINE int mv_any_mx8(mv_mx8 a) {
 #ifdef MATHRI_BUILTIN_REDUCE
-  return __builtin_reduce_or(a) != 0;
+  return mathri_reduce_or(a) != 0;
 #else
   int32_t r = 0;
   for (int i = 0; i < 8; i++) r |= a[i];
@@ -2684,8 +2681,8 @@ MV_INLINE mv_f32x16 mv_add_f32x16(mv_f32x16 a, mv_f32x16 b) { return a + b; }
 MV_INLINE mv_f32x16 mv_sub_f32x16(mv_f32x16 a, mv_f32x16 b) { return a - b; }
 MV_INLINE mv_f32x16 mv_mul_f32x16(mv_f32x16 a, mv_f32x16 b) { return a * b; }
 MV_INLINE mv_f32x16 mv_zero_f32x16(void) { return (mv_f32x16)MV_K_f32x16(0); }
-MV_INLINE void mv_store_f32x16(void *p, mv_f32x16 a) { __builtin_memcpy(p, &a, sizeof a); }
-MV_INLINE mv_f32x16 mv_load_f32x16(const void *p) { mv_f32x16 a; __builtin_memcpy(&a, p, sizeof a); return a; }
+MV_INLINE void mv_store_f32x16(void *p, mv_f32x16 a) { mathri_memcpy(p, &a, sizeof a); }
+MV_INLINE mv_f32x16 mv_load_f32x16(const void *p) { mv_f32x16 a; mathri_memcpy(&a, p, sizeof a); return a; }
 MV_INLINE mv_f32x16 mv_sel_f32x16(mv_mx16 mk, mv_f32x16 a, mv_f32x16 b) {
   const mathri_u32x16 w = (mathri_u32x16)mk;
   return (mv_f32x16)(((mathri_u32x16)a & w) | ((mathri_u32x16)b & ~w));
@@ -2694,18 +2691,18 @@ MV_INLINE mv_f64x16 mv_add_f64x16(mv_f64x16 a, mv_f64x16 b) { return a + b; }
 MV_INLINE mv_f64x16 mv_sub_f64x16(mv_f64x16 a, mv_f64x16 b) { return a - b; }
 MV_INLINE mv_f64x16 mv_mul_f64x16(mv_f64x16 a, mv_f64x16 b) { return a * b; }
 MV_INLINE mv_f64x16 mv_zero_f64x16(void) { return (mv_f64x16)MV_K_f64x16(0); }
-MV_INLINE void mv_store_f64x16(void *p, mv_f64x16 a) { __builtin_memcpy(p, &a, sizeof a); }
-MV_INLINE mv_f64x16 mv_load_f64x16(const void *p) { mv_f64x16 a; __builtin_memcpy(&a, p, sizeof a); return a; }
+MV_INLINE void mv_store_f64x16(void *p, mv_f64x16 a) { mathri_memcpy(p, &a, sizeof a); }
+MV_INLINE mv_f64x16 mv_load_f64x16(const void *p) { mv_f64x16 a; mathri_memcpy(&a, p, sizeof a); return a; }
 MV_INLINE mv_f64x16 mv_sel_f64x16(mv_mx16 mk, mv_f64x16 a, mv_f64x16 b) {
-  const mathri_u64x16 w = (mathri_u64x16)__builtin_convertvector(mk, mathri_i64x16);
+  const mathri_u64x16 w = (mathri_u64x16)mathri_convertvector(mk, mathri_i64x16);
   return (mv_f64x16)(((mathri_u64x16)a & w) | ((mathri_u64x16)b & ~w));
 }
 MV_INLINE mv_u32x16 mv_add_u32x16(mv_u32x16 a, mv_u32x16 b) { return a + b; }
 MV_INLINE mv_u32x16 mv_sub_u32x16(mv_u32x16 a, mv_u32x16 b) { return a - b; }
 MV_INLINE mv_u32x16 mv_mul_u32x16(mv_u32x16 a, mv_u32x16 b) { return a * b; }
 MV_INLINE mv_u32x16 mv_zero_u32x16(void) { return (mv_u32x16)MV_K_u32x16(0); }
-MV_INLINE void mv_store_u32x16(void *p, mv_u32x16 a) { __builtin_memcpy(p, &a, sizeof a); }
-MV_INLINE mv_u32x16 mv_load_u32x16(const void *p) { mv_u32x16 a; __builtin_memcpy(&a, p, sizeof a); return a; }
+MV_INLINE void mv_store_u32x16(void *p, mv_u32x16 a) { mathri_memcpy(p, &a, sizeof a); }
+MV_INLINE mv_u32x16 mv_load_u32x16(const void *p) { mv_u32x16 a; mathri_memcpy(&a, p, sizeof a); return a; }
 MV_INLINE mv_u32x16 mv_sel_u32x16(mv_mx16 mk, mv_u32x16 a, mv_u32x16 b) {
   const mathri_u32x16 w = (mathri_u32x16)mk;
   return (mv_u32x16)(((mathri_u32x16)a & w) | ((mathri_u32x16)b & ~w));
@@ -2714,16 +2711,16 @@ MV_INLINE mv_u64x16 mv_add_u64x16(mv_u64x16 a, mv_u64x16 b) { return a + b; }
 MV_INLINE mv_u64x16 mv_sub_u64x16(mv_u64x16 a, mv_u64x16 b) { return a - b; }
 MV_INLINE mv_u64x16 mv_mul_u64x16(mv_u64x16 a, mv_u64x16 b) { return a * b; }
 MV_INLINE mv_u64x16 mv_zero_u64x16(void) { return (mv_u64x16)MV_K_u64x16(0); }
-MV_INLINE void mv_store_u64x16(void *p, mv_u64x16 a) { __builtin_memcpy(p, &a, sizeof a); }
-MV_INLINE mv_u64x16 mv_load_u64x16(const void *p) { mv_u64x16 a; __builtin_memcpy(&a, p, sizeof a); return a; }
+MV_INLINE void mv_store_u64x16(void *p, mv_u64x16 a) { mathri_memcpy(p, &a, sizeof a); }
+MV_INLINE mv_u64x16 mv_load_u64x16(const void *p) { mv_u64x16 a; mathri_memcpy(&a, p, sizeof a); return a; }
 MV_INLINE mv_u64x16 mv_sel_u64x16(mv_mx16 mk, mv_u64x16 a, mv_u64x16 b) {
-  const mathri_u64x16 w = (mathri_u64x16)__builtin_convertvector(mk, mathri_i64x16);
+  const mathri_u64x16 w = (mathri_u64x16)mathri_convertvector(mk, mathri_i64x16);
   return (mv_u64x16)(((mathri_u64x16)a & w) | ((mathri_u64x16)b & ~w));
 }
 MV_INLINE mv_f32x16 mv_neg_f32x16(mv_f32x16 a) { return -a; }
 MV_INLINE mv_f32x16 mv_sqrt_f32x16(mv_f32x16 a) {
-#if __has_builtin(__builtin_elementwise_sqrt) && !defined(MATHRI_VEC_NO_BUILTINS) && !defined(MATHRI_VEC_FALLBACK)
-  return __builtin_elementwise_sqrt(a);
+#if MATHRI_HAS_ELEMENTWISE_SQRT && !defined(MATHRI_VEC_NO_BUILTINS) && !defined(MATHRI_VEC_FALLBACK)
+  return mathri_elementwise_sqrt(a);
 #else
   mv_f32x16 r = a;
   for (int i = 0; i < 16; i++) r[i] = mathri_sqrtf(a[i]);
@@ -2733,8 +2730,8 @@ MV_INLINE mv_f32x16 mv_sqrt_f32x16(mv_f32x16 a) {
 MV_INLINE mv_f32x16 mv_div_f32x16(mv_f32x16 a, mv_f32x16 b) { return a / b; }
 MV_INLINE mv_f64x16 mv_neg_f64x16(mv_f64x16 a) { return -a; }
 MV_INLINE mv_f64x16 mv_sqrt_f64x16(mv_f64x16 a) {
-#if __has_builtin(__builtin_elementwise_sqrt) && !defined(MATHRI_VEC_NO_BUILTINS) && !defined(MATHRI_VEC_FALLBACK)
-  return __builtin_elementwise_sqrt(a);
+#if MATHRI_HAS_ELEMENTWISE_SQRT && !defined(MATHRI_VEC_NO_BUILTINS) && !defined(MATHRI_VEC_FALLBACK)
+  return mathri_elementwise_sqrt(a);
 #else
   mv_f64x16 r = a;
   for (int i = 0; i < 16; i++) r[i] = mathri_sqrt(a[i]);
@@ -2765,8 +2762,8 @@ typedef mathri_i64x16 mv_mdx16;
 MV_INLINE mv_mdx16 mv_ult_u64x16(mv_u64x16 a, mv_u64x16 b) { return (mv_mdx16)(a < b); }
 MV_INLINE mv_mdx16 mv_eq_u64x16(mv_u64x16 a, mv_u64x16 b) { return (mv_mdx16)(a == b); }
 MV_INLINE mv_mdx16 mv_lt_f64x16(mv_f64x16 a, mv_f64x16 b) { return (mv_mdx16)(a < b); }
-MV_INLINE mv_mx16 mv_narrow_mdx16(mv_mdx16 a) { return __builtin_convertvector(a, mv_mx16); }
-MV_INLINE mv_mdx16 mv_widen_mx16(mv_mx16 a) { return __builtin_convertvector(a, mv_mdx16); }
+MV_INLINE mv_mx16 mv_narrow_mdx16(mv_mdx16 a) { return mathri_convertvector(a, mv_mx16); }
+MV_INLINE mv_mdx16 mv_widen_mx16(mv_mx16 a) { return mathri_convertvector(a, mv_mdx16); }
 MV_INLINE mv_mdx16 mv_and_mdx16(mv_mdx16 a, mv_mdx16 b) { return a & b; }
 MV_INLINE mv_mdx16 mv_andn_mdx16(mv_mdx16 a, mv_mdx16 b) { return a & ~b; }
 MV_INLINE mv_mdx16 mv_not_mdx16(mv_mdx16 a) { return ~a; }
@@ -2780,23 +2777,23 @@ MV_INLINE mv_u32x16 mv_bits_f32x16(mv_f32x16 a) { return (mv_u32x16)a; }
 MV_INLINE mv_f32x16 mv_ofbits_u32x16(mv_u32x16 a) { return (mv_f32x16)a; }
 MV_INLINE mv_u64x16 mv_bits_f64x16(mv_f64x16 a) { return (mv_u64x16)a; }
 MV_INLINE mv_f64x16 mv_ofbits_u64x16(mv_u64x16 a) { return (mv_f64x16)a; }
-MV_INLINE mv_u64x16 mv_zext_u32x16(mv_u32x16 a) { return __builtin_convertvector(a, mv_u64x16); }
-MV_INLINE mv_u32x16 mv_trunc_u64x16(mv_u64x16 a) { return __builtin_convertvector(a, mv_u32x16); }
-MV_INLINE mv_f64x16 mv_ext_f32x16(mv_f32x16 a) { return __builtin_convertvector(a, mv_f64x16); }
-MV_INLINE mv_f32x16 mv_rnd_f64x16(mv_f64x16 a) { return __builtin_convertvector(a, mv_f32x16); }
-MV_INLINE mv_f32x16 mv_cvtf_u64x16(mv_u64x16 a) { return __builtin_convertvector((mathri_i64x16)a, mv_f32x16); }
-MV_INLINE mv_f64x16 mv_cvtd_u64x16(mv_u64x16 a) { return __builtin_convertvector((mathri_i64x16)a, mv_f64x16); }
+MV_INLINE mv_u64x16 mv_zext_u32x16(mv_u32x16 a) { return mathri_convertvector(a, mv_u64x16); }
+MV_INLINE mv_u32x16 mv_trunc_u64x16(mv_u64x16 a) { return mathri_convertvector(a, mv_u32x16); }
+MV_INLINE mv_f64x16 mv_ext_f32x16(mv_f32x16 a) { return mathri_convertvector(a, mv_f64x16); }
+MV_INLINE mv_f32x16 mv_rnd_f64x16(mv_f64x16 a) { return mathri_convertvector(a, mv_f32x16); }
+MV_INLINE mv_f32x16 mv_cvtf_u64x16(mv_u64x16 a) { return mathri_convertvector((mathri_i64x16)a, mv_f32x16); }
+MV_INLINE mv_f64x16 mv_cvtd_u64x16(mv_u64x16 a) { return mathri_convertvector((mathri_i64x16)a, mv_f64x16); }
 MV_INLINE mv_mx16 mv_and_mx16(mv_mx16 a, mv_mx16 b) { return a & b; }
 MV_INLINE mv_mx16 mv_andn_mx16(mv_mx16 a, mv_mx16 b) { return a & ~b; }
 MV_INLINE mv_mx16 mv_not_mx16(mv_mx16 a) { return ~a; }
 MV_INLINE mv_mx16 mv_true_mx16(void) { return (mv_mx16)MV_K_u32x16(-1); }
 MV_INLINE mv_mx16 mv_zero_mx16(void) { return (mv_mx16)MV_K_u32x16(0); }
 MV_INLINE mv_mx16 mv_sel_mx16(mv_mx16 mk, mv_mx16 a, mv_mx16 b) { return (a & mk) | (b & ~mk); }
-MV_INLINE void mv_store_mx16(int32_t *p, mv_mx16 a) { __builtin_memcpy(p, &a, sizeof a); }
-MV_INLINE mv_mx16 mv_load_mx16(const int32_t *p) { mv_mx16 a; __builtin_memcpy(&a, p, sizeof a); return a; }
+MV_INLINE void mv_store_mx16(int32_t *p, mv_mx16 a) { mathri_memcpy(p, &a, sizeof a); }
+MV_INLINE mv_mx16 mv_load_mx16(const int32_t *p) { mv_mx16 a; mathri_memcpy(&a, p, sizeof a); return a; }
 MV_INLINE int mv_any_mx16(mv_mx16 a) {
 #ifdef MATHRI_BUILTIN_REDUCE
-  return __builtin_reduce_or(a) != 0;
+  return mathri_reduce_or(a) != 0;
 #else
   int32_t r = 0;
   for (int i = 0; i < 16; i++) r |= a[i];

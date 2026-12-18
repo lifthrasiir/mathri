@@ -7,7 +7,7 @@ struct mathri_a64_k2d_x8_r { mv_f64x8 r0; mv_f64x8 r1; };
 static inline __attribute__((always_inline, unused)) struct mathri_a64_k2d_x8_r mathri_a64_k2d_x8(mv_f64x8 p0, mv_f64x8 p1, mv_f64x8 p2, mv_mx8 act) {
   static const mv_f64x8 mv_f64x8_k[1] = {MV_K_f64x8(0x1p0)};
   const mv_f64x8 *k_f64x8 = mv_f64x8_k;
-  __asm__("" : "+r"(k_f64x8));
+  MATHRI_OPAQUE(k_f64x8);
   (void)act;
   const mv_f64x8 v0 = mv_mul_f64x8(mv_ofbits_u64x8(mv_shl_u64x8(mv_shr_u64x8(mv_bits_f64x8(p0), 27), 27)), mv_ofbits_u64x8(mv_shl_u64x8(mv_shr_u64x8(mv_bits_f64x8(p2), 26), 26)));
   const mv_f64x8 v1 = mv_add_f64x8(mv_mul_f64x8(mv_ofbits_u64x8(mv_shl_u64x8(mv_shr_u64x8(mv_bits_f64x8(p0), 27), 27)), mv_sub_f64x8(p2, mv_ofbits_u64x8(mv_shl_u64x8(mv_shr_u64x8(mv_bits_f64x8(p2), 26), 26)))), mv_mul_f64x8(mv_sub_f64x8(p0, mv_ofbits_u64x8(mv_shl_u64x8(mv_shr_u64x8(mv_bits_f64x8(p0), 27), 27))), p2));
@@ -30,10 +30,10 @@ struct mathri_a64_k2_x8_r { mv_f64x8 r0; mv_f64x8 r1; };
 static inline __attribute__((always_inline, unused)) struct mathri_a64_k2_x8_r mathri_a64_k2_x8(mv_f64x8 p0, mv_f64x8 p1, mv_mx8 act) {
   static const mv_u64x8 mv_u64x8_k[4] = {MV_K_u64x8(UINT64_C(0x3f70200000000000)), MV_K_u64x8(UINT64_C(0x3f70000000000000)), MV_K_u64x8(UINT64_C(0x200000000000)), MV_K_u64x8(UINT64_C(0xffffc00000000000))};
   const mv_u64x8 *k_u64x8 = mv_u64x8_k;
-  __asm__("" : "+r"(k_u64x8));
+  MATHRI_OPAQUE(k_u64x8);
   static const mv_f64x8 mv_f64x8_k[5] = {MV_K_f64x8(-0x1.5555555555555p-2), MV_K_f64x8(0x1.999999999999ap-3), MV_K_f64x8(-0x1.2492492492492p-3), MV_K_f64x8(0x1.c71c71c71c71cp-4), MV_K_f64x8(-0x1.745d1745d1746p-4)};
   const mv_f64x8 *k_f64x8 = mv_f64x8_k;
-  __asm__("" : "+r"(k_f64x8));
+  MATHRI_OPAQUE(k_f64x8);
   (void)act;
   const mv_mdx8 v0 = mv_ult_u64x8(mv_bits_f64x8(p0), k_u64x8[0]);
   const mv_mdx8 v1 = mv_and_mdx8(mv_widen_mx8(act), v0);

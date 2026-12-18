@@ -7,7 +7,7 @@ static inline __attribute__((always_inline, unused)) double mathri_sin_p26_nf_ke
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[1] = {-0x1.5555555555555p-3};
   const double *k_f64 = k_f64_tab;
-  __asm__("" : "+r"(k_f64));
+  MATHRI_OPAQUE(k_f64);
   const double kd0 = k_f64[0];
   const uint32_t v0 = p0 << 2;
   const double v1 = mathri_double(mathri_tab_ba8db947[v0 & 0x3ff]);

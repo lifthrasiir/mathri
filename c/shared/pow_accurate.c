@@ -462,7 +462,7 @@ MATHRI_HIDDEN __attribute__((noinline, cold)) uint64_t mathri_pow_accurate(const
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[2] = {0x1p1023, 0x0.0000000000001p-1022};
   const double *k_f64 = k_f64_tab;
-  __asm__("" : "+r"(k_f64));
+  MATHRI_OPAQUE(k_f64);
   const double kd0 = k_f64[0];
   const double kd1 = k_f64[1];
   const uint64_t v4 = mathri_pow_accurate_word(p1 >> 52, (p1 & UINT64_C(0xfffffffffffff)) | UINT64_C(0x10000000000000), p0);

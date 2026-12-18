@@ -7,7 +7,7 @@
 static inline __attribute__((always_inline, unused)) mv_f64x2 mathri_asin_p10_poly_x2(mv_f64x2 p0, mv_mx2 act) {
   static const mv_f64x2 mv_f64x2_k[10] = {MV_K_f64x2(0x1.26c555b319f07p-5), MV_K_f64x2(-0x1.af2b3f00da3a4p-7), MV_K_f64x2(0x1.5b31f1dc7caap-6), MV_K_f64x2(0x1.79dba3301dfc9p-7), MV_K_f64x2(0x1.22b94209ae126p-6), MV_K_f64x2(0x1.6de0d1a566e2bp-6), MV_K_f64x2(0x1.f1d2624b8f41bp-6), MV_K_f64x2(0x1.6db6a229bf5b5p-5), MV_K_f64x2(0x1.333333cf8ced9p-4), MV_K_f64x2(0x1.55555554a5ac7p-3)};
   const mv_f64x2 *k_f64x2 = mv_f64x2_k;
-  __asm__("" : "+r"(k_f64x2));
+  MATHRI_OPAQUE(k_f64x2);
   (void)act;
   const mv_f64x2 v0 = mv_fma_f64x2(p0, k_f64x2[8], k_f64x2[9]);
   const mv_f64x2 v1 = mv_fma_f64x2(p0, k_f64x2[6], k_f64x2[7]);

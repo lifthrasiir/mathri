@@ -326,22 +326,22 @@ def dirOverflow : String → Except String String
   | "log1p" => pure "0"
   | "log2p1" => pure "0"
   | "log10p1" => pure "0"
-  | "sinh" | "cosh" => pure "__builtin_fabs(x) > 0x1.633ce8fb9f87dp+9"
+  | "sinh" | "cosh" => pure "mathri_fabs(x) > 0x1.633ce8fb9f87dp+9"
   | "hypot" => pure "mathri_hypot_in(x * 0.5, y * 0.5).lo >= 0x1p1023"
   | "hypotf" => pure "mathri_hypotf_in(x * 0.5f, y * 0.5f).lo >= 0x1p127f"
-  | "powf" => pure "mathri_powf_in(__builtin_fabsf(x), y * 0.5f).lo >= 0x1p64f"
+  | "powf" => pure "mathri_powf_in(mathri_fabsf(x), y * 0.5f).lo >= 0x1p64f"
   | "powrf" => pure "mathri_powrf_in(x, y * 0.5f).lo >= 0x1p64f"
-  | "pow" => pure "mathri_pow_in(__builtin_fabs(x), y * 0.5).lo >= 0x1p512"
+  | "pow" => pure "mathri_pow_in(mathri_fabs(x), y * 0.5).lo >= 0x1p512"
   | "powr" => pure "mathri_powr_in(x, y * 0.5).lo >= 0x1p512"
   | "pownf" => pure ("n > -0x20000000000000 && n < 0x20000000000000 ? " ++
-      "mathri_pown_in(__builtin_fabs((double)x), n).lo >= 0x1p128 : 1")
-  | "pown" => pure ("(n & 1) == 0 ? mathri_pown_in(__builtin_fabs(x), n / 2).lo >= 0x1p512 : " ++
+      "mathri_pown_in(mathri_fabs((double)x), n).lo >= 0x1p128 : 1")
+  | "pown" => pure ("(n & 1) == 0 ? mathri_pown_in(mathri_fabs(x), n / 2).lo >= 0x1p512 : " ++
       "n > -0x20000000000000 && n < 0x20000000000000 ? " ++
-      "mathri_pow_in(__builtin_fabs(x), (double)n * 0.5).lo >= 0x1p512 : " ++
+      "mathri_pow_in(mathri_fabs(x), (double)n * 0.5).lo >= 0x1p512 : " ++
       "/* an odd |n| > 2^53: overflow but at the only two x^n in (DBL_MAX, 2^1024) " ++
       "(MathriEmit.dirOverflow, tests/pown_window.c) */ " ++
-      "!((__builtin_fabs(x) == 0x1.fffffffffffffp-1 && n == -6393154322601327475LL) || " ++
-      "(__builtin_fabs(x) == 0x1.ffffffffffffbp-1 && n == -1278630864520265211LL))")
+      "!((mathri_fabs(x) == 0x1.fffffffffffffp-1 && n == -6393154322601327475LL) || " ++
+      "(mathri_fabs(x) == 0x1.ffffffffffffbp-1 && n == -1278630864520265211LL))")
   | f => throw s!"{f}: no overflow test for the directed modes (MathriEmit.dirOverflow)"
 
 /-- A family's entry in `Mathri.Registry.dirs32`, `Mathri.Registry.dirs32Of2`,

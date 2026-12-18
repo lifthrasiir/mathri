@@ -8,7 +8,7 @@ static inline __attribute__((always_inline, unused)) double mathri_asin_p10_poly
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[10] = {0x1.26c555b319f07p-5, -0x1.af2b3f00da3a4p-7, 0x1.5b31f1dc7caap-6, 0x1.79dba3301dfc9p-7, 0x1.22b94209ae126p-6, 0x1.6de0d1a566e2bp-6, 0x1.f1d2624b8f41bp-6, 0x1.6db6a229bf5b5p-5, 0x1.333333cf8ced9p-4, 0x1.55555554a5ac7p-3};
   const double *k_f64 = k_f64_tab;
-  __asm__("" : "+r"(k_f64));
+  MATHRI_OPAQUE(k_f64);
   const double kd0 = k_f64[0];
   const double kd1 = k_f64[1];
   const double kd2 = k_f64[2];
@@ -19,18 +19,18 @@ static inline __attribute__((always_inline, unused)) double mathri_asin_p10_poly
   const double kd7 = k_f64[7];
   const double kd8 = k_f64[8];
   const double kd9 = k_f64[9];
-  const double v0 = __builtin_fma(p0, kd8, kd9);
-  const double v1 = __builtin_fma(p0, kd6, kd7);
-  const double v2 = __builtin_fma(p0, kd4, kd5);
-  const double v3 = __builtin_fma(p0, kd2, kd3);
-  const double v4 = __builtin_fma(p0, kd0, kd1);
+  const double v0 = mathri_fma(p0, kd8, kd9);
+  const double v1 = mathri_fma(p0, kd6, kd7);
+  const double v2 = mathri_fma(p0, kd4, kd5);
+  const double v3 = mathri_fma(p0, kd2, kd3);
+  const double v4 = mathri_fma(p0, kd0, kd1);
   const double v5 = p0 * p0;
-  const double v6 = __builtin_fma(v5, v1, v0);
-  const double v7 = __builtin_fma(v5, v3, v2);
+  const double v6 = mathri_fma(v5, v1, v0);
+  const double v7 = mathri_fma(v5, v3, v2);
   const double v8 = v5 * v5;
-  const double v9 = __builtin_fma(v8, v7, v6);
+  const double v9 = mathri_fma(v8, v7, v6);
   const double v10 = v8 * v8;
-  const double v11 = __builtin_fma(v10, v4, v9);
+  const double v11 = mathri_fma(v10, v4, v9);
   return v11;
 }
 #endif

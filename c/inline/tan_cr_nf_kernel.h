@@ -7,7 +7,7 @@ static inline __attribute__((always_inline, unused)) double mathri_tan_cr_nf_ziv
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[1] = {0x1.cp-63};
   const double *k_f64 = k_f64_tab;
-  __asm__("" : "+r"(k_f64));
+  MATHRI_OPAQUE(k_f64);
   const double kd0 = k_f64[0];
   const double v0 = p0 * kd0;
   const double v1 = p0 + (p1 - v0);
@@ -23,7 +23,7 @@ static inline __attribute__((always_inline, unused)) double mathri_tan_cr_nf_ker
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[8] = {0x1.71de3a556c734p-19, -0x1.a01a01a01a01ap-13, 0x1.1111111111111p-7, -0x1.5555555555555p-3, -0x1.5555555555555p-57, 0x1.a01a01a01a01ap-16, -0x1.6c16c16c16c17p-10, 0x1.5555555555555p-5};
   const double *k_f64 = k_f64_tab;
-  __asm__("" : "+r"(k_f64));
+  MATHRI_OPAQUE(k_f64);
   const double kd0 = k_f64[0];
   const double kd1 = k_f64[1];
   const double kd2 = k_f64[2];

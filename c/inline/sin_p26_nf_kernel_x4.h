@@ -6,10 +6,10 @@
 static inline __attribute__((always_inline, unused)) mv_f64x4 mathri_sin_p26_nf_kernel_x4(mv_u32x4 p0, mv_f64x4 p1, mv_f64x4 p2, mv_mx4 act) {
   static const mv_f64x4 mv_f64x4_k[3] = {MV_K_f64x4(-0x1p-1), MV_K_f64x4(0x1p0), MV_K_f64x4(-0x1.5555555555555p-3)};
   const mv_f64x4 *k_f64x4 = mv_f64x4_k;
-  __asm__("" : "+r"(k_f64x4));
+  MATHRI_OPAQUE(k_f64x4);
   static const mv_u32x4 mv_u32x4_k[1] = {MV_K_u32x4(2)};
   const mv_u32x4 *k_u32x4 = mv_u32x4_k;
-  __asm__("" : "+r"(k_u32x4));
+  MATHRI_OPAQUE(k_u32x4);
   (void)act;
   const mv_u32x4 v0 = mv_shl_u32x4(p0, 2);
   const mv_f64x4 v1 = mv_ofbits_u64x4(mv_gather_u64x4(mathri_tab_ba8db947, v0, 1023u));

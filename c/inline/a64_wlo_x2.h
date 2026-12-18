@@ -7,7 +7,7 @@ struct mathri_a64_wlo_x2_r { mv_f64x2 r0; mv_f64x2 r1; };
 static inline __attribute__((always_inline, unused)) struct mathri_a64_wlo_x2_r mathri_a64_wlo_x2(mv_f64x2 p0, mv_mx2 act) {
   static const mv_f64x2 mv_f64x2_k[1] = {MV_K_f64x2(0x1p0)};
   const mv_f64x2 *k_f64x2 = mv_f64x2_k;
-  __asm__("" : "+r"(k_f64x2));
+  MATHRI_OPAQUE(k_f64x2);
   (void)act;
   const mv_f64x2 v0 = mv_mul_f64x2(mv_ofbits_u64x2(mv_shl_u64x2(mv_shr_u64x2(mv_bits_f64x2(p0), 27), 27)), mv_ofbits_u64x2(mv_shl_u64x2(mv_shr_u64x2(mv_bits_f64x2(p0), 26), 26)));
   const mv_f64x2 v1 = mv_add_f64x2(mv_mul_f64x2(mv_ofbits_u64x2(mv_shl_u64x2(mv_shr_u64x2(mv_bits_f64x2(p0), 27), 27)), mv_sub_f64x2(p0, mv_ofbits_u64x2(mv_shl_u64x2(mv_shr_u64x2(mv_bits_f64x2(p0), 26), 26)))), mv_mul_f64x2(mv_sub_f64x2(p0, mv_ofbits_u64x2(mv_shl_u64x2(mv_shr_u64x2(mv_bits_f64x2(p0), 27), 27))), p0));

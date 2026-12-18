@@ -392,8 +392,8 @@ def typeLevel (isa : Isa) (L : Nat) : String := Id.run do
           o := o ++ s!"#define mv_{sh}_{e.n}x{L}(a, k) __extension__ (\{ const {t} a_ = (a); {t} r_; {String.join ls}r_; })\n"
     o := o ++ s!"{fn} {t} mv_zero_{e.n}x{L}(void) \{ return ({t})MV_K_{e.n}x{L}(0); }\n"
     -- lanes to and from memory: the first L lanes
-    o := o ++ s!"{fn} void mv_store_{e.n}x{L}(void *p, {t} a) \{ __builtin_memcpy(p, &a, {e.sz * L}); }\n"
-    o := o ++ s!"{fn} {t} mv_load_{e.n}x{L}(const void *p) \{ {t} a = ({t})MV_K_{e.n}x{L}(0); __builtin_memcpy(&a, p, {e.sz * L}); return a; }\n"
+    o := o ++ s!"{fn} void mv_store_{e.n}x{L}(void *p, {t} a) \{ mathri_memcpy(p, &a, {e.sz * L}); }\n"
+    o := o ++ s!"{fn} {t} mv_load_{e.n}x{L}(const void *p) \{ {t} a = ({t})MV_K_{e.n}x{L}(0); mathri_memcpy(&a, p, {e.sz * L}); return a; }\n"
   -- reinterpretations
   for (a, b, n) in [(E.f32, E.u32, "bits"), (E.u32, E.f32, "ofbits"), (E.f64, E.u64, "bits"), (E.u64, E.f64, "ofbits")] do
     let (R, P) := rep isa a L
@@ -548,11 +548,11 @@ def typeLevel (isa : Isa) (L : Nat) : String := Id.run do
       o := o ++ s!"{fn} {t} mv_in_{e.n}x{L}(mathri_{e.n}x{L} a) \{ return ({t})a; }\n"
       o := o ++ s!"{fn} mathri_{e.n}x{L} mv_out_{e.n}x{L}({t} a) \{ return (mathri_{e.n}x{L})a; }\n"
     else
-      o := o ++ s!"{fn} {t} mv_in_{e.n}x{L}(mathri_{e.n}x{L} a) \{ {t} r; __builtin_memcpy(&r, &a, sizeof r); return r; }\n"
-      o := o ++ s!"{fn} mathri_{e.n}x{L} mv_out_{e.n}x{L}({t} a) \{ mathri_{e.n}x{L} r; __builtin_memcpy(&r, &a, sizeof r); return r; }\n"
+      o := o ++ s!"{fn} {t} mv_in_{e.n}x{L}(mathri_{e.n}x{L} a) \{ {t} r; mathri_memcpy(&r, &a, sizeof r); return r; }\n"
+      o := o ++ s!"{fn} mathri_{e.n}x{L} mv_out_{e.n}x{L}({t} a) \{ mathri_{e.n}x{L} r; mathri_memcpy(&r, &a, sizeof r); return r; }\n"
   -- the integer argument of `pown`, as words
   let t := vt E.u64 L
-  o := o ++ s!"{fn} {t} mv_in_i64x{L}(mathri_i64x{L} a) \{ {t} r; __builtin_memset(&r, 0, sizeof r); __builtin_memcpy(&r, &a, sizeof a); return r; }\n"
+  o := o ++ s!"{fn} {t} mv_in_i64x{L}(mathri_i64x{L} a) \{ {t} r; mathri_memset(&r, 0, sizeof r); mathri_memcpy(&r, &a, sizeof a); return r; }\n"
   return o
 
 /-- The whole layer of an ISA: register types, register-level operations, then every lane count. -/

@@ -7,10 +7,10 @@
 static inline __attribute__((always_inline, unused)) mv_f64x2 mathri_sin_p2_kernel_x2(mv_u32x2 p0, mv_f64x2 p1, mv_f64x2 p2, mv_mx2 act) {
   static const mv_f64x2 mv_f64x2_k[6] = {MV_K_f64x2(-0x1.6c16c16c16c17p-10), MV_K_f64x2(0x1.5555555555555p-5), MV_K_f64x2(-0x1p-1), MV_K_f64x2(-0x1.a01a01a01a01ap-13), MV_K_f64x2(0x1.1111111111111p-7), MV_K_f64x2(-0x1.5555555555555p-3)};
   const mv_f64x2 *k_f64x2 = mv_f64x2_k;
-  __asm__("" : "+r"(k_f64x2));
+  MATHRI_OPAQUE(k_f64x2);
   static const mv_u32x2 mv_u32x2_k[3] = {MV_K_u32x2(3), MV_K_u32x2(2), MV_K_u32x2(1)};
   const mv_u32x2 *k_u32x2 = mv_u32x2_k;
-  __asm__("" : "+r"(k_u32x2));
+  MATHRI_OPAQUE(k_u32x2);
   (void)act;
   const mv_u32x2 v0 = mv_shl_u32x2(p0, 2);
   const mv_f64x2 v1 = mv_ofbits_u64x2(mv_gather_u64x2(mathri_tab_ba8db947, v0, 1023u));

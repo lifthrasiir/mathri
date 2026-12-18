@@ -9,7 +9,7 @@ static inline __attribute__((always_inline, unused)) struct mathri_a64_divs_fma_
   MATHRI_FP_EXCEPT
   const double v0 = p0 / p2;
   const double v1 = v0 * p2;
-  const double v2 = __builtin_fma(v0, p2, -(v0 * p2));
+  const double v2 = mathri_fma(v0, p2, -(v0 * p2));
   return (struct mathri_a64_divs_fma_r){ v0, (p0 - v1 - v2 + p1) / p2 };
 }
 #endif
