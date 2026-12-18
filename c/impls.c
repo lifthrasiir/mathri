@@ -4891,6 +4891,7 @@ const mathri_impl mathri_impls[] = {
 #else
   {"mathri_log10f_cr", "log10f", 32, -1, 0.0, 8, 1, MATHRI_IMPL_NOFMA, "Mathri.Log10.F32.CR.Gen.cr", "Mathri.TMD.log10f_cell", (mathri_fnptr)mathri_impl_log10f_cr_x8},
 #endif
+#endif
 #ifdef MATHRI_VEC512
 #if MATHRI_FMA
   {"mathri_log10f_cr", "log10f", 32, -1, 0.0, 16, 1, 0u, "Mathri.Log10.F32.CR.GenFma.cr", "Mathri.TMD.log10f_cell", (mathri_fnptr)mathri_impl_log10f_cr_x16},
@@ -4935,7 +4936,6 @@ const mathri_impl mathri_impls[] = {
 #ifdef MATHRI_VEC256
 #if MATHRI_FMA
   {"mathri_log10_cr", "log10", 64, -1, 0.0, 4, 1, 0u, "Mathri.Log10.F64.Inst.cr", "Mathri.TMD.log10_tmd", (mathri_fnptr)mathri_impl_log10_cr_x4},
-#endif
 #else
   {"mathri_log10_cr", "log10", 64, -1, 0.0, 4, 1, MATHRI_IMPL_NOFMA, "Mathri.Log10.F64.Inst.crNoFma", "Mathri.TMD.log10_tmd", (mathri_fnptr)mathri_impl_log10_cr_x4},
 #endif
