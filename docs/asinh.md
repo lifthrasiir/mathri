@@ -38,11 +38,11 @@ On an Apple M4, measured as in the [README](../README.md#functions): `asinh` on 
 
 ## Programs
 
-The three functions share one kind of kernel, the logarithm of a double-double, and differ in the double-double they take it of. The result is faithful with no axiom (`asinh64F_faithful`, `acosh64F_faithful` and `atanh64F_faithful` in `Mathri/Asinh/F64/Spec.lean`, `AcoshSpec.lean` and `AtanhSpec.lean`, on any kernel of `LnAddSpec` for `asinh` and `atanh`, given the kernel data of the binary64 `log2` for `acosh`; the programs are `Mathri.Asinh.F64.Inst`). The promises are `AsinhSpec64`, `AcoshSpec64` and `AtanhSpec64` with `p = 0`.
+The three functions share one kind of kernel, the logarithm of a double-double, and differ in the double-double they take it of. The result is faithful with no axiom (`asinh64F_faithful`, `acosh64F_faithful` and `atanh64F_faithful` in `Mathri/Asinh/F64/Spec.lean`, `AcoshSpec.lean` and `AtanhSpec.lean`, on any kernel of `LnAddSpec`; the programs are `Mathri.Asinh.F64.Inst`). The promises are `AsinhSpec64`, `AcoshSpec64` and `AtanhSpec64` with `p = 0`.
 
 ### The kernel
 
-`asinh` and `atanh` run `Mathri.Log1p.lnAddP` (`Mathri/Log1p/F64/P0/LnAddP.lean`), which is `lnAddF` below on the kernel of `log2_p0` ([log2.md](log2.md), `Mathri.Log2.l64pKer`: within `(1.1·2^-55 + 2^-80)·|log2 x|`, a degree-7 polynomial and no double-double steps, about 15 cycles shorter). `acosh` stays on `lnAddF`: its large branch needs that accuracy (`log x + log 2` from `2^25` up, where `log(2x) - arcosh x` reaches `1.2·2^-52`).
+`asinh` and `atanh` run `Mathri.Log1p.lnAddP` (`Mathri/Log1p/F64/P0/LnAddP.lean`), which is `lnAddF` below on the kernel of `log2_p0` ([log2.md](log2.md), `Mathri.Log2.l64pKer`: within `(1.1·2^-55 + 2^-80)·|log2 x|`, a degree-7 polynomial and no double-double steps, about 15 cycles shorter); `acosh` runs it too below `2^25`, and `lnAddF` in its large branch, which needs that accuracy (`log x + log 2` from `2^25` up, where `log(2x) - arcosh x` reaches `1.2·2^-52`).
 
 `lnAddF x c ≈ log x + c` for a normal `x > 0` and a small `c` (`Mathri/Asinh/F64/Kernel.lean`) runs the kernel of the binary64 `log2_cr` ([log2.md](log2.md), `Mathri.Log2.l64Ker`), within `37·2^-69·|log2 x|` with `|l| ≤ 2^-12·|log2 x|`, multiplies it by `LH + LL ≈ log 2` as `mathri_log` does ([log.md](log.md), `Mathri.Log.lnHead`), and adds `c` to the low part:
 
@@ -77,7 +77,7 @@ On the word `ux` of `x` (`Mathri/Asinh/F64/AcoshFn.lean`):
 
     x < 1, -0, -∞, NaN:     NaN
     x = 1:                  +0
-    1 < x < 2^25:           lnDD (th, tl)             th + tl ≈ x + √(x² - 1)
+    1 < x < 2^25:           lnDD (th, tl), lnAddP     th + tl ≈ x + √(x² - 1)
     2^25 ≤ x < ∞:           lnAddF x LH               log x + RN(log 2)
     x = +∞:                 +∞
 

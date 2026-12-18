@@ -3,8 +3,8 @@
 data of the binary64 `log2` (`Mathri.Log2.L64Inst`):
 
 * `x = 1`: `+0`;
-* `1 < x < 2^25`: `log(th + tl)` (`lnDD_spec` on `acoshT_spec`), within `arcosh x/2^54` before
-  the last rounding (`acosh_mid_real`);
+* `1 < x < 2^25`: `log(th + tl)` on a kernel `K` that keeps `LnAddSpec` (`lnDD_spec` on
+  `acoshT_spec`), within `arcosh x/2^54` before the last rounding (`acosh_mid_real`);
 * `x ≥ 2^25`: `log x + RN(log 2)` (`lnAdd_spec`), within `arcosh x/2^54` before the last rounding
   (`acosh_big_real`).
 
@@ -28,21 +28,22 @@ set_option exponentiation.threshold 2000
 
 set_option maxRecDepth 8000 in
 /-- **`acosh x`** on a finite `x ≥ 1 + 2^-52`, given the branch the word test takes. -/
-private theorem acoshKF_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+private theorem acoshKF_spec {K : Binary64 → Binary64 → Binary64} (hK : LnAddSpec K)
+    {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) {x : Binary64} (fx : Fin64 x)
     (hx0 : 1 + 1 / 2 ^ 52 ≤ val x)
     (hs : (F64.bits64 x).toNat < wBig.toNat → val x ≤ 2 ^ 25)
     (hb : ¬ (F64.bits64 x).toNat < wBig.toNat → 2 ^ 25 ≤ val x) :
-    Fin64 (acoshKF W x) ∧ |val (acoshKF W x) - Real.arcosh (val x)| ≤ ulp (Real.arcosh (val x)) := by
+    Fin64 (acoshKF K W x) ∧
+      |val (acoshKF K W x) - Real.arcosh (val x)| ≤ ulp (Real.arcosh (val x)) := by
   have hL := arcosh_ge hx0
   have hL0 : 0 ≤ Real.arcosh (val x) := le_trans (by norm_num) hL
-  unfold acoshKF acoshArg
+  unfold acoshKF
   by_cases h : (F64.bits64 x).toNat < wBig.toNat
   · simp only [h, ↓reduceIte]
     obtain ⟨fth, ftl, h1, htl, ht⟩ := acoshT_spec false fx hx0 (hs h)
-    obtain ⟨fy, v, hv, ev⟩ := lnDD_spec (lnAddF_spec hI) fth ftl h1 htl
+    obtain ⟨fy, v, hv, ev⟩ := lnDD_spec hK fth ftl h1 htl
     refine ⟨fy, ?_⟩
-    show |val (lnDD (lnAddF W) (acoshT false x).1 (acoshT false x).2) - _| ≤ _
     rw [hv]
     exact rn_faithful hL0 (acosh_mid_real hx0 h1 htl ht ev)
   · simp only [h, ↓reduceIte]
@@ -80,7 +81,8 @@ theorem acosh_one_le {x : Binary64} (hx : Fin64 x) (h0 : 0 ≤ val x)
 
 set_option maxRecDepth 8000 in
 /-- `acosh` off its domain, on NaN and `+∞`. -/
-private theorem acosh64F_ends (W : L64Words) : AcoshEnds64 (acosh64F W) := by
+private theorem acosh64F_ends (K : Binary64 → Binary64 → Binary64) (W : L64Words) :
+    AcoshEnds64 (acosh64F K W) := by
   refine ⟨?_, fun x hx hi => ?_⟩
   · unfold acosh64F Mathri.F64.inf64
     rw [sp64_bits, sp64_inf_val]; norm_num
@@ -104,9 +106,10 @@ private theorem acosh64F_ends (W : L64Words) : AcoshEnds64 (acosh64F W) := by
 
 set_option maxRecDepth 8000 in
 /-- **`acosh_p0` is faithful**, with no axiom. -/
-theorem acosh64F_faithful {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
-    (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) : AcoshSpec64 (acosh64F W) 0 := by
-  refine ⟨fun x hx h1 => ?_, acosh64F_ends W⟩
+theorem acosh64F_faithful {K : Binary64 → Binary64 → Binary64} (hK : LnAddSpec K)
+    {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+    (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) : AcoshSpec64 (acosh64F K W) 0 := by
+  refine ⟨fun x hx h1 => ?_, acosh64F_ends K W⟩
   rw [zpow_zero, one_mul]
   have hw := toNatBits_lt64 x
   have hp : ExecFloat.Binary.toNatBits x < 2 ^ 63 := by
@@ -141,7 +144,7 @@ theorem acosh64F_faithful {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 :
     have va : val x = wordAbs (ExecFloat.Binary.toNatBits x) := by
       rw [sp64_val_sign hx hn, ite_eq_left hp, one_mul, hm]
     have hb : (F64.bits64 x).toNat = ExecFloat.Binary.toNatBits x := sp64_bits x
-    exact acoshKF_spec hI hx
+    exact acoshKF_spec hK hI hx
       (by rw [va, ← wa_one1]; exact sp64_le (by norm_num) (by omega))
       (fun h => by
         rw [hb, wBig_toNat] at h; rw [va, ← wa_big]; exact sp64_le (by omega) h.le)
