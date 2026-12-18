@@ -12,6 +12,7 @@ module
 
 public import Mathri.Pi.F64.NoFma
 public import Mathri.Pi.F64.NoFma.Short
+public import Mathri.Pi.F64.Fast
 public import Mathri.Sin.F64.P26.NoFma.Kernel
 public import Mathri.Sin.F64.P9.NoFma.Kernel
 public import Mathri.Sin.F64.P2.NoFma.Kernel
@@ -29,19 +30,23 @@ open Mathri.Sin Mathri.Sin.F64.TableData Mathri.Cos Mathri.Tan Mathri.IR Mathri.
 
 def sinpi_p26 : CertifiedPi64 where
   which := .sin
-  fn := ppn1FnK (kerCall "sin_p26_nf_kernel" (d5nKerIR T.ws)) .sin "mathri_sinpi_p26"
+  fn := fastPiShortFn false (kerCall "sin_p26_nf_kernel" (d5nKerIR T.ws))
+    (ppn1FnK (kerCall "sin_p26_nf_kernel" (d5nKerIR T.ws)) .sin "mathri_sinpi_p26") "mathri_sinpi_p26"
   p := some 26
   theorem_ := "Mathri.Pi.F64.NoFma.Inst.sinpi_p26"
-  sound := ppn1FnK_spec .sin (kerCall_eval _ (d5nKerIR_eval T.ws))
-    (ppKerOKe_sin (d5nKer_ok T_ok) le_rfl (by norm_num)) (by norm_num) _
+  sound := fastPiShortFn_spec false (kerCall_eval _ (d5nKerIR_eval T.ws)) (d5nKer_ok T_ok) _
+    (ppn1FnK_spec .sin (kerCall_eval _ (d5nKerIR_eval T.ws))
+      (ppKerOKe_sin (d5nKer_ok T_ok) le_rfl (by norm_num)) (by norm_num) _) _
 
 def cospi_p26 : CertifiedPi64 where
   which := .cos
-  fn := ppn1FnK (kerCallAt "sin_p26_nf_kernel" (d5nKerIR T.ws) 64#32) .cos "mathri_cospi_p26"
+  fn := fastPiShortFn true (kerCallAt "sin_p26_nf_kernel" (d5nKerIR T.ws) 64#32)
+    (ppn1FnK (kerCallAt "sin_p26_nf_kernel" (d5nKerIR T.ws) 64#32) .cos "mathri_cospi_p26") "mathri_cospi_p26"
   p := some 26
   theorem_ := "Mathri.Pi.F64.NoFma.Inst.cospi_p26"
-  sound := ppn1FnK_spec .cos (kerCallAt_eval _ _ (d5nKerIR_eval T.ws))
-    (ppKerOKe_cos (d5nKer_ok T_ok) le_rfl (by norm_num)) (by norm_num) _
+  sound := fastPiShortFn_spec true (kerCallAt_eval _ _ (d5nKerIR_eval T.ws)) (d5nKer_ok T_ok) _
+    (ppn1FnK_spec .cos (kerCallAt_eval _ _ (d5nKerIR_eval T.ws))
+      (ppKerOKe_cos (d5nKer_ok T_ok) le_rfl (by norm_num)) (by norm_num) _) _
 
 def tanpi_p27 : CertifiedPi64 where
   which := .tan
@@ -57,19 +62,23 @@ def tanpi_p27 : CertifiedPi64 where
 
 def sinpi_p9 : CertifiedPi64 where
   which := .sin
-  fn := ppn1FnK (kerCall "sin_p9_nf_kernel" (d3nKerIR T.ws)) .sin "mathri_sinpi_p9"
+  fn := fastPiShortFn false (kerCall "sin_p9_nf_kernel" (d3nKerIR T.ws))
+    (ppn1FnK (kerCall "sin_p9_nf_kernel" (d3nKerIR T.ws)) .sin "mathri_sinpi_p9") "mathri_sinpi_p9"
   p := some 9
   theorem_ := "Mathri.Pi.F64.NoFma.Inst.sinpi_p9"
-  sound := ppn1FnK_spec .sin (kerCall_eval _ (d3nKerIR_eval T.ws))
-    (ppKerOKe_sin (d3nKer_ok T_ok) le_rfl (by norm_num)) (by norm_num) _
+  sound := fastPiShortFn_spec false (kerCall_eval _ (d3nKerIR_eval T.ws)) (d3nKer_ok T_ok) _
+    (ppn1FnK_spec .sin (kerCall_eval _ (d3nKerIR_eval T.ws))
+      (ppKerOKe_sin (d3nKer_ok T_ok) le_rfl (by norm_num)) (by norm_num) _) _
 
 def cospi_p9 : CertifiedPi64 where
   which := .cos
-  fn := ppn1FnK (kerCallAt "sin_p9_nf_kernel" (d3nKerIR T.ws) 64#32) .cos "mathri_cospi_p9"
+  fn := fastPiShortFn true (kerCallAt "sin_p9_nf_kernel" (d3nKerIR T.ws) 64#32)
+    (ppn1FnK (kerCallAt "sin_p9_nf_kernel" (d3nKerIR T.ws) 64#32) .cos "mathri_cospi_p9") "mathri_cospi_p9"
   p := some 9
   theorem_ := "Mathri.Pi.F64.NoFma.Inst.cospi_p9"
-  sound := ppn1FnK_spec .cos (kerCallAt_eval _ _ (d3nKerIR_eval T.ws))
-    (ppKerOKe_cos (d3nKer_ok T_ok) le_rfl (by norm_num)) (by norm_num) _
+  sound := fastPiShortFn_spec true (kerCallAt_eval _ _ (d3nKerIR_eval T.ws)) (d3nKer_ok T_ok) _
+    (ppn1FnK_spec .cos (kerCallAt_eval _ _ (d3nKerIR_eval T.ws))
+      (ppKerOKe_cos (d3nKer_ok T_ok) le_rfl (by norm_num)) (by norm_num) _) _
 
 def tanpi_p10 : CertifiedPi64 where
   which := .tan
@@ -85,19 +94,23 @@ def tanpi_p10 : CertifiedPi64 where
 
 def sinpi_p2 : CertifiedPi64 where
   which := .sin
-  fn := ppnFnK (kerCall "sin_p2_nf_kernel" (d2nKerIR T.ws)) .sin "mathri_sinpi_p2"
+  fn := fastPiNfFn false (kerCall "sin_p2_nf_kernel" (d2nKerIR T.ws))
+    (ppnFnK (kerCall "sin_p2_nf_kernel" (d2nKerIR T.ws)) .sin "mathri_sinpi_p2") "mathri_sinpi_p2"
   p := some 2
   theorem_ := "Mathri.Pi.F64.NoFma.Inst.sinpi_p2"
-  sound := ppnFnK_spec .sin (kerCall_eval _ (d2nKerIR_eval T.ws))
-    (ppKerOKe_sin (d2nKer_ok T_ok) (by norm_num) (by norm_num)) (by norm_num) _
+  sound := fastPiNfFn_spec false (by norm_num) (kerCall_eval _ (d2nKerIR_eval T.ws)) (d2nKer_ok T_ok) _
+    (ppnFnK_spec .sin (kerCall_eval _ (d2nKerIR_eval T.ws))
+      (ppKerOKe_sin (d2nKer_ok T_ok) (by norm_num) (by norm_num)) (by norm_num) _) _
 
 def cospi_p2 : CertifiedPi64 where
   which := .cos
-  fn := ppnFnK (kerCallAt "sin_p2_nf_kernel" (d2nKerIR T.ws) 64#32) .cos "mathri_cospi_p2"
+  fn := fastPiNfFn true (kerCallAt "sin_p2_nf_kernel" (d2nKerIR T.ws) 64#32)
+    (ppnFnK (kerCallAt "sin_p2_nf_kernel" (d2nKerIR T.ws) 64#32) .cos "mathri_cospi_p2") "mathri_cospi_p2"
   p := some 2
   theorem_ := "Mathri.Pi.F64.NoFma.Inst.cospi_p2"
-  sound := ppnFnK_spec .cos (kerCallAt_eval _ _ (d2nKerIR_eval T.ws))
-    (ppKerOKe_cos (d2nKer_ok T_ok) (by norm_num) (by norm_num)) (by norm_num) _
+  sound := fastPiNfFn_spec true (by norm_num) (kerCallAt_eval _ _ (d2nKerIR_eval T.ws)) (d2nKer_ok T_ok) _
+    (ppnFnK_spec .cos (kerCallAt_eval _ _ (d2nKerIR_eval T.ws))
+      (ppKerOKe_cos (d2nKer_ok T_ok) (by norm_num) (by norm_num)) (by norm_num) _) _
 
 def tanpi_p2 : CertifiedPi64 where
   which := .tan

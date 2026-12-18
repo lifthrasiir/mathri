@@ -3431,8 +3431,8 @@ struct mathri_c64_tan_div8_r { uint64_t r0; uint64_t r1; uint64_t r2; uint64_t r
 MATHRI_HIDDEN struct mathri_c64_tan_div8_r mathri_c64_tan_div8(uint64_t p0, uint64_t p1, uint64_t p2, uint64_t p3, uint64_t p4, uint64_t p5, uint64_t p6, uint64_t p7, uint64_t p8, uint64_t p9, uint64_t p10, uint64_t p11, uint64_t p12, uint64_t p13, uint64_t p14, uint64_t p15, uint64_t p16);
 MATHRI_HIDDEN __attribute__((noinline, cold)) double mathri_c64_tan_accurate(uint64_t p0);
 MATHRI_HIDDEN extern const uint64_t mathri_tab_deef1162[4];
-MATHRI_HIDDEN __attribute__((noinline, cold)) double mathri_c64_pix_tiny(uint64_t p0);
 MATHRI_HIDDEN extern const uint16_t mathri_tab_2aceea74[64];
+MATHRI_HIDDEN __attribute__((noinline, cold)) double mathri_c64_pix_tiny(uint64_t p0);
 MATHRI_HIDDEN extern const uint64_t mathri_tab_500f41cc[4];
 MATHRI_HIDDEN extern const uint64_t mathri_tab_f01ca0eb[4];
 MATHRI_HIDDEN extern const uint64_t mathri_tab_4d80deb4[4];

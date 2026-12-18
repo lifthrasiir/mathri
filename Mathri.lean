@@ -1440,6 +1440,7 @@ public import Mathri.Pi.F64.IN.Promise
 public import Mathri.Pi.F64.IN.Spec
 public import Mathri.Pi.F64.IN.TMD
 public import Mathri.Pi.F64.IN.Tiny
+public import Mathri.Pi.F64.Fast
 public import Mathri.Pi.F64.Fn
 public import Mathri.Pi.F64.Inst
 public import Mathri.Pi.F64.NoFma

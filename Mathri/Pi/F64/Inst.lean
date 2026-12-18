@@ -12,6 +12,7 @@ import Mathri.Pi.F64.Spec
 public import Mathri.Pi.F64.CR.Spec
 public import Mathri.Pi.F64.CR.NoFma
 public import Mathri.Pi.F64.NoFma
+public import Mathri.Pi.F64.Fast
 import Mathri.Sin.F64.CR.FastTable
 import Mathri.Sin.F64.TableData
 public import Mathri.Tan.F64.Div
@@ -28,17 +29,21 @@ theorem d1_ok : D1KerOK (d1Ker T.ws) 0 (1 / 2 ^ 62) := d1Ker_ok T_ok
 
 def sinpi_p0 : CertifiedPi64 where
   which := .sin
-  fn := ppFn T.ws .sin "mathri_sinpi_p0"
+  fn := fastPiFmaFn false (kerCall "sin_p0_kernel" (d1KerIR T.ws))
+    (ppFn T.ws .sin "mathri_sinpi_p0") "mathri_sinpi_p0"
   p := some 0
   theorem_ := "Mathri.Pi.F64.Inst.sinpi_p0"
-  sound := ppFn_spec ker_ok d1_ok .sin _
+  sound := fastPiFmaFn_spec false le_rfl (kerCall_eval _ (d1KerIR_eval T.ws)) d1_ok _
+    (ppFn_spec ker_ok d1_ok .sin _) _
 
 def cospi_p0 : CertifiedPi64 where
   which := .cos
-  fn := ppFn T.ws .cos "mathri_cospi_p0"
+  fn := fastPiFmaFn true (kerCallAt "sin_p0_kernel" (d1KerIR T.ws) 64#32)
+    (ppFn T.ws .cos "mathri_cospi_p0") "mathri_cospi_p0"
   p := some 0
   theorem_ := "Mathri.Pi.F64.Inst.cospi_p0"
-  sound := ppFn_spec ker_ok d1_ok .cos _
+  sound := fastPiFmaFn_spec true le_rfl (kerCallAt_eval _ _ (d1KerIR_eval T.ws)) d1_ok _
+    (ppFn_spec ker_ok d1_ok .cos _) _
 
 def tanpi_p0 : CertifiedPi64 where
   which := .tan
@@ -55,18 +60,18 @@ def crAxioms : String := "Mathri.TMD.sinpi_tmd, Mathri.TMD.cospi_tmd, Mathri.TMD
 
 def sinpi_cr : CertifiedPi64 where
   which := .sin
-  fn := ppCRFn T.ws false "mathri_sinpi_cr"
+  fn := fastPiCRFmaFn T.ws false (ppCRFn T.ws false "mathri_sinpi_cr") "mathri_sinpi_cr"
   p := none
   theorem_ := "Mathri.Pi.F64.Inst.sinpi_cr"
-  sound := ppCRFn_spec cr_ok false _
+  sound := fastPiCRFmaFn_spec cr_ok false _ (ppCRFn_spec cr_ok false _) _
   axiom_ := some crAxioms
 
 def cospi_cr : CertifiedPi64 where
   which := .cos
-  fn := ppCRFn T.ws true "mathri_cospi_cr"
+  fn := fastPiCRFmaFn T.ws true (ppCRFn T.ws true "mathri_cospi_cr") "mathri_cospi_cr"
   p := none
   theorem_ := "Mathri.Pi.F64.Inst.cospi_cr"
-  sound := ppCRFn_spec cr_ok true _
+  sound := fastPiCRFmaFn_spec cr_ok true _ (ppCRFn_spec cr_ok true _) _
   axiom_ := some crAxioms
 
 def tanpi_cr : CertifiedPi64 where
@@ -95,17 +100,21 @@ theorem nfkp_ok : Mathri.NoFma.C64NfKerPOK (c64FKPN true T.ws) :=
 
 def sinpi_p0NoFma : CertifiedPi64 where
   which := .sin
-  fn := ppnSinFn T.ws "mathri_sinpi_p0"
+  fn := fastPiNfFn false (kerCall "sin_nf_kernel" (Mathri.NoFma.nfKerIR T.ws))
+    (ppnSinFn T.ws "mathri_sinpi_p0") "mathri_sinpi_p0"
   p := some 0
   theorem_ := "Mathri.Pi.F64.Inst.sinpi_p0NoFma"
-  sound := ppnSinFn_spec nf_ok _
+  sound := fastPiNfFn_spec false le_rfl (kerCall_eval _ (Mathri.NoFma.nfKerIR_eval T.ws)) nf_ok _
+    (ppnSinFn_spec nf_ok _) _
 
 def cospi_p0NoFma : CertifiedPi64 where
   which := .cos
-  fn := ppnCosFn T.ws "mathri_cospi_p0"
+  fn := fastPiNfFn true (kerCallAt "sin_nf_kernel" (Mathri.NoFma.nfKerIR T.ws) 64#32)
+    (ppnCosFn T.ws "mathri_cospi_p0") "mathri_cospi_p0"
   p := some 0
   theorem_ := "Mathri.Pi.F64.Inst.cospi_p0NoFma"
-  sound := ppnCosFn_spec nf_ok _
+  sound := fastPiNfFn_spec true le_rfl (kerCallAt_eval _ _ (Mathri.NoFma.nfKerIR_eval T.ws)) nf_ok _
+    (ppnCosFn_spec nf_ok _) _
 
 def tanpi_p0NoFma : CertifiedPi64 where
   which := .tan
@@ -116,18 +125,18 @@ def tanpi_p0NoFma : CertifiedPi64 where
 
 def sinpi_crNoFma : CertifiedPi64 where
   which := .sin
-  fn := ppnCRFn T.ws false "mathri_sinpi_cr"
+  fn := fastPiCRNfFn T.ws false (ppnCRFn T.ws false "mathri_sinpi_cr") "mathri_sinpi_cr"
   p := none
   theorem_ := "Mathri.Pi.F64.Inst.sinpi_crNoFma"
-  sound := ppnCRFn_spec nfcr_ok false _
+  sound := fastPiCRNfFn_spec nfcr_ok false _ (ppnCRFn_spec nfcr_ok false _) _
   axiom_ := some crAxioms
 
 def cospi_crNoFma : CertifiedPi64 where
   which := .cos
-  fn := ppnCRFn T.ws true "mathri_cospi_cr"
+  fn := fastPiCRNfFn T.ws true (ppnCRFn T.ws true "mathri_cospi_cr") "mathri_cospi_cr"
   p := none
   theorem_ := "Mathri.Pi.F64.Inst.cospi_crNoFma"
-  sound := ppnCRFn_spec nfcr_ok true _
+  sound := fastPiCRNfFn_spec nfcr_ok true _ (ppnCRFn_spec nfcr_ok true _) _
   axiom_ := some crAxioms
 
 def tanpi_crNoFma : CertifiedPi64 where
@@ -146,12 +155,12 @@ quotient kernel of `mathri_tan_p<p>`, each printed as the same C function. -/
 /-- `sinpi` on the `sin` kernel `kname`. -/
 def sinK (kname : String) (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64) (name : String) :
     Mathri.IR.Fn1D :=
-  ppFnK (kerCall kname kerIR) .sin name
+  fastPiFmaFn false (kerCall kname kerIR) (ppFnK (kerCall kname kerIR) .sin name) name
 
 /-- `cospi` on the `sin` kernel `kname`, at the entry `K + 64`. -/
 def cosK (kname : String) (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64) (name : String) :
     Mathri.IR.Fn1D :=
-  ppFnK (kerCallAt kname kerIR 64#32) .cos name
+  fastPiFmaFn true (kerCallAt kname kerIR 64#32) (ppFnK (kerCallAt kname kerIR 64#32) .cos name) name
 
 /-- `tanpi` on the quotient of the `sin` kernel `kname`, as the C function `tname`. -/
 def tanK (tname kname : String) (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64)
@@ -160,15 +169,17 @@ def tanK (tname kname : String) (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 ::
 
 theorem sinK_spec {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64}
     {ker : BitVec 32 → Binary64 → Binary64 → Binary64} {p : ℤ} {ε : ℝ} (hir : D1KerIR kerIR ker)
-    (hk : D1KerOK ker p ε) (hε : 1 / 2 ^ 102 ≤ ε) (hp : 0 ≤ p) (kname name : String) :
+    (hk : D1KerOK ker p ε) (hε : 1 / 2 ^ 62 ≤ ε) (hp : 0 ≤ p) (kname name : String) :
     PiSpec64 .sin (sinK kname kerIR name).run (some p) :=
-  ppFnK_spec .sin (kerCall_eval _ hir) (ppKerOK_sin hk hε) hp name
+  fastPiFmaFn_spec false hε (kerCall_eval _ hir) hk _
+    (ppFnK_spec .sin (kerCall_eval _ hir) (ppKerOK_sin hk (hε.trans' (by norm_num))) hp name) name
 
 theorem cosK_spec {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64}
     {ker : BitVec 32 → Binary64 → Binary64 → Binary64} {p : ℤ} {ε : ℝ} (hir : D1KerIR kerIR ker)
-    (hk : D1KerOK ker p ε) (hε : 1 / 2 ^ 102 ≤ ε) (hp : 0 ≤ p) (kname name : String) :
+    (hk : D1KerOK ker p ε) (hε : 1 / 2 ^ 62 ≤ ε) (hp : 0 ≤ p) (kname name : String) :
     PiSpec64 .cos (cosK kname kerIR name).run (some p) :=
-  ppFnK_spec .cos (kerCallAt_eval _ _ hir) (ppKerOK_cos hk hε) hp name
+  fastPiFmaFn_spec true hε (kerCallAt_eval _ _ hir) hk _
+    (ppFnK_spec .cos (kerCallAt_eval _ _ hir) (ppKerOK_cos hk (hε.trans' (by norm_num))) hp name) name
 
 theorem tanK_spec {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64}
     {ker : BitVec 32 → Binary64 → Binary64 → Binary64} {ε E : ℝ} {p : ℤ}

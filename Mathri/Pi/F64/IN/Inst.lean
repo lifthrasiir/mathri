@@ -10,6 +10,7 @@ module
 
 public import Mathri.Pi.F64.IN.Spec
 public import Mathri.Pi.F64.IN.NoFma
+public import Mathri.Pi.F64.Fast
 import Mathri.Sin.F64.CR.FastTable
 import Mathri.Sin.F64.TableData
 
@@ -36,18 +37,18 @@ def inAxioms : String :=
 set_option compiler.extract_closed false in
 def sinpi_in : CertifiedPi64In where
   which := .sin
-  fn := inFn T.ws false "mathri_sinpi_in"
+  fn := fastPiInFmaFn T.ws false (inFn T.ws false "mathri_sinpi_in") "mathri_sinpi_in"
   theorem_ := "Mathri.Pi.F64.IN.Inst.sinpi_in"
   axiom_ := inAxioms
-  sound := inFn_spec kerZ_ok false _
+  sound := fastPiInFmaFn_spec kerZ_ok false _ (inFn_spec kerZ_ok false _) _
 
 set_option compiler.extract_closed false in
 def cospi_in : CertifiedPi64In where
   which := .cos
-  fn := inFn T.ws true "mathri_cospi_in"
+  fn := fastPiInFmaFn T.ws true (inFn T.ws true "mathri_cospi_in") "mathri_cospi_in"
   theorem_ := "Mathri.Pi.F64.IN.Inst.cospi_in"
   axiom_ := inAxioms
-  sound := inFn_spec kerZ_ok true _
+  sound := fastPiInFmaFn_spec kerZ_ok true _ (inFn_spec kerZ_ok true _) _
 
 set_option compiler.extract_closed false in
 def tanpi_in : CertifiedPi64In where
@@ -62,18 +63,18 @@ def tanpi_in : CertifiedPi64In where
 set_option compiler.extract_closed false in
 def sinpi_inNoFma : CertifiedPi64In where
   which := .sin
-  fn := inNfFastFn T.ws false "mathri_sinpi_in"
+  fn := fastPiInNfFn T.ws false (inNfFastFn T.ws false "mathri_sinpi_in") "mathri_sinpi_in"
   theorem_ := "Mathri.Pi.F64.IN.Inst.sinpi_inNoFma"
   axiom_ := inAxioms
-  sound := inNfFastFn_spec nfKerZ_ok false _
+  sound := fastPiInNfFn_spec nfKerZ_ok false _ (inNfFastFn_spec nfKerZ_ok false _) _
 
 set_option compiler.extract_closed false in
 def cospi_inNoFma : CertifiedPi64In where
   which := .cos
-  fn := inNfFastFn T.ws true "mathri_cospi_in"
+  fn := fastPiInNfFn T.ws true (inNfFastFn T.ws true "mathri_cospi_in") "mathri_cospi_in"
   theorem_ := "Mathri.Pi.F64.IN.Inst.cospi_inNoFma"
   axiom_ := inAxioms
-  sound := inNfFastFn_spec nfKerZ_ok true _
+  sound := fastPiInNfFn_spec nfKerZ_ok true _ (inNfFastFn_spec nfKerZ_ok true _) _
 
 set_option compiler.extract_closed false in
 def tanpi_inNoFma : CertifiedPi64In where
