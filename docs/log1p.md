@@ -36,7 +36,9 @@ On an Apple M4, measured as in the [README](../README.md#functions) on `|x|` for
 * `X + T = 1 + x` comes from Fast2Sum on `(1, x)` (ordered by magnitude) for `|x| < 2^53`, and
   `(x, 1)` beyond (`log1pT`, `Mathri/Log1p/F64/P0/Red.lean`).
 * `K(X, c) ≈ log X + c` is the kernel:
-  - with FMA, `Mathri.Asinh.lnAddF`, the kernel of the binary64 `asinh`;
+  - with FMA, `lnAddP` (`Mathri/Log1p/F64/P0/LnAddP.lean`): the kernel of `log2_p0`
+    (`Mathri.Log2.l64pKer`), its product by `log 2` as a head and a tail (`Mathri.Log.lnHead`), then
+    `c` added to the tail, as the binary64 `asinh`'s kernel (`Mathri.Asinh.lnAddF`) does on `log2_cr`'s;
   - without FMA, `lnAddD` (`Mathri/Log1p/F64/P0/Kernel.lean`): `log2`'s Dekker kernel
     (`Mathri.Log2.l64dKer`), its product by `log 2` as a head and a tail (`Mathri.Log.lnHeadD`),
     then `c` added to the tail.
@@ -47,7 +49,7 @@ On an Apple M4, measured as in the [README](../README.md#functions) on `|x|` for
 * `x` itself is within `|log(1 + x)|/2^53` below `2^-53` (`tiny_rel`).
 * The small path is within `2^-88·|x|` before its last rounding (`small_spec`).
 * On the main path `|log(1 + x)| ≥ 2^-46`, and both kernels keep
-  `|v - (log X + c)| ≤ |log X|/2^60 + 1.01·2^-52·|c| + 2^-1000` (`LnAddOK`). So before the last
+  `|v - (log X + c)| ≤ 1.14·2^-55·|log X| + 1.01·2^-52·|c| + 2^-1000` (`LnAddOK`). So before the last
   rounding the result is within `|log(1 + x)|/2^54` (`log1pK_spec`), which makes it faithful.
 
 ### `mathri_log1p_cr` (FMA) and its FMA-free variant

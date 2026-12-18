@@ -13,6 +13,8 @@ On a normal `x > 0` and a small `c`, `lnAddF` runs the kernel of the binary64 `l
 
 * `lnAdd_spec`: the result is `RN(v)` with `v` within `|log x|/2^63 + 1.01·2^-52·|c| + 2^-1000`
   of `log x + c`;
+* `LnAddSpec K`, the bound a kernel `K x c ≈ log x + c` keeps with `1.14·2^-55·|log x|` in place
+  of `|log x|/2^63` (`Mathri.Log1p.lnAddP` keeps it);
 * `lnDD_spec`: the result is `RN(v)` with `v` within `log th/2^63 + |tl/th|/2^46 + 2^-999` of
   `log(th + tl)`.
 
@@ -65,6 +67,12 @@ def lnAddIR (W : L64Words) {Γ : List Ty} : Exp (.f64 :: .f64 :: Γ) .f64 :=
 def lnDDIR (W : L64Words) {Γ : List Ty} : Exp (.f64 :: .f64 :: Γ) .f64 :=
   -- [c, th, tl, …], then [th, c, th, tl, …]
   .let_ (.div64 (v# 1) (v# 0)) (.let_ (v# 1) (lnAddIR W))
+
+/-- A kernel program `KIR` that computes `K x c` on `[x, c, …]`. -/
+def LnAddIRK (KIR : ∀ {Γ : List Ty}, Exp (.f64 :: .f64 :: Γ) .f64)
+    (K : Binary64 → Binary64 → Binary64) : Prop :=
+  ∀ (pool : Nat → Binary32) {Γ : List Ty} (x c : Binary64) (ρ : Env Γ),
+    (KIR (Γ := Γ)).evalP pool (.cons x (.cons c ρ)) = K x c
 
 theorem lnAddIR_eval (W : L64Words) (pool : Nat → Binary32) {Γ : List Ty} (x c : Binary64)
     (ρ : Env Γ) : (lnAddIR W).evalP pool (.cons x (.cons c ρ)) = lnAddF W x c := by
@@ -180,6 +188,16 @@ theorem lnAdd_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
   refine ⟨fy, rh + d, add_val fy, ?_⟩
   have := lnAdd_real s1 s2 s3 em ed hηp
   linarith only [this, hη]
+
+/-! ## Any kernel -/
+
+/-- The bound of a kernel `K x c ≈ log x + c`, on a normal `x > 0` and `|c| ≤ 1`: `RN(v)`, `v`
+within `1.14·2^-55·|log x| + 1.01·2^-52·|c| + 2^-1000` of `log x + c`. -/
+def LnAddSpec (K : Binary64 → Binary64 → Binary64) : Prop :=
+  ∀ {x c : Binary64}, Fin64 x → 2 ^ (-1022 : ℤ) ≤ val x → Fin64 c → |val c| ≤ 1 →
+    Fin64 (K x c) ∧ ∃ v : ℝ, val (K x c) = Model.roundAt fmt v ∧
+      |v - (Real.log (val x) + val c)| ≤
+        |Real.log (val x)| * (57 / 50) / 2 ^ 55 + 101 / 100 / 2 ^ 52 * |val c| + 1 / 2 ^ 1000
 
 /-! ## `log(th + tl)` -/
 

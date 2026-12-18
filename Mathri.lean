@@ -1703,6 +1703,7 @@ public import Mathri.Sin.F64.PHR
 public import Mathri.Sin.F64.Poly
 public import Mathri.Sin.F64.Table
 public import Mathri.F64.Word
+public import Mathri.Log1p.F64.P0.LnAddP
 public import Mathri.Sin.OddPolyApprox
 public import Mathri.Sin.Promise
 public import Mathri.Sin.Spec

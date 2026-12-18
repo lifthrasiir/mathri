@@ -154,7 +154,7 @@ theorem η_tiny : η ≤ 1 / 2 ^ 1000 := by norm_num
 
 /-- **The head and the kernel together**: `rh + l·LH + t` against `ℓ = y·log 2`, for a kernel
 within `K·|y|` whose `|l|` is at most `Lr·|y|`. -/
-private theorem lnTailG {h l : Binary64} {y K Lr : ℝ} (hK : K ≤ 1 / 2 ^ 50) (hLr0 : 0 ≤ Lr)
+theorem lnTailG {h l : Binary64} {y K Lr : ℝ} (hK : K ≤ 1 / 2 ^ 50) (hLr0 : 0 ≤ Lr)
     (hLr : Lr ≤ 1 / 64) (fh : Fin64 h) (hk : |val h + val l - y| ≤ K * |y|)
     (hl : |val l| ≤ Lr * |y|) (hy : 1 / 2 ^ 54 ≤ |y|) (hy1 : |y| ≤ 1074) :
     Fin64 (lnHead h).1 ∧ Fin64 (lnHead h).2 ∧

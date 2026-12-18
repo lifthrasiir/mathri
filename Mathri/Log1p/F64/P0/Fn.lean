@@ -98,24 +98,45 @@ def log1p64IR (KIR : Exp [.f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64, .u64, 
 
 /-! ## The program computes the model -/
 
-private theorem log1pKIR_eval (nf : Bool) (W : L64Words) (pool : Nat → Binary32) (x : Binary64) :
-    (log1pKIR (lnAddNIR nf W)).evalP pool (.cons (absW x) (.cons (bits64 x) (.cons x .nil))) =
-      log1pK (lnAddN nf W) x := by
-  simp only [log1pKIR, Exp.evalP, Env.get, decide_eq_true_eq, lnAddNIR_eval]
+/-- A kernel program `KIR` that computes `K` on `[x, c, …]`. -/
+def LnAddIR (KIR : Exp [.f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64, .u64, .u64, .f64] .f64)
+    (K : Binary64 → Binary64 → Binary64) : Prop :=
+  ∀ (pool : Nat → Binary32) (x c : Binary64) (ρ : Env [.f64, .f64, .f64, .f64, .f64, .f64, .u64, .u64, .f64]),
+    KIR.evalP pool (.cons x (.cons c ρ)) = K x c
+
+private theorem log1pKIR_eval
+    {KIR : Exp [.f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64, .u64, .u64, .f64] .f64}
+    {K : Binary64 → Binary64 → Binary64} (hK : LnAddIR KIR K) (pool : Nat → Binary32)
+    (x : Binary64) :
+    (log1pKIR KIR).evalP pool (.cons (absW x) (.cons (bits64 x) (.cons x .nil))) = log1pK K x := by
+  simp only [log1pKIR, Exp.evalP, Env.get, decide_eq_true_eq]
+  rw [hK]
   rfl
 
-private theorem log1p64IR_eval (nf : Bool) (W : L64Words) (x : Binary64) :
-    (log1p64IR (lnAddNIR nf W)).eval (.cons x .nil) = log1p64F (lnAddN nf W) x := by
+private theorem log1p64IR_eval
+    {KIR : Exp [.f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64, .u64, .u64, .f64] .f64}
+    {K : Binary64 → Binary64 → Binary64} (hK : LnAddIR KIR K) (x : Binary64) :
+    (log1p64IR KIR).eval (.cons x .nil) = log1p64F K x := by
   unfold Exp.eval log1p64IR log1p64F
   simp only [Exp.evalP, Env.get, decide_eq_true_eq]
-  rw [log1pKIR_eval]
+  rw [log1pKIR_eval hK]
   rfl
 
+/-- The function an instance names, around the kernel program `KIR`. -/
+def log1p64FnK (KIR : Exp [.f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64, .u64, .u64, .f64] .f64)
+    (name : String) : Fn1D :=
+  ⟨name, log1p64IR KIR⟩
+
+theorem log1p64FnK_run
+    {KIR : Exp [.f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64, .u64, .u64, .f64] .f64}
+    {K : Binary64 → Binary64 → Binary64} (hK : LnAddIR KIR K) (name : String) (x : Binary64) :
+    (log1p64FnK KIR name).run x = log1p64F K x := log1p64IR_eval hK x
+
 /-- The function an instance names. -/
-def log1p64Fn (nf : Bool) (W : L64Words) (name : String) : Fn1D :=
-  ⟨name, log1p64IR (lnAddNIR nf W)⟩
+def log1p64Fn (nf : Bool) (W : L64Words) (name : String) : Fn1D := log1p64FnK (lnAddNIR nf W) name
 
 theorem log1p64Fn_run (nf : Bool) (W : L64Words) (name : String) (x : Binary64) :
-    (log1p64Fn nf W name).run x = log1p64F (lnAddN nf W) x := log1p64IR_eval nf W x
+    (log1p64Fn nf W name).run x = log1p64F (lnAddN nf W) x :=
+  log1p64FnK_run (fun pool x c ρ => lnAddNIR_eval nf W pool x c ρ) name x
 
 end Mathri.Log1p

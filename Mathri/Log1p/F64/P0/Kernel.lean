@@ -2,7 +2,7 @@
 The kernels `K x c ≈ log x + c` of the binary64 `log1p_p0` programs, with FMA
 (`Mathri.Asinh.lnAddF`) or without (`lnAddD`), and the bound both keep (`LnAddOK`): on a normal
 `x > 0` with `|log x| ≥ 2^-47` and `|c| ≤ 1`, the result is `RN(v)` with `v` within
-`|log x|/2^60 + 1.01·2^-52·|c| + 2^-1000` of `log x + c`.
+`1.14·2^-55·|log x| + 1.01·2^-52·|c| + 2^-1000` of `log x + c`.
 
 Without FMA, `lnAddD` runs log2's kernel with Dekker's products (`Mathri.Log2.l64dKer`), the
 product by `log 2` as a head and a tail (`Mathri.Log.lnHeadD`), and adds `c` to the tail:
@@ -69,7 +69,7 @@ def LnAddOK (K : Binary64 → Binary64 → Binary64) : Prop :=
     Fin64 c → |val c| ≤ 1 →
     Fin64 (K x c) ∧ ∃ v : ℝ, val (K x c) = Model.roundAt fmt v ∧
       |v - (Real.log (val x) + val c)| ≤
-        |Real.log (val x)| / 2 ^ 60 + 101 / 100 / 2 ^ 52 * |val c| + 1 / 2 ^ 1000
+        |Real.log (val x)| * (57 / 50) / 2 ^ 55 + 101 / 100 / 2 ^ 52 * |val c| + 1 / 2 ^ 1000
 
 section
 variable {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
