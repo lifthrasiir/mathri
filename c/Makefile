@@ -12,8 +12,10 @@
 BUILD ?= build
 X86 := $(shell $(CC) -dM -E -x c - </dev/null 2>/dev/null | grep -E '__(x86_64|i386)__')
 CFLAGS ?= -O3 $(if $(X86),-march=native)
-# -Wno-psabi: GCC's note on the calling convention of the wide vector types (internal.h)
-MATHRI_CFLAGS := -std=c99 -ffp-contract=off -Wno-psabi
+# -Wno-psabi: GCC's note on the calling convention of the wide vector types (internal.h);
+# -fno-math-errno: __builtin_sqrt is then the instruction on every target, never a call of the
+# library's sqrt (internal.h, mathri_sqrt)
+MATHRI_CFLAGS := -std=c99 -ffp-contract=off -fno-math-errno -Wno-psabi
 
 SRCS := impls.c $(wildcard impl/*.c shared/*.c table/*.c)
 OBJS := $(SRCS:%.c=$(BUILD)/%.o)
