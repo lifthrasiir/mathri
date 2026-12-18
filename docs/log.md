@@ -104,6 +104,13 @@ Without FMA, `mathri_log_in` takes `rh` and `d` from the head and tail of `mathr
 
 ## Directed rounding modes
 
+`mathri_log_p0` (with FMA) runs, in round-down, round-up and round-toward-zero, a program of its own in the caller's mode on every input, with no change of mode (`Mathri.AltMode64`, `Mathri.Registry.altModes64`, `MATHRI_RM_ALT64` with the bound `0xffffffffffffffff`); round-to-nearest keeps `p0`'s program. That program ([`Mathri/Log/F64/AnyMode/`](../Mathri/Log/F64/AnyMode/), theorem `Mathri.Log.F64.AnyMode.Inst.p0`) is `p0`'s on the kernel of `log2`'s program of every mode ([log2.md](log2.md#directed-rounding-modes)), every operation rounding in the caller's mode, and the last sum replaced by the correction `Mathri.F64.fixDD`:
+
+    rh = h·LH;  t = fma(h, LL, fma(h, LH, -rh));  lo = fma(l, LH, t)       LH + LL ≈ log 2
+    y = rh + lo;  e = (rh - y) + lo;  result y + (e + e)
+
+`fma(h, LH, -rh)` stays exact in any mode (`Mathri.F64.twoProdM'`); the two other roundings cost `2^-52` each (`ln_sumGM`), and `rh + lo` stays within `2^-54 - 2^-60` of `log x`, relatively, under which the correction is faithful (`Mathri.F64.fixR_faithful`). The FMA-free `p0` keeps the mode switch.
+
 In round-down, round-up and round-toward-zero, `mathri_log_cr` and its SPMD versions return the end of `mathri_log_in` that the mode selects (`Mathri.Dir64.isRound`, entry `log` of `Mathri.Registry.dirs64`); their exception flags come from the ends and the arguments, with no run of the round-to-nearest program (`MATHRI_RM_DIR` in c/internal.h), and without FMA they take the FMA-free interval version. The round-to-nearest path is unchanged. The theorem covers every finite `x > 0`: `mathri_log_in` promises a strict enclosure (`LogSpec64In`, `Mathri.F64.EnclX`). At `x = 1`, the only exact value, the program returns `[+0, +0]`; elsewhere `Mathri.Log.log_strict` ([`Mathri/Log/F64/IN/Strict.lean`](../Mathri/Log/F64/IN/Strict.lean)) makes the enclosure strict: the axiom `log_in_tmd` keeps every binary64 away from log x, and |log x| ≥ 2<sup>-54</sup> (`abs_log_ge`: the binary64 numbers next to `1` are `1 + 2^-52` and `1 - 2^-53`), so neither end is a zero of the wrong sign.
 
 `tools/check_c64.py` tests them in each mode against MPFR on random inputs and on CORE-MATH's hard cases with their neighbours (`-DMATHRI_TEST_DIR` in `tests/random_log2_64.c`, `tests/dir64.h`, and in `tests/hard_sin64.c`), the SPMD versions against the scalar function (`tests/rmode.c`), and the flags on sampled inputs.

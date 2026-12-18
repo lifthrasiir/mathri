@@ -66,6 +66,13 @@ It rests on `Mathri.TMD.log10_in_tmd` in [`Mathri/Log10/F64/IN/TMD.lean`](../Mat
 
 ## Directed rounding modes
 
+`mathri_log10_p0` (with FMA) runs, in round-down, round-up and round-toward-zero, a program of its own in the caller's mode on every input, with no change of mode (`Mathri.AltMode64`, `Mathri.Registry.altModes64`, `MATHRI_RM_ALT64` with the bound `0xffffffffffffffff`); round-to-nearest keeps `p0`'s program. That program ([`Mathri/Log10/F64/AnyMode/`](../Mathri/Log10/F64/AnyMode/), theorem `Mathri.Log10.F64.AnyMode.Inst.p0`) is `p0`'s on the kernel of `log2`'s program of every mode ([log2.md](log2.md#directed-rounding-modes)), every operation rounding in the caller's mode, and the last sum replaced by the correction `Mathri.F64.fixDD`:
+
+    rh = h·LH;  t = fma(h, LL, fma(h, LH, -rh));  lo = fma(l, LH, t)       LH + LL ≈ log10 2
+    y = rh + lo;  e = (rh - y) + lo;  result y + (e + e)
+
+`fma(h, LH, -rh)` stays exact in any mode (`Mathri.F64.twoProdM'`); the two other roundings cost `2^-52` each (`lg_sumGM`), and `rh + lo` stays within `2^-54 - 2^-60` of `log10 x`, relatively, under which the correction is faithful (`Mathri.F64.fixR_faithful`). The FMA-free `p0` keeps the mode switch.
+
 As for `log` ([log.md](log.md#directed-rounding-modes)): in round-down, round-up and round-toward-zero, `mathri_log10_cr` returns the end of `mathri_log10_in` that the mode selects (entry `log10` of `Mathri.Registry.dirs64`), and without FMA the FMA-free interval version's.
 
 ## Tests
