@@ -3,8 +3,10 @@ Print every certified program and every public name as C into `DIR` (`c/` in the
 it is committed), and list the programs for the tests. The C is split by what links together:
 
 * `mathri.h`: the public names (and, with `MATHRI_IMPLS`, the programs and their enumeration);
-* `internal.h`: what every file includes: `mathri.h`, the prelude (`Mathri.Emit.prelude`, the vector
-  layer), the declarations of the files below, and the macros that define the public names;
+* `internal.h`: what every file but the tables includes: `mathri.h`, `tables.h`, the prelude
+  (`Mathri.Emit.prelude`, the vector layer), the declarations of the files below, and the macros
+  that define the public names;
+* `tables.h`: `MATHRI_HIDDEN`, all a table's file includes;
 * `impl/<p>.c`: the program `mathri_<p>` (its FMA-free variant, its SPMD versions), the functions
   only it calls (`static`), and the public names that run it, each under the condition it runs it
   (`#if MATHRI_FMA`, `#if !MATHRI_FMA`), so that a public name brings in only its program;
@@ -1355,16 +1357,22 @@ def main (args : List String) : IO UInt32 := do
     IO.println s!"{abi}: new public names; record them with: cp {dir / "exports.txt"} {abi}"
   -- the files
   let pl := place funs (progs.zip texts |>.map fun (p, _, r) => (p.name, r))
-  let internal := genLine ++ "#ifndef MATHRI_INTERNAL_H\n#define MATHRI_INTERNAL_H\n\n#include \"mathri.h\"\n" ++
-    prelude ++ Vec.prelude ++ "
+  -- what a table's file needs, and nothing more: it is compiled 171 times
+  let tables := genLine ++ "#ifndef MATHRI_TABLES_H\n#define MATHRI_TABLES_H\n\n#include <stdint.h>\n
 /* The tables, and the functions several files call: external, so that each is compiled once, but
-   hidden from a shared library. */
+   hidden from a shared library. A table's file includes this header alone; every other file
+   includes internal.h, which includes it. */
 #if defined(__ELF__) || defined(__APPLE__)
 #define MATHRI_HIDDEN __attribute__((visibility(\"hidden\")))
 #else
 #define MATHRI_HIDDEN
 #endif
-" ++ String.join (funs.toList.filterMap fun f =>
+
+#endif
+"
+  let internal := genLine ++ "#ifndef MATHRI_INTERNAL_H\n#define MATHRI_INTERNAL_H\n\n" ++
+    "#include \"mathri.h\"\n#include \"tables.h\"\n" ++ prelude ++ Vec.prelude ++
+    "\n/* The tables, and the functions several files call (tables.h). */\n" ++ String.join (funs.toList.filterMap fun f =>
       if pl.get? f.name == some (.own f.name) && f.hint != some .hot then some f.decl else none) ++
     "\n/* The public names: each calls the program its promise picks (one jump). */\n" ++
     thunkMacros (disps.any fun d => d.rows.any fun (_, t, u) => t.1 != t.2 || u.any fun u => u.1 != u.2) ++
@@ -1372,6 +1380,7 @@ def main (args : List String) : IO UInt32 := do
   for sub in ["impl", "shared", "inline", "table"] do
     clearDir (dir / sub)
     IO.FS.createDirAll (dir / sub)
+  IO.FS.writeFile (dir / "tables.h") tables
   IO.FS.writeFile (dir / "internal.h") internal
   IO.FS.writeFile (dir / "mathri.h") hdr
   for (p, text, refs) in progs.zip texts do
@@ -1390,7 +1399,7 @@ def main (args : List String) : IO UInt32 := do
     if pl.get? f.name == some (.own f.name) then
       let head := unitHead funs pl (.own f.name) f.refs "../"
       let text := match f.hint with
-        | none => genLine ++ s!"#include \"../internal.h\"\n\n" ++ f.hidden
+        | none => genLine ++ s!"#include \"../tables.h\"\n\n" ++ f.hidden
         | some .hot =>
           let g := s!"MATHRI_INLINE_{f.name.toUpper}_H"
           genLine ++ s!"#ifndef {g}\n#define {g}\n" ++ head ++ "\n" ++ fmaIf f.fma f.text ++ "\n#endif\n"

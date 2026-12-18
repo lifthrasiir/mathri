@@ -17,7 +17,7 @@ MATHRI_CFLAGS := -std=c99 -ffp-contract=off -Wno-psabi
 
 SRCS := impls.c $(wildcard impl/*.c shared/*.c table/*.c)
 OBJS := $(SRCS:%.c=$(BUILD)/%.o)
-HDRS := mathri.h internal.h $(wildcard inline/*.h)
+HDRS := mathri.h internal.h tables.h $(wildcard inline/*.h)
 LIB := $(BUILD)/libmathri.a
 
 all: $(LIB)

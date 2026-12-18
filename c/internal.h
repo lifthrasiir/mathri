@@ -3,6 +3,7 @@
 #define MATHRI_INTERNAL_H
 
 #include "mathri.h"
+#include "tables.h"
 #include <stdint.h>
 #include <float.h>
 #include <limits.h>
@@ -3320,13 +3321,7 @@ MV_INLINE mathri_f64x16 mv_out_f64x16(mv_f64x16 a) { return a; }
 MV_INLINE mv_u64x16 mv_in_i64x16(mathri_i64x16 a) { return (mv_u64x16)a; }
 #endif
 
-/* The tables, and the functions several files call: external, so that each is compiled once, but
-   hidden from a shared library. */
-#if defined(__ELF__) || defined(__APPLE__)
-#define MATHRI_HIDDEN __attribute__((visibility("hidden")))
-#else
-#define MATHRI_HIDDEN
-#endif
+/* The tables, and the functions several files call (tables.h). */
 MATHRI_HIDDEN extern const uint64_t mathri_tab_36ec5a7a[256];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_14244b46[256];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_0731cafd[256];
