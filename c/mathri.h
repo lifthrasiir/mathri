@@ -4565,6 +4565,27 @@ extern const mathri_export mathri_exports[];
 extern const unsigned mathri_nexports;
 #endif
 
+#undef MATHRI_GRID32
+#undef MATHRI_DECL32_8
+#undef MATHRI_DECL32_16
+#undef MATHRI_DECL32
+#undef MATHRI_DECL32_2_8
+#undef MATHRI_DECL32_2_16
+#undef MATHRI_DECL32_2
+#undef MATHRI_DECL32_n_8
+#undef MATHRI_DECL32_n_16
+#undef MATHRI_DECL32_n
+#undef MATHRI_GRID64
+#undef MATHRI_DECL64_4
+#undef MATHRI_DECL64_8
+#undef MATHRI_DECL64
+#undef MATHRI_DECL64_2_4
+#undef MATHRI_DECL64_2_8
+#undef MATHRI_DECL64_2
+#undef MATHRI_DECL64_n_4
+#undef MATHRI_DECL64_n_8
+#undef MATHRI_DECL64_n
+
 #ifdef __cplusplus
 }
 #endif

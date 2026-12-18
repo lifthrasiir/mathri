@@ -919,6 +919,13 @@ def declMacros : String := Id.run do
         fun L => s!"{vtyOf is64 L} mathri_##f##_##a##_x{L}({declV n is64 L});"
   return out
 
+/-- The names of the macros `declMacros` defines. -/
+def declMacroNames : List String :=
+  ((declMacros.splitOn "\n").filterMap fun l =>
+    if l.startsWith "#define " then
+      some ((((l.drop 8).toString.splitOn "(").head!).splitOn " ").head!
+    else none).eraseDups
+
 /-- For `internal.h`: `MATHRI_THUNKb(f, a, t)` defines `mathri_<f>_<a>` and its SPMD versions as calls
 of the program `mathri_impl_<t>`; `MATHRI_EXPORTb(f, a, t)` their rows of `mathri_exports`. With
 `split` (a rung that runs other programs in its SPMD versions, `Registry.rungAt`), also the scalar
@@ -1318,7 +1325,9 @@ def main (args : List String) : IO UInt32 := do
       exportRow := exportRow ++ rows
   hdr := hdr ++ "#if MATHRI_IMPLS\n/* The programs, under their own names. */\n" ++ implDecl ++ "\n" ++
     implsTypes ++ "extern const mathri_impl mathri_impls[];\nextern const unsigned mathri_nimpls;\n" ++
-    "extern const mathri_export mathri_exports[];\nextern const unsigned mathri_nexports;\n#endif\n" ++
+    "extern const mathri_export mathri_exports[];\nextern const unsigned mathri_nexports;\n#endif\n\n" ++
+    -- the macros that wrote the declarations are not the header's interface
+    String.join (declMacroNames.map (s!"#undef {·}\n")) ++
     "\n#ifdef __cplusplus\n}\n#endif\n\n#endif\n"
   -- the public names kept
   let abi : System.FilePath := "abi/exports.txt"
