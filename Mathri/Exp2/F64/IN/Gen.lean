@@ -35,9 +35,11 @@ theorem accIn : E64InAccSpec accInF := by
 
 /-- The enclosure. -/
 def certified : CertifiedExp2In where
-  fn := e64InFn (e64KerIR W) (accInCall D) "mathri_exp2_in"
+  fn := e64PreInFn W P0.Data.T0r (interleave64 W.T1h W.T1l)
+    (e64InFn (e64KerIR W) (accInCall D) "exp2_in_slow") "exp2_in_slow" "mathri_exp2_in"
   theorem_ := "Mathri.Exp2.F64.IN.Gen.certified"
-  sound := e64InFn_spec (e64Ker_good ker) (e64KerIR_Eval W) (accInCall_ir D) accIn _
+  sound := e64PreInFn_spec inst P0.Data.tab0rOK
+    (e64InFn_spec (e64Ker_good ker) (e64KerIR_Eval W) (accInCall_ir D) accIn _) _ _
 
 /-- The FMA-free variant: the kernel of `mathri_exp2_p0`'s FMA-free variant. -/
 def inNoFma : CertifiedExp2In where

@@ -314,9 +314,9 @@ def e64ShellIRG (hi lo : BitVec 64) (main : Exp MainCtx .f64) (intExact : Bool :
   (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
   -- [ax, ux, x]
   (.ite (.ult (v# 0) (.word 0x7ff0000000000000#64))
-    -- `ax < hi`, or `ax < hi ∨ ux < lo` for a negative `x`
-    (.ite (.ite (.ult (v# 1) (.word 0x8000000000000000#64)) (.ult (v# 0) (.word hi))
-        (.ite (.ult (v# 0) (.word hi)) (.ult (v# 0) (.word hi)) (.ult (v# 1) (.word lo))))
+    -- `ax < hi`, or `ux < lo` for a negative `x` (test `ax < hi` first to avoid branching on sign)
+    (.ite (.ite (.ult (v# 0) (.word hi)) (.ult (v# 0) (.word hi))
+        (.ite (.ult (v# 1) (.word 0x8000000000000000#64)) (.ult (v# 0) (.word hi)) (.ult (v# 1) (.word lo))))
       (.ite (.ult (v# 0) (.word wTiny64)) (.f64 wOne64)
         (.let_ (v# 2) (.let_ main
           (.ite (e64TinyIR intExact) (.flag .underflow (.f64 1) (v# 0)) (v# 0)))))

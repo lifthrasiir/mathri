@@ -19,11 +19,11 @@ MATHRI_HIDDEN __attribute__((noinline, cold)) double mathri_pow_exp2_p12(double 
   const uint64_t v1 = v0 & UINT64_C(0x7fffffffffffffff);
   if (v1 < UINT64_C(0x7ff0000000000000)) {
     int v3;
-    if (v0 < UINT64_C(0x8000000000000000)) {
+    if (v1 < UINT64_C(0x4090000000000000)) {
       v3 = v1 < UINT64_C(0x4090000000000000);
     } else {
       int v2;
-      if (v1 < UINT64_C(0x4090000000000000)) {
+      if (v0 < UINT64_C(0x8000000000000000)) {
         v2 = v1 < UINT64_C(0x4090000000000000);
       } else {
         v2 = v0 < UINT64_C(0xc090cc0000000000);

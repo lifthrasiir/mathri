@@ -15,6 +15,9 @@ public import Mathri.Exp2.F64.CR.Spec
 public import Mathri.Exp2.F64.CR.AccSpec
 public import Mathri.Exp2.F64.CR.LinAcc
 public import Mathri.Exp2.F64.NoFma
+public import Mathri.Exp2.F64.P0.Data
+public import Mathri.Exp2.F64.P0.Spec
+public import Mathri.Exp2.F64.FastPre
 public import Mathri.Exp2.F64.P1.Data
 public import Mathri.Exp2.F64.P1.Spec
 public import Mathri.Exp2.F64.P1.NoFma
@@ -57,12 +60,20 @@ theorem acc : E64AccSpec accF := by
   rw [hm]
   exact ⟨hf, hv⟩
 
+theorem instP0 : P0FastInst W P0.Data.T256 (6243314768165359 / 9007199254740992)
+    (8655072057804175 / 36028797018963968) (124984141550211 / 2251799813685248)
+    (5544473941134967 / 576460752303423488) where
+  dec := inst.dec
+  bnd := inst.bnd
+  tab := P0.Data.tab256OK
+  poly := by decide +kernel
+
 /-- The faithful function. -/
 def p0 : CertifiedExp2 where
-  fn := e64Fn W "mathri_exp2_p0"
+  fn := e64p0FastFn W P0.Data.T256 (e64Fn W "exp2_p0_slow") "exp2_p0_slow" "mathri_exp2_p0"
   p := 0
   theorem_ := "Mathri.Exp2.F64.Inst.p0"
-  sound := e64Fn_spec ker _
+  sound := e64p0FastFn_spec instP0 (e64Fn_spec ker _) _ _
 
 theorem instP1 : P1Inst W P1.Data.T (6243314768165359 / 9007199254740992)
     (8655072057804175 / 36028797018963968) (124984141550211 / 2251799813685248)
@@ -81,11 +92,12 @@ def p1 : CertifiedExp2 where
 
 /-- The correctly rounded function. -/
 def cr : CertifiedExp2CR where
-  fn := e64CRFn W (accCall D) "mathri_exp2_cr"
+  fn := e64PreCRFn W P0.Data.T0r (interleave64 W.T1h W.T1l)
+    (e64CRFn W (accCall D) "exp2_cr_slow") "exp2_cr_slow" "mathri_exp2_cr"
   theorem_ := "Mathri.Exp2.F64.Inst.cr"
-  sound := e64CRFn_spec ker (accCall_ir D) acc _
+  sound := e64PreCRFn_spec inst P0.Data.tab0rOK (e64CRFn_spec ker (accCall_ir D) acc _) _ _
 
-/-- The FMA-free variant of the correctly rounded function: the accurate path alone. -/
+/-- The FMA-free variant of the correctly rounded function. -/
 def crNoFma : CertifiedExp2CR where
   fn := e64nCRFn W (accCall D) "mathri_exp2_cr"
   theorem_ := "Mathri.Exp2.F64.Inst.crNoFma"
@@ -93,10 +105,10 @@ def crNoFma : CertifiedExp2CR where
 
 /-- `p0` without FMA. -/
 def p0NoFma : CertifiedExp2 where
-  fn := e64nFn W "mathri_exp2_p0"
+  fn := e64p0nFastFn W P0.Data.T256 (e64nFn W "exp2_p0_nofma_slow") "exp2_p0_nofma_slow" "mathri_exp2_p0"
   p := 0
   theorem_ := "Mathri.Exp2.F64.Inst.p0NoFma"
-  sound := e64nFn_spec inst _
+  sound := e64p0nFastFn_spec instP0 (e64nFn_spec inst _) _ _
 
 /-- `p1` without FMA: `p1`'s table and coefficients, Estrin's scheme, and `p0NoFma` on the other
 inputs. -/

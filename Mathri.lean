@@ -697,11 +697,17 @@ public import Mathri.Exp2.F64.IN.Spec
 public import Mathri.Exp2.F64.IN.TMD
 public import Mathri.Exp2.F64.Data
 public import Mathri.Exp2.F64.Err
+public import Mathri.Exp2.F64.FastPre
 public import Mathri.Exp2.F64.Fn
 public import Mathri.Exp2.F64.Inst
 public import Mathri.Exp2.F64.Kernel
 public import Mathri.Exp2.F64.NoFma
 public import Mathri.Exp2.F64.NoFma.Kernel
+public import Mathri.Exp2.F64.P0.Data
+public import Mathri.Exp2.F64.P0.Fn
+public import Mathri.Exp2.F64.P0.Kernel
+public import Mathri.Exp2.F64.P0.Spec
+public import Mathri.Exp2.F64.P0.Table
 public import Mathri.Exp2.F64.P1.Data
 public import Mathri.Exp2.F64.P1.Fn
 public import Mathri.Exp2.F64.P1.Kernel

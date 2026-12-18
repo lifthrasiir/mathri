@@ -172,8 +172,8 @@ def e64InShellIRG (hi lo : BitVec 64) (main : Exp MainCtx (.tup [.f64, .u64])) :
   (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
   -- [ax, ux, x]
   (.ite (.ult (v# 0) (.word 0x7ff0000000000000#64))
-    (.ite (.ite (.ult (v# 1) (.word 0x8000000000000000#64)) (.ult (v# 0) (.word hi))
-        (.ite (.ult (v# 0) (.word hi)) (.ult (v# 0) (.word hi)) (.ult (v# 1) (.word lo))))
+    (.ite (.ite (.ult (v# 0) (.word hi)) (.ult (v# 0) (.word hi))
+        (.ite (.ult (v# 1) (.word 0x8000000000000000#64)) (.ult (v# 0) (.word hi)) (.ult (v# 1) (.word lo))))
       (.ite (.ult (v# 0) (.word wTiny64))
         (.let_ (.f64 wOne64) (.let_ (v# 2) endsIR64))
         (.let_ (v# 2) (.unpack main endsIR64)))
