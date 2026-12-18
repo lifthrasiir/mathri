@@ -1117,12 +1117,15 @@ def abiBreaks (old now : String) : List String :=
     | none => some s!"{n}: gone"
     | some t' => if t == "any" && t' != "any" then some s!"{n}: gone from targets without FMA" else none
 
-/-- Remove the files of `sub` that the emitter wrote (their first line says so), so that a file it
-no longer writes does not stay behind. -/
+/-- Remove the files of `sub` that the emitter wrote (C files whose first line says so), so that a
+file it no longer writes does not stay behind. Any other file is left alone, read as bytes: an
+editor's swap file need not be UTF-8. -/
 def clearDir (sub : System.FilePath) : IO Unit := do
   if !(← sub.pathExists) then return
   for e in ← sub.readDir do
-    if (← IO.FS.readFile e.path).startsWith genLine then IO.FS.removeFile e.path
+    if e.path.extension == some "c" || e.path.extension == some "h" then
+      let head := (← IO.FS.readBinFile e.path).extract 0 genLine.utf8ByteSize
+      if head == genLine.toUTF8 then IO.FS.removeFile e.path
 
 def main (args : List String) : IO UInt32 := do
   let some dir := args.head? | IO.eprintln "usage: mathri-emit DIR"; return 2
