@@ -95,11 +95,9 @@ mathri_atanhf_p2 full 2 any
 mathri_atanhf_p0 full 0 any
 mathri_atanhf_cr full cr any
 mathri_exp10f_cr full cr any
-mathri_exp2m1f_p0 full 0 any
 mathri_exp2m1f_cr full cr any
 mathri_expm1f_p0 full 0 any
 mathri_expm1f_cr full cr any
-mathri_exp10m1f_p0 full 0 any
 mathri_exp10m1f_cr full cr any
 mathri_log10f_p0 full 0 any
 mathri_log10f_cr full cr any

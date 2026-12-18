@@ -261,7 +261,6 @@ public import Mathri.Exp10.F64.P0.Gen
 public import Mathri.Exp10.F64.CR.Gen
 public import Mathri.Exp10.F64.IN.Gen
 public import Mathri.Exp2m1.Promise
-public import Mathri.Exp2m1.F32.P0.Gen
 public import Mathri.Exp2m1.F32.CR.Gen
 public import Mathri.Exp2m1.F64.P0.Gen
 public import Mathri.Exp2m1.F64.CR.Gen
@@ -273,7 +272,6 @@ public import Mathri.Expm1.F64.P0.Gen
 public import Mathri.Expm1.F64.CR.Gen
 public import Mathri.Expm1.F64.IN.Gen
 public import Mathri.Exp10m1.Promise
-public import Mathri.Exp10m1.F32.P0.Gen
 public import Mathri.Exp10m1.F32.CR.Gen
 public import Mathri.Exp10m1.F64.P0.Gen
 public import Mathri.Exp10m1.F64.CR.Gen
@@ -514,13 +512,12 @@ def exp10f : Fam where
   ladder := [prog Exp10.ofExp10fCR Exp10.F32.CR.GenFma.cr]
   ladderNoFma := [prog Exp10.ofExp10fCR Exp10.F32.CR.NoFma.cr]
 
-/-- `p0` and `cr` use no FMA: the same programs serve both kinds of target. -/
+/-- `cr` uses no FMA: the same program serves both kinds of target. It is faster than the `p0`
+program (`Mathri.Exp2m1.F32.P0.Gen`) in every mode, which therefore serves no name. -/
 def exp2m1f : Fam where
   F := Exp2m1.exp2m1f
-  ladder := [prog Exp2m1.ofExp2m1f Exp2m1.F32.P0.Gen.certified,
-    prog Exp2m1.ofExp2m1fCR Exp2m1.F32.CR.Gen.cr]
-  ladderNoFma := [prog Exp2m1.ofExp2m1f Exp2m1.F32.P0.Gen.certified,
-    prog Exp2m1.ofExp2m1fCR Exp2m1.F32.CR.Gen.cr]
+  ladder := [prog Exp2m1.ofExp2m1fCR Exp2m1.F32.CR.Gen.cr]
+  ladderNoFma := [prog Exp2m1.ofExp2m1fCR Exp2m1.F32.CR.Gen.cr]
 
 def expm1f : Fam where
   F := Expm1.expm1f
@@ -529,13 +526,13 @@ def expm1f : Fam where
   ladderNoFma := [prog Expm1.ofExpm1f Expm1.F32.P0.Gen.noFma,
     prog (Expm1.ofExpm1fCR · "Mathri.TMD.expm1f_cell") Expm1.F32.CR.Gen.cr]
 
-/-- `p0` and `cr` use no FMA: the same programs serve both kinds of target. -/
+/-- `cr` uses no FMA: the same program serves both kinds of target. It is as fast as the `p0`
+program (`Mathri.Exp10m1.F32.P0.Gen`) in round-to-nearest and faster in the directed modes, so the
+`p0` program serves no name. -/
 def exp10m1f : Fam where
   F := Exp10m1.exp10m1f
-  ladder := [prog Exp10m1.ofExp10m1f Exp10m1.F32.P0.Gen.certified,
-    prog Exp10m1.ofExp10m1fCR Exp10m1.F32.CR.Gen.cr]
-  ladderNoFma := [prog Exp10m1.ofExp10m1f Exp10m1.F32.P0.Gen.certified,
-    prog Exp10m1.ofExp10m1fCR Exp10m1.F32.CR.Gen.cr]
+  ladder := [prog Exp10m1.ofExp10m1fCR Exp10m1.F32.CR.Gen.cr]
+  ladderNoFma := [prog Exp10m1.ofExp10m1fCR Exp10m1.F32.CR.Gen.cr]
 
 def log10f : Fam where
   F := Log10.log10f
@@ -1571,11 +1568,7 @@ def anyModes32 : List AnyMode32 :=
      "Mathri.Asinh.F32.P0.Inst.acoshf_p0_any",
    Asinh.anyAtanhf Asinh.F32.P0.Inst.atanhf_p0 Asinh.F32.P0.Inst.atanhf_p0_any
      "Mathri.Asinh.F32.P0.Inst.atanhf_p0_any",
-   Exp2m1.anyExp2m1f Exp2m1.F32.P0.Gen.certified Exp2m1.F32.P0.Gen.any
-     "Mathri.Exp2m1.F32.P0.Gen.any",
    Expm1.anyExpm1f Expm1.F32.P0.Gen.certified Expm1.F32.P0.Gen.any "Mathri.Expm1.F32.P0.Gen.any",
-   Exp10m1.anyExp10m1f Exp10m1.F32.P0.Gen.certified Exp10m1.F32.P0.Gen.any
-     "Mathri.Exp10m1.F32.P0.Gen.any",
    Log10.anyLog10f Log10.F32.P0.Gen.certified Log10.F32.P0.Gen.any "Mathri.Log10.F32.P0.Gen.any",
    Log1p.anyLog1pf Log1p.F32.P0.Inst.log1pf_p0 Log1p.F32.P0.Inst.log1pf_p0_any
      "Mathri.Log1p.F32.P0.Inst.log1pf_p0_any",
