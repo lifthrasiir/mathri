@@ -11,14 +11,7 @@
 #if !defined(FLT_EVAL_METHOD) || FLT_EVAL_METHOD != 0
 #error "mathri: the proofs assume FLT_EVAL_METHOD == 0"
 #endif
-#if (defined(__FMA__) || defined(__ARM_FEATURE_FMA)) && !defined(MATHRI_NO_FMA)
-#define MATHRI_FMA 1
-#else
-#define MATHRI_FMA 0
-#endif
-#ifndef MATHRI_IMPLS
-#define MATHRI_IMPLS 0
-#endif
+/* MATHRI_FMA and MATHRI_IMPLS: mathri.h (Mathri.Emit.fmaMacro, implsMacro). */
 /* The programs: static, called only by the public names, unless the tests ask for them. A program
    that another runs outside round-to-nearest (MATHRI_RM_ALT) is hidden instead: MATHRI_IMPL_ALT. */
 #if MATHRI_IMPLS

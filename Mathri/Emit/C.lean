@@ -932,7 +932,7 @@ def tail {Γ : List Ty} {t : Ty} (e : Exp Γ t) (ns : List (List String)) (m : M
     M (Array String) := do
   return (← fin m (← expr m e ns)).1
 
-/-- `MATHRI_FMA`: whether the target has FMA in hardware, for `internal.h` and `mathri.h`. -/
+/-- `MATHRI_FMA`: whether the target has FMA in hardware, for `mathri.h` (which `internal.h` includes). -/
 def fmaMacro : String := "#if (defined(__FMA__) || defined(__ARM_FEATURE_FMA)) && !defined(MATHRI_NO_FMA)
 #define MATHRI_FMA 1
 #else
@@ -941,7 +941,7 @@ def fmaMacro : String := "#if (defined(__FMA__) || defined(__ARM_FEATURE_FMA)) &
 "
 
 /-- `MATHRI_IMPLS`: whether the programs are visible (`mathri_impl_…`) and enumerated
-(`mathri_impls`, `mathri_exports`), for the tests; for `internal.h` and `mathri.h`. -/
+(`mathri_impls`, `mathri_exports`), for the tests; for `mathri.h`. -/
 def implsMacro : String := "#ifndef MATHRI_IMPLS
 #define MATHRI_IMPLS 0
 #endif
@@ -986,7 +986,8 @@ def prelude : String := "#include <stdint.h>
 #if !defined(FLT_EVAL_METHOD) || FLT_EVAL_METHOD != 0
 #error \"mathri: the proofs assume FLT_EVAL_METHOD == 0\"
 #endif
-" ++ fmaMacro ++ implsMacro ++ "/* The programs: static, called only by the public names, unless the tests ask for them. A program
+/* MATHRI_FMA and MATHRI_IMPLS: mathri.h (Mathri.Emit.fmaMacro, implsMacro). */
+/* The programs: static, called only by the public names, unless the tests ask for them. A program
    that another runs outside round-to-nearest (MATHRI_RM_ALT) is hidden instead: MATHRI_IMPL_ALT. */
 #if MATHRI_IMPLS
 #define MATHRI_IMPL __attribute__((noinline))
