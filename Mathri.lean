@@ -2067,5 +2067,14 @@ public import Mathri.Exp10.F64.CR.AnyFn
 public import Mathri.Exp10.F64.CR.AnyInst
 public import Mathri.Exp10.F64.CR.AnyKer
 public import Mathri.Exp10.F64.CR.AnyRed
+public import Mathri.Sinh.F64.AnyMode.Fn
+public import Mathri.Sinh.F64.AnyMode.CoshErr
+public import Mathri.Sinh.F64.AnyMode.CoshSpec
+public import Mathri.Sinh.F64.AnyMode.CoshPath
+public import Mathri.Sinh.F64.AnyMode.SinhFn
+public import Mathri.Sinh.F64.AnyMode.SinhErr
+public import Mathri.Sinh.F64.AnyMode.SinhSmall
+public import Mathri.Sinh.F64.AnyMode.SinhPath
+public import Mathri.Sinh.F64.AnyMode.Inst
 
 @[expose] public section
