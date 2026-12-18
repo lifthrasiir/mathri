@@ -752,9 +752,15 @@ def emitOne (name : String) (w : When) (orig : Code) (nf : Option Code) (funs : 
     return (p.helpers ++ q.helpers, "#if MATHRI_FMA\n" ++ p.defn ++ "#else\n" ++ q.defn ++ "#endif\n",
       p.refs ++ q.refs, funs)
 
-/-- `#ifdef` around the SPMD versions on `L` lanes, where the target needs one. -/
-def laneGuard (is64 : Bool) (L : Nat) : String × String :=
-  match Vec.guard ((if is64 then 8 else 4) * L) with
+/-- The guard of the declarations in `mathri.h` of the functions on vectors of this many bytes:
+`Vec.guard`, and `MATHRI_VEC128` where that has none. Without GNU vector extensions (`MATHRI_VEC128`
+undefined) `mathri.h` declares the scalar functions alone. -/
+def hdrGuard (bytes : Nat) : Option String := (Vec.guard bytes).getD "MATHRI_VEC128"
+
+/-- `#ifdef` around the SPMD versions on `L` lanes, where the target needs one (`g`: `Vec.guard` in
+the C files, `hdrGuard` in `mathri.h`). -/
+def laneGuard (is64 : Bool) (L : Nat) (g : Nat → Option String := Vec.guard) : String × String :=
+  match g ((if is64 then 8 else 4) * L) with
   | some g => (s!"#ifdef {g}\n", "#endif\n")
   | none => ("", "")
 
@@ -874,15 +880,17 @@ def ranges (func : String) (rows : List (Acc × String × String)) (thm : String
     s!"{names} run{if accs.length == 1 then "s" else ""} {runs}"
 
 /-- `#define NAME(ARGS)` as the scalar text `s` followed by `v L` for each lane count; the lane
-counts the target may lack (`Vec.guard`) go through `NAME_L`, empty without the guard's macro. -/
-def laneMacro (name args : String) (is64 : Bool) (s : String) (v : Nat → String) : String := Id.run do
+counts the target may lack (`g`, by default `Vec.guard`) go through `NAME_xL`, empty without the
+guard's macro. -/
+def laneMacro (name args : String) (is64 : Bool) (s : String) (v : Nat → String)
+    (g : Nat → Option String := Vec.guard) : String := Id.run do
   let mut out := ""
   let mut parts : Array String := #[s]
   for L in lanesOf is64 do
-    match Vec.guard ((if is64 then 8 else 4) * L) with
+    match g ((if is64 then 8 else 4) * L) with
     | none => parts := parts.push (v L)
     | some g =>
-      let h := s!"{name}_{L}"
+      let h := s!"{name}_x{L}"
       out := out ++ s!"#ifdef {g}\n#define {h}({args}) {v L}\n#else\n#define {h}({args})\n#endif\n"
       parts := parts.push s!"{h}({args})"
   return out ++ s!"#define {name}({args}) {" \\\n  ".intercalate parts.toList}\n"
@@ -904,7 +912,7 @@ def gridMacro (is64 : Bool) : String :=
   s!"#define MATHRI_GRID{bitsOf is64}(D, f) \\\n  " ++ " \\\n  ".intercalate lines ++ "\n"
 
 /-- For `mathri.h`: `MATHRI_GRIDb` and `MATHRI_DECLb(f, a)`, the declarations of `mathri_<f>_<a>`
-and its SPMD versions. -/
+and its SPMD versions (each width under `hdrGuard`). -/
 def declMacros : String := Id.run do
   let mut out := "/* MATHRI_GRID32(D, f) and MATHRI_GRID64(D, f) apply D(f, a) to every accuracy a of the
    public names mathri_<f>_<a>; MATHRI_DECL32 and MATHRI_DECL64 declare one name and its SPMD
@@ -916,7 +924,7 @@ def declMacros : String := Id.run do
     for n in [Sig.one, .two, .int] do
       out := out ++ laneMacro s!"MATHRI_DECL{b}{n.sfx}" "f, a" is64
         s!"{t} mathri_##f##_##a({declS n t});"
-        fun L => s!"{vtyOf is64 L} mathri_##f##_##a##_x{L}({declV n is64 L});"
+        (fun L => s!"{vtyOf is64 L} mathri_##f##_##a##_x{L}({declV n is64 L});") hdrGuard
   return out
 
 /-- The names of the macros `declMacros` defines. -/
@@ -1033,8 +1041,9 @@ def emitIn (p : Prog) (doc : String) : Array (String × When × String) × Strin
   let mut lines := s!"{pub} {tag}\n"
   for L in lanesOf p.is64 do
     let (o, c) := laneGuard p.is64 L
+    let (ho, hc) := laneGuard p.is64 L hdrGuard
     defs := defs ++ o ++ s!"{resOf p (some L)} {pub}_x{L}({declV p.sig p.is64 L}) \{ return {impl}_x{L}({p.sig.args}); }\n" ++ c
-    decls := decls ++ o ++ s!"{resOf p (some L)} {pub}_x{L}({declV p.sig p.is64 L});\n" ++ c
+    decls := decls ++ ho ++ s!"{resOf p (some L)} {pub}_x{L}({declV p.sig p.is64 L});\n" ++ hc
     rows := rows ++ o ++ s!"  \{\"{pub}\", \"{p.name}\", {L}, (mathri_fnptr){pub}_x{L}},\n" ++ c
     lines := lines ++ s!"{pub}_x{L} {tag}\n"
   let hdoc := s!"/* {p.func}_in: {doc}\n   {pub} runs {p.name} ({lean p.theorem_ p.axiom_}).\n   The versions _x{"/_x".intercalate ((lanesOf p.is64).map toString)} run the same program lane by lane. */\n"
@@ -1105,7 +1114,7 @@ def implDecls (p : Prog) : String := Id.run do
   let rty := rtyOf p.is64
   let mut out := guardWhen p.when s!"{resOf p none} {implName p.name}({declS p.sig rty});\n"
   for L in lanesOf p.is64 do
-    let (o, c) := laneGuard p.is64 L
+    let (o, c) := laneGuard p.is64 L hdrGuard
     out := out ++ o ++ guardWhen p.when s!"{resOf p (some L)} {implName p.name}_x{L}({declV p.sig p.is64 L});\n" ++ c
   return out
 

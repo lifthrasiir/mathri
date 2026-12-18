@@ -586,7 +586,10 @@ def prelude : String := Id.run do
 #ifndef __has_builtin
 #define __has_builtin(x) 0
 #endif
-" ++ widthGuards ++ "
+#ifndef MATHRI_VEC128
+#error \"mathri: the library needs GNU C vector extensions (GCC or Clang)\"
+#endif
+
 /* GCC warns (-Wpsabi) when a vector wider than the target's registers is passed by value. Only
    static functions here take such vectors (the public ones of a width exist only where the target
    has its registers), so the calling convention is the compiler's own business. The pragma does
@@ -888,15 +891,20 @@ def inTypes : String := Id.run do
    _xL return a vector of the lo and one of the hi. */
 typedef struct mathri_f32_in { float lo, hi; } mathri_f32_in;
 typedef struct mathri_f64_in { double lo, hi; } mathri_f64_in;
+#ifdef MATHRI_VEC128
 "
   for L in lanes32 do
     out := out ++ s!"typedef struct mathri_f32x{L}_in \{ mathri_f32x{L} lo, hi; } mathri_f32x{L}_in;\n"
   for L in lanes64 do
     out := out ++ s!"typedef struct mathri_f64x{L}_in \{ mathri_f64x{L} lo, hi; } mathri_f64x{L}_in;\n"
-  return out ++ "#endif\n"
+  return out ++ "#endif\n#endif\n"
 
+/-- The vector types of the public names, in `mathri.h`, with the guards of their widths: the
+vectors exist only with GNU C vector extensions (`MATHRI_VEC128`), so that another compiler still
+reads the header for the scalar names. -/
 def headerTypes : String := Id.run do
-  let mut out := "#include <stdint.h>\n" ++ widthGuards
+  let mut out := "#include <stdint.h>\n\n#if defined(__GNUC__) || defined(__clang__)\n" ++
+    "#define MATHRI_VEC128 1\n" ++ (widthGuards.drop 1).toString
   for L in lanes32 do
     out := out ++ s!"typedef float mathri_f32x{L} __attribute__((vector_size({4 * L})));\n"
   for L in lanes64 do
@@ -904,7 +912,7 @@ def headerTypes : String := Id.run do
   -- the integer argument of `pown` on any lane count
   for L in [2, 4, 8, 16] do
     out := out ++ s!"typedef int64_t mathri_i64x{L} __attribute__((vector_size({8 * L})));\n"
-  return out
+  return out ++ "#endif\n"
 
 /-- The expression without its `flag` nodes, outside the bodies of the functions it calls (which
 the scalar printer shares by name): the SPMD versions leave the exception flags unspecified, and

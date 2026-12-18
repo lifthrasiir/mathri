@@ -116,7 +116,7 @@ make -C c -j                         # c/build/libmathri.a, with -O3 -march=nati
 make -C c -j CFLAGS='-O2 -mfma'      # or your own flags; the required ones below are always added
 ```
 
-Link `c/build/libmathri.a` and include `c/mathri.h`; the build prints `MATHRI_FMA` (below). Any other build system can do the same: compile every `.c` file under `c/`, preferably into a static library so that only the functions in use get linked. The C is plain C99 with no dependencies, not even libm. The proofs rely on IEEE 754 binary32 and binary64 semantics, so it has to be compiled with:
+Link `c/build/libmathri.a` and include `c/mathri.h`; the build prints `MATHRI_FMA` (below). Any other build system can do the same: compile every `.c` file under `c/`, preferably into a static library so that only the functions in use get linked. The C is C99 with GNU C vector extensions (GCC or Clang) and no dependencies, not even libm. `mathri.h` can be read from C++ as well, and by other compilers (MSVC) for the scalar functions alone. The proofs rely on IEEE 754 binary32 and binary64 semantics, so it has to be compiled with:
 
 * `-ffp-contract=off`, and no `-ffast-math`,
 * `FLT_EVAL_METHOD == 0`.

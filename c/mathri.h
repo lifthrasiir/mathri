@@ -12,6 +12,8 @@
 #endif
 #include <stdint.h>
 
+#if defined(__GNUC__) || defined(__clang__)
+#define MATHRI_VEC128 1
 #if !(defined(__x86_64__) || defined(__i386__)) || defined(__AVX__)
 #define MATHRI_VEC256 1
 #endif
@@ -28,6 +30,7 @@ typedef int64_t mathri_i64x2 __attribute__((vector_size(16)));
 typedef int64_t mathri_i64x4 __attribute__((vector_size(32)));
 typedef int64_t mathri_i64x8 __attribute__((vector_size(64)));
 typedef int64_t mathri_i64x16 __attribute__((vector_size(128)));
+#endif
 #ifndef MATHRI_IN_TYPES
 #define MATHRI_IN_TYPES 1
 /* The interval versions mathri_<f>_in return lo <= f(x) <= hi with no finite value of the format
@@ -35,12 +38,14 @@ typedef int64_t mathri_i64x16 __attribute__((vector_size(128)));
    _xL return a vector of the lo and one of the hi. */
 typedef struct mathri_f32_in { float lo, hi; } mathri_f32_in;
 typedef struct mathri_f64_in { double lo, hi; } mathri_f64_in;
+#ifdef MATHRI_VEC128
 typedef struct mathri_f32x4_in { mathri_f32x4 lo, hi; } mathri_f32x4_in;
 typedef struct mathri_f32x8_in { mathri_f32x8 lo, hi; } mathri_f32x8_in;
 typedef struct mathri_f32x16_in { mathri_f32x16 lo, hi; } mathri_f32x16_in;
 typedef struct mathri_f64x2_in { mathri_f64x2 lo, hi; } mathri_f64x2_in;
 typedef struct mathri_f64x4_in { mathri_f64x4 lo, hi; } mathri_f64x4_in;
 typedef struct mathri_f64x8_in { mathri_f64x8 lo, hi; } mathri_f64x8_in;
+#endif
 #endif
 
 #ifdef __cplusplus
@@ -53,96 +58,126 @@ extern "C" {
 #define MATHRI_GRID32(D, f) \
   D(f, cr) D(f, p0) D(f, p1) D(f, p2) D(f, p3) D(f, p4) D(f, p5) D(f, p6) D(f, p7) D(f, p8) D(f, p9) D(f, p10) \
   D(f, p11) D(f, p12) D(f, p13) D(f, p14) D(f, p15) D(f, p16) D(f, p17) D(f, p18) D(f, p19) D(f, p20) D(f, p21) D(f, p22)
-#ifdef MATHRI_VEC256
-#define MATHRI_DECL32_8(f, a) mathri_f32x8 mathri_##f##_##a##_x8(mathri_f32x8 x);
+#ifdef MATHRI_VEC128
+#define MATHRI_DECL32_x4(f, a) mathri_f32x4 mathri_##f##_##a##_x4(mathri_f32x4 x);
 #else
-#define MATHRI_DECL32_8(f, a)
+#define MATHRI_DECL32_x4(f, a)
+#endif
+#ifdef MATHRI_VEC256
+#define MATHRI_DECL32_x8(f, a) mathri_f32x8 mathri_##f##_##a##_x8(mathri_f32x8 x);
+#else
+#define MATHRI_DECL32_x8(f, a)
 #endif
 #ifdef MATHRI_VEC512
-#define MATHRI_DECL32_16(f, a) mathri_f32x16 mathri_##f##_##a##_x16(mathri_f32x16 x);
+#define MATHRI_DECL32_x16(f, a) mathri_f32x16 mathri_##f##_##a##_x16(mathri_f32x16 x);
 #else
-#define MATHRI_DECL32_16(f, a)
+#define MATHRI_DECL32_x16(f, a)
 #endif
 #define MATHRI_DECL32(f, a) float mathri_##f##_##a(float x); \
-  mathri_f32x4 mathri_##f##_##a##_x4(mathri_f32x4 x); \
-  MATHRI_DECL32_8(f, a) \
-  MATHRI_DECL32_16(f, a)
-#ifdef MATHRI_VEC256
-#define MATHRI_DECL32_2_8(f, a) mathri_f32x8 mathri_##f##_##a##_x8(mathri_f32x8 x, mathri_f32x8 y);
+  MATHRI_DECL32_x4(f, a) \
+  MATHRI_DECL32_x8(f, a) \
+  MATHRI_DECL32_x16(f, a)
+#ifdef MATHRI_VEC128
+#define MATHRI_DECL32_2_x4(f, a) mathri_f32x4 mathri_##f##_##a##_x4(mathri_f32x4 x, mathri_f32x4 y);
 #else
-#define MATHRI_DECL32_2_8(f, a)
+#define MATHRI_DECL32_2_x4(f, a)
+#endif
+#ifdef MATHRI_VEC256
+#define MATHRI_DECL32_2_x8(f, a) mathri_f32x8 mathri_##f##_##a##_x8(mathri_f32x8 x, mathri_f32x8 y);
+#else
+#define MATHRI_DECL32_2_x8(f, a)
 #endif
 #ifdef MATHRI_VEC512
-#define MATHRI_DECL32_2_16(f, a) mathri_f32x16 mathri_##f##_##a##_x16(mathri_f32x16 x, mathri_f32x16 y);
+#define MATHRI_DECL32_2_x16(f, a) mathri_f32x16 mathri_##f##_##a##_x16(mathri_f32x16 x, mathri_f32x16 y);
 #else
-#define MATHRI_DECL32_2_16(f, a)
+#define MATHRI_DECL32_2_x16(f, a)
 #endif
 #define MATHRI_DECL32_2(f, a) float mathri_##f##_##a(float x, float y); \
-  mathri_f32x4 mathri_##f##_##a##_x4(mathri_f32x4 x, mathri_f32x4 y); \
-  MATHRI_DECL32_2_8(f, a) \
-  MATHRI_DECL32_2_16(f, a)
-#ifdef MATHRI_VEC256
-#define MATHRI_DECL32_n_8(f, a) mathri_f32x8 mathri_##f##_##a##_x8(mathri_f32x8 x, mathri_i64x8 n);
+  MATHRI_DECL32_2_x4(f, a) \
+  MATHRI_DECL32_2_x8(f, a) \
+  MATHRI_DECL32_2_x16(f, a)
+#ifdef MATHRI_VEC128
+#define MATHRI_DECL32_n_x4(f, a) mathri_f32x4 mathri_##f##_##a##_x4(mathri_f32x4 x, mathri_i64x4 n);
 #else
-#define MATHRI_DECL32_n_8(f, a)
+#define MATHRI_DECL32_n_x4(f, a)
+#endif
+#ifdef MATHRI_VEC256
+#define MATHRI_DECL32_n_x8(f, a) mathri_f32x8 mathri_##f##_##a##_x8(mathri_f32x8 x, mathri_i64x8 n);
+#else
+#define MATHRI_DECL32_n_x8(f, a)
 #endif
 #ifdef MATHRI_VEC512
-#define MATHRI_DECL32_n_16(f, a) mathri_f32x16 mathri_##f##_##a##_x16(mathri_f32x16 x, mathri_i64x16 n);
+#define MATHRI_DECL32_n_x16(f, a) mathri_f32x16 mathri_##f##_##a##_x16(mathri_f32x16 x, mathri_i64x16 n);
 #else
-#define MATHRI_DECL32_n_16(f, a)
+#define MATHRI_DECL32_n_x16(f, a)
 #endif
 #define MATHRI_DECL32_n(f, a) float mathri_##f##_##a(float x, long long n); \
-  mathri_f32x4 mathri_##f##_##a##_x4(mathri_f32x4 x, mathri_i64x4 n); \
-  MATHRI_DECL32_n_8(f, a) \
-  MATHRI_DECL32_n_16(f, a)
+  MATHRI_DECL32_n_x4(f, a) \
+  MATHRI_DECL32_n_x8(f, a) \
+  MATHRI_DECL32_n_x16(f, a)
 #define MATHRI_GRID64(D, f) \
   D(f, cr) D(f, p0) D(f, p1) D(f, p2) D(f, p3) D(f, p4) D(f, p5) D(f, p6) D(f, p7) D(f, p8) D(f, p9) D(f, p10) \
   D(f, p11) D(f, p12) D(f, p13) D(f, p14) D(f, p15) D(f, p16) D(f, p17) D(f, p18) D(f, p19) D(f, p20) D(f, p21) D(f, p22) \
   D(f, p23) D(f, p24) D(f, p25) D(f, p26) D(f, p27) D(f, p28) D(f, p29) D(f, p30) D(f, p31) D(f, p32) D(f, p33) D(f, p34) \
   D(f, p35) D(f, p36) D(f, p37) D(f, p38) D(f, p39) D(f, p40) D(f, p41) D(f, p42) D(f, p43) D(f, p44) D(f, p45) D(f, p46) \
   D(f, p47) D(f, p48) D(f, p49) D(f, p50) D(f, p51)
-#ifdef MATHRI_VEC256
-#define MATHRI_DECL64_4(f, a) mathri_f64x4 mathri_##f##_##a##_x4(mathri_f64x4 x);
+#ifdef MATHRI_VEC128
+#define MATHRI_DECL64_x2(f, a) mathri_f64x2 mathri_##f##_##a##_x2(mathri_f64x2 x);
 #else
-#define MATHRI_DECL64_4(f, a)
+#define MATHRI_DECL64_x2(f, a)
+#endif
+#ifdef MATHRI_VEC256
+#define MATHRI_DECL64_x4(f, a) mathri_f64x4 mathri_##f##_##a##_x4(mathri_f64x4 x);
+#else
+#define MATHRI_DECL64_x4(f, a)
 #endif
 #ifdef MATHRI_VEC512
-#define MATHRI_DECL64_8(f, a) mathri_f64x8 mathri_##f##_##a##_x8(mathri_f64x8 x);
+#define MATHRI_DECL64_x8(f, a) mathri_f64x8 mathri_##f##_##a##_x8(mathri_f64x8 x);
 #else
-#define MATHRI_DECL64_8(f, a)
+#define MATHRI_DECL64_x8(f, a)
 #endif
 #define MATHRI_DECL64(f, a) double mathri_##f##_##a(double x); \
-  mathri_f64x2 mathri_##f##_##a##_x2(mathri_f64x2 x); \
-  MATHRI_DECL64_4(f, a) \
-  MATHRI_DECL64_8(f, a)
-#ifdef MATHRI_VEC256
-#define MATHRI_DECL64_2_4(f, a) mathri_f64x4 mathri_##f##_##a##_x4(mathri_f64x4 x, mathri_f64x4 y);
+  MATHRI_DECL64_x2(f, a) \
+  MATHRI_DECL64_x4(f, a) \
+  MATHRI_DECL64_x8(f, a)
+#ifdef MATHRI_VEC128
+#define MATHRI_DECL64_2_x2(f, a) mathri_f64x2 mathri_##f##_##a##_x2(mathri_f64x2 x, mathri_f64x2 y);
 #else
-#define MATHRI_DECL64_2_4(f, a)
+#define MATHRI_DECL64_2_x2(f, a)
+#endif
+#ifdef MATHRI_VEC256
+#define MATHRI_DECL64_2_x4(f, a) mathri_f64x4 mathri_##f##_##a##_x4(mathri_f64x4 x, mathri_f64x4 y);
+#else
+#define MATHRI_DECL64_2_x4(f, a)
 #endif
 #ifdef MATHRI_VEC512
-#define MATHRI_DECL64_2_8(f, a) mathri_f64x8 mathri_##f##_##a##_x8(mathri_f64x8 x, mathri_f64x8 y);
+#define MATHRI_DECL64_2_x8(f, a) mathri_f64x8 mathri_##f##_##a##_x8(mathri_f64x8 x, mathri_f64x8 y);
 #else
-#define MATHRI_DECL64_2_8(f, a)
+#define MATHRI_DECL64_2_x8(f, a)
 #endif
 #define MATHRI_DECL64_2(f, a) double mathri_##f##_##a(double x, double y); \
-  mathri_f64x2 mathri_##f##_##a##_x2(mathri_f64x2 x, mathri_f64x2 y); \
-  MATHRI_DECL64_2_4(f, a) \
-  MATHRI_DECL64_2_8(f, a)
-#ifdef MATHRI_VEC256
-#define MATHRI_DECL64_n_4(f, a) mathri_f64x4 mathri_##f##_##a##_x4(mathri_f64x4 x, mathri_i64x4 n);
+  MATHRI_DECL64_2_x2(f, a) \
+  MATHRI_DECL64_2_x4(f, a) \
+  MATHRI_DECL64_2_x8(f, a)
+#ifdef MATHRI_VEC128
+#define MATHRI_DECL64_n_x2(f, a) mathri_f64x2 mathri_##f##_##a##_x2(mathri_f64x2 x, mathri_i64x2 n);
 #else
-#define MATHRI_DECL64_n_4(f, a)
+#define MATHRI_DECL64_n_x2(f, a)
+#endif
+#ifdef MATHRI_VEC256
+#define MATHRI_DECL64_n_x4(f, a) mathri_f64x4 mathri_##f##_##a##_x4(mathri_f64x4 x, mathri_i64x4 n);
+#else
+#define MATHRI_DECL64_n_x4(f, a)
 #endif
 #ifdef MATHRI_VEC512
-#define MATHRI_DECL64_n_8(f, a) mathri_f64x8 mathri_##f##_##a##_x8(mathri_f64x8 x, mathri_i64x8 n);
+#define MATHRI_DECL64_n_x8(f, a) mathri_f64x8 mathri_##f##_##a##_x8(mathri_f64x8 x, mathri_i64x8 n);
 #else
-#define MATHRI_DECL64_n_8(f, a)
+#define MATHRI_DECL64_n_x8(f, a)
 #endif
 #define MATHRI_DECL64_n(f, a) double mathri_##f##_##a(double x, long long n); \
-  mathri_f64x2 mathri_##f##_##a##_x2(mathri_f64x2 x, mathri_i64x2 n); \
-  MATHRI_DECL64_n_4(f, a) \
-  MATHRI_DECL64_n_8(f, a)
+  MATHRI_DECL64_n_x2(f, a) \
+  MATHRI_DECL64_n_x4(f, a) \
+  MATHRI_DECL64_n_x8(f, a)
 
 /* sinf: for every finite binary32 x, mathri_sinf_pN(x) is finite and within 2^N ulp of sin(x), and
    mathri_sinf_cr(x) is sin(x) correctly rounded to nearest-even; NaN and infinities give NaN; +-0
@@ -1005,7 +1040,9 @@ MATHRI_GRID64(MATHRI_DECL64, log10p1)
    mathri_exp2f_in runs mathri_exp2f_in (Lean: Mathri.Exp2.F32.IN.Gen.certified (axiom: Mathri.TMD.exp2f_in_tmd)).
    The versions _x4/_x8/_x16 run the same program lane by lane. */
 mathri_f32_in mathri_exp2f_in(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4_in mathri_exp2f_in_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8_in mathri_exp2f_in_x8(mathri_f32x8 x);
 #endif
@@ -1019,7 +1056,9 @@ mathri_f32x16_in mathri_exp2f_in_x16(mathri_f32x16 x);
    mathri_expf_in runs mathri_expf_in (Lean: Mathri.Exp.F32.IN.Gen.certified (axiom: Mathri.TMD.expf_in_tmd)).
    The versions _x4/_x8/_x16 run the same program lane by lane. */
 mathri_f32_in mathri_expf_in(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4_in mathri_expf_in_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8_in mathri_expf_in_x8(mathri_f32x8 x);
 #endif
@@ -1033,7 +1072,9 @@ mathri_f32x16_in mathri_expf_in_x16(mathri_f32x16 x);
    mathri_log2f_in runs mathri_log2f_in (Lean: Mathri.Log2.F32.IN.Gen.certified (axiom: Mathri.TMD.log2f_in_tmd)).
    The versions _x4/_x8/_x16 run the same program lane by lane. */
 mathri_f32_in mathri_log2f_in(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4_in mathri_log2f_in_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8_in mathri_log2f_in_x8(mathri_f32x8 x);
 #endif
@@ -1047,7 +1088,9 @@ mathri_f32x16_in mathri_log2f_in_x16(mathri_f32x16 x);
    mathri_logf_in runs mathri_logf_in (Lean: Mathri.Log.F32.IN.Gen.certified (axiom: Mathri.TMD.logf_in_tmd)).
    The versions _x4/_x8/_x16 run the same program lane by lane. */
 mathri_f32_in mathri_logf_in(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4_in mathri_logf_in_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8_in mathri_logf_in_x8(mathri_f32x8 x);
 #endif
@@ -1061,7 +1104,9 @@ mathri_f32x16_in mathri_logf_in_x16(mathri_f32x16 x);
    mathri_sinf_in runs mathri_sinf_in (Lean: Mathri.Sin.F32.IN.Gen.certified (axiom: Mathri.TMD.sinf_in_tmd)).
    The versions _x4/_x8/_x16 run the same program lane by lane. */
 mathri_f32_in mathri_sinf_in(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4_in mathri_sinf_in_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8_in mathri_sinf_in_x8(mathri_f32x8 x);
 #endif
@@ -1075,7 +1120,9 @@ mathri_f32x16_in mathri_sinf_in_x16(mathri_f32x16 x);
    mathri_cosf_in runs mathri_cosf_in (Lean: Mathri.Cos.F32.IN.Gen.certified (axiom: Mathri.TMD.cosf_in_tmd)).
    The versions _x4/_x8/_x16 run the same program lane by lane. */
 mathri_f32_in mathri_cosf_in(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4_in mathri_cosf_in_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8_in mathri_cosf_in_x8(mathri_f32x8 x);
 #endif
@@ -1089,7 +1136,9 @@ mathri_f32x16_in mathri_cosf_in_x16(mathri_f32x16 x);
    mathri_tanf_in runs mathri_tanf_in (Lean: Mathri.Tan.F32.IN.Gen.certified (axiom: Mathri.TMD.tanf_in_tmd)).
    The versions _x4/_x8/_x16 run the same program lane by lane. */
 mathri_f32_in mathri_tanf_in(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4_in mathri_tanf_in_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8_in mathri_tanf_in_x8(mathri_f32x8 x);
 #endif
@@ -1105,7 +1154,9 @@ mathri_f32x16_in mathri_tanf_in_x16(mathri_f32x16 x);
    mathri_sinpif_in runs mathri_sinpif_in (Lean: Mathri.Pi.F32.IN.Inst.sinpif_in (axiom: Mathri.TMD.sinpif_in_tmd)).
    The versions _x4/_x8/_x16 run the same program lane by lane. */
 mathri_f32_in mathri_sinpif_in(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4_in mathri_sinpif_in_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8_in mathri_sinpif_in_x8(mathri_f32x8 x);
 #endif
@@ -1121,7 +1172,9 @@ mathri_f32x16_in mathri_sinpif_in_x16(mathri_f32x16 x);
    mathri_cospif_in runs mathri_cospif_in (Lean: Mathri.Pi.F32.IN.Inst.cospif_in (axiom: Mathri.TMD.cospif_in_tmd)).
    The versions _x4/_x8/_x16 run the same program lane by lane. */
 mathri_f32_in mathri_cospif_in(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4_in mathri_cospif_in_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8_in mathri_cospif_in_x8(mathri_f32x8 x);
 #endif
@@ -1137,7 +1190,9 @@ mathri_f32x16_in mathri_cospif_in_x16(mathri_f32x16 x);
    mathri_tanpif_in runs mathri_tanpif_in (Lean: Mathri.Pi.F32.IN.Inst.tanpif_in (axiom: Mathri.TMD.tanpif_in_tmd)).
    The versions _x4/_x8/_x16 run the same program lane by lane. */
 mathri_f32_in mathri_tanpif_in(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4_in mathri_tanpif_in_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8_in mathri_tanpif_in_x8(mathri_f32x8 x);
 #endif
@@ -1152,7 +1207,9 @@ mathri_f32x16_in mathri_tanpif_in_x16(mathri_f32x16 x);
    mathri_hypotf_in runs mathri_hypotf_in (Lean: Mathri.Hypot.F32.hypotfIn_spec).
    The versions _x4/_x8/_x16 run the same program lane by lane. */
 mathri_f32_in mathri_hypotf_in(float x, float y);
+#ifdef MATHRI_VEC128
 mathri_f32x4_in mathri_hypotf_in_x4(mathri_f32x4 x, mathri_f32x4 y);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8_in mathri_hypotf_in_x8(mathri_f32x8 x, mathri_f32x8 y);
 #endif
@@ -1168,7 +1225,9 @@ mathri_f32x16_in mathri_hypotf_in_x16(mathri_f32x16 x, mathri_f32x16 y);
    mathri_atan2f_in runs mathri_atan2f_in (Lean: Mathri.Atan2.atan2fGI_spec (axiom: Mathri.TMD.atan2f_in_tmd)).
    The versions _x4/_x8/_x16 run the same program lane by lane. */
 mathri_f32_in mathri_atan2f_in(float x, float y);
+#ifdef MATHRI_VEC128
 mathri_f32x4_in mathri_atan2f_in_x4(mathri_f32x4 x, mathri_f32x4 y);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8_in mathri_atan2f_in_x8(mathri_f32x8 x, mathri_f32x8 y);
 #endif
@@ -1183,7 +1242,9 @@ mathri_f32x16_in mathri_atan2f_in_x16(mathri_f32x16 x, mathri_f32x16 y);
    mathri_powf_in runs mathri_powf_in (Lean: Mathri.Pow.F32.IN.Inst.powf_in (axiom: Mathri.TMD.powf_in_tmd)).
    The versions _x4/_x8/_x16 run the same program lane by lane. */
 mathri_f32_in mathri_powf_in(float x, float y);
+#ifdef MATHRI_VEC128
 mathri_f32x4_in mathri_powf_in_x4(mathri_f32x4 x, mathri_f32x4 y);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8_in mathri_powf_in_x8(mathri_f32x8 x, mathri_f32x8 y);
 #endif
@@ -1197,7 +1258,9 @@ mathri_f32x16_in mathri_powf_in_x16(mathri_f32x16 x, mathri_f32x16 y);
    mathri_pownf_in runs mathri_pownf_in (Lean: Mathri.Pow.F32.IN.Inst.pownf_in (axiom: Mathri.TMD.powf_in_tmd, Mathri.TMD.pownf_in_tmd)).
    The versions _x4/_x8/_x16 run the same program lane by lane. */
 mathri_f32_in mathri_pownf_in(float x, long long n);
+#ifdef MATHRI_VEC128
 mathri_f32x4_in mathri_pownf_in_x4(mathri_f32x4 x, mathri_i64x4 n);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8_in mathri_pownf_in_x8(mathri_f32x8 x, mathri_i64x8 n);
 #endif
@@ -1211,7 +1274,9 @@ mathri_f32x16_in mathri_pownf_in_x16(mathri_f32x16 x, mathri_i64x16 n);
    mathri_powrf_in runs mathri_powrf_in (Lean: Mathri.Pow.F32.IN.Inst.powrf_in (axiom: Mathri.TMD.powf_in_tmd)).
    The versions _x4/_x8/_x16 run the same program lane by lane. */
 mathri_f32_in mathri_powrf_in(float x, float y);
+#ifdef MATHRI_VEC128
 mathri_f32x4_in mathri_powrf_in_x4(mathri_f32x4 x, mathri_f32x4 y);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8_in mathri_powrf_in_x8(mathri_f32x8 x, mathri_f32x8 y);
 #endif
@@ -1226,7 +1291,9 @@ mathri_f32x16_in mathri_powrf_in_x16(mathri_f32x16 x, mathri_f32x16 y);
    mathri_pow_in runs mathri_pow_in (Lean: Mathri.Pow.F64.IN.Inst.pow_in (axiom: Mathri.TMD.pow_in_tmd)).
    The versions _x2/_x4/_x8 run the same program lane by lane. */
 mathri_f64_in mathri_pow_in(double x, double y);
+#ifdef MATHRI_VEC128
 mathri_f64x2_in mathri_pow_in_x2(mathri_f64x2 x, mathri_f64x2 y);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4_in mathri_pow_in_x4(mathri_f64x4 x, mathri_f64x4 y);
 #endif
@@ -1241,7 +1308,9 @@ mathri_f64x8_in mathri_pow_in_x8(mathri_f64x8 x, mathri_f64x8 y);
    mathri_pown_in runs mathri_pown_in (Lean: Mathri.Pow.F64.IN.Inst.pown_in (axiom: Mathri.TMD.pow_in_tmd)).
    The versions _x2/_x4/_x8 run the same program lane by lane. */
 mathri_f64_in mathri_pown_in(double x, long long n);
+#ifdef MATHRI_VEC128
 mathri_f64x2_in mathri_pown_in_x2(mathri_f64x2 x, mathri_i64x2 n);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4_in mathri_pown_in_x4(mathri_f64x4 x, mathri_i64x4 n);
 #endif
@@ -1255,7 +1324,9 @@ mathri_f64x8_in mathri_pown_in_x8(mathri_f64x8 x, mathri_i64x8 n);
    mathri_powr_in runs mathri_powr_in (Lean: Mathri.Pow.F64.IN.Inst.powr_in (axiom: Mathri.TMD.pow_in_tmd)).
    The versions _x2/_x4/_x8 run the same program lane by lane. */
 mathri_f64_in mathri_powr_in(double x, double y);
+#ifdef MATHRI_VEC128
 mathri_f64x2_in mathri_powr_in_x2(mathri_f64x2 x, mathri_f64x2 y);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4_in mathri_powr_in_x4(mathri_f64x4 x, mathri_f64x4 y);
 #endif
@@ -1269,7 +1340,9 @@ mathri_f64x8_in mathri_powr_in_x8(mathri_f64x8 x, mathri_f64x8 y);
    mathri_atanf_in runs mathri_atanf_in (Lean: Mathri.Atan.F32.IN.Inst.atanf_in (axiom: Mathri.TMD.atanf_in_tmd)).
    The versions _x4/_x8/_x16 run the same program lane by lane. */
 mathri_f32_in mathri_atanf_in(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4_in mathri_atanf_in_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8_in mathri_atanf_in_x8(mathri_f32x8 x);
 #endif
@@ -1283,7 +1356,9 @@ mathri_f32x16_in mathri_atanf_in_x16(mathri_f32x16 x);
    mathri_asinf_in runs mathri_asinf_in (Lean: Mathri.Atan.F32.IN.Inst.asinf_in (axiom: Mathri.TMD.asinf_in_tmd)).
    The versions _x4/_x8/_x16 run the same program lane by lane. */
 mathri_f32_in mathri_asinf_in(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4_in mathri_asinf_in_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8_in mathri_asinf_in_x8(mathri_f32x8 x);
 #endif
@@ -1297,7 +1372,9 @@ mathri_f32x16_in mathri_asinf_in_x16(mathri_f32x16 x);
    mathri_acosf_in runs mathri_acosf_in (Lean: Mathri.Atan.F32.IN.Inst.acosf_in (axiom: Mathri.TMD.acosf_in_tmd)).
    The versions _x4/_x8/_x16 run the same program lane by lane. */
 mathri_f32_in mathri_acosf_in(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4_in mathri_acosf_in_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8_in mathri_acosf_in_x8(mathri_f32x8 x);
 #endif
@@ -1312,7 +1389,9 @@ mathri_f32x16_in mathri_acosf_in_x16(mathri_f32x16 x);
    mathri_sinhf_in runs mathri_sinhf_in (Lean: Mathri.Sinh.F32.IN.Inst.sinhf_in (axiom: Mathri.TMD.sinhf_in_tmd)).
    The versions _x4/_x8/_x16 run the same program lane by lane. */
 mathri_f32_in mathri_sinhf_in(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4_in mathri_sinhf_in_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8_in mathri_sinhf_in_x8(mathri_f32x8 x);
 #endif
@@ -1326,7 +1405,9 @@ mathri_f32x16_in mathri_sinhf_in_x16(mathri_f32x16 x);
    mathri_coshf_in runs mathri_coshf_in (Lean: Mathri.Sinh.F32.IN.Inst.coshf_in (axiom: Mathri.TMD.coshf_in_tmd)).
    The versions _x4/_x8/_x16 run the same program lane by lane. */
 mathri_f32_in mathri_coshf_in(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4_in mathri_coshf_in_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8_in mathri_coshf_in_x8(mathri_f32x8 x);
 #endif
@@ -1340,7 +1421,9 @@ mathri_f32x16_in mathri_coshf_in_x16(mathri_f32x16 x);
    mathri_tanhf_in runs mathri_tanhf_in (Lean: Mathri.Sinh.F32.IN.Inst.tanhf_in (axiom: Mathri.TMD.tanhf_in_tmd)).
    The versions _x4/_x8/_x16 run the same program lane by lane. */
 mathri_f32_in mathri_tanhf_in(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4_in mathri_tanhf_in_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8_in mathri_tanhf_in_x8(mathri_f32x8 x);
 #endif
@@ -1354,7 +1437,9 @@ mathri_f32x16_in mathri_tanhf_in_x16(mathri_f32x16 x);
    mathri_asinhf_in runs mathri_asinhf_in (Lean: Mathri.Asinh.F32.IN.Inst.asinhf_in (axiom: Mathri.TMD.asinhf_in_tmd)).
    The versions _x4/_x8/_x16 run the same program lane by lane. */
 mathri_f32_in mathri_asinhf_in(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4_in mathri_asinhf_in_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8_in mathri_asinhf_in_x8(mathri_f32x8 x);
 #endif
@@ -1368,7 +1453,9 @@ mathri_f32x16_in mathri_asinhf_in_x16(mathri_f32x16 x);
    mathri_acoshf_in runs mathri_acoshf_in (Lean: Mathri.Asinh.F32.IN.Inst.acoshf_in (axiom: Mathri.TMD.acoshf_in_tmd)).
    The versions _x4/_x8/_x16 run the same program lane by lane. */
 mathri_f32_in mathri_acoshf_in(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4_in mathri_acoshf_in_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8_in mathri_acoshf_in_x8(mathri_f32x8 x);
 #endif
@@ -1382,7 +1469,9 @@ mathri_f32x16_in mathri_acoshf_in_x16(mathri_f32x16 x);
    mathri_atanhf_in runs mathri_atanhf_in (Lean: Mathri.Asinh.F32.IN.Inst.atanhf_in (axiom: Mathri.TMD.atanhf_in_tmd)).
    The versions _x4/_x8/_x16 run the same program lane by lane. */
 mathri_f32_in mathri_atanhf_in(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4_in mathri_atanhf_in_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8_in mathri_atanhf_in_x8(mathri_f32x8 x);
 #endif
@@ -1397,7 +1486,9 @@ mathri_f32x16_in mathri_atanhf_in_x16(mathri_f32x16 x);
    mathri_exp2_in runs mathri_exp2_in (Lean: Mathri.Exp2.F64.IN.Gen.certified (axiom: Mathri.TMD.exp2_in_tmd)).
    The versions _x2/_x4/_x8 run the same program lane by lane. */
 mathri_f64_in mathri_exp2_in(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2_in mathri_exp2_in_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4_in mathri_exp2_in_x4(mathri_f64x4 x);
 #endif
@@ -1412,7 +1503,9 @@ mathri_f64x8_in mathri_exp2_in_x8(mathri_f64x8 x);
    mathri_exp_in runs mathri_exp_in (Lean: Mathri.Exp.F64.IN.Gen.certified (axiom: Mathri.TMD.exp_in_tmd)).
    The versions _x2/_x4/_x8 run the same program lane by lane. */
 mathri_f64_in mathri_exp_in(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2_in mathri_exp_in_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4_in mathri_exp_in_x4(mathri_f64x4 x);
 #endif
@@ -1427,7 +1520,9 @@ mathri_f64x8_in mathri_exp_in_x8(mathri_f64x8 x);
    mathri_log2_in runs mathri_log2_in (Lean: Mathri.Log2.F64.IN.Gen.certified (axiom: Mathri.TMD.log2_in_tmd)).
    The versions _x2/_x4/_x8 run the same program lane by lane. */
 mathri_f64_in mathri_log2_in(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2_in mathri_log2_in_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4_in mathri_log2_in_x4(mathri_f64x4 x);
 #endif
@@ -1442,7 +1537,9 @@ mathri_f64x8_in mathri_log2_in_x8(mathri_f64x8 x);
    mathri_log_in runs mathri_log_in (Lean: Mathri.Log.F64.IN.Gen.certified (axiom: Mathri.TMD.log_in_tmd)).
    The versions _x2/_x4/_x8 run the same program lane by lane. */
 mathri_f64_in mathri_log_in(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2_in mathri_log_in_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4_in mathri_log_in_x4(mathri_f64x4 x);
 #endif
@@ -1456,7 +1553,9 @@ mathri_f64x8_in mathri_log_in_x8(mathri_f64x8 x);
    mathri_cosh_in runs mathri_cosh_in (Lean: Mathri.Sinh.F64.IN.Inst.cosh_in (axiom: Mathri.TMD.cosh_in_tmd)).
    The versions _x2/_x4/_x8 run the same program lane by lane. */
 mathri_f64_in mathri_cosh_in(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2_in mathri_cosh_in_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4_in mathri_cosh_in_x4(mathri_f64x4 x);
 #endif
@@ -1471,7 +1570,9 @@ mathri_f64x8_in mathri_cosh_in_x8(mathri_f64x8 x);
    mathri_sinh_in runs mathri_sinh_in (Lean: Mathri.Sinh.F64.IN.Inst.sinh_in (axiom: Mathri.TMD.sinh_in_tmd)).
    The versions _x2/_x4/_x8 run the same program lane by lane. */
 mathri_f64_in mathri_sinh_in(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2_in mathri_sinh_in_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4_in mathri_sinh_in_x4(mathri_f64x4 x);
 #endif
@@ -1485,7 +1586,9 @@ mathri_f64x8_in mathri_sinh_in_x8(mathri_f64x8 x);
    mathri_tanh_in runs mathri_tanh_in (Lean: Mathri.Sinh.F64.IN.Inst.tanh_in (axiom: Mathri.TMD.tanh_in_tmd)).
    The versions _x2/_x4/_x8 run the same program lane by lane. */
 mathri_f64_in mathri_tanh_in(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2_in mathri_tanh_in_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4_in mathri_tanh_in_x4(mathri_f64x4 x);
 #endif
@@ -1499,7 +1602,9 @@ mathri_f64x8_in mathri_tanh_in_x8(mathri_f64x8 x);
    mathri_acos_in runs mathri_acos_in (Lean: Mathri.Atan.F64.IN.Inst.acos_in (axiom: Mathri.TMD.acos_in_tmd)).
    The versions _x2/_x4/_x8 run the same program lane by lane. */
 mathri_f64_in mathri_acos_in(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2_in mathri_acos_in_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4_in mathri_acos_in_x4(mathri_f64x4 x);
 #endif
@@ -1514,7 +1619,9 @@ mathri_f64x8_in mathri_acos_in_x8(mathri_f64x8 x);
    mathri_atan_in runs mathri_atan_in (Lean: Mathri.Atan.F64.IN.Inst.atan_in (axiom: Mathri.TMD.atan_in_tmd)).
    The versions _x2/_x4/_x8 run the same program lane by lane. */
 mathri_f64_in mathri_atan_in(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2_in mathri_atan_in_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4_in mathri_atan_in_x4(mathri_f64x4 x);
 #endif
@@ -1528,7 +1635,9 @@ mathri_f64x8_in mathri_atan_in_x8(mathri_f64x8 x);
    mathri_asin_in runs mathri_asin_in (Lean: Mathri.Atan.F64.IN.Inst.asin_in (axiom: Mathri.TMD.asin_in_tmd)).
    The versions _x2/_x4/_x8 run the same program lane by lane. */
 mathri_f64_in mathri_asin_in(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2_in mathri_asin_in_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4_in mathri_asin_in_x4(mathri_f64x4 x);
 #endif
@@ -1542,7 +1651,9 @@ mathri_f64x8_in mathri_asin_in_x8(mathri_f64x8 x);
    mathri_sin_in runs mathri_sin_in (Lean: Mathri.Sin.F64.IN.Gen.certified (axiom: Mathri.TMD.sin_in_tmd)).
    The versions _x2/_x4/_x8 run the same program lane by lane. */
 mathri_f64_in mathri_sin_in(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2_in mathri_sin_in_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4_in mathri_sin_in_x4(mathri_f64x4 x);
 #endif
@@ -1556,7 +1667,9 @@ mathri_f64x8_in mathri_sin_in_x8(mathri_f64x8 x);
    mathri_cos_in runs mathri_cos_in (Lean: Mathri.Cos.F64.IN.Gen.certified (axiom: Mathri.TMD.cos_in_tmd)).
    The versions _x2/_x4/_x8 run the same program lane by lane. */
 mathri_f64_in mathri_cos_in(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2_in mathri_cos_in_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4_in mathri_cos_in_x4(mathri_f64x4 x);
 #endif
@@ -1570,7 +1683,9 @@ mathri_f64x8_in mathri_cos_in_x8(mathri_f64x8 x);
    mathri_tan_in runs mathri_tan_in (Lean: Mathri.Tan.F64.IN.Gen.certified (axiom: Mathri.TMD.tan_in_tmd)).
    The versions _x2/_x4/_x8 run the same program lane by lane. */
 mathri_f64_in mathri_tan_in(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2_in mathri_tan_in_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4_in mathri_tan_in_x4(mathri_f64x4 x);
 #endif
@@ -1586,7 +1701,9 @@ mathri_f64x8_in mathri_tan_in_x8(mathri_f64x8 x);
    mathri_sinpi_in runs mathri_sinpi_in (Lean: Mathri.Pi.F64.IN.Inst.sinpi_in (axiom: Mathri.TMD.sinpi_in_tmd, Mathri.TMD.cospi_in_tmd, Mathri.TMD.tanpi_in_tmd, Mathri.TMD.pix_in_tmd)).
    The versions _x2/_x4/_x8 run the same program lane by lane. */
 mathri_f64_in mathri_sinpi_in(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2_in mathri_sinpi_in_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4_in mathri_sinpi_in_x4(mathri_f64x4 x);
 #endif
@@ -1602,7 +1719,9 @@ mathri_f64x8_in mathri_sinpi_in_x8(mathri_f64x8 x);
    mathri_cospi_in runs mathri_cospi_in (Lean: Mathri.Pi.F64.IN.Inst.cospi_in (axiom: Mathri.TMD.sinpi_in_tmd, Mathri.TMD.cospi_in_tmd, Mathri.TMD.tanpi_in_tmd, Mathri.TMD.pix_in_tmd)).
    The versions _x2/_x4/_x8 run the same program lane by lane. */
 mathri_f64_in mathri_cospi_in(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2_in mathri_cospi_in_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4_in mathri_cospi_in_x4(mathri_f64x4 x);
 #endif
@@ -1618,7 +1737,9 @@ mathri_f64x8_in mathri_cospi_in_x8(mathri_f64x8 x);
    mathri_tanpi_in runs mathri_tanpi_in (Lean: Mathri.Pi.F64.IN.Inst.tanpi_in (axiom: Mathri.TMD.sinpi_in_tmd, Mathri.TMD.cospi_in_tmd, Mathri.TMD.tanpi_in_tmd, Mathri.TMD.pix_in_tmd)).
    The versions _x2/_x4/_x8 run the same program lane by lane. */
 mathri_f64_in mathri_tanpi_in(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2_in mathri_tanpi_in_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4_in mathri_tanpi_in_x4(mathri_f64x4 x);
 #endif
@@ -1633,7 +1754,9 @@ mathri_f64x8_in mathri_tanpi_in_x8(mathri_f64x8 x);
    mathri_hypot_in runs mathri_hypot_in (Lean: Mathri.Hypot.F64.inFastFn_spec).
    The versions _x2/_x4/_x8 run the same program lane by lane. */
 mathri_f64_in mathri_hypot_in(double x, double y);
+#ifdef MATHRI_VEC128
 mathri_f64x2_in mathri_hypot_in_x2(mathri_f64x2 x, mathri_f64x2 y);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4_in mathri_hypot_in_x4(mathri_f64x4 x, mathri_f64x4 y);
 #endif
@@ -1647,7 +1770,9 @@ mathri_f64x8_in mathri_hypot_in_x8(mathri_f64x8 x, mathri_f64x8 y);
    mathri_asinh_in runs mathri_asinh_in (Lean: Mathri.Asinh.F64.IN.Inst.asinh_in (axiom: Mathri.TMD.asinh_in_tmd)).
    The versions _x2/_x4/_x8 run the same program lane by lane. */
 mathri_f64_in mathri_asinh_in(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2_in mathri_asinh_in_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4_in mathri_asinh_in_x4(mathri_f64x4 x);
 #endif
@@ -1661,7 +1786,9 @@ mathri_f64x8_in mathri_asinh_in_x8(mathri_f64x8 x);
    mathri_acosh_in runs mathri_acosh_in (Lean: Mathri.Asinh.F64.IN.Inst.acosh_in (axiom: Mathri.TMD.acosh_in_tmd)).
    The versions _x2/_x4/_x8 run the same program lane by lane. */
 mathri_f64_in mathri_acosh_in(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2_in mathri_acosh_in_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4_in mathri_acosh_in_x4(mathri_f64x4 x);
 #endif
@@ -1675,7 +1802,9 @@ mathri_f64x8_in mathri_acosh_in_x8(mathri_f64x8 x);
    mathri_atanh_in runs mathri_atanh_in (Lean: Mathri.Asinh.F64.IN.Inst.atanh_in (axiom: Mathri.TMD.atanh_in_tmd)).
    The versions _x2/_x4/_x8 run the same program lane by lane. */
 mathri_f64_in mathri_atanh_in(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2_in mathri_atanh_in_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4_in mathri_atanh_in_x4(mathri_f64x4 x);
 #endif
@@ -1691,7 +1820,9 @@ mathri_f64x8_in mathri_atanh_in_x8(mathri_f64x8 x);
    mathri_atan2_in runs mathri_atan2_in (Lean: Mathri.Atan2.F64.IN.Inst.atan2_in (axiom: Mathri.TMD.atan2_in_tmd)).
    The versions _x2/_x4/_x8 run the same program lane by lane. */
 mathri_f64_in mathri_atan2_in(double x, double y);
+#ifdef MATHRI_VEC128
 mathri_f64x2_in mathri_atan2_in_x2(mathri_f64x2 x, mathri_f64x2 y);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4_in mathri_atan2_in_x4(mathri_f64x4 x, mathri_f64x4 y);
 #endif
@@ -1706,7 +1837,9 @@ mathri_f64x8_in mathri_atan2_in_x8(mathri_f64x8 x, mathri_f64x8 y);
    mathri_exp10_in runs mathri_exp10_in (Lean: Mathri.Exp10.F64.IN.Gen.certified (axiom: Mathri.TMD.exp10_in_tmd)).
    The versions _x2/_x4/_x8 run the same program lane by lane. */
 mathri_f64_in mathri_exp10_in(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2_in mathri_exp10_in_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4_in mathri_exp10_in_x4(mathri_f64x4 x);
 #endif
@@ -1721,7 +1854,9 @@ mathri_f64x8_in mathri_exp10_in_x8(mathri_f64x8 x);
    mathri_exp2m1_in runs mathri_exp2m1_in (Lean: Mathri.Exp2m1.F64.IN.Gen.certified (axiom: Mathri.TMD.exp2m1_in_tmd)).
    The versions _x2/_x4/_x8 run the same program lane by lane. */
 mathri_f64_in mathri_exp2m1_in(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2_in mathri_exp2m1_in_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4_in mathri_exp2m1_in_x4(mathri_f64x4 x);
 #endif
@@ -1735,7 +1870,9 @@ mathri_f64x8_in mathri_exp2m1_in_x8(mathri_f64x8 x);
    mathri_expm1_in runs mathri_expm1_in (Lean: Mathri.Expm1.F64.IN.Gen.certified (axiom: Mathri.TMD.expm1_in_tmd)).
    The versions _x2/_x4/_x8 run the same program lane by lane. */
 mathri_f64_in mathri_expm1_in(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2_in mathri_expm1_in_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4_in mathri_expm1_in_x4(mathri_f64x4 x);
 #endif
@@ -1750,7 +1887,9 @@ mathri_f64x8_in mathri_expm1_in_x8(mathri_f64x8 x);
    mathri_exp10m1_in runs mathri_exp10m1_in (Lean: Mathri.Exp10m1.F64.IN.Gen.certified (axiom: Mathri.TMD.exp10m1_in_tmd)).
    The versions _x2/_x4/_x8 run the same program lane by lane. */
 mathri_f64_in mathri_exp10m1_in(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2_in mathri_exp10m1_in_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4_in mathri_exp10m1_in_x4(mathri_f64x4 x);
 #endif
@@ -1765,7 +1904,9 @@ mathri_f64x8_in mathri_exp10m1_in_x8(mathri_f64x8 x);
    mathri_log10_in runs mathri_log10_in (Lean: Mathri.Log10.F64.IN.Gen.certified (axiom: Mathri.TMD.log10_in_tmd)).
    The versions _x2/_x4/_x8 run the same program lane by lane. */
 mathri_f64_in mathri_log10_in(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2_in mathri_log10_in_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4_in mathri_log10_in_x4(mathri_f64x4 x);
 #endif
@@ -1780,7 +1921,9 @@ mathri_f64x8_in mathri_log10_in_x8(mathri_f64x8 x);
    mathri_log1p_in runs mathri_log1p_in (Lean: Mathri.Log1p.F64.IN.Inst.log1p_in (axiom: Mathri.TMD.log1p_in_tmd, Mathri.TMD.log1p_in_tmd_small)).
    The versions _x2/_x4/_x8 run the same program lane by lane. */
 mathri_f64_in mathri_log1p_in(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2_in mathri_log1p_in_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4_in mathri_log1p_in_x4(mathri_f64x4 x);
 #endif
@@ -1795,7 +1938,9 @@ mathri_f64x8_in mathri_log1p_in_x8(mathri_f64x8 x);
    mathri_logp1_in runs mathri_log1p_in (Lean: Mathri.Log1p.F64.IN.Inst.log1p_in (axiom: Mathri.TMD.log1p_in_tmd, Mathri.TMD.log1p_in_tmd_small)).
    The versions _x2/_x4/_x8 run the same program lane by lane. */
 mathri_f64_in mathri_logp1_in(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2_in mathri_logp1_in_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4_in mathri_logp1_in_x4(mathri_f64x4 x);
 #endif
@@ -1810,7 +1955,9 @@ mathri_f64x8_in mathri_logp1_in_x8(mathri_f64x8 x);
    mathri_log2p1_in runs mathri_log2p1_in (Lean: Mathri.Log2p1.F64.IN.Gen.certified (axiom: Mathri.TMD.log2p1_in_tmd)).
    The versions _x2/_x4/_x8 run the same program lane by lane. */
 mathri_f64_in mathri_log2p1_in(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2_in mathri_log2p1_in_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4_in mathri_log2p1_in_x4(mathri_f64x4 x);
 #endif
@@ -1825,7 +1972,9 @@ mathri_f64x8_in mathri_log2p1_in_x8(mathri_f64x8 x);
    mathri_log10p1_in runs mathri_log10p1_in (Lean: Mathri.Log10p1.F64.IN.Inst.log10p1_in (axiom: Mathri.TMD.log10p1_in_tmd)).
    The versions _x2/_x4/_x8 run the same program lane by lane. */
 mathri_f64_in mathri_log10p1_in(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2_in mathri_log10p1_in_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4_in mathri_log10p1_in_x4(mathri_f64x4 x);
 #endif
@@ -1838,8 +1987,10 @@ mathri_f64x8_in mathri_log10p1_in_x8(mathri_f64x8 x);
 #if MATHRI_FMA
 float mathri_impl_sinf_p12(float x);
 #endif
+#ifdef MATHRI_VEC128
 #if MATHRI_FMA
 mathri_f32x4 mathri_impl_sinf_p12_x4(mathri_f32x4 x);
+#endif
 #endif
 #ifdef MATHRI_VEC256
 #if MATHRI_FMA
@@ -1854,8 +2005,10 @@ mathri_f32x16 mathri_impl_sinf_p12_x16(mathri_f32x16 x);
 #if MATHRI_FMA
 float mathri_impl_sinf_p3(float x);
 #endif
+#ifdef MATHRI_VEC128
 #if MATHRI_FMA
 mathri_f32x4 mathri_impl_sinf_p3_x4(mathri_f32x4 x);
+#endif
 #endif
 #ifdef MATHRI_VEC256
 #if MATHRI_FMA
@@ -1868,7 +2021,9 @@ mathri_f32x16 mathri_impl_sinf_p3_x16(mathri_f32x16 x);
 #endif
 #endif
 float mathri_impl_sinf_p0(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_sinf_p0_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_sinf_p0_x8(mathri_f32x8 x);
 #endif
@@ -1876,7 +2031,9 @@ mathri_f32x8 mathri_impl_sinf_p0_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_sinf_p0_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_sinf_cr(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_sinf_cr_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_sinf_cr_x8(mathri_f32x8 x);
 #endif
@@ -1886,8 +2043,10 @@ mathri_f32x16 mathri_impl_sinf_cr_x16(mathri_f32x16 x);
 #if MATHRI_FMA
 float mathri_impl_sinf_p3_cut256(float x);
 #endif
+#ifdef MATHRI_VEC128
 #if MATHRI_FMA
 mathri_f32x4 mathri_impl_sinf_p3_cut256_x4(mathri_f32x4 x);
+#endif
 #endif
 #ifdef MATHRI_VEC256
 #if MATHRI_FMA
@@ -1902,8 +2061,10 @@ mathri_f32x16 mathri_impl_sinf_p3_cut256_x16(mathri_f32x16 x);
 #if MATHRI_FMA
 float mathri_impl_sinf_p3_cut4(float x);
 #endif
+#ifdef MATHRI_VEC128
 #if MATHRI_FMA
 mathri_f32x4 mathri_impl_sinf_p3_cut4_x4(mathri_f32x4 x);
+#endif
 #endif
 #ifdef MATHRI_VEC256
 #if MATHRI_FMA
@@ -1916,7 +2077,9 @@ mathri_f32x16 mathri_impl_sinf_p3_cut4_x16(mathri_f32x16 x);
 #endif
 #endif
 float mathri_impl_sinf_p0_any(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_sinf_p0_any_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_sinf_p0_any_x8(mathri_f32x8 x);
 #endif
@@ -1926,8 +2089,10 @@ mathri_f32x16 mathri_impl_sinf_p0_any_x16(mathri_f32x16 x);
 #if !MATHRI_FMA
 float mathri_impl_sinf_p0_scalar(float x);
 #endif
+#ifdef MATHRI_VEC128
 #if !MATHRI_FMA
 mathri_f32x4 mathri_impl_sinf_p0_scalar_x4(mathri_f32x4 x);
+#endif
 #endif
 #ifdef MATHRI_VEC256
 #if !MATHRI_FMA
@@ -1942,8 +2107,10 @@ mathri_f32x16 mathri_impl_sinf_p0_scalar_x16(mathri_f32x16 x);
 #if MATHRI_FMA
 float mathri_impl_cosf_p12(float x);
 #endif
+#ifdef MATHRI_VEC128
 #if MATHRI_FMA
 mathri_f32x4 mathri_impl_cosf_p12_x4(mathri_f32x4 x);
+#endif
 #endif
 #ifdef MATHRI_VEC256
 #if MATHRI_FMA
@@ -1958,8 +2125,10 @@ mathri_f32x16 mathri_impl_cosf_p12_x16(mathri_f32x16 x);
 #if MATHRI_FMA
 float mathri_impl_cosf_p3(float x);
 #endif
+#ifdef MATHRI_VEC128
 #if MATHRI_FMA
 mathri_f32x4 mathri_impl_cosf_p3_x4(mathri_f32x4 x);
+#endif
 #endif
 #ifdef MATHRI_VEC256
 #if MATHRI_FMA
@@ -1972,7 +2141,9 @@ mathri_f32x16 mathri_impl_cosf_p3_x16(mathri_f32x16 x);
 #endif
 #endif
 float mathri_impl_cosf_p0(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_cosf_p0_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_cosf_p0_x8(mathri_f32x8 x);
 #endif
@@ -1980,7 +2151,9 @@ mathri_f32x8 mathri_impl_cosf_p0_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_cosf_p0_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_cosf_cr(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_cosf_cr_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_cosf_cr_x8(mathri_f32x8 x);
 #endif
@@ -1988,7 +2161,9 @@ mathri_f32x8 mathri_impl_cosf_cr_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_cosf_cr_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_cosf_p0_any(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_cosf_p0_any_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_cosf_p0_any_x8(mathri_f32x8 x);
 #endif
@@ -1998,8 +2173,10 @@ mathri_f32x16 mathri_impl_cosf_p0_any_x16(mathri_f32x16 x);
 #if !MATHRI_FMA
 float mathri_impl_cosf_p0_scalar(float x);
 #endif
+#ifdef MATHRI_VEC128
 #if !MATHRI_FMA
 mathri_f32x4 mathri_impl_cosf_p0_scalar_x4(mathri_f32x4 x);
+#endif
 #endif
 #ifdef MATHRI_VEC256
 #if !MATHRI_FMA
@@ -2014,8 +2191,10 @@ mathri_f32x16 mathri_impl_cosf_p0_scalar_x16(mathri_f32x16 x);
 #if MATHRI_FMA
 float mathri_impl_tanf_p3(float x);
 #endif
+#ifdef MATHRI_VEC128
 #if MATHRI_FMA
 mathri_f32x4 mathri_impl_tanf_p3_x4(mathri_f32x4 x);
+#endif
 #endif
 #ifdef MATHRI_VEC256
 #if MATHRI_FMA
@@ -2028,7 +2207,9 @@ mathri_f32x16 mathri_impl_tanf_p3_x16(mathri_f32x16 x);
 #endif
 #endif
 float mathri_impl_tanf_p0(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_tanf_p0_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_tanf_p0_x8(mathri_f32x8 x);
 #endif
@@ -2036,7 +2217,9 @@ mathri_f32x8 mathri_impl_tanf_p0_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_tanf_p0_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_tanf_cr(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_tanf_cr_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_tanf_cr_x8(mathri_f32x8 x);
 #endif
@@ -2044,7 +2227,9 @@ mathri_f32x8 mathri_impl_tanf_cr_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_tanf_cr_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_sinpif_p12(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_sinpif_p12_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_sinpif_p12_x8(mathri_f32x8 x);
 #endif
@@ -2052,7 +2237,9 @@ mathri_f32x8 mathri_impl_sinpif_p12_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_sinpif_p12_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_sinpif_p2(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_sinpif_p2_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_sinpif_p2_x8(mathri_f32x8 x);
 #endif
@@ -2060,7 +2247,9 @@ mathri_f32x8 mathri_impl_sinpif_p2_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_sinpif_p2_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_sinpif_p1(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_sinpif_p1_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_sinpif_p1_x8(mathri_f32x8 x);
 #endif
@@ -2068,7 +2257,9 @@ mathri_f32x8 mathri_impl_sinpif_p1_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_sinpif_p1_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_sinpif_p0(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_sinpif_p0_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_sinpif_p0_x8(mathri_f32x8 x);
 #endif
@@ -2076,7 +2267,9 @@ mathri_f32x8 mathri_impl_sinpif_p0_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_sinpif_p0_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_sinpif_cr(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_sinpif_cr_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_sinpif_cr_x8(mathri_f32x8 x);
 #endif
@@ -2084,7 +2277,9 @@ mathri_f32x8 mathri_impl_sinpif_cr_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_sinpif_cr_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_cospif_p12(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_cospif_p12_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_cospif_p12_x8(mathri_f32x8 x);
 #endif
@@ -2092,7 +2287,9 @@ mathri_f32x8 mathri_impl_cospif_p12_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_cospif_p12_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_cospif_p2(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_cospif_p2_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_cospif_p2_x8(mathri_f32x8 x);
 #endif
@@ -2100,7 +2297,9 @@ mathri_f32x8 mathri_impl_cospif_p2_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_cospif_p2_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_cospif_p1(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_cospif_p1_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_cospif_p1_x8(mathri_f32x8 x);
 #endif
@@ -2108,7 +2307,9 @@ mathri_f32x8 mathri_impl_cospif_p1_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_cospif_p1_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_cospif_p0(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_cospif_p0_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_cospif_p0_x8(mathri_f32x8 x);
 #endif
@@ -2116,7 +2317,9 @@ mathri_f32x8 mathri_impl_cospif_p0_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_cospif_p0_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_cospif_cr(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_cospif_cr_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_cospif_cr_x8(mathri_f32x8 x);
 #endif
@@ -2124,7 +2327,9 @@ mathri_f32x8 mathri_impl_cospif_cr_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_cospif_cr_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_tanpif_p13(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_tanpif_p13_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_tanpif_p13_x8(mathri_f32x8 x);
 #endif
@@ -2132,7 +2337,9 @@ mathri_f32x8 mathri_impl_tanpif_p13_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_tanpif_p13_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_tanpif_p4(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_tanpif_p4_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_tanpif_p4_x8(mathri_f32x8 x);
 #endif
@@ -2140,7 +2347,9 @@ mathri_f32x8 mathri_impl_tanpif_p4_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_tanpif_p4_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_tanpif_p3(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_tanpif_p3_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_tanpif_p3_x8(mathri_f32x8 x);
 #endif
@@ -2148,7 +2357,9 @@ mathri_f32x8 mathri_impl_tanpif_p3_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_tanpif_p3_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_tanpif_p0(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_tanpif_p0_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_tanpif_p0_x8(mathri_f32x8 x);
 #endif
@@ -2156,7 +2367,9 @@ mathri_f32x8 mathri_impl_tanpif_p0_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_tanpif_p0_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_tanpif_cr(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_tanpif_cr_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_tanpif_cr_x8(mathri_f32x8 x);
 #endif
@@ -2164,7 +2377,9 @@ mathri_f32x8 mathri_impl_tanpif_cr_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_tanpif_cr_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_exp2f_p16(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_exp2f_p16_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_exp2f_p16_x8(mathri_f32x8 x);
 #endif
@@ -2172,7 +2387,9 @@ mathri_f32x8 mathri_impl_exp2f_p16_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_exp2f_p16_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_exp2f_p6(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_exp2f_p6_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_exp2f_p6_x8(mathri_f32x8 x);
 #endif
@@ -2182,8 +2399,10 @@ mathri_f32x16 mathri_impl_exp2f_p6_x16(mathri_f32x16 x);
 #if MATHRI_FMA
 float mathri_impl_exp2f_p1(float x);
 #endif
+#ifdef MATHRI_VEC128
 #if MATHRI_FMA
 mathri_f32x4 mathri_impl_exp2f_p1_x4(mathri_f32x4 x);
+#endif
 #endif
 #ifdef MATHRI_VEC256
 #if MATHRI_FMA
@@ -2196,7 +2415,9 @@ mathri_f32x16 mathri_impl_exp2f_p1_x16(mathri_f32x16 x);
 #endif
 #endif
 float mathri_impl_exp2f_p0(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_exp2f_p0_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_exp2f_p0_x8(mathri_f32x8 x);
 #endif
@@ -2204,7 +2425,9 @@ mathri_f32x8 mathri_impl_exp2f_p0_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_exp2f_p0_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_exp2f_cr(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_exp2f_cr_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_exp2f_cr_x8(mathri_f32x8 x);
 #endif
@@ -2212,7 +2435,9 @@ mathri_f32x8 mathri_impl_exp2f_cr_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_exp2f_cr_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_expf_p16(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_expf_p16_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_expf_p16_x8(mathri_f32x8 x);
 #endif
@@ -2220,7 +2445,9 @@ mathri_f32x8 mathri_impl_expf_p16_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_expf_p16_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_expf_p6(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_expf_p6_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_expf_p6_x8(mathri_f32x8 x);
 #endif
@@ -2230,8 +2457,10 @@ mathri_f32x16 mathri_impl_expf_p6_x16(mathri_f32x16 x);
 #if MATHRI_FMA
 float mathri_impl_expf_p1(float x);
 #endif
+#ifdef MATHRI_VEC128
 #if MATHRI_FMA
 mathri_f32x4 mathri_impl_expf_p1_x4(mathri_f32x4 x);
+#endif
 #endif
 #ifdef MATHRI_VEC256
 #if MATHRI_FMA
@@ -2244,7 +2473,9 @@ mathri_f32x16 mathri_impl_expf_p1_x16(mathri_f32x16 x);
 #endif
 #endif
 float mathri_impl_expf_p0(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_expf_p0_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_expf_p0_x8(mathri_f32x8 x);
 #endif
@@ -2252,7 +2483,9 @@ mathri_f32x8 mathri_impl_expf_p0_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_expf_p0_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_expf_cr(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_expf_cr_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_expf_cr_x8(mathri_f32x8 x);
 #endif
@@ -2260,7 +2493,9 @@ mathri_f32x8 mathri_impl_expf_cr_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_expf_cr_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_log2f_p16(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_log2f_p16_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_log2f_p16_x8(mathri_f32x8 x);
 #endif
@@ -2268,7 +2503,9 @@ mathri_f32x8 mathri_impl_log2f_p16_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_log2f_p16_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_log2f_p6(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_log2f_p6_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_log2f_p6_x8(mathri_f32x8 x);
 #endif
@@ -2276,7 +2513,9 @@ mathri_f32x8 mathri_impl_log2f_p6_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_log2f_p6_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_log2f_p1(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_log2f_p1_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_log2f_p1_x8(mathri_f32x8 x);
 #endif
@@ -2284,7 +2523,9 @@ mathri_f32x8 mathri_impl_log2f_p1_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_log2f_p1_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_log2f_p0(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_log2f_p0_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_log2f_p0_x8(mathri_f32x8 x);
 #endif
@@ -2292,7 +2533,9 @@ mathri_f32x8 mathri_impl_log2f_p0_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_log2f_p0_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_log2f_cr(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_log2f_cr_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_log2f_cr_x8(mathri_f32x8 x);
 #endif
@@ -2300,7 +2543,9 @@ mathri_f32x8 mathri_impl_log2f_cr_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_log2f_cr_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_logf_p16(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_logf_p16_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_logf_p16_x8(mathri_f32x8 x);
 #endif
@@ -2308,7 +2553,9 @@ mathri_f32x8 mathri_impl_logf_p16_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_logf_p16_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_logf_p6(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_logf_p6_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_logf_p6_x8(mathri_f32x8 x);
 #endif
@@ -2316,7 +2563,9 @@ mathri_f32x8 mathri_impl_logf_p6_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_logf_p6_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_logf_p1(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_logf_p1_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_logf_p1_x8(mathri_f32x8 x);
 #endif
@@ -2324,7 +2573,9 @@ mathri_f32x8 mathri_impl_logf_p1_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_logf_p1_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_logf_p0(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_logf_p0_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_logf_p0_x8(mathri_f32x8 x);
 #endif
@@ -2332,7 +2583,9 @@ mathri_f32x8 mathri_impl_logf_p0_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_logf_p0_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_logf_cr(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_logf_cr_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_logf_cr_x8(mathri_f32x8 x);
 #endif
@@ -2340,7 +2593,9 @@ mathri_f32x8 mathri_impl_logf_cr_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_logf_cr_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_hypotf_p20(float x, float y);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_hypotf_p20_x4(mathri_f32x4 x, mathri_f32x4 y);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_hypotf_p20_x8(mathri_f32x8 x, mathri_f32x8 y);
 #endif
@@ -2348,7 +2603,9 @@ mathri_f32x8 mathri_impl_hypotf_p20_x8(mathri_f32x8 x, mathri_f32x8 y);
 mathri_f32x16 mathri_impl_hypotf_p20_x16(mathri_f32x16 x, mathri_f32x16 y);
 #endif
 float mathri_impl_hypotf_cr(float x, float y);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_hypotf_cr_x4(mathri_f32x4 x, mathri_f32x4 y);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_hypotf_cr_x8(mathri_f32x8 x, mathri_f32x8 y);
 #endif
@@ -2356,7 +2613,9 @@ mathri_f32x8 mathri_impl_hypotf_cr_x8(mathri_f32x8 x, mathri_f32x8 y);
 mathri_f32x16 mathri_impl_hypotf_cr_x16(mathri_f32x16 x, mathri_f32x16 y);
 #endif
 float mathri_impl_atanf_p13(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_atanf_p13_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_atanf_p13_x8(mathri_f32x8 x);
 #endif
@@ -2366,8 +2625,10 @@ mathri_f32x16 mathri_impl_atanf_p13_x16(mathri_f32x16 x);
 #if MATHRI_FMA
 float mathri_impl_atanf_p4(float x);
 #endif
+#ifdef MATHRI_VEC128
 #if MATHRI_FMA
 mathri_f32x4 mathri_impl_atanf_p4_x4(mathri_f32x4 x);
+#endif
 #endif
 #ifdef MATHRI_VEC256
 #if MATHRI_FMA
@@ -2382,8 +2643,10 @@ mathri_f32x16 mathri_impl_atanf_p4_x16(mathri_f32x16 x);
 #if MATHRI_FMA
 float mathri_impl_atanf_p1(float x);
 #endif
+#ifdef MATHRI_VEC128
 #if MATHRI_FMA
 mathri_f32x4 mathri_impl_atanf_p1_x4(mathri_f32x4 x);
+#endif
 #endif
 #ifdef MATHRI_VEC256
 #if MATHRI_FMA
@@ -2396,7 +2659,9 @@ mathri_f32x16 mathri_impl_atanf_p1_x16(mathri_f32x16 x);
 #endif
 #endif
 float mathri_impl_atanf_p0(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_atanf_p0_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_atanf_p0_x8(mathri_f32x8 x);
 #endif
@@ -2404,7 +2669,9 @@ mathri_f32x8 mathri_impl_atanf_p0_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_atanf_p0_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_atanf_cr(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_atanf_cr_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_atanf_cr_x8(mathri_f32x8 x);
 #endif
@@ -2412,7 +2679,9 @@ mathri_f32x8 mathri_impl_atanf_cr_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_atanf_cr_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_atanf_p0_any(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_atanf_p0_any_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_atanf_p0_any_x8(mathri_f32x8 x);
 #endif
@@ -2422,8 +2691,10 @@ mathri_f32x16 mathri_impl_atanf_p0_any_x16(mathri_f32x16 x);
 #if MATHRI_FMA
 float mathri_impl_asinf_p6(float x);
 #endif
+#ifdef MATHRI_VEC128
 #if MATHRI_FMA
 mathri_f32x4 mathri_impl_asinf_p6_x4(mathri_f32x4 x);
+#endif
 #endif
 #ifdef MATHRI_VEC256
 #if MATHRI_FMA
@@ -2438,8 +2709,10 @@ mathri_f32x16 mathri_impl_asinf_p6_x16(mathri_f32x16 x);
 #if MATHRI_FMA
 float mathri_impl_asinf_p1(float x);
 #endif
+#ifdef MATHRI_VEC128
 #if MATHRI_FMA
 mathri_f32x4 mathri_impl_asinf_p1_x4(mathri_f32x4 x);
+#endif
 #endif
 #ifdef MATHRI_VEC256
 #if MATHRI_FMA
@@ -2452,7 +2725,9 @@ mathri_f32x16 mathri_impl_asinf_p1_x16(mathri_f32x16 x);
 #endif
 #endif
 float mathri_impl_asinf_p0(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_asinf_p0_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_asinf_p0_x8(mathri_f32x8 x);
 #endif
@@ -2460,7 +2735,9 @@ mathri_f32x8 mathri_impl_asinf_p0_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_asinf_p0_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_asinf_cr(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_asinf_cr_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_asinf_cr_x8(mathri_f32x8 x);
 #endif
@@ -2468,7 +2745,9 @@ mathri_f32x8 mathri_impl_asinf_cr_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_asinf_cr_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_asinf_p0_any(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_asinf_p0_any_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_asinf_p0_any_x8(mathri_f32x8 x);
 #endif
@@ -2478,8 +2757,10 @@ mathri_f32x16 mathri_impl_asinf_p0_any_x16(mathri_f32x16 x);
 #if MATHRI_FMA
 float mathri_impl_acosf_p1(float x);
 #endif
+#ifdef MATHRI_VEC128
 #if MATHRI_FMA
 mathri_f32x4 mathri_impl_acosf_p1_x4(mathri_f32x4 x);
+#endif
 #endif
 #ifdef MATHRI_VEC256
 #if MATHRI_FMA
@@ -2492,7 +2773,9 @@ mathri_f32x16 mathri_impl_acosf_p1_x16(mathri_f32x16 x);
 #endif
 #endif
 float mathri_impl_acosf_p0(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_acosf_p0_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_acosf_p0_x8(mathri_f32x8 x);
 #endif
@@ -2500,7 +2783,9 @@ mathri_f32x8 mathri_impl_acosf_p0_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_acosf_p0_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_acosf_cr(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_acosf_cr_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_acosf_cr_x8(mathri_f32x8 x);
 #endif
@@ -2508,7 +2793,9 @@ mathri_f32x8 mathri_impl_acosf_cr_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_acosf_cr_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_acosf_p0_any(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_acosf_p0_any_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_acosf_p0_any_x8(mathri_f32x8 x);
 #endif
@@ -2516,7 +2803,9 @@ mathri_f32x8 mathri_impl_acosf_p0_any_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_acosf_p0_any_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_atan2f_p0(float x, float y);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_atan2f_p0_x4(mathri_f32x4 x, mathri_f32x4 y);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_atan2f_p0_x8(mathri_f32x8 x, mathri_f32x8 y);
 #endif
@@ -2524,7 +2813,9 @@ mathri_f32x8 mathri_impl_atan2f_p0_x8(mathri_f32x8 x, mathri_f32x8 y);
 mathri_f32x16 mathri_impl_atan2f_p0_x16(mathri_f32x16 x, mathri_f32x16 y);
 #endif
 float mathri_impl_atan2f_cr(float x, float y);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_atan2f_cr_x4(mathri_f32x4 x, mathri_f32x4 y);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_atan2f_cr_x8(mathri_f32x8 x, mathri_f32x8 y);
 #endif
@@ -2534,8 +2825,10 @@ mathri_f32x16 mathri_impl_atan2f_cr_x16(mathri_f32x16 x, mathri_f32x16 y);
 #if MATHRI_FMA
 float mathri_impl_sinhf_p2(float x);
 #endif
+#ifdef MATHRI_VEC128
 #if MATHRI_FMA
 mathri_f32x4 mathri_impl_sinhf_p2_x4(mathri_f32x4 x);
+#endif
 #endif
 #ifdef MATHRI_VEC256
 #if MATHRI_FMA
@@ -2548,7 +2841,9 @@ mathri_f32x16 mathri_impl_sinhf_p2_x16(mathri_f32x16 x);
 #endif
 #endif
 float mathri_impl_sinhf_p0(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_sinhf_p0_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_sinhf_p0_x8(mathri_f32x8 x);
 #endif
@@ -2556,7 +2851,9 @@ mathri_f32x8 mathri_impl_sinhf_p0_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_sinhf_p0_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_sinhf_cr(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_sinhf_cr_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_sinhf_cr_x8(mathri_f32x8 x);
 #endif
@@ -2566,8 +2863,10 @@ mathri_f32x16 mathri_impl_sinhf_cr_x16(mathri_f32x16 x);
 #if !MATHRI_FMA
 float mathri_impl_sinhf_p0_any(float x);
 #endif
+#ifdef MATHRI_VEC128
 #if !MATHRI_FMA
 mathri_f32x4 mathri_impl_sinhf_p0_any_x4(mathri_f32x4 x);
+#endif
 #endif
 #ifdef MATHRI_VEC256
 #if !MATHRI_FMA
@@ -2582,8 +2881,10 @@ mathri_f32x16 mathri_impl_sinhf_p0_any_x16(mathri_f32x16 x);
 #if MATHRI_FMA
 float mathri_impl_coshf_p2(float x);
 #endif
+#ifdef MATHRI_VEC128
 #if MATHRI_FMA
 mathri_f32x4 mathri_impl_coshf_p2_x4(mathri_f32x4 x);
+#endif
 #endif
 #ifdef MATHRI_VEC256
 #if MATHRI_FMA
@@ -2596,7 +2897,9 @@ mathri_f32x16 mathri_impl_coshf_p2_x16(mathri_f32x16 x);
 #endif
 #endif
 float mathri_impl_coshf_p0(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_coshf_p0_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_coshf_p0_x8(mathri_f32x8 x);
 #endif
@@ -2604,7 +2907,9 @@ mathri_f32x8 mathri_impl_coshf_p0_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_coshf_p0_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_coshf_cr(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_coshf_cr_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_coshf_cr_x8(mathri_f32x8 x);
 #endif
@@ -2614,8 +2919,10 @@ mathri_f32x16 mathri_impl_coshf_cr_x16(mathri_f32x16 x);
 #if !MATHRI_FMA
 float mathri_impl_coshf_p0_any(float x);
 #endif
+#ifdef MATHRI_VEC128
 #if !MATHRI_FMA
 mathri_f32x4 mathri_impl_coshf_p0_any_x4(mathri_f32x4 x);
+#endif
 #endif
 #ifdef MATHRI_VEC256
 #if !MATHRI_FMA
@@ -2628,7 +2935,9 @@ mathri_f32x16 mathri_impl_coshf_p0_any_x16(mathri_f32x16 x);
 #endif
 #endif
 float mathri_impl_tanhf_p17(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_tanhf_p17_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_tanhf_p17_x8(mathri_f32x8 x);
 #endif
@@ -2636,7 +2945,9 @@ mathri_f32x8 mathri_impl_tanhf_p17_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_tanhf_p17_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_tanhf_p6(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_tanhf_p6_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_tanhf_p6_x8(mathri_f32x8 x);
 #endif
@@ -2646,8 +2957,10 @@ mathri_f32x16 mathri_impl_tanhf_p6_x16(mathri_f32x16 x);
 #if MATHRI_FMA
 float mathri_impl_tanhf_p3(float x);
 #endif
+#ifdef MATHRI_VEC128
 #if MATHRI_FMA
 mathri_f32x4 mathri_impl_tanhf_p3_x4(mathri_f32x4 x);
+#endif
 #endif
 #ifdef MATHRI_VEC256
 #if MATHRI_FMA
@@ -2660,7 +2973,9 @@ mathri_f32x16 mathri_impl_tanhf_p3_x16(mathri_f32x16 x);
 #endif
 #endif
 float mathri_impl_tanhf_p0(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_tanhf_p0_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_tanhf_p0_x8(mathri_f32x8 x);
 #endif
@@ -2668,7 +2983,9 @@ mathri_f32x8 mathri_impl_tanhf_p0_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_tanhf_p0_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_tanhf_cr(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_tanhf_cr_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_tanhf_cr_x8(mathri_f32x8 x);
 #endif
@@ -2678,8 +2995,10 @@ mathri_f32x16 mathri_impl_tanhf_cr_x16(mathri_f32x16 x);
 #if !MATHRI_FMA
 float mathri_impl_tanhf_p0_any(float x);
 #endif
+#ifdef MATHRI_VEC128
 #if !MATHRI_FMA
 mathri_f32x4 mathri_impl_tanhf_p0_any_x4(mathri_f32x4 x);
+#endif
 #endif
 #ifdef MATHRI_VEC256
 #if !MATHRI_FMA
@@ -2692,7 +3011,9 @@ mathri_f32x16 mathri_impl_tanhf_p0_any_x16(mathri_f32x16 x);
 #endif
 #endif
 float mathri_impl_asinhf_p16(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_asinhf_p16_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_asinhf_p16_x8(mathri_f32x8 x);
 #endif
@@ -2700,7 +3021,9 @@ mathri_f32x8 mathri_impl_asinhf_p16_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_asinhf_p16_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_asinhf_p6(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_asinhf_p6_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_asinhf_p6_x8(mathri_f32x8 x);
 #endif
@@ -2708,7 +3031,9 @@ mathri_f32x8 mathri_impl_asinhf_p6_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_asinhf_p6_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_asinhf_p2(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_asinhf_p2_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_asinhf_p2_x8(mathri_f32x8 x);
 #endif
@@ -2716,7 +3041,9 @@ mathri_f32x8 mathri_impl_asinhf_p2_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_asinhf_p2_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_asinhf_p0(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_asinhf_p0_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_asinhf_p0_x8(mathri_f32x8 x);
 #endif
@@ -2724,7 +3051,9 @@ mathri_f32x8 mathri_impl_asinhf_p0_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_asinhf_p0_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_asinhf_cr(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_asinhf_cr_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_asinhf_cr_x8(mathri_f32x8 x);
 #endif
@@ -2732,7 +3061,9 @@ mathri_f32x8 mathri_impl_asinhf_cr_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_asinhf_cr_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_acoshf_p16(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_acoshf_p16_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_acoshf_p16_x8(mathri_f32x8 x);
 #endif
@@ -2740,7 +3071,9 @@ mathri_f32x8 mathri_impl_acoshf_p16_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_acoshf_p16_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_acoshf_p6(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_acoshf_p6_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_acoshf_p6_x8(mathri_f32x8 x);
 #endif
@@ -2748,7 +3081,9 @@ mathri_f32x8 mathri_impl_acoshf_p6_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_acoshf_p6_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_acoshf_p2(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_acoshf_p2_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_acoshf_p2_x8(mathri_f32x8 x);
 #endif
@@ -2756,7 +3091,9 @@ mathri_f32x8 mathri_impl_acoshf_p2_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_acoshf_p2_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_acoshf_p0(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_acoshf_p0_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_acoshf_p0_x8(mathri_f32x8 x);
 #endif
@@ -2764,7 +3101,9 @@ mathri_f32x8 mathri_impl_acoshf_p0_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_acoshf_p0_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_acoshf_cr(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_acoshf_cr_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_acoshf_cr_x8(mathri_f32x8 x);
 #endif
@@ -2772,7 +3111,9 @@ mathri_f32x8 mathri_impl_acoshf_cr_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_acoshf_cr_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_atanhf_p16(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_atanhf_p16_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_atanhf_p16_x8(mathri_f32x8 x);
 #endif
@@ -2780,7 +3121,9 @@ mathri_f32x8 mathri_impl_atanhf_p16_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_atanhf_p16_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_atanhf_p6(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_atanhf_p6_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_atanhf_p6_x8(mathri_f32x8 x);
 #endif
@@ -2788,7 +3131,9 @@ mathri_f32x8 mathri_impl_atanhf_p6_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_atanhf_p6_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_atanhf_p2(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_atanhf_p2_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_atanhf_p2_x8(mathri_f32x8 x);
 #endif
@@ -2796,7 +3141,9 @@ mathri_f32x8 mathri_impl_atanhf_p2_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_atanhf_p2_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_atanhf_p0(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_atanhf_p0_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_atanhf_p0_x8(mathri_f32x8 x);
 #endif
@@ -2804,7 +3151,9 @@ mathri_f32x8 mathri_impl_atanhf_p0_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_atanhf_p0_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_atanhf_cr(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_atanhf_cr_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_atanhf_cr_x8(mathri_f32x8 x);
 #endif
@@ -2812,7 +3161,9 @@ mathri_f32x8 mathri_impl_atanhf_cr_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_atanhf_cr_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_powf_p14(float x, float y);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_powf_p14_x4(mathri_f32x4 x, mathri_f32x4 y);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_powf_p14_x8(mathri_f32x8 x, mathri_f32x8 y);
 #endif
@@ -2820,7 +3171,9 @@ mathri_f32x8 mathri_impl_powf_p14_x8(mathri_f32x8 x, mathri_f32x8 y);
 mathri_f32x16 mathri_impl_powf_p14_x16(mathri_f32x16 x, mathri_f32x16 y);
 #endif
 float mathri_impl_powf_p9(float x, float y);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_powf_p9_x4(mathri_f32x4 x, mathri_f32x4 y);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_powf_p9_x8(mathri_f32x8 x, mathri_f32x8 y);
 #endif
@@ -2828,7 +3181,9 @@ mathri_f32x8 mathri_impl_powf_p9_x8(mathri_f32x8 x, mathri_f32x8 y);
 mathri_f32x16 mathri_impl_powf_p9_x16(mathri_f32x16 x, mathri_f32x16 y);
 #endif
 float mathri_impl_powf_p0(float x, float y);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_powf_p0_x4(mathri_f32x4 x, mathri_f32x4 y);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_powf_p0_x8(mathri_f32x8 x, mathri_f32x8 y);
 #endif
@@ -2836,7 +3191,9 @@ mathri_f32x8 mathri_impl_powf_p0_x8(mathri_f32x8 x, mathri_f32x8 y);
 mathri_f32x16 mathri_impl_powf_p0_x16(mathri_f32x16 x, mathri_f32x16 y);
 #endif
 float mathri_impl_powf_cr(float x, float y);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_powf_cr_x4(mathri_f32x4 x, mathri_f32x4 y);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_powf_cr_x8(mathri_f32x8 x, mathri_f32x8 y);
 #endif
@@ -2844,7 +3201,9 @@ mathri_f32x8 mathri_impl_powf_cr_x8(mathri_f32x8 x, mathri_f32x8 y);
 mathri_f32x16 mathri_impl_powf_cr_x16(mathri_f32x16 x, mathri_f32x16 y);
 #endif
 float mathri_impl_pownf_p14(float x, long long n);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_pownf_p14_x4(mathri_f32x4 x, mathri_i64x4 n);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_pownf_p14_x8(mathri_f32x8 x, mathri_i64x8 n);
 #endif
@@ -2852,7 +3211,9 @@ mathri_f32x8 mathri_impl_pownf_p14_x8(mathri_f32x8 x, mathri_i64x8 n);
 mathri_f32x16 mathri_impl_pownf_p14_x16(mathri_f32x16 x, mathri_i64x16 n);
 #endif
 float mathri_impl_pownf_p9(float x, long long n);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_pownf_p9_x4(mathri_f32x4 x, mathri_i64x4 n);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_pownf_p9_x8(mathri_f32x8 x, mathri_i64x8 n);
 #endif
@@ -2860,7 +3221,9 @@ mathri_f32x8 mathri_impl_pownf_p9_x8(mathri_f32x8 x, mathri_i64x8 n);
 mathri_f32x16 mathri_impl_pownf_p9_x16(mathri_f32x16 x, mathri_i64x16 n);
 #endif
 float mathri_impl_pownf_p0(float x, long long n);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_pownf_p0_x4(mathri_f32x4 x, mathri_i64x4 n);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_pownf_p0_x8(mathri_f32x8 x, mathri_i64x8 n);
 #endif
@@ -2868,7 +3231,9 @@ mathri_f32x8 mathri_impl_pownf_p0_x8(mathri_f32x8 x, mathri_i64x8 n);
 mathri_f32x16 mathri_impl_pownf_p0_x16(mathri_f32x16 x, mathri_i64x16 n);
 #endif
 float mathri_impl_pownf_cr(float x, long long n);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_pownf_cr_x4(mathri_f32x4 x, mathri_i64x4 n);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_pownf_cr_x8(mathri_f32x8 x, mathri_i64x8 n);
 #endif
@@ -2876,7 +3241,9 @@ mathri_f32x8 mathri_impl_pownf_cr_x8(mathri_f32x8 x, mathri_i64x8 n);
 mathri_f32x16 mathri_impl_pownf_cr_x16(mathri_f32x16 x, mathri_i64x16 n);
 #endif
 float mathri_impl_powrf_p14(float x, float y);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_powrf_p14_x4(mathri_f32x4 x, mathri_f32x4 y);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_powrf_p14_x8(mathri_f32x8 x, mathri_f32x8 y);
 #endif
@@ -2884,7 +3251,9 @@ mathri_f32x8 mathri_impl_powrf_p14_x8(mathri_f32x8 x, mathri_f32x8 y);
 mathri_f32x16 mathri_impl_powrf_p14_x16(mathri_f32x16 x, mathri_f32x16 y);
 #endif
 float mathri_impl_powrf_p9(float x, float y);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_powrf_p9_x4(mathri_f32x4 x, mathri_f32x4 y);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_powrf_p9_x8(mathri_f32x8 x, mathri_f32x8 y);
 #endif
@@ -2892,7 +3261,9 @@ mathri_f32x8 mathri_impl_powrf_p9_x8(mathri_f32x8 x, mathri_f32x8 y);
 mathri_f32x16 mathri_impl_powrf_p9_x16(mathri_f32x16 x, mathri_f32x16 y);
 #endif
 float mathri_impl_powrf_p0(float x, float y);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_powrf_p0_x4(mathri_f32x4 x, mathri_f32x4 y);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_powrf_p0_x8(mathri_f32x8 x, mathri_f32x8 y);
 #endif
@@ -2900,7 +3271,9 @@ mathri_f32x8 mathri_impl_powrf_p0_x8(mathri_f32x8 x, mathri_f32x8 y);
 mathri_f32x16 mathri_impl_powrf_p0_x16(mathri_f32x16 x, mathri_f32x16 y);
 #endif
 float mathri_impl_powrf_cr(float x, float y);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_powrf_cr_x4(mathri_f32x4 x, mathri_f32x4 y);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_powrf_cr_x8(mathri_f32x8 x, mathri_f32x8 y);
 #endif
@@ -2908,7 +3281,9 @@ mathri_f32x8 mathri_impl_powrf_cr_x8(mathri_f32x8 x, mathri_f32x8 y);
 mathri_f32x16 mathri_impl_powrf_cr_x16(mathri_f32x16 x, mathri_f32x16 y);
 #endif
 double mathri_impl_sin_p26(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_sin_p26_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_sin_p26_x4(mathri_f64x4 x);
 #endif
@@ -2916,7 +3291,9 @@ mathri_f64x4 mathri_impl_sin_p26_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_sin_p26_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_sin_p9(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_sin_p9_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_sin_p9_x4(mathri_f64x4 x);
 #endif
@@ -2924,7 +3301,9 @@ mathri_f64x4 mathri_impl_sin_p9_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_sin_p9_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_sin_p2(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_sin_p2_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_sin_p2_x4(mathri_f64x4 x);
 #endif
@@ -2932,7 +3311,9 @@ mathri_f64x4 mathri_impl_sin_p2_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_sin_p2_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_sin_p0(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_sin_p0_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_sin_p0_x4(mathri_f64x4 x);
 #endif
@@ -2940,7 +3321,9 @@ mathri_f64x4 mathri_impl_sin_p0_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_sin_p0_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_sin_cr(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_sin_cr_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_sin_cr_x4(mathri_f64x4 x);
 #endif
@@ -2950,8 +3333,10 @@ mathri_f64x8 mathri_impl_sin_cr_x8(mathri_f64x8 x);
 #if MATHRI_FMA
 double mathri_impl_sin_p29_f32(double x);
 #endif
+#ifdef MATHRI_VEC128
 #if MATHRI_FMA
 mathri_f64x2 mathri_impl_sin_p29_f32_x2(mathri_f64x2 x);
+#endif
 #endif
 #ifdef MATHRI_VEC256
 #if MATHRI_FMA
@@ -2964,7 +3349,9 @@ mathri_f64x8 mathri_impl_sin_p29_f32_x8(mathri_f64x8 x);
 #endif
 #endif
 double mathri_impl_sin_cr_acc(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_sin_cr_acc_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_sin_cr_acc_x4(mathri_f64x4 x);
 #endif
@@ -2972,7 +3359,9 @@ mathri_f64x4 mathri_impl_sin_cr_acc_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_sin_cr_acc_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_cos_p26(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_cos_p26_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_cos_p26_x4(mathri_f64x4 x);
 #endif
@@ -2980,7 +3369,9 @@ mathri_f64x4 mathri_impl_cos_p26_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_cos_p26_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_cos_p9(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_cos_p9_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_cos_p9_x4(mathri_f64x4 x);
 #endif
@@ -2988,7 +3379,9 @@ mathri_f64x4 mathri_impl_cos_p9_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_cos_p9_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_cos_p2(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_cos_p2_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_cos_p2_x4(mathri_f64x4 x);
 #endif
@@ -2996,7 +3389,9 @@ mathri_f64x4 mathri_impl_cos_p2_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_cos_p2_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_cos_p0(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_cos_p0_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_cos_p0_x4(mathri_f64x4 x);
 #endif
@@ -3004,7 +3399,9 @@ mathri_f64x4 mathri_impl_cos_p0_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_cos_p0_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_cos_cr(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_cos_cr_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_cos_cr_x4(mathri_f64x4 x);
 #endif
@@ -3012,7 +3409,9 @@ mathri_f64x4 mathri_impl_cos_cr_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_cos_cr_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_cos_cr_acc(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_cos_cr_acc_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_cos_cr_acc_x4(mathri_f64x4 x);
 #endif
@@ -3020,7 +3419,9 @@ mathri_f64x4 mathri_impl_cos_cr_acc_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_cos_cr_acc_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_tan_p27(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_tan_p27_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_tan_p27_x4(mathri_f64x4 x);
 #endif
@@ -3028,7 +3429,9 @@ mathri_f64x4 mathri_impl_tan_p27_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_tan_p27_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_tan_p10(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_tan_p10_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_tan_p10_x4(mathri_f64x4 x);
 #endif
@@ -3036,7 +3439,9 @@ mathri_f64x4 mathri_impl_tan_p10_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_tan_p10_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_tan_p2(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_tan_p2_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_tan_p2_x4(mathri_f64x4 x);
 #endif
@@ -3044,7 +3449,9 @@ mathri_f64x4 mathri_impl_tan_p2_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_tan_p2_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_tan_p0(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_tan_p0_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_tan_p0_x4(mathri_f64x4 x);
 #endif
@@ -3052,7 +3459,9 @@ mathri_f64x4 mathri_impl_tan_p0_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_tan_p0_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_tan_cr(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_tan_cr_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_tan_cr_x4(mathri_f64x4 x);
 #endif
@@ -3060,7 +3469,9 @@ mathri_f64x4 mathri_impl_tan_cr_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_tan_cr_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_tan_cr_acc(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_tan_cr_acc_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_tan_cr_acc_x4(mathri_f64x4 x);
 #endif
@@ -3068,7 +3479,9 @@ mathri_f64x4 mathri_impl_tan_cr_acc_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_tan_cr_acc_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_sinpi_p26(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_sinpi_p26_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_sinpi_p26_x4(mathri_f64x4 x);
 #endif
@@ -3076,7 +3489,9 @@ mathri_f64x4 mathri_impl_sinpi_p26_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_sinpi_p26_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_sinpi_p9(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_sinpi_p9_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_sinpi_p9_x4(mathri_f64x4 x);
 #endif
@@ -3084,7 +3499,9 @@ mathri_f64x4 mathri_impl_sinpi_p9_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_sinpi_p9_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_sinpi_p2(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_sinpi_p2_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_sinpi_p2_x4(mathri_f64x4 x);
 #endif
@@ -3092,7 +3509,9 @@ mathri_f64x4 mathri_impl_sinpi_p2_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_sinpi_p2_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_sinpi_p0(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_sinpi_p0_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_sinpi_p0_x4(mathri_f64x4 x);
 #endif
@@ -3100,7 +3519,9 @@ mathri_f64x4 mathri_impl_sinpi_p0_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_sinpi_p0_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_sinpi_cr(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_sinpi_cr_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_sinpi_cr_x4(mathri_f64x4 x);
 #endif
@@ -3108,7 +3529,9 @@ mathri_f64x4 mathri_impl_sinpi_cr_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_sinpi_cr_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_cospi_p26(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_cospi_p26_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_cospi_p26_x4(mathri_f64x4 x);
 #endif
@@ -3116,7 +3539,9 @@ mathri_f64x4 mathri_impl_cospi_p26_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_cospi_p26_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_cospi_p9(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_cospi_p9_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_cospi_p9_x4(mathri_f64x4 x);
 #endif
@@ -3124,7 +3549,9 @@ mathri_f64x4 mathri_impl_cospi_p9_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_cospi_p9_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_cospi_p2(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_cospi_p2_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_cospi_p2_x4(mathri_f64x4 x);
 #endif
@@ -3132,7 +3559,9 @@ mathri_f64x4 mathri_impl_cospi_p2_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_cospi_p2_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_cospi_p0(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_cospi_p0_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_cospi_p0_x4(mathri_f64x4 x);
 #endif
@@ -3140,7 +3569,9 @@ mathri_f64x4 mathri_impl_cospi_p0_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_cospi_p0_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_cospi_cr(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_cospi_cr_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_cospi_cr_x4(mathri_f64x4 x);
 #endif
@@ -3148,7 +3579,9 @@ mathri_f64x4 mathri_impl_cospi_cr_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_cospi_cr_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_tanpi_p27(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_tanpi_p27_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_tanpi_p27_x4(mathri_f64x4 x);
 #endif
@@ -3156,7 +3589,9 @@ mathri_f64x4 mathri_impl_tanpi_p27_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_tanpi_p27_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_tanpi_p10(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_tanpi_p10_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_tanpi_p10_x4(mathri_f64x4 x);
 #endif
@@ -3164,7 +3599,9 @@ mathri_f64x4 mathri_impl_tanpi_p10_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_tanpi_p10_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_tanpi_p2(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_tanpi_p2_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_tanpi_p2_x4(mathri_f64x4 x);
 #endif
@@ -3172,7 +3609,9 @@ mathri_f64x4 mathri_impl_tanpi_p2_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_tanpi_p2_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_tanpi_p0(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_tanpi_p0_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_tanpi_p0_x4(mathri_f64x4 x);
 #endif
@@ -3180,7 +3619,9 @@ mathri_f64x4 mathri_impl_tanpi_p0_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_tanpi_p0_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_tanpi_cr(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_tanpi_cr_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_tanpi_cr_x4(mathri_f64x4 x);
 #endif
@@ -3188,7 +3629,9 @@ mathri_f64x4 mathri_impl_tanpi_cr_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_tanpi_cr_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_exp2_p1(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_exp2_p1_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_exp2_p1_x4(mathri_f64x4 x);
 #endif
@@ -3196,7 +3639,9 @@ mathri_f64x4 mathri_impl_exp2_p1_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_exp2_p1_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_exp2_p0(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_exp2_p0_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_exp2_p0_x4(mathri_f64x4 x);
 #endif
@@ -3204,7 +3649,9 @@ mathri_f64x4 mathri_impl_exp2_p0_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_exp2_p0_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_exp2_cr(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_exp2_cr_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_exp2_cr_x4(mathri_f64x4 x);
 #endif
@@ -3214,8 +3661,10 @@ mathri_f64x8 mathri_impl_exp2_cr_x8(mathri_f64x8 x);
 #if MATHRI_FMA
 double mathri_impl_exp_p9(double x);
 #endif
+#ifdef MATHRI_VEC128
 #if MATHRI_FMA
 mathri_f64x2 mathri_impl_exp_p9_x2(mathri_f64x2 x);
+#endif
 #endif
 #ifdef MATHRI_VEC256
 #if MATHRI_FMA
@@ -3228,7 +3677,9 @@ mathri_f64x8 mathri_impl_exp_p9_x8(mathri_f64x8 x);
 #endif
 #endif
 double mathri_impl_exp_p1(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_exp_p1_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_exp_p1_x4(mathri_f64x4 x);
 #endif
@@ -3236,7 +3687,9 @@ mathri_f64x4 mathri_impl_exp_p1_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_exp_p1_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_exp_p0(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_exp_p0_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_exp_p0_x4(mathri_f64x4 x);
 #endif
@@ -3244,7 +3697,9 @@ mathri_f64x4 mathri_impl_exp_p0_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_exp_p0_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_exp_cr(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_exp_cr_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_exp_cr_x4(mathri_f64x4 x);
 #endif
@@ -3252,7 +3707,9 @@ mathri_f64x4 mathri_impl_exp_cr_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_exp_cr_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_log2_p26(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_log2_p26_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_log2_p26_x4(mathri_f64x4 x);
 #endif
@@ -3260,7 +3717,9 @@ mathri_f64x4 mathri_impl_log2_p26_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_log2_p26_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_log2_p3(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_log2_p3_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_log2_p3_x4(mathri_f64x4 x);
 #endif
@@ -3268,7 +3727,9 @@ mathri_f64x4 mathri_impl_log2_p3_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_log2_p3_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_log2_p1(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_log2_p1_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_log2_p1_x4(mathri_f64x4 x);
 #endif
@@ -3276,7 +3737,9 @@ mathri_f64x4 mathri_impl_log2_p1_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_log2_p1_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_log2_p0(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_log2_p0_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_log2_p0_x4(mathri_f64x4 x);
 #endif
@@ -3284,7 +3747,9 @@ mathri_f64x4 mathri_impl_log2_p0_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_log2_p0_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_log2_cr(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_log2_cr_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_log2_cr_x4(mathri_f64x4 x);
 #endif
@@ -3292,7 +3757,9 @@ mathri_f64x4 mathri_impl_log2_cr_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_log2_cr_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_log_p26(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_log_p26_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_log_p26_x4(mathri_f64x4 x);
 #endif
@@ -3300,7 +3767,9 @@ mathri_f64x4 mathri_impl_log_p26_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_log_p26_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_log_p3(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_log_p3_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_log_p3_x4(mathri_f64x4 x);
 #endif
@@ -3308,7 +3777,9 @@ mathri_f64x4 mathri_impl_log_p3_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_log_p3_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_log_p1(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_log_p1_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_log_p1_x4(mathri_f64x4 x);
 #endif
@@ -3316,7 +3787,9 @@ mathri_f64x4 mathri_impl_log_p1_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_log_p1_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_log_p0(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_log_p0_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_log_p0_x4(mathri_f64x4 x);
 #endif
@@ -3324,7 +3797,9 @@ mathri_f64x4 mathri_impl_log_p0_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_log_p0_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_log_cr(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_log_cr_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_log_cr_x4(mathri_f64x4 x);
 #endif
@@ -3332,7 +3807,9 @@ mathri_f64x4 mathri_impl_log_cr_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_log_cr_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_hypot_p49(double x, double y);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_hypot_p49_x2(mathri_f64x2 x, mathri_f64x2 y);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_hypot_p49_x4(mathri_f64x4 x, mathri_f64x4 y);
 #endif
@@ -3340,7 +3817,9 @@ mathri_f64x4 mathri_impl_hypot_p49_x4(mathri_f64x4 x, mathri_f64x4 y);
 mathri_f64x8 mathri_impl_hypot_p49_x8(mathri_f64x8 x, mathri_f64x8 y);
 #endif
 double mathri_impl_hypot_p45(double x, double y);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_hypot_p45_x2(mathri_f64x2 x, mathri_f64x2 y);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_hypot_p45_x4(mathri_f64x4 x, mathri_f64x4 y);
 #endif
@@ -3348,7 +3827,9 @@ mathri_f64x4 mathri_impl_hypot_p45_x4(mathri_f64x4 x, mathri_f64x4 y);
 mathri_f64x8 mathri_impl_hypot_p45_x8(mathri_f64x8 x, mathri_f64x8 y);
 #endif
 double mathri_impl_hypot_p0(double x, double y);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_hypot_p0_x2(mathri_f64x2 x, mathri_f64x2 y);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_hypot_p0_x4(mathri_f64x4 x, mathri_f64x4 y);
 #endif
@@ -3356,7 +3837,9 @@ mathri_f64x4 mathri_impl_hypot_p0_x4(mathri_f64x4 x, mathri_f64x4 y);
 mathri_f64x8 mathri_impl_hypot_p0_x8(mathri_f64x8 x, mathri_f64x8 y);
 #endif
 double mathri_impl_hypot_cr(double x, double y);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_hypot_cr_x2(mathri_f64x2 x, mathri_f64x2 y);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_hypot_cr_x4(mathri_f64x4 x, mathri_f64x4 y);
 #endif
@@ -3364,7 +3847,9 @@ mathri_f64x4 mathri_impl_hypot_cr_x4(mathri_f64x4 x, mathri_f64x4 y);
 mathri_f64x8 mathri_impl_hypot_cr_x8(mathri_f64x8 x, mathri_f64x8 y);
 #endif
 double mathri_impl_atan_p27(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_atan_p27_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_atan_p27_x4(mathri_f64x4 x);
 #endif
@@ -3372,7 +3857,9 @@ mathri_f64x4 mathri_impl_atan_p27_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_atan_p27_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_atan_p12(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_atan_p12_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_atan_p12_x4(mathri_f64x4 x);
 #endif
@@ -3380,7 +3867,9 @@ mathri_f64x4 mathri_impl_atan_p12_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_atan_p12_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_atan_p3(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_atan_p3_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_atan_p3_x4(mathri_f64x4 x);
 #endif
@@ -3388,7 +3877,9 @@ mathri_f64x4 mathri_impl_atan_p3_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_atan_p3_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_atan_p0(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_atan_p0_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_atan_p0_x4(mathri_f64x4 x);
 #endif
@@ -3396,7 +3887,9 @@ mathri_f64x4 mathri_impl_atan_p0_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_atan_p0_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_atan_cr(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_atan_cr_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_atan_cr_x4(mathri_f64x4 x);
 #endif
@@ -3404,7 +3897,9 @@ mathri_f64x4 mathri_impl_atan_cr_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_atan_cr_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_asin_p26(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_asin_p26_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_asin_p26_x4(mathri_f64x4 x);
 #endif
@@ -3412,7 +3907,9 @@ mathri_f64x4 mathri_impl_asin_p26_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_asin_p26_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_asin_p10(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_asin_p10_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_asin_p10_x4(mathri_f64x4 x);
 #endif
@@ -3420,7 +3917,9 @@ mathri_f64x4 mathri_impl_asin_p10_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_asin_p10_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_asin_p2(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_asin_p2_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_asin_p2_x4(mathri_f64x4 x);
 #endif
@@ -3428,7 +3927,9 @@ mathri_f64x4 mathri_impl_asin_p2_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_asin_p2_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_asin_p0(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_asin_p0_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_asin_p0_x4(mathri_f64x4 x);
 #endif
@@ -3436,7 +3937,9 @@ mathri_f64x4 mathri_impl_asin_p0_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_asin_p0_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_asin_cr(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_asin_cr_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_asin_cr_x4(mathri_f64x4 x);
 #endif
@@ -3444,7 +3947,9 @@ mathri_f64x4 mathri_impl_asin_cr_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_asin_cr_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_acos_p26(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_acos_p26_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_acos_p26_x4(mathri_f64x4 x);
 #endif
@@ -3452,7 +3957,9 @@ mathri_f64x4 mathri_impl_acos_p26_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_acos_p26_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_acos_p10(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_acos_p10_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_acos_p10_x4(mathri_f64x4 x);
 #endif
@@ -3460,7 +3967,9 @@ mathri_f64x4 mathri_impl_acos_p10_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_acos_p10_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_acos_p2(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_acos_p2_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_acos_p2_x4(mathri_f64x4 x);
 #endif
@@ -3468,7 +3977,9 @@ mathri_f64x4 mathri_impl_acos_p2_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_acos_p2_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_acos_p0(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_acos_p0_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_acos_p0_x4(mathri_f64x4 x);
 #endif
@@ -3476,7 +3987,9 @@ mathri_f64x4 mathri_impl_acos_p0_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_acos_p0_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_acos_cr(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_acos_cr_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_acos_cr_x4(mathri_f64x4 x);
 #endif
@@ -3484,7 +3997,9 @@ mathri_f64x4 mathri_impl_acos_cr_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_acos_cr_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_atan2_p27(double x, double y);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_atan2_p27_x2(mathri_f64x2 x, mathri_f64x2 y);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_atan2_p27_x4(mathri_f64x4 x, mathri_f64x4 y);
 #endif
@@ -3492,7 +4007,9 @@ mathri_f64x4 mathri_impl_atan2_p27_x4(mathri_f64x4 x, mathri_f64x4 y);
 mathri_f64x8 mathri_impl_atan2_p27_x8(mathri_f64x8 x, mathri_f64x8 y);
 #endif
 double mathri_impl_atan2_p12(double x, double y);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_atan2_p12_x2(mathri_f64x2 x, mathri_f64x2 y);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_atan2_p12_x4(mathri_f64x4 x, mathri_f64x4 y);
 #endif
@@ -3500,7 +4017,9 @@ mathri_f64x4 mathri_impl_atan2_p12_x4(mathri_f64x4 x, mathri_f64x4 y);
 mathri_f64x8 mathri_impl_atan2_p12_x8(mathri_f64x8 x, mathri_f64x8 y);
 #endif
 double mathri_impl_atan2_p3(double x, double y);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_atan2_p3_x2(mathri_f64x2 x, mathri_f64x2 y);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_atan2_p3_x4(mathri_f64x4 x, mathri_f64x4 y);
 #endif
@@ -3508,7 +4027,9 @@ mathri_f64x4 mathri_impl_atan2_p3_x4(mathri_f64x4 x, mathri_f64x4 y);
 mathri_f64x8 mathri_impl_atan2_p3_x8(mathri_f64x8 x, mathri_f64x8 y);
 #endif
 double mathri_impl_atan2_p0(double x, double y);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_atan2_p0_x2(mathri_f64x2 x, mathri_f64x2 y);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_atan2_p0_x4(mathri_f64x4 x, mathri_f64x4 y);
 #endif
@@ -3516,7 +4037,9 @@ mathri_f64x4 mathri_impl_atan2_p0_x4(mathri_f64x4 x, mathri_f64x4 y);
 mathri_f64x8 mathri_impl_atan2_p0_x8(mathri_f64x8 x, mathri_f64x8 y);
 #endif
 double mathri_impl_atan2_cr(double x, double y);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_atan2_cr_x2(mathri_f64x2 x, mathri_f64x2 y);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_atan2_cr_x4(mathri_f64x4 x, mathri_f64x4 y);
 #endif
@@ -3524,7 +4047,9 @@ mathri_f64x4 mathri_impl_atan2_cr_x4(mathri_f64x4 x, mathri_f64x4 y);
 mathri_f64x8 mathri_impl_atan2_cr_x8(mathri_f64x8 x, mathri_f64x8 y);
 #endif
 double mathri_impl_sinh_p2(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_sinh_p2_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_sinh_p2_x4(mathri_f64x4 x);
 #endif
@@ -3532,7 +4057,9 @@ mathri_f64x4 mathri_impl_sinh_p2_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_sinh_p2_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_sinh_p0(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_sinh_p0_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_sinh_p0_x4(mathri_f64x4 x);
 #endif
@@ -3540,7 +4067,9 @@ mathri_f64x4 mathri_impl_sinh_p0_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_sinh_p0_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_sinh_cr(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_sinh_cr_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_sinh_cr_x4(mathri_f64x4 x);
 #endif
@@ -3548,7 +4077,9 @@ mathri_f64x4 mathri_impl_sinh_cr_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_sinh_cr_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_cosh_p2(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_cosh_p2_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_cosh_p2_x4(mathri_f64x4 x);
 #endif
@@ -3556,7 +4087,9 @@ mathri_f64x4 mathri_impl_cosh_p2_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_cosh_p2_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_cosh_p0(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_cosh_p0_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_cosh_p0_x4(mathri_f64x4 x);
 #endif
@@ -3564,7 +4097,9 @@ mathri_f64x4 mathri_impl_cosh_p0_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_cosh_p0_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_cosh_cr(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_cosh_cr_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_cosh_cr_x4(mathri_f64x4 x);
 #endif
@@ -3572,7 +4107,9 @@ mathri_f64x4 mathri_impl_cosh_cr_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_cosh_cr_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_tanh_p2(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_tanh_p2_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_tanh_p2_x4(mathri_f64x4 x);
 #endif
@@ -3580,7 +4117,9 @@ mathri_f64x4 mathri_impl_tanh_p2_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_tanh_p2_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_tanh_p0(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_tanh_p0_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_tanh_p0_x4(mathri_f64x4 x);
 #endif
@@ -3588,7 +4127,9 @@ mathri_f64x4 mathri_impl_tanh_p0_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_tanh_p0_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_tanh_cr(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_tanh_cr_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_tanh_cr_x4(mathri_f64x4 x);
 #endif
@@ -3596,7 +4137,9 @@ mathri_f64x4 mathri_impl_tanh_cr_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_tanh_cr_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_asinh_p26(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_asinh_p26_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_asinh_p26_x4(mathri_f64x4 x);
 #endif
@@ -3604,7 +4147,9 @@ mathri_f64x4 mathri_impl_asinh_p26_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_asinh_p26_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_asinh_p1(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_asinh_p1_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_asinh_p1_x4(mathri_f64x4 x);
 #endif
@@ -3612,7 +4157,9 @@ mathri_f64x4 mathri_impl_asinh_p1_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_asinh_p1_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_asinh_p0(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_asinh_p0_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_asinh_p0_x4(mathri_f64x4 x);
 #endif
@@ -3620,7 +4167,9 @@ mathri_f64x4 mathri_impl_asinh_p0_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_asinh_p0_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_asinh_cr(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_asinh_cr_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_asinh_cr_x4(mathri_f64x4 x);
 #endif
@@ -3628,7 +4177,9 @@ mathri_f64x4 mathri_impl_asinh_cr_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_asinh_cr_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_acosh_p26(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_acosh_p26_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_acosh_p26_x4(mathri_f64x4 x);
 #endif
@@ -3636,7 +4187,9 @@ mathri_f64x4 mathri_impl_acosh_p26_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_acosh_p26_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_acosh_p1(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_acosh_p1_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_acosh_p1_x4(mathri_f64x4 x);
 #endif
@@ -3644,7 +4197,9 @@ mathri_f64x4 mathri_impl_acosh_p1_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_acosh_p1_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_acosh_p0(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_acosh_p0_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_acosh_p0_x4(mathri_f64x4 x);
 #endif
@@ -3652,7 +4207,9 @@ mathri_f64x4 mathri_impl_acosh_p0_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_acosh_p0_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_acosh_cr(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_acosh_cr_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_acosh_cr_x4(mathri_f64x4 x);
 #endif
@@ -3660,7 +4217,9 @@ mathri_f64x4 mathri_impl_acosh_cr_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_acosh_cr_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_atanh_p26(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_atanh_p26_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_atanh_p26_x4(mathri_f64x4 x);
 #endif
@@ -3668,7 +4227,9 @@ mathri_f64x4 mathri_impl_atanh_p26_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_atanh_p26_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_atanh_p1(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_atanh_p1_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_atanh_p1_x4(mathri_f64x4 x);
 #endif
@@ -3676,7 +4237,9 @@ mathri_f64x4 mathri_impl_atanh_p1_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_atanh_p1_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_atanh_p0(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_atanh_p0_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_atanh_p0_x4(mathri_f64x4 x);
 #endif
@@ -3684,7 +4247,9 @@ mathri_f64x4 mathri_impl_atanh_p0_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_atanh_p0_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_atanh_cr(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_atanh_cr_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_atanh_cr_x4(mathri_f64x4 x);
 #endif
@@ -3692,7 +4257,9 @@ mathri_f64x4 mathri_impl_atanh_cr_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_atanh_cr_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_pow_p12(double x, double y);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_pow_p12_x2(mathri_f64x2 x, mathri_f64x2 y);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_pow_p12_x4(mathri_f64x4 x, mathri_f64x4 y);
 #endif
@@ -3700,7 +4267,9 @@ mathri_f64x4 mathri_impl_pow_p12_x4(mathri_f64x4 x, mathri_f64x4 y);
 mathri_f64x8 mathri_impl_pow_p12_x8(mathri_f64x8 x, mathri_f64x8 y);
 #endif
 double mathri_impl_pow_p0(double x, double y);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_pow_p0_x2(mathri_f64x2 x, mathri_f64x2 y);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_pow_p0_x4(mathri_f64x4 x, mathri_f64x4 y);
 #endif
@@ -3708,7 +4277,9 @@ mathri_f64x4 mathri_impl_pow_p0_x4(mathri_f64x4 x, mathri_f64x4 y);
 mathri_f64x8 mathri_impl_pow_p0_x8(mathri_f64x8 x, mathri_f64x8 y);
 #endif
 double mathri_impl_pow_cr(double x, double y);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_pow_cr_x2(mathri_f64x2 x, mathri_f64x2 y);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_pow_cr_x4(mathri_f64x4 x, mathri_f64x4 y);
 #endif
@@ -3716,7 +4287,9 @@ mathri_f64x4 mathri_impl_pow_cr_x4(mathri_f64x4 x, mathri_f64x4 y);
 mathri_f64x8 mathri_impl_pow_cr_x8(mathri_f64x8 x, mathri_f64x8 y);
 #endif
 double mathri_impl_pown_p12(double x, long long n);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_pown_p12_x2(mathri_f64x2 x, mathri_i64x2 n);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_pown_p12_x4(mathri_f64x4 x, mathri_i64x4 n);
 #endif
@@ -3724,7 +4297,9 @@ mathri_f64x4 mathri_impl_pown_p12_x4(mathri_f64x4 x, mathri_i64x4 n);
 mathri_f64x8 mathri_impl_pown_p12_x8(mathri_f64x8 x, mathri_i64x8 n);
 #endif
 double mathri_impl_pown_p0(double x, long long n);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_pown_p0_x2(mathri_f64x2 x, mathri_i64x2 n);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_pown_p0_x4(mathri_f64x4 x, mathri_i64x4 n);
 #endif
@@ -3732,7 +4307,9 @@ mathri_f64x4 mathri_impl_pown_p0_x4(mathri_f64x4 x, mathri_i64x4 n);
 mathri_f64x8 mathri_impl_pown_p0_x8(mathri_f64x8 x, mathri_i64x8 n);
 #endif
 double mathri_impl_pown_cr(double x, long long n);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_pown_cr_x2(mathri_f64x2 x, mathri_i64x2 n);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_pown_cr_x4(mathri_f64x4 x, mathri_i64x4 n);
 #endif
@@ -3740,7 +4317,9 @@ mathri_f64x4 mathri_impl_pown_cr_x4(mathri_f64x4 x, mathri_i64x4 n);
 mathri_f64x8 mathri_impl_pown_cr_x8(mathri_f64x8 x, mathri_i64x8 n);
 #endif
 double mathri_impl_powr_p12(double x, double y);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_powr_p12_x2(mathri_f64x2 x, mathri_f64x2 y);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_powr_p12_x4(mathri_f64x4 x, mathri_f64x4 y);
 #endif
@@ -3748,7 +4327,9 @@ mathri_f64x4 mathri_impl_powr_p12_x4(mathri_f64x4 x, mathri_f64x4 y);
 mathri_f64x8 mathri_impl_powr_p12_x8(mathri_f64x8 x, mathri_f64x8 y);
 #endif
 double mathri_impl_powr_p0(double x, double y);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_powr_p0_x2(mathri_f64x2 x, mathri_f64x2 y);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_powr_p0_x4(mathri_f64x4 x, mathri_f64x4 y);
 #endif
@@ -3756,7 +4337,9 @@ mathri_f64x4 mathri_impl_powr_p0_x4(mathri_f64x4 x, mathri_f64x4 y);
 mathri_f64x8 mathri_impl_powr_p0_x8(mathri_f64x8 x, mathri_f64x8 y);
 #endif
 double mathri_impl_powr_cr(double x, double y);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_powr_cr_x2(mathri_f64x2 x, mathri_f64x2 y);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_powr_cr_x4(mathri_f64x4 x, mathri_f64x4 y);
 #endif
@@ -3764,7 +4347,9 @@ mathri_f64x4 mathri_impl_powr_cr_x4(mathri_f64x4 x, mathri_f64x4 y);
 mathri_f64x8 mathri_impl_powr_cr_x8(mathri_f64x8 x, mathri_f64x8 y);
 #endif
 float mathri_impl_exp10f_p0(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_exp10f_p0_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_exp10f_p0_x8(mathri_f32x8 x);
 #endif
@@ -3772,7 +4357,9 @@ mathri_f32x8 mathri_impl_exp10f_p0_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_exp10f_p0_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_exp10f_cr(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_exp10f_cr_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_exp10f_cr_x8(mathri_f32x8 x);
 #endif
@@ -3780,7 +4367,9 @@ mathri_f32x8 mathri_impl_exp10f_cr_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_exp10f_cr_x16(mathri_f32x16 x);
 #endif
 double mathri_impl_exp10_p0(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_exp10_p0_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_exp10_p0_x4(mathri_f64x4 x);
 #endif
@@ -3788,7 +4377,9 @@ mathri_f64x4 mathri_impl_exp10_p0_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_exp10_p0_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_exp10_cr(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_exp10_cr_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_exp10_cr_x4(mathri_f64x4 x);
 #endif
@@ -3796,7 +4387,9 @@ mathri_f64x4 mathri_impl_exp10_cr_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_exp10_cr_x8(mathri_f64x8 x);
 #endif
 float mathri_impl_exp2m1f_p0(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_exp2m1f_p0_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_exp2m1f_p0_x8(mathri_f32x8 x);
 #endif
@@ -3804,7 +4397,9 @@ mathri_f32x8 mathri_impl_exp2m1f_p0_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_exp2m1f_p0_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_exp2m1f_cr(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_exp2m1f_cr_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_exp2m1f_cr_x8(mathri_f32x8 x);
 #endif
@@ -3812,7 +4407,9 @@ mathri_f32x8 mathri_impl_exp2m1f_cr_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_exp2m1f_cr_x16(mathri_f32x16 x);
 #endif
 double mathri_impl_exp2m1_p0(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_exp2m1_p0_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_exp2m1_p0_x4(mathri_f64x4 x);
 #endif
@@ -3820,7 +4417,9 @@ mathri_f64x4 mathri_impl_exp2m1_p0_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_exp2m1_p0_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_exp2m1_cr(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_exp2m1_cr_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_exp2m1_cr_x4(mathri_f64x4 x);
 #endif
@@ -3828,7 +4427,9 @@ mathri_f64x4 mathri_impl_exp2m1_cr_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_exp2m1_cr_x8(mathri_f64x8 x);
 #endif
 float mathri_impl_expm1f_p0(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_expm1f_p0_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_expm1f_p0_x8(mathri_f32x8 x);
 #endif
@@ -3836,7 +4437,9 @@ mathri_f32x8 mathri_impl_expm1f_p0_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_expm1f_p0_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_expm1f_cr(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_expm1f_cr_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_expm1f_cr_x8(mathri_f32x8 x);
 #endif
@@ -3844,7 +4447,9 @@ mathri_f32x8 mathri_impl_expm1f_cr_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_expm1f_cr_x16(mathri_f32x16 x);
 #endif
 double mathri_impl_expm1_p0(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_expm1_p0_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_expm1_p0_x4(mathri_f64x4 x);
 #endif
@@ -3852,7 +4457,9 @@ mathri_f64x4 mathri_impl_expm1_p0_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_expm1_p0_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_expm1_cr(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_expm1_cr_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_expm1_cr_x4(mathri_f64x4 x);
 #endif
@@ -3860,7 +4467,9 @@ mathri_f64x4 mathri_impl_expm1_cr_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_expm1_cr_x8(mathri_f64x8 x);
 #endif
 float mathri_impl_exp10m1f_p0(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_exp10m1f_p0_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_exp10m1f_p0_x8(mathri_f32x8 x);
 #endif
@@ -3868,7 +4477,9 @@ mathri_f32x8 mathri_impl_exp10m1f_p0_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_exp10m1f_p0_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_exp10m1f_cr(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_exp10m1f_cr_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_exp10m1f_cr_x8(mathri_f32x8 x);
 #endif
@@ -3876,7 +4487,9 @@ mathri_f32x8 mathri_impl_exp10m1f_cr_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_exp10m1f_cr_x16(mathri_f32x16 x);
 #endif
 double mathri_impl_exp10m1_p0(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_exp10m1_p0_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_exp10m1_p0_x4(mathri_f64x4 x);
 #endif
@@ -3884,7 +4497,9 @@ mathri_f64x4 mathri_impl_exp10m1_p0_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_exp10m1_p0_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_exp10m1_cr(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_exp10m1_cr_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_exp10m1_cr_x4(mathri_f64x4 x);
 #endif
@@ -3892,7 +4507,9 @@ mathri_f64x4 mathri_impl_exp10m1_cr_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_exp10m1_cr_x8(mathri_f64x8 x);
 #endif
 float mathri_impl_log10f_p0(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_log10f_p0_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_log10f_p0_x8(mathri_f32x8 x);
 #endif
@@ -3900,7 +4517,9 @@ mathri_f32x8 mathri_impl_log10f_p0_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_log10f_p0_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_log10f_cr(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_log10f_cr_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_log10f_cr_x8(mathri_f32x8 x);
 #endif
@@ -3908,7 +4527,9 @@ mathri_f32x8 mathri_impl_log10f_cr_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_log10f_cr_x16(mathri_f32x16 x);
 #endif
 double mathri_impl_log10_p0(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_log10_p0_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_log10_p0_x4(mathri_f64x4 x);
 #endif
@@ -3916,7 +4537,9 @@ mathri_f64x4 mathri_impl_log10_p0_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_log10_p0_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_log10_cr(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_log10_cr_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_log10_cr_x4(mathri_f64x4 x);
 #endif
@@ -3924,7 +4547,9 @@ mathri_f64x4 mathri_impl_log10_cr_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_log10_cr_x8(mathri_f64x8 x);
 #endif
 float mathri_impl_log1pf_p0(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_log1pf_p0_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_log1pf_p0_x8(mathri_f32x8 x);
 #endif
@@ -3932,7 +4557,9 @@ mathri_f32x8 mathri_impl_log1pf_p0_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_log1pf_p0_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_log1pf_cr(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_log1pf_cr_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_log1pf_cr_x8(mathri_f32x8 x);
 #endif
@@ -3940,7 +4567,9 @@ mathri_f32x8 mathri_impl_log1pf_cr_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_log1pf_cr_x16(mathri_f32x16 x);
 #endif
 double mathri_impl_log1p_p0(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_log1p_p0_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_log1p_p0_x4(mathri_f64x4 x);
 #endif
@@ -3948,7 +4577,9 @@ mathri_f64x4 mathri_impl_log1p_p0_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_log1p_p0_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_log1p_cr(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_log1p_cr_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_log1p_cr_x4(mathri_f64x4 x);
 #endif
@@ -3956,7 +4587,9 @@ mathri_f64x4 mathri_impl_log1p_cr_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_log1p_cr_x8(mathri_f64x8 x);
 #endif
 float mathri_impl_log2p1f_p0(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_log2p1f_p0_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_log2p1f_p0_x8(mathri_f32x8 x);
 #endif
@@ -3964,7 +4597,9 @@ mathri_f32x8 mathri_impl_log2p1f_p0_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_log2p1f_p0_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_log2p1f_cr(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_log2p1f_cr_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_log2p1f_cr_x8(mathri_f32x8 x);
 #endif
@@ -3972,7 +4607,9 @@ mathri_f32x8 mathri_impl_log2p1f_cr_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_log2p1f_cr_x16(mathri_f32x16 x);
 #endif
 double mathri_impl_log2p1_p0(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_log2p1_p0_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_log2p1_p0_x4(mathri_f64x4 x);
 #endif
@@ -3980,7 +4617,9 @@ mathri_f64x4 mathri_impl_log2p1_p0_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_log2p1_p0_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_log2p1_cr(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_log2p1_cr_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_log2p1_cr_x4(mathri_f64x4 x);
 #endif
@@ -3988,7 +4627,9 @@ mathri_f64x4 mathri_impl_log2p1_cr_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_log2p1_cr_x8(mathri_f64x8 x);
 #endif
 float mathri_impl_log10p1f_p0(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_log10p1f_p0_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_log10p1f_p0_x8(mathri_f32x8 x);
 #endif
@@ -3996,7 +4637,9 @@ mathri_f32x8 mathri_impl_log10p1f_p0_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_log10p1f_p0_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_log10p1f_cr(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_log10p1f_cr_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_log10p1f_cr_x8(mathri_f32x8 x);
 #endif
@@ -4004,7 +4647,9 @@ mathri_f32x8 mathri_impl_log10p1f_cr_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_log10p1f_cr_x16(mathri_f32x16 x);
 #endif
 double mathri_impl_log10p1_p0(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_log10p1_p0_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_log10p1_p0_x4(mathri_f64x4 x);
 #endif
@@ -4012,7 +4657,9 @@ mathri_f64x4 mathri_impl_log10p1_p0_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_log10p1_p0_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_log10p1_cr(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_log10p1_cr_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4 mathri_impl_log10p1_cr_x4(mathri_f64x4 x);
 #endif
@@ -4020,7 +4667,9 @@ mathri_f64x4 mathri_impl_log10p1_cr_x4(mathri_f64x4 x);
 mathri_f64x8 mathri_impl_log10p1_cr_x8(mathri_f64x8 x);
 #endif
 float mathri_impl_sinf_p3_m256(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_sinf_p3_m256_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_sinf_p3_m256_x8(mathri_f32x8 x);
 #endif
@@ -4028,7 +4677,9 @@ mathri_f32x8 mathri_impl_sinf_p3_m256_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_sinf_p3_m256_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_sinf_p5_m256(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_sinf_p5_m256_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_sinf_p5_m256_x8(mathri_f32x8 x);
 #endif
@@ -4036,7 +4687,9 @@ mathri_f32x8 mathri_impl_sinf_p5_m256_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_sinf_p5_m256_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_sinf_p3_m32768(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_sinf_p3_m32768_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_sinf_p3_m32768_x8(mathri_f32x8 x);
 #endif
@@ -4044,7 +4697,9 @@ mathri_f32x8 mathri_impl_sinf_p3_m32768_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_sinf_p3_m32768_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_sinf_p0_m32768(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_sinf_p0_m32768_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_sinf_p0_m32768_x8(mathri_f32x8 x);
 #endif
@@ -4052,7 +4707,9 @@ mathri_f32x8 mathri_impl_sinf_p0_m32768_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_sinf_p0_m32768_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_cosf_p3_m256(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_cosf_p3_m256_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_cosf_p3_m256_x8(mathri_f32x8 x);
 #endif
@@ -4060,7 +4717,9 @@ mathri_f32x8 mathri_impl_cosf_p3_m256_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_cosf_p3_m256_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_cosf_p5_m256(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_cosf_p5_m256_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_cosf_p5_m256_x8(mathri_f32x8 x);
 #endif
@@ -4068,7 +4727,9 @@ mathri_f32x8 mathri_impl_cosf_p5_m256_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_cosf_p5_m256_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_cosf_p3_m32768(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_cosf_p3_m32768_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_cosf_p3_m32768_x8(mathri_f32x8 x);
 #endif
@@ -4076,7 +4737,9 @@ mathri_f32x8 mathri_impl_cosf_p3_m32768_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_cosf_p3_m32768_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_cosf_p0_m32768(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_cosf_p0_m32768_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8 mathri_impl_cosf_p0_m32768_x8(mathri_f32x8 x);
 #endif
@@ -4084,7 +4747,9 @@ mathri_f32x8 mathri_impl_cosf_p0_m32768_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_cosf_p0_m32768_x16(mathri_f32x16 x);
 #endif
 mathri_f32_in mathri_impl_exp2f_in(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4_in mathri_impl_exp2f_in_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8_in mathri_impl_exp2f_in_x8(mathri_f32x8 x);
 #endif
@@ -4092,7 +4757,9 @@ mathri_f32x8_in mathri_impl_exp2f_in_x8(mathri_f32x8 x);
 mathri_f32x16_in mathri_impl_exp2f_in_x16(mathri_f32x16 x);
 #endif
 mathri_f32_in mathri_impl_expf_in(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4_in mathri_impl_expf_in_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8_in mathri_impl_expf_in_x8(mathri_f32x8 x);
 #endif
@@ -4100,7 +4767,9 @@ mathri_f32x8_in mathri_impl_expf_in_x8(mathri_f32x8 x);
 mathri_f32x16_in mathri_impl_expf_in_x16(mathri_f32x16 x);
 #endif
 mathri_f32_in mathri_impl_log2f_in(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4_in mathri_impl_log2f_in_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8_in mathri_impl_log2f_in_x8(mathri_f32x8 x);
 #endif
@@ -4108,7 +4777,9 @@ mathri_f32x8_in mathri_impl_log2f_in_x8(mathri_f32x8 x);
 mathri_f32x16_in mathri_impl_log2f_in_x16(mathri_f32x16 x);
 #endif
 mathri_f32_in mathri_impl_logf_in(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4_in mathri_impl_logf_in_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8_in mathri_impl_logf_in_x8(mathri_f32x8 x);
 #endif
@@ -4116,7 +4787,9 @@ mathri_f32x8_in mathri_impl_logf_in_x8(mathri_f32x8 x);
 mathri_f32x16_in mathri_impl_logf_in_x16(mathri_f32x16 x);
 #endif
 mathri_f32_in mathri_impl_sinf_in(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4_in mathri_impl_sinf_in_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8_in mathri_impl_sinf_in_x8(mathri_f32x8 x);
 #endif
@@ -4124,7 +4797,9 @@ mathri_f32x8_in mathri_impl_sinf_in_x8(mathri_f32x8 x);
 mathri_f32x16_in mathri_impl_sinf_in_x16(mathri_f32x16 x);
 #endif
 mathri_f32_in mathri_impl_cosf_in(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4_in mathri_impl_cosf_in_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8_in mathri_impl_cosf_in_x8(mathri_f32x8 x);
 #endif
@@ -4132,7 +4807,9 @@ mathri_f32x8_in mathri_impl_cosf_in_x8(mathri_f32x8 x);
 mathri_f32x16_in mathri_impl_cosf_in_x16(mathri_f32x16 x);
 #endif
 mathri_f32_in mathri_impl_tanf_in(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4_in mathri_impl_tanf_in_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8_in mathri_impl_tanf_in_x8(mathri_f32x8 x);
 #endif
@@ -4140,7 +4817,9 @@ mathri_f32x8_in mathri_impl_tanf_in_x8(mathri_f32x8 x);
 mathri_f32x16_in mathri_impl_tanf_in_x16(mathri_f32x16 x);
 #endif
 mathri_f32_in mathri_impl_sinpif_in(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4_in mathri_impl_sinpif_in_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8_in mathri_impl_sinpif_in_x8(mathri_f32x8 x);
 #endif
@@ -4148,7 +4827,9 @@ mathri_f32x8_in mathri_impl_sinpif_in_x8(mathri_f32x8 x);
 mathri_f32x16_in mathri_impl_sinpif_in_x16(mathri_f32x16 x);
 #endif
 mathri_f32_in mathri_impl_cospif_in(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4_in mathri_impl_cospif_in_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8_in mathri_impl_cospif_in_x8(mathri_f32x8 x);
 #endif
@@ -4156,7 +4837,9 @@ mathri_f32x8_in mathri_impl_cospif_in_x8(mathri_f32x8 x);
 mathri_f32x16_in mathri_impl_cospif_in_x16(mathri_f32x16 x);
 #endif
 mathri_f32_in mathri_impl_tanpif_in(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4_in mathri_impl_tanpif_in_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8_in mathri_impl_tanpif_in_x8(mathri_f32x8 x);
 #endif
@@ -4164,7 +4847,9 @@ mathri_f32x8_in mathri_impl_tanpif_in_x8(mathri_f32x8 x);
 mathri_f32x16_in mathri_impl_tanpif_in_x16(mathri_f32x16 x);
 #endif
 mathri_f32_in mathri_impl_hypotf_in(float x, float y);
+#ifdef MATHRI_VEC128
 mathri_f32x4_in mathri_impl_hypotf_in_x4(mathri_f32x4 x, mathri_f32x4 y);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8_in mathri_impl_hypotf_in_x8(mathri_f32x8 x, mathri_f32x8 y);
 #endif
@@ -4172,7 +4857,9 @@ mathri_f32x8_in mathri_impl_hypotf_in_x8(mathri_f32x8 x, mathri_f32x8 y);
 mathri_f32x16_in mathri_impl_hypotf_in_x16(mathri_f32x16 x, mathri_f32x16 y);
 #endif
 mathri_f32_in mathri_impl_atan2f_in(float x, float y);
+#ifdef MATHRI_VEC128
 mathri_f32x4_in mathri_impl_atan2f_in_x4(mathri_f32x4 x, mathri_f32x4 y);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8_in mathri_impl_atan2f_in_x8(mathri_f32x8 x, mathri_f32x8 y);
 #endif
@@ -4180,7 +4867,9 @@ mathri_f32x8_in mathri_impl_atan2f_in_x8(mathri_f32x8 x, mathri_f32x8 y);
 mathri_f32x16_in mathri_impl_atan2f_in_x16(mathri_f32x16 x, mathri_f32x16 y);
 #endif
 mathri_f32_in mathri_impl_powf_in(float x, float y);
+#ifdef MATHRI_VEC128
 mathri_f32x4_in mathri_impl_powf_in_x4(mathri_f32x4 x, mathri_f32x4 y);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8_in mathri_impl_powf_in_x8(mathri_f32x8 x, mathri_f32x8 y);
 #endif
@@ -4188,7 +4877,9 @@ mathri_f32x8_in mathri_impl_powf_in_x8(mathri_f32x8 x, mathri_f32x8 y);
 mathri_f32x16_in mathri_impl_powf_in_x16(mathri_f32x16 x, mathri_f32x16 y);
 #endif
 mathri_f32_in mathri_impl_pownf_in(float x, long long n);
+#ifdef MATHRI_VEC128
 mathri_f32x4_in mathri_impl_pownf_in_x4(mathri_f32x4 x, mathri_i64x4 n);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8_in mathri_impl_pownf_in_x8(mathri_f32x8 x, mathri_i64x8 n);
 #endif
@@ -4196,7 +4887,9 @@ mathri_f32x8_in mathri_impl_pownf_in_x8(mathri_f32x8 x, mathri_i64x8 n);
 mathri_f32x16_in mathri_impl_pownf_in_x16(mathri_f32x16 x, mathri_i64x16 n);
 #endif
 mathri_f32_in mathri_impl_powrf_in(float x, float y);
+#ifdef MATHRI_VEC128
 mathri_f32x4_in mathri_impl_powrf_in_x4(mathri_f32x4 x, mathri_f32x4 y);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8_in mathri_impl_powrf_in_x8(mathri_f32x8 x, mathri_f32x8 y);
 #endif
@@ -4204,7 +4897,9 @@ mathri_f32x8_in mathri_impl_powrf_in_x8(mathri_f32x8 x, mathri_f32x8 y);
 mathri_f32x16_in mathri_impl_powrf_in_x16(mathri_f32x16 x, mathri_f32x16 y);
 #endif
 mathri_f64_in mathri_impl_pow_in(double x, double y);
+#ifdef MATHRI_VEC128
 mathri_f64x2_in mathri_impl_pow_in_x2(mathri_f64x2 x, mathri_f64x2 y);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4_in mathri_impl_pow_in_x4(mathri_f64x4 x, mathri_f64x4 y);
 #endif
@@ -4212,7 +4907,9 @@ mathri_f64x4_in mathri_impl_pow_in_x4(mathri_f64x4 x, mathri_f64x4 y);
 mathri_f64x8_in mathri_impl_pow_in_x8(mathri_f64x8 x, mathri_f64x8 y);
 #endif
 mathri_f64_in mathri_impl_pown_in(double x, long long n);
+#ifdef MATHRI_VEC128
 mathri_f64x2_in mathri_impl_pown_in_x2(mathri_f64x2 x, mathri_i64x2 n);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4_in mathri_impl_pown_in_x4(mathri_f64x4 x, mathri_i64x4 n);
 #endif
@@ -4220,7 +4917,9 @@ mathri_f64x4_in mathri_impl_pown_in_x4(mathri_f64x4 x, mathri_i64x4 n);
 mathri_f64x8_in mathri_impl_pown_in_x8(mathri_f64x8 x, mathri_i64x8 n);
 #endif
 mathri_f64_in mathri_impl_powr_in(double x, double y);
+#ifdef MATHRI_VEC128
 mathri_f64x2_in mathri_impl_powr_in_x2(mathri_f64x2 x, mathri_f64x2 y);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4_in mathri_impl_powr_in_x4(mathri_f64x4 x, mathri_f64x4 y);
 #endif
@@ -4228,7 +4927,9 @@ mathri_f64x4_in mathri_impl_powr_in_x4(mathri_f64x4 x, mathri_f64x4 y);
 mathri_f64x8_in mathri_impl_powr_in_x8(mathri_f64x8 x, mathri_f64x8 y);
 #endif
 mathri_f32_in mathri_impl_atanf_in(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4_in mathri_impl_atanf_in_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8_in mathri_impl_atanf_in_x8(mathri_f32x8 x);
 #endif
@@ -4236,7 +4937,9 @@ mathri_f32x8_in mathri_impl_atanf_in_x8(mathri_f32x8 x);
 mathri_f32x16_in mathri_impl_atanf_in_x16(mathri_f32x16 x);
 #endif
 mathri_f32_in mathri_impl_asinf_in(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4_in mathri_impl_asinf_in_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8_in mathri_impl_asinf_in_x8(mathri_f32x8 x);
 #endif
@@ -4244,7 +4947,9 @@ mathri_f32x8_in mathri_impl_asinf_in_x8(mathri_f32x8 x);
 mathri_f32x16_in mathri_impl_asinf_in_x16(mathri_f32x16 x);
 #endif
 mathri_f32_in mathri_impl_acosf_in(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4_in mathri_impl_acosf_in_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8_in mathri_impl_acosf_in_x8(mathri_f32x8 x);
 #endif
@@ -4252,7 +4957,9 @@ mathri_f32x8_in mathri_impl_acosf_in_x8(mathri_f32x8 x);
 mathri_f32x16_in mathri_impl_acosf_in_x16(mathri_f32x16 x);
 #endif
 mathri_f32_in mathri_impl_sinhf_in(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4_in mathri_impl_sinhf_in_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8_in mathri_impl_sinhf_in_x8(mathri_f32x8 x);
 #endif
@@ -4260,7 +4967,9 @@ mathri_f32x8_in mathri_impl_sinhf_in_x8(mathri_f32x8 x);
 mathri_f32x16_in mathri_impl_sinhf_in_x16(mathri_f32x16 x);
 #endif
 mathri_f32_in mathri_impl_coshf_in(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4_in mathri_impl_coshf_in_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8_in mathri_impl_coshf_in_x8(mathri_f32x8 x);
 #endif
@@ -4268,7 +4977,9 @@ mathri_f32x8_in mathri_impl_coshf_in_x8(mathri_f32x8 x);
 mathri_f32x16_in mathri_impl_coshf_in_x16(mathri_f32x16 x);
 #endif
 mathri_f32_in mathri_impl_tanhf_in(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4_in mathri_impl_tanhf_in_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8_in mathri_impl_tanhf_in_x8(mathri_f32x8 x);
 #endif
@@ -4276,7 +4987,9 @@ mathri_f32x8_in mathri_impl_tanhf_in_x8(mathri_f32x8 x);
 mathri_f32x16_in mathri_impl_tanhf_in_x16(mathri_f32x16 x);
 #endif
 mathri_f32_in mathri_impl_asinhf_in(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4_in mathri_impl_asinhf_in_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8_in mathri_impl_asinhf_in_x8(mathri_f32x8 x);
 #endif
@@ -4284,7 +4997,9 @@ mathri_f32x8_in mathri_impl_asinhf_in_x8(mathri_f32x8 x);
 mathri_f32x16_in mathri_impl_asinhf_in_x16(mathri_f32x16 x);
 #endif
 mathri_f32_in mathri_impl_acoshf_in(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4_in mathri_impl_acoshf_in_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8_in mathri_impl_acoshf_in_x8(mathri_f32x8 x);
 #endif
@@ -4292,7 +5007,9 @@ mathri_f32x8_in mathri_impl_acoshf_in_x8(mathri_f32x8 x);
 mathri_f32x16_in mathri_impl_acoshf_in_x16(mathri_f32x16 x);
 #endif
 mathri_f32_in mathri_impl_atanhf_in(float x);
+#ifdef MATHRI_VEC128
 mathri_f32x4_in mathri_impl_atanhf_in_x4(mathri_f32x4 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f32x8_in mathri_impl_atanhf_in_x8(mathri_f32x8 x);
 #endif
@@ -4300,7 +5017,9 @@ mathri_f32x8_in mathri_impl_atanhf_in_x8(mathri_f32x8 x);
 mathri_f32x16_in mathri_impl_atanhf_in_x16(mathri_f32x16 x);
 #endif
 mathri_f64_in mathri_impl_exp2_in(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2_in mathri_impl_exp2_in_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4_in mathri_impl_exp2_in_x4(mathri_f64x4 x);
 #endif
@@ -4308,7 +5027,9 @@ mathri_f64x4_in mathri_impl_exp2_in_x4(mathri_f64x4 x);
 mathri_f64x8_in mathri_impl_exp2_in_x8(mathri_f64x8 x);
 #endif
 mathri_f64_in mathri_impl_exp_in(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2_in mathri_impl_exp_in_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4_in mathri_impl_exp_in_x4(mathri_f64x4 x);
 #endif
@@ -4316,7 +5037,9 @@ mathri_f64x4_in mathri_impl_exp_in_x4(mathri_f64x4 x);
 mathri_f64x8_in mathri_impl_exp_in_x8(mathri_f64x8 x);
 #endif
 mathri_f64_in mathri_impl_log2_in(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2_in mathri_impl_log2_in_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4_in mathri_impl_log2_in_x4(mathri_f64x4 x);
 #endif
@@ -4324,7 +5047,9 @@ mathri_f64x4_in mathri_impl_log2_in_x4(mathri_f64x4 x);
 mathri_f64x8_in mathri_impl_log2_in_x8(mathri_f64x8 x);
 #endif
 mathri_f64_in mathri_impl_log_in(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2_in mathri_impl_log_in_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4_in mathri_impl_log_in_x4(mathri_f64x4 x);
 #endif
@@ -4332,7 +5057,9 @@ mathri_f64x4_in mathri_impl_log_in_x4(mathri_f64x4 x);
 mathri_f64x8_in mathri_impl_log_in_x8(mathri_f64x8 x);
 #endif
 mathri_f64_in mathri_impl_cosh_in(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2_in mathri_impl_cosh_in_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4_in mathri_impl_cosh_in_x4(mathri_f64x4 x);
 #endif
@@ -4340,7 +5067,9 @@ mathri_f64x4_in mathri_impl_cosh_in_x4(mathri_f64x4 x);
 mathri_f64x8_in mathri_impl_cosh_in_x8(mathri_f64x8 x);
 #endif
 mathri_f64_in mathri_impl_sinh_in(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2_in mathri_impl_sinh_in_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4_in mathri_impl_sinh_in_x4(mathri_f64x4 x);
 #endif
@@ -4348,7 +5077,9 @@ mathri_f64x4_in mathri_impl_sinh_in_x4(mathri_f64x4 x);
 mathri_f64x8_in mathri_impl_sinh_in_x8(mathri_f64x8 x);
 #endif
 mathri_f64_in mathri_impl_tanh_in(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2_in mathri_impl_tanh_in_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4_in mathri_impl_tanh_in_x4(mathri_f64x4 x);
 #endif
@@ -4356,7 +5087,9 @@ mathri_f64x4_in mathri_impl_tanh_in_x4(mathri_f64x4 x);
 mathri_f64x8_in mathri_impl_tanh_in_x8(mathri_f64x8 x);
 #endif
 mathri_f64_in mathri_impl_acos_in(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2_in mathri_impl_acos_in_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4_in mathri_impl_acos_in_x4(mathri_f64x4 x);
 #endif
@@ -4364,7 +5097,9 @@ mathri_f64x4_in mathri_impl_acos_in_x4(mathri_f64x4 x);
 mathri_f64x8_in mathri_impl_acos_in_x8(mathri_f64x8 x);
 #endif
 mathri_f64_in mathri_impl_atan_in(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2_in mathri_impl_atan_in_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4_in mathri_impl_atan_in_x4(mathri_f64x4 x);
 #endif
@@ -4372,7 +5107,9 @@ mathri_f64x4_in mathri_impl_atan_in_x4(mathri_f64x4 x);
 mathri_f64x8_in mathri_impl_atan_in_x8(mathri_f64x8 x);
 #endif
 mathri_f64_in mathri_impl_asin_in(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2_in mathri_impl_asin_in_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4_in mathri_impl_asin_in_x4(mathri_f64x4 x);
 #endif
@@ -4380,7 +5117,9 @@ mathri_f64x4_in mathri_impl_asin_in_x4(mathri_f64x4 x);
 mathri_f64x8_in mathri_impl_asin_in_x8(mathri_f64x8 x);
 #endif
 mathri_f64_in mathri_impl_sin_in(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2_in mathri_impl_sin_in_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4_in mathri_impl_sin_in_x4(mathri_f64x4 x);
 #endif
@@ -4388,7 +5127,9 @@ mathri_f64x4_in mathri_impl_sin_in_x4(mathri_f64x4 x);
 mathri_f64x8_in mathri_impl_sin_in_x8(mathri_f64x8 x);
 #endif
 mathri_f64_in mathri_impl_cos_in(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2_in mathri_impl_cos_in_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4_in mathri_impl_cos_in_x4(mathri_f64x4 x);
 #endif
@@ -4396,7 +5137,9 @@ mathri_f64x4_in mathri_impl_cos_in_x4(mathri_f64x4 x);
 mathri_f64x8_in mathri_impl_cos_in_x8(mathri_f64x8 x);
 #endif
 mathri_f64_in mathri_impl_tan_in(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2_in mathri_impl_tan_in_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4_in mathri_impl_tan_in_x4(mathri_f64x4 x);
 #endif
@@ -4404,7 +5147,9 @@ mathri_f64x4_in mathri_impl_tan_in_x4(mathri_f64x4 x);
 mathri_f64x8_in mathri_impl_tan_in_x8(mathri_f64x8 x);
 #endif
 mathri_f64_in mathri_impl_sinpi_in(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2_in mathri_impl_sinpi_in_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4_in mathri_impl_sinpi_in_x4(mathri_f64x4 x);
 #endif
@@ -4412,7 +5157,9 @@ mathri_f64x4_in mathri_impl_sinpi_in_x4(mathri_f64x4 x);
 mathri_f64x8_in mathri_impl_sinpi_in_x8(mathri_f64x8 x);
 #endif
 mathri_f64_in mathri_impl_cospi_in(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2_in mathri_impl_cospi_in_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4_in mathri_impl_cospi_in_x4(mathri_f64x4 x);
 #endif
@@ -4420,7 +5167,9 @@ mathri_f64x4_in mathri_impl_cospi_in_x4(mathri_f64x4 x);
 mathri_f64x8_in mathri_impl_cospi_in_x8(mathri_f64x8 x);
 #endif
 mathri_f64_in mathri_impl_tanpi_in(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2_in mathri_impl_tanpi_in_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4_in mathri_impl_tanpi_in_x4(mathri_f64x4 x);
 #endif
@@ -4428,7 +5177,9 @@ mathri_f64x4_in mathri_impl_tanpi_in_x4(mathri_f64x4 x);
 mathri_f64x8_in mathri_impl_tanpi_in_x8(mathri_f64x8 x);
 #endif
 mathri_f64_in mathri_impl_hypot_in(double x, double y);
+#ifdef MATHRI_VEC128
 mathri_f64x2_in mathri_impl_hypot_in_x2(mathri_f64x2 x, mathri_f64x2 y);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4_in mathri_impl_hypot_in_x4(mathri_f64x4 x, mathri_f64x4 y);
 #endif
@@ -4436,7 +5187,9 @@ mathri_f64x4_in mathri_impl_hypot_in_x4(mathri_f64x4 x, mathri_f64x4 y);
 mathri_f64x8_in mathri_impl_hypot_in_x8(mathri_f64x8 x, mathri_f64x8 y);
 #endif
 mathri_f64_in mathri_impl_asinh_in(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2_in mathri_impl_asinh_in_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4_in mathri_impl_asinh_in_x4(mathri_f64x4 x);
 #endif
@@ -4444,7 +5197,9 @@ mathri_f64x4_in mathri_impl_asinh_in_x4(mathri_f64x4 x);
 mathri_f64x8_in mathri_impl_asinh_in_x8(mathri_f64x8 x);
 #endif
 mathri_f64_in mathri_impl_acosh_in(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2_in mathri_impl_acosh_in_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4_in mathri_impl_acosh_in_x4(mathri_f64x4 x);
 #endif
@@ -4452,7 +5207,9 @@ mathri_f64x4_in mathri_impl_acosh_in_x4(mathri_f64x4 x);
 mathri_f64x8_in mathri_impl_acosh_in_x8(mathri_f64x8 x);
 #endif
 mathri_f64_in mathri_impl_atanh_in(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2_in mathri_impl_atanh_in_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4_in mathri_impl_atanh_in_x4(mathri_f64x4 x);
 #endif
@@ -4460,7 +5217,9 @@ mathri_f64x4_in mathri_impl_atanh_in_x4(mathri_f64x4 x);
 mathri_f64x8_in mathri_impl_atanh_in_x8(mathri_f64x8 x);
 #endif
 mathri_f64_in mathri_impl_atan2_in(double x, double y);
+#ifdef MATHRI_VEC128
 mathri_f64x2_in mathri_impl_atan2_in_x2(mathri_f64x2 x, mathri_f64x2 y);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4_in mathri_impl_atan2_in_x4(mathri_f64x4 x, mathri_f64x4 y);
 #endif
@@ -4468,7 +5227,9 @@ mathri_f64x4_in mathri_impl_atan2_in_x4(mathri_f64x4 x, mathri_f64x4 y);
 mathri_f64x8_in mathri_impl_atan2_in_x8(mathri_f64x8 x, mathri_f64x8 y);
 #endif
 mathri_f64_in mathri_impl_exp10_in(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2_in mathri_impl_exp10_in_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4_in mathri_impl_exp10_in_x4(mathri_f64x4 x);
 #endif
@@ -4476,7 +5237,9 @@ mathri_f64x4_in mathri_impl_exp10_in_x4(mathri_f64x4 x);
 mathri_f64x8_in mathri_impl_exp10_in_x8(mathri_f64x8 x);
 #endif
 mathri_f64_in mathri_impl_exp2m1_in(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2_in mathri_impl_exp2m1_in_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4_in mathri_impl_exp2m1_in_x4(mathri_f64x4 x);
 #endif
@@ -4484,7 +5247,9 @@ mathri_f64x4_in mathri_impl_exp2m1_in_x4(mathri_f64x4 x);
 mathri_f64x8_in mathri_impl_exp2m1_in_x8(mathri_f64x8 x);
 #endif
 mathri_f64_in mathri_impl_expm1_in(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2_in mathri_impl_expm1_in_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4_in mathri_impl_expm1_in_x4(mathri_f64x4 x);
 #endif
@@ -4492,7 +5257,9 @@ mathri_f64x4_in mathri_impl_expm1_in_x4(mathri_f64x4 x);
 mathri_f64x8_in mathri_impl_expm1_in_x8(mathri_f64x8 x);
 #endif
 mathri_f64_in mathri_impl_exp10m1_in(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2_in mathri_impl_exp10m1_in_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4_in mathri_impl_exp10m1_in_x4(mathri_f64x4 x);
 #endif
@@ -4500,7 +5267,9 @@ mathri_f64x4_in mathri_impl_exp10m1_in_x4(mathri_f64x4 x);
 mathri_f64x8_in mathri_impl_exp10m1_in_x8(mathri_f64x8 x);
 #endif
 mathri_f64_in mathri_impl_log10_in(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2_in mathri_impl_log10_in_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4_in mathri_impl_log10_in_x4(mathri_f64x4 x);
 #endif
@@ -4508,7 +5277,9 @@ mathri_f64x4_in mathri_impl_log10_in_x4(mathri_f64x4 x);
 mathri_f64x8_in mathri_impl_log10_in_x8(mathri_f64x8 x);
 #endif
 mathri_f64_in mathri_impl_log1p_in(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2_in mathri_impl_log1p_in_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4_in mathri_impl_log1p_in_x4(mathri_f64x4 x);
 #endif
@@ -4516,7 +5287,9 @@ mathri_f64x4_in mathri_impl_log1p_in_x4(mathri_f64x4 x);
 mathri_f64x8_in mathri_impl_log1p_in_x8(mathri_f64x8 x);
 #endif
 mathri_f64_in mathri_impl_log2p1_in(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2_in mathri_impl_log2p1_in_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4_in mathri_impl_log2p1_in_x4(mathri_f64x4 x);
 #endif
@@ -4524,7 +5297,9 @@ mathri_f64x4_in mathri_impl_log2p1_in_x4(mathri_f64x4 x);
 mathri_f64x8_in mathri_impl_log2p1_in_x8(mathri_f64x8 x);
 #endif
 mathri_f64_in mathri_impl_log10p1_in(double x);
+#ifdef MATHRI_VEC128
 mathri_f64x2_in mathri_impl_log10p1_in_x2(mathri_f64x2 x);
+#endif
 #ifdef MATHRI_VEC256
 mathri_f64x4_in mathri_impl_log10p1_in_x4(mathri_f64x4 x);
 #endif
@@ -4566,24 +5341,30 @@ extern const unsigned mathri_nexports;
 #endif
 
 #undef MATHRI_GRID32
-#undef MATHRI_DECL32_8
-#undef MATHRI_DECL32_16
+#undef MATHRI_DECL32_x4
+#undef MATHRI_DECL32_x8
+#undef MATHRI_DECL32_x16
 #undef MATHRI_DECL32
-#undef MATHRI_DECL32_2_8
-#undef MATHRI_DECL32_2_16
+#undef MATHRI_DECL32_2_x4
+#undef MATHRI_DECL32_2_x8
+#undef MATHRI_DECL32_2_x16
 #undef MATHRI_DECL32_2
-#undef MATHRI_DECL32_n_8
-#undef MATHRI_DECL32_n_16
+#undef MATHRI_DECL32_n_x4
+#undef MATHRI_DECL32_n_x8
+#undef MATHRI_DECL32_n_x16
 #undef MATHRI_DECL32_n
 #undef MATHRI_GRID64
-#undef MATHRI_DECL64_4
-#undef MATHRI_DECL64_8
+#undef MATHRI_DECL64_x2
+#undef MATHRI_DECL64_x4
+#undef MATHRI_DECL64_x8
 #undef MATHRI_DECL64
-#undef MATHRI_DECL64_2_4
-#undef MATHRI_DECL64_2_8
+#undef MATHRI_DECL64_2_x2
+#undef MATHRI_DECL64_2_x4
+#undef MATHRI_DECL64_2_x8
 #undef MATHRI_DECL64_2
-#undef MATHRI_DECL64_n_4
-#undef MATHRI_DECL64_n_8
+#undef MATHRI_DECL64_n_x2
+#undef MATHRI_DECL64_n_x4
+#undef MATHRI_DECL64_n_x8
 #undef MATHRI_DECL64_n
 
 #ifdef __cplusplus
