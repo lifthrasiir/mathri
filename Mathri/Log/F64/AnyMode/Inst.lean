@@ -1,13 +1,16 @@
 /-
-`mathri_log_p0` outside round-to-nearest (`Mathri.AltMode64`): the faithful program of every mode
-(`Mathri.Log.lnmFn`, printed as `mathri_log_p0_any`) runs on every input in the directed modes,
-the ends included, with no change of mode; round-to-nearest keeps `p0`'s program. No FMA-free
-variant: TwoProd without FMA is not exact in the directed modes.
+`mathri_log_p0`, `p1`, `p3` and `p26` outside round-to-nearest (`Mathri.AltMode64`): the faithful
+program of every mode (`Mathri.Log.lnmFn`, printed as `mathri_log_<acc>_any`) runs on every input
+in the directed modes, the ends included, with no change of mode; round-to-nearest keeps each
+name's program. No FMA-free variant: TwoProd without FMA is not exact in the directed modes.
 -/
 module
 
 public import Mathri.Log.F64.AnyMode.Fn
 public import Mathri.Log.F64.Inst
+public import Mathri.Log.F64.P1.Gen
+public import Mathri.Log.F64.P3.Gen
+public import Mathri.Log.F64.P26.Gen
 public import Mathri.Log.Promise
 public import Mathri.Log2.F64.AnyMode.Inst
 
@@ -45,5 +48,20 @@ def altLog (c : CertifiedLog) (hp : 0 ≤ c.p) (g : Fn1D)
 def p0 : AltMode64 :=
   altLog F64.Inst.p0 le_rfl (any "mathri_log_p0_any") (fun _ hm => any_spec _ hm)
     "Mathri.Log.F64.AnyMode.Inst.p0"
+
+/-- `mathri_log_p1`, `any` (as `mathri_log_p1_any`) outside round-to-nearest. -/
+def p1 : AltMode64 :=
+  altLog F64.P1.Gen.p1 (by decide) (any "mathri_log_p1_any") (fun _ hm => any_spec _ hm)
+    "Mathri.Log.F64.AnyMode.Inst.p1"
+
+/-- `mathri_log_p3`, `any` (as `mathri_log_p3_any`) outside round-to-nearest. -/
+def p3 : AltMode64 :=
+  altLog F64.P3.Gen.p3 (by decide) (any "mathri_log_p3_any") (fun _ hm => any_spec _ hm)
+    "Mathri.Log.F64.AnyMode.Inst.p3"
+
+/-- `mathri_log_p26`, `any` (as `mathri_log_p26_any`) outside round-to-nearest. -/
+def p26 : AltMode64 :=
+  altLog F64.P26.Gen.p26 (by decide) (any "mathri_log_p26_any") (fun _ hm => any_spec _ hm)
+    "Mathri.Log.F64.AnyMode.Inst.p26"
 
 end Mathri.Log.F64.AnyMode.Inst
