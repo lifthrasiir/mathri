@@ -260,7 +260,7 @@ theorem e2CoreCP_spec (m : Mode) {W : E2Words} {c1 c2 c3 c4 c5 : ℚ}
   exact ⟨hyf, e2CPTotal_real hA0 hη hP hpoly' etq ey, hexact⟩
 
 /-- A binary32 at or above `2^-26` in magnitude, less a multiple of `1/64`, small: a binary64. -/
-private theorem onGrid_red {x : Binary32} (hx : F32.Fin32 x) (hn : (2 : ℝ) ^ (-26 : ℤ) ≤ |F32.val x|)
+theorem onGrid_red {x : Binary32} (hx : F32.Fin32 x) (hn : (2 : ℝ) ^ (-26 : ℤ) ≤ |F32.val x|)
     {k : ℤ} (hk : |F32.val x - k / 64| ≤ 1 / 64) : OnGrid (F32.val x - k / 64) := by
   obtain ⟨n, hn⟩ := F32.exists_int_of_le (F32.onGrid_val hx) (-26) hn
   rw [show (-26 : ℤ) - 23 = -49 by norm_num] at hn

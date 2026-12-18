@@ -43,10 +43,9 @@ def efCPF (m : Mode) (E : EfWords) (X : List (Nat × Nat)) (x : Binary32) : Bina
     else if ux = 0xff800000#32 then ExecFloat.Binary.ofNatBits 0
     else ExecFloat.Binary.ofNatBits (0x7fc00000#32).toNat
 
-/-- The MathriIR of the program. -/
-def efCPIR (E : EfWords) (X : List (Nat × Nat)) (H : ExHash) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
-  (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word (BitVec.ofNat 32 wCPNear)))
+/-- The MathriIR of the program after `ux = bits(x)`, in the context `[ux, x]`. -/
+def efCPBodyIR (E : EfWords) (X : List (Nat × Nat)) (H : ExHash) : Exp [.u32, .f32] .f32 :=
+  .ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word (BitVec.ofNat 32 wCPNear)))
     (.rnd (.add64 (.f64 wOne64) (.ext (v# 1))))
     (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
       (.ite (.lt (v# 1) (.f32 wHiE32))
@@ -56,7 +55,11 @@ def efCPIR (E : EfWords) (X : List (Nat × Nat)) (H : ExHash) : Exp [.f32] .f32 
       (.ite (.eq (v# 0) (.word 0x7f800000#32))
         (.ofBits (.word 0x7f800000#32))
         (.ite (.eq (v# 0) (.word 0xff800000#32)) (.f32 0)
-          (.ofBits (.word 0x7fc00000#32))))))
+          (.ofBits (.word 0x7fc00000#32)))))
+
+/-- The MathriIR of the program. -/
+def efCPIR (E : EfWords) (X : List (Nat × Nat)) (H : ExHash) : Exp [.f32] .f32 :=
+  .let_ (.bits (v# 0)) (efCPBodyIR E X H)
 
 /-- The program. -/
 def efCPFn (E : EfWords) (X : List (Nat × Nat)) (H : ExHash) (name : String) : Fn1 :=
@@ -68,11 +71,20 @@ private theorem efKerIR_evalM' (m : Mode) (E : EfWords) (ux : BitVec 32) (x : Bi
   simp only [efKerIR, Exp.evalM, Env.get, e2CoreIR_evalM]
   rfl
 
+/-- The program after `ux = bits(x)` in the mode `m` is the model. -/
+theorem efCPBodyIR_evalM (m : Mode) (E : EfWords) {X : List (Nat × Nat)} {H : ExHash}
+    (hok : cpHashOK H X = true) (x : Binary32) :
+    (efCPBodyIR E X H).evalM m (fun w => ExecFloat.Binary.ofNatBits w)
+      (.cons (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) (.cons x .nil)) = efCPF m E X x := by
+  unfold efCPBodyIR efCPF
+  simp only [Exp.evalM, Env.get, decide_eq_true_eq, cpExcIR_evalM m hok, efKerIR_evalM']
+  rfl
+
 /-- **The program in the mode `m` is the model.** -/
 theorem efCPFn_runM (m : Mode) (E : EfWords) {X : List (Nat × Nat)} {H : ExHash}
     (hok : cpHashOK H X = true) (name : String) (x : Binary32) :
     (efCPFn E X H name).runM m x = efCPF m E X x := by
-  unfold efCPFn Fn1.runM efCPIR efCPF
+  unfold efCPFn Fn1.runM efCPIR efCPBodyIR efCPF
   simp only [Exp.evalM, Env.get, decide_eq_true_eq, cpExcIR_evalM m hok, efKerIR_evalM']
   rfl
 

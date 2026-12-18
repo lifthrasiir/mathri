@@ -85,6 +85,8 @@ public import Mathri.Pi.F64.IN.Inst
 public import Mathri.Sinh.F64.IN.Inst
 public import Mathri.Exp.F32.Inst
 public import Mathri.Exp.F32.CR.Gen
+public import Mathri.Exp.F32.CR.GenFma
+public import Mathri.Exp.F32.CR.NoFma
 public import Mathri.Exp.F32.P0.Gen
 public import Mathri.Exp.F32.P6.Gen
 public import Mathri.Exp.F32.P16.Gen
@@ -93,6 +95,8 @@ public import Mathri.Exp.F32.P6.NoFma
 public import Mathri.Exp.F32.P16.NoFma
 public import Mathri.Exp2.F32.Inst
 public import Mathri.Exp2.F32.CR.Gen
+public import Mathri.Exp2.F32.CR.GenFma
+public import Mathri.Exp2.F32.CR.NoFma
 public import Mathri.Exp2.F32.P0.Gen
 public import Mathri.Exp2.F32.P6.Gen
 public import Mathri.Exp2.F32.P16.Gen
@@ -248,8 +252,9 @@ public import Mathri.Tan.F64.IN.Gen
 public import Mathri.Hypot.F64.P45.Gen
 public import Mathri.Hypot.F64.P49.Gen
 public import Mathri.Exp10.Promise
-public import Mathri.Exp10.F32.P0.Gen
 public import Mathri.Exp10.F32.CR.Gen
+public import Mathri.Exp10.F32.CR.GenFma
+public import Mathri.Exp10.F32.CR.NoFma
 public import Mathri.Exp10.F64.P0.Gen
 public import Mathri.Exp10.F64.CR.Gen
 public import Mathri.Exp10.F64.IN.Gen
@@ -483,26 +488,28 @@ def exp2f : Fam where
   F := Exp2.exp2f
   ladder := [prog Exp2.ofExp2f Exp2.F32.P16.Gen.p16, prog Exp2.ofExp2f Exp2.F32.P6.Gen.p6,
     prog Exp2.ofExp2f Exp2.F32.Inst.p1, prog Exp2.ofExp2f Exp2.F32.P0.Gen.certified,
-    prog Exp2.ofExp2fCR Exp2.F32.CR.Gen.cr]
+    prog Exp2.ofExp2fCR Exp2.F32.CR.GenFma.cr]
   ladderNoFma := [prog Exp2.ofExp2f Exp2.F32.P16.NoFma.certified,
     rungAt (.p 6) (prog Exp2.ofExp2f Exp2.F32.P0.NoFma.certified)
       (prog Exp2.ofExp2f Exp2.F32.P6.NoFma.certified),
-    prog Exp2.ofExp2f Exp2.F32.P0.NoFma.certified, prog Exp2.ofExp2fCR Exp2.F32.CR.Gen.cr]
+    prog Exp2.ofExp2f Exp2.F32.P0.NoFma.certified, prog Exp2.ofExp2fCR Exp2.F32.CR.NoFma.cr]
 
 def expf : Fam where
   F := Exp.expf
   ladder := [prog Exp.ofExpf Exp.F32.P16.Gen.p16, prog Exp.ofExpf Exp.F32.P6.Gen.p6,
     prog Exp.ofExpf Exp.F32.Inst.p1, prog Exp.ofExpf Exp.F32.P0.Gen.certified,
-    prog Exp.ofExpfCR Exp.F32.CR.Gen.cr]
+    prog Exp.ofExpfCR Exp.F32.CR.GenFma.cr]
   ladderNoFma := [prog Exp.ofExpf Exp.F32.P16.NoFma.certified,
     rungAt (.p 6) (prog Exp.ofExpf Exp.F32.P0.NoFma.certified)
       (prog Exp.ofExpf Exp.F32.P6.NoFma.certified),
-    prog Exp.ofExpf Exp.F32.P0.NoFma.certified, prog Exp.ofExpfCR Exp.F32.CR.Gen.cr]
+    prog Exp.ofExpf Exp.F32.P0.NoFma.certified, prog Exp.ofExpfCR Exp.F32.CR.NoFma.cr]
 
+/-- `cr` (with its fast path) is faster than the `p0` programs (`Mathri.Exp10.F32.P0.Gen`) in every
+mode, with FMA and without, so they serve no name. -/
 def exp10f : Fam where
   F := Exp10.exp10f
-  ladder := [prog Exp10.ofExp10f Exp10.F32.P0.Gen.certified, prog Exp10.ofExp10fCR Exp10.F32.CR.Gen.cr]
-  ladderNoFma := [prog Exp10.ofExp10f Exp10.F32.P0.Gen.noFma, prog Exp10.ofExp10fCR Exp10.F32.CR.Gen.cr]
+  ladder := [prog Exp10.ofExp10fCR Exp10.F32.CR.GenFma.cr]
+  ladderNoFma := [prog Exp10.ofExp10fCR Exp10.F32.CR.NoFma.cr]
 
 /-- `p0` and `cr` use no FMA: the same programs serve both kinds of target. -/
 def exp2m1f : Fam where
@@ -1339,12 +1346,12 @@ theorem acosf_p0_nf_any (m : IR.Mode) :
 /-- The correctly rounded binary32 programs that round in every mode themselves
 (`Mathri.CRMode32`): printed without the rounding-mode guard and without a cold path. -/
 def crModes32 : List CRMode32 :=
-  [⟨Exp2.exp2f, .mk fun x => 2 ^ x, fun _ => True, Exp2.ofExp2fCR Exp2.F32.CR.Gen.cr, rfl,
-     fun {m} _ x hx _ _ => by rw [Erased.out_mk]; exact (Exp2.F32.CR.Gen.spec m).1 x hx,
-     "Mathri.Exp2.F32.CR.Gen.spec"⟩,
-   ⟨Exp.expf, .mk Real.exp, fun _ => True, Exp.ofExpfCR Exp.F32.CR.Gen.cr, rfl,
-     fun {m} _ x hx _ _ => by rw [Erased.out_mk]; exact (Exp.F32.CR.Gen.spec m).1 x hx,
-     "Mathri.Exp.F32.CR.Gen.spec"⟩,
+  [⟨Exp2.exp2f, .mk fun x => 2 ^ x, fun _ => True, Exp2.ofExp2fCR Exp2.F32.CR.GenFma.cr, rfl,
+     fun {m} _ x hx _ _ => by rw [Erased.out_mk]; exact (Exp2.F32.CR.GenFma.spec m).1 x hx,
+     "Mathri.Exp2.F32.CR.GenFma.spec"⟩,
+   ⟨Exp.expf, .mk Real.exp, fun _ => True, Exp.ofExpfCR Exp.F32.CR.GenFma.cr, rfl,
+     fun {m} _ x hx _ _ => by rw [Erased.out_mk]; exact (Exp.F32.CR.GenFma.spec m).1 x hx,
+     "Mathri.Exp.F32.CR.GenFma.spec"⟩,
    ⟨Log2.log2f, .mk fun x => Real.logb 2 x, fun x => 0 < x, Log2.ofLog2fCR Log2.F32.CR.CellPoly.Gen.cr,
      rfl, fun {m} _ x hx hd _ => by
        rw [Erased.out_mk]; exact (Log2.F32.CR.CellPoly.Gen.spec m).1 x hx hd,
@@ -1432,9 +1439,9 @@ def crModes32 : List CRMode32 :=
        exact (Asinh.F32.CR.CellPoly.Inst.atanhf_spec m).1 x hx hd
          fun e => h0 (by rw [e, Real.artanh_zero]),
      "Mathri.Asinh.F32.CR.CellPoly.Inst.atanhf_spec"⟩,
-   ⟨Exp10.exp10f, .mk fun x => (10 : ℝ) ^ x, fun _ => True, Exp10.ofExp10fCR Exp10.F32.CR.Gen.cr, rfl,
-     fun {m} _ x hx _ _ => by rw [Erased.out_mk]; exact (Exp10.F32.CR.Gen.spec m).1 x hx,
-     "Mathri.Exp10.F32.CR.Gen.spec"⟩,
+   ⟨Exp10.exp10f, .mk fun x => (10 : ℝ) ^ x, fun _ => True, Exp10.ofExp10fCR Exp10.F32.CR.GenFma.cr,
+     rfl, fun {m} _ x hx _ _ => by rw [Erased.out_mk]; exact (Exp10.F32.CR.GenFma.spec m).1 x hx,
+     "Mathri.Exp10.F32.CR.GenFma.spec"⟩,
    ⟨Exp2m1.exp2m1f, .mk fun x => (2 : ℝ) ^ x - 1, fun _ => True,
      Exp2m1.ofExp2m1fCR Exp2m1.F32.CR.Gen.cr, rfl, fun {m} _ x hx _ h0 => by
        rw [Erased.out_mk] at h0 ⊢
@@ -1470,6 +1477,19 @@ def crModes32 : List CRMode32 :=
        exact (Log10p1.F32.CR.Gen.log10p1f_spec m).1 x hx hd
          fun e => h0 (by rw [e, Log10p1.l10p1, add_zero, Real.logb_one]),
      "Mathri.Log10p1.F32.CR.Gen.log10p1f_spec"⟩]
+
+/-- The FMA-free variants of entries of `crModes32` (their programs in `ladderNoFma`, under the same
+name) that round in every mode themselves (`Mathri.CRMode32`): printed without the guard as well. -/
+def crModes32NoFma : List CRMode32 :=
+  [⟨Exp2.exp2f, .mk fun x => 2 ^ x, fun _ => True, Exp2.ofExp2fCR Exp2.F32.CR.NoFma.cr, rfl,
+     fun {m} _ x hx _ _ => by rw [Erased.out_mk]; exact (Exp2.F32.CR.NoFma.spec m).1 x hx,
+     "Mathri.Exp2.F32.CR.NoFma.spec"⟩,
+   ⟨Exp.expf, .mk Real.exp, fun _ => True, Exp.ofExpfCR Exp.F32.CR.NoFma.cr, rfl,
+     fun {m} _ x hx _ _ => by rw [Erased.out_mk]; exact (Exp.F32.CR.NoFma.spec m).1 x hx,
+     "Mathri.Exp.F32.CR.NoFma.spec"⟩,
+   ⟨Exp10.exp10f, .mk fun x => (10 : ℝ) ^ x, fun _ => True, Exp10.ofExp10fCR Exp10.F32.CR.NoFma.cr,
+     rfl, fun {m} _ x hx _ _ => by rw [Erased.out_mk]; exact (Exp10.F32.CR.NoFma.spec m).1 x hx,
+     "Mathri.Exp10.F32.CR.NoFma.spec"⟩]
 
 /-- The SPMD versions' programs (`Rung.spmd`) of entries of `crModes32` that round in every
 mode themselves (`Mathri.CRMode32`, with the SPMD program as `impl`): the SPMD versions are printed
@@ -1536,7 +1556,6 @@ def anyModes32 : List AnyMode32 :=
      "Mathri.Asinh.F32.P0.Inst.acoshf_p0_any",
    Asinh.anyAtanhf Asinh.F32.P0.Inst.atanhf_p0 Asinh.F32.P0.Inst.atanhf_p0_any
      "Mathri.Asinh.F32.P0.Inst.atanhf_p0_any",
-   Exp10.anyExp10f Exp10.F32.P0.Gen.certified Exp10.F32.P0.Gen.any "Mathri.Exp10.F32.P0.Gen.any",
    Exp2m1.anyExp2m1f Exp2m1.F32.P0.Gen.certified Exp2m1.F32.P0.Gen.any
      "Mathri.Exp2m1.F32.P0.Gen.any",
    Expm1.anyExpm1f Expm1.F32.P0.Gen.certified Expm1.F32.P0.Gen.any "Mathri.Expm1.F32.P0.Gen.any",
@@ -1589,8 +1608,6 @@ def anyModes32NoFma : List AnyMode32 :=
      "Mathri.Asinh.F32.P0.Inst.acoshf_p0NoFma_any",
    Asinh.anyAtanhf Asinh.F32.P0.Inst.atanhf_p0NoFma Asinh.F32.P0.Inst.atanhf_p0NoFma_any
      "Mathri.Asinh.F32.P0.Inst.atanhf_p0NoFma_any",
-   Exp10.anyExp10f Exp10.F32.P0.Gen.noFma Exp10.F32.P0.Gen.noFma_any
-     "Mathri.Exp10.F32.P0.Gen.noFma_any",
    Expm1.anyExpm1f Expm1.F32.P0.Gen.noFma Expm1.F32.P0.Gen.noFma_any
      "Mathri.Expm1.F32.P0.Gen.noFma_any",
    Log10.anyLog10f Log10.F32.P0.Gen.noFma Log10.F32.P0.Gen.noFma_any

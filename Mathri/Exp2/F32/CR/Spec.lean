@@ -149,26 +149,57 @@ private theorem cell_of_lookup {near : List (ℕ × ℕ)} (hax : Mathri.TMD.Exp2
   rw [hl] at h
   exact h
 
-/-- **The kernel path**: for `2^-26 ≤ |x|` and `-150 ≤ x < 128`, the exceptions around the
-rounded kernel give the rounding of `2^x` in `m`. -/
-theorem e2CP_main {W : E2Words} {c1 c2 c3 c4 c5 : ℚ} {E near : List (ℕ × ℕ)}
-    {hard : List (ℕ × List ℕ)}
-    (h : CPOK W c1 c2 c3 c4 c5 E near hard) (hax : Mathri.TMD.Exp2fCell near) (m : Mode)
+/-- What the kernel path needs of a kernel `K` (`e2KerM`, or one with FMA) beside the checks of
+`CPOK` that do not run the kernel: the bound of `Mathri.Exp2.e2CPKer_spec`, and its results at the
+hard inputs of `CPOK` (`hard`, with `K`'s words). -/
+structure E2CPKerOK (K : Mode → Binary32 → Binary64) (W : E2Words) (c1 c2 c3 c4 c5 : ℚ)
+    (near : List (ℕ × ℕ)) (hard : List (ℕ × List ℕ)) : Prop where
+  ker : ∀ (m : Mode) (x : Binary32), F32.Fin32 x → -150 ≤ F32.val x → F32.val x < 128 →
+    (2 : ℝ) ^ (-26 : ℤ) ≤ |F32.val x| →
+    ∃ k : ℤ, (k = ⌊64 * F32.val x⌋ ∨ k = ⌈64 * F32.val x⌉) ∧
+      |F32.val x - k / 64| ≤ 1 / 64 ∧ Fin64 (K m x) ∧
+      |val (K m x) - e2CPQ W c1 c2 c3 c4 c5 k (F32.val x - k / 64)| ≤
+        1 / 2 ^ 51 * e2CPQ W c1 c2 c3 c4 c5 k (F32.val x - k / 64) ∧
+      (F32.val x = k / 64 → val (K m x) = e2CPQ W c1 c2 c3 c4 c5 k 0)
+  hardOK : cpHardOK near hard = true
+  hardEval : ∀ m : Mode, (hard.all fun p =>
+    decide (K m (ExecFloat.Binary.ofNatBits p.1) = f64w (p.2.getD (modeIx m) 0))) = true
+
+/-- The kernel `e2KerM` of `CPOK`. -/
+theorem CPOK.kerOK {W : E2Words} {c1 c2 c3 c4 c5 : ℚ} {E near : List (ℕ × ℕ)}
+    {hard : List (ℕ × List ℕ)} (h : CPOK W c1 c2 c3 c4 c5 E near hard) :
+    E2CPKerOK (fun m => e2KerM m W) W c1 c2 c3 c4 c5 near hard where
+  ker m _ hx hlo hhi hn := by
+    obtain ⟨k, -, -, h1, h2, h3, h4, h5⟩ := e2CPKer_spec m h.inst hx hlo hhi hn
+    exact ⟨k, h1, h2, h3, h4, h5⟩
+  hardOK := h.hardOK
+  hardEval := h.hardEval
+
+/-- **The kernel path** for a kernel `K`: for `2^-26 ≤ |x|` and `-150 ≤ x < 128`, the exceptions
+around the rounded kernel give the rounding of `2^x` in `m`. The hard inputs of `K` are those of
+`CPOK`, with `K`'s results. -/
+theorem e2K_main {W : E2Words} {c1 c2 c3 c4 c5 : ℚ} {E near : List (ℕ × ℕ)}
+    {hard0 hard : List (ℕ × List ℕ)} {K : Mode → Binary32 → Binary64}
+    (h : CPOK W c1 c2 c3 c4 c5 E near hard0) (hK : E2CPKerOK K W c1 c2 c3 c4 c5 near hard)
+    (hhard : hard.map Prod.fst = hard0.map Prod.fst)
+    (hax : Mathri.TMD.Exp2fCell near) (m : Mode)
     {x : Binary32} (hx : F32.Fin32 x) (hlo : -150 ≤ F32.val x) (hhi : F32.val x < 128)
     (hn : 1 / 2 ^ 26 ≤ |F32.val x|) :
     F32.IsRound m ((2 : ℝ) ^ F32.val x)
-      (cpExc m E (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) (rndM m (e2KerM m W x))) := by
+      (cpExc m E (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) (rndM m (K m x))) := by
+  have hnear := h.nearOK
+  rw [← hhard] at hnear
   have hX0 := Mathri.Real.two_rpow_pos (F32.val x)
   have hlo' : (∀ k : ℤ, F32.val x ≠ k) → -150 < F32.val x := fun hni =>
     lt_of_le_of_ne hlo (fun e => hni (-150) (by rw [← e]; norm_num))
   have hw : ExecFloat.Binary.toNatBits x < 2 ^ 32 := (ExecFloat.Binary.toModel x).toNatBits_lt_two_pow
-  rcases cpExc_cases m E (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) (rndM m (e2KerM m W x))
+  rcases cpExc_cases m E (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) (rndM m (K m x))
     with ⟨hk, hnone⟩ | ⟨p, hpE, hpu, hres⟩
   · rw [hk]
     have hn' : (2 : ℝ) ^ (-26 : ℤ) ≤ |F32.val x| := by
       rw [show (2 : ℝ) ^ (-26 : ℤ) = 1 / 2 ^ 26 by norm_num]; exact hn
-    obtain ⟨k, -, -, hkfc, hkX, hyf, hyQ, hyex⟩ := e2CPKer_spec m h.inst hx hlo hhi hn'
-    set y := e2KerM m W x
+    obtain ⟨k, hkfc, hkX, hyf, hyQ, hyex⟩ := hK.ker m x hx hlo hhi hn'
+    set y := K m x
     have hyX := err_total hX0 (e2CPQ_acc h.inst h.poly hkX) hyQ
     have hmax : val y ≤ F32.maxR := by
       have h45 : |val y - (2 : ℝ) ^ F32.val x| ≤ 1 / 2 ^ 45 * (2 : ℝ) ^ F32.val x :=
@@ -213,12 +244,12 @@ theorem e2CP_main {W : E2Words} {c1 c2 c3 c4 c5 : ℚ} {E near : List (ℕ × �
         by_cases hh : (hard.map Prod.fst).contains (ExecFloat.Binary.toNatBits x) = true
         · -- a hard input: its kernel result, evaluated in each mode, lies in the cell
           obtain ⟨ys, hp⟩ : ∃ ys, (ExecFloat.Binary.toNatBits x, ys) ∈ hard := by simpa using hh
-          have hH := h.hardOK
+          have hH := hK.hardOK
           unfold cpHardOK at hH
           rw [Bool.and_eq_true] at hH
           have hys := List.all_eq_true.1 hH.2 _ hp
           simp only [hl] at hys
-          have hev := List.all_eq_true.1 (h.hardEval m) _ hp
+          have hev := List.all_eq_true.1 (hK.hardEval m) _ hp
           simp only [decide_eq_true_eq, ExecFloat.Binary.ofNatBits_toNatBits] at hev
           have hc := List.all_eq_true.1 hys m (mem_allModes m)
           rw [← hev] at hc
@@ -231,7 +262,7 @@ theorem e2CP_main {W : E2Words} {c1 c2 c3 c4 c5 : ℚ} {E near : List (ℕ × �
             intro hc
             obtain ⟨b, hb⟩ : ∃ b, (ExecFloat.Binary.toNatBits x, b) ∈ E := by simpa using hc
             exact hnone _ hb rfl
-          have hc := cpNearOK_spec h.nearOK (mem_of_lookup hl) hskip hkfc hyQ
+          have hc := cpNearOK_spec hnear (mem_of_lookup hl) hskip hkfc hyQ
           exact isRound_of_cell m hyf hmax hc.1 hc.2 hv1 hv2
   · -- an exception: its binary64 lies in the cell of `2^x`
     rw [hres]
@@ -253,6 +284,16 @@ theorem e2CP_main {W : E2Words} {c1 c2 c3 c4 c5 : ℚ} {E near : List (ℕ × �
       obtain ⟨zf, z1, z2, zmax⟩ := cpInCell_spec hpc
       obtain ⟨hv1, hv2⟩ := cell_of_lookup hax hx (hlo' hni) hhi hn hni hl
       exact isRound_of_cell m zf zmax z1 z2 hv1 hv2
+
+/-- **The kernel path** of `mathri_exp2f_cr`. -/
+theorem e2CP_main {W : E2Words} {c1 c2 c3 c4 c5 : ℚ} {E near : List (ℕ × ℕ)}
+    {hard : List (ℕ × List ℕ)}
+    (h : CPOK W c1 c2 c3 c4 c5 E near hard) (hax : Mathri.TMD.Exp2fCell near) (m : Mode)
+    {x : Binary32} (hx : F32.Fin32 x) (hlo : -150 ≤ F32.val x) (hhi : F32.val x < 128)
+    (hn : 1 / 2 ^ 26 ≤ |F32.val x|) :
+    F32.IsRound m ((2 : ℝ) ^ F32.val x)
+      (cpExc m E (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) (rndM m (e2KerM m W x))) :=
+  e2K_main h h.kerOK rfl hax m hx hlo hhi hn
 
 /-! ## The shell -/
 

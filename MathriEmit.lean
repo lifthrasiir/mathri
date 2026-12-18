@@ -127,6 +127,9 @@ structure Prog where
   /-- The same for the SPMD versions' program when it is not the scalar one
   (`Mathri.Registry.crModes32Spmd`): they are printed without the guard as well. -/
   vcrMode : Option String := none
+  /-- The same for the FMA-free program `nf` (`Mathri.Registry.crModes32NoFma`): it is printed
+  without the guard as well, its SPMD versions with it. -/
+  nfCrMode : Option String := none
 
 def lanesOf (is64 : Bool) : List Nat := if is64 then Vec.lanes64 else Vec.lanes32
 
@@ -429,9 +432,16 @@ versions' program and the theorem for the directed modes. -/
 def crSpmdRefs : List (String × String × String) :=
   Registry.crModes32Spmd.map fun c => (c.F.progs.name c.impl.fn, c.impl.theorem_, c.theorem_)
 
+/-- The entries of `Mathri.Registry.crModes32NoFma`: the FMA-free program's name, its own theorem
+and the theorem for the directed modes. -/
+def crNfRefs : List (String × String × String) :=
+  Registry.crModes32NoFma.map fun c => (c.F.progs.name c.impl.fn, c.impl.theorem_, c.theorem_)
+
 /-- `p` without the rounding-mode guard when an entry of `Mathri.Registry.crModes32` proves that the
 correctly rounded program rounds in every mode itself: the scalar program, and the SPMD versions
-when they run the same program or one that an entry of `crModes32Spmd` proves the same of. -/
+when they run the same program or one that an entry of `crModes32Spmd` proves the same of. An
+FMA-free variant needs an entry of `crModes32NoFma` as well, and is then printed without the guard
+too (its SPMD versions as well when they run the same program). -/
 def withCR (p : Prog) : Except String Prog := do
   let some (_, implThm, t) := crRefs.find? (·.1 == p.name) | return p
   if p.is64 || p.sig != .one || p.ival || p.acc != .cr || p.work then
@@ -439,7 +449,16 @@ def withCR (p : Prog) : Except String Prog := do
       binary32 program of one argument"
   if p.dir.isSome then throw s!"{p.name}: in Registry.crModes32 and with directed modes from an \
       interval version"
-  if p.nf.isSome then throw s!"{p.name}: rounding in every mode with an FMA-free variant"
+  let (nf, nfCrMode) ← match p.nf, crNfRefs.find? (·.1 == p.name) with
+    | none, none => pure (none, none)
+    | some (c, v, nt), some (_, nThm, t') =>
+      if nThm != nt then
+        throw s!"{p.name}: the FMA-free program proved in every mode is not the one printed"
+      let v' := if p.nvtheorem.isNone then fun L => anyCode p.name (v L) else v
+      pure (some (anyCode p.name c, v', nt), some t')
+    | some _, none => throw s!"{p.name}: rounding in every mode with an FMA-free variant not in \
+      Registry.crModes32NoFma"
+    | none, some _ => throw s!"{p.name}: in Registry.crModes32NoFma without an FMA-free variant"
   if implThm != p.theorem_ then
     throw s!"{p.name}: the program proved in every mode is not the one printed"
   let (vcode, vcrMode) ← match p.vtheorem, crSpmdRefs.find? (·.1 == p.name) with
@@ -450,7 +469,8 @@ def withCR (p : Prog) : Except String Prog := do
       if vThm != vt then
         throw s!"{p.name}: the SPMD program proved in every mode is not the one printed"
       pure (fun L => anyCode p.name (p.vcode L), some t')
-  return { p with code := anyCode p.name p.code, vcode, crMode := some t, vcrMode }
+  return { p with
+    code := anyCode p.name p.code, vcode, crMode := some t, vcrMode, nf, nfCrMode }
 
 /-- An entry of `Mathri.Registry.anyModes32` or `anyModes32Of2` (`two`): the program's name, its
 own theorem and the theorem for every mode. -/
@@ -1193,6 +1213,10 @@ def main (args : List String) : IO UInt32 := do
   for (n, _, _) in crSpmdRefs do
     if !progs.any (fun q => q.vcrMode.isSome && q.name == n) then
       IO.eprintln s!"Registry.crModes32Spmd: {n} reaches no program"; return 1
+  -- every entry of `crModes32NoFma` reaches the FMA-free variant of a program
+  for (n, _, _) in crNfRefs do
+    if !progs.any (fun q => q.nfCrMode.isSome && q.name == n) then
+      IO.eprintln s!"Registry.crModes32NoFma: {n} reaches no program"; return 1
   -- every entry of `crModes32` reaches a program
   for (n, _, _) in crRefs do
     if !progs.any (fun q => q.crMode.isSome && q.name == n) then
@@ -1285,7 +1309,10 @@ def main (args : List String) : IO UInt32 := do
        | some (g, t) => s!"\n   In the directed rounding modes: the end of {g} the mode selects, Lean: {t}"
        | none => "") ++
       (match p.crMode with
-       | some t => s!"\n   In the directed rounding modes: correctly rounded in that mode, by the same program without the rounding-mode guard, Lean: {t}"
+       | some t => s!"\n   In the directed rounding modes: correctly rounded in that mode, by the same program without the rounding-mode guard{if p.nfCrMode.isSome then " (with hardware FMA)" else ""}, Lean: {t}"
+       | none => "") ++
+      (match p.nfCrMode with
+       | some t => s!"\n   Without hardware FMA, in the directed rounding modes: correctly rounded in that mode, by the same program without the rounding-mode guard, Lean: {t}"
        | none => "") ++
       (match p.anyMode with
        | some t => s!"\n   In every rounding mode, without the rounding-mode guard{if p.nf.isSome && p.nfAnyMode.isNone then " (with hardware FMA; the FMA-free program keeps it)" else ""}, Lean: {t}"

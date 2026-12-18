@@ -535,8 +535,12 @@ public import Mathri.Cos.Spec
 public import Mathri.Emit.C
 public import Mathri.Emit.CVec
 public import Mathri.Exp.F32.CR.Err
+public import Mathri.Exp.F32.CR.FastFn
+public import Mathri.Exp.F32.CR.FastSpec
 public import Mathri.Exp.F32.CR.Fn
 public import Mathri.Exp.F32.CR.Gen
+public import Mathri.Exp.F32.CR.GenFma
+public import Mathri.Exp.F32.CR.NoFma
 public import Mathri.Exp.F32.CR.Poly
 public import Mathri.Exp.F32.CR.Spec
 public import Mathri.Exp.F32.CR.TMD
@@ -607,8 +611,12 @@ public import Mathri.Exp.F64.Red
 public import Mathri.Exp.F64.Spec
 public import Mathri.Exp.Promise
 public import Mathri.Exp.Spec
+public import Mathri.Exp10.F32.CR.FastFn
+public import Mathri.Exp10.F32.CR.FastSpec
 public import Mathri.Exp10.F32.CR.Fn
 public import Mathri.Exp10.F32.CR.Gen
+public import Mathri.Exp10.F32.CR.GenFma
+public import Mathri.Exp10.F32.CR.NoFma
 public import Mathri.Exp10.F32.CR.Spec
 public import Mathri.Exp10.F32.CR.TMD
 public import Mathri.Exp10.F32.CR.Tiny
@@ -902,6 +910,11 @@ public import Mathri.Exp10m1.Horner
 public import Mathri.Exp10m1.Promise
 public import Mathri.Exp10m1.Real
 public import Mathri.Exp10m1.Spec
+public import Mathri.Exp2.F32.CR.CoreFma
+public import Mathri.Exp2.F32.CR.FastFn
+public import Mathri.Exp2.F32.CR.FastSpec
+public import Mathri.Exp2.F32.CR.GenFma
+public import Mathri.Exp2.F32.CR.NoFma
 public import Mathri.F32.Bits
 public import Mathri.F32.Cell
 public import Mathri.F32.CellNeg

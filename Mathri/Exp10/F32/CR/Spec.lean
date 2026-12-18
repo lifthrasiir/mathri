@@ -254,17 +254,33 @@ private theorem exact_isRound (m : Mode) {exact : List (ℕ × ℕ × ℕ)} (hok
   calc (10 : ℝ) ^ t.1 ≤ 10 ^ 10 := pow_le_pow_right₀ (by norm_num) h10
     _ ≤ _ := by norm_num
 
-/-- **The kernel path**: for `2^-27 ≤ |x|` between the thresholds, the exceptions around the
-rounded kernel give the rounding of `10^x` in `m`. -/
-theorem e10CP_main {E : EfWords} {c1 c2 c3 c4 c5 : ℚ} {n0 : ℕ} {il : ℚ} {X near : List (ℕ × ℕ)}
+/-- What the kernel path needs of a kernel `K` (`efKerM`, or one with FMA), beside the axiom: its
+accuracy, and the checks of `E10CPOK` with `K`'s results at the hard inputs. -/
+structure E10CPKerOK (K : Mode → Binary32 → Binary64) (X near : List (ℕ × ℕ))
+    (exact : List (ℕ × ℕ × ℕ)) (hard : List (ℕ × List ℕ)) : Prop where
+  ker : ∀ (m : Mode) (x : Binary32), F32.Fin32 x →
+    -150 < F32.val x * (Real.log 10 / Real.log 2) →
+    F32.val x * (Real.log 10 / Real.log 2) < 129 →
+    Fin64 (K m x) ∧ |val (K m x) - (10 : ℝ) ^ F32.val x| ≤ 6 / 2 ^ 52 * (10 : ℝ) ^ F32.val x
+  cover : efCPCover near X hard = true
+  excOK : e10CPExcOK X near exact = true
+  exactOK : e10ExactOK exact = true
+  exactCover : e10ExactCover X = true
+  hardOK : efCPHardOK near hard = true
+  hardEval : ∀ m : Mode, (hard.all fun p =>
+    decide (K m (ExecFloat.Binary.ofNatBits p.1) = f64w (p.2.getD (modeIx m) 0))) = true
+
+/-- **The kernel path** for a kernel `K`: for `2^-27 ≤ |x|` between the thresholds, the exceptions
+around the rounded kernel give the rounding of `10^x` in `m`. -/
+theorem e10K_main {K : Mode → Binary32 → Binary64} {X near : List (ℕ × ℕ)}
     {exact : List (ℕ × ℕ × ℕ)} {hard : List (ℕ × List ℕ)}
-    (h : E10CPOK E c1 c2 c3 c4 c5 n0 il X near exact hard) (hax : Mathri.TMD.Exp10fCell near)
+    (h : E10CPKerOK K X near exact hard) (hax : Mathri.TMD.Exp10fCell near)
     (m : Mode) {x : Binary32} (hx : F32.Fin32 x)
     (hlo : F32.val (ExecFloat.Binary.ofNatBits wLoT32 : Binary32) ≤ F32.val x)
     (hhi : F32.val x < F32.val (ExecFloat.Binary.ofNatBits wHiT32 : Binary32))
     (hn : 1 / 2 ^ 27 ≤ |F32.val x|) :
     F32.IsRound m ((10 : ℝ) ^ F32.val x)
-      (cpExc m X (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) (rndM m (efKerM m E x))) := by
+      (cpExc m X (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) (rndM m (K m x))) := by
   have hB0 := exp10_pos (F32.val x)
   have hlo1 := e10_lo' hlo
   have hhi1 := e10_hi hx hhi
@@ -276,7 +292,7 @@ theorem e10CP_main {E : EfWords} {c1 c2 c3 c4 c5 : ℚ} {n0 : ℕ} {il : ℚ} {X
   have hhi2 : F32.val x * Real.log 10 < 128 * Real.log 2 :=
     mul_log10_lt_iff.2 (by linarith)
   have hw : ExecFloat.Binary.toNatBits x < 2 ^ 32 := (ExecFloat.Binary.toModel x).toNatBits_lt_two_pow
-  rcases cpExc_cases m X (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) (rndM m (efKerM m E x))
+  rcases cpExc_cases m X (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) (rndM m (K m x))
     with ⟨hk, hnone⟩ | ⟨p, hpE, hpu, hres⟩
   · rw [hk]
     have hex : Mathri.TMD.exp10fExact.contains (ExecFloat.Binary.toNatBits x) = false := by
@@ -285,8 +301,8 @@ theorem e10CP_main {E : EfWords} {c1 c2 c3 c4 c5 : ℚ} {n0 : ℕ} {il : ℚ} {X
       have := List.all_eq_true.1 h.exactCover _ (List.elem_iff.1 hc)
       obtain ⟨b, hb⟩ : ∃ b, (ExecFloat.Binary.toNatBits x, b) ∈ X := by simpa using this
       exact hnone _ hb rfl
-    obtain ⟨hyf, hyX⟩ := e10CPKer_exp m h.inst h.red h.poly hx hlo1 (by linarith only [hhi1])
-    set y := efKerM m E x
+    obtain ⟨hyf, hyX⟩ := h.ker m x hx hlo1 (by linarith only [hhi1])
+    set y := K m x
     have hmax : val y ≤ F32.maxR := by
       have h45 : |val y - (2 : ℝ) ^ (F32.val x * (Real.log 10 / Real.log 2))| ≤
           1 / 2 ^ 45 * (2 : ℝ) ^ (F32.val x * (Real.log 10 / Real.log 2)) := by
@@ -365,6 +381,31 @@ theorem e10CP_main {E : EfWords} {c1 c2 c3 c4 c5 : ℚ} {n0 : ℕ} {il : ℚ} {X
       rw [hl] at hc
       obtain ⟨hv1, hv2⟩ := hc
       exact isRound_of_cell m zf zmax z1 z2 hv1 hv2
+
+/-- The checks of `E10CPOK` for its kernel `efKerM`. -/
+theorem E10CPOK.kerOK {E : EfWords} {c1 c2 c3 c4 c5 : ℚ} {n0 : ℕ} {il : ℚ}
+    {X near : List (ℕ × ℕ)} {exact : List (ℕ × ℕ × ℕ)} {hard : List (ℕ × List ℕ)}
+    (h : E10CPOK E c1 c2 c3 c4 c5 n0 il X near exact hard) :
+    E10CPKerOK (fun m => efKerM m E) X near exact hard where
+  ker m _ hx hlo hhi := e10CPKer_exp m h.inst h.red h.poly hx hlo hhi
+  cover := h.cover
+  excOK := h.excOK
+  exactOK := h.exactOK
+  exactCover := h.exactCover
+  hardOK := h.hardOK
+  hardEval := h.hardEval
+
+/-- **The kernel path** of `mathri_exp10f_cr`. -/
+theorem e10CP_main {E : EfWords} {c1 c2 c3 c4 c5 : ℚ} {n0 : ℕ} {il : ℚ} {X near : List (ℕ × ℕ)}
+    {exact : List (ℕ × ℕ × ℕ)} {hard : List (ℕ × List ℕ)}
+    (h : E10CPOK E c1 c2 c3 c4 c5 n0 il X near exact hard) (hax : Mathri.TMD.Exp10fCell near)
+    (m : Mode) {x : Binary32} (hx : F32.Fin32 x)
+    (hlo : F32.val (ExecFloat.Binary.ofNatBits wLoT32 : Binary32) ≤ F32.val x)
+    (hhi : F32.val x < F32.val (ExecFloat.Binary.ofNatBits wHiT32 : Binary32))
+    (hn : 1 / 2 ^ 27 ≤ |F32.val x|) :
+    F32.IsRound m ((10 : ℝ) ^ F32.val x)
+      (cpExc m X (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) (rndM m (efKerM m E x))) :=
+  e10K_main h.kerOK hax m hx hlo hhi hn
 
 /-! ## The shell -/
 

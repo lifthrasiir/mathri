@@ -47,10 +47,9 @@ def e10CPF (m : Mode) (E : EfWords) (X : List (Nat × Nat)) (x : Binary32) : Bin
     else if ux = 0xff800000#32 then ExecFloat.Binary.ofNatBits 0
     else ExecFloat.Binary.ofNatBits (0x7fc00000#32).toNat
 
-/-- The MathriIR of the program. -/
-def e10CPIR (E : EfWords) (X : List (Nat × Nat)) (H : ExHash) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
-  (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word (BitVec.ofNat 32 wCPNear10)))
+/-- The MathriIR of the program after `ux = bits(x)`, in the context `[ux, x]`. -/
+def e10CPBodyIR (E : EfWords) (X : List (Nat × Nat)) (H : ExHash) : Exp [.u32, .f32] .f32 :=
+  .ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word (BitVec.ofNat 32 wCPNear10)))
     (.rnd (.add64 (.f64 wOne64) (.ext (v# 1))))
     (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
       (.ite (.lt (v# 1) (.f32 wHiT32))
@@ -60,17 +59,30 @@ def e10CPIR (E : EfWords) (X : List (Nat × Nat)) (H : ExHash) : Exp [.f32] .f32
       (.ite (.eq (v# 0) (.word 0x7f800000#32))
         (.ofBits (.word 0x7f800000#32))
         (.ite (.eq (v# 0) (.word 0xff800000#32)) (.f32 0)
-          (.ofBits (.word 0x7fc00000#32))))))
+          (.ofBits (.word 0x7fc00000#32)))))
+
+/-- The MathriIR of the program. -/
+def e10CPIR (E : EfWords) (X : List (Nat × Nat)) (H : ExHash) : Exp [.f32] .f32 :=
+  .let_ (.bits (v# 0)) (e10CPBodyIR E X H)
 
 /-- The program. -/
 def e10CPFn (E : EfWords) (X : List (Nat × Nat)) (H : ExHash) (name : String) : Fn1 :=
   ⟨name, e10CPIR E X H⟩
 
+/-- The program after `ux = bits(x)` in the mode `m` is the model. -/
+theorem e10CPBodyIR_evalM (m : Mode) (E : EfWords) {X : List (Nat × Nat)} {H : ExHash}
+    (hok : cpHashOK H X = true) (x : Binary32) :
+    (e10CPBodyIR E X H).evalM m (fun w => ExecFloat.Binary.ofNatBits w)
+      (.cons (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) (.cons x .nil)) = e10CPF m E X x := by
+  unfold e10CPBodyIR e10CPF
+  simp only [Exp.evalM, Env.get, decide_eq_true_eq, cpExcIR_evalM m hok, efKerIR_evalM]
+  rfl
+
 /-- **The program in the mode `m` is the model.** -/
 theorem e10CPFn_runM (m : Mode) (E : EfWords) {X : List (Nat × Nat)} {H : ExHash}
     (hok : cpHashOK H X = true) (name : String) (x : Binary32) :
     (e10CPFn E X H name).runM m x = e10CPF m E X x := by
-  unfold e10CPFn Fn1.runM e10CPIR e10CPF
+  unfold e10CPFn Fn1.runM e10CPIR e10CPBodyIR e10CPF
   simp only [Exp.evalM, Env.get, decide_eq_true_eq, cpExcIR_evalM m hok, efKerIR_evalM]
   rfl
 
