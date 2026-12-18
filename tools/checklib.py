@@ -281,7 +281,9 @@ class Check:
         ar = os.environ.get('AR') or ('llvm-ar' if sys.platform == 'win32' else 'ar')
         for lib, objs in archives:
             lib.unlink(missing_ok=True)
-            run(ar, 'rcs', lib, *objs)
+            # In chunks: on one command line the object paths pass Windows' 32K limit (Apple's ar reads no @file).
+            for i in range(0, len(objs), 256):
+                run(ar, 'rcs' if i + 256 >= len(objs) else 'rc', lib, *objs[i:i + 256])
         for stamp, sig in stamps:
             stamp.write_text(sig, encoding='utf-8')
 

@@ -211,18 +211,18 @@ def main():
         ival += ['-DMATHRI_TEST_DIR', '-frounding-math'] if dirm(name, p) else []
         cm = [f'-DCM_F=cr_{f}', cm_obj(f)] if (f := cm_of(name)) else []
         c.link(f'random_{name}', POSIX, f'-DFN={c.impl(name)}', rdef, ival, c.inc, c.mpfr_inc,
-               f'tests/{random_test(name)}', cm, mathri_o, c.mpfr_lib, '-lpthread')
+               f'tests/{random_test(name)}', cm, mathri_o, c.mpfr_lib, '-lm', '-lpthread')
         c.run_exe(f'random_{name}', p, n, c.ncpu)
         for mode in ('FE_DOWNWARD', 'FE_UPWARD', 'FE_TOWARDZERO') if altm(name) else ():
             say(f'{name} (p = {p}, {mode}):')
             c.link(f'random_{name}_{mode}', POSIX, f'-DFN={c.impl(name)}', rdef, ival,
                    f'-DMATHRI_TEST_RMODE={mode}', '-frounding-math', c.inc, c.mpfr_inc,
-                   f'tests/{random_test(name)}', cm, mathri_o, c.mpfr_lib, '-lpthread')
+                   f'tests/{random_test(name)}', cm, mathri_o, c.mpfr_lib, '-lm', '-lpthread')
             c.run_exe(f'random_{name}_{mode}', p, n, c.ncpu)
         wc = wc_of(name)
         if p in ('cr', 'in') and wc:
             c.link(f'hard_{name}', f'-DFN={c.impl(name)}', hdef, ival, c.inc, c.mpfr_inc,
-                   'tests/hard_sin64.c', mathri_o, c.mpfr_lib)
+                   'tests/hard_sin64.c', mathri_o, c.mpfr_lib, '-lm')
             c.run_exe(f'hard_{name}', stdin=wc)
 
     # SPMD: every NAME_xL (L = 2, 4, 8, as the target has them) against NAME, bit for bit, on random words; with the
