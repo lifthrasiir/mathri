@@ -49,6 +49,8 @@ def wT53 : BitVec 64 := 0x3ca0000000000000#64
 def wSm : BitVec 64 := 0x3fb7000000000000#64
 /-- `-54`: from its word up, `-1`. -/
 def wN54 : BitVec 64 := 0xc04b000000000000#64
+/-- `54`, the magnitude of `wN54`: below it, the exp path whatever the sign. -/
+def wA54 : BitVec 64 := 0x404b000000000000#64
 /-- `RN(log 2 - C1)`. -/
 def wL2L : Nat := 0x3c7abc9e3b39803f
 /-- `2^-100`. -/
@@ -184,6 +186,8 @@ def crIRG (tiny : Exp [.u64, .u64, .u64, .f64] .f64) (small ex : Exp CrCtx .f64)
         (.ite (.ult (v# 1) (.word wUf)) (.flag .underflow (v# 0) (v# 0))
           (.flag .underflow (.f64 0x3ff8000000000000) (v# 0)))))
     (.ite (.ult (v# 0) (.word wSm)) (.let_ (v# 2) small)
+      -- `|x| < 54` first, so that the branch does not depend on the sign
+      (.ite (.ult (v# 0) (.word wA54)) (.let_ (v# 2) (exIIR ex))
       (.ite (.ult (v# 1) (.word Exp2.wHi64)) (.let_ (v# 2) (exIIR ex))
         (.ite (.ult (v# 1) (.word 0x8000000000000000#64))
           (.ite (.ult (v# 1) (.word 0x7ff0000000000000#64))
@@ -195,7 +199,7 @@ def crIRG (tiny : Exp [.u64, .u64, .u64, .f64] .f64) (small ex : Exp CrCtx .f64)
               (.add64 (.f64 0xbff0000000000000) (.opq64 (.f64 0x3c30000000000000)))
               (.ite (.ult (v# 1) (.word 0xfff0000000000001#64))
                 (.ofBits64 (.word 0xbff0000000000000#64))
-                (.ofBits64 (.word 0x7ff8000000000000#64))))))))))
+                (.ofBits64 (.word 0x7ff8000000000000#64)))))))))))
 
 theorem intVIR_eval {Γ : List Ty} (ux : BitVec 64) (ρ : Env Γ) :
     (intVIR (Γ := Γ)).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux ρ) = intV ux := by
@@ -216,6 +220,17 @@ theorem exIIR_eval {ex : Exp CrCtx .f64} {exF : Binary64 → Binary64}
   simp only [exIIR, exI, intOK, Exp.evalP, Env.get, he, intRestIR_eval, intVIR_eval]
   by_cases h : wordOf x <<< 17 = 0#64 <;> simp [h]
 
+/-- Below `|x| < 54` the shell takes the exp path whatever the sign: `x < 1024`, or `-54 < x < 0`. -/
+theorem wA54_skip (u : BitVec 64) (h : (u &&& 0x7fffffffffffffff#64).toNat < wA54.toNat) :
+    u.toNat < Exp2.wHi64.toNat ∨
+      (¬ u.toNat < (0x8000000000000000#64).toNat ∧ u.toNat < wN54.toNat) := by
+  have hm : (u &&& 0x7fffffffffffffff#64).toNat = u.toNat % 2 ^ 63 := by
+    rw [BitVec.toNat_and, show (0x7fffffffffffffff#64).toNat = 2 ^ 63 - 1 by rfl]
+    exact Nat.and_two_pow_sub_one_eq_mod _ 63
+  have hu := u.isLt
+  simp only [wA54, Exp2.wHi64, wN54, BitVec.toNat_ofNat, hm] at h ⊢
+  omega
+
 theorem crIRG_eval {tiny : Exp [.u64, .u64, .u64, .f64] .f64} {small ex : Exp CrCtx .f64}
     {tinyF smallF exF : Binary64 → Binary64}
     (ht : ∀ (x : Binary64) (ax : BitVec 64),
@@ -228,6 +243,7 @@ theorem crIRG_eval {tiny : Exp [.u64, .u64, .u64, .f64] .f64} {small ex : Exp Cr
     (crIRG tiny small ex).eval (.cons x .nil) = crG tinyF smallF exF x := by
   unfold crIRG crG Exp.eval
   simp only [Exp.evalP, Env.get, decide_eq_true_eq, hs, ht, ite_self, exIIR_eval he]
+  rw [Mathri.Expm1.ite_skip (wA54_skip _)]
   rfl
 
 /-- The small path on `x` on top of the context, for a Horner program `horIR`, a product error

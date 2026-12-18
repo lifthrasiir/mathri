@@ -73,6 +73,7 @@ Against CORE-MATH's `cr_exp2m1` (correctly rounded in every mode), with MPFR dec
     ax = 0                         x
     ax < 2^-53                     the tiny accurate path (cold)
     ax < 23/256                    the small path, then Ziv's test (cold: the series)
+    ax < 54                        as on the two lines below       (tested first: no branch on the sign)
     23/256 ≤ x < 1024              an integer from 1 to 54: RN(2^n - 1) from the word
                                    else the exp path, then Ziv's test (cold: expm1's differences)
     x ≥ 1024, +∞                   +∞                       (overflow raised for a finite x)

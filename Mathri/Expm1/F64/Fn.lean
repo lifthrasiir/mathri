@@ -300,6 +300,15 @@ def em64CRF (ker : Ker64) (hor : Binary64 → Binary64)
 /-- The context of the paths: `x`, then `ax`, `ux` and `x`. -/
 abbrev EmCtx : List Ty := [.f64, .u64, .u64, .f64]
 
+/-- A test `a` placed before a chain of tests that, when `a` holds, reaches the same arm `E`. -/
+theorem ite_skip {α : Type} {a b c d : Prop} [Decidable a] [Decidable b] [Decidable c] [Decidable d]
+    {E O R : α} (h : a → b ∨ (¬ c ∧ d)) :
+    (if a then E else if b then E else if c then O else if d then E else R) =
+      (if b then E else if c then O else if d then E else R) := by
+  by_cases ha : a
+  · rcases h ha with hb | ⟨hc, hd⟩ <;> simp [ha, *]
+  · simp [ha]
+
 /-- The whole program around the paths, as `em64G`. -/
 def em64IRG (poly ex : {Γ : List Ty} → Exp (.f64 :: Γ) .f64) : Exp [.f64] .f64 :=
   .let_ (.bits64 (v# 0))
@@ -309,24 +318,21 @@ def em64IRG (poly ex : {Γ : List Ty} → Exp (.f64 :: Γ) .f64) : Exp [.f64] .f
     (.ite (.ult (v# 0) (.word wTinyE))
       (.flag .underflow (v# 2) (v# 2))
       (.let_ (v# 2) poly))
-    (.let_ (.word 0#64)
-    (.let_ (.word 1#64)
-    (.let_ (.ite (.ult (v# 2) (.word wLoAbsE)) (v# 0) (v# 1))
-    (.let_ (.ite (.ult (v# 4) (.word wHiE)) (v# 1) (v# 2))
-    (.ite (.ult (v# 3) (.or (v# 1) (v# 0)))
-      (.let_ (v# 6) ex)
-      (.ite (.ult (v# 5) (.word 0x8000000000000000#64))
-        (.ite (.ult (v# 5) (.word 0x7ff0000000000001#64))
+    -- `|x|` below `0x1.2b708872320e2p5` first, so that the branch does not depend on the sign
+    (.ite (.ult (v# 0) (.word wLoAbsE)) (.let_ (v# 2) ex)
+    (.ite (.ult (v# 1) (.word wHiE)) (.let_ (v# 2) ex)
+      (.ite (.ult (v# 1) (.word 0x8000000000000000#64))
+        (.ite (.ult (v# 1) (.word 0x7ff0000000000001#64))
           -- x·2^1000 overflows for a finite x ≥ 709
-          (.flag .overflow (.mul64 (v# 6) (.f64 0x7e70000000000000))
+          (.flag .overflow (.mul64 (v# 2) (.f64 0x7e70000000000000))
             (.ofBits64 (.word 0x7ff0000000000000#64)))
           (.ofBits64 (.word 0x7ff8000000000000#64)))
         -- -1 + 2^-60 is inexact on a finite x, and rounds to -1
-        (.ite (.ult (v# 5) (.word 0xfff0000000000000#64))
+        (.ite (.ult (v# 1) (.word 0xfff0000000000000#64))
           (.add64 (.f64 0xbff0000000000000) (.opq64 (.f64 0x3c30000000000000)))
-          (.ite (.ult (v# 5) (.word 0xfff0000000000001#64))
+          (.ite (.ult (v# 1) (.word 0xfff0000000000001#64))
             (.ofBits64 (.word 0xbff0000000000000#64))
-            (.ofBits64 (.word 0x7ff8000000000000#64))))))))))))
+            (.ofBits64 (.word 0x7ff8000000000000#64)))))))))
 
 theorem em64IRG_eval {poly ex : {Γ : List Ty} → Exp (.f64 :: Γ) .f64} {polyF exF : Binary64 → Binary64}
     (hp : ∀ {Γ : List Ty} (a : Binary64) (ρ : Env Γ),
@@ -336,7 +342,7 @@ theorem em64IRG_eval {poly ex : {Γ : List Ty} → Exp (.f64 :: Γ) .f64} {polyF
     (em64IRG poly ex).eval (.cons x .nil) = em64G polyF exF x := by
   unfold em64IRG em64G Exp.eval
   simp only [Exp.evalP, Env.get, decide_eq_true_eq, hp, he]
-  rfl
+  split_ifs <;> first | rfl | simp_all
 
 /-- The pair of the polynomial path on `x` on top of the context, for a Horner program `horIR` and a
 program `loIR` of `x·hx - x2h` on `[x2h, hx, x, …]`: the tuple `(s, l, w)`. -/

@@ -31,6 +31,7 @@ In an earlier scratch run in round-to-nearest, CORE-MATH's `cr_expm1` took 60.6 
     ux = bits(x), ax = ux without its sign
     ax < 2^-54                         x                          (±0 and subnormals included; underflow raised)
     ax < 1/16                          the polynomial path
+    ax < 0x1.2b708872320e2p5           the exp path               (tested first: no branch on the sign)
     1/16 ≤ x < 0x1.62e42fefa39fp9      the exp path               (the least binary64 above 1024·log 2)
     x ≥ 0x1.62e42fefa39fp9, +∞         +∞                         (overflow raised for a finite x)
     -0x1.2b708872320e2p5 < x ≤ -1/16   the exp path

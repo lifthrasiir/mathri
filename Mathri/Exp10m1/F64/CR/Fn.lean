@@ -57,6 +57,8 @@ def wXT : BitVec 64 := 0x3f9b000000000000#64
 def w300 : BitVec 64 := 0x4072c00000000000#64
 /-- The word of `-0x1.041704c068efp4`: from it up (negative words), `-1`. -/
 def wLoN : BitVec 64 := 0xc03041704c068ef0#64
+/-- The magnitude of `wLoN`: below it, the exp path whatever the sign. -/
+def wALoN : BitVec 64 := 0x403041704c068ef0#64
 /-- `2^-480`: below it, the accurate path (`zh·zh` and `|zh|·2^-100` stay normal from it up). -/
 def wT0 : BitVec 64 := 0x21f0000000000000#64
 /-- `2^1016`: `x·2^1016` overflows from `x ≥ 308` up. -/
@@ -234,6 +236,8 @@ def crIRG (small : Exp [.u64, .u64, .f64] .f64)
       -- the result is subnormal below `2^-1022·log10 e`: underflow
       (.let_ (.let_ (v# 1) (acc _)) (.flag .underflow (v# 0) (v# 0))))
     (.ite (.ult (v# 0) (.word wXT)) small
+      -- `|x|` below `0x1.041704c068efp4` first, so that the branch does not depend on the sign
+      (.ite (.ult (v# 0) (.word wALoN)) (.let_ (v# 2) ex)
       (.ite (.ult (v# 1) (.word Exp10.wHiT64)) (.let_ (v# 2) ex)
         (.ite (.ult (v# 1) (.word 0x8000000000000000#64))
           (.ite (.ult (v# 1) (.word 0x7ff0000000000001#64))
@@ -247,7 +251,18 @@ def crIRG (small : Exp [.u64, .u64, .f64] .f64)
               (.add64 (.f64 0xbff0000000000000) (.opq64 (.f64 0x3c30000000000000)))
               (.ite (.ult (v# 1) (.word 0xfff0000000000001#64))
                 (.ofBits64 (.word 0xbff0000000000000#64))
-                (.ofBits64 (.word 0x7ff8000000000000#64))))))))))
+                (.ofBits64 (.word 0x7ff8000000000000#64)))))))))))
+
+/-- Below `|x| < 0x1.041704c068efp4` the shell takes the exp path whatever the sign. -/
+theorem wALoN_skip (u : BitVec 64) (h : (u &&& 0x7fffffffffffffff#64).toNat < wALoN.toNat) :
+    u.toNat < Exp10.wHiT64.toNat ∨
+      (¬ u.toNat < (0x8000000000000000#64).toNat ∧ u.toNat < wLoN.toNat) := by
+  have hm : (u &&& 0x7fffffffffffffff#64).toNat = u.toNat % 2 ^ 63 := by
+    rw [BitVec.toNat_and, show (0x7fffffffffffffff#64).toNat = 2 ^ 63 - 1 by rfl]
+    exact Nat.and_two_pow_sub_one_eq_mod _ 63
+  have hu := u.isLt
+  simp only [wALoN, Exp10.wHiT64, wLoN, BitVec.toNat_ofNat, hm] at h ⊢
+  omega
 
 /-- `cr` as a program. -/
 def crFn (kerIR : Ker64IR) (horIR : {Γ : List Ty} → Exp (.f64 :: Γ) .f64)
@@ -311,6 +326,7 @@ theorem crFn_run (name : String) (x : Binary64) :
   unfold AccIR at ha
   unfold crFn Fn1D.run crIRG crF crG Exp.eval
   simp only [Exp.evalP, Env.get, decide_eq_true_eq, ha, hs, he]
+  rw [Mathri.Expm1.ite_skip (wALoN_skip _)]
   rfl
 
 end
