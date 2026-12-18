@@ -193,6 +193,8 @@ public import Mathri.Atan.F32.Core
 public import Mathri.Atan.F32.CR.CellPoly.AcosGen
 public import Mathri.Atan.F32.CR.CellPoly.AsinGen
 public import Mathri.Atan.F32.CR.CellPoly.Gen
+public import Mathri.Atan.F32.CR.CellPoly.SqAcosGen
+public import Mathri.Atan.F32.CR.CellPoly.SqAsinGen
 public import Mathri.Atan.F32.CR.CellPoly.TMD
 public import Mathri.Atan.F32.Data
 public import Mathri.Atan.F32.Err

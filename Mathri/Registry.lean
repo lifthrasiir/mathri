@@ -132,6 +132,8 @@ public import Mathri.Log.F32.CR.CellPoly.GenFma
 public import Mathri.Atan.F32.CR.CellPoly.Gen
 public import Mathri.Atan.F32.CR.CellPoly.AsinGen
 public import Mathri.Atan.F32.CR.CellPoly.AcosGen
+public import Mathri.Atan.F32.CR.CellPoly.SqAsinGen
+public import Mathri.Atan.F32.CR.CellPoly.SqAcosGen
 public import Mathri.Log.F32.P0.Gen
 public import Mathri.Log.F64.Inst
 public import Mathri.Atan.F32.Inst
@@ -612,7 +614,7 @@ def asinf : Fam where
   ladder := [prog Atan.ofAsinf Atan.F32.P6.Inst.asinf_p6,
     prog Atan.ofAsinf Atan.F32.P1.Inst.asinf_p1,
     prog Atan.ofAsinf Atan.F32.Inst.asinf_p0,
-    prog Atan.ofAsinfCR Atan.F32.CR.CellPoly.AsinGen.cr]
+    prog Atan.ofAsinfCR Atan.F32.CR.CellPoly.SqAsinGen.cr]
   ladderNoFma := [prog Atan.ofAsinf Atan.F32.P0.NoFma.asinf_p0,
     prog Atan.ofAsinfCR Atan.F32.CR.CellPoly.AsinGen.cr]
   work := [prog Atan.ofAsinf Atan.F32.Inst.asinf_p0w]
@@ -622,7 +624,7 @@ def acosf : Fam where
   F := Atan.acosf
   ladder := [prog Atan.ofAcosf Atan.F32.P1.Inst.acosf_p1,
     prog Atan.ofAcosf Atan.F32.Inst.acosf_p0,
-    prog Atan.ofAcosfCR Atan.F32.CR.CellPoly.AcosGen.cr]
+    prog Atan.ofAcosfCR Atan.F32.CR.CellPoly.SqAcosGen.cr]
   ladderNoFma := [prog Atan.ofAcosf Atan.F32.P0.NoFma.acosf_p0,
     prog Atan.ofAcosfCR Atan.F32.CR.CellPoly.AcosGen.cr]
   work := [prog Atan.ofAcosf Atan.F32.Inst.acosf_p0w]
@@ -1381,14 +1383,14 @@ def crModes32 : List CRMode32 :=
        rw [Erased.out_mk] at h0 ⊢
        exact (Atan.F32.CR.CellPoly.Gen.spec m).1 x hx fun e => h0 (by rw [e, Real.arctan_zero]),
      "Mathri.Atan.F32.CR.CellPoly.Gen.spec"⟩,
-   ⟨Atan.asinf, .mk Real.arcsin, fun v => |v| ≤ 1, Atan.ofAsinfCR Atan.F32.CR.CellPoly.AsinGen.cr, rfl,
+   ⟨Atan.asinf, .mk Real.arcsin, fun v => |v| ≤ 1, Atan.ofAsinfCR Atan.F32.CR.CellPoly.SqAsinGen.cr, rfl,
      fun {m} _ x hx hd h0 => by
        rw [Erased.out_mk] at h0 ⊢
-       exact (Atan.F32.CR.CellPoly.AsinGen.spec m).1 x hx hd fun e => h0 (by rw [e, Real.arcsin_zero]),
-     "Mathri.Atan.F32.CR.CellPoly.AsinGen.spec"⟩,
-   ⟨Atan.acosf, .mk Real.arccos, fun v => |v| ≤ 1, Atan.ofAcosfCR Atan.F32.CR.CellPoly.AcosGen.cr, rfl,
-     fun {m} _ x hx hd _ => by rw [Erased.out_mk]; exact (Atan.F32.CR.CellPoly.AcosGen.spec m).1 x hx hd,
-     "Mathri.Atan.F32.CR.CellPoly.AcosGen.spec"⟩,
+       exact (Atan.F32.CR.CellPoly.SqAsinGen.spec m).1 x hx hd fun e => h0 (by rw [e, Real.arcsin_zero]),
+     "Mathri.Atan.F32.CR.CellPoly.SqAsinGen.spec"⟩,
+   ⟨Atan.acosf, .mk Real.arccos, fun v => |v| ≤ 1, Atan.ofAcosfCR Atan.F32.CR.CellPoly.SqAcosGen.cr, rfl,
+     fun {m} _ x hx hd _ => by rw [Erased.out_mk]; exact (Atan.F32.CR.CellPoly.SqAcosGen.spec m).1 x hx hd,
+     "Mathri.Atan.F32.CR.CellPoly.SqAcosGen.spec"⟩,
    ⟨Pi.pi32 .sin, .mk fun x => Real.sin (Real.pi * x), (¬ TMD.pifSpecial .sin ·),
      Pi.ofPi32 Pi.F32.CR.CellPoly.Inst.sinpif_cr, rfl, fun {m} _ x hx hd _ => by
        rw [Erased.out_mk]; exact (Pi.F32.CR.CellPoly.Inst.sinpif_spec m).1 x hx fun n e => hd ⟨n, e⟩,
@@ -1516,7 +1518,15 @@ def crModes32NoFma : List CRMode32 :=
      "Mathri.Log.F32.CR.CellPoly.Gen.spec"⟩,
    ⟨Log10.log10f, .mk (Real.logb 10), (0 < ·), Log10.ofLog10fCR Log10.F32.CR.Gen.cr, rfl,
      fun {m} _ x hx hd _ => by rw [Erased.out_mk]; exact (Log10.F32.CR.Gen.spec m).1 x hx hd,
-     "Mathri.Log10.F32.CR.Gen.spec"⟩]
+     "Mathri.Log10.F32.CR.Gen.spec"⟩,
+   ⟨Atan.asinf, .mk Real.arcsin, fun v => |v| ≤ 1, Atan.ofAsinfCR Atan.F32.CR.CellPoly.AsinGen.cr, rfl,
+     fun {m} _ x hx hd h0 => by
+       rw [Erased.out_mk] at h0 ⊢
+       exact (Atan.F32.CR.CellPoly.AsinGen.spec m).1 x hx hd fun e => h0 (by rw [e, Real.arcsin_zero]),
+     "Mathri.Atan.F32.CR.CellPoly.AsinGen.spec"⟩,
+   ⟨Atan.acosf, .mk Real.arccos, fun v => |v| ≤ 1, Atan.ofAcosfCR Atan.F32.CR.CellPoly.AcosGen.cr, rfl,
+     fun {m} _ x hx hd _ => by rw [Erased.out_mk]; exact (Atan.F32.CR.CellPoly.AcosGen.spec m).1 x hx hd,
+     "Mathri.Atan.F32.CR.CellPoly.AcosGen.spec"⟩]
 
 /-- The SPMD versions' programs (`Rung.spmd`) of entries of `crModes32` that round in every
 mode themselves (`Mathri.CRMode32`, with the SPMD program as `impl`): the SPMD versions are printed

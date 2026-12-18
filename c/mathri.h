@@ -351,7 +351,7 @@ MATHRI_GRID32(MATHRI_DECL32, atanf)
 /* asinf: for every finite binary32 x in [-1, 1], mathri_asinf_pN(x) is finite and within 2^N ulp of
    asin(x), and mathri_asinf_cr(x) is asin(x) correctly rounded to nearest-even; +-0 give +-0,
    every other input gives NaN.
-   mathri_asinf_cr runs mathri_asinf_cr (Lean: Mathri.Atan.F32.CR.CellPoly.AsinGen.cr (axiom: Mathri.TMD.asinf_cell)),
+   mathri_asinf_cr runs mathri_asinf_cr (Lean: Mathri.Atan.F32.CR.CellPoly.SqAsinGen.cr (axiom: Mathri.TMD.asinf_cell)),
    mathri_asinf_p0 runs mathri_asinf_p0 (Lean: Mathri.Atan.F32.Inst.asinf_p0),
    mathri_asinf_p1..p5 run mathri_asinf_p1 (Lean: Mathri.Atan.F32.P1.Inst.asinf_p1),
    mathri_asinf_p6..p22 run mathri_asinf_p6 (Lean: Mathri.Atan.F32.P6.Inst.asinf_p6).
@@ -363,7 +363,7 @@ MATHRI_GRID32(MATHRI_DECL32, asinf)
 /* acosf: for every finite binary32 x in [-1, 1], mathri_acosf_pN(x) is finite and within 2^N ulp of
    acos(x), and mathri_acosf_cr(x) is acos(x) correctly rounded to nearest-even; every other input
    gives NaN.
-   mathri_acosf_cr runs mathri_acosf_cr (Lean: Mathri.Atan.F32.CR.CellPoly.AcosGen.cr (axiom: Mathri.TMD.acosf_cell)),
+   mathri_acosf_cr runs mathri_acosf_cr (Lean: Mathri.Atan.F32.CR.CellPoly.SqAcosGen.cr (axiom: Mathri.TMD.acosf_cell)),
    mathri_acosf_p0 runs mathri_acosf_p0 (Lean: Mathri.Atan.F32.Inst.acosf_p0),
    mathri_acosf_p1..p22 run mathri_acosf_p1 (Lean: Mathri.Atan.F32.P1.Inst.acosf_p1).
    Without hardware FMA: mathri_acosf_cr runs mathri_acosf_cr (Lean: Mathri.Atan.F32.CR.CellPoly.AcosGen.cr (axiom: Mathri.TMD.acosf_cell)),

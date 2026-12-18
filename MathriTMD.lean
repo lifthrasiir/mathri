@@ -43,6 +43,8 @@ import Mathri.Asinh.F32.CR.CellPoly.Inst
 import Mathri.Atan.F32.CR.CellPoly.Gen
 import Mathri.Atan.F32.CR.CellPoly.AsinGen
 import Mathri.Atan.F32.CR.CellPoly.AcosGen
+import Mathri.Atan.F32.CR.CellPoly.SqAsinGen
+import Mathri.Atan.F32.CR.CellPoly.SqAcosGen
 import Mathri.Atan.F32.CR.CellPoly.TMDProofAtan
 import Mathri.Atan.F32.CR.CellPoly.TMDProofAsin
 import Mathri.Atan.F32.CR.CellPoly.TMDProofAcos
@@ -296,6 +298,20 @@ theorem acosf_cr (m : Mathri.IR.Mode) :
     Mathri.Atan.AcosSpec32RM m (Mathri.Atan.F32.CR.CellPoly.AcosGen.fn.runM m) :=
   Mathri.Atan.acosCPFn_spec Mathri.Atan.F32.CR.CellPoly.AcosGen.ok acosf_cell
     Mathri.Atan.F32.CR.CellPoly.AcosGen.hashOK _ m
+
+/-- `mathri_asinf_cr` with FMA (the square-root kernel) is correctly rounded in every rounding mode,
+with no axiom beyond Lean's. -/
+theorem asinf_cr_fma (m : Mathri.IR.Mode) :
+    Mathri.Atan.AsinSpec32RM m (Mathri.Atan.F32.CR.CellPoly.SqAsinGen.fn.runM m) :=
+  Mathri.Atan.asinSqCFn_spec Mathri.Atan.F32.CR.CellPoly.SqAsinGen.ok asinf_cell
+    (Or.inr Mathri.Atan.F32.CR.CellPoly.AsinGen.hashOK) _ m
+
+/-- `mathri_acosf_cr` with FMA (the square-root kernel) is correctly rounded in every rounding mode,
+with no axiom beyond Lean's. -/
+theorem acosf_cr_fma (m : Mathri.IR.Mode) :
+    Mathri.Atan.AcosSpec32RM m (Mathri.Atan.F32.CR.CellPoly.SqAcosGen.fn.runM m) :=
+  Mathri.Atan.acosSqCFn_spec Mathri.Atan.F32.CR.CellPoly.SqAcosGen.ok acosf_cell
+    (Or.inr Mathri.Atan.F32.CR.CellPoly.AcosGen.hashOK) _ m
 
 /-- `Mathri.TMD.sinpif_tmd`, proved (`Mathri.Pi.F32.CR.TMDPi`). -/
 theorem sinpif_tmd : type_of% Mathri.TMD.sinpif_tmd := Mathri.TMD.sinpif_tmd_proved
