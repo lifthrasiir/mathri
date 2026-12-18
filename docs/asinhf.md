@@ -11,10 +11,10 @@ On an Apple M4, measured as in the [README](../README.md#functions): `asinh` on 
 | `mathri_asinhf_cr_x4` | 118 / 11.5<br>(118 / 11.5) | 118 / 11.5<br>(118 / 11.5) | 118 / 11.5<br>(118 / 11.5) | 118 / 11.5<br>(118 / 11.5) |
 | `mathri_asinhf_cr_x8` | 152 / 10.9<br>(151 / 10.9) | 152 / 10.9<br>(152 / 10.9) | 152 / 10.8<br>(152 / 10.9) | 151 / 10.9<br>(151 / 10.8) |
 | `mathri_asinhf_cr_x16` | 190 / 9.8<br>(190 / 9.7) | 189 / 9.8<br>(188 / 9.7) | 190 / 9.8<br>(189 / 9.8) | 189 / 9.7<br>(189 / 9.8) |
-| `mathri_asinhf_p0` | 124 / 24.6<br>(125 / 26.2) | 125 / 25.0<br>(126 / 26.8) | 125 / 25.1<br>(126 / 26.7) | 125 / 25.0<br>(126 / 26.7) |
-| `mathri_asinhf_p0_x4` | 135 / 16.3<br>(142 / 17.5) | 148 / 19.2<br>(154 / 20.3) | 149 / 19.2<br>(154 / 20.3) | 148 / 19.2<br>(154 / 20.3) |
-| `mathri_asinhf_p0_x8` | 174 / 15.2<br>(182 / 15.4) | 193 / 17.9<br>(201 / 17.4) | 193 / 17.9<br>(202 / 17.4) | 192 / 17.9<br>(202 / 17.4) |
-| `mathri_asinhf_p0_x16` | 249 / 14.2<br>(249 / 13.1) | 284 / 16.0<br>(283 / 15.4) | 285 / 16.2<br>(283 / 15.5) | 284 / 16.3<br>(283 / 15.4) |
+| `mathri_asinhf_p0` | 73.9 / 7.0<br>(82.8 / 9.1) | 75.0 / 7.1<br>(84.5 / 9.1) | 75.0 / 7.1<br>(84.5 / 9.1) | 75.0 / 7.1<br>(84.5 / 9.1) |
+| `mathri_asinhf_p0_x4` | 85.2 / 6.8<br>(95.8 / 8.1) | 99.8 / 9.8<br>(110 / 11.1) | 100 / 9.8<br>(110 / 11.0) | 99.4 / 10.0<br>(110 / 11.0) |
+| `mathri_asinhf_p0_x8` | 109 / 6.6<br>(123 / 7.8) | 134 / 8.9<br>(146 / 10.1) | 134 / 8.9<br>(147 / 10.1) | 134 / 9.0<br>(148 / 10.1) |
+| `mathri_asinhf_p0_x16` | 131 / 6.1<br>(148 / 7.1) | 164 / 8.3<br>(182 / 9.4) | 164 / 8.2<br>(182 / 9.2) | 165 / 8.2<br>(183 / 9.3) |
 | `mathri_asinhf_in` | 138 / 30.8<br>(138 / 30.9) | 219 / 221<br>(219 / 220) | 219 / 221<br>(219 / 220) | 219 / 221<br>(219 / 220) |
 | `mathri_asinhf_in_x4` | 160 / 21.6<br>(160 / 21.6) | 246 / 62.5<br>(246 / 62.3) | 246 / 62.4<br>(246 / 62.4) | 247 / 62.1<br>(246 / 62.3) |
 | `mathri_asinhf_in_x8` | 203 / 18.2<br>(203 / 18.2) | 286 / 35.4<br>(286 / 35.4) | 286 / 35.4<br>(286 / 35.4) | 286 / 35.4<br>(287 / 35.4) |
@@ -24,10 +24,10 @@ On an Apple M4, measured as in the [README](../README.md#functions): `asinh` on 
 | `mathri_atanhf_cr_x4` | 94.3 / 9.0<br>(93.3 / 9.0) | 93.5 / 9.0<br>(95.0 / 9.0) | 94.5 / 8.9<br>(94.6 / 9.0) | 94.5 / 8.9<br>(94.7 / 9.0) |
 | `mathri_atanhf_cr_x8` | 121 / 8.3<br>(121 / 8.3) | 121 / 8.3<br>(121 / 8.3) | 121 / 8.4<br>(121 / 8.3) | 121 / 8.3<br>(121 / 8.3) |
 | `mathri_atanhf_cr_x16` | 157 / 8.5<br>(158 / 8.5) | 158 / 8.3<br>(156 / 8.4) | 157 / 8.3<br>(158 / 8.6) | 156 / 8.4<br>(156 / 8.4) |
-| `mathri_atanhf_p0` | 105 / 21.7<br>(106 / 23.3) | 107 / 22.1<br>(108 / 23.6) | 107 / 22.1<br>(108 / 23.6) | 107 / 22.0<br>(108 / 23.6) |
-| `mathri_atanhf_p0_x4` | 116 / 14.6<br>(123 / 15.7) | 132 / 17.8<br>(136 / 18.6) | 131 / 17.8<br>(136 / 18.5) | 132 / 17.8<br>(136 / 18.5) |
-| `mathri_atanhf_p0_x8` | 156 / 13.0<br>(163 / 13.4) | 174 / 15.6<br>(182 / 15.9) | 175 / 15.6<br>(182 / 15.9) | 175 / 15.8<br>(182 / 15.9) |
-| `mathri_atanhf_p0_x16` | 228 / 13.0<br>(226 / 12.2) | 262 / 14.8<br>(259 / 14.2) | 262 / 14.9<br>(259 / 14.2) | 262 / 14.9<br>(259 / 14.2) |
+| `mathri_atanhf_p0` | 70.2 / 7.4<br>(76.9 / 8.9) | 71.5 / 7.7<br>(78.8 / 8.9) | 71.5 / 7.7<br>(78.8 / 8.9) | 71.5 / 7.7<br>(78.7 / 8.9) |
+| `mathri_atanhf_p0_x4` | 82.3 / 6.8<br>(90.6 / 7.7) | 95.5 / 9.7<br>(103 / 10.6) | 95.4 / 9.8<br>(103 / 10.6) | 95.5 / 9.8<br>(103 / 10.6) |
+| `mathri_atanhf_p0_x8` | 108 / 6.7<br>(117 / 7.5) | 125 / 8.9<br>(141 / 9.9) | 126 / 8.9<br>(141 / 9.9) | 125 / 8.9<br>(141 / 9.9) |
+| `mathri_atanhf_p0_x16` | 132 / 6.4<br>(144 / 7.0) | 164 / 8.3<br>(178 / 9.1) | 165 / 8.3<br>(179 / 9.1) | 164 / 8.3<br>(178 / 9.1) |
 | `mathri_atanhf_in` | 120 / 28.0<br>(120 / 28.0) | 199 / 201<br>(199 / 201) | 199 / 201<br>(199 / 201) | 199 / 201<br>(199 / 201) |
 | `mathri_atanhf_in_x4` | 140 / 19.9<br>(140 / 19.9) | 228 / 57.9<br>(228 / 57.9) | 227 / 57.9<br>(227 / 57.6) | 227 / 57.9<br>(228 / 57.9) |
 | `mathri_atanhf_in_x8` | 198 / 17.4<br>(197 / 17.4) | 275 / 33.9<br>(275 / 34.0) | 275 / 34.0<br>(274 / 34.0) | 275 / 34.0<br>(274 / 34.0) |
@@ -37,10 +37,10 @@ On an Apple M4, measured as in the [README](../README.md#functions): `asinh` on 
 | `mathri_acoshf_cr_x4` | 96.3 / 9.5<br>(96.7 / 9.5) | 98.3 / 9.5<br>(96.7 / 9.4) | 96.8 / 9.6<br>(97.0 / 9.5) | 96.5 / 9.5<br>(97.7 / 9.5) |
 | `mathri_acoshf_cr_x8` | 128 / 8.8<br>(127 / 8.8) | 128 / 8.8<br>(128 / 8.9) | 128 / 8.8<br>(128 / 8.8) | 128 / 8.8<br>(128 / 8.8) |
 | `mathri_acoshf_cr_x16` | 164 / 8.3<br>(164 / 8.5) | 164 / 8.4<br>(165 / 8.3) | 164 / 8.5<br>(164 / 8.4) | 165 / 8.5<br>(165 / 8.4) |
-| `mathri_acoshf_p0` | 98.0 / 21.2<br>(99.8 / 23.0) | 110 / 22.7<br>(112 / 24.4) | 110 / 22.7<br>(112 / 24.4) | 110 / 22.7<br>(111 / 24.4) |
-| `mathri_acoshf_p0_x4` | 116 / 14.1<br>(123 / 15.0) | 131 / 17.3<br>(136 / 18.2) | 131 / 17.2<br>(135 / 18.2) | 130 / 17.2<br>(135 / 18.2) |
-| `mathri_acoshf_p0_x8` | 156 / 12.5<br>(164 / 13.7) | 182 / 15.0<br>(183 / 15.7) | 182 / 15.0<br>(184 / 15.8) | 182 / 15.0<br>(183 / 15.7) |
-| `mathri_acoshf_p0_x16` | 226 / 13.1<br>(227 / 11.8) | 258 / 14.7<br>(260 / 14.3) | 258 / 14.8<br>(260 / 14.2) | 258 / 14.8<br>(260 / 14.3) |
+| `mathri_acoshf_p0` | 70.1 / 6.6<br>(79.2 / 8.3) | 71.5 / 7.1<br>(81.0 / 8.6) | 71.5 / 7.1<br>(81.0 / 8.5) | 71.4 / 7.0<br>(81.0 / 8.5) |
+| `mathri_acoshf_p0_x4` | 79.3 / 6.0<br>(89.9 / 7.3) | 92.8 / 9.0<br>(104 / 10.3) | 93.5 / 9.0<br>(104 / 10.2) | 93.6 / 9.1<br>(104 / 10.3) |
+| `mathri_acoshf_p0_x8` | 104 / 6.0<br>(117 / 7.1) | 128 / 8.3<br>(135 / 9.4) | 128 / 8.3<br>(135 / 9.3) | 128 / 8.3<br>(135 / 9.3) |
+| `mathri_acoshf_p0_x16` | 126 / 5.8<br>(141 / 6.7) | 157 / 7.7<br>(176 / 8.8) | 157 / 7.7<br>(176 / 8.8) | 157 / 7.8<br>(176 / 8.9) |
 | `mathri_acoshf_in` | 121 / 28.2<br>(121 / 28.2) | 197 / 198<br>(197 / 198) | 197 / 198<br>(197 / 198) | 197 / 199<br>(197 / 199) |
 | `mathri_acoshf_in_x4` | 140 / 19.5<br>(140 / 19.5) | 226 / 57.6<br>(226 / 57.0) | 226 / 57.2<br>(226 / 57.0) | 226 / 57.5<br>(227 / 57.1) |
 | `mathri_acoshf_in_x8` | 190 / 16.4<br>(189 / 16.1) | 269 / 33.6<br>(268 / 33.8) | 269 / 33.7<br>(268 / 33.7) | 269 / 33.8<br>(268 / 33.7) |
@@ -76,7 +76,7 @@ The other inputs are fixed, on the words:
 
 `acoshf` tests `ux - 0x3f800000` against `0x40000000` and `0x40000001`, which separates the finite `x ≥ 1` and `+∞` from the rest with one subtraction.
 
-These programs use no FMA (the `log2` kernel is its FMA-free one). `mathri_<f>_cr` is such a program, so it is its own FMA-free program and gives the same bits on every target; `mathri_<f>_p0` runs it with a `log2` kernel with FMA and another last rounding, and its FMA-free variant as it is ([below](#directed-rounding-modes)). The exhaustive test `tests/exhaustive_sinf.c` checks the `_p0` programs on all 2<sup>32</sup> words against MPFR (through the reference table of the function, `tests/reftab.h`), with the special inputs above.
+These programs use no FMA (the `log2` kernel is its FMA-free one). `mathri_<f>_cr` is such a program, so it is its own FMA-free program and gives the same bits on every target. `mathri_<f>_p0` (`Mathri/Asinh/F32/P0/Fast*.lean`, data from [`tools/synth_asinhf_p0.py`](../tools/synth_asinhf_p0.py)) replaces the double-double `log2` kernel with a 64-entry single-double `log(1 + u)` kernel in binary64 (with an Estrin polynomial of degree 4 for `log(1 + r) - r`, proved faithful in every IEEE rounding mode without a mode guard, with and without FMA); tiny inputs (`|x| < 2^-12` for `asinhf` and `atanhf`, `x = 1` for `acoshf`) return `x` or `+0` directly. The exhaustive test `tests/exhaustive_sinf.c` checks the `_p0` programs on all 2<sup>32</sup> words in every rounding mode against MPFR (through the reference table of the function, `tests/reftab.h`), with the special inputs above.
 
 ### Within 4 ulp
 

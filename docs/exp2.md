@@ -7,22 +7,22 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
 | libm `exp2` | 44.1 / 6.0 | 43.7 / 6.0 | 43.4 / 6.0 | 44.3 / 6.0 |
-| `mathri_exp2_cr` | 70.2 / 25.7<br>(84.2 / 27.1) | 153 / 151<br>(165 / 164) | 154 / 151<br>(164 / 164) | 154 / 151<br>(164 / 164) |
-| `mathri_exp2_cr_x2` | 67.7 / 14.6<br>(77.2 / 16.0) | 163 / 82.1<br>(169 / 86.4) | 163 / 82.2<br>(169 / 86.6) | 163 / 82.3<br>(169 / 86.6) |
-| `mathri_exp2_cr_x4` | 87.3 / 11.4<br>(96.4 / 13.2) | 197 / 46.1<br>(206 / 48.5) | 197 / 45.9<br>(206 / 48.6) | 197 / 45.9<br>(206 / 48.5) |
-| `mathri_exp2_cr_x8` | 114 / 11.2<br>(121 / 12.2) | 242 / 28.9<br>(248 / 29.4) | 242 / 28.8<br>(248 / 29.4) | 242 / 28.8<br>(248 / 29.4) |
-| `mathri_exp2_p0` | 63.5 / 22.9<br>(78.4 / 23.3) | 143 / 144<br>(154 / 156) | 144 / 144<br>(155 / 156) | 143 / 144<br>(155 / 156) |
-| `mathri_exp2_p0_x2` | 67.6 / 11.7<br>(76.0 / 12.7) | 152 / 76.4<br>(162 / 82.6) | 152 / 76.8<br>(162 / 82.3) | 152 / 76.4<br>(162 / 82.3) |
-| `mathri_exp2_p0_x4` | 86.2 / 9.2<br>(95.5 / 10.4) | 183 / 41.7<br>(196 / 45.9) | 183 / 41.8<br>(195 / 45.8) | 183 / 41.8<br>(196 / 45.7) |
-| `mathri_exp2_p0_x8` | 99.5 / 9.0<br>(106 / 10.3) | 216 / 26.2<br>(234 / 28.3) | 215 / 26.1<br>(235 / 28.3) | 215 / 26.2<br>(234 / 28.2) |
+| `mathri_exp2_cr` | 43.3 / 7.0<br>(65.0 / 12.3) | 166 / 166<br>(179 / 178) | 167 / 167<br>(179 / 179) | 168 / 167<br>(181 / 179) |
+| `mathri_exp2_cr_x2` | 61.2 / 8.3<br>(67.0 / 12.1) | 161 / 81.2<br>(165 / 84.4) | 162 / 81.3<br>(166 / 84.2) | 166 / 81.7<br>(169 / 84.0) |
+| `mathri_exp2_cr_x4` | 87.7 / 8.8<br>(92.7 / 11.7) | 205 / 48.5<br>(216 / 51.2) | 206 / 48.6<br>(218 / 51.3) | 218 / 51.8<br>(227 / 53.5) |
+| `mathri_exp2_cr_x8` | 105 / 8.6<br>(113 / 11.6) | 233 / 27.7<br>(276 / 33.5) | 232 / 27.8<br>(277 / 33.2) | 243 / 28.9<br>(291 / 34.6) |
+| `mathri_exp2_p0` | 28.7 / 5.0<br>(32.8 / 5.0) | 109 / 109<br>(115 / 115) | 109 / 109<br>(115 / 115) | 109 / 109<br>(115 / 115) |
+| `mathri_exp2_p0_x2` | 37.9 / 3.9<br>(39.0 / 4.6) | 119 / 59.7<br>(120 / 60.7) | 119 / 59.9<br>(120 / 60.5) | 119 / 59.7<br>(120 / 60.5) |
+| `mathri_exp2_p0_x4` | 61.2 / 4.1<br>(63.4 / 4.7) | 151 / 34.5<br>(153 / 35.1) | 151 / 34.8<br>(153 / 35.4) | 151 / 34.6<br>(153 / 35.3) |
+| `mathri_exp2_p0_x8` | 69.0 / 4.5<br>(71.2 / 4.7) | 169 / 20.1<br>(174 / 20.2) | 169 / 20.1<br>(174 / 20.3) | 168 / 20.4<br>(174 / 20.2) |
 | `mathri_exp2_p1` | 28.2 / 6.0<br>(—) | 109 / 109<br>(—) | 109 / 109<br>(—) | 109 / 109<br>(—) |
 | `mathri_exp2_p1_x2` | 30.5 / 3.0<br>(—) | 111 / 55.7<br>(—) | 111 / 55.7<br>(—) | 111 / 55.7<br>(—) |
 | `mathri_exp2_p1_x4` | 52.6 / 3.7<br>(—) | 152 / 33.7<br>(—) | 150 / 34.0<br>(—) | 150 / 33.5<br>(—) |
 | `mathri_exp2_p1_x8` | 55.9 / 3.0<br>(—) | 157 / 18.4<br>(—) | 157 / 18.4<br>(—) | 157 / 18.4<br>(—) |
-| `mathri_exp2_in` | 76.5 / 25.5<br>(91.0 / 27.0) | 155 / 155<br>(169 / 168) | 155 / 155<br>(169 / 168) | 155 / 155<br>(169 / 168) |
-| `mathri_exp2_in_x2` | 76.0 / 16.8<br>(85.3 / 18.2) | 176 / 88.9<br>(185 / 93.9) | 176 / 88.9<br>(184 / 93.8) | 176 / 89.0<br>(185 / 94.0) |
-| `mathri_exp2_in_x4` | 107 / 14.3<br>(107 / 15.4) | 203 / 49.8<br>(212 / 51.9) | 203 / 49.9<br>(212 / 51.9) | 203 / 49.7<br>(212 / 51.8) |
-| `mathri_exp2_in_x8` | 139 / 14.5<br>(146 / 14.7) | 263 / 32.5<br>(260 / 31.9) | 263 / 32.5<br>(260 / 32.0) | 264 / 32.4<br>(259 / 31.9) |
+| `mathri_exp2_in` | 57.4 / 9.1<br>(71.3 / 12.7) | 140 / 139<br>(155 / 153) | 140 / 139<br>(154 / 153) | 139 / 139<br>(155 / 153) |
+| `mathri_exp2_in_x2` | 73.4 / 10.3<br>(73.6 / 14.1) | 156 / 79.2<br>(161 / 82.3) | 156 / 79.2<br>(161 / 82.3) | 156 / 79.0<br>(162 / 82.7) |
+| `mathri_exp2_in_x4` | 89.5 / 10.2<br>(103 / 14.2) | 181 / 45.2<br>(193 / 46.6) | 181 / 44.6<br>(187 / 46.0) | 181 / 45.0<br>(193 / 47.2) |
+| `mathri_exp2_in_x8` | 109 / 10.0<br>(146 / 14.7) | 210 / 27.1<br>(257 / 32.1) | 211 / 26.9<br>(257 / 32.1) | 210 / 26.9<br>(258 / 32.1) |
 
 ## Programs
 
@@ -40,7 +40,7 @@ The result is `y` scaled by 2<sup>ie</sup>, by adding `ie·2^52` to its word. Wh
 
 Outside the kernel's range the results are fixed: `x ≥ 1024` and `+∞` give `+∞`, `x ≤ -1075` and `-∞` give `+0` (2<sup>-1075</sup> is the tie between `+0` and the least subnormal, and rounds to the even `+0`), `|x| < 2^-56` gives `1`, NaN gives NaN. All the range tests compare words.
 
-So `mathri_exp2_p0` is faithful with no axiom. Both functions need an FMA (`tl`); see [Without FMA](#without-fma).
+So `mathri_exp2_p0` is faithful with no axiom. On normal inputs `2^-56 ≤ |x| < 1012`, `mathri_exp2_p0` (both with and without FMA, `Mathri/Exp2/F64/P0/`, data from [`tools/synth_exp2_p0.py`](../tools/synth_exp2_p0.py)) runs a single 256-entry double-double table of 2<sup>j/256</sup> (`T0[j] + T1[j]`) with pre-scaled `th = 2^⌊n/256⌋·T0[n mod 256]` and a degree-5 Estrin polynomial for `(2^r - 1)/r` (`|r| ≤ 2^-9`), falling back to the 4096-entry shell above only outside that range (cold `exp2_p0_slow` / `exp2_p0_nofma_slow`). The shared shell (`Mathri/Exp2/F64/FastPre.lean`, also used by `exp`, `exp10`, `exp2_cr`, and `exp2_in`) checks `|x| < 1024` first so the common normal path takes one comparison before entering the kernel, and pre-scales `T0[i0]` by `2^ie` directly on its word in `exp2_cr` and `exp2_in` when `|x| < 1012`. Both `cr` and `in` need an FMA (`tl`); see [Without FMA](#without-fma).
 
 ## `p1`
 

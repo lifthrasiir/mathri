@@ -20,31 +20,31 @@ On an Apple M4, measured as in the [README](../README.md#functions): `atan` on `
 | `mathri_atan_in_x4` | 191 / 35.2<br>(194 / 36.2) | 301 / 74.8<br>(308 / 76.0) | 302 / 74.7<br>(308 / 76.0) | 302 / 74.7<br>(307 / 76.1) |
 | `mathri_atan_in_x8` | 289 / 33.2<br>(297 / 34.1) | 419 / 51.8<br>(412 / 50.9) | 419 / 51.8<br>(411 / 50.8) | 419 / 51.7<br>(408 / 50.7) |
 | libm `asin` | 82.6 / 22.9 | 82.3 / 22.1 | 82.4 / 22.3 | 82.5 / 22.2 |
-| `mathri_asin_cr` | 154 / 38.5<br>(176 / 44.9) | 232 / 234<br>(256 / 255) | 232 / 234<br>(255 / 256) | 232 / 234<br>(255 / 255) |
-| `mathri_asin_cr_x2` | 164 / 32.1<br>(169 / 34.9) | 247 / 126<br>(251 / 129) | 247 / 126<br>(251 / 129) | 247 / 126<br>(252 / 129) |
-| `mathri_asin_cr_x4` | 201 / 29.7<br>(205 / 33.2) | 302 / 72.9<br>(315 / 75.2) | 301 / 73.0<br>(315 / 75.2) | 301 / 73.0<br>(315 / 75.1) |
-| `mathri_asin_cr_x8` | 241 / 25.0<br>(255 / 27.6) | 364 / 44.7<br>(372 / 45.1) | 364 / 44.5<br>(373 / 45.0) | 364 / 44.6<br>(373 / 45.1) |
+| `mathri_asin_cr` | 83.5 / 31.0<br>(112 / 57.0) | 206 / 208<br>(227 / 231) | 206 / 208<br>(228 / 232) | 218 / 217<br>(238 / 241) |
+| `mathri_asin_cr_x2` | 82.3 / 19.9<br>(104 / 32.0) | 189 / 97.3<br>(211 / 109) | 188 / 96.6<br>(212 / 110) | 191 / 97.3<br>(214 / 110) |
+| `mathri_asin_cr_x4` | 124 / 19.6<br>(170 / 32.3) | 250 / 60.0<br>(300 / 72.2) | 252 / 60.3<br>(303 / 72.3) | 261 / 62.4<br>(312 / 74.8) |
+| `mathri_asin_cr_x8` | 181 / 18.9<br>(282 / 31.1) | 345 / 42.1<br>(444 / 54.5) | 348 / 42.1<br>(446 / 54.4) | 363 / 43.3<br>(459 / 55.8) |
 | `mathri_asin_p0` | 64.3 / 14.2<br>(154 / 29.9) | 142 / 142<br>(231 / 231) | 142 / 142<br>(231 / 231) | 142 / 142<br>(231 / 231) |
 | `mathri_asin_p0_x2` | 54.6 / 7.2<br>(145 / 24.9) | 137 / 69.0<br>(225 / 114) | 137 / 69.0<br>(225 / 114) | 137 / 69.0<br>(225 / 114) |
 | `mathri_asin_p0_x4` | 80.2 / 8.1<br>(179 / 23.9) | 176 / 40.4<br>(273 / 65.4) | 177 / 40.3<br>(274 / 65.3) | 177 / 40.2<br>(273 / 65.4) |
 | `mathri_asin_p0_x8` | 94.5 / 7.5<br>(219 / 21.0) | 202 / 24.5<br>(322 / 39.5) | 201 / 24.4<br>(324 / 39.4) | 203 / 24.4<br>(323 / 39.5) |
-| `mathri_asin_in` | 175 / 44.6<br>(198 / 52.1) | 258 / 261<br>(279 / 280) | 258 / 261<br>(280 / 280) | 258 / 261<br>(280 / 280) |
-| `mathri_asin_in_x2` | 182 / 44.3<br>(188 / 48.2) | 280 / 142<br>(287 / 146) | 280 / 142<br>(287 / 145) | 280 / 142<br>(287 / 146) |
-| `mathri_asin_in_x4` | 238 / 45.7<br>(252 / 49.6) | 357 / 88.2<br>(366 / 90.2) | 358 / 88.2<br>(366 / 90.2) | 358 / 88.4<br>(366 / 90.1) |
-| `mathri_asin_in_x8` | 367 / 41.8<br>(400 / 45.5) | 490 / 61.3<br>(525 / 65.3) | 493 / 61.2<br>(526 / 65.3) | 492 / 61.1<br>(526 / 65.2) |
+| `mathri_asin_in` | 105 / 35.5<br>(134 / 61.3) | 190 / 194<br>(211 / 217) | 190 / 194<br>(211 / 216) | 190 / 193<br>(211 / 216) |
+| `mathri_asin_in_x2` | 96.5 / 25.3<br>(119 / 37.3) | 185 / 95.4<br>(209 / 109) | 185 / 95.0<br>(209 / 109) | 185 / 95.2<br>(209 / 109) |
+| `mathri_asin_in_x4` | 147 / 25.7<br>(191 / 37.7) | 226 / 56.3<br>(278 / 68.4) | 227 / 56.1<br>(279 / 68.2) | 227 / 56.0<br>(279 / 68.2) |
+| `mathri_asin_in_x8` | 226 / 24.7<br>(326 / 36.8) | 336 / 41.6<br>(430 / 53.7) | 336 / 41.7<br>(431 / 53.6) | 336 / 41.6<br>(430 / 53.5) |
 | libm `acos` | 82.9 / 29.8 | 82.8 / 29.0 | 82.9 / 29.1 | 83.0 / 29.0 |
-| `mathri_acos_cr` | 146 / 42.8<br>(169 / 48.4) | 229 / 232<br>(255 / 255) | 231 / 232<br>(255 / 255) | 231 / 232<br>(255 / 255) |
-| `mathri_acos_cr_x2` | 166 / 35.1<br>(172 / 38.3) | 247 / 124<br>(256 / 130) | 246 / 124<br>(255 / 130) | 247 / 125<br>(255 / 130) |
-| `mathri_acos_cr_x4` | 203 / 33.2<br>(209 / 35.7) | 321 / 76.8<br>(325 / 78.7) | 321 / 76.8<br>(325 / 78.6) | 322 / 76.6<br>(325 / 78.6) |
-| `mathri_acos_cr_x8` | 253 / 27.1<br>(273 / 29.9) | 375 / 45.6<br>(401 / 48.8) | 378 / 45.5<br>(401 / 48.6) | 377 / 45.6<br>(402 / 48.7) |
+| `mathri_acos_cr` | 75.0 / 33.0<br>(102 / 58.7) | 194 / 199<br>(223 / 229) | 194 / 200<br>(223 / 231) | 195 / 199<br>(224 / 230) |
+| `mathri_acos_cr_x2` | 84.9 / 20.2<br>(106 / 33.2) | 187 / 95.7<br>(211 / 111) | 187 / 96.8<br>(211 / 112) | 189 / 95.7<br>(213 / 111) |
+| `mathri_acos_cr_x4` | 127 / 20.6<br>(173 / 33.8) | 250 / 59.8<br>(302 / 72.9) | 249 / 60.4<br>(302 / 73.4) | 260 / 62.4<br>(311 / 75.7) |
+| `mathri_acos_cr_x8` | 192 / 20.5<br>(291 / 32.1) | 346 / 42.1<br>(445 / 54.5) | 344 / 42.2<br>(442 / 54.4) | 361 / 43.5<br>(456 / 55.8) |
 | `mathri_acos_p0` | 57.1 / 16.6<br>(147 / 36.9) | 137 / 137<br>(230 / 228) | 137 / 137<br>(229 / 228) | 137 / 137<br>(230 / 228) |
 | `mathri_acos_p0_x2` | 56.2 / 8.1<br>(146 / 30.4) | 140 / 69.6<br>(224 / 113) | 140 / 69.6<br>(225 / 113) | 139 / 69.6<br>(224 / 113) |
 | `mathri_acos_p0_x4` | 82.7 / 9.3<br>(182 / 27.3) | 181 / 42.5<br>(279 / 66.7) | 185 / 42.0<br>(279 / 66.4) | 183 / 41.7<br>(279 / 66.2) |
 | `mathri_acos_p0_x8` | 107 / 9.2<br>(225 / 23.9) | 212 / 25.9<br>(334 / 40.9) | 212 / 25.9<br>(336 / 40.9) | 213 / 25.8<br>(336 / 40.8) |
-| `mathri_acos_in` | 168 / 48.6<br>(190 / 54.4) | 250 / 250<br>(273 / 273) | 250 / 249<br>(273 / 273) | 250 / 250<br>(273 / 274) |
-| `mathri_acos_in_x2` | 209 / 58.1<br>(218 / 62.5) | 309 / 156<br>(319 / 161) | 309 / 156<br>(319 / 161) | 309 / 156<br>(320 / 161) |
-| `mathri_acos_in_x4` | 331 / 66.7<br>(347 / 71.4) | 444 / 111<br>(458 / 114) | 443 / 111<br>(456 / 114) | 444 / 110<br>(456 / 114) |
-| `mathri_acos_in_x8` | 575 / 68.2<br>(624 / 74.8) | 693 / 86.3<br>(756 / 93.8) | 691 / 86.2<br>(751 / 93.7) | 692 / 86.3<br>(754 / 93.8) |
+| `mathri_acos_in` | 96.6 / 36.7<br>(124 / 62.4) | 177 / 180<br>(206 / 216) | 177 / 180<br>(205 / 216) | 177 / 180<br>(205 / 215) |
+| `mathri_acos_in_x2` | 96.6 / 25.7<br>(118 / 38.1) | 183 / 93.9<br>(209 / 110) | 183 / 94.0<br>(208 / 109) | 183 / 94.0<br>(208 / 110) |
+| `mathri_acos_in_x4` | 146 / 26.0<br>(191 / 38.2) | 228 / 56.7<br>(279 / 68.7) | 227 / 56.4<br>(277 / 68.9) | 228 / 56.5<br>(278 / 68.7) |
+| `mathri_acos_in_x8` | 228 / 25.8<br>(328 / 37.4) | 336 / 41.2<br>(434 / 53.7) | 332 / 41.2<br>(431 / 53.7) | 332 / 41.2<br>(432 / 53.8) |
 
 ## Programs
 
@@ -146,7 +146,7 @@ The fast path (`Mathri/Atan/F64/CR/Fast.lean`) runs the reductions of `p0` and a
                            c = hh·(S·(C3 + … + S·C11)),  S = hh·hh
                            (H, e) = Fast2Sum(Th[j], hh),  L = e + (Tl[j] + (hl + c))
 
-`H + L` is within 2<sup>-68</sup>·arctan q of `arctan q` (`a64K2_spec`), and each reduction within 2<sup>-67</sup>. The result `(h, l)`, `C ± (H + L)` with an exact Fast2Sum of `Ch ± H` where the function subtracts from or adds to `C`, is within about 27·2<sup>-69</sup>·|f| of `f` in the worst case (`asin` and `acos` near `1/√2`). Ziv's test compares the words of `RN(h + RN(l - e))` and `RN(h + RN(l + e))`, `e = RN(h·2^-63)`: when they agree, it is `RN(f)` (`Mathri.Sin.c64_ziv`, which allows 37·2<sup>-69</sup>). It fails on about 0.15% of the inputs. [`tools/synth_atan64cr.py`](../tools/synth_atan64cr.py) writes the 512 double-double entries `arctan t` and the coefficients to `Mathri/Atan/F64/CR/FastData.lean`.
+`H + L` is within 2<sup>-68</sup>·arctan q of `arctan q` (`a64K2_spec`), and each reduction within 2<sup>-67</sup>. For `asin_cr`, `acos_cr`, `asin_in`, and `acos_in` (both scalar and SPMD, with and without FMA), the arctangent-table fast path is replaced by a branchless square-root double-double fast path (`Mathri/Atan/F64/CR/Sq*.lean`, data from [`tools/synth_asin64_cr.py`](../tools/synth_asin64_cr.py)): using `asin_p0`'s reduction `w = a²` (`a < 1/2`) or `w = (1 - a)/2` (`a ≥ 1/2`), a double-double correction for `√w`, and a degree-17 minimax polynomial `P(w)` with double-double leading terms `c0..c3` and Estrin tail `c4..c17` (certified by kernel-checked positivity in `SqCertA.lean` and `SqCertB.lean`), it produces `(h, l)` within `37·2^-69·|f|` of `f` without division or table lookup. Ziv's test compares the words of `RN(h + RN(l - e))` and `RN(h + RN(l + e))`, `e = RN(h·2^-63)`: when they agree, it is `RN(f)` (`Mathri.Sin.c64_ziv`, which allows 37·2<sup>-69</sup>). It fails on about 0.15% of the inputs. [`tools/synth_atan64cr.py`](../tools/synth_atan64cr.py) writes the 512 double-double entries `arctan t` and the coefficients to `Mathri/Atan/F64/CR/FastData.lean`.
 
 ### The accurate path
 
