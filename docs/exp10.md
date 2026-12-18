@@ -7,7 +7,7 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
 | libm `__exp10` | 64.8 / 18.8 | 64.9 / 18.7 | 64.8 / 18.8 | 64.9 / 18.7 |
-| `mathri_exp10_cr` | 75.0 / 23.9<br>(90.0 / 25.7) | 193 / 191<br>(201 / 200) | 195 / 193<br>(201 / 201) | 197 / 192<br>(203 / 200) |
+| `mathri_exp10_cr` | 75.0 / 23.9<br>(90.0 / 25.7) | 54.4 / 12.7<br>(201 / 200) | 54.5 / 12.4<br>(201 / 201) | 54.4 / 12.4<br>(203 / 200) |
 | `mathri_exp10_cr_x2` | 73.8 / 15.2<br>(82.8 / 17.1) | 177 / 89.7<br>(187 / 95.9) | 177 / 89.7<br>(188 / 96.2) | 179 / 89.5<br>(190 / 96.3) |
 | `mathri_exp10_cr_x4` | 91.1 / 12.0<br>(104 / 14.4) | 225 / 53.1<br>(239 / 57.4) | 226 / 53.2<br>(242 / 57.8) | 238 / 55.7<br>(250 / 60.3) |
 | `mathri_exp10_cr_x8` | 124 / 11.4<br>(135 / 13.4) | 282 / 34.3<br>(297 / 36.2) | 283 / 34.0<br>(299 / 35.9) | 301 / 35.3<br>(314 / 37.4) |
@@ -75,6 +75,8 @@ The accurate path is `mathri_exp2_in`'s, with its truncating output, on the redu
 The ends are strict: `[10^n, 10^n]` at the integers, `[1, 1]` at `±0`, `[+0, 2^-1074]` below `-1074·log10 2`, `[MAX, +∞]` from `1024·log10 2` up, and elsewhere 10<sup>x</sup> is no binary64 (`e10_ne`: by the axiom, or between the listed binary64 and the next one).
 
 Tested before the shared wiring: the ends against CORE-MATH's `cr_exp10` in round-down, round-up and round-toward-zero (MPFR on a mismatch), on 10<sup>8</sup> random inputs, the edges and `exp10.wc`, the SPMD versions against the scalar function: no difference, with FMA and without.
+
+With FMA, before that cold path, `mathri_exp10_cr` runs a fast path of its own in the caller's mode, with no change of mode, on `|x|` from 2<sup>-54</sup> up to 307 (read off the word; `Mathri.AltDir64`, entry `exp10AltDir` of `Mathri.Registry.altDirs64`, `MATHRI_RM_ALTDIR64` in c/prelude.h). It is the round-to-nearest fast path ([`Mathri/Exp10/F64/CR/Any…`](../Mathri/Exp10/F64/CR/)) with every operation rounded in the caller's mode: the kernel gives `th + fl` within 27·th·2<sup>-66</sup> of 10<sup>x</sup>·2<sup>-ie</sup> (`a10Ker_spec`: `exp_cr`'s any-mode reduction with `exp10_cr`'s constants, `|z| ≤ 1/13590`, `a10Red_spec`; `fl = fma(th·z, p, tl)` with `p` of degree 3 in `z`), and the Ziv test rounds both `th + (fl - e)` and `th + (fl + e)`, `e = th·2^-61`, in the mode. Rounding is monotone, so when the two agree they are 10<sup>x</sup> rounded in the mode (`Mathri.Exp.acTest_spec`); otherwise the path returns NaN and the entry takes the cold path. The scaling by 2<sup>ie</sup> is on the word and exact, as the range keeps the result normal. On `[2^-54, 307)` the fast path raises no flag but inexact, so the flags are those of the cold path; below 2<sup>-54</sup> an intermediate could underflow, and the cold path takes those inputs. Theorem `Mathri.Exp10.F64.CR.AnyInst.exp10AltDir` (field `anyMode`): NaN, or 10<sup>x</sup> rounded in the mode, for every finite `x` below 307. The FMA-free build and the SPMD versions keep the cold path alone. It brings the scalar function in round-down, round-up and round-toward-zero from 178 / 178 cycles (latency / throughput, Apple M4, with FMA) to 54.4 / 12.5, against 57.1 / 12.6 in round-to-nearest in the same runs; `tools/check_c64.py` finds every result correctly rounded in each mode, hard cases and their neighbours included, and the flags unchanged.
 
 ## Without FMA
 
