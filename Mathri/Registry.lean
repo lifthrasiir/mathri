@@ -107,6 +107,7 @@ public import Mathri.Exp2.F64.Inst
 public import Mathri.Exp2.F64.AnyMode.Inst
 public import Mathri.Exp.F64.AnyMode.Inst
 public import Mathri.Exp10.F64.AnyMode.Inst
+public import Mathri.Log2.F64.AnyMode.Inst
 public import Mathri.Exp.F64.Inst
 public import Mathri.Exp.F64.P9.Gen
 public import Mathri.Log2.F32.Inst
@@ -2192,7 +2193,8 @@ mode on part of the domain (`Mathri.AltMode64`): printed with `MATHRI_RM_ALT64` 
 guard, the program of the caller's mode hidden beside them. -/
 def altModes64 : List AltMode64 :=
   [Exp2.F64.AnyMode.Inst.p0, Exp2.F64.AnyMode.Inst.p1, Exp.F64.AnyMode.Inst.p0,
-    Exp.F64.AnyMode.Inst.p1, Exp.F64.AnyMode.Inst.p9, Exp10.F64.AnyMode.Inst.p0]
+    Exp.F64.AnyMode.Inst.p1, Exp.F64.AnyMode.Inst.p9, Exp10.F64.AnyMode.Inst.p0,
+    Log2.F64.AnyMode.Inst.p0]
 
 /-- The same for the programs of FMA-free ladders. -/
 def altModes64NoFma : List AltMode64 :=

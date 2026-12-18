@@ -1331,6 +1331,11 @@ public import Mathri.Log2.F32.PnSpec
 public import Mathri.Log2.F32.Red
 public import Mathri.Log2.F32.Spec
 public import Mathri.Log2.F32.Table
+public import Mathri.Log2.F64.AnyMode.Body
+public import Mathri.Log2.F64.AnyMode.Err
+public import Mathri.Log2.F64.AnyMode.Fn
+public import Mathri.Log2.F64.AnyMode.Inst
+public import Mathri.Log2.F64.AnyMode.Kernel
 public import Mathri.Log2.F64.CR.Acc
 public import Mathri.Log2.F64.CR.AccKernel
 public import Mathri.Log2.F64.CR.AccSpec
@@ -1695,6 +1700,7 @@ public import Mathri.Sin.F64.CR.Lin
 public import Mathri.Sin.F64.CR.LinAcc
 public import Mathri.Sin.F64.CR.LinKernel
 public import Mathri.F64.FixOut
+public import Mathri.F64.ModeDD
 public import Mathri.F64.ModeFix
 public import Mathri.Sin.F64.CR.NoFma.Fast
 public import Mathri.Sin.F64.CR.NoFma.Fn
