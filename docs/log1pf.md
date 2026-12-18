@@ -9,14 +9,14 @@ On an Apple M4, measured as in the [README](../README.md#functions) on `|x|` for
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
 | libm `log1pf` | 42.3 / 7.0 | 41.9 / 7.0 | 41.9 / 7.0 | 41.9 / 7.0 |
-| `mathri_log1pf_cr` | 81.2 / 14.4<br>(81.1 / 14.2) | 80.9 / 14.2<br>(80.9 / 14.2) | 80.8 / 14.2<br>(80.9 / 14.3) | 80.8 / 14.2<br>(80.9 / 14.3) |
-| `mathri_log1pf_cr_x4` | 97.5 / 12.3<br>(100 / 12.2) | 97.1 / 12.0<br>(99.1 / 12.3) | 97.3 / 12.1<br>(100 / 12.3) | 97.0 / 12.1<br>(98.5 / 12.2) |
-| `mathri_log1pf_cr_x8` | 139 / 11.6<br>(139 / 11.7) | 139 / 11.7<br>(139 / 11.6) | 139 / 11.6<br>(138 / 11.6) | 139 / 11.6<br>(139 / 11.6) |
-| `mathri_log1pf_cr_x16` | 205 / 10.9<br>(205 / 10.9) | 205 / 11.0<br>(205 / 11.0) | 205 / 11.0<br>(205 / 10.9) | 205 / 10.9<br>(205 / 11.0) |
-| `mathri_log1pf_p0` | 102 / 19.3<br>(103 / 21.7) | 104 / 18.9<br>(104 / 21.0) | 104 / 18.9<br>(104 / 21.0) | 104 / 18.9<br>(104 / 21.0) |
-| `mathri_log1pf_p0_x4` | 114 / 14.7<br>(120 / 15.7) | 128 / 17.5<br>(134 / 18.6) | 128 / 17.5<br>(134 / 18.6) | 128 / 17.5<br>(134 / 18.6) |
-| `mathri_log1pf_p0_x8` | 154 / 13.3<br>(161 / 13.9) | 171 / 16.0<br>(180 / 16.4) | 171 / 16.0<br>(180 / 16.5) | 171 / 16.1<br>(180 / 16.4) |
-| `mathri_log1pf_p0_x16` | 241 / 13.6<br>(239 / 12.9) | 272 / 15.7<br>(268 / 15.0) | 272 / 15.7<br>(268 / 15.0) | 273 / 15.7<br>(268 / 15.0) |
+| `mathri_log1pf_cr` | 57.6 / 9.1<br>(57.6 / 9.1) | 58.0 / 9.1<br>(57.6 / 9.0) | 57.9 / 9.1<br>(57.5 / 9.1) | 58.0 / 9.0<br>(57.6 / 9.1) |
+| `mathri_log1pf_cr_x4` | 73.1 / 7.6<br>(72.7 / 7.7) | 73.1 / 7.7<br>(73.2 / 7.6) | 73.1 / 7.5<br>(73.3 / 7.6) | 73.5 / 7.7<br>(73.2 / 7.6) |
+| `mathri_log1pf_cr_x8` | 107 / 7.7<br>(106 / 7.5) | 105 / 7.5<br>(105 / 7.5) | 106 / 7.6<br>(107 / 7.7) | 105 / 7.5<br>(107 / 7.6) |
+| `mathri_log1pf_cr_x16` | 147 / 7.7<br>(147 / 7.5) | 148 / 7.4<br>(147 / 7.6) | 146 / 7.4<br>(146 / 7.5) | 146 / 7.4<br>(147 / 7.4) |
+| `mathri_log1pf_p0` | 47.8 / 7.0<br>(51.6 / 7.5) | 60.3 / 8.0<br>(63.7 / 9.1) | 60.3 / 8.0<br>(63.7 / 9.0) | 60.3 / 8.0<br>(63.7 / 9.1) |
+| `mathri_log1pf_p0_x4` | 63.3 / 5.5<br>(66.0 / 6.1) | 75.5 / 7.9<br>(80.2 / 8.7) | 75.2 / 8.0<br>(80.0 / 8.7) | 75.9 / 7.9<br>(80.4 / 8.7) |
+| `mathri_log1pf_p0_x8` | 87.7 / 5.7<br>(91.4 / 5.9) | 110 / 7.6<br>(116 / 8.4) | 110 / 7.6<br>(115 / 8.4) | 110 / 7.7<br>(114 / 8.3) |
+| `mathri_log1pf_p0_x16` | 111 / 5.3<br>(123 / 5.9) | 142 / 7.3<br>(151 / 7.7) | 143 / 7.3<br>(151 / 7.8) | 143 / 7.3<br>(152 / 7.8) |
 
 ## Programs
 
@@ -27,20 +27,23 @@ binary64, `ux` the word of `x`, `a = |x|`.
 
 `Mathri/Log1p/F32/CR/Fn.lean`:
 
+    2^-25 ≤ a, -1 < x < ∞ (one test):  the reduction below, then
+                        r = (m - tj)·IT[j],  kd = e
+                        s = r + r²·((c2 + r·c3 + r²·(c4 + r·c5)) + r⁴·c6)    Estrin
+                        K = (kd·L2H + LH[j]) + ((kd·L2L + LL[j]) + s)
+                        rnd(K), behind the exceptions
     a < 2^-25:          rnd(X·(x > 0 ? 1 - 2^-26 : 1 + 2^-26))       exact product
-    -1 < x < ∞:         K ≈ |log(1 + x)|, ±rnd(K) with the sign of x, behind the exceptions
-        a < 2^-13:      K = |X + X²·(-1/2 + X·(C3 + X·(-1/4)))|      C3 = RN(1/3)
-        otherwise:      K = L(u),  u = x > 0 ? X : -X/(1 + X)
     +∞: +∞;  -1: x / +0 = -∞ (divide-by-zero);  x < -1, -∞: NaN (invalid);  NaN: NaN
 
-The SPMD versions compute both arms of `K` and select between them.
-
-* `L` is the logarithm of the CellPoly `atanhf` ([asinhf.md](asinhf.md#cellpoly);
-  `Mathri.Asinh.cpLogM`), with its tables and polynomial (`atanhfW`). Nothing is copied.
-* For `x < 0`, `1 + u = 1/(1 + x)`, so `log(1 + u) = |log(1 + x)|`. `1 + X` is exact.
-* The sign comes from the sign word `s = 0 - (ux >> 31)`: `ux < s` exactly when `x < 0`.
-  `Mathri.Asinh.cp_main` then runs on the key `ux`, with `s` in the role of `ux`.
-* The exceptions are keyed on the whole word, since `log1p` is not odd: a 64-slot perfect hash.
+* **The reduction** (`Mathri/Log1p/F32/FastRed.lean`, `lpFastRed_spec`), shared with `p0`, has no
+  division: `z = 1 + X` (exact below `2^52`), `ur = bits(z) + 2^44` gives `e` and the 7-bit index
+  `j`, `m = z·2^-e` and `tj = 1 + j/128`; `m - tj` is exact (Sterbenz) and `r` within
+  `2·2^-52` of `(m - tj)/tj`, relatively. For `e = j = 0`, `r = x` exactly and the table terms are 0,
+  so small `x` needs no branch of its own.
+* The tables `IT`, `LH`, `LL`, `L2H`, `L2L` and the coefficients are those of the CellPoly `atanhf`
+  ([asinhf.md](asinhf.md#cellpoly); `atanhfW`). Nothing is copied.
+* The exceptions are keyed on the whole word, since `log1p` is not odd: a 64-slot perfect hash
+  (`Mathri.Asinh.cpExcS`).
 
 **Error.**
 
@@ -48,14 +51,8 @@ The SPMD versions compute both arms of `K` and select between them.
   `x(1 - 2^-25) < log(1 + x) < x`; for `x < 0`, `|x| < |log(1 + x)| < |x|(1 + 2^-25)`. In each
   case the cell of the 25-bit grid next to `|x|` holds both `|log(1 + x)|` and the exact product,
   so the conversion rounds as `log(1 + x)` does (`lpTiny_pos`, `lpTiny_neg`).
-* **Polynomial** (`CR/Small.lean`, `lpPolyM_spec`). On `2^-25 ≤ |x| < 2^-13` it is within
-  `4·2^-52·|x|` of `log(1 + x)`:
-  - the series to `x⁴` is within `2|x|⁵` (`Mathri.Log1p.log1p_ser4`);
-  - the last addition is within `(1 + 2^-13)·2^-52·|x|`;
-  - the other six roundings are within about `2^-52·x²`.
-* **Log path**. `u` is within `3·2^-52` of `|log(1 + x)|`, relatively (`argM_spec`), and `L` adds
-  `6.5·2^-52` (`cpLog_spec`).
-* Both bounds stay within the axiom's margin `3·2^-50·|log(1 + x)|` (`lpKer_ok`).
+* **Main path**: `K` is within the axiom's margin `3·2^-50·|log(1 + x)|` (`lpKer_ok`,
+  `CR/Spec.lean`).
 
 **The axiom** `Mathri.TMD.log1pf_cell : Log1pfCell log1pfCellNear`.
 
@@ -82,18 +79,18 @@ The kernel checks all of it: `cpExcOKS`, `cpEvalOK`, `cpEvalRun` (by `float_deci
 
 `Mathri/Log1p/F32/P0/Fn.lean`:
 
+    2^-25 ≤ a, -1 < x < ∞ (one test):  the reduction of _cr, then
+                        s = r + r²·((-1/2 + r·C3) + r²·(-1/4))       C3 = RN(1/3)
+                        rndB((kd·L2H + LH[j]) + s)
     a < 2^-25:          x
-    a < 2^-13:          X + (X·X)·(X·C3 - 1/2)
-    otherwise:          ±|rndB(L(u))|,  u = x > 0 ? X : -X/(1 + X)
+    the ends as in _cr, returning the constants and raising no flags
 
-* `L` is the `log(1 + u)` of the binary32 `asinh` family (`Mathri.Asinh.lpGIR`), around `log2`'s
-  binary64 kernel: with FMA `Mathri.Asinh.l64fKerIR`, without it `Mathri.Log2.l64nKerIR`.
+* With FMA the polynomial and `kd·L2H + LH[j]` are FMAs; the FMA-free variant rounds each product.
 * `rndB` is `Mathri.F32.rndBIR`, a binary32 at least as close as RN in any mode.
 * The program is faithful in every mode, with no mode switch.
-* The ends are as in `_cr` but return the constants, raising no flags.
 * Error:
-  - the small path is within `2^-28·|log(1 + x)|` (`P0/Small.lean`);
-  - the main path is within `2^-28·|log(1 + x)|` (`kerG_ok`);
+  - the main path is within `2^-28·|log(1 + x)|` (`log1pfP0Fma_ok`, `log1pfP0Nf_ok` in
+    `P0/Spec.lean`);
   - `x` itself, below `2^-25`, is within an ulp (`tiny_faithful`).
 
 ## Theorems
@@ -123,24 +120,5 @@ Run in `~/scratch/c23/log1p`, through the printed C (`Mathri.Emit`).
 | program | wrong (RN/RD/RU/RZ) | lanes | max error |
 |---|---|---|---|
 | `log1pf_cr` | 0/0/0/0 | 0 | 0.5 ulp RN, 1 ulp directed |
-| `log1pf_p0` (FMA) | 0/0/0/0 | 0 | 0.5 ulp |
-| `log1pf_p0` (FMA-free) | 0/0/0/0 | 0 | 0.5 ulp |
-
-## Rough timings on other inputs
-
-Apple M4, `~/scratch/c23/log1p/bench.c`. The figures are in ns per call: the minimum over 200
-repetitions of 4096 inputs `x ∈ [-0.75, 4)` (`1 + x` for `logf`), over two alternating runs.
-
-| function | throughput | latency |
-|---|---|---|
-| `log1pf_cr` | 6.1 | 33.2 |
-| `log1pf_p0` (FMA) | 8.3 | 42.7 |
-| `log1pf_p0` (FMA-free) | 9.3 | 42.7 |
-| libm `log1pf` | 2.9 | 17.1 |
-| `mathri_logf_cr` | 3.7 | 28.3 |
-| `mathri_logf_p0` | 3.2 | 19.0 |
-| libm `logf` | 2.4 | 14.2 |
-
-`_cr` is faster than `_p0`: `_p0` runs the binary64 `log2` kernel in double-double, where `_cr`
-needs only CellPoly's single binary64 polynomial and its exceptions. `_cr` has no FMA, so it could
-serve every public name in both ladders.
+| `log1pf_p0` (FMA) | 0/0/0/0 | 0 | 1.0 ulp (`tools/check_c.py`, at `0x40104cb2`) |
+| `log1pf_p0` (FMA-free) | 0/0/0/0 | 0 | 1.0 ulp (`tools/check_c.py`, at `0x40104cb2`) |

@@ -9,18 +9,18 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
 | libm `expm1` | 53.4 / 16.4 | 53.3 / 16.4 | 53.3 / 16.6 | 53.3 / 16.5 |
-| `mathri_expm1_cr` | 78.2 / 24.6<br>(89.2 / 26.6) | 199 / 200<br>(214 / 213) | 199 / 199<br>(215 / 214) | 206 / 201<br>(219 / 215) |
-| `mathri_expm1_cr_x2` | 99.1 / 28.2<br>(112 / 30.9) | 210 / 106<br>(222 / 113) | 211 / 107<br>(223 / 113) | 213 / 107<br>(226 / 113) |
-| `mathri_expm1_cr_x4` | 154 / 26.6<br>(169 / 30.9) | 281 / 67.9<br>(299 / 71.6) | 283 / 68.3<br>(300 / 72.2) | 292 / 70.4<br>(311 / 74.6) |
-| `mathri_expm1_cr_x8` | 255 / 27.7<br>(284 / 31.3) | 392 / 48.2<br>(426 / 52.3) | 393 / 48.0<br>(428 / 52.2) | 409 / 49.2<br>(445 / 53.5) |
-| `mathri_expm1_p0` | 73.7 / 20.9<br>(86.0 / 22.8) | 150 / 148<br>(163 / 161) | 150 / 148<br>(162 / 161) | 150 / 148<br>(161 / 160) |
-| `mathri_expm1_p0_x2` | 88.7 / 21.4<br>(99.6 / 24.1) | 170 / 86.5<br>(184 / 93.7) | 170 / 86.5<br>(184 / 93.6) | 170 / 86.4<br>(184 / 93.7) |
-| `mathri_expm1_p0_x4` | 129 / 20.0<br>(147 / 23.5) | 221 / 53.3<br>(242 / 58.4) | 222 / 53.3<br>(243 / 58.4) | 222 / 53.1<br>(243 / 58.5) |
-| `mathri_expm1_p0_x8` | 204 / 20.1<br>(228 / 23.5) | 318 / 38.7<br>(324 / 39.2) | 319 / 38.8<br>(325 / 39.3) | 318 / 38.6<br>(325 / 39.5) |
-| `mathri_expm1_in` | 97.0 / 28.1<br>(111 / 30.5) | 174 / 175<br>(189 / 188) | 174 / 174<br>(189 / 189) | 174 / 175<br>(189 / 188) |
-| `mathri_expm1_in_x2` | 118 / 31.5<br>(129 / 34.8) | 207 / 106<br>(221 / 112) | 207 / 106<br>(221 / 112) | 207 / 105<br>(221 / 112) |
-| `mathri_expm1_in_x4` | 172 / 31.2<br>(189 / 35.3) | 258 / 64.1<br>(278 / 68.2) | 259 / 64.0<br>(278 / 68.5) | 259 / 64.0<br>(277 / 68.4) |
-| `mathri_expm1_in_x8` | 277 / 31.4<br>(314 / 35.3) | 371 / 46.6<br>(408 / 51.2) | 372 / 46.6<br>(408 / 51.3) | 372 / 46.5<br>(408 / 51.0) |
+| `mathri_expm1_cr` | 81.9 / 25.1<br>(93.4 / 26.8) | 208 / 206<br>(217 / 216) | 209 / 206<br>(219 / 217) | 211 / 208<br>(222 / 218) |
+| `mathri_expm1_cr_x2` | 75.4 / 15.4<br>(87.6 / 17.7) | 187 / 94.9<br>(196 / 100) | 189 / 94.8<br>(197 / 100) | 192 / 94.9<br>(200 / 99.3) |
+| `mathri_expm1_cr_x4` | 115 / 16.1<br>(126 / 18.5) | 238 / 57.9<br>(252 / 61.1) | 239 / 57.9<br>(253 / 61.2) | 249 / 60.4<br>(263 / 63.4) |
+| `mathri_expm1_cr_x8` | 168 / 16.8<br>(183 / 19.1) | 314 / 38.4<br>(337 / 41.1) | 317 / 38.4<br>(339 / 41.0) | 329 / 39.5<br>(352 / 42.2) |
+| `mathri_expm1_p0` | 77.7 / 21.1<br>(87.6 / 22.7) | 150 / 151<br>(165 / 164) | 152 / 151<br>(165 / 162) | 151 / 151<br>(165 / 165) |
+| `mathri_expm1_p0_x2` | 64.2 / 10.3<br>(75.9 / 12.4) | 148 / 74.3<br>(161 / 82.2) | 147 / 74.2<br>(161 / 82.2) | 148 / 74.2<br>(161 / 82.2) |
+| `mathri_expm1_p0_x4` | 97.8 / 11.3<br>(108 / 13.2) | 186 / 44.2<br>(200 / 48.5) | 186 / 44.3<br>(201 / 48.3) | 187 / 44.2<br>(200 / 48.1) |
+| `mathri_expm1_p0_x8` | 128 / 11.3<br>(145 / 13.2) | 228 / 27.6<br>(250 / 30.1) | 227 / 27.7<br>(251 / 30.1) | 227 / 27.6<br>(250 / 30.0) |
+| `mathri_expm1_in` | 102 / 29.1<br>(114 / 30.9) | 181 / 181<br>(192 / 192) | 181 / 180<br>(192 / 192) | 181 / 180<br>(192 / 192) |
+| `mathri_expm1_in_x2` | 93.5 / 20.4<br>(105 / 22.7) | 185 / 94.2<br>(195 / 98.1) | 185 / 93.9<br>(195 / 98.3) | 185 / 94.2<br>(195 / 98.2) |
+| `mathri_expm1_in_x4` | 135 / 20.8<br>(146 / 23.0) | 219 / 55.0<br>(230 / 57.7) | 220 / 55.0<br>(230 / 57.7) | 220 / 55.1<br>(230 / 57.8) |
+| `mathri_expm1_in_x8` | 202 / 21.4<br>(221 / 23.4) | 302 / 37.4<br>(319 / 39.7) | 302 / 37.4<br>(318 / 39.6) | 302 / 37.5<br>(319 / 39.8) |
 
 In an earlier scratch run in round-to-nearest, CORE-MATH's `cr_expm1` took 60.6 / 14.9 where `mathri_expm1_cr` took 76.1 / 24.5 (88.0 / 26.5).
 
@@ -44,11 +44,11 @@ Each fast path gives a pair `(s, l)`, `s + l` close to `e^x - 1` (in the scale `
 
     hx = x·0.5;  x2h = x·hx;  x2l = x·hx - x2h        exact (an FMA, or Dekker's product)
     s = x + x2h;  e = x2h - (s - x)                    Fast2Sum, exact
-    n = (x·x2h)·q,  q ≈ Q(x) = Σ 2x^k/(k + 3)!        Horner, C₀ … C₉ = RN(2/(k + 3)!)
+    n = (x·x2h)·q,  q ≈ Q(x) = Σ 2x^k/(k + 3)!        Estrin, C₀ … C₉ = RN(2/(k + 3)!)
     l = e + (x2l + n)
     w = |x|·(x2h·2^-51 + 2^-104)
 
-`e^x - 1 = x + x²/2 + x³/2·Q(x)`; Taylor's polynomial is within `|x|³·2^-70` of it (`em_taylor`), the Horner scheme within `3·2^-55` of its polynomial with FMA or without (`emHor_err`, `emHorN_err`), and `s + l` within `δ = 3/2·2^-53·a³ + 3/2·2^-106·a + 2^-190` of `e^x - 1`, `a = |x|` (`em_poly_core`, `emPolyP_spec`); `w` covers `δ` and the roundings of the test. `x/2` and `x2h·2^-51` are exact, and `s - x` is exact by Sterbenz's lemma. `δ` is far below half an ulp of `|e^x - 1| ≥ 15/16·a`, so `p0` is faithful (`emPolyF_spec`).
+`e^x - 1 = x + x²/2 + x³/2·Q(x)`; Taylor's polynomial is within `|x|³·2^-70` of it (`em_taylor`), Estrin's scheme (`emEst`, `emEstN` in `Fn.lean`) within `3·2^-55` of its polynomial with FMA or without (`emEst_err`, `emEstN_err` in `Horner.lean`), and `s + l` within `δ = 3/2·2^-53·a³ + 3/2·2^-106·a + 2^-190` of `e^x - 1`, `a = |x|` (`em_poly_core`, `emPolyP_spec`); `w` covers `δ` and the roundings of the test. `x/2` and `x2h·2^-51` are exact, and `s - x` is exact by Sterbenz's lemma. `δ` is far below half an ulp of `|e^x - 1| ≥ 15/16·a`, so `p0` is faithful (`emPolyF_spec`).
 
 ### The exp path, `1/16 ≤ |x|`
 
@@ -95,7 +95,7 @@ The axiom `Mathri.TMD.expm1_in_tmd` ([`Mathri/Expm1/F64/IN/TMD.lean`](../Mathri/
 
 ## Without FMA
 
-The FMA-free programs (`noFma` in `P0/Gen.lean` and `CR/Gen.lean`) replace the kernel by `efnKer64` (`mathri_exp_p0`'s FMA-free kernel), the Horner scheme by plain products (`emHorNIR`, the same `3·2^-55`), and `x·hx - x2h` by Dekker's product (`dkLoIR`); the accurate paths are integer programs and are the same. They are proved by the same theorems with these parts (`em64nFn_spec`, `em64nCRFn_spec`).
+The FMA-free programs (`noFma` in `P0/Gen.lean` and `CR/Gen.lean`) replace the kernel by `efnKer64` (`mathri_exp_p0`'s FMA-free kernel), Estrin's scheme by plain products (`emEstNIR`, the same `3·2^-55`), and `x·hx - x2h` by Dekker's product (`dkLoIR`); the accurate paths are integer programs and are the same. They are proved by the same theorems with these parts (`em64nFn_spec`, `em64nCRFn_spec`).
 
 ## Tests
 

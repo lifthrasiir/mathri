@@ -9,36 +9,47 @@ On an Apple M4, `|x|, |y| ≤ 1`, measured as in the [README](../README.md#funct
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
 | libm `hypot` | 43.7 / 5.0 | 43.9 / 5.0 | 43.9 / 5.0 | 43.8 / 5.0 |
-| `mathri_hypot_cr` | 59.9 / 8.1<br>(80.1 / 14.0) | 150 / 150<br>(167 / 168) | 148 / 150<br>(166 / 167) | 150 / 150<br>(165 / 168) |
-| `mathri_hypot_cr_x2` | 77.8 / 11.2<br>(91.6 / 15.3) | 174 / 86.7<br>(189 / 95.8) | 174 / 86.7<br>(187 / 95.8) | 174 / 86.8<br>(193 / 99.1) |
-| `mathri_hypot_cr_x4` | 103 / 10.9<br>(115 / 14.8) | 217 / 51.5<br>(237 / 56.4) | 217 / 51.6<br>(237 / 56.2) | 217 / 51.4<br>(237 / 56.2) |
-| `mathri_hypot_cr_x8` | 129 / 13.2<br>(164 / 18.3) | 285 / 34.7<br>(292 / 35.3) | 283 / 37.1<br>(292 / 35.5) | 284 / 34.8<br>(291 / 35.4) |
-| `mathri_hypot_in` | 78.6 / 12.1<br>(101 / 17.6) | 162 / 166<br>(184 / 186) | 162 / 166<br>(183 / 186) | 164 / 166<br>(182 / 186) |
-| `mathri_hypot_in_x2` | 84.5 / 15.8<br>(97.3 / 20.4) | 197 / 99.6<br>(212 / 107) | 197 / 99.2<br>(212 / 107) | 197 / 99.5<br>(213 / 107) |
-| `mathri_hypot_in_x4` | 144 / 18.1<br>(137 / 20.8) | 255 / 62.7<br>(258 / 63.4) | 255 / 62.6<br>(258 / 63.3) | 255 / 62.6<br>(257 / 63.3) |
-| `mathri_hypot_in_x8` | 160 / 18.3<br>(197 / 22.8) | 310 / 38.2<br>(337 / 41.7) | 309 / 38.4<br>(337 / 41.7) | 311 / 38.3<br>(336 / 41.8) |
-| `mathri_hypot_p45` | 26.4 / 7.0<br>(26.3 / 7.0) | 108 / 108<br>(110 / 111) | 108 / 108<br>(110 / 111) | 109 / 108<br>(110 / 113) |
-| `mathri_hypot_p45_x2` | 31.4 / 4.2<br>(31.4 / 4.2) | 157 / 78.4<br>(158 / 77.7) | 157 / 78.5<br>(158 / 78.3) | 157 / 78.5<br>(156 / 78.2) |
-| `mathri_hypot_p45_x4` | 52.6 / 4.5<br>(52.6 / 4.4) | 194 / 45.8<br>(197 / 45.7) | 195 / 45.7<br>(197 / 45.7) | 196 / 45.7<br>(196 / 45.8) |
-| `mathri_hypot_p45_x8` | 63.5 / 4.6<br>(63.5 / 4.7) | 215 / 25.6<br>(214 / 25.7) | 216 / 25.7<br>(214 / 25.7) | 216 / 25.7<br>(214 / 25.7) |
-| `mathri_hypot_p49` | 17.8 / 4.0<br>(17.8 / 4.0) | 103 / 103<br>(104 / 104) | 103 / 103<br>(103 / 97.3) | 102 / 103<br>(104 / 104) |
-| `mathri_hypot_p49_x2` | 18.7 / 2.5<br>(18.7 / 3.0) | 117 / 58.1<br>(116 / 57.6) | 117 / 58.1<br>(116 / 57.5) | 117 / 58.1<br>(116 / 57.6) |
-| `mathri_hypot_p49_x4` | 39.7 / 2.5<br>(39.7 / 2.6) | 152 / 34.1<br>(152 / 34.0) | 152 / 34.0<br>(152 / 34.0) | 152 / 34.0<br>(151 / 34.1) |
-| `mathri_hypot_p49_x8` | 41.3 / 2.8<br>(41.3 / 2.8) | 164 / 19.4<br>(165 / 19.7) | 164 / 19.5<br>(191 / 20.4) | 164 / 19.5<br>(164 / 19.5) |
-
-Without FMA (`-DMATHRI_NO_FMA`), `mathri_hypot_cr` takes 18.9 / 3.1 ns, and its vector versions 19.4 / 3.7 (`_x2`), 29.0 / 3.7 (`_x4`) and 40.5 / 4.5 (`_x8`); `mathri_hypot_in` takes 25.4 / 4.1 ns, and its vector versions 24.4 / 5.0 (`_x2`), 33.6 / 5.1 (`_x4`) and 50.4 / 6.1 (`_x8`); the other two are unchanged.
+| `mathri_hypot_cr` | 44.9 / 8.5<br>(66.1 / 16.2) | 174 / 174<br>(195 / 197) | 176 / 177<br>(198 / 200) | 175 / 176<br>(195 / 197) |
+| `mathri_hypot_cr_x2` | 56.1 / 9.7<br>(65.9 / 13.5) | 164 / 82.5<br>(175 / 88.4) | 164 / 82.2<br>(176 / 88.8) | 166 / 81.8<br>(177 / 89.3) |
+| `mathri_hypot_cr_x4` | 83.2 / 9.1<br>(95.2 / 12.8) | 214 / 51.1<br>(227 / 54.9) | 216 / 51.7<br>(229 / 54.9) | 226 / 54.3<br>(238 / 57.5) |
+| `mathri_hypot_cr_x8` | 112 / 9.7<br>(136 / 12.5) | 269 / 32.9<br>(297 / 36.6) | 271 / 33.1<br>(298 / 36.6) | 285 / 34.3<br>(311 / 37.8) |
+| `mathri_hypot_in` | 67.4 / 13.0<br>(88.8 / 21.4) | 150 / 152<br>(173 / 174) | 151 / 152<br>(172 / 174) | 150 / 151<br>(173 / 175) |
+| `mathri_hypot_in_x2` | 74.6 / 15.2<br>(86.1 / 19.2) | 163 / 82.5<br>(173 / 87.9) | 163 / 82.5<br>(173 / 87.9) | 164 / 82.6<br>(173 / 88.0) |
+| `mathri_hypot_in_x4` | 107 / 14.6<br>(125 / 18.8) | 195 / 49.6<br>(218 / 54.5) | 195 / 49.7<br>(218 / 54.5) | 195 / 49.6<br>(218 / 54.5) |
+| `mathri_hypot_in_x8` | 143 / 14.6<br>(164 / 17.7) | 253 / 31.0<br>(280 / 34.5) | 253 / 30.9<br>(281 / 34.4) | 254 / 30.9<br>(282 / 34.5) |
+| `mathri_hypot_p0` | 40.3 / 4.5<br>(54.6 / 8.8) | 123 / 123<br>(137 / 136) | 124 / 124<br>(139 / 138) | 123 / 124<br>(136 / 136) |
+| `mathri_hypot_p0_x2` | 42.8 / 4.4<br>(49.5 / 6.4) | 125 / 62.1<br>(134 / 66.6) | 125 / 62.0<br>(134 / 66.6) | 125 / 62.0<br>(134 / 66.5) |
+| `mathri_hypot_p0_x4` | 62.2 / 4.0<br>(71.4 / 6.2) | 159 / 36.4<br>(170 / 38.5) | 159 / 36.1<br>(170 / 38.6) | 157 / 35.9<br>(170 / 38.6) |
+| `mathri_hypot_p0_x8` | 72.7 / 4.5<br>(91.0 / 6.0) | 184 / 22.1<br>(196 / 23.7) | 184 / 22.1<br>(196 / 23.6) | 184 / 22.1<br>(196 / 23.6) |
+| `mathri_hypot_p45` | 28.5 / 6.1<br>(26.4 / 5.8) | 108 / 111<br>(109 / 111) | 109 / 111<br>(107 / 111) | 110 / 109<br>(108 / 110) |
+| `mathri_hypot_p45_x2` | 31.6 / 4.3<br>(31.7 / 4.2) | 114 / 56.6<br>(114 / 56.1) | 114 / 56.6<br>(114 / 56.6) | 114 / 56.5<br>(114 / 56.6) |
+| `mathri_hypot_p45_x4` | 52.7 / 4.4<br>(52.5 / 4.4) | 146 / 32.8<br>(146 / 32.8) | 146 / 32.8<br>(146 / 32.9) | 146 / 32.8<br>(146 / 32.9) |
+| `mathri_hypot_p45_x8` | 63.5 / 4.7<br>(63.4 / 4.6) | 170 / 20.2<br>(170 / 20.1) | 170 / 20.2<br>(169 / 20.2) | 170 / 20.1<br>(169 / 20.0) |
+| `mathri_hypot_p49` | 17.9 / 4.0<br>(17.8 / 4.0) | 103 / 103<br>(104 / 104) | 104 / 104<br>(104 / 104) | 103 / 104<br>(104 / 104) |
+| `mathri_hypot_p49_x2` | 18.8 / 2.2<br>(18.8 / 2.2) | 103 / 50.6<br>(102 / 50.8) | 103 / 50.6<br>(102 / 50.7) | 103 / 50.6<br>(103 / 50.7) |
+| `mathri_hypot_p49_x4` | 39.8 / 2.5<br>(39.8 / 2.5) | 141 / 31.6<br>(141 / 31.6) | 141 / 31.6<br>(141 / 31.6) | 141 / 31.6<br>(141 / 31.6) |
+| `mathri_hypot_p49_x8` | 41.3 / 2.8<br>(41.3 / 2.8) | 151 / 17.6<br>(151 / 17.7) | 151 / 17.6<br>(151 / 17.7) | 151 / 17.6<br>(151 / 17.6) |
 
 ## Programs
 
-Three programs (`Mathri.Registry.hypot`), and the interval version `mathri_hypot_in` (`Mathri.Registry.inFams`, theorem `Mathri.Hypot.F64.hypotIn_spec`):
+Four programs (`Mathri.Registry.hypot`), and the interval version `mathri_hypot_in` (`Mathri.Registry.inFams`, theorem `Mathri.Hypot.F64.inFastFn_spec`):
 
 | Names | Program | Theorem |
 |---|---|---|
-| `_cr`, `_p0` … `_p44` | `mathri_hypot_cr` | `Mathri.Hypot.F64.hypotCR_spec` |
+| `_cr` | `mathri_hypot_cr` | `Mathri.Hypot.F64.crFastFn_spec` |
+| `_p0` … `_p44` | `mathri_hypot_p0` | `Mathri.Hypot.F64.hypotP0_spec` |
 | `_p45` … `_p48` | `mathri_hypot_p45` | `Mathri.Hypot.F64.hypotP45_spec` |
 | `_p49` … `_p51` | `mathri_hypot_p49` | `Mathri.Hypot.F64.hypotP49_spec` |
 
-`mathri_hypot_cr` uses FMA; its FMA-free variant (`crNoFma` in `Mathri/Hypot/F64/CR/Gen.lean`) has the same name and theorem and gives the same bits. The other two use no FMA.
+`mathri_hypot_cr` and `mathri_hypot_p0` use FMA; their FMA-free variants (`crNoFma` in `Mathri/Hypot/F64/CR/Gen.lean`, `p0NoFma` in `Mathri/Hypot/F64/P0/Gen.lean`) have the same names and theorems, and `crNoFma` gives the same bits. The other two use no FMA.
+
+`mathri_hypot_cr`, `mathri_hypot_p0` and `mathri_hypot_in` first try a fast path, in floating point only, on `2^-400 < Y ≤ X < 2^400` (`X`, `Y` the larger and smaller of `|x|`, `|y|`): `r = X² + Y²` and its error `e` exactly enough, then
+
+* `p0` (`P0/Fn.lean`): `RN(√RN(r + e))`, within 1 ulp since `r + e` is within `S·2^-104` of `S = x² + y²` (`p0Ker_spec`);
+* `cr` (`CR/Fast.lean`): `th = √r` and a correction `tl = (e - RN(th² - r))·y0`, with `y0 ≈ 1/(2√r)` from a 512-entry table (no division); when `th + (tl ∓ th·2^-61)` round to the same binary64, that is `RN(h)` (`rootFast_spec`, `pick_eq`);
+* `in` (`IN/Fast.lean`): the same `c = RN(h)`, and the ends from the sign of `δ = (th - c) + tl` when `|δ| > c·2^-59` (`enclX_rn`).
+
+Otherwise (for `in` about 0.8% of the inputs in that range, and every input outside it) they call the programs below cold: `hypot_cr_slow` (`p0` and `cr`), `hypot_in_slow`, or their FMA-free `…_nf_slow`.
 
 All three share one shell (`hShell` in `Mathri/Hypot/F64/Fn.lean`), which sends the finite pairs to a kernel and decides the rest from the words:
 
