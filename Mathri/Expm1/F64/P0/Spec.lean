@@ -31,6 +31,16 @@ theorem emHor_good : HorGood (fun x => emHor x emCs) := fun _ hx h1 =>
 theorem emHorN_good : HorGood (fun x => emHorN x emCs) := fun _ hx h1 =>
   emHorN_err hx h1 emCs emTs (by simp [emCs]) emCs_ok
 
+/-- Estrin's scheme with FMA meets `HorGood`. -/
+theorem emEst_good : HorGood emEst := fun _ hx h1 =>
+  emEst_err hx h1 emCs_ok (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+
+/-- Estrin's scheme without FMA meets `HorGood`. -/
+theorem emEstN_good : HorGood emEstN := fun _ hx h1 =>
+  emEstN_err hx h1 emCs_ok (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+
 private theorem pw56 {v : ℝ} (h : 1 / 2 ^ 56 ≤ |v|) : (2 : ℝ) ^ (-56 : ℤ) ≤ |v| := by
   rw [show (2 : ℝ) ^ (-56 : ℤ) = 1 / 2 ^ 56 by norm_num]; exact h
 
@@ -121,21 +131,21 @@ theorem dkLoIR_eval {Γ : List Ty} (x hx x2h : Binary64) (ρ : Env Γ) :
 /-- **`p0` as a program is faithful**, with FMA, around a kernel program of `exp`. -/
 theorem em64Fn_spec {kerIR : Mathri.Exp2.Ker64IR} {ker : Mathri.Exp2.Ker64}
     (hk : Mathri.Exp2.Ker64IR.Eval kerIR ker) (hK : Mathri.Exp.EfKerGood ker) (name : String) :
-    Expm1Spec64 (em64Fn kerIR (fun {_} => emHorIR emCs) (fun {_} => fmaLoIR) name).run 0 := by
-  rw [show (em64Fn kerIR (fun {_} => emHorIR emCs) (fun {_} => fmaLoIR) name).run =
-      em64F ker (fun x => emHor x emCs) fmaLo from
-    funext (em64Fn_run hk (fun x ρ => emHorIR_eval _ x ρ emCs)
+    Expm1Spec64 (em64Fn kerIR (fun {_} => emEstIR) (fun {_} => fmaLoIR) name).run 0 := by
+  rw [show (em64Fn kerIR (fun {_} => emEstIR) (fun {_} => fmaLoIR) name).run =
+      em64F ker emEst fmaLo from
+    funext (em64Fn_run hk (fun x ρ => emEstIR_eval _ x ρ)
       (fun x hx x2h ρ => fmaLoIR_eval x hx x2h ρ) name)]
-  exact em64FG_spec hK emHor_good fmaLo_good
+  exact em64FG_spec hK emEst_good fmaLo_good
 
 /-- **`p0` without FMA as a program is faithful**, around a kernel program of `exp`. -/
 theorem em64nFn_spec {kerIR : Mathri.Exp2.Ker64IR} {ker : Mathri.Exp2.Ker64}
     (hk : Mathri.Exp2.Ker64IR.Eval kerIR ker) (hK : Mathri.Exp.EfKerGood ker) (name : String) :
-    Expm1Spec64 (em64Fn kerIR (fun {_} => emHorNIR emCs) (fun {_} => dkLoIR) name).run 0 := by
-  rw [show (em64Fn kerIR (fun {_} => emHorNIR emCs) (fun {_} => dkLoIR) name).run =
-      em64F ker (fun x => emHorN x emCs) dkP from
-    funext (em64Fn_run hk (fun x ρ => emHorNIR_eval _ x ρ emCs)
+    Expm1Spec64 (em64Fn kerIR (fun {_} => emEstNIR) (fun {_} => dkLoIR) name).run 0 := by
+  rw [show (em64Fn kerIR (fun {_} => emEstNIR) (fun {_} => dkLoIR) name).run =
+      em64F ker emEstN dkP from
+    funext (em64Fn_run hk (fun x ρ => emEstNIR_eval _ x ρ)
       (fun x hx x2h ρ => dkLoIR_eval x hx x2h ρ) name)]
-  exact em64FG_spec hK emHorN_good dkLo_good
+  exact em64FG_spec hK emEstN_good dkLo_good
 
 end Mathri.Expm1

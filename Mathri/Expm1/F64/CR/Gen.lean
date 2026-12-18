@@ -18,7 +18,7 @@ open Mathri.Expm1 Mathri.Exp Mathri.Exp.F64.Inst
 
 /-- The correctly rounded function with FMA. -/
 def certified : CertifiedExpm1CR where
-  fn := em64CRFn (efKer64IR E) (fun {_} => emHorIR emCs) (fun {_} => fmaLoIR) emAccSCall
+  fn := em64CRFn (efKer64IR E) (fun {_} => emEstIR) (fun {_} => fmaLoIR) emAccSCall
     (emAccPCall I Mathri.Exp2.F64.Data.D) (emAccNCall I Mathri.Exp2.F64.Data.D) "mathri_expm1_cr"
   theorem_ := "Mathri.Expm1.F64.CR.Gen.certified"
   sound := em64CRFn_spec (efKer64IR_Eval E) (fun _ hx hl hhi => efKer64_spec inst hx hl hhi) instI
@@ -26,7 +26,7 @@ def certified : CertifiedExpm1CR where
 
 /-- The FMA-free correctly rounded function. -/
 def noFma : CertifiedExpm1CR where
-  fn := em64CRFn (efnKer64IR En) (fun {_} => emHorNIR emCs) (fun {_} => dkLoIR) emAccSCall
+  fn := em64CRFn (efnKer64IR En) (fun {_} => emEstNIR) (fun {_} => dkLoIR) emAccSCall
     (emAccPCall I Mathri.Exp2.F64.Data.D) (emAccNCall I Mathri.Exp2.F64.Data.D) "mathri_expm1_cr"
   theorem_ := "Mathri.Expm1.F64.CR.Gen.noFma"
   sound := em64nCRFn_spec (efnKer64IR_Eval En) (fun _ hx hl hhi => efnKer64_spec inst instN hx hl hhi)

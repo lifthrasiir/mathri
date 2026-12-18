@@ -65,9 +65,9 @@ def emExpZ (ker : Ker64) (accP accN : BitVec 64 → Binary64) (x : Binary64) : B
 /-- The truncation `z` on a finite `x` from `2^-54` up in magnitude. -/
 def emInZ (poly ex : Binary64 → Binary64) (x : Binary64) : Binary64 :=
   if ((wordOf x) &&& 0x7fffffffffffffff#64).toNat < wPolyE.toNat then poly x
-  else if (wordOf x).toNat < wHiE.toNat then ex x
+  else if 0 < ((if ((wordOf x) &&& 0x7fffffffffffffff#64).toNat < wLoAbsE.toNat then 1#64 else 0#64) |||
+      (if (wordOf x).toNat < wHiE.toNat then 1#64 else 0#64)).toNat then ex x
   else if (wordOf x).toNat < (0x8000000000000000#64).toNat then d64 wMaxZ
-  else if (wordOf x).toNat < wLoE.toNat then ex x
   else d64 wM1Z
 
 /-- The whole function around the two truncations. -/
@@ -85,8 +85,8 @@ def em64InF (ker : Ker64) (hor : Binary64 → Binary64) (lo : Binary64 → Binar
 
 /-! ## The program -/
 
-/-- The whole program around the two truncations (on `x` on top of `[ax, ux, x]`). -/
-def emInIRG (poly ex : Exp EmCtx .f64) : Exp [.f64] (.tup [.f64, .f64]) :=
+/-- The whole program around the two truncations. -/
+def emInIRG (poly ex : {Γ : List Ty} → Exp (.f64 :: Γ) .f64) : Exp [.f64] (.tup [.f64, .f64]) :=
   .let_ (.bits64 (v# 0))
   (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
   -- [ax, ux, x]
@@ -95,23 +95,35 @@ def emInIRG (poly ex : Exp EmCtx .f64) : Exp [.f64] (.tup [.f64, .f64]) :=
       (.let_ (v# 2) (.let_ (v# 1) endsSIR))
       (.let_
         (.ite (.ult (v# 0) (.word wPolyE)) (.let_ (v# 2) poly)
-          (.ite (.ult (v# 1) (.word wHiE)) (.let_ (v# 2) ex)
-            (.ite (.ult (v# 1) (.word 0x8000000000000000#64)) (.f64 wMaxZ)
-              (.ite (.ult (v# 1) (.word wLoE)) (.let_ (v# 2) ex) (.f64 wM1Z)))))
+          (.let_ (.word 0#64)
+          (.let_ (.word 1#64)
+          (.let_ (.ite (.ult (v# 2) (.word wLoAbsE)) (v# 0) (v# 1))
+          (.let_ (.ite (.ult (v# 4) (.word wHiE)) (v# 1) (v# 2))
+          (.ite (.ult (v# 3) (.or (v# 1) (v# 0)))
+            (.let_ (v# 6) ex)
+            (.ite (.ult (v# 5) (.word 0x8000000000000000#64)) (.f64 wMaxZ) (.f64 wM1Z))))))))
         (.let_ (.bits64 (v# 0)) endsSIR)))
     (.ite (.eq (v# 1) (.word 0xfff0000000000000#64))
       (.tcons (.f64 0xbff0000000000000) (.tcons (.f64 0xbff0000000000000) .tnil))
       (.tcons (v# 2) (.tcons (v# 2) .tnil)))))
 
-theorem emInIRG_eval {poly ex : Exp EmCtx .f64} {polyF exF : Binary64 → Binary64}
-    (hp : ∀ (a : Binary64) (ρ : Env [.u64, .u64, .f64]),
-      poly.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons a ρ) = polyF a)
-    (he : ∀ (a : Binary64) (ρ : Env [.u64, .u64, .f64]),
-      ex.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons a ρ) = exF a) (x : Binary64) :
+theorem emInIRG_eval {poly ex : {Γ : List Ty} → Exp (.f64 :: Γ) .f64} {polyF exF : Binary64 → Binary64}
+    (hp : ∀ {Γ : List Ty} (a : Binary64) (ρ : Env Γ),
+      (poly (Γ := Γ)).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons a ρ) = polyF a)
+    (he : ∀ {Γ : List Ty} (a : Binary64) (ρ : Env Γ),
+      (ex (Γ := Γ)).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons a ρ) = exF a) (x : Binary64) :
     (emInIRG poly ex).eval (.cons x .nil) = ((emInG polyF exF x).1, (emInG polyF exF x).2, ()) := by
   unfold emInIRG emInG emInZ Exp.eval
   simp only [Exp.evalP, Env.get, decide_eq_true_eq, hp, he, endsSIR_eval]
-  split_ifs <;> rfl
+  by_cases h1 : (wordOf x &&& 0x7fffffffffffffff#64).toNat < (0x7ff0000000000000#64).toNat
+  · simp only [wordOf] at h1; simp only [h1, ↓reduceIte]
+    by_cases h2 : (wordOf x &&& 0x7fffffffffffffff#64).toNat < wTinyE.toNat
+    · simp only [wordOf] at h2; simp only [h2, ↓reduceIte]
+    · simp only [wordOf] at h2; simp only [h2, ↓reduceIte]; rfl
+  · simp only [wordOf] at h1; simp only [h1, ↓reduceIte]
+    by_cases h3 : wordOf x = 0xfff0000000000000#64
+    · simp only [wordOf] at h3; simp only [h3, ↓reduceIte]; rfl
+    · simp only [wordOf] at h3; simp only [h3, ↓reduceIte]
 
 /-- The polynomial path to its truncation, on `x` on top of the context. -/
 def emPolyInIR (horIR : {Γ : List Ty} → Exp (.f64 :: Γ) .f64)
@@ -141,9 +153,8 @@ def emExpInIR (kerIR : Ker64IR) (accP accN : (Γ : List Ty) → Exp (.u64 :: Γ)
       (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)))
     -- z: [z, d, y, K, w, l, s, x, …]
     (.let_ (.ofBits64 (.isub (.bits64 (v# 1)) (.shr (.xor (.bits64 (v# 0)) (.bits64 (v# 1))) 63)))
-    -- r: [r, z, d, y, K, w, l, s, x, …]
-    (.let_ (.ofBits64 (.iadd (.bits64 (v# 0)) (v# 3)))
-      (.ite (.ult (.bits64 (v# 8)) (.word 0x8000000000000000#64)) (v# 0) (.neg64 (v# 0)))))
+      (.ofBits64 (.xor (.iadd (.bits64 (v# 0)) (v# 3))
+        (.and (.bits64 (v# 7)) (.word 0x8000000000000000#64)))))
     (.let_ (.bits64 (v# 6))
       (.ite (.ult (v# 0) (.word 0x8000000000000000#64)) (accP _) (accN _))))))
 
@@ -151,7 +162,7 @@ def emExpInIR (kerIR : Ker64IR) (accP accN : (Γ : List Ty) → Exp (.u64 :: Γ)
 def em64InFn (kerIR : Ker64IR) (horIR : {Γ : List Ty} → Exp (.f64 :: Γ) .f64)
     (loIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .f64 :: Γ) .f64)
     (accS accP accN : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) (name : String) : Fn1DI :=
-  ⟨name, emInIRG (emPolyInIR horIR loIR accS) (emExpInIR kerIR accP accN)⟩
+  ⟨name, emInIRG (fun {_} => emPolyInIR horIR loIR accS) (fun {_} => emExpInIR kerIR accP accN)⟩
 
 theorem em64InFn_run {kerIR : Ker64IR} {ker : Ker64} (hk : Ker64IR.Eval kerIR ker)
     {horIR : {Γ : List Ty} → Exp (.f64 :: Γ) .f64} {hor : Binary64 → Binary64}
@@ -167,13 +178,15 @@ theorem em64InFn_run {kerIR : Ker64IR} {ker : Ker64} (hk : Ker64IR.Eval kerIR ke
     (hN : AccIR accN accNF) (name : String) (x : Binary64) :
     (em64InFn kerIR horIR loIR accS accP accN name).run x = em64InF ker hor lo accSF accPF accNF x := by
   unfold AccIR at hS hP hN
-  have := emInIRG_eval (poly := emPolyInIR horIR loIR accS) (ex := emExpInIR kerIR accP accN)
-    (polyF := emPolyZ hor lo accSF) (exF := emExpZ ker accPF accNF) (fun a ρ => ?_) (fun a ρ => ?_) x
+  have := emInIRG_eval (poly := fun {_} => emPolyInIR horIR loIR accS)
+    (ex := fun {_} => emExpInIR kerIR accP accN)
+    (polyF := emPolyZ hor lo accSF) (exF := emExpZ ker accPF accNF)
+    (fun {Γ} a ρ => ?_) (fun {Γ} a ρ => ?_) x
   · unfold Fn1DI.run em64InFn em64InF
     simp only [this]
   · simp only [emPolyInIR, emPolyZ, emZS, stepZ, Exp.evalP, emPolyIR_eval hh hl, Env.pushT,
       List.reverseAux, Env.get, decide_eq_true_eq, hS]
-  · simp only [emExpInIR, emExpZ, emZS, emFin, stepZ, Exp.evalP, emExpIR_eval hk, Env.pushT,
-      List.reverseAux, Env.get, decide_eq_true_eq, hP, hN]
+  · simp only [emExpInIR, emExpZ, emZS, stepZ, Exp.evalP, emExpIR_eval hk, Env.pushT,
+      List.reverseAux, Env.get, decide_eq_true_eq, hP, hN, emFin_xor]
 
 end Mathri.Expm1

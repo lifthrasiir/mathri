@@ -36,6 +36,8 @@ module
 
 public import Mathri.Exp2.F64.Fn
 public import Mathri.Expm1.Spec
+import Mathri.F64.Word
+import Mathri.F64.Bits
 
 @[expose] public section
 
@@ -62,6 +64,8 @@ def wPolyE : BitVec 64 := 0x3fb0000000000000#64
 def wHiE : BitVec 64 := 0x40862e42fefa39f0#64
 /-- From it up (negative words), `x ≤ -0x1.2b708872320e2p5`: `-1`. -/
 def wLoE : BitVec 64 := 0xc042b708872320e2#64
+/-- Magnitude of `wLoE`: below it, `|x| < 0x1.2b708872320e2p5`. -/
+def wLoAbsE : BitVec 64 := 0x4042b708872320e2#64
 /-- `709`: from it up, `m = 2^-ie` is replaced by `0`. -/
 def w709 : BitVec 64 := 0x4086280000000000#64
 
@@ -110,6 +114,75 @@ theorem emHorNIR_eval (pool : Nat → Binary32) {Γ : List Ty} (x : Binary64) (�
   | [_] => rfl
   | c :: c' :: cs => by
       simp only [emHorNIR, emHorN, Exp.evalP, Env.get, emHorNIR_eval pool x ρ (c' :: cs)]
+
+/-! ## Estrin's scheme for `emCs` (degree 9, `c0 + x · P1(x)`) -/
+
+/-- Estrin evaluation of `emCs` with FMA: `c0 + x · P1(x)` where `P1` is degree-8 Estrin. -/
+def emEst (x : Binary64) : Binary64 :=
+  let x2 := x * x
+  let x4 := x2 * x2
+  let p12 := ExecFloat.Binary.fma x (d64 0x3f91111111111111) (d64 0x3fb5555555555555)
+  let p34 := ExecFloat.Binary.fma x (d64 0x3f3a01a01a01a01a) (d64 0x3f66c16c16c16c17)
+  let p56 := ExecFloat.Binary.fma x (d64 0x3ed71de3a556c734) (d64 0x3f0a01a01a01a01a)
+  let p78 := ExecFloat.Binary.fma x (d64 0x3e6ae64567f544e4) (d64 0x3ea27e4fb7789f5c)
+  let q0 := ExecFloat.Binary.fma x2 p34 p12
+  let q1 := ExecFloat.Binary.fma x2 (ExecFloat.Binary.fma x2 (d64 0x3e31eed8eff8d898) p78) p56
+  let p1 := ExecFloat.Binary.fma x4 q1 q0
+  ExecFloat.Binary.fma x p1 (d64 0x3fd5555555555555)
+
+/-- Estrin evaluation of `emCs` without FMA. -/
+def emEstN (x : Binary64) : Binary64 :=
+  let x2 := x * x
+  let x4 := x2 * x2
+  let p12 := d64 0x3fb5555555555555 + x * d64 0x3f91111111111111
+  let p34 := d64 0x3f66c16c16c16c17 + x * d64 0x3f3a01a01a01a01a
+  let p56 := d64 0x3f0a01a01a01a01a + x * d64 0x3ed71de3a556c734
+  let p78 := d64 0x3ea27e4fb7789f5c + x * d64 0x3e6ae64567f544e4
+  let q0 := p12 + x2 * p34
+  let q1 := p56 + x2 * (p78 + x2 * d64 0x3e31eed8eff8d898)
+  let p1 := q0 + x4 * q1
+  d64 0x3fd5555555555555 + x * p1
+
+/-- `emEst` on `x` on top of the context. -/
+def emEstIR {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
+  -- x2: [x2, x]
+  .let_ (.mul64 (v# 0) (v# 0))
+  -- x4: [x4, x2, x]
+  (.let_ (.mul64 (v# 0) (v# 0))
+  -- p12: [p12, x4, x2, x]
+  (.let_ (.fma64 (v# 2) (.f64 0x3f91111111111111) (.f64 0x3fb5555555555555))
+  -- p34: [p34, p12, x4, x2, x]
+  (.let_ (.fma64 (v# 3) (.f64 0x3f3a01a01a01a01a) (.f64 0x3f66c16c16c16c17))
+  -- p56: [p56, p34, p12, x4, x2, x]
+  (.let_ (.fma64 (v# 4) (.f64 0x3ed71de3a556c734) (.f64 0x3f0a01a01a01a01a))
+  -- p78: [p78, p56, p34, p12, x4, x2, x]
+  (.let_ (.fma64 (v# 5) (.f64 0x3e6ae64567f544e4) (.f64 0x3ea27e4fb7789f5c))
+  -- q0: [q0, p78, p56, p34, p12, x4, x2, x]
+  (.let_ (.fma64 (v# 5) (v# 2) (v# 3))
+  -- q1: [q1, q0, p78, p56, p34, p12, x4, x2, x]
+  (.let_ (.fma64 (v# 6) (.fma64 (v# 6) (.f64 0x3e31eed8eff8d898) (v# 1)) (v# 2))
+  -- p1: [p1, q1, q0, p78, p56, p34, p12, x4, x2, x]
+  (.let_ (.fma64 (v# 6) (v# 0) (v# 1))
+    (.fma64 (v# 9) (v# 0) (.f64 0x3fd5555555555555))))))))))
+
+/-- `emEstN` on `x` on top of the context. -/
+def emEstNIR {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
+  .let_ (.mul64 (v# 0) (v# 0))
+  (.let_ (.mul64 (v# 0) (v# 0))
+  (.let_ (.add64 (.f64 0x3fb5555555555555) (.mul64 (v# 2) (.f64 0x3f91111111111111)))
+  (.let_ (.add64 (.f64 0x3f66c16c16c16c17) (.mul64 (v# 3) (.f64 0x3f3a01a01a01a01a)))
+  (.let_ (.add64 (.f64 0x3f0a01a01a01a01a) (.mul64 (v# 4) (.f64 0x3ed71de3a556c734)))
+  (.let_ (.add64 (.f64 0x3ea27e4fb7789f5c) (.mul64 (v# 5) (.f64 0x3e6ae64567f544e4)))
+  (.let_ (.add64 (v# 3) (.mul64 (v# 5) (v# 2)))
+  (.let_ (.add64 (v# 2) (.mul64 (v# 6) (.add64 (v# 1) (.mul64 (v# 6) (.f64 0x3e31eed8eff8d898)))))
+  (.let_ (.add64 (v# 1) (.mul64 (v# 6) (v# 0)))
+    (.add64 (.f64 0x3fd5555555555555) (.mul64 (v# 9) (v# 0)))))))))))
+
+theorem emEstIR_eval (pool : Nat → Binary32) {Γ : List Ty} (x : Binary64) (ρ : Env Γ) :
+    (emEstIR (Γ := Γ)).evalP pool (.cons x ρ) = emEst x := rfl
+
+theorem emEstNIR_eval (pool : Nat → Binary32) {Γ : List Ty} (x : Binary64) (ρ : Env Γ) :
+    (emEstNIR (Γ := Γ)).evalP pool (.cons x ρ) = emEstN x := rfl
 
 /-! ## The polynomial path -/
 
@@ -163,13 +236,14 @@ def mlo64 : Binary64 := d64 0xbff0000000000000 + d64 0x3c30000000000000
 def em64G (poly ex : Binary64 → Binary64) (x : Binary64) : Binary64 :=
   let ux := BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)
   let ax := ux &&& 0x7fffffffffffffff#64
-  if ax.toNat < wTinyE.toNat then x
-  else if ax.toNat < wPolyE.toNat then poly x
-  else if ux.toNat < wHiE.toNat then ex x
+  if ax.toNat < wPolyE.toNat then
+    if ax.toNat < wTinyE.toNat then x else poly x
+  else if 0 < ((if ax.toNat < wLoAbsE.toNat then 1#64 else 0#64) |||
+      (if ux.toNat < wHiE.toNat then 1#64 else 0#64)).toNat then
+    ex x
   else if ux.toNat < (0x8000000000000000#64).toNat then
     if ux.toNat < (0x7ff0000000000001#64).toNat then ExecFloat.Binary.ofNatBits 0x7ff0000000000000
     else ExecFloat.Binary.ofNatBits 0x7ff8000000000000
-  else if ux.toNat < wLoE.toNat then ex x
   else if ux.toNat < (0xfff0000000000000#64).toNat then mlo64
   else if ux.toNat < (0xfff0000000000001#64).toNat then mone64
   else ExecFloat.Binary.ofNatBits 0x7ff8000000000000
@@ -227,33 +301,38 @@ def em64CRF (ker : Ker64) (hor : Binary64 → Binary64)
 abbrev EmCtx : List Ty := [.f64, .u64, .u64, .f64]
 
 /-- The whole program around the paths, as `em64G`. -/
-def em64IRG (poly ex : Exp EmCtx .f64) : Exp [.f64] .f64 :=
+def em64IRG (poly ex : {Γ : List Ty} → Exp (.f64 :: Γ) .f64) : Exp [.f64] .f64 :=
   .let_ (.bits64 (v# 0))
   (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
   -- [ax, ux, x]
-  (.ite (.ult (v# 0) (.word wTinyE))
-    (.flag .underflow (v# 2) (v# 2))
-    (.ite (.ult (v# 0) (.word wPolyE)) (.let_ (v# 2) poly)
-      (.ite (.ult (v# 1) (.word wHiE)) (.let_ (v# 2) ex)
-        (.ite (.ult (v# 1) (.word 0x8000000000000000#64))
-          (.ite (.ult (v# 1) (.word 0x7ff0000000000001#64))
-            -- x·2^1000 overflows for a finite x ≥ 709
-            (.flag .overflow (.mul64 (v# 2) (.f64 0x7e70000000000000))
-              (.ofBits64 (.word 0x7ff0000000000000#64)))
-            (.ofBits64 (.word 0x7ff8000000000000#64)))
-          (.ite (.ult (v# 1) (.word wLoE)) (.let_ (v# 2) ex)
-            -- -1 + 2^-60 is inexact on a finite x, and rounds to -1
-            (.ite (.ult (v# 1) (.word 0xfff0000000000000#64))
-              (.add64 (.f64 0xbff0000000000000) (.opq64 (.f64 0x3c30000000000000)))
-              (.ite (.ult (v# 1) (.word 0xfff0000000000001#64))
-                (.ofBits64 (.word 0xbff0000000000000#64))
-                (.ofBits64 (.word 0x7ff8000000000000#64))))))))))
+  (.ite (.ult (v# 0) (.word wPolyE))
+    (.ite (.ult (v# 0) (.word wTinyE))
+      (.flag .underflow (v# 2) (v# 2))
+      (.let_ (v# 2) poly))
+    (.let_ (.word 0#64)
+    (.let_ (.word 1#64)
+    (.let_ (.ite (.ult (v# 2) (.word wLoAbsE)) (v# 0) (v# 1))
+    (.let_ (.ite (.ult (v# 4) (.word wHiE)) (v# 1) (v# 2))
+    (.ite (.ult (v# 3) (.or (v# 1) (v# 0)))
+      (.let_ (v# 6) ex)
+      (.ite (.ult (v# 5) (.word 0x8000000000000000#64))
+        (.ite (.ult (v# 5) (.word 0x7ff0000000000001#64))
+          -- x·2^1000 overflows for a finite x ≥ 709
+          (.flag .overflow (.mul64 (v# 6) (.f64 0x7e70000000000000))
+            (.ofBits64 (.word 0x7ff0000000000000#64)))
+          (.ofBits64 (.word 0x7ff8000000000000#64)))
+        -- -1 + 2^-60 is inexact on a finite x, and rounds to -1
+        (.ite (.ult (v# 5) (.word 0xfff0000000000000#64))
+          (.add64 (.f64 0xbff0000000000000) (.opq64 (.f64 0x3c30000000000000)))
+          (.ite (.ult (v# 5) (.word 0xfff0000000000001#64))
+            (.ofBits64 (.word 0xbff0000000000000#64))
+            (.ofBits64 (.word 0x7ff8000000000000#64))))))))))))
 
-theorem em64IRG_eval {poly ex : Exp EmCtx .f64} {polyF exF : Binary64 → Binary64}
-    (hp : ∀ (a : Binary64) (ρ : Env [.u64, .u64, .f64]),
-      poly.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons a ρ) = polyF a)
-    (he : ∀ (a : Binary64) (ρ : Env [.u64, .u64, .f64]),
-      ex.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons a ρ) = exF a) (x : Binary64) :
+theorem em64IRG_eval {poly ex : {Γ : List Ty} → Exp (.f64 :: Γ) .f64} {polyF exF : Binary64 → Binary64}
+    (hp : ∀ {Γ : List Ty} (a : Binary64) (ρ : Env Γ),
+      (poly (Γ := Γ)).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons a ρ) = polyF a)
+    (he : ∀ {Γ : List Ty} (a : Binary64) (ρ : Env Γ),
+      (ex (Γ := Γ)).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons a ρ) = exF a) (x : Binary64) :
     (em64IRG poly ex).eval (.cons x .nil) = em64G polyF exF x := by
   unfold em64IRG em64G Exp.eval
   simp only [Exp.evalP, Env.get, decide_eq_true_eq, hp, he]
@@ -305,7 +384,7 @@ theorem fmaLoIR_eval {Γ : List Ty} (x hx x2h : Binary64) (ρ : Env Γ) :
       fmaLo x hx x2h := rfl
 
 /-- The pair of the exp path on `x` on top of the context, around a kernel program: the tuple
-`(s, l, w, K)`. -/
+`(s, l, w, K)`. All selects have variable arms so the emitter prints `?:` (`fcsel`). -/
 def emExpIR (kerIR : Ker64IR) {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f64, .f64, .f64, .u64]) :=
   -- [sb, fl, th, x]
   .unpack kerIR
@@ -315,20 +394,24 @@ def emExpIR (kerIR : Ker64IR) {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f64, .f6
   (.let_ (.ofBits64 (.isub (.word 0x3ff0000000000000#64) (v# 0)))
   -- ux: [ux, m, K, sb, fl, th, x]
   (.let_ (.bits64 (v# 5))
-  -- A: [A, ux, m, K, sb, fl, th, x]
-  (.let_ (.ite (.ult (.word 0x7fffffffffffffff#64) (v# 0)) (v# 1) (v# 5))
-  -- B: [B, A, ux, m, K, sb, fl, th, x]
-  (.let_ (.ite (.ult (.word 0x7fffffffffffffff#64) (v# 1)) (v# 6)
-      (.ite (.ult (v# 1) (.word w709)) (v# 2) (.f64 0)))
-  -- F: [F, B, A, ux, m, K, sb, fl, th, x]
-  (.let_ (.ite (.ult (.word 0x7fffffffffffffff#64) (v# 2)) (.neg64 (v# 6)) (v# 6))
-  -- s: [s, F, B, A, …]
+  -- z0: [z0, ux, m, K, sb, fl, th, x]
+  (.let_ (.f64 0)
+  -- m709: [m709, z0, ux, m, K, sb, fl, th, x]
+  (.let_ (.ite (.ult (v# 1) (.word w709)) (v# 2) (v# 0))
+  -- nfl: [nfl, m709, z0, ux, m, K, sb, fl, th, x]
+  (.let_ (.neg64 (v# 6))
+  -- A: [A, nfl, m709, z0, ux, m, K, sb, fl, th, x]
+  (.let_ (.ite (.ult (.word 0x7fffffffffffffff#64) (v# 3)) (v# 4) (v# 8))
+  -- B: [B, A, nfl, m709, z0, ux, m, K, sb, fl, th, x]
+  (.let_ (.ite (.ult (.word 0x7fffffffffffffff#64) (v# 4)) (v# 9) (v# 2))
+  -- F: [F, B, A, nfl, m709, z0, ux, m, K, sb, fl, th, x]
+  (.let_ (.ite (.ult (.word 0x7fffffffffffffff#64) (v# 5)) (v# 2) (v# 9))
+  -- s: [s, F, B, A, nfl, m709, z0, ux, m, K, sb, fl, th, x]
   (.let_ (.sub64 (v# 2) (v# 1))
-  -- [s, F, B, A, ux, m, K, …]
   (.tcons (v# 0)
     (.tcons (.add64 (.sub64 (.sub64 (v# 3) (v# 0)) (v# 2)) (v# 1))
       (.tcons (.mul64 (v# 3) (.f64 wK62))
-        (.tcons (v# 6) .tnil)))))))))))
+        (.tcons (v# 9) .tnil))))))))))))))
 
 theorem emExpIR_eval {kerIR : Ker64IR} {ker : Ker64} (hk : Ker64IR.Eval kerIR ker) {Γ : List Ty}
     (x : Binary64) (ρ : Env Γ) :
@@ -337,6 +420,25 @@ theorem emExpIR_eval {kerIR : Ker64IR} {ker : Ker64} (hk : Ker64IR.Eval kerIR ke
   unfold Ker64IR.Eval at hk
   simp only [emExpIR, emExpP, Exp.evalP, hk, Env.pushT, List.reverseAux, Env.get,
     decide_eq_true_eq]
+
+/-- Bit-XOR sign flip equals `emFin`. -/
+theorem emFin_xor (x y : Binary64) (K : BitVec 64) :
+    (ExecFloat.Binary.ofNatBits
+      (((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits y) + K) ^^^
+        (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x8000000000000000#64)).toNat) : Binary64) =
+      emFin x K y := by
+  unfold emFin
+  set w := BitVec.ofNat 64 (ExecFloat.Binary.toNatBits y) + K
+  set r : Binary64 := ExecFloat.Binary.ofNatBits w.toNat
+  have hr : BitVec.ofNat 64 (ExecFloat.Binary.toNatBits r) = w := by
+    apply BitVec.eq_of_toNat_eq
+    rw [BitVec.toNat_ofNat, ExecFloat.Binary.toNatBits_ofNatBits_of_lt _ w.isLt,
+      Nat.mod_eq_of_lt w.isLt]
+  have h := Mathri.F64.sp64_sgn r x
+  unfold Mathri.F64.a64Sgn Mathri.F64.wSgn64 Mathri.F64.bits64 at h
+  rw [hr] at h
+  rw [h, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (Mathri.F64.toNatBits_lt64 x)]
+  rfl
 
 /-- `p0`'s polynomial path on `x` on top of the context. -/
 def emPolyP0IR (horIR : {Γ : List Ty} → Exp (.f64 :: Γ) .f64)
@@ -348,9 +450,8 @@ def emPolyP0IR (horIR : {Γ : List Ty} → Exp (.f64 :: Γ) .f64)
 def emExpP0IR (kerIR : Ker64IR) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- [K, w, l, s, x, …]
   .unpack (emExpIR kerIR)
-  -- [r, K, w, l, s, x, …]
-  (.let_ (.ofBits64 (.iadd (.bits64 (.add64 (v# 3) (v# 2))) (v# 0)))
-  (.ite (.ult (.bits64 (v# 5)) (.word 0x8000000000000000#64)) (v# 0) (.neg64 (v# 0))))
+    (.ofBits64 (.xor (.iadd (.bits64 (.add64 (v# 3) (v# 2))) (v# 0))
+      (.and (.bits64 (v# 4)) (.word 0x8000000000000000#64))))
 
 /-- `cr`'s polynomial path on `x` on top of the context. -/
 def emPolyCRIR (horIR : {Γ : List Ty} → Exp (.f64 :: Γ) .f64)
@@ -379,20 +480,19 @@ def emExpCRIR (kerIR : Ker64IR) (accP accN : (Γ : List Ty) → Exp (.u64 :: Γ)
     -- [u, ub, lb, K, w, l, s, x, …]
     (.let_ (.bits64 (v# 6))
       (.ite (.ult (v# 0) (.word 0x8000000000000000#64)) (accP _) (accN _)))
-    -- [r, ub, lb, K, w, l, s, x, …]
-    (.let_ (.ofBits64 (.iadd (.bits64 (v# 1)) (v# 2)))
-      (.ite (.ult (.bits64 (v# 7)) (.word 0x8000000000000000#64)) (v# 0) (.neg64 (v# 0)))))))
+    (.ofBits64 (.xor (.iadd (.bits64 (v# 1)) (v# 2))
+      (.and (.bits64 (v# 6)) (.word 0x8000000000000000#64)))))))
 
 /-- `p0`. -/
 def em64Fn (kerIR : Ker64IR) (horIR : {Γ : List Ty} → Exp (.f64 :: Γ) .f64)
     (loIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .f64 :: Γ) .f64) (name : String) : Fn1D :=
-  ⟨name, em64IRG (emPolyP0IR horIR loIR) (emExpP0IR kerIR)⟩
+  ⟨name, em64IRG (fun {_} => emPolyP0IR horIR loIR) (fun {_} => emExpP0IR kerIR)⟩
 
 /-- `cr`. -/
 def em64CRFn (kerIR : Ker64IR) (horIR : {Γ : List Ty} → Exp (.f64 :: Γ) .f64)
     (loIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .f64 :: Γ) .f64)
     (accS accP accN : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) (name : String) : Fn1D :=
-  ⟨name, em64IRG (emPolyCRIR horIR loIR accS) (emExpCRIR kerIR accP accN)⟩
+  ⟨name, em64IRG (fun {_} => emPolyCRIR horIR loIR accS) (fun {_} => emExpCRIR kerIR accP accN)⟩
 
 section
 variable {kerIR : Ker64IR} {ker : Ker64} (hk : Ker64IR.Eval kerIR ker)
@@ -408,11 +508,10 @@ include hk hh hl
 
 theorem em64Fn_run (name : String) (x : Binary64) :
     (em64Fn kerIR horIR loIR name).run x = em64F ker hor lo x := by
-  refine em64IRG_eval (fun a ρ => ?_) (fun a ρ => ?_) x
+  refine em64IRG_eval (fun {Γ} a ρ => ?_) (fun {Γ} a ρ => ?_) x
   · simp only [emPolyP0IR, Exp.evalP, emPolyIR_eval hh hl, Env.pushT, List.reverseAux, Env.get]
     rfl
-  · simp only [emExpP0IR, Exp.evalP, emExpIR_eval hk, Env.pushT, List.reverseAux, Env.get,
-      decide_eq_true_eq]
+  · simp only [emExpP0IR, Exp.evalP, emExpIR_eval hk, Env.pushT, List.reverseAux, Env.get, emFin_xor]
     rfl
 
 theorem em64CRFn_run {accS accP accN : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
@@ -420,12 +519,12 @@ theorem em64CRFn_run {accS accP accN : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
     (hN : AccIR accN accNF) (name : String) (x : Binary64) :
     (em64CRFn kerIR horIR loIR accS accP accN name).run x = em64CRF ker hor lo accSF accPF accNF x := by
   unfold AccIR at hS hP hN
-  refine em64IRG_eval (fun a ρ => ?_) (fun a ρ => ?_) x
+  refine em64IRG_eval (fun {Γ} a ρ => ?_) (fun {Γ} a ρ => ?_) x
   · simp only [emPolyCRIR, emPolyCRF, emZiv, Exp.evalP, emPolyIR_eval hh hl, Env.pushT,
       List.reverseAux, Env.get, decide_eq_true_eq, hS]
     rfl
   · simp only [emExpCRIR, Exp.evalP, emExpIR_eval hk, Env.pushT,
-      List.reverseAux, Env.get, decide_eq_true_eq, hP, hN]
+      List.reverseAux, Env.get, decide_eq_true_eq, hP, hN, emFin_xor]
     rfl
 
 end

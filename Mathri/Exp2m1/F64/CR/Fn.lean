@@ -303,7 +303,7 @@ theorem crFn64_run {kerIR : Ker64IR} {ker : Ker64} (hk : kerIR.Eval ker)
     have hk' := hk
     unfold Ker64IR.Eval at hk'
     simp only [emExpCRIR, emExpCRF, emZiv, Exp.evalP, Mathri.Expm1.emExpIR_eval hk, Env.pushT,
-      List.reverseAux, Env.get, decide_eq_true_eq, hP, hN]
+      List.reverseAux, Env.get, decide_eq_true_eq, hP, hN, Mathri.Expm1.emFin_xor]
     rfl
 
 end Mathri.Exp2m1

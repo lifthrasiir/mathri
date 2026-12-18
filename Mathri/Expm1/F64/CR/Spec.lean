@@ -78,28 +78,28 @@ theorem em64CRFG_spec {ker : Mathri.Exp2.Ker64} {hor : Binary64 → Binary64}
 theorem em64CRFn_spec {kerIR : Mathri.Exp2.Ker64IR} {ker : Mathri.Exp2.Ker64}
     (hk : Mathri.Exp2.Ker64IR.Eval kerIR ker) (hK : Mathri.Exp.EfKerGood ker) {I : ℕ} (hI : AE64Inst I)
     {D : A64Data} (hD : A64DataOK D = true) (hLn : A64LinOK D = true) (name : String) :
-    Expm1Spec64CR (em64CRFn kerIR (fun {_} => emHorIR emCs) (fun {_} => fmaLoIR) emAccSCall
+    Expm1Spec64CR (em64CRFn kerIR (fun {_} => emEstIR) (fun {_} => fmaLoIR) emAccSCall
       (emAccPCall I D) (emAccNCall I D) name).run := by
-  rw [show (em64CRFn kerIR (fun {_} => emHorIR emCs) (fun {_} => fmaLoIR) emAccSCall
+  rw [show (em64CRFn kerIR (fun {_} => emEstIR) (fun {_} => fmaLoIR) emAccSCall
       (emAccPCall I D) (emAccNCall I D) name).run =
-      em64CRF ker (fun x => emHor x emCs) fmaLo emAccSF (emAccPF I D) (emAccNF I D) from
-    funext (em64CRFn_run hk (fun x ρ => emHorIR_eval _ x ρ emCs)
+      em64CRF ker emEst fmaLo emAccSF (emAccPF I D) (emAccNF I D) from
+    funext (em64CRFn_run hk (fun x ρ => emEstIR_eval _ x ρ)
       (fun x hx x2h ρ => fmaLoIR_eval x hx x2h ρ) emAccSCall_ir (emAccPCall_ir I D)
       (emAccNCall_ir I D) name)]
-  exact em64CRFG_spec hK emHor_good fmaLo_good hI hD hLn
+  exact em64CRFG_spec hK emEst_good fmaLo_good hI hD hLn
 
 /-- **`cr` without FMA as a program is correctly rounded**, around a kernel program of `exp`. -/
 theorem em64nCRFn_spec {kerIR : Mathri.Exp2.Ker64IR} {ker : Mathri.Exp2.Ker64}
     (hk : Mathri.Exp2.Ker64IR.Eval kerIR ker) (hK : Mathri.Exp.EfKerGood ker) {I : ℕ} (hI : AE64Inst I)
     {D : A64Data} (hD : A64DataOK D = true) (hLn : A64LinOK D = true) (name : String) :
-    Expm1Spec64CR (em64CRFn kerIR (fun {_} => emHorNIR emCs) (fun {_} => dkLoIR) emAccSCall
+    Expm1Spec64CR (em64CRFn kerIR (fun {_} => emEstNIR) (fun {_} => dkLoIR) emAccSCall
       (emAccPCall I D) (emAccNCall I D) name).run := by
-  rw [show (em64CRFn kerIR (fun {_} => emHorNIR emCs) (fun {_} => dkLoIR) emAccSCall
+  rw [show (em64CRFn kerIR (fun {_} => emEstNIR) (fun {_} => dkLoIR) emAccSCall
       (emAccPCall I D) (emAccNCall I D) name).run =
-      em64CRF ker (fun x => emHorN x emCs) dkP emAccSF (emAccPF I D) (emAccNF I D) from
-    funext (em64CRFn_run hk (fun x ρ => emHorNIR_eval _ x ρ emCs)
+      em64CRF ker emEstN dkP emAccSF (emAccPF I D) (emAccNF I D) from
+    funext (em64CRFn_run hk (fun x ρ => emEstNIR_eval _ x ρ)
       (fun x hx x2h ρ => dkLoIR_eval x hx x2h ρ) emAccSCall_ir (emAccPCall_ir I D)
       (emAccNCall_ir I D) name)]
-  exact em64CRFG_spec hK emHorN_good dkLo_good hI hD hLn
+  exact em64CRFG_spec hK emEstN_good dkLo_good hI hD hLn
 
 end Mathri.Expm1

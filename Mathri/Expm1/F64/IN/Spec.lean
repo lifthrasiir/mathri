@@ -76,7 +76,7 @@ theorem em_tiny_encl {x : Binary64} (hx : Fin64 x) (h : |val x| < 1 / 2 ^ 54) :
 
 private theorem c_poly : wPolyE.toNat = 0x3fb0000000000000 := rfl
 private theorem c_hi : wHiE.toNat = 0x40862e42fefa39f0 := rfl
-private theorem c_lo : wLoE.toNat = 2 ^ 63 + 0x4042b708872320e2 := rfl
+private theorem c_loAbs : wLoAbsE.toNat = 0x4042b708872320e2 := rfl
 private theorem c_s : (0x8000000000000000#64).toNat = 2 ^ 63 := rfl
 
 /-- `e^x - 1 ≥ 2^1024` from `0x1.62e42fefa39fp9` up. -/
@@ -124,7 +124,7 @@ theorem emInZ_trunc (poly ex : Binary64 → Binary64)
   have hw := toNatBits_lt64 x
   have hL := Mathri.Real.log2_pos
   unfold emInZ
-  simp only [wordOf_toNat, mask_toNat, c_poly, c_hi, c_lo, c_s]
+  simp only [wordOf_toNat, mask_toNat, c_poly, c_hi, c_loAbs, c_s, or_flag_pos]
   set W := ExecFloat.Binary.toNatBits x
   by_cases h2 : W % 2 ^ 63 < 0x3fb0000000000000
   · have := (word_cmp hx (c := 0x3fb0000000000000) (by norm_num)).1 h2
@@ -134,28 +134,36 @@ theorem emInZ_trunc (poly ex : Binary64 → Binary64)
   rw [wordAbs_emPoly] at hp
   simp only [h2, ite_false]
   have h0 : 2 ^ 52 ≤ W % 2 ^ 63 := by omega
-  by_cases h3 : W < 0x40862e42fefa39f0
-  · simp only [h3, ite_true]
-    have hpos := (sign_word hx h0).1 (by omega)
-    have hb := Mathri.Exp.word_le hx (c := 0x40862e42fefa39ef) (by norm_num) (by omega)
-    rw [Mathri.Exp.wordAbs_hiE', abs_of_pos hpos] at hb
-    refine hex x hx hp (by linarith only [hpos, show (0 : ℝ) < emLoT by unfold emLoT; norm_num]) ?_
-    linarith only [hb, Mathri.Exp.hiE_le]
-  simp only [h3, ite_false]
+  by_cases hor : W % 2 ^ 63 < 0x4042b708872320e2 ∨ W < 0x40862e42fefa39f0
+  · simp only [hor, ite_true]
+    by_cases hposW : W < 2 ^ 63
+    · have hpos := (sign_word hx h0).1 hposW
+      have hWlt : W < 0x40862e42fefa39f0 := by
+        rcases hor with ha | hlt
+        · have : W = W % 2 ^ 63 := (Nat.mod_eq_of_lt hposW).symm; omega
+        · exact hlt
+      have hb := Mathri.Exp.word_le hx (c := 0x40862e42fefa39ef) (by norm_num) (by omega)
+      rw [Mathri.Exp.wordAbs_hiE', abs_of_pos hpos] at hb
+      refine hex x hx hp (by linarith only [hpos, show (0 : ℝ) < emLoT by unfold emLoT; norm_num]) ?_
+      linarith only [hb, Mathri.Exp.hiE_le]
+    · have hneg := (sign_word hx h0).2 (by omega)
+      have halt : W % 2 ^ 63 < 0x4042b708872320e2 := by
+        rcases hor with ha | hlt
+        · exact ha
+        · omega
+      have hb := (word_cmp hx (c := 0x4042b708872320e2) (by norm_num)).1 halt
+      rw [wordAbs_emLo, abs_of_neg hneg] at hb
+      exact hex x hx hp (by linarith only [hb]) (by nlinarith only [hneg, hL])
+  simp only [hor, ite_false]
+  push Not at hor
   by_cases h4 : W < 2 ^ 63
   · simp only [h4, ite_true]
     have hpos := (sign_word hx h0).1 h4
     have hb := word_ge hx (c := 0x40862e42fefa39f0) (by norm_num) (by omega)
     rw [Mathri.Exp.wordAbs_hiE, abs_of_pos hpos] at hb
     exact Mathri.Sinh.maxF_truncOK (em_big hb)
-  simp only [h4, ite_false]
-  have hneg := (sign_word hx h0).2 (by omega)
-  by_cases h5 : W < 2 ^ 63 + 0x4042b708872320e2
-  · simp only [h5, ite_true]
-    have hb := (word_cmp hx (c := 0x4042b708872320e2) (by norm_num)).1 (by omega)
-    rw [wordAbs_emLo, abs_of_neg hneg] at hb
-    exact hex x hx hp (by linarith only [hb]) (by nlinarith only [hneg, hL])
-  · simp only [h5, ite_false]
+  · simp only [h4, ite_false]
+    have hneg := (sign_word hx h0).2 (by omega)
     have hb := word_ge hx (c := 0x4042b708872320e2) (by norm_num) (by omega)
     rw [wordAbs_emLo, abs_of_neg hneg] at hb
     exact em_lo_trunc (by linarith only [hb])
@@ -248,28 +256,28 @@ theorem em64InFG_spec {ker : Mathri.Exp2.Ker64} {hor : Binary64 → Binary64}
 theorem em64InFn_spec {kerIR : Mathri.Exp2.Ker64IR} {ker : Mathri.Exp2.Ker64}
     (hk : Mathri.Exp2.Ker64IR.Eval kerIR ker) (hK : Mathri.Exp.EfKerGood ker) {I : ℕ} (hI : AE64Inst I)
     {D : A64Data} (hD : A64DataOK D = true) (hLn : A64LinOK D = true) (name : String) :
-    Expm1Spec64In (em64InFn kerIR (fun {_} => emHorIR emCs) (fun {_} => fmaLoIR) emAccSZCall
+    Expm1Spec64In (em64InFn kerIR (fun {_} => emEstIR) (fun {_} => fmaLoIR) emAccSZCall
       (emAccPZCall I D) (emAccNZCall I D) name).run := by
-  rw [show (em64InFn kerIR (fun {_} => emHorIR emCs) (fun {_} => fmaLoIR) emAccSZCall
+  rw [show (em64InFn kerIR (fun {_} => emEstIR) (fun {_} => fmaLoIR) emAccSZCall
       (emAccPZCall I D) (emAccNZCall I D) name).run =
-      em64InF ker (fun x => emHor x emCs) fmaLo emAccSZF (emAccPZF I D) (emAccNZF I D) from
-    funext (em64InFn_run hk (fun x ρ => emHorIR_eval _ x ρ emCs)
+      em64InF ker emEst fmaLo emAccSZF (emAccPZF I D) (emAccNZF I D) from
+    funext (em64InFn_run hk (fun x ρ => emEstIR_eval _ x ρ)
       (fun x hx x2h ρ => fmaLoIR_eval x hx x2h ρ) emAccSZCall_ir (emAccPZCall_ir I D)
       (emAccNZCall_ir I D) name)]
-  exact em64InFG_spec hK emHor_good fmaLo_good hI hD hLn
+  exact em64InFG_spec hK emEst_good fmaLo_good hI hD hLn
 
 /-- **`expm1_in` without FMA as a program**, around a kernel program of `exp`. -/
 theorem em64nInFn_spec {kerIR : Mathri.Exp2.Ker64IR} {ker : Mathri.Exp2.Ker64}
     (hk : Mathri.Exp2.Ker64IR.Eval kerIR ker) (hK : Mathri.Exp.EfKerGood ker) {I : ℕ} (hI : AE64Inst I)
     {D : A64Data} (hD : A64DataOK D = true) (hLn : A64LinOK D = true) (name : String) :
-    Expm1Spec64In (em64InFn kerIR (fun {_} => emHorNIR emCs) (fun {_} => dkLoIR) emAccSZCall
+    Expm1Spec64In (em64InFn kerIR (fun {_} => emEstNIR) (fun {_} => dkLoIR) emAccSZCall
       (emAccPZCall I D) (emAccNZCall I D) name).run := by
-  rw [show (em64InFn kerIR (fun {_} => emHorNIR emCs) (fun {_} => dkLoIR) emAccSZCall
+  rw [show (em64InFn kerIR (fun {_} => emEstNIR) (fun {_} => dkLoIR) emAccSZCall
       (emAccPZCall I D) (emAccNZCall I D) name).run =
-      em64InF ker (fun x => emHorN x emCs) dkP emAccSZF (emAccPZF I D) (emAccNZF I D) from
-    funext (em64InFn_run hk (fun x ρ => emHorNIR_eval _ x ρ emCs)
+      em64InF ker emEstN dkP emAccSZF (emAccPZF I D) (emAccNZF I D) from
+    funext (em64InFn_run hk (fun x ρ => emEstNIR_eval _ x ρ)
       (fun x hx x2h ρ => dkLoIR_eval x hx x2h ρ) emAccSZCall_ir (emAccPZCall_ir I D)
       (emAccNZCall_ir I D) name)]
-  exact em64InFG_spec hK emHorN_good dkLo_good hI hD hLn
+  exact em64InFG_spec hK emEstN_good dkLo_good hI hD hLn
 
 end Mathri.Expm1

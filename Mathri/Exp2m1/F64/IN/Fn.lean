@@ -277,7 +277,8 @@ theorem inFn_run {kerIR : Ker64IR} {ker : Ker64} (hk : kerIR.Eval ker)
   · unfold Fn1DI.run inFn inF
     simp only [this]
   · unfold AccIR at hP hN
-    simp only [Mathri.Expm1.emExpInIR, emExpZ, emZS, emFin, stepZ, Exp.evalP,
-      Mathri.Expm1.emExpIR_eval hk, Env.pushT, List.reverseAux, Env.get, decide_eq_true_eq, hP, hN]
+    simp only [Mathri.Expm1.emExpInIR, emExpZ, emZS, stepZ, Exp.evalP,
+      Mathri.Expm1.emExpIR_eval hk, Env.pushT, List.reverseAux, Env.get, decide_eq_true_eq, hP, hN,
+      Mathri.Expm1.emFin_xor]
 
 end Mathri.Exp2m1
