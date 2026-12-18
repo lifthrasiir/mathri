@@ -13,19 +13,19 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | `mathri_sinh_cr_x2` | 95.5 / 22.7<br>(108 / 26.4) | 179 / 91.8<br>(194 / 99.4) | 180 / 91.7<br>(194 / 99.4) | 179 / 91.7<br>(194 / 99.6) |
 | `mathri_sinh_cr_x4` | 148 / 23.4<br>(162 / 26.1) | 249 / 59.1<br>(266 / 64.4) | 249 / 59.2<br>(266 / 64.4) | 248 / 59.2<br>(266 / 64.4) |
 | `mathri_sinh_cr_x8` | 219 / 23.2<br>(244 / 26.0) | 331 / 40.1<br>(356 / 43.3) | 332 / 40.0<br>(356 / 43.3) | 331 / 40.2<br>(356 / 43.1) |
-| `mathri_sinh_p0` | 61.8 / 16.7<br>(71.7 / 21.5) | 145 / 151<br>(158 / 159) | 145 / 151<br>(159 / 159) | 145 / 151<br>(158 / 159) |
-| `mathri_sinh_p0_x2` | 75.7 / 15.6<br>(88.3 / 19.0) | 159 / 81.0<br>(173 / 89.0) | 158 / 80.9<br>(173 / 88.9) | 158 / 80.8<br>(173 / 88.9) |
-| `mathri_sinh_p0_x4` | 118 / 16.5<br>(134 / 19.2) | 217 / 50.9<br>(232 / 55.3) | 217 / 51.0<br>(232 / 55.4) | 217 / 51.0<br>(232 / 55.3) |
-| `mathri_sinh_p0_x8` | 173 / 16.6<br>(195 / 19.1) | 289 / 35.4<br>(301 / 36.9) | 288 / 35.2<br>(301 / 36.7) | 289 / 35.4<br>(301 / 36.9) |
+| `mathri_sinh_p0` | 61.8 / 16.7<br>(71.7 / 21.5) | 74.2 / 16.1<br>(158 / 159) | 74.1 / 16.1<br>(159 / 159) | 74.5 / 16.1<br>(158 / 159) |
+| `mathri_sinh_p0_x2` | 75.7 / 15.6<br>(88.3 / 19.0) | 89.2 / 15.8<br>(173 / 89.0) | 87.8 / 15.7<br>(173 / 88.9) | 88.0 / 15.7<br>(173 / 88.9) |
+| `mathri_sinh_p0_x4` | 118 / 16.5<br>(134 / 19.2) | 138 / 17.8<br>(232 / 55.3) | 139 / 17.8<br>(232 / 55.4) | 139 / 17.8<br>(232 / 55.3) |
+| `mathri_sinh_p0_x8` | 173 / 16.6<br>(195 / 19.1) | 193 / 18.8<br>(301 / 36.9) | 196 / 18.8<br>(301 / 36.7) | 195 / 18.8<br>(301 / 36.9) |
 | libm `cosh` | 58.3 / 15.3 | 58.2 / 14.9 | 58.3 / 14.9 | 58.2 / 14.9 |
 | `mathri_cosh_cr` | 61.5 / 19.3<br>(72.9 / 25.0) | 146 / 147<br>(159 / 163) | 145 / 147<br>(159 / 163) | 145 / 147<br>(159 / 163) |
 | `mathri_cosh_cr_x2` | 76.4 / 15.9<br>(89.3 / 19.4) | 170 / 86.6<br>(184 / 94.0) | 169 / 86.5<br>(183 / 94.0) | 170 / 86.2<br>(184 / 94.0) |
 | `mathri_cosh_cr_x4` | 114 / 16.3<br>(131 / 19.7) | 224 / 53.1<br>(242 / 57.5) | 223 / 53.1<br>(241 / 57.7) | 224 / 53.1<br>(241 / 57.6) |
 | `mathri_cosh_cr_x8` | 169 / 16.6<br>(189 / 19.8) | 291 / 35.0<br>(315 / 37.9) | 289 / 35.0<br>(314 / 37.9) | 289 / 35.0<br>(315 / 37.9) |
-| `mathri_cosh_p0` | 57.3 / 15.3<br>(68.7 / 20.7) | 138 / 141<br>(151 / 153) | 138 / 141<br>(151 / 153) | 138 / 141<br>(151 / 153) |
-| `mathri_cosh_p0_x2` | 61.8 / 11.6<br>(74.4 / 15.2) | 152 / 76.9<br>(163 / 83.7) | 151 / 76.3<br>(163 / 84.1) | 151 / 76.9<br>(163 / 83.5) |
-| `mathri_cosh_p0_x4` | 94.9 / 11.7<br>(110 / 14.9) | 198 / 45.4<br>(210 / 49.7) | 201 / 46.6<br>(210 / 49.7) | 198 / 45.6<br>(210 / 49.6) |
-| `mathri_cosh_p0_x8` | 141 / 12.6<br>(159 / 15.2) | 251 / 30.1<br>(280 / 33.9) | 251 / 30.0<br>(280 / 33.9) | 249 / 30.2<br>(281 / 33.7) |
+| `mathri_cosh_p0` | 57.3 / 15.3<br>(68.7 / 20.7) | 70.6 / 14.2<br>(151 / 153) | 70.6 / 14.2<br>(151 / 153) | 70.5 / 14.2<br>(151 / 153) |
+| `mathri_cosh_p0_x2` | 61.8 / 11.6<br>(74.4 / 15.2) | 79.5 / 13.3<br>(163 / 83.7) | 79.7 / 13.3<br>(163 / 84.1) | 79.4 / 13.3<br>(163 / 83.5) |
+| `mathri_cosh_p0_x4` | 94.9 / 11.7<br>(110 / 14.9) | 119 / 14.7<br>(210 / 49.7) | 120 / 14.7<br>(210 / 49.7) | 119 / 14.6<br>(210 / 49.6) |
+| `mathri_cosh_p0_x8` | 141 / 12.6<br>(159 / 15.2) | 154 / 15.1<br>(280 / 33.9) | 154 / 15.1<br>(280 / 33.9) | 154 / 15.1<br>(281 / 33.7) |
 | libm `tanh` | 56.9 / 13.0 | 56.9 / 12.6 | 56.8 / 12.6 | 56.9 / 12.6 |
 | `mathri_tanh_cr` | 98.9 / 20.8<br>(129 / 28.6) | 220 / 218<br>(249 / 251) | 219 / 219<br>(250 / 251) | 229 / 228<br>(260 / 261) |
 | `mathri_tanh_cr_x2` | 110 / 19.0<br>(135 / 24.7) | 223 / 113<br>(248 / 125) | 224 / 113<br>(248 / 126) | 225 / 112<br>(250 / 125) |
@@ -218,6 +218,23 @@ Without FMA the `p2` rung is now 2.3–2.9 times the throughput of `p0` in SPMD 
 ### Tests
 
 `tests/random_hyp64.c`, run by `tools/check_c64.py`, checks each function against MPFR at 256 bits, with the error in ulps of the true value compared in MPFR: on every finite `x` where the result is finite, the result must be finite and within `2^p` ulp (`p = 0` here). Its input classes are random words, `2^[-30, 60]` log-uniform, `[-30, 30]`, `1 + [-2^-10, 2^-10]`, `|x| < 2^-20`, subnormals, a thousand words either side of the branch points (`1/8`, `26`, the overflow threshold, the word where `tanh` rounds to 1, `2^28`, `2^-26`, `1/2`, `1`, `2`, both signs), and fixed cases: `±0`, the extremes, `±∞` and NaNs, and the words around each threshold. The special inputs are checked to the bit (`±∞`, `±0`, the overflow of `sinh` and `cosh`). The largest errors measured are 0.6968 ulp for `sinh`, 0.5003 for `cosh` and 0.5254 for `tanh`. `mathri_cosh_cr` gives `RN(cosh x)` on every random input and on all 73,372 inputs of CORE-MATH's list (both signs), run by `tests/hard_sin64.c` with `-DMATHRI_TEST_COSH` when `COSH_WC` names the file; `mathri_sinh_cr` on all 581,078 of the list of `sinh` (`SINH_WC`), and `mathri_tanh_cr` on all 62,888 of that of `tanh` (`TANH_WC`).
+
+## Directed rounding modes
+
+`mathri_cosh_p0` and `mathri_sinh_p0` (with FMA) and their SPMD versions run, in round-down, round-up and round-toward-zero and on `|x| < 700` (read off the word, `wCoshAny`), a program of their own in the caller's mode, with no change of mode (`Mathri.AltMode64`, entries `Sinh.F64.AnyMode.Inst.cosh_p0` and `sinh_p0` of `Mathri.Registry.altModes64`, `MATHRI_RM_ALT64` in c/prelude.h); every other input, and round-to-nearest, goes to `p0`'s program, which keeps the overflow, `±∞` and NaN. Those programs ([`Mathri/Sinh/F64/AnyMode/`](../Mathri/Sinh/F64/AnyMode/), `chaFn` and `shaFn`) run the kernel of `exp_cr`'s directed fast path (`Mathri.Exp.acKer`, [exp.md](exp.md#directed-rounding-modes)), `th + fl` within `13·2^-65·th` of `e^a·2^-ie`, on `a = |x|`, and end with the correction of a double-double `h + l` (`Mathri.F64.fixDD`), faithful in a directed mode when `h + l` is within `(2^-54 - 2^-60)·|v|` of `v`:
+
+    cosh, a < 2^-26:   fma(x, x, 1)
+          a < 2^-11:   fixDD(1, a²·fma(a², C24, 1/2))
+    sinh, a < 2^-26:   x
+          a < 1/8:     fixDD(a, a·(a²·q)),  q: p0's odd polynomial to a^9 (S3 … S9)
+    a ≤ 22:            kernels on a and -a;  D = 2^(ie2 - ie) by the words,  N = th2·D (exact)
+                       h = th ± N,  e = (th - h) ± N,  l = fma(±fl2, D, fl) + e
+                       fixDD(h, l)·2^ie·(1/2)
+    otherwise:         fixDD(th, fl)·2^ie·(1/2)                           e^-a below 2^-63·e^a
+
+In a directed mode `x·2^ie` by the word, `th2·D`, the scaling by `1/2` and the first step of Fast2Sum, `th - RM(th ± N)` (`Mathri.F64.f2s_first_onGrid`, `N ≤ th`), stay exact; every other rounding at most doubles its error, so `h + l` stays within the margin of `fixDD`: `Mathri.Sinh.cha_spec` (`CoshPath.lean`) and `sha_spec` (`SinhPath.lean`) make them faithful in round-down, round-up and round-toward-zero on `|x| < 700`, and `cosh_alt64_spec` and `sinh_alt64_spec` (`Inst.lean`) give `CoshSpec64` and `SinhSpec64` with `p = 0` in every mode. The FMA-free `p0` keeps the mode switch: Dekker's product is not exact in the directed modes.
+
+`tools/check_c64.py` (`tests/random_hyp64.c` with `MATHRI_TEST_RMODE`) finds every result within an ulp in each mode, the SPMD versions equal to the scalar function and the flags unchanged; the largest errors are 1.0 ulp for `cosh` (at the tiny inputs, where `fma(x, x, 1)` rounds up to `1 + 2^-52`) and 0.71 for `sinh`. In round-down, round-up and round-toward-zero, with FMA, the scalar functions go from 138 / 141 (`cosh_p0`) and 145 / 147 cycles (`sinh_p0`, latency / throughput, Apple M4) to 70.6 / 14.2 and 74.2 / 16.1, against 57.3 / 15.3 and 61.8 / 16.7 in round-to-nearest; `_x8` from 242 / 29.2 and 269 / 33 to 154 / 15.1 and 194 / 18.8.
 
 ## Interval versions
 
