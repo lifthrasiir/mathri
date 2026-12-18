@@ -90,12 +90,19 @@ static inline int mathri_rm_dir(mathri_rm_t c) {
 #elif defined(__x86_64__) || defined(__i386__)
 /* Reading MXCSR costs about 4.7 ns per call in throughput on Zen 5; one addition tells the mode
    instead: {1, -1} + {1.5*2^-24, -1.5*2^-24} is {1+u, -(1+u)} (u = 2^-23) in round-to-nearest
-   only (RU {1+u, -1}, RD {1, -(1+u)}, RZ {1, -1}). It raises the inexact flag. */
+   only (RU {1+u, -1}, RD {1, -(1+u)}, RZ {1, -1}). It raises the inexact flag. With AVX it is the
+   VEX encoding: a legacy SSE instruction among AVX ones, with the upper halves of the registers
+   dirty, pays a state transition (older Intel cores) or a merge with the old upper bits, a false
+   dependency (Skylake and later). */
 typedef float mathri_rm_v4f __attribute__((vector_size(16)));
 static inline __attribute__((always_inline)) int mathri_rm_not_rn(void) {
   mathri_rm_v4f a = {1.0f, -1.0f, 0.0f, 0.0f}, b = {0x1.8p-24f, -0x1.8p-24f, 0.0f, 0.0f};
   uint64_t u;
+#if defined(__AVX__)
+  __asm__ volatile("vaddps %1, %0, %0" : "+x"(a) : "x"(b));
+#else
   __asm__ volatile("addps %1, %0" : "+x"(a) : "x"(b));
+#endif
   __builtin_memcpy(&u, &a, 8);
   return u != UINT64_C(0xbf8000013f800001);
 }
