@@ -127,7 +127,8 @@ end Mathri.TMD
     ev, exc = [], []
     for w, n in near:
         ys = kv[w]
-        if all(g25(n) < d64(y) < g25(n + 1) for y in ys):
+        sgn = 1 if w < 0x80000000 else -1
+        if all(g25(n) < sgn * d64(y) < g25(n + 1) for y in ys):
             ev.append((w, ys))
         else:
             exc.append((w, d64word(cell_inner(n))))
@@ -158,7 +159,7 @@ public import Mathri.Asinh.F32.CR.CellPoly.Inst
 namespace Mathri.Log1p.F32.CR.Gen
 
 open Mathri.Asinh Mathri.F64 Mathri.CellPoly Mathri.Log1p
-open Mathri.Asinh.F32.CR.CellPoly.Inst (atanhfW atanhf_words atanhf_poly)
+open Mathri.Asinh.F32.CR.CellPoly.Inst (atanhfW atanhf_words)
 
 /-- The exceptions: the word of `x` and a binary64 in the cell of `|log(1 + x)|`. -/
 def log1pfE : List (ℕ × ℕ) := [
@@ -180,13 +181,13 @@ def log1pfEv : List (ℕ × List ℕ) := [
 {evlist}]
 
 set_option maxRecDepth 100000 in
-theorem log1pf_evalOK : cpEvalOK Mathri.TMD.log1pfCellNear log1pfEv = true := by decide +kernel
+theorem log1pf_evalOK : lpEvalOK Mathri.TMD.log1pfCellNear log1pfEv = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
 theorem log1pf_evalRun (m : Mathri.IR.Mode) : cpEvalRun m (lpKerM m atanhfW) log1pfEv = true := by
-  cases m <;> float_decide [cpEvalRun, modeIx, lpKerM, lpAbsD, lpPolyM, argM, cpLogM, cpRedM,
-    cpPolyM, cpTab, extM, cvt64M, f64w, wOne64, wTwo64, wHalf64, w1023, wMaskT, wOne, wMHalf, wC3,
-    wMQuart, atanhfW, log1pfEv]
+  cases m <;> float_decide [cpEvalRun, modeIx, lpKerM, lpPoly6M, lpUz, lpUr, lpZ, lpRed, lpM,
+    lpTj, lpKd, cpTab, extM, cvt64M, f64w, wOne64, w1023, wHalfStep, wExpMask, wIdxMask, wBias64,
+    wLpC2, wLpC3, wLpC4, wLpC5, wLpC6, atanhfW, log1pfEv]
 
 set_option maxRecDepth 100000 in
 theorem log1pf_cover :
@@ -196,9 +197,8 @@ theorem log1pf_cover :
 /-- `mathri_log1pf_cr`. -/
 def log1pfFn : Mathri.IR.Fn1 := log1pfCRFn atanhfW log1pfE log1pfH "mathri_log1pf_cr"
 
-theorem log1pf_ok : CPOK lpKerM atanhfW (-4503599627370497 / 9007199254740992 : ℚ) (3002399752296889 / 9007199254740992 : ℚ) (-2251800405170425 / 9007199254740992 : ℚ) (900808209089761 / 4503599627370496 : ℚ) (-6094942795006467 / 36028797018963968 : ℚ) (2319044301820717 / 9007199254740992 : ℚ) log1pfE Mathri.TMD.log1pfCellNear log1pfEv where
+theorem log1pf_ok : LpCPOK atanhfW (-4503599627370497 / 9007199254740992 : ℚ) (3002399752296889 / 9007199254740992 : ℚ) (-2251800405170425 / 9007199254740992 : ℚ) (900808209089761 / 4503599627370496 : ℚ) (-6094942795006467 / 36028797018963968 : ℚ) (2319044301820717 / 9007199254740992 : ℚ) log1pfE Mathri.TMD.log1pfCellNear log1pfEv where
   words := atanhf_words
-  poly := atanhf_poly
   excOK := log1pf_excOK
   evalOK := log1pf_evalOK
   cover := log1pf_cover

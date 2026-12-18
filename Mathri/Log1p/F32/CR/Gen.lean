@@ -20,7 +20,7 @@ public import Mathri.Asinh.F32.CR.CellPoly.Inst
 namespace Mathri.Log1p.F32.CR.Gen
 
 open Mathri.Asinh Mathri.F64 Mathri.CellPoly Mathri.Log1p
-open Mathri.Asinh.F32.CR.CellPoly.Inst (atanhfW atanhf_words atanhf_poly)
+open Mathri.Asinh.F32.CR.CellPoly.Inst (atanhfW atanhf_words)
 
 /-- The exceptions: the word of `x` and a binary64 in the cell of `|log(1 + x)|`. -/
 def log1pfE : List (ℕ × ℕ) := [
@@ -82,15 +82,15 @@ def log1pfEv : List (ℕ × List ℕ) := [
   (0x3810006c, [0x3f01fff940000006, 0x3f01fff940000006, 0x3f01fff940000005, 0x3f01fff940000006, 0x3f01fff940000005, 0x3f01fff940000006]),
   (0x38280093, [0x3f04fff6d000000b, 0x3f04fff6d000000b, 0x3f04fff6d000000a, 0x3f04fff6d000000b, 0x3f04fff6d000000a, 0x3f04fff6d000000b]),
   (0x384000c0, [0x3f07fff400000012, 0x3f07fff400000012, 0x3f07fff400000011, 0x3f07fff400000012, 0x3f07fff400000011, 0x3f07fff400000012]),
-  (0x38758a7b, [0x3f0eb11480000007, 0x3f0eb11480000007, 0x3f0eb11480000007, 0x3f0eb11480000008, 0x3f0eb11480000007, 0x3f0eb11480000008]),
+  (0x38758a7b, [0x3f0eb11480000008, 0x3f0eb11480000008, 0x3f0eb11480000007, 0x3f0eb11480000008, 0x3f0eb11480000007, 0x3f0eb11480000008]),
   (0x38b2fade, [0x3f165f1d3000000c, 0x3f165f1d3000000c, 0x3f165f1d3000000b, 0x3f165f1d3000000c, 0x3f165f1d3000000b, 0x3f165f1d3000000c]),
-  (0x3b60c8ee, [0x3f6c0ccef000000c, 0x3f6c0ccef000000c, 0x3f6c0ccef000000b, 0x3f6c0ccef000000c, 0x3f6c0ccef000000b, 0x3f6c0ccef000000c]),
-  (0x3b9315c8, [0x3f725830cffffff8, 0x3f725830cffffff8, 0x3f725830cffffff8, 0x3f725830cffffff9, 0x3f725830cffffff8, 0x3f725830cffffff9]),
+  (0x3b60c8ee, [0x3f6c0ccef000000c, 0x3f6c0ccef000000c, 0x3f6c0ccef000000c, 0x3f6c0ccef000000d, 0x3f6c0ccef000000c, 0x3f6c0ccef000000d]),
+  (0x3b9315c8, [0x3f725830cffffff8, 0x3f725830cffffff9, 0x3f725830cffffff7, 0x3f725830cffffff9, 0x3f725830cffffff8, 0x3f725830cffffff7]),
   (0x3bf2eaf0, [0x3f7e40b21fffffeb, 0x3f7e40b21fffffeb, 0x3f7e40b21fffffeb, 0x3f7e40b21fffffec, 0x3f7e40b21fffffeb, 0x3f7e40b21fffffec]),
-  (0x3c6eb7af, [0x3f8d9fd84000000d, 0x3f8d9fd84000000d, 0x3f8d9fd84000000c, 0x3f8d9fd84000000e, 0x3f8d9fd84000000c, 0x3f8d9fd84000000e]),
-  (0x3ca1e3f1, [0x3f9409f800000007, 0x3f9409f800000007, 0x3f9409f800000006, 0x3f9409f800000008, 0x3f9409f800000006, 0x3f9409f800000008]),
+  (0x3c6eb7af, [0x3f8d9fd84000000d, 0x3f8d9fd84000000d, 0x3f8d9fd84000000d, 0x3f8d9fd84000000e, 0x3f8d9fd84000000d, 0x3f8d9fd84000000d]),
+  (0x3ca1e3f1, [0x3f9409f800000007, 0x3f9409f800000007, 0x3f9409f800000007, 0x3f9409f800000008, 0x3f9409f800000007, 0x3f9409f800000007]),
   (0x3ccc8f0c, [0x3f99417d3ffffff7, 0x3f99417d3ffffff7, 0x3f99417d3ffffff6, 0x3f99417d3ffffff7, 0x3f99417d3ffffff6, 0x3f99417d3ffffff7]),
-  (0x3cf58230, [0x3f9e3cd9b0000007, 0x3f9e3cd9b0000007, 0x3f9e3cd9b0000006, 0x3f9e3cd9b0000008, 0x3f9e3cd9b0000006, 0x3f9e3cd9b0000008]),
+  (0x3cf58230, [0x3f9e3cd9b0000007, 0x3f9e3cd9b0000007, 0x3f9e3cd9b0000006, 0x3f9e3cd9b0000008, 0x3f9e3cd9b0000007, 0x3f9e3cd9b0000007]),
   (0x3ddbfec3, [0x3fba1ece10000002, 0x3fba1ece10000002, 0x3fba1ece10000001, 0x3fba1ece10000002, 0x3fba1ece10000001, 0x3fba1ece10000002]),
   (0x3e23a25b, [0x3fc2f9bfc000000b, 0x3fc2f9bfc000000b, 0x3fc2f9bfc000000a, 0x3fc2f9bfc000000b, 0x3fc2f9bfc000000a, 0x3fc2f9bfc000000b]),
   (0x3f0aa6f2, [0x3fdbb3710ffffff5, 0x3fdbb3710ffffff5, 0x3fdbb3710ffffff4, 0x3fdbb3710ffffff5, 0x3fdbb3710ffffff4, 0x3fdbb3710ffffff5]),
@@ -144,9 +144,9 @@ def log1pfEv : List (ℕ × List ℕ) := [
   (0x58f19e31, [0x4041a576bffffffe, 0x4041a576bffffffe, 0x4041a576bffffffe, 0x4041a576bfffffff, 0x4041a576bffffffe, 0x4041a576bfffffff]),
   (0x599bc863, [0x40421ebb20000003, 0x40421ebb20000003, 0x40421ebb20000003, 0x40421ebb20000004, 0x40421ebb20000003, 0x40421ebb20000004]),
   (0x5a8f8e03, [0x4042c5b68ffffff3, 0x4042c5b68ffffff3, 0x4042c5b68ffffff2, 0x4042c5b68ffffff3, 0x4042c5b68ffffff2, 0x4042c5b68ffffff3]),
-  (0x5a9007c2, [0x4042c622effffff4, 0x4042c622effffff4, 0x4042c622effffff4, 0x4042c622effffff4, 0x4042c622effffff4, 0x4042c622effffff4]),
+  (0x5a9007c2, [0x4042c622effffff4, 0x4042c622effffff4, 0x4042c622effffff3, 0x4042c622effffff5, 0x4042c622effffff3, 0x4042c622effffff5]),
   (0x5ad0ef94, [0x4042f5c0bffffff5, 0x4042f5c0bffffff5, 0x4042f5c0bffffff4, 0x4042f5c0bffffff5, 0x4042f5c0bffffff4, 0x4042f5c0bffffff5]),
-  (0x5b042ba3, [0x404313dc30000009, 0x404313dc30000009, 0x404313dc30000009, 0x404313dc30000009, 0x404313dc30000009, 0x404313dc30000009]),
+  (0x5b042ba3, [0x404313dc30000009, 0x404313dc30000009, 0x404313dc30000008, 0x404313dc3000000a, 0x404313dc30000008, 0x404313dc3000000a]),
   (0x5b3a193c, [0x40433fa8dffffff3, 0x40433fa8dffffff3, 0x40433fa8dffffff3, 0x40433fa8dffffff4, 0x40433fa8dffffff3, 0x40433fa8dffffff4]),
   (0x5b6b92b2, [0x40435dd5bffffff4, 0x40435dd5bffffff4, 0x40435dd5bffffff3, 0x40435dd5bffffff4, 0x40435dd5bffffff3, 0x40435dd5bffffff4]),
   (0x5b777193, [0x40436420affffff2, 0x40436420affffff2, 0x40436420affffff2, 0x40436420affffff3, 0x40436420affffff2, 0x40436420affffff3]),
@@ -169,7 +169,7 @@ def log1pfEv : List (ℕ × List ℕ) := [
   (0x60e923b5, [0x40472c7500000007, 0x40472c7500000007, 0x40472c7500000006, 0x40472c7500000007, 0x40472c7500000006, 0x40472c7500000007]),
   (0x60f5c5d6, [0x4047333630000011, 0x4047333630000011, 0x4047333630000011, 0x4047333630000012, 0x4047333630000011, 0x4047333630000012]),
   (0x612fe32a, [0x4047611c40000008, 0x4047611c40000008, 0x4047611c40000007, 0x4047611c40000008, 0x4047611c40000007, 0x4047611c40000008]),
-  (0x6189180c, [0x404799f040000003, 0x404799f040000003, 0x404799f040000003, 0x404799f040000003, 0x404799f040000003, 0x404799f040000003]),
+  (0x6189180c, [0x404799f040000003, 0x404799f040000003, 0x404799f040000002, 0x404799f040000004, 0x404799f040000002, 0x404799f040000004]),
   (0x6189ae2e, [0x40479a7c1ffffff1, 0x40479a7c1ffffff1, 0x40479a7c1ffffff0, 0x40479a7c1ffffff1, 0x40479a7c1ffffff0, 0x40479a7c1ffffff1]),
   (0x618e7d46, [0x40479ee12000000f, 0x40479ee12000000f, 0x40479ee12000000f, 0x40479ee120000010, 0x40479ee12000000f, 0x40479ee120000010]),
   (0x6228438b, [0x40480ce260000010, 0x40480ce260000010, 0x40480ce260000010, 0x40480ce260000011, 0x40480ce260000010, 0x40480ce260000011]),
@@ -185,7 +185,7 @@ def log1pfEv : List (ℕ × List ℕ) := [
   (0x65cb4e62, [0x404a9228bfffffed, 0x404a9228bfffffed, 0x404a9228bfffffed, 0x404a9228bfffffee, 0x404a9228bfffffed, 0x404a9228bfffffee]),
   (0x663a55ee, [0x404adfb99ffffff1, 0x404adfb99ffffff1, 0x404adfb99ffffff0, 0x404adfb99ffffff1, 0x404adfb99ffffff0, 0x404adfb99ffffff1]),
   (0x665e7ca6, [0x404af66c00000001, 0x404af66c00000001, 0x404af66c00000001, 0x404af66c00000002, 0x404af66c00000001, 0x404af66c00000002]),
-  (0x66abbd63, [0x404b2e01cffffffe, 0x404b2e01cffffffe, 0x404b2e01cffffffe, 0x404b2e01cffffffe, 0x404b2e01cffffffe, 0x404b2e01cffffffe]),
+  (0x66abbd63, [0x404b2e01cffffffe, 0x404b2e01cffffffe, 0x404b2e01cffffffd, 0x404b2e01cfffffff, 0x404b2e01cffffffd, 0x404b2e01cfffffff]),
   (0x67c7db99, [0x404bf2dc5ffffff3, 0x404bf2dc5ffffff3, 0x404bf2dc5ffffff2, 0x404bf2dc5ffffff3, 0x404bf2dc5ffffff2, 0x404bf2dc5ffffff3]),
   (0x68318803, [0x404c3c6bbffffffd, 0x404c3c6bbffffffd, 0x404c3c6bbffffffd, 0x404c3c6bbffffffe, 0x404c3c6bbffffffd, 0x404c3c6bbffffffe]),
   (0x68582167, [0x404c559a5ffffff1, 0x404c559a5ffffff1, 0x404c559a5ffffff0, 0x404c559a5ffffff1, 0x404c559a5ffffff0, 0x404c559a5ffffff1]),
@@ -221,51 +221,51 @@ def log1pfEv : List (ℕ × List ℕ) := [
   (0x79419d9c, [0x4054080ca0000008, 0x4054080ca0000008, 0x4054080ca0000008, 0x4054080ca0000009, 0x4054080ca0000008, 0x4054080ca0000009]),
   (0x7a708b30, [0x40546ea96ffffff6, 0x40546ea96ffffff6, 0x40546ea96ffffff5, 0x40546ea96ffffff6, 0x40546ea96ffffff5, 0x40546ea96ffffff6]),
   (0x7a854203, [0x405475394ffffff7, 0x405475394ffffff7, 0x405475394ffffff7, 0x405475394ffffff8, 0x405475394ffffff7, 0x405475394ffffff8]),
-  (0x7abd2a15, [0x40548ba52000000a, 0x40548ba52000000a, 0x40548ba52000000a, 0x40548ba52000000a, 0x40548ba52000000a, 0x40548ba52000000a]),
+  (0x7abd2a15, [0x40548ba52000000a, 0x40548ba52000000a, 0x40548ba520000009, 0x40548ba52000000b, 0x40548ba520000009, 0x40548ba52000000b]),
   (0x7c2ca90d, [0x40550ae300000008, 0x40550ae300000008, 0x40550ae300000007, 0x40550ae300000008, 0x40550ae300000007, 0x40550ae300000008]),
   (0x7cfe8d89, [0x405550177ffffff0, 0x405550177ffffff0, 0x405550177ffffff0, 0x405550177ffffff1, 0x405550177ffffff0, 0x405550177ffffff1]),
   (0x7d98b8f4, [0x4055881e30000004, 0x4055881e30000004, 0x4055881e30000004, 0x4055881e30000005, 0x4055881e30000004, 0x4055881e30000005]),
-  (0xb37fffff, [0x3e6fffffefffffeb, 0x3e6fffffefffffeb, 0x3e6fffffefffffeb, 0x3e6fffffefffffea, 0x3e6fffffefffffea, 0x3e6fffffefffffeb]),
-  (0xb3b504f3, [0x3e76a09e70000006, 0x3e76a09e70000006, 0x3e76a09e70000006, 0x3e76a09e70000005, 0x3e76a09e70000005, 0x3e76a09e70000006]),
-  (0xb3ffffff, [0x3e7fffffffffffeb, 0x3e7fffffffffffeb, 0x3e7fffffffffffeb, 0x3e7fffffffffffea, 0x3e7fffffffffffea, 0x3e7fffffffffffeb]),
-  (0xb52953fb, [0x3ea52a7fd0000009, 0x3ea52a7fd0000009, 0x3ea52a7fd0000009, 0x3ea52a7fd0000008, 0x3ea52a7fd0000008, 0x3ea52a7fd0000009]),
-  (0xb5544391, [0x3eaa8872d0000012, 0x3eaa8872d0000012, 0x3eaa8872d0000012, 0x3eaa8872d0000011, 0x3eaa8872d0000011, 0x3eaa8872d0000012]),
-  (0xb619776c, [0x3ec32eeeeffffffb, 0x3ec32eeeeffffffb, 0x3ec32eeeeffffffb, 0x3ec32eeeeffffffa, 0x3ec32eeeeffffffa, 0x3ec32eeeeffffffb]),
-  (0xb6a4bad5, [0x3ed4975deffffff5, 0x3ed4975deffffff5, 0x3ed4975deffffff6, 0x3ed4975deffffff5, 0x3ed4975deffffff5, 0x3ed4975deffffff6]),
-  (0xb6aad53d, [0x3ed55aab2ffffff2, 0x3ed55aab2ffffff2, 0x3ed55aab2ffffff2, 0x3ed55aab2ffffff1, 0x3ed55aab2ffffff1, 0x3ed55aab2ffffff2]),
-  (0xb75eda6d, [0x3eebdb59c0000003, 0x3eebdb59c0000003, 0x3eebdb59c0000004, 0x3eebdb59c0000003, 0x3eebdb59c0000003, 0x3eebdb59c0000004]),
-  (0xb7bfffa0, [0x3ef80005fffffffe, 0x3ef80005fffffffe, 0x3ef80005fffffffe, 0x3ef80005fffffffd, 0x3ef80005fffffffd, 0x3ef80005fffffffe]),
-  (0xb7c6e012, [0x3ef8dc158ffffffd, 0x3ef8dc158ffffffd, 0x3ef8dc158ffffffd, 0x3ef8dc158ffffffc, 0x3ef8dc158ffffffc, 0x3ef8dc158ffffffd]),
-  (0xb7efff6a, [0x3efe00095ffffffb, 0x3efe00095ffffffb, 0x3efe00095ffffffb, 0x3efe00095ffffffa, 0x3efe00095ffffffa, 0x3efe00095ffffffb]),
-  (0xb7f588a4, [0x3efeb131f000000e, 0x3efeb131f000000e, 0x3efeb131f000000f, 0x3efeb131f000000e, 0x3efeb131f000000e, 0x3efeb131f000000f]),
-  (0xb80fff94, [0x3f020006bffffffa, 0x3f020006bffffffa, 0x3f020006bffffffb, 0x3f020006bffffffa, 0x3f020006bffffffa, 0x3f020006bffffffb]),
-  (0xb827ff6d, [0x3f0500092ffffff5, 0x3f0500092ffffff5, 0x3f0500092ffffff6, 0x3f0500092ffffff5, 0x3f0500092ffffff5, 0x3f0500092ffffff6]),
-  (0xb85ed9ab, [0x3f0bdb65dfffffee, 0x3f0bdb65dfffffee, 0x3f0bdb65dfffffef, 0x3f0bdb65dfffffee, 0x3f0bdb65dfffffee, 0x3f0bdb65dfffffef]),
-  (0xb8758807, [0x3f0eb13bbffffff8, 0x3f0eb13bbffffff8, 0x3f0eb13bbffffff9, 0x3f0eb13bbffffff8, 0x3f0eb13bbffffff8, 0x3f0eb13bbffffff9]),
-  (0xb8c1a74e, [0x3f183532fffffffe, 0x3f183532fffffffe, 0x3f183532fffffffe, 0x3f183532fffffffd, 0x3f183532fffffffd, 0x3f183532fffffffe]),
-  (0xba800b50, [0x3f50036aaffffffc, 0x3f50036aaffffffc, 0x3f50036aaffffffa, 0x3f50036aaffffffc, 0x3f50036aaffffffa, 0x3f50036aaffffffc]),
-  (0xbab6e3e9, [0x3f56e0936000000c, 0x3f56e0936000000c, 0x3f56e0936000000a, 0x3f56e0936000000c, 0x3f56e0936000000a, 0x3f56e0936000000c]),
-  (0xbacaf3a9, [0x3f59637d9ffffff6, 0x3f59637d9ffffff6, 0x3f59637d9ffffff6, 0x3f59637d9ffffff8, 0x3f59637d9ffffff6, 0x3f59637d9ffffff8]),
-  (0xbc4d092c, [0x3f89ca8beffffff5, 0x3f89ca8beffffff5, 0x3f89ca8beffffff2, 0x3f89ca8beffffff5, 0x3f89ca8beffffff2, 0x3f89ca8beffffff5]),
-  (0xbc6c7ba8, [0x3f8dc69a10000013, 0x3f8dc69a10000013, 0x3f8dc69a10000011, 0x3f8dc69a10000014, 0x3f8dc69a10000011, 0x3f8dc69a10000014]),
-  (0xbc727e2a, [0x3f8e89c4a000000a, 0x3f8e89c4a000000b, 0x3f8e89c4a0000008, 0x3f8e89c4a000000b, 0x3f8e89c4a0000008, 0x3f8e89c4a000000b]),
-  (0xbcedef1d, [0x3f9e2ea640000006, 0x3f9e2ea640000006, 0x3f9e2ea640000005, 0x3f9e2ea640000007, 0x3f9e2ea640000005, 0x3f9e2ea640000007]),
-  (0xbd1d20af, [0x3fa407111ffffffc, 0x3fa407111ffffffc, 0x3fa407111ffffffa, 0x3fa407111ffffffc, 0x3fa407111ffffffa, 0x3fa407111ffffffc]),
-  (0xbd38f655, [0x3fa7a897c000000c, 0x3fa7a897c000000c, 0x3fa7a897c000000a, 0x3fa7a897c000000c, 0x3fa7a897c000000a, 0x3fa7a897c000000c]),
-  (0xbdb8e442, [0x3fb838d960000007, 0x3fb838d960000007, 0x3fb838d960000007, 0x3fb838d960000009, 0x3fb838d960000007, 0x3fb838d960000009]),
-  (0xbe35e47d, [0x3fc9083f2000000d, 0x3fc9083f2000000d, 0x3fc9083f2000000c, 0x3fc9083f2000000e, 0x3fc9083f2000000c, 0x3fc9083f2000000e]),
-  (0xbea80efa, [0x3fd9766ca0000010, 0x3fd9766ca0000010, 0x3fd9766ca000000f, 0x3fd9766ca0000011, 0x3fd9766ca000000f, 0x3fd9766ca0000011]),
-  (0xbeaf3c68, [0x3fdacff2a0000009, 0x3fdacff2a0000009, 0x3fdacff2a0000008, 0x3fdacff2a000000a, 0x3fdacff2a0000008, 0x3fdacff2a000000a]),
-  (0xbf67db5c, [0x4002e3b11ffffff7, 0x4002e3b11ffffff7, 0x4002e3b11ffffff6, 0x4002e3b11ffffff8, 0x4002e3b11ffffff6, 0x4002e3b11ffffff8])]
+  (0xb37fffff, [0xbe6fffffefffffeb, 0xbe6fffffefffffeb, 0xbe6fffffefffffeb, 0xbe6fffffefffffea, 0xbe6fffffefffffea, 0xbe6fffffefffffeb]),
+  (0xb3b504f3, [0xbe76a09e70000006, 0xbe76a09e70000006, 0xbe76a09e70000006, 0xbe76a09e70000005, 0xbe76a09e70000005, 0xbe76a09e70000006]),
+  (0xb3ffffff, [0xbe7fffffffffffeb, 0xbe7fffffffffffeb, 0xbe7fffffffffffeb, 0xbe7fffffffffffea, 0xbe7fffffffffffea, 0xbe7fffffffffffeb]),
+  (0xb52953fb, [0xbea52a7fd0000009, 0xbea52a7fd0000009, 0xbea52a7fd0000009, 0xbea52a7fd0000008, 0xbea52a7fd0000008, 0xbea52a7fd0000009]),
+  (0xb5544391, [0xbeaa8872d0000012, 0xbeaa8872d0000012, 0xbeaa8872d0000012, 0xbeaa8872d0000011, 0xbeaa8872d0000011, 0xbeaa8872d0000012]),
+  (0xb619776c, [0xbec32eeeeffffffb, 0xbec32eeeeffffffb, 0xbec32eeeeffffffb, 0xbec32eeeeffffffa, 0xbec32eeeeffffffa, 0xbec32eeeeffffffb]),
+  (0xb6a4bad5, [0xbed4975deffffff5, 0xbed4975deffffff5, 0xbed4975deffffff6, 0xbed4975deffffff5, 0xbed4975deffffff5, 0xbed4975deffffff6]),
+  (0xb6aad53d, [0xbed55aab2ffffff2, 0xbed55aab2ffffff2, 0xbed55aab2ffffff2, 0xbed55aab2ffffff1, 0xbed55aab2ffffff1, 0xbed55aab2ffffff2]),
+  (0xb75eda6d, [0xbeebdb59c0000003, 0xbeebdb59c0000003, 0xbeebdb59c0000004, 0xbeebdb59c0000003, 0xbeebdb59c0000003, 0xbeebdb59c0000004]),
+  (0xb7bfffa0, [0xbef80005fffffffe, 0xbef80005fffffffe, 0xbef80005fffffffe, 0xbef80005fffffffd, 0xbef80005fffffffd, 0xbef80005fffffffe]),
+  (0xb7c6e012, [0xbef8dc158ffffffd, 0xbef8dc158ffffffd, 0xbef8dc158ffffffd, 0xbef8dc158ffffffc, 0xbef8dc158ffffffc, 0xbef8dc158ffffffd]),
+  (0xb7efff6a, [0xbefe00095ffffffb, 0xbefe00095ffffffb, 0xbefe00095ffffffb, 0xbefe00095ffffffa, 0xbefe00095ffffffa, 0xbefe00095ffffffb]),
+  (0xb7f588a4, [0xbefeb131f000000e, 0xbefeb131f000000e, 0xbefeb131f000000f, 0xbefeb131f000000e, 0xbefeb131f000000e, 0xbefeb131f000000f]),
+  (0xb80fff94, [0xbf020006bffffffa, 0xbf020006bffffffa, 0xbf020006bffffffb, 0xbf020006bffffffa, 0xbf020006bffffffa, 0xbf020006bffffffb]),
+  (0xb827ff6d, [0xbf0500092ffffff5, 0xbf0500092ffffff5, 0xbf0500092ffffff6, 0xbf0500092ffffff5, 0xbf0500092ffffff5, 0xbf0500092ffffff6]),
+  (0xb85ed9ab, [0xbf0bdb65dfffffee, 0xbf0bdb65dfffffee, 0xbf0bdb65dfffffef, 0xbf0bdb65dfffffee, 0xbf0bdb65dfffffee, 0xbf0bdb65dfffffef]),
+  (0xb8758807, [0xbf0eb13bbffffff8, 0xbf0eb13bbffffff8, 0xbf0eb13bbffffff9, 0xbf0eb13bbffffff8, 0xbf0eb13bbffffff8, 0xbf0eb13bbffffff9]),
+  (0xb8c1a74e, [0xbf183532fffffffe, 0xbf183532fffffffe, 0xbf183532fffffffe, 0xbf183532fffffffd, 0xbf183532fffffffd, 0xbf183532fffffffe]),
+  (0xba800b50, [0xbf50036aaffffffb, 0xbf50036aaffffffb, 0xbf50036aaffffffc, 0xbf50036aaffffffb, 0xbf50036aaffffffb, 0xbf50036aaffffffc]),
+  (0xbab6e3e9, [0xbf56e0936000000b, 0xbf56e0936000000b, 0xbf56e0936000000b, 0xbf56e0936000000a, 0xbf56e0936000000a, 0xbf56e0936000000b]),
+  (0xbacaf3a9, [0xbf59637d9ffffff6, 0xbf59637d9ffffff6, 0xbf59637d9ffffff7, 0xbf59637d9ffffff6, 0xbf59637d9ffffff6, 0xbf59637d9ffffff7]),
+  (0xbc4d092c, [0xbf89ca8beffffff4, 0xbf89ca8beffffff5, 0xbf89ca8beffffff5, 0xbf89ca8beffffff4, 0xbf89ca8beffffff4, 0xbf89ca8beffffff5]),
+  (0xbc6c7ba8, [0xbf8dc69a10000013, 0xbf8dc69a10000013, 0xbf8dc69a10000013, 0xbf8dc69a10000012, 0xbf8dc69a10000013, 0xbf8dc69a10000013]),
+  (0xbc727e2a, [0xbf8e89c4a000000b, 0xbf8e89c4a000000b, 0xbf8e89c4a000000b, 0xbf8e89c4a000000a, 0xbf8e89c4a000000a, 0xbf8e89c4a000000b]),
+  (0xbcedef1d, [0xbf9e2ea640000006, 0xbf9e2ea640000006, 0xbf9e2ea640000007, 0xbf9e2ea640000006, 0xbf9e2ea640000006, 0xbf9e2ea640000007]),
+  (0xbd1d20af, [0xbfa407111ffffffc, 0xbfa407111ffffffc, 0xbfa407111ffffffc, 0xbfa407111ffffffb, 0xbfa407111ffffffb, 0xbfa407111ffffffc]),
+  (0xbd38f655, [0xbfa7a897c000000c, 0xbfa7a897c000000c, 0xbfa7a897c000000c, 0xbfa7a897c000000b, 0xbfa7a897c000000b, 0xbfa7a897c000000c]),
+  (0xbdb8e442, [0xbfb838d960000007, 0xbfb838d960000007, 0xbfb838d960000008, 0xbfb838d960000007, 0xbfb838d960000007, 0xbfb838d960000008]),
+  (0xbe35e47d, [0xbfc9083f2000000d, 0xbfc9083f2000000d, 0xbfc9083f2000000e, 0xbfc9083f2000000d, 0xbfc9083f2000000d, 0xbfc9083f2000000e]),
+  (0xbea80efa, [0xbfd9766ca0000010, 0xbfd9766ca0000010, 0xbfd9766ca0000010, 0xbfd9766ca000000f, 0xbfd9766ca000000f, 0xbfd9766ca0000010]),
+  (0xbeaf3c68, [0xbfdacff2a0000009, 0xbfdacff2a0000009, 0xbfdacff2a000000a, 0xbfdacff2a0000009, 0xbfdacff2a0000009, 0xbfdacff2a000000a]),
+  (0xbf67db5c, [0xc002e3b11ffffff7, 0xc002e3b11ffffff7, 0xc002e3b11ffffff7, 0xc002e3b11ffffff6, 0xc002e3b11ffffff6, 0xc002e3b11ffffff7])]
 
 set_option maxRecDepth 100000 in
-theorem log1pf_evalOK : cpEvalOK Mathri.TMD.log1pfCellNear log1pfEv = true := by decide +kernel
+theorem log1pf_evalOK : lpEvalOK Mathri.TMD.log1pfCellNear log1pfEv = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
 theorem log1pf_evalRun (m : Mathri.IR.Mode) : cpEvalRun m (lpKerM m atanhfW) log1pfEv = true := by
-  cases m <;> float_decide [cpEvalRun, modeIx, lpKerM, lpAbsD, lpPolyM, argM, cpLogM, cpRedM,
-    cpPolyM, cpTab, extM, cvt64M, f64w, wOne64, wTwo64, wHalf64, w1023, wMaskT, wOne, wMHalf, wC3,
-    wMQuart, atanhfW, log1pfEv]
+  cases m <;> float_decide [cpEvalRun, modeIx, lpKerM, lpPoly6M, lpUz, lpUr, lpZ, lpRed, lpM,
+    lpTj, lpKd, cpTab, extM, cvt64M, f64w, wOne64, w1023, wHalfStep, wExpMask, wIdxMask, wBias64,
+    wLpC2, wLpC3, wLpC4, wLpC5, wLpC6, atanhfW, log1pfEv]
 
 set_option maxRecDepth 100000 in
 theorem log1pf_cover :
@@ -275,9 +275,8 @@ theorem log1pf_cover :
 /-- `mathri_log1pf_cr`. -/
 def log1pfFn : Mathri.IR.Fn1 := log1pfCRFn atanhfW log1pfE log1pfH "mathri_log1pf_cr"
 
-theorem log1pf_ok : CPOK lpKerM atanhfW (-4503599627370497 / 9007199254740992 : ℚ) (3002399752296889 / 9007199254740992 : ℚ) (-2251800405170425 / 9007199254740992 : ℚ) (900808209089761 / 4503599627370496 : ℚ) (-6094942795006467 / 36028797018963968 : ℚ) (2319044301820717 / 9007199254740992 : ℚ) log1pfE Mathri.TMD.log1pfCellNear log1pfEv where
+theorem log1pf_ok : LpCPOK atanhfW (-4503599627370497 / 9007199254740992 : ℚ) (3002399752296889 / 9007199254740992 : ℚ) (-2251800405170425 / 9007199254740992 : ℚ) (900808209089761 / 4503599627370496 : ℚ) (-6094942795006467 / 36028797018963968 : ℚ) (2319044301820717 / 9007199254740992 : ℚ) log1pfE Mathri.TMD.log1pfCellNear log1pfEv where
   words := atanhf_words
-  poly := atanhf_poly
   excOK := log1pf_excOK
   evalOK := log1pf_evalOK
   cover := log1pf_cover

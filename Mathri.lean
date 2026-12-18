@@ -1079,13 +1079,12 @@ public import Mathri.Log1p.F32.CR.Cell
 public import Mathri.Log1p.F32.CR.Fn
 public import Mathri.Log1p.F32.CR.Gen
 public import Mathri.Log1p.F32.CR.Nearest
-public import Mathri.Log1p.F32.CR.Small
 public import Mathri.Log1p.F32.CR.Spec
 public import Mathri.Log1p.F32.CR.TMD
 public import Mathri.Log1p.F32.CR.Tiny
+public import Mathri.Log1p.F32.FastRed
 public import Mathri.Log1p.F32.P0.Fn
 public import Mathri.Log1p.F32.P0.Inst
-public import Mathri.Log1p.F32.P0.Small
 public import Mathri.Log1p.F32.P0.Spec
 public import Mathri.Log1p.F32.Word
 public import Mathri.Log1p.F64.CR.Acc
