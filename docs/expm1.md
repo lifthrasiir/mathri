@@ -26,7 +26,7 @@ In an earlier scratch run in round-to-nearest, CORE-MATH's `cr_expm1` took 60.6 
 
 ## Programs
 
-`Mathri/Expm1/F64/`. Both programs share the shell, the two fast paths and the kernel of the binary64 `exp` (`efKer64` with FMA, `efnKer64` without, from `mathri_exp_p0`; [exp.md](exp.md)): `(th, fl, sb)` with `th + fl` within `44·2^-69` of `T = 2^(x/log 2 - ie)`, relatively, and `ie` in the word `sb` (`Fn.lean`):
+`Mathri/Expm1/F64/`. Both programs share the shell, the two fast paths and the kernel of the binary64 `exp` (`efKer64F` with FMA, `efnKer64` without; [exp.md](exp.md)): `(th, fl, sb)` with `th + fl` within `44·2^-69` of `T = 2^(x/log 2 - ie)`, relatively, and `ie` in the word `sb` (`Fn.lean`):
 
     ux = bits(x), ax = ux without its sign
     ax < 2^-54                         x                          (±0 and subnormals included; underflow raised)

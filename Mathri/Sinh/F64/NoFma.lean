@@ -4,7 +4,7 @@ The FMA-free binary64 `cosh`, `sinh` and `tanh`, `p0` and `cr`: the programs of
 `CRFn`), each under the original's name and promise:
 
 * the kernel of `exp` without FMA (`Mathri.Exp.efnKer64`), which keeps the bound `44·2^-69` of
-  `efKer64` (`ChKerGood`), so the proofs of the paths, stated for any kernel that meets it, apply
+  `efKer64F` (`ChKerGood`), so the proofs of the paths, stated for any kernel that meets it, apply
   unchanged;
 * `lo = th² - RN(th²)` of the big path by Dekker's square, exact like the FMA (`SqGood dkE`);
 * `tanh`'s polynomial without FMA (`nfThPoly_spec`, `nfThPolyCR_spec`), and its remainder
@@ -15,6 +15,7 @@ axioms as the originals.
 -/
 module
 
+public import Mathri.Exp.F64.KernelF
 public import Mathri.Sinh.F64.CR.NoFma.Fn
 import Mathri.Sinh.F64.Inst
 public import Mathri.Sinh.F64.CR.Inst

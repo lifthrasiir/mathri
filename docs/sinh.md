@@ -42,7 +42,7 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 
 ## Programs
 
-The three functions work on `a = |x|` from its word `ax = bits(x) & 0x7fff…`, with the sign of `x` put back at the end for `sinh` and `tanh` (`Mathri.Atan.a64Sgn`), and run the kernel of the binary64 `exp` (`efKer64`, [exp.md](exp.md)): `(th, fl, sb)` with `th + fl` within `44·2^-69` of `2^(x/log 2 - ie)`, relatively, and `ie` in the word `sb`. Its output scaled by `q = 2^(ie - 1)` costs nothing: `q` is the word of 0.5 plus `ie·2^52`, and `th·q` is exact. The promises are `SinhSpec64`, `CoshSpec64` and `TanhSpec64` of [`Mathri/Sinh/Spec.lean`](../Mathri/Sinh/Spec.lean), with `p = 0`.
+The three functions work on `a = |x|` from its word `ax = bits(x) & 0x7fff…`, with the sign of `x` put back at the end for `sinh` and `tanh` (`Mathri.Atan.a64Sgn`), and run the kernel of the binary64 `exp` (`efKer64F` with FMA, `efnKer64` without, [exp.md](exp.md)): `(th, fl, sb)` with `th + fl` within `44·2^-69` of `2^(x/log 2 - ie)`, relatively, and `ie` in the word `sb`. Its output scaled by `q = 2^(ie - 1)` costs nothing: `q` is the word of 0.5 plus `ie·2^52`, and `th·q` is exact. The promises are `SinhSpec64`, `CoshSpec64` and `TanhSpec64` of [`Mathri/Sinh/Spec.lean`](../Mathri/Sinh/Spec.lean), with `p = 0`.
 
 ### `cosh`
 

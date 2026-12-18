@@ -4,7 +4,7 @@
 #if MATHRI_FMA
 static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED double mathri_tanh_p2_slow(double p0) {
   MATHRI_FP_EXCEPT
-  static const double k_f64_tab[13] MATHRI_POOL_ALIGN(13 * sizeof(double)) = {-0x1.7da36452b75e3p-10, 0x1.d6d3d0e157dep-9, -0x1.226e355e6c23dp-7, 0x1.664f4882c10fap-6, -0x1.ba1ba1ba1ba1cp-5, 0x1.1111111111111p-3, -0x1.5555555555555p-2, 0x1.5555555555555p-3, 0x1.5555555555555p-5, 0x1.abc9e3b39803fp-68, 0x1.62e42fefa39efp-13, 0x1.8p52, 0x1.71547652b82fep12};
+  static const double k_f64_tab[13] MATHRI_POOL_ALIGN(13 * sizeof(double)) = {-0x1.7da36452b75e3p-10, 0x1.d6d3d0e157dep-9, -0x1.226e355e6c23dp-7, 0x1.664f4882c10fap-6, -0x1.ba1ba1ba1ba1cp-5, 0x1.1111111111111p-3, -0x1.5555555555555p-2, 0x1.5555555555555p-5, 0x1.5555555555555p-3, 0x1.abc9e3b39803fp-68, 0x1.62e42fefa39efp-13, 0x1.8p52, 0x1.71547652b82fep12};
   const double *k_f64 = k_f64_tab;
   MATHRI_OPAQUE(k_f64);
   const double kd0 = k_f64[0];
@@ -37,7 +37,7 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED double mathri_tanh_p2_slow(doub
     if (v1 < UINT64_C(0x40330fc1931f09ca)) {
       const double v6 = mathri_double(v1);
       const double v7 = -(v6 + v6);
-      const double v8 = v7 * kd12 + kd11;
+      const double v8 = mathri_fma(v7, kd12, kd11);
       const double v9 = v8 - kd11;
       const double v10 = mathri_fma(-v9, kd10, v7);
       const double v11 = mathri_fma(-v9, kd9, v10);
@@ -48,7 +48,7 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED double mathri_tanh_p2_slow(doub
       const double v16 = mathri_double(mathri_tab_0ede6b24[v12 & 63]);
       const double v17 = v13 * v15;
       const double v18 = mathri_fma(v13, v15, -v17) + (v13 * v16 + v14 * v15);
-      const double v19 = v11 * (0x1p-1 + v11 * (kd7 + v11 * kd8));
+      const double v19 = v11 * mathri_fma(v11, mathri_fma(v11, kd7, kd8), 0x1p-1);
       const double v20 = v17 * v11;
       const double v21 = mathri_fma(v20, v19, v20) + v18;
       const double v22 = mathri_double(mathri_bits64(0x1p-1) + ((v12 >> 12) << 52));

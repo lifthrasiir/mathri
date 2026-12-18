@@ -9,6 +9,7 @@ The big fast path of the correctly rounded binary64 `sinh`, which is `cosh`'s
 -/
 module
 
+public import Mathri.Exp.F64.KernelF
 public import Mathri.Sinh.F64.CR.FastBig
 import Mathri.Exp2.F64.CR.Fast
 import Mathri.F64.Word
@@ -148,7 +149,7 @@ set_option maxRecDepth 10000 in
 /-- **The big fast path** for `sinh`, `37 ≤ X ≤ 1025 - 2^-44`: the accurate path, or
 `RN(2^X/2 - 2^-X/2)`. -/
 theorem shBigCR_spec {E : E64eWords} {acc : BitVec 64 → Binary64} {a : Binary64} {X : ℝ}
-    (hp : E64KerOK (X / 2) (efKer64 E (a * d64 wHalf64))) (hX0 : 37 ≤ X)
+    (hp : E64KerOK (X / 2) (efKer64F E (a * d64 wHalf64))) (hX0 : 37 ≤ X)
     (hX1 : X ≤ 1025 - 1 / 2 ^ 44) :
     chBigCRF E acc a = acc (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits a)) ∨
       (Fin64 (chBigCRF E acc a) ∧

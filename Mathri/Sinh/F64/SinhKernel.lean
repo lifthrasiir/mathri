@@ -11,6 +11,7 @@ promise of `exp`'s kernel (`Mathri.Exp2.E64KerOK`), as for `cosh` (`Mathri.Sinh.
 -/
 module
 
+public import Mathri.Exp.F64.KernelF
 public import Mathri.Sinh.F64.SinhFn
 public import Mathri.Sinh.F64.Kernel
 import Mathri.F64.Err
@@ -197,13 +198,13 @@ theorem shMidK_spec {ker : Ker64} {a : Binary64} {X : ℝ} (hp : E64KerOK X (ker
 
 
 /-- **The middle path** is within an ulp of `2^X/2 - 2^-X/2`, for `0 ≤ X ≤ 38` with `4^X ≥ 5/4`. -/
-theorem shMid_spec {E : E64eWords} {a : Binary64} {X : ℝ} (hp : E64KerOK X (efKer64 E a))
-    (hn : E64KerOK (-X) (efKer64 E (-a))) (hX0 : 0 ≤ X) (hX1 : X ≤ 38)
+theorem shMid_spec {E : E64eWords} {a : Binary64} {X : ℝ} (hp : E64KerOK X (efKer64F E a))
+    (hn : E64KerOK (-X) (efKer64F E (-a))) (hX0 : 0 ≤ X) (hX1 : X ≤ 38)
     (hX2 : 5 / 4 ≤ (2 : ℝ) ^ X * 2 ^ X) :
     Fin64 (shMidF E a) ∧
       |val (shMidF E a) - ((2 : ℝ) ^ X / 2 - (2 : ℝ) ^ (-X) / 2)| ≤
         ulp ((2 : ℝ) ^ X / 2 - (2 : ℝ) ^ (-X) / 2) :=
-  shMidK_spec (ker := efKer64 E) hp hn hX0 hX1 hX2
+  shMidK_spec (ker := efKer64F E) hp hn hX0 hX1 hX2
 
 /-! ## The big path -/
 
@@ -329,11 +330,11 @@ set_option maxRecDepth 10000 in
 /-- **The big path** is within an ulp of `2^X/2 - 2^-X/2`, for `37 ≤ X ≤ 1025 - 2^-44`, from the
 kernel on `a/2` (`2^(X/2)`). -/
 theorem shBig_spec {E : E64eWords} {a : Binary64} {X : ℝ}
-    (hp : E64KerOK (X / 2) (efKer64 E (a * d64 wHalf64))) (hX0 : 37 ≤ X)
+    (hp : E64KerOK (X / 2) (efKer64F E (a * d64 wHalf64))) (hX0 : 37 ≤ X)
     (hX1 : X ≤ 1025 - 1 / 2 ^ 44) :
     Fin64 (chBigF E a) ∧
       |val (chBigF E a) - ((2 : ℝ) ^ X / 2 - (2 : ℝ) ^ (-X) / 2)| ≤
         ulp ((2 : ℝ) ^ X / 2 - (2 : ℝ) ^ (-X) / 2) :=
-  shBigK_spec (ker := efKer64 E) fmaSq_good hp hX0 hX1
+  shBigK_spec (ker := efKer64F E) fmaSq_good hp hX0 hX1
 
 end Mathri.Sinh

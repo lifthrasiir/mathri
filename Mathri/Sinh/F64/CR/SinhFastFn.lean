@@ -20,6 +20,7 @@ accurate path `accS` on the word of `a`, the others `accB`.
 -/
 module
 
+public import Mathri.Exp.F64.KernelF
 public import Mathri.Sinh.F64.CR.FastFn
 public import Mathri.Sinh.F64.SinhFn
 
@@ -90,8 +91,8 @@ def shPolyCRF (acc : BitVec 64 → Binary64) (a : Binary64) : Binary64 :=
 
 /-- The middle path, `1/16 ≤ a < 26`. -/
 def shMidCRF (E : E64eWords) (acc : BitVec 64 → Binary64) (a : Binary64) : Binary64 :=
-  let rp := efKer64 E a
-  let rn := efKer64 E (-a)
+  let rp := efKer64F E a
+  let rn := efKer64F E (-a)
   let qp := scaleF (d64 wHalf64) rp.2.2
   let qn := scaleF (d64 wHalf64) rn.2.2
   let P := rp.1 * qp
@@ -100,7 +101,7 @@ def shMidCRF (E : E64eWords) (acc : BitVec 64 → Binary64) (a : Binary64) : Bin
   zivEF id acc (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits a)) s
     (P - s - N + (rp.2.1 * qp - rn.2.1 * qn)) (P * d64 wE61)
 
-/-- The middle path around any kernel: `shMidCRF E` is `shMidCRK (efKer64 E)`. -/
+/-- The middle path around any kernel: `shMidCRF E` is `shMidCRK (efKer64F E)`. -/
 def shMidCRK (ker : Ker64) (acc : BitVec 64 → Binary64) (a : Binary64) : Binary64 :=
   let rp := ker a
   let rn := ker (-a)
@@ -112,7 +113,7 @@ def shMidCRK (ker : Ker64) (acc : BitVec 64 → Binary64) (a : Binary64) : Binar
   zivEF id acc (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits a)) s
     (P - s - N + (rp.2.1 * qp - rn.2.1 * qn)) (P * d64 wE61)
 
-theorem shMidCRF_eq (E : E64eWords) : shMidCRF E = shMidCRK (efKer64 E) := rfl
+theorem shMidCRF_eq (E : E64eWords) : shMidCRF E = shMidCRK (efKer64F E) := rfl
 
 /-- The polynomial path on `a` on top of the context. -/
 def shPolyCRIR (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
@@ -136,11 +137,11 @@ def shPolyCRIR (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) {Γ : List Ty} :
 def shMidCRIR (E : E64eWords) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) {Γ : List Ty} :
     Exp (.f64 :: Γ) .f64 :=
   -- [sbp, flp, thp, a, …]
-  .unpack (efKer64IR E)
+  .unpack (efKer64FIR E)
   -- [na, sbp, flp, thp, a, …]
   (.let_ (.neg64 (.var (.succ (.succ (.succ .zero)))))
   -- [sbn, fln, thn, na, sbp, flp, thp, a, …]
-  (.unpack (efKer64IR E)
+  (.unpack (efKer64FIR E)
   -- [qp, sbn, fln, thn, na, sbp, flp, thp, a, …]
   (.let_ (scaleIR (.f64 wHalf64) (.var (.succ (.succ (.succ (.succ .zero))))))
   -- [qn, qp, sbn, fln, thn, na, sbp, flp, thp, a, …]
@@ -178,7 +179,7 @@ private theorem shMidCRIR_eval (E : E64eWords) {acc : (Γ : List Ty) → Exp (.u
     {accF : BitVec 64 → Binary64} (hacc : AccIR acc accF) {Γ : List Ty} (a : Binary64)
     (ρ : Env Γ) :
     (shMidCRIR E acc).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons a ρ) = shMidCRF E accF a := by
-  have hk := efKer64IR_Eval E
+  have hk := efKer64FIR_Eval E
   unfold Ker64IR.Eval at hk
   unfold AccIR at hacc
   simp only [shMidCRIR, shMidCRF, zivEF, scaleIR, Exp.evalP, hk, hacc, Env.pushT, List.reverseAux,

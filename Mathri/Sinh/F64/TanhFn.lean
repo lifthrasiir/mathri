@@ -13,7 +13,7 @@ The polynomial path, with `C3 … C15` the binary64 Taylor coefficients of `tanh
 
     z = a·a;  h = fma(z, … fma(z, fma(z, C15, C13), C11) …, C3);  y = fma(a, z·h, a)
 
-The exp path runs the kernel of the binary64 `exp` (`Mathri.Exp.efKer64`) on `-2a = -(a + a)`
+The exp path runs the kernel of the binary64 `exp` (`Mathri.Exp.efKer64F`) on `-2a = -(a + a)`
 (exact): `(th, fl, sb)`, `th + fl ≈ 2^(-2a/log 2 - ie)`. With `q = 2^(ie - 1)` from the word (as in
 `cosh`), `P + F = (th + fl)·q ≈ A = e^(-2a)/2`, renormalized to `Ph + Pl`, and `tanh a = (1/2 - A)/(1/2 + A)`:
 
@@ -28,6 +28,7 @@ The program needs FMA (in the kernel, the polynomial and `r`).
 -/
 module
 
+public import Mathri.Exp.F64.KernelF
 public import Mathri.Sinh.F64.Fn
 public import Mathri.Atan.F64.Kernel
 
@@ -78,14 +79,14 @@ def thDivF (nh nl dh dl : Binary64) : Binary64 :=
 
 /-- The exp path, on `a`. -/
 def thExpF (E : E64eWords) (a : Binary64) : Binary64 :=
-  let r := efKer64 E (-(a + a))
+  let r := efKer64F E (-(a + a))
   let q := scaleF (d64 wHalf64) r.2.2
   let e := Atan.a64F2S (r.1 * q) (r.2.1 * q)
   let nh := d64 wHalf64 - e.1
   let dh := d64 wHalf64 + e.1
   thDivF nh (((d64 wHalf64 - nh) - e.1) - e.2) dh ((e.1 - (dh - d64 wHalf64)) + e.2)
 
-/-- The exp path around any kernel and any quotient `dv`: `thExpF` is `thExpK (efKer64 E) thDivF`. -/
+/-- The exp path around any kernel and any quotient `dv`: `thExpF` is `thExpK (efKer64F E) thDivF`. -/
 def thExpK (ker : Ker64) (dv : Binary64 → Binary64 → Binary64 → Binary64 → Binary64)
     (a : Binary64) : Binary64 :=
   let r := ker (-(a + a))
@@ -95,7 +96,7 @@ def thExpK (ker : Ker64) (dv : Binary64 → Binary64 → Binary64 → Binary64 �
   let dh := d64 wHalf64 + e.1
   dv nh (((d64 wHalf64 - nh) - e.1) - e.2) dh ((e.1 - (dh - d64 wHalf64)) + e.2)
 
-theorem thExpF_eq (E : E64eWords) : thExpF E = thExpK (efKer64 E) thDivF := rfl
+theorem thExpF_eq (E : E64eWords) : thExpF E = thExpK (efKer64F E) thDivF := rfl
 
 /-- The whole function around the paths on `a = |x|`. -/
 def tanhG (poly ex : Binary64 → Binary64) (x : Binary64) : Binary64 :=
@@ -132,7 +133,7 @@ def thExpIR (E : E64eWords) : Exp (.f64 :: Γ) .f64 :=
   -- [m, a, …]
   .let_ (.neg64 (.add64 (v# 0) (v# 0)))
   -- [sb, fl, th, m, a, …]
-  (.unpack (efKer64IR E)
+  (.unpack (efKer64FIR E)
   -- [q, sb, fl, th, …]
   (.let_ (scaleIR (.f64 wHalf64) (v# 0))
   -- [P, q, sb, fl, th, …]
@@ -180,7 +181,7 @@ private theorem thPolyIR_eval (pool : Nat → Binary32) {Γ : List Ty} (a : Bina
 
 private theorem thExpIR_eval (E : E64eWords) (pool : Nat → Binary32) {Γ : List Ty} (a : Binary64)
     (ρ : Env Γ) : (thExpIR E).evalP pool (.cons a ρ) = thExpF E a := by
-  have hk := efKer64IR_Eval E
+  have hk := efKer64FIR_Eval E
   unfold Ker64IR.Eval at hk
   simp only [thExpIR, scaleIR, Exp.evalP, hk, Env.pushT, List.reverseAux, Env.get]
   rfl

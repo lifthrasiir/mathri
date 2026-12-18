@@ -13,6 +13,7 @@ The exp path of the binary64 `tanh` (`Mathri.Sinh.thExpF`) on `1/8 ≤ a ≤ 20`
 -/
 module
 
+public import Mathri.Exp.F64.KernelF
 public import Mathri.Sinh.F64.TanhDiv
 import Mathri.Real.Tanh
 public import Mathri.Sinh.F64.Kernel
@@ -175,7 +176,7 @@ theorem th_m {a : Binary64} (fa : Fin64 a) (h : |val a| ≤ 2 ^ 60) :
 
 /-- The numerator `(nh, nl)` and the denominator `(dh, dl)` of the exp path. -/
 def thExpND (E : E64eWords) (a : Binary64) : Binary64 × Binary64 × Binary64 × Binary64 :=
-  let r := efKer64 E (-(a + a))
+  let r := efKer64F E (-(a + a))
   let q := scaleF (d64 wHalf64) r.2.2
   let e := Atan.a64F2S (r.1 * q) (r.2.1 * q)
   let nh := d64 wHalf64 - e.1
@@ -191,7 +192,7 @@ def thExpNDK (ker : Ker64) (a : Binary64) : Binary64 × Binary64 × Binary64 × 
   let dh := d64 wHalf64 + e.1
   (nh, ((d64 wHalf64 - nh) - e.1) - e.2, dh, (e.1 - (dh - d64 wHalf64)) + e.2)
 
-private theorem thExpND_eq (E : E64eWords) : thExpND E = thExpNDK (efKer64 E) := rfl
+private theorem thExpND_eq (E : E64eWords) : thExpND E = thExpNDK (efKer64F E) := rfl
 
 private theorem thExpK_ND (ker : Ker64) (dv : Binary64 → Binary64 → Binary64 → Binary64 → Binary64)
     (a : Binary64) :
@@ -331,10 +332,10 @@ set_option maxRecDepth 10000 in
 /-- **The numerator and the denominator of the exp path** on `1/8 ≤ a ≤ 20`, given the kernel's
 promise on `-2a`. -/
 theorem thExpND_spec {E : E64eWords} {a : Binary64} (h0 : 1 / 8 ≤ val a)
-    (h1 : val a ≤ 20) (hK : E64KerOK (-(2 * val a) / Real.log 2) (efKer64 E (-(a + a)))) :
+    (h1 : val a ≤ 20) (hK : E64KerOK (-(2 * val a) / Real.log 2) (efKer64F E (-(a + a)))) :
     ThND (thExpND E a).1 (thExpND E a).2.1 (thExpND E a).2.2.1 (thExpND E a).2.2.2
       (Real.tanh (val a)) :=
-  thExpNDK_spec (ker := efKer64 E) h0 h1 hK
+  thExpNDK_spec (ker := efKer64F E) h0 h1 hK
 
 /-- What the exp path needs of its quotient: faithful on what the numerator and denominator
 satisfy (`ThND`). -/
@@ -361,7 +362,7 @@ theorem thExpK_spec {ker : Ker64} {dv : Binary64 → Binary64 → Binary64 → B
 
 /-- **The exp path is faithful** on `1/8 ≤ a ≤ 20`, given the kernel's promise on `-2a`. -/
 theorem thExp_spec {E : E64eWords} {a : Binary64} (h0 : 1 / 8 ≤ val a)
-    (h1 : val a ≤ 20) (hK : E64KerOK (-(2 * val a) / Real.log 2) (efKer64 E (-(a + a)))) :
+    (h1 : val a ≤ 20) (hK : E64KerOK (-(2 * val a) / Real.log 2) (efKer64F E (-(a + a)))) :
     Fin64 (thExpF E a) ∧ |val (thExpF E a) - Real.tanh (val a)| ≤ ulp (Real.tanh (val a)) := by
   rw [thExpF_eq]
   exact thExpK_spec thDivF_good h0 h1 hK

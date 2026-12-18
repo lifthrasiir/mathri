@@ -19,6 +19,7 @@ The program needs FMA.
 -/
 module
 
+public import Mathri.Exp.F64.KernelF
 public import Mathri.Sinh.F64.TanhFn
 
 @[expose] public section
@@ -52,7 +53,7 @@ def thDiv1F (nh nl dh dl : Binary64) : Binary64 :=
   ExecFloat.Binary.fma (r + k) inv q0
 
 /-- `p0` with one division. -/
-abbrev tanhP0F64 (E : E64eWords) : Binary64 → Binary64 := tanhG thPolyEF (thExpK (efKer64 E) thDiv1F)
+abbrev tanhP0F64 (E : E64eWords) : Binary64 → Binary64 := tanhG thPolyEF (thExpK (efKer64F E) thDiv1F)
 
 /-! ## The program -/
 
@@ -78,7 +79,7 @@ def thExp1IR (E : E64eWords) : Exp (.f64 :: Γ) .f64 :=
   -- [m, a, …]
   .let_ (.neg64 (.add64 (v# 0) (v# 0)))
   -- [sb, fl, th, m, a, …]
-  (.unpack (efKer64IR E)
+  (.unpack (efKer64FIR E)
   -- [q, sb, fl, th, …]
   (.let_ (scaleIR (.f64 wHalf64) (v# 0))
   -- [P, q, sb, fl, th, …]
@@ -112,8 +113,8 @@ private theorem thPolyEIR_eval (pool : Nat → Binary32) {Γ : List Ty} (a : Bin
   rfl
 
 private theorem thExp1IR_eval (E : E64eWords) (pool : Nat → Binary32) {Γ : List Ty} (a : Binary64)
-    (ρ : Env Γ) : (thExp1IR E).evalP pool (.cons a ρ) = thExpK (efKer64 E) thDiv1F a := by
-  have hk := efKer64IR_Eval E
+    (ρ : Env Γ) : (thExp1IR E).evalP pool (.cons a ρ) = thExpK (efKer64F E) thDiv1F a := by
+  have hk := efKer64FIR_Eval E
   unfold Ker64IR.Eval at hk
   simp only [thExp1IR, scaleIR, Exp.evalP, hk, Env.pushT, List.reverseAux, Env.get]
   rfl

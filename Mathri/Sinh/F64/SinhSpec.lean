@@ -10,6 +10,7 @@ from it up `±∞`: there `X ≥ 1025 + 2^-46`, so `sinh a ≥ 2^1024` (`sinh_ge
 -/
 module
 
+public import Mathri.Exp.F64.KernelF
 public import Mathri.Sinh.F64.SinhPoly
 public import Mathri.Sinh.F64.SinhKernel
 public import Mathri.Sinh.F64.Spec
@@ -206,7 +207,7 @@ private theorem sinhF64K_mid {ker : Ker64} (hK : ChKerGood ker) {x : Binary64} (
     linarith only [this, ha1]
 
 /-- The middle path on `1/8 ≤ |x| < 26`. -/
-private theorem sinhF64_mid {E : E64eWords} (hK : ChKerGood (efKer64 E)) {x : Binary64} (hx : Fin64 x)
+private theorem sinhF64_mid {E : E64eWords} (hK : ChKerGood (efKer64F E)) {x : Binary64} (hx : Fin64 x)
     (hw1 : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x3fc0000000000000)
     (hw2 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x403a000000000000) :
     Fin64 (shMidF E (ExecFloat.Binary.abs x)) ∧
@@ -259,7 +260,7 @@ private theorem sinhF64K_big {ker : Ker64} {sq : Binary64 → Binary64} (hK : Ch
 
 set_option maxRecDepth 10000 in
 /-- The big path on `26 ≤ |x|` up to the word below `wHiCh64`. -/
-private theorem sinhF64_big {E : E64eWords} (hK : ChKerGood (efKer64 E)) {x : Binary64} (hx : Fin64 x)
+private theorem sinhF64_big {E : E64eWords} (hK : ChKerGood (efKer64F E)) {x : Binary64} (hx : Fin64 x)
     (hw1 : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x403a000000000000)
     (hw2 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x408633ce8fb9f87e) :
     Fin64 (chBigF E (ExecFloat.Binary.abs x)) ∧
@@ -289,7 +290,7 @@ theorem fin_lt_inf1 {x : Binary64} (hx : Fin64 x) :
 
 
 /-- The paths, with the sign put back, below the word `wHiCh64`. -/
-private theorem sinhF64_main {E : E64eWords} (hK : ChKerGood (efKer64 E)) {x : Binary64} (hx : Fin64 x)
+private theorem sinhF64_main {E : E64eWords} (hK : ChKerGood (efKer64F E)) {x : Binary64} (hx : Fin64 x)
     (hw1 : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x3e50000000000000)
     (hw2 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x408633ce8fb9f87e) :
     Fin64 (sgnF x (shPaths shPoly64F (shMidF E) (chBigF E) x)) ∧
@@ -388,7 +389,7 @@ theorem sinhK_spec {ker : Ker64} {sq : Binary64 → Binary64} (hK : ChKerGood ke
     simp only [hw, show 0 < 0x3e50000000000000 by norm_num, ite_true]
 
 /-- **`p0` is faithful**, around a kernel that keeps `E64KerOK`. -/
-private theorem sinhF64_spec' {E : E64eWords} (hK : ChKerGood (efKer64 E)) :
+private theorem sinhF64_spec' {E : E64eWords} (hK : ChKerGood (efKer64F E)) :
     SinhSpec64 (sinhF64 E) 0 := by
   show SinhSpec64 (sinhG shPoly64F (shMidF E) (chBigF E)) 0
   rw [shMidF_eq, chBigF_eq]
@@ -397,7 +398,7 @@ private theorem sinhF64_spec' {E : E64eWords} (hK : ChKerGood (efKer64 E)) :
 /-- **`p0` is faithful.** -/
 private theorem sinhF64_spec {E : E64eWords} {inv : ℚ} {M : ℕ} {l2l c3 c4 : ℚ}
     (hI : Ef64Inst E inv M l2l c3 c4) : SinhSpec64 (sinhF64 E) 0 :=
-  sinhF64_spec' fun _ hx hl hhi => efKer64_spec hI hx hl hhi
+  sinhF64_spec' fun _ hx hl hhi => efKer64F_spec hI hx hl hhi
 
 /-- **`p0` as a program is faithful.** -/
 theorem sinhFn64_spec {E : E64eWords} {inv : ℚ} {M : ℕ} {l2l c3 c4 : ℚ}

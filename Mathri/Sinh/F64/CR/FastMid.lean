@@ -6,6 +6,7 @@ The middle fast path of the correctly rounded binary64 `cosh` (`Mathri.Sinh.chMi
 -/
 module
 
+public import Mathri.Exp.F64.KernelF
 public import Mathri.Sinh.F64.CR.FastFn
 public import Mathri.Sinh.F64.Kernel
 import Mathri.Exp2.F64.CR.Fast
@@ -129,7 +130,7 @@ theorem chMidCRK_spec {ker : Ker64} {acc : BitVec 64 → Binary64} {a : Binary64
 
 /-- **The middle fast path**, for `0 ≤ X ≤ 38`: the accurate path, or `RN(2^X/2 + 2^-X/2)`. -/
 theorem chMidCR_spec {E : E64eWords} {acc : BitVec 64 → Binary64} {a : Binary64} {X : ℝ}
-    (hp : E64KerOK X (efKer64 E a)) (hn : E64KerOK (-X) (efKer64 E (-a))) (hX0 : 0 ≤ X)
+    (hp : E64KerOK X (efKer64F E a)) (hn : E64KerOK (-X) (efKer64F E (-a))) (hX0 : 0 ≤ X)
     (hX1 : X ≤ 38) :
     chMidCRF E acc a = acc (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits a)) ∨
       (Fin64 (chMidCRF E acc a) ∧

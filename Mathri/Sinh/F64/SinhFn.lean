@@ -1,6 +1,6 @@
 /-
 The binary64 `sinh` as a MathriIR program, and its Lean model, on the kernel of the binary64 `exp`
-(`Mathri.Exp.efKer64`), next to `cosh` (`Mathri.Sinh.F64.Fn`):
+(`Mathri.Exp.efKer64F`), next to `cosh` (`Mathri.Sinh.F64.Fn`):
 
     ux = bits(x), ax = ux & 0x7fffffffffffffff, a = ofBits(ax) = |x|
     ax < 0x3e50000000000000 (a < 2^-26) → x            (`sinh x` within `2^-54·x` of `x`; ±0)
@@ -22,6 +22,7 @@ On the big path `e^-a/2` is below `2^-74·sinh a`, so `cosh`'s path serves. The 
 -/
 module
 
+public import Mathri.Exp.F64.KernelF
 public import Mathri.Sinh.F64.Fn
 
 @[expose] public section
@@ -50,8 +51,8 @@ def shPoly64F (a : Binary64) : Binary64 :=
 
 /-- The middle path, `1/8 ≤ a < 26`. -/
 def shMidF (E : E64eWords) (a : Binary64) : Binary64 :=
-  let rp := efKer64 E a
-  let rn := efKer64 E (-a)
+  let rp := efKer64F E a
+  let rn := efKer64F E (-a)
   let qp := scaleF (d64 wHalf64) rp.2.2
   let qn := scaleF (d64 wHalf64) rn.2.2
   let P := rp.1 * qp
@@ -59,7 +60,7 @@ def shMidF (E : E64eWords) (a : Binary64) : Binary64 :=
   let s := P - N
   s + ((P - s) - N + (rp.2.1 * qp - rn.2.1 * qn))
 
-/-- The middle path around any kernel: `shMidF` is `shMidK (efKer64 E)`. -/
+/-- The middle path around any kernel: `shMidF` is `shMidK (efKer64F E)`. -/
 def shMidK (ker : Ker64) (a : Binary64) : Binary64 :=
   let rp := ker a
   let rn := ker (-a)
@@ -70,7 +71,7 @@ def shMidK (ker : Ker64) (a : Binary64) : Binary64 :=
   let s := P - N
   s + ((P - s) - N + (rp.2.1 * qp - rn.2.1 * qn))
 
-theorem shMidF_eq (E : E64eWords) : shMidF E = shMidK (efKer64 E) := rfl
+theorem shMidF_eq (E : E64eWords) : shMidF E = shMidK (efKer64F E) := rfl
 
 /-- The whole function around the paths on `a = |x|`. -/
 def sinhG (poly mid big : Binary64 → Binary64) (x : Binary64) : Binary64 :=
@@ -103,11 +104,11 @@ def shPoly64IR {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
 /-- The middle path on `a` on top of the context. -/
 def shMidIR (E : E64eWords) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- [sbp, flp, thp, a, …]
-  .unpack (efKer64IR E)
+  .unpack (efKer64FIR E)
   -- [na, sbp, flp, thp, a, …]
   (.let_ (.neg64 (.var (.succ (.succ (.succ .zero)))))
   -- [sbn, fln, thn, na, sbp, flp, thp, a, …]
-  (.unpack (efKer64IR E)
+  (.unpack (efKer64FIR E)
   -- [qp, sbn, fln, thn, na, sbp, flp, thp, a, …]
   (.let_ (scaleIR (.f64 wHalf64) (.var (.succ (.succ (.succ (.succ .zero))))))
   -- [qn, qp, sbn, fln, thn, na, sbp, flp, thp, a, …]
@@ -150,7 +151,7 @@ theorem shPoly64IR_eval (pool : Nat → Binary32) {Γ : List Ty} (a : Binary64) 
 
 private theorem shMidIR_eval (E : E64eWords) (pool : Nat → Binary32) {Γ : List Ty} (a : Binary64)
     (ρ : Env Γ) : (shMidIR E).evalP pool (.cons a ρ) = shMidF E a := by
-  have hk := efKer64IR_Eval E
+  have hk := efKer64FIR_Eval E
   unfold Ker64IR.Eval at hk
   simp only [shMidIR, scaleIR, Exp.evalP, hk, Env.pushT, List.reverseAux, Env.get]
   rfl

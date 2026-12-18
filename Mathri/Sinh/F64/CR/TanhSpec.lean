@@ -11,6 +11,7 @@ is `RN(tanh x)` (`Mathri.Sinh.thCR_tiny`); below `1/8` the polynomial fast path
 -/
 module
 
+public import Mathri.Exp.F64.KernelF
 public import Mathri.Sinh.F64.CR.TanhAccSpec
 public import Mathri.Sinh.F64.CR.TanhFn
 public import Mathri.Sinh.F64.TanhSpec
@@ -101,7 +102,7 @@ private theorem thCR_exp_brK {ker : Ker64} {dv : (BitVec 64 → Binary64) → Bi
   exact Atan.fk_odd_cr Real.tanh_neg hx hn hm.1 hm.2
 
 /-- The exp branch. -/
-private theorem thCR_exp_br {E : E64eWords} (hK : ChKerGood (efKer64 E)) {I : ℕ} (hI : AE64Inst I)
+private theorem thCR_exp_br {E : E64eWords} (hK : ChKerGood (efKer64F E)) {I : ℕ} (hI : AE64Inst I)
     {EA : A64Data} (hD : A64DataOK EA = true) (hL : A64LinOK EA = true) {D : ArcAccData}
     (hA : ArcAccInst D) (hAL : ArcLinOK D = true) {x : Binary64} (hx : Fin64 x)
     (h1 : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x3fc0000000000000)
@@ -156,7 +157,7 @@ theorem tanhCRK_spec {pf : (BitVec 64 → Binary64) → Binary64 → Binary64} {
 
 set_option maxRecDepth 100000 in
 /-- **The model rounds right.** -/
-private theorem tanhCRF64_spec {E : E64eWords} (hK : ChKerGood (efKer64 E)) {I : ℕ} (hI : AE64Inst I)
+private theorem tanhCRF64_spec {E : E64eWords} (hK : ChKerGood (efKer64F E)) {I : ℕ} (hI : AE64Inst I)
     {EA : A64Data} (hD : A64DataOK EA = true) (hL : A64LinOK EA = true) {D : ArcAccData}
     (hA : ArcAccInst D) (hAL : ArcLinOK D = true) :
     TanhSpec64CR (tanhG (thPolyCRF (thAccF I EA D)) (thExpCRF E (thAccF I EA D))) := by
@@ -170,6 +171,6 @@ theorem tanhCRFn64_spec {E : E64eWords} {inv : ℚ} {M : ℕ} {l2l c3 c4 : ℚ}
     (hAL : ArcLinOK D = true) (name : String) : TanhSpec64CR (tanhCRFn64 E I EA D name).run := by
   rw [show (tanhCRFn64 E I EA D name).run = tanhG (thPolyCRF (thAccF I EA D)) (thExpCRF E (thAccF I EA D))
     from funext (tanhCRFn64_run E I EA D name)]
-  exact tanhCRF64_spec (fun _ hx hl hhi => efKer64_spec hE hx hl hhi) hI hD hL hA hAL
+  exact tanhCRF64_spec (fun _ hx hl hhi => efKer64F_spec hE hx hl hhi) hI hD hL hA hAL
 
 end Mathri.Sinh

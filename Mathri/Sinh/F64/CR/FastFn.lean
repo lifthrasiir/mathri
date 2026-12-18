@@ -11,6 +11,7 @@ The middle path's pair is `(s, e + (fl⁺·q⁺ + fl⁻·q⁻))`, the big path's
 -/
 module
 
+public import Mathri.Exp.F64.KernelF
 public import Mathri.Sinh.F64.CR.Fn
 public import Mathri.Sinh.F64.CR.Ziv
 
@@ -51,8 +52,8 @@ def zivEF (fin : Binary64 → Binary64) (acc : BitVec 64 → Binary64) (w : BitV
 
 /-- The middle path, `a < 26`. -/
 def chMidCRF (E : E64eWords) (acc : BitVec 64 → Binary64) (a : Binary64) : Binary64 :=
-  let rp := efKer64 E a
-  let rn := efKer64 E (-a)
+  let rp := efKer64F E a
+  let rn := efKer64F E (-a)
   let qp := scaleF (d64 wHalf64) rp.2.2
   let qn := scaleF (d64 wHalf64) rn.2.2
   let P := rp.1 * qp
@@ -68,14 +69,14 @@ def chScaleK (K : BitVec 64) (y : Binary64) : Binary64 :=
 
 /-- The big path, `26 ≤ a`. -/
 def chBigCRF (E : E64eWords) (acc : BitVec 64 → Binary64) (a : Binary64) : Binary64 :=
-  let r := efKer64 E (a * d64 wHalf64)
+  let r := efKer64F E (a * d64 wHalf64)
   let hi := r.1 * r.1
   let lo := ExecFloat.Binary.fma r.1 r.1 (-hi)
   let m := r.2.1 * (r.1 + r.1 + r.2.1)
   chZivWF wE61 (chScaleK ((r.2.2 >>> 12) <<< 52)) acc (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits a))
     hi (lo + m)
 
-/-- The middle path around any kernel: `chMidCRF E` is `chMidCRK (efKer64 E)`. -/
+/-- The middle path around any kernel: `chMidCRF E` is `chMidCRK (efKer64F E)`. -/
 def chMidCRK (ker : Ker64) (acc : BitVec 64 → Binary64) (a : Binary64) : Binary64 :=
   let rp := ker a
   let rn := ker (-a)
@@ -88,7 +89,7 @@ def chMidCRK (ker : Ker64) (acc : BitVec 64 → Binary64) (a : Binary64) : Binar
     (chErr P N s + (rp.2.1 * qp + rn.2.1 * qn))
 
 /-- The big path around any kernel and any `sq t = t² - RN(t²)`: `chBigCRF E` is
-`chBigCRK (efKer64 E) fmaSq`. -/
+`chBigCRK (efKer64F E) fmaSq`. -/
 def chBigCRK (ker : Ker64) (sq : Binary64 → Binary64) (acc : BitVec 64 → Binary64)
     (a : Binary64) : Binary64 :=
   let r := ker (a * d64 wHalf64)
@@ -98,9 +99,9 @@ def chBigCRK (ker : Ker64) (sq : Binary64 → Binary64) (acc : BitVec 64 → Bin
   chZivWF wE61 (chScaleK ((r.2.2 >>> 12) <<< 52)) acc (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits a))
     hi (lo + m)
 
-theorem chMidCRF_eq (E : E64eWords) : chMidCRF E = chMidCRK (efKer64 E) := rfl
+theorem chMidCRF_eq (E : E64eWords) : chMidCRF E = chMidCRK (efKer64F E) := rfl
 
-theorem chBigCRF_eq (E : E64eWords) : chBigCRF E = chBigCRK (efKer64 E) fmaSq := rfl
+theorem chBigCRF_eq (E : E64eWords) : chBigCRF E = chBigCRK (efKer64F E) fmaSq := rfl
 
 /-! ## The programs -/
 
@@ -108,11 +109,11 @@ theorem chBigCRF_eq (E : E64eWords) : chBigCRF E = chBigCRK (efKer64 E) fmaSq :=
 def chMidCRIR (E : E64eWords) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) {Γ : List Ty} :
     Exp (.f64 :: Γ) .f64 :=
   -- [sbp, flp, thp, a, …]
-  .unpack (efKer64IR E)
+  .unpack (efKer64FIR E)
   -- [na, sbp, flp, thp, a, …]
   (.let_ (.neg64 (.var (.succ (.succ (.succ .zero)))))
   -- [sbn, fln, thn, na, sbp, flp, thp, a, …]
-  (.unpack (efKer64IR E)
+  (.unpack (efKer64FIR E)
   -- [qp, sbn, fln, thn, na, sbp, flp, thp, a, …]
   (.let_ (scaleIR (.f64 wHalf64) (.var (.succ (.succ (.succ (.succ .zero))))))
   -- [qn, qp, sbn, fln, thn, na, sbp, flp, thp, a, …]
@@ -145,7 +146,7 @@ def chBigCRIR (E : E64eWords) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) {
   -- [h, a, …]
   .let_ (.mul64 (.var .zero) (.f64 wHalf64))
   -- [sb, fl, th, h, a, …]
-  (.unpack (efKer64IR E)
+  (.unpack (efKer64FIR E)
   -- [hi, sb, fl, th, …]
   (.let_ (.mul64 (.var (.succ (.succ .zero))) (.var (.succ (.succ .zero))))
   -- [lo, hi, sb, fl, th, …]
@@ -171,7 +172,7 @@ private theorem chMidCRIR_eval (E : E64eWords) {acc : (Γ : List Ty) → Exp (.u
     {accF : BitVec 64 → Binary64} (hacc : AccIR acc accF) {Γ : List Ty} (a : Binary64)
     (ρ : Env Γ) :
     (chMidCRIR E acc).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons a ρ) = chMidCRF E accF a := by
-  have hk := efKer64IR_Eval E
+  have hk := efKer64FIR_Eval E
   unfold Ker64IR.Eval at hk
   unfold AccIR at hacc
   simp only [chMidCRIR, chMidCRF, chZivWF, scaleIR, Exp.evalP, hk, hacc, Env.pushT, List.reverseAux,
@@ -182,7 +183,7 @@ theorem chBigCRIR_eval (E : E64eWords) {acc : (Γ : List Ty) → Exp (.u64 :: Γ
     {accF : BitVec 64 → Binary64} (hacc : AccIR acc accF) {Γ : List Ty} (a : Binary64)
     (ρ : Env Γ) :
     (chBigCRIR E acc).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons a ρ) = chBigCRF E accF a := by
-  have hk := efKer64IR_Eval E
+  have hk := efKer64FIR_Eval E
   unfold Ker64IR.Eval at hk
   unfold AccIR at hacc
   simp only [chBigCRIR, chBigCRF, chZivWF, chScaleK, Exp.evalP, hk, hacc, Env.pushT, List.reverseAux,

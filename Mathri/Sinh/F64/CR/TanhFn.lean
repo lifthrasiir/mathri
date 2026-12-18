@@ -13,6 +13,7 @@ calls on the word of `a`, the exp path on the word of `-2a = -(a + a)`.
 -/
 module
 
+public import Mathri.Exp.F64.KernelF
 public import Mathri.Sinh.F64.CR.TanhFastPoly
 public import Mathri.Sinh.F64.CR.TanhFastExp
 public import Mathri.Sinh.F64.CR.TanhLinAcc
@@ -52,7 +53,7 @@ def thExpCRIR (E : E64eWords) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) {
   -- [m, a, …]
   .let_ (.neg64 (.add64 (v# 0) (v# 0)))
   -- [sb, fl, th, m, a, …]
-  (.unpack (efKer64IR E)
+  (.unpack (efKer64FIR E)
   -- [q, sb, fl, th, …]
   (.let_ (scaleIR (.f64 wHalf64) (v# 0))
   -- [P, q, sb, fl, th, …]
@@ -96,7 +97,7 @@ private theorem thPolyCRIR_eval {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
 private theorem thExpCRIR_eval (E : E64eWords) {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
     {accF : BitVec 64 → Binary64} (hacc : AccIR acc accF) {Γ : List Ty} (a : Binary64) (ρ : Env Γ) :
     (thExpCRIR E acc).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons a ρ) = thExpCRF E accF a := by
-  have hk := efKer64IR_Eval E
+  have hk := efKer64FIR_Eval E
   unfold Ker64IR.Eval at hk
   unfold AccIR at hacc
   simp only [thExpCRIR, thExpCRF, thDivCRF, thExpND, zivEF, scaleIR, Exp.evalP, hk, hacc, Env.pushT,

@@ -11,6 +11,7 @@ The shell reads `|x|` off the word of `x` and flips the sign of `x` into the res
 -/
 module
 
+public import Mathri.Exp.F64.KernelF
 public import Mathri.Sinh.F64.TanhPoly
 public import Mathri.Sinh.F64.TanhKernel
 public import Mathri.Sinh.F64.Spec
@@ -161,7 +162,7 @@ private theorem th_exp_brK {ker : Ker64} {dv : Binary64 → Binary64 → Binary6
   exact F64.sp64_odd Real.tanh_neg hx hn hm.1 hm.2
 
 /-- The exp branch. -/
-private theorem th_exp_br {E : E64eWords} (hK : ChKerGood (efKer64 E)) {x : Binary64} (hx : Fin64 x)
+private theorem th_exp_br {E : E64eWords} (hK : ChKerGood (efKer64F E)) {x : Binary64} (hx : Fin64 x)
     (h1 : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x3fc0000000000000)
     (h3 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x40330fc1931f09ca) :
     Fin64 (F64.a64Sgn (thExpF E (F64.d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63))) x) ∧
@@ -211,7 +212,7 @@ theorem tanhK_spec {poly : Binary64 → Binary64} {ker : Ker64}
       exact th_one_br hx h3
 
 /-- **`p0` is faithful**, around a kernel that keeps `E64KerOK`. -/
-private theorem tanhF64_spec' {E : E64eWords} (hK : ChKerGood (efKer64 E)) : TanhSpec64 (tanhF64 E) 0 := by
+private theorem tanhF64_spec' {E : E64eWords} (hK : ChKerGood (efKer64F E)) : TanhSpec64 (tanhF64 E) 0 := by
   show TanhSpec64 (tanhG thPolyF (thExpF E)) 0
   rw [thExpF_eq]
   exact tanhK_spec (fun _ fa h0 h1 => thPoly_spec fa h0 h1) hK thDivF_good
@@ -219,7 +220,7 @@ private theorem tanhF64_spec' {E : E64eWords} (hK : ChKerGood (efKer64 E)) : Tan
 /-- **`p0` is faithful.** -/
 private theorem tanhF64_spec {E : E64eWords} {inv : ℚ} {M : ℕ} {l2l c3 c4 : ℚ}
     (hI : Ef64Inst E inv M l2l c3 c4) : TanhSpec64 (tanhF64 E) 0 :=
-  tanhF64_spec' fun _ hx hl hhi => efKer64_spec hI hx hl hhi
+  tanhF64_spec' fun _ hx hl hhi => efKer64F_spec hI hx hl hhi
 
 /-- **`p0` as a program is faithful.** -/
 theorem tanhFn64_spec {E : E64eWords} {inv : ℚ} {M : ℕ} {l2l c3 c4 : ℚ}

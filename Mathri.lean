@@ -586,6 +586,7 @@ public import Mathri.Exp.F64.IN.Tiny
 public import Mathri.Exp.F64.IN.TinyErr
 public import Mathri.Exp.F64.Inst
 public import Mathri.Exp.F64.Kernel
+public import Mathri.Exp.F64.KernelF
 public import Mathri.Exp.F64.NoFma
 public import Mathri.Exp.F64.NoFma.Kernel
 public import Mathri.Exp.F64.NoFma.Red

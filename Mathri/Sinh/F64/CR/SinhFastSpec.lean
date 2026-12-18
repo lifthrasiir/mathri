@@ -8,6 +8,7 @@ from there (`shAccBPath_spec`). The kernel's ranges are `cosh`'s (`Mathri.Sinh.c
 -/
 module
 
+public import Mathri.Exp.F64.KernelF
 public import Mathri.Sinh.F64.CR.SinhAccPath
 public import Mathri.Sinh.F64.CR.SinhSpec
 public import Mathri.Sinh.F64.CR.SinhFastPoly
@@ -74,7 +75,7 @@ theorem shMidCR_pathK {ker : Ker64} (hK : ChKerGood ker) {I : ℕ} (hI : AE64Ins
   · rw [sinh_two]; exact h
 
 /-- The middle path, `1/16 ≤ |x| < 26`. -/
-private theorem shMidCR_path {E : E64eWords} (hK : ChKerGood (efKer64 E)) {I : ℕ} (hI : AE64Inst I)
+private theorem shMidCR_path {E : E64eWords} (hK : ChKerGood (efKer64F E)) {I : ℕ} (hI : AE64Inst I)
     {D : A64Data} (hD : A64DataOK D = true) (hL : A64LinOK D = true) :
     ShPathOK (shMidCRF E (shAccBF I D)) 0x3fb0000000000000 0x4039ffffffffffff := by
   rw [shMidCRF_eq]
@@ -121,7 +122,7 @@ theorem shBigCR_pathK {ker : Ker64} {sq : Binary64 → Binary64} (hK : ChKerGood
   · rw [sinh_two]; exact h
 
 /-- The big path, `26 ≤ |x|` up to the overflow word. -/
-private theorem shBigCR_path {E : E64eWords} (hK : ChKerGood (efKer64 E)) {I : ℕ} (hI : AE64Inst I)
+private theorem shBigCR_path {E : E64eWords} (hK : ChKerGood (efKer64F E)) {I : ℕ} (hI : AE64Inst I)
     {D : A64Data} (hD : A64DataOK D = true) (hL : A64LinOK D = true) :
     ShPathOK (chBigCRF E (shAccBF I D)) 0x403a000000000000 0x408633ce8fb9f87d := by
   rw [chBigCRF_eq]
@@ -132,7 +133,7 @@ theorem sinhCRFn64_spec {E : E64eWords} {inv : ℚ} {M : ℕ} {l2l c3 c4 : ℚ}
     (hE : Ef64Inst E inv M l2l c3 c4) {I : ℕ} (hI : AE64Inst I) {D : A64Data}
     (hD : A64DataOK D = true) (hL : A64LinOK D = true) (name : String) :
     SinhSpec64CR (sinhCRFn64 E I D name).run := by
-  have hK : ChKerGood (efKer64 E) := fun _ hx hl hhi => efKer64_spec hE hx hl hhi
+  have hK : ChKerGood (efKer64F E) := fun _ hx hl hhi => efKer64F_spec hE hx hl hhi
   rw [show (sinhCRFn64 E I D name).run =
       sinhCRG (shPolyCRF shAccSF) (shMidCRF E (shAccBF I D)) (chBigCRF E (shAccBF I D))
     from funext (sinhCRFnG_run E shAccSCall_ir (shAccBCall_ir I D) name)]

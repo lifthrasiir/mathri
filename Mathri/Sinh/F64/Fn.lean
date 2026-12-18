@@ -1,6 +1,6 @@
 /-
 The binary64 `cosh` as a MathriIR program, and its Lean model, on the kernel of the binary64 `exp`
-(`Mathri.Exp.efKer64`): `(th, fl, sb)` with `th + fl ≈ 2^(x/log 2 - ie)` and `ie` in the word `sb`.
+(`Mathri.Exp.efKer64F`): `(th, fl, sb)` with `th + fl ≈ 2^(x/log 2 - ie)` and `ie` in the word `sb`.
 
     ux = bits(x), ax = ux & 0x7fffffffffffffff, a = ofBits(ax) = |x|
     ax < 0x403a000000000000 (a < 26)    → the middle path below
@@ -26,6 +26,7 @@ The program needs FMA (in the kernel and in `lo`).
 -/
 module
 
+public import Mathri.Exp.F64.KernelF
 public import Mathri.Exp.F64.Fn
 
 @[expose] public section
@@ -52,8 +53,8 @@ def chErr (P N s : Binary64) : Binary64 :=
 
 /-- The middle path, `a < 26`. -/
 def chMidF (E : E64eWords) (a : Binary64) : Binary64 :=
-  let rp := efKer64 E a
-  let rn := efKer64 E (-a)
+  let rp := efKer64F E a
+  let rn := efKer64F E (-a)
   let qp := scaleF (d64 wHalf64) rp.2.2
   let qn := scaleF (d64 wHalf64) rn.2.2
   let P := rp.1 * qp
@@ -63,7 +64,7 @@ def chMidF (E : E64eWords) (a : Binary64) : Binary64 :=
 
 /-- The big path, `26 ≤ a`. -/
 def chBigF (E : E64eWords) (a : Binary64) : Binary64 :=
-  let r := efKer64 E (a * d64 wHalf64)
+  let r := efKer64F E (a * d64 wHalf64)
   let hi := r.1 * r.1
   let lo := ExecFloat.Binary.fma r.1 r.1 (-hi)
   let m := r.2.1 * (r.1 + r.1 + r.2.1)
@@ -75,7 +76,7 @@ def chBigF (E : E64eWords) (a : Binary64) : Binary64 :=
 /-- `t² - RN(t²)` by FMA (`lo` of the big path). -/
 def fmaSq (t : Binary64) : Binary64 := ExecFloat.Binary.fma t t (-(t * t))
 
-/-- The middle path around any kernel: `chMidF` is `chMidK (efKer64 E)`. -/
+/-- The middle path around any kernel: `chMidF` is `chMidK (efKer64F E)`. -/
 def chMidK (ker : Ker64) (a : Binary64) : Binary64 :=
   let rp := ker a
   let rn := ker (-a)
@@ -87,7 +88,7 @@ def chMidK (ker : Ker64) (a : Binary64) : Binary64 :=
   s + (chErr P N s + (rp.2.1 * qp + rn.2.1 * qn))
 
 /-- The big path around any kernel and any `sq t = t² - RN(t²)`: `chBigF` is
-`chBigK (efKer64 E) fmaSq`. -/
+`chBigK (efKer64F E) fmaSq`. -/
 def chBigK (ker : Ker64) (sq : Binary64 → Binary64) (a : Binary64) : Binary64 :=
   let r := ker (a * d64 wHalf64)
   let hi := r.1 * r.1
@@ -98,9 +99,9 @@ def chBigK (ker : Ker64) (sq : Binary64 → Binary64) (a : Binary64) : Binary64 
     (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (hi + (lo + m))) + K + K +
       0xfff0000000000000#64).toNat
 
-theorem chMidF_eq (E : E64eWords) : chMidF E = chMidK (efKer64 E) := rfl
+theorem chMidF_eq (E : E64eWords) : chMidF E = chMidK (efKer64F E) := rfl
 
-theorem chBigF_eq (E : E64eWords) : chBigF E = chBigK (efKer64 E) fmaSq := rfl
+theorem chBigF_eq (E : E64eWords) : chBigF E = chBigK (efKer64F E) fmaSq := rfl
 
 /-- The whole function around the paths on `a = |x|`. -/
 def coshG (mid big : Binary64 → Binary64) (x : Binary64) : Binary64 :=
@@ -118,11 +119,11 @@ abbrev coshF64 (E : E64eWords) : Binary64 → Binary64 := coshG (chMidF E) (chBi
 /-- The middle path on `a` on top of the context. -/
 def chMidIR (E : E64eWords) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- [sbp, flp, thp, a, …]
-  .unpack (efKer64IR E)
+  .unpack (efKer64FIR E)
   -- [na, sbp, flp, thp, a, …]
   (.let_ (.neg64 (.var (.succ (.succ (.succ .zero)))))
   -- [sbn, fln, thn, na, sbp, flp, thp, a, …]
-  (.unpack (efKer64IR E)
+  (.unpack (efKer64FIR E)
   -- [qp, sbn, fln, thn, na, sbp, flp, thp, a, …]
   (.let_ (scaleIR (.f64 wHalf64) (.var (.succ (.succ (.succ (.succ .zero))))))
   -- [qn, qp, sbn, fln, thn, na, sbp, flp, thp, a, …]
@@ -143,7 +144,7 @@ def chBigIR (E : E64eWords) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- [h, a, …]
   .let_ (.mul64 (.var .zero) (.f64 wHalf64))
   -- [sb, fl, th, h, a, …]
-  (.unpack (efKer64IR E)
+  (.unpack (efKer64FIR E)
   -- [hi, sb, fl, th, …]
   (.let_ (.mul64 (.var (.succ (.succ .zero))) (.var (.succ (.succ .zero))))
   -- [lo, hi, sb, fl, th, …]
@@ -171,7 +172,7 @@ def coshIRG (mid big : Exp [.f64, .u64, .u64, .f64] .f64) : Exp [.f64] .f64 :=
 
 private theorem chMidIR_eval (E : E64eWords) (pool : Nat → Binary32) {Γ : List Ty} (a : Binary64)
     (ρ : Env Γ) : (chMidIR E).evalP pool (.cons a ρ) = chMidF E a := by
-  have hk := efKer64IR_Eval E
+  have hk := efKer64FIR_Eval E
   unfold Ker64IR.Eval at hk
   simp only [chMidIR, scaleIR, Exp.evalP, hk, Env.pushT, List.reverseAux, Env.get,
     decide_eq_true_eq]
@@ -179,7 +180,7 @@ private theorem chMidIR_eval (E : E64eWords) (pool : Nat → Binary32) {Γ : Lis
 
 theorem chBigIR_eval (E : E64eWords) (pool : Nat → Binary32) {Γ : List Ty} (a : Binary64)
     (ρ : Env Γ) : (chBigIR E).evalP pool (.cons a ρ) = chBigF E a := by
-  have hk := efKer64IR_Eval E
+  have hk := efKer64FIR_Eval E
   unfold Ker64IR.Eval at hk
   simp only [chBigIR, Exp.evalP, hk, Env.pushT, List.reverseAux, Env.get]
   rfl

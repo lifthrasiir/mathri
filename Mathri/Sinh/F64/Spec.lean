@@ -5,11 +5,12 @@ The binary64 `cosh`'s `p0` (`Mathri.Sinh.coshF64`) is faithful (`coshF64_spec`, 
 `ax` of `x` (`coshG_fin`): below `26` the middle path, below the word `wHiCh64` the big path (there
 `X ≤ 1025 - 2^-44`), from it up `+∞` (there `X ≥ 1025`, so `cosh x ≥ 2^1024`). Each end is a rational
 comparison against the enclosure of `log 2`. The kernel of `exp` keeps its promise on `|x|`, `-|x|`
-and `|x|/2` (`Mathri.Exp.efKer64_spec`), and the paths are within an ulp
+and `|x|/2` (`Mathri.Exp.efKer64F_spec`), and the paths are within an ulp
 (`Mathri.Sinh.chMid_spec`, `Mathri.Sinh.chBig_spec`).
 -/
 module
 
+public import Mathri.Exp.F64.KernelF
 public import Mathri.Sinh.F64.Kernel
 public import Mathri.Sinh.Spec
 import Mathri.Exp.F64.Spec
@@ -140,7 +141,7 @@ private theorem coshF64K_mid {ker : Ker64} (hK : ChKerGood ker) {x : Binary64} (
   rw [div_le_iff₀ hL0]; linarith only [ha, hL1]
 
 /-- The middle path on `|x| < 26`. -/
-theorem coshF64_mid {E : E64eWords} (hK : ChKerGood (efKer64 E)) {x : Binary64} (hx : Fin64 x)
+theorem coshF64_mid {E : E64eWords} (hK : ChKerGood (efKer64F E)) {x : Binary64} (hx : Fin64 x)
     (hw : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x403a000000000000) :
     Fin64 (chMidF E (ExecFloat.Binary.abs x)) ∧
       |val (chMidF E (ExecFloat.Binary.abs x)) - Real.cosh (val x)| ≤ ulp (Real.cosh (val x)) :=
@@ -190,7 +191,7 @@ private theorem coshF64K_big {ker : Ker64} {sq : Binary64 → Binary64} (hK : Ch
 
 set_option maxRecDepth 10000 in
 /-- The big path on `26 ≤ |x|` up to the word below `wHiCh64`. -/
-theorem coshF64_big {E : E64eWords} (hK : ChKerGood (efKer64 E)) {x : Binary64} (hx : Fin64 x)
+theorem coshF64_big {E : E64eWords} (hK : ChKerGood (efKer64F E)) {x : Binary64} (hx : Fin64 x)
     (hw1 : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x403a000000000000)
     (hw2 : ExecFloat.Binary.toNatBits x % 2 ^ 63 ≤ 0x408633ce8fb9f87d) :
     Fin64 (chBigF E (ExecFloat.Binary.abs x)) ∧
@@ -250,7 +251,7 @@ theorem coshK_spec {ker : Ker64} {sq : Binary64 → Binary64} (hK : ChKerGood ke
     · exact he
 
 /-- **`p0` is faithful**, around a kernel that keeps `E64KerOK`. -/
-private theorem coshF64_spec' {E : E64eWords} (hK : ChKerGood (efKer64 E)) : CoshSpec64 (coshF64 E) 0 := by
+private theorem coshF64_spec' {E : E64eWords} (hK : ChKerGood (efKer64F E)) : CoshSpec64 (coshF64 E) 0 := by
   show CoshSpec64 (coshG (chMidF E) (chBigF E)) 0
   rw [chMidF_eq, chBigF_eq]
   exact coshK_spec hK fmaSq_good
@@ -258,7 +259,7 @@ private theorem coshF64_spec' {E : E64eWords} (hK : ChKerGood (efKer64 E)) : Cos
 /-- **`p0` is faithful.** -/
 private theorem coshF64_spec {E : E64eWords} {inv : ℚ} {M : ℕ} {l2l c3 c4 : ℚ}
     (hI : Ef64Inst E inv M l2l c3 c4) : CoshSpec64 (coshF64 E) 0 :=
-  coshF64_spec' fun _ hx hl hhi => efKer64_spec hI hx hl hhi
+  coshF64_spec' fun _ hx hl hhi => efKer64F_spec hI hx hl hhi
 
 /-- **`p0` as a program is faithful.** -/
 theorem coshFn64_spec {E : E64eWords} {inv : ℚ} {M : ℕ} {l2l c3 c4 : ℚ}

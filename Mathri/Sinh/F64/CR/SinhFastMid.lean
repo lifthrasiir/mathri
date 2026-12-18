@@ -11,6 +11,7 @@ only on `RN(A - B)` (`shMidCR_spec`). Relative to `A - B`, the width is `2^-61/(
 -/
 module
 
+public import Mathri.Exp.F64.KernelF
 public import Mathri.Sinh.F64.CR.SinhFastFn
 import Mathri.Sinh.F64.CR.Ziv
 public import Mathri.Sinh.F64.SinhKernel
@@ -161,7 +162,7 @@ theorem shMidCRK_spec {ker : Ker64} {acc : BitVec 64 → Binary64} {a : Binary64
 /-- **The middle fast path**, for `0 ≤ X ≤ 38` with `4^X ≥ 9/8`: the accurate path, or
 `RN(2^X/2 - 2^-X/2)`. -/
 theorem shMidCR_spec {E : E64eWords} {acc : BitVec 64 → Binary64} {a : Binary64} {X : ℝ}
-    (hp : E64KerOK X (efKer64 E a)) (hn : E64KerOK (-X) (efKer64 E (-a))) (hX0 : 0 ≤ X)
+    (hp : E64KerOK X (efKer64F E a)) (hn : E64KerOK (-X) (efKer64F E (-a))) (hX0 : 0 ≤ X)
     (hX1 : X ≤ 38) (hX2 : 9 / 8 ≤ (2 : ℝ) ^ X * 2 ^ X) :
     shMidCRF E acc a = acc (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits a)) ∨
       (Fin64 (shMidCRF E acc a) ∧
