@@ -3,10 +3,11 @@ Print every certified program and every public name as C into `DIR` (`c/` in the
 it is committed), and list the programs for the tests. The C is split by what links together:
 
 * `mathri.h`: the public names (and, with `MATHRI_IMPLS`, the programs and their enumeration);
-* `internal.h`: what every file but the tables includes: `mathri.h`, `tables.h`, the prelude
-  (`Mathri.Emit.prelude`, the vector layer), the declarations of the files below, and the macros
-  that define the public names;
-* `tables.h`: `MATHRI_HIDDEN`, all a table's file includes;
+* `internal.h`: what every file but the tables includes: `mathri.h`, `tables.h`, `prelude.h`, the
+  vector layer, the declarations of the files below, and the macros that define the public names;
+* not printed here but written by hand in `DIR`: `prelude.h` (what the printed C stands on: the
+  build contract, the rounding-mode guard, the flags, the bit casts, the square root),
+  `tables.h` (`MATHRI_HIDDEN`, all a table's file includes) and `shared/fail.c` (`mathri_fail`);
 * `impl/<p>.c`: the program `mathri_<p>` (its FMA-free variant, its SPMD versions), the functions
   only it calls (`static`), and the public names that run it, each under the condition it runs it
   (`#if MATHRI_FMA`, `#if !MATHRI_FMA`), so that a public name brings in only its program;
@@ -1357,14 +1358,13 @@ def main (args : List String) : IO UInt32 := do
     IO.println s!"{abi}: new public names; record them with: cp {dir / "exports.txt"} {abi}"
   -- the files
   let pl := place funs (progs.zip texts |>.map fun (p, _, r) => (p.name, r))
-  -- what a table's file needs, and nothing more: it is compiled 171 times
-  let tables := genLine ++ "#ifndef MATHRI_TABLES_H\n#define MATHRI_TABLES_H\n\n#include <stdint.h>\n
-/* The tables, and the functions several files call: external, so that each is compiled once, but
-   hidden from a shared library. A table's file includes this header alone; every other file
-   includes internal.h, which includes it. */
-" ++ hiddenMacro ++ "\n#endif\n"
+  -- `prelude.h`, `tables.h` and `shared/fail.c` are written by hand: no generated file may take
+  -- their place
+  for f in funs do
+    if pl.get? f.name == some (.own f.name) && ownPath f == "shared/fail.c" then
+      IO.eprintln s!"{f.name}: its file would be the hand-written {ownPath f}"; return 1
   let internal := genLine ++ "#ifndef MATHRI_INTERNAL_H\n#define MATHRI_INTERNAL_H\n\n" ++
-    "#include \"mathri.h\"\n#include \"tables.h\"\n" ++ prelude ++ Vec.prelude ++
+    "#include \"mathri.h\"\n#include \"tables.h\"\n#include \"prelude.h\"\n" ++ Vec.prelude ++
     "\n/* The tables, and the functions several files call (tables.h). */\n" ++ String.join (funs.toList.filterMap fun f =>
       if pl.get? f.name == some (.own f.name) && f.hint != some .hot then some f.decl else none) ++
     "\n/* The public names: each calls the program its promise picks (one jump). */\n" ++
@@ -1373,7 +1373,6 @@ def main (args : List String) : IO UInt32 := do
   for sub in ["impl", "shared", "inline", "table"] do
     clearDir (dir / sub)
     IO.FS.createDirAll (dir / sub)
-  IO.FS.writeFile (dir / "tables.h") tables
   IO.FS.writeFile (dir / "internal.h") internal
   IO.FS.writeFile (dir / "mathri.h") hdr
   for (p, text, refs) in progs.zip texts do
@@ -1398,8 +1397,6 @@ def main (args : List String) : IO UInt32 := do
           genLine ++ s!"#ifndef {g}\n#define {g}\n" ++ head ++ "\n" ++ fmaIf f.fma f.text ++ "\n#endif\n"
         | some _ => genLine ++ head ++ "\n" ++ fmaIf f.fma f.hidden
       IO.FS.writeFile (dir / ownPath f) text
-  -- the report of a program that fails, once for the library
-  IO.FS.writeFile (dir / "shared/fail.c") (genLine ++ "#include \"../internal.h\"\n\n" ++ failDef)
   -- the enumeration
   IO.FS.writeFile (dir / "impls.c") (genLine ++ "#include \"internal.h\"\n\n#if MATHRI_IMPLS\n" ++
     "const mathri_impl mathri_impls[] = {\n" ++ implRow ++

@@ -4,7 +4,8 @@ that returns `x + y` unless `x < y`, where a cold function fails with the origin
 `tests/fail.sh` prints it (scalar and on 2 lanes) with a public name and runs it: the run must
 report `mathri_toy_cr(…)` or `mathri_toy_cr_x2(…)` with the arguments and abort.
 
-Usage: lake env lean --run tests/FailEmit.lean OUT.c
+Usage: lake env lean --run tests/FailEmit.lean OUT.c (then compile OUT.c with `-I c` and
+`c/shared/fail.c`)
 -/
 import Mathri.Emit.C
 import Mathri.Emit.CVec
@@ -33,7 +34,8 @@ def main (args : List String) : IO UInt32 := do
   -- a vector `fail` outside a cold function must be refused
   let bad : Fn2D := { name := "bad", body := step }
   if (Vec.fn2d 2 bad).toOption.isSome then IO.eprintln "a vector fail was printed"; return 1
-  IO.FS.writeFile out (fmaMacro ++ implsMacro ++ Vec.headerTypes ++ hiddenMacro ++ prelude ++ Vec.prelude ++ failDef ++ s ++ "
+  -- on the real headers of `c/` (compiled with `-I c`, linked with `c/shared/fail.c`)
+  IO.FS.writeFile out ("#include \"internal.h\"\n" ++ s ++ "
 double mathri_toy_cr(double x, double y) { return mathri_impl_toy_cr__n(\"mathri_toy_cr\", x, y); }
 mathri_f64x2 mathri_toy_cr_x2(mathri_f64x2 x, mathri_f64x2 y) {
   return mathri_impl_toy_cr_x2__n(\"mathri_toy_cr_x2\", x, y);

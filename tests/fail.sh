@@ -6,7 +6,7 @@ set -e
 d=$(mktemp -d)
 trap 'rm -rf "$d"' EXIT
 lake env lean --run tests/FailEmit.lean "$d/fail.c"
-cc -O2 -ffp-contract=off -o "$d/fail" "$d/fail.c"
+cc -O2 -ffp-contract=off -I c -o "$d/fail" "$d/fail.c" c/shared/fail.c
 check() {
   set +e
   "$d/fail" $1 >"$d/out" 2>"$d/err"

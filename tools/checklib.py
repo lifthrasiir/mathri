@@ -242,7 +242,8 @@ class Check:
         is newer than its source and every header, and was compiled with the same command."""
         srcs = self.sources()
         s = self.src
-        headers = [s / 'mathri.h', s / 'internal.h', s / 'tables.h', *(s / 'inline').glob('*.h')]
+        headers = [s / 'mathri.h', s / 'internal.h', s / 'tables.h', s / 'prelude.h',
+                   *(s / 'inline').glob('*.h')]
         newest = max(h.stat().st_mtime for h in headers)
         version = run(self.cc, '--version', capture=True)
         jobs, stamps, archives = [], [], []
@@ -428,7 +429,8 @@ class Check:
         """The part of the keys shared by every function."""
         version = run(self.cc, '--version', capture=True)
         data = b''.join(Path(f).read_bytes() for f in (self.src / 'mathri.h', self.src / 'internal.h',
-                                                        self.src / 'tables.h', *files))
+                                                        self.src / 'tables.h', self.src / 'prelude.h',
+                                                        *files))
         return sha(data + f'{shlex.join(self.cc + self.cflags)}\n{version}'.encode())
 
     def key(self, common, name, line):
