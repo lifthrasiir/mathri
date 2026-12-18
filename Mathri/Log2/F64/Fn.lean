@@ -72,6 +72,13 @@ def wMinN : BitVec 64 := 0x0010000000000000#64
 def l64Tab (T : List (BitVec 64)) (i : BitVec 64) : Binary64 :=
   ExecFloat.Binary.ofNatBits (T.getD ((i.setWidth 32).toNat % T.length) 0).toNat
 
+/-- Reassociated FMA-free Estrin evaluation of `c3 + w·c4 + … + w⁶·c9`. -/
+def l64Q (W : L64Words) (wh : Binary64) : Binary64 :=
+  let w2 := wh * wh
+  let w4 := w2 * w2
+  d64 W.wC3 + (wh * d64 W.wC4 + (w2 * (d64 W.wC5 + wh * d64 W.wC6) +
+    w4 * ((d64 W.wC7 + wh * d64 W.wC8) + w2 * d64 W.wC9)))
+
 /-- The kernel on `x` (normal, positive) and `a = 1024` (or `1076`): `(h, l)`. -/
 def l64Ker (W : L64Words) (x a : Binary64) : Binary64 × Binary64 :=
   let ix := (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x))
@@ -88,7 +95,7 @@ def l64Ker (W : L64Words) (x a : Binary64) : Binary64 × Binary64 :=
   let ul := (ExecFloat.Binary.fma (d64 W.wC2h) wh (-uu))
   let p1h := ((d64 W.wC1h) + uu)
   let p1e := (((d64 W.wC1h) - p1h) + uu)
-  let q := ((d64 W.wC3) + (wh * ((d64 W.wC4) + (wh * ((d64 W.wC5) + (wh * ((d64 W.wC6) + (wh * ((d64 W.wC7) + (wh * ((d64 W.wC8) + (wh * (d64 W.wC9)))))))))))))
+  let q := l64Q W wh
   let lo := ((((p1e + ul) + (d64 W.wC1l)) + (((d64 W.wC2l) * wh) + ((d64 W.wC2h) * zl))) + ((wh * (wh + (zl + zl))) * q))
   let th := (wh * p1h)
   let tl := ((ExecFloat.Binary.fma wh p1h (-th)) + (((wh + zl) * lo) + (zl * p1h)))
@@ -168,7 +175,15 @@ def l64KerIRP (tp : ∀ {Γ : List Ty}, Exp Γ .f64 → Exp Γ .f64 → Exp Γ .
   -- p1e: [p1h, ul, uu, s0, wh, zl, zr, r, z, iw, kk, u, ix, x, a]
   (.let_ (.add64 (.sub64 (.f64 W.wC1h) (v# 0)) (v# 2))
   -- q: [p1e, p1h, ul, uu, s0, wh, zl, zr, r, z, iw, kk, u, ix, x, a]
-  (.let_ (.add64 (.f64 W.wC3) (.mul64 (v# 5) (.add64 (.f64 W.wC4) (.mul64 (v# 5) (.add64 (.f64 W.wC5) (.mul64 (v# 5) (.add64 (.f64 W.wC6) (.mul64 (v# 5) (.add64 (.f64 W.wC7) (.mul64 (v# 5) (.add64 (.f64 W.wC8) (.mul64 (v# 5) (.f64 W.wC9)))))))))))))
+  (.let_ (.let_ (.mul64 (v# 5) (v# 5))
+    -- [w2, p1e, p1h, ul, uu, s0, wh(6), ...]
+    (.let_ (.mul64 (v# 0) (v# 0))
+    -- [w4, w2, p1e, p1h, ul, uu, s0, wh(7), ...]
+    (.add64 (.f64 W.wC3)
+      (.add64 (.mul64 (v# 7) (.f64 W.wC4))
+        (.add64 (.mul64 (v# 1) (.add64 (.f64 W.wC5) (.mul64 (v# 7) (.f64 W.wC6))))
+          (.mul64 (v# 0) (.add64 (.add64 (.f64 W.wC7) (.mul64 (v# 7) (.f64 W.wC8)))
+            (.mul64 (v# 1) (.f64 W.wC9)))))))))
   -- lo: [q, p1e, p1h, ul, uu, s0, wh, zl, zr, r, z, iw, kk, u, ix, x, a]
   (.let_ (.add64 (.add64 (.add64 (.add64 (v# 1) (v# 3)) (.f64 W.wC1l)) (.add64 (.mul64 (.f64 W.wC2l) (v# 6)) (.mul64 (.f64 W.wC2h) (v# 7)))) (.mul64 (.mul64 (v# 6) (.add64 (v# 6) (.add64 (v# 7) (v# 7)))) (v# 0)))
   -- th: [lo, q, p1e, p1h, ul, uu, s0, wh, zl, zr, r, z, iw, kk, u, ix, x, a]

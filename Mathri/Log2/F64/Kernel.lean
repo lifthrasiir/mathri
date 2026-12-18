@@ -49,8 +49,7 @@ def l64BodyP (P : Binary64 → Binary64 → Binary64 → Binary64) (W : L64Words
   let ul := P (d64 W.wC2h) wh uu
   let p1h := d64 W.wC1h + uu
   let p1e := (d64 W.wC1h - p1h) + uu
-  let q := d64 W.wC3 + wh * (d64 W.wC4 + wh * (d64 W.wC5 + wh * (d64 W.wC6 +
-    wh * (d64 W.wC7 + wh * (d64 W.wC8 + wh * d64 W.wC9)))))
+  let q := l64Q W wh
   let lo := (((p1e + ul) + d64 W.wC1l) + ((d64 W.wC2l * wh) + (d64 W.wC2h * zl))) +
     ((wh * (wh + (zl + zl))) * q)
   let th := wh * p1h
@@ -238,24 +237,198 @@ private theorem l64_hstep {w c a : Binary64} {A : ℝ} (fw : Fin64 w) (fc : Fin6
   obtain ⟨g2, e2, -⟩ := rn_add fc g1 hc a1 (by norm_num)
   exact ⟨g2, l64_hstep_real hw hc hA ha (weaken_η e1) (weaken_η e2)⟩
 
-/-- **Horner's scheme** of `q`, within `2^-53` of the exact one at `wh`. -/
+/-- **Estrin evaluation** of `q`, within `2^-53` of `hornR` at `wh`. -/
 private theorem l64_horner {w c3 c4 c5 c6 c7 c8 c9 : Binary64} (fw : Fin64 w) (hw : |val w| ≤ 1 / 255)
     (f3 : Fin64 c3) (f4 : Fin64 c4) (f5 : Fin64 c5) (f6 : Fin64 c6) (f7 : Fin64 c7)
     (f8 : Fin64 c8) (f9 : Fin64 c9) (b3 : |val c3| ≤ 1 / 2) (b4 : |val c4| ≤ 1 / 2)
     (b5 : |val c5| ≤ 1 / 2) (b6 : |val c6| ≤ 1 / 2) (b7 : |val c7| ≤ 1 / 2) (b8 : |val c8| ≤ 1 / 2)
     (b9 : |val c9| ≤ 1 / 2) :
-    Fin64 (c3 + w * (c4 + w * (c5 + w * (c6 + w * (c7 + w * (c8 + w * c9)))))) ∧
-      |val (c3 + w * (c4 + w * (c5 + w * (c6 + w * (c7 + w * (c8 + w * c9)))))) -
-        hornR [val c3, val c4, val c5, val c6, val c7, val c8, val c9] (val w)| ≤ 1 / 2 ^ 53 := by
-  obtain ⟨g8, e8, a8⟩ := l64_hstep fw f8 f9 hw b8 (b9.trans (by norm_num)) (by simp)
-  obtain ⟨g7, e7, a7⟩ := l64_hstep fw f7 g8 hw b7 a8 e8
-  obtain ⟨g6, e6, a6⟩ := l64_hstep fw f6 g7 hw b6 a7 e7
-  obtain ⟨g5, e5, a5⟩ := l64_hstep fw f5 g6 hw b5 a6 e6
-  obtain ⟨g4, e4, a4⟩ := l64_hstep fw f4 g5 hw b4 a5 e5
-  obtain ⟨g3, e3, -⟩ := l64_hstep fw f3 g4 hw b3 a4 e4
-  refine ⟨g3, ?_⟩
-  simp only [hornR, mul_zero, add_zero]
-  exact e3
+    let w2 := w * w
+    let w4 := w2 * w2
+    let q := c3 + (w * c4 + (w2 * (c5 + w * c6) + w4 * ((c7 + w * c8) + w2 * c9)))
+    Fin64 q ∧
+      |val q - hornR [val c3, val c4, val c5, val c6, val c7, val c8, val c9] (val w)| ≤ 1 / 2 ^ 53 := by
+  intro w2 w4 q
+  have h1u : (1 : ℝ) / 9007199254740992 = 1 / 2 ^ 53 := by norm_num
+  -- w2 = w * w
+  obtain ⟨fw2, ew2, aw2⟩ := rn_mul fw fw hw hw (by norm_num)
+  have ew2' : |val w2 - val w ^ 2| ≤ 1 / 2 ^ 68 := by
+    have := weaken_η ew2; have h1 := pm hw hw; rw [sq]
+    linarith only [this, h1, h1u]
+  have hw2ex : |val w ^ 2| ≤ 1 / 65025 := by rw [sq]; have := pm hw hw; linarith only [this]
+  have hw2a : |val w2| ≤ 1 / 64000 := by have := abs_le_of_sub ew2'; linarith only [this, hw2ex]
+  -- w4 = w2 * w2
+  obtain ⟨fw4, ew4, -⟩ := rn_mul fw2 fw2 hw2a hw2a (by norm_num)
+  have ew4' : |val w4 - val w ^ 4| ≤ 1 / 2 ^ 81 := by
+    have h1 := weaken_η ew4
+    have h2 := pm hw2a hw2a
+    have h3 : |val w2 * val w2 - val w ^ 4| ≤ 1 / 2 ^ 82 := by
+      have eq1 : val w2 * val w2 - val w ^ 4 = (val w2 - val w ^ 2) * (val w2 + val w ^ 2) := by ring
+      rw [eq1]
+      have hs := abs_add_le (val w2) (val w ^ 2)
+      have hp := pm ew2' (show |val w2 + val w ^ 2| ≤ 1 / 32000 by linarith only [hs, hw2a, hw2ex])
+      linarith only [hp]
+    have eq2 : val w4 - val w ^ 4 = (val w4 - val w2 * val w2) + (val w2 * val w2 - val w ^ 4) := by ring
+    rw [eq2]; refine (abs_add_le _ _).trans ?_; linarith only [h1, h2, h3, h1u]
+  have hw4ex : |val w ^ 4| ≤ 1 / 4000000000 := by
+    have := pm hw2ex hw2ex; rw [show val w ^ 2 * val w ^ 2 = val w ^ 4 by ring] at this
+    linarith only [this]
+  have hw4a : |val w4| ≤ 1 / 3900000000 := by have := abs_le_of_sub ew4'; linarith only [this, hw4ex]
+  -- t56 = c5 + w * c6
+  obtain ⟨ft56, et56, at56⟩ := l64_hstep fw f5 f6 hw b5 (b6.trans (by norm_num)) (by simp)
+  have ht56a : |val (c5 + w * c6)| ≤ 52 / 100 := by have := abs_le_of_sub et56; linarith only [this, at56]
+  -- t78 = c7 + w * c8
+  obtain ⟨ft78, et78, at78⟩ := l64_hstep fw f7 f8 hw b7 (b8.trans (by norm_num)) (by simp)
+  have ht78a : |val (c7 + w * c8)| ≤ 52 / 100 := by have := abs_le_of_sub et78; linarith only [this, at78]
+  -- m9 = w2 * c9, t79 = t78 + m9
+  obtain ⟨fm9, em9, -⟩ := rn_mul fw2 f9 hw2a b9 (by norm_num)
+  have em9' : |val (w2 * c9) - val w ^ 2 * val c9| ≤ 1 / 2 ^ 68 := by
+    have h1 := weaken_η em9; have h2 := pm hw2a b9; have h3 := pm ew2' b9
+    have eq1 : val (w2 * c9) - val w ^ 2 * val c9 =
+        (val (w2 * c9) - val w2 * val c9) + (val w2 - val w ^ 2) * val c9 := by ring
+    rw [eq1]; refine (abs_add_le _ _).trans ?_; linarith only [h1, h2, h3, h1u]
+  have hm9a : |val (w2 * c9)| ≤ 1 / 120000 := by
+    have := abs_le_of_sub em9'; have h2 := pm hw2ex b9; linarith only [this, h2]
+  obtain ⟨ft79, et79, -⟩ := rn_add ft78 fm9 ht78a hm9a (by norm_num)
+  have et79' : |val ((c7 + w * c8) + w2 * c9) - (val c7 + val w * val c8 + val w ^ 2 * val c9)| ≤ 2 / 2 ^ 53 := by
+    have h1 := weaken_η et79; have h2 := abs_add_le (val (c7 + w * c8)) (val (w2 * c9))
+    have eq1 : val ((c7 + w * c8) + w2 * c9) - (val c7 + val w * val c8 + val w ^ 2 * val c9) =
+        (val ((c7 + w * c8) + w2 * c9) - (val (c7 + w * c8) + val (w2 * c9))) +
+        (val (c7 + w * c8) - (val c7 + val w * val c8)) +
+        (val (w2 * c9) - val w ^ 2 * val c9) := by ring
+    rw [eq1]
+    have ht1 := abs_add_le ((val ((c7 + w * c8) + w2 * c9) - (val (c7 + w * c8) + val (w2 * c9))) +
+        (val (c7 + w * c8) - (val c7 + val w * val c8))) (val (w2 * c9) - val w ^ 2 * val c9)
+    have ht2 := abs_add_le (val ((c7 + w * c8) + w2 * c9) - (val (c7 + w * c8) + val (w2 * c9)))
+        (val (c7 + w * c8) - (val c7 + val w * val c8))
+    linarith only [ht1, ht2, h1, h2, ht78a, hm9a, et78, em9', h1u]
+  have ht79a : |val ((c7 + w * c8) + w2 * c9)| ≤ 53 / 100 := by
+    have := abs_le_of_sub et79'
+    have h1 := abs_add_le (val c7 + val w * val c8) (val w ^ 2 * val c9)
+    have h2 := pm hw2ex b9
+    linarith only [this, h1, at78, h2]
+  -- m1 = w2 * t56
+  obtain ⟨fm1, em1, -⟩ := rn_mul fw2 ft56 hw2a ht56a (by norm_num)
+  have em1' : |val (w2 * (c5 + w * c6)) - val w ^ 2 * (val c5 + val w * val c6)| ≤ 1 / 2 ^ 66 := by
+    have h1 := weaken_η em1; have h2 := pm hw2a ht56a; have h3 := pm ew2' ht56a; have h4 := pm hw2ex et56
+    have eq1 : val (w2 * (c5 + w * c6)) - val w ^ 2 * (val c5 + val w * val c6) =
+        (val (w2 * (c5 + w * c6)) - val w2 * val (c5 + w * c6)) +
+        (val w2 - val w ^ 2) * val (c5 + w * c6) +
+        val w ^ 2 * (val (c5 + w * c6) - (val c5 + val w * val c6)) := by ring
+    rw [eq1]
+    have ht1 := abs_add_le ((val (w2 * (c5 + w * c6)) - val w2 * val (c5 + w * c6)) +
+        (val w2 - val w ^ 2) * val (c5 + w * c6)) (val w ^ 2 * (val (c5 + w * c6) - (val c5 + val w * val c6)))
+    have ht2 := abs_add_le (val (w2 * (c5 + w * c6)) - val w2 * val (c5 + w * c6))
+        ((val w2 - val w ^ 2) * val (c5 + w * c6))
+    linarith only [ht1, ht2, h1, h2, h3, h4, h1u]
+  have hm1a : |val (w2 * (c5 + w * c6))| ≤ 1 / 120000 := by
+    have := abs_le_of_sub em1'; have h2 := pm hw2ex at56; linarith only [this, h2]
+  -- m2 = w4 * t79
+  obtain ⟨fm2, em2, -⟩ := rn_mul fw4 ft79 hw4a ht79a (by norm_num)
+  have em2' : |val (w4 * ((c7 + w * c8) + w2 * c9)) -
+      val w ^ 4 * (val c7 + val w * val c8 + val w ^ 2 * val c9)| ≤ 1 / 2 ^ 79 := by
+    have h1 := weaken_η em2; have h2 := pm hw4a ht79a; have h3 := pm ew4' ht79a; have h4 := pm hw4ex et79'
+    have eq1 : val (w4 * ((c7 + w * c8) + w2 * c9)) -
+        val w ^ 4 * (val c7 + val w * val c8 + val w ^ 2 * val c9) =
+        (val (w4 * ((c7 + w * c8) + w2 * c9)) - val w4 * val ((c7 + w * c8) + w2 * c9)) +
+        (val w4 - val w ^ 4) * val ((c7 + w * c8) + w2 * c9) +
+        val w ^ 4 * (val ((c7 + w * c8) + w2 * c9) - (val c7 + val w * val c8 + val w ^ 2 * val c9)) := by ring
+    rw [eq1]
+    have ht1 := abs_add_le ((val (w4 * ((c7 + w * c8) + w2 * c9)) - val w4 * val ((c7 + w * c8) + w2 * c9)) +
+        (val w4 - val w ^ 4) * val ((c7 + w * c8) + w2 * c9))
+        (val w ^ 4 * (val ((c7 + w * c8) + w2 * c9) - (val c7 + val w * val c8 + val w ^ 2 * val c9)))
+    have ht2 := abs_add_le (val (w4 * ((c7 + w * c8) + w2 * c9)) - val w4 * val ((c7 + w * c8) + w2 * c9))
+        ((val w4 - val w ^ 4) * val ((c7 + w * c8) + w2 * c9))
+    linarith only [ht1, ht2, h1, h2, h3, h4, h1u]
+  have hm2a : |val (w4 * ((c7 + w * c8) + w2 * c9))| ≤ 1 / 7000000000 := by
+    have := abs_le_of_sub em2'
+    have h1 := abs_add_le (val c7 + val w * val c8) (val w ^ 2 * val c9)
+    have h2 := pm hw2ex b9
+    have h3 := pm hw4ex (show |val c7 + val w * val c8 + val w ^ 2 * val c9| ≤ 52 / 100 by linarith only [h1, at78, h2])
+    linarith only [this, h3]
+  -- s1 = m1 + m2
+  obtain ⟨fs1, es1, -⟩ := rn_add fm1 fm2 hm1a hm2a (by norm_num)
+  have es1' : |val (w2 * (c5 + w * c6) + w4 * ((c7 + w * c8) + w2 * c9)) -
+      (val w ^ 2 * (val c5 + val w * val c6) +
+        val w ^ 4 * (val c7 + val w * val c8 + val w ^ 2 * val c9))| ≤ 1 / 2 ^ 65 := by
+    have h1 := weaken_η es1
+    have h2 := abs_add_le (val (w2 * (c5 + w * c6))) (val (w4 * ((c7 + w * c8) + w2 * c9)))
+    have eq1 : val (w2 * (c5 + w * c6) + w4 * ((c7 + w * c8) + w2 * c9)) -
+        (val w ^ 2 * (val c5 + val w * val c6) +
+          val w ^ 4 * (val c7 + val w * val c8 + val w ^ 2 * val c9)) =
+        (val (w2 * (c5 + w * c6) + w4 * ((c7 + w * c8) + w2 * c9)) -
+          (val (w2 * (c5 + w * c6)) + val (w4 * ((c7 + w * c8) + w2 * c9)))) +
+        (val (w2 * (c5 + w * c6)) - val w ^ 2 * (val c5 + val w * val c6)) +
+        (val (w4 * ((c7 + w * c8) + w2 * c9)) -
+          val w ^ 4 * (val c7 + val w * val c8 + val w ^ 2 * val c9)) := by ring
+    rw [eq1]
+    have ht1 := abs_add_le ((val (w2 * (c5 + w * c6) + w4 * ((c7 + w * c8) + w2 * c9)) -
+          (val (w2 * (c5 + w * c6)) + val (w4 * ((c7 + w * c8) + w2 * c9)))) +
+        (val (w2 * (c5 + w * c6)) - val w ^ 2 * (val c5 + val w * val c6)))
+        (val (w4 * ((c7 + w * c8) + w2 * c9)) -
+          val w ^ 4 * (val c7 + val w * val c8 + val w ^ 2 * val c9))
+    have ht2 := abs_add_le (val (w2 * (c5 + w * c6) + w4 * ((c7 + w * c8) + w2 * c9)) -
+          (val (w2 * (c5 + w * c6)) + val (w4 * ((c7 + w * c8) + w2 * c9))))
+        (val (w2 * (c5 + w * c6)) - val w ^ 2 * (val c5 + val w * val c6))
+    linarith only [ht1, ht2, h1, h2, hm1a, hm2a, em1', em2', h1u]
+  have hs1a : |val (w2 * (c5 + w * c6) + w4 * ((c7 + w * c8) + w2 * c9))| ≤ 1 / 100000 := by
+    have h1 := abs_le_of_sub (weaken_η es1)
+    have h2 := abs_add_le (val (w2 * (c5 + w * c6))) (val (w4 * ((c7 + w * c8) + w2 * c9)))
+    linarith only [h1, h2, hm1a, hm2a, h1u]
+  -- t4 = w * c4, s2 = t4 + s1
+  obtain ⟨ft4, et4, -⟩ := rn_mul fw f4 hw b4 (by norm_num)
+  have et4' : |val (w * c4) - val w * val c4| ≤ 1 / 2 ^ 61 := by
+    have h1 := weaken_η et4; have h2 := pm hw b4; linarith only [h1, h2, h1u]
+  have ht4a : |val (w * c4)| ≤ 1 / 500 := by
+    have := abs_le_of_sub et4'; have h2 := pm hw b4; linarith only [this, h2]
+  obtain ⟨fs2, es2, -⟩ := rn_add ft4 fs1 ht4a hs1a (by norm_num)
+  have es2' : |val (w * c4 + (w2 * (c5 + w * c6) + w4 * ((c7 + w * c8) + w2 * c9))) -
+      (val w * val c4 + (val w ^ 2 * (val c5 + val w * val c6) +
+        val w ^ 4 * (val c7 + val w * val c8 + val w ^ 2 * val c9)))| ≤ 1 / 2 ^ 60 := by
+    have h1 := weaken_η es2
+    have h2 := abs_add_le (val (w * c4)) (val (w2 * (c5 + w * c6) + w4 * ((c7 + w * c8) + w2 * c9)))
+    have eq1 : val (w * c4 + (w2 * (c5 + w * c6) + w4 * ((c7 + w * c8) + w2 * c9))) -
+        (val w * val c4 + (val w ^ 2 * (val c5 + val w * val c6) +
+          val w ^ 4 * (val c7 + val w * val c8 + val w ^ 2 * val c9))) =
+        (val (w * c4 + (w2 * (c5 + w * c6) + w4 * ((c7 + w * c8) + w2 * c9))) -
+          (val (w * c4) + val (w2 * (c5 + w * c6) + w4 * ((c7 + w * c8) + w2 * c9)))) +
+        (val (w * c4) - val w * val c4) +
+        (val (w2 * (c5 + w * c6) + w4 * ((c7 + w * c8) + w2 * c9)) -
+          (val w ^ 2 * (val c5 + val w * val c6) +
+            val w ^ 4 * (val c7 + val w * val c8 + val w ^ 2 * val c9))) := by ring
+    rw [eq1]
+    have ht1 := abs_add_le ((val (w * c4 + (w2 * (c5 + w * c6) + w4 * ((c7 + w * c8) + w2 * c9))) -
+          (val (w * c4) + val (w2 * (c5 + w * c6) + w4 * ((c7 + w * c8) + w2 * c9)))) +
+        (val (w * c4) - val w * val c4))
+        (val (w2 * (c5 + w * c6) + w4 * ((c7 + w * c8) + w2 * c9)) -
+          (val w ^ 2 * (val c5 + val w * val c6) +
+            val w ^ 4 * (val c7 + val w * val c8 + val w ^ 2 * val c9)))
+    have ht2 := abs_add_le (val (w * c4 + (w2 * (c5 + w * c6) + w4 * ((c7 + w * c8) + w2 * c9))) -
+          (val (w * c4) + val (w2 * (c5 + w * c6) + w4 * ((c7 + w * c8) + w2 * c9))))
+        (val (w * c4) - val w * val c4)
+    linarith only [ht1, ht2, h1, h2, ht4a, hs1a, et4', es1', h1u]
+  have hs2a : |val (w * c4 + (w2 * (c5 + w * c6) + w4 * ((c7 + w * c8) + w2 * c9)))| ≤ 1 / 490 := by
+    have h1 := abs_le_of_sub (weaken_η es2)
+    have h2 := abs_add_le (val (w * c4)) (val (w2 * (c5 + w * c6) + w4 * ((c7 + w * c8) + w2 * c9)))
+    linarith only [h1, h2, ht4a, hs1a, h1u]
+  -- q = c3 + s2
+  obtain ⟨fq, eq_, -⟩ := rn_add f3 fs2 b3 hs2a (by norm_num)
+  refine ⟨fq, ?_⟩
+  have h1 := weaken_η eq_
+  have h2 := abs_add_le (val c3) (val (w * c4 + (w2 * (c5 + w * c6) + w4 * ((c7 + w * c8) + w2 * c9))))
+  have hhorn : hornR [val c3, val c4, val c5, val c6, val c7, val c8, val c9] (val w) =
+      val c3 + (val w * val c4 + (val w ^ 2 * (val c5 + val w * val c6) +
+        val w ^ 4 * (val c7 + val w * val c8 + val w ^ 2 * val c9))) := by
+    simp only [hornR]; ring
+  rw [hhorn]
+  have eq1 : val q - (val c3 + (val w * val c4 + (val w ^ 2 * (val c5 + val w * val c6) +
+        val w ^ 4 * (val c7 + val w * val c8 + val w ^ 2 * val c9)))) =
+      (val q - (val c3 + val (w * c4 + (w2 * (c5 + w * c6) + w4 * ((c7 + w * c8) + w2 * c9))))) +
+      (val (w * c4 + (w2 * (c5 + w * c6) + w4 * ((c7 + w * c8) + w2 * c9))) -
+        (val w * val c4 + (val w ^ 2 * (val c5 + val w * val c6) +
+          val w ^ 4 * (val c7 + val w * val c8 + val w ^ 2 * val c9)))) := by ring
+  rw [eq1]; refine (abs_add_le _ _).trans ?_
+  linarith only [h1, h2, b3, hs2a, es2', h1u]
 
 /-! ## The body -/
 
@@ -389,8 +562,7 @@ private theorem l64Core {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : �
     (dzr : z * r = zr) (dzl : P z r zr = zl) (dwh : zr - d64 wOne64 = wh)
     (duu : d64 W.wC2h * wh = uu) (dul : P (d64 W.wC2h) wh uu = ul)
     (dp1h : d64 W.wC1h + uu = p1h) (dp1e : (d64 W.wC1h - p1h) + uu = p1e)
-    (dq : d64 W.wC3 + wh * (d64 W.wC4 + wh * (d64 W.wC5 + wh * (d64 W.wC6 +
-      wh * (d64 W.wC7 + wh * (d64 W.wC8 + wh * d64 W.wC9))))) = q)
+    (dq : l64Q W wh = q)
     (dzz : zl + zl = zz) (dg : wh + zz = g) (dm1 : wh * g = m1) (db : m1 * q = b)
     (da1 : p1e + ul = a1) (da2 : a1 + d64 W.wC1l = a2) (da3 : d64 W.wC2l * wh = a3)
     (da4 : d64 W.wC2h * zl = a4) (da5 : a3 + a4 = a5) (da6 : a2 + a5 = a6) (dlo : a6 + b = lo)
@@ -554,6 +726,8 @@ private theorem l64Core {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : �
   obtain ⟨fq, eq⟩ := l64_horner fwh hwhb f3 f4 f5 f6 f7 f8 f9 (by rw [v3]; exact r3)
     (by rw [v4]; exact r4) (by rw [v5]; exact r5) (by rw [v6]; exact r6) (by rw [v7]; exact r7)
     (by rw [v8]; exact r8) (by rw [v9]; exact r9)
+  change Fin64 (l64Q W wh) at fq
+  change |val (l64Q W wh) - _| ≤ _ at eq
   rw [dq] at fq eq
   rw [v3, v4, v5, v6, v7, v8, v9] at eq
   have hCs : ∀ c ∈ [(c3 : ℝ), c4, c5, c6, c7, c8, c9], |c| ≤ 1 / 2 := by

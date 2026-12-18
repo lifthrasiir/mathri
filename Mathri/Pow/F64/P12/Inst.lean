@@ -85,7 +85,7 @@ def pown_p12 : CertifiedPown where
 
 /-- `mathri_pow_p12` without FMA: `mathri_pow_p0`'s FMA-free program. -/
 def pow_p12NoFma : CertifiedPow where
-  fn := ⟨"mathri_pow_p12", powIR (P0.Inst.mag true)⟩
+  fn := ⟨"mathri_pow_p12", (P0.Inst.powP0 true "").fn.body⟩
   p := 12
   theorem_ := "Mathri.Pow.F64.P12.Inst.pow_p12NoFma"
   sound := by
@@ -94,7 +94,7 @@ def pow_p12NoFma : CertifiedPow where
 
 /-- `mathri_powr_p12` without FMA: `mathri_powr_p0`'s FMA-free program. -/
 def powr_p12NoFma : CertifiedPowr where
-  fn := ⟨"mathri_powr_p12", powrIR (P0.Inst.mag true)⟩
+  fn := ⟨"mathri_powr_p12", (P0.Inst.powrP0 true "").fn.body⟩
   p := 12
   theorem_ := "Mathri.Pow.F64.P12.Inst.powr_p12NoFma"
   sound := by
@@ -103,7 +103,7 @@ def powr_p12NoFma : CertifiedPowr where
 
 /-- `mathri_pown_p12` without FMA: `mathri_pown_p0`'s FMA-free program. -/
 def pown_p12NoFma : CertifiedPown where
-  fn := ⟨"mathri_pown_p12", pownIR (P0.Inst.magN true)⟩
+  fn := ⟨"mathri_pown_p12", (P0.Inst.pownP0 true "").fn.body⟩
   p := 12
   theorem_ := "Mathri.Pow.F64.P12.Inst.pown_p12NoFma"
   sound := by

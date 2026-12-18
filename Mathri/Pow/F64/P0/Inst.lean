@@ -14,6 +14,7 @@ import Mathri.Pow.Promise
 public import Mathri.Log2.F64.Inst
 public import Mathri.Exp2.F64.Inst
 public import Mathri.Pow.F64.P0.Spec
+public import Mathri.Pow.F64.FastWrap
 
 @[expose] public section
 
@@ -30,25 +31,29 @@ theorem mag_ok (nf : Bool) : PdMagOK (mag nf) (pdMagW nf Log2.F64.Data.W Exp2.F6
 
 /-- `mathri_pow_p0`, with or without FMA. -/
 def powP0 (nf : Bool) (thm : String) : CertifiedPow where
-  fn := ⟨"mathri_pow_p0", powIR (mag nf)⟩
+  fn := ⟨"mathri_pow_p0", powP0FastIR nf Log2.F64.Data.W Exp2.F64.Data.W
+    (if nf then "pow_p0_nofma_slow" else "pow_p0_slow") (powIR (mag nf))⟩
   p := 0
   theorem_ := thm
   sound := by
-    have h : (⟨"mathri_pow_p0", powIR (mag nf)⟩ : Fn2D).run =
+    have h : (⟨"mathri_pow_p0", powP0FastIR nf Log2.F64.Data.W Exp2.F64.Data.W
+        (if nf then "pow_p0_nofma_slow" else "pow_p0_slow") (powIR (mag nf))⟩ : Fn2D).run =
         powG (pdMagW nf Log2.F64.Data.W Exp2.F64.Data.W) :=
-      funext fun x => funext fun y => powIR_eval (mag_ok nf) x y
+      funext fun x => funext fun y => powP0Fast_eval nf Log2.F64.Data.W Exp2.F64.Data.W _ (mag nf) (mag_ok nf) x y
     rw [h]
     exact Mathri.Pow.pow_p0 Log2.F64.Inst.inst Exp2.F64.Inst.inst
 
 /-- `mathri_powr_p0`, with or without FMA. -/
 def powrP0 (nf : Bool) (thm : String) : CertifiedPowr where
-  fn := ⟨"mathri_powr_p0", powrIR (mag nf)⟩
+  fn := ⟨"mathri_powr_p0", powP0FastIR nf Log2.F64.Data.W Exp2.F64.Data.W
+    (if nf then "powr_p0_nofma_slow" else "powr_p0_slow") (powrIR (mag nf))⟩
   p := 0
   theorem_ := thm
   sound := by
-    have h : (⟨"mathri_powr_p0", powrIR (mag nf)⟩ : Fn2D).run =
+    have h : (⟨"mathri_powr_p0", powP0FastIR nf Log2.F64.Data.W Exp2.F64.Data.W
+        (if nf then "powr_p0_nofma_slow" else "powr_p0_slow") (powrIR (mag nf))⟩ : Fn2D).run =
         powrG (pdMagW nf Log2.F64.Data.W Exp2.F64.Data.W) :=
-      funext fun x => funext fun y => powrIR_eval (mag_ok nf) x y
+      funext fun x => funext fun y => powrP0Fast_eval nf Log2.F64.Data.W Exp2.F64.Data.W _ (mag nf) (mag_ok nf) x y
     rw [h]
     exact Mathri.Pow.powr_p0 Log2.F64.Inst.inst Exp2.F64.Inst.inst
 
@@ -61,13 +66,15 @@ theorem magN_ok (nf : Bool) : PnMagOK (magN nf) (pnMagW nf Log2.F64.Data.W Exp2.
 
 /-- `mathri_pown_p0`, with or without FMA. -/
 def pownP0 (nf : Bool) (thm : String) : CertifiedPown where
-  fn := ⟨"mathri_pown_p0", pownIR (magN nf)⟩
+  fn := ⟨"mathri_pown_p0", pownP0FastIR (magN nf)
+    (if nf then "pown_p0_nofma_slow" else "pown_p0_slow")⟩
   p := 0
   theorem_ := thm
   sound := by
-    have h : (⟨"mathri_pown_p0", pownIR (magN nf)⟩ : Fn2ND).run =
+    have h : (⟨"mathri_pown_p0", pownP0FastIR (magN nf)
+        (if nf then "pown_p0_nofma_slow" else "pown_p0_slow")⟩ : Fn2ND).run =
         pownG (pnMagW nf Log2.F64.Data.W Exp2.F64.Data.W) :=
-      funext fun x => funext fun n => pownIR_eval (magN_ok nf) x n
+      funext fun x => funext fun n => pownP0Fast_eval (magN_ok nf) _ x n
     rw [h]
     exact Mathri.Pow.pown_p0 Log2.F64.Inst.inst Exp2.F64.Inst.inst
   noFail _ _ := Exp.failsP_of_hasFail _ _ (by cases nf <;> decide +kernel) _

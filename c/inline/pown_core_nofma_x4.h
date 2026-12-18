@@ -11,10 +11,10 @@ static inline __attribute__((always_inline, unused)) mv_u64x4 mathri_pown_core_n
   const mv_f64x4 *k_f64x4 = mv_f64x4_k;
   __asm__("" : "+r"(k_f64x4));
   (void)act;
-  const mv_mdx4 v97 = mv_ult_u64x4(p0, k_u64x4[4]);
-  const mv_f64x4 v0 = mv_seld_f64x4(v97, k_f64x4[24], k_f64x4[25]);
-  const mv_mdx4 v94 = mv_ult_u64x4(p0, k_u64x4[4]);
-  const mv_f64x4 v1 = mv_seld_f64x4(v94, mv_mul_f64x4(mv_ofbits_u64x4(p0), k_f64x4[23]), mv_ofbits_u64x4(p0));
+  const mv_mdx4 v99 = mv_ult_u64x4(p0, k_u64x4[4]);
+  const mv_f64x4 v0 = mv_seld_f64x4(v99, k_f64x4[24], k_f64x4[25]);
+  const mv_mdx4 v96 = mv_ult_u64x4(p0, k_u64x4[4]);
+  const mv_f64x4 v1 = mv_seld_f64x4(v96, mv_mul_f64x4(mv_ofbits_u64x4(p0), k_f64x4[23]), mv_ofbits_u64x4(p0));
   const mv_u64x4 v2 = mv_bits_f64x4(v1);
   const mv_u64x4 v3 = mv_add_u64x4(v2, k_u64x4[2]);
   const mv_u64x4 v4 = mv_shr_u64x4(v3, 52);
@@ -22,23 +22,25 @@ static inline __attribute__((always_inline, unused)) mv_u64x4 mathri_pown_core_n
   const mv_f64x4 v6 = mv_ofbits_u64x4(mv_add_u64x4(mv_sub_u64x4(v2, mv_shl_u64x4(v4, 52)), k_u64x4[1]));
   const mv_f64x4 v7 = mv_ofbits_u64x4(mv_gather_u64x4(mathri_tab_7f37d3e7, mv_trunc_u64x4(v5), 127u));
   const mv_f64x4 v8 = mv_mul_f64x4(v6, v7);
-  const mv_f64x4 v31 = mv_ofbits_u64x4(mv_shl_u64x4(mv_shr_u64x4(mv_add_u64x4(mv_bits_f64x4(v6), k_u64x4[0]), 27), 27));
-  const mv_f64x4 v32 = mv_ofbits_u64x4(mv_shl_u64x4(mv_shr_u64x4(mv_add_u64x4(mv_bits_f64x4(v7), k_u64x4[0]), 27), 27));
-  const mv_f64x4 v33 = mv_sub_f64x4(v6, v31);
-  const mv_f64x4 v34 = mv_sub_f64x4(v7, v32);
-  const mv_f64x4 v9 = mv_add_f64x4(mv_add_f64x4(mv_sub_f64x4(mv_mul_f64x4(v31, v32), v8), mv_add_f64x4(mv_mul_f64x4(v31, v34), mv_mul_f64x4(v33, v32))), mv_mul_f64x4(v33, v34));
+  const mv_f64x4 v33 = mv_ofbits_u64x4(mv_shl_u64x4(mv_shr_u64x4(mv_add_u64x4(mv_bits_f64x4(v6), k_u64x4[0]), 27), 27));
+  const mv_f64x4 v34 = mv_ofbits_u64x4(mv_shl_u64x4(mv_shr_u64x4(mv_add_u64x4(mv_bits_f64x4(v7), k_u64x4[0]), 27), 27));
+  const mv_f64x4 v35 = mv_sub_f64x4(v6, v33);
+  const mv_f64x4 v36 = mv_sub_f64x4(v7, v34);
+  const mv_f64x4 v9 = mv_add_f64x4(mv_add_f64x4(mv_sub_f64x4(mv_mul_f64x4(v33, v34), v8), mv_add_f64x4(mv_mul_f64x4(v33, v36), mv_mul_f64x4(v35, v34))), mv_mul_f64x4(v35, v36));
   const mv_f64x4 v10 = mv_sub_f64x4(v8, k_f64x4[11]);
   const mv_f64x4 v11 = mv_add_f64x4(mv_sub_f64x4(mv_cvtd_u64x4(v4), v0), mv_ofbits_u64x4(mv_gather_u64x4(mathri_tab_da1f9fba, mv_trunc_u64x4(v5), 127u)));
   const mv_f64x4 v12 = mv_mul_f64x4(k_f64x4[2], v10);
-  const mv_f64x4 v26 = k_f64x4[2];
-  const mv_f64x4 v27 = mv_ofbits_u64x4(mv_shl_u64x4(mv_shr_u64x4(mv_add_u64x4(mv_bits_f64x4(v26), k_u64x4[0]), 27), 27));
-  const mv_f64x4 v28 = mv_ofbits_u64x4(mv_shl_u64x4(mv_shr_u64x4(mv_add_u64x4(mv_bits_f64x4(v10), k_u64x4[0]), 27), 27));
-  const mv_f64x4 v29 = mv_sub_f64x4(v26, v27);
-  const mv_f64x4 v30 = mv_sub_f64x4(v10, v28);
-  const mv_f64x4 v13 = mv_add_f64x4(mv_add_f64x4(mv_sub_f64x4(mv_mul_f64x4(v27, v28), v12), mv_add_f64x4(mv_mul_f64x4(v27, v30), mv_mul_f64x4(v29, v28))), mv_mul_f64x4(v29, v30));
+  const mv_f64x4 v28 = k_f64x4[2];
+  const mv_f64x4 v29 = mv_ofbits_u64x4(mv_shl_u64x4(mv_shr_u64x4(mv_add_u64x4(mv_bits_f64x4(v28), k_u64x4[0]), 27), 27));
+  const mv_f64x4 v30 = mv_ofbits_u64x4(mv_shl_u64x4(mv_shr_u64x4(mv_add_u64x4(mv_bits_f64x4(v10), k_u64x4[0]), 27), 27));
+  const mv_f64x4 v31 = mv_sub_f64x4(v28, v29);
+  const mv_f64x4 v32 = mv_sub_f64x4(v10, v30);
+  const mv_f64x4 v13 = mv_add_f64x4(mv_add_f64x4(mv_sub_f64x4(mv_mul_f64x4(v29, v30), v12), mv_add_f64x4(mv_mul_f64x4(v29, v32), mv_mul_f64x4(v31, v30))), mv_mul_f64x4(v31, v32));
   const mv_f64x4 v14 = mv_add_f64x4(k_f64x4[10], v12);
   const mv_f64x4 v15 = mv_add_f64x4(mv_sub_f64x4(k_f64x4[10], v14), v12);
-  const mv_f64x4 v16 = mv_add_f64x4(k_f64x4[3], mv_mul_f64x4(v10, mv_add_f64x4(k_f64x4[4], mv_mul_f64x4(v10, mv_add_f64x4(k_f64x4[5], mv_mul_f64x4(v10, mv_add_f64x4(k_f64x4[6], mv_mul_f64x4(v10, mv_add_f64x4(k_f64x4[7], mv_mul_f64x4(v10, mv_add_f64x4(k_f64x4[8], mv_mul_f64x4(v10, k_f64x4[9]))))))))))));
+  const mv_f64x4 v26 = mv_mul_f64x4(v10, v10);
+  const mv_f64x4 v27 = mv_mul_f64x4(v26, v26);
+  const mv_f64x4 v16 = mv_add_f64x4(k_f64x4[3], mv_add_f64x4(mv_mul_f64x4(v10, k_f64x4[4]), mv_add_f64x4(mv_mul_f64x4(v26, mv_add_f64x4(k_f64x4[5], mv_mul_f64x4(v10, k_f64x4[6]))), mv_mul_f64x4(v27, mv_add_f64x4(mv_add_f64x4(k_f64x4[7], mv_mul_f64x4(v10, k_f64x4[8])), mv_mul_f64x4(v26, k_f64x4[9]))))));
   const mv_f64x4 v17 = mv_add_f64x4(mv_add_f64x4(mv_add_f64x4(mv_add_f64x4(v15, v13), k_f64x4[0]), mv_add_f64x4(mv_mul_f64x4(k_f64x4[1], v10), mv_mul_f64x4(k_f64x4[2], v9))), mv_mul_f64x4(mv_mul_f64x4(v10, mv_add_f64x4(v10, mv_add_f64x4(v9, v9))), v16));
   const mv_f64x4 v18 = mv_mul_f64x4(v10, v14);
   const mv_f64x4 v22 = mv_ofbits_u64x4(mv_shl_u64x4(mv_shr_u64x4(mv_add_u64x4(mv_bits_f64x4(v10), k_u64x4[0]), 27), 27));
@@ -48,75 +50,75 @@ static inline __attribute__((always_inline, unused)) mv_u64x4 mathri_pown_core_n
   const mv_f64x4 v19 = mv_add_f64x4(mv_add_f64x4(mv_add_f64x4(mv_sub_f64x4(mv_mul_f64x4(v22, v23), v18), mv_add_f64x4(mv_mul_f64x4(v22, v25), mv_mul_f64x4(v24, v23))), mv_mul_f64x4(v24, v25)), mv_add_f64x4(mv_mul_f64x4(mv_add_f64x4(v10, v9), v17), mv_mul_f64x4(v9, v14)));
   const mv_f64x4 v20 = mv_add_f64x4(v11, v18);
   const mv_f64x4 v21 = mv_add_f64x4(mv_sub_f64x4(v11, v20), v18);
-  const mv_f64x4 v35 = mv_add_f64x4(mv_add_f64x4(v21, v19), mv_ofbits_u64x4(mv_gather_u64x4(mathri_tab_dab3b037, mv_trunc_u64x4(v5), 127u)));
-  const mv_f64x4 v36 = mv_add_f64x4(v20, v35);
-  const mv_f64x4 v37 = mv_add_f64x4(mv_sub_f64x4(v20, v36), v35);
-  const mv_f64x4 v38 = mv_cvtd_u64x4(p1);
-  const mv_u64x4 v39 = mv_bits_f64x4(v38);
-  const mv_u64x4 v40 = mv_and_u64x4(mv_shr_u64x4(v39, 52), k_u64x4[13]);
-  const mv_mdx4 v87 = mv_ult_u64x4(k_u64x4[9], v40);
-  const mv_mdx4 v88 = mv_and_mdx4(mv_widen_mx4(act), v87);
-  mv_f64x4 v93 = mv_zero_f64x4();
-  if (mv_any_mdx4(v88)) {
-    const mv_mdx4 v90 = mv_eq_u64x4(mv_shr_u64x4(v39, 63), k_u64x4[10]);
-    v93 = mv_cvtd_u64x4(mv_sub_u64x4(p1, mv_seld_u64x4(v90, mv_sub_u64x4(k_u64x4[7], mv_shlv_u64x4(mv_or_u64x4(mv_and_u64x4(v39, k_u64x4[11]), k_u64x4[4]), mv_and_u64x4(mv_sub_u64x4(v40, k_u64x4[9]), k_u64x4[12]))), mv_shlv_u64x4(mv_or_u64x4(mv_and_u64x4(v39, k_u64x4[11]), k_u64x4[4]), mv_and_u64x4(mv_sub_u64x4(v40, k_u64x4[9]), k_u64x4[12])))));
+  const mv_f64x4 v37 = mv_add_f64x4(mv_add_f64x4(v21, v19), mv_ofbits_u64x4(mv_gather_u64x4(mathri_tab_dab3b037, mv_trunc_u64x4(v5), 127u)));
+  const mv_f64x4 v38 = mv_add_f64x4(v20, v37);
+  const mv_f64x4 v39 = mv_add_f64x4(mv_sub_f64x4(v20, v38), v37);
+  const mv_f64x4 v40 = mv_cvtd_u64x4(p1);
+  const mv_u64x4 v41 = mv_bits_f64x4(v40);
+  const mv_u64x4 v42 = mv_and_u64x4(mv_shr_u64x4(v41, 52), k_u64x4[13]);
+  const mv_mdx4 v89 = mv_ult_u64x4(k_u64x4[9], v42);
+  const mv_mdx4 v90 = mv_and_mdx4(mv_widen_mx4(act), v89);
+  mv_f64x4 v95 = mv_zero_f64x4();
+  if (mv_any_mdx4(v90)) {
+    const mv_mdx4 v92 = mv_eq_u64x4(mv_shr_u64x4(v41, 63), k_u64x4[10]);
+    v95 = mv_cvtd_u64x4(mv_sub_u64x4(p1, mv_seld_u64x4(v92, mv_sub_u64x4(k_u64x4[7], mv_shlv_u64x4(mv_or_u64x4(mv_and_u64x4(v41, k_u64x4[11]), k_u64x4[4]), mv_and_u64x4(mv_sub_u64x4(v42, k_u64x4[9]), k_u64x4[12]))), mv_shlv_u64x4(mv_or_u64x4(mv_and_u64x4(v41, k_u64x4[11]), k_u64x4[4]), mv_and_u64x4(mv_sub_u64x4(v42, k_u64x4[9]), k_u64x4[12])))));
   }
-  v93 = mv_seld_f64x4(v87, v93, mv_ofbits_u64x4(k_u64x4[7]));
-  const mv_f64x4 v41 = v93;
-  const mv_f64x4 v42 = mv_mul_f64x4(v38, v36);
-  const mv_f64x4 v43 = mv_mul_f64x4(v41, v36);
-  const mv_f64x4 v44 = mv_add_f64x4(v42, v43);
-  const mv_f64x4 v83 = mv_ofbits_u64x4(mv_shl_u64x4(mv_shr_u64x4(mv_add_u64x4(mv_bits_f64x4(v38), k_u64x4[0]), 27), 27));
-  const mv_f64x4 v84 = mv_ofbits_u64x4(mv_shl_u64x4(mv_shr_u64x4(mv_add_u64x4(mv_bits_f64x4(v36), k_u64x4[0]), 27), 27));
-  const mv_f64x4 v85 = mv_sub_f64x4(v38, v83);
-  const mv_f64x4 v86 = mv_sub_f64x4(v36, v84);
-  const mv_f64x4 v45 = mv_add_f64x4(mv_add_f64x4(mv_add_f64x4(mv_add_f64x4(mv_sub_f64x4(mv_mul_f64x4(v83, v84), v42), mv_add_f64x4(mv_mul_f64x4(v83, v86), mv_mul_f64x4(v85, v84))), mv_mul_f64x4(v85, v86)), mv_mul_f64x4(v38, v37)), mv_add_f64x4(mv_sub_f64x4(v42, v44), v43));
-  const mv_mdx4 v46 = mv_lt_f64x4(v44, k_f64x4[12]);
-  const mv_mdx4 v47 = mv_and_mdx4(mv_widen_mx4(act), v46);
-  mv_u64x4 v82 = mv_zero_u64x4();
-  if (mv_any_mdx4(v47)) {
-    const mv_mdx4 v49 = mv_lt_f64x4(k_f64x4[13], v44);
-    const mv_mdx4 v50 = mv_and_mdx4(v47, v49);
-    mv_u64x4 v81 = mv_zero_u64x4();
-    if (mv_any_mdx4(v50)) {
-      const mv_f64x4 v52 = v44;
-      const mv_f64x4 v53 = mv_add_f64x4(v52, k_f64x4[18]);
-      const mv_f64x4 v54 = mv_sub_f64x4(v52, mv_sub_f64x4(v53, k_f64x4[18]));
-      const mv_u64x4 v55 = mv_bits_f64x4(v53);
-      const mv_f64x4 v56 = mv_ofbits_u64x4(mv_gather_u64x4(mathri_tab_15f6866a, mv_trunc_u64x4(mv_shr_u64x4(v55, 6)), 63u));
-      const mv_f64x4 v57 = mv_ofbits_u64x4(mv_gather_u64x4(mathri_tab_c5a0945a, mv_trunc_u64x4(mv_shr_u64x4(v55, 6)), 63u));
-      const mv_f64x4 v58 = mv_ofbits_u64x4(mv_gather_u64x4(mathri_tab_70f67dfb, mv_trunc_u64x4(v55), 63u));
-      const mv_f64x4 v59 = mv_ofbits_u64x4(mv_gather_u64x4(mathri_tab_0ede6b24, mv_trunc_u64x4(v55), 63u));
-      const mv_f64x4 v60 = mv_ofbits_u64x4(mv_shl_u64x4(mv_shr_u64x4(mv_bits_f64x4(v56), 27), 27));
-      const mv_f64x4 v61 = mv_ofbits_u64x4(mv_shl_u64x4(mv_shr_u64x4(mv_bits_f64x4(v58), 26), 26));
-      const mv_f64x4 v62 = mv_mul_f64x4(v60, v61);
-      const mv_f64x4 v63 = mv_add_f64x4(mv_add_f64x4(mv_mul_f64x4(v60, mv_sub_f64x4(v58, v61)), mv_mul_f64x4(mv_sub_f64x4(v56, v60), v58)), mv_add_f64x4(mv_mul_f64x4(v56, v59), mv_mul_f64x4(v57, v58)));
-      const mv_f64x4 v64 = mv_add_f64x4(v62, v63);
-      const mv_f64x4 v65 = mv_add_f64x4(mv_sub_f64x4(v62, v64), v63);
-      const mv_f64x4 v66 = mv_add_f64x4(k_f64x4[14], mv_add_f64x4(mv_mul_f64x4(v54, k_f64x4[15]), mv_mul_f64x4(mv_mul_f64x4(v54, v54), mv_add_f64x4(k_f64x4[16], mv_mul_f64x4(v54, k_f64x4[17])))));
-      const mv_f64x4 v67 = mv_add_f64x4(mv_mul_f64x4(mv_mul_f64x4(v64, v54), v66), v65);
-      const mv_f64x4 v68 = mv_add_f64x4(mv_mul_f64x4(mv_add_f64x4(v64, v67), mv_mul_f64x4(v45, k_f64x4[14])), v67);
-      const mv_u64x4 v69 = mv_add_u64x4(mv_bits_f64x4(mv_add_f64x4(v64, v68)), mv_shl_u64x4(mv_shr_u64x4(v55, 12), 52));
-      const mv_mdx4 v70 = mv_lt_f64x4(v52, k_f64x4[19]);
-      const mv_mdx4 v71 = mv_and_mdx4(v50, v70);
-      const mv_mdx4 v72 = mv_andn_mdx4(v50, v70);
-      mv_u64x4 v80 = mv_zero_u64x4();
-      if (mv_any_mdx4(v71)) {
-        const mv_f64x4 v73 = mv_mul_f64x4(mv_ofbits_u64x4(mv_add_u64x4(v69, k_u64x4[5])), k_f64x4[20]);
-        const mv_mdx4 v74 = mv_ult_u64x4(mv_and_u64x4(mv_bits_f64x4(v73), k_u64x4[3]), k_u64x4[4]);
-        v80 = mv_seld_u64x4(v74, mv_bits_f64x4(v73), mv_bits_f64x4(v73));
+  v95 = mv_seld_f64x4(v89, v95, mv_ofbits_u64x4(k_u64x4[7]));
+  const mv_f64x4 v43 = v95;
+  const mv_f64x4 v44 = mv_mul_f64x4(v40, v38);
+  const mv_f64x4 v45 = mv_mul_f64x4(v43, v38);
+  const mv_f64x4 v46 = mv_add_f64x4(v44, v45);
+  const mv_f64x4 v85 = mv_ofbits_u64x4(mv_shl_u64x4(mv_shr_u64x4(mv_add_u64x4(mv_bits_f64x4(v40), k_u64x4[0]), 27), 27));
+  const mv_f64x4 v86 = mv_ofbits_u64x4(mv_shl_u64x4(mv_shr_u64x4(mv_add_u64x4(mv_bits_f64x4(v38), k_u64x4[0]), 27), 27));
+  const mv_f64x4 v87 = mv_sub_f64x4(v40, v85);
+  const mv_f64x4 v88 = mv_sub_f64x4(v38, v86);
+  const mv_f64x4 v47 = mv_add_f64x4(mv_add_f64x4(mv_add_f64x4(mv_add_f64x4(mv_sub_f64x4(mv_mul_f64x4(v85, v86), v44), mv_add_f64x4(mv_mul_f64x4(v85, v88), mv_mul_f64x4(v87, v86))), mv_mul_f64x4(v87, v88)), mv_mul_f64x4(v40, v39)), mv_add_f64x4(mv_sub_f64x4(v44, v46), v45));
+  const mv_mdx4 v48 = mv_lt_f64x4(v46, k_f64x4[12]);
+  const mv_mdx4 v49 = mv_and_mdx4(mv_widen_mx4(act), v48);
+  mv_u64x4 v84 = mv_zero_u64x4();
+  if (mv_any_mdx4(v49)) {
+    const mv_mdx4 v51 = mv_lt_f64x4(k_f64x4[13], v46);
+    const mv_mdx4 v52 = mv_and_mdx4(v49, v51);
+    mv_u64x4 v83 = mv_zero_u64x4();
+    if (mv_any_mdx4(v52)) {
+      const mv_f64x4 v54 = v46;
+      const mv_f64x4 v55 = mv_add_f64x4(v54, k_f64x4[18]);
+      const mv_f64x4 v56 = mv_sub_f64x4(v54, mv_sub_f64x4(v55, k_f64x4[18]));
+      const mv_u64x4 v57 = mv_bits_f64x4(v55);
+      const mv_f64x4 v58 = mv_ofbits_u64x4(mv_gather_u64x4(mathri_tab_15f6866a, mv_trunc_u64x4(mv_shr_u64x4(v57, 6)), 63u));
+      const mv_f64x4 v59 = mv_ofbits_u64x4(mv_gather_u64x4(mathri_tab_c5a0945a, mv_trunc_u64x4(mv_shr_u64x4(v57, 6)), 63u));
+      const mv_f64x4 v60 = mv_ofbits_u64x4(mv_gather_u64x4(mathri_tab_70f67dfb, mv_trunc_u64x4(v57), 63u));
+      const mv_f64x4 v61 = mv_ofbits_u64x4(mv_gather_u64x4(mathri_tab_0ede6b24, mv_trunc_u64x4(v57), 63u));
+      const mv_f64x4 v62 = mv_ofbits_u64x4(mv_shl_u64x4(mv_shr_u64x4(mv_bits_f64x4(v58), 27), 27));
+      const mv_f64x4 v63 = mv_ofbits_u64x4(mv_shl_u64x4(mv_shr_u64x4(mv_bits_f64x4(v60), 26), 26));
+      const mv_f64x4 v64 = mv_mul_f64x4(v62, v63);
+      const mv_f64x4 v65 = mv_add_f64x4(mv_add_f64x4(mv_mul_f64x4(v62, mv_sub_f64x4(v60, v63)), mv_mul_f64x4(mv_sub_f64x4(v58, v62), v60)), mv_add_f64x4(mv_mul_f64x4(v58, v61), mv_mul_f64x4(v59, v60)));
+      const mv_f64x4 v66 = mv_add_f64x4(v64, v65);
+      const mv_f64x4 v67 = mv_add_f64x4(mv_sub_f64x4(v64, v66), v65);
+      const mv_f64x4 v68 = mv_add_f64x4(k_f64x4[14], mv_add_f64x4(mv_mul_f64x4(v56, k_f64x4[15]), mv_mul_f64x4(mv_mul_f64x4(v56, v56), mv_add_f64x4(k_f64x4[16], mv_mul_f64x4(v56, k_f64x4[17])))));
+      const mv_f64x4 v69 = mv_add_f64x4(mv_mul_f64x4(mv_mul_f64x4(v66, v56), v68), v67);
+      const mv_f64x4 v70 = mv_add_f64x4(mv_mul_f64x4(mv_add_f64x4(v66, v69), mv_mul_f64x4(v47, k_f64x4[14])), v69);
+      const mv_u64x4 v71 = mv_add_u64x4(mv_bits_f64x4(mv_add_f64x4(v66, v70)), mv_shl_u64x4(mv_shr_u64x4(v57, 12), 52));
+      const mv_mdx4 v72 = mv_lt_f64x4(v54, k_f64x4[19]);
+      const mv_mdx4 v73 = mv_and_mdx4(v52, v72);
+      const mv_mdx4 v74 = mv_andn_mdx4(v52, v72);
+      mv_u64x4 v82 = mv_zero_u64x4();
+      if (mv_any_mdx4(v73)) {
+        const mv_f64x4 v75 = mv_mul_f64x4(mv_ofbits_u64x4(mv_add_u64x4(v71, k_u64x4[5])), k_f64x4[20]);
+        const mv_mdx4 v76 = mv_ult_u64x4(mv_and_u64x4(mv_bits_f64x4(v75), k_u64x4[3]), k_u64x4[4]);
+        v82 = mv_seld_u64x4(v76, mv_bits_f64x4(v75), mv_bits_f64x4(v75));
       }
-      if (mv_any_mdx4(v72)) {
-        const mv_mdx4 v77 = mv_lt_f64x4(v52, k_f64x4[21]);
-        v80 = mv_seld_u64x4(v70, v80, mv_seld_u64x4(v77, v69, mv_bits_f64x4(mv_mul_f64x4(mv_ofbits_u64x4(mv_add_u64x4(v69, k_u64x4[6])), k_f64x4[22]))));
+      if (mv_any_mdx4(v74)) {
+        const mv_mdx4 v79 = mv_lt_f64x4(v54, k_f64x4[21]);
+        v82 = mv_seld_u64x4(v72, v82, mv_seld_u64x4(v79, v71, mv_bits_f64x4(mv_mul_f64x4(mv_ofbits_u64x4(mv_add_u64x4(v71, k_u64x4[6])), k_f64x4[22]))));
       }
-      v81 = v80;
+      v83 = v82;
     }
-    v81 = mv_seld_u64x4(v49, v81, k_u64x4[7]);
-    v82 = v81;
+    v83 = mv_seld_u64x4(v51, v83, k_u64x4[7]);
+    v84 = v83;
   }
-  v82 = mv_seld_u64x4(v46, v82, k_u64x4[8]);
-  return mv_and_u64x4(v82, k_u64x4[3]);
+  v84 = mv_seld_u64x4(v48, v84, k_u64x4[8]);
+  return mv_and_u64x4(v84, k_u64x4[3]);
 }
 
 #endif

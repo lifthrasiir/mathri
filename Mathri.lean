@@ -1555,6 +1555,7 @@ public import Mathri.Pow.F64.IN.TMD
 public import Mathri.Pow.F64.Core
 public import Mathri.Pow.F64.CoreN
 public import Mathri.Pow.F64.Err
+public import Mathri.Pow.F64.FastWrap
 public import Mathri.Pow.F64.Fn
 public import Mathri.Pow.F64.FnN
 public import Mathri.Pow.F64.Kernel
