@@ -581,6 +581,12 @@ public import Mathri.Exp.F64.AnyMode.Red
 public import Mathri.Exp.F64.AnyMode.Spec
 public import Mathri.Exp.F64.CR.AccRed
 public import Mathri.Exp.F64.CR.AccSpec
+public import Mathri.Exp.F64.CR.AnyErr
+public import Mathri.Exp.F64.CR.AnyFn
+public import Mathri.Exp.F64.CR.AnyInst
+public import Mathri.Exp.F64.CR.AnyKer
+public import Mathri.Exp.F64.CR.AnyRed
+public import Mathri.Exp.F64.CR.AnySpec
 public import Mathri.Exp.F64.CR.LinAcc
 public import Mathri.Exp.F64.CR.LinRed
 public import Mathri.Exp.F64.CR.Spec
@@ -1711,6 +1717,7 @@ public import Mathri.Sin.F64.CR.LinKernel
 public import Mathri.F64.FixOut
 public import Mathri.F64.ModeDD
 public import Mathri.F64.ModeFix
+public import Mathri.F64.ModeZiv
 public import Mathri.Sin.F64.CR.NoFma.Fast
 public import Mathri.Sin.F64.CR.NoFma.Fn
 public import Mathri.Sin.F64.CR.NoFma.FastKernelIR
@@ -1763,6 +1770,7 @@ public import Mathri.Log10.F32.CR.GenFma
 public import Mathri.Log1p.F64.P0.LnAddP
 public import Mathri.Log2.F32.CR.CellPoly.GenFma
 public import Mathri.Promise.Alt64
+public import Mathri.Promise.AltDir64
 public import Mathri.Sin.OddPolyApprox
 public import Mathri.Sin.Promise
 public import Mathri.Sin.Spec

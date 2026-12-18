@@ -603,12 +603,14 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED double mathri_exp_accurate(uint
 /* mathri_impl_exp_cr: mathri_exp_cr, correctly rounded.
    Lean: Mathri.Exp.F64.Inst.cr (axiom: Mathri.TMD.exp_tmd)
    Without hardware FMA: an FMA-free program, Lean: Mathri.Exp.F64.Inst.crNoFma
-   In the directed rounding modes: the end of mathri_exp_in the mode selects, Lean: Mathri.Dir64.isRound (exp in Mathri.Registry.dirs64) */
+   In the directed rounding modes: the end of mathri_exp_in the mode selects, Lean: Mathri.Dir64.isRound (exp in Mathri.Registry.dirs64)
+   Before it, with hardware FMA: mathri_impl_exp_cr_any in the caller's mode, on the inputs it covers, unless it returns NaN, Lean: Mathri.Exp.F64.CR.AnyInst.expAltDir */
 #if MATHRI_FMA
 MATHRI_RM_DIR(MATHRI_IMPL, double, mathri_impl_exp_cr, mathri_exp_in, mathri_f64_in, x > 0x1.62e42fefa39efp+9)
+MATHRI_IMPL double mathri_impl_exp_cr_any(double x);
 MATHRI_IMPL double mathri_impl_exp_cr(double x) {
   MATHRI_FP_EXCEPT
-  MATHRI_RM_ENTRY(mathri_impl_exp_cr, x);
+  MATHRI_RM_ALTDIR64(mathri_impl_exp_cr, mathri_impl_exp_cr_any, UINT64_C(0x3c90000000000000), UINT64_C(0x4086200000000000), x);
   static const double k_f64_tab[9] MATHRI_POOL_ALIGN(9 * sizeof(double)) = {0x0.0000000000001p-1022, 0x1.5555555555555p-3, 0x1.5555555555555p-5, 0x1.abc9e3b39803fp-68, 0x1.62e42fefa39efp-13, 0x1.8p52, 0x1.71547652b82fep12, 0x1p-63, 0x1p1023};
   const double *k_f64 = k_f64_tab;
   MATHRI_OPAQUE(k_f64);
@@ -708,6 +710,41 @@ MATHRI_IMPL double mathri_impl_exp_cr(double x) {
         return mathri_double(UINT64_C(0x7ff8000000000000));
       }
     }
+  }
+}
+MATHRI_IMPL double mathri_impl_exp_cr_any(double x) {
+  MATHRI_FP_EXCEPT
+  static const double k_f64_tab[7] MATHRI_POOL_ALIGN(7 * sizeof(double)) = {0x1p-61, 0x1.5555555555555p-5, 0x1.5555555555555p-3, 0x1.abc9e3b39803fp-68, 0x1.62e42fefa39efp-13, 0x1.8p52, 0x1.71547652b82fep12};
+  const double *k_f64 = k_f64_tab;
+  MATHRI_OPAQUE(k_f64);
+  const double kd0 = k_f64[0];
+  const double kd1 = k_f64[1];
+  const double kd2 = k_f64[2];
+  const double kd3 = k_f64[3];
+  const double kd4 = k_f64[4];
+  const double kd5 = k_f64[5];
+  const double kd6 = k_f64[6];
+  const double v0 = mathri_fma(x, kd6, kd5);
+  const double v1 = v0 - kd5;
+  const double v2 = mathri_fma(-v1, kd4, x);
+  const double v3 = mathri_fma(-v1, kd3, v2);
+  const uint64_t v4 = mathri_bits64(v0);
+  const double v5 = mathri_double(mathri_tab_15f6866a[(v4 >> 6) & 63]);
+  const double v6 = mathri_double(mathri_tab_c5a0945a[(v4 >> 6) & 63]);
+  const double v7 = mathri_double(mathri_tab_70f67dfb[v4 & 63]);
+  const double v8 = mathri_double(mathri_tab_0ede6b24[v4 & 63]);
+  const double v9 = v5 * v7;
+  const double v10 = mathri_fma(v5, v7, -v9) + (v5 * v8 + v6 * v7);
+  const double v11 = v3 * mathri_fma(v3, mathri_fma(v3, kd1, kd2), 0x1p-1);
+  const double v12 = v9 * v3;
+  const double v13 = mathri_fma(v12, v11, v12) + v10;
+  const double v14 = v9 * kd0;
+  const double v15 = v9 + (v13 - v14);
+  const double v16 = v9 + (v13 + v14);
+  if (0 < (mathri_bits64(v15) ^ mathri_bits64(v16))) {
+    return mathri_double(UINT64_C(0x7ff8000000000000));
+  } else {
+    return mathri_double(mathri_bits64(v15) + ((v4 >> 12) << 52));
   }
 }
 #else

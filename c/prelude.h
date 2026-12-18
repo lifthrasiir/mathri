@@ -302,6 +302,14 @@ static inline int mathri_rm_dir(mathri_rm_t c) { return (int)(c >> 13) & 3; }
    (Mathri.AltMode64), and f__rn(x) elsewhere. MATHRI_RM_ALT64V(f, g, b, L, x) does the same on L
    lanes: g(x) when every lane is below b, f_xL__rn(x) when none is (the same program as f__rn on
    every lane), and otherwise the scalar function f lane by lane: the scalar results in each case.
+   MATHRI_RM_ALTDIR64(f, g, lo, b, x) begins a correctly rounded binary64 program that takes the
+   directed modes from an interval version (MATHRI_RM_DIR below): in any mode but round-to-nearest,
+   where the word of |x| is in [lo, b), it first runs g(x), a fast path proved in the caller's mode
+   (Mathri.AltDir64) that returns f(x) rounded in that mode or NaN when it cannot decide, and returns
+   f__rn(x) on NaN and elsewhere. On [lo, b), g raises no flag but inexact (lo keeps out the
+   inputs where an intermediate could underflow), so the flags are those of f__rn on the same input
+   but for inexact, which g may raise on an exact result (exp2 at the integers), as the
+   round-to-nearest program does (C Annex F leaves inexact unspecified).
    MATHRI_RM_DIR(S, T, f, g, R, O) declares `S T f(T x)` too, but its cold f__rn returns the result
    rounded in the caller's mode: in round-to-nearest it runs g, a strict interval version of the
    same function (result R), whose ends are the directed roundings (its flags, which no promise
@@ -468,6 +476,14 @@ static inline int mathri_rm_dir(mathri_rm_t c) { return (int)(c >> 13) & 3; }
 #define MATHRI_RM_ALT64_IN(x, b) ((mathri_bits64(x) & UINT64_C(0x7fffffffffffffff)) < (b))
 #define MATHRI_RM_ALT64(f, g, b, x) \
   if (mathri_expect(MATHRI_RM_NOT_RN(), 0)) return MATHRI_RM_ALT64_IN(x, b) ? g(x) : f##__rn(x)
+#define MATHRI_RM_ALTDIR64(f, g, lo, b, x) \
+  if (mathri_expect(MATHRI_RM_NOT_RN(), 0)) { \
+    if ((mathri_bits64(x) & UINT64_C(0x7fffffffffffffff)) - (lo) < (b) - (lo)) { \
+      double mathri_y = g(x); \
+      if (mathri_y == mathri_y) return mathri_y; \
+    } \
+    return f##__rn(x); \
+  }
 #define MATHRI_RM_ALT64V(f, g, b, L, x) \
   if (mathri_expect(MATHRI_RM_NOT_RN(), 0)) { \
     int mathri_in = 1, mathri_out = 1; \
@@ -503,6 +519,7 @@ static inline int mathri_rm_dir(mathri_rm_t c) { return (int)(c >> 13) & 3; }
 #define MATHRI_RM_ENTRY(f, ...) (void)0
 #define MATHRI_RM_ALT(g, ...) (void)0
 #define MATHRI_RM_ALT64(f, g, b, x) (void)0
+#define MATHRI_RM_ALTDIR64(f, g, lo, b, x) (void)0
 #define MATHRI_RM_ALT64V(f, g, b, L, x) (void)0
 #endif
 
