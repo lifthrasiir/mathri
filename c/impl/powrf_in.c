@@ -6,7 +6,7 @@
 #include "../inline/powf_core_in_x16.h"
 
 struct mathri_powrf_in_slow_r { float r0; float r1; };
-static __attribute__((noinline, cold, unused)) struct mathri_powrf_in_slow_r mathri_powrf_in_slow(float p0, float p1) {
+static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED struct mathri_powrf_in_slow_r mathri_powrf_in_slow(float p0, float p1) {
   MATHRI_FP_EXCEPT
   const uint32_t v0 = mathri_bits(p0);
   const uint32_t v1 = mathri_bits(p1);

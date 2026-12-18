@@ -4,7 +4,7 @@
 #include "../internal.h"
 
 struct mathri_sq_cr_poly_x8_r { mv_f64x8 r0; mv_f64x8 r1; };
-static inline __attribute__((always_inline, unused)) struct mathri_sq_cr_poly_x8_r mathri_sq_cr_poly_x8(mv_f64x8 p0, mv_mx8 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_sq_cr_poly_x8_r mathri_sq_cr_poly_x8(mv_f64x8 p0, mv_mx8 act) {
   static const mv_f64x8 mv_f64x8_k[21] = {MV_K_f64x8(0x1.5555555555555p-57), MV_K_f64x8(0x1.5555555555555p-3), MV_K_f64x8(0x1.6db6db6db6d49p-5), MV_K_f64x8(0x1.34cp-63), MV_K_f64x8(0x1.f1c71c71cc6fap-6), MV_K_f64x8(0x1.3333333333333p-4), MV_K_f64x8(0x1.c412cp-58), MV_K_f64x8(0x1.6e8ba2e787ed4p-6), MV_K_f64x8(0x1.762cdbc386dc7p-5), MV_K_f64x8(-0x1.084d10f8c5024p-4), MV_K_f64x8(0x1.f62c142e1d269p-5), MV_K_f64x8(-0x1.a6d216c3ff1b3p-6), MV_K_f64x8(0x1.0f37c68037fa3p-6), MV_K_f64x8(0x1.55ccc29fa7c04p-9), MV_K_f64x8(0x1.d104544c54fdbp-8), MV_K_f64x8(0x1.d88463121d649p-8), MV_K_f64x8(0x1.13578270a92d7p-7), MV_K_f64x8(0x1.3fd4a21b8f32p-7), MV_K_f64x8(0x1.7a88362c90f8ap-7), MV_K_f64x8(0x1.c999906af8c17p-7), MV_K_f64x8(0x1.1c4ec51935e87p-6)};
   const mv_f64x8 *k_f64x8 = mv_f64x8_k;
   MATHRI_OPAQUE(k_f64x8);
@@ -66,7 +66,7 @@ static inline __attribute__((always_inline, unused)) struct mathri_sq_cr_poly_x8
 }
 
 struct mathri_sq_cr_tail_x8_r { mv_f64x8 r0; mv_f64x8 r1; };
-static inline __attribute__((always_inline, unused)) struct mathri_sq_cr_tail_x8_r mathri_sq_cr_tail_x8(mv_f64x8 p0, mv_f64x8 p1, mv_f64x8 p2, mv_f64x8 p3, mv_f64x8 p4, mv_f64x8 p5, mv_mx8 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_sq_cr_tail_x8_r mathri_sq_cr_tail_x8(mv_f64x8 p0, mv_f64x8 p1, mv_f64x8 p2, mv_f64x8 p3, mv_f64x8 p4, mv_f64x8 p5, mv_mx8 act) {
   static const mv_u64x8 mv_u64x8_k[1] = {MV_K_u64x8(0x4000000)};
   const mv_u64x8 *k_u64x8 = mv_u64x8_k;
   MATHRI_OPAQUE(k_u64x8);

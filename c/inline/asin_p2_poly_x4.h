@@ -4,7 +4,7 @@
 #include "../internal.h"
 
 #if MATHRI_FMA
-static inline __attribute__((always_inline, unused)) mv_f64x4 mathri_asin_p2_poly_x4(mv_f64x4 p0, mv_mx4 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x4 mathri_asin_p2_poly_x4(mv_f64x4 p0, mv_mx4 act) {
   static const mv_f64x4 mv_f64x4_k[13] = {MV_K_f64x4(0x1.323c87172e232p-5), MV_K_f64x4(-0x1.db4a55e4741eep-6), MV_K_f64x4(0x1.c5e5c78237aaep-6), MV_K_f64x4(0x1.1af15e09350c2p-10), MV_K_f64x4(0x1.79b9b4b6b65aep-7), MV_K_f64x4(0x1.70c8fa2b78729p-7), MV_K_f64x4(0x1.cac21a14a2cap-7), MV_K_f64x4(0x1.1c42638eb36f5p-6), MV_K_f64x4(0x1.6e8c5930339dcp-6), MV_K_f64x4(0x1.f1c7157fe987bp-6), MV_K_f64x4(0x1.6db6db82af296p-5), MV_K_f64x4(0x1.333333331084fp-4), MV_K_f64x4(0x1.55555555556d3p-3)};
   const mv_f64x4 *k_f64x4 = mv_f64x4_k;
   MATHRI_OPAQUE(k_f64x4);

@@ -3,7 +3,7 @@
 #include "../internal.h"
 
 #if MATHRI_FMA
-static inline __attribute__((always_inline, unused)) double mathri_sin_p29_f32_kernel(uint32_t p0, double p1, double p2) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_sin_p29_f32_kernel(uint32_t p0, double p1, double p2) {
   MATHRI_FP_EXCEPT
   static const float k_f32_tab[1] = {-0x1.555556p-3f};
   const float *k_f32 = k_f32_tab;
@@ -22,7 +22,7 @@ static inline __attribute__((always_inline, unused)) double mathri_sin_p29_f32_k
 #endif
 
 #if MATHRI_FMA
-static inline __attribute__((always_inline, unused)) mv_f64x2 mathri_sin_p29_f32_kernel_x2(mv_u32x2 p0, mv_f64x2 p1, mv_f64x2 p2, mv_mx2 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x2 mathri_sin_p29_f32_kernel_x2(mv_u32x2 p0, mv_f64x2 p1, mv_f64x2 p2, mv_mx2 act) {
   static const mv_f32x2 mv_f32x2_k[2] = {MV_K_f32x2(-0x1p-1f), MV_K_f32x2(-0x1.555556p-3f)};
   const mv_f32x2 *k_f32x2 = mv_f32x2_k;
   MATHRI_OPAQUE(k_f32x2);
@@ -43,7 +43,7 @@ static inline __attribute__((always_inline, unused)) mv_f64x2 mathri_sin_p29_f32
 #endif
 
 #if MATHRI_FMA
-static inline __attribute__((always_inline, unused)) mv_f64x4 mathri_sin_p29_f32_kernel_x4(mv_u32x4 p0, mv_f64x4 p1, mv_f64x4 p2, mv_mx4 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x4 mathri_sin_p29_f32_kernel_x4(mv_u32x4 p0, mv_f64x4 p1, mv_f64x4 p2, mv_mx4 act) {
   static const mv_f32x4 mv_f32x4_k[2] = {MV_K_f32x4(-0x1p-1f), MV_K_f32x4(-0x1.555556p-3f)};
   const mv_f32x4 *k_f32x4 = mv_f32x4_k;
   MATHRI_OPAQUE(k_f32x4);
@@ -64,7 +64,7 @@ static inline __attribute__((always_inline, unused)) mv_f64x4 mathri_sin_p29_f32
 #endif
 
 #if MATHRI_FMA
-static inline __attribute__((always_inline, unused)) mv_f64x8 mathri_sin_p29_f32_kernel_x8(mv_u32x8 p0, mv_f64x8 p1, mv_f64x8 p2, mv_mx8 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x8 mathri_sin_p29_f32_kernel_x8(mv_u32x8 p0, mv_f64x8 p1, mv_f64x8 p2, mv_mx8 act) {
   static const mv_f32x8 mv_f32x8_k[2] = {MV_K_f32x8(-0x1p-1f), MV_K_f32x8(-0x1.555556p-3f)};
   const mv_f32x8 *k_f32x8 = mv_f32x8_k;
   MATHRI_OPAQUE(k_f32x8);

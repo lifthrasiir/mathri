@@ -3,7 +3,7 @@
 #define MATHRI_INLINE_SIN_NFCR_KERNEL_X4_H
 #include "../internal.h"
 
-static inline __attribute__((always_inline, unused)) mv_f64x4 mathri_sin_nfcr_kernel_x4(mv_u32x4 p0, mv_f64x4 p1, mv_f64x4 p2, mv_mx4 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x4 mathri_sin_nfcr_kernel_x4(mv_u32x4 p0, mv_f64x4 p1, mv_f64x4 p2, mv_mx4 act) {
   static const mv_u64x4 mv_u64x4_k[2] = {MV_K_u64x4(0), MV_K_u64x4(UINT64_C(0x7ff8000000000000))};
   const mv_u64x4 *k_u64x4 = mv_u64x4_k;
   MATHRI_OPAQUE(k_u64x4);

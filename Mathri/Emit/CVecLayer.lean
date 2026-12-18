@@ -560,7 +560,7 @@ def layer (isa : Isa) : String := Id.run do
   let mut o := ""
   for e in es do
     for R in regs isa e do
-      o := o ++ s!"typedef {e.c} {rt e R} __attribute__((vector_size({R})));\n"
+      o := o ++ s!"typedef {e.c} {rt e R} MATHRI_VECTOR_SIZE({R});\n"
   for R in [8, 16, 32, 64] do
     if isa.minR ≤ R ∧ R ≤ isa.W then
       o := o ++ (if isa.x86 then x86Regs isa R else neonRegs isa R)

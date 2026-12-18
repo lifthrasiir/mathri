@@ -10,7 +10,7 @@
 #include "../inline/sin_cr_kernel_x8.h"
 #include "../inline/sin_nfcr_kernel_x8.h"
 
-static __attribute__((noinline, cold, unused)) double mathri_c64_cospi_accurate(uint64_t p0) {
+static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED double mathri_c64_cospi_accurate(uint64_t p0) {
   MATHRI_FP_EXCEPT
   const uint64_t v0 = p0 & UINT64_C(0x7fffffffffffffff);
   const uint64_t v1 = v0 & 0xffffffff;
@@ -474,7 +474,7 @@ static __attribute__((noinline, cold, unused)) double mathri_c64_cospi_accurate(
 }
 
 #if MATHRI_FMA
-static __attribute__((noinline, cold, unused)) double mathri_cospi_cr_slow(double p0) {
+static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED double mathri_cospi_cr_slow(double p0) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[4] = {0x1.1a62633145c07p-60, 0x1.921fb54442d18p-6, 0x1.8p52, 0x1p7};
   const double *k_f64 = k_f64_tab;
@@ -532,7 +532,7 @@ static __attribute__((noinline, cold, unused)) double mathri_cospi_cr_slow(doubl
 }
 #endif
 
-static __attribute__((noinline, cold, unused)) double mathri_cospi_cr_nf_slow(double p0) {
+static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED double mathri_cospi_cr_nf_slow(double p0) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[4] = {0x1.921fb54442d18p-6, 0x1.1a62633145c07p-60, 0x1.8p52, 0x1p7};
   const double *k_f64 = k_f64_tab;

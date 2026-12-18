@@ -3,7 +3,7 @@
 #define MATHRI_INLINE_COSF_NOFMA_X16_H
 #include "../internal.h"
 
-static inline __attribute__((always_inline, unused)) mv_f32x16 mathri_cosf_nofma_x16(mv_f32x16 p0, mv_mx16 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f32x16 mathri_cosf_nofma_x16(mv_f32x16 p0, mv_mx16 act) {
   static const mv_u32x16 mv_u32x16_k[7] = {MV_K_u32x16(0x7f800000), MV_K_u32x16(64), MV_K_u32x16(0xff), MV_K_u32x16(0x7fffff), MV_K_u32x16(0x800000), MV_K_u32x16(0x7fc00000), MV_K_u32x16(0x7fffffff)};
   const mv_u32x16 *k_u32x16 = mv_u32x16_k;
   MATHRI_OPAQUE(k_u32x16);

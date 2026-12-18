@@ -10,7 +10,7 @@
 #include "../inline/a64_ker_x8.h"
 
 #if MATHRI_FMA
-static inline __attribute__((always_inline, unused)) double mathri_atan_p27_poly(double p0) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_atan_p27_poly(double p0) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[10] = {0x1.af2f7f2f1f7c7p-11, -0x1.7c7dc0a0e4509p-8, 0x1.3a4e725438648p-6, -0x1.4c0b7ed2bbc5cp-5, 0x1.0741748b36f16p-4, -0x1.62c94e7531e37p-4, 0x1.c324454ec6ac6p-4, -0x1.244b3c9d34d81p-3, 0x1.99942a6f4f79fp-3, -0x1.55553f3baa503p-2};
   const double *k_f64 = k_f64_tab;
@@ -42,7 +42,7 @@ static inline __attribute__((always_inline, unused)) double mathri_atan_p27_poly
 #endif
 
 #if MATHRI_FMA
-static inline __attribute__((always_inline, unused)) double mathri_atan_p27_tail(double p0, double p1, double p2, double p3) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_atan_p27_tail(double p0, double p1, double p2, double p3) {
   MATHRI_FP_EXCEPT
   const double v0 = p2 + p1;
   const double v1 = p2 - v0 + p1;
@@ -56,7 +56,7 @@ static inline __attribute__((always_inline, unused)) double mathri_atan_p27_tail
 #endif
 
 #if MATHRI_FMA
-static inline __attribute__((always_inline, unused)) mv_f64x2 mathri_atan_p27_poly_x2(mv_f64x2 p0, mv_mx2 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x2 mathri_atan_p27_poly_x2(mv_f64x2 p0, mv_mx2 act) {
   static const mv_f64x2 mv_f64x2_k[10] = {MV_K_f64x2(0x1.af2f7f2f1f7c7p-11), MV_K_f64x2(-0x1.7c7dc0a0e4509p-8), MV_K_f64x2(0x1.3a4e725438648p-6), MV_K_f64x2(-0x1.4c0b7ed2bbc5cp-5), MV_K_f64x2(0x1.0741748b36f16p-4), MV_K_f64x2(-0x1.62c94e7531e37p-4), MV_K_f64x2(0x1.c324454ec6ac6p-4), MV_K_f64x2(-0x1.244b3c9d34d81p-3), MV_K_f64x2(0x1.99942a6f4f79fp-3), MV_K_f64x2(-0x1.55553f3baa503p-2)};
   const mv_f64x2 *k_f64x2 = mv_f64x2_k;
   MATHRI_OPAQUE(k_f64x2);
@@ -78,7 +78,7 @@ static inline __attribute__((always_inline, unused)) mv_f64x2 mathri_atan_p27_po
 #endif
 
 #if MATHRI_FMA
-static inline __attribute__((always_inline, unused)) mv_f64x2 mathri_atan_p27_tail_x2(mv_f64x2 p0, mv_f64x2 p1, mv_f64x2 p2, mv_f64x2 p3, mv_mx2 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x2 mathri_atan_p27_tail_x2(mv_f64x2 p0, mv_f64x2 p1, mv_f64x2 p2, mv_f64x2 p3, mv_mx2 act) {
   (void)act;
   const mv_f64x2 v0 = mv_add_f64x2(p2, p1);
   const mv_f64x2 v1 = mv_add_f64x2(mv_sub_f64x2(p2, v0), p1);
@@ -92,7 +92,7 @@ static inline __attribute__((always_inline, unused)) mv_f64x2 mathri_atan_p27_ta
 #endif
 
 #if MATHRI_FMA
-static inline __attribute__((always_inline, unused)) mv_f64x4 mathri_atan_p27_poly_x4(mv_f64x4 p0, mv_mx4 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x4 mathri_atan_p27_poly_x4(mv_f64x4 p0, mv_mx4 act) {
   static const mv_f64x4 mv_f64x4_k[10] = {MV_K_f64x4(0x1.af2f7f2f1f7c7p-11), MV_K_f64x4(-0x1.7c7dc0a0e4509p-8), MV_K_f64x4(0x1.3a4e725438648p-6), MV_K_f64x4(-0x1.4c0b7ed2bbc5cp-5), MV_K_f64x4(0x1.0741748b36f16p-4), MV_K_f64x4(-0x1.62c94e7531e37p-4), MV_K_f64x4(0x1.c324454ec6ac6p-4), MV_K_f64x4(-0x1.244b3c9d34d81p-3), MV_K_f64x4(0x1.99942a6f4f79fp-3), MV_K_f64x4(-0x1.55553f3baa503p-2)};
   const mv_f64x4 *k_f64x4 = mv_f64x4_k;
   MATHRI_OPAQUE(k_f64x4);
@@ -114,7 +114,7 @@ static inline __attribute__((always_inline, unused)) mv_f64x4 mathri_atan_p27_po
 #endif
 
 #if MATHRI_FMA
-static inline __attribute__((always_inline, unused)) mv_f64x4 mathri_atan_p27_tail_x4(mv_f64x4 p0, mv_f64x4 p1, mv_f64x4 p2, mv_f64x4 p3, mv_mx4 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x4 mathri_atan_p27_tail_x4(mv_f64x4 p0, mv_f64x4 p1, mv_f64x4 p2, mv_f64x4 p3, mv_mx4 act) {
   (void)act;
   const mv_f64x4 v0 = mv_add_f64x4(p2, p1);
   const mv_f64x4 v1 = mv_add_f64x4(mv_sub_f64x4(p2, v0), p1);
@@ -128,7 +128,7 @@ static inline __attribute__((always_inline, unused)) mv_f64x4 mathri_atan_p27_ta
 #endif
 
 #if MATHRI_FMA
-static inline __attribute__((always_inline, unused)) mv_f64x8 mathri_atan_p27_poly_x8(mv_f64x8 p0, mv_mx8 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x8 mathri_atan_p27_poly_x8(mv_f64x8 p0, mv_mx8 act) {
   static const mv_f64x8 mv_f64x8_k[10] = {MV_K_f64x8(0x1.af2f7f2f1f7c7p-11), MV_K_f64x8(-0x1.7c7dc0a0e4509p-8), MV_K_f64x8(0x1.3a4e725438648p-6), MV_K_f64x8(-0x1.4c0b7ed2bbc5cp-5), MV_K_f64x8(0x1.0741748b36f16p-4), MV_K_f64x8(-0x1.62c94e7531e37p-4), MV_K_f64x8(0x1.c324454ec6ac6p-4), MV_K_f64x8(-0x1.244b3c9d34d81p-3), MV_K_f64x8(0x1.99942a6f4f79fp-3), MV_K_f64x8(-0x1.55553f3baa503p-2)};
   const mv_f64x8 *k_f64x8 = mv_f64x8_k;
   MATHRI_OPAQUE(k_f64x8);
@@ -150,7 +150,7 @@ static inline __attribute__((always_inline, unused)) mv_f64x8 mathri_atan_p27_po
 #endif
 
 #if MATHRI_FMA
-static inline __attribute__((always_inline, unused)) mv_f64x8 mathri_atan_p27_tail_x8(mv_f64x8 p0, mv_f64x8 p1, mv_f64x8 p2, mv_f64x8 p3, mv_mx8 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x8 mathri_atan_p27_tail_x8(mv_f64x8 p0, mv_f64x8 p1, mv_f64x8 p2, mv_f64x8 p3, mv_mx8 act) {
   (void)act;
   const mv_f64x8 v0 = mv_add_f64x8(p2, p1);
   const mv_f64x8 v1 = mv_add_f64x8(mv_sub_f64x8(p2, v0), p1);

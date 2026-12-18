@@ -261,8 +261,8 @@ def dirCode (g o : String) (is64 two : Bool) (L : Option Nat) (c : Code) (int : 
   let pre := s!"MATHRI_RM_RETRY{fl}{n}("
   if !first.startsWith pre || !first.endsWith ")" then
     throw s!"{g}: the directed modes of a program without the plain guard: {first}"
-  -- the storage class may hold ", " itself (`static __attribute__((noinline, unused))`): the other
-  -- fields are read from the end
+  -- the storage class could hold ", " itself (an attribute list): the other fields are read from
+  -- the end
   let parts := ((first.drop pre.length).dropEnd 1).toString.splitOn ", "
   let k := if int then 3 else 2
   if parts.length < k + 1 then throw s!"{g}: an unexpected guard: {first}"
@@ -702,7 +702,7 @@ def ownPath (f : Fun) : String := match f.hint with
 /-- The attributes of a function or table with its own source file: external, but hidden from a
 shared library. -/
 def Mathri.Emit.Fun.externAttr (f : Fun) : String := match f.hint with
-  | some .cold => "MATHRI_HIDDEN __attribute__((noinline, cold)) "
+  | some .cold => "MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD "
   | _ => "MATHRI_HIDDEN "
 
 /-- Its definition, in its own file. -/

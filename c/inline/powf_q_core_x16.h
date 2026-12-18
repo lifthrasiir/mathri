@@ -4,7 +4,7 @@
 #include "../internal.h"
 
 #if MATHRI_FMA
-static inline __attribute__((always_inline, unused)) mv_f64x16 mathri_powf_q_log2_x16(mv_f32x16 p0, mv_u32x16 p1, mv_mx16 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x16 mathri_powf_q_log2_x16(mv_f32x16 p0, mv_u32x16 p1, mv_mx16 act) {
   static const mv_f64x16 mv_f64x16_k[6] = {MV_K_f64x16(0x1p10), MV_K_f64x16(-0x1.71556c8ba8a71p-2), MV_K_f64x16(0x1.ec71c53b1df98p-2), MV_K_f64x16(-0x1.71547652a8cc5p-1), MV_K_f64x16(0x1.71547652aef42p0), MV_K_f64x16(0x1p0)};
   const mv_f64x16 *k_f64x16 = mv_f64x16_k;
   MATHRI_OPAQUE(k_f64x16);
@@ -23,7 +23,7 @@ static inline __attribute__((always_inline, unused)) mv_f64x16 mathri_powf_q_log
 #endif
 
 #if MATHRI_FMA
-static inline __attribute__((always_inline, unused)) mv_u32x16 mathri_powf_q_core_x16(mv_u32x16 p0, mv_f64x16 p1, mv_mx16 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_u32x16 mathri_powf_q_core_x16(mv_u32x16 p0, mv_f64x16 p1, mv_mx16 act) {
   static const mv_f64x16 mv_f64x16_k[6] = {MV_K_f64x16(-0x1.2ep7), MV_K_f64x16(0x1p7), MV_K_f64x16(0x1.c6b0ae350b073p-5), MV_K_f64x16(0x1.ebfc1b10317efp-3), MV_K_f64x16(0x1.62e42fefa39efp-1), MV_K_f64x16(0x1.8p46)};
   const mv_f64x16 *k_f64x16 = mv_f64x16_k;
   MATHRI_OPAQUE(k_f64x16);

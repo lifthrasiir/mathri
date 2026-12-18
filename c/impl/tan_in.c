@@ -10,7 +10,7 @@
 #include "../inline/tan_in_kernel_x8.h"
 #include "../inline/tan_in_nf_kernel_x8.h"
 
-static __attribute__((noinline, cold, unused)) double mathri_c64_tan_in_accurate(uint64_t p0) {
+static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED double mathri_c64_tan_in_accurate(uint64_t p0) {
   MATHRI_FP_EXCEPT
   const uint64_t v0 = p0 & UINT64_C(0x7fffffffffffffff);
   if (v0 == UINT64_C(0x3eadfffffffffc7c)) {

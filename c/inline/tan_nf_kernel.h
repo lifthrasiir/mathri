@@ -4,7 +4,7 @@
 #include "../internal.h"
 
 struct mathri_sin_nf_pair_r { double r0; double r1; };
-static inline __attribute__((always_inline, unused)) struct mathri_sin_nf_pair_r mathri_sin_nf_pair(uint32_t p0, double p1, double p2) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_sin_nf_pair_r mathri_sin_nf_pair(uint32_t p0, double p1, double p2) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[5] = {-0x1.6c16c16c16c17p-10, 0x1.5555555555555p-5, -0x1.a01a01a01a01ap-13, 0x1.1111111111111p-7, -0x1.5555555555555p-3};
   const double *k_f64 = k_f64_tab;
@@ -32,7 +32,7 @@ static inline __attribute__((always_inline, unused)) struct mathri_sin_nf_pair_r
   return (struct mathri_sin_nf_pair_r){ v12, v14 };
 }
 
-static inline __attribute__((always_inline, unused)) double mathri_tan_nf_kernel(uint32_t p0, double p1, double p2) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_tan_nf_kernel(uint32_t p0, double p1, double p2) {
   MATHRI_FP_EXCEPT
   const struct mathri_sin_nf_pair_r v0 = mathri_sin_nf_pair(p0, p1, p2);
   const struct mathri_sin_nf_pair_r v1 = mathri_sin_nf_pair(p0 + 64, p1, p2);

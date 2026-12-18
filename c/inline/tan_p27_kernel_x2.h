@@ -5,7 +5,7 @@
 #include "../inline/sin_p26_kernel_x2.h"
 
 #if MATHRI_FMA
-static inline __attribute__((always_inline, unused)) mv_f64x2 mathri_tan_p27_kernel_x2(mv_u32x2 p0, mv_f64x2 p1, mv_f64x2 p2, mv_mx2 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x2 mathri_tan_p27_kernel_x2(mv_u32x2 p0, mv_f64x2 p1, mv_f64x2 p2, mv_mx2 act) {
   static const mv_u32x2 mv_u32x2_k[1] = {MV_K_u32x2(64)};
   const mv_u32x2 *k_u32x2 = mv_u32x2_k;
   MATHRI_OPAQUE(k_u32x2);

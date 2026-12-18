@@ -2,7 +2,7 @@
 #include "../internal.h"
 #include "../inline/powf_core.h"
 
-MATHRI_HIDDEN __attribute__((noinline, cold)) float mathri_powrf_nf_slow(float p0, float p1) {
+MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD float mathri_powrf_nf_slow(float p0, float p1) {
   MATHRI_FP_EXCEPT
   const uint32_t v0 = mathri_bits(p0);
   const uint32_t v1 = mathri_bits(p1);

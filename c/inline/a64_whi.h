@@ -4,7 +4,7 @@
 #include "../internal.h"
 
 struct mathri_a64_whi_r { double r0; double r1; };
-static inline __attribute__((always_inline, unused)) struct mathri_a64_whi_r mathri_a64_whi(double p0) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_a64_whi_r mathri_a64_whi(double p0) {
   MATHRI_FP_EXCEPT
   const double v0 = 0x1p0 - p0;
   const double v1 = 0x1p0 + p0;

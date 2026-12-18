@@ -3,7 +3,7 @@
 #define MATHRI_INLINE_TAN_IN_NF_KERNEL_X8_H
 #include "../internal.h"
 
-static inline __attribute__((always_inline, unused)) mv_f64x8 mathri_tan_in_nf_step_x8(mv_f64x8 p0, mv_f64x8 p1, mv_mx8 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x8 mathri_tan_in_nf_step_x8(mv_f64x8 p0, mv_f64x8 p1, mv_mx8 act) {
   static const mv_f64x8 mv_f64x8_k[1] = {MV_K_f64x8(0x1.cp-63)};
   const mv_f64x8 *k_f64x8 = mv_f64x8_k;
   MATHRI_OPAQUE(k_f64x8);
@@ -19,7 +19,7 @@ static inline __attribute__((always_inline, unused)) mv_f64x8 mathri_tan_in_nf_s
   return mv_seld_f64x8(v4, mv_ofbits_u64x8(mv_sub_u64x8(v3, mv_shr_u64x8(mv_xor_u64x8(v2, v3), 63))), mv_ofbits_u64x8(k_u64x8[1]));
 }
 
-static inline __attribute__((always_inline, unused)) mv_f64x8 mathri_tan_in_nf_kernel_x8(mv_u32x8 p0, mv_f64x8 p1, mv_f64x8 p2, mv_mx8 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x8 mathri_tan_in_nf_kernel_x8(mv_u32x8 p0, mv_f64x8 p1, mv_f64x8 p2, mv_mx8 act) {
   static const mv_f64x8 mv_f64x8_k[10] = {MV_K_f64x8(-0x1p-1), MV_K_f64x8(0x1p0), MV_K_f64x8(0x1.71de3a556c734p-19), MV_K_f64x8(-0x1.a01a01a01a01ap-13), MV_K_f64x8(0x1.1111111111111p-7), MV_K_f64x8(-0x1.5555555555555p-3), MV_K_f64x8(-0x1.5555555555555p-57), MV_K_f64x8(0x1.a01a01a01a01ap-16), MV_K_f64x8(-0x1.6c16c16c16c17p-10), MV_K_f64x8(0x1.5555555555555p-5)};
   const mv_f64x8 *k_f64x8 = mv_f64x8_k;
   MATHRI_OPAQUE(k_f64x8);

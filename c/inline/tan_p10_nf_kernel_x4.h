@@ -4,7 +4,7 @@
 #include "../internal.h"
 #include "../inline/sin_p9_nf_kernel_x4.h"
 
-static inline __attribute__((always_inline, unused)) mv_f64x4 mathri_tan_p10_nf_kernel_x4(mv_u32x4 p0, mv_f64x4 p1, mv_f64x4 p2, mv_mx4 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x4 mathri_tan_p10_nf_kernel_x4(mv_u32x4 p0, mv_f64x4 p1, mv_f64x4 p2, mv_mx4 act) {
   static const mv_u32x4 mv_u32x4_k[1] = {MV_K_u32x4(64)};
   const mv_u32x4 *k_u32x4 = mv_u32x4_k;
   MATHRI_OPAQUE(k_u32x4);

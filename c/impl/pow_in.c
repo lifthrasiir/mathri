@@ -5,7 +5,7 @@
 
 #if MATHRI_FMA
 struct mathri_pow_in_slow_r { double r0; double r1; };
-static __attribute__((noinline, cold, unused)) struct mathri_pow_in_slow_r mathri_pow_in_slow(double p0, double p1) {
+static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED struct mathri_pow_in_slow_r mathri_pow_in_slow(double p0, double p1) {
   MATHRI_FP_EXCEPT
   const uint64_t v0 = mathri_bits64(p0);
   const uint64_t v1 = mathri_bits64(p1);
@@ -166,7 +166,7 @@ static __attribute__((noinline, cold, unused)) struct mathri_pow_in_slow_r mathr
 #endif
 
 struct mathri_pow_in_nofma_slow_r { double r0; double r1; };
-static __attribute__((noinline, cold, unused)) struct mathri_pow_in_nofma_slow_r mathri_pow_in_nofma_slow(double p0, double p1) {
+static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED struct mathri_pow_in_nofma_slow_r mathri_pow_in_nofma_slow(double p0, double p1) {
   MATHRI_FP_EXCEPT
   const uint64_t v0 = mathri_bits64(p0);
   const uint64_t v1 = mathri_bits64(p1);

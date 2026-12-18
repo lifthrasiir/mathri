@@ -3,7 +3,7 @@
 #define MATHRI_INLINE_TAN_CR_KERNEL_X4_H
 #include "../internal.h"
 
-static inline __attribute__((always_inline, unused)) mv_f64x4 mathri_tan_cr_ziv_x4(mv_f64x4 p0, mv_f64x4 p1, mv_mx4 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x4 mathri_tan_cr_ziv_x4(mv_f64x4 p0, mv_f64x4 p1, mv_mx4 act) {
   static const mv_u64x4 mv_u64x4_k[2] = {MV_K_u64x4(0), MV_K_u64x4(UINT64_C(0x7ff8000000000000))};
   const mv_u64x4 *k_u64x4 = mv_u64x4_k;
   MATHRI_OPAQUE(k_u64x4);
@@ -19,7 +19,7 @@ static inline __attribute__((always_inline, unused)) mv_f64x4 mathri_tan_cr_ziv_
 }
 
 #if MATHRI_FMA
-static inline __attribute__((always_inline, unused)) mv_f64x4 mathri_tan_cr_kernel_x4(mv_u32x4 p0, mv_f64x4 p1, mv_f64x4 p2, mv_mx4 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x4 mathri_tan_cr_kernel_x4(mv_u32x4 p0, mv_f64x4 p1, mv_f64x4 p2, mv_mx4 act) {
   static const mv_f64x4 mv_f64x4_k[10] = {MV_K_f64x4(-0x1p-1), MV_K_f64x4(0x1p0), MV_K_f64x4(0x1.71de3a556c734p-19), MV_K_f64x4(-0x1.a01a01a01a01ap-13), MV_K_f64x4(0x1.1111111111111p-7), MV_K_f64x4(-0x1.5555555555555p-3), MV_K_f64x4(-0x1.5555555555555p-57), MV_K_f64x4(0x1.a01a01a01a01ap-16), MV_K_f64x4(-0x1.6c16c16c16c17p-10), MV_K_f64x4(0x1.5555555555555p-5)};
   const mv_f64x4 *k_f64x4 = mv_f64x4_k;
   MATHRI_OPAQUE(k_f64x4);

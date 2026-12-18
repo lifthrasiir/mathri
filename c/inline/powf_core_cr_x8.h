@@ -4,7 +4,7 @@
 #include "../internal.h"
 #include "../inline/powf_log2_x8.h"
 
-static inline __attribute__((always_inline, unused)) mv_u32x8 mathri_powf_core_cr_x8(mv_u32x8 p0, mv_f64x8 p1, mv_mx8 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_u32x8 mathri_powf_core_cr_x8(mv_u32x8 p0, mv_f64x8 p1, mv_mx8 act) {
   static const mv_f64x8 mv_f64x8_k[10] = {MV_K_f64x8(-0x1.2ep7), MV_K_f64x8(0x1p7), MV_K_f64x8(0x1.0000000001p0), MV_K_f64x8(0x1.fffffffffep-1), MV_K_f64x8(0x1.62e42fefa39efp-1), MV_K_f64x8(0x1.ebfbdff82c58fp-3), MV_K_f64x8(0x1.c6b08d704a0cp-5), MV_K_f64x8(0x1.3b2ab6fba4e77p-7), MV_K_f64x8(0x1.5d87fe78a6731p-10), MV_K_f64x8(0x1.8p46)};
   const mv_f64x8 *k_f64x8 = mv_f64x8_k;
   MATHRI_OPAQUE(k_f64x8);

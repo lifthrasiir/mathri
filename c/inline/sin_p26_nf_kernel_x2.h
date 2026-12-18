@@ -3,7 +3,7 @@
 #define MATHRI_INLINE_SIN_P26_NF_KERNEL_X2_H
 #include "../internal.h"
 
-static inline __attribute__((always_inline, unused)) mv_f64x2 mathri_sin_p26_nf_kernel_x2(mv_u32x2 p0, mv_f64x2 p1, mv_f64x2 p2, mv_mx2 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x2 mathri_sin_p26_nf_kernel_x2(mv_u32x2 p0, mv_f64x2 p1, mv_f64x2 p2, mv_mx2 act) {
   static const mv_f64x2 mv_f64x2_k[3] = {MV_K_f64x2(-0x1p-1), MV_K_f64x2(0x1p0), MV_K_f64x2(-0x1.5555555555555p-3)};
   const mv_f64x2 *k_f64x2 = mv_f64x2_k;
   MATHRI_OPAQUE(k_f64x2);

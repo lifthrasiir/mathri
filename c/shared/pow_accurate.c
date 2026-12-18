@@ -2,7 +2,7 @@
 #include "../internal.h"
 
 struct mathri_pow_strip_r { uint64_t r0; uint64_t r1; };
-static __attribute__((unused)) struct mathri_pow_strip_r mathri_pow_strip(uint64_t p0, uint64_t p1) {
+static MATHRI_UNUSED struct mathri_pow_strip_r mathri_pow_strip(uint64_t p0, uint64_t p1) {
   MATHRI_FP_EXCEPT
   uint64_t v23;
   if ((p0 & 0xffffffff) == 0) {
@@ -91,7 +91,7 @@ static __attribute__((unused)) struct mathri_pow_strip_r mathri_pow_strip(uint64
   return (struct mathri_pow_strip_r){ v10, v11 };
 }
 
-static __attribute__((unused)) uint64_t mathri_pow_mstep(uint64_t p0, uint64_t p1, uint64_t p2, uint64_t p3) {
+static MATHRI_UNUSED uint64_t mathri_pow_mstep(uint64_t p0, uint64_t p1, uint64_t p2, uint64_t p3) {
   MATHRI_FP_EXCEPT
   if (p3 < p1) {
     return p0 * p2;
@@ -100,7 +100,7 @@ static __attribute__((unused)) uint64_t mathri_pow_mstep(uint64_t p0, uint64_t p
   }
 }
 
-static __attribute__((unused)) uint64_t mathri_pow_isqrt_step(uint64_t p0, uint64_t p1, uint64_t p2) {
+static MATHRI_UNUSED uint64_t mathri_pow_isqrt_step(uint64_t p0, uint64_t p1, uint64_t p2) {
   MATHRI_FP_EXCEPT
   const uint64_t v0 = p0 + p2;
   if (p1 < v0 * v0) {
@@ -110,7 +110,7 @@ static __attribute__((unused)) uint64_t mathri_pow_isqrt_step(uint64_t p0, uint6
   }
 }
 
-static __attribute__((unused)) uint64_t mathri_pow_isqrt(uint64_t p0) {
+static MATHRI_UNUSED uint64_t mathri_pow_isqrt(uint64_t p0) {
   MATHRI_FP_EXCEPT
   const uint64_t v0 = mathri_pow_isqrt_step(0, p0, 0x4000000);
   const uint64_t v1 = mathri_pow_isqrt_step(v0, p0, 0x2000000);
@@ -142,7 +142,7 @@ static __attribute__((unused)) uint64_t mathri_pow_isqrt(uint64_t p0) {
   return v26;
 }
 
-static __attribute__((unused)) uint64_t mathri_pow_exact(const char *mathri_fn, uint64_t p0, double p1) {
+static MATHRI_UNUSED uint64_t mathri_pow_exact(const char *mathri_fn, uint64_t p0, double p1) {
   MATHRI_FP_EXCEPT
   const uint64_t v0 = mathri_bits64(p1);
   uint64_t v1;
@@ -458,7 +458,7 @@ static __attribute__((unused)) uint64_t mathri_pow_exact(const char *mathri_fn, 
   }
 }
 
-MATHRI_HIDDEN __attribute__((noinline, cold)) uint64_t mathri_pow_accurate(const char *mathri_fn, uint64_t p0, uint64_t p1, uint64_t p2, double p3) {
+MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD uint64_t mathri_pow_accurate(const char *mathri_fn, uint64_t p0, uint64_t p1, uint64_t p2, double p3) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[2] = {0x1p1023, 0x0.0000000000001p-1022};
   const double *k_f64 = k_f64_tab;

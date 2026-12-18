@@ -4,7 +4,7 @@
 #include "../internal.h"
 
 struct mathri_sin_nf_pair_x8_r { mv_f64x8 r0; mv_f64x8 r1; };
-static inline __attribute__((always_inline, unused)) struct mathri_sin_nf_pair_x8_r mathri_sin_nf_pair_x8(mv_u32x8 p0, mv_f64x8 p1, mv_f64x8 p2, mv_mx8 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_sin_nf_pair_x8_r mathri_sin_nf_pair_x8(mv_u32x8 p0, mv_f64x8 p1, mv_f64x8 p2, mv_mx8 act) {
   static const mv_f64x8 mv_f64x8_k[6] = {MV_K_f64x8(-0x1.6c16c16c16c17p-10), MV_K_f64x8(0x1.5555555555555p-5), MV_K_f64x8(-0x1p-1), MV_K_f64x8(-0x1.a01a01a01a01ap-13), MV_K_f64x8(0x1.1111111111111p-7), MV_K_f64x8(-0x1.5555555555555p-3)};
   const mv_f64x8 *k_f64x8 = mv_f64x8_k;
   MATHRI_OPAQUE(k_f64x8);
@@ -30,7 +30,7 @@ static inline __attribute__((always_inline, unused)) struct mathri_sin_nf_pair_x
   return (struct mathri_sin_nf_pair_x8_r){ v12, v14 };
 }
 
-static inline __attribute__((always_inline, unused)) mv_f64x8 mathri_tan_nf_kernel_x8(mv_u32x8 p0, mv_f64x8 p1, mv_f64x8 p2, mv_mx8 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x8 mathri_tan_nf_kernel_x8(mv_u32x8 p0, mv_f64x8 p1, mv_f64x8 p2, mv_mx8 act) {
   static const mv_u32x8 mv_u32x8_k[1] = {MV_K_u32x8(64)};
   const mv_u32x8 *k_u32x8 = mv_u32x8_k;
   MATHRI_OPAQUE(k_u32x8);

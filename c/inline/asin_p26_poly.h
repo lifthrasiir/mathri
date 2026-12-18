@@ -4,7 +4,7 @@
 #include "../internal.h"
 
 #if MATHRI_FMA
-static inline __attribute__((always_inline, unused)) double mathri_asin_p26_poly(double p0) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_asin_p26_poly(double p0) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[6] = {0x1.5c95f7df7facap-5, 0x1.54c9acde946c6p-7, 0x1.0eb39aed1959ap-5, 0x1.6b36d0b404ce9p-5, 0x1.33454bf4bd891p-4, 0x1.555521c408f9fp-3};
   const double *k_f64 = k_f64_tab;

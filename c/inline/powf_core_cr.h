@@ -4,7 +4,7 @@
 #include "../internal.h"
 #include "../inline/powf_log2.h"
 
-static inline __attribute__((always_inline, unused)) uint32_t mathri_powf_core_cr(uint32_t p0, double p1) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED uint32_t mathri_powf_core_cr(uint32_t p0, double p1) {
   MATHRI_FP_EXCEPT
   static const float k_f32_tab[1] = {0x0.000002p-126f};
   const float *k_f32 = k_f32_tab;

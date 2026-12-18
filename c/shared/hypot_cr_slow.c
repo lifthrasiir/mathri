@@ -2,7 +2,7 @@
 #include "../internal.h"
 
 #if MATHRI_FMA
-MATHRI_HIDDEN __attribute__((noinline, cold)) double mathri_hypot_cr_slow(double p0, double p1) {
+MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD double mathri_hypot_cr_slow(double p0, double p1) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[3] = {0x1p-600, 0x1p-101, 0x1p600};
   const double *k_f64 = k_f64_tab;

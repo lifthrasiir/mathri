@@ -4,7 +4,7 @@
 #include "../internal.h"
 
 struct mathri_a64_k2d_r { double r0; double r1; };
-static inline __attribute__((always_inline, unused)) struct mathri_a64_k2d_r mathri_a64_k2d(double p0, double p1, double p2) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_a64_k2d_r mathri_a64_k2d(double p0, double p1, double p2) {
   MATHRI_FP_EXCEPT
   const double v0 = mathri_double((mathri_bits64(p0) >> 27) << 27) * mathri_double((mathri_bits64(p2) >> 26) << 26);
   const double v1 = mathri_double((mathri_bits64(p0) >> 27) << 27) * (p2 - mathri_double((mathri_bits64(p2) >> 26) << 26)) + (p0 - mathri_double((mathri_bits64(p0) >> 27) << 27)) * p2;
@@ -15,7 +15,7 @@ static inline __attribute__((always_inline, unused)) struct mathri_a64_k2d_r mat
 }
 
 struct mathri_a64_k2h_r { double r0; double r1; };
-static inline __attribute__((always_inline, unused)) struct mathri_a64_k2h_r mathri_a64_k2h(double p0, double p1, double p2, double p3) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_a64_k2h_r mathri_a64_k2h(double p0, double p1, double p2, double p3) {
   MATHRI_FP_EXCEPT
   const double v0 = (p0 + p1) / p2;
   const double v1 = mathri_double((mathri_bits64(v0) >> 27) << 27) * mathri_double((mathri_bits64(p2) >> 26) << 26);
@@ -24,7 +24,7 @@ static inline __attribute__((always_inline, unused)) struct mathri_a64_k2h_r mat
 }
 
 struct mathri_a64_k2_r { double r0; double r1; };
-static inline __attribute__((always_inline, unused)) struct mathri_a64_k2_r mathri_a64_k2(double p0, double p1) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_a64_k2_r mathri_a64_k2(double p0, double p1) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[5] = {-0x1.5555555555555p-2, 0x1.999999999999ap-3, -0x1.2492492492492p-3, 0x1.c71c71c71c71cp-4, -0x1.745d1745d1746p-4};
   const double *k_f64 = k_f64_tab;

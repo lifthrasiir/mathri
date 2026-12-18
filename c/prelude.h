@@ -21,12 +21,42 @@
 /* The programs: static, called only by the public names, unless the tests ask for them. A program
    that another runs outside round-to-nearest (MATHRI_RM_ALT) is hidden instead: MATHRI_IMPL_ALT. */
 #if MATHRI_IMPLS
-#define MATHRI_IMPL __attribute__((noinline))
-#define MATHRI_IMPL_ALT __attribute__((noinline))
+#define MATHRI_IMPL MATHRI_NOINLINE
+#define MATHRI_IMPL_ALT MATHRI_NOINLINE
 #else
-#define MATHRI_IMPL static __attribute__((noinline, unused))
-#define MATHRI_IMPL_ALT MATHRI_HIDDEN __attribute__((noinline))
+#define MATHRI_IMPL static MATHRI_NOINLINE MATHRI_UNUSED
+#define MATHRI_IMPL_ALT MATHRI_HIDDEN MATHRI_NOINLINE
 #endif
+#if defined(__FAST_MATH__)
+#error "mathri: -ffast-math invalidates the proofs"
+#endif
+#if INT_MAX != 0x7fffffff
+#error "mathri: int must be 32 bits"
+#endif
+
+/* The compiler and the target. Every __asm__ statement, __builtin_ function, __attribute__ and
+   compiler-specific pragma of the C, here and in the generated files, is behind a macro of this
+   section: a port to another compiler or target replaces this section and nothing else (and
+   MATHRI_HIDDEN in tables.h; mathri.h, which stands alone, guards its own vector types). As
+   written: GCC or Clang, and inline asm on AArch64 and x86. */
+#ifndef __has_builtin
+#define __has_builtin(x) 0
+#endif
+
+/* The attributes, one macro each, written before the declarator (static MATHRI_NOINLINE MATHRI_COLD
+   T f(...)): MATHRI_ALWAYS_INLINE inlines a function wherever it is called, MATHRI_NOINLINE never,
+   MATHRI_COLD marks it rarely called (laid out apart, its calls predicted not taken),
+   MATHRI_UNUSED silences the warning on a static function no code of the file calls,
+   MATHRI_NORETURN marks a function that does not return, and MATHRI_VECTOR_SIZE(n) makes a typedef
+   of a scalar type a vector of n bytes (GNU C vector extensions). */
+#define MATHRI_ALWAYS_INLINE __attribute__((always_inline))
+#define MATHRI_NOINLINE __attribute__((noinline))
+#define MATHRI_COLD __attribute__((cold))
+#define MATHRI_UNUSED __attribute__((unused))
+#define MATHRI_NORETURN __attribute__((noreturn))
+#define MATHRI_VECTOR_SIZE(n) __attribute__((vector_size(n)))
+
+/* The pragmas. */
 /* A scalar program raises the exception flags of the operations on its path only (C's Annex F).
    clang's default, -ffp-exception-behavior=ignore, lets it run the operations of a branch not
    taken (a division whose divisor is zero there raises divide-by-zero); MATHRI_FP_EXCEPT, first in
@@ -37,23 +67,27 @@
 #else
 #define MATHRI_FP_EXCEPT
 #endif
-#if defined(__FAST_MATH__)
-#error "mathri: -ffast-math invalidates the proofs"
-#endif
-#if INT_MAX != 0x7fffffff
-#error "mathri: int must be 32 bits"
-#endif
 /* GCC ignores the pragma (and warns): there the documented flag -ffp-contract=off does it. */
 #if !defined(__GNUC__) || defined(__clang__)
 #pragma STDC FP_CONTRACT OFF
 #endif
-
-/* The compiler and the target. Every __asm__ statement and every __builtin_ function of the C, here
-   and in the generated files, is behind a macro of this section: a port to another compiler or
-   target replaces this section and nothing else. As written: GCC or Clang, and inline asm on
-   AArch64 and x86. */
-#ifndef __has_builtin
-#define __has_builtin(x) 0
+/* GCC warns (-Wpsabi) when a vector wider than the target's registers is passed by value. Only
+   static functions take such vectors (the public ones of a width exist only where the target has
+   its registers), so the calling convention is the compiler's own business. The pragma does not
+   silence the note that the ABI of such a vector changed in GCC 4.6 (an x86 SysV target): only
+   -Wno-psabi on the command line does. */
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC diagnostic ignored "-Wpsabi"
+#endif
+/* Before each loop over the lanes around a scalar call (the vector layer): unrolled, the loop keeps
+   its lanes in registers, so the function has no local array and no stack protector (which would
+   need __stack_chk_guard from outside; clang left a 16-lane loop rolled). */
+#if defined(__clang__)
+#define MV_UNROLL _Pragma("clang loop unroll(full)")
+#elif defined(__GNUC__) && __GNUC__ >= 8
+#define MV_UNROLL _Pragma("GCC unroll 16")
+#else
+#define MV_UNROLL
 #endif
 
 /* The builtins, by the name of the builtin (mathri_X for __builtin_X). */
@@ -144,20 +178,20 @@
 #define mathri_sqrt(a) __builtin_sqrt(a)
 #elif defined(__SSE2__) || defined(__x86_64__)
 #include <emmintrin.h>
-static inline __attribute__((always_inline)) float mathri_sqrtf(float a) {
+static inline MATHRI_ALWAYS_INLINE float mathri_sqrtf(float a) {
   return _mm_cvtss_f32(_mm_sqrt_ss(_mm_set_ss(a)));
 }
-static inline __attribute__((always_inline)) double mathri_sqrt(double a) {
+static inline MATHRI_ALWAYS_INLINE double mathri_sqrt(double a) {
   const __m128d v = _mm_set_sd(a);
   return _mm_cvtsd_f64(_mm_sqrt_sd(v, v));
 }
 #elif defined(__aarch64__)
-static inline __attribute__((always_inline)) float mathri_sqrtf(float a) {
+static inline MATHRI_ALWAYS_INLINE float mathri_sqrtf(float a) {
   float r;
   __asm__("fsqrt %s0, %s1" : "=w"(r) : "w"(a));
   return r;
 }
-static inline __attribute__((always_inline)) double mathri_sqrt(double a) {
+static inline MATHRI_ALWAYS_INLINE double mathri_sqrt(double a) {
   double r;
   __asm__("fsqrt %d0, %d1" : "=w"(r) : "w"(a));
   return r;
@@ -178,7 +212,7 @@ static inline __attribute__((always_inline)) double mathri_sqrt(double a) {
 #if MATHRI_RM_GUARD
 #if defined(__aarch64__)
 typedef uint64_t mathri_rm_t;
-static inline __attribute__((always_inline)) mathri_rm_t mathri_rm_get(void) {
+static inline MATHRI_ALWAYS_INLINE mathri_rm_t mathri_rm_get(void) {
   uint64_t c;
   MATHRI_FPCR_GET(c);
   return c;
@@ -211,8 +245,8 @@ static inline int mathri_rm_dir(mathri_rm_t c) {
 /* Reading MXCSR costs about 4.7 ns per call in throughput on Zen 5; one addition tells the mode
    instead: {1, -1} + {1.5*2^-24, -1.5*2^-24} is {1+u, -(1+u)} (u = 2^-23) in round-to-nearest
    only (RU {1+u, -1}, RD {1, -(1+u)}, RZ {1, -1}). It raises the inexact flag. */
-typedef float mathri_rm_v4f __attribute__((vector_size(16)));
-static inline __attribute__((always_inline)) int mathri_rm_not_rn(void) {
+typedef float mathri_rm_v4f MATHRI_VECTOR_SIZE(16);
+static inline MATHRI_ALWAYS_INLINE int mathri_rm_not_rn(void) {
   mathri_rm_v4f a = {1.0f, -1.0f, 0.0f, 0.0f}, b = {0x1.8p-24f, -0x1.8p-24f, 0.0f, 0.0f};
   uint64_t u;
   MATHRI_ADDPS(a, b);
@@ -221,7 +255,7 @@ static inline __attribute__((always_inline)) int mathri_rm_not_rn(void) {
 }
 #define MATHRI_RM_NOT_RN() mathri_rm_not_rn()
 typedef uint32_t mathri_rm_t;
-static inline __attribute__((always_inline)) mathri_rm_t mathri_rm_get(void) {
+static inline MATHRI_ALWAYS_INLINE mathri_rm_t mathri_rm_get(void) {
   uint32_t c;
   MATHRI_MXCSR_GET(c);
   return c;
@@ -285,43 +319,43 @@ static inline int mathri_rm_dir(mathri_rm_t c) { return (int)(c >> 13) & 3; }
   mathri_rm_restore(c); \
   return r;
 #define MATHRI_RM_RETRY(S, T, f) S T f(T x); \
-  static __attribute__((noinline, cold)) T f##__rn(T x) { \
+  static MATHRI_NOINLINE MATHRI_COLD T f##__rn(T x) { \
     MATHRI_RM_RUN(T, f(x), MATHRI_SPILL(x);) \
   }
 #define MATHRI_RM_RETRY2(S, T, f) S T f(T x, T y); \
-  static __attribute__((noinline, cold)) T f##__rn(T x, T y) { \
+  static MATHRI_NOINLINE MATHRI_COLD T f##__rn(T x, T y) { \
     MATHRI_RM_RUN(T, f(x, y), MATHRI_SPILL(x); MATHRI_SPILL(y);) \
   }
 #define MATHRI_RM_RETRYN(S, T, f) S T f(const char *mathri_fn, T x); \
-  static __attribute__((noinline, cold)) T f##__rn(const char *mathri_fn, T x) { \
+  static MATHRI_NOINLINE MATHRI_COLD T f##__rn(const char *mathri_fn, T x) { \
     MATHRI_RM_RUN(T, f(mathri_fn, x), MATHRI_SPILL(x);) \
   }
 #define MATHRI_RM_RETRYN2(S, T, f) S T f(const char *mathri_fn, T x, T y); \
-  static __attribute__((noinline, cold)) T f##__rn(const char *mathri_fn, T x, T y) { \
+  static MATHRI_NOINLINE MATHRI_COLD T f##__rn(const char *mathri_fn, T x, T y) { \
     MATHRI_RM_RUN(T, f(mathri_fn, x, y), MATHRI_SPILL(x); MATHRI_SPILL(y);) \
   }
 #define MATHRI_RM_RETRYI2(S, T, I, f) S T f(T x, I n); \
-  static __attribute__((noinline, cold)) T f##__rn(T x, I n) { \
+  static MATHRI_NOINLINE MATHRI_COLD T f##__rn(T x, I n) { \
     MATHRI_RM_RUN(T, f(x, n), MATHRI_SPILL(x); MATHRI_SPILL(n);) \
   }
 #define MATHRI_RM_RETRYNI2(S, T, I, f) S T f(const char *mathri_fn, T x, I n); \
-  static __attribute__((noinline, cold)) T f##__rn(const char *mathri_fn, T x, I n) { \
+  static MATHRI_NOINLINE MATHRI_COLD T f##__rn(const char *mathri_fn, T x, I n) { \
     MATHRI_RM_RUN(T, f(mathri_fn, x, n), MATHRI_SPILL(x); MATHRI_SPILL(n);) \
   }
 #define MATHRI_RM_RETRYR(S, R, T, f) S R f(T x); \
-  static __attribute__((noinline, cold)) R f##__rn(T x) { \
+  static MATHRI_NOINLINE MATHRI_COLD R f##__rn(T x) { \
     MATHRI_RM_RUN(R, f(x), MATHRI_SPILL(x);) \
   }
 #define MATHRI_RM_RETRYR2(S, R, T, f) S R f(T x, T y); \
-  static __attribute__((noinline, cold)) R f##__rn(T x, T y) { \
+  static MATHRI_NOINLINE MATHRI_COLD R f##__rn(T x, T y) { \
     MATHRI_RM_RUN(R, f(x, y), MATHRI_SPILL(x); MATHRI_SPILL(y);) \
   }
 #define MATHRI_RM_RETRYRI2(S, R, T, I, f) S R f(T x, I n); \
-  static __attribute__((noinline, cold)) R f##__rn(T x, I n) { \
+  static MATHRI_NOINLINE MATHRI_COLD R f##__rn(T x, I n) { \
     MATHRI_RM_RUN(R, f(x, n), MATHRI_SPILL(x); MATHRI_SPILL(n);) \
   }
 #define MATHRI_RM_RETRYRNI2(S, R, T, I, f) S R f(const char *mathri_fn, T x, I n); \
-  static __attribute__((noinline, cold)) R f##__rn(const char *mathri_fn, T x, I n) { \
+  static MATHRI_NOINLINE MATHRI_COLD R f##__rn(const char *mathri_fn, T x, I n) { \
     MATHRI_RM_RUN(R, f(mathri_fn, x, n), MATHRI_SPILL(x); MATHRI_SPILL(n);) \
   }
 #define MATHRI_RM_DIR_RUN(g, R, args, O, ...) \
@@ -355,30 +389,30 @@ static inline int mathri_rm_dir(mathri_rm_t c) { return (int)(c >> 13) & 3; }
     I m = (I)e.lo < 0; \
     return (T)(((I)e.hi & m) | ((I)e.lo & ~m));
 #define MATHRI_RM_DIR(S, T, f, g, R, O) S T f(T x); \
-  static __attribute__((noinline, cold)) T f##__rn(T x) { \
+  static MATHRI_NOINLINE MATHRI_COLD T f##__rn(T x) { \
     MATHRI_RM_DIR_RUN(g, R, (x), O, MATHRI_SPILL(x);) \
     MATHRI_RM_DIR_SEL(T, MATHRI_RM_DIR_NAN(T, x), MATHRI_RM_DIR_FIN(T, x)) \
   }
 #define MATHRI_RM_DIRV(S, T, I, f, g, R) S T f(T x); \
-  static __attribute__((noinline, cold)) T f##__rn(T x) { \
+  static MATHRI_NOINLINE MATHRI_COLD T f##__rn(T x) { \
     MATHRI_RM_DIR_RUNV(g, R, (x), MATHRI_SPILL(x);) \
     MATHRI_RM_DIR_SELV(T, I) \
   }
 #define MATHRI_RM_DIR2(S, T, f, g, R, O) S T f(T x, T y); \
-  static __attribute__((noinline, cold)) T f##__rn(T x, T y) { \
+  static MATHRI_NOINLINE MATHRI_COLD T f##__rn(T x, T y) { \
     MATHRI_RM_DIR_RUN(g, R, (x, y), O, \
                       MATHRI_SPILL(x); MATHRI_SPILL(y);) \
     MATHRI_RM_DIR_SEL(T, MATHRI_RM_DIR_NAN(T, x) || MATHRI_RM_DIR_NAN(T, y), \
                       MATHRI_RM_DIR_FIN(T, x) && MATHRI_RM_DIR_FIN(T, y)) \
   }
 #define MATHRI_RM_DIRV2(S, T, I, f, g, R) S T f(T x, T y); \
-  static __attribute__((noinline, cold)) T f##__rn(T x, T y) { \
+  static MATHRI_NOINLINE MATHRI_COLD T f##__rn(T x, T y) { \
     MATHRI_RM_DIR_RUNV(g, R, (x, y), \
                        MATHRI_SPILL(x); MATHRI_SPILL(y);) \
     MATHRI_RM_DIR_SELV(T, I) \
   }
 #define MATHRI_RM_DIRN2(S, T, f, g, R, O) S T f(const char *mathri_fn, T x, T y); \
-  static __attribute__((noinline, cold)) T f##__rn(const char *mathri_fn, T x, T y) { \
+  static MATHRI_NOINLINE MATHRI_COLD T f##__rn(const char *mathri_fn, T x, T y) { \
     (void)mathri_fn; \
     MATHRI_RM_DIR_RUN(g, R, (x, y), O, \
                       MATHRI_SPILL(x); MATHRI_SPILL(y);) \
@@ -386,33 +420,33 @@ static inline int mathri_rm_dir(mathri_rm_t c) { return (int)(c >> 13) & 3; }
                       MATHRI_RM_DIR_FIN(T, x) && MATHRI_RM_DIR_FIN(T, y)) \
   }
 #define MATHRI_RM_DIRVN2(S, T, I, f, g, R) S T f(const char *mathri_fn, T x, T y); \
-  static __attribute__((noinline, cold)) T f##__rn(const char *mathri_fn, T x, T y) { \
+  static MATHRI_NOINLINE MATHRI_COLD T f##__rn(const char *mathri_fn, T x, T y) { \
     (void)mathri_fn; \
     MATHRI_RM_DIR_RUNV(g, R, (x, y), \
                        MATHRI_SPILL(x); MATHRI_SPILL(y);) \
     MATHRI_RM_DIR_SELV(T, I) \
   }
 #define MATHRI_RM_DIRI2(S, T, I, f, g, R, O) S T f(T x, I n); \
-  static __attribute__((noinline, cold)) T f##__rn(T x, I n) { \
+  static MATHRI_NOINLINE MATHRI_COLD T f##__rn(T x, I n) { \
     MATHRI_RM_DIR_RUN(g, R, (x, n), O, \
                       MATHRI_SPILL(x); MATHRI_SPILL(n);) \
     MATHRI_RM_DIR_SEL(T, MATHRI_RM_DIR_NAN(T, x), MATHRI_RM_DIR_FIN(T, x)) \
   }
 #define MATHRI_RM_DIRVI2(S, T, I, M, f, g, R) S T f(T x, I n); \
-  static __attribute__((noinline, cold)) T f##__rn(T x, I n) { \
+  static MATHRI_NOINLINE MATHRI_COLD T f##__rn(T x, I n) { \
     MATHRI_RM_DIR_RUNV(g, R, (x, n), \
                        MATHRI_SPILL(x); MATHRI_SPILL(n);) \
     MATHRI_RM_DIR_SELV(T, M) \
   }
 #define MATHRI_RM_DIRNI2(S, T, I, f, g, R, O) S T f(const char *mathri_fn, T x, I n); \
-  static __attribute__((noinline, cold)) T f##__rn(const char *mathri_fn, T x, I n) { \
+  static MATHRI_NOINLINE MATHRI_COLD T f##__rn(const char *mathri_fn, T x, I n) { \
     (void)mathri_fn; \
     MATHRI_RM_DIR_RUN(g, R, (x, n), O, \
                       MATHRI_SPILL(x); MATHRI_SPILL(n);) \
     MATHRI_RM_DIR_SEL(T, MATHRI_RM_DIR_NAN(T, x), MATHRI_RM_DIR_FIN(T, x)) \
   }
 #define MATHRI_RM_DIRVNI2(S, T, I, M, f, g, R) S T f(const char *mathri_fn, T x, I n); \
-  static __attribute__((noinline, cold)) T f##__rn(const char *mathri_fn, T x, I n) { \
+  static MATHRI_NOINLINE MATHRI_COLD T f##__rn(const char *mathri_fn, T x, I n) { \
     (void)mathri_fn; \
     MATHRI_RM_DIR_RUNV(g, R, (x, n), \
                        MATHRI_SPILL(x); MATHRI_SPILL(n);) \
@@ -448,7 +482,7 @@ static inline int mathri_rm_dir(mathri_rm_t c) { return (int)(c >> 13) & 3; }
 /* Failure (IR `fail`): a program that cannot decide its result reports the public function that
    was called (fn) and its n arguments on stderr, and aborts. Only programs that can fail call it;
    it is defined once, in shared/fail.c. */
-MATHRI_HIDDEN __attribute__((noreturn, noinline, cold)) void mathri_fail(const char *fn, int n, ...);
+MATHRI_HIDDEN MATHRI_NORETURN MATHRI_NOINLINE MATHRI_COLD void mathri_fail(const char *fn, int n, ...);
 
 static inline uint32_t mathri_bits(float f) {
   union { float f; uint32_t u; } v;
@@ -482,7 +516,7 @@ static inline double mathri_double(uint64_t u) {
 
 /* The identity, opaque to the optimizer (IR `opq64`): keeps the compiler from packing independent
    scalar lines into vectors (SLP), whose lane moves cost latency. */
-static inline __attribute__((always_inline)) double mathri_opq64(double a) {
+static inline MATHRI_ALWAYS_INLINE double mathri_opq64(double a) {
 #ifdef MATHRI_OPAQUE_FP
   MATHRI_OPAQUE_FP(a);
 #endif
@@ -501,14 +535,14 @@ static inline __attribute__((always_inline)) double mathri_opq64(double a) {
    (MATHRI_OPAQUE_FP, MATHRI_KEEP_FP; elsewhere, volatile accesses). */
 #ifdef MATHRI_FP_REG
 #define MATHRI_FLAG(name, T, op) \
-  static inline __attribute__((always_inline, unused)) void name(T b) { \
+  static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED void name(T b) { \
     MATHRI_OPAQUE_FP(b); \
     const T v = op; \
     MATHRI_KEEP_FP(v); \
   }
 #else
 #define MATHRI_FLAG(name, T, op) \
-  static inline __attribute__((always_inline, unused)) void name(T a) { \
+  static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED void name(T a) { \
     volatile T v = a; \
     const T b = v; \
     v = op; \
@@ -524,22 +558,22 @@ MATHRI_FLAG(mathri_flag_overflow_d, double, b * b)
 MATHRI_FLAG(mathri_flag_underflow_d, double, b * 0x1.fffffffffffffp-1)
 MATHRI_FLAG(mathri_flag_inexact_f, float, b + 0x1p-100f)
 MATHRI_FLAG(mathri_flag_inexact_d, double, b + 0x1p-1000)
-static inline __attribute__((unused)) int mathri_rm_dir_nan_float(float a) {
+static inline MATHRI_UNUSED int mathri_rm_dir_nan_float(float a) {
   uint32_t u;
   mathri_memcpy(&u, &a, 4);
   return (u & 0x7fffffffu) > 0x7f800000u;
 }
-static inline __attribute__((unused)) int mathri_rm_dir_fin_float(float a) {
+static inline MATHRI_UNUSED int mathri_rm_dir_fin_float(float a) {
   uint32_t u;
   mathri_memcpy(&u, &a, 4);
   return (u & 0x7fffffffu) < 0x7f800000u;
 }
-static inline __attribute__((unused)) int mathri_rm_dir_nan_double(double a) {
+static inline MATHRI_UNUSED int mathri_rm_dir_nan_double(double a) {
   uint64_t u;
   mathri_memcpy(&u, &a, 8);
   return (u & UINT64_C(0x7fffffffffffffff)) > UINT64_C(0x7ff0000000000000);
 }
-static inline __attribute__((unused)) int mathri_rm_dir_fin_double(double a) {
+static inline MATHRI_UNUSED int mathri_rm_dir_fin_double(double a) {
   uint64_t u;
   mathri_memcpy(&u, &a, 8);
   return (u & UINT64_C(0x7fffffffffffffff)) < UINT64_C(0x7ff0000000000000);
@@ -555,7 +589,7 @@ static inline __attribute__((unused)) int mathri_rm_dir_fin_double(double a) {
    exponent is not tiny, an undeserved underflow Annex F allows, and never misses one tiny after
    rounding), inexact otherwise (the overflow and the underflow raise it too). None on an exact
    result. */
-static inline __attribute__((unused)) void mathri_rm_dir_flags_float(float y, float lo, float hi,
+static inline MATHRI_UNUSED void mathri_rm_dir_flags_float(float y, float lo, float hi,
                                                                       int nan, int fin, int o) {
   if (lo == hi) {
     if (fin && mathri_isinf(lo)) mathri_flag_divbyzero_f(0.0f);
@@ -566,7 +600,7 @@ static inline __attribute__((unused)) void mathri_rm_dir_flags_float(float y, fl
            mathri_isless(mathri_fabsf(hi), 0x1p-126f)) mathri_flag_underflow_f(0x1p-149f);
   else mathri_flag_inexact_f(1.0f);
 }
-static inline __attribute__((unused)) void mathri_rm_dir_flags_double(double y, double lo, double hi,
+static inline MATHRI_UNUSED void mathri_rm_dir_flags_double(double y, double lo, double hi,
                                                                        int nan, int fin, int o) {
   if (lo == hi) {
     if (fin && mathri_isinf(lo)) mathri_flag_divbyzero_d(0.0);

@@ -24,7 +24,7 @@
 #include "../inline/asin_p10_poly_x8.h"
 
 #if MATHRI_FMA
-static inline __attribute__((always_inline, unused)) double mathri_acos_p10_tail(double p0, double p1, double p2, double p3) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_acos_p10_tail(double p0, double p1, double p2, double p3) {
   MATHRI_FP_EXCEPT
   const double v0 = p2 + p1;
   const double v1 = p2 - v0 + p1;
@@ -38,7 +38,7 @@ static inline __attribute__((always_inline, unused)) double mathri_acos_p10_tail
 #endif
 
 #if MATHRI_FMA
-static inline __attribute__((always_inline, unused)) mv_f64x2 mathri_acos_p10_tail_x2(mv_f64x2 p0, mv_f64x2 p1, mv_f64x2 p2, mv_f64x2 p3, mv_mx2 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x2 mathri_acos_p10_tail_x2(mv_f64x2 p0, mv_f64x2 p1, mv_f64x2 p2, mv_f64x2 p3, mv_mx2 act) {
   (void)act;
   const mv_f64x2 v0 = mv_add_f64x2(p2, p1);
   const mv_f64x2 v1 = mv_add_f64x2(mv_sub_f64x2(p2, v0), p1);
@@ -52,7 +52,7 @@ static inline __attribute__((always_inline, unused)) mv_f64x2 mathri_acos_p10_ta
 #endif
 
 #if MATHRI_FMA
-static inline __attribute__((always_inline, unused)) mv_f64x4 mathri_acos_p10_tail_x4(mv_f64x4 p0, mv_f64x4 p1, mv_f64x4 p2, mv_f64x4 p3, mv_mx4 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x4 mathri_acos_p10_tail_x4(mv_f64x4 p0, mv_f64x4 p1, mv_f64x4 p2, mv_f64x4 p3, mv_mx4 act) {
   (void)act;
   const mv_f64x4 v0 = mv_add_f64x4(p2, p1);
   const mv_f64x4 v1 = mv_add_f64x4(mv_sub_f64x4(p2, v0), p1);
@@ -66,7 +66,7 @@ static inline __attribute__((always_inline, unused)) mv_f64x4 mathri_acos_p10_ta
 #endif
 
 #if MATHRI_FMA
-static inline __attribute__((always_inline, unused)) mv_f64x8 mathri_acos_p10_tail_x8(mv_f64x8 p0, mv_f64x8 p1, mv_f64x8 p2, mv_f64x8 p3, mv_mx8 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x8 mathri_acos_p10_tail_x8(mv_f64x8 p0, mv_f64x8 p1, mv_f64x8 p2, mv_f64x8 p3, mv_mx8 act) {
   (void)act;
   const mv_f64x8 v0 = mv_add_f64x8(p2, p1);
   const mv_f64x8 v1 = mv_add_f64x8(mv_sub_f64x8(p2, v0), p1);

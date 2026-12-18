@@ -9,7 +9,7 @@
 #include "../inline/sq_cr_tail_fma_x8.h"
 #include "../inline/sq_cr_tail_x8.h"
 
-static __attribute__((noinline, cold, unused)) double mathri_asin_accurate(uint64_t p0) {
+static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED double mathri_asin_accurate(uint64_t p0) {
   MATHRI_FP_EXCEPT
   const uint64_t v0 = p0 & UINT64_C(0x7fffffffffffffff);
   const uint64_t v1 = v0 >> 52;

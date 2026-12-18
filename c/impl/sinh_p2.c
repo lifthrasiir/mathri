@@ -2,7 +2,7 @@
 #include "../internal.h"
 
 #if MATHRI_FMA
-static __attribute__((noinline, cold, unused)) double mathri_sinh_p2_slow(double p0) {
+static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED double mathri_sinh_p2_slow(double p0) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[10] = {0x1.5555555555555p-3, 0x1.1111111111111p-7, 0x1.a01a01a01a01ap-13, 0x1.71de3a556c734p-19, 0x1.5555555555555p-5, 0x1.abc9e3b39803fp-68, 0x1.62e42fefa39efp-13, 0x1.8p52, 0x1.71547652b82fep12, 0x1p1000};
   const double *k_f64 = k_f64_tab;
@@ -116,7 +116,7 @@ static __attribute__((noinline, cold, unused)) double mathri_sinh_p2_slow(double
 }
 #endif
 
-static __attribute__((noinline, cold, unused)) double mathri_sinh_p2_nf_slow(double p0) {
+static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED double mathri_sinh_p2_nf_slow(double p0) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[10] = {0x1.5555555555555p-3, 0x1.1111111111111p-7, 0x1.a01a01a01a01ap-13, 0x1.71de3a556c734p-19, 0x1.5555555555555p-5, -0x1.718432a1b0e26p-47, 0x1.62e42ffp-13, 0x1.8p52, 0x1.71547652b82fep12, 0x1p1000};
   const double *k_f64 = k_f64_tab;

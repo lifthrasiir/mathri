@@ -9,7 +9,7 @@
 #include "../inline/powf_q_core_x16.h"
 #include "../inline/powf_core_x16.h"
 
-static __attribute__((noinline, cold, unused)) float mathri_powf_p0_slow(float p0, float p1) {
+static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED float mathri_powf_p0_slow(float p0, float p1) {
   MATHRI_FP_EXCEPT
   const uint32_t v0 = mathri_bits(p0);
   const uint32_t v1 = mathri_bits(p1);

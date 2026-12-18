@@ -13,7 +13,7 @@
 #include "../inline/a64_k2_x4.h"
 #include "../inline/a64_k2_x8.h"
 
-static __attribute__((noinline, cold, unused)) double mathri_atan2_in_accurate(uint64_t p0, uint64_t p1, uint64_t p2) {
+static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED double mathri_atan2_in_accurate(uint64_t p0, uint64_t p1, uint64_t p2) {
   MATHRI_FP_EXCEPT
   const uint64_t v0 = (p2 & UINT64_C(0x7fffffffffffffff)) >> 52;
   const uint64_t v1 = (p2 & UINT64_C(0xfffffffffffff)) + UINT64_C(0x10000000000000);

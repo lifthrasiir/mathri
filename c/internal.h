@@ -10,15 +10,6 @@
 #error "mathri: the library needs GNU C vector extensions (GCC or Clang)"
 #endif
 
-/* GCC warns (-Wpsabi) when a vector wider than the target's registers is passed by value. Only
-   static functions here take such vectors (the public ones of a width exist only where the target
-   has its registers), so the calling convention is the compiler's own business. The pragma does
-   not silence the note that the ABI of such a vector changed in GCC 4.6 (an x86 SysV target):
-   only -Wno-psabi on the command line does. */
-#if defined(__GNUC__) && !defined(__clang__)
-#pragma GCC diagnostic ignored "-Wpsabi"
-#endif
-
 /* The ISA shim: FMA by x86 or NEON intrinsics, for compilers without clang's vector builtins (GCC)
    or with MATHRI_VEC_NO_BUILTINS; AVX2 gathers (below). Only the functions of MATHRI_FMA targets
    call the FMA. MATHRI_VEC_FALLBACK leaves only per-lane code. */
@@ -36,32 +27,22 @@
 #if MATHRI_HAS_REDUCE_OR && !defined(MATHRI_VEC_NO_BUILTINS) && !defined(MATHRI_VEC_FALLBACK)
 #define MATHRI_BUILTIN_REDUCE 1
 #endif
-#define MV_INLINE static inline __attribute__((unused, always_inline))
-
-/* Before each loop over the lanes around a scalar call: unrolled, the loop keeps its lanes in
-   registers, so the function has no local array and no stack protector (which would need
-   __stack_chk_guard from outside; clang left a 16-lane loop rolled). */
-#if defined(__clang__)
-#define MV_UNROLL _Pragma("clang loop unroll(full)")
-#elif defined(__GNUC__) && __GNUC__ >= 8
-#define MV_UNROLL _Pragma("GCC unroll 16")
-#else
-#define MV_UNROLL
-#endif
-typedef float mathri_f32x2 __attribute__((vector_size(8)));
-typedef uint32_t mathri_u32x2 __attribute__((vector_size(8)));
-typedef uint64_t mathri_u64x2 __attribute__((vector_size(16)));
-typedef int32_t mathri_m32x2 __attribute__((vector_size(8)));
-typedef uint32_t mathri_u32x4 __attribute__((vector_size(16)));
-typedef uint64_t mathri_u64x4 __attribute__((vector_size(32)));
-typedef int32_t mathri_m32x4 __attribute__((vector_size(16)));
-typedef uint32_t mathri_u32x8 __attribute__((vector_size(32)));
-typedef uint64_t mathri_u64x8 __attribute__((vector_size(64)));
-typedef int32_t mathri_m32x8 __attribute__((vector_size(32)));
-typedef double mathri_f64x16 __attribute__((vector_size(128)));
-typedef uint32_t mathri_u32x16 __attribute__((vector_size(64)));
-typedef uint64_t mathri_u64x16 __attribute__((vector_size(128)));
-typedef int32_t mathri_m32x16 __attribute__((vector_size(64)));
+#define MV_INLINE static inline MATHRI_UNUSED MATHRI_ALWAYS_INLINE
+/* MV_UNROLL, before each loop over the lanes around a scalar call: c/prelude.h. */
+typedef float mathri_f32x2 MATHRI_VECTOR_SIZE(8);
+typedef uint32_t mathri_u32x2 MATHRI_VECTOR_SIZE(8);
+typedef uint64_t mathri_u64x2 MATHRI_VECTOR_SIZE(16);
+typedef int32_t mathri_m32x2 MATHRI_VECTOR_SIZE(8);
+typedef uint32_t mathri_u32x4 MATHRI_VECTOR_SIZE(16);
+typedef uint64_t mathri_u64x4 MATHRI_VECTOR_SIZE(32);
+typedef int32_t mathri_m32x4 MATHRI_VECTOR_SIZE(16);
+typedef uint32_t mathri_u32x8 MATHRI_VECTOR_SIZE(32);
+typedef uint64_t mathri_u64x8 MATHRI_VECTOR_SIZE(64);
+typedef int32_t mathri_m32x8 MATHRI_VECTOR_SIZE(32);
+typedef double mathri_f64x16 MATHRI_VECTOR_SIZE(128);
+typedef uint32_t mathri_u32x16 MATHRI_VECTOR_SIZE(64);
+typedef uint64_t mathri_u64x16 MATHRI_VECTOR_SIZE(128);
+typedef int32_t mathri_m32x16 MATHRI_VECTOR_SIZE(64);
 
 #ifndef MATHRI_GATHER_MIN
 #if defined(__GNUC__) && !defined(__clang__) && !defined(__AVX512F__)
@@ -83,18 +64,18 @@ typedef int32_t mathri_m32x16 __attribute__((vector_size(64)));
 #endif
 #endif
 #if defined(MATHRI_LAYER_AVX512)
-typedef float mr_f32_16 __attribute__((vector_size(16)));
-typedef float mr_f32_32 __attribute__((vector_size(32)));
-typedef float mr_f32_64 __attribute__((vector_size(64)));
-typedef double mr_f64_16 __attribute__((vector_size(16)));
-typedef double mr_f64_32 __attribute__((vector_size(32)));
-typedef double mr_f64_64 __attribute__((vector_size(64)));
-typedef uint32_t mr_u32_16 __attribute__((vector_size(16)));
-typedef uint32_t mr_u32_32 __attribute__((vector_size(32)));
-typedef uint32_t mr_u32_64 __attribute__((vector_size(64)));
-typedef uint64_t mr_u64_16 __attribute__((vector_size(16)));
-typedef uint64_t mr_u64_32 __attribute__((vector_size(32)));
-typedef uint64_t mr_u64_64 __attribute__((vector_size(64)));
+typedef float mr_f32_16 MATHRI_VECTOR_SIZE(16);
+typedef float mr_f32_32 MATHRI_VECTOR_SIZE(32);
+typedef float mr_f32_64 MATHRI_VECTOR_SIZE(64);
+typedef double mr_f64_16 MATHRI_VECTOR_SIZE(16);
+typedef double mr_f64_32 MATHRI_VECTOR_SIZE(32);
+typedef double mr_f64_64 MATHRI_VECTOR_SIZE(64);
+typedef uint32_t mr_u32_16 MATHRI_VECTOR_SIZE(16);
+typedef uint32_t mr_u32_32 MATHRI_VECTOR_SIZE(32);
+typedef uint32_t mr_u32_64 MATHRI_VECTOR_SIZE(64);
+typedef uint64_t mr_u64_16 MATHRI_VECTOR_SIZE(16);
+typedef uint64_t mr_u64_32 MATHRI_VECTOR_SIZE(32);
+typedef uint64_t mr_u64_64 MATHRI_VECTOR_SIZE(64);
 MV_INLINE mr_f32_16 mr_add_f32_16(mr_f32_16 a, mr_f32_16 b) { return (mr_f32_16)_mm_add_ps((__m128)(a), (__m128)(b)); }
 MV_INLINE mr_f32_16 mr_sub_f32_16(mr_f32_16 a, mr_f32_16 b) { return (mr_f32_16)_mm_sub_ps((__m128)(a), (__m128)(b)); }
 MV_INLINE mr_f32_16 mr_mul_f32_16(mr_f32_16 a, mr_f32_16 b) { return (mr_f32_16)_mm_mul_ps((__m128)(a), (__m128)(b)); }
@@ -753,14 +734,14 @@ MV_INLINE mathri_f64x16 mv_out_f64x16(mv_f64x16 a) { mathri_f64x16 r; mathri_mem
 MV_INLINE mv_u64x16 mv_in_i64x16(mathri_i64x16 a) { mv_u64x16 r; mathri_memset(&r, 0, sizeof r); mathri_memcpy(&r, &a, sizeof a); return r; }
 
 #elif defined(MATHRI_LAYER_AVX2)
-typedef float mr_f32_16 __attribute__((vector_size(16)));
-typedef float mr_f32_32 __attribute__((vector_size(32)));
-typedef double mr_f64_16 __attribute__((vector_size(16)));
-typedef double mr_f64_32 __attribute__((vector_size(32)));
-typedef uint32_t mr_u32_16 __attribute__((vector_size(16)));
-typedef uint32_t mr_u32_32 __attribute__((vector_size(32)));
-typedef uint64_t mr_u64_16 __attribute__((vector_size(16)));
-typedef uint64_t mr_u64_32 __attribute__((vector_size(32)));
+typedef float mr_f32_16 MATHRI_VECTOR_SIZE(16);
+typedef float mr_f32_32 MATHRI_VECTOR_SIZE(32);
+typedef double mr_f64_16 MATHRI_VECTOR_SIZE(16);
+typedef double mr_f64_32 MATHRI_VECTOR_SIZE(32);
+typedef uint32_t mr_u32_16 MATHRI_VECTOR_SIZE(16);
+typedef uint32_t mr_u32_32 MATHRI_VECTOR_SIZE(32);
+typedef uint64_t mr_u64_16 MATHRI_VECTOR_SIZE(16);
+typedef uint64_t mr_u64_32 MATHRI_VECTOR_SIZE(32);
 MV_INLINE mr_f32_16 mr_add_f32_16(mr_f32_16 a, mr_f32_16 b) { return (mr_f32_16)_mm_add_ps((__m128)(a), (__m128)(b)); }
 MV_INLINE mr_f32_16 mr_sub_f32_16(mr_f32_16 a, mr_f32_16 b) { return (mr_f32_16)_mm_sub_ps((__m128)(a), (__m128)(b)); }
 MV_INLINE mr_f32_16 mr_mul_f32_16(mr_f32_16 a, mr_f32_16 b) { return (mr_f32_16)_mm_mul_ps((__m128)(a), (__m128)(b)); }
@@ -1412,12 +1393,12 @@ MV_INLINE mathri_f64x16 mv_out_f64x16(mv_f64x16 a) { mathri_f64x16 r; mathri_mem
 MV_INLINE mv_u64x16 mv_in_i64x16(mathri_i64x16 a) { mv_u64x16 r; mathri_memset(&r, 0, sizeof r); mathri_memcpy(&r, &a, sizeof a); return r; }
 
 #elif defined(MATHRI_LAYER_NEON)
-typedef float mr_f32_8 __attribute__((vector_size(8)));
-typedef float mr_f32_16 __attribute__((vector_size(16)));
-typedef double mr_f64_16 __attribute__((vector_size(16)));
-typedef uint32_t mr_u32_8 __attribute__((vector_size(8)));
-typedef uint32_t mr_u32_16 __attribute__((vector_size(16)));
-typedef uint64_t mr_u64_16 __attribute__((vector_size(16)));
+typedef float mr_f32_8 MATHRI_VECTOR_SIZE(8);
+typedef float mr_f32_16 MATHRI_VECTOR_SIZE(16);
+typedef double mr_f64_16 MATHRI_VECTOR_SIZE(16);
+typedef uint32_t mr_u32_8 MATHRI_VECTOR_SIZE(8);
+typedef uint32_t mr_u32_16 MATHRI_VECTOR_SIZE(16);
+typedef uint64_t mr_u64_16 MATHRI_VECTOR_SIZE(16);
 MV_INLINE mr_f32_8 mr_add_f32_8(mr_f32_8 a, mr_f32_8 b) { return (mr_f32_8)vadd_f32((float32x2_t)(a), (float32x2_t)(b)); }
 MV_INLINE mr_f32_8 mr_sub_f32_8(mr_f32_8 a, mr_f32_8 b) { return (mr_f32_8)vsub_f32((float32x2_t)(a), (float32x2_t)(b)); }
 MV_INLINE mr_f32_8 mr_mul_f32_8(mr_f32_8 a, mr_f32_8 b) { return (mr_f32_8)vmul_f32((float32x2_t)(a), (float32x2_t)(b)); }
@@ -2173,19 +2154,19 @@ MV_INLINE mathri_f64x16 mv_fma_f64x16(mathri_f64x16 a, mathri_f64x16 b, mathri_f
 #define MATHRI_X86_GATHER 1
 #endif
 #ifdef MATHRI_X86_GATHER
-static inline __attribute__((unused, always_inline)) mathri_u64x2 mathri_hwgather_u64x2(const uint64_t *tb, mathri_u32x2 i, uint32_t m) {
+static inline MATHRI_UNUSED MATHRI_ALWAYS_INLINE mathri_u64x2 mathri_hwgather_u64x2(const uint64_t *tb, mathri_u32x2 i, uint32_t m) {
   return (mathri_u64x2)_mm_i32gather_epi64((const long long *)tb, (__m128i)mathri_shufflevector(i & m, i & m, 0, 1, 0, 1), 8);
 }
-static inline __attribute__((unused, always_inline)) mathri_u32x4 mathri_hwgather_u32x4(const uint32_t *tb, mathri_u32x4 i, uint32_t m) {
+static inline MATHRI_UNUSED MATHRI_ALWAYS_INLINE mathri_u32x4 mathri_hwgather_u32x4(const uint32_t *tb, mathri_u32x4 i, uint32_t m) {
   return (mathri_u32x4)_mm_i32gather_epi32((const int *)tb, (__m128i)(i & m), 4);
 }
-static inline __attribute__((unused, always_inline)) mathri_u64x4 mathri_hwgather_u64x4(const uint64_t *tb, mathri_u32x4 i, uint32_t m) {
+static inline MATHRI_UNUSED MATHRI_ALWAYS_INLINE mathri_u64x4 mathri_hwgather_u64x4(const uint64_t *tb, mathri_u32x4 i, uint32_t m) {
   return (mathri_u64x4)_mm256_i32gather_epi64((const long long *)tb, (__m128i)(i & m), 8);
 }
-static inline __attribute__((unused, always_inline)) mathri_u32x8 mathri_hwgather_u32x8(const uint32_t *tb, mathri_u32x8 i, uint32_t m) {
+static inline MATHRI_UNUSED MATHRI_ALWAYS_INLINE mathri_u32x8 mathri_hwgather_u32x8(const uint32_t *tb, mathri_u32x8 i, uint32_t m) {
   return (mathri_u32x8)_mm256_i32gather_epi32((const int *)tb, (__m256i)(i & m), 4);
 }
-static inline __attribute__((unused, always_inline)) mathri_u64x8 mathri_hwgather_u64x8(const uint64_t *tb, mathri_u32x8 i, uint32_t m) {
+static inline MATHRI_UNUSED MATHRI_ALWAYS_INLINE mathri_u64x8 mathri_hwgather_u64x8(const uint64_t *tb, mathri_u32x8 i, uint32_t m) {
 #if defined(__AVX512F__)
   return (mathri_u64x8)_mm512_i32gather_epi64((__m256i)(i & m), (const void *)tb, 8);
 #else
@@ -2201,7 +2182,7 @@ static inline __attribute__((unused, always_inline)) mathri_u64x8 mathri_hwgathe
 #endif
 #endif
 }
-static inline __attribute__((unused, always_inline)) mathri_u32x16 mathri_hwgather_u32x16(const uint32_t *tb, mathri_u32x16 i, uint32_t m) {
+static inline MATHRI_UNUSED MATHRI_ALWAYS_INLINE mathri_u32x16 mathri_hwgather_u32x16(const uint32_t *tb, mathri_u32x16 i, uint32_t m) {
 #if defined(__AVX512F__)
   return (mathri_u32x16)_mm512_i32gather_epi32((__m512i)(i & m), (const void *)tb, 4);
 #else
@@ -2217,7 +2198,7 @@ static inline __attribute__((unused, always_inline)) mathri_u32x16 mathri_hwgath
 #endif
 #endif
 }
-static inline __attribute__((unused, always_inline)) mathri_u64x16 mathri_hwgather_u64x16(const uint64_t *tb, mathri_u32x16 i, uint32_t m) {
+static inline MATHRI_UNUSED MATHRI_ALWAYS_INLINE mathri_u64x16 mathri_hwgather_u64x16(const uint64_t *tb, mathri_u32x16 i, uint32_t m) {
 #if defined(__AVX512F__) && 1024 <= 512
   return mathri_shufflevector(
       mathri_hwgather_u64x8(tb, mathri_shufflevector(i, i, 0, 1, 2, 3, 4, 5, 6, 7), m),
@@ -2231,53 +2212,53 @@ static inline __attribute__((unused, always_inline)) mathri_u64x16 mathri_hwgath
 }
 #endif
 
-static inline __attribute__((unused, always_inline)) mathri_u32x2 mv_gather_u32x2(const uint32_t *tb, mathri_u32x2 i, uint32_t m) {
+static inline MATHRI_UNUSED MATHRI_ALWAYS_INLINE mathri_u32x2 mv_gather_u32x2(const uint32_t *tb, mathri_u32x2 i, uint32_t m) {
   return (mathri_u32x2){tb[i[0] & m], tb[i[1] & m]};
 }
 
-static inline __attribute__((unused, always_inline)) mathri_u64x2 mv_gather_u64x2(const uint64_t *tb, mathri_u32x2 i, uint32_t m) {
+static inline MATHRI_UNUSED MATHRI_ALWAYS_INLINE mathri_u64x2 mv_gather_u64x2(const uint64_t *tb, mathri_u32x2 i, uint32_t m) {
 #if defined(MATHRI_X86_GATHER)
   if (MATHRI_GATHER_MIN > 0 && 2 >= MATHRI_GATHER_MIN) return mathri_hwgather_u64x2(tb, i, m);
 #endif
   return (mathri_u64x2){tb[i[0] & m], tb[i[1] & m]};
 }
 
-static inline __attribute__((unused, always_inline)) mathri_u32x4 mv_gather_u32x4(const uint32_t *tb, mathri_u32x4 i, uint32_t m) {
+static inline MATHRI_UNUSED MATHRI_ALWAYS_INLINE mathri_u32x4 mv_gather_u32x4(const uint32_t *tb, mathri_u32x4 i, uint32_t m) {
 #if defined(MATHRI_X86_GATHER)
   if (MATHRI_GATHER_MIN > 0 && 4 >= MATHRI_GATHER_MIN) return mathri_hwgather_u32x4(tb, i, m);
 #endif
   return (mathri_u32x4){tb[i[0] & m], tb[i[1] & m], tb[i[2] & m], tb[i[3] & m]};
 }
 
-static inline __attribute__((unused, always_inline)) mathri_u64x4 mv_gather_u64x4(const uint64_t *tb, mathri_u32x4 i, uint32_t m) {
+static inline MATHRI_UNUSED MATHRI_ALWAYS_INLINE mathri_u64x4 mv_gather_u64x4(const uint64_t *tb, mathri_u32x4 i, uint32_t m) {
 #if defined(MATHRI_X86_GATHER)
   if (MATHRI_GATHER_MIN > 0 && 4 >= MATHRI_GATHER_MIN) return mathri_hwgather_u64x4(tb, i, m);
 #endif
   return (mathri_u64x4){tb[i[0] & m], tb[i[1] & m], tb[i[2] & m], tb[i[3] & m]};
 }
 
-static inline __attribute__((unused, always_inline)) mathri_u32x8 mv_gather_u32x8(const uint32_t *tb, mathri_u32x8 i, uint32_t m) {
+static inline MATHRI_UNUSED MATHRI_ALWAYS_INLINE mathri_u32x8 mv_gather_u32x8(const uint32_t *tb, mathri_u32x8 i, uint32_t m) {
 #if defined(MATHRI_X86_GATHER)
   if (MATHRI_GATHER_MIN > 0 && 8 >= MATHRI_GATHER_MIN) return mathri_hwgather_u32x8(tb, i, m);
 #endif
   return (mathri_u32x8){tb[i[0] & m], tb[i[1] & m], tb[i[2] & m], tb[i[3] & m], tb[i[4] & m], tb[i[5] & m], tb[i[6] & m], tb[i[7] & m]};
 }
 
-static inline __attribute__((unused, always_inline)) mathri_u64x8 mv_gather_u64x8(const uint64_t *tb, mathri_u32x8 i, uint32_t m) {
+static inline MATHRI_UNUSED MATHRI_ALWAYS_INLINE mathri_u64x8 mv_gather_u64x8(const uint64_t *tb, mathri_u32x8 i, uint32_t m) {
 #if defined(MATHRI_X86_GATHER)
   if (MATHRI_GATHER_MIN > 0 && 8 >= MATHRI_GATHER_MIN) return mathri_hwgather_u64x8(tb, i, m);
 #endif
   return (mathri_u64x8){tb[i[0] & m], tb[i[1] & m], tb[i[2] & m], tb[i[3] & m], tb[i[4] & m], tb[i[5] & m], tb[i[6] & m], tb[i[7] & m]};
 }
 
-static inline __attribute__((unused, always_inline)) mathri_u32x16 mv_gather_u32x16(const uint32_t *tb, mathri_u32x16 i, uint32_t m) {
+static inline MATHRI_UNUSED MATHRI_ALWAYS_INLINE mathri_u32x16 mv_gather_u32x16(const uint32_t *tb, mathri_u32x16 i, uint32_t m) {
 #if defined(MATHRI_X86_GATHER)
   if (MATHRI_GATHER_MIN > 0 && 16 >= MATHRI_GATHER_MIN) return mathri_hwgather_u32x16(tb, i, m);
 #endif
   return (mathri_u32x16){tb[i[0] & m], tb[i[1] & m], tb[i[2] & m], tb[i[3] & m], tb[i[4] & m], tb[i[5] & m], tb[i[6] & m], tb[i[7] & m], tb[i[8] & m], tb[i[9] & m], tb[i[10] & m], tb[i[11] & m], tb[i[12] & m], tb[i[13] & m], tb[i[14] & m], tb[i[15] & m]};
 }
 
-static inline __attribute__((unused, always_inline)) mathri_u64x16 mv_gather_u64x16(const uint64_t *tb, mathri_u32x16 i, uint32_t m) {
+static inline MATHRI_UNUSED MATHRI_ALWAYS_INLINE mathri_u64x16 mv_gather_u64x16(const uint64_t *tb, mathri_u32x16 i, uint32_t m) {
 #if defined(MATHRI_X86_GATHER)
   if (MATHRI_GATHER_MIN > 0 && 16 >= MATHRI_GATHER_MIN) return mathri_hwgather_u64x16(tb, i, m);
 #endif
@@ -2894,31 +2875,31 @@ MATHRI_HIDDEN extern const uint64_t mathri_tab_eca2c45c[128];
 MATHRI_HIDDEN extern const uint64_t mathri_tab_8e6e4252[128];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_bc730f0e[16];
 MATHRI_HIDDEN extern const uint64_t mathri_tab_6f3dc945[16];
-MATHRI_HIDDEN __attribute__((noinline, cold)) float mathri_powf_q_slow(float p0, float p1);
-MATHRI_HIDDEN __attribute__((noinline, cold)) float mathri_powf_pn_slow(float p0, float p1);
-MATHRI_HIDDEN __attribute__((noinline, cold)) float mathri_powf_nf_slow(float p0, float p1);
+MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD float mathri_powf_q_slow(float p0, float p1);
+MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD float mathri_powf_pn_slow(float p0, float p1);
+MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD float mathri_powf_nf_slow(float p0, float p1);
 MATHRI_HIDDEN extern const uint32_t mathri_tab_86c3f86e[256];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_644cb775[2048];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_e19cba68[256];
-MATHRI_HIDDEN __attribute__((noinline, cold)) uint32_t mathri_powf_accurate(uint64_t p0, uint64_t p1);
-MATHRI_HIDDEN __attribute__((noinline, cold)) float mathri_pownf_q_slow(float p0, uint64_t p1);
-MATHRI_HIDDEN __attribute__((noinline, cold)) float mathri_pownf_pn_slow(float p0, uint64_t p1);
-MATHRI_HIDDEN __attribute__((noinline, cold)) float mathri_pownf_nf_slow(float p0, uint64_t p1);
-MATHRI_HIDDEN __attribute__((noinline, cold)) float mathri_powrf_q_slow(float p0, float p1);
-MATHRI_HIDDEN __attribute__((noinline, cold)) float mathri_powrf_pn_slow(float p0, float p1);
-MATHRI_HIDDEN __attribute__((noinline, cold)) float mathri_powrf_nf_slow(float p0, float p1);
+MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD uint32_t mathri_powf_accurate(uint64_t p0, uint64_t p1);
+MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD float mathri_pownf_q_slow(float p0, uint64_t p1);
+MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD float mathri_pownf_pn_slow(float p0, uint64_t p1);
+MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD float mathri_pownf_nf_slow(float p0, uint64_t p1);
+MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD float mathri_powrf_q_slow(float p0, float p1);
+MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD float mathri_powrf_pn_slow(float p0, float p1);
+MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD float mathri_powrf_nf_slow(float p0, float p1);
 MATHRI_HIDDEN extern const uint64_t mathri_tab_ba8db947[1024];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_e80d928a[64];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_c6483001[1024];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_100eef30[64];
-MATHRI_HIDDEN __attribute__((noinline, cold)) double mathri_c64_accurate(uint64_t p0);
-MATHRI_HIDDEN __attribute__((noinline, cold)) double mathri_c64_cos_accurate(uint64_t p0);
+MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD double mathri_c64_accurate(uint64_t p0);
+MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD double mathri_c64_cos_accurate(uint64_t p0);
 struct mathri_c64_tan_div8_r { uint64_t r0; uint64_t r1; uint64_t r2; uint64_t r3; uint64_t r4; uint64_t r5; uint64_t r6; uint64_t r7; uint64_t r8; uint64_t r9; uint64_t r10; };
 MATHRI_HIDDEN struct mathri_c64_tan_div8_r mathri_c64_tan_div8(uint64_t p0, uint64_t p1, uint64_t p2, uint64_t p3, uint64_t p4, uint64_t p5, uint64_t p6, uint64_t p7, uint64_t p8, uint64_t p9, uint64_t p10, uint64_t p11, uint64_t p12, uint64_t p13, uint64_t p14, uint64_t p15, uint64_t p16);
-MATHRI_HIDDEN __attribute__((noinline, cold)) double mathri_c64_tan_accurate(uint64_t p0);
+MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD double mathri_c64_tan_accurate(uint64_t p0);
 MATHRI_HIDDEN extern const uint64_t mathri_tab_deef1162[4];
 MATHRI_HIDDEN extern const uint16_t mathri_tab_2aceea74[64];
-MATHRI_HIDDEN __attribute__((noinline, cold)) double mathri_c64_pix_tiny(uint64_t p0);
+MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD double mathri_c64_pix_tiny(uint64_t p0);
 MATHRI_HIDDEN extern const uint64_t mathri_tab_500f41cc[4];
 MATHRI_HIDDEN extern const uint64_t mathri_tab_f01ca0eb[4];
 MATHRI_HIDDEN extern const uint64_t mathri_tab_4d80deb4[4];
@@ -2927,7 +2908,7 @@ MATHRI_HIDDEN extern const uint64_t mathri_tab_0ede6b24[64];
 MATHRI_HIDDEN extern const uint64_t mathri_tab_70f67dfb[64];
 MATHRI_HIDDEN extern const uint64_t mathri_tab_c5a0945a[64];
 MATHRI_HIDDEN extern const uint64_t mathri_tab_136eb026[512];
-MATHRI_HIDDEN __attribute__((noinline, cold)) double mathri_exp2_p0_nofma_slow(double p0);
+MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD double mathri_exp2_p0_nofma_slow(double p0);
 MATHRI_HIDDEN extern const uint64_t mathri_tab_6ee2e22e[128];
 MATHRI_HIDDEN extern const uint64_t mathri_tab_a742cbc7[128];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_36ccd820[512];
@@ -2940,10 +2921,10 @@ MATHRI_HIDDEN extern const uint64_t mathri_tab_faf7357b[128];
 MATHRI_HIDDEN extern const uint64_t mathri_tab_f13cdc1e[128];
 MATHRI_HIDDEN extern const uint64_t mathri_tab_ac3950aa[128];
 MATHRI_HIDDEN extern const uint64_t mathri_tab_8bb565f3[128];
-MATHRI_HIDDEN __attribute__((noinline, cold)) double mathri_hypot_den(uint64_t p0, uint64_t p1);
-MATHRI_HIDDEN __attribute__((noinline, cold)) double mathri_hypot_hard(double p0, double p1, double p2, double p3);
-MATHRI_HIDDEN __attribute__((noinline, cold)) double mathri_hypot_cr_slow(double p0, double p1);
-MATHRI_HIDDEN __attribute__((noinline, cold)) double mathri_hypot_cr_nf_slow(double p0, double p1);
+MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD double mathri_hypot_den(uint64_t p0, uint64_t p1);
+MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD double mathri_hypot_hard(double p0, double p1, double p2, double p3);
+MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD double mathri_hypot_cr_slow(double p0, double p1);
+MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD double mathri_hypot_cr_nf_slow(double p0, double p1);
 MATHRI_HIDDEN extern const uint64_t mathri_tab_0a2e7fef[512];
 MATHRI_HIDDEN extern const uint64_t mathri_tab_d1c37e52[256];
 MATHRI_HIDDEN extern const uint64_t mathri_tab_a89de12e[256];
@@ -2955,17 +2936,17 @@ MATHRI_HIDDEN struct mathri_arc_sqrt_r mathri_arc_sqrt(uint64_t p0, uint64_t p1,
 MATHRI_HIDDEN extern const uint32_t mathri_tab_16af029d[2048];
 struct mathri_asinh_sqrt_r { uint64_t r0; uint64_t r1; uint64_t r2; uint64_t r3; uint64_t r4; uint64_t r5; };
 MATHRI_HIDDEN struct mathri_asinh_sqrt_r mathri_asinh_sqrt(uint64_t p0, uint64_t p1, uint64_t p2, uint64_t p3, uint64_t p4, uint64_t p5, uint64_t p6, uint64_t p7, uint64_t p8, uint64_t p9, uint64_t p10, uint64_t p11);
-MATHRI_HIDDEN __attribute__((noinline, cold)) double mathri_pow_exp2_p12(double p0);
-MATHRI_HIDDEN __attribute__((noinline, cold)) double mathri_pow_p0_nofma_slow(double p0, double p1);
+MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD double mathri_pow_exp2_p12(double p0);
+MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD double mathri_pow_p0_nofma_slow(double p0, double p1);
 MATHRI_HIDDEN extern const uint64_t mathri_tab_b5bdaddf[64];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_77290d50[512];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_f47ec330[512];
 MATHRI_HIDDEN extern const uint8_t mathri_tab_1fd78d49[32];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_0fb30255[2048];
 MATHRI_HIDDEN uint64_t mathri_pow_accurate_word(uint64_t p0, uint64_t p1, uint64_t p2);
-MATHRI_HIDDEN __attribute__((noinline, cold)) uint64_t mathri_pow_accurate(const char *mathri_fn, uint64_t p0, uint64_t p1, uint64_t p2, double p3);
-MATHRI_HIDDEN __attribute__((noinline, cold)) double mathri_pown_p0_nofma_slow(double p0, uint64_t p1);
-MATHRI_HIDDEN __attribute__((noinline, cold)) double mathri_powr_p0_nofma_slow(double p0, double p1);
+MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD uint64_t mathri_pow_accurate(const char *mathri_fn, uint64_t p0, uint64_t p1, uint64_t p2, double p3);
+MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD double mathri_pown_p0_nofma_slow(double p0, uint64_t p1);
+MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD double mathri_powr_p0_nofma_slow(double p0, double p1);
 MATHRI_HIDDEN extern const uint32_t mathri_tab_8e8f91e0[16];
 MATHRI_HIDDEN extern const uint64_t mathri_tab_1bd7cefd[16];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_6627ac1a[1024];
@@ -2997,8 +2978,8 @@ MATHRI_HIDDEN extern const uint32_t mathri_tab_933c1259[512];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_0d8d4bfe[512];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_4c57ba71[1024];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_7b8b6bd8[1024];
-MATHRI_HIDDEN __attribute__((noinline, cold)) uint32_t mathri_powf_in_accurate(uint64_t p0, uint64_t p1);
-MATHRI_HIDDEN __attribute__((noinline, cold)) uint64_t mathri_pow_accurate_in_word(uint64_t p0, uint64_t p1, uint64_t p2);
+MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD uint32_t mathri_powf_in_accurate(uint64_t p0, uint64_t p1);
+MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD uint64_t mathri_pow_accurate_in_word(uint64_t p0, uint64_t p1, uint64_t p2);
 MATHRI_HIDDEN extern const uint32_t mathri_tab_33fea64c[32];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_a8507846[32];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_6242b776[32];
@@ -3011,7 +2992,7 @@ MATHRI_HIDDEN extern const uint32_t mathri_tab_708b7b8d[128];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_9348c999[128];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_6b03e053[128];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_0b93a2dc[128];
-MATHRI_HIDDEN __attribute__((noinline, cold)) double mathri_c64_pix_in_tiny(uint64_t p0);
+MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD double mathri_c64_pix_in_tiny(uint64_t p0);
 MATHRI_HIDDEN extern const uint64_t mathri_tab_9cd5451a[8];
 MATHRI_HIDDEN extern const uint64_t mathri_tab_3bf9febe[8];
 MATHRI_HIDDEN extern const uint64_t mathri_tab_ae5b4cba[128];

@@ -3,7 +3,7 @@
 #define MATHRI_INLINE_SINF_NOFMA_X4_H
 #include "../internal.h"
 
-static inline __attribute__((always_inline, unused)) mv_f32x4 mathri_sinf_nofma_x4(mv_f32x4 p0, mv_mx4 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f32x4 mathri_sinf_nofma_x4(mv_f32x4 p0, mv_mx4 act) {
   static const mv_u32x4 mv_u32x4_k[6] = {MV_K_u32x4(0x7f800000), MV_K_u32x4(0xff), MV_K_u32x4(0x7fffff), MV_K_u32x4(0x800000), MV_K_u32x4(0x7fc00000), MV_K_u32x4(0x7fffffff)};
   const mv_u32x4 *k_u32x4 = mv_u32x4_k;
   MATHRI_OPAQUE(k_u32x4);

@@ -2,7 +2,7 @@
 #include "../internal.h"
 #include "../inline/pown_core_nofma.h"
 
-MATHRI_HIDDEN __attribute__((noinline, cold)) double mathri_pown_p0_nofma_slow(double p0, uint64_t p1) {
+MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD double mathri_pown_p0_nofma_slow(double p0, uint64_t p1) {
   MATHRI_FP_EXCEPT
   const uint64_t v0 = mathri_bits64(p0);
   const uint64_t v1 = v0 & UINT64_C(0x7fffffffffffffff);

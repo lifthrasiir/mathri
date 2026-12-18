@@ -10,7 +10,7 @@
 #include "../inline/sin_in_kernel_x8.h"
 #include "../inline/sin_in_nf_kernel_x8.h"
 
-static __attribute__((noinline, cold, unused)) double mathri_c64_sinpi_in_accurate(uint64_t p0) {
+static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED double mathri_c64_sinpi_in_accurate(uint64_t p0) {
   MATHRI_FP_EXCEPT
   const uint64_t v0 = p0 & UINT64_C(0x7fffffffffffffff);
   const uint64_t v1 = p0 >> 63;
@@ -474,7 +474,7 @@ static __attribute__((noinline, cold, unused)) double mathri_c64_sinpi_in_accura
 
 #if MATHRI_FMA
 struct mathri_sinpi_in_slow_r { double r0; double r1; };
-static __attribute__((noinline, cold, unused)) struct mathri_sinpi_in_slow_r mathri_sinpi_in_slow(double p0) {
+static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED struct mathri_sinpi_in_slow_r mathri_sinpi_in_slow(double p0) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[4] = {0x1.1a62633145c07p-60, 0x1.921fb54442d18p-6, 0x1.8p52, 0x1p7};
   const double *k_f64 = k_f64_tab;
@@ -543,7 +543,7 @@ static __attribute__((noinline, cold, unused)) struct mathri_sinpi_in_slow_r mat
 #endif
 
 struct mathri_sinpi_in_nf_slow_r { double r0; double r1; };
-static __attribute__((noinline, cold, unused)) struct mathri_sinpi_in_nf_slow_r mathri_sinpi_in_nf_slow(double p0) {
+static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED struct mathri_sinpi_in_nf_slow_r mathri_sinpi_in_nf_slow(double p0) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[4] = {0x1.921fb54442d18p-6, 0x1.1a62633145c07p-60, 0x1.8p52, 0x1p7};
   const double *k_f64 = k_f64_tab;

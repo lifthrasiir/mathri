@@ -3,7 +3,7 @@
 #include "../inline/powf_q_core.h"
 
 #if MATHRI_FMA
-MATHRI_HIDDEN __attribute__((noinline, cold)) float mathri_powrf_pn_slow(float p0, float p1) {
+MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD float mathri_powrf_pn_slow(float p0, float p1) {
   MATHRI_FP_EXCEPT
   uint32_t v0;
   if (mathri_bits(p0) - 1 < (mathri_bits(p1) & 0x7fffffff) - 1) {

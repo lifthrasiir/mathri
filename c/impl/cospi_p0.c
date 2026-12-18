@@ -10,7 +10,7 @@
 #include "../inline/sin_nf_kernel_x8.h"
 
 #if MATHRI_FMA
-static __attribute__((noinline, cold, unused)) double mathri_cospi_p0_slow(double p0) {
+static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED double mathri_cospi_p0_slow(double p0) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[4] = {0x1.1a62633145c07p-60, 0x1.921fb54442d18p-6, 0x1.8p52, 0x1p7};
   const double *k_f64 = k_f64_tab;
@@ -61,7 +61,7 @@ static __attribute__((noinline, cold, unused)) double mathri_cospi_p0_slow(doubl
 }
 #endif
 
-static __attribute__((noinline, cold, unused)) double mathri_cospi_p0_nf_slow(double p0) {
+static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED double mathri_cospi_p0_nf_slow(double p0) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[4] = {0x1.921fb54442d18p-6, 0x1.1a62633145c07p-60, 0x1.8p52, 0x1p7};
   const double *k_f64 = k_f64_tab;

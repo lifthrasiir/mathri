@@ -587,15 +587,6 @@ def prelude : String := Id.run do
 #error \"mathri: the library needs GNU C vector extensions (GCC or Clang)\"
 #endif
 
-/* GCC warns (-Wpsabi) when a vector wider than the target's registers is passed by value. Only
-   static functions here take such vectors (the public ones of a width exist only where the target
-   has its registers), so the calling convention is the compiler's own business. The pragma does
-   not silence the note that the ABI of such a vector changed in GCC 4.6 (an x86 SysV target):
-   only -Wno-psabi on the command line does. */
-#if defined(__GNUC__) && !defined(__clang__)
-#pragma GCC diagnostic ignored \"-Wpsabi\"
-#endif
-
 /* The ISA shim: FMA by x86 or NEON intrinsics, for compilers without clang's vector builtins (GCC)
    or with MATHRI_VEC_NO_BUILTINS; AVX2 gathers (below). Only the functions of MATHRI_FMA targets
    call the FMA. MATHRI_VEC_FALLBACK leaves only per-lane code. */
@@ -613,18 +604,8 @@ def prelude : String := Id.run do
 #if MATHRI_HAS_REDUCE_OR && !defined(MATHRI_VEC_NO_BUILTINS) && !defined(MATHRI_VEC_FALLBACK)
 #define MATHRI_BUILTIN_REDUCE 1
 #endif
-#define MV_INLINE static inline __attribute__((unused, always_inline))
-
-/* Before each loop over the lanes around a scalar call: unrolled, the loop keeps its lanes in
-   registers, so the function has no local array and no stack protector (which would need
-   __stack_chk_guard from outside; clang left a 16-lane loop rolled). */
-#if defined(__clang__)
-#define MV_UNROLL _Pragma(\"clang loop unroll(full)\")
-#elif defined(__GNUC__) && __GNUC__ >= 8
-#define MV_UNROLL _Pragma(\"GCC unroll 16\")
-#else
-#define MV_UNROLL
-#endif
+#define MV_INLINE static inline MATHRI_UNUSED MATHRI_ALWAYS_INLINE
+/* MV_UNROLL, before each loop over the lanes around a scalar call: c/prelude.h. */
 "
   let Ls := [2, 4, 8, 16]
   for L in Ls do
@@ -632,7 +613,7 @@ def prelude : String := Id.run do
         ("u64", "uint64_t", 8), ("m32", "int32_t", 4), ("i64", "int64_t", 8)] do
       -- the public types are `mathri.h`'s (`headerTypes`)
       if !(e == "f32" && lanes32.contains L || e == "f64" && lanes64.contains L || e == "i64") then
-        out := out ++ s!"typedef {c} mathri_{e}x{L} __attribute__((vector_size({w * L})));\n"
+        out := out ++ s!"typedef {c} mathri_{e}x{L} MATHRI_VECTOR_SIZE({w * L});\n"
   -- the gather policy (all layers): see the reference layer's table reads below
   out := out ++ "
 #ifndef MATHRI_GATHER_MIN
@@ -754,7 +735,7 @@ MV_INLINE {t} mv_fma_{e}x{L}({t} a, {t} b, {t} c) \{
         | some (c, e) => s!"#if {c}\n  return {e};\n#else\n{halves}#endif\n"
         | none => if L ≥ 4 then halves else ""
       if body ≠ "" then
-        out := out ++ s!"static inline __attribute__((unused, always_inline)) {t} mathri_hwgather_u{w}x{L}(const {ct} *tb, mathri_u32x{L} i, uint32_t m) \{\n{body}}\n"
+        out := out ++ s!"static inline MATHRI_UNUSED MATHRI_ALWAYS_INLINE {t} mathri_hwgather_u{w}x{L}(const {ct} *tb, mathri_u32x{L} i, uint32_t m) \{\n{body}}\n"
   out := out ++ "#endif\n"
   -- the table reads of the generated code: `mv_gather_uWxL(t, i, m)` is lane k of `t[i[k] & m]`
   for L in Ls do
@@ -767,7 +748,7 @@ MV_INLINE {t} mv_fma_{e}x{L}({t} a, {t} b, {t} c) \{
 #endif
 "
       out := out ++ s!"
-static inline __attribute__((unused, always_inline)) {t} mv_gather_u{w}x{L}(const {ct} *tb, mathri_u32x{L} i, uint32_t m) \{
+static inline MATHRI_UNUSED MATHRI_ALWAYS_INLINE {t} mv_gather_u{w}x{L}(const {ct} *tb, mathri_u32x{L} i, uint32_t m) \{
 {hw}  return ({t})\{{lit}};
 }
 "

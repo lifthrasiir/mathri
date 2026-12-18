@@ -2,7 +2,7 @@
 #include "../internal.h"
 
 #if MATHRI_FMA
-static __attribute__((noinline, cold, unused)) float mathri_tanhf_p6_slow(float p0) {
+static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED float mathri_tanhf_p6_slow(float p0) {
   MATHRI_FP_EXCEPT
   static const float k_f32_tab[1] = {0x0.000002p-126f};
   const float *k_f32 = k_f32_tab;
@@ -89,7 +89,7 @@ static __attribute__((noinline, cold, unused)) float mathri_tanhf_p6_slow(float 
 }
 #endif
 
-static __attribute__((noinline, cold, unused)) float mathri_tanhf_p6_nf_slow(float p0) {
+static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED float mathri_tanhf_p6_nf_slow(float p0) {
   MATHRI_FP_EXCEPT
   static const float k_f32_tab[1] = {0x0.000002p-126f};
   const float *k_f32 = k_f32_tab;

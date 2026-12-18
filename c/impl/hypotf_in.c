@@ -2,7 +2,7 @@
 #include "../internal.h"
 
 struct mathri_hypotf_in_ker_r { float r0; float r1; };
-static inline __attribute__((always_inline, unused)) struct mathri_hypotf_in_ker_r mathri_hypotf_in_ker(double p0, double p1) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_hypotf_in_ker_r mathri_hypotf_in_ker(double p0, double p1) {
   MATHRI_FP_EXCEPT
   const double v0 = p0 * p0;
   const double v1 = p1 * p1;
@@ -23,7 +23,7 @@ static inline __attribute__((always_inline, unused)) struct mathri_hypotf_in_ker
 }
 
 struct mathri_hypotf_in_ker_x4_r { mv_f32x4 r0; mv_f32x4 r1; };
-static inline __attribute__((always_inline, unused)) struct mathri_hypotf_in_ker_x4_r mathri_hypotf_in_ker_x4(mv_f64x4 p0, mv_f64x4 p1, mv_mx4 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_hypotf_in_ker_x4_r mathri_hypotf_in_ker_x4(mv_f64x4 p0, mv_f64x4 p1, mv_mx4 act) {
   static const mv_u32x4 mv_u32x4_k[2] = {MV_K_u32x4(0x7f800000), MV_K_u32x4(1)};
   const mv_u32x4 *k_u32x4 = mv_u32x4_k;
   MATHRI_OPAQUE(k_u32x4);
@@ -56,7 +56,7 @@ static inline __attribute__((always_inline, unused)) struct mathri_hypotf_in_ker
 }
 
 struct mathri_hypotf_in_ker_x8_r { mv_f32x8 r0; mv_f32x8 r1; };
-static inline __attribute__((always_inline, unused)) struct mathri_hypotf_in_ker_x8_r mathri_hypotf_in_ker_x8(mv_f64x8 p0, mv_f64x8 p1, mv_mx8 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_hypotf_in_ker_x8_r mathri_hypotf_in_ker_x8(mv_f64x8 p0, mv_f64x8 p1, mv_mx8 act) {
   static const mv_u32x8 mv_u32x8_k[2] = {MV_K_u32x8(0x7f800000), MV_K_u32x8(1)};
   const mv_u32x8 *k_u32x8 = mv_u32x8_k;
   MATHRI_OPAQUE(k_u32x8);
@@ -89,7 +89,7 @@ static inline __attribute__((always_inline, unused)) struct mathri_hypotf_in_ker
 }
 
 struct mathri_hypotf_in_ker_x16_r { mv_f32x16 r0; mv_f32x16 r1; };
-static inline __attribute__((always_inline, unused)) struct mathri_hypotf_in_ker_x16_r mathri_hypotf_in_ker_x16(mv_f64x16 p0, mv_f64x16 p1, mv_mx16 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_hypotf_in_ker_x16_r mathri_hypotf_in_ker_x16(mv_f64x16 p0, mv_f64x16 p1, mv_mx16 act) {
   static const mv_u32x16 mv_u32x16_k[2] = {MV_K_u32x16(0x7f800000), MV_K_u32x16(1)};
   const mv_u32x16 *k_u32x16 = mv_u32x16_k;
   MATHRI_OPAQUE(k_u32x16);

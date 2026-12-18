@@ -3,7 +3,7 @@
 #include "../inline/pow_core.h"
 
 #if MATHRI_FMA
-static __attribute__((noinline, cold, unused)) double mathri_pow_p0_slow(double p0, double p1) {
+static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED double mathri_pow_p0_slow(double p0, double p1) {
   MATHRI_FP_EXCEPT
   const uint64_t v0 = mathri_bits64(p0);
   const uint64_t v1 = mathri_bits64(p1);

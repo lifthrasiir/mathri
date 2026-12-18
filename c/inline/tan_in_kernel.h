@@ -3,7 +3,7 @@
 #define MATHRI_INLINE_TAN_IN_KERNEL_H
 #include "../internal.h"
 
-static inline __attribute__((always_inline, unused)) double mathri_tan_in_step(double p0, double p1) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_tan_in_step(double p0, double p1) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[1] = {0x1.4p-63};
   const double *k_f64 = k_f64_tab;
@@ -21,7 +21,7 @@ static inline __attribute__((always_inline, unused)) double mathri_tan_in_step(d
 }
 
 #if MATHRI_FMA
-static inline __attribute__((always_inline, unused)) double mathri_tan_in_kernel(uint32_t p0, double p1, double p2) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_tan_in_kernel(uint32_t p0, double p1, double p2) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[8] = {0x1.71de3a556c734p-19, -0x1.a01a01a01a01ap-13, 0x1.1111111111111p-7, -0x1.5555555555555p-3, -0x1.5555555555555p-57, 0x1.a01a01a01a01ap-16, -0x1.6c16c16c16c17p-10, 0x1.5555555555555p-5};
   const double *k_f64 = k_f64_tab;

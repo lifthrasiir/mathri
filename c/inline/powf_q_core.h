@@ -4,7 +4,7 @@
 #include "../internal.h"
 
 #if MATHRI_FMA
-static inline __attribute__((always_inline, unused)) double mathri_powf_q_log2(float p0, uint32_t p1) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_powf_q_log2(float p0, uint32_t p1) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[5] = {0x1p10, -0x1.71556c8ba8a71p-2, 0x1.ec71c53b1df98p-2, -0x1.71547652a8cc5p-1, 0x1.71547652aef42p0};
   const double *k_f64 = k_f64_tab;
@@ -25,7 +25,7 @@ static inline __attribute__((always_inline, unused)) double mathri_powf_q_log2(f
 #endif
 
 #if MATHRI_FMA
-static inline __attribute__((always_inline, unused)) uint32_t mathri_powf_q_core(uint32_t p0, double p1) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED uint32_t mathri_powf_q_core(uint32_t p0, double p1) {
   MATHRI_FP_EXCEPT
   static const float k_f32_tab[1] = {0x0.000002p-126f};
   const float *k_f32 = k_f32_tab;

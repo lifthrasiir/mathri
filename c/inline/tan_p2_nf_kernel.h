@@ -4,7 +4,7 @@
 #include "../internal.h"
 #include "../inline/sin_nf_kernel.h"
 
-static inline __attribute__((always_inline, unused)) double mathri_tan_p2_nf_kernel(uint32_t p0, double p1, double p2) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_tan_p2_nf_kernel(uint32_t p0, double p1, double p2) {
   MATHRI_FP_EXCEPT
   const double v0 = mathri_sin_nf_kernel(p0, p1, p2);
   const double v1 = mathri_sin_nf_kernel(p0 + 64, p1, p2);

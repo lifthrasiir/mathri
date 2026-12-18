@@ -4,7 +4,7 @@
 #include "../internal.h"
 
 struct mathri_a64_ker_x4_r { mv_f64x4 r0; mv_f64x4 r1; };
-static inline __attribute__((always_inline, unused)) struct mathri_a64_ker_x4_r mathri_a64_ker_x4(mv_f64x4 p0, mv_f64x4 p1, mv_mx4 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_a64_ker_x4_r mathri_a64_ker_x4(mv_f64x4 p0, mv_f64x4 p1, mv_mx4 act) {
   static const mv_u64x4 mv_u64x4_k[4] = {MV_K_u64x4(UINT64_C(0x3fb0200000000000)), MV_K_u64x4(UINT64_C(0x3fb0000000000000)), MV_K_u64x4(UINT64_C(0x200000000000)), MV_K_u64x4(UINT64_C(0xffffc00000000000))};
   const mv_u64x4 *k_u64x4 = mv_u64x4_k;
   MATHRI_OPAQUE(k_u64x4);

@@ -33,9 +33,10 @@ instruction too (`mathri_sqrtf`, `mathri_sqrt`): `__builtin_sqrt` where errno is
 errno the builtin keeps a call of the library's `sqrt` for negative inputs. On other targets it is
 the builtin, which may call the library there unless errno is off (`-fno-math-errno`).
 
-The printed C writes no `__asm__` statement and no `__builtin_` function itself: it calls the
-macros of the first section of `c/prelude.h` (`mathri_fma`, `mathri_memcpy`, `MATHRI_OPAQUE`, …),
-the only place that names them, so that a port to another compiler or target replaces that section.
+The printed C writes no `__asm__` statement, `__builtin_` function, `__attribute__` or
+compiler-specific pragma itself: it uses the macros of the first section of `c/prelude.h`
+(`mathri_fma`, `mathri_memcpy`, `MATHRI_OPAQUE`, `MATHRI_NOINLINE`, `MV_UNROLL`, …), the only place
+that names them, so that a port to another compiler or target replaces that section.
 
 A function the printer defines for the calls of a program (`call`) is guarded by `#if MATHRI_FMA`
 when its body has an FMA node, in the bodies it calls included (`Exp.hasFma`; `newFuns`), and
@@ -158,10 +159,10 @@ structure Fun where
 
 /-- The attributes of a function, after `static` (the empty string for a table). -/
 def Fun.attr (f : Fun) : String := match f.hint with
-  | some .hot => "inline __attribute__((always_inline, unused)) "
-  | some .cold => "__attribute__((noinline, cold, unused)) "
-  | some .dontCare => "__attribute__((unused)) "
-  | none => "__attribute__((unused)) "
+  | some .hot => "inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED "
+  | some .cold => "MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED "
+  | some .dontCare => "MATHRI_UNUSED "
+  | none => "MATHRI_UNUSED "
 
 /-- Its definition, `static` (a table of a function of the FMA-free variant only goes unread where
 the FMA one is chosen: `unused`). -/
@@ -1010,7 +1011,7 @@ def guarded (rty name aty : String) (ps : List String) (lines : Array String)
   let args := ", ".intercalate ((if fails then ["mathri_fn"] else []) ++ ps)
   -- a program that can fail: `name__n` takes the name, and `name` passes its own
   let (st, name, wrap) := if fails then
-      ("static __attribute__((noinline, unused))", name ++ "__n",
+      ("static MATHRI_NOINLINE MATHRI_UNUSED", name ++ "__n",
         s!"MATHRI_IMPL {rty} {name}({", ".intercalate pdecl}) \{\n" ++
         s!"  return {name}__n(\"{name}\", {", ".intercalate ps});\n}\n")
     else ("MATHRI_IMPL", name, "")

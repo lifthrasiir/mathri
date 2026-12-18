@@ -2,7 +2,7 @@
 #include "../internal.h"
 
 #if MATHRI_FMA
-static inline __attribute__((always_inline, unused)) double mathri_log2p1f_p0_ker(float p0, uint32_t p1) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_log2p1f_p0_ker(float p0, uint32_t p1) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[4] = {0x1p10, 0x1.ec71c53b2b2a5p-2, -0x1.715500d2b180bp-1, 0x1.71547652aef42p0};
   const double *k_f64 = k_f64_tab;
@@ -21,7 +21,7 @@ static inline __attribute__((always_inline, unused)) double mathri_log2p1f_p0_ke
 }
 #endif
 
-static inline __attribute__((always_inline, unused)) double mathri_log2p1f_p0n_ker(float p0, uint32_t p1) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_log2p1f_p0n_ker(float p0, uint32_t p1) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[4] = {0x1p10, 0x1.71547652aef42p0, -0x1.715500d2b180bp-1, 0x1.ec71c53b2b2a5p-2};
   const double *k_f64 = k_f64_tab;
@@ -40,7 +40,7 @@ static inline __attribute__((always_inline, unused)) double mathri_log2p1f_p0n_k
 }
 
 #if MATHRI_FMA
-static inline __attribute__((always_inline, unused)) mv_f64x4 mathri_log2p1f_p0_ker_x4(mv_f32x4 p0, mv_u32x4 p1, mv_mx4 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x4 mathri_log2p1f_p0_ker_x4(mv_f32x4 p0, mv_u32x4 p1, mv_mx4 act) {
   static const mv_f64x4 mv_f64x4_k[5] = {MV_K_f64x4(0x1p10), MV_K_f64x4(0x1.ec71c53b2b2a5p-2), MV_K_f64x4(-0x1.715500d2b180bp-1), MV_K_f64x4(0x1.71547652aef42p0), MV_K_f64x4(0x1p0)};
   const mv_f64x4 *k_f64x4 = mv_f64x4_k;
   MATHRI_OPAQUE(k_f64x4);
@@ -58,7 +58,7 @@ static inline __attribute__((always_inline, unused)) mv_f64x4 mathri_log2p1f_p0_
 }
 #endif
 
-static inline __attribute__((always_inline, unused)) mv_f64x4 mathri_log2p1f_p0n_ker_x4(mv_f32x4 p0, mv_u32x4 p1, mv_mx4 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x4 mathri_log2p1f_p0n_ker_x4(mv_f32x4 p0, mv_u32x4 p1, mv_mx4 act) {
   static const mv_f64x4 mv_f64x4_k[5] = {MV_K_f64x4(0x1p10), MV_K_f64x4(0x1.71547652aef42p0), MV_K_f64x4(-0x1.715500d2b180bp-1), MV_K_f64x4(0x1.ec71c53b2b2a5p-2), MV_K_f64x4(0x1p0)};
   const mv_f64x4 *k_f64x4 = mv_f64x4_k;
   MATHRI_OPAQUE(k_f64x4);
@@ -76,7 +76,7 @@ static inline __attribute__((always_inline, unused)) mv_f64x4 mathri_log2p1f_p0n
 }
 
 #if MATHRI_FMA
-static inline __attribute__((always_inline, unused)) mv_f64x8 mathri_log2p1f_p0_ker_x8(mv_f32x8 p0, mv_u32x8 p1, mv_mx8 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x8 mathri_log2p1f_p0_ker_x8(mv_f32x8 p0, mv_u32x8 p1, mv_mx8 act) {
   static const mv_f64x8 mv_f64x8_k[5] = {MV_K_f64x8(0x1p10), MV_K_f64x8(0x1.ec71c53b2b2a5p-2), MV_K_f64x8(-0x1.715500d2b180bp-1), MV_K_f64x8(0x1.71547652aef42p0), MV_K_f64x8(0x1p0)};
   const mv_f64x8 *k_f64x8 = mv_f64x8_k;
   MATHRI_OPAQUE(k_f64x8);
@@ -94,7 +94,7 @@ static inline __attribute__((always_inline, unused)) mv_f64x8 mathri_log2p1f_p0_
 }
 #endif
 
-static inline __attribute__((always_inline, unused)) mv_f64x8 mathri_log2p1f_p0n_ker_x8(mv_f32x8 p0, mv_u32x8 p1, mv_mx8 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x8 mathri_log2p1f_p0n_ker_x8(mv_f32x8 p0, mv_u32x8 p1, mv_mx8 act) {
   static const mv_f64x8 mv_f64x8_k[5] = {MV_K_f64x8(0x1p10), MV_K_f64x8(0x1.71547652aef42p0), MV_K_f64x8(-0x1.715500d2b180bp-1), MV_K_f64x8(0x1.ec71c53b2b2a5p-2), MV_K_f64x8(0x1p0)};
   const mv_f64x8 *k_f64x8 = mv_f64x8_k;
   MATHRI_OPAQUE(k_f64x8);
@@ -112,7 +112,7 @@ static inline __attribute__((always_inline, unused)) mv_f64x8 mathri_log2p1f_p0n
 }
 
 #if MATHRI_FMA
-static inline __attribute__((always_inline, unused)) mv_f64x16 mathri_log2p1f_p0_ker_x16(mv_f32x16 p0, mv_u32x16 p1, mv_mx16 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x16 mathri_log2p1f_p0_ker_x16(mv_f32x16 p0, mv_u32x16 p1, mv_mx16 act) {
   static const mv_f64x16 mv_f64x16_k[5] = {MV_K_f64x16(0x1p10), MV_K_f64x16(0x1.ec71c53b2b2a5p-2), MV_K_f64x16(-0x1.715500d2b180bp-1), MV_K_f64x16(0x1.71547652aef42p0), MV_K_f64x16(0x1p0)};
   const mv_f64x16 *k_f64x16 = mv_f64x16_k;
   MATHRI_OPAQUE(k_f64x16);
@@ -130,7 +130,7 @@ static inline __attribute__((always_inline, unused)) mv_f64x16 mathri_log2p1f_p0
 }
 #endif
 
-static inline __attribute__((always_inline, unused)) mv_f64x16 mathri_log2p1f_p0n_ker_x16(mv_f32x16 p0, mv_u32x16 p1, mv_mx16 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x16 mathri_log2p1f_p0n_ker_x16(mv_f32x16 p0, mv_u32x16 p1, mv_mx16 act) {
   static const mv_f64x16 mv_f64x16_k[5] = {MV_K_f64x16(0x1p10), MV_K_f64x16(0x1.71547652aef42p0), MV_K_f64x16(-0x1.715500d2b180bp-1), MV_K_f64x16(0x1.ec71c53b2b2a5p-2), MV_K_f64x16(0x1p0)};
   const mv_f64x16 *k_f64x16 = mv_f64x16_k;
   MATHRI_OPAQUE(k_f64x16);

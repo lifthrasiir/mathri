@@ -4,7 +4,7 @@
 #include "../internal.h"
 
 struct mathri_a64_k2d_x2_r { mv_f64x2 r0; mv_f64x2 r1; };
-static inline __attribute__((always_inline, unused)) struct mathri_a64_k2d_x2_r mathri_a64_k2d_x2(mv_f64x2 p0, mv_f64x2 p1, mv_f64x2 p2, mv_mx2 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_a64_k2d_x2_r mathri_a64_k2d_x2(mv_f64x2 p0, mv_f64x2 p1, mv_f64x2 p2, mv_mx2 act) {
   static const mv_f64x2 mv_f64x2_k[1] = {MV_K_f64x2(0x1p0)};
   const mv_f64x2 *k_f64x2 = mv_f64x2_k;
   MATHRI_OPAQUE(k_f64x2);
@@ -18,7 +18,7 @@ static inline __attribute__((always_inline, unused)) struct mathri_a64_k2d_x2_r 
 }
 
 struct mathri_a64_k2h_x2_r { mv_f64x2 r0; mv_f64x2 r1; };
-static inline __attribute__((always_inline, unused)) struct mathri_a64_k2h_x2_r mathri_a64_k2h_x2(mv_f64x2 p0, mv_f64x2 p1, mv_f64x2 p2, mv_f64x2 p3, mv_mx2 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_a64_k2h_x2_r mathri_a64_k2h_x2(mv_f64x2 p0, mv_f64x2 p1, mv_f64x2 p2, mv_f64x2 p3, mv_mx2 act) {
   (void)act;
   const mv_f64x2 v0 = mv_div_f64x2(mv_add_f64x2(p0, p1), p2);
   const mv_f64x2 v1 = mv_mul_f64x2(mv_ofbits_u64x2(mv_shl_u64x2(mv_shr_u64x2(mv_bits_f64x2(v0), 27), 27)), mv_ofbits_u64x2(mv_shl_u64x2(mv_shr_u64x2(mv_bits_f64x2(p2), 26), 26)));
@@ -27,7 +27,7 @@ static inline __attribute__((always_inline, unused)) struct mathri_a64_k2h_x2_r 
 }
 
 struct mathri_a64_k2_x2_r { mv_f64x2 r0; mv_f64x2 r1; };
-static inline __attribute__((always_inline, unused)) struct mathri_a64_k2_x2_r mathri_a64_k2_x2(mv_f64x2 p0, mv_f64x2 p1, mv_mx2 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_a64_k2_x2_r mathri_a64_k2_x2(mv_f64x2 p0, mv_f64x2 p1, mv_mx2 act) {
   static const mv_u64x2 mv_u64x2_k[4] = {MV_K_u64x2(UINT64_C(0x3f70200000000000)), MV_K_u64x2(UINT64_C(0x3f70000000000000)), MV_K_u64x2(UINT64_C(0x200000000000)), MV_K_u64x2(UINT64_C(0xffffc00000000000))};
   const mv_u64x2 *k_u64x2 = mv_u64x2_k;
   MATHRI_OPAQUE(k_u64x2);

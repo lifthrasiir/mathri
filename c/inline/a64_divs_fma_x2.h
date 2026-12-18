@@ -5,7 +5,7 @@
 
 #if MATHRI_FMA
 struct mathri_a64_divs_fma_x2_r { mv_f64x2 r0; mv_f64x2 r1; };
-static inline __attribute__((always_inline, unused)) struct mathri_a64_divs_fma_x2_r mathri_a64_divs_fma_x2(mv_f64x2 p0, mv_f64x2 p1, mv_f64x2 p2, mv_mx2 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_a64_divs_fma_x2_r mathri_a64_divs_fma_x2(mv_f64x2 p0, mv_f64x2 p1, mv_f64x2 p2, mv_mx2 act) {
   (void)act;
   const mv_f64x2 v0 = mv_div_f64x2(p0, p2);
   const mv_f64x2 v1 = mv_mul_f64x2(v0, p2);

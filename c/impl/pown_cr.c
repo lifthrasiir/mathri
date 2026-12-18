@@ -3,7 +3,7 @@
 #include "../inline/pow_core_cr.h"
 #include "../inline/pow_core_cr_nofma.h"
 
-static __attribute__((noinline, cold, unused)) uint64_t mathri_pown_accurate(const char *mathri_fn, uint64_t p0, uint64_t p1, uint64_t p2, double p3, double p4) {
+static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED uint64_t mathri_pown_accurate(const char *mathri_fn, uint64_t p0, uint64_t p1, uint64_t p2, double p3, double p4) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[2] = {0x1p1023, 0x0.0000000000001p-1022};
   const double *k_f64 = k_f64_tab;
@@ -36,7 +36,7 @@ static __attribute__((noinline, cold, unused)) uint64_t mathri_pown_accurate(con
 }
 
 #if MATHRI_FMA
-static inline __attribute__((always_inline, unused)) uint64_t mathri_pown_core_cr(const char *mathri_fn, uint64_t p0, uint64_t p1) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED uint64_t mathri_pown_core_cr(const char *mathri_fn, uint64_t p0, uint64_t p1) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[27] = {0x1.777d0ffda0d24p-56, -0x1.777d0ffda0d24p-57, -0x1.71547652b82fep-1, 0x1.ec709dc3a03fdp-2, -0x1.71547652b82fep-2, 0x1.2776c50ef9bfep-2, -0x1.ec709dc3a03fdp-3, 0x1.a61762a7aded9p-3, -0x1.71547652b82fep-3, 0x1.484b13d7c02a9p-3, 0x1.71547652b82fep0, 0x1.004p10, -0x1.0dp10, -0x1.fe8p9, 0x1.ff8p9, 0x1.62e42fefa39efp-1, 0x1.ebfbdff82c58fp-3, 0x1.c6b08d704a0cp-5, 0x1.3b2ab6fba4e77p-7, 0x1.8p40, 0x1p-63, 0x1p-62, 0x0.0000000000001p-1022, 0x1p1023, 0x1p52, 0x1.0dp10, 0x1p10};
   const double *k_f64 = k_f64_tab;
@@ -182,7 +182,7 @@ static inline __attribute__((always_inline, unused)) uint64_t mathri_pown_core_c
 #endif
 
 #if MATHRI_FMA
-static __attribute__((noinline, cold, unused)) double mathri_pown_cr_slow(const char *mathri_fn, double p0, uint64_t p1) {
+static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED double mathri_pown_cr_slow(const char *mathri_fn, double p0, uint64_t p1) {
   MATHRI_FP_EXCEPT
   const uint64_t v0 = mathri_bits64(p0);
   const uint64_t v1 = v0 & UINT64_C(0x7fffffffffffffff);
@@ -235,7 +235,7 @@ static __attribute__((noinline, cold, unused)) double mathri_pown_cr_slow(const 
 }
 #endif
 
-static inline __attribute__((always_inline, unused)) uint64_t mathri_pown_core_cr_nofma(const char *mathri_fn, uint64_t p0, uint64_t p1) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED uint64_t mathri_pown_core_cr_nofma(const char *mathri_fn, uint64_t p0, uint64_t p1) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[27] = {0x1.777d0ffda0d24p-56, -0x1.777d0ffda0d24p-57, -0x1.71547652b82fep-1, 0x1.ec709dc3a03fdp-2, -0x1.71547652b82fep-2, 0x1.2776c50ef9bfep-2, -0x1.ec709dc3a03fdp-3, 0x1.a61762a7aded9p-3, -0x1.71547652b82fep-3, 0x1.484b13d7c02a9p-3, 0x1.71547652b82fep0, 0x1.004p10, -0x1.0dp10, -0x1.fe8p9, 0x1.ff8p9, 0x1.62e42fefa39efp-1, 0x1.ebfbdff82c58fp-3, 0x1.c6b08d704a0cp-5, 0x1.3b2ab6fba4e77p-7, 0x1.8p40, 0x1p-63, 0x1p-62, 0x0.0000000000001p-1022, 0x1p1023, 0x1p52, 0x1.0dp10, 0x1p10};
   const double *k_f64 = k_f64_tab;
@@ -399,7 +399,7 @@ static inline __attribute__((always_inline, unused)) uint64_t mathri_pown_core_c
   }
 }
 
-static __attribute__((noinline, cold, unused)) double mathri_pown_cr_nofma_slow(const char *mathri_fn, double p0, uint64_t p1) {
+static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED double mathri_pown_cr_nofma_slow(const char *mathri_fn, double p0, uint64_t p1) {
   MATHRI_FP_EXCEPT
   const uint64_t v0 = mathri_bits64(p0);
   const uint64_t v1 = v0 & UINT64_C(0x7fffffffffffffff);
@@ -456,8 +456,8 @@ static __attribute__((noinline, cold, unused)) double mathri_pown_cr_nofma_slow(
    Without hardware FMA: an FMA-free program, Lean: Mathri.Pow.F64.CR.Inst.pown_crNoFma
    In the directed rounding modes: the end of mathri_pown_in the mode selects, Lean: Mathri.Dir64N.isRound (pown in Mathri.Registry.dirs64N) */
 #if MATHRI_FMA
-MATHRI_RM_DIRNI2(static __attribute__((noinline, unused)), double, long long, mathri_impl_pown_cr__n, mathri_pown_in, mathri_f64_in, (n & 1) == 0 ? mathri_pown_in(mathri_fabs(x), n / 2).lo >= 0x1p512 : n > -0x20000000000000 && n < 0x20000000000000 ? mathri_pow_in(mathri_fabs(x), (double)n * 0.5).lo >= 0x1p512 : /* an odd |n| > 2^53: overflow but at the only two x^n in (DBL_MAX, 2^1024) (MathriEmit.dirOverflow, tests/pown_window.c) */ !((mathri_fabs(x) == 0x1.fffffffffffffp-1 && n == -6393154322601327475LL) || (mathri_fabs(x) == 0x1.ffffffffffffbp-1 && n == -1278630864520265211LL)))
-static __attribute__((noinline, unused)) double mathri_impl_pown_cr__n(const char *mathri_fn, double x, long long n) {
+MATHRI_RM_DIRNI2(static MATHRI_NOINLINE MATHRI_UNUSED, double, long long, mathri_impl_pown_cr__n, mathri_pown_in, mathri_f64_in, (n & 1) == 0 ? mathri_pown_in(mathri_fabs(x), n / 2).lo >= 0x1p512 : n > -0x20000000000000 && n < 0x20000000000000 ? mathri_pow_in(mathri_fabs(x), (double)n * 0.5).lo >= 0x1p512 : /* an odd |n| > 2^53: overflow but at the only two x^n in (DBL_MAX, 2^1024) (MathriEmit.dirOverflow, tests/pown_window.c) */ !((mathri_fabs(x) == 0x1.fffffffffffffp-1 && n == -6393154322601327475LL) || (mathri_fabs(x) == 0x1.ffffffffffffbp-1 && n == -1278630864520265211LL)))
+static MATHRI_NOINLINE MATHRI_UNUSED double mathri_impl_pown_cr__n(const char *mathri_fn, double x, long long n) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_pown_cr__n, mathri_fn, x, n);
   static const double k_f64_tab[19] = {0x1.777d0ffda0d24p-56, -0x1.777d0ffda0d24p-57, -0x1.71547652b82fep-1, 0x1.ec709dc3a03fdp-2, -0x1.71547652b82fep-2, 0x1.2776c50ef9bfep-2, -0x1.ec709dc3a03fdp-3, 0x1.a61762a7aded9p-3, -0x1.71547652b82fep-3, 0x1.484b13d7c02a9p-3, 0x1.71547652b82fep0, 0x1.62e42fefa39efp-1, 0x1.ebfbdff82c58fp-3, 0x1.c6b08d704a0cp-5, 0x1.3b2ab6fba4e77p-7, 0x1.8p40, 0x1p-63, 0x1p-62, 0x1p10};
@@ -550,8 +550,8 @@ MATHRI_IMPL double mathri_impl_pown_cr(double x, long long n) {
   return mathri_impl_pown_cr__n("mathri_impl_pown_cr", x, n);
 }
 #else
-MATHRI_RM_DIRNI2(static __attribute__((noinline, unused)), double, long long, mathri_impl_pown_cr__n, mathri_pown_in, mathri_f64_in, (n & 1) == 0 ? mathri_pown_in(mathri_fabs(x), n / 2).lo >= 0x1p512 : n > -0x20000000000000 && n < 0x20000000000000 ? mathri_pow_in(mathri_fabs(x), (double)n * 0.5).lo >= 0x1p512 : /* an odd |n| > 2^53: overflow but at the only two x^n in (DBL_MAX, 2^1024) (MathriEmit.dirOverflow, tests/pown_window.c) */ !((mathri_fabs(x) == 0x1.fffffffffffffp-1 && n == -6393154322601327475LL) || (mathri_fabs(x) == 0x1.ffffffffffffbp-1 && n == -1278630864520265211LL)))
-static __attribute__((noinline, unused)) double mathri_impl_pown_cr__n(const char *mathri_fn, double x, long long n) {
+MATHRI_RM_DIRNI2(static MATHRI_NOINLINE MATHRI_UNUSED, double, long long, mathri_impl_pown_cr__n, mathri_pown_in, mathri_f64_in, (n & 1) == 0 ? mathri_pown_in(mathri_fabs(x), n / 2).lo >= 0x1p512 : n > -0x20000000000000 && n < 0x20000000000000 ? mathri_pow_in(mathri_fabs(x), (double)n * 0.5).lo >= 0x1p512 : /* an odd |n| > 2^53: overflow but at the only two x^n in (DBL_MAX, 2^1024) (MathriEmit.dirOverflow, tests/pown_window.c) */ !((mathri_fabs(x) == 0x1.fffffffffffffp-1 && n == -6393154322601327475LL) || (mathri_fabs(x) == 0x1.ffffffffffffbp-1 && n == -1278630864520265211LL)))
+static MATHRI_NOINLINE MATHRI_UNUSED double mathri_impl_pown_cr__n(const char *mathri_fn, double x, long long n) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_pown_cr__n, mathri_fn, x, n);
   static const double k_f64_tab[19] = {0x1.777d0ffda0d24p-56, -0x1.777d0ffda0d24p-57, -0x1.71547652b82fep-1, 0x1.ec709dc3a03fdp-2, -0x1.71547652b82fep-2, 0x1.2776c50ef9bfep-2, -0x1.ec709dc3a03fdp-3, 0x1.a61762a7aded9p-3, -0x1.71547652b82fep-3, 0x1.484b13d7c02a9p-3, 0x1.71547652b82fep0, 0x1.62e42fefa39efp-1, 0x1.ebfbdff82c58fp-3, 0x1.c6b08d704a0cp-5, 0x1.3b2ab6fba4e77p-7, 0x1.8p40, 0x1p-63, 0x1p-62, 0x1p10};
@@ -667,8 +667,8 @@ MATHRI_IMPL double mathri_impl_pown_cr(double x, long long n) {
 
 /* mathri_impl_pown_cr, lane by lane on 2 lanes. */
 #if MATHRI_FMA
-MATHRI_RM_DIRVNI2(static __attribute__((noinline, unused)), mathri_f64x2, mathri_i64x2, mathri_i64x2, mathri_impl_pown_cr_x2__n, mathri_pown_in_x2, mathri_f64x2_in)
-static __attribute__((noinline, unused)) mathri_f64x2 mathri_impl_pown_cr_x2__n(const char *mathri_fn, mathri_f64x2 x, mathri_i64x2 n) {
+MATHRI_RM_DIRVNI2(static MATHRI_NOINLINE MATHRI_UNUSED, mathri_f64x2, mathri_i64x2, mathri_i64x2, mathri_impl_pown_cr_x2__n, mathri_pown_in_x2, mathri_f64x2_in)
+static MATHRI_NOINLINE MATHRI_UNUSED mathri_f64x2 mathri_impl_pown_cr_x2__n(const char *mathri_fn, mathri_f64x2 x, mathri_i64x2 n) {
   MATHRI_RM_ENTRY(mathri_impl_pown_cr_x2__n, mathri_fn, x, n);
   const mv_f64x2 xv = mv_in_f64x2(x);
   const mv_u64x2 nv = mv_in_i64x2(n);
@@ -806,8 +806,8 @@ MATHRI_IMPL mathri_f64x2 mathri_impl_pown_cr_x2(mathri_f64x2 x, mathri_i64x2 n) 
   return mathri_impl_pown_cr_x2__n("mathri_impl_pown_cr_x2", x, n);
 }
 #else
-MATHRI_RM_DIRVNI2(static __attribute__((noinline, unused)), mathri_f64x2, mathri_i64x2, mathri_i64x2, mathri_impl_pown_cr_x2__n, mathri_pown_in_x2, mathri_f64x2_in)
-static __attribute__((noinline, unused)) mathri_f64x2 mathri_impl_pown_cr_x2__n(const char *mathri_fn, mathri_f64x2 x, mathri_i64x2 n) {
+MATHRI_RM_DIRVNI2(static MATHRI_NOINLINE MATHRI_UNUSED, mathri_f64x2, mathri_i64x2, mathri_i64x2, mathri_impl_pown_cr_x2__n, mathri_pown_in_x2, mathri_f64x2_in)
+static MATHRI_NOINLINE MATHRI_UNUSED mathri_f64x2 mathri_impl_pown_cr_x2__n(const char *mathri_fn, mathri_f64x2 x, mathri_i64x2 n) {
   MATHRI_RM_ENTRY(mathri_impl_pown_cr_x2__n, mathri_fn, x, n);
   const mv_f64x2 xv = mv_in_f64x2(x);
   const mv_u64x2 nv = mv_in_i64x2(n);
@@ -970,8 +970,8 @@ MATHRI_IMPL mathri_f64x2 mathri_impl_pown_cr_x2(mathri_f64x2 x, mathri_i64x2 n) 
 /* mathri_impl_pown_cr, lane by lane on 4 lanes. */
 #ifdef MATHRI_VEC256
 #if MATHRI_FMA
-MATHRI_RM_DIRVNI2(static __attribute__((noinline, unused)), mathri_f64x4, mathri_i64x4, mathri_i64x4, mathri_impl_pown_cr_x4__n, mathri_pown_in_x4, mathri_f64x4_in)
-static __attribute__((noinline, unused)) mathri_f64x4 mathri_impl_pown_cr_x4__n(const char *mathri_fn, mathri_f64x4 x, mathri_i64x4 n) {
+MATHRI_RM_DIRVNI2(static MATHRI_NOINLINE MATHRI_UNUSED, mathri_f64x4, mathri_i64x4, mathri_i64x4, mathri_impl_pown_cr_x4__n, mathri_pown_in_x4, mathri_f64x4_in)
+static MATHRI_NOINLINE MATHRI_UNUSED mathri_f64x4 mathri_impl_pown_cr_x4__n(const char *mathri_fn, mathri_f64x4 x, mathri_i64x4 n) {
   MATHRI_RM_ENTRY(mathri_impl_pown_cr_x4__n, mathri_fn, x, n);
   const mv_f64x4 xv = mv_in_f64x4(x);
   const mv_u64x4 nv = mv_in_i64x4(n);
@@ -1109,8 +1109,8 @@ MATHRI_IMPL mathri_f64x4 mathri_impl_pown_cr_x4(mathri_f64x4 x, mathri_i64x4 n) 
   return mathri_impl_pown_cr_x4__n("mathri_impl_pown_cr_x4", x, n);
 }
 #else
-MATHRI_RM_DIRVNI2(static __attribute__((noinline, unused)), mathri_f64x4, mathri_i64x4, mathri_i64x4, mathri_impl_pown_cr_x4__n, mathri_pown_in_x4, mathri_f64x4_in)
-static __attribute__((noinline, unused)) mathri_f64x4 mathri_impl_pown_cr_x4__n(const char *mathri_fn, mathri_f64x4 x, mathri_i64x4 n) {
+MATHRI_RM_DIRVNI2(static MATHRI_NOINLINE MATHRI_UNUSED, mathri_f64x4, mathri_i64x4, mathri_i64x4, mathri_impl_pown_cr_x4__n, mathri_pown_in_x4, mathri_f64x4_in)
+static MATHRI_NOINLINE MATHRI_UNUSED mathri_f64x4 mathri_impl_pown_cr_x4__n(const char *mathri_fn, mathri_f64x4 x, mathri_i64x4 n) {
   MATHRI_RM_ENTRY(mathri_impl_pown_cr_x4__n, mathri_fn, x, n);
   const mv_f64x4 xv = mv_in_f64x4(x);
   const mv_u64x4 nv = mv_in_i64x4(n);
@@ -1274,8 +1274,8 @@ MATHRI_IMPL mathri_f64x4 mathri_impl_pown_cr_x4(mathri_f64x4 x, mathri_i64x4 n) 
 /* mathri_impl_pown_cr, lane by lane on 8 lanes. */
 #ifdef MATHRI_VEC512
 #if MATHRI_FMA
-MATHRI_RM_DIRVNI2(static __attribute__((noinline, unused)), mathri_f64x8, mathri_i64x8, mathri_i64x8, mathri_impl_pown_cr_x8__n, mathri_pown_in_x8, mathri_f64x8_in)
-static __attribute__((noinline, unused)) mathri_f64x8 mathri_impl_pown_cr_x8__n(const char *mathri_fn, mathri_f64x8 x, mathri_i64x8 n) {
+MATHRI_RM_DIRVNI2(static MATHRI_NOINLINE MATHRI_UNUSED, mathri_f64x8, mathri_i64x8, mathri_i64x8, mathri_impl_pown_cr_x8__n, mathri_pown_in_x8, mathri_f64x8_in)
+static MATHRI_NOINLINE MATHRI_UNUSED mathri_f64x8 mathri_impl_pown_cr_x8__n(const char *mathri_fn, mathri_f64x8 x, mathri_i64x8 n) {
   MATHRI_RM_ENTRY(mathri_impl_pown_cr_x8__n, mathri_fn, x, n);
   const mv_f64x8 xv = mv_in_f64x8(x);
   const mv_u64x8 nv = mv_in_i64x8(n);
@@ -1413,8 +1413,8 @@ MATHRI_IMPL mathri_f64x8 mathri_impl_pown_cr_x8(mathri_f64x8 x, mathri_i64x8 n) 
   return mathri_impl_pown_cr_x8__n("mathri_impl_pown_cr_x8", x, n);
 }
 #else
-MATHRI_RM_DIRVNI2(static __attribute__((noinline, unused)), mathri_f64x8, mathri_i64x8, mathri_i64x8, mathri_impl_pown_cr_x8__n, mathri_pown_in_x8, mathri_f64x8_in)
-static __attribute__((noinline, unused)) mathri_f64x8 mathri_impl_pown_cr_x8__n(const char *mathri_fn, mathri_f64x8 x, mathri_i64x8 n) {
+MATHRI_RM_DIRVNI2(static MATHRI_NOINLINE MATHRI_UNUSED, mathri_f64x8, mathri_i64x8, mathri_i64x8, mathri_impl_pown_cr_x8__n, mathri_pown_in_x8, mathri_f64x8_in)
+static MATHRI_NOINLINE MATHRI_UNUSED mathri_f64x8 mathri_impl_pown_cr_x8__n(const char *mathri_fn, mathri_f64x8 x, mathri_i64x8 n) {
   MATHRI_RM_ENTRY(mathri_impl_pown_cr_x8__n, mathri_fn, x, n);
   const mv_f64x8 xv = mv_in_f64x8(x);
   const mv_u64x8 nv = mv_in_i64x8(n);

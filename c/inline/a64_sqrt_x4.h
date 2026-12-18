@@ -4,7 +4,7 @@
 #include "../internal.h"
 
 struct mathri_a64_sqrt_x4_r { mv_f64x4 r0; mv_f64x4 r1; };
-static inline __attribute__((always_inline, unused)) struct mathri_a64_sqrt_x4_r mathri_a64_sqrt_x4(mv_f64x4 p0, mv_f64x4 p1, mv_mx4 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_a64_sqrt_x4_r mathri_a64_sqrt_x4(mv_f64x4 p0, mv_f64x4 p1, mv_mx4 act) {
   (void)act;
   const mv_f64x4 v0 = mv_sqrt_f64x4(p0);
   const mv_f64x4 v1 = mv_mul_f64x4(mv_ofbits_u64x4(mv_shl_u64x4(mv_shr_u64x4(mv_bits_f64x4(v0), 27), 27)), mv_ofbits_u64x4(mv_shl_u64x4(mv_shr_u64x4(mv_bits_f64x4(v0), 26), 26)));

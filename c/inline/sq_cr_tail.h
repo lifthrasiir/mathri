@@ -4,7 +4,7 @@
 #include "../internal.h"
 
 struct mathri_sq_cr_poly_r { double r0; double r1; };
-static inline __attribute__((always_inline, unused)) struct mathri_sq_cr_poly_r mathri_sq_cr_poly(double p0) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_sq_cr_poly_r mathri_sq_cr_poly(double p0) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[21] = {0x1.5555555555555p-57, 0x1.5555555555555p-3, 0x1.6db6db6db6d49p-5, 0x1.34cp-63, 0x1.f1c71c71cc6fap-6, 0x1.3333333333333p-4, 0x1.c412cp-58, 0x1.6e8ba2e787ed4p-6, 0x1.762cdbc386dc7p-5, -0x1.084d10f8c5024p-4, 0x1.f62c142e1d269p-5, -0x1.a6d216c3ff1b3p-6, 0x1.0f37c68037fa3p-6, 0x1.55ccc29fa7c04p-9, 0x1.d104544c54fdbp-8, 0x1.d88463121d649p-8, 0x1.13578270a92d7p-7, 0x1.3fd4a21b8f32p-7, 0x1.7a88362c90f8ap-7, 0x1.c999906af8c17p-7, 0x1.1c4ec51935e87p-6};
   const double *k_f64 = k_f64_tab;
@@ -82,7 +82,7 @@ static inline __attribute__((always_inline, unused)) struct mathri_sq_cr_poly_r 
 }
 
 struct mathri_sq_cr_tail_r { double r0; double r1; };
-static inline __attribute__((always_inline, unused)) struct mathri_sq_cr_tail_r mathri_sq_cr_tail(double p0, double p1, double p2, double p3, double p4, double p5) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_sq_cr_tail_r mathri_sq_cr_tail(double p0, double p1, double p2, double p3, double p4, double p5) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[6] = {0x1.aa7627a5d0dcap-4, 0x1.ca2e8ba169e89p-4, 0x1.f1c71c71cc6fap-4, 0x1.12492492491f7p-3, 0x1.3333333333333p-3, 0x1.5555555555555p-3};
   const double *k_f64 = k_f64_tab;
