@@ -5,8 +5,9 @@ The errors of the binary64 logarithm of a double-double (`Mathri.Asinh.F64.Kerne
   of `ℓ` (`Mathri.Log.lnTail`), `m = RN(t + c)` and `d = RN(A + m)`, `rh + d` is within
   `|ℓ|/2^63 + 1.01·2^-52·|c| + 3E` of `ℓ + c`.
 * `log1p_sq`: `|log(1 + ε) - ε| ≤ 2ε²` for `|ε| ≤ 1/2`.
-* `lnDD_real`: with `c = RN(tl/th)`, the same sum is within
-  `log th/2^63 + |tl/th|/2^46 + 2^-999` of `log(th + tl)`, for `|tl| ≤ th/2^48`.
+* `lnDD_real`: with `c = RN(tl/th)`, a kernel within `1.14·2^-55·|ℓ| + 1.01·2^-52·|c|` of
+  `ℓ + c` is within `1.14·2^-55·log th + |tl/th|/2^46 + 2^-999` of `log(th + tl)`, for
+  `|tl| ≤ th/2^48`.
 -/
 module
 
@@ -61,9 +62,10 @@ private theorem log1p_sq {ε : ℝ} (h : |ε| ≤ 1 / 2) : |Real.log (1 + ε) - 
 /-- **The double-double**: `rh + d` against `log(th + tl)`, with `c = RN(tl/th)`. -/
 theorem lnDD_real {th tl c ℓ v E F : ℝ} (h1 : 1 ≤ th) (htl : |tl| ≤ th / 2 ^ 48) (hℓ : ℓ = Real.log th)
     (hc : |c - tl / th| ≤ 1 / 2 ^ 53 * |tl / th| + E)
-    (hv : |v - (ℓ + c)| ≤ |ℓ| / 2 ^ 63 + 101 / 100 / 2 ^ 52 * |c| + F) (hF : F ≤ 1 / 2 ^ 1000)
-    (hE' : E ≤ 1 / 2 ^ 1002) :
-    |v - Real.log (th + tl)| ≤ Real.log th / 2 ^ 63 + |tl / th| / 2 ^ 46 + 1 / 2 ^ 999 := by
+    (hv : |v - (ℓ + c)| ≤ |ℓ| * (57 / 50) / 2 ^ 55 + 101 / 100 / 2 ^ 52 * |c| + F)
+    (hF : F ≤ 1 / 2 ^ 1000) (hE' : E ≤ 1 / 2 ^ 1002) :
+    |v - Real.log (th + tl)| ≤
+      Real.log th * (57 / 50) / 2 ^ 55 + |tl / th| / 2 ^ 46 + 1 / 2 ^ 999 := by
   have hth : 0 < th := by linarith only [h1]
   set ε := tl / th with hεd
   have hε : |ε| ≤ 1 / 2 ^ 48 := by

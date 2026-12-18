@@ -1,11 +1,11 @@
 /-
-**The binary64 `asinh_p0` is faithful** (`asinh64F_faithful`), with no axiom, given the kernel
-data of the binary64 `log2` (`Mathri.Log2.L64Inst`):
+**The binary64 `asinh_p0` is faithful** (`asinh64F_faithful`), with no axiom, on any kernel
+`K x c ≈ log x + c` of `Mathri.Asinh.LnAddSpec`:
 
 * `|x| < 2^-26`: `x`, within `|arsinh x|/2^53` of `arsinh x` (`asinh_tiny_real`);
 * `2^-26 ≤ a < 2^25`: `log(th + tl)` (`lnDD_spec` on `asinhT_spec`), within `arsinh a/2^54` before
   the last rounding (`asinh_mid_real`);
-* `a ≥ 2^25`: `log a + RN(log 2)` (`lnAdd_spec`), within `arsinh a/2^54` before the last rounding
+* `a ≥ 2^25`: `log a + RN(log 2)` (`LnAddSpec`), within `arsinh a/2^54` before the last rounding
   (`asinh_big_real`);
 
 the sign of `x` put back (`Mathri.F64.sp64_odd`). `±∞` and NaN return `x`.
@@ -43,21 +43,21 @@ theorem rn_faithful {v L : ℝ} (hL : 0 ≤ L) (h : |v - L| ≤ L / 2 ^ 54) :
 
 set_option maxRecDepth 8000 in
 /-- **`asinh a`** on a finite `a ≥ 2^-26`, given the branch the word test takes. -/
-private theorem asinhKF_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
-    (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) {a : Binary64} (fa : Fin64 a)
+private theorem asinhKF_spec {K : Binary64 → Binary64 → Binary64} (hK : LnAddSpec K)
+    {a : Binary64} (fa : Fin64 a)
     (ha0 : 1 / 2 ^ 26 ≤ val a)
     (hs : (F64.bits64 a).toNat < wBig.toNat → val a ≤ 2 ^ 25)
     (hb : ¬ (F64.bits64 a).toNat < wBig.toNat → 2 ^ 25 ≤ val a) :
-    Fin64 (asinhKF W a) ∧ |val (asinhKF W a) - Real.arsinh (val a)| ≤ ulp (Real.arsinh (val a)) := by
+    Fin64 (asinhKF K a) ∧ |val (asinhKF K a) - Real.arsinh (val a)| ≤ ulp (Real.arsinh (val a)) := by
   have hL := arsinh_ge ha0
   have hL0 : 0 ≤ Real.arsinh (val a) := le_trans (by norm_num) hL
   unfold asinhKF asinhArg
   by_cases h : (F64.bits64 a).toNat < wBig.toNat
   · simp only [h, ↓reduceIte]
     obtain ⟨fth, ftl, h1, -, htl, ht⟩ := asinhT_spec false fa ha0 (hs h)
-    obtain ⟨fy, v, hv, ev⟩ := lnDD_spec hI fth ftl h1 htl
+    obtain ⟨fy, v, hv, ev⟩ := lnDD_spec hK fth ftl h1 htl
     refine ⟨fy, ?_⟩
-    show |val (lnDD W (asinhT false a).1 (asinhT false a).2) - _| ≤ _
+    show |val (lnDD K (asinhT false a).1 (asinhT false a).2) - _| ≤ _
     rw [hv]
     exact rn_faithful hL0 (asinh_mid_real ha0 h1 htl ht ev)
   · simp only [h, ↓reduceIte]
@@ -68,7 +68,7 @@ private theorem asinhKF_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c
       rw [show val (d64 wLnH) + val (d64 wLnL) - Real.log 2 - val (d64 wLnL) =
         val (d64 wLnH) - Real.log 2 by ring] at this
       linarith only [this, hHL, hLL]
-    obtain ⟨fy, v, hv, ev⟩ := lnAdd_spec hI fa (le_trans (by norm_num) hA) fH
+    obtain ⟨fy, v, hv, ev⟩ := hK fa (le_trans (by norm_num) hA) fH
       (by rw [abs_of_nonneg (by linarith only [hH1])]; linarith only [hH2])
     refine ⟨fy, ?_⟩
     rw [hv]
@@ -82,7 +82,7 @@ theorem wa_big : wordAbs 0x4180000000000000 = 2 ^ 25 := by unfold wordAbs; norm_
 
 set_option maxRecDepth 8000 in
 /-- `asinh` on NaN, `±∞` and `±0`. -/
-private theorem asinh64F_ends (W : L64Words) : AsinhEnds64 (asinh64F W) := by
+private theorem asinh64F_ends (K : Binary64 → Binary64 → Binary64) : AsinhEnds64 (asinh64F K) := by
   refine ⟨?_, ?_, fun x hx => ?_, fun x hx h0 => ?_⟩
   · unfold asinh64F Mathri.F64.inf64
     rw [sp64_absW, sp64_inf_val]; norm_num
@@ -97,9 +97,9 @@ private theorem asinh64F_ends (W : L64Words) : AsinhEnds64 (asinh64F W) := by
 
 set_option maxRecDepth 8000 in
 /-- **`asinh_p0` is faithful**, with no axiom. -/
-theorem asinh64F_faithful {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
-    (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) : AsinhSpec64 (asinh64F W) 0 := by
-  refine ⟨fun x hx => ?_, asinh64F_ends W⟩
+theorem asinh64F_faithful {K : Binary64 → Binary64 → Binary64} (hK : LnAddSpec K) :
+    AsinhSpec64 (asinh64F K) 0 := by
+  refine ⟨fun x hx => ?_, asinh64F_ends K⟩
   have hfl := sp64_fin_lt hx
   unfold asinh64F
   rw [sp64_absW, ite_eq_left_of_eq_true _ _ (eq_true (by omega)), wTiny_toNat]
@@ -114,7 +114,7 @@ theorem asinh64F_faithful {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 :
     rw [sp64_absW] at fa ta va
     have hb : (F64.bits64 (F64.d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63))).toNat =
         ExecFloat.Binary.toNatBits x % 2 ^ 63 := by rw [sp64_bits, ta]
-    have hm := asinhKF_spec (W := W) hI fa
+    have hm := asinhKF_spec hK fa
       (by rw [va, ← sp64_wa_as]; exact sp64_le (by norm_num) (by omega))
       (fun h => by
         rw [hb, wBig_toNat] at h; rw [va, ← wa_big]; exact sp64_le hn h.le)

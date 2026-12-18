@@ -38,9 +38,11 @@ On an Apple M4, measured as in the [README](../README.md#functions): `asinh` on 
 
 ## Programs
 
-The three functions share one kernel, the logarithm of a double-double, and differ in the double-double they take it of. The result is faithful with no axiom (`asinh64F_faithful`, `acosh64F_faithful` and `atanh64F_faithful` in `Mathri/Asinh/F64/Spec.lean`, `AcoshSpec.lean` and `AtanhSpec.lean`, given the kernel data of the binary64 `log2`; the programs are `Mathri.Asinh.F64.Inst`). The promises are `AsinhSpec64`, `AcoshSpec64` and `AtanhSpec64` with `p = 0`.
+The three functions share one kind of kernel, the logarithm of a double-double, and differ in the double-double they take it of. The result is faithful with no axiom (`asinh64F_faithful`, `acosh64F_faithful` and `atanh64F_faithful` in `Mathri/Asinh/F64/Spec.lean`, `AcoshSpec.lean` and `AtanhSpec.lean`, on any kernel of `LnAddSpec` for `asinh` and `atanh`, given the kernel data of the binary64 `log2` for `acosh`; the programs are `Mathri.Asinh.F64.Inst`). The promises are `AsinhSpec64`, `AcoshSpec64` and `AtanhSpec64` with `p = 0`.
 
 ### The kernel
+
+`asinh` and `atanh` run `Mathri.Log1p.lnAddP` (`Mathri/Log1p/F64/P0/LnAddP.lean`), which is `lnAddF` below on the kernel of `log2_p0` ([log2.md](log2.md), `Mathri.Log2.l64pKer`: within `(1.1·2^-55 + 2^-80)·|log2 x|`, a degree-7 polynomial and no double-double steps, about 15 cycles shorter). `acosh` stays on `lnAddF`: its large branch needs that accuracy (`log x + log 2` from `2^25` up, where `log(2x) - arcosh x` reaches `1.2·2^-52`).
 
 `lnAddF x c ≈ log x + c` for a normal `x > 0` and a small `c` (`Mathri/Asinh/F64/Kernel.lean`) runs the kernel of the binary64 `log2_cr` ([log2.md](log2.md), `Mathri.Log2.l64Ker`), within `37·2^-69·|log2 x|` with `|l| ≤ 2^-12·|log2 x|`, multiplies it by `LH + LL ≈ log 2` as `mathri_log` does ([log.md](log.md), `Mathri.Log.lnHead`), and adds `c` to the low part:
 
@@ -48,7 +50,7 @@ The three functions share one kernel, the logarithm of a double-double, and diff
     rh = h·LH,  t = fma(h, LL, fma(h, LH, -rh))
     y  = rh + fma(l, LH, t + c)                  ≈ log x + c
 
-`lnDD th tl = lnAddF th (tl/th)` is `log(th + tl)` for `th ≥ 1` and `|tl| ≤ 2^-48·th`. The result is `RN(v)` for a `v` within `|log x|/2^63 + 1.01·2^-52·|c| + 2^-1000` of `log x + c` (`lnAdd_spec`), and within `log th/2^63 + |tl/th|/2^46 + 2^-999` of `log(th + tl)` (`lnDD_spec`). The real part is `lnAdd_real` in `Err.lean`: the head `rh`, `A = l·LH` and `t` of `log` are within `43·2^-69·|ℓ|` of `ℓ` (`Mathri.Log.lnTail`), `m = RN(t + c)` and `d = RN(A + m)`; `lnDD_real` takes `c = RN(tl/th)`.
+`lnDD K th tl = K th (tl/th)` is `log(th + tl)` for `th ≥ 1` and `|tl| ≤ 2^-48·th`. The result of `lnAddF` is `RN(v)` for a `v` within `|log x|/2^63 + 1.01·2^-52·|c| + 2^-1000` of `log x + c` (`lnAdd_spec`); the proofs of the three functions ask only `1.14·2^-55·|log x|` in place of `|log x|/2^63` (`LnAddSpec`, which `lnAddF` and `lnAddP` keep: `lnAddF_spec`, `Mathri.Log1p.lnAddP_spec`), and `lnDD` is then within `1.14·2^-55·log th + |tl/th|/2^46 + 2^-999` of `log(th + tl)` (`lnDD_spec`). The real part is `lnAdd_real` in `Err.lean`: the head `rh`, `A = l·LH` and `t` of `log` are within `43·2^-69·|ℓ|` of `ℓ` (`Mathri.Log.lnTail`), `m = RN(t + c)` and `d = RN(A + m)`; `lnDD_real` takes `c = RN(tl/th)`.
 
 ### `asinh`
 
@@ -56,7 +58,7 @@ With `a = |x|` and the sign of `x` put back at the end (`Mathri/Asinh/F64/Fn.lea
 
     a < 2^-26:     x                                  (±0 and subnormals included)
     a < 2^25:      lnDD (th, tl)                       th + tl ≈ a + √(1 + a²)
-    otherwise:     lnAddF a LH                         log a + RN(log 2)
+    otherwise:     lnAddP a LH                         log a + RN(log 2)
 
 `asinh a = a·(1 - a²/6 + …)` is within `|asinh x|/2^53` of `x` below `2^-26` (`asinh_tiny_real` in `Core.lean`), and `asinh a = log(2a) + O(a^-2)`, with `arsinh a - log(2a) ≤ 1/(4a²)`, above `2^25` (`asinh_big_real`). The reduction `a + √(1 + a²)` as a double-double, for `2^-26 ≤ a ≤ 2^25` (`Red.lean`):
 

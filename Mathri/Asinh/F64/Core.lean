@@ -91,7 +91,8 @@ theorem arsinh_ge {a : ℝ} (ha : 1 / 2 ^ 26 ≤ a) : 1 / 2 ^ 27 ≤ Real.arsinh
 /-- **The middle branch**: `log(th + tl)` for `th + tl ≈ a + √(1 + a²)`. -/
 theorem asinh_mid_real {A th tl v : ℝ} (hA0 : 1 / 2 ^ 26 ≤ A) (hth1 : 1 ≤ th)
     (htl : |tl| ≤ th / 2 ^ 48) (ht : |th + tl - (A + √(1 + A ^ 2))| ≤ (A + √(1 + A ^ 2)) / 2 ^ 98)
-    (hv : |v - Real.log (th + tl)| ≤ Real.log th / 2 ^ 63 + |tl / th| / 2 ^ 46 + 1 / 2 ^ 999) :
+    (hv : |v - Real.log (th + tl)| ≤
+      Real.log th * (57 / 50) / 2 ^ 55 + |tl / th| / 2 ^ 46 + 1 / 2 ^ 999) :
     |v - Real.arsinh A| ≤ Real.arsinh A / 2 ^ 54 := by
   have hL := arsinh_ge hA0
   set T := A + √(1 + A ^ 2) with hTd
@@ -117,7 +118,7 @@ theorem asinh_mid_real {A th tl v : ℝ} (hA0 : 1 / 2 ^ 26 ≤ A) (hth1 : 1 ≤ 
     linarith only [k, this]
   have hl0 : 0 ≤ Real.log th := Real.log_nonneg hth1
   obtain ⟨k1, k2⟩ := abs_le.1 kX
-  have hlth : Real.log th ≤ 2 * Real.log T := by linarith only [kth, k2, hL]
+  have hlth : Real.log th ≤ (1 + 1 / 2 ^ 19) * Real.log T := by linarith only [kth, k2, hL]
   have := abs_add_le (v - Real.log X) (Real.log X - Real.log T)
   rw [sub_add_sub_cancel] at this
   linarith only [this, hv, kX, hε, hlth, hL]
@@ -125,7 +126,7 @@ theorem asinh_mid_real {A th tl v : ℝ} (hA0 : 1 / 2 ^ 26 ≤ A) (hth1 : 1 ≤ 
 /-- **The large branch**: `log a + LH` for `a ≥ 2^25`. -/
 theorem asinh_big_real {A v LH : ℝ} (hA : 2 ^ 25 ≤ A) (hLH : |LH - Real.log 2| ≤ 1 / 2 ^ 54)
     (hLH0 : 0 ≤ LH) (hLH1 : LH ≤ 7 / 10)
-    (hv : |v - (Real.log A + LH)| ≤ |Real.log A| / 2 ^ 63 + 101 / 100 / 2 ^ 52 * |LH| +
+    (hv : |v - (Real.log A + LH)| ≤ |Real.log A| * (57 / 50) / 2 ^ 55 + 101 / 100 / 2 ^ 52 * |LH| +
       1 / 2 ^ 1000) :
     |v - Real.arsinh A| ≤ Real.arsinh A / 2 ^ 54 := by
   have hA0 : 0 < A := lt_of_lt_of_le (by norm_num) hA

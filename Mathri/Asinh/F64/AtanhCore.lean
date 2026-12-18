@@ -78,7 +78,8 @@ theorem log_atanhT_ge {a : ℝ} (h0 : 0 ≤ a) (h1 : a < 1) : a ≤ Real.log ((1
 /-- **The main branch**: `log(q + ql)` for `q + ql ≈ t = (1 + a)/(1 - a)`, `a ≥ 2^-26`. -/
 theorem atanh_mid_real {T Q QL v : ℝ} (hT1 : 1 ≤ T) (hTL : 1 / 2 ^ 26 ≤ Real.log T)
     (hQ1 : 1 ≤ Q) (hQL : |QL| ≤ Q / 2 ^ 48) (ht : |Q + QL - T| ≤ T / 2 ^ 98)
-    (hv : |v - Real.log (Q + QL)| ≤ Real.log Q / 2 ^ 63 + |QL / Q| / 2 ^ 46 + 1 / 2 ^ 999) :
+    (hv : |v - Real.log (Q + QL)| ≤
+      Real.log Q * (57 / 50) / 2 ^ 55 + |QL / Q| / 2 ^ 46 + 1 / 2 ^ 999) :
     |v - Real.log T| ≤ Real.log T / 2 ^ 54 := by
   set X := Q + QL with hXd
   obtain ⟨x1, x2⟩ := abs_le.1 ht
@@ -98,7 +99,7 @@ theorem atanh_mid_real {T Q QL v : ℝ} (hT1 : 1 ≤ T) (hTL : 1 / 2 ^ 26 ≤ Re
     linarith only [k, this]
   have hl0 : 0 ≤ Real.log Q := Real.log_nonneg hQ1
   obtain ⟨k1, k2⟩ := abs_le.1 kX
-  have hlQ : Real.log Q ≤ 2 * Real.log T := by linarith only [kQ, k2, hTL]
+  have hlQ : Real.log Q ≤ (1 + 1 / 2 ^ 19) * Real.log T := by linarith only [kQ, k2, hTL]
   have := abs_add_le (v - Real.log X) (Real.log X - Real.log T)
   rw [sub_add_sub_cancel] at this
   linarith only [this, hv, kX, hε, hlQ, hTL]

@@ -1,6 +1,6 @@
 /-
-**The binary64 `atanh_p0` is faithful** (`atanh64F_faithful`), with no axiom, given the kernel
-data of the binary64 `log2` (`Mathri.Log2.L64Inst`):
+**The binary64 `atanh_p0` is faithful** (`atanh64F_faithful`), with no axiom, on any kernel
+`K x c ≈ log x + c` of `Mathri.Asinh.LnAddSpec`:
 
 * `|x| < 2^-26`: `x`, within `|artanh x|/2^53` of `artanh x` (`atanh_tiny_real`);
 * `2^-26 ≤ a < 1`: `log(q + ql)·0.5` (`lnDD_spec` on `atanhT_spec`): `log(q + ql)` is within
@@ -101,13 +101,13 @@ theorem atanh_half_ulp {y : Binary64} (fy : Fin64 y) {v T : ℝ} (hy : val y = M
 
 set_option maxRecDepth 8000 in
 /-- **`atanh a`** on a finite `2^-26 ≤ a ≤ 1 - 2^-53`. -/
-private theorem atanhKF_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
-    (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) {a : Binary64} (fa : Fin64 a)
+private theorem atanhKF_spec {K : Binary64 → Binary64 → Binary64} (hK : LnAddSpec K)
+    {a : Binary64} (fa : Fin64 a)
     (ha0 : 1 / 2 ^ 26 ≤ val a) (ha1 : val a ≤ 1 - 1 / 2 ^ 53) :
-    Fin64 (atanhKF W a) ∧
-      |val (atanhKF W a) - Real.artanh (val a)| ≤ ulp (Real.artanh (val a)) := by
+    Fin64 (atanhKF K a) ∧
+      |val (atanhKF K a) - Real.artanh (val a)| ≤ ulp (Real.artanh (val a)) := by
   obtain ⟨fq, fql, hQ1, -, hQL, ht⟩ := atanhT_spec false fa ha0 ha1
-  obtain ⟨fy, v, hv, ev⟩ := lnDD_spec hI fq fql hQ1 hQL
+  obtain ⟨fy, v, hv, ev⟩ := lnDD_spec hK fq fql hQ1 hQL
   set A := val a
   have hA0 : 0 ≤ A := le_trans (by norm_num) ha0
   have hA1 : A < 1 := by linarith only [ha1]
@@ -128,7 +128,7 @@ theorem atanh_wa_lt1 : wordAbs 0x3fefffffffffffff = 1 - 1 / 2 ^ 53 := by
 
 set_option maxRecDepth 8000 in
 /-- `atanh` at `±1`, off `[-1, 1]` and on `±0`. -/
-private theorem atanh64F_ends (W : L64Words) : AtanhEnds64 (atanh64F W) := by
+private theorem atanh64F_ends (K : Binary64 → Binary64 → Binary64) : AtanhEnds64 (atanh64F K) := by
   refine ⟨?_, ?_, fun x hx => ?_, fun x hx h0 => ?_⟩
   · unfold atanh64F; rfl
   · unfold atanh64F; rfl
@@ -145,9 +145,9 @@ private theorem atanh64F_ends (W : L64Words) : AtanhEnds64 (atanh64F W) := by
 
 set_option maxRecDepth 8000 in
 /-- **`atanh_p0` is faithful**, with no axiom. -/
-theorem atanh64F_faithful {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
-    (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) : AtanhSpec64 (atanh64F W) 0 := by
-  refine ⟨fun x hx hx1 => ?_, atanh64F_ends W⟩
+theorem atanh64F_faithful {K : Binary64 → Binary64 → Binary64} (hK : LnAddSpec K) :
+    AtanhSpec64 (atanh64F K) 0 := by
+  refine ⟨fun x hx hx1 => ?_, atanh64F_ends K⟩
   unfold atanh64F
   rw [sp64_absW]
   split_ifs with h1 h2 h3
@@ -159,7 +159,7 @@ theorem atanh64F_faithful {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 :
   · have hn : 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 := by omega
     obtain ⟨fa, ta, va, -⟩ := sp64_abs hx hn
     rw [sp64_absW] at fa ta va
-    have hm := atanhKF_spec (W := W) hI fa
+    have hm := atanhKF_spec hK fa
       (by rw [va, ← sp64_wa_as]; exact sp64_le (by norm_num) (by omega))
       (by rw [va, ← atanh_wa_lt1]; exact sp64_le hn (by omega))
     rw [va] at hm

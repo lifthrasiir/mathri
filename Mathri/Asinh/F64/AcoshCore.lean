@@ -36,7 +36,8 @@ theorem arcosh_ge {A : ℝ} (hA : 1 + 1 / 2 ^ 52 ≤ A) : 1 / 2 ^ 26 ≤ Real.ar
 /-- **The middle branch**: `log(th + tl)` for `th + tl ≈ x + √(x² - 1)`. -/
 theorem acosh_mid_real {A th tl v : ℝ} (hA0 : 1 + 1 / 2 ^ 52 ≤ A) (hth1 : 1 ≤ th)
     (htl : |tl| ≤ th / 2 ^ 48) (ht : |th + tl - (A + √(A ^ 2 - 1))| ≤ (A + √(A ^ 2 - 1)) / 2 ^ 98)
-    (hv : |v - Real.log (th + tl)| ≤ Real.log th / 2 ^ 63 + |tl / th| / 2 ^ 46 + 1 / 2 ^ 999) :
+    (hv : |v - Real.log (th + tl)| ≤
+      Real.log th * (57 / 50) / 2 ^ 55 + |tl / th| / 2 ^ 46 + 1 / 2 ^ 999) :
     |v - Real.arcosh A| ≤ Real.arcosh A / 2 ^ 54 := by
   have hL := arcosh_ge hA0
   set T := A + √(A ^ 2 - 1) with hTd
@@ -61,7 +62,7 @@ theorem acosh_mid_real {A th tl v : ℝ} (hA0 : 1 + 1 / 2 ^ 52 ≤ A) (hth1 : 1 
       rw [div_sub_one hX.ne', div_le_iff₀ hX]; linarith only [l1, hX, hth1]
     linarith only [k, this]
   obtain ⟨k1, k2⟩ := abs_le.1 kX
-  have hlth : Real.log th ≤ 2 * Real.log T := by linarith only [kth, k2, hL]
+  have hlth : Real.log th ≤ (1 + 1 / 2 ^ 19) * Real.log T := by linarith only [kth, k2, hL]
   have := abs_add_le (v - Real.log X) (Real.log X - Real.log T)
   rw [sub_add_sub_cancel] at this
   linarith only [this, hv, kX, hε, hlth, hL]

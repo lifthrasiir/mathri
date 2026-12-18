@@ -9,13 +9,14 @@ On a normal `x > 0` and a small `c`, `lnAddF` runs the kernel of the binary64 `l
     rh = h·LH,  t = fma(h, LL, fma(h, LH, -rh))
     rh + fma(l, LH, t + c)                       ≈ log x + c
 
-`lnDD th tl = lnAddF th (tl/th)` is `log(th + tl)` for `th ≥ 1` and `|tl| ≤ 2^-48·th`.
+`lnDD K th tl = K th (tl/th)` is `log(th + tl)` for `th ≥ 1` and `|tl| ≤ 2^-48·th`, on any kernel
+`K` of `LnAddSpec`: `lnAddF`, or `Mathri.Log1p.lnAddP` on `log2_p0`'s kernel.
 
 * `lnAdd_spec`: the result is `RN(v)` with `v` within `|log x|/2^63 + 1.01·2^-52·|c| + 2^-1000`
   of `log x + c`;
-* `LnAddSpec K`, the bound a kernel `K x c ≈ log x + c` keeps with `1.14·2^-55·|log x|` in place
-  of `|log x|/2^63` (`Mathri.Log1p.lnAddP` keeps it);
-* `lnDD_spec`: the result is `RN(v)` with `v` within `log th/2^63 + |tl/th|/2^46 + 2^-999` of
+* `LnAddSpec K`, which `lnAddF` keeps (`lnAddF_spec`): `RN(v)` with `v` within
+  `1.14·2^-55·|log x| + 1.01·2^-52·|c| + 2^-1000` of `log x + c`;
+* `lnDD_spec`: the result is `RN(v)` with `v` within `1.14·2^-55·log th + |tl/th|/2^46 + 2^-999` of
   `log(th + tl)`.
 
 Both need FMA.
@@ -44,8 +45,8 @@ def lnAddF (W : L64Words) (x c : Binary64) : Binary64 :=
   let q := lnHead r.1
   q.1 + ExecFloat.Binary.fma r.2 (d64 wLnH) (q.2 + c)
 
-/-- `log(th + tl)`, for `th ≥ 1` and `|tl| ≤ 2^-48·th`. -/
-def lnDD (W : L64Words) (th tl : Binary64) : Binary64 := lnAddF W th (tl / th)
+/-- `log(th + tl)` on the kernel `K`, for `th ≥ 1` and `|tl| ≤ 2^-48·th`. -/
+def lnDD (K : Binary64 → Binary64 → Binary64) (th tl : Binary64) : Binary64 := K th (tl / th)
 
 /-! ## The programs -/
 
@@ -63,10 +64,11 @@ def lnAddIR (W : L64Words) {Γ : List Ty} : Exp (.f64 :: .f64 :: Γ) .f64 :=
   (.let_ (.fma64 (v# 2) (.f64 wLnL) (.fma64 (v# 2) (.f64 wLnH) (.neg64 (v# 0))))
   (.add64 (v# 1) (.fma64 (v# 2) (.f64 wLnH) (.add64 (v# 0) (v# 7))))))))
 
-/-- `log(th + tl)`, on `[th, tl, …]`. -/
-def lnDDIR (W : L64Words) {Γ : List Ty} : Exp (.f64 :: .f64 :: Γ) .f64 :=
+/-- `log(th + tl)` on the kernel program `KIR`, on `[th, tl, …]`. -/
+def lnDDIR (KIR : ∀ {Γ : List Ty}, Exp (.f64 :: .f64 :: Γ) .f64) {Γ : List Ty} :
+    Exp (.f64 :: .f64 :: Γ) .f64 :=
   -- [c, th, tl, …], then [th, c, th, tl, …]
-  .let_ (.div64 (v# 1) (v# 0)) (.let_ (v# 1) (lnAddIR W))
+  .let_ (.div64 (v# 1) (v# 0)) (.let_ (v# 1) KIR)
 
 /-- A kernel program `KIR` that computes `K x c` on `[x, c, …]`. -/
 def LnAddIRK (KIR : ∀ {Γ : List Ty}, Exp (.f64 :: .f64 :: Γ) .f64)
@@ -79,9 +81,15 @@ theorem lnAddIR_eval (W : L64Words) (pool : Nat → Binary32) {Γ : List Ty} (x 
   simp only [lnAddIR, lnAddF, lnHead, Exp.evalP, l64KerIR_eval, Env.pushT, List.reverseAux,
     Env.get]
 
-theorem lnDDIR_eval (W : L64Words) (pool : Nat → Binary32) {Γ : List Ty} (th tl : Binary64)
-    (ρ : Env Γ) : (lnDDIR W).evalP pool (.cons th (.cons tl ρ)) = lnDD W th tl := by
-  simp only [lnDDIR, Exp.evalP, Env.get, lnAddIR_eval, lnDD]
+theorem lnAddIR_ok (W : L64Words) : LnAddIRK (lnAddIR W) (lnAddF W) :=
+  fun pool _ x c ρ => lnAddIR_eval W pool x c ρ
+
+theorem lnDDIR_eval {KIR : ∀ {Γ : List Ty}, Exp (.f64 :: .f64 :: Γ) .f64}
+    {K : Binary64 → Binary64 → Binary64} (hK : LnAddIRK KIR K) (pool : Nat → Binary32)
+    {Γ : List Ty} (th tl : Binary64) (ρ : Env Γ) :
+    (lnDDIR KIR).evalP pool (.cons th (.cons tl ρ)) = lnDD K th tl := by
+  simp only [lnDDIR, Exp.evalP, Env.get, lnDD]
+  exact hK pool _ _ _
 
 /-! ## The kernel of `log2` on a normal input -/
 
@@ -199,16 +207,24 @@ def LnAddSpec (K : Binary64 → Binary64 → Binary64) : Prop :=
       |v - (Real.log (val x) + val c)| ≤
         |Real.log (val x)| * (57 / 50) / 2 ^ 55 + 101 / 100 / 2 ^ 52 * |val c| + 1 / 2 ^ 1000
 
+/-- `lnAddF` keeps `LnAddSpec`. -/
+theorem lnAddF_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+    (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) : LnAddSpec (lnAddF W) :=
+  fun {x _} hx hlo fc hc => by
+    obtain ⟨f, v, hv, e⟩ := lnAdd_spec hI hx hlo fc hc
+    refine ⟨f, v, hv, e.trans ?_⟩
+    have := abs_nonneg (Real.log (val x))
+    linarith only [this]
+
 /-! ## `log(th + tl)` -/
 
 /-- **The logarithm of a double-double** `th + tl`, `th ≥ 1`, `|tl| ≤ 2^-48·th`: `RN(v)`, `v` within
-`log th/2^63 + |tl/th|/2^46 + 2^-999` of `log(th + tl)`. -/
-theorem lnDD_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
-    (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) {th tl : Binary64} (fth : Fin64 th)
-    (fl : Fin64 tl) (h1 : 1 ≤ val th) (htl : |val tl| ≤ val th / 2 ^ 48) :
-    Fin64 (lnDD W th tl) ∧ ∃ v : ℝ, val (lnDD W th tl) = Model.roundAt fmt v ∧
+`1.14·2^-55·log th + |tl/th|/2^46 + 2^-999` of `log(th + tl)`. -/
+theorem lnDD_spec {K : Binary64 → Binary64 → Binary64} (hK : LnAddSpec K) {th tl : Binary64}
+    (fth : Fin64 th) (fl : Fin64 tl) (h1 : 1 ≤ val th) (htl : |val tl| ≤ val th / 2 ^ 48) :
+    Fin64 (lnDD K th tl) ∧ ∃ v : ℝ, val (lnDD K th tl) = Model.roundAt fmt v ∧
       |v - Real.log (val th + val tl)| ≤
-        Real.log (val th) / 2 ^ 63 + |val tl / val th| / 2 ^ 46 + 1 / 2 ^ 999 := by
+        Real.log (val th) * (57 / 50) / 2 ^ 55 + |val tl / val th| / 2 ^ 46 + 1 / 2 ^ 999 := by
   have hth : 0 < val th := by linarith only [h1]
   have hε : |val tl / val th| ≤ 1 / 2 ^ 48 := by
     rw [abs_div, abs_of_pos hth, div_le_iff₀ hth]; linarith only [htl]
@@ -218,7 +234,7 @@ theorem lnDD_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
   have bc : |val (tl / th)| ≤ 1 := by
     have := abs_sub_abs_le_abs_sub (val (tl / th)) (val tl / val th)
     linarith only [this, ec, hε, η_tiny]
-  obtain ⟨fy, v, hv, ev⟩ := lnAdd_spec hI fth (le_trans (by norm_num) h1) fc bc
+  obtain ⟨fy, v, hv, ev⟩ := hK fth (le_trans (by norm_num) h1) fc bc
   refine ⟨fy, v, hv, ?_⟩
   exact lnDD_real h1 htl rfl ec ev le_rfl (by norm_num)
 
