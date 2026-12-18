@@ -2054,5 +2054,10 @@ public import Mathri.Tan.F64.P27.NoFma
 public import Mathri.Tan.Promise
 public import Mathri.Tan.Quot
 public import Mathri.Tan.Spec
+public import Mathri.Exp2.F64.CR.AnyErr
+public import Mathri.Exp2.F64.CR.AnyFn
+public import Mathri.Exp2.F64.CR.AnyInst
+public import Mathri.Exp2.F64.CR.AnyKer
+public import Mathri.Exp2.F64.CR.AnyRed
 
 @[expose] public section

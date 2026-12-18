@@ -94,6 +94,7 @@ public import Mathri.Exp.F32.P0.NoFma
 public import Mathri.Exp.F32.P6.NoFma
 public import Mathri.Exp.F32.P16.NoFma
 public import Mathri.Exp.F64.CR.AnyInst
+public import Mathri.Exp2.F64.CR.AnyInst
 public import Mathri.Exp2.F32.Inst
 public import Mathri.Exp2.F32.CR.Gen
 public import Mathri.Exp2.F32.CR.GenFma
@@ -1272,7 +1273,7 @@ def dirs64 : List Dir64 :=
 /-- Fast paths of the directed roundings of `dirs64` entries, run in the caller's mode before the
 interval version (`Mathri.AltDir64`), in the order of the C. -/
 def altDirs64 : List AltDir64 :=
-  [Exp.F64.CR.AnyInst.expAltDir]
+  [Exp.F64.CR.AnyInst.expAltDir, Exp2.F64.CR.AnyInst.exp2AltDir]
 
 /-- The binary64 families of two arguments whose `mathri_<func>_cr` takes the directed rounding modes
 from a strict interval version (`Mathri.Dir64Of2`), in the order of the C. -/
