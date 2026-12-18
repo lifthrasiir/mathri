@@ -118,7 +118,8 @@ def refs : WE → List ℕ
 /-! ### Simplification
 
 `norm` folds constants and drops the operations that leave a word as it is (`x + 0`, `x ^ 0`,
-`x << 0`, a selection on a constant, …), as a human writes the expression. -/
+`x << 0`, a selection on a constant, …) or make it a constant (`x * 0`), as a human writes the
+expression. -/
 
 /-- The constant an expression is, if it is one. -/
 def isC : WE → Option (BitVec 64)
@@ -148,8 +149,8 @@ def subS (a b : WE) : WE :=
 def mulS (a b : WE) : WE :=
   match a.isC, b.isC with
   | some x, some y => .const (x * y)
-  | some x, none => if x = 1 then b else .mul a b
-  | none, some y => if y = 1 then a else .mul a b
+  | some x, none => if x = 0 then a else if x = 1 then b else .mul a b
+  | none, some y => if y = 0 then b else if y = 1 then a else .mul a b
   | none, none => .mul a b
 
 /-- `a & b`. -/
