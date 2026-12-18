@@ -5,7 +5,7 @@
 -/
 module
 
-public import Mathri.Hypot.F64.IN.Fn
+public import Mathri.Hypot.F64.IN.Fast
 
 @[expose] public section
 
@@ -15,14 +15,14 @@ open Mathri.Hypot Mathri.Hypot.F64
 
 /-- The enclosure. -/
 def certified : CertifiedHypotIn where
-  fn := inFn false "mathri_hypot_in"
-  theorem_ := "Mathri.Hypot.F64.hypotIn_spec"
-  sound := inFn_spec false _
+  fn := inFastFn false "mathri_hypot_in"
+  theorem_ := "Mathri.Hypot.F64.inFastFn_spec"
+  sound := inFastFn_spec false _
 
 /-- The FMA-free variant: the errors of the squares by Dekker's square. -/
 def inNoFma : CertifiedHypotIn where
-  fn := inFn true "mathri_hypot_in"
-  theorem_ := "Mathri.Hypot.F64.hypotIn_spec"
-  sound := inFn_spec true _
+  fn := inFastFn true "mathri_hypot_in"
+  theorem_ := "Mathri.Hypot.F64.inFastFn_spec"
+  sound := inFastFn_spec true _
 
 end Mathri.Hypot.F64.IN.Gen

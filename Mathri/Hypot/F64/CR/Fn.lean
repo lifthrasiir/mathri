@@ -97,7 +97,7 @@ theorem denCall_eval {Γ : List Ty} (wM wm : Exp Γ .u64) (ρ : Env Γ) :
   simp only [denCall, Exp.evalP, Env.pushT]
   exact denIR_eval _ _
 
-private theorem kerIR_eval (nf : Bool) (x y : Binary64) :
+theorem kerIR_eval (nf : Bool) (x y : Binary64) :
     (kerIR nf).evalP (fun w => ExecFloat.Binary.ofNatBits w)
       (.cons (wAbs y) (.cons (wAbs x) (.cons y (.cons x .nil)))) = crK nf x y := by
   simp only [kerIR, crK, crCore, up, dn, Exp.evalP, Env.get, decide_eq_true_eq, hkCall_eval,

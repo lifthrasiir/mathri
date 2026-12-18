@@ -957,6 +957,8 @@ public import Mathri.Hypot.F32.P20.Gen
 public import Mathri.Hypot.F32.P20.Spec
 public import Mathri.Hypot.F64.CR.Clamp
 public import Mathri.Hypot.F64.CR.Err
+public import Mathri.Hypot.F64.CR.Fast
+public import Mathri.Hypot.F64.CR.FastTab
 public import Mathri.Hypot.F64.CR.Fn
 public import Mathri.Hypot.F64.CR.Gen
 public import Mathri.Hypot.F64.CR.Hard
@@ -975,6 +977,9 @@ public import Mathri.Hypot.F64.CR.TinyRoot
 public import Mathri.Hypot.F64.Coarse
 public import Mathri.Hypot.F64.Dot
 public import Mathri.Hypot.F64.Fn
+public import Mathri.Hypot.F64.IN.Fast
+public import Mathri.Hypot.F64.P0.Fn
+public import Mathri.Hypot.F64.P0.Gen
 public import Mathri.Hypot.F64.P45.Fn
 public import Mathri.Hypot.F64.P45.Gen
 public import Mathri.Hypot.F64.P45.Spec

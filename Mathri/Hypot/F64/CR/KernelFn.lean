@@ -85,7 +85,7 @@ def hkIR (nf : Bool) {Γ : List Ty} : Exp (.f64 :: .f64 :: Γ) .f64 := hkPre nf 
 def hkCall (nf : Bool) {Γ : List Ty} (X Y : Exp Γ .f64) : Exp Γ .f64 :=
   .unpack (ts := [.f64, .f64]) (.tcons X (.tcons Y .tnil)) (hkIR nf)
 
-private theorem dkCall_eval {Γ : List Ty} (a p : Exp Γ .f64) (ρ : Env Γ)
+theorem dkCall_eval {Γ : List Ty} (a p : Exp Γ .f64) (ρ : Env Γ)
     (hp : p.evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ =
       a.evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ * a.evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ) :
     (dkCall a p).evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ =

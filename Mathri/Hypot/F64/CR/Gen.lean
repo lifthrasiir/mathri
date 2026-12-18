@@ -6,7 +6,7 @@ is needed.
 -/
 module
 
-public import Mathri.Hypot.F64.CR.Fn
+public import Mathri.Hypot.F64.CR.Fast
 
 @[expose] public section
 
@@ -16,14 +16,14 @@ open Mathri.Hypot Mathri.Hypot.F64
 
 /-- Correctly rounded. -/
 def certified : CertifiedHypotCR where
-  fn := crFn false "mathri_hypot_cr"
-  theorem_ := "Mathri.Hypot.F64.hypotCR_spec"
-  sound := crFn_spec false _
+  fn := crFastFn false "mathri_hypot_cr"
+  theorem_ := "Mathri.Hypot.F64.crFastFn_spec"
+  sound := crFastFn_spec false _
 
 /-- The FMA-free variant: the errors of the squares by Dekker's square. -/
 def crNoFma : CertifiedHypotCR where
-  fn := crFn true "mathri_hypot_cr"
-  theorem_ := "Mathri.Hypot.F64.hypotCR_spec"
-  sound := crFn_spec true _
+  fn := crFastFn true "mathri_hypot_cr"
+  theorem_ := "Mathri.Hypot.F64.crFastFn_spec"
+  sound := crFastFn_spec true _
 
 end Mathri.Hypot.F64.CR.Gen

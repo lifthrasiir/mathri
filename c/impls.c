@@ -3244,27 +3244,51 @@ const mathri_impl mathri_impls[] = {
   {"mathri_hypot_p45", "hypot", 64, 45, 0.0, 8, 2, 0u, "Mathri.Hypot.F64.hypotP45_spec", 0, (mathri_fnptr)mathri_impl_hypot_p45_x8},
 #endif
 #if MATHRI_FMA
-  {"mathri_hypot_cr", "hypot", 64, -1, 0.0, 1, 2, 0u, "Mathri.Hypot.F64.hypotCR_spec", 0, (mathri_fnptr)mathri_impl_hypot_cr},
+  {"mathri_hypot_p0", "hypot", 64, 0, 0.0, 1, 2, 0u, "Mathri.Hypot.F64.hypotP0_spec", 0, (mathri_fnptr)mathri_impl_hypot_p0},
 #else
-  {"mathri_hypot_cr", "hypot", 64, -1, 0.0, 1, 2, MATHRI_IMPL_NOFMA, "Mathri.Hypot.F64.hypotCR_spec", 0, (mathri_fnptr)mathri_impl_hypot_cr},
+  {"mathri_hypot_p0", "hypot", 64, 0, 0.0, 1, 2, MATHRI_IMPL_NOFMA, "Mathri.Hypot.F64.hypotP0_spec", 0, (mathri_fnptr)mathri_impl_hypot_p0},
 #endif
 #if MATHRI_FMA
-  {"mathri_hypot_cr", "hypot", 64, -1, 0.0, 2, 2, 0u, "Mathri.Hypot.F64.hypotCR_spec", 0, (mathri_fnptr)mathri_impl_hypot_cr_x2},
+  {"mathri_hypot_p0", "hypot", 64, 0, 0.0, 2, 2, 0u, "Mathri.Hypot.F64.hypotP0_spec", 0, (mathri_fnptr)mathri_impl_hypot_p0_x2},
 #else
-  {"mathri_hypot_cr", "hypot", 64, -1, 0.0, 2, 2, MATHRI_IMPL_NOFMA, "Mathri.Hypot.F64.hypotCR_spec", 0, (mathri_fnptr)mathri_impl_hypot_cr_x2},
+  {"mathri_hypot_p0", "hypot", 64, 0, 0.0, 2, 2, MATHRI_IMPL_NOFMA, "Mathri.Hypot.F64.hypotP0_spec", 0, (mathri_fnptr)mathri_impl_hypot_p0_x2},
 #endif
 #ifdef MATHRI_VEC256
 #if MATHRI_FMA
-  {"mathri_hypot_cr", "hypot", 64, -1, 0.0, 4, 2, 0u, "Mathri.Hypot.F64.hypotCR_spec", 0, (mathri_fnptr)mathri_impl_hypot_cr_x4},
+  {"mathri_hypot_p0", "hypot", 64, 0, 0.0, 4, 2, 0u, "Mathri.Hypot.F64.hypotP0_spec", 0, (mathri_fnptr)mathri_impl_hypot_p0_x4},
 #else
-  {"mathri_hypot_cr", "hypot", 64, -1, 0.0, 4, 2, MATHRI_IMPL_NOFMA, "Mathri.Hypot.F64.hypotCR_spec", 0, (mathri_fnptr)mathri_impl_hypot_cr_x4},
+  {"mathri_hypot_p0", "hypot", 64, 0, 0.0, 4, 2, MATHRI_IMPL_NOFMA, "Mathri.Hypot.F64.hypotP0_spec", 0, (mathri_fnptr)mathri_impl_hypot_p0_x4},
 #endif
 #endif
 #ifdef MATHRI_VEC512
 #if MATHRI_FMA
-  {"mathri_hypot_cr", "hypot", 64, -1, 0.0, 8, 2, 0u, "Mathri.Hypot.F64.hypotCR_spec", 0, (mathri_fnptr)mathri_impl_hypot_cr_x8},
+  {"mathri_hypot_p0", "hypot", 64, 0, 0.0, 8, 2, 0u, "Mathri.Hypot.F64.hypotP0_spec", 0, (mathri_fnptr)mathri_impl_hypot_p0_x8},
 #else
-  {"mathri_hypot_cr", "hypot", 64, -1, 0.0, 8, 2, MATHRI_IMPL_NOFMA, "Mathri.Hypot.F64.hypotCR_spec", 0, (mathri_fnptr)mathri_impl_hypot_cr_x8},
+  {"mathri_hypot_p0", "hypot", 64, 0, 0.0, 8, 2, MATHRI_IMPL_NOFMA, "Mathri.Hypot.F64.hypotP0_spec", 0, (mathri_fnptr)mathri_impl_hypot_p0_x8},
+#endif
+#endif
+#if MATHRI_FMA
+  {"mathri_hypot_cr", "hypot", 64, -1, 0.0, 1, 2, 0u, "Mathri.Hypot.F64.crFastFn_spec", 0, (mathri_fnptr)mathri_impl_hypot_cr},
+#else
+  {"mathri_hypot_cr", "hypot", 64, -1, 0.0, 1, 2, MATHRI_IMPL_NOFMA, "Mathri.Hypot.F64.crFastFn_spec", 0, (mathri_fnptr)mathri_impl_hypot_cr},
+#endif
+#if MATHRI_FMA
+  {"mathri_hypot_cr", "hypot", 64, -1, 0.0, 2, 2, 0u, "Mathri.Hypot.F64.crFastFn_spec", 0, (mathri_fnptr)mathri_impl_hypot_cr_x2},
+#else
+  {"mathri_hypot_cr", "hypot", 64, -1, 0.0, 2, 2, MATHRI_IMPL_NOFMA, "Mathri.Hypot.F64.crFastFn_spec", 0, (mathri_fnptr)mathri_impl_hypot_cr_x2},
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+  {"mathri_hypot_cr", "hypot", 64, -1, 0.0, 4, 2, 0u, "Mathri.Hypot.F64.crFastFn_spec", 0, (mathri_fnptr)mathri_impl_hypot_cr_x4},
+#else
+  {"mathri_hypot_cr", "hypot", 64, -1, 0.0, 4, 2, MATHRI_IMPL_NOFMA, "Mathri.Hypot.F64.crFastFn_spec", 0, (mathri_fnptr)mathri_impl_hypot_cr_x4},
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+  {"mathri_hypot_cr", "hypot", 64, -1, 0.0, 8, 2, 0u, "Mathri.Hypot.F64.crFastFn_spec", 0, (mathri_fnptr)mathri_impl_hypot_cr_x8},
+#else
+  {"mathri_hypot_cr", "hypot", 64, -1, 0.0, 8, 2, MATHRI_IMPL_NOFMA, "Mathri.Hypot.F64.crFastFn_spec", 0, (mathri_fnptr)mathri_impl_hypot_cr_x8},
 #endif
 #endif
 #if MATHRI_FMA
@@ -5900,27 +5924,27 @@ const mathri_impl mathri_impls[] = {
 #endif
 #endif
 #if MATHRI_FMA
-  {"mathri_hypot_in", "hypot", 64, -2, 0.0, 1, 2, 0u, "Mathri.Hypot.F64.hypotIn_spec", 0, (mathri_fnptr)mathri_impl_hypot_in},
+  {"mathri_hypot_in", "hypot", 64, -2, 0.0, 1, 2, 0u, "Mathri.Hypot.F64.inFastFn_spec", 0, (mathri_fnptr)mathri_impl_hypot_in},
 #else
-  {"mathri_hypot_in", "hypot", 64, -2, 0.0, 1, 2, MATHRI_IMPL_NOFMA, "Mathri.Hypot.F64.hypotIn_spec", 0, (mathri_fnptr)mathri_impl_hypot_in},
+  {"mathri_hypot_in", "hypot", 64, -2, 0.0, 1, 2, MATHRI_IMPL_NOFMA, "Mathri.Hypot.F64.inFastFn_spec", 0, (mathri_fnptr)mathri_impl_hypot_in},
 #endif
 #if MATHRI_FMA
-  {"mathri_hypot_in", "hypot", 64, -2, 0.0, 2, 2, 0u, "Mathri.Hypot.F64.hypotIn_spec", 0, (mathri_fnptr)mathri_impl_hypot_in_x2},
+  {"mathri_hypot_in", "hypot", 64, -2, 0.0, 2, 2, 0u, "Mathri.Hypot.F64.inFastFn_spec", 0, (mathri_fnptr)mathri_impl_hypot_in_x2},
 #else
-  {"mathri_hypot_in", "hypot", 64, -2, 0.0, 2, 2, MATHRI_IMPL_NOFMA, "Mathri.Hypot.F64.hypotIn_spec", 0, (mathri_fnptr)mathri_impl_hypot_in_x2},
+  {"mathri_hypot_in", "hypot", 64, -2, 0.0, 2, 2, MATHRI_IMPL_NOFMA, "Mathri.Hypot.F64.inFastFn_spec", 0, (mathri_fnptr)mathri_impl_hypot_in_x2},
 #endif
 #ifdef MATHRI_VEC256
 #if MATHRI_FMA
-  {"mathri_hypot_in", "hypot", 64, -2, 0.0, 4, 2, 0u, "Mathri.Hypot.F64.hypotIn_spec", 0, (mathri_fnptr)mathri_impl_hypot_in_x4},
+  {"mathri_hypot_in", "hypot", 64, -2, 0.0, 4, 2, 0u, "Mathri.Hypot.F64.inFastFn_spec", 0, (mathri_fnptr)mathri_impl_hypot_in_x4},
 #else
-  {"mathri_hypot_in", "hypot", 64, -2, 0.0, 4, 2, MATHRI_IMPL_NOFMA, "Mathri.Hypot.F64.hypotIn_spec", 0, (mathri_fnptr)mathri_impl_hypot_in_x4},
+  {"mathri_hypot_in", "hypot", 64, -2, 0.0, 4, 2, MATHRI_IMPL_NOFMA, "Mathri.Hypot.F64.inFastFn_spec", 0, (mathri_fnptr)mathri_impl_hypot_in_x4},
 #endif
 #endif
 #ifdef MATHRI_VEC512
 #if MATHRI_FMA
-  {"mathri_hypot_in", "hypot", 64, -2, 0.0, 8, 2, 0u, "Mathri.Hypot.F64.hypotIn_spec", 0, (mathri_fnptr)mathri_impl_hypot_in_x8},
+  {"mathri_hypot_in", "hypot", 64, -2, 0.0, 8, 2, 0u, "Mathri.Hypot.F64.inFastFn_spec", 0, (mathri_fnptr)mathri_impl_hypot_in_x8},
 #else
-  {"mathri_hypot_in", "hypot", 64, -2, 0.0, 8, 2, MATHRI_IMPL_NOFMA, "Mathri.Hypot.F64.hypotIn_spec", 0, (mathri_fnptr)mathri_impl_hypot_in_x8},
+  {"mathri_hypot_in", "hypot", 64, -2, 0.0, 8, 2, MATHRI_IMPL_NOFMA, "Mathri.Hypot.F64.inFastFn_spec", 0, (mathri_fnptr)mathri_impl_hypot_in_x8},
 #endif
 #endif
 #if MATHRI_FMA
@@ -8642,51 +8666,51 @@ MATHRI_EXPORT64(log, p49, log_p26)
 MATHRI_EXPORT64(log, p50, log_p26)
 MATHRI_EXPORT64(log, p51, log_p26)
 MATHRI_EXPORT64(hypot, cr, hypot_cr)
-MATHRI_EXPORT64(hypot, p0, hypot_cr)
-MATHRI_EXPORT64(hypot, p1, hypot_cr)
-MATHRI_EXPORT64(hypot, p2, hypot_cr)
-MATHRI_EXPORT64(hypot, p3, hypot_cr)
-MATHRI_EXPORT64(hypot, p4, hypot_cr)
-MATHRI_EXPORT64(hypot, p5, hypot_cr)
-MATHRI_EXPORT64(hypot, p6, hypot_cr)
-MATHRI_EXPORT64(hypot, p7, hypot_cr)
-MATHRI_EXPORT64(hypot, p8, hypot_cr)
-MATHRI_EXPORT64(hypot, p9, hypot_cr)
-MATHRI_EXPORT64(hypot, p10, hypot_cr)
-MATHRI_EXPORT64(hypot, p11, hypot_cr)
-MATHRI_EXPORT64(hypot, p12, hypot_cr)
-MATHRI_EXPORT64(hypot, p13, hypot_cr)
-MATHRI_EXPORT64(hypot, p14, hypot_cr)
-MATHRI_EXPORT64(hypot, p15, hypot_cr)
-MATHRI_EXPORT64(hypot, p16, hypot_cr)
-MATHRI_EXPORT64(hypot, p17, hypot_cr)
-MATHRI_EXPORT64(hypot, p18, hypot_cr)
-MATHRI_EXPORT64(hypot, p19, hypot_cr)
-MATHRI_EXPORT64(hypot, p20, hypot_cr)
-MATHRI_EXPORT64(hypot, p21, hypot_cr)
-MATHRI_EXPORT64(hypot, p22, hypot_cr)
-MATHRI_EXPORT64(hypot, p23, hypot_cr)
-MATHRI_EXPORT64(hypot, p24, hypot_cr)
-MATHRI_EXPORT64(hypot, p25, hypot_cr)
-MATHRI_EXPORT64(hypot, p26, hypot_cr)
-MATHRI_EXPORT64(hypot, p27, hypot_cr)
-MATHRI_EXPORT64(hypot, p28, hypot_cr)
-MATHRI_EXPORT64(hypot, p29, hypot_cr)
-MATHRI_EXPORT64(hypot, p30, hypot_cr)
-MATHRI_EXPORT64(hypot, p31, hypot_cr)
-MATHRI_EXPORT64(hypot, p32, hypot_cr)
-MATHRI_EXPORT64(hypot, p33, hypot_cr)
-MATHRI_EXPORT64(hypot, p34, hypot_cr)
-MATHRI_EXPORT64(hypot, p35, hypot_cr)
-MATHRI_EXPORT64(hypot, p36, hypot_cr)
-MATHRI_EXPORT64(hypot, p37, hypot_cr)
-MATHRI_EXPORT64(hypot, p38, hypot_cr)
-MATHRI_EXPORT64(hypot, p39, hypot_cr)
-MATHRI_EXPORT64(hypot, p40, hypot_cr)
-MATHRI_EXPORT64(hypot, p41, hypot_cr)
-MATHRI_EXPORT64(hypot, p42, hypot_cr)
-MATHRI_EXPORT64(hypot, p43, hypot_cr)
-MATHRI_EXPORT64(hypot, p44, hypot_cr)
+MATHRI_EXPORT64(hypot, p0, hypot_p0)
+MATHRI_EXPORT64(hypot, p1, hypot_p0)
+MATHRI_EXPORT64(hypot, p2, hypot_p0)
+MATHRI_EXPORT64(hypot, p3, hypot_p0)
+MATHRI_EXPORT64(hypot, p4, hypot_p0)
+MATHRI_EXPORT64(hypot, p5, hypot_p0)
+MATHRI_EXPORT64(hypot, p6, hypot_p0)
+MATHRI_EXPORT64(hypot, p7, hypot_p0)
+MATHRI_EXPORT64(hypot, p8, hypot_p0)
+MATHRI_EXPORT64(hypot, p9, hypot_p0)
+MATHRI_EXPORT64(hypot, p10, hypot_p0)
+MATHRI_EXPORT64(hypot, p11, hypot_p0)
+MATHRI_EXPORT64(hypot, p12, hypot_p0)
+MATHRI_EXPORT64(hypot, p13, hypot_p0)
+MATHRI_EXPORT64(hypot, p14, hypot_p0)
+MATHRI_EXPORT64(hypot, p15, hypot_p0)
+MATHRI_EXPORT64(hypot, p16, hypot_p0)
+MATHRI_EXPORT64(hypot, p17, hypot_p0)
+MATHRI_EXPORT64(hypot, p18, hypot_p0)
+MATHRI_EXPORT64(hypot, p19, hypot_p0)
+MATHRI_EXPORT64(hypot, p20, hypot_p0)
+MATHRI_EXPORT64(hypot, p21, hypot_p0)
+MATHRI_EXPORT64(hypot, p22, hypot_p0)
+MATHRI_EXPORT64(hypot, p23, hypot_p0)
+MATHRI_EXPORT64(hypot, p24, hypot_p0)
+MATHRI_EXPORT64(hypot, p25, hypot_p0)
+MATHRI_EXPORT64(hypot, p26, hypot_p0)
+MATHRI_EXPORT64(hypot, p27, hypot_p0)
+MATHRI_EXPORT64(hypot, p28, hypot_p0)
+MATHRI_EXPORT64(hypot, p29, hypot_p0)
+MATHRI_EXPORT64(hypot, p30, hypot_p0)
+MATHRI_EXPORT64(hypot, p31, hypot_p0)
+MATHRI_EXPORT64(hypot, p32, hypot_p0)
+MATHRI_EXPORT64(hypot, p33, hypot_p0)
+MATHRI_EXPORT64(hypot, p34, hypot_p0)
+MATHRI_EXPORT64(hypot, p35, hypot_p0)
+MATHRI_EXPORT64(hypot, p36, hypot_p0)
+MATHRI_EXPORT64(hypot, p37, hypot_p0)
+MATHRI_EXPORT64(hypot, p38, hypot_p0)
+MATHRI_EXPORT64(hypot, p39, hypot_p0)
+MATHRI_EXPORT64(hypot, p40, hypot_p0)
+MATHRI_EXPORT64(hypot, p41, hypot_p0)
+MATHRI_EXPORT64(hypot, p42, hypot_p0)
+MATHRI_EXPORT64(hypot, p43, hypot_p0)
+MATHRI_EXPORT64(hypot, p44, hypot_p0)
 MATHRI_EXPORT64(hypot, p45, hypot_p45)
 MATHRI_EXPORT64(hypot, p46, hypot_p45)
 MATHRI_EXPORT64(hypot, p47, hypot_p45)

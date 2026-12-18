@@ -632,7 +632,8 @@ MATHRI_GRID64(MATHRI_DECL64, log)
    mathri_hypot_cr(x, y) is sqrt(x^2 + y^2) correctly rounded to nearest-even (+inf from the
    overflow threshold 2^1024 - 2^970 up); an infinite input gives +inf (with a NaN too), else a NaN
    gives NaN; two zeros give +0.
-   mathri_hypot_cr..p44 run mathri_hypot_cr (Lean: Mathri.Hypot.F64.hypotCR_spec),
+   mathri_hypot_cr runs mathri_hypot_cr (Lean: Mathri.Hypot.F64.crFastFn_spec),
+   mathri_hypot_p0..p44 run mathri_hypot_p0 (Lean: Mathri.Hypot.F64.hypotP0_spec),
    mathri_hypot_p45..p48 run mathri_hypot_p45 (Lean: Mathri.Hypot.F64.hypotP45_spec),
    mathri_hypot_p49..p51 run mathri_hypot_p49 (Lean: Mathri.Hypot.F64.hypotP49_spec).
    The versions _x2/_x4/_x8 run the same programs lane by lane. */
@@ -1625,7 +1626,7 @@ mathri_f64x8_in mathri_tanpi_in_x8(mathri_f64x8 x);
    lo <= sqrt(x^2 + y^2) <= hi and no finite binary64 strictly between lo and hi (lo == hi exactly
    when sqrt(x^2 + y^2) is a binary64; hi = +inf above the largest finite value); an infinite input
    gives [+inf, +inf] (with a NaN too), else a NaN gives [NaN, NaN]; two zeros give [+0, +0].
-   mathri_hypot_in runs mathri_hypot_in (Lean: Mathri.Hypot.F64.hypotIn_spec).
+   mathri_hypot_in runs mathri_hypot_in (Lean: Mathri.Hypot.F64.inFastFn_spec).
    The versions _x2/_x4/_x8 run the same program lane by lane. */
 mathri_f64_in mathri_hypot_in(double x, double y);
 mathri_f64x2_in mathri_hypot_in_x2(mathri_f64x2 x, mathri_f64x2 y);
@@ -3341,6 +3342,14 @@ mathri_f64x4 mathri_impl_hypot_p45_x4(mathri_f64x4 x, mathri_f64x4 y);
 #endif
 #ifdef MATHRI_VEC512
 mathri_f64x8 mathri_impl_hypot_p45_x8(mathri_f64x8 x, mathri_f64x8 y);
+#endif
+double mathri_impl_hypot_p0(double x, double y);
+mathri_f64x2 mathri_impl_hypot_p0_x2(mathri_f64x2 x, mathri_f64x2 y);
+#ifdef MATHRI_VEC256
+mathri_f64x4 mathri_impl_hypot_p0_x4(mathri_f64x4 x, mathri_f64x4 y);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f64x8 mathri_impl_hypot_p0_x8(mathri_f64x8 x, mathri_f64x8 y);
 #endif
 double mathri_impl_hypot_cr(double x, double y);
 mathri_f64x2 mathri_impl_hypot_cr_x2(mathri_f64x2 x, mathri_f64x2 y);
