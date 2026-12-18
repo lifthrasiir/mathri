@@ -53,8 +53,8 @@ goes between empty `asm` statements, so that the compiler neither folds it on a 
 drops its unused result. It runs where its value is printed: a `let` whose variable no code reads
 drops it with the rest.
 
-`fail` is a call of `mathri_fail` (prelude), which prints the public function that was called and
-its arguments on `stderr`, asks for a report, and calls `exit(1)`. Its name comes from the caller:
+`fail` is a call of `mathri_fail` (`failDef`), which prints the public function that was called and
+its arguments on `stderr`, asks for a report, and calls `abort()`. Its name comes from the caller:
 every C function whose body reaches a `fail` node, directly or through the functions it calls,
 takes the name as a first parameter `const char *mathri_fn` and passes it on; a program with a
 `fail` node is printed as `NAME__n`, which takes the name, and `NAME`, which passes its own (the
@@ -947,6 +947,34 @@ def implsMacro : String := "#ifndef MATHRI_IMPLS
 #endif
 "
 
+/-- `MATHRI_HIDDEN`: external but hidden from a shared library, for the tables and the functions
+several files call (`c/tables.h`). -/
+def hiddenMacro : String := "#if defined(__ELF__) || defined(__APPLE__)
+#define MATHRI_HIDDEN __attribute__((visibility(\"hidden\")))
+#else
+#define MATHRI_HIDDEN
+#endif
+"
+
+/-- `mathri_fail`, declared in the prelude, defined once (`c/shared/fail.c`): the report of a
+program that cannot decide its result (`fail`). It aborts rather than exits: no `atexit` handler
+runs after a failure inside the library, and a debugger or a core dump gets the caller's stack. -/
+def failDef : String := "#include <stdarg.h>
+#include <stdio.h>
+#include <stdlib.h>
+
+MATHRI_HIDDEN void mathri_fail(const char *fn, int n, ...) {
+  va_list ap;
+  va_start(ap, n);
+  fprintf(stderr, \"mathri: %s(\", fn);
+  for (int i = 0; i < n; i++) fprintf(stderr, i ? \", %a\" : \"%a\", va_arg(ap, double));
+  va_end(ap);
+  fprintf(stderr, \") cannot be rounded correctly: an input harder to round than its proof allows.\\n\"
+    \"Please report it to mathri@mearie.org.\\n\");
+  abort();
+}
+"
+
 /-- The C name of a program: `mathri_sinf_p3` → `mathri_impl_sinf_p3`. Only the public names
 (`MathriEmit`) call it. -/
 def implName (name : String) : String := "mathri_impl_" ++ (name.drop 7).toString
@@ -1273,20 +1301,9 @@ static inline int mathri_rm_dir(mathri_rm_t c) { return (int)(c >> 13) & 3; }
 #endif
 
 /* Failure (IR `fail`): a program that cannot decide its result reports the public function that
-   was called (fn) and its n arguments, and exits. Only programs that can fail call it. */
-#include <stdarg.h>
-#include <stdio.h>
-#include <stdlib.h>
-static __attribute__((noreturn, noinline, cold, unused)) void mathri_fail(const char *fn, int n, ...) {
-  va_list ap;
-  va_start(ap, n);
-  fprintf(stderr, \"mathri: %s(\", fn);
-  for (int i = 0; i < n; i++) fprintf(stderr, i ? \", %a\" : \"%a\", va_arg(ap, double));
-  va_end(ap);
-  fprintf(stderr, \") cannot be rounded correctly: an input harder to round than its proof allows.\\n\"
-    \"Please report it to mathri@mearie.org.\\n\");
-  exit(1);
-}
+   was called (fn) and its n arguments on stderr, and aborts. Only programs that can fail call it;
+   it is defined once, in shared/fail.c. */
+MATHRI_HIDDEN __attribute__((noreturn, noinline, cold)) void mathri_fail(const char *fn, int n, ...);
 
 static inline uint32_t mathri_bits(float f) {
   union { float f; uint32_t u; } v;

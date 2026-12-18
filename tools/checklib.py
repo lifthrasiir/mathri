@@ -301,15 +301,8 @@ class Check:
     def outside(self, lib):
         """The symbols the archive LIB needs from outside but those of `mathri_fail` (the report of
         a program that cannot round, from the C library); it fails on a symbol defined twice."""
-        # `mathri_fail` alone, cut from the prelude in internal.h, compiled as the reference
-        src = (self.src / 'internal.h').read_text(encoding='utf-8')
-        m = re.search(r'^/\* Failure \(IR `fail`\).*?^}\n', src, re.S | re.M)
-        if not m:
-            fail('internal.h: no mathri_fail in the prelude')
-        self.o('fail_ref.c').write_text(
-            m.group(0) + 'void mathri_fail_ref(void) { mathri_fail("f", 1, 1.0); }\n',
-            encoding='utf-8')
-        self.compile('-c', self.o('fail_ref.c'), '-o', self.o('fail_ref.o'))
+        # `mathri_fail` alone, shared/fail.c, compiled as the reference
+        self.compile('-c', self.src / 'shared' / 'fail.c', '-o', self.o('fail_ref.o'))
         allowed = self.undefined(self.o('fail_ref.o'))
         nm = os.environ.get('NM') or 'nm'
         undef = self.symbols(run(nm, '-u', lib, capture=True))

@@ -2,7 +2,7 @@
 A check of the printers on `fail` (`Mathri.IR.Exp.fail`): a toy program of two binary64 arguments
 that returns `x + y` unless `x < y`, where a cold function fails with the original arguments.
 `tests/fail.sh` prints it (scalar and on 2 lanes) with a public name and runs it: the run must
-report `mathri_toy_cr(…)` or `mathri_toy_cr_x2(…)` with the arguments and exit with 1.
+report `mathri_toy_cr(…)` or `mathri_toy_cr_x2(…)` with the arguments and abort.
 
 Usage: lake env lean --run tests/FailEmit.lean OUT.c
 -/
@@ -33,7 +33,7 @@ def main (args : List String) : IO UInt32 := do
   -- a vector `fail` outside a cold function must be refused
   let bad : Fn2D := { name := "bad", body := step }
   if (Vec.fn2d 2 bad).toOption.isSome then IO.eprintln "a vector fail was printed"; return 1
-  IO.FS.writeFile out (Vec.headerTypes ++ prelude ++ Vec.prelude ++ s ++ "
+  IO.FS.writeFile out (Vec.headerTypes ++ hiddenMacro ++ prelude ++ Vec.prelude ++ failDef ++ s ++ "
 double mathri_toy_cr(double x, double y) { return mathri_impl_toy_cr__n(\"mathri_toy_cr\", x, y); }
 mathri_f64x2 mathri_toy_cr_x2(mathri_f64x2 x, mathri_f64x2 y) {
   return mathri_impl_toy_cr_x2__n(\"mathri_toy_cr_x2\", x, y);
@@ -45,10 +45,12 @@ int main(int argc, char **argv) {
     mathri_f64x2 a = {3.0, 1.0}, b = {2.0, 0x1.8p-3};
     mathri_f64x2 r = mathri_toy_cr_x2(a, b);
     printf(\"%a %a\\n\", r[0], r[1]);
+    fflush(stdout); /* mathri_fail aborts, and abort does not flush */
     mathri_f64x2 c = {3.0, 4.0};
     r = mathri_toy_cr_x2(a, c);
   } else {
     printf(\"%a\\n\", mathri_toy_cr(3.0, 2.0));
+    fflush(stdout); /* mathri_fail aborts, and abort does not flush */
     printf(\"%a\\n\", mathri_toy_cr(1.0, 0x1.8p+1));
   }
   return 0;

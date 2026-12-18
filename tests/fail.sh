@@ -1,7 +1,7 @@
 #!/bin/sh
 # The printers on `fail` (tests/FailEmit.lean): the scalar and the 2-lane versions of a toy program
 # must return on the inputs that do not fail, and report the public name with the failing
-# arguments and exit with 1 on the others.
+# arguments and abort on the others (SIGABRT, status 134 in sh; 3 from the Windows CRT).
 set -e
 d=$(mktemp -d)
 trap 'rm -rf "$d"' EXIT
@@ -12,7 +12,8 @@ check() {
   "$d/fail" $1 >"$d/out" 2>"$d/err"
   code=$?
   set -e
-  if [ $code -ne 1 ] || ! grep -q "$2" "$d/err" || ! grep -q "$3" "$d/out"; then
+  case $code in 134|3) aborted=1;; *) aborted=0;; esac
+  if [ $aborted -ne 1 ] || ! grep -q "$2" "$d/err" || ! grep -q "$3" "$d/out"; then
     echo "fail.sh: $1: exit $code"; cat "$d/out" "$d/err"; exit 1
   fi
 }

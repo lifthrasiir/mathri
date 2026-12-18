@@ -1362,14 +1362,7 @@ def main (args : List String) : IO UInt32 := do
 /* The tables, and the functions several files call: external, so that each is compiled once, but
    hidden from a shared library. A table's file includes this header alone; every other file
    includes internal.h, which includes it. */
-#if defined(__ELF__) || defined(__APPLE__)
-#define MATHRI_HIDDEN __attribute__((visibility(\"hidden\")))
-#else
-#define MATHRI_HIDDEN
-#endif
-
-#endif
-"
+" ++ hiddenMacro ++ "\n#endif\n"
   let internal := genLine ++ "#ifndef MATHRI_INTERNAL_H\n#define MATHRI_INTERNAL_H\n\n" ++
     "#include \"mathri.h\"\n#include \"tables.h\"\n" ++ prelude ++ Vec.prelude ++
     "\n/* The tables, and the functions several files call (tables.h). */\n" ++ String.join (funs.toList.filterMap fun f =>
@@ -1405,6 +1398,8 @@ def main (args : List String) : IO UInt32 := do
           genLine ++ s!"#ifndef {g}\n#define {g}\n" ++ head ++ "\n" ++ fmaIf f.fma f.text ++ "\n#endif\n"
         | some _ => genLine ++ head ++ "\n" ++ fmaIf f.fma f.hidden
       IO.FS.writeFile (dir / ownPath f) text
+  -- the report of a program that fails, once for the library
+  IO.FS.writeFile (dir / "shared/fail.c") (genLine ++ "#include \"../internal.h\"\n\n" ++ failDef)
   -- the enumeration
   IO.FS.writeFile (dir / "impls.c") (genLine ++ "#include \"internal.h\"\n\n#if MATHRI_IMPLS\n" ++
     "const mathri_impl mathri_impls[] = {\n" ++ implRow ++
