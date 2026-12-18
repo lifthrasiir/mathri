@@ -315,17 +315,19 @@ def mentions (body : Array String) (n : String) : Bool :=
 
 /-- The declarations of a function's pools of binary32 and binary64 constants: `static const` arrays read
 through a pointer the compiler cannot see through (an empty `asm` produces it), so that a constant
-costs one load rather than a sequence of moves through a general register. Every entry is read
+costs one load rather than a sequence of moves through a general register. An array is aligned to
+the power of two at least its size (`MATHRI_POOL_ALIGN`), so that no load of it (the compiler pairs
+the entries, `ldp`) straddles a page. Every entry is read
 into its local `kf<i>` (`kd<i>`) on entry: loads that run on every path leave the compiler free to compute
 both arms of a conditional and select, which a load through the pointer in one arm would not. -/
 def skPool (sk : Array String) (dk : Array String := #[]) (body : Array String) : Array String :=
   (if sk.isEmpty then #[] else
-    #[s!"static const float k_f32_tab[{sk.size}] = \{{", ".intercalate sk.toList}};",
+    #[s!"static const float k_f32_tab[{sk.size}] MATHRI_POOL_ALIGN({sk.size} * sizeof(float)) = \{{", ".intercalate sk.toList}};",
       "const float *k_f32 = k_f32_tab;", "MATHRI_OPAQUE(k_f32);"] ++
       ((List.range sk.size).filter (fun i => mentions body s!"kf{i}")).toArray.map
         fun i => s!"const float kf{i} = k_f32[{i}];") ++
   (if dk.isEmpty then #[] else
-    #[s!"static const double k_f64_tab[{dk.size}] = \{{", ".intercalate dk.toList}};",
+    #[s!"static const double k_f64_tab[{dk.size}] MATHRI_POOL_ALIGN({dk.size} * sizeof(double)) = \{{", ".intercalate dk.toList}};",
       "const double *k_f64 = k_f64_tab;", "MATHRI_OPAQUE(k_f64);"] ++
       ((List.range dk.size).filter (fun i => mentions body s!"kd{i}")).toArray.map
         fun i => s!"const double kd{i} = k_f64[{i}];")

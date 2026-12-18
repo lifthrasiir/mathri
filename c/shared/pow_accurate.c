@@ -460,7 +460,7 @@ static MATHRI_UNUSED uint64_t mathri_pow_exact(const char *mathri_fn, uint64_t p
 
 MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD uint64_t mathri_pow_accurate(const char *mathri_fn, uint64_t p0, uint64_t p1, uint64_t p2, double p3) {
   MATHRI_FP_EXCEPT
-  static const double k_f64_tab[2] = {0x1p1023, 0x0.0000000000001p-1022};
+  static const double k_f64_tab[2] MATHRI_POOL_ALIGN(2 * sizeof(double)) = {0x1p1023, 0x0.0000000000001p-1022};
   const double *k_f64 = k_f64_tab;
   MATHRI_OPAQUE(k_f64);
   const double kd0 = k_f64[0];

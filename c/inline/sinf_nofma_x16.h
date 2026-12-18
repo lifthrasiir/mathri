@@ -4,16 +4,16 @@
 #include "../internal.h"
 
 static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f32x16 mathri_sinf_nofma_x16(mv_f32x16 p0, mv_mx16 act) {
-  static const mv_u32x16 mv_u32x16_k[6] = {MV_K_u32x16(0x7f800000), MV_K_u32x16(0xff), MV_K_u32x16(0x7fffff), MV_K_u32x16(0x800000), MV_K_u32x16(0x7fc00000), MV_K_u32x16(0x7fffffff)};
+  static const mv_u32x16 mv_u32x16_k[6] MATHRI_POOL_ALIGN(6 * sizeof(mv_u32x16)) = {MV_K_u32x16(0x7f800000), MV_K_u32x16(0xff), MV_K_u32x16(0x7fffff), MV_K_u32x16(0x800000), MV_K_u32x16(0x7fc00000), MV_K_u32x16(0x7fffffff)};
   const mv_u32x16 *k_u32x16 = mv_u32x16_k;
   MATHRI_OPAQUE(k_u32x16);
-  static const mv_f32x16 mv_f32x16_k[3] = {MV_K_f32x16(0x1p-12f), MV_K_f32x16(0x1p20f), MV_K_f32x16(0.0f)};
+  static const mv_f32x16 mv_f32x16_k[3] MATHRI_POOL_ALIGN(3 * sizeof(mv_f32x16)) = {MV_K_f32x16(0x1p-12f), MV_K_f32x16(0x1p20f), MV_K_f32x16(0.0f)};
   const mv_f32x16 *k_f32x16 = mv_f32x16_k;
   MATHRI_OPAQUE(k_f32x16);
-  static const mv_f64x16 mv_f64x16_k[10] = {MV_K_f64x16(-0x1.a51a662515056p-14), MV_K_f64x16(0x1.9f9c21837d338p-29), MV_K_f64x16(-0x1.3bd3cc9bb44c3p-12), MV_K_f64x16(0x1.03c1705264214p-26), MV_K_f64x16(0x1.45f306ep5), MV_K_f64x16(0x1.8p52), MV_K_f64x16(-0x1.b1bbead603d8bp-26), MV_K_f64x16(0x1.45f306dc9c883p5), MV_K_f64x16(0x1p-56), MV_K_f64x16(0x1p-101)};
+  static const mv_f64x16 mv_f64x16_k[10] MATHRI_POOL_ALIGN(10 * sizeof(mv_f64x16)) = {MV_K_f64x16(-0x1.a51a662515056p-14), MV_K_f64x16(0x1.9f9c21837d338p-29), MV_K_f64x16(-0x1.3bd3cc9bb44c3p-12), MV_K_f64x16(0x1.03c1705264214p-26), MV_K_f64x16(0x1.45f306ep5), MV_K_f64x16(0x1.8p52), MV_K_f64x16(-0x1.b1bbead603d8bp-26), MV_K_f64x16(0x1.45f306dc9c883p5), MV_K_f64x16(0x1p-56), MV_K_f64x16(0x1p-101)};
   const mv_f64x16 *k_f64x16 = mv_f64x16_k;
   MATHRI_OPAQUE(k_f64x16);
-  static const mv_u64x16 mv_u64x16_k[4] = {MV_K_u64x16(0xff), MV_K_u64x16(UINT64_C(0xffffffffffffff)), MV_K_u64x16(UINT64_C(0x80000000000000)), MV_K_u64x16(0xffffffff)};
+  static const mv_u64x16 mv_u64x16_k[4] MATHRI_POOL_ALIGN(4 * sizeof(mv_u64x16)) = {MV_K_u64x16(0xff), MV_K_u64x16(UINT64_C(0xffffffffffffff)), MV_K_u64x16(UINT64_C(0x80000000000000)), MV_K_u64x16(0xffffffff)};
   const mv_u64x16 *k_u64x16 = mv_u64x16_k;
   MATHRI_OPAQUE(k_u64x16);
   (void)act;

@@ -6,7 +6,7 @@
 #if MATHRI_FMA
 static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED uint64_t mathri_pow_core_p12(uint64_t p0, double p1) {
   MATHRI_FP_EXCEPT
-  static const double k_f64_tab[18] = {0x1.3b2ab6fba4e77p-7, 0x1.c6b08d704a0cp-5, 0x1.ebfbdff82c58fp-3, 0x1.62e42fefa39efp-1, 0x1.8p44, 0x1.ap5, 0x1.71547652b82fep0, -0x1.6d8ecddab9d74p-3, 0x1.a642f3ca17c33p-3, -0x1.ec710074766d1p-3, 0x1.2776c40bd5eaep-2, -0x1.71547651503a4p-2, 0x1.ec709dc3a4e91p-2, -0x1.71547652b8312p-1, 0x1p10, 0x1p52, 0x1p1023, 0x0.0000000000001p-1022};
+  static const double k_f64_tab[18] MATHRI_POOL_ALIGN(18 * sizeof(double)) = {0x1.3b2ab6fba4e77p-7, 0x1.c6b08d704a0cp-5, 0x1.ebfbdff82c58fp-3, 0x1.62e42fefa39efp-1, 0x1.8p44, 0x1.ap5, 0x1.71547652b82fep0, -0x1.6d8ecddab9d74p-3, 0x1.a642f3ca17c33p-3, -0x1.ec710074766d1p-3, 0x1.2776c40bd5eaep-2, -0x1.71547651503a4p-2, 0x1.ec709dc3a4e91p-2, -0x1.71547652b8312p-1, 0x1p10, 0x1p52, 0x1p1023, 0x0.0000000000001p-1022};
   const double *k_f64 = k_f64_tab;
   MATHRI_OPAQUE(k_f64);
   const double kd0 = k_f64[0];

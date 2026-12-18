@@ -98,7 +98,8 @@ def konst (ty x : String) : M String := do
   return s!"k_{ty.replace "mv_" ""}[{i}]"
 
 /-- The declarations of a function's pools of constants: a `static const` array per vector type
-(an entry is the layer's `MV_K_<type>(x)`, `x` in every lane), read through a pointer the compiler
+(an entry is the layer's `MV_K_<type>(x)`, `x` in every lane), aligned as the scalar pools are
+(`Mathri.Emit.C.skPool`), read through a pointer the compiler
 cannot see through (an empty `asm` produces it), so that a constant costs one load rather than a
 sequence of moves into a general register and a broadcast. -/
 def pool (vk : Array (String × Array String)) : Array String := Id.run do
@@ -107,7 +108,7 @@ def pool (vk : Array (String × Array String)) : Array String := Id.run do
     let tn := ty.replace "mv_" ""
     let es := lits.toList.map fun x => s!"MV_K_{tn}({x})"
     let k := s!"k_{tn}"
-    out := out.push s!"static const {ty} {ty}_k[{lits.size}] = \{{", ".intercalate es}};"
+    out := out.push s!"static const {ty} {ty}_k[{lits.size}] MATHRI_POOL_ALIGN({lits.size} * sizeof({ty})) = \{{", ".intercalate es}};"
     out := out.push s!"const {ty} *{k} = {ty}_k;"
     out := out.push s!"MATHRI_OPAQUE({k});"
   return out

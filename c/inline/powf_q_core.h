@@ -6,7 +6,7 @@
 #if MATHRI_FMA
 static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_powf_q_log2(float p0, uint32_t p1) {
   MATHRI_FP_EXCEPT
-  static const double k_f64_tab[5] = {0x1p10, -0x1.71556c8ba8a71p-2, 0x1.ec71c53b1df98p-2, -0x1.71547652a8cc5p-1, 0x1.71547652aef42p0};
+  static const double k_f64_tab[5] MATHRI_POOL_ALIGN(5 * sizeof(double)) = {0x1p10, -0x1.71556c8ba8a71p-2, 0x1.ec71c53b1df98p-2, -0x1.71547652a8cc5p-1, 0x1.71547652aef42p0};
   const double *k_f64 = k_f64_tab;
   MATHRI_OPAQUE(k_f64);
   const double kd0 = k_f64[0];
@@ -27,11 +27,11 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_powf_q_log2(float
 #if MATHRI_FMA
 static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED uint32_t mathri_powf_q_core(uint32_t p0, double p1) {
   MATHRI_FP_EXCEPT
-  static const float k_f32_tab[1] = {0x0.000002p-126f};
+  static const float k_f32_tab[1] MATHRI_POOL_ALIGN(1 * sizeof(float)) = {0x0.000002p-126f};
   const float *k_f32 = k_f32_tab;
   MATHRI_OPAQUE(k_f32);
   const float kf0 = k_f32[0];
-  static const double k_f64_tab[6] = {-0x1.2ep7, 0x1p7, 0x1.c6b0ae350b073p-5, 0x1.ebfc1b10317efp-3, 0x1.62e42fefa39efp-1, 0x1.8p46};
+  static const double k_f64_tab[6] MATHRI_POOL_ALIGN(6 * sizeof(double)) = {-0x1.2ep7, 0x1p7, 0x1.c6b0ae350b073p-5, 0x1.ebfc1b10317efp-3, 0x1.62e42fefa39efp-1, 0x1.8p46};
   const double *k_f64 = k_f64_tab;
   MATHRI_OPAQUE(k_f64);
   const double kd0 = k_f64[0];

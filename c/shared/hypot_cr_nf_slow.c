@@ -3,7 +3,7 @@
 
 MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD double mathri_hypot_cr_nf_slow(double p0, double p1) {
   MATHRI_FP_EXCEPT
-  static const double k_f64_tab[3] = {0x1p-600, 0x1p-101, 0x1p600};
+  static const double k_f64_tab[3] MATHRI_POOL_ALIGN(3 * sizeof(double)) = {0x1p-600, 0x1p-101, 0x1p600};
   const double *k_f64 = k_f64_tab;
   MATHRI_OPAQUE(k_f64);
   const double kd0 = k_f64[0];

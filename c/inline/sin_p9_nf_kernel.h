@@ -5,7 +5,7 @@
 
 static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_sin_p9_nf_kernel(uint32_t p0, double p1, double p2) {
   MATHRI_FP_EXCEPT
-  static const double k_f64_tab[3] = {0x1.5555555555555p-5, 0x1.1111111111111p-7, -0x1.5555555555555p-3};
+  static const double k_f64_tab[3] MATHRI_POOL_ALIGN(3 * sizeof(double)) = {0x1.5555555555555p-5, 0x1.1111111111111p-7, -0x1.5555555555555p-3};
   const double *k_f64 = k_f64_tab;
   MATHRI_OPAQUE(k_f64);
   const double kd0 = k_f64[0];

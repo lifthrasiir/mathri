@@ -5,10 +5,10 @@
 
 #if MATHRI_FMA
 static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_u64x2 mathri_pow_core_p12_x2(mv_u64x2 p0, mv_f64x2 p1, mv_mx2 act) {
-  static const mv_u64x2 mv_u64x2_k[10] = {MV_K_u64x2(UINT64_C(0x7fffffffffffffff)), MV_K_u64x2(UINT64_C(0x43f0000000000000)), MV_K_u64x2(UINT64_C(0x408fa00000000000)), MV_K_u64x2(UINT64_C(0x4000000000000000)), MV_K_u64x2(UINT64_C(0x19955555555555)), MV_K_u64x2(UINT64_C(0x10000000000000)), MV_K_u64x2(UINT64_C(0x3ff0000000000000)), MV_K_u64x2(1), MV_K_u64x2(0), MV_K_u64x2(UINT64_C(0x7ff0000000000000))};
+  static const mv_u64x2 mv_u64x2_k[10] MATHRI_POOL_ALIGN(10 * sizeof(mv_u64x2)) = {MV_K_u64x2(UINT64_C(0x7fffffffffffffff)), MV_K_u64x2(UINT64_C(0x43f0000000000000)), MV_K_u64x2(UINT64_C(0x408fa00000000000)), MV_K_u64x2(UINT64_C(0x4000000000000000)), MV_K_u64x2(UINT64_C(0x19955555555555)), MV_K_u64x2(UINT64_C(0x10000000000000)), MV_K_u64x2(UINT64_C(0x3ff0000000000000)), MV_K_u64x2(1), MV_K_u64x2(0), MV_K_u64x2(UINT64_C(0x7ff0000000000000))};
   const mv_u64x2 *k_u64x2 = mv_u64x2_k;
   MATHRI_OPAQUE(k_u64x2);
-  static const mv_f64x2 mv_f64x2_k[19] = {MV_K_f64x2(0x1.3b2ab6fba4e77p-7), MV_K_f64x2(0x1.c6b08d704a0cp-5), MV_K_f64x2(0x1.ebfbdff82c58fp-3), MV_K_f64x2(0x1.62e42fefa39efp-1), MV_K_f64x2(0x1.8p44), MV_K_f64x2(0x1.ap5), MV_K_f64x2(0x1.71547652b82fep0), MV_K_f64x2(-0x1.6d8ecddab9d74p-3), MV_K_f64x2(0x1.a642f3ca17c33p-3), MV_K_f64x2(-0x1.ec710074766d1p-3), MV_K_f64x2(0x1.2776c40bd5eaep-2), MV_K_f64x2(-0x1.71547651503a4p-2), MV_K_f64x2(0x1.ec709dc3a4e91p-2), MV_K_f64x2(-0x1.71547652b8312p-1), MV_K_f64x2(0.0), MV_K_f64x2(0x1p0), MV_K_f64x2(0x1p10), MV_K_f64x2(-0x1p0), MV_K_f64x2(0x1p52)};
+  static const mv_f64x2 mv_f64x2_k[19] MATHRI_POOL_ALIGN(19 * sizeof(mv_f64x2)) = {MV_K_f64x2(0x1.3b2ab6fba4e77p-7), MV_K_f64x2(0x1.c6b08d704a0cp-5), MV_K_f64x2(0x1.ebfbdff82c58fp-3), MV_K_f64x2(0x1.62e42fefa39efp-1), MV_K_f64x2(0x1.8p44), MV_K_f64x2(0x1.ap5), MV_K_f64x2(0x1.71547652b82fep0), MV_K_f64x2(-0x1.6d8ecddab9d74p-3), MV_K_f64x2(0x1.a642f3ca17c33p-3), MV_K_f64x2(-0x1.ec710074766d1p-3), MV_K_f64x2(0x1.2776c40bd5eaep-2), MV_K_f64x2(-0x1.71547651503a4p-2), MV_K_f64x2(0x1.ec709dc3a4e91p-2), MV_K_f64x2(-0x1.71547652b8312p-1), MV_K_f64x2(0.0), MV_K_f64x2(0x1p0), MV_K_f64x2(0x1p10), MV_K_f64x2(-0x1p0), MV_K_f64x2(0x1p52)};
   const mv_f64x2 *k_f64x2 = mv_f64x2_k;
   MATHRI_OPAQUE(k_f64x2);
   (void)act;

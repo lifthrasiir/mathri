@@ -47,14 +47,20 @@
    T f(...)): MATHRI_ALWAYS_INLINE inlines a function wherever it is called, MATHRI_NOINLINE never,
    MATHRI_COLD marks it rarely called (laid out apart, its calls predicted not taken),
    MATHRI_UNUSED silences the warning on a static function no code of the file calls,
-   MATHRI_NORETURN marks a function that does not return, and MATHRI_VECTOR_SIZE(n) makes a typedef
-   of a scalar type a vector of n bytes (GNU C vector extensions). */
+   MATHRI_NORETURN marks a function that does not return, MATHRI_VECTOR_SIZE(n) makes a typedef
+   of a scalar type a vector of n bytes (GNU C vector extensions), and MATHRI_POOL_ALIGN(n), written
+   after the declarator, aligns a function's pool of constants of n bytes (n <= 4096) to the power of
+   two at least n: no load of the pool, the compiler's pairs of entries included, then straddles a
+   page (16 KiB on Apple, 4 KiB elsewhere). Such a load costs about 30 cycles on the Apple M4 and
+   serializes the calls: a pool laid out across a page made a program's throughput its latency. */
 #define MATHRI_ALWAYS_INLINE __attribute__((always_inline))
 #define MATHRI_NOINLINE __attribute__((noinline))
 #define MATHRI_COLD __attribute__((cold))
 #define MATHRI_UNUSED __attribute__((unused))
 #define MATHRI_NORETURN __attribute__((noreturn))
 #define MATHRI_VECTOR_SIZE(n) __attribute__((vector_size(n)))
+#define MATHRI_POOL_ALIGN(n) __attribute__((aligned((n) <= 16 ? 16 : (n) <= 32 ? 32 : (n) <= 64 ? 64 : \
+  (n) <= 128 ? 128 : (n) <= 256 ? 256 : (n) <= 512 ? 512 : (n) <= 1024 ? 1024 : (n) <= 2048 ? 2048 : 4096)))
 
 /* The pragmas. */
 /* A scalar program raises the exception flags of the operations on its path only (C's Annex F).

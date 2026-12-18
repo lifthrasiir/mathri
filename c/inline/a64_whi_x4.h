@@ -5,7 +5,7 @@
 
 struct mathri_a64_whi_x4_r { mv_f64x4 r0; mv_f64x4 r1; };
 static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_a64_whi_x4_r mathri_a64_whi_x4(mv_f64x4 p0, mv_mx4 act) {
-  static const mv_f64x4 mv_f64x4_k[1] = {MV_K_f64x4(0x1p0)};
+  static const mv_f64x4 mv_f64x4_k[1] MATHRI_POOL_ALIGN(1 * sizeof(mv_f64x4)) = {MV_K_f64x4(0x1p0)};
   const mv_f64x4 *k_f64x4 = mv_f64x4_k;
   MATHRI_OPAQUE(k_f64x4);
   (void)act;
