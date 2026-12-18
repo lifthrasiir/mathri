@@ -357,7 +357,7 @@ The exception flags of the directed modes come from the ends too, with no run of
 round-to-nearest program: the ends are equal exactly when the result is a binary value (`exact_iff`),
 so `lo ≠ hi` is the inexact flag, with overflow and underflow from the end selected; invalid is a
 NaN from arguments none of which is a NaN, divide-by-zero equal infinite ends from finite arguments.
-The C states the flags (`mathri_rm_dir_flags_f` in c/internal.h), and the tests check them; Lean
+The C states the flags (`mathri_rm_dir_flags_float` in c/internal.h), and the tests check them; Lean
 does not model them. -/
 
 /-- The directed roundings of a binary32 family of one argument: an interval family whose promise
