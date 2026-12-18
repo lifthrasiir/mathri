@@ -132,12 +132,12 @@ theorem log2f_cr (m : Mathri.IR.Mode) :
 /-- `Mathri.TMD.log2f_in_tmd`, proved (`Mathri.Log2.F32.IN.TMDProof`). -/
 theorem log2f_in_tmd : type_of% Mathri.TMD.log2f_in_tmd := Mathri.TMD.log2f_in_tmd_proved
 
-/-- `mathri_log2f_in` encloses `log2 x` strictly, with no axiom beyond Lean's. -/
-theorem log2f_in : Mathri.Log2.Log2Spec32In
-    (Mathri.Log2.l2InFn Mathri.Log2.F32.Inst.W Mathri.Log2.F32.IN.Gen.ex "mathri_log2f_in").run :=
-  Mathri.Log2.l2InFn_spec Mathri.Log2.F32.Inst.inst Mathri.Log2.F32.IN.Gen.ex _
-    Mathri.Log2.F32.IN.Gen.ex_ok log2f_in_tmd Mathri.Log2.F32.IN.Gen.hard_ok
-    Mathri.Log2.F32.IN.Gen.one_ok
+/-- `mathri_log2f_in` encloses `log2 x` strictly in every rounding mode, with no axiom beyond
+Lean's. -/
+theorem log2f_in (m : Mathri.IR.Mode) :
+    Mathri.Log2.Log2Spec32In (Mathri.Log2.F32.IN.Gen.fn.runM m) :=
+  Mathri.Log2.l2InCPFn_spec Mathri.Log2.F32.CR.CellPoly.Gen.ok log2f_cell
+    Mathri.Log2.F32.IN.Gen.excOK Mathri.Log2.F32.IN.Gen.cover Mathri.Log2.F32.IN.Gen.hashOK _ m
 
 /-- `Mathri.TMD.sinhf_tmd`, proved (`Mathri.Sinh.F32.CR.TMDProof`). -/
 theorem sinhf_tmd : type_of% Mathri.TMD.sinhf_tmd := Mathri.TMD.sinhf_tmd_proved

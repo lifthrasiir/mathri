@@ -1065,7 +1065,7 @@ mathri_f32x16_in mathri_expf_in_x16(mathri_f32x16 x);
 /* log2f_in: for every finite binary32 x > 0, mathri_log2f_in(x) is [lo, hi] with lo <= log2 x <= hi and
    no finite binary32 strictly between lo and hi (lo == hi when log2 x is a binary32); ±0 give
    [-inf, -inf], +inf gives [+inf, +inf], x < 0, -inf and NaN give [NaN, NaN].
-   mathri_log2f_in runs mathri_log2f_in (Lean: Mathri.Log2.F32.IN.Gen.certified (axiom: Mathri.TMD.log2f_in_tmd)).
+   mathri_log2f_in runs mathri_log2f_in (Lean: Mathri.Log2.F32.IN.Gen.certified (axiom: Mathri.TMD.log2f_cell)).
    The versions _x4/_x8/_x16 run the same program lane by lane. */
 mathri_f32_in mathri_log2f_in(float x);
 #ifdef MATHRI_VEC128

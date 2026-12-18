@@ -100,6 +100,10 @@ def log2fIn : InFamily IR.Fn1I where
 def ofLog2fIn (c : CertifiedLog2fIn) : InImpl log2fIn :=
   ⟨c.fn, c.theorem_, some "Mathri.TMD.log2f_in_tmd", c.sound, none⟩
 
+/-- The interval version on the kernel of `log2f_cr`, under the axiom of `log2f_cr`. -/
+def ofLog2fInCell (c : CertifiedLog2fIn) : InImpl log2fIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.log2f_cell", c.sound, none⟩
+
 /-- The interval version of `log2`. -/
 def log2In : InFamily IR.Fn1DI where
   name := "log2"
