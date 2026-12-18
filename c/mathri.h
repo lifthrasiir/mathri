@@ -1037,7 +1037,7 @@ MATHRI_GRID64(MATHRI_DECL64, log10p1)
 /* exp2f_in: for every finite binary32 x, mathri_exp2f_in(x) is [lo, hi] with lo <= 2^x <= hi and no
    finite binary32 strictly between lo and hi (lo == hi when 2^x is a binary32; hi = +inf above the
    largest finite value); +inf gives [+inf, +inf], -inf gives [+0, +0], NaN gives [NaN, NaN].
-   mathri_exp2f_in runs mathri_exp2f_in (Lean: Mathri.Exp2.F32.IN.Gen.certified (axiom: Mathri.TMD.exp2f_in_tmd)).
+   mathri_exp2f_in runs mathri_exp2f_in (Lean: Mathri.Exp2.F32.IN.Gen.certified (axiom: Mathri.TMD.exp2f_cell)).
    The versions _x4/_x8/_x16 run the same program lane by lane. */
 mathri_f32_in mathri_exp2f_in(float x);
 #ifdef MATHRI_VEC128
@@ -1053,7 +1053,7 @@ mathri_f32x16_in mathri_exp2f_in_x16(mathri_f32x16 x);
 /* expf_in: for every finite binary32 x, mathri_expf_in(x) is [lo, hi] with lo <= e^x <= hi and no
    finite binary32 strictly between lo and hi (lo == hi when e^x is a binary32; hi = +inf above the
    largest finite value); +inf gives [+inf, +inf], -inf gives [+0, +0], NaN gives [NaN, NaN].
-   mathri_expf_in runs mathri_expf_in (Lean: Mathri.Exp.F32.IN.Gen.certified (axiom: Mathri.TMD.expf_in_tmd)).
+   mathri_expf_in runs mathri_expf_in (Lean: Mathri.Exp.F32.IN.Gen.certified (axiom: Mathri.TMD.expf_cell)).
    The versions _x4/_x8/_x16 run the same program lane by lane. */
 mathri_f32_in mathri_expf_in(float x);
 #ifdef MATHRI_VEC128

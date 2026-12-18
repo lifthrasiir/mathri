@@ -13,6 +13,7 @@ up, `_acc` the accurate path alone, `_f32` with a binary32 kernel), or on a doma
 -/
 module
 
+public import Mathri.Promise.AnyModeIn
 public import Mathri.Sin.F32.P3.GenM256
 public import Mathri.Sin.F32.P5.GenM256
 public import Mathri.Sin.F32.P3.GenM32768
@@ -1083,8 +1084,8 @@ structure InFam where
 
 /-- Every interval version, in the order of the C. -/
 def inFams : List InFam :=
-  [⟨Exp2.exp2fIn, Exp2.ofExp2fIn Exp2.F32.IN.Gen.certified⟩,
-   ⟨Exp.expfIn, Exp.ofExpfIn Exp.F32.IN.Gen.certified⟩,
+  [⟨Exp2.exp2fIn, Exp2.ofExp2fInCell Exp2.F32.IN.Gen.certified⟩,
+   ⟨Exp.expfIn, Exp.ofExpfInCell Exp.F32.IN.Gen.certified⟩,
    ⟨Log2.log2fIn, Log2.ofLog2fIn Log2.F32.IN.Gen.certified⟩,
    ⟨Log.logfIn, Log.ofLogfIn Log.F32.IN.Gen.certified⟩,
    ⟨Sin.sinfIn, Sin.ofSinfIn Sin.F32.IN.Gen.certified⟩,
@@ -1496,6 +1497,11 @@ def crModes32Spmd : List CRMode32 :=
        rw [Erased.out_mk] at h0 ⊢
        exact (Tan.F32.CR.CellPoly.Gen.spec m).1 x hx fun e => h0 (by rw [e, Real.tan_zero]),
      "Mathri.Tan.F32.CR.CellPoly.Gen.spec"⟩]
+
+/-- The interval versions proved in every rounding mode (`Mathri.AnyModeIn`): `mathri-emit` prints
+them without the rounding-mode guard. -/
+def anyModesIn : List AnyModeIn :=
+  [Exp2.F32.IN.Gen.any, Exp.F32.IN.Gen.any]
 
 /-- The binary32 programs proved in every rounding mode (`Mathri.AnyMode32`): printed without the
 rounding-mode guard. -/

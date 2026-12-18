@@ -159,6 +159,13 @@ def main():
                 c.link(exe, common, fdef, f'-DLANES={wide}', c.inc, c.mpfr_inc,
                        'tests/exhaustive_in.c', c.lib(), c.mpfr_lib, '-lm', '-lpthread')
                 c.run_exe(exe, c.ncpu)
+                # without the guard: the same ends in each directed mode
+                for mode in ('FE_UPWARD', 'FE_DOWNWARD', 'FE_TOWARDZERO') if anym else ():
+                    c.link(f'{exe}_{mode}', common, fdef, f'-DLANES={wide}',
+                           f'-DMATHRI_TEST_RMODE={mode}', '-frounding-math', c.inc, c.mpfr_inc,
+                           'tests/exhaustive_in.c', c.lib(), c.mpfr_lib, '-lm', '-lpthread')
+                    say(f'{name} (x{wide}, {mode}): ', end='')
+                    c.run_exe(f'{exe}_{mode}', c.ncpu)
             elif p == 'cr':
                 c.link(exe, common, fdef, f'-DLANES={wide}', c.inc,
                        'tests/exhaustive_sinf_cr.c', c.lib(), '-lm', '-lpthread')

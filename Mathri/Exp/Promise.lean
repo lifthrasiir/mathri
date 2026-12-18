@@ -97,6 +97,10 @@ def expfIn : InFamily IR.Fn1I where
 def ofExpfIn (c : CertifiedExpfIn) : InImpl expfIn :=
   ⟨c.fn, c.theorem_, some "Mathri.TMD.expf_in_tmd", c.sound, none⟩
 
+/-- An `expf_in` on the kernel of `expf_cr`, under its axiom. -/
+def ofExpfInCell (c : CertifiedExpfIn) : InImpl expfIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.expf_cell", c.sound, none⟩
+
 /-- The interval version of `exp`. -/
 def expIn : InFamily IR.Fn1DI where
   name := "exp"

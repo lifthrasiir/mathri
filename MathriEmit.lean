@@ -502,6 +502,21 @@ def withAny (p : Prog) : Except String Prog := do
     q := { q with nf := some (anyCode p.name c, v', t), nfAnyMode := some n.theorem_ }
   return q
 
+/-- The entries of `Mathri.Registry.anyModesIn`: interval versions proved in every mode. -/
+def inAnyRefs : List AnyRef :=
+  Registry.anyModesIn.map fun a => ⟨a.F.progs.name a.fn, a.implThm, .cr, a.theorem_, false⟩
+
+/-- The interval version `p` without the rounding-mode guard when an entry of
+`Mathri.Registry.anyModesIn` proves it in every mode: the scalar program and its SPMD versions
+(which run the same program). Its FMA-free variant keeps the guard. -/
+def withAnyIn (p : Prog) : Except String Prog := do
+  let some a := inAnyRefs.find? (·.name == p.name) | return p
+  if !p.ival then throw s!"{p.name}: in Registry.anyModesIn, but no interval version"
+  if a.implThm != p.theorem_ then
+    throw s!"{p.name}: the interval version proved in every mode is not the one printed"
+  return { p with code := anyCode p.name p.code, vcode := fun L => anyCode p.name (p.vcode L),
+                  anyMode := some a.theorem_ }
+
 /-- `c` with `MATHRI_RM_ALT(g, x)` in place of the rounding-mode guard, `g` declared before it:
 for a program run as `g` outside round-to-nearest. -/
 def altCode (n g : String) (c : Code) : Code := fun fs => do
@@ -1232,9 +1247,13 @@ def main (args : List String) : IO UInt32 := do
   -- the interval versions
   let mut ins : Array (Prog × String) := #[]
   for φ in Registry.inFams do
-    match progOfIn φ.F φ.impl with
+    match progOfIn φ.F φ.impl >>= withAnyIn with
     | .ok p => progs := progs.push p; ins := ins.push (p, φ.F.doc)
     | .error e => IO.eprintln e; return 1
+  -- every entry of `anyModesIn` reaches an interval version
+  for a in inAnyRefs do
+    if !progs.any (fun q => q.ival && q.anyMode.isSome && q.name == a.name) then
+      IO.eprintln s!"Registry.anyModesIn: {a.name} reaches no program"; return 1
   let names := progs.map (·.name)
   for n in names do
     if (names.filter (· == n)).size > 1 then IO.eprintln s!"{n}: two programs of that name"; return 1

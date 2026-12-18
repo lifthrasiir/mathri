@@ -14,6 +14,9 @@
  *
  * Build: -DFN=name, the family as in tests/exhaustive_sinf_cr.c (-DMATHRI_TEST_EXP, ...; sin by
  * default), -DLANES=L for the SPMD FN_xL.  Usage: exhaustive_in THREADS
+ * With -DMATHRI_TEST_RMODE=<FE_UPWARD, FE_DOWNWARD or FE_TOWARDZERO> (and -frounding-math) the
+ * function runs in that rounding mode, and the harness around it in round-to-nearest: for an
+ * interval version printed without the rounding-mode guard.
  */
 #include <math.h>
 #include <mpfr.h>
@@ -44,6 +47,13 @@ static reftab tab;
 #define CAT2(a, b) a##b
 #define CAT(a, b) CAT2(a, b)
 
+#ifdef MATHRI_TEST_RMODE
+#include <fenv.h>
+#define IN_MODE(T, e) ({ fesetround(MATHRI_TEST_RMODE); T in_r_ = (e); fesetround(FE_TONEAREST); in_r_; })
+#else
+#define IN_MODE(T, e) (e)
+#endif
+
 static float f_of(uint32_t u) { float f; memcpy(&f, &u, 4); return f; }
 static uint32_t u_of(float f) { uint32_t u; memcpy(&u, &f, 4); return u; }
 
@@ -52,7 +62,7 @@ typedef struct { uint32_t w0; int ok; float lo[LANES], hi[LANES]; } evalbuf;
 static void eval_at(evalbuf *b, uint32_t w, float *lo, float *hi) {
 #if LANES == 1
   (void)b;
-  mathri_f32_in r = FN(f_of(w));
+  mathri_f32_in r = IN_MODE(mathri_f32_in, FN(f_of(w)));
   *lo = r.lo;
   *hi = r.hi;
 #else
@@ -60,7 +70,7 @@ static void eval_at(evalbuf *b, uint32_t w, float *lo, float *hi) {
   if (!b->ok || b->w0 != w0) {
     CAT(mathri_f32x, LANES) x;
     for (int l = 0; l < LANES; l++) x[l] = f_of(w0 + (uint32_t)l);
-    CAT(CAT(mathri_f32x, LANES), _in) r = CAT(FN, CAT(_x, LANES))(x);
+    CAT(CAT(mathri_f32x, LANES), _in) r = IN_MODE(CAT(CAT(mathri_f32x, LANES), _in), CAT(FN, CAT(_x, LANES))(x));
     for (int l = 0; l < LANES; l++) { b->lo[l] = r.lo[l]; b->hi[l] = r.hi[l]; }
     b->w0 = w0;
     b->ok = 1;

@@ -77,12 +77,11 @@ theorem exp2f_cr (m : Mathri.IR.Mode) :
 /-- `Mathri.TMD.exp2f_in_tmd`, proved (`Mathri.Exp2.F32.IN.TMDProof`). -/
 theorem exp2f_in_tmd : type_of% Mathri.TMD.exp2f_in_tmd := Mathri.TMD.exp2f_in_tmd_proved
 
-/-- `mathri_exp2f_in` encloses `2^x` strictly, with no axiom beyond Lean's. -/
-theorem exp2f_in : Mathri.Exp2.Exp2Spec32In
-    (Mathri.Exp2.e2InFn Mathri.Exp2.F32.Inst.W Mathri.Exp2.F32.IN.Gen.ex "mathri_exp2f_in").run :=
-  Mathri.Exp2.e2InFn_spec Mathri.Exp2.F32.Inst.inst Mathri.Exp2.F32.IN.Gen.ex _
-    Mathri.Exp2.F32.IN.Gen.ex_ok exp2f_in_tmd Mathri.Exp2.F32.IN.Gen.hard_ok
-    Mathri.Exp2.F32.IN.Gen.sgn_ok
+/-- `mathri_exp2f_in` encloses `2^x` strictly in every rounding mode, with no axiom beyond Lean's. -/
+theorem exp2f_in (m : Mathri.IR.Mode) :
+    Mathri.Exp2.Exp2Spec32In (Mathri.Exp2.F32.IN.Gen.fn.runM m) :=
+  Mathri.Exp2.e2InCPFn_spec Mathri.Exp2.F32.CR.Gen.ok exp2f_cell Mathri.Exp2.F32.IN.Gen.excOK
+    Mathri.Exp2.F32.IN.Gen.cover Mathri.Exp2.F32.IN.Gen.hashOK _ m
 
 /-- `Mathri.TMD.expf_cell`, proved (`Mathri.Exp.F32.CR.TMDProof`). -/
 theorem expf_cell : type_of% Mathri.TMD.expf_cell := Mathri.TMD.expf_cell_proved
@@ -96,12 +95,11 @@ theorem expf_cr (m : Mathri.IR.Mode) :
 /-- `Mathri.TMD.expf_in_tmd`, proved (`Mathri.Exp.F32.IN.TMDProof`). -/
 theorem expf_in_tmd : type_of% Mathri.TMD.expf_in_tmd := Mathri.TMD.expf_in_tmd_proved
 
-/-- `mathri_expf_in` encloses `e^x` strictly, with no axiom beyond Lean's. -/
-theorem expf_in : Mathri.Exp.ExpSpec32In
-    (Mathri.Exp.efInFn Mathri.Exp.F32.Inst.E Mathri.Exp.F32.IN.Gen.ex "mathri_expf_in").run :=
-  Mathri.Exp.efInFn_spec Mathri.Exp.F32.Inst.inst Mathri.Exp.F32.IN.Gen.ex _
-    Mathri.Exp.F32.IN.Gen.ex_ok expf_in_tmd Mathri.Exp.F32.IN.Gen.hard_ok
-    Mathri.Exp.F32.IN.Gen.sgn_ok
+/-- `mathri_expf_in` encloses `e^x` strictly in every rounding mode, with no axiom beyond Lean's. -/
+theorem expf_in (m : Mathri.IR.Mode) :
+    Mathri.Exp.ExpSpec32In (Mathri.Exp.F32.IN.Gen.fn.runM m) :=
+  Mathri.Exp.efInCPFn_spec Mathri.Exp.F32.CR.Gen.ok expf_cell Mathri.Exp.F32.IN.Gen.excOK
+    Mathri.Exp.F32.IN.Gen.cover Mathri.Exp.F32.IN.Gen.hashOK _ m
 
 /-- `Mathri.TMD.logf_cell`, proved (`Mathri.Log.F32.CR.CellPoly.TMDProof`). -/
 theorem logf_cell : type_of% Mathri.TMD.logf_cell := Mathri.TMD.logf_cell_proved

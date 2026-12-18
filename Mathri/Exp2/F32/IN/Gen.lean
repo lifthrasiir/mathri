@@ -1,44 +1,62 @@
 /-
-`mathri_exp2f_in`, the strict enclosure of `2^x` under the strict axiom `Mathri.TMD.exp2f_in_tmd`
-(`Mathri.Exp2.e2InFn_spec`): the kernel of `mathri_exp2f_cr` (`Mathri.Exp2.F32.Inst`) inside the
-interval shell of `Mathri.Exp2.F32.IN.Fn`, with the axiom's inexact hard cases as exceptions (at
-the integers, where `2^x` is a binary32, the kernel's value is exact).
+`mathri_exp2f_in`, the strict enclosure of `2^x` in every rounding mode under the axiom of
+`mathri_exp2f_cr`, `Mathri.TMD.exp2f_cell` (`Mathri.Exp2.e2InCPFn_spec`): the kernel of
+`mathri_exp2f_cr` (`Mathri.Exp2.F32.CR.Gen`) inside the interval shell, with the exceptions and
+the hard inputs of `mathri_exp2f_cr` listed with a binary64 inside the cell of `2^x` (the cell's
+midpoint). The C runs it without the rounding-mode guard (`Mathri.Registry.anyModesIn`).
 -/
 module
 
-public import Mathri.Exp2.F32.IN.Spec
-public import Mathri.Exp2.F32.Inst
-import Mathri.Exp2.Promise
+public import Mathri.Exp2.F32.IN.CellSpec
+public import Mathri.Exp2.F32.CR.Gen
+public import Mathri.Promise.AnyModeIn
+public import Mathri.Exp2.Promise
 
 @[expose] public section
 
 namespace Mathri.Exp2.F32.IN.Gen
 
-open Mathri.Exp2 Mathri.F64 Mathri.Exp2.F32.Inst
-open Mathri.F32 (endsW exEnds exNone exWordF inExF inTailF k46 m63)
+open Mathri.Exp2 Mathri.CellPoly
 
-/-- The inexact hard cases of the axiom with their lower ends, as words. -/
-def ex : List (BitVec 32 × BitVec 32) :=
-  (Mathri.TMD.exp2fInHard.filter fun p => p.2.1 != p.2.2).map fun p =>
-    (BitVec.ofNat 32 p.1, BitVec.ofNat 32 p.2.1)
+/-- The exceptions of `mathri_exp2f_cr`, then its hard inputs with the midpoints of their cells. -/
+def E : List (ℕ × ℕ) :=
+  Mathri.Exp2.F32.CR.Gen.E ++ [(0xb50a7fae, 0x3fefffff38000000), (0xbc768e1a, 0x3fefaafe98000000)]
 
-theorem ex_ok : ex.all (fun p => (Mathri.TMD.exp2fInHard.lookup p.1.toNat).isSome) = true := by
-  decide +kernel
+/-- The perfect hash of the exceptions' words (`tools/exhash.py`). -/
+def H : Mathri.IR.ExHash := ⟨0x50217bc7#32, 4⟩
 
 set_option maxRecDepth 100000 in
-theorem hard_ok : e2InHardOK wHi32 wLoI32 (e2KerF W) ex Mathri.TMD.exp2fInHard = true := by
-  float_decide [e2InHardOK, e2InFG, inTailF, m63, k46, inExF, exWordF, exEnds, exNone, e2TinyF, endsW, F32.tailF, e2KerF, e2CoreF,
-    e2PolyF, e2TabF, e2ScaleF, extF, rndF, f64w, wSH, wBias, wHi32, wLoI32, W, ex,
-    Mathri.TMD.exp2fInHard]
+theorem hashOK : cpHashOK H E = true := by decide +kernel
 
-/-- The lower ends of the hard cases are positive words. -/
-theorem sgn_ok : Mathri.TMD.exp2fInHard.all (fun p => decide (p.2.1 < 2 ^ 31)) = true := by
-  decide +kernel
+set_option maxRecDepth 100000 in
+theorem excOK : cpExcOK E Mathri.TMD.exp2fCellNear = true := by decide +kernel
+
+theorem cover : (Mathri.Exp2.F32.CR.Gen.hard.map Prod.fst ++ Mathri.Exp2.F32.CR.Gen.E.map Prod.fst).all
+    (fun w => (E.map Prod.fst).contains w) = true := by decide +kernel
+
+/-- `mathri_exp2f_in`. -/
+def fn : Mathri.IR.Fn1I := e2InCPFn Mathri.Exp2.F32.CR.Gen.W E H "mathri_exp2f_in"
+
+/-- **`mathri_exp2f_in` keeps its promise in every rounding mode.** -/
+theorem spec (m : Mathri.IR.Mode) : Exp2Spec32In (fn.runM m) :=
+  e2InCPFn_spec Mathri.Exp2.F32.CR.Gen.ok Mathri.TMD.exp2f_cell excOK cover hashOK _ m
 
 /-- The enclosure. -/
 def certified : CertifiedExp2fIn where
-  fn := e2InFn W ex "mathri_exp2f_in"
+  fn := fn
   theorem_ := "Mathri.Exp2.F32.IN.Gen.certified"
-  sound := e2InFn_spec inst ex _ ex_ok Mathri.TMD.exp2f_in_tmd hard_ok sgn_ok
+  sound := fn.runM_nearest ▸ spec .nearest
+
+/-- `mathri_exp2f_in` in every rounding mode. -/
+def any : AnyModeIn where
+  F := exp2fIn
+  onRun f := Exp2Spec32In f
+  promise_iff f := by
+    show Exp2Spec32In f.run ↔ Exp2Spec32In (f.runM .nearest)
+    rw [f.runM_nearest]
+  fn := fn
+  implThm := "Mathri.Exp2.F32.IN.Gen.certified"
+  anyMode := spec
+  theorem_ := "Mathri.Exp2.F32.IN.Gen.spec"
 
 end Mathri.Exp2.F32.IN.Gen

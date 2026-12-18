@@ -5275,21 +5275,21 @@ const mathri_impl mathri_impls[] = {
   {"mathri_cosf_p0_m32768", "cosf", 32, 0, 32768.0, 16, 1, MATHRI_IMPL_WORK | MATHRI_IMPL_NOFMA, "Mathri.NoFma.cosf_spec", 0, (mathri_fnptr)mathri_impl_cosf_p0_m32768_x16},
 #endif
 #endif
-  {"mathri_exp2f_in", "exp2f", 32, -2, 0.0, 1, 1, 0u, "Mathri.Exp2.F32.IN.Gen.certified", "Mathri.TMD.exp2f_in_tmd", (mathri_fnptr)mathri_impl_exp2f_in},
-  {"mathri_exp2f_in", "exp2f", 32, -2, 0.0, 4, 1, 0u, "Mathri.Exp2.F32.IN.Gen.certified", "Mathri.TMD.exp2f_in_tmd", (mathri_fnptr)mathri_impl_exp2f_in_x4},
+  {"mathri_exp2f_in", "exp2f", 32, -2, 0.0, 1, 1, 0u, "Mathri.Exp2.F32.IN.Gen.certified", "Mathri.TMD.exp2f_cell", (mathri_fnptr)mathri_impl_exp2f_in},
+  {"mathri_exp2f_in", "exp2f", 32, -2, 0.0, 4, 1, 0u, "Mathri.Exp2.F32.IN.Gen.certified", "Mathri.TMD.exp2f_cell", (mathri_fnptr)mathri_impl_exp2f_in_x4},
 #ifdef MATHRI_VEC256
-  {"mathri_exp2f_in", "exp2f", 32, -2, 0.0, 8, 1, 0u, "Mathri.Exp2.F32.IN.Gen.certified", "Mathri.TMD.exp2f_in_tmd", (mathri_fnptr)mathri_impl_exp2f_in_x8},
+  {"mathri_exp2f_in", "exp2f", 32, -2, 0.0, 8, 1, 0u, "Mathri.Exp2.F32.IN.Gen.certified", "Mathri.TMD.exp2f_cell", (mathri_fnptr)mathri_impl_exp2f_in_x8},
 #endif
 #ifdef MATHRI_VEC512
-  {"mathri_exp2f_in", "exp2f", 32, -2, 0.0, 16, 1, 0u, "Mathri.Exp2.F32.IN.Gen.certified", "Mathri.TMD.exp2f_in_tmd", (mathri_fnptr)mathri_impl_exp2f_in_x16},
+  {"mathri_exp2f_in", "exp2f", 32, -2, 0.0, 16, 1, 0u, "Mathri.Exp2.F32.IN.Gen.certified", "Mathri.TMD.exp2f_cell", (mathri_fnptr)mathri_impl_exp2f_in_x16},
 #endif
-  {"mathri_expf_in", "expf", 32, -2, 0.0, 1, 1, 0u, "Mathri.Exp.F32.IN.Gen.certified", "Mathri.TMD.expf_in_tmd", (mathri_fnptr)mathri_impl_expf_in},
-  {"mathri_expf_in", "expf", 32, -2, 0.0, 4, 1, 0u, "Mathri.Exp.F32.IN.Gen.certified", "Mathri.TMD.expf_in_tmd", (mathri_fnptr)mathri_impl_expf_in_x4},
+  {"mathri_expf_in", "expf", 32, -2, 0.0, 1, 1, 0u, "Mathri.Exp.F32.IN.Gen.certified", "Mathri.TMD.expf_cell", (mathri_fnptr)mathri_impl_expf_in},
+  {"mathri_expf_in", "expf", 32, -2, 0.0, 4, 1, 0u, "Mathri.Exp.F32.IN.Gen.certified", "Mathri.TMD.expf_cell", (mathri_fnptr)mathri_impl_expf_in_x4},
 #ifdef MATHRI_VEC256
-  {"mathri_expf_in", "expf", 32, -2, 0.0, 8, 1, 0u, "Mathri.Exp.F32.IN.Gen.certified", "Mathri.TMD.expf_in_tmd", (mathri_fnptr)mathri_impl_expf_in_x8},
+  {"mathri_expf_in", "expf", 32, -2, 0.0, 8, 1, 0u, "Mathri.Exp.F32.IN.Gen.certified", "Mathri.TMD.expf_cell", (mathri_fnptr)mathri_impl_expf_in_x8},
 #endif
 #ifdef MATHRI_VEC512
-  {"mathri_expf_in", "expf", 32, -2, 0.0, 16, 1, 0u, "Mathri.Exp.F32.IN.Gen.certified", "Mathri.TMD.expf_in_tmd", (mathri_fnptr)mathri_impl_expf_in_x16},
+  {"mathri_expf_in", "expf", 32, -2, 0.0, 16, 1, 0u, "Mathri.Exp.F32.IN.Gen.certified", "Mathri.TMD.expf_cell", (mathri_fnptr)mathri_impl_expf_in_x16},
 #endif
   {"mathri_log2f_in", "log2f", 32, -2, 0.0, 1, 1, 0u, "Mathri.Log2.F32.IN.Gen.certified", "Mathri.TMD.log2f_in_tmd", (mathri_fnptr)mathri_impl_log2f_in},
   {"mathri_log2f_in", "log2f", 32, -2, 0.0, 4, 1, 0u, "Mathri.Log2.F32.IN.Gen.certified", "Mathri.TMD.log2f_in_tmd", (mathri_fnptr)mathri_impl_log2f_in_x4},
