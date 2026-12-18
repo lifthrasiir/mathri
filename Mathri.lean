@@ -2059,5 +2059,10 @@ public import Mathri.Exp2.F64.CR.AnyFn
 public import Mathri.Exp2.F64.CR.AnyInst
 public import Mathri.Exp2.F64.CR.AnyKer
 public import Mathri.Exp2.F64.CR.AnyRed
+public import Mathri.Exp10.F64.CR.AnyErr
+public import Mathri.Exp10.F64.CR.AnyFn
+public import Mathri.Exp10.F64.CR.AnyInst
+public import Mathri.Exp10.F64.CR.AnyKer
+public import Mathri.Exp10.F64.CR.AnyRed
 
 @[expose] public section
