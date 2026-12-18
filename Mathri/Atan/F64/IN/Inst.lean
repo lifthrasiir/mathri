@@ -31,17 +31,21 @@ theorem acosCall_ir : ArcAccIR (CR.Inst.accCall "acos_accurate_in" acosBody) (ac
 theorem accIn : Acos64InAccSpec (acosAccInF CR.AccData.D) := fun x hx hlo hhi =>
   acosAccInF_spec CR.AccData.inst CR.Inst.lin x hx hlo hhi
 
-/-- `mathri_acos_in` with FMA. -/
+/-- `mathri_acos_in` with FMA (square-root fast path). -/
 def acos_in : CertifiedAcosIn where
-  fn := acos64InFn true CR.FastData.W (CR.Inst.accCall "acos_accurate_in" acosBody) "mathri_acos_in"
+  fn := ⟨"mathri_acos_in", acos64SqInIR true (CR.Inst.accCall "acos_accurate_in" acosBody)⟩
   theorem_ := "Mathri.Atan.F64.IN.Inst.acos_in"
-  sound := acos64InFn_spec CR.FastData.inst acosCall_ir accIn _
+  sound := by
+    rw [acos64SqInIR_run true acosCall_ir _]
+    exact acos64SqInF_spec accIn
 
-/-- `mathri_acos_in` without FMA. -/
+/-- `mathri_acos_in` without FMA (square-root fast path). -/
 def acos_inNoFma : CertifiedAcosIn where
-  fn := acos64InFn false CR.FastData.W (CR.Inst.accCall "acos_accurate_in" acosBody) "mathri_acos_in"
+  fn := ⟨"mathri_acos_in", acos64SqInIR false (CR.Inst.accCall "acos_accurate_in" acosBody)⟩
   theorem_ := "Mathri.Atan.F64.IN.Inst.acos_inNoFma"
-  sound := acos64InFn_spec CR.FastData.inst acosCall_ir accIn _
+  sound := by
+    rw [acos64SqInIR_run false acosCall_ir _]
+    exact acos64SqInF_spec accIn
 
 /-! ## `atan` -/
 
@@ -77,16 +81,20 @@ theorem asinCall_ir : ArcAccIR (CR.Inst.accCall "asin_accurate_in" asinBody) (as
 theorem accInAsin : Asin64InAccSpec (asinAccInF CR.AccData.D) := fun x hx hlo hhi =>
   asinAccInF_spec CR.AccData.inst CR.Inst.lin x hx hlo hhi
 
-/-- `mathri_asin_in` with FMA. -/
+/-- `mathri_asin_in` with FMA (square-root fast path). -/
 def asin_in : CertifiedAsinIn where
-  fn := asin64InFn true CR.FastData.W (CR.Inst.accCall "asin_accurate_in" asinBody) "mathri_asin_in"
+  fn := ⟨"mathri_asin_in", asin64SqInIR true (CR.Inst.accCall "asin_accurate_in" asinBody)⟩
   theorem_ := "Mathri.Atan.F64.IN.Inst.asin_in"
-  sound := asin64InFn_spec CR.FastData.inst asinCall_ir accInAsin _
+  sound := by
+    rw [asin64SqInIR_run true asinCall_ir _]
+    exact asin64SqInF_spec accInAsin
 
-/-- `mathri_asin_in` without FMA. -/
+/-- `mathri_asin_in` without FMA (square-root fast path). -/
 def asin_inNoFma : CertifiedAsinIn where
-  fn := asin64InFn false CR.FastData.W (CR.Inst.accCall "asin_accurate_in" asinBody) "mathri_asin_in"
+  fn := ⟨"mathri_asin_in", asin64SqInIR false (CR.Inst.accCall "asin_accurate_in" asinBody)⟩
   theorem_ := "Mathri.Atan.F64.IN.Inst.asin_inNoFma"
-  sound := asin64InFn_spec CR.FastData.inst asinCall_ir accInAsin _
+  sound := by
+    rw [asin64SqInIR_run false asinCall_ir _]
+    exact asin64SqInF_spec accInAsin
 
 end Mathri.Atan.F64.IN.Inst

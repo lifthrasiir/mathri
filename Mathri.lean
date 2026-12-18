@@ -336,6 +336,13 @@ public import Mathri.Atan.F64.CR.LinSqrt
 public import Mathri.Atan.F64.CR.LinSqrtFn
 public import Mathri.Atan.F64.CR.LinTheta
 public import Mathri.Atan.F64.CR.LinThetaFn
+public import Mathri.Atan.F64.CR.SqApprox
+public import Mathri.Atan.F64.CR.SqCertA
+public import Mathri.Atan.F64.CR.SqCertB
+public import Mathri.Atan.F64.CR.SqData
+public import Mathri.Atan.F64.CR.SqFn
+public import Mathri.Atan.F64.CR.SqPoly
+public import Mathri.Atan.F64.CR.SqSpec
 public import Mathri.Atan.F64.CR.TMD
 public import Mathri.Atan.F64.Fn
 public import Mathri.Atan.F64.FnEval

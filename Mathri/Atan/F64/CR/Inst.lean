@@ -11,6 +11,7 @@ public import Mathri.Atan.F64.CR.AccCall
 public import Mathri.Atan.F64.CR.AccData
 public import Mathri.Atan.F64.CR.FastData
 public import Mathri.Atan.F64.CR.FastSpecAcos
+public import Mathri.Atan.F64.CR.SqSpec
 import Mathri.Atan.F64.CR.FastSpecAsin
 import Mathri.Atan.F64.CR.FastSpecAtan
 
@@ -74,68 +75,68 @@ def atan_crNoFma_spmd : CertifiedAtanCR where
     rw [atan64CRIR_run FastData.W atanCall_ir _ true]
     exact atan64CRF_spec FastData.inst (atanAccF_spec AccData.inst lin)
 
-/-- `mathri_asin_cr` with FMA: the scalar program. -/
+/-- `mathri_asin_cr` with FMA: the scalar program (square-root fast path). -/
 def asin_cr : CertifiedAsinCR where
-  fn := ⟨"mathri_asin_cr", asin64CRIR true FastData.W (accCall "asin_accurate" asinBody) false⟩
+  fn := ⟨"mathri_asin_cr", asin64SqCRIR true (accCall "asin_accurate" asinBody)⟩
   theorem_ := "Mathri.Atan.F64.CR.Inst.asin_cr"
   sound := by
-    rw [asin64CRIR_run FastData.W asinCall_ir _ false]
-    exact asin64CRF_spec FastData.inst (asinAccF_spec AccData.inst lin)
+    rw [asin64SqCRIR_run true asinCall_ir _]
+    exact asin64SqCRF_spec (asinAccF_spec AccData.inst lin)
 
-/-- `mathri_asin_cr` with FMA: the program of the SPMD versions (one core in the fast path). -/
+/-- `mathri_asin_cr` with FMA: the program of the SPMD versions (same branchless fast path). -/
 def asin_cr_spmd : CertifiedAsinCR where
-  fn := ⟨"mathri_asin_cr", asin64CRIR true FastData.W (accCall "asin_accurate" asinBody) true⟩
+  fn := ⟨"mathri_asin_cr", asin64SqCRIR true (accCall "asin_accurate" asinBody)⟩
   theorem_ := "Mathri.Atan.F64.CR.Inst.asin_cr_spmd"
   sound := by
-    rw [asin64CRIR_run FastData.W asinCall_ir _ true]
-    exact asin64CRF_spec FastData.inst (asinAccF_spec AccData.inst lin)
+    rw [asin64SqCRIR_run true asinCall_ir _]
+    exact asin64SqCRF_spec (asinAccF_spec AccData.inst lin)
 
-/-- `mathri_asin_cr` without FMA: the scalar program. -/
+/-- `mathri_asin_cr` without FMA: the scalar program (square-root fast path). -/
 def asin_crNoFma : CertifiedAsinCR where
-  fn := ⟨"mathri_asin_cr", asin64CRIR false FastData.W (accCall "asin_accurate" asinBody) false⟩
+  fn := ⟨"mathri_asin_cr", asin64SqCRIR false (accCall "asin_accurate" asinBody)⟩
   theorem_ := "Mathri.Atan.F64.CR.Inst.asin_crNoFma"
   sound := by
-    rw [asin64CRIR_run FastData.W asinCall_ir _ false]
-    exact asin64CRF_spec FastData.inst (asinAccF_spec AccData.inst lin)
+    rw [asin64SqCRIR_run false asinCall_ir _]
+    exact asin64SqCRF_spec (asinAccF_spec AccData.inst lin)
 
-/-- `mathri_asin_cr` without FMA: the program of the SPMD versions (one core in the fast path). -/
+/-- `mathri_asin_cr` without FMA: the program of the SPMD versions (same branchless fast path). -/
 def asin_crNoFma_spmd : CertifiedAsinCR where
-  fn := ⟨"mathri_asin_cr", asin64CRIR false FastData.W (accCall "asin_accurate" asinBody) true⟩
+  fn := ⟨"mathri_asin_cr", asin64SqCRIR false (accCall "asin_accurate" asinBody)⟩
   theorem_ := "Mathri.Atan.F64.CR.Inst.asin_crNoFma_spmd"
   sound := by
-    rw [asin64CRIR_run FastData.W asinCall_ir _ true]
-    exact asin64CRF_spec FastData.inst (asinAccF_spec AccData.inst lin)
+    rw [asin64SqCRIR_run false asinCall_ir _]
+    exact asin64SqCRF_spec (asinAccF_spec AccData.inst lin)
 
-/-- `mathri_acos_cr` with FMA: the scalar program. -/
+/-- `mathri_acos_cr` with FMA: the scalar program (square-root fast path). -/
 def acos_cr : CertifiedAcosCR where
-  fn := ⟨"mathri_acos_cr", acos64CRIR true FastData.W (accCall "acos_accurate" acosBody) false⟩
+  fn := ⟨"mathri_acos_cr", acos64SqCRIR true (accCall "acos_accurate" acosBody)⟩
   theorem_ := "Mathri.Atan.F64.CR.Inst.acos_cr"
   sound := by
-    rw [acos64CRIR_run FastData.W acosCall_ir _ false]
-    exact acos64CRF_spec FastData.inst (acosAccF_spec AccData.inst lin)
+    rw [acos64SqCRIR_run true acosCall_ir _]
+    exact acos64SqCRF_spec (acosAccF_spec AccData.inst lin)
 
-/-- `mathri_acos_cr` with FMA: the program of the SPMD versions (one core in the fast path). -/
+/-- `mathri_acos_cr` with FMA: the program of the SPMD versions (same branchless fast path). -/
 def acos_cr_spmd : CertifiedAcosCR where
-  fn := ⟨"mathri_acos_cr", acos64CRIR true FastData.W (accCall "acos_accurate" acosBody) true⟩
+  fn := ⟨"mathri_acos_cr", acos64SqCRIR true (accCall "acos_accurate" acosBody)⟩
   theorem_ := "Mathri.Atan.F64.CR.Inst.acos_cr_spmd"
   sound := by
-    rw [acos64CRIR_run FastData.W acosCall_ir _ true]
-    exact acos64CRF_spec FastData.inst (acosAccF_spec AccData.inst lin)
+    rw [acos64SqCRIR_run true acosCall_ir _]
+    exact acos64SqCRF_spec (acosAccF_spec AccData.inst lin)
 
-/-- `mathri_acos_cr` without FMA: the scalar program. -/
+/-- `mathri_acos_cr` without FMA: the scalar program (square-root fast path). -/
 def acos_crNoFma : CertifiedAcosCR where
-  fn := ⟨"mathri_acos_cr", acos64CRIR false FastData.W (accCall "acos_accurate" acosBody) false⟩
+  fn := ⟨"mathri_acos_cr", acos64SqCRIR false (accCall "acos_accurate" acosBody)⟩
   theorem_ := "Mathri.Atan.F64.CR.Inst.acos_crNoFma"
   sound := by
-    rw [acos64CRIR_run FastData.W acosCall_ir _ false]
-    exact acos64CRF_spec FastData.inst (acosAccF_spec AccData.inst lin)
+    rw [acos64SqCRIR_run false acosCall_ir _]
+    exact acos64SqCRF_spec (acosAccF_spec AccData.inst lin)
 
-/-- `mathri_acos_cr` without FMA: the program of the SPMD versions (one core in the fast path). -/
+/-- `mathri_acos_cr` without FMA: the program of the SPMD versions (same branchless fast path). -/
 def acos_crNoFma_spmd : CertifiedAcosCR where
-  fn := ⟨"mathri_acos_cr", acos64CRIR false FastData.W (accCall "acos_accurate" acosBody) true⟩
+  fn := ⟨"mathri_acos_cr", acos64SqCRIR false (accCall "acos_accurate" acosBody)⟩
   theorem_ := "Mathri.Atan.F64.CR.Inst.acos_crNoFma_spmd"
   sound := by
-    rw [acos64CRIR_run FastData.W acosCall_ir _ true]
-    exact acos64CRF_spec FastData.inst (acosAccF_spec AccData.inst lin)
+    rw [acos64SqCRIR_run false acosCall_ir _]
+    exact acos64SqCRF_spec (acosAccF_spec AccData.inst lin)
 
 end Mathri.Atan.F64.CR.Inst
