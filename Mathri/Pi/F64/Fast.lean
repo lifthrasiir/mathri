@@ -1,6 +1,6 @@
 /-
 Single-shifter, signed-`x` fast path for binary64 `sinpi` and `cospi` (`p0`, `p2`, `p9`, `p26`,
-`cr`, `in`, both with FMA and without FMA), leaving `tanpi` untouched:
+`cr`, `in`, both with FMA and without FMA); `Mathri.Pi.F64.FastTan` reuses it for `tanpi`:
 
 For `2^-60 ≤ |x| < 2^43` (`ax - 0x3c30000000000000 < 0x0670000000000000`, one branch):
   kf   = x + 1.5·2^45          (rounds x to the nearest multiple K/128, |K| ≤ 2^50)
@@ -97,7 +97,7 @@ def ppExactVal (cos : Bool) (ux : BitVec 64) (i : BitVec 32) : Binary64 :=
 
 /-! ## Proof of the signed single-shifter reduction -/
 
-private theorem ax_fast_iff {x : Binary64} (hx : Fin64 x) :
+theorem ax_fast_iff {x : Binary64} (hx : Fin64 x) :
     let ax := BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64
     ((ax - wLoPi).toNat < wSpanPi.toNat) ↔
       ((2 : ℝ) ^ (-60 : ℤ) ≤ |val x| ∧ |val x| < 2 ^ 43) := by
@@ -785,7 +785,7 @@ theorem ppnDD128_spec {t128 : Binary64} (ht : Fin64 t128) (hb : |val t128| ≤ 1
 
 /-! ## Exact points and lower bounds for signed `x` -/
 
-private theorem sin_pi_lower64_signed {A : ℝ} (hg : OnGrid A) (hlo : (2 : ℝ) ^ (-60 : ℤ) ≤ |A|)
+theorem sin_pi_lower64_signed {A : ℝ} (hg : OnGrid A) (hlo : (2 : ℝ) ^ (-60 : ℤ) ≤ |A|)
     (hn : ∀ n : ℤ, A ≠ n) : 1 / 2 ^ 61 ≤ |Real.sin (Real.pi * A)| := by
   rcases le_or_gt 0 A with hp | hneg
   · rw [abs_of_nonneg hp] at hlo
@@ -796,7 +796,7 @@ private theorem sin_pi_lower64_signed {A : ℝ} (hg : OnGrid A) (hlo : (2 : ℝ)
     have h := sin_pi_lower64 hg' hlo hn'
     rwa [mul_neg, Real.sin_neg, abs_neg] at h
 
-private theorem cos_pi_lower64_signed {A : ℝ} (hg : OnGrid A) (hn : ∀ n : ℤ, A ≠ n + 1 / 2) :
+theorem cos_pi_lower64_signed {A : ℝ} (hg : OnGrid A) (hn : ∀ n : ℤ, A ≠ n + 1 / 2) :
     1 / 2 ^ 61 ≤ |Real.cos (Real.pi * A)| := by
   rcases le_or_gt 0 A with hp | hneg
   · exact cos_pi_lower64 hg hp hn
@@ -807,7 +807,7 @@ private theorem cos_pi_lower64_signed {A : ℝ} (hg : OnGrid A) (hn : ∀ n : �
 
 /-- `ppExact t128 i` holds iff `2 * val x` is an integer, and when it holds `ppExactVal` gives the
 exact IEEE 754 `sinpi` / `cospi` value. -/
-private theorem ppExact45_iff {t128 : Binary64} {i : BitVec 32} {K : ℤ} {x : Binary64}
+theorem ppExact45_iff {t128 : Binary64} {i : BitVec 32} {K : ℤ} {x : Binary64}
     (ft : Fin64 t128) (vt : val t128 = val x - (K : ℝ) / 128) (hidx : (i.toNat : ℤ) % 256 = K % 256)
     (htb : |val t128| ≤ 1 / 256) :
     ppExact t128 i ↔ ∃ n : ℤ, 2 * val x = n := by
@@ -1623,7 +1623,7 @@ def fastCRRestNfIR (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) 
         (v# 0)
         (.let_ (v# 10) accIR)))
 
-private theorem fastCRRestFma_ok {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64}
+theorem fastCRRestFma_ok {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64}
     {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (hk : D1KerIR kerIR ker)
     {accIR : Exp [.u64, .f64, .f64, .f64, .u32, .f64, .f64, .u64, .u64, .f64] .f64}
     {acc : BitVec 64 → Binary64}
@@ -1637,7 +1637,7 @@ private theorem fastCRRestFma_ok {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :
   simp only [fastCRRestFmaIR, dd128FmaIR, Exp.evalP, Env.get, decide_eq_true_eq]
   rw [hk, hacc]; rfl
 
-private theorem fastCRRestNf_ok {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64}
+theorem fastCRRestNf_ok {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64}
     {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (hk : D1KerIR kerIR ker)
     {accIR : Exp [.u64, .f64, .f64, .f64, .u32, .f64, .f64, .u32, .f64, .f64, .u64, .u64, .f64] .f64}
     {acc : BitVec 64 → Binary64}

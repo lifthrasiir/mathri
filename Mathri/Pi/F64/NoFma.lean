@@ -63,7 +63,7 @@ theorem ppnFnK_spec (fn : PiFn) {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 ::
   exact ppFT_spec fn (ppKtD_ok ppnDD_ok hk) hp
 
 /-- **`tanpi` on a `tan` kernel without FMA.** -/
-private theorem ppKerOKe_tanNf {ker : BitVec 32 → Binary64 → Binary64 → Binary64} {p : ℤ}
+theorem ppKerOKe_tanNf {ker : BitVec 32 → Binary64 → Binary64 → Binary64} {p : ℤ}
     (hk : TanNfKerOK ker p) : PPKerOKe .tan ker p (1 / 2 ^ 71) (1 / 2 ^ 180) := by
   intro i K m rh rl A r hidx frh frl hh hl hrh0 hrb hred hX hS hC
   set x := Real.pi * A - m * (2 * Real.pi) with hx

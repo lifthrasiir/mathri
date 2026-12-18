@@ -13,6 +13,7 @@ public import Mathri.Pi.F64.CR.Spec
 public import Mathri.Pi.F64.CR.NoFma
 public import Mathri.Pi.F64.NoFma
 public import Mathri.Pi.F64.Fast
+public import Mathri.Pi.F64.FastTan
 import Mathri.Sin.F64.CR.FastTable
 import Mathri.Sin.F64.TableData
 public import Mathri.Tan.F64.Div
@@ -47,10 +48,12 @@ def cospi_p0 : CertifiedPi64 where
 
 def tanpi_p0 : CertifiedPi64 where
   which := .tan
-  fn := ppFn T.ws .tan "mathri_tanpi_p0"
+  fn := fastTanFmaFn (kerCall "tan_p0_kernel" (tanKerIR T.ws)) (ppFn T.ws .tan "mathri_tanpi_p0")
+    "mathri_tanpi_p0"
   p := some 0
   theorem_ := "Mathri.Pi.F64.Inst.tanpi_p0"
-  sound := ppFn_spec ker_ok d1_ok .tan _
+  sound := fastTanFmaFn_spec (kerCall_eval _ (tanKerIR_eval T.ws)) (ppKerOK_tan (tanKer_ok ker_ok)) _
+    (ppFn_spec ker_ok d1_ok .tan _) _
 
 theorem cr_ok : C64KerOK (c64FKer T.ws) := c64FKer_ok T_ok d1TabCR_ok
 
@@ -76,10 +79,10 @@ def cospi_cr : CertifiedPi64 where
 
 def tanpi_cr : CertifiedPi64 where
   which := .tan
-  fn := ppTanCRFn T.ws "mathri_tanpi_cr"
+  fn := fastTanCRFmaFn T.ws (ppTanCRFn T.ws "mathri_tanpi_cr") "mathri_tanpi_cr"
   p := none
   theorem_ := "Mathri.Pi.F64.Inst.tanpi_cr"
-  sound := ppTanCRFn_spec ker_ok _
+  sound := fastTanCRFmaFn_spec ker_ok _ (ppTanCRFn_spec ker_ok _) _
   axiom_ := some "Mathri.TMD.tanpi_tmd, Mathri.TMD.pix_tmd"
 
 /-! ## Without FMA
@@ -118,10 +121,12 @@ def cospi_p0NoFma : CertifiedPi64 where
 
 def tanpi_p0NoFma : CertifiedPi64 where
   which := .tan
-  fn := ppnTanFn T.ws "mathri_tanpi_p0"
+  fn := fastTanNfFn (kerCall "tan_nf_kernel" (nfTanKerIR T.ws)) (ppnTanFn T.ws "mathri_tanpi_p0")
+    "mathri_tanpi_p0"
   p := some 0
   theorem_ := "Mathri.Pi.F64.Inst.tanpi_p0NoFma"
-  sound := ppnTanFn_spec nfp_ok _
+  sound := fastTanNfFn_spec (kerCall_eval _ (nfTanKerIR_eval T.ws)) (ppKerOKe_tanNf (nfTanKer_ok nfp_ok))
+    _ (ppnTanFn_spec nfp_ok _) _
 
 def sinpi_crNoFma : CertifiedPi64 where
   which := .sin
@@ -141,10 +146,10 @@ def cospi_crNoFma : CertifiedPi64 where
 
 def tanpi_crNoFma : CertifiedPi64 where
   which := .tan
-  fn := ppnTanCRFn T.ws "mathri_tanpi_cr"
+  fn := fastTanCRNfFn T.ws (ppnTanCRFn T.ws "mathri_tanpi_cr") "mathri_tanpi_cr"
   p := none
   theorem_ := "Mathri.Pi.F64.Inst.tanpi_crNoFma"
-  sound := ppnTanCRFn_spec nfkp_ok _
+  sound := fastTanCRNfFn_spec nfkp_ok _ (ppnTanCRFn_spec nfkp_ok _) _
   axiom_ := some "Mathri.TMD.tanpi_tmd, Mathri.TMD.pix_tmd"
 
 /-! ## Within `2^p` ulps
@@ -165,7 +170,8 @@ def cosK (kname : String) (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 
 /-- `tanpi` on the quotient of the `sin` kernel `kname`, as the C function `tname`. -/
 def tanK (tname kname : String) (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64)
     (name : String) : Mathri.IR.Fn1D :=
-  ppFnK (kerCall tname (tanKerDIR kname kerIR)) .tan name
+  fastTanFmaFn (kerCall tname (tanKerDIR kname kerIR))
+    (ppFnK (kerCall tname (tanKerDIR kname kerIR)) .tan name) name
 
 theorem sinK_spec {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64}
     {ker : BitVec 32 → Binary64 → Binary64 → Binary64} {p : ℤ} {ε : ℝ} (hir : D1KerIR kerIR ker)
@@ -188,8 +194,10 @@ theorem tanK_spec {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .
     (hb : (2 * E * (1 + 2 * E) + 1 / 2 ^ 53 * (1 + 2 * E * (1 + 2 * E)) + 1 / 2 ^ 139) * 2 ^ 53 ≤
       2 ^ p) (hp : 0 ≤ p) (tname kname name : String) :
     PiSpec64 .tan (tanK tname kname kerIR name).run (some p) :=
-  ppFnK_spec .tan (kerCall_eval _ (tanKerDIR_eval kname hir))
-    (ppKerOK_tan (tanKerD_ok hk hε hE0 hE hb)) hp name
+  fastTanFmaFn_spec (kerCall_eval _ (tanKerDIR_eval kname hir))
+    (ppKerOK_tan (tanKerD_ok hk hε hE0 hE hb)) _
+    (ppFnK_spec .tan (kerCall_eval _ (tanKerDIR_eval kname hir))
+      (ppKerOK_tan (tanKerD_ok hk hε hE0 hE hb)) hp name) name
 
 def sinpi_p2 : CertifiedPi64 where
   which := .sin
