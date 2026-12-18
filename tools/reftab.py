@@ -137,7 +137,7 @@ def generator(d):
     mpfr = mpfr_prefix()
     run(shlex.split(os.environ.get('CC') or 'cc'), '-std=c99', '-O2', '-ffp-contract=off', '-Wall',
         '-Wextra', '-Werror', '-Itests', f'-I{mpfr}/include', 'tools/gen_reftab.c', f'-L{mpfr}/lib',
-        '-lmpfr', '-lgmp', '-lpthread', '-o', gen)
+        '-lmpfr', '-lgmp', '-lm', '-lpthread', '-o', gen)
     return gen
 
 
