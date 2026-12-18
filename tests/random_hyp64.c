@@ -19,6 +19,9 @@
  * build with -frounding-math), FN called in round-down, round-up and round-toward-zero must also give
  * F(x) rounded in that mode (MPFR, as for -DMATHRI_TEST_IN, specials and overflows included), and
  * leave the mode as it was.
+ * With -DMATHRI_TEST_RMODE=<mode> (FE_DOWNWARD, FE_UPWARD or FE_TOWARDZERO; build with
+ * -frounding-math), FN is called in that mode and must keep its promise there: a function that runs
+ * a program proved in the caller's mode outside round-to-nearest (Mathri.AltMode64).
  *
  * Usage: random_hyp64 P N THREADS   (P an integer, cr or in; N inputs per class)
  * Build: see tools/check_c64.py.
@@ -37,6 +40,17 @@
 
 #ifndef FN
 #error "build with -DFN=<function name>"
+#endif
+
+#ifdef MATHRI_TEST_RMODE
+static double call_fn(double x) {
+  fesetround(MATHRI_TEST_RMODE);
+  double y = FN(x);
+  fesetround(FE_TONEAREST);
+  return y;
+}
+#else
+#define call_fn(x) FN(x)
 #endif
 
 enum { K_SINH, K_COSH, K_TANH, K_ASINH, K_ACOSH, K_ATANH };
@@ -199,7 +213,7 @@ static void *run(void *arg) {
     if (lo == hi) j->exact++;
     if (u_of(r.lo) != u_of(lo) || u_of(r.hi) != u_of(hi)) { if (!j->bad++) j->first_bad = u_of(xd); }
 #else
-    double yd = FN(xd);
+    double yd = call_fn(xd);
     j->count++;
     uint64_t xw = u_of(xd);
     if (isfinite(xd)) {
