@@ -42,7 +42,7 @@ private theorem rndB_near (m : Mode) {K : Binary64} {F : ℝ} (hK : Fin64 K) (hF
   exact ⟨f, F32.faithful_of_le hw (hb.trans (h1.trans hu))⟩
 
 /-- The same, made nonnegative. -/
-private theorem rndB_abs (m : Mode) {K : Binary64} {F : ℝ} (hK : Fin64 K) (hF0 : 0 ≤ F)
+theorem rndB_abs (m : Mode) {K : Binary64} {F : ℝ} (hK : Fin64 K) (hF0 : 0 ≤ F)
     (hb : |val K - F| ≤ F / 2 ^ 28) (hhi : val K ≤ 2 ^ 7) :
     F32.Fin32 (ExecFloat.Binary.abs (F32.rndBF m K)) ∧
       |F32.val (ExecFloat.Binary.abs (F32.rndBF m K)) - F| ≤ F32.ulp F := by
@@ -123,7 +123,7 @@ private theorem asinhfGB_ends (m : Mode) (ker : BitVec 32 → Binary64) :
       ite_eq_left_of_eq_true _ _ (eq_true ht)]
 
 /-- **`asinhf` in any mode**, faithful, for a kernel within `2^-28` from `2^-12` up. -/
-private theorem asinhfGB_faithful (m : Mode) {ker : BitVec 32 → Binary64}
+theorem asinhfGB_faithful (m : Mode) {ker : BitVec 32 → Binary64}
     (hk : KerMOK ker (fun x => wordOf x &&& 0x7fffffff#32) (fun x => Real.arsinh |F32.val x|)
       (fun x => 1 / 2 ^ 12 ≤ |F32.val x|)) : AsinhSpec32 (asinhfGB m ker) 0 := by
   refine ⟨fun x hx => ?_, asinhfGB_ends m ker⟩
@@ -167,7 +167,7 @@ private theorem atanhfGB_ends (m : Mode) (ker : BitVec 32 → Binary64) :
       ite_eq_left_of_eq_true _ _ (eq_true ht)]
 
 /-- **`atanhf` in any mode**, faithful, for a kernel within `2^-28` from `2^-12` up. -/
-private theorem atanhfGB_faithful (m : Mode) {ker : BitVec 32 → Binary64}
+theorem atanhfGB_faithful (m : Mode) {ker : BitVec 32 → Binary64}
     (hk : KerMOK ker (fun x => wordOf x &&& 0x7fffffff#32) (fun x => Real.artanh |F32.val x|)
       (fun x => 1 / 2 ^ 12 ≤ |F32.val x| ∧ |F32.val x| < 1)) : AtanhSpec32 (atanhfGB m ker) 0 := by
   refine ⟨fun x hx h1 => ?_, atanhfGB_ends m ker⟩
@@ -187,7 +187,7 @@ private theorem atanhfGB_faithful (m : Mode) {ker : BitVec 32 → Binary64}
 
 /-! ## acoshf -/
 
-private theorem acoshfGB_ends (m : Mode) (ker : BitVec 32 → Binary64) :
+theorem acoshfGB_ends (m : Mode) (ker : BitVec 32 → Binary64) :
     AcoshEnds32 (acoshfGB m ker) := by
   refine ⟨?_, fun x hx hi => ?_⟩
   · unfold acoshfGB; simp +decide only [ite_true, ite_false]

@@ -8,6 +8,10 @@ public import Mathri.Asinh.F32.Fn
 public import Mathri.Asinh.F32.Inst
 public import Mathri.Asinh.F32.Kernel
 public import Mathri.Asinh.F32.P0.Body
+public import Mathri.Asinh.F32.P0.FastData
+public import Mathri.Asinh.F32.P0.FastFn
+public import Mathri.Asinh.F32.P0.FastLog
+public import Mathri.Asinh.F32.P0.FastTab
 public import Mathri.Asinh.F32.P0.Fn
 public import Mathri.Asinh.F32.P0.Inst
 public import Mathri.Asinh.F32.P0.Kernel
