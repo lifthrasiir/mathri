@@ -10,7 +10,8 @@
 # order (RUNS=2 times in all), and writes OUTDIR/merged.tsv: `name config latency throughput`, core
 # cycles, the minimum over the runs. FILTER (bench_table's argument) times only the programs whose
 # names contain it; "" for all. OUTDIR/progress.log tells which run is going; the raw runs are kept
-# as OUTDIR/<config>.run<i>.txt (ns latency, ns throughput, cycles latency, cycles throughput).
+# as OUTDIR/<config>.run<i>.txt (ns latency, ns throughput, cycles latency, cycles throughput); the libraries
+# and binaries are deleted at the end unless KEEP=1.
 set -e
 R=${0:A:h:h}
 C=${MATHRI_C:-$R/c}; C=${C:A}
@@ -48,4 +49,5 @@ for f in sorted(glob.glob(os.path.join(d, '*.run*.txt'))):
 with open(os.path.join(d, 'merged.tsv'), 'w') as o:
     for (n, c), (l, t) in best.items(): o.write(f"{n}\t{c}\t{l:.2f}\t{t:.2f}\n")
 EOF
+[[ ${KEEP:-0} == 1 ]] || rm -rf $OUT/lib-fma $OUT/lib-nofma $OUT/bt-*(N)
 echo "$(date +%T) done" >> $OUT/progress.log
