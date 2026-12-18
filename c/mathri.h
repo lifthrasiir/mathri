@@ -43,6 +43,10 @@ typedef struct mathri_f64x4_in { mathri_f64x4 lo, hi; } mathri_f64x4_in;
 typedef struct mathri_f64x8_in { mathri_f64x8 lo, hi; } mathri_f64x8_in;
 #endif
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 /* MATHRI_GRID32(D, f) and MATHRI_GRID64(D, f) apply D(f, a) to every accuracy a of the
    public names mathri_<f>_<a>; MATHRI_DECL32 and MATHRI_DECL64 declare one name and its SPMD
    versions. */
@@ -4559,6 +4563,10 @@ extern const mathri_impl mathri_impls[];
 extern const unsigned mathri_nimpls;
 extern const mathri_export mathri_exports[];
 extern const unsigned mathri_nexports;
+#endif
+
+#ifdef __cplusplus
+}
 #endif
 
 #endif

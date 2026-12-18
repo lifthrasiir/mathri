@@ -1296,7 +1296,8 @@ def main (args : List String) : IO UInt32 := do
       manifest := manifest ++ s!"{p.name} {M} {pstr} {req}\n"
   -- the public names
   let mut hdr := genLine ++ "#ifndef MATHRI_H\n#define MATHRI_H\n\n" ++
-    fmaMacro ++ implsMacro ++ Vec.headerTypes ++ Vec.inTypes ++ "\n" ++ declMacros ++ "\n"
+    fmaMacro ++ implsMacro ++ Vec.headerTypes ++ Vec.inTypes ++
+    "\n#ifdef __cplusplus\nextern \"C\" {\n#endif\n\n" ++ declMacros ++ "\n"
   let mut exports := ""
   let mut exportRow := ""
   let mut thunks : Array (String × When × String) := #[]
@@ -1317,7 +1318,8 @@ def main (args : List String) : IO UInt32 := do
       exportRow := exportRow ++ rows
   hdr := hdr ++ "#if MATHRI_IMPLS\n/* The programs, under their own names. */\n" ++ implDecl ++ "\n" ++
     implsTypes ++ "extern const mathri_impl mathri_impls[];\nextern const unsigned mathri_nimpls;\n" ++
-    "extern const mathri_export mathri_exports[];\nextern const unsigned mathri_nexports;\n#endif\n\n#endif\n"
+    "extern const mathri_export mathri_exports[];\nextern const unsigned mathri_nexports;\n#endif\n" ++
+    "\n#ifdef __cplusplus\n}\n#endif\n\n#endif\n"
   -- the public names kept
   let abi : System.FilePath := "abi/exports.txt"
   let mut newNames := false
