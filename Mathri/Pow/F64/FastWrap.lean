@@ -327,7 +327,7 @@ private theorem sub_lt_iff64 {u lo len : BitVec 64} (h : lo.toNat + len.toNat �
   rw [BitVec.toNat_sub]
   omega
 
-private theorem pq64FastW_spec {ux ay : BitVec 64} (h : pq64FastW ux ay = true) :
+theorem pq64FastW_spec {ux ay : BitVec 64} (h : pq64FastW ux ay = true) :
     0x0010000000000000 ≤ ux.toNat ∧ ux.toNat < 0x7ff0000000000000 ∧
       ux ≠ 0x3ff0000000000000#64 ∧
       0x3b90000000000000 ≤ ay.toNat ∧ ay.toNat < 0x43f0000000000000 := by
@@ -516,7 +516,7 @@ private theorem ax_eq_ux {x : Binary64} (hpos : (word64 x).toNat < 2 ^ 63) :
   rw [ax_toNatD, ux_toNatD] at *
   exact Nat.mod_eq_of_lt hpos
 
-private theorem powG_on_fast {magF : BitVec 64 → Binary64 → BitVec 64} {x y : Binary64}
+theorem powG_on_fast {magF : BitVec 64 → Binary64 → BitVec 64} {x y : Binary64}
     (hf : pq64FastW (word64 x) (word64 y &&& 0x7fffffffffffffff#64) = true) :
     powG magF x y = ofW64 (magF (word64 x) y) := by
   obtain ⟨hx1, hx2, hxne1, hy1, hy2⟩ := pq64FastW_spec hf
@@ -540,7 +540,7 @@ private theorem powG_on_fast {magF : BitVec 64 → Binary64 → BitVec 64} {x y 
       have := congrArg BitVec.toNat e; simp only [show (0x7ff0000000000000#64).toNat = 0x7ff0000000000000 from rfl] at this; omega,
     decide_false, decide_true, Bool.false_eq_true, ite_false, ite_true, BitVec.or_zero]
 
-private theorem powrG_on_fast {magF : BitVec 64 → Binary64 → BitVec 64} {x y : Binary64}
+theorem powrG_on_fast {magF : BitVec 64 → Binary64 → BitVec 64} {x y : Binary64}
     (hf : pq64FastW (word64 x) (word64 y &&& 0x7fffffffffffffff#64) = true) :
     powrG magF x y = ofW64 (magF (word64 x) y) := by
   obtain ⟨hx1, hx2, hxne1, hy1, hy2⟩ := pq64FastW_spec hf

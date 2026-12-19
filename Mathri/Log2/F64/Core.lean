@@ -23,7 +23,7 @@ set_option exponentiation.threshold 2000
 
 set_option maxRecDepth 8000 in
 /-- The body's first steps: `zr + zl = z·R` exactly and `wh = zr - 1` exactly. -/
-private theorem l64CoreW {P : Binary64 → Binary64 → Binary64 → Binary64} (hP : L64TP P)
+theorem l64CoreW {P : Binary64 → Binary64 → Binary64 → Binary64} (hP : L64TP P)
     {z r zr zl wh : Binary64} (fz : Fin64 z) (fr : Fin64 r)
     (hz7 : 7 / 10 ≤ val z) (hz15 : val z ≤ 3 / 2) (hr0 : 0 < val r)
     (hnr : ∃ n : ℤ, val r = n / 2 ^ 28) (hwb : |val z * val r - 1| ≤ 1 / 256)

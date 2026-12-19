@@ -15,12 +15,15 @@ public import Mathri.Log2.F64.Inst
 public import Mathri.Exp2.F64.Inst
 public import Mathri.Pow.F64.P0.Spec
 public import Mathri.Pow.F64.FastWrap
+public import Mathri.Pow.F64.P0.LnWrap
+import Mathri.Pow.F64.P0.LnOrd
 
 @[expose] public section
 
 namespace Mathri.Pow.F64.P0.Inst
 
 open Mathri.Pow Mathri.IR
+open Mathri.Pow.F64.Ln (pfFastIR pfCallIR pfMagW pfFast_run powrPfFast_run pow_p0f powr_p0f pfOrdOK)
 
 /-- The core, as the C function `pow_core` (`pow_core_nofma` without FMA). -/
 def mag (nf : Bool) {Γ : List Ty} (ax : Exp Γ .u64) (y : Exp Γ .f64) : Exp Γ .u64 :=
@@ -79,8 +82,29 @@ def pownP0 (nf : Bool) (thm : String) : CertifiedPown where
     exact Mathri.Pow.pown_p0 Log2.F64.Inst.inst Exp2.F64.Inst.inst
   noFail _ _ := Exp.failsP_of_hasFail _ _ (by cases nf <;> decide +kernel) _
 
-def pow_p0 : CertifiedPow := powP0 false "Mathri.Pow.F64.P0.Inst.pow_p0"
-def powr_p0 : CertifiedPowr := powrP0 false "Mathri.Pow.F64.P0.Inst.powr_p0"
+/-- `mathri_pow_p0` with FMA: the natural-logarithm fast path (`Mathri.Pow.F64.Ln.pfFastIR`), around the
+core `pow_ln_core` (`Mathri.Pow.F64.Ln.pfMagW`), which calls `pow_core` off its fast path. -/
+def pow_p0 : CertifiedPow where
+  fn := ⟨"mathri_pow_p0", pfFastIR Log2.F64.Data.W Exp2.F64.P0.Data.T256 "pow_p0_slow"
+    (powIR (pfCallIR "pow_ln_core" "pow_core" Log2.F64.Data.W Exp2.F64.Data.W
+      Exp2.F64.P0.Data.T256))⟩
+  p := 0
+  theorem_ := "Mathri.Pow.F64.P0.Inst.pow_p0"
+  sound := by
+    rw [pfFast_run]
+    exact pow_p0f Log2.F64.Inst.inst pfOrdOK Exp2.F64.Inst.inst Exp2.F64.Inst.instP0
+
+/-- `mathri_powr_p0` with FMA: as `pow_p0`, in the shell of `powr`. -/
+def powr_p0 : CertifiedPowr where
+  fn := ⟨"mathri_powr_p0", pfFastIR Log2.F64.Data.W Exp2.F64.P0.Data.T256 "powr_p0_slow"
+    (powrIR (pfCallIR "pow_ln_core" "pow_core" Log2.F64.Data.W Exp2.F64.Data.W
+      Exp2.F64.P0.Data.T256))⟩
+  p := 0
+  theorem_ := "Mathri.Pow.F64.P0.Inst.powr_p0"
+  sound := by
+    rw [powrPfFast_run]
+    exact powr_p0f Log2.F64.Inst.inst pfOrdOK Exp2.F64.Inst.inst Exp2.F64.Inst.instP0
+
 def pown_p0 : CertifiedPown := pownP0 false "Mathri.Pow.F64.P0.Inst.pown_p0"
 
 /-- `mathri_pow_p0` without FMA. -/

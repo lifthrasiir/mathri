@@ -32,17 +32,18 @@ set_option exponentiation.threshold 2000
 /-! ## Relative errors -/
 
 /-- `k ≠ 0`. -/
-private theorem l64_rel_far {y K lam ell lh ll hl lv zl th W c L : ℝ} (hc : 0 ≤ c) (hL : 0 ≤ L)
+private theorem l64_rel_far {y K lam ell lh ll hl lv zl th W c L a b m : ℝ} (hc : 0 ≤ c)
+    (hL : 0 ≤ L) (ha : 0 ≤ a) (hb : 0 ≤ b) (hm : 0 ≤ m)
     (hy : y = K + lam + ell)
     (hK1 : 1 ≤ |K|) (hK : |K| ≤ 1074) (hlh : |lh| ≤ 52 / 100) (hll : |ll| ≤ 1 / 2 ^ 43)
     (hlam : |lh + ll - lam| ≤ 1 / 2 ^ 94) (hW : W ≤ 1 / 256)
     (hell : |ell| ≤ 1449 / 1000 * W) (hzl : |zl| ≤ 1 / 2 ^ 52)
     (hth : |th| ≤ 29 / 20 * (W + |zl|) + 1 / 2 ^ 200)
-    (E1 : |hl - (K + lh + ll + ell)| ≤ c * W + |zl| / 2 ^ 48 + |K + lh + th| / 2 ^ 104 +
-      |ll| / 2 ^ 52 + 1 / 2 ^ 188)
-    (E2 : |lv| ≤ |K + lh + th| / 2 ^ 52 + L * W + 7 * |zl| + 2 * |ll| + 1 / 2 ^ 180) :
-    |hl - y| ≤ (11 / 10 * c + 1 / 2 ^ 80) * |y| ∧ |lv| ≤ (3 / 2 * L + 1 / 2 ^ 30) * |y| ∧
-      46 / 100 ≤ |y| := by
+    (E1 : |hl - (K + lh + ll + ell)| ≤ c * W + |zl| / 2 ^ 48 + |K + lh + th| / 2 ^ 96 +
+      |ll| / 2 ^ 48 + 1 / 2 ^ 188)
+    (E2 : |lv| ≤ a * |K + lh + th| / 2 ^ 50 + L * W + b * |zl| + m * |ll| + 1 / 2 ^ 180) :
+    |hl - y| ≤ (11 / 10 * c + 1 / 2 ^ 80) * |y| ∧
+      |lv| ≤ (3 / 2 * L + a / 2 ^ 47 + b / 2 ^ 43 + m / 2 ^ 33 + 1 / 2 ^ 100) * |y| ∧ 46 / 100 ≤ |y| := by
   have hS : |K + lh + th| ≤ 1075 := by
     have := abs_add_le (K + lh) th; have := abs_add_le K lh
     linarith only [this, ‹|K + lh + th| ≤ |K + lh| + |th|›, hK, hlh, hth, hW, hzl]
@@ -63,19 +64,36 @@ private theorem l64_rel_far {y K lam ell lh ll hl lv zl th W c L : ℝ} (hc : 0 
   have h2 : c * (46 / 100) ≤ c * |y| := mul_le_mul_of_nonneg_left hy1 hc
   have h3 : L * W ≤ L * (1 / 256) := mul_le_mul_of_nonneg_left hW hL
   have h4 : L * (46 / 100) ≤ L * |y| := mul_le_mul_of_nonneg_left hy1 hL
+  have h5 : m * |ll| ≤ m * (1 / 2 ^ 43) := mul_le_mul_of_nonneg_left hll hm
+  have h6 : m * (46 / 100) ≤ m * |y| := mul_le_mul_of_nonneg_left hy1 hm
+  have hSy : |K + lh + th| ≤ 103 / 100 * |y| := by
+    have e : K + lh + th = y + ((lh + ll - lam) - ll - ell + th) := by rw [hy]; ring
+    rw [e]
+    have a1 := abs_add_le y ((lh + ll - lam) - ll - ell + th)
+    have a2 := abs_add_le ((lh + ll - lam) - ll - ell) th
+    have a3 := abs_sub ((lh + ll - lam) - ll) ell
+    have a4 := abs_sub (lh + ll - lam) ll
+    linarith only [a1, a2, a3, a4, hlam, hll, hell, hth, hW, hzl, hy1]
+  have h7 : a * |K + lh + th| ≤ a * (103 / 100 * |y|) := mul_le_mul_of_nonneg_left hSy ha
+  have h8 : b * |zl| ≤ b * (1 / 2 ^ 52) := mul_le_mul_of_nonneg_left hzl hb
+  have h9 : b * (46 / 100) ≤ b * |y| := mul_le_mul_of_nonneg_left hy1 hb
+  have hay : 0 ≤ a * |y| := mul_nonneg ha (abs_nonneg y)
   refine ⟨by linarith only [hd, E1, hlam, hzl, hS, hll, h1, h2, hy1, hc],
-    by linarith only [E2, hS, h3, h4, hzl, hll, hy1, hL], hy1⟩
+    by linarith only [E2, h3, h4, h5, h6, h7, h8, h9, hay, hy1, hL, hm, hb], hy1⟩
 
 /-- `k = 0`, away from the interval of `1`. -/
-private theorem l64_rel_mid {y lam ell lh ll hl lv zl th W c L : ℝ} (hc : 0 ≤ c) (hL : 0 ≤ L)
+private theorem l64_rel_mid {y lam ell lh ll hl lv zl th W c L a b m : ℝ} (hc : 0 ≤ c)
+    (hL : 0 ≤ L) (ha : 0 ≤ a) (hb : 0 ≤ b) (hm : 0 ≤ m)
     (hy : y = lam + ell)
     (hll : |ll| ≤ 1 / 2 ^ 43) (hlam : |lh + ll - lam| ≤ 1 / 2 ^ 94)
     (hWy : W ≤ 108 / 100 * |y|) (hy9 : 1 / 512 ≤ |y|) (hzl : |zl| ≤ 1 / 2 ^ 52)
-    (hS : |lh + th| ≤ 54 / 100)
-    (E1 : |hl - (lh + ll + ell)| ≤ c * W + |zl| / 2 ^ 48 + |lh + th| / 2 ^ 104 +
-      |ll| / 2 ^ 52 + 1 / 2 ^ 188)
-    (E2 : |lv| ≤ |lh + th| / 2 ^ 52 + L * W + 7 * |zl| + 2 * |ll| + 1 / 2 ^ 180) :
-    |hl - y| ≤ (11 / 10 * c + 1 / 2 ^ 80) * |y| ∧ |lv| ≤ (3 / 2 * L + 1 / 2 ^ 30) * |y| := by
+    (hS : |lh + th| ≤ 54 / 100) (hell : |ell| ≤ 1449 / 1000 * W)
+    (hth : |th| ≤ 29 / 20 * (W + |zl|) + 1 / 2 ^ 200)
+    (E1 : |hl - (lh + ll + ell)| ≤ c * W + |zl| / 2 ^ 48 + |lh + th| / 2 ^ 96 +
+      |ll| / 2 ^ 48 + 1 / 2 ^ 188)
+    (E2 : |lv| ≤ a * |lh + th| / 2 ^ 50 + L * W + b * |zl| + m * |ll| + 1 / 2 ^ 180) :
+    |hl - y| ≤ (11 / 10 * c + 1 / 2 ^ 80) * |y| ∧
+      |lv| ≤ (3 / 2 * L + a / 2 ^ 47 + b / 2 ^ 43 + m / 2 ^ 33 + 1 / 2 ^ 100) * |y| := by
   have hd : |hl - y| ≤ |hl - (lh + ll + ell)| + |lh + ll - lam| := by
     rw [show hl - y = (hl - (lh + ll + ell)) + (lh + ll - lam) by rw [hy]; ring]
     exact abs_add_le _ _
@@ -84,23 +102,43 @@ private theorem l64_rel_mid {y lam ell lh ll hl lv zl th W c L : ℝ} (hc : 0 �
   have hy0 := abs_nonneg y
   have hc0 : 0 ≤ c * |y| := mul_nonneg hc hy0
   have hL0 : 0 ≤ L * |y| := mul_nonneg hL hy0
+  have h5 : m * |ll| ≤ m * (1 / 2 ^ 43) := mul_le_mul_of_nonneg_left hll hm
+  have h6 : m * (1 / 512) ≤ m * |y| := mul_le_mul_of_nonneg_left hy9 hm
+  have hSy : |lh + th| ≤ 43 / 10 * |y| := by
+    have e : lh + th = y + ((lh + ll - lam) - ll - ell + th) := by rw [hy]; ring
+    rw [e]
+    have a1 := abs_add_le y ((lh + ll - lam) - ll - ell + th)
+    have a2 := abs_add_le ((lh + ll - lam) - ll - ell) th
+    have a3 := abs_sub ((lh + ll - lam) - ll) ell
+    have a4 := abs_sub (lh + ll - lam) ll
+    linarith only [a1, a2, a3, a4, hlam, hll, hell, hth, hWy, hzl, hy9]
+  have h7 : a * |lh + th| ≤ a * (43 / 10 * |y|) := mul_le_mul_of_nonneg_left hSy ha
+  have h8 : b * |zl| ≤ b * (1 / 2 ^ 52) := mul_le_mul_of_nonneg_left hzl hb
+  have h9 : b * (1 / 512) ≤ b * |y| := mul_le_mul_of_nonneg_left hy9 hb
+  have hay : 0 ≤ a * |y| := mul_nonneg ha hy0
   refine ⟨by linarith only [hd, E1, hlam, hzl, hS, hll, h1, hy9, hc0],
-    by linarith only [E2, hS, h3, hzl, hll, hy9, hL0]⟩
+    by linarith only [E2, h3, h5, h6, h7, h8, h9, hay, hy9, hL0, hm, hb]⟩
 
 /-- The interval of `1`, `x' ≠ 1`. -/
-private theorem l64_rel_one {y hl lv th W c L : ℝ} (hc : 0 ≤ c) (hL : 0 ≤ L)
+private theorem l64_rel_one {y hl lv th W c L a b m : ℝ} (hc : 0 ≤ c) (hL : 0 ≤ L) (ha : 0 ≤ a)
+    (hb : 0 ≤ b) (hm : 0 ≤ m)
     (hWy : 139 / 100 * W ≤ |y|) (hW53 : 1 / 2 ^ 53 ≤ W)
     (hth : |th| ≤ 29 / 20 * W + 1 / 2 ^ 200)
-    (E1 : |hl - y| ≤ c * W + |th| / 2 ^ 104 + 1 / 2 ^ 188)
-    (E2 : |lv| ≤ |th| / 2 ^ 52 + L * W + 1 / 2 ^ 180) :
-    |hl - y| ≤ (11 / 10 * c + 1 / 2 ^ 80) * |y| ∧ |lv| ≤ (3 / 2 * L + 1 / 2 ^ 30) * |y| ∧
-      1 / 2 ^ 54 ≤ |y| := by
+    (E1 : |hl - y| ≤ c * W + |th| / 2 ^ 96 + 1 / 2 ^ 188)
+    (E2 : |lv| ≤ a * |th| / 2 ^ 50 + L * W + 1 / 2 ^ 180) :
+    |hl - y| ≤ (11 / 10 * c + 1 / 2 ^ 80) * |y| ∧
+      |lv| ≤ (3 / 2 * L + a / 2 ^ 47 + b / 2 ^ 43 + m / 2 ^ 33 + 1 / 2 ^ 100) * |y| ∧ 1 / 2 ^ 54 ≤ |y| := by
   have h1 : c * (139 / 100 * W) ≤ c * |y| := mul_le_mul_of_nonneg_left hWy hc
   have h3 : L * (139 / 100 * W) ≤ L * |y| := mul_le_mul_of_nonneg_left hWy hL
   have hcW : 0 ≤ c * W := mul_nonneg hc (le_trans (by norm_num) hW53)
   have hLW : 0 ≤ L * W := mul_nonneg hL (le_trans (by norm_num) hW53)
+  have hmy : 0 ≤ m * |y| := mul_nonneg hm (abs_nonneg y)
+  have hby : 0 ≤ b * |y| := mul_nonneg hb (abs_nonneg y)
+  have hty : |th| ≤ 106 / 100 * |y| := by linarith only [hth, hWy, hW53]
+  have h7 : a * |th| ≤ a * (106 / 100 * |y|) := mul_le_mul_of_nonneg_left hty ha
   refine ⟨by linarith only [E1, hth, hWy, hW53, h1, hcW],
-    by linarith only [E2, hth, hWy, hW53, h3, hLW], by linarith only [hWy, hW53]⟩
+    by linarith only [E2, h7, hWy, hW53, h3, hLW, hmy, hby, mul_nonneg ha (abs_nonneg y)],
+    by linarith only [hWy, hW53]⟩
 
 /-- A grid point from `1/2` up is `1` or at least `2^-53` away from it. -/
 theorem near1_grid {v : ℝ} (hv : OnGrid v) (h : 1 / 2 ≤ v) (hne : v ≠ 1) : 1 / 2 ^ 53 ≤ |v - 1| := by
@@ -119,19 +157,75 @@ theorem near1_grid {v : ℝ} (hv : OnGrid v) (h : 1 / 2 ≤ v) (hne : v ≠ 1) :
 
 /-! ## The kernel against `log2` -/
 
+/-- What `l64KerB_specS` needs of a body: `L64BodyOK` for `(h + l)/κ` (a body in another base,
+`κ = log 2` for the natural logarithm), with `2^-96` in place of `2^-104` and `2^-48` in place of `2^-52` for `Ll` (and `2^-50` for
+`s0 + th` in `|l|`, with factors `a`, `b`, `m` on `s0 + th`, `zl` and `Ll` there), `h = l = 0` only at
+`z = R = 1` and `s0 = ll = 0`, and with `o`, only on `s0 = 0` or `2·|z·R - 1| + 2^-40 ≤ |s0|`
+(`l64OrdOK`). -/
+def L64BodyOKS (o : Bool) (body : Binary64 → Binary64 → Binary64 → Binary64 → Binary64 × Binary64)
+    (κ c L a b m : ℝ) : Prop :=
+  ∀ {z r s0 ll : Binary64}, Fin64 z → Fin64 r → Fin64 s0 → Fin64 ll → 7 / 10 ≤ val z →
+    val z ≤ 3 / 2 → 0 < val r → (∃ n : ℤ, val r = n / 2 ^ 28) → |val z * val r - 1| ≤ 1 / 256 →
+    (∃ n : ℤ, val s0 = n * 2 ^ (-42 : ℤ)) → |val s0| ≤ 1100 → |val ll| ≤ 1 / 2 ^ 43 →
+    (o = true → val s0 = 0 ∧ val r = 1 ∧ val ll = 0 ∨
+      2 * |val z * val r - 1| + 1 / 2 ^ 40 ≤ |val s0|) →
+    Fin64 (body z r s0 ll).1 ∧ Fin64 (body z r s0 ll).2 ∧
+      ∃ zl th : ℝ, |zl| ≤ 1 / 2 ^ 52 ∧ (val r = 1 → zl = 0) ∧
+        |th| ≤ 29 / 20 * (|val z * val r - 1| + |zl|) + 1 / 2 ^ 200 ∧
+        |(val (body z r s0 ll).1 + val (body z r s0 ll).2) / κ -
+            (val s0 + val ll + Real.logb 2 (val z * val r))| ≤
+          c * |val z * val r - 1| + |zl| / 2 ^ 48 + |val s0 + th| / 2 ^ 96 +
+            |val ll| / 2 ^ 48 + 1 / 2 ^ 188 ∧
+        |val (body z r s0 ll).2 / κ| ≤ a * |val s0 + th| / 2 ^ 50 + L * |val z * val r - 1| +
+          b * |zl| + m * |val ll| + 1 / 2 ^ 180 ∧
+        (val z = 1 → val r = 1 → val s0 = 0 → val ll = 0 →
+          val (body z r s0 ll).1 = 0 ∧ val (body z r s0 ll).2 = 0)
+
+theorem L64BodyOK.toS {body : Binary64 → Binary64 → Binary64 → Binary64 → Binary64 × Binary64}
+    {c L : ℝ} (hB : L64BodyOK body c L) : L64BodyOKS false body 1 c L 1 7 2 := by
+  intro z r s0 ll fz fr fs fl h1 h2 h3 h4 h5 h6 h7 h8 _
+  obtain ⟨g1, g2, zl, th, a1, a2, a3, E1, E2, Ez⟩ := hB fz fr fs fl h1 h2 h3 h4 h5 h6 h7 h8
+  refine ⟨g1, g2, zl, th, a1, a2, a3, ?_, ?_, fun e1 e2 e3 e4 => ?_⟩
+  · rw [div_one]
+    have : |val s0 + th| / 2 ^ 104 ≤ |val s0 + th| / 2 ^ 96 :=
+      div_le_div_of_nonneg_left (abs_nonneg _) (by norm_num) (by norm_num)
+    have : |val ll| / 2 ^ 52 ≤ |val ll| / 2 ^ 48 :=
+      div_le_div_of_nonneg_left (abs_nonneg _) (by norm_num) (by norm_num)
+    linarith only [E1, this, ‹|val s0 + th| / 2 ^ 104 ≤ |val s0 + th| / 2 ^ 96›]
+  · rw [div_one]
+    have : |val s0 + th| / 2 ^ 52 ≤ |val s0 + th| / 2 ^ 50 :=
+      div_le_div_of_nonneg_left (abs_nonneg _) (by norm_num) (by norm_num)
+    linarith only [E2, this]
+  · obtain ⟨b1, b2⟩ := Ez e1 e2
+    exact ⟨b1.trans e3, b2.trans e4⟩
+
+/-- Every entry but `iOne` has `2·|z·R - 1| + 2^-40 ≤ |Lh|` on its interval: a body that adds `wh` to a
+multiple of `Lh` may use Fast2Sum. -/
+def l64OrdOK (R Lh Ll : List (BitVec 64)) : Bool :=
+  l2TabOKP (fun i r lh _ => i == iOne ||
+    (decide (2 * |zLo i * r - 1| + 1 / 2 ^ 40 ≤ |lh|) &&
+      decide (2 * |zHi i * r - 1| + 1 / 2 ^ 40 ≤ |lh|))) R Lh Ll
+
 set_option maxHeartbeats 1000000 in
 set_option maxRecDepth 8000 in
-/-- **The kernel around a body** `body` (`L64BodyOK body c L`) on a normal `x' > 0` and
-`a = A ∈ {1024, 1076}`, against `y = log2 x' + 1024 - A`. -/
-theorem l64KerB_spec {body : Binary64 → Binary64 → Binary64 → Binary64 → Binary64 × Binary64}
-    {c L : ℝ} (hc : 0 ≤ c) (hL : 0 ≤ L) (hB : L64BodyOK body c L) {W : L64Words}
-    (htab : l64TabOK W.R W.Lh W.Ll = true)
+/-- **The kernel around a body** `body` (`L64BodyOKS o body κ c L`) on a normal `x' > 0` and
+`a = A ∈ {1024, 1076}`, against `y = log2 x' + 1024 - A`: `(h + l)/κ` within `1.1·c + 2^-80` of `y`,
+relatively. -/
+theorem l64KerB_specS {o : Bool}
+    {body : Binary64 → Binary64 → Binary64 → Binary64 → Binary64 × Binary64}
+    {κ c L aS bZ m : ℝ} (hc : 0 ≤ c) (hL : 0 ≤ L) (ha : 0 ≤ aS) (hb : 0 ≤ bZ) (hm : 0 ≤ m)
+    (hB : L64BodyOKS o body κ c L aS bZ m)
+    {W : L64Words}
+    (htab : l64TabOK W.R W.Lh W.Ll = true) (hord : o = true → l64OrdOK W.R W.Lh W.Ll = true)
     {x a : Binary64} (hx : Fin64 x) (hlo : 2 ^ (-1022 : ℤ) ≤ val x) (fa : Fin64 a) {A : ℤ}
     (hA : val a = A) (hA' : A = 1024 ∨ A = 1076) :
     Fin64 (l64KerB body W x a).1 ∧ Fin64 (l64KerB body W x a).2 ∧
-      |val (l64KerB body W x a).1 + val (l64KerB body W x a).2 - (Real.logb 2 (val x) + 1024 - A)| ≤
+      |(val (l64KerB body W x a).1 + val (l64KerB body W x a).2) / κ -
+          (Real.logb 2 (val x) + 1024 - A)| ≤
         (11 / 10 * c + 1 / 2 ^ 80) * |Real.logb 2 (val x) + 1024 - A| ∧
-      |val (l64KerB body W x a).2| ≤ (3 / 2 * L + 1 / 2 ^ 30) * |Real.logb 2 (val x) + 1024 - A| ∧
+      |val (l64KerB body W x a).2 / κ| ≤
+        (3 / 2 * L + aS / 2 ^ 47 + bZ / 2 ^ 43 + m / 2 ^ 33 + 1 / 2 ^ 100) *
+          |Real.logb 2 (val x) + 1024 - A| ∧
       (Real.logb 2 (val x) + 1024 - A = 0 ∨ 1 / 2 ^ 54 ≤ |Real.logb 2 (val x) + 1024 - A|) := by
   obtain ⟨q, j, zw, hq2, hq3, hj, hz1, hz2, hkk, hjj, hzw, hzx⟩ := l64_red hx hlo
   obtain ⟨hRl, hLhl, hLll, hT⟩ := l2TabP_spec htab
@@ -180,6 +274,41 @@ theorem l64KerB_spec {body : Binary64 → Binary64 → Binary64 → Binary64 →
     exact onGrid_int _ (by rw [abs_lt]; constructor <;> omega)
   obtain ⟨hs0f, hs0v⟩ := l2_s0 hkf hkv (K := 1074) (G := 42) hkb (by norm_num) fLh vLh hlh hnl
   set Kr : ℝ := (((q : ℤ) - A : ℤ) : ℝ) with hKr
+  -- the order of `s0` and `z·R - 1`
+  have hOrd : o = true → (Kr + lh = 0 ∧ (r : ℝ) = 1 ∧ (ll : ℝ) = 0) ∨
+      2 * |z * r - 1| + 1 / 2 ^ 40 ≤ |Kr + lh| := by
+    intro ho
+    have hr0' : (0 : ℝ) ≤ r := by exact_mod_cast hr0.le
+    have hW := hwb z hzlo hzhi
+    by_cases hK : (q : ℤ) - A = 0
+    · have hK0 : Kr = 0 := by rw [hKr, hK]; simp
+      rw [hK0, zero_add]
+      by_cases hjo : j = iOne
+      · obtain ⟨hr1', hlh0, hll0⟩ := hone hjo
+        left; exact ⟨by rw [hlh0]; norm_num, by rw [hr1']; norm_num, by rw [hll0]; norm_num⟩
+      · right
+        obtain ⟨-, -, -, hT2⟩ := l2TabP_spec (hord ho)
+        obtain ⟨r', lh', ll', -, vR', -, vLh', -, -, hE'⟩ := hT2 j hj
+        have er : (r' : ℝ) = r := vR'.symm.trans vR
+        have elh : (lh' : ℝ) = lh := vLh'.symm.trans vLh
+        simp only [Bool.or_eq_true, beq_iff_eq, hjo, false_or, Bool.and_eq_true,
+          decide_eq_true_eq] at hE'
+        obtain ⟨e1, e2⟩ := hE'
+        have c1 : 2 * |(zLo j : ℝ) * r - 1| + 1 / 2 ^ 40 ≤ |(lh : ℝ)| := by
+          rw [← er, ← elh]; have := (Rat.cast_le (K := ℝ)).2 e1; push_cast at this; exact this
+        have c2 : 2 * |(zHi j : ℝ) * r - 1| + 1 / 2 ^ 40 ≤ |(lh : ℝ)| := by
+          rw [← er, ← elh]; have := (Rat.cast_le (K := ℝ)).2 e2; push_cast at this; exact this
+        have := abs_mul_sub_one_le_ends hr0' hzlo hzhi
+        rcases le_total |(zLo j : ℝ) * r - 1| |(zHi j : ℝ) * r - 1| with h | h
+        · rw [max_eq_right h] at this; linarith only [this, c2]
+        · rw [max_eq_left h] at this; linarith only [this, c1]
+    · right
+      have hK1 : 1 ≤ |Kr| := by
+        rw [hKr, ← Int.cast_abs]
+        have := Int.one_le_abs hK; exact_mod_cast this
+      have := abs_sub_abs_le_abs_sub Kr (-(lh : ℝ))
+      rw [sub_neg_eq_add, abs_neg] at this
+      linarith only [this, hK1, hlh, hW]
   -- the body
   have hwb' := hwb z hzlo hzhi
   obtain ⟨fh, fl, zl, th, hzl, hzl1, hth, E1, E2, Ez⟩ := hB fZ fR hs0f fLl
@@ -189,6 +318,7 @@ theorem l64KerB_spec {body : Binary64 → Binary64 → Binary64 → Binary64 →
       rw [hs0v, hnl, hKr]; push_cast
       rw [show (2 : ℝ) ^ (-42 : ℤ) = 1 / 2 ^ 42 by norm_num]; ring⟩
     (by rw [hs0v]; exact (abs_add_le _ _).trans (by linarith)) (by rw [vLl]; exact hll)
+    (fun ho => by rw [hs0v, vZ, vR, vLl]; exact hOrd ho)
   rw [vZ, vR, vLl, hs0v] at E1 E2 Ez
   rw [vZ, vR] at hth
   rw [vR] at hzl1
@@ -228,7 +358,7 @@ theorem l64KerB_spec {body : Binary64 → Binary64 → Binary64 → Binary64 →
       rw [hzl00, abs_zero, add_zero] at hth
       rw [hlam0, zero_add]
       by_cases hz1 : z = 1
-      · have := Ez hz1 hR1
+      · have := Ez hz1 hR1 rfl rfl
         rw [this.1, this.2, hell1, hz1, Real.logb_one]
         simp
       · have hW53 : 1 / 2 ^ 53 ≤ |z - 1| := by
@@ -236,7 +366,7 @@ theorem l64KerB_spec {body : Binary64 → Binary64 → Binary64 → Binary64 →
           rwa [vZ] at this
         have hzn := Mathri.Real.logb2_near hz0 (by linarith [(abs_le.1 hwb').2])
         rw [← hell1] at hzn
-        obtain ⟨r1, r2, r3⟩ := l64_rel_one hc hL hzn hW53 hth E1 E2
+        obtain ⟨r1, r2, r3⟩ := l64_rel_one hc hL ha hb hm hzn hW53 hth E1 E2
         exact ⟨r1, r2, Or.inr r3⟩
     · obtain ⟨h1, h2⟩ := hother hjo z hzlo hzhi
       have hy9 : 1 / 512 ≤ |lam + ell| ∧ |z * r - 1| ≤ 108 / 100 * |lam + ell| := by
@@ -248,14 +378,32 @@ theorem l64KerB_spec {body : Binary64 → Binary64 → Binary64 → Binary64 →
           constructor <;> linarith
       have hS : |lh + th| ≤ 54 / 100 := by
         have := abs_add_le (lh : ℝ) th; linarith
-      obtain ⟨r1, r2⟩ := l64_rel_mid hc hL rfl hll hlam hy9.2 hy9.1 hzl hS E1 E2
+      obtain ⟨r1, r2⟩ := l64_rel_mid hc hL ha hb hm rfl hll hlam hy9.2 hy9.1 hzl hS hell' hth E1 E2
       exact ⟨r1, r2, Or.inr (by linarith [hy9.1])⟩
   · have hK1 : 1 ≤ |Kr| := by
       rw [hKr, ← Int.cast_abs]
       have := Int.one_le_abs hK; exact_mod_cast this
-    obtain ⟨r1, r2, r3⟩ := l64_rel_far hc hL rfl hK1 hkb hlh hll hlam (by linarith [hwb']) hell' hzl
+    obtain ⟨r1, r2, r3⟩ := l64_rel_far hc hL ha hb hm rfl hK1 hkb hlh hll hlam (by linarith [hwb']) hell' hzl
       hth E1 E2
     exact ⟨r1, r2, Or.inr (by linarith)⟩
+
+/-- **The kernel around a body** `body` (`L64BodyOK body c L`) on a normal `x' > 0` and
+`a = A ∈ {1024, 1076}`, against `y = log2 x' + 1024 - A`. -/
+theorem l64KerB_spec {body : Binary64 → Binary64 → Binary64 → Binary64 → Binary64 × Binary64}
+    {c L : ℝ} (hc : 0 ≤ c) (hL : 0 ≤ L) (hB : L64BodyOK body c L) {W : L64Words}
+    (htab : l64TabOK W.R W.Lh W.Ll = true)
+    {x a : Binary64} (hx : Fin64 x) (hlo : 2 ^ (-1022 : ℤ) ≤ val x) (fa : Fin64 a) {A : ℤ}
+    (hA : val a = A) (hA' : A = 1024 ∨ A = 1076) :
+    Fin64 (l64KerB body W x a).1 ∧ Fin64 (l64KerB body W x a).2 ∧
+      |val (l64KerB body W x a).1 + val (l64KerB body W x a).2 - (Real.logb 2 (val x) + 1024 - A)| ≤
+        (11 / 10 * c + 1 / 2 ^ 80) * |Real.logb 2 (val x) + 1024 - A| ∧
+      |val (l64KerB body W x a).2| ≤ (3 / 2 * L + 1 / 2 ^ 30) * |Real.logb 2 (val x) + 1024 - A| ∧
+      (Real.logb 2 (val x) + 1024 - A = 0 ∨ 1 / 2 ^ 54 ≤ |Real.logb 2 (val x) + 1024 - A|) := by
+  obtain ⟨g1, g2, g3, g4, g5⟩ := l64KerB_specS hc hL (by norm_num) (by norm_num) (by norm_num) hB.toS htab (by simp) hx hlo fa hA hA'
+  simp only [div_one] at g3 g4
+  refine ⟨g1, g2, g3, g4.trans ?_, g5⟩
+  have : (1 : ℝ) / 2 ^ 47 + 7 / 2 ^ 43 + 2 / 2 ^ 33 + 1 / 2 ^ 100 ≤ 1 / 2 ^ 30 := by norm_num
+  exact mul_le_mul_of_nonneg_right (by linarith only [this]) (abs_nonneg _)
 
 /-! ## The main path -/
 

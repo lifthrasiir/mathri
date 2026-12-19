@@ -38,7 +38,7 @@ theorem onGrid_roundAtM (m : Mode) (z : ℝ) : OnGrid (Model.roundAt fmt z m) :=
   (onGrid_iff _).1 (Model.genericFormat_roundAt fmt z m)
 
 /-- Half a grid point from `2^-1000` up is a grid point. -/
-private theorem onGrid_half {s : ℝ} (hs : OnGrid s) (h : (2 : ℝ) ^ (-1000 : ℤ) ≤ |s|) :
+theorem onGrid_half {s : ℝ} (hs : OnGrid s) (h : (2 : ℝ) ^ (-1000 : ℤ) ≤ |s|) :
     OnGrid (s / 2) := by
   obtain ⟨M, e, rfl, hM, he⟩ := hs
   rcases eq_or_lt_of_le he with he | he

@@ -33,6 +33,20 @@ The errors (`Err.lean`, `Core.lean`: `pd_comp`) add up to less than `7·2^-57` r
 
 The shells (`Shell.lean`, `ShellR.lean`, `Word.lean`) are those of `powf` and `powrf` on binary64 words: special values, the sign, and whether `y` is an integer and odd, from its word. `pow_p0` and `powr_p0` (`P0/Spec.lean`) prove the promise with no axiom, and `P0/Inst.lean` certifies `mathri_pow_p0` and `mathri_powr_p0` with the tables and coefficients of the binary64 `log2` (whose polynomial tail uses Estrin's scheme) and `exp2`. In `P0/Inst.lean`, `CR/Inst.lean` and `IN/Inst.lean`, positive-normal wrappers (`Mathri/Pow/F64/FastWrap.lean`) test for finite positive normal `x` and finite `y` (or `|n| ≤ 2^53` for `pown`) up front so the common path skips the special-case shell, calling the full shell only as a cold fallback (`*_slow`).
 
+With FMA, `mathri_pow_p0` and `mathri_powr_p0` take a shorter fast path first (`P0/Ln*.lean`, `pfMagW`, `pfFastIR`), on positive normal `x ≠ 1` and `2^-70 ≤ |y| < 2^64` (`pq64FastW`):
+
+    H + L ≈ log x         the kernel of log2 (its table, l64KerB) around a body in
+                          natural logarithms (pfBody: Ah + Al = s0·ln 2 + Ll·LN2H,
+                          wh - wh²/2 + wh³·P(wh) on Fast2Sums; pfBody_ok)
+    th + tl ≈ y·log2 x    (y·(IL2H + IL2L))·(H + L) as a double-double (pfT, pfT_spec:
+                          within 1128·2^-65, |tl| ≤ 2^-36)
+    |th| < 1012           else the core above (pow_core)
+    2^(th + tl)           exp2_p0's reduction and table T256 (p1_red, p0T_spec), with tl
+                          folded into the polynomial: q = r·Q(r) + (tl·(E1 + 2E2·r) + tr),
+                          result t + t·q (pfE_spec, faithful)
+
+The log2 kernel's body contract (`L64BodyOKS` in `Mathri/Log2/F64/Spec.lean`) carries the factors `a`, `b`, `m` of its error terms so that the low part `L` is bounded by `2^-47·|log x|`, which keeps `|tl| ≤ 2^-36` and the cross term `tl·r` of `2^(r + tl)` within the budget. The body needs `2·|z·R - 1| + 2^-40 ≤ |Lh|` on every entry but the one around `1` (`l64OrdOK`, checked on the table in `P0/LnOrd.lean`), so that `Lh·ln 2 + wh` is a Fast2Sum. The errors add up to about `40·2^-60` relatively (`pfE_spec`), below `2^-54`. The other inputs, and `|th| ≥ 1012`, run the shell in a cold call (`pow_p0_slow`, `powr_p0_slow`) around the core `pow_ln_core`, which takes the same fast path on `|x|` and falls back to the core above (`pow_core`); `pown_p0` and the FMA-free programs keep that core alone.
+
 ### Within `2^12` ulp: `p12`
 
 `mathri_pow_p12`, `mathri_powr_p12` and `mathri_pown_p12` (`Mathri/Pow/F64/P12/`) run the same shells around a core of single binary64s, `pqMagW` (`P12/Fn.lean`), built from the fast paths of `log2_p1` and `exp2_p1`:

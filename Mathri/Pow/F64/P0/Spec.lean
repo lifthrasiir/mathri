@@ -130,7 +130,7 @@ theorem close64_abs {z : Binary64} {r : ℝ} (hr : 0 < r) (h : Close64 z r 0) :
 set_option maxRecDepth 100000 in
 /-- **The core's word**: below `2^63` and within an ulp of `|x|^y`, or `+∞` past the largest
 finite value. -/
-private theorem pdMagW_p0 {L : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+theorem pdMagW_p0 {L : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hL : L64Inst L c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9)
     {E : E64Words} {c1 c2 c3 c4 : ℚ} (hE : E64Inst E c1 c2 c3 c4) {ax : BitVec 64} {y : Binary64}
     (hx : Fin64 (ofW64 ax)) (hpos : 0 < val (ofW64 ax)) (fy : Fin64 y) :

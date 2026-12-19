@@ -1689,6 +1689,16 @@ public import Mathri.Pow.F64.Fn
 public import Mathri.Pow.F64.FnN
 public import Mathri.Pow.F64.Kernel
 public import Mathri.Pow.F64.P0.Inst
+public import Mathri.Pow.F64.P0.LnBody
+public import Mathri.Pow.F64.P0.LnExp
+public import Mathri.Pow.F64.P0.LnFn
+public import Mathri.Pow.F64.P0.LnLo
+public import Mathri.Pow.F64.P0.LnOrd
+public import Mathri.Pow.F64.P0.LnOps
+public import Mathri.Pow.F64.P0.LnPoly
+public import Mathri.Pow.F64.P0.LnSum
+public import Mathri.Pow.F64.P0.LnT
+public import Mathri.Pow.F64.P0.LnWrap
 public import Mathri.Pow.F64.P0.Spec
 public import Mathri.Pow.F64.P0.SpecN
 public import Mathri.Pow.F64.P12.Core
