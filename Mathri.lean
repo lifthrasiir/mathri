@@ -1447,6 +1447,9 @@ public import Mathri.Log10p1.F32.CR.Spec
 public import Mathri.Log10p1.F32.CR.TMD
 public import Mathri.Log10p1.F32.Fn
 public import Mathri.Log10p1.F32.FnPos
+public import Mathri.Log10p1.F32.IN.Fn
+public import Mathri.Log10p1.F32.IN.Gen
+public import Mathri.Log10p1.F32.IN.Spec
 public import Mathri.Log10p1.F32.Inst
 public import Mathri.Log10p1.F32.KerMain
 public import Mathri.Log10p1.F32.KerTiny

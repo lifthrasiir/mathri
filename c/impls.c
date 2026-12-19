@@ -6323,6 +6323,14 @@ const mathri_impl mathri_impls[] = {
 #ifdef MATHRI_VEC512
   {"mathri_logf_in", "logf", 32, -2, 0.0, 16, 1, 0u, "Mathri.Log.F32.IN.Gen.certified", "Mathri.TMD.logf_cell", (mathri_fnptr)mathri_impl_logf_in_x16},
 #endif
+  {"mathri_log10p1f_in", "log10p1f", 32, -2, 0.0, 1, 1, 0u, "Mathri.Log10p1.F32.IN.Gen.certified", "Mathri.TMD.log10p1f_cell", (mathri_fnptr)mathri_impl_log10p1f_in},
+  {"mathri_log10p1f_in", "log10p1f", 32, -2, 0.0, 4, 1, 0u, "Mathri.Log10p1.F32.IN.Gen.certified", "Mathri.TMD.log10p1f_cell", (mathri_fnptr)mathri_impl_log10p1f_in_x4},
+#ifdef MATHRI_VEC256
+  {"mathri_log10p1f_in", "log10p1f", 32, -2, 0.0, 8, 1, 0u, "Mathri.Log10p1.F32.IN.Gen.certified", "Mathri.TMD.log10p1f_cell", (mathri_fnptr)mathri_impl_log10p1f_in_x8},
+#endif
+#ifdef MATHRI_VEC512
+  {"mathri_log10p1f_in", "log10p1f", 32, -2, 0.0, 16, 1, 0u, "Mathri.Log10p1.F32.IN.Gen.certified", "Mathri.TMD.log10p1f_cell", (mathri_fnptr)mathri_impl_log10p1f_in_x16},
+#endif
   {"mathri_log1pf_in", "log1pf", 32, -2, 0.0, 1, 1, 0u, "Mathri.Log1p.F32.IN.Gen.certified", "Mathri.TMD.log1pf_cell", (mathri_fnptr)mathri_impl_log1pf_in},
   {"mathri_log1pf_in", "log1pf", 32, -2, 0.0, 4, 1, 0u, "Mathri.Log1p.F32.IN.Gen.certified", "Mathri.TMD.log1pf_cell", (mathri_fnptr)mathri_impl_log1pf_in_x4},
 #ifdef MATHRI_VEC256
@@ -11569,6 +11577,14 @@ MATHRI_EXPORT64(log10p1, p51, log10p1_p28)
 #endif
 #ifdef MATHRI_VEC512
   {"mathri_logf_in", "mathri_logf_in", 16, (mathri_fnptr)mathri_logf_in_x16},
+#endif
+  {"mathri_log10p1f_in", "mathri_log10p1f_in", 1, (mathri_fnptr)mathri_log10p1f_in},
+  {"mathri_log10p1f_in", "mathri_log10p1f_in", 4, (mathri_fnptr)mathri_log10p1f_in_x4},
+#ifdef MATHRI_VEC256
+  {"mathri_log10p1f_in", "mathri_log10p1f_in", 8, (mathri_fnptr)mathri_log10p1f_in_x8},
+#endif
+#ifdef MATHRI_VEC512
+  {"mathri_log10p1f_in", "mathri_log10p1f_in", 16, (mathri_fnptr)mathri_log10p1f_in_x16},
 #endif
   {"mathri_log1pf_in", "mathri_log1pf_in", 1, (mathri_fnptr)mathri_log1pf_in},
   {"mathri_log1pf_in", "mathri_log1pf_in", 4, (mathri_fnptr)mathri_log1pf_in_x4},

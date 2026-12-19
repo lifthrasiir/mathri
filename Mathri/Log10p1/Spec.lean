@@ -64,6 +64,23 @@ def Log10p1Spec32RM (m : Mathri.IR.Mode) (f : Binary32 → Binary32) : Prop :=
   (∀ x : Binary32, Fin32 x → -1 < val x → val x ≠ 0 → IsRound m (l10p1 (val x)) (f x)) ∧
   Log10p1Ends32 f
 
+/-- The binary32 interval version: on every finite input of `(-1, ∞)` a strict enclosure of
+`log10(1 + x)` (`[k, k]` at `x = 10^k - 1`, `[x, x]` at the signed zeros), `[-∞, -∞]` at `-1`,
+`[+∞, +∞]` at `+∞`, NaN elsewhere. -/
+def Log10p1Spec32In (f : Binary32 → Binary32 × Binary32) : Prop :=
+  (∀ x : Binary32, Fin32 x → -1 < val x → EnclX (f x).1 (f x).2 (l10p1 (val x))) ∧
+  f inf32 = (inf32, inf32) ∧
+  f (ExecFloat.Binary.ofNatBits 0xbf800000) = (ninf32, ninf32) ∧
+  (∀ x : Binary32, ¬ (Fin32 x ∧ -1 ≤ val x) → x ≠ inf32 →
+    ExecFloat.Binary.isNaN (f x).1 = true ∧ ExecFloat.Binary.isNaN (f x).2 = true) ∧
+  (∀ x : Binary32, Fin32 x → val x = 0 → f x = (x, x))
+
+/-- A binary32 MathriIR interval function together with its `Log10p1Spec32In`. -/
+structure CertifiedLog10p1fIn where
+  fn : Mathri.IR.Fn1I
+  theorem_ : String
+  sound : Log10p1Spec32In fn.run
+
 /-! ## binary64 -/
 
 /-- The pole, the inputs off the domain, `+∞` and `±0`. -/

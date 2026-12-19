@@ -90,6 +90,21 @@ def ofLog10p1 (c : CertifiedLog10p1) : Impl log10p1 := ⟨c.fn, .p c.p, c.theore
 def ofLog10p1CR (c : CertifiedLog10p1CR) : Impl log10p1 :=
   ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.log10p1_tmd", c.sound, none⟩
 
+/-- The interval version of `log10p1f`. -/
+def log10p1fIn : InFamily IR.Fn1I where
+  name := "log10p1f"
+  progs := .f32
+  promise f := Log10p1Spec32In f.run
+  doc := "for every finite binary32 x > -1, mathri_log10p1f_in(x) is [lo, hi] with
+   lo <= log10(1 + x) <= hi and no finite binary32 strictly between lo and hi (lo == hi exactly when
+   log10(1 + x) is a binary32: at x = +-0, which gives [x, x], and at x = 10^k - 1, which gives
+   [k, k]); -1 gives [-inf, -inf], +inf gives [+inf, +inf], x < -1, -inf and NaN give [NaN, NaN]."
+
+/-- The interval version on the kernel of `log10p1f_cr` (no FMA), under the axiom of
+`log10p1f_cr`. -/
+def ofLog10p1fInCell (c : CertifiedLog10p1fIn) : InImpl log10p1fIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.log10p1f_cell", c.sound, none⟩
+
 /-- The interval version of `log10p1`. -/
 def log10p1In : InFamily IR.Fn1DI where
   name := "log10p1"
