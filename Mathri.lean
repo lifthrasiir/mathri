@@ -1,5 +1,6 @@
 module
 
+public import Mathri.Asinh.F32.CR.CellPoly.FmaInst
 public import Mathri.Asinh.F32.CR.CellPoly.Inst
 public import Mathri.Asinh.F32.CR.TMD
 public import Mathri.Asinh.F32.Core

@@ -298,3 +298,14 @@ The scalar functions only, with FMA available but unused (the C has no FMA). The
 - `Tiny.lean`: below 2<sup>-12</sup>, `x·(1 - 2^-27)` (`asinh`) and `x·(1 + 2^-26)` (`atanh`) are exact and lie in the cell of `F(x)` next to `|x|`.
 - `Spec.lean`, `AsinhSpec.lean`, `AcoshSpec.lean`, `AtanhSpec.lean`, `Nearest.lean`: the promises in every mode (`AsinhSpec32RM` and the like), the special inputs, and round-to-nearest.
 - `Inst.lean`, written by [`tools/gen_asinhf_cr.py`](../tools/gen_asinhf_cr.py) from the C: the words, exceptions and hashes; `<f>_poly` (`CPPolyOK` by FloatLib's `interval`; the module builds in about 2 minutes, nearly all of it these checks); `<f>_words` (`cpWordsOK`, about 6 s each in the kernel); the checks of the exceptions and of the evaluated listed inputs against the axioms; their `y` in the six modes by `float_decide`; `<f>_spec` and `<f>_cr`.
+
+### With FMA
+
+With FMA, `mathri_<f>_cr` and its SPMD versions run the same program with FMA in the logarithm (`Mathri.Asinh.F32.CR.CellPoly.FmaInst`; the FMA-free program above is the one of `-DMATHRI_NO_FMA`, `Mathri.Registry.crModes32NoFma`). The arguments, the reduction, the coefficients and the tables are unchanged; the last lines become
+
+      s = fma(r2, fma(r4, fma(r, c7, c6), fma(r2, fma(r, c5, c4), fma(r, c3, c2))), r)    r2 = r·r, r4 = r2·r2
+      y = fma(k, L2H, LH[j]) + (fma(k, L2L, LL[j]) + s)
+
+`fma(k, L2H, LH[j])` is exact as `k·L2H + LH[j]` was (a multiple of 2<sup>-44</sup> below 2<sup>9</sup>); `fma(k, L2L, LL[j])` rounds once instead of twice. `s` is within `2.1·2^-52·|r|` of `log(1 + r)` as before (`cpSF_err` in `FmaEst.lean`), so `L(u)` keeps its bound `6.5·2^-52·log(1 + u)` (`cpLogF_spec` in `FmaKer.lean`) and the kernels theirs (`FmaKerSpec.lean`). The same listed inputs are exceptions (13, 12 and 0): every other listed input still has its six `y` inside its cell. `FmaFn.lean` holds the models and programs, `FmaAsinhSpec.lean`, `FmaAcoshSpec.lean` and `FmaAtanhSpec.lean` the promises (copies of the FMA-free ones), and `FmaInst.lean`, written by [`tools/gen_asinhf_cr_fma.py`](../tools/gen_asinhf_cr_fma.py), the instances: it reuses the words and their checks from `Inst.lean`, and computes the six `y` of each listed input by an exact emulation of the model (checked first against the C header's `y` of the FMA-free program).
+
+In a scratch bench on the M4 (round-to-nearest, scalar, latency / throughput in cycles, the C of both programs in one build) the FMA program takes `asinhf` from 98 / 14.3 to 92 / 11.2, `acoshf` from 83 / 11.9 to 78 / 9.6 and `atanhf` from 82 / 12.6 to 77 / 9.8. Tried and not kept: a division-free `u` for `asinhf` (`a + (√(1 + a²) - 1)`, 4 cycles less latency, but the residual of the square root is not exact outside round-to-nearest), the sum `fma(r2, P, r + lo)` (no faster), and a polynomial arm for small `asinhf` arguments (latency −13%, no throughput gain).

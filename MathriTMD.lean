@@ -40,6 +40,7 @@ import Mathri.Sinh.F32.CR.CellPoly.GenCosh
 import Mathri.Sinh.F32.CR.CellPoly.GenTanh
 import Mathri.Asinh.F32.CR.CellPoly.TMDProof
 import Mathri.Asinh.F32.CR.CellPoly.Inst
+import Mathri.Asinh.F32.CR.CellPoly.FmaInst
 import Mathri.Asinh.F32.IN.Inst
 import Mathri.Atan.F32.CR.CellPoly.Gen
 import Mathri.Atan.F32.IN.Gen
@@ -253,6 +254,13 @@ theorem asinhf_cell_cr (m : Mathri.IR.Mode) :
   Mathri.Asinh.cpAsinhFn_spec Mathri.Asinh.F32.CR.CellPoly.Inst.asinhf_ok asinhf_cell
     Mathri.Asinh.F32.CR.CellPoly.Inst.asinhf_hashOK _ m
 
+/-- The CellPoly `mathri_asinhf_cr` with FMA in the logarithm is correctly rounded in every rounding
+mode, with no axiom beyond Lean's. -/
+theorem asinhf_cell_cr_fma (m : Mathri.IR.Mode) :
+    Mathri.Asinh.AsinhSpec32RM m (Mathri.Asinh.F32.CR.CellPoly.FmaInst.asinhfFn.runM m) :=
+  Mathri.Asinh.cpAsinhFFn_spec Mathri.Asinh.F32.CR.CellPoly.FmaInst.asinhf_ok asinhf_cell
+    Mathri.Asinh.F32.CR.CellPoly.FmaInst.asinhf_hashOK _ m
+
 /-- `mathri_asinhf_in` encloses `arsinh x` strictly in every rounding mode, with no axiom beyond
 Lean's. -/
 theorem asinhf_in (m : Mathri.IR.Mode) :
@@ -270,6 +278,13 @@ theorem acoshf_cell_cr (m : Mathri.IR.Mode) :
   Mathri.Asinh.cpAcoshFn_spec Mathri.Asinh.F32.CR.CellPoly.Inst.acoshf_ok acoshf_cell
     Mathri.Asinh.F32.CR.CellPoly.Inst.acoshf_hashOK _ m
 
+/-- The CellPoly `mathri_acoshf_cr` with FMA in the logarithm is correctly rounded in every rounding
+mode, with no axiom beyond Lean's. -/
+theorem acoshf_cell_cr_fma (m : Mathri.IR.Mode) :
+    Mathri.Asinh.AcoshSpec32RM m (Mathri.Asinh.F32.CR.CellPoly.FmaInst.acoshfFn.runM m) :=
+  Mathri.Asinh.cpAcoshFFn_spec Mathri.Asinh.F32.CR.CellPoly.FmaInst.acoshf_ok acoshf_cell
+    Mathri.Asinh.F32.CR.CellPoly.FmaInst.acoshf_hashOK _ m
+
 /-- `mathri_acoshf_in` encloses `arcosh x` strictly in every rounding mode, with no axiom beyond
 Lean's. -/
 theorem acoshf_in (m : Mathri.IR.Mode) :
@@ -286,6 +301,13 @@ theorem atanhf_cell_cr (m : Mathri.IR.Mode) :
     Mathri.Asinh.AtanhSpec32RM m (Mathri.Asinh.F32.CR.CellPoly.Inst.atanhfFn.runM m) :=
   Mathri.Asinh.cpAtanhFn_spec Mathri.Asinh.F32.CR.CellPoly.Inst.atanhf_ok atanhf_cell
     Mathri.Asinh.F32.CR.CellPoly.Inst.atanhf_hashOK _ m
+
+/-- The CellPoly `mathri_atanhf_cr` with FMA in the logarithm is correctly rounded in every rounding
+mode, with no axiom beyond Lean's. -/
+theorem atanhf_cell_cr_fma (m : Mathri.IR.Mode) :
+    Mathri.Asinh.AtanhSpec32RM m (Mathri.Asinh.F32.CR.CellPoly.FmaInst.atanhfFn.runM m) :=
+  Mathri.Asinh.cpAtanhFFn_spec Mathri.Asinh.F32.CR.CellPoly.FmaInst.atanhf_ok atanhf_cell
+    Mathri.Asinh.F32.CR.CellPoly.FmaInst.atanhf_hashOK _ m
 
 /-- `mathri_atanhf_in` encloses `artanh x` strictly in every rounding mode, with no axiom beyond
 Lean's. -/

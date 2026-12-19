@@ -165,6 +165,7 @@ public import Mathri.Atan.F64.P27.Inst
 public import Mathri.Atan.Promise
 public import Mathri.Asinh.F32.Inst
 public import Mathri.Asinh.F32.CR.CellPoly.Inst
+public import Mathri.Asinh.F32.CR.CellPoly.FmaInst
 public import Mathri.Asinh.F32.P0.Inst
 public import Mathri.Asinh.F32.P2.Inst
 public import Mathri.Asinh.F32.P6.Inst
@@ -719,7 +720,8 @@ def asinhf : Fam where
     prog Asinh.ofAsinhf Asinh.F32.P6.Inst.asinhf_p6,
     prog Asinh.ofAsinhf Asinh.F32.P2.Inst.asinhf_p2,
     prog Asinh.ofAsinhf Asinh.F32.P0.Inst.asinhf_p0,
-    prog Asinh.ofAsinhfCR Asinh.F32.CR.CellPoly.Inst.asinhf_cr]
+    -- with FMA in the logarithm
+    prog Asinh.ofAsinhfCR Asinh.F32.CR.CellPoly.FmaInst.asinhf_cr]
   ladderNoFma := [prog Asinh.ofAsinhf Asinh.F32.P16.NoFma.asinhf_p16NoFma,
     prog Asinh.ofAsinhf Asinh.F32.P6.NoFma.asinhf_p6NoFma,
     prog Asinh.ofAsinhf Asinh.F32.P2.NoFma.asinhf_p2NoFma,
@@ -732,7 +734,8 @@ def acoshf : Fam where
     prog Asinh.ofAcoshf Asinh.F32.P6.Inst.acoshf_p6,
     prog Asinh.ofAcoshf Asinh.F32.P2.Inst.acoshf_p2,
     prog Asinh.ofAcoshf Asinh.F32.P0.Inst.acoshf_p0,
-    prog Asinh.ofAcoshfCR Asinh.F32.CR.CellPoly.Inst.acoshf_cr]
+    -- with FMA in the logarithm
+    prog Asinh.ofAcoshfCR Asinh.F32.CR.CellPoly.FmaInst.acoshf_cr]
   ladderNoFma := [prog Asinh.ofAcoshf Asinh.F32.P16.NoFma.acoshf_p16NoFma,
     prog Asinh.ofAcoshf Asinh.F32.P6.NoFma.acoshf_p6NoFma,
     prog Asinh.ofAcoshf Asinh.F32.P2.NoFma.acoshf_p2NoFma,
@@ -745,7 +748,8 @@ def atanhf : Fam where
     prog Asinh.ofAtanhf Asinh.F32.P6.Inst.atanhf_p6,
     prog Asinh.ofAtanhf Asinh.F32.P2.Inst.atanhf_p2,
     prog Asinh.ofAtanhf Asinh.F32.P0.Inst.atanhf_p0,
-    prog Asinh.ofAtanhfCR Asinh.F32.CR.CellPoly.Inst.atanhf_cr]
+    -- with FMA in the logarithm
+    prog Asinh.ofAtanhfCR Asinh.F32.CR.CellPoly.FmaInst.atanhf_cr]
   ladderNoFma := [prog Asinh.ofAtanhf Asinh.F32.P16.NoFma.atanhf_p16NoFma,
     prog Asinh.ofAtanhf Asinh.F32.P6.NoFma.atanhf_p6NoFma,
     prog Asinh.ofAtanhf Asinh.F32.P2.NoFma.atanhf_p2NoFma,
@@ -1445,24 +1449,24 @@ def crModes32 : List CRMode32 :=
        exact (Sinh.F32.CR.CellPoly.GenTanhFma.spec m).1 x hx fun e => h0 (by rw [e, Real.tanh_zero]),
      "Mathri.Sinh.F32.CR.CellPoly.GenTanhFma.spec"⟩,
    ⟨Asinh.asinhf, .mk Real.arsinh, fun _ => True,
-     Asinh.ofAsinhfCR Asinh.F32.CR.CellPoly.Inst.asinhf_cr, rfl,
+     Asinh.ofAsinhfCR Asinh.F32.CR.CellPoly.FmaInst.asinhf_cr, rfl,
      fun {m} _ x hx _ h0 => by
        rw [Erased.out_mk] at h0 ⊢
-       exact (Asinh.F32.CR.CellPoly.Inst.asinhf_spec m).1 x hx
+       exact (Asinh.F32.CR.CellPoly.FmaInst.asinhf_spec m).1 x hx
          fun e => h0 (by rw [e, Real.arsinh_zero]),
-     "Mathri.Asinh.F32.CR.CellPoly.Inst.asinhf_spec"⟩,
+     "Mathri.Asinh.F32.CR.CellPoly.FmaInst.asinhf_spec"⟩,
    ⟨Asinh.acoshf, .mk Real.arcosh, (1 ≤ ·),
-     Asinh.ofAcoshfCR Asinh.F32.CR.CellPoly.Inst.acoshf_cr, rfl,
+     Asinh.ofAcoshfCR Asinh.F32.CR.CellPoly.FmaInst.acoshf_cr, rfl,
      fun {m} _ x hx hd _ => by
-       rw [Erased.out_mk]; exact (Asinh.F32.CR.CellPoly.Inst.acoshf_spec m).1 x hx hd,
-     "Mathri.Asinh.F32.CR.CellPoly.Inst.acoshf_spec"⟩,
+       rw [Erased.out_mk]; exact (Asinh.F32.CR.CellPoly.FmaInst.acoshf_spec m).1 x hx hd,
+     "Mathri.Asinh.F32.CR.CellPoly.FmaInst.acoshf_spec"⟩,
    ⟨Asinh.atanhf, .mk Real.artanh, (|·| < 1),
-     Asinh.ofAtanhfCR Asinh.F32.CR.CellPoly.Inst.atanhf_cr, rfl,
+     Asinh.ofAtanhfCR Asinh.F32.CR.CellPoly.FmaInst.atanhf_cr, rfl,
      fun {m} _ x hx hd h0 => by
        rw [Erased.out_mk] at h0 ⊢
-       exact (Asinh.F32.CR.CellPoly.Inst.atanhf_spec m).1 x hx hd
+       exact (Asinh.F32.CR.CellPoly.FmaInst.atanhf_spec m).1 x hx hd
          fun e => h0 (by rw [e, Real.artanh_zero]),
-     "Mathri.Asinh.F32.CR.CellPoly.Inst.atanhf_spec"⟩,
+     "Mathri.Asinh.F32.CR.CellPoly.FmaInst.atanhf_spec"⟩,
    ⟨Exp10.exp10f, .mk fun x => (10 : ℝ) ^ x, fun _ => True, Exp10.ofExp10fCR Exp10.F32.CR.GenFma.cr,
      rfl, fun {m} _ x hx _ _ => by rw [Erased.out_mk]; exact (Exp10.F32.CR.GenFma.spec m).1 x hx,
      "Mathri.Exp10.F32.CR.GenFma.spec"⟩,
@@ -1505,7 +1509,26 @@ def crModes32 : List CRMode32 :=
 /-- The FMA-free variants of entries of `crModes32` (their programs in `ladderNoFma`, under the same
 name) that round in every mode themselves (`Mathri.CRMode32`): printed without the guard as well. -/
 def crModes32NoFma : List CRMode32 :=
-  [⟨Log2p1.log2p1f, .mk Log2p1.log2p1R, (-1 < ·),
+  [⟨Asinh.asinhf, .mk Real.arsinh, fun _ => True,
+     Asinh.ofAsinhfCR Asinh.F32.CR.CellPoly.Inst.asinhf_cr, rfl,
+     fun {m} _ x hx _ h0 => by
+       rw [Erased.out_mk] at h0 ⊢
+       exact (Asinh.F32.CR.CellPoly.Inst.asinhf_spec m).1 x hx
+         fun e => h0 (by rw [e, Real.arsinh_zero]),
+     "Mathri.Asinh.F32.CR.CellPoly.Inst.asinhf_spec"⟩,
+   ⟨Asinh.acoshf, .mk Real.arcosh, (1 ≤ ·),
+     Asinh.ofAcoshfCR Asinh.F32.CR.CellPoly.Inst.acoshf_cr, rfl,
+     fun {m} _ x hx hd _ => by
+       rw [Erased.out_mk]; exact (Asinh.F32.CR.CellPoly.Inst.acoshf_spec m).1 x hx hd,
+     "Mathri.Asinh.F32.CR.CellPoly.Inst.acoshf_spec"⟩,
+   ⟨Asinh.atanhf, .mk Real.artanh, (|·| < 1),
+     Asinh.ofAtanhfCR Asinh.F32.CR.CellPoly.Inst.atanhf_cr, rfl,
+     fun {m} _ x hx hd h0 => by
+       rw [Erased.out_mk] at h0 ⊢
+       exact (Asinh.F32.CR.CellPoly.Inst.atanhf_spec m).1 x hx hd
+         fun e => h0 (by rw [e, Real.artanh_zero]),
+     "Mathri.Asinh.F32.CR.CellPoly.Inst.atanhf_spec"⟩,
+   ⟨Log2p1.log2p1f, .mk Log2p1.log2p1R, (-1 < ·),
      Log2p1.ofLog2p1fCR Log2p1.F32.CR.Gen.cr, rfl, fun {m} _ x hx hd h0 => by
        rw [Erased.out_mk] at h0 ⊢
        exact (Log2p1.F32.CR.Gen.spec m).1 x hx hd
