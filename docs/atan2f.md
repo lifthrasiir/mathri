@@ -6,19 +6,35 @@ On an Apple M4, `|x|, |y| ≤ 1`, measured as in the [README](../README.md#funct
 
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
-| libm `atan2f` | 72.9 / 33.5 | 73.5 / 32.7 | 72.7 / 32.5 | 73.5 / 32.8 |
-| `mathri_atan2f_cr` | 104 / 34.2<br>(104 / 34.1) | 220 / 221<br>(220 / 221) | 223 / 224<br>(222 / 223) | 230 / 234<br>(232 / 233) |
-| `mathri_atan2f_cr_x4` | 111 / 13.2<br>(111 / 13.2) | 220 / 56.2<br>(220 / 56.5) | 221 / 56.4<br>(221 / 56.4) | 222 / 56.3<br>(222 / 56.1) |
-| `mathri_atan2f_cr_x8` | 148 / 12.4<br>(145 / 12.3) | 280 / 34.0<br>(280 / 33.9) | 281 / 34.2<br>(280 / 34.2) | 290 / 35.2<br>(291 / 35.1) |
-| `mathri_atan2f_cr_x16` | 202 / 11.1<br>(203 / 11.0) | 402 / 24.9<br>(402 / 24.9) | 405 / 24.8<br>(403 / 24.8) | 411 / 25.3<br>(412 / 25.2) |
-| `mathri_atan2f_p0` | 89.9 / 33.0<br>(100 / 33.1) | 93.5 / 32.9<br>(103 / 33.0) | 93.5 / 32.8<br>(104 / 33.0) | 93.5 / 32.9<br>(104 / 32.9) |
-| `mathri_atan2f_p0_x4` | 98.2 / 11.8<br>(109 / 12.8) | 111 / 14.7<br>(122 / 16.1) | 111 / 14.7<br>(122 / 16.1) | 111 / 14.7<br>(122 / 16.1) |
-| `mathri_atan2f_p0_x8` | 141 / 11.9<br>(154 / 12.5) | 154 / 13.8<br>(167 / 15.1) | 155 / 14.1<br>(167 / 15.2) | 154 / 14.0<br>(168 / 15.1) |
-| `mathri_atan2f_p0_x16` | 214 / 11.8<br>(227 / 12.7) | 245 / 13.6<br>(259 / 14.8) | 244 / 13.9<br>(257 / 14.7) | 244 / 13.9<br>(258 / 14.7) |
-| `mathri_atan2f_in` | 118 / 37.2<br>(118 / 37.3) | 205 / 207<br>(204 / 205) | 205 / 206<br>(204 / 205) | 204 / 206<br>(204 / 205) |
-| `mathri_atan2f_in_x4` | 130 / 17.1<br>(130 / 17.2) | 218 / 56.7<br>(218 / 56.2) | 219 / 56.9<br>(218 / 56.3) | 218 / 56.7<br>(218 / 56.3) |
-| `mathri_atan2f_in_x8` | 171 / 16.4<br>(171 / 16.4) | 259 / 32.7<br>(260 / 32.8) | 260 / 32.8<br>(260 / 32.7) | 259 / 32.7<br>(259 / 32.7) |
-| `mathri_atan2f_in_x16` | 274 / 16.1<br>(274 / 15.9) | 384 / 24.0<br>(382 / 23.9) | 383 / 23.9<br>(383 / 23.9) | 384 / 23.9<br>(383 / 23.9) |
+| libm `atan2f` | 69.3 / 28.4 | 69.5 / 28.2 | 69.6 / 28.2 | 69.4 / 28.2 |
+| `mathri_atan2f_cr` | 104 / 30.7<br>(105 / 30.6) | 212 / 218<br>(212 / 218) | 213 / 216<br>(213 / 215) | 218 / 221<br>(219 / 222) |
+| `mathri_atan2f_cr_x4` | 111 / 13.2<br>(111 / 13.2) | 220 / 56.5<br>(220 / 56.5) | 224 / 56.6<br>(221 / 56.7) | 222 / 56.3<br>(224 / 56.9) |
+| `mathri_atan2f_cr_x8` | 145 / 12.3<br>(145 / 12.3) | 282 / 34.0<br>(280 / 34.0) | 281 / 33.7<br>(281 / 34.3) | 298 / 35.0<br>(297 / 34.9) |
+| `mathri_atan2f_cr_x16` | 201 / 10.9<br>(201 / 10.9) | 402 / 24.8<br>(401 / 24.8) | 404 / 24.9<br>(402 / 24.9) | 411 / 25.2<br>(411 / 25.2) |
+| `mathri_atan2f_p0` | 90.1 / 29.7<br>(82.9 / 11.5) | 93.9 / 29.9<br>(105 / 31.1) | 93.5 / 29.9<br>(104 / 31.0) | 94.5 / 30.1<br>(104 / 30.9) |
+| `mathri_atan2f_p0_x4` | 98.0 / 11.8<br>(83.5 / 9.2) | 111 / 14.7<br>(122 / 16.1) | 111 / 14.7<br>(122 / 16.1) | 111 / 14.7<br>(122 / 16.1) |
+| `mathri_atan2f_p0_x8` | 140 / 11.8<br>(118 / 8.9) | 154 / 14.0<br>(182 / 16.2) | 154 / 13.9<br>(181 / 15.9) | 154 / 14.0<br>(181 / 16.1) |
+| `mathri_atan2f_p0_x16` | 212 / 11.6<br>(158 / 8.5) | 243 / 13.7<br>(272 / 15.5) | 244 / 13.7<br>(274 / 15.5) | 246 / 13.6<br>(274 / 15.4) |
+| `mathri_atan2f_p2` | 68.9 / 11.2<br>(—) | 93.1 / 30.7<br>(—) | 93.4 / 30.8<br>(—) | 93.2 / 30.8<br>(—) |
+| `mathri_atan2f_p2_x4` | 62.4 / 5.4<br>(—) | 111 / 14.6<br>(—) | 111 / 14.7<br>(—) | 111 / 14.7<br>(—) |
+| `mathri_atan2f_p2_x8` | 105 / 6.7<br>(—) | 167 / 15.1<br>(—) | 167 / 15.0<br>(—) | 168 / 14.9<br>(—) |
+| `mathri_atan2f_p2_x16` | 116 / 6.2<br>(—) | 257 / 14.4<br>(—) | 259 / 14.5<br>(—) | 259 / 14.4<br>(—) |
+| `mathri_atan2f_p5` | 60.6 / 9.9<br>(—) | 93.2 / 30.7<br>(—) | 93.4 / 30.6<br>(—) | 93.5 / 30.7<br>(—) |
+| `mathri_atan2f_p5_x4` | 54.1 / 4.8<br>(—) | 111 / 14.7<br>(—) | 111 / 14.6<br>(—) | 111 / 14.7<br>(—) |
+| `mathri_atan2f_p5_x8` | 80.8 / 5.1<br>(—) | 169 / 14.9<br>(—) | 168 / 14.9<br>(—) | 168 / 14.8<br>(—) |
+| `mathri_atan2f_p5_x16` | 109 / 5.7<br>(—) | 259 / 14.4<br>(—) | 258 / 14.5<br>(—) | 257 / 14.4<br>(—) |
+| `mathri_atan2f_p13` | —<br>(76.7 / 8.4) | —<br>(104 / 31.1) | —<br>(106 / 30.9) | —<br>(104 / 30.8) |
+| `mathri_atan2f_p13_x4` | —<br>(76.2 / 7.2) | —<br>(122 / 16.1) | —<br>(122 / 16.1) | —<br>(122 / 16.3) |
+| `mathri_atan2f_p13_x8` | —<br>(104 / 7.0) | —<br>(181 / 16.0) | —<br>(182 / 16.0) | —<br>(181 / 15.9) |
+| `mathri_atan2f_p13_x16` | —<br>(135 / 7.0) | —<br>(273 / 15.5) | —<br>(274 / 15.4) | —<br>(273 / 15.5) |
+| `mathri_atan2f_p0_any` | —<br>(102 / 30.2) | —<br>(105 / 30.4) | —<br>(104 / 30.1) | —<br>(106 / 30.3) |
+| `mathri_atan2f_p0_any_x4` | —<br>(109 / 12.8) | —<br>(123 / 16.2) | —<br>(122 / 16.1) | —<br>(122 / 16.2) |
+| `mathri_atan2f_p0_any_x8` | —<br>(155 / 12.5) | —<br>(167 / 15.3) | —<br>(167 / 15.1) | —<br>(167 / 15.1) |
+| `mathri_atan2f_p0_any_x16` | —<br>(225 / 12.8) | —<br>(257 / 14.6) | —<br>(254 / 14.6) | —<br>(258 / 14.6) |
+| `mathri_atan2f_in` | 118 / 35.0<br>(119 / 34.0) | 193 / 195<br>(195 / 197) | 194 / 195<br>(193 / 196) | 193 / 195<br>(194 / 195) |
+| `mathri_atan2f_in_x4` | 130 / 17.1<br>(130 / 17.4) | 218 / 56.4<br>(220 / 56.7) | 218 / 56.5<br>(218 / 56.3) | 218 / 57.9<br>(218 / 56.3) |
+| `mathri_atan2f_in_x8` | 171 / 16.6<br>(171 / 16.4) | 260 / 32.8<br>(260 / 32.7) | 260 / 32.8<br>(259 / 33.0) | 262 / 33.0<br>(260 / 32.8) |
+| `mathri_atan2f_in_x16` | 274 / 16.0<br>(275 / 16.1) | 381 / 23.8<br>(382 / 23.8) | 382 / 23.9<br>(384 / 23.9) | 382 / 23.9<br>(381 / 23.9) |
 
 The latency of `_in` is chained through `lo`, and its throughput includes storing both ends.
 
@@ -26,7 +42,7 @@ The latency of `_in` is chained through `lo`, and its throughput includes storin
 
 In round-down, round-up and round-toward-zero, `mathri_atan2f_cr` and its SPMD versions return the end of `mathri_atan2f_in` that the mode selects (`Mathri.Dir32Of2.isRound`, `atan2f` in `Mathri.Registry.dirs32Of2`, on finite nonzero `y` and `x`; on the zeros and infinities the ends are the directed roundings of C99's values). Their exception flags come from the ends and the arguments, with no run of the round-to-nearest program (`MATHRI_RM_DIR` in c/internal.h). Their timings in each mode are in the table of [Timings](#timings).
 
-`mathri_atan2f_p0` and its SPMD versions have no rounding-mode guard, with FMA or without: the program and its FMA-free variant are faithful in every rounding mode (theorems `Mathri.Atan2.F32.P0.Gen.any` and `Mathri.Atan2.F32.P0.Gen.noFma_any`, listed in `Mathri.Registry.anyModes32Of2` and `anyModes32Of2NoFma`; proofs in `Mathri/Atan2/F32/AnyMode/` and `Mathri/Atan2/F32/P0/`). Every binary64 operation rounds in the caller's mode, the division within `2^-52` relatively of `Q = a/b` (`Q ≥ 2^-277` is far from the subnormals), and the core as in [`atanf`](atanf.md#directed-rounding-modes): with FMA the core with three more FMAs of `mathri_atanf_p0`, without it the FMA-free core. The last rounding, to binary32, is `Mathri.F32.rndBIR`: the hardware's conversion in round-to-nearest, the rounding on the words in the other modes (see [expf.md](expf.md#directed-rounding-modes)). One change to the program comes from the directed modes: the tiny branch takes `q0 < 2^-12` rather than `2^-26`. Round-up takes the core's table index to 1 for a tiny `q`, which leaves an absolute error of about `2^-48`, too large against `arctan q` below `2^-12`. There `pred64(q0)` is within `2^-25` of `arctan Q` instead (`Q - arctan Q ≤ Q³/3`). Between `2^-26` and `2^-12` round-to-nearest results can differ from before, within the same bound. The other branches are within `2^-30` of the magnitude of the result. Without FMA and with the rounding on the words in every mode, in round-down `mathri_atan2f_p0` took 25.2 / 6.7 ns, and its SPMD versions ran as in round-to-nearest. Against the guarded program it replaced, timed the same day, round-to-nearest cost more: 25.0 / 6.9 ns against 23.5 / 6.3 for the scalar function, 3.8 ns per element against 2.8 at `x4` and 3.4 against 2.8 at `x16`.
+`mathri_atan2f_p0` with FMA and its SPMD versions have no rounding-mode guard: the program is faithful in every rounding mode (theorem `Mathri.Atan2.F32.P0.Gen.any`, listed in `Mathri.Registry.anyModes32Of2`). So is the FMA-free `mathri_atan2f_p0_any` (`Mathri.Atan2.F32.P0.Gen.noFma_any`, in `anyModes32Of2NoFma`), the program `mathri_atan2f_p0` ran without FMA before it took the round-to-nearest program of [the `_pN` programs](#the-_pn-programs), and which it now runs in the other modes; proofs in `Mathri/Atan2/F32/AnyMode/` and `Mathri/Atan2/F32/P0/`). Every binary64 operation rounds in the caller's mode, the division within `2^-52` relatively of `Q = a/b` (`Q ≥ 2^-277` is far from the subnormals), and the core as in [`atanf`](atanf.md#directed-rounding-modes): with FMA the core with three more FMAs of `mathri_atanf_p0`, without it the FMA-free core. The last rounding, to binary32, is `Mathri.F32.rndBIR`: the hardware's conversion in round-to-nearest, the rounding on the words in the other modes (see [expf.md](expf.md#directed-rounding-modes)). One change to the program comes from the directed modes: the tiny branch takes `q0 < 2^-12` rather than `2^-26`. Round-up takes the core's table index to 1 for a tiny `q`, which leaves an absolute error of about `2^-48`, too large against `arctan q` below `2^-12`. There `pred64(q0)` is within `2^-25` of `arctan Q` instead (`Q - arctan Q ≤ Q³/3`). Between `2^-26` and `2^-12` round-to-nearest results can differ from before, within the same bound. The other branches are within `2^-30` of the magnitude of the result. Without FMA and with the rounding on the words in every mode, in round-down `mathri_atan2f_p0` took 25.2 / 6.7 ns, and its SPMD versions ran as in round-to-nearest. Against the guarded program it replaced, timed the same day, round-to-nearest cost more: 25.0 / 6.9 ns against 23.5 / 6.3 for the scalar function, 3.8 ns per element against 2.8 at `x4` and 3.4 against 2.8 at `x16`.
 
 ## Programs
 
@@ -46,7 +62,20 @@ Below `2^-60` the core is skipped (the clamp): `K = 0`, `r` is `RN64(π/2)` or `
 
 The special values follow C99 Annex F (`Mathri.Atan2.Atan2Ends32` in `Mathri/Atan2/Spec.lean`): NaN in gives NaN; `atan2(±0, x)` is `±0` for `x` with a clear sign bit (`+0` included) and `±RN(π)` otherwise; `atan2(±y, ±0)` is `±RN(π/2)`; `atan2(±∞, x)` is `±RN(π/2)`, `±RN(π/4)` or `±RN(3π/4)`; `atan2(±y, ±∞)` is `±0` or `±RN(π)`. Apple's libm returns `RD(π)` for `atan2f(±0, -x)`; glibc and CORE-MATH return `RN(π)`, as here.
 
-The programs of `_cr` and `_in` use no FMA, so each is its own FMA-free program and gives the same bits on every target. `_p0` runs the core with FMA of `mathri_atanf_p0`, and its FMA-free variant this core (above).
+The programs of `_cr` and `_in` use no FMA, so each is its own FMA-free program and gives the same bits on every target. `_p0` runs the core with FMA of `mathri_atanf_p0`; without FMA it runs the polynomial program of [the `_pN` programs](#the-_pn-programs) in round-to-nearest and this core, as `mathri_atan2f_p0_any`, in the other modes.
+
+## The `_pN` programs
+
+`mathri_atan2f_p2` and `_p5` (within 2<sup>2</sup> and 2<sup>5</sup> ulp) run the polynomials of [`atanf`](atanf.md)'s `p1` and `p4` in binary32 arithmetic with FMA, on the same quotient (`Mathri/Atan2/F32/Pn/`, `P2/`, `P5/`, generated by [`tools/synth_atan2f_pn.py`](../tools/synth_atan2f_pn.py)). `atanf_p13`'s polynomial gives 2<sup>13</sup> ulp the same way but was within 10% of `_p5`'s speed, so with FMA `mathri_atan2f_p13` runs `_p5`. With `a ≤ b` the magnitudes as words and `q = RN32(a/b) ∈ [0, 1]`:
+
+    k, C, D = 1, 0, 0  (x > 0, |y| ≤ |x|),   -1, π/2   (x > 0, |y| > |x|)
+              -1, π    (x < 0, |y| ≤ |x|),    1, π/2   (x < 0, |y| > |x|)       C + D: π/2 or π in two binary32
+    r = fma(k, q, C) + fma(q·(k·q²), P(q²), D)
+    x > 0, |y| ≤ |x|, q < 2^-12  →  q
+
+The choices are selects of constants, so the general case has no branch. The proof is that of `atanf_p1`'s tiers (`Mathri.Atan2.Pn.A2Tier`, around `Mathri.Atan.F32.P1`'s analyzer): the four quadrants are four kinds of `r`, each checked on pieces of the values of `q` (`Pcs.lean`) against `G = C + D + k·arctan(a/b)` with the polynomial's error, `|arctan(a/b) - arctan q|` (`q` within an ulp of `a/b`) and those of `C` and `D`. `p2` takes `p1`'s polynomial in `q² - S0` (degree 10), whose 2 ulp the quotient's rounding pushes to 4 at `q` near 1. Below `2^-12` in the first octant the analyzer's floor for tiny values is too coarse, and `q` itself is within `2^2` ulp of `arctan(a/b)` (`tiny_close`); in the other quadrants `G ≥ π/4`. Outside round-to-nearest both run `mathri_atan2f_p0` (`MATHRI_RM_ALT`, `Mathri.Registry.altModes32Of2`).
+
+Without FMA, `mathri_atan2f_p13` and `mathri_atan2f_p0` run `atanf`'s FMA-free kernel, in binary64 (`Mathri/Atan2/F32/NoFma/`, `P13/NoFma.lean`, `P0/NoFma.lean`; `_p2` and `_p5` run `_p0`): `q = RN64(a/b)`, `t = q + q·s·P(s)`, `s = q·q`, with the polynomials of the FMA-free `atanf_p13` (degree 4) and `atanf_p0` (degree 9), then `r = t, π/2 - t, π - t` or `π/2 + t` in binary64 (all computed, then selected), and the conversion to binary32. `t` is within `B·q + 2^-189` of `arctan q` (`Mathri.Atan.atNT_abs`, `B` the polynomial's bound), so `r` is within `(B + 2^-52)·Q + 2^-188` of `arctan Q` in the first octant and within `B + 2^-49` of `G ≥ π/4` elsewhere; the conversion makes it `1/2 + 2^25·c` ulp with `c = 3/2·(B + 2^-48)` (`Mathri.Atan2.NoFma.atan2fN_spec`). That is 0.95 ulp for degree 9 and `2^11.66` ulp for degree 4. Below `Q = 2^-130` the bound is absolute and stays under an ulp of the subnormal result, so there is no tiny branch. These are round-to-nearest programs: in the other modes both run the FMA-free program of every mode, `mathri_atan2f_p0_any` (`Mathri.Atan2.F32.P0.Gen.noFma`, `Mathri.Registry.altModes32Of2NoFma`).
 
 ## Correct rounding
 
