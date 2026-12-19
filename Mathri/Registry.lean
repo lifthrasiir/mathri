@@ -302,6 +302,10 @@ public import Mathri.Exp10.F64.CR.Gen
 public import Mathri.Exp10.F64.IN.Gen
 public import Mathri.Exp2m1.Promise
 public import Mathri.Exp2m1.F32.CR.Gen
+public import Mathri.Exp2m1.F32.P3.Gen
+public import Mathri.Exp2m1.F32.P3.NoFma
+public import Mathri.Exp2m1.F32.P14.Gen
+public import Mathri.Exp2m1.F32.P14.NoFma
 public import Mathri.Exp2m1.F64.P0.Gen
 public import Mathri.Exp2m1.F64.CR.Gen
 public import Mathri.Exp2m1.F64.IN.Gen
@@ -567,11 +571,17 @@ def exp10f : Fam where
   ladderNoFma := [prog Exp10.ofExp10fCR Exp10.F32.CR.NoFma.cr]
 
 /-- `cr` uses no FMA: the same program serves both kinds of target. It is faster than the `p0`
-program (`Mathri.Exp2m1.F32.P0.Gen`) in every mode, which therefore serves no name. -/
+program (`Mathri.Exp2m1.F32.P0.Gen`) in every mode, which therefore serves no name: it is the slow
+path of `p3` and `p14`, and what they run outside round-to-nearest. -/
 def exp2m1f : Fam where
   F := Exp2m1.exp2m1f
-  ladder := [prog Exp2m1.ofExp2m1fCR Exp2m1.F32.CR.Gen.cr]
-  ladderNoFma := [prog Exp2m1.ofExp2m1fCR Exp2m1.F32.CR.Gen.cr]
+  ladder := [prog Exp2m1.ofExp2m1f Exp2m1.F32.P14.Gen.p14,
+    prog Exp2m1.ofExp2m1f Exp2m1.F32.P3.Gen.p3, prog Exp2m1.ofExp2m1fCR Exp2m1.F32.CR.Gen.cr]
+  ladderNoFma := [prog Exp2m1.ofExp2m1f Exp2m1.F32.P14.NoFma.certified,
+    prog Exp2m1.ofExp2m1f Exp2m1.F32.P3.NoFma.certified,
+    prog Exp2m1.ofExp2m1fCR Exp2m1.F32.CR.Gen.cr]
+  work := [prog Exp2m1.ofExp2m1f Exp2m1.F32.P0.Gen.certified]
+  workNoFma := [prog Exp2m1.ofExp2m1f Exp2m1.F32.P0.Gen.certified]
 
 def expm1f : Fam where
   F := Expm1.expm1f
@@ -1696,6 +1706,8 @@ def anyModes32 : List AnyMode32 :=
    Asinh.anyAtanhf Asinh.F32.P0.Inst.atanhf_p0 Asinh.F32.P0.Inst.atanhf_p0_any
      "Mathri.Asinh.F32.P0.Inst.atanhf_p0_any",
    Expm1.anyExpm1f Expm1.F32.P0.Gen.certified Expm1.F32.P0.Gen.any "Mathri.Expm1.F32.P0.Gen.any",
+   Exp2m1.anyExp2m1f Exp2m1.F32.P0.Gen.certified Exp2m1.F32.P0.Gen.any
+     "Mathri.Exp2m1.F32.P0.Gen.any",
    Log10.anyLog10f Log10.F32.P0.Gen.certified Log10.F32.P0.Gen.any "Mathri.Log10.F32.P0.Gen.any",
    Log1p.anyLog1pf Log1p.F32.P0.Inst.log1pf_p0 Log1p.F32.P0.Inst.log1pf_p0_any
      "Mathri.Log1p.F32.P0.Inst.log1pf_p0_any",
@@ -1821,6 +1833,36 @@ theorem expm1f_p14nf_any (m : IR.Mode) :
     Expm1.Expm1Spec32 (Expm1.F32.P14.NoFma.certified.fn.runAlt Expm1.F32.P0.Gen.noFma.fn m) 14 :=
   Expm1.expm1f_alt Expm1.F32.P14.NoFma.certified Expm1.F32.P0.Gen.noFma
     Expm1.F32.P0.Gen.noFma_any (by decide) m
+
+/-- `mathri_exp2m1f_p3` keeps its promise in every rounding mode: `mathri_exp2m1f_p0` outside
+round-to-nearest. -/
+theorem exp2m1f_p3_any (m : IR.Mode) :
+    Exp2m1.Exp2m1Spec32 (Exp2m1.F32.P3.Gen.p3.fn.runAlt Exp2m1.F32.P0.Gen.certified.fn m) 3 :=
+  Exp2m1.exp2m1f_alt Exp2m1.F32.P3.Gen.p3 Exp2m1.F32.P0.Gen.certified
+    Exp2m1.F32.P0.Gen.any (by decide) m
+
+/-- `mathri_exp2m1f_p14` keeps its promise in every rounding mode: `mathri_exp2m1f_p0` outside
+round-to-nearest. -/
+theorem exp2m1f_p14_any (m : IR.Mode) :
+    Exp2m1.Exp2m1Spec32 (Exp2m1.F32.P14.Gen.p14.fn.runAlt Exp2m1.F32.P0.Gen.certified.fn m) 14 :=
+  Exp2m1.exp2m1f_alt Exp2m1.F32.P14.Gen.p14 Exp2m1.F32.P0.Gen.certified
+    Exp2m1.F32.P0.Gen.any (by decide) m
+
+/-- The FMA-free `mathri_exp2m1f_p3` keeps its promise in every rounding mode: `mathri_exp2m1f_p0`
+(FMA-free) outside round-to-nearest. -/
+theorem exp2m1f_p3nf_any (m : IR.Mode) :
+    Exp2m1.Exp2m1Spec32 (Exp2m1.F32.P3.NoFma.certified.fn.runAlt Exp2m1.F32.P0.Gen.certified.fn m)
+      3 :=
+  Exp2m1.exp2m1f_alt Exp2m1.F32.P3.NoFma.certified Exp2m1.F32.P0.Gen.certified
+    Exp2m1.F32.P0.Gen.any (by decide) m
+
+/-- The FMA-free `mathri_exp2m1f_p14` keeps its promise in every rounding mode: `mathri_exp2m1f_p0`
+(FMA-free) outside round-to-nearest. -/
+theorem exp2m1f_p14nf_any (m : IR.Mode) :
+    Exp2m1.Exp2m1Spec32 (Exp2m1.F32.P14.NoFma.certified.fn.runAlt Exp2m1.F32.P0.Gen.certified.fn m)
+      14 :=
+  Exp2m1.exp2m1f_alt Exp2m1.F32.P14.NoFma.certified Exp2m1.F32.P0.Gen.certified
+    Exp2m1.F32.P0.Gen.any (by decide) m
 
 /-- The FMA-free `mathri_exp2f_p6` keeps its promise in every rounding mode: the FMA-free
 `mathri_exp2f_p0` outside round-to-nearest. -/
@@ -2186,6 +2228,10 @@ def altModes32 : List AltMode32 :=
      "Mathri.Expm1.F32.P0.Gen.any" expm1f_p3_any "Mathri.Registry.expm1f_p3_any",
    Expm1.altExpm1f Expm1.F32.P14.Gen.p14 Expm1.F32.P0.Gen.certified Expm1.F32.P0.Gen.any
      "Mathri.Expm1.F32.P0.Gen.any" expm1f_p14_any "Mathri.Registry.expm1f_p14_any",
+   Exp2m1.altExp2m1f Exp2m1.F32.P3.Gen.p3 Exp2m1.F32.P0.Gen.certified Exp2m1.F32.P0.Gen.any
+     "Mathri.Exp2m1.F32.P0.Gen.any" exp2m1f_p3_any "Mathri.Registry.exp2m1f_p3_any",
+   Exp2m1.altExp2m1f Exp2m1.F32.P14.Gen.p14 Exp2m1.F32.P0.Gen.certified Exp2m1.F32.P0.Gen.any
+     "Mathri.Exp2m1.F32.P0.Gen.any" exp2m1f_p14_any "Mathri.Registry.exp2m1f_p14_any",
    Log.altLogf Log.F32.P1.Gen.p1 Log.F32.P0.Gen.certified Log.F32.P0.Gen.any
      "Mathri.Log.F32.P0.Gen.any" logf_p1_any "Mathri.Registry.logf_p1_any",
    Log.altLogf Log.F32.P6.Gen.p6 Log.F32.P0.Gen.certified Log.F32.P0.Gen.any
@@ -2370,6 +2416,12 @@ def altModes32NoFma : List AltMode32 :=
      "Mathri.Expm1.F32.P0.Gen.noFma_any" expm1f_p3nf_any "Mathri.Registry.expm1f_p3nf_any",
    Expm1.altExpm1f Expm1.F32.P14.NoFma.certified Expm1.F32.P0.Gen.noFma Expm1.F32.P0.Gen.noFma_any
      "Mathri.Expm1.F32.P0.Gen.noFma_any" expm1f_p14nf_any "Mathri.Registry.expm1f_p14nf_any",
+   Exp2m1.altExp2m1f Exp2m1.F32.P3.NoFma.certified Exp2m1.F32.P0.Gen.certified
+     Exp2m1.F32.P0.Gen.any "Mathri.Exp2m1.F32.P0.Gen.any" exp2m1f_p3nf_any
+     "Mathri.Registry.exp2m1f_p3nf_any",
+   Exp2m1.altExp2m1f Exp2m1.F32.P14.NoFma.certified Exp2m1.F32.P0.Gen.certified
+     Exp2m1.F32.P0.Gen.any "Mathri.Exp2m1.F32.P0.Gen.any" exp2m1f_p14nf_any
+     "Mathri.Registry.exp2m1f_p14nf_any",
    Sinh.altCoshf Sinh.F32.P0.NoFma.Inst.coshf_p0 Sinh.F32.P0.Inst.coshf_p0NoFma
      Sinh.F32.P0.Inst.coshf_p0NoFma_any "Mathri.Sinh.F32.P0.Inst.coshf_p0NoFma_any"
      coshf_p0_nf_any "Mathri.Registry.coshf_p0_nf_any",

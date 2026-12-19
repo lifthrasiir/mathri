@@ -842,6 +842,16 @@ public import Mathri.Exp2m1.F32.Main
 public import Mathri.Exp2m1.F32.MainInt
 public import Mathri.Exp2m1.F32.P0.Gen
 public import Mathri.Exp2m1.F32.P0.Spec
+public import Mathri.Exp2m1.F32.P14.Cert
+public import Mathri.Exp2m1.F32.P14.Gen
+public import Mathri.Exp2m1.F32.P14.NoFma
+public import Mathri.Exp2m1.F32.P14.NoFma.Cert
+public import Mathri.Exp2m1.F32.P3.Cert
+public import Mathri.Exp2m1.F32.P3.Gen
+public import Mathri.Exp2m1.F32.P3.NoFma
+public import Mathri.Exp2m1.F32.P3.NoFma.Cert
+public import Mathri.Exp2m1.F32.PnFn
+public import Mathri.Exp2m1.F32.PnKer
 public import Mathri.Exp2m1.F32.Poly
 public import Mathri.Exp2m1.F32.Shell
 public import Mathri.Exp2m1.F64.CR.AccEval

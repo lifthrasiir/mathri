@@ -24,7 +24,7 @@ open Mathri.F32 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
 /-- **The reduction** on `|x| < 125`: `t = 1.5·2^23 + k` and `r = x - k` exactly, with `|k| ≤ 125`
 and `|r| ≤ 1/2`. -/
-private theorem e2pRedL_spec {x : Binary32} (hx : Fin32 x) (h : |val x| < 125) :
+theorem e2pRedL_spec {x : Binary32} (hx : Fin32 x) (h : |val x| < 125) :
     ∃ k : ℤ, |k| ≤ 125 ∧ Fin32 (x + Mathri.Pi.c15) ∧ val (x + Mathri.Pi.c15) = 12582912 + k ∧
       Fin32 (x - (x + Mathri.Pi.c15 - Mathri.Pi.c15)) ∧
       val (x - (x + Mathri.Pi.c15 - Mathri.Pi.c15)) = val x - k ∧ |val x - k| ≤ 1 / 2 := by
