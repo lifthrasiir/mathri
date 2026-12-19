@@ -306,7 +306,7 @@ theorem ite_skip {α : Type} {a b c d : Prop} [Decidable a] [Decidable b] [Decid
     (if a then E else if b then E else if c then O else if d then E else R) =
       (if b then E else if c then O else if d then E else R) := by
   by_cases ha : a
-  · rcases h ha with hb | ⟨hc, hd⟩ <;> simp [ha, *]
+  · rcases h ha with hb | ⟨hc, hd⟩ <;> simp [*]
   · simp [ha]
 
 /-- The whole program around the paths, as `em64G`. -/
