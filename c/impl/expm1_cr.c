@@ -4526,7 +4526,7 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED double mathri_expm1_accurate_ne
 
 /* mathri_impl_expm1_cr: mathri_expm1_cr, correctly rounded.
    Lean: Mathri.Expm1.F64.CR.Gen.certified (axiom: Mathri.TMD.expm1_tmd)
-   Without hardware FMA: an FMA-free program, Lean: Mathri.Expm1.F64.CR.Gen.noFma
+   Without hardware FMA: an FMA-free program, Lean: Mathri.Expm1.F64.CR.Gen.noFma (axiom: Mathri.TMD.expm1_tmd)
    In the directed rounding modes: the end of mathri_expm1_in the mode selects, Lean: Mathri.Dir64.isRound (expm1 in Mathri.Registry.dirs64) */
 #if MATHRI_FMA
 MATHRI_RM_DIR(MATHRI_IMPL, double, mathri_impl_expm1_cr, mathri_expm1_in, mathri_f64_in, x > 0x1.62e42fefa39efp+9)

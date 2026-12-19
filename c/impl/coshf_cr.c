@@ -3,7 +3,7 @@
 
 /* mathri_impl_coshf_cr: mathri_coshf_cr, correctly rounded.
    Lean: Mathri.Sinh.F32.CR.CellPoly.InstFma.coshf_spec (axiom: Mathri.TMD.coshf_tmd, Mathri.TMD.coshf_cell)
-   Without hardware FMA: an FMA-free program, Lean: Mathri.Sinh.F32.CR.CellPoly.Inst.coshf_spec
+   Without hardware FMA: an FMA-free program, Lean: Mathri.Sinh.F32.CR.CellPoly.Inst.coshf_spec (axiom: Mathri.TMD.coshf_tmd, Mathri.TMD.coshf_cell)
    In the directed rounding modes: correctly rounded in that mode, by the same program without the rounding-mode guard (with hardware FMA), Lean: Mathri.Sinh.F32.CR.CellPoly.InstFma.coshf_spec
    Without hardware FMA, in the directed rounding modes: correctly rounded in that mode, by the same program without the rounding-mode guard, Lean: Mathri.Sinh.F32.CR.CellPoly.Inst.coshf_spec */
 #if MATHRI_FMA
@@ -265,7 +265,7 @@ MATHRI_IMPL float mathri_impl_coshf_cr(float x) {
 
 /* mathri_impl_coshf_cr, lane by lane on 4 lanes.
    Lean: Mathri.Sinh.F32.CR.CellPoly.GenCoshFma.cr (axiom: Mathri.TMD.coshf_cell)
-   Without hardware FMA, Lean: Mathri.Sinh.F32.CR.CellPoly.GenCosh.cr
+   Without hardware FMA, Lean: Mathri.Sinh.F32.CR.CellPoly.GenCosh.cr (axiom: Mathri.TMD.coshf_cell)
    In the directed rounding modes: correctly rounded in that mode, without the rounding-mode guard, Lean: Mathri.Sinh.F32.CR.CellPoly.GenCoshFma.spec
    Without hardware FMA, in the directed rounding modes: correctly rounded in that mode, without the rounding-mode guard, Lean: Mathri.Sinh.F32.CR.CellPoly.GenCosh.spec */
 #if MATHRI_FMA
@@ -403,7 +403,7 @@ MATHRI_IMPL mathri_f32x4 mathri_impl_coshf_cr_x4(mathri_f32x4 x) {
 
 /* mathri_impl_coshf_cr, lane by lane on 8 lanes.
    Lean: Mathri.Sinh.F32.CR.CellPoly.GenCoshFma.cr (axiom: Mathri.TMD.coshf_cell)
-   Without hardware FMA, Lean: Mathri.Sinh.F32.CR.CellPoly.GenCosh.cr
+   Without hardware FMA, Lean: Mathri.Sinh.F32.CR.CellPoly.GenCosh.cr (axiom: Mathri.TMD.coshf_cell)
    In the directed rounding modes: correctly rounded in that mode, without the rounding-mode guard, Lean: Mathri.Sinh.F32.CR.CellPoly.GenCoshFma.spec
    Without hardware FMA, in the directed rounding modes: correctly rounded in that mode, without the rounding-mode guard, Lean: Mathri.Sinh.F32.CR.CellPoly.GenCosh.spec */
 #ifdef MATHRI_VEC256
@@ -543,7 +543,7 @@ MATHRI_IMPL mathri_f32x8 mathri_impl_coshf_cr_x8(mathri_f32x8 x) {
 
 /* mathri_impl_coshf_cr, lane by lane on 16 lanes.
    Lean: Mathri.Sinh.F32.CR.CellPoly.GenCoshFma.cr (axiom: Mathri.TMD.coshf_cell)
-   Without hardware FMA, Lean: Mathri.Sinh.F32.CR.CellPoly.GenCosh.cr
+   Without hardware FMA, Lean: Mathri.Sinh.F32.CR.CellPoly.GenCosh.cr (axiom: Mathri.TMD.coshf_cell)
    In the directed rounding modes: correctly rounded in that mode, without the rounding-mode guard, Lean: Mathri.Sinh.F32.CR.CellPoly.GenCoshFma.spec
    Without hardware FMA, in the directed rounding modes: correctly rounded in that mode, without the rounding-mode guard, Lean: Mathri.Sinh.F32.CR.CellPoly.GenCosh.spec */
 #ifdef MATHRI_VEC512

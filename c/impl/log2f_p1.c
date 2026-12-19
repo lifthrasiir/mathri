@@ -170,7 +170,9 @@ MATHRI_IMPL float mathri_impl_log2f_p1(float x) {
 }
 #endif
 
-/* mathri_impl_log2f_p1, lane by lane on 4 lanes. */
+/* mathri_impl_log2f_p1, lane by lane on 4 lanes.
+   Lean: Mathri.Log2.F32.P1.Gen.p1
+   Without hardware FMA, Lean: Mathri.Log2.F32.P1.Gen.p1NoFmaSpmd */
 #if MATHRI_FMA
 MATHRI_IMPL_ALT mathri_f32x4 mathri_impl_log2f_p0_x4(mathri_f32x4 x);
 MATHRI_IMPL mathri_f32x4 mathri_impl_log2f_p1_x4(mathri_f32x4 x) {
@@ -363,7 +365,9 @@ MATHRI_IMPL mathri_f32x4 mathri_impl_log2f_p1_x4(mathri_f32x4 x) {
 }
 #endif
 
-/* mathri_impl_log2f_p1, lane by lane on 8 lanes. */
+/* mathri_impl_log2f_p1, lane by lane on 8 lanes.
+   Lean: Mathri.Log2.F32.P1.Gen.p1
+   Without hardware FMA, Lean: Mathri.Log2.F32.P1.Gen.p1NoFmaSpmd */
 #ifdef MATHRI_VEC256
 #if MATHRI_FMA
 MATHRI_IMPL_ALT mathri_f32x8 mathri_impl_log2f_p0_x8(mathri_f32x8 x);
@@ -558,7 +562,9 @@ MATHRI_IMPL mathri_f32x8 mathri_impl_log2f_p1_x8(mathri_f32x8 x) {
 #endif
 #endif
 
-/* mathri_impl_log2f_p1, lane by lane on 16 lanes. */
+/* mathri_impl_log2f_p1, lane by lane on 16 lanes.
+   Lean: Mathri.Log2.F32.P1.Gen.p1
+   Without hardware FMA, Lean: Mathri.Log2.F32.P1.Gen.p1NoFmaSpmd */
 #ifdef MATHRI_VEC512
 #if MATHRI_FMA
 MATHRI_IMPL_ALT mathri_f32x16 mathri_impl_log2f_p0_x16(mathri_f32x16 x);

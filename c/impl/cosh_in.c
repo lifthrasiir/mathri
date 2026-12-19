@@ -1274,7 +1274,7 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED double mathri_cosh_accurate_in(
 
 /* mathri_impl_cosh_in: mathri_cosh_in, an enclosure.
    Lean: Mathri.Sinh.F64.IN.Inst.cosh_in (axiom: Mathri.TMD.cosh_in_tmd)
-   Without hardware FMA: an FMA-free program, Lean: Mathri.Sinh.F64.IN.Inst.cosh_inNoFma */
+   Without hardware FMA: an FMA-free program, Lean: Mathri.Sinh.F64.IN.Inst.cosh_inNoFma (axiom: Mathri.TMD.cosh_in_tmd) */
 #if MATHRI_FMA
 MATHRI_RM_RETRYR(MATHRI_IMPL, mathri_f64_in, double, mathri_impl_cosh_in)
 MATHRI_IMPL mathri_f64_in mathri_impl_cosh_in(double x) {

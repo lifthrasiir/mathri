@@ -671,7 +671,7 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED double mathri_exp2_cr_slow(doub
 
 /* mathri_impl_exp2_cr: mathri_exp2_cr, correctly rounded.
    Lean: Mathri.Exp2.F64.Inst.cr (axiom: Mathri.TMD.exp2_tmd)
-   Without hardware FMA: an FMA-free program, Lean: Mathri.Exp2.F64.Inst.crNoFma
+   Without hardware FMA: an FMA-free program, Lean: Mathri.Exp2.F64.Inst.crNoFma (axiom: Mathri.TMD.exp2_tmd)
    In the directed rounding modes: the end of mathri_exp2_in the mode selects, Lean: Mathri.Dir64.isRound (exp2 in Mathri.Registry.dirs64)
    Before it, with hardware FMA: mathri_impl_exp2_cr_any in the caller's mode, on the inputs it covers, unless it returns NaN, Lean: Mathri.Exp2.F64.CR.AnyInst.exp2AltDir */
 #if MATHRI_FMA

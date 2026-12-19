@@ -388,7 +388,7 @@ MATHRI_GRID32(MATHRI_DECL32_2, atan2f)
    mathri_sinhf_cr runs mathri_sinhf_cr (Lean: Mathri.Sinh.F32.CR.CellPoly.GenSinhFma.cr (axiom: Mathri.TMD.sinhf_cell)),
    mathri_sinhf_p0..p1 run mathri_sinhf_p0 (Lean: Mathri.Sinh.F32.P0.NoFma.Inst.sinhf_p0),
    mathri_sinhf_p2..p22 run mathri_sinhf_p2 (Lean: Mathri.Sinh.F32.P2.GenSinh.sinhf_p2).
-   Without hardware FMA: mathri_sinhf_cr runs mathri_sinhf_cr (Lean: Mathri.Sinh.F32.CR.CellPoly.Inst.sinhf_spec (axiom: Mathri.TMD.sinhf_cell)),
+   Without hardware FMA: mathri_sinhf_cr runs mathri_sinhf_cr (Lean: Mathri.Sinh.F32.CR.CellPoly.Inst.sinhf_spec (axiom: Mathri.TMD.sinhf_tmd, Mathri.TMD.sinhf_cell)),
    mathri_sinhf_p0..p22 run mathri_sinhf_p0 (Lean: Mathri.Sinh.F32.P0.NoFma.Inst.sinhf_p0).
    The versions _x4/_x8/_x16 run the same programs lane by lane. */
 MATHRI_GRID32(MATHRI_DECL32, sinhf)
@@ -412,7 +412,7 @@ MATHRI_GRID32(MATHRI_DECL32, coshf)
    mathri_tanhf_p3..p5 run mathri_tanhf_p3 (Lean: Mathri.Sinh.F32.P3.GenTanh.tanhf_p3),
    mathri_tanhf_p6..p16 run mathri_tanhf_p6 (Lean: Mathri.Sinh.F32.P6.GenTanh.tanhf_p6),
    mathri_tanhf_p17..p22 run mathri_tanhf_p17 (Lean: Mathri.Sinh.F32.P17.GenTanh.tanhf_p17).
-   Without hardware FMA: mathri_tanhf_cr runs mathri_tanhf_cr (Lean: Mathri.Sinh.F32.CR.CellPoly.Inst.tanhf_spec (axiom: Mathri.TMD.tanhf_cell)),
+   Without hardware FMA: mathri_tanhf_cr runs mathri_tanhf_cr (Lean: Mathri.Sinh.F32.CR.CellPoly.Inst.tanhf_spec (axiom: Mathri.TMD.tanhf_tmd, Mathri.TMD.tanhf_cell)),
    mathri_tanhf_p0..p5 run mathri_tanhf_p0 (Lean: Mathri.Sinh.F32.P0.NoFma.Inst.tanhf_p0),
    mathri_tanhf_p6..p16 run mathri_tanhf_p6 (Lean: Mathri.Sinh.F32.P6.NoFma.GenTanh.tanhf_p6),
    mathri_tanhf_p17..p22 run mathri_tanhf_p17 (Lean: Mathri.Sinh.F32.P17.NoFma.GenTanh.tanhf_p17).

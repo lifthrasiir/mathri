@@ -3,7 +3,7 @@
 
 /* mathri_impl_tanhf_cr: mathri_tanhf_cr, correctly rounded.
    Lean: Mathri.Sinh.F32.CR.CellPoly.GenTanhFma.cr (axiom: Mathri.TMD.tanhf_cell)
-   Without hardware FMA: an FMA-free program, Lean: Mathri.Sinh.F32.CR.CellPoly.Inst.tanhf_spec
+   Without hardware FMA: an FMA-free program, Lean: Mathri.Sinh.F32.CR.CellPoly.Inst.tanhf_spec (axiom: Mathri.TMD.tanhf_tmd, Mathri.TMD.tanhf_cell)
    In the directed rounding modes: correctly rounded in that mode, by the same program without the rounding-mode guard (with hardware FMA), Lean: Mathri.Sinh.F32.CR.CellPoly.GenTanhFma.spec
    Without hardware FMA, in the directed rounding modes: correctly rounded in that mode, by the same program without the rounding-mode guard, Lean: Mathri.Sinh.F32.CR.CellPoly.Inst.tanhf_spec */
 #if MATHRI_FMA
@@ -209,6 +209,8 @@ MATHRI_IMPL float mathri_impl_tanhf_cr(float x) {
 #endif
 
 /* mathri_impl_tanhf_cr, lane by lane on 4 lanes.
+   Lean: Mathri.Sinh.F32.CR.CellPoly.GenTanhFma.cr (axiom: Mathri.TMD.tanhf_cell)
+   Without hardware FMA, Lean: Mathri.Sinh.F32.CR.CellPoly.GenTanh.cr (axiom: Mathri.TMD.tanhf_cell)
    Without hardware FMA, in the directed rounding modes: correctly rounded in that mode, without the rounding-mode guard, Lean: Mathri.Sinh.F32.CR.CellPoly.GenTanh.spec */
 #if MATHRI_FMA
 MATHRI_IMPL mathri_f32x4 mathri_impl_tanhf_cr_x4(mathri_f32x4 x) {
@@ -362,6 +364,8 @@ MATHRI_IMPL mathri_f32x4 mathri_impl_tanhf_cr_x4(mathri_f32x4 x) {
 #endif
 
 /* mathri_impl_tanhf_cr, lane by lane on 8 lanes.
+   Lean: Mathri.Sinh.F32.CR.CellPoly.GenTanhFma.cr (axiom: Mathri.TMD.tanhf_cell)
+   Without hardware FMA, Lean: Mathri.Sinh.F32.CR.CellPoly.GenTanh.cr (axiom: Mathri.TMD.tanhf_cell)
    Without hardware FMA, in the directed rounding modes: correctly rounded in that mode, without the rounding-mode guard, Lean: Mathri.Sinh.F32.CR.CellPoly.GenTanh.spec */
 #ifdef MATHRI_VEC256
 #if MATHRI_FMA
@@ -517,6 +521,8 @@ MATHRI_IMPL mathri_f32x8 mathri_impl_tanhf_cr_x8(mathri_f32x8 x) {
 #endif
 
 /* mathri_impl_tanhf_cr, lane by lane on 16 lanes.
+   Lean: Mathri.Sinh.F32.CR.CellPoly.GenTanhFma.cr (axiom: Mathri.TMD.tanhf_cell)
+   Without hardware FMA, Lean: Mathri.Sinh.F32.CR.CellPoly.GenTanh.cr (axiom: Mathri.TMD.tanhf_cell)
    Without hardware FMA, in the directed rounding modes: correctly rounded in that mode, without the rounding-mode guard, Lean: Mathri.Sinh.F32.CR.CellPoly.GenTanh.spec */
 #ifdef MATHRI_VEC512
 #if MATHRI_FMA

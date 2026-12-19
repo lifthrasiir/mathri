@@ -3,7 +3,7 @@
 
 /* mathri_impl_atanhf_cr: mathri_atanhf_cr, correctly rounded.
    Lean: Mathri.Asinh.F32.CR.CellPoly.FmaInst.atanhf_cr (axiom: Mathri.TMD.atanhf_cell)
-   Without hardware FMA: an FMA-free program, Lean: Mathri.Asinh.F32.CR.CellPoly.Inst.atanhf_cr
+   Without hardware FMA: an FMA-free program, Lean: Mathri.Asinh.F32.CR.CellPoly.Inst.atanhf_cr (axiom: Mathri.TMD.atanhf_cell)
    In the directed rounding modes: correctly rounded in that mode, by the same program without the rounding-mode guard (with hardware FMA), Lean: Mathri.Asinh.F32.CR.CellPoly.FmaInst.atanhf_spec
    Without hardware FMA, in the directed rounding modes: correctly rounded in that mode, by the same program without the rounding-mode guard, Lean: Mathri.Asinh.F32.CR.CellPoly.Inst.atanhf_spec */
 #if MATHRI_FMA

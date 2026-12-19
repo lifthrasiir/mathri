@@ -5405,7 +5405,7 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED double mathri_exp2m1_accurate_n
 
 /* mathri_impl_exp2m1_in: mathri_exp2m1_in, an enclosure.
    Lean: Mathri.Exp2m1.F64.IN.Gen.certified (axiom: Mathri.TMD.exp2m1_in_tmd)
-   Without hardware FMA: an FMA-free program, Lean: Mathri.Exp2m1.F64.IN.Gen.inNoFma */
+   Without hardware FMA: an FMA-free program, Lean: Mathri.Exp2m1.F64.IN.Gen.inNoFma (axiom: Mathri.TMD.exp2m1_in_tmd) */
 #if MATHRI_FMA
 MATHRI_RM_RETRYR(MATHRI_IMPL, mathri_f64_in, double, mathri_impl_exp2m1_in)
 MATHRI_IMPL mathri_f64_in mathri_impl_exp2m1_in(double x) {

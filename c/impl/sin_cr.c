@@ -11,7 +11,7 @@
 
 /* mathri_impl_sin_cr: mathri_sin_cr, correctly rounded.
    Lean: Mathri.Sin.F64.CR.Gen.certified (axiom: Mathri.TMD.sin_tmd)
-   Without hardware FMA: an FMA-free program, Lean: Mathri.NoFma.nfCRFn_spec
+   Without hardware FMA: an FMA-free program, Lean: Mathri.NoFma.nfCRFn_spec (axiom: Mathri.TMD.sin_tmd)
    In the directed rounding modes: the end of mathri_sin_in the mode selects, Lean: Mathri.Dir64.isRound (sin in Mathri.Registry.dirs64) */
 #if MATHRI_FMA
 MATHRI_RM_DIR(MATHRI_IMPL, double, mathri_impl_sin_cr, mathri_sin_in, mathri_f64_in, 0)

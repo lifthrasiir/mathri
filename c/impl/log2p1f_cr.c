@@ -155,7 +155,7 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x16 mathri_log2p1f_cr_ker
 
 /* mathri_impl_log2p1f_cr: mathri_log2p1f_cr, correctly rounded.
    Lean: Mathri.Log2p1.F32.CR.GenFma.cr (axiom: Mathri.TMD.log2p1f_cell)
-   Without hardware FMA: an FMA-free program, Lean: Mathri.Log2p1.F32.CR.Gen.cr
+   Without hardware FMA: an FMA-free program, Lean: Mathri.Log2p1.F32.CR.Gen.cr (axiom: Mathri.TMD.log2p1f_cell)
    In the directed rounding modes: correctly rounded in that mode, by the same program without the rounding-mode guard (with hardware FMA), Lean: Mathri.Log2p1.F32.CR.GenFma.spec
    Without hardware FMA, in the directed rounding modes: correctly rounded in that mode, by the same program without the rounding-mode guard, Lean: Mathri.Log2p1.F32.CR.Gen.spec */
 #if MATHRI_FMA

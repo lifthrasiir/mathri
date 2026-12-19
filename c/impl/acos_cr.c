@@ -355,7 +355,7 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED double mathri_acos_accurate(uin
 
 /* mathri_impl_acos_cr: mathri_acos_cr, correctly rounded.
    Lean: Mathri.Atan.F64.CR.Inst.acos_cr (axiom: Mathri.TMD.acos_tmd)
-   Without hardware FMA: an FMA-free program, Lean: Mathri.Atan.F64.CR.Inst.acos_crNoFma
+   Without hardware FMA: an FMA-free program, Lean: Mathri.Atan.F64.CR.Inst.acos_crNoFma (axiom: Mathri.TMD.acos_tmd)
    In the directed rounding modes: the end of mathri_acos_in the mode selects, Lean: Mathri.Dir64.isRound (acos in Mathri.Registry.dirs64) */
 #if MATHRI_FMA
 MATHRI_RM_DIR(MATHRI_IMPL, double, mathri_impl_acos_cr, mathri_acos_in, mathri_f64_in, 0)
@@ -510,7 +510,7 @@ MATHRI_IMPL double mathri_impl_acos_cr(double x) {
 
 /* mathri_impl_acos_cr, lane by lane on 2 lanes.
    Lean: Mathri.Atan.F64.CR.Inst.acos_cr_spmd (axiom: Mathri.TMD.acos_tmd)
-   Without hardware FMA, Lean: Mathri.Atan.F64.CR.Inst.acos_crNoFma_spmd */
+   Without hardware FMA, Lean: Mathri.Atan.F64.CR.Inst.acos_crNoFma_spmd (axiom: Mathri.TMD.acos_tmd) */
 #if MATHRI_FMA
 MATHRI_RM_DIRV(MATHRI_IMPL, mathri_f64x2, mathri_i64x2, mathri_impl_acos_cr_x2, mathri_acos_in_x2, mathri_f64x2_in)
 MATHRI_IMPL mathri_f64x2 mathri_impl_acos_cr_x2(mathri_f64x2 x) {
@@ -706,7 +706,7 @@ MATHRI_IMPL mathri_f64x2 mathri_impl_acos_cr_x2(mathri_f64x2 x) {
 
 /* mathri_impl_acos_cr, lane by lane on 4 lanes.
    Lean: Mathri.Atan.F64.CR.Inst.acos_cr_spmd (axiom: Mathri.TMD.acos_tmd)
-   Without hardware FMA, Lean: Mathri.Atan.F64.CR.Inst.acos_crNoFma_spmd */
+   Without hardware FMA, Lean: Mathri.Atan.F64.CR.Inst.acos_crNoFma_spmd (axiom: Mathri.TMD.acos_tmd) */
 #ifdef MATHRI_VEC256
 #if MATHRI_FMA
 MATHRI_RM_DIRV(MATHRI_IMPL, mathri_f64x4, mathri_i64x4, mathri_impl_acos_cr_x4, mathri_acos_in_x4, mathri_f64x4_in)
@@ -904,7 +904,7 @@ MATHRI_IMPL mathri_f64x4 mathri_impl_acos_cr_x4(mathri_f64x4 x) {
 
 /* mathri_impl_acos_cr, lane by lane on 8 lanes.
    Lean: Mathri.Atan.F64.CR.Inst.acos_cr_spmd (axiom: Mathri.TMD.acos_tmd)
-   Without hardware FMA, Lean: Mathri.Atan.F64.CR.Inst.acos_crNoFma_spmd */
+   Without hardware FMA, Lean: Mathri.Atan.F64.CR.Inst.acos_crNoFma_spmd (axiom: Mathri.TMD.acos_tmd) */
 #ifdef MATHRI_VEC512
 #if MATHRI_FMA
 MATHRI_RM_DIRV(MATHRI_IMPL, mathri_f64x8, mathri_i64x8, mathri_impl_acos_cr_x8, mathri_acos_in_x8, mathri_f64x8_in)

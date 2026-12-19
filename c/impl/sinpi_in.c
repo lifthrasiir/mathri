@@ -615,7 +615,7 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED struct mathri_sinpi_in_nf_slow_
 
 /* mathri_impl_sinpi_in: mathri_sinpi_in, an enclosure.
    Lean: Mathri.Pi.F64.IN.Inst.sinpi_in (axiom: Mathri.TMD.sinpi_in_tmd, Mathri.TMD.cospi_in_tmd, Mathri.TMD.tanpi_in_tmd, Mathri.TMD.pix_in_tmd)
-   Without hardware FMA: an FMA-free program, Lean: Mathri.Pi.F64.IN.Inst.sinpi_inNoFma */
+   Without hardware FMA: an FMA-free program, Lean: Mathri.Pi.F64.IN.Inst.sinpi_inNoFma (axiom: Mathri.TMD.sinpi_in_tmd, Mathri.TMD.cospi_in_tmd, Mathri.TMD.tanpi_in_tmd, Mathri.TMD.pix_in_tmd) */
 #if MATHRI_FMA
 MATHRI_RM_RETRYR(MATHRI_IMPL, mathri_f64_in, double, mathri_impl_sinpi_in)
 MATHRI_IMPL mathri_f64_in mathri_impl_sinpi_in(double x) {

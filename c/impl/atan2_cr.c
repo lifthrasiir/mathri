@@ -5154,7 +5154,7 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED double mathri_atan2_accurate(co
 
 /* mathri_impl_atan2_cr: mathri_atan2_cr, correctly rounded.
    Lean: Mathri.Atan2.F64.CR.Inst.atan2_cr (axiom: Mathri.TMD.atan2_tmd)
-   Without hardware FMA: an FMA-free program, Lean: Mathri.Atan2.F64.CR.Inst.atan2_crNoFma
+   Without hardware FMA: an FMA-free program, Lean: Mathri.Atan2.F64.CR.Inst.atan2_crNoFma (axiom: Mathri.TMD.atan2_tmd)
    In the directed rounding modes: the end of mathri_atan2_in the mode selects, Lean: Mathri.Dir64Of2.isRound (atan2 in Mathri.Registry.dirs64Of2) */
 #if MATHRI_FMA
 MATHRI_RM_DIRN2(static MATHRI_NOINLINE MATHRI_UNUSED, double, mathri_impl_atan2_cr__n, mathri_atan2_in, mathri_f64_in, 0)

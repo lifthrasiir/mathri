@@ -6557,7 +6557,7 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x8 mathri_log1p_in_step_n
 
 /* mathri_impl_log1p_in: mathri_log1p_in, an enclosure.
    Lean: Mathri.Log1p.F64.IN.Inst.log1p_in (axiom: Mathri.TMD.log1p_in_tmd, Mathri.TMD.log1p_in_tmd_small)
-   Without hardware FMA: an FMA-free program, Lean: Mathri.Log1p.F64.IN.Inst.log1p_inNoFma */
+   Without hardware FMA: an FMA-free program, Lean: Mathri.Log1p.F64.IN.Inst.log1p_inNoFma (axiom: Mathri.TMD.log1p_in_tmd, Mathri.TMD.log1p_in_tmd_small) */
 #if MATHRI_FMA
 MATHRI_RM_RETRYR(MATHRI_IMPL, mathri_f64_in, double, mathri_impl_log1p_in)
 MATHRI_IMPL mathri_f64_in mathri_impl_log1p_in(double x) {

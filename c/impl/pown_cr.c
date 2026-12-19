@@ -453,7 +453,7 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED double mathri_pown_cr_nofma_slo
 
 /* mathri_impl_pown_cr: mathri_pown_cr, correctly rounded.
    Lean: Mathri.Pow.F64.CR.LnInst.pown_cr (axiom: Mathri.TMD.pow_tmd)
-   Without hardware FMA: an FMA-free program, Lean: Mathri.Pow.F64.CR.Inst.pown_crNoFma
+   Without hardware FMA: an FMA-free program, Lean: Mathri.Pow.F64.CR.Inst.pown_crNoFma (axiom: Mathri.TMD.pow_tmd)
    In the directed rounding modes: the end of mathri_pown_in the mode selects, Lean: Mathri.Dir64N.isRound (pown in Mathri.Registry.dirs64N) */
 #if MATHRI_FMA
 MATHRI_RM_DIRNI2(static MATHRI_NOINLINE MATHRI_UNUSED, double, long long, mathri_impl_pown_cr__n, mathri_pown_in, mathri_f64_in, (n & 1) == 0 ? mathri_pown_in(mathri_fabs(x), n / 2).lo >= 0x1p512 : n > -0x20000000000000 && n < 0x20000000000000 ? mathri_pow_in(mathri_fabs(x), (double)n * 0.5).lo >= 0x1p512 : /* an odd |n| > 2^53: overflow but at the only two x^n in (DBL_MAX, 2^1024) (MathriEmit.dirOverflow, tests/pown_window.c) */ !((mathri_fabs(x) == 0x1.fffffffffffffp-1 && n == -6393154322601327475LL) || (mathri_fabs(x) == 0x1.ffffffffffffbp-1 && n == -1278630864520265211LL)))

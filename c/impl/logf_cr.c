@@ -3,7 +3,7 @@
 
 /* mathri_impl_logf_cr: mathri_logf_cr, correctly rounded.
    Lean: Mathri.Log.F32.CR.CellPoly.GenFma.cr (axiom: Mathri.TMD.logf_cell)
-   Without hardware FMA: an FMA-free program, Lean: Mathri.Log.F32.CR.CellPoly.Gen.cr
+   Without hardware FMA: an FMA-free program, Lean: Mathri.Log.F32.CR.CellPoly.Gen.cr (axiom: Mathri.TMD.logf_cell)
    In the directed rounding modes: correctly rounded in that mode, by the same program without the rounding-mode guard (with hardware FMA), Lean: Mathri.Log.F32.CR.CellPoly.GenFma.spec
    Without hardware FMA, in the directed rounding modes: correctly rounded in that mode, by the same program without the rounding-mode guard, Lean: Mathri.Log.F32.CR.CellPoly.Gen.spec */
 #if MATHRI_FMA

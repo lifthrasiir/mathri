@@ -511,7 +511,7 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED double mathri_c64_cos_in_accura
 
 /* mathri_impl_cos_in: mathri_cos_in, an enclosure.
    Lean: Mathri.Cos.F64.IN.Gen.certified (axiom: Mathri.TMD.cos_in_tmd)
-   Without hardware FMA: an FMA-free program, Lean: Mathri.Cos.F64.IN.Gen.inNoFma */
+   Without hardware FMA: an FMA-free program, Lean: Mathri.Cos.F64.IN.Gen.inNoFma (axiom: Mathri.TMD.cos_in_tmd) */
 #if MATHRI_FMA
 MATHRI_RM_RETRYR(MATHRI_IMPL, mathri_f64_in, double, mathri_impl_cos_in)
 MATHRI_IMPL mathri_f64_in mathri_impl_cos_in(double x) {

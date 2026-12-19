@@ -3,7 +3,7 @@
 
 /* mathri_impl_log10f_cr: mathri_log10f_cr, correctly rounded.
    Lean: Mathri.Log10.F32.CR.GenFma.cr (axiom: Mathri.TMD.log10f_cell)
-   Without hardware FMA: an FMA-free program, Lean: Mathri.Log10.F32.CR.Gen.cr
+   Without hardware FMA: an FMA-free program, Lean: Mathri.Log10.F32.CR.Gen.cr (axiom: Mathri.TMD.log10f_cell)
    In the directed rounding modes: correctly rounded in that mode, by the same program without the rounding-mode guard (with hardware FMA), Lean: Mathri.Log10.F32.CR.GenFma.spec
    Without hardware FMA, in the directed rounding modes: correctly rounded in that mode, by the same program without the rounding-mode guard, Lean: Mathri.Log10.F32.CR.Gen.spec */
 #if MATHRI_FMA

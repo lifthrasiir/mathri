@@ -587,7 +587,7 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED double mathri_sinpi_cr_nf_slow(
 
 /* mathri_impl_sinpi_cr: mathri_sinpi_cr, correctly rounded.
    Lean: Mathri.Pi.F64.Inst.sinpi_cr (axiom: Mathri.TMD.sinpi_tmd, Mathri.TMD.cospi_tmd, Mathri.TMD.pix_tmd)
-   Without hardware FMA: an FMA-free program, Lean: Mathri.Pi.F64.Inst.sinpi_crNoFma
+   Without hardware FMA: an FMA-free program, Lean: Mathri.Pi.F64.Inst.sinpi_crNoFma (axiom: Mathri.TMD.sinpi_tmd, Mathri.TMD.cospi_tmd, Mathri.TMD.pix_tmd)
    In the directed rounding modes: the end of mathri_sinpi_in the mode selects, Lean: Mathri.Dir64.isRound (sinpi in Mathri.Registry.dirs64) */
 #if MATHRI_FMA
 MATHRI_RM_DIR(MATHRI_IMPL, double, mathri_impl_sinpi_cr, mathri_sinpi_in, mathri_f64_in, 0)

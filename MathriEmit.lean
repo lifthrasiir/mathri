@@ -101,6 +101,10 @@ structure Prog where
   nvtheorem : Option String := none
   /-- The axiom of the SPMD versions' program, when it is not the scalar one (`vtheorem`). -/
   vaxiom : Option String := none
+  /-- The axiom of the FMA-free program (`nf`), and that of its SPMD versions' program when it is
+  not the scalar one (`nvtheorem`). -/
+  naxiom : Option String := none
+  nvaxiom : Option String := none
   /-- The program of the FMA-free ladder under the same name, when it is another program: its
   definitions and its theorem, printed under `#else`. -/
   nf : Option (Code × (Nat → Code) × String)
@@ -230,16 +234,19 @@ def progOf {Fn : Type} (F : Family Fn) (work : Bool) (m? n? : Option (Registry.R
   | some _, none => return { base with when := .fma }
   | none, _ => return { base with when := .nofma }
   | some m, some n =>
-    let (nvcode, nvtheorem, _) ← spmdOf F name n
+    let (nvcode, nvtheorem, nvaxiom) ← spmdOf F name n
     let ncode := printFn k n.impl.fn
     if !base.fma && samePrint base.code ncode then
       -- the same program in both ladders: printed once, for every target
-      if n.impl.theorem_ != m.impl.theorem_ || nvtheorem != vtheorem then
-        throw s!"{name}: the same program in both ladders, under other theorems"
+      if n.impl.theorem_ != m.impl.theorem_ || nvtheorem != vtheorem ||
+          n.impl.axiom_ != m.impl.axiom_ || nvaxiom != vaxiom then
+        throw s!"{name}: the same program in both ladders, under other theorems or axioms"
       if !(lanesOf k.is64).all fun L => samePrint (vcode L) (nvcode L) then
         throw s!"{name}: the same program in both ladders, with other SPMD programs"
       return base
-    return { base with nf := some (ncode, nvcode, n.impl.theorem_), nvtheorem }
+    return { base with
+      nf := some (ncode, nvcode, n.impl.theorem_), nvtheorem := nvtheorem,
+      naxiom := n.impl.axiom_, nvaxiom := nvaxiom }
 
 def printInFn : {Fn : Type} → InKind Fn → Fn → Code
   | _, .f32, f => fun fs => fn1i { f with name := implName f.name } fs
@@ -812,7 +819,8 @@ def progOfIn {Fn : Type} (F : InFamily Fn) (i : InImpl F) : Except String Prog :
            theorem_ := i.theorem_, axiom_ := i.axiom_, fma := k.hasFma i.fn,
            when := if k.hasFma i.fn && i.nf.isNone then .fma else .any,
            code := printInFn k i.fn, vcode := printInVec k i.fn,
-           nf := i.nf.map fun v => (printInFn k v.fn, printInVec k v.fn, v.theorem_), ival := true,
+           nf := i.nf.map fun v => (printInFn k v.fn, printInVec k v.fn, v.theorem_),
+           naxiom := i.axiom_, ival := true,
            fails }
 
 /-- A work version of `sinf` on a domain. -/
@@ -1285,8 +1293,14 @@ def implRows (p : Prog) : String := Id.run do
     | some M => if M.den = 1 then s!"{M.num}.0" else s!"{M.num}.0 / {M.den}.0"
     | none => "0.0"
   let vax := if p.vtheorem.isSome then (match p.vaxiom with | some a => cstr a | none => "0") else ax
+  -- the FMA-free program's: its own axiom, and its SPMD program's when that is another program
+  let nax := match p.naxiom with | some a => cstr a | none => "0"
+  let nvax := if p.nvtheorem.isSome then (match p.nvaxiom with | some a => cstr a | none => "0")
+    else nax
   let row (L : Nat) (sym thm : String) (nofma : Bool) :=
-    s!"  \{{cstr p.name}, {cstr p.func}, {if p.is64 then 64 else 32}, {if p.ival then -2 else p.acc.code}, {m}, {L}, {p.sig.code}, {flags nofma}, {cstr thm}, {if L = 1 then ax else vax}, (mathri_fnptr){sym}},\n"
+    let a := if nofma && p.nf.isSome then (if L = 1 then nax else nvax)
+      else if L = 1 then ax else vax
+    s!"  \{{cstr p.name}, {cstr p.func}, {if p.is64 then 64 else 32}, {if p.ival then -2 else p.acc.code}, {m}, {L}, {p.sig.code}, {flags nofma}, {cstr thm}, {a}, (mathri_fnptr){sym}},\n"
   let one (L : Nat) (sym : String) : String :=
     let thm := if L = 1 then p.theorem_ else p.vtheorem.getD p.theorem_
     match p.nf with
@@ -1453,7 +1467,7 @@ def main (args : List String) : IO UInt32 := do
   -- the C of every program: its text and what it names
   let thm (fma : Bool) (n : String) : String := match progs.find? (·.name == n) with
     | some p => match fma, p.nf with
-      | false, some (_, _, t) => lean t p.axiom_
+      | false, some (_, _, t) => lean t p.naxiom
       | _, _ => lean p.theorem_ p.axiom_
     | none => "?"
   let mut funs : Funs := #[]
@@ -1469,7 +1483,7 @@ def main (args : List String) : IO UInt32 := do
       (match p.M with | some M => s!" on |x| <= {ratStr M}" | none => "") ++
       s!"{if p.work then " (work version)" else ""}.\n   {lean p.theorem_ p.axiom_}" ++
       (match p.nf with
-       | some (_, _, t) => s!"\n   Without hardware FMA: an FMA-free program, Lean: {t}"
+       | some (_, _, t) => s!"\n   Without hardware FMA: an FMA-free program, {lean t p.naxiom}"
        | none => match p.when with
          | .fma => "\n   Only with hardware FMA (MATHRI_FMA)."
          | .nofma => "\n   Only without hardware FMA (!MATHRI_FMA)."
@@ -1516,9 +1530,11 @@ def main (args : List String) : IO UInt32 := do
       match emitOne p.name p.when (p.vcode L) (p.nf.map (·.2.1 L)) funs with
       | .ok (_, s, r, fs) =>
         let vt := match p.vtheorem, p.nvtheorem with
-          | some t, some n => s!"\n   {lean t p.vaxiom}\n   Without hardware FMA, Lean: {n}"
+          | some t, some n => s!"\n   {lean t p.vaxiom}\n   Without hardware FMA, {lean n p.nvaxiom}"
           | some t, none => s!"\n   {lean t p.vaxiom}"
-          | none, _ => ""
+          -- the FMA-free SPMD program alone is another: name both
+          | none, some n => s!"\n   {lean p.theorem_ p.axiom_}\n   Without hardware FMA, {lean n p.nvaxiom}"
+          | none, none => ""
         let vt := vt ++ (match p.vcrMode with
           | some t => s!"\n   In the directed rounding modes: correctly rounded in that mode, without the rounding-mode guard, Lean: {t}"
           | none => "") ++ (match p.nvcrMode with

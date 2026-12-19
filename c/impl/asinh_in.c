@@ -1952,7 +1952,7 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x8 mathri_asinh_in_step_n
 
 /* mathri_impl_asinh_in: mathri_asinh_in, an enclosure.
    Lean: Mathri.Asinh.F64.IN.Inst.asinh_in (axiom: Mathri.TMD.asinh_in_tmd)
-   Without hardware FMA: an FMA-free program, Lean: Mathri.Asinh.F64.IN.Inst.asinh_inNoFma */
+   Without hardware FMA: an FMA-free program, Lean: Mathri.Asinh.F64.IN.Inst.asinh_inNoFma (axiom: Mathri.TMD.asinh_in_tmd) */
 #if MATHRI_FMA
 MATHRI_RM_RETRYR(MATHRI_IMPL, mathri_f64_in, double, mathri_impl_asinh_in)
 MATHRI_IMPL mathri_f64_in mathri_impl_asinh_in(double x) {

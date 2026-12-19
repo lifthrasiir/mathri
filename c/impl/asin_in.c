@@ -231,7 +231,7 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED double mathri_asin_accurate_in(
 
 /* mathri_impl_asin_in: mathri_asin_in, an enclosure.
    Lean: Mathri.Atan.F64.IN.Inst.asin_in (axiom: Mathri.TMD.asin_in_tmd)
-   Without hardware FMA: an FMA-free program, Lean: Mathri.Atan.F64.IN.Inst.asin_inNoFma */
+   Without hardware FMA: an FMA-free program, Lean: Mathri.Atan.F64.IN.Inst.asin_inNoFma (axiom: Mathri.TMD.asin_in_tmd) */
 #if MATHRI_FMA
 MATHRI_RM_RETRYR(MATHRI_IMPL, mathri_f64_in, double, mathri_impl_asin_in)
 MATHRI_IMPL mathri_f64_in mathri_impl_asin_in(double x) {

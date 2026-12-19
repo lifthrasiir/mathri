@@ -263,7 +263,7 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED double mathri_atan_accurate(uin
 
 /* mathri_impl_atan_cr: mathri_atan_cr, correctly rounded.
    Lean: Mathri.Atan.F64.CR.XInst.atan_cr (axiom: Mathri.TMD.atan_tmd)
-   Without hardware FMA: an FMA-free program, Lean: Mathri.Atan.F64.CR.Inst.atan_crNoFma
+   Without hardware FMA: an FMA-free program, Lean: Mathri.Atan.F64.CR.Inst.atan_crNoFma (axiom: Mathri.TMD.atan_tmd)
    In the directed rounding modes: the end of mathri_atan_in the mode selects, Lean: Mathri.Dir64.isRound (atan in Mathri.Registry.dirs64) */
 #if MATHRI_FMA
 MATHRI_RM_DIR(MATHRI_IMPL, double, mathri_impl_atan_cr, mathri_atan_in, mathri_f64_in, 0)
@@ -398,7 +398,9 @@ MATHRI_IMPL double mathri_impl_atan_cr(double x) {
 }
 #endif
 
-/* mathri_impl_atan_cr, lane by lane on 2 lanes. */
+/* mathri_impl_atan_cr, lane by lane on 2 lanes.
+   Lean: Mathri.Atan.F64.CR.XInst.atan_cr (axiom: Mathri.TMD.atan_tmd)
+   Without hardware FMA, Lean: Mathri.Atan.F64.CR.Inst.atan_crNoFma_spmd (axiom: Mathri.TMD.atan_tmd) */
 #if MATHRI_FMA
 MATHRI_RM_DIRV(MATHRI_IMPL, mathri_f64x2, mathri_i64x2, mathri_impl_atan_cr_x2, mathri_atan_in_x2, mathri_f64x2_in)
 MATHRI_IMPL mathri_f64x2 mathri_impl_atan_cr_x2(mathri_f64x2 x) {
@@ -586,7 +588,9 @@ MATHRI_IMPL mathri_f64x2 mathri_impl_atan_cr_x2(mathri_f64x2 x) {
 }
 #endif
 
-/* mathri_impl_atan_cr, lane by lane on 4 lanes. */
+/* mathri_impl_atan_cr, lane by lane on 4 lanes.
+   Lean: Mathri.Atan.F64.CR.XInst.atan_cr (axiom: Mathri.TMD.atan_tmd)
+   Without hardware FMA, Lean: Mathri.Atan.F64.CR.Inst.atan_crNoFma_spmd (axiom: Mathri.TMD.atan_tmd) */
 #ifdef MATHRI_VEC256
 #if MATHRI_FMA
 MATHRI_RM_DIRV(MATHRI_IMPL, mathri_f64x4, mathri_i64x4, mathri_impl_atan_cr_x4, mathri_atan_in_x4, mathri_f64x4_in)
@@ -776,7 +780,9 @@ MATHRI_IMPL mathri_f64x4 mathri_impl_atan_cr_x4(mathri_f64x4 x) {
 #endif
 #endif
 
-/* mathri_impl_atan_cr, lane by lane on 8 lanes. */
+/* mathri_impl_atan_cr, lane by lane on 8 lanes.
+   Lean: Mathri.Atan.F64.CR.XInst.atan_cr (axiom: Mathri.TMD.atan_tmd)
+   Without hardware FMA, Lean: Mathri.Atan.F64.CR.Inst.atan_crNoFma_spmd (axiom: Mathri.TMD.atan_tmd) */
 #ifdef MATHRI_VEC512
 #if MATHRI_FMA
 MATHRI_RM_DIRV(MATHRI_IMPL, mathri_f64x8, mathri_i64x8, mathri_impl_atan_cr_x8, mathri_atan_in_x8, mathri_f64x8_in)

@@ -3673,7 +3673,7 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED double mathri_tanh_accurate_in(
 
 /* mathri_impl_tanh_in: mathri_tanh_in, an enclosure.
    Lean: Mathri.Sinh.F64.IN.Inst.tanh_in (axiom: Mathri.TMD.tanh_in_tmd)
-   Without hardware FMA: an FMA-free program, Lean: Mathri.Sinh.F64.IN.Inst.tanh_inNoFma */
+   Without hardware FMA: an FMA-free program, Lean: Mathri.Sinh.F64.IN.Inst.tanh_inNoFma (axiom: Mathri.TMD.tanh_in_tmd) */
 #if MATHRI_FMA
 MATHRI_RM_RETRYR(MATHRI_IMPL, mathri_f64_in, double, mathri_impl_tanh_in)
 MATHRI_IMPL mathri_f64_in mathri_impl_tanh_in(double x) {

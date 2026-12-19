@@ -3,7 +3,7 @@
 
 /* mathri_impl_acosf_cr: mathri_acosf_cr, correctly rounded.
    Lean: Mathri.Atan.F32.CR.CellPoly.SqAcosGen.cr (axiom: Mathri.TMD.acosf_cell)
-   Without hardware FMA: an FMA-free program, Lean: Mathri.Atan.F32.CR.CellPoly.AcosGen.cr
+   Without hardware FMA: an FMA-free program, Lean: Mathri.Atan.F32.CR.CellPoly.AcosGen.cr (axiom: Mathri.TMD.acosf_cell)
    In the directed rounding modes: correctly rounded in that mode, by the same program without the rounding-mode guard (with hardware FMA), Lean: Mathri.Atan.F32.CR.CellPoly.SqAcosGen.spec
    Without hardware FMA, in the directed rounding modes: correctly rounded in that mode, by the same program without the rounding-mode guard, Lean: Mathri.Atan.F32.CR.CellPoly.AcosGen.spec */
 #if MATHRI_FMA

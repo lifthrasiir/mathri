@@ -675,7 +675,7 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED struct mathri_exp2_in_slow_r ma
 
 /* mathri_impl_exp2_in: mathri_exp2_in, an enclosure.
    Lean: Mathri.Exp2.F64.IN.Gen.certified (axiom: Mathri.TMD.exp2_in_tmd)
-   Without hardware FMA: an FMA-free program, Lean: Mathri.Exp2.F64.IN.Gen.inNoFma */
+   Without hardware FMA: an FMA-free program, Lean: Mathri.Exp2.F64.IN.Gen.inNoFma (axiom: Mathri.TMD.exp2_in_tmd) */
 #if MATHRI_FMA
 MATHRI_RM_RETRYR(MATHRI_IMPL, mathri_f64_in, double, mathri_impl_exp2_in)
 MATHRI_IMPL mathri_f64_in mathri_impl_exp2_in(double x) {

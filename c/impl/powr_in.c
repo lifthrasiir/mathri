@@ -211,7 +211,7 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED struct mathri_powr_in_nofma_slo
 
 /* mathri_impl_powr_in: mathri_powr_in, an enclosure.
    Lean: Mathri.Pow.F64.IN.Inst.powr_in (axiom: Mathri.TMD.pow_in_tmd)
-   Without hardware FMA: an FMA-free program, Lean: Mathri.Pow.F64.IN.Inst.powr_inNoFma */
+   Without hardware FMA: an FMA-free program, Lean: Mathri.Pow.F64.IN.Inst.powr_inNoFma (axiom: Mathri.TMD.pow_in_tmd) */
 #if MATHRI_FMA
 MATHRI_RM_RETRYR2(MATHRI_IMPL, mathri_f64_in, double, mathri_impl_powr_in)
 MATHRI_IMPL mathri_f64_in mathri_impl_powr_in(double x, double y) {

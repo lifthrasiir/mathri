@@ -3,7 +3,7 @@
 
 /* mathri_impl_exp10f_cr: mathri_exp10f_cr, correctly rounded.
    Lean: Mathri.Exp10.F32.CR.GenFma.cr (axiom: Mathri.TMD.exp10f_cell)
-   Without hardware FMA: an FMA-free program, Lean: Mathri.Exp10.F32.CR.NoFma.cr
+   Without hardware FMA: an FMA-free program, Lean: Mathri.Exp10.F32.CR.NoFma.cr (axiom: Mathri.TMD.exp10f_cell)
    In the directed rounding modes: correctly rounded in that mode, by the same program without the rounding-mode guard (with hardware FMA), Lean: Mathri.Exp10.F32.CR.GenFma.spec
    Without hardware FMA, in the directed rounding modes: correctly rounded in that mode, by the same program without the rounding-mode guard, Lean: Mathri.Exp10.F32.CR.NoFma.spec */
 #if MATHRI_FMA

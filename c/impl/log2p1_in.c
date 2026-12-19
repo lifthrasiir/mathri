@@ -2614,7 +2614,7 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED double mathri_log2p1_accurate_i
 
 /* mathri_impl_log2p1_in: mathri_log2p1_in, an enclosure.
    Lean: Mathri.Log2p1.F64.IN.Gen.certified (axiom: Mathri.TMD.log2p1_in_tmd)
-   Without hardware FMA: an FMA-free program, Lean: Mathri.Log2p1.F64.IN.Gen.noFma */
+   Without hardware FMA: an FMA-free program, Lean: Mathri.Log2p1.F64.IN.Gen.noFma (axiom: Mathri.TMD.log2p1_in_tmd) */
 #if MATHRI_FMA
 MATHRI_RM_RETRYR(MATHRI_IMPL, mathri_f64_in, double, mathri_impl_log2p1_in)
 MATHRI_IMPL mathri_f64_in mathri_impl_log2p1_in(double x) {

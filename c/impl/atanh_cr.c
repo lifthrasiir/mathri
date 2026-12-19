@@ -2423,7 +2423,7 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED double mathri_atanh_accurate(ui
 
 /* mathri_impl_atanh_cr: mathri_atanh_cr, correctly rounded.
    Lean: Mathri.Asinh.F64.CR.Inst.atanh_cr (axiom: Mathri.TMD.atanh_tmd)
-   Without hardware FMA: an FMA-free program, Lean: Mathri.Asinh.F64.CR.NoFma.atanh_crNoFma
+   Without hardware FMA: an FMA-free program, Lean: Mathri.Asinh.F64.CR.NoFma.atanh_crNoFma (axiom: Mathri.TMD.atanh_tmd)
    In the directed rounding modes: the end of mathri_atanh_in the mode selects, Lean: Mathri.Dir64.isRound (atanh in Mathri.Registry.dirs64) */
 #if MATHRI_FMA
 MATHRI_RM_DIR(MATHRI_IMPL, double, mathri_impl_atanh_cr, mathri_atanh_in, mathri_f64_in, 0)

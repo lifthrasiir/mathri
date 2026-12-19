@@ -1333,7 +1333,7 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED double mathri_log10_accurate(ui
 
 /* mathri_impl_log10_cr: mathri_log10_cr, correctly rounded.
    Lean: Mathri.Log10.F64.Inst.cr (axiom: Mathri.TMD.log10_tmd)
-   Without hardware FMA: an FMA-free program, Lean: Mathri.Log10.F64.Inst.crNoFma
+   Without hardware FMA: an FMA-free program, Lean: Mathri.Log10.F64.Inst.crNoFma (axiom: Mathri.TMD.log10_tmd)
    In the directed rounding modes: the end of mathri_log10_in the mode selects, Lean: Mathri.Dir64.isRound (log10 in Mathri.Registry.dirs64) */
 #if MATHRI_FMA
 MATHRI_RM_DIR(MATHRI_IMPL, double, mathri_impl_log10_cr, mathri_log10_in, mathri_f64_in, 0)

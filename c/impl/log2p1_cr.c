@@ -2624,7 +2624,7 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED double mathri_log2p1_accurate(u
 
 /* mathri_impl_log2p1_cr: mathri_log2p1_cr, correctly rounded.
    Lean: Mathri.Log2p1.F64.CR.Gen.certified (axiom: Mathri.TMD.log2p1_tmd)
-   Without hardware FMA: an FMA-free program, Lean: Mathri.Log2p1.F64.CR.Gen.noFma
+   Without hardware FMA: an FMA-free program, Lean: Mathri.Log2p1.F64.CR.Gen.noFma (axiom: Mathri.TMD.log2p1_tmd)
    In the directed rounding modes: the end of mathri_log2p1_in the mode selects, Lean: Mathri.Dir64.isRound (log2p1 in Mathri.Registry.dirs64) */
 #if MATHRI_FMA
 MATHRI_RM_DIR(MATHRI_IMPL, double, mathri_impl_log2p1_cr, mathri_log2p1_in, mathri_f64_in, 0)

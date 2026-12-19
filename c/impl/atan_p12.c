@@ -271,7 +271,9 @@ MATHRI_IMPL double mathri_impl_atan_p12(double x) {
 }
 #endif
 
-/* mathri_impl_atan_p12, lane by lane on 2 lanes. */
+/* mathri_impl_atan_p12, lane by lane on 2 lanes.
+   Lean: Mathri.Atan.F64.P12.Inst.atan_p12
+   Without hardware FMA, Lean: Mathri.Atan.F64.P12.Inst.atan_p12NoFma_spmd */
 #if MATHRI_FMA
 MATHRI_RM_RETRY(MATHRI_IMPL, mathri_f64x2, mathri_impl_atan_p12_x2)
 MATHRI_IMPL mathri_f64x2 mathri_impl_atan_p12_x2(mathri_f64x2 x) {
@@ -371,7 +373,9 @@ MATHRI_IMPL mathri_f64x2 mathri_impl_atan_p12_x2(mathri_f64x2 x) {
 }
 #endif
 
-/* mathri_impl_atan_p12, lane by lane on 4 lanes. */
+/* mathri_impl_atan_p12, lane by lane on 4 lanes.
+   Lean: Mathri.Atan.F64.P12.Inst.atan_p12
+   Without hardware FMA, Lean: Mathri.Atan.F64.P12.Inst.atan_p12NoFma_spmd */
 #ifdef MATHRI_VEC256
 #if MATHRI_FMA
 MATHRI_RM_RETRY(MATHRI_IMPL, mathri_f64x4, mathri_impl_atan_p12_x4)
@@ -473,7 +477,9 @@ MATHRI_IMPL mathri_f64x4 mathri_impl_atan_p12_x4(mathri_f64x4 x) {
 #endif
 #endif
 
-/* mathri_impl_atan_p12, lane by lane on 8 lanes. */
+/* mathri_impl_atan_p12, lane by lane on 8 lanes.
+   Lean: Mathri.Atan.F64.P12.Inst.atan_p12
+   Without hardware FMA, Lean: Mathri.Atan.F64.P12.Inst.atan_p12NoFma_spmd */
 #ifdef MATHRI_VEC512
 #if MATHRI_FMA
 MATHRI_RM_RETRY(MATHRI_IMPL, mathri_f64x8, mathri_impl_atan_p12_x8)
