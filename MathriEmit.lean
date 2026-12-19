@@ -416,10 +416,13 @@ def dirRefs : List DirRef :=
 
 /-- Whether the interval version `g` runs in every mode without its guard
 (`Mathri.Registry.anyModesIn`, `withAnyIn`): with hardware FMA, and without (no FMA-free variant
-of its own, which keeps the guard). -/
+of its own, or one that an entry of `anyModesIn` proves too). -/
 def inAnyDir (g : String) : Bool × Bool :=
   let fma := Registry.anyModesIn.any fun a => a.F.progs.name a.fn == g
-  let nf := fma && Registry.inFams.any fun φ => φ.F.progs.name φ.impl.fn == g && φ.impl.nf.isNone
+  let nf := fma && Registry.inFams.any fun φ => φ.F.progs.name φ.impl.fn == g &&
+    match φ.impl.nf with
+    | none => true
+    | some v => Registry.anyModesIn.any fun a => a.F.progs.name a.fn == g && a.implThm == v.theorem_
   (fma, nf)
 
 /-- `p` with the directed modes of `d`, when it is the correctly rounded program of `d`'s family.
@@ -577,14 +580,24 @@ def inAnyRefs : List AnyRef :=
 
 /-- The interval version `p` without the rounding-mode guard when an entry of
 `Mathri.Registry.anyModesIn` proves it in every mode: the scalar program and its SPMD versions
-(which run the same program). Its FMA-free variant keeps the guard. -/
+(which run the same program). Its FMA-free variant keeps the guard, unless another entry (its
+`implThm` the variant's theorem) proves the variant in every mode too. -/
 def withAnyIn (p : Prog) : Except String Prog := do
-  let some a := inAnyRefs.find? (·.name == p.name) | return p
+  let rs := inAnyRefs.filter (·.name == p.name)
+  if rs.isEmpty then return p
   if !p.ival then throw s!"{p.name}: in Registry.anyModesIn, but no interval version"
-  if a.implThm != p.theorem_ then
-    throw s!"{p.name}: the interval version proved in every mode is not the one printed"
-  return { p with code := anyCode p.name p.code, vcode := fun L => anyCode p.name (p.vcode L),
-                  anyMode := some a.theorem_ }
+  let some a := rs.find? (·.implThm == p.theorem_)
+    | throw s!"{p.name}: the interval version proved in every mode is not the one printed"
+  let mut q := { p with code := anyCode p.name p.code, vcode := fun L => anyCode p.name (p.vcode L),
+                        anyMode := some a.theorem_ }
+  if let some (c, v, t) := p.nf then
+    if let some n := rs.find? (·.implThm == t) then
+      q := { q with nf := some (anyCode p.name c, fun L => anyCode p.name (v L), t),
+                    nfAnyMode := some n.theorem_ }
+  for r in rs do
+    if r.implThm != p.theorem_ && p.nf.map (·.2.2) != some r.implThm then
+      throw s!"{p.name}: an interval version proved in every mode is not one printed"
+  return q
 
 /-- `c` with `MATHRI_RM_ALT(g, x)` (`MATHRI_RM_ALT(g, x, y)` for a program of two arguments,
 `two`) in place of the rounding-mode guard, `g` declared before it: for a program run as `g`
