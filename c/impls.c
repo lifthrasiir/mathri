@@ -5443,13 +5443,13 @@ const mathri_impl mathri_impls[] = {
 #ifdef MATHRI_VEC512
   {"mathri_tanpif_in", "tanpif", 32, -2, 0.0, 16, 1, 0u, "Mathri.Pi.F32.IN.Inst.tanpif_in", "Mathri.TMD.tanpif_in_tmd", (mathri_fnptr)mathri_impl_tanpif_in_x16},
 #endif
-  {"mathri_hypotf_in", "hypotf", 32, -2, 0.0, 1, 2, 0u, "Mathri.Hypot.F32.hypotfIn_spec", 0, (mathri_fnptr)mathri_impl_hypotf_in},
-  {"mathri_hypotf_in", "hypotf", 32, -2, 0.0, 4, 2, 0u, "Mathri.Hypot.F32.hypotfIn_spec", 0, (mathri_fnptr)mathri_impl_hypotf_in_x4},
+  {"mathri_hypotf_in", "hypotf", 32, -2, 0.0, 1, 2, 0u, "Mathri.Hypot.F32.IN.AnyGen.certified", 0, (mathri_fnptr)mathri_impl_hypotf_in},
+  {"mathri_hypotf_in", "hypotf", 32, -2, 0.0, 4, 2, 0u, "Mathri.Hypot.F32.IN.AnyGen.certified", 0, (mathri_fnptr)mathri_impl_hypotf_in_x4},
 #ifdef MATHRI_VEC256
-  {"mathri_hypotf_in", "hypotf", 32, -2, 0.0, 8, 2, 0u, "Mathri.Hypot.F32.hypotfIn_spec", 0, (mathri_fnptr)mathri_impl_hypotf_in_x8},
+  {"mathri_hypotf_in", "hypotf", 32, -2, 0.0, 8, 2, 0u, "Mathri.Hypot.F32.IN.AnyGen.certified", 0, (mathri_fnptr)mathri_impl_hypotf_in_x8},
 #endif
 #ifdef MATHRI_VEC512
-  {"mathri_hypotf_in", "hypotf", 32, -2, 0.0, 16, 2, 0u, "Mathri.Hypot.F32.hypotfIn_spec", 0, (mathri_fnptr)mathri_impl_hypotf_in_x16},
+  {"mathri_hypotf_in", "hypotf", 32, -2, 0.0, 16, 2, 0u, "Mathri.Hypot.F32.IN.AnyGen.certified", 0, (mathri_fnptr)mathri_impl_hypotf_in_x16},
 #endif
   {"mathri_atan2f_in", "atan2f", 32, -2, 0.0, 1, 2, 0u, "Mathri.Atan2.atan2fGI_spec", "Mathri.TMD.atan2f_in_tmd", (mathri_fnptr)mathri_impl_atan2f_in},
   {"mathri_atan2f_in", "atan2f", 32, -2, 0.0, 4, 2, 0u, "Mathri.Atan2.atan2fGI_spec", "Mathri.TMD.atan2f_in_tmd", (mathri_fnptr)mathri_impl_atan2f_in_x4},

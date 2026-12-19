@@ -26,7 +26,7 @@ The latency of `_in` is chained through `lo`, and its throughput includes storin
 
 ## Directed rounding modes
 
-In round-down, round-up and round-toward-zero, `mathri_hypotf_cr` and its SPMD versions return the end of `mathri_hypotf_in` that the mode selects (`Mathri.Dir32Of2.isRound`, `hypotf` in `Mathri.Registry.dirs32Of2`); their exception flags come from the ends and the arguments, with no run of the round-to-nearest program (`MATHRI_RM_DIR` in c/internal.h). Strictness costs nothing new in the proof: every end of `mathri_hypotf_in` was already a rounding of a value on the right side of the norm (`ik_enclX` in [`Mathri/Hypot/F32/IN/Spec.lean`](../Mathri/Hypot/F32/IN/Spec.lean)), and `Mathri.F32.rn_above`/`rn_below` now say so strictly.
+In round-down, round-up and round-toward-zero, `mathri_hypotf_cr` and its SPMD versions return the end of `mathri_hypotf_in` that the mode selects (`Mathri.Dir32Of2.isRound`, `hypotf` in `Mathri.Registry.dirs32Of2`); their exception flags come from the ends and the arguments, with no run of the round-to-nearest program (`MATHRI_RM_DIR` in c/prelude.h). As `mathri_hypotf_in` keeps its promise in every mode, the wrapper runs it in the caller's mode, with no write of the mode (`MATHRI_RM_DIRA2`, `MATHRI_RM_DIRVA2` in c/prelude.h): only the exception flags are saved and set back around it.
 
 ## Programs
 
@@ -66,19 +66,24 @@ The squares of binary32 inputs are integers times a fixed power of two, so the d
 
 ### Interval version
 
-`mathri_hypotf_in` (`Mathri/Hypot/F32/IN/`) runs the same shell with both ends (`hShellI`), around a kernel that returns the pair:
+`mathri_hypotf_in` (`Mathri/Hypot/F32/IN/AnyGen.lean`) runs the same shell with both ends (`hShellI`), around a kernel that returns the pair (`ikIRA` in `IN/AnyKer.lean`):
 
-    P = X·X, Q = Y·Y, s = P + Q                    as for _cr
-    c = RN32(√s), wc = bits(c)
-    c = +∞                                         → [prev(c), c] = [MAX, +∞]
-    otherwise e = RN(sl - d), d = ext(c)·ext(c) - s, sl = X² + Y² - s by Fast2Sum
+    P = X·X, Q = Y·Y, s = P + Q, r = √s            as for _cr
+    c = rnd32(r), wc = bits(c), e = sl - d, d = ext(c)·ext(c) - s, sl = X² + Y² - s by Fast2Sum
       e = 0                                        → [c, c]
       e > 0                                        → [c, next(c)]     (word wc + 1)
       e < 0                                        → [prev(c), c]     (word wc - 1)
       without a branch: we = bits(e), nz = ((we & M) + M) >> 63, dn = (nz + (we >> 63)) >> 1,
       lo = word wc - dn, hi = word wc + (nz - dn)    (M = 2^63 - 1; `ikEnds_arith`)
+    r > MAX ? [MAX, +∞] : [lo, hi]                 (MAX the largest finite binary32)
 
-`c` is the binary32 nearest `√s`, and `√s` is within `2^-50·h` of `h` (`r_close` in `IN/Spec.lean`), so no binary32 lies strictly between `c` and `h` (`rn_above`, `rn_below` in `Mathri/F32/Interval.lean`). The side is the sign of `X² + Y² - c² = sl - d`, which `e` gives exactly: `d` is exact by Sterbenz from `2^-126` up (`e_core` in `CR/Mid.lean`, shared with `_cr`) and on the `2^-298` grid below (`mm_tiny`). Unlike `_cr` there is no fast path: the exact test is a handful of operations, always run. The sign of `e` is as random as the inputs, so the ends are computed from it in integer arithmetic: with a three-way branch, the scalar throughput was 7.3 ns. `ik_encl` puts the cases together; `hypotfIn_spec` adds the shell. No table-maker's-dilemma axiom.
+The overflow test is on `r`, applied to the ends last (a predictable branch in the scalar C, two selects in SPMD; a branch around the whole kernel cost 12% of SPMD throughput), and a test on the word of `c` would need the binary32 conversion past `MAX` in every mode. It is proved in every rounding mode (`hypotfInA_spec` in `IN/AnySpec.lean`, every operation rounding in the caller's mode), so the C has no rounding-mode guard (`Mathri.Registry.anyModesIn`):
+
+- Every rounding is monotone and exact on its grid, and the square of a binary32 is a binary64. So a binary32 `z ≥ 0` with `z ≤ h` has `z² ≤ s`, `z ≤ r` and `z ≤ c`, and the same with `≥` (`sandwich`): no binary32 lies strictly between `c` and `h`, nor at `h` unless it is `c`, and `r > MAX` only when `h > MAX`. Up to `MAX`, `c` is finite in every mode.
+- `s - big` is exact (Sterbenz, `big ≤ s ≤ 2·big`), so `sl` is the rounding of `X² + Y² - s` (`f2sM`); `d` is exact: by Sterbenz from `√s ≥ 2^-140`, below as a multiple of `2^-298` under `2^-245` (`d_exact`).
+- The sign of `e` is that of `X² + Y² - c²` (`e_sign`): in the two nearest modes `sl` is exact, so `e` rounds `X² + Y² - c²`; rounding down `s ≤ X² + Y²` and `c² ≤ s`, so `sl ≥ 0 ≥ d`, and rounding up the reverse; each is zero only when exact. Every value is a multiple of `2^-298`, so a nonzero one rounds to a nonzero one of the same sign (`roundAtM_sign`).
+
+Unlike `_cr` there is no fast path: the exact test is a handful of operations, always run. The sign of `e` is as random as the inputs, so the ends are computed from it in integer arithmetic: with a three-way branch, the scalar throughput was 7.3 ns. No table-maker's-dilemma axiom.
 
 ### Within 2<sup>20</sup> ulp: α·max + β·min
 
@@ -109,5 +114,5 @@ There is no faithful program of its own: `coarse_spec`'s bound is at least 1.5 u
 - `tests/random_hypotf_in.c` for `mathri_hypotf_in`: `lo = RD(h)` and `hi = RU(h)` against MPFR, bit for bit, on the same kinds of pairs aimed at binary32 values instead of midpoints, and exact norms in the normal and the subnormal range.
 - `tests/random_hypotf.c -DMATHRI_TEST_DIR` (built with `-frounding-math`) for `mathri_hypotf_cr` in each directed mode against MPFR's directed `hypot`, on the same pairs and the special words.
 - `tests/vec2.c`: every SPMD version against the scalar function, bit for bit, with every layer (`-DMATHRI_TEST_IN`: both ends).
-- `tests/rmode.c` (`-DMATHRI_TEST_ARGS2`) for the rounding-mode guard, and with `-DMATHRI_TEST_DIR` for `mathri_hypotf_cr`: its SPMD versions as the scalar function in each directed mode. `mathri_hypotf_in` gives its RN bits in every mode even without the guard on every sample tried (its error terms are exact in any mode, and the binary64 square root does not cross a binary32), so this test does not show its guard; the guard stays, as the proof is for RN only.
+- `tests/rmode.c` (`-DMATHRI_TEST_ARGS2`) for the rounding-mode guard, and with `-DMATHRI_TEST_DIR` for `mathri_hypotf_cr`: its SPMD versions as the scalar function in each directed mode. `mathri_hypotf_in` has no guard: it is proved in every mode.
 - The differential test `tests/diff2.c` against `tests/DiffEval2.lean`.

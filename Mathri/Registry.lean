@@ -244,7 +244,7 @@ public import Mathri.Pow.F64.P12.Inst
 public import Mathri.Pow.F64.CR.Inst
 public import Mathri.Pow.F64.IN.Inst
 public import Mathri.Hypot.F32.CR.Gen
-public import Mathri.Hypot.F32.IN.Gen
+public import Mathri.Hypot.F32.IN.AnyGen
 public import Mathri.Exp.F32.IN.Gen
 public import Mathri.Exp2.F32.IN.Gen
 public import Mathri.Log2.F32.IN.Gen
@@ -1116,7 +1116,7 @@ def inFams : List InFam :=
    ⟨Pi.pi32In .sin, Pi.ofPi32In Pi.F32.IN.Inst.sinpif_in⟩,
    ⟨Pi.pi32In .cos, Pi.ofPi32In Pi.F32.IN.Inst.cospif_in⟩,
    ⟨Pi.pi32In .tan, Pi.ofPi32In Pi.F32.IN.Inst.tanpif_in⟩,
-   ⟨Hypot.hypotfIn, Hypot.ofHypotfIn Hypot.F32.IN.Gen.certified⟩,
+   ⟨Hypot.hypotfIn, Hypot.ofHypotfIn Hypot.F32.IN.AnyGen.certified⟩,
    ⟨Atan2.atan2fIn, Atan2.ofAtan2fIn Atan2.F32.IN.Gen.certified⟩,
    ⟨Pow.powfIn, Pow.ofPowfIn Pow.F32.IN.Inst.powf_in⟩,
    ⟨Pow.pownfIn, Pow.ofPownfIn Pow.F32.IN.Inst.pownf_in⟩,
@@ -1173,7 +1173,7 @@ def dirs32 : List Dir32 :=
 /-- The families of two arguments whose `mathri_<func>_cr` takes the directed rounding modes from a
 strict interval version (`Mathri.Dir32Of2`), in the order of the C. -/
 def dirs32Of2 : List Dir32Of2 :=
-  [⟨"hypotf", .mk Hypot.norm, fun _ _ => True, Hypot.hypotfIn, Hypot.ofHypotfIn Hypot.F32.IN.Gen.certified,
+  [⟨"hypotf", .mk Hypot.norm, fun _ _ => True, Hypot.hypotfIn, Hypot.ofHypotfIn Hypot.F32.IN.AnyGen.certified,
      fun _ h x y hx hy _ => by rw [Erased.out_mk]; exact h.1 x y hx hy⟩,
    ⟨"atan2f", .mk Real.atan2R, fun vy vx => vy ≠ 0 ∧ vx ≠ 0, Atan2.atan2fIn,
      Atan2.ofAtan2fIn Atan2.F32.IN.Gen.certified,
@@ -1561,7 +1561,7 @@ def crModes32Spmd : List CRMode32 :=
 /-- The interval versions proved in every rounding mode (`Mathri.AnyModeIn`): `mathri-emit` prints
 them without the rounding-mode guard. -/
 def anyModesIn : List AnyModeIn :=
-  [Exp2.F32.IN.Gen.any, Exp.F32.IN.Gen.any, Log2.F32.IN.Gen.any]
+  [Exp2.F32.IN.Gen.any, Exp.F32.IN.Gen.any, Log2.F32.IN.Gen.any, Hypot.F32.IN.AnyGen.any]
 
 /-- The binary32 programs proved in every rounding mode (`Mathri.AnyMode32`): printed without the
 rounding-mode guard. -/

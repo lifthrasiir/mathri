@@ -154,7 +154,7 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x16 mathri_hypotf_ker_x16
 /* mathri_impl_hypotf_cr: mathri_hypotf_cr, correctly rounded.
    Lean: Mathri.Hypot.F32.hypotfCR_spec
    In the directed rounding modes: the end of mathri_hypotf_in the mode selects, Lean: Mathri.Dir32Of2.isRound (hypotf in Mathri.Registry.dirs32Of2) */
-MATHRI_RM_DIR2(MATHRI_IMPL, float, mathri_impl_hypotf_cr, mathri_hypotf_in, mathri_f32_in, mathri_hypotf_in(x * 0.5f, y * 0.5f).lo >= 0x1p127f)
+MATHRI_RM_DIRA2(MATHRI_IMPL, float, mathri_impl_hypotf_cr, mathri_hypotf_in, mathri_f32_in, mathri_hypotf_in(x * 0.5f, y * 0.5f).lo >= 0x1p127f)
 MATHRI_IMPL float mathri_impl_hypotf_cr(float x, float y) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_hypotf_cr, x, y);
@@ -179,7 +179,7 @@ MATHRI_IMPL float mathri_impl_hypotf_cr(float x, float y) {
 }
 
 /* mathri_impl_hypotf_cr, lane by lane on 4 lanes. */
-MATHRI_RM_DIRV2(MATHRI_IMPL, mathri_f32x4, mathri_m32x4, mathri_impl_hypotf_cr_x4, mathri_hypotf_in_x4, mathri_f32x4_in)
+MATHRI_RM_DIRVA2(MATHRI_IMPL, mathri_f32x4, mathri_m32x4, mathri_impl_hypotf_cr_x4, mathri_hypotf_in_x4, mathri_f32x4_in)
 MATHRI_IMPL mathri_f32x4 mathri_impl_hypotf_cr_x4(mathri_f32x4 x, mathri_f32x4 y) {
   MATHRI_RM_ENTRY(mathri_impl_hypotf_cr_x4, x, y);
   const mv_f32x4 xv = mv_in_f32x4(x);
@@ -214,7 +214,7 @@ MATHRI_IMPL mathri_f32x4 mathri_impl_hypotf_cr_x4(mathri_f32x4 x, mathri_f32x4 y
 
 /* mathri_impl_hypotf_cr, lane by lane on 8 lanes. */
 #ifdef MATHRI_VEC256
-MATHRI_RM_DIRV2(MATHRI_IMPL, mathri_f32x8, mathri_m32x8, mathri_impl_hypotf_cr_x8, mathri_hypotf_in_x8, mathri_f32x8_in)
+MATHRI_RM_DIRVA2(MATHRI_IMPL, mathri_f32x8, mathri_m32x8, mathri_impl_hypotf_cr_x8, mathri_hypotf_in_x8, mathri_f32x8_in)
 MATHRI_IMPL mathri_f32x8 mathri_impl_hypotf_cr_x8(mathri_f32x8 x, mathri_f32x8 y) {
   MATHRI_RM_ENTRY(mathri_impl_hypotf_cr_x8, x, y);
   const mv_f32x8 xv = mv_in_f32x8(x);
@@ -250,7 +250,7 @@ MATHRI_IMPL mathri_f32x8 mathri_impl_hypotf_cr_x8(mathri_f32x8 x, mathri_f32x8 y
 
 /* mathri_impl_hypotf_cr, lane by lane on 16 lanes. */
 #ifdef MATHRI_VEC512
-MATHRI_RM_DIRV2(MATHRI_IMPL, mathri_f32x16, mathri_m32x16, mathri_impl_hypotf_cr_x16, mathri_hypotf_in_x16, mathri_f32x16_in)
+MATHRI_RM_DIRVA2(MATHRI_IMPL, mathri_f32x16, mathri_m32x16, mathri_impl_hypotf_cr_x16, mathri_hypotf_in_x16, mathri_f32x16_in)
 MATHRI_IMPL mathri_f32x16 mathri_impl_hypotf_cr_x16(mathri_f32x16 x, mathri_f32x16 y) {
   MATHRI_RM_ENTRY(mathri_impl_hypotf_cr_x16, x, y);
   const mv_f32x16 xv = mv_in_f32x16(x);
