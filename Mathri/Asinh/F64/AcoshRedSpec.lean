@@ -25,7 +25,7 @@ open Mathri.F64 Mathri.Log2 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterc
 set_option exponentiation.threshold 2000
 
 /-- `x - 1` is a binary64 for `1 ≤ x < 2^53`. -/
-private theorem sub1_exact {x : Binary64} (fx : Fin64 x) (h1 : 1 ≤ val x) (h2 : val x < 2 ^ 53) :
+theorem sub1_exact {x : Binary64} (fx : Fin64 x) (h1 : 1 ≤ val x) (h2 : val x < 2 ^ 53) :
     OnGrid (val x - 1) := by
   have hx0 : 0 < val x := lt_of_lt_of_le (by norm_num) h1
   obtain ⟨E, hE1, hE2⟩ := exists_binade hx0.ne'

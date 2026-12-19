@@ -13,28 +13,28 @@ On an Apple M4, measured as in the [README](../README.md#functions): `asinh` on 
 | `mathri_asinh_cr_x2` | 130 / 24.8<br>(148 / 37.4) | 230 / 116<br>(251 / 128) | 230 / 116<br>(252 / 128) | 230 / 116<br>(251 / 128) |
 | `mathri_asinh_cr_x4` | 162 / 22.5<br>(195 / 34.9) | 285 / 68.1<br>(320 / 77.0) | 285 / 68.2<br>(320 / 76.8) | 284 / 68.0<br>(319 / 76.9) |
 | `mathri_asinh_cr_x8` | 190 / 19.3<br>(282 / 31.1) | 315 / 38.1<br>(409 / 49.6) | 316 / 38.1<br>(410 / 49.6) | 315 / 38.2<br>(409 / 50.0) |
-| `mathri_asinh_p0` | 121 / 26.4<br>(—) | 201 / 203<br>(—) | 201 / 204<br>(—) | 201 / 203<br>(—) |
-| `mathri_asinh_p0_x2` | 121 / 18.2<br>(—) | 225 / 114<br>(—) | 225 / 114<br>(—) | 225 / 114<br>(—) |
-| `mathri_asinh_p0_x4` | 149 / 18.4<br>(—) | 268 / 63.6<br>(—) | 268 / 64.0<br>(—) | 268 / 63.8<br>(—) |
-| `mathri_asinh_p0_x8` | 161 / 14.5<br>(—) | 284 / 34.5<br>(—) | 284 / 34.6<br>(—) | 284 / 34.5<br>(—) |
+| `mathri_asinh_p0` | 121 / 26.4<br>(—) | 101 / 19.8<br>(—) | 101 / 19.9<br>(—) | 100 / 19.9<br>(—) |
+| `mathri_asinh_p0_x2` | 121 / 18.2<br>(—) | 98.3 / 13.3<br>(—) | 98.3 / 13.3<br>(—) | 98.3 / 13.3<br>(—) |
+| `mathri_asinh_p0_x4` | 149 / 18.4<br>(—) | 135 / 15.0<br>(—) | 131 / 14.7<br>(—) | 132 / 14.8<br>(—) |
+| `mathri_asinh_p0_x8` | 161 / 14.5<br>(—) | 147 / 12.3<br>(—) | 146 / 12.3<br>(—) | 146 / 12.3<br>(—) |
 | libm `atanh` | 77.8 / 21.3 | 77.8 / 21.1 | 77.8 / 21.3 | 77.8 / 21.2 |
 | `mathri_atanh_cr` | 113 / 26.8<br>(128 / 44.1) | 192 / 195<br>(206 / 209) | 191 / 195<br>(206 / 209) | 192 / 196<br>(206 / 209) |
 | `mathri_atanh_cr_x2` | 119 / 20.1<br>(136 / 31.5) | 202 / 102<br>(217 / 114) | 202 / 102<br>(217 / 114) | 202 / 102<br>(218 / 114) |
 | `mathri_atanh_cr_x4` | 149 / 19.7<br>(181 / 30.6) | 253 / 60.2<br>(283 / 67.4) | 252 / 60.1<br>(281 / 67.4) | 253 / 60.2<br>(283 / 67.3) |
 | `mathri_atanh_cr_x8` | 172 / 17.0<br>(256 / 28.0) | 287 / 34.5<br>(372 / 45.0) | 285 / 34.6<br>(368 / 45.0) | 286 / 34.6<br>(371 / 45.0) |
-| `mathri_atanh_p0` | 110 / 23.8<br>(—) | 189 / 191<br>(—) | 189 / 191<br>(—) | 189 / 191<br>(—) |
-| `mathri_atanh_p0_x2` | 111 / 15.9<br>(—) | 196 / 99.1<br>(—) | 196 / 99.5<br>(—) | 196 / 99.1<br>(—) |
-| `mathri_atanh_p0_x4` | 138 / 16.1<br>(—) | 234 / 56.0<br>(—) | 234 / 55.7<br>(—) | 234 / 56.1<br>(—) |
-| `mathri_atanh_p0_x8` | 150 / 13.0<br>(—) | 251 / 30.4<br>(—) | 251 / 30.4<br>(—) | 251 / 30.2<br>(—) |
+| `mathri_atanh_p0` | 110 / 23.8<br>(—) | 90.7 / 17.0<br>(—) | 90.9 / 17.0<br>(—) | 90.8 / 17.1<br>(—) |
+| `mathri_atanh_p0_x2` | 111 / 15.9<br>(—) | 91.9 / 12.2<br>(—) | 91.9 / 12.1<br>(—) | 91.9 / 12.1<br>(—) |
+| `mathri_atanh_p0_x4` | 138 / 16.1<br>(—) | 125 / 13.2<br>(—) | 126 / 13.3<br>(—) | 125 / 13.3<br>(—) |
+| `mathri_atanh_p0_x8` | 150 / 13.0<br>(—) | 139 / 11.3<br>(—) | 140 / 11.3<br>(—) | 140 / 11.3<br>(—) |
 | libm `acosh` | 84.3 / 17.6 | 84.3 / 17.7 | 84.2 / 17.7 | 84.2 / 17.6 |
 | `mathri_acosh_cr` | 113 / 30.2<br>(129 / 51.7) | 199 / 199<br>(212 / 217) | 199 / 199<br>(213 / 217) | 199 / 199<br>(212 / 217) |
 | `mathri_acosh_cr_x2` | 128 / 24.9<br>(147 / 38.4) | 234 / 118<br>(257 / 131) | 233 / 119<br>(257 / 130) | 234 / 118<br>(257 / 131) |
 | `mathri_acosh_cr_x4` | 161 / 22.9<br>(196 / 35.3) | 285 / 68.7<br>(320 / 77.1) | 285 / 68.7<br>(320 / 77.1) | 286 / 68.6<br>(320 / 77.0) |
 | `mathri_acosh_cr_x8` | 189 / 19.6<br>(286 / 32.0) | 320 / 38.6<br>(416 / 50.5) | 320 / 38.5<br>(415 / 50.5) | 320 / 38.4<br>(415 / 50.4) |
-| `mathri_acosh_p0` | 110 / 25.8<br>(—) | 194 / 194<br>(—) | 194 / 194<br>(—) | 194 / 194<br>(—) |
-| `mathri_acosh_p0_x2` | 117 / 18.4<br>(—) | 222 / 112<br>(—) | 222 / 112<br>(—) | 222 / 112<br>(—) |
-| `mathri_acosh_p0_x4` | 145 / 18.4<br>(—) | 262 / 63.6<br>(—) | 262 / 63.5<br>(—) | 262 / 63.5<br>(—) |
-| `mathri_acosh_p0_x8` | 160 / 14.9<br>(—) | 283 / 34.2<br>(—) | 283 / 34.2<br>(—) | 283 / 34.2<br>(—) |
+| `mathri_acosh_p0` | 110 / 25.8<br>(—) | 89.4 / 19.7<br>(—) | 90.1 / 19.5<br>(—) | 89.9 / 19.6<br>(—) |
+| `mathri_acosh_p0_x2` | 117 / 18.4<br>(—) | 99.3 / 14.1<br>(—) | 98.6 / 14.1<br>(—) | 100 / 14.1<br>(—) |
+| `mathri_acosh_p0_x4` | 145 / 18.4<br>(—) | 133 / 15.2<br>(—) | 133 / 15.2<br>(—) | 133 / 15.2<br>(—) |
+| `mathri_acosh_p0_x8` | 160 / 14.9<br>(—) | 150 / 12.8<br>(—) | 150 / 12.7<br>(—) | 150 / 12.9<br>(—) |
 
 ## Programs
 
@@ -173,6 +173,14 @@ The kernel is within `1.86u·|y|` of `y = log(th + tl) + e·log 2` (`lnP1_spec` 
     atanh:  a < 2^-13 → x;  ln26((1 + a)/(1 - a), 1024)/2
 
 The cubic is within `3·2^-30·|w|` of `log(1 + w)` on the interval of the tables (`q26_poly` in `P26/Poly.lean`, by `interval`), the kernel within `2^-28·|y|` (`ln26_spec`, `k26_real` in `P26/Err.lean`), each reduction within `2^-47` (`P26/Red.lean`), and the small branches within `2^-28`: `x - arsinh x ≤ arsinh(x)³/6`, `artanh x - x ≤ x³/2`, `√(x² - 1) - arcosh x ≤ arcosh(x)³/6`. The result is within `2^-27·|f|`, `2^26` ulp (`P26/Spec.lean`). `x - 1` and `u + u` are exact, but the proof only uses that each is rounded once.
+
+### Directed rounding modes
+
+With FMA, `mathri_<f>_p0`, `p1` and `p26` and their SPMD versions run, in round-down, round-up and round-toward-zero and below a bound on `|x|` read off the word, a program of their own in the caller's mode, with no change of mode (`Mathri.AltMode64`, entries `Asinh.F64.AnyMode.{Asinh,Acosh,Atanh}Inst.<f>_<acc>` of `Mathri.Registry.altModes64`, printed as `mathri_<f>_<acc>_any`); every other input, and round-to-nearest, goes to the name's own program. The bound is `2^25` for `asinh` and `acosh` (`p0`'s `log(2x)` branch needs `lnAddF`'s accuracy, which the directed kernel does not have) and `1` for `atanh`. The programs ([`Mathri/Asinh/F64/AnyMode/`](../Mathri/Asinh/F64/AnyMode/)) keep `p0`'s reductions on the same IR (`asinhTIR`, `acoshTIR`, `atanhTIR`) and replace the logarithm with `lnAddM`: the kernel of `log2_p0` in the caller's mode (`Mathri.Log2.l2mKerB`, [log2.md](log2.md#directed-rounding-modes)), `log`'s product by `log 2` (`lnHeadM`), and the correction of `Mathri.F64.fixDD`, faithful against any `T` within `|T|/2^60` of `log x + c` (`lnAddM_spec` in `LnAdd.lean`; `lnDDM_spec` in `LnDD.lean` for `th + tl` within `T/2^90`).
+
+In a directed mode every rounding of the reductions at most doubles its error, and the steps that are exact in round-to-nearest stay exact: the first step of each Fast2Sum (`Mathri.F64.f2s_first_onGrid`), `x - 1` (`sub1_exact`), `u + u`, `r + r` and `atanh`'s halving. So `th + tl` stays within `T/2^94` of `a + √(1 + a²)` (`asmT_spec`), of `x + √(x² - 1)` (`acmT_spec`) and, for `atanh`, `q + ql` within `t/2^96` of `(1 + a)/(1 - a)` (`atmT_spec`). `asm_spec`, `acm_spec` and `atm_spec` make the programs faithful, and `asinh_alt64_spec`, `acosh_alt64_spec` and `atanh_alt64_spec` give the promises with `p ≥ 0` in every mode. `acosh`'s program also sees `x < 1` and negative `x` (the bound is on `|x|`) and returns a NaN with the invalid flag there, as `p0` (`acm_nan`). The FMA-free programs keep the mode switch.
+
+In round-down, round-up and round-toward-zero, with FMA, `asinh_p0` goes from 188 / 190 to 101 / 19.8 cycles, `acosh_p0` from 181 / 183 to 91.5 / 20.1 and `atanh_p0` from 178 / 183 to 90.8 / 16.9; `_x8` from 255 / 30.9, 256 / 30.7 and 247 / 29.6 to 146 / 12.3, 150 / 12.8 and 140 / 11.4.
 
 ### Interval versions
 

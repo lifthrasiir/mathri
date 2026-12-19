@@ -84,7 +84,7 @@ private theorem two_eta : 2 * η ≤ 1 / 2 ^ 1000 := by norm_num
 
 set_option maxRecDepth 8000 in
 /-- `rh = RM(h·LH)`, `e1 = fma(h, LH, -rh) = h·LH - rh` exactly, `t = RM(h·LL + e1)`. -/
-private theorem lnHeadM_spec (m : Mode) {h : Binary64} (fh : Fin64 h) (hb : |val h| ≤ 1100)
+theorem lnHeadM_spec (m : Mode) {h : Binary64} (fh : Fin64 h) (hb : |val h| ≤ 1100)
     (h0 : 1 / 2 ^ 56 ≤ |val h|) :
     Fin64 (lnHeadM m h).1 ∧ Fin64 (lnHeadM m h).2 ∧
       |val (lnHeadM m h).1 - val h * val (d64 wLnH)| ≤
@@ -124,7 +124,7 @@ private theorem lnHeadM_spec (m : Mode) {h : Binary64} (fh : Fin64 h) (hb : |val
   rw [vt, ← hu]; exact roundAtM_err m _
 
 /-- At `h = 0`, `rh = t = 0`. -/
-private theorem lnHeadM_zero (m : Mode) {h : Binary64} (fh : Fin64 h) (h0 : val h = 0) :
+theorem lnHeadM_zero (m : Mode) {h : Binary64} (fh : Fin64 h) (h0 : val h = 0) :
     Fin64 (lnHeadM m h).1 ∧ val (lnHeadM m h).1 = 0 ∧ Fin64 (lnHeadM m h).2 ∧
       val (lnHeadM m h).2 = 0 := by
   obtain ⟨fH, fL, -⟩ := lnw64_spec
