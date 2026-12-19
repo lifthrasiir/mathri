@@ -46,7 +46,7 @@ The kernel's error, in any mode (`Mathri.Exp2m1.kerM_err`):
 
 ### `p0`
 
-The `p0` program rounds the kernel's `y` on its words (`Mathri.F32.rndWF`, round-to-nearest in every mode), returns `-1` below `-25` and `+∞` from `128` up: a result within `2^-25` relatively rounds to one of the two neighbours (`Mathri.F32.rndWF_faithful`), so it is faithful in every rounding mode with no axiom and no guard (`Mathri.Exp2m1.F32.P0.Gen.any`). It serves no public name: `mathri_exp2m1f_cr` is faster, so `mathri_exp2m1f_p0` … `_p2` and their SPMD versions run `cr` (`Mathri.Registry.exp2m1f`); `p3` … `p13` run `p3`, `p14` … `p22` run `p14`. It is what `p3` and `p14` run outside round-to-nearest.
+The `p0` program rounds the kernel's `y` on its words (`Mathri.F32.rndWF`, round-to-nearest in every mode), returns `-1` below `-25` and `+∞` from `128` up: a result within `2^-25` relatively rounds to one of the two neighbours (`Mathri.F32.rndWF_faithful`), so it is faithful in every rounding mode with no axiom and no guard (`Mathri.Exp2m1.F32.P0.Gen.any`). It serves no public name: `mathri_exp2m1f_cr` is faster, so `mathri_exp2m1f_p0` … `_p2` and their SPMD versions run `cr` (`Mathri.Registry.exp2m1f`); `p3` … `p13` run `p3`, `p14` … `p22` run `p14`. It was what `p3` and `p14` ran outside round-to-nearest, before `mathri_exp2m1f_p0_dir` ([below](#p3-and-p14)).
 
 ### `p3` and `p14`
 
@@ -67,7 +67,13 @@ The `p0` program rounds the kernel's `y` on its words (`Mathri.F32.rndWF`, round
 
 [`tools/synth_exp2m1f_pn.py`](../tools/synth_exp2m1f_pn.py) fits `P` and writes the certificates (`Mathri/Exp2m1/F32/P3/Cert.lean`, `P14/Cert.lean`, and `NoFma/Cert.lean` under each): `ε·2^24` is 3.1 for degree 4 (2.78 on a grid) and 9185.8 for degree 1 (7654.8), within 2^3 and 2^14 ulp (`Mathri.Exp2m1.F32.P3.Gen.p3`, `Mathri.Exp2m1.F32.P14.Gen.p14`). Without FMA the same coefficients' fits give 3.1 (2.96) and 9186.0 (`Mathri.Exp2m1.F32.P3.NoFma.certified`, `P14.NoFma.certified`), with `r·r·P(r) + r·C1` and `q·s + (s - 1)` (`hornerNF`, `em1FinN`).
 
-Both are round-to-nearest programs that run the `p0` program in the other modes, with FMA and without (`MATHRI_RM_ALT`; `Mathri.Registry.exp2m1f_p3_any`, `exp2m1f_p14_any`, `exp2m1f_p3nf_any`, `exp2m1f_p14nf_any` in `altModes32` and `altModes32NoFma`, the `p0` program in `anyModes32`). `cr` cannot be that fallback: it rounds `2^x - 1` downward to the largest finite binary32 from `128` up, where the family promises `+∞`. In round-down, -up and toward zero their scalar functions take about 74 cycles per call (latency) and 10.2 per element where `cr` takes 61 and 8.3, and their SPMD versions about 15–20% longer than `cr`'s (the table above).
+Both are round-to-nearest programs that run `mathri_exp2m1f_p0_dir` in the other modes, with FMA and without (`MATHRI_RM_ALT`; `Mathri.Registry.exp2m1f_p3_any`, `exp2m1f_p14_any`, `exp2m1f_p3nf_any`, `exp2m1f_p14nf_any` in `altModes32` and `altModes32NoFma`, `Mathri.Exp2m1.F32.P0.GenDir` in `anyModes32`). `cr` alone cannot be that fallback: it rounds `2^x - 1` downward to the largest finite binary32 from `128` up, where the family promises `+∞`. `mathri_exp2m1f_p0_dir` is `cr` with that end (`Mathri.Exp2.e2FnGM` in `Mathri/Exp2/F32/AnyMode/CREnds.lean`):
+
+    |x| < 128:     cr(x) in the caller's mode
+    x finite:      x ≥ 128 → +∞,  otherwise cr(x)
+    x non-finite:  cr(x)
+
+Below `128`, `2^x - 1` lies between `-1` and `MAX`, so its rounding in any direction is finite and within one ulp (`Mathri.Exp2.m1Dir_main`); `cr`'s ends at `-∞`, NaN and `±0` are the family's. So it is faithful in every mode (`Mathri.Exp2m1.e2m1FnGM_spec`, theorem `Mathri.Exp2m1.F32.P0.GenDir.any`), on `cr`'s axiom `Mathri.TMD.exp2m1f_cell`; `cr` has no FMA, so the same program serves both ladders. In round-down, -up and toward zero the scalar functions take about 62 cycles per call (latency) and 10.2–11.1 per element (by build and layout), against 74 / 10.2 with the `p0` program as the fallback; `_x4` 79 / 9.3 against 89 / 10.2, `_x16` 184 / 9.7 against 190 / 9.7.
 
 On all 2<sup>32</sup> words in round-to-nearest they are within 2.5 and 8967 ulp of `2^x - 1` with FMA, 3.0 and 8967 without.
 
