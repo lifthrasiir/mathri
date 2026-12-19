@@ -45,7 +45,7 @@ With FMA, `mathri_pow_p0` and `mathri_powr_p0` take a shorter fast path first (`
                           folded into the polynomial: q = r·Q(r) + (tl·(E1 + 2E2·r) + tr),
                           result t + t·q (pfE_spec, faithful)
 
-The log2 kernel's body contract (`L64BodyOKS` in `Mathri/Log2/F64/Spec.lean`) carries the factors `a`, `b`, `m` of its error terms so that the low part `L` is bounded by `2^-47·|log x|`, which keeps `|tl| ≤ 2^-36` and the cross term `tl·r` of `2^(r + tl)` within the budget. The body needs `2·|z·R - 1| + 2^-40 ≤ |Lh|` on every entry but the one around `1` (`l64OrdOK`, checked on the table in `P0/LnOrd.lean`), so that `Lh·ln 2 + wh` is a Fast2Sum. The errors add up to about `40·2^-60` relatively (`pfE_spec`), below `2^-54`. The other inputs, and `|th| ≥ 1012`, run the shell in a cold call (`pow_p0_slow`, `powr_p0_slow`) around the core `pow_ln_core`, which takes the same fast path on `|x|` and falls back to the core above (`pow_core`); `pown_p0` and the FMA-free programs keep that core alone.
+The log2 kernel's body contract (`L64BodyOKS` in `Mathri/Log2/F64/Spec.lean`) carries the factors `a`, `b`, `m` of its error terms so that the low part `L` is bounded by `2^-47·|log x|`, which keeps `|tl| ≤ 2^-36` and the cross term `tl·r` of `2^(r + tl)` within the budget. The body needs `2·|z·R - 1| + 2^-40 ≤ |Lh|` on every entry but the one around `1` (`l64OrdOK`, checked on the table in `P0/LnOrd.lean`), so that `Lh·ln 2 + wh` is a Fast2Sum. The errors add up to about `40·2^-60` relatively (`pfE_spec`), below `2^-54`. The other inputs, and `|th| ≥ 1012`, run the shell in a cold call (`pow_p0_slow`, `powr_p0_slow`) around the core `pow_ln_core`, which takes the same fast path on `|x|` and falls back to the core above (`pow_core`). With FMA, `mathri_pown_p0` takes the same fast path on `y = n` as a binary64 (exact for `0 < |n| ≤ 2^53`, `pq64FastNCRW`) and runs `pown_p0`'s core otherwise (`P0/LnWrapN.lean`, `pfnMagW`); the FMA-free programs keep `pow_core` alone.
 
 ### Within `2^12` ulp: `p12`
 
@@ -75,6 +75,8 @@ The log2 kernel's body contract (`L64BodyOKS` in `Mathri/Log2/F64/Spec.lean`) ca
     otherwise                 → pow_accurate(W, wy, ax, y)
 
 The fast path (`Fast.lean`, `Ziv.lean`) is `p0`'s core up to `th' + fl'`, rounded twice, as `RN(th' + RN(fl' ∓ RN(th'·E)))`, with a width `E = RN(|th|·2^-63 + 2^-62)` that grows with `|th|`, since the exponent's error is relative to it. When the two agree, they are `RN(2^(y·log2 a - ie))` (`pc_ziv`), and the word plus `ie·2^52` is `RN(a^y)` (`pcFast_spec`).
+
+With FMA, `mathri_pow_cr`, `mathri_powr_cr` and `mathri_pown_cr` (for `0 < |n| ≤ 2^53`) first take `pow_p0`'s natural-logarithm fast path (`CR/Ln*.lean`) on the inputs where `pow_p0` does and `|th| < 1012`: `th + tl` within `1.11·2^-65·|X| + 2^-150` of `X = y·log2 x` (`pzT_spec`), then `2^(th + tl)` rounded twice, at the two ends of a width `E = fma(|th|, 1.125·2^-65, 1.625·2^-62)` (`pzE`). When the two words agree they are `RN(x^y)` (`pzE_spec`), with no axiom; otherwise, about 0.5% of the inputs, a cold call runs the program above (`pow_cr_slow`, `powr_cr_slow`, `pown_cr_slow`), whose `noFail` rests on `pow_tmd` as before.
 
 ### The accurate path
 
