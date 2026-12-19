@@ -1038,6 +1038,38 @@ structure Printed where
   /-- The functions and tables of the file it names. -/
   refs : Array String
 
+/-- Whether an expression reads no variable of its context (of `n` variables). -/
+def closedIn {Γ : List Ty} {t : Ty} (e : Exp Γ t) (n : Nat) : Bool := (List.range n).all (!uses e ·)
+
+/-- `act` printed with pools of constants of its own (`sk`, `dk` empty on entry, restored after), and
+those pools. -/
+def ownPools {α : Type} (act : M α) : M (α × Array String × Array String) := do
+  let st ← get
+  set { st with sk := #[], dk := #[] }
+  let r ← act
+  let st' ← get
+  set { st' with sk := st.sk, dk := st.dk }
+  return (r, st'.sk, st'.dk)
+
+/-- The body of a public function in tail position (`tail`). A choice at the top on a condition
+that reads no variable (the test of round-to-nearest-even of `Mathri.F32.Dual`, `rneIR`: one of
+two whole programs runs) loads each arm's constants inside the arm (its own `skPool`), so that the
+program that runs reads only its own. -/
+def bodyLines {Γ : List Ty} {t : Ty} (e : Exp Γ t) (ns : List (List String)) (m : Mode) :
+    M (Array String) := do
+  match e with
+  | .ite c a b =>
+    if !closedIn c Γ.length then return ← tail e ns m
+    let (s1, cs) ← exprE none c (ns.map (·.map ({ s := · })))
+    let c ← one cs
+    let arm (x : Exp Γ t) : M (Array String) := do
+      let (ls, sk, dk) ← ownPools (tail x ns m)
+      return skPool sk dk ls ++ ls
+    let ta ← arm a
+    let tb ← arm b
+    return s1 ++ #[s!"if ({c.s}) \{"] ++ indent ta ++ #["} else {"] ++ indent tb ++ #["}"]
+  | _ => tail e ns m
+
 /-- The definition of a public function `rty name(aty x, …)` of the parameters `ps`, behind the
 rounding-mode guard (`guarded`), and the functions it calls that `funs` does not hold yet. The
 body's context holds the parameters last to first (`v# 0` is the last, as `call` binds them). A
@@ -1047,7 +1079,7 @@ def defn {Γ : List Ty} {t : Ty} (rty name : String) (ps : List String) (body : 
   let m : Mode := some (match t with | .tup _ => rty | _ => "")
   -- an integer parameter `n` (a `long long`) is read as the word `n_u`
   let names := if intArg then ps.dropLast ++ ps.getLast?.toList.map (· ++ "_u") else ps
-  let (lines, st) ← (tail body (names.reverse.map ([·])) m).run { funs }
+  let (lines, st) ← (bodyLines body (names.reverse.map ([·])) m).run { funs }
   let conv := if intArg then ps.getLast?.toList.map fun n => s!"const uint64_t {n}_u = (uint64_t){n};"
     else []
   let lines := skPool st.sk st.dk lines ++ conv.toArray ++ lines

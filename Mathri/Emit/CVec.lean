@@ -960,16 +960,38 @@ def defn {Γ : List Ty} {t : Ty} (L : Nat) (rty name : String) (ps : List String
     (funs : Funs) (aty : String := rty) (intArg : Bool := false) : Except String (Printed × Funs) := do
   let et := match t with | .tup (u :: _) => u | u => u
   let e ← elem et
-  let ((lines, r), st) ← (expr L none (dropFlags body) (ps.reverse.map fun p => [p ++ "v"])).run { funs }
-  let ret ← match t with
+  let ns := ps.reverse.map fun p => [p ++ "v"]
+  let ret (r : List String) : M String := match t with
     | .tup _ => pure s!"return ({rty})\{ {", ".intercalate (r.map (s!"mv_out_{e}x{L}(" ++ · ++ ")"))} };"
-    | _ => do let x ← (one r).run' st; pure s!"return mv_out_{e}x{L}({x});"
+    | _ => do let x ← one r; pure s!"return mv_out_{e}x{L}({x});"
+  -- the whole body, its pools first
+  let whole (b : Exp Γ t) : M (Array String) := do
+    let st ← get
+    set { st with vk := #[] }
+    let (ls, r) ← expr L none b ns
+    let ls := ls.push (← ret r)
+    let vk := (← get).vk
+    modify fun st' => { st' with vk := st.vk }
+    return pool vk ++ ls
+  -- A choice at the top on a condition that reads no variable (the test of round-to-nearest-even
+  -- of `Mathri.F32.Dual`): the same on every lane, so one scalar test chooses which whole program
+  -- runs, each arm with its own pools (as `Mathri.Emit.bodyLines`), with no mask.
+  let prog : M (Array String) := match dropFlags body with
+    | .ite c a b => do
+      if !closedIn c Γ.length then return ← whole (dropFlags body)
+      let ((s1, cs), sk, dk) ← ownPools (Mathri.Emit.exprE none c (ns.map (·.map ({ s := · }))))
+      let c ← one cs
+      let ta ← whole a
+      let tb ← whole b
+      return skPool sk dk (s1.push c.s) ++ s1 ++ #[s!"if ({c.s}) \{"] ++ indent ta ++ #["} else {"] ++
+        indent tb ++ #["}"]
+    | b => whole b
+  let (lines, st) ← prog.run { funs }
   -- an integer parameter (the last, with `intArg`) comes as `mathri_i64xL`, read as words
   let input (p : String) (i : Nat) : String :=
     if intArg && i + 1 == ps.length then s!"const mv_u64x{L} {p}v = mv_in_i64x{L}({p});"
     else s!"const mv_{e}x{L} {p}v = mv_in_{e}x{L}({p});"
-  let lines := ((ps.zip (List.range ps.length)).map fun (p, i) => input p i).toArray ++
-    pool st.vk ++ lines.push ret
+  let lines := ((ps.zip (List.range ps.length)).map fun (p, i) => input p i).toArray ++ lines
   -- an interval version that can fail: only of a float and an integer (`MATHRI_RM_RETRYRNI2`)
   if rty != aty && body.hasFail && !intArg then throw s!"{name}: an interval version that can fail"
   return (⟨newFuns st.funs funs.size, guarded rty name aty ps lines body.hasFail (scalar := false)
