@@ -1,4 +1,4 @@
-/* A binary64 pown (FN(x, n), n a long long) against MPFR's mpfr_pow_sj on random and aimed pairs.
+/* A binary64 pown (FN(x, n), n an int64_t) against MPFR's mpfr_pow_sj on random and aimed pairs.
 
    P >= 0 (pN): within 2^P ulp of x^n, or +-inf where a value within 2^P ulp of x^n is beyond the
    largest finite binary64 (Mathri.Pow.PownSpec64F).
@@ -6,7 +6,7 @@
    reports its arguments and exits.
    Both: n = 0, zeros, infinities and NaN bit for bit against mpfr_pow_sj (C's Annex F, F.10.4.6:
    pown(x, 0) = 1 even for a NaN), any NaN for a NaN.
-   With -DMATHRI_TEST_IN (an interval version, mathri_f64_in FN(double, long long)): lo = RD(x^n)
+   With -DMATHRI_TEST_IN (an interval version, mathri_f64_in FN(double, int64_t)): lo = RD(x^n)
    and hi = RU(x^n) bit for bit (Mathri.Pow.PownSpec64In), the special values at both ends. A run
    that fails (only possible for |n| > 2^53) reports its arguments and exits.
    With -DMATHRI_TEST_DIR (P < 0, a function correctly rounded in every mode, Mathri.Dir64N; build
@@ -32,9 +32,9 @@
 
 #ifdef MATHRI_TEST_IN
 typedef struct mathri_f64_in { double lo, hi; } mathri_f64_in;
-mathri_f64_in FN(double, long long);
+mathri_f64_in FN(double, int64_t);
 #else
-double FN(double, long long);
+double FN(double, int64_t);
 #endif
 
 static uint64_t b64(double f) { uint64_t u; memcpy(&u, &f, 8); return u; }
@@ -52,7 +52,7 @@ static double unif(void) { return (double)(rnd64() >> 11) * 0x1p-53; }
 static mpfr_t mx, mh, mt, mu, mw, md;
 static long nbad, ntest;
 
-static __attribute__((unused)) void bad(double x, long long n, double got, const char *why) {
+static __attribute__((unused)) void bad(double x, int64_t n, double got, const char *why) {
   if (nbad++ < 20) printf("BAD %s: x=%a n=%lld got=%a\n", why, x, n, got);
 }
 
@@ -60,7 +60,7 @@ static __attribute__((unused)) void bad(double x, long long n, double got, const
 static long nexact;
 
 /* both ends against RD and RU of x^n at 256 bits */
-static void check(double x, long long n) {
+static void check(double x, int64_t n) {
   mathri_f64_in got = FN(x, n);
   ntest++;
   mpfr_set_d(mx, x, MPFR_RNDN);
@@ -78,7 +78,7 @@ static void check(double x, long long n) {
       printf("BAD encl: x=%a n=%lld got=[%a, %a] want=[%a, %a]\n", x, n, got.lo, got.hi, lo, hi);
 }
 #else
-static void check(double x, long long n) {
+static void check(double x, int64_t n) {
 #ifdef MATHRI_TEST_DIR
   /* the directed modes first: the specials (as in RN) and the roundings of x^n */
   {
@@ -150,14 +150,14 @@ static double rfin(void) {
 }
 
 /* n aimed at x^n = 2^t for t in [-1080, 1030], with a |n| at least 2^53 + 1 where it is smaller. */
-static long long aim(double L, int big) {
+static int64_t aim(double L, int big) {
   double t = -1080 + 2110 * unif();
   double r = t / L;
   if (fabs(r) > 0x1p62) r = r < 0 ? -0x1p62 : 0x1p62;
-  long long n = llround(r);
+  int64_t n = llround(r);
   if (big && llabs(n) <= 0x20000000000000ll)
-    n = n < 0 ? -0x20000000000001ll - (long long)(rnd64() % 100000)
-              : 0x20000000000001ll + (long long)(rnd64() % 100000);
+    n = n < 0 ? -0x20000000000001ll - (int64_t)(rnd64() % 100000)
+              : 0x20000000000001ll + (int64_t)(rnd64() % 100000);
   return n;
 }
 
@@ -169,14 +169,14 @@ int main(int argc, char **argv) {
   for (long i = 0; i < N; i++) {
     uint64_t r = rnd64();
     double x = f64(rnd64());
-    check(x, (long long)(r % 2001) - 1000);
-    check(x, (long long)(int32_t)(uint32_t)r);
-    check(x, (long long)rnd64());
+    check(x, (int64_t)(r % 2001) - 1000);
+    check(x, (int64_t)(int32_t)(uint32_t)r);
+    check(x, (int64_t)rnd64());
   }
   /* n aimed at x^n = 2^t */
   for (long i = 0; i < N; i++) {
     double x = rfin();
-    long long n = aim(log2(fabs(x)), 0);
+    int64_t n = aim(log2(fabs(x)), 0);
     check(x, n);
     check(x, n + 1);
     check(x, n - 1);
@@ -186,7 +186,7 @@ int main(int argc, char **argv) {
     int k = (int)(rnd64() % 64) - 32;
     double x = f64(b64(1.0) + k);
     if (rnd64() & 1) x = -x;
-    long long n = (long long)(rnd64() >> (rnd64() % 64));
+    int64_t n = (int64_t)(rnd64() >> (rnd64() % 64));
     if (rnd64() & 1) n = -n;
     check(x, n);
   }
@@ -194,7 +194,7 @@ int main(int argc, char **argv) {
   for (long i = 0; i < N; i++) {
     int64_t k = 1 + (int64_t)(rnd64() % (1 << (rnd64() % 21)));
     double x = (rnd64() & 1) ? 1.0 + (double)k * 0x1p-52 : 1.0 - (double)k * 0x1p-53;
-    long long n = aim(log2(x), 1);
+    int64_t n = aim(log2(x), 1);
     if (rnd64() & 1) x = -x;
     check(x, n);
     check(x, n + 1);
@@ -202,7 +202,7 @@ int main(int argc, char **argv) {
   /* n near +-2^53, where the core changes */
   for (long i = 0; i < N; i++) {
     double x = rfin();
-    long long n = 0x20000000000000ll + (long long)(rnd64() % 9) - 4;
+    int64_t n = 0x20000000000000ll + (int64_t)(rnd64() % 9) - 4;
     if (rnd64() & 1) n = -n;
     check(x, n);
     check(1.0 + (double)(int64_t)(rnd64() % 64 + 1) * 0x1p-52, n);
@@ -210,13 +210,13 @@ int main(int argc, char **argv) {
   /* small integers and powers of two to integer powers */
   for (long i = 0; i < N; i++) {
     int m = (int)(rnd64() % 40) - 20;
-    check((double)m, (long long)(rnd64() % 64) - 32);
-    check(ldexp(1.0, (int)(rnd64() % 2098) - 1074), (long long)(rnd64() % 9) - 4);
+    check((double)m, (int64_t)(rnd64() % 64) - 32);
+    check(ldexp(1.0, (int)(rnd64() % 2098) - 1074), (int64_t)(rnd64() % 9) - 4);
   }
   /* subnormal x */
   for (long i = 0; i < N; i++) {
     double x = f64(rnd64() & 0x800fffffffffffffu);
-    check(x, (long long)(rnd64() % 21) - 10);
+    check(x, (int64_t)(rnd64() % 21) - 10);
   }
   /* special words and integers */
   static const uint64_t sw[] = {0, 0x8000000000000000u, 0x7ff0000000000000u, 0xfff0000000000000u,
@@ -225,7 +225,7 @@ int main(int argc, char **argv) {
                                 0xffefffffffffffffu, 0x0010000000000000u, 0x4000000000000000u,
                                 0xc000000000000000u, 0x3fe0000000000000u, 0xbfe0000000000000u,
                                 0x3ff0000000000001u, 0xbfefffffffffffffu};
-  static const long long sn[] = {0, 1, -1, 2, -2, 3, -3, 1023, 1024, -1074, -1075,
+  static const int64_t sn[] = {0, 1, -1, 2, -2, 3, -3, 1023, 1024, -1074, -1075,
                                  0x20000000000000, 0x20000000000001, -0x20000000000001,
                                  0x7fffffffffffffff, -0x7fffffffffffffff - 1};
   for (unsigned i = 0; i < sizeof sw / sizeof *sw; i++)

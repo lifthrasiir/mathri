@@ -456,8 +456,8 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED double mathri_pown_cr_nofma_slo
    Without hardware FMA: an FMA-free program, Lean: Mathri.Pow.F64.CR.Inst.pown_crNoFma (axiom: Mathri.TMD.pow_tmd)
    In the directed rounding modes: the end of mathri_pown_in the mode selects, Lean: Mathri.Dir64N.isRound (pown in Mathri.Registry.dirs64N) */
 #if MATHRI_FMA
-MATHRI_RM_DIRNI2(static MATHRI_NOINLINE MATHRI_UNUSED, double, long long, mathri_impl_pown_cr__n, mathri_pown_in, mathri_f64_in, (n & 1) == 0 ? mathri_pown_in(mathri_fabs(x), n / 2).lo >= 0x1p512 : n > -0x20000000000000 && n < 0x20000000000000 ? mathri_pow_in(mathri_fabs(x), (double)n * 0.5).lo >= 0x1p512 : /* an odd |n| > 2^53: overflow but at the only two x^n in (DBL_MAX, 2^1024) (MathriEmit.dirOverflow, tests/pown_window.c) */ !((mathri_fabs(x) == 0x1.fffffffffffffp-1 && n == -6393154322601327475LL) || (mathri_fabs(x) == 0x1.ffffffffffffbp-1 && n == -1278630864520265211LL)))
-static MATHRI_NOINLINE MATHRI_UNUSED double mathri_impl_pown_cr__n(const char *mathri_fn, double x, long long n) {
+MATHRI_RM_DIRNI2(static MATHRI_NOINLINE MATHRI_UNUSED, double, int64_t, mathri_impl_pown_cr__n, mathri_pown_in, mathri_f64_in, (n & 1) == 0 ? mathri_pown_in(mathri_fabs(x), n / 2).lo >= 0x1p512 : n > -0x20000000000000 && n < 0x20000000000000 ? mathri_pow_in(mathri_fabs(x), (double)n * 0.5).lo >= 0x1p512 : /* an odd |n| > 2^53: overflow but at the only two x^n in (DBL_MAX, 2^1024) (MathriEmit.dirOverflow, tests/pown_window.c) */ !((mathri_fabs(x) == 0x1.fffffffffffffp-1 && n == -6393154322601327475LL) || (mathri_fabs(x) == 0x1.ffffffffffffbp-1 && n == -1278630864520265211LL)))
+static MATHRI_NOINLINE MATHRI_UNUSED double mathri_impl_pown_cr__n(const char *mathri_fn, double x, int64_t n) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_pown_cr__n, mathri_fn, x, n);
   static const double k_f64_tab[18] MATHRI_POOL_ALIGN(18 * sizeof(double)) = {0x1.c71c71c71c71cp-4, 0x1.2492492492492p-3, -0x1.5555555555555p-3, 0x1.999999999999ap-3, 0x1.5555555555555p-2, 0x1.62e42fefa39efp-1, 0x1.abc9e3b39803fp-56, 0x1.71547652b82fep0, 0x1.777d0ffda0d24p-56, 0x1p10, 0x1.ebfbdff82c58fp-2, 0x1.5d87fe78a6731p-10, 0x1.3b2ab6fba4e77p-7, 0x1.c6b08d704a0cp-5, 0x1.ebfbdff82c58fp-3, 0x1.2p-65, 0x1.ap-62, 0x1.8p44};
@@ -545,12 +545,12 @@ static MATHRI_NOINLINE MATHRI_UNUSED double mathri_impl_pown_cr__n(const char *m
     return v48;
   }
 }
-MATHRI_IMPL double mathri_impl_pown_cr(double x, long long n) {
+MATHRI_IMPL double mathri_impl_pown_cr(double x, int64_t n) {
   return mathri_impl_pown_cr__n("mathri_impl_pown_cr", x, n);
 }
 #else
-MATHRI_RM_DIRNI2(static MATHRI_NOINLINE MATHRI_UNUSED, double, long long, mathri_impl_pown_cr__n, mathri_pown_in, mathri_f64_in, (n & 1) == 0 ? mathri_pown_in(mathri_fabs(x), n / 2).lo >= 0x1p512 : n > -0x20000000000000 && n < 0x20000000000000 ? mathri_pow_in(mathri_fabs(x), (double)n * 0.5).lo >= 0x1p512 : /* an odd |n| > 2^53: overflow but at the only two x^n in (DBL_MAX, 2^1024) (MathriEmit.dirOverflow, tests/pown_window.c) */ !((mathri_fabs(x) == 0x1.fffffffffffffp-1 && n == -6393154322601327475LL) || (mathri_fabs(x) == 0x1.ffffffffffffbp-1 && n == -1278630864520265211LL)))
-static MATHRI_NOINLINE MATHRI_UNUSED double mathri_impl_pown_cr__n(const char *mathri_fn, double x, long long n) {
+MATHRI_RM_DIRNI2(static MATHRI_NOINLINE MATHRI_UNUSED, double, int64_t, mathri_impl_pown_cr__n, mathri_pown_in, mathri_f64_in, (n & 1) == 0 ? mathri_pown_in(mathri_fabs(x), n / 2).lo >= 0x1p512 : n > -0x20000000000000 && n < 0x20000000000000 ? mathri_pow_in(mathri_fabs(x), (double)n * 0.5).lo >= 0x1p512 : /* an odd |n| > 2^53: overflow but at the only two x^n in (DBL_MAX, 2^1024) (MathriEmit.dirOverflow, tests/pown_window.c) */ !((mathri_fabs(x) == 0x1.fffffffffffffp-1 && n == -6393154322601327475LL) || (mathri_fabs(x) == 0x1.ffffffffffffbp-1 && n == -1278630864520265211LL)))
+static MATHRI_NOINLINE MATHRI_UNUSED double mathri_impl_pown_cr__n(const char *mathri_fn, double x, int64_t n) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_pown_cr__n, mathri_fn, x, n);
   static const double k_f64_tab[19] MATHRI_POOL_ALIGN(19 * sizeof(double)) = {0x1.777d0ffda0d24p-56, -0x1.777d0ffda0d24p-57, -0x1.71547652b82fep-1, 0x1.ec709dc3a03fdp-2, -0x1.71547652b82fep-2, 0x1.2776c50ef9bfep-2, -0x1.ec709dc3a03fdp-3, 0x1.a61762a7aded9p-3, -0x1.71547652b82fep-3, 0x1.484b13d7c02a9p-3, 0x1.71547652b82fep0, 0x1.62e42fefa39efp-1, 0x1.ebfbdff82c58fp-3, 0x1.c6b08d704a0cp-5, 0x1.3b2ab6fba4e77p-7, 0x1.8p40, 0x1p-63, 0x1p-62, 0x1p10};
@@ -659,7 +659,7 @@ static MATHRI_NOINLINE MATHRI_UNUSED double mathri_impl_pown_cr__n(const char *m
     return v68;
   }
 }
-MATHRI_IMPL double mathri_impl_pown_cr(double x, long long n) {
+MATHRI_IMPL double mathri_impl_pown_cr(double x, int64_t n) {
   return mathri_impl_pown_cr__n("mathri_impl_pown_cr", x, n);
 }
 #endif

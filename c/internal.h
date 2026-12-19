@@ -3135,7 +3135,7 @@ MATHRI_HIDDEN extern const uint64_t mathri_tab_f2a62e6d[128];
 #else
 #define MATHRI_THUNK32_n_x16(f, a, t)
 #endif
-#define MATHRI_THUNK32_n(f, a, t) float mathri_##f##_##a(float x, long long n) { return mathri_impl_##t(x, n); } \
+#define MATHRI_THUNK32_n(f, a, t) float mathri_##f##_##a(float x, int64_t n) { return mathri_impl_##t(x, n); } \
   mathri_f32x4 mathri_##f##_##a##_x4(mathri_f32x4 x, mathri_i64x4 n) { return mathri_impl_##t##_x4(x, n); } \
   MATHRI_THUNK32_n_x8(f, a, t) \
   MATHRI_THUNK32_n_x16(f, a, t)
@@ -3149,12 +3149,12 @@ MATHRI_HIDDEN extern const uint64_t mathri_tab_f2a62e6d[128];
 #else
 #define MATHRI_THUNKN32_n_x16(f, a, t)
 #endif
-#define MATHRI_THUNKN32_n(f, a, t) float mathri_##f##_##a(float x, long long n) { return mathri_impl_##t##__n("mathri_" #f "_" #a, x, n); } \
+#define MATHRI_THUNKN32_n(f, a, t) float mathri_##f##_##a(float x, int64_t n) { return mathri_impl_##t##__n("mathri_" #f "_" #a, x, n); } \
   mathri_f32x4 mathri_##f##_##a##_x4(mathri_f32x4 x, mathri_i64x4 n) { return mathri_impl_##t##_x4__n("mathri_" #f "_" #a "_x4", x, n); } \
   MATHRI_THUNKN32_n_x8(f, a, t) \
   MATHRI_THUNKN32_n_x16(f, a, t)
-#define MATHRI_THUNKS32_n(f, a, t) float mathri_##f##_##a(float x, long long n) { return mathri_impl_##t(x, n); }
-#define MATHRI_THUNKNS32_n(f, a, t) float mathri_##f##_##a(float x, long long n) { return mathri_impl_##t##__n("mathri_" #f "_" #a, x, n); }
+#define MATHRI_THUNKS32_n(f, a, t) float mathri_##f##_##a(float x, int64_t n) { return mathri_impl_##t(x, n); }
+#define MATHRI_THUNKNS32_n(f, a, t) float mathri_##f##_##a(float x, int64_t n) { return mathri_impl_##t##__n("mathri_" #f "_" #a, x, n); }
 #ifdef MATHRI_VEC256
 #define MATHRI_THUNKV32_n_x8(f, a, t) mathri_f32x8 mathri_##f##_##a##_x8(mathri_f32x8 x, mathri_i64x8 n) { return mathri_impl_##t##_x8(x, n); }
 #else
@@ -3338,7 +3338,7 @@ MATHRI_HIDDEN extern const uint64_t mathri_tab_f2a62e6d[128];
 #else
 #define MATHRI_THUNK64_n_x8(f, a, t)
 #endif
-#define MATHRI_THUNK64_n(f, a, t) double mathri_##f##_##a(double x, long long n) { return mathri_impl_##t(x, n); } \
+#define MATHRI_THUNK64_n(f, a, t) double mathri_##f##_##a(double x, int64_t n) { return mathri_impl_##t(x, n); } \
   mathri_f64x2 mathri_##f##_##a##_x2(mathri_f64x2 x, mathri_i64x2 n) { return mathri_impl_##t##_x2(x, n); } \
   MATHRI_THUNK64_n_x4(f, a, t) \
   MATHRI_THUNK64_n_x8(f, a, t)
@@ -3352,12 +3352,12 @@ MATHRI_HIDDEN extern const uint64_t mathri_tab_f2a62e6d[128];
 #else
 #define MATHRI_THUNKN64_n_x8(f, a, t)
 #endif
-#define MATHRI_THUNKN64_n(f, a, t) double mathri_##f##_##a(double x, long long n) { return mathri_impl_##t##__n("mathri_" #f "_" #a, x, n); } \
+#define MATHRI_THUNKN64_n(f, a, t) double mathri_##f##_##a(double x, int64_t n) { return mathri_impl_##t##__n("mathri_" #f "_" #a, x, n); } \
   mathri_f64x2 mathri_##f##_##a##_x2(mathri_f64x2 x, mathri_i64x2 n) { return mathri_impl_##t##_x2__n("mathri_" #f "_" #a "_x2", x, n); } \
   MATHRI_THUNKN64_n_x4(f, a, t) \
   MATHRI_THUNKN64_n_x8(f, a, t)
-#define MATHRI_THUNKS64_n(f, a, t) double mathri_##f##_##a(double x, long long n) { return mathri_impl_##t(x, n); }
-#define MATHRI_THUNKNS64_n(f, a, t) double mathri_##f##_##a(double x, long long n) { return mathri_impl_##t##__n("mathri_" #f "_" #a, x, n); }
+#define MATHRI_THUNKS64_n(f, a, t) double mathri_##f##_##a(double x, int64_t n) { return mathri_impl_##t(x, n); }
+#define MATHRI_THUNKNS64_n(f, a, t) double mathri_##f##_##a(double x, int64_t n) { return mathri_impl_##t##__n("mathri_" #f "_" #a, x, n); }
 #ifdef MATHRI_VEC256
 #define MATHRI_THUNKV64_n_x4(f, a, t) mathri_f64x4 mathri_##f##_##a##_x4(mathri_f64x4 x, mathri_i64x4 n) { return mathri_impl_##t##_x4(x, n); }
 #else

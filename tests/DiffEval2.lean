@@ -8,7 +8,7 @@ Usage: .lake/build/bin/diff-eval2 COUNT [nofma | all] [NAME...]
 With `nofma`, the programs as a target without FMA has them (`Mathri.Registry.progs32x2`,
 `progs64x2`); with names, only those programs. Each line names the program by its C name (`Mathri.Emit.implName`).
 The interval versions (`Mathri.Registry.inFams`) come after the binary32 programs, their lines ending
-with `lo` and `hi`. The programs of a float or double and a `long long` (`pown`,
+with `lo` and `hi`. The programs of a float or double and an `int64_t` (`pown`,
 `Mathri.Registry.progs32n`, `progs64n`) come last, on the pairs of `sampleN`.
 -/
 import Mathri.Registry

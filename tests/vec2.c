@@ -2,7 +2,7 @@
  * (any NaN matching any NaN), on pairs of words: every pair of special words, random pairs, pairs of
  * close exponents and pairs of small words. Build with -DFN=name -DLANES=L (-DMATHRI_TEST_F64 for
  * binary64, -DMATHRI_TEST_IN for an interval version, both ends compared; -DMATHRI_TEST_INT for a
- * float or double and a long long, whose integers are special, random or small). Usage: vec2 [N] */
+ * float or double and an int64_t, whose integers are special, random or small). Usage: vec2 [N] */
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -36,8 +36,8 @@ static const W special[] = {0, 0x80000000u, 1, 0x007fffffu, 0x00800000u, 0x3f800
 #endif
 #define NSP (sizeof special / sizeof *special)
 #ifdef MATHRI_TEST_INT
-/* the second argument: a long long, IVT the vector of LANES of them; B its word */
-typedef long long T2;
+/* the second argument: an int64_t, IVT the vector of LANES of them; B its word */
+typedef int64_t T2;
 typedef uint64_t B;
 typedef CAT3(mathri_i64x, LANES, ) IVT;
 static const B special2[] = {0, 1, (B)-1, 2, (B)-2, 3, (B)-3, 0x1000001, 0x20000000000001u,

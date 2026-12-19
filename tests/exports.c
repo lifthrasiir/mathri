@@ -1,6 +1,6 @@
 /* The public names against the programs they run (mathri_exports, mathri_impls): every name and
  * SPMD version gives the bits of its program on special and random words (pairs of them for the
- * functions of two arguments, and of a float or double and a long long). Also: every program a
+ * functions of two arguments, and of a float or double and an int64_t). Also: every program a
  * name runs is enumerated, and every program that is not a work version is run by some name, in
  * scalar code or in an SPMD version.
  * Build with -DMATHRI_IMPLS=1. Usage: exports [WORDS] */
@@ -68,8 +68,8 @@ static uint64_t w64(long k) { return k < 10 ? special64[k] : rnd(); }
     }                                                                                        \
   } while (0)
 
-/* A float or double and a long long (pown): the exponents are small and special integers, then
-   random words. I is long long or the vector of L int64_t. */
+/* A float or double and an int64_t (pown): the exponents are small and special integers, then
+   random words. I is int64_t or the vector of L int64_t. */
 static const int64_t specialn[] = {0, 1, -1, 2, -2, 3, -3, 1LL << 53, INT64_MAX, INT64_MIN};
 static int64_t wn(long k) { return k < 10 ? specialn[k] : (int64_t)rnd(); }
 #define RUNN(T, I, W, L, wf) RUNNR(T, T, I, W, L, wf)
@@ -102,7 +102,7 @@ static int checkn(const mathri_export *e, const mathri_impl *p, long n) {
   if (p->acc == -2) {
     if (p->bits == 64) {
       switch (e->lanes) {
-      case 1: RUNNR(double, mathri_f64_in, long long, uint64_t, 1, w64); break;
+      case 1: RUNNR(double, mathri_f64_in, int64_t, uint64_t, 1, w64); break;
       case 2: RUNNR(mathri_f64x2, mathri_f64x2_in, mathri_i64x2, uint64_t, 2, w64); break;
 #ifdef MATHRI_VEC256
       case 4: RUNNR(mathri_f64x4, mathri_f64x4_in, mathri_i64x4, uint64_t, 4, w64); break;
@@ -115,7 +115,7 @@ static int checkn(const mathri_export *e, const mathri_impl *p, long n) {
       return 0;
     }
     switch (e->lanes) {
-    case 1: RUNNR(float, mathri_f32_in, long long, uint32_t, 1, w32); break;
+    case 1: RUNNR(float, mathri_f32_in, int64_t, uint32_t, 1, w32); break;
     case 4: RUNNR(mathri_f32x4, mathri_f32x4_in, mathri_i64x4, uint32_t, 4, w32); break;
 #ifdef MATHRI_VEC256
     case 8: RUNNR(mathri_f32x8, mathri_f32x8_in, mathri_i64x8, uint32_t, 8, w32); break;
@@ -129,7 +129,7 @@ static int checkn(const mathri_export *e, const mathri_impl *p, long n) {
   }
   if (p->bits == 32) {
     switch (e->lanes) {
-    case 1: RUNN(float, long long, uint32_t, 1, w32); break;
+    case 1: RUNN(float, int64_t, uint32_t, 1, w32); break;
     case 4: RUNN(mathri_f32x4, mathri_i64x4, uint32_t, 4, w32); break;
 #ifdef MATHRI_VEC256
     case 8: RUNN(mathri_f32x8, mathri_i64x8, uint32_t, 8, w32); break;
@@ -141,7 +141,7 @@ static int checkn(const mathri_export *e, const mathri_impl *p, long n) {
     }
   } else {
     switch (e->lanes) {
-    case 1: RUNN(double, long long, uint64_t, 1, w64); break;
+    case 1: RUNN(double, int64_t, uint64_t, 1, w64); break;
     case 2: RUNN(mathri_f64x2, mathri_i64x2, uint64_t, 2, w64); break;
 #ifdef MATHRI_VEC256
     case 4: RUNN(mathri_f64x4, mathri_i64x4, uint64_t, 4, w64); break;

@@ -503,7 +503,7 @@ def Fn2D.fails (f : Fn2D) (x y : Binary64) : Bool :=
   f.body.failsP (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons x .nil))
 
 /-- A function of a binary32 and a 64-bit integer returning binary32: the shape of a `pownf`. The
-body sees the integer's word as `v# 0` and `x` as `v# 1`; C passes it as a `long long`. -/
+body sees the integer's word as `v# 0` and `x` as `v# 1`; C passes it as an `int64_t`. -/
 structure Fn2N where
   /-- C identifier of the function. -/
   name : String

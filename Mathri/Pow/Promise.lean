@@ -106,7 +106,7 @@ def pownf : Family IR.Fn2N where
   progs := .f32n
   promise := pownfPromise
   weaken := pownfPromise_weaken
-  doc := "for finite binary32 x != 0 and any long long n, mathri_pownf_pN(x, n) is within 2^N ulp
+  doc := "for finite binary32 x != 0 and any int64_t n, mathri_pownf_pN(x, n) is within 2^N ulp
    of x^n, or +-inf where a value within 2^N ulp of x^n is beyond the largest finite binary32, and
    mathri_pownf_cr(x, n) is x^n correctly rounded to nearest-even (+-inf from the overflow
    threshold up); n = 0, zeros, infinities and NaN follow ISO C Annex F (F.10.4.6)."
@@ -172,7 +172,7 @@ def pownfIn : InFamily IR.Fn2NI where
   name := "pownf"
   progs := .f32n
   promise f := PownSpec32In f.run
-  doc := "for finite binary32 x != 0 and any long long n, mathri_pownf_in(x, n) is a strict
+  doc := "for finite binary32 x != 0 and any int64_t n, mathri_pownf_in(x, n) is a strict
    enclosure [lo, hi] of x^n, as mathri_powf_in's; n = 0, zeros, infinities and NaN give the value
    of ISO C Annex F (F.10.4.6) at both ends."
 
@@ -209,7 +209,7 @@ def pownIn : InFamily IR.Fn2NDI where
   name := "pown"
   progs := .f64n
   promise f := PownSpec64In f.run f.fails
-  doc := "for finite binary64 x != 0 and any long long n, mathri_pown_in(x, n) is a strict
+  doc := "for finite binary64 x != 0 and any int64_t n, mathri_pown_in(x, n) is a strict
    enclosure [lo, hi] of x^n, as mathri_pow_in's, unless the run fails, which it does not for
    |n| <= 2^53; n = 0, zeros, infinities and NaN give the value of ISO C Annex F (F.10.4.6) at
    both ends."
@@ -291,7 +291,7 @@ def pown : Family IR.Fn2ND where
   progs := .f64n
   promise := pownPromise
   weaken := pownPromise_weaken
-  doc := "for finite binary64 x != 0 and any long long n, mathri_pown_pN(x, n) is within 2^N ulp
+  doc := "for finite binary64 x != 0 and any int64_t n, mathri_pown_pN(x, n) is within 2^N ulp
    of x^n, or +-inf where a value within 2^N ulp of x^n is beyond the largest finite binary64, and
    mathri_pown_cr(x, n) is x^n correctly rounded to nearest-even (+-inf from the overflow
    threshold up); n = 0, zeros, infinities and NaN follow ISO C Annex F (F.10.4.6). For

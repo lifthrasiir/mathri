@@ -2,7 +2,7 @@
 The promises of `pow`, `pown` and `powr` (ISO C23 7.12.7.5–7.12.7.7), in binary32 and binary64.
 
 On finite inputs the exact result is a real power: `pow(x, y) = x^y` for `x > 0`, or for `x < 0`
-and an integer `y`, `pown(x, n) = x^n` for `x ≠ 0` and any integer `n` (C's `long long`, the
+and an integer `y`, `pown(x, n) = x^n` for `x ≠ 0` and any integer `n` (C's `int64_t`, the
 two's-complement word of 64 bits), `powr(x, y) = x^y = e^(y·log x)` for `x > 0`. Mathlib's
 `Real.rpow` agrees with all three: for `x < 0` it is `e^(y·log|x|)·cos(πy)`, which is `x^y` at an
 integer `y` (`powR_neg_int`).

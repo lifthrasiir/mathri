@@ -71,13 +71,13 @@ static void pcyc(double c){ if(c<0) printf(" %8s","-"); else printf(" %8.2f",c);
 #define NA N
 #define PL MATHRI_BENCH_PASSES
 #endif
-static float fi[NA], fj[NA], fo[NA], fp[NA]; static double di[NA], dj[NA], dO[NA], dp[NA]; static long long nj[NA];
+static float fi[NA], fj[NA], fo[NA], fp[NA]; static double di[NA], dj[NA], dO[NA], dp[NA]; static int64_t nj[NA];
 static void shuffle(void){
 #if MATHRI_BENCH_SHUFFLE
   static unsigned long long s=0x9e3779b97f4a7c15ull;
   for(int i=NA-1;i>0;i--){ s^=s<<13; s^=s>>7; s^=s<<17; int j=(int)(s%(unsigned long long)(i+1));
     float f=fi[i]; fi[i]=fi[j]; fi[j]=f; f=fj[i]; fj[i]=fj[j]; fj[j]=f;
-    double d=di[i]; di[i]=di[j]; di[j]=d; d=dj[i]; dj[i]=dj[j]; dj[j]=d; long long n=nj[i]; nj[i]=nj[j]; nj[j]=n; }
+    double d=di[i]; di[i]=di[j]; di[j]=d; d=dj[i]; dj[i]=dj[j]; dj[j]=d; int64_t n=nj[i]; nj[i]=nj[j]; nj[j]=n; }
 #endif
 }
 volatile double sink;
@@ -147,26 +147,26 @@ static void impls(int c){
     char label[64]; snprintf(label,sizeof label,p->lanes==1?"%s":"%s_x%d",p->name,p->lanes);
     if(p->args==3 && p->acc==-2){ /* the interval versions of pown */
       if(p->bits==32) switch(p->lanes){
-        case 1: { mathri_f32_in (*f)(float,long long)=(mathri_f32_in (*)(float,long long))p->fn; S32N3I(f,label); break; }
+        case 1: { mathri_f32_in (*f)(float,int64_t)=(mathri_f32_in (*)(float,int64_t))p->fn; S32N3I(f,label); break; }
         case 4: { mathri_f32x4_in (*f)(mathri_f32x4,mathri_i64x4)=(mathri_f32x4_in (*)(mathri_f32x4,mathri_i64x4))p->fn; V32N3I(f,mathri_f32x4,mathri_i64x4,4,label); break; }
         case 8: { mathri_f32x8_in (*f)(mathri_f32x8,mathri_i64x8)=(mathri_f32x8_in (*)(mathri_f32x8,mathri_i64x8))p->fn; V32N3I(f,mathri_f32x8,mathri_i64x8,8,label); break; }
         case 16: { mathri_f32x16_in (*f)(mathri_f32x16,mathri_i64x16)=(mathri_f32x16_in (*)(mathri_f32x16,mathri_i64x16))p->fn; V32N3I(f,mathri_f32x16,mathri_i64x16,16,label); break; }
       } else switch(p->lanes){
-        case 1: { mathri_f64_in (*f)(double,long long)=(mathri_f64_in (*)(double,long long))p->fn; S64N3I(f,label); break; }
+        case 1: { mathri_f64_in (*f)(double,int64_t)=(mathri_f64_in (*)(double,int64_t))p->fn; S64N3I(f,label); break; }
         case 2: { mathri_f64x2_in (*f)(mathri_f64x2,mathri_i64x2)=(mathri_f64x2_in (*)(mathri_f64x2,mathri_i64x2))p->fn; V64N3I(f,mathri_f64x2,mathri_i64x2,2,label); break; }
         case 4: { mathri_f64x4_in (*f)(mathri_f64x4,mathri_i64x4)=(mathri_f64x4_in (*)(mathri_f64x4,mathri_i64x4))p->fn; V64N3I(f,mathri_f64x4,mathri_i64x4,4,label); break; }
         case 8: { mathri_f64x8_in (*f)(mathri_f64x8,mathri_i64x8)=(mathri_f64x8_in (*)(mathri_f64x8,mathri_i64x8))p->fn; V64N3I(f,mathri_f64x8,mathri_i64x8,8,label); break; }
       }
       continue;
     }
-    if(p->args==3){ /* a float or double and a long long (pown) */
+    if(p->args==3){ /* a float or double and an int64_t (pown) */
       if(p->bits==32) switch(p->lanes){
-        case 1: { float (*f)(float,long long)=(float (*)(float,long long))p->fn; S32N3(f,label); break; }
+        case 1: { float (*f)(float,int64_t)=(float (*)(float,int64_t))p->fn; S32N3(f,label); break; }
         case 4: { mathri_f32x4 (*f)(mathri_f32x4,mathri_i64x4)=(mathri_f32x4 (*)(mathri_f32x4,mathri_i64x4))p->fn; V32N3(f,mathri_f32x4,mathri_i64x4,4,label); break; }
         case 8: { mathri_f32x8 (*f)(mathri_f32x8,mathri_i64x8)=(mathri_f32x8 (*)(mathri_f32x8,mathri_i64x8))p->fn; V32N3(f,mathri_f32x8,mathri_i64x8,8,label); break; }
         case 16: { mathri_f32x16 (*f)(mathri_f32x16,mathri_i64x16)=(mathri_f32x16 (*)(mathri_f32x16,mathri_i64x16))p->fn; V32N3(f,mathri_f32x16,mathri_i64x16,16,label); break; }
       } else switch(p->lanes){
-        case 1: { double (*f)(double,long long)=(double (*)(double,long long))p->fn; S64N3(f,label); break; }
+        case 1: { double (*f)(double,int64_t)=(double (*)(double,int64_t))p->fn; S64N3(f,label); break; }
         case 2: { mathri_f64x2 (*f)(mathri_f64x2,mathri_i64x2)=(mathri_f64x2 (*)(mathri_f64x2,mathri_i64x2))p->fn; V64N3(f,mathri_f64x2,mathri_i64x2,2,label); break; }
         case 4: { mathri_f64x4 (*f)(mathri_f64x4,mathri_i64x4)=(mathri_f64x4 (*)(mathri_f64x4,mathri_i64x4))p->fn; V64N3(f,mathri_f64x4,mathri_i64x4,4,label); break; }
         case 8: { mathri_f64x8 (*f)(mathri_f64x8,mathri_i64x8)=(mathri_f64x8 (*)(mathri_f64x8,mathri_i64x8))p->fn; V64N3(f,mathri_f64x8,mathri_i64x8,8,label); break; }

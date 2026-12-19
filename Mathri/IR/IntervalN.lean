@@ -1,7 +1,7 @@
 /-
 The interval functions of a floating-point argument and a 64-bit integer, `(x, n) ↦ (lo, hi)`: the
 shape of `pownf_in` and `pown_in`. As for `Mathri.IR.Fn2N`, the body sees the integer's word as
-`v# 0` and `x` as `v# 1`; C passes it as a `long long`.
+`v# 0` and `x` as `v# 1`; C passes it as an `int64_t`.
 -/
 module
 

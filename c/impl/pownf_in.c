@@ -85,8 +85,8 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED struct mathri_pownf_in_slow_r m
 
 /* mathri_impl_pownf_in: mathri_pownf_in, an enclosure.
    Lean: Mathri.Pow.F32.IN.Inst.pownf_in (axiom: Mathri.TMD.powf_in_tmd, Mathri.TMD.pownf_in_tmd) */
-MATHRI_RM_RETRYRI2(MATHRI_IMPL, mathri_f32_in, float, long long, mathri_impl_pownf_in)
-MATHRI_IMPL mathri_f32_in mathri_impl_pownf_in(float x, long long n) {
+MATHRI_RM_RETRYRI2(MATHRI_IMPL, mathri_f32_in, float, int64_t, mathri_impl_pownf_in)
+MATHRI_IMPL mathri_f32_in mathri_impl_pownf_in(float x, int64_t n) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_pownf_in, x, n);
   const uint64_t n_u = (uint64_t)n;
@@ -294,7 +294,7 @@ MATHRI_IMPL mathri_f32x16_in mathri_impl_pownf_in_x16(mathri_f32x16 x, mathri_i6
 #endif
 
 /* The public names that run it. */
-mathri_f32_in mathri_pownf_in(float x, long long n) { return mathri_impl_pownf_in(x, n); }
+mathri_f32_in mathri_pownf_in(float x, int64_t n) { return mathri_impl_pownf_in(x, n); }
 mathri_f32x4_in mathri_pownf_in_x4(mathri_f32x4 x, mathri_i64x4 n) { return mathri_impl_pownf_in_x4(x, n); }
 #ifdef MATHRI_VEC256
 mathri_f32x8_in mathri_pownf_in_x8(mathri_f32x8 x, mathri_i64x8 n) { return mathri_impl_pownf_in_x8(x, n); }

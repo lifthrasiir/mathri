@@ -52,7 +52,7 @@ typedef float T;
 #define GET(m, r) mpfr_get_flt(m, r)
 #endif
 
-T FN(T, long long);
+T FN(T, int64_t);
 
 static const int modes[4] = {FE_TONEAREST, FE_DOWNWARD, FE_UPWARD, FE_TOWARDZERO};
 static const mpfr_rnd_t rnds[4] = {MPFR_RNDN, MPFR_RNDD, MPFR_RNDU, MPFR_RNDZ};
@@ -60,7 +60,7 @@ static const char *mode_name[4] = {"RN", "RD", "RU", "RZ"};
 static mpfr_exp_t emin0, emax0;
 static long ncase, nwindow, nbad;
 
-static void one(T x, long long n) {
+static void one(T x, int64_t n) {
   mpfr_t a, v, u;
   mpfr_inits2(PREC, a, v, u, (mpfr_ptr)0);
   SET(a, x);
@@ -121,14 +121,14 @@ int main(void) {
       SET(L, x);
       mpfr_log2(L, L, MPFR_RNDN);
       mpfr_ui_div(q, EMAX, L, MPFR_RNDN); /* the n where |x|^n = 2^EMAX */
-      long long nc = (long long)mpfr_get_sj(q, MPFR_RNDZ);
-      for (long long d = -3; d <= 3; d++) {
+      int64_t nc = (int64_t)mpfr_get_sj(q, MPFR_RNDZ);
+      for (int64_t d = -3; d <= 3; d++) {
         one(x, nc + d);
         one(-x, nc + d);
       }
     }
   T xs[] = {(T)0x1p64, MAXF, (T)2, (T)0.5, (T)1 + (T)ldexp(1, 1 - PREC), (T)1 - (T)ldexp(1, -PREC)};
-  long long ns[] = {1, 2, 3, 127, 128, 129, 1023, 1024, 1025, (1LL << 31) + 1, (1LL << 53) + 1,
+  int64_t ns[] = {1, 2, 3, 127, 128, 129, 1023, 1024, 1025, (1LL << 31) + 1, (1LL << 53) + 1,
                     (1LL << 62) + 1, INT64_MAX, -1, -129, -1025, -((1LL << 53) + 1), INT64_MIN,
                     INT64_MIN + 1};
   for (size_t i = 0; i < sizeof xs / sizeof xs[0]; i++)

@@ -110,7 +110,7 @@ The theorems split as for `atan2_cr`: `powCR_exact` (`Spec.lean`): a run that do
 
 ## `pown`
 
-`n` is a `long long`, which a binary64 holds exactly only for `|n| ≤ 2^53`.
+`n` is an `int64_t`, which a binary64 holds exactly only for `|n| ≤ 2^53`.
 
 `mathri_pown_p0` (`FnN.lean`, `CoreN.lean`, `Split.lean`) splits `n = nh + nl` exactly: `nh = RN(n)`, `nl = n - nh` as an integer, then converted, `|nl| ≤ 2^10` (`pn_split`). The core takes `p0`'s `th0`, `tl0` on `nh`, then `c = nl·hn`, `th = th0 + c` and `tl = tl0 + ((th0 - th) + c)` (`pnTh`, `pnTl`), which keep `pow`'s bounds (`pn_crude`, `pn_t`), and goes on as `pow`'s core; the overflow test is `th ≥ 1024 + 2^-40` (`w1024q`), since `|tl|` can now reach `2^-41`. The shell (`ShellN.lean`, the format-free part in `Mathri/Pow/ShellN.lean`) gives `n = 0`, NaN, zeros and infinities their Annex F values, and the sign of odd `n` for `x < 0`.
 

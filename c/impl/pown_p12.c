@@ -271,8 +271,8 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_u64x8 mathri_pown_core_p12_x
    Lean: Mathri.Pow.F64.P12.Inst.pown_p12
    Without hardware FMA: an FMA-free program, Lean: Mathri.Pow.F64.P12.Inst.pown_p12NoFma */
 #if MATHRI_FMA
-MATHRI_RM_RETRYI2(MATHRI_IMPL, double, long long, mathri_impl_pown_p12)
-MATHRI_IMPL double mathri_impl_pown_p12(double x, long long n) {
+MATHRI_RM_RETRYI2(MATHRI_IMPL, double, int64_t, mathri_impl_pown_p12)
+MATHRI_IMPL double mathri_impl_pown_p12(double x, int64_t n) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_pown_p12, x, n);
   const uint64_t n_u = (uint64_t)n;
@@ -326,8 +326,8 @@ MATHRI_IMPL double mathri_impl_pown_p12(double x, long long n) {
   }
 }
 #else
-MATHRI_RM_RETRYI2(MATHRI_IMPL, double, long long, mathri_impl_pown_p12)
-MATHRI_IMPL double mathri_impl_pown_p12(double x, long long n) {
+MATHRI_RM_RETRYI2(MATHRI_IMPL, double, int64_t, mathri_impl_pown_p12)
+MATHRI_IMPL double mathri_impl_pown_p12(double x, int64_t n) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_pown_p12, x, n);
   const uint64_t n_u = (uint64_t)n;

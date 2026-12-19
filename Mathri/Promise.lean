@@ -119,7 +119,7 @@ theorem F64.close_mono {y : Binary64} {v : ℝ} {m n : ℤ}
 /-! ## Families and their programs -/
 
 /-- The programs of a family: binary32 or binary64, of one argument, two, or one and an integer
-(`f32n`, `f64n`: `pown`'s `long long`). -/
+(`f32n`, `f64n`: `pown`'s `int64_t`). -/
 inductive Kind : Type → Type where
   | f32 : Kind IR.Fn1
   | f64 : Kind IR.Fn1D
@@ -172,7 +172,7 @@ def arity : {Fn : Type} → Kind Fn → Nat
   | _, .f32 | _, .f64 => 1
   | _, .f32x2 | _, .f64x2 | _, .f32n | _, .f64n => 2
 
-/-- Whether the second argument is an integer (`long long`). -/
+/-- Whether the second argument is an integer (`int64_t`). -/
 def intArg : {Fn : Type} → Kind Fn → Bool
   | _, .f32n | _, .f64n => true
   | _, _ => false
@@ -309,7 +309,7 @@ def arity : {Fn : Type} → InKind Fn → Nat
   | _, .f32x2 | _, .f64x2 | _, .f32n | _, .f64n => 2
   | _, .f64 => 1
 
-/-- Whether the second argument is an integer (`long long`). -/
+/-- Whether the second argument is an integer (`int64_t`). -/
 def intArg : {Fn : Type} → InKind Fn → Bool
   | _, .f32n | _, .f64n => true
   | _, _ => false

@@ -18,7 +18,7 @@ it is committed), and list the programs for the tests. The C is split by what li
 The binary32 programs go in `DIR/manifest.txt` (`name M p T` per line, `M` = `full` for every input,
 `p` = `cr` for correct rounding), the binary64 ones in `DIR/manifest64.txt` (`name p T`), and those
 of two arguments (`hypotf`, `hypot`, `atan2f`) in `DIR/manifest2.txt` (`name bits p T`), and those of
-a float or double and a `long long` (`pownf`, `pown`) in `DIR/manifestn.txt` (same columns); `T` is `fma`
+a float or double and an `int64_t` (`pownf`, `pown`) in `DIR/manifestn.txt` (same columns); `T` is `fma`
 for a program that exists only with hardware FMA, `nofma` for one only without, `any` else. The public names are checked against
 `abi/exports.txt` when it exists: a name it lists must stay, and stay on targets without FMA (`any`)
 if it was there; new names are written to `DIR/exports.txt`, to be recorded there.
@@ -81,7 +81,7 @@ structure Prog where
   M : Option ℚ := none
   /-- A work version: printed only with `MATHRI_IMPLS`. -/
   work : Bool
-  /-- Its C signature: one argument, two, or one and a `long long`. -/
+  /-- Its C signature: one argument, two, or one and an `int64_t`. -/
   sig : Sig := .one
   theorem_ : String
   axiom_ : Option String
@@ -1095,8 +1095,8 @@ def laneMacro (name args : String) (is64 : Bool) (s : String) (v : Nat → Strin
 
 def bitsOf (is64 : Bool) : Nat := if is64 then 64 else 32
 
-/-- The parameters of a scalar program of signature `s` on `T`: `T x`, `T x, T y`, `T x, long long n`. -/
-def declS (s : Sig) (T : String) : String := s.decl T "long long"
+/-- The parameters of a scalar program of signature `s` on `T`: `T x`, `T x, T y`, `T x, int64_t n`. -/
+def declS (s : Sig) (T : String) : String := s.decl T "int64_t"
 
 /-- The parameters of its version on `L` lanes (`mathri_i64xL` for the integer). -/
 def declV (s : Sig) (is64 : Bool) (L : Nat) : String := s.decl (vtyOf is64 L) s!"mathri_i64x{L}"
@@ -1262,7 +1262,7 @@ typedef struct {
   double max_abs;       /* the promise holds for |x| <= max_abs, 0 for every input */
   int lanes;            /* 1 for the scalar program, else the SPMD version on that many lanes */
   int args;             /* 1 or 2 arguments (float (*)(float, float), ...), or 3 for a float or double
-                           and a long long (float (*)(float, long long), mathri_f32x4 (*)(mathri_f32x4,
+                           and an int64_t (float (*)(float, int64_t), mathri_f32x4 (*)(mathri_f32x4,
                            mathri_i64x4), ...) */
   unsigned flags;       /* MATHRI_IMPL_WORK, MATHRI_IMPL_NOFMA */
   const char *theorem;  /* the Lean theorem */

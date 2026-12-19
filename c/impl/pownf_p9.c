@@ -9,8 +9,8 @@
    Lean: Mathri.Pow.F32.P9.Inst.pownf_p9
    Without hardware FMA: an FMA-free program, Lean: Mathri.Pow.F32.P9.NoFma.pownf_p9 */
 #if MATHRI_FMA
-MATHRI_RM_RETRYI2(MATHRI_IMPL, float, long long, mathri_impl_pownf_p9)
-MATHRI_IMPL float mathri_impl_pownf_p9(float x, long long n) {
+MATHRI_RM_RETRYI2(MATHRI_IMPL, float, int64_t, mathri_impl_pownf_p9)
+MATHRI_IMPL float mathri_impl_pownf_p9(float x, int64_t n) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_pownf_p9, x, n);
   static const float k_f32_tab[9] MATHRI_POOL_ALIGN(9 * sizeof(float)) = {0x1.3a02ccp-7f, 0x1.c9fc46p-5f, 0x1.ec0378p-3f, 0x1.62e12cp-1f, 0x1.8p23f, 0x1.715476p0f, -0x1.71631ep-2f, 0x1.ec9a12p-2f, -0x1.715476p-1f};
@@ -65,8 +65,8 @@ MATHRI_IMPL float mathri_impl_pownf_p9(float x, long long n) {
   }
 }
 #else
-MATHRI_RM_RETRYI2(MATHRI_IMPL, float, long long, mathri_impl_pownf_p9)
-MATHRI_IMPL float mathri_impl_pownf_p9(float x, long long n) {
+MATHRI_RM_RETRYI2(MATHRI_IMPL, float, int64_t, mathri_impl_pownf_p9)
+MATHRI_IMPL float mathri_impl_pownf_p9(float x, int64_t n) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_pownf_p9, x, n);
   static const float k_f32_tab[5] MATHRI_POOL_ALIGN(5 * sizeof(float)) = {0x1.3a02ccp-7f, 0x1.c9fc46p-5f, 0x1.ec0378p-3f, 0x1.62e12cp-1f, 0x1.8p23f};

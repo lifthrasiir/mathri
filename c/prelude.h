@@ -290,7 +290,7 @@ static inline int mathri_rm_dir(mathri_rm_t c) { return (int)(c >> 13) & 3; }
 /* MATHRI_RM_RETRY(S, T, f) declares the program `S T f(T x)` and defines the cold f__rn, which runs
    it in round-to-nearest and restores the mode; the empty asm statements keep the computation
    between the two. MATHRI_RM_RETRY2 is for `f(T x, T y)`, MATHRI_RM_RETRYI2(S, T, I, f) for
-   `f(T x, I n)` (I a long long or a vector of them); MATHRI_RM_RETRYN, MATHRI_RM_RETRYN2 and
+   `f(T x, I n)` (I an int64_t or a vector of them); MATHRI_RM_RETRYN, MATHRI_RM_RETRYN2 and
    MATHRI_RM_RETRYNI2 for a program that can fail, which takes the public name first;
    MATHRI_RM_RETRYR and MATHRI_RM_RETRYR2 for a result of another type R (the interval versions).
    MATHRI_RM_ENTRY(f, args) begins the program: in any mode but round-to-nearest it returns

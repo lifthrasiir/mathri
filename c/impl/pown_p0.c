@@ -278,8 +278,8 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED double mathri_pown_p0_slow(doub
    Lean: Mathri.Pow.F64.P0.LnInstN.pown_p0
    Without hardware FMA: an FMA-free program, Lean: Mathri.Pow.F64.P0.Inst.pown_p0NoFma */
 #if MATHRI_FMA
-MATHRI_RM_RETRYI2(MATHRI_IMPL, double, long long, mathri_impl_pown_p0)
-MATHRI_IMPL double mathri_impl_pown_p0(double x, long long n) {
+MATHRI_RM_RETRYI2(MATHRI_IMPL, double, int64_t, mathri_impl_pown_p0)
+MATHRI_IMPL double mathri_impl_pown_p0(double x, int64_t n) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_pown_p0, x, n);
   static const double k_f64_tab[16] MATHRI_POOL_ALIGN(16 * sizeof(double)) = {0x1.c71c71c71c71cp-4, 0x1.2492492492492p-3, -0x1.5555555555555p-3, 0x1.999999999999ap-3, 0x1.5555555555555p-2, 0x1.62e42fefa39efp-1, 0x1.abc9e3b39803fp-56, 0x1.71547652b82fep0, 0x1.777d0ffda0d24p-56, 0x1p10, 0x1.5d87fe78a6731p-10, 0x1.3b2ab6fba4e77p-7, 0x1.c6b08d704a0cp-5, 0x1.ebfbdff82c58fp-3, 0x1.ebfbdff82c58fp-2, 0x1.8p44};
@@ -357,8 +357,8 @@ MATHRI_IMPL double mathri_impl_pown_p0(double x, long long n) {
   }
 }
 #else
-MATHRI_RM_RETRYI2(MATHRI_IMPL, double, long long, mathri_impl_pown_p0)
-MATHRI_IMPL double mathri_impl_pown_p0(double x, long long n) {
+MATHRI_RM_RETRYI2(MATHRI_IMPL, double, int64_t, mathri_impl_pown_p0)
+MATHRI_IMPL double mathri_impl_pown_p0(double x, int64_t n) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_pown_p0, x, n);
   const uint64_t n_u = (uint64_t)n;

@@ -111,7 +111,7 @@ extern "C" {
 #else
 #define MATHRI_DECL32_n_x16(f, a)
 #endif
-#define MATHRI_DECL32_n(f, a) float mathri_##f##_##a(float x, long long n); \
+#define MATHRI_DECL32_n(f, a) float mathri_##f##_##a(float x, int64_t n); \
   MATHRI_DECL32_n_x4(f, a) \
   MATHRI_DECL32_n_x8(f, a) \
   MATHRI_DECL32_n_x16(f, a)
@@ -174,7 +174,7 @@ extern "C" {
 #else
 #define MATHRI_DECL64_n_x8(f, a)
 #endif
-#define MATHRI_DECL64_n(f, a) double mathri_##f##_##a(double x, long long n); \
+#define MATHRI_DECL64_n(f, a) double mathri_##f##_##a(double x, int64_t n); \
   MATHRI_DECL64_n_x2(f, a) \
   MATHRI_DECL64_n_x4(f, a) \
   MATHRI_DECL64_n_x8(f, a)
@@ -483,7 +483,7 @@ MATHRI_GRID32(MATHRI_DECL32, atanhf)
    The versions _x4/_x8/_x16 run the same programs lane by lane. */
 MATHRI_GRID32(MATHRI_DECL32_2, powf)
 
-/* pownf: for finite binary32 x != 0 and any long long n, mathri_pownf_pN(x, n) is within 2^N ulp
+/* pownf: for finite binary32 x != 0 and any int64_t n, mathri_pownf_pN(x, n) is within 2^N ulp
    of x^n, or +-inf where a value within 2^N ulp of x^n is beyond the largest finite binary32, and
    mathri_pownf_cr(x, n) is x^n correctly rounded to nearest-even (+-inf from the overflow
    threshold up); n = 0, zeros, infinities and NaN follow ISO C Annex F (F.10.4.6).
@@ -832,7 +832,7 @@ MATHRI_GRID64(MATHRI_DECL64, atanh)
    The versions _x2/_x4/_x8 run the same programs lane by lane. */
 MATHRI_GRID64(MATHRI_DECL64_2, pow)
 
-/* pown: for finite binary64 x != 0 and any long long n, mathri_pown_pN(x, n) is within 2^N ulp
+/* pown: for finite binary64 x != 0 and any int64_t n, mathri_pown_pN(x, n) is within 2^N ulp
    of x^n, or +-inf where a value within 2^N ulp of x^n is beyond the largest finite binary64, and
    mathri_pown_cr(x, n) is x^n correctly rounded to nearest-even (+-inf from the overflow
    threshold up); n = 0, zeros, infinities and NaN follow ISO C Annex F (F.10.4.6). For
@@ -1248,12 +1248,12 @@ mathri_f32x8_in mathri_powf_in_x8(mathri_f32x8 x, mathri_f32x8 y);
 mathri_f32x16_in mathri_powf_in_x16(mathri_f32x16 x, mathri_f32x16 y);
 #endif
 
-/* pownf_in: for finite binary32 x != 0 and any long long n, mathri_pownf_in(x, n) is a strict
+/* pownf_in: for finite binary32 x != 0 and any int64_t n, mathri_pownf_in(x, n) is a strict
    enclosure [lo, hi] of x^n, as mathri_powf_in's; n = 0, zeros, infinities and NaN give the value
    of ISO C Annex F (F.10.4.6) at both ends.
    mathri_pownf_in runs mathri_pownf_in (Lean: Mathri.Pow.F32.IN.Inst.pownf_in (axiom: Mathri.TMD.powf_in_tmd, Mathri.TMD.pownf_in_tmd)).
    The versions _x4/_x8/_x16 run the same program lane by lane. */
-mathri_f32_in mathri_pownf_in(float x, long long n);
+mathri_f32_in mathri_pownf_in(float x, int64_t n);
 #ifdef MATHRI_VEC128
 mathri_f32x4_in mathri_pownf_in_x4(mathri_f32x4 x, mathri_i64x4 n);
 #endif
@@ -1297,13 +1297,13 @@ mathri_f64x4_in mathri_pow_in_x4(mathri_f64x4 x, mathri_f64x4 y);
 mathri_f64x8_in mathri_pow_in_x8(mathri_f64x8 x, mathri_f64x8 y);
 #endif
 
-/* pown_in: for finite binary64 x != 0 and any long long n, mathri_pown_in(x, n) is a strict
+/* pown_in: for finite binary64 x != 0 and any int64_t n, mathri_pown_in(x, n) is a strict
    enclosure [lo, hi] of x^n, as mathri_pow_in's, unless the run fails, which it does not for
    |n| <= 2^53; n = 0, zeros, infinities and NaN give the value of ISO C Annex F (F.10.4.6) at
    both ends.
    mathri_pown_in runs mathri_pown_in (Lean: Mathri.Pow.F64.IN.Inst.pown_in (axiom: Mathri.TMD.pow_in_tmd)).
    The versions _x2/_x4/_x8 run the same program lane by lane. */
-mathri_f64_in mathri_pown_in(double x, long long n);
+mathri_f64_in mathri_pown_in(double x, int64_t n);
 #ifdef MATHRI_VEC128
 mathri_f64x2_in mathri_pown_in_x2(mathri_f64x2 x, mathri_i64x2 n);
 #endif
@@ -3180,7 +3180,7 @@ mathri_f32x8 mathri_impl_powf_cr_x8(mathri_f32x8 x, mathri_f32x8 y);
 #ifdef MATHRI_VEC512
 mathri_f32x16 mathri_impl_powf_cr_x16(mathri_f32x16 x, mathri_f32x16 y);
 #endif
-float mathri_impl_pownf_p14(float x, long long n);
+float mathri_impl_pownf_p14(float x, int64_t n);
 #ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_pownf_p14_x4(mathri_f32x4 x, mathri_i64x4 n);
 #endif
@@ -3190,7 +3190,7 @@ mathri_f32x8 mathri_impl_pownf_p14_x8(mathri_f32x8 x, mathri_i64x8 n);
 #ifdef MATHRI_VEC512
 mathri_f32x16 mathri_impl_pownf_p14_x16(mathri_f32x16 x, mathri_i64x16 n);
 #endif
-float mathri_impl_pownf_p9(float x, long long n);
+float mathri_impl_pownf_p9(float x, int64_t n);
 #ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_pownf_p9_x4(mathri_f32x4 x, mathri_i64x4 n);
 #endif
@@ -3200,7 +3200,7 @@ mathri_f32x8 mathri_impl_pownf_p9_x8(mathri_f32x8 x, mathri_i64x8 n);
 #ifdef MATHRI_VEC512
 mathri_f32x16 mathri_impl_pownf_p9_x16(mathri_f32x16 x, mathri_i64x16 n);
 #endif
-float mathri_impl_pownf_p0(float x, long long n);
+float mathri_impl_pownf_p0(float x, int64_t n);
 #ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_pownf_p0_x4(mathri_f32x4 x, mathri_i64x4 n);
 #endif
@@ -3210,7 +3210,7 @@ mathri_f32x8 mathri_impl_pownf_p0_x8(mathri_f32x8 x, mathri_i64x8 n);
 #ifdef MATHRI_VEC512
 mathri_f32x16 mathri_impl_pownf_p0_x16(mathri_f32x16 x, mathri_i64x16 n);
 #endif
-float mathri_impl_pownf_cr(float x, long long n);
+float mathri_impl_pownf_cr(float x, int64_t n);
 #ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_pownf_cr_x4(mathri_f32x4 x, mathri_i64x4 n);
 #endif
@@ -4266,7 +4266,7 @@ mathri_f64x4 mathri_impl_pow_cr_x4(mathri_f64x4 x, mathri_f64x4 y);
 #ifdef MATHRI_VEC512
 mathri_f64x8 mathri_impl_pow_cr_x8(mathri_f64x8 x, mathri_f64x8 y);
 #endif
-double mathri_impl_pown_p12(double x, long long n);
+double mathri_impl_pown_p12(double x, int64_t n);
 #ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_pown_p12_x2(mathri_f64x2 x, mathri_i64x2 n);
 #endif
@@ -4276,7 +4276,7 @@ mathri_f64x4 mathri_impl_pown_p12_x4(mathri_f64x4 x, mathri_i64x4 n);
 #ifdef MATHRI_VEC512
 mathri_f64x8 mathri_impl_pown_p12_x8(mathri_f64x8 x, mathri_i64x8 n);
 #endif
-double mathri_impl_pown_p0(double x, long long n);
+double mathri_impl_pown_p0(double x, int64_t n);
 #ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_pown_p0_x2(mathri_f64x2 x, mathri_i64x2 n);
 #endif
@@ -4286,7 +4286,7 @@ mathri_f64x4 mathri_impl_pown_p0_x4(mathri_f64x4 x, mathri_i64x4 n);
 #ifdef MATHRI_VEC512
 mathri_f64x8 mathri_impl_pown_p0_x8(mathri_f64x8 x, mathri_i64x8 n);
 #endif
-double mathri_impl_pown_cr(double x, long long n);
+double mathri_impl_pown_cr(double x, int64_t n);
 #ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_pown_cr_x2(mathri_f64x2 x, mathri_i64x2 n);
 #endif
@@ -4826,7 +4826,7 @@ mathri_f32x8_in mathri_impl_powf_in_x8(mathri_f32x8 x, mathri_f32x8 y);
 #ifdef MATHRI_VEC512
 mathri_f32x16_in mathri_impl_powf_in_x16(mathri_f32x16 x, mathri_f32x16 y);
 #endif
-mathri_f32_in mathri_impl_pownf_in(float x, long long n);
+mathri_f32_in mathri_impl_pownf_in(float x, int64_t n);
 #ifdef MATHRI_VEC128
 mathri_f32x4_in mathri_impl_pownf_in_x4(mathri_f32x4 x, mathri_i64x4 n);
 #endif
@@ -4856,7 +4856,7 @@ mathri_f64x4_in mathri_impl_pow_in_x4(mathri_f64x4 x, mathri_f64x4 y);
 #ifdef MATHRI_VEC512
 mathri_f64x8_in mathri_impl_pow_in_x8(mathri_f64x8 x, mathri_f64x8 y);
 #endif
-mathri_f64_in mathri_impl_pown_in(double x, long long n);
+mathri_f64_in mathri_impl_pown_in(double x, int64_t n);
 #ifdef MATHRI_VEC128
 mathri_f64x2_in mathri_impl_pown_in_x2(mathri_f64x2 x, mathri_i64x2 n);
 #endif
@@ -5269,7 +5269,7 @@ typedef struct {
   double max_abs;       /* the promise holds for |x| <= max_abs, 0 for every input */
   int lanes;            /* 1 for the scalar program, else the SPMD version on that many lanes */
   int args;             /* 1 or 2 arguments (float (*)(float, float), ...), or 3 for a float or double
-                           and a long long (float (*)(float, long long), mathri_f32x4 (*)(mathri_f32x4,
+                           and an int64_t (float (*)(float, int64_t), mathri_f32x4 (*)(mathri_f32x4,
                            mathri_i64x4), ...) */
   unsigned flags;       /* MATHRI_IMPL_WORK, MATHRI_IMPL_NOFMA */
   const char *theorem;  /* the Lean theorem */

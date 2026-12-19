@@ -966,7 +966,7 @@ def implName (name : String) : String := "mathri_impl_" ++ (name.drop 7).toStrin
 /-- The parameter names of a program of `n` arguments: `x`, or `x`, `y`. -/
 def params (n : Nat) : List String := if n = 1 then ["x"] else ["x", "y"]
 
-/-- A program's C signature: one argument, two of one type, or one and a `long long` (`pown`). -/
+/-- A program's C signature: one argument, two of one type, or one and an `int64_t` (`pown`). -/
 inductive Sig | one | two | int
   deriving BEq, Inhabited
 
@@ -1077,7 +1077,7 @@ tuple result is returned as `struct rty` (`rty` the tag of a typedef'd struct). 
 def defn {Γ : List Ty} {t : Ty} (rty name : String) (ps : List String) (body : Exp Γ t)
     (funs : Funs) (aty : String := rty) (intArg : Bool := false) : Except String (Printed × Funs) := do
   let m : Mode := some (match t with | .tup _ => rty | _ => "")
-  -- an integer parameter `n` (a `long long`) is read as the word `n_u`
+  -- an integer parameter `n` (an `int64_t`) is read as the word `n_u`
   let names := if intArg then ps.dropLast ++ ps.getLast?.toList.map (· ++ "_u") else ps
   let (lines, st) ← (bodyLines body (names.reverse.map ([·])) m).run { funs }
   let conv := if intArg then ps.getLast?.toList.map fun n => s!"const uint64_t {n}_u = (uint64_t){n};"
@@ -1086,7 +1086,7 @@ def defn {Γ : List Ty} {t : Ty} (rty name : String) (ps : List String) (body : 
   -- an interval version that can fail: only of a float and an integer (`MATHRI_RM_RETRYRNI2`)
   if rty != aty && body.hasFail && !intArg then throw s!"{name}: an interval version that can fail"
   return (⟨newFuns st.funs funs.size,
-    guarded rty name aty ps lines body.hasFail (ity := if intArg then some "long long" else none),
+    guarded rty name aty ps lines body.hasFail (ity := if intArg then some "int64_t" else none),
     st.refs⟩, st.funs)
 
 /-- One `float name(float x)` definition. -/
@@ -1105,11 +1105,11 @@ def fn2 (f : Fn2) (funs : Funs := #[]) : Except String (Printed × Funs) :=
 def fn2d (f : Fn2D) (funs : Funs := #[]) : Except String (Printed × Funs) :=
   defn "double" f.name (params 2) f.body funs
 
-/-- One `float name(float x, long long n)` definition. -/
+/-- One `float name(float x, int64_t n)` definition. -/
 def fn2n (f : Fn2N) (funs : Funs := #[]) : Except String (Printed × Funs) :=
   defn "float" f.name Sig.int.params f.body funs (intArg := true)
 
-/-- One `double name(double x, long long n)` definition. -/
+/-- One `double name(double x, int64_t n)` definition. -/
 def fn2nd (f : Fn2ND) (funs : Funs := #[]) : Except String (Printed × Funs) :=
   defn "double" f.name Sig.int.params f.body funs (intArg := true)
 
@@ -1121,11 +1121,11 @@ def fn1i (f : Fn1I) (funs : Funs := #[]) : Except String (Printed × Funs) :=
 def fn2i (f : Fn2I) (funs : Funs := #[]) : Except String (Printed × Funs) :=
   defn "mathri_f32_in" f.name (params 2) f.body funs "float"
 
-/-- One `mathri_f32_in name(float x, long long n)` definition: the interval `[lo, hi]`. -/
+/-- One `mathri_f32_in name(float x, int64_t n)` definition: the interval `[lo, hi]`. -/
 def fn2ni (f : Fn2NI) (funs : Funs := #[]) : Except String (Printed × Funs) :=
   defn "mathri_f32_in" f.name Sig.int.params f.body funs "float" (intArg := true)
 
-/-- One `mathri_f64_in name(double x, long long n)` definition: the interval `[lo, hi]`. -/
+/-- One `mathri_f64_in name(double x, int64_t n)` definition: the interval `[lo, hi]`. -/
 def fn2ndi (f : Fn2NDI) (funs : Funs := #[]) : Except String (Printed × Funs) :=
   defn "mathri_f64_in" f.name Sig.int.params f.body funs "double" (intArg := true)
 

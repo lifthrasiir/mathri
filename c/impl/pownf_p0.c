@@ -65,8 +65,8 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED float mathri_pownf_p0_slow(floa
    Lean: Mathri.Pow.F32.P0.Inst.pownf_p0
    Without hardware FMA: an FMA-free program, Lean: Mathri.Pow.F32.Inst.pownf_p0 */
 #if MATHRI_FMA
-MATHRI_RM_RETRYI2(MATHRI_IMPL, float, long long, mathri_impl_pownf_p0)
-MATHRI_IMPL float mathri_impl_pownf_p0(float x, long long n) {
+MATHRI_RM_RETRYI2(MATHRI_IMPL, float, int64_t, mathri_impl_pownf_p0)
+MATHRI_IMPL float mathri_impl_pownf_p0(float x, int64_t n) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_pownf_p0, x, n);
   const uint64_t n_u = (uint64_t)n;
@@ -85,8 +85,8 @@ MATHRI_IMPL float mathri_impl_pownf_p0(float x, long long n) {
   }
 }
 #else
-MATHRI_RM_RETRYI2(MATHRI_IMPL, float, long long, mathri_impl_pownf_p0)
-MATHRI_IMPL float mathri_impl_pownf_p0(float x, long long n) {
+MATHRI_RM_RETRYI2(MATHRI_IMPL, float, int64_t, mathri_impl_pownf_p0)
+MATHRI_IMPL float mathri_impl_pownf_p0(float x, int64_t n) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_pownf_p0, x, n);
   const uint64_t n_u = (uint64_t)n;
