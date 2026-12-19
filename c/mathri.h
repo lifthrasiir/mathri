@@ -1015,8 +1015,8 @@ MATHRI_GRID64(MATHRI_DECL64, log2p1)
 /* log10p1f: for every finite binary32 x > -1, mathri_log10p1f_pN(x) is finite and within 2^N ulp of
    log10(1 + x), and mathri_log10p1f_cr(x) is log10(1 + x) correctly rounded to nearest-even; -1
    gives -inf, x < -1 and -inf give NaN, +inf gives +inf, +-0 give +-0, NaN gives NaN.
-   mathri_log10p1f_cr runs mathri_log10p1f_cr (Lean: Mathri.Log10p1.F32.CR.Gen.log10p1f_cr (axiom: Mathri.TMD.log10p1f_cell)),
-   mathri_log10p1f_p0..p22 run mathri_log10p1f_p0 (Lean: Mathri.Log10p1.F32.P0.Gen.log10p1f_p0).
+   mathri_log10p1f_cr runs mathri_log10p1f_cr (Lean: Mathri.Log10p1.F32.Inst.log10p1f_cr (axiom: Mathri.TMD.log10p1f_cell)),
+   mathri_log10p1f_p0..p22 run mathri_log10p1f_p0 (Lean: Mathri.Log10p1.F32.Inst.log10p1f_p0).
    The versions _x4/_x8/_x16 run the same programs lane by lane. */
 MATHRI_GRID32(MATHRI_DECL32, log10p1f)
 

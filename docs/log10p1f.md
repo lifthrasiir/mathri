@@ -19,16 +19,18 @@ On an Apple M4, measured as in the [README](../README.md#functions) on `|x|` for
 
 Two programs, both without FMA (each serves the FMA ladder and the FMA-free ladder as it is), both
 with one binary64 kernel `K(x) ≈ |log10(1 + x)|` in which every operation rounds in the caller's
-mode (`Mathri/Log10p1/F32/Fn.lean`), `a = |x|`:
+mode (`Mathri/Log10p1/F32/Fn.lean`, `FnPos.lean`), `a = |x|`:
 
     |x| < 2^-13:   K = a·(C1 + x·(C2 + x·(C3 + x·C4)))         Cᵢ = RN((-1)^(i+1)/(i·ln 10))
-    otherwise:     u = a/(x < 0 ? 1 - a : 1),  K = L(u)·C1      L(u) ≈ log(1 + u)
+    otherwise:     u = x < 0 ? a/(1 - a) : a,  K = L(u)·C1      L(u) ≈ log(1 + u)
 
 `L` is the logarithm of the CellPoly `atanhf` ([asinhf.md](asinhf.md#cellpoly);
 `Mathri.Asinh.cpLogM`), with its tables and polynomial (`atanhfW`). For `x < 0`, `1 + u = 1/(1 + x)`,
 so `log(1 + u) = -log(1 + x)`; `1 - a` is exact (`a` is a multiple of 2<sup>-37</sup> below 1). The
 result is `±K`, the sign of `x` given by the sign word `sw = 0 - (ux >> 31)` (`ux < sw` exactly when
-`x < 0`), converted to binary32.
+`x < 0`), converted to binary32. The two arms of `u` are a branch, so that a positive `x` does not
+wait for the division. The proofs are those of the program with `u = a/(x < 0 ? 1 - a : 1)` (`Fn.lean`):
+dividing by `1` is exact, so both programs have the same model (`l1CrDFn_runM`, `l1P0DFn_runM`).
 
 * `mathri_log10p1f_cr` (CellPoly, [cellpoly.md](cellpoly.md)): the conversion in the caller's mode,
   behind the exceptions of the axiom's listed inputs (perfect hash on the word of `x`) and the seven
@@ -65,12 +67,13 @@ evaluated (the kernel's result in the six modes, by `#eval` in Lean, strictly in
 cell) or an exception (the middle of the cell). The kernel checks all of it (`cpExcOKS`, `cpEvalOK`,
 `cpEvalRun` by `float_decide`, `cpCover`, `cpHashOK`).
 
-**The proof**: `Mathri.Log10p1.F32.CR.Gen.log10p1f_spec m : Log10p1Spec32RM m (log10p1fFn.runM m)`,
+**The proof**: `Mathri.Log10p1.F32.Inst.log10p1f_spec m : Log10p1Spec32RM m (crFn.runM m)`,
 the rounding of `log10(1 + x)` in each mode on every finite nonzero `x > -1` with the ends, under the
-axiom alone (`l1CrFn_spec` in `Mathri/Log10p1/F32/CR/Spec.lean`, through `Mathri.Asinh.cp_main`);
-`log10p1f_cr` is the family's promise `.cr` from it (`CR/Nearest.lean`).
-`Mathri.Log10p1.F32.P0.Gen.log10p1f_p0_any m : Log10p1Spec32 (log10p1fFn.runM m) 0`, no axiom
-(`P0/Spec.lean`).
+axiom alone (`l1CrDFn_spec` in `Mathri/Log10p1/F32/FnPos.lean` from `l1CrFn_spec` in
+`Mathri/Log10p1/F32/CR/Spec.lean`, through `Mathri.Asinh.cp_main`); `log10p1f_cr` is the family's
+promise `.cr` from it (`CR/Nearest.lean`).
+`Mathri.Log10p1.F32.Inst.log10p1f_p0_any m : Log10p1Spec32 (p0Fn.runM m) 0`, no axiom
+(`P0/Spec.lean`, `FnPos.lean`). The checks of the instance stay in `CR/Gen.lean`.
 
 ## Tests and timings
 

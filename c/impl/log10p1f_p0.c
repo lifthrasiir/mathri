@@ -2,8 +2,8 @@
 #include "../internal.h"
 
 /* mathri_impl_log10p1f_p0: mathri_log10p1f_p0, within 2^0 ulp.
-   Lean: Mathri.Log10p1.F32.P0.Gen.log10p1f_p0
-   In every rounding mode, without the rounding-mode guard, Lean: Mathri.Log10p1.F32.P0.Gen.log10p1f_p0_any */
+   Lean: Mathri.Log10p1.F32.Inst.log10p1f_p0
+   In every rounding mode, without the rounding-mode guard, Lean: Mathri.Log10p1.F32.Inst.log10p1f_p0_any */
 MATHRI_IMPL float mathri_impl_log10p1f_p0(float x) {
   MATHRI_FP_EXCEPT
   static const float k_f32_tab[1] MATHRI_POOL_ALIGN(1 * sizeof(float)) = {0x0.000002p-126f};
@@ -41,11 +41,11 @@ MATHRI_IMPL float mathri_impl_log10p1f_p0(float x) {
       } else {
         double v23;
         if (v2 < v1) {
-          v23 = 0x1p0 - v14;
+          v23 = v14 / (0x1p0 - v14);
         } else {
-          v23 = 0x1p0;
+          v23 = v14;
         }
-        const double v16 = v14 / v23;
+        const double v16 = v23;
         const uint64_t v17 = mathri_bits64(0x1p0 + v16);
         const double v18 = (v16 - (mathri_double(v17 & UINT64_C(0xffffe00000000000)) - 0x1p0)) * mathri_double((2046 - (v17 >> 52)) << 52) * mathri_double(mathri_tab_8e6e4252[(uint32_t)(v17 >> 45) & 127]);
         const double v19 = (double)mathri_i64(v17 >> 52) - kd14;
@@ -126,7 +126,7 @@ MATHRI_IMPL mathri_f32x4 mathri_impl_log10p1f_p0_x4(mathri_f32x4 x) {
       }
       if (mv_any_mx4(v38)) {
         const mv_mx4 v47 = mv_ult_u32x4(v8, v7);
-        const mv_f64x4 v40 = mv_div_f64x4(v35, mv_sel_f64x4(v47, mv_sub_f64x4(k_f64x4[2], v35), k_f64x4[2]));
+        const mv_f64x4 v40 = mv_sel_f64x4(v47, mv_div_f64x4(v35, mv_sub_f64x4(k_f64x4[2], v35)), v35);
         const mv_u64x4 v41 = mv_bits_f64x4(mv_add_f64x4(k_f64x4[2], v40));
         const mv_f64x4 v42 = mv_mul_f64x4(mv_mul_f64x4(mv_sub_f64x4(v40, mv_sub_f64x4(mv_ofbits_u64x4(mv_and_u64x4(v41, k_u64x4[9])), k_f64x4[2])), mv_ofbits_u64x4(mv_shl_u64x4(mv_sub_u64x4(k_u64x4[10], mv_shr_u64x4(v41, 52)), 52))), mv_ofbits_u64x4(mv_gather_u64x4(mathri_tab_8e6e4252, mv_and_u32x4(mv_trunc_u64x4(mv_shr_u64x4(v41, 45)), k_u32x4[5]), 127u)));
         const mv_f64x4 v43 = mv_sub_f64x4(mv_cvtd_u64x4(mv_shr_u64x4(v41, 52)), k_f64x4[15]);
@@ -214,7 +214,7 @@ MATHRI_IMPL mathri_f32x8 mathri_impl_log10p1f_p0_x8(mathri_f32x8 x) {
       }
       if (mv_any_mx8(v38)) {
         const mv_mx8 v47 = mv_ult_u32x8(v8, v7);
-        const mv_f64x8 v40 = mv_div_f64x8(v35, mv_sel_f64x8(v47, mv_sub_f64x8(k_f64x8[2], v35), k_f64x8[2]));
+        const mv_f64x8 v40 = mv_sel_f64x8(v47, mv_div_f64x8(v35, mv_sub_f64x8(k_f64x8[2], v35)), v35);
         const mv_u64x8 v41 = mv_bits_f64x8(mv_add_f64x8(k_f64x8[2], v40));
         const mv_f64x8 v42 = mv_mul_f64x8(mv_mul_f64x8(mv_sub_f64x8(v40, mv_sub_f64x8(mv_ofbits_u64x8(mv_and_u64x8(v41, k_u64x8[9])), k_f64x8[2])), mv_ofbits_u64x8(mv_shl_u64x8(mv_sub_u64x8(k_u64x8[10], mv_shr_u64x8(v41, 52)), 52))), mv_ofbits_u64x8(mv_gather_u64x8(mathri_tab_8e6e4252, mv_and_u32x8(mv_trunc_u64x8(mv_shr_u64x8(v41, 45)), k_u32x8[5]), 127u)));
         const mv_f64x8 v43 = mv_sub_f64x8(mv_cvtd_u64x8(mv_shr_u64x8(v41, 52)), k_f64x8[15]);
@@ -303,7 +303,7 @@ MATHRI_IMPL mathri_f32x16 mathri_impl_log10p1f_p0_x16(mathri_f32x16 x) {
       }
       if (mv_any_mx16(v38)) {
         const mv_mx16 v47 = mv_ult_u32x16(v8, v7);
-        const mv_f64x16 v40 = mv_div_f64x16(v35, mv_sel_f64x16(v47, mv_sub_f64x16(k_f64x16[2], v35), k_f64x16[2]));
+        const mv_f64x16 v40 = mv_sel_f64x16(v47, mv_div_f64x16(v35, mv_sub_f64x16(k_f64x16[2], v35)), v35);
         const mv_u64x16 v41 = mv_bits_f64x16(mv_add_f64x16(k_f64x16[2], v40));
         const mv_f64x16 v42 = mv_mul_f64x16(mv_mul_f64x16(mv_sub_f64x16(v40, mv_sub_f64x16(mv_ofbits_u64x16(mv_and_u64x16(v41, k_u64x16[9])), k_f64x16[2])), mv_ofbits_u64x16(mv_shl_u64x16(mv_sub_u64x16(k_u64x16[10], mv_shr_u64x16(v41, 52)), 52))), mv_ofbits_u64x16(mv_gather_u64x16(mathri_tab_8e6e4252, mv_and_u32x16(mv_trunc_u64x16(mv_shr_u64x16(v41, 45)), k_u32x16[5]), 127u)));
         const mv_f64x16 v43 = mv_sub_f64x16(mv_cvtd_u64x16(mv_shr_u64x16(v41, 52)), k_f64x16[15]);
