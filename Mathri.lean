@@ -889,6 +889,8 @@ public import Mathri.Exp2m1.F64.IN.Step
 public import Mathri.Exp2m1.F64.IN.TMD
 public import Mathri.Exp2m1.F64.Main
 public import Mathri.Exp2m1.F64.P0.Gen
+public import Mathri.Exp2m1.F64.P10.Gen
+public import Mathri.Exp2m1.F64.PnFn
 public import Mathri.Exp2m1.F64.Spec
 public import Mathri.Exp2m1.F64.Tiny
 public import Mathri.Exp2m1.Poly

@@ -899,9 +899,11 @@ MATHRI_GRID32(MATHRI_DECL32, exp2m1f)
    2^x - 1, and mathri_exp2m1_cr(x) is 2^x - 1 correctly rounded to nearest-even; x >= 1024 and
    +inf give +inf, -inf gives -1, +-0 give +-0, NaN gives NaN.
    mathri_exp2m1_cr runs mathri_exp2m1_cr (Lean: Mathri.Exp2m1.F64.CR.Gen.certified (axiom: Mathri.TMD.exp2m1_tmd)),
-   mathri_exp2m1_p0..p51 run mathri_exp2m1_p0 (Lean: Mathri.Exp2m1.F64.P0.Gen.certified).
+   mathri_exp2m1_p0..p9 run mathri_exp2m1_p0 (Lean: Mathri.Exp2m1.F64.P0.Gen.certified),
+   mathri_exp2m1_p10..p51 run mathri_exp2m1_p10 (Lean: Mathri.Exp2m1.F64.P10.Gen.certified).
    Without hardware FMA: mathri_exp2m1_cr runs mathri_exp2m1_cr (Lean: Mathri.Exp2m1.F64.CR.Gen.noFma (axiom: Mathri.TMD.exp2m1_tmd)),
-   mathri_exp2m1_p0..p51 run mathri_exp2m1_p0 (Lean: Mathri.Exp2m1.F64.P0.Gen.noFma).
+   mathri_exp2m1_p0..p9 run mathri_exp2m1_p0 (Lean: Mathri.Exp2m1.F64.P0.Gen.noFma),
+   mathri_exp2m1_p10..p51 run mathri_exp2m1_p10 (Lean: Mathri.Exp2m1.F64.P10.Gen.noFma).
    The versions _x2/_x4/_x8 run the same programs lane by lane. */
 MATHRI_GRID64(MATHRI_DECL64, exp2m1)
 
@@ -4504,6 +4506,16 @@ mathri_f32x8 mathri_impl_exp2m1f_p0_x8(mathri_f32x8 x);
 #endif
 #ifdef MATHRI_VEC512
 mathri_f32x16 mathri_impl_exp2m1f_p0_x16(mathri_f32x16 x);
+#endif
+double mathri_impl_exp2m1_p10(double x);
+#ifdef MATHRI_VEC128
+mathri_f64x2 mathri_impl_exp2m1_p10_x2(mathri_f64x2 x);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f64x4 mathri_impl_exp2m1_p10_x4(mathri_f64x4 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f64x8 mathri_impl_exp2m1_p10_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_exp2m1_p0(double x);
 #ifdef MATHRI_VEC128
