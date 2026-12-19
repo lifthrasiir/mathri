@@ -94,7 +94,11 @@ mathri_atanhf_p6 full 6 any
 mathri_atanhf_p2 full 2 any
 mathri_atanhf_p0 full 0 any
 mathri_atanhf_cr full cr any
+mathri_exp10f_p16 full 16 any
+mathri_exp10f_p7 full 7 fma
 mathri_exp10f_cr full cr any
+mathri_exp10f_p0_dir full 0 any
+mathri_exp10f_p6 full 6 nofma
 mathri_exp2m1f_p14 full 14 any
 mathri_exp2m1f_p3 full 3 any
 mathri_exp2m1f_cr full cr any

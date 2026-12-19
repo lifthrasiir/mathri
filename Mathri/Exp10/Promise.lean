@@ -38,10 +38,28 @@ def exp10fOn (g : FloatLib.Floats.Binary32 → FloatLib.Floats.Binary32) : Acc �
   | .cr => Exp10Spec32CR g
   | .p n => Exp10Spec32 g n
 
-/-- A faithful program of `exp10f` proved in every rounding mode. -/
+/-- A faithful program of `exp10f` proved in every rounding mode, on the axiom `ax` if any. -/
 def anyExp10f (c : CertifiedExp10f) (h : ∀ m : IR.Mode, Exp10Spec32 (c.fn.runM m) c.p)
-    (thm : String) : AnyMode32 :=
-  ⟨exp10f, exp10fOn, fun _ a => by cases a <;> exact Iff.rfl, ofExp10f c, h, thm⟩
+    (thm : String) (ax : Option String := none) : AnyMode32 :=
+  ⟨exp10f, exp10fOn, fun _ a => by cases a <;> exact Iff.rfl, { ofExp10f c with axiom_ := ax }, h,
+    thm⟩
+
+/-- A program `c` run in round-to-nearest and `c0` elsewhere keeps `c`'s promise in every mode
+when `c0` keeps its own, at least as strong, in every mode. -/
+theorem exp10f_alt (c c0 : CertifiedExp10f) (h0 : ∀ m : IR.Mode, Exp10Spec32 (c0.fn.runM m) c0.p)
+    (hp : c0.p ≤ c.p) (m : IR.Mode) : Exp10Spec32 (c.fn.runAlt c0.fn m) c.p := by
+  by_cases h : m = .nearest
+  · rw [h, IR.Fn1.runAlt_nearest]; exact c.sound
+  · rw [IR.Fn1.runAlt_ne _ _ h]
+    exact ⟨fun x hx hl => F32.close_mono ((h0 m).1 x hx hl) hp, (h0 m).2⟩
+
+/-- `c`, in binary32 arithmetic, run as `c0` outside round-to-nearest (`Mathri.AltMode32`). -/
+def altExp10f (c c0 : CertifiedExp10f) (h0 : ∀ m : IR.Mode, Exp10Spec32 (c0.fn.runM m) c0.p)
+    (thm0 : String)
+    (h : ∀ m : IR.Mode, Exp10Spec32 (c.fn.runAlt c0.fn m) c.p) (thm : String)
+    (ax0 : Option String := none) : AltMode32 :=
+  ⟨exp10f, exp10fOn, fun _ a => by cases a <;> exact Iff.rfl, ofExp10f c, anyExp10f c0 h0 thm0 ax0,
+    h, thm⟩
 
 def ofExp10fCR (c : CertifiedExp10fCR) : Impl exp10f :=
   ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.exp10f_cell", c.sound, none⟩

@@ -866,8 +866,12 @@ MATHRI_GRID64(MATHRI_DECL64_2, powr)
 /* exp10f: for every finite binary32 x < 128 log10 2, mathri_exp10f_pN(x) is finite and within 2^N
    ulp of 10^x, and mathri_exp10f_cr(x) is 10^x correctly rounded to nearest-even; x > 128 log10 2
    and +inf give +inf, x < -150 log10 2 and -inf give +0, NaN gives NaN.
-   mathri_exp10f_cr..p22 run mathri_exp10f_cr (Lean: Mathri.Exp10.F32.CR.GenFma.cr (axiom: Mathri.TMD.exp10f_cell)).
-   Without hardware FMA: mathri_exp10f_cr..p22 run mathri_exp10f_cr (Lean: Mathri.Exp10.F32.CR.NoFma.cr (axiom: Mathri.TMD.exp10f_cell)).
+   mathri_exp10f_cr..p6 run mathri_exp10f_cr (Lean: Mathri.Exp10.F32.CR.GenFma.cr (axiom: Mathri.TMD.exp10f_cell)),
+   mathri_exp10f_p7..p15 run mathri_exp10f_p7 (Lean: Mathri.Exp10.F32.P7.Gen.p7),
+   mathri_exp10f_p16..p22 run mathri_exp10f_p16 (Lean: Mathri.Exp10.F32.P16.Gen.p16).
+   Without hardware FMA: mathri_exp10f_cr..p5 run mathri_exp10f_cr (Lean: Mathri.Exp10.F32.CR.NoFma.cr (axiom: Mathri.TMD.exp10f_cell)),
+   mathri_exp10f_p6..p15 run mathri_exp10f_p6 (Lean: Mathri.Exp10.F32.P6.NoFma.certified),
+   mathri_exp10f_p16..p22 run mathri_exp10f_p16 (Lean: Mathri.Exp10.F32.P16.NoFma.certified).
    The versions _x4/_x8/_x16 run the same programs lane by lane. */
 MATHRI_GRID32(MATHRI_DECL32, exp10f)
 
@@ -4427,6 +4431,34 @@ mathri_f64x4 mathri_impl_powr_cr_x4(mathri_f64x4 x, mathri_f64x4 y);
 #ifdef MATHRI_VEC512
 mathri_f64x8 mathri_impl_powr_cr_x8(mathri_f64x8 x, mathri_f64x8 y);
 #endif
+float mathri_impl_exp10f_p16(float x);
+#ifdef MATHRI_VEC128
+mathri_f32x4 mathri_impl_exp10f_p16_x4(mathri_f32x4 x);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f32x8 mathri_impl_exp10f_p16_x8(mathri_f32x8 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16 mathri_impl_exp10f_p16_x16(mathri_f32x16 x);
+#endif
+#if MATHRI_FMA
+float mathri_impl_exp10f_p7(float x);
+#endif
+#ifdef MATHRI_VEC128
+#if MATHRI_FMA
+mathri_f32x4 mathri_impl_exp10f_p7_x4(mathri_f32x4 x);
+#endif
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+mathri_f32x8 mathri_impl_exp10f_p7_x8(mathri_f32x8 x);
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+mathri_f32x16 mathri_impl_exp10f_p7_x16(mathri_f32x16 x);
+#endif
+#endif
 float mathri_impl_exp10f_cr(float x);
 #ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_exp10f_cr_x4(mathri_f32x4 x);
@@ -4436,6 +4468,34 @@ mathri_f32x8 mathri_impl_exp10f_cr_x8(mathri_f32x8 x);
 #endif
 #ifdef MATHRI_VEC512
 mathri_f32x16 mathri_impl_exp10f_cr_x16(mathri_f32x16 x);
+#endif
+float mathri_impl_exp10f_p0_dir(float x);
+#ifdef MATHRI_VEC128
+mathri_f32x4 mathri_impl_exp10f_p0_dir_x4(mathri_f32x4 x);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f32x8 mathri_impl_exp10f_p0_dir_x8(mathri_f32x8 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16 mathri_impl_exp10f_p0_dir_x16(mathri_f32x16 x);
+#endif
+#if !MATHRI_FMA
+float mathri_impl_exp10f_p6(float x);
+#endif
+#ifdef MATHRI_VEC128
+#if !MATHRI_FMA
+mathri_f32x4 mathri_impl_exp10f_p6_x4(mathri_f32x4 x);
+#endif
+#endif
+#ifdef MATHRI_VEC256
+#if !MATHRI_FMA
+mathri_f32x8 mathri_impl_exp10f_p6_x8(mathri_f32x8 x);
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if !MATHRI_FMA
+mathri_f32x16 mathri_impl_exp10f_p6_x16(mathri_f32x16 x);
+#endif
 #endif
 double mathri_impl_exp10_p1(double x);
 #ifdef MATHRI_VEC128
