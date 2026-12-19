@@ -1478,6 +1478,12 @@ public import Mathri.Log10p1.F64.P0.Fn
 public import Mathri.Log10p1.F64.P0.Inst
 public import Mathri.Log10p1.F64.P0.Main
 public import Mathri.Log10p1.F64.P0.Spec
+public import Mathri.Log10p1.F64.P28.Gen
+public import Mathri.Log10p1.F64.P5.Fn
+public import Mathri.Log10p1.F64.P5.Gen
+public import Mathri.Log10p1.F64.P5.Spec
+public import Mathri.Log10p1.F64.PnFn
+public import Mathri.Log10p1.F64.PnSpec
 public import Mathri.Log10p1.F64.Small
 public import Mathri.Log10p1.Promise
 public import Mathri.Log10p1.Real
