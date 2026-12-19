@@ -43,6 +43,22 @@ def anyExpm1f (c : CertifiedExpm1f) (h : ∀ m : IR.Mode, Expm1Spec32 (c.fn.runM
     (thm : String) : AnyMode32 :=
   ⟨expm1f, expm1fOn, fun _ a => by cases a <;> exact Iff.rfl, ofExpm1f c, h, thm⟩
 
+/-- A program `c` run in round-to-nearest and `c0` elsewhere keeps `c`'s promise in every mode
+when `c0` keeps its own, at least as strong, in every mode. -/
+theorem expm1f_alt (c c0 : CertifiedExpm1f) (h0 : ∀ m : IR.Mode, Expm1Spec32 (c0.fn.runM m) c0.p)
+    (hp : c0.p ≤ c.p) (m : IR.Mode) : Expm1Spec32 (c.fn.runAlt c0.fn m) c.p := by
+  by_cases h : m = .nearest
+  · rw [h, IR.Fn1.runAlt_nearest]; exact c.sound
+  · rw [IR.Fn1.runAlt_ne _ _ h]
+    exact ⟨fun x hx hl => F32.close_mono ((h0 m).1 x hx hl) hp, (h0 m).2⟩
+
+/-- `c`, in binary32 arithmetic, run as `c0` outside round-to-nearest (`Mathri.AltMode32`). -/
+def altExpm1f (c c0 : CertifiedExpm1f) (h0 : ∀ m : IR.Mode, Expm1Spec32 (c0.fn.runM m) c0.p)
+    (thm0 : String)
+    (h : ∀ m : IR.Mode, Expm1Spec32 (c.fn.runAlt c0.fn m) c.p) (thm : String) : AltMode32 :=
+  ⟨expm1f, expm1fOn, fun _ a => by cases a <;> exact Iff.rfl, ofExpm1f c, anyExpm1f c0 h0 thm0, h,
+    thm⟩
+
 /-- A correctly rounded program of `expm1f`, resting on the axioms `ax`. -/
 def ofExpm1fCR (c : CertifiedExpm1fCR) (ax : String := "Mathri.TMD.expm1f_cell") :
     Impl expm1f :=

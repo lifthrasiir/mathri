@@ -124,7 +124,7 @@ private theorem epRedN_t {x : Binary32} (hx : Fin32 x) (h : |val x| < 87) :
 
 /-- **The reduction**: `t = 1.5·2^23 + n` exactly with `|n| ≤ 126`, and `r` within `2^-25` of
 `x - n·log 2`, `|r| ≤ 0.3466`; at `n = -126`, `x - n·log 2 ≥ 0.33`. -/
-private theorem epRedN_spec {x : Binary32} (hx : Fin32 x) (h : |val x| < 87) :
+theorem epRedN_spec {x : Binary32} (hx : Fin32 x) (h : |val x| < 87) :
     ∃ n : ℤ, |n| ≤ 126 ∧
       Fin32 (x * cIL2E + Mathri.Pi.c15) ∧ val (x * cIL2E + Mathri.Pi.c15) = 12582912 + n ∧
       Fin32 ((x - (x * cIL2E + Mathri.Pi.c15 - Mathri.Pi.c15) * cL2HN) -

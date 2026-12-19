@@ -75,7 +75,7 @@ private theorem log2_facts :
 
 /-- **The reduction**: `t = 1.5·2^23 + n` exactly with `|n| ≤ 126`, and `r` within
 `0.3466·2^-24` of `x - n·log 2`, `|r| ≤ 0.3466`; at `n = -126`, `x - n·log 2 ≥ 0.33`. -/
-private theorem epRed_spec {x : Binary32} (hx : Fin32 x) (h : |val x| < 87) :
+theorem epRed_spec {x : Binary32} (hx : Fin32 x) (h : |val x| < 87) :
     ∃ n : ℤ, |n| ≤ 126 ∧
       Fin32 (ExecFloat.Binary.fma x cIL2E Mathri.Pi.c15) ∧
       val (ExecFloat.Binary.fma x cIL2E Mathri.Pi.c15) = 12582912 + n ∧
