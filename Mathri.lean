@@ -1009,6 +1009,17 @@ public import Mathri.Exp10m1.F32.Fn
 public import Mathri.Exp10m1.F32.Kernel
 public import Mathri.Exp10m1.F32.P0.Gen
 public import Mathri.Exp10m1.F32.P0.Spec
+public import Mathri.Exp10m1.F32.P14.Cert
+public import Mathri.Exp10m1.F32.P14.Gen
+public import Mathri.Exp10m1.F32.P14.NoFma
+public import Mathri.Exp10m1.F32.P14.NoFma.Cert
+public import Mathri.Exp10m1.F32.P4.Cert
+public import Mathri.Exp10m1.F32.P4.Gen
+public import Mathri.Exp10m1.F32.P4.NoFma
+public import Mathri.Exp10m1.F32.P4.NoFma.Cert
+public import Mathri.Exp10m1.F32.PnFn
+public import Mathri.Exp10m1.F32.PnKer
+public import Mathri.Exp10m1.F32.PnRed
 public import Mathri.Exp10m1.F32.Poly
 public import Mathri.Exp10m1.F32.Range
 public import Mathri.Exp10m1.F32.Red
