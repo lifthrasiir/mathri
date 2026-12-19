@@ -43,6 +43,19 @@ structure CertifiedLog10fCR where
   theorem_ : String
   sound : Log10Spec32CR fn.run
 
+/-- The interval version: on every finite positive input a strict enclosure of `log10 x`
+(`Mathri.F32.EnclX`: `[k, k]` at `x = 10^k`, `0 ≤ k ≤ 10`, the only exact values), and the special
+inputs of `log2f_in`'s. -/
+def Log10Spec32In (f : Binary32 → Binary32 × Binary32) : Prop :=
+  (∀ x : Binary32, Fin32 x → 0 < val x → EnclX (f x).1 (f x).2 (Real.logb 10 (val x))) ∧
+  Log2SpecEnds32In f
+
+/-- A binary32 MathriIR interval function together with its `Log10Spec32In`. -/
+structure CertifiedLog10fIn where
+  fn : Mathri.IR.Fn1I
+  theorem_ : String
+  sound : Log10Spec32In fn.run
+
 /-! ## binary64 -/
 
 /-- Within `2^p` binary64 ulp of `log10 x` on every finite positive input, and the special inputs. -/

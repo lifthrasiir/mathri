@@ -10178,6 +10178,10 @@ mathri_logf_in any
 mathri_logf_in_x4 any
 mathri_logf_in_x8 any
 mathri_logf_in_x16 any
+mathri_log10f_in any
+mathri_log10f_in_x4 any
+mathri_log10f_in_x8 any
+mathri_log10f_in_x16 any
 mathri_log10p1f_in any
 mathri_log10p1f_in_x4 any
 mathri_log10p1f_in_x8 any

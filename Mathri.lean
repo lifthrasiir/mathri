@@ -1238,6 +1238,8 @@ public import Mathri.Log10.F32.CR.Fn
 public import Mathri.Log10.F32.CR.Gen
 public import Mathri.Log10.F32.CR.Spec
 public import Mathri.Log10.F32.CR.TMD
+public import Mathri.Log10.F32.IN.CellSpec
+public import Mathri.Log10.F32.IN.Gen
 public import Mathri.Log10.F32.P0.Gen
 public import Mathri.Log10.F32.P0.Spec
 public import Mathri.Log10.F32.P17.Gen

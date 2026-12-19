@@ -87,6 +87,21 @@ def ofLog10 (c : CertifiedLog10) : Impl log10 := ⟨c.fn, .p c.p, c.theorem_, no
 def ofLog10CR (c : CertifiedLog10CR) : Impl log10 :=
   ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.log10_tmd", c.sound, none⟩
 
+/-- The interval version of `log10f`. -/
+def log10fIn : InFamily IR.Fn1I where
+  name := "log10f"
+  progs := .f32
+  promise f := Log10Spec32In f.run
+  doc := "for every finite binary32 x > 0, mathri_log10f_in(x) is [lo, hi] with lo <= log10 x <= hi
+   and no finite binary32 strictly between lo and hi (lo == hi exactly when log10 x is a binary32,
+   at x = 10^k for 0 <= k <= 10, which gives [k, k], [+0, +0] at x = 1); ±0 give [-inf, -inf], +inf
+   gives [+inf, +inf], x < 0, -inf and NaN give [NaN, NaN]."
+
+/-- The interval version on the kernel of `log10f_cr` with FMA, and its FMA-free variant, under the
+axiom of `log10f_cr`. -/
+def ofLog10fInCell (c n : CertifiedLog10fIn) : InImpl log10fIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.log10f_cell", c.sound, some ⟨n.fn, n.theorem_, n.sound⟩⟩
+
 /-- The interval version of `log10`. -/
 def log10In : InFamily IR.Fn1DI where
   name := "log10"
