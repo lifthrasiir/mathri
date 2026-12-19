@@ -296,6 +296,8 @@ public import Mathri.Exp10.F32.CR.Gen
 public import Mathri.Exp10.F32.CR.GenFma
 public import Mathri.Exp10.F32.CR.NoFma
 public import Mathri.Exp10.F64.P0.Gen
+public import Mathri.Exp10.F64.P1.Gen
+public import Mathri.Exp10.F64.P1.NoFma
 public import Mathri.Exp10.F64.CR.Gen
 public import Mathri.Exp10.F64.IN.Gen
 public import Mathri.Exp2m1.Promise
@@ -899,8 +901,10 @@ def exp : Fam where
 
 def exp10 : Fam where
   F := Exp10.exp10
-  ladder := [prog Exp10.ofExp10 Exp10.F64.P0.Gen.certified, prog Exp10.ofExp10CR Exp10.F64.CR.Gen.cr]
-  ladderNoFma := [prog Exp10.ofExp10 Exp10.F64.P0.Gen.noFma,
+  ladder := [prog Exp10.ofExp10 Exp10.F64.P1.Gen.certified,
+    prog Exp10.ofExp10 Exp10.F64.P0.Gen.certified, prog Exp10.ofExp10CR Exp10.F64.CR.Gen.cr]
+  ladderNoFma := [prog Exp10.ofExp10 Exp10.F64.P1.NoFma.certified,
+    prog Exp10.ofExp10 Exp10.F64.P0.Gen.noFma,
     prog Exp10.ofExp10CR Exp10.F64.CR.Gen.crNoFma]
 
 def exp2m1 : Fam where
@@ -2426,6 +2430,7 @@ guard, the program of the caller's mode hidden beside them. -/
 def altModes64 : List AltMode64 :=
   [Exp2.F64.AnyMode.Inst.p0, Exp2.F64.AnyMode.Inst.p1, Exp.F64.AnyMode.Inst.p0,
     Exp.F64.AnyMode.Inst.p1, Exp.F64.AnyMode.Inst.p9, Exp10.F64.AnyMode.Inst.p0,
+    Exp10.F64.AnyMode.Inst.p1,
     Log2.F64.AnyMode.Inst.p0, Log2.F64.AnyMode.Inst.p1, Log2.F64.AnyMode.Inst.p3,
     Log2.F64.AnyMode.Inst.p26, Log.F64.AnyMode.Inst.p0, Log.F64.AnyMode.Inst.p1,
     Log.F64.AnyMode.Inst.p3, Log.F64.AnyMode.Inst.p26, Log10.F64.AnyMode.Inst.p0,
@@ -2441,7 +2446,8 @@ def altModes64 : List AltMode64 :=
 /-- The same for the programs of FMA-free ladders. -/
 def altModes64NoFma : List AltMode64 :=
   [Exp2.F64.AnyMode.Inst.p0NoFma, Exp2.F64.AnyMode.Inst.p1NoFma, Exp.F64.AnyMode.Inst.p0NoFma,
-    Exp.F64.AnyMode.Inst.p1NoFma, Exp10.F64.AnyMode.Inst.p0NoFma]
+    Exp.F64.AnyMode.Inst.p1NoFma, Exp10.F64.AnyMode.Inst.p0NoFma,
+    Exp10.F64.AnyMode.Inst.p1NoFma]
 
 /-- The binary32 `sin` programs on a domain `|x| ≤ M`: work versions. -/
 def sinfDomain : List Sin.CertifiedSin := [

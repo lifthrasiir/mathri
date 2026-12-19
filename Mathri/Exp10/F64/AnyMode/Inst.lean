@@ -1,7 +1,7 @@
 /-
 The binary64 `exp10` programs of every rounding mode (`Mathri.Exp10.e10AnyFn`, `e10nAnyFn`) on
-the 512-entry table of `Mathri.Exp2.F64.AnyMode.Data`, and `mathri_exp10_p0` (with FMA and
-without) run as them outside round-to-nearest
+the 512-entry table of `Mathri.Exp2.F64.AnyMode.Data`, and `mathri_exp10_p0` and
+`mathri_exp10_p1` (with FMA and without) run as them outside round-to-nearest
 (`Mathri.AltMode64`, `Mathri.Registry.altModes64`).
 -/
 module
@@ -9,6 +9,8 @@ module
 public import Mathri.Exp10.F64.AnyMode.Kernel
 public import Mathri.Exp10.F64.AnyMode.Spec
 public import Mathri.Exp10.F64.P0.Gen
+public import Mathri.Exp10.F64.P1.Gen
+public import Mathri.Exp10.F64.P1.NoFma
 public import Mathri.Exp2.F64.AnyMode.Data
 
 @[expose] public section
@@ -46,5 +48,15 @@ def p0 : AltMode64 :=
 def p0NoFma : AltMode64 :=
   altExp10 F64.P0.Gen.noFma le_rfl (anyNoFma "mathri_exp10_p0_any") (anyNoFma_spec _)
     "Mathri.Exp10.F64.AnyMode.Inst.p0NoFma"
+
+/-- `mathri_exp10_p1`, `any` (as `mathri_exp10_p1_any`) outside round-to-nearest. -/
+def p1 : AltMode64 :=
+  altExp10 F64.P1.Gen.certified zero_le_one (any "mathri_exp10_p1_any") (any_spec _)
+    "Mathri.Exp10.F64.AnyMode.Inst.p1"
+
+/-- `mathri_exp10_p1` without FMA, `anyNoFma` outside round-to-nearest. -/
+def p1NoFma : AltMode64 :=
+  altExp10 F64.P1.NoFma.certified zero_le_one (anyNoFma "mathri_exp10_p1_any") (anyNoFma_spec _)
+    "Mathri.Exp10.F64.AnyMode.Inst.p1NoFma"
 
 end Mathri.Exp10.F64.AnyMode.Inst
