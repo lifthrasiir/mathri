@@ -480,6 +480,16 @@ public import Mathri.Atan2.F32.P0.Fn
 public import Mathri.Atan2.F32.P0.Gen
 public import Mathri.Atan2.F32.P0.Kernel
 public import Mathri.Atan2.F32.P0.Spec
+public import Mathri.Atan2.F32.P2.Fn
+public import Mathri.Atan2.F32.P2.Gen
+public import Mathri.Atan2.F32.P2.Pcs
+public import Mathri.Atan2.F32.P5.Fn
+public import Mathri.Atan2.F32.P5.Gen
+public import Mathri.Atan2.F32.P5.Pcs
+public import Mathri.Atan2.F32.Pn.Alt
+public import Mathri.Atan2.F32.Pn.Fn
+public import Mathri.Atan2.F32.Pn.Spec
+public import Mathri.Atan2.F32.Pn.Tier
 public import Mathri.Atan2.F32.Spec
 public import Mathri.Atan2.F32.Tiny
 public import Mathri.Atan2.F64.CR.Acc

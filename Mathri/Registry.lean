@@ -245,6 +245,9 @@ public import Mathri.Hypot.Promise
 public import Mathri.Atan2.Promise
 public import Mathri.Atan2.F32.Inst
 public import Mathri.Atan2.F32.P0.Gen
+public import Mathri.Atan2.F32.P2.Gen
+public import Mathri.Atan2.F32.P5.Gen
+public import Mathri.Atan2.F32.Pn.Alt
 public import Mathri.Atan2.F32.IN.Gen
 public import Mathri.Pow.F32.IN.Inst
 public import Mathri.Pow.Promise
@@ -690,7 +693,9 @@ def powrf : Fam where
 
 def atan2f : Fam where
   F := Atan2.atan2f
-  ladder := [prog Atan2.ofAtan2f Atan2.F32.P0.Gen.certified,
+  ladder := [prog Atan2.ofAtan2f Atan2.F32.P5.Gen.certified,
+    prog Atan2.ofAtan2f Atan2.F32.P2.Gen.certified,
+    prog Atan2.ofAtan2f Atan2.F32.P0.Gen.certified,
     prog Atan2.ofAtan2fCR Atan2.F32.Inst.atan2f_cr]
   ladderNoFma := [prog Atan2.ofAtan2f Atan2.F32.P0.Gen.noFma,
     prog Atan2.ofAtan2fCR Atan2.F32.Inst.atan2f_cr]
@@ -2344,7 +2349,13 @@ def altModes32NoFma : List AltMode32 :=
 
 /-- The binary32 programs of two arguments that run, outside round-to-nearest, a program of
 `anyModes32Of2` (`Mathri.AltMode32Of2`), as `altModes32`. -/
-def altModes32Of2 : List AltMode32Of2 := []
+def altModes32Of2 : List AltMode32Of2 :=
+  [Atan2.altAtan2f Atan2.F32.P2.Gen.certified Atan2.F32.P0.Gen.certified Atan2.F32.P0.Gen.any
+     "Mathri.Atan2.F32.P0.Gen.any" Atan2.F32.P2.Gen.atan2f_p2_any
+     "Mathri.Atan2.F32.P2.Gen.atan2f_p2_any",
+   Atan2.altAtan2f Atan2.F32.P5.Gen.certified Atan2.F32.P0.Gen.certified Atan2.F32.P0.Gen.any
+     "Mathri.Atan2.F32.P0.Gen.any" Atan2.F32.P5.Gen.atan2f_p5_any
+     "Mathri.Atan2.F32.P5.Gen.atan2f_p5_any"]
 
 /-- The programs of FMA-free ladders of two arguments that run, outside round-to-nearest, an
 FMA-free program proved in every mode (`anyModes32Of2NoFma`, or a program of both ladders in

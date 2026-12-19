@@ -7,7 +7,7 @@
    In every rounding mode, without the rounding-mode guard, Lean: Mathri.Atan2.F32.P0.Gen.any
    Without hardware FMA, in every rounding mode, without the rounding-mode guard, Lean: Mathri.Atan2.F32.P0.Gen.noFma_any */
 #if MATHRI_FMA
-MATHRI_IMPL float mathri_impl_atan2f_p0(float x, float y) {
+MATHRI_IMPL_ALT float mathri_impl_atan2f_p0(float x, float y) {
   MATHRI_FP_EXCEPT
   static const float k_f32_tab[1] MATHRI_POOL_ALIGN(1 * sizeof(float)) = {0x0.000002p-126f};
   const float *k_f32 = k_f32_tab;
@@ -162,7 +162,7 @@ MATHRI_IMPL float mathri_impl_atan2f_p0(float x, float y) {
   }
 }
 #else
-MATHRI_IMPL float mathri_impl_atan2f_p0(float x, float y) {
+MATHRI_IMPL_ALT float mathri_impl_atan2f_p0(float x, float y) {
   MATHRI_FP_EXCEPT
   static const float k_f32_tab[1] MATHRI_POOL_ALIGN(1 * sizeof(float)) = {0x0.000002p-126f};
   const float *k_f32 = k_f32_tab;
@@ -320,7 +320,7 @@ MATHRI_IMPL float mathri_impl_atan2f_p0(float x, float y) {
 
 /* mathri_impl_atan2f_p0, lane by lane on 4 lanes. */
 #if MATHRI_FMA
-MATHRI_IMPL mathri_f32x4 mathri_impl_atan2f_p0_x4(mathri_f32x4 x, mathri_f32x4 y) {
+MATHRI_IMPL_ALT mathri_f32x4 mathri_impl_atan2f_p0_x4(mathri_f32x4 x, mathri_f32x4 y) {
   const mv_f32x4 xv = mv_in_f32x4(x);
   const mv_f32x4 yv = mv_in_f32x4(y);
   static const mv_u32x4 mv_u32x4_k[11] MATHRI_POOL_ALIGN(11 * sizeof(mv_u32x4)) = {MV_K_u32x4(0x7f800001), MV_K_u32x4(0x7f800000), MV_K_u32x4(1), MV_K_u32x4(0x80000000), MV_K_u32x4(0), MV_K_u32x4(0x40490fdb), MV_K_u32x4(0x3fc90fdb), MV_K_u32x4(0x3f490fdb), MV_K_u32x4(0x4016cbe4), MV_K_u32x4(0x7fc00000), MV_K_u32x4(0x7fffffff)};
@@ -480,7 +480,7 @@ MATHRI_IMPL mathri_f32x4 mathri_impl_atan2f_p0_x4(mathri_f32x4 x, mathri_f32x4 y
   return mv_out_f32x4(v122);
 }
 #else
-MATHRI_IMPL mathri_f32x4 mathri_impl_atan2f_p0_x4(mathri_f32x4 x, mathri_f32x4 y) {
+MATHRI_IMPL_ALT mathri_f32x4 mathri_impl_atan2f_p0_x4(mathri_f32x4 x, mathri_f32x4 y) {
   const mv_f32x4 xv = mv_in_f32x4(x);
   const mv_f32x4 yv = mv_in_f32x4(y);
   static const mv_u32x4 mv_u32x4_k[11] MATHRI_POOL_ALIGN(11 * sizeof(mv_u32x4)) = {MV_K_u32x4(0x7f800001), MV_K_u32x4(0x7f800000), MV_K_u32x4(1), MV_K_u32x4(0x80000000), MV_K_u32x4(0), MV_K_u32x4(0x40490fdb), MV_K_u32x4(0x3fc90fdb), MV_K_u32x4(0x3f490fdb), MV_K_u32x4(0x4016cbe4), MV_K_u32x4(0x7fc00000), MV_K_u32x4(0x7fffffff)};
@@ -644,7 +644,7 @@ MATHRI_IMPL mathri_f32x4 mathri_impl_atan2f_p0_x4(mathri_f32x4 x, mathri_f32x4 y
 /* mathri_impl_atan2f_p0, lane by lane on 8 lanes. */
 #ifdef MATHRI_VEC256
 #if MATHRI_FMA
-MATHRI_IMPL mathri_f32x8 mathri_impl_atan2f_p0_x8(mathri_f32x8 x, mathri_f32x8 y) {
+MATHRI_IMPL_ALT mathri_f32x8 mathri_impl_atan2f_p0_x8(mathri_f32x8 x, mathri_f32x8 y) {
   const mv_f32x8 xv = mv_in_f32x8(x);
   const mv_f32x8 yv = mv_in_f32x8(y);
   static const mv_u32x8 mv_u32x8_k[11] MATHRI_POOL_ALIGN(11 * sizeof(mv_u32x8)) = {MV_K_u32x8(0x7f800001), MV_K_u32x8(0x7f800000), MV_K_u32x8(1), MV_K_u32x8(0x80000000), MV_K_u32x8(0), MV_K_u32x8(0x40490fdb), MV_K_u32x8(0x3fc90fdb), MV_K_u32x8(0x3f490fdb), MV_K_u32x8(0x4016cbe4), MV_K_u32x8(0x7fc00000), MV_K_u32x8(0x7fffffff)};
@@ -804,7 +804,7 @@ MATHRI_IMPL mathri_f32x8 mathri_impl_atan2f_p0_x8(mathri_f32x8 x, mathri_f32x8 y
   return mv_out_f32x8(v122);
 }
 #else
-MATHRI_IMPL mathri_f32x8 mathri_impl_atan2f_p0_x8(mathri_f32x8 x, mathri_f32x8 y) {
+MATHRI_IMPL_ALT mathri_f32x8 mathri_impl_atan2f_p0_x8(mathri_f32x8 x, mathri_f32x8 y) {
   const mv_f32x8 xv = mv_in_f32x8(x);
   const mv_f32x8 yv = mv_in_f32x8(y);
   static const mv_u32x8 mv_u32x8_k[11] MATHRI_POOL_ALIGN(11 * sizeof(mv_u32x8)) = {MV_K_u32x8(0x7f800001), MV_K_u32x8(0x7f800000), MV_K_u32x8(1), MV_K_u32x8(0x80000000), MV_K_u32x8(0), MV_K_u32x8(0x40490fdb), MV_K_u32x8(0x3fc90fdb), MV_K_u32x8(0x3f490fdb), MV_K_u32x8(0x4016cbe4), MV_K_u32x8(0x7fc00000), MV_K_u32x8(0x7fffffff)};
@@ -969,7 +969,7 @@ MATHRI_IMPL mathri_f32x8 mathri_impl_atan2f_p0_x8(mathri_f32x8 x, mathri_f32x8 y
 /* mathri_impl_atan2f_p0, lane by lane on 16 lanes. */
 #ifdef MATHRI_VEC512
 #if MATHRI_FMA
-MATHRI_IMPL mathri_f32x16 mathri_impl_atan2f_p0_x16(mathri_f32x16 x, mathri_f32x16 y) {
+MATHRI_IMPL_ALT mathri_f32x16 mathri_impl_atan2f_p0_x16(mathri_f32x16 x, mathri_f32x16 y) {
   const mv_f32x16 xv = mv_in_f32x16(x);
   const mv_f32x16 yv = mv_in_f32x16(y);
   static const mv_u32x16 mv_u32x16_k[11] MATHRI_POOL_ALIGN(11 * sizeof(mv_u32x16)) = {MV_K_u32x16(0x7f800001), MV_K_u32x16(0x7f800000), MV_K_u32x16(1), MV_K_u32x16(0x80000000), MV_K_u32x16(0), MV_K_u32x16(0x40490fdb), MV_K_u32x16(0x3fc90fdb), MV_K_u32x16(0x3f490fdb), MV_K_u32x16(0x4016cbe4), MV_K_u32x16(0x7fc00000), MV_K_u32x16(0x7fffffff)};
@@ -1129,7 +1129,7 @@ MATHRI_IMPL mathri_f32x16 mathri_impl_atan2f_p0_x16(mathri_f32x16 x, mathri_f32x
   return mv_out_f32x16(v122);
 }
 #else
-MATHRI_IMPL mathri_f32x16 mathri_impl_atan2f_p0_x16(mathri_f32x16 x, mathri_f32x16 y) {
+MATHRI_IMPL_ALT mathri_f32x16 mathri_impl_atan2f_p0_x16(mathri_f32x16 x, mathri_f32x16 y) {
   const mv_f32x16 xv = mv_in_f32x16(x);
   const mv_f32x16 yv = mv_in_f32x16(y);
   static const mv_u32x16 mv_u32x16_k[11] MATHRI_POOL_ALIGN(11 * sizeof(mv_u32x16)) = {MV_K_u32x16(0x7f800001), MV_K_u32x16(0x7f800000), MV_K_u32x16(1), MV_K_u32x16(0x80000000), MV_K_u32x16(0), MV_K_u32x16(0x40490fdb), MV_K_u32x16(0x3fc90fdb), MV_K_u32x16(0x3f490fdb), MV_K_u32x16(0x4016cbe4), MV_K_u32x16(0x7fc00000), MV_K_u32x16(0x7fffffff)};
@@ -1294,6 +1294,7 @@ MATHRI_IMPL mathri_f32x16 mathri_impl_atan2f_p0_x16(mathri_f32x16 x, mathri_f32x
 /* The public names that run it. */
 MATHRI_THUNK32_2(atan2f, p0, atan2f_p0)
 MATHRI_THUNK32_2(atan2f, p1, atan2f_p0)
+#if !MATHRI_FMA
 MATHRI_THUNK32_2(atan2f, p2, atan2f_p0)
 MATHRI_THUNK32_2(atan2f, p3, atan2f_p0)
 MATHRI_THUNK32_2(atan2f, p4, atan2f_p0)
@@ -1315,3 +1316,4 @@ MATHRI_THUNK32_2(atan2f, p19, atan2f_p0)
 MATHRI_THUNK32_2(atan2f, p20, atan2f_p0)
 MATHRI_THUNK32_2(atan2f, p21, atan2f_p0)
 MATHRI_THUNK32_2(atan2f, p22, atan2f_p0)
+#endif

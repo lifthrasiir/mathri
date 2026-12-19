@@ -376,7 +376,9 @@ MATHRI_GRID32(MATHRI_DECL32, acosf)
    atan2(y, x) correctly rounded to nearest-even; zeros, infinities and NaN follow ISO C Annex F
    (atan2(+-0, x) is +-0 for x with a clear sign bit, +-RN(pi) otherwise).
    mathri_atan2f_cr runs mathri_atan2f_cr (Lean: Mathri.Atan2.F32.Inst.atan2f_cr (axiom: Mathri.TMD.atan2f_tmd)),
-   mathri_atan2f_p0..p22 run mathri_atan2f_p0 (Lean: Mathri.Atan2.F32.P0.Gen.certified).
+   mathri_atan2f_p0..p1 run mathri_atan2f_p0 (Lean: Mathri.Atan2.F32.P0.Gen.certified),
+   mathri_atan2f_p2..p4 run mathri_atan2f_p2 (Lean: Mathri.Atan2.F32.P2.Gen.certified),
+   mathri_atan2f_p5..p22 run mathri_atan2f_p5 (Lean: Mathri.Atan2.F32.P5.Gen.certified).
    Without hardware FMA: mathri_atan2f_cr runs mathri_atan2f_cr (Lean: Mathri.Atan2.F32.Inst.atan2f_cr (axiom: Mathri.TMD.atan2f_tmd)),
    mathri_atan2f_p0..p22 run mathri_atan2f_p0 (Lean: Mathri.Atan2.F32.P0.Gen.noFma).
    The versions _x4/_x8/_x16 run the same programs lane by lane. */
@@ -2805,6 +2807,42 @@ mathri_f32x8 mathri_impl_acosf_p0_any_x8(mathri_f32x8 x);
 #endif
 #ifdef MATHRI_VEC512
 mathri_f32x16 mathri_impl_acosf_p0_any_x16(mathri_f32x16 x);
+#endif
+#if MATHRI_FMA
+float mathri_impl_atan2f_p5(float x, float y);
+#endif
+#ifdef MATHRI_VEC128
+#if MATHRI_FMA
+mathri_f32x4 mathri_impl_atan2f_p5_x4(mathri_f32x4 x, mathri_f32x4 y);
+#endif
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+mathri_f32x8 mathri_impl_atan2f_p5_x8(mathri_f32x8 x, mathri_f32x8 y);
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+mathri_f32x16 mathri_impl_atan2f_p5_x16(mathri_f32x16 x, mathri_f32x16 y);
+#endif
+#endif
+#if MATHRI_FMA
+float mathri_impl_atan2f_p2(float x, float y);
+#endif
+#ifdef MATHRI_VEC128
+#if MATHRI_FMA
+mathri_f32x4 mathri_impl_atan2f_p2_x4(mathri_f32x4 x, mathri_f32x4 y);
+#endif
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+mathri_f32x8 mathri_impl_atan2f_p2_x8(mathri_f32x8 x, mathri_f32x8 y);
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+mathri_f32x16 mathri_impl_atan2f_p2_x16(mathri_f32x16 x, mathri_f32x16 y);
+#endif
 #endif
 float mathri_impl_atan2f_p0(float x, float y);
 #ifdef MATHRI_VEC128

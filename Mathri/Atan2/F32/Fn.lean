@@ -206,7 +206,7 @@ private theorem a2fGenIR_eval (W : AtWords) {tl : ∀ {Γ' : List Ty}, Exp (Tail
     (a2fGenIR W tl).evalP pool (.cons ux (.cons ax (.cons ay ρ))) = a2fGen W tF ux ax ay :=
   a2fGenIRA_eval pool W (tinyF := a2fTiny) (fun _ _ _ => rfl) htl ux ax ay ρ
 
-private theorem a2fMagIR_eval {Γ : List Ty} {gen : ∀ {Γ' : List Ty}, Exp (.u32 :: .u32 :: .u32 :: Γ') .u32}
+theorem a2fMagIR_eval {Γ : List Ty} {gen : ∀ {Γ' : List Ty}, Exp (.u32 :: .u32 :: .u32 :: Γ') .u32}
     {genF : BitVec 32 → BitVec 32 → BitVec 32 → BitVec 32}
     (hgen : ∀ {Γ' : List Ty} (ux ax ay : BitVec 32) (ρ : Env Γ'),
       gen.evalP pool (.cons ux (.cons ax (.cons ay ρ))) = genF ux ax ay)
@@ -215,7 +215,7 @@ private theorem a2fMagIR_eval {Γ : List Ty} {gen : ∀ {Γ' : List Ty}, Exp (.u
   simp only [a2fMagIR, Exp.evalP, Env.get, hgen, decide_eq_true_eq]
   rfl
 
-private theorem atan2fIR_eval {gen : ∀ {Γ' : List Ty}, Exp (.u32 :: .u32 :: .u32 :: Γ') .u32}
+theorem atan2fIR_eval {gen : ∀ {Γ' : List Ty}, Exp (.u32 :: .u32 :: .u32 :: Γ') .u32}
     {genF : BitVec 32 → BitVec 32 → BitVec 32 → BitVec 32}
     (hgen : ∀ {Γ' : List Ty} (ux ax ay : BitVec 32) (ρ : Env Γ'),
       gen.evalP pool (.cons ux (.cons ax (.cons ay ρ))) = genF ux ax ay)
