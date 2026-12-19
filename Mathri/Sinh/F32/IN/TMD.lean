@@ -1,21 +1,19 @@
 /-
-The axioms of `mathri_sinhf_in`, `mathri_coshf_in` and `mathri_tanhf_in`: the strict table-maker's
-dilemma, decided for every binary32 input of their main paths by `tools/tmd_sinhf.c <f> in` with MPFR
-(`tools/tmd_in.h`).
+The axioms of `mathri_sinhf_in` and `mathri_coshf_in`: the strict table-maker's dilemma, decided for
+every binary32 input of their main paths by `tools/tmd_sinhf.c <f> in` with MPFR (`tools/tmd_in.h`).
 
 For each enumerated `x`, with `F` the function at `x`, either `x` is listed together with the words
 of `RD(F)` and `RU(F)`, which differ only when `F` is no binary32, or no binary32 at all lies within
 `b(F) = c·2^-53·|F| + 2^-150` of `F`, where `c·2^-53·|F|` bounds the error of the binary64 kernel of
-`mathri_<f>f_cr` (`28` for `sinh`, `6` for `cosh`, `36` for `tanh`, as `Mathri.TMD.sinhf_tmd`) and
+`mathri_<f>f_cr` (`28` for `sinh`, `6` for `cosh`, as `Mathri.TMD.sinhf_tmd`) and
 the `2^-150` keeps `+0` out of reach. The enumerated words are those of `x ≥ 2^-12` (negative inputs
-follow by parity; below, the programs take their own paths):
-- `sinh`, `cosh`: up to `0x42b2d4fc`, below the overflow threshold;
-- `tanh`: up to `0x411fffff`, below `10`.
+follow by parity; below, the programs take their own paths) up to `0x42b2d4fc`, below the overflow
+threshold.
 
 Audit: each list between the markers is the tool's output, byte for byte,
 
     cc -O2 -o tmd_sinhf tools/tmd_sinhf.c -lmpfr -lgmp -lpthread
-    for f in sinh cosh tanh; do
+    for f in sinh cosh; do
       ./tmd_sinhf $f in | diff - <(sed -n "/^-- BEGIN ${f}fInHard/,/^-- END ${f}fInHard/p" \
         Mathri/Sinh/F32/IN/TMD.lean)
     done
@@ -72,27 +70,6 @@ def coshfInHard : List (Nat × Nat × Nat) := [
 -- END coshfInHard
 ]
 
-/-- The inputs with a binary32 within `b` of `tanh x`, with the words of the ends. -/
-def tanhfInHard : List (Nat × Nat × Nat) := [
--- BEGIN tanhfInHard
-  (0x39e89769, 0x39e89767, 0x39e89768),
-  (0x3a389ba3, 0x3a389ba1, 0x3a389ba2),
-  (0x3a68976a, 0x3a689765, 0x3a689766),
-  (0x3a7a8d33, 0x3a7a8d2e, 0x3a7a8d2f),
-  (0x3afa8d39, 0x3afa8d25, 0x3afa8d26),
-  (0x3b0151db, 0x3b0151cf, 0x3b0151d0),
-  (0x3cb7d5f3, 0x3cb7ce0d, 0x3cb7ce0e),
-  (0x3d11300f, 0x3d112080, 0x3d112081),
-  (0x3d904170, 0x3d90047c, 0x3d90047d),
-  (0x3e31ac3f, 0x3e2fe93d, 0x3e2fe93e),
-  (0x3e9964d0, 0x3e94f69d, 0x3e94f69e),
-  (0x4011c7e6, 0x3f7aad0f, 0x3f7aad10),
-  (0x405715ff, 0x3f7f6245, 0x3f7f6246),
-  (0x4058e0a3, 0x3f7f6ad9, 0x3f7f6ada),
-  (0x40c5bde6, 0x3f7fff70, 0x3f7fff71)
--- END tanhfInHard
-]
-
 /-- **The axiom of `sinhf_in`**, decided by `tools/tmd_sinhf.c sinh in`: from `2^-12` up to
 `0x42b2d4fc` (`11719932/131072`). -/
 axiom sinhf_in_tmd :
@@ -101,9 +78,5 @@ axiom sinhf_in_tmd :
 /-- **The axiom of `coshf_in`**, decided by `tools/tmd_sinhf.c cosh in`. -/
 axiom coshf_in_tmd :
   HypInTMD 6 Real.cosh (fun t => 1 / 4096 ≤ t ∧ t ≤ 11719932 / 131072) coshfInHard
-
-/-- **The axiom of `tanhf_in`**, decided by `tools/tmd_sinhf.c tanh in`: from `2^-12` up to below
-`10`. -/
-axiom tanhf_in_tmd : HypInTMD 36 Real.tanh (fun t => 1 / 4096 ≤ t ∧ t < 10) tanhfInHard
 
 end Mathri.TMD

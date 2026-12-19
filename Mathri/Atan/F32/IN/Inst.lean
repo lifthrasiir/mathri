@@ -1,9 +1,8 @@
 /-
-`mathri_atanf_in`, `mathri_asinf_in` and `mathri_acosf_in`, the strict enclosures of `atan x`,
-`asin x` and `acos x` under the strict axioms of `Mathri.Atan.F32.IN.TMD`
-(`Mathri.Atan.atanInFn_spec`, `asinInFn_spec`, `acosInFn_spec`): the binary64 kernels of
-`mathri_<f>_cr` (`Mathri.Atan.F32.Inst`) inside the interval shell of `Mathri.Sin.F32.IN.Fn`, with
-the axioms' hard cases as exceptions.
+`mathri_asinf_in` and `mathri_acosf_in`, the strict enclosures of `asin x` and `acos x` under the
+strict axioms of `Mathri.Atan.F32.IN.TMD` (`Mathri.Atan.asinInFn_spec`, `acosInFn_spec`): the
+binary64 kernels of `mathri_<f>_cr` (`Mathri.Atan.F32.Inst`) inside the interval shell of
+`Mathri.Sin.F32.IN.Fn`, with the axioms' hard cases as exceptions.
 -/
 module
 
@@ -26,33 +25,6 @@ set_option maxRecDepth 100000
 /-- The exceptions of a list of hard cases: the inputs with their lower ends, as words. -/
 def exIn (hard : List (ℕ × ℕ × ℕ)) : List (BitVec 32 × BitVec 32) :=
   hard.map fun p => (BitVec.ofNat 32 p.1, BitVec.ofNat 32 p.2.1)
-
-/-! ## `atanf_in` -/
-
-def atanEx : List (BitVec 32 × BitVec 32) := exIn Mathri.TMD.atanfInHard
-
-theorem atan_hw : hardWords Mathri.TMD.atanfInHard = true := by decide +kernel
-
-theorem atan_ex : atanEx.all (fun p => (Mathri.TMD.atanfInHard.lookup p.1.toNat).isSome) = true := by
-  decide +kernel
-
-theorem atan_hard : inHardOK true (atanInF W atanEx) Mathri.TMD.atanfInHard = true := by
-  float_decide [inHardOK, signHard, endsIs, atanInG, atanInfF, signedKerF, wordOf, absInShell,
-    absTailF, absExF, m63, k46, exWordF, exEnds, exNone, endsW, tinyBelowF, F32.tailF,
-    atanKerF, atKF, atTab, atPolyF, atRedF, ofW, extF, rndF, f64w, wSH, w64, wI64, wOne, wPI2, W,
-    atanEx, exIn, Mathri.TMD.atanfInHard]
-
-/-- The hash of the exceptions (`tools/exhash.py --list atanfInHard`). -/
-def atanH : Mathri.IR.ExHash := ⟨0x7f62fc73#32, 5⟩
-
-private theorem atanH_ok : atanH.use atanEx = true :=
-  Mathri.IR.ExHash.use_of_nodup (by decide +kernel) (by decide +kernel)
-
-/-- The enclosure of `atan x`. -/
-def atanf_in : CertifiedAtanfIn where
-  fn := atanInFn W atanEx "mathri_atanf_in" atanH
-  theorem_ := "Mathri.Atan.F32.IN.Inst.atanf_in"
-  sound := atanInFn_spec inst atanEx _ atan_hw atan_ex Mathri.TMD.atanf_in_tmd atan_hard
 
 /-! ## `asinf_in` -/
 

@@ -26,12 +26,8 @@
  * (`Mathri.TMD.<f>f_in_tmd`, tools/tmd_in.h): x is listed in `<f>fInHard` with the words of RD(F)
  * and RU(F) exactly when some binary32 lies within b + 2^-150 of F. Left out are the inputs with a
  * path of their own: asinh and atanh below 2^-12 (F lies strictly between x and a neighbour), acosh
- * at 1 (F = 0):
- *
- *   for f in asinh acosh atanh; do
- *     ./tmd_asinhf $f in | diff - <(sed -n "/^-- BEGIN ${f}fInHard/,/^-- END ${f}fInHard/p" \
- *       Mathri/Asinh/F32/IN/TMD.lean)
- *   done
+ * at 1 (F = 0). No axiom rests on these facts any longer: `mathri_<f>f_in` runs the kernel of the
+ * CellPoly `mathri_<f>f_cr`.
  *
  * -DNT=n sets the number of threads (default 10).
  */

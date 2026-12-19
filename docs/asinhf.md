@@ -192,18 +192,12 @@ The axiom of `atanhf` is proved there as well (`Mathri.TMD.atanhf_tmd_proved`, r
 
 ## Interval version
 
-`mathri_asinhf_in`, `mathri_acoshf_in` and `mathri_atanhf_in` return strict enclosures `[lo, hi]` of their functions (`AsinhSpec32In`, `AcoshSpec32In`, `AtanhSpec32In` in `Mathri/Asinh/Spec.lean`; theorems `Mathri.Asinh.asinhInFn_spec`, `acoshInFn_spec`, `atanhInFn_spec` in [`Mathri/Asinh/F32/IN/Spec.lean`](../Mathri/Asinh/F32/IN/Spec.lean)). They are the binary64 kernels of `mathri_<f>_cr` without the final rounding, negated for a negative `x` in the odd `asinh` and `atanh`, inside the interval shell of [`mathri_sinf_in`](sinf.md#interval-version) ([`Mathri/Asinh/F32/IN/Fn.lean`](../Mathri/Asinh/F32/IN/Fn.lean)). The proofs take any kernel within `16·2^-53` of its function (`KerOK`), as those of `_cr` do. Below 2<sup>-12</sup> the ends need no kernel ([`Mathri/Real/HypTiny.lean`](../Mathri/Real/HypTiny.lean)):
+`mathri_asinhf_in`, `mathri_acoshf_in` and `mathri_atanhf_in` return strict enclosures `[lo, hi]` of their functions in every rounding mode (`AsinhSpec32In`, `AcoshSpec32In`, `AtanhSpec32In` in `Mathri/Asinh/Spec.lean`; theorems `Mathri.Asinh.cpAsInFn_spec`, `cpAcInFn_spec`, `cpAtInFn_spec`, instances in [`Mathri/Asinh/F32/IN/Inst.lean`](../Mathri/Asinh/F32/IN/Inst.lean)). They run the FMA-free [CellPoly](#cellpoly) kernels of `mathri_<f>_cr` (`Mathri.Asinh.F32.CR.CellPoly.Inst`), with no axiom beyond theirs (`Mathri.TMD.asinhf_cell`, `acoshf_cell`, `atanhf_cell`), and no rounding-mode guard (`Mathri.Registry.anyModesIn`): the kernel's binary64 `y`, or the binary64 listed for the word of `|x|` among the exceptions of the `cr` program, takes the sign of `x`, and its binary32 ends in the caller's mode come from `Mathri.F32.tail2IR` (one comparison and two selects). `y` lies strictly inside the rounding cell of `f(|x|)` by the `cr` axioms and the rational checks of the `cr` programs, so no input is listed beyond the `cr` exceptions (`cp_main_in` in `CellMain.lean`). The shells ([`Mathri/Asinh/F32/IN/CellFn.lean`](../Mathri/Asinh/F32/IN/CellFn.lean)) handle the rest. Below 2<sup>-12</sup> the ends need no kernel ([`Mathri/Real/HypTiny.lean`](../Mathri/Real/HypTiny.lean)):
 
 - `arsinh x` lies strictly between `x` and its neighbour towards zero (`x - x³/2 ≤ arsinh x < x` for `x > 0`);
 - `artanh x` lies strictly between `x` and its neighbour away from zero (`x < artanh x ≤ x + x³/2`, from `tanh s > s - s³/3`).
 
 `±0` give `[x, x]`, `acoshf(1)` gives `[+0, +0]`, `±∞` give `[x, x]` (`asinhf`) and `[+∞, +∞]` (`acoshf`), `atanhf(±1)` gives `[±∞, ±∞]`, and every input outside the domain gives NaN.
-
-The strict axioms `Mathri.TMD.asinhf_in_tmd`, `acoshf_in_tmd` and `atanhf_in_tmd` ([`Mathri/Asinh/F32/IN/TMD.lean`](../Mathri/Asinh/F32/IN/TMD.lean), `tools/tmd_asinhf.c <f> in`) take the kernels' bound `16·2^-53·|F|` plus 2<sup>-150</sup> on every input of the main paths and list 53, 51 and 6 hard inputs with their ends, which the programs take as exceptions (hashed for `asinh` and `acosh`):
-- for `asinh` and `atanh`, keyed on the word of `|x|` for both signs;
-- for `acosh`, keyed on the word of `x`.
-
-The 2<sup>-150</sup> keeps `+0` out of reach of the kernels' values. The kernel runs the programs on the hard inputs, about 0.13 s each; those of `asinh` (both signs) and `acosh` are split into chunks, one module each (`Mathri.Asinh.F32.IN.HardAsinh<k>`, `HardAcosh<k>`, joined by `Mathri.Asinh.all_of_chunks`), so that they are checked in parallel.
 
 ## Directed rounding modes
 

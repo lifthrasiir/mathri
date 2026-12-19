@@ -94,9 +94,6 @@ def expfIn : InFamily IR.Fn1I where
    finite binary32 strictly between lo and hi (lo == hi when e^x is a binary32; hi = +inf above the
    largest finite value); +inf gives [+inf, +inf], -inf gives [+0, +0], NaN gives [NaN, NaN]."
 
-def ofExpfIn (c : CertifiedExpfIn) : InImpl expfIn :=
-  ⟨c.fn, c.theorem_, some "Mathri.TMD.expf_in_tmd", c.sound, none⟩
-
 /-- An `expf_in` on the kernel of `expf_cr`, under its axiom. -/
 def ofExpfInCell (c : CertifiedExpfIn) : InImpl expfIn :=
   ⟨c.fn, c.theorem_, some "Mathri.TMD.expf_cell", c.sound, none⟩

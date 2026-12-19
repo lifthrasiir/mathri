@@ -1,13 +1,12 @@
 /-
-`atanf_in`, `asinf_in` and `acosf_in` (`Mathri.Atan.F32.IN.Fn`) enclose their functions strictly
+`asinf_in` and `acosf_in` (`Mathri.Atan.F32.IN.Fn`) enclose their functions strictly
 (`F32.EnclX`), given the strict axioms of `Mathri.Atan.F32.IN.TMD`.
 
-* The kernels of `mathri_<f>f_cr` are within `12·2^-53·|F|` of `F` (`atanKer_spec`, `asinKer_spec`,
+* The kernels of `mathri_<f>f_cr` are within `12·2^-53·|F|` of `F` (`asinKer_spec`,
   `acosKer_spec`); the axioms' `2^-150` beyond that keeps `+0` away from `F`, so `|v| > 2^-150`
   (`F32.inMainV`).
-* `atan` and `asin` are odd: their ends come from `F32.absTail_enclX` with the axiom at `|x|`,
-  and below `2^-12` from the tiny paths of `Mathri.Sin.F32.IN.Tiny` (`Mathri.Real.arctan_tiny`,
-  `Mathri.Real.arcsin_tiny`).
+* `asin` is odd: its ends come from `F32.absTail_enclX` with the axiom at `|x|`, and below
+  `2^-12` from the tiny path of `Mathri.Sin.F32.IN.Tiny` (`Mathri.Real.arcsin_tiny`).
 * `acos` is neither: its axiom lists both signs, and its ends come directly from
   `F32.tail_enclX`, or from the listed cases, checked by running the program (`acosInHardOK`).
 -/
@@ -81,92 +80,6 @@ private theorem arcInB_eq (F : ℝ) : Mathri.TMD.arcInB F = 12 / 2 ^ 53 * |F| + 
 
 private theorem atB_abs {F : ℝ} (h : 0 ≤ F) : atB F = 12 / 2 ^ 53 * |F| := by
   rw [abs_of_nonneg h]; rfl
-
-/-! ## `atanf_in` -/
-
-private theorem atanInG_fin (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 × BitVec 32)) {x : Binary32}
-    (hx : F32.Fin32 x) : atanInG ker ex x = absInShell true tinyBelowF (signedKerF ker) ex x := by
-  have h := fin_ax hx
-  unfold atanInG
-  rw [ite_eq_right]
-  intro e; rw [e] at h; exact absurd h (by decide)
-
-private theorem arctan_ne_zero {t : ℝ} (h : t ≠ 0) : Real.arctan t ≠ 0 := by
-  intro e
-  rcases lt_or_gt_of_ne h with h | h
-  · have := Real.arctan_strictMono h; rw [Real.arctan_zero, e] at this; exact lt_irrefl _ this
-  · have := Real.arctan_strictMono h; rw [Real.arctan_zero, e] at this; exact lt_irrefl _ this
-
-/-- **The strict enclosure of `arctan x`** on finite inputs. -/
-private theorem atanIn_enclX {W : AtWords} {c1 c2 c3 : ℚ} {d : ℕ} (hI : AtInst W c1 c2 c3 d)
-    {ex : List (BitVec 32 × BitVec 32)} {hard : List (ℕ × ℕ × ℕ)} (hw : hardWords hard = true)
-    (hex : ex.all (fun p => (hard.lookup p.1.toNat).isSome) = true)
-    (htmd : Mathri.TMD.ArcInTMD Real.arctan (1 / 4096 ≤ ·) hard)
-    (hhard : inHardOK true (atanInF W ex) hard = true) {x : Binary32} (hx : F32.Fin32 x) :
-    F32.EnclX (atanInF W ex x).1 (atanInF W ex x).2.1 (Real.arctan (F32.val x)) := by
-  have hf := word_lt_fin hx
-  have hG := atanInG_fin (atanKerF W) ex hx
-  by_cases ht : |F32.val x| < 1 / 4096
-  · have ht' := (tiny_test hx).2 ht
-    rw [atanInF, hG]
-    unfold absInShell
-    simp only [hf, ht', ite_true]
-    exact tinyBelow_enclX Real.arctan_neg (fun t h0 h1 => ⟨(Mathri.Real.arctan_tiny h0 h1).1.le, (Mathri.Real.arctan_tiny h0 h1).2⟩) hx ht
-  have hlo : 1 / 4096 ≤ |F32.val x| := not_lt.1 ht
-  have ht' : ¬ (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32).toNat <
-      (0x39800000#32).toNat := fun h => ht ((tiny_test hx).1 h)
-  have va : F32.val (ExecFloat.Binary.abs x) = |F32.val x| := F32.val_abs hx
-  refine absTail_enclX (F := Real.arctan) (B := fun t => Mathri.TMD.arcInB (Real.arctan t))
-    (fun t => by simp [Real.arctan_neg]) (fun t => by simp [Mathri.TMD.arcInB, Mathri.TMD.atanfB,
-      Real.arctan_neg, abs_neg])
-    hx (v := signedKerF (atanKerF W) x)
-    (by rw [atanInF, hG]; unfold absInShell; simp only [hf, ht', ite_true, ite_false])
-    (htmd _ (F32.abs_fin hx) (by rw [va]; exact hlo)) (fun hp => ?_) hw hex hhard
-  obtain ⟨kf, kb⟩ := signedKer_close Real.arctan_neg hx (atanKer_spec hI hx)
-  have h0 : 0 ≤ Real.arctan |F32.val x| := Real.arctan_nonneg.2 (abs_nonneg _)
-  rw [atB_abs h0, show |Real.arctan (|F32.val x|)| = |Real.arctan (F32.val x)| by
-    rcases le_total 0 (F32.val x) with h | h
-    · rw [abs_of_nonneg h]
-    · rw [abs_of_nonpos h, Real.arctan_neg, abs_neg]] at kb
-  have hx0 : F32.val x ≠ 0 := by intro h; rw [h, abs_zero] at hlo; norm_num at hlo
-  refine kerMain kf kb ?_ (arctan_ne_zero hx0) hp
-  have h1 := Real.arctan_lt_pi_div_two (F32.val x)
-  have h2 := Real.neg_pi_div_two_lt_arctan (F32.val x)
-  rw [abs_le]; constructor <;> linarith only [h1, h2, Real.pi_lt_four]
-
-private theorem atanInG_nan (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 × BitVec 32)) {x : Binary32}
-    (hx : ExecFloat.Binary.isNaN x = true) :
-    ExecFloat.Binary.isNaN (atanInG ker ex x).1 = true ∧
-      ExecFloat.Binary.isNaN (atanInG ker ex x).2.1 = true := by
-  have h1 := nan_ax hx
-  unfold atanInG
-  rw [ite_eq_right]
-  · exact absInShell_nan _ _ _ _ (F32.nan_not_fin hx)
-  · intro e; rw [e] at h1; exact h1 (by decide)
-
-/-- **`atanf_in`**, given the strict axiom, with its hard cases as exceptions. -/
-theorem atanInFn_spec {W : AtWords} {c1 c2 c3 : ℚ} {d : ℕ} (hI : AtInst W c1 c2 c3 d)
-    (ex : List (BitVec 32 × BitVec 32)) (name : String) {H : ExHash} {hard : List (ℕ × ℕ × ℕ)}
-    (hw : hardWords hard = true) (hex : ex.all (fun p => (hard.lookup p.1.toNat).isSome) = true)
-    (htmd : Mathri.TMD.ArcInTMD Real.arctan (1 / 4096 ≤ ·) hard)
-    (hhard : inHardOK true (atanInF W ex) hard = true) :
-    AtanSpec32In (atanInFn W ex name H).run := by
-  refine ⟨fun x hx => ?_, ?_, ?_, fun x hx => ?_, fun x hx h0 => ?_⟩
-  · rw [atanInFn_run]; exact atanIn_enclX hI hw hex htmd hhard hx
-  · rw [atanInFn_run]; unfold atanInF atanInG atanInfF; simp +decide only [ite_true, endsW]
-  · rw [atanInFn_run]; unfold atanInF atanInG atanInfF; simp +decide only [ite_true, ite_false, endsW]
-  · rw [atanInFn_run]; exact atanInG_nan _ _ hx
-  · rw [atanInFn_run, atanInF, atanInG_fin _ _ hx]
-    have := absInShell_zero true (signedKerF (atanKerF W)) ex (tiny := tinyBelowF)
-      (fun x hx h0 => ?_) hx h0
-    · simp only [Prod.mk.injEq] at this ⊢; exact this
-    have hw : ExecFloat.Binary.toNatBits x < 2 ^ 32 := (ExecFloat.Binary.toModel x).toNatBits_lt_two_pow
-    have hz : ExecFloat.Binary.toNatBits x % 2 ^ 31 = 0 := by
-      by_contra h; exact (F32.val_word_sign x hx).2.2.1 h h0
-    unfold tinyBelowF
-    rw [word_and_abs _ hw, hz]
-    simp only [show (0 : ℕ) < (1#32).toNat from by decide, ite_true, endsW_eq, word32_toNat,
-      ExecFloat.Binary.ofNatBits_toNatBits]
 
 /-! ## `asinf_in` -/
 

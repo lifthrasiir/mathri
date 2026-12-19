@@ -1,6 +1,7 @@
 /-
 The binary64 kernel of `hypotf_in`: from `X = |x|` and `Y = |y|` (binary32 values, exact in
-binary64), the enclosure `[lo, hi]` of `h = √(X² + Y²)` (`Mathri.Hypot.F32.IN.Spec`).
+binary64), the enclosure `[lo, hi]` of `h = √(X² + Y²)` (in every rounding mode,
+`Mathri.Hypot.F32.IN.AnyKer`).
 
     P = X·X, Q = Y·Y                 exact: 24-bit factors
     s = P + Q, r = √s                r within 1.5·2^-53·h of h (`Mathri.Hypot.F32.Err`)

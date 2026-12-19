@@ -97,9 +97,6 @@ def log2fIn : InFamily IR.Fn1I where
    no finite binary32 strictly between lo and hi (lo == hi when log2 x is a binary32); ±0 give
    [-inf, -inf], +inf gives [+inf, +inf], x < 0, -inf and NaN give [NaN, NaN]."
 
-def ofLog2fIn (c : CertifiedLog2fIn) : InImpl log2fIn :=
-  ⟨c.fn, c.theorem_, some "Mathri.TMD.log2f_in_tmd", c.sound, none⟩
-
 /-- The interval version on the kernel of `log2f_cr`, under the axiom of `log2f_cr`. -/
 def ofLog2fInCell (c : CertifiedLog2fIn) : InImpl log2fIn :=
   ⟨c.fn, c.theorem_, some "Mathri.TMD.log2f_cell", c.sound, none⟩

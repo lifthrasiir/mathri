@@ -1357,36 +1357,10 @@ def asinfAny : AnyMode32 :=
   Atan.anyAsinf Atan.F32.Inst.asinf_p0w Atan.F32.Inst.asinf_p0w_any
     "Mathri.Atan.F32.Inst.asinf_p0w_any"
 
-/-- `mathri_asinf_p0` keeps its promise in every rounding mode: `mathri_asinf_p0_any` outside
-round-to-nearest. -/
-theorem asinf_p0_any (m : IR.Mode) :
-    Atan.AsinSpec32 (Atan.F32.Inst.asinf_p0.fn.runAlt Atan.F32.Inst.asinf_p0w.fn m) 0 :=
-  asinfAny.alt_any (Atan.ofAsinf Atan.F32.Inst.asinf_p0) rfl m
-
 /-- The program run outside round-to-nearest by `mathri_acosf_p0`. -/
 def acosfAny : AnyMode32 :=
   Atan.anyAcosf Atan.F32.Inst.acosf_p0w Atan.F32.Inst.acosf_p0w_any
     "Mathri.Atan.F32.Inst.acosf_p0w_any"
-
-/-- `mathri_acosf_p0` keeps its promise in every rounding mode: `mathri_acosf_p0_any` outside
-round-to-nearest. -/
-theorem acosf_p0_any (m : IR.Mode) :
-    Atan.AcosSpec32 (Atan.F32.Inst.acosf_p0.fn.runAlt Atan.F32.Inst.acosf_p0w.fn m) 0 :=
-  acosfAny.alt_any (Atan.ofAcosf Atan.F32.Inst.acosf_p0) rfl m
-
-/-- The FMA-free `mathri_asinf_p0` keeps its promise in every rounding mode:
-`mathri_asinf_p0_any` outside round-to-nearest. -/
-theorem asinf_p0_nf_any (m : IR.Mode) :
-    Atan.AsinSpec32
-      (Atan.F32.P0.NoFma.asinf_p0.fn.runAlt Atan.F32.Inst.asinf_p0w.fn m) 0 :=
-  asinfAny.alt_any (Atan.ofAsinf Atan.F32.P0.NoFma.asinf_p0) rfl m
-
-/-- The FMA-free `mathri_acosf_p0` keeps its promise in every rounding mode:
-`mathri_acosf_p0_any` outside round-to-nearest. -/
-theorem acosf_p0_nf_any (m : IR.Mode) :
-    Atan.AcosSpec32
-      (Atan.F32.P0.NoFma.acosf_p0.fn.runAlt Atan.F32.Inst.acosf_p0w.fn m) 0 :=
-  acosfAny.alt_any (Atan.ofAcosf Atan.F32.P0.NoFma.acosf_p0) rfl m
 
 /-- The correctly rounded binary32 programs that round in every mode themselves
 (`Mathri.CRMode32`): printed without the rounding-mode guard and without a cold path. -/
@@ -2008,29 +1982,11 @@ theorem log2f_p16_nf_any (m : IR.Mode) :
     Log2.Log2Spec32 (Log2.F32.P16.Gen.p16NoFma.fn.runAlt Log2.F32.P0.Gen.noFma.fn m) 16 :=
   Log2.log2f_alt _ _ Log2.F32.P0.Gen.noFma_any (by decide) m
 
-/-- `mathri_asinf_p1` keeps its promise in every rounding mode: `mathri_asinf_p0w` outside
-round-to-nearest. -/
-theorem asinf_p1_any (m : IR.Mode) :
-    Atan.AsinSpec32 (Atan.F32.P1.Inst.asinf_p1.fn.runAlt Atan.F32.Inst.asinf_p0w.fn m) 1 :=
-  Atan.F32.P1.Inst.asinf_p1_any m
-
-/-- `mathri_acosf_p1` keeps its promise in every rounding mode: `mathri_acosf_p0w` outside
-round-to-nearest. -/
-theorem acosf_p1_any (m : IR.Mode) :
-    Atan.AcosSpec32 (Atan.F32.P1.Inst.acosf_p1.fn.runAlt Atan.F32.Inst.acosf_p0w.fn m) 1 :=
-  Atan.F32.P1.Inst.acosf_p1_any m
-
 /-- `mathri_atanf_p1` keeps its promise in every rounding mode: `mathri_atanf_p0` outside
 round-to-nearest. -/
 theorem atanf_p1_any (m : IR.Mode) :
     Atan.AtanSpec32 (Atan.F32.P1.Inst.atanf_p1.fn.runAlt Atan.F32.P0.Inst.atanf_p0.fn m) 1 :=
   Atan.F32.P1.Inst.atanf_p1_any m
-
-/-- `mathri_asinf_p6` keeps its promise in every rounding mode: `mathri_asinf_p0w` outside
-round-to-nearest. -/
-theorem asinf_p6_any (m : IR.Mode) :
-    Atan.AsinSpec32 (Atan.F32.P6.Inst.asinf_p6.fn.runAlt Atan.F32.Inst.asinf_p0w.fn m) 6 :=
-  Atan.F32.P6.Inst.asinf_p6_any m
 
 /-- `mathri_atanf_p4` keeps its promise in every rounding mode: `mathri_atanf_p0` outside
 round-to-nearest. -/
@@ -2108,8 +2064,8 @@ theorem tanpif_p3_nf_any (m : IR.Mode) :
     (by simp only [Pi.F32.P0.Inst.tanpif_p0NoFma, Pi.F32.NoFma.tanpif_p3, Acc.ofOpt, Acc.le]; norm_num) m
 
 /-- `mathri_sinhf_p0` (the FMA-free `Mathri.Sinh.F32.P0.NoFma.Inst.sinhf_p0`, in both ladders)
-keeps its promise in every rounding mode: with FMA, `mathri_sinhf_p0_any` (`sinhf_p0`) outside
-round-to-nearest; without, its FMA-free counterpart (`sinhf_p0_nf_any`). -/
+keeps its promise in every rounding mode: `mathri_sinhf_p0_any`
+(`Mathri.Sinh.F32.P0.Inst.sinhf_p0`) outside round-to-nearest. -/
 theorem sinhf_p0_rn_any (m : IR.Mode) :
     Sinh.SinhSpec32 (Sinh.F32.P0.NoFma.Inst.sinhf_p0.fn.runAlt Sinh.F32.P0.Inst.sinhf_p0.fn m) 0 :=
   Sinh.sinhf_alt _ _ Sinh.F32.P0.Inst.sinhf_p0_any (by decide) m
@@ -2244,24 +2200,12 @@ def altModes32 : List AltMode32 :=
      Sinh.F32.P0.Inst.tanhf_p0_any "Mathri.Sinh.F32.P0.Inst.tanhf_p0_any"
      tanhf_p0_rn_any "Mathri.Registry.tanhf_p0_rn_any"]
 
-/-- The FMA-free `mathri_sinhf_p0` (`Mathri.Sinh.F32.P0.NoFma.Inst`, proved in round-to-nearest)
-is faithful in every mode: `mathri_sinhf_p0_any` outside round-to-nearest. -/
-theorem sinhf_p0_nf_any (m : IR.Mode) :
-    Sinh.SinhSpec32 (Sinh.F32.P0.NoFma.Inst.sinhf_p0.fn.runAlt Sinh.F32.P0.Inst.sinhf_p0NoFma.fn m)
-      0 :=
-  Sinh.sinhf_alt _ _ Sinh.F32.P0.Inst.sinhf_p0NoFma_any (by decide) m
-
-/-- The FMA-free `mathri_coshf_p0` in every mode, as `sinhf_p0_nf_any`. -/
+/-- The FMA-free `mathri_coshf_p0` (`Mathri.Sinh.F32.P0.NoFma.Inst`, proved in round-to-nearest)
+is faithful in every mode: `mathri_coshf_p0_any` outside round-to-nearest. -/
 theorem coshf_p0_nf_any (m : IR.Mode) :
     Sinh.CoshSpec32 (Sinh.F32.P0.NoFma.Inst.coshf_p0.fn.runAlt Sinh.F32.P0.Inst.coshf_p0NoFma.fn m)
       0 :=
   Sinh.coshf_alt _ _ Sinh.F32.P0.Inst.coshf_p0NoFma_any (by decide) m
-
-/-- The FMA-free `mathri_tanhf_p0` in every mode, as `sinhf_p0_nf_any`. -/
-theorem tanhf_p0_nf_any (m : IR.Mode) :
-    Sinh.TanhSpec32 (Sinh.F32.P0.NoFma.Inst.tanhf_p0.fn.runAlt Sinh.F32.P0.Inst.tanhf_p0NoFma.fn m)
-      0 :=
-  Sinh.tanhf_alt _ _ Sinh.F32.P0.Inst.tanhf_p0NoFma_any (by decide) m
 
 /-- The programs of FMA-free ladders (`Fam.ladderNoFma`, `Fam.workNoFma`) that run, outside
 round-to-nearest, an FMA-free program proved in every mode (`Mathri.AltMode32`; the fallback in

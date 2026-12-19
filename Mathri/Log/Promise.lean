@@ -96,9 +96,6 @@ def logfIn : InFamily IR.Fn1I where
    no finite binary32 strictly between lo and hi (lo == hi when log x is a binary32); ±0 give
    [-inf, -inf], +inf gives [+inf, +inf], x < 0, -inf and NaN give [NaN, NaN]."
 
-def ofLogfIn (c : CertifiedLogfIn) : InImpl logfIn :=
-  ⟨c.fn, c.theorem_, some "Mathri.TMD.logf_in_tmd", c.sound, none⟩
-
 /-- The interval version on the kernel of `logf_cr`, under the axiom of `logf_cr`. -/
 def ofLogfInCell (c : CertifiedLogfIn) : InImpl logfIn :=
   ⟨c.fn, c.theorem_, some "Mathri.TMD.logf_cell", c.sound, none⟩

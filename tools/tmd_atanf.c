@@ -8,10 +8,11 @@
  * bound of the binary64 kernels, `Mathri.TMD.atanfB`). The enumerated words: atan the finite x ≥ +0
  * (0 .. 0x7f7fffff), asin +0 ≤ x ≤ 1 (0 .. 0x3f800000), acos -1 ≤ x ≤ 1 (0 .. 0x3f800000 and
  * 0x80000000 .. 0xbf800000). Left out are the inputs with a path of their own: atan and asin below
- * 2^-12 (F lies strictly between x and a neighbour), acos at 1 (F = 0):
+ * 2^-12 (F lies strictly between x and a neighbour), acos at 1 (F = 0). No axiom rests on the fact
+ * for atan:
  *
  *   cc -O2 -o tmd_atanf tools/tmd_atanf.c -lmpfr -lgmp -lpthread
- *   for f in atan asin acos; do
+ *   for f in asin acos; do
  *     ./tmd_atanf $f in | diff - <(sed -n "/^-- BEGIN ${f}fInHard/,/^-- END ${f}fInHard/p" \
  *       Mathri/Atan/F32/IN/TMD.lean)
  *   done

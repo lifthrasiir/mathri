@@ -199,20 +199,18 @@ So without FMA `mathri_<f>_cr` runs the dual program, and its SPMD versions run 
 
 ## Interval version
 
-`mathri_sinhf_in`, `mathri_coshf_in` and `mathri_tanhf_in` return strict enclosures `[lo, hi]` of their functions (`SinhSpec32In`, `CoshSpec32In`, `TanhSpec32In` in `Mathri/Sinh/Spec.lean`; theorems `Mathri.Sinh.sinhInFn_spec`, `coshInFn_spec`, `tanhInFn_spec` in [`Mathri/Sinh/F32/IN/Spec.lean`](../Mathri/Sinh/F32/IN/Spec.lean)). They are the binary64 kernels of `mathri_<f>_cr` without the final rounding, run on `|x|` (and negated for a negative `x` in the odd `sinh` and `tanh`), inside the interval shell of [`mathri_sinf_in`](sinf.md#interval-version) (`absInShell`, [`Mathri/Sinh/F32/IN/Fn.lean`](../Mathri/Sinh/F32/IN/Fn.lean)). Below 2<sup>-12</sup> the ends need no kernel ([`Mathri/Real/HypTiny.lean`](../Mathri/Real/HypTiny.lean)):
+`mathri_sinhf_in`, `mathri_coshf_in` and `mathri_tanhf_in` return strict enclosures `[lo, hi]` of their functions in every rounding mode (`SinhSpec32In`, `CoshSpec32In`, `TanhSpec32In` in `Mathri/Sinh/Spec.lean`; theorems `Mathri.Sinh.F32.IN.Inst.{S,C,T}.spec` in [`Mathri/Sinh/F32/IN/Inst.lean`](../Mathri/Sinh/F32/IN/Inst.lean)), with no rounding-mode guard (`Mathri.Registry.anyModesIn`).
+
+`mathri_sinhf_in` and `mathri_coshf_in` test the mode once (`Mathri.F32.dualInFn`) and run one of two whole programs. In round-to-nearest-even they run the earlier programs of [`Mathri/Sinh/F32/IN/InstRN.lean`](../Mathri/Sinh/F32/IN/InstRN.lean), where they are faster (theorems `Mathri.Sinh.sinhInFn_spec`, `coshInFn_spec` in [`Mathri/Sinh/F32/IN/Spec.lean`](../Mathri/Sinh/F32/IN/Spec.lean)): the binary64 kernels of the table `mathri_<f>_cr` without the final rounding, run on `|x|` (and negated for a negative `x` in the odd `sinh`), inside the interval shell of [`mathri_sinf_in`](sinf.md#interval-version) (`absInShell`, [`Mathri/Sinh/F32/IN/Fn.lean`](../Mathri/Sinh/F32/IN/Fn.lean)). Below 2<sup>-12</sup> the ends need no kernel ([`Mathri/Real/HypTiny.lean`](../Mathri/Real/HypTiny.lean)):
 
 - `sinh x` lies strictly between `x` and its neighbour away from zero (`x < sinh x ≤ x + x³/2` for `x > 0`);
-- `tanh x` lies strictly between `x` and its neighbour towards zero (`x - x³/2 ≤ tanh x < x`);
 - `cosh x` lies strictly between `1` and its successor (`1 < cosh x < 1 + 2^-23` for `x ≠ 0`).
 
-`±0` gives `[x, x]` for `sinh` and `tanh` and `[1, 1]` for `cosh`. Past the main paths:
+`±0` gives `[x, x]` for `sinh` and `[1, 1]` for `cosh`. Where `|sinh x|` or `cosh x` reach 2<sup>128</sup> (from the word `0x42b2d4fd` up), the ends are the largest finite binary32 and `+∞`, negated and swapped for a negative `x` in `sinh`. `±∞` give `[x, x]` and `[+∞, +∞]`.
 
-- where `|sinh x|` or `cosh x` reach 2<sup>128</sup> (from the word `0x42b2d4fd` up), the ends are the largest finite binary32 and `+∞`, negated and swapped for a negative `x` in `sinh`;
-- from `|x| ≥ 10` up, `1 - 2^-27 ≤ tanh |x| < 1` lies between `1` and its predecessor.
+The strict axioms of these programs, `Mathri.TMD.sinhf_in_tmd` and `coshf_in_tmd` ([`Mathri/Sinh/F32/IN/TMD.lean`](../Mathri/Sinh/F32/IN/TMD.lean), `tools/tmd_sinhf.c <f> in`), take the margins of the `_cr` axioms (28 and 6 times 2<sup>-53</sup>·|F|) plus 2<sup>-150</sup>, on the words from 2<sup>-12</sup> up to the main paths' limits. They list 14 and 3 positive hard inputs with their ends, which the programs take as exceptions for both signs. The 2<sup>-150</sup> keeps `+0` out of reach of the kernels' values (`kerMain`), and `sinh x` is nonzero on a nonzero `x`.
 
-`±∞` give `[x, x]`, `[+∞, +∞]` and `[±1, ±1]`.
-
-The strict axioms `Mathri.TMD.sinhf_in_tmd`, `coshf_in_tmd` and `tanhf_in_tmd` ([`Mathri/Sinh/F32/IN/TMD.lean`](../Mathri/Sinh/F32/IN/TMD.lean), `tools/tmd_sinhf.c <f> in`) take the margins of the `_cr` axioms (28, 6 and 36 times 2<sup>-53</sup>·|F|) plus 2<sup>-150</sup>, on the words from 2<sup>-12</sup> up to the main paths' limits. They list 14, 3 and 15 positive hard inputs with their ends, which the programs take as exceptions for both signs. The 2<sup>-150</sup> keeps `+0` out of reach of the kernels' values (`kerMain`), and `sinh x` and `tanh x` are nonzero on a nonzero `x`.
+In the other modes, and for `mathri_tanhf_in` in every mode, they run the [CellPoly](#cellpoly) kernel of `mathri_<f>_cr` in an interval shell ([`Mathri/Sinh/F32/IN/CellFn.lean`](../Mathri/Sinh/F32/IN/CellFn.lean), `CellMain.lean`, `CellSpec.lean`), under the axioms of `_cr` alone (`Mathri.TMD.sinhf_cell`, `coshf_cell`, `tanhf_cell`): the kernel's binary64 lies strictly inside the cell of `f(x)`, and its binary32 ends in the caller's mode come from one comparison and two selects (`Mathri.F32.tail2IR`). The exceptions of `_cr`, and for `cosh` the inputs `_cr` evaluates whose kernel result lies outside the cell, are listed with a binary64 inside the cell.
 
 ## Directed rounding modes
 

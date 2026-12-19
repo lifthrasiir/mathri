@@ -134,9 +134,6 @@ def sinhfIn : InFamily IR.Fn1I where
    [largest finite, +inf] where sinh(x) >= 2^128, negated for the negative ones; ±inf give [x, x];
    NaN gives [NaN, NaN]."
 
-def ofSinhfIn (c : CertifiedSinhfIn) : InImpl sinhfIn :=
-  ⟨c.fn, c.theorem_, some "Mathri.TMD.sinhf_in_tmd", c.sound, none⟩
-
 /-- The interval version that runs the earlier program in round-to-nearest-even and the kernel
 of `sinhf_cr` in the other modes, under the axioms of both. -/
 def ofSinhfInCell (c : CertifiedSinhfIn) : InImpl sinhfIn :=
@@ -151,9 +148,6 @@ def coshfIn : InFamily IR.Fn1I where
    finite binary32 strictly between lo and hi (lo == hi only at x = ±0, which gives [1, 1]);
    [largest finite, +inf] where cosh(x) >= 2^128; ±inf give [+inf, +inf]; NaN gives [NaN, NaN]."
 
-def ofCoshfIn (c : CertifiedCoshfIn) : InImpl coshfIn :=
-  ⟨c.fn, c.theorem_, some "Mathri.TMD.coshf_in_tmd", c.sound, none⟩
-
 /-- The interval version that runs the earlier program in round-to-nearest-even and the kernel
 of `coshf_cr` in the other modes, under the axioms of both. -/
 def ofCoshfInCell (c : CertifiedCoshfIn) : InImpl coshfIn :=
@@ -167,9 +161,6 @@ def tanhfIn : InFamily IR.Fn1I where
   doc := "for every finite binary32 x, mathri_tanhf_in(x) is [lo, hi] with lo <= tanh(x) <= hi and no
    finite binary32 strictly between lo and hi (lo == hi only at x = ±0, which gives [x, x]); ±inf
    give [±1, ±1]; NaN gives [NaN, NaN]."
-
-def ofTanhfIn (c : CertifiedTanhfIn) : InImpl tanhfIn :=
-  ⟨c.fn, c.theorem_, some "Mathri.TMD.tanhf_in_tmd", c.sound, none⟩
 
 /-- The interval version on the kernel of `tanhf_cr`, under the axiom of `tanhf_cr`. -/
 def ofTanhfInCell (c : CertifiedTanhfIn) : InImpl tanhfIn :=

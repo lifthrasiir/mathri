@@ -127,9 +127,6 @@ def atanfIn : InFamily IR.Fn1I where
    finite binary32 strictly between lo and hi (lo == hi only at x = ±0, which gives [x, x]); ±inf give
    the binary32 numbers around ±pi/2; NaN gives [NaN, NaN]."
 
-def ofAtanfIn (c : CertifiedAtanfIn) : InImpl atanfIn :=
-  ⟨c.fn, c.theorem_, some "Mathri.TMD.atanf_in_tmd", c.sound, none⟩
-
 /-- The interval version on the kernel of `atanf_cr`, under the axiom of `atanf_cr`. -/
 def ofAtanfInCell (c : CertifiedAtanfIn) : InImpl atanfIn :=
   ⟨c.fn, c.theorem_, some "Mathri.TMD.atanf_cell", c.sound, none⟩

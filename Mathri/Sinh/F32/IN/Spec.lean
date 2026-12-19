@@ -1,15 +1,14 @@
 /-
-`sinhf_in`, `coshf_in` and `tanhf_in` (`Mathri.Sinh.F32.IN.Fn`) enclose their functions strictly
+`sinhf_in` and `coshf_in` (`Mathri.Sinh.F32.IN.Fn`) enclose their functions strictly
 (`F32.EnclX`), given the strict axioms of `Mathri.Sinh.F32.IN.TMD`.
 
 * The kernels of `mathri_<f>f_cr` are within `c·2^-53·|F|` of `F` and below `2^128·(1 - 2^-21)`
   (`sinhKer_spec`, `coshKer_spec`, `tanhKer_spec`), so their values round to finite binary32 numbers;
   the axioms' `2^-150` keeps `+0` away from `F` (`kerMain`).
-* The main paths take their ends from `F32.absTail_enclX` with the axiom at `|x|` (`sinh`
-  and `tanh` odd, `cosh` even), and below `2^-12` from the tiny paths (`Mathri.Real.sinh_tiny`,
-  `tanh_tiny_pos`, `cosh_tiny`).
+* The main paths take their ends from `F32.absTail_enclX` with the axiom at `|x|` (`sinh` odd,
+  `cosh` even), and below `2^-12` from the tiny paths (`Mathri.Real.sinh_tiny`, `cosh_tiny`).
 * Past the main paths: `|sinh x|, cosh x ≥ 2^128` (`big_of_ge`), enclosed by the largest finite
-  binary32 and `∞`; `1 - 2^-27 ≤ tanh |x| < 1` from `10` up, enclosed by `1` and its neighbour.
+  binary32 and `∞`.
 -/
 module
 
@@ -326,163 +325,5 @@ theorem coshInFn_spec {S : ShWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il : ℚ}
       ite_eq_right (fun h => h1 (lt_of_lt_of_le h (by decide))),
       ite_eq_right (fun e => by rw [e] at h1; exact h1 (by decide))]
     decide
-
-/-! ## `tanhf_in` -/
-
-/-- From `10` up, `[1⁻, 1]` encloses `tanh |x|` strictly, and `[-1, -1⁺]` its negation. -/
-private theorem tanhBig_enclX {t : ℝ} (h : 10 ≤ t) :
-    F32.EnclX (ExecFloat.Binary.ofNatBits 0x3f7fffff) (ExecFloat.Binary.ofNatBits 0x3f800000)
-      (Real.tanh t) ∧
-    F32.EnclX (ExecFloat.Binary.ofNatBits 0xbf800000) (ExecFloat.Binary.ofNatBits 0xbf7fffff)
-      (Real.tanh (-t)) := by
-  obtain ⟨g1, g2⟩ := Mathri.Real.tanh_ge_ten h
-  obtain ⟨o1, o2⟩ := F32.one32_spec
-  obtain ⟨m1, m2⟩ := F32.mone32_spec
-  obtain ⟨p1, p2⟩ := F32.of_decodes (w := 0x3f7fffff) (q := 1 - 1 / 2 ^ 24) (by decide +kernel)
-  obtain ⟨q1, q2⟩ := F32.of_decodes (w := 0xbf7fffff) (q := -(1 - 1 / 2 ^ 24))
-    (by decide +kernel)
-  have hP := F32.prev_spec (.inl ⟨o1, by rw [o2]; norm_num⟩)
-  rw [word32_lit _ (by norm_num)] at hP
-  have hN := F32.next_neg m1 (by rw [m2]; norm_num)
-  rw [word32_lit _ (by norm_num)] at hN
-  have e27 : (1 : ℝ) - 1 / 2 ^ 24 < 1 - 1 / 2 ^ 27 := by norm_num
-  constructor
-  · refine enclX_open p1 o1 (by rw [p2]; push_cast; linarith only [e27, g1]) (by rw [o2]; exact g2)
-      (fun z hz hzl => ?_) (by rw [p2]; norm_num) (by rw [o2]; norm_num)
-    by_contra hc
-    have := hP.2.2.2 z hz (.inr (not_le.1 hc))
-    linarith only [this, hzl]
-  · rw [Real.tanh_neg]
-    have hq : F32.val (ExecFloat.Binary.ofNatBits 0xbf7fffff : Binary32) = -(1 - 1 / 2 ^ 24) := by
-      rw [q2]; push_cast; ring
-    refine enclX_open m1 q1 (by rw [m2]; linarith only [g2]) (by rw [hq]; linarith only [e27, g1])
-      (fun z hz hzl => hN.2.2 z hz hzl) (by rw [m2]; norm_num) (by rw [q2]; norm_num)
-
-/-- `|x| < 10` below the word of `10`. -/
-private theorem lt_ten {x : Binary32} (hx : F32.Fin32 x)
-    (h : (wordOf x &&& 0x7fffffff#32).toNat < (0x41200000#32).toNat) : |F32.val x| < 10 := by
-  rw [ax_toNat] at h
-  have := F32.word_lt_le32 hx (c := 0x41200000) (by norm_num) h
-  have hw : F32.wordAbs32 (0x41200000 - 1) = 10 - 1 / 2 ^ 20 := by
-    unfold F32.wordAbs32; norm_num
-  rw [hw] at this
-  linarith only [this]
-
-/-- `|x| ≥ 10` from the word of `10` up. -/
-private theorem ge_ten {x : Binary32} (hx : F32.Fin32 x)
-    (h : ¬ (wordOf x &&& 0x7fffffff#32).toNat < (0x41200000#32).toNat) : 10 ≤ |F32.val x| := by
-  have hw : F32.wordAbs32 0x41200000 = 10 := by unfold F32.wordAbs32; norm_num
-  have hc := F32.word_cmp32 hx (c := 0x41200000) (by norm_num)
-  rw [hw, ← ax_toNat] at hc
-  have h' : 0x41200000 ≤ (wordOf x &&& 0x7fffffff#32).toNat := by
-    have : ¬ (wordOf x &&& 0x7fffffff#32).toNat < 0x41200000 := h
-    omega
-  rcases Nat.lt_or_ge 0x41200000 (wordOf x &&& 0x7fffffff#32).toNat with h1 | h1
-  · exact (hc.2.2 h1).le
-  · exact (hc.2.1 (by omega)).ge
-
-/-- **The strict enclosure of `tanh x`** on finite inputs. -/
-private theorem tanhIn_enclX {S : ShWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il d3 d5 d7 d9 : ℚ}
-    (hI : ShInst S c1 c2 c3 c4 c5 n il d3 d5 d7 d9)
-    {ex : List (BitVec 32 × BitVec 32)} {hard : List (ℕ × ℕ × ℕ)} (hw : hardWords hard = true)
-    (hex : ex.all (fun p => (hard.lookup p.1.toNat).isSome) = true)
-    (htmd : Mathri.TMD.HypInTMD 36 Real.tanh (fun t => 1 / 4096 ≤ t ∧ t < 10) hard)
-    (hhard : inHardOK true (tanhInF S ex) hard = true) {x : Binary32} (hx : F32.Fin32 x) :
-    F32.EnclX (tanhInF S ex x).1 (tanhInF S ex x).2.1 (Real.tanh (F32.val x)) := by
-  by_cases hb : (wordOf x &&& 0x7fffffff#32).toNat < (0x41200000#32).toNat
-  · have hr := lt_ten hx hb
-    have hf := word_lt_fin hx
-    have hG : tanhInF S ex x = absInShell true tinyBelowF (signedKerF (tanhKerF S)) ex x := by
-      rw [tanhInF, tanhInG, ite_eq_left hb]
-    by_cases ht : |F32.val x| < 1 / 4096
-    · have ht' := (tiny_test hx).2 ht
-      rw [hG]
-      unfold absInShell
-      simp only [hf, ht', ite_true]
-      exact tinyBelow_enclX Real.tanh_neg (fun t h0 h1 => Mathri.Real.tanh_tiny_pos h0 h1) hx ht
-    have hlo : 1 / 4096 ≤ |F32.val x| := not_lt.1 ht
-    have ht' : ¬ (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32).toNat <
-        (0x39800000#32).toNat := fun h => ht ((tiny_test hx).1 h)
-    have va : F32.val (ExecFloat.Binary.abs x) = |F32.val x| := F32.val_abs hx
-    refine absTail_enclX (F := Real.tanh) (B := fun t => Mathri.TMD.hypInB 36 (Real.tanh t))
-      (fun t => by simp [Real.tanh_neg]) (fun t => by simp [Mathri.TMD.hypInB, Real.tanh_neg, abs_neg])
-      hx (v := signedKerF (tanhKerF S) x)
-      (by rw [hG]; unfold absInShell; simp only [hf, ht', ite_true, ite_false])
-      (htmd _ (F32.abs_fin hx) (by rw [va]; exact ⟨hlo, hr⟩)) (fun hp => ?_) hw hex hhard
-    have hx0 : F32.val x ≠ 0 := by intro h; rw [h, abs_zero] at hlo; norm_num at hlo
-    obtain ⟨kf0, kb0⟩ := tanhKer_spec hI hx hb hx0
-    obtain ⟨kf, kb⟩ := signedKer_close Real.tanh_neg hx ⟨kf0, kb0⟩
-    have hs0 : 0 ≤ Real.tanh |F32.val x| := tanh_nonneg' (abs_nonneg _)
-    have habs : |Real.tanh (F32.val x)| = Real.tanh |F32.val x| := by
-      rcases le_total 0 (F32.val x) with h | h
-      · rw [abs_of_nonneg h, abs_of_nonneg (tanh_nonneg' h)]
-      · have := tanh_nonneg' (neg_nonneg.2 h)
-        rw [Real.tanh_neg] at this
-        rw [abs_of_nonpos h, Real.tanh_neg, abs_of_nonpos (by linarith only [this])]
-    rw [← habs] at kb
-    have hne : Real.tanh (F32.val x) ≠ 0 := by
-      intro e; rw [e, abs_zero] at habs
-      have : 0 < Real.tanh |F32.val x| := by
-        rw [Real.tanh_eq_sinh_div_cosh]
-        exact div_pos (Real.sinh_pos_iff.2 (abs_pos.2 hx0)) (Real.cosh_pos _)
-      linarith only [this, habs]
-    refine kerMain kf kb ?_ hne hp
-    rw [signedKer_abs kf0]
-    have h1 := Real.tanh_lt_one |F32.val x|
-    obtain ⟨k1, k2⟩ := abs_le.1 kb0
-    have hm : 36 / 2 ^ 53 * Real.tanh |F32.val x| ≤ Real.tanh |F32.val x| :=
-      mul_le_of_le_one_left hs0 (by norm_num)
-    have hm0 : 0 ≤ 36 / 2 ^ 53 * Real.tanh |F32.val x| := by positivity
-    rw [abs_of_nonneg (by linarith only [k1, hm])]
-    have : (2 : ℝ) ≤ 2 ^ 128 * (1 - 1 / 2 ^ 21) := by norm_num
-    linarith only [h1, hm, k2, this]
-  · have hge := ge_ten hx hb
-    obtain ⟨e1, e2⟩ := tanhBig_enclX hge
-    rw [tanhInF, tanhInG, ite_eq_right hb]
-    unfold bigF
-    rw [ite_eq_left (fin_ax hx), wordOf_toNat]
-    obtain ⟨s1, s2, -, -⟩ := F32.val_word_sign x hx
-    by_cases hs : ExecFloat.Binary.toNatBits x < (0x80000000#32).toNat
-    · rw [ite_eq_left hs, endsW_eq]
-      rw [abs_of_nonneg (s1 hs)] at e1
-      exact e1
-    · rw [ite_eq_right hs, endsW_eq]
-      rw [abs_of_nonpos (s2 (Nat.le_of_not_lt hs)), neg_neg] at e2
-      exact e2
-
-/-- **`tanhf_in`**, given the strict axiom, with its hard cases as exceptions. -/
-theorem tanhInFn_spec {S : ShWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il d3 d5 d7 d9 : ℚ}
-    (hI : ShInst S c1 c2 c3 c4 c5 n il d3 d5 d7 d9)
-    (ex : List (BitVec 32 × BitVec 32)) (name : String) {H : ExHash} {hard : List (ℕ × ℕ × ℕ)}
-    (hw : hardWords hard = true) (hex : ex.all (fun p => (hard.lookup p.1.toNat).isSome) = true)
-    (htmd : Mathri.TMD.HypInTMD 36 Real.tanh (fun t => 1 / 4096 ≤ t ∧ t < 10) hard)
-    (hhard : inHardOK true (tanhInF S ex) hard = true) :
-    TanhSpec32In (tanhInFn S ex name H).run := by
-  refine ⟨fun x hx => ?_, ?_, ?_, fun x hx => ?_, fun x hx h0 => ?_⟩
-  · rw [tanhInFn_run]; exact tanhIn_enclX hI hw hex htmd hhard hx
-  · rw [tanhInFn_run]; unfold tanhInF tanhInG bigF; simp +decide only [ite_true, ite_false, endsW]
-  · rw [tanhInFn_run]; unfold tanhInF tanhInG bigF; simp +decide only [ite_true, ite_false, endsW]
-  · have h1 := nan_ax hx
-    rw [tanhInFn_run]; unfold tanhInF tanhInG bigF
-    rw [ite_eq_right (fun h => h1 (lt_of_lt_of_le h (by decide))),
-      ite_eq_right (fun h => h1 (lt_of_lt_of_le h (by decide))),
-      ite_eq_right (fun e => by rw [e] at h1; exact h1 (by decide))]
-    decide
-  · have hb : (wordOf x &&& 0x7fffffff#32).toNat < (0x41200000#32).toNat := by
-      rw [ax_toNat]
-      have hz : ExecFloat.Binary.toNatBits x % 2 ^ 31 = 0 := by
-        by_contra h; exact (F32.val_word_sign x hx).2.2.1 h h0
-      rw [hz]; decide
-    rw [tanhInFn_run, tanhInF, tanhInG, ite_eq_left hb]
-    have := absInShell_zero true (signedKerF (tanhKerF S)) ex (tiny := tinyBelowF)
-      (fun x hx h0 => ?_) hx h0
-    · simp only [Prod.mk.injEq] at this ⊢; exact this
-    have hw : ExecFloat.Binary.toNatBits x < 2 ^ 32 := (ExecFloat.Binary.toModel x).toNatBits_lt_two_pow
-    have hz : ExecFloat.Binary.toNatBits x % 2 ^ 31 = 0 := by
-      by_contra h; exact (F32.val_word_sign x hx).2.2.1 h h0
-    unfold tinyBelowF
-    rw [word_and_abs _ hw, hz]
-    simp only [show (0 : ℕ) < (1#32).toNat from by decide, ite_true, endsW_eq, word32_toNat,
-      ExecFloat.Binary.ofNatBits_toNatBits]
 
 end Mathri.Sinh

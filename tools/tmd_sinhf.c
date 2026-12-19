@@ -27,9 +27,9 @@
  * (`Mathri.TMD.<f>f_in_tmd`, tools/tmd_in.h): x is listed in `<f>fInHard` with the words of RD(F)
  * and RU(F) exactly when some binary32 lies within b + 2^-150 of F. The words below 2^-12 are left
  * out (0x39800000 up): there the programs take their own paths, F lying strictly between 1 or x
- * and a neighbour:
+ * and a neighbour. No axiom rests on the fact for tanh:
  *
- *   for f in sinh cosh tanh; do
+ *   for f in sinh cosh; do
  *     ./tmd_sinhf $f in | diff - <(sed -n "/^-- BEGIN ${f}fInHard/,/^-- END ${f}fInHard/p" \
  *       Mathri/Sinh/F32/IN/TMD.lean)
  *   done
