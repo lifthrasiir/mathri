@@ -166,6 +166,7 @@ public import Mathri.Atan.Promise
 public import Mathri.Asinh.F32.Inst
 public import Mathri.Asinh.F32.CR.CellPoly.Inst
 public import Mathri.Asinh.F32.CR.CellPoly.FmaInst
+public import Mathri.Atan.F32.CrAlt
 public import Mathri.Asinh.F32.P0.Inst
 public import Mathri.Asinh.F32.P2.Inst
 public import Mathri.Asinh.F32.P6.Inst
@@ -2160,8 +2161,11 @@ def altModes32 : List AltMode32 :=
      "Mathri.Pi.F32.P0.Inst.tanpif_p0_any" tanpif_p4_any "Mathri.Registry.tanpif_p4_any",
    Pi.altPi32 Pi.F32.P13.Gen.tanpif_p13 Pi.F32.P0.Inst.tanpif_p0 Pi.F32.P0.Inst.tanpif_p0_any
      "Mathri.Pi.F32.P0.Inst.tanpif_p0_any" tanpif_p13_any "Mathri.Registry.tanpif_p13_any",
-   asinfAny.alt (Atan.ofAsinf Atan.F32.Inst.asinf_p0) rfl "Mathri.Registry.asinf_p0_any",
-   acosfAny.alt (Atan.ofAcosf Atan.F32.Inst.acosf_p0) rfl "Mathri.Registry.acosf_p0_any",
+   -- `asinf`, `acosf`: outside round-to-nearest, the `cr` program (`Mathri.Atan.F32.CrAlt`)
+   Atan.altAsinf Atan.F32.Inst.asinf_p0 Atan.F32.CrAlt.asinfSq Atan.F32.CrAlt.asinfSq_any
+     "Mathri.Atan.F32.CrAlt.asinfSq_any" Atan.F32.CrAlt.asinf_p0_any "Mathri.Atan.F32.CrAlt.asinf_p0_any",
+   Atan.altAcosf Atan.F32.Inst.acosf_p0 Atan.F32.CrAlt.acosfSq Atan.F32.CrAlt.acosfSq_any
+     "Mathri.Atan.F32.CrAlt.acosfSq_any" Atan.F32.CrAlt.acosf_p0_any "Mathri.Atan.F32.CrAlt.acosf_p0_any",
    Asinh.altAsinhf Asinh.F32.P2.Inst.asinhf_p2 Asinh.F32.P0.Inst.asinhf_p0
      Asinh.F32.P0.Inst.asinhf_p0_any "Mathri.Asinh.F32.P0.Inst.asinhf_p0_any"
      Asinh.F32.P2.Inst.asinhf_p2_any "Mathri.Asinh.F32.P2.Inst.asinhf_p2_any",
@@ -2189,12 +2193,12 @@ def altModes32 : List AltMode32 :=
    Asinh.altAtanhf Asinh.F32.P16.Inst.atanhf_p16 Asinh.F32.P0.Inst.atanhf_p0
      Asinh.F32.P0.Inst.atanhf_p0_any "Mathri.Asinh.F32.P0.Inst.atanhf_p0_any"
      Asinh.F32.P16.Inst.atanhf_p16_any "Mathri.Asinh.F32.P16.Inst.atanhf_p16_any",
-   Atan.altAsinf Atan.F32.P1.Inst.asinf_p1 Atan.F32.Inst.asinf_p0w Atan.F32.Inst.asinf_p0w_any
-     "Mathri.Atan.F32.Inst.asinf_p0w_any" asinf_p1_any "Mathri.Registry.asinf_p1_any",
-   Atan.altAsinf Atan.F32.P6.Inst.asinf_p6 Atan.F32.Inst.asinf_p0w Atan.F32.Inst.asinf_p0w_any
-     "Mathri.Atan.F32.Inst.asinf_p0w_any" asinf_p6_any "Mathri.Registry.asinf_p6_any",
-   Atan.altAcosf Atan.F32.P1.Inst.acosf_p1 Atan.F32.Inst.acosf_p0w Atan.F32.Inst.acosf_p0w_any
-     "Mathri.Atan.F32.Inst.acosf_p0w_any" acosf_p1_any "Mathri.Registry.acosf_p1_any",
+   Atan.altAsinf Atan.F32.P1.Inst.asinf_p1 Atan.F32.CrAlt.asinfSq Atan.F32.CrAlt.asinfSq_any
+     "Mathri.Atan.F32.CrAlt.asinfSq_any" Atan.F32.CrAlt.asinf_p1_any "Mathri.Atan.F32.CrAlt.asinf_p1_any",
+   Atan.altAsinf Atan.F32.P6.Inst.asinf_p6 Atan.F32.CrAlt.asinfSq Atan.F32.CrAlt.asinfSq_any
+     "Mathri.Atan.F32.CrAlt.asinfSq_any" Atan.F32.CrAlt.asinf_p6_any "Mathri.Atan.F32.CrAlt.asinf_p6_any",
+   Atan.altAcosf Atan.F32.P1.Inst.acosf_p1 Atan.F32.CrAlt.acosfSq Atan.F32.CrAlt.acosfSq_any
+     "Mathri.Atan.F32.CrAlt.acosfSq_any" Atan.F32.CrAlt.acosf_p1_any "Mathri.Atan.F32.CrAlt.acosf_p1_any",
    Atan.altAtanf Atan.F32.P1.Inst.atanf_p1 Atan.F32.P0.Inst.atanf_p0 Atan.F32.P0.Inst.atanf_p0_any
      "Mathri.Atan.F32.P0.Inst.atanf_p0_any" atanf_p1_any "Mathri.Registry.atanf_p1_any",
    Atan.altAtanf Atan.F32.P4.Inst.atanf_p4 Atan.F32.P0.Inst.atanf_p0 Atan.F32.P0.Inst.atanf_p0_any
@@ -2328,8 +2332,10 @@ def altModes32NoFma : List AltMode32 :=
      Atan.F32.P0.Work.atanf_p0w_any "Mathri.Atan.F32.P0.Work.atanf_p0w_any" atanf_p13_nf_any
      "Mathri.Registry.atanf_p13_nf_any",
    atanfAny.alt (Atan.ofAtanf Atan.F32.P0.NoFma.atanf_p0) rfl "Mathri.Registry.atanf_p0_nf_any",
-   asinfAny.alt (Atan.ofAsinf Atan.F32.P0.NoFma.asinf_p0) rfl "Mathri.Registry.asinf_p0_nf_any",
-   acosfAny.alt (Atan.ofAcosf Atan.F32.P0.NoFma.acosf_p0) rfl "Mathri.Registry.acosf_p0_nf_any"]
+   Atan.altAsinf Atan.F32.P0.NoFma.asinf_p0 Atan.F32.CrAlt.asinfNf Atan.F32.CrAlt.asinfNf_any
+     "Mathri.Atan.F32.CrAlt.asinfNf_any" Atan.F32.CrAlt.asinf_p0_nf_any "Mathri.Atan.F32.CrAlt.asinf_p0_nf_any",
+   Atan.altAcosf Atan.F32.P0.NoFma.acosf_p0 Atan.F32.CrAlt.acosfNf Atan.F32.CrAlt.acosfNf_any
+     "Mathri.Atan.F32.CrAlt.acosfNf_any" Atan.F32.CrAlt.acosf_p0_nf_any "Mathri.Atan.F32.CrAlt.acosf_p0_nf_any"]
 
 /-- The binary64 programs that run, outside round-to-nearest, a program proved in the caller's
 mode on part of the domain (`Mathri.AltMode64`): printed with `MATHRI_RM_ALT64` in place of the

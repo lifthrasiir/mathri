@@ -630,10 +630,12 @@ the guard: the scalar program, and the SPMD versions when they run the same prog
 program under its name (`nf`, or `p` itself when only FMA-free ladders have it) does the same with
 an entry of `Mathri.Registry.altModes32NoFma`, whose fallback is an FMA-free program proved in
 every mode (`anyModes32NoFma`, or a program of both ladders in `anyModes32`: `main` checks that it
-is guard-free without FMA); without one it keeps the guard. A program of both ladders alike takes
-the entry of `altModes32` in both. A program whose SPMD versions run a program of their own
-(`Registry.progV`) takes no entry: those would keep the guard and, outside round-to-nearest, return
-other results than the scalar function. -/
+is guard-free without FMA); without one it keeps the guard. The fallback may also be a correctly
+rounded program that rounds in every mode itself (`crModes32`, `crModes32NoFma`, matched by its own
+theorem): correct rounding in every mode is the weaker promise in every mode too. A program of both
+ladders alike takes the entry of `altModes32` in both. A program whose SPMD versions run a program
+of their own (`Registry.progV`) takes no entry: those would keep the guard and, outside
+round-to-nearest, return other results than the scalar function. -/
 def withAlt (p : Prog) : Except String Prog := do
   let a? := if p.when == .nofma then none else altRefs.find? (·.name == p.name)
   let n? := altNfRefs.find? (·.name == p.name)
@@ -645,8 +647,10 @@ def withAlt (p : Prog) : Except String Prog := do
     if a.implThm != p.theorem_ || a.acc != p.acc then
       throw s!"{p.name}: the program proved in every mode is not the one printed"
     if p.anyMode.isSome then throw s!"{p.name}: a fallback for a program proved in every mode"
-    if !anyRefs.any (fun r => r.name == a.alt.name && r.theorem_ == a.alt.theorem_) then
-      throw s!"{p.name}: its fallback {a.alt.name} is not in Registry.anyModes32"
+    if !anyRefs.any (fun r => r.name == a.alt.name && r.theorem_ == a.alt.theorem_) &&
+        !crRefs.any (fun r => r.1 == a.alt.name && r.2.1 == a.alt.implThm) then
+      throw s!"{p.name}: its fallback {a.alt.name} is in neither Registry.anyModes32 nor \
+        Registry.crModes32"
     if p.vtheorem.isSome then
       throw s!"{p.name}: a fallback, but its SPMD versions run a program of their own"
     let g := implName a.alt.name
@@ -656,9 +660,10 @@ def withAlt (p : Prog) : Except String Prog := do
   if let some n := n? then
     if n.acc != p.acc then
       throw s!"{p.name}: the FMA-free program proved in every mode is not the one printed"
-    if !(anyNfRefs ++ anyRefs).any (fun r => r.name == n.alt.name && r.theorem_ == n.alt.theorem_) then
-      throw s!"{p.name}: its FMA-free fallback {n.alt.name} is in neither Registry.anyModes32NoFma \
-        nor Registry.anyModes32"
+    if !(anyNfRefs ++ anyRefs).any (fun r => r.name == n.alt.name && r.theorem_ == n.alt.theorem_) &&
+        !(crNfRefs ++ crRefs).any (fun r => r.1 == n.alt.name && r.2.1 == n.alt.implThm) then
+      throw s!"{p.name}: its FMA-free fallback {n.alt.name} is in none of Registry.anyModes32NoFma, \
+        Registry.anyModes32, Registry.crModes32NoFma and Registry.crModes32"
     let g := implName n.alt.name
     match p.when, p.nf with
     | .nofma, _ =>
@@ -1409,14 +1414,15 @@ def main (args : List String) : IO UInt32 := do
     let nfCallers := progs.filter fun r => (r.when == .nofma && is r.alt) || is r.nfAlt ||
       (r.when == .any && r.nf.isNone && is r.alt)
     if fmaCallers.isEmpty && nfCallers.isEmpty then progs' := progs'.push q; continue
-    if !fmaCallers.isEmpty && (q.when == .nofma || q.anyMode.isNone || q.vtheorem.isSome) then
+    if !fmaCallers.isEmpty && (q.when == .nofma || (q.anyMode.isNone && q.crMode.isNone) ||
+        q.vtheorem.isSome) then
       IO.eprintln s!"{q.name}: a fallback, but not guard-free on every width"; return 1
     -- without FMA the fallback is the FMA-free program under its name, which must exist there and
     -- be guard-free on every width (and so has no FMA)
     if !nfCallers.isEmpty then
       let ok := q.when != .fma && match q.nf with
-        | some _ => q.nfAnyMode.isSome && q.nvtheorem.isNone
-        | none => q.anyMode.isSome && q.vtheorem.isNone
+        | some _ => (q.nfAnyMode.isSome || q.nfCrMode.isSome) && q.nvtheorem.isNone
+        | none => (q.anyMode.isSome || q.crMode.isSome) && q.vtheorem.isNone
       if !ok then
         IO.eprintln s!"{q.name}: a fallback without FMA, but not an FMA-free program guard-free on \
           every width"

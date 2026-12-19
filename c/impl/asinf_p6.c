@@ -4,12 +4,12 @@
 /* mathri_impl_asinf_p6: mathri_asinf_p6, within 2^6 ulp.
    Lean: Mathri.Atan.F32.P6.Inst.asinf_p6
    Only with hardware FMA (MATHRI_FMA).
-   In every rounding mode, without the rounding-mode guard: mathri_asinf_p0_any outside round-to-nearest, Lean: Mathri.Registry.asinf_p6_any */
+   In every rounding mode, without the rounding-mode guard: mathri_asinf_cr outside round-to-nearest, Lean: Mathri.Atan.F32.CrAlt.asinf_p6_any */
 #if MATHRI_FMA
-MATHRI_IMPL_ALT float mathri_impl_asinf_p0_any(float x);
+MATHRI_IMPL_ALT float mathri_impl_asinf_cr(float x);
 MATHRI_IMPL float mathri_impl_asinf_p6(float x) {
   MATHRI_FP_EXCEPT
-  MATHRI_RM_ALT(mathri_impl_asinf_p0_any, x);
+  MATHRI_RM_ALT(mathri_impl_asinf_cr, x);
   static const float k_f32_tab[5] MATHRI_POOL_ALIGN(5 * sizeof(float)) = {0x1.06db04p-4f, 0x1.266818p-4f, 0x1.559cd8p-3f, 0x1.ffffe8p-5f, 0x1.821fb6p0f};
   const float *k_f32 = k_f32_tab;
   MATHRI_OPAQUE(k_f32);
@@ -49,9 +49,9 @@ MATHRI_IMPL float mathri_impl_asinf_p6(float x) {
 
 /* mathri_impl_asinf_p6, lane by lane on 4 lanes. */
 #if MATHRI_FMA
-MATHRI_IMPL_ALT mathri_f32x4 mathri_impl_asinf_p0_any_x4(mathri_f32x4 x);
+MATHRI_IMPL_ALT mathri_f32x4 mathri_impl_asinf_cr_x4(mathri_f32x4 x);
 MATHRI_IMPL mathri_f32x4 mathri_impl_asinf_p6_x4(mathri_f32x4 x) {
-  MATHRI_RM_ALT(mathri_impl_asinf_p0_any_x4, x);
+  MATHRI_RM_ALT(mathri_impl_asinf_cr_x4, x);
   const mv_f32x4 xv = mv_in_f32x4(x);
   static const mv_u32x4 mv_u32x4_k[6] MATHRI_POOL_ALIGN(6 * sizeof(mv_u32x4)) = {MV_K_u32x4(0x39800000), MV_K_u32x4(0x3f800001), MV_K_u32x4(0x3f000000), MV_K_u32x4(0x80000000), MV_K_u32x4(0x7fc00000), MV_K_u32x4(0x7fffffff)};
   const mv_u32x4 *k_u32x4 = mv_u32x4_k;
@@ -95,9 +95,9 @@ MATHRI_IMPL mathri_f32x4 mathri_impl_asinf_p6_x4(mathri_f32x4 x) {
 /* mathri_impl_asinf_p6, lane by lane on 8 lanes. */
 #ifdef MATHRI_VEC256
 #if MATHRI_FMA
-MATHRI_IMPL_ALT mathri_f32x8 mathri_impl_asinf_p0_any_x8(mathri_f32x8 x);
+MATHRI_IMPL_ALT mathri_f32x8 mathri_impl_asinf_cr_x8(mathri_f32x8 x);
 MATHRI_IMPL mathri_f32x8 mathri_impl_asinf_p6_x8(mathri_f32x8 x) {
-  MATHRI_RM_ALT(mathri_impl_asinf_p0_any_x8, x);
+  MATHRI_RM_ALT(mathri_impl_asinf_cr_x8, x);
   const mv_f32x8 xv = mv_in_f32x8(x);
   static const mv_u32x8 mv_u32x8_k[6] MATHRI_POOL_ALIGN(6 * sizeof(mv_u32x8)) = {MV_K_u32x8(0x39800000), MV_K_u32x8(0x3f800001), MV_K_u32x8(0x3f000000), MV_K_u32x8(0x80000000), MV_K_u32x8(0x7fc00000), MV_K_u32x8(0x7fffffff)};
   const mv_u32x8 *k_u32x8 = mv_u32x8_k;
@@ -142,9 +142,9 @@ MATHRI_IMPL mathri_f32x8 mathri_impl_asinf_p6_x8(mathri_f32x8 x) {
 /* mathri_impl_asinf_p6, lane by lane on 16 lanes. */
 #ifdef MATHRI_VEC512
 #if MATHRI_FMA
-MATHRI_IMPL_ALT mathri_f32x16 mathri_impl_asinf_p0_any_x16(mathri_f32x16 x);
+MATHRI_IMPL_ALT mathri_f32x16 mathri_impl_asinf_cr_x16(mathri_f32x16 x);
 MATHRI_IMPL mathri_f32x16 mathri_impl_asinf_p6_x16(mathri_f32x16 x) {
-  MATHRI_RM_ALT(mathri_impl_asinf_p0_any_x16, x);
+  MATHRI_RM_ALT(mathri_impl_asinf_cr_x16, x);
   const mv_f32x16 xv = mv_in_f32x16(x);
   static const mv_u32x16 mv_u32x16_k[6] MATHRI_POOL_ALIGN(6 * sizeof(mv_u32x16)) = {MV_K_u32x16(0x39800000), MV_K_u32x16(0x3f800001), MV_K_u32x16(0x3f000000), MV_K_u32x16(0x80000000), MV_K_u32x16(0x7fc00000), MV_K_u32x16(0x7fffffff)};
   const mv_u32x16 *k_u32x16 = mv_u32x16_k;
