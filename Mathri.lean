@@ -1089,6 +1089,8 @@ public import Mathri.Exp2.F64.AnyMode.Spec
 public import Mathri.Exp2.F64.AnyMode.Table
 public import Mathri.F32.Bits
 public import Mathri.F32.Cell
+public import Mathri.F32.CellInX
+public import Mathri.F32.EndsSelEx
 public import Mathri.F32.CellNeg
 public import Mathri.F32.CellPoly
 public import Mathri.F32.Cmp
