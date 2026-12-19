@@ -947,6 +947,9 @@ public import Mathri.Expm1.F64.IN.Spec
 public import Mathri.Expm1.F64.IN.TMD
 public import Mathri.Expm1.F64.P0.Gen
 public import Mathri.Expm1.F64.P0.Spec
+public import Mathri.Expm1.F64.P17.Gen
+public import Mathri.Expm1.F64.P9.Gen
+public import Mathri.Expm1.F64.PnFn
 public import Mathri.Expm1.F64.Poly
 public import Mathri.Expm1.F64.PolyOut
 public import Mathri.Expm1.F64.PolyPath

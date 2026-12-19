@@ -916,9 +916,12 @@ MATHRI_GRID32(MATHRI_DECL32, expm1f)
    of e^x - 1, and mathri_expm1_cr(x) is e^x - 1 correctly rounded to nearest-even; x > 1024 log 2
    and +inf give +inf, -inf gives -1, +-0 give +-0, NaN gives NaN.
    mathri_expm1_cr runs mathri_expm1_cr (Lean: Mathri.Expm1.F64.CR.Gen.certified (axiom: Mathri.TMD.expm1_tmd)),
-   mathri_expm1_p0..p51 run mathri_expm1_p0 (Lean: Mathri.Expm1.F64.P0.Gen.certified).
+   mathri_expm1_p0..p8 run mathri_expm1_p0 (Lean: Mathri.Expm1.F64.P0.Gen.certified),
+   mathri_expm1_p9..p16 run mathri_expm1_p9 (Lean: Mathri.Expm1.F64.P9.Gen.certified),
+   mathri_expm1_p17..p51 run mathri_expm1_p17 (Lean: Mathri.Expm1.F64.P17.Gen.certified).
    Without hardware FMA: mathri_expm1_cr runs mathri_expm1_cr (Lean: Mathri.Expm1.F64.CR.Gen.noFma (axiom: Mathri.TMD.expm1_tmd)),
-   mathri_expm1_p0..p51 run mathri_expm1_p0 (Lean: Mathri.Expm1.F64.P0.Gen.noFma).
+   mathri_expm1_p0..p8 run mathri_expm1_p0 (Lean: Mathri.Expm1.F64.P0.Gen.noFma),
+   mathri_expm1_p9..p51 run mathri_expm1_p9 (Lean: Mathri.Expm1.F64.P9.Gen.noFma).
    The versions _x2/_x4/_x8 run the same programs lane by lane. */
 MATHRI_GRID64(MATHRI_DECL64, expm1)
 
@@ -4512,6 +4515,34 @@ mathri_f32x8 mathri_impl_expm1f_cr_x8(mathri_f32x8 x);
 #endif
 #ifdef MATHRI_VEC512
 mathri_f32x16 mathri_impl_expm1f_cr_x16(mathri_f32x16 x);
+#endif
+#if MATHRI_FMA
+double mathri_impl_expm1_p17(double x);
+#endif
+#ifdef MATHRI_VEC128
+#if MATHRI_FMA
+mathri_f64x2 mathri_impl_expm1_p17_x2(mathri_f64x2 x);
+#endif
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+mathri_f64x4 mathri_impl_expm1_p17_x4(mathri_f64x4 x);
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+mathri_f64x8 mathri_impl_expm1_p17_x8(mathri_f64x8 x);
+#endif
+#endif
+double mathri_impl_expm1_p9(double x);
+#ifdef MATHRI_VEC128
+mathri_f64x2 mathri_impl_expm1_p9_x2(mathri_f64x2 x);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f64x4 mathri_impl_expm1_p9_x4(mathri_f64x4 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f64x8 mathri_impl_expm1_p9_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_expm1_p0(double x);
 #ifdef MATHRI_VEC128
