@@ -38,7 +38,7 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 
 `mathri_cos_cr` does the same with the kernel of `mathri_sin_cr`. Its accurate path is that of `mathri_sin_cr` at the entry `j + 64`.
 
-On the M4 their timings are within 10% of those of `mathri_sin_*`, except the scalar throughput of `p0`, about 30% slower. On a Zen 5 all are within a few percent.
+On the M4 their timings are within 10% of those of `mathri_sin_*`. On a Zen 5 all are within a few percent.
 
 The proofs (`Mathri/Cos/`) reuse those of the kernels. The new part is the bound `|cos x| ≥ 2^-61` for every finite double: no double is within 17·2<sup>-65</sup> (≈ 2<sup>-60.9</sup>) of an odd multiple of π/2 (`Mathri/F64/PiDistHCert.lean`).
 

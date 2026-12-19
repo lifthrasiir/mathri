@@ -11,7 +11,7 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | `mathri_exp10m1f_cr_x8` | 125 / 10.3<br>(125 / 10.3) | 125 / 10.4<br>(125 / 10.3) | 125 / 10.4<br>(125 / 10.4) | 125 / 10.4<br>(125 / 10.2) |
 | `mathri_exp10m1f_cr_x16` | 198 / 10.2<br>(198 / 10.3) | 198 / 10.3<br>(198 / 10.3) | 198 / 10.4<br>(198 / 10.2) | 198 / 10.3<br>(198 / 10.3) |
 
-`mathri_exp10m1f_cr` is as fast as the `p0` program in round-to-nearest and faster in the other modes: `p0` pays for the test of the rounding mode and the rounding on the words, `cr` only for one hash lookup.
+`mathri_exp10m1f_p0` runs this program: it was as fast as the `p0` program in round-to-nearest and faster in the other modes, where `p0` paid for the test of the rounding mode and the rounding on the words and `cr` pays only for one hash lookup.
 
 ## Programs
 

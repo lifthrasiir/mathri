@@ -24,7 +24,7 @@ On an Apple M4, measured as in the [README](../README.md#functions) on `|x|` for
 | `mathri_log_in_x4` | 127 / 17.0<br>(148 / 23.2) | 209 / 51.9<br>(232 / 57.3) | 209 / 52.0<br>(232 / 57.3) | 210 / 52.0<br>(233 / 57.4) |
 | `mathri_log_in_x8` | 158 / 15.8<br>(194 / 20.6) | 260 / 32.7<br>(295 / 37.3) | 259 / 32.6<br>(296 / 37.4) | 259 / 32.7<br>(296 / 37.5) |
 
-Against `mathri_log2_p0` and `_cr` the product by `log 2` costs about 1 ns of latency; `mathri_log_p1` runs the same program as `mathri_log2_p1`, with other constants.
+Against `mathri_log2_p0` and `_cr` the product by `log 2` costs about 2–3 cycles of latency; `mathri_log_p1` runs the same program as `mathri_log2_p1`, with other constants.
 
 ## Programs
 

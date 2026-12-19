@@ -26,7 +26,7 @@ On an Apple M4, measured as in the [README](../README.md#functions) on `|x|` for
 
 `mathri_logf_cr` is the one-polynomial program of [Correct rounding](#correct-rounding); the previous program, the kernel below with 27 exceptions, took 75.5 / 11.4 in round-to-nearest and 203–213 in the directed modes, through the interval version.
 
-Against `mathri_log2f_in` and `_p0` each costs one multiplication more; `mathri_logf_p1` runs the same program as `mathri_log2f_p1`, with other constants.
+Against `mathri_log2f_p0`, `mathri_logf_p0` costs one multiplication more; `mathri_logf_p1` runs the same program as `mathri_log2f_p1`, with other constants.
 
 ## Programs
 
