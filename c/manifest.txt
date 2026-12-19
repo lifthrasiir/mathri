@@ -104,7 +104,7 @@ mathri_exp10f_p6 full 6 nofma
 mathri_exp2m1f_p14 full 14 any
 mathri_exp2m1f_p3 full 3 any
 mathri_exp2m1f_cr full cr any
-mathri_exp2m1f_p0 full 0 any
+mathri_exp2m1f_p0_dir full 0 any
 mathri_expm1f_p14 full 14 any
 mathri_expm1f_p3 full 3 any
 mathri_expm1f_p0 full 0 any

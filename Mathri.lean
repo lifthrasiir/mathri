@@ -860,7 +860,9 @@ public import Mathri.Exp2m1.F32.ErrReal
 public import Mathri.Exp2m1.F32.Fn
 public import Mathri.Exp2m1.F32.Main
 public import Mathri.Exp2m1.F32.MainInt
+public import Mathri.Exp2m1.F32.P0.DirSpec
 public import Mathri.Exp2m1.F32.P0.Gen
+public import Mathri.Exp2m1.F32.P0.GenDir
 public import Mathri.Exp2m1.F32.P0.Spec
 public import Mathri.Exp2m1.F32.P14.Cert
 public import Mathri.Exp2m1.F32.P14.Gen
