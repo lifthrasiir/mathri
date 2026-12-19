@@ -4,7 +4,7 @@ Do not edit: rerun the script.
 
 `mathri_atan2f_p2`: binary32 `atan2` within `2^2` ulp on every pair of finite nonzero
 inputs, in binary32 arithmetic with FMA (`Mathri.Atan2.F32.P2.Fn`), with no axiom; the
-special values of Annex F. Outside round-to-nearest it runs `mathri_atan2f_p0`, faithful in
+special values of Annex F. Outside round-to-nearest it runs `mathri_atan2f_p0_any`, faithful in
 every mode (`atan2f_p2_any`).
 -/
 module
@@ -34,7 +34,7 @@ def certified : CertifiedAtan2f where
       funext fun y => funext fun x => P2.atan2fFn_run _ y x]
     exact atan2f_spec approx (by decide) Pcs.pcs_ok
 
-/-- `atan2f_p2`, with `mathri_atan2f_p0` outside round-to-nearest, keeps its promise in every
+/-- `atan2f_p2`, with `mathri_atan2f_p0_any` outside round-to-nearest, keeps its promise in every
 mode. -/
 theorem atan2f_p2_any (m : Mathri.IR.Mode) :
     Atan2Spec32 (certified.fn.runAlt P0.Gen.certified.fn m) 2 :=

@@ -206,7 +206,7 @@ def gen_gen(tier, T):
     w = out.append
     header(out, [f'`mathri_atan2f_p{N}`: binary32 `atan2` within `2^{N}` ulp on every pair of finite nonzero',
                  f'inputs, in binary32 arithmetic with FMA (`Mathri.Atan2.F32.{tier}.Fn`), with no axiom; the',
-                 'special values of Annex F. Outside round-to-nearest it runs `mathri_atan2f_p0`, faithful in',
+                 'special values of Annex F. Outside round-to-nearest it runs `mathri_atan2f_p0_any`, faithful in',
                  f'every mode (`atan2f_p{N}_any`).'])
     w(f'import Mathri.Atan2.F32.{tier}.Pcs')
     w('import Mathri.Atan2.F32.Pn.Alt')
@@ -234,7 +234,7 @@ def gen_gen(tier, T):
     w(f'      funext fun y => funext fun x => {tier}.atan2fFn_run _ y x]')
     w('    exact atan2f_spec approx (by decide) Pcs.pcs_ok')
     w('')
-    w(f'/-- `atan2f_p{N}`, with `mathri_atan2f_p0` outside round-to-nearest, keeps its promise in every')
+    w(f'/-- `atan2f_p{N}`, with `mathri_atan2f_p0_any` outside round-to-nearest, keeps its promise in every')
     w('mode. -/')
     w(f'theorem atan2f_p{N}_any (m : Mathri.IR.Mode) :')
     w(f'    Atan2Spec32 (certified.fn.runAlt P0.Gen.certified.fn m) {N} :=')

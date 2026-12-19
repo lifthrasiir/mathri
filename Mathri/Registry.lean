@@ -769,12 +769,14 @@ def atan2f : Fam where
   F := Atan2.atan2f
   ladder := [prog Atan2.ofAtan2f Atan2.F32.P5.Gen.certified,
     prog Atan2.ofAtan2f Atan2.F32.P2.Gen.certified,
-    prog Atan2.ofAtan2f Atan2.F32.P0.Gen.certified,
+    prog Atan2.ofAtan2f Atan2.F32.P0.NoFma.atan2f_p0,
     prog Atan2.ofAtan2fCR Atan2.F32.Inst.atan2f_cr]
   ladderNoFma := [prog Atan2.ofAtan2f Atan2.F32.P13.NoFma.atan2f_p13,
     prog Atan2.ofAtan2f Atan2.F32.P0.NoFma.atan2f_p0,
     prog Atan2.ofAtan2fCR Atan2.F32.Inst.atan2f_cr]
-  -- the fallback of the FMA-free programs outside round-to-nearest (`altModes32Of2NoFma`)
+  -- `mathri_atan2f_p0_any`, the fallback outside round-to-nearest (`altModes32Of2`,
+  -- `altModes32Of2NoFma`)
+  work := [prog Atan2.ofAtan2f Atan2.F32.P0.Gen.certified]
   workNoFma := [prog Atan2.ofAtan2f Atan2.F32.P0.Gen.noFma]
 
 def sinhf : Fam where
@@ -2650,16 +2652,16 @@ def altModes32Of2 : List AltMode32Of2 :=
      "Mathri.Atan2.F32.P2.Gen.atan2f_p2_any",
    Atan2.altAtan2f Atan2.F32.P5.Gen.certified Atan2.F32.P0.Gen.certified Atan2.F32.P0.Gen.any
      "Mathri.Atan2.F32.P0.Gen.any" Atan2.F32.P5.Gen.atan2f_p5_any
-     "Mathri.Atan2.F32.P5.Gen.atan2f_p5_any"]
+     "Mathri.Atan2.F32.P5.Gen.atan2f_p5_any",
+   Atan2.altAtan2f Atan2.F32.P0.NoFma.atan2f_p0 Atan2.F32.P0.Gen.certified Atan2.F32.P0.Gen.any
+     "Mathri.Atan2.F32.P0.Gen.any" Atan2.F32.P0.NoFma.atan2f_p0_any
+     "Mathri.Atan2.F32.P0.NoFma.atan2f_p0_any"]
 
 /-- The programs of FMA-free ladders of two arguments that run, outside round-to-nearest, an
 FMA-free program proved in every mode (`anyModes32Of2NoFma`, or a program of both ladders in
 `anyModes32Of2`), as `altModes32NoFma`. -/
 def altModes32Of2NoFma : List AltMode32Of2 :=
-  [Atan2.altAtan2f Atan2.F32.P0.NoFma.atan2f_p0 Atan2.F32.P0.Gen.noFma
-     Atan2.F32.P0.Gen.noFma_any "Mathri.Atan2.F32.P0.Gen.noFma_any"
-     Atan2.F32.P0.NoFma.atan2f_p0_any "Mathri.Atan2.F32.P0.NoFma.atan2f_p0_any",
-   Atan2.altAtan2f Atan2.F32.P13.NoFma.atan2f_p13 Atan2.F32.P0.Gen.noFma
+  [Atan2.altAtan2f Atan2.F32.P13.NoFma.atan2f_p13 Atan2.F32.P0.Gen.noFma
      Atan2.F32.P0.Gen.noFma_any "Mathri.Atan2.F32.P0.Gen.noFma_any"
      Atan2.F32.P13.NoFma.atan2f_p13_any "Mathri.Atan2.F32.P13.NoFma.atan2f_p13_any"]
 

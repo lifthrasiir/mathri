@@ -1,9 +1,10 @@
 /-
-The FMA-free binary32 `atan2f_p0` of round-to-nearest, faithful there with no axiom:
+`mathri_atan2f_p0` of round-to-nearest, faithful there with no axiom, on every target:
 `Mathri.Atan2.atan2fFnN` around the polynomial of degree 9 of `atanf`'s
 `Mathri.Atan.F32.P0.NoFma.AtPoly`, in binary64 without FMA (one division, no table). In the
-other modes it runs `mathri_atan2f_p0_any` (`Mathri.Atan2.F32.P0.Gen.noFma`, faithful in
-every mode) instead (`atan2f_p0_any`).
+other modes it runs `mathri_atan2f_p0_any` instead, faithful in every mode (`atan2f_p0_any`):
+`Mathri.Atan2.F32.P0.Gen.certified` with FMA, and without it the FMA-free program of that name
+(`Mathri.Atan2.F32.P0.Gen.noFma`, `noFma_any`).
 -/
 module
 
@@ -32,7 +33,7 @@ def atan2f_p0 : CertifiedAtan2f where
 /-- `atan2f_p0`, with `mathri_atan2f_p0_any` outside round-to-nearest, keeps its promise
 in every mode. -/
 theorem atan2f_p0_any (m : Mathri.IR.Mode) :
-    Atan2Spec32 (atan2f_p0.fn.runAlt P0.Gen.noFma.fn m) 0 :=
-  atan2f_alt atan2f_p0 P0.Gen.noFma P0.Gen.noFma_any (by decide) m
+    Atan2Spec32 (atan2f_p0.fn.runAlt P0.Gen.certified.fn m) 0 :=
+  atan2f_alt atan2f_p0 P0.Gen.certified P0.Gen.any (by decide) m
 
 end Mathri.Atan2.F32.P0.NoFma

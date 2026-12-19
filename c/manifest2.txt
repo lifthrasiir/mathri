@@ -4,8 +4,8 @@ mathri_atan2f_p5 32 5 fma
 mathri_atan2f_p2 32 2 fma
 mathri_atan2f_p0 32 0 any
 mathri_atan2f_cr 32 cr any
+mathri_atan2f_p0_any 32 0 any
 mathri_atan2f_p13 32 13 nofma
-mathri_atan2f_p0_any 32 0 nofma
 mathri_powf_p14 32 14 any
 mathri_powf_p9 32 9 any
 mathri_powf_p0 32 0 any
