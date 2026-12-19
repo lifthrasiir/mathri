@@ -119,6 +119,8 @@ mathri_log1pf_p16 full 16 any
 mathri_log1pf_p6 full 6 any
 mathri_log1pf_p0 full 0 any
 mathri_log1pf_cr full cr any
+mathri_log2p1f_p16 full 16 any
+mathri_log2p1f_p6 full 6 any
 mathri_log2p1f_p0 full 0 any
 mathri_log2p1f_cr full cr any
 mathri_log10p1f_p0 full 0 any

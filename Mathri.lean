@@ -1378,6 +1378,11 @@ public import Mathri.Log2p1.F32.Main
 public import Mathri.Log2p1.F32.Ops
 public import Mathri.Log2p1.F32.P0.Gen
 public import Mathri.Log2p1.F32.P0.Spec
+public import Mathri.Log2p1.F32.P16.Data
+public import Mathri.Log2p1.F32.P16.Gen
+public import Mathri.Log2p1.F32.P6.Data
+public import Mathri.Log2p1.F32.P6.Gen
+public import Mathri.Log2p1.F32.PnSpec
 public import Mathri.Log2p1.F32.Shell
 public import Mathri.Log2p1.F32.Small
 public import Mathri.Log2p1.F32.Word

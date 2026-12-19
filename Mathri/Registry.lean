@@ -361,6 +361,8 @@ public import Mathri.Log1p.F64.CR.Inst
 public import Mathri.Log1p.F64.IN.Inst
 public import Mathri.Log2p1.Promise
 public import Mathri.Log2p1.F32.P0.Gen
+public import Mathri.Log2p1.F32.P6.Gen
+public import Mathri.Log2p1.F32.P16.Gen
 public import Mathri.Log2p1.F32.CR.Gen
 public import Mathri.Log2p1.F32.CR.GenFma
 public import Mathri.Log2p1.F64.P0.Gen
@@ -655,9 +657,13 @@ def log1pf : Fam where
 
 def log2p1f : Fam where
   F := Log2p1.log2p1f
-  ladder := [prog Log2p1.ofLog2p1f Log2p1.F32.P0.Gen.certified,
+  ladder := [prog Log2p1.ofLog2p1f Log2p1.F32.P16.Gen.p16,
+    prog Log2p1.ofLog2p1f Log2p1.F32.P6.Gen.p6,
+    prog Log2p1.ofLog2p1f Log2p1.F32.P0.Gen.certified,
     prog Log2p1.ofLog2p1fCR Log2p1.F32.CR.GenFma.cr]
-  ladderNoFma := [prog Log2p1.ofLog2p1f Log2p1.F32.P0.Gen.noFma,
+  ladderNoFma := [prog Log2p1.ofLog2p1f Log2p1.F32.P16.Gen.p16NoFma,
+    prog Log2p1.ofLog2p1f Log2p1.F32.P6.Gen.p6NoFma,
+    prog Log2p1.ofLog2p1f Log2p1.F32.P0.Gen.noFma,
     prog Log2p1.ofLog2p1fCR Log2p1.F32.CR.Gen.cr]
 
 /-- `p0` and `cr` use no FMA: the same programs serve both kinds of target. -/
@@ -2356,6 +2362,12 @@ def altModes32 : List AltMode32 :=
    Log1p.altLog1pf Log1p.F32.P16.Gen.log1pf_p16 Log1p.F32.P0.Inst.log1pf_p0
      Log1p.F32.P0.Inst.log1pf_p0_any "Mathri.Log1p.F32.P0.Inst.log1pf_p0_any"
      Log1p.F32.P16.Gen.log1pf_p16_any "Mathri.Log1p.F32.P16.Gen.log1pf_p16_any",
+   Log2p1.altLog2p1f Log2p1.F32.P6.Gen.p6 Log2p1.F32.P0.Gen.certified
+     Log2p1.F32.P0.Gen.any "Mathri.Log2p1.F32.P0.Gen.any"
+     Log2p1.F32.P6.Gen.p6_any "Mathri.Log2p1.F32.P6.Gen.p6_any",
+   Log2p1.altLog2p1f Log2p1.F32.P16.Gen.p16 Log2p1.F32.P0.Gen.certified
+     Log2p1.F32.P0.Gen.any "Mathri.Log2p1.F32.P0.Gen.any"
+     Log2p1.F32.P16.Gen.p16_any "Mathri.Log2p1.F32.P16.Gen.p16_any",
    Log2.altLog2f Log2.F32.P1.Gen.p1 Log2.F32.P0.Gen.certified Log2.F32.P0.Gen.any
      "Mathri.Log2.F32.P0.Gen.any" log2f_p1_any "Mathri.Registry.log2f_p1_any",
    Log2.altLog2f Log2.F32.P6.Gen.p6 Log2.F32.P0.Gen.certified Log2.F32.P0.Gen.any
@@ -2493,6 +2505,12 @@ def altModes32NoFma : List AltMode32 :=
    Log1p.altLog1pf Log1p.F32.P16.Gen.log1pf_p16NoFma Log1p.F32.P0.Inst.log1pf_p0NoFma
      Log1p.F32.P0.Inst.log1pf_p0NoFma_any "Mathri.Log1p.F32.P0.Inst.log1pf_p0NoFma_any"
      Log1p.F32.P16.Gen.log1pf_p16NoFma_any "Mathri.Log1p.F32.P16.Gen.log1pf_p16NoFma_any",
+   Log2p1.altLog2p1f Log2p1.F32.P6.Gen.p6NoFma Log2p1.F32.P0.Gen.noFma
+     Log2p1.F32.P0.Gen.noFma_any "Mathri.Log2p1.F32.P0.Gen.noFma_any"
+     Log2p1.F32.P6.Gen.p6NoFma_any "Mathri.Log2p1.F32.P6.Gen.p6NoFma_any",
+   Log2p1.altLog2p1f Log2p1.F32.P16.Gen.p16NoFma Log2p1.F32.P0.Gen.noFma
+     Log2p1.F32.P0.Gen.noFma_any "Mathri.Log2p1.F32.P0.Gen.noFma_any"
+     Log2p1.F32.P16.Gen.p16NoFma_any "Mathri.Log2p1.F32.P16.Gen.p16NoFma_any",
    Log2.altLog2f Log2.F32.P6.Gen.p6NoFma Log2.F32.P0.Gen.noFma Log2.F32.P0.Gen.noFma_any
      "Mathri.Log2.F32.P0.Gen.noFma_any" log2f_p6_nf_any "Mathri.Registry.log2f_p6_nf_any",
    Log2.altLog2f Log2.F32.P16.Gen.p16NoFma Log2.F32.P0.Gen.noFma Log2.F32.P0.Gen.noFma_any
