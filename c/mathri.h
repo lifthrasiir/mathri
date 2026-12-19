@@ -994,20 +994,28 @@ MATHRI_GRID64(MATHRI_DECL64, log10)
    log(1 + x), and mathri_log1pf_cr(x) is log(1 + x) correctly rounded to nearest-even; -1 gives
    -inf, every input below -1 (-inf included) a NaN; +inf gives +inf, +-0 give +-0, NaN gives NaN.
    mathri_log1pf_cr runs mathri_log1pf_cr (Lean: Mathri.Log1p.F32.CR.Gen.log1pf_cr (axiom: Mathri.TMD.log1pf_cell)),
-   mathri_log1pf_p0..p22 run mathri_log1pf_p0 (Lean: Mathri.Log1p.F32.P0.Inst.log1pf_p0).
+   mathri_log1pf_p0..p5 run mathri_log1pf_p0 (Lean: Mathri.Log1p.F32.P0.Inst.log1pf_p0),
+   mathri_log1pf_p6..p15 run mathri_log1pf_p6 (Lean: Mathri.Log1p.F32.P6.Gen.log1pf_p6),
+   mathri_log1pf_p16..p22 run mathri_log1pf_p16 (Lean: Mathri.Log1p.F32.P16.Gen.log1pf_p16).
    Without hardware FMA: mathri_log1pf_cr runs mathri_log1pf_cr (Lean: Mathri.Log1p.F32.CR.Gen.log1pf_cr (axiom: Mathri.TMD.log1pf_cell)),
-   mathri_log1pf_p0..p22 run mathri_log1pf_p0 (Lean: Mathri.Log1p.F32.P0.Inst.log1pf_p0NoFma).
-   The versions _x4/_x8/_x16 run the same programs lane by lane. */
+   mathri_log1pf_p0..p5 run mathri_log1pf_p0 (Lean: Mathri.Log1p.F32.P0.Inst.log1pf_p0NoFma),
+   mathri_log1pf_p6..p15 run mathri_log1pf_p0 (Lean: Mathri.Log1p.F32.P0.Inst.log1pf_p0NoFma), in the SPMD versions mathri_log1pf_p6 (Lean: Mathri.Log1p.F32.P6.Gen.log1pf_p6NoFma),
+   mathri_log1pf_p16..p22 run mathri_log1pf_p16 (Lean: Mathri.Log1p.F32.P16.Gen.log1pf_p16NoFma).
+   The versions _x4/_x8/_x16 run their own programs, where named, else the same programs lane by lane. */
 MATHRI_GRID32(MATHRI_DECL32, log1pf)
 
 /* logp1f: the C23 name of log1pf, the same programs. for every finite binary32 x > -1, mathri_log1pf_pN(x) is finite and within 2^N ulp of
    log(1 + x), and mathri_log1pf_cr(x) is log(1 + x) correctly rounded to nearest-even; -1 gives
    -inf, every input below -1 (-inf included) a NaN; +inf gives +inf, +-0 give +-0, NaN gives NaN.
    mathri_logp1f_cr runs mathri_log1pf_cr (Lean: Mathri.Log1p.F32.CR.Gen.log1pf_cr (axiom: Mathri.TMD.log1pf_cell)),
-   mathri_logp1f_p0..p22 run mathri_log1pf_p0 (Lean: Mathri.Log1p.F32.P0.Inst.log1pf_p0).
+   mathri_logp1f_p0..p5 run mathri_log1pf_p0 (Lean: Mathri.Log1p.F32.P0.Inst.log1pf_p0),
+   mathri_logp1f_p6..p15 run mathri_log1pf_p6 (Lean: Mathri.Log1p.F32.P6.Gen.log1pf_p6),
+   mathri_logp1f_p16..p22 run mathri_log1pf_p16 (Lean: Mathri.Log1p.F32.P16.Gen.log1pf_p16).
    Without hardware FMA: mathri_logp1f_cr runs mathri_log1pf_cr (Lean: Mathri.Log1p.F32.CR.Gen.log1pf_cr (axiom: Mathri.TMD.log1pf_cell)),
-   mathri_logp1f_p0..p22 run mathri_log1pf_p0 (Lean: Mathri.Log1p.F32.P0.Inst.log1pf_p0NoFma).
-   The versions _x4/_x8/_x16 run the same programs lane by lane. */
+   mathri_logp1f_p0..p5 run mathri_log1pf_p0 (Lean: Mathri.Log1p.F32.P0.Inst.log1pf_p0NoFma),
+   mathri_logp1f_p6..p15 run mathri_log1pf_p0 (Lean: Mathri.Log1p.F32.P0.Inst.log1pf_p0NoFma), in the SPMD versions mathri_log1pf_p6 (Lean: Mathri.Log1p.F32.P6.Gen.log1pf_p6NoFma),
+   mathri_logp1f_p16..p22 run mathri_log1pf_p16 (Lean: Mathri.Log1p.F32.P16.Gen.log1pf_p16NoFma).
+   The versions _x4/_x8/_x16 run their own programs, where named, else the same programs lane by lane. */
 MATHRI_GRID32(MATHRI_DECL32, logp1f)
 
 /* log1p: for every finite binary64 x > -1, mathri_log1p_pN(x) is finite and within 2^N ulp of
@@ -4839,6 +4847,26 @@ mathri_f64x4 mathri_impl_log10_cr_x4(mathri_f64x4 x);
 #endif
 #ifdef MATHRI_VEC512
 mathri_f64x8 mathri_impl_log10_cr_x8(mathri_f64x8 x);
+#endif
+float mathri_impl_log1pf_p16(float x);
+#ifdef MATHRI_VEC128
+mathri_f32x4 mathri_impl_log1pf_p16_x4(mathri_f32x4 x);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f32x8 mathri_impl_log1pf_p16_x8(mathri_f32x8 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16 mathri_impl_log1pf_p16_x16(mathri_f32x16 x);
+#endif
+float mathri_impl_log1pf_p6(float x);
+#ifdef MATHRI_VEC128
+mathri_f32x4 mathri_impl_log1pf_p6_x4(mathri_f32x4 x);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f32x8 mathri_impl_log1pf_p6_x8(mathri_f32x8 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16 mathri_impl_log1pf_p6_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_log1pf_p0(float x);
 #ifdef MATHRI_VEC128

@@ -1276,6 +1276,14 @@ public import Mathri.Log1p.F32.FastRed
 public import Mathri.Log1p.F32.P0.Fn
 public import Mathri.Log1p.F32.P0.Inst
 public import Mathri.Log1p.F32.P0.Spec
+public import Mathri.Log1p.F32.P16.Data
+public import Mathri.Log1p.F32.P16.Gen
+public import Mathri.Log1p.F32.P6.Data
+public import Mathri.Log1p.F32.P6.Gen
+public import Mathri.Log1p.F32.PnCore
+public import Mathri.Log1p.F32.PnFn
+public import Mathri.Log1p.F32.PnKernel
+public import Mathri.Log1p.F32.PnSpec
 public import Mathri.Log1p.F32.Word
 public import Mathri.Log1p.F64.CR.Acc
 public import Mathri.Log1p.F64.CR.AccErr
