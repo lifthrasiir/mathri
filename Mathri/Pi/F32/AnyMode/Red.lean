@@ -148,16 +148,67 @@ private theorem kfM_spec (m : Mode) {y C : Binary64} (hyf : Fin64 y) (hCf : Fin6
       omega
 
 set_option maxHeartbeats 1000000 in
-/-- **The reduction in any mode**: as `pfRed_spec` in round-to-nearest. -/
-theorem pfRedM_spec (m : Mode) {a : Binary32} (ha : F32.Fin32 a) (h0 : 0 ≤ F32.val a)
+/-- The correction `kf + ((d > 1/2 ? 1 : 0) - (d < -1/2 ? 1 : 0))` of `pfRedSM`, exactly: `kf`
+holds the integer `N`, and the correction is `+1` above `1/2`, `-1` below `-1/2`, else `0`. -/
+private theorem kfSel_spec (m : Mode) {kf d : Binary64} (hkf : Fin64 kf) (hd : Fin64 d) {N : ℤ}
+    (hkv : val kf = N) (hN : |N| + 1 < 2 ^ 53) :
+    Fin64 (add64M m kf (sub64M m
+      (if (ExecFloat.Binary.ofNatBits wHalfM : Binary64) < d then ExecFloat.Binary.ofNatBits wOneM
+        else ExecFloat.Binary.ofNatBits 0)
+      (if d < (ExecFloat.Binary.ofNatBits wMHalfM : Binary64) then ExecFloat.Binary.ofNatBits wOneM
+        else ExecFloat.Binary.ofNatBits 0))) ∧
+    val (add64M m kf (sub64M m
+      (if (ExecFloat.Binary.ofNatBits wHalfM : Binary64) < d then ExecFloat.Binary.ofNatBits wOneM
+        else ExecFloat.Binary.ofNatBits 0)
+      (if d < (ExecFloat.Binary.ofNatBits wMHalfM : Binary64) then ExecFloat.Binary.ofNatBits wOneM
+        else ExecFloat.Binary.ofNatBits 0))) =
+      N + ((if 1 / 2 < val d then 1 else 0 : ℤ) - (if val d < -1 / 2 then 1 else 0 : ℤ)) := by
+  obtain ⟨-, -, ⟨hHf, hHv⟩, ⟨hMf, hMv⟩, ⟨h1f, h1v⟩⟩ := pfRedM_consts
+  obtain ⟨h0f, h0v⟩ := val_sub_word (n := 0) (by norm_num)
+  have e1 : (ExecFloat.Binary.ofNatBits wHalfM : Binary64) < d ↔ 1 / 2 < val d := by
+    rw [F64.lt_iff hHf hd, hHv]
+  have e2 : d < (ExecFloat.Binary.ofNatBits wMHalfM : Binary64) ↔ val d < -1 / 2 := by
+    rw [F64.lt_iff hd hMf, hMv]
+  -- each select is `1` or `0`, both integers
+  have hs : ∀ (c : Prop) [Decidable c], Fin64 (if c then (ExecFloat.Binary.ofNatBits wOneM : Binary64)
+      else ExecFloat.Binary.ofNatBits 0) ∧
+      val (if c then (ExecFloat.Binary.ofNatBits wOneM : Binary64) else ExecFloat.Binary.ofNatBits 0) =
+        ((if c then 1 else 0 : ℤ) : ℝ) := by
+    intro c _
+    split_ifs
+    · exact ⟨h1f, by rw [h1v]; norm_num⟩
+    · exact ⟨h0f, by rw [h0v]; norm_num⟩
+  obtain ⟨fa, va⟩ := hs ((ExecFloat.Binary.ofNatBits wHalfM : Binary64) < d)
+  obtain ⟨fb, vb⟩ := hs (d < (ExecFloat.Binary.ofNatBits wMHalfM : Binary64))
+  have ha1 : |(if (ExecFloat.Binary.ofNatBits wHalfM : Binary64) < d then 1 else 0 : ℤ) -
+      (if d < (ExecFloat.Binary.ofNatBits wMHalfM : Binary64) then 1 else 0 : ℤ)| < 2 ^ 53 := by
+    split_ifs <;> norm_num
+  obtain ⟨fc, vc⟩ := int_sub_exact m fa fb va vb ha1
+  have hjb : |(if (ExecFloat.Binary.ofNatBits wHalfM : Binary64) < d then 1 else 0 : ℤ) -
+      (if d < (ExecFloat.Binary.ofNatBits wMHalfM : Binary64) then 1 else 0 : ℤ)| ≤ 1 := by
+    split_ifs <;> norm_num
+  obtain ⟨ff, vf⟩ := int_add_exact m hkf fc hkv
+    (j := (if (ExecFloat.Binary.ofNatBits wHalfM : Binary64) < d then 1 else 0 : ℤ) -
+      (if d < (ExecFloat.Binary.ofNatBits wMHalfM : Binary64) then 1 else 0 : ℤ))
+    (by rw [vc, Int.cast_sub]) (by
+    have := abs_le.1 hjb
+    rw [abs_lt]; constructor <;> linarith [le_abs_self N, neg_abs_le N])
+  refine ⟨ff, ?_⟩
+  rw [vf]
+  simp only [e1, e2]
+  rw [Int.cast_sub]
+
+set_option maxHeartbeats 1000000 in
+/-- **The reduction with the correction, in any mode**: as `pfRed_spec` in round-to-nearest. -/
+theorem pfRedSM_spec (m : Mode) {a : Binary32} (ha : F32.Fin32 a) (h0 : 0 ≤ F32.val a)
     (h24 : F32.val a < 2 ^ 24) :
-    ∃ K : ℤ, 0 ≤ K ∧ (pfIdx (pfRedM m a).2).toNat % 256 = (K % 256).toNat ∧ Fin64 (pfRedM m a).1 ∧
-      val (pfRedM m a).1 = 128 * F32.val a - K ∧ |128 * F32.val a - K| ≤ 1 / 2 := by
+    ∃ K : ℤ, 0 ≤ K ∧ (pfIdx (pfRedSM m a).2).toNat % 256 = (K % 256).toNat ∧
+      Fin64 (pfRedSM m a).1 ∧
+      val (pfRedSM m a).1 = 128 * F32.val a - K ∧ |128 * F32.val a - K| ≤ 1 / 2 := by
   obtain ⟨⟨hCf, hCv⟩, ⟨h128f, h128v⟩, ⟨hHf, hHv⟩, ⟨hMf, hMv⟩, ⟨h1f, h1v⟩⟩ := pfRedM_consts
   obtain ⟨hadf, hadv⟩ := extM_spec m ha
   set A := F32.val a with hA
   set C : Binary64 := ExecFloat.Binary.ofNatBits wC
-  set one : Binary64 := ExecFloat.Binary.ofNatBits wOneM
   have hgA := F32.onGrid_val ha
   -- y = 128·a exactly
   have hyg : OnGrid (A * 128) := by
@@ -190,42 +241,31 @@ theorem pfRedM_spec (m : Mode) {a : Binary32} (ha : F32.Fin32 a) (h0 : 0 ≤ F32
   rw [hyv, hk1v] at hdv
   set d := sub64M m y k1 with hd
   -- the corrected index K and kf' = C + K
-  obtain ⟨K, hKK, hKy, hkf'f, hkf'v⟩ : ∃ K : ℤ, (K = K₁ - 1 ∨ K = K₁ ∨ K = K₁ + 1) ∧
-      |A * 128 - K| ≤ 1 / 2 ∧
-      Fin64 (if (ExecFloat.Binary.ofNatBits wHalfM : Binary64) < d then add64M m kf one
-        else if d < (ExecFloat.Binary.ofNatBits wMHalfM : Binary64) then sub64M m kf one else kf) ∧
-      val (if (ExecFloat.Binary.ofNatBits wHalfM : Binary64) < d then add64M m kf one
-        else if d < (ExecFloat.Binary.ofNatBits wMHalfM : Binary64) then sub64M m kf one else kf) =
-        6755399441055744 + K := by
-    have e1 : (ExecFloat.Binary.ofNatBits wHalfM : Binary64) < d ↔ 1 / 2 < val d := by
-      rw [F64.lt_iff hHf hdf, hHv]
-    have e2 : d < (ExecFloat.Binary.ofNatBits wMHalfM : Binary64) ↔ val d < -1 / 2 := by
-      rw [F64.lt_iff hdf hMf, hMv]
-    have hp := int_add_exact m hkff h1f (N := 6755399441055744 + K₁) (j := 1)
-      (by rw [hkfv]; push_cast; ring) (by rw [h1v]; norm_num)
-      (by rw [abs_lt]; constructor <;> omega)
-    have hm := int_sub_exact m hkff h1f (N := 6755399441055744 + K₁) (j := 1)
-      (by rw [hkfv]; push_cast; ring) (by rw [h1v]; norm_num)
-      (by rw [abs_lt]; constructor <;> omega)
-    push_cast at hp hm
+  set kf' := add64M m kf (sub64M m
+      (if (ExecFloat.Binary.ofNatBits wHalfM : Binary64) < d then ExecFloat.Binary.ofNatBits wOneM
+        else ExecFloat.Binary.ofNatBits 0)
+      (if d < (ExecFloat.Binary.ofNatBits wMHalfM : Binary64) then ExecFloat.Binary.ofNatBits wOneM
+        else ExecFloat.Binary.ofNatBits 0)) with hkf'
+  obtain ⟨hkf'f, hkf'v0⟩ := kfSel_spec m hkff hdf (N := 6755399441055744 + K₁)
+    (by rw [hkfv]; push_cast; ring) (by rw [abs_of_nonneg (by omega)]; omega)
+  obtain ⟨K, hKy, hkf'v⟩ : ∃ K : ℤ, |A * 128 - K| ≤ 1 / 2 ∧ val kf' = 6755399441055744 + K := by
     -- where `y - K₁` is a grid point, `d` is it
     by_cases hG : K₁ = 0 ∨ 1 / 8 ≤ A * 128
     · have hz : val d = A * 128 - K₁ := by rw [hdv]; exact roundAtM_of_onGrid m (grid_y_sub hgA h0 hK₁ hG)
       rw [abs_le] at hK₁
+      rw [hz] at hkf'v0
       by_cases c1 : 1 / 2 < A * 128 - K₁
-      · rw [ite_eq_left (e1.2 (hz ▸ c1))]
-        refine ⟨K₁ + 1, by omega, ?_, hp.1, ?_⟩
-        · push_cast; rw [abs_le]; constructor <;> linarith
-        · rw [hp.2]; push_cast; ring
+      · have c2 : ¬ A * 128 - K₁ < -1 / 2 := by linarith
+        rw [ite_eq_left c1, ite_eq_right c2] at hkf'v0
+        refine ⟨K₁ + 1, ?_, by rw [hkf'v0]; push_cast; ring⟩
+        push_cast; rw [abs_le]; constructor <;> linarith
       by_cases c2 : A * 128 - K₁ < -1 / 2
-      · rw [ite_eq_right (fun h => c1 (hz ▸ e1.1 h)), ite_eq_left (e2.2 (hz ▸ c2))]
-        refine ⟨K₁ - 1, by omega, ?_, hm.1, ?_⟩
-        · push_cast; rw [abs_le]; constructor <;> linarith
-        · rw [hm.2]; push_cast; ring
-      · rw [ite_eq_right (fun h => c1 (hz ▸ e1.1 h)), ite_eq_right (fun h => c2 (hz ▸ e2.1 h))]
-        refine ⟨K₁, by omega, ?_, hkff, ?_⟩
-        · rw [abs_le]; constructor <;> linarith
-        · rw [hkfv]
+      · rw [ite_eq_right c1, ite_eq_left c2] at hkf'v0
+        refine ⟨K₁ - 1, ?_, by rw [hkf'v0]; push_cast; ring⟩
+        push_cast; rw [abs_le]; constructor <;> linarith
+      · rw [ite_eq_right c1, ite_eq_right c2] at hkf'v0
+        refine ⟨K₁, ?_, by rw [hkf'v0]; push_cast; ring⟩
+        rw [abs_le]; constructor <;> linarith
     · -- otherwise K₁ = 1 and y < 1/8: d ≤ -7/8
       have h1 : K₁ = 1 := by
         rcases hK₁c with h | h | h
@@ -243,13 +283,9 @@ theorem pfRedM_spec (m : Mode) {a : Binary32} (ha : F32.Fin32 a) (h0 : 0 ≤ F32
       rw [← hdv] at hd78
       have c1 : ¬ (1 / 2 : ℝ) < val d := by linarith
       have c2 : val d < -1 / 2 := by linarith
-      rw [ite_eq_right (fun h => c1 (e1.1 h)), ite_eq_left (e2.2 c2)]
-      refine ⟨0, by omega, ?_, hm.1, ?_⟩
-      · push_cast; rw [sub_zero, abs_of_nonneg (by positivity)]; linarith
-      · rw [hm.2]; push_cast; ring
-  set kf' := (if (ExecFloat.Binary.ofNatBits wHalfM : Binary64) < d then add64M m kf one
-    else if d < (ExecFloat.Binary.ofNatBits wMHalfM : Binary64) then sub64M m kf one else kf)
-    with hkf'
+      rw [ite_eq_right c1, ite_eq_left c2] at hkf'v0
+      refine ⟨0, ?_, by rw [hkf'v0]; push_cast; ring⟩
+      push_cast; rw [sub_zero, abs_of_nonneg (by positivity)]; linarith
   have hK0 : 0 ≤ K := by
     have : (-1 : ℝ) < K := by
       rw [abs_le] at hKy; have : 0 ≤ A * 128 := by positivity
@@ -261,7 +297,7 @@ theorem pfRedM_spec (m : Mode) {a : Binary32} (ha : F32.Fin32 a) (h0 : 0 ≤ F32
   have hK33 : K < 2 ^ 33 := by
     have : (K : ℝ) < 2 ^ 33 := by linarith
     exact_mod_cast this
-  have hred : pfRedM m a = (sub64M m y (sub64M m kf' C), kf') := rfl
+  have hred : pfRedSM m a = (sub64M m y (sub64M m kf' C), kf') := rfl
   rw [hred]
   refine ⟨K, hK0, ?_, ?_⟩
   · have hw := toNatBits_int kf' hkf'f (6755399441055744 + K) (by rw [hkf'v]; push_cast; ring)
@@ -292,5 +328,14 @@ theorem pfRedM_spec (m : Mode) {a : Binary32} (ha : F32.Fin32 a) (h0 : 0 ≤ F32
   · show val (sub64M m y (sub64M m kf' C)) = 128 * A - K
     rw [htv, hyv, hkv, roundAtM_of_onGrid m htg]; ring
   · rw [show 128 * A - K = A * 128 - K by ring]; exact hKy
+
+/-- **The reduction in any mode** (`pfRedM`): as `pfRed_spec` in round-to-nearest. -/
+theorem pfRedM_spec (m : Mode) {a : Binary32} (ha : F32.Fin32 a) (h0 : 0 ≤ F32.val a)
+    (h24 : F32.val a < 2 ^ 24) :
+    ∃ K : ℤ, 0 ≤ K ∧ (pfIdx (pfRedM m a).2).toNat % 256 = (K % 256).toNat ∧ Fin64 (pfRedM m a).1 ∧
+      val (pfRedM m a).1 = 128 * F32.val a - K ∧ |128 * F32.val a - K| ≤ 1 / 2 := by
+  by_cases hm : m = .nearest
+  · subst hm; simp only [pfRedM, ite_true]; exact pfRed_spec ha h0 h24
+  · simp only [pfRedM, hm, ite_false]; exact pfRedSM_spec m ha h0 h24
 
 end Mathri.Pi

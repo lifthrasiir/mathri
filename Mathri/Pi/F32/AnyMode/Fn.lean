@@ -3,15 +3,18 @@ The binary32 `sinpi`, `cospi` and `tanpi` that keep their promise in every round
 (`mathri_{sin,cos,tan}pif_p0`): the program of `Mathri.Pi.F32.Fn` without exceptions, with three
 changes, and its model in a rounding mode `m` (`pfFnW_runM`).
 
-* **The reduction picks the nearest integer in every mode.** `kf = y + C` rounds in `m`, so
-  `K₁ = kf - C` is `⌊y⌋` or `⌈y⌉` (`|y - K₁| < 1`); `d = y - K₁` then moves `kf` by one where
-  `|d| > 1/2`:
+* **The reduction picks the nearest integer in every mode** (`pfRedM`). `kf = y + C` rounds in
+  `m`, so `K₁ = kf - C` is `⌊y⌋` or `⌈y⌉` (`|y - K₁| < 1`); outside round-to-nearest
+  (`Mathri.F32.rnTestIR`) `d = y - K₁` moves `kf` by one where `|d| > 1/2` (`pfRedSM`):
 
       y  = (double)a · 128;  kf = y + C;  d = y - (kf - C)
-      kf' = d > 1/2 ? kf + 1 : d < -1/2 ? kf - 1 : kf
+      kf' = kf + ((d > 1/2 ? 1 : 0) - (d < -1/2 ? 1 : 0))      (not round-to-nearest)
+      kf' = kf                                                  (round-to-nearest: `pfRed`)
       t  = y - (kf' - C);    i = low word of kf'
 
-  In round-to-nearest `|d| ≤ 1/2`, so `kf' = kf` and the program computes what it did.
+  The correction is a sum of two selects of constants, which the compiler keeps as selects: as
+  a branch it was taken on about half the inputs in a directed mode, and mispredicted. In
+  round-to-nearest `|d| ≤ 1/2`, and the test of the mode, always predicted, skips it.
 * **The binary64 values have no `-0`** (`pfClean`): in round-down `+0 + -0 = -0`, so the kernel's
   zeros at the exact points may be `-0`; `-0` becomes `+0` before the sign of `x` goes on (and
   before `tanpi`'s quotient). Values do not change; in round-to-nearest the kernel gives `+0`
@@ -24,6 +27,7 @@ module
 public import Mathri.Pi.F32.Fn
 public import Mathri.F64.Mode
 public import Mathri.F32.RndW
+public import Mathri.F32.RndB
 import Mathri.Exp2.F32.AnyMode.Fn
 
 @[expose] public section
@@ -43,17 +47,23 @@ abbrev pfDiv64M (m : Mode) (a b : Binary64) : Binary64 := ExecFloat.Binary.div a
 section
 variable (m : Mode)
 
-/-- The reduction of `a` in the mode `m`: `t` and `kf'`, whose word holds the index. -/
-def pfRedM (a : Binary32) : Binary64 × Binary64 :=
+/-- The reduction of `a` with the correction, in the mode `m`: `t` and `kf'`, whose word holds the
+index. -/
+noncomputable def pfRedSM (a : Binary32) : Binary64 × Binary64 :=
   let y := mul64M m (extM m a) (ExecFloat.Binary.ofNatBits w128)
   let kf := add64M m y (ExecFloat.Binary.ofNatBits wC)
   let d := sub64M m y (sub64M m kf (ExecFloat.Binary.ofNatBits wC))
-  let kf' := if (ExecFloat.Binary.ofNatBits wHalfM : Binary64) < d then
-      add64M m kf (ExecFloat.Binary.ofNatBits wOneM)
-    else if d < (ExecFloat.Binary.ofNatBits wMHalfM : Binary64) then
-      sub64M m kf (ExecFloat.Binary.ofNatBits wOneM)
-    else kf
+  let kf' := add64M m kf (sub64M m
+    (if (ExecFloat.Binary.ofNatBits wHalfM : Binary64) < d then ExecFloat.Binary.ofNatBits wOneM
+      else ExecFloat.Binary.ofNatBits 0)
+    (if d < (ExecFloat.Binary.ofNatBits wMHalfM : Binary64) then ExecFloat.Binary.ofNatBits wOneM
+      else ExecFloat.Binary.ofNatBits 0))
   (sub64M m y (sub64M m kf' (ExecFloat.Binary.ofNatBits wC)), kf')
+
+/-- The reduction of `a` in the mode `m`: that of round-to-nearest (`Mathri.Pi.pfRed`) there, with
+the correction (`pfRedSM`) in the other modes. -/
+noncomputable def pfRedM (a : Binary32) : Binary64 × Binary64 :=
+  if m = .nearest then pfRed a else pfRedSM m a
 
 /-- The kernel of `sinf_cr` (`Mathri.Sin.crKF`) in the mode `m`. -/
 def pfKFM (D0 D1 S0 S1 sn cs t : Binary64) : Binary64 :=
@@ -100,7 +110,7 @@ def pfRndF : PiFn → Binary64 → Binary32
   | _, q => F32.rndWF q
 
 /-- The positive path on `a = |x|`, in the mode `m`. -/
-def pfPosM (m : Mode) (W : CRWords) (fn : PiFn) (a : Binary32) : Binary32 :=
+noncomputable def pfPosM (m : Mode) (W : CRWords) (fn : PiFn) (a : Binary32) : Binary32 :=
   pfRndF fn (pfValM m W fn (pfRedM m a).1 (pfIdx (pfRedM m a).2))
 
 /-- The shell of the function around a positive path `pos`: `Mathri.Pi.pfF` without exceptions. -/
@@ -113,6 +123,14 @@ def pfFG (pos : Binary32 → Binary32) (fn : PiFn) (x : Binary32) : Binary32 :=
   else ExecFloat.Binary.ofNatBits (0x7fc00000#32).toNat
 
 /-! ## The program -/
+
+/-- `kf'` from `kf` and `d` (`pfRedM`): `kf` in round-to-nearest, `kf` plus the correction, a
+difference of two selects, in the other modes. -/
+def pfKfIR {Γ : List Ty} (kf d : Exp Γ .f64) : Exp Γ .f64 :=
+  .ite F32.rnTestIR
+    (.add64 kf (.sub64 (.ite (.lt64 (.f64 wHalfM) d) (.f64 wOneM) (.f64 0))
+      (.ite (.lt64 d (.f64 wMHalfM)) (.f64 wOneM) (.f64 0))))
+    kf
 
 /-- `pfClean` in MathriIR. -/
 def pfCleanIR {Γ : List Ty} (r : Exp Γ .f64) : Exp Γ .f64 :=
@@ -146,8 +164,7 @@ def pfMainIRW (W : CRWords) (fn : PiFn) : Exp [.u32, .u32, .f32] .f32 :=
   (.let_ (.add64 (v# 0) (.f64 wC))
   (.let_ (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wC)))
   -- kf'
-  (.let_ (.ite (.lt64 (.f64 wHalfM) (v# 0)) (.add64 (v# 1) (.f64 wOneM))
-    (.ite (.lt64 (v# 0) (.f64 wMHalfM)) (.sub64 (v# 1) (.f64 wOneM)) (v# 1)))
+  (.let_ (pfKfIR (v# 1) (v# 0))
   -- t, i
   (.let_ (.sub64 (v# 3) (.sub64 (v# 0) (.f64 wC)))
   (.let_ (.trunc (.bits64 (v# 1)))
@@ -183,9 +200,12 @@ private theorem pfValIRW_evalM {Γ : List Ty} (m : Mode) (pool : Nat → Binary3
 private theorem pfMainIRW_evalM (m : Mode) (W : CRWords) (fn : PiFn) (ax ux : BitVec 32) (x : Binary32) :
     (pfMainIRW W fn).evalM m (fun w => ExecFloat.Binary.ofNatBits w)
         (.cons ax (.cons ux (.cons x .nil))) = pfPosM m W fn (ExecFloat.Binary.abs x) := by
-  simp only [pfMainIRW, Exp.evalM, Env.get, pfRndIR_evalM, pfValIRW_evalM, decide_eq_true_eq]
+  simp only [pfMainIRW, pfKfIR, Exp.evalM, Env.get, pfRndIR_evalM, pfValIRW_evalM,
+    F32.rnTestIR_evalM, decide_eq_true_eq]
   unfold pfPosM pfRedM
-  rfl
+  by_cases hm : m = .nearest
+  · subst hm; rfl
+  · simp only [hm, decide_false, Bool.not_false, ite_true, ite_false]; rfl
 
 /-- **The program in the mode `m` is the model.** -/
 theorem pfFnW_runM (m : Mode) (W : CRWords) (fn : PiFn) (name : String) (x : Binary32) :

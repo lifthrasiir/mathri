@@ -39,7 +39,7 @@ def pfRndBF (m : Mode) : PiFn → Binary64 → Binary32
   | _, q => F32.rndBF m q
 
 /-- The positive path on `a = |x|`, with the kernel `K` in the mode `m`. -/
-def pfPosGM (m : Mode) (K : Ker7) (W : CRWords) (fn : PiFn) (a : Binary32) : Binary32 :=
+noncomputable def pfPosGM (m : Mode) (K : Ker7) (W : CRWords) (fn : PiFn) (a : Binary32) : Binary32 :=
   pfRndBF m fn (pfValGM m K W fn (pfRedM m a).1 (pfIdx (pfRedM m a).2))
 
 /-! ## The program -/
@@ -73,8 +73,7 @@ def pfMainIRG (k : KerImpl) (W : CRWords) (fn : PiFn) : Exp [.u32, .u32, .f32] .
   (.let_ (.add64 (v# 0) (.f64 wC))
   (.let_ (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wC)))
   -- kf'
-  (.let_ (.ite (.lt64 (.f64 wHalfM) (v# 0)) (.add64 (v# 1) (.f64 wOneM))
-    (.ite (.lt64 (v# 0) (.f64 wMHalfM)) (.sub64 (v# 1) (.f64 wOneM)) (v# 1)))
+  (.let_ (pfKfIR (v# 1) (v# 0))
   -- t, i
   (.let_ (.sub64 (v# 3) (.sub64 (v# 0) (.f64 wC)))
   (.let_ (.trunc (.bits64 (v# 1)))
@@ -106,9 +105,12 @@ private theorem pfMainIRG_evalM (m : Mode) (k : KerImpl) (W : CRWords) (fn : PiF
     (ax ux : BitVec 32) (x : Binary32) :
     (pfMainIRG k W fn).evalM m (fun w => ExecFloat.Binary.ofNatBits w)
         (.cons ax (.cons ux (.cons x .nil))) = pfPosGM m (k.F m) W fn (ExecFloat.Binary.abs x) := by
-  simp only [pfMainIRG, Exp.evalM, Env.get, pfRndIRB_evalM, pfValIRG_evalM, decide_eq_true_eq]
+  simp only [pfMainIRG, pfKfIR, Exp.evalM, Env.get, pfRndIRB_evalM, pfValIRG_evalM,
+    F32.rnTestIR_evalM, decide_eq_true_eq]
   unfold pfPosGM pfRedM
-  rfl
+  by_cases hm : m = .nearest
+  · subst hm; rfl
+  · simp only [hm, decide_false, Bool.not_false, ite_true, ite_false]; rfl
 
 /-- **The program in the mode `m` is the model.** -/
 theorem pfFnG_runM (m : Mode) (k : KerImpl) (W : CRWords) (fn : PiFn) (name : String)

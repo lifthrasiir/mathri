@@ -251,7 +251,7 @@ Their strict axioms `Mathri.TMD.{sin,cos,tan}pif_in_tmd` ([`Mathri/Pi/F32/IN/TMD
 ## Directed rounding modes
 
 `mathri_{sin,cos,tan}pif_p0` and their SPMD versions have no rounding-mode guard, with FMA or without: the programs and their FMA-free variants are faithful in every rounding mode (theorems `Mathri.Pi.F32.P0.Inst.{sin,cos,tan}pif_p0_any` and `…_p0NoFma_any`, listed in `Mathri.Registry.anyModes32` and `anyModes32NoFma`; proofs in `Mathri/Pi/F32/AnyMode/` and `Mathri/Pi/F32/P0/`). With FMA they run the kernel of `mathri_sinf_cr` with FMA, as `mathri_sinf_p0_any` does ([sinf.md](sinf.md#directed-rounding-modes)); the FMA-free variants run it as it is. Three changes come from the directed modes:
-- **The reduction picks the nearest `K` in every mode.** After `y = a·128`, `kf = y + C` and `d = y - (kf - C)`, the program moves `kf` by ±1 when `|d| > 1/2`. Then `t = y - (kf - C)`, with `|t| ≤ 1/2`, exact.
+- **The reduction picks the nearest `K` in every mode.** After `y = a·128`, `kf = y + C` and `d = y - (kf - C)`, outside round-to-nearest the program adds `(d > 1/2 ? 1 : 0) - (d < -1/2 ? 1 : 0)` to `kf` (`Mathri.Pi.pfKfIR`, behind the test of the mode `Mathri.F32.rnTestIR`). Then `t = y - (kf - C)`, with `|t| ≤ 1/2`, exact. The difference of two selects of constants compiles to selects; the earlier `d > 1/2 ? kf + 1 : d < -1/2 ? kf - 1 : kf` compiled to branches, taken on about half the inputs in a directed mode, and cost 90–92 / 29–31 cycles in round-down on the M4 (`tanpif` 101 / 31), against 82–84 / 10–12 now (`tanpif` 94–96 / 13–15). In round-to-nearest the test skips the correction.
 - **Exact zeros come out `+0`.** Each kernel's result has its `-0` turned into `+0` before the sign of `x` is applied, since round-down gives `-0` at the exact points.
 - **The last rounding, to binary32, is `Mathri.F32.rndBIR`**: the hardware's conversion in round-to-nearest, the rounding on the words in the other modes (see [expf.md](expf.md#directed-rounding-modes)). An infinite `tanpi` quotient at a pole becomes the binary32 infinity of the same sign.
 
@@ -263,7 +263,7 @@ Without FMA and with the rounding on the words in every mode, this cost more tha
 - `tanpif`: 15.3 / 2.3 with the guard, 18.5 / 3.2 without.
 - The x16 versions go from 0.97 to 2.0 ns per element (`sinpif`, `cospif`) and from 1.7 to 2.9 (`tanpif`): every lane runs both selects of the correction.
 
-In round-down the scalar functions were 19.9 / 7.2, 19.4 / 7.2 and 23.9 / 7.5, where the guard's mode switch cost 31.3 / 30.9, 29.3 / 30.0 and 33.5 / 33.7. The correction branch, taken on many inputs there, likely mispredicts.
+In round-down the scalar functions were 19.9 / 7.2, 19.4 / 7.2 and 23.9 / 7.5, where the guard's mode switch cost 31.3 / 30.9, 29.3 / 30.0 and 33.5 / 33.7. The correction branch, taken on many inputs there, mispredicted; it is now selects (above).
 
 `mathri_{sin,cos}pif_p1` and `mathri_tanpif_p3` compute in binary32 arithmetic. Outside round-to-nearest they return the `_p0` program of their function instead, with no mode switch (theorems `Mathri.Registry.{sin,cos}pif_p1_any` and `tanpif_p3_any`, listed in `Mathri.Registry.altModes32`). In round-down the scalar functions are 19.5 / 7.1, 19.7 / 7.6 and 24.0 / 7.5, where the guard's mode switch cost 32.3 / 32.2, 30.7 / 31.1 and 34.4 / 34.4. Round-to-nearest is unchanged.
 
