@@ -24,6 +24,21 @@ On an Apple M4, measured as in the [README](../README.md#functions) on `|x|` for
 
 ## Programs
 
+### `mathri_log1p_p28` (FMA) and its FMA-free variant
+
+`Mathri/Log1p/F64/PnFn.lean`, in round-to-nearest (the C carries the rounding-mode guard):
+
+    2^-20 ≤ |x| < 2^1022, x > -1 (one test):
+                        the fast path of mathri_log_p26 on X = RN(1 + x)
+    otherwise:          mathri_log1p_p0
+
+* `log_p26`'s fast path (`Mathri.Log2.F64.PnFn`, data `Mathri.Log2.F64.P26.Data`; without FMA
+  `Mathri.Log2.F64.P26.NoFma.Fn`) is within `2^26` ulp of `log X`. Dropping `T` (`X + T = 1 + x`)
+  moves `log X` by at most `2^-51`, while `|log(1 + x)| ≥ 2^-21`; with
+  `ulp(log X) ≤ 2^-52·|log X|`, the result is within `2^-25·|log(1 + x)| ≤ 2^28·ulp`
+  (`Mathri.Log1p.l1p64_fast`, `Mathri/Log1p/F64/PnSpec.lean`). No division: that and the shorter
+  kernel are what `p0` pays for.
+
 ### `mathri_log1p_p0` (FMA) and its FMA-free variant
 
 `Mathri/Log1p/F64/P0/Fn.lean`, in round-to-nearest (the C carries the rounding-mode guard):
@@ -139,6 +154,8 @@ in place of midpoints, checked by `tools/tmd_log1p64.c in` on the same inputs:
 
 `Mathri.Log1p.F64.P0.Inst.log1p_p0` and `log1p_p0NoFma`: `Log1pSpec64 fn.run 0`, with no axiom.
 
+`Mathri.Log1p.F64.P28.Gen.log1p_p28` and `log1p_p28NoFma`: `Log1pSpec64 fn.run 28`, with no axiom.
+
 `Mathri.Log1p.F64.CR.Inst.log1p_cr` and `log1p_crNoFma`: `Log1pSpec64CR fn.run`
 (`log1pCRFn_spec`), under `Mathri.TMD.log1p_tmd` and `Mathri.TMD.log1p_tmd_small`.
 
@@ -182,6 +199,10 @@ disagreement between CORE-MATH and MPFR.
   disagreement: 0 wrong, 0 lane mismatches (x2, x4, x8), no CORE-MATH/MPFR disagreement;
 * each accurate path called directly on 3·10^7 random inputs of its range, and on the words around
   every power of two, against `cr_log1p` in RZ: 0 wrong.
+
+`log1p_p28`, both programs, `tools/check_c64.py`: at most 33,966,183 ulp (`2^25.02`, at
+`-0x1.ff7b2d360f6p-10`) on 3.2·10^6 inputs of each class, 0 lane mismatches (x2, x4, x8), and in
+RD, RU, RZ the same results as in RN (the guard).
 
 ## Rough timings on other inputs
 

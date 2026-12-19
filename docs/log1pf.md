@@ -75,6 +75,37 @@ MathriIR's evaluator in a temporary Lean file:
 The kernel checks all of it: `cpExcOKS`, `cpEvalOK`, `cpEvalRun` (by `float_decide`), `cpCover` and
 `cpHashOK`. `CR/Gen.lean` takes about 90 s, almost all of it in these kernel checks.
 
+### `mathri_log1pf_p16`, `mathri_log1pf_p6` (FMA) and their FMA-free variants
+
+`Mathri/Log1p/F32/PnFn.lean`: `logf_pN`'s table-free kernel (`Mathri.Log2.F32.PnFn`) on `1 + x`,
+in binary32 arithmetic, with the part of `1 + x` that `RN(1 + x)` loses kept in `f`:
+
+    2^-24 ≤ a < 2^23, x > -1 (one test):
+                        u = 1 + x,  kk = (bits(u) + 0xcc8000) >> 23     u ∈ 2^(kk-128)·[0.70, 1.40)
+                        s = 2^(128 - kk),  t = s - 1                    s from its word; t exact
+                        kc = (kk - 128)·C                               C = RN(log 2)
+                        f = fma(x, s, t)                                (1 + x)·2^-k - 1, f ∈ [-0.30, 0.41]
+                        fma(f, P(f), kc)                                P: Horner, degree 6 (p6) or 2 (p16)
+    otherwise:          mathri_log1pf_p0
+
+* `f` is `RN((1 + x)·s - 1)`; for `k = 0` it is `x` exactly. Without FMA, `x·s` is exact (a power of
+  two, no underflow from `2^-24` up) and `f = RN(x·s + t)`, and `RN(RN(f·P) + kc)` ends it.
+* Error (`Mathri/Log1p/F32/PnSpec.lean`): for `k = 0`, `logf_pN`'s near-1 case on `f = x`
+  (`Mathri.Log2.lp32_zero_real`); otherwise `logf_pN`'s case `k ≠ 0` (`lp32_k_real`) on
+  `k·log 2 + log(1 + f)`, which differs from `log(1 + x)` by the rounding of `f`, at most
+  `3·2^-24·|log(1 + x)|` (`l1p32_shift`), so `2^-22` relatively in all (`l1p32_finish`).
+  The instance's bound (`L1P32Inst.bound`): `1.07·(φ + 2^-21) + 3·2^-21 + 2^-22 ≤ 2^N·2^-24`, with
+  `φ` the polynomial's relative error on `[-153/512 - 2^-20, 103/256 + 2^-20]` (`l1p32_red`), and
+  covers both variants.
+* The polynomials: `tools/synth_log1p_pn32.py` (Remez on that interval, `φ` checked again by
+  `interval` in `P6/Data.lean`, `P16/Data.lean`). Base 2 (`2` as its first argument) gives the
+  instances for `log2p1f`.
+* Without FMA the scalar names `p6` … `p15` run `mathri_log1pf_p0` (`rungAt` in the registry):
+  the FMA-free degree-6 Horner chain is about 20% longer in latency than `p0`. Their SPMD versions
+  run the FMA-free `p6` program, which is faster in throughput.
+* Outside round-to-nearest both run `mathri_log1pf_p0` (`MATHRI_RM_ALT`; `log1pf_p16_any`,
+  `log1pf_p6_any`, with `Mathri.Log1p.log1pf_alt`).
+
 ### `mathri_log1pf_p0` (FMA) and its FMA-free variant
 
 `Mathri/Log1p/F32/P0/Fn.lean`:
@@ -101,6 +132,9 @@ The kernel checks all of it: `cpExcOKS`, `cpEvalOK`, `cpEvalRun` (by `float_deci
   (`CR/Nearest.lean`).
 * `Mathri.Log1p.F32.P0.Inst.log1pf_p0_any m` and `log1pf_p0NoFma_any m`:
   `Log1pSpec32 (….fn.runM m) 0`, with no axiom.
+* `Mathri.Log1p.F32.P16.Gen.log1pf_p16`, `log1pf_p16NoFma`, `Mathri.Log1p.F32.P6.Gen.log1pf_p6`,
+  `log1pf_p6NoFma`: `Log1pSpec32 fn.run N`, with no axiom; `log1pf_p16_any m` and the like:
+  `Log1pSpec32 (fn.runAlt p0.fn m) N`, `p0` outside round-to-nearest.
 
 ## Tests
 
@@ -122,3 +156,10 @@ Run in `~/scratch/c23/log1p`, through the printed C (`Mathri.Emit`).
 | `log1pf_cr` | 0/0/0/0 | 0 | 0.5 ulp RN, 1 ulp directed |
 | `log1pf_p0` (FMA) | 0/0/0/0 | 0 | 1.0 ulp (`tools/check_c.py`, at `0x40104cb2`) |
 | `log1pf_p0` (FMA-free) | 0/0/0/0 | 0 | 1.0 ulp (`tools/check_c.py`, at `0x40104cb2`) |
+| `log1pf_p16` (FMA) | 0/0/0/0 | 0 | 42196 ulp RN (at `0xbdf0a570`, bound 65536); 1.0 ulp directed (`p0`) |
+| `log1pf_p16` (FMA-free) | 0/0/0/0 | 0 | 42196 ulp RN (at `0xbdf0a552`); 1.0 ulp directed |
+| `log1pf_p6` (FMA) | 0/0/0/0 | 0 | 20 ulp RN (at `0x3e04170f`, bound 64); 1.0 ulp directed |
+| `log1pf_p6` (FMA-free) | 0/0/0/0 | 0 | 20 ulp RN (at `0x3e0403fa`); 1.0 ulp directed |
+
+`log1pf_p16` and `log1pf_p6` were checked with `tools/check_c.py` (all 2^32 inputs in each mode, the
+x16 version, the other widths against the scalar on samples).
