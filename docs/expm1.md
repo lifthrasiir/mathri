@@ -1,6 +1,6 @@
 # `mathri_expm1_*`: binary64 `e^x - 1`
 
-Two public names: `mathri_expm1_p0` (faithful, no axiom) and `mathri_expm1_cr` (correctly rounded to nearest under `Mathri.TMD.expm1_tmd`). Both use FMA; without it each runs its own FMA-free program, proved separately ([Without FMA](#without-fma)). Both are round-to-nearest programs: in another mode the rounding-mode guard (`MATHRI_RM_RETRY`) runs them in round-to-nearest, but `mathri_expm1_cr` takes the directed modes from the interval version `mathri_expm1_in` (strict enclosures under `Mathri.TMD.expm1_in_tmd`, with FMA and without; [Directed rounding modes](#directed-rounding-modes)).
+Four programs: `mathri_expm1_p17` and `mathri_expm1_p9` (within 2<sup>17</sup> and 2<sup>9</sup> ulp, no axiom; [The pN tiers](#the-pn-tiers)), `mathri_expm1_p0` (faithful, no axiom) and `mathri_expm1_cr` (correctly rounded to nearest under `Mathri.TMD.expm1_tmd`). All use FMA; without it each runs its own FMA-free program, proved separately ([Without FMA](#without-fma)), but `p17`, which has none: without FMA `mathri_expm1_p10` to `_p17` run the FMA-free `p9`. All are round-to-nearest programs: in another mode the rounding-mode guard (`MATHRI_RM_RETRY`) runs them in round-to-nearest, but `mathri_expm1_cr` takes the directed modes from the interval version `mathri_expm1_in` (strict enclosures under `Mathri.TMD.expm1_in_tmd`, with FMA and without; [Directed rounding modes](#directed-rounding-modes)).
 
 ## Timings
 
@@ -61,6 +61,17 @@ Each fast path gives a pair `(s, l)`, `s + l` close to `e^x - 1` (in the scale `
 
 `e^x - 1 = ±2^ie·|T - 2^-ie|`. `A ≥ B`, so the Fast2Sum is exact (`Mathri.Sinh.shErr_spec`); `s + l` lies within `0.47·2^-62·A` of `|T - 2^-ie|`, and `|x| ≥ 1/16` keeps `|T - 2^-ie|` within a small factor of `A` (`em_exp_core`, `emExpPair`, `emExpP_spec`). From 709 up `2^-ie` is below `2^-1000·T` and is dropped (`2^-ie` would be subnormal past `ie = 1022`). The scaling by `2^ie` is exact: the result is normal on the whole path (`emFin_val`, `emExpOut`), so `p0` is faithful (`emExpF_spec`) and `cr`'s test, when it passes, gives `RN(e^x - 1)` (`emExpCRF_spec`).
 
+### The pN tiers
+
+`mathri_expm1_p9` and `mathri_expm1_p17` reuse two whole programs (`Mathri.Expm1.em1PnFn`, `Mathri/Expm1/F64/PnFn.lean`):
+
+    |x| < 17·2^-11      mathri_expm1_p0(x)
+    otherwise           e(x) - 1,  e = mathri_exp_p1 (p9) or mathri_exp_p9 (p17)
+
+From `17·2^-11` up in magnitude `e^x ≤ 121·|e^x - 1|` (`exp_le_121`), so `e` within `2^p` ulp of `e^x` and the rounding of the subtraction give `e^x - 1` within `242·2^p + 2` ulp (`subOne_real`, `subOne_fin`): 486 ulp for `exp_p1`'s 2, `123906` for `exp_p9`'s `2^9`. The threshold is `17·2^-11`, not `2^-7`, because at `2^-7` the ratio is above `128` and `p1` would give `p10`. The ends come from the two programs: `±0` from `p0`, overflow, `+∞`, `-∞` (`0 - 1 = -1`) and NaN from `exp` through the subtraction. The subtraction costs one operation after `exp`'s fast path, and the branch is taken one way on all but the small inputs, so the tiers run at about `exp`'s speed. `subOneFn` and the finite case `subOne_fin` take any base function and threshold; `exp10m1`'s tier uses them ([exp10m1.md](exp10m1.md#the-pn-tier)), and `exp2m1`'s is the same shape (`Mathri.Exp2m1.m1DFn`).
+
+In the directed modes the tiers run behind the mode guard, as `p0`.
+
 ### The accurate paths of `cr`
 
 Three cold C functions on the word of `x`, each a straight-line program on 32-bit limbs (`Mathri.IR.Lin`), proved to compute a model on natural numbers (`CR/LinAcc.lean`) that lies within `2^-118·|e^x - 1|` of `|e^x - 1|` before `atan`'s output rounds it with the sign (`Mathri.Atan.arcOut`, [atan.md](atan.md)):
@@ -96,7 +107,7 @@ The axiom `Mathri.TMD.expm1_in_tmd` ([`Mathri/Expm1/F64/IN/TMD.lean`](../Mathri/
 
 ## Without FMA
 
-The FMA-free programs (`noFma` in `P0/Gen.lean` and `CR/Gen.lean`) replace the kernel by `efnKer64` (`mathri_exp_p0`'s FMA-free kernel), Estrin's scheme by plain products (`emEstNIR`, the same `3·2^-55`), and `x·hx - x2h` by Dekker's product (`dkLoIR`); the accurate paths are integer programs and are the same. They are proved by the same theorems with these parts (`em64nFn_spec`, `em64nCRFn_spec`).
+The FMA-free `p9` (`Mathri.Expm1.F64.P9.Gen.noFma`) composes the FMA-free `p0` and `mathri_exp_p1`'s FMA-free program, by the same theorem. The FMA-free programs of `p0` and `cr` (`noFma` in `P0/Gen.lean` and `CR/Gen.lean`) replace the kernel by `efnKer64` (`mathri_exp_p0`'s FMA-free kernel), Estrin's scheme by plain products (`emEstNIR`, the same `3·2^-55`), and `x·hx - x2h` by Dekker's product (`dkLoIR`); the accurate paths are integer programs and are the same. They are proved by the same theorems with these parts (`em64nFn_spec`, `em64nCRFn_spec`).
 
 ## Tests
 
