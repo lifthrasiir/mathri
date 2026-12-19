@@ -825,8 +825,17 @@ public import Mathri.Expm1.F32.CR.Cert.Run3
 public import Mathri.Expm1.F32.CR.Cert.Run4
 public import Mathri.Expm1.F32.CR.Cert.Run5
 public import Mathri.Expm1.F32.CR.Cert.Run6
+public import Mathri.Expm1.F32.CR.CertFma
+public import Mathri.Expm1.F32.CR.CertFma.Run0
+public import Mathri.Expm1.F32.CR.CertFma.Run1
+public import Mathri.Expm1.F32.CR.CertFma.Run2
+public import Mathri.Expm1.F32.CR.CertFma.Run3
+public import Mathri.Expm1.F32.CR.CertFma.Run4
+public import Mathri.Expm1.F32.CR.CertFma.Run5
+public import Mathri.Expm1.F32.CR.CertFma.Run6
 public import Mathri.Expm1.F32.CR.Fn
 public import Mathri.Expm1.F32.CR.Gen
+public import Mathri.Expm1.F32.CR.GenFma
 public import Mathri.Expm1.F32.CR.Main
 public import Mathri.Expm1.F32.CR.Nearest
 public import Mathri.Expm1.F32.CR.Parts

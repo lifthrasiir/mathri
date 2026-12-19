@@ -284,6 +284,7 @@ public import Mathri.Exp2m1.F64.IN.Gen
 public import Mathri.Expm1.Promise
 public import Mathri.Expm1.F32.P0.Gen
 public import Mathri.Expm1.F32.CR.Gen
+public import Mathri.Expm1.F32.CR.GenFma
 public import Mathri.Expm1.F64.P0.Gen
 public import Mathri.Expm1.F64.CR.Gen
 public import Mathri.Expm1.F64.IN.Gen
@@ -539,7 +540,7 @@ def exp2m1f : Fam where
 def expm1f : Fam where
   F := Expm1.expm1f
   ladder := [prog Expm1.ofExpm1f Expm1.F32.P0.Gen.certified,
-    prog (Expm1.ofExpm1fCR · "Mathri.TMD.expm1f_cell") Expm1.F32.CR.Gen.cr]
+    prog (Expm1.ofExpm1fCR · "Mathri.TMD.expm1f_cell") Expm1.F32.CR.GenFma.cr]
   ladderNoFma := [prog Expm1.ofExpm1f Expm1.F32.P0.Gen.noFma,
     prog (Expm1.ofExpm1fCR · "Mathri.TMD.expm1f_cell") Expm1.F32.CR.Gen.cr]
 
@@ -1470,10 +1471,10 @@ def crModes32 : List CRMode32 :=
        exact (Exp2m1.F32.CR.Gen.spec m).1 x hx fun e => h0 (by rw [e, Real.rpow_zero, sub_self]),
      "Mathri.Exp2m1.F32.CR.Gen.spec"⟩,
    ⟨Expm1.expm1f, .mk fun x => Real.exp x - 1, fun _ => True,
-     Expm1.ofExpm1fCR Expm1.F32.CR.Gen.cr "Mathri.TMD.expm1f_cell", rfl, fun {m} _ x hx _ h0 => by
+     Expm1.ofExpm1fCR Expm1.F32.CR.GenFma.cr "Mathri.TMD.expm1f_cell", rfl, fun {m} _ x hx _ h0 => by
        rw [Erased.out_mk] at h0 ⊢
-       exact (Expm1.F32.CR.Gen.spec m).1 x hx fun e => h0 (by rw [e, Real.exp_zero, sub_self]),
-     "Mathri.Expm1.F32.CR.Gen.spec"⟩,
+       exact (Expm1.F32.CR.GenFma.spec m).1 x hx fun e => h0 (by rw [e, Real.exp_zero, sub_self]),
+     "Mathri.Expm1.F32.CR.GenFma.spec"⟩,
    ⟨Exp10m1.exp10m1f, .mk Exp10m1.e10m1, fun _ => True,
      Exp10m1.ofExp10m1fCR Exp10m1.F32.CR.Gen.cr, rfl, fun {m} _ x hx _ h0 => by
        rw [Erased.out_mk] at h0 ⊢; exact Exp10m1.F32.CR.Gen.isRound m x hx h0,
@@ -1503,7 +1504,12 @@ def crModes32 : List CRMode32 :=
 /-- The FMA-free variants of entries of `crModes32` (their programs in `ladderNoFma`, under the same
 name) that round in every mode themselves (`Mathri.CRMode32`): printed without the guard as well. -/
 def crModes32NoFma : List CRMode32 :=
-  [⟨Sinh.sinhf, .mk Real.sinh, fun _ => True,
+  [⟨Expm1.expm1f, .mk fun x => Real.exp x - 1, fun _ => True,
+     Expm1.ofExpm1fCR Expm1.F32.CR.Gen.cr "Mathri.TMD.expm1f_cell", rfl, fun {m} _ x hx _ h0 => by
+       rw [Erased.out_mk] at h0 ⊢
+       exact (Expm1.F32.CR.Gen.spec m).1 x hx fun e => h0 (by rw [e, Real.exp_zero, sub_self]),
+     "Mathri.Expm1.F32.CR.Gen.spec"⟩,
+   ⟨Sinh.sinhf, .mk Real.sinh, fun _ => True,
      Sinh.ofSinhfCR Sinh.F32.CR.CellPoly.Inst.sinhf_cr "Mathri.TMD.sinhf_tmd, Mathri.TMD.sinhf_cell",
      rfl,
      fun {m} _ x hx _ h0 => by

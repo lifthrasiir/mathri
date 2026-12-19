@@ -42,7 +42,7 @@ The last rounding is at least as close as round-to-nearest in every mode, and a 
 
 ### Correct rounding
 
-`mathri_expm1f_cr` is one program for every rounding mode, with no guard, in the scheme of [cellpoly.md](cellpoly.md): a binary64 `y` that lies in the cell of the 25-bit grid that holds `e^x - 1`, with its sign, rounds as `e^x - 1` in every mode (`Mathri.F32.isRound_of_cell_signed`). It uses no FMA, so it serves both ladders. It runs the kernel of the CellPoly `sinhf` ([sinhf.md](sinhf.md); `Mathri.Sinh.hcpRedM`, `hcpEmOf`, words `GenSinh.W`, imported) on `|x|`, which returns `em ≈ e^|x| - 1` within `10·2^-52·(e^|x| - 1)` in any mode (`Mathri.Sinh.hcpEmMain`), and a polynomial near 0 (`Mathri/Expm1/F32/CR/Fn.lean`):
+`mathri_expm1f_cr` is one program for every rounding mode, with no guard, in the scheme of [cellpoly.md](cellpoly.md): a binary64 `y` that lies in the cell of the 25-bit grid that holds `e^x - 1`, with its sign, rounds as `e^x - 1` in every mode (`Mathri.F32.isRound_of_cell_signed`). It runs the kernel of the CellPoly `sinhf` ([sinhf.md](sinhf.md); `Mathri.Sinh.hcpRedM`, `hcpEmOf`) on `|x|`: with FMA on the words `GenSinhFma.W`, whose polynomial is evaluated with FMA (Estrin's scheme, `Mathri.Sinh.hcpPolyFM`), without FMA on `GenSinh.W` (Horner's scheme); the error bound below holds for both. The kernel returns `em ≈ e^|x| - 1` within `10·2^-52·(e^|x| - 1)` in any mode (`Mathri.Sinh.hcpEmMain`); near 0 a polynomial takes over (`Mathri/Expm1/F32/CR/Fn.lean`):
 
     |x| < 2^-25                  rnd(x·(1 + 2^-28)) for x > 0, rnd(x·(1 - 2^-28)) for x < 0;  ±0 stay ±0
     |x| < 2^-10                  rnd(y),  y = x + x²·(1/2 + x·(S3 + x·(S4 + x·S5)))
@@ -62,7 +62,7 @@ The last rounding is at least as close as round-to-nearest in every mode, and a 
 
 `13·2^-52 < 2^-48`, so wherever the axiom leaves a margin of `2^-48·|e^x - 1|` around `e^x - 1` inside one cell, `y` lies in that cell. The 109 inputs it lists are evaluated in each of FloatLib's six modes by `float_decide`, and each `y` must lie in the listed cell or round in that mode as a binary64 inside it (`CROK`, `crEvalRun`): 40 of the 654 lie on an end of their cell, a binary32 or a midpoint, and round as the next binary64 inside. At `x = 0x3dc252dd` (`0x1.84a5bap-4`) the kernel's `y` is the midpoint that ends the cell in round-to-nearest and ties-away, and rounds away from `e^x - 1`: the program returns `z`, inside the cell, at that one word (`wEx`, `wEz`), a select after the kernel.
 
-`Mathri.Expm1.F32.CR.Gen.spec (m : Mode) : Expm1Spec32RM m (fn.runM m)` proves the program correctly rounded in each mode, and `Gen.cr : CertifiedExpm1fCR` keeps the family's promise in round-to-nearest from it (`expm1Spec32CR_of_RM`); `#print axioms` gives Lean's three and `Mathri.TMD.expm1f_cell`. The modules, under [`Mathri/Expm1/F32/CR/`](../Mathri/Expm1/F32/CR):
+`Mathri.Expm1.F32.CR.GenFma.spec (m : Mode) : Expm1Spec32RM m (fn.runM m)` (with FMA) and `Mathri.Expm1.F32.CR.Gen.spec` (without) prove the program correctly rounded in each mode, and `Gen.cr : CertifiedExpm1fCR` keeps the family's promise in round-to-nearest from it (`expm1Spec32CR_of_RM`); `#print axioms` gives Lean's three and `Mathri.TMD.expm1f_cell`. The modules, under [`Mathri/Expm1/F32/CR/`](../Mathri/Expm1/F32/CR):
 
 - `Fn`: the program as MathriIR (`crIR`), its model `crF` and `crFn_runM`.
 - `Small`: the polynomial (`small_alg`, `crSmallM_err`).
@@ -70,7 +70,7 @@ The last rounding is at least as close as round-to-nearest in every mode, and a 
 - `Main`: the checks of an instance (`CROK`) and the middle path (`crMain`).
 - `Spec`: the whole program in every mode (`crF_spec`), the special inputs by evaluation.
 - `Nearest`: round-to-nearest keeps `.cr` (`expm1Spec32CR_of_RM`).
-- `Gen` (written by [`tools/gen_expm1f_cr.py`](../tools/gen_expm1f_cr.py), which replays `y` exactly in each mode): the inputs evaluated and their checks.
+- `Gen`, `Cert`, `Cert/Run<j>` (written by [`tools/gen_expm1f_cr.py`](../tools/gen_expm1f_cr.py), which replays `y` exactly in each mode): the inputs evaluated and their checks; `GenFma`, `CertFma`, `CertFma/Run<j>` (`--fma`) the same for the program with FMA, where no listed `y` leaves its cell either (40 again lie on an end).
 
 ### The axiom
 

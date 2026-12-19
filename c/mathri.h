@@ -898,7 +898,7 @@ MATHRI_GRID64(MATHRI_DECL64, exp2m1)
 /* expm1f: for every finite binary32 x < 128 log 2, mathri_expm1f_pN(x) is finite and within 2^N ulp
    of e^x - 1, and mathri_expm1f_cr(x) is e^x - 1 correctly rounded to nearest-even; x > 128 log 2
    and +inf give +inf, -inf gives -1, +-0 give +-0, NaN gives NaN.
-   mathri_expm1f_cr runs mathri_expm1f_cr (Lean: Mathri.Expm1.F32.CR.Gen.cr (axiom: Mathri.TMD.expm1f_cell)),
+   mathri_expm1f_cr runs mathri_expm1f_cr (Lean: Mathri.Expm1.F32.CR.GenFma.cr (axiom: Mathri.TMD.expm1f_cell)),
    mathri_expm1f_p0..p22 run mathri_expm1f_p0 (Lean: Mathri.Expm1.F32.P0.Gen.certified).
    Without hardware FMA: mathri_expm1f_cr runs mathri_expm1f_cr (Lean: Mathri.Expm1.F32.CR.Gen.cr (axiom: Mathri.TMD.expm1f_cell)),
    mathri_expm1f_p0..p22 run mathri_expm1f_p0 (Lean: Mathri.Expm1.F32.P0.Gen.noFma).
