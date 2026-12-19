@@ -1,49 +1,70 @@
 /-
-`mathri_logf_in`, the strict enclosure of `log x` under the strict axiom `Mathri.TMD.logf_in_tmd`
-(`Mathri.Log.lfInFn_spec`): the kernel of `mathri_logf_cr` (`Mathri.Log.F32.Inst`) inside the
-interval shell of `Mathri.Log2.F32.IN.Fn`, with the axiom's inexact hard cases as exceptions.
+`mathri_logf_in`, the strict enclosure of `log x` in every rounding mode under the axiom of
+`mathri_logf_cr`, `Mathri.TMD.logf_cell` (`Mathri.Log.lInCPFn_spec`): the kernel of
+`mathri_logf_cr` (`Mathri.Log.F32.CR.CellPoly.Gen`) inside the interval shell
+`Mathri.Log2.l2InMIR`, with the exceptions of `mathri_logf_cr` and the inputs it evaluates in each
+mode listed with a binary64 strictly inside the cell of `log x`. The C runs it without the
+rounding-mode guard (`Mathri.Registry.anyModesIn`).
 -/
 module
 
-public import Mathri.Log.F32.IN.Spec
-public import Mathri.Log.F32.Inst
-import Mathri.Log.Promise
+public import Mathri.Log.F32.IN.CellSpec
+public import Mathri.Log.F32.CR.CellPoly.Gen
+public import Mathri.Promise.AnyModeIn
+public import Mathri.Log.Promise
 
 @[expose] public section
 
 namespace Mathri.Log.F32.IN.Gen
 
-open Mathri.Log2 Mathri.Exp2 Mathri.F64 Mathri.Log.F32.Inst
-open Mathri.F32 (endsW exEnds exNone exWordF inExF inTailF k46 m63)
+open Mathri.Log Mathri.Log2 Mathri.CellPoly
 
-/-- The inexact hard cases of the axiom with their lower ends, as words. -/
-def ex : List (BitVec 32 × BitVec 32) :=
-  (Mathri.TMD.logfInHard.filter fun p => p.2.1 != p.2.2).map fun p =>
-    (BitVec.ofNat 32 p.1, BitVec.ofNat 32 p.2.1)
+/-- The exceptions of `mathri_logf_cr`, then the inputs it evaluates, with binary64 values inside
+their cells. -/
+def E : List (ℕ × ℕ) := Mathri.Log.F32.CR.CellPoly.Gen.E ++ Mathri.Log.F32.CR.CellPoly.Gen.hard
 
-theorem ex_ok : ex.all (fun p => (Mathri.TMD.logfInHard.lookup p.1.toNat).isSome) = true := by
+/-- The perfect hash of the listed words (`tools/exhash.py`). -/
+def H : Mathri.IR.ExHash := ⟨0x8f5e0a61#32, 7⟩
+
+set_option maxRecDepth 100000 in
+theorem hashOK : E = [] ∨ cpHashOK H E = true := Or.inr (by decide +kernel)
+
+theorem excOK : lcpExcOK E Mathri.TMD.logfCellNear = true := by
+  have h1 := Mathri.Log.F32.CR.CellPoly.Gen.excOK
+  have h2 := Mathri.Log.F32.CR.CellPoly.Gen.hardCell
+  unfold lcpExcOK at h1 h2 ⊢
+  rw [E, List.all_append, h1, h2, Bool.and_self]
+
+set_option maxRecDepth 100000 in
+theorem cover : (Mathri.Log.F32.CR.CellPoly.Gen.hard.map Prod.fst ++
+    Mathri.Log.F32.CR.CellPoly.Gen.E.map Prod.fst).all (fun w => (E.map Prod.fst).contains w) =
+      true := by
   decide +kernel
 
-/-- The hash of the exceptions (`tools/exhash.py --list logfInHard`). -/
-def exH : Mathri.IR.ExHash := ⟨0x4fd67027#32, 5⟩
+/-- `mathri_logf_in`. -/
+def fn : Mathri.IR.Fn1I :=
+  lInCPFn2 Mathri.Log.F32.CR.CellPoly.Gen.W Mathri.Log.F32.CR.CellPoly.Gen.C E H "mathri_logf_in"
 
-private theorem exH_ok : exH.use ex = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem hard_ok : l2InHardOK (lfKerF W) ex Mathri.TMD.logfInHard = true := by
-  float_decide [l2InHardOK, l2InShell, inTailF, m63, k46, inExF, exWordF, exEnds, exNone, endsW, F32.tailF, lfKerF, l2KerF, l2KerG, wLn2, Mathri.Log2.F32.Inst.W, l2PolyTail, l2PolyF,
-    l2Tab, extF, rndF, cvt64F, F64.f64w, wAdd, w1024, wOne, W, ex, Mathri.TMD.logfInHard]
-
-set_option maxRecDepth 100000 in
-/-- At `1` the program returns `[+0, +0]`. -/
-theorem one_ok : l2InHardOK (lfKerF W) ex [(0x3f800000, 0, 0)] = true := by
-  float_decide [l2InHardOK, l2InShell, inTailF, m63, k46, inExF, exWordF, exEnds, exNone, endsW, F32.tailF, lfKerF, l2KerF, l2KerG, wLn2, Mathri.Log2.F32.Inst.W, l2PolyTail, l2PolyF,
-    l2Tab, extF, rndF, cvt64F, F64.f64w, wAdd, w1024, wOne, W, ex, Mathri.TMD.logfInHard]
+/-- **`mathri_logf_in` keeps its promise in every rounding mode.** -/
+theorem spec (m : Mathri.IR.Mode) : LogSpec32In (fn.runM m) :=
+  lInCPFn_spec Mathri.Log.F32.CR.CellPoly.Gen.ok Mathri.TMD.logf_cell excOK cover hashOK _ m
 
 /-- The enclosure. -/
 def certified : CertifiedLogfIn where
-  fn := lfInFn W ex "mathri_logf_in" exH
+  fn := fn
   theorem_ := "Mathri.Log.F32.IN.Gen.certified"
-  sound := lfInFn_spec Mathri.Log2.F32.Inst.inst ex _ ex_ok Mathri.TMD.logf_in_tmd hard_ok one_ok
+  sound := fn.runM_nearest ▸ spec .nearest
+
+/-- `mathri_logf_in` in every rounding mode. -/
+def any : AnyModeIn where
+  F := logfIn
+  onRun f := LogSpec32In f
+  promise_iff f := by
+    show LogSpec32In f.run ↔ LogSpec32In (f.runM .nearest)
+    rw [f.runM_nearest]
+  fn := fn
+  implThm := "Mathri.Log.F32.IN.Gen.certified"
+  anyMode := spec
+  theorem_ := "Mathri.Log.F32.IN.Gen.spec"
 
 end Mathri.Log.F32.IN.Gen

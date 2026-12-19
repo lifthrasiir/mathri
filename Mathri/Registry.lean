@@ -1109,7 +1109,7 @@ def inFams : List InFam :=
   [⟨Exp2.exp2fIn, Exp2.ofExp2fInCell Exp2.F32.IN.Gen.certified⟩,
    ⟨Exp.expfIn, Exp.ofExpfInCell Exp.F32.IN.Gen.certified⟩,
    ⟨Log2.log2fIn, Log2.ofLog2fInCell Log2.F32.IN.Gen.certified⟩,
-   ⟨Log.logfIn, Log.ofLogfIn Log.F32.IN.Gen.certified⟩,
+   ⟨Log.logfIn, Log.ofLogfInCell Log.F32.IN.Gen.certified⟩,
    ⟨Sin.sinfIn, Sin.ofSinfIn Sin.F32.IN.Gen.certified⟩,
    ⟨Cos.cosfIn, Cos.ofCosfIn Cos.F32.IN.Gen.certified⟩,
    ⟨Tan.tanfIn, Tan.ofTanfIn Tan.F32.IN.Gen.certified⟩,
@@ -1561,7 +1561,8 @@ def crModes32Spmd : List CRMode32 :=
 /-- The interval versions proved in every rounding mode (`Mathri.AnyModeIn`): `mathri-emit` prints
 them without the rounding-mode guard. -/
 def anyModesIn : List AnyModeIn :=
-  [Exp2.F32.IN.Gen.any, Exp.F32.IN.Gen.any, Log2.F32.IN.Gen.any, Hypot.F32.IN.AnyGen.any]
+  [Exp2.F32.IN.Gen.any, Exp.F32.IN.Gen.any, Log2.F32.IN.Gen.any, Log.F32.IN.Gen.any,
+   Hypot.F32.IN.AnyGen.any]
 
 /-- The binary32 programs proved in every rounding mode (`Mathri.AnyMode32`): printed without the
 rounding-mode guard. -/

@@ -99,6 +99,10 @@ def logfIn : InFamily IR.Fn1I where
 def ofLogfIn (c : CertifiedLogfIn) : InImpl logfIn :=
   ⟨c.fn, c.theorem_, some "Mathri.TMD.logf_in_tmd", c.sound, none⟩
 
+/-- The interval version on the kernel of `logf_cr`, under the axiom of `logf_cr`. -/
+def ofLogfInCell (c : CertifiedLogfIn) : InImpl logfIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.logf_cell", c.sound, none⟩
+
 /-- The interval version of `log`. -/
 def logIn : InFamily IR.Fn1DI where
   name := "log"
