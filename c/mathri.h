@@ -1097,7 +1097,7 @@ mathri_f32x16_in mathri_logf_in_x16(mathri_f32x16 x);
 /* sinf_in: for every finite binary32 x, mathri_sinf_in(x) is [lo, hi] with lo <= sin x <= hi and no
    finite binary32 strictly between lo and hi (lo == hi only at x = ±0, which gives [x, x]); NaN and
    infinities give [NaN, NaN].
-   mathri_sinf_in runs mathri_sinf_in (Lean: Mathri.Sin.F32.IN.Gen.certified (axiom: Mathri.TMD.sinf_in_tmd)).
+   mathri_sinf_in runs mathri_sinf_in (Lean: Mathri.Sin.F32.IN.Inst.sinf_in (axiom: Mathri.TMD.sinf_in_tmd, Mathri.TMD.sinf_cell)).
    The versions _x4/_x8/_x16 run the same program lane by lane. */
 mathri_f32_in mathri_sinf_in(float x);
 #ifdef MATHRI_VEC128
@@ -1113,7 +1113,7 @@ mathri_f32x16_in mathri_sinf_in_x16(mathri_f32x16 x);
 /* cosf_in: for every finite binary32 x, mathri_cosf_in(x) is [lo, hi] with lo <= cos x <= hi and no
    finite binary32 strictly between lo and hi (lo == hi only at x = ±0, which gives [1, 1]); NaN and
    infinities give [NaN, NaN].
-   mathri_cosf_in runs mathri_cosf_in (Lean: Mathri.Cos.F32.IN.Gen.certified (axiom: Mathri.TMD.cosf_in_tmd)).
+   mathri_cosf_in runs mathri_cosf_in (Lean: Mathri.Cos.F32.IN.Inst.cosf_in (axiom: Mathri.TMD.cosf_in_tmd, Mathri.TMD.cosf_cell)).
    The versions _x4/_x8/_x16 run the same program lane by lane. */
 mathri_f32_in mathri_cosf_in(float x);
 #ifdef MATHRI_VEC128
@@ -1382,7 +1382,7 @@ mathri_f32x16_in mathri_acosf_in_x16(mathri_f32x16 x);
    finite binary32 strictly between lo and hi (lo == hi only at x = ±0, which gives [x, x]);
    [largest finite, +inf] where sinh(x) >= 2^128, negated for the negative ones; ±inf give [x, x];
    NaN gives [NaN, NaN].
-   mathri_sinhf_in runs mathri_sinhf_in (Lean: Mathri.Sinh.F32.IN.Inst.sinhf_in (axiom: Mathri.TMD.sinhf_in_tmd)).
+   mathri_sinhf_in runs mathri_sinhf_in (Lean: Mathri.Sinh.F32.IN.Inst.sinhf_in (axiom: Mathri.TMD.sinhf_in_tmd, Mathri.TMD.sinhf_cell)).
    The versions _x4/_x8/_x16 run the same program lane by lane. */
 mathri_f32_in mathri_sinhf_in(float x);
 #ifdef MATHRI_VEC128
@@ -1398,7 +1398,7 @@ mathri_f32x16_in mathri_sinhf_in_x16(mathri_f32x16 x);
 /* coshf_in: for every finite binary32 x, mathri_coshf_in(x) is [lo, hi] with lo <= cosh(x) <= hi and no
    finite binary32 strictly between lo and hi (lo == hi only at x = ±0, which gives [1, 1]);
    [largest finite, +inf] where cosh(x) >= 2^128; ±inf give [+inf, +inf]; NaN gives [NaN, NaN].
-   mathri_coshf_in runs mathri_coshf_in (Lean: Mathri.Sinh.F32.IN.Inst.coshf_in (axiom: Mathri.TMD.coshf_in_tmd)).
+   mathri_coshf_in runs mathri_coshf_in (Lean: Mathri.Sinh.F32.IN.Inst.coshf_in (axiom: Mathri.TMD.coshf_in_tmd, Mathri.TMD.coshf_cell)).
    The versions _x4/_x8/_x16 run the same program lane by lane. */
 mathri_f32_in mathri_coshf_in(float x);
 #ifdef MATHRI_VEC128
@@ -1414,7 +1414,7 @@ mathri_f32x16_in mathri_coshf_in_x16(mathri_f32x16 x);
 /* tanhf_in: for every finite binary32 x, mathri_tanhf_in(x) is [lo, hi] with lo <= tanh(x) <= hi and no
    finite binary32 strictly between lo and hi (lo == hi only at x = ±0, which gives [x, x]); ±inf
    give [±1, ±1]; NaN gives [NaN, NaN].
-   mathri_tanhf_in runs mathri_tanhf_in (Lean: Mathri.Sinh.F32.IN.Inst.tanhf_in (axiom: Mathri.TMD.tanhf_in_tmd)).
+   mathri_tanhf_in runs mathri_tanhf_in (Lean: Mathri.Sinh.F32.IN.Inst.tanhf_in (axiom: Mathri.TMD.tanhf_cell)).
    The versions _x4/_x8/_x16 run the same program lane by lane. */
 mathri_f32_in mathri_tanhf_in(float x);
 #ifdef MATHRI_VEC128

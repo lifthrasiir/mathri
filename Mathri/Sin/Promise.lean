@@ -98,6 +98,11 @@ def sinfIn : InFamily IR.Fn1I where
 def ofSinfIn (c : CertifiedSinfIn) : InImpl sinfIn :=
   ⟨c.fn, c.theorem_, some "Mathri.TMD.sinf_in_tmd", c.sound, none⟩
 
+/-- The interval version that runs the earlier program in round-to-nearest-even and the kernel
+of `sinf_cr` in the other modes, under the axioms of both. -/
+def ofSinfInCell (c : CertifiedSinfIn) : InImpl sinfIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.sinf_in_tmd, Mathri.TMD.sinf_cell", c.sound, none⟩
+
 /-- The interval version of `sin`. -/
 def sinIn : InFamily IR.Fn1DI where
   name := "sin"

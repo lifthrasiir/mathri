@@ -38,6 +38,7 @@ import Mathri.Sinh.F32.CR.CellPoly.TMDProof
 import Mathri.Sinh.F32.CR.CellPoly.GenSinh
 import Mathri.Sinh.F32.CR.CellPoly.GenCosh
 import Mathri.Sinh.F32.CR.CellPoly.GenTanh
+import Mathri.Sinh.F32.IN.Inst
 import Mathri.Asinh.F32.CR.CellPoly.TMDProof
 import Mathri.Asinh.F32.CR.CellPoly.Inst
 import Mathri.Asinh.F32.CR.CellPoly.FmaInst
@@ -200,6 +201,14 @@ Lean's. -/
 theorem tanhf_cell_cr (m : Mathri.IR.Mode) :
     Mathri.Sinh.TanhSpec32RM m (Mathri.Sinh.F32.CR.CellPoly.GenTanh.fn.runM m) :=
   Mathri.Sinh.hcpTanhFn_spec Mathri.Sinh.F32.CR.CellPoly.GenTanh.ok tanhf_cell
+    Mathri.Sinh.F32.CR.CellPoly.GenTanh.hashOK _ m
+
+/-- `mathri_tanhf_in` encloses `tanh x` strictly in every rounding mode, with no axiom beyond
+Lean's. -/
+theorem tanhf_in (m : Mathri.IR.Mode) :
+    Mathri.Sinh.TanhSpec32In (Mathri.Sinh.F32.IN.Inst.T.fn.runM m) :=
+  Mathri.Sinh.hcpInTanhFn_spec Mathri.Sinh.F32.CR.CellPoly.GenTanh.ok tanhf_cell
+    Mathri.Sinh.F32.IN.Inst.T.exc Mathri.Sinh.F32.IN.Inst.T.cov Mathri.Sinh.F32.IN.Inst.T.same
     Mathri.Sinh.F32.CR.CellPoly.GenTanh.hashOK _ m
 
 /-- `Mathri.TMD.asinhf_tmd`, proved (`Mathri.Asinh.F32.CR.TMDProof`). -/

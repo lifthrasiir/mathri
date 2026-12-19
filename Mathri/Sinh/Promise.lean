@@ -137,6 +137,11 @@ def sinhfIn : InFamily IR.Fn1I where
 def ofSinhfIn (c : CertifiedSinhfIn) : InImpl sinhfIn :=
   ⟨c.fn, c.theorem_, some "Mathri.TMD.sinhf_in_tmd", c.sound, none⟩
 
+/-- The interval version that runs the earlier program in round-to-nearest-even and the kernel
+of `sinhf_cr` in the other modes, under the axioms of both. -/
+def ofSinhfInCell (c : CertifiedSinhfIn) : InImpl sinhfIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.sinhf_in_tmd, Mathri.TMD.sinhf_cell", c.sound, none⟩
+
 /-- The interval version of `coshf`. -/
 def coshfIn : InFamily IR.Fn1I where
   name := "coshf"
@@ -149,6 +154,11 @@ def coshfIn : InFamily IR.Fn1I where
 def ofCoshfIn (c : CertifiedCoshfIn) : InImpl coshfIn :=
   ⟨c.fn, c.theorem_, some "Mathri.TMD.coshf_in_tmd", c.sound, none⟩
 
+/-- The interval version that runs the earlier program in round-to-nearest-even and the kernel
+of `coshf_cr` in the other modes, under the axioms of both. -/
+def ofCoshfInCell (c : CertifiedCoshfIn) : InImpl coshfIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.coshf_in_tmd, Mathri.TMD.coshf_cell", c.sound, none⟩
+
 /-- The interval version of `tanhf`. -/
 def tanhfIn : InFamily IR.Fn1I where
   name := "tanhf"
@@ -160,6 +170,10 @@ def tanhfIn : InFamily IR.Fn1I where
 
 def ofTanhfIn (c : CertifiedTanhfIn) : InImpl tanhfIn :=
   ⟨c.fn, c.theorem_, some "Mathri.TMD.tanhf_in_tmd", c.sound, none⟩
+
+/-- The interval version on the kernel of `tanhf_cr`, under the axiom of `tanhf_cr`. -/
+def ofTanhfInCell (c : CertifiedTanhfIn) : InImpl tanhfIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.tanhf_cell", c.sound, none⟩
 
 /-- The promise of `mathri_cosh_<acc>`. -/
 def coshPromise (f : IR.Fn1D) : Acc → Prop

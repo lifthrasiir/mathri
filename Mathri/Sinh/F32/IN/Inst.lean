@@ -1,108 +1,166 @@
 /-
 `mathri_sinhf_in`, `mathri_coshf_in` and `mathri_tanhf_in`, the strict enclosures of `sinh x`,
-`cosh x` and `tanh x` under the strict axioms of `Mathri.Sinh.F32.IN.TMD`
-(`Mathri.Sinh.sinhInFn_spec`, `coshInFn_spec`, `tanhInFn_spec`): the binary64 kernels of
-`mathri_<f>f_cr` (`Mathri.Sinh.F32.Inst`) inside the interval shell of `Mathri.Sin.F32.IN.Fn`, with
-the axioms' hard cases as exceptions.
+`cosh x` and `tanh x` in every rounding mode under the axioms of `mathri_<f>f_cr`
+(`Mathri.TMD.sinhf_cell`, `coshf_cell`, `tanhf_cell`; `Mathri.Sinh.hcpInSinhFn_spec` and the
+like). Only `tanhf_in` is registered (`Mathri.Registry`); the `sinhf_in` and `coshf_in` here,
+which run the earlier programs of `Mathri.Sinh.F32.IN.InstRN` in round-to-nearest-even
+(`Mathri.F32.dualInFn`), lose up to 14% of throughput there in their SPMD versions, so the
+registry keeps the earlier programs alone. The CellPoly programs are the kernels of `mathri_<f>f_cr` (`Mathri.Sinh.F32.CR.CellPoly.Gen<F>`) inside the
+interval shells of `Mathri.Sinh.F32.IN.CellFn`, with the exceptions of `_cr` and, for `cosh`, the
+evaluated inputs of `_cr` whose kernel result lies outside the cell (its binary64 rounds alike in
+every mode) listed with the binary64 that `_cr` checks in the cell. The C runs them without the
+rounding-mode guard (`Mathri.Registry.anyModesIn`).
 -/
 module
 
-public import Mathri.Sinh.F32.IN.Spec
-public import Mathri.Sinh.F32.Inst
-public import Mathri.Atan.F32.IN.Inst
-import Mathri.IR.ExHashNodup
+public import Mathri.Sinh.F32.IN.CellSpec
+public import Mathri.Sinh.F32.IN.InstRN
+public import Mathri.F32.DualIn
+public import Mathri.Sinh.F32.CR.CellPoly.GenSinh
+public import Mathri.Sinh.F32.CR.CellPoly.GenCosh
+public import Mathri.Sinh.F32.CR.CellPoly.GenTanh
+public import Mathri.Promise.AnyModeIn
+public import Mathri.Sinh.Promise
 
 @[expose] public section
 
 namespace Mathri.Sinh.F32.IN.Inst
 
-open FloatLib.Floats Mathri.Sin Mathri.Tan Mathri.Sinh Mathri.Exp Mathri.Exp2 Mathri.F64
-open Mathri.F32 (absExF absInShell absTailF endsIs hardWords inHardOK signHard tinyAboveF
-  tinyBelowF)
-open Mathri.F32 (endsW exEnds exNone exWordF k46 m63)
-open Mathri.F32 (ofW wordOf)
-open Mathri.Sinh.F32.Inst
-open Mathri.Atan (signedKerF)
-open Mathri.Atan.F32.IN.Inst (exIn)
+open Mathri.Sinh Mathri.CellPoly
 
 set_option maxRecDepth 100000
 
 /-! ## `sinhf_in` -/
 
-def sinhEx : List (BitVec 32 × BitVec 32) := exIn Mathri.TMD.sinhfInHard
+namespace S
+open Mathri.Sinh.F32.CR.CellPoly.GenSinh
 
-theorem sinh_hw : hardWords Mathri.TMD.sinhfInHard = true := by decide +kernel
+theorem exc : hcpExcOK .sinh E Mathri.TMD.sinhfCellNear = true := excOK
+theorem cov : hcpCover Mathri.TMD.sinhfCellNear
+    ((ev0 ++ ev1 ++ ev2 ++ ev3).map Prod.fst ++ E.map Prod.fst) = true := cover
+theorem same : hcpEvSame E (ev0 ++ ev1 ++ ev2 ++ ev3) = true := by decide +kernel
 
-theorem sinh_ex : sinhEx.all (fun p => (Mathri.TMD.sinhfInHard.lookup p.1.toNat).isSome) = true := by
-  decide +kernel
+/-- The CellPoly program. -/
+def cell : Mathri.IR.Fn1I := hcpInFn W .sinh E H "mathri_sinhf_in"
 
-theorem sinh_hard : inHardOK true (sinhInF S sinhEx) Mathri.TMD.sinhfInHard = true := by
-  float_decide [inHardOK, signHard, endsIs, sinhInG, bigF, signedKerF, wordOf, absInShell,
-    absTailF, absExF, m63, k46, exWordF, exEnds, exNone, endsW, tinyAboveF, F32.tailF,
-    sinhKerF, shEP, shEN, w32, shPolyF, efKerF, e2CoreF, e2PolyF, e2TabF, e2ScaleF, wSH, wBias,
-    wHalf, ofW, extF, rndF, f64w, S, Mathri.Exp.F32.Inst.E, Mathri.Exp2.F32.Inst.W, sinhEx, exIn,
-    Mathri.TMD.sinhfInHard]
+theorem cellSpec (m : Mathri.IR.Mode) : SinhSpec32In (cell.runM m) :=
+  hcpInSinhFn_spec ok Mathri.TMD.sinhf_cell exc cov same hashOK _ m
 
-/-- The hash of the exceptions (`tools/exhash.py --list sinhfInHard`). -/
-def sinhH : Mathri.IR.ExHash := ⟨0x17ea3977#32, 4⟩
+/-- The earlier program in round-to-nearest-even, the CellPoly program in the other modes. -/
+def fn : Mathri.IR.Fn1I := F32.dualInFn "mathri_sinhf_in" InstRN.sinhf_in.fn cell
 
-private theorem sinhH_ok : sinhH.use sinhEx = true :=
-  Mathri.IR.ExHash.use_of_nodup (by decide +kernel) (by decide +kernel)
+theorem spec (m : Mathri.IR.Mode) : SinhSpec32In (fn.runM m) :=
+  F32.dualInFn_spec _ _ InstRN.sinhf_in.sound (fun m _ => cellSpec m) m
+
+end S
 
 /-- The enclosure of `sinh x`. -/
 def sinhf_in : CertifiedSinhfIn where
-  fn := sinhInFn S sinhEx "mathri_sinhf_in" sinhH
+  fn := S.fn
   theorem_ := "Mathri.Sinh.F32.IN.Inst.sinhf_in"
-  sound := sinhInFn_spec inst sinhEx _ sinh_hw sinh_ex Mathri.TMD.sinhf_in_tmd sinh_hard
+  sound := S.fn.runM_nearest ▸ S.spec .nearest
+
+/-- `mathri_sinhf_in` in every rounding mode. -/
+def sinhAny : AnyModeIn where
+  F := sinhfIn
+  onRun f := SinhSpec32In f
+  promise_iff f := by
+    show SinhSpec32In f.run ↔ SinhSpec32In (f.runM .nearest)
+    rw [f.runM_nearest]
+  fn := S.fn
+  implThm := "Mathri.Sinh.F32.IN.Inst.sinhf_in"
+  anyMode := S.spec
+  theorem_ := "Mathri.Sinh.F32.IN.Inst.S.spec"
 
 /-! ## `coshf_in` -/
 
-def coshEx : List (BitVec 32 × BitVec 32) := exIn Mathri.TMD.coshfInHard
+namespace C
+open Mathri.Sinh.F32.CR.CellPoly.GenCosh
 
-theorem cosh_hw : hardWords Mathri.TMD.coshfInHard = true := by decide +kernel
+/-- The evaluated inputs of `coshf_cr` whose kernel result lies outside the cell, with the
+binary64 checked in the cell (the same in every mode). -/
+def Ein : List (ℕ × ℕ) := [
+  (0x3a6f7750, 0x3ff0000070000001),
+  (0xba6f7750, 0x3ff0000070000001),
+  (0x3bbfffee, 0x3ff00011ffffffff),
+  (0xbbbfffee, 0x3ff00011ffffffff),
+  (0x3d609528, 0x3ff0062890000001),
+  (0xbd609528, 0x3ff0062890000001)]
 
-theorem cosh_ex : coshEx.all (fun p => (Mathri.TMD.coshfInHard.lookup p.1.toNat).isSome) = true := by
-  decide +kernel
+/-- The perfect hash of `Ein` (`tools/exhash.py`). -/
+def Hin : Mathri.IR.ExHash := ⟨0x070bcaa5#32, 3⟩
 
-theorem cosh_hard : inHardOK false (coshInF S coshEx) Mathri.TMD.coshfInHard = true := by
-  float_decide [inHardOK, signHard, endsIs, coshInG, bigEvenF, absKerF, wordOf, absInShell,
-    absTailF, absExF, m63, k46, exWordF, exEnds, exNone, endsW, coshTinyF, F32.tailF,
-    coshKerF, shEP, shEN, w32, efKerF, e2CoreF, e2PolyF, e2TabF, e2ScaleF, wSH, wBias, wHalf, ofW,
-    extF, rndF, f64w, S, Mathri.Exp.F32.Inst.E, Mathri.Exp2.F32.Inst.W, coshEx, exIn,
-    Mathri.TMD.coshfInHard]
+theorem hashIn : Ein = [] ∨ cpHashOK Hin Ein = true := Or.inr (by decide +kernel)
+theorem exc : hcpExcOK .cosh Ein Mathri.TMD.coshfCellNear = true := by decide +kernel
+theorem cov : hcpCover Mathri.TMD.coshfCellNear
+    ((ev0 ++ ev1 ++ ev2 ++ ev3).map Prod.fst ++ Ein.map Prod.fst) = true := by decide +kernel
+theorem same : hcpEvSame Ein (ev0 ++ ev1 ++ ev2 ++ ev3) = true := by decide +kernel
+
+/-- The CellPoly program. -/
+def cell : Mathri.IR.Fn1I := hcpInFn W .cosh Ein Hin "mathri_coshf_in"
+
+theorem cellSpec (m : Mathri.IR.Mode) : CoshSpec32In (cell.runM m) :=
+  hcpInCoshFn_spec ok Mathri.TMD.coshf_cell exc cov same hashIn _ m
+
+/-- The earlier program in round-to-nearest-even, the CellPoly program in the other modes. -/
+def fn : Mathri.IR.Fn1I := F32.dualInFn "mathri_coshf_in" InstRN.coshf_in.fn cell
+
+theorem spec (m : Mathri.IR.Mode) : CoshSpec32In (fn.runM m) :=
+  F32.dualInFn_spec _ _ InstRN.coshf_in.sound (fun m _ => cellSpec m) m
+
+end C
 
 /-- The enclosure of `cosh x`. -/
 def coshf_in : CertifiedCoshfIn where
-  fn := coshInFn S coshEx "mathri_coshf_in"
+  fn := C.fn
   theorem_ := "Mathri.Sinh.F32.IN.Inst.coshf_in"
-  sound := coshInFn_spec inst.exp coshEx _ cosh_hw cosh_ex Mathri.TMD.coshf_in_tmd cosh_hard
+  sound := C.fn.runM_nearest ▸ C.spec .nearest
+
+/-- `mathri_coshf_in` in every rounding mode. -/
+def coshAny : AnyModeIn where
+  F := coshfIn
+  onRun f := CoshSpec32In f
+  promise_iff f := by
+    show CoshSpec32In f.run ↔ CoshSpec32In (f.runM .nearest)
+    rw [f.runM_nearest]
+  fn := C.fn
+  implThm := "Mathri.Sinh.F32.IN.Inst.coshf_in"
+  anyMode := C.spec
+  theorem_ := "Mathri.Sinh.F32.IN.Inst.C.spec"
 
 /-! ## `tanhf_in` -/
 
-def tanhEx : List (BitVec 32 × BitVec 32) := exIn Mathri.TMD.tanhfInHard
+namespace T
+open Mathri.Sinh.F32.CR.CellPoly.GenTanh
 
-theorem tanh_hw : hardWords Mathri.TMD.tanhfInHard = true := by decide +kernel
+theorem exc : hcpExcOK .tanh E Mathri.TMD.tanhfCellNear = true := excOK
+theorem cov : hcpCover Mathri.TMD.tanhfCellNear
+    ((ev0 ++ ev1 ++ ev2).map Prod.fst ++ E.map Prod.fst) = true := cover
+theorem same : hcpEvSame E (ev0 ++ ev1 ++ ev2) = true := by decide +kernel
 
-theorem tanh_ex : tanhEx.all (fun p => (Mathri.TMD.tanhfInHard.lookup p.1.toNat).isSome) = true := by
-  decide +kernel
+def fn : Mathri.IR.Fn1I := hcpInFn W .tanh E H "mathri_tanhf_in"
 
-theorem tanh_hard : inHardOK true (tanhInF S tanhEx) Mathri.TMD.tanhfInHard = true := by
-  float_decide [inHardOK, signHard, endsIs, tanhInG, bigF, signedKerF, wordOf, absInShell,
-    absTailF, absExF, m63, k46, exWordF, exEnds, exNone, endsW, tinyBelowF, F32.tailF,
-    tanhKerF, sinhKerF, coshKerF, shEP, shEN, w32, shPolyF, efKerF, e2CoreF, e2PolyF, e2TabF,
-    e2ScaleF, wSH, wBias, wHalf, ofW, extF, rndF, f64w, S, Mathri.Exp.F32.Inst.E,
-    Mathri.Exp2.F32.Inst.W, tanhEx, exIn, Mathri.TMD.tanhfInHard]
+theorem spec (m : Mathri.IR.Mode) : TanhSpec32In (fn.runM m) :=
+  hcpInTanhFn_spec ok Mathri.TMD.tanhf_cell exc cov same hashOK _ m
 
-/-- The hash of the exceptions (`tools/exhash.py --list tanhfInHard`). -/
-def tanhH : Mathri.IR.ExHash := ⟨0x9b43bf61#32, 4⟩
-
-private theorem tanhH_ok : tanhH.use tanhEx = true :=
-  Mathri.IR.ExHash.use_of_nodup (by decide +kernel) (by decide +kernel)
+end T
 
 /-- The enclosure of `tanh x`. -/
 def tanhf_in : CertifiedTanhfIn where
-  fn := tanhInFn S tanhEx "mathri_tanhf_in" tanhH
+  fn := T.fn
   theorem_ := "Mathri.Sinh.F32.IN.Inst.tanhf_in"
-  sound := tanhInFn_spec inst tanhEx _ tanh_hw tanh_ex Mathri.TMD.tanhf_in_tmd tanh_hard
+  sound := T.fn.runM_nearest ▸ T.spec .nearest
+
+/-- `mathri_tanhf_in` in every rounding mode. -/
+def tanhAny : AnyModeIn where
+  F := tanhfIn
+  onRun f := TanhSpec32In f
+  promise_iff f := by
+    show TanhSpec32In f.run ↔ TanhSpec32In (f.runM .nearest)
+    rw [f.runM_nearest]
+  fn := T.fn
+  implThm := "Mathri.Sinh.F32.IN.Inst.tanhf_in"
+  anyMode := T.spec
+  theorem_ := "Mathri.Sinh.F32.IN.Inst.T.spec"
 
 end Mathri.Sinh.F32.IN.Inst

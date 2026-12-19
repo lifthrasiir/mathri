@@ -95,6 +95,11 @@ def cosfIn : InFamily IR.Fn1I where
 def ofCosfIn (c : CertifiedCosfIn) : InImpl cosfIn :=
   ⟨c.fn, c.theorem_, some "Mathri.TMD.cosf_in_tmd", c.sound, none⟩
 
+/-- The interval version that runs the earlier program in round-to-nearest-even and the kernel
+of `cosf_cr` in the other modes, under the axioms of both. -/
+def ofCosfInCell (c : CertifiedCosfIn) : InImpl cosfIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.cosf_in_tmd, Mathri.TMD.cosf_cell", c.sound, none⟩
+
 /-- The interval version of `cos`. -/
 def cosIn : InFamily IR.Fn1DI where
   name := "cos"

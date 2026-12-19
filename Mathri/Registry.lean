@@ -267,6 +267,8 @@ public import Mathri.Log.F32.IN.Gen
 public import Mathri.Atan.F32.IN.Gen
 public import Mathri.Sin.F32.IN.Gen
 public import Mathri.Cos.F32.IN.Gen
+public import Mathri.Sin.F32.IN.Inst
+public import Mathri.Cos.F32.IN.Inst
 public import Mathri.Tan.F32.IN.Gen
 public import Mathri.Hypot.F32.P20.Gen
 public import Mathri.Hypot.F64.CR.Gen
@@ -1130,8 +1132,8 @@ def inFams : List InFam :=
    ⟨Exp.expfIn, Exp.ofExpfInCell Exp.F32.IN.Gen.certified⟩,
    ⟨Log2.log2fIn, Log2.ofLog2fInCell Log2.F32.IN.Gen.certified⟩,
    ⟨Log.logfIn, Log.ofLogfInCell Log.F32.IN.Gen.certified⟩,
-   ⟨Sin.sinfIn, Sin.ofSinfIn Sin.F32.IN.Gen.certified⟩,
-   ⟨Cos.cosfIn, Cos.ofCosfIn Cos.F32.IN.Gen.certified⟩,
+   ⟨Sin.sinfIn, Sin.ofSinfInCell Sin.F32.IN.Inst.sinf_in⟩,
+   ⟨Cos.cosfIn, Cos.ofCosfInCell Cos.F32.IN.Inst.cosf_in⟩,
    ⟨Tan.tanfIn, Tan.ofTanfIn Tan.F32.IN.Gen.certified⟩,
    ⟨Pi.pi32In .sin, Pi.ofPi32In Pi.F32.IN.Inst.sinpif_in⟩,
    ⟨Pi.pi32In .cos, Pi.ofPi32In Pi.F32.IN.Inst.cospif_in⟩,
@@ -1147,9 +1149,9 @@ def inFams : List InFam :=
    ⟨Atan.atanfIn, Atan.ofAtanfInCell Atan.F32.IN.Gen.certified⟩,
    ⟨Atan.asinfIn, Atan.ofAsinfIn Atan.F32.IN.Inst.asinf_in⟩,
    ⟨Atan.acosfIn, Atan.ofAcosfIn Atan.F32.IN.Inst.acosf_in⟩,
-   ⟨Sinh.sinhfIn, Sinh.ofSinhfIn Sinh.F32.IN.Inst.sinhf_in⟩,
-   ⟨Sinh.coshfIn, Sinh.ofCoshfIn Sinh.F32.IN.Inst.coshf_in⟩,
-   ⟨Sinh.tanhfIn, Sinh.ofTanhfIn Sinh.F32.IN.Inst.tanhf_in⟩,
+   ⟨Sinh.sinhfIn, Sinh.ofSinhfInCell Sinh.F32.IN.Inst.sinhf_in⟩,
+   ⟨Sinh.coshfIn, Sinh.ofCoshfInCell Sinh.F32.IN.Inst.coshf_in⟩,
+   ⟨Sinh.tanhfIn, Sinh.ofTanhfInCell Sinh.F32.IN.Inst.tanhf_in⟩,
    ⟨Asinh.asinhfIn, Asinh.ofAsinhfInCell Asinh.F32.IN.Inst.asinhf_in⟩,
    ⟨Asinh.acoshfIn, Asinh.ofAcoshfInCell Asinh.F32.IN.Inst.acoshf_in⟩,
    ⟨Asinh.atanhfIn, Asinh.ofAtanhfInCell Asinh.F32.IN.Inst.atanhf_in⟩,
@@ -1639,7 +1641,8 @@ them without the rounding-mode guard. -/
 def anyModesIn : List AnyModeIn :=
   [Exp2.F32.IN.Gen.any, Exp.F32.IN.Gen.any, Log2.F32.IN.Gen.any, Log.F32.IN.Gen.any,
    Atan.F32.IN.Gen.any, Asinh.F32.IN.Inst.asinhAny, Asinh.F32.IN.Inst.acoshAny,
-   Asinh.F32.IN.Inst.atanhAny, Hypot.F32.IN.AnyGen.any]
+   Asinh.F32.IN.Inst.atanhAny, Sinh.F32.IN.Inst.tanhAny, Sin.F32.IN.Inst.any, Cos.F32.IN.Inst.any,
+   Sinh.F32.IN.Inst.sinhAny, Sinh.F32.IN.Inst.coshAny, Hypot.F32.IN.AnyGen.any]
 
 /-- The binary32 programs proved in every rounding mode (`Mathri.AnyMode32`): printed without the
 rounding-mode guard. -/
