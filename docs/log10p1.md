@@ -44,6 +44,35 @@ place of `mainT`: the same steps on the kernel of `log2_p0` ([log2.md](log2.md),
 double-double steps), about 15 cycles shorter. Special values on the words: `±0 → ±0` (`x·C1h`),
 `+∞ → +∞`, `-1 → -∞`, below `-1`, `-∞` and NaNs → NaN; the flags are unspecified.
 
+**`mathri_log10p1_p28`** (`Mathri/Log10p1/F64/PnFn.lean`, FMA and FMA-free): `log1p_p28`'s program
+([log1p.md](log1p.md), `Mathri.Log1p.F64.PnFn`) times `C = RN(1/ln 10)`:
+
+    2^-20 ≤ |x| < 2^1022, x > -1 (one test):  RN(K(RN(1 + x))·C)    K: the fast path of log_p26
+    otherwise:                                mathri_log10p1_p0
+
+`RN(1 + x)` is within `2^-52·(1 + x)`, which moves `log` by at most `2^-51` against
+`|log(1 + x)| ≥ 2^-21`, and `K` is within `2^26·ulp ≤ 2^-26` relatively: `K` is within
+`1.07·2^-26·|log(1 + x)|`; the product by `C` (`|C - 1/ln 10| ≤ 2^-56`) and its rounding keep the
+whole below `1.08·2^-26·|F| ≤ 2^-25·|F| ≤ 2^28·ulp(F)` (`l10p1_64_fast`,
+`Mathri/Log10p1/F64/PnSpec.lean`). Without FMA, the FMA-free fast path of `log_p26` and the
+FMA-free `p0`. It runs behind the rounding-mode guard, as `p0`. Theorems
+`Mathri.Log10p1.F64.P28.Gen.p28`, `p28NoFma`: `Log10p1Spec64 fn.run 28`, with no axiom.
+
+**`mathri_log10p1_p5`** (`Mathri/Log10p1/F64/P5/Fn.lean`, FMA and FMA-free): on the same inputs as
+`p28`, `1 + x` kept whole as `X + T` (`log1pT`, as in `p0`), the fast path of `log_p3`
+([log.md](log.md), within 2<sup>3</sup> ulp) on `X`, and `T/X` for `log(1 + T/X)`:
+
+    2^-20 ≤ |x| < 2^1022, x > -1:  X + T = 1 + x,  RN(RN(K(X) + RN(T/X))·C)
+    otherwise:                     mathri_log10p1_p0
+
+The division runs beside the kernel. Error (`l10p1m64_fast`, `Mathri/Log10p1/F64/P5/Spec.lean`):
+`log(1 + x) = log X + log(1 + T/X)` exactly; the kernel is within 2<sup>-49</sup>·|log X|,
+`RN(T/X)` within 2<sup>-102</sup> of `log(1 + T/X)`, the sum adds 2<sup>-52</sup>·|Y|, and the
+product by `C` and its rounding keep the whole within 1.2·2<sup>-49</sup>·|F| ≤ 2<sup>5</sup>·ulp(F).
+Without FMA, the FMA-free fast path of `log_p3` and the FMA-free `p0`. Behind the rounding-mode
+guard, as `p0`. Theorems `Mathri.Log10p1.F64.P5.Gen.p5`, `p5NoFma`: `Log10p1Spec64 fn.run 5`, with
+no axiom. (`2^4` is out of reach: the kernel alone is `8·ulp(log X)`, up to `2^-49` relatively.)
+
 ## Error
 
 * Below 2<sup>-60</sup>, `x·C1h` is within 2<sup>-56</sup>·|x| of `F`, below 2<sup>-54</sup>·|F|

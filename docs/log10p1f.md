@@ -75,6 +75,30 @@ promise `.cr` from it (`CR/Nearest.lean`).
 `Mathri.Log10p1.F32.Inst.log10p1f_p0_any m : Log10p1Spec32 (p0Fn.runM m) 0`, no axiom
 (`P0/Spec.lean`, `FnPos.lean`). The checks of the instance stay in `CR/Gen.lean`.
 
+### `mathri_log10p1f_p17`, `mathri_log10p1f_p7` (FMA) and their FMA-free variants
+
+`Mathri/Log10p1/F32/PnFn.lean`: the fast path of `log1pf_p16` and `log1pf_p6` ([log1pf.md](log1pf.md),
+`Mathri.Log1p.F32.PnFn`, in binary32 arithmetic, natural logarithm, the polynomials of
+`Mathri.Log1p.F32.P16.Data` and `P6.Data`), times `C = RN(1/ln 10)`:
+
+    2^-24 ≤ |x| < 2^23, x > -1 (log1pf_pN's test):
+                        y = the fast path of log1pf_p16 (log1pf_p6)     within 2^N ulp of log(1 + x)
+                        RN(y·C)                                         C = 0x1.bcb7b2p-2
+    otherwise:          mathri_log10p1f_p0
+
+* Error (`Mathri/Log10p1/F32/PnSpec.lean`, `l10p1_32_scale`): with `Y = log(1 + x)`,
+  `Z = log10(1 + x) = λ·Y`, `λ = 1/ln 10 > 1/4`, an ulp of `Y` is at most four ulps of `Z`, and
+
+      |RN(y·C) - Z| ≤ u·|y·C| + C·|y - Y| + |Y|·|C - λ| ≤ ulp + 1.74·2^N ulp + 0.58 ulp
+
+  in ulps of `Z`, within `2^(N+1)` ulp for `N ≥ 3`: `p17` from the kernel of `log1pf_p16`, `p7`
+  from that of `log1pf_p6`. `|Y| ≥ 2^-25` keeps `Z` normal. No axiom, no new polynomial.
+* Outside round-to-nearest both run `mathri_log10p1f_p0` (`MATHRI_RM_ALT`; `p17_any`, `p7_any`,
+  with `Mathri.Log10p1.log10p1f_alt`).
+* Theorems: `Mathri.Log10p1.F32.P17.Gen.p17`, `p17NoFma`, `Mathri.Log10p1.F32.P7.Gen.p7`,
+  `p7NoFma`: `Log10p1Spec32 fn.run N`, with no axiom; `p17_any m` and the like:
+  `Log10p1Spec32 (fn.runAlt log10p1f_p0.fn m) N`.
+
 ## Tests and timings
 
 Both programs, printed by `Mathri.Emit` (scalar, x4, x8, x16), on all 2<sup>32</sup> words in RN,
