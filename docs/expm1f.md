@@ -15,12 +15,20 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | `mathri_expm1f_p0_x4` | 55.8 / 5.3<br>(66.9 / 6.2) | 69.2 / 7.8<br>(80.2 / 8.8) | 69.3 / 7.8<br>(80.0 / 8.8) | 69.1 / 7.8<br>(80.1 / 8.9) |
 | `mathri_expm1f_p0_x8` | 83.7 / 5.2<br>(95.3 / 5.9) | 106 / 7.6<br>(116 / 8.3) | 106 / 7.6<br>(116 / 8.3) | 106 / 7.6<br>(116 / 8.3) |
 | `mathri_expm1f_p0_x16` | 116 / 5.7<br>(127 / 6.0) | 154 / 7.6<br>(165 / 8.5) | 154 / 7.4<br>(165 / 8.5) | 152 / 7.5<br>(165 / 8.6) |
+| `mathri_expm1f_p3` | 35.6 / 5.0<br>(51.8 / 6.1) | 58.2 / 10.0<br>(67.6 / 10.1) | 58.2 / 10.0<br>(67.6 / 10.1) | 58.2 / 10.0<br>(67.6 / 10.1) |
+| `mathri_expm1f_p3_x4` | 37.2 / 1.6<br>(52.8 / 2.2) | 70.2 / 7.8<br>(81.3 / 8.9) | 70.1 / 7.8<br>(81.2 / 8.9) | 70.2 / 7.8<br>(81.3 / 8.9) |
+| `mathri_expm1f_p3_x8` | 59.3 / 2.1<br>(78.4 / 2.6) | 122 / 8.0<br>(131 / 8.8) | 120 / 8.0<br>(131 / 8.8) | 122 / 8.0<br>(131 / 8.8) |
+| `mathri_expm1f_p3_x16` | 61.7 / 1.9<br>(82.8 / 2.4) | 165 / 7.9<br>(181 / 8.7) | 169 / 7.7<br>(181 / 8.8) | 165 / 8.0<br>(178 / 8.6) |
+| `mathri_expm1f_p14` | 25.6 / 4.0<br>(36.2 / 5.0) | 58.2 / 10.0<br>(67.6 / 10.1) | 58.2 / 10.0<br>(67.6 / 10.1) | 58.2 / 10.0<br>(67.6 / 10.1) |
+| `mathri_expm1f_p14_x4` | 25.3 / 1.3<br>(37.6 / 1.7) | 70.2 / 7.8<br>(81.3 / 8.9) | 70.3 / 7.8<br>(81.3 / 8.9) | 70.1 / 7.8<br>(81.3 / 8.9) |
+| `mathri_expm1f_p14_x8` | 44.0 / 1.9<br>(61.5 / 2.0) | 122 / 8.0<br>(131 / 8.8) | 120 / 8.0<br>(131 / 8.8) | 122 / 8.0<br>(131 / 8.8) |
+| `mathri_expm1f_p14_x16` | 48.5 / 1.6<br>(64.2 / 1.9) | 166 / 7.7<br>(181 / 8.5) | 169 / 7.7<br>(182 / 8.6) | 164 / 7.8<br>(182 / 8.6) |
 
 The SPMD versions of `cr` gain little over the scalar function, probably because the lanes run both the polynomial and the kernel, and the division of the negative finish (not profiled).
 
 ## Programs
 
-`mathri_expm1f_p0` and `mathri_expm1f_cr` compute in binary64 and round once to binary32 (`Mathri/Expm1/F32/`).
+`mathri_expm1f_p0` and `mathri_expm1f_cr` compute in binary64 and round once to binary32; `mathri_expm1f_p3` and `mathri_expm1f_p14` compute in binary32 (`Mathri/Expm1/F32/`).
 
 ### `p0`
 
@@ -39,6 +47,31 @@ and the last rounding `Mathri.F32.rndBIR`, which is the hardware's conversion in
 - `x ≤ -18`: `e^x - 1` lies in `(-1, -1 + 2^-25)`, within half an ulp of `-1`.
 
 The last rounding is at least as close as round-to-nearest in every mode, and a result within `2^-25` relatively rounds to one of the two neighbours (`Mathri.F32.NearLast.faithful`): faithful in every rounding mode with no axiom (`Mathri.Expm1.F32.P0.Gen.any`, `noFma_any`), with no rounding-mode guard. On a sampled sweep (every 61st word) it is within 0.5162 ulp in each of the four modes, with FMA and without.
+
+### `p3` and `p14`
+
+`mathri_expm1f_p3` and `mathri_expm1f_p14` compute in binary32, on the reduction of `mathri_expf_p1` and `p6` ([expf.md](expf.md)) and a kernel that keeps `e^r - 1` relatively accurate near 0, and finish with one FMA (`Mathri/Expm1/F32/PnFn.lean`):
+
+    if 0 < |x| < 87                                 (bits(x) & 0x7fffffff) - 1 < 0x42adffff, unsigned
+      t = fma(x, IL2E, 1.5·2^23);  n = t - 1.5·2^23
+      r = fma(n, LN2L, fma(n, -LN2H, x))            p3: two terms of log 2
+      r = fma(n, -LN2H, x)                          p14: one term
+      q = fma(r·r, P(r), r)                         ≈ e^r - 1, P by Horner's scheme
+      s = 2^n                                       from the word of t
+      y = fma(q, s, s - 1)
+    else
+      mathri_expm1f_p0
+
+`P` has degree 4 (`p3`) or 1 (`p14`): the relative minimax of `(e^r - 1 - r)/r²` on `|r| ≤ 0.3466`, rounded to binary32. At `n = 0`, `r = x` exactly and `s - 1 = 0`, so `y = q`, which is relatively accurate down to the subnormals; `±0`, NaN, `±∞` and `|x| ≥ 87` take `p0`. The parts are proved apart, each generic in its parameters, so that the other `e^x - 1` functions in binary32 arithmetic can reuse them:
+
+- `PnRed`: the reductions of `expf` (`epRed_spec`, `epRedL_spec`, `epRedN_spec`, now public) as `Em1Red`, with `r = x` at `n = 0`: `r` within `0.3466·2^-24` (two terms), `1/4100000` (one term) or `2^-25` (without FMA) of `x - n·log 2`.
+- `PnKer`: `fma(r·r, P(r), r)` (`em1K`) and `r·r·P(r) + r` (`em1KN`) within `ε·|e^r - 1| + 8η` of `e^r - 1` (`em1K_rel`, `em1KN_rel`), for an `ε` checked by `interval` against the kernel's own error function and Taylor's polynomial of degree 9.
+- `PnFin`: `fma(q, s, s - 1)` (`em1FinF`) and `q·s + (s - 1)` (`em1FinN`) for `n ≠ 0`: `s - 1` is exact for `|n| ≤ 24`, `q·s` exact for `n > 0` without FMA, and against `|e^x - 1| ≥ 0.29` the errors of `q` grow at most 1.43-fold (relative to `e^r - 1`) and 3.5-fold (relative to `e^r`, the reduction's), the worst at `n = 1`, `r = -log 2/2` (`em1_growth`).
+- `PnFn`: the program as MathriIR (`em1pIR`), its model, and `em1pF_spec`: within `2^N` ulp when `ε·2^24 + 4 ≤ 2^N` (`n = 0`) and `Kfin ε ((1 + ε)·(Δ + Δ²) + 12η) + 2^-100 ≤ 2^(N-24)` (`n ≠ 0`).
+
+[`tools/synth_expm1f_pn.py`](../tools/synth_expm1f_pn.py) fits `P` and writes the certificates (`Mathri/Expm1/F32/P3/Cert.lean`, `P14/Cert.lean`, and `NoFma/Cert.lean` under each): `ε·2^24` is 1.95 for degree 4 (1.625 on a grid) and 9186.49 for degree 1 (7655.4), so the programs are within 7.43 and 13154 ulp (`Mathri.Expm1.F32.P3.Gen.p3`, `Mathri.Expm1.F32.P14.Gen.p14`).
+
+Without FMA both keep the degrees, evaluate `r·r·P(r) + r` and `q·s + (s - 1)` with rounded products and sums (`hornerNF`), and take the FMA-free reduction of `expf_p6` (`t = x·IL2E + 1.5·2^23`, `r = (x - n·L2H) - n·L2L`), within `2^-25` (`Mathri.Expm1.F32.P3.NoFma.certified`, `P14.NoFma.certified`): `ε·2^24` is 1.92 (1.808) and 9186.71 (7655.6), within 7.93 and 13143 ulp. On all 2<sup>32</sup> words in round-to-nearest they are within 1.591 and 8962 ulp of `e^x - 1` with FMA, 1.724 and 8962 without.
 
 ### Correct rounding
 
@@ -78,8 +111,8 @@ The last rounding is at least as close as round-to-nearest in every mode, and a 
 
 ## Directed rounding modes
 
-Neither program has a rounding-mode guard: `mathri_expm1f_cr` is correctly rounded in each mode (`Gen.spec`; an entry of `Mathri.Registry.crModes32`), and `mathri_expm1f_p0` faithful in each (`any`, `noFma_any`; entries of `anyModes32` and `anyModes32NoFma`). Both raise exactly the flags of C23 Annex F in every mode for `_cr`: inexact for every finite `x ≠ 0`, overflow from `0x1.62e43p6` up, underflow on a subnormal result (`|x| < 2^-126`), none for `±0`, `±∞` and a quiet NaN.
+Neither program has a rounding-mode guard: `mathri_expm1f_cr` is correctly rounded in each mode (`Gen.spec`; an entry of `Mathri.Registry.crModes32`), and `mathri_expm1f_p0` faithful in each (`any`, `noFma_any`; entries of `anyModes32` and `anyModes32NoFma`). `mathri_expm1f_p3` and `mathri_expm1f_p14` are round-to-nearest programs that run `mathri_expm1f_p0` in the other modes, with FMA and without (`MATHRI_RM_ALT`; `Mathri.Registry.expm1f_p3_any`, `expm1f_p14_any`, `expm1f_p3nf_any`, `expm1f_p14nf_any` in `altModes32` and `altModes32NoFma`): in round-down their scalar functions take about 10 cycles per element where `p0` takes 8, and their `_x8` about 15% longer. Both raise exactly the flags of C23 Annex F in every mode for `_cr`: inexact for every finite `x ≠ 0`, overflow from `0x1.62e43p6` up, underflow on a subnormal result (`|x| < 2^-126`), none for `±0`, `±∞` and a quiet NaN.
 
 ## Tests
 
-Against MPFR in round-to-nearest, down, up and toward zero, on the C the printer writes (a scratch harness, with the guard macros off), on every 61st binary32 word, on every input the axiom lists, and on all words around each threshold, ±0, ±∞ and NaN: `cr` 0 wrong results and 0 flag errors in each mode; `p0` (with FMA and without) 0 results outside the two neighbours of `e^x - 1`, at most 0.5162 ulp. On all 2<sup>32</sup> words, against CORE-MATH's `cr_expm1f` in the same mode (MPFR on a disagreement), the same: `cr` 0 wrong results and 0 flag errors in each mode, `p0` (with FMA and without) 0 results outside the two neighbours. The SPMD versions (`_x4`, `_x8`, `_x16`) of both programs, and of the FMA-free `p0`, agree with the scalar function bit for bit in the four modes on every fifth block of 2<sup>16</sup> words (a fifth of all inputs): 0 mismatches.
+Against MPFR in round-to-nearest, down, up and toward zero, on the C the printer writes (a scratch harness, with the guard macros off), on every 61st binary32 word, on every input the axiom lists, and on all words around each threshold, ±0, ±∞ and NaN: `cr` 0 wrong results and 0 flag errors in each mode; `p0` (with FMA and without) 0 results outside the two neighbours of `e^x - 1`, at most 0.5162 ulp. On all 2<sup>32</sup> words, against CORE-MATH's `cr_expm1f` in the same mode (MPFR on a disagreement), the same: `cr` 0 wrong results and 0 flag errors in each mode, `p0` (with FMA and without) 0 results outside the two neighbours. The SPMD versions (`_x4`, `_x8`, `_x16`) of both programs, and of the FMA-free `p0`, agree with the scalar function bit for bit in the four modes on every fifth block of 2<sup>16</sup> words (a fifth of all inputs): 0 mismatches. `p3` and `p14`, with FMA and without, on all 2<sup>32</sup> words in each mode against MPFR's table: within 2 and 8962 ulp in round-to-nearest (bounds 8 and 16384), 1 ulp in the other modes (where they run `p0`), 0 wrong specials, correct flags, and their SPMD versions identical to the scalar function on every sampled lane.
