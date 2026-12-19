@@ -40,6 +40,7 @@ import Mathri.Sinh.F32.CR.CellPoly.GenCosh
 import Mathri.Sinh.F32.CR.CellPoly.GenTanh
 import Mathri.Asinh.F32.CR.CellPoly.TMDProof
 import Mathri.Asinh.F32.CR.CellPoly.Inst
+import Mathri.Asinh.F32.IN.Inst
 import Mathri.Atan.F32.CR.CellPoly.Gen
 import Mathri.Atan.F32.IN.Gen
 import Mathri.Atan.F32.CR.CellPoly.AsinGen
@@ -252,6 +253,13 @@ theorem asinhf_cell_cr (m : Mathri.IR.Mode) :
   Mathri.Asinh.cpAsinhFn_spec Mathri.Asinh.F32.CR.CellPoly.Inst.asinhf_ok asinhf_cell
     Mathri.Asinh.F32.CR.CellPoly.Inst.asinhf_hashOK _ m
 
+/-- `mathri_asinhf_in` encloses `arsinh x` strictly in every rounding mode, with no axiom beyond
+Lean's. -/
+theorem asinhf_in (m : Mathri.IR.Mode) :
+    Mathri.Asinh.AsinhSpec32In (Mathri.Asinh.F32.IN.Inst.asinhFn.runM m) :=
+  Mathri.Asinh.cpAsInFn_spec Mathri.Asinh.F32.CR.CellPoly.Inst.asinhf_ok asinhf_cell
+    Mathri.Asinh.F32.CR.CellPoly.Inst.asinhf_hashOK _ m
+
 /-- `Mathri.TMD.acoshf_cell`, proved (`Mathri.Asinh.F32.CR.CellPoly.TMDProof`). -/
 theorem acoshf_cell : type_of% Mathri.TMD.acoshf_cell := Mathri.TMD.acoshf_cell_proved
 
@@ -262,6 +270,13 @@ theorem acoshf_cell_cr (m : Mathri.IR.Mode) :
   Mathri.Asinh.cpAcoshFn_spec Mathri.Asinh.F32.CR.CellPoly.Inst.acoshf_ok acoshf_cell
     Mathri.Asinh.F32.CR.CellPoly.Inst.acoshf_hashOK _ m
 
+/-- `mathri_acoshf_in` encloses `arcosh x` strictly in every rounding mode, with no axiom beyond
+Lean's. -/
+theorem acoshf_in (m : Mathri.IR.Mode) :
+    Mathri.Asinh.AcoshSpec32In (Mathri.Asinh.F32.IN.Inst.acoshFn.runM m) :=
+  Mathri.Asinh.cpAcInFn_spec Mathri.Asinh.F32.CR.CellPoly.Inst.acoshf_ok acoshf_cell
+    Mathri.Asinh.F32.CR.CellPoly.Inst.acoshf_hashOK _ m
+
 /-- `Mathri.TMD.atanhf_cell`, proved (`Mathri.Asinh.F32.CR.CellPoly.TMDProof`). -/
 theorem atanhf_cell : type_of% Mathri.TMD.atanhf_cell := Mathri.TMD.atanhf_cell_proved
 
@@ -270,6 +285,13 @@ Lean's. -/
 theorem atanhf_cell_cr (m : Mathri.IR.Mode) :
     Mathri.Asinh.AtanhSpec32RM m (Mathri.Asinh.F32.CR.CellPoly.Inst.atanhfFn.runM m) :=
   Mathri.Asinh.cpAtanhFn_spec Mathri.Asinh.F32.CR.CellPoly.Inst.atanhf_ok atanhf_cell
+    Mathri.Asinh.F32.CR.CellPoly.Inst.atanhf_hashOK _ m
+
+/-- `mathri_atanhf_in` encloses `artanh x` strictly in every rounding mode, with no axiom beyond
+Lean's. -/
+theorem atanhf_in (m : Mathri.IR.Mode) :
+    Mathri.Asinh.AtanhSpec32In (Mathri.Asinh.F32.IN.Inst.atanhFn.runM m) :=
+  Mathri.Asinh.cpAtInFn_spec Mathri.Asinh.F32.CR.CellPoly.Inst.atanhf_ok atanhf_cell
     Mathri.Asinh.F32.CR.CellPoly.Inst.atanhf_hashOK _ m
 
 /-- `Mathri.TMD.atanf_cell`, proved (`Mathri.Atan.F32.CR.CellPoly.TMDProofAtan`). -/

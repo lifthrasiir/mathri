@@ -1430,7 +1430,7 @@ mathri_f32x16_in mathri_tanhf_in_x16(mathri_f32x16 x);
 /* asinhf_in: for every finite binary32 x, mathri_asinhf_in(x) is [lo, hi] with lo <= asinh(x) <= hi and
    no finite binary32 strictly between lo and hi (lo == hi only at x = ±0, which gives [x, x]); ±inf
    give [x, x]; NaN gives [NaN, NaN].
-   mathri_asinhf_in runs mathri_asinhf_in (Lean: Mathri.Asinh.F32.IN.Inst.asinhf_in (axiom: Mathri.TMD.asinhf_in_tmd)).
+   mathri_asinhf_in runs mathri_asinhf_in (Lean: Mathri.Asinh.F32.IN.Inst.asinhf_in (axiom: Mathri.TMD.asinhf_cell)).
    The versions _x4/_x8/_x16 run the same program lane by lane. */
 mathri_f32_in mathri_asinhf_in(float x);
 #ifdef MATHRI_VEC128
@@ -1446,7 +1446,7 @@ mathri_f32x16_in mathri_asinhf_in_x16(mathri_f32x16 x);
 /* acoshf_in: for every finite binary32 x >= 1, mathri_acoshf_in(x) is [lo, hi] with
    lo <= acosh(x) <= hi and no finite binary32 strictly between lo and hi (lo == hi only at x = 1,
    which gives [+0, +0]); +inf gives [+inf, +inf]; every other input gives [NaN, NaN].
-   mathri_acoshf_in runs mathri_acoshf_in (Lean: Mathri.Asinh.F32.IN.Inst.acoshf_in (axiom: Mathri.TMD.acoshf_in_tmd)).
+   mathri_acoshf_in runs mathri_acoshf_in (Lean: Mathri.Asinh.F32.IN.Inst.acoshf_in (axiom: Mathri.TMD.acoshf_cell)).
    The versions _x4/_x8/_x16 run the same program lane by lane. */
 mathri_f32_in mathri_acoshf_in(float x);
 #ifdef MATHRI_VEC128
@@ -1462,7 +1462,7 @@ mathri_f32x16_in mathri_acoshf_in_x16(mathri_f32x16 x);
 /* atanhf_in: for every finite binary32 x with |x| < 1, mathri_atanhf_in(x) is [lo, hi] with
    lo <= atanh(x) <= hi and no finite binary32 strictly between lo and hi (lo == hi only at x = ±0,
    which gives [x, x]); ±1 give [±inf, ±inf]; |x| > 1 and NaN give [NaN, NaN].
-   mathri_atanhf_in runs mathri_atanhf_in (Lean: Mathri.Asinh.F32.IN.Inst.atanhf_in (axiom: Mathri.TMD.atanhf_in_tmd)).
+   mathri_atanhf_in runs mathri_atanhf_in (Lean: Mathri.Asinh.F32.IN.Inst.atanhf_in (axiom: Mathri.TMD.atanhf_cell)).
    The versions _x4/_x8/_x16 run the same program lane by lane. */
 mathri_f32_in mathri_atanhf_in(float x);
 #ifdef MATHRI_VEC128

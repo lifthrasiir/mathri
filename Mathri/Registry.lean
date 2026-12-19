@@ -1131,9 +1131,9 @@ def inFams : List InFam :=
    ⟨Sinh.sinhfIn, Sinh.ofSinhfIn Sinh.F32.IN.Inst.sinhf_in⟩,
    ⟨Sinh.coshfIn, Sinh.ofCoshfIn Sinh.F32.IN.Inst.coshf_in⟩,
    ⟨Sinh.tanhfIn, Sinh.ofTanhfIn Sinh.F32.IN.Inst.tanhf_in⟩,
-   ⟨Asinh.asinhfIn, Asinh.ofAsinhfIn Asinh.F32.IN.Inst.asinhf_in⟩,
-   ⟨Asinh.acoshfIn, Asinh.ofAcoshfIn Asinh.F32.IN.Inst.acoshf_in⟩,
-   ⟨Asinh.atanhfIn, Asinh.ofAtanhfIn Asinh.F32.IN.Inst.atanhf_in⟩,
+   ⟨Asinh.asinhfIn, Asinh.ofAsinhfInCell Asinh.F32.IN.Inst.asinhf_in⟩,
+   ⟨Asinh.acoshfIn, Asinh.ofAcoshfInCell Asinh.F32.IN.Inst.acoshf_in⟩,
+   ⟨Asinh.atanhfIn, Asinh.ofAtanhfInCell Asinh.F32.IN.Inst.atanhf_in⟩,
    ⟨Exp2.exp2In, Exp2.ofExp2In Exp2.F64.IN.Gen.certified Exp2.F64.IN.Gen.inNoFma⟩,
    ⟨Exp.expIn, Exp.ofExpIn Exp.F64.IN.Gen.certified Exp.F64.IN.Gen.inNoFma⟩,
    ⟨Log2.log2In, Log2.ofLog2In Log2.F64.IN.Gen.certified Log2.F64.IN.Gen.inNoFma⟩,
@@ -1563,7 +1563,8 @@ def crModes32Spmd : List CRMode32 :=
 them without the rounding-mode guard. -/
 def anyModesIn : List AnyModeIn :=
   [Exp2.F32.IN.Gen.any, Exp.F32.IN.Gen.any, Log2.F32.IN.Gen.any, Log.F32.IN.Gen.any,
-   Atan.F32.IN.Gen.any, Hypot.F32.IN.AnyGen.any]
+   Atan.F32.IN.Gen.any, Asinh.F32.IN.Inst.asinhAny, Asinh.F32.IN.Inst.acoshAny,
+   Asinh.F32.IN.Inst.atanhAny, Hypot.F32.IN.AnyGen.any]
 
 /-- The binary32 programs proved in every rounding mode (`Mathri.AnyMode32`): printed without the
 rounding-mode guard. -/

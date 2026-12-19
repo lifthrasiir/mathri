@@ -133,6 +133,10 @@ def asinhfIn : InFamily IR.Fn1I where
 def ofAsinhfIn (c : CertifiedAsinhfIn) : InImpl asinhfIn :=
   ⟨c.fn, c.theorem_, some "Mathri.TMD.asinhf_in_tmd", c.sound, none⟩
 
+/-- The interval version on the kernel of `asinhf_cr`, under the axiom of `asinhf_cr`. -/
+def ofAsinhfInCell (c : CertifiedAsinhfIn) : InImpl asinhfIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.asinhf_cell", c.sound, none⟩
+
 /-- The interval version of `acoshf`. -/
 def acoshfIn : InFamily IR.Fn1I where
   name := "acoshf"
@@ -145,6 +149,10 @@ def acoshfIn : InFamily IR.Fn1I where
 def ofAcoshfIn (c : CertifiedAcoshfIn) : InImpl acoshfIn :=
   ⟨c.fn, c.theorem_, some "Mathri.TMD.acoshf_in_tmd", c.sound, none⟩
 
+/-- The interval version on the kernel of `acoshf_cr`, under the axiom of `acoshf_cr`. -/
+def ofAcoshfInCell (c : CertifiedAcoshfIn) : InImpl acoshfIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.acoshf_cell", c.sound, none⟩
+
 /-- The interval version of `atanhf`. -/
 def atanhfIn : InFamily IR.Fn1I where
   name := "atanhf"
@@ -156,6 +164,10 @@ def atanhfIn : InFamily IR.Fn1I where
 
 def ofAtanhfIn (c : CertifiedAtanhfIn) : InImpl atanhfIn :=
   ⟨c.fn, c.theorem_, some "Mathri.TMD.atanhf_in_tmd", c.sound, none⟩
+
+/-- The interval version on the kernel of `atanhf_cr`, under the axiom of `atanhf_cr`. -/
+def ofAtanhfInCell (c : CertifiedAtanhfIn) : InImpl atanhfIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.atanhf_cell", c.sound, none⟩
 
 /-- The promise of `mathri_asinh_<acc>`. -/
 def asinhPromise (f : IR.Fn1D) : Acc → Prop
