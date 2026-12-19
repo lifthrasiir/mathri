@@ -548,7 +548,7 @@ MATHRI_GRID64(MATHRI_DECL64, cos)
    mathri_tan_cr(x) is tan(x) correctly rounded to nearest-even; NaN and infinities give NaN; +-0
    give +-0.
    mathri_tan_cr runs mathri_tan_cr (Lean: Mathri.Tan.F64.CR.Gen.certified (axiom: Mathri.TMD.tan_tmd)),
-   mathri_tan_p0..p1 run mathri_tan_p0 (Lean: Mathri.Tan.F64.P0.Gen.certified),
+   mathri_tan_p0..p1 run mathri_tan_p0 (Lean: Mathri.Tan.F64.P0.XInst.certified),
    mathri_tan_p2..p9 run mathri_tan_p2 (Lean: Mathri.Tan.F64.P2.Gen.certified),
    mathri_tan_p10..p26 run mathri_tan_p10 (Lean: Mathri.Tan.F64.P10.Gen.certified),
    mathri_tan_p27..p51 run mathri_tan_p27 (Lean: Mathri.Tan.F64.P27.Gen.certified).

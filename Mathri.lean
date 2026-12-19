@@ -2144,6 +2144,10 @@ public import Mathri.Tan.F64.NoFma
 public import Mathri.Tan.F64.NoFma.FnCW
 public import Mathri.Tan.F64.NoFma.Quot
 public import Mathri.Tan.F64.P0.NoFma
+public import Mathri.Tan.F64.P0.XQuotR
+public import Mathri.Tan.F64.P0.XQuot
+public import Mathri.Tan.F64.P0.XKer
+public import Mathri.Tan.F64.P0.XInst
 public import Mathri.Tan.F64.P10.NoFma
 public import Mathri.Tan.F64.P2.NoFma
 public import Mathri.Tan.F64.P27.NoFma

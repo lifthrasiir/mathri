@@ -51,6 +51,7 @@ public import Mathri.Cos.F64.P26.Gen
 public import Mathri.Cos.F64.CR.Gen
 public import Mathri.Cos.F64.CR.GenAcc
 public import Mathri.Tan.F64.P0.Gen
+public import Mathri.Tan.F64.P0.XInst
 public import Mathri.Tan.F64.P2.Gen
 public import Mathri.Tan.F64.P10.Gen
 public import Mathri.Tan.F64.P27.Gen
@@ -808,7 +809,7 @@ def tan : Fam where
     prog Tan.ofTan Tan.F64.P27.Gen.certified,
     prog Tan.ofTan Tan.F64.P10.Gen.certified,
     prog Tan.ofTan Tan.F64.P2.Gen.certified,
-    prog Tan.ofTan Tan.F64.P0.Gen.certified,
+    prog Tan.ofTan Tan.F64.P0.XInst.certified,
     prog Tan.ofTanCR Tan.F64.CR.Gen.certified]
   ladderNoFma := [
     prog Tan.ofTan Tan.F64.P27.NoFma.certified,
