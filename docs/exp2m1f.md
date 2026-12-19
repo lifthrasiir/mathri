@@ -17,7 +17,7 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 
 ## Programs
 
-`mathri_exp2m1f_p0` and `mathri_exp2m1f_cr` run one binary64 kernel, with no FMA, every operation in the caller's mode, and differ only in the last rounding and the exceptions (`Mathri/Exp2m1/F32/`). Neither uses FMA: each program is the same in the FMA-free build and serves both ladders. With `d = x` in binary64:
+`mathri_exp2m1f_cr` and the `p0` program run one binary64 kernel, with no FMA, every operation in the caller's mode, and differ only in the last rounding and the exceptions (`Mathri/Exp2m1/F32/`). Neither uses FMA: each program is the same in the FMA-free build and serves both ladders. With `d = x` in binary64:
 
     |x| < 2^-7:   y = d·C1H + d·(C1L + d·P2(d))        C1H + C1L ≈ log 2, d·C1H exact
     otherwise:    s = d + 1.5·2^46,  r = d - (s - 1.5·2^46)   (s - 1.5·2^46 = k/64, r exact)
@@ -42,7 +42,7 @@ The kernel's error, in any mode (`Mathri.Exp2m1.kerM_err`):
 
 ### `p0`
 
-`mathri_exp2m1f_p0` rounds the kernel's `y` on its words (`Mathri.F32.rndWF`, round-to-nearest in every mode), returns `-1` below `-25` and `+∞` from `128` up: a result within `2^-25` relatively rounds to one of the two neighbours (`Mathri.F32.rndWF_faithful`), so it is faithful in every rounding mode with no axiom and no guard (`Mathri.Exp2m1.F32.P0.Gen.any`).
+The `p0` program rounds the kernel's `y` on its words (`Mathri.F32.rndWF`, round-to-nearest in every mode), returns `-1` below `-25` and `+∞` from `128` up: a result within `2^-25` relatively rounds to one of the two neighbours (`Mathri.F32.rndWF_faithful`), so it is faithful in every rounding mode with no axiom and no guard (`Mathri.Exp2m1.F32.P0.Gen.any`). It serves no public name: `mathri_exp2m1f_cr` is faster in every mode, so `mathri_exp2m1f_p0` … `_p22` and their SPMD versions run `cr` (`Mathri.Registry.exp2m1f`).
 
 ### Correct rounding
 

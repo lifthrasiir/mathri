@@ -18,7 +18,7 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 
 ## Programs
 
-`mathri_exp10f_p0` evaluates `10^x` as `2^(x·log2 10)` in binary64 and rounds once to binary32 (`Mathri/Exp10/F32/Fn.lean`): the binary32 `exp`'s programs ([expf.md](expf.md#programs)) with `log2 10` in place of `1/log 2`, and the binary32 `exp2`'s core ([exp2f.md](exp2f.md)) with its table and coefficients:
+The `p0` programs (`Mathri.Exp10.F32.P0.Gen`) evaluate `10^x` as `2^(x·log2 10)` in binary64 and round once to binary32 (`Mathri/Exp10/F32/Fn.lean`): the binary32 `exp`'s programs ([expf.md](expf.md#programs)) with `log2 10` in place of `1/log 2`, and the binary32 `exp2`'s core ([exp2f.md](exp2f.md)) with its table and coefficients:
 
     t  = x·IH                                         exact: IH has 29 significant bits
     s  = t + 1.5·2^46;  k = round(64t)                s - 1.5·2^46 = k/64
@@ -29,7 +29,7 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 
 The ends of the range are irrational, and the program tests `x` against the binary32 values around them: `x ≥ 0x1.344136p5` (the least binary32 above 128·log10 2) and `+∞` give `+∞`; `x ≤ -0x1.693c6cp5` (the greatest binary32 below −150·log10 2) and `-∞` give `+0`; NaN gives NaN.
 
-So the program is faithful with no axiom, in every rounding mode and with no mode switch: the last rounding is `Mathri.F32.rndBIR`, as in `mathri_expf_p0` ([expf.md](expf.md#directed-rounding-modes)). With FMA the core runs `exp2f_p0`'s FMA steps (theorems `Mathri.Exp10.F32.P0.Gen.certified` and `.any`); the FMA-free variant runs the core of `exp2f`'s other programs (`.noFma`, `.noFma_any`), each proved on its own. The exhaustive test (every word, in round-to-nearest, down, up and toward zero) finds at most 0.5000 ulp, against the exact `10^x`: the result is always one of the two binary32 values around it.
+So the program is faithful with no axiom, in every rounding mode and with no mode switch: the last rounding is `Mathri.F32.rndBIR`, as in `mathri_expf_p0` ([expf.md](expf.md#directed-rounding-modes)). They serve no public name: `mathri_exp10f_cr`, with its fast path, is faster in every mode, with FMA and without, so `mathri_exp10f_p0` … `_p22` and their SPMD versions run `cr` (`Mathri.Registry.exp10f`). With FMA the core runs `exp2f_p0`'s FMA steps (theorems `Mathri.Exp10.F32.P0.Gen.certified` and `.any`); the FMA-free variant runs the core of `exp2f`'s other programs (`.noFma`, `.noFma_any`), each proved on its own. The exhaustive test (every word, in round-to-nearest, down, up and toward zero) finds at most 0.5000 ulp, against the exact `10^x`: the result is always one of the two binary32 values around it.
 
 ## Correct rounding
 
