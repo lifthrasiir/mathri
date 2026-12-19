@@ -83,6 +83,11 @@ def tanfIn : InFamily IR.Fn1I where
 def ofTanfIn (c : CertifiedTanfIn) : InImpl tanfIn :=
   ⟨c.fn, c.theorem_, some "Mathri.TMD.tanf_in_tmd", c.sound, none⟩
 
+/-- The interval version that runs the earlier program in round-to-nearest-even and the kernel
+of `tanf_cr` in the other modes, under the axioms of both. -/
+def ofTanfInCell (c : CertifiedTanfIn) : InImpl tanfIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.tanf_in_tmd, Mathri.TMD.tanf_cell", c.sound, none⟩
+
 /-- The interval version of `tan`. -/
 def tanIn : InFamily IR.Fn1DI where
   name := "tan"

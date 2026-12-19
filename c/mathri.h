@@ -1129,7 +1129,7 @@ mathri_f32x16_in mathri_cosf_in_x16(mathri_f32x16 x);
 /* tanf_in: for every finite binary32 x, mathri_tanf_in(x) is [lo, hi] with lo <= tan x <= hi and no
    finite binary32 strictly between lo and hi (lo == hi only at x = ±0, which gives [x, x]); NaN and
    infinities give [NaN, NaN].
-   mathri_tanf_in runs mathri_tanf_in (Lean: Mathri.Tan.F32.IN.Gen.certified (axiom: Mathri.TMD.tanf_in_tmd)).
+   mathri_tanf_in runs mathri_tanf_in (Lean: Mathri.Tan.F32.IN.Inst.tanf_in (axiom: Mathri.TMD.tanf_in_tmd, Mathri.TMD.tanf_cell)).
    The versions _x4/_x8/_x16 run the same program lane by lane. */
 mathri_f32_in mathri_tanf_in(float x);
 #ifdef MATHRI_VEC128
@@ -1147,7 +1147,7 @@ mathri_f32x16_in mathri_tanf_in_x16(mathri_f32x16 x);
    (lo == hi only where sin(pi x) is a binary32);
    [+-0, +-0] with the sign of x at every integer;
    NaN and infinities give [NaN, NaN].
-   mathri_sinpif_in runs mathri_sinpif_in (Lean: Mathri.Pi.F32.IN.Inst.sinpif_in (axiom: Mathri.TMD.sinpif_in_tmd)).
+   mathri_sinpif_in runs mathri_sinpif_in (Lean: Mathri.Pi.F32.IN.AnyInst.sinpif_in (axiom: Mathri.TMD.sinpif_in_tmd, Mathri.TMD.sinpif_cell)).
    The versions _x4/_x8/_x16 run the same program lane by lane. */
 mathri_f32_in mathri_sinpif_in(float x);
 #ifdef MATHRI_VEC128
@@ -1165,7 +1165,7 @@ mathri_f32x16_in mathri_sinpif_in_x16(mathri_f32x16 x);
    (lo == hi only where cos(pi x) is a binary32);
    [+0, +0] at every half-integer;
    NaN and infinities give [NaN, NaN].
-   mathri_cospif_in runs mathri_cospif_in (Lean: Mathri.Pi.F32.IN.Inst.cospif_in (axiom: Mathri.TMD.cospif_in_tmd)).
+   mathri_cospif_in runs mathri_cospif_in (Lean: Mathri.Pi.F32.IN.AnyInst.cospif_in (axiom: Mathri.TMD.cospif_in_tmd, Mathri.TMD.cospif_cell)).
    The versions _x4/_x8/_x16 run the same program lane by lane. */
 mathri_f32_in mathri_cospif_in(float x);
 #ifdef MATHRI_VEC128
@@ -1183,7 +1183,7 @@ mathri_f32x16_in mathri_cospif_in_x16(mathri_f32x16 x);
    (lo == hi only where tan(pi x) is a binary32);
    [r, r] at the zeros and poles, with r the value of mathri_tanpif_cr;
    NaN and infinities give [NaN, NaN].
-   mathri_tanpif_in runs mathri_tanpif_in (Lean: Mathri.Pi.F32.IN.Inst.tanpif_in (axiom: Mathri.TMD.tanpif_in_tmd)).
+   mathri_tanpif_in runs mathri_tanpif_in (Lean: Mathri.Pi.F32.IN.AnyInst.tanpif_in (axiom: Mathri.TMD.tanpif_in_tmd, Mathri.TMD.tanpif_cell)).
    The versions _x4/_x8/_x16 run the same program lane by lane. */
 mathri_f32_in mathri_tanpif_in(float x);
 #ifdef MATHRI_VEC128
