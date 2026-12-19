@@ -586,21 +586,25 @@ def withAnyIn (p : Prog) : Except String Prog := do
   return { p with code := anyCode p.name p.code, vcode := fun L => anyCode p.name (p.vcode L),
                   anyMode := some a.theorem_ }
 
-/-- `c` with `MATHRI_RM_ALT(g, x)` in place of the rounding-mode guard, `g` declared before it:
-for a program run as `g` outside round-to-nearest. -/
-def altCode (n g : String) (c : Code) : Code := fun fs => do
+/-- `c` with `MATHRI_RM_ALT(g, x)` (`MATHRI_RM_ALT(g, x, y)` for a program of two arguments,
+`two`) in place of the rounding-mode guard, `g` declared before it: for a program run as `g`
+outside round-to-nearest. -/
+def altCode (n g : String) (c : Code) (two : Bool := false) : Code := fun fs => do
   let (p, fs') ← c fs
-  let pre := "MATHRI_RM_RETRY(MATHRI_IMPL, "
+  let pre := if two then "MATHRI_RM_RETRY2(MATHRI_IMPL, " else "MATHRI_RM_RETRY(MATHRI_IMPL, "
+  let args := if two then "x, y" else "x"
   let mut out : Array String := #[]
   let mut k := 0
   for l in p.defn.splitOn "\n" do
     if l.startsWith pre then
       let ty := ((l.drop pre.length).toString.splitOn ", ").head!
-      out := out.push s!"MATHRI_IMPL_ALT {ty} {g}({ty} x);"
+      let ps := if two then s!"{ty} x, {ty} y" else s!"{ty} x"
+      out := out.push s!"MATHRI_IMPL_ALT {ty} {g}({ps});"
       k := k + 1
     else if l.startsWith "  MATHRI_RM_ENTRY(" then
-      if !l.endsWith ", x);" then throw s!"{n}: a guard of a program of one argument expected"
-      out := out.push s!"  MATHRI_RM_ALT({g}, x);"
+      if !l.endsWith s!", {args});" then
+        throw s!"{n}: a guard of a program of {if two then "two arguments" else "one argument"} expected"
+      out := out.push s!"  MATHRI_RM_ALT({g}, {args});"
       k := k + 1
     else out := out.push l
   if k != 2 then throw s!"{n}: no plain rounding-mode guard to replace"
@@ -616,21 +620,27 @@ def altTargetCode (n : String) (c : Code) : Code := fun fs => do
   if out == ls then throw s!"{n}: no MATHRI_IMPL definition"
   return ({ p with defn := "\n".intercalate out }, fs')
 
-/-- An entry of `Mathri.Registry.altModes32`. -/
+/-- An entry of `Mathri.Registry.altModes32` or `altModes32Of2` (`two`). -/
 structure AltRef where
   name : String
   implThm : String
   acc : Acc
   alt : AnyRef
   theorem_ : String
+  two : Bool := false
 
 def AltRef.of (a : AltMode32) : AltRef :=
-  ⟨a.F.progs.name a.impl.fn, a.impl.theorem_, a.impl.acc, .of a.alt, a.theorem_⟩
+  ⟨a.F.progs.name a.impl.fn, a.impl.theorem_, a.impl.acc, .of a.alt, a.theorem_, false⟩
 
-def altRefs : List AltRef := Registry.altModes32.map .of
+def AltRef.of2 (a : AltMode32Of2) : AltRef :=
+  ⟨a.F.progs.name a.impl.fn, a.impl.theorem_, a.impl.acc, .of2 a.alt, a.theorem_, true⟩
 
-/-- The entries of `Mathri.Registry.altModes32NoFma`: programs of FMA-free ladders. -/
-def altNfRefs : List AltRef := Registry.altModes32NoFma.map .of
+def altRefs : List AltRef := Registry.altModes32.map .of ++ Registry.altModes32Of2.map .of2
+
+/-- The entries of `Mathri.Registry.altModes32NoFma` and `altModes32Of2NoFma`: programs of
+FMA-free ladders. -/
+def altNfRefs : List AltRef :=
+  Registry.altModes32NoFma.map .of ++ Registry.altModes32Of2NoFma.map .of2
 
 /-- `p` running, outside round-to-nearest, the program of `Mathri.Registry.altModes32` in place of
 the guard: the scalar program, and the SPMD versions when they run the same program. The FMA-free
@@ -647,8 +657,10 @@ def withAlt (p : Prog) : Except String Prog := do
   let a? := if p.when == .nofma then none else altRefs.find? (·.name == p.name)
   let n? := altNfRefs.find? (·.name == p.name)
   if a?.isNone && n?.isNone then return p
-  if p.is64 || p.sig != .one || p.ival || p.dir.isSome || p.crMode.isSome then
-    throw s!"{p.name}: a fallback for a program that is not binary32 of one argument"
+  let two := (a?.map (·.two)).getD false || (n?.map (·.two)).getD false
+  if p.is64 || p.sig != (if two then .two else .one) || p.ival || p.dir.isSome || p.crMode.isSome then
+    throw s!"{p.name}: a fallback for a program that is not binary32 of one argument (two: \
+      altModes32Of2)"
   let mut q := p
   if let some a := a? then
     if a.implThm != p.theorem_ || a.acc != p.acc then
@@ -661,8 +673,8 @@ def withAlt (p : Prog) : Except String Prog := do
     if p.vtheorem.isSome then
       throw s!"{p.name}: a fallback, but its SPMD versions run a program of their own"
     let g := implName a.alt.name
-    q := { q with code := altCode p.name g p.code,
-                  vcode := fun L => altCode p.name s!"{g}_x{L}" (p.vcode L),
+    q := { q with code := altCode p.name g p.code two,
+                  vcode := fun L => altCode p.name s!"{g}_x{L}" (p.vcode L) two,
                   alt := some (a.alt.name, a.theorem_) }
   if let some n := n? then
     if n.acc != p.acc then
@@ -679,8 +691,8 @@ def withAlt (p : Prog) : Except String Prog := do
       if p.anyMode.isSome then throw s!"{p.name}: a fallback for a program proved in every mode"
       if p.vtheorem.isSome then
         throw s!"{p.name}: an FMA-free fallback, but its SPMD versions run a program of their own"
-      q := { q with code := altCode p.name g p.code,
-                    vcode := fun L => altCode p.name s!"{g}_x{L}" (p.vcode L),
+      q := { q with code := altCode p.name g p.code two,
+                    vcode := fun L => altCode p.name s!"{g}_x{L}" (p.vcode L) two,
                     alt := some (n.alt.name, n.theorem_) }
     | _, some (c, v, t) =>
       if n.implThm != t then
@@ -689,7 +701,7 @@ def withAlt (p : Prog) : Except String Prog := do
         throw s!"{p.name}: a fallback for an FMA-free program proved in every mode"
       if p.nvtheorem.isSome then
         throw s!"{p.name}: an FMA-free fallback, but its SPMD versions run a program of their own"
-      q := { q with nf := some (altCode p.name g c, fun L => altCode p.name s!"{g}_x{L}" (v L), t),
+      q := { q with nf := some (altCode p.name g c two, fun L => altCode p.name s!"{g}_x{L}" (v L) two, t),
                     nfAlt := some (n.alt.name, n.theorem_) }
     | _, none =>
       throw s!"{p.name}: in Registry.altModes32NoFma, but the same program in both ladders: \

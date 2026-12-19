@@ -14,6 +14,7 @@ up, `_acc` the accurate path alone, `_f32` with a binary32 kernel), or on a doma
 module
 
 public import Mathri.Promise.AnyModeIn
+public import Mathri.Promise.Alt2
 public import Mathri.Sin.F32.P3.GenM256
 public import Mathri.Sin.F32.P5.GenM256
 public import Mathri.Sin.F32.P3.GenM32768
@@ -2340,6 +2341,15 @@ def altModes32NoFma : List AltMode32 :=
      "Mathri.Atan.F32.CrAlt.asinfNf_any" Atan.F32.CrAlt.asinf_p0_nf_any "Mathri.Atan.F32.CrAlt.asinf_p0_nf_any",
    Atan.altAcosf Atan.F32.P0.NoFma.acosf_p0 Atan.F32.CrAlt.acosfNf Atan.F32.CrAlt.acosfNf_any
      "Mathri.Atan.F32.CrAlt.acosfNf_any" Atan.F32.CrAlt.acosf_p0_nf_any "Mathri.Atan.F32.CrAlt.acosf_p0_nf_any"]
+
+/-- The binary32 programs of two arguments that run, outside round-to-nearest, a program of
+`anyModes32Of2` (`Mathri.AltMode32Of2`), as `altModes32`. -/
+def altModes32Of2 : List AltMode32Of2 := []
+
+/-- The programs of FMA-free ladders of two arguments that run, outside round-to-nearest, an
+FMA-free program proved in every mode (`anyModes32Of2NoFma`, or a program of both ladders in
+`anyModes32Of2`), as `altModes32NoFma`. -/
+def altModes32Of2NoFma : List AltMode32Of2 := []
 
 /-- The binary64 programs that run, outside round-to-nearest, a program proved in the caller's
 mode on part of the domain (`Mathri.AltMode64`): printed with `MATHRI_RM_ALT64` in place of the
