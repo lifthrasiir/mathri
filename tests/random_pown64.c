@@ -53,7 +53,7 @@ static mpfr_t mx, mh, mt, mu, mw, md;
 static long nbad, ntest;
 
 static __attribute__((unused)) void bad(double x, int64_t n, double got, const char *why) {
-  if (nbad++ < 20) printf("BAD %s: x=%a n=%lld got=%a\n", why, x, n, got);
+  if (nbad++ < 20) printf("BAD %s: x=%a n=%lld got=%a\n", why, x, (long long)n, got);
 }
 
 #ifdef MATHRI_TEST_IN
@@ -67,7 +67,8 @@ static void check(double x, int64_t n) {
   int inex = mpfr_pow_sj(md, mx, n, MPFR_RNDD);
   if (mpfr_nan_p(md)) {
     if (!isnan(got.lo) || !isnan(got.hi))
-      if (nbad++ < 20) printf("BAD nan: x=%a n=%lld got=[%a, %a]\n", x, n, got.lo, got.hi);
+      if (nbad++ < 20)
+        printf("BAD nan: x=%a n=%lld got=[%a, %a]\n", x, (long long)n, got.lo, got.hi);
     return;
   }
   double lo = mpfr_get_d(md, MPFR_RNDD), hi = mpfr_get_d(md, MPFR_RNDU);
@@ -75,7 +76,8 @@ static void check(double x, int64_t n) {
   if (lo == hi) nexact++;
   if (b64(got.lo) != b64(lo) || b64(got.hi) != b64(hi))
     if (nbad++ < 20)
-      printf("BAD encl: x=%a n=%lld got=[%a, %a] want=[%a, %a]\n", x, n, got.lo, got.hi, lo, hi);
+      printf("BAD encl: x=%a n=%lld got=[%a, %a] want=[%a, %a]\n", x, (long long)n, got.lo,
+             got.hi, lo, hi);
 }
 #else
 static void check(double x, int64_t n) {

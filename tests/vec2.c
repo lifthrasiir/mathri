@@ -79,8 +79,8 @@ static long nbad, ntest;
 static void cmp(T s, T r, T x, T2 y, int i, const char *end) {
   if (bits(s) != bits(r) && !(s != s && r != r) && nbad++ < 10)
 #ifdef MATHRI_TEST_INT
-    printf("%s_x%d(%a, %lld) lane %d%s: %a, scalar %a\n", STR(FN), LANES, (double)x, y, i,
-           end, (double)r, (double)s);
+    printf("%s_x%d(%a, %lld) lane %d%s: %a, scalar %a\n", STR(FN), LANES, (double)x,
+           (long long)y, i, end, (double)r, (double)s);
 #else
     printf("%s_x%d(%a, %a) lane %d%s: %a, scalar %a\n", STR(FN), LANES, (double)x, (double)y, i,
            end, (double)r, (double)s);

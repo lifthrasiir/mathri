@@ -103,9 +103,9 @@ static void one(T x, int64_t n) {
     int bad = memcmp(&y, &want, sizeof y) != 0 || (fl & (FE_INVALID | FE_DIVBYZERO)) ||
               !(fl & FE_OVERFLOW) != !of;
     if (bad && nbad++ < 10)
-      printf("  %s(%a, %lld) in %s: %a (want %a), overflow %s (want %s)\n", STR(FN), (double)x, n,
-             mode_name[m], (double)y, (double)want, fl & FE_OVERFLOW ? "raised" : "not raised",
-             of ? "raised" : "not");
+      printf("  %s(%a, %lld) in %s: %a (want %a), overflow %s (want %s)\n", STR(FN), (double)x,
+             (long long)n, mode_name[m], (double)y, (double)want,
+             fl & FE_OVERFLOW ? "raised" : "not raised", of ? "raised" : "not");
   }
   mpfr_clears(a, v, u, (mpfr_ptr)0);
 }
