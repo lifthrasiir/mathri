@@ -99,6 +99,7 @@ MATHRI_IMPL float mathri_impl_exp10m1f_p4(float x) {
           }
         }
       } else {
+        mathri_flag_overflow_f(0x1p127f);
         return mathri_float(0x7f800000);
       }
     } else {
@@ -207,6 +208,7 @@ MATHRI_IMPL float mathri_impl_exp10m1f_p4(float x) {
           }
         }
       } else {
+        mathri_flag_overflow_f(0x1p127f);
         return mathri_float(0x7f800000);
       }
     } else {

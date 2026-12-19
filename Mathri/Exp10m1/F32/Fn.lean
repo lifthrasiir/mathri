@@ -22,8 +22,9 @@ Both programs share one binary64 kernel, every operation rounding in the caller'
     ux listed in X     → rnd(z), z its binary64 (`Mathri.CellPoly.cpExc`, by a perfect hash)
     otherwise          → rnd(y)
 
-`mathri_exp10m1f_p0` (`x1P0F`) is the same without the exceptions, with `+∞` and `-1` as words at
-the ends, and the last rounding `Mathri.F32.rndBIR` (round to nearest in every mode).
+`mathri_exp10m1f_p0` (`x1P0F`) is the same without the exceptions, with `+∞` (raising overflow)
+and `-1` as words at the ends, and the last rounding `Mathri.F32.rndBIR` (round to nearest in every
+mode).
 -/
 module
 
@@ -201,7 +202,7 @@ def x1P0IR (W : X1Words) : Exp [.f32] .f32 :=
     (.ite (.lt (v# 1) (.f32 wXHI))
       (.ite (.lt (v# 1) (.f32 wXLO)) (.ofBits (.word 0xbf800000#32))
         (F32.rndBIR (x1KerIR W)))
-      (.ofBits (.word 0x7f800000#32)))
+      (.flag .overflow (.f32 0x7f000000) (.ofBits (.word 0x7f800000#32))))
     (.ite (.eq (v# 0) (.word 0x7f800000#32))
       (.ofBits (.word 0x7f800000#32))
       (.ite (.eq (v# 0) (.word 0xff800000#32)) (.ofBits (.word 0xbf800000#32))
