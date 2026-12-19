@@ -17,7 +17,8 @@ operation in the mode `m`:
     sx = t + SH,  r0 = t - (sx - SH),  k = (word(sx) & (2^52 - 1)) - 2^51
     r0 < 0: r0 + 2^-6, k - 1     t < 2^-6: r0 = t, k = 0       (k = ⌊64t⌋, r0 = t - k/64 exactly)
     r  = r0 + ad·IL
-    q  = r·(c1 + r·(c2 + … + r·c6))
+    q  = r·(c1 + r·(c2 + … + r·c6))           without FMA (`HCPWords.fma = false`)
+    q  = r·fma(r, fma(r2, fma(r2, c6, fma(r, c5, c4)), fma(r, c3, c2)), c1),  r2 = r·r   with FMA
     sc = 2^⌊k/64⌋,  tm = M[k mod 64]·sc,  te = tm + sc,  tq = te·q
     sinh: em = (tm + (sc - 1)) + tq,  y = h·(em + em/(em + 1)),  h = ±1/2
     cosh: e = te + tq,  y = 0.5·(e + 1/e)
@@ -51,6 +52,8 @@ structure HCPWords where
   wC5 : Nat
   wC6 : Nat
   M : List (BitVec 64)
+  /-- The polynomial with FMA (Estrin's scheme inside, Horner's last step), else without. -/
+  fma : Bool := false
 
 /-! ## The constants -/
 
@@ -100,11 +103,24 @@ def hcpLim : HKind → Nat
 section
 variable (m : Mode)
 
-/-- The polynomial `q = r·(c1 + r·(c2 + … + r·c6))` in the mode `m`. -/
-def hcpPolyM (W : HCPWords) (r : Binary64) : Binary64 :=
+/-- The polynomial `q = r·(c1 + r·(c2 + … + r·c6))` in the mode `m` without FMA (Horner's
+scheme). -/
+def hcpPolyNM (W : HCPWords) (r : Binary64) : Binary64 :=
   mul64M m r (add64M m (f64w W.wC1) (mul64M m r (add64M m (f64w W.wC2) (mul64M m r
     (add64M m (f64w W.wC3) (mul64M m r (add64M m (f64w W.wC4) (mul64M m r
       (add64M m (f64w W.wC5) (mul64M m r (f64w W.wC6)))))))))))
+
+/-- The same polynomial with FMA: `Q = c2 + r·c3 + r2·(c4 + r·c5 + r2·c6)` by Estrin's scheme,
+then `q = r·(c1 + r·Q)`, `r2 = r·r`. -/
+def hcpPolyFM (W : HCPWords) (r : Binary64) : Binary64 :=
+  let r2 := mul64M m r r
+  let q := fma64M m r2 (fma64M m r2 (f64w W.wC6) (fma64M m r (f64w W.wC5) (f64w W.wC4)))
+    (fma64M m r (f64w W.wC3) (f64w W.wC2))
+  mul64M m r (fma64M m r q (f64w W.wC1))
+
+/-- The polynomial of `W` in the mode `m`. -/
+def hcpPolyM (W : HCPWords) (r : Binary64) : Binary64 :=
+  if W.fma then hcpPolyFM m W r else hcpPolyNM m W r
 
 /-- `2^⌊k/64⌋` from the word `k`. -/
 def hcpScale (k : BitVec 64) : Binary64 :=
@@ -205,9 +221,17 @@ def hcpF (m : Mode) (W : HCPWords) (kind : HKind) (E : List (Nat × Nat)) (x : B
 
 /-- The polynomial on `r` (`v# 0`). -/
 def hcpPolyIR {Γ : List Ty} (W : HCPWords) : Exp (.f64 :: Γ) .f64 :=
-  .mul64 (v# 0) (.add64 (.f64 W.wC1) (.mul64 (v# 0) (.add64 (.f64 W.wC2) (.mul64 (v# 0)
-    (.add64 (.f64 W.wC3) (.mul64 (v# 0) (.add64 (.f64 W.wC4) (.mul64 (v# 0)
-      (.add64 (.f64 W.wC5) (.mul64 (v# 0) (.f64 W.wC6)))))))))))
+  if W.fma then
+    -- r2: [r, …]
+    .let_ (.mul64 (v# 0) (v# 0))
+      (.mul64 (v# 1) (.fma64 (v# 1)
+        (.fma64 (v# 0) (.fma64 (v# 0) (.f64 W.wC6) (.fma64 (v# 1) (.f64 W.wC5) (.f64 W.wC4)))
+          (.fma64 (v# 1) (.f64 W.wC3) (.f64 W.wC2)))
+        (.f64 W.wC1)))
+  else
+    .mul64 (v# 0) (.add64 (.f64 W.wC1) (.mul64 (v# 0) (.add64 (.f64 W.wC2) (.mul64 (v# 0)
+      (.add64 (.f64 W.wC3) (.mul64 (v# 0) (.add64 (.f64 W.wC4) (.mul64 (v# 0)
+        (.add64 (.f64 W.wC5) (.mul64 (v# 0) (.f64 W.wC6)))))))))))
 
 /-- The last steps, in the context `[tq, te, tm, sc, q, r, k, neg, …]`. -/
 def hcpFinIR {Γ : List Ty} (kind : HKind) :
@@ -321,8 +345,10 @@ private theorem hcpKerIR_evalM (m : Mode) (W : HCPWords) (kind : HKind) (ux : Bi
     (x : Binary32) :
     (hcpKerIR W kind).evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) =
       hcpKerM m W kind ux := by
-  cases kind <;>
-  · simp only [hcpKerIR, hcpCoreIR, hcpFinIR, hcpPolyIR, Exp.evalM, Env.get]
+  cases kind <;> cases hW : W.fma <;>
+  · simp only [hcpKerIR, hcpCoreIR, hcpFinIR, hcpPolyIR, hcpKerM, hcpRedM, hcpCoreM, hcpFinM,
+      hcpPolyM, hcpPolyFM, hcpPolyNM, hW, Exp.evalM, Env.get, Bool.false_eq_true, ite_true,
+      ite_false]
     rfl
 
 /-- **The program in the mode `m` is the model**, given the check of the exceptions' hash (none

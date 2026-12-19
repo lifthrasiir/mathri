@@ -13,7 +13,7 @@ the error of `L₀` add less than `2^-85`.
 -/
 module
 
-public import Mathri.Sinh.F32.CR.CellPoly.Horner
+public import Mathri.Sinh.F32.CR.CellPoly.HornerF
 public import Mathri.Real.Exp2
 
 @[expose] public section

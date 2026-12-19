@@ -385,10 +385,10 @@ MATHRI_GRID32(MATHRI_DECL32_2, atan2f)
 /* sinhf: for every finite binary32 x with |sinh(x)| < 2^128, mathri_sinhf_pN(x) is finite and
    within 2^N ulp of sinh(x), and mathri_sinhf_cr(x) is sinh(x) correctly rounded to nearest-even;
    past that it returns +-inf, as do +-inf; +-0 give +-0, NaN gives NaN.
-   mathri_sinhf_cr runs mathri_sinhf_cr (Lean: Mathri.Sinh.F32.CR.CellPoly.Inst.sinhf_spec (axiom: Mathri.TMD.sinhf_tmd, Mathri.TMD.sinhf_cell)),
+   mathri_sinhf_cr runs mathri_sinhf_cr (Lean: Mathri.Sinh.F32.CR.CellPoly.GenSinhFma.cr (axiom: Mathri.TMD.sinhf_cell)),
    mathri_sinhf_p0..p1 run mathri_sinhf_p0 (Lean: Mathri.Sinh.F32.P0.Inst.sinhf_p0),
    mathri_sinhf_p2..p22 run mathri_sinhf_p2 (Lean: Mathri.Sinh.F32.P2.GenSinh.sinhf_p2).
-   Without hardware FMA: mathri_sinhf_cr runs mathri_sinhf_cr (Lean: Mathri.Sinh.F32.CR.CellPoly.Inst.sinhf_spec (axiom: Mathri.TMD.sinhf_tmd, Mathri.TMD.sinhf_cell)),
+   Without hardware FMA: mathri_sinhf_cr runs mathri_sinhf_cr (Lean: Mathri.Sinh.F32.CR.CellPoly.Inst.sinhf_spec (axiom: Mathri.TMD.sinhf_cell)),
    mathri_sinhf_p0..p22 run mathri_sinhf_p0 (Lean: Mathri.Sinh.F32.P0.NoFma.Inst.sinhf_p0).
    The versions _x4/_x8/_x16 run the same programs lane by lane. */
 MATHRI_GRID32(MATHRI_DECL32, sinhf)
@@ -396,7 +396,7 @@ MATHRI_GRID32(MATHRI_DECL32, sinhf)
 /* coshf: for every finite binary32 x with cosh(x) < 2^128, mathri_coshf_pN(x) is finite and
    within 2^N ulp of cosh(x), and mathri_coshf_cr(x) is cosh(x) correctly rounded to nearest-even;
    past that it returns +inf, as do +-inf; NaN gives NaN.
-   mathri_coshf_cr runs mathri_coshf_cr (Lean: Mathri.Sinh.F32.CR.CellPoly.Inst.coshf_spec (axiom: Mathri.TMD.coshf_tmd, Mathri.TMD.coshf_cell)),
+   mathri_coshf_cr runs mathri_coshf_cr (Lean: Mathri.Sinh.F32.CR.CellPoly.InstFma.coshf_spec (axiom: Mathri.TMD.coshf_tmd, Mathri.TMD.coshf_cell)),
    mathri_coshf_p0..p1 run mathri_coshf_p0 (Lean: Mathri.Sinh.F32.P0.Inst.coshf_p0),
    mathri_coshf_p2..p22 run mathri_coshf_p2 (Lean: Mathri.Sinh.F32.P2.GenCosh.coshf_p2).
    Without hardware FMA: mathri_coshf_cr runs mathri_coshf_cr (Lean: Mathri.Sinh.F32.CR.CellPoly.Inst.coshf_spec (axiom: Mathri.TMD.coshf_tmd, Mathri.TMD.coshf_cell)),
@@ -407,12 +407,12 @@ MATHRI_GRID32(MATHRI_DECL32, coshf)
 /* tanhf: for every finite binary32 x, mathri_tanhf_pN(x) is finite and within 2^N ulp of
    tanh(x), and mathri_tanhf_cr(x) is tanh(x) correctly rounded to nearest-even; +-inf give +-1,
    +-0 give +-0, NaN gives NaN.
-   mathri_tanhf_cr runs mathri_tanhf_cr (Lean: Mathri.Sinh.F32.CR.CellPoly.Inst.tanhf_spec (axiom: Mathri.TMD.tanhf_tmd, Mathri.TMD.tanhf_cell)),
+   mathri_tanhf_cr runs mathri_tanhf_cr (Lean: Mathri.Sinh.F32.CR.CellPoly.GenTanhFma.cr (axiom: Mathri.TMD.tanhf_cell)),
    mathri_tanhf_p0..p2 run mathri_tanhf_p0 (Lean: Mathri.Sinh.F32.P0.Inst.tanhf_p0),
    mathri_tanhf_p3..p5 run mathri_tanhf_p3 (Lean: Mathri.Sinh.F32.P3.GenTanh.tanhf_p3),
    mathri_tanhf_p6..p16 run mathri_tanhf_p6 (Lean: Mathri.Sinh.F32.P6.GenTanh.tanhf_p6),
    mathri_tanhf_p17..p22 run mathri_tanhf_p17 (Lean: Mathri.Sinh.F32.P17.GenTanh.tanhf_p17).
-   Without hardware FMA: mathri_tanhf_cr runs mathri_tanhf_cr (Lean: Mathri.Sinh.F32.CR.CellPoly.Inst.tanhf_spec (axiom: Mathri.TMD.tanhf_tmd, Mathri.TMD.tanhf_cell)),
+   Without hardware FMA: mathri_tanhf_cr runs mathri_tanhf_cr (Lean: Mathri.Sinh.F32.CR.CellPoly.Inst.tanhf_spec (axiom: Mathri.TMD.tanhf_cell)),
    mathri_tanhf_p0..p5 run mathri_tanhf_p0 (Lean: Mathri.Sinh.F32.P0.NoFma.Inst.tanhf_p0),
    mathri_tanhf_p6..p16 run mathri_tanhf_p6 (Lean: Mathri.Sinh.F32.P6.NoFma.GenTanh.tanhf_p6),
    mathri_tanhf_p17..p22 run mathri_tanhf_p17 (Lean: Mathri.Sinh.F32.P17.NoFma.GenTanh.tanhf_p17).

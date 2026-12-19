@@ -151,19 +151,19 @@ theorem cover : hcpCover Mathri.TMD.tanhfCellNear ((ev0 ++ ev1 ++ ev2).map Prod.
 set_option maxRecDepth 100000 in
 theorem run0 (m : Mathri.IR.Mode) : hcpEvalRun m W .tanh ev0 = true := by
   cases m <;> float_decide [hcpEvalRun, modeIx, hcpKerM, hcpRedM, hcpCoreM, hcpFinM, hcpPolyM,
-    hcpScale, hcpTab, extM, f64w, hcpIH, hcpIL, wHSH, wH0, wH1, wH2, wH2m6, wHHalf, wHNHalf, W,
+    hcpPolyNM, hcpPolyFM, hcpScale, hcpTab, extM, f64w, hcpIH, hcpIL, wHSH, wH0, wH1, wH2, wH2m6, wHHalf, wHNHalf, W,
     ev0]
 
 set_option maxRecDepth 100000 in
 theorem run1 (m : Mathri.IR.Mode) : hcpEvalRun m W .tanh ev1 = true := by
   cases m <;> float_decide [hcpEvalRun, modeIx, hcpKerM, hcpRedM, hcpCoreM, hcpFinM, hcpPolyM,
-    hcpScale, hcpTab, extM, f64w, hcpIH, hcpIL, wHSH, wH0, wH1, wH2, wH2m6, wHHalf, wHNHalf, W,
+    hcpPolyNM, hcpPolyFM, hcpScale, hcpTab, extM, f64w, hcpIH, hcpIL, wHSH, wH0, wH1, wH2, wH2m6, wHHalf, wHNHalf, W,
     ev1]
 
 set_option maxRecDepth 100000 in
 theorem run2 (m : Mathri.IR.Mode) : hcpEvalRun m W .tanh ev2 = true := by
   cases m <;> float_decide [hcpEvalRun, modeIx, hcpKerM, hcpRedM, hcpCoreM, hcpFinM, hcpPolyM,
-    hcpScale, hcpTab, extM, f64w, hcpIH, hcpIL, wHSH, wH0, wH1, wH2, wH2m6, wHHalf, wHNHalf, W,
+    hcpPolyNM, hcpPolyFM, hcpScale, hcpTab, extM, f64w, hcpIH, hcpIL, wHSH, wH0, wH1, wH2, wH2m6, wHHalf, wHNHalf, W,
     ev2]
 
 theorem ok : HCPOK W .tanh (6243314768165359 / 9007199254740992 : ℚ) (8655072057804137 / 36028797018963968 : ℚ) (7998985059503597 / 144115188075855872 : ℚ) (1386118312105867 / 144115188075855872 : ℚ) (3075062445267179 / 2305843009213693952 : ℚ) (5269360386271365 / 36893488147419103232 : ℚ) E Mathri.TMD.tanhfCellNear (ev0 ++ ev1 ++ ev2) where

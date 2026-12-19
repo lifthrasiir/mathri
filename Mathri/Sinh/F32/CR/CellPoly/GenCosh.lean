@@ -160,25 +160,25 @@ theorem cover : hcpCover Mathri.TMD.coshfCellNear ((ev0 ++ ev1 ++ ev2 ++ ev3).ma
 set_option maxRecDepth 100000 in
 theorem run0 (m : Mathri.IR.Mode) : hcpEvalRun m W .cosh ev0 = true := by
   cases m <;> float_decide [hcpEvalRun, modeIx, hcpKerM, hcpRedM, hcpCoreM, hcpFinM, hcpPolyM,
-    hcpScale, hcpTab, extM, f64w, hcpIH, hcpIL, wHSH, wH0, wH1, wH2, wH2m6, wHHalf, wHNHalf, W,
+    hcpPolyNM, hcpPolyFM, hcpScale, hcpTab, extM, f64w, hcpIH, hcpIL, wHSH, wH0, wH1, wH2, wH2m6, wHHalf, wHNHalf, W,
     ev0]
 
 set_option maxRecDepth 100000 in
 theorem run1 (m : Mathri.IR.Mode) : hcpEvalRun m W .cosh ev1 = true := by
   cases m <;> float_decide [hcpEvalRun, modeIx, hcpKerM, hcpRedM, hcpCoreM, hcpFinM, hcpPolyM,
-    hcpScale, hcpTab, extM, f64w, hcpIH, hcpIL, wHSH, wH0, wH1, wH2, wH2m6, wHHalf, wHNHalf, W,
+    hcpPolyNM, hcpPolyFM, hcpScale, hcpTab, extM, f64w, hcpIH, hcpIL, wHSH, wH0, wH1, wH2, wH2m6, wHHalf, wHNHalf, W,
     ev1]
 
 set_option maxRecDepth 100000 in
 theorem run2 (m : Mathri.IR.Mode) : hcpEvalRun m W .cosh ev2 = true := by
   cases m <;> float_decide [hcpEvalRun, modeIx, hcpKerM, hcpRedM, hcpCoreM, hcpFinM, hcpPolyM,
-    hcpScale, hcpTab, extM, f64w, hcpIH, hcpIL, wHSH, wH0, wH1, wH2, wH2m6, wHHalf, wHNHalf, W,
+    hcpPolyNM, hcpPolyFM, hcpScale, hcpTab, extM, f64w, hcpIH, hcpIL, wHSH, wH0, wH1, wH2, wH2m6, wHHalf, wHNHalf, W,
     ev2]
 
 set_option maxRecDepth 100000 in
 theorem run3 (m : Mathri.IR.Mode) : hcpEvalRun m W .cosh ev3 = true := by
   cases m <;> float_decide [hcpEvalRun, modeIx, hcpKerM, hcpRedM, hcpCoreM, hcpFinM, hcpPolyM,
-    hcpScale, hcpTab, extM, f64w, hcpIH, hcpIL, wHSH, wH0, wH1, wH2, wH2m6, wHHalf, wHNHalf, W,
+    hcpPolyNM, hcpPolyFM, hcpScale, hcpTab, extM, f64w, hcpIH, hcpIL, wHSH, wH0, wH1, wH2, wH2m6, wHHalf, wHNHalf, W,
     ev3]
 
 theorem ok : HCPOK W .cosh (6243314768165359 / 9007199254740992 : ℚ) (2163768014451035 / 9007199254740992 : ℚ) (7998985059491657 / 144115188075855872 : ℚ) (2772236636157063 / 288230376151711744 : ℚ) (6150088787769861 / 4611686018427387904 : ℚ) (5282454346922629 / 36893488147419103232 : ℚ) E Mathri.TMD.coshfCellNear (ev0 ++ ev1 ++ ev2 ++ ev3) where

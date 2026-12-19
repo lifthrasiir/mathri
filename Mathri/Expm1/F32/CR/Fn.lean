@@ -181,8 +181,10 @@ def crFn (W : HCPWords) (name : String) : Fn1 := ⟨name, crIR W⟩
 private theorem crKerIR_evalM (m : Mode) (W : HCPWords) (ux : BitVec 32) (x : Binary32) :
     (crKerIR W).evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) =
       crKerM m W ux := by
-  simp only [crKerIR, crCoreIR, hcpPolyIR, Exp.evalM, Env.get]
-  rfl
+  cases hW : W.fma <;>
+  · simp only [crKerIR, crCoreIR, hcpPolyIR, crKerM, hcpEmOf, hcpPolyM, hcpPolyFM, hcpPolyNM, hW,
+      Bool.false_eq_true, ite_true, ite_false, Exp.evalM, Env.get]
+    rfl
 
 private theorem crSmallIR_evalM (m : Mode) (ux : BitVec 32) (x : Binary32) :
     crSmallIR.evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) =

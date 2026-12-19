@@ -155,6 +155,14 @@ The proof is under [`Mathri/Sinh/F32/CR/CellPoly/`](../Mathri/Sinh/F32/CR/CellPo
 
 The exhaustive test `tests/exhaustive_cellpoly.c` (RN, RD, RU, RZ, all 2<sup>32</sup> words, against `build/reftab`) finds no wrong result for any of the three.
 
+#### With FMA
+
+With FMA the polynomial takes two FMAs per step pair (`hcpPolyFM`, chosen by `HCPWords.fma`), with the rest of the kernel unchanged:
+
+    r2 = r·r,  Q = fma(r2, fma(r2, c6, fma(r, c5, c4)), fma(r, c3, c2)),  q = r·fma(r, Q, c1)
+
+`Q` is within `0.6·2^-52` of its value absolutely, so `fma(r, Q, c1) ≥ 1/2` is within `(9/8)·2^-52` relatively and `q` within `(9/4)·2^-52`, the bound of Horner's scheme without FMA (`hcpPolyFM_err` in [`HornerF.lean`](../Mathri/Sinh/F32/CR/CellPoly/HornerF.lean), `hcpPolyM_err` for either), so the rest of the proof serves both. `tools/gen_sinhf_cr.py --fma` writes `GenSinhFma`, `GenCoshFma` and `GenTanhFma`: the same words, listed inputs and exceptions (the kernel gives the same results on the listed inputs in every mode). The kernel saves 10 to 14 cycles of latency on the M4 (a cheaper dependency chain: a full Estrin form saved 3 more but exceeds the `(9/4)·2^-52` that the proof downstream takes).
+
 On the M4 (latency / throughput in cycles, the C built with `-O2 -ffp-contract=off`, `|x| ≤ 89`, `|x| ≤ 10` for `tanhf`, the minimum of two alternating runs), the same in all four modes:
 
 | | CellPoly | `_cr` RN | `_cr` RD, RU, RZ | libm |
@@ -187,7 +195,7 @@ The SPMD versions of the dual program run the same choice (the mode is the same 
 
 In the directed modes the dual's SPMD versions take 2.3, 1.35 and 1.26 ns per element for `sinhf` (x4, x8, x16) against 8.2, 5.0 and 3.9–6.5 for `_cr`'s, which run `mathri_<f>_in`.
 
-So `mathri_<f>_cr` runs the dual program, and its SPMD versions run the CellPoly program alone, in every mode, with no guard either (`Mathri.Registry.crModes32Spmd`; theorems `Mathri.Sinh.F32.CR.CellPoly.Gen{Sinh,Cosh,Tanh}.spec`, on `Mathri.TMD.<f>_cell` alone). Both programs round correctly in round-to-nearest, so the scalar and SPMD versions return the same results.
+So without FMA `mathri_<f>_cr` runs the dual program, and its SPMD versions run the CellPoly program alone, in every mode, with no guard either (`Mathri.Registry.crModes32NoFma`, `crModes32SpmdNoFma`; theorems `Mathri.Sinh.F32.CR.CellPoly.Gen{Sinh,Cosh,Tanh}.spec`, on `Mathri.TMD.<f>_cell` alone). With FMA the CellPoly kernel [with FMA](#with-fma) is as fast as the table program in round-to-nearest for `sinhf` and faster for `tanhf`, so `mathri_sinhf_cr` and `mathri_tanhf_cr` run it alone, scalar and SPMD, in every mode (`GenSinhFma`, `GenTanhFma`, on the cell axiom alone; `Mathri.Registry.crModes32`). `mathri_coshf_cr` keeps the dual program with the CellPoly kernel with FMA in the other modes (`Mathri.Sinh.F32.CR.CellPoly.InstFma.coshf_fn`), and its SPMD versions run `GenCoshFma` alone. All the programs round correctly in round-to-nearest, so the scalar and SPMD versions return the same results.
 
 ## Interval version
 

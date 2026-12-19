@@ -1,8 +1,8 @@
 /-
-The polynomial of the CellPoly kernel of `sinhf`, `coshf` and `tanhf` (`Mathri.Sinh.hcpPolyM`) in
-any rounding mode: with positive coefficients, `c1 ∈ [1/2, 1]`, the others at most `1/4`, and
+The polynomial of the CellPoly kernel of `sinhf`, `coshf` and `tanhf` without FMA
+(`Mathri.Sinh.hcpPolyNM`) in any rounding mode: with positive coefficients, `c1 ∈ [1/2, 1]`, the others at most `1/4`, and
 `0 < r ≤ 1/63`, the result is within `2.25·2^-52` of the real polynomial, relatively
-(`hcpPolyM_err`). Every step `c + r·s` adds `2^-52` of its value and `2^-56` absolutely, and the
+(`hcpPolyNM_err`). Every step `c + r·s` adds `2^-52` of its value and `2^-56` absolutely, and the
 last product another `2^-52`.
 -/
 module
@@ -84,8 +84,9 @@ private theorem hstep (m : Mode) {c r s : Binary64} (hc : Fin64 c) (hr : Fin64 r
 section
 variable (m : Mode) (W : HCPWords)
 
-/-- **The polynomial in the mode `m`**, within `2.25·2^-52` of the real one, relatively. -/
-theorem hcpPolyM_err {r : Binary64} (hr : Fin64 r) (hr44 : 1 / 2 ^ 44 ≤ val r)
+/-- **The polynomial without FMA in the mode `m`**, within `2.25·2^-52` of the real one,
+relatively. -/
+theorem hcpPolyNM_err {r : Binary64} (hr : Fin64 r) (hr44 : 1 / 2 ^ 44 ≤ val r)
     (hr1 : val r ≤ 1 / 63)
     (f1 : Fin64 (f64w W.wC1)) (f2 : Fin64 (f64w W.wC2)) (f3 : Fin64 (f64w W.wC3))
     (f4 : Fin64 (f64w W.wC4)) (f5 : Fin64 (f64w W.wC5)) (f6 : Fin64 (f64w W.wC6))
@@ -95,8 +96,8 @@ theorem hcpPolyM_err {r : Binary64} (hr : Fin64 r) (hr44 : 1 / 2 ^ 44 ≤ val r)
     (h4 : 0 ≤ val (f64w W.wC4)) (h4' : val (f64w W.wC4) ≤ 1 / 4)
     (h5 : 0 ≤ val (f64w W.wC5)) (h5' : val (f64w W.wC5) ≤ 1 / 4)
     (h6 : 0 < val (f64w W.wC6)) (h6' : val (f64w W.wC6) ≤ 1 / 4) :
-    Fin64 (hcpPolyM m W r) ∧
-      |val (hcpPolyM m W r) - hcpPolyR (val (f64w W.wC1)) (val (f64w W.wC2)) (val (f64w W.wC3))
+    Fin64 (hcpPolyNM m W r) ∧
+      |val (hcpPolyNM m W r) - hcpPolyR (val (f64w W.wC1)) (val (f64w W.wC2)) (val (f64w W.wC3))
           (val (f64w W.wC4)) (val (f64w W.wC5)) (val (f64w W.wC6)) (val r)| ≤
         9 / 4 / 2 ^ 52 * hcpPolyR (val (f64w W.wC1)) (val (f64w W.wC2)) (val (f64w W.wC3))
           (val (f64w W.wC4)) (val (f64w W.wC5)) (val (f64w W.wC6)) (val r) := by
@@ -178,7 +179,7 @@ theorem hcpPolyM_err {r : Binary64} (hr : Fin64 r) (hr44 : 1 / 2 ^ 44 ≤ val r)
   have hs1 : |val s1| ≤ 3 := by
     have := abs_le.1 e1'; rw [abs_le]; constructor <;> nlinarith only [this.1, this.2, hS1, hS1']
   have hr2 : |val r| ≤ 1 / 63 := by rw [abs_of_nonneg hR0]; exact hr1
-  have hq : hcpPolyM m W r = mul64M m r s1 := rfl
+  have hq : hcpPolyNM m W r = mul64M m r s1 := rfl
   obtain ⟨fq, eq, -⟩ := rm_mul m hr g1 hr2 hs1 (by norm_num)
   rw [two_eta, two_u] at eq
   rw [hq]
