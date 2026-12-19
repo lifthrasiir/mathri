@@ -394,6 +394,13 @@ static float reftab_approx_asinf(float a) {
   if (a == 1) return (float)RT_PIO2;
   return (float)rt_atan(a / sqrt((1 - (double)a) * (1 + (double)a)));
 }
+static float reftab_approx_atanpif(float a) { return (float)(rt_atan(a) / RT_PI); }
+static float reftab_approx_asinpif(float a) {
+  return (float)(rt_atan(a / sqrt((1 - (double)a) * (1 + (double)a))) / RT_PI);
+}
+static float reftab_approx_acospif(float x) {
+  return (float)(2 * rt_atan(sqrt((1 - (double)x) / (1 + (double)x))) / RT_PI);
+}
 static float reftab_approx_acosf(float x) {
   if (x == -1) return (float)RT_PI;
   return (float)(2 * rt_atan(sqrt((1 - (double)x) / (1 + (double)x))));
@@ -490,6 +497,9 @@ static const reftab_spec reftab_specs[] = {
     {"log1pf", REFTAB_NONE, 2, RT_P1, reftab_approx_log1pf, -1, 1},
     {"log2p1f", REFTAB_NONE, 2, RT_P1, reftab_approx_log2p1f, -1, 1},
     {"log10p1f", REFTAB_NONE, 2, RT_P1, reftab_approx_log10p1f, -1, 1},
+    {"atanpif", REFTAB_ODD, 1, RT_FULL, reftab_approx_atanpif, -1, 0},
+    {"asinpif", REFTAB_ODD, 1, {0}, {0x3f800001u}, reftab_approx_asinpif, -1, 0},
+    {"acospif", REFTAB_NONE, 2, {0, 0x80000000u}, {0x3f800001u, 0x3f800001u}, reftab_approx_acospif, -1, 0},
 };
 #undef RT_FULL
 #undef RT_ALL

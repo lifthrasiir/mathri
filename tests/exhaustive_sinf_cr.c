@@ -16,7 +16,9 @@
  * ±inf; with -DMATHRI_TEST_EXP10, as for exp; with -DMATHRI_TEST_EXPM1 (EXP2M1, EXP10M1), for expm1
  * (exp2m1, exp10m1), where +inf gives +inf, -inf gives -1 and ±0 come back; with -DMATHRI_TEST_LOG10, as
  * for log; with -DMATHRI_TEST_LOG1P (LOG2P1, LOG10P1), for log1p (log2p1, log10p1), where every input
- * below -1 (-inf included) gives NaN, -1 gives -inf, +inf gives +inf and ±0 come back.  With
+ * below -1 (-inf included) gives NaN, -1 gives -inf, +inf gives +inf and ±0 come back; with
+ * -DMATHRI_TEST_ATANPI, for atanpi, where ±inf give ±1/2; with -DMATHRI_TEST_ASINPI and
+ * -DMATHRI_TEST_ACOSPI, as for asin and acos.  With
  * -DLANES=L, the same of the SPMD FN_xL (tests/lanes32.h).
  *
  * The correctly rounded values are those of the function's table (tests/reftab.h,
@@ -60,6 +62,17 @@ static reftab tab;
 #elif defined MATHRI_TEST_ATAN
 #define ZERO_KEPT 1
 #define ATAN_SPECIALS 1
+#elif defined MATHRI_TEST_ATANPI
+#define ZERO_KEPT 1
+#define HYP_SPECIALS 1
+#define HYP_POS 0x3f000000u
+#define HYP_NEG 0xbf000000u
+#elif defined MATHRI_TEST_ASINPI
+#define ZERO_KEPT 1
+#define ARC_SPECIALS 1
+#elif defined MATHRI_TEST_ACOSPI
+#define ZERO_KEPT 0
+#define ARC_SPECIALS 1
 #elif defined MATHRI_TEST_ASIN
 #define ZERO_KEPT 1
 #define ARC_SPECIALS 1

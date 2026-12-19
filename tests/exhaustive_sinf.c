@@ -19,7 +19,8 @@
  * +inf and every x from the overflow threshold of exp (exp2, exp10) up give +inf, -inf gives -1 and
  * ±0 come back; with -DMATHRI_TEST_LOG10, as for log; with -DMATHRI_TEST_LOG1P (LOG2P1, LOG10P1),
  * of a log1p (log2p1, log10p1), where every input below -1 (-inf included) gives NaN, -1 gives -inf,
- * +inf gives +inf and ±0 come back.  Reports the
+ * +inf gives +inf and ±0 come back; with -DMATHRI_TEST_ATANPI, of an atanpi, where ±inf give ±1/2;
+ * with -DMATHRI_TEST_ASINPI and -DMATHRI_TEST_ACOSPI, as for asin and acos.  Reports the
  * largest error in ulp of the true value (Flocq's ulp: the grid spacing at sin(x), 2^-149 below the
  * normal range) and fails if it exceeds 2^p.
  *
@@ -69,6 +70,17 @@ static int P;
 #elif defined MATHRI_TEST_ATAN
 #define ZERO_KEPT 1
 #define ATAN_SPECIALS 1
+#elif defined MATHRI_TEST_ATANPI
+#define ZERO_KEPT 1
+#define HYP_SPECIALS 1
+#define HYP_POS 0x3f000000u
+#define HYP_NEG 0xbf000000u
+#elif defined MATHRI_TEST_ASINPI
+#define ZERO_KEPT 1
+#define ARC_SPECIALS 1
+#elif defined MATHRI_TEST_ACOSPI
+#define ZERO_KEPT 0
+#define ARC_SPECIALS 1
 #elif defined MATHRI_TEST_ASIN
 #define ZERO_KEPT 1
 #define ARC_SPECIALS 1

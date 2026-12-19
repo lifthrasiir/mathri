@@ -25,6 +25,7 @@ static const struct { const char *func; mpfr_fn ref; } refs[] = {
     {"sinpif", mpfr_sinpi}, {"cospif", mpfr_cospi}, {"tanpif", mpfr_tanpi},
     {"exp10f", mpfr_exp10}, {"expm1f", mpfr_expm1}, {"exp2m1f", mpfr_exp2m1}, {"exp10m1f", mpfr_exp10m1},
     {"log10f", mpfr_log10}, {"log1pf", mpfr_log1p}, {"log2p1f", mpfr_log2p1}, {"log10p1f", mpfr_log10p1},
+    {"atanpif", mpfr_atanpi}, {"asinpif", mpfr_asinpi}, {"acospif", mpfr_acospi},
 };
 
 #define MAXEXC (1u << 20)
