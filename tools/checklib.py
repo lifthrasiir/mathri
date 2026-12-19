@@ -507,14 +507,15 @@ RANDOM2 = [('mathri_hypotf_in', 'random_hypotf_in.c'), ('mathri_hypotf_', 'rando
            ('mathri_powf_', 'random_powf.c'), ('mathri_powrf_', 'random_powf.c'),
            ('mathri_pownf_', 'random_pownf.c'), ('mathri_pown_', 'random_pown64.c'),
            ('mathri_pow_', 'random_pow64.c'),
-           ('mathri_powr_', 'random_pow64.c')]
+           ('mathri_powr_', 'random_pow64.c'),
+           ('mathri_rootnf_', 'random_rootn.c'), ('mathri_rootn_', 'random_rootn64.c')]
 LAYERS = [('mathri', None), ('mathri_ref', '-DMATHRI_VEC_REFERENCE'),
           ('mathri_nb', '-DMATHRI_VEC_NO_BUILTINS'), ('mathri_fb', '-DMATHRI_VEC_FALLBACK')]
 
 
 # The poles of the functions (tests/flags32.c, tests/flags_sample.c: POLE), and those whose zero
 # result from a nonzero first argument is an underflow (ZERO_UF).
-POLES = {'log': 1, 'log2': 1, 'log10': 1, 'atanh': 2, 'tanpi': 3, 'pow': 4, 'pown': 4, 'powr': 4,
+POLES = {'log': 1, 'log2': 1, 'log10': 1, 'atanh': 2, 'tanpi': 3, 'pow': 4, 'pown': 4, 'powr': 4, 'rootn': 4,
          'log1p': 5, 'log2p1': 5, 'log10p1': 5}
 ZERO_UF = ('exp', 'exp2', 'exp10', 'log10p1', 'atan2', 'pow', 'pown', 'powr')
 
@@ -543,7 +544,7 @@ def flag_defs(name):
     f = family(name)
     return ([f'-DPOLE={POLES.get(f, 0)}'] + ['-DZERO_UF'] * (f in ZERO_UF) +
             ['-DHYPOT'] * (f == 'hypot') + ['-DEXP2'] * (f == 'exp2') +
-            ['-DPOW'] * (f in ('pow', 'pown', 'powr')))
+            ['-DPOW'] * (f in ('pow', 'pown', 'powr')) + ['-DROOTN'] * (f == 'rootn'))
 
 
 def rows2(c, bits):

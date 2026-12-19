@@ -16,7 +16,8 @@
  *
  * POLE: 0 none, 1 at +-0 (log), 2 at +-1 (atanh), 3 at the odd multiples of 1/2 (tanpi), 4 at
  * (+-0, y) for finite y < 0 (pow, powr; two arguments), 5 at -1 (log1p). A tiny nonzero result of pow and powr
- * (-DPOW) is exact where x^y computed in binary64 (binary32) or binary80 (binary64) is.
+ * (-DPOW) is exact where x^y computed in binary64 (binary32) or binary80 (binary64) is; one of rootn
+ * (-DROOTN) where n = 1, or n = -1 and x·y = 1.
  *
  * With -DINTARG (and -DARGS2) the second argument is a long long (pown): the sampled values are
  * rounded to integers below 2^62 in magnitude, infinities and NaN dropped.
@@ -27,7 +28,7 @@
  * spurious where it is the largest finite value.
  *
  * Usage: flags_sample N   Build: -DFN=name [-DF64] [-DARGS2 [-DINTARG]] [-DPOLE=k] [-DZERO_UF]
- * [-DHYPOT] [-DEXP2] [-DPOW] [-DMATHRI_TEST_DIR]
+ * [-DHYPOT] [-DEXP2] [-DPOW] [-DROOTN] [-DMATHRI_TEST_DIR]
  * (tools/check_c64.py, tools/checklib.py).
  */
 #include <fenv.h>
@@ -136,6 +137,9 @@ static int tiny_inexact(const T *a, T y) {
 #elif defined POW && NARG == 2
   long double r = powl((long double)a[0], (long double)a[1]);
   return r != (long double)y;
+#elif defined ROOTN && NARG == 2
+  /* rootn: a result below the least normal needs |n| = 1; x itself for n = 1, 1/x for n = -1 */
+  return a[1] == 1 ? 0 : a[1] == -1 ? (long double)a[0] * (long double)y != 1.0L : 1;
 #else
   (void)a;
   (void)y;
