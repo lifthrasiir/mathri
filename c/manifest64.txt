@@ -94,6 +94,7 @@ mathri_expm1_p17 17 fma
 mathri_expm1_p9 9 any
 mathri_expm1_p0 0 any
 mathri_expm1_cr cr any
+mathri_exp10m1_p8 8 any
 mathri_exp10m1_p0 0 any
 mathri_exp10m1_cr cr any
 mathri_log10_p27 27 any

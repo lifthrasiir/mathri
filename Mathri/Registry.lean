@@ -321,6 +321,7 @@ public import Mathri.Expm1.F64.IN.Gen
 public import Mathri.Exp10m1.Promise
 public import Mathri.Exp10m1.F32.CR.Gen
 public import Mathri.Exp10m1.F64.P0.Gen
+public import Mathri.Exp10m1.F64.P8.Gen
 public import Mathri.Exp10m1.F64.CR.Gen
 public import Mathri.Exp10m1.F64.IN.Gen
 public import Mathri.Log10.Promise
@@ -925,9 +926,11 @@ def expm1 : Fam where
 
 def exp10m1 : Fam where
   F := Exp10m1.exp10m1
-  ladder := [prog Exp10m1.ofExp10m1 Exp10m1.F64.P0.Gen.certified,
+  ladder := [prog Exp10m1.ofExp10m1 Exp10m1.F64.P8.Gen.certified,
+    prog Exp10m1.ofExp10m1 Exp10m1.F64.P0.Gen.certified,
     prog Exp10m1.ofExp10m1CR Exp10m1.F64.CR.Gen.cr]
-  ladderNoFma := [prog Exp10m1.ofExp10m1 Exp10m1.F64.P0.Gen.noFma,
+  ladderNoFma := [prog Exp10m1.ofExp10m1 Exp10m1.F64.P8.Gen.noFma,
+    prog Exp10m1.ofExp10m1 Exp10m1.F64.P0.Gen.noFma,
     prog Exp10m1.ofExp10m1CR Exp10m1.F64.CR.Gen.crNoFma]
 
 def log10 : Fam where

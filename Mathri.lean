@@ -1017,6 +1017,8 @@ public import Mathri.Exp10m1.F64.IN.Spec
 public import Mathri.Exp10m1.F64.IN.Step
 public import Mathri.Exp10m1.F64.IN.TMD
 public import Mathri.Exp10m1.F64.P0.Gen
+public import Mathri.Exp10m1.F64.P8.Gen
+public import Mathri.Exp10m1.F64.PnFn
 public import Mathri.Exp10m1.F64.Spec
 public import Mathri.Exp10m1.F64.Tiny
 public import Mathri.Exp10m1.F64.TinyErr
