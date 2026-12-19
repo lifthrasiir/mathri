@@ -1388,6 +1388,9 @@ public import Mathri.Log2p1.F32.CR.Spec
 public import Mathri.Log2p1.F32.CR.TMD
 public import Mathri.Log2p1.F32.Corr
 public import Mathri.Log2p1.F32.Fn
+public import Mathri.Log2p1.F32.IN.Fn
+public import Mathri.Log2p1.F32.IN.Gen
+public import Mathri.Log2p1.F32.IN.Spec
 public import Mathri.Log2p1.F32.Main
 public import Mathri.Log2p1.F32.Ops
 public import Mathri.Log2p1.F32.P0.Gen

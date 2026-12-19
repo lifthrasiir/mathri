@@ -62,6 +62,29 @@ structure CertifiedLog2p1fCR where
   theorem_ : String
   sound : Log2p1Spec32CR fn.run
 
+/-- The special inputs of the binary32 interval version: both ends are the result. -/
+def Log2p1SpecEnds32In (f : Binary32 → Binary32 × Binary32) : Prop :=
+  (∀ x : Binary32, Fin32 x → val x = 0 → f x = (x, x)) ∧
+  (∀ x : Binary32, Fin32 x → val x = -1 → f x = (ninf32, ninf32)) ∧
+  (∀ x : Binary32, Fin32 x → val x < -1 →
+    ExecFloat.Binary.isNaN (f x).1 = true ∧ ExecFloat.Binary.isNaN (f x).2 = true) ∧
+  (∀ x : Binary32, ExecFloat.Binary.isNaN x = true →
+    ExecFloat.Binary.isNaN (f x).1 = true ∧ ExecFloat.Binary.isNaN (f x).2 = true) ∧
+  f inf32 = (inf32, inf32) ∧
+  ExecFloat.Binary.isNaN (f ninf32).1 = true ∧ ExecFloat.Binary.isNaN (f ninf32).2 = true
+
+/-- The binary32 interval version: on every finite nonzero `x > -1` a strict enclosure of
+`log2(1 + x)` (`Mathri.F32.EnclX`), and the special inputs. -/
+def Log2p1Spec32In (f : Binary32 → Binary32 × Binary32) : Prop :=
+  (∀ x : Binary32, Fin32 x → -1 < val x → val x ≠ 0 → EnclX (f x).1 (f x).2 (log2p1R (val x))) ∧
+  Log2p1SpecEnds32In f
+
+/-- A binary32 MathriIR interval function together with its `Log2p1Spec32In`. -/
+structure CertifiedLog2p1fIn where
+  fn : Mathri.IR.Fn1I
+  theorem_ : String
+  sound : Log2p1Spec32In fn.run
+
 /-- The promise of a correctly rounded program in the rounding mode `m`: on every finite nonzero
 `x > -1` the rounding of `log2(1 + x)` in `m` (`Mathri.F32.IsRound`), and the special inputs. -/
 def Log2p1Spec32RM (m : Mathri.F32.Mode) (f : Binary32 → Binary32) : Prop :=

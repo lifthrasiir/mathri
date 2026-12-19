@@ -90,6 +90,21 @@ def ofLog2p1 (c : CertifiedLog2p1) : Impl log2p1 := ⟨c.fn, .p c.p, c.theorem_,
 def ofLog2p1CR (c : CertifiedLog2p1CR) : Impl log2p1 :=
   ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.log2p1_tmd", c.sound, none⟩
 
+/-- The interval version of `log2p1f`. -/
+def log2p1fIn : InFamily IR.Fn1I where
+  name := "log2p1f"
+  progs := .f32
+  promise f := Log2p1Spec32In f.run
+  doc := "for every finite binary32 x > -1, x != 0, mathri_log2p1f_in(x) is [lo, hi] with
+   lo <= log2(1 + x) <= hi and no finite binary32 strictly between lo and hi (lo == hi exactly
+   when log2(1 + x) is a binary32: at x = 2^k - 1, which gives [k, k]); +-0 give [x, x], -1 gives
+   [-inf, -inf], +inf gives [+inf, +inf], x < -1, -inf and NaN give [NaN, NaN]."
+
+/-- The interval `log2p1f` with FMA and its FMA-free variant, on the kernels of `log2p1f_cr`, under
+the axiom of `log2p1f_cr`. -/
+def ofLog2p1fInCell (c n : CertifiedLog2p1fIn) : InImpl log2p1fIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.log2p1f_cell", c.sound, some ⟨n.fn, n.theorem_, n.sound⟩⟩
+
 /-- The interval version of `log2p1`. -/
 def log2p1In : InFamily IR.Fn1DI where
   name := "log2p1"

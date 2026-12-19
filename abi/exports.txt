@@ -10194,6 +10194,10 @@ mathri_logp1f_in any
 mathri_logp1f_in_x4 any
 mathri_logp1f_in_x8 any
 mathri_logp1f_in_x16 any
+mathri_log2p1f_in any
+mathri_log2p1f_in_x4 any
+mathri_log2p1f_in_x8 any
+mathri_log2p1f_in_x16 any
 mathri_sinf_in any
 mathri_sinf_in_x4 any
 mathri_sinf_in_x8 any

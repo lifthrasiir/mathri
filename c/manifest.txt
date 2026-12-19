@@ -144,6 +144,7 @@ mathri_logf_in full in any
 mathri_log10f_in full in any
 mathri_log10p1f_in full in any
 mathri_log1pf_in full in any
+mathri_log2p1f_in full in any
 mathri_sinf_in full in any
 mathri_cosf_in full in any
 mathri_tanf_in full in any

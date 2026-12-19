@@ -370,6 +370,7 @@ public import Mathri.Log2p1.F32.P6.Gen
 public import Mathri.Log2p1.F32.P16.Gen
 public import Mathri.Log2p1.F32.CR.Gen
 public import Mathri.Log2p1.F32.CR.GenFma
+public import Mathri.Log2p1.F32.IN.Gen
 public import Mathri.Log2p1.F64.P0.Gen
 public import Mathri.Log2p1.F64.P28.Gen
 public import Mathri.Log2p1.F64.P5.Gen
@@ -1266,6 +1267,7 @@ def inFams : List InFam :=
    ⟨Log10.log10fIn, Log10.ofLog10fInCell Log10.F32.IN.Gen.certified Log10.F32.IN.Gen.inNoFma⟩,
    ⟨Log10p1.log10p1fIn, Log10p1.ofLog10p1fInCell Log10p1.F32.IN.Gen.certified⟩,
    ⟨Log1p.log1pfIn, Log1p.ofLog1pfInCell Log1p.F32.IN.Gen.certified⟩,
+   ⟨Log2p1.log2p1fIn, Log2p1.ofLog2p1fInCell Log2p1.F32.IN.Gen.certified Log2p1.F32.IN.Gen.inNoFma⟩,
    ⟨Sin.sinfIn, Sin.ofSinfInCell Sin.F32.IN.Inst.sinf_in⟩,
    ⟨Cos.cosfIn, Cos.ofCosfInCell Cos.F32.IN.Inst.cosf_in⟩,
    ⟨Tan.tanfIn, Tan.ofTanfInCell Tan.F32.IN.Inst.tanf_in⟩,
@@ -1751,6 +1753,7 @@ def anyModesIn : List AnyModeIn :=
    Log10.F32.IN.Gen.any, Log10.F32.IN.Gen.anyNoFma,
    Log10p1.F32.IN.Gen.any,
    Log1p.F32.IN.Gen.any,
+   Log2p1.F32.IN.Gen.any, Log2p1.F32.IN.Gen.anyNoFma,
    Atan.F32.IN.Gen.any, Asinh.F32.IN.Inst.asinhAny, Asinh.F32.IN.Inst.acoshAny,
    Asinh.F32.IN.Inst.atanhAny, Sinh.F32.IN.Inst.tanhAny, Sin.F32.IN.Inst.any, Cos.F32.IN.Inst.any,
    Sinh.F32.IN.Inst.sinhAny, Sinh.F32.IN.Inst.coshAny, Hypot.F32.IN.AnyGen.any,
