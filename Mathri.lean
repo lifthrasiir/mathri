@@ -769,9 +769,11 @@ public import Mathri.Exp2.F32.Inst
 public import Mathri.Exp2.F32.Kernel
 public import Mathri.Exp2.F32.NoFma.PnPoly
 public import Mathri.Exp2.F32.P0.Core
+public import Mathri.Exp2.F32.P0.DirSpec
 public import Mathri.Exp2.F32.P0.Err
 public import Mathri.Exp2.F32.P0.Fn
 public import Mathri.Exp2.F32.P0.Gen
+public import Mathri.Exp2.F32.P0.GenDir
 public import Mathri.Exp2.F32.P0.NoFma
 public import Mathri.Exp2.F32.P0.NoFma.Core
 public import Mathri.Exp2.F32.P0.NoFma.Data

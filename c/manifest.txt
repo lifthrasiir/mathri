@@ -35,6 +35,7 @@ mathri_exp2f_p6 full 6 any
 mathri_exp2f_p1 full 1 fma
 mathri_exp2f_p0 full 0 any
 mathri_exp2f_cr full cr any
+mathri_exp2f_p0_dir full 0 any
 mathri_expf_p16 full 16 any
 mathri_expf_p6 full 6 any
 mathri_expf_p1 full 1 fma

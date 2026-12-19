@@ -105,6 +105,7 @@ public import Mathri.Exp2.F32.CR.Gen
 public import Mathri.Exp2.F32.CR.GenFma
 public import Mathri.Exp2.F32.CR.NoFma
 public import Mathri.Exp2.F32.P0.Gen
+public import Mathri.Exp2.F32.P0.GenDir
 public import Mathri.Exp2.F32.P6.Gen
 public import Mathri.Exp2.F32.P16.Gen
 public import Mathri.Exp2.F32.P0.NoFma
@@ -567,6 +568,8 @@ def tanpif : Fam where
     pi32 .tan Pi.F32.P0.Inst.tanpif_p0NoFma,
     pi32 .tan Pi.F32.CR.CellPoly.Inst.tanpif_cr]
 
+/-- The work versions `Mathri.Exp2.F32.P0.GenDir` (`cr` inside the family's ends) are what `p1`, `p6`,
+`p16` and the FMA-free `p6`, `p16` run outside round-to-nearest (`altModes32`, `altModes32NoFma`). -/
 def exp2f : Fam where
   F := Exp2.exp2f
   ladder := [prog Exp2.ofExp2f Exp2.F32.P16.Gen.p16, prog Exp2.ofExp2f Exp2.F32.P6.Gen.p6,
@@ -576,6 +579,8 @@ def exp2f : Fam where
     rungAt (.p 6) (prog Exp2.ofExp2f Exp2.F32.P0.NoFma.certified)
       (prog Exp2.ofExp2f Exp2.F32.P6.NoFma.certified),
     prog Exp2.ofExp2f Exp2.F32.P0.NoFma.certified, prog Exp2.ofExp2fCR Exp2.F32.CR.NoFma.cr]
+  work := [prog Exp2.ofExp2f Exp2.F32.P0.GenDir.certified]
+  workNoFma := [prog Exp2.ofExp2f Exp2.F32.P0.GenDir.noFma]
 
 /-- The work versions `Mathri.Exp.F32.P0.GenDir` (`cr` inside the family's ends) are what `p1`, `p6`,
 `p16` and the FMA-free `p6`, `p16` run outside round-to-nearest (`altModes32`, `altModes32NoFma`). -/
@@ -1746,6 +1751,8 @@ rounding-mode guard. -/
 def anyModes32 : List AnyMode32 :=
   [Exp2.anyExp2f Exp2.F32.P0.Gen.certified Exp2.F32.P0.Gen.any "Mathri.Exp2.F32.P0.Gen.any",
    Exp.anyExpf Exp.F32.P0.Gen.certified Exp.F32.P0.Gen.any "Mathri.Exp.F32.P0.Gen.any",
+   Exp2.anyExp2f Exp2.F32.P0.GenDir.certified Exp2.F32.P0.GenDir.any
+     "Mathri.Exp2.F32.P0.GenDir.any" (some "Mathri.TMD.exp2f_cell"),
    Exp.anyExpf Exp.F32.P0.GenDir.certified Exp.F32.P0.GenDir.any
      "Mathri.Exp.F32.P0.GenDir.any" (some "Mathri.TMD.expf_cell"),
    Exp10.anyExp10f Exp10.F32.P0.GenDir.certified Exp10.F32.P0.GenDir.any
@@ -1803,6 +1810,8 @@ def anyModes32NoFma : List AnyMode32 :=
   [Exp2.anyExp2f Exp2.F32.P0.NoFma.certified Exp2.F32.P0.NoFma.any
      "Mathri.Exp2.F32.P0.NoFma.any",
    Exp.anyExpf Exp.F32.P0.NoFma.certified Exp.F32.P0.NoFma.any "Mathri.Exp.F32.P0.NoFma.any",
+   Exp2.anyExp2f Exp2.F32.P0.GenDir.noFma Exp2.F32.P0.GenDir.noFma_any
+     "Mathri.Exp2.F32.P0.GenDir.noFma_any" (some "Mathri.TMD.exp2f_cell"),
    Exp.anyExpf Exp.F32.P0.GenDir.noFma Exp.F32.P0.GenDir.noFma_any
      "Mathri.Exp.F32.P0.GenDir.noFma_any" (some "Mathri.TMD.expf_cell"),
    Exp10.anyExp10f Exp10.F32.P0.GenDir.noFma Exp10.F32.P0.GenDir.noFma_any
@@ -1849,23 +1858,23 @@ def anyModes32Of2NoFma : List AnyMode32Of2 :=
   [Atan2.anyAtan2f Atan2.F32.P0.Gen.noFma Atan2.F32.P0.Gen.noFma_any
      "Mathri.Atan2.F32.P0.Gen.noFma_any"]
 
-/-- `mathri_exp2f_p1` keeps its promise in every rounding mode: `mathri_exp2f_p0` outside
-round-to-nearest. -/
+/-- `mathri_exp2f_p1` keeps its promise in every rounding mode: `mathri_exp2f_p0_dir` outside
+round-to-nearest, on the axiom `Mathri.TMD.exp2f_cell`. -/
 theorem exp2f_p1_any (m : IR.Mode) :
-    Exp2.Exp2Spec32 (Exp2.F32.Inst.p1.fn.runAlt Exp2.F32.P0.Gen.certified.fn m) 1 :=
-  Exp2.exp2f_alt _ _ Exp2.F32.P0.Gen.any (by decide) m
+    Exp2.Exp2Spec32 (Exp2.F32.Inst.p1.fn.runAlt Exp2.F32.P0.GenDir.certified.fn m) 1 :=
+  Exp2.exp2f_alt _ _ Exp2.F32.P0.GenDir.any (by decide) m
 
-/-- `mathri_exp2f_p6` keeps its promise in every rounding mode: `mathri_exp2f_p0` outside
-round-to-nearest. -/
+/-- `mathri_exp2f_p6` keeps its promise in every rounding mode: `mathri_exp2f_p0_dir` outside
+round-to-nearest, on the axiom `Mathri.TMD.exp2f_cell`. -/
 theorem exp2f_p6_any (m : IR.Mode) :
-    Exp2.Exp2Spec32 (Exp2.F32.P6.Gen.p6.fn.runAlt Exp2.F32.P0.Gen.certified.fn m) 6 :=
-  Exp2.exp2f_alt _ _ Exp2.F32.P0.Gen.any (by decide) m
+    Exp2.Exp2Spec32 (Exp2.F32.P6.Gen.p6.fn.runAlt Exp2.F32.P0.GenDir.certified.fn m) 6 :=
+  Exp2.exp2f_alt _ _ Exp2.F32.P0.GenDir.any (by decide) m
 
-/-- `mathri_exp2f_p16` keeps its promise in every rounding mode: `mathri_exp2f_p0` outside
-round-to-nearest. -/
+/-- `mathri_exp2f_p16` keeps its promise in every rounding mode: `mathri_exp2f_p0_dir` outside
+round-to-nearest, on the axiom `Mathri.TMD.exp2f_cell`. -/
 theorem exp2f_p16_any (m : IR.Mode) :
-    Exp2.Exp2Spec32 (Exp2.F32.P16.Gen.p16.fn.runAlt Exp2.F32.P0.Gen.certified.fn m) 16 :=
-  Exp2.exp2f_alt _ _ Exp2.F32.P0.Gen.any (by decide) m
+    Exp2.Exp2Spec32 (Exp2.F32.P16.Gen.p16.fn.runAlt Exp2.F32.P0.GenDir.certified.fn m) 16 :=
+  Exp2.exp2f_alt _ _ Exp2.F32.P0.GenDir.any (by decide) m
 
 /-- `mathri_expf_p1` keeps its promise in every rounding mode: `mathri_expf_p0_dir` outside
 round-to-nearest, on the axiom `Mathri.TMD.expf_cell`. -/
@@ -2000,16 +2009,16 @@ theorem exp10f_p16nf_any (m : IR.Mode) :
   Exp10.exp10f_alt _ _ Exp10.F32.P0.GenDir.noFma_any (by decide) m
 
 /-- The FMA-free `mathri_exp2f_p6` keeps its promise in every rounding mode: the FMA-free
-`mathri_exp2f_p0` outside round-to-nearest. -/
+`mathri_exp2f_p0_dir` outside round-to-nearest, on the axiom `Mathri.TMD.exp2f_cell`. -/
 theorem exp2f_p6nf_any (m : IR.Mode) :
-    Exp2.Exp2Spec32 (Exp2.F32.P6.NoFma.certified.fn.runAlt Exp2.F32.P0.NoFma.certified.fn m) 6 :=
-  Exp2.exp2f_alt _ _ Exp2.F32.P0.NoFma.any (by decide) m
+    Exp2.Exp2Spec32 (Exp2.F32.P6.NoFma.certified.fn.runAlt Exp2.F32.P0.GenDir.noFma.fn m) 6 :=
+  Exp2.exp2f_alt _ _ Exp2.F32.P0.GenDir.noFma_any (by decide) m
 
 /-- The FMA-free `mathri_exp2f_p16` keeps its promise in every rounding mode: the FMA-free
-`mathri_exp2f_p0` outside round-to-nearest. -/
+`mathri_exp2f_p0_dir` outside round-to-nearest, on the axiom `Mathri.TMD.exp2f_cell`. -/
 theorem exp2f_p16nf_any (m : IR.Mode) :
-    Exp2.Exp2Spec32 (Exp2.F32.P16.NoFma.certified.fn.runAlt Exp2.F32.P0.NoFma.certified.fn m) 16 :=
-  Exp2.exp2f_alt _ _ Exp2.F32.P0.NoFma.any (by decide) m
+    Exp2.Exp2Spec32 (Exp2.F32.P16.NoFma.certified.fn.runAlt Exp2.F32.P0.GenDir.noFma.fn m) 16 :=
+  Exp2.exp2f_alt _ _ Exp2.F32.P0.GenDir.noFma_any (by decide) m
 
 /-- The FMA-free `mathri_expf_p6` keeps its promise in every rounding mode: the FMA-free
 `mathri_expf_p0_dir` outside round-to-nearest, on the axiom `Mathri.TMD.expf_cell`. -/
@@ -2347,12 +2356,15 @@ theorem tanhf_p0_rn_any (m : IR.Mode) :
 /-- The binary32 programs that run, outside round-to-nearest, a program of `anyModes32`
 (`Mathri.AltMode32`): printed with `MATHRI_RM_ALT` in place of the guard. -/
 def altModes32 : List AltMode32 :=
-  [Exp2.altExp2f Exp2.F32.Inst.p1 Exp2.F32.P0.Gen.certified Exp2.F32.P0.Gen.any
-     "Mathri.Exp2.F32.P0.Gen.any" exp2f_p1_any "Mathri.Registry.exp2f_p1_any",
-   Exp2.altExp2f Exp2.F32.P6.Gen.p6 Exp2.F32.P0.Gen.certified Exp2.F32.P0.Gen.any
-     "Mathri.Exp2.F32.P0.Gen.any" exp2f_p6_any "Mathri.Registry.exp2f_p6_any",
-   Exp2.altExp2f Exp2.F32.P16.Gen.p16 Exp2.F32.P0.Gen.certified Exp2.F32.P0.Gen.any
-     "Mathri.Exp2.F32.P0.Gen.any" exp2f_p16_any "Mathri.Registry.exp2f_p16_any",
+  [Exp2.altExp2f Exp2.F32.Inst.p1 Exp2.F32.P0.GenDir.certified Exp2.F32.P0.GenDir.any
+     "Mathri.Exp2.F32.P0.GenDir.any" exp2f_p1_any "Mathri.Registry.exp2f_p1_any"
+     (some "Mathri.TMD.exp2f_cell"),
+   Exp2.altExp2f Exp2.F32.P6.Gen.p6 Exp2.F32.P0.GenDir.certified Exp2.F32.P0.GenDir.any
+     "Mathri.Exp2.F32.P0.GenDir.any" exp2f_p6_any "Mathri.Registry.exp2f_p6_any"
+     (some "Mathri.TMD.exp2f_cell"),
+   Exp2.altExp2f Exp2.F32.P16.Gen.p16 Exp2.F32.P0.GenDir.certified Exp2.F32.P0.GenDir.any
+     "Mathri.Exp2.F32.P0.GenDir.any" exp2f_p16_any "Mathri.Registry.exp2f_p16_any"
+     (some "Mathri.TMD.exp2f_cell"),
    Exp.altExpf Exp.F32.Inst.p1 Exp.F32.P0.GenDir.certified Exp.F32.P0.GenDir.any
      "Mathri.Exp.F32.P0.GenDir.any" expf_p1_any "Mathri.Registry.expf_p1_any"
      (some "Mathri.TMD.expf_cell"),
@@ -2590,10 +2602,12 @@ def altModes32NoFma : List AltMode32 :=
    Asinh.altAtanhf Asinh.F32.P16.NoFma.atanhf_p16NoFma Asinh.F32.P0.Inst.atanhf_p0NoFma
      Asinh.F32.P0.Inst.atanhf_p0NoFma_any "Mathri.Asinh.F32.P0.Inst.atanhf_p0NoFma_any"
      Asinh.F32.P16.NoFma.atanhf_p16NoFma_any "Mathri.Asinh.F32.P16.NoFma.atanhf_p16NoFma_any",
-   Exp2.altExp2f Exp2.F32.P16.NoFma.certified Exp2.F32.P0.NoFma.certified Exp2.F32.P0.NoFma.any
-     "Mathri.Exp2.F32.P0.NoFma.any" exp2f_p16nf_any "Mathri.Registry.exp2f_p16nf_any",
-   Exp2.altExp2f Exp2.F32.P6.NoFma.certified Exp2.F32.P0.NoFma.certified Exp2.F32.P0.NoFma.any
-     "Mathri.Exp2.F32.P0.NoFma.any" exp2f_p6nf_any "Mathri.Registry.exp2f_p6nf_any",
+   Exp2.altExp2f Exp2.F32.P16.NoFma.certified Exp2.F32.P0.GenDir.noFma Exp2.F32.P0.GenDir.noFma_any
+     "Mathri.Exp2.F32.P0.GenDir.noFma_any" exp2f_p16nf_any "Mathri.Registry.exp2f_p16nf_any"
+     (some "Mathri.TMD.exp2f_cell"),
+   Exp2.altExp2f Exp2.F32.P6.NoFma.certified Exp2.F32.P0.GenDir.noFma Exp2.F32.P0.GenDir.noFma_any
+     "Mathri.Exp2.F32.P0.GenDir.noFma_any" exp2f_p6nf_any "Mathri.Registry.exp2f_p6nf_any"
+     (some "Mathri.TMD.exp2f_cell"),
    Exp.altExpf Exp.F32.P16.NoFma.certified Exp.F32.P0.GenDir.noFma Exp.F32.P0.GenDir.noFma_any
      "Mathri.Exp.F32.P0.GenDir.noFma_any" expf_p16nf_any "Mathri.Registry.expf_p16nf_any"
      (some "Mathri.TMD.expf_cell"),
