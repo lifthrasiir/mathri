@@ -248,6 +248,8 @@ public import Mathri.Atan2.F32.P0.Gen
 public import Mathri.Atan2.F32.P2.Gen
 public import Mathri.Atan2.F32.P5.Gen
 public import Mathri.Atan2.F32.Pn.Alt
+public import Mathri.Atan2.F32.P0.NoFma
+public import Mathri.Atan2.F32.P13.NoFma
 public import Mathri.Atan2.F32.IN.Gen
 public import Mathri.Pow.F32.IN.Inst
 public import Mathri.Pow.Promise
@@ -697,8 +699,11 @@ def atan2f : Fam where
     prog Atan2.ofAtan2f Atan2.F32.P2.Gen.certified,
     prog Atan2.ofAtan2f Atan2.F32.P0.Gen.certified,
     prog Atan2.ofAtan2fCR Atan2.F32.Inst.atan2f_cr]
-  ladderNoFma := [prog Atan2.ofAtan2f Atan2.F32.P0.Gen.noFma,
+  ladderNoFma := [prog Atan2.ofAtan2f Atan2.F32.P13.NoFma.atan2f_p13,
+    prog Atan2.ofAtan2f Atan2.F32.P0.NoFma.atan2f_p0,
     prog Atan2.ofAtan2fCR Atan2.F32.Inst.atan2f_cr]
+  -- the fallback of the FMA-free programs outside round-to-nearest (`altModes32Of2NoFma`)
+  workNoFma := [prog Atan2.ofAtan2f Atan2.F32.P0.Gen.noFma]
 
 def sinhf : Fam where
   F := Sinh.sinhf
@@ -2360,7 +2365,13 @@ def altModes32Of2 : List AltMode32Of2 :=
 /-- The programs of FMA-free ladders of two arguments that run, outside round-to-nearest, an
 FMA-free program proved in every mode (`anyModes32Of2NoFma`, or a program of both ladders in
 `anyModes32Of2`), as `altModes32NoFma`. -/
-def altModes32Of2NoFma : List AltMode32Of2 := []
+def altModes32Of2NoFma : List AltMode32Of2 :=
+  [Atan2.altAtan2f Atan2.F32.P0.NoFma.atan2f_p0 Atan2.F32.P0.Gen.noFma
+     Atan2.F32.P0.Gen.noFma_any "Mathri.Atan2.F32.P0.Gen.noFma_any"
+     Atan2.F32.P0.NoFma.atan2f_p0_any "Mathri.Atan2.F32.P0.NoFma.atan2f_p0_any",
+   Atan2.altAtan2f Atan2.F32.P13.NoFma.atan2f_p13 Atan2.F32.P0.Gen.noFma
+     Atan2.F32.P0.Gen.noFma_any "Mathri.Atan2.F32.P0.Gen.noFma_any"
+     Atan2.F32.P13.NoFma.atan2f_p13_any "Mathri.Atan2.F32.P13.NoFma.atan2f_p13_any"]
 
 /-- The binary64 programs that run, outside round-to-nearest, a program proved in the caller's
 mode on part of the domain (`Mathri.AltMode64`): printed with `MATHRI_RM_ALT64` in place of the

@@ -93,7 +93,7 @@ theorem atNKIR_eval (pool : Nat → Binary32) {pIR : ∀ {Γ : List Ty}, Exp (.f
 /-! ## Rounding to nearest between `0` and `1` -/
 
 /-- A real in `[0, 1]` rounds into `[0, 1]`. -/
-private theorem rn_unit {z : ℝ} (h0 : 0 ≤ z) (h1 : z ≤ 1) :
+theorem rn_unit {z : ℝ} (h0 : 0 ≤ z) (h1 : z ≤ 1) :
     0 ≤ Model.roundAt fmt z ∧ Model.roundAt fmt z ≤ 1 := by
   have k0 := round_nearest onGrid_zero z
   have k1 := round_nearest onGrid_one z
@@ -105,15 +105,14 @@ private theorem rn_unit {z : ℝ} (h0 : 0 ≤ z) (h1 : z ≤ 1) :
 
 /-! ## The error -/
 
-/-- `t` against `arctan q`, for `2^-130 ≤ q ≤ 1`. -/
-private theorem atNT_err {pe : Binary64 → Binary64} {l : List ℚ} {EP MP L ε C : ℝ}
+/-- `t` against `arctan q`, for `0 ≤ q ≤ 1`: within `(ε + C + L/2^53)·q + 2^-189`. -/
+theorem atNT_abs {pe : Binary64 → Binary64} {l : List ℚ} {EP MP L ε C : ℝ}
     (h : AtPolyOK pe l EP MP L ε) (hMP : MP + EP ≤ 1) (hL0 : 0 ≤ L) (hL : L ≤ 2 ^ 9)
     (hC : ((1 * (MP + EP) / 2 ^ 53 + 1 * EP) * (1 + 1 / 2 ^ 53) + 1 * MP / 2 ^ 53) *
         (1 + 1 / 2 ^ 53) + (1 + 1 * MP) / 2 ^ 53 ≤ C)
-    {q : Binary64} (fq : Fin64 q) (hq0 : 1 / 2 ^ 130 ≤ val q) (hq1 : val q ≤ 1) :
+    {q : Binary64} (fq : Fin64 q) (hq0' : 0 ≤ val q) (hq1 : val q ≤ 1) :
     Fin64 (atNT pe q) ∧
-      |val (atNT pe q) - Real.arctan (val q)| ≤ (ε + C + L / 2 ^ 53 + 1 / 2 ^ 58) * val q := by
-  have hq0' : 0 ≤ val q := le_trans (by norm_num) hq0
+      |val (atNT pe q) - Real.arctan (val q)| ≤ (ε + C + L / 2 ^ 53) * val q + 1 / 2 ^ 189 := by
   have bq : |val q| ≤ 1 := by rw [abs_of_nonneg hq0']; exact hq1
   obtain ⟨fs, es, -⟩ := rn_mul fq fq bq bq (by norm_num)
   have es' := weaken_η es
@@ -156,11 +155,22 @@ private theorem atNT_err {pe : Binary64 → Binary64} {l : List ℚ} {EP MP L ε
     linarith only [this]
   have k2 : val q * (L * (1 / 2 ^ 200)) ≤ 1 / 2 ^ 191 := by
     have := mul_le_mul hq1 hL hL0 zero_le_one; linarith only [this]
-  have k3 : (1 : ℝ) / 2 ^ 190 + 1 / 2 ^ 191 ≤ 1 / 2 ^ 58 * val q := by
-    linarith only [hq0]
   have e1 : val (atNT pe q) = val (q + q * (q * q) * pe (q * q)) := rfl
   rw [e1] at tri ⊢
-  linarith only [tri, et, hk, ha, k1, k2, k3]
+  linarith only [tri, et, hk, ha, k1, k2]
+
+/-- `t` against `arctan q`, for `2^-130 ≤ q ≤ 1`. -/
+private theorem atNT_err {pe : Binary64 → Binary64} {l : List ℚ} {EP MP L ε C : ℝ}
+    (h : AtPolyOK pe l EP MP L ε) (hMP : MP + EP ≤ 1) (hL0 : 0 ≤ L) (hL : L ≤ 2 ^ 9)
+    (hC : ((1 * (MP + EP) / 2 ^ 53 + 1 * EP) * (1 + 1 / 2 ^ 53) + 1 * MP / 2 ^ 53) *
+        (1 + 1 / 2 ^ 53) + (1 + 1 * MP) / 2 ^ 53 ≤ C)
+    {q : Binary64} (fq : Fin64 q) (hq0 : 1 / 2 ^ 130 ≤ val q) (hq1 : val q ≤ 1) :
+    Fin64 (atNT pe q) ∧
+      |val (atNT pe q) - Real.arctan (val q)| ≤ (ε + C + L / 2 ^ 53 + 1 / 2 ^ 58) * val q := by
+  obtain ⟨f, e⟩ := atNT_abs h hMP hL0 hL hC fq (le_trans (by norm_num) hq0) hq1
+  refine ⟨f, e.trans ?_⟩
+  have k3 : (1 : ℝ) / 2 ^ 189 ≤ 1 / 2 ^ 58 * val q := by linarith only [hq0]
+  linarith only [k3]
 
 /-- The word test: `ax` is at most that of `1`. -/
 private theorem atLo_iff {x : Binary32} (hx : F32.Fin32 x) :

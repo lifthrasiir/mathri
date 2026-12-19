@@ -476,10 +476,15 @@ public import Mathri.Atan2.F32.CR.Ziv
 public import Mathri.Atan2.F32.Fn
 public import Mathri.Atan2.F32.Inst
 public import Mathri.Atan2.F32.Kernel
+public import Mathri.Atan2.F32.NoFma.Err
+public import Mathri.Atan2.F32.NoFma.Fn
+public import Mathri.Atan2.F32.NoFma.Spec
 public import Mathri.Atan2.F32.P0.Fn
 public import Mathri.Atan2.F32.P0.Gen
 public import Mathri.Atan2.F32.P0.Kernel
+public import Mathri.Atan2.F32.P0.NoFma
 public import Mathri.Atan2.F32.P0.Spec
+public import Mathri.Atan2.F32.P13.NoFma
 public import Mathri.Atan2.F32.P2.Fn
 public import Mathri.Atan2.F32.P2.Gen
 public import Mathri.Atan2.F32.P2.Pcs
