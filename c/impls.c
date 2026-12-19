@@ -5323,13 +5323,13 @@ const mathri_impl mathri_impls[] = {
 #ifdef MATHRI_VEC512
   {"mathri_exp10m1f_cr", "exp10m1f", 32, -1, 0.0, 16, 1, 0u, "Mathri.Exp10m1.F32.CR.Gen.cr", "Mathri.TMD.exp10m1f_cell", (mathri_fnptr)mathri_impl_exp10m1f_cr_x16},
 #endif
-  {"mathri_exp10m1f_p0", "exp10m1f", 32, 0, 0.0, 1, 1, MATHRI_IMPL_WORK, "Mathri.Exp10m1.F32.P0.Gen.certified", 0, (mathri_fnptr)mathri_impl_exp10m1f_p0},
-  {"mathri_exp10m1f_p0", "exp10m1f", 32, 0, 0.0, 4, 1, MATHRI_IMPL_WORK, "Mathri.Exp10m1.F32.P0.Gen.certified", 0, (mathri_fnptr)mathri_impl_exp10m1f_p0_x4},
+  {"mathri_exp10m1f_p0_dir", "exp10m1f", 32, 0, 0.0, 1, 1, MATHRI_IMPL_WORK, "Mathri.Exp10m1.F32.P0.GenDir.certified", 0, (mathri_fnptr)mathri_impl_exp10m1f_p0_dir},
+  {"mathri_exp10m1f_p0_dir", "exp10m1f", 32, 0, 0.0, 4, 1, MATHRI_IMPL_WORK, "Mathri.Exp10m1.F32.P0.GenDir.certified", 0, (mathri_fnptr)mathri_impl_exp10m1f_p0_dir_x4},
 #ifdef MATHRI_VEC256
-  {"mathri_exp10m1f_p0", "exp10m1f", 32, 0, 0.0, 8, 1, MATHRI_IMPL_WORK, "Mathri.Exp10m1.F32.P0.Gen.certified", 0, (mathri_fnptr)mathri_impl_exp10m1f_p0_x8},
+  {"mathri_exp10m1f_p0_dir", "exp10m1f", 32, 0, 0.0, 8, 1, MATHRI_IMPL_WORK, "Mathri.Exp10m1.F32.P0.GenDir.certified", 0, (mathri_fnptr)mathri_impl_exp10m1f_p0_dir_x8},
 #endif
 #ifdef MATHRI_VEC512
-  {"mathri_exp10m1f_p0", "exp10m1f", 32, 0, 0.0, 16, 1, MATHRI_IMPL_WORK, "Mathri.Exp10m1.F32.P0.Gen.certified", 0, (mathri_fnptr)mathri_impl_exp10m1f_p0_x16},
+  {"mathri_exp10m1f_p0_dir", "exp10m1f", 32, 0, 0.0, 16, 1, MATHRI_IMPL_WORK, "Mathri.Exp10m1.F32.P0.GenDir.certified", 0, (mathri_fnptr)mathri_impl_exp10m1f_p0_dir_x16},
 #endif
 #if MATHRI_FMA
   {"mathri_exp10m1_p8", "exp10m1", 64, 8, 0.0, 1, 1, 0u, "Mathri.Exp10m1.F64.P8.Gen.certified", 0, (mathri_fnptr)mathri_impl_exp10m1_p8},
