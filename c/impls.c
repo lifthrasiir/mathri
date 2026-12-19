@@ -5899,6 +5899,54 @@ const mathri_impl mathri_impls[] = {
   {"mathri_log2p1_cr", "log2p1", 64, -1, 0.0, 8, 1, MATHRI_IMPL_NOFMA, "Mathri.Log2p1.F64.CR.Gen.noFma", "Mathri.TMD.log2p1_tmd", (mathri_fnptr)mathri_impl_log2p1_cr_x8},
 #endif
 #endif
+#if MATHRI_FMA
+  {"mathri_log10p1f_p17", "log10p1f", 32, 17, 0.0, 1, 1, 0u, "Mathri.Log10p1.F32.P17.Gen.p17", 0, (mathri_fnptr)mathri_impl_log10p1f_p17},
+#else
+  {"mathri_log10p1f_p17", "log10p1f", 32, 17, 0.0, 1, 1, MATHRI_IMPL_NOFMA, "Mathri.Log10p1.F32.P17.Gen.p17NoFma", 0, (mathri_fnptr)mathri_impl_log10p1f_p17},
+#endif
+#if MATHRI_FMA
+  {"mathri_log10p1f_p17", "log10p1f", 32, 17, 0.0, 4, 1, 0u, "Mathri.Log10p1.F32.P17.Gen.p17", 0, (mathri_fnptr)mathri_impl_log10p1f_p17_x4},
+#else
+  {"mathri_log10p1f_p17", "log10p1f", 32, 17, 0.0, 4, 1, MATHRI_IMPL_NOFMA, "Mathri.Log10p1.F32.P17.Gen.p17NoFma", 0, (mathri_fnptr)mathri_impl_log10p1f_p17_x4},
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+  {"mathri_log10p1f_p17", "log10p1f", 32, 17, 0.0, 8, 1, 0u, "Mathri.Log10p1.F32.P17.Gen.p17", 0, (mathri_fnptr)mathri_impl_log10p1f_p17_x8},
+#else
+  {"mathri_log10p1f_p17", "log10p1f", 32, 17, 0.0, 8, 1, MATHRI_IMPL_NOFMA, "Mathri.Log10p1.F32.P17.Gen.p17NoFma", 0, (mathri_fnptr)mathri_impl_log10p1f_p17_x8},
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+  {"mathri_log10p1f_p17", "log10p1f", 32, 17, 0.0, 16, 1, 0u, "Mathri.Log10p1.F32.P17.Gen.p17", 0, (mathri_fnptr)mathri_impl_log10p1f_p17_x16},
+#else
+  {"mathri_log10p1f_p17", "log10p1f", 32, 17, 0.0, 16, 1, MATHRI_IMPL_NOFMA, "Mathri.Log10p1.F32.P17.Gen.p17NoFma", 0, (mathri_fnptr)mathri_impl_log10p1f_p17_x16},
+#endif
+#endif
+#if MATHRI_FMA
+  {"mathri_log10p1f_p7", "log10p1f", 32, 7, 0.0, 1, 1, 0u, "Mathri.Log10p1.F32.P7.Gen.p7", 0, (mathri_fnptr)mathri_impl_log10p1f_p7},
+#else
+  {"mathri_log10p1f_p7", "log10p1f", 32, 7, 0.0, 1, 1, MATHRI_IMPL_NOFMA, "Mathri.Log10p1.F32.P7.Gen.p7NoFma", 0, (mathri_fnptr)mathri_impl_log10p1f_p7},
+#endif
+#if MATHRI_FMA
+  {"mathri_log10p1f_p7", "log10p1f", 32, 7, 0.0, 4, 1, 0u, "Mathri.Log10p1.F32.P7.Gen.p7", 0, (mathri_fnptr)mathri_impl_log10p1f_p7_x4},
+#else
+  {"mathri_log10p1f_p7", "log10p1f", 32, 7, 0.0, 4, 1, MATHRI_IMPL_NOFMA, "Mathri.Log10p1.F32.P7.Gen.p7NoFma", 0, (mathri_fnptr)mathri_impl_log10p1f_p7_x4},
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+  {"mathri_log10p1f_p7", "log10p1f", 32, 7, 0.0, 8, 1, 0u, "Mathri.Log10p1.F32.P7.Gen.p7", 0, (mathri_fnptr)mathri_impl_log10p1f_p7_x8},
+#else
+  {"mathri_log10p1f_p7", "log10p1f", 32, 7, 0.0, 8, 1, MATHRI_IMPL_NOFMA, "Mathri.Log10p1.F32.P7.Gen.p7NoFma", 0, (mathri_fnptr)mathri_impl_log10p1f_p7_x8},
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+  {"mathri_log10p1f_p7", "log10p1f", 32, 7, 0.0, 16, 1, 0u, "Mathri.Log10p1.F32.P7.Gen.p7", 0, (mathri_fnptr)mathri_impl_log10p1f_p7_x16},
+#else
+  {"mathri_log10p1f_p7", "log10p1f", 32, 7, 0.0, 16, 1, MATHRI_IMPL_NOFMA, "Mathri.Log10p1.F32.P7.Gen.p7NoFma", 0, (mathri_fnptr)mathri_impl_log10p1f_p7_x16},
+#endif
+#endif
   {"mathri_log10p1f_p0", "log10p1f", 32, 0, 0.0, 1, 1, 0u, "Mathri.Log10p1.F32.Inst.log10p1f_p0", 0, (mathri_fnptr)mathri_impl_log10p1f_p0},
   {"mathri_log10p1f_p0", "log10p1f", 32, 0, 0.0, 4, 1, 0u, "Mathri.Log10p1.F32.Inst.log10p1f_p0", 0, (mathri_fnptr)mathri_impl_log10p1f_p0_x4},
 #ifdef MATHRI_VEC256
@@ -11325,22 +11373,22 @@ MATHRI_EXPORT32(log10p1f, p3, log10p1f_p0)
 MATHRI_EXPORT32(log10p1f, p4, log10p1f_p0)
 MATHRI_EXPORT32(log10p1f, p5, log10p1f_p0)
 MATHRI_EXPORT32(log10p1f, p6, log10p1f_p0)
-MATHRI_EXPORT32(log10p1f, p7, log10p1f_p0)
-MATHRI_EXPORT32(log10p1f, p8, log10p1f_p0)
-MATHRI_EXPORT32(log10p1f, p9, log10p1f_p0)
-MATHRI_EXPORT32(log10p1f, p10, log10p1f_p0)
-MATHRI_EXPORT32(log10p1f, p11, log10p1f_p0)
-MATHRI_EXPORT32(log10p1f, p12, log10p1f_p0)
-MATHRI_EXPORT32(log10p1f, p13, log10p1f_p0)
-MATHRI_EXPORT32(log10p1f, p14, log10p1f_p0)
-MATHRI_EXPORT32(log10p1f, p15, log10p1f_p0)
-MATHRI_EXPORT32(log10p1f, p16, log10p1f_p0)
-MATHRI_EXPORT32(log10p1f, p17, log10p1f_p0)
-MATHRI_EXPORT32(log10p1f, p18, log10p1f_p0)
-MATHRI_EXPORT32(log10p1f, p19, log10p1f_p0)
-MATHRI_EXPORT32(log10p1f, p20, log10p1f_p0)
-MATHRI_EXPORT32(log10p1f, p21, log10p1f_p0)
-MATHRI_EXPORT32(log10p1f, p22, log10p1f_p0)
+MATHRI_EXPORT32(log10p1f, p7, log10p1f_p7)
+MATHRI_EXPORT32(log10p1f, p8, log10p1f_p7)
+MATHRI_EXPORT32(log10p1f, p9, log10p1f_p7)
+MATHRI_EXPORT32(log10p1f, p10, log10p1f_p7)
+MATHRI_EXPORT32(log10p1f, p11, log10p1f_p7)
+MATHRI_EXPORT32(log10p1f, p12, log10p1f_p7)
+MATHRI_EXPORT32(log10p1f, p13, log10p1f_p7)
+MATHRI_EXPORT32(log10p1f, p14, log10p1f_p7)
+MATHRI_EXPORT32(log10p1f, p15, log10p1f_p7)
+MATHRI_EXPORT32(log10p1f, p16, log10p1f_p7)
+MATHRI_EXPORT32(log10p1f, p17, log10p1f_p17)
+MATHRI_EXPORT32(log10p1f, p18, log10p1f_p17)
+MATHRI_EXPORT32(log10p1f, p19, log10p1f_p17)
+MATHRI_EXPORT32(log10p1f, p20, log10p1f_p17)
+MATHRI_EXPORT32(log10p1f, p21, log10p1f_p17)
+MATHRI_EXPORT32(log10p1f, p22, log10p1f_p17)
 MATHRI_EXPORT64(log10p1, cr, log10p1_cr)
 MATHRI_EXPORT64(log10p1, p0, log10p1_p0)
 MATHRI_EXPORT64(log10p1, p1, log10p1_p0)

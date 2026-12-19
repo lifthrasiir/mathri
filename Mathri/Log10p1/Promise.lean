@@ -44,6 +44,23 @@ def anyLog10p1f (c : CertifiedLog10p1f) (h : ∀ m : IR.Mode, Log10p1Spec32 (c.f
     (thm : String) : AnyMode32 :=
   ⟨log10p1f, log10p1fOn, fun _ a => by cases a <;> exact Iff.rfl, ofLog10p1f c, h, thm⟩
 
+/-- A program `c` run in round-to-nearest and `c0` elsewhere keeps `c`'s promise in every mode
+when `c0` keeps its own, at least as strong, in every mode. -/
+theorem log10p1f_alt (c c0 : CertifiedLog10p1f)
+    (h0 : ∀ m : IR.Mode, Log10p1Spec32 (c0.fn.runM m) c0.p) (hp : c0.p ≤ c.p) (m : IR.Mode) :
+    Log10p1Spec32 (c.fn.runAlt c0.fn m) c.p := by
+  by_cases h : m = .nearest
+  · rw [h, IR.Fn1.runAlt_nearest]; exact c.sound
+  · rw [IR.Fn1.runAlt_ne _ _ h]
+    exact ⟨fun x hx hl => F32.close_mono ((h0 m).1 x hx hl) hp, (h0 m).2⟩
+
+/-- `c`, in binary32 arithmetic, run as `c0` outside round-to-nearest (`Mathri.AltMode32`). -/
+def altLog10p1f (c c0 : CertifiedLog10p1f) (h0 : ∀ m : IR.Mode, Log10p1Spec32 (c0.fn.runM m) c0.p)
+    (thm0 : String)
+    (h : ∀ m : IR.Mode, Log10p1Spec32 (c.fn.runAlt c0.fn m) c.p) (thm : String) : AltMode32 :=
+  ⟨log10p1f, log10p1fOn, fun _ a => by cases a <;> exact Iff.rfl, ofLog10p1f c,
+    anyLog10p1f c0 h0 thm0, h, thm⟩
+
 def ofLog10p1fCR (c : CertifiedLog10p1fCR) : Impl log10p1f :=
   ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.log10p1f_cell", c.sound, none⟩
 

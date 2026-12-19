@@ -1441,6 +1441,10 @@ public import Mathri.Log10p1.F32.KerTiny
 public import Mathri.Log10p1.F32.KerTinyM
 public import Mathri.Log10p1.F32.P0.Gen
 public import Mathri.Log10p1.F32.P0.Spec
+public import Mathri.Log10p1.F32.P17.Gen
+public import Mathri.Log10p1.F32.P7.Gen
+public import Mathri.Log10p1.F32.PnFn
+public import Mathri.Log10p1.F32.PnSpec
 public import Mathri.Log10p1.F64.CR.Acc
 public import Mathri.Log10p1.F64.CR.AccSpec
 public import Mathri.Log10p1.F64.CR.Consts

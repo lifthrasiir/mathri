@@ -123,6 +123,8 @@ mathri_log2p1f_p16 full 16 any
 mathri_log2p1f_p6 full 6 any
 mathri_log2p1f_p0 full 0 any
 mathri_log2p1f_cr full cr any
+mathri_log10p1f_p17 full 17 any
+mathri_log10p1f_p7 full 7 any
 mathri_log10p1f_p0 full 0 any
 mathri_log10p1f_cr full cr any
 mathri_sinf_p3_m256 256 3 any
