@@ -22,8 +22,8 @@ open Mathri.F64 FloatLib.Floats
 set_option exponentiation.threshold 2000
 
 /-- `Q/(1 + (127/128)·Q²) ≤ 51/100` for every `Q ≥ 0`. -/
-private theorem a64X_peak {Q : ℝ} (hQ : 0 ≤ Q) : Q ≤ 51 / 100 * (1 + 127 / 128 * Q ^ 2) := by
-  nlinarith only [sq_nonneg (Q - 1), hQ]
+private theorem a64X_peak {Q : ℝ} (_hQ : 0 ≤ Q) : Q ≤ 51 / 100 * (1 + 127 / 128 * Q ^ 2) := by
+  nlinarith only [sq_nonneg (Q - 1)]
 
 /-- **The reduced argument** `h = RN(n/d)` against `H = (Q - t)/(1 + Q·t)`. -/
 theorem a64X_red {Q t d h : ℝ} (hQ0 : 0 < Q) (hQt : |Q - t| ≤ Q / 2 ^ 7)
