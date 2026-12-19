@@ -2933,6 +2933,8 @@ MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD double mathri_hypot_cr_nf_slow(double 
 MATHRI_HIDDEN extern const uint64_t mathri_tab_0a2e7fef[512];
 MATHRI_HIDDEN extern const uint64_t mathri_tab_d1c37e52[256];
 MATHRI_HIDDEN extern const uint64_t mathri_tab_a89de12e[256];
+MATHRI_HIDDEN extern const uint64_t mathri_tab_f9862105[1024];
+MATHRI_HIDDEN extern const uint64_t mathri_tab_c9edf9df[1024];
 MATHRI_HIDDEN extern const uint64_t mathri_tab_e8c25b45[512];
 MATHRI_HIDDEN extern const uint64_t mathri_tab_75c3677f[512];
 MATHRI_HIDDEN extern const uint16_t mathri_tab_550e407e[1024];

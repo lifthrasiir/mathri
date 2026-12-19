@@ -680,13 +680,13 @@ MATHRI_GRID64(MATHRI_DECL64_2, hypot)
 
 /* atan: for every finite binary64 x, mathri_atan_pN(x) is finite and within 2^N ulp of
    atan(x), and mathri_atan_cr(x) is atan(x) correctly rounded to nearest-even; +-inf give +-RN(pi/2), +-0 give +-0, NaN gives NaN.
-   mathri_atan_cr runs mathri_atan_cr (Lean: Mathri.Atan.F64.CR.Inst.atan_cr (axiom: Mathri.TMD.atan_tmd)),
-   mathri_atan_p0..p2 run mathri_atan_p0 (Lean: Mathri.Atan.F64.P0.Inst.atan_p0),
+   mathri_atan_cr runs mathri_atan_cr (Lean: Mathri.Atan.F64.CR.XInst.atan_cr (axiom: Mathri.TMD.atan_tmd)),
+   mathri_atan_p0..p2 run mathri_atan_p0 (Lean: Mathri.Atan.F64.P0.XInst.atan_p0),
    mathri_atan_p3..p11 run mathri_atan_p3 (Lean: Mathri.Atan.F64.P3.Inst.atan_p3),
    mathri_atan_p12..p26 run mathri_atan_p12 (Lean: Mathri.Atan.F64.P12.Inst.atan_p12),
    mathri_atan_p27..p51 run mathri_atan_p27 (Lean: Mathri.Atan.F64.P27.Inst.atan_p27).
    Without hardware FMA: mathri_atan_cr runs mathri_atan_cr (Lean: Mathri.Atan.F64.CR.Inst.atan_crNoFma (axiom: Mathri.TMD.atan_tmd)),
-   mathri_atan_p0..p2 run mathri_atan_p0 (Lean: Mathri.Atan.F64.P0.Inst.atan_p0NoFma),
+   mathri_atan_p0..p2 run mathri_atan_p0 (Lean: Mathri.Atan.F64.P0.XInst.atan_p0NoFma),
    mathri_atan_p3..p11 run mathri_atan_p3 (Lean: Mathri.Atan.F64.P3.Inst.atan_p3NoFma),
    mathri_atan_p12..p26 run mathri_atan_p12 (Lean: Mathri.Atan.F64.P12.Inst.atan_p12NoFma),
    mathri_atan_p27..p51 run mathri_atan_p27 (Lean: Mathri.Atan.F64.P27.Inst.atan_p27NoFma).

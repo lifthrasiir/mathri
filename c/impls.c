@@ -3540,49 +3540,49 @@ const mathri_impl mathri_impls[] = {
 #endif
 #endif
 #if MATHRI_FMA
-  {"mathri_atan_p0", "atan", 64, 0, 0.0, 1, 1, 0u, "Mathri.Atan.F64.P0.Inst.atan_p0", 0, (mathri_fnptr)mathri_impl_atan_p0},
+  {"mathri_atan_p0", "atan", 64, 0, 0.0, 1, 1, 0u, "Mathri.Atan.F64.P0.XInst.atan_p0", 0, (mathri_fnptr)mathri_impl_atan_p0},
 #else
-  {"mathri_atan_p0", "atan", 64, 0, 0.0, 1, 1, MATHRI_IMPL_NOFMA, "Mathri.Atan.F64.P0.Inst.atan_p0NoFma", 0, (mathri_fnptr)mathri_impl_atan_p0},
+  {"mathri_atan_p0", "atan", 64, 0, 0.0, 1, 1, MATHRI_IMPL_NOFMA, "Mathri.Atan.F64.P0.XInst.atan_p0NoFma", 0, (mathri_fnptr)mathri_impl_atan_p0},
 #endif
 #if MATHRI_FMA
-  {"mathri_atan_p0", "atan", 64, 0, 0.0, 2, 1, 0u, "Mathri.Atan.F64.P0.Inst.atan_p0_spmd", 0, (mathri_fnptr)mathri_impl_atan_p0_x2},
+  {"mathri_atan_p0", "atan", 64, 0, 0.0, 2, 1, 0u, "Mathri.Atan.F64.P0.XInst.atan_p0", 0, (mathri_fnptr)mathri_impl_atan_p0_x2},
 #else
-  {"mathri_atan_p0", "atan", 64, 0, 0.0, 2, 1, MATHRI_IMPL_NOFMA, "Mathri.Atan.F64.P0.Inst.atan_p0NoFma_spmd", 0, (mathri_fnptr)mathri_impl_atan_p0_x2},
+  {"mathri_atan_p0", "atan", 64, 0, 0.0, 2, 1, MATHRI_IMPL_NOFMA, "Mathri.Atan.F64.P0.XInst.atan_p0NoFma", 0, (mathri_fnptr)mathri_impl_atan_p0_x2},
 #endif
 #ifdef MATHRI_VEC256
 #if MATHRI_FMA
-  {"mathri_atan_p0", "atan", 64, 0, 0.0, 4, 1, 0u, "Mathri.Atan.F64.P0.Inst.atan_p0_spmd", 0, (mathri_fnptr)mathri_impl_atan_p0_x4},
+  {"mathri_atan_p0", "atan", 64, 0, 0.0, 4, 1, 0u, "Mathri.Atan.F64.P0.XInst.atan_p0", 0, (mathri_fnptr)mathri_impl_atan_p0_x4},
 #else
-  {"mathri_atan_p0", "atan", 64, 0, 0.0, 4, 1, MATHRI_IMPL_NOFMA, "Mathri.Atan.F64.P0.Inst.atan_p0NoFma_spmd", 0, (mathri_fnptr)mathri_impl_atan_p0_x4},
+  {"mathri_atan_p0", "atan", 64, 0, 0.0, 4, 1, MATHRI_IMPL_NOFMA, "Mathri.Atan.F64.P0.XInst.atan_p0NoFma", 0, (mathri_fnptr)mathri_impl_atan_p0_x4},
 #endif
 #endif
 #ifdef MATHRI_VEC512
 #if MATHRI_FMA
-  {"mathri_atan_p0", "atan", 64, 0, 0.0, 8, 1, 0u, "Mathri.Atan.F64.P0.Inst.atan_p0_spmd", 0, (mathri_fnptr)mathri_impl_atan_p0_x8},
+  {"mathri_atan_p0", "atan", 64, 0, 0.0, 8, 1, 0u, "Mathri.Atan.F64.P0.XInst.atan_p0", 0, (mathri_fnptr)mathri_impl_atan_p0_x8},
 #else
-  {"mathri_atan_p0", "atan", 64, 0, 0.0, 8, 1, MATHRI_IMPL_NOFMA, "Mathri.Atan.F64.P0.Inst.atan_p0NoFma_spmd", 0, (mathri_fnptr)mathri_impl_atan_p0_x8},
+  {"mathri_atan_p0", "atan", 64, 0, 0.0, 8, 1, MATHRI_IMPL_NOFMA, "Mathri.Atan.F64.P0.XInst.atan_p0NoFma", 0, (mathri_fnptr)mathri_impl_atan_p0_x8},
 #endif
 #endif
 #if MATHRI_FMA
-  {"mathri_atan_cr", "atan", 64, -1, 0.0, 1, 1, 0u, "Mathri.Atan.F64.CR.Inst.atan_cr", "Mathri.TMD.atan_tmd", (mathri_fnptr)mathri_impl_atan_cr},
+  {"mathri_atan_cr", "atan", 64, -1, 0.0, 1, 1, 0u, "Mathri.Atan.F64.CR.XInst.atan_cr", "Mathri.TMD.atan_tmd", (mathri_fnptr)mathri_impl_atan_cr},
 #else
   {"mathri_atan_cr", "atan", 64, -1, 0.0, 1, 1, MATHRI_IMPL_NOFMA, "Mathri.Atan.F64.CR.Inst.atan_crNoFma", "Mathri.TMD.atan_tmd", (mathri_fnptr)mathri_impl_atan_cr},
 #endif
 #if MATHRI_FMA
-  {"mathri_atan_cr", "atan", 64, -1, 0.0, 2, 1, 0u, "Mathri.Atan.F64.CR.Inst.atan_cr_spmd", "Mathri.TMD.atan_tmd", (mathri_fnptr)mathri_impl_atan_cr_x2},
+  {"mathri_atan_cr", "atan", 64, -1, 0.0, 2, 1, 0u, "Mathri.Atan.F64.CR.XInst.atan_cr", "Mathri.TMD.atan_tmd", (mathri_fnptr)mathri_impl_atan_cr_x2},
 #else
   {"mathri_atan_cr", "atan", 64, -1, 0.0, 2, 1, MATHRI_IMPL_NOFMA, "Mathri.Atan.F64.CR.Inst.atan_crNoFma_spmd", "Mathri.TMD.atan_tmd", (mathri_fnptr)mathri_impl_atan_cr_x2},
 #endif
 #ifdef MATHRI_VEC256
 #if MATHRI_FMA
-  {"mathri_atan_cr", "atan", 64, -1, 0.0, 4, 1, 0u, "Mathri.Atan.F64.CR.Inst.atan_cr_spmd", "Mathri.TMD.atan_tmd", (mathri_fnptr)mathri_impl_atan_cr_x4},
+  {"mathri_atan_cr", "atan", 64, -1, 0.0, 4, 1, 0u, "Mathri.Atan.F64.CR.XInst.atan_cr", "Mathri.TMD.atan_tmd", (mathri_fnptr)mathri_impl_atan_cr_x4},
 #else
   {"mathri_atan_cr", "atan", 64, -1, 0.0, 4, 1, MATHRI_IMPL_NOFMA, "Mathri.Atan.F64.CR.Inst.atan_crNoFma_spmd", "Mathri.TMD.atan_tmd", (mathri_fnptr)mathri_impl_atan_cr_x4},
 #endif
 #endif
 #ifdef MATHRI_VEC512
 #if MATHRI_FMA
-  {"mathri_atan_cr", "atan", 64, -1, 0.0, 8, 1, 0u, "Mathri.Atan.F64.CR.Inst.atan_cr_spmd", "Mathri.TMD.atan_tmd", (mathri_fnptr)mathri_impl_atan_cr_x8},
+  {"mathri_atan_cr", "atan", 64, -1, 0.0, 8, 1, 0u, "Mathri.Atan.F64.CR.XInst.atan_cr", "Mathri.TMD.atan_tmd", (mathri_fnptr)mathri_impl_atan_cr_x8},
 #else
   {"mathri_atan_cr", "atan", 64, -1, 0.0, 8, 1, MATHRI_IMPL_NOFMA, "Mathri.Atan.F64.CR.Inst.atan_crNoFma_spmd", "Mathri.TMD.atan_tmd", (mathri_fnptr)mathri_impl_atan_cr_x8},
 #endif
