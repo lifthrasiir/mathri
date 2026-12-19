@@ -47,6 +47,15 @@ The tiny path keeps `x·log 10` exact in its leading part:
 
 `p0EFn_spec` (`Mathri/Exp10m1/F64/Spec.lean`) proves the program faithful around any kernel that meets `Mathri.Exp2.E64KerOK` on `x·log2 10` (`Mathri.Exp10.E10KerGood`); `Mathri.Exp10m1.F64.P0.Gen` applies it to `exp10`'s two kernels, each proved on its own: `certified` (FMA) and `noFma`.
 
+## The pN tier
+
+`mathri_exp10m1_p8` (within 2<sup>8</sup> ulp, no axiom; `Mathri.Exp10m1.F64.P8.Gen`, `certified` and `noFma`) reuses two whole programs with `expm1`'s generic shape ([expm1.md](expm1.md#the-pn-tiers); `e10m1PnFn`, `Mathri/Exp10m1/F64/PnFn.lean`):
+
+    |x| < 2^-7          mathri_exp10m1_p0(x)
+    otherwise           mathri_exp10_p1(x) - 1
+
+From `2^-7` up in magnitude `10^x ≤ 57·|10^x - 1|` (`e10_le_57`), so `exp10_p1`'s 2 ulp and the subtraction give `114·2 + 2 = 230` ulp. Overflow: `10^x - 1 ≥ 2^1024` puts `x·log 10` above `1024·log 2`, where `exp10` gives `+∞`; below it no binary64 `x` has `10^x` between `2^1024` and `2^1024 + 1` (`e10_dom`). Without FMA both parts are their FMA-free programs. In the directed modes the tier runs behind the mode guard, as `p0`. `exp10` has no program faster than `p1`, so `exp10m1` has no aggressive tier.
+
 ## Correct rounding
 
 `mathri_exp10m1_cr` (`Mathri/Exp10m1/F64/CR/Fn.lean`, `crFn`), one program with FMA and one without, each its own term. Its paths:
