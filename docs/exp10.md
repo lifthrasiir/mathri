@@ -37,6 +37,23 @@ The ends of the range are irrational, and the program tests `x` against the bina
 
 So `mathri_exp10_p0` is faithful with no axiom (theorem `Mathri.Exp10.F64.P0.Gen.certified`). Its error, measured on CORE-MATH's hard cases and 10<sup>8</sup> random inputs, is at most 1.0000 ulp, on subnormal results. Both functions need an FMA; see [Without FMA](#without-fma).
 
+## `p1`
+
+`mathri_exp10_p1` is `mathri_exp_p1` ([exp.md](exp.md)) with the constants of base 10 (`Mathri/Exp10/F64/P1/`), and `mathri_exp10_p0` where `|x| ≥ 304` (read off the word, which also excludes NaN and ±∞):
+
+    s  = fma(x, INV, 1.5·2^52);  n = s - 1.5·2^52      n = round(256·x·log2 10)
+    zh = fma(-n, L2H, x)                               exact: L2H a multiple of 2^-62
+    z  = fma(-n, L2L, zh)                              z ≈ x - n·log10 2/256, |z| ≤ 5.88·10^-4
+    t  = 2^k·T[j]                                      exp2_p1's table, n = 256·k + j
+    q  = fma(z, fma(z, fma(z, C4, C3), C2), C1)        ≈ (10^z - 1)/z, Cᵢ those of p0
+    y  = fma(t, z·q, t)
+
+One table of 256 entries in place of `p0`'s two, and no double-word tail. `z` is within 2<sup>-64</sup> + 2<sup>-97</sup> of `zt = x - n·log10 2/256` (`e10P1_red`), `z·q` within 3·2<sup>-56</sup> of 10<sup>zt</sup> - 1 (`e10P1Fast_spec`: 2<sup>-60</sup> for the roundings, 45·2<sup>-60</sup> for the polynomial, 2<sup>-60</sup> for `z - zt`), and `exp2_p1`'s last step (`Mathri.Exp2.p1Fin`) gives 2 ulp: theorem `Mathri.Exp10.F64.P1.Gen.certified`, with no axiom. The test finds at most 1.32 ulp (on 2.2·10<sup>7</sup> inputs: random words, the range, the thresholds).
+
+Without FMA (`Mathri/Exp10/F64/P1/NoFma/`, theorem `Mathri.Exp10.F64.P1.NoFma.certified`), the reduction splits `log10 2/256` with a 33-bit `L2H = N/2^42`, so `n·L2H` and `x - n·L2H` are exact, and `z = (x - n·L2H) - RN(n·L2L)` is within 2<sup>-64</sup> + 2<sup>-72</sup> of `zt` (`e10P1n_red`); the polynomial is Estrin's scheme without FMA, `p = z·C1 + z²·((C2 + z·C3) + z²·C4)` (`e10nEstrin_round`, within 2<sup>-60</sup>), and the last step `y = t + t·p` (`Mathri.Exp2.p1nFin`): 2 ulp again, 1.32 ulp measured.
+
+Outside round-to-nearest both run, on `|x| < 300`, `p0`'s program of every mode ([Directed rounding modes](#directed-rounding-modes); `Mathri.Exp10.F64.AnyMode.Inst.p1`, `.p1NoFma` in `Mathri.Registry.altModes64` and `altModes64NoFma`). A degree-3 program in the manner of `mathri_exp_p9` (one reduction term) would be about 12% faster in latency and no faster in throughput; it was not added. A degree-2 program was no faster still.
+
 ## Correct rounding
 
 `mathri_exp10_cr` runs the fast path with `exp2`'s Ziv test, and otherwise, and for every subnormal result, an accurate path: `exp2`'s straight-line integer program after the binary64 `exp`'s reduction with the constant of base 10 (`Mathri/Exp10/F64/CR/`):
