@@ -508,7 +508,7 @@ private theorem cpLook_some' {E : List (ℕ × ℕ)} {a : BitVec 32} {z : ℕ} (
       obtain ⟨q, hq, e⟩ := ih h
       exact ⟨q, List.mem_cons_of_mem _ hq, e⟩
 
-private theorem lp_sgn {x : Binary32} (hx : F32.Fin32 x) (hx0 : F32.val x ≠ 0) :
+theorem lp_sgn {x : Binary32} (hx : F32.Fin32 x) (hx0 : F32.val x ≠ 0) :
     (wordOf x).toNat < (0#32 - (wordOf x >>> 31)).toNat ↔ F32.val x < 0 := by
   have hw := F32.bits32_lt x
   obtain ⟨s0, s1, -, -⟩ := F32.val_word_sign x hx

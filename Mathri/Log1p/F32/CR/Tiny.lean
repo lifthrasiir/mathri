@@ -65,7 +65,7 @@ private theorem cp_scale {x : Binary32} (hx : F32.Fin32 x) (h0 : F32.val x ≠ 0
     ring
 
 /-- The cell of the 25-bit grid above a nonzero binary32 `|x|`. -/
-private theorem cp_cell_up {x : Binary32} (hx : F32.Fin32 x) (h0 : F32.val x ≠ 0) :
+theorem cp_cell_up {x : Binary32} (hx : F32.Fin32 x) (h0 : F32.val x ≠ 0) :
     ∃ n : ℕ, F32.g25 n = |F32.val x| ∧ |F32.val x| * (1 + 1 / 2 ^ 25) < F32.g25 (n + 1) := by
   obtain ⟨N, K, hK, hN2, hN, hNK, hx'⟩ := cp_scale hx h0
   obtain ⟨g1, g2⟩ := F32.g25_cellIdx hK hN hNK
@@ -76,7 +76,7 @@ private theorem cp_cell_up {x : Binary32} (hx : F32.Fin32 x) (h0 : F32.val x ≠
   nlinarith only [this, hk]
 
 /-- The cell of the 25-bit grid below a nonzero binary32 `|x|`. -/
-private theorem cp_cell_down {x : Binary32} (hx : F32.Fin32 x) (h0 : F32.val x ≠ 0) :
+theorem cp_cell_down {x : Binary32} (hx : F32.Fin32 x) (h0 : F32.val x ≠ 0) :
     ∃ n : ℕ, F32.g25 n ≤ |F32.val x| * (1 - 1 / 2 ^ 25) ∧ F32.g25 (n + 1) = |F32.val x| := by
   obtain ⟨N, K, hK, hN2, hN, hNK, hx'⟩ := cp_scale hx h0
   have hk := two_zpow_pos K
@@ -105,7 +105,7 @@ private theorem cp_cell_down {x : Binary32} (hx : F32.Fin32 x) (h0 : F32.val x �
 
 
 /-- `x·C·2^-27` is exact for `|C| ≤ 2^27 + 2`. -/
-private theorem cp_mul_exact (m : Mode) {x : Binary32} (hx : F32.Fin32 x) {c : Binary64} {C : ℤ}
+theorem cp_mul_exact (m : Mode) {x : Binary32} (hx : F32.Fin32 x) {c : Binary64} {C : ℤ}
     (hc : Fin64 c) (hcv : val c = (C : ℝ) * 2 ^ (-27 : ℤ)) (hC : |C| ≤ 2 ^ 27 + 2)
     (hsmall : |F32.val x| < 1) :
     Fin64 (mul64M m (extM m x) c) ∧ val (mul64M m (extM m x) c) = F32.val x * val c := by

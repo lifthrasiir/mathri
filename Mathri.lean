@@ -1281,6 +1281,9 @@ public import Mathri.Log1p.F32.CR.Nearest
 public import Mathri.Log1p.F32.CR.Spec
 public import Mathri.Log1p.F32.CR.TMD
 public import Mathri.Log1p.F32.CR.Tiny
+public import Mathri.Log1p.F32.IN.Fn
+public import Mathri.Log1p.F32.IN.Gen
+public import Mathri.Log1p.F32.IN.Spec
 public import Mathri.Log1p.F32.FastRed
 public import Mathri.Log1p.F32.P0.Fn
 public import Mathri.Log1p.F32.P0.Inst

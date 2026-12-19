@@ -52,6 +52,22 @@ structure CertifiedLog1pfCR where
   theorem_ : String
   sound : Log1pSpec32CR fn.run
 
+/-- The interval version of `log1pf`: on every finite input of `(-1, ∞)` a strict enclosure of
+`log(1 + x)` (`[x, x]` at the signed zeros), `[-∞, -∞]` at `-1`, `[+∞, +∞]` at `+∞`, NaN elsewhere. -/
+def Log1pSpec32In (f : Binary32 → Binary32 × Binary32) : Prop :=
+  (∀ x : Binary32, Fin32 x → -1 < val x → EnclX (f x).1 (f x).2 (Real.log (1 + val x))) ∧
+  f inf32 = (inf32, inf32) ∧
+  f (ExecFloat.Binary.ofNatBits 0xbf800000) = (ninf32, ninf32) ∧
+  (∀ x : Binary32, ¬ (Fin32 x ∧ -1 ≤ val x) → x ≠ inf32 →
+    ExecFloat.Binary.isNaN (f x).1 = true ∧ ExecFloat.Binary.isNaN (f x).2 = true) ∧
+  (∀ x : Binary32, Fin32 x → val x = 0 → f x = (x, x))
+
+/-- A binary32 MathriIR interval function together with its `Log1pSpec32In`. -/
+structure CertifiedLog1pfIn where
+  fn : Mathri.IR.Fn1I
+  theorem_ : String
+  sound : Log1pSpec32In fn.run
+
 end
 
 /-! ## binary64 -/
