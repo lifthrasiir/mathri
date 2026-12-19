@@ -155,6 +155,7 @@ public import Mathri.Atan.F64.IN.Inst
 public import Mathri.Atan2.F64.CR.Inst
 public import Mathri.Atan2.F64.IN.Inst
 public import Mathri.Atan2.F64.P0.Inst
+public import Mathri.Atan2.F64.P0.XInst
 public import Mathri.Atan2.F64.P3.Inst
 public import Mathri.Atan2.F64.P12.Inst
 public import Mathri.Atan2.F64.P27.Inst
@@ -1012,7 +1013,7 @@ def atan2 : Fam where
   ladder := [prog Atan2.ofAtan2 Atan2.F64.P27.Inst.atan2_p27,
     prog Atan2.ofAtan2 Atan2.F64.P12.Inst.atan2_p12,
     prog Atan2.ofAtan2 Atan2.F64.P3.Inst.atan2_p3,
-    prog Atan2.ofAtan2 Atan2.F64.P0.Inst.atan2_p0,
+    prog Atan2.ofAtan2 Atan2.F64.P0.XInst.atan2_p0,
     prog Atan2.ofAtan2CR Atan2.F64.CR.Inst.atan2_cr]
   ladderNoFma := [prog Atan2.ofAtan2 Atan2.F64.P27.Inst.atan2_p27NoFma,
     prog Atan2.ofAtan2 Atan2.F64.P12.Inst.atan2_p12NoFma,

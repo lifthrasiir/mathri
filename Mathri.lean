@@ -520,6 +520,10 @@ public import Mathri.Atan2.F64.IN.Tiny
 public import Mathri.Atan2.F64.IN.TinyGrid
 public import Mathri.Atan2.F64.P0.Inst
 public import Mathri.Atan2.F64.P0.Spec
+public import Mathri.Atan2.F64.P0.XFn
+public import Mathri.Atan2.F64.P0.XKerR
+public import Mathri.Atan2.F64.P0.XSpec
+public import Mathri.Atan2.F64.P0.XInst
 public import Mathri.Atan2.F64.P12.Inst
 public import Mathri.Atan2.F64.P27.Inst
 public import Mathri.Atan2.F64.P3.Inst

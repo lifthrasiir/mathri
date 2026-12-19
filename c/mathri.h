@@ -728,7 +728,7 @@ MATHRI_GRID64(MATHRI_DECL64, acos)
    atan2(y, x) correctly rounded to nearest-even; zeros, infinities and NaN follow ISO C Annex F
    (atan2(+-0, x) is +-0 for x with a clear sign bit, +-RN(pi) otherwise).
    mathri_atan2_cr runs mathri_atan2_cr (Lean: Mathri.Atan2.F64.CR.Inst.atan2_cr (axiom: Mathri.TMD.atan2_tmd)),
-   mathri_atan2_p0..p2 run mathri_atan2_p0 (Lean: Mathri.Atan2.F64.P0.Inst.atan2_p0),
+   mathri_atan2_p0..p2 run mathri_atan2_p0 (Lean: Mathri.Atan2.F64.P0.XInst.atan2_p0),
    mathri_atan2_p3..p11 run mathri_atan2_p3 (Lean: Mathri.Atan2.F64.P3.Inst.atan2_p3),
    mathri_atan2_p12..p26 run mathri_atan2_p12 (Lean: Mathri.Atan2.F64.P12.Inst.atan2_p12),
    mathri_atan2_p27..p51 run mathri_atan2_p27 (Lean: Mathri.Atan2.F64.P27.Inst.atan2_p27).

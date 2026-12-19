@@ -32,6 +32,16 @@ The magnitude of `atan2(y, x)` is `arctan Q`, `π/2 - arctan Q`, `π/2 + arctan 
 
 `mathri_atan2_p0` is faithful with no axiom (`Mathri/Atan2/F64/P0/Spec.lean`). Its tiny branch returns `RN(a/b)`, within `2^-54` relatively of `arctan Q`. Its tail runs the reduction and the core of the binary64 [`atan`](atan.md) (`a64DivS`, `a64Ker`) on `A/B` and combines the result `K` with `π/2` or `π`, rounding once.
 
+With FMA, the tail of `mathri_atan2_p0` (`a2TailX` in `Mathri/Atan2/F64/P0/XFn.lean`) uses instead the reduction of the binary64 `atan_p0` on the extended table ([atan.md](atan.md#atan-one-division-up-to-255)), applied to the quotient. It starts from `q0 = RN(A/B)`:
+
+    q0 < 2^-8·(1 + 2^-7):  K = a64Ker(a64DivS(A, B)), as before
+    otherwise:             t = q0 rounded to 7 significant bits, j its index from 2^-8
+                           z = fma(-B, t, A)/fma(A, t, B)          = (Q - t)/(1 + Q·t), Q = A/B
+                           K = (Th[j], Tl[j] + (z + z·(S·(C3 + S·(C5 + S·C7))))),  S = z·z
+    K, π/2 - K, π/2 + K, π - K: all four computed, one chosen by selects on x > 0 and inv
+
+Two divisions in a row, `q0` and `z`, replace three: the double-double `A/B` (two) and `h`. The selects replace the branch on `x > 0` and `inv`, which is unpredictable. The bound has two parts. First, `t` is within `(2^-7 + 2^-50)·Q` of `Q`, as `q0` is within `2^-53·Q` of `Q`. Second, `z` is within `6·2^-53·|H| + 2^-197` of `H = (Q − t)/(1 + Q·t)`, as each FMA rounds once (`a2X_Qt` and `a2X_red`, then `a2XB_real`, in `XKerR.lean`). Together they put `K` within 2<sup>-56</sup>·arctan Q of `arctan Q` (`a2KX_near` in `XSpec.lean`), as the old core. The proof of the shell carries over (`atan2G_p0X`). The program is `Mathri.Atan2.F64.P0.XInst.atan2_p0`, and its SPMD versions run it too. Without FMA, `mathri_atan2_p0` keeps the program of `P0/Inst.lean`.
+
 `mathri_atan2_p3`, `mathri_atan2_p12` and `mathri_atan2_p27` (`Mathri/Atan2/F64/P{3,12,27}/Inst.lean`) are within `2^3`, `2^12` and `2^27` ulp with no axiom. They share the p0 shell and tiny branch. Their tail (`a2TailPn` in `Mathri/Atan2/F64/PnTail.lean`) runs on one path with selects, which the SPMD versions run too:
 
     q = RN(A/B), ku = ±q, (ch, cl) = 0, π/2 or π     by x > 0 and inv
