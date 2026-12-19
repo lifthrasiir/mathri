@@ -1918,6 +1918,24 @@ theorem logf_p16_any (m : IR.Mode) :
     Log.LogSpec32 (Log.F32.P16.Gen.p16.fn.runAlt Log.F32.P0.Gen.certified.fn m) 16 :=
   Log.logf_alt _ _ Log.F32.P0.Gen.any (by decide) m
 
+/-- `mathri_log2f_p1` keeps its promise in every rounding mode: `mathri_log2f_p0` outside
+round-to-nearest. -/
+theorem log2f_p1_any (m : IR.Mode) :
+    Log2.Log2Spec32 (Log2.F32.P1.Gen.p1.fn.runAlt Log2.F32.P0.Gen.certified.fn m) 1 :=
+  Log2.log2f_alt _ _ Log2.F32.P0.Gen.any (by decide) m
+
+/-- `mathri_log2f_p6` keeps its promise in every rounding mode: `mathri_log2f_p0` outside
+round-to-nearest. -/
+theorem log2f_p6_any (m : IR.Mode) :
+    Log2.Log2Spec32 (Log2.F32.P6.Gen.p6.fn.runAlt Log2.F32.P0.Gen.certified.fn m) 6 :=
+  Log2.log2f_alt _ _ Log2.F32.P0.Gen.any (by decide) m
+
+/-- `mathri_log2f_p16` keeps its promise in every rounding mode: `mathri_log2f_p0` outside
+round-to-nearest. -/
+theorem log2f_p16_any (m : IR.Mode) :
+    Log2.Log2Spec32 (Log2.F32.P16.Gen.p16.fn.runAlt Log2.F32.P0.Gen.certified.fn m) 16 :=
+  Log2.log2f_alt _ _ Log2.F32.P0.Gen.any (by decide) m
+
 /-- The FMA-free `mathri_logf_p6` keeps its promise in every rounding mode: the FMA-free
 `mathri_logf_p0` outside round-to-nearest. -/
 theorem logf_p6_nf_any (m : IR.Mode) :
@@ -2074,6 +2092,12 @@ def altModes32 : List AltMode32 :=
      "Mathri.Log.F32.P0.Gen.any" logf_p6_any "Mathri.Registry.logf_p6_any",
    Log.altLogf Log.F32.P16.Gen.p16 Log.F32.P0.Gen.certified Log.F32.P0.Gen.any
      "Mathri.Log.F32.P0.Gen.any" logf_p16_any "Mathri.Registry.logf_p16_any",
+   Log2.altLog2f Log2.F32.P1.Gen.p1 Log2.F32.P0.Gen.certified Log2.F32.P0.Gen.any
+     "Mathri.Log2.F32.P0.Gen.any" log2f_p1_any "Mathri.Registry.log2f_p1_any",
+   Log2.altLog2f Log2.F32.P6.Gen.p6 Log2.F32.P0.Gen.certified Log2.F32.P0.Gen.any
+     "Mathri.Log2.F32.P0.Gen.any" log2f_p6_any "Mathri.Registry.log2f_p6_any",
+   Log2.altLog2f Log2.F32.P16.Gen.p16 Log2.F32.P0.Gen.certified Log2.F32.P0.Gen.any
+     "Mathri.Log2.F32.P0.Gen.any" log2f_p16_any "Mathri.Registry.log2f_p16_any",
    Sin.altSinf Sin.F32.P0.Gen.certified Sin.F32.P0.GenAny.certified Sin.F32.P0.GenAny.any
      "Mathri.Sin.F32.P0.GenAny.any" sinf_p0_any "Mathri.Registry.sinf_p0_any",
    Sin.altSinf Sin.F32.P3.Gen.certified Sin.F32.P0.GenAny.certified Sin.F32.P0.GenAny.any
