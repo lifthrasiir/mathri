@@ -114,6 +114,7 @@ public import Mathri.Log2.F64.AnyMode.Inst
 public import Mathri.Log.F64.AnyMode.Inst
 public import Mathri.Log10.F64.AnyMode.Inst
 public import Mathri.Sinh.F64.AnyMode.Inst
+public import Mathri.Sinh.F64.AnyMode.TanhInst
 public import Mathri.Exp.F64.Inst
 public import Mathri.Exp.F64.P9.Gen
 public import Mathri.Log2.F32.Inst
@@ -2346,7 +2347,8 @@ def altModes64 : List AltMode64 :=
     Log2.F64.AnyMode.Inst.p0, Log2.F64.AnyMode.Inst.p1, Log2.F64.AnyMode.Inst.p3,
     Log2.F64.AnyMode.Inst.p26, Log.F64.AnyMode.Inst.p0, Log.F64.AnyMode.Inst.p1,
     Log.F64.AnyMode.Inst.p3, Log.F64.AnyMode.Inst.p26, Log10.F64.AnyMode.Inst.p0,
-    Sinh.F64.AnyMode.Inst.cosh_p0, Sinh.F64.AnyMode.Inst.sinh_p0]
+    Sinh.F64.AnyMode.Inst.cosh_p0, Sinh.F64.AnyMode.Inst.sinh_p0,
+    Sinh.F64.AnyMode.TanhInst.tanh_p0, Sinh.F64.AnyMode.TanhInst.tanh_p2]
 
 /-- The same for the programs of FMA-free ladders. -/
 def altModes64NoFma : List AltMode64 :=

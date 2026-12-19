@@ -2114,5 +2114,12 @@ public import Mathri.Sinh.F64.AnyMode.SinhErr
 public import Mathri.Sinh.F64.AnyMode.SinhSmall
 public import Mathri.Sinh.F64.AnyMode.SinhPath
 public import Mathri.Sinh.F64.AnyMode.Inst
+public import Mathri.Sinh.F64.AnyMode.TanhFn
+public import Mathri.Sinh.F64.AnyMode.TanhPoly
+public import Mathri.Sinh.F64.AnyMode.TanhDiv
+public import Mathri.Sinh.F64.AnyMode.TanhNDErr
+public import Mathri.Sinh.F64.AnyMode.TanhND
+public import Mathri.Sinh.F64.AnyMode.TanhPath
+public import Mathri.Sinh.F64.AnyMode.TanhInst
 
 @[expose] public section

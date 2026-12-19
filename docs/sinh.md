@@ -31,10 +31,10 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | `mathri_tanh_cr_x2` | 110 / 19.0<br>(135 / 24.7) | 223 / 113<br>(248 / 125) | 224 / 113<br>(248 / 126) | 225 / 112<br>(250 / 125) |
 | `mathri_tanh_cr_x4` | 153 / 19.8<br>(183 / 25.4) | 282 / 68.3<br>(315 / 76.9) | 283 / 68.6<br>(317 / 77.2) | 293 / 71.1<br>(327 / 79.4) |
 | `mathri_tanh_cr_x8` | 205 / 19.6<br>(246 / 24.4) | 372 / 45.6<br>(408 / 50.1) | 374 / 45.5<br>(410 / 49.9) | 390 / 46.6<br>(425 / 51.2) |
-| `mathri_tanh_p0` | 91.0 / 15.6<br>(122 / 21.4) | 167 / 169<br>(199 / 201) | 168 / 169<br>(199 / 201) | 167 / 169<br>(200 / 201) |
-| `mathri_tanh_p0_x2` | 90.5 / 12.6<br>(116 / 16.8) | 176 / 87.8<br>(201 / 102) | 175 / 87.6<br>(201 / 102) | 175 / 87.8<br>(201 / 102) |
-| `mathri_tanh_p0_x4` | 124 / 13.2<br>(152 / 17.6) | 224 / 52.0<br>(253 / 60.9) | 224 / 53.8<br>(253 / 61.0) | 225 / 53.8<br>(253 / 60.8) |
-| `mathri_tanh_p0_x8` | 155 / 13.3<br>(187 / 17.0) | 262 / 32.2<br>(292 / 36.1) | 262 / 32.3<br>(291 / 35.9) | 262 / 32.3<br>(292 / 35.4) |
+| `mathri_tanh_p0` | 91.0 / 15.6<br>(122 / 21.4) | 91.4 / 16.3<br>(199 / 201) | 91.2 / 16.3<br>(199 / 201) | 91.4 / 16.3<br>(200 / 201) |
+| `mathri_tanh_p0_x2` | 90.5 / 12.6<br>(116 / 16.8) | 108 / 13.6<br>(201 / 102) | 108 / 13.7<br>(201 / 102) | 108 / 13.7<br>(201 / 102) |
+| `mathri_tanh_p0_x4` | 124 / 13.2<br>(152 / 17.6) | 148 / 15.2<br>(253 / 60.9) | 151 / 15.2<br>(253 / 61.0) | 148 / 15.1<br>(253 / 60.8) |
+| `mathri_tanh_p0_x8` | 155 / 13.3<br>(187 / 17.0) | 189 / 15.4<br>(292 / 36.1) | 188 / 15.4<br>(291 / 35.9) | 189 / 15.4<br>(292 / 35.4) |
 | `mathri_tanh_in` | 121 / 25.2<br>(151 / 34.0) | 203 / 204<br>(234 / 236) | 204 / 204<br>(234 / 236) | 204 / 204<br>(234 / 236) |
 | `mathri_tanh_in_x2` | 131 / 25.6<br>(159 / 32.9) | 222 / 111<br>(243 / 123) | 222 / 111<br>(243 / 123) | 222 / 111<br>(243 / 123) |
 | `mathri_tanh_in_x4` | 176 / 25.2<br>(210 / 31.4) | 257 / 64.0<br>(296 / 73.5) | 257 / 64.0<br>(297 / 73.5) | 257 / 63.9<br>(296 / 73.6) |
@@ -235,6 +235,16 @@ Without FMA the `p2` rung is now 2.3–2.9 times the throughput of `p0` in SPMD 
 In a directed mode `x·2^ie` by the word, `th2·D`, the scaling by `1/2` and the first step of Fast2Sum, `th - RM(th ± N)` (`Mathri.F64.f2s_first_onGrid`, `N ≤ th`), stay exact; every other rounding at most doubles its error, so `h + l` stays within the margin of `fixDD`: `Mathri.Sinh.cha_spec` (`CoshPath.lean`) and `sha_spec` (`SinhPath.lean`) make them faithful in round-down, round-up and round-toward-zero on `|x| < 700`, and `cosh_alt64_spec` and `sinh_alt64_spec` (`Inst.lean`) give `CoshSpec64` and `SinhSpec64` with `p = 0` in every mode. The FMA-free `p0` keeps the mode switch: Dekker's product is not exact in the directed modes.
 
 `tools/check_c64.py` (`tests/random_hyp64.c` with `MATHRI_TEST_RMODE`) finds every result within an ulp in each mode, the SPMD versions equal to the scalar function and the flags unchanged; the largest errors are 1.0 ulp for `cosh` (at the tiny inputs, where `fma(x, x, 1)` rounds up to `1 + 2^-52`) and 0.71 for `sinh`. In round-down, round-up and round-toward-zero, with FMA, the scalar functions go from 138 / 141 (`cosh_p0`) and 145 / 147 cycles (`sinh_p0`, latency / throughput, Apple M4) to 70.6 / 14.2 and 74.2 / 16.1, against 57.3 / 15.3 and 61.8 / 16.7 in round-to-nearest; `_x8` from 242 / 29.2 and 269 / 33 to 154 / 15.1 and 194 / 18.8.
+
+`mathri_tanh_p0` and `mathri_tanh_p2` (with FMA) do the same on `|x|` below `0x40330fc1931f09ca` (`19.06…`, where `p0` returns `±1`; `wTanhAny`, entries `Sinh.F64.AnyMode.TanhInst.tanh_p0` and `tanh_p2`), with the program `thaFn` ([`Mathri/Sinh/F64/AnyMode/TanhFn.lean`](../Mathri/Sinh/F64/AnyMode/TanhFn.lean)) printed as `mathri_tanh_<acc>_any`:
+
+    a < 2^-26:   x                                   (underflow flag as p0)
+    a < 1/8:     fixDD(a, a·(a²·q)),  q: p0's odd polynomial
+    otherwise:   A = e^-2a/2 from exp_cr's directed kernel, th + fl within 13·2^-65·th
+                 (nh + nl)/(dh + dl) ≈ (1/2 - A)/(1/2 + A) by one division and two FMA remainders
+                 fixDD(q, ql)
+
+`tha_spec` (`TanhPath.lean`) makes it faithful in round-down, round-up and round-toward-zero below the bound (the quotient within `2^-60` relatively, `thaRatio_real` in `TanhNDErr.lean`), and `tanh_alt64_spec` (`TanhInst.lean`) gives `TanhSpec64` with `p = 0` in every mode, and so the `p = 2` of `tanh_p2`. In round-down, round-up and round-toward-zero, with FMA, `tanh_p0` goes from 166 / 166 to 91.3 / 16.1 cycles and `_x8` from 257 / 30.7 to 189 / 15.4.
 
 ## Interval versions
 

@@ -77,7 +77,7 @@ def shaIR (E : E64eWords) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   .let_ (.bits64 (v# 0))
   -- ax: [ax, ux, x]
   (.let_ (.and (v# 0) (.word wAbsMask))
-  (.ite (.ult (v# 0) (.word wT26)) (v# 2)
+  (.ite (.ult (v# 0) (.word wT26)) (.flag .underflow (v# 2) (v# 2))
   -- a: [a, ax, ux, x]
   (.let_ (.ofBits64 (v# 0))
   -- r: [r, a, ax, ux, x]
