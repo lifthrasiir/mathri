@@ -603,8 +603,10 @@ public import Mathri.Exp.F32.Inst
 public import Mathri.Exp.F32.Kernel
 public import Mathri.Exp.F32.NoFma.PnFn
 public import Mathri.Exp.F32.NoFma.PnRed
+public import Mathri.Exp.F32.P0.DirSpec
 public import Mathri.Exp.F32.P0.Fn
 public import Mathri.Exp.F32.P0.Gen
+public import Mathri.Exp.F32.P0.GenDir
 public import Mathri.Exp.F32.P0.NoFma
 public import Mathri.Exp.F32.P0.NoFma.Fn
 public import Mathri.Exp.F32.P0.NoFma.Red

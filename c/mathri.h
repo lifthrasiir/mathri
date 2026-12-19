@@ -2556,6 +2556,16 @@ mathri_f32x8 mathri_impl_expf_cr_x8(mathri_f32x8 x);
 #ifdef MATHRI_VEC512
 mathri_f32x16 mathri_impl_expf_cr_x16(mathri_f32x16 x);
 #endif
+float mathri_impl_expf_p0_dir(float x);
+#ifdef MATHRI_VEC128
+mathri_f32x4 mathri_impl_expf_p0_dir_x4(mathri_f32x4 x);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f32x8 mathri_impl_expf_p0_dir_x8(mathri_f32x8 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16 mathri_impl_expf_p0_dir_x16(mathri_f32x16 x);
+#endif
 float mathri_impl_log2f_p16(float x);
 #ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_log2f_p16_x4(mathri_f32x4 x);
