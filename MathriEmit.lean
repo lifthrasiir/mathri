@@ -259,9 +259,11 @@ def printInVec : {Fn : Type} → InKind Fn → Fn → Nat → Code
 (`MATHRI_RM_RETRY`, `MATHRI_RM_RETRY2`): it returns the end of `g`, the public name of a strict
 interval version, that the mode selects. A program that can fail (`MATHRI_RM_RETRYN2`) gets
 `MATHRI_RM_DIRN2`, `MATHRI_RM_DIRVN2`, which take its name and ignore it: the directed modes run
-only `g`, never the program. -/
-def dirCode (g o : String) (is64 two : Bool) (L : Option Nat) (c : Code) (int : Bool := false) :
-    Code := fun fs => do
+only `g`, never the program. With `any` (`g` proved in every mode and printed without its guard,
+`Mathri.Registry.anyModesIn`) it takes the variants `MATHRI_RM_DIRA…`, `MATHRI_RM_DIRVA…`, which run
+`g` in the caller's mode with no write of the mode. -/
+def dirCode (g o : String) (is64 two : Bool) (L : Option Nat) (c : Code) (int : Bool := false)
+    (any : Bool := false) : Code := fun fs => do
   let (p, fs') ← c fs
   let n := if int then "I2" else if two then "2" else ""
   let (first, rest) := match p.defn.splitOn "\n" with
@@ -282,18 +284,21 @@ def dirCode (g o : String) (is64 two : Bool) (L : Option Nat) (c : Code) (int : 
     | [ty, f] => pure (ty, "", f)
     | [ty, ni, f] => pure (ty, ni ++ ", ", f)
     | _ => throw s!"{g}: an unexpected guard: {first}"
+  let a := if any then "A" else ""
   let line := match L with
-    | none => s!"MATHRI_RM_DIR{fl}{n}({st}, {ty}, {ni}{f}, {g}, mathri_f{if is64 then 64 else 32}_in, {o})"
+    | none => s!"MATHRI_RM_DIR{a}{fl}{n}({st}, {ty}, {ni}{f}, {g}, mathri_f{if is64 then 64 else 32}_in, {o})"
     | some L =>
       let I := if is64 then s!"mathri_i64x{L}" else s!"mathri_m32x{L}"
-      s!"MATHRI_RM_DIRV{fl}{n}({st}, {ty}, {ni}{I}, {f}, {g}_x{L}, {ty}_in)"
+      s!"MATHRI_RM_DIRV{a}{fl}{n}({st}, {ty}, {ni}{I}, {f}, {g}_x{L}, {ty}_in)"
   return ({ p with defn := "\n".intercalate (line :: rest) }, fs')
 
 /-- The overflow test of a family's directed modes, `O` of `MATHRI_RM_DIR` (c/internal.h): a C
 expression of the arguments (`x`; `y` or `n`) that tells whether the exact result reaches `2^128`
 (binary64: `2^1024`) in magnitude, where the end of the largest finite magnitude overflows too. The
-C runs it in round-to-nearest, only when one end of the interval version is infinite and the other
-finite (the exact result is past the largest finite value). The exception flags are not stated in
+C runs it in round-to-nearest (in the caller's mode with `MATHRI_RM_DIRA…`: every test below holds
+in any mode, its only rounded operations being the halvings, whose rounding the reasons below
+cover), only when one end of the interval version is infinite and the other finite (the exact
+result is past the largest finite value). The exception flags are not stated in
 Lean: the tests check them (tests/flags32.c, tests/flags_sample.c).
 - `0`: the results of finite arguments stay below the largest finite value.
 - `exp`, `exp2`, `sinh`, `cosh`: a threshold on `x`: the greatest binary64 below `ln 2^1024`, `1024`,
@@ -399,6 +404,14 @@ def dirRefs : List DirRef :=
   Registry.dirs32.map .of1 ++ Registry.dirs32Of2.map .of2 ++ Registry.dirs64.map .of64 ++
     Registry.dirs64Of2.map .of64Of2 ++ Registry.dirs32N.map .ofN ++ Registry.dirs64N.map .ofN64
 
+/-- Whether the interval version `g` runs in every mode without its guard
+(`Mathri.Registry.anyModesIn`, `withAnyIn`): with hardware FMA, and without (no FMA-free variant
+of its own, which keeps the guard). -/
+def inAnyDir (g : String) : Bool × Bool :=
+  let fma := Registry.anyModesIn.any fun a => a.F.progs.name a.fn == g
+  let nf := fma && Registry.inFams.any fun φ => φ.F.progs.name φ.impl.fn == g && φ.impl.nf.isNone
+  (fma, nf)
+
 /-- `p` with the directed modes of `d`, when it is the correctly rounded program of `d`'s family.
 A program that can fail (`mathri_atan2_cr`) takes them too when it has two arguments: they run only
 the interval version, which for `atan2` cannot fail (its family has no `InFamily.mayFail`), so
@@ -416,9 +429,13 @@ def withDir (p : Prog) (d : Option DirRef) : Except String Prog := do
   let g := d.g
   if g != s!"mathri_{d.inName}_in" then throw s!"{g}: not the interval version of {d.inName}"
   let o ← dirOverflow d.func
-  let wrap (c : Code) (L : Option Nat) : Code := dirCode g o d.is64 d.two L c d.int
-  return { p with code := wrap p.code none, vcode := fun L => wrap (p.vcode L) (some L),
-                  nf := p.nf.map fun (c, v, t) => (wrap c none, fun L => wrap (v L) (some L), t),
+  let (aF, aN) := inAnyDir g
+  let wrap (any : Bool) (c : Code) (L : Option Nat) : Code := dirCode g o d.is64 d.two L c d.int any
+  -- without an FMA-free variant of `p`, its program runs in both builds: with the FMA-free `g` too
+  let aP := aF && (p.nf.isSome || aN)
+  return { p with code := wrap aP p.code none, vcode := fun L => wrap aP (p.vcode L) (some L),
+                  nf := p.nf.map fun (c, v, t) =>
+                    (wrap aN c none, fun L => wrap aN (v L) (some L), t),
                   dir := some (g, d.theorem_) }
 
 /-- `c` without the rounding-mode guard (`MATHRI_RM_RETRY…`, `MATHRI_RM_ENTRY`): for a program proved

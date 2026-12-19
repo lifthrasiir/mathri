@@ -122,7 +122,7 @@ def main():
         # interval version (MATHRI_RM_DIR), or its program rounds in every mode itself
         # (Mathri.Registry.crModes32, mathri-emit's comment)
         ctext = (Path(c.src) / 'impl' / f'{name[len("mathri_"):]}.c').read_text(encoding='utf-8')
-        dirm = p == 'cr' and ('MATHRI_RM_DIR(' in ctext or
+        dirm = p == 'cr' and (re.search(r'MATHRI_RM_DIRA?\(', ctext) is not None or
                               'by the same program without the rounding-mode guard' in ctext)
         # a program proved in every rounding mode, printed without the guard (in the FMA-free build
         # the guard stays where the FMA-free program has its own, unless the variant is proved in

@@ -585,7 +585,8 @@ def check2(c, bits, lanes, scripts):
         harness = next(h for pre, h in RANDOM2 if name.startswith(pre))
         ctext = (Path(c.src) / 'impl' / f'{name[len("mathri_"):]}.c').read_text(encoding='utf-8')
         # MATHRI_RM_DIR2, MATHRI_RM_DIRN2 and, of an integer argument, MATHRI_RM_DIRI2, MATHRI_RM_DIRNI2
-        dirm = p == 'cr' and re.search(r'MATHRI_RM_DIRN?I?2\(', ctext) is not None
+        # (DIRA… when the interval version runs in the caller's mode)
+        dirm = p == 'cr' and re.search(r'MATHRI_RM_DIRA?N?I?2\(', ctext) is not None
         # a program proved in every rounding mode, printed without the guard (Mathri.AnyMode32Of2)
         anym = any_mode(ctext, c.impl(name), c.nofma)
         k = c.key(common_c, name,

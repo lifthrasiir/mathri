@@ -328,7 +328,11 @@ static inline int mathri_rm_dir(mathri_rm_t c) { return (int)(c >> 13) & 3; }
    version does not fail. MATHRI_RM_DIRNI2 and MATHRI_RM_DIRVNI2 are MATHRI_RM_DIRI2 and
    MATHRI_RM_DIRVI2 for a program that can fail whose interval version can fail too (`pown` for
    |n| > 2^53): a run of the interval version that cannot decide stops in mathri_fail under the
-   interval version's name, and one that returns gives the directed rounding. */
+   interval version's name, and one that returns gives the directed rounding. MATHRI_RM_DIRA,
+   MATHRI_RM_DIRVA, MATHRI_RM_DIRA2, ... (A after DIR or DIRV) do the same for an interval version
+   proved in every rounding mode (Mathri.Registry.anyModesIn), printed without its own guard: g, and
+   O with it, run in the caller's mode, with no write of the mode (the two FPCR writes serialize the
+   pipeline); the flags are saved and set back around g as above. */
 #if MATHRI_RM_GUARD
 #define MATHRI_RM_RUN(T, call, ...) \
   mathri_rm_t c = mathri_rm_set_rn(); \
@@ -394,6 +398,21 @@ static inline int mathri_rm_dir(mathri_rm_t c) { return (int)(c >> 13) & 3; }
   MATHRI_SPILL(e); \
   mathri_rm_restore(c); \
   int d = mathri_rm_dir(c);
+#define MATHRI_RM_DIR_RUNA(g, R, args, O, ...) \
+  mathri_rm_t c = mathri_rm_get(); \
+  __VA_ARGS__ \
+  mathri_fl_t k = mathri_fl_get(); \
+  R e = g args; \
+  MATHRI_SPILL(e); \
+  int o = mathri_isinf(e.lo) != mathri_isinf(e.hi) && (O); \
+  mathri_fl_set(k); \
+  int d = mathri_rm_dir(c);
+#define MATHRI_RM_DIR_RUNVA(g, R, args, ...) \
+  mathri_rm_t c = mathri_rm_get(); \
+  __VA_ARGS__ \
+  R e = g args; \
+  MATHRI_SPILL(e); \
+  int d = mathri_rm_dir(c);
 #define MATHRI_RM_DIR_SEL(T, nan, fin) \
     T z = d == 2 || (d == 3 && mathri_signbit(e.lo)) ? e.hi : e.lo; \
     mathri_rm_dir_flags_##T(z, e.lo, e.hi, nan, fin, o); \
@@ -407,70 +426,90 @@ static inline int mathri_rm_dir(mathri_rm_t c) { return (int)(c >> 13) & 3; }
     if (d == 2) return e.hi; \
     I m = (I)e.lo < 0; \
     return (T)(((I)e.hi & m) | ((I)e.lo & ~m));
-#define MATHRI_RM_DIR(S, T, f, g, R, O) S T f(T x); \
+#define MATHRI_RM_DIR_(RUN, S, T, f, g, R, O) S T f(T x); \
   static MATHRI_NOINLINE MATHRI_COLD T f##__rn(T x) { \
-    MATHRI_RM_DIR_RUN(g, R, (x), O, MATHRI_SPILL(x);) \
+    RUN(g, R, (x), O, MATHRI_SPILL(x);) \
     MATHRI_RM_DIR_SEL(T, MATHRI_RM_DIR_NAN(T, x), MATHRI_RM_DIR_FIN(T, x)) \
   }
-#define MATHRI_RM_DIRV(S, T, I, f, g, R) S T f(T x); \
+#define MATHRI_RM_DIRV_(RUN, S, T, I, f, g, R) S T f(T x); \
   static MATHRI_NOINLINE MATHRI_COLD T f##__rn(T x) { \
-    MATHRI_RM_DIR_RUNV(g, R, (x), MATHRI_SPILL(x);) \
+    RUN(g, R, (x), MATHRI_SPILL(x);) \
     MATHRI_RM_DIR_SELV(T, I) \
   }
-#define MATHRI_RM_DIR2(S, T, f, g, R, O) S T f(T x, T y); \
+#define MATHRI_RM_DIR2_(RUN, S, T, f, g, R, O) S T f(T x, T y); \
   static MATHRI_NOINLINE MATHRI_COLD T f##__rn(T x, T y) { \
-    MATHRI_RM_DIR_RUN(g, R, (x, y), O, \
+    RUN(g, R, (x, y), O, \
                       MATHRI_SPILL(x); MATHRI_SPILL(y);) \
     MATHRI_RM_DIR_SEL(T, MATHRI_RM_DIR_NAN(T, x) || MATHRI_RM_DIR_NAN(T, y), \
                       MATHRI_RM_DIR_FIN(T, x) && MATHRI_RM_DIR_FIN(T, y)) \
   }
-#define MATHRI_RM_DIRV2(S, T, I, f, g, R) S T f(T x, T y); \
+#define MATHRI_RM_DIRV2_(RUN, S, T, I, f, g, R) S T f(T x, T y); \
   static MATHRI_NOINLINE MATHRI_COLD T f##__rn(T x, T y) { \
-    MATHRI_RM_DIR_RUNV(g, R, (x, y), \
+    RUN(g, R, (x, y), \
                        MATHRI_SPILL(x); MATHRI_SPILL(y);) \
     MATHRI_RM_DIR_SELV(T, I) \
   }
-#define MATHRI_RM_DIRN2(S, T, f, g, R, O) S T f(const char *mathri_fn, T x, T y); \
+#define MATHRI_RM_DIRN2_(RUN, S, T, f, g, R, O) S T f(const char *mathri_fn, T x, T y); \
   static MATHRI_NOINLINE MATHRI_COLD T f##__rn(const char *mathri_fn, T x, T y) { \
     (void)mathri_fn; \
-    MATHRI_RM_DIR_RUN(g, R, (x, y), O, \
+    RUN(g, R, (x, y), O, \
                       MATHRI_SPILL(x); MATHRI_SPILL(y);) \
     MATHRI_RM_DIR_SEL(T, MATHRI_RM_DIR_NAN(T, x) || MATHRI_RM_DIR_NAN(T, y), \
                       MATHRI_RM_DIR_FIN(T, x) && MATHRI_RM_DIR_FIN(T, y)) \
   }
-#define MATHRI_RM_DIRVN2(S, T, I, f, g, R) S T f(const char *mathri_fn, T x, T y); \
+#define MATHRI_RM_DIRVN2_(RUN, S, T, I, f, g, R) S T f(const char *mathri_fn, T x, T y); \
   static MATHRI_NOINLINE MATHRI_COLD T f##__rn(const char *mathri_fn, T x, T y) { \
     (void)mathri_fn; \
-    MATHRI_RM_DIR_RUNV(g, R, (x, y), \
+    RUN(g, R, (x, y), \
                        MATHRI_SPILL(x); MATHRI_SPILL(y);) \
     MATHRI_RM_DIR_SELV(T, I) \
   }
-#define MATHRI_RM_DIRI2(S, T, I, f, g, R, O) S T f(T x, I n); \
+#define MATHRI_RM_DIRI2_(RUN, S, T, I, f, g, R, O) S T f(T x, I n); \
   static MATHRI_NOINLINE MATHRI_COLD T f##__rn(T x, I n) { \
-    MATHRI_RM_DIR_RUN(g, R, (x, n), O, \
+    RUN(g, R, (x, n), O, \
                       MATHRI_SPILL(x); MATHRI_SPILL(n);) \
     MATHRI_RM_DIR_SEL(T, MATHRI_RM_DIR_NAN(T, x), MATHRI_RM_DIR_FIN(T, x)) \
   }
-#define MATHRI_RM_DIRVI2(S, T, I, M, f, g, R) S T f(T x, I n); \
+#define MATHRI_RM_DIRVI2_(RUN, S, T, I, M, f, g, R) S T f(T x, I n); \
   static MATHRI_NOINLINE MATHRI_COLD T f##__rn(T x, I n) { \
-    MATHRI_RM_DIR_RUNV(g, R, (x, n), \
+    RUN(g, R, (x, n), \
                        MATHRI_SPILL(x); MATHRI_SPILL(n);) \
     MATHRI_RM_DIR_SELV(T, M) \
   }
-#define MATHRI_RM_DIRNI2(S, T, I, f, g, R, O) S T f(const char *mathri_fn, T x, I n); \
+#define MATHRI_RM_DIRNI2_(RUN, S, T, I, f, g, R, O) S T f(const char *mathri_fn, T x, I n); \
   static MATHRI_NOINLINE MATHRI_COLD T f##__rn(const char *mathri_fn, T x, I n) { \
     (void)mathri_fn; \
-    MATHRI_RM_DIR_RUN(g, R, (x, n), O, \
+    RUN(g, R, (x, n), O, \
                       MATHRI_SPILL(x); MATHRI_SPILL(n);) \
     MATHRI_RM_DIR_SEL(T, MATHRI_RM_DIR_NAN(T, x), MATHRI_RM_DIR_FIN(T, x)) \
   }
-#define MATHRI_RM_DIRVNI2(S, T, I, M, f, g, R) S T f(const char *mathri_fn, T x, I n); \
+#define MATHRI_RM_DIRVNI2_(RUN, S, T, I, M, f, g, R) S T f(const char *mathri_fn, T x, I n); \
   static MATHRI_NOINLINE MATHRI_COLD T f##__rn(const char *mathri_fn, T x, I n) { \
     (void)mathri_fn; \
-    MATHRI_RM_DIR_RUNV(g, R, (x, n), \
+    RUN(g, R, (x, n), \
                        MATHRI_SPILL(x); MATHRI_SPILL(n);) \
     MATHRI_RM_DIR_SELV(T, M) \
   }
+#define MATHRI_RM_DIR(S, T, f, g, R, O) MATHRI_RM_DIR_(MATHRI_RM_DIR_RUN, S, T, f, g, R, O)
+#define MATHRI_RM_DIRA(S, T, f, g, R, O) MATHRI_RM_DIR_(MATHRI_RM_DIR_RUNA, S, T, f, g, R, O)
+#define MATHRI_RM_DIRV(S, T, I, f, g, R) MATHRI_RM_DIRV_(MATHRI_RM_DIR_RUNV, S, T, I, f, g, R)
+#define MATHRI_RM_DIRVA(S, T, I, f, g, R) MATHRI_RM_DIRV_(MATHRI_RM_DIR_RUNVA, S, T, I, f, g, R)
+#define MATHRI_RM_DIR2(S, T, f, g, R, O) MATHRI_RM_DIR2_(MATHRI_RM_DIR_RUN, S, T, f, g, R, O)
+#define MATHRI_RM_DIRA2(S, T, f, g, R, O) MATHRI_RM_DIR2_(MATHRI_RM_DIR_RUNA, S, T, f, g, R, O)
+#define MATHRI_RM_DIRV2(S, T, I, f, g, R) MATHRI_RM_DIRV2_(MATHRI_RM_DIR_RUNV, S, T, I, f, g, R)
+#define MATHRI_RM_DIRVA2(S, T, I, f, g, R) MATHRI_RM_DIRV2_(MATHRI_RM_DIR_RUNVA, S, T, I, f, g, R)
+#define MATHRI_RM_DIRN2(S, T, f, g, R, O) MATHRI_RM_DIRN2_(MATHRI_RM_DIR_RUN, S, T, f, g, R, O)
+#define MATHRI_RM_DIRAN2(S, T, f, g, R, O) MATHRI_RM_DIRN2_(MATHRI_RM_DIR_RUNA, S, T, f, g, R, O)
+#define MATHRI_RM_DIRVN2(S, T, I, f, g, R) MATHRI_RM_DIRVN2_(MATHRI_RM_DIR_RUNV, S, T, I, f, g, R)
+#define MATHRI_RM_DIRVAN2(S, T, I, f, g, R) MATHRI_RM_DIRVN2_(MATHRI_RM_DIR_RUNVA, S, T, I, f, g, R)
+#define MATHRI_RM_DIRI2(S, T, I, f, g, R, O) MATHRI_RM_DIRI2_(MATHRI_RM_DIR_RUN, S, T, I, f, g, R, O)
+#define MATHRI_RM_DIRAI2(S, T, I, f, g, R, O) MATHRI_RM_DIRI2_(MATHRI_RM_DIR_RUNA, S, T, I, f, g, R, O)
+#define MATHRI_RM_DIRVI2(S, T, I, M, f, g, R) MATHRI_RM_DIRVI2_(MATHRI_RM_DIR_RUNV, S, T, I, M, f, g, R)
+#define MATHRI_RM_DIRVAI2(S, T, I, M, f, g, R) MATHRI_RM_DIRVI2_(MATHRI_RM_DIR_RUNVA, S, T, I, M, f, g, R)
+#define MATHRI_RM_DIRNI2(S, T, I, f, g, R, O) MATHRI_RM_DIRNI2_(MATHRI_RM_DIR_RUN, S, T, I, f, g, R, O)
+#define MATHRI_RM_DIRANI2(S, T, I, f, g, R, O) MATHRI_RM_DIRNI2_(MATHRI_RM_DIR_RUNA, S, T, I, f, g, R, O)
+#define MATHRI_RM_DIRVNI2(S, T, I, M, f, g, R) MATHRI_RM_DIRVNI2_(MATHRI_RM_DIR_RUNV, S, T, I, M, f, g, R)
+#define MATHRI_RM_DIRVANI2(S, T, I, M, f, g, R) MATHRI_RM_DIRVNI2_(MATHRI_RM_DIR_RUNVA, S, T, I, M, f, g, R)
 #define MATHRI_RM_ENTRY(f, ...) if (mathri_expect(MATHRI_RM_NOT_RN(), 0)) return f##__rn(__VA_ARGS__)
 #define MATHRI_RM_ALT(g, ...) if (mathri_expect(MATHRI_RM_NOT_RN(), 0)) return g(__VA_ARGS__)
 #define MATHRI_RM_ALT64_IN(x, b) ((mathri_bits64(x) & UINT64_C(0x7fffffffffffffff)) < (b))
@@ -507,15 +546,25 @@ static inline int mathri_rm_dir(mathri_rm_t c) { return (int)(c >> 13) & 3; }
 #define MATHRI_RM_RETRYRI2(S, R, T, I, f)
 #define MATHRI_RM_RETRYRNI2(S, R, T, I, f)
 #define MATHRI_RM_DIR(S, T, f, g, R, O)
+#define MATHRI_RM_DIRA(S, T, f, g, R, O)
 #define MATHRI_RM_DIRV(S, T, I, f, g, R)
+#define MATHRI_RM_DIRVA(S, T, I, f, g, R)
 #define MATHRI_RM_DIR2(S, T, f, g, R, O)
+#define MATHRI_RM_DIRA2(S, T, f, g, R, O)
 #define MATHRI_RM_DIRV2(S, T, I, f, g, R)
+#define MATHRI_RM_DIRVA2(S, T, I, f, g, R)
 #define MATHRI_RM_DIRN2(S, T, f, g, R, O)
+#define MATHRI_RM_DIRAN2(S, T, f, g, R, O)
 #define MATHRI_RM_DIRVN2(S, T, I, f, g, R)
+#define MATHRI_RM_DIRVAN2(S, T, I, f, g, R)
 #define MATHRI_RM_DIRI2(S, T, I, f, g, R, O)
+#define MATHRI_RM_DIRAI2(S, T, I, f, g, R, O)
 #define MATHRI_RM_DIRVI2(S, T, I, M, f, g, R)
+#define MATHRI_RM_DIRVAI2(S, T, I, M, f, g, R)
 #define MATHRI_RM_DIRNI2(S, T, I, f, g, R, O)
+#define MATHRI_RM_DIRANI2(S, T, I, f, g, R, O)
 #define MATHRI_RM_DIRVNI2(S, T, I, M, f, g, R)
+#define MATHRI_RM_DIRVANI2(S, T, I, M, f, g, R)
 #define MATHRI_RM_ENTRY(f, ...) (void)0
 #define MATHRI_RM_ALT(g, ...) (void)0
 #define MATHRI_RM_ALT64(f, g, b, x) (void)0
