@@ -39,6 +39,15 @@ Both functions are those of the binary64 `log` ([log.md](log.md)) with `log10 2`
 
 The special inputs are `log2`'s, in its shell (`l64Shell`): `±0` give `-∞`, `x < 0` and `-∞` give NaN, `+∞` gives `+∞`, NaN gives NaN.
 
+## Within 2<sup>4</sup> and 2<sup>27</sup> ulp
+
+`mathri_log10_p4` and `mathri_log10_p27` are `mathri_log2_p3` and `mathri_log2_p26` ([log2.md](log2.md)), each whole (its table and short polynomial on the positive normal inputs, `mathri_log2_p0` on the others), times `LH = RN(log10 2)` (`lgsFnD` in `Mathri/Log10/F64/PnFn.lean`):
+
+    y = log2_pN(x)           N = 3, 26
+    return RN(y·LH)
+
+As in binary32, `RN(y·LH)` is within `2^(N+1)` ulp of `log10 x` with no axiom (`Mathri.Log10.lgs64_spec`, `N ≥ 2`): one ulp of `log2 x` is at most four ulps of `log10 x`, and `0 ≤ LH - log10 2 ≤ 2^-57` adds 0.21 ulp. Without FMA they scale the FMA-free `mathri_log2_p3` and `_p26` (`p4NoFma`, `p27NoFma` in `Mathri/Log10/F64/P4/Gen.lean`, `P27/Gen.lean`).
+
 ## Correct rounding
 
 `mathri_log10_cr` first looks `x` up among the powers of ten (`Mathri/Log10/F64/Pow.lean`): `10^0 … 10^22` have distinct exponents modulo 128, so a 128-entry table indexed by the exponent field holds the word of the power of ten with that exponent (or 0), and a second the binary64 `k`. When the word of `x` is in its slot, the result is `k`, exactly and with no flag (`lgPow_hit_round`). Otherwise it runs `log`'s Ziv test on the same values, with `e = RN(rh·2^-63)`:
@@ -71,7 +80,7 @@ It rests on `Mathri.TMD.log10_in_tmd` in [`Mathri/Log10/F64/IN/TMD.lean`](../Mat
     rh = h·LH;  t = fma(h, LL, fma(h, LH, -rh));  lo = fma(l, LH, t)       LH + LL ≈ log10 2
     y = rh + lo;  e = (rh - y) + lo;  result y + (e + e)
 
-`fma(h, LH, -rh)` stays exact in any mode (`Mathri.F64.twoProdM'`); the two other roundings cost `2^-52` each (`lg_sumGM`), and `rh + lo` stays within `2^-54 - 2^-60` of `log10 x`, relatively, under which the correction is faithful (`Mathri.F64.fixR_faithful`). The FMA-free `p0` keeps the mode switch.
+`fma(h, LH, -rh)` stays exact in any mode (`Mathri.F64.twoProdM'`); the two other roundings cost `2^-52` each (`lg_sumGM`), and `rh + lo` stays within `2^-54 - 2^-60` of `log10 x`, relatively, under which the correction is faithful (`Mathri.F64.fixR_faithful`). The FMA-free `p0` keeps the mode switch. `mathri_log10_p4` and `mathri_log10_p27` (with FMA) run the same program of every mode outside round-to-nearest (`Mathri.Log10.F64.AnyMode.Inst.p4`, `p27`, printed as `mathri_log10_p4_any` and `mathri_log10_p27_any`); without FMA they keep the mode switch.
 
 As for `log` ([log.md](log.md#directed-rounding-modes)): in round-down, round-up and round-toward-zero, `mathri_log10_cr` returns the end of `mathri_log10_in` that the mode selects (entry `log10` of `Mathri.Registry.dirs64`), and without FMA the FMA-free interval version's.
 
