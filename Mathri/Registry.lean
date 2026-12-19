@@ -366,6 +366,8 @@ public import Mathri.Log2p1.F32.P16.Gen
 public import Mathri.Log2p1.F32.CR.Gen
 public import Mathri.Log2p1.F32.CR.GenFma
 public import Mathri.Log2p1.F64.P0.Gen
+public import Mathri.Log2p1.F64.P28.Gen
+public import Mathri.Log2p1.F64.P5.Gen
 public import Mathri.Log2p1.F64.CR.Gen
 public import Mathri.Log2p1.F64.IN.Gen
 public import Mathri.Log10p1.Promise
@@ -1004,9 +1006,13 @@ def log1p : Fam where
 
 def log2p1 : Fam where
   F := Log2p1.log2p1
-  ladder := [prog Log2p1.ofLog2p1 Log2p1.F64.P0.Gen.certified,
+  ladder := [prog Log2p1.ofLog2p1 Log2p1.F64.P28.Gen.p28,
+    prog Log2p1.ofLog2p1 Log2p1.F64.P5.Gen.p5,
+    prog Log2p1.ofLog2p1 Log2p1.F64.P0.Gen.certified,
     prog Log2p1.ofLog2p1CR Log2p1.F64.CR.Gen.certified]
-  ladderNoFma := [prog Log2p1.ofLog2p1 Log2p1.F64.P0.Gen.noFma,
+  ladderNoFma := [prog Log2p1.ofLog2p1 Log2p1.F64.P28.Gen.p28NoFma,
+    prog Log2p1.ofLog2p1 Log2p1.F64.P5.Gen.p5NoFma,
+    prog Log2p1.ofLog2p1 Log2p1.F64.P0.Gen.noFma,
     prog Log2p1.ofLog2p1CR Log2p1.F64.CR.Gen.noFma]
 
 def log10p1 : Fam where
