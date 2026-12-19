@@ -1,8 +1,11 @@
 /-
-`mathri_sinhf_p0`, `mathri_coshf_p0` and `mathri_tanhf_p0`: faithful in every rounding mode with no
-axiom, with FMA (`sinhf_p0`, `coshf_p0`, `tanhf_p0` and their `…_any`), and FMA-free programs
-(`…_p0NoFma`, `…_p0NoFma_any`), printed as `mathri_<f>_p0_any`: without FMA the faster
-`Mathri.Sinh.F32.P0.NoFma.Inst` programs, proved in round-to-nearest, run them in the other modes. All have the words of `Mathri.Sinh.F32.Inst`, and the last
+`mathri_sinhf_p0_any`, `mathri_coshf_p0` and `mathri_tanhf_p0_any`: faithful in every rounding
+mode with no axiom, with FMA (`sinhf_p0`, `coshf_p0`, `tanhf_p0` and their `…_any`), and the
+FMA-free `mathri_<f>_p0_any` (`…_p0NoFma`, `…_p0NoFma_any`). The faster
+`Mathri.Sinh.F32.P0.NoFma.Inst` programs, proved in round-to-nearest, run these in the other modes:
+as `mathri_sinhf_p0` and `mathri_tanhf_p0` with FMA and without, as `mathri_coshf_p0` without FMA
+(with FMA, `mathri_coshf_p0` is `coshf_p0` itself: the call outside round-to-nearest cost its SPMD
+versions more than 10% there). All have the words of `Mathri.Sinh.F32.Inst`, and the last
 rounding `Mathri.F32.rndBIR`: the conversion in round-to-nearest, on the words in the other modes
 (`Mathri.Sinh.F32.P0.Spec`, `Mathri.Sinh.F32.P0.TanhSpec`).
 -/
@@ -47,7 +50,7 @@ theorem rn {P : (Binary32 → Binary32) → ℤ → Prop} {f : Mathri.IR.Fn1}
 
 /-- `sinhf_p0` with FMA, faithful in every rounding mode. -/
 def sinhf_p0 : CertifiedSinhf where
-  fn := sinhfFnFma S "mathri_sinhf_p0"
+  fn := sinhfFnFma S "mathri_sinhf_p0_any"
   p := 0
   theorem_ := "Mathri.Sinh.F32.P0.Inst.sinhf_p0"
   sound := rn (sinhfFnFma_faithful inst Mathri.Exp.F32.Inst.poly63 _ _ (sinhf_zero _))
@@ -91,7 +94,7 @@ theorem coshf_p0NoFma_any (m : Mathri.IR.Mode) : CoshSpec32 (coshf_p0NoFma.fn.ru
 
 /-- `tanhf_p0` with FMA, faithful in every rounding mode. -/
 def tanhf_p0 : CertifiedTanhf where
-  fn := tanhfFnFma S "mathri_tanhf_p0"
+  fn := tanhfFnFma S "mathri_tanhf_p0_any"
   p := 0
   theorem_ := "Mathri.Sinh.F32.P0.Inst.tanhf_p0"
   sound := rn (tanhfFnFma_faithful inst Mathri.Exp.F32.Inst.poly63 _ _ (tanhf_zero _))

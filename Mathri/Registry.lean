@@ -671,14 +671,16 @@ def atan2f : Fam where
 def sinhf : Fam where
   F := Sinh.sinhf
   ladder := [prog Sinh.ofSinhf Sinh.F32.P2.GenSinh.sinhf_p2,
-    prog Sinh.ofSinhf Sinh.F32.P0.Inst.sinhf_p0,
+    prog Sinh.ofSinhf Sinh.F32.P0.NoFma.Inst.sinhf_p0,
     -- the CellPoly program with FMA in every mode, scalar and SPMD
     { impl := Sinh.ofSinhfCR Sinh.F32.CR.CellPoly.GenSinhFma.cr "Mathri.TMD.sinhf_cell" }]
   ladderNoFma := [prog Sinh.ofSinhf Sinh.F32.P0.NoFma.Inst.sinhf_p0,
     { impl := Sinh.ofSinhfCR Sinh.F32.CR.CellPoly.Inst.sinhf_cr
         "Mathri.TMD.sinhf_tmd, Mathri.TMD.sinhf_cell"
       spmd := some (Sinh.ofSinhfCR Sinh.F32.CR.CellPoly.GenSinh.cr "Mathri.TMD.sinhf_cell") }]
-  -- the fallback of `p0` outside round-to-nearest (`altModes32NoFma`)
+  -- the fallbacks of `p0` (the FMA-free program in both ladders) outside round-to-nearest
+  -- (`altModes32`), each under the name `mathri_sinhf_p0_any`
+  work := [prog Sinh.ofSinhf Sinh.F32.P0.Inst.sinhf_p0]
   workNoFma := [prog Sinh.ofSinhf Sinh.F32.P0.Inst.sinhf_p0NoFma]
 
 def coshf : Fam where
@@ -699,7 +701,7 @@ def tanhf : Fam where
   ladder := [prog Sinh.ofTanhf Sinh.F32.P17.GenTanh.tanhf_p17,
     prog Sinh.ofTanhf Sinh.F32.P6.GenTanh.tanhf_p6,
     prog Sinh.ofTanhf Sinh.F32.P3.GenTanh.tanhf_p3,
-    prog Sinh.ofTanhf Sinh.F32.P0.Inst.tanhf_p0,
+    prog Sinh.ofTanhf Sinh.F32.P0.NoFma.Inst.tanhf_p0,
     { impl := Sinh.ofTanhfCR Sinh.F32.CR.CellPoly.GenTanhFma.cr "Mathri.TMD.tanhf_cell" }]
   ladderNoFma := [prog Sinh.ofTanhf Sinh.F32.P17.NoFma.GenTanh.tanhf_p17,
     prog Sinh.ofTanhf Sinh.F32.P6.NoFma.GenTanh.tanhf_p6,
@@ -707,6 +709,7 @@ def tanhf : Fam where
     { impl := Sinh.ofTanhfCR Sinh.F32.CR.CellPoly.Inst.tanhf_cr
         "Mathri.TMD.tanhf_tmd, Mathri.TMD.tanhf_cell"
       spmd := some (Sinh.ofTanhfCR Sinh.F32.CR.CellPoly.GenTanh.cr "Mathri.TMD.tanhf_cell") }]
+  work := [prog Sinh.ofTanhf Sinh.F32.P0.Inst.tanhf_p0]
   workNoFma := [prog Sinh.ofTanhf Sinh.F32.P0.Inst.tanhf_p0NoFma]
 
 def asinhf : Fam where
@@ -2033,6 +2036,18 @@ theorem tanpif_p3_nf_any (m : IR.Mode) :
   Pi.pi32_alt Pi.F32.NoFma.tanpif_p3 _ (by simp only [Pi.F32.P0.Inst.tanpif_p0NoFma, Pi.F32.NoFma.tanpif_p3]) Pi.F32.P0.Inst.tanpif_p0NoFma_any
     (by simp only [Pi.F32.P0.Inst.tanpif_p0NoFma, Pi.F32.NoFma.tanpif_p3, Acc.ofOpt, Acc.le]; norm_num) m
 
+/-- `mathri_sinhf_p0` (the FMA-free `Mathri.Sinh.F32.P0.NoFma.Inst.sinhf_p0`, in both ladders)
+keeps its promise in every rounding mode: with FMA, `mathri_sinhf_p0_any` (`sinhf_p0`) outside
+round-to-nearest; without, its FMA-free counterpart (`sinhf_p0_nf_any`). -/
+theorem sinhf_p0_rn_any (m : IR.Mode) :
+    Sinh.SinhSpec32 (Sinh.F32.P0.NoFma.Inst.sinhf_p0.fn.runAlt Sinh.F32.P0.Inst.sinhf_p0.fn m) 0 :=
+  Sinh.sinhf_alt _ _ Sinh.F32.P0.Inst.sinhf_p0_any (by decide) m
+
+/-- `mathri_tanhf_p0` in every mode, as `sinhf_p0_rn_any`. -/
+theorem tanhf_p0_rn_any (m : IR.Mode) :
+    Sinh.TanhSpec32 (Sinh.F32.P0.NoFma.Inst.tanhf_p0.fn.runAlt Sinh.F32.P0.Inst.tanhf_p0.fn m) 0 :=
+  Sinh.tanhf_alt _ _ Sinh.F32.P0.Inst.tanhf_p0_any (by decide) m
+
 /-- The binary32 programs that run, outside round-to-nearest, a program of `anyModes32`
 (`Mathri.AltMode32`): printed with `MATHRI_RM_ALT` in place of the guard. -/
 def altModes32 : List AltMode32 :=
@@ -2141,7 +2156,13 @@ def altModes32 : List AltMode32 :=
      Sinh.F32.P6.GenTanh.tanhf_p6_any "Mathri.Sinh.F32.P6.GenTanh.tanhf_p6_any",
    Sinh.altTanhf Sinh.F32.P17.GenTanh.tanhf_p17 Sinh.F32.P0.Inst.tanhf_p0
      Sinh.F32.P0.Inst.tanhf_p0_any "Mathri.Sinh.F32.P0.Inst.tanhf_p0_any"
-     Sinh.F32.P17.GenTanh.tanhf_p17_any "Mathri.Sinh.F32.P17.GenTanh.tanhf_p17_any"]
+     Sinh.F32.P17.GenTanh.tanhf_p17_any "Mathri.Sinh.F32.P17.GenTanh.tanhf_p17_any",
+   Sinh.altSinhf Sinh.F32.P0.NoFma.Inst.sinhf_p0 Sinh.F32.P0.Inst.sinhf_p0
+     Sinh.F32.P0.Inst.sinhf_p0_any "Mathri.Sinh.F32.P0.Inst.sinhf_p0_any"
+     sinhf_p0_rn_any "Mathri.Registry.sinhf_p0_rn_any",
+   Sinh.altTanhf Sinh.F32.P0.NoFma.Inst.tanhf_p0 Sinh.F32.P0.Inst.tanhf_p0
+     Sinh.F32.P0.Inst.tanhf_p0_any "Mathri.Sinh.F32.P0.Inst.tanhf_p0_any"
+     tanhf_p0_rn_any "Mathri.Registry.tanhf_p0_rn_any"]
 
 /-- The FMA-free `mathri_sinhf_p0` (`Mathri.Sinh.F32.P0.NoFma.Inst`, proved in round-to-nearest)
 is faithful in every mode: `mathri_sinhf_p0_any` outside round-to-nearest. -/
@@ -2217,15 +2238,9 @@ def altModes32NoFma : List AltMode32 :=
      "Mathri.Exp.F32.P0.NoFma.any" expf_p16nf_any "Mathri.Registry.expf_p16nf_any",
    Exp.altExpf Exp.F32.P6.NoFma.certified Exp.F32.P0.NoFma.certified Exp.F32.P0.NoFma.any
      "Mathri.Exp.F32.P0.NoFma.any" expf_p6nf_any "Mathri.Registry.expf_p6nf_any",
-   Sinh.altSinhf Sinh.F32.P0.NoFma.Inst.sinhf_p0 Sinh.F32.P0.Inst.sinhf_p0NoFma
-     Sinh.F32.P0.Inst.sinhf_p0NoFma_any "Mathri.Sinh.F32.P0.Inst.sinhf_p0NoFma_any"
-     sinhf_p0_nf_any "Mathri.Registry.sinhf_p0_nf_any",
    Sinh.altCoshf Sinh.F32.P0.NoFma.Inst.coshf_p0 Sinh.F32.P0.Inst.coshf_p0NoFma
      Sinh.F32.P0.Inst.coshf_p0NoFma_any "Mathri.Sinh.F32.P0.Inst.coshf_p0NoFma_any"
      coshf_p0_nf_any "Mathri.Registry.coshf_p0_nf_any",
-   Sinh.altTanhf Sinh.F32.P0.NoFma.Inst.tanhf_p0 Sinh.F32.P0.Inst.tanhf_p0NoFma
-     Sinh.F32.P0.Inst.tanhf_p0NoFma_any "Mathri.Sinh.F32.P0.Inst.tanhf_p0NoFma_any"
-     tanhf_p0_nf_any "Mathri.Registry.tanhf_p0_nf_any",
    Sinh.altTanhf Sinh.F32.P6.NoFma.GenTanh.tanhf_p6 Sinh.F32.P0.Inst.tanhf_p0NoFma
      Sinh.F32.P0.Inst.tanhf_p0NoFma_any "Mathri.Sinh.F32.P0.Inst.tanhf_p0NoFma_any"
      Sinh.F32.P6.NoFma.GenTanh.tanhf_p6_any "Mathri.Sinh.F32.P6.NoFma.GenTanh.tanhf_p6_any",
