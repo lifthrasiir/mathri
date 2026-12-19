@@ -2,7 +2,7 @@
 
 ## Timings
 
-On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functions): latency is core cycles per call with each input depending on the previous result, throughput cycles per element (the M4's performance cores run at up to 4.4 GHz, about 4.4 cycles per ns). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`): in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs. The system libm has no `exp2m1f`. The programs use no FMA: the FMA-free build runs the same code.
+On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functions): latency is core cycles per call with each input depending on the previous result, throughput cycles per element (the M4's performance cores run at up to 4.4 GHz, about 4.4 cycles per ns). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`): in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs. The system libm has no `exp2m1f`. `cr` uses no FMA: the FMA-free build runs the same code.
 
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
@@ -10,10 +10,18 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | `mathri_exp2m1f_cr_x4` | 78.3 / 8.5<br>(78.3 / 8.5) | 78.4 / 8.5<br>(78.3 / 8.5) | 78.3 / 8.5<br>(78.3 / 8.5) | 78.3 / 8.5<br>(78.3 / 8.5) |
 | `mathri_exp2m1f_cr_x8` | 115 / 8.3<br>(115 / 8.3) | 115 / 8.3<br>(115 / 8.3) | 115 / 8.3<br>(115 / 8.3) | 115 / 8.3<br>(115 / 8.3) |
 | `mathri_exp2m1f_cr_x16` | 158 / 8.2<br>(159 / 8.3) | 158 / 8.4<br>(158 / 8.3) | 158 / 8.3<br>(158 / 8.3) | 158 / 8.3<br>(158 / 8.3) |
+| `mathri_exp2m1f_p3` | 30.9 / 5.0<br>(43.6 / 5.3) | 74.2 / 10.2<br>(74.2 / 10.2) | 74.1 / 10.2<br>(74.1 / 10.2) | 74.2 / 10.2<br>(74.1 / 10.2) |
+| `mathri_exp2m1f_p3_x4` | 32.3 / 1.5<br>(43.3 / 1.9) | 89.2 / 10.1<br>(89.2 / 10.2) | 89.2 / 10.2<br>(89.2 / 10.2) | 89.2 / 10.1<br>(89.2 / 10.2) |
+| `mathri_exp2m1f_p3_x8` | 54.4 / 2.0<br>(69.1 / 2.3) | 140 / 10.1<br>(139 / 10.1) | 140 / 10.1<br>(140 / 10.1) | 140 / 10.0<br>(139 / 10.1) |
+| `mathri_exp2m1f_p3_x16` | 57.4 / 1.8<br>(71.7 / 2.0) | 190 / 9.7<br>(190 / 9.7) | 191 / 9.8<br>(190 / 9.8) | 190 / 9.7<br>(190 / 9.7) |
+| `mathri_exp2m1f_p14` | 24.6 / 4.0<br>(27.9 / 5.0) | 74.2 / 10.2<br>(74.1 / 10.2) | 74.1 / 10.2<br>(74.2 / 10.2) | 74.1 / 10.2<br>(74.1 / 10.2) |
+| `mathri_exp2m1f_p14_x4` | 24.1 / 1.3<br>(28.9 / 1.5) | 89.1 / 10.2<br>(89.1 / 10.1) | 89.2 / 10.1<br>(89.1 / 10.2) | 89.1 / 10.2<br>(89.1 / 10.2) |
+| `mathri_exp2m1f_p14_x8` | 45.3 / 1.8<br>(52.7 / 1.8) | 139 / 10.1<br>(140 / 10.1) | 139 / 10.1<br>(139 / 10.1) | 140 / 10.1<br>(139 / 10.1) |
+| `mathri_exp2m1f_p14_x16` | 47.8 / 1.6<br>(57.3 / 1.6) | 191 / 9.7<br>(191 / 9.8) | 191 / 9.7<br>(191 / 9.7) | 190 / 9.7<br>(190 / 9.7) |
 
 ## Programs
 
-`mathri_exp2m1f_cr` and the `p0` program run one binary64 kernel, with no FMA, every operation in the caller's mode, and differ only in the last rounding and the exceptions (`Mathri/Exp2m1/F32/`). Neither uses FMA: each program is the same in the FMA-free build and serves both ladders. With `d = x` in binary64:
+`mathri_exp2m1f_cr` and the `p0` program run one binary64 kernel, with no FMA, every operation in the caller's mode, and differ only in the last rounding and the exceptions (`Mathri/Exp2m1/F32/`). Neither uses FMA: each program is the same in the FMA-free build and serves both ladders. `mathri_exp2m1f_p3` and `mathri_exp2m1f_p14` compute in binary32 ([below](#p3-and-p14)). With `d = x` in binary64:
 
     |x| < 2^-7:   y = d·C1H + d·(C1L + d·P2(d))        C1H + C1L ≈ log 2, d·C1H exact
     otherwise:    s = d + 1.5·2^46,  r = d - (s - 1.5·2^46)   (s - 1.5·2^46 = k/64, r exact)
@@ -38,7 +46,30 @@ The kernel's error, in any mode (`Mathri.Exp2m1.kerM_err`):
 
 ### `p0`
 
-The `p0` program rounds the kernel's `y` on its words (`Mathri.F32.rndWF`, round-to-nearest in every mode), returns `-1` below `-25` and `+∞` from `128` up: a result within `2^-25` relatively rounds to one of the two neighbours (`Mathri.F32.rndWF_faithful`), so it is faithful in every rounding mode with no axiom and no guard (`Mathri.Exp2m1.F32.P0.Gen.any`). It serves no public name: `mathri_exp2m1f_cr` is faster in every mode, so `mathri_exp2m1f_p0` … `_p22` and their SPMD versions run `cr` (`Mathri.Registry.exp2m1f`).
+The `p0` program rounds the kernel's `y` on its words (`Mathri.F32.rndWF`, round-to-nearest in every mode), returns `-1` below `-25` and `+∞` from `128` up: a result within `2^-25` relatively rounds to one of the two neighbours (`Mathri.F32.rndWF_faithful`), so it is faithful in every rounding mode with no axiom and no guard (`Mathri.Exp2m1.F32.P0.Gen.any`). It serves no public name: `mathri_exp2m1f_cr` is faster, so `mathri_exp2m1f_p0` … `_p2` and their SPMD versions run `cr` (`Mathri.Registry.exp2m1f`); `p3` … `p13` run `p3`, `p14` … `p22` run `p14`. It is what `p3` and `p14` run outside round-to-nearest.
+
+### `p3` and `p14`
+
+`mathri_exp2m1f_p3` and `mathri_exp2m1f_p14` compute in binary32 on the scheme of `mathri_expm1f_p3` and `p14` ([expm1f.md](expm1f.md#p3-and-p14)), with the reduction of `mathri_exp2f_p6` ([exp2f.md](exp2f.md)) and a kernel for `2^r - 1` (`Mathri/Exp2m1/F32/PnFn.lean`):
+
+    if 0 < |x| < 87                                 (bits(x) & 0x7fffffff) - 1 < 0x42adffff, unsigned
+      t = x + 1.5·2^23;  n = t - 1.5·2^23;  r = x - n     n = round(x), r exact, |r| ≤ 1/2
+      q = fma(r·r, P(r), r·C1)                      ≈ 2^r - 1,  C1 = RN(log 2), P by Horner's scheme
+      s = 2^n                                       from the word of t
+      y = fma(q, s, s - 1)
+    else
+      the p0 program
+
+`P` has degree 4 (`p3`) or 1 (`p14`): the relative minimax of `(2^r - 1 - r·C1)/r²` on `|r| ≤ 1/2`, rounded to binary32. The reduction has no error, and `2^x - 1 = 2^n·e^ρ - 1` with `ρ = r·log 2`, so the finish and its proof are `expm1f`'s (`Mathri.Expm1.em1pF`, `em1FinF`, `em1_growth`, `Kfin`) with the reduction's error set to 0: `Mathri.Exp2m1.e2m1pF_spec` gives `2^N` ulp when `ε·2^24 + 9/2 ≤ 2^N` (`n = 0`, where `y = q`) and `Kfin ε (13η) + 2^-100 ≤ 2^(N-24)` (`n ≠ 0`). `±0`, NaN, `±∞` and `|x| ≥ 87` take the `p0` program.
+
+- `PnKer`: `fma(r·r, P(r), r·C1)` (`e2m1K`) and `r·r·P(r) + r·C1` (`e2m1KN`) within `ε·|2^r - 1| + 9η` of `2^r - 1` (`e2m1K_rel`, `e2m1KN_rel`), for an `ε` checked by `interval` against `log 2·g(r·log 2)`, `g` Taylor's polynomial of degree 9 of `(e^z - 1)/z` (`exp2m1_hT`).
+- `PnFn`: the reduction (`e2m1TIR`, `e2m1RIR`, from `Mathri.Exp2.e2pRedL_spec`), the kernels as MathriIR, and `e2m1pF_spec`, `e2m1pFn_spec`.
+
+[`tools/synth_exp2m1f_pn.py`](../tools/synth_exp2m1f_pn.py) fits `P` and writes the certificates (`Mathri/Exp2m1/F32/P3/Cert.lean`, `P14/Cert.lean`, and `NoFma/Cert.lean` under each): `ε·2^24` is 3.1 for degree 4 (2.78 on a grid) and 9185.8 for degree 1 (7654.8), within 2^3 and 2^14 ulp (`Mathri.Exp2m1.F32.P3.Gen.p3`, `Mathri.Exp2m1.F32.P14.Gen.p14`). Without FMA the same coefficients' fits give 3.1 (2.96) and 9186.0 (`Mathri.Exp2m1.F32.P3.NoFma.certified`, `P14.NoFma.certified`), with `r·r·P(r) + r·C1` and `q·s + (s - 1)` (`hornerNF`, `em1FinN`).
+
+Both are round-to-nearest programs that run the `p0` program in the other modes, with FMA and without (`MATHRI_RM_ALT`; `Mathri.Registry.exp2m1f_p3_any`, `exp2m1f_p14_any`, `exp2m1f_p3nf_any`, `exp2m1f_p14nf_any` in `altModes32` and `altModes32NoFma`, the `p0` program in `anyModes32`). `cr` cannot be that fallback: it rounds `2^x - 1` downward to the largest finite binary32 from `128` up, where the family promises `+∞`. In round-down, -up and toward zero their scalar functions take about 74 cycles per call (latency) and 10.2 per element where `cr` takes 61 and 8.3, and their SPMD versions about 15–20% longer than `cr`'s (the table above).
+
+On all 2<sup>32</sup> words in round-to-nearest they are within 2.5 and 8967 ulp of `2^x - 1` with FMA, 3.0 and 8967 without.
 
 ### Correct rounding
 
@@ -54,8 +85,9 @@ The modules, under [`Mathri/Exp2m1/F32/`](../Mathri/Exp2m1/F32):
 - `Poly`, `ErrReal`, `Main`, `MainInt`: the kernel's paths.
 - `Shell`: the word tests around the kernel.
 - `P0.Spec`, `P0.Gen`: `p0`.
+- `PnKer`, `PnFn`, `P3/`, `P14/` (`Cert`, `Gen`, `NoFma`, `NoFma/Cert`): `p3` and `p14`.
 - `CR.TMD` (the axiom), `CR.Ker`, `CR.Spec`, `CR.Gen` (generated).
 
 ## Tests
 
-Every binary32 input (2^32), in round-to-nearest, downward, upward and toward zero, against `2^x - 1` (binary64 `exp2`/`expm1`, and MPFR's `mpfr_exp2m1` wherever that is within `2^-40` of the 25-bit grid): `mathri_exp2m1f_cr` bit-exact everywhere, `mathri_exp2m1f_p0` faithful everywhere; the `x4`, `x8`, `x16` SPMD versions equal to the scalar on every input; the flags of `cr` (overflow, underflow with tininess before rounding as on AArch64, invalid) as Annex F asks, except that a signalling NaN returns the default NaN without invalid, as the other mathri programs do. The programs use no FMA, so the FMA-free build is the same code.
+Every binary32 input (2^32), in round-to-nearest, downward, upward and toward zero, against `2^x - 1` (binary64 `exp2`/`expm1`, and MPFR's `mpfr_exp2m1` wherever that is within `2^-40` of the 25-bit grid): `mathri_exp2m1f_cr` bit-exact everywhere, `mathri_exp2m1f_p0` faithful everywhere; the `x4`, `x8`, `x16` SPMD versions equal to the scalar on every input; the flags of `cr` (overflow, underflow with tininess before rounding as on AArch64, invalid) as Annex F asks, except that a signalling NaN returns the default NaN without invalid, as the other mathri programs do. `cr` and `p0` use no FMA, so the FMA-free build is the same code for them. `mathri_exp2m1f_p3` and `p14`, with FMA and without, within their bounds on every input in each of the four modes (in the directed modes they run `p0`), their SPMD versions equal to the scalar ones.

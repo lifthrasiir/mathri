@@ -14,6 +14,10 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | `mathri_exp2m1_p0_x2` | 58.6 / 10.3<br>(68.4 / 11.7) | 147 / 73.7<br>(153 / 78.8) | 147 / 73.4<br>(154 / 79.1) | 147 / 73.7<br>(153 / 78.8) |
 | `mathri_exp2m1_p0_x4` | 86.1 / 10.1<br>(94.2 / 11.5) | 177 / 40.9<br>(188 / 44.4) | 177 / 41.0<br>(188 / 44.6) | 177 / 41.2<br>(188 / 44.5) |
 | `mathri_exp2m1_p0_x8` | 116 / 10.1<br>(122 / 11.1) | 216 / 25.4<br>(224 / 26.7) | 216 / 25.5<br>(223 / 26.5) | 216 / 25.6<br>(223 / 26.5) |
+| `mathri_exp2m1_p10` | 30.5 / 5.2<br>(33.6 / 5.2) | 112 / 112<br>(115 / 116) | 112 / 112<br>(117 / 117) | 112 / 112<br>(117 / 117) |
+| `mathri_exp2m1_p10_x2` | 36.1 / 4.3<br>(38.6 / 4.9) | 122 / 61.4<br>(125 / 63.3) | 122 / 58.0<br>(121 / 62.0) | 122 / 61.4<br>(124 / 63.4) |
+| `mathri_exp2m1_p10_x4` | 61.2 / 4.6<br>(65.6 / 5.0) | 153 / 34.9<br>(156 / 35.6) | 153 / 34.8<br>(156 / 35.9) | 154 / 34.8<br>(156 / 35.9) |
+| `mathri_exp2m1_p10_x8` | 72.1 / 4.5<br>(86.4 / 5.3) | 182 / 21.6<br>(191 / 22.6) | 182 / 21.7<br>(191 / 22.5) | 182 / 21.7<br>(192 / 23.0) |
 | `mathri_exp2m1_in` | 91.3 / 31.3<br>(106 / 33.2) | 172 / 172<br>(185 / 185) | 173 / 172<br>(185 / 185) | 173 / 172<br>(185 / 185) |
 | `mathri_exp2m1_in_x2` | 119 / 35.0<br>(129 / 37.5) | 214 / 106<br>(227 / 112) | 214 / 107<br>(226 / 112) | 214 / 106<br>(227 / 112) |
 | `mathri_exp2m1_in_x4` | 197 / 35.9<br>(212 / 39.7) | 284 / 70.4<br>(304 / 76.1) | 284 / 70.5<br>(303 / 76.0) | 283 / 70.3<br>(303 / 75.8) |
@@ -25,7 +29,7 @@ An earlier scratch run in round-to-nearest put CORE-MATH's `cr_exp2m1` (no SPMD 
 
 ## Programs
 
-Two public names: `mathri_exp2m1_p0` (faithful, no axiom) and `mathri_exp2m1_cr` (correctly rounded to nearest under `Mathri.TMD.exp2m1_tmd`). Both use FMA; without it each runs its own FMA-free program, proved separately. Both are round-to-nearest programs: in another mode the C guard runs them in round-to-nearest, but `mathri_exp2m1_cr` takes the directed modes from the interval version `mathri_exp2m1_in` (strict enclosures under `Mathri.TMD.exp2m1_in_tmd`, with FMA and without; [`_in`](#_in-directed-rounding-modes)).
+Three programs: `mathri_exp2m1_p10` (within 2^10 ulp, no axiom, which serves `p10` … `p51`), `mathri_exp2m1_p0` (faithful, no axiom) and `mathri_exp2m1_cr` (correctly rounded to nearest under `Mathri.TMD.exp2m1_tmd`). All use FMA; without it each runs its own FMA-free program, proved separately. All are round-to-nearest programs: in another mode the C guard runs them in round-to-nearest, but `mathri_exp2m1_cr` takes the directed modes from the interval version `mathri_exp2m1_in` (strict enclosures under `Mathri.TMD.exp2m1_in_tmd`, with FMA and without; [`_in`](#_in-directed-rounding-modes)).
 
 ### `p0`
 
@@ -64,6 +68,15 @@ Every path is within `2^-54·|2^x - 1|` of `2^x - 1` before its last rounding to
 ### Tests
 
 Against CORE-MATH's `cr_exp2m1` (correctly rounded in every mode), with MPFR deciding any disagreement (none): the 240834 inputs of CORE-MATH's `exp2m1.wc` with both signs and 10^8 random and edge inputs (uniform words, `[-60, 1030]`, `[-1, 1]`, scaled tiny values, integers and their neighbours, `[-2^-6, 2^-6]`, `[1020, 1024]`, `[-56, -50]`), in round-to-nearest, downward, upward and toward zero: both programs (FMA and FMA-free) faithful everywhere, at most 1 ulp from the correctly rounded result; the `x2`, `x4`, `x8` SPMD versions equal to the scalar one on every input.
+
+### `p10`
+
+`mathri_exp2m1_p10` (`Mathri/Exp2m1/F64/PnFn.lean`, `P10/Gen.lean`) runs `mathri_exp2m1_p0` below `2^-7` in magnitude and `mathri_exp2_p1` ([exp2.md](exp2.md)) less one elsewhere:
+
+    |x| < 2^-7:   the p0 program                    (bits(x) & 0x7fffffffffffffff) < bits(2^-7)
+    otherwise:    exp2_p1(x) - 1
+
+From `2^-7` up in magnitude `2^x ≤ 186·|2^x - 1|` (`two_le_186`, from `2^(-1/128) ≤ 185/186`), and `ulp(z) ≤ 2^-52·z + 2^-1074`: an `exp2` within `2^p` ulp of `2^x` gives, after the rounded subtraction, `2^x - 1` within `(372·2^p + 2)` ulp (`m1Fin_real`), 2^10 for `p = 1`. The ends come from the two programs: `±0` from `p0`, `+∞` (from `1024` up), `-1` at `-∞`, and NaN from `exp2_p1`, which the subtraction keeps (`m1DFn_spec`, generic in both programs; `exp2_p0` would give `p9`, but `exp2_p1` is faster). Without FMA it runs the FMA-free programs of both (`Mathri.Exp2m1.F64.P10.Gen.noFma`). It rounds to nearest: in the other modes the C guard (`MATHRI_RM_ENTRY`) runs it in round-to-nearest. On `check_c64.py`'s 19.2 million random and edge inputs it is within 277.3 ulp of `2^x - 1` (just above `2^-7`, where `2^x - 1` is smallest against `2^x`), with FMA and without, its `x2`, `x4`, `x8` versions equal to the scalar one.
 
 ### `cr`
 
