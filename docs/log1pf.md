@@ -17,6 +17,10 @@ On an Apple M4, measured as in the [README](../README.md#functions) on `|x|` for
 | `mathri_log1pf_p0_x4` | 63.3 / 5.5<br>(67.5 / 6.2) | 75.4 / 7.9<br>(81.2 / 8.9) | 75.4 / 8.0<br>(80.9 / 8.8) | 75.5 / 8.0<br>(81.1 / 8.8) |
 | `mathri_log1pf_p0_x8` | 88.1 / 5.7<br>(91.4 / 5.9) | 109 / 7.7<br>(116 / 8.5) | 110 / 7.7<br>(115 / 8.6) | 109 / 7.6<br>(117 / 8.3) |
 | `mathri_log1pf_p0_x16` | 111 / 5.3<br>(122 / 5.8) | 142 / 7.2<br>(153 / 7.8) | 143 / 7.4<br>(154 / 7.7) | 143 / 7.3<br>(154 / 7.8) |
+| `mathri_log1pf_in` | 73.8 / 10.5<br>(72.9 / 10.3) | 73.1 / 10.2<br>(73.1 / 10.9) | 72.8 / 10.3<br>(72.7 / 10.3) | 73.3 / 10.2<br>(72.7 / 10.2) |
+| `mathri_log1pf_in_x4` | 82.3 / 9.1<br>(83.9 / 9.2) | 83.4 / 9.2<br>(83.4 / 9.2) | 84.8 / 9.2<br>(83.3 / 9.1) | 83.4 / 9.4<br>(83.8 / 9.2) |
+| `mathri_log1pf_in_x8` | 113 / 8.8<br>(113 / 8.8) | 112 / 8.9<br>(116 / 8.8) | 114 / 8.8<br>(112 / 8.8) | 114 / 8.8<br>(114 / 8.8) |
+| `mathri_log1pf_in_x16` | 163 / 8.5<br>(162 / 8.5) | 163 / 8.5<br>(163 / 8.6) | 164 / 8.5<br>(163 / 8.6) | 164 / 8.6<br>(162 / 8.6) |
 
 ## Programs
 
@@ -123,6 +127,36 @@ in binary32 arithmetic, with the part of `1 + x` that `RN(1 + x)` loses kept in 
   - the main path is within `2^-28·|log(1 + x)|` (`log1pfP0Fma_ok`, `log1pfP0Nf_ok` in
     `P0/Spec.lean`);
   - `x` itself, below `2^-25`, is within an ulp (`tiny_faithful`).
+
+## Interval version
+
+`mathri_log1pf_in` returns a strict enclosure `[lo, hi]` of `log(1 + x)` in every rounding mode
+(`Log1pSpec32In`; theorem `Mathri.Log1p.lpInFn_spec` in
+[`Mathri/Log1p/F32/IN/Spec.lean`](../Mathri/Log1p/F32/IN/Spec.lean), instance in
+[`IN/Gen.lean`](../Mathri/Log1p/F32/IN/Gen.lean)), with no axiom beyond that of `mathri_log1pf_cr`
+(`Mathri.TMD.log1pf_cell`), no FMA and no rounding-mode guard (`Mathri.Registry.anyModesIn`). It is
+the program of `_cr` with the ends of its binary64 in place of the last rounding
+(`Mathri/Log1p/F32/IN/Fn.lean`):
+
+    2^-25 ≤ |x|, -1 < x < +∞     ends(±K, or ±z listed for ux)          the kernel of _cr
+    x = 2^-149                   [+0, 2^-149]
+    0 < |x| < 2^-25 otherwise    ends(x·(1 - 2^-26)) for x > 0, ends(x·(1 + 2^-26)) for x < 0
+    ±0, +∞ / -1 / otherwise      [x, x] / [-∞, -∞] / [NaN, NaN]
+
+`ends` is `Mathri.F32.tail2IR`, one comparison and two selects on the binary32 rounding of the
+binary64. The kernel and the listed binary64 lie strictly inside the cell of the 25-bit grid that
+holds `|log(1 + x)| ≥ 2^-26`, with its sign, by the axiom and the checks of `_cr` (`lp_main_in`, the
+interval form of `lp_main`), so they are no binary32 and their ends are those of `log(1 + x)`. Below
+2<sup>-25</sup>, `x - x²/2 < log(1 + x) < x`, and the exact product `x·(1 ∓ 2^-26)` lies in the same
+cell next to `x` (`lpTinyIn_pos`, `lpTinyIn_neg`); at `x = 2^-149` the cell is `(0, 2^-149)`, which
+the program returns from the word (`Mathri.F32.enclX_min_pos` in
+[`Mathri/F32/InMin.lean`](../Mathri/F32/InMin.lean)). `log(1 + x)` is never exact on a nonzero
+binary32 `x`: no exact case to set apart.
+
+Against `_cr` it costs about 15 cycles of latency (73 against 58) and 1.3 of throughput; the x16
+version 163 / 8.5 against 147 / 7.7. It is tested by `tools/check_c.py` on every input in the four
+modes, with FMA and without: the ends against the directed roundings of MPFR
+(`tests/exhaustive_in.c`).
 
 ## Theorems
 

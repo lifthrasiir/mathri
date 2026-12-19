@@ -14,6 +14,10 @@ On an Apple M4, measured as in the [README](../README.md#functions) on `|x|` for
 | `mathri_log10p1f_p0_x4` | 101 / 10.9<br>(101 / 10.9) | 114 / 14.4<br>(114 / 14.4) | 114 / 14.4<br>(114 / 14.4) | 113 / 14.4<br>(114 / 14.4) |
 | `mathri_log10p1f_p0_x8` | 130 / 10.2<br>(130 / 10.2) | 147 / 12.8<br>(147 / 12.9) | 148 / 12.9<br>(147 / 12.8) | 147 / 12.9<br>(147 / 12.8) |
 | `mathri_log10p1f_p0_x16` | 183 / 9.6<br>(182 / 9.7) | 216 / 11.7<br>(215 / 11.7) | 215 / 11.7<br>(215 / 11.7) | 215 / 11.8<br>(215 / 11.7) |
+| `mathri_log10p1f_in` | 84.9 / 12.8<br>(84.6 / 12.7) | 85.1 / 12.8<br>(84.9 / 13.2) | 85.0 / 12.7<br>(84.6 / 12.8) | 84.8 / 12.7<br>(85.0 / 13.2) |
+| `mathri_log10p1f_in_x4` | 112 / 14.7<br>(112 / 14.6) | 112 / 14.6<br>(111 / 14.6) | 112 / 14.7<br>(112 / 14.7) | 110 / 14.7<br>(112 / 14.7) |
+| `mathri_log10p1f_in_x8` | 164 / 14.1<br>(165 / 14.0) | 164 / 14.1<br>(164 / 13.9) | 165 / 14.0<br>(165 / 14.1) | 165 / 14.1<br>(165 / 14.0) |
+| `mathri_log10p1f_in_x16` | 225 / 12.9<br>(225 / 12.7) | 226 / 12.7<br>(226 / 12.7) | 226 / 12.7<br>(225 / 12.7) | 226 / 12.7<br>(225 / 12.7) |
 
 ## Programs
 
@@ -98,6 +102,36 @@ promise `.cr` from it (`CR/Nearest.lean`).
 * Theorems: `Mathri.Log10p1.F32.P17.Gen.p17`, `p17NoFma`, `Mathri.Log10p1.F32.P7.Gen.p7`,
   `p7NoFma`: `Log10p1Spec32 fn.run N`, with no axiom; `p17_any m` and the like:
   `Log10p1Spec32 (fn.runAlt log10p1f_p0.fn m) N`.
+
+## Interval version
+
+`mathri_log10p1f_in` returns a strict enclosure `[lo, hi]` of `log10(1 + x)` in every rounding
+mode (`Log10p1Spec32In`; theorem `Mathri.Log10p1.l1InFn_spec` in
+[`Mathri/Log10p1/F32/IN/Spec.lean`](../Mathri/Log10p1/F32/IN/Spec.lean), instance in
+[`IN/Gen.lean`](../Mathri/Log10p1/F32/IN/Gen.lean)), with no axiom beyond that of
+`mathri_log10p1f_cr` (`Mathri.TMD.log10p1f_cell`), no FMA and no rounding-mode guard
+(`Mathri.Registry.anyModesIn`). It runs the program of `_cr` with the ends of its binary64 in place
+of the last rounding (`Mathri/Log10p1/F32/IN/Fn.lean`):
+
+    x = 10^k - 1               [k, k]                  the tables of _cr
+    3·2^-149 ≤ |x|, otherwise   ends(±K, or ±z listed for ux)
+    |x| = 2^-149, 2^-148        [+0, 2^-149] for x > 0, [-2^-149, -0] for x < 0
+    ±0, +∞ / -1 / otherwise     [x, x] / [-∞, -∞] / [NaN, NaN]
+
+`ends` is `Mathri.Asinh.cpSTailFM`, the shell of `asinhf_in` ([asinhf.md](asinhf.md)): the ends of
+the binary64 by `Mathri.F32.tail2IR`, one comparison and two selects. The kernel and the listed
+binary64 lie strictly inside the cell of the 25-bit grid that holds `|log10(1 + x)|`, by the axiom
+and the checks of `_cr` (`Mathri.Asinh.cp_main_in`, the interval form of `cp_main`), so they are
+no binary32 and their ends are those of `log10(1 + x)`. That needs `|log10(1 + x)| ≥ 2^-149`, which
+holds from `|x| = 3·2^-149` on (`l10p1_ge149`); at `|x| = 2^-149` and `2^-148`,
+`|log10(1 + x)| ≈ 0.43|x|` lies strictly between 0 and 2<sup>-149</sup> (`l10p1_tiny`), and the
+program returns those two ends from the word (`Mathri.F32.enclX_min_pos`, `enclX_min_neg` in
+[`Mathri/F32/InMin.lean`](../Mathri/F32/InMin.lean)).
+
+Against `_cr` it costs about 16 cycles of latency (85 against 69) and 1.6 of throughput (12.7
+against 11.1); the x16 version 225 / 12.7 against 205 / 10.9. It is tested by `tools/check_c.py` on
+every input in the four modes, with FMA and without: the ends against the directed roundings of
+MPFR (`tests/exhaustive_in.c`).
 
 ## Tests and timings
 

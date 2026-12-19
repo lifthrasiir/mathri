@@ -15,6 +15,10 @@ On an Apple M4, measured as in the [README](../README.md#functions) on `|x|` for
 | `mathri_log10f_p0_x4` | 63.2 / 5.4<br>(70.2 / 6.0) | 76.9 / 8.1<br>(84.3 / 8.7) | 77.6 / 8.1<br>(85.0 / 8.7) | 76.8 / 8.1<br>(84.9 / 8.8) |
 | `mathri_log10f_p0_x8` | 90.5 / 5.2<br>(96.6 / 5.7) | 112 / 7.7<br>(120 / 8.2) | 113 / 7.7<br>(119 / 8.2) | 113 / 7.8<br>(120 / 8.1) |
 | `mathri_log10f_p0_x16` | 110 / 5.2<br>(121 / 5.8) | 141 / 7.2<br>(152 / 7.7) | 143 / 7.3<br>(151 / 7.7) | 141 / 7.2<br>(151 / 7.7) |
+| `mathri_log10f_in` | 72.3 / 10.3<br>(90.8 / 12.1) | 72.3 / 10.2<br>(92.4 / 12.2) | 72.3 / 10.2<br>(90.8 / 11.9) | 72.3 / 10.3<br>(90.7 / 12.1) |
+| `mathri_log10f_in_x4` | 88.2 / 9.1<br>(104 / 10.6) | 90.0 / 9.1<br>(104 / 10.6) | 90.6 / 9.2<br>(104 / 10.6) | 89.9 / 9.1<br>(104 / 10.6) |
+| `mathri_log10f_in_x8` | 115 / 8.5<br>(136 / 9.5) | 116 / 8.4<br>(138 / 9.4) | 114 / 8.4<br>(136 / 9.3) | 115 / 8.4<br>(136 / 9.3) |
+| `mathri_log10f_in_x16` | 149 / 8.1<br>(172 / 9.1) | 148 / 8.1<br>(174 / 9.1) | 149 / 8.1<br>(173 / 9.0) | 148 / 8.1<br>(173 / 9.0) |
 
 ## Programs
 
@@ -48,6 +52,14 @@ The proof (`lgcpFn_spec`) follows `logf`'s. The kernel is within `12·2^-52·|lo
 
 It rests on `Mathri.TMD.log10f_cell` in [`Mathri/Log10/F32/CR/TMD.lean`](../Mathri/Log10/F32/CR/TMD.lean): every positive finite binary32 `x` other than the powers of ten either has `log10 x` farther than the margin from the 25-bit grid of binary32 values and midpoints, or is one of 92 listed inputs with the cell of `log10 x`. It was decided over all positive words with MPFR (`tmd_log10f_cell.c log10f 48 50`, a variant of `tools/tmd_log2f_cell.c`). `Mathri.Log10.F32.CR.Gen` is written by `tools/gen_log10f_cr.py` from the C that `tools/cellpoly` writes.
 
+## Interval version
+
+`mathri_log10f_in` returns a strict enclosure `[lo, hi]` of `log10 x` in every rounding mode (`Log10Spec32In`, theorem `Mathri.Log10.lgInCPFn_spec` in [`Mathri/Log10/F32/IN/CellSpec.lean`](../Mathri/Log10/F32/IN/CellSpec.lean), instance in [`Mathri/Log10/F32/IN/Gen.lean`](../Mathri/Log10/F32/IN/Gen.lean)) (`Mathri.F32.EnclX`: `lo = hi` exactly when `log10 x` is a binary32, so `lo` and `hi` are its directed roundings), with no axiom beyond that of `mathri_log10f_cr` (`Mathri.TMD.log10f_cell`) and no rounding-mode guard (`Mathri.Registry.anyModesIn`). As `mathri_logf_in` ([logf.md](logf.md#interval-version)), it runs the kernel of `mathri_log10f_cr` (with FMA, and the FMA-free one in the FMA-free build) inside the shell of `mathri_log2f_in` and takes the binary32 ends of its binary64 in the caller's mode, here by `Mathri.F32.tailFM` (`Mathri.F32.cpTailFM`): the powers of ten `10^k`, `k = 1 … 10`, are exceptions with the binary64 `k`, which `tailFM` returns as `[k, k]` (`exact_encl`). Every other input has its binary64 strictly inside the rounding cell of `log10 x`: the kernel by the axiom's margin, the 6 exceptions of `log10f_cr` and its 31 inputs evaluated in each mode by their listed binary64 (the evaluated inputs join the exceptions, 47 words under one perfect hash).
+
+Against `mathri_log10f_cr` it costs about 21 cycles of latency (72 against 52, 91 against 69 without FMA) and 3 of throughput, less than `mathri_logf_in` over `mathri_logf_cr` (84 against 52).
+
 ## Tests
 
 Tested outside the shared wiring against an MPFR reference table, every one of the 2<sup>32</sup> words: `mathri_log10f_cr` bit-exact in RN, RD, RU and RZ, scalar and x16 (x4, x8 in RN), and built with `-DMATHRI_NO_FMA`; `mathri_log10f_p0` and its FMA-free variant faithful in the four modes, scalar and x16 (x4, x8 in RN). The flags of `mathri_log10f_cr` in the four modes: no flag at `10^k`, `k = 0 … 10`, divide-by-zero at `±0`, invalid for `x < 0`, `-∞` and signalling NaNs, at most inexact on sampled words.
+
+`mathri_log10f_in` is tested by `tools/check_c.py` on every input, with FMA and without, in the four modes: the ends against the directed roundings of MPFR (`tests/exhaustive_in.c`).

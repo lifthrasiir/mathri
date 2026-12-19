@@ -14,6 +14,10 @@ On an Apple M4, measured as in the [README](../README.md#functions) on `|x|` for
 | `mathri_log2p1f_p0_x4` | 76.9 / 8.3<br>(83.1 / 8.9) | 90.5 / 10.8<br>(96.6 / 11.6) | 90.2 / 10.9<br>(96.3 / 11.6) | 90.1 / 10.8<br>(96.4 / 11.6) |
 | `mathri_log2p1f_p0_x8` | 106 / 7.9<br>(114 / 8.3) | 130 / 10.3<br>(138 / 11.1) | 130 / 10.3<br>(138 / 11.0) | 130 / 10.3<br>(138 / 11.0) |
 | `mathri_log2p1f_p0_x16` | 154 / 7.8<br>(169 / 9.0) | 187 / 10.1<br>(189 / 10.2) | 187 / 10.1<br>(190 / 10.2) | 187 / 10.1<br>(189 / 10.2) |
+| `mathri_log2p1f_in` | 88.2 / 12.9<br>(106 / 15.4) | 88.1 / 13.5<br>(106 / 15.2) | 88.5 / 13.4<br>(105 / 15.2) | 88.2 / 13.1<br>(108 / 15.4) |
+| `mathri_log2p1f_in_x4` | 99.9 / 11.8<br>(118 / 14.0) | 99.7 / 11.9<br>(119 / 14.0) | 99.8 / 11.9<br>(119 / 14.0) | 99.8 / 11.8<br>(119 / 14.0) |
+| `mathri_log2p1f_in_x8` | 131 / 11.2<br>(153 / 13.2) | 133 / 11.4<br>(153 / 13.2) | 132 / 11.3<br>(153 / 13.2) | 132 / 11.3<br>(153 / 13.2) |
+| `mathri_log2p1f_in_x16` | 200 / 10.9<br>(222 / 11.8) | 199 / 11.0<br>(220 / 11.6) | 199 / 11.0<br>(219 / 11.7) | 199 / 10.9<br>(221 / 11.6) |
 
 ## Programs
 
@@ -112,3 +116,27 @@ round-to-nearest. `Mathri.Log2p1.F32.P0.Gen.any m` and `noFma_any m` give
 `Mathri.Log2p1.F32.P6.Gen.p6`, `p6NoFma`, `Mathri.Log2p1.F32.P16.Gen.p16`, `p16NoFma`:
 `Log2p1Spec32 fn.run N` with no axiom; `p6_any m` and the like: `Log2p1Spec32 (fn.runAlt p0.fn m) N`,
 `p0` outside round-to-nearest.
+
+### `mathri_log2p1f_in`
+
+`mathri_log2p1f_in` returns a strict enclosure `[lo, hi]` of `log2(1 + x)` in every rounding mode
+(`Log2p1Spec32In`; theorem `Mathri.Log2p1.lpfInFn_spec` in
+[`Mathri/Log2p1/F32/IN/Spec.lean`](../Mathri/Log2p1/F32/IN/Spec.lean), instances in
+[`IN/Gen.lean`](../Mathri/Log2p1/F32/IN/Gen.lean)), with no axiom beyond that of
+`mathri_log2p1f_cr` (`Mathri.TMD.log2p1f_cell`) and no rounding-mode guard
+(`Mathri.Registry.anyModesIn`). It is the shell of `_cr` above with the ends of the arm, or of the
+binary64 listed for the word of `x`, in place of `fin` (`lpShellIn` in
+[`Mathri/Log2p1/F32/IN/Fn.lean`](../Mathri/Log2p1/F32/IN/Fn.lean)); with FMA it runs the kernel of
+`_cr` with FMA and its list (`fn`), without FMA the FMA-free ones (`fnNoFma`). The ends are those of
+`Mathri.F32.tailFM`, which gives `[y, y]` when the binary64 `y` is a binary32: at `x = 2^k - 1` the
+main arm is exactly `k` (`lpMain_exact`; `Mathri.F32.tailM_exact`). At an exception the listed
+binary64, and at an evaluated input the arm, lies inside the cell of `|log2(1 + x)|` with its sign
+(`lpExcOK`, `lpEvalOK`; `Mathri.F32.tailM_enclX_cell_signed`); elsewhere the arm lies within the
+axiom's margin (`Mathri.F32.enclX_of_margin`). Those need `|log2(1 + x)| ≥ 2^-149`, which holds on
+every nonzero binary32 `x > -1` (`|log2(1 + x)| ≥ |x|`, `log2p1_ge149`). The special inputs are
+those of the shell at both ends.
+
+Against `_cr` it costs about 21 cycles of latency (88 against 67; 106 against 84 without FMA) and 3.5
+of throughput; the x16 version 200 / 10.9 against 165 / 8.7. It is tested by
+`tools/check_c.py` on every input in the four modes, with FMA and without: the ends against the
+directed roundings of MPFR (`tests/exhaustive_in.c`).
