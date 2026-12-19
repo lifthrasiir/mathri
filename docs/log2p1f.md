@@ -2,7 +2,7 @@
 
 ## Timings
 
-On an Apple M4, measured as in the [README](../README.md#functions) on `|x|` for the `|x| ≤ π/2` inputs of the other functions: latency is core cycles per call with each input depending on the previous result, throughput cycles per element (the M4's performance cores run at up to 4.4 GHz, about 4.4 cycles per ns). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`): in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs. The system libm has no `log2p1f`. `_cr` uses no FMA: the FMA-free build runs the same code.
+On an Apple M4, measured as in the [README](../README.md#functions) on `|x|` for the `|x| ≤ π/2` inputs of the other functions: latency is core cycles per call with each input depending on the previous result, throughput cycles per element (the M4's performance cores run at up to 4.4 GHz, about 4.4 cycles per ns). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`): in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs. The system libm has no `log2p1f`. 
 
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
@@ -34,11 +34,14 @@ but `x` itself is, and `c ≈ 1/x`. The result is `fin(y)`:
 * `mathri_log2p1f_cr`: `K` is the kernel of `mathri_log2f_cr` (CellPoly,
   [cellpoly.md](cellpoly.md), [log2f.md](log2f.md#correct-rounding)), `fin` the conversion in the
   caller's mode behind the exceptions (perfect hash on the word of `x`). One program for every mode.
+  With FMA the kernel's polynomial is that of `mathri_log2f_cr` with FMA (Estrin's scheme,
+  `Mathri.Log2.F32.CR.CellPoly.GenFma.C`); without FMA the plain one.
 * `mathri_log2p1f_p0`: `K` is the kernel of `mathri_log2f_p0` (degree-3 tail with FMA); `fin` is
   `Mathri.F32.rndBIR`, a binary32 at least as close as RN in any mode. Faithful in every mode, no
   mode switch.
 * the FMA-free `mathri_log2p1f_p0` (`-DMATHRI_NO_FMA`): the same with the FMA-free tail of
-  `mathri_log2f_p0` (`Mathri.Log2.l2nTailIR`). The `cr` program needs no FMA: it serves both ladders.
+  `mathri_log2f_p0` (`Mathri.Log2.l2nTailIR`); the FMA-free `mathri_log2p1f_cr` the FMA-free
+  polynomial of `mathri_log2f_cr`, under the same bound.
 
 The other inputs, on the word: `±0` give `x`; `-1` gives `-∞` with divide-by-zero; `+∞` gives `+∞`;
 below `-1`, `-∞` and NaNs give the quiet NaN with invalid (none for a quiet NaN `x`:
@@ -72,9 +75,12 @@ per mode and third of the list, `CertRun<mode><part>`). The other 100 (among the
 `48 ≤ k ≤ 127`, where `|L|` is just above the integer `k` and the arm gives `k`) are exceptions whose
 result is the binary64 in the middle of the cell (`lpExcOK`, a perfect hash of 256 slots checked
 on literal tables, `CertKeys`, `CertVals`, `CertHash`); `lpNearExc` checks that every listed input
-is one or the other.
+is one or the other. With `--fma` (input: the axiom's module itself, which it checks and leaves
+as it is) it writes the same for the program with FMA into `Mathri/Log2p1/F32/CR/Fma/` and
+`GenFma.lean`: 541 evaluated inputs and 100 exceptions again, the same hash, a few evaluated values
+other.
 
-**The proofs.** `Mathri.Log2p1.F32.CR.Gen.spec m : Log2p1Spec32RM m (fn.runM m)` under the axiom
-alone (`lpCR_spec` in `Mathri/Log2p1/F32/CR/Spec.lean`); `cr` is the family's promise `.cr` in
+**The proofs.** `Mathri.Log2p1.F32.CR.GenFma.spec m : Log2p1Spec32RM m (fn.runM m)` (with FMA)
+and `Mathri.Log2p1.F32.CR.Gen.spec m` (without), under the axiom alone (`lpCR_spec` in `Mathri/Log2p1/F32/CR/Spec.lean`); `cr` is the family's promise `.cr` in
 round-to-nearest. `Mathri.Log2p1.F32.P0.Gen.any m` and `noFma_any m` give
 `Log2p1Spec32 (fn.runM m) 0` in every mode with no axiom.

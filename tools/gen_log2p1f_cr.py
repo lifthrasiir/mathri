@@ -11,6 +11,12 @@
     cc -O2 -I$CM -o gen_log2p1f_tmd tools/gen_log2p1f_tmd.c $CM/log2p1.c -lmpfr -lgmp -lpthread
     ./gen_log2p1f_tmd 48 50 > near.txt
     python3 tools/gen_log2p1f_cr.py near.txt
+
+With `--fma`, the same program with the FMA tail of `mathri_log2f_cr`
+(`Mathri.Log2.F32.CR.CellPoly.GenFma`): `Mathri/Log2p1/F32/CR/Fma/*.lean` and
+`Mathri/Log2p1/F32/CR/GenFma.lean`, from the list in the axiom's module, which it leaves alone:
+
+    python3 tools/gen_log2p1f_cr.py --fma Mathri/Log2p1/F32/CR/TMD.lean
 """
 import os
 import re
@@ -102,11 +108,25 @@ module
 
 @[expose] public section
 
-namespace Mathri.Log2p1.F32.CR.{mod}
+namespace {mod}
 
 """
 
 BASE = 'Mathri.Log2p1.F32.CR'
+# With `--fma`: the program with the FMA tail of `mathri_log2f_cr` (`Mathri.Log2.F32.CR.CellPoly.GenFma.C`);
+# its modules go to `Mathri/Log2p1/F32/CR/Fma/` and `GenFma.lean`, and the axiom's module is left alone.
+FMA = '--fma' in sys.argv
+PKG = BASE + '.Fma' if FMA else BASE
+GENMOD = 'GenFma' if FMA else 'Gen'
+GENPKG = BASE
+WITHFMA = ' with FMA' if FMA else ''
+KERC = 'Log2.F32.CR.CellPoly.GenFma.C' if FMA else 'Log2.F32.CR.CellPoly.Gen.C'
+KERMOD = 'Mathri.Log2.F32.CR.CellPoly.GenFma' if FMA else 'Mathri.Log2.F32.CR.CellPoly.Gen'
+# the program with FMA and its FMA-free variant share one C file: the kernels need two names
+FNCR = 'lpFnCRK "log2p1f_crf_ker"' if FMA else 'lpFnCR'
+CRSPEC = 'lpCRK_spec "log2p1f_crf_ker"' if FMA else 'lpCR_spec'
+KERINST = ('Log2.F32.CR.CellPoly.GenFma.ok.inst' if FMA
+           else 'Log2.F32.CR.CellPoly.Gen.inst')
 
 DATA = """/-- The exceptions: the words of `Mathri.TMD.log2p1fCellNear` at which the arm misses the cell
 in some mode, each with the binary64 in the middle of its cell, with the sign of `x`. -/
@@ -163,15 +183,15 @@ theorem evalOK : lpEvalOK Mathri.TMD.log2p1fCellNear ev = true := by decide +ker
 
 GEN = """open Mathri.Log2p1 {base}.Data
 
-/-- `mathri_log2p1f_cr`. -/
+/-- `mathri_log2p1f_cr`{withfma}. -/
 def fn : Mathri.IR.Fn1 :=
-  lpFnCR Log2.F32.CR.CellPoly.Gen.W Log2.F32.CR.CellPoly.Gen.C E H "mathri_log2p1f_cr"
+  {fncr} Log2.F32.CR.CellPoly.Gen.W {kerc} E H "mathri_log2p1f_cr"
 
 set_option maxRecDepth 100000 in
 /-- **`mathri_log2p1f_cr` is correctly rounded in every rounding mode**, under
 `Mathri.TMD.log2p1f_cell`. -/
 theorem spec (m : Mathri.IR.Mode) : Log2p1Spec32RM m (fn.runM m) :=
-  lpCR_spec Log2.F32.CR.CellPoly.Gen.tab Log2.F32.CR.CellPoly.Gen.inst
+  {crspec} Log2.F32.CR.CellPoly.Gen.tab {kerinst}
     (Log2.cpAcc_of_ok Log2.F32.CR.CellPoly.Gen.poly) {base}.CertHash.ok Mathri.TMD.log2p1f_cell
     {base}.CertExc.excOK {base}.CertExc.nearExc {base}.CertExc.evalOK
     (fun m => by
@@ -182,7 +202,7 @@ theorem spec (m : Mathri.IR.Mode) : Log2p1Spec32RM m (fn.runM m) :=
 /-- `mathri_log2p1f_cr` in round-to-nearest, as the family promises. -/
 def cr : CertifiedLog2p1fCR where
   fn := fn
-  theorem_ := "{base}.Gen.cr"
+  theorem_ := "{genpkg}.{genmod}.cr"
   sound := (funext fn.runM_nearest : fn.runM .nearest = fn.run) ▸ log2p1Spec32CR_of_RM (spec .nearest)
 """
 
@@ -190,7 +210,7 @@ def cr : CertifiedLog2p1fCR where
 CERT_RUN = """open Mathri.Log2p1 {base}.Data
 
 set_option maxRecDepth 100000 in
-theorem run : lpEvalRun .{mode} Log2.F32.CR.CellPoly.Gen.W Log2.F32.CR.CellPoly.Gen.C ev{j} = true := by
+theorem run : lpEvalRun .{mode} Log2.F32.CR.CellPoly.Gen.W {kerc} ev{j} = true := by
   decide +kernel
 """
 
@@ -200,16 +220,16 @@ CH = 0
 
 def run_term(i: int) -> str:
     """`lpEvalRun m … (ev0 ++ ev1 ++ …)` from the parts, `++` associating to the left."""
-    t = f'{BASE}.CertRun{i}0.run'
+    t = f'{PKG}.CertRun{i}0.run'
     for j in range(1, NCH):
-        t = f'(lpEvalRun_append {t} {BASE}.CertRun{i}{j}.run)'
+        t = f'(lpEvalRun_append {t} {PKG}.CertRun{i}{j}.run)'
     return t
 
 
 MODES = ['nearest', 'nearestAway', 'down', 'up', 'towardZero', 'away']
 
 EVAL = """import Mathri.Log2p1.F32.CR.Spec
-import Mathri.Log2.F32.CR.CellPoly.Gen
+import {kermod}
 open Mathri.Log2p1 Mathri.CellPoly FloatLib.Floats
 
 def ws : List Nat := [{ws}]
@@ -217,7 +237,7 @@ def ws : List Nat := [{ws}]
 #eval show IO Unit from do
   for w in ws do
     let ys := allModes.map fun m => ExecFloat.Binary.toNatBits
-      (lpArmW m Mathri.Log2.F32.CR.CellPoly.Gen.W Mathri.Log2.F32.CR.CellPoly.Gen.C
+      (lpArmW m Mathri.Log2.F32.CR.CellPoly.Gen.W Mathri.{kerc}
         (ExecFloat.Binary.ofNatBits w))
     IO.println ("EV " ++ toString w ++ " " ++ String.intercalate " " (ys.map toString))
 """
@@ -230,7 +250,7 @@ def evaluate(words: list[int]) -> dict[int, list[int]]:
     with tempfile.TemporaryDirectory() as d:
         f = os.path.join(d, 'Eval.lean')
         with open(f, 'w', encoding='utf-8') as h:
-            h.write(EVAL.format(ws=', '.join(map(str, words))))
+            h.write(EVAL.format(ws=', '.join(map(str, words)), kermod=KERMOD, kerc=KERC))
         r = subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'leanw.py'), 'lake', 'env', 'lean',
                             '-M', '8000', f], cwd=ROOT, capture_output=True, text=True)
     res = {}
@@ -249,20 +269,25 @@ def in_cell(w: int, n: int, y: int) -> bool:
 
 
 def module(mod: str, what: str, imports: list[str], body: str) -> str:
+    mod = f'{GENPKG if mod == GENMOD else PKG}.{mod}'
     return (HEAD.format(what=what, imports='\n'.join(imports), mod=mod) + body
-            + f'\nend Mathri.Log2p1.F32.CR.{mod}\n')
+            + f'\nend {mod}\n')
 
 
 def main() -> None:
-    txt = open(sys.argv[1], encoding='utf-8').read()
+    txt = open([a for a in sys.argv[1:] if a != '--fma'][0], encoding='utf-8').read()
     body = txt.split('-- BEGIN log2p1fCellNear\n')[1].split('-- END log2p1fCellNear')[0]
     near = [(int(a, 16), int(b)) for a, b in re.findall(r'\((0x[0-9a-f]+), (\d+)\)', body)]
     lines = ['-- BEGIN log2p1fCellNear'] + [
         f'  (0x{w:08x}, {n}){"," if i + 1 < len(near) else ""}' for i, (w, n) in enumerate(near)
     ] + ['-- END log2p1fCellNear']
     out = os.path.join(ROOT, 'Mathri', 'Log2p1', 'F32', 'CR')
-    with open(os.path.join(out, 'TMD.lean'), 'w', encoding='utf-8', newline='\n') as f:
-        f.write(TMD.replace('{near}', '\n'.join(lines)))
+    if FMA:
+        assert TMD.replace('{near}', '\n'.join(lines)) == open(os.path.join(out, 'TMD.lean'), encoding='utf-8').read(), \
+            'the list differs from the axiom of TMD.lean'
+    else:
+        with open(os.path.join(out, 'TMD.lean'), 'w', encoding='utf-8', newline='\n') as f:
+            f.write(TMD.replace('{near}', '\n'.join(lines)))
     print(f'evaluating {len(near)} inputs in Lean', file=sys.stderr)
     evs = evaluate([w for w, _ in near])
     ev = [(w, evs[w]) for w, n in near if all(in_cell(w, n, y) for y in evs[w])]
@@ -291,49 +316,51 @@ def main() -> None:
              evall=' ++ '.join(f'ev{j}' for j in range(NCH)),
              klit=rows([f'0x{k:08x}#32' for k in keys], 8),
              vlit=rows([f'0x{v:016x}#64' for v in vals], 4),
-             plit=rows([f'(0x{w:08x}#32, {i})' for w, i in plist], 6), base=BASE)
+             plit=rows([f'(0x{w:08x}#32, {i})' for w, i in plist], 6), base=PKG)
     files = {
         'Data': module('Data', 'The exceptions of `mathri_log2p1f_cr` (docs/log2p1f.md) and their perfect hash, '
                        'with its tables as literals.', ['public import Mathri.IR.ExHash'],
                        DATA.format(**p)),
         'CertKeys': module('CertKeys', 'The keys by slot of `mathri_log2p1f_cr`\'s perfect hash are the literal '
                            'table `K`, by evaluation in the kernel.',
-                           ['public import Mathri.F32.CellPoly', f'public import {BASE}.Data'],
-                           CERT_KV.format(lhs='cpKeys', rhs='K', base=BASE)),
+                           ['public import Mathri.F32.CellPoly', f'public import {PKG}.Data'],
+                           CERT_KV.format(lhs='cpKeys', rhs='K', base=PKG)),
         'CertVals': module('CertVals', 'The words of the `z` by slot of `mathri_log2p1f_cr`\'s perfect hash are '
                            'the literal table `V`, by evaluation in the kernel.',
-                           ['public import Mathri.F32.CellPoly', f'public import {BASE}.Data'],
-                           CERT_KV.format(lhs='cpVals', rhs='V', base=BASE)),
+                           ['public import Mathri.F32.CellPoly', f'public import {PKG}.Data'],
+                           CERT_KV.format(lhs='cpVals', rhs='V', base=PKG)),
         'CertHash': module('CertHash', 'The check of `mathri_log2p1f_cr`\'s perfect hash, on its literal tables '
                            'in one pass (`Mathri.CellPoly.cpHashOK_of_lin`).',
-                           ['public import Mathri.F32.CellPoly', f'public import {BASE}.Data',
-                            f'import {BASE}.CertKeys', f'import {BASE}.CertVals',
+                           ['public import Mathri.F32.CellPoly', f'public import {PKG}.Data',
+                            f'import {PKG}.CertKeys', f'import {PKG}.CertVals',
                             'import Mathri.Tan.F32.CR.CellPoly.Hash'],
-                           CERT_HASH.format(base=BASE)),
+                           CERT_HASH.format(base=PKG)),
         'CertExc': module('CertExc', 'Every exception of `mathri_log2p1f_cr` lies in its listed cell with the '
                           'sign of `x`, and every listed input is an exception.',
-                          [f'public import {BASE}.Spec', f'public import {BASE}.Data'],
-                          CERT_EXC.format(base=BASE)),
+                          [f'public import {BASE}.Spec', f'public import {PKG}.Data'],
+                          CERT_EXC.format(base=PKG)),
         **{f'CertRun{i}{j}': module(f'CertRun{i}{j}', f'At every evaluated input of `mathri_log2p1f_cr` in `ev{j}`, the arm '
                                  f'in the mode `{md}` gives the listed binary64, by evaluation in the kernel.',
-                                 [f'public import {BASE}.Spec', f'public import {BASE}.Data',
-                                  'public import Mathri.Log2.F32.CR.CellPoly.Gen'],
-                                 CERT_RUN.format(base=BASE, mode=md, j=j))
+                                 [f'public import {BASE}.Spec', f'public import {PKG}.Data',
+                                  f'public import {KERMOD}'],
+                                 CERT_RUN.format(base=PKG, kerc=KERC, mode=md, j=j))
            for i, md in enumerate(MODES) for j in range(NCH)},
-        'Gen': module('Gen', f'`mathri_log2p1f_cr` (docs/log2p1f.md): the binary32 `log2p1`, correctly rounded '
+        GENMOD: module(GENMOD, f'`mathri_log2p1f_cr`{WITHFMA} (docs/log2p1f.md): the binary32 `log2p1`, correctly rounded '
                       'in every rounding\nmode under `Mathri.TMD.log2p1f_cell` (`Mathri.Log2p1.lpCR_spec`). The '
-                      'main arm runs the kernel of\n`mathri_log2f_cr` (`Mathri.Log2.F32.CR.CellPoly.Gen`). The '
+                      f'main arm runs the kernel of\n`mathri_log2f_cr` (`{KERMOD}`). The '
                       f'{len(near)} inputs near the grid are evaluated in each mode ({len(ev)}) or exceptions ({len(exc)}).',
-                      [f'public import {BASE}.Spec', f'public import {BASE}.Data',
-                       f'public import {BASE}.CertHash', f'public import {BASE}.CertExc',
-                       *[f'public import {BASE}.CertRun{i}{j}' for i in range(6) for j in range(NCH)],
+                      [f'public import {BASE}.Spec', *([f'public import {BASE}.FnK'] if FMA else []),
+                       f'public import {PKG}.Data', f'public import {PKG}.CertHash', f'public import {PKG}.CertExc',
+                       *[f'public import {PKG}.CertRun{i}{j}' for i in range(6) for j in range(NCH)],
                        'public import Mathri.Log2p1.Promise',
-                       'public import Mathri.Log2.F32.CR.CellPoly.Gen',
+                       f'public import {KERMOD}',
                        'import Mathri.Log2.F32.CR.CellPoly.Poly'],
-                      GEN.format(base=BASE, evall=' ++ '.join(f'ev{j}' for j in range(NCH)), runs='\n'.join(f'      | {md} => exact {run_term(i)}' for i, md in enumerate(MODES)))),
+                      GEN.format(fncr=FNCR, crspec=CRSPEC, base=PKG, genpkg=GENPKG, genmod=GENMOD, kerc=KERC, kerinst=KERINST, withfma=WITHFMA, evall=' ++ '.join(f'ev{j}' for j in range(NCH)), runs='\n'.join(f'      | {md} => exact {run_term(i)}' for i, md in enumerate(MODES)))),
     }
     for nm, txt in files.items():
-        with open(os.path.join(out, nm + '.lean'), 'w', encoding='utf-8', newline='\n') as f:
+        d = out if nm == GENMOD or not FMA else os.path.join(out, 'Fma')
+        os.makedirs(d, exist_ok=True)
+        with open(os.path.join(d, nm + '.lean'), 'w', encoding='utf-8', newline='\n') as f:
             f.write(txt)
     print(f'{out}: {len(near)} near, {len(ev)} evaluated, {len(exc)} exceptions, hash ⟨0x{hm:08x}, {hb}⟩')
 

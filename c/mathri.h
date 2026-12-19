@@ -995,7 +995,7 @@ MATHRI_GRID64(MATHRI_DECL64, logp1)
 /* log2p1f: for every finite binary32 x > -1, x != 0, mathri_log2p1f_pN(x) is finite and within 2^N
    ulp of log2(1 + x), and mathri_log2p1f_cr(x) is log2(1 + x) correctly rounded to nearest-even;
    +-0 give +-0, -1 gives -inf, x < -1 and -inf give NaN, +inf gives +inf, NaN gives NaN.
-   mathri_log2p1f_cr runs mathri_log2p1f_cr (Lean: Mathri.Log2p1.F32.CR.Gen.cr (axiom: Mathri.TMD.log2p1f_cell)),
+   mathri_log2p1f_cr runs mathri_log2p1f_cr (Lean: Mathri.Log2p1.F32.CR.GenFma.cr (axiom: Mathri.TMD.log2p1f_cell)),
    mathri_log2p1f_p0..p22 run mathri_log2p1f_p0 (Lean: Mathri.Log2p1.F32.P0.Gen.certified).
    Without hardware FMA: mathri_log2p1f_cr runs mathri_log2p1f_cr (Lean: Mathri.Log2p1.F32.CR.Gen.cr (axiom: Mathri.TMD.log2p1f_cell)),
    mathri_log2p1f_p0..p22 run mathri_log2p1f_p0 (Lean: Mathri.Log2p1.F32.P0.Gen.noFma).

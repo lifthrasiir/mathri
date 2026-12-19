@@ -308,6 +308,7 @@ public import Mathri.Log1p.F64.IN.Inst
 public import Mathri.Log2p1.Promise
 public import Mathri.Log2p1.F32.P0.Gen
 public import Mathri.Log2p1.F32.CR.Gen
+public import Mathri.Log2p1.F32.CR.GenFma
 public import Mathri.Log2p1.F64.P0.Gen
 public import Mathri.Log2p1.F64.CR.Gen
 public import Mathri.Log2p1.F64.IN.Gen
@@ -568,7 +569,7 @@ def log1pf : Fam where
 def log2p1f : Fam where
   F := Log2p1.log2p1f
   ladder := [prog Log2p1.ofLog2p1f Log2p1.F32.P0.Gen.certified,
-    prog Log2p1.ofLog2p1fCR Log2p1.F32.CR.Gen.cr]
+    prog Log2p1.ofLog2p1fCR Log2p1.F32.CR.GenFma.cr]
   ladderNoFma := [prog Log2p1.ofLog2p1f Log2p1.F32.P0.Gen.noFma,
     prog Log2p1.ofLog2p1fCR Log2p1.F32.CR.Gen.cr]
 
@@ -1489,11 +1490,11 @@ def crModes32 : List CRMode32 :=
          fun e => h0 (by rw [e, add_zero, Real.log_one]),
      "Mathri.Log1p.F32.CR.Gen.log1pf_spec"⟩,
    ⟨Log2p1.log2p1f, .mk Log2p1.log2p1R, (-1 < ·),
-     Log2p1.ofLog2p1fCR Log2p1.F32.CR.Gen.cr, rfl, fun {m} _ x hx hd h0 => by
+     Log2p1.ofLog2p1fCR Log2p1.F32.CR.GenFma.cr, rfl, fun {m} _ x hx hd h0 => by
        rw [Erased.out_mk] at h0 ⊢
-       exact (Log2p1.F32.CR.Gen.spec m).1 x hx hd
+       exact (Log2p1.F32.CR.GenFma.spec m).1 x hx hd
          fun e => h0 (by rw [e, Log2p1.log2p1R, add_zero, Real.logb_one]),
-     "Mathri.Log2p1.F32.CR.Gen.spec"⟩,
+     "Mathri.Log2p1.F32.CR.GenFma.spec"⟩,
    ⟨Log10p1.log10p1f, .mk Log10p1.l10p1, (-1 < ·),
      Log10p1.ofLog10p1fCR Log10p1.F32.Inst.log10p1f_cr, rfl, fun {m} _ x hx hd h0 => by
        rw [Erased.out_mk] at h0 ⊢
@@ -1504,7 +1505,13 @@ def crModes32 : List CRMode32 :=
 /-- The FMA-free variants of entries of `crModes32` (their programs in `ladderNoFma`, under the same
 name) that round in every mode themselves (`Mathri.CRMode32`): printed without the guard as well. -/
 def crModes32NoFma : List CRMode32 :=
-  [⟨Expm1.expm1f, .mk fun x => Real.exp x - 1, fun _ => True,
+  [⟨Log2p1.log2p1f, .mk Log2p1.log2p1R, (-1 < ·),
+     Log2p1.ofLog2p1fCR Log2p1.F32.CR.Gen.cr, rfl, fun {m} _ x hx hd h0 => by
+       rw [Erased.out_mk] at h0 ⊢
+       exact (Log2p1.F32.CR.Gen.spec m).1 x hx hd
+         fun e => h0 (by rw [e, Log2p1.log2p1R, add_zero, Real.logb_one]),
+     "Mathri.Log2p1.F32.CR.Gen.spec"⟩,
+   ⟨Expm1.expm1f, .mk fun x => Real.exp x - 1, fun _ => True,
      Expm1.ofExpm1fCR Expm1.F32.CR.Gen.cr "Mathri.TMD.expm1f_cell", rfl, fun {m} _ x hx _ h0 => by
        rw [Erased.out_mk] at h0 ⊢
        exact (Expm1.F32.CR.Gen.spec m).1 x hx fun e => h0 (by rw [e, Real.exp_zero, sub_self]),

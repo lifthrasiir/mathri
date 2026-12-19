@@ -5099,13 +5099,29 @@ const mathri_impl mathri_impls[] = {
   {"mathri_log2p1f_p0", "log2p1f", 32, 0, 0.0, 16, 1, MATHRI_IMPL_NOFMA, "Mathri.Log2p1.F32.P0.Gen.noFma", 0, (mathri_fnptr)mathri_impl_log2p1f_p0_x16},
 #endif
 #endif
-  {"mathri_log2p1f_cr", "log2p1f", 32, -1, 0.0, 1, 1, 0u, "Mathri.Log2p1.F32.CR.Gen.cr", "Mathri.TMD.log2p1f_cell", (mathri_fnptr)mathri_impl_log2p1f_cr},
-  {"mathri_log2p1f_cr", "log2p1f", 32, -1, 0.0, 4, 1, 0u, "Mathri.Log2p1.F32.CR.Gen.cr", "Mathri.TMD.log2p1f_cell", (mathri_fnptr)mathri_impl_log2p1f_cr_x4},
+#if MATHRI_FMA
+  {"mathri_log2p1f_cr", "log2p1f", 32, -1, 0.0, 1, 1, 0u, "Mathri.Log2p1.F32.CR.GenFma.cr", "Mathri.TMD.log2p1f_cell", (mathri_fnptr)mathri_impl_log2p1f_cr},
+#else
+  {"mathri_log2p1f_cr", "log2p1f", 32, -1, 0.0, 1, 1, MATHRI_IMPL_NOFMA, "Mathri.Log2p1.F32.CR.Gen.cr", "Mathri.TMD.log2p1f_cell", (mathri_fnptr)mathri_impl_log2p1f_cr},
+#endif
+#if MATHRI_FMA
+  {"mathri_log2p1f_cr", "log2p1f", 32, -1, 0.0, 4, 1, 0u, "Mathri.Log2p1.F32.CR.GenFma.cr", "Mathri.TMD.log2p1f_cell", (mathri_fnptr)mathri_impl_log2p1f_cr_x4},
+#else
+  {"mathri_log2p1f_cr", "log2p1f", 32, -1, 0.0, 4, 1, MATHRI_IMPL_NOFMA, "Mathri.Log2p1.F32.CR.Gen.cr", "Mathri.TMD.log2p1f_cell", (mathri_fnptr)mathri_impl_log2p1f_cr_x4},
+#endif
 #ifdef MATHRI_VEC256
-  {"mathri_log2p1f_cr", "log2p1f", 32, -1, 0.0, 8, 1, 0u, "Mathri.Log2p1.F32.CR.Gen.cr", "Mathri.TMD.log2p1f_cell", (mathri_fnptr)mathri_impl_log2p1f_cr_x8},
+#if MATHRI_FMA
+  {"mathri_log2p1f_cr", "log2p1f", 32, -1, 0.0, 8, 1, 0u, "Mathri.Log2p1.F32.CR.GenFma.cr", "Mathri.TMD.log2p1f_cell", (mathri_fnptr)mathri_impl_log2p1f_cr_x8},
+#else
+  {"mathri_log2p1f_cr", "log2p1f", 32, -1, 0.0, 8, 1, MATHRI_IMPL_NOFMA, "Mathri.Log2p1.F32.CR.Gen.cr", "Mathri.TMD.log2p1f_cell", (mathri_fnptr)mathri_impl_log2p1f_cr_x8},
+#endif
 #endif
 #ifdef MATHRI_VEC512
-  {"mathri_log2p1f_cr", "log2p1f", 32, -1, 0.0, 16, 1, 0u, "Mathri.Log2p1.F32.CR.Gen.cr", "Mathri.TMD.log2p1f_cell", (mathri_fnptr)mathri_impl_log2p1f_cr_x16},
+#if MATHRI_FMA
+  {"mathri_log2p1f_cr", "log2p1f", 32, -1, 0.0, 16, 1, 0u, "Mathri.Log2p1.F32.CR.GenFma.cr", "Mathri.TMD.log2p1f_cell", (mathri_fnptr)mathri_impl_log2p1f_cr_x16},
+#else
+  {"mathri_log2p1f_cr", "log2p1f", 32, -1, 0.0, 16, 1, MATHRI_IMPL_NOFMA, "Mathri.Log2p1.F32.CR.Gen.cr", "Mathri.TMD.log2p1f_cell", (mathri_fnptr)mathri_impl_log2p1f_cr_x16},
+#endif
 #endif
 #if MATHRI_FMA
   {"mathri_log2p1_p0", "log2p1", 64, 0, 0.0, 1, 1, 0u, "Mathri.Log2p1.F64.P0.Gen.certified", 0, (mathri_fnptr)mathri_impl_log2p1_p0},
