@@ -17,6 +17,31 @@ On an Apple M4, measured as in the [README](../README.md#functions) on `|x|` for
 
 ## Programs
 
+### `mathri_log2p1f_p16`, `mathri_log2p1f_p6` (FMA) and their FMA-free variants
+
+The program of `mathri_log1pf_p16` and `mathri_log1pf_p6` ([log1pf.md](log1pf.md),
+`Mathri/Log1p/F32/PnFn.lean`) in base 2: `logf_pN`'s table-free kernel on `1 + x`, in binary32
+arithmetic, with `C = RN(log2 2) = 1` and the polynomial fitted to `log2(1 + f)/f`:
+
+    2^-24 ≤ |x| < 2^23, x > -1 (one test):
+                        u = 1 + x,  kk = (bits(u) + 0xcc8000) >> 23     u ∈ 2^(kk-128)·[0.70, 1.40)
+                        s = 2^(128 - kk),  t = s - 1                    s from its word; t exact
+                        f = fma(x, s, t)                                (1 + x)·2^-k - 1
+                        fma(f, P(f), kk - 128)                          P: Horner, degree 6 (p6) or 2 (p16)
+    otherwise:          mathri_log2p1f_p0
+
+* Without FMA, `f = RN(x·s + t)` (`x·s` exact) and `RN(RN(f·P) + k)` ends it.
+* Error: `log1pf_pN`'s base-generic fast paths (`Mathri.Log1p.l1p32Fast_spec`, `l1pn32Fast_spec`)
+  at `L = log 2`; the shell `Mathri.Log2p1.l2p1_32F_spec` (`Mathri/Log2p1/F32/PnSpec.lean`) leaves
+  every special input, `|x| < 2^-24` and `|x| ≥ 2^23` to `p0`. The polynomials and their checks:
+  `tools/synth_log1p_pn32.py 2 Mathri.Log2p1.F32` (`P6/Data.lean`, `P16/Data.lean`), `φ = 1/654214`
+  (degree 6) and `1/275` (degree 2).
+* Outside round-to-nearest both run `mathri_log2p1f_p0` (`MATHRI_RM_ALT`; `p6_any`, `p16_any`, with
+  `Mathri.Log2p1.log2p1f_alt`).
+* Faster than `p0`: no table, no binary64, no kernel call; `p16` is three FMAs of polynomial.
+
+### `mathri_log2p1f_cr`, `mathri_log2p1f_p0`
+
 Three programs, every operation rounding in the caller's mode, one shell
 (`Mathri/Log2p1/F32/Fn.lean`). With `X` the binary64 extension of `x`:
 
@@ -84,3 +109,6 @@ other.
 and `Mathri.Log2p1.F32.CR.Gen.spec m` (without), under the axiom alone (`lpCR_spec` in `Mathri/Log2p1/F32/CR/Spec.lean`); `cr` is the family's promise `.cr` in
 round-to-nearest. `Mathri.Log2p1.F32.P0.Gen.any m` and `noFma_any m` give
 `Log2p1Spec32 (fn.runM m) 0` in every mode with no axiom.
+`Mathri.Log2p1.F32.P6.Gen.p6`, `p6NoFma`, `Mathri.Log2p1.F32.P16.Gen.p16`, `p16NoFma`:
+`Log2p1Spec32 fn.run N` with no axiom; `p6_any m` and the like: `Log2p1Spec32 (fn.runAlt p0.fn m) N`,
+`p0` outside round-to-nearest.

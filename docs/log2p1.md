@@ -23,6 +23,46 @@ An earlier scratch run in round-to-nearest, in ns on `x` uniform in `[-0.75, 4)`
 
 ## Programs
 
+### `mathri_log2p1_p28` (FMA) and its FMA-free variant
+
+The program of `mathri_log1p_p28` ([log1p.md](log1p.md), `Mathri/Log1p/F64/PnFn.lean`) around the
+kernel of `mathri_log2_p26`, in round-to-nearest (the C carries the rounding-mode guard):
+
+    2^-20 ≤ |x| < 2^1022, x > -1 (one test):
+                        the fast path of mathri_log2_p26 on X = RN(1 + x)
+    otherwise:          mathri_log2p1_p0
+
+* `log2_p26`'s fast path (`Mathri.Log2.F64.PnFn`, data `P2`, `Q2` of `Mathri.Log2.F64.P26.Data`;
+  without FMA `Mathri.Log2.F64.P26.NoFma.Fn`) is within `2^26` ulp of `log2 X`. Dropping `T`
+  (`X + T = 1 + x`) moves `log2 X` by at most `2^-51/ln 2 ≤ 2^-50`, while `|log2(1 + x)| ≥ 2^-21`;
+  with `ulp(log2 X) ≤ 2^-52·|log2 X|`, the result is within `2^-25·|log2(1 + x)| ≤ 2^28·ulp`
+  (`Mathri.Log2p1.l2p1_64_fast`, `l2p1_64F_spec`, `Mathri/Log2p1/F64/PnSpec.lean`).
+* Faster than `p0`: no division `T/X`, and the short kernel in place of `log2_p0`'s double-double.
+* `Mathri.Log2p1.F64.P28.Gen.p28` and `p28NoFma`: `Log2p1Spec64 fn.run 28`, with no axiom.
+
+### `mathri_log2p1_p5` (FMA) and its FMA-free variant
+
+`Mathri/Log2p1/F64/P5/Fn.lean`, in round-to-nearest (the C carries the rounding-mode guard):
+
+    2^-20 ≤ |x| < 2^1022, x > -1 (the test of p28):
+                        X + T = 1 + x exactly           Mathri.Log1p.log1pT, as p0
+                        c = T/X
+                        fma(c, K, L(X))                 L: the fast path of mathri_log2_p3
+    otherwise:          mathri_log2p1_p0
+
+* `K = RN(1/log 2)`. Without FMA, `L` is the FMA-free fast path of `mathri_log2_p3`
+  (`Mathri.Log2.lr3nFast`) and the end is `RN(RN(c·K) + L(X))`.
+* Error (`Mathri/Log2p1/F64/P5/Spec.lean`): `log2(1 + x) = log2 X + log2(1 + T/X)`, and with
+  `|T/X| ≤ 2^-52` the second term is `c·K` up to `2^-100` (`l2p5_pre`). `L` is within
+  `2^3·ulp(log2 X) ≤ 2^-49·|log2 X|`; with `|log2(1 + x)| ≥ 2^-21` and the last rounding the
+  result is within `2^-48·|log2(1 + x)| ≤ 2^5·ulp` (`l2p5_post`). The shell is p28's
+  (`Mathri.Log2p1.l2p1_64Shell_spec`).
+* Faster than `p0`: `log2_p3`'s kernel (one table, a degree-6 polynomial, no double-double) instead
+  of `log2_p0`'s, at the cost of `p0`'s Fast2Sum, the division and one FMA.
+* `Mathri.Log2p1.F64.P5.Gen.p5` and `p5NoFma`: `Log2p1Spec64 fn.run 5`, with no axiom.
+
+### `mathri_log2p1_p0`
+
 `mathri_log2p1_p0`, faithful with no axiom, with FMA (`Mathri.Log2p1.F64.P0.Gen.certified`) and its
 FMA-free variant under the same name (`noFma`), a program of its own. Both run in
 round-to-nearest, behind the rounding-mode guard of `mathri_log2_p0` (in another mode the program
@@ -50,7 +90,7 @@ Then `log2(1 + x) = log2 X + log2(1 + T/X)`, and the second term is `c·K` up to
 `|x| ≥ 2^1022` on, `T/X` would underflow and raise a spurious underflow: the program takes `c = 0`
 there (`T` replaced by `+0`), off by `2^-1022` at most.
 
-### Proof (`Mathri/Log2p1/F64/P0/`)
+#### Proof (`Mathri/Log2p1/F64/P0/`)
 
 * `Err.lean`: `|x| < 2^-56` (`tiny_spec`): `x·K` is within `2^-54.4·|log2(1 + x)|` of it before its
   rounding. `|x| < 2^-40` (`small_spec`): the series to degree 2 (`Mathri.Log2p1.log_one_add_taylor2`),
@@ -65,7 +105,7 @@ there (`T` replaced by `+0`), off by `2^-1022` at most.
 The constants `K`, `Kl`, `K2` are checked against the 300-bit enclosure of `ln 2` of the binary64
 `log2` (`Mathri.Log2p1.kConsts`).
 
-### Flags
+#### Flags
 
 Against CORE-MATH's `cr_log2p1` (scalar, 10^6 inputs: specials, `2^k - 1`, subnormal, tiny,
 below 1, any word): the same flags except the missing inexact at `x = ±2^k` below `2^-56`, where
