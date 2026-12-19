@@ -1022,9 +1022,11 @@ MATHRI_GRID32(MATHRI_DECL32, logp1f)
    log(1 + x), and mathri_log1p_cr(x) is log(1 + x) correctly rounded to nearest-even; -1 gives
    -inf, every input below -1 (-inf included) a NaN; +inf gives +inf, +-0 give +-0, NaN gives NaN.
    mathri_log1p_cr runs mathri_log1p_cr (Lean: Mathri.Log1p.F64.CR.Inst.log1p_cr (axiom: Mathri.TMD.log1p_tmd, Mathri.TMD.log1p_tmd_small)),
-   mathri_log1p_p0..p51 run mathri_log1p_p0 (Lean: Mathri.Log1p.F64.P0.Inst.log1p_p0).
+   mathri_log1p_p0..p27 run mathri_log1p_p0 (Lean: Mathri.Log1p.F64.P0.Inst.log1p_p0),
+   mathri_log1p_p28..p51 run mathri_log1p_p28 (Lean: Mathri.Log1p.F64.P28.Gen.log1p_p28).
    Without hardware FMA: mathri_log1p_cr runs mathri_log1p_cr (Lean: Mathri.Log1p.F64.CR.Inst.log1p_crNoFma (axiom: Mathri.TMD.log1p_tmd, Mathri.TMD.log1p_tmd_small)),
-   mathri_log1p_p0..p51 run mathri_log1p_p0 (Lean: Mathri.Log1p.F64.P0.Inst.log1p_p0NoFma).
+   mathri_log1p_p0..p27 run mathri_log1p_p0 (Lean: Mathri.Log1p.F64.P0.Inst.log1p_p0NoFma),
+   mathri_log1p_p28..p51 run mathri_log1p_p28 (Lean: Mathri.Log1p.F64.P28.Gen.log1p_p28NoFma).
    The versions _x2/_x4/_x8 run the same programs lane by lane. */
 MATHRI_GRID64(MATHRI_DECL64, log1p)
 
@@ -1032,9 +1034,11 @@ MATHRI_GRID64(MATHRI_DECL64, log1p)
    log(1 + x), and mathri_log1p_cr(x) is log(1 + x) correctly rounded to nearest-even; -1 gives
    -inf, every input below -1 (-inf included) a NaN; +inf gives +inf, +-0 give +-0, NaN gives NaN.
    mathri_logp1_cr runs mathri_log1p_cr (Lean: Mathri.Log1p.F64.CR.Inst.log1p_cr (axiom: Mathri.TMD.log1p_tmd, Mathri.TMD.log1p_tmd_small)),
-   mathri_logp1_p0..p51 run mathri_log1p_p0 (Lean: Mathri.Log1p.F64.P0.Inst.log1p_p0).
+   mathri_logp1_p0..p27 run mathri_log1p_p0 (Lean: Mathri.Log1p.F64.P0.Inst.log1p_p0),
+   mathri_logp1_p28..p51 run mathri_log1p_p28 (Lean: Mathri.Log1p.F64.P28.Gen.log1p_p28).
    Without hardware FMA: mathri_logp1_cr runs mathri_log1p_cr (Lean: Mathri.Log1p.F64.CR.Inst.log1p_crNoFma (axiom: Mathri.TMD.log1p_tmd, Mathri.TMD.log1p_tmd_small)),
-   mathri_logp1_p0..p51 run mathri_log1p_p0 (Lean: Mathri.Log1p.F64.P0.Inst.log1p_p0NoFma).
+   mathri_logp1_p0..p27 run mathri_log1p_p0 (Lean: Mathri.Log1p.F64.P0.Inst.log1p_p0NoFma),
+   mathri_logp1_p28..p51 run mathri_log1p_p28 (Lean: Mathri.Log1p.F64.P28.Gen.log1p_p28NoFma).
    The versions _x2/_x4/_x8 run the same programs lane by lane. */
 MATHRI_GRID64(MATHRI_DECL64, logp1)
 
@@ -4887,6 +4891,16 @@ mathri_f32x8 mathri_impl_log1pf_cr_x8(mathri_f32x8 x);
 #endif
 #ifdef MATHRI_VEC512
 mathri_f32x16 mathri_impl_log1pf_cr_x16(mathri_f32x16 x);
+#endif
+double mathri_impl_log1p_p28(double x);
+#ifdef MATHRI_VEC128
+mathri_f64x2 mathri_impl_log1p_p28_x2(mathri_f64x2 x);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f64x4 mathri_impl_log1p_p28_x4(mathri_f64x4 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f64x8 mathri_impl_log1p_p28_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_log1p_p0(double x);
 #ifdef MATHRI_VEC128

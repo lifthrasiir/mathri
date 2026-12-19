@@ -102,6 +102,7 @@ mathri_log10_p27 27 any
 mathri_log10_p4 4 any
 mathri_log10_p0 0 any
 mathri_log10_cr cr any
+mathri_log1p_p28 28 any
 mathri_log1p_p0 0 any
 mathri_log1p_cr cr any
 mathri_log2p1_p0 0 any

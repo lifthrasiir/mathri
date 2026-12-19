@@ -1314,6 +1314,9 @@ public import Mathri.Log1p.F64.P0.Inst
 public import Mathri.Log1p.F64.P0.Kernel
 public import Mathri.Log1p.F64.P0.Red
 public import Mathri.Log1p.F64.P0.Spec
+public import Mathri.Log1p.F64.P28.Gen
+public import Mathri.Log1p.F64.PnFn
+public import Mathri.Log1p.F64.PnSpec
 public import Mathri.Log1p.Promise
 public import Mathri.Log1p.Real
 public import Mathri.Log1p.Spec
