@@ -34,7 +34,7 @@ private theorem pnMagWord_eq (L : L64Words) (E : E64Words) (ax n : BitVec 64) :
 
 /-- **The core's word**: below `2^63` and within an ulp of `|x|^n`, or `+∞` past the largest finite
 value. -/
-private theorem pnMagW_p0 {L : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+theorem pnMagW_p0 {L : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hL : L64Inst L c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9)
     {E : E64Words} {c1 c2 c3 c4 : ℚ} (hE : E64Inst E c1 c2 c3 c4) {ax : BitVec 64} (n : BitVec 64)
     (hx : Fin64 (ofW64 ax)) (hpos : 0 < val (ofW64 ax)) :

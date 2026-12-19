@@ -823,7 +823,7 @@ MATHRI_GRID64(MATHRI_DECL64, atanh)
    binary64, and mathri_pow_cr(x, y) is x^y correctly rounded to nearest-even (+-inf from the
    overflow threshold up); zeros, infinities, NaN and x < 0 with y not an integer follow ISO C
    Annex F.
-   mathri_pow_cr runs mathri_pow_cr (Lean: Mathri.Pow.F64.CR.Inst.pow_cr (axiom: Mathri.TMD.pow_tmd)),
+   mathri_pow_cr runs mathri_pow_cr (Lean: Mathri.Pow.F64.CR.LnInst.pow_cr (axiom: Mathri.TMD.pow_tmd)),
    mathri_pow_p0..p11 run mathri_pow_p0 (Lean: Mathri.Pow.F64.P0.Inst.pow_p0),
    mathri_pow_p12..p51 run mathri_pow_p12 (Lean: Mathri.Pow.F64.P12.Inst.pow_p12).
    Without hardware FMA: mathri_pow_cr runs mathri_pow_cr (Lean: Mathri.Pow.F64.CR.Inst.pow_crNoFma (axiom: Mathri.TMD.pow_tmd)),
@@ -838,8 +838,8 @@ MATHRI_GRID64(MATHRI_DECL64_2, pow)
    threshold up); n = 0, zeros, infinities and NaN follow ISO C Annex F (F.10.4.6). For
    |n| > 2^53, where no search of the hardest cases exists, mathri_pown_cr may find that it cannot
    round x^n (|x| near 1): it then reports the call on stderr and exits.
-   mathri_pown_cr runs mathri_pown_cr (Lean: Mathri.Pow.F64.CR.Inst.pown_cr (axiom: Mathri.TMD.pow_tmd)),
-   mathri_pown_p0..p11 run mathri_pown_p0 (Lean: Mathri.Pow.F64.P0.Inst.pown_p0),
+   mathri_pown_cr runs mathri_pown_cr (Lean: Mathri.Pow.F64.CR.LnInst.pown_cr (axiom: Mathri.TMD.pow_tmd)),
+   mathri_pown_p0..p11 run mathri_pown_p0 (Lean: Mathri.Pow.F64.P0.LnInstN.pown_p0),
    mathri_pown_p12..p51 run mathri_pown_p12 (Lean: Mathri.Pow.F64.P12.Inst.pown_p12).
    Without hardware FMA: mathri_pown_cr runs mathri_pown_cr (Lean: Mathri.Pow.F64.CR.Inst.pown_crNoFma (axiom: Mathri.TMD.pow_tmd)),
    mathri_pown_p0..p11 run mathri_pown_p0 (Lean: Mathri.Pow.F64.P0.Inst.pown_p0NoFma),
@@ -851,7 +851,7 @@ MATHRI_GRID64(MATHRI_DECL64_n, pown)
    e^(y log x), or +inf where a value within 2^N ulp of x^y is beyond the largest finite binary64,
    and mathri_powr_cr(x, y) is x^y correctly rounded to nearest-even (+inf from the overflow
    threshold up); zeros, infinities, NaN and x < 0 follow ISO C Annex F (F.10.4.7).
-   mathri_powr_cr runs mathri_powr_cr (Lean: Mathri.Pow.F64.CR.Inst.powr_cr (axiom: Mathri.TMD.pow_tmd)),
+   mathri_powr_cr runs mathri_powr_cr (Lean: Mathri.Pow.F64.CR.LnInst.powr_cr (axiom: Mathri.TMD.pow_tmd)),
    mathri_powr_p0..p11 run mathri_powr_p0 (Lean: Mathri.Pow.F64.P0.Inst.powr_p0),
    mathri_powr_p12..p51 run mathri_powr_p12 (Lean: Mathri.Pow.F64.P12.Inst.powr_p12).
    Without hardware FMA: mathri_powr_cr runs mathri_powr_cr (Lean: Mathri.Pow.F64.CR.Inst.powr_crNoFma (axiom: Mathri.TMD.pow_tmd)),

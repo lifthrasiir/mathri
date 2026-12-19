@@ -251,6 +251,8 @@ public import Mathri.Pow.F32.P9.NoFma
 public import Mathri.Pow.F64.P0.Inst
 public import Mathri.Pow.F64.P12.Inst
 public import Mathri.Pow.F64.CR.Inst
+public import Mathri.Pow.F64.CR.LnInst
+public import Mathri.Pow.F64.P0.LnInstN
 public import Mathri.Pow.F64.IN.Inst
 public import Mathri.Hypot.F32.CR.Gen
 public import Mathri.Hypot.F32.IN.AnyGen
@@ -1019,7 +1021,7 @@ def atan2 : Fam where
 def pow : Fam where
   F := Pow.pow
   ladder := [prog Pow.ofPow Pow.F64.P12.Inst.pow_p12,
-    prog Pow.ofPow Pow.F64.P0.Inst.pow_p0, prog Pow.ofPowCR Pow.F64.CR.Inst.pow_cr]
+    prog Pow.ofPow Pow.F64.P0.Inst.pow_p0, prog Pow.ofPowCR Pow.F64.CR.LnInst.pow_cr]
   ladderNoFma := [prog Pow.ofPow Pow.F64.P12.Inst.pow_p12NoFma,
     prog Pow.ofPow Pow.F64.P0.Inst.pow_p0NoFma,
     prog Pow.ofPowCR Pow.F64.CR.Inst.pow_crNoFma]
@@ -1027,7 +1029,7 @@ def pow : Fam where
 def powr : Fam where
   F := Pow.powr
   ladder := [prog Pow.ofPowr Pow.F64.P12.Inst.powr_p12,
-    prog Pow.ofPowr Pow.F64.P0.Inst.powr_p0, prog Pow.ofPowrCR Pow.F64.CR.Inst.powr_cr]
+    prog Pow.ofPowr Pow.F64.P0.Inst.powr_p0, prog Pow.ofPowrCR Pow.F64.CR.LnInst.powr_cr]
   ladderNoFma := [prog Pow.ofPowr Pow.F64.P12.Inst.powr_p12NoFma,
     prog Pow.ofPowr Pow.F64.P0.Inst.powr_p0NoFma,
     prog Pow.ofPowrCR Pow.F64.CR.Inst.powr_crNoFma]
@@ -1035,7 +1037,7 @@ def powr : Fam where
 def pown : Fam where
   F := Pow.pown
   ladder := [prog Pow.ofPown Pow.F64.P12.Inst.pown_p12,
-    prog Pow.ofPown Pow.F64.P0.Inst.pown_p0, prog Pow.ofPownCR Pow.F64.CR.Inst.pown_cr]
+    prog Pow.ofPown Pow.F64.P0.LnInstN.pown_p0, prog Pow.ofPownCR Pow.F64.CR.LnInst.pown_cr]
   ladderNoFma := [prog Pow.ofPown Pow.F64.P12.Inst.pown_p12NoFma,
     prog Pow.ofPown Pow.F64.P0.Inst.pown_p0NoFma,
     prog Pow.ofPownCR Pow.F64.CR.Inst.pown_crNoFma]

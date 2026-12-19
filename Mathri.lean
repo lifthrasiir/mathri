@@ -1653,6 +1653,15 @@ public import Mathri.Pow.F64.CR.LinExp
 public import Mathri.Pow.F64.CR.LinLog
 public import Mathri.Pow.F64.CR.LinOut
 public import Mathri.Pow.F64.CR.LinT
+public import Mathri.Pow.F64.CR.LnCen
+public import Mathri.Pow.F64.CR.LnFn
+public import Mathri.Pow.F64.CR.LnInst
+public import Mathri.Pow.F64.CR.LnQ
+public import Mathri.Pow.F64.CR.LnRel
+public import Mathri.Pow.F64.CR.LnTay
+public import Mathri.Pow.F64.CR.LnWrap
+public import Mathri.Pow.F64.CR.LnWrapN
+public import Mathri.Pow.F64.CR.LnZiv
 public import Mathri.Pow.F64.CR.Mid
 public import Mathri.Pow.F64.CR.MidArith
 public import Mathri.Pow.F64.CR.MidReal
@@ -1698,7 +1707,9 @@ public import Mathri.Pow.F64.P0.LnOps
 public import Mathri.Pow.F64.P0.LnPoly
 public import Mathri.Pow.F64.P0.LnSum
 public import Mathri.Pow.F64.P0.LnT
+public import Mathri.Pow.F64.P0.LnInstN
 public import Mathri.Pow.F64.P0.LnWrap
+public import Mathri.Pow.F64.P0.LnWrapN
 public import Mathri.Pow.F64.P0.Spec
 public import Mathri.Pow.F64.P0.SpecN
 public import Mathri.Pow.F64.P12.Core
