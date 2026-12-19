@@ -40,7 +40,33 @@ The program has no FMA: the same program serves the ladder with FMA and the FMA-
 
 ## `p0`
 
-The `p0` program is the kernel with the last rounding `Mathri.F32.rndBIR` (the conversion in round-to-nearest, the rounding on the words in the other modes, as in `mathri_expf_p0`, [expf.md](expf.md#directed-rounding-modes)): faithful in every rounding mode with no axiom and no rounding-mode guard (`Mathri.Exp10m1.F32.P0.Gen.any`; `x1P0Fn_spec` in `Mathri/Exp10m1/F32/P0/Spec.lean`). It serves no public name: `mathri_exp10m1f_cr` is as fast in round-to-nearest and faster in the other modes, so `mathri_exp10m1f_p0` … `_p22` and their SPMD versions run `cr` (`Mathri.Registry.exp10m1f`).
+The `p0` program is the kernel with the last rounding `Mathri.F32.rndBIR` (the conversion in round-to-nearest, the rounding on the words in the other modes, as in `mathri_expf_p0`, [expf.md](expf.md#directed-rounding-modes)): faithful in every rounding mode with no axiom and no rounding-mode guard (`Mathri.Exp10m1.F32.P0.Gen.any`; `x1P0Fn_spec` in `Mathri/Exp10m1/F32/P0/Spec.lean`). It serves no public name: `mathri_exp10m1f_cr` is as fast in round-to-nearest and faster in the other modes, so `mathri_exp10m1f_p0` … `_p3` and their SPMD versions run `cr` (`Mathri.Registry.exp10m1f`); `p4` … `p13` run `p4`, `p14` … `p22` run `p14` ([below](#p4-and-p14)). It is the slow path of `p4` and `p14`, and what they run outside round-to-nearest.
+
+## `p4` and `p14`
+
+`mathri_exp10m1f_p4` and `mathri_exp10m1f_p14` compute in binary32 on the scheme of `mathri_expm1f_p3` and `p14` ([expm1f.md](expm1f.md#p3-and-p14)), with the reduction of `mathri_exp10f_p7` ([exp10f.md](exp10f.md)) and the kernel of `mathri_exp2m1f_p3` ([exp2m1f.md](exp2m1f.md#p3-and-p14)) on `log 10` (`Mathri/Exp10m1/F32/PnFn.lean`):
+
+    if 0 < |x| < 37.5                               (bits(x) & 0x7fffffff) - 1 < 0x4215ffff, unsigned
+      t = fma(x, L2T, 1.5·2^23);  n = t - 1.5·2^23  n = round(x·log2 10), |n| ≤ 125
+      r = fma(n, -LG2H, x)                          exact
+      r = fma(n, -LG2L, r)                          p4 only: the second term of log10 2
+      q = fma(r·r, P(r), r·C1)                      ≈ 10^r - 1,  C1 = RN(log 10), P by Horner's scheme
+      s = 2^n                                       from the word of t
+      y = fma(q, s, s - 1)
+    else
+      the p0 program
+
+`P` has degree 4 (`p4`) or 1 (`p14`): the relative minimax of `(10^r - 1 - r·C1)/r²` on `|r| ≤ 0.15052`, rounded to binary32. `LG2H = 0x1.344136p-2` is `RN(log10 2)` and `-LG2L = 0x1.ec10cp-27`, so `LG2H + LG2L` is within `2^-49` of `log10 2`: `r` is within `2^-26` of `x - n·log10 2` with two terms (one rounding: `x - n·LG2H` is exact) and `1.8·10^-6` with one. At `n = 0`, `r = x` exactly and `y = q`, relatively accurate down to the subnormals. `10^x - 1 = 2^n·e^ρ - 1` with `ρ = (x - n·log10 2)·log 10`, `|ρ| ≤ 0.347`, so the finish and its proof are `expm1f`'s (`Mathri.Expm1.em1pFast`, `em1FinF`, `em1_growth`, `Kfin`), the reduction's error `Δ` moving `ρ` by at most `2.31·Δ`: `Mathri.Exp10m1.e10m1pF_spec` gives `2^N` ulp when `ε·2^24 + 9/2 ≤ 2^N` (`n = 0`) and `Kfin ε ((1 + ε)·(D + D²) + 13η) + 2^-100 ≤ 2^(N-24)`, `D = 2.31·Δ` (`n ≠ 0`, where `|10^x - 1| ≥ 0.29`). `±0`, NaN, `±∞` and `|x| ≥ 37.5` take the `p0` program.
+
+Without FMA, `t = x·L2T + 1.5·2^23` and `r = (x - n·LG2H') - n·LG2L'` with an 11-bit `LG2H'`, the reduction of the FMA-free `mathri_exp10f_p6` (`Mathri.Exp10.e10pRedN_spec`, within `2^-26`), for both tiers; the kernel is `r·r·P(r) + r·C1` and the finish `q·s + (s - 1)`.
+
+- `PnKer`: `fma(r·r, P(r), r·C1)` and `r·r·P(r) + r·C1` (`Mathri.Exp2m1.e2m1K`, `e2m1KN`) on `|r| ≤ 1/6` with `|C1|` and the coefficients up to `3` (`c0 ≈ log² 10/2 ≈ 2.65`, through `Mathri.Exp10.horner_le3`, `hornerN3_spec`), within `ε·|10^r - 1| + 9η` of `10^r - 1` (`e10m1K_rel`, `e10m1KN_rel`) for an `ε` checked by `interval` against `log 10·g(r·log 10)`, `g` Taylor's polynomial of degree 9 of `(e^z - 1)/z` (`exp10m1_hT`).
+- `PnRed`: `E10m1Red T R Δ` and the three reductions (`e10m1Red2`, `e10m1Red1`, `e10m1RedN`), with `r = x` at `n = 0`.
+- `PnFn`: the test, the program (`e10m1pIR`, on `Mathri.Expm1.em1pFastIR`), `e10m1pF_spec`, `e10m1pFn_spec`.
+
+[`tools/synth_exp10m1f_pn.py`](../tools/synth_exp10m1f_pn.py) fits `P` and writes the certificates (`Mathri/Exp10m1/F32/P4/Cert.lean`, `P14/Cert.lean`, and `NoFma/Cert.lean` under each; run as `--red two 4 5`, `--nofma --red nofma 4 5`, `--red one 14 2`, `--nofma --red nofma 14 2`): `ε·2^24` is 3.43 for degree 4 (2.86 on a grid; 3.65 and 3.04 without FMA) and 9186.5 for degree 1 (7655.4; 9186.75 without FMA) (`Mathri.Exp10m1.F32.P4.Gen.p4`, `P14.Gen.p14`, `P4.NoFma.certified`, `P14.NoFma.certified`). No degree reaches `p3`: with the reduction's `2^-26`, the finish needs `ε·2^24 ≤ 1.78`, and the kernel's own two roundings (`r·C1` and the FMA) already cost about 2.
+
+Both are round-to-nearest programs that run the `p0` program in the other modes, with FMA and without (`MATHRI_RM_ALT`; `Mathri.Registry.exp10m1f_p4_any`, `exp10m1f_p14_any`, `exp10m1f_p4nf_any`, `exp10m1f_p14nf_any` in `altModes32` and `altModes32NoFma`, the `p0` program in `anyModes32`). `cr` cannot be that fallback: it rounds `10^x - 1` in the caller's mode from `0x1.344136p5` up (the largest finite binary32 in round-down and toward zero), where the family promises `+∞`.
 
 ## Correct rounding
 
@@ -70,3 +96,5 @@ To rerun the generators: `.venv/bin/python tools/synth_exp10m1f.py` (the words),
 ## Tests
 
 The C printed from both programs (scalar and `_x4`, `_x8`, `_x16`) was tested outside `tools/check_c.py`, which does not know the function yet, on all 2<sup>32</sup> input words in round-to-nearest, down, up and toward zero, against CORE-MATH's `cr_exp10m1f` (MPFR on a mismatch): `mathri_exp10m1f_cr` bit-exact, 0 differences in each mode; `mathri_exp10m1f_p0` faithful (one of the two directed roundings of `10^x - 1`), 0 failures in each mode; every SPMD lane equal to the scalar function in each mode. The flags of the scalar `mathri_exp10m1f_cr` in the four modes follow Annex F on every word: no invalid but for signaling NaNs (unspecified), no divide-by-zero, overflow exactly for finite `x ≥ 0x1.344136p5`, underflow wherever the result is nonzero and below `2^-126`. The code has no FMA: built with `-DMATHRI_NO_FMA` it is the same machine code.
+
+`p4` and `p14`, with FMA and without, on all 2<sup>32</sup> words in each mode with `tools/check_c.py` (MPFR's table): within 3 and 8967 ulp in round-to-nearest (bounds 16 and 16384), 1 ulp in the other modes (where they run `p0`), 0 wrong specials, and their SPMD versions identical to the scalar function on every sampled lane in all four SPMD flavours. Against `expm1l(x·log 10)` the continuous maxima in round-to-nearest are 2.53 and 8966.2 ulp with FMA, 2.66 and 8964.5 without. Like `p0`, which they run from `0x1.344136p5` up, they return `+∞` there without raising overflow (no `_pN` promises the flags).
