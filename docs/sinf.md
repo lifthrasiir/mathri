@@ -94,11 +94,11 @@ Its strict axiom `Mathri.TMD.sinf_in_tmd` ([`Mathri/Sin/F32/IN/TMD.lean`](../Mat
 
 ## Directed rounding modes
 
-`mathri_sinf_p0` and `mathri_sinf_p3` compute in binary32 arithmetic, whose error budget has no room for the directed modes. Built with FMA, outside round-to-nearest they return the hidden work program `mathri_sinf_p0_any` instead, with no mode switch (`MATHRI_RM_ALT`; theorems `Mathri.Registry.sinf_p0_any` and `sinf_p3_any`, listed in `Mathri.Registry.altModes32`). Their FMA-free programs keep the guard.
+`mathri_sinf_p0` and `mathri_sinf_p3` compute in binary32 arithmetic, whose error budget has no room for the directed modes. Built with FMA, outside round-to-nearest they return the hidden work program `mathri_sinf_p0_any` instead, with no mode switch (`MATHRI_RM_ALT`; theorems `Mathri.Registry.sinf_p0_any` and `sinf_p3_any`, listed in `Mathri.Registry.altModes32`). Their FMA-free programs keep the guard, except `mathri_sinf_p0_scalar`, the scalar `p0` without FMA, which returns the FMA-free `mathri_sinf_p0_any` outside round-to-nearest (theorem `Mathri.Registry.sinf_p0_nf_any`, in `altModes32NoFma`): in round-down 69 / 10 cycles on the M4 against 125 / 125 with the guard's mode switch.
 
-`mathri_sinf_p0_any` is faithful in every rounding mode, with FMA and in its FMA-free variant (theorems `Mathri.Sin.F32.P0.GenAny.any` and `noFma_any`, listed in `Mathri.Registry.anyModes32` and `anyModes32NoFma`; proofs in `Mathri/Sin/F32/AnyMode/` and `Mathri/Sin/F32/P0/Any*.lean`). It is the binary64 kernel of `mathri_sinf_cr`, with its tables and polynomial and no exceptions:
+`mathri_sinf_p0_any` is faithful in every rounding mode, with FMA and in its FMA-free variant (theorems `Mathri.Sin.F32.P0.GenAny.any` and `noFma_any`, listed in `Mathri.Registry.anyModes32` and `anyModes32NoFma`; proofs in `Mathri/Sin/F32/AnyMode/` and `Mathri/Sin/F32/P0/Any*.lean`, the reduction in `Mathri/Tan/F32/AnyMode/Red.lean`). It is the binary64 kernel of `mathri_sinf_cr`, with its tables and polynomial and no exceptions:
 - Below `2^-12` it returns `x` itself.
-- Below `2^20` it uses the Cody–Waite reduction. In a directed mode that reduction takes the floor or the ceiling of `x·128/π`, so `|t|` can approach 1. A correction then moves `t` by ±1 and the index with it when `|t| > 1/2`.
+- Below `2^20` it tests the mode first (`Mathri.F32.rnTestIR`, a read of the mode that the branch predictor always gets right) and has a copy of the kernel and of the last rounding behind each arm (`crRedNM`, `Mathri/Sin/F32/P0/AnyFn.lean`; the reduction is `Mathri.Tan.tfRedNM`, `Mathri/Tan/F32/AnyMode/RedN.lean`). In round-to-nearest it runs the reduction of `mathri_sinf_cr`: the addition of `1.5·2^52` gives the nearest integer of `x·128/π`. In the other modes that addition gives the floor or the ceiling, and it runs the Cody–Waite reduction of `mathri_tanf_p0` instead (`Mathri.Tan.tfRedM`, [tanf.md](tanf.md#directed-rounding-modes)): the addition of `1.5·2^30` keeps 22 fraction bits of `x·128/π`, and the integer is rounded to nearest on the bits of its word, the same in every mode, so `|t| ≤ 1/2 + 2^-20` with no correction. The earlier program corrected `t` by ±1 after the shift of `1.5·2^52`, a branch taken on about half the inputs in a directed mode, which mispredicted: 77–80 / 30 cycles in round-down on the M4, against 66 / 9 now. One reduction for every mode cost either 11 cycles of latency in round-to-nearest (the integer rounding) or the misprediction; with the test, round-to-nearest went from 51.8 / 10.0 to 42 / 7.
 - Above `2^20` it uses the 128-bit Payne–Hanek reduction, exact in any mode.
 - With FMA the kernel runs its two even polynomials and its two Horner steps one FMA each (`Mathri.Sin.KerImpl.fma`, `Mathri/Sin/F32/P0/AnyKerFma.lean`); the FMA-free variant runs it as it is (`KerImpl.plain`):
 
@@ -111,7 +111,6 @@ Each binary64 operation is bounded by twice its round-to-nearest error. In any m
 
 On the M4, in round-down, before the kernel with FMA and the last rounding `rndBIR`:
 - `mathri_sinf_p0` is 19.3 / 7.7 and `mathri_sinf_p3` 19.3 / 7.8, where the guard's mode switch cost 30.9 / 30.9 and 29.6 / 29.5.
-- The scalar throughput is well below that of round-to-nearest, likely because the correction branch is taken on many inputs and mispredicts.
 - The x16 versions are slower than with the guard: 60.9 / 3.2 against 52.7 / 3.1.
 
 Round-to-nearest is unchanged.

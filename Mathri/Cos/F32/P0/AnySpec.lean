@@ -61,10 +61,10 @@ private theorem anyCosFastG_faithful (m : Mode) {K7 : Ker7} (hKR : KRoundOK K7 (
           1 / 2 ^ 68 ≤ P.εs * (1 - (Real.pi / 128) ^ 2 * S / 6))
     {x : Binary32} (hx : F32.Fin32 x) (hlo : 1 / 4096 ≤ |F32.val x|) (hxs : |F32.val x| < 2 ^ 20)
     (hs : 1 / 2 ^ 31 ≤ |Real.cos (F32.val x)|) :
-    F32.Fin32 (F32.rndBF m (kerAt K7 W (crRedFM m x).1 ((crRedFM m x).2 + 64#32))) ∧
-      |F32.val (F32.rndBF m (kerAt K7 W (crRedFM m x).1 ((crRedFM m x).2 + 64#32))) -
+    F32.Fin32 (F32.rndBF m (kerAt K7 W (crRedNM m x).1 ((crRedNM m x).2 + 64#32))) ∧
+      |F32.val (F32.rndBF m (kerAt K7 W (crRedNM m x).1 ((crRedNM m x).2 + 64#32))) -
         Real.cos (F32.val x)| ≤ F32.ulp (Real.cos (F32.val x)) := by
-  obtain ⟨K, δ, hi, hfin, hT, hδ0, hδ1, hδ2, htT⟩ := crRedM_spec m hx hlo hxs
+  obtain ⟨K, δ, hi, hfin, hT, hδ0, hδ1, hδ2, htT⟩ := crRedNM_spec m hx hlo hxs
   obtain ⟨hkf, hkb⟩ := anyKerM_cos hKR hP hW hencl hoc hos (x := F32.val x) hi hfin hδ0
     (hδ1.trans (by norm_num)) hT (red_4u htT)
   refine rndB_faithful m hkf (Real.abs_cos_le_one _) (hkb.trans ?_)

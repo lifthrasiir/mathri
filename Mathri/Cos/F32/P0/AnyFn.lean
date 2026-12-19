@@ -6,7 +6,7 @@ its bound in every rounding mode, without the exceptions, with the kernel `k`
     ux = bits(x); ax = ux & 0x7fffffff
     ax not finite       → NaN
     |x| < 2^-12         → 1
-    |x| < 2^20          → rndB(kernel(t, i + 64)) of the fast reduction with the index corrected
+    |x| < 2^20          → rndB(kernel(t, i + 64)) of the fast reduction `Mathri.Sin.crRedNM`
     otherwise           → rndB(kernel(t, K + 64)) of the 128-bit Payne–Hanek reduction of |x|
 
 `rndB` is `Mathri.F32.rndBIR`: the conversion in round-to-nearest, on the words in the other modes.
@@ -24,13 +24,13 @@ namespace Mathri.Cos
 open Mathri.Sin Mathri.IR Mathri.F64 FloatLib.Floats
 
 /-- The whole function with the kernel `K` in the mode `m`. -/
-def anyCosFG (m : Mode) (K : Ker7) (W : CRWords) (x : Binary32) : Binary32 :=
+noncomputable def anyCosFG (m : Mode) (K : Ker7) (W : CRWords) (x : Binary32) : Binary32 :=
   if (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32).toNat <
       (0x7f800000#32).toNat then
     if ExecFloat.Binary.abs x < (ExecFloat.Binary.ofNatBits 0x39800000 : Binary32) then
       ExecFloat.Binary.ofNatBits 0x3f800000
     else if ExecFloat.Binary.abs x < (ExecFloat.Binary.ofNatBits 0x49800000 : Binary32) then
-      F32.rndBF m (kerAt K W (crRedFM m x).1 ((crRedFM m x).2 + 64#32))
+      F32.rndBF m (kerAt K W (crRedNM m x).1 ((crRedNM m x).2 + 64#32))
     else
       F32.rndBF m (kerAt K W
         (crPHFM m W.T0 W.T1 W.T2 W.T3 (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))).1
@@ -70,19 +70,22 @@ def anyCosIRG (k : KerImpl) (W : CRWords) : Exp [.f32] .f32 :=
     (.ite (.ult (v# 0) (.word 0x7f800000#32))
       (.ite (.lt (.abs (v# 2)) (.f32 0x39800000)) (.f32 0x3f800000)
         (.ite (.lt (.abs (v# 2)) (.f32 0x49800000))
-          (F32.rndBIR (anyRedIRG (.succ (.succ .zero))
-            (.let_ (v# 1) (.let_ (.iadd (v# 1) (.word 64#32)) (k.IR W _)))))
+          (anyRedIRG (.succ (.succ .zero))
+            (fun _ => .let_ (v# 1) (.let_ (.iadd (v# 1) (.word 64#32)) (k.IR W _))))
           (anyCosSlowIRG k W)))
       (.flag .invalid (v# 2) (.ofBits (.word 0x7fc00000#32)))))
 
 private theorem anyCosRedIRG_evalM (m : Mode) (k : KerImpl) (W : CRWords) (ax ux : BitVec 32)
     (x : Binary32) :
     (anyRedIRG (Γ := [.u32, .u32, .f32]) (.succ (.succ .zero))
-        (.let_ (v# 1) (.let_ (.iadd (v# 1) (.word 64#32)) (k.IR W _)))).evalM m
+        (fun _ => .let_ (v# 1) (.let_ (.iadd (v# 1) (.word 64#32)) (k.IR W _)))).evalM m
         (fun w => ExecFloat.Binary.ofNatBits w) (.cons ax (.cons ux (.cons x .nil))) =
-      kerAt (k.F m) W (crRedFM m x).1 ((crRedFM m x).2 + 64#32) := by
-  simp only [anyRedIRG, Exp.evalM, Env.get, k.evalM, decide_eq_true_eq]
-  rfl
+      F32.rndBF m (kerAt (k.F m) W (crRedNM m x).1 ((crRedNM m x).2 + 64#32)) := by
+  simp only [anyRedIRG, Exp.evalM, Env.get, k.evalM, F32.rnTestIR_evalM, F32.rndWIR_evalM,
+    F32.rndBF]
+  by_cases hm : m = .nearest
+  · subst hm; rfl
+  · simp only [crRedNM, hm, decide_false, Bool.not_false, ite_true, ite_false]; rfl
 
 private theorem anyCosSlowIRG_evalM (m : Mode) (k : KerImpl) (W : CRWords) (ax ux : BitVec 32)
     (x : Binary32) :
@@ -100,7 +103,7 @@ def anyCosFnG (k : KerImpl) (W : CRWords) (name : String) : Fn1 := ⟨name, anyC
 theorem anyCosFnG_runM (m : Mode) (k : KerImpl) (W : CRWords) (name : String) (x : Binary32) :
     (anyCosFnG k W name).runM m x = anyCosFG m (k.F m) W x := by
   unfold anyCosFnG Fn1.runM anyCosIRG
-  simp only [Exp.evalM, Env.get, decide_eq_true_eq, F32.rndBIR_evalM, anyCosRedIRG_evalM,
+  simp only [Exp.evalM, Env.get, decide_eq_true_eq, anyCosRedIRG_evalM,
     anyCosSlowIRG_evalM]
   unfold anyCosFG
   rfl

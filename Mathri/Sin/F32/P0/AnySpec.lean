@@ -2,7 +2,7 @@
 `mathri_sinf_p0_any` (`anySinFnG`) is faithful in every rounding mode, with no axiom, with any
 kernel `k` with the rounding error of `Mathri.Sin.crK_roundM` (`anySinFnG_faithful`): with FMA and
 without. In the mode `m` both reductions and the kernel compute `sin x` within
-`2^-46.3·|sin x|` plus a small absolute error (`crRedM_spec`, `crPHM_spec`, `anyKerM_spec`), every
+`2^-46.3·|sin x|` plus a small absolute error (`crRedNM_spec`, `crPHM_spec`, `anyKerM_spec`), every
 binary32 `x` with `|x| ≥ 2^-12` has `|sin x| ≥ 2^-30`, so the binary64 result is within half an ulp of
 `sin x`, and the last rounding is at least as close as rounding to nearest
 (`Mathri.F32.rndBF_spec`, `Mathri.F32.faithful_of_le`). Tiny inputs return `x`, `RN(sin x)`.
@@ -20,6 +20,40 @@ namespace Mathri.Sin
 
 open Mathri.IR Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 open Mathri.F32 (word_abs_toNat)
+
+/-- **The fast reduction in any mode** (`crRedNM`): `t` within `2u·|T| + δ` of the exact
+`T = x·128/π - K`, `|T| ≤ 1/2 + 2^-20`, `K ≡ index (mod 256)`, `δ ≤ 2^-47`, and `δ ≤ 2^-74·|x|`;
+from `Mathri.Sin.crRed_spec` in round-to-nearest and `Mathri.Tan.tfRedM_spec` in the other modes. -/
+theorem crRedNM_spec (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (hlo : 1 / 4096 ≤ |F32.val x|)
+    (hhi : |F32.val x| < 2 ^ 20) :
+    ∃ K : ℤ, ∃ δ : ℝ, (crRedNM m x).2.toNat % 256 = (K % 256).toNat ∧
+      Fin64 (crRedNM m x).1 ∧ |F32.val x * (128 / Real.pi) - K| ≤ 1 / 2 + 1 / 2 ^ 20 ∧
+      0 ≤ δ ∧ δ ≤ 1 / 2 ^ 47 ∧ (1 / 128 ≤ |F32.val x| → δ ≤ |F32.val x| / 2 ^ 74) ∧
+      |val (crRedNM m x).1 - (F32.val x * (128 / Real.pi) - K)| ≤
+        2 * u * |F32.val x * (128 / Real.pi) - K| + δ := by
+  have hX0 := abs_nonneg (F32.val x)
+  have hX20 : 3 / 2 ^ 78 * |F32.val x| ≤ 3 / 2 ^ 78 * 2 ^ 20 := by gcongr
+  by_cases hm : m = .nearest
+  · subst hm
+    obtain ⟨K, hi, hf, hT, ht⟩ := crRed_spec hx hlo hhi
+    have hu : 0 ≤ u * |F32.val x * (128 / Real.pi) - K| :=
+      mul_nonneg (by rw [u_eq]; norm_num) (abs_nonneg _)
+    refine ⟨K, 1 / 2 ^ 77 * |F32.val x|, ?_, hf, hT, by positivity, ?_, fun _ => ?_, ?_⟩
+    · have e : (crRedNM .nearest x).2 =
+          (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (crRedF x).2)).setWidth 32 := rfl
+      rw [e, BitVec.toNat_setWidth, BitVec.toNat_ofNat]
+      generalize ExecFloat.Binary.toNatBits (crRedF x).2 = n at hi ⊢
+      omega
+    · have : 1 / 2 ^ 77 * |F32.val x| ≤ 1 / 2 ^ 77 * 2 ^ 20 := by gcongr
+      linarith only [this]
+    · linarith only [hX0]
+    · show |val (crRedF x).1 - _| ≤ _
+      linarith only [ht, hu]
+  · obtain ⟨K, hi, hf, hT, ht⟩ := Tan.tfRedM_spec m hx hlo hhi
+    simp only [crRedNM, ite_eq_right hm]
+    refine ⟨K, 3 / 2 ^ 78 * |F32.val x|, hi, hf, hT, by positivity, ?_, fun _ => ?_, ht⟩
+    · linarith only [hX20]
+    · linarith only [hX0]
 
 /-- A binary64 `r` within `2^-25·|s|` of `s`, `|s| ≤ 1`, rounds by `rndBF` within one ulp of `s`. -/
 theorem rndB_faithful (m : Mode) {r : Binary64} (hr : Fin64 r) {s : ℝ} (hs1 : |s| ≤ 1)
@@ -81,10 +115,10 @@ private theorem anyFastG_faithful (m : Mode) {K7 : Ker7} (hKR : KRoundOK K7 (1 /
           1 / 2 ^ 68 ≤ P.εs * (1 - (Real.pi / 128) ^ 2 * S / 6))
     {x : Binary32} (hx : F32.Fin32 x) (hlo : 1 / 4096 ≤ |F32.val x|) (hxs : |F32.val x| < 2 ^ 20)
     (hs : 1 / 2 ^ 30 ≤ |Real.sin (F32.val x)|) :
-    F32.Fin32 (F32.rndBF m (kerAt K7 W (crRedFM m x).1 (crRedFM m x).2)) ∧
-      |F32.val (F32.rndBF m (kerAt K7 W (crRedFM m x).1 (crRedFM m x).2)) -
+    F32.Fin32 (F32.rndBF m (kerAt K7 W (crRedNM m x).1 (crRedNM m x).2)) ∧
+      |F32.val (F32.rndBF m (kerAt K7 W (crRedNM m x).1 (crRedNM m x).2)) -
         Real.sin (F32.val x)| ≤ F32.ulp (Real.sin (F32.val x)) := by
-  obtain ⟨K, δ, hi, hfin, hT, hδ0, hδ1, hδ2, htT⟩ := crRedM_spec m hx hlo hxs
+  obtain ⟨K, δ, hi, hfin, hT, hδ0, hδ1, hδ2, htT⟩ := crRedNM_spec m hx hlo hxs
   obtain ⟨hkf, hkb⟩ := anyKerM_spec hKR hP hW hencl hoc hos (x := F32.val x) hi hfin hδ0
     (hδ1.trans (by norm_num)) hT (red_4u htT)
   refine rndB_faithful m hkf (Real.abs_sin_le_one _) (hkb.trans ?_)

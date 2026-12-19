@@ -428,6 +428,7 @@ def sinf : Fam where
     prog Sin.ofSinf Sin.F32.P3.GenCut256.certified,
     prog Sin.ofSinf Sin.F32.P3.GenCut4.certified,
     prog Sin.ofSinf Sin.F32.P0.GenAny.certified]
+  -- the fallback of `p0` outside round-to-nearest (`altModes32NoFma`)
   workNoFma := [prog Sin.ofSinf Sin.F32.P0.GenAny.noFma]
 
 def cosf : Fam where
@@ -443,6 +444,7 @@ def cosf : Fam where
     { impl := Cos.ofCosfCR Cos.F32.CR.CellPoly.Inst.cosf_cr
         "Mathri.TMD.cosf_tmd, Mathri.TMD.cosf_cell" }]
   work := [prog Cos.ofCosf Cos.F32.P0.GenAny.certified]
+  -- the fallback of `p0` outside round-to-nearest (`altModes32NoFma`)
   workNoFma := [prog Cos.ofCosf Cos.F32.P0.GenAny.noFma]
 
 def tanf : Fam where
@@ -1723,6 +1725,12 @@ theorem sinf_p0_any (m : IR.Mode) :
     Sin.SinSpecFull (Sin.F32.P0.Gen.certified.fn.runAlt Sin.F32.P0.GenAny.certified.fn m) 0 :=
   Sin.sinf_alt _ _ Sin.F32.P0.GenAny.any (by decide) m
 
+/-- The FMA-free `mathri_sinf_p0_scalar` keeps its promise in every rounding mode: the FMA-free
+`mathri_sinf_p0_any` outside round-to-nearest. -/
+theorem sinf_p0_nf_any (m : IR.Mode) :
+    Sin.SinSpecFull (NoFma.sinfP0.fn.runAlt Sin.F32.P0.GenAny.noFma.fn m) 0 :=
+  Sin.sinf_alt _ _ Sin.F32.P0.GenAny.noFma_any (by decide) m
+
 /-- `mathri_sinf_p12` keeps its promise in every rounding mode: `mathri_sinf_p0_any` outside
 round-to-nearest. -/
 theorem sinf_p12_any (m : IR.Mode) :
@@ -1746,6 +1754,12 @@ round-to-nearest. -/
 theorem cosf_p0_any (m : IR.Mode) :
     Cos.CosSpecFull (Cos.F32.P0.Gen.certified.fn.runAlt Cos.F32.P0.GenAny.certified.fn m) 0 :=
   Cos.cosf_alt _ _ Cos.F32.P0.GenAny.any (by decide) m
+
+/-- The FMA-free `mathri_cosf_p0_scalar` keeps its promise in every rounding mode: the FMA-free
+`mathri_cosf_p0_any` outside round-to-nearest. -/
+theorem cosf_p0_nf_any (m : IR.Mode) :
+    Cos.CosSpecFull (NoFma.cosfP0.fn.runAlt Cos.F32.P0.GenAny.noFma.fn m) 0 :=
+  Cos.cosf_alt _ _ Cos.F32.P0.GenAny.noFma_any (by decide) m
 
 /-- `mathri_cosf_p12` keeps its promise in every rounding mode: `mathri_cosf_p0_any` outside
 round-to-nearest. -/
@@ -2127,7 +2141,11 @@ instead. -/
 def altModes32NoFma : List AltMode32 :=
   -- not the FMA-free `logf_p1`, `log2f_p1`: their SPMD versions, a program of their own, keep the
   -- guard, and outside round-to-nearest the scalar function would disagree with them
-  [Log.altLogf Log.F32.P6.Gen.p6NoFma Log.F32.P0.Gen.noFma Log.F32.P0.Gen.noFma_any
+  [Sin.altSinf NoFma.sinfP0 Sin.F32.P0.GenAny.noFma Sin.F32.P0.GenAny.noFma_any
+     "Mathri.Sin.F32.P0.GenAny.noFma_any" sinf_p0_nf_any "Mathri.Registry.sinf_p0_nf_any",
+   Cos.altCosf NoFma.cosfP0 Cos.F32.P0.GenAny.noFma Cos.F32.P0.GenAny.noFma_any
+     "Mathri.Cos.F32.P0.GenAny.noFma_any" cosf_p0_nf_any "Mathri.Registry.cosf_p0_nf_any",
+   Log.altLogf Log.F32.P6.Gen.p6NoFma Log.F32.P0.Gen.noFma Log.F32.P0.Gen.noFma_any
      "Mathri.Log.F32.P0.Gen.noFma_any" logf_p6_nf_any "Mathri.Registry.logf_p6_nf_any",
    Log.altLogf Log.F32.P16.Gen.p16NoFma Log.F32.P0.Gen.noFma Log.F32.P0.Gen.noFma_any
      "Mathri.Log.F32.P0.Gen.noFma_any" logf_p16_nf_any "Mathri.Registry.logf_p16_nf_any",

@@ -7,12 +7,13 @@
 
 /* mathri_impl_sinf_p0_scalar: mathri_sinf_p0_scalar, within 2^0 ulp.
    Lean: Mathri.NoFma.sinf_spec
-   Only without hardware FMA (!MATHRI_FMA). */
+   Only without hardware FMA (!MATHRI_FMA).
+   In every rounding mode, without the rounding-mode guard: mathri_sinf_p0_any outside round-to-nearest, Lean: Mathri.Registry.sinf_p0_nf_any */
 #if !MATHRI_FMA
-MATHRI_RM_RETRY(MATHRI_IMPL, float, mathri_impl_sinf_p0_scalar)
+MATHRI_IMPL_ALT float mathri_impl_sinf_p0_any(float x);
 MATHRI_IMPL float mathri_impl_sinf_p0_scalar(float x) {
   MATHRI_FP_EXCEPT
-  MATHRI_RM_ENTRY(mathri_impl_sinf_p0_scalar, x);
+  MATHRI_RM_ALT(mathri_impl_sinf_p0_any, x);
   const float v0 = mathri_sinf_nofma(x);
   return v0;
 }
@@ -20,9 +21,9 @@ MATHRI_IMPL float mathri_impl_sinf_p0_scalar(float x) {
 
 /* mathri_impl_sinf_p0_scalar, lane by lane on 4 lanes. */
 #if !MATHRI_FMA
-MATHRI_RM_RETRY(MATHRI_IMPL, mathri_f32x4, mathri_impl_sinf_p0_scalar_x4)
+MATHRI_IMPL_ALT mathri_f32x4 mathri_impl_sinf_p0_any_x4(mathri_f32x4 x);
 MATHRI_IMPL mathri_f32x4 mathri_impl_sinf_p0_scalar_x4(mathri_f32x4 x) {
-  MATHRI_RM_ENTRY(mathri_impl_sinf_p0_scalar_x4, x);
+  MATHRI_RM_ALT(mathri_impl_sinf_p0_any_x4, x);
   const mv_f32x4 xv = mv_in_f32x4(x);
   const mv_f32x4 v0 = mathri_sinf_nofma_x4(xv, mv_true_mx4());
   return mv_out_f32x4(v0);
@@ -32,9 +33,9 @@ MATHRI_IMPL mathri_f32x4 mathri_impl_sinf_p0_scalar_x4(mathri_f32x4 x) {
 /* mathri_impl_sinf_p0_scalar, lane by lane on 8 lanes. */
 #ifdef MATHRI_VEC256
 #if !MATHRI_FMA
-MATHRI_RM_RETRY(MATHRI_IMPL, mathri_f32x8, mathri_impl_sinf_p0_scalar_x8)
+MATHRI_IMPL_ALT mathri_f32x8 mathri_impl_sinf_p0_any_x8(mathri_f32x8 x);
 MATHRI_IMPL mathri_f32x8 mathri_impl_sinf_p0_scalar_x8(mathri_f32x8 x) {
-  MATHRI_RM_ENTRY(mathri_impl_sinf_p0_scalar_x8, x);
+  MATHRI_RM_ALT(mathri_impl_sinf_p0_any_x8, x);
   const mv_f32x8 xv = mv_in_f32x8(x);
   const mv_f32x8 v0 = mathri_sinf_nofma_x8(xv, mv_true_mx8());
   return mv_out_f32x8(v0);
@@ -45,9 +46,9 @@ MATHRI_IMPL mathri_f32x8 mathri_impl_sinf_p0_scalar_x8(mathri_f32x8 x) {
 /* mathri_impl_sinf_p0_scalar, lane by lane on 16 lanes. */
 #ifdef MATHRI_VEC512
 #if !MATHRI_FMA
-MATHRI_RM_RETRY(MATHRI_IMPL, mathri_f32x16, mathri_impl_sinf_p0_scalar_x16)
+MATHRI_IMPL_ALT mathri_f32x16 mathri_impl_sinf_p0_any_x16(mathri_f32x16 x);
 MATHRI_IMPL mathri_f32x16 mathri_impl_sinf_p0_scalar_x16(mathri_f32x16 x) {
-  MATHRI_RM_ENTRY(mathri_impl_sinf_p0_scalar_x16, x);
+  MATHRI_RM_ALT(mathri_impl_sinf_p0_any_x16, x);
   const mv_f32x16 xv = mv_in_f32x16(x);
   const mv_f32x16 v0 = mathri_sinf_nofma_x16(xv, mv_true_mx16());
   return mv_out_f32x16(v0);
