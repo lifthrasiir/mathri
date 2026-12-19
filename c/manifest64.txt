@@ -93,6 +93,8 @@ mathri_expm1_p0 0 any
 mathri_expm1_cr cr any
 mathri_exp10m1_p0 0 any
 mathri_exp10m1_cr cr any
+mathri_log10_p27 27 any
+mathri_log10_p4 4 any
 mathri_log10_p0 0 any
 mathri_log10_cr cr any
 mathri_log1p_p0 0 any

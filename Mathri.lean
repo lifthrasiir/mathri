@@ -1151,6 +1151,9 @@ public import Mathri.Log10.F32.CR.Spec
 public import Mathri.Log10.F32.CR.TMD
 public import Mathri.Log10.F32.P0.Gen
 public import Mathri.Log10.F32.P0.Spec
+public import Mathri.Log10.F32.P17.Gen
+public import Mathri.Log10.F32.P7.Gen
+public import Mathri.Log10.F32.PnFn
 public import Mathri.Log10.F32.Spec
 public import Mathri.Log10.F64.AnyMode.Err
 public import Mathri.Log10.F64.AnyMode.Fn
@@ -1173,6 +1176,9 @@ public import Mathri.Log10.F64.NoFma.Core
 public import Mathri.Log10.F64.NoFma.Err
 public import Mathri.Log10.F64.P0.Fn
 public import Mathri.Log10.F64.P0.NoFma
+public import Mathri.Log10.F64.P27.Gen
+public import Mathri.Log10.F64.P4.Gen
+public import Mathri.Log10.F64.PnFn
 public import Mathri.Log10.F64.Pow
 public import Mathri.Log10.F64.Spec
 public import Mathri.Log10.Promise

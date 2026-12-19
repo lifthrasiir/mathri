@@ -936,19 +936,27 @@ MATHRI_GRID64(MATHRI_DECL64, exp10m1)
    log10(x), and mathri_log10f_cr(x) is log10(x) correctly rounded to nearest-even; +-0 give -inf,
    x < 0 and -inf give NaN, +inf gives +inf, NaN gives NaN.
    mathri_log10f_cr runs mathri_log10f_cr (Lean: Mathri.Log10.F32.CR.GenFma.cr (axiom: Mathri.TMD.log10f_cell)),
-   mathri_log10f_p0..p22 run mathri_log10f_p0 (Lean: Mathri.Log10.F32.P0.Gen.certified).
+   mathri_log10f_p0..p6 run mathri_log10f_p0 (Lean: Mathri.Log10.F32.P0.Gen.certified),
+   mathri_log10f_p7..p16 run mathri_log10f_p7 (Lean: Mathri.Log10.F32.P7.Gen.p7),
+   mathri_log10f_p17..p22 run mathri_log10f_p17 (Lean: Mathri.Log10.F32.P17.Gen.p17).
    Without hardware FMA: mathri_log10f_cr runs mathri_log10f_cr (Lean: Mathri.Log10.F32.CR.Gen.cr (axiom: Mathri.TMD.log10f_cell)),
-   mathri_log10f_p0..p22 run mathri_log10f_p0 (Lean: Mathri.Log10.F32.P0.Gen.noFma).
-   The versions _x4/_x8/_x16 run the same programs lane by lane. */
+   mathri_log10f_p0..p6 run mathri_log10f_p0 (Lean: Mathri.Log10.F32.P0.Gen.noFma),
+   mathri_log10f_p7..p16 run mathri_log10f_p0 (Lean: Mathri.Log10.F32.P0.Gen.noFma), in the SPMD versions mathri_log10f_p7 (Lean: Mathri.Log10.F32.P7.Gen.p7NoFma),
+   mathri_log10f_p17..p22 run mathri_log10f_p17 (Lean: Mathri.Log10.F32.P17.Gen.p17NoFma).
+   The versions _x4/_x8/_x16 run their own programs, where named, else the same programs lane by lane. */
 MATHRI_GRID32(MATHRI_DECL32, log10f)
 
 /* log10: for every finite binary64 x > 0, mathri_log10_pN(x) is finite and within 2^N ulp of
    log10(x), and mathri_log10_cr(x) is log10(x) correctly rounded to nearest-even; +-0 give -inf,
    x < 0 and -inf give NaN, +inf gives +inf, NaN gives NaN.
    mathri_log10_cr runs mathri_log10_cr (Lean: Mathri.Log10.F64.Inst.cr (axiom: Mathri.TMD.log10_tmd)),
-   mathri_log10_p0..p51 run mathri_log10_p0 (Lean: Mathri.Log10.F64.Inst.p0).
+   mathri_log10_p0..p3 run mathri_log10_p0 (Lean: Mathri.Log10.F64.Inst.p0),
+   mathri_log10_p4..p26 run mathri_log10_p4 (Lean: Mathri.Log10.F64.P4.Gen.p4),
+   mathri_log10_p27..p51 run mathri_log10_p27 (Lean: Mathri.Log10.F64.P27.Gen.p27).
    Without hardware FMA: mathri_log10_cr runs mathri_log10_cr (Lean: Mathri.Log10.F64.Inst.crNoFma (axiom: Mathri.TMD.log10_tmd)),
-   mathri_log10_p0..p51 run mathri_log10_p0 (Lean: Mathri.Log10.F64.Inst.p0NoFma).
+   mathri_log10_p0..p3 run mathri_log10_p0 (Lean: Mathri.Log10.F64.Inst.p0NoFma),
+   mathri_log10_p4..p26 run mathri_log10_p4 (Lean: Mathri.Log10.F64.P4.Gen.p4NoFma),
+   mathri_log10_p27..p51 run mathri_log10_p27 (Lean: Mathri.Log10.F64.P27.Gen.p27NoFma).
    The versions _x2/_x4/_x8 run the same programs lane by lane. */
 MATHRI_GRID64(MATHRI_DECL64, log10)
 
@@ -4456,6 +4464,26 @@ mathri_f64x4 mathri_impl_exp10m1_cr_x4(mathri_f64x4 x);
 #ifdef MATHRI_VEC512
 mathri_f64x8 mathri_impl_exp10m1_cr_x8(mathri_f64x8 x);
 #endif
+float mathri_impl_log10f_p17(float x);
+#ifdef MATHRI_VEC128
+mathri_f32x4 mathri_impl_log10f_p17_x4(mathri_f32x4 x);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f32x8 mathri_impl_log10f_p17_x8(mathri_f32x8 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16 mathri_impl_log10f_p17_x16(mathri_f32x16 x);
+#endif
+float mathri_impl_log10f_p7(float x);
+#ifdef MATHRI_VEC128
+mathri_f32x4 mathri_impl_log10f_p7_x4(mathri_f32x4 x);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f32x8 mathri_impl_log10f_p7_x8(mathri_f32x8 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16 mathri_impl_log10f_p7_x16(mathri_f32x16 x);
+#endif
 float mathri_impl_log10f_p0(float x);
 #ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_log10f_p0_x4(mathri_f32x4 x);
@@ -4475,6 +4503,26 @@ mathri_f32x8 mathri_impl_log10f_cr_x8(mathri_f32x8 x);
 #endif
 #ifdef MATHRI_VEC512
 mathri_f32x16 mathri_impl_log10f_cr_x16(mathri_f32x16 x);
+#endif
+double mathri_impl_log10_p27(double x);
+#ifdef MATHRI_VEC128
+mathri_f64x2 mathri_impl_log10_p27_x2(mathri_f64x2 x);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f64x4 mathri_impl_log10_p27_x4(mathri_f64x4 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f64x8 mathri_impl_log10_p27_x8(mathri_f64x8 x);
+#endif
+double mathri_impl_log10_p4(double x);
+#ifdef MATHRI_VEC128
+mathri_f64x2 mathri_impl_log10_p4_x2(mathri_f64x2 x);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f64x4 mathri_impl_log10_p4_x4(mathri_f64x4 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f64x8 mathri_impl_log10_p4_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_log10_p0(double x);
 #ifdef MATHRI_VEC128

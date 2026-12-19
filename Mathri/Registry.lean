@@ -315,6 +315,10 @@ public import Mathri.Log10.F32.CR.Gen
 public import Mathri.Log10.F32.CR.GenFma
 public import Mathri.Log10.F64.Inst
 public import Mathri.Log10.F64.IN.Gen
+public import Mathri.Log10.F32.P7.Gen
+public import Mathri.Log10.F32.P17.Gen
+public import Mathri.Log10.F64.P4.Gen
+public import Mathri.Log10.F64.P27.Gen
 public import Mathri.Log1p.Promise
 public import Mathri.Log1p.F32.P0.Inst
 public import Mathri.Log1p.F32.CR.Gen
@@ -571,9 +575,14 @@ def exp10m1f : Fam where
 
 def log10f : Fam where
   F := Log10.log10f
-  ladder := [prog Log10.ofLog10f Log10.F32.P0.Gen.certified,
+  ladder := [prog Log10.ofLog10f Log10.F32.P17.Gen.p17, prog Log10.ofLog10f Log10.F32.P7.Gen.p7,
+    prog Log10.ofLog10f Log10.F32.P0.Gen.certified,
     prog Log10.ofLog10fCR Log10.F32.CR.GenFma.cr]
-  ladderNoFma := [prog Log10.ofLog10f Log10.F32.P0.Gen.noFma, prog Log10.ofLog10fCR Log10.F32.CR.Gen.cr]
+  -- without FMA: the p7 program only in SPMD code, `p0` in scalar code (docs/log10f.md)
+  ladderNoFma := [prog Log10.ofLog10f Log10.F32.P17.Gen.p17NoFma,
+    rungAt (.p 7) (prog Log10.ofLog10f Log10.F32.P0.Gen.noFma)
+      (prog Log10.ofLog10f Log10.F32.P7.Gen.p7NoFma),
+    prog Log10.ofLog10f Log10.F32.P0.Gen.noFma, prog Log10.ofLog10fCR Log10.F32.CR.Gen.cr]
 
 def log1pf : Fam where
   F := Log1p.log1pf
@@ -897,8 +906,10 @@ def exp10m1 : Fam where
 
 def log10 : Fam where
   F := Log10.log10
-  ladder := [prog Log10.ofLog10 Log10.F64.Inst.p0, prog Log10.ofLog10CR Log10.F64.Inst.cr]
-  ladderNoFma := [prog Log10.ofLog10 Log10.F64.Inst.p0NoFma,
+  ladder := [prog Log10.ofLog10 Log10.F64.P27.Gen.p27, prog Log10.ofLog10 Log10.F64.P4.Gen.p4,
+    prog Log10.ofLog10 Log10.F64.Inst.p0, prog Log10.ofLog10CR Log10.F64.Inst.cr]
+  ladderNoFma := [prog Log10.ofLog10 Log10.F64.P27.Gen.p27NoFma,
+    prog Log10.ofLog10 Log10.F64.P4.Gen.p4NoFma, prog Log10.ofLog10 Log10.F64.Inst.p0NoFma,
     prog Log10.ofLog10CR Log10.F64.Inst.crNoFma]
 
 def log1p : Fam where
@@ -1982,6 +1993,30 @@ theorem log2f_p16_nf_any (m : IR.Mode) :
     Log2.Log2Spec32 (Log2.F32.P16.Gen.p16NoFma.fn.runAlt Log2.F32.P0.Gen.noFma.fn m) 16 :=
   Log2.log2f_alt _ _ Log2.F32.P0.Gen.noFma_any (by decide) m
 
+/-- `mathri_log10f_p7` keeps its promise in every rounding mode: `mathri_log10f_p0` outside
+round-to-nearest. -/
+theorem log10f_p7_any (m : IR.Mode) :
+    Log10.Log10Spec32 (Log10.F32.P7.Gen.p7.fn.runAlt Log10.F32.P0.Gen.certified.fn m) 7 :=
+  Log10.log10f_alt _ _ Log10.F32.P0.Gen.any (by decide) m
+
+/-- `mathri_log10f_p17` keeps its promise in every rounding mode: `mathri_log10f_p0` outside
+round-to-nearest. -/
+theorem log10f_p17_any (m : IR.Mode) :
+    Log10.Log10Spec32 (Log10.F32.P17.Gen.p17.fn.runAlt Log10.F32.P0.Gen.certified.fn m) 17 :=
+  Log10.log10f_alt _ _ Log10.F32.P0.Gen.any (by decide) m
+
+/-- The FMA-free `mathri_log10f_p7` keeps its promise in every rounding mode: the FMA-free
+`mathri_log10f_p0` outside round-to-nearest. -/
+theorem log10f_p7_nf_any (m : IR.Mode) :
+    Log10.Log10Spec32 (Log10.F32.P7.Gen.p7NoFma.fn.runAlt Log10.F32.P0.Gen.noFma.fn m) 7 :=
+  Log10.log10f_alt _ _ Log10.F32.P0.Gen.noFma_any (by decide) m
+
+/-- The FMA-free `mathri_log10f_p17` keeps its promise in every rounding mode: the FMA-free
+`mathri_log10f_p0` outside round-to-nearest. -/
+theorem log10f_p17_nf_any (m : IR.Mode) :
+    Log10.Log10Spec32 (Log10.F32.P17.Gen.p17NoFma.fn.runAlt Log10.F32.P0.Gen.noFma.fn m) 17 :=
+  Log10.log10f_alt _ _ Log10.F32.P0.Gen.noFma_any (by decide) m
+
 /-- `mathri_atanf_p1` keeps its promise in every rounding mode: `mathri_atanf_p0` outside
 round-to-nearest. -/
 theorem atanf_p1_any (m : IR.Mode) :
@@ -2102,6 +2137,10 @@ def altModes32 : List AltMode32 :=
      "Mathri.Log2.F32.P0.Gen.any" log2f_p6_any "Mathri.Registry.log2f_p6_any",
    Log2.altLog2f Log2.F32.P16.Gen.p16 Log2.F32.P0.Gen.certified Log2.F32.P0.Gen.any
      "Mathri.Log2.F32.P0.Gen.any" log2f_p16_any "Mathri.Registry.log2f_p16_any",
+   Log10.altLog10f Log10.F32.P7.Gen.p7 Log10.F32.P0.Gen.certified Log10.F32.P0.Gen.any
+     "Mathri.Log10.F32.P0.Gen.any" log10f_p7_any "Mathri.Registry.log10f_p7_any",
+   Log10.altLog10f Log10.F32.P17.Gen.p17 Log10.F32.P0.Gen.certified Log10.F32.P0.Gen.any
+     "Mathri.Log10.F32.P0.Gen.any" log10f_p17_any "Mathri.Registry.log10f_p17_any",
    Sin.altSinf Sin.F32.P0.Gen.certified Sin.F32.P0.GenAny.certified Sin.F32.P0.GenAny.any
      "Mathri.Sin.F32.P0.GenAny.any" sinf_p0_any "Mathri.Registry.sinf_p0_any",
    Sin.altSinf Sin.F32.P3.Gen.certified Sin.F32.P0.GenAny.certified Sin.F32.P0.GenAny.any
@@ -2227,6 +2266,10 @@ def altModes32NoFma : List AltMode32 :=
      "Mathri.Log2.F32.P0.Gen.noFma_any" log2f_p6_nf_any "Mathri.Registry.log2f_p6_nf_any",
    Log2.altLog2f Log2.F32.P16.Gen.p16NoFma Log2.F32.P0.Gen.noFma Log2.F32.P0.Gen.noFma_any
      "Mathri.Log2.F32.P0.Gen.noFma_any" log2f_p16_nf_any "Mathri.Registry.log2f_p16_nf_any",
+   Log10.altLog10f Log10.F32.P7.Gen.p7NoFma Log10.F32.P0.Gen.noFma Log10.F32.P0.Gen.noFma_any
+     "Mathri.Log10.F32.P0.Gen.noFma_any" log10f_p7_nf_any "Mathri.Registry.log10f_p7_nf_any",
+   Log10.altLog10f Log10.F32.P17.Gen.p17NoFma Log10.F32.P0.Gen.noFma Log10.F32.P0.Gen.noFma_any
+     "Mathri.Log10.F32.P0.Gen.noFma_any" log10f_p17_nf_any "Mathri.Registry.log10f_p17_nf_any",
    Asinh.altAsinhf Asinh.F32.P2.NoFma.asinhf_p2NoFma Asinh.F32.P0.Inst.asinhf_p0NoFma
      Asinh.F32.P0.Inst.asinhf_p0NoFma_any "Mathri.Asinh.F32.P0.Inst.asinhf_p0NoFma_any"
      Asinh.F32.P2.NoFma.asinhf_p2NoFma_any "Mathri.Asinh.F32.P2.NoFma.asinhf_p2NoFma_any",
@@ -2307,6 +2350,7 @@ def altModes64 : List AltMode64 :=
     Log2.F64.AnyMode.Inst.p0, Log2.F64.AnyMode.Inst.p1, Log2.F64.AnyMode.Inst.p3,
     Log2.F64.AnyMode.Inst.p26, Log.F64.AnyMode.Inst.p0, Log.F64.AnyMode.Inst.p1,
     Log.F64.AnyMode.Inst.p3, Log.F64.AnyMode.Inst.p26, Log10.F64.AnyMode.Inst.p0,
+    Log10.F64.AnyMode.Inst.p4, Log10.F64.AnyMode.Inst.p27,
     Sinh.F64.AnyMode.Inst.cosh_p0, Sinh.F64.AnyMode.Inst.sinh_p0,
     Sinh.F64.AnyMode.TanhInst.tanh_p0, Sinh.F64.AnyMode.TanhInst.tanh_p2,
     Asinh.F64.AnyMode.AtanhInst.atanh_p0, Asinh.F64.AnyMode.AtanhInst.atanh_p1,
