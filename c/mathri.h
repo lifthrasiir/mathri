@@ -1333,7 +1333,7 @@ mathri_f64x8_in mathri_powr_in_x8(mathri_f64x8 x, mathri_f64x8 y);
 /* atanf_in: for every finite binary32 x, mathri_atanf_in(x) is [lo, hi] with lo <= atan(x) <= hi and no
    finite binary32 strictly between lo and hi (lo == hi only at x = ±0, which gives [x, x]); ±inf give
    the binary32 numbers around ±pi/2; NaN gives [NaN, NaN].
-   mathri_atanf_in runs mathri_atanf_in (Lean: Mathri.Atan.F32.IN.Inst.atanf_in (axiom: Mathri.TMD.atanf_in_tmd)).
+   mathri_atanf_in runs mathri_atanf_in (Lean: Mathri.Atan.F32.IN.Gen.certified (axiom: Mathri.TMD.atanf_cell)).
    The versions _x4/_x8/_x16 run the same program lane by lane. */
 mathri_f32_in mathri_atanf_in(float x);
 #ifdef MATHRI_VEC128

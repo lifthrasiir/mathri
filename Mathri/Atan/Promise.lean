@@ -130,6 +130,10 @@ def atanfIn : InFamily IR.Fn1I where
 def ofAtanfIn (c : CertifiedAtanfIn) : InImpl atanfIn :=
   ⟨c.fn, c.theorem_, some "Mathri.TMD.atanf_in_tmd", c.sound, none⟩
 
+/-- The interval version on the kernel of `atanf_cr`, under the axiom of `atanf_cr`. -/
+def ofAtanfInCell (c : CertifiedAtanfIn) : InImpl atanfIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.atanf_cell", c.sound, none⟩
+
 /-- The interval version of `asinf`. -/
 def asinfIn : InFamily IR.Fn1I where
   name := "asinf"

@@ -41,6 +41,7 @@ import Mathri.Sinh.F32.CR.CellPoly.GenTanh
 import Mathri.Asinh.F32.CR.CellPoly.TMDProof
 import Mathri.Asinh.F32.CR.CellPoly.Inst
 import Mathri.Atan.F32.CR.CellPoly.Gen
+import Mathri.Atan.F32.IN.Gen
 import Mathri.Atan.F32.CR.CellPoly.AsinGen
 import Mathri.Atan.F32.CR.CellPoly.AcosGen
 import Mathri.Atan.F32.CR.CellPoly.SqAsinGen
@@ -273,6 +274,13 @@ theorem atanhf_cell_cr (m : Mathri.IR.Mode) :
 
 /-- `Mathri.TMD.atanf_cell`, proved (`Mathri.Atan.F32.CR.CellPoly.TMDProofAtan`). -/
 theorem atanf_cell : type_of% Mathri.TMD.atanf_cell := Mathri.TMD.atanf_cell_proved
+
+/-- `mathri_atanf_in` encloses `arctan x` strictly in every rounding mode, with no axiom beyond
+Lean's. -/
+theorem atanf_in (m : Mathri.IR.Mode) :
+    Mathri.Atan.AtanSpec32In (Mathri.Atan.F32.IN.Gen.fn.runM m) :=
+  Mathri.Atan.atInCPFn_spec Mathri.Atan.F32.CR.CellPoly.Gen.ok atanf_cell
+    Mathri.Atan.F32.IN.Gen.excOK Mathri.Atan.F32.IN.Gen.cover Mathri.Atan.F32.IN.Gen.hashOK _ m
 
 /-- `Mathri.TMD.asinf_cell`, proved (`Mathri.Atan.F32.CR.CellPoly.TMDProofAsin`). -/
 theorem asinf_cell : type_of% Mathri.TMD.asinf_cell := Mathri.TMD.asinf_cell_proved
