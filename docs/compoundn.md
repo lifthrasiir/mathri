@@ -110,3 +110,18 @@ Both programs are proved with no axiom:
   - exact powers of two (`x = 2^k - 1`);
   - `x` near `-1`.
 - `tests/flags_sample.c` with `-DCOMPOUND`, using `POLE=6` for the pole at `(-1, n < 0)`.
+
+## Timings
+
+Apple M4, `0 < x ≤ π/2` and the integers `|n| ≤ 4`, with the latency chained through `x` (no system libm has these functions), latency / throughput in core cycles (`tests/bench_table.c compoundn`). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`), in round-to-nearest (RN) and, with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs.
+
+| Function | RN | RD | RU | RZ |
+|---|---|---|---|---|
+| `mathri_compoundn_p0` | 107 / 32.0<br>(144 / 50.3) | 202 / 203<br>(233 / 233) | 203 / 203<br>(232 / 233) | 201 / 205<br>(233 / 232) |
+| `mathri_compoundn_p0_x2` | 163 / 37.7<br>(193 / 46.2) | 253 / 127<br>(276 / 138) | 253 / 127<br>(276 / 138) | 253 / 127<br>(276 / 139) |
+| `mathri_compoundn_p0_x4` | 198 / 33.3<br>(228 / 46.4) | 304 / 72.1<br>(330 / 79.8) | 305 / 74.3<br>(330 / 80.9) | 300 / 73.8<br>(347 / 80.3) |
+| `mathri_compoundn_p0_x8` | 257 / 28.2<br>(314 / 35.1) | 373 / 45.7<br>(501 / 51.9) | 373 / 45.4<br>(424 / 59.0) | 372 / 46.0<br>(458 / 51.6) |
+| `mathri_compoundnf_p0` | 69.9 / 16.2<br>(75.2 / 18.3) | 179 / 176<br>(187 / 185) | 177 / 176<br>(187 / 185) | 178 / 177<br>(187 / 185) |
+| `mathri_compoundnf_p0_x4` | 139 / 17.1<br>(141 / 18.3) | 227 / 57.6<br>(230 / 58.7) | 228 / 57.5<br>(230 / 58.7) | 229 / 57.8<br>(230 / 58.5) |
+| `mathri_compoundnf_p0_x8` | 174 / 15.5<br>(181 / 16.8) | 272 / 32.1<br>(285 / 34.9) | 272 / 32.5<br>(284 / 34.4) | 271 / 32.6<br>(284 / 34.6) |
+| `mathri_compoundnf_p0_x16` | 240 / 14.1<br>(250 / 14.7) | 369 / 22.9<br>(377 / 23.2) | 369 / 22.8<br>(378 / 23.1) | 368 / 22.6<br>(377 / 23.4) |
