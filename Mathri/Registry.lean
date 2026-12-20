@@ -179,6 +179,7 @@ public import Mathri.Atan.Promise
 public import Mathri.Atanpi.Promise
 public import Mathri.Atanpi.F32.CR.Gen
 public import Mathri.Atanpi.F32.CR.AsinGen
+public import Mathri.Atanpi.F32.CR.AcosGen
 public import Mathri.Asinh.F32.Inst
 public import Mathri.Asinh.F32.CR.CellPoly.Inst
 public import Mathri.Asinh.F32.CR.CellPoly.FmaInst
@@ -774,6 +775,12 @@ def asinpif : Fam where
   ladder := [prog Atanpi.ofAsinpifCR Atanpi.F32.CR.AsinGen.cr]
   ladderNoFma := [prog Atanpi.ofAsinpifCR Atanpi.F32.CR.AsinGen.cr]
 
+/-- `cr` serves every name: it has no FMA, and no faithful program is faster. -/
+def acospif : Fam where
+  F := Atanpi.acospif
+  ladder := [prog Atanpi.ofAcospifCR Atanpi.F32.CR.AcosGen.cr]
+  ladderNoFma := [prog Atanpi.ofAcospifCR Atanpi.F32.CR.AcosGen.cr]
+
 def asinf : Fam where
   F := Atan.asinf
   ladder := [prog Atan.ofAsinf Atan.F32.P6.Inst.asinf_p6,
@@ -1341,7 +1348,7 @@ def fams : List Fam :=
    log1pf, log1p,
    log2p1f, log2p1,
    log10p1f, log10p1,
-   atanpif, asinpif,
+   atanpif, asinpif, acospif,
    rootnf, rootn, compoundnf,
    cbrtf, rsqrtf, rsqrt,
    erff, erfcf]
@@ -1632,6 +1639,10 @@ def crModes32 : List CRMode32 :=
        rw [Erased.out_mk] at h0 ⊢
        exact (Atanpi.F32.CR.AsinGen.spec m).1 x hx hd fun e => h0 (by rw [e]; simp [Atanpi.asinpiR]),
      "Mathri.Atanpi.F32.CR.AsinGen.spec"⟩,
+   ⟨Atanpi.acospif, .mk Atanpi.acospiR, fun v => |v| ≤ 1, Atanpi.ofAcospifCR Atanpi.F32.CR.AcosGen.cr,
+     rfl, fun {m} _ x hx hd _ => by
+       rw [Erased.out_mk]; exact (Atanpi.F32.CR.AcosGen.spec m).1 x hx hd,
+     "Mathri.Atanpi.F32.CR.AcosGen.spec"⟩,
    ⟨Cbrt.cbrtf, .mk Real.cbrt, fun _ => True, Cbrt.ofCbrtfCR Cbrt.F32.CR.Gen.cr, rfl,
      fun {m} _ x hx _ h0 => by
        rw [Erased.out_mk] at h0 ⊢

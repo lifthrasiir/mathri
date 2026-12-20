@@ -548,6 +548,17 @@ public import Mathri.Atan2.F64.Spec
 public import Mathri.Atan2.F64.Word
 public import Mathri.Atan2.Promise
 public import Mathri.Atan2.Spec
+public import Mathri.Atanpi.F32.CR.AcosData
+public import Mathri.Atanpi.F32.CR.AcosFn
+public import Mathri.Atanpi.F32.CR.AcosGen
+public import Mathri.Atanpi.F32.CR.AcosKer
+public import Mathri.Atanpi.F32.CR.AcosRun.Away
+public import Mathri.Atanpi.F32.CR.AcosRun.Down
+public import Mathri.Atanpi.F32.CR.AcosRun.Nearest
+public import Mathri.Atanpi.F32.CR.AcosRun.NearestAway
+public import Mathri.Atanpi.F32.CR.AcosRun.TowardZero
+public import Mathri.Atanpi.F32.CR.AcosRun.Up
+public import Mathri.Atanpi.F32.CR.AcosSpec
 public import Mathri.Atanpi.F32.CR.AcosTMD
 public import Mathri.Atanpi.F32.CR.AsinData
 public import Mathri.Atanpi.F32.CR.AsinFn
@@ -567,6 +578,7 @@ public import Mathri.Atanpi.F32.CR.Fn
 public import Mathri.Atanpi.F32.CR.Gen
 public import Mathri.Atanpi.F32.CR.Ker
 public import Mathri.Atanpi.F32.CR.Odd
+public import Mathri.Atanpi.F32.CR.Pos
 public import Mathri.Atanpi.F32.CR.Run.Away
 public import Mathri.Atanpi.F32.CR.Run.Down
 public import Mathri.Atanpi.F32.CR.Run.Nearest
