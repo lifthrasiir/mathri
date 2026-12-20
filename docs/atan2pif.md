@@ -1,0 +1,62 @@
+# `mathri_atan2pif_*`: binary32 `atan2pi`
+
+`atan2pi(y, x) = atan2(y, x)/π` (C23 7.12.4.13, F.10.1.13), in `(-1, 1]`: `atan2pi(±0, x)` is `±0` for `x` with a clear sign bit and `±1` otherwise; `atan2pi(±y, ±0)` is `±1/2`; `atan2pi(±∞, x)` is `±1/2`, `±1/4` or `±3/4`; `atan2pi(±y, ±∞)` is `±0` or `±1`; NaN gives NaN.
+
+## Timings
+
+On an Apple M4, `|x|, |y| ≤ 1`, measured as in the [README](../README.md#functions) with the latency chained through `y`: core cycles per call (latency) and per element (throughput). Each cell gives the program with FMA and, in parentheses, the build with `-DMATHRI_NO_FMA` (the programs have no FMA, so both builds run the same code): in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs. The system libm has no `atan2pif`.
+
+| Function | RN | RD | RU | RZ |
+|---|---|---|---|---|
+| `mathri_atan2pif_cr` | 106 / 28.4<br>(106 / 30.1) | 214 / 217<br>(214 / 218) | 215 / 217<br>(216 / 217) | 217 / 218<br>(217 / 217) |
+| `mathri_atan2pif_cr_x4` | 105 / 11.6<br>(105 / 11.5) | 211 / 54.8<br>(210 / 54.2) | 209 / 54.4<br>(209 / 54.3) | 214 / 53.7<br>(214 / 53.6) |
+| `mathri_atan2pif_cr_x8` | 150 / 12.1<br>(150 / 11.9) | 285 / 34.2<br>(284 / 34.2) | 284 / 34.2<br>(285 / 34.5) | 293 / 34.4<br>(293 / 34.4) |
+| `mathri_atan2pif_cr_x16` | 192 / 11.4<br>(193 / 11.6) | 357 / 21.8<br>(355 / 21.9) | 357 / 21.8<br>(357 / 21.9) | 372 / 22.9<br>(373 / 22.7) |
+| `mathri_atan2pif_in` | 116 / 36<br>(116 / 35.8) | 195 / 195<br>(198 / 197) | 197 / 195<br>(197 / 196) | 196 / 196<br>(197 / 193) |
+| `mathri_atan2pif_in_x4` | 125 / 15.9<br>(124 / 15.7) | 228 / 55.4<br>(220 / 56.2) | 221 / 55.3<br>(220 / 55.9) | 221 / 55.4<br>(220 / 56.2) |
+| `mathri_atan2pif_in_x8` | 172 / 15<br>(172 / 15) | 266 / 33.2<br>(266 / 33.1) | 267 / 33.3<br>(266 / 32.9) | 266 / 32.9<br>(267 / 33.1) |
+| `mathri_atan2pif_in_x16` | 225 / 14.2<br>(226 / 13.8) | 334 / 20.6<br>(337 / 20.5) | 335 / 20.5<br>(335 / 20.6) | 336 / 20.6<br>(336 / 20.6) |
+| `mathri_atan2pif_p0` | 103 / 27<br>(103 / 27) | 177 / 182<br>(176 / 181) | 181 / 180<br>(186 / 182) | 181 / 180<br>(181 / 182) |
+| `mathri_atan2pif_p0_x4` | 102 / 10.3<br>(102 / 10.5) | 185 / 47.7<br>(185 / 47.2) | 186 / 47<br>(185 / 47.1) | 185 / 47.5<br>(185 / 47.2) |
+| `mathri_atan2pif_p0_x8` | 131 / 9.73<br>(130 / 9.69) | 236 / 28.7<br>(236 / 28.6) | 237 / 28.6<br>(237 / 28.6) | 236 / 28.6<br>(236 / 28.6) |
+| `mathri_atan2pif_p0_x16` | 172 / 9.44<br>(172 / 9.44) | 304 / 18.6<br>(304 / 18.5) | 304 / 18.6<br>(303 / 18.5) | 304 / 18.5<br>(304 / 18.6) |
+
+## Programs
+
+`mathri_atan2pif_p0`, `_cr` and `_in` share the shell and the general case (`Mathri/Atanpi/F32/Atan2Shell.lean`, `Atan2Body.lean`). The shell works on the magnitude words and puts the sign of `y` back at the end (a xor on the word; for `_in` the ends are negated and swapped). The special values are constants: `0`, `1`, `1/2`, `1/4`, `3/4` are binary32, so every special value is exact. On finite nonzero `y` and `x` the general case is that of [`atan2f`](atan2f.md#programs), with one change: the tiny branch (`x > 0`, `|y| ≤ |x|`, `q0 = RN64(a/b) < 2^-26`) calls the tail as well, with `r = q0`. Every branch thus calls the tail on `r` within `12·2^-53·G` of the magnitude `G` of `atan2(y, x)` (`Mathri.Atanpi.a2pBody_cases`; in the tiny branch `arctan Q` is below `Q` by less than `Q³/3`). The tail multiplies by `RN(1/π)`:
+
+    s = r · RN(1/π)                    in binary64, within 16·2^-53·v of v = G/π  (fast_spec)
+    p0:  RN32(s)
+    cr:  lo = RN32(s·(1 - 2^-47)), hi = RN32(s·(1 + 2^-47));  lo = hi → hi,  else RN32(fb)
+    in:  s more than 2^-46·s from every binary32 → [RD32(s), RU32(s)],  else the ends of fb
+
+The products of the test lie below and above `v` (`ziv_pass'`), and the gate is `atan2f_in`'s (`gate_enclX`; `Mathri/Atanpi/F32/Atan2Fast.lean`). `_p0` is faithful with no axiom: `RN32` of a binary64 within `2^-25` (relative) of `v` (`Mathri.F32.NearLast.faithful`, `Mathri/Atanpi/F32/P0/Atan2Gen.lean`).
+
+The programs have no FMA: each is its own FMA-free program. Outside round-to-nearest `_p0` runs itself in round-to-nearest (the rounding-mode guard, `MATHRI_RM_RETRY2`), so it is faithful in every mode, and `_cr` takes the end of `_in` that the mode selects (`atan2pif` in `Mathri.Registry.dirs32Of2`).
+
+## The fallback
+
+`fb` (`Mathri/Atanpi/F32/CR/Atan2Fb.lean`) is a binary64 that is `v` itself where `v` is a binary32, and otherwise lies in the same open cell of the 25-bit grid (the binary32 values and the midpoints between them) as `v` (`Mathri.Atanpi.Rep`, `a2pFb_rep`). Rounded to binary32 it gives `RN(v)`; its two neighbouring binary32 are the ends of `_in`. With `a ≤ b` the magnitudes:
+
+    a = b                    → 1/4 (x > 0) or 3/4: v itself
+    q0 < 2^-40, unless x > 0 and |y| ≤ |x|
+                             → 1/2 - 2^-42, 1/2 + 2^-42 or 1 - 2^-42: v is within 2^-41 of 1/2
+                               or 1, on the side of the constant
+    otherwise                → the accurate path of atan2f on a' = a·2^k, b (cold functions
+                               atan2pif_accurate_t and atan2pif_accurate), with
+                               k = 976 - E(q0) for x > 0, |y| ≤ |x|, E(q0) < 976, else 0:
+                               the truncated word t and the rounded word r of
+                               v' = atan2(a', b)/π, and the binary64 of the word
+                               (t + r)·2^28 + 896·2^52 + 2^27 - k·2^52
+
+The accurate path is `atan2f`'s straight-line program (`Mathri/Atan2/F32/CR/Lin.lean`) with one more step before the output: `W = V·⌊2^349/PI2⌋/2^160`, `V·2^-190 ≈ G` and `PI2 ≈ π/2·2^190`, so `W·2^-190` is within `2^-128` (relative) of `G/π` (`a2pW_spec`, `Mathri/Atanpi/F32/CR/Atan2Acc.lean`). `t` is the word of `W·2^-190` truncated, `r` that of its rounding to nearest (`arcOut32T`, `arcOut32`). With the axiom, `v'` is more than `2^-80·v'` from every point of the grid, so `r = t` or `t + 1` tells which half of the binary32 interval `[t, t + 1]` holds `v'` (`rep_cell`, `Atan2Rep.lean`): `(t + r)/2 + 1/4` ulp is the centre of its cell, and the word above is that centre in binary64, divided by `2^k`. The scaling keeps the accurate path's input above `2^-47`: `atan(Q·2^k)/π` is within `2^-89` (relative) of `2^k·atan(Q)/π` for `Q·2^k < 2^-45` (`atan_scale`), and the cell of `v'` scaled by `2^-k` is that of `v` (`cell_scale`, `Atan2FbSpec.lean`). The word arithmetic is exact: `k ≤ 231` and `E(a) + k < 2047`.
+
+## Correct rounding and the interval version
+
+The axiom `Mathri.TMD.atan2pif_tmd` (`Mathri/Atanpi/F32/CR/Atan2TMD.lean`) says that for finite `y > 0` and finite nonzero `x` with `y ≠ |x|`, `atan2(y, x)/π` is more than `2^-80·atan2(y, x)/π` from every point of the 25-bit grid but `1/2` and `1`. The fallback needs it at `a' = a·2^k` too: there `a'` is the binary32 `y'` (or `|x'|`), and the axiom at `(y', x')` gives it (`far_of_tmd`, `Mathri/Atanpi/F32/CR/Atan2Spec.lean`). The axiom was decided by [`tools/tmd_atan2pif.c`](../tools/tmd_atan2pif.c), the convergent search of [atan2f.md](atan2f.md#correct-rounding) on the boundaries of the 25-bit grid in `(0, 1)` but `1/2`, through `tan(π·m)`: a double-precision filter sends 66 of the 6.07·10<sup>10</sup> convergents to MPFR (160 bits), and the only pairs within `2^-80·m` are the exact ones, `y = |x|` (about 2 hours on 4 threads of an Apple M4; the commands are in the header of `Atan2TMD.lean`). The points `1/2` and `1` are excluded: `v` stays more than `2^-44` from them once the constants of the fallback take `q0 < 2^-40` (`far_all`).
+
+`mathri_atan2pif_cr` returns `RN(atan2pi(y, x))` (`Mathri.Atanpi.atan2pfG_cr`, `Mathri.Atanpi.F32.CR.Atan2Gen.cr`), and `mathri_atan2pif_in` the strict enclosure of `Mathri.Atanpi.Atan2piSpec32In`: `[RD, RU]`, or `[v, v]` at `|y| = |x|` where `v` is `±1/4` or `±3/4` (`Mathri.Atanpi.atan2pfGI_in`, `Mathri.Atanpi.F32.IN.Atan2Gen.fn_spec`).
+
+## Tests
+
+`tests/random_atan2pif.c` checks the functions against MPFR's `mpfr_atan2pi`, as `tests/random_atan2f.c` does `atan2f`: random pairs, every quadrant, the diagonals, the ratios `2^-70 … 2^0` (the constants near `1/2` and `1`, the scaled accurate path), subnormals, the special words, and pairs built from the convergents of `tan(πm)` for random midpoints and binary32 values `m`, which fail Ziv's test and the gate and run the fallback. `_cr` in each directed mode (`-DMATHRI_TEST_DIR`), both ends of `_in` against RD and RU (`-DMATHRI_TEST_IN`).
