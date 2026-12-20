@@ -1299,6 +1299,7 @@ public import Mathri.F64.ExcIR
 public import Mathri.F64.FastSum
 public import Mathri.F64.FmaN
 public import Mathri.F64.Horner
+public import Mathri.F64.HornerDD
 public import Mathri.F64.ModeRound
 public import Mathri.F64.Mul128
 public import Mathri.F64.Next
