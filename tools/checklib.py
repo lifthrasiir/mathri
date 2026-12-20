@@ -570,7 +570,8 @@ def check2(c, bits, lanes, scripts):
     function in each mode); one proved in every mode without the guard (Mathri.AnyMode32Of2)
     -DMATHRI_TEST_ANY in its harness (each directed mode within 2^p ulp) and in tests/rmode.c. A
     correctly rounded pown or pownf runs tests/pown_window.c too: its overflow flag in the directed
-    modes where |x^n| is between the largest finite value and the next power of two."""
+    modes where |x^n| is between the largest finite value and the next power of two (rootnf's
+    harness checks its own overflow window)."""
     npairs = os.environ.get('NPAIRS') or '1000000'
     f64 = ['-DMATHRI_TEST_F64'] if bits == 64 else []
     common_c = c.common(*scripts, 'tests/vec2.c', 'tests/rmode.c', 'tests/flags_sample.c',
@@ -626,7 +627,7 @@ def check2(c, bits, lanes, scripts):
         c.run_exe(f'rmode_{name}', 65536)
         # pown and pownf in the directed modes around the overflow threshold, where overflow
         # depends on whether |x^n| reaches 2^1024 (2^128): MathriEmit.dirOverflow's test.
-        if dirm and name in intargs:
+        if dirm and family(name) == 'pown':
             c.link(f'window_{name}', '-frounding-math', f64, f'-DFN={c.impl(name)}', c.inc,
                    c.mpfr_inc, 'tests/pown_window.c', c.lib(), c.mpfr_lib, '-lm')
             c.run_exe(f'window_{name}')

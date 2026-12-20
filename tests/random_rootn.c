@@ -2,6 +2,13 @@
    random and aimed pairs.
 
    P < 0 (cr): bit for bit against RN(x^(1/n)).
+   With -DMATHRI_TEST_IN (binary32, an interval version, mathri_f32_in FN(float, int64_t)):
+   lo = RD(x^(1/n)) and hi = RU(x^(1/n)) bit for bit (Mathri.Rootn.RootnSpec32In), the special
+   values at both ends, any NaN for a NaN.
+   With -DMATHRI_TEST_DIR (P < 0, a function correctly rounded in every mode; build with
+   -frounding-math): also in RD, RU and RZ, bit for bit against x^(1/n) rounded in that mode by
+   MPFR, and overflow raised exactly where that rounding with an unbounded exponent passes the
+   largest finite value (only n = -1 and |x| <= 2^-128: MathriEmit.dirOverflow).
    P >= 0 (pN): within 2^P ulp of x^(1/n), or +-inf where a value within 2^P ulp of x^(1/n) is
    beyond the largest finite value (Mathri.Rootn.RootnSpec32, RootnSpec64).
    Both: n = 0, zeros, infinities, NaN and x < 0 with n even bit for bit against mpfr_rootn_si (C's
@@ -10,10 +17,11 @@
    The pairs: random words with small n, with n of 32 and of 64 random bits; x near +-1 with large n;
    x = m^n for midpoints m (the hardest cases of rootnf_tmd's kind, and the closest pair
    tools/tmd_rootnf.c found), and for representable m (exact roots); n = -1 and n = 1 over the whole
-   range (1/x overflows for the least subnormals); subnormal x; the special words with the special
-   integers.
+   range (1/x overflows for the least subnormals), and n = -1 on the words around 2^-128;
+   subnormal x; the special words with the special integers.
 
    cc -O2 [-DF64] -DFN=mathri_rootnf_p0 -DP=0 random_rootn.c mathri.o -lmpfr -lgmp; ./a.out [N] */
+#include <fenv.h>
 #include <float.h>
 #include <limits.h>
 #include <math.h>
@@ -47,7 +55,12 @@ typedef uint32_t U;
 #define mpfr_get_T mpfr_get_flt
 #endif
 
+#ifdef MATHRI_TEST_IN
+typedef struct mathri_f32_in { float lo, hi; } mathri_f32_in;
+mathri_f32_in FN(float, int64_t);
+#else
 T FN(T, int64_t);
+#endif
 
 static U bits(T f) { U u; memcpy(&u, &f, sizeof u); return u; }
 static T of_bits(U u) { T f; memcpy(&f, &u, sizeof f); return f; }
@@ -64,16 +77,17 @@ static double unif(void) { return (double)(rnd64() >> 11) * 0x1p-53; }
 static mpfr_t mx, mh, mt, mu, mw;
 static long nbad, ntest;
 
-static void bad(T x, long long n, T got, const char *why) {
+static __attribute__((unused)) void bad(T x, long long n, T got, const char *why) {
   if (nbad++ < 20) printf("BAD %s: x=%a n=%lld got=%a\n", why, (double)x, n, (double)got);
 }
 
-/* rootn(x, n) for any 64-bit n. mpfr_rootn_si takes a long, which is 32 bits on Windows (LLP64):
-   beyond, the special inputs go to mpfr_rootn_si with an n of the same sign and parity, and the
-   others as exp2(log2|x|/n) in Ziv's loop (|x|^(1/n) is then within 2^-21 of 1, never exact but
-   for x = 1). */
+/* rootn(x, n) for any 64-bit n. mpfr_rootn_si takes a long, which is 32 bits on Windows (LLP64),
+   and MPFR 4.2.2 returns an exact 1 for any finite x != 0 and n <= -2^33 (2^(-2^-33) = 1 rounded
+   down, ternary 0): beyond |n| = 2^31, the special inputs go to mpfr_rootn_si with an n of the same
+   sign and parity, and the others as exp2(log2|x|/n) in Ziv's loop (|x|^(1/n) is then within 2^-21
+   of 1, never exact but for x = 1). */
 static int rootn(mpfr_ptr r, mpfr_srcptr x, long long n, mpfr_rnd_t m) {
-  if (n >= LONG_MIN && n <= LONG_MAX) return mpfr_rootn_si(r, x, (long)n, m);
+  if (n >= -0x80000000LL && n <= 0x7fffffffLL) return mpfr_rootn_si(r, x, (long)n, m);
   long nl = n > 0 ? LONG_MAX - (n % 2 == 0) : LONG_MIN + (n % 2 != 0);
   if (!mpfr_number_p(x) || mpfr_zero_p(x) || (mpfr_sgn(x) < 0 && n % 2 == 0))
     return mpfr_rootn_si(r, x, nl, m);
@@ -108,6 +122,60 @@ static int rootn(mpfr_ptr r, mpfr_srcptr x, long long n, mpfr_rnd_t m) {
   return tern;
 }
 
+/* x^(1/n) rounded in the mode m to the format (PREC bits in its exponent range) */
+static __attribute__((unused)) T rnd_T(long long n, mpfr_rnd_t m) {
+  mpfr_set_emin(EMIN);
+  mpfr_set_emax(EMAX);
+  int tern = rootn(mw, mx, n, m);
+  mpfr_subnormalize(mw, tern, m);
+  mpfr_set_emin(mpfr_get_emin_min());
+  mpfr_set_emax(mpfr_get_emax_max());
+  return mpfr_get_T(mw, m);
+}
+
+#ifdef MATHRI_TEST_DIR
+static const int dmodes[3] = {FE_DOWNWARD, FE_UPWARD, FE_TOWARDZERO};
+static const mpfr_rnd_t drnd[3] = {MPFR_RNDD, MPFR_RNDU, MPFR_RNDZ};
+static const char *dname[3] = {"RD", "RU", "RZ"};
+
+/* FN in the directed mode k, against MPFR's x^(1/n) rounded in that mode; the overflow flag where
+   that rounding with an unbounded exponent passes the largest finite value */
+static void check_dir(T x, long long n) {
+  for (int k = 0; k < 3; k++) {
+    fesetround(dmodes[k]);
+    feclearexcept(FE_ALL_EXCEPT);
+    T got = FN(x, n);
+    int ovf = fetestexcept(FE_OVERFLOW) != 0;
+    fesetround(FE_TONEAREST);
+    T want = rnd_T(n, drnd[k]);
+    if (isnan(want) ? !isnan(got) : bits(got) != bits(want)) bad(x, n, got, dname[k]);
+    if (isnan(want) || isinf(x) || x == 0) continue;
+    rootn(mw, mx, n, drnd[k]); /* PREC bits, MPFR's whole exponent range */
+    if (ovf != (mpfr_cmp_d(mw, (double)MAXF) > 0 || mpfr_cmp_d(mw, -(double)MAXF) < 0))
+      bad(x, n, got, ovf ? "spurious overflow" : "no overflow");
+  }
+}
+#endif
+
+#ifdef MATHRI_TEST_IN
+/* both ends against RD and RU of x^(1/n): lo == hi exactly when it is a binary32 */
+static void check(float x, long long n) {
+  mathri_f32_in got = FN(x, n);
+  ntest++;
+  mpfr_set_flt(mx, x, MPFR_RNDN);
+  float lo = rnd_T(n, MPFR_RNDD), hi = rnd_T(n, MPFR_RNDU);
+  if (isnan(lo)) {
+    if (!isnan(got.lo) || !isnan(got.hi))
+      if (nbad++ < 20)
+        printf("BAD nan: x=%a n=%lld got=[%a, %a]\n", (double)x, n, (double)got.lo, (double)got.hi);
+    return;
+  }
+  if (bits(got.lo) != bits(lo) || bits(got.hi) != bits(hi))
+    if (nbad++ < 20)
+      printf("BAD encl: x=%a n=%lld got=[%a, %a] want=[%a, %a]\n", (double)x, n, (double)got.lo,
+             (double)got.hi, (double)lo, (double)hi);
+}
+#else
 static void check(T x, long long n) {
   T got = FN(x, n);
   ntest++;
@@ -122,10 +190,16 @@ static void check(T x, long long n) {
   T want = mpfr_get_T(mw, MPFR_RNDN);
   if (isnan(want)) {
     if (!isnan(got)) bad(x, n, got, "nan");
+#if defined(MATHRI_TEST_DIR) && P < 0
+    check_dir(x, n);
+#endif
     return;
   }
 #if P < 0
   if (bits(got) != bits(want)) bad(x, n, got, "cr");
+#ifdef MATHRI_TEST_DIR
+  check_dir(x, n);
+#endif
 #else
   if (x == 0 || isinf(x)) {
     if (bits(got) != bits(want)) bad(x, n, got, "special");
@@ -149,6 +223,7 @@ static void check(T x, long long n) {
   if (isnan(got) || mpfr_cmp(mt, mu) > 0) bad(x, n, got, "ulp");
 #endif
 }
+#endif
 
 /* A random finite nonzero word. */
 static T rfin(void) {
@@ -213,8 +288,15 @@ int main(int argc, char **argv) {
     }
   }
 #ifndef F64
-  check(0x1.737448p+62f, -1454496471);
+  check(0x1.737448p+62f, -1454496471);   /* closest to a midpoint (rootnf_tmd) */
+  check(0x1.ae6b22p-52f, 595995026);     /* closest to a binary32 (rootnf_in_tmd) */
 #endif
+  /* n = -1 around 2^-(EMAX): 1/|x| reaches 2^EMAX (overflow in every mode) exactly up to there */
+  for (int k = -64; k <= 64; k++) {
+    T x = of_bits(bits((T)ldexp(1.0, -EMAX)) + (U)(int64_t)k);
+    check(x, -1);
+    check(-x, -1);
+  }
   /* n = +-1 and +-2 over the whole range, x = 2^k */
   for (long i = 0; i < N; i++) {
     T x = rfin();
