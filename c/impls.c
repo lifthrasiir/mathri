@@ -6403,6 +6403,14 @@ const mathri_impl mathri_impls[] = {
 #ifdef MATHRI_VEC512
   {"mathri_erfcf_cr", "erfcf", 32, -1, 0.0, 16, 1, 0u, "Mathri.Erfc.F32.CR.Gen.cr", "Mathri.TMD.erfcf_cell", (mathri_fnptr)mathri_impl_erfcf_cr_x16},
 #endif
+  {"mathri_erfc_p0", "erfc", 64, 0, 0.0, 1, 1, 0u, "Mathri.Erfc.F64.P0.Gen.p0", 0, (mathri_fnptr)mathri_impl_erfc_p0},
+  {"mathri_erfc_p0", "erfc", 64, 0, 0.0, 2, 1, 0u, "Mathri.Erfc.F64.P0.Gen.p0", 0, (mathri_fnptr)mathri_impl_erfc_p0_x2},
+#ifdef MATHRI_VEC256
+  {"mathri_erfc_p0", "erfc", 64, 0, 0.0, 4, 1, 0u, "Mathri.Erfc.F64.P0.Gen.p0", 0, (mathri_fnptr)mathri_impl_erfc_p0_x4},
+#endif
+#ifdef MATHRI_VEC512
+  {"mathri_erfc_p0", "erfc", 64, 0, 0.0, 8, 1, 0u, "Mathri.Erfc.F64.P0.Gen.p0", 0, (mathri_fnptr)mathri_impl_erfc_p0_x8},
+#endif
   {"mathri_tgammaf_cr", "tgammaf", 32, -1, 0.0, 1, 1, 0u, "Mathri.Tgamma.F32.CR.Gen.cr", "Mathri.TMD.tgammaf_cell", (mathri_fnptr)mathri_impl_tgammaf_cr},
   {"mathri_tgammaf_cr", "tgammaf", 32, -1, 0.0, 4, 1, 0u, "Mathri.Tgamma.F32.CR.Gen.cr", "Mathri.TMD.tgammaf_cell", (mathri_fnptr)mathri_impl_tgammaf_cr_x4},
 #ifdef MATHRI_VEC256
@@ -12703,6 +12711,58 @@ MATHRI_EXPORT32(erfcf, p19, erfcf_cr)
 MATHRI_EXPORT32(erfcf, p20, erfcf_cr)
 MATHRI_EXPORT32(erfcf, p21, erfcf_cr)
 MATHRI_EXPORT32(erfcf, p22, erfcf_cr)
+MATHRI_EXPORT64(erfc, p0, erfc_p0)
+MATHRI_EXPORT64(erfc, p1, erfc_p0)
+MATHRI_EXPORT64(erfc, p2, erfc_p0)
+MATHRI_EXPORT64(erfc, p3, erfc_p0)
+MATHRI_EXPORT64(erfc, p4, erfc_p0)
+MATHRI_EXPORT64(erfc, p5, erfc_p0)
+MATHRI_EXPORT64(erfc, p6, erfc_p0)
+MATHRI_EXPORT64(erfc, p7, erfc_p0)
+MATHRI_EXPORT64(erfc, p8, erfc_p0)
+MATHRI_EXPORT64(erfc, p9, erfc_p0)
+MATHRI_EXPORT64(erfc, p10, erfc_p0)
+MATHRI_EXPORT64(erfc, p11, erfc_p0)
+MATHRI_EXPORT64(erfc, p12, erfc_p0)
+MATHRI_EXPORT64(erfc, p13, erfc_p0)
+MATHRI_EXPORT64(erfc, p14, erfc_p0)
+MATHRI_EXPORT64(erfc, p15, erfc_p0)
+MATHRI_EXPORT64(erfc, p16, erfc_p0)
+MATHRI_EXPORT64(erfc, p17, erfc_p0)
+MATHRI_EXPORT64(erfc, p18, erfc_p0)
+MATHRI_EXPORT64(erfc, p19, erfc_p0)
+MATHRI_EXPORT64(erfc, p20, erfc_p0)
+MATHRI_EXPORT64(erfc, p21, erfc_p0)
+MATHRI_EXPORT64(erfc, p22, erfc_p0)
+MATHRI_EXPORT64(erfc, p23, erfc_p0)
+MATHRI_EXPORT64(erfc, p24, erfc_p0)
+MATHRI_EXPORT64(erfc, p25, erfc_p0)
+MATHRI_EXPORT64(erfc, p26, erfc_p0)
+MATHRI_EXPORT64(erfc, p27, erfc_p0)
+MATHRI_EXPORT64(erfc, p28, erfc_p0)
+MATHRI_EXPORT64(erfc, p29, erfc_p0)
+MATHRI_EXPORT64(erfc, p30, erfc_p0)
+MATHRI_EXPORT64(erfc, p31, erfc_p0)
+MATHRI_EXPORT64(erfc, p32, erfc_p0)
+MATHRI_EXPORT64(erfc, p33, erfc_p0)
+MATHRI_EXPORT64(erfc, p34, erfc_p0)
+MATHRI_EXPORT64(erfc, p35, erfc_p0)
+MATHRI_EXPORT64(erfc, p36, erfc_p0)
+MATHRI_EXPORT64(erfc, p37, erfc_p0)
+MATHRI_EXPORT64(erfc, p38, erfc_p0)
+MATHRI_EXPORT64(erfc, p39, erfc_p0)
+MATHRI_EXPORT64(erfc, p40, erfc_p0)
+MATHRI_EXPORT64(erfc, p41, erfc_p0)
+MATHRI_EXPORT64(erfc, p42, erfc_p0)
+MATHRI_EXPORT64(erfc, p43, erfc_p0)
+MATHRI_EXPORT64(erfc, p44, erfc_p0)
+MATHRI_EXPORT64(erfc, p45, erfc_p0)
+MATHRI_EXPORT64(erfc, p46, erfc_p0)
+MATHRI_EXPORT64(erfc, p47, erfc_p0)
+MATHRI_EXPORT64(erfc, p48, erfc_p0)
+MATHRI_EXPORT64(erfc, p49, erfc_p0)
+MATHRI_EXPORT64(erfc, p50, erfc_p0)
+MATHRI_EXPORT64(erfc, p51, erfc_p0)
 MATHRI_EXPORT32(tgammaf, cr, tgammaf_cr)
 MATHRI_EXPORT32(tgammaf, p0, tgammaf_cr)
 MATHRI_EXPORT32(tgammaf, p1, tgammaf_cr)

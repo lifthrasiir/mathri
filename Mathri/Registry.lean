@@ -296,6 +296,7 @@ public import Mathri.Erf.F32.P0.Gen
 public import Mathri.Erf.F64.P0.Gen
 public import Mathri.Erfc.Promise
 public import Mathri.Erfc.F32.CR.Gen
+public import Mathri.Erfc.F64.P0.Gen
 public import Mathri.Tgamma.Promise
 public import Mathri.Tgamma.F32.CR.Gen
 public import Mathri.Tgamma.F32.P0.Gen
@@ -943,6 +944,13 @@ def erfcf : Fam where
   ladder := [prog Erfc.ofErfcfCR Erfc.F32.CR.Gen.cr]
   ladderNoFma := [prog Erfc.ofErfcfCR Erfc.F32.CR.Gen.cr]
 
+/-- No `cr` yet (`Erfc.erfc64.noCR`). The program has no FMA: it serves both kinds of target;
+outside round-to-nearest it runs `Erfc.F64.P0.Gen.alt` below `|x| = 26` (`altModes64`). -/
+def erfc : Fam where
+  F := Erfc.erfc64
+  ladder := [prog Erfc.ofErfc Erfc.F64.P0.Gen.p0]
+  ladderNoFma := [prog Erfc.ofErfc Erfc.F64.P0.Gen.p0]
+
 /-- Neither program has an FMA: each serves both kinds of target. `cr` runs every name: the `p0`
 program (`Mathri.Tgamma.F32.P0.Gen`) saves only the exceptions' hash lookup, and is a work version. -/
 def tgammaf : Fam where
@@ -1425,7 +1433,7 @@ def fams : List Fam :=
    atanpif, asinpif, acospif, atan2pif, atanpi, asinpi, acospi, atan2pi,
    rootnf, rootn, compoundnf, compoundn,
    cbrtf, cbrt, rsqrtf, rsqrt,
-   erff, erf, erfcf, tgammaf]
+   erff, erf, erfcf, erfc, tgammaf]
 
 /-- An interval version and its program (`mathri_<func>_in`). -/
 structure InFam where
@@ -2982,7 +2990,8 @@ def altModes64 : List AltMode64 :=
     Asinh.F64.AnyMode.AtanhInst.atanh_p26, Asinh.F64.AnyMode.AsinhInst.asinh_p0,
     Asinh.F64.AnyMode.AsinhInst.asinh_p1, Asinh.F64.AnyMode.AsinhInst.asinh_p26,
     Asinh.F64.AnyMode.AcoshInst.acosh_p0, Asinh.F64.AnyMode.AcoshInst.acosh_p1,
-    Asinh.F64.AnyMode.AcoshInst.acosh_p26, Erf.F64.P0.Gen.alt]
+    Asinh.F64.AnyMode.AcoshInst.acosh_p26, Erf.F64.P0.Gen.alt,
+    Erfc.F64.P0.Gen.alt]
 
 /-- The same for the programs of FMA-free ladders. -/
 def altModes64NoFma : List AltMode64 :=
