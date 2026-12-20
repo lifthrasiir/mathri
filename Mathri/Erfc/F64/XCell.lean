@@ -2,18 +2,15 @@
 The cells of the binary64 `erfc` kernel against `erfcx`, as checks on rationals that a generated
 certificate decides (`Mathri.Erfc.F64.Cert`):
 
-* `xsubOK` (`xpiece` on each piece): a polynomial `P` against `erfcx (c + h)` on `[a, a + S·w]`, piece by piece: on each
-  piece of width `w`, `P` shifted to the piece's center (`pshift`) against
-  `Mathri.Real.erfcxCellErr`, whose Taylor expansions need `2c'·w/2 + (w/2)² ≤ 1` at the piece's
-  center `c'` (`xsubOK_spec`). Wide cells far from `0` take many pieces, each checked by a
-  theorem of its own (`XCell64.piece`): one kernel check of all of them runs out of memory.
+* `XCell64.tay`: the polynomial `P` of a cell of center `c` and radius `R` against the Taylor
+  polynomial of `erfcx` at `c` (`Mathri.Real.erfcxChk`), one kernel check per cell.
 * `XCell64.ok`: a cell of center `c` and radius `R`, `P(z) = c0 + c1·z + z²·Q(z)` evaluated by
   `Mathri.F64.hddM` at `|z| ≤ R`, is within `2^-57·erfcx(c + z)` of `erfcx(c + z)`, with
   `|Pl| ≤ Ph/512` and `2^-8 ≤ Ph ≤ 1` (`XCell64.ok_spec`).
 -/
 module
 
-public import Mathri.Real.Erfcx
+public import Mathri.Real.ErfcxChk
 public import Mathri.Erf.F64.Poly
 
 @[expose] public section
@@ -27,72 +24,22 @@ open Mathri.Exp10m1 (hornerR)
 
 set_option exponentiation.threshold 2000
 
-/-! ## Pieces -/
-
-/-- The check of the piece `[a, a + w]` of `P` against `erfcx (c + ·)`. -/
-def xpiece (c : ℚ) (P : List ℚ) (M n m K : ℕ) (E w a : ℚ) : Bool :=
-  decide (pabs (erfU (c + (a + w / 2))) (w / 2) ≤ 1) &&
-    decide (pabs (erfcxV (c + (a + w / 2))) (w / 2) ≤ 1) &&
-    decide (erfcxCellErr (c + (a + w / 2)) (w / 2) (pshift P (a + w / 2)) M n m K ≤ E)
-
-/-- The checks of the `S` pieces `[a + j·w, a + (j + 1)·w]` of `P` against `erfcx (c + ·)`. -/
-def xsubOK (c : ℚ) (P : List ℚ) (M n m K : ℕ) (E w : ℚ) : ℕ → ℚ → Bool
-  | 0, _ => true
-  | S + 1, a => xpiece c P M n m K E w a && xsubOK c P M n m K E w S (a + w)
-
-theorem xsubOK_of_forall {c : ℚ} {P : List ℚ} {M n m K : ℕ} {E w : ℚ} :
-    ∀ (S : ℕ) (a : ℚ), (∀ j < S, xpiece c P M n m K E w (a + j * w) = true) →
-      xsubOK c P M n m K E w S a = true
-  | 0, _, _ => rfl
-  | S + 1, a, h => by
-    simp only [xsubOK, Bool.and_eq_true]
-    have h0 := h 0 (Nat.succ_pos _)
-    rw [Nat.cast_zero, zero_mul, add_zero] at h0
-    refine ⟨h0, xsubOK_of_forall S (a + w) fun j hj => ?_⟩
-    have := h (j + 1) (by omega)
-    rwa [show a + ((j + 1 : ℕ) : ℚ) * w = a + w + j * w by push_cast; ring] at this
-
-theorem xsubOK_spec {c : ℚ} {P : List ℚ} {M n m K : ℕ} {E w : ℚ} (hM : 0 < M) (hm : 0 < m)
-    (hw : 0 ≤ w) : ∀ (S : ℕ) (a : ℚ), xsubOK c P M n m K E w S a = true →
-      ∀ {h : ℝ}, (a : ℝ) ≤ h → h ≤ a + S * w → 0 < S → |pv P h - erfcx (c + h)| ≤ E
-  | 0, _, _, _, _, _, hS => absurd hS (lt_irrefl 0)
-  | S + 1, a, hok, h, h1, h2, _ => by
-    simp only [xsubOK, xpiece, Bool.and_eq_true, decide_eq_true_eq] at hok
-    obtain ⟨⟨⟨hU, hV⟩, hE⟩, hrest⟩ := hok
-    by_cases hs : h ≤ a + w
-    · have hh : |h - ((a + w / 2 : ℚ) : ℝ)| ≤ ((w / 2 : ℚ) : ℝ) := by
-        rw [abs_le]; push_cast; constructor <;> linarith only [h1, hs]
-      have hc := abs_sub_erfcx_le_cellErr (c := c + (a + w / 2)) (r := w / 2)
-        (P := pshift P (a + w / 2)) (n := n) (K := K) hM hm hU hV hh
-      rw [pv_pshift] at hc
-      have e1 : (((a + w / 2 : ℚ) : ℝ) + (h - ((a + w / 2 : ℚ) : ℝ))) = h := by ring
-      have e2 : (((c + (a + w / 2) : ℚ) : ℝ) + (h - ((a + w / 2 : ℚ) : ℝ))) = c + h := by
-        push_cast; ring
-      rw [e1, e2] at hc
-      exact hc.trans (by exact_mod_cast hE)
-    · have hS : 0 < S := by
-        rcases Nat.eq_zero_or_pos S with h0 | h0
-        · subst h0; push_cast at h2; exact absurd (by linarith only [h2]) hs
-        · exact h0
-      exact xsubOK_spec hM hm hw S (a + w) hrest (by push_cast; linarith only [hs])
-        (by push_cast at h2 ⊢; linarith only [h2]) hS
-
 /-! ## The cells -/
 
 /-- The relative bound of the cells, `2^-57`. -/
 def xB : ℚ := 1 / 2 ^ 57
 
-/-- A cell: the word of its center, its radius, its words `c0h, c0l, c1h, c1l, q₂, …`, the number
-of pieces of its check, their parameters (`erfcxCellErr`) and the bound `E` they prove. -/
+/-- A cell: the word of its center, its radius, its words `c0h, c0l, c1h, c1l, q₂, …`, the
+parameters of its check (`Mathri.Real.erfcxChk`: the Taylor degree, the enclosure's index, the
+centres' grid `2^-k`, the pieces) and the bound `E` it proves. -/
 structure XCell64 where
   c : ℕ
   R : ℚ
   ws : List ℕ
-  S : ℕ
-  M : ℕ
+  N : ℕ
   n : ℕ
+  k : ℕ
   m : ℕ
-  K : ℕ
   E : ℚ
 
 namespace XCell64
@@ -117,14 +64,14 @@ def ok (e : XCell64) : Bool :=
     decide (|dq (e.w 0)| ≤ 4) && decide (|dq (e.w 1)| ≤ 1) && decide (|dq (e.w 2)| ≤ 4) &&
     decide (|dq (e.w 3)| ≤ 1) && decide (e.Br ≤ 4) && decide (1 / 2 ^ 400 ≤ |dq (e.w 2)|) &&
     decide (e.R * |dq (e.w 2)| ≤ |dq (e.w 0)|) && decide (1 / 2 ^ 1000 ≤ |dq (e.w 0)|) &&
-    decide (0 ≤ e.R) && decide (e.R ≤ 1 / 2) && decide (0 < e.M) && decide (0 < e.m) &&
-    decide (0 < e.S) &&
+    decide (0 ≤ e.R) && decide (e.R ≤ 1 / 2) && decide (0 < e.N) && decide (0 < e.m) &&
+    decide (e.R < dq e.c) &&
     decide (e.ET ≤ xB * e.lo) && decide (1 / 2 ^ 8 + e.ET + 513 * e.L ≤ e.lo) &&
     decide (e.hi + e.ET + e.L ≤ 1)
 
-/-- The check of the piece `j` of the cell: `[-R + j·w, -R + (j + 1)·w]`, `w = 2R/S`. -/
-def piece (e : XCell64) (j : ℕ) : Bool :=
-  xpiece (dq e.c) e.P e.M e.n e.m e.K e.E (2 * e.R / e.S) (-e.R + j * (2 * e.R / e.S))
+/-- The check of the cell against the Taylor polynomial of `erfcx` at its center. -/
+def tay (e : XCell64) : Bool :=
+  decide (erfcxChk (dq e.c) e.R e.P e.n e.N e.k e.m ≤ e.E)
 
 end XCell64
 
@@ -139,7 +86,7 @@ private theorem fin_dq {w : ℕ} (h : isFinW w = true) : Fin64 (f64w w) ∧ val 
 
 set_option maxHeartbeats 400000 in
 /-- **A cell.** -/
-theorem XCell64.ok_spec {e : XCell64} (hok : e.ok = true) (hp : ∀ j < e.S, e.piece j = true)
+theorem XCell64.ok_spec {e : XCell64} (hok : e.ok = true) (hp : e.tay = true)
     (m : Mode) {z : Binary64} (fz : Fin64 z)
     (hz : |val z| ≤ e.R) (hz0 : val z = 0 ∨ (2 : ℝ) ^ (-400 : ℤ) ≤ |val z|) :
     Fin64 (xPair m e z).1 ∧ Fin64 (xPair m e z).2 ∧
@@ -149,8 +96,7 @@ theorem XCell64.ok_spec {e : XCell64} (hok : e.ok = true) (hp : ∀ j < e.S, e.p
       1 / 2 ^ 8 ≤ val (xPair m e z).1 ∧ val (xPair m e z).1 ≤ 1 := by
   simp only [XCell64.ok, Bool.and_eq_true, decide_eq_true_eq] at hok
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hlen, -⟩, hfin⟩, hw64⟩, h27⟩, h8⟩, hA0⟩, hA0l⟩, hA1⟩, hA1l⟩,
-    hBr⟩, h400⟩, hc0⟩, h1000⟩, hR0⟩, hR2⟩, hM⟩, hm⟩, hS⟩, hB⟩, hL⟩, hH⟩ := hok
-  have hsub := xsubOK_of_forall e.S (-e.R) hp
+    hBr⟩, h400⟩, hc0⟩, h1000⟩, hR0⟩, hR2⟩, hN⟩, hm⟩, hRc⟩, hB⟩, hL⟩, hH⟩ := hok
   have hfw : ∀ k, k < 12 → isFinW (e.w k) = true := fun k hk => by
     refine List.all_eq_true.1 hfin _ ?_
     have : e.ws.getD k 0 = e.ws[k]'(by omega) := by
@@ -192,15 +138,9 @@ theorem XCell64.ok_spec {e : XCell64} (hok : e.ok = true) (hp : ∀ j < e.S, e.p
     rw [v0, v1, v2, v3, hornerR_eq_pv]; unfold XCell64.P XCell64.qs; simp only [pv_cons]; push_cast
     ring
   rw [hP] at hsl
-  -- the pieces
-  have hSq : (0 : ℚ) < e.S := by exact_mod_cast hS
-  have hw0 : (0 : ℚ) ≤ 2 * e.R / e.S := by positivity
-  have hc := xsubOK_spec hM hm hw0 e.S (-e.R) hsub (h := val z)
-    (by push_cast; linarith only [neg_abs_le (val z), hz])
-    (by
-      have : ((e.S : ℚ) : ℝ) * ((2 * e.R / e.S : ℚ) : ℝ) = 2 * e.R := by
-        push_cast; field_simp
-      push_cast at this ⊢; rw [this]; linarith only [le_abs_self (val z), hz]) hS
+  -- the Taylor check
+  have hc := (abs_sub_erfcx_le_chk (c := dq e.c) (r := e.R) (P := e.P) (n := e.n) (k := e.k)
+    (sub_pos.2 hRc) hN hm hz).trans (by exact_mod_cast of_decide_eq_true hp : _ ≤ (e.E : ℝ))
   -- the bounds of `erfcx`
   set X := erfcx (dq e.c + val z) with hXd
   have hpb : |pv (e.P.drop 1) (val z)| ≤ pabs (e.P.drop 1) e.R := abs_pv_le hz _

@@ -9,10 +9,10 @@ The cells of `erfcx` on `7/16 ≤ x < 27.25` are 16 a binade, `i = (ax >> 48) - 
 `[lo, lo + w)`, `w = 2^(e-4)` in the binade `[2^e, 2^(e+1))`, center `c = lo + w/2`, radius `R = w/2`.
 `P_i(z) = c0 + c1·z + z²·Q_i(z)` is the interpolant of `erfcx(c + z)` at 10 Chebyshev nodes:
 `c0 = c0h + c0l`, `c1 = c1h + c1l` (`c1h` of 26 bits), `Q_i` of degree 7, binary64 words
-(`Mathri.Erfc.XCell64`). Each cell's check splits `[-R, R]` into `S` pieces, as many as
-`Mathri.Real.erfcxCellErr` needs (`2|c'|·r + r² ≤ 1` at each piece's center `c'`, radius `r`), and
-states the bound `E` they prove, from a mirror of `erfcxCellErr` here (the enclosures of `erfcx c'`
-and `2/√π` assumed `2^-n` and `2^-(n+64)` wide, relatively), with a margin.
+(`Mathri.Erfc.XCell64`). Each cell is checked against the Taylor polynomial of `erfcx` at `c` of
+degree `N`, its coefficients from the enclosure of `erfcx c` at index `n` and centres rounded to
+`2^-k`, the difference bounded on `m` pieces (`Mathri.Real.erfcxChk`), and states the bound `E` it
+proves, from a mirror of `erfcxChk` here (exact Taylor coefficients, radii estimated), with a margin.
 
 The table of `2^(-j/256)`, `j < 256`, as `th + tl`: `th` of 26 bits, `tl` the rest rounded to
 nearest (`Mathri.Erfc.expTabOK`).
@@ -37,10 +37,9 @@ DEG = 9
 NCELL = 96
 TABLEN = 128
 TOP0 = 0x3fdc
-PIECES = 4          # m of each piece's check
-TRUNC = 20          # K
-CHUNK = 4
 XB = Q(1, 2 ** 57)
+REM = Q(1, 2 ** 75)  # the remainder of the Taylor polynomial at most this
+PIECES = 8          # the least m
 
 
 def erfcx(x):
@@ -56,57 +55,42 @@ def cell_geom(i):
     return lo + w / 2, w / 2
 
 
-def mid_rel(v, n):
-    """A mirror of an enclosure of `v` of relative width `2^-n`: (mid, radius)."""
-    vq = Q(int(mp.floor(v * mp.mpf(2) ** (n + 80))), 2 ** (n + 80))
-    return vq, abs(vq) / 2 ** n + Q(1, 2 ** (n + 80))
-
-
-def xerr(c, r, P, M, n, m, K):
-    """A mirror of `Mathri.Real.erfcxCellErr c r P M n m K`."""
+def tay_coeffs(c, N):
+    """The Taylor coefficients `a_0 … a_N` of `erfcx` at `c`, by the recurrence."""
     cm = mpq_val(c)
-    A1, A2 = mid_rel(erfcx(cm), n)
-    B1, B2 = mid_rel(2 / mp.sqrt(mp.pi), n + 64)
-    u = [Q(0), -2 * c, Q(-1)]
-    v = [Q(0), 2 * c, Q(1)]
-    J = pint(pexpT(u, M))
-    T = Q(M + 1, fact(M) * M)
-    dI = pabs(u, r) ** M * T * r
-    eV = pabs(v, r) ** M * T
-    S = abs(A1) + A2 + (abs(B1) + B2) * (pabs(J, r) + dI)
-    Ev = pexpT(v, M)
-    Qp = pmul(Ev, padd([A1], psmul(-B1, J)))
-    D = padd(P, psmul(Q(-1), Qp[:K]))
-    return (pbnd(D, -r, 2 * r / m, m) + r ** len(Qp[:K]) * pabs(Qp[K:], r) + eV * S +
-            pabs(Ev, r) * (A2 + B2 * pabs(J, r) + (abs(B1) + B2) * dI))
+    with mp.workprec(600):
+        a = [erfcx(cm), 2 * cm * erfcx(cm) - 2 / mp.sqrt(mp.pi)]
+        for j in range(1, N):
+            a.append((2 * cm * a[j] + 2 * a[j - 1]) / (j + 1))
+        return [Q(int(mp.floor(v * mp.mpf(2) ** 300)), 2 ** 300) for v in a[:N + 1]]
 
 
-def nprec(cmin, cmax):
-    """The enclosure index: the asymptotic expansion where every piece reaches it
-    (`n ≤ 5⌊c²⌋/4 - 7`), else `erfc` times `e^(c²)`, which loses `c²·log2 e` bits."""
-    na = 5 * int(cmin * cmin) // 4 - 7
-    if na >= 74:
-        return min(na, 90)
-    return 74 + int(mp.ceil(mpq_val(cmax * cmax) / mp.log(2)))
+def tay_params(c, R):
+    """`N`: the remainder at most `REM`; `n`: the enclosure's index, past the growth of the
+    recurrence's radii (`e_(j+1) = (2c·e_j + 2·e_(j-1))/(j+1)`, summed with `R^j`), on the
+    asymptotic expansion where `Mathri.FloatLib`'s `erfcx` uses it (`n < 5⌊c²⌋/4 - 6`), else
+    `erfc` times `e^(c²)`, which loses `c²·log2 e` bits; `k = n`."""
+    N = 1
+    while (R / (c - R)) ** (N + 1) * Q(5643, 10000) / (c - R) > REM:
+        N += 1
+    e0, e1, S, Rj = mp.mpf(1), 2 * mpq_val(c), mp.mpf(1), mpq_val(R)
+    S += e1 * Rj
+    for j in range(1, N):
+        e0, e1 = e1, (2 * mpq_val(c) * e1 + 2 * e0) / (j + 1)
+        Rj *= mpq_val(R)
+        S += e1 * Rj
+    need = 80 + int(mp.ceil(mp.log(S, 2)))
+    na = 5 * (int(c * c)) // 4 - 7
+    n = need if na >= need else need + int(mp.ceil(mpq_val(c * c) / mp.log(2))) + 4
+    return N, n, n
 
 
-def pieces(c, R):
-    """The fewest pieces whose last center `c'` meets `2c'·r + r² ≤ 1`."""
-    S = 1
-    while True:
-        r = R / S
-        if 2 * (c + R - r) * r + r * r <= 1:
-            return S
-        S += 1
-
-
-def taylor_m(c, R, S):
-    r = R / S
-    V = 2 * (c + R - r) * r + r * r
-    M = 2
-    while V ** M * Q(M + 1, fact(M) * M) > Q(1, 2 ** 70):
-        M += 1
-    return M
+def tay_err(c, R, P, N, m):
+    """A mirror of `Mathri.Real.erfcxChk` but for the radii: `P` against the exact Taylor
+    coefficients on `m` pieces, plus the remainder."""
+    a = tay_coeffs(c, N)
+    D = padd(P, psmul(Q(-1), a))
+    return pbnd(D, -R, 2 * R / m, m) + (R / (c - R)) ** (N + 1) * Q(5643, 10000) / (c - R)
 
 
 def fit_cell(i):
@@ -127,29 +111,28 @@ def check_cell(i, c, R, ws, verbose=True):
     P = [dq(ws[0]) + dq(ws[1]), dq(ws[2]) + dq(ws[3])] + qs
     Br, Er = tail(R, A1l, qs)
     L = hddL(A0, A0l, A1, R, Br)
-    S = pieces(c, R)
-    M = taylor_m(c, R, S)
-    n = nprec(c - R, c + R)
-    w = 2 * R / S
-    E = Q(0)
-    for j in range(S):
-        d = -R + j * w + w / 2
-        E = max(E, xerr(c + d, w / 2, pshift(P, d), M, n, PIECES, TRUNC))
-    # the bound the certificate states: a margin, rounded up to a multiple of 2^-90
-    E = Q(int(E * 2 ** 90 * Q(5, 4)) + 1, 2 ** 90)
-    ET = hddE(A0, A0l, A1, R, Br, Er) + E
-    tl = P[1:]
-    lo = P[0] - R * pabs(tl, R) - E
-    hi = P[0] + R * pabs(tl, R) + E
-    ok = (A0 <= 4 and A0l <= 1 and A1 <= 4 and A1l <= 1 and Br <= 4 and all(abs(q) <= 8 for q in qs)
-          and R * A1 <= A0 and A1 >= Q(1, 2 ** 400) and A0 >= Q(1, 2 ** 1000) and R <= Q(1, 2)
-          and ET <= XB * lo and Q(1, 2 ** 8) + ET + 513 * L <= lo and hi + ET + L <= 1)
+    N, n, k = tay_params(c, R)
+    # the fewest pieces (a power of two from `PIECES`) that pass
+    for m in (PIECES, 2 * PIECES, 4 * PIECES, 8 * PIECES):
+        E = tay_err(c, R, P, N, m)
+        # the bound the certificate states: a margin, rounded up to a multiple of 2^-90
+        E = Q(int(E * 2 ** 90 * Q(5, 4)) + 1, 2 ** 90)
+        ET = hddE(A0, A0l, A1, R, Br, Er) + E
+        tl = P[1:]
+        lo = P[0] - R * pabs(tl, R) - E
+        hi = P[0] + R * pabs(tl, R) + E
+        ok = (A0 <= 4 and A0l <= 1 and A1 <= 4 and A1l <= 1 and Br <= 4
+              and all(abs(q) <= 8 for q in qs) and R * A1 <= A0 and A1 >= Q(1, 2 ** 400)
+              and A0 >= Q(1, 2 ** 1000) and R <= Q(1, 2) and R < c
+              and ET <= XB * lo and Q(1, 2 ** 8) + ET + 513 * L <= lo and hi + ET + L <= 1)
+        if ok:
+            break
     if verbose:
-        print(f'cell {i}: c = {float(c):.5f}, R = {R}, S = {S}, M = {M}, n = {n}, '
+        print(f'cell {i}: c = {float(c):.5f}, R = {R}, N = {N}, n = {n}, m = {m}, '
               f'ET/lo = 2^{float(mp.log(mpq_val(ET / lo), 2)):.2f}, ok = {ok}', file=sys.stderr)
     if not ok:
         raise SystemExit(f'cell {i} fails')
-    return (S, M, n, PIECES, TRUNC, E)
+    return (N, n, k, m, E)
 
 
 def exp_table():
@@ -175,10 +158,10 @@ def main():
         cells.append((c, R, ws, check_cell(i, c, R, ws)))
     if mode == 'probe':
         lines = ['import Mathri.Erfc.F64.XCell', '', 'open Mathri.Erfc', '']
-        for i, (c, R, ws, (S, M, n, m, K, E)) in zip(only, cells):
-            e = (f'(⟨0x{wordf(mpq_val(c)):016x}, {qlit(R)}, [{hexl(ws)}], {S}, {M}, {n}, {m}, {K}, '
+        for i, (c, R, ws, (N, n, k, m, E)) in zip(only, cells):
+            e = (f'(⟨0x{wordf(mpq_val(c)):016x}, {qlit(R)}, [{hexl(ws)}], {N}, {n}, {k}, {m}, '
                  f'{qlit(E)}⟩ : XCell64)')
-            lines.append(f'#eval (({i} : ℕ), {e}.ok)')
+            lines.append(f'#eval (({i} : ℕ), {e}.ok, {e}.tay)')
         print('\n'.join(lines))
         return
     if mode != 'gen':
@@ -202,9 +185,9 @@ def main():
         '/-- The cells. -/',
         'def cells : List XCell64 := [',
     ]
-    for k, (c, R, ws, (S, M, n, m, K, E)) in enumerate(cells):
-        sep = ',' if k + 1 < len(cells) else ''
-        out.append(f'  ⟨0x{wordf(mpq_val(c)):016x}, {qlit(R)}, [{hexl(ws)}], {S}, {M}, {n}, {m}, {K}, '
+    for j, (c, R, ws, (N, n, k, m, E)) in enumerate(cells):
+        sep = ',' if j + 1 < len(cells) else ''
+        out.append(f'  ⟨0x{wordf(mpq_val(c)):016x}, {qlit(R)}, [{hexl(ws)}], {N}, {n}, {k}, {m}, '
                    f'{qlit(E)}⟩{sep}')
     out += [
         ']',
@@ -227,37 +210,27 @@ def main():
     ]
     open(os.path.join(ROOT, 'Mathri/Erfc/F64/Data.lean'), 'w').write(as_module('\n'.join(out)))
     os.makedirs(os.path.join(ROOT, 'Mathri/Erfc/F64/Cert'), exist_ok=True)
-    dflt = '⟨0, 0, [], 0, 0, 0, 0, 0, 0⟩'
-    # files of about 16 pieces, a cell in one file
+    dflt = '⟨0, 0, [], 0, 0, 0, 0, 0⟩'
+    # files of about 12 cells' work, the work of a cell about its enclosure's index
     files, cur, work = [], [], 0
-    for k, (_, _, _, (S, *_)) in enumerate(cells):
-        if cur and work + S > 16:
+    for j, (_, _, _, (N, n, *_)) in enumerate(cells):
+        if cur and work + n > 12 * 120:
             files.append(cur)
             cur, work = [], 0
-        cur.append(k)
-        work += S
+        cur.append(j)
+        work += n
     files.append(cur)
     for f, ch in enumerate(files):
         body = []
         for i in ch:
-            S = cells[i][3][0]
-            for j in range(S):
-                body += ['set_option maxRecDepth 100000 in',
-                         f'theorem p{i}_{j} : (cells.getD {i} {dflt}).piece {j} = true := by decide +kernel', '']
-            body += [f'theorem S{i} : (cells.getD {i} {dflt}).S = {S} := by decide', '',
-                     f'/-- The pieces of the cell {i}. -/',
-                     f'theorem cell{i} : ∀ j < (cells.getD {i} {dflt}).S, (cells.getD {i} {dflt}).piece j = true := by',
-                     f'  rw [S{i}]',
-                     '  intro j hj',
-                     '  match j, hj with']
-            body += [f'  | {j}, _ => exact p{i}_{j}' for j in range(S)]
-            body += [f'  | _ + {S}, h => exact absurd h (by omega)', '']
+            body += ['set_option maxRecDepth 100000 in',
+                     f'theorem cell{i} : (cells.getD {i} {dflt}).tay = true := by decide +kernel', '']
         txt = '\n'.join([
             '/-',
             'Generated by `tools/gen_erfc64.py`; do not edit.',
             '',
-            f'The pieces of the cells {ch[0]} … {ch[-1]} of the binary64 `erfc` kernel (`Mathri.Erfc.XCell64.piece`),',
-            'each checked by a theorem of its own.',
+            f'The Taylor checks of the cells {ch[0]} … {ch[-1]} of the binary64 `erfc` kernel',
+            '(`Mathri.Erfc.XCell64.tay`).',
             '-/',
             'import Mathri.Erfc.F64.Data',
             '',
@@ -279,7 +252,7 @@ def main():
 Generated by `tools/gen_erfc64.py`; do not edit.
 
 The checks of the binary64 `erfc` kernel's data: every cell (`Mathri.Erfc.XCell64.ok`) and its
-pieces (`Mathri.Erfc.XCell64.piece`, from `Cert/Cells<k>`), the cells' centers and radii, the
+Taylor check (`Mathri.Erfc.XCell64.tay`, from `Cert/Cells<k>`), the cells' centers and radii, the
 tables, and the table of `2^(-j/256)` (`Mathri.Erfc.expTabOK`).
 -/
 import Mathri.Erfc.F64.Data
@@ -305,8 +278,8 @@ set_option maxRecDepth 100000 in
 theorem cells_ok : ((List.range {NCELL}).all fun i => (cells.getD i {dflt}).ok) = true := by
   decide +kernel
 
-/-- The pieces of every cell. -/
-theorem pieces : ∀ i < {NCELL}, ∀ j < (cells.getD i {dflt}).S, (cells.getD i {dflt}).piece j = true := by
+/-- The Taylor check of every cell. -/
+theorem tays : ∀ i < {NCELL}, (cells.getD i {dflt}).tay = true := by
   intro i hi
   match i, hi with
 {cases}

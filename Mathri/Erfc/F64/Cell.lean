@@ -92,7 +92,7 @@ private theorem ok_finC {e : XCell64} (h : e.ok = true) : isFinW e.c = true := b
   simp only [XCell64.ok, Bool.and_eq_true] at h
   exact h.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.2
 
-private def dflt : XCell64 := ⟨0, 0, [], 0, 0, 0, 0, 0, 0⟩
+private def dflt : XCell64 := ⟨0, 0, [], 0, 0, 0, 0, 0⟩
 
 /-- **The cell path** on the word `A` of `|x|`, `7/16 ≤ |x| < 27.25`. -/
 theorem c64Cell_spec (m : Mode) {x : Binary64} (hx : Fin64 x) {A : ℕ}
@@ -112,14 +112,14 @@ theorem c64Cell_spec (m : Mode) {x : Binary64} (hx : Fin64 x) {A : ℕ}
   generalize hed : cells.getD k dflt = e
   have hmem : k ∈ List.range 96 := List.mem_range.2 hk
   have hok : e.ok = true := hed ▸ List.all_eq_true.1 F64.Cert.cells_ok _ hmem
-  have hp : ∀ j < e.S, e.piece j = true := hed ▸ F64.Cert.pieces k hk
+  have hp : e.tay = true := hed ▸ F64.Cert.tays k hk
   have hlay := List.all_eq_true.1 F64.Cert.layout _ hmem
   simp only [Bool.and_eq_true, decide_eq_true_eq] at hlay
-  rw [show cells.getD k ⟨0, 0, [], 0, 0, 0, 0, 0, 0⟩ = e from hed] at hlay
+  rw [show cells.getD k ⟨0, 0, [], 0, 0, 0, 0, 0⟩ = e from hed] at hlay
   obtain ⟨⟨hcq, hRq⟩, hlen⟩ := hlay
   have htab := List.all_eq_true.1 F64.Cert.tables _ hmem
   simp only [Bool.and_eq_true, decide_eq_true_eq] at htab
-  rw [show cells.getD k ⟨0, 0, [], 0, 0, 0, 0, 0, 0⟩ = e from hed] at htab
+  rw [show cells.getD k ⟨0, 0, [], 0, 0, 0, 0, 0⟩ = e from hed] at htab
   obtain ⟨⟨htw, hTl⟩, hC⟩ := htab
   have htw' : ∀ j, j < 12 → erfTab (words.T.getD j []) (BitVec.ofNat 32 k) = e.ws.getD j 0 :=
     fun j hj => of_decide_eq_true (List.all_eq_true.1 htw j (List.mem_range.2 hj))
