@@ -1,0 +1,56 @@
+# `mathri_rsqrtf_*`: binary32 `rsqrt`
+
+`rsqrt(x) = 1/√x` (C23 7.12.7.9, F.10.4.9): `±0` give `±∞` (division by zero), `+∞` gives `+0`,
+every `x < 0` (`-∞` included) and NaN give NaN (invalid). No input overflows or underflows:
+`2^-64 ≤ 1/√x ≤ 2^75` on the finite positive binary32.
+
+## The program
+
+`mathri_rsqrtf_cr` (`Mathri/Rsqrt/F32/CR/Fn.lean`) works in binary64 on `d = x` (exact), every
+operation in the caller's rounding mode:
+
+    if 0 < x < ∞                        bits(x) - 1 < 0x7f7fffff, unsigned
+      y = √d · (1/d)
+      if the low 28 bits of y's word are within 32 of a multiple of 2^28:   cold path
+      else return round(y)
+    ±0: ±∞;  +∞: +0;  otherwise NaN
+
+`y` is within `2^-49·(1/√x)` of `1/√x` in every mode (`Mathri.Rsqrt.F32.ker_err`, `CR/Ker.lean`):
+three correctly rounded binary64 operations, each within `2^-52` relatively, all in the normal range.
+One square root, one division and one product: no table, no FMA.
+
+**The cold path** (`rsHard`), as for `cbrtf` (`docs/cbrtf.md`): when `y`'s word is 32 words or more
+away from every point of the 25-bit grid (binary32 values and midpoints), `1/√x` rounds as `y` in
+every mode (`Mathri.Cbrt.F32.fast_round`). Otherwise the program takes the nearest grid point
+`b = B·2^e` (word `cb·2^28`, `B` of 25 bits) and decides the sign of `b²·x - 1` exactly with 64-bit
+integers:
+
+    N = X·B·B   (mod 2^64)          X = the 24-bit significand of x (top bits of d's fraction, with 1)
+
+`b²·x = N·2^-k` with `70 ≤ k ≤ 75`, and `N` is within `2^30` of `2^k`; so `N mod 2^64` is `0` exactly
+when `b = 1/√x`, below `2^63` when `b > 1/√x`, and at least `2^63` when `b < 1/√x` (`int_rel`,
+`CR/Hard.lean`). The program returns `round(z)` with `z = b` when exact, else `b` nudged by one
+binary64 ulp toward `1/√x` (`Mathri.Rsqrt.F32.hard_round`, `CR/HardRound.lean`). `1/√x` is never a
+midpoint, and a grid point only when `x` is an even power of two.
+
+## Correct rounding in every mode, with no axiom
+
+`Mathri.Rsqrt.F32.fn_spec` (`CR/Spec.lean`) gives `IsRound m (1/√x) (mathri_rsqrtf_cr x)` for every
+finite `x > 0` in each of the six modes, and the ends; `fn_cr` the family's promise `cr` in
+round-to-nearest. The proof uses no table-maker's-dilemma axiom. `Mathri.Rsqrt.F32.CR.Gen` is the
+certified function, listed in `Mathri.Registry.crModes32`, so the C runs without the rounding-mode
+guard in every mode.
+
+The program has no FMA: the same program serves the ladder with FMA and the FMA-free one, and every
+name (`mathri_rsqrtf_p0` … run `cr`, `Mathri.Registry.rsqrtf`).
+
+## Timings
+
+On an Apple M4, measured as in the [README](../README.md#functions) on `|x|` for the `|x| ≤ π/2` inputs of the other functions: latency is core cycles per call with each input depending on the previous result, throughput cycles per element (the M4's performance cores run at up to 4.4 GHz, about 4.4 cycles per ns). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`): in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs. The system libm has no `rsqrtf`. The program uses no FMA: the FMA-free build runs the same code.
+
+| Function | RN | RD | RU | RZ |
+|---|---|---|---|---|
+| `mathri_rsqrtf_cr` | 30.0 / 4.0<br>(30.0 / 4.0) | 30.0 / 4.0<br>(30.0 / 4.0) | 30.0 / 4.0<br>(30.0 / 4.0) | 30.0 / 4.0<br>(30.0 / 4.0) |
+| `mathri_rsqrtf_cr_x4` | 44.0 / 2.5<br>(44.0 / 2.5) | 44.0 / 2.6<br>(44.4 / 2.5) | 44.4 / 2.6<br>(44.2 / 2.6) | 44.0 / 2.5<br>(44.0 / 2.5) |
+| `mathri_rsqrtf_cr_x8` | 69.7 / 2.5<br>(67.0 / 2.5) | 69.0 / 2.5<br>(66.7 / 2.5) | 67.0 / 2.5<br>(67.0 / 2.5) | 68.7 / 2.5<br>(66.3 / 2.5) |
+| `mathri_rsqrtf_cr_x16` | 85.9 / 2.8<br>(89.8 / 2.8) | 88.7 / 2.8<br>(88.2 / 2.8) | 89.1 / 2.8<br>(88.6 / 2.8) | 89.0 / 2.8<br>(89.4 / 2.8) |
