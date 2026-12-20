@@ -57,6 +57,21 @@ structure CertifiedExp10fCR where
   theorem_ : String
   sound : Exp10Spec32CR fn.run
 
+/-- The interval version: on every finite input a strict enclosure of `10^x` (`Mathri.F32.EnclX`:
+the ends differ only when `10^x` is no binary32, so that they are its directed roundings), and at
+the special inputs both ends are the result: NaN for NaN, `+∞` for `+∞`, `+0` for `-∞`. -/
+def Exp10Spec32In (f : Binary32 → Binary32 × Binary32) : Prop :=
+  (∀ x : Binary32, Fin32 x → EnclX (f x).1 (f x).2 ((10 : ℝ) ^ val x)) ∧
+  (∀ x : Binary32, ExecFloat.Binary.isNaN x = true →
+    ExecFloat.Binary.isNaN (f x).1 = true ∧ ExecFloat.Binary.isNaN (f x).2 = true) ∧
+  f inf32 = (inf32, inf32) ∧ f ninf32 = (zero32, zero32)
+
+/-- A binary32 MathriIR interval function together with its `Exp10Spec32In`. -/
+structure CertifiedExp10fIn where
+  fn : Mathri.IR.Fn1I
+  theorem_ : String
+  sound : Exp10Spec32In fn.run
+
 /-! ## binary64 -/
 
 /-- The special inputs and the ends of the range, common to every binary64 promise. -/

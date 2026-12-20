@@ -689,6 +689,10 @@ public import Mathri.Exp10.F32.CR.TMD
 public import Mathri.Exp10.F32.CR.Tiny
 public import Mathri.Exp10.F32.Ends
 public import Mathri.Exp10.F32.Fn
+public import Mathri.Exp10.F32.IN.Data
+public import Mathri.Exp10.F32.IN.Fn
+public import Mathri.Exp10.F32.IN.Gen
+public import Mathri.Exp10.F32.IN.Spec
 public import Mathri.Exp10.F32.Inst
 public import Mathri.Exp10.F32.NoFma.PnFn
 public import Mathri.Exp10.F32.NoFma.PnRed

@@ -64,6 +64,20 @@ def altExp10f (c c0 : CertifiedExp10f) (h0 : ∀ m : IR.Mode, Exp10Spec32 (c0.fn
 def ofExp10fCR (c : CertifiedExp10fCR) : Impl exp10f :=
   ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.exp10f_cell", c.sound, none⟩
 
+/-- The interval version of `exp10f`. -/
+def exp10fIn : InFamily IR.Fn1I where
+  name := "exp10f"
+  progs := .f32
+  promise f := Exp10Spec32In f.run
+  doc := "for every finite binary32 x, mathri_exp10f_in(x) is [lo, hi] with lo <= 10^x <= hi and no
+   finite binary32 strictly between lo and hi (lo == hi exactly when 10^x is a binary32, at x = ±0
+   and the integers 1 ... 10; [+0, 2^-149] where 10^x < 2^-149; hi = +inf above the largest finite
+   value); +inf gives [+inf, +inf], -inf gives [+0, +0], NaN gives [NaN, NaN]."
+
+/-- An `exp10f_in` on the kernel of `exp10f_cr`, under its axiom, and its FMA-free variant. -/
+def ofExp10fInCell (c n : CertifiedExp10fIn) : InImpl exp10fIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.exp10f_cell", c.sound, some ⟨n.fn, n.theorem_, n.sound⟩⟩
+
 /-- The promise of `mathri_exp10_<acc>`. -/
 def exp10Promise (f : IR.Fn1D) : Acc → Prop
   | .cr => Exp10Spec64CR f.run
