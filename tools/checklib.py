@@ -517,7 +517,7 @@ LAYERS = [('mathri', None), ('mathri_ref', '-DMATHRI_VEC_REFERENCE'),
 # The poles of the functions (tests/flags32.c, tests/flags_sample.c: POLE), and those whose zero
 # result from a nonzero first argument is an underflow (ZERO_UF).
 POLES = {'log': 1, 'log2': 1, 'log10': 1, 'atanh': 2, 'tanpi': 3, 'pow': 4, 'pown': 4, 'powr': 4, 'rootn': 4,
-         'log1p': 5, 'log2p1': 5, 'log10p1': 5, 'compoundn': 6}
+         'log1p': 5, 'log2p1': 5, 'log10p1': 5, 'compoundn': 6, 'rsqrt': 1}
 ZERO_UF = ('exp', 'exp2', 'exp10', 'log10p1', 'atan2', 'pow', 'pown', 'powr')
 
 
