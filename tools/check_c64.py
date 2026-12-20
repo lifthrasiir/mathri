@@ -7,7 +7,7 @@ tests/random_exp2_64.c; its log2 and log for mathri_log2_* and mathri_log_*, by
 tests/random_log2_64.c; its atan, asin and acos for mathri_atan_*, mathri_asin_* and
 mathri_acos_*, by tests/random_atan64.c; sinh, cosh, tanh, asinh, acosh and atanh for
 mathri_sinh_* … mathri_atanh_*, by tests/random_hyp64.c; exp10, expm1, exp2m1, exp10m1, log10,
-log1p, log2p1, log10p1, rsqrt, cbrt and erf by tests/random_cm64.c, with CORE-MATH's correctly rounded function as the
+log1p, log2p1, log10p1, atanpi, rsqrt, cbrt and erf by tests/random_cm64.c, with CORE-MATH's correctly rounded function as the
 reference (CORE_MATH: a CORE-MATH checkout, default ../core-math) and MPFR deciding where the two
 differ), its SPMD versions
 against it, the rounding-mode guard, the exception flags against C's Annex F on sampled inputs
@@ -64,7 +64,7 @@ HYP = ('sinh', 'cosh', 'tanh', 'asinh', 'acosh', 'atanh')
 POSIX = '-D_POSIX_C_SOURCE=200809L'
 # The families checked by tests/random_cm64.c against CORE-MATH's correctly rounded function
 # (cr_<f>, src/binary64/<f>/<f>.c of $CORE_MATH, default ../core-math), MPFR deciding where they differ.
-CM = ('exp10', 'expm1', 'exp2m1', 'exp10m1', 'log10', 'log1p', 'log2p1', 'log10p1', 'rsqrt', 'cbrt', 'erf')
+CM = ('exp10', 'expm1', 'exp2m1', 'exp10m1', 'log10', 'log1p', 'log2p1', 'log10p1', 'atanpi', 'rsqrt', 'cbrt', 'erf')
 
 
 def cm_of(name):
