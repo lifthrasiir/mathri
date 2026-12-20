@@ -6171,6 +6171,14 @@ const mathri_impl mathri_impls[] = {
   {"mathri_compoundnf_p0", "compoundnf", 32, 0, 0.0, 16, 3, MATHRI_IMPL_NOFMA, "Mathri.Compoundn.F32.P0.Inst.compoundnf_p0NoFma", 0, (mathri_fnptr)mathri_impl_compoundnf_p0_x16},
 #endif
 #endif
+  {"mathri_cbrtf_cr", "cbrtf", 32, -1, 0.0, 1, 1, 0u, "Mathri.Cbrt.F32.CR.Gen.cr", 0, (mathri_fnptr)mathri_impl_cbrtf_cr},
+  {"mathri_cbrtf_cr", "cbrtf", 32, -1, 0.0, 4, 1, 0u, "Mathri.Cbrt.F32.CR.Gen.cr", 0, (mathri_fnptr)mathri_impl_cbrtf_cr_x4},
+#ifdef MATHRI_VEC256
+  {"mathri_cbrtf_cr", "cbrtf", 32, -1, 0.0, 8, 1, 0u, "Mathri.Cbrt.F32.CR.Gen.cr", 0, (mathri_fnptr)mathri_impl_cbrtf_cr_x8},
+#endif
+#ifdef MATHRI_VEC512
+  {"mathri_cbrtf_cr", "cbrtf", 32, -1, 0.0, 16, 1, 0u, "Mathri.Cbrt.F32.CR.Gen.cr", 0, (mathri_fnptr)mathri_impl_cbrtf_cr_x16},
+#endif
   {"mathri_erff_cr", "erff", 32, -1, 0.0, 1, 1, 0u, "Mathri.Erf.F32.CR.Gen.cr", "Mathri.TMD.erff_cell", (mathri_fnptr)mathri_impl_erff_cr},
   {"mathri_erff_cr", "erff", 32, -1, 0.0, 4, 1, 0u, "Mathri.Erf.F32.CR.Gen.cr", "Mathri.TMD.erff_cell", (mathri_fnptr)mathri_impl_erff_cr_x4},
 #ifdef MATHRI_VEC256
@@ -11844,6 +11852,30 @@ MATHRI_EXPORT32(compoundnf, p19, compoundnf_p0)
 MATHRI_EXPORT32(compoundnf, p20, compoundnf_p0)
 MATHRI_EXPORT32(compoundnf, p21, compoundnf_p0)
 MATHRI_EXPORT32(compoundnf, p22, compoundnf_p0)
+MATHRI_EXPORT32(cbrtf, cr, cbrtf_cr)
+MATHRI_EXPORT32(cbrtf, p0, cbrtf_cr)
+MATHRI_EXPORT32(cbrtf, p1, cbrtf_cr)
+MATHRI_EXPORT32(cbrtf, p2, cbrtf_cr)
+MATHRI_EXPORT32(cbrtf, p3, cbrtf_cr)
+MATHRI_EXPORT32(cbrtf, p4, cbrtf_cr)
+MATHRI_EXPORT32(cbrtf, p5, cbrtf_cr)
+MATHRI_EXPORT32(cbrtf, p6, cbrtf_cr)
+MATHRI_EXPORT32(cbrtf, p7, cbrtf_cr)
+MATHRI_EXPORT32(cbrtf, p8, cbrtf_cr)
+MATHRI_EXPORT32(cbrtf, p9, cbrtf_cr)
+MATHRI_EXPORT32(cbrtf, p10, cbrtf_cr)
+MATHRI_EXPORT32(cbrtf, p11, cbrtf_cr)
+MATHRI_EXPORT32(cbrtf, p12, cbrtf_cr)
+MATHRI_EXPORT32(cbrtf, p13, cbrtf_cr)
+MATHRI_EXPORT32(cbrtf, p14, cbrtf_cr)
+MATHRI_EXPORT32(cbrtf, p15, cbrtf_cr)
+MATHRI_EXPORT32(cbrtf, p16, cbrtf_cr)
+MATHRI_EXPORT32(cbrtf, p17, cbrtf_cr)
+MATHRI_EXPORT32(cbrtf, p18, cbrtf_cr)
+MATHRI_EXPORT32(cbrtf, p19, cbrtf_cr)
+MATHRI_EXPORT32(cbrtf, p20, cbrtf_cr)
+MATHRI_EXPORT32(cbrtf, p21, cbrtf_cr)
+MATHRI_EXPORT32(cbrtf, p22, cbrtf_cr)
 MATHRI_EXPORT32(erff, cr, erff_cr)
 MATHRI_EXPORT32(erff, p0, erff_cr)
 MATHRI_EXPORT32(erff, p1, erff_cr)
