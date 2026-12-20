@@ -193,7 +193,11 @@ theorem ECell64.ok_spec {e : ECell64} (hok : e.ok = true) (m : Mode) {z : Binary
       |val (hddM m (f64w (e.w 0)) (f64w (e.w 1)) (f64w (e.w 2)) z
           (tailM m (f64w (e.w 3)) z (e.ws.drop 4))).1| ≤ 2 ^ (1000 : ℤ) ∧
       |val (hddM m (f64w (e.w 0)) (f64w (e.w 1)) (f64w (e.w 2)) z
-          (tailM m (f64w (e.w 3)) z (e.ws.drop 4))).2| ≤ e.L := by
+          (tailM m (f64w (e.w 3)) z (e.ws.drop 4))).2| ≤ e.L ∧
+      |val (hddM m (f64w (e.w 0)) (f64w (e.w 1)) (f64w (e.w 2)) z
+          (tailM m (f64w (e.w 3)) z (e.ws.drop 4))).1 +
+        val (hddM m (f64w (e.w 0)) (f64w (e.w 1)) (f64w (e.w 2)) z
+          (tailM m (f64w (e.w 3)) z (e.ws.drop 4))).2 - erf (dq e.c + val z)| ≤ e.ET := by
   simp only [ECell64.ok, Bool.and_eq_true, decide_eq_true_eq] at hok
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hlen, -⟩, hfin⟩, hw64⟩, h27⟩, h8⟩, hA0⟩, hA0l⟩, hA1⟩, hA1l⟩, hBr⟩,
     h400⟩, hc0⟩, h1000⟩, hU⟩, hM⟩, hm⟩, hB⟩, hL⟩ := hok
@@ -257,7 +261,7 @@ theorem ECell64.ok_spec {e : ECell64} (hok : e.ok = true) (m : Mode) {z : Binary
     have a2 := abs_add_le (val s) (val l)
     have a3 : erf (dq e.c + val z) ≤ |erf (dq e.c + val z)| := le_abs_self _
     linarith only [hlo', hET, hl', a1, a2, a3]
-  refine ⟨fs, fl, ?_, ?_, ?_, ?_, hl'⟩
+  refine ⟨fs, fl, ?_, ?_, ?_, ?_, hl', hET⟩
   · exact hET.trans (hB'.trans (mul_le_mul_of_nonneg_left hlo' hE0))
   · linarith only [hs1, hl', hL']
   · have h2 : (2 : ℝ) ^ (-1000 : ℤ) = 1 / 2 ^ 1000 := by norm_num
@@ -329,7 +333,12 @@ theorem small64_spec {S : List ℕ} {N n mm : ℕ} (hok : smallOK64 S N n mm = t
           (tailM m (f64w (S.getD 1 0)) (mul64M m x x) (S.drop 2))).1| ≤ 2 ^ (1000 : ℤ) ∧
       |val (hddM m (f64w 0) (f64w 0) (f64w (S.getD 0 0)) x
           (tailM m (f64w (S.getD 1 0)) (mul64M m x x) (S.drop 2))).2| ≤
-        |val x| * (2 * (((|dq (S.getD 0 0)| : ℚ) : ℝ) / 2 ^ 26 + ((smBr S : ℚ) : ℝ)) + 1 / 2 ^ 600) := by
+        |val x| * (2 * (((|dq (S.getD 0 0)| : ℚ) : ℝ) / 2 ^ 26 + ((smBr S : ℚ) : ℝ)) + 1 / 2 ^ 600) ∧
+      |val (hddM m (f64w 0) (f64w 0) (f64w (S.getD 0 0)) x
+          (tailM m (f64w (S.getD 1 0)) (mul64M m x x) (S.drop 2))).1 +
+        val (hddM m (f64w 0) (f64w 0) (f64w (S.getD 0 0)) x
+          (tailM m (f64w (S.getD 1 0)) (mul64M m x x) (S.drop 2))).2 - erf (val x)| ≤
+        |val x| * smE S N n mm := by
   simp only [smallOK64, Bool.and_eq_true, decide_eq_true_eq] at hok
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hlen, hfin⟩, hw64⟩, h27⟩, h8⟩, hA1⟩, hA1l⟩, h400⟩, hBr⟩, hm⟩, hRw⟩, hL0⟩, hE⟩,
     h4⟩ := hok
@@ -452,18 +461,20 @@ theorem small64_spec {S : List ℕ} {N n mm : ℕ} (hok : smallOK64 S N n mm = t
     rw [vs, abs_mul, v0]
   have hslo : |val x| * ((1 - 1 / 2 ^ 26) * |(dq (S.getD 0 0) : ℝ)|) ≤ |val s| := by
     rw [hs, ← mul_assoc]; exact mul_le_mul_of_nonneg_right hhi (abs_nonneg _)
-  refine ⟨fs, fl, ?_, ?_, ?_, ?_, hl⟩
-  · rw [habs]
+  have hT : |val s + val l - erf (val x)| ≤ |val x| * smE S N n mm := by
     have e1 : val s + val l - erf (val x) = (val s + val l - val x * pv (smP S) (val x * val x)) +
         val x * (pv (smP S) (val x * val x) - G) := by rw [herf]; ring
     rw [e1]
     refine (abs_add_le _ _).trans ?_
     rw [abs_mul]
     have h2 := mul_le_mul_of_nonneg_left hc hxa
+    unfold smE smEs; push_cast at h2 hsl ⊢
+    linarith only [hsl, h2]
+  refine ⟨fs, fl, ?_, ?_, ?_, ?_, hl, hT⟩
+  · rw [habs]
     have h3 := mul_le_mul_of_nonneg_left hE' hxa
     have h4 := mul_le_mul_of_nonneg_left hGL (mul_nonneg hxa hB0)
-    unfold smE smEs at h3; push_cast at h2 h3 hsl
-    linarith only [hsl, h2, h3, h4]
+    linarith only [hT, h3, h4]
   · have h5 := mul_le_mul_of_nonneg_left h4' hxa
     push_cast at hl
     linarith only [h5, hslo, hl]
