@@ -621,6 +621,8 @@ public import Mathri.Atanpi.F64.Ker
 public import Mathri.Atanpi.F64.Mul
 public import Mathri.Atanpi.F64.MulReal
 public import Mathri.Atanpi.F64.MulS
+public import Mathri.Atanpi.F64.MulZ
+public import Mathri.Atanpi.F64.MulZReal
 public import Mathri.Atanpi.F64.P0.AcosGen
 public import Mathri.Atanpi.F64.P0.AcosSpec
 public import Mathri.Atanpi.F64.P0.AsinGen
@@ -629,6 +631,7 @@ public import Mathri.Atanpi.F64.P0.Atan2Gen
 public import Mathri.Atanpi.F64.P0.Atan2Spec
 public import Mathri.Atanpi.F64.P0.Gen
 public import Mathri.Atanpi.F64.P0.Spec
+public import Mathri.Atanpi.F64.Ziv
 public import Mathri.Atanpi.Promise
 public import Mathri.Atanpi.Spec
 public import Mathri.Atanpi.Spec64
