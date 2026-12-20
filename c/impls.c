@@ -6099,6 +6099,14 @@ const mathri_impl mathri_impls[] = {
   {"mathri_log10p1_cr", "log10p1", 64, -1, 0.0, 8, 1, MATHRI_IMPL_NOFMA, "Mathri.Log10p1.F64.CR.Inst.log10p1_crNoFma", "Mathri.TMD.log10p1_tmd", (mathri_fnptr)mathri_impl_log10p1_cr_x8},
 #endif
 #endif
+  {"mathri_atanpif_cr", "atanpif", 32, -1, 0.0, 1, 1, 0u, "Mathri.Atanpi.F32.CR.Gen.cr", "Mathri.TMD.atanpif_cell", (mathri_fnptr)mathri_impl_atanpif_cr},
+  {"mathri_atanpif_cr", "atanpif", 32, -1, 0.0, 4, 1, 0u, "Mathri.Atanpi.F32.CR.Gen.cr", "Mathri.TMD.atanpif_cell", (mathri_fnptr)mathri_impl_atanpif_cr_x4},
+#ifdef MATHRI_VEC256
+  {"mathri_atanpif_cr", "atanpif", 32, -1, 0.0, 8, 1, 0u, "Mathri.Atanpi.F32.CR.Gen.cr", "Mathri.TMD.atanpif_cell", (mathri_fnptr)mathri_impl_atanpif_cr_x8},
+#endif
+#ifdef MATHRI_VEC512
+  {"mathri_atanpif_cr", "atanpif", 32, -1, 0.0, 16, 1, 0u, "Mathri.Atanpi.F32.CR.Gen.cr", "Mathri.TMD.atanpif_cell", (mathri_fnptr)mathri_impl_atanpif_cr_x16},
+#endif
 #if MATHRI_FMA
   {"mathri_rootnf_p0", "rootnf", 32, 0, 0.0, 1, 3, 0u, "Mathri.Rootn.F32.P0.Inst.rootnf_p0", 0, (mathri_fnptr)mathri_impl_rootnf_p0},
 #else
@@ -11794,6 +11802,30 @@ MATHRI_EXPORT64(log10p1, p48, log10p1_p28)
 MATHRI_EXPORT64(log10p1, p49, log10p1_p28)
 MATHRI_EXPORT64(log10p1, p50, log10p1_p28)
 MATHRI_EXPORT64(log10p1, p51, log10p1_p28)
+MATHRI_EXPORT32(atanpif, cr, atanpif_cr)
+MATHRI_EXPORT32(atanpif, p0, atanpif_cr)
+MATHRI_EXPORT32(atanpif, p1, atanpif_cr)
+MATHRI_EXPORT32(atanpif, p2, atanpif_cr)
+MATHRI_EXPORT32(atanpif, p3, atanpif_cr)
+MATHRI_EXPORT32(atanpif, p4, atanpif_cr)
+MATHRI_EXPORT32(atanpif, p5, atanpif_cr)
+MATHRI_EXPORT32(atanpif, p6, atanpif_cr)
+MATHRI_EXPORT32(atanpif, p7, atanpif_cr)
+MATHRI_EXPORT32(atanpif, p8, atanpif_cr)
+MATHRI_EXPORT32(atanpif, p9, atanpif_cr)
+MATHRI_EXPORT32(atanpif, p10, atanpif_cr)
+MATHRI_EXPORT32(atanpif, p11, atanpif_cr)
+MATHRI_EXPORT32(atanpif, p12, atanpif_cr)
+MATHRI_EXPORT32(atanpif, p13, atanpif_cr)
+MATHRI_EXPORT32(atanpif, p14, atanpif_cr)
+MATHRI_EXPORT32(atanpif, p15, atanpif_cr)
+MATHRI_EXPORT32(atanpif, p16, atanpif_cr)
+MATHRI_EXPORT32(atanpif, p17, atanpif_cr)
+MATHRI_EXPORT32(atanpif, p18, atanpif_cr)
+MATHRI_EXPORT32(atanpif, p19, atanpif_cr)
+MATHRI_EXPORT32(atanpif, p20, atanpif_cr)
+MATHRI_EXPORT32(atanpif, p21, atanpif_cr)
+MATHRI_EXPORT32(atanpif, p22, atanpif_cr)
 MATHRI_EXPORT32(rootnf, cr, rootnf_cr)
 MATHRI_EXPORT32(rootnf, p0, rootnf_p0)
 MATHRI_EXPORT32(rootnf, p1, rootnf_p0)

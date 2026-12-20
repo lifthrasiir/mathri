@@ -176,6 +176,8 @@ public import Mathri.Atan.F64.P12.Inst
 public import Mathri.Atan.F64.P26.Inst
 public import Mathri.Atan.F64.P27.Inst
 public import Mathri.Atan.Promise
+public import Mathri.Atanpi.Promise
+public import Mathri.Atanpi.F32.CR.Gen
 public import Mathri.Asinh.F32.Inst
 public import Mathri.Asinh.F32.CR.CellPoly.Inst
 public import Mathri.Asinh.F32.CR.CellPoly.FmaInst
@@ -759,6 +761,12 @@ def atanf : Fam where
   work := [prog Atan.ofAtanf Atan.F32.P0.Work.atanf_p0w]
   workNoFma := [prog Atan.ofAtanf Atan.F32.P0.Work.atanf_p0w]
 
+/-- `cr` serves every name: it has no FMA, and no faithful program is faster. -/
+def atanpif : Fam where
+  F := Atanpi.atanpif
+  ladder := [prog Atanpi.ofAtanpifCR Atanpi.F32.CR.Gen.cr]
+  ladderNoFma := [prog Atanpi.ofAtanpifCR Atanpi.F32.CR.Gen.cr]
+
 def asinf : Fam where
   F := Atan.asinf
   ladder := [prog Atan.ofAsinf Atan.F32.P6.Inst.asinf_p6,
@@ -1326,6 +1334,7 @@ def fams : List Fam :=
    log1pf, log1p,
    log2p1f, log2p1,
    log10p1f, log10p1,
+   atanpif,
    rootnf, rootn, compoundnf,
    cbrtf, rsqrtf, rsqrt,
    erff, erfcf]
@@ -1606,6 +1615,11 @@ def crModes32 : List CRMode32 :=
        rw [Erased.out_mk] at h0 ⊢
        exact (Atan.F32.CR.CellPoly.Gen.spec m).1 x hx fun e => h0 (by rw [e, Real.arctan_zero]),
      "Mathri.Atan.F32.CR.CellPoly.Gen.spec"⟩,
+   ⟨Atanpi.atanpif, .mk Atanpi.atanpiR, fun _ => True, Atanpi.ofAtanpifCR Atanpi.F32.CR.Gen.cr, rfl,
+     fun {m} _ x hx _ h0 => by
+       rw [Erased.out_mk] at h0 ⊢
+       exact (Atanpi.F32.CR.Gen.spec m).1 x hx fun e => h0 (by rw [e]; simp [Atanpi.atanpiR]),
+     "Mathri.Atanpi.F32.CR.Gen.spec"⟩,
    ⟨Cbrt.cbrtf, .mk Real.cbrt, fun _ => True, Cbrt.ofCbrtfCR Cbrt.F32.CR.Gen.cr, rfl,
      fun {m} _ x hx _ h0 => by
        rw [Erased.out_mk] at h0 ⊢
