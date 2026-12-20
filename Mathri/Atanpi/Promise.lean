@@ -1,10 +1,11 @@
 /-
-The `atanpif`, `asinpif`, `acospif`, `atan2pif` and `atanpi` families (`Mathri.Promise`).
+The `atanpif`, `asinpif`, `acospif`, `atan2pif`, `atanpi`, `asinpi` and `acospi` families (`Mathri.Promise`).
 -/
 module
 
 public import Mathri.Atanpi.Spec
 public import Mathri.Atanpi.Atan2Spec
+public import Mathri.Atanpi.Spec64
 public import Mathri.Promise
 
 @[expose] public section
@@ -156,5 +157,53 @@ def atanpi : Family IR.Fn1D where
   noCR := some "TEMPORARY (g3-atanpi: atanpi_cr not yet written)"
 
 def ofAtanpi (c : CertifiedAtanpi) : Impl atanpi := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
+
+/-- The promise of `mathri_asinpi_<acc>`. -/
+def asinpiPromise (f : IR.Fn1D) : Acc → Prop
+  | .cr => AsinpiSpec64CR f.run
+  | .p n => AsinpiSpec64 f.run n
+
+theorem asinpiPromise_weaken {f : IR.Fn1D} :
+    ∀ {a b : Acc}, asinpiPromise f a → a.le b → asinpiPromise f b
+  | .cr, .cr, h, _ => h
+  | .cr, .p _, h, hn => ⟨fun x hx hl => F64.close_of_rn (h.1 x hx hl) hn, h.2⟩
+  | .p _, .p _, h, hmn => ⟨fun x hx hl => F64.close_mono (h.1 x hx hl) hmn, h.2⟩
+  | .p _, .cr, _, h => h.elim
+
+def asinpi : Family IR.Fn1D where
+  name := "asinpi"
+  progs := .f64
+  promise := asinpiPromise
+  weaken := asinpiPromise_weaken
+  doc := "for every finite binary64 x in [-1, 1], mathri_asinpi_pN(x) is finite and within 2^N ulp
+   of asin(x)/pi, and mathri_asinpi_cr(x) is asin(x)/pi correctly rounded to nearest-even; +-1
+   give +-1/2, +-0 give +-0, every other input gives NaN."
+  noCR := some "TEMPORARY (g3-atanpi2: asinpi_cr not yet written)"
+
+def ofAsinpi (c : CertifiedAsinpi) : Impl asinpi := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
+
+/-- The promise of `mathri_acospi_<acc>`. -/
+def acospiPromise (f : IR.Fn1D) : Acc → Prop
+  | .cr => AcospiSpec64CR f.run
+  | .p n => AcospiSpec64 f.run n
+
+theorem acospiPromise_weaken {f : IR.Fn1D} :
+    ∀ {a b : Acc}, acospiPromise f a → a.le b → acospiPromise f b
+  | .cr, .cr, h, _ => h
+  | .cr, .p _, h, hn => ⟨fun x hx hl => F64.close_of_rn (h.1 x hx hl) hn, h.2⟩
+  | .p _, .p _, h, hmn => ⟨fun x hx hl => F64.close_mono (h.1 x hx hl) hmn, h.2⟩
+  | .p _, .cr, _, h => h.elim
+
+def acospi : Family IR.Fn1D where
+  name := "acospi"
+  progs := .f64
+  promise := acospiPromise
+  weaken := acospiPromise_weaken
+  doc := "for every finite binary64 x in [-1, 1], mathri_acospi_pN(x) is finite and within 2^N ulp
+   of acos(x)/pi, and mathri_acospi_cr(x) is acos(x)/pi correctly rounded to nearest-even; every
+   input off [-1, 1] gives NaN."
+  noCR := some "TEMPORARY (g3-atanpi2: acospi_cr not yet written)"
+
+def ofAcospi (c : CertifiedAcospi) : Impl acospi := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
 
 end Mathri.Atanpi
