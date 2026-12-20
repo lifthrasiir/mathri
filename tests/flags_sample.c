@@ -16,7 +16,7 @@
  *
  * POLE: 0 none, 1 at +-0 (log), 2 at +-1 (atanh), 3 at the odd multiples of 1/2 (tanpi), 4 at
  * (+-0, y) for finite y < 0 (pow, powr; two arguments), 5 at -1 (log1p), 6 at (-1, n) for n < 0
- * (compoundn). A tiny nonzero result of pow and powr
+ * (compoundn), 7 at +-0 and the negative integers (lgamma). A tiny nonzero result of pow and powr
  * (-DPOW) is exact where x^y computed in binary64 (binary32) or binary80 (binary64) is; one of rootn
  * (-DROOTN) where n = 1, or n = -1 and x·y = 1; one of compoundn (-DCOMPOUND) where (1 + x)^n
  * computed in binary80 is. A zero result of compoundn from a finite x other than 0 and -1 is an
@@ -122,6 +122,7 @@ static int pole(const T *args) {
   case 3: return a < 0x1p60 && a - floor(a) == 0.5;
   case 5: return NARG == 1 && args[0] == -1;
   case 6: return NARG == 2 && args[0] == -1 && args[NARG - 1] < 0;
+  case 7: return NARG == 1 && (a == 0 || (args[0] < 0 && args[0] == floor(args[0])));
   default: return 0;
   }
 }

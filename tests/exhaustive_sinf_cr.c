@@ -20,8 +20,11 @@
  * for log; with -DMATHRI_TEST_LOG1P (LOG2P1, LOG10P1), for log1p (log2p1, log10p1), where every input
  * below -1 (-inf included) gives NaN, -1 gives -inf, +inf gives +inf and ±0 come back; with
  * -DMATHRI_TEST_ATANPI, for atanpi, where ±inf give ±1/2; with -DMATHRI_TEST_ASINPI and
- * -DMATHRI_TEST_ACOSPI, as for asin and acos; with -DMATHRI_TEST_RSQRT, for rsqrt, where NaN and
- * every input below -0 (-inf included) give NaN, ±0 give ±inf and +inf gives +0.  With
+ * -DMATHRI_TEST_ACOSPI, as for asin and acos; with -DMATHRI_TEST_TGAMMA, for tgamma, where NaN and
+ * the negative integers (-inf included) give NaN and ±0 give ±inf (overflow is checked like any
+ * other finite word); with -DMATHRI_TEST_LGAMMA, for lgamma, where NaN gives NaN, and ±0, the
+ * negative integers and ±inf give +inf; with -DMATHRI_TEST_RSQRT, for rsqrt, where NaN and every
+ * input below -0 (-inf included) give NaN, ±0 give ±inf and +inf gives +0.  With
  * -DLANES=L, the same of the SPMD FN_xL (tests/lanes32.h).
  *
  * The correctly rounded values are those of the function's table (tests/reftab.h,
@@ -125,6 +128,12 @@ static reftab tab;
 #elif defined MATHRI_TEST_LOG10
 #define ZERO_KEPT 0
 #define LOG_SPECIALS 1
+#elif defined MATHRI_TEST_TGAMMA
+#define ZERO_KEPT 0
+#define TGAMMA_SPECIALS 1
+#elif defined MATHRI_TEST_LGAMMA
+#define ZERO_KEPT 0
+#define LGAMMA_SPECIALS 1
 #elif defined MATHRI_TEST_RSQRT
 #define ZERO_KEPT 0
 #define RSQRT_SPECIALS 1
@@ -188,6 +197,18 @@ static void *run(void *arg) {
     if (!(xf >= -1)) { if (!isnan(yf)) j->special++; continue; }
     if (xf == -1) { if (u_of(yf) != 0xff800000u) j->special++; continue; }
     if (isinf(xf)) { if (u_of(yf) != 0x7f800000u) j->special++; continue; }
+#elif defined TGAMMA_SPECIALS
+    if (isnan(xf) || (xf < 0 && xf == floorf(xf))) { if (!isnan(yf)) j->special++; continue; }
+    if (xf == 0 || isinf(xf)) {
+      if (u_of(yf) != (signbit(xf) ? 0xff800000u : 0x7f800000u)) j->special++;
+      continue;
+    }
+#elif defined LGAMMA_SPECIALS
+    if (isnan(xf)) { if (!isnan(yf)) j->special++; continue; }
+    if (isinf(xf) || xf == 0 || (xf < 0 && xf == floorf(xf))) {
+      if (u_of(yf) != 0x7f800000u) j->special++;
+      continue;
+    }
 #elif defined RSQRT_SPECIALS
     if (!(xf >= 0)) { if (!isnan(yf)) j->special++; continue; }
     if (xf == 0) {

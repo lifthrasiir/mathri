@@ -24,8 +24,12 @@
  * of a log1p (log2p1, log10p1), where every input below -1 (-inf included) gives NaN, -1 gives -inf,
  * +inf gives +inf and ±0 come back; with -DMATHRI_TEST_ATANPI, of an atanpi, where ±inf give ±1/2;
  * with -DMATHRI_TEST_ASINPI and -DMATHRI_TEST_ACOSPI, as for asin and acos; with
- * -DMATHRI_TEST_RSQRT, of an rsqrt, where NaN and every input below -0 (-inf included) give NaN, ±0
- * give ±inf and +inf gives +0.  Reports the
+ * -DMATHRI_TEST_TGAMMA, of a tgamma, where NaN, -inf and the negative integers give NaN, and ±0, every
+ * |x| <= 2^-128 and every x >= 0x1.18522p5 (+inf included) give ±inf (overflow in RN); with
+ * -DMATHRI_TEST_LGAMMA, of an lgamma, where NaN gives NaN, and ±0, the negative integers (-inf
+ * included), +inf and every x >= 0x1.895f1cp121 give +inf; with -DMATHRI_TEST_RSQRT, of an rsqrt,
+ * where NaN and every input below -0 (-inf included) give NaN, ±0 give ±inf and +inf gives +0.
+ * Reports the
  * largest error in ulp of the true value (Flocq's ulp: the grid spacing at sin(x), 2^-149 below the
  * normal range) and fails if it exceeds 2^p.
  *
@@ -146,6 +150,12 @@ static int P;
 #elif defined MATHRI_TEST_LOG1P || defined MATHRI_TEST_LOG2P1 || defined MATHRI_TEST_LOG10P1
 #define ZERO_KEPT 1
 #define LOG1P_SPECIALS 1
+#elif defined MATHRI_TEST_TGAMMA
+#define ZERO_KEPT 0
+#define TGAMMA_SPECIALS 1
+#elif defined MATHRI_TEST_LGAMMA
+#define ZERO_KEPT 0
+#define LGAMMA_SPECIALS 1
 #elif defined MATHRI_TEST_RSQRT
 #define ZERO_KEPT 0
 #define RSQRT_SPECIALS 1
@@ -220,6 +230,18 @@ static void *run(void *arg) {
     if (!(x >= -1)) { if (!isnan(y)) j->special++; continue; }
     if (x == -1) { if (u_of(y) != 0xff800000u) j->special++; continue; }
     if (isinf(x)) { if (u_of(y) != 0x7f800000u) j->special++; continue; }
+#elif defined TGAMMA_SPECIALS
+    if (isnan(x) || (x < 0 && x == floorf(x))) { if (!isnan(y)) j->special++; continue; }
+    if (x >= 0x1.18522p5f || fabsf(x) <= 0x1p-128f) {
+      if (u_of(y) != (signbit(x) ? 0xff800000u : 0x7f800000u)) j->special++;
+      continue;
+    }
+#elif defined LGAMMA_SPECIALS
+    if (isnan(x)) { if (!isnan(y)) j->special++; continue; }
+    if (x >= 0x1.895f1cp121f || x == 0 || (x < 0 && x == floorf(x))) {
+      if (u_of(y) != 0x7f800000u) j->special++;
+      continue;
+    }
 #elif defined RSQRT_SPECIALS
     if (!(x >= 0)) { if (!isnan(y)) j->special++; continue; }
     if (x == 0) {

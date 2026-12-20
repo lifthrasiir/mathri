@@ -7,8 +7,8 @@
  * (the reference table REFTAB tells it, tests/reftab.h), and allowed anywhere else (an
  * undeserved underflow, which F.10 leaves unspecified).
  *
- * POLE: 0 none, 1 at +-0 (log), 2 at +-1 (atanh), 3 at the odd multiples of 1/2 (tanpi), 5 at
- * -1 (log1p).
+ * POLE: 0 none, 1 at +-0 (log, tgamma), 2 at +-1 (atanh), 3 at the odd multiples of 1/2 (tanpi),
+ * 5 at -1 (log1p), 7 at +-0 and the negative integers (lgamma).
  * M: the words with |x| <= M only (a function of a bounded domain), 0 for all.
  *
  * With -DMATHRI_TEST_DIR (a function correctly rounded in every mode) FN is called in RD, RU and RZ
@@ -77,6 +77,7 @@ static int pole(float x) {
   case 2: return fabsf(x) == 1;
   case 3: return fabsf(x) < 0x1p23f && fmodf(fabsf(x), 1) == 0.5f;
   case 5: return x == -1;
+  case 7: return x == 0 || (x < 0 && x == floorf(x));
   default: return 0;
   }
 }

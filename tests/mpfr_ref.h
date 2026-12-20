@@ -72,6 +72,15 @@ static inline int mathri_mpfr_rsqrt(mpfr_ptr y, mpfr_srcptr x, mpfr_rnd_t r) {
 #define MPFR_REF mpfr_erf
 #elif defined MATHRI_TEST_ERFC
 #define MPFR_REF mpfr_erfc
+#elif defined MATHRI_TEST_TGAMMA
+#define MPFR_REF mpfr_gamma
+#elif defined MATHRI_TEST_LGAMMA
+/* mpfr_lngamma is NaN where Γ < 0: log|Γ| is mpfr_lgamma's, which also gives the sign */
+static inline int mathri_mpfr_lgamma(mpfr_ptr y, mpfr_srcptr x, mpfr_rnd_t r) {
+  int s;
+  return mpfr_lgamma(y, &s, x, r);
+}
+#define MPFR_REF mathri_mpfr_lgamma
 #elif defined MATHRI_TEST_ASINPI
 #define MPFR_REF mpfr_asinpi
 #elif defined MATHRI_TEST_ACOSPI
