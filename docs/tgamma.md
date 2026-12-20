@@ -1,0 +1,54 @@
+# `mathri_tgammaf_*`: binary32 `tgamma`
+
+## Timings
+
+On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functions): latency is core cycles per call with each input depending on the previous result, throughput cycles per element (the M4's performance cores run at up to 4.4 GHz, about 4.4 cycles per ns). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`): in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs. `tgammaf` is the system libm's. The programs use no FMA: the FMA-free build runs the same code.
+
+| Function | RN | RD | RU | RZ |
+|---|---|---|---|---|
+| `tgammaf` | 151 / 57.5<br>(152 / 57.3) | 152 / 57.4<br>(152 / 57.2) | 152 / 58.0<br>(152 / 57.1) | 152 / 57.1<br>(152 / 57.2) |
+| `mathri_tgammaf_cr` | 156 / 47.8<br>(158 / 48.2) | 145 / 41.0<br>(145 / 40.6) | 149 / 41.9<br>(148 / 47.7) | 146 / 40.9<br>(144 / 40.5) |
+| `mathri_tgammaf_cr_x4` | 161 / 24.7<br>(161 / 24.7) | 161 / 24.6<br>(161 / 24.6) | 161 / 24.6<br>(161 / 24.7) | 161 / 24.7<br>(161 / 24.5) |
+| `mathri_tgammaf_cr_x8` | 219 / 21.2<br>(219 / 21.0) | 219 / 21.0<br>(218 / 21.0) | 218 / 21.0<br>(219 / 21.0) | 218 / 20.9<br>(218 / 21.0) |
+| `mathri_tgammaf_cr_x16` | 350 / 19.5<br>(350 / 19.4) | 350 / 19.6<br>(346 / 19.5) | 351 / 19.6<br>(348 / 19.5) | 351 / 19.6<br>(347 / 19.5) |
+
+`mathri_tgammaf_p0` runs this program.
+
+## Programs
+
+Both programs compute `Γ(x)` in binary64 and round once to binary32 (`Mathri/Tgamma/F32/Fn.lean`). On the kernel's domain, `2^-128 < |x|`, `-42.5 ≤ x < 0x1.18522p5` (`35.04…`, the first `x` with `Γ(x)` above the largest binary32), the kernel (`kerM`) has two paths:
+
+    |x| < 2^-18:  y = 1/x + (A·x - γ)                            A = γ²/2 + π²/12
+    otherwise:    k = ⌊x - 5/2⌋,  t = x - k - 3                   exact, |t| ≤ 1/2
+                  p = P(t) ≈ Γ(3 + t)                              P of degree 16, Horner's scheme
+                  y = p·N/D
+
+with `N = ∏_{j<k} (x - j - 1)` (for `k > 0`) and `D = ∏_{j<-k} (x + j)` (for `k < 0`), the other one `1`: `Γ(x)·D = Γ(3 + t)·N` (`Mathri.Tgamma.gamma_chain`). Every factor is exact (`x` is a multiple of `2^-41` there and each factor below 64 in magnitude). Where `-5 ≤ k ≤ 3` (`-2.5 ≤ x < 6.5`), `N` and `D` are balanced trees of 3 and 5 factors, each `1` past `k`. Otherwise one product `P` of the `|k|` factors serves as `N` or `D` by the sign of `k` (`prodBM`): with `c = |k| = 8q + r`, `q ≤ 5` blocks of 8 factors and `r ≤ 7` factors taken in reverse order, one test per block and per remainder factor. That keeps the masks of the SPMD versions few, and their stack frames under one page (2.8 KB at most, `x16`).
+
+`P(t) = 2 + t·Q(t)`, `Q` the interpolant of `(Γ(3 + t) - 2)/t` at the 16 Chebyshev nodes of `[-1/2, 1/2]`, each coefficient rounded to binary64, from [`tools/gen_tgammaf.py`](../tools/gen_tgammaf.py) (`Mathri/Tgamma/F32/Data.lean`).
+
+Every binary64 operation rounds in the caller's mode, and the proof bounds it in any mode: `Mathri.Tgamma.ker_spec` gives `|y - Γ(x)| ≤ 2^-48·|Γ(x)|` for `-2.5 ≤ x < 6.5` and `2^-46·|Γ(x)|` elsewhere on the domain, `2^-50·|Γ(x)|` on the small path:
+
+- `P` lies within `2^-57` of `Γ(3 + t)` on `|t| ≤ 1/2`. The bound is a certificate on rationals that the kernel checks (`decide +kernel`, `Mathri/Tgamma/F32/Cert.lean`, `Cert/E<k>.lean`, `Cert/L.lean`, `Cert/G.lean`) against a Taylor model of `Γ(3 + h) = Γ(3)·exp(log Γ(3 + h) - log Γ(3))` on `|h| ≤ 1/2` (`Mathri.Tgamma.g3`): the model of `log Γ(c + h) - log Γ(c)` comes from its expansion in `ψ(c)` and the Hurwitz `ζ(k, c)` with FloatLib's enclosures (`Mathri/Real/LogGammaTM.lean`), the exponential from Taylor's polynomial (`Mathri/Real/TaylorModel.lean`); the difference to `P` is bounded on 32 pieces of `[-1/2, 1/2]`.
+- Each product of `n` factors is a node of `n` leaves (`Mathri.Tgamma.ONode`, `Mathri/Tgamma/F32/Chain.lean`): relative error `(1 + 2u)^(n-1) - 1`, with an absolute term for the subnormal range that never applies. `Mathri.Tgamma.treeP_err` bounds any tree of them, `prodB_spec` (`Mathri/Tgamma/F32/Block.lean`) the blocked product, and `assemble` (`Mathri/Tgamma/F32/Err.lean`) the last product and quotient.
+- The small path (`Mathri/Tgamma/F32/Tiny.lean`): `Γ(x) = Γ(3 + x)/(x(1 + x)(2 + x))` and the same Taylor model give `|Γ(x) - (1/x - γ + A·x)| ≤ 2^-53/|x|` for `|x| < 2^-18`.
+
+Off the kernel's domain the result is a binary64 that rounds as `Γ(x)` does in every mode:
+
+- `±2^200` (overflow) from `0x1.18522p5` on and for `0 < |x| < 2^-128`;
+- `±2^-160`, of the sign of `Γ(x)`, below `-42.5`, where `|Γ(x)| < 2^-170`;
+- the powers of two `±2^-k`, `40 < k ≤ 128`, where `1/x` is exact and the correction below half an ulp (`pow2M`). At `±2^-128`, `Γ(x) = ±2^128 - γ + …` lies just inside the largest cell: `pow2M` rounds there as `±2^200` does in every mode (`other_subR`, `Mathri/Tgamma/F32/Path.lean`), but raises no overflow where the mode rounds to `±maxR` (RD and RZ at `2^-128`).
+
+`±0` give `±∞` (divide-by-zero), `+∞` gives `+∞`, NaN gives NaN, `-∞` and the negative integers give NaN (invalid) (`endsF`, `Mathri/Tgamma/F32/Ends.lean`). The test for a negative integer comes before the kernel, which would divide by zero there. Neither program has an FMA: the same program serves the ladder with FMA and the FMA-free one.
+
+## The `p0` program
+
+A work version, which no public name runs: the kernel with the last rounding `Mathri.F32.rndBIR` (as in `mathri_erff_p0`, [erff.md](erff.md#the-p0-program)), faithful in every rounding mode with no axiom and no rounding-mode guard (`Mathri.Tgamma.F32.P0.Gen.any`; `tgP0Fn_spec` in `Mathri/Tgamma/F32/P0/Spec.lean`). Where `|Γ(x)|` exceeds the largest binary32 its promise is the overflow of the mode (`Mathri.Tgamma.Ovf`).
+
+## Correct rounding
+
+`mathri_tgammaf_cr` is one program for every rounding mode, with no rounding-mode guard, as `mathri_erff_cr` ([erff.md](erff.md#correct-rounding), [cellpoly.md](cellpoly.md)): the kernel's value lies within `b(x)` of `Γ(x)`, `b(x) = 2^-50|Γ(x)|` for `|x| < 2^-18`, `2^-48|Γ(x)|` for `-2.5 ≤ x < 6.5` and `2^-46|Γ(x)|` elsewhere, and the axiom `Mathri.TMD.tgammaf_cell` (`Mathri/Tgamma/F32/CR/TMD.lean`) says that this interval lies in one cell of the 25-bit grid (binary32 values and their midpoints), which rounds as `Γ(x)` does in every mode (`Mathri.F32.isRound_of_cell_signed`), except at 138 listed inputs. These, and the integers `1 … 14` (where `Γ(x) = (x - 1)!` is a binary32), are exceptions (152) that return a binary64 inside the cell, of the sign of `Γ(x)` (the integers exactly), read through a perfect hash of the word (`tools/exhash.py`).
+
+`Mathri.Tgamma.F32.CR.Gen.spec` proves it correctly rounded in each of FloatLib's rounding modes (`TgammaSpec32RM`: within the binary32 range, rounded as `Γ(x)`; past it, the overflow of the mode), and `Gen.cr` keeps the family's promise in round-to-nearest. The directed modes are in `Mathri.Registry.crModes32`. `#print axioms` gives Lean's three and `Mathri.TMD.tgammaf_cell`.
+
+The axiom comes from [`tools/tmd_tgammaf_cell.c`](../tools/tmd_tgammaf_cell.c) `50 48 46`: every binary32 of the kernel's domain, first in double-double (the kernel's algorithm with a polynomial of degree 32, within `2^-100`), then with MPFR (`Γ` enclosed at 64 bits, then at 160 bits) for the inputs whose double-double value, widened by `b(x)`, meets the grid. 138 inputs listed, all of them sent to MPFR, in 393 s on 10 threads of an Apple M4.
