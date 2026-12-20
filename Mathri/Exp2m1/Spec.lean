@@ -13,6 +13,7 @@ public import Mathri.F32.Special
 public import Mathri.F64.Special
 public import Mathri.F64.EFT
 public import Mathri.F64.Directed
+public import Mathri.F32.Directed
 public import Mathri.IR
 
 @[expose] public section
@@ -65,6 +66,22 @@ structure CertifiedExp2m1fCR where
   fn : Mathri.IR.Fn1
   theorem_ : String
   sound : Exp2m1Spec32CR fn.run
+
+/-- The binary32 interval version: on every finite `x`, `[lo, hi]` encloses `2^x - 1` with no
+finite binary32 strictly between its ends (`F32.EnclX`: `lo = hi` exactly where `2^x - 1` is a
+binary32, at `±0` and the integers from `-24` to `24`; `hi = +∞` from `128` up); NaN gives NaN, `+∞`
+gives `[+∞, +∞]`, `-∞` gives `[-1, -1]`. -/
+def Exp2m1Spec32In (f : Binary32 → Binary32 × Binary32) : Prop :=
+  (∀ x : Binary32, Fin32 x → EnclX (f x).1 (f x).2 ((2 : ℝ) ^ val x - 1)) ∧
+  (∀ x : Binary32, ExecFloat.Binary.isNaN x = true →
+    ExecFloat.Binary.isNaN (f x).1 = true ∧ ExecFloat.Binary.isNaN (f x).2 = true) ∧
+  f inf32 = (inf32, inf32) ∧ f ninf32 = (none32, none32)
+
+/-- A binary32 MathriIR interval function together with its `Exp2m1Spec32In`. -/
+structure CertifiedExp2m1fIn where
+  fn : Mathri.IR.Fn1I
+  theorem_ : String
+  sound : Exp2m1Spec32In fn.run
 
 /-! ## binary64 -/
 

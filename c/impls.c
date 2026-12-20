@@ -6331,6 +6331,14 @@ const mathri_impl mathri_impls[] = {
   {"mathri_exp10f_in", "exp10f", 32, -2, 0.0, 16, 1, MATHRI_IMPL_NOFMA, "Mathri.Exp10.F32.IN.Gen.noFma", "Mathri.TMD.exp10f_cell", (mathri_fnptr)mathri_impl_exp10f_in_x16},
 #endif
 #endif
+  {"mathri_exp2m1f_in", "exp2m1f", 32, -2, 0.0, 1, 1, 0u, "Mathri.Exp2m1.F32.IN.Gen.certified", "Mathri.TMD.exp2m1f_cell", (mathri_fnptr)mathri_impl_exp2m1f_in},
+  {"mathri_exp2m1f_in", "exp2m1f", 32, -2, 0.0, 4, 1, 0u, "Mathri.Exp2m1.F32.IN.Gen.certified", "Mathri.TMD.exp2m1f_cell", (mathri_fnptr)mathri_impl_exp2m1f_in_x4},
+#ifdef MATHRI_VEC256
+  {"mathri_exp2m1f_in", "exp2m1f", 32, -2, 0.0, 8, 1, 0u, "Mathri.Exp2m1.F32.IN.Gen.certified", "Mathri.TMD.exp2m1f_cell", (mathri_fnptr)mathri_impl_exp2m1f_in_x8},
+#endif
+#ifdef MATHRI_VEC512
+  {"mathri_exp2m1f_in", "exp2m1f", 32, -2, 0.0, 16, 1, 0u, "Mathri.Exp2m1.F32.IN.Gen.certified", "Mathri.TMD.exp2m1f_cell", (mathri_fnptr)mathri_impl_exp2m1f_in_x16},
+#endif
   {"mathri_log2f_in", "log2f", 32, -2, 0.0, 1, 1, 0u, "Mathri.Log2.F32.IN.Gen.certified", "Mathri.TMD.log2f_cell", (mathri_fnptr)mathri_impl_log2f_in},
   {"mathri_log2f_in", "log2f", 32, -2, 0.0, 4, 1, 0u, "Mathri.Log2.F32.IN.Gen.certified", "Mathri.TMD.log2f_cell", (mathri_fnptr)mathri_impl_log2f_in_x4},
 #ifdef MATHRI_VEC256
@@ -11641,6 +11649,14 @@ MATHRI_EXPORT64(log10p1, p51, log10p1_p28)
 #endif
 #ifdef MATHRI_VEC512
   {"mathri_exp10f_in", "mathri_exp10f_in", 16, (mathri_fnptr)mathri_exp10f_in_x16},
+#endif
+  {"mathri_exp2m1f_in", "mathri_exp2m1f_in", 1, (mathri_fnptr)mathri_exp2m1f_in},
+  {"mathri_exp2m1f_in", "mathri_exp2m1f_in", 4, (mathri_fnptr)mathri_exp2m1f_in_x4},
+#ifdef MATHRI_VEC256
+  {"mathri_exp2m1f_in", "mathri_exp2m1f_in", 8, (mathri_fnptr)mathri_exp2m1f_in_x8},
+#endif
+#ifdef MATHRI_VEC512
+  {"mathri_exp2m1f_in", "mathri_exp2m1f_in", 16, (mathri_fnptr)mathri_exp2m1f_in_x16},
 #endif
   {"mathri_log2f_in", "mathri_log2f_in", 1, (mathri_fnptr)mathri_log2f_in},
   {"mathri_log2f_in", "mathri_log2f_in", 4, (mathri_fnptr)mathri_log2f_in_x4},
