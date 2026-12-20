@@ -77,6 +77,22 @@ def Expm1Spec32RM (m : Mode) (f : Binary32 → Binary32) : Prop :=
   f inf32 = inf32 ∧ f ninf32 = mone32 ∧
   (∀ x : Binary32, Fin32 x → val x = 0 → f x = x)
 
+/-- The binary32 interval version: on every finite `x`, `[lo, hi]` encloses `e^x - 1` with no
+finite binary32 strictly between its ends (`F32.EnclX`: `lo = hi` exactly at `±0`, the only binary32
+input where `e^x - 1` is a binary32; `hi = +∞` from `0x1.62e43p6` up); NaN gives NaN, `+∞` gives
+`[+∞, +∞]`, `-∞` gives `[-1, -1]`. -/
+def Expm1Spec32In (f : Binary32 → Binary32 × Binary32) : Prop :=
+  (∀ x : Binary32, Fin32 x → EnclX (f x).1 (f x).2 (Real.exp (val x) - 1)) ∧
+  (∀ x : Binary32, ExecFloat.Binary.isNaN x = true →
+    ExecFloat.Binary.isNaN (f x).1 = true ∧ ExecFloat.Binary.isNaN (f x).2 = true) ∧
+  f inf32 = (inf32, inf32) ∧ f ninf32 = (mone32, mone32)
+
+/-- A binary32 MathriIR interval function together with its `Expm1Spec32In`. -/
+structure CertifiedExpm1fIn where
+  fn : Mathri.IR.Fn1I
+  theorem_ : String
+  sound : Expm1Spec32In fn.run
+
 /-! ## binary64 -/
 
 /-- The special inputs and the end of the range, common to every binary64 promise. -/

@@ -953,6 +953,10 @@ public import Mathri.Expm1.F32.CR.Parts
 public import Mathri.Expm1.F32.CR.Small
 public import Mathri.Expm1.F32.CR.Spec
 public import Mathri.Expm1.F32.CR.TMD
+public import Mathri.Expm1.F32.IN.Data
+public import Mathri.Expm1.F32.IN.Fn
+public import Mathri.Expm1.F32.IN.Gen
+public import Mathri.Expm1.F32.IN.Spec
 public import Mathri.Expm1.F32.P0.Fn
 public import Mathri.Expm1.F32.P0.Gen
 public import Mathri.Expm1.F32.P0.Small

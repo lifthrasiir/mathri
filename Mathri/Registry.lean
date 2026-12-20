@@ -273,6 +273,7 @@ public import Mathri.Exp.F32.IN.Gen
 public import Mathri.Exp10.F32.IN.Gen
 public import Mathri.Exp2m1.F32.IN.Gen
 public import Mathri.Exp10m1.F32.IN.Gen
+public import Mathri.Expm1.F32.IN.Gen
 public import Mathri.Exp2.F32.IN.Gen
 public import Mathri.Log2.F32.IN.Gen
 public import Mathri.Log.F32.IN.Gen
@@ -1268,6 +1269,7 @@ def inFams : List InFam :=
    ⟨Exp10.exp10fIn, Exp10.ofExp10fInCell Exp10.F32.IN.Gen.certified Exp10.F32.IN.Gen.noFma⟩,
    ⟨Exp2m1.exp2m1fIn, Exp2m1.ofExp2m1fInCell Exp2m1.F32.IN.Gen.certified⟩,
    ⟨Exp10m1.exp10m1fIn, Exp10m1.ofExp10m1fInCell Exp10m1.F32.IN.Gen.certified⟩,
+   ⟨Expm1.expm1fIn, Expm1.ofExpm1fInCell Expm1.F32.IN.Gen.certified Expm1.F32.IN.Gen.noFma⟩,
    ⟨Log2.log2fIn, Log2.ofLog2fInCell Log2.F32.IN.Gen.certified⟩,
    ⟨Log.logfIn, Log.ofLogfInCell Log.F32.IN.Gen.certified⟩,
    ⟨Log10.log10fIn, Log10.ofLog10fInCell Log10.F32.IN.Gen.certified Log10.F32.IN.Gen.inNoFma⟩,
@@ -1756,6 +1758,7 @@ def crModes32SpmdNoFma : List CRMode32 :=
 them without the rounding-mode guard. -/
 def anyModesIn : List AnyModeIn :=
   [Exp2.F32.IN.Gen.any, Exp.F32.IN.Gen.any, Log2.F32.IN.Gen.any, Log.F32.IN.Gen.any,
+   Expm1.F32.IN.Gen.any, Expm1.F32.IN.Gen.anyNoFma,
    Exp10m1.F32.IN.Gen.any,
    Exp2m1.F32.IN.Gen.any,
    Exp10.F32.IN.Gen.any, Exp10.F32.IN.Gen.anyNoFma,
