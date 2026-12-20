@@ -15,6 +15,7 @@
 
    cc -O2 [-DF64] -DFN=mathri_rootnf_p0 -DP=0 random_rootn.c mathri.o -lmpfr -lgmp; ./a.out [N] */
 #include <float.h>
+#include <limits.h>
 #include <math.h>
 #include <stdint.h>
 #include <mpfr.h>
@@ -46,7 +47,7 @@ typedef uint32_t U;
 #define mpfr_get_T mpfr_get_flt
 #endif
 
-T FN(T, long long);
+T FN(T, int64_t);
 
 static U bits(T f) { U u; memcpy(&u, &f, sizeof u); return u; }
 static T of_bits(U u) { T f; memcpy(&f, &u, sizeof f); return f; }
@@ -67,9 +68,44 @@ static void bad(T x, long long n, T got, const char *why) {
   if (nbad++ < 20) printf("BAD %s: x=%a n=%lld got=%a\n", why, (double)x, n, (double)got);
 }
 
-/* rootn(x, n), long: (long)mpfr_rootn_si takes a long */
+/* rootn(x, n) for any 64-bit n. mpfr_rootn_si takes a long, which is 32 bits on Windows (LLP64):
+   beyond, the special inputs go to mpfr_rootn_si with an n of the same sign and parity, and the
+   others as exp2(log2|x|/n) in Ziv's loop (|x|^(1/n) is then within 2^-21 of 1, never exact but
+   for x = 1). */
 static int rootn(mpfr_ptr r, mpfr_srcptr x, long long n, mpfr_rnd_t m) {
-  return mpfr_rootn_si(r, x, (long)n, m);
+  if (n >= LONG_MIN && n <= LONG_MAX) return mpfr_rootn_si(r, x, (long)n, m);
+  long nl = n > 0 ? LONG_MAX - (n % 2 == 0) : LONG_MIN + (n % 2 != 0);
+  if (!mpfr_number_p(x) || mpfr_zero_p(x) || (mpfr_sgn(x) < 0 && n % 2 == 0))
+    return mpfr_rootn_si(r, x, nl, m);
+  int neg = mpfr_sgn(x) < 0;
+  if (mpfr_cmpabs_ui(x, 1) == 0) return mpfr_set_si(r, neg ? -1 : 1, m);
+  mpfr_rnd_t ma = !neg ? m : m == MPFR_RNDU ? MPFR_RNDD : m == MPFR_RNDD ? MPFR_RNDU : m;
+  mpfr_exp_t emin = mpfr_get_emin(), emax = mpfr_get_emax();
+  mpfr_set_emin(mpfr_get_emin_min());
+  mpfr_set_emax(mpfr_get_emax_max());
+  mpfr_t t, nn;
+  mpfr_init2(nn, 64);
+  mpfr_set_sj(nn, (intmax_t)n, MPFR_RNDN);
+  mpfr_prec_t pr = mpfr_get_prec(r);
+  for (mpfr_prec_t p = pr + 64;; p *= 2) {
+    mpfr_init2(t, p);
+    mpfr_abs(t, x, MPFR_RNDN);
+    mpfr_log2(t, t, MPFR_RNDN);
+    mpfr_div(t, t, nn, MPFR_RNDN);
+    mpfr_exp2(t, t, MPFR_RNDN);
+    if (mpfr_can_round(t, p - 8, MPFR_RNDN, MPFR_RNDZ, pr + (ma == MPFR_RNDN))) break;
+    mpfr_clear(t);
+  }
+  mpfr_set_emin(emin);
+  mpfr_set_emax(emax);
+  int tern = mpfr_set(r, t, ma);
+  mpfr_clear(t);
+  mpfr_clear(nn);
+  if (neg) {
+    mpfr_neg(r, r, MPFR_RNDN);
+    tern = -tern;
+  }
+  return tern;
 }
 
 static void check(T x, long long n) {

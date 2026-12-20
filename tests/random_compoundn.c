@@ -14,6 +14,7 @@
    cc -O2 [-DF64] -DFN=mathri_compoundnf_p0 -DP=0 random_compoundn.c mathri.o -lmpfr -lgmp
    ./a.out [N] */
 #include <float.h>
+#include <limits.h>
 #include <math.h>
 #include <stdint.h>
 #include <mpfr.h>
@@ -49,7 +50,7 @@ typedef uint32_t U;
 #error "compoundn has no cr"
 #endif
 
-T FN(T, long long);
+T FN(T, int64_t);
 
 static U bits(T f) { U u; memcpy(&u, &f, sizeof u); return u; }
 static T of_bits(U u) { T f; memcpy(&f, &u, sizeof f); return f; }
@@ -70,6 +71,26 @@ static void bad(T x, long long n, T got, const char *why) {
   if (nbad++ < 20) printf("BAD %s: x=%a n=%lld got=%a\n", why, (double)x, n, (double)got);
 }
 
+/* compoundn(x, n) for any 64-bit n. mpfr_compound_si takes a long, which is 32 bits on Windows
+   (LLP64): beyond, the special inputs (0, x <= -1, infinities, NaN) go to mpfr_compound_si with an n
+   of the same sign, and the others to mpfr_pow_sj on 1 + x, computed exactly. */
+static int compound(mpfr_ptr r, mpfr_srcptr x, long long n, mpfr_rnd_t m) {
+  if (n >= LONG_MIN && n <= LONG_MAX) return mpfr_compound_si(r, x, (long)n, m);
+  if (!mpfr_number_p(x) || mpfr_zero_p(x) || mpfr_cmp_si(x, -1) <= 0)
+    return mpfr_compound_si(r, x, n > 0 ? LONG_MAX : LONG_MIN, m);
+  mpfr_exp_t emin = mpfr_get_emin(), emax = mpfr_get_emax();
+  mpfr_set_emin(mpfr_get_emin_min());
+  mpfr_set_emax(mpfr_get_emax_max());
+  mpfr_t t;
+  mpfr_init2(t, 1200); /* 1 + x exact for any binary64 x */
+  mpfr_add_ui(t, x, 1, MPFR_RNDN);
+  mpfr_set_emin(emin);
+  mpfr_set_emax(emax);
+  int tern = mpfr_pow_sj(r, t, (intmax_t)n, m);
+  mpfr_clear(t);
+  return tern;
+}
+
 static void check(T x, long long n) {
   T got = FN(x, n);
   ntest++;
@@ -77,7 +98,7 @@ static void check(T x, long long n) {
   /* RN in the format: MPFR rounds correctly to PREC bits in the format's exponent range */
   mpfr_set_emin(EMIN);
   mpfr_set_emax(EMAX);
-  int tern = mpfr_compound_si(mw, mx, (long)n, MPFR_RNDN);
+  int tern = compound(mw, mx, n, MPFR_RNDN);
   mpfr_subnormalize(mw, tern, MPFR_RNDN);
   mpfr_set_emin(mpfr_get_emin_min());
   mpfr_set_emax(mpfr_get_emax_max());
@@ -90,7 +111,7 @@ static void check(T x, long long n) {
     if (bits(got) != bits(want)) bad(x, n, got, "special");
     return;
   }
-  mpfr_compound_si(mh, mx, (long)n, MPFR_RNDN);
+  compound(mh, mx, n, MPFR_RNDN);
   /* ulp(h) = 2^max(E - PREC + 1, -SUBS), 2^E <= |h| < 2^(E+1) */
   long E = mpfr_get_exp(mh) - 1;
   long ue = E - (PREC - 1) < -SUBS ? -SUBS : E - (PREC - 1);

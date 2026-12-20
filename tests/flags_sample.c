@@ -22,7 +22,7 @@
  * computed in binary80 is. A zero result of compoundn from a finite x other than 0 and -1 is an
  * underflow.
  *
- * With -DINTARG (and -DARGS2) the second argument is a long long (pown): the sampled values are
+ * With -DINTARG (and -DARGS2) the second argument is an int64_t (pown): the sampled values are
  * rounded to integers below 2^62 in magnitude, infinities and NaN dropped.
  *
  * With -DMATHRI_TEST_DIR (a function correctly rounded in every mode; -frounding-math), every input
@@ -87,7 +87,7 @@ typedef uint32_t U;
 #endif
 
 #ifdef INTARG
-T FN(T, long long);
+T FN(T, int64_t);
 #elif defined ARGS2
 T FN(T, T);
 #else
@@ -198,7 +198,7 @@ static void check1(const T *a0, int m) {
 #endif
   FL_CLEAR();
 #ifdef INTARG
-  T y = FN(a[0], (long long)a[1]);
+  T y = FN(a[0], (int64_t)a[1]);
 #elif defined ARGS2
   T y = FN(a[0], a[1]);
 #else
