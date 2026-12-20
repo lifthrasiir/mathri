@@ -114,6 +114,7 @@ mathri_log10p1_p5 5 any
 mathri_log10p1_p0 0 any
 mathri_log10p1_cr cr any
 mathri_atanpi_p0 0 any
+mathri_cbrt_cr cr any
 mathri_rsqrt_cr cr any
 mathri_exp2_in in any
 mathri_exp_in in any

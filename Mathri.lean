@@ -609,6 +609,15 @@ public import Mathri.Cbrt.F32.Ker
 public import Mathri.Cbrt.F32.Poly
 public import Mathri.Cbrt.F32.Tab
 public import Mathri.Cbrt.F32.Word
+public import Mathri.Cbrt.F64.CR.Dec
+public import Mathri.Cbrt.F64.CR.Fn
+public import Mathri.Cbrt.F64.CR.Gen
+public import Mathri.Cbrt.F64.CR.Ker
+public import Mathri.Cbrt.F64.CR.Newton
+public import Mathri.Cbrt.F64.CR.Round
+public import Mathri.Cbrt.F64.CR.Spec
+public import Mathri.Cbrt.F64.CR.Word
+public import Mathri.Cbrt.F64.Spec
 public import Mathri.Cbrt.Promise
 public import Mathri.Cbrt.Spec
 public import Mathri.Compoundn.F32.Fn

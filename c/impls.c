@@ -6259,6 +6259,14 @@ const mathri_impl mathri_impls[] = {
 #ifdef MATHRI_VEC512
   {"mathri_cbrtf_cr", "cbrtf", 32, -1, 0.0, 16, 1, 0u, "Mathri.Cbrt.F32.CR.Gen.cr", 0, (mathri_fnptr)mathri_impl_cbrtf_cr_x16},
 #endif
+  {"mathri_cbrt_cr", "cbrt", 64, -1, 0.0, 1, 1, 0u, "Mathri.Cbrt.F64.CR.Gen.cr", 0, (mathri_fnptr)mathri_impl_cbrt_cr},
+  {"mathri_cbrt_cr", "cbrt", 64, -1, 0.0, 2, 1, 0u, "Mathri.Cbrt.F64.CR.Gen.cr", 0, (mathri_fnptr)mathri_impl_cbrt_cr_x2},
+#ifdef MATHRI_VEC256
+  {"mathri_cbrt_cr", "cbrt", 64, -1, 0.0, 4, 1, 0u, "Mathri.Cbrt.F64.CR.Gen.cr", 0, (mathri_fnptr)mathri_impl_cbrt_cr_x4},
+#endif
+#ifdef MATHRI_VEC512
+  {"mathri_cbrt_cr", "cbrt", 64, -1, 0.0, 8, 1, 0u, "Mathri.Cbrt.F64.CR.Gen.cr", 0, (mathri_fnptr)mathri_impl_cbrt_cr_x8},
+#endif
   {"mathri_rsqrtf_cr", "rsqrtf", 32, -1, 0.0, 1, 1, 0u, "Mathri.Rsqrt.F32.CR.Gen.cr", 0, (mathri_fnptr)mathri_impl_rsqrtf_cr},
   {"mathri_rsqrtf_cr", "rsqrtf", 32, -1, 0.0, 4, 1, 0u, "Mathri.Rsqrt.F32.CR.Gen.cr", 0, (mathri_fnptr)mathri_impl_rsqrtf_cr_x4},
 #ifdef MATHRI_VEC256
@@ -12165,6 +12173,59 @@ MATHRI_EXPORT32(cbrtf, p19, cbrtf_cr)
 MATHRI_EXPORT32(cbrtf, p20, cbrtf_cr)
 MATHRI_EXPORT32(cbrtf, p21, cbrtf_cr)
 MATHRI_EXPORT32(cbrtf, p22, cbrtf_cr)
+MATHRI_EXPORT64(cbrt, cr, cbrt_cr)
+MATHRI_EXPORT64(cbrt, p0, cbrt_cr)
+MATHRI_EXPORT64(cbrt, p1, cbrt_cr)
+MATHRI_EXPORT64(cbrt, p2, cbrt_cr)
+MATHRI_EXPORT64(cbrt, p3, cbrt_cr)
+MATHRI_EXPORT64(cbrt, p4, cbrt_cr)
+MATHRI_EXPORT64(cbrt, p5, cbrt_cr)
+MATHRI_EXPORT64(cbrt, p6, cbrt_cr)
+MATHRI_EXPORT64(cbrt, p7, cbrt_cr)
+MATHRI_EXPORT64(cbrt, p8, cbrt_cr)
+MATHRI_EXPORT64(cbrt, p9, cbrt_cr)
+MATHRI_EXPORT64(cbrt, p10, cbrt_cr)
+MATHRI_EXPORT64(cbrt, p11, cbrt_cr)
+MATHRI_EXPORT64(cbrt, p12, cbrt_cr)
+MATHRI_EXPORT64(cbrt, p13, cbrt_cr)
+MATHRI_EXPORT64(cbrt, p14, cbrt_cr)
+MATHRI_EXPORT64(cbrt, p15, cbrt_cr)
+MATHRI_EXPORT64(cbrt, p16, cbrt_cr)
+MATHRI_EXPORT64(cbrt, p17, cbrt_cr)
+MATHRI_EXPORT64(cbrt, p18, cbrt_cr)
+MATHRI_EXPORT64(cbrt, p19, cbrt_cr)
+MATHRI_EXPORT64(cbrt, p20, cbrt_cr)
+MATHRI_EXPORT64(cbrt, p21, cbrt_cr)
+MATHRI_EXPORT64(cbrt, p22, cbrt_cr)
+MATHRI_EXPORT64(cbrt, p23, cbrt_cr)
+MATHRI_EXPORT64(cbrt, p24, cbrt_cr)
+MATHRI_EXPORT64(cbrt, p25, cbrt_cr)
+MATHRI_EXPORT64(cbrt, p26, cbrt_cr)
+MATHRI_EXPORT64(cbrt, p27, cbrt_cr)
+MATHRI_EXPORT64(cbrt, p28, cbrt_cr)
+MATHRI_EXPORT64(cbrt, p29, cbrt_cr)
+MATHRI_EXPORT64(cbrt, p30, cbrt_cr)
+MATHRI_EXPORT64(cbrt, p31, cbrt_cr)
+MATHRI_EXPORT64(cbrt, p32, cbrt_cr)
+MATHRI_EXPORT64(cbrt, p33, cbrt_cr)
+MATHRI_EXPORT64(cbrt, p34, cbrt_cr)
+MATHRI_EXPORT64(cbrt, p35, cbrt_cr)
+MATHRI_EXPORT64(cbrt, p36, cbrt_cr)
+MATHRI_EXPORT64(cbrt, p37, cbrt_cr)
+MATHRI_EXPORT64(cbrt, p38, cbrt_cr)
+MATHRI_EXPORT64(cbrt, p39, cbrt_cr)
+MATHRI_EXPORT64(cbrt, p40, cbrt_cr)
+MATHRI_EXPORT64(cbrt, p41, cbrt_cr)
+MATHRI_EXPORT64(cbrt, p42, cbrt_cr)
+MATHRI_EXPORT64(cbrt, p43, cbrt_cr)
+MATHRI_EXPORT64(cbrt, p44, cbrt_cr)
+MATHRI_EXPORT64(cbrt, p45, cbrt_cr)
+MATHRI_EXPORT64(cbrt, p46, cbrt_cr)
+MATHRI_EXPORT64(cbrt, p47, cbrt_cr)
+MATHRI_EXPORT64(cbrt, p48, cbrt_cr)
+MATHRI_EXPORT64(cbrt, p49, cbrt_cr)
+MATHRI_EXPORT64(cbrt, p50, cbrt_cr)
+MATHRI_EXPORT64(cbrt, p51, cbrt_cr)
 MATHRI_EXPORT32(rsqrtf, cr, rsqrtf_cr)
 MATHRI_EXPORT32(rsqrtf, p0, rsqrtf_cr)
 MATHRI_EXPORT32(rsqrtf, p1, rsqrtf_cr)

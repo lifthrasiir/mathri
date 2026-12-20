@@ -1,9 +1,10 @@
 /-
-The `cbrtf` family (`Mathri.Promise`).
+The `cbrtf` and `cbrt` families (`Mathri.Promise`).
 -/
 module
 
 public import Mathri.Cbrt.Spec
+public import Mathri.Cbrt.F64.Spec
 public import Mathri.Promise
 
 @[expose] public section
@@ -60,5 +61,30 @@ theorem cbrtf_alt (c c0 : CertifiedCbrtf) (h0 : ∀ m : IR.Mode, CbrtSpec32 (c0.
     exact ⟨fun x hx => F32.close_mono ((h0 m).1 x hx) hp, (h0 m).2⟩
 
 def ofCbrtfCR (c : CertifiedCbrtfCR) : Impl cbrtf := ⟨c.fn, .cr, c.theorem_, none, c.sound, none⟩
+
+/-- The promise of `mathri_cbrt_<acc>`. -/
+def cbrtPromise (f : IR.Fn1D) : Acc → Prop
+  | .cr => CbrtSpec64CR f.run
+  | .p n => CbrtSpec64 f.run n
+
+theorem cbrtPromise_weaken {f : IR.Fn1D} :
+    ∀ {a b : Acc}, cbrtPromise f a → a.le b → cbrtPromise f b
+  | .cr, .cr, h, _ => h
+  | .cr, .p _, h, hn => ⟨fun x hx => F64.close_of_rn (h.1 x hx) hn, h.2⟩
+  | .p _, .p _, h, hmn => ⟨fun x hx => F64.close_mono (h.1 x hx) hmn, h.2⟩
+  | .p _, .cr, _, h => h.elim
+
+def cbrt : Family IR.Fn1D where
+  name := "cbrt"
+  progs := .f64
+  promise := cbrtPromise
+  weaken := cbrtPromise_weaken
+  doc := "for every finite binary64 x, mathri_cbrt_pN(x) is finite and within 2^N ulp of the cube
+   root of x, and mathri_cbrt_cr(x) is the cube root correctly rounded to nearest-even; +-inf
+   give +-inf, +-0 give +-0, NaN gives NaN."
+
+def ofCbrt (c : CertifiedCbrt) : Impl cbrt := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
+
+def ofCbrtCR (c : CertifiedCbrtCR) : Impl cbrt := ⟨c.fn, .cr, c.theorem_, none, c.sound, none⟩
 
 end Mathri.Cbrt

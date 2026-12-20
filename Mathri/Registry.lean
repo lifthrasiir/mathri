@@ -280,6 +280,7 @@ public import Mathri.Compoundn.F32.P0.Inst
 public import Mathri.Compoundn.F64.P0.Inst
 public import Mathri.Cbrt.Promise
 public import Mathri.Cbrt.F32.CR.Gen
+public import Mathri.Cbrt.F64.CR.Gen
 public import Mathri.Rsqrt.Promise
 public import Mathri.Rsqrt.F32.CR.Gen
 public import Mathri.Rsqrt.F64.CR.Gen
@@ -866,6 +867,12 @@ def cbrtf : Fam where
   ladderNoFma := [prog Cbrt.ofCbrtfCR Cbrt.F32.CR.Gen.cr]
 
 /-- `cr` serves every name: it has no FMA, and rounds in every mode with no axiom. -/
+def cbrt : Fam where
+  F := Cbrt.cbrt
+  ladder := [prog Cbrt.ofCbrtCR Cbrt.F64.CR.Gen.cr]
+  ladderNoFma := [prog Cbrt.ofCbrtCR Cbrt.F64.CR.Gen.cr]
+
+/-- `cr` serves every name: it has no FMA, and rounds in every mode with no axiom. -/
 def rsqrtf : Fam where
   F := Rsqrt.rsqrtf
   ladder := [prog Rsqrt.ofRsqrtfCR Rsqrt.F32.CR.Gen.cr]
@@ -1364,7 +1371,7 @@ def fams : List Fam :=
    log10p1f, log10p1,
    atanpif, asinpif, acospif, atanpi,
    rootnf, rootn, compoundnf, compoundn,
-   cbrtf, rsqrtf, rsqrt,
+   cbrtf, cbrt, rsqrtf, rsqrt,
    erff, erfcf]
 
 /-- An interval version and its program (`mathri_<func>_in`). -/
@@ -2884,7 +2891,12 @@ def crModes64 : List CRMode64 :=
   [⟨Rsqrt.rsqrt, .mk Rsqrt.rsqrtR, fun v => 0 < v, Rsqrt.ofRsqrtCR Rsqrt.F64.CR.Gen.cr, rfl,
      fun {m} _ x hx hd _ => by
        rw [Erased.out_mk]; exact (Rsqrt.F64.CR.Gen.spec m).1 x hx hd,
-     "Mathri.Rsqrt.F64.CR.Gen.spec"⟩]
+     "Mathri.Rsqrt.F64.CR.Gen.spec"⟩,
+   ⟨Cbrt.cbrt, .mk Real.cbrt, fun _ => True, Cbrt.ofCbrtCR Cbrt.F64.CR.Gen.cr, rfl,
+     fun {m} _ x hx _ h0 => by
+       rw [Erased.out_mk] at h0 ⊢
+       exact (Cbrt.F64.CR.Gen.spec m).1 x hx fun e => h0 (by rw [e, Real.cbrt_zero]),
+     "Mathri.Cbrt.F64.CR.Gen.spec"⟩]
 
 /-- The same for the FMA-free variants of the programs of `crModes64`: needed when the FMA-free
 ladder runs another program under the same name. -/
