@@ -11,8 +11,12 @@ On an Apple M4, measured as in the [README](../README.md#functions): latency is 
 | `mathri_erf_p0_x2` | 100 / 15.0<br>(102 / 15.1) | 108 / 16.2<br>(109 / 16.2) | 108 / 16.2<br>(109 / 16.2) | 108 / 16.1<br>(109 / 16.2) |
 | `mathri_erf_p0_x4` | 134 / 16.5<br>(134 / 16.6) | 152 / 19.2<br>(151 / 19.3) | 152 / 19.2<br>(151 / 19.2) | 152 / 19.1<br>(151 / 19.2) |
 | `mathri_erf_p0_x8` | 166 / 16.0<br>(167 / 16.0) | 184 / 17.1<br>(183 / 17.2) | 184 / 17.1<br>(184 / 17.1) | 184 / 17.2<br>(184 / 17.5) |
+| `mathri_erf_cr` | 95.8 / 23.4<br>(97.0 / 23.5) | 94.2 / 23.5<br>(95.9 / 22.9) | 95.3 / 23.5<br>(95.9 / 22.8) | 95.3 / 23.4<br>(97.0 / 22.9) |
+| `mathri_erf_cr_x2` | 118 / 26.6<br>(120 / 26.6) | 119 / 26.5<br>(120 / 26.5) | 118 / 26.5<br>(129 / 26.6) | 119 / 26.4<br>(120 / 26.6) |
+| `mathri_erf_cr_x4` | 167 / 26.9<br>(168 / 27.0) | 167 / 26.9<br>(168 / 29.6) | 168 / 27.0<br>(168 / 27.2) | 167 / 26.8<br>(169 / 26.9) |
+| `mathri_erf_cr_x8` | 236 / 26.0<br>(239 / 26.1) | 236 / 26.0<br>(237 / 26.4) | 235 / 26.2<br>(236 / 26.2) | 236 / 26.2<br>(238 / 26.2) |
 
-`mathri_erf_cr` does not exist yet (`Mathri.Erf.erf64.noCR`): `mathri_erf_p0` is the only public program.
+The `mathri_erf_cr` rows come from a later run than the others. Some single runs of its throughput were up to twice the minimum; the cells give the minimum. It runs `p0`'s kernel, then Ziv's test, and calls the accurate path where the test fails.
 
 ## Programs
 
@@ -46,3 +50,37 @@ All coefficients and centers, and the parameters of the checks, come from [`tool
 From `95/16` on, `1 - 2^-54 < erf |x| < 1` (`Mathri.Erf.erf_big64`, `Mathri/Erf/F64/Range.lean`, from `erfc x ≤ e^(-x²)/(x√π)`), so `±1` is within an ulp. `±∞` give `±1`, NaN gives NaN.
 
 `Mathri/Erf/F64/P0/Spec.lean` puts it together: `e64_rn_spec` (round-to-nearest, `Mathri.F64.faithful`: `|s + l - erf x| ≤ ulp/2`), `e64_dir_spec` (the directed modes, `fixDD_faithful`, with `|erf x| ≥ erf 2^-30 ≥ 2^-1000`), and `erf_alt64_spec` (`ErfSpec64 … 0` for `runAlt64` in every mode of C).
+
+## `mathri_erf_cr`
+
+`mathri_erf_cr` (`Mathri/Erf/F64/CR/Fn.lean`, `Mathri.Erf.ecrIR`) is correctly rounded in every rounding mode, on the axiom `Mathri.TMD.erf_tmd` (`Mathri/Erf/F64/CR/TMD.lean`). It uses no FMA and runs in the caller's mode, so the same program serves both ladders, and it is printed without the rounding-mode guard (`crModes64`). On `a = |x|`:
+
+    x = ±0:              x
+    0 < a < 2^-30:       the accurate path; underflow is raised on a subnormal result
+    2^-30 ≤ a < 95/16:   the kernel of mathri_erf_p0 gives s + l; Ziv's test:
+                           lb = s + (l - e),  ub = s + (l + e)   (rounded in the caller's mode)
+                           lb when lb = ub, else the accurate path
+    95/16 ≤ a:           ±1 ∓ 2^-60 rounded in the caller's mode
+    ±∞ → ±1, NaN → NaN
+
+The bound `e` of Ziv's test is a table word `zE[i]` per cell (`i = ⌊16a⌋`) and `fl(a·Ks)` on the small path, each the least 8-bit binary64 past `ET + L/2^52 + 2^-1074` over `1 - 2^-52`, where `ET` bounds the kernel's error on the cell (`Mathri.Erf.e64KerET`, from the cell checks of `erf_p0`, `2^-60.6` to `2^-82.5`; `a·2^-58.56` on the small path) and `L` bounds `|l|` (`2^-11` on the cells, `a/2^7` on the small path). When the two ends agree, `erf x` rounded lies between them (`Mathri.Erf.ziv_spec`).
+
+The accurate path is the cold C function `erf_accurate`, straight-line 64-bit integer code (`Mathri/Erf/F64/CR/Acc.lean`, the word programs `gSmall` and `gCell` of `LinSmall.lean` and `LinCell.lean`):
+
+- `a < 1/16`: `erf(a)/a·2^127` by the series `Σ C_k·a^(2k)` (12 terms) in 128-bit fixed point, times the significand of `a`;
+- `1/16 ≤ a < 95/16`: on the cell `[i/16, (i + 1)/16)`, a polynomial `P_i` of degree 18 in `v = a - i/16`, coefficients signed multiples of `2^-126`, by Horner's scheme in 128-bit two's complement; `P_i` is within `2^-127` of `erf` on the cell (checked by the kernel: `Mathri.Erf.ACell64.ok`, the enclosures of `Mathri/Real/ErfK.lean`).
+
+Both give the index `n` of the cell of the 54-bit grid (binary64 numbers and midpoints, `Mathri.F64.g54`) holding `|erf x|`, or `0` when the value is too close to a point of the grid to decide; `0` reaches a `fail` node. Otherwise the output word is `n/2`, moved up or not by the caller's mode, read from two probes `1 ± 2^-60` (`Mathri.Erf.eaOutW`), with `x`'s sign.
+
+### Proof
+
+`Mathri/Erf/F64/CR/Spec.lean`: `ecr_round` (in every mode, on a finite nonzero `x`, `erf x` rounded in the mode), `ecr_isRound` (the directed modes, for `crModes64`), `ecr_spec` (round-to-nearest, `ErfSpec64CR`) and `ecr_noFail` (no run fails):
+
+- the accurate path: by the axiom, `|erf x|` is more than `2^-119·|erf x|` from every point of the grid, so the word programs decide its cell (`ea_cell`), with `n ≥ 2`, and the output rounds it (`Mathri.Erf.eaOut_round`, `acc_round`);
+- Ziv's test (`fast_round`): `Mathri.Erf.e64Ker_specLE` bounds the kernel's error by `ET` and `|l|` by `L`; the certificates `FastCert` check `zE` and `Ks` against them;
+- from `95/16`, `1 - 2^-54 < |erf x| < 1` (`Mathri.Erf.erf_big64`): `±(1 - 2^-60)` rounds as `erf x` in every mode (`big_round`);
+- `ecr_noFail`: a run fails only where the accurate path finds `n = 0` (`Mathri.Erf.ecrFn_fails`), which `ea_cell` excludes.
+
+The axiom: for finite `x` with `0 < |x| < 6`, no point of the grid lies within `2^-119·|erf x|` of `|erf x|`. It rests on CORE-MATH's list of hard cases (`erf.wc`, BaCSeL, 43 bits); `tools/tmd_erf64.c` recomputes them with MPFR: the closest are `0x1.51f3182edb17ap-36`, at `2^-114.22·|erf x|` from a midpoint, 4.8 bits clear of the bound, and `0x1.8430fefa15ceap-54`, at `2^-110.78·|erf x|` from a binary64.
+
+Data and certificates come from [`tools/gen_erf64cr.py`](../tools/gen_erf64cr.py): `AccData.lean` (the 94 cells × 19 coefficients, the small path's 12), `AccCert/Cells<k>.lean` (one cell each, about 14 s of kernel time per module, 22 minutes in all), `FastData.lean` and `FastCert/Part<k>.lean` (`--fast`: 12 cells each, about 19 s per module).
