@@ -307,6 +307,9 @@ public import Mathri.Erfc.F64.P0.Gen
 public import Mathri.Tgamma.Promise
 public import Mathri.Tgamma.F32.CR.Gen
 public import Mathri.Tgamma.F32.P0.Gen
+public import Mathri.Lgamma.Promise
+public import Mathri.Lgamma.F32.CR.Gen
+public import Mathri.Lgamma.F32.P0.Gen
 public import Mathri.Pow.F64.CR.Inst
 public import Mathri.Pow.F64.CR.LnInst
 public import Mathri.Pow.F64.P0.LnInstN
@@ -970,6 +973,16 @@ def tgammaf : Fam where
   work := [prog Tgamma.ofTgammaf Tgamma.F32.P0.Gen.certified]
   workNoFma := [prog Tgamma.ofTgammaf Tgamma.F32.P0.Gen.certified]
 
+/-- Neither program has an FMA: each serves both kinds of target. `cr` runs every name: the `p0`
+program (`Mathri.Lgamma.F32.P0.Gen`, under the same axiom) has fewer exceptions, and is a work
+version. -/
+def lgammaf : Fam where
+  F := Lgamma.lgammaf
+  ladder := [prog Lgamma.ofLgammafCR Lgamma.F32.CR.Gen.cr]
+  ladderNoFma := [prog Lgamma.ofLgammafCR Lgamma.F32.CR.Gen.cr]
+  work := [prog Lgamma.ofLgammaf Lgamma.F32.P0.Gen.certified]
+  workNoFma := [prog Lgamma.ofLgammaf Lgamma.F32.P0.Gen.certified]
+
 def atan2f : Fam where
   F := Atan2.atan2f
   ladder := [prog Atan2.ofAtan2f Atan2.F32.P5.Gen.certified,
@@ -1443,7 +1456,7 @@ def fams : List Fam :=
    atanpif, asinpif, acospif, atan2pif, atanpi, asinpi, acospi, atan2pi,
    rootnf, rootn, compoundnf, compoundn,
    cbrtf, cbrt, rsqrtf, rsqrt,
-   erff, erf, erfcf, erfc, tgammaf]
+   erff, erf, erfcf, erfc, tgammaf, lgammaf]
 
 /-- An interval version and its program (`mathri_<func>_in`). -/
 structure InFam where
@@ -1881,7 +1894,11 @@ def crModes32 : List CRMode32 :=
    ⟨Tgamma.tgammaf, .mk Real.Gamma, Tgamma.Reg, Tgamma.ofTgammafCR Tgamma.F32.CR.Gen.cr, rfl,
      fun {m} _ x hx hd _ => by
        rw [Erased.out_mk]; exact (Tgamma.F32.CR.Gen.spec m).1 x hx hd,
-     "Mathri.Tgamma.F32.CR.Gen.spec"⟩]
+     "Mathri.Tgamma.F32.CR.Gen.spec"⟩,
+   ⟨Lgamma.lgammaf, .mk Lgamma.lgam, Tgamma.Reg, Lgamma.ofLgammafCR Lgamma.F32.CR.Gen.cr, rfl,
+     fun {m} _ x hx hd _ => by
+       rw [Erased.out_mk]; exact (Lgamma.F32.CR.Gen.spec m).1 x hx hd,
+     "Mathri.Lgamma.F32.CR.Gen.spec"⟩]
 
 /-- The FMA-free variants of entries of `crModes32` (their programs in `ladderNoFma`, under the same
 name) that round in every mode themselves (`Mathri.CRMode32`): printed without the guard as well. -/
@@ -2071,7 +2088,9 @@ def anyModes32 : List AnyMode32 :=
      "Mathri.Log10p1.F32.Inst.log10p1f_p0_any",
    Erf.anyErff Erf.F32.P0.Gen.certified Erf.F32.P0.Gen.any "Mathri.Erf.F32.P0.Gen.any",
    Tgamma.anyTgammaf Tgamma.F32.P0.Gen.certified Tgamma.F32.P0.Gen.any
-     "Mathri.Tgamma.F32.P0.Gen.any"]
+     "Mathri.Tgamma.F32.P0.Gen.any",
+   Lgamma.anyLgammaf Lgamma.F32.P0.Gen.certified Lgamma.F32.P0.Gen.any
+     "Mathri.Lgamma.F32.P0.Gen.any" (some "Mathri.TMD.lgammaf_cell")]
 
 /-- The binary32 programs of two arguments proved in every rounding mode (`Mathri.AnyMode32Of2`):
 printed without the rounding-mode guard. -/
