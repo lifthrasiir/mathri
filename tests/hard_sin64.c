@@ -100,6 +100,12 @@ static int rsqrt_mpfr(mpfr_ptr y, mpfr_srcptr x, mpfr_rnd_t r) {
 #define MPFR_F mpfr_asin
 #elif defined MATHRI_TEST_ACOS
 #define MPFR_F mpfr_acos
+#elif defined MATHRI_TEST_ATANPI
+#define MPFR_F mpfr_atanpi
+#elif defined MATHRI_TEST_ASINPI
+#define MPFR_F mpfr_asinpi
+#elif defined MATHRI_TEST_ACOSPI
+#define MPFR_F mpfr_acospi
 #else
 #define MPFR_F mpfr_sin
 #endif
