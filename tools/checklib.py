@@ -505,6 +505,7 @@ RANDOM2 = [('mathri_hypotf_in', 'random_hypotf_in.c'), ('mathri_hypotf_', 'rando
            ('mathri_hypot_in', 'random_hypot_in.c'), ('mathri_hypot_', 'random_hypot.c'),
            ('mathri_atan2f_', 'random_atan2f.c'), ('mathri_atan2_', 'random_atan2.c'),
            ('mathri_atan2pif_', 'random_atan2pif.c'),
+           ('mathri_atan2pi_', 'random_atan2pi.c'),
            ('mathri_powf_', 'random_powf.c'), ('mathri_powrf_', 'random_powf.c'),
            ('mathri_pownf_', 'random_pownf.c'), ('mathri_pown_', 'random_pown64.c'),
            ('mathri_pow_', 'random_pow64.c'),
