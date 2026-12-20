@@ -1275,10 +1275,10 @@ MATHRI_GRID32(MATHRI_DECL32, erfcf)
 /* erfc: for every finite binary64 x, mathri_erfc_pN(x) is finite and within 2^N ulp of erfc(x),
    and mathri_erfc_cr(x) is erfc(x) correctly rounded to nearest-even; +inf gives +0, -inf gives 2,
    +-0 give 1, NaN gives NaN.
+   mathri_erfc_cr runs mathri_erfc_cr (Lean: Mathri.Erfc.F64.CR.Gen.cr (axiom: Mathri.TMD.erfc_tmd, Mathri.TMD.erf_tmd)),
    mathri_erfc_p0..p51 run mathri_erfc_p0 (Lean: Mathri.Erfc.F64.P0.Gen.p0).
-   No mathri_erfc_cr: TEMPORARY (g3-erf64: erfc_cr not yet written)
    The versions _x2/_x4/_x8 run the same programs lane by lane. */
-MATHRI_GRID64P(MATHRI_DECL64, erfc)
+MATHRI_GRID64(MATHRI_DECL64, erfc)
 
 /* tgammaf: for every finite binary32 x other than 0 and the negative integers, mathri_tgammaf_pN(x)
    is within 2^N ulp of Gamma(x) up to the largest finite binary32 and +-inf or +-that value past
@@ -5855,6 +5855,16 @@ mathri_f64x4 mathri_impl_erfc_p0_x4(mathri_f64x4 x);
 #endif
 #ifdef MATHRI_VEC512
 mathri_f64x8 mathri_impl_erfc_p0_x8(mathri_f64x8 x);
+#endif
+double mathri_impl_erfc_cr(double x);
+#ifdef MATHRI_VEC128
+mathri_f64x2 mathri_impl_erfc_cr_x2(mathri_f64x2 x);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f64x4 mathri_impl_erfc_cr_x4(mathri_f64x4 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f64x8 mathri_impl_erfc_cr_x8(mathri_f64x8 x);
 #endif
 float mathri_impl_tgammaf_cr(float x);
 #ifdef MATHRI_VEC128

@@ -70,9 +70,11 @@ def erfc64 : Family IR.Fn1D where
   doc := "for every finite binary64 x, mathri_erfc_pN(x) is finite and within 2^N ulp of erfc(x),
    and mathri_erfc_cr(x) is erfc(x) correctly rounded to nearest-even; +inf gives +0, -inf gives 2,
    +-0 give 1, NaN gives NaN."
-  noCR := some "TEMPORARY (g3-erf64: erfc_cr not yet written)"
 
 def ofErfc (c : CertifiedErfc) : Impl erfc64 := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
+
+def ofErfcCR (c : CertifiedErfcCR) : Impl erfc64 :=
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.erfc_tmd, Mathri.TMD.erf_tmd", c.sound, some ⟨c.noFail⟩⟩
 
 /-- The promise of `mathri_erfc_<acc>`, of the function a program computes. -/
 def erfcOn64 (g : FloatLib.Floats.Binary64 → FloatLib.Floats.Binary64) : Acc → Prop

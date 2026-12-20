@@ -306,6 +306,7 @@ public import Mathri.Erf.F64.CR.Gen
 public import Mathri.Erfc.Promise
 public import Mathri.Erfc.F32.CR.Gen
 public import Mathri.Erfc.F64.P0.Gen
+public import Mathri.Erfc.F64.CR.Gen
 public import Mathri.Tgamma.Promise
 public import Mathri.Tgamma.F32.CR.Gen
 public import Mathri.Tgamma.F32.P0.Gen
@@ -962,12 +963,13 @@ def erfcf : Fam where
   ladder := [prog Erfc.ofErfcfCR Erfc.F32.CR.Gen.cr]
   ladderNoFma := [prog Erfc.ofErfcfCR Erfc.F32.CR.Gen.cr]
 
-/-- No `cr` yet (`Erfc.erfc64.noCR`). The program has no FMA: it serves both kinds of target;
-outside round-to-nearest it runs `Erfc.F64.P0.Gen.alt` below `|x| = 26` (`altModes64`). -/
+/-- Neither program has an FMA: each serves both kinds of target. Outside round-to-nearest `p0`
+runs `Erfc.F64.P0.Gen.alt` below `|x| = 26` (`altModes64`), and `cr` rounds in every mode itself
+(`crModes64`). -/
 def erfc : Fam where
   F := Erfc.erfc64
-  ladder := [prog Erfc.ofErfc Erfc.F64.P0.Gen.p0]
-  ladderNoFma := [prog Erfc.ofErfc Erfc.F64.P0.Gen.p0]
+  ladder := [prog Erfc.ofErfc Erfc.F64.P0.Gen.p0, prog Erfc.ofErfcCR Erfc.F64.CR.Gen.cr]
+  ladderNoFma := [prog Erfc.ofErfc Erfc.F64.P0.Gen.p0, prog Erfc.ofErfcCR Erfc.F64.CR.Gen.cr]
 
 /-- Neither program has an FMA: each serves both kinds of target. `cr` runs every name: the `p0`
 program (`Mathri.Tgamma.F32.P0.Gen`) saves only the exceptions' hash lookup, and is a work version. -/
@@ -3030,7 +3032,11 @@ def crModes64 : List CRMode64 :=
      fun {m} _ x hx _ h0 => by
        rw [Erased.out_mk] at h0 ⊢
        exact Erf.F64.CR.Gen.isRound m hx h0,
-     "Mathri.Erf.F64.CR.Gen.isRound"⟩]
+     "Mathri.Erf.F64.CR.Gen.isRound"⟩,
+   ⟨Erfc.erfc64, .mk FloatLib.Numerics.erfc, fun _ => True, Erfc.ofErfcCR Erfc.F64.CR.Gen.cr, rfl,
+     fun {m} _ x hx _ _ => by
+       rw [Erased.out_mk]; exact Erfc.F64.CR.Gen.isRound m hx,
+     "Mathri.Erfc.F64.CR.Gen.isRound"⟩]
 
 /-- The same for the FMA-free variants of the programs of `crModes64`: needed when the FMA-free
 ladder runs another program under the same name. -/
