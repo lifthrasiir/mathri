@@ -15,9 +15,12 @@
  * neither are signaling NaNs.
  *
  * POLE: 0 none, 1 at +-0 (log), 2 at +-1 (atanh), 3 at the odd multiples of 1/2 (tanpi), 4 at
- * (+-0, y) for finite y < 0 (pow, powr; two arguments), 5 at -1 (log1p). A tiny nonzero result of pow and powr
+ * (+-0, y) for finite y < 0 (pow, powr; two arguments), 5 at -1 (log1p), 6 at (-1, n) for n < 0
+ * (compoundn). A tiny nonzero result of pow and powr
  * (-DPOW) is exact where x^y computed in binary64 (binary32) or binary80 (binary64) is; one of rootn
- * (-DROOTN) where n = 1, or n = -1 and x·y = 1.
+ * (-DROOTN) where n = 1, or n = -1 and x·y = 1; one of compoundn (-DCOMPOUND) where (1 + x)^n
+ * computed in binary80 is. A zero result of compoundn from a finite x other than 0 and -1 is an
+ * underflow.
  *
  * With -DINTARG (and -DARGS2) the second argument is a long long (pown): the sampled values are
  * rounded to integers below 2^62 in magnitude, infinities and NaN dropped.
@@ -28,7 +31,7 @@
  * spurious where it is the largest finite value.
  *
  * Usage: flags_sample N   Build: -DFN=name [-DF64] [-DARGS2 [-DINTARG]] [-DPOLE=k] [-DZERO_UF]
- * [-DHYPOT] [-DEXP2] [-DPOW] [-DROOTN] [-DMATHRI_TEST_DIR]
+ * [-DHYPOT] [-DEXP2] [-DPOW] [-DROOTN] [-DCOMPOUND] [-DMATHRI_TEST_DIR]
  * (tools/check_c64.py, tools/checklib.py).
  */
 #include <fenv.h>
@@ -118,6 +121,7 @@ static int pole(const T *args) {
   case 2: return a == 1;
   case 3: return a < 0x1p60 && a - floor(a) == 0.5;
   case 5: return NARG == 1 && args[0] == -1;
+  case 6: return NARG == 2 && args[0] == -1 && args[NARG - 1] < 0;
   default: return 0;
   }
 }
@@ -140,6 +144,9 @@ static int tiny_inexact(const T *a, T y) {
 #elif defined ROOTN && NARG == 2
   /* rootn: a result below the least normal needs |n| = 1; x itself for n = 1, 1/x for n = -1 */
   return a[1] == 1 ? 0 : a[1] == -1 ? (long double)a[0] * (long double)y != 1.0L : 1;
+#elif defined COMPOUND && NARG == 2
+  long double r = powl(1.0L + (long double)a[0], (long double)a[1]);
+  return r != (long double)y;
 #else
   (void)a;
   (void)y;
@@ -208,7 +215,7 @@ static void check1(const T *a0, int m) {
     return;
   }
   int inv = isnan(y) != 0;
-  int dz = !inv && isinf(y) && fin && (NARG == 1 || POLE == 4) && pole(a);
+  int dz = !inv && isinf(y) && fin && (NARG == 1 || POLE == 4 || POLE == 6) && pole(a);
   int of = !inv && isinf(y) && fin && !dz;
   if (inv && !(fl & F_INV)) note(MISS_INV, a);
   if (dz && !(fl & F_DZ)) note(MISS_DZ, a);
@@ -219,6 +226,9 @@ static void check1(const T *a0, int m) {
   int uf = !inv && y != 0 && fabs((double)y) < MINN && tiny_inexact(a, y);
 #ifdef ZERO_UF
   uf |= y == 0 && fin && a[0] != 0;
+#endif
+#ifdef COMPOUND
+  uf |= y == 0 && fin && a[0] != 0 && a[0] != -1; /* compoundn(-1, n > 0) is an exact +0 */
 #endif
   if (uf && !(fl & F_UF)) note(MISS_UF, a);
 }
