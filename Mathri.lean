@@ -548,6 +548,9 @@ public import Mathri.Atan2.F64.Spec
 public import Mathri.Atan2.F64.Word
 public import Mathri.Atan2.Promise
 public import Mathri.Atan2.Spec
+public import Mathri.Atanpi.F32.CR.AcosTMD
+public import Mathri.Atanpi.F32.CR.AsinTMD
+public import Mathri.Atanpi.F32.CR.TMD
 public import Mathri.Cbrt.F32.CR.Gen
 public import Mathri.Cbrt.F32.CR.Hard
 public import Mathri.Cbrt.F32.CR.HardRound
