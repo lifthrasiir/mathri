@@ -59,3 +59,41 @@ The scan's output is the list between the markers, byte for byte (the audit comm
 ## The `p0` program
 
 A work version, which no public name runs: the same binary64 with the last rounding `Mathri.F32.rndBIR` (a binary32 at least as close to `y` as `RN(y)`, with no rounding-mode guard), so within an ulp of `l` wherever `|y - l| ≤ ulp(l)/2` (`Mathri.F32.faithful_of_le`). That holds for every input the axiom does not list (`y` and `l` then share a cell of the 25-bit grid, half an ulp wide) and for a listed input with `|l| ≥ 81/(2^27 - 32)` by its cell, where `lgB ≤ (32·|l| + 81)·2^-52 ≤ 2^-25·|l|`. The other listed inputs, near the zeros of `log |Γ|`, are its exceptions (44 of them, `Mathri/Lgamma/F32/P0/Exc.lean`). `Mathri.Lgamma.F32.P0.Gen.any` proves it within an ulp in every mode (`lgP0Fn_spec`, `Mathri/Lgamma/F32/P0/Spec.lean`); unlike `mathri_tgammaf_p0` it depends on the axiom `Mathri.TMD.lgammaf_cell`, as `mathri_exp2m1f_p0` does on its own.
+
+# `mathri_lgamma_*`: binary64 `lgamma`
+
+## Timings
+
+On an Apple M4, `|x| ≤ π/2`, measured as for `lgammaf` above (cycles; with FMA and, in parentheses, FMA-free). `lgamma` is the system libm's. Outside round-to-nearest the program runs behind the rounding-mode guard.
+
+| Function | RN | RD | RU | RZ |
+|---|---|---|---|---|
+| `lgamma` | 132 / 68.9<br>(132 / 69.4) | 132 / 67.0<br>(132 / 66.8) | 132 / 66.8<br>(132 / 66.7) | 132 / 66.8<br>(132 / 66.7) |
+| `mathri_lgamma_p0` | 170 / 75.5<br>(205 / 126) | 260 / 260<br>(292 / 292) | 260 / 261<br>(291 / 292) | 259 / 260<br>(291 / 292) |
+| `mathri_lgamma_p0_x2` | 223 / 74.6<br>(275 / 108) | 321 / 161<br>(368 / 186) | 321 / 161<br>(368 / 186) | 321 / 161<br>(368 / 186) |
+| `mathri_lgamma_p0_x4` | 316 / 64.6<br>(471 / 106) | 413 / 101<br>(567 / 139) | 413 / 101<br>(566 / 139) | 415 / 101<br>(566 / 139) |
+| `mathri_lgamma_p0_x8` | 493 / 59.5<br>(855 / 103) | 595 / 72.8<br>(957 / 118) | 595 / 72.8<br>(957 / 118) | 594 / 72.8<br>(957 / 118) |
+
+`mathri_lgamma_cr` is not written yet (`Mathri.Lgamma.lgamma64.noCR`): every public name runs `p0`.
+
+## The `p0` program
+
+`mathri_lgamma_p0` (`Mathri.Lgamma.F64.P0.Gen`, the shell `lgIR` in `Mathri/Lgamma/F64/Fn.lean`) is faithful in round-to-nearest with no axiom, with FMA and without (the products of `Mathri.Pow.pdTP` and `pdMA` in their FMA-free forms); outside round-to-nearest it runs behind the rounding-mode guard. It shares the cells, the products and Stirling's series of the binary64 `tgamma` and the logarithm kernel of `log2_cr` (`Mathri.Log2.l64KerN`, times `log 2` in double-double: `Mathri.Lgamma.lnK`). Its paths, by `x`:
+
+    |x| < 2^-56:            -log |x|
+    -17.5 < x < 8.5:        n = round(x), t = x - n; a zero cell near a zero of log |Γ|, else
+                            log Γ(1 + t) from a cell ± log |Π|, Π the product to Γ(x)
+    8.5 ≤ x ≤ 184:          log 2 · log2 Γ(x), Stirling's series of tgamma
+    184 < x < 2^1015:       Stirling's series in natural logarithm          (+∞ from 2^1015)
+    -184 < x ≤ -17.5:       log 2 · log2 |Γ(x)|, the reflection of tgamma
+    x ≤ -184:               the reflection in natural logarithm
+
+- **Below `2^-56`** (`Mathri/Lgamma/F64/Tiny.lean`): `|log |Γ(x)| + log |x|| ≤ 4|x|` (`tiny_real`), far below an ulp of `log |x| ≥ 38`: `-log |x|` from `lnK` is within an ulp (`lgTiny_spec`).
+- **The middle path** (`-17.5 < x < 8.5`, `Mathri/Lgamma/F64/MidFn.lean`, `Mid*.lean`): `n = RN(x + 1.5·2^52) - 1.5·2^52`, `t = x - n` (exact). The index `2·(n + 17) + [x < n]` picks a zero cell (`Mathri/Lgamma/F64/ZTab.lean`); when `|x - c| ≤ ρ` for its center `c`, a polynomial in `x - c` (`c` a double-double, the first difference exact) gives `log |Γ(x)|` with an error relative to it (`zEv`, `ZCell.lean`, `ZEval.lean`): 28 cells cover the negative zeros from `-2.457` to `-15.99999`, 4 the zeros `1` and `2`. Outside them `|log |Γ(x)|| ≥ 1/64` (`Mathri/Lgamma/F64/Lower.lean`, by certificates of `log |Γ|` at the cells' ends, `Cert/Low.lean`), so an ulp of the result is at least `2^-58`, and an absolute error of `2^-59` suffices. There `log |Γ(x)| = log Γ(1 + t) + σ·log |Π|`: `log Γ(1 + t)` from one of 33 cells of width `1/32` (`Mathri/Lgamma/F64/L1.lean`, within `2^-60`; `(0, 0)` at `t = 0`), and `Π = (x - 1)…(x - n + 1)` for `n ≥ 1` (`σ = 1`, 7 slots) or `t·x·(x + 1)…(x - n - 1)` for `n ≤ 0` (`σ = -1`, 17 slots), as double-double products (`Mathri.Tgamma.ddChain`), then `log |Π| = lnK(|ph|) + pl/ph`. The two Fast2Sums put the larger term first by a comparison of magnitudes (`f2sS`), since the order of the terms is not known. `lgMid_spec`: within an ulp, on every input of the range with `|x| ≥ 2^-56` and no pole, `1` and `2` excepted (the shell returns `+0` there).
+- **Stirling's series and the reflection to `±184`** (`Mathri/Lgamma/F64/Wrap.lean`): the double-double `log2 Γ(x)` of `tgamma`'s Stirling path (`tgStir_spec`, within `34·2^-60`) or `log2 |Γ(x)|` of its reflection (`tgX_spec`) times `log 2` in double-double, then rounded (`lgPos_spec`, `lgNeg_spec`).
+- **From `184` up** (`Mathri/Lgamma/F64/BigFn.lean`, `Big.lean`, `BigSpec.lean`): `Φ = (y - 1/2)·log y - y + log(2π)/2 + 1/(12y) - 1/(360y³)` with `log y` from `lnK`, the products scaled by `2^-520` above `2^500` and back by `2^520` at the end; within `5·2^-50` of `log Γ(y)` from `184` on (`bg_stir`), and the result faithful (`lgBig_pos`). From `2^1015` on `log Γ(x)` is about `702x > 2^1024` (`lg_ovf`): `+∞` with the overflow flag.
+- **From `-184` down** (`Mathri/Lgamma/F64/BigNeg.lean`): `log |Γ(x)| = -(Φ'(y) + E)`, `y = -x`, with `Φ'` the same series with `(y + 1/2)·log y` and `E = log |t| - log Γ(1 + t) - log Γ(1 - t) = log |sin πt| - log π` from the cells at `t` and `-t` (`t = x - round(x)`, or `1/2` from `2^51` on, where every non-integer binary64 is a half-integer); `lgBigN_spec`.
+
+`±0` and the negative integers give `+∞` (divide-by-zero), `1` and `2` give `+0`, `±∞` give `+∞`, NaN gives NaN (ISO C Annex F, F.10.5.3; the integer test is `Mathri.Pow.yNotIntD` on the magnitude word). `Mathri.Lgamma.lgW_spec` (`Mathri/Lgamma/F64/P0/Spec.lean`) proves `LgammaSpec64 _ 0`: within an ulp of `log |Γ(x)|` on every input without a pole, or `+∞` where a value within an ulp of it lies past the largest finite binary64 (`Mathri.Pow.Close64`), and the ends. `#print axioms` gives Lean's three.
+
+The C (`impl/lgamma_p0.c`) has the static functions `lgamma_mid`, `lgamma_pos`, `lgamma_neg` and `lgamma_tiny` (`_nofma` without FMA). The largest stack frame is 3184 bytes (`mathri_impl_lgamma_p0_x8` without FMA), on an Apple M4. The tests (`tests/random_cm64.c`, `-DMATHRI_TEST_LGAMMA`, against CORE-MATH's `cr_lgamma` and MPFR's `mpfr_lgamma`) add inputs around the paths' bounds and within 50 ulp of each zero above; the largest error found is 0.557 ulp.
