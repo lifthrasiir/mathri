@@ -1115,6 +1115,7 @@ public import Mathri.Erfc.F32.Kernel
 public import Mathri.Erfc.F32.Poly
 public import Mathri.Erfc.F32.Range
 public import Mathri.Erfc.F64.Big
+public import Mathri.Erfc.F64.CR.TMD
 public import Mathri.Erfc.F64.Cell
 public import Mathri.Erfc.F64.Cert
 public import Mathri.Erfc.F64.Cert.Cells0
