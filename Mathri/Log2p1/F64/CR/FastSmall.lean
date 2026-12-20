@@ -42,7 +42,7 @@ theorem k3Const : Fin64 (d64 wK3) ∧ val (d64 wK3) = 8663094464742397 / 2 ^ 54 
     linarith only [this, i1]
 
 /-- The series of `log(1 + x)` to degree 3. -/
-private theorem ser3 {w : ℝ} (hw : |w| ≤ 1 / 2 ^ 25) :
+theorem ser3 {w : ℝ} (hw : |w| ≤ 1 / 2 ^ 25) :
     |Real.log (1 + w) - (w - w ^ 2 / 2 + w ^ 3 / 3)| ≤ |w| * (1 / 2 ^ 74) := by
   have hw1 : |w| < 1 := by linarith only [hw]
   have h := Mathri.Real.log_one_add_taylor hw1 3

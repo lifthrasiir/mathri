@@ -34,7 +34,7 @@ set_option exponentiation.threshold 2000
 def w1024q : Nat := 0x4090000000000004
 
 set_option maxRecDepth 100000 in
-private theorem w1024q_spec : Fin64 (d64 w1024q) ∧ val (d64 w1024q) = 1024 + 1 / 2 ^ 40 := by
+theorem w1024q_spec : Fin64 (d64 w1024q) ∧ val (d64 w1024q) = 1024 + 1 / 2 ^ 40 := by
   have := of_decodes (w := w1024q) (q := 1024 + 1 / 2 ^ 40) (by decide +kernel)
   exact ⟨this.1, by rw [this.2]; norm_num⟩
 
@@ -59,7 +59,7 @@ def pnMag (nf : Bool) (L : L64Words) (E : E64Words) (ax : BitVec 64) (nh nl : Bi
 /-! ## The errors, on reals -/
 
 /-- The head on reals, for `|th| ≤ 1075`: `|th0| ≤ 1076`, and `c`, `th0 - th`, `th - (th0 + c)` small. -/
-private theorem pn_real_a {P Q th0 c th η : ℝ} (hη : η ≤ 1 / 2 ^ 200)
+theorem pn_real_a {P Q th0 c th η : ℝ} (hη : η ≤ 1 / 2 ^ 200)
     (hQ : |Q| ≤ 1 / 2 ^ 43 * |P|)
     (e0 : |th0 - P| ≤ 1 / 9007199254740992 * |P| + η)
     (ec : |c - Q| ≤ 1 / 9007199254740992 * |Q| + η)
@@ -94,7 +94,7 @@ private theorem pn_real_a {P Q th0 c th η : ℝ} (hη : η ≤ 1 / 2 ^ 200)
   refine ⟨hP, hth0, hQb, by linarith only [f6, hc, eth, h1, hη], by linarith only [eth, h1, hη]⟩
 
 /-- The tail on reals: `|tl| ≤ 4208·2^-53` and `th + tl` within `2^-82` of `th0 + tl0 + c`. -/
-private theorem pn_real_b {th0 c th d e2 tl0 tl η : ℝ} (hη : η ≤ 1 / 2 ^ 200)
+theorem pn_real_b {th0 c th d e2 tl0 tl η : ℝ} (hη : η ≤ 1 / 2 ^ 200)
     (hd0 : |th0 - th| ≤ 1 / 2 ^ 30) (heth : |th - (th0 + c)| ≤ 1076 / 2 ^ 53)
     (ed : |d - (th0 - th)| ≤ 1 / 9007199254740992 * |th0 - th| + η)
     (ee : |e2 - (d + c)| ≤ 1 / 9007199254740992 * |d + c| + η)
@@ -154,7 +154,7 @@ private theorem pn_real_c {c nl nh hn ln Lg η : ℝ} (hη0 : 0 ≤ η) (hη : �
   linarith only [this, ec, hQ, hm, hη]
 
 /-- The head on reals, coarsely: `th` within `2^-40·|th|` of `X0 + X1`, for any `th`. -/
-private theorem pn_real_crude {P Q th0 c th X0 X1 η : ℝ} (hη0 : 0 ≤ η) (hη : η ≤ 1 / 2 ^ 200)
+theorem pn_real_crude {P Q th0 c th X0 X1 η : ℝ} (hη0 : 0 ≤ η) (hη : η ≤ 1 / 2 ^ 200)
     (hQ : |Q| ≤ 1 / 2 ^ 43 * |P|)
     (e0 : |th0 - P| ≤ 1 / 9007199254740992 * |P| + η)
     (ec : |c - Q| ≤ 1 / 9007199254740992 * |Q| + η)

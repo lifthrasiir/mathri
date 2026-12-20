@@ -26,14 +26,14 @@ open Mathri.F64 Mathri.Log2 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterc
 
 set_option exponentiation.threshold 2000
 
-private theorem lg_ge25 {x : ℝ} (hx : -1 < x) (h : 1 / 2 ^ 25 ≤ |x|) :
+theorem lg_ge25 {x : ℝ} (hx : -1 < x) (h : 1 / 2 ^ 25 ≤ |x|) :
     1 / 2 ^ 26 ≤ |Real.log (1 + x)| := by
   refine le_trans ?_ (abs_log_one_add_ge hx)
   rw [le_div_iff₀ (by positivity)]
   linarith only [h]
 
 /-- `c = RN(T/X)` (`0` from `2^1022`), within `2^-105 + 2^-200` of `T/X`. -/
-private theorem c_spec {x : Binary64} (hx : Fin64 x) (h1 : -1 + 1 / 2 ^ 53 ≤ val x)
+theorem c_spec {x : Binary64} (hx : Fin64 x) (h1 : -1 + 1 / 2 ^ 53 ≤ val x)
     (fX : Fin64 (Mathri.Log1p.log1pT x).1) (fT : Fin64 (Mathri.Log1p.log1pT x).2)
     (hXp : 0 < val (Mathri.Log1p.log1pT x).1)
     (hT : |val (Mathri.Log1p.log1pT x).2| ≤ val (Mathri.Log1p.log1pT x).1 / 2 ^ 52) :
