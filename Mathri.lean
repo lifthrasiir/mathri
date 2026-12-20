@@ -1170,6 +1170,8 @@ public import Mathri.F32.RndB
 public import Mathri.F32.Sign
 public import Mathri.F64.Abs
 public import Mathri.F64.Bits
+public import Mathri.F64.Cell
+public import Mathri.F64.CellSigned
 public import Mathri.F64.Cvt
 public import Mathri.F64.Dekker
 public import Mathri.F64.Directed
