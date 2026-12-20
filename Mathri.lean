@@ -608,6 +608,7 @@ public import Mathri.Atanpi.F32.IN.Atan2Gen
 public import Mathri.Atanpi.F32.P0.Atan2Gen
 public import Mathri.Atanpi.F64.AccSin
 public import Mathri.Atanpi.F64.AccSpec
+public import Mathri.Atanpi.F64.AccSpecSin
 public import Mathri.Atanpi.F64.AsinFn
 public import Mathri.Atanpi.F64.Atan2Fn
 public import Mathri.Atanpi.F64.Atan2Shell
@@ -616,11 +617,21 @@ public import Mathri.Atanpi.F64.Atan2Tiny
 public import Mathri.Atanpi.F64.Atan2TinyErr
 public import Mathri.Atanpi.F64.Atan2TinySpec
 public import Mathri.Atanpi.F64.Atan2TinyWord
+public import Mathri.Atanpi.F64.CR.AcosGen
+public import Mathri.Atanpi.F64.CR.AcosSpec
+public import Mathri.Atanpi.F64.CR.AsinFn
+public import Mathri.Atanpi.F64.CR.AsinGen
+public import Mathri.Atanpi.F64.CR.AsinSpec
 public import Mathri.Atanpi.F64.CR.Fn
 public import Mathri.Atanpi.F64.CR.Gen
 public import Mathri.Atanpi.F64.CR.Spec
 public import Mathri.Atanpi.F64.CR.TMD
 public import Mathri.Atanpi.F64.Fn
+public import Mathri.Atanpi.F64.IN.AcosGen
+public import Mathri.Atanpi.F64.IN.AcosSpec
+public import Mathri.Atanpi.F64.IN.AsinFn
+public import Mathri.Atanpi.F64.IN.AsinGen
+public import Mathri.Atanpi.F64.IN.AsinSpec
 public import Mathri.Atanpi.F64.IN.Ends
 public import Mathri.Atanpi.F64.IN.Fn
 public import Mathri.Atanpi.F64.IN.Gen
@@ -628,6 +639,7 @@ public import Mathri.Atanpi.F64.IN.Spec
 public import Mathri.Atanpi.F64.IN.TMD
 public import Mathri.Atanpi.F64.Ker
 public import Mathri.Atanpi.F64.LinAcc
+public import Mathri.Atanpi.F64.LinAsin
 public import Mathri.Atanpi.F64.LinTiny
 public import Mathri.Atanpi.F64.Mul
 public import Mathri.Atanpi.F64.MulReal

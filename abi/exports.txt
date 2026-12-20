@@ -10758,6 +10758,10 @@ mathri_atanpi_p51 any
 mathri_atanpi_p51_x2 any
 mathri_atanpi_p51_x4 any
 mathri_atanpi_p51_x8 any
+mathri_asinpi_cr any
+mathri_asinpi_cr_x2 any
+mathri_asinpi_cr_x4 any
+mathri_asinpi_cr_x8 any
 mathri_asinpi_p0 any
 mathri_asinpi_p0_x2 any
 mathri_asinpi_p0_x4 any
@@ -10966,6 +10970,10 @@ mathri_asinpi_p51 any
 mathri_asinpi_p51_x2 any
 mathri_asinpi_p51_x4 any
 mathri_asinpi_p51_x8 any
+mathri_acospi_cr any
+mathri_acospi_cr_x2 any
+mathri_acospi_cr_x4 any
+mathri_acospi_cr_x8 any
 mathri_acospi_p0 any
 mathri_acospi_p0_x2 any
 mathri_acospi_p0_x4 any
@@ -13506,6 +13514,14 @@ mathri_atanpi_in any
 mathri_atanpi_in_x2 any
 mathri_atanpi_in_x4 any
 mathri_atanpi_in_x8 any
+mathri_asinpi_in any
+mathri_asinpi_in_x2 any
+mathri_asinpi_in_x4 any
+mathri_asinpi_in_x8 any
+mathri_acospi_in any
+mathri_acospi_in_x2 any
+mathri_acospi_in_x4 any
+mathri_acospi_in_x8 any
 mathri_sin_in any
 mathri_sin_in_x2 any
 mathri_sin_in_x4 any

@@ -187,6 +187,10 @@ public import Mathri.Atanpi.F64.P0.Gen
 public import Mathri.Atanpi.F64.CR.Gen
 public import Mathri.Atanpi.F64.IN.Gen
 public import Mathri.Atanpi.F64.P0.AsinGen
+public import Mathri.Atanpi.F64.CR.AsinGen
+public import Mathri.Atanpi.F64.CR.AcosGen
+public import Mathri.Atanpi.F64.IN.AsinGen
+public import Mathri.Atanpi.F64.IN.AcosGen
 public import Mathri.Atanpi.F64.P0.AcosGen
 public import Mathri.Atanpi.F64.P0.Atan2Gen
 public import Mathri.Asinh.F32.Inst
@@ -814,17 +818,19 @@ def atanpi : Fam where
   ladderNoFma := [prog Atanpi.ofAtanpi Atanpi.F64.P0.Gen.p0NoFma,
     progV Atanpi.ofAtanpiCR Atanpi.F64.CR.Gen.crNoFma Atanpi.F64.CR.Gen.crNoFma_spmd]
 
-/-- No `cr` yet (`Atanpi.asinpi.noCR`). -/
 def asinpi : Fam where
   F := Atanpi.asinpi
-  ladder := [prog Atanpi.ofAsinpi Atanpi.F64.P0.AsinGen.p0]
-  ladderNoFma := [prog Atanpi.ofAsinpi Atanpi.F64.P0.AsinGen.p0NoFma]
+  ladder := [prog Atanpi.ofAsinpi Atanpi.F64.P0.AsinGen.p0,
+    prog Atanpi.ofAsinpiCR Atanpi.F64.CR.AsinGen.cr]
+  ladderNoFma := [prog Atanpi.ofAsinpi Atanpi.F64.P0.AsinGen.p0NoFma,
+    prog Atanpi.ofAsinpiCR Atanpi.F64.CR.AsinGen.crNoFma]
 
-/-- No `cr` yet (`Atanpi.acospi.noCR`). -/
 def acospi : Fam where
   F := Atanpi.acospi
-  ladder := [prog Atanpi.ofAcospi Atanpi.F64.P0.AcosGen.p0]
-  ladderNoFma := [prog Atanpi.ofAcospi Atanpi.F64.P0.AcosGen.p0NoFma]
+  ladder := [prog Atanpi.ofAcospi Atanpi.F64.P0.AcosGen.p0,
+    prog Atanpi.ofAcospiCR Atanpi.F64.CR.AcosGen.cr]
+  ladderNoFma := [prog Atanpi.ofAcospi Atanpi.F64.P0.AcosGen.p0NoFma,
+    prog Atanpi.ofAcospiCR Atanpi.F64.CR.AcosGen.crNoFma]
 
 /-- No `cr` yet (`Atanpi.atan2pi.noCR`). -/
 def atan2pi : Fam where
@@ -1495,6 +1501,8 @@ def inFams : List InFam :=
    ⟨Atan.atanIn, Atan.ofAtanIn Atan.F64.IN.Inst.atan_in Atan.F64.IN.Inst.atan_inNoFma⟩,
    ⟨Atan.asinIn, Atan.ofAsinIn Atan.F64.IN.Inst.asin_in Atan.F64.IN.Inst.asin_inNoFma⟩,
    ⟨Atanpi.atanpiIn, Atanpi.ofAtanpiIn Atanpi.F64.IN.Gen.atanpi_in Atanpi.F64.IN.Gen.atanpi_inNoFma⟩,
+   ⟨Atanpi.asinpiIn, Atanpi.ofAsinpiIn Atanpi.F64.IN.AsinGen.asinpi_in Atanpi.F64.IN.AsinGen.asinpi_inNoFma⟩,
+   ⟨Atanpi.acospiIn, Atanpi.ofAcospiIn Atanpi.F64.IN.AcosGen.acospi_in Atanpi.F64.IN.AcosGen.acospi_inNoFma⟩,
    ⟨Sin.sinIn, Sin.ofSinIn Sin.F64.IN.Gen.certified Sin.F64.IN.Gen.inNoFma⟩,
    ⟨Cos.cosIn, Cos.ofCosIn Cos.F64.IN.Gen.certified Cos.F64.IN.Gen.inNoFma⟩,
    ⟨Tan.tanIn, Tan.ofTanIn Tan.F64.IN.Gen.certified Tan.F64.IN.Gen.inNoFma⟩,
@@ -1596,6 +1604,12 @@ def dirs64 : List Dir64 :=
    ⟨"atanpi", .mk Atanpi.atanpiR, fun _ => True, Atanpi.atanpiIn,
      Atanpi.ofAtanpiIn Atanpi.F64.IN.Gen.atanpi_in Atanpi.F64.IN.Gen.atanpi_inNoFma,
      fun _ h x hx _ => by rw [Erased.out_mk]; exact h.1 x hx⟩,
+   ⟨"asinpi", .mk Atanpi.asinpiR, (|·| ≤ 1), Atanpi.asinpiIn,
+     Atanpi.ofAsinpiIn Atanpi.F64.IN.AsinGen.asinpi_in Atanpi.F64.IN.AsinGen.asinpi_inNoFma,
+     fun _ h x hx hd => by rw [Erased.out_mk]; exact h.1 x hx hd⟩,
+   ⟨"acospi", .mk Atanpi.acospiR, (|·| ≤ 1), Atanpi.acospiIn,
+     Atanpi.ofAcospiIn Atanpi.F64.IN.AcosGen.acospi_in Atanpi.F64.IN.AcosGen.acospi_inNoFma,
+     fun _ h x hx hd => by rw [Erased.out_mk]; exact h.1 x hx hd⟩,
    ⟨"sinh", .mk Real.sinh, (|Real.sinh ·| < 2 ^ 1024), Sinh.sinhIn,
      Sinh.ofSinhIn Sinh.F64.IN.Inst.sinh_in Sinh.F64.IN.Inst.sinh_inNoFma,
      fun _ h x hx _ => by rw [Erased.out_mk]; exact h.1 x hx⟩,

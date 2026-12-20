@@ -196,9 +196,25 @@ def asinpi : Family IR.Fn1D where
   doc := "for every finite binary64 x in [-1, 1], mathri_asinpi_pN(x) is finite and within 2^N ulp
    of asin(x)/pi, and mathri_asinpi_cr(x) is asin(x)/pi correctly rounded to nearest-even; +-1
    give +-1/2, +-0 give +-0, every other input gives NaN."
-  noCR := some "TEMPORARY (g3-atanpi2: asinpi_cr not yet written)"
 
 def ofAsinpi (c : CertifiedAsinpi) : Impl asinpi := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
+
+def ofAsinpiCR (c : CertifiedAsinpiCR) : Impl asinpi :=
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.asinpi_tmd", c.sound, none⟩
+
+/-- The binary64 interval version of `asinpi`. -/
+def asinpiIn : InFamily IR.Fn1DI where
+  name := "asinpi"
+  progs := .f64
+  promise f := AsinpiSpec64In f.run
+  doc := "for every finite binary64 x in [-1, 1], mathri_asinpi_in(x) is [lo, hi] with
+   lo <= asin(x)/pi <= hi and no finite binary64 strictly between lo and hi (lo == hi only at
+   x = ±0, which gives [x, x], and x = ±1, which gives [±1/2, ±1/2]; 0 < |x| < 4·2^-1074 gives
+   [+0, 2^-1074] or [-2^-1074, -0]); every other input gives [NaN, NaN]."
+
+/-- The interval `asinpi` with FMA, and its FMA-free variant. -/
+def ofAsinpiIn (c n : CertifiedAsinpiIn) : InImpl asinpiIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.asinpi_in_tmd", c.sound, some ⟨n.fn, n.theorem_, n.sound⟩⟩
 
 /-- The promise of `mathri_acospi_<acc>`. -/
 def acospiPromise (f : IR.Fn1D) : Acc → Prop
@@ -220,9 +236,25 @@ def acospi : Family IR.Fn1D where
   doc := "for every finite binary64 x in [-1, 1], mathri_acospi_pN(x) is finite and within 2^N ulp
    of acos(x)/pi, and mathri_acospi_cr(x) is acos(x)/pi correctly rounded to nearest-even; every
    input off [-1, 1] gives NaN."
-  noCR := some "TEMPORARY (g3-atanpi2: acospi_cr not yet written)"
 
 def ofAcospi (c : CertifiedAcospi) : Impl acospi := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
+
+def ofAcospiCR (c : CertifiedAcospiCR) : Impl acospi :=
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.acospi_tmd", c.sound, none⟩
+
+/-- The binary64 interval version of `acospi`. -/
+def acospiIn : InFamily IR.Fn1DI where
+  name := "acospi"
+  progs := .f64
+  promise f := AcospiSpec64In f.run
+  doc := "for every finite binary64 x in [-1, 1], mathri_acospi_in(x) is [lo, hi] with
+   lo <= acos(x)/pi <= hi and no finite binary64 strictly between lo and hi (lo == hi only at
+   x = ±0, which gives [1/2, 1/2], x = 1, which gives [+0, +0], and x = -1, which gives [1, 1]);
+   every other input gives [NaN, NaN]."
+
+/-- The interval `acospi` with FMA, and its FMA-free variant. -/
+def ofAcospiIn (c n : CertifiedAcospiIn) : InImpl acospiIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.acospi_in_tmd", c.sound, some ⟨n.fn, n.theorem_, n.sound⟩⟩
 
 /-- The promise of `mathri_atan2pi_<acc>`. -/
 def atan2piPromise (f : IR.Fn2D) : Acc → Prop

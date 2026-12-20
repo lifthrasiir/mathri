@@ -344,7 +344,7 @@ Lean: the tests check them (tests/flags32.c, tests/flags_sample.c).
   binary32 after `2^-128` gives `2^128/(1 + 2^-21)`, below the largest finite value. -/
 def dirOverflow : String → Except String String
   | "sinf" | "cosf" | "tanf" | "atan2f" | "atan2pif" | "sin" | "cos" | "tan" | "sinpi" | "cospi"
-  | "tanpi" | "log2" | "log" | "atan" | "asin" | "acos" | "atanpi" | "tanh" | "asinh" | "acosh" | "atanh"
+  | "tanpi" | "log2" | "log" | "atan" | "asin" | "acos" | "atanpi" | "asinpi" | "acospi" | "tanh" | "asinh" | "acosh" | "atanh"
   | "atan2" =>
       pure "0"
   | "exp" => pure "x > 0x1.62e42fefa39efp+9"

@@ -1151,20 +1151,22 @@ MATHRI_GRID64(MATHRI_DECL64, atanpi)
 /* asinpi: for every finite binary64 x in [-1, 1], mathri_asinpi_pN(x) is finite and within 2^N ulp
    of asin(x)/pi, and mathri_asinpi_cr(x) is asin(x)/pi correctly rounded to nearest-even; +-1
    give +-1/2, +-0 give +-0, every other input gives NaN.
+   mathri_asinpi_cr runs mathri_asinpi_cr (Lean: Mathri.Atanpi.F64.CR.AsinGen.cr (axiom: Mathri.TMD.asinpi_tmd)),
    mathri_asinpi_p0..p51 run mathri_asinpi_p0 (Lean: Mathri.Atanpi.F64.P0.AsinGen.p0).
-   Without hardware FMA: mathri_asinpi_p0..p51 run mathri_asinpi_p0 (Lean: Mathri.Atanpi.F64.P0.AsinGen.p0NoFma).
-   No mathri_asinpi_cr: TEMPORARY (g3-atanpi2: asinpi_cr not yet written)
+   Without hardware FMA: mathri_asinpi_cr runs mathri_asinpi_cr (Lean: Mathri.Atanpi.F64.CR.AsinGen.crNoFma (axiom: Mathri.TMD.asinpi_tmd)),
+   mathri_asinpi_p0..p51 run mathri_asinpi_p0 (Lean: Mathri.Atanpi.F64.P0.AsinGen.p0NoFma).
    The versions _x2/_x4/_x8 run the same programs lane by lane. */
-MATHRI_GRID64P(MATHRI_DECL64, asinpi)
+MATHRI_GRID64(MATHRI_DECL64, asinpi)
 
 /* acospi: for every finite binary64 x in [-1, 1], mathri_acospi_pN(x) is finite and within 2^N ulp
    of acos(x)/pi, and mathri_acospi_cr(x) is acos(x)/pi correctly rounded to nearest-even; every
    input off [-1, 1] gives NaN.
+   mathri_acospi_cr runs mathri_acospi_cr (Lean: Mathri.Atanpi.F64.CR.AcosGen.cr (axiom: Mathri.TMD.acospi_tmd)),
    mathri_acospi_p0..p51 run mathri_acospi_p0 (Lean: Mathri.Atanpi.F64.P0.AcosGen.p0).
-   Without hardware FMA: mathri_acospi_p0..p51 run mathri_acospi_p0 (Lean: Mathri.Atanpi.F64.P0.AcosGen.p0NoFma).
-   No mathri_acospi_cr: TEMPORARY (g3-atanpi2: acospi_cr not yet written)
+   Without hardware FMA: mathri_acospi_cr runs mathri_acospi_cr (Lean: Mathri.Atanpi.F64.CR.AcosGen.crNoFma (axiom: Mathri.TMD.acospi_tmd)),
+   mathri_acospi_p0..p51 run mathri_acospi_p0 (Lean: Mathri.Atanpi.F64.P0.AcosGen.p0NoFma).
    The versions _x2/_x4/_x8 run the same programs lane by lane. */
-MATHRI_GRID64P(MATHRI_DECL64, acospi)
+MATHRI_GRID64(MATHRI_DECL64, acospi)
 
 /* atan2pi: for every pair of finite nonzero binary64 y, x, mathri_atan2pi_pN(y, x) is finite and
    within 2^N ulp of atan2(y, x)/pi, the argument of x + iy over pi, in (-1, 1], and
@@ -2098,6 +2100,40 @@ mathri_f64x4_in mathri_atanpi_in_x4(mathri_f64x4 x);
 #endif
 #ifdef MATHRI_VEC512
 mathri_f64x8_in mathri_atanpi_in_x8(mathri_f64x8 x);
+#endif
+
+/* asinpi_in: for every finite binary64 x in [-1, 1], mathri_asinpi_in(x) is [lo, hi] with
+   lo <= asin(x)/pi <= hi and no finite binary64 strictly between lo and hi (lo == hi only at
+   x = ±0, which gives [x, x], and x = ±1, which gives [±1/2, ±1/2]; 0 < |x| < 4·2^-1074 gives
+   [+0, 2^-1074] or [-2^-1074, -0]); every other input gives [NaN, NaN].
+   mathri_asinpi_in runs mathri_asinpi_in (Lean: Mathri.Atanpi.F64.IN.AsinGen.asinpi_in (axiom: Mathri.TMD.asinpi_in_tmd)).
+   The versions _x2/_x4/_x8 run the same program lane by lane. */
+mathri_f64_in mathri_asinpi_in(double x);
+#ifdef MATHRI_VEC128
+mathri_f64x2_in mathri_asinpi_in_x2(mathri_f64x2 x);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f64x4_in mathri_asinpi_in_x4(mathri_f64x4 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f64x8_in mathri_asinpi_in_x8(mathri_f64x8 x);
+#endif
+
+/* acospi_in: for every finite binary64 x in [-1, 1], mathri_acospi_in(x) is [lo, hi] with
+   lo <= acos(x)/pi <= hi and no finite binary64 strictly between lo and hi (lo == hi only at
+   x = ±0, which gives [1/2, 1/2], x = 1, which gives [+0, +0], and x = -1, which gives [1, 1]);
+   every other input gives [NaN, NaN].
+   mathri_acospi_in runs mathri_acospi_in (Lean: Mathri.Atanpi.F64.IN.AcosGen.acospi_in (axiom: Mathri.TMD.acospi_in_tmd)).
+   The versions _x2/_x4/_x8 run the same program lane by lane. */
+mathri_f64_in mathri_acospi_in(double x);
+#ifdef MATHRI_VEC128
+mathri_f64x2_in mathri_acospi_in_x2(mathri_f64x2 x);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f64x4_in mathri_acospi_in_x4(mathri_f64x4 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f64x8_in mathri_acospi_in_x8(mathri_f64x8 x);
 #endif
 
 /* sin_in: for every finite binary64 x, mathri_sin_in(x) is [lo, hi] with lo <= sin x <= hi and no
@@ -5583,6 +5619,16 @@ mathri_f64x4 mathri_impl_asinpi_p0_x4(mathri_f64x4 x);
 #ifdef MATHRI_VEC512
 mathri_f64x8 mathri_impl_asinpi_p0_x8(mathri_f64x8 x);
 #endif
+double mathri_impl_asinpi_cr(double x);
+#ifdef MATHRI_VEC128
+mathri_f64x2 mathri_impl_asinpi_cr_x2(mathri_f64x2 x);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f64x4 mathri_impl_asinpi_cr_x4(mathri_f64x4 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f64x8 mathri_impl_asinpi_cr_x8(mathri_f64x8 x);
+#endif
 double mathri_impl_acospi_p0(double x);
 #ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_acospi_p0_x2(mathri_f64x2 x);
@@ -5592,6 +5638,16 @@ mathri_f64x4 mathri_impl_acospi_p0_x4(mathri_f64x4 x);
 #endif
 #ifdef MATHRI_VEC512
 mathri_f64x8 mathri_impl_acospi_p0_x8(mathri_f64x8 x);
+#endif
+double mathri_impl_acospi_cr(double x);
+#ifdef MATHRI_VEC128
+mathri_f64x2 mathri_impl_acospi_cr_x2(mathri_f64x2 x);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f64x4 mathri_impl_acospi_cr_x4(mathri_f64x4 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f64x8 mathri_impl_acospi_cr_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_atan2pi_p0(double x, double y);
 #ifdef MATHRI_VEC128
@@ -6332,6 +6388,26 @@ mathri_f64x4_in mathri_impl_atanpi_in_x4(mathri_f64x4 x);
 #endif
 #ifdef MATHRI_VEC512
 mathri_f64x8_in mathri_impl_atanpi_in_x8(mathri_f64x8 x);
+#endif
+mathri_f64_in mathri_impl_asinpi_in(double x);
+#ifdef MATHRI_VEC128
+mathri_f64x2_in mathri_impl_asinpi_in_x2(mathri_f64x2 x);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f64x4_in mathri_impl_asinpi_in_x4(mathri_f64x4 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f64x8_in mathri_impl_asinpi_in_x8(mathri_f64x8 x);
+#endif
+mathri_f64_in mathri_impl_acospi_in(double x);
+#ifdef MATHRI_VEC128
+mathri_f64x2_in mathri_impl_acospi_in_x2(mathri_f64x2 x);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f64x4_in mathri_impl_acospi_in_x4(mathri_f64x4 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f64x8_in mathri_impl_acospi_in_x8(mathri_f64x8 x);
 #endif
 mathri_f64_in mathri_impl_sin_in(double x);
 #ifdef MATHRI_VEC128
