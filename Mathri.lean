@@ -1019,6 +1019,9 @@ public import Mathri.Exp10m1.F32.Core
 public import Mathri.Exp10m1.F32.CoreErr
 public import Mathri.Exp10m1.F32.Data
 public import Mathri.Exp10m1.F32.Fn
+public import Mathri.Exp10m1.F32.IN.Fn
+public import Mathri.Exp10m1.F32.IN.Gen
+public import Mathri.Exp10m1.F32.IN.Spec
 public import Mathri.Exp10m1.F32.Kernel
 public import Mathri.Exp10m1.F32.P0.DirSpec
 public import Mathri.Exp10m1.F32.P0.Gen

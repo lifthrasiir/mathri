@@ -141,6 +141,7 @@ mathri_exp2f_in full in any
 mathri_expf_in full in any
 mathri_exp10f_in full in any
 mathri_exp2m1f_in full in any
+mathri_exp10m1f_in full in any
 mathri_log2f_in full in any
 mathri_logf_in full in any
 mathri_log10f_in full in any

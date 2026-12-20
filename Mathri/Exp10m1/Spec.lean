@@ -74,6 +74,22 @@ structure CertifiedExp10m1fCR where
   theorem_ : String
   sound : Exp10m1Spec32CR fn.run
 
+/-- The binary32 interval version: on every finite `x`, `[lo, hi]` encloses `10^x - 1` with no
+finite binary32 strictly between its ends (`F32.EnclX`: `lo = hi` exactly where `10^x - 1` is a
+binary32, at `±0` and the integers `1 … 7`; `hi = +∞` from `0x1.344136p5` up); NaN gives NaN, `+∞`
+gives `[+∞, +∞]`, `-∞` gives `[-1, -1]`. -/
+def Exp10m1Spec32In (f : Binary32 → Binary32 × Binary32) : Prop :=
+  (∀ x : Binary32, Fin32 x → EnclX (f x).1 (f x).2 ((10 : ℝ) ^ val x - 1)) ∧
+  (∀ x : Binary32, ExecFloat.Binary.isNaN x = true →
+    ExecFloat.Binary.isNaN (f x).1 = true ∧ ExecFloat.Binary.isNaN (f x).2 = true) ∧
+  f inf32 = (inf32, inf32) ∧ f ninf32 = (mone32, mone32)
+
+/-- A binary32 MathriIR interval function together with its `Exp10m1Spec32In`. -/
+structure CertifiedExp10m1fIn where
+  fn : Mathri.IR.Fn1I
+  theorem_ : String
+  sound : Exp10m1Spec32In fn.run
+
 /-! ## binary64 -/
 
 /-- Past the overflow threshold, on NaN, `±∞` and `±0`: common to every binary64 promise. -/
