@@ -269,6 +269,9 @@ public import Mathri.Rootn.F32.P0.NoFma
 public import Mathri.Rootn.F64.P0.Inst
 public import Mathri.Compoundn.Promise
 public import Mathri.Compoundn.F32.P0.Inst
+public import Mathri.Erf.Promise
+public import Mathri.Erf.F32.CR.Gen
+public import Mathri.Erf.F32.P0.Gen
 public import Mathri.Pow.F64.CR.Inst
 public import Mathri.Pow.F64.CR.LnInst
 public import Mathri.Pow.F64.P0.LnInstN
@@ -808,6 +811,16 @@ def compoundnf : Fam where
   ladder := [prog Compoundn.ofCompoundnf Compoundn.F32.P0.Inst.compoundnf_p0]
   ladderNoFma := [prog Compoundn.ofCompoundnf Compoundn.F32.P0.Inst.compoundnf_p0NoFma]
 
+/-- Neither program has an FMA: each serves both kinds of target. `cr` is faster than the `p0`
+program (`Mathri.Erf.F32.P0.Gen`) in every mode, so `mathri_erff_p0` runs `cr`, and the `p0`
+program is a work version, the slow path of future `pN` tiers. -/
+def erff : Fam where
+  F := Erf.erff
+  ladder := [prog Erf.ofErffCR Erf.F32.CR.Gen.cr]
+  ladderNoFma := [prog Erf.ofErffCR Erf.F32.CR.Gen.cr]
+  work := [prog Erf.ofErff Erf.F32.P0.Gen.certified]
+  workNoFma := [prog Erf.ofErff Erf.F32.P0.Gen.certified]
+
 def atan2f : Fam where
   F := Atan2.atan2f
   ladder := [prog Atan2.ofAtan2f Atan2.F32.P5.Gen.certified,
@@ -1278,7 +1291,8 @@ def fams : List Fam :=
    log1pf, log1p,
    log2p1f, log2p1,
    log10p1f, log10p1,
-   rootnf, rootn, compoundnf]
+   rootnf, rootn, compoundnf,
+   erff]
 
 /-- An interval version and its program (`mathri_<func>_in`). -/
 structure InFam where
@@ -1659,7 +1673,11 @@ def crModes32 : List CRMode32 :=
        rw [Erased.out_mk] at h0 ⊢
        exact (Log10p1.F32.Inst.log10p1f_spec m).1 x hx hd
          fun e => h0 (by rw [e, Log10p1.l10p1, add_zero, Real.logb_one]),
-     "Mathri.Log10p1.F32.Inst.log10p1f_spec"⟩]
+     "Mathri.Log10p1.F32.Inst.log10p1f_spec"⟩,
+   ⟨Erf.erff, .mk FloatLib.Numerics.erf, fun _ => True, Erf.ofErffCR Erf.F32.CR.Gen.cr, rfl,
+     fun {m} _ x hx _ h0 => by
+       rw [Erased.out_mk] at h0 ⊢; exact Erf.F32.CR.Gen.isRound m x hx h0,
+     "Mathri.Erf.F32.CR.Gen.spec"⟩]
 
 /-- The FMA-free variants of entries of `crModes32` (their programs in `ladderNoFma`, under the same
 name) that round in every mode themselves (`Mathri.CRMode32`): printed without the guard as well. -/
@@ -1846,7 +1864,8 @@ def anyModes32 : List AnyMode32 :=
    Log2p1.anyLog2p1f Log2p1.F32.P0.Gen.certified Log2p1.F32.P0.Gen.any
      "Mathri.Log2p1.F32.P0.Gen.any",
    Log10p1.anyLog10p1f Log10p1.F32.Inst.log10p1f_p0 Log10p1.F32.Inst.log10p1f_p0_any
-     "Mathri.Log10p1.F32.Inst.log10p1f_p0_any"]
+     "Mathri.Log10p1.F32.Inst.log10p1f_p0_any",
+   Erf.anyErff Erf.F32.P0.Gen.certified Erf.F32.P0.Gen.any "Mathri.Erf.F32.P0.Gen.any"]
 
 /-- The binary32 programs of two arguments proved in every rounding mode (`Mathri.AnyMode32Of2`):
 printed without the rounding-mode guard. -/

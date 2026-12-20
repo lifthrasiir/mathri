@@ -1138,6 +1138,13 @@ MATHRI_GRID64P(MATHRI_DECL64_n, rootn)
    The versions _x4/_x8/_x16 run the same programs lane by lane. */
 MATHRI_GRID32P(MATHRI_DECL32_n, compoundnf)
 
+/* erff: for every finite binary32 x, mathri_erff_pN(x) is within 2^N ulp of erf(x), and
+   mathri_erff_cr(x) is erf(x) correctly rounded to nearest-even; +-inf give +-1, +-0 give +-0,
+   NaN gives NaN.
+   mathri_erff_cr..p22 run mathri_erff_cr (Lean: Mathri.Erf.F32.CR.Gen.cr (axiom: Mathri.TMD.erff_cell)).
+   The versions _x4/_x8/_x16 run the same programs lane by lane. */
+MATHRI_GRID32(MATHRI_DECL32, erff)
+
 /* exp2f_in: for every finite binary32 x, mathri_exp2f_in(x) is [lo, hi] with lo <= 2^x <= hi and no
    finite binary32 strictly between lo and hi (lo == hi when 2^x is a binary32; hi = +inf above the
    largest finite value); +inf gives [+inf, +inf], -inf gives [+0, +0], NaN gives [NaN, NaN].
@@ -5333,6 +5340,26 @@ mathri_f32x8 mathri_impl_compoundnf_p0_x8(mathri_f32x8 x, mathri_i64x8 n);
 #endif
 #ifdef MATHRI_VEC512
 mathri_f32x16 mathri_impl_compoundnf_p0_x16(mathri_f32x16 x, mathri_i64x16 n);
+#endif
+float mathri_impl_erff_cr(float x);
+#ifdef MATHRI_VEC128
+mathri_f32x4 mathri_impl_erff_cr_x4(mathri_f32x4 x);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f32x8 mathri_impl_erff_cr_x8(mathri_f32x8 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16 mathri_impl_erff_cr_x16(mathri_f32x16 x);
+#endif
+float mathri_impl_erff_p0(float x);
+#ifdef MATHRI_VEC128
+mathri_f32x4 mathri_impl_erff_p0_x4(mathri_f32x4 x);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f32x8 mathri_impl_erff_p0_x8(mathri_f32x8 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16 mathri_impl_erff_p0_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_sinf_p3_m256(float x);
 #ifdef MATHRI_VEC128

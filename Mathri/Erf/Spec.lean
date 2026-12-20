@@ -1,0 +1,67 @@
+/-
+The promises of `erf` (ISO C99), the error function `erf x = 2/√π ∫₀ˣ e^(-t²) dt`
+(`FloatLib.Numerics.erf`).
+
+`erf` is odd, increasing, and lies strictly between `-1` and `1`: every finite input has a finite
+result, and the functions return `RN(erf x)` (or a value within the stated ulps of it). NaN gives
+NaN, `±∞` give `±1`, and `±0` give `±0`, as in ISO C (Annex F).
+-/
+module
+
+public import Mathri.F32.Special
+public import Mathri.F32.Directed
+public import Mathri.IR
+public import FloatLib.Numerics.SpecialFunctions.Erf
+
+@[expose] public section
+
+namespace Mathri.Erf
+
+open Mathri.F32 FloatLib.Floats
+
+/-- `1` in binary32. -/
+def one32 : Binary32 := ExecFloat.Binary.ofNatBits 0x3f800000
+
+/-- `-1` in binary32. -/
+def mone32 : Binary32 := ExecFloat.Binary.ofNatBits 0xbf800000
+
+/-- On NaN, `±∞` and `±0`: common to every binary32 promise. -/
+def ErfEnds32 (f : Binary32 → Binary32) : Prop :=
+  (∀ x : Binary32, ExecFloat.Binary.isNaN x = true → ExecFloat.Binary.isNaN (f x) = true) ∧
+  f inf32 = one32 ∧ f ninf32 = mone32 ∧
+  (∀ x : Binary32, Fin32 x → val x = 0 → f x = x)
+
+/-- Within `2^p` binary32 ulp of `erf x`, and the ends. -/
+def ErfSpec32 (f : Binary32 → Binary32) (p : ℤ) : Prop :=
+  (∀ x : Binary32, Fin32 x →
+    Fin32 (f x) ∧ |val (f x) - FloatLib.Numerics.erf (val x)| ≤
+      2 ^ p * ulp (FloatLib.Numerics.erf (val x))) ∧
+  ErfEnds32 f
+
+/-- Correct rounding: `RN(erf x)`, and the ends. -/
+def ErfSpec32CR (f : Binary32 → Binary32) : Prop :=
+  (∀ x : Binary32, Fin32 x →
+    Fin32 (f x) ∧
+      val (f x) = Formats.BinaryInterchange.Model.roundAt fmt (FloatLib.Numerics.erf (val x))) ∧
+  ErfEnds32 f
+
+/-- Correct rounding in the mode `m`: on every finite nonzero input the rounding of `erf x` in `m`
+(`F32.IsRound`), and the ends that do not depend on the mode. -/
+def ErfSpec32RM (m : Mode) (f : Binary32 → Binary32) : Prop :=
+  (∀ x : Binary32, Fin32 x → val x ≠ 0 → IsRound m (FloatLib.Numerics.erf (val x)) (f x)) ∧
+  ErfEnds32 f
+
+/-- A binary32 MathriIR function together with its `ErfSpec32`. -/
+structure CertifiedErff where
+  fn : Mathri.IR.Fn1
+  p : ℤ
+  theorem_ : String
+  sound : ErfSpec32 fn.run p
+
+/-- A binary32 MathriIR function together with its `ErfSpec32CR`. -/
+structure CertifiedErffCR where
+  fn : Mathri.IR.Fn1
+  theorem_ : String
+  sound : ErfSpec32CR fn.run
+
+end Mathri.Erf

@@ -1,0 +1,50 @@
+/-
+The `erff` family (`Mathri.Promise`).
+-/
+module
+
+public import Mathri.Erf.Spec
+public import Mathri.Promise
+
+@[expose] public section
+
+namespace Mathri.Erf
+
+/-- The promise of `mathri_erff_<acc>`. -/
+def erffPromise (f : IR.Fn1) : Acc → Prop
+  | .cr => ErfSpec32CR f.run
+  | .p n => ErfSpec32 f.run n
+
+theorem erffPromise_weaken {f : IR.Fn1} :
+    ∀ {a b : Acc}, erffPromise f a → a.le b → erffPromise f b
+  | .cr, .cr, h, _ => h
+  | .cr, .p _, h, hn => ⟨fun x hx => F32.close_of_rn (h.1 x hx) hn, h.2⟩
+  | .p _, .p _, h, hmn => ⟨fun x hx => F32.close_mono (h.1 x hx) hmn, h.2⟩
+  | .p _, .cr, _, h => h.elim
+
+def erff : Family IR.Fn1 where
+  name := "erff"
+  progs := .f32
+  promise := erffPromise
+  weaken := erffPromise_weaken
+  doc := "for every finite binary32 x, mathri_erff_pN(x) is within 2^N ulp of erf(x), and
+   mathri_erff_cr(x) is erf(x) correctly rounded to nearest-even; +-inf give +-1, +-0 give +-0,
+   NaN gives NaN."
+
+def ofErff (c : CertifiedErff) : Impl erff :=
+  ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
+
+def ofErffCR (c : CertifiedErffCR) : Impl erff :=
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.erff_cell", c.sound, none⟩
+
+/-- The promise of `mathri_erff_<acc>`, of the function a program computes. -/
+def erffOn (g : FloatLib.Floats.Binary32 → FloatLib.Floats.Binary32) : Acc → Prop
+  | .cr => ErfSpec32CR g
+  | .p n => ErfSpec32 g n
+
+/-- A program of `erff` proved in every rounding mode. -/
+def anyErff (c : CertifiedErff) (h : ∀ m : IR.Mode, ErfSpec32 (c.fn.runM m) c.p)
+    (thm : String) (ax : Option String := none) : AnyMode32 :=
+  ⟨erff, erffOn, fun _ a => by cases a <;> exact Iff.rfl, { ofErff c with axiom_ := ax }, h, thm⟩
+
+end Mathri.Erf
