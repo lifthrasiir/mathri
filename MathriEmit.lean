@@ -461,10 +461,16 @@ def anyCode (n : String) (c : Code) : Code := fun fs => do
   if ls.length != keep.length + 2 then throw s!"{n}: no plain rounding-mode guard to drop"
   return ({ p with defn := "\n".intercalate keep }, fs')
 
-/-- The entries of `Mathri.Registry.crModes32`: the program's name, its own theorem and the theorem
-for the directed modes. -/
+/-- The entries of `Mathri.Registry.crModes32` and `crModes64`: the program's name, its own theorem
+and the theorem for the directed modes. -/
 def crRefs : List (String × String × String) :=
-  Registry.crModes32.map fun c => (c.F.progs.name c.impl.fn, c.impl.theorem_, c.theorem_)
+  Registry.crModes32.map (fun c => (c.F.progs.name c.impl.fn, c.impl.theorem_, c.theorem_)) ++
+    Registry.crModes64.map fun c => (c.F.progs.name c.impl.fn, c.impl.theorem_, c.theorem_)
+
+/-- The names of the binary64 programs of `crRefs` (from `Mathri.Registry.crModes64` or
+`crModes64NoFma`). -/
+def cr64Names : List String :=
+  (Registry.crModes64 ++ Registry.crModes64NoFma).map fun c => c.F.progs.name c.impl.fn
 
 /-- The entries of `Mathri.Registry.crModes32Spmd`: the program's name, the theorem of its SPMD
 versions' program and the theorem for the directed modes. -/
@@ -474,7 +480,8 @@ def crSpmdRefs : List (String × String × String) :=
 /-- The entries of `Mathri.Registry.crModes32NoFma`: the FMA-free program's name, its own theorem
 and the theorem for the directed modes. -/
 def crNfRefs : List (String × String × String) :=
-  Registry.crModes32NoFma.map fun c => (c.F.progs.name c.impl.fn, c.impl.theorem_, c.theorem_)
+  Registry.crModes32NoFma.map (fun c => (c.F.progs.name c.impl.fn, c.impl.theorem_, c.theorem_)) ++
+    Registry.crModes64NoFma.map fun c => (c.F.progs.name c.impl.fn, c.impl.theorem_, c.theorem_)
 
 /-- The entries of `Mathri.Registry.crModes32SpmdNoFma`: the program's name, the theorem of the
 FMA-free variant's SPMD program and the theorem for the directed modes. -/
@@ -485,12 +492,14 @@ def crNfSpmdRefs : List (String × String × String) :=
 correctly rounded program rounds in every mode itself: the scalar program, and the SPMD versions
 when they run the same program or one that an entry of `crModes32Spmd` proves the same of. An
 FMA-free variant needs an entry of `crModes32NoFma` as well, and is then printed without the guard
-too (scalar and SPMD; an SPMD program of its own needs an entry of `crModes32SpmdNoFma`). -/
+too (scalar and SPMD; an SPMD program of its own needs an entry of `crModes32SpmdNoFma`). The
+same for binary64 with `crModes64` and `crModes64NoFma`, which have no SPMD lists: SPMD versions
+that run a program of their own keep the guard. -/
 def withCR (p : Prog) : Except String Prog := do
   let some (_, implThm, t) := crRefs.find? (·.1 == p.name) | return p
-  if p.is64 || p.sig != .one || p.ival || p.acc != .cr || p.work then
+  if p.is64 != cr64Names.contains p.name || p.sig != .one || p.ival || p.acc != .cr || p.work then
     throw s!"{p.name}: rounding in every mode for a program that is not a correctly rounded \
-      binary32 program of one argument"
+      program of one argument of the format of its list (crModes32 or crModes64)"
   if p.dir.isSome then throw s!"{p.name}: in Registry.crModes32 and with directed modes from an \
       interval version"
   let (nf, nfCrMode, nvcrMode) ← match p.nf, crNfRefs.find? (·.1 == p.name) with

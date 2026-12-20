@@ -15,6 +15,7 @@ module
 
 public import Mathri.Promise.AnyModeIn
 public import Mathri.Promise.Alt2
+public import Mathri.Promise.CR64
 public import Mathri.Sin.F32.P3.GenM256
 public import Mathri.Sin.F32.P5.GenM256
 public import Mathri.Sin.F32.P3.GenM32768
@@ -2770,6 +2771,15 @@ def altModes32Of2NoFma : List AltMode32Of2 :=
   [Atan2.altAtan2f Atan2.F32.P13.NoFma.atan2f_p13 Atan2.F32.P0.Gen.noFma
      Atan2.F32.P0.Gen.noFma_any "Mathri.Atan2.F32.P0.Gen.noFma_any"
      Atan2.F32.P13.NoFma.atan2f_p13_any "Mathri.Atan2.F32.P13.NoFma.atan2f_p13_any"]
+
+/-- The correctly rounded binary64 programs that round in every mode themselves
+(`Mathri.CRMode64`): printed without the rounding-mode guard, as `crModes32` for binary32. A
+program that serves both ladders (no FMA) is listed here only. -/
+def crModes64 : List CRMode64 := []
+
+/-- The same for the FMA-free variants of the programs of `crModes64`: needed when the FMA-free
+ladder runs another program under the same name. -/
+def crModes64NoFma : List CRMode64 := []
 
 /-- The binary64 programs that run, outside round-to-nearest, a program proved in the caller's
 mode on part of the domain (`Mathri.AltMode64`): printed with `MATHRI_RM_ALT64` in place of the

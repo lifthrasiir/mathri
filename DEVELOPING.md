@@ -51,6 +51,7 @@ The proofs assume round-to-nearest. Which functions handle the other modes, and 
 
 * `dirs32`, `dirs32Of2`, `dirs64`, `dirs64Of2`: correctly rounded in every mode, by running the interval version in a directed mode;
 * `crModes32`: correctly rounded in every mode by the same program, no guard (`exp2f`, `expf`, `log2f`, `logf`, `atanf`, `asinf`, `acosf`, `asinhf`, `acoshf`, `atanhf`, [docs/cellpoly.md](docs/cellpoly.md); `sinf`, `cosf`, `tanf`, `sinpif`, `cospif`, `tanpif`, `sinhf`, `coshf`, `tanhf` run their table program in round-to-nearest-even and CellPoly in the other modes, `Mathri.F32.dualFn`); `crModes32Spmd`: SPMD programs (`Registry.Rung.spmd`) of those that round in every mode as well, also without the guard (`tanf`, `sinhf`, `coshf`, `tanhf`: CellPoly alone);
+* `crModes64` (`Mathri.CRMode64`, [`Mathri/Promise/CR64.lean`](Mathri/Promise/CR64.lean)): the same for binary64, an entry of the same shape as `crModes32`'s (the family, the real function, its domain, the program, `F64.IsRound m` of the program's `runM m` in RD, RU and RZ, the theorem's name); `crModes64NoFma` for an FMA-free variant that is another program. There are no SPMD lists: SPMD versions that run the scalar program lose the guard with it, those with a program of their own keep it;
 * `anyModes32`, `anyModes32Of2`: no guard, the error bound proved in every mode;
 * `altModes32`: outside round-to-nearest, a program of the same function from `anyModes32` with a promise at least as strong;
 * the others: round-to-nearest is set for the call and restored afterwards.

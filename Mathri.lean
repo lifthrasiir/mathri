@@ -2083,6 +2083,7 @@ public import Mathri.Log2.F32.CR.CellPoly.GenFma
 public import Mathri.Promise.Alt64
 public import Mathri.Promise.Alt2
 public import Mathri.Promise.AltDir64
+public import Mathri.Promise.CR64
 public import Mathri.Sin.OddPolyApprox
 public import Mathri.Sin.Promise
 public import Mathri.Sin.Spec
