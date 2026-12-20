@@ -1,0 +1,31 @@
+# `mathri_asinpif_*`: binary32 `asinpi`
+
+`asinpi(x) = arcsin(x)/π` (C23 7.12.4.9, F.10.1.9): `±0` give `±0`, `±1` give `±1/2`, every other input outside `[-1, 1]`, `±∞` and NaN give NaN (invalid).
+
+## The program
+
+`mathri_asinpif_cr` (`Mathri/Atanpi/F32/CR/AsinFn.lean`) works on `a = |x|` in binary64, puts the sign of `x` back and rounds once to binary32, every operation in the caller's rounding mode:
+
+    if 0 < |x| < 1                        (bits(x) & 0x7fffffff) - 1 < 0x3f7fffff, unsigned
+      |x| ≥ 2^-12:  y = asinK(a) · RN(1/π)                 asinK: mathri_asinf_cr's kernel without FMA
+      |x| < 2^-12:  y = a · (RN(1/π) + (a·a) · RN(1/(6π)))
+      return exception(x) or round(±y)    5 exceptions, found by a perfect hash
+    x = ±0:   x
+    x = ±1:   round(±1/2) = ±1/2
+    else:     NaN, raising invalid
+
+`asinK` is the FMA-free `CellPoly` kernel of `mathri_asinf_cr` ([atanf.md](atanf.md)): `t = a/√(1 - a²)` and `arctan t` from a table and a polynomial, within `2^-49` relative of `arcsin a` (`Mathri.Atan.asinKer_acc`). With `RN(1/π)` (within `2^-55` of `1/π`) and one rounding of the product, the result is within `10·2^-52·asinpi a` (`Mathri.Atanpi.aspAbs_acc`, `Mathri/Atanpi/F32/CR/AsinKer.lean`). Below `2^-12`, which the kernel's proof leaves out, two terms of the series do: `a/π + a³/(6π) ≤ asinpi a ≤ a/π + a³/(6π) + a⁵/(10π)` (`Mathri.Real.arcsin_taylor3`, `Mathri/Real/ArcsinTaylor.lean`), and four roundings of normal binary64 values keep the result within `5·2^-52` relative (`aspTiny_acc`); on the subnormals `a ≥ 2^-149` keeps every intermediate above `2^-1022`.
+
+The program has no FMA: the same program serves the ladder with FMA and the FMA-free one, and every name (`mathri_asinpif_p0` … `_p13` run `cr`, `Mathri.Registry.asinpif`).
+
+## Correct rounding in every mode
+
+The proof is that of [atanpif.md](atanpif.md) (`Mathri.Atanpi.F32.CR.Odd`): the axiom `Mathri.TMD.asinpif_cell` (`Mathri/Atanpi/F32/CR/AsinTMD.lean`) says that for every binary32 `0 < x < 1`, `asinpi x` is at least `2^-48·asinpi x` away from the 25-bit grid, but for 232 listed `x`, for which it gives the cell of the grid that holds `asinpi x`. The kernel's `10·2^-52` is below `2^-48`, so its result lies in the cell of `asinpi x` and rounds as `asinpi x` in every mode. The listed inputs are hard inputs: the kernel's results on each, evaluated in the six modes (`Mathri/Atanpi/F32/CR/AsinRun/`), round as the cell for each sign, or the signed input is an exception whose binary64, the centre of the cell, does: 5 signed words (`Mathri/Atanpi/F32/CR/AsinData.lean`, `AsinGen.lean`, written by [`tools/gen_atanpif_cr.py`](../tools/gen_atanpif_cr.py)` asinpif`). `Mathri.Atanpi.aspFn_spec` (`Mathri/Atanpi/F32/CR/AsinSpec.lean`) gives the rounding of `asinpi x` in every mode, and in round-to-nearest the family's promise `cr`.
+
+The axiom was decided by [`tools/tmd_atanpif.c`](../tools/tmd_atanpif.c) over every word of `(0, 1)`: CORE-MATH's correctly rounded binary64 `cr_asinpi` filters the inputs far from the grid (in 6 s on 3 threads), MPFR decides the 577 others at 128 bits:
+
+    CM=../core-math/src/binary64
+    cc -O2 -DNT=3 -o tmd_atanpif tools/tmd_atanpif.c $CM/atanpi/atanpi.c $CM/asinpi/asinpi.c \
+      $CM/acospi/acospi.c -lmpfr -lgmp -lpthread -lm
+    ./tmd_atanpif asinpif 1 48 | diff - <(sed -n '/^-- BEGIN asinpifCellNear/,/^-- END asinpifCellNear/p' \
+      Mathri/Atanpi/F32/CR/AsinTMD.lean)

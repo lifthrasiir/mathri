@@ -1,0 +1,32 @@
+# `mathri_acospif_*`: binary32 `acospi`
+
+`acospi(x) = arccos(x)/π` (C23 7.12.4.7, F.10.1.7): `±0` give `1/2`, `1` gives `+0`, `-1` gives `1`, every other input outside `[-1, 1]`, `±∞` and NaN give NaN (invalid).
+
+## The program
+
+`mathri_acospif_cr` (`Mathri/Atanpi/F32/CR/AcosFn.lean`) works in binary64 and rounds once to binary32, every operation in the caller's rounding mode:
+
+    if 2^-25 ≤ |x| < 1                    (bits(x) & 0x7fffffff) - 0x33000000 < 0x0c800000, unsigned
+      y = acosK(x) · RN(1/π)              acosK: mathri_acosf_cr's kernel without FMA
+      return exception(x) or round(y)     3 exceptions, found by a perfect hash
+    |x| < 2^-25:  round(1/2) for ±0, round(1/2 - 2^-28) for x > 0, round(1/2 + 2^-27) for x < 0
+    x = ±1:       round(0) = +0 for 1, round(1) = 1 for -1
+    else:         NaN, raising invalid
+
+`acosK` is the FMA-free `CellPoly` kernel of `mathri_acosf_cr` ([atanf.md](atanf.md)): `t = √(1 - x²)/|x|`, `arctan t` from a table and a polynomial, and for `x < 0` the table `Tn[i] = RN(π - atan C[i])` with the sign of the reduced part flipped, within `2^-49` relative of `arccos x` on `0 < |x| < 1` (`Mathri.Atan.acosKer_acc`). With `RN(1/π)` (within `2^-55` of `1/π`) and one rounding of the product, normal since `arccos x ≥ 2^-150` below `1 - 2^-24`, the result is within `10·2^-52·acospi x` (`Mathri.Atanpi.aqpKer_acc`, `Mathri/Atanpi/F32/CR/AcosKer.lean`).
+
+Below `2^-25`, `acospi x = 1/2 - arcsin(x)/π` lies within `2^-26` of `1/2` (`|arcsin x| < 1.5·2^-25`, `Mathri.Real.arcsin_taylor3`): for `x > 0` in the cell `(1/2 - 2^-26, 1/2)` of the 25-bit grid, for `x < 0` in `(1/2, 1/2 + 2^-25)`, and `1/2 - 2^-28`, `1/2 + 2^-27` lie in the same cells (`aqp_tiny`).
+
+The program has no FMA: the same program serves the ladder with FMA and the FMA-free one, and every name (`mathri_acospif_p0` … `_p13` run `cr`, `Mathri.Registry.acospif`).
+
+## Correct rounding in every mode
+
+`acospi` is not odd, so the scheme of [atanpif.md](atanpif.md) runs on signed words (`Mathri.Atanpi.F32.CR.Pos`): the axiom `Mathri.TMD.acospif_cell` (`Mathri/Atanpi/F32/CR/AcosTMD.lean`) says that for every binary32 `x` with `2^-25 ≤ |x| < 1`, `acospi x` is at least `2^-48·acospi x` away from the 25-bit grid, but for 76 listed `x`, for which it gives the cell of the grid that holds `acospi x`. The kernel's `10·2^-52` is below `2^-48`, so its result lies in the cell of `acospi x` and rounds as `acospi x` in every mode. The listed inputs are hard inputs: the kernel's results on each, evaluated in the six modes (`Mathri/Atanpi/F32/CR/AcosRun/`), round as the cell, or the input is an exception whose binary64, the centre of the cell, does: 3 words (`Mathri/Atanpi/F32/CR/AcosData.lean`, `AcosGen.lean`, written by [`tools/gen_atanpif_cr.py`](../tools/gen_atanpif_cr.py)` acospif`). `Mathri.Atanpi.aqpFn_spec` (`Mathri/Atanpi/F32/CR/AcosSpec.lean`) gives the rounding of `acospi x` in every mode, and in round-to-nearest the family's promise `cr`.
+
+The axiom was decided by [`tools/tmd_atanpif.c`](../tools/tmd_atanpif.c) over every word with `2^-25 ≤ |x| < 1`, both signs: CORE-MATH's correctly rounded binary64 `cr_acospi` filters the inputs far from the grid (in 2 s on 3 threads), MPFR decides the 150 others at 128 bits:
+
+    CM=../core-math/src/binary64
+    cc -O2 -DNT=3 -o tmd_atanpif tools/tmd_atanpif.c $CM/atanpi/atanpi.c $CM/asinpi/asinpi.c \
+      $CM/acospi/acospi.c -lmpfr -lgmp -lpthread -lm
+    ./tmd_atanpif acospif 1 48 | diff - <(sed -n '/^-- BEGIN acospifCellNear/,/^-- END acospifCellNear/p' \
+      Mathri/Atanpi/F32/CR/AcosTMD.lean)
