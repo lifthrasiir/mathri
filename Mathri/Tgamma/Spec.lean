@@ -14,6 +14,7 @@ public import Mathri.F32.Special
 public import Mathri.F32.Directed
 public import Mathri.IR
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
+public import Mathri.Pow.Spec
 
 @[expose] public section
 
@@ -69,5 +70,35 @@ structure CertifiedTgammafCR where
   fn : Mathri.IR.Fn1
   theorem_ : String
   sound : TgammaSpec32CR fn.run
+
+/-! ## binary64 -/
+
+/-- The poles, NaN and `±∞`: common to every binary64 promise. -/
+def TgammaEnds64 (f : Binary64 → Binary64) : Prop :=
+  (∀ x : Binary64, ExecFloat.Binary.isNaN x = true → ExecFloat.Binary.isNaN (f x) = true) ∧
+  f (ExecFloat.Binary.ofNatBits 0) = ExecFloat.Binary.ofNatBits 0x7ff0000000000000 ∧
+  f (ExecFloat.Binary.ofNatBits 0x8000000000000000) = ExecFloat.Binary.ofNatBits 0xfff0000000000000 ∧
+  f (ExecFloat.Binary.ofNatBits 0x7ff0000000000000) = ExecFloat.Binary.ofNatBits 0x7ff0000000000000 ∧
+  ExecFloat.Binary.isNaN (f (ExecFloat.Binary.ofNatBits 0xfff0000000000000)) = true ∧
+  (∀ x : Binary64, F64.Fin64 x → ∀ n : ℕ, 0 < n → F64.val x = -(n : ℝ) →
+    ExecFloat.Binary.isNaN (f x) = true)
+
+/-- Within `2^p` binary64 ulp of `Γ(x)` on every input without a pole, or `±∞` where a value within
+`2^p` ulp of it lies beyond the largest finite binary64 (`Pow.Close64`), and the ends. -/
+def TgammaSpec64 (f : Binary64 → Binary64) (p : ℤ) : Prop :=
+  (∀ x : Binary64, F64.Fin64 x → Reg (F64.val x) → Pow.Close64 (f x) (Real.Gamma (F64.val x)) p) ∧
+  TgammaEnds64 f
+
+/-- Correct rounding to nearest (`Pow.RN64`: `±∞` from the overflow threshold up), and the ends. -/
+def TgammaSpec64CR (f : Binary64 → Binary64) : Prop :=
+  (∀ x : Binary64, F64.Fin64 x → Reg (F64.val x) → Pow.RN64 (f x) (Real.Gamma (F64.val x))) ∧
+  TgammaEnds64 f
+
+/-- A binary64 MathriIR function together with its `TgammaSpec64`. -/
+structure CertifiedTgamma where
+  fn : Mathri.IR.Fn1D
+  p : ℤ
+  theorem_ : String
+  sound : TgammaSpec64 fn.run p
 
 end Mathri.Tgamma

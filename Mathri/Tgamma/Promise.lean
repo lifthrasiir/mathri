@@ -7,6 +7,7 @@ public import Mathri.Tgamma.Spec
 public import Mathri.Promise
 import Mathri.Tgamma.F32.Close
 import Mathri.F32.Grid
+import Mathri.F64.EFT
 
 @[expose] public section
 
@@ -63,5 +64,45 @@ def anyTgammaf (c : CertifiedTgammaf) (h : ∀ m : IR.Mode, TgammaSpec32 (c.fn.r
     (thm : String) (ax : Option String := none) : AnyMode32 :=
   ⟨tgammaf, tgammafOn, fun _ a => by cases a <;> exact Iff.rfl, { ofTgammaf c with axiom_ := ax },
     h, thm⟩
+
+/-! ## binary64 -/
+
+/-- Within `2^m` ulp is within `2^n` ulp for `m ≤ n`, `±∞` included. -/
+private theorem close64_mono {z : Binary64} {r : ℝ} {m n : ℤ} (h : Pow.Close64 z r m) (hmn : m ≤ n) :
+    Pow.Close64 z r n := by
+  have hu : 0 ≤ F64.ulp r := by
+    obtain ⟨c, -, hc, -⟩ := F64.ulp_spec r
+    exact hc ▸ (zpow_pos (by norm_num) c).le
+  have hp : (2 : ℝ) ^ m * F64.ulp r ≤ 2 ^ n * F64.ulp r :=
+    mul_le_mul_of_nonneg_right (zpow_le_zpow_right₀ (by norm_num) hmn) hu
+  rcases h with h | ⟨hz, hb⟩
+  · exact Or.inl (F64.close_mono h hmn)
+  · exact Or.inr ⟨hz, by linarith only [hb, hp]⟩
+
+/-- The promise of `mathri_tgamma_pN`; `_cr` is not written yet (`TgammaSpec64CR` once it is). -/
+def tgammaPromise (f : IR.Fn1D) : Acc → Prop
+  | .cr => False
+  | .p n => TgammaSpec64 f.run n
+
+theorem tgammaPromise_weaken {f : IR.Fn1D} :
+    ∀ {a b : Acc}, tgammaPromise f a → a.le b → tgammaPromise f b
+  | .cr, _, h, _ => h.elim
+  | .p _, .p _, h, hmn => ⟨fun x hx hr => close64_mono (h.1 x hx hr) hmn, h.2⟩
+  | .p _, .cr, _, h => h.elim
+
+/-- The `tgamma` family (`tgamma64`: `tgamma` names the function). -/
+def tgamma64 : Family IR.Fn1D where
+  name := "tgamma"
+  progs := .f64
+  promise := tgammaPromise
+  weaken := tgammaPromise_weaken
+  doc := "for every finite binary64 x other than 0 and the negative integers, mathri_tgamma_pN(x)
+   is within 2^N ulp of Gamma(x), or +-inf where a value within 2^N ulp of it is beyond the largest
+   finite binary64; +-0 give +-inf, the negative integers and -inf give NaN, +inf gives +inf, NaN
+   gives NaN."
+  noCR := some "TEMPORARY (g3-gamma64b: tgamma_cr not yet written)"
+
+def ofTgamma (c : CertifiedTgamma) : Impl tgamma64 :=
+  ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
 
 end Mathri.Tgamma

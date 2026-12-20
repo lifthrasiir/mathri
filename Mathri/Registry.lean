@@ -309,6 +309,7 @@ public import Mathri.Erfc.F64.P0.Gen
 public import Mathri.Tgamma.Promise
 public import Mathri.Tgamma.F32.CR.Gen
 public import Mathri.Tgamma.F32.P0.Gen
+public import Mathri.Tgamma.F64.P0.Gen
 public import Mathri.Lgamma.Promise
 public import Mathri.Lgamma.F32.CR.Gen
 public import Mathri.Lgamma.F32.P0.Gen
@@ -977,6 +978,13 @@ def tgammaf : Fam where
   work := [prog Tgamma.ofTgammaf Tgamma.F32.P0.Gen.certified]
   workNoFma := [prog Tgamma.ofTgammaf Tgamma.F32.P0.Gen.certified]
 
+/-- `p0` only for now (`tgamma64.noCR`); the FMA-free ladder runs the FMA-free variant under the
+same name. -/
+def tgamma : Fam where
+  F := Tgamma.tgamma64
+  ladder := [prog Tgamma.ofTgamma Tgamma.F64.P0.Gen.p0]
+  ladderNoFma := [prog Tgamma.ofTgamma Tgamma.F64.P0.Gen.p0NoFma]
+
 /-- Neither program has an FMA: each serves both kinds of target. `cr` runs every name: the `p0`
 program (`Mathri.Lgamma.F32.P0.Gen`, under the same axiom) has fewer exceptions, and is a work
 version. -/
@@ -1460,7 +1468,7 @@ def fams : List Fam :=
    atanpif, asinpif, acospif, atan2pif, atanpi, asinpi, acospi, atan2pi,
    rootnf, rootn, compoundnf, compoundn,
    cbrtf, cbrt, rsqrtf, rsqrt,
-   erff, erf, erfcf, erfc, tgammaf, lgammaf]
+   erff, erf, erfcf, erfc, tgammaf, tgamma, lgammaf]
 
 /-- An interval version and its program (`mathri_<func>_in`). -/
 structure InFam where

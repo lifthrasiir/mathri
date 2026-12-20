@@ -124,6 +124,7 @@ mathri_rsqrt_cr cr any
 mathri_erf_p0 0 any
 mathri_erf_cr cr any
 mathri_erfc_p0 0 any
+mathri_tgamma_p0 0 any
 mathri_exp2_in in any
 mathri_exp_in in any
 mathri_log2_in in any
