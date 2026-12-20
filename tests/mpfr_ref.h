@@ -30,6 +30,8 @@
 #define MPFR_REF mpfr_asinh
 #elif defined MATHRI_TEST_CBRT
 #define MPFR_REF mpfr_cbrt
+#elif defined MATHRI_TEST_RSQRT
+#define MPFR_REF mpfr_rec_sqrt
 #elif defined MATHRI_TEST_ACOSH
 #define MPFR_REF mpfr_acosh
 #elif defined MATHRI_TEST_ATANH

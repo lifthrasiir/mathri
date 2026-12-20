@@ -21,7 +21,9 @@
  * ±0 come back; with -DMATHRI_TEST_LOG10, as for log; with -DMATHRI_TEST_LOG1P (LOG2P1, LOG10P1),
  * of a log1p (log2p1, log10p1), where every input below -1 (-inf included) gives NaN, -1 gives -inf,
  * +inf gives +inf and ±0 come back; with -DMATHRI_TEST_ATANPI, of an atanpi, where ±inf give ±1/2;
- * with -DMATHRI_TEST_ASINPI and -DMATHRI_TEST_ACOSPI, as for asin and acos.  Reports the
+ * with -DMATHRI_TEST_ASINPI and -DMATHRI_TEST_ACOSPI, as for asin and acos; with
+ * -DMATHRI_TEST_RSQRT, of an rsqrt, where NaN and every input below -0 (-inf included) give NaN, ±0
+ * give ±inf and +inf gives +0.  Reports the
  * largest error in ulp of the true value (Flocq's ulp: the grid spacing at sin(x), 2^-149 below the
  * normal range) and fails if it exceeds 2^p.
  *
@@ -137,6 +139,9 @@ static int P;
 #elif defined MATHRI_TEST_LOG1P || defined MATHRI_TEST_LOG2P1 || defined MATHRI_TEST_LOG10P1
 #define ZERO_KEPT 1
 #define LOG1P_SPECIALS 1
+#elif defined MATHRI_TEST_RSQRT
+#define ZERO_KEPT 0
+#define RSQRT_SPECIALS 1
 #else
 #define ZERO_KEPT 1
 #endif
@@ -208,6 +213,13 @@ static void *run(void *arg) {
     if (!(x >= -1)) { if (!isnan(y)) j->special++; continue; }
     if (x == -1) { if (u_of(y) != 0xff800000u) j->special++; continue; }
     if (isinf(x)) { if (u_of(y) != 0x7f800000u) j->special++; continue; }
+#elif defined RSQRT_SPECIALS
+    if (!(x >= 0)) { if (!isnan(y)) j->special++; continue; }
+    if (x == 0) {
+      if (u_of(y) != (signbit(x) ? 0xff800000u : 0x7f800000u)) j->special++;
+      continue;
+    }
+    if (isinf(x)) { if (u_of(y) != 0) j->special++; continue; }
 #else
     if (!isfinite(x)) { if (!isnan(y)) j->special++; continue; }
 #endif
