@@ -95,4 +95,11 @@ structure CertifiedErf where
   theorem_ : String
   sound : ErfSpec64 fn.run p
 
+/-- A binary64 MathriIR function together with its `ErfSpec64CR`, and that no run fails. -/
+structure CertifiedErfCR where
+  fn : Mathri.IR.Fn1D
+  theorem_ : String
+  sound : ErfSpec64CR fn.run
+  noFail : ∀ x, fn.fails x = false
+
 end Mathri.Erf

@@ -296,6 +296,7 @@ public import Mathri.Erf.Promise
 public import Mathri.Erf.F32.CR.Gen
 public import Mathri.Erf.F32.P0.Gen
 public import Mathri.Erf.F64.P0.Gen
+public import Mathri.Erf.F64.CR.Gen
 public import Mathri.Erfc.Promise
 public import Mathri.Erfc.F32.CR.Gen
 public import Mathri.Erfc.F64.P0.Gen
@@ -934,12 +935,12 @@ def erff : Fam where
   work := [prog Erf.ofErff Erf.F32.P0.Gen.certified]
   workNoFma := [prog Erf.ofErff Erf.F32.P0.Gen.certified]
 
-/-- No `cr` yet (`Erf.erf64.noCR`). The program has no FMA: it serves both kinds of target; outside
-round-to-nearest it runs `Erf.F64.P0.Gen.alt` (`altModes64`). -/
+/-- Neither program has an FMA: each serves both kinds of target. Outside round-to-nearest `p0`
+runs `Erf.F64.P0.Gen.alt` (`altModes64`), and `cr` rounds in every mode itself (`crModes64`). -/
 def erf : Fam where
   F := Erf.erf64
-  ladder := [prog Erf.ofErf Erf.F64.P0.Gen.p0]
-  ladderNoFma := [prog Erf.ofErf Erf.F64.P0.Gen.p0]
+  ladder := [prog Erf.ofErf Erf.F64.P0.Gen.p0, prog Erf.ofErfCR Erf.F64.CR.Gen.cr]
+  ladderNoFma := [prog Erf.ofErf Erf.F64.P0.Gen.p0, prog Erf.ofErfCR Erf.F64.CR.Gen.cr]
 
 /-- The program has no FMA: it serves both kinds of target. `cr` runs every name. -/
 def erfcf : Fam where
@@ -2974,7 +2975,12 @@ def crModes64 : List CRMode64 :=
      fun {m} _ x hx _ h0 => by
        rw [Erased.out_mk] at h0 ⊢
        exact (Cbrt.F64.CR.Gen.spec m).1 x hx fun e => h0 (by rw [e, Real.cbrt_zero]),
-     "Mathri.Cbrt.F64.CR.Gen.spec"⟩]
+     "Mathri.Cbrt.F64.CR.Gen.spec"⟩,
+   ⟨Erf.erf64, .mk FloatLib.Numerics.erf, fun _ => True, Erf.ofErfCR Erf.F64.CR.Gen.cr, rfl,
+     fun {m} _ x hx _ h0 => by
+       rw [Erased.out_mk] at h0 ⊢
+       exact Erf.F64.CR.Gen.isRound m hx h0,
+     "Mathri.Erf.F64.CR.Gen.isRound"⟩]
 
 /-- The same for the FMA-free variants of the programs of `crModes64`: needed when the FMA-free
 ladder runs another program under the same name. -/

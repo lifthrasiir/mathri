@@ -12698,6 +12698,10 @@ mathri_erff_p22 any
 mathri_erff_p22_x4 any
 mathri_erff_p22_x8 any
 mathri_erff_p22_x16 any
+mathri_erf_cr any
+mathri_erf_cr_x2 any
+mathri_erf_cr_x4 any
+mathri_erf_cr_x8 any
 mathri_erf_p0 any
 mathri_erf_p0_x2 any
 mathri_erf_p0_x4 any

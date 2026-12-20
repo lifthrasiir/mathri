@@ -6419,6 +6419,14 @@ const mathri_impl mathri_impls[] = {
 #ifdef MATHRI_VEC512
   {"mathri_erf_p0", "erf", 64, 0, 0.0, 8, 1, 0u, "Mathri.Erf.F64.P0.Gen.p0", 0, (mathri_fnptr)mathri_impl_erf_p0_x8},
 #endif
+  {"mathri_erf_cr", "erf", 64, -1, 0.0, 1, 1, 0u, "Mathri.Erf.F64.CR.Gen.cr", "Mathri.TMD.erf_tmd", (mathri_fnptr)mathri_impl_erf_cr},
+  {"mathri_erf_cr", "erf", 64, -1, 0.0, 2, 1, 0u, "Mathri.Erf.F64.CR.Gen.cr", "Mathri.TMD.erf_tmd", (mathri_fnptr)mathri_impl_erf_cr_x2},
+#ifdef MATHRI_VEC256
+  {"mathri_erf_cr", "erf", 64, -1, 0.0, 4, 1, 0u, "Mathri.Erf.F64.CR.Gen.cr", "Mathri.TMD.erf_tmd", (mathri_fnptr)mathri_impl_erf_cr_x4},
+#endif
+#ifdef MATHRI_VEC512
+  {"mathri_erf_cr", "erf", 64, -1, 0.0, 8, 1, 0u, "Mathri.Erf.F64.CR.Gen.cr", "Mathri.TMD.erf_tmd", (mathri_fnptr)mathri_impl_erf_cr_x8},
+#endif
   {"mathri_erfcf_cr", "erfcf", 32, -1, 0.0, 1, 1, 0u, "Mathri.Erfc.F32.CR.Gen.cr", "Mathri.TMD.erfcf_cell", (mathri_fnptr)mathri_impl_erfcf_cr},
   {"mathri_erfcf_cr", "erfcf", 32, -1, 0.0, 4, 1, 0u, "Mathri.Erfc.F32.CR.Gen.cr", "Mathri.TMD.erfcf_cell", (mathri_fnptr)mathri_impl_erfcf_cr_x4},
 #ifdef MATHRI_VEC256
@@ -12684,6 +12692,7 @@ MATHRI_EXPORT32(erff, p19, erff_cr)
 MATHRI_EXPORT32(erff, p20, erff_cr)
 MATHRI_EXPORT32(erff, p21, erff_cr)
 MATHRI_EXPORT32(erff, p22, erff_cr)
+MATHRI_EXPORT64(erf, cr, erf_cr)
 MATHRI_EXPORT64(erf, p0, erf_p0)
 MATHRI_EXPORT64(erf, p1, erf_p0)
 MATHRI_EXPORT64(erf, p2, erf_p0)

@@ -70,9 +70,11 @@ def erf64 : Family IR.Fn1D where
   doc := "for every finite binary64 x, mathri_erf_pN(x) is finite and within 2^N ulp of erf(x),
    and mathri_erf_cr(x) is erf(x) correctly rounded to nearest-even; +-inf give +-1, +-0 give +-0,
    NaN gives NaN."
-  noCR := some "TEMPORARY (g3-erf64: erf_cr not yet written)"
 
 def ofErf (c : CertifiedErf) : Impl erf64 := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
+
+def ofErfCR (c : CertifiedErfCR) : Impl erf64 :=
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.erf_tmd", c.sound, some ⟨c.noFail⟩⟩
 
 /-- The promise of `mathri_erf_<acc>`, of the function a program computes. -/
 def erfOn64 (g : FloatLib.Floats.Binary64 → FloatLib.Floats.Binary64) : Acc → Prop
