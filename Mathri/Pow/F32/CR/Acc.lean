@@ -44,11 +44,11 @@ def pfAcc (DL : L64AccData) (DE : A64Data) (wx wy : ℕ) : ℕ :=
 
 /-! ## `Q` -/
 
-/-- `Q` within `2^16 + 1` of `|t|·2^128`, from `T` within `2^-120·|L|` of `|L|`, `|t| ≤ 256`. -/
-private theorem pfQ_err {T w : ℕ} {L yv : ℝ} (hT : |(T : ℝ) - (|L|)| ≤ |L| / 2 ^ 120)
+/-- `Q` within `2^8·B + 1` of `|t|·2^128`, from `T` within `2^-120·|L|` of `|L|`, `|t| ≤ B`. -/
+private theorem pfQ_err {T w : ℕ} {L yv B : ℝ} (hT : |(T : ℝ) - (|L|)| ≤ |L| / 2 ^ 120)
     (hE : 851 ≤ w % 2 ^ 63 / 2 ^ 52) (hy : |yv| = wordAbs (w % 2 ^ 63))
-    (ht : |L / 2 ^ 256 * yv| ≤ 256) :
-    |(pfQ T w : ℝ) - |L / 2 ^ 256 * yv| * 2 ^ 128| ≤ 2 ^ 16 + 1 := by
+    (ht : |L / 2 ^ 256 * yv| ≤ B) :
+    |(pfQ T w : ℝ) - |L / 2 ^ 256 * yv| * 2 ^ 128| ≤ 2 ^ 8 * B + 1 := by
   set A := T * ((2 ^ 52 + w % 2 ^ 52) * 2 ^ (w % 2 ^ 63 / 2 ^ 52 - 851)) with hA
   obtain ⟨q1, q2⟩ := Mathri.Pow.div_bounds_real A (2 ^ 352) (by positivity)
   have hfl : ((A / 2 ^ 352 : ℕ) : ℝ) = pfQ T w := rfl
@@ -75,7 +75,7 @@ private theorem pfQ_err {T w : ℕ} {L yv : ℝ} (hT : |(T : ℝ) - (|L|)| ≤ |
     exact mul_le_mul_of_nonneg_right hT hy0
   have htt : |L / 2 ^ 256 * yv| * 2 ^ 128 = |L| * |yv| / 2 ^ 128 := by
     rw [abs_mul, abs_div, abs_of_pos (by positivity : (0 : ℝ) < 2 ^ 256)]; ring
-  have hLy : |L| * |yv| / 2 ^ 248 ≤ 2 ^ 16 := by
+  have hLy : |L| * |yv| / 2 ^ 248 ≤ 2 ^ 8 * B := by
     have : |L| * |yv| / 2 ^ 248 = |L / 2 ^ 256 * yv| * 2 ^ 8 := by
       rw [abs_mul, abs_div, abs_of_pos (by positivity : (0 : ℝ) < 2 ^ 256)]; ring
     rw [this]; nlinarith only [ht]
@@ -132,15 +132,15 @@ private theorem pf_sgn {a b : ℕ} {L : ℝ} (h : |(a : ℝ) - b - L| ≤ |L| / 
     linarith only [h'.2, this, ‹(b : ℝ) ≤ a›]
 
 set_option maxHeartbeats 400000 in
-/-- **`Y` within `2^17` of `(t + 2048)·2^128`**, `t = log2 x·y`, for binary64 `x > 0` and `y` with
-`|y| ≥ 2^-149` and `|t| ≤ 256`. -/
-theorem pfY_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+/-- **`Y` within `2^8·B + 1` of `(t + 2048)·2^128`**, `t = log2 x·y`, for binary64 `x > 0` and `y`
+with `|y| ≥ 2^-149` and `|t| ≤ B ≤ 2000`. -/
+theorem pfY_specB {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) {DL : L64AccData}
     (hD : L64AccOK W DL = true) {xd yd : Binary64} (hx : Fin64 xd) (hx0 : 0 < val xd)
-    (hy : Fin64 yd) (hy149 : (2 : ℝ) ^ (-149 : ℤ) ≤ |val yd|)
-    (ht : |Real.logb 2 (val xd) * val yd| ≤ 256) :
+    (hy : Fin64 yd) (hy149 : (2 : ℝ) ^ (-149 : ℤ) ≤ |val yd|) {B : ℝ} (hB : B ≤ 2000)
+    (ht : |Real.logb 2 (val xd) * val yd| ≤ B) :
     |(pfY DL (l64AccW xd) (ExecFloat.Binary.toNatBits yd) : ℝ) -
-        (Real.logb 2 (val xd) * val yd + 2048) * 2 ^ 128| ≤ 2 ^ 17 := by
+        (Real.logb 2 (val xd) * val yd + 2048) * 2 ^ 128| ≤ 2 ^ 8 * B + 1 := by
   obtain ⟨-, herr⟩ := l64AccKer_err hI hD hx hx0
   set S1 := (l64AccKer DL (l64AccW xd)).1
   set S2 := (l64AccKer DL (l64AccW xd)).2
@@ -174,12 +174,12 @@ theorem pfY_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     · intro h; rw [hvw, ite_eq_left (by omega)]; linarith only [hp]
   -- `Q`
   have hta : L / 2 ^ 256 * val yd = a * val yd := by rw [hLd]; field_simp
-  have hQ := pfQ_err hT (by omega) hyw (by rw [hta]; exact ht)
+  have hQ := pfQ_err (B := B) hT (by omega) hyw (by rw [hta]; exact ht)
   rw [hta] at hQ
   set t := a * val yd with htd
   set Q := pfQ T w
   have hQ' := abs_le.1 hQ
-  have hat : |t| * 2 ^ 128 ≤ 2 ^ 136 := by nlinarith only [ht]
+  have hat : |t| * 2 ^ 128 ≤ 2000 * 2 ^ 128 := by nlinarith only [ht, hB]
   unfold pfY
   rw [← hTd]
   split_ifs with hb
@@ -208,19 +208,31 @@ theorem pfY_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
         rw [htd]; nlinarith only [h1, h2]
     rw [abs_of_nonpos ht0] at hQ' hat
     have hQle : Q ≤ 2 ^ 139 := by
-      have : (Q : ℝ) ≤ 2 ^ 139 := by linarith only [hQ'.2, hat]
+      have : (Q : ℝ) ≤ 2 ^ 139 := by linarith only [hQ'.2, hat, hB]
       exact_mod_cast this
     rw [Nat.cast_sub hQle]
     push_cast
     rw [abs_le]; constructor <;> linarith only [hQ'.1, hQ'.2]
 
+/-- **`Y` within `2^17` of `(t + 2048)·2^128`**, `t = log2 x·y`, for binary64 `x > 0` and `y` with
+`|y| ≥ 2^-149` and `|t| ≤ 256`. -/
+theorem pfY_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+    (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) {DL : L64AccData}
+    (hD : L64AccOK W DL = true) {xd yd : Binary64} (hx : Fin64 xd) (hx0 : 0 < val xd)
+    (hy : Fin64 yd) (hy149 : (2 : ℝ) ^ (-149 : ℤ) ≤ |val yd|)
+    (ht : |Real.logb 2 (val xd) * val yd| ≤ 256) :
+    |(pfY DL (l64AccW xd) (ExecFloat.Binary.toNatBits yd) : ℝ) -
+        (Real.logb 2 (val xd) * val yd + 2048) * 2 ^ 128| ≤ 2 ^ 17 := by
+  have := pfY_specB hI hD hx hx0 hy hy149 (by norm_num) ht
+  linarith only [this]
+
 /-- What the word program needs of `y` and `Q`: `y`'s exponent field in `[851, 1171)`, and
-`Q < 2^139`. -/
-theorem pf_pre {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+`Q < 2^139`, for `|t| ≤ 2000`. -/
+theorem pf_preW {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) {DL : L64AccData}
     (hD : L64AccOK W DL = true) {xd yd : Binary64} (hx : Fin64 xd) (hx0 : 0 < val xd)
     (hy : Fin64 yd) (hy149 : (2 : ℝ) ^ (-149 : ℤ) ≤ |val yd|) (hy128 : |val yd| ≤ 2 ^ (128 : ℤ))
-    (ht : |Real.logb 2 (val xd) * val yd| ≤ 256) :
+    (ht : |Real.logb 2 (val xd) * val yd| ≤ 2000) :
     851 ≤ ExecFloat.Binary.toNatBits yd % 2 ^ 63 / 2 ^ 52 ∧
       ExecFloat.Binary.toNatBits yd % 2 ^ 63 / 2 ^ 52 < 1171 ∧
       pfQ (if (l64AccKer DL (l64AccW xd)).1 < (l64AccKer DL (l64AccW xd)).2 then
@@ -259,13 +271,27 @@ theorem pf_pre {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
   have hyw : |val yd| = wordAbs (w % 2 ^ 63) := by
     rw [hvw, abs_mul, abs_of_pos (wordAbs_pos _)]; split_ifs <;> simp [w]
   have hta : L / 2 ^ 256 * val yd = a * val yd := by rw [hLd]; field_simp
-  have hQ := pfQ_err hT (by omega) hyw (by rw [hta]; exact ht)
+  have hQ := pfQ_err (B := 2000) hT (by omega) hyw (by rw [hta]; exact ht)
   rw [hta] at hQ
   refine ⟨by omega, by omega, ?_⟩
-  have h1 : (pfQ T w : ℝ) ≤ 256 * 2 ^ 128 + (2 ^ 16 + 1) := by
+  have h1 : (pfQ T w : ℝ) ≤ 2000 * 2 ^ 128 + (2 ^ 8 * 2000 + 1) := by
     have := (abs_le.1 hQ).2
     nlinarith only [this, ht]
   have h2 : (pfQ T w : ℝ) < 2 ^ 139 := by linarith only [h1]
   exact_mod_cast h2
+
+/-- What the word program needs of `y` and `Q` (`pf_preW`), for `|t| ≤ 256`. -/
+theorem pf_pre {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+    (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) {DL : L64AccData}
+    (hD : L64AccOK W DL = true) {xd yd : Binary64} (hx : Fin64 xd) (hx0 : 0 < val xd)
+    (hy : Fin64 yd) (hy149 : (2 : ℝ) ^ (-149 : ℤ) ≤ |val yd|) (hy128 : |val yd| ≤ 2 ^ (128 : ℤ))
+    (ht : |Real.logb 2 (val xd) * val yd| ≤ 256) :
+    851 ≤ ExecFloat.Binary.toNatBits yd % 2 ^ 63 / 2 ^ 52 ∧
+      ExecFloat.Binary.toNatBits yd % 2 ^ 63 / 2 ^ 52 < 1171 ∧
+      pfQ (if (l64AccKer DL (l64AccW xd)).1 < (l64AccKer DL (l64AccW xd)).2 then
+        (l64AccKer DL (l64AccW xd)).2 - (l64AccKer DL (l64AccW xd)).1 else
+        (l64AccKer DL (l64AccW xd)).1 - (l64AccKer DL (l64AccW xd)).2)
+        (ExecFloat.Binary.toNatBits yd) < 2 ^ 139 :=
+  pf_preW hI hD hx hx0 hy hy149 hy128 (ht.trans (by norm_num))
 
 end Mathri.Pow
