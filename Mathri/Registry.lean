@@ -193,6 +193,8 @@ public import Mathri.Atanpi.F64.IN.AsinGen
 public import Mathri.Atanpi.F64.IN.AcosGen
 public import Mathri.Atanpi.F64.P0.AcosGen
 public import Mathri.Atanpi.F64.P0.Atan2Gen
+public import Mathri.Atanpi.F64.CR.Atan2Gen
+public import Mathri.Atanpi.F64.IN.Atan2Gen
 public import Mathri.Asinh.F32.Inst
 public import Mathri.Asinh.F32.CR.CellPoly.Inst
 public import Mathri.Asinh.F32.CR.CellPoly.FmaInst
@@ -835,11 +837,13 @@ def acospi : Fam where
   ladderNoFma := [prog Atanpi.ofAcospi Atanpi.F64.P0.AcosGen.p0NoFma,
     prog Atanpi.ofAcospiCR Atanpi.F64.CR.AcosGen.crNoFma]
 
-/-- No `cr` yet (`Atanpi.atan2pi.noCR`). -/
+/-- `cr` in the directed modes from `mathri_atan2pi_in` (`dirs64Of2`). -/
 def atan2pi : Fam where
   F := Atanpi.atan2pi
-  ladder := [prog Atanpi.ofAtan2pi Atanpi.F64.P0.Atan2Gen.p0]
-  ladderNoFma := [prog Atanpi.ofAtan2pi Atanpi.F64.P0.Atan2Gen.p0NoFma]
+  ladder := [prog Atanpi.ofAtan2pi Atanpi.F64.P0.Atan2Gen.p0,
+    prog Atanpi.ofAtan2piCR Atanpi.F64.CR.Atan2Gen.cr]
+  ladderNoFma := [prog Atanpi.ofAtan2pi Atanpi.F64.P0.Atan2Gen.p0NoFma,
+    prog Atanpi.ofAtan2piCR Atanpi.F64.CR.Atan2Gen.crNoFma]
 
 def asinf : Fam where
   F := Atan.asinf
@@ -1516,6 +1520,8 @@ def inFams : List InFam :=
    ⟨Atanpi.atanpiIn, Atanpi.ofAtanpiIn Atanpi.F64.IN.Gen.atanpi_in Atanpi.F64.IN.Gen.atanpi_inNoFma⟩,
    ⟨Atanpi.asinpiIn, Atanpi.ofAsinpiIn Atanpi.F64.IN.AsinGen.asinpi_in Atanpi.F64.IN.AsinGen.asinpi_inNoFma⟩,
    ⟨Atanpi.acospiIn, Atanpi.ofAcospiIn Atanpi.F64.IN.AcosGen.acospi_in Atanpi.F64.IN.AcosGen.acospi_inNoFma⟩,
+   ⟨Atanpi.atan2piIn,
+     Atanpi.ofAtan2piIn Atanpi.F64.IN.Atan2Gen.atan2pi_in Atanpi.F64.IN.Atan2Gen.atan2pi_inNoFma⟩,
    ⟨Sin.sinIn, Sin.ofSinIn Sin.F64.IN.Gen.certified Sin.F64.IN.Gen.inNoFma⟩,
    ⟨Cos.cosIn, Cos.ofCosIn Cos.F64.IN.Gen.certified Cos.F64.IN.Gen.inNoFma⟩,
    ⟨Tan.tanIn, Tan.ofTanIn Tan.F64.IN.Gen.certified Tan.F64.IN.Gen.inNoFma⟩,
@@ -1686,6 +1692,9 @@ def dirs64Of2 : List Dir64Of2 :=
      fun _ h x y hx hy hd => by rw [Erased.out_mk]; exact h.1 x y ⟨hx, hy, hd⟩⟩,
    ⟨"atan2", .mk Real.atan2R, fun vy vx => vy ≠ 0 ∧ vx ≠ 0, Atan2.atan2In,
      Atan2.ofAtan2In Atan2.F64.IN.Inst.atan2_in Atan2.F64.IN.Inst.atan2_inNoFma,
+     fun _ h y x hy hx hd => by rw [Erased.out_mk]; exact h.1 y x hy hx hd.1 hd.2⟩,
+   ⟨"atan2pi", .mk Atanpi.atan2piR, fun vy vx => vy ≠ 0 ∧ vx ≠ 0, Atanpi.atan2piIn,
+     Atanpi.ofAtan2piIn Atanpi.F64.IN.Atan2Gen.atan2pi_in Atanpi.F64.IN.Atan2Gen.atan2pi_inNoFma,
      fun _ h y x hy hx hd => by rw [Erased.out_mk]; exact h.1 y x hy hx hd.1 hd.2⟩]
 
 /-- The binary64 families of a float and an integer whose `mathri_<func>_cr` takes the directed

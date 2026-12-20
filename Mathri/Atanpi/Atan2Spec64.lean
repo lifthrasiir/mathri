@@ -60,4 +60,18 @@ structure CertifiedAtan2piCR where
       F64.val (fn.run y x) =
         Formats.BinaryInterchange.Model.roundAt F64.fmt (atan2piR (F64.val y) (F64.val x))
 
+/-- The interval version of the binary64 `atan2pi`: on finite nonzero `y`, `x` a strict enclosure
+of `atan2pi(y, x)` (`Mathri.F64.EnclX`: `[v, v]` where the value `v` is a binary64, at
+`|y| = |x|`); both ends are the result of `Atan2piEnds64` on NaN, zeros and infinities. -/
+def Atan2piSpec64In (f : Binary64 → Binary64 → Binary64 × Binary64) : Prop :=
+  (∀ y x, F64.Fin64 y → F64.Fin64 x → F64.val y ≠ 0 → F64.val x ≠ 0 →
+    F64.EnclX (f y x).1 (f y x).2 (atan2piR (F64.val y) (F64.val x))) ∧
+  Atan2piEnds64 (fun y x => (f y x).1) ∧ Atan2piEnds64 (fun y x => (f y x).2)
+
+/-- A binary64 interval `atan2pi` (first argument `y`) with its `Atan2piSpec64In`. -/
+structure CertifiedAtan2piIn where
+  fn : Mathri.IR.Fn2DI
+  theorem_ : String
+  sound : Atan2piSpec64In fn.run
+
 end Mathri.Atanpi

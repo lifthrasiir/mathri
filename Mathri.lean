@@ -644,6 +644,15 @@ public import Mathri.Atanpi.F64.IN.AcosSpec
 public import Mathri.Atanpi.F64.IN.AsinFn
 public import Mathri.Atanpi.F64.IN.AsinGen
 public import Mathri.Atanpi.F64.IN.AsinSpec
+public import Mathri.Atanpi.F64.IN.Atan2Ends
+public import Mathri.Atanpi.F64.IN.Atan2Fn
+public import Mathri.Atanpi.F64.IN.Atan2Gen
+public import Mathri.Atanpi.F64.IN.Atan2GenSpec
+public import Mathri.Atanpi.F64.IN.Atan2Shell
+public import Mathri.Atanpi.F64.IN.Atan2Spec
+public import Mathri.Atanpi.F64.IN.Atan2TailSpec
+public import Mathri.Atanpi.F64.IN.Atan2TinyFn
+public import Mathri.Atanpi.F64.IN.Atan2TinySpec
 public import Mathri.Atanpi.F64.IN.Ends
 public import Mathri.Atanpi.F64.IN.Fn
 public import Mathri.Atanpi.F64.IN.Gen
