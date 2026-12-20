@@ -1,0 +1,52 @@
+# `mathri_erff_*`: binary32 `erf`
+
+## Timings
+
+On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functions): latency is core cycles per call with each input depending on the previous result, throughput cycles per element (the M4's performance cores run at up to 4.4 GHz, about 4.4 cycles per ns). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`): in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs. `erff` is the system libm's. The programs use no FMA: the FMA-free build runs the same code.
+
+| Function | RN | RD | RU | RZ |
+|---|---|---|---|---|
+| `erff` | 53.3 / 10.3<br>(53.3 / 10.3) | 53.4 / 11.0<br>(53.4 / 10.4) | 53.4 / 10.4<br>(53.4 / 10.3) | 53.4 / 10.4<br>(53.4 / 12.4) |
+| `mathri_erff_cr` | 75.7 / 15.4<br>(75.7 / 15.4) | 76.4 / 15.4<br>(75.8 / 15.4) | 75.8 / 15.5<br>(76.0 / 15.4) | 75.7 / 15.4<br>(75.7 / 15.3) |
+| `mathri_erff_cr_x4` | 115 / 14.3<br>(115 / 14.3) | 115 / 14.4<br>(115 / 14.4) | 115 / 14.3<br>(115 / 14.4) | 115 / 14.3<br>(115 / 14.3) |
+| `mathri_erff_cr_x8` | 147 / 12.0<br>(146 / 12.0) | 146 / 11.9<br>(146 / 12.0) | 146 / 11.9<br>(147 / 12.0) | 146 / 11.9<br>(147 / 12.0) |
+| `mathri_erff_cr_x16` | 209 / 11.2<br>(209 / 11.1) | 210 / 11.1<br>(210 / 11.1) | 210 / 11.2<br>(212 / 11.1) | 209 / 11.1<br>(210 / 11.2) |
+
+`mathri_erff_p0` runs this program. The `p0` program (a work version, `Mathri.Erf.F32.P0.Gen`) measured 76.8 / 15.9 in round-to-nearest and 87–90 / 17.3 in the other modes, where it pays for the test of the rounding mode and the rounding on the words; `cr` pays only for one hash lookup.
+
+## Programs
+
+Both programs evaluate `erf |x|` in binary64, give it the sign of `x` and round once to binary32 (`Mathri/Erf/F32/Fn.lean`), with one kernel (`erfKerM`) of two paths on `a = |x|`:
+
+    a < 7/16:             w = a·a,  y = a·Q(w)              Q of degree 7, Horner's scheme
+    7/16 ≤ a < 0x1.f64p1: i = ⌊16a⌋ - 7                     (mantissa + 2^23) >> (146 - exponent) - 7
+                          h = a - (2i + 15)/32              exact, |h| ≤ 1/32
+                          y = P_i(h)                        P_i of degree 7, Horner's scheme
+
+`Q` is the interpolant of `erf √w/√w` at 8 Chebyshev nodes of `[0, 49/256]`, and `P_i` that of `erf(c_i + h)` on `|h| ≤ 1/32`, `c_i = (2i + 15)/32` the center of the cell `[(i + 7)/16, (i + 8)/16)`, `i = 0 … 55`; each coefficient is rounded to binary64. The cells' coefficients are 8 tables of 56 entries, one per degree, read at the same index, and their centers a ninth. All come from [`tools/gen_erff.py`](../tools/gen_erff.py) (`Mathri/Erf/F32/Data.lean`).
+
+Every binary64 operation rounds in the caller's mode, and the proof bounds it in any mode (`Mathri.F64.rm_mul`, `Mathri.Exp10m1.hornerM_err`): `Mathri.Erf.ker_spec` (`Mathri/Erf/F32/Kernel.lean`) gives `|y - erf a| ≤ 2^-50·erf a` for every binary32 `0 < a < 0x1.f64p1`:
+
+- the small path (`small_spec`): `w` within `2^-52·a²`, `Q(w)` within `hornerE` of `Q` at the computed `w`, which is within `plip(Q)·|w - a²|` of `Q(a²)`, within `erfSmallErr` of `erf a/a`, and the last product within `2^-52`; the sum, relative to `erf a/a ≥ 1.048`, is `2^-50.2`;
+- the cells (`cells_spec`): `h` is exact, as `a` is a multiple of `2^-25` and `|h| ≤ 1/32`; `P_i(h)` is within `hornerE + erfCellErr ≤ 2^-50·erf(c_i - 1/32)` of `erf a` (`Mathri.Erf.ECell.ok_spec`), at most `2^-50.15` relatively (cell 17, 22 cells below `2^-51`).
+
+The bounds against `erf` are certificates on rationals that the kernel checks (`decide +kernel`, `Mathri/Erf/F32/Cert.lean` and `Cert/Cells<k>.lean`, 4 cells each), on generic facts in `Mathri/Real/Erf.lean` and `Mathri/Real/ListPoly.lean` (list polynomials with exact rational coefficients):
+
+- `erf (c + h) = erf c + 2/√π·e^(-c²)·∫₀ʰ e^(-2cs - s²) ds` (`Mathri.Real.erf_add`), and the integrand's exponential is replaced by Taylor's polynomial of degree `M - 1` in `u(s) = -2cs - s²`, with the remainder `|u|^M·(M + 1)/(M!·M)·|h|` for `|u| ≤ 1` (`abs_integral_exp_pv_sub_le`); `erf c` and `2/√π·e^(-c²)` are FloatLib's kernel-computable enclosures (`FloatLib.Numerics.Enclosure.erf`, `expNeg`, `sqrtPiQuarter`); the difference to `P_i` is a polynomial with rational coefficients, bounded on `m` pieces of `[-1/32, 1/32]` by the sums of the absolute values of its coefficients about each piece's center (`pbnd`). `M = 10`, enclosures to `2^-90`, `m` = 4, 8 or 16 by cell (`Mathri.Erf.erfCellErr`, `abs_sub_erf_le_cellErr`).
+- `erf a/a = 2/√π·Σ (-1)^j a^(2j)/(j!(2j + 1))` with the remainder of the alternating series (`FloatLib.Numerics.abs_integral_exp_neg_sq_sub_sum_le`), 14 terms, `m = 32` pieces of `[0, 49/256]` (`erfSmallErr`, `abs_sub_erf_div_le`).
+
+From `0x1.f64p1 = 2009/512` on, `1 - 2^-25 < erf |x| < 1` (`Mathri.Erf.erf_big32`, `Mathri/Erf/F32/Range.lean`, from `erfc x ≤ e^(-x²)/(x√π)`, `FloatLib.Numerics.mul_erfcx_le`): the cell below 1. `±∞` give `±1`, `±0` give `±0`, NaN NaN.
+
+Neither program has an FMA: the same program serves the ladder with FMA and the FMA-free one.
+
+## The `p0` program
+
+A work version, which no public name runs: the kernel with the sign and the last rounding `Mathri.F32.rndBIR` (the conversion in round-to-nearest, the rounding on the words in the other modes, as in `mathri_expf_p0`, [expf.md](expf.md#directed-rounding-modes)), and `±1` from `0x1.f64p1` on: faithful in every rounding mode with no axiom and no rounding-mode guard (`Mathri.Erf.F32.P0.Gen.any`; `erfP0Fn_spec` in `Mathri/Erf/F32/P0/Spec.lean`).
+
+## Correct rounding
+
+`mathri_erff_cr` is one program for every rounding mode, with no rounding-mode guard, as `mathri_exp10m1f_cr` ([exp10m1f.md](exp10m1f.md#correct-rounding), [cellpoly.md](cellpoly.md)): the signed kernel lies within `2^-50·|erf x|` of `erf x` (`Mathri.Erf.sgn_spec`), and the axiom `Mathri.TMD.erff_cell` (`Mathri/Erf/F32/CR/TMD.lean`) says that this interval lies in one cell of the 25-bit grid (binary32 values and their midpoints), which rounds as `erf x` does in every mode (`Mathri.F32.isRound_of_cell_signed`), except at 7 listed positive inputs. Both signs of each are exceptions (14) returning a binary64 inside the cell, of the sign of `x`, read through a perfect hash of the signed word (`tools/exhash.py`). From `0x1.f64p1` on the program returns `±(1 - 2^-40)` rounded in the caller's mode: it lies in the cell of `erf x`.
+
+`Mathri.Erf.F32.CR.Gen.spec` proves it correctly rounded in each of FloatLib's rounding modes (`ErfSpec32RM`), `Gen.cr` keeps the family's promise in round-to-nearest (`erfSpec32CR_of_RM`), and `Gen.isRound` states the directed modes as `Mathri.CRMode32` does. `#print axioms` gives Lean's three and `Mathri.TMD.erff_cell`.
+
+The axiom comes from [`tools/tmd_erff_cell.c`](../tools/tmd_erff_cell.c) `50`: every positive binary32 below `0x1.f64p1` with MPFR (`erf` rounded down and up at 64 bits, then at 160 bits for the inputs whose enclosure, widened by `2^-50·erf x`, meets the grid), 1081810943 inputs, 7 listed, in 472 s on 3 threads of an Apple M4.
