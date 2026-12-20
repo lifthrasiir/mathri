@@ -6219,6 +6219,14 @@ const mathri_impl mathri_impls[] = {
 #ifdef MATHRI_VEC512
   {"mathri_erff_p0", "erff", 32, 0, 0.0, 16, 1, MATHRI_IMPL_WORK, "Mathri.Erf.F32.P0.Gen.certified", 0, (mathri_fnptr)mathri_impl_erff_p0_x16},
 #endif
+  {"mathri_erfcf_cr", "erfcf", 32, -1, 0.0, 1, 1, 0u, "Mathri.Erfc.F32.CR.Gen.cr", "Mathri.TMD.erfcf_cell", (mathri_fnptr)mathri_impl_erfcf_cr},
+  {"mathri_erfcf_cr", "erfcf", 32, -1, 0.0, 4, 1, 0u, "Mathri.Erfc.F32.CR.Gen.cr", "Mathri.TMD.erfcf_cell", (mathri_fnptr)mathri_impl_erfcf_cr_x4},
+#ifdef MATHRI_VEC256
+  {"mathri_erfcf_cr", "erfcf", 32, -1, 0.0, 8, 1, 0u, "Mathri.Erfc.F32.CR.Gen.cr", "Mathri.TMD.erfcf_cell", (mathri_fnptr)mathri_impl_erfcf_cr_x8},
+#endif
+#ifdef MATHRI_VEC512
+  {"mathri_erfcf_cr", "erfcf", 32, -1, 0.0, 16, 1, 0u, "Mathri.Erfc.F32.CR.Gen.cr", "Mathri.TMD.erfcf_cell", (mathri_fnptr)mathri_impl_erfcf_cr_x16},
+#endif
 #if MATHRI_FMA
   {"mathri_sinf_p3_m256", "sinf", 32, 3, 256.0, 1, 1, MATHRI_IMPL_WORK, "Mathri.Sin.F32.P3.GenM256.sin_spec", 0, (mathri_fnptr)mathri_impl_sinf_p3_m256},
 #else
@@ -12010,6 +12018,30 @@ MATHRI_EXPORT32(erff, p19, erff_cr)
 MATHRI_EXPORT32(erff, p20, erff_cr)
 MATHRI_EXPORT32(erff, p21, erff_cr)
 MATHRI_EXPORT32(erff, p22, erff_cr)
+MATHRI_EXPORT32(erfcf, cr, erfcf_cr)
+MATHRI_EXPORT32(erfcf, p0, erfcf_cr)
+MATHRI_EXPORT32(erfcf, p1, erfcf_cr)
+MATHRI_EXPORT32(erfcf, p2, erfcf_cr)
+MATHRI_EXPORT32(erfcf, p3, erfcf_cr)
+MATHRI_EXPORT32(erfcf, p4, erfcf_cr)
+MATHRI_EXPORT32(erfcf, p5, erfcf_cr)
+MATHRI_EXPORT32(erfcf, p6, erfcf_cr)
+MATHRI_EXPORT32(erfcf, p7, erfcf_cr)
+MATHRI_EXPORT32(erfcf, p8, erfcf_cr)
+MATHRI_EXPORT32(erfcf, p9, erfcf_cr)
+MATHRI_EXPORT32(erfcf, p10, erfcf_cr)
+MATHRI_EXPORT32(erfcf, p11, erfcf_cr)
+MATHRI_EXPORT32(erfcf, p12, erfcf_cr)
+MATHRI_EXPORT32(erfcf, p13, erfcf_cr)
+MATHRI_EXPORT32(erfcf, p14, erfcf_cr)
+MATHRI_EXPORT32(erfcf, p15, erfcf_cr)
+MATHRI_EXPORT32(erfcf, p16, erfcf_cr)
+MATHRI_EXPORT32(erfcf, p17, erfcf_cr)
+MATHRI_EXPORT32(erfcf, p18, erfcf_cr)
+MATHRI_EXPORT32(erfcf, p19, erfcf_cr)
+MATHRI_EXPORT32(erfcf, p20, erfcf_cr)
+MATHRI_EXPORT32(erfcf, p21, erfcf_cr)
+MATHRI_EXPORT32(erfcf, p22, erfcf_cr)
   {"mathri_exp2f_in", "mathri_exp2f_in", 1, (mathri_fnptr)mathri_exp2f_in},
   {"mathri_exp2f_in", "mathri_exp2f_in", 4, (mathri_fnptr)mathri_exp2f_in_x4},
 #ifdef MATHRI_VEC256

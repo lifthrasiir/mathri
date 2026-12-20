@@ -280,6 +280,8 @@ public import Mathri.Rsqrt.F64.CR.Gen
 public import Mathri.Erf.Promise
 public import Mathri.Erf.F32.CR.Gen
 public import Mathri.Erf.F32.P0.Gen
+public import Mathri.Erfc.Promise
+public import Mathri.Erfc.F32.CR.Gen
 public import Mathri.Pow.F64.CR.Inst
 public import Mathri.Pow.F64.CR.LnInst
 public import Mathri.Pow.F64.P0.LnInstN
@@ -848,6 +850,12 @@ def erff : Fam where
   work := [prog Erf.ofErff Erf.F32.P0.Gen.certified]
   workNoFma := [prog Erf.ofErff Erf.F32.P0.Gen.certified]
 
+/-- The program has no FMA: it serves both kinds of target. `cr` runs every name. -/
+def erfcf : Fam where
+  F := Erfc.erfcf
+  ladder := [prog Erfc.ofErfcfCR Erfc.F32.CR.Gen.cr]
+  ladderNoFma := [prog Erfc.ofErfcfCR Erfc.F32.CR.Gen.cr]
+
 def atan2f : Fam where
   F := Atan2.atan2f
   ladder := [prog Atan2.ofAtan2f Atan2.F32.P5.Gen.certified,
@@ -1320,7 +1328,7 @@ def fams : List Fam :=
    log10p1f, log10p1,
    rootnf, rootn, compoundnf,
    cbrtf, rsqrtf, rsqrt,
-   erff]
+   erff, erfcf]
 
 /-- An interval version and its program (`mathri_<func>_in`). -/
 structure InFam where
@@ -1720,7 +1728,11 @@ def crModes32 : List CRMode32 :=
    ⟨Erf.erff, .mk FloatLib.Numerics.erf, fun _ => True, Erf.ofErffCR Erf.F32.CR.Gen.cr, rfl,
      fun {m} _ x hx _ h0 => by
        rw [Erased.out_mk] at h0 ⊢; exact Erf.F32.CR.Gen.isRound m x hx h0,
-     "Mathri.Erf.F32.CR.Gen.spec"⟩]
+     "Mathri.Erf.F32.CR.Gen.spec"⟩,
+   ⟨Erfc.erfcf, .mk FloatLib.Numerics.erfc, fun _ => True, Erfc.ofErfcfCR Erfc.F32.CR.Gen.cr, rfl,
+     fun {m} _ x hx _ _ => by
+       rw [Erased.out_mk]; exact Erfc.F32.CR.Gen.isRound m x hx,
+     "Mathri.Erfc.F32.CR.Gen.spec"⟩]
 
 /-- The FMA-free variants of entries of `crModes32` (their programs in `ladderNoFma`, under the same
 name) that round in every mode themselves (`Mathri.CRMode32`): printed without the guard as well. -/
