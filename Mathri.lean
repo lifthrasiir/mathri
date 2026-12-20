@@ -799,6 +799,7 @@ public import Mathri.Erf.F64.Cert.Cells23
 public import Mathri.Erf.F64.Data
 public import Mathri.Erf.F64.Fn
 public import Mathri.Erf.F64.Kernel
+public import Mathri.Erf.F64.LowCert
 public import Mathri.Erf.F64.P0.Gen
 public import Mathri.Erf.F64.P0.Spec
 public import Mathri.Erf.F64.Poly

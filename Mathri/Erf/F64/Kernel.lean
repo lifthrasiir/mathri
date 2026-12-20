@@ -15,6 +15,7 @@ import Mathri.F64.Mode
 import Mathri.F64.Scale
 import Mathri.F64.Word
 import Mathri.F64.Bits
+import Mathri.Erf.F64.LowCert
 
 @[expose] public section
 
@@ -151,10 +152,12 @@ private theorem ok_finC {e : ECell64} (h : e.ok = true) : isFinW e.c = true := b
   simp only [ECell64.ok, Bool.and_eq_true] at h
   exact h.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.2
 
-/-- The cell path on the word `A` of `|x|`, `1/16 ≤ |x| < 95/16`: the pair for `erf |x|`. -/
+/-- The cell path on the word `A` of `|x|`, `1/16 ≤ |x| < 95/16`: the pair for `erf |x|`, its low
+part below `2^-11`. -/
 theorem e64Cell_spec (m : Mode) {x : Binary64} (hx : Fin64 x) {A : ℕ}
     (hA : ExecFloat.Binary.toNatBits x % 2 ^ 63 = A) (h1 : 0x3fb0000000000000 ≤ A)
-    (h2 : A < 0x4017c00000000000) : PairOK |val x| (e64CellM m words (BitVec.ofNat 64 A)) := by
+    (h2 : A < 0x4017c00000000000) : PairOK |val x| (e64CellM m words (BitVec.ofNat 64 A)) ∧
+      |val (e64CellM m words (BitVec.ofNat 64 A)).2| ≤ 1 / 2 ^ 11 := by
   obtain ⟨hk1, hk94, hg, hz32, hz0⟩ := cell_split h1 h2
   generalize hkd : (A % 2 ^ 52 + 2 ^ 52) / 2 ^ (1071 - A / 2 ^ 52) = k at hk1 hk94 hg hz32 hz0
   have hidx : e64Idx (BitVec.ofNat 64 A) = BitVec.ofNat 32 (k - 1 + 1) := by
@@ -163,6 +166,7 @@ theorem e64Cell_spec (m : Mode) {x : Binary64} (hx : Fin64 x) {A : ℕ}
   generalize hed : cells.getD (k - 1) ⟨0, [], 0, 0, 0⟩ = e
   have hmem : k - 1 ∈ List.range 94 := List.mem_range.2 (by omega)
   have hok : e.ok = true := hed ▸ List.all_eq_true.1 F64.Cert.cells_ok _ hmem
+  have hLc : e.L ≤ 1 / 2 ^ 11 := of_decide_eq_true (hed ▸ List.all_eq_true.1 F64.LowCert.cells_L _ hmem)
   have hlay := List.all_eq_true.1 F64.Cert.layout _ hmem
   rw [hed, Bool.and_eq_true, decide_eq_true_eq, decide_eq_true_eq] at hlay
   have htab := List.all_eq_true.1 F64.Cert.tables _ hmem
@@ -188,7 +192,7 @@ theorem e64Cell_spec (m : Mode) {x : Binary64} (hx : Fin64 x) {A : ℕ}
   obtain ⟨fz, vz⟩ := subM_exact (m := m) fa fc hzv (by rw [va, vc, hc]; exact hg)
   have hzr : val (sub64M m (d64 A) (f64w e.c)) = wordAbs A - (2 * (k : ℝ) + 1) / 32 := by
     rw [vz, va, vc, hc]
-  obtain ⟨r1, r2, r3, r4, r5, r6⟩ := ECell64.ok_spec hok m fz (by rw [hzr]; exact hz32)
+  obtain ⟨r1, r2, r3, r4, r5, r6, r7⟩ := ECell64.ok_spec hok m fz (by rw [hzr]; exact hz32)
     (by rw [hzr]; exact hz0)
   have hp : e64CellM m words (BitVec.ofNat 64 A) = hddM m (f64w (e.w 0)) (f64w (e.w 1)) (f64w (e.w 2))
       (sub64M m (d64 A) (f64w e.c)) (tailM m (f64w (e.w 3)) (sub64M m (d64 A) (f64w e.c)) (e.ws.drop 4)) := by
@@ -202,17 +206,21 @@ theorem e64Cell_spec (m : Mode) {x : Binary64} (hx : Fin64 x) {A : ℕ}
     rw [hzr, hc, hxa]; ring
   rw [harg] at r3
   rw [hp]
-  refine ⟨r1, r2, ?_, r4, r5, r6⟩
-  rw [abs_of_nonneg (erf_nonneg (abs_nonneg _))]; exact r3
+  refine ⟨⟨r1, r2, ?_, r4, r5, r6⟩, r7.trans ?_⟩
+  · rw [abs_of_nonneg (erf_nonneg (abs_nonneg _))]; exact r3
+  · have : ((e.L : ℚ) : ℝ) ≤ ((1 / 2 ^ 11 : ℚ) : ℝ) := by exact_mod_cast hLc
+    push_cast at this; exact this
 
 private theorem wa_small : wordAbs wSmall64 = 1 / 16 := by unfold wordAbs wSmall64; norm_num
 private theorem wa_tiny : wordAbs wTiny64 = 2 ^ (-30 : ℤ) := by unfold wordAbs wTiny64; norm_num
 
 /-! ## The kernel -/
 
-theorem e64Ker_spec (m : Mode) {x : Binary64} (hx : Fin64 x)
+/-- The kernel's pair, its low part below `2^-11`. -/
+theorem e64Ker_specL (m : Mode) {x : Binary64} (hx : Fin64 x)
     (h1 : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < wTiny64)
-    (h2 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < wBig64) : PairOK (val x) (e64KerM m words x) := by
+    (h2 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < wBig64) :
+    PairOK (val x) (e64KerM m words x) ∧ |val (e64KerM m words x).2| ≤ 1 / 2 ^ 11 := by
   set A := ExecFloat.Binary.toNatBits x % 2 ^ 63 with hAd
   have hax : (bits64 x &&& 0x7fffffffffffffff#64) = BitVec.ofNat 64 A :=
     BitVec.eq_of_toNat_eq (by rw [word64_abs_toNat, BitVec.toNat_ofNat]; omega)
@@ -227,29 +235,48 @@ theorem e64Ker_spec (m : Mode) {x : Binary64} (hx : Fin64 x)
     rw [ite_eq_left hs]
     have hx16 : |val x| < 1 / 16 :=
       wa_small ▸ (word_cmp hx (by unfold wSmall64; norm_num)).1 hs
-    exact small64_spec F64.Cert.small m hx hx30 hx16
+    obtain ⟨s1, s2, s3, s4, s5, s6, s7⟩ := small64_spec F64.Cert.small m hx hx30 hx16
+    refine ⟨⟨s1, s2, s3, s4, s5, s6⟩, s7.trans ?_⟩
+    have hL : ((smBr smallS : ℚ) : ℝ) + ((|dq (smallS.getD 0 0)| : ℚ) : ℝ) / 2 ^ 26 ≤ 1 / 2 ^ 9 := by
+      have h' : ((smBr smallS + |dq (smallS.getD 0 0)| / 2 ^ 26 : ℚ) : ℝ) ≤ ((1 / 2 ^ 9 : ℚ) : ℝ) := by
+        exact_mod_cast F64.LowCert.small_L.2
+      simp only [Rat.cast_add, Rat.cast_div, Rat.cast_pow, Rat.cast_ofNat, Rat.cast_one] at h'
+      exact h'
+    have h0 : (0 : ℝ) ≤ ((smBr smallS : ℚ) : ℝ) + ((|dq (smallS.getD 0 0)| : ℚ) : ℝ) / 2 ^ 26 := by
+      have a : (0 : ℝ) ≤ ((smBr smallS : ℚ) : ℝ) := by exact_mod_cast F64.LowCert.small_L.1
+      have b : (0 : ℝ) ≤ ((|dq (smallS.getD 0 0)| : ℚ) : ℝ) := by exact_mod_cast abs_nonneg _
+      positivity
+    have := mul_le_mul hx16.le (show 2 * (((|dq (smallS.getD 0 0)| : ℚ) : ℝ) / 2 ^ 26 +
+      ((smBr smallS : ℚ) : ℝ)) + 1 / 2 ^ 600 ≤ 2 / 2 ^ 9 + 1 / 2 ^ 600 by linarith only [hL])
+      (by linarith only [h0]) (by norm_num)
+    linarith only [this]
   · -- the cells, `erf |x|` with the sign of `x`
     rw [ite_eq_right hs]
     have hw := toNatBits_lt64 x
     have h16 : 0x3fb0000000000000 ≤ A := by unfold wSmall64 at hs; omega
-    have hc := e64Cell_spec m hx hAd.symm h16 h2
+    obtain ⟨hc, hcl⟩ := e64Cell_spec m hx hAd.symm h16 h2
     have hpos := le_abs_of_word hx (T := 1019) (by norm_num) (by omega)
-    generalize e64CellM m words (BitVec.ofNat 64 A) = p at hc ⊢
+    generalize e64CellM m words (BitVec.ofNat 64 A) = p at hc hcl ⊢
     obtain ⟨c1, c2, c3, c4, c5, c6⟩ := hc
     rw [sp64_bits]
     by_cases hsg : ExecFloat.Binary.toNatBits x < 0x8000000000000000
     · rw [ite_eq_left hsg]
       rw [abs_of_nonneg (hpos.2.1 hsg)] at c3
-      exact ⟨c1, c2, c3, c4, c5, c6⟩
+      exact ⟨⟨c1, c2, c3, c4, c5, c6⟩, hcl⟩
     · rw [ite_eq_right hsg]
       have h0 : val x ≤ 0 := hpos.2.2 (by omega)
       rw [abs_of_nonpos h0, erf_neg, abs_neg] at c3
-      refine ⟨neg_fin c1, neg_fin c2, ?_, ?_, ?_, ?_⟩
+      refine ⟨⟨neg_fin c1, neg_fin c2, ?_, ?_, ?_, ?_⟩, by rw [val_neg c2, abs_neg]; exact hcl⟩
       · rw [val_neg c1, val_neg c2]
         have e : -val p.1 + -val p.2 - erf (val x) = -(val p.1 + val p.2 - -erf (val x)) := by ring
         rw [e, abs_neg]; exact c3
       · rw [val_neg c1, val_neg c2, abs_neg, abs_neg]; exact c4
       · rw [val_neg c1, abs_neg]; exact c5
       · rw [val_neg c1, abs_neg]; exact c6
+
+theorem e64Ker_spec (m : Mode) {x : Binary64} (hx : Fin64 x)
+    (h1 : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < wTiny64)
+    (h2 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < wBig64) : PairOK (val x) (e64KerM m words x) :=
+  (e64Ker_specL m hx h1 h2).1
 
 end Mathri.Erf
