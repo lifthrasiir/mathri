@@ -1,0 +1,67 @@
+/-
+The promises of `lgamma` (ISO C99): `log |Γ(x)|` (`Real.log |Real.Gamma x|`), without the sign of
+`Γ(x)` (no `signgam`).
+
+ISO C (Annex F, F.10.5.3) gives `+0` at `1` and `2`, `+∞` at `±0` and at the negative integers
+(divide-by-zero, poles), `+∞` at `±∞`, and NaN at NaN. Every other finite input `x` has the rounding
+of `log |Γ(x)|` (or a value within the stated ulps of it); from `x = 0x1.895f1cp121` on the value
+exceeds the largest finite binary32, and the functions give `+∞` or that value, as the rounding
+modes of IEEE 754 do. `log |Γ(x)|` is never below `-0.13`, so it never overflows downward.
+-/
+module
+
+public import Mathri.Tgamma.Spec
+
+@[expose] public section
+
+namespace Mathri.Lgamma
+
+open Mathri.F32 FloatLib.Floats
+open Mathri.Tgamma (Reg Ovf nzero32)
+
+/-- `1` and `2` in binary32. -/
+def one32 : Binary32 := ExecFloat.Binary.ofNatBits 0x3f800000
+def two32 : Binary32 := ExecFloat.Binary.ofNatBits 0x40000000
+
+/-- `log |Γ(x)|`. -/
+noncomputable def lgam (x : ℝ) : ℝ := Real.log |Real.Gamma x|
+
+/-- The poles, the zeros `1` and `2`, NaN and `±∞`: common to every binary32 promise. -/
+def LgammaEnds32 (f : Binary32 → Binary32) : Prop :=
+  (∀ x : Binary32, ExecFloat.Binary.isNaN x = true → ExecFloat.Binary.isNaN (f x) = true) ∧
+  f zero32 = inf32 ∧ f nzero32 = inf32 ∧ f inf32 = inf32 ∧ f ninf32 = inf32 ∧
+  f one32 = zero32 ∧ f two32 = zero32 ∧
+  (∀ x : Binary32, Fin32 x → ∀ n : ℕ, 0 < n → val x = -(n : ℝ) → f x = inf32)
+
+/-- Within `2^p` binary32 ulp of `log |Γ(x)|` up to the largest finite binary32, an overflow past
+it, and the ends. -/
+def LgammaSpec32 (f : Binary32 → Binary32) (p : ℤ) : Prop :=
+  (∀ x : Binary32, Fin32 x → Reg (val x) →
+    (|lgam (val x)| ≤ maxR →
+      Fin32 (f x) ∧ |val (f x) - lgam (val x)| ≤ 2 ^ p * ulp (lgam (val x))) ∧
+    (maxR < |lgam (val x)| → Ovf (lgam (val x)) (f x))) ∧
+  LgammaEnds32 f
+
+/-- Correct rounding in the mode `m` on every input without a pole (`F32.IsRound`: the overflow
+included), and the ends. -/
+def LgammaSpec32RM (m : Mode) (f : Binary32 → Binary32) : Prop :=
+  (∀ x : Binary32, Fin32 x → Reg (val x) → IsRound m (lgam (val x)) (f x)) ∧
+  LgammaEnds32 f
+
+/-- Correct rounding: `RN(log |Γ(x)|)`. -/
+abbrev LgammaSpec32CR (f : Binary32 → Binary32) : Prop := LgammaSpec32RM .nearest f
+
+/-- A binary32 MathriIR function together with its `LgammaSpec32`. -/
+structure CertifiedLgammaf where
+  fn : Mathri.IR.Fn1
+  p : ℤ
+  theorem_ : String
+  sound : LgammaSpec32 fn.run p
+
+/-- A binary32 MathriIR function together with its `LgammaSpec32CR`. -/
+structure CertifiedLgammafCR where
+  fn : Mathri.IR.Fn1
+  theorem_ : String
+  sound : LgammaSpec32CR fn.run
+
+end Mathri.Lgamma

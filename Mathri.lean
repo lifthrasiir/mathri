@@ -800,6 +800,8 @@ public import Mathri.Real.GammaShift
 public import Mathri.Real.LogGamma
 public import Mathri.Real.LogGammaTM
 public import Mathri.Real.TaylorModel
+public import Mathri.Lgamma.F32.CR.TMD
+public import Mathri.Lgamma.Spec
 public import Mathri.Erf.F32.Kernel
 public import Mathri.Erf.F32.P0.Gen
 public import Mathri.Erf.F32.P0.Spec
