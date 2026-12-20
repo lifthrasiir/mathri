@@ -16,6 +16,7 @@ public import Mathri.Exp10m1.F32.Range
 public import Mathri.Exp10m1.F32.CR.TMD
 public import Mathri.Exp10m1.Spec
 public import Mathri.F32.CellPoly
+public import Mathri.F32.CellSign
 import Mathri.F32.CellNeg
 import Mathri.F32.Cmp
 import Mathri.F32.Word
@@ -40,14 +41,6 @@ open Mathri.F32 (inf32 ninf32 zero32)
 def x1Ints : List (ℕ × ℕ) := [(0x3f800000, 1), (0x40000000, 2), (0x40400000, 3), (0x40800000, 4),
   (0x40a00000, 5), (0x40c00000, 6), (0x40e00000, 7)]
 
-/-- A binary64 of the sign `neg` whose magnitude lies in the open cell `n`, at most the largest
-binary32. -/
-def x1InCell (neg : Bool) (n : ℕ) (z : Binary64) : Bool :=
-  match ExecFloat.Binary.toRat? z with
-  | some q => (decide (q < 0) == neg) && decide (g25Q n < |q|) && decide (|q| < g25Q (n + 1)) &&
-      decide (|q| ≤ 16777215 * 2 ^ 104)
-  | none => false
-
 /-- Every exception `(w, z)` is a binary32 word, either an integer `i = 1 … 7` with `z = 10^i - 1`,
 or listed in `near` with a cell `n` that holds `|z|`, `z` of the sign of `w`. -/
 def x1ExcOK (X near : List (ℕ × ℕ)) : Bool :=
@@ -55,7 +48,7 @@ def x1ExcOK (X near : List (ℕ × ℕ)) : Bool :=
     match x1Ints.lookup p.1 with
     | some i => decodes p.2 (10 ^ i - 1)
     | none => match near.lookup p.1 with
-      | some n => x1InCell (decide (2 ^ 31 ≤ p.1)) n (f64w p.2)
+      | some n => cpInCellS (decide (2 ^ 31 ≤ p.1)) n (f64w p.2)
       | none => false
 
 /-- Every listed input and every integer `1 … 7` is an exception. -/
@@ -74,28 +67,6 @@ structure X1CROK (W : X1Words) (nLH : ℕ) (cS : List ℚ) (n : ℕ) (il : ℚ) 
     x1CRF m W X (ExecFloat.Binary.ofNatBits 0x80000000) = ExecFloat.Binary.ofNatBits 0x80000000
 
 /-! ## Words and values -/
-
-theorem x1InCell_spec {neg : Bool} {n : ℕ} {z : Binary64} (h : x1InCell neg n z = true) :
-    Fin64 z ∧ (val z < 0 ↔ neg = true) ∧ F32.g25 n < |val z| ∧ |val z| < F32.g25 (n + 1) ∧
-      |val z| ≤ F32.maxR := by
-  unfold x1InCell at h
-  generalize hq : ExecFloat.Binary.toRat? z = o at h
-  cases o with
-  | none => exact absurd h (by simp)
-  | some q =>
-    simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at h
-    obtain ⟨⟨⟨h0, h1⟩, h2⟩, h3⟩ := h
-    have hf : Fin64 z :=
-      Model.Algebraic.isFinite_of_toRat?_eq_some (value := ExecFloat.Binary.toModel z) hq
-    have hv : val z = q := ExecFloat.Binary.toReal_of_toRat?_eq_some hq
-    refine ⟨hf, ?_, ?_, ?_, ?_⟩
-    · rw [hv, ← h0]; simp
-    · rw [hv, ← g25Q_eq]; exact_mod_cast h1
-    · rw [hv, ← g25Q_eq]; exact_mod_cast h2
-    · rw [hv, F32.maxR, F32.posMax_eq]
-      have := (Rat.cast_le (K := ℝ)).2 h3
-      push_cast at this
-      rw [show (2 : ℝ) ^ (104 : ℤ) = 2 ^ (104 : ℕ) by norm_num]; exact this
 
 /-- A finite binary32 equal to the positive normal value of the word `c` has the word `c`. -/
 theorem bits_eq_of_val {x : Binary32} (hx : F32.Fin32 x) {c : ℕ} (hc1 : 2 ^ 23 ≤ c)
@@ -286,7 +257,7 @@ theorem x1CR_main {W : X1Words} {nLH : ℕ} {cS : List ℚ} {n0 : ℕ} {il : ℚ
       | none => rw [hl] at hpc; exact absurd hpc (by simp)
       | some n =>
         rw [hl] at hpc
-        obtain ⟨zf, zs, z1, z2, zmax⟩ := x1InCell_spec hpc
+        obtain ⟨zf, zs, z1, z2, zmax⟩ := cpInCellS_spec hpc
         have hc := hax x hx hlo hhi h0 hint
         rw [hl] at hc
         obtain ⟨hv1, hv2⟩ := hc

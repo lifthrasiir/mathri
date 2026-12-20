@@ -1113,6 +1113,7 @@ public import Mathri.F32.CellInX
 public import Mathri.F32.EndsSelEx
 public import Mathri.F32.CellNeg
 public import Mathri.F32.CellPoly
+public import Mathri.F32.CellSign
 public import Mathri.F32.Cmp
 public import Mathri.F32.Cvt
 public import Mathri.F32.EFT

@@ -22,6 +22,7 @@ import Mathri.Exp10m1.F32.Range
 import Mathri.Exp10m1.Real
 import Mathri.Exp2.F32.IN.Spec
 import Mathri.F32.CellInSigned
+import Mathri.F32.CellSign
 import Mathri.F32.EndsSel
 import Mathri.F32.EndsX
 import Mathri.F32.Cmp
@@ -130,7 +131,7 @@ theorem x1In_body {W : X1Words} {nLH : ℕ} {cS : List ℚ} {n0 : ℕ} {il : ℚ
       | some n =>
         -- listed by the axiom: the binary64 lies in the cell of `|10^x - 1|`, with its sign
         rw [hl] at hpc
-        obtain ⟨zf, zs, z1, z2, zmax⟩ := x1InCell_spec hpc
+        obtain ⟨zf, zs, z1, z2, zmax⟩ := cpInCellS_spec hpc
         have hc := hax x hx hlo hhi h0 hint
         rw [hl] at hc
         obtain ⟨hv1, hv2⟩ := hc
