@@ -26,6 +26,25 @@ open Mathri.Log2
 
 set_option exponentiation.threshold 2000
 
+/-- `n = 1`: `[|x|, |x|]`. -/
+private theorem rfOne_in {ax : BitVec 32} (hxf : F32.Fin32 (ofW32 ax)) (hx0 : 0 < F32.val (ofW32 ax))
+    {n : BitVec 64} (hn : n = 1#64) :
+    InN (ax ||| 0x80000000#32).toNat (F32.val (ofW32 ax) ^ ((1 : ℝ) / n.toInt)) := by
+  have hb := toNatBits_ofW32 ax
+  have hax : ax.toNat < 2 ^ 31 := by
+    by_contra hc
+    have := (F32.val_word_sign _ hxf).2.1 (by rw [hb]; omega)
+    linarith only [this, hx0]
+  have hfin : ax.toNat ≤ 0x7f7fffff := by
+    have := F32.word_fin hxf
+    rw [hb, Nat.mod_eq_of_lt hax] at this; omega
+  have hor : (ax ||| 0x80000000#32).toNat = ax.toNat + 2 ^ 31 := by
+    rw [BitVec.toNat_or, show (0x80000000#32).toNat = 2 ^ 31 from rfl,
+      Nat.or_two_pow_eq_add_of_lt hax]
+  have h1 : ((1 : ℝ) / n.toInt) = 1 := by subst hn; norm_num
+  rw [hor, h1, Real.rpow_one]
+  exact ⟨ax.toNat, ax.toNat, hfin, .inr ⟨rfl, rfl⟩, F32.enclX_self hxf⟩
+
 /-- **The interval magnitude** encloses `R = X^(1/n)`. -/
 theorem rfMagIn_spec {lg : Binary32 → Binary64} (hL : PwLogSpec lg)
     {E : E2Words} {c1 c2 c3 c4 c5 : ℚ} (hE : E2Inst E c1 c2 c3 c4 c5)
@@ -37,6 +56,10 @@ theorem rfMagIn_spec {lg : Binary32 → Binary64} (hL : PwLogSpec lg)
     InN (rfMagIn DL lg E ax n).toNat (F32.val (ofW32 ax) ^ ((1 : ℝ) / n.toInt)) := by
   have hR0 : 0 < F32.val (ofW32 ax) ^ ((1 : ℝ) / n.toInt) := Real.rpow_pos_of_pos hx0 _
   unfold rfMagIn
+  by_cases h1 : n = 1#64
+  · rw [ite_eq_left_of_eq_true _ _ (by simp [h1])]
+    exact rfOne_in hxf hx0 h1
+  rw [ite_eq_right_of_eq_false _ _ (by simpa using h1)]
   refine rtCore_specG hL hE hxf hx0 hn (fun m => InN (if decide (m.toNat < (0x80000000#32).toNat)
       then m else rfDecIn DL ax n (m &&& 0x7fffffff#32)).toNat
       (F32.val (ofW32 ax) ^ ((1 : ℝ) / n.toInt))) (fun h => ?_) (fun h => ?_)

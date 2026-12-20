@@ -93,21 +93,23 @@ theorem rfDecInIR_eval (DL : L64AccData) (ax : BitVec 32) (n : BitVec 64) (c : B
     (rfDecInIR DL).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons c (.cons n (.cons ax .nil))) =
       rfDecIn DL ax n c := rfl
 
-/-- The interval core. -/
+/-- The interval core: `|x|` exactly for `n = 1`, whose exactness test is slow. -/
 def rfMagIn (DL : L64AccData) (lg : Binary32 → Binary64) (E : Mathri.Exp2.E2Words) (ax : BitVec 32)
     (n : BitVec 64) : BitVec 32 :=
+  if decide (n = 1#64) then ax ||| 0x80000000#32 else
   let m := pwMag lg E rfTailIn ax (ydOf n)
   if decide (m.toNat < (0x80000000#32).toNat) then m else rfDecIn DL ax n (m &&& 0x7fffffff#32)
 
 /-- The core's body, in the context `[n, ax]`. -/
 def rfMagInBodyIR (DL : L64AccData) (lg : Exp [.u32, .f32] .f64) (E : Mathri.Exp2.E2Words) :
     Exp [.u64, .u32] .u32 :=
+  .ite (.eq (v# 0) (.word 1#64)) (.or (v# 1) (.word 0x80000000#32))
   -- m: [n, ax]
-  .let_ (pwCallIR "rootnf_core_in" lg E rfTailInIR (v# 1) (ydIR (v# 0)))
+  (.let_ (pwCallIR "rootnf_core_in" lg E rfTailInIR (v# 1) (ydIR (v# 0)))
   -- [m, n, ax]
   (.ite (.ult (v# 0) (.word 0x80000000#32)) (v# 0)
     (.call (ps := [.u32, .u64, .u32]) "rootnf_dec_in" .cold (rfDecInIR DL)
-      (.tcons (v# 2) (.tcons (v# 1) (.tcons (.and (v# 0) (.word 0x7fffffff#32)) .tnil)))))
+      (.tcons (v# 2) (.tcons (v# 1) (.tcons (.and (v# 0) (.word 0x7fffffff#32)) .tnil))))))
 
 /-- The core, as the C function `rootnf_mag_in` on `(|x|, n)`. -/
 def rfMagInIR (DL : L64AccData) (lg : Exp [.u32, .f32] .f64) (E : Mathri.Exp2.E2Words) {Γ : List Ty}
