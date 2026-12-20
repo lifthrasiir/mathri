@@ -1101,6 +1101,7 @@ public import Mathri.F32.Cmp
 public import Mathri.F32.Cvt
 public import Mathri.F32.EFT
 public import Mathri.F32.Grid
+public import Mathri.F32.InM1
 public import Mathri.F32.InMin
 public import Mathri.F32.NearClose
 public import Mathri.F32.Ops
