@@ -1922,6 +1922,8 @@ public import Mathri.Real.SinTaylor
 public import Mathri.Real.Tanh
 public import Mathri.Registry
 public import Mathri.Registry.NoFma
+public import Mathri.Rootn.F32.CR.TMD
+public import Mathri.Rootn.Spec
 public import Mathri.Sin.F32.CR.CellPoly.Inst
 public import Mathri.Sin.F32.CR.Core
 public import Mathri.Sin.F32.CR.Faithful
