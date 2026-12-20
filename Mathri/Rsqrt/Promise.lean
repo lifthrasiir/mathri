@@ -1,0 +1,38 @@
+/-
+The `rsqrtf` family (`Mathri.Promise`).
+-/
+module
+
+public import Mathri.Rsqrt.Spec
+public import Mathri.Promise
+
+@[expose] public section
+
+namespace Mathri.Rsqrt
+
+/-- The promise of `mathri_rsqrtf_<acc>`. -/
+def rsqrtfPromise (f : IR.Fn1) : Acc → Prop
+  | .cr => RsqrtSpec32CR f.run
+  | .p n => RsqrtSpec32 f.run n
+
+theorem rsqrtfPromise_weaken {f : IR.Fn1} :
+    ∀ {a b : Acc}, rsqrtfPromise f a → a.le b → rsqrtfPromise f b
+  | .cr, .cr, h, _ => h
+  | .cr, .p _, h, hn => ⟨fun x hx hl => F32.close_of_rn (h.1 x hx hl) hn, h.2⟩
+  | .p _, .p _, h, hmn => ⟨fun x hx hl => F32.close_mono (h.1 x hx hl) hmn, h.2⟩
+  | .p _, .cr, _, h => h.elim
+
+def rsqrtf : Family IR.Fn1 where
+  name := "rsqrtf"
+  progs := .f32
+  promise := rsqrtfPromise
+  weaken := rsqrtfPromise_weaken
+  doc := "for every finite binary32 x > 0, mathri_rsqrtf_pN(x) is finite and within 2^N ulp of
+   1/sqrt(x), and mathri_rsqrtf_cr(x) is 1/sqrt(x) correctly rounded to nearest-even; +0 gives +inf,
+   -0 gives -inf, +inf gives +0, x < 0 and -inf give NaN, NaN gives NaN."
+
+def ofRsqrtf (c : CertifiedRsqrtf) : Impl rsqrtf := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
+
+def ofRsqrtfCR (c : CertifiedRsqrtfCR) : Impl rsqrtf := ⟨c.fn, .cr, c.theorem_, none, c.sound, none⟩
+
+end Mathri.Rsqrt

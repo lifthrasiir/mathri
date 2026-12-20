@@ -2101,6 +2101,15 @@ public import Mathri.Promise.Alt2
 public import Mathri.Promise.AltDir64
 public import Mathri.Promise.CR64
 public import Mathri.Real.Cbrt
+public import Mathri.Rsqrt.F32.CR.Fn
+public import Mathri.Rsqrt.F32.CR.Gen
+public import Mathri.Rsqrt.F32.CR.Hard
+public import Mathri.Rsqrt.F32.CR.HardRound
+public import Mathri.Rsqrt.F32.CR.HardWord
+public import Mathri.Rsqrt.F32.CR.Ker
+public import Mathri.Rsqrt.F32.CR.Spec
+public import Mathri.Rsqrt.Promise
+public import Mathri.Rsqrt.Spec
 public import Mathri.Sin.OddPolyApprox
 public import Mathri.Sin.Promise
 public import Mathri.Sin.Spec

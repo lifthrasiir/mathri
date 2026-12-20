@@ -272,6 +272,8 @@ public import Mathri.Compoundn.Promise
 public import Mathri.Compoundn.F32.P0.Inst
 public import Mathri.Cbrt.Promise
 public import Mathri.Cbrt.F32.CR.Gen
+public import Mathri.Rsqrt.Promise
+public import Mathri.Rsqrt.F32.CR.Gen
 public import Mathri.Erf.Promise
 public import Mathri.Erf.F32.CR.Gen
 public import Mathri.Erf.F32.P0.Gen
@@ -820,6 +822,12 @@ def cbrtf : Fam where
   ladder := [prog Cbrt.ofCbrtfCR Cbrt.F32.CR.Gen.cr]
   ladderNoFma := [prog Cbrt.ofCbrtfCR Cbrt.F32.CR.Gen.cr]
 
+/-- `cr` serves every name: it has no FMA, and rounds in every mode with no axiom. -/
+def rsqrtf : Fam where
+  F := Rsqrt.rsqrtf
+  ladder := [prog Rsqrt.ofRsqrtfCR Rsqrt.F32.CR.Gen.cr]
+  ladderNoFma := [prog Rsqrt.ofRsqrtfCR Rsqrt.F32.CR.Gen.cr]
+
 /-- Neither program has an FMA: each serves both kinds of target. `cr` is faster than the `p0`
 program (`Mathri.Erf.F32.P0.Gen`) in every mode, so `mathri_erff_p0` runs `cr`, and the `p0`
 program is a work version, the slow path of future `pN` tiers. -/
@@ -1301,7 +1309,7 @@ def fams : List Fam :=
    log2p1f, log2p1,
    log10p1f, log10p1,
    rootnf, rootn, compoundnf,
-   cbrtf,
+   cbrtf, rsqrtf,
    erff]
 
 /-- An interval version and its program (`mathri_<func>_in`). -/
@@ -1579,6 +1587,10 @@ def crModes32 : List CRMode32 :=
        rw [Erased.out_mk] at h0 ⊢
        exact (Cbrt.F32.CR.Gen.spec m).1 x hx fun e => h0 (by rw [e, Real.cbrt_zero]),
      "Mathri.Cbrt.F32.CR.Gen.spec"⟩,
+   ⟨Rsqrt.rsqrtf, .mk Rsqrt.rsqrtR, fun v => 0 < v, Rsqrt.ofRsqrtfCR Rsqrt.F32.CR.Gen.cr, rfl,
+     fun {m} _ x _ hd _ => by
+       rw [Erased.out_mk]; exact (Rsqrt.F32.CR.Gen.spec m).1 x ‹_› hd,
+     "Mathri.Rsqrt.F32.CR.Gen.spec"⟩,
    ⟨Atan.asinf, .mk Real.arcsin, fun v => |v| ≤ 1, Atan.ofAsinfCR Atan.F32.CR.CellPoly.SqAsinGen.cr, rfl,
      fun {m} _ x hx hd h0 => by
        rw [Erased.out_mk] at h0 ⊢

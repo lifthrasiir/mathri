@@ -6179,6 +6179,14 @@ const mathri_impl mathri_impls[] = {
 #ifdef MATHRI_VEC512
   {"mathri_cbrtf_cr", "cbrtf", 32, -1, 0.0, 16, 1, 0u, "Mathri.Cbrt.F32.CR.Gen.cr", 0, (mathri_fnptr)mathri_impl_cbrtf_cr_x16},
 #endif
+  {"mathri_rsqrtf_cr", "rsqrtf", 32, -1, 0.0, 1, 1, 0u, "Mathri.Rsqrt.F32.CR.Gen.cr", 0, (mathri_fnptr)mathri_impl_rsqrtf_cr},
+  {"mathri_rsqrtf_cr", "rsqrtf", 32, -1, 0.0, 4, 1, 0u, "Mathri.Rsqrt.F32.CR.Gen.cr", 0, (mathri_fnptr)mathri_impl_rsqrtf_cr_x4},
+#ifdef MATHRI_VEC256
+  {"mathri_rsqrtf_cr", "rsqrtf", 32, -1, 0.0, 8, 1, 0u, "Mathri.Rsqrt.F32.CR.Gen.cr", 0, (mathri_fnptr)mathri_impl_rsqrtf_cr_x8},
+#endif
+#ifdef MATHRI_VEC512
+  {"mathri_rsqrtf_cr", "rsqrtf", 32, -1, 0.0, 16, 1, 0u, "Mathri.Rsqrt.F32.CR.Gen.cr", 0, (mathri_fnptr)mathri_impl_rsqrtf_cr_x16},
+#endif
   {"mathri_erff_cr", "erff", 32, -1, 0.0, 1, 1, 0u, "Mathri.Erf.F32.CR.Gen.cr", "Mathri.TMD.erff_cell", (mathri_fnptr)mathri_impl_erff_cr},
   {"mathri_erff_cr", "erff", 32, -1, 0.0, 4, 1, 0u, "Mathri.Erf.F32.CR.Gen.cr", "Mathri.TMD.erff_cell", (mathri_fnptr)mathri_impl_erff_cr_x4},
 #ifdef MATHRI_VEC256
@@ -11876,6 +11884,30 @@ MATHRI_EXPORT32(cbrtf, p19, cbrtf_cr)
 MATHRI_EXPORT32(cbrtf, p20, cbrtf_cr)
 MATHRI_EXPORT32(cbrtf, p21, cbrtf_cr)
 MATHRI_EXPORT32(cbrtf, p22, cbrtf_cr)
+MATHRI_EXPORT32(rsqrtf, cr, rsqrtf_cr)
+MATHRI_EXPORT32(rsqrtf, p0, rsqrtf_cr)
+MATHRI_EXPORT32(rsqrtf, p1, rsqrtf_cr)
+MATHRI_EXPORT32(rsqrtf, p2, rsqrtf_cr)
+MATHRI_EXPORT32(rsqrtf, p3, rsqrtf_cr)
+MATHRI_EXPORT32(rsqrtf, p4, rsqrtf_cr)
+MATHRI_EXPORT32(rsqrtf, p5, rsqrtf_cr)
+MATHRI_EXPORT32(rsqrtf, p6, rsqrtf_cr)
+MATHRI_EXPORT32(rsqrtf, p7, rsqrtf_cr)
+MATHRI_EXPORT32(rsqrtf, p8, rsqrtf_cr)
+MATHRI_EXPORT32(rsqrtf, p9, rsqrtf_cr)
+MATHRI_EXPORT32(rsqrtf, p10, rsqrtf_cr)
+MATHRI_EXPORT32(rsqrtf, p11, rsqrtf_cr)
+MATHRI_EXPORT32(rsqrtf, p12, rsqrtf_cr)
+MATHRI_EXPORT32(rsqrtf, p13, rsqrtf_cr)
+MATHRI_EXPORT32(rsqrtf, p14, rsqrtf_cr)
+MATHRI_EXPORT32(rsqrtf, p15, rsqrtf_cr)
+MATHRI_EXPORT32(rsqrtf, p16, rsqrtf_cr)
+MATHRI_EXPORT32(rsqrtf, p17, rsqrtf_cr)
+MATHRI_EXPORT32(rsqrtf, p18, rsqrtf_cr)
+MATHRI_EXPORT32(rsqrtf, p19, rsqrtf_cr)
+MATHRI_EXPORT32(rsqrtf, p20, rsqrtf_cr)
+MATHRI_EXPORT32(rsqrtf, p21, rsqrtf_cr)
+MATHRI_EXPORT32(rsqrtf, p22, rsqrtf_cr)
 MATHRI_EXPORT32(erff, cr, erff_cr)
 MATHRI_EXPORT32(erff, p0, erff_cr)
 MATHRI_EXPORT32(erff, p1, erff_cr)
