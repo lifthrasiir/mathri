@@ -221,7 +221,7 @@ section
 variable (gen : BitVec 64 → BitVec 64 → BitVec 64 → Binary64)
 
 /-- On finite `x ≠ 0`, `y ≠ 0`, the shell runs `gen` and puts the sign of `y` on its magnitude. -/
-private theorem atan2pG_gen {y x : Binary64} (hy : Fin64 y) (hx : Fin64 x) (hy0 : val y ≠ 0)
+theorem atan2pG_gen {y x : Binary64} (hy : Fin64 y) (hx : Fin64 x) (hy0 : val y ≠ 0)
     (hx0 : val x ≠ 0) {r : Binary64}
     (hr : gen (bits64 x) (bits64 x &&& 0x7fffffffffffffff#64) (bits64 y &&& 0x7fffffffffffffff#64) = r) :
     atan2pG gen y x = if ExecFloat.Binary.toNatBits y < 2 ^ 63 then

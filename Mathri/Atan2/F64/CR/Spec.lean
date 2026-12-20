@@ -228,7 +228,7 @@ end
 /-! ## The whole function -/
 
 /-- The failures of the shell, on finite nonzero `y`, `x`: those of the general case. -/
-private theorem atan2Fails_gen (gF : BitVec 64 → BitVec 64 → BitVec 64 → Bool) {y x : Binary64}
+theorem atan2Fails_gen (gF : BitVec 64 → BitVec 64 → BitVec 64 → Bool) {y x : Binary64}
     (hy : Fin64 y) (hx : Fin64 x) (hy0 : val y ≠ 0) (hx0 : val x ≠ 0) :
     atan2Fails gF y x =
       gF (bits64 x) (bits64 x &&& 0x7fffffffffffffff#64) (bits64 y &&& 0x7fffffffffffffff#64) := by
@@ -242,7 +242,7 @@ private theorem atan2Fails_gen (gF : BitVec 64 → BitVec 64 → BitVec 64 → B
     ite_eq_left (by omega), ite_eq_right (by omega), ite_eq_right (by omega)]
 
 /-- Where the shell fails: on finite nonzero `y`, `x` whose general case fails. -/
-private theorem atan2Fails_true {gF : BitVec 64 → BitVec 64 → BitVec 64 → Bool} {y x : Binary64}
+theorem atan2Fails_true {gF : BitVec 64 → BitVec 64 → BitVec 64 → Bool} {y x : Binary64}
     (h : atan2Fails gF y x = true) :
     Fin64 y ∧ Fin64 x ∧ val y ≠ 0 ∧ val x ≠ 0 ∧
       gF (bits64 x) (bits64 x &&& 0x7fffffffffffffff#64) (bits64 y &&& 0x7fffffffffffffff#64) = true := by

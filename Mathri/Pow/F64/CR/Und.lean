@@ -28,7 +28,7 @@ private theorem paJ_mid {N E H : ℕ} (hH : 0 < H) (hEN : E ≤ N) (hne : (N + E
 set_option maxRecDepth 20000 in
 /-- **Where the output cannot decide, a midpoint is near**: for `s` within `64·c` of `N·c`, if
 `paOut R ie'` is `paUnd`, some midpoint lies within `2^-248·s` of `s`. -/
-private theorem paOut_und {R ie' : ℕ} {s : ℝ} (hR : R < 2 ^ 256)
+theorem paOut_und {R ie' : ℕ} {s : ℝ} (hR : R < 2 ^ 256)
     (hs : |s - (2 ^ 256 + R : ℕ) * (2 : ℝ) ^ ((ie' : ℤ) - 2304)| < 64 * (2 : ℝ) ^ ((ie' : ℤ) - 2304))
     (h : paOut R ie' = paUnd) :
     ∃ m, IsMid64 m ∧ |s - m| < s / 2 ^ 248 := by

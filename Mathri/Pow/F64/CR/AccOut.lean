@@ -57,7 +57,7 @@ private theorem paJ_near {N E H : ℕ} (hE : 2 * E < H) (hEN : E ≤ N)
 
 /-- A real within less than half of `2^K` of the grid point `M·2^K` rounds to it, when its
 rounding is a multiple of `2^K`. -/
-private theorem roundAt_eq_of_near64 {z : ℝ} {M K : ℤ} (hmul : ∃ m : ℤ, Model.roundAt fmt z = m * 2 ^ K)
+theorem roundAt_eq_of_near64 {z : ℝ} {M K : ℤ} (hmul : ∃ m : ℤ, Model.roundAt fmt z = m * 2 ^ K)
     (hg : OnGrid ((M : ℝ) * 2 ^ K)) (h : |z - M * 2 ^ K| < 2 ^ K / 2) :
     Model.roundAt fmt z = M * 2 ^ K := by
   obtain ⟨m, hm⟩ := hmul

@@ -49,8 +49,8 @@ private theorem a2K_shift_bounds {N : ℕ} (h1 : 2 ^ 252 ≤ N) (h2 : N < 2 ^ 25
 
 set_option maxRecDepth 40000 in
 /-- **The truncating output encloses `f`**: if `N` is within `bErr` of `f·2^(254+e)`,
-`2^252 ≤ N < 2^256`, `e ≤ 57`, and no binary64 lies within `2^-224·|f|` of `f`. -/
-theorem a2OutZ_encl {N e : ℕ} {f : ℝ} (h1 : 2 ^ 252 ≤ N) (h2 : N < 2 ^ 256) (he : e ≤ 57)
+`2^252 ≤ N < 2^256`, `e ≤ 700`, and no binary64 lies within `2^-224·|f|` of `f`. -/
+theorem a2OutZ_encl {N e : ℕ} {f : ℝ} (h1 : 2 ^ 252 ≤ N) (h2 : N < 2 ^ 256) (he : e ≤ 700)
     (hf : |(N : ℝ) - f * 2 ^ (254 + e)| ≤ bErr)
     (hax : ∀ z : Binary64, Fin64 z → |f| / 2 ^ 224 < |val z - f|) :
     a2OutZ N e < 2 ^ 64 ∧ Fin64 (ExecFloat.Binary.ofNatBits (a2OutZ N e) : Binary64) ∧
@@ -147,6 +147,6 @@ theorem a2AccIn_encl {D : A2AccData} (hD : A2AccInst D) {a b : Binary64} (ha : F
         (endsSF (ExecFloat.Binary.ofNatBits w) (BitVec.ofNat 64 w)).2
         (a2G xpos inv (Real.arctan (val a / val b))) := by
   obtain ⟨⟨-, -, h2⟩, h1, he, herr⟩ := a2Acc_core hD ha hb ha0 hab hb1 hq xpos inv
-  exact a2OutZ_encl h1 h2 he herr hax
+  exact a2OutZ_encl h1 h2 (by omega) herr hax
 
 end Mathri.Atan2
