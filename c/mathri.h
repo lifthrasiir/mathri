@@ -1128,6 +1128,16 @@ MATHRI_GRID32P(MATHRI_DECL32_n, rootnf)
    The versions _x2/_x4/_x8 run the same programs lane by lane. */
 MATHRI_GRID64P(MATHRI_DECL64_n, rootn)
 
+/* compoundnf: for finite binary32 x > -1, x != 0, and any int64_t n != 0, mathri_compoundnf_pN(x, n)
+   is within 2^N ulp of (1 + x)^n, or +inf where a value within 2^N ulp of it is beyond the largest
+   finite binary32; n = 0, zeros, x = -1, infinities, NaN and x < -1 follow ISO C Annex F
+   (F.10.4.2).
+   mathri_compoundnf_p0..p22 run mathri_compoundnf_p0 (Lean: Mathri.Compoundn.F32.P0.Inst.compoundnf_p0).
+   Without hardware FMA: mathri_compoundnf_p0..p22 run mathri_compoundnf_p0 (Lean: Mathri.Compoundn.F32.P0.Inst.compoundnf_p0NoFma).
+   No mathri_compoundnf_cr: the hardest cases of (1 + x)^n for binary32 x and int64_t n are too many to search
+   The versions _x4/_x8/_x16 run the same programs lane by lane. */
+MATHRI_GRID32P(MATHRI_DECL32_n, compoundnf)
+
 /* exp2f_in: for every finite binary32 x, mathri_exp2f_in(x) is [lo, hi] with lo <= 2^x <= hi and no
    finite binary32 strictly between lo and hi (lo == hi when 2^x is a binary32; hi = +inf above the
    largest finite value); +inf gives [+inf, +inf], -inf gives [+0, +0], NaN gives [NaN, NaN].
@@ -5313,6 +5323,16 @@ mathri_f64x4 mathri_impl_rootn_p0_x4(mathri_f64x4 x, mathri_i64x4 n);
 #endif
 #ifdef MATHRI_VEC512
 mathri_f64x8 mathri_impl_rootn_p0_x8(mathri_f64x8 x, mathri_i64x8 n);
+#endif
+float mathri_impl_compoundnf_p0(float x, int64_t n);
+#ifdef MATHRI_VEC128
+mathri_f32x4 mathri_impl_compoundnf_p0_x4(mathri_f32x4 x, mathri_i64x4 n);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f32x8 mathri_impl_compoundnf_p0_x8(mathri_f32x8 x, mathri_i64x8 n);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16 mathri_impl_compoundnf_p0_x16(mathri_f32x16 x, mathri_i64x16 n);
 #endif
 float mathri_impl_sinf_p3_m256(float x);
 #ifdef MATHRI_VEC128

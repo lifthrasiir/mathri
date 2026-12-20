@@ -6148,6 +6148,30 @@ const mathri_impl mathri_impls[] = {
 #endif
 #endif
 #if MATHRI_FMA
+  {"mathri_compoundnf_p0", "compoundnf", 32, 0, 0.0, 1, 3, 0u, "Mathri.Compoundn.F32.P0.Inst.compoundnf_p0", 0, (mathri_fnptr)mathri_impl_compoundnf_p0},
+#else
+  {"mathri_compoundnf_p0", "compoundnf", 32, 0, 0.0, 1, 3, MATHRI_IMPL_NOFMA, "Mathri.Compoundn.F32.P0.Inst.compoundnf_p0NoFma", 0, (mathri_fnptr)mathri_impl_compoundnf_p0},
+#endif
+#if MATHRI_FMA
+  {"mathri_compoundnf_p0", "compoundnf", 32, 0, 0.0, 4, 3, 0u, "Mathri.Compoundn.F32.P0.Inst.compoundnf_p0", 0, (mathri_fnptr)mathri_impl_compoundnf_p0_x4},
+#else
+  {"mathri_compoundnf_p0", "compoundnf", 32, 0, 0.0, 4, 3, MATHRI_IMPL_NOFMA, "Mathri.Compoundn.F32.P0.Inst.compoundnf_p0NoFma", 0, (mathri_fnptr)mathri_impl_compoundnf_p0_x4},
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+  {"mathri_compoundnf_p0", "compoundnf", 32, 0, 0.0, 8, 3, 0u, "Mathri.Compoundn.F32.P0.Inst.compoundnf_p0", 0, (mathri_fnptr)mathri_impl_compoundnf_p0_x8},
+#else
+  {"mathri_compoundnf_p0", "compoundnf", 32, 0, 0.0, 8, 3, MATHRI_IMPL_NOFMA, "Mathri.Compoundn.F32.P0.Inst.compoundnf_p0NoFma", 0, (mathri_fnptr)mathri_impl_compoundnf_p0_x8},
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+  {"mathri_compoundnf_p0", "compoundnf", 32, 0, 0.0, 16, 3, 0u, "Mathri.Compoundn.F32.P0.Inst.compoundnf_p0", 0, (mathri_fnptr)mathri_impl_compoundnf_p0_x16},
+#else
+  {"mathri_compoundnf_p0", "compoundnf", 32, 0, 0.0, 16, 3, MATHRI_IMPL_NOFMA, "Mathri.Compoundn.F32.P0.Inst.compoundnf_p0NoFma", 0, (mathri_fnptr)mathri_impl_compoundnf_p0_x16},
+#endif
+#endif
+#if MATHRI_FMA
   {"mathri_sinf_p3_m256", "sinf", 32, 3, 256.0, 1, 1, MATHRI_IMPL_WORK, "Mathri.Sin.F32.P3.GenM256.sin_spec", 0, (mathri_fnptr)mathri_impl_sinf_p3_m256},
 #else
   {"mathri_sinf_p3_m256", "sinf", 32, 3, 256.0, 1, 1, MATHRI_IMPL_WORK | MATHRI_IMPL_NOFMA, "Mathri.NoFma.sinf_spec", 0, (mathri_fnptr)mathri_impl_sinf_p3_m256},
@@ -11781,6 +11805,29 @@ MATHRI_EXPORT64(rootn, p48, rootn_p0)
 MATHRI_EXPORT64(rootn, p49, rootn_p0)
 MATHRI_EXPORT64(rootn, p50, rootn_p0)
 MATHRI_EXPORT64(rootn, p51, rootn_p0)
+MATHRI_EXPORT32(compoundnf, p0, compoundnf_p0)
+MATHRI_EXPORT32(compoundnf, p1, compoundnf_p0)
+MATHRI_EXPORT32(compoundnf, p2, compoundnf_p0)
+MATHRI_EXPORT32(compoundnf, p3, compoundnf_p0)
+MATHRI_EXPORT32(compoundnf, p4, compoundnf_p0)
+MATHRI_EXPORT32(compoundnf, p5, compoundnf_p0)
+MATHRI_EXPORT32(compoundnf, p6, compoundnf_p0)
+MATHRI_EXPORT32(compoundnf, p7, compoundnf_p0)
+MATHRI_EXPORT32(compoundnf, p8, compoundnf_p0)
+MATHRI_EXPORT32(compoundnf, p9, compoundnf_p0)
+MATHRI_EXPORT32(compoundnf, p10, compoundnf_p0)
+MATHRI_EXPORT32(compoundnf, p11, compoundnf_p0)
+MATHRI_EXPORT32(compoundnf, p12, compoundnf_p0)
+MATHRI_EXPORT32(compoundnf, p13, compoundnf_p0)
+MATHRI_EXPORT32(compoundnf, p14, compoundnf_p0)
+MATHRI_EXPORT32(compoundnf, p15, compoundnf_p0)
+MATHRI_EXPORT32(compoundnf, p16, compoundnf_p0)
+MATHRI_EXPORT32(compoundnf, p17, compoundnf_p0)
+MATHRI_EXPORT32(compoundnf, p18, compoundnf_p0)
+MATHRI_EXPORT32(compoundnf, p19, compoundnf_p0)
+MATHRI_EXPORT32(compoundnf, p20, compoundnf_p0)
+MATHRI_EXPORT32(compoundnf, p21, compoundnf_p0)
+MATHRI_EXPORT32(compoundnf, p22, compoundnf_p0)
   {"mathri_exp2f_in", "mathri_exp2f_in", 1, (mathri_fnptr)mathri_exp2f_in},
   {"mathri_exp2f_in", "mathri_exp2f_in", 4, (mathri_fnptr)mathri_exp2f_in_x4},
 #ifdef MATHRI_VEC256

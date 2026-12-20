@@ -1,4 +1,4 @@
-/* compoundn (FN(x, n), n a long long), binary32 or binary64 (-DF64), against MPFR's
+/* compoundn (FN(x, n), n an int64_t), binary32 or binary64 (-DF64), against MPFR's
    mpfr_compound_si on random and aimed pairs.
 
    P >= 0 (pN): within 2^P ulp of (1 + x)^n, or +inf where a value within 2^P ulp of (1 + x)^n is

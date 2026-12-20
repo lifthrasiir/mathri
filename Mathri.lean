@@ -548,6 +548,12 @@ public import Mathri.Atan2.F64.Spec
 public import Mathri.Atan2.F64.Word
 public import Mathri.Atan2.Promise
 public import Mathri.Atan2.Spec
+public import Mathri.Compoundn.F32.Fn
+public import Mathri.Compoundn.F32.P0.Inst
+public import Mathri.Compoundn.F32.P0.Spec
+public import Mathri.Compoundn.F32.Shell
+public import Mathri.Compoundn.Promise
+public import Mathri.Compoundn.Spec
 public import Mathri.Cos.F32.CR.CellPoly.Inst
 public import Mathri.Cos.F32.CR.Faithful
 public import Mathri.Cos.F32.CR.Fn

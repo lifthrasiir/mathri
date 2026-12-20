@@ -267,6 +267,8 @@ public import Mathri.Rootn.Promise
 public import Mathri.Rootn.F32.P0.Inst
 public import Mathri.Rootn.F32.P0.NoFma
 public import Mathri.Rootn.F64.P0.Inst
+public import Mathri.Compoundn.Promise
+public import Mathri.Compoundn.F32.P0.Inst
 public import Mathri.Pow.F64.CR.Inst
 public import Mathri.Pow.F64.CR.LnInst
 public import Mathri.Pow.F64.P0.LnInstN
@@ -800,6 +802,12 @@ def rootn : Fam where
   ladder := [prog Rootn.ofRootn Rootn.F64.P0.Inst.rootn_p0]
   ladderNoFma := [prog Rootn.ofRootn Rootn.F64.P0.Inst.rootn_p0NoFma]
 
+/-- No `cr` (`Compoundn.compoundnf.noCR`). -/
+def compoundnf : Fam where
+  F := Compoundn.compoundnf
+  ladder := [prog Compoundn.ofCompoundnf Compoundn.F32.P0.Inst.compoundnf_p0]
+  ladderNoFma := [prog Compoundn.ofCompoundnf Compoundn.F32.P0.Inst.compoundnf_p0NoFma]
+
 def atan2f : Fam where
   F := Atan2.atan2f
   ladder := [prog Atan2.ofAtan2f Atan2.F32.P5.Gen.certified,
@@ -1270,7 +1278,7 @@ def fams : List Fam :=
    log1pf, log1p,
    log2p1f, log2p1,
    log10p1f, log10p1,
-   rootnf, rootn]
+   rootnf, rootn, compoundnf]
 
 /-- An interval version and its program (`mathri_<func>_in`). -/
 structure InFam where
