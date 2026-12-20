@@ -1112,11 +1112,12 @@ MATHRI_GRID64(MATHRI_DECL64, log10p1)
    +-inf where a value within 2^N ulp of it is beyond the largest finite binary32, and
    mathri_rootnf_cr(x, n) is x^(1/n) correctly rounded to nearest-even; n = 0, zeros, infinities,
    NaN and x < 0 with n even follow ISO C Annex F (F.10.4.8).
+   mathri_rootnf_cr runs mathri_rootnf_cr (Lean: Mathri.Rootn.F32.CR.Gen.rootnf_cr (axiom: Mathri.TMD.rootnf_tmd)),
    mathri_rootnf_p0..p22 run mathri_rootnf_p0 (Lean: Mathri.Rootn.F32.P0.Inst.rootnf_p0).
-   Without hardware FMA: mathri_rootnf_p0..p22 run mathri_rootnf_p0 (Lean: Mathri.Rootn.F32.P0.NoFma.rootnf_p0).
-   No mathri_rootnf_cr: TEMPORARY (g3-rootn: rootnf_cr not yet written)
+   Without hardware FMA: mathri_rootnf_cr runs mathri_rootnf_cr (Lean: Mathri.Rootn.F32.CR.Gen.rootnf_cr (axiom: Mathri.TMD.rootnf_tmd)),
+   mathri_rootnf_p0..p22 run mathri_rootnf_p0 (Lean: Mathri.Rootn.F32.P0.NoFma.rootnf_p0).
    The versions _x4/_x8/_x16 run the same programs lane by lane. */
-MATHRI_GRID32P(MATHRI_DECL32_n, rootnf)
+MATHRI_GRID32(MATHRI_DECL32_n, rootnf)
 
 /* rootn: for finite binary64 x != 0 and any int64_t n != 0 with x > 0 or n odd,
    mathri_rootn_pN(x, n) is within 2^N ulp of x^(1/n) (the real root, negative for x < 0), or
@@ -1543,6 +1544,23 @@ mathri_f32x8_in mathri_pownf_in_x8(mathri_f32x8 x, mathri_i64x8 n);
 #endif
 #ifdef MATHRI_VEC512
 mathri_f32x16_in mathri_pownf_in_x16(mathri_f32x16 x, mathri_i64x16 n);
+#endif
+
+/* rootnf_in: for finite binary32 x != 0 and any int64_t n != 0 with x > 0 or n odd,
+   mathri_rootnf_in(x, n) is a strict enclosure [lo, hi] of x^(1/n), as mathri_powf_in's; n = 0,
+   zeros, infinities, NaN and x < 0 with n even give the value of ISO C Annex F (F.10.4.8) at both
+   ends.
+   mathri_rootnf_in runs mathri_rootnf_in (Lean: Mathri.Rootn.F32.IN.Gen.rootnf_in (axiom: Mathri.TMD.rootnf_in_tmd)).
+   The versions _x4/_x8/_x16 run the same program lane by lane. */
+mathri_f32_in mathri_rootnf_in(float x, int64_t n);
+#ifdef MATHRI_VEC128
+mathri_f32x4_in mathri_rootnf_in_x4(mathri_f32x4 x, mathri_i64x4 n);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f32x8_in mathri_rootnf_in_x8(mathri_f32x8 x, mathri_i64x8 n);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16_in mathri_rootnf_in_x16(mathri_f32x16 x, mathri_i64x16 n);
 #endif
 
 /* powrf_in: for finite binary32 x > 0 and y, mathri_powrf_in(x, y) is a strict enclosure [lo, hi] of
@@ -5335,6 +5353,16 @@ mathri_f32x8 mathri_impl_rootnf_p0_x8(mathri_f32x8 x, mathri_i64x8 n);
 #ifdef MATHRI_VEC512
 mathri_f32x16 mathri_impl_rootnf_p0_x16(mathri_f32x16 x, mathri_i64x16 n);
 #endif
+float mathri_impl_rootnf_cr(float x, int64_t n);
+#ifdef MATHRI_VEC128
+mathri_f32x4 mathri_impl_rootnf_cr_x4(mathri_f32x4 x, mathri_i64x4 n);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f32x8 mathri_impl_rootnf_cr_x8(mathri_f32x8 x, mathri_i64x8 n);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16 mathri_impl_rootnf_cr_x16(mathri_f32x16 x, mathri_i64x16 n);
+#endif
 double mathri_impl_rootn_p0(double x, int64_t n);
 #ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_rootn_p0_x2(mathri_f64x2 x, mathri_i64x2 n);
@@ -5694,6 +5722,16 @@ mathri_f32x8_in mathri_impl_pownf_in_x8(mathri_f32x8 x, mathri_i64x8 n);
 #endif
 #ifdef MATHRI_VEC512
 mathri_f32x16_in mathri_impl_pownf_in_x16(mathri_f32x16 x, mathri_i64x16 n);
+#endif
+mathri_f32_in mathri_impl_rootnf_in(float x, int64_t n);
+#ifdef MATHRI_VEC128
+mathri_f32x4_in mathri_impl_rootnf_in_x4(mathri_f32x4 x, mathri_i64x4 n);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f32x8_in mathri_impl_rootnf_in_x8(mathri_f32x8 x, mathri_i64x8 n);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16_in mathri_impl_rootnf_in_x16(mathri_f32x16 x, mathri_i64x16 n);
 #endif
 mathri_f32_in mathri_impl_powrf_in(float x, float y);
 #ifdef MATHRI_VEC128

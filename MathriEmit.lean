@@ -338,7 +338,10 @@ Lean: the tests check them (tests/flags32.c, tests/flags_sample.c).
   `1 - k 2^-53` with `k < 710`, and for each such `x` only the `n` next to `1024 / log2 |x|` can
   land there. tests/pown_window.c enumerates all of them against MPFR: the odd `n` that do are
   `(0x1.fffffffffffffp-1, -6393154322601327475)` and `(0x1.ffffffffffffbp-1,
-  -1278630864520265211)`, each for both signs of `x`. -/
+  -1278630864520265211)`, each for both signs of `x`.
+- `rootnf`: only `n = -1` takes a finite `x` past the largest finite value (`|n| ≥ 2` keeps
+  `|x|^(1/n)` within `2^75`, `n = 1` gives `x`), and `1/|x| ≥ 2^128` exactly when `|x| ≤ 2^-128`: the
+  binary32 after `2^-128` gives `2^128/(1 + 2^-21)`, below the largest finite value. -/
 def dirOverflow : String → Except String String
   | "sinf" | "cosf" | "tanf" | "atan2f" | "sin" | "cos" | "tan" | "sinpi" | "cospi" | "tanpi"
   | "log2" | "log" | "atan" | "asin" | "acos" | "tanh" | "asinh" | "acosh" | "atanh" | "atan2" =>
@@ -369,6 +372,7 @@ def dirOverflow : String → Except String String
       "(MathriEmit.dirOverflow, tests/pown_window.c) */ " ++
       "!((mathri_fabs(x) == 0x1.fffffffffffffp-1 && n == -6393154322601327475LL) || " ++
       "(mathri_fabs(x) == 0x1.ffffffffffffbp-1 && n == -1278630864520265211LL))")
+  | "rootnf" => pure "n == -1 && mathri_fabsf(x) <= 0x1p-128f"
   | f => throw s!"{f}: no overflow test for the directed modes (MathriEmit.dirOverflow)"
 
 /-- A family's entry in `Mathri.Registry.dirs32`, `Mathri.Registry.dirs32Of2`,

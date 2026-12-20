@@ -15,6 +15,8 @@ zero result on a finite input is not stated (none occurs: `|x^(1/n)| ≥ 2^-128`
 module
 
 public import Mathri.Pow.Spec
+public import Mathri.IR.IntervalN
+public import Mathri.F32.Directed
 
 @[expose] public section
 
@@ -89,6 +91,18 @@ structure CertifiedRootnfCR where
   fn : Mathri.IR.Fn2N
   theorem_ : String
   sound : RootnSpec32CR fn.run
+
+/-- The interval version of `rootnf`: on `RootnDom32` a strict enclosure `[lo, hi]` of the root
+(`Mathri.F32.EnclX`), and the special values at both ends. -/
+def RootnSpec32In (f : Binary32 → BitVec 64 → Binary32 × Binary32) : Prop :=
+  (∀ x n, RootnDom32 x n → EnclX (f x n).1 (f x n).2 (rootR (val x) n.toInt)) ∧
+    RootnEnds32 (fun x n => (f x n).1) ∧ RootnEnds32 (fun x n => (f x n).2)
+
+/-- An interval binary32 `rootn`. -/
+structure CertifiedRootnfIn where
+  fn : Mathri.IR.Fn2NI
+  theorem_ : String
+  sound : RootnSpec32In fn.run
 
 /-! ## binary64 -/
 

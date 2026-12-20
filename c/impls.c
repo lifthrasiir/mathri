@@ -6123,6 +6123,14 @@ const mathri_impl mathri_impls[] = {
   {"mathri_rootnf_p0", "rootnf", 32, 0, 0.0, 16, 3, MATHRI_IMPL_NOFMA, "Mathri.Rootn.F32.P0.NoFma.rootnf_p0", 0, (mathri_fnptr)mathri_impl_rootnf_p0_x16},
 #endif
 #endif
+  {"mathri_rootnf_cr", "rootnf", 32, -1, 0.0, 1, 3, 0u, "Mathri.Rootn.F32.CR.Gen.rootnf_cr", "Mathri.TMD.rootnf_tmd", (mathri_fnptr)mathri_impl_rootnf_cr},
+  {"mathri_rootnf_cr", "rootnf", 32, -1, 0.0, 4, 3, 0u, "Mathri.Rootn.F32.CR.Gen.rootnf_cr", "Mathri.TMD.rootnf_tmd", (mathri_fnptr)mathri_impl_rootnf_cr_x4},
+#ifdef MATHRI_VEC256
+  {"mathri_rootnf_cr", "rootnf", 32, -1, 0.0, 8, 3, 0u, "Mathri.Rootn.F32.CR.Gen.rootnf_cr", "Mathri.TMD.rootnf_tmd", (mathri_fnptr)mathri_impl_rootnf_cr_x8},
+#endif
+#ifdef MATHRI_VEC512
+  {"mathri_rootnf_cr", "rootnf", 32, -1, 0.0, 16, 3, 0u, "Mathri.Rootn.F32.CR.Gen.rootnf_cr", "Mathri.TMD.rootnf_tmd", (mathri_fnptr)mathri_impl_rootnf_cr_x16},
+#endif
 #if MATHRI_FMA
   {"mathri_rootn_p0", "rootn", 64, 0, 0.0, 1, 3, 0u, "Mathri.Rootn.F64.P0.Inst.rootn_p0", 0, (mathri_fnptr)mathri_impl_rootn_p0},
 #else
@@ -6634,6 +6642,14 @@ const mathri_impl mathri_impls[] = {
 #endif
 #ifdef MATHRI_VEC512
   {"mathri_pownf_in", "pownf", 32, -2, 0.0, 16, 3, 0u, "Mathri.Pow.F32.IN.Inst.pownf_in", "Mathri.TMD.powf_in_tmd, Mathri.TMD.pownf_in_tmd", (mathri_fnptr)mathri_impl_pownf_in_x16},
+#endif
+  {"mathri_rootnf_in", "rootnf", 32, -2, 0.0, 1, 3, 0u, "Mathri.Rootn.F32.IN.Gen.rootnf_in", "Mathri.TMD.rootnf_in_tmd", (mathri_fnptr)mathri_impl_rootnf_in},
+  {"mathri_rootnf_in", "rootnf", 32, -2, 0.0, 4, 3, 0u, "Mathri.Rootn.F32.IN.Gen.rootnf_in", "Mathri.TMD.rootnf_in_tmd", (mathri_fnptr)mathri_impl_rootnf_in_x4},
+#ifdef MATHRI_VEC256
+  {"mathri_rootnf_in", "rootnf", 32, -2, 0.0, 8, 3, 0u, "Mathri.Rootn.F32.IN.Gen.rootnf_in", "Mathri.TMD.rootnf_in_tmd", (mathri_fnptr)mathri_impl_rootnf_in_x8},
+#endif
+#ifdef MATHRI_VEC512
+  {"mathri_rootnf_in", "rootnf", 32, -2, 0.0, 16, 3, 0u, "Mathri.Rootn.F32.IN.Gen.rootnf_in", "Mathri.TMD.rootnf_in_tmd", (mathri_fnptr)mathri_impl_rootnf_in_x16},
 #endif
   {"mathri_powrf_in", "powrf", 32, -2, 0.0, 1, 2, 0u, "Mathri.Pow.F32.IN.Inst.powrf_in", "Mathri.TMD.powf_in_tmd", (mathri_fnptr)mathri_impl_powrf_in},
   {"mathri_powrf_in", "powrf", 32, -2, 0.0, 4, 2, 0u, "Mathri.Pow.F32.IN.Inst.powrf_in", "Mathri.TMD.powf_in_tmd", (mathri_fnptr)mathri_impl_powrf_in_x4},
@@ -11762,6 +11778,7 @@ MATHRI_EXPORT64(log10p1, p48, log10p1_p28)
 MATHRI_EXPORT64(log10p1, p49, log10p1_p28)
 MATHRI_EXPORT64(log10p1, p50, log10p1_p28)
 MATHRI_EXPORT64(log10p1, p51, log10p1_p28)
+MATHRI_EXPORT32(rootnf, cr, rootnf_cr)
 MATHRI_EXPORT32(rootnf, p0, rootnf_p0)
 MATHRI_EXPORT32(rootnf, p1, rootnf_p0)
 MATHRI_EXPORT32(rootnf, p2, rootnf_p0)
@@ -12115,6 +12132,14 @@ MATHRI_EXPORT32(erff, p22, erff_cr)
 #endif
 #ifdef MATHRI_VEC512
   {"mathri_pownf_in", "mathri_pownf_in", 16, (mathri_fnptr)mathri_pownf_in_x16},
+#endif
+  {"mathri_rootnf_in", "mathri_rootnf_in", 1, (mathri_fnptr)mathri_rootnf_in},
+  {"mathri_rootnf_in", "mathri_rootnf_in", 4, (mathri_fnptr)mathri_rootnf_in_x4},
+#ifdef MATHRI_VEC256
+  {"mathri_rootnf_in", "mathri_rootnf_in", 8, (mathri_fnptr)mathri_rootnf_in_x8},
+#endif
+#ifdef MATHRI_VEC512
+  {"mathri_rootnf_in", "mathri_rootnf_in", 16, (mathri_fnptr)mathri_rootnf_in_x16},
 #endif
   {"mathri_powrf_in", "mathri_powrf_in", 1, (mathri_fnptr)mathri_powrf_in},
   {"mathri_powrf_in", "mathri_powrf_in", 4, (mathri_fnptr)mathri_powrf_in_x4},

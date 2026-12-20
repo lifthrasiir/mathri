@@ -59,12 +59,24 @@ def rootnf : Family IR.Fn2N where
    +-inf where a value within 2^N ulp of it is beyond the largest finite binary32, and
    mathri_rootnf_cr(x, n) is x^(1/n) correctly rounded to nearest-even; n = 0, zeros, infinities,
    NaN and x < 0 with n even follow ISO C Annex F (F.10.4.8)."
-  noCR := some "TEMPORARY (g3-rootn: rootnf_cr not yet written)"
 
 def ofRootnf (c : CertifiedRootnf) : Impl rootnf := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
 
 def ofRootnfCR (c : CertifiedRootnfCR) : Impl rootnf :=
   ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.rootnf_tmd", c.sound, none⟩
+
+/-- The interval version of `rootnf`, for the directed rounding modes of `mathri_rootnf_cr`. -/
+def rootnfIn : InFamily IR.Fn2NI where
+  name := "rootnf"
+  progs := .f32n
+  promise f := RootnSpec32In f.run
+  doc := "for finite binary32 x != 0 and any int64_t n != 0 with x > 0 or n odd,
+   mathri_rootnf_in(x, n) is a strict enclosure [lo, hi] of x^(1/n), as mathri_powf_in's; n = 0,
+   zeros, infinities, NaN and x < 0 with n even give the value of ISO C Annex F (F.10.4.8) at both
+   ends."
+
+def ofRootnfIn (c : CertifiedRootnfIn) : InImpl rootnfIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.rootnf_in_tmd", c.sound, none⟩
 
 /-- The promise of `mathri_rootn_pN`; the family has no `_cr` (`False`). -/
 def rootnPromise (f : IR.Fn2ND) : Acc → Prop

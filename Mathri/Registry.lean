@@ -267,6 +267,8 @@ public import Mathri.Pow.F64.P12.Inst
 public import Mathri.Rootn.Promise
 public import Mathri.Rootn.F32.P0.Inst
 public import Mathri.Rootn.F32.P0.NoFma
+public import Mathri.Rootn.F32.CR.Gen
+public import Mathri.Rootn.F32.IN.Gen
 public import Mathri.Rootn.F64.P0.Inst
 public import Mathri.Compoundn.Promise
 public import Mathri.Compoundn.F32.P0.Inst
@@ -801,8 +803,10 @@ def powrf : Fam where
 
 def rootnf : Fam where
   F := Rootn.rootnf
-  ladder := [prog Rootn.ofRootnf Rootn.F32.P0.Inst.rootnf_p0]
-  ladderNoFma := [prog Rootn.ofRootnf Rootn.F32.P0.NoFma.rootnf_p0]
+  ladder := [prog Rootn.ofRootnf Rootn.F32.P0.Inst.rootnf_p0,
+    prog Rootn.ofRootnfCR Rootn.F32.CR.Gen.rootnf_cr]
+  ladderNoFma := [prog Rootn.ofRootnf Rootn.F32.P0.NoFma.rootnf_p0,
+    prog Rootn.ofRootnfCR Rootn.F32.CR.Gen.rootnf_cr]
 
 /-- No `cr` (`Rootn.rootn.noCR`). -/
 def rootn : Fam where
@@ -1342,6 +1346,7 @@ def inFams : List InFam :=
    ⟨Atan2.atan2fIn, Atan2.ofAtan2fIn Atan2.F32.IN.Gen.certified⟩,
    ⟨Pow.powfIn, Pow.ofPowfIn Pow.F32.IN.Inst.powf_in⟩,
    ⟨Pow.pownfIn, Pow.ofPownfIn Pow.F32.IN.Inst.pownf_in⟩,
+   ⟨Rootn.rootnfIn, Rootn.ofRootnfIn Rootn.F32.IN.Gen.rootnf_in⟩,
    ⟨Pow.powrfIn, Pow.ofPowrfIn Pow.F32.IN.Inst.powrf_in⟩,
    ⟨Pow.powIn, Pow.ofPowIn Pow.F64.IN.Inst.pow_in Pow.F64.IN.Inst.pow_inNoFma⟩,
    ⟨Pow.pownIn, Pow.ofPownIn Pow.F64.IN.Inst.pown_in Pow.F64.IN.Inst.pown_inNoFma⟩,
@@ -1411,7 +1416,12 @@ rounding modes from a strict interval version (`Mathri.Dir32N`), in the order of
 def dirs32N : List Dir32N :=
   [⟨"pownf", .mk fun x n => x ^ n, fun vx _ => vx ≠ 0, Pow.pownfIn,
      Pow.ofPownfIn Pow.F32.IN.Inst.pownf_in,
-     fun _ h x n hx hd => by rw [Erased.out_mk]; exact h.1 x n hx hd⟩]
+     fun _ h x n hx hd => by rw [Erased.out_mk]; exact h.1 x n hx hd⟩,
+   ⟨"rootnf", .mk Rootn.rootR, fun vx N => vx ≠ 0 ∧ N ≠ 0 ∧ (0 < vx ∨ N % 2 = 1), Rootn.rootnfIn,
+     Rootn.ofRootnfIn Rootn.F32.IN.Gen.rootnf_in,
+     fun _ h x n hx hd => by
+       rw [Erased.out_mk]
+       exact h.1 x n ⟨hx, hd.1, fun e => hd.2.1 (by rw [e]; rfl), hd.2.2⟩⟩]
 
 /-- The binary64 families whose `mathri_<func>_cr` takes the directed rounding modes from a strict
 interval version (`Mathri.Dir64`), in the order of the C. -/

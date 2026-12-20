@@ -218,6 +218,55 @@ theorem rootnfGN_dom (Q : Binary32 → ℝ → Prop)
     exact hQneg _ _ hm hQ
 end
 
+/-- **Two shells on `RootnDom32`**, around cores `mag₁` and `mag₂` (the ends of an interval), for a
+property `Q` of both results that passes to the negation. -/
+theorem rootnfGN_dom2 (mag₁ mag₂ : BitVec 32 → BitVec 64 → BitVec 32)
+    (Q : Binary32 → Binary32 → ℝ → Prop)
+    (hQneg : ∀ m₁ m₂ r, m₁.toNat < 2 ^ 31 → m₂.toNat < 2 ^ 31 → Q (ofW32 m₁) (ofW32 m₂) r →
+      Q (ofW32 (m₁ ||| 0x80000000#32)) (ofW32 (m₂ ||| 0x80000000#32)) (-r))
+    {n : BitVec 64}
+    (hmag : n ≠ 0 → ∀ ax, F32.Fin32 (ofW32 ax) → 0 < F32.val (ofW32 ax) →
+        (mag₁ ax n).toNat < 2 ^ 31 ∧ (mag₂ ax n).toNat < 2 ^ 31 ∧
+          Q (ofW32 (mag₁ ax n)) (ofW32 (mag₂ ax n)) (F32.val (ofW32 ax) ^ ((1 : ℝ) / n.toInt)))
+    {x : Binary32} (hd : RootnDom32 x n) :
+    Q (rootnfGN mag₁ x n) (rootnfGN mag₂ x n) (rootR (F32.val x) n.toInt) := by
+  obtain ⟨hxf, hx0, hn, hpo⟩ := hd
+  rw [rootnfG_eq mag₁, rootnfG_eq mag₂]
+  have hX1 := word_fin hxf
+  have hX2 := word_nonzero hxf hx0
+  have hXn : ¬ 0x7f800000 < ExecFloat.Binary.toNatBits x % 2 ^ 31 := by omega
+  have hX0 : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 31 < 1 := by omega
+  have hXi : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 31 = 0x7f800000 := by omega
+  have hax := ofW32_ax x
+  have haf : F32.Fin32 (ofW32 (wordOf x &&& 0x7fffffff#32)) := by rw [hax]; exact F32.abs_fin hxf
+  have hav : F32.val (ofW32 (wordOf x &&& 0x7fffffff#32)) = |F32.val x| := by
+    rw [hax]; exact F32.val_abs hxf
+  obtain ⟨hm1, hm2, hQ⟩ := hmag hn _ haf (by rw [hav]; exact abs_pos.2 hx0)
+  rw [hav] at hQ
+  simp only [rootnfN, n_ne_dec n hn, hXn, hX0, hXi, decide_false, Bool.false_eq_true, ite_false]
+  unfold rootR
+  by_cases hs : ExecFloat.Binary.toNatBits x < 2 ^ 31
+  · have hxp : 0 < F32.val x :=
+      lt_of_le_of_ne ((F32.val_word_sign x hxf).1 hs) (Ne.symm hx0)
+    have hsx : wordOf x &&& 0x80000000#32 = 0#32 := by
+      apply BitVec.eq_of_toNat_eq; rw [sx_toNat, ite_eq_left hs]; rfl
+    rw [ite_eq_right_iff.2 (fun h => absurd h (not_lt.2 hxp.le)), hsx, BitVec.or_zero,
+      BitVec.or_zero]
+    rw [abs_of_pos hxp] at hQ
+    simp only [hs, not_true_eq_false, decide_false, Bool.false_eq_true, ite_false, ite_self]
+    exact hQ
+  · have hxn : F32.val x < 0 := lt_of_le_of_ne ((F32.val_word_sign x hxf).2.1 (by omega)) hx0
+    have hsx : wordOf x &&& 0x80000000#32 = 0x80000000#32 := by
+      apply BitVec.eq_of_toNat_eq; rw [sx_toNat, ite_eq_right hs]; rfl
+    have ho : n.toInt % 2 = 1 := by
+      rcases hpo with h | h
+      · exact absurd h (not_lt.2 hxn.le)
+      · exact h
+    rw [ite_eq_left_iff.2 (fun h => absurd hxn h), hsx]
+    rw [abs_of_neg hxn] at hQ
+    simp only [ho, decide_true, ite_true]
+    exact hQneg _ _ _ hm1 hm2 hQ
+
 /-! ## Around a core of `(ax, 1/(double)n)` -/
 
 theorem rootnfG_ends (mag : BitVec 32 → Binary64 → BitVec 32) : RootnEnds32 (rootnfG mag) :=
