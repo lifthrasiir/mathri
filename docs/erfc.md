@@ -2,7 +2,7 @@
 
 ## Timings
 
-On an Apple M4, measured as in the [README](../README.md#functions): latency is core cycles per call with each input depending on the previous result, throughput cycles per element. Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`): in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs. `erfc` is the system libm's. The program uses no FMA: the FMA-free build runs the same code.
+On an Apple M4, measured as in the [README](../README.md#functions): latency is core cycles per call with each input depending on the previous result, throughput cycles per element. Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`): in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs. `erfc` is the system libm's. The programs use no FMA: the FMA-free build runs the same code.
 
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
@@ -11,8 +11,12 @@ On an Apple M4, measured as in the [README](../README.md#functions): latency is 
 | `mathri_erfc_p0_x2` | 138 / 35.8<br>(141 / 36.3) | 149 / 38.0<br>(150 / 38.1) | 149 / 38.7<br>(150 / 38.0) | 148 / 38.3<br>(150 / 38.1) |
 | `mathri_erfc_p0_x4` | 234 / 42.9<br>(234 / 42.6) | 253 / 45.4<br>(253 / 45.5) | 255 / 46.0<br>(253 / 45.5) | 253 / 45.6<br>(253 / 45.5) |
 | `mathri_erfc_p0_x8` | 380 / 42.4<br>(380 / 42.3) | 402 / 44.3<br>(403 / 44.3) | 402 / 44.2<br>(403 / 44.3) | 401 / 44.1<br>(402 / 44.2) |
+| `mathri_erfc_cr` | 122 / 33.0<br>(123 / 33.1) | 122 / 33.1<br>(123 / 33.2) | 122 / 33.0<br>(123 / 33.1) | 122 / 33.0<br>(123 / 33.1) |
+| `mathri_erfc_cr_x2` | 165 / 45.4<br>(166 / 45.5) | 166 / 45.5<br>(166 / 45.5) | 166 / 45.6<br>(166 / 45.5) | 166 / 45.5<br>(166 / 45.4) |
+| `mathri_erfc_cr_x4` | 254 / 48.0<br>(255 / 48.1) | 254 / 48.1<br>(254 / 48.3) | 253 / 47.9<br>(254 / 48.2) | 254 / 48.2<br>(254 / 48.1) |
+| `mathri_erfc_cr_x8` | 417 / 45.6<br>(416 / 45.7) | 416 / 45.6<br>(418 / 45.9) | 415 / 45.6<br>(416 / 45.7) | 416 / 45.6<br>(417 / 45.8) |
 
-`mathri_erfc_cr` does not exist yet (`Mathri.Erfc.erfc64.noCR`): `mathri_erfc_p0` is the only public program.
+The `mathri_erfc_cr` rows come from a later run than the others (`erfc` and `mathri_erfc_p0` measured within 1% of the cells above in that run). It runs the fast paths (`p0`'s kernels, with degree-12 cells above `7/16`), then Ziv's test, and calls the accurate path where the test fails.
 
 ## Programs
 
@@ -75,3 +79,45 @@ In the directed modes `MATHRI_RM_ALT64` runs `mathri_erfc_p0_any` (`fixDD` last)
 - `erfc_alt64_spec`: `ErfcSpec64 … 0` for `runAlt64` with the bound `26`, in every mode of C.
 
 The data (cells, the `2^(-j/256)` table and the piece parameters) come from [`tools/gen_erfc64.py`](../tools/gen_erfc64.py).
+
+## `mathri_erfc_cr`
+
+`mathri_erfc_cr` (`Mathri/Erfc/F64/CR/Fn.lean`, `Mathri.Erfc.ecfcIR`) is correctly rounded in every rounding mode, on the axioms `Mathri.TMD.erfc_tmd` (`Mathri/Erfc/F64/CR/TMD.lean`) and `Mathri.TMD.erf_tmd` (that of `erf_cr`). It uses no FMA and runs in the caller's mode, so the same program serves both ladders, and it is printed without the rounding-mode guard (`crModes64`). On `a = |x|`:
+
+    |x| < 2^-55:            1 - x (erfc x and 1 - x lie in the same cell of the 54-bit grid)
+    2^-55 ≤ a < 2^-30:      p_0's pair H + L = 1 - c1h·x; Ziv's test with e = a·Kt
+    2^-30 ≤ a, x < 7/16,
+      x > -95/16:           p_0's pair H + L = 1 - (s + l) from erf's kernel; Ziv's test with
+                            e = zEc[i] on erf's cells, a·Kc below 1/16
+    7/16 ≤ x < 26.5:        2^-K·(H + Lo) (`cfBigM`, below); Ziv's test with e = H·zE[i], the result
+                            scaled by 2^-K
+    26.5 ≤ x < 27.25:       the accurate path (subnormal results)
+    27.25 ≤ x:              2^-1074·0.25 rounded in the caller's mode (+0 or 2^-1074, with underflow)
+    x ≤ -95/16:             2 - 2^-60 rounded in the caller's mode
+    +∞ → +0, -∞ → 2, NaN → NaN
+
+Ziv's test computes `lb = H + (L - e)` and `ub = H + (L + e)` in the caller's mode and returns `lb` when they agree, else calls the accurate path. Above `7/16` the fast path is that of `p0` with degree-12 cells and a longer product:
+
+    Ph + Pl = erfcx x, cell (ax >> 48) - 0x3fdc of degree 12, renormalized
+    t1 = kf·L1 - Xh (exact),  a = kf·L2 - Xl,  wl = a + q(t1 + a)     1 + t1 + wl ≈ e^ζ
+    S + L = (th + tl)·(Ph + Pl),  H + Lo = (S + L)·(1 + t1 + wl)      (exact splits, no FMA)
+
+The accurate path is the cold C function `erfc_accurate` (`Mathri/Erfc/F64/CR/AccFn.lean`, `eacBody`), straight-line 64-bit integer code:
+
+- `7/16 ≤ x < 27.25` (`Mathri.Erfc.ecuN`, the word program `gEcu`): `x²` exactly in 128 bits, `Y ≈ (2048 - x²/log 2)·2^128` with the `I` of `exp`'s accurate path, `exp2`'s accurate kernel gives `V ≈ e^(-x²)·2^(2176-J)`, a cell polynomial of degree 24 in 128-bit fixed point gives `Q ≈ erfcx(x)·2^S` (96 cells, 16 a binade, coefficients from a table of 32-bit limbs), and `T = Q·V` gives the cell `n` of `erfc x` on the 54-bit grid (`Mathri.F64.g54`), subnormal results included;
+- below `7/16` (and `x > -95/16`): `erf_cr`'s word programs give the cell of `erf |x|`, and the cell of `1 ∓ erf |x|` follows from it with a shift (`Mathri.Erfc.ecLow`): every point of the grid in `[1/2, 2)` is `1 ±` a point of the grid below `1`.
+
+Either gives `2^64 - 1` when the value is too close to a point of the grid to decide, which reaches a `fail` node. Otherwise the output word is `n/2`, moved up or not by the caller's mode, read from the probes `1 ± 2^-60` (`Mathri.Erf.eaOutW`), with underflow raised when the cell lies below `2^-1022`. The probes take the sign word `n & 2^63`, which is `0` on every cell: a literal `0` would make them constants, which the C compiler folds in round-to-nearest, and the directed modes would then get the round-to-nearest result.
+
+### Proof
+
+`Mathri/Erfc/F64/CR/Spec.lean`: `ecfc_round` (in every mode, on a finite `x`, `erfc x` rounded in the mode), `ecfc_isRound` (for `crModes64`), `ecfc_spec` (round-to-nearest, `ErfcSpec64CR`) and `ecfc_noFail` (no run fails):
+
+- the accurate path (`Mathri/Erfc/F64/CR/{Acc,AccExp,AccCell,AccSpec,AccUp,AccLow,AccRound}.lean`): above `7/16`, `|T - y| ≤ 2^134.2` for the exact `y`, so by `erfc_tmd` the word program decides the cell (`ecuW_ne`, `ecuW_spec`); below, `erf_tmd` gives the cell `n` of `erf |x|` (`Mathri.Erf.ea_cell`), in `(2^-56, 1/2)` for `x > 0` (`erf(7/16) < 0.4648`) and `(2^-56, 1)` for `x < 0`, so the shift is exact (`ecLowW_ow`); `eaOut_round0` rounds any cell, zero and subnormal results included (`eac_round`);
+- Ziv's tests: `ct_round`, `cs_round` (`Mathri/Erfc/F64/CR/SmallZiv.lean`: erf_cr's bounds plus the rounding of `l` once more) and `cfFast_spec` (`FastRed`, `FastComb`, `FastBig`, `FastOut`: `H + Lo` within `(ET_i/lo_i + 2^-62)·V` of `V = 2^K·erfc x`); the certificates `FastCert` check the degree-12 cells, the table of `2^(-j/256)` and `zE`;
+- `|x| < 2^-55`: `1 - x` and `erfc x` lie in `(1 - 2^-54, 1)` or `(1, 1 + 2^-53)` (`tiny0_round`); from `27.25`, `0 < erfc x < 2^-1075` (`erfc_lt1075`, by `erfcx`) and so does `2^-1076` (`zero_round`); up to `-95/16`, `2 - 2^-53 < erfc x < 2` (`two_round`);
+- `ecfc_noFail`: a run fails only where the accurate path returns `2^64 - 1` (`ecfcG_fails`, `eacBody_fails`), which the axioms exclude (`eac_ne`).
+
+The axiom `erfc_tmd`: for finite `x` with `2^-55 ≤ |x|` and `-6 ≤ x ≤ 27.5`, no point of the grid lies within `2^-116·erfc x` of `erfc x`. It rests on CORE-MATH's list of hard cases (`erfc.wc`, BaCSeL, 43 bits); `tools/tmd_erfc64.c` recomputes them with MPFR: the closest are `0x1.32cf39dceda5ap-16`, at `2^-112.93·erfc x` from a midpoint, and `0x1.0ca37ce17afa6p+1`, at `2^-111.10·erfc x` from a binary64.
+
+Data and certificates come from [`tools/gen_erfc64cr.py`](../tools/gen_erfc64cr.py) (`FastData.lean`, `FastCert/Cells<k>.lean`, `SmallData.lean`) and [`tools/gen_erfc64acc.py`](../tools/gen_erfc64acc.py) (`AccData.lean`, `AccCert/Cells<k>.lean`).
