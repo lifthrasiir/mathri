@@ -60,6 +60,8 @@
 #define MPFR_REF mpfr_log10p1
 #elif defined MATHRI_TEST_ATANPI
 #define MPFR_REF mpfr_atanpi
+#elif defined MATHRI_TEST_ERF
+#define MPFR_REF mpfr_erf
 #elif defined MATHRI_TEST_ASINPI
 #define MPFR_REF mpfr_asinpi
 #elif defined MATHRI_TEST_ACOSPI
