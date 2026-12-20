@@ -55,7 +55,7 @@ private theorem a2_bin {M : ℕ} (h1 : 2 ^ 52 ≤ M) (h2 : M < 2 ^ 53) (m : ℤ)
   exact ⟨mul_le_mul_of_nonneg_right h1' hp.le, mul_lt_mul_of_pos_right h2' hp⟩
 
 /-- **`Y/X = a/b` exactly**, for `0 < a ≤ b` normal with `a/b ≥ 2^-61`: `E_a ≤ E_b ≤ E_a + 61`. -/
-private theorem a2_ratio {a b : Binary64} (haf : Fin64 a) (hbf : Fin64 b) (ha : (2 : ℝ) ^ (-1022 : ℤ) ≤ val a)
+theorem a2_ratio {a b : Binary64} (haf : Fin64 a) (hbf : Fin64 b) (ha : (2 : ℝ) ^ (-1022 : ℤ) ≤ val a)
     (hab : val a ≤ val b) (hQ : 1 / 2 ^ 61 ≤ val a / val b) :
     arcE (ExecFloat.Binary.toNatBits a) ≤ arcE (ExecFloat.Binary.toNatBits b) ∧
       a2Y (ExecFloat.Binary.toNatBits a) (ExecFloat.Binary.toNatBits b) ≤

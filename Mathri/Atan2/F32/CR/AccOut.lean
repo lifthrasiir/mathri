@@ -111,7 +111,7 @@ open Mathri.Atan (aF)
 def arcOut32 (V : ℕ) (s : Bool) : ℕ :=
   if 2 * aF ≤ V then c32Bits (V * 2 ^ 33) 223 s else c32Bits (V * 2 ^ 34) 224 s
 
-private theorem arcOut32_spec {V : ℕ} (hlo : 2 ^ 130 ≤ V) (hhi : V < 2 ^ 192) (s : Bool) :
+theorem arcOut32_spec {V : ℕ} (hlo : 2 ^ 130 ≤ V) (hhi : V < 2 ^ 192) (s : Bool) :
     Fin32 (ExecFloat.Binary.ofNatBits (arcOut32 V s) : Binary32) ∧
       val (ExecFloat.Binary.ofNatBits (arcOut32 V s) : Binary32) =
         (if s then -1 else 1) * Model.roundAt fmt ((V : ℝ) / 2 ^ 190) := by
