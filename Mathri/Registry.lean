@@ -186,6 +186,7 @@ public import Mathri.Atanpi.F32.P0.Atan2Gen
 public import Mathri.Atanpi.F64.P0.Gen
 public import Mathri.Atanpi.F64.P0.AsinGen
 public import Mathri.Atanpi.F64.P0.AcosGen
+public import Mathri.Atanpi.F64.P0.Atan2Gen
 public import Mathri.Asinh.F32.Inst
 public import Mathri.Asinh.F32.CR.CellPoly.Inst
 public import Mathri.Asinh.F32.CR.CellPoly.FmaInst
@@ -820,6 +821,12 @@ def acospi : Fam where
   ladder := [prog Atanpi.ofAcospi Atanpi.F64.P0.AcosGen.p0]
   ladderNoFma := [prog Atanpi.ofAcospi Atanpi.F64.P0.AcosGen.p0NoFma]
 
+/-- No `cr` yet (`Atanpi.atan2pi.noCR`). -/
+def atan2pi : Fam where
+  F := Atanpi.atan2pi
+  ladder := [prog Atanpi.ofAtan2pi Atanpi.F64.P0.Atan2Gen.p0]
+  ladderNoFma := [prog Atanpi.ofAtan2pi Atanpi.F64.P0.Atan2Gen.p0NoFma]
+
 def asinf : Fam where
   F := Atan.asinf
   ladder := [prog Atan.ofAsinf Atan.F32.P6.Inst.asinf_p6,
@@ -1415,7 +1422,7 @@ def fams : List Fam :=
    log1pf, log1p,
    log2p1f, log2p1,
    log10p1f, log10p1,
-   atanpif, asinpif, acospif, atan2pif, atanpi, asinpi, acospi,
+   atanpif, asinpif, acospif, atan2pif, atanpi, asinpi, acospi, atan2pi,
    rootnf, rootn, compoundnf, compoundn,
    cbrtf, cbrt, rsqrtf, rsqrt,
    erff, erf, erfcf, tgammaf]

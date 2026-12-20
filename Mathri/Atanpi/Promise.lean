@@ -1,11 +1,13 @@
 /-
-The `atanpif`, `asinpif`, `acospif`, `atan2pif`, `atanpi`, `asinpi` and `acospi` families (`Mathri.Promise`).
+The `atanpif`, `asinpif`, `acospif`, `atan2pif`, `atanpi`, `asinpi`, `acospi` and `atan2pi` families
+(`Mathri.Promise`).
 -/
 module
 
 public import Mathri.Atanpi.Spec
 public import Mathri.Atanpi.Atan2Spec
 public import Mathri.Atanpi.Spec64
+public import Mathri.Atanpi.Atan2Spec64
 public import Mathri.Promise
 
 @[expose] public section
@@ -205,5 +207,33 @@ def acospi : Family IR.Fn1D where
   noCR := some "TEMPORARY (g3-atanpi2: acospi_cr not yet written)"
 
 def ofAcospi (c : CertifiedAcospi) : Impl acospi := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
+
+/-- The promise of `mathri_atan2pi_<acc>`. -/
+def atan2piPromise (f : IR.Fn2D) : Acc → Prop
+  | .cr => Atan2piSpec64CR f.run
+  | .p n => Atan2piSpec64 f.run n
+
+theorem atan2piPromise_weaken {f : IR.Fn2D} :
+    ∀ {a b : Acc}, atan2piPromise f a → a.le b → atan2piPromise f b
+  | .cr, .cr, h, _ => h
+  | .cr, .p _, h, hn =>
+      ⟨fun y x hy hx hy0 hx0 => F64.close_of_rn (h.1 y x hy hx hy0 hx0) hn, h.2⟩
+  | .p _, .p _, h, hmn =>
+      ⟨fun y x hy hx hy0 hx0 => F64.close_mono (h.1 y x hy hx hy0 hx0) hmn, h.2⟩
+  | .p _, .cr, _, h => h.elim
+
+def atan2pi : Family IR.Fn2D where
+  name := "atan2pi"
+  progs := .f64x2
+  promise := atan2piPromise
+  weaken := atan2piPromise_weaken
+  doc := "for every pair of finite nonzero binary64 y, x, mathri_atan2pi_pN(y, x) is finite and
+   within 2^N ulp of atan2(y, x)/pi, the argument of x + iy over pi, in (-1, 1], and
+   mathri_atan2pi_cr(y, x) is atan2(y, x)/pi correctly rounded to nearest-even; zeros, infinities
+   and NaN follow ISO C 23 (atan2pi(+-0, x) is +-0 for x with a clear sign bit, +-1 otherwise;
+   +-1/2, +-1/4, +-3/4, +-0 or +-1 at the other zeros and infinities)."
+  noCR := some "TEMPORARY (g3-atanpi2: atan2pi_cr not yet written)"
+
+def ofAtan2pi (c : CertifiedAtan2pi) : Impl atan2pi := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
 
 end Mathri.Atanpi

@@ -6212,6 +6212,30 @@ const mathri_impl mathri_impls[] = {
 #endif
 #endif
 #if MATHRI_FMA
+  {"mathri_atan2pi_p0", "atan2pi", 64, 0, 0.0, 1, 2, 0u, "Mathri.Atanpi.F64.P0.Atan2Gen.p0", 0, (mathri_fnptr)mathri_impl_atan2pi_p0},
+#else
+  {"mathri_atan2pi_p0", "atan2pi", 64, 0, 0.0, 1, 2, MATHRI_IMPL_NOFMA, "Mathri.Atanpi.F64.P0.Atan2Gen.p0NoFma", 0, (mathri_fnptr)mathri_impl_atan2pi_p0},
+#endif
+#if MATHRI_FMA
+  {"mathri_atan2pi_p0", "atan2pi", 64, 0, 0.0, 2, 2, 0u, "Mathri.Atanpi.F64.P0.Atan2Gen.p0", 0, (mathri_fnptr)mathri_impl_atan2pi_p0_x2},
+#else
+  {"mathri_atan2pi_p0", "atan2pi", 64, 0, 0.0, 2, 2, MATHRI_IMPL_NOFMA, "Mathri.Atanpi.F64.P0.Atan2Gen.p0NoFma", 0, (mathri_fnptr)mathri_impl_atan2pi_p0_x2},
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+  {"mathri_atan2pi_p0", "atan2pi", 64, 0, 0.0, 4, 2, 0u, "Mathri.Atanpi.F64.P0.Atan2Gen.p0", 0, (mathri_fnptr)mathri_impl_atan2pi_p0_x4},
+#else
+  {"mathri_atan2pi_p0", "atan2pi", 64, 0, 0.0, 4, 2, MATHRI_IMPL_NOFMA, "Mathri.Atanpi.F64.P0.Atan2Gen.p0NoFma", 0, (mathri_fnptr)mathri_impl_atan2pi_p0_x4},
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+  {"mathri_atan2pi_p0", "atan2pi", 64, 0, 0.0, 8, 2, 0u, "Mathri.Atanpi.F64.P0.Atan2Gen.p0", 0, (mathri_fnptr)mathri_impl_atan2pi_p0_x8},
+#else
+  {"mathri_atan2pi_p0", "atan2pi", 64, 0, 0.0, 8, 2, MATHRI_IMPL_NOFMA, "Mathri.Atanpi.F64.P0.Atan2Gen.p0NoFma", 0, (mathri_fnptr)mathri_impl_atan2pi_p0_x8},
+#endif
+#endif
+#if MATHRI_FMA
   {"mathri_rootnf_p0", "rootnf", 32, 0, 0.0, 1, 3, 0u, "Mathri.Rootn.F32.P0.Inst.rootnf_p0", 0, (mathri_fnptr)mathri_impl_rootnf_p0},
 #else
   {"mathri_rootnf_p0", "rootnf", 32, 0, 0.0, 1, 3, MATHRI_IMPL_NOFMA, "Mathri.Rootn.F32.P0.NoFma.rootnf_p0", 0, (mathri_fnptr)mathri_impl_rootnf_p0},
@@ -12222,6 +12246,58 @@ MATHRI_EXPORT64(acospi, p48, acospi_p0)
 MATHRI_EXPORT64(acospi, p49, acospi_p0)
 MATHRI_EXPORT64(acospi, p50, acospi_p0)
 MATHRI_EXPORT64(acospi, p51, acospi_p0)
+MATHRI_EXPORT64(atan2pi, p0, atan2pi_p0)
+MATHRI_EXPORT64(atan2pi, p1, atan2pi_p0)
+MATHRI_EXPORT64(atan2pi, p2, atan2pi_p0)
+MATHRI_EXPORT64(atan2pi, p3, atan2pi_p0)
+MATHRI_EXPORT64(atan2pi, p4, atan2pi_p0)
+MATHRI_EXPORT64(atan2pi, p5, atan2pi_p0)
+MATHRI_EXPORT64(atan2pi, p6, atan2pi_p0)
+MATHRI_EXPORT64(atan2pi, p7, atan2pi_p0)
+MATHRI_EXPORT64(atan2pi, p8, atan2pi_p0)
+MATHRI_EXPORT64(atan2pi, p9, atan2pi_p0)
+MATHRI_EXPORT64(atan2pi, p10, atan2pi_p0)
+MATHRI_EXPORT64(atan2pi, p11, atan2pi_p0)
+MATHRI_EXPORT64(atan2pi, p12, atan2pi_p0)
+MATHRI_EXPORT64(atan2pi, p13, atan2pi_p0)
+MATHRI_EXPORT64(atan2pi, p14, atan2pi_p0)
+MATHRI_EXPORT64(atan2pi, p15, atan2pi_p0)
+MATHRI_EXPORT64(atan2pi, p16, atan2pi_p0)
+MATHRI_EXPORT64(atan2pi, p17, atan2pi_p0)
+MATHRI_EXPORT64(atan2pi, p18, atan2pi_p0)
+MATHRI_EXPORT64(atan2pi, p19, atan2pi_p0)
+MATHRI_EXPORT64(atan2pi, p20, atan2pi_p0)
+MATHRI_EXPORT64(atan2pi, p21, atan2pi_p0)
+MATHRI_EXPORT64(atan2pi, p22, atan2pi_p0)
+MATHRI_EXPORT64(atan2pi, p23, atan2pi_p0)
+MATHRI_EXPORT64(atan2pi, p24, atan2pi_p0)
+MATHRI_EXPORT64(atan2pi, p25, atan2pi_p0)
+MATHRI_EXPORT64(atan2pi, p26, atan2pi_p0)
+MATHRI_EXPORT64(atan2pi, p27, atan2pi_p0)
+MATHRI_EXPORT64(atan2pi, p28, atan2pi_p0)
+MATHRI_EXPORT64(atan2pi, p29, atan2pi_p0)
+MATHRI_EXPORT64(atan2pi, p30, atan2pi_p0)
+MATHRI_EXPORT64(atan2pi, p31, atan2pi_p0)
+MATHRI_EXPORT64(atan2pi, p32, atan2pi_p0)
+MATHRI_EXPORT64(atan2pi, p33, atan2pi_p0)
+MATHRI_EXPORT64(atan2pi, p34, atan2pi_p0)
+MATHRI_EXPORT64(atan2pi, p35, atan2pi_p0)
+MATHRI_EXPORT64(atan2pi, p36, atan2pi_p0)
+MATHRI_EXPORT64(atan2pi, p37, atan2pi_p0)
+MATHRI_EXPORT64(atan2pi, p38, atan2pi_p0)
+MATHRI_EXPORT64(atan2pi, p39, atan2pi_p0)
+MATHRI_EXPORT64(atan2pi, p40, atan2pi_p0)
+MATHRI_EXPORT64(atan2pi, p41, atan2pi_p0)
+MATHRI_EXPORT64(atan2pi, p42, atan2pi_p0)
+MATHRI_EXPORT64(atan2pi, p43, atan2pi_p0)
+MATHRI_EXPORT64(atan2pi, p44, atan2pi_p0)
+MATHRI_EXPORT64(atan2pi, p45, atan2pi_p0)
+MATHRI_EXPORT64(atan2pi, p46, atan2pi_p0)
+MATHRI_EXPORT64(atan2pi, p47, atan2pi_p0)
+MATHRI_EXPORT64(atan2pi, p48, atan2pi_p0)
+MATHRI_EXPORT64(atan2pi, p49, atan2pi_p0)
+MATHRI_EXPORT64(atan2pi, p50, atan2pi_p0)
+MATHRI_EXPORT64(atan2pi, p51, atan2pi_p0)
 MATHRI_EXPORT32(rootnf, cr, rootnf_cr)
 MATHRI_EXPORT32(rootnf, p0, rootnf_p0)
 MATHRI_EXPORT32(rootnf, p1, rootnf_p0)

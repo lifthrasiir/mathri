@@ -1165,6 +1165,17 @@ MATHRI_GRID64P(MATHRI_DECL64, asinpi)
    The versions _x2/_x4/_x8 run the same programs lane by lane. */
 MATHRI_GRID64P(MATHRI_DECL64, acospi)
 
+/* atan2pi: for every pair of finite nonzero binary64 y, x, mathri_atan2pi_pN(y, x) is finite and
+   within 2^N ulp of atan2(y, x)/pi, the argument of x + iy over pi, in (-1, 1], and
+   mathri_atan2pi_cr(y, x) is atan2(y, x)/pi correctly rounded to nearest-even; zeros, infinities
+   and NaN follow ISO C 23 (atan2pi(+-0, x) is +-0 for x with a clear sign bit, +-1 otherwise;
+   +-1/2, +-1/4, +-3/4, +-0 or +-1 at the other zeros and infinities).
+   mathri_atan2pi_p0..p51 run mathri_atan2pi_p0 (Lean: Mathri.Atanpi.F64.P0.Atan2Gen.p0).
+   Without hardware FMA: mathri_atan2pi_p0..p51 run mathri_atan2pi_p0 (Lean: Mathri.Atanpi.F64.P0.Atan2Gen.p0NoFma).
+   No mathri_atan2pi_cr: TEMPORARY (g3-atanpi2: atan2pi_cr not yet written)
+   The versions _x2/_x4/_x8 run the same programs lane by lane. */
+MATHRI_GRID64P(MATHRI_DECL64_2, atan2pi)
+
 /* rootnf: for finite binary32 x != 0 and any int64_t n != 0 with x > 0 or n odd,
    mathri_rootnf_pN(x, n) is within 2^N ulp of x^(1/n) (the real root, negative for x < 0), or
    +-inf where a value within 2^N ulp of it is beyond the largest finite binary32, and
@@ -5545,6 +5556,16 @@ mathri_f64x4 mathri_impl_acospi_p0_x4(mathri_f64x4 x);
 #endif
 #ifdef MATHRI_VEC512
 mathri_f64x8 mathri_impl_acospi_p0_x8(mathri_f64x8 x);
+#endif
+double mathri_impl_atan2pi_p0(double x, double y);
+#ifdef MATHRI_VEC128
+mathri_f64x2 mathri_impl_atan2pi_p0_x2(mathri_f64x2 x, mathri_f64x2 y);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f64x4 mathri_impl_atan2pi_p0_x4(mathri_f64x4 x, mathri_f64x4 y);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f64x8 mathri_impl_atan2pi_p0_x8(mathri_f64x8 x, mathri_f64x8 y);
 #endif
 float mathri_impl_rootnf_p0(float x, int64_t n);
 #ifdef MATHRI_VEC128
