@@ -6227,6 +6227,30 @@ const mathri_impl mathri_impls[] = {
   {"mathri_compoundnf_p0", "compoundnf", 32, 0, 0.0, 16, 3, MATHRI_IMPL_NOFMA, "Mathri.Compoundn.F32.P0.Inst.compoundnf_p0NoFma", 0, (mathri_fnptr)mathri_impl_compoundnf_p0_x16},
 #endif
 #endif
+#if MATHRI_FMA
+  {"mathri_compoundn_p0", "compoundn", 64, 0, 0.0, 1, 3, 0u, "Mathri.Compoundn.F64.P0.Inst.compoundn_p0", 0, (mathri_fnptr)mathri_impl_compoundn_p0},
+#else
+  {"mathri_compoundn_p0", "compoundn", 64, 0, 0.0, 1, 3, MATHRI_IMPL_NOFMA, "Mathri.Compoundn.F64.P0.Inst.compoundn_p0NoFma", 0, (mathri_fnptr)mathri_impl_compoundn_p0},
+#endif
+#if MATHRI_FMA
+  {"mathri_compoundn_p0", "compoundn", 64, 0, 0.0, 2, 3, 0u, "Mathri.Compoundn.F64.P0.Inst.compoundn_p0", 0, (mathri_fnptr)mathri_impl_compoundn_p0_x2},
+#else
+  {"mathri_compoundn_p0", "compoundn", 64, 0, 0.0, 2, 3, MATHRI_IMPL_NOFMA, "Mathri.Compoundn.F64.P0.Inst.compoundn_p0NoFma", 0, (mathri_fnptr)mathri_impl_compoundn_p0_x2},
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+  {"mathri_compoundn_p0", "compoundn", 64, 0, 0.0, 4, 3, 0u, "Mathri.Compoundn.F64.P0.Inst.compoundn_p0", 0, (mathri_fnptr)mathri_impl_compoundn_p0_x4},
+#else
+  {"mathri_compoundn_p0", "compoundn", 64, 0, 0.0, 4, 3, MATHRI_IMPL_NOFMA, "Mathri.Compoundn.F64.P0.Inst.compoundn_p0NoFma", 0, (mathri_fnptr)mathri_impl_compoundn_p0_x4},
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+  {"mathri_compoundn_p0", "compoundn", 64, 0, 0.0, 8, 3, 0u, "Mathri.Compoundn.F64.P0.Inst.compoundn_p0", 0, (mathri_fnptr)mathri_impl_compoundn_p0_x8},
+#else
+  {"mathri_compoundn_p0", "compoundn", 64, 0, 0.0, 8, 3, MATHRI_IMPL_NOFMA, "Mathri.Compoundn.F64.P0.Inst.compoundn_p0NoFma", 0, (mathri_fnptr)mathri_impl_compoundn_p0_x8},
+#endif
+#endif
   {"mathri_cbrtf_cr", "cbrtf", 32, -1, 0.0, 1, 1, 0u, "Mathri.Cbrt.F32.CR.Gen.cr", 0, (mathri_fnptr)mathri_impl_cbrtf_cr},
   {"mathri_cbrtf_cr", "cbrtf", 32, -1, 0.0, 4, 1, 0u, "Mathri.Cbrt.F32.CR.Gen.cr", 0, (mathri_fnptr)mathri_impl_cbrtf_cr_x4},
 #ifdef MATHRI_VEC256
@@ -12065,6 +12089,58 @@ MATHRI_EXPORT32(compoundnf, p19, compoundnf_p0)
 MATHRI_EXPORT32(compoundnf, p20, compoundnf_p0)
 MATHRI_EXPORT32(compoundnf, p21, compoundnf_p0)
 MATHRI_EXPORT32(compoundnf, p22, compoundnf_p0)
+MATHRI_EXPORT64(compoundn, p0, compoundn_p0)
+MATHRI_EXPORT64(compoundn, p1, compoundn_p0)
+MATHRI_EXPORT64(compoundn, p2, compoundn_p0)
+MATHRI_EXPORT64(compoundn, p3, compoundn_p0)
+MATHRI_EXPORT64(compoundn, p4, compoundn_p0)
+MATHRI_EXPORT64(compoundn, p5, compoundn_p0)
+MATHRI_EXPORT64(compoundn, p6, compoundn_p0)
+MATHRI_EXPORT64(compoundn, p7, compoundn_p0)
+MATHRI_EXPORT64(compoundn, p8, compoundn_p0)
+MATHRI_EXPORT64(compoundn, p9, compoundn_p0)
+MATHRI_EXPORT64(compoundn, p10, compoundn_p0)
+MATHRI_EXPORT64(compoundn, p11, compoundn_p0)
+MATHRI_EXPORT64(compoundn, p12, compoundn_p0)
+MATHRI_EXPORT64(compoundn, p13, compoundn_p0)
+MATHRI_EXPORT64(compoundn, p14, compoundn_p0)
+MATHRI_EXPORT64(compoundn, p15, compoundn_p0)
+MATHRI_EXPORT64(compoundn, p16, compoundn_p0)
+MATHRI_EXPORT64(compoundn, p17, compoundn_p0)
+MATHRI_EXPORT64(compoundn, p18, compoundn_p0)
+MATHRI_EXPORT64(compoundn, p19, compoundn_p0)
+MATHRI_EXPORT64(compoundn, p20, compoundn_p0)
+MATHRI_EXPORT64(compoundn, p21, compoundn_p0)
+MATHRI_EXPORT64(compoundn, p22, compoundn_p0)
+MATHRI_EXPORT64(compoundn, p23, compoundn_p0)
+MATHRI_EXPORT64(compoundn, p24, compoundn_p0)
+MATHRI_EXPORT64(compoundn, p25, compoundn_p0)
+MATHRI_EXPORT64(compoundn, p26, compoundn_p0)
+MATHRI_EXPORT64(compoundn, p27, compoundn_p0)
+MATHRI_EXPORT64(compoundn, p28, compoundn_p0)
+MATHRI_EXPORT64(compoundn, p29, compoundn_p0)
+MATHRI_EXPORT64(compoundn, p30, compoundn_p0)
+MATHRI_EXPORT64(compoundn, p31, compoundn_p0)
+MATHRI_EXPORT64(compoundn, p32, compoundn_p0)
+MATHRI_EXPORT64(compoundn, p33, compoundn_p0)
+MATHRI_EXPORT64(compoundn, p34, compoundn_p0)
+MATHRI_EXPORT64(compoundn, p35, compoundn_p0)
+MATHRI_EXPORT64(compoundn, p36, compoundn_p0)
+MATHRI_EXPORT64(compoundn, p37, compoundn_p0)
+MATHRI_EXPORT64(compoundn, p38, compoundn_p0)
+MATHRI_EXPORT64(compoundn, p39, compoundn_p0)
+MATHRI_EXPORT64(compoundn, p40, compoundn_p0)
+MATHRI_EXPORT64(compoundn, p41, compoundn_p0)
+MATHRI_EXPORT64(compoundn, p42, compoundn_p0)
+MATHRI_EXPORT64(compoundn, p43, compoundn_p0)
+MATHRI_EXPORT64(compoundn, p44, compoundn_p0)
+MATHRI_EXPORT64(compoundn, p45, compoundn_p0)
+MATHRI_EXPORT64(compoundn, p46, compoundn_p0)
+MATHRI_EXPORT64(compoundn, p47, compoundn_p0)
+MATHRI_EXPORT64(compoundn, p48, compoundn_p0)
+MATHRI_EXPORT64(compoundn, p49, compoundn_p0)
+MATHRI_EXPORT64(compoundn, p50, compoundn_p0)
+MATHRI_EXPORT64(compoundn, p51, compoundn_p0)
 MATHRI_EXPORT32(cbrtf, cr, cbrtf_cr)
 MATHRI_EXPORT32(cbrtf, p0, cbrtf_cr)
 MATHRI_EXPORT32(cbrtf, p1, cbrtf_cr)

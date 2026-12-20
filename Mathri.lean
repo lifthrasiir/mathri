@@ -615,6 +615,13 @@ public import Mathri.Compoundn.F32.Fn
 public import Mathri.Compoundn.F32.P0.Inst
 public import Mathri.Compoundn.F32.P0.Spec
 public import Mathri.Compoundn.F32.Shell
+public import Mathri.Compoundn.F64.Core
+public import Mathri.Compoundn.F64.Fn
+public import Mathri.Compoundn.F64.Main
+public import Mathri.Compoundn.F64.P0.Inst
+public import Mathri.Compoundn.F64.P0.Spec
+public import Mathri.Compoundn.F64.Shell
+public import Mathri.Compoundn.F64.Small
 public import Mathri.Compoundn.Promise
 public import Mathri.Compoundn.Spec
 public import Mathri.Cos.F32.CR.CellPoly.Inst

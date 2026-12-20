@@ -277,6 +277,7 @@ public import Mathri.Rootn.F32.IN.Gen
 public import Mathri.Rootn.F64.P0.Inst
 public import Mathri.Compoundn.Promise
 public import Mathri.Compoundn.F32.P0.Inst
+public import Mathri.Compoundn.F64.P0.Inst
 public import Mathri.Cbrt.Promise
 public import Mathri.Cbrt.F32.CR.Gen
 public import Mathri.Rsqrt.Promise
@@ -852,6 +853,12 @@ def compoundnf : Fam where
   ladder := [prog Compoundn.ofCompoundnf Compoundn.F32.P0.Inst.compoundnf_p0]
   ladderNoFma := [prog Compoundn.ofCompoundnf Compoundn.F32.P0.Inst.compoundnf_p0NoFma]
 
+/-- No `cr` (`Compoundn.compoundn.noCR`). -/
+def compoundn : Fam where
+  F := Compoundn.compoundn
+  ladder := [prog Compoundn.ofCompoundn Compoundn.F64.P0.Inst.compoundn_p0]
+  ladderNoFma := [prog Compoundn.ofCompoundn Compoundn.F64.P0.Inst.compoundn_p0NoFma]
+
 /-- `cr` serves every name: it has no FMA, and rounds in every mode with no axiom. -/
 def cbrtf : Fam where
   F := Cbrt.cbrtf
@@ -1356,7 +1363,7 @@ def fams : List Fam :=
    log2p1f, log2p1,
    log10p1f, log10p1,
    atanpif, asinpif, acospif, atanpi,
-   rootnf, rootn, compoundnf,
+   rootnf, rootn, compoundnf, compoundn,
    cbrtf, rsqrtf, rsqrt,
    erff, erfcf]
 
