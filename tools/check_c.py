@@ -53,7 +53,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from checklib import POLES, Check, any_mode, check2, fail, family, file_hash, rows2, say  # noqa: E402
-from reftab import fresh, header, table_dir  # noqa: E402
+from reftab import find, header, table_dir  # noqa: E402
 
 LAYERS = [('mathri', None), ('mathri_ref', '-DMATHRI_VEC_REFERENCE'),
           ('mathri_nb', '-DMATHRI_VEC_NO_BUILTINS'), ('mathri_fb', '-DMATHRI_VEC_FALLBACK')]
@@ -93,7 +93,7 @@ def main():
     wide = lanes[-1]
     scripts = ['tools/check_c.py', 'tools/checklib.py']
     common_c = c.common(*scripts, 'tests/lanes32.h', 'tests/vec_sinf.c', 'tests/rmode.c',
-                        'tests/reftab.h', 'tests/flags32.c', 'tests/pool.h', 'tests/mpfr_ref.h',
+                        'tests/reftab.h', 'tests/xzdec.h', 'tests/flags32.c', 'tests/pool.h', 'tests/mpfr_ref.h',
                         'tests/exhaustive_dir.c', 'tests/pif_ieee.h')
     common_d = c.common(*scripts, 'tests/diff_sinf.c', 'tests/DiffEval.lean')
     rows = [r for r in c.manifest('manifest.txt', 4) if r[3] != ('fma' if c.nofma else 'nofma')]
@@ -105,7 +105,7 @@ def main():
     tabs = table_dir()
     os.environ['MATHRI_REFTAB'] = str(tabs)
     funcs = sorted({table_of(r[0]) for r in rows})
-    missing = [f for f in funcs if not fresh(tabs / f'{f}.rt', f)]
+    missing = [f for f in funcs if not find(tabs, f)]
     if missing:
         fail(f'no reference table of {" ".join(missing)} in {tabs}: make them with '
              f'tools/reftab.py {" ".join(missing)}')
@@ -130,7 +130,7 @@ def main():
         # every mode too)
         anym = any_mode(ctext, c.impl(name), c.nofma)
         k = c.key(common_c, name, f'{line} {file_hash("tests/" + harness)}{" dir" if anym else ""} '
-                  f'{header(tabs / f"{tab}.rt")[3]:016x}')
+                  f'{header(find(tabs, tab))[3]:016x}')
         if c.cached(name, 'c', k):
             say(f'{name}: passed before')
             continue

@@ -27,6 +27,8 @@
  *
  * File (little-endian): a header (reftab_hdr), the exceptions (reftab_exc[nexc]), then the
  * ceil(N/8) bytes of bits, N the words of all segments.
+ * Kept as FUNC.rt.xz (tools/reftab.py), which reftab_load decodes in memory with tests/xzdec.h; a
+ * plain FUNC.rt is read too.
  */
 #ifndef MATHRI_REFTAB_H
 #define MATHRI_REFTAB_H
@@ -36,6 +38,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+#include "xzdec.h"
 
 #define REFTAB_VERSION 4
 #define REFTAB_APPROX_VERSION 2
@@ -551,23 +555,78 @@ typedef struct {
   const reftab_spec *spec;
 } reftab;
 
-/* Load the table of FUNC from DIR/FUNC.rt (DIR: $MATHRI_REFTAB); exits on any failure. */
+/* The file at path in memory (NULL if it cannot be opened), its size in *n. */
+static inline uint8_t *reftab_slurp(const char *path, size_t *n) {
+  FILE *f = fopen(path, "rb");
+  if (!f) return NULL;
+  uint8_t *b = NULL;
+  long len = fseek(f, 0, SEEK_END) == 0 ? ftell(f) : -1;
+  if (len >= 0 && fseek(f, 0, SEEK_SET) == 0 && (b = malloc((size_t)len + 1)) &&
+      fread(b, 1, (size_t)len, f) == (size_t)len) {
+    fclose(f);
+    *n = (size_t)len;
+    return b;
+  }
+  fprintf(stderr, "reftab: cannot read %s\n", path);
+  exit(2);
+}
+
+static inline void reftab_check_hdr(const reftab *t, const char *path, const char *func) {
+  if (memcmp(t->h.magic, "MATHRIRT", 8) || t->h.version != REFTAB_VERSION ||
+      t->h.approx_version != REFTAB_APPROX_VERSION || strcmp(t->h.func, func) || t->h.nseg > 4 ||
+      t->h.sym != (uint32_t)t->spec->sym) {
+    fprintf(stderr, "reftab: %s is not a version-%d/%d table of %s\n", path, REFTAB_VERSION,
+            REFTAB_APPROX_VERSION, func);
+    exit(2);
+  }
+}
+
+static inline void reftab_check_hash(const reftab *t, const char *path, uint64_t np) {
+  uint64_t h = reftab_fnv(REFTAB_FNV0, t->exc, sizeof *t->exc * t->h.nexc);
+  if (reftab_fnv(h, t->pk, np) != t->h.hash) {
+    fprintf(stderr, "reftab: %s: hash mismatch\n", path);
+    exit(2);
+  }
+}
+
+/* Load the table of FUNC from DIR/FUNC.rt.xz (the release file, decoded in memory), or else from
+   DIR/FUNC.rt (DIR: $MATHRI_REFTAB); exits on any failure. */
 static inline void reftab_load(reftab *t, const char *func) {
   reftab_init();
   const char *dir = getenv("MATHRI_REFTAB");
   if (!dir) { fprintf(stderr, "reftab: set MATHRI_REFTAB to the directory of the tables\n"); exit(2); }
   char path[4096];
-  snprintf(path, sizeof path, "%s/%s.rt", dir, func);
   t->spec = reftab_find(func);
-  FILE *f = fopen(path, "rb");
-  if (!t->spec || !f) { fprintf(stderr, "reftab: no table %s\n", path); exit(2); }
-  if (fread(&t->h, sizeof t->h, 1, f) != 1 || memcmp(t->h.magic, "MATHRIRT", 8) ||
-      t->h.version != REFTAB_VERSION || t->h.approx_version != REFTAB_APPROX_VERSION ||
-      strcmp(t->h.func, func) || t->h.nseg > 4 || t->h.sym != (uint32_t)t->spec->sym) {
-    fprintf(stderr, "reftab: %s is not a version-%d/%d table of %s\n", path, REFTAB_VERSION,
-            REFTAB_APPROX_VERSION, func);
-    exit(2);
+  snprintf(path, sizeof path, "%s/%s.rt.xz", dir, func);
+  size_t xn;
+  uint8_t *xz = t->spec ? reftab_slurp(path, &xn) : NULL;
+  if (xz) {
+    uint64_t total;
+    const char *e = xzdec_size(xz, xn, &total);
+    uint8_t *buf = NULL;
+    if (!e && total >= sizeof t->h && total < ((uint64_t)1 << 36)) {
+      buf = malloc((size_t)total);
+      e = buf ? xzdec_decode(xz, xn, buf, (size_t)total) : "out of memory";
+    } else if (!e) e = "too small or too large for a table";
+    if (e) { fprintf(stderr, "reftab: %s: %s\n", path, e); exit(2); }
+    free(xz);
+    memcpy(&t->h, buf, sizeof t->h);
+    reftab_check_hdr(t, path, func);
+    uint64_t np = (reftab_words(&t->h) + 7) / 8;
+    if (total != sizeof t->h + (uint64_t)sizeof *t->exc * t->h.nexc + np) {
+      fprintf(stderr, "reftab: %s: wrong size\n", path);
+      exit(2);
+    }
+    t->exc = (reftab_exc *)(buf + sizeof t->h);
+    t->pk = buf + sizeof t->h + sizeof *t->exc * t->h.nexc;
+    reftab_check_hash(t, path, np);
+    return;
   }
+  snprintf(path, sizeof path, "%s/%s.rt", dir, func);
+  FILE *f = fopen(path, "rb");
+  if (!t->spec || !f) { fprintf(stderr, "reftab: no table %s(.xz)\n", path); exit(2); }
+  if (fread(&t->h, sizeof t->h, 1, f) != 1) memset(&t->h, 0, sizeof t->h);
+  reftab_check_hdr(t, path, func);
   uint64_t np = (reftab_words(&t->h) + 7) / 8;
   t->exc = malloc(sizeof *t->exc * (t->h.nexc + 1));
   t->pk = malloc(np);
@@ -577,11 +636,7 @@ static inline void reftab_load(reftab *t, const char *func) {
     exit(2);
   }
   fclose(f);
-  uint64_t h = reftab_fnv(REFTAB_FNV0, t->exc, sizeof *t->exc * t->h.nexc);
-  if (reftab_fnv(h, t->pk, np) != t->h.hash) {
-    fprintf(stderr, "reftab: %s: hash mismatch\n", path);
-    exit(2);
-  }
+  reftab_check_hash(t, path, np);
 }
 
 /* The entry c of word a, at index i. */

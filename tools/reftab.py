@@ -5,13 +5,16 @@ or stale.
 Usage: tools/reftab.py [--generate] [FUNC ...]   (default: every function of tests/reftab.h)
        tools/reftab.py --pack DIR                (the release files of every table, into DIR)
 
-The tables go to $MATHRI_REFTAB (default build/reftab), FUNC.rt each.  A missing table is
-downloaded from the release `reftab-v<format>.<approximation>` of the repository (FUNC.rt.xz, a few
-minutes for all) and checked against the SHA-256 listed below.  With --generate, or when this
-version has no release, it is made here: one pass of MPFR over the function's domain
-(tools/gen_reftab.c, on every CPU), about 5 minutes per function on 16 cores; a table made here must
-have the listed SHA-256 too, as MPFR and the approximation give the same bits everywhere.  A table
-is stale when its header names another format or approximation version than tests/reftab.h.  The
+The tables go to $MATHRI_REFTAB (default build/reftab), FUNC.rt.xz each, and stay compressed: the
+tests (tests/reftab.h, tests/xzdec.h) decode them in memory (an old FUNC.rt beside is read too).
+A missing table is downloaded from the release `reftab-v<format>.<approximation>` of the
+repository (FUNC.rt.xz, a few minutes for all) and checked against the SHA-256 listed below, which
+is of the decompressed table.  With --generate, or when this version has no release, it is made
+here: one pass of MPFR over the function's domain (tools/gen_reftab.c, on every CPU), about 5
+minutes per function on 16 cores, then compressed (xz -6, or Python's lzma without xz); a table
+made here must have the listed SHA-256 too, as MPFR and the approximation give the same bits
+everywhere.  A table is stale when its header (the first bytes once decompressed) names another
+format or approximation version than tests/reftab.h.  The
 exhaustive tests of tools/check_c.py read them and fail without them.  CC and MPFR_PREFIX as for
 check_c.py.
 
@@ -23,6 +26,7 @@ import lzma
 import os
 import re
 import shlex
+import shutil
 import struct
 import sys
 import urllib.request
@@ -86,11 +90,11 @@ def table_dir():
 
 
 def header(path):
-    """(version, approximation version, function, hash) of a table, or None."""
+    """(version, approximation version, function, hash) of a table (.rt or .rt.xz), or None."""
     try:
-        with open(path, 'rb') as f:
+        with (lzma.open if str(path).endswith('.xz') else open)(path, 'rb') as f:
             h = f.read(112)
-    except OSError:
+    except (OSError, EOFError, lzma.LZMAError):
         return None
     if len(h) < 112 or h[:8] != b'MATHRIRT':
         return None
@@ -106,16 +110,39 @@ def fresh(path, func):
     return h is not None and h[:3] == (ver, approx, func)
 
 
+def find(d, func):
+    """The fresh table of func in d (FUNC.rt.xz, else FUNC.rt), or None."""
+    for name in (f'{func}.rt.xz', f'{func}.rt'):
+        if fresh(d / name, func):
+            return d / name
+    return None
+
+
 def sha256(path):
+    """The SHA-256 of a table, decompressed."""
     h = hashlib.sha256()
-    with open(path, 'rb') as f:
+    with (lzma.open if str(path).endswith('.xz') else open)(path, 'rb') as f:
         while chunk := f.read(1 << 24):
             h.update(chunk)
     return h.hexdigest()
 
 
+def compress(src, dst, level='-6'):
+    """src (a raw table) to the .xz file dst; dst appears whole or not at all."""
+    part = Path(str(dst) + '.part')
+    if shutil.which('xz'):
+        with open(part, 'wb') as o:
+            run('xz', level, '-T0', '-c', src, stdout=o)
+    else:
+        with open(src, 'rb') as i, lzma.open(part, 'wb', format=lzma.FORMAT_XZ,
+                                             check=lzma.CHECK_CRC64, preset=6) as o:
+            shutil.copyfileobj(i, o, 1 << 24)
+    os.replace(part, dst)
+
+
 def fetch(tag, func, dest):
-    """Download and unpack FUNC.rt.xz of the release TAG into dest; False if it is not there."""
+    """Download FUNC.rt.xz of the release TAG into dest, as it is; False if it is not there.
+    Returns the SHA-256 of the decompressed table."""
     url = URL.format(tag=tag, name=f'{func}.rt.xz')
     req = urllib.request.Request(url, headers={'User-Agent': 'mathri-reftab'})
     try:
@@ -124,12 +151,14 @@ def fetch(tag, func, dest):
         say(f'{func}: cannot download {url} ({e})')
         return False
     dec = lzma.LZMADecompressor()
+    h = hashlib.sha256()
     with resp, open(dest, 'wb') as out:
         while chunk := resp.read(1 << 20):
-            out.write(dec.decompress(chunk))
+            out.write(chunk)
+            h.update(dec.decompress(chunk))
     if not dec.eof:
         fail(f'{func}: {url} is truncated')
-    return True
+    return h.hexdigest()
 
 
 def generator(d):
@@ -147,14 +176,15 @@ def pack(out):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     for f in funcs:
-        src = d / f'{f}.rt'
-        if not fresh(src, f):
-            fail(f'{src}: missing or stale; make it first')
+        src = find(d, f)
+        if not src:
+            fail(f'{d / f}.rt.xz: missing or stale; make it first')
         say(f'    \'{f}\': \'{sha256(src)}\',')
         if not (out / f'{f}.rt.xz').exists():
-            with open(out / f'{f}.rt.xz.part', 'wb') as o:
-                run('xz', '-9', '-T0', '-c', src, stdout=o)
-            os.replace(out / f'{f}.rt.xz.part', out / f'{f}.rt.xz')
+            if src.suffix == '.xz':
+                shutil.copyfile(src, out / f'{f}.rt.xz')
+            else:
+                compress(src, out / f'{f}.rt.xz', '-9')
 
 
 def main():
@@ -173,7 +203,7 @@ def main():
         sys.exit(f'no table of {", ".join(bad)} in tests/reftab.h')
     d = table_dir()
     d.mkdir(parents=True, exist_ok=True)
-    todo = [f for f in want if not fresh(d / f'{f}.rt', f)]
+    todo = [f for f in want if not find(d, f)]
     if not todo:
         say('every table is there')
         return
@@ -181,17 +211,22 @@ def main():
     sums = SHA256.get(tag, {})
     gen = None
     for f in todo:
-        tmp = d / f'{f}.rt.part'
+        dest = d / f'{f}.rt.xz'
+        tmp = d / f'{f}.rt.xz.part'
         how = 'downloaded'
-        if generate or f not in sums or not fetch(tag, f, tmp):
+        got = None if generate or f not in sums else fetch(tag, f, tmp)
+        if not got:
             gen = gen or generator(d)
+            raw = d / f'{f}.rt.part'
             say(f'{f}: ', end='')
-            run(gen, f, tmp, os.cpu_count() or 1)
+            run(gen, f, raw, os.cpu_count() or 1)
             how = 'made'
-        got = sha256(tmp)
+            got = sha256(raw)
+            compress(raw, tmp)
+            raw.unlink()
         if f in sums and got != sums[f]:
             fail(f'{f}: the table {how} here has SHA-256 {got}, not {sums[f]} ({tmp})')
-        os.replace(tmp, d / f'{f}.rt')
+        os.replace(tmp, dest)
         say(f'{f}: {how}' + (', SHA-256 as listed' if f in sums else ''))
 
 

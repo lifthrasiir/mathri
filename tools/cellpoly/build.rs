@@ -3,6 +3,7 @@
 fn main() {
     println!("cargo:rerun-if-changed=shim.c");
     println!("cargo:rerun-if-changed=../../tests/reftab.h");
+    println!("cargo:rerun-if-changed=../../tests/xzdec.h");
     cc::Build::new()
         .file("shim.c")
         .include("../../tests")
