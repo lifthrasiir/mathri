@@ -242,6 +242,7 @@ int main(int argc, char **argv){
   S32(sinhf); S32(coshf); S32(tanhf); S32(asinhf); S64(sinh); S64(cosh); S64(tanh); S64(asinh);
   S32(expm1f); S64(expm1);
   S32(erff); S64(erf);
+  S32(erfcf); S64(erfc);
   S32(cbrtf); S64(cbrt);
 #ifdef __APPLE__
   S32(__sinpif); S32(__cospif); S32(__tanpif); S64(__sinpi); S64(__cospi); S64(__tanpi);

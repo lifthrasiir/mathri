@@ -70,6 +70,8 @@ static inline int mathri_mpfr_rsqrt(mpfr_ptr y, mpfr_srcptr x, mpfr_rnd_t r) {
 #define MPFR_REF mpfr_atanpi
 #elif defined MATHRI_TEST_ERF
 #define MPFR_REF mpfr_erf
+#elif defined MATHRI_TEST_ERFC
+#define MPFR_REF mpfr_erfc
 #elif defined MATHRI_TEST_ASINPI
 #define MPFR_REF mpfr_asinpi
 #elif defined MATHRI_TEST_ACOSPI
