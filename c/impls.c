@@ -6195,6 +6195,14 @@ const mathri_impl mathri_impls[] = {
 #ifdef MATHRI_VEC512
   {"mathri_rsqrtf_cr", "rsqrtf", 32, -1, 0.0, 16, 1, 0u, "Mathri.Rsqrt.F32.CR.Gen.cr", 0, (mathri_fnptr)mathri_impl_rsqrtf_cr_x16},
 #endif
+  {"mathri_rsqrt_cr", "rsqrt", 64, -1, 0.0, 1, 1, 0u, "Mathri.Rsqrt.F64.CR.Gen.cr", 0, (mathri_fnptr)mathri_impl_rsqrt_cr},
+  {"mathri_rsqrt_cr", "rsqrt", 64, -1, 0.0, 2, 1, 0u, "Mathri.Rsqrt.F64.CR.Gen.cr", 0, (mathri_fnptr)mathri_impl_rsqrt_cr_x2},
+#ifdef MATHRI_VEC256
+  {"mathri_rsqrt_cr", "rsqrt", 64, -1, 0.0, 4, 1, 0u, "Mathri.Rsqrt.F64.CR.Gen.cr", 0, (mathri_fnptr)mathri_impl_rsqrt_cr_x4},
+#endif
+#ifdef MATHRI_VEC512
+  {"mathri_rsqrt_cr", "rsqrt", 64, -1, 0.0, 8, 1, 0u, "Mathri.Rsqrt.F64.CR.Gen.cr", 0, (mathri_fnptr)mathri_impl_rsqrt_cr_x8},
+#endif
   {"mathri_erff_cr", "erff", 32, -1, 0.0, 1, 1, 0u, "Mathri.Erf.F32.CR.Gen.cr", "Mathri.TMD.erff_cell", (mathri_fnptr)mathri_impl_erff_cr},
   {"mathri_erff_cr", "erff", 32, -1, 0.0, 4, 1, 0u, "Mathri.Erf.F32.CR.Gen.cr", "Mathri.TMD.erff_cell", (mathri_fnptr)mathri_impl_erff_cr_x4},
 #ifdef MATHRI_VEC256
@@ -11925,6 +11933,59 @@ MATHRI_EXPORT32(rsqrtf, p19, rsqrtf_cr)
 MATHRI_EXPORT32(rsqrtf, p20, rsqrtf_cr)
 MATHRI_EXPORT32(rsqrtf, p21, rsqrtf_cr)
 MATHRI_EXPORT32(rsqrtf, p22, rsqrtf_cr)
+MATHRI_EXPORT64(rsqrt, cr, rsqrt_cr)
+MATHRI_EXPORT64(rsqrt, p0, rsqrt_cr)
+MATHRI_EXPORT64(rsqrt, p1, rsqrt_cr)
+MATHRI_EXPORT64(rsqrt, p2, rsqrt_cr)
+MATHRI_EXPORT64(rsqrt, p3, rsqrt_cr)
+MATHRI_EXPORT64(rsqrt, p4, rsqrt_cr)
+MATHRI_EXPORT64(rsqrt, p5, rsqrt_cr)
+MATHRI_EXPORT64(rsqrt, p6, rsqrt_cr)
+MATHRI_EXPORT64(rsqrt, p7, rsqrt_cr)
+MATHRI_EXPORT64(rsqrt, p8, rsqrt_cr)
+MATHRI_EXPORT64(rsqrt, p9, rsqrt_cr)
+MATHRI_EXPORT64(rsqrt, p10, rsqrt_cr)
+MATHRI_EXPORT64(rsqrt, p11, rsqrt_cr)
+MATHRI_EXPORT64(rsqrt, p12, rsqrt_cr)
+MATHRI_EXPORT64(rsqrt, p13, rsqrt_cr)
+MATHRI_EXPORT64(rsqrt, p14, rsqrt_cr)
+MATHRI_EXPORT64(rsqrt, p15, rsqrt_cr)
+MATHRI_EXPORT64(rsqrt, p16, rsqrt_cr)
+MATHRI_EXPORT64(rsqrt, p17, rsqrt_cr)
+MATHRI_EXPORT64(rsqrt, p18, rsqrt_cr)
+MATHRI_EXPORT64(rsqrt, p19, rsqrt_cr)
+MATHRI_EXPORT64(rsqrt, p20, rsqrt_cr)
+MATHRI_EXPORT64(rsqrt, p21, rsqrt_cr)
+MATHRI_EXPORT64(rsqrt, p22, rsqrt_cr)
+MATHRI_EXPORT64(rsqrt, p23, rsqrt_cr)
+MATHRI_EXPORT64(rsqrt, p24, rsqrt_cr)
+MATHRI_EXPORT64(rsqrt, p25, rsqrt_cr)
+MATHRI_EXPORT64(rsqrt, p26, rsqrt_cr)
+MATHRI_EXPORT64(rsqrt, p27, rsqrt_cr)
+MATHRI_EXPORT64(rsqrt, p28, rsqrt_cr)
+MATHRI_EXPORT64(rsqrt, p29, rsqrt_cr)
+MATHRI_EXPORT64(rsqrt, p30, rsqrt_cr)
+MATHRI_EXPORT64(rsqrt, p31, rsqrt_cr)
+MATHRI_EXPORT64(rsqrt, p32, rsqrt_cr)
+MATHRI_EXPORT64(rsqrt, p33, rsqrt_cr)
+MATHRI_EXPORT64(rsqrt, p34, rsqrt_cr)
+MATHRI_EXPORT64(rsqrt, p35, rsqrt_cr)
+MATHRI_EXPORT64(rsqrt, p36, rsqrt_cr)
+MATHRI_EXPORT64(rsqrt, p37, rsqrt_cr)
+MATHRI_EXPORT64(rsqrt, p38, rsqrt_cr)
+MATHRI_EXPORT64(rsqrt, p39, rsqrt_cr)
+MATHRI_EXPORT64(rsqrt, p40, rsqrt_cr)
+MATHRI_EXPORT64(rsqrt, p41, rsqrt_cr)
+MATHRI_EXPORT64(rsqrt, p42, rsqrt_cr)
+MATHRI_EXPORT64(rsqrt, p43, rsqrt_cr)
+MATHRI_EXPORT64(rsqrt, p44, rsqrt_cr)
+MATHRI_EXPORT64(rsqrt, p45, rsqrt_cr)
+MATHRI_EXPORT64(rsqrt, p46, rsqrt_cr)
+MATHRI_EXPORT64(rsqrt, p47, rsqrt_cr)
+MATHRI_EXPORT64(rsqrt, p48, rsqrt_cr)
+MATHRI_EXPORT64(rsqrt, p49, rsqrt_cr)
+MATHRI_EXPORT64(rsqrt, p50, rsqrt_cr)
+MATHRI_EXPORT64(rsqrt, p51, rsqrt_cr)
 MATHRI_EXPORT32(erff, cr, erff_cr)
 MATHRI_EXPORT32(erff, p0, erff_cr)
 MATHRI_EXPORT32(erff, p1, erff_cr)

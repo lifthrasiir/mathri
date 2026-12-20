@@ -276,6 +276,7 @@ public import Mathri.Cbrt.Promise
 public import Mathri.Cbrt.F32.CR.Gen
 public import Mathri.Rsqrt.Promise
 public import Mathri.Rsqrt.F32.CR.Gen
+public import Mathri.Rsqrt.F64.CR.Gen
 public import Mathri.Erf.Promise
 public import Mathri.Erf.F32.CR.Gen
 public import Mathri.Erf.F32.P0.Gen
@@ -832,6 +833,11 @@ def rsqrtf : Fam where
   ladder := [prog Rsqrt.ofRsqrtfCR Rsqrt.F32.CR.Gen.cr]
   ladderNoFma := [prog Rsqrt.ofRsqrtfCR Rsqrt.F32.CR.Gen.cr]
 
+def rsqrt : Fam where
+  F := Rsqrt.rsqrt
+  ladder := [prog Rsqrt.ofRsqrtCR Rsqrt.F64.CR.Gen.cr]
+  ladderNoFma := [prog Rsqrt.ofRsqrtCR Rsqrt.F64.CR.Gen.cr]
+
 /-- Neither program has an FMA: each serves both kinds of target. `cr` is faster than the `p0`
 program (`Mathri.Erf.F32.P0.Gen`) in every mode, so `mathri_erff_p0` runs `cr`, and the `p0`
 program is a work version, the slow path of future `pN` tiers. -/
@@ -1313,7 +1319,7 @@ def fams : List Fam :=
    log2p1f, log2p1,
    log10p1f, log10p1,
    rootnf, rootn, compoundnf,
-   cbrtf, rsqrtf,
+   cbrtf, rsqrtf, rsqrt,
    erff]
 
 /-- An interval version and its program (`mathri_<func>_in`). -/
@@ -2811,7 +2817,11 @@ def altModes32Of2NoFma : List AltMode32Of2 :=
 /-- The correctly rounded binary64 programs that round in every mode themselves
 (`Mathri.CRMode64`): printed without the rounding-mode guard, as `crModes32` for binary32. A
 program that serves both ladders (no FMA) is listed here only. -/
-def crModes64 : List CRMode64 := []
+def crModes64 : List CRMode64 :=
+  [⟨Rsqrt.rsqrt, .mk Rsqrt.rsqrtR, fun v => 0 < v, Rsqrt.ofRsqrtCR Rsqrt.F64.CR.Gen.cr, rfl,
+     fun {m} _ x hx hd _ => by
+       rw [Erased.out_mk]; exact (Rsqrt.F64.CR.Gen.spec m).1 x hx hd,
+     "Mathri.Rsqrt.F64.CR.Gen.spec"⟩]
 
 /-- The same for the FMA-free variants of the programs of `crModes64`: needed when the FMA-free
 ladder runs another program under the same name. -/

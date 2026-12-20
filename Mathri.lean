@@ -1186,6 +1186,7 @@ public import Mathri.F64.FastSum
 public import Mathri.F64.FmaN
 public import Mathri.F64.Horner
 public import Mathri.F64.ModeRound
+public import Mathri.F64.Mul128
 public import Mathri.F64.Next
 public import Mathri.F64.Ops
 public import Mathri.F64.Ovf
@@ -2006,6 +2007,15 @@ public import Mathri.Rootn.F64.P0.Spec
 public import Mathri.Rootn.F64.Shell
 public import Mathri.Rootn.Promise
 public import Mathri.Rootn.Spec
+public import Mathri.Rsqrt.F64.CR.Dec
+public import Mathri.Rsqrt.F64.CR.Fn
+public import Mathri.Rsqrt.F64.CR.Gen
+public import Mathri.Rsqrt.F64.CR.Ker
+public import Mathri.Rsqrt.F64.CR.Newton
+public import Mathri.Rsqrt.F64.CR.Round
+public import Mathri.Rsqrt.F64.CR.Spec
+public import Mathri.Rsqrt.F64.CR.Word
+public import Mathri.Rsqrt.F64.Spec
 public import Mathri.Sin.F32.CR.CellPoly.Inst
 public import Mathri.Sin.F32.CR.Core
 public import Mathri.Sin.F32.CR.Faithful

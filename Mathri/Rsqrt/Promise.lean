@@ -1,9 +1,10 @@
 /-
-The `rsqrtf` family (`Mathri.Promise`).
+The `rsqrtf` and `rsqrt` families (`Mathri.Promise`).
 -/
 module
 
 public import Mathri.Rsqrt.Spec
+public import Mathri.Rsqrt.F64.Spec
 public import Mathri.Promise
 
 @[expose] public section
@@ -34,5 +35,30 @@ def rsqrtf : Family IR.Fn1 where
 def ofRsqrtf (c : CertifiedRsqrtf) : Impl rsqrtf := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
 
 def ofRsqrtfCR (c : CertifiedRsqrtfCR) : Impl rsqrtf := ⟨c.fn, .cr, c.theorem_, none, c.sound, none⟩
+
+/-- The promise of `mathri_rsqrt_<acc>`. -/
+def rsqrtPromise (f : IR.Fn1D) : Acc → Prop
+  | .cr => RsqrtSpec64CR f.run
+  | .p n => RsqrtSpec64 f.run n
+
+theorem rsqrtPromise_weaken {f : IR.Fn1D} :
+    ∀ {a b : Acc}, rsqrtPromise f a → a.le b → rsqrtPromise f b
+  | .cr, .cr, h, _ => h
+  | .cr, .p _, h, hn => ⟨fun x hx hl => F64.close_of_rn (h.1 x hx hl) hn, h.2⟩
+  | .p _, .p _, h, hmn => ⟨fun x hx hl => F64.close_mono (h.1 x hx hl) hmn, h.2⟩
+  | .p _, .cr, _, h => h.elim
+
+def rsqrt : Family IR.Fn1D where
+  name := "rsqrt"
+  progs := .f64
+  promise := rsqrtPromise
+  weaken := rsqrtPromise_weaken
+  doc := "for every finite binary64 x > 0, mathri_rsqrt_pN(x) is finite and within 2^N ulp of
+   1/sqrt(x), and mathri_rsqrt_cr(x) is 1/sqrt(x) correctly rounded to nearest-even; +0 gives +inf,
+   -0 gives -inf, +inf gives +0, x < 0 and -inf give NaN, NaN gives NaN."
+
+def ofRsqrt (c : CertifiedRsqrt) : Impl rsqrt := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
+
+def ofRsqrtCR (c : CertifiedRsqrtCR) : Impl rsqrt := ⟨c.fn, .cr, c.theorem_, none, c.sound, none⟩
 
 end Mathri.Rsqrt
