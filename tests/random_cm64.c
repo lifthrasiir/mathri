@@ -11,7 +11,7 @@
  * differ: the largest error reported is that of those inputs, or "<= 0.5" when there are none.
  *
  * The function is chosen by -DMATHRI_TEST_<F>, F one of EXP10, EXPM1, EXP2M1, EXP10M1, LOG10,
- * LOG1P, LOG2P1, LOG10P1, ATANPI, ASINPI, ACOSPI, RSQRT, CBRT, ERF, ERFC, which also sets the input classes (the range of the function, around the
+ * LOG1P, LOG2P1, LOG10P1, ATANPI, ASINPI, ACOSPI, RSQRT, CBRT, ERF, ERFC, TGAMMA, which also sets the input classes (the range of the function, around the
  * thresholds of its programs and their ends).
  * With -DMATHRI_TEST_IN (P = in), FN is an interval version (`Exp10Spec64In` and the like): on every
  * input lo must be F(x) rounded down and hi F(x) rounded up (hi the next binary64 above lo when F(x)
@@ -103,6 +103,12 @@ double CM_F(double);
 #define AROUND 0x3e10000000000000u, 0x3fdc000000000000u, 0x3fdbffffffffffffu, 0x403a000000000000u, \
                0x4039ffffffffffffu, 0x403b400000000000u, 0x403b3fffffffffffu, 0xc017c00000000000u, \
                0xc017bfffffffffffu, 0x403a8c0000000000u, 0x0000000000000001u
+#elif defined MATHRI_TEST_TGAMMA
+#define MPFR_F mpfr_gamma
+#define MAIN_LO -30.0
+#define MAIN_HI 30.0
+#define AROUND 0x3c70000000000000u, 0x0004000000000000u, 0x4021000000000000u, 0x4065800000000000u, \
+               0x4067000000000000u, 0x406573fae561f647u, 0x3fe0000000000000u, 0x4330000000000000u
 #elif defined MATHRI_TEST_LOG10
 #define MPFR_F mpfr_log10
 #define LOG 1
