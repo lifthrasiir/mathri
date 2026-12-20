@@ -865,6 +865,7 @@ public import Mathri.Lgamma.Promise
 public import Mathri.Lgamma.Spec
 public import Mathri.Real.Log2Pi
 public import Mathri.Real.Stirling
+public import Mathri.Real.StirlingK
 public import Mathri.Erf.F32.Kernel
 public import Mathri.Erf.F32.P0.Gen
 public import Mathri.Erf.F32.P0.Spec
