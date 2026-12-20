@@ -52,3 +52,37 @@ A work version, which no public name runs: the kernel with the last rounding `Ma
 `Mathri.Tgamma.F32.CR.Gen.spec` proves it correctly rounded in each of FloatLib's rounding modes (`TgammaSpec32RM`: within the binary32 range, rounded as `Γ(x)`; past it, the overflow of the mode), and `Gen.cr` keeps the family's promise in round-to-nearest. The directed modes are in `Mathri.Registry.crModes32`. `#print axioms` gives Lean's three and `Mathri.TMD.tgammaf_cell`.
 
 The axiom comes from [`tools/tmd_tgammaf_cell.c`](../tools/tmd_tgammaf_cell.c) `50 48 46`: every binary32 of the kernel's domain, first in double-double (the kernel's algorithm with a polynomial of degree 32, within `2^-100`), then with MPFR (`Γ` enclosed at 64 bits, then at 160 bits) for the inputs whose double-double value, widened by `b(x)`, meets the grid. 138 inputs listed, all of them sent to MPFR, in 393 s on 10 threads of an Apple M4.
+
+# `mathri_tgamma_*`: binary64 `tgamma`
+
+## Timings
+
+On an Apple M4, `|x| ≤ π/2`, measured as for `tgammaf` above (cycles; with FMA and, in parentheses, FMA-free). `tgamma` is the system libm's. Outside round-to-nearest the program runs behind the rounding-mode guard.
+
+| Function | RN | RD | RU | RZ |
+|---|---|---|---|---|
+| `tgamma` | 158 / 61.6<br>(158 / 61.6) | 158 / 61.5<br>(159 / 61.4) | 158 / 61.4<br>(158 / 61.5) | 158 / 61.6<br>(158 / 61.2) |
+| `mathri_tgamma_p0` | 173 / 55.2<br>(205 / 86.9) | 258 / 258<br>(284 / 286) | 258 / 257<br>(286 / 287) | 257 / 257<br>(287 / 287) |
+| `mathri_tgamma_p0_x2` | 213 / 58.9<br>(248 / 86.0) | 302 / 153<br>(342 / 172) | 302 / 153<br>(341 / 173) | 302 / 153<br>(341 / 173) |
+| `mathri_tgamma_p0_x4` | 323 / 61.8<br>(422 / 91.7) | 420 / 102<br>(519 / 126) | 420 / 102<br>(519 / 126) | 419 / 102<br>(519 / 126) |
+| `mathri_tgamma_p0_x8` | 549 / 63.9<br>(701 / 83.2) | 678 / 83.5<br>(813 / 101) | 679 / 83.7<br>(812 / 101) | 676 / 83.3<br>(814 / 101) |
+
+`mathri_tgamma_cr` is not written yet (`Mathri.Tgamma.tgamma64.noCR`): every public name runs `p0`.
+
+## The `p0` program
+
+`mathri_tgamma_p0` (`Mathri.Tgamma.F64.P0.Gen`, the shell `tgIR` in `Mathri/Tgamma/F64/Fn.lean`) is faithful in round-to-nearest with no axiom, with FMA and without (the same program with the products of `Mathri.Pow.pdTP` and `pdMA` in their FMA-free forms); outside round-to-nearest it runs behind the rounding-mode guard. It has four paths, by `|x|`:
+
+    |x| < 2^-56:          RN(1/x)                                       (±∞ for |x| ≤ 2^-1024)
+    2^-56 ≤ |x| < 8.5:    n = round(x), t = x - n;  Γ(1 + t) from a cell, then the chain to Γ(x)
+    8.5 ≤ x < 172:        2^(log2 Γ(x)), Stirling's series                (+∞ from 172)
+    -184 < x ≤ -8.5:      ±2^(log2 |Γ(x)|), the reflection                (±0 below -184)
+
+- **Below `2^-56`** (`Mathri/Tgamma/F64/Tiny.lean`): `1/x - 2 ≤ Γ(x) < 1/x` for `0 < x ≤ 1/4` (and its mirror, `Mathri.Real.gamma_small_pos`, `gamma_small_neg`), and `|Γ(x)| > 2^55` there, where an ulp is at least 4: `RN(1/x)` is within an ulp (`tgDiv_spec`). From `|x| ≤ 2^-1024` on (`x` subnormal, the magnitude word at most `2^50`), `|Γ(x)| > 2^1024 - 2` and the program returns `±∞` with the overflow flag (`tgInf_spec`).
+- **The middle path** (`2^-56 ≤ |x| < 8.5`, `Mathri/Tgamma/F64/MidFn.lean`, `Mid.lean`): `n = RN(x + 1.5·2^52) - 1.5·2^52`, `t = x - n` (exact, `|t| ≤ 1/2`), `Γ(1 + t)` as a double-double from one of 33 cells of width `1/32` (`k = round(32t)`, `z = 32t - k`, a polynomial of degree 11 in `z` whose two leading coefficients are double-doubles, within `2^-57·Γ(1 + t)`; [`tools/gen_tgamma64.py`](../tools/gen_tgamma64.py), certificates `Mathri/Tgamma/F64/Cert/C<j>.lean`), then `Γ(x) = Γ(1 + t)·(x - 1)…(x - n + 1)` for `n ≥ 1`, or `Γ(1 + t)/(t·x·(x + 1)…(x - n - 1))` for `n ≤ 0`, as double-double products over 8 slots (`Mathri.Tgamma.ddChain`) and a double-double quotient (`ddDiv`). `tgMid_spec`: within an ulp.
+- **Stirling's series** (`8.5 ≤ x < 172`, `Mathri/Tgamma/F64/Stir*.lean`): `log2 Γ(x) ≈ (x - 1/2)·log2 x - x/ln 2 + log2(2π)/2 + S(4/x)/ln 2`, with `log2 x` from the kernel of `log2_cr` (`Mathri.Log2.l64KerN`) and `S(q)`, `q = 4/x`, the first 11 terms of the correction `Σ B_2k/(2k(2k-1)x^(2k-1))` (an odd polynomial of degree 21 in `q`, its coefficients rounded to binary64; `Mathri/Real/StirlingK.lean` bounds the remainder, and `stir_log2` puts the series within `2^-59` from `x = 8.5` on). The sum `th + tl` lies within `34·2^-60` of `log2 Γ(x)` (`tgStir_spec`), and the power of two of `rootn` (`Mathri.Pow.pdScale`, the kernel of `exp2`) is within an ulp of `2^(th + tl)` (`tgExp_spec`, from `Mathri.Pow.pd_main`). `Γ(172) = 171! > 2^1024` (`gamma_ge_172`): `+∞` with the overflow flag from `172` on.
+- **The reflection** (`-184 < x ≤ -8.5`, `Mathri/Tgamma/F64/Neg*.lean`): with `x = n + t`, `y = -x`, `Γ(x) = (-1)^n·Γ(1 + t)Γ(1 - t)/(t·y·Γ(y))` (`gamma_refl`). `Γ(1 + t)` and `Γ(1 - t)` come from the cells at `t` and `-t` (no second reduction), their product as a double-double, divided by `|t|·y`: `Q`, within `(2^-56 + 2^-82)·Q` (`tgQ_spec`). `log2 |Γ(x)| = log2 Q - log2 Γ(y)`, with `log2 Q` from the same logarithm kernel and `log2 Γ(y)` from the Stirling path, within `63·2^-60` (`tgX_spec`); then the same power of two, with the sign of `(-1)^n·t` (the last bit of `RN(x + 1.5·2^52)` is the parity of `n`). Below `-184` a non-integer binary64 is at least `2^-45` from an integer, so `|Γ(x)| ≤ π/(2^-44·Γ(1 - x)) < 2^-1074` (`Mathri.Real.abs_gamma_le_refl`, `184! > 2^1123`): `+0` with the underflow flag.
+
+`±0` give `±∞` (divide-by-zero), `+∞` gives `+∞`, NaN gives NaN, `-∞` and the negative integers give NaN (invalid) (ISO C Annex F, F.10.5.4; the integer test is `Mathri.Pow.yNotIntD` on the magnitude word). `Mathri.Tgamma.tgW_spec` (`Mathri/Tgamma/F64/P0/Spec.lean`) proves `TgammaSpec64 _ 0`: within an ulp of `Γ(x)` on every input without a pole, or `±∞` where a value within an ulp of it lies past the largest finite binary64 (`Mathri.Pow.Close64`), and the ends. `#print axioms` gives Lean's three.
+
+The C (`impl/tgamma_p0.c`) has the static functions `tgamma_mid`, `tgamma_pos` and `tgamma_neg` (`_nofma` without FMA), and the power of two `tgamma_exp2` inlined in the last two. The largest stack frame is 3408 bytes (`mathri_impl_tgamma_p0_x8`; 3680 without FMA), on an Apple M4.
