@@ -1,14 +1,16 @@
-# `mathri_compoundnf_*`: the compound interest
+# `mathri_compoundnf_*`, `mathri_compoundn_*`: the compound interest
 
 `compoundn(x, n)` of C23 (7.12.7.2, F.10.4.2) computes `(1 + x)^n` for an `int64_t n`. mathri has
-it in binary32 (`compoundnf`). The binary64 `compoundn` is not yet available.
+it in binary32 (`compoundnf`) and in binary64 (`compoundn`), within an ulp (`_p0`, and so every
+`_pN`).
 
 ## What is proved
 
 The promise is in `Mathri/Compoundn/Spec.lean`.
 
 On the domain, a `_pN` program is within `2^p` ulp of `(1 + x)^n`. Where a value within `2^p` ulp
-lies beyond the largest finite value, it returns `+∞` instead (`CompoundnSpec32`). The domain is a
+lies beyond the largest finite value, it returns `+∞` instead (`CompoundnSpec32`,
+`CompoundnSpec64`). The domain is a
 finite `x > -1` with `x ≠ 0`, and `n ≠ 0`.
 
 Every other input gets the value Annex F gives (`CompoundnEnds`), which is also what MPFR's
@@ -20,10 +22,10 @@ Every other input gets the value Annex F gives (`CompoundnEnds`), which is also 
 - `x = +∞` gives `+∞` for `n > 0` and `+0` for `n < 0`;
 - `x < -1`, including `-∞`, gives a NaN, even for `n = 0`.
 
-## No correctly rounded `compoundnf`
+## No correctly rounded `compoundnf`, `compoundn`
 
-`compoundnf` has no `_cr`. Its `noCR` says so (`Family.noCR`), and `mathri.h` declares only
-`p0` … `p22`.
+Neither has a `_cr`. Their `noCR` says so (`Family.noCR`), and `mathri.h` declares only
+`p0` … `p22` (`p0` … `p51` in binary64).
 
 A TMD axiom would have to come from a search of the hardest cases, and no such search is feasible.
 - For tiny `x`, `(1 + x)^n` stays strictly between rounding to `1` and leaving the range whenever
@@ -36,7 +38,7 @@ A TMD axiom would have to come from a search of the hardest cases, and no such s
 
 The same holds for a binary64 `compoundn`, with no search at all.
 
-## Programs
+## Programs: binary32
 
 The programs are in `Mathri/Compoundn/F32`.
 
@@ -61,6 +63,44 @@ with a `_nofma` twin in the FMA-free program.
 Both programs are proved with no axiom:
 - `Mathri.Compoundn.F32.P0.Inst.compoundnf_p0`;
 - `Mathri.Compoundn.F32.P0.Inst.compoundnf_p0NoFma`.
+
+## Programs: binary64
+
+The programs are in `Mathri/Compoundn/F64`. The core is `pown`'s (`Mathri.Pow.pnMag`, see
+`docs/pow.md`) with a double-double `hn + ln ≈ L = log2(1 + x)` in place of `log2|x|`
+(`Mathri.Compoundn.cnHL`), from three arms on `|x|`:
+
+    |x| < 2^-450        1                  ((1 + x)^n is within 2^-385 of 1, `tiny_close`)
+    |x| < 2^-25         log2p1_cr's small arm: h = RN(x·K), l = RN(e + x·(Kl + x·(K2 + x·K3))),
+                        e = x·K - h exactly                                   (`cn_small`)
+    otherwise           X + T = 1 + x exactly (log1p's split), (h, l0) pown's renormalized
+                        log2_cr kernel on X, l = RN(l0 + RN(RN(T/X)·K))         (`cn_main`)
+
+then `hn = RN(h + l)`, `ln = (h - hn) + l` (exact), and `pown`'s steps on the split `n = nh + nl`:
+
+    th = RN(RN(nh·hn) + RN(nl·hn)),  tl ≈ (nh·hn - th0) + nh·ln + rounding errors
+    th ≥ 1024 + 2^-40   → +∞, raising overflow
+    th ≤ -1075          → +0, raising underflow
+    otherwise           → 2^(th + tl) by pown's power of two (within an ulp, `Mathri.Pow.pd_main`)
+
+Why `log2p1_cr`'s fast path alone is not enough: `pown`'s power of two needs `th + tl` within
+`39850·2^-69` of `n·L`, for `|n·L|` up to `1075`, so `hn + ln` must be within about `37.07·2^-69`
+of `L` relatively. `log2p1_cr`'s arms are proved within `2^-63` (`64·2^-69`). Two changes close the
+gap:
+- the main arm starts from `pown`'s renormalized kernel (`|l0| ≤ 2^-53·|h|`, `Mathri.Pow.pd_hn`),
+  so the rounding of `l` is below `2^-100` instead of `2^-65`;
+- the small arm's error is about `2^-74·|x|`; the `2^-63` there was a loose bound.
+
+Both arms are then within `1185·2^-74 = 37.03·2^-69` of `L` (`CnPair`), and
+`1185·2^-74·(1075 + 2^-39) + 2^-80 ≤ 39850·2^-69` (`Mathri.Compoundn.gMag_spec`).
+
+The core is the C function `compoundn_core` (`compoundn_core_nofma` in the FMA-free program). With
+FMA, `e` and `nh·hn - th0` are FMAs. Without, they are Dekker's products (`fmsN`, `pdTP`), and the
+power of two is `pown`'s FMA-free one.
+
+Both programs are proved with no axiom:
+- `Mathri.Compoundn.F64.P0.Inst.compoundn_p0`;
+- `Mathri.Compoundn.F64.P0.Inst.compoundn_p0NoFma`.
 
 ## Tests
 
