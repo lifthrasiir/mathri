@@ -1308,6 +1308,16 @@ MATHRI_GRID64P(MATHRI_DECL64, tgamma)
    The versions _x4/_x8/_x16 run the same programs lane by lane. */
 MATHRI_GRID32(MATHRI_DECL32, lgammaf)
 
+/* lgamma: for every finite binary64 x other than 0 and the negative integers, mathri_lgamma_pN(x)
+   is within 2^N ulp of log|Gamma(x)|, or +inf where a value within 2^N ulp of it is beyond the
+   largest finite binary64; 1 and 2 give +0, +-0, the negative integers and +-inf give +inf, NaN
+   gives NaN.
+   mathri_lgamma_p0..p51 run mathri_lgamma_p0 (Lean: Mathri.Lgamma.F64.P0.Gen.p0).
+   Without hardware FMA: mathri_lgamma_p0..p51 run mathri_lgamma_p0 (Lean: Mathri.Lgamma.F64.P0.Gen.p0NoFma).
+   No mathri_lgamma_cr: TEMPORARY (g3-lgamma64d: lgamma_cr not yet written)
+   The versions _x2/_x4/_x8 run the same programs lane by lane. */
+MATHRI_GRID64P(MATHRI_DECL64, lgamma)
+
 /* exp2f_in: for every finite binary32 x, mathri_exp2f_in(x) is [lo, hi] with lo <= 2^x <= hi and no
    finite binary32 strictly between lo and hi (lo == hi when 2^x is a binary32; hi = +inf above the
    largest finite value); +inf gives [+inf, +inf], -inf gives [+0, +0], NaN gives [NaN, NaN].
@@ -5915,6 +5925,16 @@ mathri_f32x8 mathri_impl_lgammaf_p0_x8(mathri_f32x8 x);
 #endif
 #ifdef MATHRI_VEC512
 mathri_f32x16 mathri_impl_lgammaf_p0_x16(mathri_f32x16 x);
+#endif
+double mathri_impl_lgamma_p0(double x);
+#ifdef MATHRI_VEC128
+mathri_f64x2 mathri_impl_lgamma_p0_x2(mathri_f64x2 x);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f64x4 mathri_impl_lgamma_p0_x4(mathri_f64x4 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f64x8 mathri_impl_lgamma_p0_x8(mathri_f64x8 x);
 #endif
 float mathri_impl_sinf_p3_m256(float x);
 #ifdef MATHRI_VEC128

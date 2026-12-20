@@ -7,6 +7,7 @@ public import Mathri.Lgamma.Spec
 public import Mathri.Promise
 import Mathri.Tgamma.F32.Close
 import Mathri.F32.Grid
+import Mathri.F64.EFT
 
 @[expose] public section
 
@@ -63,5 +64,45 @@ def anyLgammaf (c : CertifiedLgammaf) (h : ∀ m : IR.Mode, LgammaSpec32 (c.fn.r
     (thm : String) (ax : Option String := none) : AnyMode32 :=
   ⟨lgammaf, lgammafOn, fun _ a => by cases a <;> exact Iff.rfl, { ofLgammaf c with axiom_ := ax },
     h, thm⟩
+
+/-! ## binary64 -/
+
+/-- Within `2^m` ulp is within `2^n` ulp for `m ≤ n`, `±∞` included. -/
+private theorem close64_mono {z : Binary64} {r : ℝ} {m n : ℤ} (h : Pow.Close64 z r m) (hmn : m ≤ n) :
+    Pow.Close64 z r n := by
+  have hu : 0 ≤ F64.ulp r := by
+    obtain ⟨c, -, hc, -⟩ := F64.ulp_spec r
+    exact hc ▸ (zpow_pos (by norm_num) c).le
+  have hp : (2 : ℝ) ^ m * F64.ulp r ≤ 2 ^ n * F64.ulp r :=
+    mul_le_mul_of_nonneg_right (zpow_le_zpow_right₀ (by norm_num) hmn) hu
+  rcases h with h | ⟨hz, hb⟩
+  · exact Or.inl (F64.close_mono h hmn)
+  · exact Or.inr ⟨hz, by linarith only [hb, hp]⟩
+
+/-- The promise of `mathri_lgamma_pN`; `_cr` is not written yet. -/
+def lgammaPromise (f : IR.Fn1D) : Acc → Prop
+  | .cr => False
+  | .p n => LgammaSpec64 f.run n
+
+theorem lgammaPromise_weaken {f : IR.Fn1D} :
+    ∀ {a b : Acc}, lgammaPromise f a → a.le b → lgammaPromise f b
+  | .cr, _, h, _ => h.elim
+  | .p _, .p _, h, hmn => ⟨fun x hx hr => close64_mono (h.1 x hx hr) hmn, h.2⟩
+  | .p _, .cr, _, h => h.elim
+
+/-- The `lgamma` family (`lgamma64`: `lgamma` names the function). -/
+def lgamma64 : Family IR.Fn1D where
+  name := "lgamma"
+  progs := .f64
+  promise := lgammaPromise
+  weaken := lgammaPromise_weaken
+  doc := "for every finite binary64 x other than 0 and the negative integers, mathri_lgamma_pN(x)
+   is within 2^N ulp of log|Gamma(x)|, or +inf where a value within 2^N ulp of it is beyond the
+   largest finite binary64; 1 and 2 give +0, +-0, the negative integers and +-inf give +inf, NaN
+   gives NaN."
+  noCR := some "TEMPORARY (g3-lgamma64d: lgamma_cr not yet written)"
+
+def ofLgamma (c : CertifiedLgamma) : Impl lgamma64 :=
+  ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
 
 end Mathri.Lgamma
