@@ -28,6 +28,8 @@
 #define MPFR_REF mpfr_tanh
 #elif defined MATHRI_TEST_ASINH
 #define MPFR_REF mpfr_asinh
+#elif defined MATHRI_TEST_CBRT
+#define MPFR_REF mpfr_cbrt
 #elif defined MATHRI_TEST_ACOSH
 #define MPFR_REF mpfr_acosh
 #elif defined MATHRI_TEST_ATANH

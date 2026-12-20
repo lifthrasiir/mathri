@@ -10,7 +10,8 @@
  * [-1, 1] gives NaN; with -DMATHRI_TEST_ACOS, likewise for acos, with no clause on ±0; with
  * -DMATHRI_TEST_SINH, -DMATHRI_TEST_COSH and -DMATHRI_TEST_TANH, for sinh, cosh and tanh, where
  * NaN gives NaN, every |x| >= 0x1.65a9fap6 (sinh, cosh) gives ±inf and +inf, and ±inf give ±1
- * (tanh); with -DMATHRI_TEST_ASINH, for asinh, where ±inf give ±inf; with -DMATHRI_TEST_ACOSH, for
+ * (tanh); with -DMATHRI_TEST_ASINH, for asinh (and cbrt with -DMATHRI_TEST_CBRT), where ±inf give
+ * ±inf; with -DMATHRI_TEST_ACOSH, for
  * acosh, where every input below 1 (-inf included) gives NaN and +inf gives +inf, with no clause on
  * ±0; with -DMATHRI_TEST_ATANH, for atanh, where every input outside [-1, 1] gives NaN and ±1 give
  * ±inf; with -DMATHRI_TEST_EXP10, as for exp; with -DMATHRI_TEST_EXPM1 (EXP2M1, EXP10M1), for expm1
@@ -96,7 +97,7 @@ static reftab tab;
 #define HYP_SPECIALS 1
 #define HYP_POS 0x3f800000u
 #define HYP_NEG 0xbf800000u
-#elif defined MATHRI_TEST_ASINH
+#elif defined MATHRI_TEST_ASINH || defined MATHRI_TEST_CBRT
 #define ZERO_KEPT 1
 #define HYP_SPECIALS 1
 #define HYP_POS 0x7f800000u

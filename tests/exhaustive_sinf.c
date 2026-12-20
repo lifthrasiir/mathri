@@ -10,8 +10,9 @@
  * ones of [-1, 1] gives NaN and ±0 come back; with -DMATHRI_TEST_ACOS, likewise of an acos, with no
  * clause on ±0; with -DMATHRI_TEST_SINH, -DMATHRI_TEST_COSH and -DMATHRI_TEST_TANH, of a sinh, cosh
  * and tanh, where NaN gives NaN, every |x| >= 0x1.65a9fap6 (sinh, cosh) gives ±inf and +inf, ±inf
- * give ±1 (tanh), and ±0 come back (sinh, tanh); with -DMATHRI_TEST_ASINH, of an asinh, where NaN
- * gives NaN, ±inf give ±inf and ±0 come back; with -DMATHRI_TEST_ACOSH, of an acosh, where every
+ * give ±1 (tanh), and ±0 come back (sinh, tanh); with -DMATHRI_TEST_ASINH, of an asinh (and cbrt
+ * with -DMATHRI_TEST_CBRT), where NaN gives NaN, ±inf give ±inf and ±0 come back; with
+ * -DMATHRI_TEST_ACOSH, of an acosh, where every
  * input below 1 (-inf included) gives NaN and +inf gives +inf; with -DMATHRI_TEST_ATANH, of an
  * atanh, where every input outside [-1, 1] gives NaN, ±1 give ±inf and ±0 come back; with
  * -DMATHRI_TEST_EXP10, as for exp, every x >= 0x1.344136p5 (the least float above 128 log10 2)
@@ -104,7 +105,7 @@ static int P;
 #define HYP_SPECIALS 1
 #define HYP_POS 0x3f800000u
 #define HYP_NEG 0xbf800000u
-#elif defined MATHRI_TEST_ASINH
+#elif defined MATHRI_TEST_ASINH || defined MATHRI_TEST_CBRT
 #define ZERO_KEPT 1
 #define HYP_SPECIALS 1
 #define HYP_POS 0x7f800000u
