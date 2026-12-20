@@ -131,9 +131,11 @@ static int skip(const char *name){ return filt && !strstr(name, filt); }
 #define S64(f) S64N(f,#f)
 /* The inputs of a family: 0 |x| <= pi/2, 1 |x| (the logarithms, rsqrt), 2 |x| <= 1 (asin, acos,
    atanh), 3 |x|, |y| <= 1 (hypotf, hypot, atan2f), 4 1 + |x| (acosh), 5 0 < x <= pi/2, |y| <= 4
-   (the powers). */
+   (the powers, compoundn: n from -4 to 4), 6 as 5 with n != 0 (rootn, whose NaN at n = 0 would
+   stay in the latency chain). */
 static int cls(const char *func){
-  if(strncmp(func,"pow",3)==0) return 5;
+  if(strncmp(func,"pow",3)==0 || strncmp(func,"compoundn",9)==0) return 5;
+  if(strncmp(func,"rootn",5)==0) return 6;
   if(strncmp(func,"hypot",5)==0 || strncmp(func,"atan2",5)==0) return 3;
   if(strncmp(func,"acosh",5)==0) return 4;
   if(strncmp(func,"atanh",5)==0) return 2;
@@ -279,4 +281,6 @@ int main(int argc, char **argv){
     fj[i]=4.0f*(2.0f*rand()/(float)RAND_MAX-1.0f); dj[i]=4.0*(2.0*rand()/(double)RAND_MAX-1.0); nj[i]=rand()%9-4;}
   S32N2(powf,"powf"); S64N2(pow,"pow");
   impls(5);
+  for(int i=0;i<NA;i++) if(nj[i]==0) nj[i]=(i&1)?1:-1;
+  impls(6);
 }
