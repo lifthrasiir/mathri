@@ -6107,6 +6107,14 @@ const mathri_impl mathri_impls[] = {
 #ifdef MATHRI_VEC512
   {"mathri_atanpif_cr", "atanpif", 32, -1, 0.0, 16, 1, 0u, "Mathri.Atanpi.F32.CR.Gen.cr", "Mathri.TMD.atanpif_cell", (mathri_fnptr)mathri_impl_atanpif_cr_x16},
 #endif
+  {"mathri_asinpif_cr", "asinpif", 32, -1, 0.0, 1, 1, 0u, "Mathri.Atanpi.F32.CR.AsinGen.cr", "Mathri.TMD.asinpif_cell", (mathri_fnptr)mathri_impl_asinpif_cr},
+  {"mathri_asinpif_cr", "asinpif", 32, -1, 0.0, 4, 1, 0u, "Mathri.Atanpi.F32.CR.AsinGen.cr", "Mathri.TMD.asinpif_cell", (mathri_fnptr)mathri_impl_asinpif_cr_x4},
+#ifdef MATHRI_VEC256
+  {"mathri_asinpif_cr", "asinpif", 32, -1, 0.0, 8, 1, 0u, "Mathri.Atanpi.F32.CR.AsinGen.cr", "Mathri.TMD.asinpif_cell", (mathri_fnptr)mathri_impl_asinpif_cr_x8},
+#endif
+#ifdef MATHRI_VEC512
+  {"mathri_asinpif_cr", "asinpif", 32, -1, 0.0, 16, 1, 0u, "Mathri.Atanpi.F32.CR.AsinGen.cr", "Mathri.TMD.asinpif_cell", (mathri_fnptr)mathri_impl_asinpif_cr_x16},
+#endif
 #if MATHRI_FMA
   {"mathri_rootnf_p0", "rootnf", 32, 0, 0.0, 1, 3, 0u, "Mathri.Rootn.F32.P0.Inst.rootnf_p0", 0, (mathri_fnptr)mathri_impl_rootnf_p0},
 #else
@@ -11826,6 +11834,30 @@ MATHRI_EXPORT32(atanpif, p19, atanpif_cr)
 MATHRI_EXPORT32(atanpif, p20, atanpif_cr)
 MATHRI_EXPORT32(atanpif, p21, atanpif_cr)
 MATHRI_EXPORT32(atanpif, p22, atanpif_cr)
+MATHRI_EXPORT32(asinpif, cr, asinpif_cr)
+MATHRI_EXPORT32(asinpif, p0, asinpif_cr)
+MATHRI_EXPORT32(asinpif, p1, asinpif_cr)
+MATHRI_EXPORT32(asinpif, p2, asinpif_cr)
+MATHRI_EXPORT32(asinpif, p3, asinpif_cr)
+MATHRI_EXPORT32(asinpif, p4, asinpif_cr)
+MATHRI_EXPORT32(asinpif, p5, asinpif_cr)
+MATHRI_EXPORT32(asinpif, p6, asinpif_cr)
+MATHRI_EXPORT32(asinpif, p7, asinpif_cr)
+MATHRI_EXPORT32(asinpif, p8, asinpif_cr)
+MATHRI_EXPORT32(asinpif, p9, asinpif_cr)
+MATHRI_EXPORT32(asinpif, p10, asinpif_cr)
+MATHRI_EXPORT32(asinpif, p11, asinpif_cr)
+MATHRI_EXPORT32(asinpif, p12, asinpif_cr)
+MATHRI_EXPORT32(asinpif, p13, asinpif_cr)
+MATHRI_EXPORT32(asinpif, p14, asinpif_cr)
+MATHRI_EXPORT32(asinpif, p15, asinpif_cr)
+MATHRI_EXPORT32(asinpif, p16, asinpif_cr)
+MATHRI_EXPORT32(asinpif, p17, asinpif_cr)
+MATHRI_EXPORT32(asinpif, p18, asinpif_cr)
+MATHRI_EXPORT32(asinpif, p19, asinpif_cr)
+MATHRI_EXPORT32(asinpif, p20, asinpif_cr)
+MATHRI_EXPORT32(asinpif, p21, asinpif_cr)
+MATHRI_EXPORT32(asinpif, p22, asinpif_cr)
 MATHRI_EXPORT32(rootnf, cr, rootnf_cr)
 MATHRI_EXPORT32(rootnf, p0, rootnf_p0)
 MATHRI_EXPORT32(rootnf, p1, rootnf_p0)

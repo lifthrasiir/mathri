@@ -549,6 +549,18 @@ public import Mathri.Atan2.F64.Word
 public import Mathri.Atan2.Promise
 public import Mathri.Atan2.Spec
 public import Mathri.Atanpi.F32.CR.AcosTMD
+public import Mathri.Atanpi.F32.CR.AsinData
+public import Mathri.Atanpi.F32.CR.AsinFn
+public import Mathri.Atanpi.F32.CR.AsinGen
+public import Mathri.Atanpi.F32.CR.AsinKer
+public import Mathri.Atanpi.F32.CR.AsinRun.Away
+public import Mathri.Atanpi.F32.CR.AsinRun.Down
+public import Mathri.Atanpi.F32.CR.AsinRun.Nearest
+public import Mathri.Atanpi.F32.CR.AsinRun.NearestAway
+public import Mathri.Atanpi.F32.CR.AsinRun.TowardZero
+public import Mathri.Atanpi.F32.CR.AsinRun.Up
+public import Mathri.Atanpi.F32.CR.AsinSpec
+public import Mathri.Atanpi.F32.CR.AsinTiny
 public import Mathri.Atanpi.F32.CR.AsinTMD
 public import Mathri.Atanpi.F32.CR.Data
 public import Mathri.Atanpi.F32.CR.Fn
@@ -2029,6 +2041,7 @@ public import Mathri.Pow.Promise
 public import Mathri.Pow.ShellN
 public import Mathri.Pow.Spec
 public import Mathri.Promise
+public import Mathri.Real.ArcsinTaylor
 public import Mathri.Real.Atan
 public import Mathri.Real.Atan2
 public import Mathri.Real.CosTaylor
