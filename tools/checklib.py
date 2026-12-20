@@ -504,6 +504,7 @@ class Check:
 RANDOM2 = [('mathri_hypotf_in', 'random_hypotf_in.c'), ('mathri_hypotf_', 'random_hypotf.c'),
            ('mathri_hypot_in', 'random_hypot_in.c'), ('mathri_hypot_', 'random_hypot.c'),
            ('mathri_atan2f_', 'random_atan2f.c'), ('mathri_atan2_', 'random_atan2.c'),
+           ('mathri_atan2pif_', 'random_atan2pif.c'),
            ('mathri_powf_', 'random_powf.c'), ('mathri_powrf_', 'random_powf.c'),
            ('mathri_pownf_', 'random_pownf.c'), ('mathri_pown_', 'random_pown64.c'),
            ('mathri_pow_', 'random_pow64.c'),
@@ -518,7 +519,7 @@ LAYERS = [('mathri', None), ('mathri_ref', '-DMATHRI_VEC_REFERENCE'),
 # result from a nonzero first argument is an underflow (ZERO_UF).
 POLES = {'log': 1, 'log2': 1, 'log10': 1, 'atanh': 2, 'tanpi': 3, 'pow': 4, 'pown': 4, 'powr': 4, 'rootn': 4,
          'log1p': 5, 'log2p1': 5, 'log10p1': 5, 'compoundn': 6, 'tgamma': 1, 'lgamma': 7, 'rsqrt': 1}
-ZERO_UF = ('exp', 'exp2', 'exp10', 'log10p1', 'atan2', 'pow', 'pown', 'powr')
+ZERO_UF = ('exp', 'exp2', 'exp10', 'log10p1', 'atan2', 'atan2pi', 'pow', 'pown', 'powr')
 
 
 def any_mode(ctext, impl, nofma):
