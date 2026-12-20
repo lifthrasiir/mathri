@@ -7,10 +7,10 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
 | `erff` | 53.3 / 10.3<br>(53.3 / 10.3) | 53.4 / 11.0<br>(53.4 / 10.4) | 53.4 / 10.4<br>(53.4 / 10.3) | 53.4 / 10.4<br>(53.4 / 12.4) |
-| `mathri_erff_cr` | 75.7 / 15.4<br>(75.7 / 15.4) | 76.4 / 15.4<br>(75.8 / 15.4) | 75.8 / 15.5<br>(76.0 / 15.4) | 75.7 / 15.4<br>(75.7 / 15.3) |
-| `mathri_erff_cr_x4` | 115 / 14.3<br>(115 / 14.3) | 115 / 14.4<br>(115 / 14.4) | 115 / 14.3<br>(115 / 14.4) | 115 / 14.3<br>(115 / 14.3) |
-| `mathri_erff_cr_x8` | 147 / 12.0<br>(146 / 12.0) | 146 / 11.9<br>(146 / 12.0) | 146 / 11.9<br>(147 / 12.0) | 146 / 11.9<br>(147 / 12.0) |
-| `mathri_erff_cr_x16` | 209 / 11.2<br>(209 / 11.1) | 210 / 11.1<br>(210 / 11.1) | 210 / 11.2<br>(212 / 11.1) | 209 / 11.1<br>(210 / 11.2) |
+| `mathri_erff_cr` | 75.5 / 15.3<br>(75.8 / 15.3) | 75.7 / 15.3<br>(75.7 / 15.3) | 75.8 / 15.3<br>(75.7 / 15.3) | 75.6 / 15.3<br>(75.7 / 15.3) |
+| `mathri_erff_cr_x4` | 116 / 14.3<br>(114 / 14.4) | 115 / 14.4<br>(114 / 14.3) | 115 / 14.3<br>(114 / 14.3) | 116 / 14.3<br>(115 / 14.3) |
+| `mathri_erff_cr_x8` | 146 / 11.9<br>(147 / 12.0) | 146 / 12.0<br>(147 / 12.1) | 146 / 12.0<br>(146 / 12.1) | 146 / 12.0<br>(147 / 12.1) |
+| `mathri_erff_cr_x16` | 209 / 11.0<br>(210 / 11.0) | 209 / 11.0<br>(209 / 11.1) | 209 / 11.1<br>(210 / 11.1) | 209 / 11.1<br>(210 / 11.1) |
 
 `mathri_erff_p0` runs this program. The `p0` program (a work version, `Mathri.Erf.F32.P0.Gen`) measured 76.8 / 15.9 in round-to-nearest and 87–90 / 17.3 in the other modes, where it pays for the test of the rounding mode and the rounding on the words; `cr` pays only for one hash lookup.
 
