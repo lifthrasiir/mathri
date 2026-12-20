@@ -606,6 +606,7 @@ public import Mathri.Atanpi.F32.CR.Spec
 public import Mathri.Atanpi.F32.CR.TMD
 public import Mathri.Atanpi.F32.IN.Atan2Gen
 public import Mathri.Atanpi.F32.P0.Atan2Gen
+public import Mathri.Atanpi.F64.AccSin
 public import Mathri.Atanpi.F64.AccSpec
 public import Mathri.Atanpi.F64.AsinFn
 public import Mathri.Atanpi.F64.Atan2Fn
