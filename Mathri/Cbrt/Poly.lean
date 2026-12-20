@@ -1,16 +1,16 @@
 /-
-The polynomial of `cbrtf` in any rounding mode: `cbPolyM m t` is within `2^-50` of `Data.poly t`
+The polynomial of `cbrtf` and `cbrt` in any rounding mode: `cbPolyM m t` is within `2^-50` of `Data.poly t`
 for `|t| ≤ 300/65536` (`polyM_err`), through `mulE` and `addE`, which carry an error bound and a
 magnitude bound through one operation.
 -/
 module
 
-public import Mathri.Cbrt.F32.Fn
+public import Mathri.Cbrt.Kernel
 public import Mathri.F64.Exact
 
 @[expose] public section
 
-namespace Mathri.Cbrt.F32
+namespace Mathri.Cbrt
 
 open Mathri.F64 FloatLib.Floats
 open Mathri.IR (Mode)
@@ -184,4 +184,4 @@ theorem polyM_err (m : Mode) {t : Binary64} (ft : Fin64 t) (htb : |val t| ≤ 30
   rw [hp]
   exact eQ.trans (by linarith only [h0])
 
-end Mathri.Cbrt.F32
+end Mathri.Cbrt

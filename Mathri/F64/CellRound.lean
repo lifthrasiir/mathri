@@ -1,10 +1,11 @@
 /-
-The result of the binary64 `cbrt_cr` from the point `b ∈ [2^53, 2^54]`, the side `s` and the sign
-`sg`: the words give `bh = ±2⌊b/2⌋·u` and `t = ±(2(b mod 2) + s)·u/2` for `u = 2^(Eb - 1076)`,
-exactly, and their sum rounds once: `±(b + s/2)·u` rounded in the mode (`out_spec`). When `B·u`
-lies strictly between `b` and `b + s` (units of `u`), or `s = 0` and `B = b`, that is the rounding
-of `±B·u` (`isRound_out`): both lie in one cell of the grid of binary64 values and midpoints.
-This is `Mathri.Rsqrt.F64.out_spec` and `isRound_out` with a sign.
+The result of the binary64 `rsqrt_cr` and `cbrt_cr` from the point `b ∈ [2^53, 2^54]`, the side `s`
+and the sign `sg`: the words give `bh = ±2⌊b/2⌋·u` and `t = ±(2(b mod 2) + s)·u/2` for
+`u = 2^(Eb - 1076)`, exactly, and their sum rounds once: `±(b + s/2)·u` rounded in the mode
+(`cellOut_spec`). When `F·u` lies strictly between `b` and `b + s` (units of `u`), or `s = 0` and
+`F = b`, that is the rounding of `±F·u` (`isRound_cellOut`): both lie in one cell of the grid of
+binary64 values and midpoints. `cellOut_spec_pos` and `isRound_cellOut_pos` are the positive
+case (no sign word).
 -/
 module
 
@@ -13,16 +14,33 @@ public import Mathri.F64.Mode
 import Mathri.F64.Bits
 import Mathri.F64.Ops
 import Mathri.F64.Ovf
-import Mathri.Rsqrt.F64.CR.Round
 
 @[expose] public section
 
-namespace Mathri.Cbrt.F64
+namespace Mathri.F64
 
-open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
+open FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 open Mathri.IR (Mode)
 
 set_option exponentiation.threshold 2000
+
+/-- The grid point `b·2^(K-1076)` for `b ∈ [2^53, 2^54]`. -/
+theorem g54_pt {K b : ℕ} (hK : 1 ≤ K) (h1 : 2 ^ 53 ≤ b) (h2 : b ≤ 2 ^ 54) :
+    g54 (K * 2 ^ 53 + (b - 2 ^ 53)) = (b : ℝ) * 2 ^ ((K : ℤ) - 1076) := by
+  unfold g54
+  rw [ite_eq_right (by nlinarith)]
+  rcases Nat.lt_or_ge b (2 ^ 54) with hb | hb
+  · have e1 : (K * 2 ^ 53 + (b - 2 ^ 53)) % 2 ^ 53 = b - 2 ^ 53 := by omega
+    have e2 : (K * 2 ^ 53 + (b - 2 ^ 53)) / 2 ^ 53 = K := by omega
+    rw [e1, e2, show 2 ^ 53 + (b - 2 ^ 53) = b by omega]
+  · have hb' : b = 2 ^ 54 := by omega
+    subst hb'
+    have e1 : (K * 2 ^ 53 + (2 ^ 54 - 2 ^ 53)) % 2 ^ 53 = 0 := by omega
+    have e2 : (K * 2 ^ 53 + (2 ^ 54 - 2 ^ 53)) / 2 ^ 53 = K + 1 := by omega
+    rw [e1, e2]
+    push_cast
+    rw [show ((K : ℤ) + 1 - 1076) = ((K : ℤ) - 1076) + 1 by ring, zpow_add₀ (by norm_num)]
+    ring
 
 /-- The sign word. -/
 def sgw (sg : Bool) : BitVec 64 := if sg then 0x8000000000000000#64 else 0#64
@@ -40,7 +58,7 @@ private theorem add_sg {w : BitVec 64} (sg : Bool) (h : w.toNat < 2 ^ 63) :
   cases sg <;> simp only [Bool.false_eq_true, ↓reduceIte] <;> omega
 
 /-- **The output words**: `bh + t` rounded once is `±(b + s/2)·2^(Eb - 1076)` rounded. -/
-theorem out_spec (m : Mode) (sg : Bool) {b Eb : ℕ} {s : BitVec 64} (hb1 : 2 ^ 53 ≤ b) (hb2 : b ≤ 2 ^ 54)
+theorem cellOut_spec (m : Mode) (sg : Bool) {b Eb : ℕ} {s : BitVec 64} (hb1 : 2 ^ 53 ≤ b) (hb2 : b ≤ 2 ^ 54)
     (hE1 : 511 ≤ Eb) (hE2 : Eb ≤ 1560) (hs : -1 ≤ s.toInt ∧ s.toInt ≤ 1) :
     Fin64 (add64M m (ExecFloat.Binary.ofNatBits
         ((((BitVec.ofNat 64 Eb - 1#64) <<< 52) + (BitVec.ofNat 64 b >>> 1)) + sgw sg).toNat)
@@ -154,7 +172,7 @@ theorem out_spec (m : Mode) (sg : Bool) {b Eb : ℕ} {s : BitVec 64} (hb1 : 2 ^ 
 
 /-- **The rounding of `±B·u`** from `±(b + s/2)·u` rounded, for `B` in `[2^53, 2^54]` placed by the
 side `s`. -/
-theorem isRound_out (m : Mode) (sg : Bool) {y : Binary64} (hy : Fin64 y) {b Eb : ℕ} {s : ℤ} {F : ℝ}
+theorem isRound_cellOut (m : Mode) (sg : Bool) {y : Binary64} (hy : Fin64 y) {b Eb : ℕ} {s : ℤ} {F : ℝ}
     (hE1 : 511 ≤ Eb) (hF1 : 2 ^ 53 ≤ F) (hF2 : F ≤ 2 ^ 54)
     (hv : val y = Model.roundAt fmt (sgr sg * (((b : ℝ) + (s : ℝ) / 2) * 2 ^ ((Eb : ℤ) - 1076))) m)
     (hc : (s = 0 ∧ (b : ℝ) = F) ∨ (s = 1 ∧ (b : ℝ) < F ∧ F < b + 1) ∨ (s = -1 ∧ (b : ℝ) - 1 < F ∧ F < b)) :
@@ -201,8 +219,8 @@ theorem isRound_out (m : Mode) (sg : Bool) {y : Binary64} (hy : Fin64 y) {b Eb :
       have : (b : ℝ) < 2 ^ 54 := lt_of_lt_of_le h1 hF2
       have : b < 2 ^ 54 := by exact_mod_cast this
       omega
-    have g1 := Mathri.Rsqrt.F64.g54_pt (K := Eb) (by omega) hb1 (by omega)
-    have g2 := Mathri.Rsqrt.F64.g54_pt (K := Eb) (b := b + 1) (by omega) (by omega) hb2
+    have g1 := g54_pt (K := Eb) (by omega) hb1 (by omega)
+    have g2 := g54_pt (K := Eb) (b := b + 1) (by omega) (by omega) hb2
     rw [show Eb * 2 ^ 53 + (b + 1 - 2 ^ 53) = Eb * 2 ^ 53 + (b - 2 ^ 53) + 1 by omega] at g2
     have hz : 0 < ((b : ℝ) + ((1 : ℤ) : ℝ) / 2) * uu := by positivity
     have hvp : 0 < F * uu := mul_pos hF0 hu
@@ -222,8 +240,8 @@ theorem isRound_out (m : Mode) (sg : Bool) {y : Binary64} (hy : Fin64 y) {b Eb :
       have : (b : ℝ) < 2 ^ 54 + 1 := by linarith only [this]
       have : b < 2 ^ 54 + 1 := by exact_mod_cast this
       omega
-    have g1 := Mathri.Rsqrt.F64.g54_pt (K := Eb) (b := b - 1) (by omega) hb1 (by omega)
-    have g2 := Mathri.Rsqrt.F64.g54_pt (K := Eb) (b := b) (by omega) (by omega) hb2
+    have g1 := g54_pt (K := Eb) (b := b - 1) (by omega) hb1 (by omega)
+    have g2 := g54_pt (K := Eb) (b := b) (by omega) (by omega) hb2
     rw [show Eb * 2 ^ 53 + (b - 2 ^ 53) = Eb * 2 ^ 53 + (b - 1 - 2 ^ 53) + 1 by omega] at g2
     have hb1' : ((b - 1 : ℕ) : ℝ) = b - 1 := by push_cast [show 1 ≤ b by omega]; ring
     have hz : 0 < ((b : ℝ) + ((-1 : ℤ) : ℝ) / 2) * uu := by
@@ -238,4 +256,33 @@ theorem isRound_out (m : Mode) (sg : Bool) {y : Binary64} (hy : Fin64 y) {b Eb :
     · rw [hsa, abs_of_pos hvp, g1, hb1']; exact mul_lt_mul_of_pos_right h1 hu
     · rw [hsa, abs_of_pos hvp, g2]; exact mul_lt_mul_of_pos_right h2 hu
 
-end Mathri.Cbrt.F64
+private theorem sgw_false : sgw false = 0#64 := rfl
+
+private theorem sgr_false : sgr false = 1 := rfl
+
+/-- **The output words**, positive: `bh + t` rounded once is `(b + s/2)·2^(Eb - 1076)` rounded. -/
+theorem cellOut_spec_pos (m : Mode) {b Eb : ℕ} {s : BitVec 64} (hb1 : 2 ^ 53 ≤ b) (hb2 : b ≤ 2 ^ 54)
+    (hE1 : 511 ≤ Eb) (hE2 : Eb ≤ 1560) (hs : -1 ≤ s.toInt ∧ s.toInt ≤ 1) :
+    Fin64 (add64M m (ExecFloat.Binary.ofNatBits
+        (((BitVec.ofNat 64 Eb - 1#64) <<< 52) + (BitVec.ofNat 64 b >>> 1)).toNat)
+      (mul64M m (cvt64M m (((BitVec.ofNat 64 b &&& 1#64) <<< 1) + s))
+        (ExecFloat.Binary.ofNatBits ((BitVec.ofNat 64 Eb - 54#64) <<< 52).toNat))) ∧
+    val (add64M m (ExecFloat.Binary.ofNatBits
+        (((BitVec.ofNat 64 Eb - 1#64) <<< 52) + (BitVec.ofNat 64 b >>> 1)).toNat)
+      (mul64M m (cvt64M m (((BitVec.ofNat 64 b &&& 1#64) <<< 1) + s))
+        (ExecFloat.Binary.ofNatBits ((BitVec.ofNat 64 Eb - 54#64) <<< 52).toNat))) =
+      Model.roundAt fmt (((b : ℝ) + (s.toInt : ℝ) / 2) * 2 ^ ((Eb : ℤ) - 1076)) m := by
+  have h := cellOut_spec m false hb1 hb2 hE1 hE2 hs
+  rw [sgw_false, BitVec.add_zero, BitVec.add_zero, sgr_false, one_mul] at h
+  exact h
+
+/-- **The rounding of `F·u`**, positive, for `F` in `(2^53, 2^54]` placed by the side `s`. -/
+theorem isRound_cellOut_pos (m : Mode) {y : Binary64} (hy : Fin64 y) {b Eb : ℕ} {s : ℤ} {F : ℝ}
+    (hE1 : 511 ≤ Eb) (hF1 : 2 ^ 53 < F) (hF2 : F ≤ 2 ^ 54)
+    (hv : val y = Model.roundAt fmt (((b : ℝ) + (s : ℝ) / 2) * 2 ^ ((Eb : ℤ) - 1076)) m)
+    (hc : (s = 0 ∧ (b : ℝ) = F) ∨ (s = 1 ∧ (b : ℝ) < F ∧ F < b + 1) ∨ (s = -1 ∧ (b : ℝ) - 1 < F ∧ F < b)) :
+    IsRound m (F * 2 ^ ((Eb : ℤ) - 1076)) y := by
+  have h := isRound_cellOut m false hy hE1 hF1.le hF2 (by rw [sgr_false, one_mul]; exact hv) hc
+  rwa [sgr_false, one_mul] at h
+
+end Mathri.F64

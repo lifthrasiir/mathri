@@ -2,24 +2,24 @@
 **`mathri_cbrt_cr` is correctly rounded in every rounding mode**, with no axiom (`fn_spec`).
 
 For a finite nonzero `x` (`ker_isRound` on `|x|`, with the sign put back in the output words):
-the scaled input (`Mathri.Rsqrt.F64.xs_spec`) has the exponent field `E` and fraction `fr`;
+the scaled input (`Mathri.F64.xs54_spec`) has the exponent field `E` and fraction `fr`;
 `N = E + 2277 - adj = 3q + i` and `M = (2^52 + fr)·2^i`, so `∛|x| = B·2^(Eb - 1076)` for
 `B = ∛(M·2^107)` and `Eb = q - 77` (`Dec.cbrt_val`, `Dec.bigB_eq`). The approximation `r0` gives
 `R0` within `32` of `B` (`Ker.r0_err`); `qd` gives `Qs` and `sh` (`Ker.qd_err`, `Dec.qs_bounds`);
 the Newton step and the exact side place `B` against the point `b` (`Newton.wk_near`,
-`Word.sel_spec`), and the output rounds `±(b + s/2)` in place of `±B` (`Round`). `±0`, `±∞` and
+`Word.sel_spec`), and the output rounds `±(b + s/2)` in place of `±B` (`Mathri.F64.isRound_cellOut`). `±0`, `±∞` and
 NaN go through `x + x`.
 -/
 module
 
 public import Mathri.Cbrt.F64.CR.Fn
 public import Mathri.Cbrt.F64.Spec
-public import Mathri.Cbrt.F64.CR.Round
+public import Mathri.F64.CellRound
 import Mathri.Cbrt.F64.CR.Dec
 import Mathri.Cbrt.F64.CR.Ker
 import Mathri.Cbrt.F64.CR.Newton
 import Mathri.Cbrt.F64.CR.Word
-import Mathri.Rsqrt.F64.CR.Dec
+import Mathri.F64.Normal
 import Mathri.F64.Abs
 import Mathri.F64.Bits
 import Mathri.F64.Word
@@ -71,11 +71,11 @@ theorem ker_isRound (m : Mode) {ax : Binary64} (hx : Fin64 ax) (hpos : 0 < val a
   have hcond : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits ax)).toNat < (0x10000000000000#64).toNat ↔
       ExecFloat.Binary.toNatBits ax < 2 ^ 52 := by
     rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt hW64]; rfl
-  obtain ⟨fxs, vxs, ws1, ws2⟩ := Mathri.Rsqrt.F64.xs_spec m hx hpos
+  obtain ⟨fxs, vxs, ws1, ws2⟩ := xs54_spec m hx hpos
   have hxs : (if (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits ax)).toNat < (0x10000000000000#64).toNat
       then mul64M m ax (ExecFloat.Binary.ofNatBits 0x4350000000000000) else ax) =
-        Mathri.Rsqrt.F64.rsXs m ax := by
-    unfold Mathri.Rsqrt.F64.rsXs; by_cases h : ExecFloat.Binary.toNatBits ax < 2 ^ 52
+        xs54 m ax := by
+    unfold xs54; by_cases h : ExecFloat.Binary.toNatBits ax < 2 ^ 52
     · rw [ite_eq_left (hcond.2 h), ite_eq_left h]
     · rw [ite_eq_right (fun h' => h (hcond.1 h')), ite_eq_right h]
   set adj : ℕ := if ExecFloat.Binary.toNatBits ax < 2 ^ 52 then 54 else 0 with hadj_def
@@ -88,7 +88,7 @@ theorem ker_isRound (m : Mode) {ax : Binary64} (hx : Fin64 ax) (hpos : 0 < val a
   unfold cbKer
   simp only
   rw [hxs, hadj]
-  set ws := ExecFloat.Binary.toNatBits (Mathri.Rsqrt.F64.rsXs m ax) with hws
+  set ws := ExecFloat.Binary.toNatBits (xs54 m ax) with hws
   set E := ws / 2 ^ 52 with hE
   set fr := ws % 2 ^ 52 with hfr
   have hfr52 : fr < 2 ^ 52 := Nat.mod_lt _ (by norm_num)
@@ -179,12 +179,12 @@ theorem ker_isRound (m : Mode) {ax : Binary64} (hx : Fin64 ax) (hpos : 0 < val a
     · exact Or.inr (Or.inl h)
     · exact Or.inr (Or.inr h)
   obtain ⟨hs1, hs2, hs0, hsp, hsn⟩ := sel_int hsel
-  obtain ⟨fy, vy⟩ := out_spec m sg (Eb := Eb) (s := cbSel (BitVec.ofNat 64 Mn) (BitVec.ofNat 64 R0n) Wk)
+  obtain ⟨fy, vy⟩ := cellOut_spec m sg (Eb := Eb) (s := cbSel (BitVec.ofNat 64 Mn) (BitVec.ofNat 64 R0n) Wk)
     hb1 hb2 hEb3.1 hEb3.2 ⟨hs1, hs2⟩
   refine ⟨fy, ?_⟩
   -- the value
   have hxv : val ax * 2 ^ adj = ((2 ^ 52 + fr : ℕ) : ℝ) * 2 ^ ((E : ℤ) - 1075) := by
-    rw [← vxs, Mathri.Rsqrt.F64.val_ws fxs ws1 ws2]
+    rw [← vxs, val_ws fxs ws1 ws2]
   have hcv := cbrt_val hxv (show E + 2277 - adj = 3 * (Nn / 3) + i by omega) hadj54 hE1
   rw [← hc] at hcv
   have hval : cbrt (val ax) = bigB Mn * 2 ^ ((Eb : ℤ) - 1076) := by
@@ -192,7 +192,7 @@ theorem ker_isRound (m : Mode) {ax : Binary64} (hx : Fin64 ax) (hpos : 0 < val a
       rw [← zpow_add₀ two_ne_zero, show (53 : ℤ) + ((Eb : ℤ) - 1076) = ((Nn / 3 : ℕ) : ℤ) - 1100 by omega]
     rw [hcv, hB, hz, zpow_ofNat]; ring
   rw [hval]
-  refine isRound_out m sg fy hEb3.1 hF1 hF2.le vy ?_
+  refine isRound_cellOut m sg fy hEb3.1 hF1 hF2.le vy ?_
   rcases hcases with ⟨h, h'⟩ | ⟨h, h'⟩ | ⟨h, h'⟩
   · exact Or.inl ⟨hs0 h, h'⟩
   · refine Or.inr (Or.inl ⟨hsp h, h', ?_⟩)

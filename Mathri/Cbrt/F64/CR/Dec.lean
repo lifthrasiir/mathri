@@ -1,6 +1,6 @@
 /-
 The words of the binary64 `cbrt_cr` reduction (`Mathri.Cbrt.F64.Fn`): with `ws` the normal word of
-`|x|` (scaled by `2^54` when subnormal, `Mathri.Rsqrt.F64.xs_spec`), exponent field `E` and fraction
+`|x|` (scaled by `2^54` when subnormal, `Mathri.F64.xs54_spec`), exponent field `E` and fraction
 `fr`, `N = E + 2277 - adj = 3q + i` (`wN`, `wQ`, `wI`), `M = (2^52 + fr)·2^i` (`wM`), and
 `r0 ∈ [1/2, 4)` gives the integer `R0 = r0·2^53` (`r0_word`, `wR0`). `|x| = 2^i·s·2^(3(q - 1100))`
 for the significand `s`, so `∛|x| = ∛(2^i·s)·2^(q - 1100)` (`cbrt_val`).
@@ -14,7 +14,7 @@ import Mathri.F64.Bits
 import Mathri.F64.Word
 import Mathri.F64.Sign
 import Mathri.F64.Ops
-import Mathri.Rsqrt.F64.CR.Dec
+import Mathri.F64.Normal
 
 @[expose] public section
 
@@ -26,21 +26,6 @@ open Mathri.Real (cbrt)
 
 set_option exponentiation.threshold 2000
 
-/-- A positive finite binary64 of at least `2^-1022` has a normal word below `2^63`. -/
-private theorem normal_word {x : Binary64} (hx : Fin64 x) (hpos : 0 < val x)
-    (h : (2 : ℝ) ^ (-1022 : ℤ) ≤ val x) :
-    2 ^ 52 ≤ ExecFloat.Binary.toNatBits x ∧ ExecFloat.Binary.toNatBits x < 2047 * 2 ^ 52 := by
-  obtain ⟨-, hs2, -, hs4⟩ := val_word_sign x hx
-  have hf := sp64_fin_lt hx
-  have hlt : ExecFloat.Binary.toNatBits x < 2 ^ 63 := by
-    by_contra h; have := hs2 (by omega); linarith only [this, hpos]
-  refine ⟨?_, by omega⟩
-  by_contra hc
-  have := abs_lt_of_word hx (T := 1) le_rfl (by omega)
-  rw [abs_of_pos hpos] at this
-  norm_num at this h
-  linarith only [this, h]
-
 /-- **`R0 = r0·2^53`** from the word of `r0 ∈ [1/2, 4)`: the exponent field is `1022 + k`, `k ≤ 2`. -/
 theorem r0_word {r : Binary64} (hr : Fin64 r) (h1 : 1 / 2 ≤ val r) (h2 : val r < 4) :
     1022 ≤ ExecFloat.Binary.toNatBits r / 2 ^ 52 ∧ ExecFloat.Binary.toNatBits r / 2 ^ 52 ≤ 1024 ∧
@@ -49,7 +34,7 @@ theorem r0_word {r : Binary64} (hr : Fin64 r) (h1 : 1 / 2 ≤ val r) (h2 : val r
   have hpos : 0 < val r := lt_of_lt_of_le (by norm_num) h1
   have hn : (2 : ℝ) ^ (-1022 : ℤ) ≤ val r := le_trans (by norm_num) h1
   obtain ⟨n1, n2⟩ := normal_word hr hpos hn
-  have hv := Mathri.Rsqrt.F64.val_ws hr n1 n2
+  have hv := val_ws hr n1 n2
   have hb := wordAbs_bounds (ExecFloat.Binary.toNatBits r)
   have hwa : val r = wordAbs (ExecFloat.Binary.toNatBits r) := hv
   rw [← hwa] at hb
@@ -171,7 +156,7 @@ theorem qd_word {r : Binary64} (hr : Fin64 r) (h1 : 1 / 16 ≤ val r) (h2 : val 
   have hpos : 0 < val r := lt_of_lt_of_le (by norm_num) h1
   have hn : (2 : ℝ) ^ (-1022 : ℤ) ≤ val r := le_trans (by norm_num) h1
   obtain ⟨n1, n2⟩ := normal_word hr hpos hn
-  have hv := Mathri.Rsqrt.F64.val_ws hr n1 n2
+  have hv := val_ws hr n1 n2
   have hb := wordAbs_bounds (ExecFloat.Binary.toNatBits r)
   have hwa : val r = wordAbs (ExecFloat.Binary.toNatBits r) := hv
   rw [← hwa] at hb

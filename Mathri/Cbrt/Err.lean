@@ -1,21 +1,20 @@
 /-
-The error of `cbrtf`'s kernel in any rounding mode: `y = cbY m wd` is within `2^-49·|∛x|` of
-`∛x`, with the sign of `x` (`ker_err`).
+The error of the core of the cube root that `cbrtf` (`Mathri.Cbrt.F32.ker_err`) and `cbrt`
+(`Mathri.Cbrt.F64.r0_err`) share, in any rounding mode:
 
 * `t_err`: `t = M·R[j] - 1` within `2^-51` of the real one, `|t| ≤ 300/65536`;
 * `core_err`: `G·Q(t)` within `3·2^-51` of `∛(2^i·M)`, through cubes: `(G·Q)³ - 2^i·M` is
-  `G³·(Q³ - M·r) + M·(G³·r - 2^i)`, both small by the tables and the polynomial;
-* `ker_err`: the scale `±2^(q - 150)` and the last product.
+  `G³·(Q³ - M·r) + M·(G³·r - 2^i)`, both small by the tables and the polynomial.
 -/
 module
 
-public import Mathri.Cbrt.F32.Poly
-public import Mathri.Cbrt.F32.Dec
+public import Mathri.Cbrt.Poly
+public import Mathri.Cbrt.Dec
 public import Mathri.Real.Cbrt
 
 @[expose] public section
 
-namespace Mathri.Cbrt.F32
+namespace Mathri.Cbrt
 
 open Mathri.F64 FloatLib.Floats Mathri.Real
 open Mathri.IR (Mode)
@@ -187,4 +186,4 @@ theorem core_err (m : Mode) {sg r gb : Binary64} (fs : Fin64 sg) (fr : Fin64 r)
   rw [div_le_iff₀ hcpos]
   nlinarith only [hcube, hB3p, hB0]
 
-end Mathri.Cbrt.F32
+end Mathri.Cbrt

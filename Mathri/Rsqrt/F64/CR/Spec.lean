@@ -1,12 +1,12 @@
 /-
 **`mathri_rsqrt_cr` is correctly rounded in every rounding mode**, with no axiom (`fn_spec`).
 
-For a positive finite `x` (`ker_isRound`): the scaled input (`Dec.xs_spec`) has the exponent field
-`E` and fraction `fr`; `m = M·2^-52 ∈ [1, 4)` for `M = (2^52 + fr)·2^odd`, and
+For a positive finite `x` (`ker_isRound`): the scaled input (`Mathri.F64.xs54_spec`) has the
+exponent field `E` and fraction `fr`; `m = M·2^-52 ∈ [1, 4)` for `M = (2^52 + fr)·2^odd`, and
 `x = m·4^(1022 - Eb)` for `Eb = (3067 + adj + odd - E)/2`, so `1/√x = F·2^(Eb - 1076)` with
 `F = 2^80/√M`. The approximation `r0` gives `R0` within `13·2^-54` of `F` (`Ker.r0_err`); the
 Newton step and the exact side place `F` against the point `b` (`Word.sel_spec`), and the output
-rounds `b + s/2` in place of `F` (`Round`).
+rounds `b + s/2` in place of `F` (`Mathri.F64.isRound_cellOut_pos`).
 -/
 module
 
@@ -16,7 +16,7 @@ import Mathri.Rsqrt.F64.CR.Dec
 import Mathri.Rsqrt.F64.CR.Ker
 import Mathri.Rsqrt.F64.CR.Newton
 import Mathri.Rsqrt.F64.CR.Word
-import Mathri.Rsqrt.F64.CR.Round
+import Mathri.F64.CellRound
 import Mathri.F64.Bits
 import Mathri.F64.Word
 import Mathri.F64.Sign
@@ -157,10 +157,10 @@ theorem ker_isRound (m : Mode) {x : Binary64} (hx : Fin64 x) (hpos : 0 < val x) 
   have hcond : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)).toNat < (0x10000000000000#64).toNat ↔
       ExecFloat.Binary.toNatBits x < 2 ^ 52 := by
     rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt hW64]; rfl
-  obtain ⟨fxs, vxs, ws1, ws2⟩ := xs_spec m hx hpos
+  obtain ⟨fxs, vxs, ws1, ws2⟩ := xs54_spec m hx hpos
   have hxs : (if (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)).toNat < (0x10000000000000#64).toNat
-      then mul64M m x (ExecFloat.Binary.ofNatBits 0x4350000000000000) else x) = rsXs m x := by
-    unfold rsXs; by_cases h : ExecFloat.Binary.toNatBits x < 2 ^ 52
+      then mul64M m x (ExecFloat.Binary.ofNatBits 0x4350000000000000) else x) = xs54 m x := by
+    unfold xs54; by_cases h : ExecFloat.Binary.toNatBits x < 2 ^ 52
     · rw [ite_eq_left (hcond.2 h), ite_eq_left h]
     · rw [ite_eq_right (fun h' => h (hcond.1 h')), ite_eq_right h]
   set adj : ℕ := if ExecFloat.Binary.toNatBits x < 2 ^ 52 then 54 else 0 with hadj_def
@@ -173,7 +173,7 @@ theorem ker_isRound (m : Mode) {x : Binary64} (hx : Fin64 x) (hpos : 0 < val x) 
   unfold rsKer
   simp only
   rw [hxs, hadj]
-  set ws := ExecFloat.Binary.toNatBits (rsXs m x) with hws
+  set ws := ExecFloat.Binary.toNatBits (xs54 m x) with hws
   set E := ws / 2 ^ 52 with hE
   set fr := ws % 2 ^ 52 with hfr
   have hfr52 : fr < 2 ^ 52 := Nat.mod_lt _ (by norm_num)
@@ -258,14 +258,14 @@ theorem ker_isRound (m : Mode) {x : Binary64} (hx : Fin64 x) (hpos : 0 < val x) 
     · exact Or.inr (Or.inr h)
   obtain ⟨hs1, hs2, hs0, hsp, hsn⟩ := sel_int hsel
   have hEb3 : 511 ≤ Eb ∧ Eb ≤ 1560 := by omega
-  obtain ⟨fy, vy⟩ := out_spec m (Eb := Eb) (s := rsSel (BitVec.ofNat 64 Mn) (BitVec.ofNat 64 R0n)) hb1 hb2
+  obtain ⟨fy, vy⟩ := cellOut_spec_pos m (Eb := Eb) (s := rsSel (BitVec.ofNat 64 Mn) (BitVec.ofNat 64 R0n)) hb1 hb2
     hEb3.1 hEb3.2 ⟨hs1, hs2⟩
   refine ⟨fy, ?_⟩
   -- the value
   have hxv : val x * 2 ^ adj = ((2 ^ 52 + fr : ℕ) : ℝ) * 2 ^ ((E : ℤ) - 1075) := by
     rw [← vxs, val_ws fxs ws1 ws2]
   rw [rsqrt_val hfr52 hxv hEb2 hE2]
-  refine isRound_out m fy hEb3.1 hF1 hF2 vy ?_
+  refine isRound_cellOut_pos m fy hEb3.1 hF1 hF2 vy ?_
   rcases hcases with ⟨h, h'⟩ | ⟨h, h'⟩ | ⟨h, h'⟩
   · exact Or.inl ⟨hs0 h, h'⟩
   · refine Or.inr (Or.inl ⟨hsp h, h', ?_⟩)

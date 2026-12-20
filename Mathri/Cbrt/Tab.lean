@@ -1,7 +1,7 @@
 /-
-The checks of the tables of `cbrtf` (`Mathri.Cbrt.F32.Data`), decided by the kernel there, and what
-they give on real numbers. For `j < 128` (the interval `[1 + j/128, 1 + (j+1)/128)` of the
-significand `m`) and `i < 3`:
+The checks of the tables of `cbrtf` and `cbrt` (`Mathri.Cbrt.Data`), decided by the kernel there,
+and what they give on real numbers. For `j < 128` (the interval `[1 + j/128, 1 + (j+1)/128)` of
+the significand `m`) and `i < 3`:
 
 * `R[j] = r`, a multiple of `2^-9` in `(1/2, 1]`, with `|m·r - 1| ≤ τ = 299/65536` at both ends of
   the interval (so on all of it: `m·r - 1` is linear in `m`);
@@ -15,7 +15,7 @@ public import Mathri.F64.Bits
 
 @[expose] public section
 
-namespace Mathri.Cbrt.F32
+namespace Mathri.Cbrt
 
 open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
@@ -125,4 +125,4 @@ theorem cbTabOK_spec {R G : List (BitVec 64)} (h : cbTabOK R G = true) :
       obtain ⟨fg, vg⟩ := cbQ_spec hb
       exact ⟨hE, fg, by rw [vr, vg]; exact cbG_spec hi'⟩
 
-end Mathri.Cbrt.F32
+end Mathri.Cbrt

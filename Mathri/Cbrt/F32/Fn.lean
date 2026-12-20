@@ -22,7 +22,7 @@ Specials (`±0`, `±∞`, NaN): `x + x`. The program uses no FMA.
 -/
 module
 
-public import Mathri.Cbrt.F32.Data
+public import Mathri.Cbrt.Kernel
 public import Mathri.F64.Mode
 public import Mathri.IR.Mode
 
@@ -47,23 +47,6 @@ noncomputable def cbHard (wy wd : BitVec 64) : Binary32 :=
   rndM m (ExecFloat.Binary.ofNatBits
     ((if D = 0#64 then cb <<< 28 else if D.toNat < (0x8000000000000000#64).toNat then (cb <<< 28) + 1#64
       else (cb <<< 28) - 1#64) ||| (wd &&& 0x8000000000000000#64)).toNat)
-
-/-- `Q(t)` in the mode `m`. -/
-noncomputable def cbPolyM (t : Binary64) : Binary64 :=
-  let t2 := mul64M m t t
-  add64M m (add64M m (add64M m (f64w wOne64) (mul64M m (f64w Data.wC1) t))
-      (mul64M m (f64w Data.wC2) t2))
-    (mul64M m (mul64M m t2 t)
-      (add64M m (add64M m (f64w Data.wC3) (mul64M m (f64w Data.wC4) t)) (mul64M m (f64w Data.wC5) t2)))
-
-/-- The significand `m ∈ [1, 2)` of the word `wd`. -/
-def cbSig (wd : BitVec 64) : Binary64 :=
-  ExecFloat.Binary.ofNatBits ((wd &&& 0xfffffffffffff#64) ||| 0x3ff0000000000000#64).toNat
-
-/-- `R[j]` for the word `wd`. -/
-def cbR (wd : BitVec 64) : Binary64 :=
-  ExecFloat.Binary.ofNatBits
-    (Data.R.getD ((((wd >>> 45) &&& 127#64).setWidth 32).toNat % Data.R.length) 0).toNat
 
 /-- `±G[128i + j]·2^(q - 150)` for the word `wd`. -/
 def cbScale (wd : BitVec 64) : Binary64 :=
@@ -112,14 +95,6 @@ def cbHardIR : Exp [.u64, .u64] .f32 :=
       (.ite (.ult (v# 0) (.word 0x8000000000000000#64)) (.iadd (v# 1) (.word 1#64))
         (.isub (v# 1) (.word 1#64))))
     (.and (v# 3) (.word 0x8000000000000000#64)))))))
-
-/-- `cbPolyM` with `t` in `v# 0`. -/
-def cbPolyIR {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
-  -- t2: [t2, t, …]
-  .let_ (.mul64 (v# 0) (v# 0))
-  (.add64 (.add64 (.add64 (.f64 wOne64) (.mul64 (.f64 Data.wC1) (v# 1))) (.mul64 (.f64 Data.wC2) (v# 0)))
-    (.mul64 (.mul64 (v# 0) (v# 1))
-      (.add64 (.add64 (.f64 Data.wC3) (.mul64 (.f64 Data.wC4) (v# 1))) (.mul64 (.f64 Data.wC5) (v# 0)))))
 
 /-- `cbY` with `wd` in `v# 0`. -/
 def cbYIR {Γ : List Ty} : Exp (.u64 :: Γ) .f64 :=

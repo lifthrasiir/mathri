@@ -35,8 +35,8 @@ round-to-nearest. The proof uses no table-maker's-dilemma axiom:
 - `CR/Newton.lean`: the Newton step on integers, its error, and the exact side from `M·b² - 2^160`;
 - `CR/Word.lean`: the 64-bit words compute those integers (`Mathri.F64.Mul128` for the 128-bit
   product modulo `2^128`, and an arithmetic shift right by an offset);
-- `CR/Dec.lean`: the decomposition of `x`'s word; `CR/Round.lean`: the last addition rounds in the
-  cell.
+- `CR/Dec.lean`: the decomposition of `x`'s word; `Mathri.F64.CellRound`: the last addition
+  rounds in the cell.
 
 `Mathri.Rsqrt.F64.CR.Gen` is the certified function, listed in `Mathri.Registry.crModes64`, so the C
 runs without the rounding-mode guard in every mode. The program has no FMA: the same program serves

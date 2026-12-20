@@ -20,13 +20,14 @@ in the caller's rounding mode:
 
 `R[j]` is `1/(1 + (2j + 1)/256)` rounded to 9 bits, so that `m·R[j]` is exact; `Q` is a degree-5
 fit of `∛(1 + t)` with `Q(0) = 1`, checked on cubes: `|Q(t)³ - (1 + t)| ≤ 2^-53` on
-`|t| ≤ 300/65536` (`Mathri/Cbrt/F32/Data.lean`, written by [`tools/gen_cbrtf.py`](../tools/gen_cbrtf.py),
+`|t| ≤ 300/65536` (`Mathri/Cbrt/Data.lean`, written by [`tools/gen_cbrtf.py`](../tools/gen_cbrtf.py),
 with the table checks by `decide +kernel` and the polynomial by `interval`). One table lookup, one
 product for `t`, eight operations for `Q` and one product: no division, no square root, no FMA.
 
-`y` is within `2^-49·|∛x|` of `∛x` in every mode (`Mathri.Cbrt.F32.ker_err`, `Ker.lean`): `t` within
-`2^-51` (`Err.lean`), `Q` within `2^-50` of `Q(t)` (`Poly.lean`), `G` within `2^-53` relative, the
-product rounded once, all normal.
+`y` is within `2^-49·|∛x|` of `∛x` in every mode (`Mathri.Cbrt.F32.ker_err`, `F32/Ker.lean`): `t`
+within `2^-51`, `Q` within `2^-50` of `Q(t)`, `G` within `2^-53` relative (`Mathri/Cbrt/Err.lean`,
+`Poly.lean`, shared with the binary64 `cbrt` like the tables and `Kernel.lean`), the product
+rounded once, all normal.
 
 **The cold path** (`cbHard`). A binary32 value or a midpoint between two (at least `2^-126` in
 magnitude, which every `∛x` is) is a binary64 whose low 28 bits are zero: a point of the 25-bit grid.

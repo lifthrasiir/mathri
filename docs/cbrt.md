@@ -32,11 +32,11 @@ step `B - R0 ≈ -D/(3R0²)` has an error below `128·2^-30` (`Mathri.Cbrt.F64.w
 finite nonzero `x` in each of the six modes, and the ends; `fn_cr` the family's promise `cr` in
 round-to-nearest. The proof uses no table-maker's-dilemma axiom:
 
-- `CR/Ker.lean`: the error of `r0` (from `mathri_cbrtf_cr`'s `Mathri.Cbrt.F32.core_err`) and of `qd`;
+- `CR/Ker.lean`: the error of `r0` (from `Mathri.Cbrt.core_err`, shared with `mathri_cbrtf_cr`) and of `qd`;
 - `CR/Newton.lean`: the Newton step on integers, its error, and the exact side from `b³ - M·2^107`;
 - `CR/Word.lean`: the 64-bit words compute those integers (`Mathri.F64.Mul128`, arithmetic shifts);
-- `CR/Dec.lean`: the decomposition of `x`'s word, `R0`, `Qs` and `sh`; `CR/Round.lean`: the last
-  addition rounds in the cell, with the sign.
+- `CR/Dec.lean`: the decomposition of `x`'s word, `R0`, `Qs` and `sh`; `Mathri.F64.CellRound`: the
+  last addition rounds in the cell, with the sign.
 
 `Mathri.Cbrt.F64.CR.Gen` is the certified function, listed in `Mathri.Registry.crModes64`, so the C
 runs without the rounding-mode guard in every mode. The program has no FMA: the same program serves

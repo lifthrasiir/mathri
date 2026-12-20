@@ -7,7 +7,8 @@ word of `x` in binary64) is finite and within `2^-49·|∛x|` of `∛x` (`ker_er
 -/
 module
 
-public import Mathri.Cbrt.F32.Err
+public import Mathri.Cbrt.Err
+public import Mathri.Cbrt.F32.Dec
 
 @[expose] public section
 

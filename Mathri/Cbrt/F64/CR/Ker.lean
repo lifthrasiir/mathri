@@ -1,15 +1,15 @@
 /-
 The binary64 approximations of `cbrt_cr`: `r0 = G[128i + j]·Q(s·R[j] - 1)` within `4·2^-51` of
-`∛(2^i·s)`, relatively, in every mode (`r0_err`: `Mathri.Cbrt.F32.core_err` and one more rounding),
+`∛(2^i·s)`, relatively, in every mode (`r0_err`: `Mathri.Cbrt.core_err` and one more rounding),
 and `qd = (1/3)/(r0·r0)` within `2^-50` of `1/(3·r0²)`, relatively (`qd_err`).
 -/
 module
 
 public import Mathri.Cbrt.F64.CR.Fn
-public import Mathri.Cbrt.F32.Tab
+public import Mathri.Cbrt.Tab
 public import Mathri.Real.Cbrt
-import Mathri.Cbrt.F32.Err
-import Mathri.Cbrt.F32.Dec
+import Mathri.Cbrt.Err
+import Mathri.Cbrt.Dec
 import Mathri.F64.ModeDiv
 import Mathri.F64.Exact
 
@@ -20,19 +20,18 @@ namespace Mathri.Cbrt.F64
 open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 open Mathri.IR (Mode)
 open Mathri.Real (cbrt)
-open Mathri.Cbrt.F32 (cbSig cbR cbPolyM CbR CbG)
 
 set_option exponentiation.threshold 2000
 
 /-- **`G[128i + j]`.** -/
 theorem cbG_eq {w i : ℕ} (hw : w < 2 ^ 64) (hi : i < 3) :
     cbG (BitVec.ofNat 64 w) (BitVec.ofNat 64 i) =
-      ExecFloat.Binary.ofNatBits (F32.Data.G.getD (128 * i + w % 2 ^ 52 / 2 ^ 45) 0).toNat := by
-  obtain ⟨-, hG, -⟩ := F32.cbTabOK_spec F32.Data.tabOK
+      ExecFloat.Binary.ofNatBits (Data.G.getD (128 * i + w % 2 ^ 52 / 2 ^ 45) 0).toNat := by
+  obtain ⟨-, hG, -⟩ := cbTabOK_spec Data.tabOK
   unfold cbG
   have hidx : (((BitVec.ofNat 64 i <<< 7) + ((BitVec.ofNat 64 w >>> 45) &&& 127#64)).setWidth 32).toNat %
-      F32.Data.G.length = 128 * i + w % 2 ^ 52 / 2 ^ 45 := by
-    rw [hG, BitVec.toNat_setWidth, BitVec.toNat_add, BitVec.toNat_shiftLeft, F32.idxJ hw,
+      Data.G.length = 128 * i + w % 2 ^ 52 / 2 ^ 45 := by
+    rw [hG, BitVec.toNat_setWidth, BitVec.toNat_add, BitVec.toNat_shiftLeft, idxJ hw,
       Nat.shiftLeft_eq, BitVec.toNat_ofNat]
     have : w % 2 ^ 52 / 2 ^ 45 < 128 := by omega
     rw [Nat.mod_eq_of_lt (by omega : i < 2 ^ 64)]
@@ -45,14 +44,14 @@ theorem r0_err (m : Mode) {w i : ℕ} (hw : w < 2 ^ 64) (hi : i < 3) :
       |val (cbR0 m (BitVec.ofNat 64 w) (BitVec.ofNat 64 i)) -
         cbrt (2 ^ i * (((2 ^ 52 + w % 2 ^ 52 : ℕ) : ℝ) / 2 ^ 52))| ≤
         4 / 2 ^ 51 * cbrt (2 ^ i * (((2 ^ 52 + w % 2 ^ 52 : ℕ) : ℝ) / 2 ^ 52)) := by
-  obtain ⟨hRl, -, ht⟩ := F32.cbTabOK_spec F32.Data.tabOK
+  obtain ⟨hRl, -, ht⟩ := cbTabOK_spec Data.tabOK
   set j := w % 2 ^ 52 / 2 ^ 45 with hjd
   have hj : j < 128 := by omega
   obtain ⟨fr, hR, hti⟩ := ht j hj
   obtain ⟨-, fg, hG⟩ := hti i hi
   unfold cbR0
-  rw [F32.cbR_eq hw hRl, cbG_eq hw hi]
-  obtain ⟨fs, vs⟩ := F32.cbSig_spec hw
+  rw [cbR_eq hw hRl, cbG_eq hw hi]
+  obtain ⟨fs, vs⟩ := cbSig_spec hw
   have hF1 : j * 2 ^ 45 ≤ w % 2 ^ 52 := by omega
   have hF2 : w % 2 ^ 52 ≤ (j + 1) * 2 ^ 45 := by omega
   have hM1 : 1 + (j : ℝ) / 128 ≤ val (cbSig (BitVec.ofNat 64 w)) := by
@@ -67,11 +66,11 @@ theorem r0_err (m : Mode) {w i : ℕ} (hw : w < 2 ^ 64) (hi : i < 3) :
     rw [vs, div_le_iff₀ (by norm_num)]
     push_cast at h ⊢
     linarith only [h]
-  obtain ⟨fQ, q1, q2, hcore⟩ := F32.core_err m fs fr hR hG hM1 hM2
+  obtain ⟨fQ, q1, q2, hcore⟩ := core_err m fs fr hR hG hM1 hM2
   rw [← vs]
   set Qc := cbPolyM m (sub64M m (mul64M m (cbSig (BitVec.ofNat 64 w))
-    (ExecFloat.Binary.ofNatBits (F32.Data.R.getD j 0).toNat)) (f64w wOne64))
-  set g := (ExecFloat.Binary.ofNatBits (F32.Data.G.getD (128 * i + j) 0).toNat : Binary64)
+    (ExecFloat.Binary.ofNatBits (Data.R.getD j 0).toNat)) (f64w wOne64))
+  set g := (ExecFloat.Binary.ofNatBits (Data.G.getD (128 * i + j) 0).toNat : Binary64)
   set c := cbrt (2 ^ i * val (cbSig (BitVec.ofNat 64 w)))
   -- `c ∈ [1, 2]`
   have hs1 : 1 ≤ val (cbSig (BitVec.ofNat 64 w)) := by

@@ -18,7 +18,7 @@ and on the others (`±0`, `±∞`, NaN): `x + x`. The program uses no FMA.
 -/
 module
 
-public import Mathri.Cbrt.F32.Fn
+public import Mathri.Cbrt.Kernel
 public import Mathri.F64.Mul128
 public import Mathri.IR.Mode64
 
@@ -27,7 +27,6 @@ public import Mathri.IR.Mode64
 namespace Mathri.Cbrt.F64
 
 open Mathri.IR Mathri.F64 FloatLib.Floats
-open Mathri.Cbrt.F32 (cbPolyM cbSig cbR cbPolyIR)
 
 /-! ## The Lean model -/
 
@@ -61,7 +60,7 @@ variable (m : Mode)
 /-- `G[128i + j]` for the word `ws` and `i`. -/
 def cbG (ws i : BitVec 64) : Binary64 :=
   ExecFloat.Binary.ofNatBits
-    (F32.Data.G.getD ((((i <<< 7) + ((ws >>> 45) &&& 127#64)).setWidth 32).toNat % F32.Data.G.length) 0).toNat
+    (Data.G.getD ((((i <<< 7) + ((ws >>> 45) &&& 127#64)).setWidth 32).toNat % Data.G.length) 0).toNat
 
 /-- `r0 = G[128i + j]·Q(s·R[j] - 1)`. -/
 noncomputable def cbR0 (ws i : BitVec 64) : Binary64 :=
@@ -143,10 +142,10 @@ def cbKerIR : Exp [.u64, .u64, .u64, .f64] .f64 :=
   (.let_ (.shlv (.iadd (.and (v# 3) (.word 0xfffffffffffff#64)) (.word 0x10000000000000#64)) (v# 0))
   -- r0: [r0, M, i, q, N, ws, ...]
   (.let_ (.mul64
-      (.ofBits64 (.table F32.Data.G (.trunc (.iadd (.shl (v# 1) 7) (.and (.shr (v# 4) 45) (.word 127#64))))))
+      (.ofBits64 (.table Data.G (.trunc (.iadd (.shl (v# 1) 7) (.and (.shr (v# 4) 45) (.word 127#64))))))
       (.let_ (.sub64
           (.mul64 (.ofBits64 (.or (.and (v# 4) (.word 0xfffffffffffff#64)) (.word 0x3ff0000000000000#64)))
-            (.ofBits64 (.table F32.Data.R (.trunc (.and (.shr (v# 4) 45) (.word 127#64))))))
+            (.ofBits64 (.table Data.R (.trunc (.and (.shr (v# 4) 45) (.word 127#64))))))
           (.f64 wOne64))
         cbPolyIR))
   -- wr: [wr, r0, M, i, q, ...]

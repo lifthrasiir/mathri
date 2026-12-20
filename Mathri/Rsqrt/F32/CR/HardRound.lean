@@ -24,7 +24,7 @@ private theorem zval {zN : ℕ} (hz : zN < 2 ^ 63) (hz1 : 1 ≤ zN / 2 ^ 52) (hz
     Fin64 (ExecFloat.Binary.ofNatBits zN : Binary64) ∧
       val (ExecFloat.Binary.ofNatBits zN : Binary64) = wordAbs zN ∧
       wordAbs zN ≤ Mathri.F32.maxR := by
-  obtain ⟨f, v⟩ := ofWord_val (s := 0) hz hz1 (by omega) (.inl rfl)
+  obtain ⟨f, v⟩ := Mathri.Cbrt.ofWord_val (s := 0) hz hz1 (by omega) (.inl rfl)
   rw [add_zero] at f v
   refine ⟨f, by rw [v, ite_eq_left rfl, one_mul], ?_⟩
   refine (wordAbs_bounds zN).2.le.trans ?_
