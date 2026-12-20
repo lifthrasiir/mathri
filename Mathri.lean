@@ -2391,6 +2391,9 @@ public import Mathri.Real.Atan2
 public import Mathri.Real.CosTaylor
 public import Mathri.Real.Erf
 public import Mathri.Real.Erfcx
+public import Mathri.Real.ErfcxInt
+public import Mathri.Real.ErfcxTay
+public import Mathri.Real.ErfcxChk
 public import Mathri.Real.Exp
 public import Mathri.Real.Exp2
 public import Mathri.Real.ListPoly
