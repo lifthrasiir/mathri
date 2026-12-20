@@ -29,8 +29,11 @@ mathri_pow_cr 64 cr any
 mathri_powr_p12 64 12 any
 mathri_powr_p0 64 0 any
 mathri_powr_cr 64 cr any
+mathri_atan2pif_p0 32 0 any
+mathri_atan2pif_cr 32 cr any
 mathri_hypotf_in 32 in any
 mathri_atan2f_in 32 in any
+mathri_atan2pif_in 32 in any
 mathri_powf_in 32 in any
 mathri_powrf_in 32 in any
 mathri_pow_in 64 in any

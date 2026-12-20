@@ -1128,6 +1128,16 @@ MATHRI_GRID32(MATHRI_DECL32, asinpif)
    The versions _x4/_x8/_x16 run the same programs lane by lane. */
 MATHRI_GRID32(MATHRI_DECL32, acospif)
 
+/* atan2pif: for every pair of finite nonzero binary32 y, x, mathri_atan2pif_pN(y, x) is finite and
+   within 2^N ulp of atan2(y, x)/pi, the argument of x + iy over pi, in (-1, 1], and
+   mathri_atan2pif_cr(y, x) is atan2(y, x)/pi correctly rounded to nearest-even; zeros, infinities
+   and NaN follow ISO C 23 (atan2pi(+-0, x) is +-0 for x with a clear sign bit, +-1 otherwise;
+   +-1/2, +-1/4, +-3/4 for the infinities).
+   mathri_atan2pif_cr runs mathri_atan2pif_cr (Lean: Mathri.Atanpi.F32.CR.Atan2Gen.cr (axiom: Mathri.TMD.atan2pif_tmd)),
+   mathri_atan2pif_p0..p22 run mathri_atan2pif_p0 (Lean: Mathri.Atanpi.F32.P0.Atan2Gen.p0).
+   The versions _x4/_x8/_x16 run the same programs lane by lane. */
+MATHRI_GRID32(MATHRI_DECL32_2, atan2pif)
+
 /* atanpi: for every finite binary64 x, mathri_atanpi_pN(x) is finite and within 2^N ulp of
    atan(x)/pi, and mathri_atanpi_cr(x) is atan(x)/pi correctly rounded to nearest-even;
    +-inf give +-1/2, +-0 give +-0, NaN gives NaN.
@@ -1580,6 +1590,23 @@ mathri_f32x8_in mathri_atan2f_in_x8(mathri_f32x8 x, mathri_f32x8 y);
 #endif
 #ifdef MATHRI_VEC512
 mathri_f32x16_in mathri_atan2f_in_x16(mathri_f32x16 x, mathri_f32x16 y);
+#endif
+
+/* atan2pif_in: for every pair of finite nonzero binary32 y, x, mathri_atan2pif_in(y, x) is [lo, hi] with
+   lo < atan2(y, x)/pi < hi and no finite binary32 between them, or [v, v] when the value v is a
+   binary32 (+-1/4, +-3/4 at |y| = |x|); a NaN gives [NaN, NaN]; the other zeros and infinities
+   give [c, c] for the exact value c of ISO C 23 (+-0, +-1, +-1/2, +-1/4, +-3/4).
+   mathri_atan2pif_in runs mathri_atan2pif_in (Lean: Mathri.Atanpi.F32.IN.Atan2Gen.fn_spec (axiom: Mathri.TMD.atan2pif_tmd)).
+   The versions _x4/_x8/_x16 run the same program lane by lane. */
+mathri_f32_in mathri_atan2pif_in(float x, float y);
+#ifdef MATHRI_VEC128
+mathri_f32x4_in mathri_atan2pif_in_x4(mathri_f32x4 x, mathri_f32x4 y);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f32x8_in mathri_atan2pif_in_x8(mathri_f32x8 x, mathri_f32x8 y);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16_in mathri_atan2pif_in_x16(mathri_f32x16 x, mathri_f32x16 y);
 #endif
 
 /* powf_in: for finite binary32 x != 0 and y with x > 0 or y an integer, mathri_powf_in(x, y) is
@@ -5442,6 +5469,26 @@ mathri_f32x8 mathri_impl_acospif_cr_x8(mathri_f32x8 x);
 #ifdef MATHRI_VEC512
 mathri_f32x16 mathri_impl_acospif_cr_x16(mathri_f32x16 x);
 #endif
+float mathri_impl_atan2pif_p0(float x, float y);
+#ifdef MATHRI_VEC128
+mathri_f32x4 mathri_impl_atan2pif_p0_x4(mathri_f32x4 x, mathri_f32x4 y);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f32x8 mathri_impl_atan2pif_p0_x8(mathri_f32x8 x, mathri_f32x8 y);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16 mathri_impl_atan2pif_p0_x16(mathri_f32x16 x, mathri_f32x16 y);
+#endif
+float mathri_impl_atan2pif_cr(float x, float y);
+#ifdef MATHRI_VEC128
+mathri_f32x4 mathri_impl_atan2pif_cr_x4(mathri_f32x4 x, mathri_f32x4 y);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f32x8 mathri_impl_atan2pif_cr_x8(mathri_f32x8 x, mathri_f32x8 y);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16 mathri_impl_atan2pif_cr_x16(mathri_f32x16 x, mathri_f32x16 y);
+#endif
 double mathri_impl_atanpi_p0(double x);
 #ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_atanpi_p0_x2(mathri_f64x2 x);
@@ -5861,6 +5908,16 @@ mathri_f32x8_in mathri_impl_atan2f_in_x8(mathri_f32x8 x, mathri_f32x8 y);
 #endif
 #ifdef MATHRI_VEC512
 mathri_f32x16_in mathri_impl_atan2f_in_x16(mathri_f32x16 x, mathri_f32x16 y);
+#endif
+mathri_f32_in mathri_impl_atan2pif_in(float x, float y);
+#ifdef MATHRI_VEC128
+mathri_f32x4_in mathri_impl_atan2pif_in_x4(mathri_f32x4 x, mathri_f32x4 y);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f32x8_in mathri_impl_atan2pif_in_x8(mathri_f32x8 x, mathri_f32x8 y);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16_in mathri_impl_atan2pif_in_x16(mathri_f32x16 x, mathri_f32x16 y);
 #endif
 mathri_f32_in mathri_impl_powf_in(float x, float y);
 #ifdef MATHRI_VEC128

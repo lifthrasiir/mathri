@@ -548,6 +548,13 @@ public import Mathri.Atan2.F64.Spec
 public import Mathri.Atan2.F64.Word
 public import Mathri.Atan2.Promise
 public import Mathri.Atan2.Spec
+public import Mathri.Atanpi.Atan2Spec
+public import Mathri.Atanpi.F32.Atan2Body
+public import Mathri.Atanpi.F32.Atan2Cell
+public import Mathri.Atanpi.F32.Atan2Ends
+public import Mathri.Atanpi.F32.Atan2Fast
+public import Mathri.Atanpi.F32.Atan2Shell
+public import Mathri.Atanpi.F32.Atan2ShellSpec
 public import Mathri.Atanpi.F32.CR.AcosData
 public import Mathri.Atanpi.F32.CR.AcosFn
 public import Mathri.Atanpi.F32.CR.AcosGen
@@ -573,6 +580,14 @@ public import Mathri.Atanpi.F32.CR.AsinRun.Up
 public import Mathri.Atanpi.F32.CR.AsinSpec
 public import Mathri.Atanpi.F32.CR.AsinTiny
 public import Mathri.Atanpi.F32.CR.AsinTMD
+public import Mathri.Atanpi.F32.CR.Atan2Acc
+public import Mathri.Atanpi.F32.CR.Atan2Fb
+public import Mathri.Atanpi.F32.CR.Atan2FbCase
+public import Mathri.Atanpi.F32.CR.Atan2FbSpec
+public import Mathri.Atanpi.F32.CR.Atan2Fn
+public import Mathri.Atanpi.F32.CR.Atan2Gen
+public import Mathri.Atanpi.F32.CR.Atan2Rep
+public import Mathri.Atanpi.F32.CR.Atan2Spec
 public import Mathri.Atanpi.F32.CR.Atan2TMD
 public import Mathri.Atanpi.F32.CR.Data
 public import Mathri.Atanpi.F32.CR.Fn
@@ -588,6 +603,8 @@ public import Mathri.Atanpi.F32.CR.Run.TowardZero
 public import Mathri.Atanpi.F32.CR.Run.Up
 public import Mathri.Atanpi.F32.CR.Spec
 public import Mathri.Atanpi.F32.CR.TMD
+public import Mathri.Atanpi.F32.IN.Atan2Gen
+public import Mathri.Atanpi.F32.P0.Atan2Gen
 public import Mathri.Atanpi.F64.Fn
 public import Mathri.Atanpi.F64.Ker
 public import Mathri.Atanpi.F64.Mul

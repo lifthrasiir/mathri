@@ -1,9 +1,10 @@
 /-
-The `atanpif`, `asinpif` and `acospif` families (`Mathri.Promise`).
+The `atanpif`, `asinpif`, `acospif`, `atan2pif` and `atanpi` families (`Mathri.Promise`).
 -/
 module
 
 public import Mathri.Atanpi.Spec
+public import Mathri.Atanpi.Atan2Spec
 public import Mathri.Promise
 
 @[expose] public section
@@ -87,6 +88,50 @@ def ofAcospif (c : CertifiedAcospif) : Impl acospif := ⟨c.fn, .p c.p, c.theore
 
 def ofAcospifCR (c : CertifiedAcospifCR) : Impl acospif :=
   ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.acospif_cell", c.sound, none⟩
+
+/-- The promise of `mathri_atan2pif_<acc>`. -/
+def atan2pifPromise (f : IR.Fn2) : Acc → Prop
+  | .cr => Atan2piSpec32CR f.run
+  | .p n => Atan2piSpec32 f.run n
+
+theorem atan2pifPromise_weaken {f : IR.Fn2} :
+    ∀ {a b : Acc}, atan2pifPromise f a → a.le b → atan2pifPromise f b
+  | .cr, .cr, h, _ => h
+  | .cr, .p _, h, hn =>
+      ⟨fun y x hy hx hy0 hx0 => F32.close_of_rn (h.1 y x hy hx hy0 hx0) hn, h.2⟩
+  | .p _, .p _, h, hmn =>
+      ⟨fun y x hy hx hy0 hx0 => F32.close_mono (h.1 y x hy hx hy0 hx0) hmn, h.2⟩
+  | .p _, .cr, _, h => h.elim
+
+def atan2pif : Family IR.Fn2 where
+  name := "atan2pif"
+  progs := .f32x2
+  promise := atan2pifPromise
+  weaken := atan2pifPromise_weaken
+  doc := "for every pair of finite nonzero binary32 y, x, mathri_atan2pif_pN(y, x) is finite and
+   within 2^N ulp of atan2(y, x)/pi, the argument of x + iy over pi, in (-1, 1], and
+   mathri_atan2pif_cr(y, x) is atan2(y, x)/pi correctly rounded to nearest-even; zeros, infinities
+   and NaN follow ISO C 23 (atan2pi(+-0, x) is +-0 for x with a clear sign bit, +-1 otherwise;
+   +-1/2, +-1/4, +-3/4 for the infinities)."
+
+def ofAtan2pif (c : CertifiedAtan2pif) : Impl atan2pif :=
+  ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
+
+def ofAtan2pifCR (c : CertifiedAtan2pifCR) : Impl atan2pif :=
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.atan2pif_tmd", c.sound, none⟩
+
+/-- The interval version of `atan2pif`. -/
+def atan2pifIn : InFamily IR.Fn2I where
+  name := "atan2pif"
+  progs := .f32x2
+  promise f := Atan2piSpec32In f.run
+  doc := "for every pair of finite nonzero binary32 y, x, mathri_atan2pif_in(y, x) is [lo, hi] with
+   lo < atan2(y, x)/pi < hi and no finite binary32 between them, or [v, v] when the value v is a
+   binary32 (+-1/4, +-3/4 at |y| = |x|); a NaN gives [NaN, NaN]; the other zeros and infinities
+   give [c, c] for the exact value c of ISO C 23 (+-0, +-1, +-1/2, +-1/4, +-3/4)."
+
+def ofAtan2pifIn (c : CertifiedAtan2pifIn) : InImpl atan2pifIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.atan2pif_tmd", c.sound, none⟩
 
 /-- The promise of `mathri_atanpi_<acc>`. -/
 def atanpiPromise (f : IR.Fn1D) : Acc → Prop

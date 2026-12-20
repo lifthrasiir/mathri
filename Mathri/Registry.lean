@@ -180,6 +180,9 @@ public import Mathri.Atanpi.Promise
 public import Mathri.Atanpi.F32.CR.Gen
 public import Mathri.Atanpi.F32.CR.AsinGen
 public import Mathri.Atanpi.F32.CR.AcosGen
+public import Mathri.Atanpi.F32.CR.Atan2Gen
+public import Mathri.Atanpi.F32.IN.Atan2Gen
+public import Mathri.Atanpi.F32.P0.Atan2Gen
 public import Mathri.Atanpi.F64.P0.Gen
 public import Mathri.Asinh.F32.Inst
 public import Mathri.Asinh.F32.CR.CellPoly.Inst
@@ -785,6 +788,15 @@ def acospif : Fam where
   ladder := [prog Atanpi.ofAcospifCR Atanpi.F32.CR.AcosGen.cr]
   ladderNoFma := [prog Atanpi.ofAcospifCR Atanpi.F32.CR.AcosGen.cr]
 
+/-- `p0` and `cr` have no FMA: both ladders run them. `cr` takes the directed modes from
+`mathri_atan2pif_in` (`dirs32Of2`). -/
+def atan2pif : Fam where
+  F := Atanpi.atan2pif
+  ladder := [prog Atanpi.ofAtan2pif Atanpi.F32.P0.Atan2Gen.p0,
+    prog Atanpi.ofAtan2pifCR Atanpi.F32.CR.Atan2Gen.cr]
+  ladderNoFma := [prog Atanpi.ofAtan2pif Atanpi.F32.P0.Atan2Gen.p0,
+    prog Atanpi.ofAtan2pifCR Atanpi.F32.CR.Atan2Gen.cr]
+
 /-- No `cr` yet (`Atanpi.atanpi.noCR`). -/
 def atanpi : Fam where
   F := Atanpi.atanpi
@@ -1377,7 +1389,7 @@ def fams : List Fam :=
    log1pf, log1p,
    log2p1f, log2p1,
    log10p1f, log10p1,
-   atanpif, asinpif, acospif, atanpi,
+   atanpif, asinpif, acospif, atan2pif, atanpi,
    rootnf, rootn, compoundnf, compoundn,
    cbrtf, cbrt, rsqrtf, rsqrt,
    erff, erf, erfcf]
@@ -1410,6 +1422,7 @@ def inFams : List InFam :=
    ⟨Pi.pi32In .tan, Pi.ofPi32In Pi.F32.IN.AnyInst.tanpif_in⟩,
    ⟨Hypot.hypotfIn, Hypot.ofHypotfIn Hypot.F32.IN.AnyGen.certified⟩,
    ⟨Atan2.atan2fIn, Atan2.ofAtan2fIn Atan2.F32.IN.Gen.certified⟩,
+   ⟨Atanpi.atan2pifIn, Atanpi.ofAtan2pifIn Atanpi.F32.IN.Atan2Gen.certified⟩,
    ⟨Pow.powfIn, Pow.ofPowfIn Pow.F32.IN.Inst.powf_in⟩,
    ⟨Pow.pownfIn, Pow.ofPownfIn Pow.F32.IN.Inst.pownf_in⟩,
    ⟨Rootn.rootnfIn, Rootn.ofRootnfIn Rootn.F32.IN.Gen.rootnf_in⟩,
@@ -1470,6 +1483,9 @@ def dirs32Of2 : List Dir32Of2 :=
      fun _ h x y hx hy _ => by rw [Erased.out_mk]; exact h.1 x y hx hy⟩,
    ⟨"atan2f", .mk Real.atan2R, fun vy vx => vy ≠ 0 ∧ vx ≠ 0, Atan2.atan2fIn,
      Atan2.ofAtan2fIn Atan2.F32.IN.Gen.certified,
+     fun _ h y x hy hx hd => by rw [Erased.out_mk]; exact h.1 y x hy hx hd.1 hd.2⟩,
+   ⟨"atan2pif", .mk Atanpi.atan2piR, fun vy vx => vy ≠ 0 ∧ vx ≠ 0, Atanpi.atan2pifIn,
+     Atanpi.ofAtan2pifIn Atanpi.F32.IN.Atan2Gen.certified,
      fun _ h y x hy hx hd => by rw [Erased.out_mk]; exact h.1 y x hy hx hd.1 hd.2⟩,
    ⟨"powf", .mk Pow.powR, fun vx vy => vx ≠ 0 ∧ (0 < vx ∨ Pow.IsInt vy), Pow.powfIn,
      Pow.ofPowfIn Pow.F32.IN.Inst.powf_in,
