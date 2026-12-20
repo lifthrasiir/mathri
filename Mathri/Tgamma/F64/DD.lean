@@ -161,7 +161,7 @@ and `|l| ≤ c·|h|` with `c ≤ 2^-45`: `p + q` within `2^-95·|h·f|` of `(h +
 `|q| ≤ (c + 2^-51)·|p|`. -/
 theorem tg_step (nf : Bool) {h l f : Binary64} {c : ℝ} (fh : Fin64 h) (fl : Fin64 l) (ff : Fin64 f)
     (hh0 : 1 / 2 ^ 400 ≤ |val h|) (hh : |val h| ≤ 2 ^ 60) (hf0 : 1 / 2 ^ 400 ≤ |val f|)
-    (hf : |val f| ≤ 2 ^ 4) (hhf0 : 1 / 2 ^ 100 ≤ |val h * val f|) (hhf : |val h * val f| ≤ 2 ^ 60)
+    (hf : |val f| ≤ 2 ^ 5) (hhf0 : 1 / 2 ^ 100 ≤ |val h * val f|) (hhf : |val h * val f| ≤ 2 ^ 60)
     (hc0 : 0 ≤ c) (hc : c ≤ 1 / 2 ^ 45) (hl : |val l| ≤ c * |val h|) :
     Fin64 (ddMD nf h l f).1 ∧ Fin64 (ddMD nf h l f).2 ∧
       val (ddMD nf h l f).1 = Model.roundAt fmt (val h * val f) ∧
