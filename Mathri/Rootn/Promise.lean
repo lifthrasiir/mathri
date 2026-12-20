@@ -1,0 +1,106 @@
+/-
+The `rootnf` and `rootn` families (`Mathri.Promise`). The binary64 `rootn` has no correctly rounded
+program (`Family.noCR`): no search of its hardest cases exists.
+-/
+module
+
+public import Mathri.Rootn.Spec
+public import Mathri.Promise
+
+@[expose] public section
+
+namespace Mathri.Rootn
+
+open FloatLib.Floats
+open Mathri.Pow (Close32 RN32 ovf32 max32 ovf32_def max32_def Close64 ovf64 max64)
+
+/-- Within `2^m` ulp is within `2^n` ulp for `m ≤ n`, `±∞` included. -/
+private theorem close32_mono {z : Binary32} {r : ℝ} {m n : ℤ} (h : Close32 z r m) (hmn : m ≤ n) :
+    Close32 z r n := by
+  have hu : 0 ≤ F32.ulp r := by
+    obtain ⟨c, -, hc, -⟩ := F32.ulp_spec r
+    exact hc ▸ (zpow_pos (by norm_num) c).le
+  have hp : (2 : ℝ) ^ m * F32.ulp r ≤ 2 ^ n * F32.ulp r :=
+    mul_le_mul_of_nonneg_right (zpow_le_zpow_right₀ (by norm_num) hmn) hu
+  rcases h with h | ⟨hz, hb⟩
+  · exact Or.inl (F32.close_mono h hmn)
+  · exact Or.inr ⟨hz, by linarith only [hb, hp]⟩
+
+/-- Correct rounding is within `2^n` ulp for `n ≥ 0`, `±∞` included. -/
+private theorem rn32_close {z : Binary32} {r : ℝ} (h : RN32 z r) {n : ℤ} (hn : 0 ≤ n) : Close32 z r n := by
+  by_cases hr : |r| < ovf32
+  · exact Or.inl (F32.close_of_rn (h.1 hr) hn)
+  · refine Or.inr ⟨h.2 (not_lt.1 hr), ?_⟩
+    have hu : 0 ≤ 2 ^ n * F32.ulp r := by
+      obtain ⟨c, -, hc, -⟩ := F32.ulp_spec r
+      exact mul_nonneg (by positivity) (hc ▸ (zpow_pos (by norm_num) c).le)
+    have : max32 < ovf32 := by rw [max32_def, ovf32_def]; norm_num
+    linarith [not_lt.1 hr]
+
+/-- The promise of `mathri_rootnf_<acc>`. -/
+def rootnfPromise (f : IR.Fn2N) : Acc → Prop
+  | .cr => RootnSpec32CR f.run
+  | .p n => RootnSpec32 f.run n
+
+theorem rootnfPromise_weaken {f : IR.Fn2N} :
+    ∀ {a b : Acc}, rootnfPromise f a → a.le b → rootnfPromise f b
+  | .cr, .cr, h, _ => h
+  | .cr, .p _, h, hn => ⟨fun x n hd => rn32_close (h.1 x n hd) hn, h.2⟩
+  | .p _, .p _, h, hmn => ⟨fun x n hd => close32_mono (h.1 x n hd) hmn, h.2⟩
+  | .p _, .cr, _, h => h.elim
+
+def rootnf : Family IR.Fn2N where
+  name := "rootnf"
+  progs := .f32n
+  promise := rootnfPromise
+  weaken := rootnfPromise_weaken
+  doc := "for finite binary32 x != 0 and any int64_t n != 0 with x > 0 or n odd,
+   mathri_rootnf_pN(x, n) is within 2^N ulp of x^(1/n) (the real root, negative for x < 0), or
+   +-inf where a value within 2^N ulp of it is beyond the largest finite binary32, and
+   mathri_rootnf_cr(x, n) is x^(1/n) correctly rounded to nearest-even; n = 0, zeros, infinities,
+   NaN and x < 0 with n even follow ISO C Annex F (F.10.4.8)."
+  noCR := some "TEMPORARY (g3-rootn: rootnf_cr not yet written)"
+
+def ofRootnf (c : CertifiedRootnf) : Impl rootnf := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
+
+def ofRootnfCR (c : CertifiedRootnfCR) : Impl rootnf :=
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.rootnf_tmd", c.sound, none⟩
+
+/-- The promise of `mathri_rootn_pN`; the family has no `_cr` (`False`). -/
+def rootnPromise (f : IR.Fn2ND) : Acc → Prop
+  | .cr => False
+  | .p n => RootnSpec64 f.run n
+
+/-- Within `2^m` ulp is within `2^n` ulp for `m ≤ n`, `±∞` included. -/
+private theorem close64_mono {z : Binary64} {r : ℝ} {m n : ℤ} (h : Close64 z r m) (hmn : m ≤ n) :
+    Close64 z r n := by
+  have hu : 0 ≤ F64.ulp r := by
+    obtain ⟨c, -, hc, -⟩ := F64.ulp_spec r
+    exact hc ▸ (zpow_pos (by norm_num) c).le
+  have hp : (2 : ℝ) ^ m * F64.ulp r ≤ 2 ^ n * F64.ulp r :=
+    mul_le_mul_of_nonneg_right (zpow_le_zpow_right₀ (by norm_num) hmn) hu
+  rcases h with h | ⟨hz, hb⟩
+  · exact Or.inl (F64.close_mono h hmn)
+  · exact Or.inr ⟨hz, by linarith only [hb, hp]⟩
+
+theorem rootnPromise_weaken {f : IR.Fn2ND} :
+    ∀ {a b : Acc}, rootnPromise f a → a.le b → rootnPromise f b
+  | .cr, _, h, _ => h.elim
+  | .p _, .p _, h, hmn => ⟨fun x n hd => close64_mono (h.1 x n hd) hmn, h.2⟩
+  | .p _, .cr, _, h => h.elim
+
+def rootn : Family IR.Fn2ND where
+  name := "rootn"
+  progs := .f64n
+  promise := rootnPromise
+  weaken := rootnPromise_weaken
+  doc := "for finite binary64 x != 0 and any int64_t n != 0 with x > 0 or n odd,
+   mathri_rootn_pN(x, n) is within 2^N ulp of x^(1/n) (the real root, negative for x < 0), or
+   +-inf where a value within 2^N ulp of it is beyond the largest finite binary64; n = 0, zeros,
+   infinities, NaN and x < 0 with n even follow ISO C Annex F (F.10.4.8)."
+  noCR := some "no search of the hardest cases of the binary64 x^(1/n) exists"
+
+def ofRootn (c : CertifiedRootn) : Impl rootn :=
+  ⟨c.fn, .p c.p, c.theorem_, none, c.sound, some ⟨fun x n => c.noFail x n⟩⟩
+
+end Mathri.Rootn

@@ -1,4 +1,4 @@
-/* rootn (FN(x, n), n a long long), binary32 or binary64 (-DF64), against MPFR's mpfr_rootn_si on
+/* rootn (FN(x, n), n an int64_t), binary32 or binary64 (-DF64), against MPFR's mpfr_rootn_si on
    random and aimed pairs.
 
    P < 0 (cr): bit for bit against RN(x^(1/n)).

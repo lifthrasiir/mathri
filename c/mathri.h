@@ -58,6 +58,9 @@ extern "C" {
 #define MATHRI_GRID32(D, f) \
   D(f, cr) D(f, p0) D(f, p1) D(f, p2) D(f, p3) D(f, p4) D(f, p5) D(f, p6) D(f, p7) D(f, p8) D(f, p9) D(f, p10) \
   D(f, p11) D(f, p12) D(f, p13) D(f, p14) D(f, p15) D(f, p16) D(f, p17) D(f, p18) D(f, p19) D(f, p20) D(f, p21) D(f, p22)
+#define MATHRI_GRID32P(D, f) \
+  D(f, p0) D(f, p1) D(f, p2) D(f, p3) D(f, p4) D(f, p5) D(f, p6) D(f, p7) D(f, p8) D(f, p9) D(f, p10) D(f, p11) \
+  D(f, p12) D(f, p13) D(f, p14) D(f, p15) D(f, p16) D(f, p17) D(f, p18) D(f, p19) D(f, p20) D(f, p21) D(f, p22)
 #ifdef MATHRI_VEC128
 #define MATHRI_DECL32_x4(f, a) mathri_f32x4 mathri_##f##_##a##_x4(mathri_f32x4 x);
 #else
@@ -121,6 +124,12 @@ extern "C" {
   D(f, p23) D(f, p24) D(f, p25) D(f, p26) D(f, p27) D(f, p28) D(f, p29) D(f, p30) D(f, p31) D(f, p32) D(f, p33) D(f, p34) \
   D(f, p35) D(f, p36) D(f, p37) D(f, p38) D(f, p39) D(f, p40) D(f, p41) D(f, p42) D(f, p43) D(f, p44) D(f, p45) D(f, p46) \
   D(f, p47) D(f, p48) D(f, p49) D(f, p50) D(f, p51)
+#define MATHRI_GRID64P(D, f) \
+  D(f, p0) D(f, p1) D(f, p2) D(f, p3) D(f, p4) D(f, p5) D(f, p6) D(f, p7) D(f, p8) D(f, p9) D(f, p10) D(f, p11) \
+  D(f, p12) D(f, p13) D(f, p14) D(f, p15) D(f, p16) D(f, p17) D(f, p18) D(f, p19) D(f, p20) D(f, p21) D(f, p22) D(f, p23) \
+  D(f, p24) D(f, p25) D(f, p26) D(f, p27) D(f, p28) D(f, p29) D(f, p30) D(f, p31) D(f, p32) D(f, p33) D(f, p34) D(f, p35) \
+  D(f, p36) D(f, p37) D(f, p38) D(f, p39) D(f, p40) D(f, p41) D(f, p42) D(f, p43) D(f, p44) D(f, p45) D(f, p46) D(f, p47) \
+  D(f, p48) D(f, p49) D(f, p50) D(f, p51)
 #ifdef MATHRI_VEC128
 #define MATHRI_DECL64_x2(f, a) mathri_f64x2 mathri_##f##_##a##_x2(mathri_f64x2 x);
 #else
@@ -1097,6 +1106,27 @@ MATHRI_GRID32(MATHRI_DECL32, log10p1f)
    mathri_log10p1_p28..p51 run mathri_log10p1_p28 (Lean: Mathri.Log10p1.F64.P28.Gen.p28NoFma).
    The versions _x2/_x4/_x8 run the same programs lane by lane. */
 MATHRI_GRID64(MATHRI_DECL64, log10p1)
+
+/* rootnf: for finite binary32 x != 0 and any int64_t n != 0 with x > 0 or n odd,
+   mathri_rootnf_pN(x, n) is within 2^N ulp of x^(1/n) (the real root, negative for x < 0), or
+   +-inf where a value within 2^N ulp of it is beyond the largest finite binary32, and
+   mathri_rootnf_cr(x, n) is x^(1/n) correctly rounded to nearest-even; n = 0, zeros, infinities,
+   NaN and x < 0 with n even follow ISO C Annex F (F.10.4.8).
+   mathri_rootnf_p0..p22 run mathri_rootnf_p0 (Lean: Mathri.Rootn.F32.P0.Inst.rootnf_p0).
+   Without hardware FMA: mathri_rootnf_p0..p22 run mathri_rootnf_p0 (Lean: Mathri.Rootn.F32.P0.NoFma.rootnf_p0).
+   No mathri_rootnf_cr: TEMPORARY (g3-rootn: rootnf_cr not yet written)
+   The versions _x4/_x8/_x16 run the same programs lane by lane. */
+MATHRI_GRID32P(MATHRI_DECL32_n, rootnf)
+
+/* rootn: for finite binary64 x != 0 and any int64_t n != 0 with x > 0 or n odd,
+   mathri_rootn_pN(x, n) is within 2^N ulp of x^(1/n) (the real root, negative for x < 0), or
+   +-inf where a value within 2^N ulp of it is beyond the largest finite binary64; n = 0, zeros,
+   infinities, NaN and x < 0 with n even follow ISO C Annex F (F.10.4.8).
+   mathri_rootn_p0..p51 run mathri_rootn_p0 (Lean: Mathri.Rootn.F64.P0.Inst.rootn_p0).
+   Without hardware FMA: mathri_rootn_p0..p51 run mathri_rootn_p0 (Lean: Mathri.Rootn.F64.P0.Inst.rootn_p0NoFma).
+   No mathri_rootn_cr: no search of the hardest cases of the binary64 x^(1/n) exists
+   The versions _x2/_x4/_x8 run the same programs lane by lane. */
+MATHRI_GRID64P(MATHRI_DECL64_n, rootn)
 
 /* exp2f_in: for every finite binary32 x, mathri_exp2f_in(x) is [lo, hi] with lo <= 2^x <= hi and no
    finite binary32 strictly between lo and hi (lo == hi when 2^x is a binary32; hi = +inf above the
@@ -5264,6 +5294,26 @@ mathri_f64x4 mathri_impl_log10p1_cr_x4(mathri_f64x4 x);
 #ifdef MATHRI_VEC512
 mathri_f64x8 mathri_impl_log10p1_cr_x8(mathri_f64x8 x);
 #endif
+float mathri_impl_rootnf_p0(float x, int64_t n);
+#ifdef MATHRI_VEC128
+mathri_f32x4 mathri_impl_rootnf_p0_x4(mathri_f32x4 x, mathri_i64x4 n);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f32x8 mathri_impl_rootnf_p0_x8(mathri_f32x8 x, mathri_i64x8 n);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16 mathri_impl_rootnf_p0_x16(mathri_f32x16 x, mathri_i64x16 n);
+#endif
+double mathri_impl_rootn_p0(double x, int64_t n);
+#ifdef MATHRI_VEC128
+mathri_f64x2 mathri_impl_rootn_p0_x2(mathri_f64x2 x, mathri_i64x2 n);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f64x4 mathri_impl_rootn_p0_x4(mathri_f64x4 x, mathri_i64x4 n);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f64x8 mathri_impl_rootn_p0_x8(mathri_f64x8 x, mathri_i64x8 n);
+#endif
 float mathri_impl_sinf_p3_m256(float x);
 #ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_sinf_p3_m256_x4(mathri_f32x4 x);
@@ -6019,6 +6069,7 @@ extern const unsigned mathri_nexports;
 #endif
 
 #undef MATHRI_GRID32
+#undef MATHRI_GRID32P
 #undef MATHRI_DECL32_x4
 #undef MATHRI_DECL32_x8
 #undef MATHRI_DECL32_x16
@@ -6032,6 +6083,7 @@ extern const unsigned mathri_nexports;
 #undef MATHRI_DECL32_n_x16
 #undef MATHRI_DECL32_n
 #undef MATHRI_GRID64
+#undef MATHRI_GRID64P
 #undef MATHRI_DECL64_x2
 #undef MATHRI_DECL64_x4
 #undef MATHRI_DECL64_x8

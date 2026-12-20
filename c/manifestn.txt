@@ -5,5 +5,7 @@ mathri_pownf_cr 32 cr any
 mathri_pown_p12 64 12 any
 mathri_pown_p0 64 0 any
 mathri_pown_cr 64 cr any
+mathri_rootnf_p0 32 0 any
+mathri_rootn_p0 64 0 any
 mathri_pownf_in 32 in any
 mathri_pown_in 64 in any
