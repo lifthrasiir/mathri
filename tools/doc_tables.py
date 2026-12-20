@@ -35,6 +35,14 @@ ALIASES = {
     'mathri_exp10m1f_p0': 'mathri_exp10m1f_cr',
     'mathri_exp2m1f_p0': 'mathri_exp2m1f_cr',
     'mathri_hypotf_p0': 'mathri_hypotf_cr',
+    'mathri_cbrt_p0': 'mathri_cbrt_cr',
+    'mathri_cbrtf_p0': 'mathri_cbrtf_cr',
+    'mathri_rsqrt_p0': 'mathri_rsqrt_cr',
+    'mathri_rsqrtf_p0': 'mathri_rsqrtf_cr',
+    'mathri_erfcf_p0': 'mathri_erfcf_cr',
+    'mathri_atanpif_p0': 'mathri_atanpif_cr',
+    'mathri_asinpif_p0': 'mathri_asinpif_cr',
+    'mathri_acospif_p0': 'mathri_acospif_cr',
 }
 DOC_HEADER = re.compile(r'^\| *(Function|Program) *\| *RN *\| *RD *\| *RU *\| *RZ *\|\s*$')
 M4_PARA = re.compile(r'Apple M4.*core cycles')
