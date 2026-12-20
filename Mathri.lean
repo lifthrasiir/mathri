@@ -573,6 +573,7 @@ public import Mathri.Atanpi.F32.CR.AsinRun.Up
 public import Mathri.Atanpi.F32.CR.AsinSpec
 public import Mathri.Atanpi.F32.CR.AsinTiny
 public import Mathri.Atanpi.F32.CR.AsinTMD
+public import Mathri.Atanpi.F32.CR.Atan2TMD
 public import Mathri.Atanpi.F32.CR.Data
 public import Mathri.Atanpi.F32.CR.Fn
 public import Mathri.Atanpi.F32.CR.Gen
