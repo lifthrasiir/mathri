@@ -858,6 +858,7 @@ public import Mathri.Real.GammaBounds
 public import Mathri.Real.GammaShift
 public import Mathri.Real.LogGamma
 public import Mathri.Real.LogGammaTM
+public import Mathri.Real.LogGammaTM1
 public import Mathri.Real.TaylorModel
 public import Mathri.Lgamma.F32.CR.Exc
 public import Mathri.Lgamma.F32.CR.ExcCert.Slots
