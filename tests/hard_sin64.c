@@ -8,8 +8,9 @@
  * and e^x; with -DMATHRI_TEST_LOG2 (-DMATHRI_TEST_LOG), those of log2 (src/binary64/log2/log2.wc;
  * log/log.wc) and log2(x) (log x), positive inputs only; with -DMATHRI_TEST_SINH (COSH, TANH, ASINH,
  * ACOSH, ATANH), those of sinh (src/binary64/sinh/sinh.wc, and so on) and sinh(x), acosh on positive
- * inputs only; with -DMATHRI_TEST_EXP10 (EXPM1, EXP2M1, EXP10M1, LOG10, LOG1P, LOG2P1, LOG10P1, RSQRT),
- * those of exp10 (src/binary64/exp10/exp10.wc, and so on) and 10^x, log10 and rsqrt on positive inputs only.
+ * inputs only; with -DMATHRI_TEST_EXP10 (EXPM1, EXP2M1, EXP10M1, LOG10, LOG1P, LOG2P1, LOG10P1, RSQRT,
+ * ERF), those of exp10 (src/binary64/exp10/exp10.wc, and so on) and 10^x, log10 and rsqrt on positive
+ * inputs only.
  * With -DMATHRI_TEST_IN, FN is an interval version (mathri_f64_in): on each input and its two
  * neighbours, lo must be f(x) rounded down and hi f(x) rounded up (hi the next binary64 above lo
  * when f(x) is no binary64 but within 2^-256 of one).
@@ -62,6 +63,8 @@ static int rsqrt_mpfr(mpfr_ptr y, mpfr_srcptr x, mpfr_rnd_t r) {
 }
 #define MPFR_F rsqrt_mpfr
 #define SIGNS 1
+#elif defined MATHRI_TEST_ERF
+#define MPFR_F mpfr_erf
 #elif defined MATHRI_TEST_EXP
 #define MPFR_F mpfr_exp
 #elif defined MATHRI_TEST_EXP2
