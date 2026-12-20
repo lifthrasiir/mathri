@@ -1,5 +1,5 @@
 /-
-The `erff` family (`Mathri.Promise`).
+The `erff` and `erf` families (`Mathri.Promise`).
 -/
 module
 
@@ -46,5 +46,37 @@ def erffOn (g : FloatLib.Floats.Binary32 → FloatLib.Floats.Binary32) : Acc →
 def anyErff (c : CertifiedErff) (h : ∀ m : IR.Mode, ErfSpec32 (c.fn.runM m) c.p)
     (thm : String) (ax : Option String := none) : AnyMode32 :=
   ⟨erff, erffOn, fun _ a => by cases a <;> exact Iff.rfl, { ofErff c with axiom_ := ax }, h, thm⟩
+
+/-! ## binary64 -/
+
+/-- The promise of `mathri_erf_<acc>`. -/
+def erfPromise (f : IR.Fn1D) : Acc → Prop
+  | .cr => ErfSpec64CR f.run
+  | .p n => ErfSpec64 f.run n
+
+theorem erfPromise_weaken {f : IR.Fn1D} :
+    ∀ {a b : Acc}, erfPromise f a → a.le b → erfPromise f b
+  | .cr, .cr, h, _ => h
+  | .cr, .p _, h, hn => ⟨fun x hx => F64.close_of_rn (h.1 x hx) hn, h.2⟩
+  | .p _, .p _, h, hmn => ⟨fun x hx => F64.close_mono (h.1 x hx) hmn, h.2⟩
+  | .p _, .cr, _, h => h.elim
+
+/-- The `erf` family (`erf64`: `erf` names the function). -/
+def erf64 : Family IR.Fn1D where
+  name := "erf"
+  progs := .f64
+  promise := erfPromise
+  weaken := erfPromise_weaken
+  doc := "for every finite binary64 x, mathri_erf_pN(x) is finite and within 2^N ulp of erf(x),
+   and mathri_erf_cr(x) is erf(x) correctly rounded to nearest-even; +-inf give +-1, +-0 give +-0,
+   NaN gives NaN."
+  noCR := some "TEMPORARY (g3-erf64: erf_cr not yet written)"
+
+def ofErf (c : CertifiedErf) : Impl erf64 := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
+
+/-- The promise of `mathri_erf_<acc>`, of the function a program computes. -/
+def erfOn64 (g : FloatLib.Floats.Binary64 → FloatLib.Floats.Binary64) : Acc → Prop
+  | .cr => ErfSpec64CR g
+  | .p n => ErfSpec64 g n
 
 end Mathri.Erf

@@ -287,6 +287,7 @@ public import Mathri.Rsqrt.F64.CR.Gen
 public import Mathri.Erf.Promise
 public import Mathri.Erf.F32.CR.Gen
 public import Mathri.Erf.F32.P0.Gen
+public import Mathri.Erf.F64.P0.Gen
 public import Mathri.Erfc.Promise
 public import Mathri.Erfc.F32.CR.Gen
 public import Mathri.Pow.F64.CR.Inst
@@ -893,6 +894,13 @@ def erff : Fam where
   work := [prog Erf.ofErff Erf.F32.P0.Gen.certified]
   workNoFma := [prog Erf.ofErff Erf.F32.P0.Gen.certified]
 
+/-- No `cr` yet (`Erf.erf64.noCR`). The program has no FMA: it serves both kinds of target; outside
+round-to-nearest it runs `Erf.F64.P0.Gen.alt` (`altModes64`). -/
+def erf : Fam where
+  F := Erf.erf64
+  ladder := [prog Erf.ofErf Erf.F64.P0.Gen.p0]
+  ladderNoFma := [prog Erf.ofErf Erf.F64.P0.Gen.p0]
+
 /-- The program has no FMA: it serves both kinds of target. `cr` runs every name. -/
 def erfcf : Fam where
   F := Erfc.erfcf
@@ -1372,7 +1380,7 @@ def fams : List Fam :=
    atanpif, asinpif, acospif, atanpi,
    rootnf, rootn, compoundnf, compoundn,
    cbrtf, cbrt, rsqrtf, rsqrt,
-   erff, erfcf]
+   erff, erf, erfcf]
 
 /-- An interval version and its program (`mathri_<func>_in`). -/
 structure InFam where
@@ -2919,7 +2927,7 @@ def altModes64 : List AltMode64 :=
     Asinh.F64.AnyMode.AtanhInst.atanh_p26, Asinh.F64.AnyMode.AsinhInst.asinh_p0,
     Asinh.F64.AnyMode.AsinhInst.asinh_p1, Asinh.F64.AnyMode.AsinhInst.asinh_p26,
     Asinh.F64.AnyMode.AcoshInst.acosh_p0, Asinh.F64.AnyMode.AcoshInst.acosh_p1,
-    Asinh.F64.AnyMode.AcoshInst.acosh_p26]
+    Asinh.F64.AnyMode.AcoshInst.acosh_p26, Erf.F64.P0.Gen.alt]
 
 /-- The same for the programs of FMA-free ladders. -/
 def altModes64NoFma : List AltMode64 :=

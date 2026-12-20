@@ -10,6 +10,7 @@ module
 
 public import Mathri.F32.Special
 public import Mathri.F32.Directed
+public import Mathri.F64.EFT
 public import Mathri.IR
 public import FloatLib.Numerics.SpecialFunctions.Erf
 
@@ -63,5 +64,35 @@ structure CertifiedErffCR where
   fn : Mathri.IR.Fn1
   theorem_ : String
   sound : ErfSpec32CR fn.run
+
+/-! ## binary64 -/
+
+/-- `erf` on NaN, `±∞` and `±0`. -/
+def ErfEnds64 (f : Binary64 → Binary64) : Prop :=
+  (∀ x : Binary64, ExecFloat.Binary.isNaN x = true → ExecFloat.Binary.isNaN (f x) = true) ∧
+  f (ExecFloat.Binary.ofNatBits 0x7ff0000000000000) = ExecFloat.Binary.ofNatBits 0x3ff0000000000000 ∧
+  f (ExecFloat.Binary.ofNatBits 0xfff0000000000000) = ExecFloat.Binary.ofNatBits 0xbff0000000000000 ∧
+  (∀ x : Binary64, F64.Fin64 x → F64.val x = 0 → f x = x)
+
+/-- Within `2^p` binary64 ulp of `erf x` on every finite input. -/
+def ErfSpec64 (f : Binary64 → Binary64) (p : ℤ) : Prop :=
+  (∀ x : Binary64, F64.Fin64 x →
+    F64.Fin64 (f x) ∧ |F64.val (f x) - FloatLib.Numerics.erf (F64.val x)| ≤
+      2 ^ p * F64.ulp (FloatLib.Numerics.erf (F64.val x))) ∧
+  ErfEnds64 f
+
+/-- Correct rounding: `RN(erf x)` on every finite input. -/
+def ErfSpec64CR (f : Binary64 → Binary64) : Prop :=
+  (∀ x : Binary64, F64.Fin64 x →
+    F64.Fin64 (f x) ∧
+      F64.val (f x) = Formats.BinaryInterchange.Model.roundAt F64.fmt (FloatLib.Numerics.erf (F64.val x))) ∧
+  ErfEnds64 f
+
+/-- A binary64 MathriIR function together with its `ErfSpec64`. -/
+structure CertifiedErf where
+  fn : Mathri.IR.Fn1D
+  p : ℤ
+  theorem_ : String
+  sound : ErfSpec64 fn.run p
 
 end Mathri.Erf
