@@ -7,7 +7,7 @@ tests/random_exp2_64.c; its log2 and log for mathri_log2_* and mathri_log_*, by
 tests/random_log2_64.c; its atan, asin and acos for mathri_atan_*, mathri_asin_* and
 mathri_acos_*, by tests/random_atan64.c; sinh, cosh, tanh, asinh, acosh and atanh for
 mathri_sinh_* … mathri_atanh_*, by tests/random_hyp64.c; exp10, expm1, exp2m1, exp10m1, log10,
-log1p, log2p1 and log10p1 by tests/random_cm64.c, with CORE-MATH's correctly rounded function as the
+log1p, log2p1, log10p1 and rsqrt by tests/random_cm64.c, with CORE-MATH's correctly rounded function as the
 reference (CORE_MATH: a CORE-MATH checkout, default ../core-math) and MPFR deciding where the two
 differ), its SPMD versions
 against it, the rounding-mode guard, the exception flags against C's Annex F on sampled inputs
@@ -33,7 +33,8 @@ An interval version (p = in) gets -DMATHRI_TEST_IN in every test: both ends agai
 (the random test, and the file of hard cases with each input's neighbours), the SPMD versions, the
 rounding modes and the differential test, and no flag test (it is not a C function).
 A correctly rounded function that takes the directed modes from an interval version (its C has
-MATHRI_RM_DIR) gets -DMATHRI_TEST_DIR in the random test, the file of hard cases (with each
+MATHRI_RM_DIR), or whose program rounds in every mode itself (Mathri.Registry.crModes64), gets
+-DMATHRI_TEST_DIR in the random test, the file of hard cases (with each
 input's neighbours), the rounding-mode test and the flag test: called in RD, RU and RZ, it must give
 the value rounded in that mode, its SPMD versions the scalar function's bits, and its flags those
 of that mode.
@@ -63,7 +64,7 @@ HYP = ('sinh', 'cosh', 'tanh', 'asinh', 'acosh', 'atanh')
 POSIX = '-D_POSIX_C_SOURCE=200809L'
 # The families checked by tests/random_cm64.c against CORE-MATH's correctly rounded function
 # (cr_<f>, src/binary64/<f>/<f>.c of $CORE_MATH, default ../core-math), MPFR deciding where they differ.
-CM = ('exp10', 'expm1', 'exp2m1', 'exp10m1', 'log10', 'log1p', 'log2p1', 'log10p1')
+CM = ('exp10', 'expm1', 'exp2m1', 'exp10m1', 'log10', 'log1p', 'log2p1', 'log10p1', 'rsqrt')
 
 
 def cm_of(name):
@@ -192,9 +193,12 @@ def main():
             todo.append((name, p, req))
 
     def dirm(name, p):
-        """Whether a correctly rounded function takes the directed modes from an interval version."""
-        return p == 'cr' and 'MATHRI_RM_DIR(' in (Path(c.src) / 'impl' / f'{name[len("mathri_"):]}.c').read_text(
-            encoding='utf-8')
+        """Whether a correctly rounded function is correctly rounded in every mode: it takes the directed
+        modes from an interval version (MATHRI_RM_DIR), or its program rounds in every mode itself
+        (Mathri.Registry.crModes64, mathri-emit's comment)."""
+        ctext = (Path(c.src) / 'impl' / f'{name[len("mathri_"):]}.c').read_text(encoding='utf-8')
+        return p == 'cr' and ('MATHRI_RM_DIR(' in ctext or
+                              'by the same program without the rounding-mode guard' in ctext)
 
     def altm(name):
         """Whether a function runs, outside round-to-nearest, a program proved in the caller's mode

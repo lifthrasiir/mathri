@@ -11,7 +11,7 @@
  * differ: the largest error reported is that of those inputs, or "<= 0.5" when there are none.
  *
  * The function is chosen by -DMATHRI_TEST_<F>, F one of EXP10, EXPM1, EXP2M1, EXP10M1, LOG10,
- * LOG1P, LOG2P1, LOG10P1, which also sets the input classes (the range of the function, around the
+ * LOG1P, LOG2P1, LOG10P1, RSQRT, which also sets the input classes (the range of the function, around the
  * thresholds of its programs and their ends).
  * With -DMATHRI_TEST_IN (P = in), FN is an interval version (`Exp10Spec64In` and the like): on every
  * input lo must be F(x) rounded down and hi F(x) rounded up (hi the next binary64 above lo when F(x)
@@ -79,6 +79,19 @@ double CM_F(double);
 #define LOG 1
 #define AROUND 0x3ff0000000000000u, 0x4024000000000000u, 0x3fb999999999999au, 0x0010000000000000u, \
                0x7fefffffffffffffu, 0x3fe6a09e667f3bcdu, 0x3ff6a09e667f3bcdu
+#elif defined MATHRI_TEST_RSQRT
+/* mpfr_rec_sqrt gives +Inf at -0; C23 (F.10.4.9) gives -Inf */
+static int rsqrt_mpfr(mpfr_ptr y, mpfr_srcptr x, mpfr_rnd_t r) {
+  if (mpfr_zero_p(x) && mpfr_signbit(x)) {
+    mpfr_set_inf(y, -1);
+    return 0;
+  }
+  return mpfr_rec_sqrt(y, x, r);
+}
+#define MPFR_F rsqrt_mpfr
+#define LOG 1
+#define AROUND 0x3ff0000000000000u, 0x4000000000000000u, 0x0010000000000000u, 0x000fffffffffffffu, \
+               0x7fefffffffffffffu, 0x3fefffffffffffffu, 0x0000000000000001u
 #elif defined MATHRI_TEST_LOG1P
 #define MPFR_F mpfr_log1p
 #define LOGP 1
