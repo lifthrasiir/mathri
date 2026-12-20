@@ -11,8 +11,8 @@
  * differ: the largest error reported is that of those inputs, or "<= 0.5" when there are none.
  *
  * The function is chosen by -DMATHRI_TEST_<F>, F one of EXP10, EXPM1, EXP2M1, EXP10M1, LOG10,
- * LOG1P, LOG2P1, LOG10P1, ATANPI, ASINPI, ACOSPI, RSQRT, CBRT, ERF, ERFC, TGAMMA, which also sets the input classes (the range of the function, around the
- * thresholds of its programs and their ends).
+ * LOG1P, LOG2P1, LOG10P1, ATANPI, ASINPI, ACOSPI, RSQRT, CBRT, ERF, ERFC, TGAMMA, LGAMMA, which also sets the input classes (the range of the function, around the
+ * thresholds of its programs and their ends; for LGAMMA, half of them within 50 ulp of its zeros).
  * With -DMATHRI_TEST_IN (P = in), FN is an interval version (`Exp10Spec64In` and the like): on every
  * input lo must be F(x) rounded down and hi F(x) rounded up (hi the next binary64 above lo when F(x)
  * is no binary64), so lo == hi exactly on the exact results; where F(x) is NaN, [NaN, NaN].
@@ -109,6 +109,28 @@ double CM_F(double);
 #define MAIN_HI 30.0
 #define AROUND 0x3c70000000000000u, 0x0004000000000000u, 0x4021000000000000u, 0x4065800000000000u, \
                0x4067000000000000u, 0x406573fae561f647u, 0x3fe0000000000000u, 0x4330000000000000u
+#elif defined MATHRI_TEST_LGAMMA
+/* log|Gamma(x)|: mpfr_lgamma also gives the sign of Gamma(x), dropped */
+static int lgamma_mpfr(mpfr_ptr y, mpfr_srcptr x, mpfr_rnd_t r) {
+  int s;
+  return mpfr_lgamma(y, &s, x, r);
+}
+#define MPFR_F lgamma_mpfr
+#define MAIN_LO -30.0
+#define MAIN_HI 30.0
+/* 2^-56, 17.5, 8.5, 184, 2^1015 (the paths), 2.5, 2^51, 2^500 */
+#define AROUND 0x3c70000000000000u, 0xc031800000000000u, 0x4021000000000000u, 0x4067000000000000u, \
+               0xc067000000000000u, 0x7f60000000000000u, 0x4004000000000000u, 0x4320000000000000u, \
+               0x5f30000000000000u
+/* the zeros: 1, 2 and those of the zero cells (Mathri.Lgamma.F64.ZTab), -2.457 to -15.99999 */
+#define ZEROS 0x3ff0000000000000u, 0x4000000000000000u, 0xc003a7fc9600f86cu, 0xc005fb410a1bd901u, \
+              0xc009260dbc9e59afu, 0xc00fa471547c2fe5u, 0xc010284e78599581u, 0xc013f7577a6eeafdu, \
+              0xc014086a57f0b6d9u, 0xc017fe92f591f40du, 0xc018016b25897c8du, 0xc01bffcbf76b86f0u, \
+              0xc01c0033fdedfe1fu, 0xc01ffff97f8159cfu, 0xc02000034028b3f9u, 0xc021ffffa3884bd0u, \
+              0xc02200005c7768fbu, 0xc023fffff6c0d7c0u, 0xc0240000093f2777u, 0xc025ffffff28cdd4u, \
+              0xc026000000d7322au, 0xc027ffffffee1127u, 0xc02800000011eed9u, 0xc029fffffffe9edcu, \
+              0xc02a000000016124u, 0xc02bffffffffe6c7u, 0xc02c000000001939u, 0xc02dfffffffffe52u, \
+              0xc02e0000000001aeu, 0xc02fffffffffffe5u
 #elif defined MATHRI_TEST_LOG10
 #define MPFR_F mpfr_log10
 #define LOG 1
@@ -180,6 +202,10 @@ static const char *names[NCLASS] = {
 
 static const uint64_t around[] = {AROUND};
 #define NAROUND (sizeof around / sizeof around[0])
+#ifdef ZEROS
+static const uint64_t zeros[] = {ZEROS};
+#define NZEROS (sizeof zeros / sizeof zeros[0])
+#endif
 
 static const uint64_t fixed[] = {
     0x0000000000000000, 0x0000000000000001, 0x000fffffffffffff, 0x0010000000000000,
@@ -229,6 +255,12 @@ static double input(int cls, uint64_t *st, uint64_t it) {
   case C_TINY: return sign(st, ldexp(unif(st, 1, 2), -20 - (int)(next(st) % 1055)));
   case C_SUB: return sign(st, d_of(next(st) & 0x000fffffffffffffu));
   case C_AROUND: {
+#ifdef ZEROS
+    if (next(st) & 1) {
+      int64_t z = (int64_t)(next(st) % 101) - 50;
+      return d_of(zeros[next(st) % NZEROS] + (uint64_t)z);
+    }
+#endif
     int64_t d = (int64_t)(next(st) % 2001) - 1000;
     return sign(st, d_of(around[next(st) % NAROUND] + (uint64_t)d));
   }
