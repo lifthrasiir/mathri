@@ -21,8 +21,8 @@
  * below -1 (-inf included) gives NaN, -1 gives -inf, +inf gives +inf and ±0 come back; with
  * -DMATHRI_TEST_ATANPI, for atanpi, where ±inf give ±1/2; with -DMATHRI_TEST_ASINPI and
  * -DMATHRI_TEST_ACOSPI, as for asin and acos; with -DMATHRI_TEST_TGAMMA, for tgamma, where NaN and
- * the negative integers (-inf included) give NaN and ±0 give ±inf (overflow is checked like any
- * other finite word); with -DMATHRI_TEST_LGAMMA, for lgamma, where NaN gives NaN, and ±0, the
+ * the negative integers (-inf included) give NaN, ±0 give ±inf, +inf and every input from 36 on
+ * +inf, and every one to -48 the zero of the sign of Gamma(x) (the table stops there); with -DMATHRI_TEST_LGAMMA, for lgamma, where NaN gives NaN, and ±0, the
  * negative integers and ±inf give +inf; with -DMATHRI_TEST_RSQRT, for rsqrt, where NaN and every
  * input below -0 (-inf included) give NaN, ±0 give ±inf and +inf gives +0.  With
  * -DLANES=L, the same of the SPMD FN_xL (tests/lanes32.h).
@@ -201,6 +201,13 @@ static void *run(void *arg) {
     if (isnan(xf) || (xf < 0 && xf == floorf(xf))) { if (!isnan(yf)) j->special++; continue; }
     if (xf == 0 || isinf(xf)) {
       if (u_of(yf) != (signbit(xf) ? 0xff800000u : 0x7f800000u)) j->special++;
+      continue;
+    }
+    /* past the table: from 36 on, +inf; to -48, |Gamma(x)| < 2^-170, 0 of the sign of Gamma(x),
+     * (-1)^floor(x) */
+    if (xf >= 36) { if (u_of(yf) != 0x7f800000u) j->special++; continue; }
+    if (xf <= -48) {
+      if (u_of(yf) != (((int64_t)floorf(xf) & 1) ? 0x80000000u : 0)) j->special++;
       continue;
     }
 #elif defined LGAMMA_SPECIALS

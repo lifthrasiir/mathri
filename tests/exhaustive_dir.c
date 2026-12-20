@@ -7,7 +7,8 @@
  * RD and RU come from the function's table (tests/reftab.h, -DREFTAB=\"expf\" and so on, in the
  * directory $MATHRI_REFTAB, made with MPFR): RN(f(x)) and the side of f(x); RZ is RD above zero and
  * RU below. MPFR decides the words outside the table, as in tests/exhaustive_in.c. At the zeros and
- * poles of sinpi, cospi and tanpi, every mode gives the IEEE word (tests/pif_ieee.h).
+ * poles of sinpi, cospi and tanpi, every mode gives the IEEE word (tests/pif_ieee.h); past the table of
+ * tgamma (x >= 36, x <= -48) the result is the overflow, or a zero or the least subnormal.
  *
  * Build: -DFN=name, the family as in tests/exhaustive_in.c (-DMATHRI_TEST_EXP, ...), -DLANES=L for
  * the SPMD FN_xL, and -frounding-math.  Usage: exhaustive_dir THREADS
@@ -95,6 +96,24 @@ static void *run(void *arg) {
       int side, nan = 0;
       if (reftab_get(&tab, xf, &rn, &side)) {
         reftab_dir(rn, side, &rd, &ru);
+#ifdef MATHRI_TEST_TGAMMA
+      /* past the table of tgamma: from 36 on Gamma(x) overflows, and to -48 it is below 2^-170 in
+       * magnitude, of the sign (-1)^floor(x), and NaN at the integers */
+      } else if (xf >= 36 && isfinite(xf)) {
+        rd = 0x1.fffffep127f;
+        ru = INFINITY;
+      } else if (xf <= -48 && isfinite(xf)) {
+        if (xf == floorf(xf)) {
+          nan = 1;
+          rd = ru = NAN;
+        } else if ((int64_t)floorf(xf) & 1) {
+          rd = -0x1p-149f;
+          ru = -0.0f;
+        } else {
+          rd = 0.0f;
+          ru = 0x1p-149f;
+        }
+#endif
       } else {
         j->mpfr++;
         mpfr_set_flt(x, xf, MPFR_RNDN); /* exact */

@@ -113,6 +113,12 @@ static void note(job *j, int k, uint32_t w, int m) {
 #define APPROX64(x) rt_exp10(x)
 #elif defined MATHRI_TEST_SINH || defined MATHRI_TEST_COSH
 #define APPROX64(x) (0.5 * rt_exp(fabsf(x))) /* e^-2|x| is far below 2^-53 near overflow */
+#elif defined MATHRI_TEST_TGAMMA
+/* not an approximation: 2^200 where |Gamma(x)| surely exceeds 2^128 (x >= 36, |x| <= 2^-129), 1
+   where it is surely below FLT_MAX (2^-127 <= |x|, x < 35), and 2^128 (MPFR decides) between */
+#define APPROX64(x)                                                                         \
+  ((x) >= 36 || fabsf(x) <= 0x1p-129f ? 0x1p200                                             \
+   : fabsf(x) >= 0x1p-127f && (x) < 35 ? 1.0 : 0x1p128)
 #endif
 
 /* Whether f(x), rounded in mode m to 24 bits with an unbounded exponent, exceeds the largest

@@ -24,12 +24,13 @@
  * of a log1p (log2p1, log10p1), where every input below -1 (-inf included) gives NaN, -1 gives -inf,
  * +inf gives +inf and ±0 come back; with -DMATHRI_TEST_ATANPI, of an atanpi, where ±inf give ±1/2;
  * with -DMATHRI_TEST_ASINPI and -DMATHRI_TEST_ACOSPI, as for asin and acos; with
- * -DMATHRI_TEST_TGAMMA, of a tgamma, where NaN, -inf and the negative integers give NaN, and ±0, every
- * |x| <= 2^-128 and every x >= 0x1.18522p5 (+inf included) give ±inf (overflow in RN); with
- * -DMATHRI_TEST_LGAMMA, of an lgamma, where NaN gives NaN, and ±0, the negative integers (-inf
- * included), +inf and every x >= 0x1.895f1cp121 give +inf; with -DMATHRI_TEST_RSQRT, of an rsqrt,
- * where NaN and every input below -0 (-inf included) give NaN, ±0 give ±inf and +inf gives +0.
- * Reports the
+ * -DMATHRI_TEST_TGAMMA, of a tgamma, where NaN, -inf and the negative integers give NaN, ±0 give
+ * ±inf and +inf gives +inf, every other |x| <= 2^-128 and every x >= 0x1.18522p5 ±inf or ±FLT_MAX,
+ * and every x to -48 a zero or the least subnormal of the sign of Gamma(x) (the table stops there);
+ * with -DMATHRI_TEST_LGAMMA, of an lgamma, where NaN gives NaN, ±0, the negative integers (-inf
+ * included) and +inf give +inf, and every finite x >= 0x1.895f1cp121 +inf or FLT_MAX; with
+ * -DMATHRI_TEST_RSQRT, of an rsqrt, where NaN and every input below -0 (-inf included) give NaN,
+ * ±0 give ±inf and +inf gives +0. Reports the
  * largest error in ulp of the true value (Flocq's ulp: the grid spacing at sin(x), 2^-149 below the
  * normal range) and fails if it exceeds 2^p.
  *
@@ -232,14 +233,30 @@ static void *run(void *arg) {
     if (isinf(x)) { if (u_of(y) != 0x7f800000u) j->special++; continue; }
 #elif defined TGAMMA_SPECIALS
     if (isnan(x) || (x < 0 && x == floorf(x))) { if (!isnan(y)) j->special++; continue; }
+    /* ±0 and +inf give ±inf; elsewhere |Gamma(x)| is above the largest binary32: inf, or the
+     * largest binary32 where the mode rounds toward zero (both faithful) */
     if (x >= 0x1.18522p5f || fabsf(x) <= 0x1p-128f) {
-      if (u_of(y) != (signbit(x) ? 0xff800000u : 0x7f800000u)) j->special++;
+      uint32_t s = signbit(x) ? 0x80000000u : 0, a = u_of(y) & 0x7fffffffu;
+      if ((u_of(y) & 0x80000000u) != s ||
+          (a != 0x7f800000u && (x == 0 || isinf(x) || a != 0x7f7fffffu)))
+        j->special++;
+      continue;
+    }
+    /* to -48 (past the table), |Gamma(x)| < 2^-170: 0 or the least subnormal, of the sign of
+     * Gamma(x), (-1)^floor(x) */
+    if (x <= -48) {
+      if ((u_of(y) & ~1u) != (((int64_t)floorf(x) & 1) ? 0x80000000u : 0)) j->special++;
       continue;
     }
 #elif defined LGAMMA_SPECIALS
     if (isnan(x)) { if (!isnan(y)) j->special++; continue; }
-    if (x >= 0x1.895f1cp121f || x == 0 || (x < 0 && x == floorf(x))) {
+    if (x == 0 || (x < 0 && x == floorf(x))) {
       if (u_of(y) != 0x7f800000u) j->special++;
+      continue;
+    }
+    /* past the largest binary32: inf, or the largest binary32 in RD and RZ (both faithful) */
+    if (x >= 0x1.895f1cp121f) {
+      if (u_of(y) != 0x7f800000u && (isinf(x) || u_of(y) != 0x7f7fffffu)) j->special++;
       continue;
     }
 #elif defined RSQRT_SPECIALS

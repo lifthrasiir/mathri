@@ -246,6 +246,7 @@ int main(int argc, char **argv){
   S32(erff); S64(erf);
   S32(erfcf); S64(erfc);
   S32(cbrtf); S64(cbrt);
+  S32(tgammaf); S64(tgamma);
 #ifdef __APPLE__
   S32(__sinpif); S32(__cospif); S32(__tanpif); S64(__sinpi); S64(__cospi); S64(__tanpi);
   S32(__exp10f); S64(__exp10);
