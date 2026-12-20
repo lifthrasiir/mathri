@@ -31,7 +31,15 @@
 #elif defined MATHRI_TEST_CBRT
 #define MPFR_REF mpfr_cbrt
 #elif defined MATHRI_TEST_RSQRT
-#define MPFR_REF mpfr_rec_sqrt
+/* mpfr_rec_sqrt gives +Inf at -0; C23 (F.10.4.9) gives -Inf */
+static inline int mathri_mpfr_rsqrt(mpfr_ptr y, mpfr_srcptr x, mpfr_rnd_t r) {
+  if (mpfr_zero_p(x) && mpfr_signbit(x)) {
+    mpfr_set_inf(y, -1);
+    return 0;
+  }
+  return mpfr_rec_sqrt(y, x, r);
+}
+#define MPFR_REF mathri_mpfr_rsqrt
 #elif defined MATHRI_TEST_ACOSH
 #define MPFR_REF mpfr_acosh
 #elif defined MATHRI_TEST_ATANH
