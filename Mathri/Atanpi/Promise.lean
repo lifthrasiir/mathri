@@ -284,4 +284,7 @@ def atan2pi : Family IR.Fn2D where
 
 def ofAtan2pi (c : CertifiedAtan2pi) : Impl atan2pi := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
 
+def ofAtan2piCR (c : CertifiedAtan2piCR) : Impl atan2pi :=
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.atan2pi_tmd", c.sound, some ⟨c.noFail⟩⟩
+
 end Mathri.Atanpi

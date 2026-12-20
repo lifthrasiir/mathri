@@ -48,4 +48,16 @@ structure CertifiedAtan2pi where
   theorem_ : String
   sound : Atan2piSpec64 fn.run p
 
+/-- A correctly rounded binary64 `atan2pi` that may fail (`Mathri.IR.Exp.fail`): `sound` and
+`noFail` on the axiom, `exact` (a run that does not fail is correctly rounded) on none. -/
+structure CertifiedAtan2piCR where
+  fn : Mathri.IR.Fn2D
+  theorem_ : String
+  sound : Atan2piSpec64CR fn.run
+  noFail : ∀ y x, fn.fails y x = false
+  exact : ∀ y x : Binary64, fn.fails y x = false → F64.Fin64 y → F64.Fin64 x → F64.val y ≠ 0 →
+    F64.val x ≠ 0 → F64.Fin64 (fn.run y x) ∧
+      F64.val (fn.run y x) =
+        Formats.BinaryInterchange.Model.roundAt F64.fmt (atan2piR (F64.val y) (F64.val x))
+
 end Mathri.Atanpi
