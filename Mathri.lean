@@ -823,6 +823,7 @@ public import Mathri.Erf.F64.Poly
 public import Mathri.Erf.F64.Range
 public import Mathri.Erf.F64.Tiny
 public import Mathri.Erf.F64.Words
+public import Mathri.Erf.F64.CR.TMD
 public import Mathri.Erf.Promise
 public import Mathri.Erf.Spec
 public import Mathri.Erfc.F32.CR.Gen
