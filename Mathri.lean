@@ -587,6 +587,12 @@ public import Mathri.Atanpi.F32.CR.Run.TowardZero
 public import Mathri.Atanpi.F32.CR.Run.Up
 public import Mathri.Atanpi.F32.CR.Spec
 public import Mathri.Atanpi.F32.CR.TMD
+public import Mathri.Atanpi.F64.Fn
+public import Mathri.Atanpi.F64.Ker
+public import Mathri.Atanpi.F64.Mul
+public import Mathri.Atanpi.F64.MulReal
+public import Mathri.Atanpi.F64.P0.Gen
+public import Mathri.Atanpi.F64.P0.Spec
 public import Mathri.Atanpi.Promise
 public import Mathri.Atanpi.Spec
 public import Mathri.Cbrt.F32.CR.Gen
