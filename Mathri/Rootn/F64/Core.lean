@@ -16,6 +16,7 @@ module
 public import Mathri.Rootn.F64.Fn
 public import Mathri.Log2.F64.Spec
 import Mathri.Pow.F64.Core
+import Mathri.Pow.F64.CoreN
 import Mathri.Pow.F64.Err
 import Mathri.Pow.F64.Split
 import Mathri.Exp2.F64.Spec
@@ -34,11 +35,6 @@ open Mathri.Exp2 (E64Words E64Inst)
 variable {nf : Bool}
 
 set_option exponentiation.threshold 2000
-
-set_option maxRecDepth 100000 in
-private theorem w1024q_spec' : Fin64 (d64 w1024q) ∧ val (d64 w1024q) = 1024 + 1 / 2 ^ 40 := by
-  have := of_decodes (w := w1024q) (q := 1024 + 1 / 2 ^ 40) (by decide +kernel)
-  exact ⟨this.1, by rw [this.2]; norm_num⟩
 
 /-! ## The low part of `n` -/
 
@@ -238,7 +234,7 @@ theorem rtMag_spec {L : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     linarith only [this, hdev, htl]
   obtain ⟨hX1, hX2⟩ := abs_le.1 hXb
   obtain ⟨d1, d2⟩ := abs_le.1 hthX
-  obtain ⟨fc, vc⟩ := w1024q_spec'
+  obtain ⟨fc, vc⟩ := w1024q_spec
   obtain ⟨fd, vd⟩ := wM1075_spec
   have hr0 := Mathri.Real.two_rpow_pos X
   unfold rtMag
