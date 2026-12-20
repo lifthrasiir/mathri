@@ -114,6 +114,7 @@ mathri_log10p1_p5 5 any
 mathri_log10p1_p0 0 any
 mathri_log10p1_cr cr any
 mathri_atanpi_p0 0 any
+mathri_atanpi_cr cr any
 mathri_asinpi_p0 0 any
 mathri_acospi_p0 0 any
 mathri_cbrt_cr cr any
@@ -130,6 +131,7 @@ mathri_tanh_in in any
 mathri_acos_in in any
 mathri_atan_in in any
 mathri_asin_in in any
+mathri_atanpi_in in any
 mathri_sin_in in any
 mathri_cos_in in any
 mathri_tan_in in any

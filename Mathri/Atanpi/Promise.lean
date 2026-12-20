@@ -156,9 +156,25 @@ def atanpi : Family IR.Fn1D where
   doc := "for every finite binary64 x, mathri_atanpi_pN(x) is finite and within 2^N ulp of
    atan(x)/pi, and mathri_atanpi_cr(x) is atan(x)/pi correctly rounded to nearest-even;
    +-inf give +-1/2, +-0 give +-0, NaN gives NaN."
-  noCR := some "TEMPORARY (g3-atanpi: atanpi_cr not yet written)"
 
 def ofAtanpi (c : CertifiedAtanpi) : Impl atanpi := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
+
+def ofAtanpiCR (c : CertifiedAtanpiCR) : Impl atanpi :=
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.atanpi_tmd", c.sound, none⟩
+
+/-- The binary64 interval version of `atanpi`. -/
+def atanpiIn : InFamily IR.Fn1DI where
+  name := "atanpi"
+  progs := .f64
+  promise f := AtanpiSpec64In f.run
+  doc := "for every finite binary64 x, mathri_atanpi_in(x) is [lo, hi] with lo <= atan(x)/pi <= hi
+   and no finite binary64 strictly between lo and hi (lo == hi only at x = ±0, which gives [x, x],
+   and x = ±1, which gives [±1/4, ±1/4]; 0 < |x| < 4·2^-1074 gives [+0, 2^-1074] or
+   [-2^-1074, -0]); ±inf give [±1/2, ±1/2]; NaN gives [NaN, NaN]."
+
+/-- The interval `atanpi` with FMA, and its FMA-free variant. -/
+def ofAtanpiIn (c n : CertifiedAtanpiIn) : InImpl atanpiIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.atanpi_in_tmd", c.sound, some ⟨n.fn, n.theorem_, n.sound⟩⟩
 
 /-- The promise of `mathri_asinpi_<acc>`. -/
 def asinpiPromise (f : IR.Fn1D) : Acc → Prop

@@ -16,6 +16,7 @@ module
 public import Mathri.F32.Directed
 public import Mathri.IR
 public import Mathri.Atan.Spec
+public import Mathri.F64.Directed
 
 @[expose] public section
 
@@ -154,5 +155,24 @@ structure CertifiedAtanpiCR where
   fn : Mathri.IR.Fn1D
   theorem_ : String
   sound : AtanpiSpec64CR fn.run
+
+/-- The binary64 interval version of `atanpi`: on every finite input a strict enclosure of
+`atanpi x` (`Mathri.F64.EnclX`), `[x, x]` at the signed zeros, `[±1/4, ±1/4]` at `±1`, `[±1/2, ±1/2]`
+at `±∞`, `[NaN, NaN]` on NaNs. -/
+def AtanpiSpec64In (f : Binary64 → Binary64 × Binary64) : Prop :=
+  (∀ x : Binary64, F64.Fin64 x → F64.EnclX (f x).1 (f x).2 (atanpiR (F64.val x))) ∧
+  f (ExecFloat.Binary.ofNatBits 0x7ff0000000000000) =
+    (ExecFloat.Binary.ofNatBits 0x3fe0000000000000, ExecFloat.Binary.ofNatBits 0x3fe0000000000000) ∧
+  f (ExecFloat.Binary.ofNatBits 0xfff0000000000000) =
+    (ExecFloat.Binary.ofNatBits 0xbfe0000000000000, ExecFloat.Binary.ofNatBits 0xbfe0000000000000) ∧
+  (∀ x : Binary64, ExecFloat.Binary.isNaN x = true →
+    ExecFloat.Binary.isNaN (f x).1 = true ∧ ExecFloat.Binary.isNaN (f x).2 = true) ∧
+  (∀ x : Binary64, F64.Fin64 x → F64.val x = 0 → f x = (x, x))
+
+/-- A binary64 MathriIR interval function together with its `AtanpiSpec64In`. -/
+structure CertifiedAtanpiIn where
+  fn : Mathri.IR.Fn1DI
+  theorem_ : String
+  sound : AtanpiSpec64In fn.run
 
 end Mathri.Atanpi

@@ -184,6 +184,8 @@ public import Mathri.Atanpi.F32.CR.Atan2Gen
 public import Mathri.Atanpi.F32.IN.Atan2Gen
 public import Mathri.Atanpi.F32.P0.Atan2Gen
 public import Mathri.Atanpi.F64.P0.Gen
+public import Mathri.Atanpi.F64.CR.Gen
+public import Mathri.Atanpi.F64.IN.Gen
 public import Mathri.Atanpi.F64.P0.AsinGen
 public import Mathri.Atanpi.F64.P0.AcosGen
 public import Mathri.Atanpi.F64.P0.Atan2Gen
@@ -804,11 +806,12 @@ def atan2pif : Fam where
   ladderNoFma := [prog Atanpi.ofAtan2pif Atanpi.F32.P0.Atan2Gen.p0,
     prog Atanpi.ofAtan2pifCR Atanpi.F32.CR.Atan2Gen.cr]
 
-/-- No `cr` yet (`Atanpi.atanpi.noCR`). -/
 def atanpi : Fam where
   F := Atanpi.atanpi
-  ladder := [prog Atanpi.ofAtanpi Atanpi.F64.P0.Gen.p0]
-  ladderNoFma := [prog Atanpi.ofAtanpi Atanpi.F64.P0.Gen.p0NoFma]
+  ladder := [prog Atanpi.ofAtanpi Atanpi.F64.P0.Gen.p0,
+    progV Atanpi.ofAtanpiCR Atanpi.F64.CR.Gen.cr Atanpi.F64.CR.Gen.cr_spmd]
+  ladderNoFma := [prog Atanpi.ofAtanpi Atanpi.F64.P0.Gen.p0NoFma,
+    progV Atanpi.ofAtanpiCR Atanpi.F64.CR.Gen.crNoFma Atanpi.F64.CR.Gen.crNoFma_spmd]
 
 /-- No `cr` yet (`Atanpi.asinpi.noCR`). -/
 def asinpi : Fam where
@@ -1490,6 +1493,7 @@ def inFams : List InFam :=
    ⟨Atan.acosIn, Atan.ofAcosIn Atan.F64.IN.Inst.acos_in Atan.F64.IN.Inst.acos_inNoFma⟩,
    ⟨Atan.atanIn, Atan.ofAtanIn Atan.F64.IN.Inst.atan_in Atan.F64.IN.Inst.atan_inNoFma⟩,
    ⟨Atan.asinIn, Atan.ofAsinIn Atan.F64.IN.Inst.asin_in Atan.F64.IN.Inst.asin_inNoFma⟩,
+   ⟨Atanpi.atanpiIn, Atanpi.ofAtanpiIn Atanpi.F64.IN.Gen.atanpi_in Atanpi.F64.IN.Gen.atanpi_inNoFma⟩,
    ⟨Sin.sinIn, Sin.ofSinIn Sin.F64.IN.Gen.certified Sin.F64.IN.Gen.inNoFma⟩,
    ⟨Cos.cosIn, Cos.ofCosIn Cos.F64.IN.Gen.certified Cos.F64.IN.Gen.inNoFma⟩,
    ⟨Tan.tanIn, Tan.ofTanIn Tan.F64.IN.Gen.certified Tan.F64.IN.Gen.inNoFma⟩,
@@ -1588,6 +1592,9 @@ def dirs64 : List Dir64 :=
    ⟨"acos", .mk Real.arccos, (|·| ≤ 1), Atan.acosIn,
      Atan.ofAcosIn Atan.F64.IN.Inst.acos_in Atan.F64.IN.Inst.acos_inNoFma,
      fun _ h x hx hd => by rw [Erased.out_mk]; exact h.1 x hx hd⟩,
+   ⟨"atanpi", .mk Atanpi.atanpiR, fun _ => True, Atanpi.atanpiIn,
+     Atanpi.ofAtanpiIn Atanpi.F64.IN.Gen.atanpi_in Atanpi.F64.IN.Gen.atanpi_inNoFma,
+     fun _ h x hx _ => by rw [Erased.out_mk]; exact h.1 x hx⟩,
    ⟨"sinh", .mk Real.sinh, (|Real.sinh ·| < 2 ^ 1024), Sinh.sinhIn,
      Sinh.ofSinhIn Sinh.F64.IN.Inst.sinh_in Sinh.F64.IN.Inst.sinh_inNoFma,
      fun _ h x hx _ => by rw [Erased.out_mk]; exact h.1 x hx⟩,
