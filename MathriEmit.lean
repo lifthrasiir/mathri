@@ -30,7 +30,8 @@ Programs and names (`Mathri.Registry`, `Mathri.Promise`):
 * every program is printed under `mathri_impl_<name>` (`Mathri.Emit.implName`), static unless the
   tests ask for it (`MATHRI_IMPLS`): its own name says what it is, not what it is for;
 * every family exports `mathri_<func>_cr` and `mathri_<func>_pN` for each `N` of `Mathri.grid`,
-  whatever programs it has, with their SPMD versions `_xL`. Each is a call of the program of the
+  whatever programs it has (no `_cr` for a family with `Family.noCR`, binary64 `rootn`), with their
+  SPMD versions `_xL`. Each is a call of the program of the
   first rung of the family's ladder for the target (with FMA or without) whose accuracy implies
   the name's (as `Mathri.pick`), one jump once compiled. A rung may run one program in scalar code
   and another in the SPMD versions (`Registry.rungAt`), each proved at an accuracy that implies the
@@ -1002,7 +1003,7 @@ SPMD versions: those of the first rung whose accuracy implies the name's (`Mathr
 `Registry.Rung.accuracy`). -/
 def targets {Fn : Type} (F : Family Fn) (ladder : List (Registry.Rung F)) :
     List (Acc × Option (String × String)) :=
-  (grid F.progs.is64).map fun a =>
+  F.accs.map fun a =>
     (a, (ladder.find? fun r => decide (r.accuracy.le a)).map fun r =>
       (F.progs.name r.impl.fn, F.progs.name (r.vimpl.getD r.impl).fn))
 
@@ -1015,6 +1016,8 @@ structure Disp where
   /-- The accuracy, the programs with hardware FMA and those without (`none`: the family exists
   only with FMA), each as the program of scalar code and that of the SPMD versions. -/
   rows : List (Acc × (String × String) × Option (String × String))
+  /-- No `mathri_<func>_cr`, and why (`Family.noCR`). -/
+  noCR : Option String := none
 
 def disp (φ : Registry.Fam) : Except String Disp := do
   let F := φ.F
@@ -1045,7 +1048,7 @@ def disp (φ : Registry.Fam) : Except String Disp := do
         if F.progs.hasFma i.fn then
           throw s!"{F.progs.name i.fn}: in the FMA-free ladder of {F.name}, with an FMA"
   return { func := F.name, is64 := F.progs.is64, sig := Sig.of F.progs.arity F.progs.intArg,
-           doc := F.doc,
+           doc := F.doc, noCR := F.noCR,
            rows := (rows.zip noFma).map fun ((a, t), (_, u)) => (a, t, u) }
 
 /-- A family's programs by name, in the order of the C: those of its ladder and work versions with
@@ -1127,16 +1130,18 @@ def declS (s : Sig) (T : String) : String := s.decl T "int64_t"
 def declV (s : Sig) (is64 : Bool) (L : Nat) : String := s.decl (vtyOf is64 L) s!"mathri_i64x{L}"
 
 /-- `MATHRI_GRIDb(D, f)`: `D(f, a)` for every accuracy `a` of `grid`, the public names of a family
-being `mathri_<f>_<a>`. -/
-def gridMacro (is64 : Bool) : String :=
-  let items := (grid is64).map fun a => s!"D(f, {a.suffix})"
+being `mathri_<f>_<a>`; with `noCR`, `MATHRI_GRIDbP(D, f)`: the same without `cr`
+(`Family.noCR`). -/
+def gridMacro (is64 : Bool) (noCR : Bool := false) : String :=
+  let items := ((grid is64).filter fun a => !noCR || a != .cr).map fun a => s!"D(f, {a.suffix})"
   let lines := (List.range ((items.length + 11) / 12)).map fun i =>
     " ".intercalate ((items.drop (12 * i)).take 12)
-  s!"#define MATHRI_GRID{bitsOf is64}(D, f) \\\n  " ++ " \\\n  ".intercalate lines ++ "\n"
+  s!"#define MATHRI_GRID{bitsOf is64}{if noCR then "P" else ""}(D, f) \\\n  " ++
+    " \\\n  ".intercalate lines ++ "\n"
 
 /-- For `mathri.h`: `MATHRI_GRIDb` and `MATHRI_DECLb(f, a)`, the declarations of `mathri_<f>_<a>`
 and its SPMD versions (each width under `hdrGuard`). -/
-def declMacros : String := Id.run do
+def declMacros (noCR : Bool := false) : String := Id.run do
   let mut out := "/* MATHRI_GRID32(D, f) and MATHRI_GRID64(D, f) apply D(f, a) to every accuracy a of the
    public names mathri_<f>_<a>; MATHRI_DECL32 and MATHRI_DECL64 declare one name and its SPMD
    versions. */\n"
@@ -1144,6 +1149,8 @@ def declMacros : String := Id.run do
     let b := bitsOf is64
     let t := rtyOf is64
     out := out ++ gridMacro is64
+    -- only when a family has no `cr`, so that the header is unchanged otherwise
+    if noCR then out := out ++ gridMacro is64 true
     for n in [Sig.one, .two, .int] do
       out := out ++ laneMacro s!"MATHRI_DECL{b}{n.sfx}" "f, a" is64
         s!"{t} mathri_##f##_##a({declS n t});"
@@ -1151,8 +1158,8 @@ def declMacros : String := Id.run do
   return out
 
 /-- The names of the macros `declMacros` defines. -/
-def declMacroNames : List String :=
-  ((declMacros.splitOn "\n").filterMap fun l =>
+def declMacroNames (noCR : Bool := false) : List String :=
+  (((declMacros noCR).splitOn "\n").filterMap fun l =>
     if l.startsWith "#define " then
       some ((((l.drop 8).toString.splitOn "(").head!).splitOn " ").head!
     else none).eraseDups
@@ -1243,9 +1250,11 @@ def emitDisp (d : Disp) (thm : Bool → String → String) (fails : String → B
      else if fmaRows == nfRows &&
          fmaRows.all fun (_, s, v) => thm true s == thm false s && thm true v == thm false v then ""
      else s!"\n   Without hardware FMA: {ranges d.func nfRows (thm false)}.") ++
+    (match d.noCR with | some w => s!"\n   No mathri_{d.func}_cr: {w}" | none => "") ++
     s!"\n   The versions _x{"/_x".intercalate ((lanesOf d.is64).map toString)} run {if split then "their own programs, where named, else the same programs" else "the same programs"} lane by lane. */\n"
   return (defs,
-    doc ++ fmaOnly only s!"MATHRI_GRID{b}(MATHRI_DECL{b}{d.sig.sfx}, {d.func})\n",
+    doc ++ fmaOnly only
+      s!"MATHRI_GRID{b}{if d.noCR.isSome then "P" else ""}(MATHRI_DECL{b}{d.sig.sfx}, {d.func})\n",
     lines, fmaOnly only rows)
 
 /-! ## The interval versions' public names -/
@@ -1581,9 +1590,10 @@ def main (args : List String) : IO UInt32 := do
       let M := match p.M with | some M => ratStr M | none => "full"
       manifest := manifest ++ s!"{p.name} {M} {pstr} {req}\n"
   -- the public names
+  let noCR := disps.any (·.noCR.isSome)
   let mut hdr := genLine ++ "#ifndef MATHRI_H\n#define MATHRI_H\n\n" ++
     fmaMacro ++ implsMacro ++ Vec.headerTypes ++ Vec.inTypes ++
-    "\n#ifdef __cplusplus\nextern \"C\" {\n#endif\n\n" ++ declMacros ++ "\n"
+    "\n#ifdef __cplusplus\nextern \"C\" {\n#endif\n\n" ++ declMacros noCR ++ "\n"
   let mut exports := ""
   let mut exportRow := ""
   let mut thunks : Array (String × When × String) := #[]
@@ -1606,7 +1616,7 @@ def main (args : List String) : IO UInt32 := do
     implsTypes ++ "extern const mathri_impl mathri_impls[];\nextern const unsigned mathri_nimpls;\n" ++
     "extern const mathri_export mathri_exports[];\nextern const unsigned mathri_nexports;\n#endif\n\n" ++
     -- the macros that wrote the declarations are not the header's interface
-    String.join (declMacroNames.map (s!"#undef {·}\n")) ++
+    String.join ((declMacroNames noCR).map (s!"#undef {·}\n")) ++
     "\n#ifdef __cplusplus\n}\n#endif\n\n#endif\n"
   -- the public names kept
   let abi : System.FilePath := "abi/exports.txt"

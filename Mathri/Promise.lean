@@ -217,6 +217,9 @@ structure Family (Fn : Type) where
   those inputs, in words. The printer then accepts a program with a `fail` node without
   `Impl.noFail`. -/
   mayFail : Option String := none
+  /-- For a family with no correctly rounded program (binary64 `rootn`, where no search of the
+  hardest cases exists): why, in words. It then exports no `mathri_<name>_cr` (`Family.accs`). -/
+  noCR : Option String := none
 
 /-- A program of the family with its promise. -/
 structure Impl {Fn : Type} (F : Family Fn) where
@@ -620,6 +623,11 @@ structure CRMode32 where
 (`p` the precision) leaves at least one correct bit, `N ≤ p - 2`. -/
 def grid (is64 : Bool) : List Acc :=
   .cr :: (List.range (if is64 then 52 else 23)).map fun n => .p n
+
+/-- The accuracies a family exports: `grid`, without `cr` for a family with no correctly rounded
+program (`Family.noCR`). -/
+def Family.accs {Fn : Type} (F : Family Fn) : List Acc :=
+  if F.noCR.isSome then (grid F.progs.is64).filter (· != .cr) else grid F.progs.is64
 
 /-! ## Programs for every rounding mode
 
