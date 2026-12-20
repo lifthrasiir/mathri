@@ -10,6 +10,10 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | `mathri_exp10m1f_cr_x4` | 83.1 / 10.6<br>(83.7 / 10.6) | 83.1 / 10.6<br>(83.1 / 10.6) | 83.6 / 10.7<br>(83.0 / 10.7) | 83.6 / 10.7<br>(83.3 / 10.7) |
 | `mathri_exp10m1f_cr_x8` | 125 / 10.3<br>(125 / 10.3) | 125 / 10.4<br>(125 / 10.3) | 125 / 10.4<br>(125 / 10.4) | 125 / 10.4<br>(125 / 10.2) |
 | `mathri_exp10m1f_cr_x16` | 198 / 10.2<br>(198 / 10.3) | 198 / 10.3<br>(198 / 10.3) | 198 / 10.4<br>(198 / 10.2) | 198 / 10.3<br>(198 / 10.3) |
+| `mathri_exp10m1f_in` | 77.3 / 10.0<br>(77.4 / 10.1) | 77.4 / 10.0<br>(77.4 / 9.9) | 79.1 / 10.0<br>(77.5 / 9.9) | 77.4 / 9.9<br>(77.5 / 9.9) |
+| `mathri_exp10m1f_in_x4` | 93.9 / 12.7<br>(94.0 / 12.7) | 94.0 / 12.7<br>(94.1 / 12.7) | 94.0 / 12.7<br>(94.1 / 12.7) | 93.9 / 12.7<br>(94.0 / 12.7) |
+| `mathri_exp10m1f_in_x8` | 146 / 12.2<br>(145 / 12.2) | 145 / 12.2<br>(140 / 12.1) | 145 / 12.2<br>(140 / 12.1) | 144 / 12.2<br>(142 / 12.2) |
+| `mathri_exp10m1f_in_x16` | 210 / 11.5<br>(211 / 11.5) | 210 / 11.4<br>(211 / 11.4) | 210 / 11.4<br>(210 / 11.7) | 210 / 11.4<br>(211 / 11.5) |
 
 `mathri_exp10m1f_p0` runs this program: it was as fast as the `p0` program in round-to-nearest and faster in the other modes, where `p0` paid for the test of the rounding mode and the rounding on the words and `cr` pays only for one hash lookup.
 
@@ -97,4 +101,18 @@ To rerun the generators: `.venv/bin/python tools/synth_exp10m1f.py` (the words),
 
 The C printed from both programs (scalar and `_x4`, `_x8`, `_x16`) was tested outside `tools/check_c.py`, which does not know the function yet, on all 2<sup>32</sup> input words in round-to-nearest, down, up and toward zero, against CORE-MATH's `cr_exp10m1f` (MPFR on a mismatch): `mathri_exp10m1f_cr` bit-exact, 0 differences in each mode; `mathri_exp10m1f_p0` faithful (one of the two directed roundings of `10^x - 1`), 0 failures in each mode; every SPMD lane equal to the scalar function in each mode. The flags of the scalar `mathri_exp10m1f_cr` in the four modes follow Annex F on every word: no invalid but for signaling NaNs (unspecified), no divide-by-zero, overflow exactly for finite `x ≥ 0x1.344136p5`, underflow wherever the result is nonzero and below `2^-126`. The code has no FMA: built with `-DMATHRI_NO_FMA` it is the same machine code.
 
-`p4` and `p14`, with FMA and without, on all 2<sup>32</sup> words in each mode with `tools/check_c.py` (MPFR's table): within 3 and 8967 ulp in round-to-nearest (bounds 16 and 16384), 1 ulp in the other modes (where they run `p0`), 0 wrong specials, and their SPMD versions identical to the scalar function on every sampled lane in all four SPMD flavours. Against `expm1l(x·log 10)` the continuous maxima in round-to-nearest are 2.53 and 8966.2 ulp with FMA, 2.66 and 8964.5 without. Like `p0`, which they run from `0x1.344136p5` up, they return `+∞` there without raising overflow (no `_pN` promises the flags).
+`p4` and `p14`, with FMA and without, on all 2<sup>32</sup> words in each mode with `tools/check_c.py` (MPFR's table): within 3 and 8967 ulp in round-to-nearest (bounds 16 and 16384), 1 ulp in the other modes (where they run `p0`), 0 wrong specials, and their SPMD versions identical to the scalar function on every sampled lane in all four SPMD flavours. Against `expm1l(x·log 10)` the continuous maxima in round-to-nearest are 2.53 and 8966.2 ulp with FMA, 2.66 and 8964.5 without. From `0x1.344136p5` up they run `p0`, which raises overflow there (it multiplies `0x1p127f` by itself before returning `+∞`), and `tools/check_c.py` finds the flags of `p0`, `p4` and `p14` correct, with FMA and without.
+
+## Interval version
+
+`mathri_exp10m1f_in` returns a strict enclosure `[lo, hi]` of `10^x - 1` (`Exp10m1Spec32In`, theorem `Mathri.Exp10m1.F32.IN.Gen.spec`, in every rounding mode; `Mathri.F32.EnclX`: `lo = hi` exactly when `10^x - 1` is a binary32, at `±0` and the integers `1 … 7`). It runs the kernel of `mathri_exp10m1f_cr` inside the interval shell of the binary32 `b^x - 1` functions, `Mathri.F32.m1InFn` ([`Mathri/F32/InM1.lean`](../Mathri/F32/InM1.lean), [exp2m1f.md](exp2m1f.md#interval-version)):
+
+    x not finite:            [+∞, +∞], [-1, -1] for -∞, [NaN, NaN]
+    x ≥ 0x1.344136p5:        [0x1.fffffep127, +∞]
+    x < -8:                  [-1, -0x1.fffffep-1]
+    x = ±0:                  [x, x]
+    otherwise:               x listed ? the ends of its binary64 z : the ends of the kernel's binary64 y
+
+It lists exactly the 33 exceptions of `mathri_exp10m1f_cr`, with their hash: the 26 inputs the axiom lists, with a binary64 inside their cell, and the integers `1 … 7`, with `10^x - 1` itself (`tailFM` gives `[c, c]` there). Every other input lies, by the axiom `Mathri.TMD.exp10m1f_cell`, away from the 25-bit grid by more than the kernel's error, so the kernel's binary64 lies in the cell of `10^x - 1`, and `tail2FM` gives the ends of `10^x - 1`. For finite `x ≠ 0`, `|10^x - 1| ≥ 2^-149` (`Mathri.F32.abs_exp_sub_one_ge`, as `|x| ≥ 2^-149` and `log 10 > 1.38`), so no subnormal input needs a path of its own. Nothing is generated: `Mathri/Exp10m1/F32/IN/Gen.lean` reuses the list, the hash and the checks of `CR.Gen`. The program has no rounding-mode guard (`Mathri.Registry.anyModesIn`) and rests on no axiom but `exp10m1f_cell`; it has no FMA, and the FMA-free build runs the same code. It was checked on all 2<sup>32</sup> inputs in the four rounding modes, with and without FMA (`tools/check_c.py`): every enclosure strict and tight where exact, and the SPMD versions equal to the scalar one.
+
+The modules, under [`Mathri/Exp10m1/F32/IN/`](../Mathri/Exp10m1/F32/IN): `Fn` (the program on the shell and `x1InFn_runM`), `Spec` (`x1In_body`, `x1InFn_spec`), `Gen` (the certified program).

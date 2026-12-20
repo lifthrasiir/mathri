@@ -10,6 +10,10 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | `mathri_exp2m1f_cr_x4` | 78.3 / 8.5<br>(78.3 / 8.5) | 78.4 / 8.5<br>(78.3 / 8.5) | 78.3 / 8.5<br>(78.3 / 8.5) | 78.3 / 8.5<br>(78.3 / 8.5) |
 | `mathri_exp2m1f_cr_x8` | 115 / 8.3<br>(115 / 8.3) | 115 / 8.3<br>(115 / 8.3) | 115 / 8.3<br>(115 / 8.3) | 115 / 8.3<br>(115 / 8.3) |
 | `mathri_exp2m1f_cr_x16` | 158 / 8.2<br>(159 / 8.3) | 158 / 8.4<br>(158 / 8.3) | 158 / 8.3<br>(158 / 8.3) | 158 / 8.3<br>(158 / 8.3) |
+| `mathri_exp2m1f_in` | 76.7 / 10.2<br>(76.9 / 10.2) | 76.9 / 10.3<br>(76.8 / 10.2) | 76.8 / 10.2<br>(76.8 / 10.2) | 76.8 / 10.2<br>(76.9 / 10.2) |
+| `mathri_exp2m1f_in_x4` | 92.5 / 11.2<br>(92.4 / 11.2) | 92.3 / 11.2<br>(92.3 / 11.2) | 92.3 / 11.2<br>(92.4 / 11.2) | 92.3 / 11.2<br>(92.5 / 11.2) |
+| `mathri_exp2m1f_in_x8` | 133 / 10.9<br>(133 / 10.9) | 133 / 10.9<br>(133 / 10.9) | 133 / 10.9<br>(133 / 10.9) | 133 / 10.9<br>(133 / 10.9) |
+| `mathri_exp2m1f_in_x16` | 194 / 10.7<br>(193 / 10.7) | 195 / 10.7<br>(195 / 10.7) | 195 / 10.7<br>(195 / 10.7) | 195 / 10.7<br>(195 / 10.7) |
 | `mathri_exp2m1f_p3` | 30.9 / 5.0<br>(43.6 / 5.3) | 74.2 / 10.2<br>(74.2 / 10.2) | 74.1 / 10.2<br>(74.1 / 10.2) | 74.2 / 10.2<br>(74.1 / 10.2) |
 | `mathri_exp2m1f_p3_x4` | 32.3 / 1.5<br>(43.3 / 1.9) | 89.2 / 10.1<br>(89.2 / 10.2) | 89.2 / 10.2<br>(89.2 / 10.2) | 89.2 / 10.1<br>(89.2 / 10.2) |
 | `mathri_exp2m1f_p3_x8` | 54.4 / 2.0<br>(69.1 / 2.3) | 140 / 10.1<br>(139 / 10.1) | 140 / 10.1<br>(140 / 10.1) | 140 / 10.0<br>(139 / 10.1) |
@@ -97,3 +101,17 @@ The modules, under [`Mathri/Exp2m1/F32/`](../Mathri/Exp2m1/F32):
 ## Tests
 
 Every binary32 input (2^32), in round-to-nearest, downward, upward and toward zero, against `2^x - 1` (binary64 `exp2`/`expm1`, and MPFR's `mpfr_exp2m1` wherever that is within `2^-40` of the 25-bit grid): `mathri_exp2m1f_cr` bit-exact everywhere, `mathri_exp2m1f_p0` faithful everywhere; the `x4`, `x8`, `x16` SPMD versions equal to the scalar on every input; the flags of `cr` (overflow, underflow with tininess before rounding as on AArch64, invalid) as Annex F asks, except that a signalling NaN returns the default NaN without invalid, as the other mathri programs do. `cr` and `p0` use no FMA, so the FMA-free build is the same code for them. `mathri_exp2m1f_p3` and `p14`, with FMA and without, within their bounds on every input in each of the four modes (in the directed modes they run `p0`), their SPMD versions equal to the scalar ones.
+
+## Interval version
+
+`mathri_exp2m1f_in` returns a strict enclosure `[lo, hi]` of `2^x - 1` (`Exp2m1Spec32In`, theorem `Mathri.Exp2m1.F32.IN.Gen.spec`, in every rounding mode; `Mathri.F32.EnclX`: `lo = hi` exactly when `2^x - 1` is a binary32, so `lo` and `hi` are its directed roundings). It runs the kernel of `mathri_exp2m1f_cr` ([Correct rounding](#correct-rounding)) inside the interval shell of the binary32 `b^x - 1` functions, `Mathri.F32.m1InFn` ([`Mathri/F32/InM1.lean`](../Mathri/F32/InM1.lean)), which `exp10m1f_in` and `expm1f_in` share:
+
+    x not finite:            [+∞, +∞], [-1, -1] for -∞, [NaN, NaN]
+    x ≥ 128:                 [0x1.fffffep127, +∞]
+    x ≤ -25:                 [-1, -0x1.fffffep-1]
+    |x| < 2^-148:            [x, x] at ±0, [+0, 2^-149] at 2^-149, [-2^-149, -0] at -2^-149
+    otherwise:               the ends of (x listed ? its binary64 z : the kernel's binary64 y)
+
+The ends of a binary64 `v` are its rounding `c` to binary32 in the caller's mode and, unless `v = c`, the neighbour of `c` on the side of `v`: two comparisons of `v` with `c` and two selects (`Mathri.F32.tail3FM` in [`Mathri/F32/EndsSelEx.lean`](../Mathri/F32/EndsSelEx.lean), equal to `Mathri.F32.tailFM` by `tail3FM_eq_max`; the shell's `Mathri.F32.cpTailEFM`). They are those of `2^x - 1` in every mode wherever `v` lies inside the cell of `2^x - 1` on the 25-bit grid, which the axiom of `mathri_exp2m1f_cr`, `Mathri.TMD.exp2m1f_cell`, gives with its margin `b(x)` on every input it does not list, and wherever `v = 2^x - 1` exactly. The inputs the axiom lists are the exceptions of `mathri_exp2m1f_cr`, with the midpoint of their cell: `mathri_exp2m1f_in` reads the same 167 entries, hash (1024 slots) and checks (`Mathri.Exp2m1.F32.CR.Gen`), and generates nothing of its own. The axiom leaves out the integers up to `53`, where the kernel is exact (`Mathri.Exp2m1.mainM_int`): from `-24` to `24` but `0`, `2^x - 1` is a binary32 and `tailFM` gives `[2^x - 1, 2^x - 1]` (`Mathri.F32.tailM_exact`); from `25` to `53`, `2^x - 1`, odd and above `2^24`, is no binary32, and `tailFM` gives its two neighbours (`Mathri.F32.tailM_enclX_gap`). The other `_in` programs use `tail2FM`, one comparison, which cannot give `[c, c]`; the second comparison costs nothing in the scalar program and a few percent in the SPMD versions, against `tailFM`'s integer chain (about 6 cycles more) or a list that also holds the 48 integers (a hash of 2048 slots and 2.5 minutes of kernel checks). The program has no rounding-mode guard (`Mathri.Registry.anyModesIn`) and rests on no axiom but `exp2m1f_cell`; it has no FMA, and the FMA-free build runs the same code. It was checked on all 2<sup>32</sup> inputs in the four rounding modes, with and without FMA (`tools/check_c.py`): every enclosure strict and tight where exact, and the SPMD versions equal to the scalar one.
+
+The modules, under [`Mathri/Exp2m1/F32/IN/`](../Mathri/Exp2m1/F32/IN): `Fn` (the program on the shell, its model and `e2m1fInFn_runM`), `Spec` (`e2m1fIn_body`, `e2m1fInFn_spec`), `Gen` (the certified program).

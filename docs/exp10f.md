@@ -2,7 +2,7 @@
 
 ## Timings
 
-On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functions): latency is core cycles per call with each input depending on the previous result, throughput cycles per element (the M4's performance cores run at up to 4.4 GHz, about 4.4 cycles per ns). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`), the system libm's once: in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs. `_cr` uses no FMA: the FMA-free build runs the same code.
+On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functions): latency is core cycles per call with each input depending on the previous result, throughput cycles per element (the M4's performance cores run at up to 4.4 GHz, about 4.4 cycles per ns). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`), the system libm's once: in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs. `_cr` and `_in` have an FMA core with FMA and run the core without FMA in the FMA-free build ([Correct rounding](#correct-rounding)), hence the two timings.
 
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
@@ -11,6 +11,10 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | `mathri_exp10f_cr_x4` | 51.9 / 4.6<br>(61.8 / 5.5) | 51.8 / 4.6<br>(61.8 / 5.4) | 51.8 / 4.6<br>(61.8 / 5.4) | 51.8 / 4.6<br>(61.8 / 5.4) |
 | `mathri_exp10f_cr_x8` | 77.1 / 4.6<br>(91.9 / 5.3) | 77.5 / 4.6<br>(91.8 / 5.3) | 77.5 / 4.6<br>(92.3 / 5.3) | 77.0 / 4.6<br>(92.3 / 5.3) |
 | `mathri_exp10f_cr_x16` | 98.3 / 4.5<br>(114 / 5.5) | 98.5 / 4.5<br>(115 / 5.5) | 98.2 / 4.5<br>(115 / 5.5) | 97.9 / 4.5<br>(114 / 5.5) |
+| `mathri_exp10f_in` | 56.7 / 7.3<br>(68.9 / 7.9) | 56.7 / 7.0<br>(68.9 / 7.8) | 56.7 / 7.0<br>(68.9 / 7.9) | 56.7 / 7.1<br>(68.9 / 7.9) |
+| `mathri_exp10f_in_x4` | 61.5 / 5.6<br>(72.2 / 6.7) | 61.5 / 5.7<br>(71.7 / 6.7) | 61.5 / 5.6<br>(71.8 / 6.7) | 61.6 / 5.7<br>(72.4 / 6.7) |
+| `mathri_exp10f_in_x8` | 89.4 / 5.8<br>(102 / 6.5) | 90.5 / 5.8<br>(104 / 6.6) | 91.4 / 5.7<br>(104 / 6.6) | 90.7 / 5.7<br>(103 / 6.5) |
+| `mathri_exp10f_in_x16` | 120 / 5.8<br>(132 / 6.8) | 121 / 6.1<br>(134 / 6.8) | 121 / 6.0<br>(133 / 6.7) | 121 / 5.9<br>(132 / 6.7) |
 
 ## Programs
 
@@ -70,6 +74,22 @@ The integers `1 … 10`, where `10^x` is a binary32, are among the listed inputs
 
 It rests on the axiom `Mathri.TMD.exp10f_cell` ([`Mathri/Exp10/F32/CR/TMD.lean`](../Mathri/Exp10/F32/CR/TMD.lean)): every binary32 `x` with `-150·log10 2 < x < 128·log10 2`, `|x| ≥ 2^-27` and none of the integers `1 … 10` has `10^x ± 2^-49·10^x` inside one cell of the 25-bit grid, but the 48 it lists with the cell of `10^x`, as [`tools/tmd_exp10f.c`](../tools/tmd_exp10f.c) `cell 1 49` decided with MPFR (35 minutes on 10 threads). Below `2^-27`, `1 + x` rounds like `10^x` in every mode (`e10CP_tiny`, `Mathri/Exp10/F32/CR/Tiny.lean`).
 
-`Mathri.Exp10.F32.CR.Gen.spec` proves it correctly rounded in each of FloatLib's six rounding modes and `Gen.cr` keeps the family's promise in round-to-nearest. The modules, under [`Mathri/Exp10/F32/CR/`](../Mathri/Exp10/F32/CR): `Fn` (the program and its model), `Tiny`, `Spec` (`|y - 10^x| ≤ 6·2^-52·10^x < 2^-49·10^x` away from the listed inputs; the listed inputs are exceptions, the exact integers, or evaluated in each mode by `float_decide`), and `Gen`. The program has no FMA, so it serves both ladders.
+`Mathri.Exp10.F32.CR.Gen.spec` proves it correctly rounded in each of FloatLib's six rounding modes and `Gen.cr` keeps the family's promise in round-to-nearest. The modules, under [`Mathri/Exp10/F32/CR/`](../Mathri/Exp10/F32/CR): `Fn` (the program and its model), `Tiny`, `Spec` (`|y - 10^x| ≤ 6·2^-52·10^x < 2^-49·10^x` away from the listed inputs; the listed inputs are exceptions, the exact integers, or evaluated in each mode by `float_decide`), and `Gen`. This program has no FMA; the names run the two programs built on it below, with and without FMA.
 
 The emitted program tests one range first: for `2^-27 ≤ |x| < 0x1.344136p5` (`(ux & 0x7fffffff) - 0x32000000 < 0x101a209b`, one unsigned comparison) it runs the kernel and returns `(float)y`, or the exception's `z` by a select, and only the other inputs take the tests above. With FMA the core runs `tr = te·r; y = fma(tr, h, te)`, with `h` by Horner's scheme with FMA (`e2CoreCPFmaIR` in `Mathri/Exp2/F32/CR/CoreFma.lean`), within the same `6·2^-52·10^x` as the core without FMA; the inputs to evaluate are those whose result the new core could round differently, which `Mathri.Exp10.F32.CR.GenFma` (written by `tools/gen_exp10f_cr.py --fma`) lists and checks again. The programs are `Mathri.Exp10.F32.CR.GenFma.cr` (with FMA) and `Mathri.Exp10.F32.CR.NoFma.cr` (without; the kernel above with the fast path), both in `Mathri.Registry.crModes32` and `crModes32NoFma` for the directed modes. They are faster than `mathri_exp10f_p0` in every mode, which therefore serves no name: `mathri_exp10f_p0` runs `cr`.
+
+## Interval version
+
+`mathri_exp10f_in` returns a strict enclosure `[lo, hi]` of `10^x` (`Exp10Spec32In`, theorems `Mathri.Exp10.F32.IN.Gen.spec` and, for the FMA-free variant, `Gen.specNoFma`, in every rounding mode) (`Mathri.F32.EnclX`: `lo = hi` exactly when `10^x` is a binary32, so `lo` and `hi` are its directed roundings): the kernel of `mathri_exp10f_cr` ([Correct rounding](#correct-rounding); with FMA that of `Mathri.Exp10.F32.CR.GenFma`) inside its own interval shell `Mathri.Exp10.e10fInFn` ([`Mathri/Exp10/F32/IN/Fn.lean`](../Mathri/Exp10/F32/IN/Fn.lean)):
+
+    2^-27 ≤ |x| < 0x1.344136p5:   the body       (the fast test of mathri_exp10f_cr)
+    |x| < 2^-27:                  [1, 1] at ±0, [1, 1 + 2^-23] for x > 0, [1 - 2^-24, 1] for x < 0
+    x ≥ 0x1.344136p5:             [0x1.fffffep127, +∞]
+    x < -0x1.66d3e6p5:            [+0, 2^-149]     (the binary32 values below -149·log10 2)
+    ±∞, NaN:                      [+∞, +∞], [+0, +0], [NaN, NaN]
+    body: x listed ? the ends of its binary64 z : the ends of the kernel's binary64 y
+
+The ends of a binary64 are its rounding `c` to binary32 in the caller's mode and the neighbour of `c` on the side of the binary64 (`Mathri.F32.tail2FM`: one comparison and two selects; for a listed `z`, `tailFM`, which also gives `[c, c]` when `z = c`). They are those of `10^x` in every mode wherever the binary64 lies inside the cell of `10^x` on the 25-bit grid, which the axiom of `mathri_exp10f_cr`, `Mathri.TMD.exp10f_cell`, gives with its margin 2<sup>-49</sup>·10<sup>x</sup> on every input it does not list; the kernel is within 6·2<sup>-52</sup>·10<sup>x</sup>. The 48 inputs the axiom lists are listed with the midpoint of their cell, and the integers `1 … 10`, where `10^x` is a binary32, with `10^x` itself: 58 entries behind a perfect hash of 256 slots (`Mathri/Exp10/F32/IN/Data.lean`, written by `tools/gen_in_cells.py`, and checked in `Gen.lean`). The program has no rounding-mode guard (`Mathri.Registry.anyModesIn`, which lists the FMA-free variant too) and rests on no axiom but `exp10f_cell`. It was checked on all 2<sup>32</sup> inputs in the four rounding modes, with and without FMA (`tools/check_c.py`).
+
+The modules, under [`Mathri/Exp10/F32/IN/`](../Mathri/Exp10/F32/IN): `Fn` (the program and its model), `Spec` (`e10fInFn_spec`: listed inputs by `Mathri.F32.tailM_enclX_cell` and `tailM_exact`, the others by `Mathri.F32.enclX2_of_margin`), `Data` (generated: the table and its hash), `Gen` (the checks of the table and the two certified programs). The shell's `tailFM` for listed inputs is `Mathri.F32.cpTailXFM` ([`Mathri/F32/CellInX.lean`](../Mathri/F32/CellInX.lean)).
+

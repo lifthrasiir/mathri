@@ -11,6 +11,10 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | `mathri_expm1f_cr_x4` | 91.7 / 9.7<br>(98.5 / 10.5) | 91.7 / 9.7<br>(98.5 / 10.5) | 91.8 / 9.7<br>(98.5 / 10.5) | 91.7 / 9.7<br>(98.5 / 10.5) |
 | `mathri_expm1f_cr_x8` | 122 / 9.0<br>(129 / 9.6) | 122 / 9.0<br>(129 / 9.7) | 122 / 9.0<br>(129 / 9.6) | 122 / 9.0<br>(129 / 9.6) |
 | `mathri_expm1f_cr_x16` | 176 / 8.8<br>(187 / 9.5) | 176 / 8.8<br>(187 / 9.5) | 175 / 8.8<br>(188 / 9.5) | 176 / 8.8<br>(187 / 9.5) |
+| `mathri_expm1f_in` | 85.4 / 11.9<br>(97.4 / 13.2) | 85.1 / 13.0<br>(97.0 / 13.2) | 85.2 / 13.0<br>(97.0 / 13.2) | 85.1 / 13.0<br>(97.0 / 13.2) |
+| `mathri_expm1f_in_x4` | 106 / 12.9<br>(112 / 14.0) | 106 / 12.9<br>(113 / 14.0) | 106 / 12.8<br>(113 / 13.9) | 106 / 12.8<br>(113 / 14.0) |
+| `mathri_expm1f_in_x8` | 144 / 12.6<br>(150 / 13.3) | 144 / 12.6<br>(151 / 13.3) | 144 / 12.7<br>(151 / 13.3) | 144 / 12.6<br>(151 / 13.3) |
+| `mathri_expm1f_in_x16` | 215 / 12.6<br>(225 / 13.4) | 213 / 12.5<br>(225 / 13.4) | 212 / 12.5<br>(225 / 13.3) | 214 / 12.5<br>(225 / 13.3) |
 | `mathri_expm1f_p0` | 45.2 / 7.0<br>(55.8 / 8.0) | 58.1 / 8.1<br>(67.3 / 8.6) | 58.1 / 8.1<br>(67.3 / 8.6) | 58.1 / 8.1<br>(67.3 / 8.6) |
 | `mathri_expm1f_p0_x4` | 55.8 / 5.3<br>(66.9 / 6.2) | 69.2 / 7.8<br>(80.2 / 8.8) | 69.3 / 7.8<br>(80.0 / 8.8) | 69.1 / 7.8<br>(80.1 / 8.9) |
 | `mathri_expm1f_p0_x8` | 83.7 / 5.2<br>(95.3 / 5.9) | 106 / 7.6<br>(116 / 8.3) | 106 / 7.6<br>(116 / 8.3) | 106 / 7.6<br>(116 / 8.3) |
@@ -116,3 +120,17 @@ Neither program has a rounding-mode guard: `mathri_expm1f_cr` is correctly round
 ## Tests
 
 Against MPFR in round-to-nearest, down, up and toward zero, on the C the printer writes (a scratch harness, with the guard macros off), on every 61st binary32 word, on every input the axiom lists, and on all words around each threshold, ±0, ±∞ and NaN: `cr` 0 wrong results and 0 flag errors in each mode; `p0` (with FMA and without) 0 results outside the two neighbours of `e^x - 1`, at most 0.5162 ulp. On all 2<sup>32</sup> words, against CORE-MATH's `cr_expm1f` in the same mode (MPFR on a disagreement), the same: `cr` 0 wrong results and 0 flag errors in each mode, `p0` (with FMA and without) 0 results outside the two neighbours. The SPMD versions (`_x4`, `_x8`, `_x16`) of both programs, and of the FMA-free `p0`, agree with the scalar function bit for bit in the four modes on every fifth block of 2<sup>16</sup> words (a fifth of all inputs): 0 mismatches. `p3` and `p14`, with FMA and without, on all 2<sup>32</sup> words in each mode against MPFR's table: within 2 and 8962 ulp in round-to-nearest (bounds 8 and 16384), 1 ulp in the other modes (where they run `p0`), 0 wrong specials, correct flags, and their SPMD versions identical to the scalar function on every sampled lane.
+
+## Interval version
+
+`mathri_expm1f_in` returns a strict enclosure `[lo, hi]` of `e^x - 1` (`Expm1Spec32In`, theorems `Mathri.Expm1.F32.IN.Gen.spec` with FMA and `Gen.specNoFma` without, in every rounding mode; `Mathri.F32.EnclX`: `lo = hi` only at `±0`, the one binary32 `x` where `e^x - 1` is a binary32). It runs the kernel of `mathri_expm1f_cr` ([Correct rounding](#correct-rounding); the polynomial below `2^-10`, `em` or `-em/(em + 1)` above, without the select of the exception `wEx`) inside the interval shell of the binary32 `b^x - 1` functions, `Mathri.F32.m1InFn` ([`Mathri/F32/InM1.lean`](../Mathri/F32/InM1.lean), [exp2m1f.md](exp2m1f.md#interval-version)):
+
+    x not finite:            [+∞, +∞], [-1, -1] for -∞, [NaN, NaN]
+    x ≥ 0x1.62e43p6:         [0x1.fffffep127, +∞]
+    x ≤ -18:                 [-1, -0x1.fffffep-1]
+    |x| < 2^-25:             [x, x] at ±0, [x, x + ulp] for x > 0, [x, x + ulp] towards zero for x < 0
+    otherwise:               x listed ? the ends of its binary64 z : the ends of the kernel's binary64 y
+
+Below `2^-25`, `x < e^x - 1 ≤ x + x²`, and no binary32 but `x` lies within `x²` of `x` (`e1Tiny_enclX`). Above, every input the axiom `Mathri.TMD.expm1f_cell` does not list lies away from the 25-bit grid by `2^-48·|e^x - 1|`, more than the kernel's `13·2^-52·|e^x - 1|`, so the kernel's binary64 lies in the cell of `e^x - 1`, and `tail2FM` gives its ends. The 109 inputs it lists are those whose kernel results `_cr` evaluates in every mode, with and without FMA: 97 of them land inside their cell, and the certificate of `_cr` says so; the other 11 land on an end of their cell (`_cr` checks only that they round as a binary64 inside it), and they are listed, with `wEx`, with the midpoint of their cell (12 entries, a perfect hash of 16 slots; `Mathri/Expm1/F32/IN/Data.lean`, written by `tools/gen_in_cells.py … --signed --only …`). `e1In_body` reads the certificates of `_cr` (`Mathri.Expm1.F32.CR.Gen.ok`, `GenFma.ok`) for the 97, through `Mathri.Sinh.hcpEvSame` as `sinhf_in` does. The program has no rounding-mode guard (`Mathri.Registry.anyModesIn`, which lists the FMA-free variant too) and rests on no axiom but `expm1f_cell`. It was checked on all 2<sup>32</sup> inputs in the four rounding modes, with and without FMA (`tools/check_c.py`): every enclosure strict and tight where exact, and the SPMD versions equal to the scalar one.
+
+The modules, under [`Mathri/Expm1/F32/IN/`](../Mathri/Expm1/F32/IN): `Fn` (the program on the shell and `e1InFn_runM`), `Spec` (`e1Tiny_enclX`, `e1In_body`, `e1InFn_spec`), `Data` (generated: the table and its hash), `Gen` (the checks of the table and the two certified programs).
