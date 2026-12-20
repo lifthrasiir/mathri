@@ -683,6 +683,7 @@ public import Mathri.Exp.F64.AnyMode.Kernel
 public import Mathri.Exp.F64.AnyMode.Poly
 public import Mathri.Exp.F64.AnyMode.Red
 public import Mathri.Exp.F64.AnyMode.Spec
+public import Mathri.Exp.F64.AnyMode.Sum
 public import Mathri.Exp.F64.CR.AccRed
 public import Mathri.Exp.F64.CR.AccSpec
 public import Mathri.Exp.F64.CR.AnyErr
