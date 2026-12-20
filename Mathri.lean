@@ -614,7 +614,9 @@ public import Mathri.Atanpi.F64.Atan2Tiny
 public import Mathri.Atanpi.F64.Atan2TinyErr
 public import Mathri.Atanpi.F64.Atan2TinySpec
 public import Mathri.Atanpi.F64.Atan2TinyWord
+public import Mathri.Atanpi.F64.CR.TMD
 public import Mathri.Atanpi.F64.Fn
+public import Mathri.Atanpi.F64.IN.TMD
 public import Mathri.Atanpi.F64.Ker
 public import Mathri.Atanpi.F64.Mul
 public import Mathri.Atanpi.F64.MulReal
