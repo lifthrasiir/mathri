@@ -8,7 +8,8 @@
 * `Mathri/Tgamma/F32/Cert/E<k>.lean`, `Cert/L.lean`: the bounds of `P - glit` on 32 pieces of
   `[-1/2, 1/2]` (8 a module) and of `glit - 7/3` on 8 pieces (`Mathri.Tgamma.base_spec`);
 * `Mathri/Tgamma/F32/Cert.lean`: `Mathri.Tgamma.PolyOK` and `Mathri.Tgamma.TinyOK` of the data;
-* `Mathri/Tgamma/F32/CR/Gen.lean`: `mathri_tgammaf_cr`, with the exceptions: every input listed
+* `Mathri/Tgamma/F32/CR/Exc.lean`, `CR/ExcCert/{Keys,Vals,Slots}.lean`, `CR/Gen.lean`:
+  `mathri_tgammaf_cr`, with the exceptions: every input listed
   by `Mathri.TMD.tgammafCellNear` (a binary64 inside its cell, of the sign of `Γ`) and the integers
   `1 … 14` (exactly `(n - 1)!`), and their perfect hash from `tools/exhash.py`;
 * `Mathri/Tgamma/F32/P0/Gen.lean`: `mathri_tgammaf_p0`.
@@ -429,7 +430,7 @@ def gen_modules():
     X, mul, bits, nn = exceptions()
     xs = ',\n  '.join(f'(0x{w:08x}, 0x{z:016x})' for w, z in X)
     # the slots' keys and values (`Mathri.CellPoly.cpKeys`, `cpVals`), written out so that the
-    # kernel builds them once, and the slots checked in chunks of 128 (as `gen_exp2m1f_cr.py`)
+    # kernel builds them once; each check in its own module, so that they build in parallel
     size = 1 << bits
 
     def slot(w):
@@ -439,43 +440,25 @@ def gen_modules():
     for w, z in reversed(X):  # foldr: the first pair of a slot is set last
         kl[slot(w)] = w
         vl[slot(w)] = z
-    nch = max(1, size // 128)
-    cl = min(size, 128)
-    parts = ''.join(f'''
-set_option maxRecDepth 100000 in
-theorem hashSlots{c} : (List.range' {c * cl} {cl}).all (fun i =>
-    decide ((H.slot (K.getD i 0)).toNat ≠ i ∨
-      (cpLook X (K.getD i 0)).map (BitVec.ofNat 64) = some (V.getD i 0))) = true := by
-  decide +kernel
-''' for c in range(nch))
-    rng = ' ++\n    '.join(f"List.range' {c * cl} {cl}" for c in range(nch))
-    pnames = ', '.join(f'hashSlots{c}' for c in range(nch))
     keys = ', '.join(f'0x{k:08x}#32' for k in kl)
     vals = ', '.join(f'0x{v:016x}#64' for v in vl)
-    write('Mathri/Tgamma/F32/CR/Gen.lean', f'''/-
+    write('Mathri/Tgamma/F32/CR/Exc.lean', f'''/-
 {HDR}
 
-`mathri_tgammaf_cr` (docs/tgamma.md): the binary32 `Γ`, correctly rounded in every rounding mode
-under `Mathri.TMD.tgammaf_cell` (`Mathri.Tgamma.F32.CR.Spec`), with the words of
-`Mathri.Tgamma.F32.Data` (checked in `Mathri.Tgamma.F32.Cert`). {len(X)} exceptions: the {nn} inputs
-listed by the axiom, each with a binary64 inside its cell, and the integers `1 … 14`, exactly
-`(n - 1)!`. The program has no FMA: it serves both ladders.
+The exceptions of `mathri_tgammaf_cr` (`Mathri.Tgamma.F32.CR.Gen`) and their perfect hash, with the
+tables by slot written out, checked in `Mathri.Tgamma.F32.CR.ExcCert.*`, one module each so that
+the kernel checks them in parallel.
 -/
 module
 
-public import Mathri.Tgamma.F32.Cert
-public import Mathri.Tgamma.F32.CR.Spec
-public import Mathri.Tgamma.Promise
+public import Mathri.IR.ExHash
 
 @[expose] public section
 
-namespace Mathri.Tgamma.F32.CR.Gen
-
-open Mathri.Tgamma Mathri.Tgamma.F32.Data Mathri.F64 Mathri.CellPoly
-open FloatLib.Floats
+namespace Mathri.Tgamma.F32.CR.Exc
 
 /-- The exceptions: the word of `x` and that of the binary64 `z` whose rounding is returned. -/
-def X : List (ℕ × ℕ) := [
+def X : List (Nat × Nat) := [
   {xs}]
 
 /-- The perfect hash of the exceptions' words (`tools/exhash.py`). -/
@@ -487,27 +470,105 @@ def K : List (BitVec 32) := [{keys}]
 /-- The words of the `z` by slot (`Mathri.CellPoly.cpVals`). -/
 def V : List (BitVec 64) := [{vals}]
 
+end Mathri.Tgamma.F32.CR.Exc
+''')
+    cert_hdr = '''module
+
+public import Mathri.F32.CellPoly
+public import Mathri.Tgamma.F32.CR.Exc
+{extra}
+@[expose] public section
+
+namespace Mathri.Tgamma.F32.CR.ExcCert.{name}
+
+open Mathri.Tgamma.F32.CR.Exc Mathri.CellPoly
+'''
+    write('Mathri/Tgamma/F32/CR/ExcCert/Keys.lean', f'''/-
+{HDR}
+
+The keys of `Mathri.Tgamma.F32.CR.Exc` by slot.
+-/
+''' + cert_hdr.format(extra='', name='Keys') + '''
 set_option maxRecDepth 100000 in
 theorem keysOK : cpKeys H X = K := by decide +kernel
 
+end Mathri.Tgamma.F32.CR.ExcCert.Keys
+''')
+    write('Mathri/Tgamma/F32/CR/ExcCert/Vals.lean', f'''/-
+{HDR}
+
+The values of `Mathri.Tgamma.F32.CR.Exc` by slot.
+-/
+''' + cert_hdr.format(extra='', name='Vals') + '''
 set_option maxRecDepth 100000 in
 theorem valsOK : cpVals H X = V := by decide +kernel
 
+end Mathri.Tgamma.F32.CR.ExcCert.Vals
+''')
+    write('Mathri/Tgamma/F32/CR/ExcCert/Slots.lean', f'''/-
+{HDR}
+
+The slots of `Mathri.Tgamma.F32.CR.Exc`: every key sits in its slot, and every slot's key hashes
+elsewhere or is listed with the slot's value.
+-/
+''' + cert_hdr.format(extra='import Mathri.F32.HashCheck\n', name='Slots') + '''
 set_option maxRecDepth 100000 in
 /-- Every key sits in its slot. -/
 theorem hashKeys : X.all (fun p => decide (K.getD (H.slot (BitVec.ofNat 32 p.1)).toNat 0 =
     BitVec.ofNat 32 p.1)) = true := by decide +kernel
-{parts}
-set_option maxRecDepth 100000 in
-theorem hashRange : List.range H.size =
-    {rng} := by decide +kernel
 
 set_option maxRecDepth 100000 in
-/-- The check of the tables, its slots in chunks of 128 (`hashSlots…`), each checked apart. -/
+/-- Every slot, in one walk over the tables (`Mathri.allIdx`): looking each slot up from the head
+of `K` and `V` is quadratic in the kernel. -/
+private theorem hashWalk : Mathri.allIdx (fun i k v => decide ((H.slot k).toNat ≠ i ∨
+    (cpLook X k).map (BitVec.ofNat 64) = some v)) 0 K V = true := by decide +kernel
+
+set_option maxRecDepth 100000 in
+private theorem Klen : K.length = H.size := by decide +kernel
+
+set_option maxRecDepth 100000 in
+theorem hashSlots : (List.range H.size).all (fun i =>
+    decide ((H.slot (K.getD i 0)).toNat ≠ i ∨
+      (cpLook X (K.getD i 0)).map (BitVec.ofNat 64) = some (V.getD i 0))) = true :=
+  Mathri.range_all_of_allIdx (a := 0) (b := 0) (f := fun i k v => decide ((H.slot k).toNat ≠ i ∨
+    (cpLook X k).map (BitVec.ofNat 64) = some v)) Klen hashWalk
+
+end Mathri.Tgamma.F32.CR.ExcCert.Slots
+''')
+    write('Mathri/Tgamma/F32/CR/Gen.lean', f'''/-
+{HDR}
+
+`mathri_tgammaf_cr` (docs/tgamma.md): the binary32 `Γ`, correctly rounded in every rounding mode
+under `Mathri.TMD.tgammaf_cell` (`Mathri.Tgamma.F32.CR.Spec`), with the words of
+`Mathri.Tgamma.F32.Data` (checked in `Mathri.Tgamma.F32.Cert`). {len(X)} exceptions
+(`Mathri.Tgamma.F32.CR.Exc`, checked in `….ExcCert.*`): the {nn} inputs listed by the axiom, each
+with a binary64 inside its cell, and the integers `1 … 14`, exactly `(n - 1)!`. The program has no
+FMA: it serves both ladders.
+-/
+module
+
+public import Mathri.Tgamma.F32.Cert
+public import Mathri.Tgamma.F32.CR.Spec
+public import Mathri.Tgamma.F32.CR.Exc
+public import Mathri.Tgamma.Promise
+import Mathri.Tgamma.F32.CR.ExcCert.Keys
+import Mathri.Tgamma.F32.CR.ExcCert.Vals
+import Mathri.Tgamma.F32.CR.ExcCert.Slots
+
+@[expose] public section
+
+namespace Mathri.Tgamma.F32.CR.Gen
+
+open Mathri.Tgamma Mathri.Tgamma.F32.Data Mathri.Tgamma.F32.CR.Exc Mathri.F64 Mathri.CellPoly
+open Mathri.Tgamma.F32.CR.ExcCert
+open FloatLib.Floats
+
+set_option maxRecDepth 100000 in
+/-- The check of the tables. -/
 theorem hashOK : cpHashOK H X = true := by
   unfold cpHashOK
-  rw [keysOK, valsOK, hashRange]
-  simp only [List.all_append, Bool.and_eq_true, hashKeys, {pnames}, and_true]
+  rw [Keys.keysOK, Vals.valsOK]
+  simp only [Bool.and_eq_true, Slots.hashKeys, Slots.hashSlots, and_true]
   decide +kernel
 
 set_option maxRecDepth 100000 in

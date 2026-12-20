@@ -760,6 +760,10 @@ public import Mathri.Erf.F32.Data
 public import Mathri.Erf.F32.Fn
 public import Mathri.Tgamma.F32.Block
 public import Mathri.Tgamma.F32.Bound
+public import Mathri.Tgamma.F32.CR.Exc
+public import Mathri.Tgamma.F32.CR.ExcCert.Keys
+public import Mathri.Tgamma.F32.CR.ExcCert.Slots
+public import Mathri.Tgamma.F32.CR.ExcCert.Vals
 public import Mathri.Tgamma.F32.CR.Gen
 public import Mathri.Tgamma.F32.CR.Spec
 public import Mathri.Tgamma.F32.CR.TMD
@@ -1577,6 +1581,7 @@ public import Mathri.F32.Cmp
 public import Mathri.F32.Cvt
 public import Mathri.F32.EFT
 public import Mathri.F32.Grid
+public import Mathri.F32.HashCheck
 public import Mathri.F32.InM1
 public import Mathri.F32.InMin
 public import Mathri.F32.NearClose
