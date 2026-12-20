@@ -68,6 +68,15 @@ SHA256 = {
         'log1pf': '01708be75177ee8ed16873117caae19ce90978a315675b28a20181c5a086b07e',
         'log2p1f': '067c2b2e411ede196deb01e66cc468a051c9d3b2d5ab7daef25231af141de319',
         'log10p1f': '7bad5ab337cd1a7ec6f5d6bc1acee691e37f37b6b56cd82391f78d15a8e24dc6',
+        'atanpif': '2539e2ab9f73fa1231638452d6ab98fea6bff5cb22fe491d8b288cd81dd97056',
+        'asinpif': 'c104599e03d52de39052051ec017461454e8087860d7afa8ff540bed2d685d17',
+        'acospif': '2765400c305cc6c9ad6b4151c4ec4dee603127827495bf626017349ccdfc45ab',
+        'erff': 'a270f4b6af84e6bb412348e6bf3e5db7f328faf9cf5b8b37734fbc85c18748c3',
+        'cbrtf': 'ddf3cff291b93d4c8c2eb168047f5dc08a07299a811c684d7f47cce549a43ba5',
+        'erfcf': '5c08475d8291fc61473f6e2ca6c842936c207815f6bfa37830d76376fc1a546e',
+        'rsqrtf': 'd908e5af20e7755434c182efe0a9b155fb109b3919d1fb0bc3aa2f80f3a678dd',
+        'tgammaf': '0dd50e6fd2d4c386e778da19314a17bba39ed67cf841bb4d1e4978c3431953ff',
+        'lgammaf': 'c6b4aa9a0a24cea45e6442cdaba05ab761ecd359ea9447f4e48f592fc6cf6c74',
     },
 }
 

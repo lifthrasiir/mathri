@@ -9,7 +9,7 @@
  * approximation is off), if the function's rule of exact values names an inexact one, if f(x) or the
  * approximation is NaN, if RN is -0 (except for tanpi, whose
  * zeros the harness checks apart, and for a negative x of a function marked zsign), if a zero RN of
- * such a function has not the sign of x, or if the bits of 2/pi in tests/reftab.h are wrong.
+ * such a function has not the sign reftab_zneg says (x, or Gamma's), or if the bits of 2/pi in tests/reftab.h are wrong.
  */
 #include <mpfr.h>
 #include <pthread.h>
@@ -17,6 +17,18 @@
 #include "reftab.h"
 
 typedef int (*mpfr_fn)(mpfr_ptr, mpfr_srcptr, mpfr_rnd_t);
+
+/* Gamma, with +inf (exact) at the negative integers, where it is NaN: such words are not in the
+   table (reftab_get), and the table stores the pole. */
+static int ref_tgamma(mpfr_ptr y, mpfr_srcptr x, mpfr_rnd_t r) {
+  if (mpfr_sgn(x) < 0 && mpfr_integer_p(x)) { mpfr_set_inf(y, 1); return 0; }
+  return mpfr_gamma(y, x, r);
+}
+/* ln|Gamma|: mpfr_lgamma, not mpfr_lngamma, which is NaN where Gamma < 0 */
+static int ref_lgamma(mpfr_ptr y, mpfr_srcptr x, mpfr_rnd_t r) {
+  int sign;
+  return mpfr_lgamma(y, &sign, x, r);
+}
 static const struct { const char *func; mpfr_fn ref; } refs[] = {
     {"sinf", mpfr_sin},     {"cosf", mpfr_cos},     {"tanf", mpfr_tan},     {"expf", mpfr_exp},
     {"exp2f", mpfr_exp2},   {"logf", mpfr_log},     {"log2f", mpfr_log2},   {"atanf", mpfr_atan},
@@ -26,6 +38,8 @@ static const struct { const char *func; mpfr_fn ref; } refs[] = {
     {"exp10f", mpfr_exp10}, {"expm1f", mpfr_expm1}, {"exp2m1f", mpfr_exp2m1}, {"exp10m1f", mpfr_exp10m1},
     {"log10f", mpfr_log10}, {"log1pf", mpfr_log1p}, {"log2p1f", mpfr_log2p1}, {"log10p1f", mpfr_log10p1},
     {"atanpif", mpfr_atanpi}, {"asinpif", mpfr_asinpi}, {"acospif", mpfr_acospi},
+    {"erff", mpfr_erf}, {"cbrtf", mpfr_cbrt}, {"erfcf", mpfr_erfc}, {"rsqrtf", mpfr_rec_sqrt},
+    {"tgammaf", ref_tgamma}, {"lgammaf", ref_lgamma},
 };
 
 #define MAXEXC (1u << 20)
@@ -69,11 +83,11 @@ static void *run(void *arg) {
     inex = mpfr_subnormalize(y, inex, MPFR_RNDN);
     float rn = mpfr_get_flt(y, MPFR_RNDN), A = S.approx(xf);
     if (mpfr_nan_p(y) || isnan(A)) { stop("NaN", w, 0); break; }
-    if (rn == 0 && signbit(rn) && strcmp(S.func, "tanpif") && !(S.zsign && signbit(xf))) {
+    if (rn == 0 && signbit(rn) && strcmp(S.func, "tanpif") && !reftab_zneg(&S, xf)) {
       stop("-0", w, 0);
       break;
     }
-    if (rn == 0 && S.zsign && !signbit(rn) != !signbit(xf)) { stop("the zero has not the sign of x", w, 0); break; }
+    if (rn == 0 && S.zsign && !signbit(rn) != !reftab_zneg(&S, xf)) { stop("the zero has not the sign of x", w, 0); break; }
     int s = inex > 0 ? -1 : inex < 0 ? 1 : 0;
     int64_t d = reftab_ord(rn) - reftab_ord(A);
     if (id == 0 && (i & 0x3ffffff) == 0) {

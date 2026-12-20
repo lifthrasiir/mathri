@@ -457,6 +457,99 @@ static float reftab_approx_log10f(float x) { return (float)(rt_log(x) / RT_LN10)
 static float reftab_approx_log1pf(float x) { return (float)rt_log1p(x); }
 static float reftab_approx_log2p1f(float x) { return (float)(rt_log1p(x) / RT_LN2); }
 static float reftab_approx_log10p1f(float x) { return (float)(rt_log1p(x) / RT_LN10); }
+/* erf a = 2/sqrt(pi)·e^(-a²)·sum 2^n a^(2n+1)/(1·3·…·(2n+1)), a sum of positive terms; 1 from 4 on */
+static float reftab_approx_erff(float a) {
+  double x = a, x2 = x * x, t = x, s = x;
+  if (a >= 4) return 1;
+  for (int n = 1; t > s * 0x1p-60; n++) {
+    t *= 2 * x2 / (2 * n + 1);
+    s += t;
+  }
+  return (float)(1.1283791670955126 * rt_exp(-x2) * s);
+}
+/* cbrt a, a >= 0: Newton's iteration y - (y³ - a)/(3y²) from an estimate within 4% (a third of the
+ * word, rebiased), to within a few 2^-53 */
+static float reftab_approx_cbrtf(float a) {
+  double x = a, y;
+  uint64_t u;
+  if (a == 0) return a;
+  memcpy(&u, &x, 8);
+  u = u / 3 + 0x2a9f7893782da1ceu;
+  memcpy(&y, &u, 8);
+  for (int k = 0; k < 6; k++) y -= (y * y * y - x) / (3 * y * y);
+  return (float)y;
+}
+
+/* Whether a binary32 x is an integer. */
+static int rt_isint(float x) { return fabsf(x) >= 0x1p23f || (float)(int32_t)x == x; }
+
+/* ln Gamma(z) for z >= 16 by Stirling's series (error term below 10^-18) */
+static double rt_stirling(double z) {
+  double w = 1 / (z * z), p = -3617.0 / 122400;
+  p = p * w + 1.0 / 156;
+  p = p * w - 691.0 / 360360;
+  p = p * w + 1.0 / 1188;
+  p = p * w - 1.0 / 1680;
+  p = p * w + 1.0 / 1260;
+  p = p * w - 1.0 / 360;
+  p = p * w + 1.0 / 12;
+  return (z - 0.5) * rt_log(z) - z + 0.9189385332046727 + p / z;
+}
+
+/* ln Gamma(x) for x > 0, by Stirling's series at x + n >= 16 and the product x(x+1)...(x+n-1) */
+static double rt_lgamma_pos(double x) {
+  double z = x, p = 1;
+  while (z < 16) { p *= z; z += 1; }
+  return rt_stirling(z) - rt_log(p);
+}
+
+/* Gamma(x) for x > 0 (inf from 172 on) */
+static double rt_gamma(double x) {
+  double z = x, p = 1;
+  while (z < 16) { p *= z; z += 1; }
+  return rt_exp(rt_stirling(z)) / p;
+}
+
+/* erfc a: 1 - erf for |a| < 1 (the series of erff), else the continued fraction
+ * e^(-a²)/sqrt(pi) / (a + (1/2)/(a + 1/(a + (3/2)/(a + ...)))), cut after enough terms; 2 - erfc|a|
+ * for a < 0.  a² is exact in binary64. */
+static float reftab_approx_erfcf(float a) {
+  double x = fabsf(a), x2 = x * x, c;
+  if (x < 1) {
+    double t = x, s = x;
+    for (int n = 1; t > s * 0x1p-60; n++) {
+      t *= 2 * x2 / (2 * n + 1);
+      s += t;
+    }
+    c = 1 - 1.1283791670955126 * rt_exp(-x2) * s;
+  } else {
+    int n = x < 1.5 ? 1000 : x < 3 ? 300 : x < 6 ? 100 : 40;
+    double t = x;
+    for (int k = n; k >= 1; k--) t = x + (0.5 * k) / t;
+    c = rt_exp(-x2) / (1.7724538509055159 * t);
+  }
+  return (float)(a < 0 ? 2 - c : c);
+}
+/* 1/sqrt x for x >= 0 */
+static float reftab_approx_rsqrtf(float x) { return (float)(1.0 / sqrt((double)x)); }
+/* Gamma(x): the poles (+inf at 0 as in the table; NaN at the negative integers, stored as +inf and
+ * not in the table), x >= 36 is +inf, and Gamma(x) = -pi / (sin(pi|x|) Gamma(1 + |x|)) for x < 0,
+ * which is 0 from -60 on */
+static float reftab_approx_tgammaf(float x) {
+  if (x == 0) return 1.0f / x;
+  if (x < 0 && rt_isint(x)) return __builtin_inff();
+  if (x > 0) return x >= 36 ? __builtin_inff() : (float)rt_gamma(x);
+  double a = -(double)x;
+  if (a >= 60) return 0;
+  return (float)(-RT_PI / (rt_sinpi(rt_mod2(x)) * rt_gamma(1 + a)));
+}
+/* ln|Gamma(x)|; +inf at the non-positive integers */
+static float reftab_approx_lgammaf(float x) {
+  if (x <= 0 && rt_isint(x)) return __builtin_inff();
+  if (x == 1 || x == 2) return 0;
+  if (x > 0) return (float)rt_lgamma_pos(x);
+  return (float)(rt_log(RT_PI / fabs(rt_sinpi(rt_mod2(x)))) - rt_lgamma_pos(1 - (double)x));
+}
 
 /* ---- the functions ---- */
 
@@ -465,10 +558,16 @@ typedef struct {
   int sym, nseg;
   uint32_t lo[4], n[4];
   float (*approx)(float);
-  int exact_k; /* f(x) is exact where x·2^k is an integer (|x| here); -1: no rule */
+  int exact_k; /* f(x) is exact where x·2^k is an integer (|x| here); -1: no rule;
+                  RT_POLES: where x is a non-positive integer (a pole, ±inf stored); RT_POLES_NAN:
+                  the same, but the negative integers are NaN: reftab_get says they are not in the
+                  table */
   int zsign;   /* a zero f(x) has the sign of x (f(-0) = -0, and the negative x whose f(x) rounds
-                  to zero): the table stores +0, reftab_get gives the sign back */
+                  to zero): the table stores +0, reftab_get gives the sign back; 2: the sign of
+                  Gamma(x), negative where floor(|x|) is even (x < 0) */
 } reftab_spec;
+#define RT_POLES 1000
+#define RT_POLES_NAN 1001
 
 #define RT_FULL {0}, {0x7f800000u}
 #define RT_ALL {0, 0x80000000u}, {0x7f800000u, 0x7f800000u} /* every finite word */
@@ -504,6 +603,12 @@ static const reftab_spec reftab_specs[] = {
     {"atanpif", REFTAB_ODD, 1, RT_FULL, reftab_approx_atanpif, -1, 0},
     {"asinpif", REFTAB_ODD, 1, {0}, {0x3f800001u}, reftab_approx_asinpif, -1, 0},
     {"acospif", REFTAB_NONE, 2, {0, 0x80000000u}, {0x3f800001u, 0x3f800001u}, reftab_approx_acospif, -1, 0},
+    {"erff", REFTAB_ODD, 1, RT_FULL, reftab_approx_erff, -1, 0},
+    {"cbrtf", REFTAB_ODD, 1, RT_FULL, reftab_approx_cbrtf, -1, 0},
+    {"erfcf", REFTAB_NONE, 2, RT_ALL, reftab_approx_erfcf, -1, 0},
+    {"rsqrtf", REFTAB_NONE, 1, RT_FULL, reftab_approx_rsqrtf, -1, 0},
+    {"tgammaf", REFTAB_NONE, 2, {0, 0x80000000u}, {0x42100000u, 0x42400000u}, reftab_approx_tgammaf, RT_POLES_NAN, 2},
+    {"lgammaf", REFTAB_NONE, 2, RT_ALL, reftab_approx_lgammaf, RT_POLES, 0},
 };
 #undef RT_FULL
 #undef RT_ALL
@@ -543,7 +648,14 @@ static int reftab_int_scaled(float a, int k) {
 
 /* Whether the rule of the function says f(x) is exact, for the word a of the table. */
 static int reftab_exact(const reftab_spec *sp, uint32_t a) {
+  if (sp->exact_k >= RT_POLES) return a == 0 || ((a >> 31) && reftab_int_scaled(reftab_f(a & 0x7fffffffu), 0));
   return sp->exact_k >= 0 && reftab_int_scaled(reftab_f(a & 0x7fffffffu), sp->exact_k);
+}
+
+/* Whether a zero f(x) is -0 for the word x of a function marked zsign. */
+static int reftab_zneg(const reftab_spec *sp, float x) {
+  if (sp->zsign == 2) return x < 0 && fabsf(x) < 0x1p23f && !((int64_t)fabsf(x) & 1);
+  return sp->zsign && signbit(x);
 }
 
 /* ---- reading ---- */
@@ -657,13 +769,16 @@ static inline int reftab_get(const reftab *t, float x, float *rn, int *side) {
   uint32_t u = reftab_u(x), a = t->h.sym ? (u & 0x7fffffffu) : u;
   int64_t i = reftab_index(&t->h, a);
   if (i < 0) return 0;
+  if (t->spec->exact_k == RT_POLES_NAN && (u >> 31) && u != 0x80000000u &&
+      reftab_int_scaled(reftab_f(a & 0x7fffffffu), 0))
+    return 0;
   int c = reftab_c(t, a, (uint64_t)i);
   int s = ((c % 3) + 3) % 3; /* 0, 1, 2 */
   if (s == 2) s = -1;
   int d = (c - s) / 3;
   float r = reftab_of_ord(reftab_ord(t->spec->approx(reftab_f(a))) + d);
   if (t->h.sym == REFTAB_ODD && (u >> 31)) { r = -r; s = -s; }
-  if (t->spec->zsign && r == 0 && (u >> 31)) r = -r;
+  if (r == 0 && reftab_zneg(t->spec, reftab_f(a))) r = -r;
   *rn = r;
   *side = s;
   return 1;
