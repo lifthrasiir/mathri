@@ -13,6 +13,7 @@ module
 public import Mathri.F64.CellRound
 public import Mathri.IR.LinWord
 import Mathri.F64.Bits
+import Mathri.F64.CellIn
 
 @[expose] public section
 
@@ -84,43 +85,6 @@ theorem eaOutW_toNat (m : Mode) (b : Bool) {n : ℕ} (hn : n < 2 ^ 63) :
   · simp only [↓reduceIte]
     rw [show (0x8000000000000000#64) = ow (2 ^ 63) from rfl, ow_add, ow_toNat (by omega), Nat.add_comm]
 
-/-- The value of the word `k` with a sign: `±g54(2k)`. -/
-theorem val_word_g54 (b : Bool) {k : ℕ} (hk : k < 0x7fd0000000000000) :
-    Fin64 (ExecFloat.Binary.ofNatBits ((if b then 2 ^ 63 else 0) + k) : Binary64) ∧
-      val (ExecFloat.Binary.ofNatBits ((if b then 2 ^ 63 else 0) + k) : Binary64) =
-        (if b then -1 else 1) * g54 (2 * k) := by
-  rcases Nat.lt_or_ge k (2 ^ 52) with h | h
-  · obtain ⟨f, v⟩ := val_ofNatBits_grid b 0 k (by omega) (by norm_num) (Or.inl rfl)
-    simp only [Nat.zero_mul, Nat.add_zero] at f v
-    have hg : g54 (2 * k) = (k : ℝ) * 2 ^ (-1074 : ℤ) := by
-      unfold g54
-      rw [ite_eq_left (by omega)]
-      push_cast
-      rw [show (-1074 : ℤ) = -1075 + 1 by norm_num, zpow_add₀ two_ne_zero]
-      ring
-    refine ⟨f, ?_⟩
-    rw [v, hg, show ((0 : ℕ) : ℤ) - 1074 = -1074 by norm_num]
-    ring
-  · set E := k / 2 ^ 52
-    set f := k % 2 ^ 52
-    have hk' : k = (E - 1) * 2 ^ 52 + (2 ^ 52 + f) := by omega
-    obtain ⟨fi, v⟩ := val_ofNatBits_grid b (E - 1) (2 ^ 52 + f) (by omega) (by omega)
-      (Or.inr (by omega))
-    have e : (if b then 2 ^ 63 else 0) + (E - 1) * 2 ^ 52 + (2 ^ 52 + f) =
-        (if b then 2 ^ 63 else 0) + k := by rw [add_assoc, ← hk']
-    simp only [e] at fi v
-    have hE : 1 ≤ E := by omega
-    have hg : g54 (2 * k) = ((2 ^ 52 + f : ℕ) : ℝ) * 2 ^ (((E - 1 : ℕ) : ℤ) - 1074) := by
-      unfold g54
-      rw [ite_eq_right (by omega), show 2 * k % 2 ^ 53 = 2 * f by omega,
-        show 2 * k / 2 ^ 53 = E by omega, show ((E - 1 : ℕ) : ℤ) = (E : ℤ) - 1 by omega]
-      push_cast
-      rw [show ((E : ℤ) - 1076) = ((E : ℤ) - 1 - 1074) - 1 by ring, zpow_sub₀ (by norm_num)]
-      ring
-    refine ⟨fi, ?_⟩
-    rw [v, hg]
-    ring
-
 /-- **The output is `v` rounded in the mode `m`**, for `v` (with the sign `b`) strictly inside
 the cell `n ≥ 2`. -/
 theorem eaOut_round (m : Mode) (b : Bool) {n : ℕ} (hn : 2 ≤ n) (hn2 : n < 2 ^ 63) {v : ℝ}
@@ -132,7 +96,7 @@ theorem eaOut_round (m : Mode) (b : Bool) {n : ℕ} (hn : 2 ≤ n) (hn2 : n < 2 
   have hc : cellSel (magMode m b) n ≤ n + 2 := by cases magMode m b <;> simp only [cellSel] <;> omega
   have hev : 2 * (cellSel (magMode m b) n / 2) = cellSel (magMode m b) n := by
     cases magMode m b <;> simp only [cellSel] <;> omega
-  obtain ⟨f, hval⟩ := val_word_g54 b (k := cellSel (magMode m b) n / 2) (by omega)
+  obtain ⟨f, hval⟩ := val_cellWord b (k := cellSel (magMode m b) n / 2) (by omega)
   refine ⟨f, ?_⟩
   rw [hval, hev]
   cases b

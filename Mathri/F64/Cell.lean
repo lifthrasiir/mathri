@@ -233,7 +233,7 @@ theorem roundAt_eq_of_cell (m : Model.IEEERoundingMode) (n : ℕ) {a b : ℝ} (h
   rw [roundAt_cell m n ha1 ha2, roundAt_cell m n hb1 hb2]
 
 /-- The points of the cell `n` and its selection, on one scale. -/
-private theorem g54_order (n : ℕ) :
+theorem g54_order (n : ℕ) :
     g54 (n - n % 2) ≤ g54 n ∧ g54 n < g54 (n + 1) ∧
       g54 (n + 1) ≤ g54 (n - n % 2 + 2) := by
   obtain ⟨N, K, -, hN, -, hpar, hg⟩ := g54_scale (n - n % 2)

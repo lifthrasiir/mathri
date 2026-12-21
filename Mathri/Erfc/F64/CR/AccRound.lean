@@ -20,6 +20,7 @@ import Mathri.Erfc.F64.CR.TMD
 import Mathri.F64.Word
 import Mathri.F64.Scale
 import Mathri.F64.Bits
+import Mathri.F64.CellIn
 import Mathri.F64.Sign
 import Mathri.F64.SignBit
 import Mathri.IR.LinWord
@@ -30,7 +31,7 @@ namespace Mathri.Erfc
 
 open Mathri.IR Mathri.IR.Lin Mathri.F64 FloatLib.Floats FloatLib.Numerics
   FloatLib.Floats.Formats.BinaryInterchange
-open Mathri.Erf (eaOutW val_word_g54 magMode eaN wBig64)
+open Mathri.Erf (eaOutW magMode eaN wBig64)
 
 set_option exponentiation.threshold 2000
 
@@ -52,7 +53,7 @@ theorem eaOut_round0 (m : Mode) {n : ℕ} (hn2 : n < 2 ^ 63) {v : ℝ} (hv1 : g5
     cases magMode m false <;> simp only [cellSel] <;> omega
   have hev : 2 * (cellSel (magMode m false) n / 2) = cellSel (magMode m false) n := by
     cases magMode m false <;> simp only [cellSel] <;> omega
-  obtain ⟨f, hval⟩ := val_word_g54 false (k := cellSel (magMode m false) n / 2) (by omega)
+  obtain ⟨f, hval⟩ := val_cellWord false (k := cellSel (magMode m false) n / 2) (by omega)
   refine ⟨f, ?_, ?_⟩
   · rw [hval, hev, roundAt_cell m n hv1 hv2]
     simp [magMode]
