@@ -318,7 +318,7 @@ theorem eaAccBody_fails (x : Binary64) (h : ExecFloat.Binary.toNatBits x % 2 ^ 6
     (Exp.evalM_of_noRnd _ _ _ (compile_noRnd _ (fun _ _ h => h) _ _ _) _).symm
   rw [accBody_fails pool _ _ _ (small_nf _) (cell_nf _) rfl, e1, e2, n_evalM .nearest pool x h]
 
-private theorem ecrG_evalM (K : Exp [.u64, .u64, .f64] (.tup [.f64, .f64])) (B : Exp [.f64] .f64)
+theorem ecrG_evalM (K : Exp [.u64, .u64, .f64] (.tup [.f64, .f64])) (B : Exp [.f64] .f64)
     (zE : List (BitVec 64)) (Ks : ℕ) (x : Binary64) :
     (ecrG K B zE Ks).evalM m pool (.cons x .nil) =
       ecrMG (fun x => ((K.evalM m pool (.cons (bits64 x &&& 0x7fffffffffffffff#64)
@@ -333,22 +333,26 @@ private theorem ecrG_evalM (K : Exp [.u64, .u64, .f64] (.tup [.f64, .f64])) (B :
     show (BitVec.ofNat 64 wTiny64).toNat = wTiny64 from rfl, eNaN64]
   rfl
 
-theorem ecrFn_runM (x : Binary64) : ecrFn.runM m x = ecrM m x := by
-  unfold Fn1D.runM ecrFn ecrIR
+/-- The program on the kernel `K` computes `ecrMG` on the kernels `kp`. -/
+theorem ecrG_runM {K : Exp [.u64, .u64, .f64] (.tup [.f64, .f64])}
+    {kp : Mode → Binary64 → Binary64 × Binary64}
+    (hK : ∀ (m : Mode) (pool : Nat → Binary32) (x : Binary64), K.evalM m pool
+      (.cons (bits64 x &&& 0x7fffffffffffffff#64) (.cons (bits64 x) (.cons x .nil))) =
+      ((kp m x).1, (kp m x).2, ()))
+    (name : String) (x : Binary64) :
+    (⟨name, ecrG K eaAccBody FastData.zE FastData.Ks⟩ : Fn1D).runM m x =
+      ecrMG (kp m) (eaAccR m) FastData.zE FastData.Ks m x := by
+  unfold Fn1D.runM
   rw [ecrG_evalM]
-  have hk : (fun y : Binary64 => (((e64KerIR F64.Data.words).evalM m (fun w => ExecFloat.Binary.ofNatBits w)
-      (.cons (bits64 y &&& 0x7fffffffffffffff#64) (.cons (bits64 y) (.cons y .nil)))).1,
-      ((e64KerIR F64.Data.words).evalM m (fun w => ExecFloat.Binary.ofNatBits w)
-      (.cons (bits64 y &&& 0x7fffffffffffffff#64) (.cons (bits64 y) (.cons y .nil)))).2.1)) =
-      e64KerM m F64.Data.words := by
-    funext y
-    rw [e64KerIR_evalM]
-  rw [hk]
+  simp only [hK]
   rfl
 
-private theorem idx_nf {Γ : List Ty} : (e64IdxIR (Γ := Γ)).hasFail = false := rfl
+theorem ecrFn_runM (x : Binary64) : ecrFn.runM m x = ecrM m x :=
+  ecrG_runM m (fun m pool x => e64KerIR_evalM m pool F64.Data.words x) _ x
 
-private theorem ecrG_fails (K : Exp [.u64, .u64, .f64] (.tup [.f64, .f64])) (B : Exp [.f64] .f64)
+theorem idx_nf {Γ : List Ty} : (e64IdxIR (Γ := Γ)).hasFail = false := rfl
+
+theorem ecrG_fails (K : Exp [.u64, .u64, .f64] (.tup [.f64, .f64])) (B : Exp [.f64] .f64)
     (hK : K.hasFail = false) (zE : List (BitVec 64)) (Ks : ℕ) (x : Binary64)
     (h : (ecrG K B zE Ks).failsP pool (.cons x .nil) = true) :
     (bits64 x &&& 0x7fffffffffffffff#64).toNat < wBig64 ∧ bits64 x &&& 0x7fffffffffffffff#64 ≠ 0#64 ∧

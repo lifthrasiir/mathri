@@ -134,24 +134,29 @@ def cfIR (B : Exp [.f64] .f64) (W : C64Words) (zE : List (BitVec 64)) : Exp [.u6
 
 end
 
-/-- The program, on the accurate path `B`. -/
-def ecfcG (B : Exp [.f64] .f64) : Exp [.f64] .f64 :=
+/-- The program, on the accurate path `B`, the tiny path `CT`, the small path `CS` and the fast path
+`CF`. -/
+def ecfcGG (B : Exp [.f64] .f64) (CT CS CF : Exp [.u64, .u64, .f64] .f64) : Exp [.f64] .f64 :=
   -- [ux, x], then [ax, ux, x]
   .let_ (.bits64 (v# 0)) <|
   .let_ (.and (v# 0) (.word 0x7fffffffffffffff#64)) <|
   .ite (.ult (v# 0) (.word 0x7ff0000000000000#64))
     (.ite (.ult (v# 0) (.word (BitVec.ofNat 64 crW55))) (.sub64 (.f64 wOne64) (v# 2))
-      (.ite (.ult (v# 0) (.word (BitVec.ofNat 64 wTiny64))) (ctIR B)
+      (.ite (.ult (v# 0) (.word (BitVec.ofNat 64 wTiny64))) CT
         (.ite (.ult (v# 1) (.word (BitVec.ofNat 64 crWNeg)))
           (.ite (.ult (.iadd (v# 1) (.word 0x8000000000000000#64)) (.word (BitVec.ofNat 64 crWSm)))
-            (csIR B)
-            (.ite (.ult (v# 0) (.word (BitVec.ofNat 64 wFast))) (cfIR B F64.CR.FastData.words F64.CR.FastData.zE)
+            CS
+            (.ite (.ult (v# 0) (.word (BitVec.ofNat 64 wFast))) CF
               (.ite (.ult (v# 0) (.word (BitVec.ofNat 64 wZero))) (eacCallG B (v# 2))
                 (.mul64 (.opq64 (.f64 1)) (.f64 crWQ)))))
           (.sub64 (.opq64 (.f64 wTwo)) (.f64 crWT)))))
     (.ite (.eq (v# 0) (.word 0x7ff0000000000000#64))
       (.ite (.ult (v# 1) (.word 0x8000000000000000#64)) (.f64 0) (.f64 wTwo))
       (.ofBits64 (.word 0x7ff8000000000000#64)))
+
+/-- The program, on the accurate path `B`. -/
+def ecfcG (B : Exp [.f64] .f64) : Exp [.f64] .f64 :=
+  ecfcGG B (ctIR B) (csIR B) (cfIR B F64.CR.FastData.words F64.CR.FastData.zE)
 
 /-- The program. -/
 def ecfcIR : Exp [.f64] .f64 := ecfcG eacBody
@@ -185,20 +190,29 @@ noncomputable def cfZ (acc : Binary64 → Binary64) (m : Mode) (x : Binary64) : 
     c64Scale m (B.1 >>> 8) (zivLb m B.2.1 B.2.2 e)
   else acc x
 
-/-- The program in the mode `m`, on the accurate path `acc`. -/
-noncomputable def ecfcMG (acc : Binary64 → Binary64) (m : Mode) (x : Binary64) : Binary64 :=
+/-- A path of the program: its accurate path `acc`, the mode and `x` give the result. -/
+abbrev CfPath := (Binary64 → Binary64) → Mode → Binary64 → Binary64
+
+/-- The program in the mode `m`, on the accurate path `acc`, the small path `cs` and the fast path
+`cf`. -/
+noncomputable def ecfcMGG (cs cf : CfPath) (acc : Binary64 → Binary64) (m : Mode) (x : Binary64) :
+    Binary64 :=
   if (axw x).toNat < 0x7ff0000000000000 then
     if (axw x).toNat < crW55 then sub64M m (f64w wOne64) x
     else if (axw x).toNat < wTiny64 then ctZ acc m x
     else if (bits64 x).toNat < crWNeg then
-      if (bits64 x + 0x8000000000000000#64).toNat < crWSm then csZ acc m x
-      else if (axw x).toNat < wFast then cfZ acc m x
+      if (bits64 x + 0x8000000000000000#64).toNat < crWSm then cs acc m x
+      else if (axw x).toNat < wFast then cf acc m x
       else if (axw x).toNat < wZero then acc x
       else mul64M m (f64w 1) (f64w crWQ)
     else sub64M m (f64w wTwo) (f64w crWT)
   else if (axw x).toNat = 0x7ff0000000000000 then
     (if (bits64 x).toNat < 0x8000000000000000 then f64w 0 else f64w wTwo)
   else f64w Erf.eNaN64
+
+/-- The program in the mode `m`, on the accurate path `acc`. -/
+noncomputable def ecfcMG (acc : Binary64 → Binary64) (m : Mode) (x : Binary64) : Binary64 :=
+  ecfcMGG csZ cfZ acc m x
 
 /-- The program in the mode `m`. -/
 noncomputable def ecfcM (m : Mode) : Binary64 → Binary64 := ecfcMG (eacAccR m) m
@@ -208,16 +222,16 @@ noncomputable def ecfcM (m : Mode) : Binary64 → Binary64 := ecfcMG (eacAccR m)
 section
 variable (m : Mode) (pool : Nat → Binary32)
 
-private theorem hiIR_evalM {Γ : List Ty} (a : Exp Γ .f64) (k : ℕ) (ρ : Env Γ) :
+theorem hiIR_evalM {Γ : List Ty} (a : Exp Γ .f64) (k : ℕ) (ρ : Env Γ) :
     (NoFma.hiIR a k).evalM m pool ρ = NoFma.hi (a.evalM m pool ρ) k := rfl
 
-private theorem ctIR_evalM (B : Exp [.f64] .f64) (x : Binary64) :
+theorem ctIR_evalM (B : Exp [.f64] .f64) (x : Binary64) :
     (ctIR B).evalM m pool (.cons (axw x) (.cons (bits64 x) (.cons x .nil))) =
       ctZ (fun y => B.evalM m pool (.cons y .nil)) m x := by
   unfold ctIR ctZ c64Tiny eacCallG zivLb zivUb
   simp only [Exp.evalM, Env.get, Env.pushT, List.reverseAux, decide_eq_true_eq]
 
-private theorem csIR_evalM (B : Exp [.f64] .f64) (x : Binary64) :
+theorem csIR_evalM (B : Exp [.f64] .f64) (x : Binary64) :
     (csIR B).evalM m pool (.cons (axw x) (.cons (bits64 x) (.cons x .nil))) =
       csZ (fun y => B.evalM m pool (.cons y .nil)) m x := by
   unfold csIR csZ c64Small csE ecrE eacCallG zivLb zivUb e64IdxIR axw
@@ -235,21 +249,8 @@ private theorem cfIR_evalM (B : Exp [.f64] .f64) (x : Binary64) :
     hornerIR_evalM]
   rfl
 
-private theorem ecfcG_shape (B : Exp [.f64] .f64) (CT CS CF : Exp [.u64, .u64, .f64] .f64) (x : Binary64) :
-    (Exp.let_ (.bits64 (v# 0)) <|
-      .let_ (.and (v# 0) (.word 0x7fffffffffffffff#64)) <|
-      .ite (.ult (v# 0) (.word 0x7ff0000000000000#64))
-        (.ite (.ult (v# 0) (.word (BitVec.ofNat 64 crW55))) (.sub64 (.f64 wOne64) (v# 2))
-          (.ite (.ult (v# 0) (.word (BitVec.ofNat 64 wTiny64))) CT
-            (.ite (.ult (v# 1) (.word (BitVec.ofNat 64 crWNeg)))
-              (.ite (.ult (.iadd (v# 1) (.word 0x8000000000000000#64)) (.word (BitVec.ofNat 64 crWSm))) CS
-                (.ite (.ult (v# 0) (.word (BitVec.ofNat 64 wFast))) CF
-                  (.ite (.ult (v# 0) (.word (BitVec.ofNat 64 wZero))) (eacCallG B (v# 2))
-                    (.mul64 (.opq64 (.f64 1)) (.f64 crWQ)))))
-              (.sub64 (.opq64 (.f64 wTwo)) (.f64 crWT)))))
-        (.ite (.eq (v# 0) (.word 0x7ff0000000000000#64))
-          (.ite (.ult (v# 1) (.word 0x8000000000000000#64)) (.f64 0) (.f64 wTwo))
-          (.ofBits64 (.word 0x7ff8000000000000#64)))).evalM m pool (.cons x .nil) =
+theorem ecfcGG_shape (B : Exp [.f64] .f64) (CT CS CF : Exp [.u64, .u64, .f64] .f64) (x : Binary64) :
+    (ecfcGG B CT CS CF).evalM m pool (.cons x .nil) =
     (let ux := bits64 x
      let ax := axw x
      let ρ : Env [.u64, .u64, .f64] := .cons ax (.cons ux (.cons x .nil))
@@ -265,7 +266,7 @@ private theorem ecfcG_shape (B : Exp [.f64] .f64) (CT CS CF : Exp [.u64, .u64, .
      else if ax.toNat = 0x7ff0000000000000 then
        (if ux.toNat < 0x8000000000000000 then f64w 0 else f64w wTwo)
      else f64w Erf.eNaN64) := by
-  unfold eacCallG axw
+  unfold ecfcGG eacCallG axw
   simp only [Exp.evalM, Env.get, decide_eq_true_eq, BitVec.toNat_eq, BitVec.toNat_ofNat, Nat.reducePow,
     Nat.reduceMod, show (BitVec.ofNat 64 crW55).toNat = crW55 from rfl,
     show (BitVec.ofNat 64 wTiny64).toNat = wTiny64 from rfl,
@@ -275,13 +276,22 @@ private theorem ecfcG_shape (B : Exp [.f64] .f64) (CT CS CF : Exp [.u64, .u64, .
     show (BitVec.ofNat 64 wZero).toNat = wZero from rfl, Erf.eNaN64]
   rfl
 
-theorem ecfcG_evalM (B : Exp [.f64] .f64) (x : Binary64) :
-    (ecfcG B).evalM m pool (.cons x .nil) = ecfcMG (fun y => B.evalM m pool (.cons y .nil)) m x := by
-  unfold ecfcG
-  rw [ecfcG_shape]
+/-- The program on the small path `CS` and the fast path `CF` computes `ecfcMGG` on `cs`, `cf`. -/
+theorem ecfcGG_evalM {CS CF : Exp [.u64, .u64, .f64] .f64} {cs cf : CfPath} (B : Exp [.f64] .f64)
+    (hCS : ∀ x, CS.evalM m pool (.cons (axw x) (.cons (bits64 x) (.cons x .nil))) =
+      cs (fun y => B.evalM m pool (.cons y .nil)) m x)
+    (hCF : ∀ x, CF.evalM m pool (.cons (axw x) (.cons (bits64 x) (.cons x .nil))) =
+      cf (fun y => B.evalM m pool (.cons y .nil)) m x) (x : Binary64) :
+    (ecfcGG B (ctIR B) CS CF).evalM m pool (.cons x .nil) =
+      ecfcMGG cs cf (fun y => B.evalM m pool (.cons y .nil)) m x := by
+  rw [ecfcGG_shape]
   dsimp only
-  rw [ctIR_evalM, csIR_evalM, cfIR_evalM]
+  rw [ctIR_evalM, hCS, hCF]
   rfl
+
+theorem ecfcG_evalM (B : Exp [.f64] .f64) (x : Binary64) :
+    (ecfcG B).evalM m pool (.cons x .nil) = ecfcMG (fun y => B.evalM m pool (.cons y .nil)) m x :=
+  ecfcGG_evalM m pool B (csIR_evalM m pool B) (cfIR_evalM m pool B) x
 
 theorem ecfcFn_runM (x : Binary64) : ecfcFn.runM m x = ecfcM m x := by
   unfold Fn1D.runM ecfcFn ecfcIR
@@ -290,18 +300,18 @@ theorem ecfcFn_runM (x : Binary64) : ecfcFn.runM m x = ecfcM m x := by
 
 /-! ## Where a run can fail -/
 
-private theorem ker_nf : (e64KerIR (Γ := []) Erf.F64.Data.words).hasFail = false := by rfl
+theorem ker_nf : (e64KerIR (Γ := []) Erf.F64.Data.words).hasFail = false := by rfl
 
-private theorem idx_nf {Γ : List Ty} : (e64IdxIR (Γ := Γ)).hasFail = false := rfl
+theorem idx_nf {Γ : List Ty} : (e64IdxIR (Γ := Γ)).hasFail = false := rfl
 
-private theorem cell_nf {Γ : List Ty} : (c64CellIR (Γ := Γ) F64.CR.FastData.words).hasFail = false := by
+theorem cell_nf {Γ : List Ty} : (c64CellIR (Γ := Γ) F64.CR.FastData.words).hasFail = false := by
   rfl
 
-private theorem horner_nf {Γ : List Ty} :
+theorem horner_nf {Γ : List Ty} :
     (hornerIR (v# 0 : Exp (.f64 :: Γ) .f64) expCs6).hasFail = false := by
   simp only [hornerIR, expCs6, Exp.hasFail, Bool.or_false]
 
-private theorem ctIR_fails (B : Exp [.f64] .f64) (x : Binary64)
+theorem ctIR_fails (B : Exp [.f64] .f64) (x : Binary64)
     (h : (ctIR B).failsP pool (.cons (axw x) (.cons (bits64 x) (.cons x .nil))) = true) :
     B.failsP pool (.cons x .nil) = true := by
   unfold ctIR eacCallG at h
@@ -310,7 +320,7 @@ private theorem ctIR_fails (B : Exp [.f64] .f64) (x : Binary64)
   split_ifs at h
   exact h
 
-private theorem csIR_fails (B : Exp [.f64] .f64) (x : Binary64)
+theorem csIR_fails (B : Exp [.f64] .f64) (x : Binary64)
     (h : (csIR B).failsP pool (.cons (axw x) (.cons (bits64 x) (.cons x .nil))) = true) :
     B.failsP pool (.cons x .nil) = true := by
   unfold csIR eacCallG at h
@@ -330,8 +340,12 @@ private theorem cfIR_fails (B : Exp [.f64] .f64) (x : Binary64)
   exact h
 
 /-- Where the program can fail: on the domain of the accurate path, when the accurate path fails. -/
-theorem ecfcG_fails (B : Exp [.f64] .f64) (x : Binary64)
-    (h : (ecfcG B).failsP pool (.cons x .nil) = true) :
+theorem ecfcGG_fails {CS CF : Exp [.u64, .u64, .f64] .f64} (B : Exp [.f64] .f64) (x : Binary64)
+    (hcs : CS.failsP pool (.cons (axw x) (.cons (bits64 x) (.cons x .nil))) = true →
+      B.failsP pool (.cons x .nil) = true)
+    (hcf : CF.failsP pool (.cons (axw x) (.cons (bits64 x) (.cons x .nil))) = true →
+      B.failsP pool (.cons x .nil) = true)
+    (h : (ecfcGG B (ctIR B) CS CF).failsP pool (.cons x .nil) = true) :
     (axw x).toNat < 0x7ff0000000000000 ∧ ¬ (axw x).toNat < crW55 ∧
       EacDom (ExecFloat.Binary.toNatBits x) ∧ B.failsP pool (.cons x .nil) = true := by
   have hA : (axw x).toNat = ExecFloat.Binary.toNatBits x % 2 ^ 63 := word64_abs_toNat x
@@ -340,14 +354,12 @@ theorem ecfcG_fails (B : Exp [.f64] .f64) (x : Binary64)
   have hS : (bits64 x + 0x8000000000000000#64).toNat = (ExecFloat.Binary.toNatBits x + 2 ^ 63) % 2 ^ 64 := by
     rw [BitVec.toNat_add, hW]; rfl
   have hct := ctIR_fails pool B x
-  have hcs := csIR_fails pool B x
-  have hcf := cfIR_fails pool B x
   have hW' : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)).toNat = ExecFloat.Binary.toNatBits x := hW
   have hA' : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64).toNat =
       ExecFloat.Binary.toNatBits x % 2 ^ 63 := hA
   have hS' : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) + 0x8000000000000000#64).toNat =
       (ExecFloat.Binary.toNatBits x + 2 ^ 63) % 2 ^ 64 := hS
-  unfold ecfcG eacCallG at h
+  unfold ecfcGG eacCallG at h
   simp only [Exp.failsP, Exp.evalP, Env.get, Env.pushT, List.reverseAux, Bool.false_or,
     Bool.or_false, decide_eq_true_eq, hA', hW', hS', ite_self,
     show (BitVec.ofNat 64 crW55).toNat = crW55 from rfl,
@@ -365,6 +377,12 @@ theorem ecfcG_fails (B : Exp [.f64] .f64) (x : Binary64)
   · exact ⟨h1, h2, by omega, hcs h⟩
   · exact ⟨h1, h2, by omega, hcf h⟩
   · exact ⟨h1, h2, by omega, h⟩
+
+theorem ecfcG_fails (B : Exp [.f64] .f64) (x : Binary64)
+    (h : (ecfcG B).failsP pool (.cons x .nil) = true) :
+    (axw x).toNat < 0x7ff0000000000000 ∧ ¬ (axw x).toNat < crW55 ∧
+      EacDom (ExecFloat.Binary.toNatBits x) ∧ B.failsP pool (.cons x .nil) = true :=
+  ecfcGG_fails pool B x (csIR_fails pool B x) (cfIR_fails pool B x) h
 
 end
 

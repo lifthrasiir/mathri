@@ -22,6 +22,8 @@ public import Mathri.F64.HornerDD
 public import Mathri.Erf.F64.Words
 public import Mathri.F64.ModeDD
 public import Mathri.Erf.F32.Fn
+public import Mathri.Erf.F64.Poly
+import Mathri.F64.Word
 
 @[expose] public section
 
@@ -54,26 +56,48 @@ def e64Idx (ax : BitVec 64) : BitVec 32 :=
 /-- A coefficient of the cell `i`. -/
 def e64Co (W : E64Words) (k : Nat) (i : BitVec 32) : Binary64 := f64w (erfTab (W.T.getD k []) i)
 
-/-- The cell path on `ax`, before the sign. -/
-noncomputable def e64CellM (m : Mode) (W : E64Words) (ax : BitVec 64) : Binary64 × Binary64 :=
+/-- A head scheme: the pair of `c0h + c0l + z·c1h + z·r` (`Mathri.F64.hddM`). -/
+abbrev HeadFn := Mode → Binary64 → Binary64 → Binary64 → Binary64 → Binary64 →
+    Binary64 × Binary64
+
+/-- A tail scheme: `c1l + z·Q(z)` (`Mathri.Erf.tailM`). -/
+abbrev TailFn := Mode → Binary64 → Binary64 → List ℕ → Binary64
+
+/-- The cell path on `ax`, before the sign, on the head `hd` and the tail `tl`. -/
+noncomputable def e64CellG (hd : HeadFn) (tl : TailFn) (m : Mode) (W : E64Words) (ax : BitVec 64) :
+    Binary64 × Binary64 :=
   let i := e64Idx ax
   let z := sub64M m (f64w ax.toNat) (f64w (erfTab W.C i))
-  hddM m (e64Co W 0 i) (e64Co W 1 i) (e64Co W 2 i) z
-    (add64M m (e64Co W 3 i) (mul64M m z (hornerM m z ((W.T.drop 4).map fun T => erfTab T i))))
+  hd m (e64Co W 0 i) (e64Co W 1 i) (e64Co W 2 i) z
+    (tl m (e64Co W 3 i) z ((W.T.drop 4).map fun T => erfTab T i))
+
+/-- The small path on `x`, on the head `hd` and the tail `tl`. -/
+noncomputable def e64SmallG (hd : HeadFn) (tl : TailFn) (m : Mode) (W : E64Words) (x : Binary64) :
+    Binary64 × Binary64 :=
+  let w := mul64M m x x
+  hd m (f64w 0) (f64w 0) (f64w (W.S.getD 0 0)) x (tl m (f64w (W.S.getD 1 0)) w (W.S.drop 2))
+
+/-- The kernel on `2^-30 ≤ |x| < 95/16`, with the sign of `x`, from the small path `sm` on `x` and
+the cell path `ce` on `ax`. -/
+noncomputable def e64KerG (sm : Binary64 → Binary64 × Binary64)
+    (ce : BitVec 64 → Binary64 × Binary64) (x : Binary64) : Binary64 × Binary64 :=
+  let ax := bits64 x &&& 0x7fffffffffffffff#64
+  if ax.toNat < wSmall64 then sm x
+  else
+    let p := ce ax
+    if (bits64 x).toNat < 0x8000000000000000 then p else (-p.1, -p.2)
+
+/-- The cell path on `ax`, before the sign. -/
+noncomputable def e64CellM (m : Mode) (W : E64Words) (ax : BitVec 64) : Binary64 × Binary64 :=
+  e64CellG hddM tailM m W ax
 
 /-- The small path on `x`. -/
 noncomputable def e64SmallM (m : Mode) (W : E64Words) (x : Binary64) : Binary64 × Binary64 :=
-  let w := mul64M m x x
-  hddM m (f64w 0) (f64w 0) (f64w (W.S.getD 0 0)) x
-    (add64M m (f64w (W.S.getD 1 0)) (mul64M m w (hornerM m w (W.S.drop 2))))
+  e64SmallG hddM tailM m W x
 
 /-- The kernel on `2^-30 ≤ |x| < 95/16`, with the sign of `x`. -/
 noncomputable def e64KerM (m : Mode) (W : E64Words) (x : Binary64) : Binary64 × Binary64 :=
-  let ax := bits64 x &&& 0x7fffffffffffffff#64
-  if ax.toNat < wSmall64 then e64SmallM m W x
-  else
-    let p := e64CellM m W ax
-    if (bits64 x).toNat < 0x8000000000000000 then p else (-p.1, -p.2)
+  e64KerG (e64SmallM m W) (e64CellM m W) x
 
 /-- The integer path on the word `u` of `x`: `T ≈ m·C/2^53` for the significand `m` of `x` and
 `C ≈ 2/√π·2^63`, then `N ≈ T/2^(10+j)`, `j = 1` when `T ≥ 2^63`, as the significand of the
@@ -96,19 +120,24 @@ def tinyWord (u : BitVec 64) : BitVec 64 :=
 /-- The integer path. -/
 def e64Tiny (x : Binary64) : Binary64 := f64w (tinyWord (bits64 x)).toNat
 
-/-- The program: the kernel's pair ends through `fin`. -/
-noncomputable def e64F (fin : Mode → Binary64 → Binary64 → Binary64) (m : Mode) (W : E64Words) (x : Binary64) :
-    Binary64 :=
+/-- The program on the kernel `kp`: its pair ends through `fin`. -/
+noncomputable def e64FG (kp : Binary64 → Binary64 × Binary64)
+    (fin : Mode → Binary64 → Binary64 → Binary64) (m : Mode) (x : Binary64) : Binary64 :=
   let ux := bits64 x
   let ax := ux &&& 0x7fffffffffffffff#64
   if ax.toNat < 0x7ff0000000000000 then
     if ax.toNat < wBig64 then
       if ax.toNat < wTiny64 then e64Tiny x
-      else fin m (e64KerM m W x).1 (e64KerM m W x).2
+      else fin m (kp x).1 (kp x).2
     else if ux.toNat < 0x8000000000000000 then f64w eOne64 else f64w eMOne64
   else if ax.toNat = 0x7ff0000000000000 then
     (if ux.toNat < 0x8000000000000000 then f64w eOne64 else f64w eMOne64)
   else f64w eNaN64
+
+/-- The program: the kernel's pair ends through `fin`. -/
+noncomputable def e64F (fin : Mode → Binary64 → Binary64 → Binary64) (m : Mode) (W : E64Words)
+    (x : Binary64) : Binary64 :=
+  e64FG (e64KerM m W) fin m x
 
 /-- The last step of round-to-nearest: `s + l`. -/
 noncomputable def finRN (m : Mode) (s l : Binary64) : Binary64 := add64M m s l
@@ -154,14 +183,20 @@ def e64SmallIR (W : E64Words) : Exp (.u64 :: .u64 :: .f64 :: Γ) (.tup [.f64, .f
   .let_ (.add64 (.f64 (W.S.getD 1 0)) (.mul64 (v# 4) (hornerIR (v# 4) (W.S.drop 2))))
   hddIR
 
-/-- The kernel, in the context `[ax, ux, x, …]`. -/
-def e64KerIR (W : E64Words) : Exp (.u64 :: .u64 :: .f64 :: Γ) (.tup [.f64, .f64]) :=
-  .ite (.ult (v# 0) (.word (BitVec.ofNat 64 wSmall64))) (e64SmallIR W)
+/-- The kernel from the small path `S` and the cells `C`, in the context `[ax, ux, x, …]`. -/
+def e64KerIRG (S C : Exp (.u64 :: .u64 :: .f64 :: Γ) (.tup [.f64, .f64])) :
+    Exp (.u64 :: .u64 :: .f64 :: Γ) (.tup [.f64, .f64]) :=
+  .ite (.ult (v# 0) (.word (BitVec.ofNat 64 wSmall64))) S
     -- [l, s, ax, ux, x, …]
     -- the sign of `x` into both words, by its sign bit (no branch)
-    (.unpack (e64CellIR W)
+    (.unpack C
       (.tcons (.ofBits64 (.xor (.bits64 (v# 1)) (.and (v# 3) (.word 0x8000000000000000#64))))
-        (.tcons (.ofBits64 (.xor (.bits64 (v# 0)) (.and (v# 3) (.word 0x8000000000000000#64)))) .tnil)))
+        (.tcons (.ofBits64 (.xor (.bits64 (v# 0)) (.and (v# 3) (.word 0x8000000000000000#64))))
+          .tnil)))
+
+/-- The kernel, in the context `[ax, ux, x, …]`. -/
+def e64KerIR (W : E64Words) : Exp (.u64 :: .u64 :: .f64 :: Γ) (.tup [.f64, .f64]) :=
+  e64KerIRG (e64SmallIR W) (e64CellIR W)
 
 /-- `tinyT`, from `mm` in `v# 0`. -/
 def tinyTIR : Exp (.u64 :: Γ) .u64 :=
@@ -196,8 +231,8 @@ def e64FinIR (dir : Bool) : Exp (.f64 :: .f64 :: Γ) .f64 :=
 
 end
 
-/-- The program. -/
-def e64IR (dir : Bool) (W : E64Words) : Exp [.f64] .f64 :=
+/-- The program from the kernel `K`, in the context `[ax, ux, x]`. -/
+def e64IRG (K : Exp [.u64, .u64, .f64] (.tup [.f64, .f64])) (dir : Bool) : Exp [.f64] .f64 :=
   -- [ux, x], then [ax, ux, x]
   .let_ (.bits64 (v# 0)) <|
   .let_ (.and (v# 0) (.word 0x7fffffffffffffff#64)) <|
@@ -205,11 +240,14 @@ def e64IR (dir : Bool) (W : E64Words) : Exp [.f64] .f64 :=
     (.ite (.ult (v# 0) (.word (BitVec.ofNat 64 wBig64)))
       (.ite (.ult (v# 0) (.word (BitVec.ofNat 64 wTiny64)))
         (.ofBits64 (.let_ (v# 1) tinyIR))
-        (.unpack (e64KerIR W) (e64FinIR dir)))
+        (.unpack K (e64FinIR dir)))
       (.ite (.ult (v# 1) (.word 0x8000000000000000#64)) (.f64 eOne64) (.f64 eMOne64)))
     (.ite (.eq (v# 0) (.word 0x7ff0000000000000#64))
       (.ite (.ult (v# 1) (.word 0x8000000000000000#64)) (.f64 eOne64) (.f64 eMOne64))
       (.ofBits64 (.word 0x7ff8000000000000#64)))
+
+/-- The program. -/
+def e64IR (dir : Bool) (W : E64Words) : Exp [.f64] .f64 := e64IRG (e64KerIR W) dir
 
 /-! ## The programs compute the models -/
 
@@ -227,6 +265,39 @@ theorem e64SmallIR_evalM (W : E64Words) (ax ux : BitVec 64) (x : Binary64) (ρ :
       ((e64SmallM m W x).1, (e64SmallM m W x).2, ()) := by
   simp only [e64SmallIR, Exp.evalM, Env.get, hornerIR_evalM, hddIR_evalM]
   rfl
+
+/-- The kernel's program on `[ax, ux, x]` is `e64KerG`, when its small path and cells are. -/
+theorem e64KerIRG_evalM {S C : Exp [.u64, .u64, .f64] (.tup [.f64, .f64])}
+    {sm : Binary64 → Binary64 × Binary64} {ce : BitVec 64 →
+    Binary64 × Binary64} (x : Binary64)
+    (hS : S.evalM m pool
+        (.cons (bits64 x &&& 0x7fffffffffffffff#64) (.cons (bits64 x) (.cons x .nil))) =
+      ((sm x).1, (sm x).2, ()))
+    (hC : C.evalM m pool
+        (.cons (bits64 x &&& 0x7fffffffffffffff#64) (.cons (bits64 x) (.cons x .nil))) =
+      ((ce (bits64 x &&& 0x7fffffffffffffff#64)).1, (ce (bits64 x &&& 0x7fffffffffffffff#64)).2,
+        ())) :
+    (e64KerIRG S C).evalM m pool
+        (.cons (bits64 x &&& 0x7fffffffffffffff#64) (.cons (bits64 x) (.cons x .nil))) =
+      ((e64KerG sm ce x).1, (e64KerG sm ce x).2, ()) := by
+  unfold e64KerIRG e64KerG
+  simp only [Exp.evalM, Env.get, hS, hC, Env.pushT, List.reverseAux]
+  by_cases h : (bits64 x &&& 0x7fffffffffffffff#64).toNat < wSmall64
+  · have : decide ((bits64 x &&& 0x7fffffffffffffff#64).toNat <
+        (BitVec.ofNat 64 wSmall64).toNat) = true := by
+      simpa [wSmall64] using h
+    simp only [this, h, ite_true]
+  · have : decide ((bits64 x &&& 0x7fffffffffffffff#64).toNat <
+        (BitVec.ofNat 64 wSmall64).toNat) = false := by
+      simpa [wSmall64] using h
+    simp only [this, h, ite_false, Bool.false_eq_true]
+    have hsg : ∀ a : Binary64, (ExecFloat.Binary.ofNatBits
+        (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits a) ^^^
+          (bits64 x &&& 0x8000000000000000#64)).toNat : Binary64) =
+        if (bits64 x).toNat < 0x8000000000000000 then a else -a := fun a => by
+      rw [sp64_bits]; exact sp64_sgn a x
+    rw [hsg, hsg]
+    split_ifs <;> rfl
 
 theorem tinyIR_evalM (u : BitVec 64) (ρ : Env Γ) :
     (tinyIR (Γ := Γ)).evalM m pool (.cons u ρ) = tinyWord u := by

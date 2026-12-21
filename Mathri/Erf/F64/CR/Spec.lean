@@ -66,7 +66,7 @@ private theorem g54_ge_two {n : ℕ} (h : 2 ^ 63 ≤ n) : 2 ≤ g54 n := by
   calc (2 : ℝ) = 2 ^ 53 * 2 ^ (-52 : ℤ) := by norm_num
     _ ≤ _ := mul_le_mul h1 h2 (by positivity) (by positivity)
 
-private theorem x_lt_six {x : Binary64} (hx : Fin64 x)
+theorem x_lt_six {x : Binary64} (hx : Fin64 x)
     (hb : ExecFloat.Binary.toNatBits x % 2 ^ 63 < wBig64) : |val x| < 6 := by
   have := (word_cmp hx (c := wBig64) (by unfold wBig64; norm_num)).1 hb
   have e : wordAbs wBig64 = 95 / 16 := by unfold wordAbs wBig64; norm_num
@@ -297,7 +297,7 @@ private theorem fin_dq {w : ℕ} (h : isFinW w = true) :
     Fin64 (ExecFloat.Binary.ofNatBits w : Binary64) ∧ val (ExecFloat.Binary.ofNatBits w : Binary64) = dq w :=
   of_decodes (decodes_dq h)
 
-private theorem eq_of_bits {a b : Binary64} (h : bits64 a = bits64 b) : a = b := by
+theorem eq_of_bits {a b : Binary64} (h : bits64 a = bits64 b) : a = b := by
   have hn : ExecFloat.Binary.toNatBits a = ExecFloat.Binary.toNatBits b := by
     have := congrArg BitVec.toNat h
     rwa [sp64_bits, sp64_bits] at this
@@ -388,19 +388,28 @@ theorem ecrE_spec (m : Mode) {x : Binary64} (hx : Fin64 x)
       have : ((dq (FastData.zE.getD i 0).toNat : ℚ) : ℝ) ≤ 1 := by exact_mod_cast hle
       linarith only [this, show (1 : ℝ) ≤ 2 ^ 1000 by norm_num]
 
-/-- **Ziv's test in the mode `m`**: when its two ends agree, the result is `erf x` rounded. -/
-theorem fast_round (m : Mode) {x : Binary64} (hx : Fin64 x)
+/-- A kernel family `K` meets the bounds of `e64Ker_specLE`: the pair, its low part below `2^-11`
+and `e64KerL`, its error below `e64KerET`. -/
+def KerLE (K : Mode → Binary64 → Binary64 × Binary64) : Prop :=
+  ∀ (m : Mode) {x : Binary64}, Fin64 x → ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < wTiny64 →
+    ExecFloat.Binary.toNatBits x % 2 ^ 63 < wBig64 →
+    PairOK (val x) (K m x) ∧ |val (K m x).2| ≤ 1 / 2 ^ 11 ∧
+      |val (K m x).2| ≤ e64KerL (ExecFloat.Binary.toNatBits x % 2 ^ 63) |val x| ∧
+      |val (K m x).1 + val (K m x).2 - erf (val x)| ≤
+        e64KerET (ExecFloat.Binary.toNatBits x % 2 ^ 63) |val x|
+
+/-- **Ziv's test in the mode `m`** on the kernel `K`: when its two ends agree, the result is
+`erf x` rounded. -/
+theorem fastG_round {K : Mode → Binary64 → Binary64 × Binary64} (hK : KerLE K) (m : Mode)
+    {x : Binary64} (hx : Fin64 x)
     (h1 : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < wTiny64)
     (h2 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < wBig64)
-    (heq : bits64 (zivUb m (e64KerM m F64.Data.words x).1 (e64KerM m F64.Data.words x).2
-        (ecrE FastData.zE FastData.Ks m x)) =
-      bits64 (zivLb m (e64KerM m F64.Data.words x).1 (e64KerM m F64.Data.words x).2
-        (ecrE FastData.zE FastData.Ks m x))) :
-    Fin64 (zivLb m (e64KerM m F64.Data.words x).1 (e64KerM m F64.Data.words x).2
-        (ecrE FastData.zE FastData.Ks m x)) ∧
-      val (zivLb m (e64KerM m F64.Data.words x).1 (e64KerM m F64.Data.words x).2
-        (ecrE FastData.zE FastData.Ks m x)) = Model.roundAt fmt (erf (val x)) m := by
-  obtain ⟨⟨fs, fl, -, -, -, hs⟩, hl11, hlL, hET⟩ := e64Ker_specLE m hx h1 h2
+    (heq : bits64 (zivUb m (K m x).1 (K m x).2 (ecrE FastData.zE FastData.Ks m x)) =
+      bits64 (zivLb m (K m x).1 (K m x).2 (ecrE FastData.zE FastData.Ks m x))) :
+    Fin64 (zivLb m (K m x).1 (K m x).2 (ecrE FastData.zE FastData.Ks m x)) ∧
+      val (zivLb m (K m x).1 (K m x).2 (ecrE FastData.zE FastData.Ks m x)) =
+        Model.roundAt fmt (erf (val x)) m := by
+  obtain ⟨⟨fs, fl, -, -, -, hs⟩, hl11, hlL, hET⟩ := hK m hx h1 h2
   obtain ⟨fe, e0, he, eb⟩ := ecrE_spec m hx h1 h2 ((abs_nonneg _).trans hET)
   have hL : e64KerL (ExecFloat.Binary.toNatBits x % 2 ^ 63) |val x| ≤ 2 ^ 1000 := by
     unfold e64KerL; split_ifs
@@ -410,22 +419,26 @@ theorem fast_round (m : Mode) {x : Binary64} (hx : Fin64 x)
         linarith only [this, ‹|val x| ≤ 6›]
       linarith only [h7, show (6 : ℝ) ≤ 2 ^ 1000 by norm_num]
     · norm_num
-  have hs' : |val (e64KerM m F64.Data.words x).1| ≤ 2 ^ 1000 := by
+  have hs' : |val (K m x).1| ≤ 2 ^ 1000 := by
     have : (2 : ℝ) ^ (1000 : ℤ) = 2 ^ 1000 := by norm_num
     rw [← this]; exact hs
   exact ziv_spec m fs fl fe hET hlL e0 he hs' hL eb (eq_of_bits heq).symm
 
 /-! ## The program -/
 
-/-- **`erf_cr` in the mode `m`** on a finite nonzero `x`: `erf x` rounded in `m`, and the cell of the
-54-bit grid holding `|erf x|`. -/
-theorem ecr_round (m : Mode) {x : Binary64} (hx : Fin64 x) (h0 : val x ≠ 0) :
-    Fin64 (ecrM m x) ∧ val (ecrM m x) = Model.roundAt fmt (erf (val x)) m ∧
+/-- **`erf_cr` in the mode `m`** on a finite nonzero `x`, on the kernel `K`: `erf x` rounded in
+`m`, and the cell of the 54-bit grid holding `|erf x|`. -/
+theorem ecrMG_round {K : Mode → Binary64 → Binary64 × Binary64} (hK : KerLE K) (m : Mode)
+    {x : Binary64} (hx : Fin64 x) (h0 : val x ≠ 0) :
+    Fin64 (ecrMG (K m) (eaAccR m) FastData.zE FastData.Ks m x) ∧
+      val (ecrMG (K m) (eaAccR m) FastData.zE FastData.Ks m x) =
+        Model.roundAt fmt (erf (val x)) m ∧
       ∃ n, 2 ≤ n ∧ g54 n < |erf (val x)| ∧ |erf (val x)| < g54 (n + 1) := by
   have hax : (bits64 x &&& 0x7fffffffffffffff#64).toNat = ExecFloat.Binary.toNatBits x % 2 ^ 63 :=
     word64_abs_toNat x
   have hf := sp64_fin_lt hx
-  have hnz : ExecFloat.Binary.toNatBits x % 2 ^ 63 ≠ 0 := fun h => h0 ((val_word_sign x hx).2.2.2 h)
+  have hnz : ExecFloat.Binary.toNatBits x % 2 ^ 63 ≠ 0 :=
+    fun h => h0 ((val_word_sign x hx).2.2.2 h)
   have hcell : ExecFloat.Binary.toNatBits x % 2 ^ 63 < wBig64 →
       ∃ n, 2 ≤ n ∧ g54 n < |erf (val x)| ∧ |erf (val x)| < g54 (n + 1) := fun hb => by
     obtain ⟨a, -, c, d⟩ := ea_cell hx h0 hb
@@ -435,7 +448,7 @@ theorem ecr_round (m : Mode) {x : Binary64} (hx : Fin64 x) (h0 : val x ≠ 0) :
       Fin64 (eaAccR m x) ∧ val (eaAccR m x) = Model.roundAt fmt (erf (val x)) m ∧
       ∃ n, 2 ≤ n ∧ g54 n < |erf (val x)| ∧ |erf (val x)| < g54 (n + 1) := fun hb =>
     ⟨(acc_round m hx h0 hb).1, (acc_round m hx h0 hb).2, hcell hb⟩
-  unfold ecrM ecrMG
+  unfold ecrMG
   dsimp only
   rw [hax, ite_eq_left (show ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x7ff0000000000000 by
     norm_num at hf ⊢; omega)]
@@ -446,62 +459,75 @@ theorem ecr_round (m : Mode) {x : Binary64} (hx : Fin64 x) (h0 : val x ≠ 0) :
       exact hacc hb
     · rw [ite_eq_right ht]
       split_ifs with heq
-      · have := fast_round m hx ht hb heq
+      · have := fastG_round hK m hx ht hb heq
         exact ⟨this.1, this.2, hcell hb⟩
       · exact hacc hb
   · rw [ite_eq_right hb]
     obtain ⟨f, v, c1, c2⟩ := big_round m hx hb
     exact ⟨f, v, nOne, by unfold nOne; norm_num, c1, c2⟩
 
-/-- **The directed modes**: `erf x` rounded in `m`, as `Mathri.CRMode64` asks. -/
-theorem ecr_isRound (m : Mode) {x : Binary64} (hx : Fin64 x) (h0 : erf (val x) ≠ 0) :
-    IsRound m (erf (val x)) (ecrFn.runM m x) := by
-  have hv : val x ≠ 0 := fun h => h0 (by rw [h, erf_zero])
-  rw [ecrFn_runM]
-  obtain ⟨f, v, n, hn, h1, h2⟩ := ecr_round m hx hv
-  exact isRound_of_cell m hn f v Iff.rfl h1 h2 h1 h2
-
-/-- The ends, in every mode. -/
-theorem ecr_ends (m : Mode) : ErfEnds64 (ecrFn.runM m) := by
-  have e : ecrFn.runM m = ecrM m := funext (ecrFn_runM m)
-  rw [e]
+/-- The ends, in every mode, whatever the kernel. -/
+theorem ecrMG_ends (kp : Binary64 → Binary64 × Binary64) (acc : Binary64 →
+    Binary64) (m : Mode) :
+    ErfEnds64 (ecrMG kp acc FastData.zE FastData.Ks m) := by
   refine ⟨fun x hx => ?_, ?_, ?_, fun x hx h0 => ?_⟩
   · have h := sp64_nan_word hx
-    unfold ecrM ecrMG
+    unfold ecrMG
     dsimp only
-    rw [word64_abs_toNat, ite_eq_right (by omega : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x7ff0000000000000),
+    rw [word64_abs_toNat, ite_eq_right
+        (by omega : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x7ff0000000000000),
       ite_eq_right (by omega : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 = 0x7ff0000000000000)]
     decide
-  · unfold ecrM ecrMG
+  · unfold ecrMG
     dsimp only
     rw [word64_abs_toNat, sp64_bits, sp64_inf_val]
     rfl
-  · unfold ecrM ecrMG
+  · unfold ecrMG
     dsimp only
     rw [word64_abs_toNat, sp64_bits, sp64_ninf_val]
     rfl
   · have hz := sp64_zero hx h0
     have hax : (bits64 x &&& 0x7fffffffffffffff#64).toNat = 0 := by rw [word64_abs_toNat, hz]
-    unfold ecrM ecrMG
+    unfold ecrMG
     dsimp only
     rw [hax, ite_eq_left (by norm_num), ite_eq_left (by unfold wBig64; norm_num),
       ite_eq_left (by unfold wTiny64; norm_num), ite_eq_left (BitVec.eq_of_toNat_eq hax)]
 
-/-- **Round-to-nearest**: `erf x` correctly rounded, on the axiom `Mathri.TMD.erf_tmd`. -/
-theorem ecr_spec : ErfSpec64CR ecrFn.run := by
-  have e : ecrFn.run = ecrFn.runM .nearest := funext fun x => (Fn1D.runM_nearest ecrFn x).symm
-  rw [e]
-  refine ⟨fun x hx => ?_, ecr_ends .nearest⟩
-  by_cases h0 : val x = 0
-  · rw [(ecr_ends .nearest).2.2.2 x hx h0, h0, erf_zero, Model.roundAt_zero]
-    exact ⟨hx, rfl⟩
-  · rw [ecrFn_runM]
-    exact ⟨(ecr_round .nearest hx h0).1, (ecr_round .nearest hx h0).2.1⟩
+/-- **The directed modes**: a program `fn` running `ecrMG` on the kernels `K` returns `erf x`
+rounded in `m`, as `Mathri.CRMode64` asks. -/
+theorem ecrFn_isRound_of {K : Mode → Binary64 → Binary64 × Binary64} (hK : KerLE K) (fn : Fn1D)
+    (hrun : ∀ m x, fn.runM m x = ecrMG (K m) (eaAccR m) FastData.zE FastData.Ks m x) (m : Mode)
+    {x : Binary64} (hx : Fin64 x) (h0 : erf (val x) ≠ 0) :
+    IsRound m (erf (val x)) (fn.runM m x) := by
+  have hv : val x ≠ 0 := fun h => h0 (by rw [h, erf_zero])
+  rw [hrun]
+  obtain ⟨f, v, n, hn, h1, h2⟩ := ecrMG_round hK m hx hv
+  exact isRound_of_cell m hn f v Iff.rfl h1 h2 h1 h2
 
-/-- **No run fails**, on the axiom `Mathri.TMD.erf_tmd`. -/
-theorem ecr_noFail (x : Binary64) : ecrFn.fails x = false := by
+/-- **Round-to-nearest**: `erf x` correctly rounded, for a program `fn` running `ecrMG` on the
+kernels `K`, on the axiom `Mathri.TMD.erf_tmd`. -/
+theorem ecrFn_spec_of {K : Mode → Binary64 → Binary64 × Binary64} (hK : KerLE K) (fn : Fn1D)
+    (hrun : ∀ m x, fn.runM m x = ecrMG (K m) (eaAccR m) FastData.zE FastData.Ks m x) :
+    ErfSpec64CR fn.run := by
+  have e : fn.run = ecrMG (K .nearest) (eaAccR .nearest) FastData.zE FastData.Ks .nearest :=
+    funext fun x => by rw [← Fn1D.runM_nearest, hrun]
+  have hends := ecrMG_ends (K .nearest) (eaAccR .nearest) .nearest
+  rw [e]
+  refine ⟨fun x hx => ?_, hends⟩
+  by_cases h0 : val x = 0
+  · rw [hends.2.2.2 x hx h0, h0, erf_zero, Model.roundAt_zero]
+    exact ⟨hx, rfl⟩
+  · exact ⟨(ecrMG_round hK .nearest hx h0).1, (ecrMG_round hK .nearest hx h0).2.1⟩
+
+/-- **No run fails**, for a program whose only failure is the accurate path's, on the axiom
+`Mathri.TMD.erf_tmd`. -/
+theorem ecrFn_noFail_of (fn : Fn1D)
+    (hf : ∀ x, fn.fails x = true →
+      (bits64 x &&& 0x7fffffffffffffff#64).toNat < wBig64 ∧
+        bits64 x &&& 0x7fffffffffffffff#64 ≠ 0#64 ∧
+        ow (eaN AccData.D (bits64 x).toNat) = 0#64) (x : Binary64) : fn.fails x = false := by
   by_contra hc
-  obtain ⟨h1, h2, h3⟩ := ecrFn_fails x (by simpa using hc)
+  obtain ⟨h1, h2, h3⟩ := hf x (by simpa using hc)
   have hax : (bits64 x &&& 0x7fffffffffffffff#64).toNat = ExecFloat.Binary.toNatBits x % 2 ^ 63 :=
     word64_abs_toNat x
   rw [hax] at h1
@@ -515,5 +541,47 @@ theorem ecr_noFail (x : Binary64) : ecrFn.fails x = false := by
   have := congrArg BitVec.toNat h3
   rw [ow_toNat (by omega), BitVec.toNat_ofNat] at this
   omega
+
+theorem e64Ker_LE : KerLE (fun m => e64KerM m F64.Data.words) :=
+  fun m _ hx h1 h2 => e64Ker_specLE m hx h1 h2
+
+/-- **Ziv's test in the mode `m`**: when its two ends agree, the result is `erf x` rounded. -/
+theorem fast_round (m : Mode) {x : Binary64} (hx : Fin64 x)
+    (h1 : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < wTiny64)
+    (h2 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < wBig64)
+    (heq : bits64 (zivUb m (e64KerM m F64.Data.words x).1 (e64KerM m F64.Data.words x).2
+        (ecrE FastData.zE FastData.Ks m x)) =
+      bits64 (zivLb m (e64KerM m F64.Data.words x).1 (e64KerM m F64.Data.words x).2
+        (ecrE FastData.zE FastData.Ks m x))) :
+    Fin64 (zivLb m (e64KerM m F64.Data.words x).1 (e64KerM m F64.Data.words x).2
+        (ecrE FastData.zE FastData.Ks m x)) ∧
+      val (zivLb m (e64KerM m F64.Data.words x).1 (e64KerM m F64.Data.words x).2
+        (ecrE FastData.zE FastData.Ks m x)) = Model.roundAt fmt (erf (val x)) m :=
+  fastG_round e64Ker_LE m hx h1 h2 heq
+
+/-- **`erf_cr` in the mode `m`** on a finite nonzero `x`: `erf x` rounded in `m`, and the cell of
+the 54-bit grid holding `|erf x|`. -/
+theorem ecr_round (m : Mode) {x : Binary64} (hx : Fin64 x) (h0 : val x ≠ 0) :
+    Fin64 (ecrM m x) ∧ val (ecrM m x) = Model.roundAt fmt (erf (val x)) m ∧
+      ∃ n, 2 ≤ n ∧ g54 n < |erf (val x)| ∧ |erf (val x)| < g54 (n + 1) :=
+  ecrMG_round e64Ker_LE m hx h0
+
+/-- **The directed modes**: `erf x` rounded in `m`, as `Mathri.CRMode64` asks. -/
+theorem ecr_isRound (m : Mode) {x : Binary64} (hx : Fin64 x) (h0 : erf (val x) ≠ 0) :
+    IsRound m (erf (val x)) (ecrFn.runM m x) :=
+  ecrFn_isRound_of e64Ker_LE ecrFn (fun m x => ecrFn_runM m x) m hx h0
+
+/-- The ends, in every mode. -/
+theorem ecr_ends (m : Mode) : ErfEnds64 (ecrFn.runM m) := by
+  have e : ecrFn.runM m = ecrM m := funext (ecrFn_runM m)
+  rw [e]; exact ecrMG_ends _ _ m
+
+/-- **Round-to-nearest**: `erf x` correctly rounded, on the axiom `Mathri.TMD.erf_tmd`. -/
+theorem ecr_spec : ErfSpec64CR ecrFn.run :=
+  ecrFn_spec_of e64Ker_LE ecrFn (fun m x => ecrFn_runM m x)
+
+/-- **No run fails**, on the axiom `Mathri.TMD.erf_tmd`. -/
+theorem ecr_noFail (x : Binary64) : ecrFn.fails x = false :=
+  ecrFn_noFail_of ecrFn ecrFn_fails x
 
 end Mathri.Erf

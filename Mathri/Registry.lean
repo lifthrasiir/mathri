@@ -309,6 +309,9 @@ public import Mathri.Erfc.F32.CR.Gen
 public import Mathri.Erfc.F32.CR.GenFma
 public import Mathri.Erfc.F64.P0.Gen
 public import Mathri.Erfc.F64.CR.Gen
+public import Mathri.Erfc.F64.CR.GenFma
+public import Mathri.Erf.F64.CR.GenFma
+public import Mathri.Erf.F64.P0.GenFma
 public import Mathri.Tgamma.Promise
 public import Mathri.Tgamma.F32.CR.Gen
 public import Mathri.Tgamma.F32.CR.GenFma
@@ -954,11 +957,12 @@ def erff : Fam where
   work := [prog Erf.ofErff Erf.F32.P0.Gen.certified]
   workNoFma := [prog Erf.ofErff Erf.F32.P0.Gen.certified]
 
-/-- Neither program has an FMA: each serves both kinds of target. Outside round-to-nearest `p0`
-runs `Erf.F64.P0.Gen.alt` (`altModes64`), and `cr` rounds in every mode itself (`crModes64`). -/
+/-- Each program has a variant with FMA (`GenFma`: exact products by `fma`, one `fma` per Horner
+step) and one without. Outside round-to-nearest `p0` runs its `alt` (`altModes64`,
+`altModes64NoFma`), and `cr` rounds in every mode itself (`crModes64`, `crModes64NoFma`). -/
 def erf : Fam where
   F := Erf.erf64
-  ladder := [prog Erf.ofErf Erf.F64.P0.Gen.p0, prog Erf.ofErfCR Erf.F64.CR.Gen.cr]
+  ladder := [prog Erf.ofErf Erf.F64.P0.GenFma.p0, prog Erf.ofErfCR Erf.F64.CR.GenFma.cr]
   ladderNoFma := [prog Erf.ofErf Erf.F64.P0.Gen.p0, prog Erf.ofErfCR Erf.F64.CR.Gen.cr]
 
 /-- `cr` has a variant with FMA (`GenFma`: one `fma` per Horner step) and one without; it runs
@@ -968,12 +972,13 @@ def erfcf : Fam where
   ladder := [prog Erfc.ofErfcfCR Erfc.F32.CR.GenFma.cr]
   ladderNoFma := [prog Erfc.ofErfcfCR Erfc.F32.CR.Gen.cr]
 
-/-- Neither program has an FMA: each serves both kinds of target. Outside round-to-nearest `p0`
-runs `Erfc.F64.P0.Gen.alt` below `|x| = 26` (`altModes64`), and `cr` rounds in every mode itself
-(`crModes64`). -/
+/-- `p0` has no FMA: it serves both kinds of target. `cr` has a variant with FMA (`GenFma`: exact
+products by `fma`, one `fma` per Horner step) and one without. Outside round-to-nearest `p0` runs
+`Erfc.F64.P0.Gen.alt` below `|x| = 26` (`altModes64`), and `cr` rounds in every mode itself
+(`crModes64`, `crModes64NoFma`). -/
 def erfc : Fam where
   F := Erfc.erfc64
-  ladder := [prog Erfc.ofErfc Erfc.F64.P0.Gen.p0, prog Erfc.ofErfcCR Erfc.F64.CR.Gen.cr]
+  ladder := [prog Erfc.ofErfc Erfc.F64.P0.Gen.p0, prog Erfc.ofErfcCR Erfc.F64.CR.GenFma.cr]
   ladderNoFma := [prog Erfc.ofErfc Erfc.F64.P0.Gen.p0, prog Erfc.ofErfcCR Erfc.F64.CR.Gen.cr]
 
 /-- `cr` has a variant with FMA (`GenFma`: one `fma` per Horner step) and one without; it runs
@@ -3054,7 +3059,21 @@ def crModes64 : List CRMode64 :=
        rw [Erased.out_mk] at h0 ⊢
        exact (Cbrt.F64.CR.Gen.spec m).1 x hx fun e => h0 (by rw [e, Real.cbrt_zero]),
      "Mathri.Cbrt.F64.CR.Gen.spec"⟩,
-   ⟨Erf.erf64, .mk FloatLib.Numerics.erf, fun _ => True, Erf.ofErfCR Erf.F64.CR.Gen.cr, rfl,
+   ⟨Erf.erf64, .mk FloatLib.Numerics.erf, fun _ => True, Erf.ofErfCR Erf.F64.CR.GenFma.cr, rfl,
+     fun {m} _ x hx _ h0 => by
+       rw [Erased.out_mk] at h0 ⊢
+       exact Erf.F64.CR.GenFma.isRound m hx h0,
+     "Mathri.Erf.F64.CR.GenFma.isRound"⟩,
+   ⟨Erfc.erfc64, .mk FloatLib.Numerics.erfc, fun _ => True,
+     Erfc.ofErfcCR Erfc.F64.CR.GenFma.cr, rfl,
+     fun {m} _ x hx _ _ => by
+       rw [Erased.out_mk]; exact Erfc.F64.CR.GenFma.isRound m hx,
+     "Mathri.Erfc.F64.CR.GenFma.isRound"⟩]
+
+/-- The same for the FMA-free variants of the programs of `crModes64`: needed when the FMA-free
+ladder runs another program under the same name. -/
+def crModes64NoFma : List CRMode64 :=
+  [⟨Erf.erf64, .mk FloatLib.Numerics.erf, fun _ => True, Erf.ofErfCR Erf.F64.CR.Gen.cr, rfl,
      fun {m} _ x hx _ h0 => by
        rw [Erased.out_mk] at h0 ⊢
        exact Erf.F64.CR.Gen.isRound m hx h0,
@@ -3063,10 +3082,6 @@ def crModes64 : List CRMode64 :=
      fun {m} _ x hx _ _ => by
        rw [Erased.out_mk]; exact Erfc.F64.CR.Gen.isRound m hx,
      "Mathri.Erfc.F64.CR.Gen.isRound"⟩]
-
-/-- The same for the FMA-free variants of the programs of `crModes64`: needed when the FMA-free
-ladder runs another program under the same name. -/
-def crModes64NoFma : List CRMode64 := []
 
 /-- The binary64 programs that run, outside round-to-nearest, a program proved in the caller's
 mode on part of the domain (`Mathri.AltMode64`): printed with `MATHRI_RM_ALT64` in place of the
@@ -3085,14 +3100,14 @@ def altModes64 : List AltMode64 :=
     Asinh.F64.AnyMode.AtanhInst.atanh_p26, Asinh.F64.AnyMode.AsinhInst.asinh_p0,
     Asinh.F64.AnyMode.AsinhInst.asinh_p1, Asinh.F64.AnyMode.AsinhInst.asinh_p26,
     Asinh.F64.AnyMode.AcoshInst.acosh_p0, Asinh.F64.AnyMode.AcoshInst.acosh_p1,
-    Asinh.F64.AnyMode.AcoshInst.acosh_p26, Erf.F64.P0.Gen.alt,
+    Asinh.F64.AnyMode.AcoshInst.acosh_p26, Erf.F64.P0.GenFma.alt,
     Erfc.F64.P0.Gen.alt]
 
 /-- The same for the programs of FMA-free ladders. -/
 def altModes64NoFma : List AltMode64 :=
   [Exp2.F64.AnyMode.Inst.p0NoFma, Exp2.F64.AnyMode.Inst.p1NoFma, Exp.F64.AnyMode.Inst.p0NoFma,
     Exp.F64.AnyMode.Inst.p1NoFma, Exp10.F64.AnyMode.Inst.p0NoFma,
-    Exp10.F64.AnyMode.Inst.p1NoFma]
+    Exp10.F64.AnyMode.Inst.p1NoFma, Erf.F64.P0.Gen.alt]
 
 /-- The binary32 `sin` programs on a domain `|x| ≤ M`: work versions. -/
 def sinfDomain : List Sin.CertifiedSin := [

@@ -11,10 +11,10 @@ On an Apple M4, measured as in the [README](../README.md#functions): latency is 
 | `mathri_erfc_p0_x2` | 139 / 35.8<br>(139 / 35.8) | 148 / 38.1<br>(149 / 38.2) | 148 / 38.3<br>(149 / 38.1) | 149 / 38.2<br>(149 / 38.2) |
 | `mathri_erfc_p0_x4` | 234 / 42.7<br>(234 / 42.9) | 252 / 45.5<br>(254 / 46.2) | 253 / 45.6<br>(253 / 45.5) | 253 / 45.5<br>(253 / 46.1) |
 | `mathri_erfc_p0_x8` | 380 / 42.3<br>(380 / 42.4) | 403 / 44.3<br>(402 / 44.3) | 402 / 44.1<br>(402 / 44.3) | 402 / 44.2<br>(548 / 66.2) |
-| `mathri_erfc_cr` | 122 / 33.1<br>(123 / 33.1) | 122 / 33.1<br>(123 / 33.1) | 125 / 33.1<br>(123 / 33.0) | 125 / 33.0<br>(122 / 33.0) |
-| `mathri_erfc_cr_x2` | 166 / 45.1<br>(166 / 45.4) | 166 / 45.3<br>(166 / 45.3) | 166 / 45.4<br>(166 / 45.4) | 166 / 45.6<br>(166 / 45.5) |
-| `mathri_erfc_cr_x4` | 254 / 48.2<br>(254 / 48.0) | 254 / 48.1<br>(254 / 48.1) | 254 / 48.1<br>(255 / 48.2) | 254 / 48.1<br>(254 / 48.1) |
-| `mathri_erfc_cr_x8` | 417 / 45.5<br>(416 / 45.8) | 415 / 45.7<br>(416 / 45.6) | 415 / 45.6<br>(416 / 45.9) | 416 / 45.6<br>(416 / 45.7) |
+| `mathri_erfc_cr` | 95.7 / 29.3<br>(123 / 33.1) | 95.6 / 28.7<br>(123 / 33.1) | 95.5 / 28.7<br>(123 / 33.0) | 95.6 / 28.8<br>(122 / 33.0) |
+| `mathri_erfc_cr_x2` | 141 / 38.3<br>(166 / 45.4) | 140 / 38.2<br>(166 / 45.3) | 140 / 38.0<br>(166 / 45.4) | 141 / 38.1<br>(166 / 45.5) |
+| `mathri_erfc_cr_x4` | 223 / 41.3<br>(254 / 48.0) | 223 / 41.2<br>(254 / 48.1) | 222 / 41.2<br>(255 / 48.2) | 222 / 41.0<br>(254 / 48.1) |
+| `mathri_erfc_cr_x8` | 362 / 38.8<br>(416 / 45.8) | 361 / 38.7<br>(416 / 45.6) | 360 / 38.8<br>(416 / 45.9) | 361 / 38.8<br>(416 / 45.7) |
 
 The `mathri_erfc_cr` rows come from a later run than the others (`erfc` and `mathri_erfc_p0` measured within 1% of the cells above in that run). It runs the fast paths (`p0`'s kernels, with degree-12 cells above `7/16`), then Ziv's test, and calls the accurate path where the test fails.
 
@@ -42,7 +42,7 @@ The path from `7/16` works as follows:
     r = S + L (round-to-nearest) or fixDD(S, L) (the directed modes)
     result = (r·2^(600-K))·2^-600
 
-`Ph + Pl` is a double-double, from the shared head `Mathri.F64.hddM`, as in `erf`. Its cell is `(word(a) >> 48) - 0x3fdc`, centered at `c`, with `z = a - c` exact. Every operation rounds in the caller's mode; the program uses no FMA.
+`Ph + Pl` is a double-double, from the shared head `Mathri.F64.hddM`, as in `erf`. Its cell is `(word(a) >> 48) - 0x3fdc`, centered at `c`, with `z = a - c` exact. Every operation rounds in the caller's mode; the program uses no FMA, and serves both ladders.
 
 In the directed modes `MATHRI_RM_ALT64` runs `mathri_erfc_p0_any` (`fixDD` last) below `|x| = 26`, and `mathri_erfc_p0` in round-to-nearest from there on. Beyond `26` the result can be subnormal (from about `26.55`). In round-to-nearest, the final `·2^-600` then rounds a second time, but the result stays faithful. In a directed mode it would not.
 
@@ -82,7 +82,7 @@ The data (cells, the `2^(-j/256)` table and the piece parameters) come from [`to
 
 ## `mathri_erfc_cr`
 
-`mathri_erfc_cr` (`Mathri/Erfc/F64/CR/Fn.lean`, `Mathri.Erfc.ecfcIR`) is correctly rounded in every rounding mode, on the axioms `Mathri.TMD.erfc_tmd` (`Mathri/Erfc/F64/CR/TMD.lean`) and `Mathri.TMD.erf_tmd` (that of `erf_cr`). It uses no FMA and runs in the caller's mode, so the same program serves both ladders, and it is printed without the rounding-mode guard (`crModes64`). On `a = |x|`:
+`mathri_erfc_cr` (`Mathri/Erfc/F64/CR/Fn.lean`, `Mathri.Erfc.ecfcIR`) is correctly rounded in every rounding mode, on the axioms `Mathri.TMD.erfc_tmd` (`Mathri/Erfc/F64/CR/TMD.lean`) and `Mathri.TMD.erf_tmd` (that of `erf_cr`). It runs in the caller's mode and is printed without the rounding-mode guard (`crModes64`; the FMA variant below as well). This program uses no FMA. On `a = |x|`:
 
     |x| < 2^-55:            1 - x (erfc x and 1 - x lie in the same cell of the 54-bit grid)
     2^-55 ≤ a < 2^-30:      p_0's pair H + L = 1 - c1h·x; Ziv's test with e = a·Kt
@@ -121,3 +121,7 @@ Either gives `2^64 - 1` when the value is too close to a point of the grid to de
 The axiom `erfc_tmd`: for finite `x` with `2^-55 ≤ |x|` and `-6 ≤ x ≤ 27.5`, no point of the grid lies within `2^-116·erfc x` of `erfc x`. It rests on CORE-MATH's list of hard cases (`erfc.wc`, BaCSeL, 43 bits); `tools/tmd_erfc64.c` recomputes them with MPFR: the closest are `0x1.32cf39dceda5ap-16`, at `2^-112.93·erfc x` from a midpoint, and `0x1.0ca37ce17afa6p+1`, at `2^-111.10·erfc x` from a binary64.
 
 Data and certificates come from [`tools/gen_erfc64cr.py`](../tools/gen_erfc64cr.py) (`FastData.lean`, `FastCert/Cells<k>.lean`, `SmallData.lean`) and [`tools/gen_erfc64acc.py`](../tools/gen_erfc64acc.py) (`AccData.lean`, `AccCert/Cells<k>.lean`).
+
+## With FMA
+
+With FMA, `mathri_erfc_cr` runs a variant (`Mathri.Erfc.F64.CR.GenFma`, `Mathri/Erfc/F64/CR/Fma/`) with the same promise, the same certificates and the same axioms. Each exact product is `p = a·b` with its error `fma(a, b, -p)` instead of splits: `x² = Xh + Xl` with `Xl = fma(x, x, -Xh)` (`Red`), the combination `S = th·Q1`, `E = fma(th, Q1, -S)` (`Comb`), and the final product (`Mul`); `t1`, `a` and `wl` take one `fma` each, and the cells' head and Horner steps are those of `erf`'s FMA kernel (`Mathri.Erf.hddF`, `Mathri.Exp10m1.hornerFM`), which the small path also runs. The accurate path is that of the FMA-free program. On the M4 the scalar latency drops from 122 to 96 cycles.

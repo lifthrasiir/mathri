@@ -59,7 +59,7 @@ def wFast : Nat := 0x403a800000000000
 
 /-! ## The error on reals -/
 
-private theorem big_real2 {T E P ET lo X Y Ph Pl Q1 S L G H Lo : ℝ}
+theorem big_real2 {T E P ET lo X Y Ph Pl Q1 S L G H Lo : ℝ}
     (hT1 : 1 / 2 ≤ T) (hE1 : 997 / 1000 ≤ E)
     (hlo : 1 / 2 ^ 8 ≤ lo) (hP : lo ≤ P) (hET0 : 0 ≤ ET) (hETl : ET ≤ lo / 2 ^ 40)
     (hX : |X - T| ≤ T / 2 ^ 76) (hPP : |Ph + Pl - P| ≤ ET) (hY : |Y - (Ph + Pl)| ≤ (Ph + Pl) / 2 ^ 100)
@@ -135,7 +135,7 @@ private theorem big_real2 {T E P ET lo X Y Ph Pl Q1 S L G H Lo : ℝ}
 
 /-! ## The cells -/
 
-private theorem drop_map_eq15 {T : List (List (BitVec 64))} {ws : List ℕ} {i : BitVec 32}
+theorem drop_map_eq15 {T : List (List (BitVec 64))} {ws : List ℕ} {i : BitVec 32}
     (hT : T.length = 15) (hw : ws.length = 15) (h : ∀ j, j < 15 → erfTab (T.getD j []) i = ws.getD j 0) :
     (T.drop 4).map (fun t => erfTab t i) = ws.drop 4 := by
   refine List.ext_getElem (by simp [hT, hw]) fun n h1 h2 => ?_
@@ -146,7 +146,7 @@ private theorem drop_map_eq15 {T : List (List (BitVec 64))} {ws : List ℕ} {i :
   simp only [List.getElem_map, List.getElem_drop]
   exact this
 
-private theorem okF_finC {e : XCell64} (h : e.okF = true) : isFinW e.c = true := by
+theorem okF_finC {e : XCell64} (h : e.okF = true) : isFinW e.c = true := by
   simp only [XCell64.okF, Bool.and_eq_true] at h
   exact h.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.2
 
@@ -221,7 +221,7 @@ theorem cfCell_spec (m : Mode) {x : Binary64} (hx : Fin64 x) {A : ℕ}
 /-! ## The fast path -/
 
 /-- `2^(-j/256)` against `2^-K` and `e^(n·log 2/256)`. -/
-private theorem scale_id2 (x P : ℝ) (N : ℕ) :
+theorem scale_id2 (x P : ℝ) (N : ℕ) :
     (2 : ℝ) ^ (-((N % 256 : ℕ) : ℝ) / 256) * Real.exp (N * Real.log 2 / 256 - x ^ 2) * P *
       2 ^ (-((N / 256 : ℕ) : ℤ)) = Real.exp (-x ^ 2) * P := by
   have hN : (N : ℝ) = 256 * ((N / 256 : ℕ) : ℝ) + ((N % 256 : ℕ) : ℝ) := by
@@ -235,7 +235,7 @@ private theorem scale_id2 (x P : ℝ) (N : ℕ) :
   rw [e]; congr 2
   rw [hN]; simp only [Int.cast_neg, Int.cast_natCast]; ring
 
-private theorem k_le2 {K : ℕ} {x : ℝ} (hx0 : 0 ≤ x) (hx : x < 53 / 2)
+theorem k_le2 {K : ℕ} {x : ℝ} (hx0 : 0 ≤ x) (hx : x < 53 / 2)
     (hK : (K : ℝ) * Real.log 2 ≤ x ^ 2 + 3 / 1000) : K ≤ 1013 := by
   have hl := Real.log_two_gt_d9
   have hxx : x ^ 2 ≤ (53 / 2) ^ 2 := pow_le_pow_left₀ hx0 hx.le 2
@@ -245,7 +245,24 @@ private theorem k_le2 {K : ℕ} {x : ℝ} (hx0 : 0 ≤ x) (hx : x < 53 / 2)
   have : (K : ℝ) < 1014 := by linarith only [this]
   exact Nat.lt_succ_iff.1 (by exact_mod_cast this)
 
-private theorem qle {a b : ℚ} (h : a ≤ b) : (a : ℝ) ≤ b := by exact_mod_cast h
+theorem qle {a b : ℚ} (h : a ≤ b) : (a : ℝ) ≤ b := by exact_mod_cast h
+
+/-- What a cell path `Bf` of the fast path promises on the word `A` of `|x|`
+(`cfBigM_spec`). -/
+def CfBigSpec (Bf : Mode → C64Words → Binary64 → BitVec 64 →
+    BitVec 64 × Binary64 × Binary64) :
+    Prop :=
+  ∀ (m : Mode) {x : Binary64}, Fin64 x → ∀ {A : ℕ}, ExecFloat.Binary.toNatBits x % 2 ^ 63 =
+  A →
+    ExecFloat.Binary.toNatBits x < 2 ^ 63 → w716 ≤ A → A < wFast →
+    let B := Bf m words x (BitVec.ofNat 64 A)
+    let e := cells.getD (A / 2 ^ 48 - 0x3fdc) ⟨0, 0, [], 0, 0, 0, 0, 0⟩
+    Fin64 B.2.1 ∧ Fin64 B.2.2 ∧ 1 / 2 ^ 12 ≤ val B.2.1 ∧ val B.2.1 ≤ 3 ∧
+      |val B.2.2| ≤ val B.2.1 / 2 ^ 13 ∧
+      ((B.1 >>> 8).toNat : ℝ) * Real.log 2 ≤ val x ^ 2 + 3 / 1000 ∧ (B.1 >>> 8).toNat ≤ 1013 ∧
+      (0 : ℝ) ≤ e.ET ∧ cfZivOK e (erfTab zE (c64Idx (BitVec.ofNat 64 A))) = true ∧
+      ∃ V : ℝ, 1 / 2 ^ 8 ≤ V ∧ |val B.2.1 + val B.2.2 - V| ≤ (e.ET / e.lo + 1 / 2 ^ 62) * V ∧
+        V * (2 : ℝ) ^ (-((B.1 >>> 8).toNat : ℤ)) = erfc (val x)
 
 /-- **The fast path**, `7/16 ≤ x < 26.5`: `H + Lo` within `(ET/lo + 2^-62)·V` of
 `V = 2^K·erfc x`, for the cell's `ET` and `lo`. -/
@@ -371,5 +388,8 @@ theorem cfBigM_spec (m : Mode) {x : Binary64} (fx : Fin64 x) {A : ℕ}
     linarith only [h, hH2]
   · linarith only [hLo, hH1, hS0]
   · rw [hζd, scale_id2, erfc_eq_exp_mul_erfcx]
+
+theorem cfBigM_specS : CfBigSpec cfBigM := fun m _ fx _ hA hpos h1 h2 => cfBigM_spec m fx hA hpos h1
+  h2
 
 end Mathri.Erfc

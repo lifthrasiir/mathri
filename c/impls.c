@@ -6499,21 +6499,53 @@ const mathri_impl mathri_impls[] = {
 #ifdef MATHRI_VEC512
   {"mathri_erff_p0", "erff", 32, 0, 0.0, 16, 1, MATHRI_IMPL_WORK, "Mathri.Erf.F32.P0.Gen.certified", 0, (mathri_fnptr)mathri_impl_erff_p0_x16},
 #endif
-  {"mathri_erf_p0", "erf", 64, 0, 0.0, 1, 1, 0u, "Mathri.Erf.F64.P0.Gen.p0", 0, (mathri_fnptr)mathri_impl_erf_p0},
-  {"mathri_erf_p0", "erf", 64, 0, 0.0, 2, 1, 0u, "Mathri.Erf.F64.P0.Gen.p0", 0, (mathri_fnptr)mathri_impl_erf_p0_x2},
+#if MATHRI_FMA
+  {"mathri_erf_p0", "erf", 64, 0, 0.0, 1, 1, 0u, "Mathri.Erf.F64.P0.GenFma.p0", 0, (mathri_fnptr)mathri_impl_erf_p0},
+#else
+  {"mathri_erf_p0", "erf", 64, 0, 0.0, 1, 1, MATHRI_IMPL_NOFMA, "Mathri.Erf.F64.P0.Gen.p0", 0, (mathri_fnptr)mathri_impl_erf_p0},
+#endif
+#if MATHRI_FMA
+  {"mathri_erf_p0", "erf", 64, 0, 0.0, 2, 1, 0u, "Mathri.Erf.F64.P0.GenFma.p0", 0, (mathri_fnptr)mathri_impl_erf_p0_x2},
+#else
+  {"mathri_erf_p0", "erf", 64, 0, 0.0, 2, 1, MATHRI_IMPL_NOFMA, "Mathri.Erf.F64.P0.Gen.p0", 0, (mathri_fnptr)mathri_impl_erf_p0_x2},
+#endif
 #ifdef MATHRI_VEC256
-  {"mathri_erf_p0", "erf", 64, 0, 0.0, 4, 1, 0u, "Mathri.Erf.F64.P0.Gen.p0", 0, (mathri_fnptr)mathri_impl_erf_p0_x4},
+#if MATHRI_FMA
+  {"mathri_erf_p0", "erf", 64, 0, 0.0, 4, 1, 0u, "Mathri.Erf.F64.P0.GenFma.p0", 0, (mathri_fnptr)mathri_impl_erf_p0_x4},
+#else
+  {"mathri_erf_p0", "erf", 64, 0, 0.0, 4, 1, MATHRI_IMPL_NOFMA, "Mathri.Erf.F64.P0.Gen.p0", 0, (mathri_fnptr)mathri_impl_erf_p0_x4},
+#endif
 #endif
 #ifdef MATHRI_VEC512
-  {"mathri_erf_p0", "erf", 64, 0, 0.0, 8, 1, 0u, "Mathri.Erf.F64.P0.Gen.p0", 0, (mathri_fnptr)mathri_impl_erf_p0_x8},
+#if MATHRI_FMA
+  {"mathri_erf_p0", "erf", 64, 0, 0.0, 8, 1, 0u, "Mathri.Erf.F64.P0.GenFma.p0", 0, (mathri_fnptr)mathri_impl_erf_p0_x8},
+#else
+  {"mathri_erf_p0", "erf", 64, 0, 0.0, 8, 1, MATHRI_IMPL_NOFMA, "Mathri.Erf.F64.P0.Gen.p0", 0, (mathri_fnptr)mathri_impl_erf_p0_x8},
 #endif
-  {"mathri_erf_cr", "erf", 64, -1, 0.0, 1, 1, 0u, "Mathri.Erf.F64.CR.Gen.cr", "Mathri.TMD.erf_tmd", (mathri_fnptr)mathri_impl_erf_cr},
-  {"mathri_erf_cr", "erf", 64, -1, 0.0, 2, 1, 0u, "Mathri.Erf.F64.CR.Gen.cr", "Mathri.TMD.erf_tmd", (mathri_fnptr)mathri_impl_erf_cr_x2},
+#endif
+#if MATHRI_FMA
+  {"mathri_erf_cr", "erf", 64, -1, 0.0, 1, 1, 0u, "Mathri.Erf.F64.CR.GenFma.cr", "Mathri.TMD.erf_tmd", (mathri_fnptr)mathri_impl_erf_cr},
+#else
+  {"mathri_erf_cr", "erf", 64, -1, 0.0, 1, 1, MATHRI_IMPL_NOFMA, "Mathri.Erf.F64.CR.Gen.cr", "Mathri.TMD.erf_tmd", (mathri_fnptr)mathri_impl_erf_cr},
+#endif
+#if MATHRI_FMA
+  {"mathri_erf_cr", "erf", 64, -1, 0.0, 2, 1, 0u, "Mathri.Erf.F64.CR.GenFma.cr", "Mathri.TMD.erf_tmd", (mathri_fnptr)mathri_impl_erf_cr_x2},
+#else
+  {"mathri_erf_cr", "erf", 64, -1, 0.0, 2, 1, MATHRI_IMPL_NOFMA, "Mathri.Erf.F64.CR.Gen.cr", "Mathri.TMD.erf_tmd", (mathri_fnptr)mathri_impl_erf_cr_x2},
+#endif
 #ifdef MATHRI_VEC256
-  {"mathri_erf_cr", "erf", 64, -1, 0.0, 4, 1, 0u, "Mathri.Erf.F64.CR.Gen.cr", "Mathri.TMD.erf_tmd", (mathri_fnptr)mathri_impl_erf_cr_x4},
+#if MATHRI_FMA
+  {"mathri_erf_cr", "erf", 64, -1, 0.0, 4, 1, 0u, "Mathri.Erf.F64.CR.GenFma.cr", "Mathri.TMD.erf_tmd", (mathri_fnptr)mathri_impl_erf_cr_x4},
+#else
+  {"mathri_erf_cr", "erf", 64, -1, 0.0, 4, 1, MATHRI_IMPL_NOFMA, "Mathri.Erf.F64.CR.Gen.cr", "Mathri.TMD.erf_tmd", (mathri_fnptr)mathri_impl_erf_cr_x4},
+#endif
 #endif
 #ifdef MATHRI_VEC512
-  {"mathri_erf_cr", "erf", 64, -1, 0.0, 8, 1, 0u, "Mathri.Erf.F64.CR.Gen.cr", "Mathri.TMD.erf_tmd", (mathri_fnptr)mathri_impl_erf_cr_x8},
+#if MATHRI_FMA
+  {"mathri_erf_cr", "erf", 64, -1, 0.0, 8, 1, 0u, "Mathri.Erf.F64.CR.GenFma.cr", "Mathri.TMD.erf_tmd", (mathri_fnptr)mathri_impl_erf_cr_x8},
+#else
+  {"mathri_erf_cr", "erf", 64, -1, 0.0, 8, 1, MATHRI_IMPL_NOFMA, "Mathri.Erf.F64.CR.Gen.cr", "Mathri.TMD.erf_tmd", (mathri_fnptr)mathri_impl_erf_cr_x8},
+#endif
 #endif
 #if MATHRI_FMA
   {"mathri_erfcf_cr", "erfcf", 32, -1, 0.0, 1, 1, 0u, "Mathri.Erfc.F32.CR.GenFma.cr", "Mathri.TMD.erfcf_cell", (mathri_fnptr)mathri_impl_erfcf_cr},
@@ -6547,13 +6579,29 @@ const mathri_impl mathri_impls[] = {
 #ifdef MATHRI_VEC512
   {"mathri_erfc_p0", "erfc", 64, 0, 0.0, 8, 1, 0u, "Mathri.Erfc.F64.P0.Gen.p0", 0, (mathri_fnptr)mathri_impl_erfc_p0_x8},
 #endif
-  {"mathri_erfc_cr", "erfc", 64, -1, 0.0, 1, 1, 0u, "Mathri.Erfc.F64.CR.Gen.cr", "Mathri.TMD.erfc_tmd, Mathri.TMD.erf_tmd", (mathri_fnptr)mathri_impl_erfc_cr},
-  {"mathri_erfc_cr", "erfc", 64, -1, 0.0, 2, 1, 0u, "Mathri.Erfc.F64.CR.Gen.cr", "Mathri.TMD.erfc_tmd, Mathri.TMD.erf_tmd", (mathri_fnptr)mathri_impl_erfc_cr_x2},
+#if MATHRI_FMA
+  {"mathri_erfc_cr", "erfc", 64, -1, 0.0, 1, 1, 0u, "Mathri.Erfc.F64.CR.GenFma.cr", "Mathri.TMD.erfc_tmd, Mathri.TMD.erf_tmd", (mathri_fnptr)mathri_impl_erfc_cr},
+#else
+  {"mathri_erfc_cr", "erfc", 64, -1, 0.0, 1, 1, MATHRI_IMPL_NOFMA, "Mathri.Erfc.F64.CR.Gen.cr", "Mathri.TMD.erfc_tmd, Mathri.TMD.erf_tmd", (mathri_fnptr)mathri_impl_erfc_cr},
+#endif
+#if MATHRI_FMA
+  {"mathri_erfc_cr", "erfc", 64, -1, 0.0, 2, 1, 0u, "Mathri.Erfc.F64.CR.GenFma.cr", "Mathri.TMD.erfc_tmd, Mathri.TMD.erf_tmd", (mathri_fnptr)mathri_impl_erfc_cr_x2},
+#else
+  {"mathri_erfc_cr", "erfc", 64, -1, 0.0, 2, 1, MATHRI_IMPL_NOFMA, "Mathri.Erfc.F64.CR.Gen.cr", "Mathri.TMD.erfc_tmd, Mathri.TMD.erf_tmd", (mathri_fnptr)mathri_impl_erfc_cr_x2},
+#endif
 #ifdef MATHRI_VEC256
-  {"mathri_erfc_cr", "erfc", 64, -1, 0.0, 4, 1, 0u, "Mathri.Erfc.F64.CR.Gen.cr", "Mathri.TMD.erfc_tmd, Mathri.TMD.erf_tmd", (mathri_fnptr)mathri_impl_erfc_cr_x4},
+#if MATHRI_FMA
+  {"mathri_erfc_cr", "erfc", 64, -1, 0.0, 4, 1, 0u, "Mathri.Erfc.F64.CR.GenFma.cr", "Mathri.TMD.erfc_tmd, Mathri.TMD.erf_tmd", (mathri_fnptr)mathri_impl_erfc_cr_x4},
+#else
+  {"mathri_erfc_cr", "erfc", 64, -1, 0.0, 4, 1, MATHRI_IMPL_NOFMA, "Mathri.Erfc.F64.CR.Gen.cr", "Mathri.TMD.erfc_tmd, Mathri.TMD.erf_tmd", (mathri_fnptr)mathri_impl_erfc_cr_x4},
+#endif
 #endif
 #ifdef MATHRI_VEC512
-  {"mathri_erfc_cr", "erfc", 64, -1, 0.0, 8, 1, 0u, "Mathri.Erfc.F64.CR.Gen.cr", "Mathri.TMD.erfc_tmd, Mathri.TMD.erf_tmd", (mathri_fnptr)mathri_impl_erfc_cr_x8},
+#if MATHRI_FMA
+  {"mathri_erfc_cr", "erfc", 64, -1, 0.0, 8, 1, 0u, "Mathri.Erfc.F64.CR.GenFma.cr", "Mathri.TMD.erfc_tmd, Mathri.TMD.erf_tmd", (mathri_fnptr)mathri_impl_erfc_cr_x8},
+#else
+  {"mathri_erfc_cr", "erfc", 64, -1, 0.0, 8, 1, MATHRI_IMPL_NOFMA, "Mathri.Erfc.F64.CR.Gen.cr", "Mathri.TMD.erfc_tmd, Mathri.TMD.erf_tmd", (mathri_fnptr)mathri_impl_erfc_cr_x8},
+#endif
 #endif
 #if MATHRI_FMA
   {"mathri_tgammaf_cr", "tgammaf", 32, -1, 0.0, 1, 1, 0u, "Mathri.Tgamma.F32.CR.GenFma.cr", "Mathri.TMD.tgammaf_cell", (mathri_fnptr)mathri_impl_tgammaf_cr},

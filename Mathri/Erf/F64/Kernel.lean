@@ -164,14 +164,27 @@ noncomputable def e64KerET (A : ℕ) (a : ℝ) : ℝ :=
 /-- A bound on the kernel's low part: `a/2^7` on the small path, `2^-11` on the cells. -/
 noncomputable def e64KerL (A : ℕ) (a : ℝ) : ℝ := if A < wSmall64 then a / 2 ^ 7 else 1 / 2 ^ 11
 
-/-- The cell path on the word `A` of `|x|`, `1/16 ≤ |x| < 95/16`: the pair for `erf |x|`, its low
-part below `2^-11`. -/
-theorem e64Cell_spec (m : Mode) {x : Binary64} (hx : Fin64 x) {A : ℕ}
-    (hA : ExecFloat.Binary.toNatBits x % 2 ^ 63 = A) (h1 : 0x3fb0000000000000 ≤ A)
-    (h2 : A < 0x4017c00000000000) : PairOK |val x| (e64CellM m words (BitVec.ofNat 64 A)) ∧
-      |val (e64CellM m words (BitVec.ofNat 64 A)).2| ≤ 1 / 2 ^ 11 ∧
-      abs (val (e64CellM m words (BitVec.ofNat 64 A)).1 +
-        val (e64CellM m words (BitVec.ofNat 64 A)).2 - erf |val x|) ≤ (e64CellET A : ℝ) := by
+/-- A cell path `ce` (on the word `A` of `|x|`, `1/16 ≤ |x| < 95/16`) gives the pair for
+`erf |x|`, its low part below `2^-11`. -/
+def KerCell (ce : BitVec 64 → Binary64 × Binary64) : Prop :=
+  ∀ {x : Binary64} {A : ℕ}, Fin64 x → ExecFloat.Binary.toNatBits x % 2 ^ 63 = A →
+    0x3fb0000000000000 ≤ A → A < 0x4017c00000000000 →
+    PairOK |val x| (ce (BitVec.ofNat 64 A)) ∧ |val (ce (BitVec.ofNat 64 A)).2| ≤ 1 / 2 ^ 11 ∧
+      abs (val (ce (BitVec.ofNat 64 A)).1 + val (ce (BitVec.ofNat 64 A)).2 - erf |val x|) ≤
+        (e64CellET A : ℝ)
+
+/-- A small path `sm` gives the pair for `erf x`, `2^-30 ≤ |x| < 1/16`. -/
+def KerSmall (sm : Binary64 → Binary64 × Binary64) : Prop :=
+  ∀ {x : Binary64}, Fin64 x → (2 : ℝ) ^ (-30 : ℤ) ≤ |val x| → |val x| < 1 / 16 →
+    SmallConcl smallS smallN smallP smallM x (sm x)
+
+/-- **The cells**, for any tail scheme `TL` and head scheme `HD` with the promises `TailSpec` and
+`HeadSpec`. -/
+theorem e64CellG_spec {W : Binary64 → Prop} {HD : HeadFn} {TL : TailFn} (hTL : TailSpec TL)
+    (hHD : HeadSpec W HD) (hHW : ∀ w : ℕ, w < 2 ^ 64 → w % 2 ^ 27 = 0 →
+    W (f64w w)) (m : Mode) :
+    KerCell (e64CellG HD TL m words) := by
+  intro x A hx hA h1 h2
   unfold e64CellET
   obtain ⟨hk1, hk94, hg, hz32, hz0⟩ := cell_split h1 h2
   generalize hkd : (A % 2 ^ 52 + 2 ^ 52) / 2 ^ (1071 - A / 2 ^ 52) = k at hk1 hk94 hg hz32 hz0
@@ -207,12 +220,13 @@ theorem e64Cell_spec (m : Mode) {x : Binary64} (hx : Fin64 x) {A : ℕ}
   obtain ⟨fz, vz⟩ := subM_exact (m := m) fa fc hzv (by rw [va, vc, hc]; exact hg)
   have hzr : val (sub64M m (d64 A) (f64w e.c)) = wordAbs A - (2 * (k : ℝ) + 1) / 32 := by
     rw [vz, va, vc, hc]
-  obtain ⟨r1, r2, r3, r4, r5, r6, r7, r8⟩ := ECell64.ok_spec hok m fz (by rw [hzr]; exact hz32)
-    (by rw [hzr]; exact hz0)
-  have hp : e64CellM m words (BitVec.ofNat 64 A) = hddM m (f64w (e.w 0)) (f64w (e.w 1)) (f64w (e.w 2))
-      (sub64M m (d64 A) (f64w e.c)) (tailM m (f64w (e.w 3)) (sub64M m (d64 A) (f64w e.c)) (e.ws.drop 4)) := by
+  obtain ⟨r1, r2, r3, r4, r5, r6, r7, r8⟩ :=
+    ECell64.ok_specG hTL hHD hHW hok m fz (by rw [hzr]; exact hz32) (by rw [hzr]; exact hz0)
+  have hp : e64CellG HD TL m words (BitVec.ofNat 64 A) =
+      HD m (f64w (e.w 0)) (f64w (e.w 1)) (f64w (e.w 2)) (sub64M m (d64 A) (f64w e.c))
+        (TL m (f64w (e.w 3)) (sub64M m (d64 A) (f64w e.c)) (e.ws.drop 4)) := by
     have hA64 : (BitVec.ofNat 64 A).toNat = A := by rw [BitVec.toNat_ofNat]; omega
-    unfold e64CellM e64Co tailM ECell64.w
+    unfold e64CellG e64Co ECell64.w
     rw [hidx, hA64]
     dsimp only
     rw [hdrop, hC, htw' 0 (by norm_num), htw' 1 (by norm_num), htw' 2 (by norm_num),
@@ -226,24 +240,37 @@ theorem e64Cell_spec (m : Mode) {x : Binary64} (hx : Fin64 x) {A : ℕ}
   · have : ((e.L : ℚ) : ℝ) ≤ ((1 / 2 ^ 11 : ℚ) : ℝ) := by exact_mod_cast hLc
     push_cast at this; exact this
 
+/-- The cell path on the word `A` of `|x|`, `1/16 ≤ |x| < 95/16`: the pair for `erf |x|`, its low
+part below `2^-11`. -/
+theorem e64Cell_spec (m : Mode) {x : Binary64} (hx : Fin64 x) {A : ℕ}
+    (hA : ExecFloat.Binary.toNatBits x % 2 ^ 63 = A) (h1 : 0x3fb0000000000000 ≤ A)
+    (h2 : A < 0x4017c00000000000) : PairOK |val x| (e64CellM m words (BitVec.ofNat 64 A)) ∧
+      |val (e64CellM m words (BitVec.ofNat 64 A)).2| ≤ 1 / 2 ^ 11 ∧
+      abs (val (e64CellM m words (BitVec.ofNat 64 A)).1 +
+        val (e64CellM m words (BitVec.ofNat 64 A)).2 - erf |val x|) ≤ (e64CellET A : ℝ) :=
+  e64CellG_spec tailM_spec hddM_headSpec (fun _ hw h27 => hi27_self hw h27) m hx hA h1 h2
+
 private theorem wa_small : wordAbs wSmall64 = 1 / 16 := by unfold wordAbs wSmall64; norm_num
 private theorem wa_tiny : wordAbs wTiny64 = 2 ^ (-30 : ℤ) := by unfold wordAbs wTiny64; norm_num
 
 /-! ## The kernel -/
 
-/-- The kernel's pair, its low part below `2^-11` and `e64KerL`, its error below `e64KerET`. -/
-theorem e64Ker_specLE (m : Mode) {x : Binary64} (hx : Fin64 x)
+/-- **The kernel** on the small path `sm` and the cells `ce`: its pair, its low part below `2^-11`
+and `e64KerL`, its error below `e64KerET`. -/
+theorem e64KerG_specLE {sm : Binary64 → Binary64 × Binary64} {ce : BitVec 64 →
+    Binary64 × Binary64}
+    (hsm : KerSmall sm) (hce : KerCell ce) {x : Binary64} (hx : Fin64 x)
     (h1 : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < wTiny64)
     (h2 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < wBig64) :
-    PairOK (val x) (e64KerM m words x) ∧ |val (e64KerM m words x).2| ≤ 1 / 2 ^ 11 ∧
-      |val (e64KerM m words x).2| ≤ e64KerL (ExecFloat.Binary.toNatBits x % 2 ^ 63) |val x| ∧
-      |val (e64KerM m words x).1 + val (e64KerM m words x).2 - erf (val x)| ≤
+    PairOK (val x) (e64KerG sm ce x) ∧ |val (e64KerG sm ce x).2| ≤ 1 / 2 ^ 11 ∧
+      |val (e64KerG sm ce x).2| ≤ e64KerL (ExecFloat.Binary.toNatBits x % 2 ^ 63) |val x| ∧
+      |val (e64KerG sm ce x).1 + val (e64KerG sm ce x).2 - erf (val x)| ≤
         e64KerET (ExecFloat.Binary.toNatBits x % 2 ^ 63) |val x| := by
   set A := ExecFloat.Binary.toNatBits x % 2 ^ 63 with hAd
   have hax : (bits64 x &&& 0x7fffffffffffffff#64) = BitVec.ofNat 64 A :=
     BitVec.eq_of_toNat_eq (by rw [word64_abs_toNat, BitVec.toNat_ofNat]; omega)
   have hx30 : (2 : ℝ) ^ (-30 : ℤ) ≤ |val x| := wa_tiny ▸ word_ge hx (by unfold wTiny64; norm_num) h1
-  unfold e64KerM e64KerET e64KerL
+  unfold e64KerG e64KerET e64KerL
   rw [hax]
   dsimp only
   have hAn : (BitVec.ofNat 64 A).toNat = A := by rw [BitVec.toNat_ofNat]; omega
@@ -253,7 +280,7 @@ theorem e64Ker_specLE (m : Mode) {x : Binary64} (hx : Fin64 x)
     rw [ite_eq_left hs, ite_eq_left hs, ite_eq_left hs]
     have hx16 : |val x| < 1 / 16 :=
       wa_small ▸ (word_cmp hx (by unfold wSmall64; norm_num)).1 hs
-    obtain ⟨s1, s2, s3, s4, s5, s6, s7, s8⟩ := small64_spec F64.Cert.small m hx hx30 hx16
+    obtain ⟨s1, s2, s3, s4, s5, s6, s7, s8⟩ := hsm hx hx30 hx16
     have hL : ((smBr smallS : ℚ) : ℝ) + ((|dq (smallS.getD 0 0)| : ℚ) : ℝ) / 2 ^ 26 ≤ 1 / 2 ^ 9 := by
       have h' : ((smBr smallS + |dq (smallS.getD 0 0)| / 2 ^ 26 : ℚ) : ℝ) ≤ ((1 / 2 ^ 9 : ℚ) : ℝ) := by
         exact_mod_cast F64.LowCert.small_L.2
@@ -275,9 +302,9 @@ theorem e64Ker_specLE (m : Mode) {x : Binary64} (hx : Fin64 x)
     rw [ite_eq_right hs, ite_eq_right hs, ite_eq_right hs]
     have hw := toNatBits_lt64 x
     have h16 : 0x3fb0000000000000 ≤ A := by unfold wSmall64 at hs; omega
-    obtain ⟨hc, hcl, hcE⟩ := e64Cell_spec m hx hAd.symm h16 h2
+    obtain ⟨hc, hcl, hcE⟩ := hce hx hAd.symm h16 h2
     have hpos := le_abs_of_word hx (T := 1019) (by norm_num) (by omega)
-    generalize e64CellM m words (BitVec.ofNat 64 A) = p at hc hcl hcE ⊢
+    generalize ce (BitVec.ofNat 64 A) = p at hc hcl hcE ⊢
     obtain ⟨c1, c2, c3, c4, c5, c6⟩ := hc
     rw [sp64_bits]
     by_cases hsg : ExecFloat.Binary.toNatBits x < 0x8000000000000000
@@ -299,6 +326,18 @@ theorem e64Ker_specLE (m : Mode) {x : Binary64} (hx : Fin64 x)
       · rw [val_neg c1, val_neg c2]
         have e : -val p.1 + -val p.2 - erf (val x) = -(val p.1 + val p.2 - -erf (val x)) := by ring
         rw [e, abs_neg]; exact hcE
+
+/-- The kernel's pair, its low part below `2^-11` and `e64KerL`, its error below `e64KerET`. -/
+theorem e64Ker_specLE (m : Mode) {x : Binary64} (hx : Fin64 x)
+    (h1 : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < wTiny64)
+    (h2 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < wBig64) :
+    PairOK (val x) (e64KerM m words x) ∧ |val (e64KerM m words x).2| ≤ 1 / 2 ^ 11 ∧
+      |val (e64KerM m words x).2| ≤ e64KerL (ExecFloat.Binary.toNatBits x % 2 ^ 63) |val x| ∧
+      |val (e64KerM m words x).1 + val (e64KerM m words x).2 - erf (val x)| ≤
+        e64KerET (ExecFloat.Binary.toNatBits x % 2 ^ 63) |val x| :=
+  e64KerG_specLE (sm := e64SmallM m words) (ce := e64CellM m words)
+    (fun hx h0 h1 => small64_spec F64.Cert.small m hx h0 h1)
+    (fun hx hA h1 h2 => e64Cell_spec m hx hA h1 h2) hx h1 h2
 
 /-- The kernel's pair, its low part below `2^-11`. -/
 theorem e64Ker_specL (m : Mode) {x : Binary64} (hx : Fin64 x)

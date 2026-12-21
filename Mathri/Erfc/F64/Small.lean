@@ -171,14 +171,14 @@ theorem finC_ok (dir : Bool) {m : Mode} (hm : dir = false ∧ m = .nearest ∨
 /-! ## The pairs -/
 
 /-- `erf (7/16) < 0.4648`. -/
-private theorem erf_716 : erf (7 / 16 : ℝ) ≤ 4648 / 10000 := by
+theorem erf_716_small : erf (7 / 16 : ℝ) ≤ 4648 / 10000 := by
   have h := ((Enclosure.converges_erf (7 / 16)).contains 12).2
   have hq : (Enclosure.erf (7 / 16) 12).hi ≤ 4648 / 10000 := by decide +kernel
   have : ((Enclosure.erf (7 / 16) 12).hi : ℝ) ≤ ((4648 / 10000 : ℚ) : ℝ) := by exact_mod_cast hq
   push_cast at h this; linarith only [h, this]
 
-/-- The error budget: erf's pair error, the roundings, against `erfc x = 1 - erf x`. -/
-private theorem budget {E a b : ℝ} (hE2 : E ≤ 4648 / 10000)
+/-- The error budget_small: erf's pair error, the roundings, against `erfc x = 1 - erf x`. -/
+theorem budget_small {E a b : ℝ} (hE2 : E ≤ 4648 / 10000)
     (ha : |a| ≤ (1 / 2 ^ 54 - 1 / 2 ^ 60) * |E|) (hb : |b| ≤ 1 / 2 ^ 61) :
     |a + b| ≤ (1 / 2 ^ 54 - 1 / 2 ^ 60) * |1 - E| := by
   have := abs_add_le a b
@@ -262,22 +262,25 @@ theorem c64Tiny_spec (m : Mode) {x : Binary64} (fx : Fin64 x) (hx : |val x| ≤ 
   · rw [hHa]
     exact hH3.trans (by norm_num)
 
-/-- **`2^-30 ≤ |x|`, `-95/16 < x < 7/16`**: `(H, ((1 - H) - s) - l)` from erf's pair. -/
-theorem c64Small_spec (m : Mode) {x : Binary64} (fx : Fin64 x)
-    (h1 : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < Erf.wTiny64)
-    (h2 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < Erf.wBig64) (hx : val x < 7 / 16) :
-    PairC (erfc (val x)) (c64Small m words x) := by
-  obtain ⟨⟨fs, fl, es, hls, -, -⟩, hl⟩ := Erf.e64Ker_specL m fx h1 h2
+/-- `1 - erf x` from a kernel pair `q = (s, l)`: `H = 1 - s`, `L = ((1 - H) - s) - l`. -/
+noncomputable def c64SmallP (m : Mode) (q : Binary64 × Binary64) : Binary64 × Binary64 :=
+  let H := sub64M m (f64w wOne64) q.1
+  (H, sub64M m (sub64M m (sub64M m (f64w wOne64) H) q.1) q.2)
+
+/-- **`2^-30 ≤ |x|`, `-95/16 < x < 7/16`**: `(H, ((1 - H) - s) - l)` from a pair for `erf x`. -/
+theorem c64SmallP_spec (m : Mode) {x : Binary64} {q : Binary64 × Binary64}
+    (hq : Erf.PairOK (val x) q) (hl : |val q.2| ≤ 1 / 2 ^ 11) (hx : val x < 7 / 16) :
+    PairC (erfc (val x)) (c64SmallP m q) := by
+  obtain ⟨fs, fl, es, hls, -, -⟩ := hq
   have hB : (e64B : ℝ) = 1 / 2 ^ 54 - 1 / 2 ^ 60 := by unfold e64B; push_cast; ring
   rw [hB] at es
-  unfold c64Small
+  unfold c64SmallP
   dsimp only
-  generalize e64KerM m words x = q at *
   obtain ⟨s, l⟩ := q
   dsimp only at *
   have hE1 := neg_one_lt_erf (val x)
   have hE2 : erf (val x) ≤ 4648 / 10000 :=
-    (strictMono_erf.monotone hx.le).trans erf_716
+    (strictMono_erf.monotone hx.le).trans erf_716_small
   have hEa : |erf (val x)| ≤ 1 := by rw [abs_le]; constructor <;> linarith only [hE1, hE2]
   have hes : |val s + val l - erf (val x)| ≤ 1 / 2 ^ 53 := by
     have := mul_le_mul_of_nonneg_left hEa (by norm_num : (0 : ℝ) ≤ 1 / 2 ^ 54 - 1 / 2 ^ 60)
@@ -307,7 +310,7 @@ theorem c64Small_spec (m : Mode) {x : Binary64} (fx : Fin64 x)
     have e : val H + val L - (1 - erf (val x)) = -(val s + val l - erf (val x)) +
         ((val H + val t - (1 - val s)) + (val L - (val t - val l))) := by ring
     rw [e]
-    refine budget hE2 (by rw [abs_neg]; exact es) ?_
+    refine budget_small hE2 (by rw [abs_neg]; exact es) ?_
     have := abs_add_le (val H + val t - (1 - val s)) (val L - (val t - val l))
     linarith only [this, eHt, eL']
   · rw [hHa]
@@ -318,6 +321,13 @@ theorem c64Small_spec (m : Mode) {x : Binary64} (fx : Fin64 x)
   · rw [hHa]
     exact hH3.trans (by norm_num)
 
+/-- **`2^-30 ≤ |x|`, `-95/16 < x < 7/16`**: `(H, ((1 - H) - s) - l)` from erf's pair. -/
+theorem c64Small_spec (m : Mode) {x : Binary64} (fx : Fin64 x)
+    (h1 : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < Erf.wTiny64)
+    (h2 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < Erf.wBig64) (hx : val x < 7 / 16) :
+    PairC (erfc (val x)) (c64Small m words x) :=
+  c64SmallP_spec m (Erf.e64Ker_specL m fx h1 h2).1 (Erf.e64Ker_specL m fx h1 h2).2 hx
+
 /-- **The small paths**, finished: within an ulp of `erfc x` for `x < 7/16` and `|x| < 95/16`. -/
 theorem c64SmallF_spec (dir : Bool) {m : Mode} (hm : dir = false ∧ m = .nearest ∨
       dir = true ∧ (m = .down ∨ m = .up ∨ m = .towardZero))
@@ -326,7 +336,7 @@ theorem c64SmallF_spec (dir : Bool) {m : Mode} (hm : dir = false ∧ m = .neares
     (hb : ExecFloat.Binary.toNatBits x % 2 ^ 63 < Erf.wBig64) (hx : val x < 7 / 16) :
     Fin64 (c64SmallF dir m words x ax) ∧
       |val (c64SmallF dir m words x ax) - erfc (val x)| ≤ ulp (erfc (val x)) := by
-  have hE2 : erf (val x) ≤ 4648 / 10000 := (strictMono_erf.monotone hx.le).trans erf_716
+  have hE2 : erf (val x) ≤ 4648 / 10000 := (strictMono_erf.monotone hx.le).trans erf_716_small
   have h0 : (2 : ℝ) ^ (-1000 : ℤ) ≤ |erfc (val x)| := by
     rw [abs_of_pos (erfc_pos _)]
     have : (2 : ℝ) ^ (-1000 : ℤ) ≤ 1 / 2 := by norm_num

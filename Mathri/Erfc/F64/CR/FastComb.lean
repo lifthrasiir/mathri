@@ -46,12 +46,13 @@ noncomputable def cfMul (m : Mode) (S L t1 wl : Binary64) : Binary64 × Binary64
 /-! ## Roundings -/
 
 /-- One rounding, with `2u = 2^-52` and `2η ≤ 2^-199`. -/
-private abbrev Rd (a b : ℝ) : Prop := |a - b| ≤ 1 / 2 ^ 52 * |b| + 1 / 2 ^ 199
+abbrev Rd (a b : ℝ) : Prop := |a - b| ≤ 1 / 2 ^ 52 * |b| + 1 / 2 ^ 199
 
-private theorem rd_of {a b : ℝ} (h : |a - b| ≤ 2 * u * |b| + 2 * η) : Rd a b := by
+theorem rd_of {a b : ℝ} (h : |a - b| ≤ 2 * u * |b| + 2 * η) : Rd a b := by
   have := η_le; rw [u_eq] at h; unfold Rd; linarith only [h, this]
 
-private theorem rd_le {a b B : ℝ} (h : Rd a b) (hB : |b| ≤ B) : |a - b| ≤ 1 / 2 ^ 52 * B + 1 / 2 ^ 199 := by
+theorem rd_le {a b B : ℝ} (h : Rd a b) (hB : |b| ≤ B) : |a - b| ≤ 1 / 2 ^ 52 * B +
+    1 / 2 ^ 199 := by
   unfold Rd at h
   have := mul_le_mul_of_nonneg_left hB (by norm_num : (0 : ℝ) ≤ 1 / 2 ^ 52)
   linarith only [h, this]

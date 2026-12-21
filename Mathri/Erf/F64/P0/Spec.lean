@@ -39,39 +39,38 @@ noncomputable def e64Fin (dir : Bool) : Mode → Binary64 → Binary64 → Binar
 theorem e64KerIR_evalM (m : Mode) (pool : Nat → Binary32) (W : E64Words) (x : Binary64) :
     (e64KerIR (Γ := []) W).evalM m pool
         (.cons (bits64 x &&& 0x7fffffffffffffff#64) (.cons (bits64 x) (.cons x .nil))) =
-      ((e64KerM m W x).1, (e64KerM m W x).2, ()) := by
-  unfold e64KerIR e64KerM
-  simp only [Exp.evalM, Env.get, e64SmallIR_evalM, e64CellIR_evalM, Env.pushT, List.reverseAux]
-  by_cases h : (bits64 x &&& 0x7fffffffffffffff#64).toNat < wSmall64
-  · have : decide ((bits64 x &&& 0x7fffffffffffffff#64).toNat < (BitVec.ofNat 64 wSmall64).toNat) = true := by
-      simpa [wSmall64] using h
-    simp only [this, h, ite_true]
-  · have : decide ((bits64 x &&& 0x7fffffffffffffff#64).toNat < (BitVec.ofNat 64 wSmall64).toNat) = false := by
-      simpa [wSmall64] using h
-    simp only [this, h, ite_false, Bool.false_eq_true]
-    have hsg : ∀ a : Binary64, (ExecFloat.Binary.ofNatBits (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits a) ^^^
-        (bits64 x &&& 0x8000000000000000#64)).toNat : Binary64) =
-        if (bits64 x).toNat < 0x8000000000000000 then a else -a := fun a => by
-      rw [sp64_bits]; exact sp64_sgn a x
-    rw [hsg, hsg]
-    split_ifs <;> rfl
+      ((e64KerM m W x).1, (e64KerM m W x).2, ()) :=
+  e64KerIRG_evalM (sm := e64SmallM m W) (ce := e64CellM m W) m pool x
+    (e64SmallIR_evalM m pool W (bits64 x &&& 0x7fffffffffffffff#64) (bits64 x) x .nil)
+    (e64CellIR_evalM (Γ := [.u64, .f64]) m pool W (bits64 x &&& 0x7fffffffffffffff#64)
+      (.cons (bits64 x) (.cons x .nil)))
 
 theorem e64FinIR_evalM (dir : Bool) (m : Mode) (pool : Nat → Binary32) {Γ : List Ty}
     (s l : Binary64) (ρ : Env Γ) :
     (e64FinIR dir).evalM m pool (.cons l (.cons s ρ)) = e64Fin dir m s l := by
   cases dir <;> rfl
 
+/-- The program of `dir` from the kernel `K`, named `name`, runs `e64FG` on the kernels `kp`. -/
+theorem e64IRG_runM {K : Exp [.u64, .u64, .f64] (.tup [.f64, .f64])}
+    {kp : Mode → Binary64 → Binary64 × Binary64}
+    (hK : ∀ (m : Mode) (pool : Nat → Binary32) (x : Binary64), K.evalM m pool
+      (.cons (bits64 x &&& 0x7fffffffffffffff#64) (.cons (bits64 x) (.cons x .nil))) =
+      ((kp m x).1, (kp m x).2, ()))
+    (dir : Bool) (name : String) (m : Mode) (x : Binary64) :
+    (⟨name, e64IRG K dir⟩ : Fn1D).runM m x = e64FG (kp m) (e64Fin dir) m x := by
+  unfold Fn1D.runM e64IRG e64FG
+  simp only [Exp.evalM, Env.get, Env.pushT, List.reverseAux, hK, e64FinIR_evalM,
+    tinyIR_evalM, decide_eq_true_eq, BitVec.toNat_eq, BitVec.toNat_ofNat, Nat.reducePow,
+    Nat.reduceMod, show (BitVec.ofNat 64 wBig64).toNat = wBig64 from rfl,
+    show (BitVec.ofNat 64 wTiny64).toNat = wTiny64 from rfl, eNaN64]
+  rfl
+
 /-- The program of `dir`, named `name`. -/
 def e64Fn (dir : Bool) (W : E64Words) (name : String) : Fn1D := ⟨name, e64IR dir W⟩
 
 theorem e64Fn_runM (dir : Bool) (W : E64Words) (name : String) (m : Mode) (x : Binary64) :
-    (e64Fn dir W name).runM m x = e64F (e64Fin dir) m W x := by
-  unfold e64Fn Fn1D.runM e64IR e64F
-  simp only [Exp.evalM, Env.get, Env.pushT, List.reverseAux, e64KerIR_evalM, e64FinIR_evalM,
-    tinyIR_evalM, decide_eq_true_eq, BitVec.toNat_eq, BitVec.toNat_ofNat, Nat.reducePow, Nat.reduceMod,
-    show (BitVec.ofNat 64 wBig64).toNat = wBig64 from rfl,
-    show (BitVec.ofNat 64 wTiny64).toNat = wTiny64 from rfl, eNaN64]
-  rfl
+    (e64Fn dir W name).runM m x = e64F (e64Fin dir) m W x :=
+  e64IRG_runM (fun m pool x => e64KerIR_evalM m pool W x) dir name m x
 
 /-! ## The ends and the range -/
 
@@ -182,16 +181,24 @@ theorem erf_abs_lb {v : ℝ} (hv : (2 : ℝ) ^ (-30 : ℤ) ≤ |v|) : (2 : ℝ) 
       rw [abs_of_neg h, erf_neg, abs_of_nonpos (by linarith)]
   rw [he]; exact erf_tiny_lb.trans hm
 
+/-- A kernel, on the finite `2^-30 ≤ |x| < 95/16`, returns a pair `(s, l)` that bounds `erf x`
+(`Mathri.Erf.PairOK`). -/
+def KerPair (kp : Binary64 → Binary64 × Binary64) : Prop :=
+  ∀ {x : Binary64}, Fin64 x → ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < wTiny64 →
+    ExecFloat.Binary.toNatBits x % 2 ^ 63 < wBig64 → PairOK (val x) (kp x)
+
 /-- **Every finite input**, given that the last step `fin` keeps an ulp from the kernel's pair. -/
-theorem e64F_fin (fin : Mode → Binary64 → Binary64 → Binary64) (m : Mode)
+theorem e64FG_fin {kp : Binary64 → Binary64 × Binary64} (hK : KerPair kp)
+    (fin : Mode → Binary64 → Binary64 → Binary64) (m : Mode)
     (hfin : ∀ (v : ℝ) (p : Binary64 × Binary64), (2 : ℝ) ^ (-1000 : ℤ) ≤ |erf v| → PairOK v p →
       Fin64 (fin m p.1 p.2) ∧ |val (fin m p.1 p.2) - erf v| ≤ ulp (erf v))
     {x : Binary64} (hx : Fin64 x) :
-    Fin64 (e64F fin m words x) ∧ |val (e64F fin m words x) - erf (val x)| ≤ ulp (erf (val x)) := by
+    Fin64 (e64FG kp fin m x) ∧ |val (e64FG kp fin m x) - erf (val x)| ≤ ulp (erf (val x)) := by
   have hlt := sp64_fin_lt hx
-  unfold e64F
+  unfold e64FG
   dsimp only
-  rw [word64_abs_toNat, sp64_bits, ite_eq_left (by omega : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x7ff0000000000000)]
+  rw [word64_abs_toNat, sp64_bits,
+    ite_eq_left (by omega : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x7ff0000000000000)]
   by_cases hb : ExecFloat.Binary.toNatBits x % 2 ^ 63 < wBig64
   · rw [ite_eq_left hb]
     by_cases ht : ExecFloat.Binary.toNatBits x % 2 ^ 63 < wTiny64
@@ -200,7 +207,7 @@ theorem e64F_fin (fin : Mode → Binary64 → Binary64 → Binary64) (m : Mode)
       have hx30 : (2 : ℝ) ^ (-30 : ℤ) ≤ |val x| :=
         (show wordAbs wTiny64 = 2 ^ (-30 : ℤ) by unfold wordAbs wTiny64; norm_num) ▸
           word_ge hx (by unfold wTiny64; norm_num) ht
-      exact hfin _ _ (erf_abs_lb hx30) (e64Ker_spec m hx ht hb)
+      exact hfin _ _ (erf_abs_lb hx30) (hK hx ht hb)
   · rw [ite_eq_right hb]; exact e64_big hx hb
 
 /-- Round-to-nearest: `RN(s + l)`. -/
@@ -240,66 +247,54 @@ theorem fixDD_ok {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) (v 
 
 /-! ## The ends -/
 
-theorem e64F_nan (fin : Mode → Binary64 → Binary64 → Binary64) (m : Mode) {x : Binary64}
-    (hx : ExecFloat.Binary.isNaN x = true) : ExecFloat.Binary.isNaN (e64F fin m words x) = true := by
-  have h := sp64_nan_word hx
-  unfold e64F
-  dsimp only
-  rw [word64_abs_toNat, ite_eq_right (by omega : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x7ff0000000000000),
-    ite_eq_right (by omega : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 = 0x7ff0000000000000)]
-  decide
-
-theorem e64F_inf (fin : Mode → Binary64 → Binary64 → Binary64) (m : Mode) :
-    e64F fin m words (ExecFloat.Binary.ofNatBits 0x7ff0000000000000) =
-      ExecFloat.Binary.ofNatBits 0x3ff0000000000000 := by
-  unfold e64F
-  dsimp only
-  rw [word64_abs_toNat, sp64_bits, sp64_inf_val]
-  rfl
-
-theorem e64F_ninf (fin : Mode → Binary64 → Binary64 → Binary64) (m : Mode) :
-    e64F fin m words (ExecFloat.Binary.ofNatBits 0xfff0000000000000) =
-      ExecFloat.Binary.ofNatBits 0xbff0000000000000 := by
-  unfold e64F
-  dsimp only
-  rw [word64_abs_toNat, sp64_bits, sp64_ninf_val]
-  rfl
-
-theorem e64F_zero (fin : Mode → Binary64 → Binary64 → Binary64) (m : Mode) {x : Binary64}
-    (hx : Fin64 x) (h0 : val x = 0) : e64F fin m words x = x := by
-  have hz := sp64_zero hx h0
-  unfold e64F
-  dsimp only
-  rw [word64_abs_toNat, hz]
-  exact e64Tiny_zero hz
-
-theorem e64F_ends (fin : Mode → Binary64 → Binary64 → Binary64) (m : Mode) :
-    ErfEnds64 (e64F fin m words) :=
-  ⟨fun _ hx => e64F_nan fin m hx, e64F_inf fin m, e64F_ninf fin m, fun _ hx h0 => e64F_zero fin m hx h0⟩
+/-- The ends, whatever the kernel. -/
+theorem e64FG_ends (kp : Binary64 → Binary64 × Binary64)
+    (fin : Mode → Binary64 → Binary64 → Binary64) (m : Mode) : ErfEnds64 (e64FG kp fin m) :=
+    by
+  refine ⟨fun x hx => ?_, ?_, ?_, fun x hx h0 => ?_⟩
+  · have h := sp64_nan_word hx
+    unfold e64FG
+    dsimp only
+    rw [word64_abs_toNat, ite_eq_right
+        (by omega : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x7ff0000000000000),
+      ite_eq_right (by omega : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 = 0x7ff0000000000000)]
+    decide
+  · unfold e64FG
+    dsimp only
+    rw [word64_abs_toNat, sp64_bits, sp64_inf_val]
+    rfl
+  · unfold e64FG
+    dsimp only
+    rw [word64_abs_toNat, sp64_bits, sp64_ninf_val]
+    rfl
+  · have hz := sp64_zero hx h0
+    unfold e64FG
+    dsimp only
+    rw [word64_abs_toNat, hz]
+    exact e64Tiny_zero hz
 
 /-! ## The programs -/
 
-/-- **Round-to-nearest**: within an ulp of `erf x`. -/
-theorem e64_rn_spec (name : String) : ErfSpec64 (e64Fn false words name).run 0 := by
-  have h : (e64Fn false words name).run = e64F finRN .nearest words := by
-    funext x; rw [← Fn1D.runM_nearest, e64Fn_runM]; rfl
+/-- **Round-to-nearest**: within an ulp of `erf x`, for a program `fn` running `e64FG` on the
+kernels `K`. -/
+theorem e64_rn_of {K : Mode → Binary64 → Binary64 × Binary64} (hK : ∀ m, KerPair (K m))
+    (fn : Fn1D) (hrun : ∀ x, fn.runM .nearest x = e64FG (K .nearest) finRN .nearest x) :
+    ErfSpec64 fn.run 0 := by
+  have h : fn.run = e64FG (K .nearest) finRN .nearest := by
+    funext x; rw [← Fn1D.runM_nearest, hrun]
   rw [h]
-  refine ⟨fun x hx => ?_, e64F_ends _ _⟩
+  refine ⟨fun x hx => ?_, e64FG_ends _ _ _⟩
   rw [zpow_zero, one_mul]
-  exact e64F_fin finRN .nearest finRN_ok hx
+  exact e64FG_fin (hK _) finRN .nearest finRN_ok hx
 
-/-- **The directed modes**: within an ulp of `erf x` on every finite input. -/
-theorem e64_dir_spec (name : String) {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero)
-    {x : Binary64} (hx : Fin64 x) :
-    Fin64 ((e64Fn true words name).runM m x) ∧
-      |val ((e64Fn true words name).runM m x) - erf (val x)| ≤ ulp (erf (val x)) := by
-  rw [e64Fn_runM]
-  exact e64F_fin fixDD m (fun v p h0 h => fixDD_ok hm v p h0 h) hx
-
-/-- The programs of the directed modes keep the ends as well. -/
-theorem e64_dir_ends (name : String) (m : Mode) : ErfEnds64 ((e64Fn true words name).runM m) := by
-  have h : (e64Fn true words name).runM m = e64F fixDD m words := funext fun x => e64Fn_runM _ _ _ _ _
-  rw [h]; exact e64F_ends _ _
+/-- **The directed modes**: within an ulp of `erf x` on every finite input, for a program `fn`
+running `e64FG` with `fixDD` last. -/
+theorem e64_dir_of {K : Mode → Binary64 → Binary64 × Binary64} (hK : ∀ m, KerPair (K m))
+    (fn : Fn1D) (hrun : ∀ m x, fn.runM m x = e64FG (K m) fixDD m x) {m : Mode}
+    (hm : m = .down ∨ m = .up ∨ m = .towardZero) {x : Binary64} (hx : Fin64 x) :
+    Fin64 (fn.runM m x) ∧ |val (fn.runM m x) - erf (val x)| ≤ ulp (erf (val x)) := by
+  rw [hrun]
+  exact e64FG_fin (hK m) fixDD m (fun v p h0 h => fixDD_ok hm v p h0 h) hx
 
 private theorem alt_cond {x : Binary64} : alt64Cond 0x7ff0000000000000#64 x ↔ Fin64 x := by
   unfold alt64Cond
@@ -309,35 +304,67 @@ private theorem alt_cond {x : Binary64} : alt64Cond 0x7ff0000000000000#64 x ↔ 
   · intro h; exact (fin_iff_word64 x).2 (by omega)
   · intro h; have := (fin_iff_word64 x).1 h; omega
 
-/-- **Within an ulp in every mode of C**, as `Mathri.AltMode64`: the program of round-to-nearest
-in it, and on every finite input the program of `fixDD` in the directed modes. -/
-theorem erf_alt64_spec (f g : String) (m : Mode) (hm : m.InC) :
-    ErfSpec64 ((e64Fn false words f).runAlt64 (e64Fn true words g) 0x7ff0000000000000#64 m) 0 := by
-  obtain ⟨hf, hends⟩ := e64_rn_spec f
+/-- **Within an ulp in every mode of C**, as `Mathri.AltMode64`: the program `f` of
+round-to-nearest in it, and on every finite input the program `g` in the directed modes, which
+keeps the ends. -/
+theorem erf_alt64_of {f g : Fn1D} (hf : ErfSpec64 f.run 0)
+    (hdir : ∀ m : Mode, (m = .down ∨ m = .up ∨ m = .towardZero) → ∀ x : Binary64,
+    Fin64 x →
+      Fin64 (g.runM m x) ∧ |val (g.runM m x) - erf (val x)| ≤ ulp (erf (val x)))
+    (hends : ∀ m, ErfEnds64 (g.runM m)) (m : Mode) (hm : m.InC) :
+    ErfSpec64 (f.runAlt64 g 0x7ff0000000000000#64 m) 0 := by
+  obtain ⟨hf, hfends⟩ := hf
   by_cases hn : m = .nearest
-  · have : (e64Fn false words f).runAlt64 (e64Fn true words g) 0x7ff0000000000000#64 m =
-        (e64Fn false words f).run := by
+  · have : f.runAlt64 g 0x7ff0000000000000#64 m = f.run := by
       funext x; unfold Fn1D.runAlt64; rw [ite_eq_right (fun h => absurd hn h.1)]
-    rw [this]; exact ⟨hf, hends⟩
+    rw [this]; exact ⟨hf, hfends⟩
   have hd : m = .down ∨ m = .up ∨ m = .towardZero := by
     rcases hm with h | h
     · exact absurd h hn
     · exact h
-  have hfin : ∀ x, Fin64 x →
-      (e64Fn false words f).runAlt64 (e64Fn true words g) 0x7ff0000000000000#64 m x =
-        (e64Fn true words g).runM m x := fun x hx => by
+  have hfin : ∀ x, Fin64 x → f.runAlt64 g 0x7ff0000000000000#64 m x = g.runM m x :=
+      fun x hx => by
     unfold Fn1D.runAlt64; rw [ite_eq_left ⟨hn, alt_cond.2 hx⟩]
-  have hnf : ∀ x, ¬ Fin64 x →
-      (e64Fn false words f).runAlt64 (e64Fn true words g) 0x7ff0000000000000#64 m x =
-        (e64Fn false words f).run x := fun x hx => by
+  have hnf : ∀ x, ¬ Fin64 x → f.runAlt64 g 0x7ff0000000000000#64 m x = f.run x :=
+      fun x hx => by
     unfold Fn1D.runAlt64; rw [ite_eq_right fun h => hx (alt_cond.1 h.2)]
-  obtain ⟨-, -, -, hz⟩ := e64_dir_ends g m
-  obtain ⟨hnan, hinf, hninf, -⟩ := hends
+  obtain ⟨-, -, -, hz⟩ := hends m
+  obtain ⟨hnan, hinf, hninf, -⟩ := hfends
   refine ⟨fun x hx => ?_, fun x hx => ?_, ?_, ?_, fun x hx h0 => ?_⟩
-  · rw [hfin x hx, zpow_zero, one_mul]; exact e64_dir_spec g hd hx
+  · rw [hfin x hx, zpow_zero, one_mul]; exact hdir m hd x hx
   · rw [hnf x (sp64_nan_not_fin hx)]; exact hnan x hx
   · rw [hnf _ (by decide)]; exact hinf
   · rw [hnf _ (by decide)]; exact hninf
   · rw [hfin x hx]; exact hz x hx h0
+
+theorem e64Ker_pair (m : Mode) : KerPair (e64KerM m words) := fun hx h1 h2 => e64Ker_spec m hx h1 h2
+
+/-- **Round-to-nearest**: within an ulp of `erf x`. -/
+theorem e64_rn_spec (name : String) : ErfSpec64 (e64Fn false words name).run 0 :=
+  e64_rn_of (K := fun m => e64KerM m words) e64Ker_pair _ fun x => by rw [e64Fn_runM]; rfl
+
+/-- **The directed modes**: within an ulp of `erf x` on every finite input. -/
+theorem e64_dir_spec (name : String) {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero)
+    {x : Binary64} (hx : Fin64 x) :
+    Fin64 ((e64Fn true words name).runM m x) ∧
+      |val ((e64Fn true words name).runM m x) - erf (val x)| ≤ ulp (erf (val x)) :=
+  e64_dir_of (K := fun m => e64KerM m words) e64Ker_pair _ (fun m x => by rw [e64Fn_runM]; rfl) hm
+    hx
+
+/-- The programs of the directed modes keep the ends as well. -/
+theorem e64_dir_ends_of {K : Mode → Binary64 → Binary64 × Binary64} (fn : Fn1D)
+    (hrun : ∀ m x, fn.runM m x = e64FG (K m) fixDD m x) (m : Mode) : ErfEnds64 (fn.runM m) := by
+  rw [show fn.runM m = e64FG (K m) fixDD m from funext (hrun m)]
+  exact e64FG_ends _ _ _
+
+/-- The programs of the directed modes keep the ends as well. -/
+theorem e64_dir_ends (name : String) (m : Mode) : ErfEnds64 ((e64Fn true words name).runM m) :=
+  e64_dir_ends_of (K := fun m => e64KerM m words) _ (fun m x => by rw [e64Fn_runM]; rfl) m
+
+/-- **Within an ulp in every mode of C**, as `Mathri.AltMode64`: the program of round-to-nearest
+in it, and on every finite input the program of `fixDD` in the directed modes. -/
+theorem erf_alt64_spec (f g : String) (m : Mode) (hm : m.InC) :
+    ErfSpec64 ((e64Fn false words f).runAlt64 (e64Fn true words g) 0x7ff0000000000000#64 m) 0 :=
+  erf_alt64_of (e64_rn_spec f) (fun _ hm' _ hx => e64_dir_spec g hm' hx) (e64_dir_ends g) m hm
 
 end Mathri.Erf

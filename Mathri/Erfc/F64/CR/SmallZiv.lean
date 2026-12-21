@@ -15,7 +15,7 @@ import Mathri.Erf.F64.CR.FastCert
 import Mathri.Erf.F64.CR.Spec
 import Mathri.Erf.F64.Kernel
 import Mathri.Erf.F64.Tiny
-import Mathri.Erfc.F64.Small
+public import Mathri.Erfc.F64.Small
 import Mathri.F64.Abs
 import Mathri.F64.Err
 import Mathri.F64.Mode
@@ -53,10 +53,10 @@ theorem cs_ok : csZivOK = true := by decide +kernel
 /-- The small path's bound `e`. -/
 noncomputable def csE (m : Mode) (x : Binary64) : Binary64 := ecrE zEc Kc m x
 
-private theorem fin_dq' {w : ℕ} (h : isFinW w = true) : Fin64 (f64w w) ∧ val (f64w w) = dq w :=
+theorem fin_dq' {w : ℕ} (h : isFinW w = true) : Fin64 (f64w w) ∧ val (f64w w) = dq w :=
   of_decodes (Mathri.Erf.decodes_dq h)
 
-private theorem x_lt_six' {x : Binary64} (hx : Fin64 x)
+theorem x_lt_six' {x : Binary64} (hx : Fin64 x)
     (hb : ExecFloat.Binary.toNatBits x % 2 ^ 63 < wBig64) : |val x| < 6 := by
   have := (word_cmp hx (c := wBig64) (by unfold wBig64; norm_num)).1 hb
   have e : wordAbs wBig64 = 95 / 16 := by unfold wordAbs wBig64; norm_num
@@ -175,23 +175,21 @@ theorem csE_spec (m : Mode) {x : Binary64} (hx : Fin64 x)
       have : ((dq (zEc.getD i 0).toNat : ℚ) : ℝ) ≤ 1 := by exact_mod_cast hle
       linarith only [this, show (1 : ℝ) ≤ 2 ^ 1000 by norm_num]
 
-/-- `erf (7/16) < 0.4648`. -/
-private theorem erf_716' : erf (7 / 16 : ℝ) ≤ 4648 / 10000 := by
-  have h := ((Enclosure.converges_erf (7 / 16)).contains 12).2
-  have hq : (Enclosure.erf (7 / 16) 12).hi ≤ 4648 / 10000 := by decide +kernel
-  have : ((Enclosure.erf (7 / 16) 12).hi : ℝ) ≤ ((4648 / 10000 : ℚ) : ℝ) := by exact_mod_cast hq
-  push_cast at h this; linarith only [h, this]
-
-/-- **The small path's test**: when its two ends agree, `H + (L - e)` is `erfc x` rounded. -/
-theorem cs_round (m : Mode) {x : Binary64} (hx : Fin64 x)
+/-- **The small path's test** on a kernel pair `q` for `erf x` with the bounds of
+`Mathri.Erf.e64KerG_specLE`: when its two ends agree, `H + (L - e)` is `erfc x` rounded. -/
+theorem cs_roundP (m : Mode) {x : Binary64} (hx : Fin64 x)
     (h1 : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < wTiny64)
     (h2 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < wBig64) (hx7 : val x < 7 / 16)
-    (heq : zivLb m (c64Small m words x).1 (c64Small m words x).2 (csE m x) =
-      zivUb m (c64Small m words x).1 (c64Small m words x).2 (csE m x)) :
-    Fin64 (zivLb m (c64Small m words x).1 (c64Small m words x).2 (csE m x)) ∧
-      val (zivLb m (c64Small m words x).1 (c64Small m words x).2 (csE m x)) =
+    {q : Binary64 × Binary64} (hq : Erf.PairOK (val x) q ∧ |val q.2| ≤ 1 / 2 ^ 11 ∧
+      |val q.2| ≤ e64KerL (ExecFloat.Binary.toNatBits x % 2 ^ 63) |val x| ∧
+      |val q.1 + val q.2 - erf (val x)| ≤
+        e64KerET (ExecFloat.Binary.toNatBits x % 2 ^ 63) |val x|)
+    (heq : zivLb m (c64SmallP m q).1 (c64SmallP m q).2 (csE m x) =
+      zivUb m (c64SmallP m q).1 (c64SmallP m q).2 (csE m x)) :
+    Fin64 (zivLb m (c64SmallP m q).1 (c64SmallP m q).2 (csE m x)) ∧
+      val (zivLb m (c64SmallP m q).1 (c64SmallP m q).2 (csE m x)) =
         Model.roundAt fmt (erfc (val x)) m := by
-  obtain ⟨⟨fs, fl, es, -, -, -⟩, hl, hlL, hET⟩ := Erf.e64Ker_specLE m hx h1 h2
+  obtain ⟨⟨fs, fl, es, -, -, -⟩, hl, hlL, hET⟩ := hq
   obtain ⟨fe, he0, heb, he1000⟩ := csE_spec m hx h1 h2 ((abs_nonneg _).trans hET)
   set A := ExecFloat.Binary.toNatBits x % 2 ^ 63
   have hX6 := x_lt_six' hx h2
@@ -201,13 +199,12 @@ theorem cs_round (m : Mode) {x : Binary64} (hx : Fin64 x)
     · norm_num
   have hB : (Erf.e64B : ℝ) = 1 / 2 ^ 54 - 1 / 2 ^ 60 := by unfold Erf.e64B; push_cast; ring
   rw [hB] at es
-  unfold c64Small at heq ⊢
+  unfold c64SmallP at heq ⊢
   dsimp only at heq ⊢
-  generalize e64KerM m words x = q at *
   obtain ⟨s, l⟩ := q
   dsimp only at *
   have hE1 := neg_one_lt_erf (val x)
-  have hE2 : erf (val x) ≤ 4648 / 10000 := (strictMono_erf.monotone hx7.le).trans erf_716'
+  have hE2 : erf (val x) ≤ 4648 / 10000 := (strictMono_erf.monotone hx7.le).trans erf_716_small
   have hEa : |erf (val x)| ≤ 1 := by rw [abs_le]; constructor <;> linarith only [hE1, hE2]
   have hes : |val s + val l - erf (val x)| ≤ 1 / 2 ^ 53 := by
     have := mul_le_mul_of_nonneg_left hEa (by norm_num : (0 : ℝ) ≤ 1 / 2 ^ 54 - 1 / 2 ^ 60)
@@ -359,5 +356,16 @@ theorem ct_round (m : Mode) {x : Binary64} (fx : Fin64 x) (hx : |val x| ≤ 2 ^ 
     linarith only [this, h3, hx55, h2]
   · have := (abs_le.1 ee).2
     linarith only [this, hx1, show (1 : ℝ) ≤ 2 ^ 1000 by norm_num]
+
+/-- **The small path's test**: when its two ends agree, `H + (L - e)` is `erfc x` rounded. -/
+theorem cs_round (m : Mode) {x : Binary64} (hx : Fin64 x)
+    (h1 : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < wTiny64)
+    (h2 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < wBig64) (hx7 : val x < 7 / 16)
+    (heq : zivLb m (c64Small m words x).1 (c64Small m words x).2 (csE m x) =
+      zivUb m (c64Small m words x).1 (c64Small m words x).2 (csE m x)) :
+    Fin64 (zivLb m (c64Small m words x).1 (c64Small m words x).2 (csE m x)) ∧
+      val (zivLb m (c64Small m words x).1 (c64Small m words x).2 (csE m x)) =
+        Model.roundAt fmt (erfc (val x)) m :=
+  cs_roundP m hx h1 h2 hx7 (Erf.e64Ker_specLE m hx h1 h2) heq
 
 end Mathri.Erfc

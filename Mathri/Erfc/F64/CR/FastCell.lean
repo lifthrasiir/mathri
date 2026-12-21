@@ -15,7 +15,8 @@ namespace Mathri.Erfc
 
 open Mathri.Real Mathri.F64 FloatLib.Floats FloatLib.Numerics
 open Mathri.IR (Mode)
-open Mathri.Erf (dq isFinW forall₂_dq hornerR_eq_pv tailM tailBr tailEr tail_spec hi27_self)
+open Mathri.Erf (dq isFinW forall₂_dq hornerR_eq_pv tailM tailBr tailEr tailM_spec hddM_headSpec
+  hi27_self TailSpec HeadSpec)
 open Mathri.Exp10m1 (hornerR)
 
 set_option exponentiation.threshold 2000
@@ -46,17 +47,27 @@ private theorem qcast {a b : ℚ} (h : a ≤ b) : (a : ℝ) ≤ b := by exact_mo
 private theorem fin_dq {w : ℕ} (h : isFinW w = true) : Fin64 (f64w w) ∧ val (f64w w) = dq w :=
   of_decodes (Mathri.Erf.decodes_dq h)
 
+/-- What a cell's pair `p = (Ph, Pl)` promises. -/
+def XCellConcl (e : XCell64) (z : Binary64) (p : Binary64 × Binary64) : Prop :=
+  Fin64 p.1 ∧ Fin64 p.2 ∧ |val p.1 + val p.2 - erfcx (dq e.c + val z)| ≤ e.ET ∧
+    (e.lo : ℝ) ≤ erfcx (dq e.c + val z) ∧ |val p.2| ≤ val p.1 / 512 ∧
+    1 / 2 ^ 8 ≤ val p.1 ∧ val p.1 ≤ 1 ∧ val p.1 + val p.2 ≤ 1
+
 set_option maxHeartbeats 400000 in
-/-- **A cell.** -/
-theorem XCell64.okF_spec {e : XCell64} (hok : e.okF = true) (hp : e.tay = true)
+/-- **A cell**, for any tail scheme `TL` and head scheme `HD` with the promises `TailSpec` and
+`HeadSpec`; the center's `c1h` word has the property `W`. -/
+theorem XCell64.okF_specG {W : Binary64 → Prop} {HD : Mode → Binary64 → Binary64 →
+    Binary64 →
+      Binary64 → Binary64 → Binary64 × Binary64}
+    {TL : Mode → Binary64 → Binary64 → List ℕ → Binary64}
+    (hTL : TailSpec TL) (hHD : HeadSpec W HD)
+    (hHW : ∀ w : ℕ, w < 2 ^ 64 → w % 2 ^ 27 = 0 → W (f64w w))
+    {e : XCell64} (hok : e.okF = true) (hp : e.tay = true)
     (m : Mode) {z : Binary64} (fz : Fin64 z)
     (hz : |val z| ≤ e.R) (hz0 : val z = 0 ∨ (2 : ℝ) ^ (-400 : ℤ) ≤ |val z|) :
-    Fin64 (xPair m e z).1 ∧ Fin64 (xPair m e z).2 ∧
-      |val (xPair m e z).1 + val (xPair m e z).2 - erfcx (dq e.c + val z)| ≤ e.ET ∧
-      (e.lo : ℝ) ≤ erfcx (dq e.c + val z) ∧
-      |val (xPair m e z).2| ≤ val (xPair m e z).1 / 512 ∧
-      1 / 2 ^ 8 ≤ val (xPair m e z).1 ∧ val (xPair m e z).1 ≤ 1 ∧
-      val (xPair m e z).1 + val (xPair m e z).2 ≤ 1 := by
+    XCellConcl e z (HD m (f64w (e.w 0)) (f64w (e.w 1)) (f64w (e.w 2)) z
+      (TL m (f64w (e.w 3)) z (e.ws.drop 4))) := by
+  unfold XCellConcl
   simp only [XCell64.okF, Bool.and_eq_true, decide_eq_true_eq] at hok
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hlen, -⟩, hfin⟩, hw64⟩, h27⟩, h8⟩, hA0⟩, hA0l⟩, hA1⟩, hA1l⟩,
     hBr⟩, h400⟩, hc0⟩, h1000⟩, hR0⟩, hR2⟩, hN⟩, hm⟩, hRc⟩, hL⟩, hH⟩ := hok
@@ -75,9 +86,9 @@ theorem XCell64.okF_spec {e : XCell64} (hok : e.okF = true) (hp : e.tay = true)
     unfold XCell64.qs; intro h; simp only [List.map_eq_nil_iff, List.drop_eq_nil_iff] at h; omega
   have h8' : ∀ c ∈ e.qs, |c| ≤ 8 := fun c hc => of_decide_eq_true (List.all_eq_true.1 h8 c hc)
   have hR0' : (0 : ℝ) ≤ e.R := by exact_mod_cast hR0
-  obtain ⟨fr, hρ, hr⟩ := tail_spec m (R := e.R) (A := |dq (e.w 3)|) hR0 hR2 f3 fz
+  obtain ⟨fr, hρ, hr⟩ := hTL m (R := e.R) (A := |dq (e.w 3)|) hR0 hR2 f3 fz
     (by rw [v3, Rat.cast_abs]) hA1l hz (forall₂_dq hqfin) h8' hqne
-  set r := tailM m (f64w (e.w 3)) z (e.ws.drop 4) with hrd
+  set r := TL m (f64w (e.w 3)) z (e.ws.drop 4) with hrd
   have h400' : (2 : ℝ) ^ (-400 : ℤ) ≤ |val (f64w (e.w 2))| := by
     rw [v2, ← Rat.cast_abs]; have := qcast h400; push_cast at this ⊢
     exact (by norm_num : (2 : ℝ) ^ (-400 : ℤ) = 1 / 2 ^ 400) ▸ this
@@ -86,14 +97,12 @@ theorem XCell64.okF_spec {e : XCell64} (hok : e.okF = true) (hp : e.tay = true)
   have h1000' : (2 : ℝ) ^ (-1000 : ℤ) ≤ |val (f64w (e.w 0))| := by
     rw [v0, ← Rat.cast_abs]; have := qcast h1000; push_cast at this ⊢
     exact (by norm_num : (2 : ℝ) ^ (-1000 : ℤ) = 1 / 2 ^ 1000) ▸ this
-  obtain ⟨fs, fl, hsl, hl⟩ := hddM_spec m (A0 := |dq (e.w 0)|) (A0l := |dq (e.w 1)|)
+  obtain ⟨fs, fl, hsl, hl⟩ := hHD m (A0 := |dq (e.w 0)|) (A0l := |dq (e.w 1)|)
     (A1 := |dq (e.w 2)|) (R := e.R) (Br := e.Br) (Er := e.Er) f0 f1 f2 fz fr
     (by rw [v0, Rat.cast_abs]) (by rw [v1, Rat.cast_abs]) (by rw [v2, Rat.cast_abs]) hz hr hρ hA0
-    hA0l hA1 (by linarith only [hR2]) hBr (hi27_self hw64 h27) h400' hz0 (Or.inr ⟨hc0', h1000'⟩)
-  have hxp : xPair m e z = hddM m (f64w (e.w 0)) (f64w (e.w 1)) (f64w (e.w 2)) z r := rfl
-  rw [hxp]
-  set s := (hddM m (f64w (e.w 0)) (f64w (e.w 1)) (f64w (e.w 2)) z r).1
-  set l := (hddM m (f64w (e.w 0)) (f64w (e.w 1)) (f64w (e.w 2)) z r).2
+    hA0l hA1 (by linarith only [hR2]) hBr (hHW _ hw64 h27) h400' hz0 (Or.inr ⟨hc0', h1000'⟩)
+  set s := (HD m (f64w (e.w 0)) (f64w (e.w 1)) (f64w (e.w 2)) z r).1
+  set l := (HD m (f64w (e.w 0)) (f64w (e.w 1)) (f64w (e.w 2)) z r).2
   -- the polynomial
   have hP : val (f64w (e.w 0)) + val (f64w (e.w 1)) + val z * val (f64w (e.w 2)) +
       val z * (val (f64w (e.w 3)) + val z * hornerR (val z) ((e.ws.drop 4).map dq)) =
@@ -143,5 +152,17 @@ theorem XCell64.okF_spec {e : XCell64} (hok : e.okF = true) (hp : e.tay = true)
   · linarith only [q1.1, q2.2, hlo, hL', q4]
   · linarith only [q1.2, q2.1, hhi, hH']
   · linarith only [q1.2, hhi, hH', q4]
+
+/-- **A cell** (`Mathri.F64.hddM` head). -/
+theorem XCell64.okF_spec {e : XCell64} (hok : e.okF = true) (hp : e.tay = true)
+    (m : Mode) {z : Binary64} (fz : Fin64 z)
+    (hz : |val z| ≤ e.R) (hz0 : val z = 0 ∨ (2 : ℝ) ^ (-400 : ℤ) ≤ |val z|) :
+    Fin64 (xPair m e z).1 ∧ Fin64 (xPair m e z).2 ∧
+      |val (xPair m e z).1 + val (xPair m e z).2 - erfcx (dq e.c + val z)| ≤ e.ET ∧
+      (e.lo : ℝ) ≤ erfcx (dq e.c + val z) ∧
+      |val (xPair m e z).2| ≤ val (xPair m e z).1 / 512 ∧
+      1 / 2 ^ 8 ≤ val (xPair m e z).1 ∧ val (xPair m e z).1 ≤ 1 ∧
+      val (xPair m e z).1 + val (xPair m e z).2 ≤ 1 :=
+  XCell64.okF_specG tailM_spec hddM_headSpec (fun _ hw h27 => hi27_self hw h27) hok hp m fz hz hz0
 
 end Mathri.Erfc

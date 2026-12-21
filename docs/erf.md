@@ -7,14 +7,14 @@ On an Apple M4, measured as in the [README](../README.md#functions): latency is 
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
 | `erf` | 92.0 / 32.8<br>(91.9 / 32.5) | 91.8 / 32.7<br>(91.8 / 32.1) | 91.4 / 32.3<br>(91.7 / 32.7) | 91.6 / 32.8<br>(91.4 / 32.1) |
-| `mathri_erf_p0` | 84.1 / 12.9<br>(86.4 / 13.0) | 92.0 / 14.3<br>(95.3 / 15.0) | 92.0 / 14.3<br>(95.3 / 15.0) | 92.1 / 14.3<br>(95.2 / 15.0) |
-| `mathri_erf_p0_x2` | 101 / 14.9<br>(102 / 15.0) | 108 / 16.1<br>(109 / 16.2) | 108 / 16.1<br>(109 / 16.2) | 108 / 16.2<br>(110 / 16.2) |
-| `mathri_erf_p0_x4` | 134 / 16.5<br>(134 / 16.6) | 153 / 19.1<br>(152 / 19.2) | 153 / 19.2<br>(153 / 19.2) | 153 / 19.2<br>(152 / 19.3) |
-| `mathri_erf_p0_x8` | 166 / 15.9<br>(166 / 16.0) | 184 / 17.1<br>(184 / 17.1) | 184 / 17.2<br>(185 / 17.4) | 184 / 17.2<br>(184 / 17.2) |
-| `mathri_erf_cr` | 94.0 / 23.4<br>(96.1 / 22.8) | 94.0 / 23.4<br>(95.9 / 22.9) | 93.8 / 23.5<br>(95.9 / 22.9) | 94.0 / 23.5<br>(95.8 / 22.9) |
-| `mathri_erf_cr_x2` | 118 / 26.5<br>(120 / 26.6) | 119 / 26.6<br>(120 / 26.6) | 119 / 26.4<br>(120 / 26.8) | 118 / 26.5<br>(120 / 26.5) |
-| `mathri_erf_cr_x4` | 167 / 26.8<br>(167 / 26.9) | 168 / 26.8<br>(168 / 26.8) | 167 / 26.8<br>(167 / 26.8) | 167 / 26.8<br>(168 / 26.9) |
-| `mathri_erf_cr_x8` | 237 / 26.0<br>(237 / 26.0) | 238 / 25.9<br>(236 / 26.0) | 237 / 26.0<br>(236 / 26.0) | 237 / 26.1<br>(237 / 25.9) |
+| `mathri_erf_p0` | 68.5 / 11.7<br>(86.4 / 13.0) | 77.6 / 12.8<br>(95.3 / 15.0) | 77.6 / 12.8<br>(95.3 / 15.0) | 77.7 / 12.8<br>(95.2 / 15.0) |
+| `mathri_erf_p0_x2` | 82.6 / 12.8<br>(102 / 15.0) | 91.0 / 14.1<br>(109 / 16.2) | 91.1 / 14.1<br>(109 / 16.2) | 91.0 / 14.1<br>(110 / 16.2) |
+| `mathri_erf_p0_x4` | 116 / 15.0<br>(134 / 16.6) | 135 / 17.8<br>(152 / 19.2) | 135 / 17.9<br>(153 / 19.2) | 135 / 17.7<br>(152 / 19.3) |
+| `mathri_erf_p0_x8` | 157 / 14.3<br>(166 / 16.0) | 160 / 15.5<br>(184 / 17.1) | 159 / 15.5<br>(185 / 17.4) | 160 / 15.6<br>(184 / 17.2) |
+| `mathri_erf_cr` | 78.3 / 20.9<br>(96.1 / 22.8) | 78.3 / 20.9<br>(95.9 / 22.9) | 78.2 / 20.9<br>(95.9 / 22.9) | 78.4 / 20.9<br>(95.8 / 22.9) |
+| `mathri_erf_cr_x2` | 101 / 23.6<br>(120 / 26.6) | 101 / 23.6<br>(120 / 26.6) | 101 / 23.5<br>(120 / 26.8) | 102 / 23.5<br>(120 / 26.5) |
+| `mathri_erf_cr_x4` | 149 / 25.2<br>(167 / 26.9) | 149 / 25.0<br>(168 / 26.8) | 149 / 25.1<br>(167 / 26.8) | 149 / 25.1<br>(168 / 26.9) |
+| `mathri_erf_cr_x8` | 221 / 24.4<br>(237 / 26.0) | 224 / 24.7<br>(236 / 26.0) | 224 / 24.5<br>(236 / 26.0) | 223 / 24.4<br>(237 / 25.9) |
 
 The `mathri_erf_cr` rows come from a later run than the others. Some single runs of its throughput were up to twice the minimum; the cells give the minimum. It runs `p0`'s kernel, then Ziv's test, and calls the accurate path where the test fails.
 
@@ -29,7 +29,7 @@ The `mathri_erf_cr` rows come from a later run than the others. Some single runs
                         y = c0 + c1·z + z·Q_i(z)               c0 = c0h + c0l, c1 = c1h + c1l, Q_i of degree 8
     95/16 ≤ a:          ±1
 
-The last two paths give `y` as a double-double `s + l`, by the shared head `Mathri.F64.hddM` (`Mathri/F64/HornerDD.lean`): `z` is split into `zh` (its upper 26 bits) and `z - zh`, so that `zh·c1h` is exact for the 27-bit `c1h`; `s = c0h + zh·c1h` and its error recovered as `(c0h - s) + zh·c1h`; the rest, `c0l + (z - zh)·c1h + z·(c1l + z·Q_i(z))`, goes into `l`. The program uses no FMA, and every operation rounds in the caller's mode. The last step is the only one that depends on the mode:
+The last two paths give `y` as a double-double `s + l`, by the shared head `Mathri.F64.hddM` (`Mathri/F64/HornerDD.lean`): `z` is split into `zh` (its upper 26 bits) and `z - zh`, so that `zh·c1h` is exact for the 27-bit `c1h`; `s = c0h + zh·c1h` and its error recovered as `(c0h - s) + zh·c1h`; the rest, `c0l + (z - zh)·c1h + z·(c1l + z·Q_i(z))`, goes into `l`. This program uses no FMA (with FMA, see [below](#with-fma)), and every operation rounds in the caller's mode. The last step is the only one that depends on the mode:
 
 - in round-to-nearest, `s + l`;
 - outside it (`mathri_erf_p0_any`, run by `MATHRI_RM_ALT64` on every finite input with no change of mode, `Mathri.Erf.F64.P0.Gen.alt`), `Mathri.F64.fixDD`: `y = s + l`, `e = (s - y) + l`, `y + (e + e)`, faithful when `s + l` is within `(2^-54 - 2^-60)·|v|` of `v` (`fixDD_faithful`).
@@ -53,7 +53,7 @@ From `95/16` on, `1 - 2^-54 < erf |x| < 1` (`Mathri.Erf.erf_big64`, `Mathri/Erf/
 
 ## `mathri_erf_cr`
 
-`mathri_erf_cr` (`Mathri/Erf/F64/CR/Fn.lean`, `Mathri.Erf.ecrIR`) is correctly rounded in every rounding mode, on the axiom `Mathri.TMD.erf_tmd` (`Mathri/Erf/F64/CR/TMD.lean`). It uses no FMA and runs in the caller's mode, so the same program serves both ladders, and it is printed without the rounding-mode guard (`crModes64`). On `a = |x|`:
+`mathri_erf_cr` (`Mathri/Erf/F64/CR/Fn.lean`, `Mathri.Erf.ecrIR`) is correctly rounded in every rounding mode, on the axiom `Mathri.TMD.erf_tmd` (`Mathri/Erf/F64/CR/TMD.lean`). It runs in the caller's mode and is printed without the rounding-mode guard (`crModes64`; the FMA variant below as well). This program uses no FMA. On `a = |x|`:
 
     x = ±0:              x
     0 < a < 2^-30:       the accurate path; underflow is raised on a subnormal result
@@ -84,3 +84,7 @@ Both give the index `n` of the cell of the 54-bit grid (binary64 numbers and mid
 The axiom: for finite `x` with `0 < |x| < 6`, no point of the grid lies within `2^-119·|erf x|` of `|erf x|`. It rests on CORE-MATH's list of hard cases (`erf.wc`, BaCSeL, 43 bits); `tools/tmd_erf64.c` recomputes them with MPFR: the closest are `0x1.51f3182edb17ap-36`, at `2^-114.22·|erf x|` from a midpoint, 4.8 bits clear of the bound, and `0x1.8430fefa15ceap-54`, at `2^-110.78·|erf x|` from a binary64.
 
 Data and certificates come from [`tools/gen_erf64cr.py`](../tools/gen_erf64cr.py): `AccData.lean` (the 94 cells × 19 coefficients, the small path's 12), `AccCert/Cells<k>.lean` (one cell each, about 14 s of kernel time per module, 22 minutes in all), `FastData.lean` and `FastCert/Part<k>.lean` (`--fast`: 12 cells each, about 19 s per module).
+
+## With FMA
+
+With FMA, `mathri_erf_p0` and `mathri_erf_cr` run variants (`Mathri.Erf.F64.P0.GenFma`, `Mathri.Erf.F64.CR.GenFma`; the kernel in `Mathri/Erf/F64/Fma/`) with the same promises, the same certificates and the same axiom. The head of a cell computes `p1 = z·c1h` and its error `pe = fma(z, c1h, -p1)` exactly (`Mathri.Erf.hddF`, `twoProd400`) instead of splitting `z`, and the tail `c1l + z·Q_i(z)` takes one `fma` per Horner step (`Mathri.Exp10m1.hornerFM`), within the bound of the two-rounding scheme (`hornerFM_err`). The small path's head has `c0 = 0` (`hddF_spec0`). `mathri_erf_p0_any` (`Mathri.Erf.F64.P0.GenFma.alt`) runs the FMA kernel too. The accurate path, the tiny path and the rounding test are those of the FMA-free program; on the M4 the latency drops by 14–18% (scalar and `_x2`).

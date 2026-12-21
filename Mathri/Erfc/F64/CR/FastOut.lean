@@ -28,7 +28,7 @@ noncomputable def cfEb (m : Mode) (H : Binary64) (ax : BitVec 64) : Binary64 :=
   mul64M m H (f64w (erfTab zE (c64Idx ax)))
 
 /-- The test on reals: `ρ·V` and the roundings of the test within `e·(1 - 2^-52)`. -/
-private theorem ziv_real2 {H Lo V r z eb : ℝ} (hH : 1 / 2 ^ 12 ≤ H) (hH2 : H ≤ 3)
+theorem ziv_real2 {H Lo V r z eb : ℝ} (hH : 1 / 2 ^ 12 ≤ H) (hH2 : H ≤ 3)
     (hLo : |Lo| ≤ H / 2 ^ 13)
     (hr0 : 0 ≤ r) (hr : r ≤ 1 / 2 ^ 40) (hV : |H + Lo - V| ≤ (r + 1 / 2 ^ 62) * V) (hV0 : 0 ≤ V)
     (hz : (r + 5 / 2 ^ 64) * (1 + 1 / 2 ^ 11) ≤ z * (1 - 1 / 2 ^ 50)) (hz0 : 0 ≤ z) (hz1 : z ≤ 1)
@@ -50,18 +50,21 @@ private theorem ziv_real2 {H Lo V r z eb : ℝ} (hH : 1 / 2 ^ 12 ≤ H) (hH2 : H
   have hT : (1 : ℝ) / 2 ^ 1074 * 3 ≤ H / 2 ^ 70 := by linarith only [hH]
   linarith only [hzH, hrV2, hVH, heb1, hp, hT, hHz, hHz0, H0, hrH]
 
-/-- **The fast path's result**: when the test passes, `r·2^-K` is `erfc x` rounded in the mode. -/
-theorem cfFast_spec (m : Mode) {x : Binary64} (fx : Fin64 x) {A : ℕ}
+/-- **The fast path's result**, for any cell path `Bf` with the promise `CfBigSpec`: when the test
+passes, `r·2^-K` is `erfc x` rounded in the mode. -/
+theorem cfFast_specG {Bf : Mode → C64Words → Binary64 → BitVec 64 →
+    BitVec 64 × Binary64 × Binary64}
+    (hBf : CfBigSpec Bf) (m : Mode) {x : Binary64} (fx : Fin64 x) {A : ℕ}
     (hA : ExecFloat.Binary.toNatBits x % 2 ^ 63 = A) (hpos : ExecFloat.Binary.toNatBits x < 2 ^ 63)
     (h1 : w716 ≤ A) (h2 : A < wFast)
-    (heq : let B := cfBigM m words x (BitVec.ofNat 64 A)
+    (heq : let B := Bf m words x (BitVec.ofNat 64 A)
       zivLb m B.2.1 B.2.2 (cfEb m B.2.1 (BitVec.ofNat 64 A)) =
         zivUb m B.2.1 B.2.2 (cfEb m B.2.1 (BitVec.ofNat 64 A))) :
-    let B := cfBigM m words x (BitVec.ofNat 64 A)
+    let B := Bf m words x (BitVec.ofNat 64 A)
     let r := c64Scale m (B.1 >>> 8) (zivLb m B.2.1 B.2.2 (cfEb m B.2.1 (BitVec.ofNat 64 A)))
     Fin64 r ∧ val r = Model.roundAt fmt (erfc (val x)) m := by
   intro B r
-  obtain ⟨fH, fLo, hH1, hH2, hLo, -, hK, hET0, hz, V, hV1, hV, hVe⟩ := cfBigM_spec m fx hA hpos h1 h2
+  obtain ⟨fH, fLo, hH1, hH2, hLo, -, hK, hET0, hz, V, hV1, hV, hVe⟩ := hBf m fx hA hpos h1 h2
   generalize hed : cells.getD (A / 2 ^ 48 - 0x3fdc) ⟨0, 0, [], 0, 0, 0, 0, 0⟩ = e at *
   simp only [cfZivOK, Bool.and_eq_true, decide_eq_true_eq] at hz
   obtain ⟨⟨⟨⟨⟨hzf, hz0⟩, hz1⟩, hlo8⟩, hETl⟩, hzz⟩ := hz
@@ -162,5 +165,17 @@ theorem cfFast_spec (m : Mode) {x : Binary64} (fx : Fin64 x) {A : ℕ}
     rw [← vlb]; exact (hK0.trans (mul_le_mul_of_nonneg_right hl1 hp.le)).trans (le_abs_self _)
   rw [roundAtM_of_onGrid m (onGrid_scale (onGrid_roundAtM m V) _ hRa hRK),
     roundAtM_mul_two_zpow m _ hVa hVK]
+
+/-- **The fast path's result**: when the test passes, `r·2^-K` is `erfc x` rounded in the mode. -/
+theorem cfFast_spec (m : Mode) {x : Binary64} (fx : Fin64 x) {A : ℕ}
+    (hA : ExecFloat.Binary.toNatBits x % 2 ^ 63 = A) (hpos : ExecFloat.Binary.toNatBits x < 2 ^ 63)
+    (h1 : w716 ≤ A) (h2 : A < wFast)
+    (heq : let B := cfBigM m words x (BitVec.ofNat 64 A)
+      zivLb m B.2.1 B.2.2 (cfEb m B.2.1 (BitVec.ofNat 64 A)) =
+        zivUb m B.2.1 B.2.2 (cfEb m B.2.1 (BitVec.ofNat 64 A))) :
+    let B := cfBigM m words x (BitVec.ofNat 64 A)
+    let r := c64Scale m (B.1 >>> 8) (zivLb m B.2.1 B.2.2 (cfEb m B.2.1 (BitVec.ofNat 64 A)))
+    Fin64 r ∧ val r = Model.roundAt fmt (erfc (val x)) m :=
+  cfFast_specG cfBigM_specS m fx hA hpos h1 h2 heq
 
 end Mathri.Erfc

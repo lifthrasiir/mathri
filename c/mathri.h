@@ -1261,7 +1261,9 @@ MATHRI_GRID32(MATHRI_DECL32, erff)
 /* erf: for every finite binary64 x, mathri_erf_pN(x) is finite and within 2^N ulp of erf(x),
    and mathri_erf_cr(x) is erf(x) correctly rounded to nearest-even; +-inf give +-1, +-0 give +-0,
    NaN gives NaN.
-   mathri_erf_cr runs mathri_erf_cr (Lean: Mathri.Erf.F64.CR.Gen.cr (axiom: Mathri.TMD.erf_tmd)),
+   mathri_erf_cr runs mathri_erf_cr (Lean: Mathri.Erf.F64.CR.GenFma.cr (axiom: Mathri.TMD.erf_tmd)),
+   mathri_erf_p0..p51 run mathri_erf_p0 (Lean: Mathri.Erf.F64.P0.GenFma.p0).
+   Without hardware FMA: mathri_erf_cr runs mathri_erf_cr (Lean: Mathri.Erf.F64.CR.Gen.cr (axiom: Mathri.TMD.erf_tmd)),
    mathri_erf_p0..p51 run mathri_erf_p0 (Lean: Mathri.Erf.F64.P0.Gen.p0).
    The versions _x2/_x4/_x8 run the same programs lane by lane. */
 MATHRI_GRID64(MATHRI_DECL64, erf)
@@ -1277,7 +1279,9 @@ MATHRI_GRID32(MATHRI_DECL32, erfcf)
 /* erfc: for every finite binary64 x, mathri_erfc_pN(x) is finite and within 2^N ulp of erfc(x),
    and mathri_erfc_cr(x) is erfc(x) correctly rounded to nearest-even; +inf gives +0, -inf gives 2,
    +-0 give 1, NaN gives NaN.
-   mathri_erfc_cr runs mathri_erfc_cr (Lean: Mathri.Erfc.F64.CR.Gen.cr (axiom: Mathri.TMD.erfc_tmd, Mathri.TMD.erf_tmd)),
+   mathri_erfc_cr runs mathri_erfc_cr (Lean: Mathri.Erfc.F64.CR.GenFma.cr (axiom: Mathri.TMD.erfc_tmd, Mathri.TMD.erf_tmd)),
+   mathri_erfc_p0..p51 run mathri_erfc_p0 (Lean: Mathri.Erfc.F64.P0.Gen.p0).
+   Without hardware FMA: mathri_erfc_cr runs mathri_erfc_cr (Lean: Mathri.Erfc.F64.CR.Gen.cr (axiom: Mathri.TMD.erfc_tmd, Mathri.TMD.erf_tmd)),
    mathri_erfc_p0..p51 run mathri_erfc_p0 (Lean: Mathri.Erfc.F64.P0.Gen.p0).
    The versions _x2/_x4/_x8 run the same programs lane by lane. */
 MATHRI_GRID64(MATHRI_DECL64, erfc)

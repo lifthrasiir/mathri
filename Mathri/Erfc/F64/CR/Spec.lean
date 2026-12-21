@@ -39,7 +39,7 @@ set_option exponentiation.threshold 2000
 
 /-! ## Helpers -/
 
-private theorem eq_of_bits {a b : Binary64} (h : bits64 a = bits64 b) : a = b := by
+theorem eq_of_bits {a b : Binary64} (h : bits64 a = bits64 b) : a = b := by
   have hn : ExecFloat.Binary.toNatBits a = ExecFloat.Binary.toNatBits b := by
     have := congrArg BitVec.toNat h
     rwa [sp64_bits, sp64_bits] at this
@@ -59,7 +59,7 @@ theorem isRound_pos (m : Mode) {v : ℝ} (hv : 0 < v) {y : Binary64} (hy : Fin64
     omega
   · exact absurd (hyv.trans h0) h
 
-private theorem round_ne0 (m : Mode) {z : ℝ} (hz : (2 : ℝ) ^ (-1022 : ℤ) ≤ z) :
+theorem round_ne0 (m : Mode) {z : ℝ} (hz : (2 : ℝ) ^ (-1022 : ℤ) ≤ z) :
     Model.roundAt fmt z m ≠ 0 := by
   intro h
   have hz0 : 0 < z := lt_of_lt_of_le (by positivity) hz
@@ -74,9 +74,9 @@ private theorem fw (w : ℕ) (q : ℚ) (h : decodes w q = true) : Fin64 (f64w w)
 
 private theorem wa55 : wordAbs crW55 = 1 / 2 ^ 55 := by unfold wordAbs crW55; norm_num
 private theorem waT : wordAbs wTiny64 = 2 ^ (-30 : ℤ) := by unfold wordAbs wTiny64; norm_num
-private theorem wa716 : wordAbs w716 = 7 / 16 := by unfold wordAbs w716; norm_num
-private theorem waB : wordAbs wBig64 = 95 / 16 := by unfold wordAbs wBig64; norm_num
-private theorem waZ : wordAbs wZero = 109 / 4 := by unfold wordAbs wZero; norm_num
+theorem wa716 : wordAbs w716 = 7 / 16 := by unfold wordAbs w716; norm_num
+theorem waB : wordAbs wBig64 = 95 / 16 := by unfold wordAbs wBig64; norm_num
+theorem waZ : wordAbs wZero = 109 / 4 := by unfold wordAbs wZero; norm_num
 
 /-- `erfc x ≥ 1/2` up to `7/16`. -/
 theorem erfc_half {v : ℝ} (hv : v ≤ 7 / 16) : 1 / 2 ≤ erfc v := by
@@ -213,13 +213,13 @@ theorem two_round (m : Mode) {x : Binary64} (hx : val x ≤ -(95 / 16)) :
 
 /-! ## Ziv's tests -/
 
-private theorem axw_eq (x : Binary64) :
+theorem axw_eq (x : Binary64) :
     axw x = BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x % 2 ^ 63) :=
   BitVec.eq_of_toNat_eq (by
     rw [show (axw x).toNat = ExecFloat.Binary.toNatBits x % 2 ^ 63 from word64_abs_toNat x,
       BitVec.toNat_ofNat]; omega)
 
-private theorem abs_axw (x : Binary64) :
+theorem abs_axw (x : Binary64) :
     (ExecFloat.Binary.ofNatBits (axw x).toNat : Binary64) = ExecFloat.Binary.abs x := by
   rw [abs_eq_word, show (axw x).toNat = ExecFloat.Binary.toNatBits x % 2 ^ 63 from word64_abs_toNat x]
 
@@ -229,13 +229,13 @@ def RoundsTo (m : Mode) (x y : Binary64) : Prop :=
   Fin64 y ∧ val y = Model.roundAt fmt (erfc (val x)) m ∧
     (ExecFloat.Binary.toNatBits y < 2 ^ 63 ∨ val y ≠ 0)
 
-private theorem acc_rounds (m : Mode) {x : Binary64} (hx : Fin64 x)
+theorem acc_rounds (m : Mode) {x : Binary64} (hx : Fin64 x)
     (hlo : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < crW55) (hd : EacDom (ExecFloat.Binary.toNatBits x)) :
     RoundsTo m x (eacAccR m x) := by
   obtain ⟨a, b, c⟩ := eac_round m hx hlo hd
   exact ⟨a, b, Or.inl c⟩
 
-private theorem small_rounds {m : Mode} {x y : Binary64} (f : Fin64 y)
+theorem small_rounds {m : Mode} {x y : Binary64} (f : Fin64 y)
     (v : val y = Model.roundAt fmt (erfc (val x)) m) (hx : val x ≤ 7 / 16) : RoundsTo m x y :=
   ⟨f, v, Or.inr (by rw [v]; exact round_ne0 m (le_trans (by norm_num) (erfc_half hx)))⟩
 
@@ -293,18 +293,39 @@ theorem cf_rounds (m : Mode) {x : Binary64} (hx : Fin64 x)
       _ ≤ _ := mul_le_mul hV1 hz (by positivity) (le_trans (by norm_num) hV1)
   · exact acc_rounds m hx h0 hd
 
+/-- A small path `cs` rounds `erfc x` for `2^-30 ≤ |x|`, `x < 7/16`, `x > -95/16`. -/
+def CsRounds (cs : CfPath) : Prop :=
+  ∀ (m : Mode) {x : Binary64}, Fin64 x →
+    ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < crW55 →
+    ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < wTiny64 →
+    ExecFloat.Binary.toNatBits x % 2 ^ 63 < wBig64 → val x < 7 / 16 →
+    EacDom (ExecFloat.Binary.toNatBits x) → RoundsTo m x (cs (eacAccR m) m x)
+
+/-- A fast path `cf` rounds `erfc x` for `7/16 ≤ x < 26.5`. -/
+def CfRounds (cf : CfPath) : Prop :=
+  ∀ (m : Mode) {x : Binary64}, Fin64 x → ExecFloat.Binary.toNatBits x < 2 ^ 63 →
+    ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < crW55 →
+    w716 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 →
+    ExecFloat.Binary.toNatBits x % 2 ^ 63 < wFast → EacDom (ExecFloat.Binary.toNatBits x) →
+    RoundsTo m x (cf (eacAccR m) m x)
+
+theorem csZ_rounds : CsRounds csZ := @cs_rounds
+
+theorem cfZ_rounds : CfRounds cfZ := @cf_rounds
+
 /-! ## The program -/
 
-/-- **`erfc_cr` in the mode `m`** on a finite `x`: `erfc x` rounded in `m`, by a nonzero value or a
-word without sign bit. -/
-theorem ecfc_round (m : Mode) {x : Binary64} (hx : Fin64 x) : RoundsTo m x (ecfcM m x) := by
+/-- **`erfc_cr` in the mode `m`** on a finite `x`, on the small path `cs` and the fast path `cf`:
+`erfc x` rounded in `m`, by a nonzero value or a word without sign bit. -/
+theorem ecfcMGG_round {cs cf : CfPath} (hcs : CsRounds cs) (hcf : CfRounds cf) (m : Mode)
+    {x : Binary64} (hx : Fin64 x) : RoundsTo m x (ecfcMGG cs cf (eacAccR m) m x) := by
   have hA : (axw x).toNat = ExecFloat.Binary.toNatBits x % 2 ^ 63 := word64_abs_toNat x
   have hW : (bits64 x).toNat = ExecFloat.Binary.toNatBits x := sp64_bits x
   have hw := toNatBits_lt64 x
   have hS : (bits64 x + 0x8000000000000000#64).toNat = (ExecFloat.Binary.toNatBits x + 2 ^ 63) % 2 ^ 64 := by
     rw [BitVec.toNat_add, hW]; rfl
   have hf := sp64_fin_lt hx
-  unfold ecfcM ecfcMG
+  unfold ecfcMGG
   rw [hA, hW, hS, ite_eq_left (show ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x7ff0000000000000 by
     norm_num at hf ⊢; omega)]
   set W := ExecFloat.Binary.toNatBits x with hWd
@@ -333,7 +354,7 @@ theorem ecfc_round (m : Mode) {x : Binary64} (hx : Fin64 x) : RoundsTo m x (ecfc
         · have := (word_cmp hx (c := w716) (by unfold w716; norm_num)).1 (by unfold crWSm w716 at *; omega)
           rw [wa716] at this; exact lt_of_le_of_lt (le_abs_self _) this
         · have := (val_word_sign x hx).2.1 (by omega); linarith only [this]
-      exact cs_rounds m hx c1 c2 hb hx7 (hd0 (c := w716) (by unfold w716; norm_num)
+      exact hcs m hx c1 c2 hb hx7 (hd0 (c := w716) (by unfold w716; norm_num)
         (fun h => by unfold crWSm w716 at *; omega) (fun _ => hb))
     rw [ite_eq_right c4]
     have hpos : W < 2 ^ 63 := by unfold crWSm at c4; omega
@@ -341,7 +362,7 @@ theorem ecfc_round (m : Mode) {x : Binary64} (hx : Fin64 x) : RoundsTo m x (ecfc
     have h716 : w716 ≤ W % 2 ^ 63 := by unfold crWSm w716 at *; omega
     by_cases c5 : W % 2 ^ 63 < wFast
     · rw [ite_eq_left c5]
-      exact cf_rounds m hx hpos c1 h716 c5 (hd0 (c := wFast) (by unfold wFast; norm_num)
+      exact hcf m hx hpos c1 h716 c5 (hd0 (c := wFast) (by unfold wFast; norm_num)
         (fun _ => by omega) (fun h => by omega))
     rw [ite_eq_right c5]
     by_cases c6 : W % 2 ^ 63 < wZero
@@ -362,28 +383,20 @@ theorem ecfc_round (m : Mode) {x : Binary64} (hx : Fin64 x) : RoundsTo m x (ecfc
     obtain ⟨a, b, c⟩ := two_round m hneg
     exact ⟨a, b, Or.inr c⟩
 
-/-- **Every mode**: `erfc x` rounded in `m`, as `Mathri.CRMode64` asks. -/
-theorem ecfc_isRound (m : Mode) {x : Binary64} (hx : Fin64 x) :
-    IsRound m (erfc (val x)) (ecfcFn.runM m x) := by
-  rw [ecfcFn_runM]
-  obtain ⟨a, b, c⟩ := ecfc_round m hx
-  exact isRound_pos m (erfc_pos _) a b c
-
-/-- The ends, in every mode. -/
-theorem ecfc_ends (m : Mode) : ErfcEnds64 (ecfcFn.runM m) := by
-  have e : ecfcFn.runM m = ecfcM m := funext (ecfcFn_runM m)
-  rw [e]
+/-- The ends, in every mode, whatever the small and fast paths. -/
+theorem ecfcMGG_ends (cs cf : CfPath) (acc : Binary64 → Binary64) (m : Mode) :
+    ErfcEnds64 (ecfcMGG cs cf acc m) := by
   refine ⟨fun x hx => ?_, ?_, ?_, fun x hx h0 => ?_⟩
   · have h := sp64_nan_word hx
-    unfold ecfcM ecfcMG
+    unfold ecfcMGG
     rw [show (axw x).toNat = ExecFloat.Binary.toNatBits x % 2 ^ 63 from word64_abs_toNat x,
       ite_eq_right (by omega : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x7ff0000000000000),
       ite_eq_right (by omega : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 = 0x7ff0000000000000)]
     decide
-  · unfold ecfcM ecfcMG
+  · unfold ecfcMGG
     rw [show (axw _).toNat = _ from word64_abs_toNat _, sp64_bits, sp64_inf_val]
     rfl
-  · unfold ecfcM ecfcMG
+  · unfold ecfcMGG
     rw [show (axw _).toNat = _ from word64_abs_toNat _, sp64_bits, sp64_ninf_val]
     rfl
   · have hz := sp64_zero hx h0
@@ -393,20 +406,36 @@ theorem ecfc_ends (m : Mode) : ErfcEnds64 (ecfcFn.runM m) := by
     rcases (show ExecFloat.Binary.toNatBits x = 0 ∨ ExecFloat.Binary.toNatBits x = 2 ^ 63 by omega)
       with h | h <;> rw [hx', h] <;> cases m <;> rfl
 
-/-- **Round-to-nearest**: `erfc x` correctly rounded, on the axioms `Mathri.TMD.erfc_tmd` and
-`Mathri.TMD.erf_tmd`. -/
-theorem ecfc_spec : ErfcSpec64CR ecfcFn.run := by
-  have e : ecfcFn.run = ecfcFn.runM .nearest := funext fun x => (Fn1D.runM_nearest ecfcFn x).symm
-  rw [e]
-  refine ⟨fun x hx => ?_, ecfc_ends .nearest⟩
-  rw [ecfcFn_runM]
-  exact ⟨(ecfc_round .nearest hx).1, (ecfc_round .nearest hx).2.1⟩
+/-- **Every mode**: `erfc x` rounded in `m`, as `Mathri.CRMode64` asks, for a program `fn` running
+`ecfcMGG` on `cs`, `cf`. -/
+theorem ecfcFn_isRound_of {cs cf : CfPath} (hcs : CsRounds cs) (hcf : CfRounds cf) (fn : Fn1D)
+    (hrun : ∀ m x, fn.runM m x = ecfcMGG cs cf (eacAccR m) m x) (m : Mode) {x : Binary64}
+    (hx : Fin64 x) : IsRound m (erfc (val x)) (fn.runM m x) := by
+  rw [hrun]
+  obtain ⟨a, b, c⟩ := ecfcMGG_round hcs hcf m hx
+  exact isRound_pos m (erfc_pos _) a b c
 
-/-- **No run fails**, on the axioms `Mathri.TMD.erfc_tmd` and `Mathri.TMD.erf_tmd`. -/
-theorem ecfc_noFail (x : Binary64) : ecfcFn.fails x = false := by
+/-- **Round-to-nearest**: `erfc x` correctly rounded, for a program `fn` running `ecfcMGG` on `cs`,
+`cf`, on the axioms `Mathri.TMD.erfc_tmd` and `Mathri.TMD.erf_tmd`. -/
+theorem ecfcFn_spec_of {cs cf : CfPath} (hcs : CsRounds cs) (hcf : CfRounds cf) (fn : Fn1D)
+    (hrun : ∀ m x, fn.runM m x = ecfcMGG cs cf (eacAccR m) m x) : ErfcSpec64CR fn.run := by
+  have e : fn.run = ecfcMGG cs cf (eacAccR .nearest) .nearest :=
+    funext fun x => by rw [← Fn1D.runM_nearest, hrun]
+  rw [e]
+  exact ⟨fun x hx => ⟨(ecfcMGG_round hcs hcf .nearest hx).1, (ecfcMGG_round hcs hcf .nearest
+    hx).2.1⟩,
+    ecfcMGG_ends _ _ _ _⟩
+
+/-- **No run fails**, for a program whose only failure is the accurate path's, on the axioms
+`Mathri.TMD.erfc_tmd` and `Mathri.TMD.erf_tmd`. -/
+theorem ecfcFn_noFail_of (fn : Fn1D)
+    (hf : ∀ x, fn.fails x = true → (axw x).toNat < 0x7ff0000000000000 ∧
+      ¬ (axw x).toNat < crW55 ∧ EacDom (ExecFloat.Binary.toNatBits x) ∧
+      eacBody.failsP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) = true) (x : Binary64) :
+    fn.fails x = false := by
   by_contra hc
-  have hc' : ecfcFn.fails x = true := by simpa using hc
-  obtain ⟨h1, h2, h3, h4⟩ := ecfcG_fails _ _ x hc'
+  have hc' : fn.fails x = true := by simpa using hc
+  obtain ⟨h1, h2, h3, h4⟩ := hf x hc'
   have hA : (axw x).toNat = ExecFloat.Binary.toNatBits x % 2 ^ 63 := word64_abs_toNat x
   rw [hA] at h1 h2
   have hx : Fin64 x := by
@@ -414,5 +443,29 @@ theorem ecfc_noFail (x : Binary64) : ecfcFn.fails x = false := by
     omega
   rw [eacBody_fails _ hx h3, sp64_bits] at h4
   exact eac_ne hx h2 h3 (of_decide_eq_true h4)
+
+/-- **`erfc_cr` in the mode `m`** on a finite `x`: `erfc x` rounded in `m`, by a nonzero value or a
+word without sign bit. -/
+theorem ecfc_round (m : Mode) {x : Binary64} (hx : Fin64 x) : RoundsTo m x (ecfcM m x) :=
+  ecfcMGG_round csZ_rounds cfZ_rounds m hx
+
+/-- **Every mode**: `erfc x` rounded in `m`, as `Mathri.CRMode64` asks. -/
+theorem ecfc_isRound (m : Mode) {x : Binary64} (hx : Fin64 x) :
+    IsRound m (erfc (val x)) (ecfcFn.runM m x) :=
+  ecfcFn_isRound_of csZ_rounds cfZ_rounds ecfcFn (fun m x => ecfcFn_runM m x) m hx
+
+/-- The ends, in every mode. -/
+theorem ecfc_ends (m : Mode) : ErfcEnds64 (ecfcFn.runM m) := by
+  have e : ecfcFn.runM m = ecfcM m := funext (ecfcFn_runM m)
+  rw [e]; exact ecfcMGG_ends _ _ _ m
+
+/-- **Round-to-nearest**: `erfc x` correctly rounded, on the axioms `Mathri.TMD.erfc_tmd` and
+`Mathri.TMD.erf_tmd`. -/
+theorem ecfc_spec : ErfcSpec64CR ecfcFn.run :=
+  ecfcFn_spec_of csZ_rounds cfZ_rounds ecfcFn (fun m x => ecfcFn_runM m x)
+
+/-- **No run fails**, on the axioms `Mathri.TMD.erfc_tmd` and `Mathri.TMD.erf_tmd`. -/
+theorem ecfc_noFail (x : Binary64) : ecfcFn.fails x = false :=
+  ecfcFn_noFail_of ecfcFn (fun x h => ecfcG_fails _ _ x h) x
 
 end Mathri.Erfc

@@ -180,22 +180,22 @@ theorem c64Sq_spec2 (m : Mode) {x : Binary64} (fx : Fin64 x) (h1 : 7 / 16 ≤ |v
 
 /-! ## The reduction -/
 
-private theorem wInv_spec : Fin64 (f64w wInv) ∧ val (f64w wInv) = 3248660424278399 / 2 ^ 52 := by
+theorem wInv_spec : Fin64 (f64w wInv) ∧ val (f64w wInv) = 3248660424278399 / 2 ^ 52 := by
   obtain ⟨f, v⟩ := of_decodes (w := wInv) (q := 3248660424278399 / 2 ^ 52) (by decide +kernel)
   refine ⟨f, ?_⟩
   rw [v]; push_cast; ring
 
-private theorem wL1_spec : Fin64 (f64w wL1) ∧ val (f64w wL1) = 11908177887 / 2 ^ 33 := by
+theorem wL1_spec : Fin64 (f64w wL1) ∧ val (f64w wL1) = 11908177887 / 2 ^ 33 := by
   obtain ⟨f, v⟩ := of_decodes (w := wL1) (q := 11908177887 / 2 ^ 33) (by decide +kernel)
   refine ⟨f, ?_⟩
   rw [v]; push_cast; ring
 
-private theorem wL2_spec : Fin64 (f64w wL2) ∧ val (f64w wL2) = 1253299021052141 / 2 ^ 85 := by
+theorem wL2_spec : Fin64 (f64w wL2) ∧ val (f64w wL2) = 1253299021052141 / 2 ^ 85 := by
   obtain ⟨f, v⟩ := of_decodes (w := wL2) (q := 1253299021052141 / 2 ^ 85) (by decide +kernel)
   refine ⟨f, ?_⟩
   rw [v]; push_cast; ring
 
-private theorem low51 {b : ℕ} {n : ℤ} (h : (b : ℤ) % 4503599627370496 = 2251799813685248 + n)
+theorem low51 {b : ℕ} {n : ℤ} (h : (b : ℤ) % 4503599627370496 = 2251799813685248 + n)
     (h0 : 0 ≤ n) :
     ((BitVec.ofNat 64 b) &&& 0x7ffffffffffff#64).toNat = n.toNat := by
   rw [BitVec.toNat_and, BitVec.toNat_ofNat]
@@ -204,7 +204,7 @@ private theorem low51 {b : ℕ} {n : ℤ} (h : (b : ℤ) % 4503599627370496 = 22
   omega
 
 /-- `|kf·L1 - Xh| ≤ 0.00272`, from `X ≈ Xh/(2 log 2)` and `|X - N/512| ≤ 1/512`. -/
-private theorem red_D {lg Xh X N : ℝ} (hl1 : 6931 / 10000 ≤ lg) (hl2 : lg ≤ 6932 / 10000)
+theorem red_D {lg Xh X N : ℝ} (hl1 : 6931 / 10000 ≤ lg) (hl2 : lg ≤ 6932 / 10000)
     (hinv : |(3248660424278399 / 2 ^ 51 : ℝ) * lg - 1| ≤ 1 / 2 ^ 55)
     (hL : |11908177887 / 2 ^ 34 + 1253299021052141 / 2 ^ 86 - lg| ≤ 1 / 2 ^ 88)
     (hXh0 : 0 ≤ Xh) (hXh : Xh ≤ 784)
@@ -384,7 +384,7 @@ theorem cfRed_spec (m : Mode) {x : Binary64} (fx : Fin64 x) (h1 : 7 / 16 ≤ val
 /-! ## `e^ζ` -/
 
 /-- The Taylor polynomial of degree 6 of `e^z - 1`, with the coefficients of the program. -/
-private theorem expT6 {z : ℝ} (hz : |z| ≤ 3 / 1000) :
+theorem expT6 {z : ℝ} (hz : |z| ≤ 3 / 1000) :
     |z + z * z * (1 / 2 + z * ((6004799503160661 / 2 ^ 55) + z * ((6004799503160661 / 2 ^ 57) +
       z * ((4803839602528529 / 2 ^ 59) + z * (6405119470038039 / 2 ^ 62))))) - (Real.exp z - 1)| ≤
       1 / 2 ^ 70 := by
@@ -440,7 +440,7 @@ private theorem expT6 {z : ℝ} (hz : |z| ≤ 3 / 1000) :
   linarith only [a1, a2, a3, a4, hb', c3, c4, c5, c6, r7]
 
 /-- `(e^a - a) - (e^b - b)` is small next to `a - b`, for small `a` and `a - b`. -/
-private theorem exp_sub_id {a b : ℝ} (ha : |a| ≤ 1 / 100) (hab : |a - b| ≤ 1 / 2 ^ 50) :
+theorem exp_sub_id {a b : ℝ} (ha : |a| ≤ 1 / 100) (hab : |a - b| ≤ 1 / 2 ^ 50) :
     |(Real.exp a - a) - (Real.exp b - b)| ≤ |a - b| / 32 := by
   have hd : |b - a| ≤ 1 := by rw [abs_sub_comm]; exact hab.trans (by norm_num)
   have h1 := Real.abs_exp_sub_one_sub_id_le hd
@@ -467,7 +467,7 @@ private theorem exp_sub_id {a b : ℝ} (ha : |a| ≤ 1 / 100) (hab : |a - b| ≤
   linarith only [this, t1, t2, h0]
 
 /-- The roundings of `zh`, `zh²·P` and `wl`, on reals. -/
-private theorem exp_real {t1 a ζ zh P q s p wl : ℝ} (ht1 : |t1| ≤ 272 / 100000)
+theorem exp_real {t1 a ζ zh P q s p wl : ℝ} (ht1 : |t1| ≤ 272 / 100000)
     (ha : |a| ≤ 45 / 2 ^ 20) (hd : |t1 + a - ζ| ≤ 1 / 2 ^ 64)
     (hzh : |zh - (t1 + a)| ≤ 1 / 2 ^ 52 * |t1 + a| + 1 / 2 ^ 199)
     (hT : |zh + zh * zh * P - (Real.exp zh - 1)| ≤ 1 / 2 ^ 70) (hP : |P| ≤ 501 / 1000)
@@ -530,7 +530,7 @@ private theorem exp_real {t1 a ζ zh P q s p wl : ℝ} (ht1 : |t1| ≤ 272 / 100
     linarith only [b1, b2, b3, b4, hE, hzd, hd, hp', hw', hT]
   · have := abs_sub_abs_le_abs_sub wl (a + p); linarith only [this, hw', ap]
 
-private theorem expCs6_decodes : List.Forall₂ (fun w c => decodes w c = true) expCs6
+theorem expCs6_decodes : List.Forall₂ (fun w c => decodes w c = true) expCs6
     [1 / 2, 6004799503160661 / 2 ^ 55, 6004799503160661 / 2 ^ 57, 4803839602528529 / 2 ^ 59,
       6405119470038039 / 2 ^ 62] := by
   unfold expCs6 wHalf wC3 wC4 wC5 wC6

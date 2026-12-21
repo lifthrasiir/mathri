@@ -996,6 +996,7 @@ public import Mathri.Erf.F64.Fn
 public import Mathri.Erf.F64.Kernel
 public import Mathri.Erf.F64.LowCert
 public import Mathri.Erf.F64.P0.Gen
+public import Mathri.Erf.F64.P0.GenFma
 public import Mathri.Erf.F64.P0.Spec
 public import Mathri.Erf.F64.Poly
 public import Mathri.Erf.F64.Range
@@ -1113,6 +1114,7 @@ public import Mathri.Erf.F64.CR.FastCert.Part7
 public import Mathri.Erf.F64.CR.FastData
 public import Mathri.Erf.F64.CR.Fn
 public import Mathri.Erf.F64.CR.Gen
+public import Mathri.Erf.F64.CR.GenFma
 public import Mathri.Erf.F64.CR.LinCell
 public import Mathri.Erf.F64.CR.LinDec
 public import Mathri.Erf.F64.CR.LinSmall
@@ -1213,6 +1215,7 @@ public import Mathri.Erfc.F64.CR.FastOut
 public import Mathri.Erfc.F64.CR.FastRed
 public import Mathri.Erfc.F64.CR.Fn
 public import Mathri.Erfc.F64.CR.Gen
+public import Mathri.Erfc.F64.CR.GenFma
 public import Mathri.Erfc.F64.CR.LinAcc
 public import Mathri.Erfc.F64.CR.LinOut
 public import Mathri.Erfc.F64.CR.SmallData
