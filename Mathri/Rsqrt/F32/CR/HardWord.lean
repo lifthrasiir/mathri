@@ -16,16 +16,16 @@ open Mathri.F64 FloatLib.Floats
 open Mathri.IR (Mode)
 
 set_option maxRecDepth 8000 in
-/-- **The cold path on words.** -/
-theorem rsHard_eq (m : Mode) {wyn wdn : ℕ} (hwy : wyn < 2 ^ 63) (hwd : wdn < 2 ^ 64)
+/-- **The cold path's binary64 on words.** -/
+theorem rsHardZ_eq {wyn wdn : ℕ} (hwy : wyn < 2 ^ 63) (hwd : wdn < 2 ^ 64)
     {cb X B P : ℕ} (hcb : cb = (wyn + 2 ^ 27) / 2 ^ 28)
     (hX : X = (2 ^ 52 + wdn % 2 ^ 52) / 2 ^ 29) (hB : B = 2 ^ 24 + cb % 2 ^ 24)
     (hcb1 : 1 ≤ cb) (hP : P % 2 ^ 64 = 0)
     (hδ1 : X * B * B < P + 2 ^ 63) (hδ2 : P < X * B * B + 2 ^ 63) :
-    rsHard m (BitVec.ofNat 64 wyn) (BitVec.ofNat 64 wdn) = rndM m (ExecFloat.Binary.ofNatBits
+    rsHardZ (BitVec.ofNat 64 wyn) (BitVec.ofNat 64 wdn) = ExecFloat.Binary.ofNatBits
       (if X * B * B = P then cb * 2 ^ 28
-        else if P < X * B * B then cb * 2 ^ 28 - 1 else cb * 2 ^ 28 + 1)) := by
-  unfold rsHard
+        else if P < X * B * B then cb * 2 ^ 28 - 1 else cb * 2 ^ 28 + 1) := by
+  unfold rsHardZ
   simp only
   set wy := BitVec.ofNat 64 wyn
   set wd := BitVec.ofNat 64 wdn
@@ -73,5 +73,17 @@ theorem rsHard_eq (m : Mode) {wyn wdn : ℕ} (hwy : wyn < 2 ^ 63) (hwd : wdn < 2
       · rw [ite_eq_left (hD1.2 (.inl e1)), ite_eq_left e1, hwb2]
       · rw [ite_eq_right (fun h => (hD1.1 h).elim e1 e0), ite_eq_right e1, hwb1]
   rw [key]
+
+/-- **The cold path on words.** -/
+theorem rsHard_eq (m : Mode) {wyn wdn : ℕ} (hwy : wyn < 2 ^ 63) (hwd : wdn < 2 ^ 64)
+    {cb X B P : ℕ} (hcb : cb = (wyn + 2 ^ 27) / 2 ^ 28)
+    (hX : X = (2 ^ 52 + wdn % 2 ^ 52) / 2 ^ 29) (hB : B = 2 ^ 24 + cb % 2 ^ 24)
+    (hcb1 : 1 ≤ cb) (hP : P % 2 ^ 64 = 0)
+    (hδ1 : X * B * B < P + 2 ^ 63) (hδ2 : P < X * B * B + 2 ^ 63) :
+    rsHard m (BitVec.ofNat 64 wyn) (BitVec.ofNat 64 wdn) = rndM m (ExecFloat.Binary.ofNatBits
+      (if X * B * B = P then cb * 2 ^ 28
+        else if P < X * B * B then cb * 2 ^ 28 - 1 else cb * 2 ^ 28 + 1)) := by
+  unfold rsHard
+  rw [rsHardZ_eq hwy hwd hcb hX hB hcb1 hP hδ1 hδ2]
 
 end Mathri.Rsqrt.F32

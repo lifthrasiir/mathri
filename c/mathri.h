@@ -2075,6 +2075,39 @@ mathri_f32x8_in mathri_lgammaf_in_x8(mathri_f32x8 x);
 mathri_f32x16_in mathri_lgammaf_in_x16(mathri_f32x16 x);
 #endif
 
+/* cbrtf_in: for every finite binary32 x, mathri_cbrtf_in(x) is [lo, hi] with lo <= cbrt(x) <= hi and
+   no finite binary32 strictly between lo and hi (lo == hi where cbrt(x) is a binary32, and at
+   x = ±0, which gives [x, x]); ±inf give [x, x]; NaN gives [NaN, NaN].
+   mathri_cbrtf_in runs mathri_cbrtf_in (Lean: Mathri.Cbrt.F32.IN.Gen.certified).
+   The versions _x4/_x8/_x16 run the same program lane by lane. */
+mathri_f32_in mathri_cbrtf_in(float x);
+#ifdef MATHRI_VEC128
+mathri_f32x4_in mathri_cbrtf_in_x4(mathri_f32x4 x);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f32x8_in mathri_cbrtf_in_x8(mathri_f32x8 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16_in mathri_cbrtf_in_x16(mathri_f32x16 x);
+#endif
+
+/* rsqrtf_in: for every finite binary32 x > 0, mathri_rsqrtf_in(x) is [lo, hi] with
+   lo <= 1/sqrt(x) <= hi and no finite binary32 strictly between lo and hi (lo == hi where
+   1/sqrt(x) is a binary32); +0 gives [+inf, +inf], -0 gives [-inf, -inf], +inf gives [+0, +0],
+   x < 0 and -inf give [NaN, NaN], NaN gives [NaN, NaN].
+   mathri_rsqrtf_in runs mathri_rsqrtf_in (Lean: Mathri.Rsqrt.F32.IN.Gen.certified).
+   The versions _x4/_x8/_x16 run the same program lane by lane. */
+mathri_f32_in mathri_rsqrtf_in(float x);
+#ifdef MATHRI_VEC128
+mathri_f32x4_in mathri_rsqrtf_in_x4(mathri_f32x4 x);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f32x8_in mathri_rsqrtf_in_x8(mathri_f32x8 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16_in mathri_rsqrtf_in_x16(mathri_f32x16 x);
+#endif
+
 /* exp2_in: for every finite binary64 x, mathri_exp2_in(x) is [lo, hi] with lo <= 2^x <= hi and no
    finite binary64 strictly between lo and hi (lo == hi exactly when 2^x is a binary64; [+0, 2^-1074]
    where 2^x < 2^-1074; hi = +inf above the largest finite value); +inf gives [+inf, +inf], -inf
@@ -2644,6 +2677,39 @@ mathri_f64x4_in mathri_log10p1_in_x4(mathri_f64x4 x);
 #endif
 #ifdef MATHRI_VEC512
 mathri_f64x8_in mathri_log10p1_in_x8(mathri_f64x8 x);
+#endif
+
+/* cbrt_in: for every finite binary64 x, mathri_cbrt_in(x) is [lo, hi] with lo <= cbrt(x) <= hi and no
+   finite binary64 strictly between lo and hi (lo == hi where cbrt(x) is a binary64, in particular
+   x = ±0, which gives [x, x]); +-inf give [+-inf, +-inf]; NaN gives [NaN, NaN].
+   mathri_cbrt_in runs mathri_cbrt_in (Lean: Mathri.Cbrt.F64.IN.Gen.cbrt_in).
+   The versions _x2/_x4/_x8 run the same program lane by lane. */
+mathri_f64_in mathri_cbrt_in(double x);
+#ifdef MATHRI_VEC128
+mathri_f64x2_in mathri_cbrt_in_x2(mathri_f64x2 x);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f64x4_in mathri_cbrt_in_x4(mathri_f64x4 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f64x8_in mathri_cbrt_in_x8(mathri_f64x8 x);
+#endif
+
+/* rsqrt_in: for every finite binary64 x > 0, mathri_rsqrt_in(x) is [lo, hi] with lo <= 1/sqrt(x) <= hi
+   and no finite binary64 strictly between lo and hi (lo == hi where 1/sqrt(x) is a binary64); +0
+   gives [+inf, +inf], -0 gives [-inf, -inf], +inf gives [+0, +0], x < 0 and -inf give [NaN, NaN],
+   NaN gives [NaN, NaN].
+   mathri_rsqrt_in runs mathri_rsqrt_in (Lean: Mathri.Rsqrt.F64.IN.Gen.rsqrt_in).
+   The versions _x2/_x4/_x8 run the same program lane by lane. */
+mathri_f64_in mathri_rsqrt_in(double x);
+#ifdef MATHRI_VEC128
+mathri_f64x2_in mathri_rsqrt_in_x2(mathri_f64x2 x);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f64x4_in mathri_rsqrt_in_x4(mathri_f64x4 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f64x8_in mathri_rsqrt_in_x8(mathri_f64x8 x);
 #endif
 
 #if MATHRI_IMPLS
@@ -6582,6 +6648,26 @@ mathri_f32x8_in mathri_impl_lgammaf_in_x8(mathri_f32x8 x);
 #ifdef MATHRI_VEC512
 mathri_f32x16_in mathri_impl_lgammaf_in_x16(mathri_f32x16 x);
 #endif
+mathri_f32_in mathri_impl_cbrtf_in(float x);
+#ifdef MATHRI_VEC128
+mathri_f32x4_in mathri_impl_cbrtf_in_x4(mathri_f32x4 x);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f32x8_in mathri_impl_cbrtf_in_x8(mathri_f32x8 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16_in mathri_impl_cbrtf_in_x16(mathri_f32x16 x);
+#endif
+mathri_f32_in mathri_impl_rsqrtf_in(float x);
+#ifdef MATHRI_VEC128
+mathri_f32x4_in mathri_impl_rsqrtf_in_x4(mathri_f32x4 x);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f32x8_in mathri_impl_rsqrtf_in_x8(mathri_f32x8 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16_in mathri_impl_rsqrtf_in_x16(mathri_f32x16 x);
+#endif
 mathri_f64_in mathri_impl_exp2_in(double x);
 #ifdef MATHRI_VEC128
 mathri_f64x2_in mathri_impl_exp2_in_x2(mathri_f64x2 x);
@@ -6911,6 +6997,26 @@ mathri_f64x4_in mathri_impl_log10p1_in_x4(mathri_f64x4 x);
 #endif
 #ifdef MATHRI_VEC512
 mathri_f64x8_in mathri_impl_log10p1_in_x8(mathri_f64x8 x);
+#endif
+mathri_f64_in mathri_impl_cbrt_in(double x);
+#ifdef MATHRI_VEC128
+mathri_f64x2_in mathri_impl_cbrt_in_x2(mathri_f64x2 x);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f64x4_in mathri_impl_cbrt_in_x4(mathri_f64x4 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f64x8_in mathri_impl_cbrt_in_x8(mathri_f64x8 x);
+#endif
+mathri_f64_in mathri_impl_rsqrt_in(double x);
+#ifdef MATHRI_VEC128
+mathri_f64x2_in mathri_impl_rsqrt_in_x2(mathri_f64x2 x);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f64x4_in mathri_impl_rsqrt_in_x4(mathri_f64x4 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f64x8_in mathri_impl_rsqrt_in_x8(mathri_f64x8 x);
 #endif
 
 /* The enumeration (MATHRI_IMPLS), for the tests: no promise on its contents or its order. Call

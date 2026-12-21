@@ -75,8 +75,11 @@ def cbWk (M R0 wq : BitVec 64) : BitVec 64 :=
   0#64 - asrv (asr (cubeHi M R0) 18 * (((wq &&& 0xfffffffffffff#64) + 0x10000000000000#64) >>> 23))
     (1046#64 - (wq >>> 52))
 
-/-- The kernel, on a finite nonzero `x`: `a` the word of `|x|`, `ax = |x|`, `sg` the sign bit. -/
-noncomputable def cbKer (a : BitVec 64) (ax : Binary64) (sg : BitVec 64) : Binary64 :=
+/-- The grid point of the kernel, on a finite nonzero `x` (`a` the word of `|x|`, `ax = |x|`):
+`k b side Eb` for the point `b·2^(Eb - 1076)` (`b ∈ [2^53, 2^54]`) and the side of `∛|x|` against
+it. -/
+noncomputable def cbPt {α : Type} (a : BitVec 64) (ax : Binary64)
+    (k : BitVec 64 → BitVec 64 → BitVec 64 → α) : α :=
   let xs : Binary64 := if a.toNat < (0x10000000000000#64).toNat
     then mul64M m ax (ExecFloat.Binary.ofNatBits 0x4350000000000000) else ax
   let adj : BitVec 64 := if a.toNat < (0x10000000000000#64).toNat then 54#64 else 0#64
@@ -93,9 +96,17 @@ noncomputable def cbKer (a : BitVec 64) (ax : Binary64) (sg : BitVec 64) : Binar
   let b := R0 + cbN Wk
   let side := cbSel M R0 Wk
   let Eb := q - 77#64
+  k b side Eb
+
+/-- The output of the kernel: `±(bh + t)·2^(Eb - 54)` rounded once, with the sign word `sg`. -/
+noncomputable def cbOut (sg b side Eb : BitVec 64) : Binary64 :=
   add64M m (ExecFloat.Binary.ofNatBits ((((Eb - 1#64) <<< 52) + (b >>> 1)) + sg).toNat)
     (mul64M m (cvt64M m (((b &&& 1#64) <<< 1) + side))
       (ExecFloat.Binary.ofNatBits (((Eb - 54#64) <<< 52) + sg).toNat))
+
+/-- The kernel, on a finite nonzero `x`: `a` the word of `|x|`, `ax = |x|`, `sg` the sign bit. -/
+noncomputable def cbKer (a : BitVec 64) (ax : Binary64) (sg : BitVec 64) : Binary64 :=
+  cbPt m a ax (cbOut m sg)
 
 /-- The model of `cbrt`. -/
 noncomputable def cbF (x : Binary64) : Binary64 :=
@@ -122,9 +133,11 @@ def cbSideIR : Exp [.u64, .u64] .u64 :=
     (.ite (.eq (.or (v# 0) (v# 1)) (.word 0#64)) (.word 0#64)
       (.ite (.ult (v# 0) (.word 0x8000000000000000#64)) (.word 0xffffffffffffffff#64) (.word 1#64))))
 
-/-- The kernel, in context `[sg, a, w, x]`. -/
-def cbKerIR : Exp [.u64, .u64, .u64, .f64] .f64 :=
-  -- ax: [ax, sg, a, w, x]
+/-- The kernel of `cbrt` in context `[sg, a, w, x]` up to `(b, side, Eb)`, then the tail `t`, in
+the context `[Eb, side, b, f, n, Wk, lo, hi, wq, R0, wr, r0, M, i, q, N, ws, adj, xs, ax, sg, a, w,
+x]` (so `sg` is `v# 20`). A macro: the evaluation proof needs the whole program as one term. -/
+macro "cbKerWith% " t:term : term =>
+  `(  -- ax: [ax, sg, a, w, x]
   .let_ (.ofBits64 (v# 1))
   -- xs: [xs, ax, sg, a, ...]
   (.let_ (.ite (.ult (v# 2) (.word 0x10000000000000#64)) (.mul64 (v# 0) (.f64 0x4350000000000000)) (v# 0))
@@ -175,9 +188,13 @@ def cbKerIR : Exp [.u64, .u64, .u64, .f64] .f64 :=
       (.ite (.ult (v# 1) (.word 0x8000000000000000#64)) (.word 1#64) (.word 0xffffffffffffffff#64)))
   -- Eb: [Eb, side, b, f, n, Wk, lo, hi, wq, R0, wr, r0, M, i, q, N, ws, adj, xs, ax, sg, ...]
   (.let_ (.isub (v# 13) (.word 77#64))
-  (.add64 (.ofBits64 (.iadd (.iadd (.shl (.isub (v# 0) (.word 1#64)) 52) (.shr (v# 2) 1)) (v# 20)))
+  $t)))))))))))))))))))
+
+/-- The kernel, in context `[sg, a, w, x]`; the tail rounds `±(bh + t)·2^(k - 53)` once. -/
+def cbKerIR : Exp [.u64, .u64, .u64, .f64] .f64 := cbKerWith%
+(.add64 (.ofBits64 (.iadd (.iadd (.shl (.isub (v# 0) (.word 1#64)) 52) (.shr (v# 2) 1)) (v# 20)))
     (.mul64 (.cvt64 (.iadd (.shl (.and (v# 2) (.word 1#64)) 1) (v# 1)))
-      (.ofBits64 (.iadd (.shl (.isub (v# 0) (.word 54#64)) 52) (v# 20)))))))))))))))))))))))
+      (.ofBits64 (.iadd (.shl (.isub (v# 0) (.word 54#64)) 52) (v# 20)))))
 
 /-- The program, on `x` in context `[w, x]` (`w` its word). -/
 def cbIR : Exp [.f64] .f64 :=
@@ -201,14 +218,15 @@ private theorem cbSideIR_evalM' (m : Mode) (M B : BitVec 64) :
   simp only [cbSideIR, cbSide, cubeHi, Exp.evalM, Env.get, Env.pushT, decide_eq_true_eq, mrrIR_evalM]
   rfl
 
-private theorem cbSideIR_evalM (m : Mode) (M B : BitVec 64) :
+theorem cbSideIR_evalM (m : Mode) (M B : BitVec 64) :
     @Exp.evalM m (fun w => ExecFloat.Binary.ofNatBits w) ([Ty.u64, Ty.u64].reverseAux []) .u64
       cbSideIR (.cons B (.cons M .nil)) = cbSide M B :=
   cbSideIR_evalM' m M B
 
 /-- **`cbrt` in the mode `m` is its model.** -/
 theorem fn_runM (m : Mode) (x : Binary64) : fn.runM m x = cbF m x := by
-  unfold fn Fn1D.runM cbIR cbKerIR cbF cbKer cbR0 cbQd cbWk cbN cbSel cubeHi cbG asrvIR asrv asrIR asr
+  unfold fn Fn1D.runM cbIR cbKerIR cbF cbKer cbPt cbOut cbR0 cbQd cbWk cbN cbSel cubeHi cbG asrvIR asrv
+    asrIR asr
     cbPolyIR cbPolyM cbSig cbR
   simp only [Exp.evalM, Env.get, decide_eq_true_eq, Env.pushT, mrrIR_evalM, cbSideIR_evalM]
   rfl

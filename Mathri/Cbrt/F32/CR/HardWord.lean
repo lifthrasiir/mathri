@@ -18,18 +18,18 @@ open Mathri.F64 FloatLib.Floats
 open Mathri.IR (Mode)
 
 set_option maxRecDepth 8000 in
-/-- **The cold path on words.** -/
-theorem cbHard_eq (m : Mode) {wyn wdn : ℕ} (hwy : wyn < 2 ^ 64) (hwd : wdn < 2 ^ 64)
+/-- **The cold path's binary64 on words.** -/
+theorem cbHardZ_eq {wyn wdn : ℕ} (hwy : wyn < 2 ^ 64) (hwd : wdn < 2 ^ 64)
     {cb X B s : ℕ} (hcb : cb = (wyn % 2 ^ 63 + 2 ^ 27) / 2 ^ 28)
     (hX : X = (2 ^ 52 + wdn % 2 ^ 52) / 2 ^ 29) (hB : B = 2 ^ 24 + cb % 2 ^ 24)
     (hs : wdn % 2 ^ 63 / 2 ^ 52 + 2095 = 3 * (cb / 2 ^ 24) + s) (hs2 : s < 64)
     (hcb1 : 1 ≤ cb) (hcb2 : cb < 2 ^ 35)
     (hδ1 : X * 2 ^ s < B * B * B + 2 ^ 62) (hδ2 : B * B * B < X * 2 ^ s + 2 ^ 62) :
-    cbHard m (BitVec.ofNat 64 wyn) (BitVec.ofNat 64 wdn) = rndM m (ExecFloat.Binary.ofNatBits
+    cbHardZ (BitVec.ofNat 64 wyn) (BitVec.ofNat 64 wdn) = ExecFloat.Binary.ofNatBits
       ((if X * 2 ^ s = B * B * B then cb * 2 ^ 28
         else if B * B * B < X * 2 ^ s then cb * 2 ^ 28 + 1 else cb * 2 ^ 28 - 1) +
-        if wdn < 2 ^ 63 then 0 else 2 ^ 63)) := by
-  unfold cbHard
+        if wdn < 2 ^ 63 then 0 else 2 ^ 63) := by
+  unfold cbHardZ
   simp only
   set wy := BitVec.ofNat 64 wyn
   set wd := BitVec.ofNat 64 wdn
@@ -103,5 +103,19 @@ theorem cbHard_eq (m : Mode) {wyn wdn : ℕ} (hwy : wyn < 2 ^ 64) (hwd : wdn < 2
       · rw [ite_eq_right (fun h => (hD1.1 h).elim e1 e0), ite_eq_right e1, hwb2]
         exact hor _ (by omega)
   rw [key]
+
+/-- **The cold path on words.** -/
+theorem cbHard_eq (m : Mode) {wyn wdn : ℕ} (hwy : wyn < 2 ^ 64) (hwd : wdn < 2 ^ 64)
+    {cb X B s : ℕ} (hcb : cb = (wyn % 2 ^ 63 + 2 ^ 27) / 2 ^ 28)
+    (hX : X = (2 ^ 52 + wdn % 2 ^ 52) / 2 ^ 29) (hB : B = 2 ^ 24 + cb % 2 ^ 24)
+    (hs : wdn % 2 ^ 63 / 2 ^ 52 + 2095 = 3 * (cb / 2 ^ 24) + s) (hs2 : s < 64)
+    (hcb1 : 1 ≤ cb) (hcb2 : cb < 2 ^ 35)
+    (hδ1 : X * 2 ^ s < B * B * B + 2 ^ 62) (hδ2 : B * B * B < X * 2 ^ s + 2 ^ 62) :
+    cbHard m (BitVec.ofNat 64 wyn) (BitVec.ofNat 64 wdn) = rndM m (ExecFloat.Binary.ofNatBits
+      ((if X * 2 ^ s = B * B * B then cb * 2 ^ 28
+        else if B * B * B < X * 2 ^ s then cb * 2 ^ 28 + 1 else cb * 2 ^ 28 - 1) +
+        if wdn < 2 ^ 63 then 0 else 2 ^ 63)) := by
+  unfold cbHard
+  rw [cbHardZ_eq hwy hwd hcb hX hB hs hs2 hcb1 hcb2 hδ1 hδ2]
 
 end Mathri.Cbrt.F32

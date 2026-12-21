@@ -227,4 +227,34 @@ theorem int_rel {wdn cb : ℕ} {Tm : ℝ} (h29 : wdn % 2 ^ 29 = 0)
     · intro h; exact_mod_cast h
     · intro h; exact_mod_cast h
 
+/-- **The grid point `b` is a binary32 value** when its 25-bit significand `B` is even (`T = ±b`
+then has 24 bits). -/
+theorem onGrid_of_even {cb : ℕ} {T : ℝ} (hcb1 : 922 * 2 ^ 24 ≤ cb)
+    (hev : 2 ∣ 2 ^ 24 + cb % 2 ^ 24) (hT : |T| = wordAbs (cb * 2 ^ 28)) :
+    Mathri.F32.OnGrid T := by
+  obtain ⟨k, hk⟩ := hev
+  set V := ulpW (cb * 2 ^ 28)
+  have hbv : wordAbs (cb * 2 ^ 28) = ((2 ^ 24 + cb % 2 ^ 24 : ℕ) : ℝ) * (2 ^ 28 * V) := by
+    unfold wordAbs V ulpW
+    rw [show cb * 2 ^ 28 % 2 ^ 52 = cb % 2 ^ 24 * 2 ^ 28 by omega,
+      show ((2 ^ 52 + cb % 2 ^ 24 * 2 ^ 28 : ℕ) : ℝ) =
+        ((2 ^ 24 + cb % 2 ^ 24 : ℕ) : ℝ) * 2 ^ 28 by push_cast; ring]
+    ring
+  have hZ : (2 : ℝ) ^ 28 * V = 2 ^ (((cb / 2 ^ 24 : ℕ) : ℤ) - 1047) := v_eq cb
+  have hk2 : ((2 ^ 24 + cb % 2 ^ 24 : ℕ) : ℝ) = 2 * k := by rw [hk]; push_cast; ring
+  have hk3 : |(k : ℤ)| < 2 ^ 24 := by
+    rw [abs_of_nonneg (by positivity)]; have : k < 2 ^ 24 := by omega
+    exact_mod_cast this
+  have he : -149 ≤ ((cb / 2 ^ 24 : ℕ) : ℤ) - 1046 := by omega
+  have hb : wordAbs (cb * 2 ^ 28) = ((k : ℤ) : ℝ) * 2 ^ (((cb / 2 ^ 24 : ℕ) : ℤ) - 1046) := by
+    rw [hbv, hZ, hk2, show (((cb / 2 ^ 24 : ℕ) : ℤ) - 1046) = (((cb / 2 ^ 24 : ℕ) : ℤ) - 1047) + 1
+      by ring, zpow_add_one₀ (by norm_num)]
+    push_cast; ring
+  rcases abs_cases T with ⟨h, -⟩ | ⟨h, -⟩
+  · rw [h, hb] at hT
+    rw [hT]; exact Mathri.F32.onGrid_of_int _ _ hk3 he
+  · have : T = (((-(k : ℤ) : ℤ)) : ℝ) * 2 ^ (((cb / 2 ^ 24 : ℕ) : ℤ) - 1046) := by
+      rw [h, hb] at hT; rw [Int.cast_neg, neg_mul]; linarith only [hT]
+    rw [this]; exact Mathri.F32.onGrid_of_int _ _ (by rwa [abs_neg]) he
+
 end Mathri.Cbrt.F32

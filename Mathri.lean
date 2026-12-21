@@ -711,6 +711,8 @@ public import Mathri.Cbrt.Poly
 public import Mathri.Cbrt.Promise
 public import Mathri.Cbrt.Spec
 public import Mathri.Cbrt.Tab
+public import Mathri.Cbrt.F32.IN.Gen
+public import Mathri.Cbrt.F64.IN.Gen
 public import Mathri.Compoundn.F32.Fn
 public import Mathri.Compoundn.F32.P0.Inst
 public import Mathri.Compoundn.F32.P0.Spec
@@ -2654,6 +2656,8 @@ public import Mathri.Rsqrt.F64.CR.Word
 public import Mathri.Rsqrt.F64.Spec
 public import Mathri.Rsqrt.Promise
 public import Mathri.Rsqrt.Spec
+public import Mathri.Rsqrt.F32.IN.Gen
+public import Mathri.Rsqrt.F64.IN.Gen
 public import Mathri.Sin.F32.CR.CellPoly.Inst
 public import Mathri.Sin.F32.CR.Core
 public import Mathri.Sin.F32.CR.Faithful

@@ -8,6 +8,7 @@ module
 public import Mathri.Rsqrt.F32.CR.Hard
 public import Mathri.Rsqrt.Spec
 public import Mathri.Cbrt.F32.CR.Hard
+public import Mathri.Cbrt.F32.CellOf
 import Mathri.F64.Bits
 
 @[expose] public section
@@ -33,15 +34,29 @@ private theorem zval {zN : ℕ} (hz : zN < 2 ^ 63) (hz1 : 1 ≤ zN / 2 ^ 52) (hz
         zpow_le_zpow_right₀ (by norm_num) (by omega)
     _ ≤ 16777215 * 2 ^ (104 : ℤ) := by norm_num
 
-/-- **The cold path.** -/
-theorem hard_round (m : Mode) {x : Binary32} (hx : Mathri.F32.Fin32 x) (hpos : 0 < Mathri.F32.val x)
+/-- `2^64 ∣ X·B·B` with `0 < X < 2^24`: `B` is even. -/
+private theorem even_of_sq {X B P : ℕ} (hX0 : 0 < X) (hX : X < 2 ^ 24) (hP : P % 2 ^ 64 = 0)
+    (e : X * B * B = P) : 2 ∣ B := by
+  by_contra h
+  have hc : Nat.Coprime (2 ^ 64) (B * B) :=
+    Nat.Coprime.pow_left 64 ((Nat.coprime_mul_iff_right.2 ⟨Nat.prime_two.coprime_iff_not_dvd.2 h,
+      Nat.prime_two.coprime_iff_not_dvd.2 h⟩))
+  have hd : 2 ^ 64 ∣ X * (B * B) := by rw [← mul_assoc, e]; exact Nat.dvd_of_mod_eq_zero hP
+  have := Nat.le_of_dvd hX0 (hc.dvd_of_dvd_mul_right hd)
+  have h2 : (2 : ℕ) ^ 24 < 2 ^ 64 := by norm_num
+  omega
+
+/-- **The cold path**: the binary64 `z` that `rsHard` rounds is strictly inside the cell of
+`1/√x`, or is `1/√x`, a binary32 value. -/
+theorem hard_cell (m : Mode) {x : Binary32} (hx : Mathri.F32.Fin32 x) (hpos : 0 < Mathri.F32.val x)
     {y : Binary64} (fy : Fin64 y) (hT1 : (2 : ℝ) ^ (-100 : ℤ) ≤ |rsqrtR (Mathri.F32.val x)|)
     (hT2 : |rsqrtR (Mathri.F32.val x)| ≤ 2 ^ 100)
     (h : |val y - rsqrtR (Mathri.F32.val x)| ≤ 1 / 2 ^ 49 * |rsqrtR (Mathri.F32.val x)|)
     (hL : ExecFloat.Binary.toNatBits y % 2 ^ 63 % 2 ^ 28 ≤ 31 ∨
       2 ^ 28 - 32 ≤ ExecFloat.Binary.toNatBits y % 2 ^ 63 % 2 ^ 28) :
-    Mathri.F32.IsRound m (rsqrtR (Mathri.F32.val x))
-      (rsHard m (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits y))
+    CellOf (rsqrtR (Mathri.F32.val x)) (rsHardZ (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits y))
+        (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (extM m x)))) ∨
+    ExactAt (rsqrtR (Mathri.F32.val x)) (rsHardZ (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits y))
         (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (extM m x)))) := by
   have hT0 : 0 < rsqrtR (Mathri.F32.val x) := inv_pos.2 (Real.sqrt_pos.2 hpos)
   set T := rsqrtR (Mathri.F32.val x)
@@ -65,7 +80,7 @@ theorem hard_round (m : Mode) {x : Binary32} (hx : Mathri.F32.Fin32 x) (hpos : 0
     show (Real.sqrt _)⁻¹ ^ 2 * _ = 1
     rw [inv_pow, Real.sq_sqrt hpos.le, inv_mul_cancel₀ hpos.ne']
   obtain ⟨P, hP, hδ1, hδ2, heq, hlt⟩ := int_rel h29 hx2 hT0 hn
-  rw [rsHard_eq m hy63 hw rfl rfl rfl (by omega) hP hδ1 hδ2]
+  rw [rsHardZ_eq hy63 hw rfl rfl rfl (by omega) hP hδ1 hδ2]
   have hcbE : cb / 2 ^ 24 ≤ 1125 := by omega
   have hV0 : 0 < ulpW (cb * 2 ^ 28) := ulpW_pos _
   obtain ⟨n1, n2⟩ := abs_le.1 hn
@@ -76,7 +91,10 @@ theorem hard_round (m : Mode) {x : Binary32} (hx : Mathri.F32.Fin32 x) (hpos : 0
     have hTb := heq.1 e0
     obtain ⟨fz, hz, hmax⟩ := zval (zN := cb * 2 ^ 28) (by omega) (by omega) (by omega)
     have hzT : val (ExecFloat.Binary.ofNatBits (cb * 2 ^ 28) : Binary64) = T := by rw [hz, hTb]
-    exact rndM_isRound m fz (by rw [hzT]; exact hT0) (by rw [hz]; exact hmax) hT0 (by rw [hzT])
+    have hX24 : (2 ^ 52 + wdn % 2 ^ 52) / 2 ^ 29 < 2 ^ 24 := by omega
+    refine Or.inr ⟨fz, hzT, hT0.ne', by rw [hTa, ← hzT, hz]; exact hmax, ?_⟩
+    exact Mathri.Cbrt.F32.onGrid_of_even hcb1
+      (even_of_sq (by omega) hX24 hP e0) (by rw [hTa]; exact hTb)
   · rw [ite_eq_right e0]
     by_cases e1 : P < (2 ^ 52 + wdn % 2 ^ 52) / 2 ^ 29 * (2 ^ 24 + cb % 2 ^ 24) * (2 ^ 24 + cb % 2 ^ 24)
     · -- `T < b`: the cell below `b`
@@ -99,8 +117,8 @@ theorem hard_round (m : Mode) {x : Binary32} (hx : Mathri.F32.Fin32 x) (hpos : 0
         rw [show cb - 1 + 1 = cb by omega] at this
         rw [← this]
       have hhalf : ulpW (cb * 2 ^ 28) ≤ 2 * ulpW ((cb - 1) * 2 ^ 28) := ulpW_half (by omega)
-      refine Mathri.F32.isRound_of_cell_signed m (cb - 1 - 896 * 2 ^ 24) fz hz0.ne' hzs
-        (by rw [hza]; exact hmax) ?_ ?_ ?_ ?_
+      refine Or.inl ⟨fz, hz0.ne', hzs, by rw [hza]; exact hmax, cb - 1 - 896 * 2 ^ 24,
+        ?_, ?_, ?_, ?_⟩
       · rw [hlow, hza]; exact wordAbs_lt (by omega) (by omega)
       · rw [hup, hza]; exact wordAbs_lt (by omega) (by omega)
       · rw [hlow, hTa]; nlinarith only [n1, hV0, hprev, hhalf]
@@ -123,11 +141,26 @@ theorem hard_round (m : Mode) {x : Binary32} (hx : Mathri.F32.Fin32 x) (hpos : 0
           wordAbs (cb * 2 ^ 28) + 2 ^ 28 * ulpW (cb * 2 ^ 28) := by
         rw [show cb - 896 * 2 ^ 24 + 1 = (cb + 1) - 896 * 2 ^ 24 by omega, g25_word (by omega),
           wordAbs_next]
-      refine Mathri.F32.isRound_of_cell_signed m (cb - 896 * 2 ^ 24) fz hz0.ne' hzs
-        (by rw [hza]; exact hmax) ?_ ?_ ?_ ?_
+      refine Or.inl ⟨fz, hz0.ne', hzs, by rw [hza]; exact hmax, cb - 896 * 2 ^ 24,
+        ?_, ?_, ?_, ?_⟩
       · rw [hlow, hza]; exact wordAbs_lt (by omega) (by omega)
       · rw [hup, hza, ← wordAbs_next]; exact wordAbs_lt (by omega) (by omega)
       · rw [hlow, hTa]; exact hbT
       · rw [hup, hTa]; nlinarith only [n2, hV0]
+
+/-- **The cold path.** -/
+theorem hard_round (m : Mode) {x : Binary32} (hx : Mathri.F32.Fin32 x) (hpos : 0 < Mathri.F32.val x)
+    {y : Binary64} (fy : Fin64 y) (hT1 : (2 : ℝ) ^ (-100 : ℤ) ≤ |rsqrtR (Mathri.F32.val x)|)
+    (hT2 : |rsqrtR (Mathri.F32.val x)| ≤ 2 ^ 100)
+    (h : |val y - rsqrtR (Mathri.F32.val x)| ≤ 1 / 2 ^ 49 * |rsqrtR (Mathri.F32.val x)|)
+    (hL : ExecFloat.Binary.toNatBits y % 2 ^ 63 % 2 ^ 28 ≤ 31 ∨
+      2 ^ 28 - 32 ≤ ExecFloat.Binary.toNatBits y % 2 ^ 63 % 2 ^ 28) :
+    Mathri.F32.IsRound m (rsqrtR (Mathri.F32.val x))
+      (rsHard m (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits y))
+        (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (extM m x)))) := by
+  unfold rsHard
+  rcases hard_cell m hx hpos fy hT1 hT2 h hL with c | e
+  · exact c.isRound m
+  · exact e.isRound m
 
 end Mathri.Rsqrt.F32

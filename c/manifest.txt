@@ -183,3 +183,5 @@ mathri_erff_in full in any
 mathri_erfcf_in full in any
 mathri_tgammaf_in full in any
 mathri_lgammaf_in full in any
+mathri_cbrtf_in full in any
+mathri_rsqrtf_in full in any

@@ -36,6 +36,19 @@ def ofRsqrtf (c : CertifiedRsqrtf) : Impl rsqrtf := ⟨c.fn, .p c.p, c.theorem_,
 
 def ofRsqrtfCR (c : CertifiedRsqrtfCR) : Impl rsqrtf := ⟨c.fn, .cr, c.theorem_, none, c.sound, none⟩
 
+/-- The interval version of `rsqrtf`. -/
+def rsqrtfIn : InFamily IR.Fn1I where
+  name := "rsqrtf"
+  progs := .f32
+  promise f := RsqrtSpec32In f.run
+  doc := "for every finite binary32 x > 0, mathri_rsqrtf_in(x) is [lo, hi] with
+   lo <= 1/sqrt(x) <= hi and no finite binary32 strictly between lo and hi (lo == hi where
+   1/sqrt(x) is a binary32); +0 gives [+inf, +inf], -0 gives [-inf, -inf], +inf gives [+0, +0],
+   x < 0 and -inf give [NaN, NaN], NaN gives [NaN, NaN]."
+
+/-- The interval version on the kernel of `rsqrtf_cr`; no axiom. -/
+def ofRsqrtfIn (c : CertifiedRsqrtfIn) : InImpl rsqrtfIn := ⟨c.fn, c.theorem_, none, c.sound, none⟩
+
 /-- The promise of `mathri_rsqrt_<acc>`. -/
 def rsqrtPromise (f : IR.Fn1D) : Acc → Prop
   | .cr => RsqrtSpec64CR f.run
@@ -60,5 +73,18 @@ def rsqrt : Family IR.Fn1D where
 def ofRsqrt (c : CertifiedRsqrt) : Impl rsqrt := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
 
 def ofRsqrtCR (c : CertifiedRsqrtCR) : Impl rsqrt := ⟨c.fn, .cr, c.theorem_, none, c.sound, none⟩
+
+/-- The interval version of `rsqrt`. -/
+def rsqrtIn : InFamily IR.Fn1DI where
+  name := "rsqrt"
+  progs := .f64
+  promise f := RsqrtSpec64In f.run
+  doc := "for every finite binary64 x > 0, mathri_rsqrt_in(x) is [lo, hi] with lo <= 1/sqrt(x) <= hi
+   and no finite binary64 strictly between lo and hi (lo == hi where 1/sqrt(x) is a binary64); +0
+   gives [+inf, +inf], -0 gives [-inf, -inf], +inf gives [+0, +0], x < 0 and -inf give [NaN, NaN],
+   NaN gives [NaN, NaN]."
+
+/-- The interval version on the kernel of `rsqrt_cr`: no axiom. -/
+def ofRsqrtIn (c : CertifiedRsqrtIn) : InImpl rsqrtIn := ⟨c.fn, c.theorem_, none, c.sound, none⟩
 
 end Mathri.Rsqrt

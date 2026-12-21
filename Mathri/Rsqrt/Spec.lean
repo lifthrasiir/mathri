@@ -8,6 +8,7 @@ The promises of `rsqrt`, the reciprocal square root `1/√x` (C23 7.12.7.9, F.10
 module
 
 public import Mathri.Log2.Spec
+public import Mathri.F32.Directed
 
 @[expose] public section
 
@@ -45,6 +46,19 @@ every finite positive input, and the ends. -/
 def RsqrtSpec32RM (m : Mode) (f : Binary32 → Binary32) : Prop :=
   (∀ x : Binary32, Fin32 x → 0 < val x → IsRound m (rsqrtR (val x)) (f x)) ∧ RsqrtEnds32 f
 
+/-- The interval version of `rsqrtf`: on every finite positive input a strict enclosure of
+`1/√x` (`Mathri.F32.EnclX`: `[v, v]` where `1/√x = v` is a binary32), `[+∞, +∞]` at `+0`,
+`[-∞, -∞]` at `-0`, `[+0, +0]` at `+∞`, and `[NaN, NaN]` at every `x < 0` (`-∞` included) and
+at NaN. -/
+def RsqrtSpec32In (f : Binary32 → Binary32 × Binary32) : Prop :=
+  (∀ x : Binary32, Fin32 x → 0 < val x → EnclX (f x).1 (f x).2 (rsqrtR (val x))) ∧
+  f zero32 = (inf32, inf32) ∧ f nzero32 = (ninf32, ninf32) ∧ f inf32 = (zero32, zero32) ∧
+  (∀ x : Binary32, Fin32 x → val x < 0 →
+    ExecFloat.Binary.isNaN (f x).1 = true ∧ ExecFloat.Binary.isNaN (f x).2 = true) ∧
+  (ExecFloat.Binary.isNaN (f ninf32).1 = true ∧ ExecFloat.Binary.isNaN (f ninf32).2 = true) ∧
+  (∀ x : Binary32, ExecFloat.Binary.isNaN x = true →
+    ExecFloat.Binary.isNaN (f x).1 = true ∧ ExecFloat.Binary.isNaN (f x).2 = true)
+
 /-- A binary32 MathriIR function together with its `RsqrtSpec32`. -/
 structure CertifiedRsqrtf where
   fn : Mathri.IR.Fn1
@@ -57,5 +71,11 @@ structure CertifiedRsqrtfCR where
   fn : Mathri.IR.Fn1
   theorem_ : String
   sound : RsqrtSpec32CR fn.run
+
+/-- A binary32 MathriIR interval function together with its `RsqrtSpec32In`. -/
+structure CertifiedRsqrtfIn where
+  fn : Mathri.IR.Fn1I
+  theorem_ : String
+  sound : RsqrtSpec32In fn.run
 
 end Mathri.Rsqrt

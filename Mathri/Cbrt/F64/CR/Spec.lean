@@ -63,10 +63,26 @@ private theorem c_range {fr i : ℕ} (hfr : fr < 2 ^ 52) (hi : i < 3) :
     exact Mathri.Real.cbrt_le_cbrt (by nlinarith only [hs1, hp1])
   · rw [Mathri.Real.cbrt_lt_iff]; nlinarith only [hs2, hp2, hs1]
 
-/-- **The kernel rounds `±∛ax`** on every finite `ax > 0`, in every mode, to a finite result. -/
-theorem ker_isRound (m : Mode) {ax : Binary64} (hx : Fin64 ax) (hpos : 0 < val ax) (sg : Bool) :
-    Fin64 (cbKer m (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits ax)) ax (sgw sg)) ∧
-      IsRound m (sgr sg * cbrt (val ax)) (cbKer m (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits ax)) ax (sgw sg)) := by
+/-- `b = ∛(M·2^107)` is even. -/
+private theorem even_of_bigB {b M : ℕ} (h : (b : ℝ) = bigB M) : b % 2 = 0 := by
+  have h3 : (b : ℝ) ^ 3 = (M : ℝ) * 2 ^ 107 := by rw [h]; exact bigB_cube M
+  have h4 : b ^ 3 = M * 2 ^ 107 := by exact_mod_cast h3
+  have h5 : 2 ∣ b ^ 3 := ⟨M * 2 ^ 106, by rw [h4]; ring⟩
+  have := Nat.Prime.dvd_of_dvd_pow Nat.prime_two h5
+  omega
+
+/-- **The grid point of the kernel**: on every finite `ax > 0`, in every mode, `cbPt` hands
+`k` the point `b ∈ [2^53, 2^54]` (`b·2^(Eb - 1076)` near `∛ax = F·2^(Eb - 1076)`), the side `s` of
+`F` against it, and `Eb`. -/
+theorem pt_spec (m : Mode) {ax : Binary64} (hx : Fin64 ax) (hpos : 0 < val ax) {α : Type}
+    (k : BitVec 64 → BitVec 64 → BitVec 64 → α) :
+    ∃ (b Eb : ℕ) (s : BitVec 64) (F : ℝ),
+      cbPt m (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits ax)) ax k =
+        k (BitVec.ofNat 64 b) s (BitVec.ofNat 64 Eb) ∧
+      2 ^ 53 ≤ b ∧ b ≤ 2 ^ 54 ∧ 511 ≤ Eb ∧ Eb ≤ 1560 ∧ -1 ≤ s.toInt ∧ s.toInt ≤ 1 ∧
+      cbrt (val ax) = F * 2 ^ ((Eb : ℤ) - 1076) ∧ 2 ^ 53 ≤ F ∧ F ≤ 2 ^ 54 ∧
+      ((s = 0#64 ∧ (b : ℝ) = F) ∨ (s = 1#64 ∧ (b : ℝ) < F ∧ F < b + 1) ∨
+        (s = 0xffffffffffffffff#64 ∧ (b : ℝ) - 1 < F ∧ F < b)) ∧ (s = 0#64 → b % 2 = 0) := by
   have hW64 := toNatBits_lt64 ax
   have hcond : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits ax)).toNat < (0x10000000000000#64).toNat ↔
       ExecFloat.Binary.toNatBits ax < 2 ^ 52 := by
@@ -85,7 +101,7 @@ theorem ker_isRound (m : Mode) {ax : Binary64} (hx : Fin64 ax) (hpos : 0 < val a
     · rw [ite_eq_left (hcond.2 h), hadj_def, ite_eq_left h]
     · rw [ite_eq_right (fun h' => h (hcond.1 h')), hadj_def, ite_eq_right h]
   have hadj54 : adj ≤ 54 := by rw [hadj_def]; split_ifs <;> norm_num
-  unfold cbKer
+  unfold cbPt
   simp only
   rw [hxs, hadj]
   set ws := ExecFloat.Binary.toNatBits (xs54 m ax) with hws
@@ -179,9 +195,6 @@ theorem ker_isRound (m : Mode) {ax : Binary64} (hx : Fin64 ax) (hpos : 0 < val a
     · exact Or.inr (Or.inl h)
     · exact Or.inr (Or.inr h)
   obtain ⟨hs1, hs2, hs0, hsp, hsn⟩ := sel_int hsel
-  obtain ⟨fy, vy⟩ := cellOut_spec m sg (Eb := Eb) (s := cbSel (BitVec.ofNat 64 Mn) (BitVec.ofNat 64 R0n) Wk)
-    hb1 hb2 hEb3.1 hEb3.2 ⟨hs1, hs2⟩
-  refine ⟨fy, ?_⟩
   -- the value
   have hxv : val ax * 2 ^ adj = ((2 ^ 52 + fr : ℕ) : ℝ) * 2 ^ ((E : ℤ) - 1075) := by
     rw [← vxs, val_ws fxs ws1 ws2]
@@ -191,19 +204,42 @@ theorem ker_isRound (m : Mode) {ax : Binary64} (hx : Fin64 ax) (hpos : 0 < val a
     have hz : (2 : ℝ) ^ (((Nn / 3 : ℕ) : ℤ) - 1100) = 2 ^ (53 : ℤ) * 2 ^ ((Eb : ℤ) - 1076) := by
       rw [← zpow_add₀ two_ne_zero, show (53 : ℤ) + ((Eb : ℤ) - 1076) = ((Nn / 3 : ℕ) : ℤ) - 1100 by omega]
     rw [hcv, hB, hz, zpow_ofNat]; ring
+  refine ⟨b, Eb, cbSel (BitVec.ofNat 64 Mn) (BitVec.ofNat 64 R0n) Wk, bigB Mn, rfl, hb1, hb2,
+    hEb3.1, hEb3.2, hs1, hs2, hval, hF1, hF2.le, ?_, ?_⟩
+  · rcases hcases with ⟨h, h'⟩ | ⟨h, h'⟩ | ⟨h, h'⟩
+    · exact Or.inl ⟨h, h'⟩
+    · refine Or.inr (Or.inl ⟨h, h', ?_⟩)
+      have := (abs_lt.1 hbF).1; linarith only [this]
+    · refine Or.inr (Or.inr ⟨h, ?_, h'⟩)
+      have := (abs_lt.1 hbF).2; linarith only [this]
+  · intro h0
+    rcases hcases with ⟨-, h'⟩ | ⟨h, -⟩ | ⟨h, -⟩
+    · exact even_of_bigB h'
+    · rw [h] at h0; exact absurd h0 (by decide)
+    · rw [h] at h0; exact absurd h0 (by decide)
+
+/-- **The kernel rounds `±∛ax`** on every finite `ax > 0`, in every mode, to a finite result. -/
+theorem ker_isRound (m : Mode) {ax : Binary64} (hx : Fin64 ax) (hpos : 0 < val ax) (sg : Bool) :
+    Fin64 (cbKer m (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits ax)) ax (sgw sg)) ∧
+      IsRound m (sgr sg * cbrt (val ax))
+        (cbKer m (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits ax)) ax (sgw sg)) := by
+  obtain ⟨b, Eb, s, F, hk, hb1, hb2, hE1, hE2, hs1, hs2, hval, hF1, hF2, hc, -⟩ :=
+    pt_spec m hx hpos (cbOut m (sgw sg))
+  unfold cbKer
+  rw [hk]
+  obtain ⟨fy, vy⟩ := cellOut_spec m sg (Eb := Eb) (s := s) hb1 hb2 hE1 hE2 ⟨hs1, hs2⟩
+  refine ⟨fy, ?_⟩
   rw [hval]
-  refine isRound_cellOut m sg fy hEb3.1 hF1 hF2.le vy ?_
-  rcases hcases with ⟨h, h'⟩ | ⟨h, h'⟩ | ⟨h, h'⟩
-  · exact Or.inl ⟨hs0 h, h'⟩
-  · refine Or.inr (Or.inl ⟨hsp h, h', ?_⟩)
-    have := (abs_lt.1 hbF).1; linarith only [this]
-  · refine Or.inr (Or.inr ⟨hsn h, ?_, h'⟩)
-    have := (abs_lt.1 hbF).2; linarith only [this]
+  refine isRound_cellOut m sg fy hE1 hF1 hF2 vy ?_
+  rcases hc with ⟨h, h'⟩ | ⟨h, h'⟩ | ⟨h, h'⟩
+  · subst h; exact Or.inl ⟨rfl, h'⟩
+  · subst h; exact Or.inr (Or.inl ⟨rfl, h'⟩)
+  · subst h; exact Or.inr (Or.inr ⟨rfl, h'⟩)
 
 /-! ## The program -/
 
 /-- The word of `|x|`. -/
-private theorem a_word (x : Binary64) :
+theorem a_word (x : Binary64) :
     BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64 =
       BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (ExecFloat.Binary.abs x)) := by
   apply BitVec.eq_of_toNat_eq
@@ -214,7 +250,7 @@ private theorem a_word (x : Binary64) :
   omega
 
 /-- The sign word of `x`. -/
-private theorem sg_word (x : Binary64) :
+theorem sg_word (x : Binary64) :
     BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x8000000000000000#64 =
       sgw (decide (2 ^ 63 ≤ ExecFloat.Binary.toNatBits x)) := by
   rw [sp64_sign_mask _ (toNatBits_lt64 x)]
@@ -225,21 +261,21 @@ private theorem sg_word (x : Binary64) :
   · simp only [h, ↓reduceIte, show 2 ^ 63 ≤ ExecFloat.Binary.toNatBits x by omega, decide_true]
 
 /-- `x + x` is a NaN on a NaN. -/
-private theorem add_nan {x : Binary64} (hx : ExecFloat.Binary.isNaN x = true) (m : Mode) :
+theorem add_nan {x : Binary64} (hx : ExecFloat.Binary.isNaN x = true) (m : Mode) :
     ExecFloat.Binary.isNaN (ExecFloat.Binary.add x x m) = true := by
   unfold ExecFloat.Binary.isNaN at *
   rw [ExecFloat.Binary.toModel_add]
   exact Model.isNaN_add_of_isNaN (Or.inl hx) _
 
 /-- The test of the program on the word of `|x|`. -/
-private theorem test_iff (a : ℕ) (ha : a < 2 ^ 63) :
+theorem test_iff (a : ℕ) (ha : a < 2 ^ 63) :
     (BitVec.ofNat 64 a - 1#64).toNat < (0x7fefffffffffffff#64).toNat ↔ 1 ≤ a ∧ a < 0x7ff0000000000000 := by
   rw [BitVec.toNat_sub, BitVec.toNat_ofNat, BitVec.toNat_ofNat, BitVec.toNat_ofNat,
     Nat.mod_eq_of_lt (by omega : a < 2 ^ 64)]
   omega
 
 /-- `∛x = ±∛|x|`. -/
-private theorem cbrt_sign {x : Binary64} (hx : Fin64 x) (h0 : val x ≠ 0) :
+theorem cbrt_sign {x : Binary64} (hx : Fin64 x) (h0 : val x ≠ 0) :
     cbrt (val x) = sgr (decide (2 ^ 63 ≤ ExecFloat.Binary.toNatBits x)) * cbrt |val x| := by
   obtain ⟨h1, h2, -, -⟩ := val_word_sign x hx
   unfold sgr

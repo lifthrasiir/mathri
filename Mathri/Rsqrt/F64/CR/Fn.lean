@@ -58,8 +58,10 @@ def rsSel (M R0 : BitVec 64) : BitVec 64 :=
   else if (rsWk M R0 - (rsN (rsWk M R0) <<< 30)).toNat < (0x8000000000000000#64).toNat then 1#64
   else 0xffffffffffffffff#64
 
-/-- The kernel, on a positive finite `x` of word `w`. -/
-noncomputable def rsKer (w : BitVec 64) (x : Binary64) : Binary64 :=
+/-- The grid point of the kernel, on a positive finite `x` of word `w`: `k b side Eb` for the point
+`b·2^(Eb - 1076)` (`b ∈ [2^53, 2^54]`) and the side of `1/√x` against it. -/
+noncomputable def rsPt {α : Type} (w : BitVec 64) (x : Binary64)
+    (k : BitVec 64 → BitVec 64 → BitVec 64 → α) : α :=
   let xs : Binary64 := if w.toNat < (0x10000000000000#64).toNat
     then mul64M m x (ExecFloat.Binary.ofNatBits 0x4350000000000000) else x
   let adj : BitVec 64 := if w.toNat < (0x10000000000000#64).toNat then 54#64 else 0#64
@@ -74,9 +76,17 @@ noncomputable def rsKer (w : BitVec 64) (x : Binary64) : Binary64 :=
   let b := R0 + rsN (rsWk M R0)
   let side := rsSel M R0
   let Eb := (3067#64 + adj + odd - E) >>> 1
+  k b side Eb
+
+/-- The output of the kernel: `(bh + t)·2^(Eb - 54)` rounded once. -/
+noncomputable def rsOut (b side Eb : BitVec 64) : Binary64 :=
   add64M m (ExecFloat.Binary.ofNatBits (((Eb - 1#64) <<< 52) + (b >>> 1)).toNat)
     (mul64M m (cvt64M m (((b &&& 1#64) <<< 1) + side))
       (ExecFloat.Binary.ofNatBits ((Eb - 54#64) <<< 52).toNat))
+
+/-- The kernel, on a positive finite `x` of word `w`. -/
+noncomputable def rsKer (w : BitVec 64) (x : Binary64) : Binary64 :=
+  rsPt m w x (rsOut m)
 
 /-- The model of `rsqrt`. -/
 noncomputable def rsF (x : Binary64) : Binary64 :=
@@ -98,9 +108,11 @@ def rsSideIR : Exp [.u64, .u64] .u64 :=
     (.ite (.eq (.or (v# 1) (v# 0)) (.word 0#64)) (.word 0#64)
       (.ite (.ult (v# 1) (.word 0x8000000000000000#64)) (.word 0xffffffffffffffff#64) (.word 1#64)))
 
-/-- The kernel, in context `[w, x]`. -/
-def rsKerIR : Exp [.u64, .f64] .f64 :=
-  -- xs: [xs, w, x]
+/-- The kernel of `rsqrt` in context `[w, x]` up to `(b, side, Eb)`, then the tail `t`, in the
+context `[Eb, side, b, f, n, Wk, lo, hi, R0, wr, md, M, odd, fr, E, ws, adj, xs, w, x]`. A macro:
+the evaluation proof needs the whole program as one term. -/
+macro "rsKerWith% " t:term : term =>
+  `(  -- xs: [xs, w, x]
   .let_ (.ite (.ult (v# 0) (.word 0x10000000000000#64)) (.mul64 (v# 1) (.f64 0x4350000000000000)) (v# 1))
   -- adj: [adj, xs, w, x]
   (.let_ (.ite (.ult (v# 1) (.word 0x10000000000000#64)) (.word 54#64) (.word 0#64))
@@ -138,9 +150,13 @@ def rsKerIR : Exp [.u64, .f64] .f64 :=
       (.ite (.ult (v# 1) (.word 0x8000000000000000#64)) (.word 1#64) (.word 0xffffffffffffffff#64)))
   -- Eb: [Eb, side, b, f, n, Wk, lo, hi, R0, wr, md, M, odd, fr, E, ws, adj, ...]
   (.let_ (.shr (.isub (.iadd (.iadd (.word 3067#64) (v# 15)) (v# 11)) (v# 13)) 1)
+  $t)))))))))))))))))
+
+/-- The kernel, in context `[w, x]`; the tail rounds `(bh + t)·2^-k` once. -/
+def rsKerIR : Exp [.u64, .f64] .f64 := rsKerWith%
   (.add64 (.ofBits64 (.iadd (.shl (.isub (v# 0) (.word 1#64)) 52) (.shr (v# 2) 1)))
     (.mul64 (.cvt64 (.iadd (.shl (.and (v# 2) (.word 1#64)) 1) (v# 1)))
-      (.ofBits64 (.shl (.isub (v# 0) (.word 54#64)) 52))))))))))))))))))))
+      (.ofBits64 (.shl (.isub (v# 0) (.word 54#64)) 52))))
 
 /-- The program, on `x` in context `[w, x]` (`w` its word). -/
 def rsIR : Exp [.f64] .f64 :=
@@ -166,14 +182,14 @@ private theorem rsSideIR_evalM' (m : Mode) (M B : BitVec 64) :
   simp only [rsSideIR, rsSide, Exp.evalM, Env.get, Env.pushT, decide_eq_true_eq, mrrIR_evalM]
   rfl
 
-private theorem rsSideIR_evalM (m : Mode) (M B : BitVec 64) :
+theorem rsSideIR_evalM (m : Mode) (M B : BitVec 64) :
     @Exp.evalM m (fun w => ExecFloat.Binary.ofNatBits w) ([Ty.u64, Ty.u64].reverseAux []) .u64
       rsSideIR (.cons B (.cons M .nil)) = rsSide M B :=
   rsSideIR_evalM' m M B
 
 /-- **`rsqrt` in the mode `m` is its model.** -/
 theorem fn_runM (m : Mode) (x : Binary64) : fn.runM m x = rsF m x := by
-  unfold fn Fn1D.runM rsIR rsKerIR rsF rsKer rsR0 rsWk rsN rsSel asrIR asr
+  unfold fn Fn1D.runM rsIR rsKerIR rsF rsKer rsPt rsOut rsR0 rsWk rsN rsSel asrIR asr
   simp only [Exp.evalM, Env.get, decide_eq_true_eq, Env.pushT, mrrIR_evalM, rsSideIR_evalM]
   rfl
 

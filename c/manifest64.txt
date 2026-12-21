@@ -157,3 +157,5 @@ mathri_log10_in in any
 mathri_log1p_in in any
 mathri_log2p1_in in any
 mathri_log10p1_in in any
+mathri_cbrt_in in any
+mathri_rsqrt_in in any

@@ -44,13 +44,27 @@ guard in every mode.
 The program has no FMA: the same program serves the ladder with FMA and the FMA-free one, and every
 name (`mathri_rsqrtf_p0` … run `cr`, `Mathri.Registry.rsqrtf`).
 
+## `mathri_rsqrtf_in`
+
+`mathri_rsqrtf_in` (`Mathri/Rsqrt/F32/IN/Fn.lean`) runs the same program and takes, in place of its
+last rounding, the two binary32 ends of the same binary64, as `mathri_cbrtf_in` does
+([cbrtf.md](cbrtf.md)): of `y` on the fast path (`Mathri.F32.tail2IR`), of `z` on the cold path
+(`Mathri.F32.tail3IR`), which is `[v, v]` when `1/√x` is a binary32 (`2^64` divides `X·B²`, so the
+25-bit significand of `b` is even). `+0` gives `[+∞, +∞]`, `-0` `[-∞, -∞]`, `+∞` `[+0, +0]`, `x < 0`
+and NaN `[NaN, NaN]`. No axiom; `Mathri.Rsqrt.F32.inFn_spec` proves the enclosure in every mode
+(listed in `Mathri.Registry.anyModesIn`, no rounding-mode guard).
+
 ## Timings
 
 On an Apple M4, measured as in the [README](../README.md#functions) on `|x|` for the `|x| ≤ π/2` inputs of the other functions: latency is core cycles per call with each input depending on the previous result, throughput cycles per element (the M4's performance cores run at up to 4.4 GHz, about 4.4 cycles per ns). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`): in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs. The system libm has no `rsqrtf`. The program uses no FMA: the FMA-free build runs the same code.
 
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
-| `mathri_rsqrtf_cr` | 30.0 / 4.0<br>(30.0 / 4.0) | 30.0 / 4.0<br>(30.0 / 4.0) | 30.0 / 4.0<br>(30.0 / 4.0) | 30.0 / 4.0<br>(30.0 / 4.0) |
-| `mathri_rsqrtf_cr_x4` | 44.0 / 2.5<br>(44.4 / 2.5) | 44.0 / 2.5<br>(44.3 / 2.6) | 44.0 / 2.6<br>(44.0 / 2.5) | 44.4 / 2.5<br>(44.0 / 2.5) |
-| `mathri_rsqrtf_cr_x8` | 66.5 / 2.5<br>(66.6 / 2.5) | 69.9 / 2.6<br>(66.3 / 2.6) | 71.5 / 2.6<br>(66.4 / 2.6) | 70.6 / 2.5<br>(66.4 / 2.5) |
-| `mathri_rsqrtf_cr_x16` | 89.7 / 2.8<br>(84.6 / 2.8) | 88.6 / 2.8<br>(88.6 / 2.8) | 89.2 / 2.8<br>(88.0 / 2.8) | 88.6 / 2.9<br>(88.8 / 2.8) |
+| `mathri_rsqrtf_cr` | 30.0 / 4.0<br>(30.0 / 4.0) | 30.0 / 4.0<br>(30.0 / 4.5) | 30.0 / 4.0<br>(30.0 / 4.5) | 30.0 / 4.0<br>(30.0 / 4.5) |
+| `mathri_rsqrtf_cr_x4` | 44.3 / 2.6<br>(44.0 / 2.5) | 44.2 / 2.6<br>(44.0 / 2.6) | 44.4 / 2.5<br>(44.0 / 2.5) | 44.2 / 2.6<br>(44.0 / 2.5) |
+| `mathri_rsqrtf_cr_x8` | 67.4 / 2.5<br>(68.1 / 2.5) | 69.3 / 2.5<br>(70.5 / 2.5) | 66.8 / 2.5<br>(71.5 / 2.5) | 68.3 / 2.5<br>(71.5 / 2.5) |
+| `mathri_rsqrtf_cr_x16` | 89.9 / 2.8<br>(88.5 / 2.8) | 88.0 / 2.8<br>(88.9 / 2.9) | 89.1 / 2.8<br>(88.1 / 2.9) | 88.3 / 2.8<br>(88.2 / 2.8) |
+| `mathri_rsqrtf_in` | 45.0 / 4.5<br>(45.0 / 4.6) | 45.1 / 4.5<br>(45.1 / 4.5) | 45.2 / 4.5<br>(45.0 / 4.5) | 45.1 / 4.5<br>(45.0 / 4.5) |
+| `mathri_rsqrtf_in_x4` | 47.3 / 3.7<br>(47.3 / 3.7) | 47.3 / 3.8<br>(47.3 / 3.8) | 47.3 / 3.8<br>(47.2 / 3.8) | 47.4 / 3.8<br>(47.2 / 3.8) |
+| `mathri_rsqrtf_in_x8` | 72.9 / 3.6<br>(73.4 / 3.6) | 73.7 / 3.7<br>(74.3 / 3.7) | 71.9 / 3.7<br>(74.0 / 3.7) | 72.3 / 3.6<br>(73.6 / 3.7) |
+| `mathri_rsqrtf_in_x16` | 93.2 / 4.2<br>(93.8 / 4.2) | 94.0 / 4.2<br>(93.9 / 4.2) | 93.6 / 4.2<br>(92.1 / 4.2) | 93.4 / 4.2<br>(93.5 / 4.2) |

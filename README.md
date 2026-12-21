@@ -60,8 +60,8 @@ When `MATHRI_IMPLS` is set to 1 (typically for tests), `mathri.h` also declares 
 | **[`atanhf`](docs/asinhf.md)** | 58.7 / 16.4 | 77.5 / 9.8 | 70.2 / 7.4 | 97.4 / 13.6 | ([`atanhf_cell`](Mathri/Asinh/F32/CR/CellPoly/TMD.lean#L415)) |
 | **[`atanpi`](docs/atanpi.md)** | — | 132 / 32.5 | 105 / 18.9 | 153 / 36.8 | [`atanpi_tmd`](Mathri/Atanpi/F64/CR/TMD.lean#L72), [`atanpi_in_tmd`](Mathri/Atanpi/F64/IN/TMD.lean#L58) |
 | **[`atanpif`](docs/atanpif.md)** | — | 73.8 / 7.1 | 73.8 / 7.1 | 88.6 / 8.8 | ([`atanpif_cell`](Mathri/Atanpi/F32/CR/TMD.lean#L193)) |
-| **[`cbrt`](docs/cbrt.md)** | 50.0 / 7.0 | 95.3 / 23.3 | 95.3 / 23.3 | — | — |
-| **[`cbrtf`](docs/cbrtf.md)** | 68.7 / 8.1 | 46.7 / 7.0 | 46.7 / 7.0 | — | — |
+| **[`cbrt`](docs/cbrt.md)** | 50.1 / 7.0 | 89.6 / 18.5 | 89.6 / 18.5 | 83.9 / 18.2 | — |
+| **[`cbrtf`](docs/cbrtf.md)** | 68.7 / 8.1 | 46.6 / 7.0 | 46.6 / 7.0 | 62.1 / 8.1 | — |
 | **[`compoundn`](docs/compoundn.md)** | — | — | 104 / 31.9 | — | — |
 | **[`compoundnf`](docs/compoundn.md)** | — | — | 69.4 / 16.1 | — | — |
 | **[`cos`](docs/cos.md)** | 69.8 / 21.2 | 71.3 / 21.8 | 46.2 / 8.7 | 91.6 / 23.8 | [`cos_tmd`](Mathri/Cos/F64/CR/TMD.lean#L43) |
@@ -110,8 +110,8 @@ When `MATHRI_IMPLS` is set to 1 (typically for tests), `mathri.h` also declares 
 | **[`powrf`](docs/powf.md)** | — | 83.1 / 13.4 | 73.7 / 10.4 | 112 / 22.6 | [`powf_tmd`](Mathri/Pow/F32/CR/TMD.lean#L73) |
 | **[`rootn`](docs/rootn.md)** | — | — | 120 / 31.6 | — | — |
 | **[`rootnf`](docs/rootn.md)** | — | 94.8 / 17.2 | 73.9 / 10.0 | 108 / 68.9 | [`rootnf_tmd`](Mathri/Rootn/F32/CR/TMD.lean#L43), [`rootnf_in_tmd`](Mathri/Rootn/F32/IN/TMD.lean#L41) |
-| **[`rsqrt`](docs/rsqrt.md)** | — | 87.5 / 19.3 | 87.5 / 19.3 | — | — |
-| **[`rsqrtf`](docs/rsqrtf.md)** | — | 30.0 / 4.0 | 30.0 / 4.0 | — | — |
+| **[`rsqrt`](docs/rsqrt.md)** | — | 79.4 / 13.6 | 79.4 / 13.6 | 73.8 / 12.8 | — |
+| **[`rsqrtf`](docs/rsqrtf.md)** | — | 30.0 / 4.0 | 30.0 / 4.0 | 45.0 / 4.5 | — |
 | **[`sin`](docs/sin.md)** | 68.9 / 21.1 | 71.3 / 21.9 | 43.2 / 8.4 | 93.3 / 24.2 | [`sin_tmd`](Mathri/Sin/F64/CR/TMD.lean#L43) |
 | **[`sinf`](docs/sinf.md)** | 46.1 / 17.8 | 44.1 / 8.1 | 51.3 / 9.4 | 65.8 / 10.9 | ([`sinf_tmd`](Mathri/Sin/F32/CR/TMD.lean#L95), [`sinf_cell`](Mathri/Sin/F32/CR/CellPoly/TMD.lean#L320)) |
 | **[`sinh`](docs/sinh.md)** | 59.7 / 15.5 | 63.1 / 21.7 | 55.2 / 14.3 | 91.0 / 24.9 | [`sinh_tmd`](Mathri/Sinh/F64/CR/SinhTMD.lean#L40) |

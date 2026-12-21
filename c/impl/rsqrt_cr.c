@@ -5,20 +5,6 @@
 #include "../inline/mul128_mrr_x4.h"
 #include "../inline/mul128_mrr_x8.h"
 
-static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED uint64_t mathri_rsqrt_side(uint64_t p0, uint64_t p1) {
-  MATHRI_FP_EXCEPT
-  const struct mathri_mul128_mrr_r v0 = mathri_mul128_mrr(p0, p1);
-  if ((v0.r0 | v0.r1) == 0) {
-    return 0;
-  } else {
-    if (v0.r0 < UINT64_C(0x8000000000000000)) {
-      return UINT64_C(0xffffffffffffffff);
-    } else {
-      return 1;
-    }
-  }
-}
-
 /* mathri_impl_rsqrt_cr: mathri_rsqrt_cr, correctly rounded.
    Lean: Mathri.Rsqrt.F64.CR.Gen.cr
    In the directed rounding modes: correctly rounded in that mode, by the same program without the rounding-mode guard, Lean: Mathri.Rsqrt.F64.CR.Gen.spec */

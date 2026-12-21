@@ -8,6 +8,7 @@ words away from the nearest point of the 25-bit grid (28 low zero bits), lies in
 module
 
 public import Mathri.Cbrt.F32.Word
+public import Mathri.Cbrt.F32.CellOf
 public import Mathri.F32.CellNeg
 public import Mathri.F64.Mode
 import Mathri.F64.Bits
@@ -97,12 +98,12 @@ theorem wide_bounds {T : ℝ} (hT1 : (2 : ℝ) ^ (-50 : ℤ) ≤ |T|) (hT2 : |T|
     (2 : ℝ) ^ (-100 : ℤ) ≤ |T| ∧ |T| ≤ 2 ^ 100 :=
   ⟨le_trans (zpow_le_zpow_right₀ (by norm_num) (by norm_num)) hT1, hT2.trans (by norm_num)⟩
 
-/-- **The fast path.** -/
-theorem fast_round (m : Mode) {y : Binary64} (fy : Fin64 y) {T : ℝ}
+/-- **The fast path**: `y` and `T` lie strictly inside one cell of the 25-bit grid. -/
+theorem fast_cell {y : Binary64} (fy : Fin64 y) {T : ℝ}
     (hT1 : (2 : ℝ) ^ (-100 : ℤ) ≤ |T|) (hT2 : |T| ≤ 2 ^ 100) (h : |val y - T| ≤ 1 / 2 ^ 49 * |T|)
     (hL1 : 32 ≤ ExecFloat.Binary.toNatBits y % 2 ^ 63 % 2 ^ 28)
     (hL2 : ExecFloat.Binary.toNatBits y % 2 ^ 63 % 2 ^ 28 ≤ 2 ^ 28 - 33) :
-    Mathri.F32.IsRound m T (rndM m y) := by
+    CellOf T y := by
   obtain ⟨h52, hE, -, habs, hy0, hsgn, -, hy2, hd⟩ := yword fy hT1 hT2 h
   set a := ExecFloat.Binary.toNatBits y % 2 ^ 63
   set c := a / 2 ^ 28
@@ -135,10 +136,18 @@ theorem fast_round (m : Mode) {y : Binary64} (fy : Fin64 y) {T : ℝ}
     norm_num
   have hLU1 : 32 * U ≤ L * U := mul_le_mul_of_nonneg_right hL1' hU0.le
   have hLU2 : L * U ≤ (2 ^ 28 - 33) * U := mul_le_mul_of_nonneg_right hL2' hU0.le
-  refine Mathri.F32.isRound_of_cell_signed m (c - 896 * 2 ^ 24) fy hy0 hsgn hmax ?_ ?_ ?_ ?_
+  refine ⟨fy, hy0, hsgn, hmax, c - 896 * 2 ^ 24, ?_, ?_, ?_, ?_⟩
   · rw [hlow, habs, hadd]; linarith only [hLU1, hU0]
   · rw [hup, hnext, habs, hadd]; linarith only [hLU2, hU0]
   · rw [hlow]; linarith only [hLU1, d1, hTU, hadd, hU0]
   · rw [hup, hnext]; linarith only [hLU2, d2, hTU, hadd, hU0]
+
+/-- **The fast path rounds `T`.** -/
+theorem fast_round (m : Mode) {y : Binary64} (fy : Fin64 y) {T : ℝ}
+    (hT1 : (2 : ℝ) ^ (-100 : ℤ) ≤ |T|) (hT2 : |T| ≤ 2 ^ 100) (h : |val y - T| ≤ 1 / 2 ^ 49 * |T|)
+    (hL1 : 32 ≤ ExecFloat.Binary.toNatBits y % 2 ^ 63 % 2 ^ 28)
+    (hL2 : ExecFloat.Binary.toNatBits y % 2 ^ 63 % 2 ^ 28 ≤ 2 ^ 28 - 33) :
+    Mathri.F32.IsRound m T (rndM m y) :=
+  (fast_cell fy hT1 hT2 h hL1 hL2).isRound m
 
 end Mathri.Cbrt.F32

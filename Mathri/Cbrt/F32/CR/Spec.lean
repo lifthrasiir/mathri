@@ -42,7 +42,7 @@ theorem cbrt_range {x : Binary32} (hx : Mathri.F32.Fin32 x) (h0 : Mathri.F32.val
     exact pow_le_pow_right₀ (by norm_num) (by norm_num)
 
 /-- The test of the program on the 28 low bits of `y`'s word. -/
-private theorem test_iff (wyn : ℕ) (hw : wyn < 2 ^ 64) :
+theorem test_iff (wyn : ℕ) (hw : wyn < 2 ^ 64) :
     ((BitVec.ofNat 64 wyn + 32#64) &&& 0xfffffff#64).toNat < (64#64).toNat ↔
       wyn % 2 ^ 63 % 2 ^ 28 ≤ 31 ∨ 2 ^ 28 - 32 ≤ wyn % 2 ^ 63 % 2 ^ 28 := by
   rw [BitVec.toNat_and, BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hw,
@@ -67,28 +67,31 @@ theorem cbKer_isRound (m : Mode) {x : Binary32} (hx : Mathri.F32.Fin32 x)
     exact fast_round m fy (wide_bounds hT1 hT2).1 (wide_bounds hT1 hT2).2 hy (by omega) (by omega)
 
 /-- `x + x` is a NaN on a NaN. -/
-private theorem add_nan {x : Binary32} (hx : ExecFloat.Binary.isNaN x = true) (m : Mode) :
+theorem add_nan {x : Binary32} (hx : ExecFloat.Binary.isNaN x = true) (m : Mode) :
     ExecFloat.Binary.isNaN (ExecFloat.Binary.add x x m) = true := by
   unfold ExecFloat.Binary.isNaN at *
   rw [ExecFloat.Binary.toModel_add]
   exact Model.isNaN_add_of_isNaN (Or.inl hx) _
+
+/-- The first test of the program holds on every finite nonzero input. -/
+theorem cb_test {x : Binary32} (hx : Mathri.F32.Fin32 x) (h0 : Mathri.F32.val x ≠ 0) :
+    ((BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32) - 1#32).toNat <
+      (0x7f7fffff#32).toNat := by
+  have hw := Mathri.F32.bits32_lt x
+  have hfin := (Mathri.F32.fin_iff_word x).1 hx
+  have hnz : ExecFloat.Binary.toNatBits x % 2 ^ 31 ≠ 0 := fun h =>
+    h0 ((Mathri.F32.val_word_sign x hx).2.2.2 h)
+  have := Mathri.F32.ax_toNat x
+  rw [BitVec.toNat_sub, this, show (1#32).toNat = 1 from rfl,
+    show (0x7f7fffff#32).toNat = 0x7f7fffff from rfl]
+  omega
 
 /-- **`cbrtf` on finite nonzero inputs.** -/
 theorem cbF_isRound (m : Mode) {x : Binary32} (hx : Mathri.F32.Fin32 x)
     (h0 : Mathri.F32.val x ≠ 0) : Mathri.F32.IsRound m (cbrt (Mathri.F32.val x)) (cbF m x) := by
   unfold cbF
   simp only
-  have hw := Mathri.F32.bits32_lt x
-  have hfin := (Mathri.F32.fin_iff_word x).1 hx
-  have hnz : ExecFloat.Binary.toNatBits x % 2 ^ 31 ≠ 0 := fun h =>
-    h0 ((Mathri.F32.val_word_sign x hx).2.2.2 h)
-  have hc : ((BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32) - 1#32).toNat <
-      (0x7f7fffff#32).toNat := by
-    have := Mathri.F32.ax_toNat x
-    rw [BitVec.toNat_sub, this, show (1#32).toNat = 1 from rfl,
-      show (0x7f7fffff#32).toNat = 0x7f7fffff from rfl]
-    omega
-  rw [ite_eq_left hc]
+  rw [ite_eq_left (cb_test hx h0)]
   exact cbKer_isRound m hx h0
 
 /-- The ends: `±∞`. -/
@@ -98,20 +101,23 @@ theorem cbF_inf (m : Mode) : cbF m inf32 = inf32 ∧ cbF m ninf32 = ninf32 := by
     simp +decide only [Mathri.F32.inf32, Mathri.F32.ninf32, ite_false]
     cases m <;> decide
 
+/-- The first test of the program fails on a NaN. -/
+theorem cb_test_nan {x : Binary32} (hx : ExecFloat.Binary.isNaN x = true) :
+    ¬ ((BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32) - 1#32).toNat <
+      (0x7f7fffff#32).toNat := by
+  have hn := Mathri.F32.nan_ax hx
+  have := Mathri.F32.ax_toNat x
+  rw [BitVec.toNat_sub, this, show (1#32).toNat = 1 from rfl,
+    show (0x7f7fffff#32).toNat = 0x7f7fffff from rfl]
+  rw [this, show (0x7f800001#32).toNat = 0x7f800001 from rfl] at hn
+  omega
+
 /-- NaN. -/
 theorem cbF_nan (m : Mode) {x : Binary32} (hx : ExecFloat.Binary.isNaN x = true) :
     ExecFloat.Binary.isNaN (cbF m x) = true := by
-  have hn := Mathri.F32.nan_ax hx
   unfold cbF
   simp only
-  have h1 : ¬ ((BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32) - 1#32).toNat <
-      (0x7f7fffff#32).toNat := by
-    have := Mathri.F32.ax_toNat x
-    rw [BitVec.toNat_sub, this, show (1#32).toNat = 1 from rfl,
-      show (0x7f7fffff#32).toNat = 0x7f7fffff from rfl]
-    rw [this, show (0x7f800001#32).toNat = 0x7f800001 from rfl] at hn
-    omega
-  rw [ite_eq_right h1]
+  rw [ite_eq_right (cb_test_nan hx)]
   exact add_nan hx m
 
 /-- `±0`. -/

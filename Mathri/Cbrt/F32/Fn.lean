@@ -37,16 +37,20 @@ open Mathri.IR Mathri.F64 FloatLib.Floats
 section
 variable (m : Mode)
 
-/-- The cold path, from the words `wy` of `y` and `wd` of `x`: `cb` the index of the nearest point
-`b = B·2^(Eb - 1047)` of the 25-bit grid (word `cb·2^28`, `B = 2^24 + cb mod 2^24`, `Eb = ⌊cb/2^24⌋`). -/
-noncomputable def cbHard (wy wd : BitVec 64) : Binary32 :=
+/-- The binary64 of the cold path, from the words `wy` of `y` and `wd` of `x`: `cb` the index of the
+nearest point `b = B·2^(Eb - 1047)` of the 25-bit grid (word `cb·2^28`, `B = 2^24 + cb mod 2^24`,
+`Eb = ⌊cb/2^24⌋`), nudged by one word toward the cube root unless `|x| = b³`. -/
+def cbHardZ (wy wd : BitVec 64) : Binary64 :=
   let cb := ((wy &&& 0x7fffffffffffffff#64) + 0x8000000#64) >>> 28
   let D := ((((wd &&& 0xfffffffffffff#64) ||| 0x10000000000000#64) >>> 29) <<<
       (((((wd >>> 52) &&& 0x7ff#64) - (cb >>> 24) * 3#64) + 2095#64).toNat % 64)) -
     (let B := (cb &&& 0xffffff#64) ||| 0x1000000#64; B * B * B)
-  rndM m (ExecFloat.Binary.ofNatBits
+  ExecFloat.Binary.ofNatBits
     ((if D = 0#64 then cb <<< 28 else if D.toNat < (0x8000000000000000#64).toNat then (cb <<< 28) + 1#64
-      else (cb <<< 28) - 1#64) ||| (wd &&& 0x8000000000000000#64)).toNat)
+      else (cb <<< 28) - 1#64) ||| (wd &&& 0x8000000000000000#64)).toNat
+
+/-- The cold path: `rnd` of `cbHardZ`. -/
+noncomputable def cbHard (wy wd : BitVec 64) : Binary32 := rndM m (cbHardZ wy wd)
 
 /-- `±G[128i + j]·2^(q - 150)` for the word `wd`. -/
 def cbScale (wd : BitVec 64) : Binary64 :=
@@ -77,8 +81,16 @@ end
 
 /-! ## The MathriIR -/
 
-/-- The cold path, of the parameters `[wy, wd]` (context `[wd, wy]`). -/
-def cbHardIR : Exp [.u64, .u64] .f32 :=
+/-- The binary64 of the cold path, in the context `[D, wb, cb, wd, wy]`. -/
+def cbHardZIR : Exp [.u64, .u64, .u64, .u64, .u64] .f64 :=
+  .ofBits64 (.or
+    (.ite (.eq (v# 0) (.word 0#64)) (v# 1)
+      (.ite (.ult (v# 0) (.word 0x8000000000000000#64)) (.iadd (v# 1) (.word 1#64))
+        (.isub (v# 1) (.word 1#64))))
+    (.and (v# 3) (.word 0x8000000000000000#64)))
+
+/-- The cold path around `body`, of the parameters `[wy, wd]` (context `[wd, wy]`). -/
+def cbHardLets {τ : Ty} (body : Exp [.u64, .u64, .u64, .u64, .u64] τ) : Exp [.u64, .u64] τ :=
   -- cb: [cb, wd, wy]
   .let_ (.shr (.iadd (.and (v# 1) (.word 0x7fffffffffffffff#64)) (.word 0x8000000#64)) 28)
   -- wb: [wb, cb, wd, wy]
@@ -90,11 +102,10 @@ def cbHardIR : Exp [.u64, .u64] .f32 :=
           (.word 2095#64)))
       (.let_ (.or (.and (v# 1) (.word 0xffffff#64)) (.word 0x1000000#64))
         (.imul (.imul (v# 0) (v# 0)) (v# 0))))
-  (.rnd (.ofBits64 (.or
-    (.ite (.eq (v# 0) (.word 0#64)) (v# 1)
-      (.ite (.ult (v# 0) (.word 0x8000000000000000#64)) (.iadd (v# 1) (.word 1#64))
-        (.isub (v# 1) (.word 1#64))))
-    (.and (v# 3) (.word 0x8000000000000000#64)))))))
+  body))
+
+/-- The cold path, of the parameters `[wy, wd]` (context `[wd, wy]`). -/
+def cbHardIR : Exp [.u64, .u64] .f32 := cbHardLets (.rnd cbHardZIR)
 
 /-- `cbY` with `wd` in `v# 0`. -/
 def cbYIR {Γ : List Ty} : Exp (.u64 :: Γ) .f64 :=
@@ -139,8 +150,28 @@ def fn : Fn1 := ⟨"mathri_cbrtf_cr", cbIR⟩
 private theorem cbHardIR_evalM' (m : Mode) (wy wd : BitVec 64) :
     cbHardIR.evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons wd (.cons wy .nil)) =
       cbHard m wy wd := by
-  simp only [cbHardIR, cbHard, Exp.evalM, Env.get, decide_eq_true_eq]
+  simp only [cbHardIR, cbHardLets, cbHardZIR, cbHard, cbHardZ, Exp.evalM, Env.get,
+    decide_eq_true_eq]
   rfl
+
+/-- `cbHardZIR` on the words of its context. -/
+theorem cbHardZIR_evalM (m : Mode) (pool : Nat → Binary32) (D wb cb wd wy : BitVec 64) :
+    cbHardZIR.evalM m pool (.cons D (.cons wb (.cons cb (.cons wd (.cons wy .nil))))) =
+      ExecFloat.Binary.ofNatBits
+        ((if D = 0#64 then wb else if D.toNat < (0x8000000000000000#64).toNat then wb + 1#64
+          else wb - 1#64) ||| (wd &&& 0x8000000000000000#64)).toNat := by
+  simp only [cbHardZIR, Exp.evalM, Env.get, decide_eq_true_eq]
+
+/-- `cbHardLets body` runs `body` on the words of the cold path, as `cbHardZ` computes them. -/
+theorem cbHardLets_evalM {τ : Ty} (body : Exp [.u64, .u64, .u64, .u64, .u64] τ) (m : Mode)
+    (pool : Nat → Binary32) (wy wd : BitVec 64) :
+    (cbHardLets body).evalM m pool (.cons wd (.cons wy .nil)) =
+      let cb := ((wy &&& 0x7fffffffffffffff#64) + 0x8000000#64) >>> 28
+      let D := ((((wd &&& 0xfffffffffffff#64) ||| 0x10000000000000#64) >>> 29) <<<
+          (((((wd >>> 52) &&& 0x7ff#64) - (cb >>> 24) * 3#64) + 2095#64).toNat % 64)) -
+        (let B := (cb &&& 0xffffff#64) ||| 0x1000000#64; B * B * B)
+      body.evalM m pool (.cons D (.cons (cb <<< 28) (.cons cb (.cons wd (.cons wy .nil))))) := by
+  simp only [cbHardLets, Exp.evalM, Env.get]
 
 /-- The same, at the type of a call's body (`ps.reverseAux []`). -/
 private theorem cbHardIR_evalM (m : Mode) (wy wd : BitVec 64) :
@@ -148,13 +179,13 @@ private theorem cbHardIR_evalM (m : Mode) (wy wd : BitVec 64) :
       cbHardIR (.cons wd (.cons wy .nil)) = cbHard m wy wd :=
   cbHardIR_evalM' m wy wd
 
-private theorem cbYIR_evalM (m : Mode) {Γ : List Ty} (wd : BitVec 64) (ρ : Env Γ) :
+theorem cbYIR_evalM (m : Mode) {Γ : List Ty} (wd : BitVec 64) (ρ : Env Γ) :
     (cbYIR (Γ := Γ)).evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons wd ρ) = cbY m wd := by
   simp only [cbYIR, cbPolyIR, Exp.evalM, Env.get]
   rfl
 
 /-- The bits of a binary64 are a word: `ofBits64 (bits64 y) = y`. -/
-private theorem ofBits_bits (y : Binary64) :
+theorem ofBits_bits (y : Binary64) :
     (ExecFloat.Binary.ofNatBits (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits y)).toNat : Binary64) = y := by
   rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (toNatBits_lt64 y), ExecFloat.Binary.ofNatBits_toNatBits]
 

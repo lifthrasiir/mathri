@@ -53,4 +53,22 @@ structure CertifiedRsqrtCR where
   theorem_ : String
   sound : RsqrtSpec64CR fn.run
 
+/-- The binary64 interval version of `rsqrt`: on every finite positive input a strict enclosure of
+`1/√x` (`Mathri.F64.EnclX`), `[+∞, +∞]` at `+0`, `[-∞, -∞]` at `-0`, `[+0, +0]` at `+∞`, and
+`[NaN, NaN]` at every `x < 0` (`-∞` included) and on NaN. -/
+def RsqrtSpec64In (f : Binary64 → Binary64 × Binary64) : Prop :=
+  (∀ x : Binary64, Fin64 x → 0 < val x → EnclX (f x).1 (f x).2 (rsqrtR (val x))) ∧
+  f zero64 = (inf64, inf64) ∧ f nzero64 = (ninf64, ninf64) ∧ f inf64 = (zero64, zero64) ∧
+  (∀ x : Binary64, Fin64 x → val x < 0 →
+    ExecFloat.Binary.isNaN (f x).1 = true ∧ ExecFloat.Binary.isNaN (f x).2 = true) ∧
+  (ExecFloat.Binary.isNaN (f ninf64).1 = true ∧ ExecFloat.Binary.isNaN (f ninf64).2 = true) ∧
+  (∀ x : Binary64, ExecFloat.Binary.isNaN x = true →
+    ExecFloat.Binary.isNaN (f x).1 = true ∧ ExecFloat.Binary.isNaN (f x).2 = true)
+
+/-- A binary64 MathriIR interval function together with its `RsqrtSpec64In`. -/
+structure CertifiedRsqrtIn where
+  fn : Mathri.IR.Fn1DI
+  theorem_ : String
+  sound : RsqrtSpec64In fn.run
+
 end Mathri.Rsqrt

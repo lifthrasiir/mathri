@@ -7451,6 +7451,22 @@ const mathri_impl mathri_impls[] = {
 #ifdef MATHRI_VEC512
   {"mathri_lgammaf_in", "lgammaf", 32, -2, 0.0, 16, 1, 0u, "Mathri.Lgamma.F32.IN.Gen.certified", "Mathri.TMD.lgammaf_cell", (mathri_fnptr)mathri_impl_lgammaf_in_x16},
 #endif
+  {"mathri_cbrtf_in", "cbrtf", 32, -2, 0.0, 1, 1, 0u, "Mathri.Cbrt.F32.IN.Gen.certified", 0, (mathri_fnptr)mathri_impl_cbrtf_in},
+  {"mathri_cbrtf_in", "cbrtf", 32, -2, 0.0, 4, 1, 0u, "Mathri.Cbrt.F32.IN.Gen.certified", 0, (mathri_fnptr)mathri_impl_cbrtf_in_x4},
+#ifdef MATHRI_VEC256
+  {"mathri_cbrtf_in", "cbrtf", 32, -2, 0.0, 8, 1, 0u, "Mathri.Cbrt.F32.IN.Gen.certified", 0, (mathri_fnptr)mathri_impl_cbrtf_in_x8},
+#endif
+#ifdef MATHRI_VEC512
+  {"mathri_cbrtf_in", "cbrtf", 32, -2, 0.0, 16, 1, 0u, "Mathri.Cbrt.F32.IN.Gen.certified", 0, (mathri_fnptr)mathri_impl_cbrtf_in_x16},
+#endif
+  {"mathri_rsqrtf_in", "rsqrtf", 32, -2, 0.0, 1, 1, 0u, "Mathri.Rsqrt.F32.IN.Gen.certified", 0, (mathri_fnptr)mathri_impl_rsqrtf_in},
+  {"mathri_rsqrtf_in", "rsqrtf", 32, -2, 0.0, 4, 1, 0u, "Mathri.Rsqrt.F32.IN.Gen.certified", 0, (mathri_fnptr)mathri_impl_rsqrtf_in_x4},
+#ifdef MATHRI_VEC256
+  {"mathri_rsqrtf_in", "rsqrtf", 32, -2, 0.0, 8, 1, 0u, "Mathri.Rsqrt.F32.IN.Gen.certified", 0, (mathri_fnptr)mathri_impl_rsqrtf_in_x8},
+#endif
+#ifdef MATHRI_VEC512
+  {"mathri_rsqrtf_in", "rsqrtf", 32, -2, 0.0, 16, 1, 0u, "Mathri.Rsqrt.F32.IN.Gen.certified", 0, (mathri_fnptr)mathri_impl_rsqrtf_in_x16},
+#endif
 #if MATHRI_FMA
   {"mathri_exp2_in", "exp2", 64, -2, 0.0, 1, 1, 0u, "Mathri.Exp2.F64.IN.Gen.certified", "Mathri.TMD.exp2_in_tmd", (mathri_fnptr)mathri_impl_exp2_in},
 #else
@@ -8242,6 +8258,22 @@ const mathri_impl mathri_impls[] = {
 #else
   {"mathri_log10p1_in", "log10p1", 64, -2, 0.0, 8, 1, MATHRI_IMPL_NOFMA, "Mathri.Log10p1.F64.IN.Inst.log10p1_inNoFma", "Mathri.TMD.log10p1_in_tmd", (mathri_fnptr)mathri_impl_log10p1_in_x8},
 #endif
+#endif
+  {"mathri_cbrt_in", "cbrt", 64, -2, 0.0, 1, 1, 0u, "Mathri.Cbrt.F64.IN.Gen.cbrt_in", 0, (mathri_fnptr)mathri_impl_cbrt_in},
+  {"mathri_cbrt_in", "cbrt", 64, -2, 0.0, 2, 1, 0u, "Mathri.Cbrt.F64.IN.Gen.cbrt_in", 0, (mathri_fnptr)mathri_impl_cbrt_in_x2},
+#ifdef MATHRI_VEC256
+  {"mathri_cbrt_in", "cbrt", 64, -2, 0.0, 4, 1, 0u, "Mathri.Cbrt.F64.IN.Gen.cbrt_in", 0, (mathri_fnptr)mathri_impl_cbrt_in_x4},
+#endif
+#ifdef MATHRI_VEC512
+  {"mathri_cbrt_in", "cbrt", 64, -2, 0.0, 8, 1, 0u, "Mathri.Cbrt.F64.IN.Gen.cbrt_in", 0, (mathri_fnptr)mathri_impl_cbrt_in_x8},
+#endif
+  {"mathri_rsqrt_in", "rsqrt", 64, -2, 0.0, 1, 1, 0u, "Mathri.Rsqrt.F64.IN.Gen.rsqrt_in", 0, (mathri_fnptr)mathri_impl_rsqrt_in},
+  {"mathri_rsqrt_in", "rsqrt", 64, -2, 0.0, 2, 1, 0u, "Mathri.Rsqrt.F64.IN.Gen.rsqrt_in", 0, (mathri_fnptr)mathri_impl_rsqrt_in_x2},
+#ifdef MATHRI_VEC256
+  {"mathri_rsqrt_in", "rsqrt", 64, -2, 0.0, 4, 1, 0u, "Mathri.Rsqrt.F64.IN.Gen.rsqrt_in", 0, (mathri_fnptr)mathri_impl_rsqrt_in_x4},
+#endif
+#ifdef MATHRI_VEC512
+  {"mathri_rsqrt_in", "rsqrt", 64, -2, 0.0, 8, 1, 0u, "Mathri.Rsqrt.F64.IN.Gen.rsqrt_in", 0, (mathri_fnptr)mathri_impl_rsqrt_in_x8},
 #endif
 };
 const unsigned mathri_nimpls = sizeof mathri_impls / sizeof mathri_impls[0];
@@ -13801,6 +13833,22 @@ MATHRI_EXPORT64(lgamma, p51, lgamma_p0)
 #ifdef MATHRI_VEC512
   {"mathri_lgammaf_in", "mathri_lgammaf_in", 16, (mathri_fnptr)mathri_lgammaf_in_x16},
 #endif
+  {"mathri_cbrtf_in", "mathri_cbrtf_in", 1, (mathri_fnptr)mathri_cbrtf_in},
+  {"mathri_cbrtf_in", "mathri_cbrtf_in", 4, (mathri_fnptr)mathri_cbrtf_in_x4},
+#ifdef MATHRI_VEC256
+  {"mathri_cbrtf_in", "mathri_cbrtf_in", 8, (mathri_fnptr)mathri_cbrtf_in_x8},
+#endif
+#ifdef MATHRI_VEC512
+  {"mathri_cbrtf_in", "mathri_cbrtf_in", 16, (mathri_fnptr)mathri_cbrtf_in_x16},
+#endif
+  {"mathri_rsqrtf_in", "mathri_rsqrtf_in", 1, (mathri_fnptr)mathri_rsqrtf_in},
+  {"mathri_rsqrtf_in", "mathri_rsqrtf_in", 4, (mathri_fnptr)mathri_rsqrtf_in_x4},
+#ifdef MATHRI_VEC256
+  {"mathri_rsqrtf_in", "mathri_rsqrtf_in", 8, (mathri_fnptr)mathri_rsqrtf_in_x8},
+#endif
+#ifdef MATHRI_VEC512
+  {"mathri_rsqrtf_in", "mathri_rsqrtf_in", 16, (mathri_fnptr)mathri_rsqrtf_in_x16},
+#endif
   {"mathri_exp2_in", "mathri_exp2_in", 1, (mathri_fnptr)mathri_exp2_in},
   {"mathri_exp2_in", "mathri_exp2_in", 2, (mathri_fnptr)mathri_exp2_in_x2},
 #ifdef MATHRI_VEC256
@@ -14072,6 +14120,22 @@ MATHRI_EXPORT64(lgamma, p51, lgamma_p0)
 #endif
 #ifdef MATHRI_VEC512
   {"mathri_log10p1_in", "mathri_log10p1_in", 8, (mathri_fnptr)mathri_log10p1_in_x8},
+#endif
+  {"mathri_cbrt_in", "mathri_cbrt_in", 1, (mathri_fnptr)mathri_cbrt_in},
+  {"mathri_cbrt_in", "mathri_cbrt_in", 2, (mathri_fnptr)mathri_cbrt_in_x2},
+#ifdef MATHRI_VEC256
+  {"mathri_cbrt_in", "mathri_cbrt_in", 4, (mathri_fnptr)mathri_cbrt_in_x4},
+#endif
+#ifdef MATHRI_VEC512
+  {"mathri_cbrt_in", "mathri_cbrt_in", 8, (mathri_fnptr)mathri_cbrt_in_x8},
+#endif
+  {"mathri_rsqrt_in", "mathri_rsqrt_in", 1, (mathri_fnptr)mathri_rsqrt_in},
+  {"mathri_rsqrt_in", "mathri_rsqrt_in", 2, (mathri_fnptr)mathri_rsqrt_in_x2},
+#ifdef MATHRI_VEC256
+  {"mathri_rsqrt_in", "mathri_rsqrt_in", 4, (mathri_fnptr)mathri_rsqrt_in_x4},
+#endif
+#ifdef MATHRI_VEC512
+  {"mathri_rsqrt_in", "mathri_rsqrt_in", 8, (mathri_fnptr)mathri_rsqrt_in_x8},
 #endif
 };
 const unsigned mathri_nexports = sizeof mathri_exports / sizeof mathri_exports[0];

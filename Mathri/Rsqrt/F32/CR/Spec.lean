@@ -49,7 +49,7 @@ theorem rsqrt_range {x : Binary32} (hx : Mathri.F32.Fin32 x) (hpos : 0 < Mathri.
     refine this.trans ?_; norm_num
 
 /-- The test of the program on the 28 low bits of `y`'s word. -/
-private theorem test_iff (wyn : ℕ) (hw : wyn < 2 ^ 64) :
+theorem test_iff (wyn : ℕ) (hw : wyn < 2 ^ 64) :
     ((BitVec.ofNat 64 wyn + 32#64) &&& 0xfffffff#64).toNat < (64#64).toNat ↔
       wyn % 2 ^ 63 % 2 ^ 28 ≤ 31 ∨ 2 ^ 28 - 32 ≤ wyn % 2 ^ 63 % 2 ^ 28 := by
   rw [BitVec.toNat_and, BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hw,
@@ -78,7 +78,7 @@ theorem rsKer_isRound (m : Mode) {x : Binary32} (hx : Mathri.F32.Fin32 x)
     exact fast_round m fy hT1 hT2 hy' (by omega) (by omega)
 
 /-- The first test of the program holds exactly on the positive finite words. -/
-private theorem test_pos (ux : ℕ) (hw : ux < 2 ^ 32) :
+theorem test_pos (ux : ℕ) (hw : ux < 2 ^ 32) :
     (BitVec.ofNat 32 ux - 1#32).toNat < (0x7f7fffff#32).toNat ↔ 1 ≤ ux ∧ ux < 0x7f800000 := by
   rw [BitVec.toNat_sub, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hw,
     show (1 : ℕ) % 2 ^ 32 = 1 from rfl, show (0x7f7fffff#32).toNat = 0x7f7fffff from rfl]

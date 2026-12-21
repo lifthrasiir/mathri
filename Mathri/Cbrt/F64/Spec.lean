@@ -54,4 +54,19 @@ structure CertifiedCbrtCR where
   theorem_ : String
   sound : CbrtSpec64CR fn.run
 
+/-- The binary64 interval version of `cbrt`: on every finite input a strict enclosure of `∛x`
+(`Mathri.F64.EnclX`; `[x, x]` at `±0`, where `∛x = x`), `[±∞, ±∞]` at `±∞`, `[NaN, NaN]` on NaN. -/
+def CbrtSpec64In (f : Binary64 → Binary64 × Binary64) : Prop :=
+  (∀ x : Binary64, Fin64 x → EnclX (f x).1 (f x).2 (cbrt (val x))) ∧
+  f inf64 = (inf64, inf64) ∧ f ninf64 = (ninf64, ninf64) ∧
+  (∀ x : Binary64, ExecFloat.Binary.isNaN x = true →
+    ExecFloat.Binary.isNaN (f x).1 = true ∧ ExecFloat.Binary.isNaN (f x).2 = true) ∧
+  (∀ x : Binary64, Fin64 x → val x = 0 → f x = (x, x))
+
+/-- A binary64 MathriIR interval function together with its `CbrtSpec64In`. -/
+structure CertifiedCbrtIn where
+  fn : Mathri.IR.Fn1DI
+  theorem_ : String
+  sound : CbrtSpec64In fn.run
+
 end Mathri.Cbrt

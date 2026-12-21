@@ -9,6 +9,7 @@ module
 
 public import Mathri.Sinh.Spec
 public import Mathri.Real.Cbrt
+public import Mathri.F32.Directed
 
 @[expose] public section
 
@@ -39,6 +40,16 @@ every finite nonzero input, and the ends. -/
 def CbrtSpec32RM (m : Mode) (f : Binary32 → Binary32) : Prop :=
   (∀ x : Binary32, Fin32 x → val x ≠ 0 → IsRound m (cbrt (val x)) (f x)) ∧ CbrtEnds32 f
 
+/-- The interval version of `cbrtf`: on every finite nonzero input a strict enclosure of `cbrt x`
+(`Mathri.F32.EnclX`: `[v, v]` where `cbrt x = v` is a binary32), `[x, x]` at `±0` and at `±∞`,
+NaN for NaN. -/
+def CbrtSpec32In (f : Binary32 → Binary32 × Binary32) : Prop :=
+  (∀ x : Binary32, Fin32 x → val x ≠ 0 → EnclX (f x).1 (f x).2 (cbrt (val x))) ∧
+  f inf32 = (inf32, inf32) ∧ f ninf32 = (ninf32, ninf32) ∧
+  (∀ x : Binary32, ExecFloat.Binary.isNaN x = true →
+    ExecFloat.Binary.isNaN (f x).1 = true ∧ ExecFloat.Binary.isNaN (f x).2 = true) ∧
+  (∀ x : Binary32, Fin32 x → val x = 0 → f x = (x, x))
+
 /-- A binary32 MathriIR function together with its `CbrtSpec32`. -/
 structure CertifiedCbrtf where
   fn : Mathri.IR.Fn1
@@ -51,5 +62,11 @@ structure CertifiedCbrtfCR where
   fn : Mathri.IR.Fn1
   theorem_ : String
   sound : CbrtSpec32CR fn.run
+
+/-- A binary32 MathriIR interval function together with its `CbrtSpec32In`. -/
+structure CertifiedCbrtfIn where
+  fn : Mathri.IR.Fn1I
+  theorem_ : String
+  sound : CbrtSpec32In fn.run
 
 end Mathri.Cbrt

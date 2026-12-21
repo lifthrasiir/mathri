@@ -149,10 +149,34 @@ private theorem sel_int {s : BitVec 64}
       (s = 0xffffffffffffffff#64 → s.toInt = -1) := by
   rcases h with rfl | rfl | rfl <;> refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> decide
 
-/-- **The kernel rounds `1/√x`** on every finite `x > 0`, in every mode, to a finite result. -/
-theorem ker_isRound (m : Mode) {x : Binary64} (hx : Fin64 x) (hpos : 0 < val x) :
-    Fin64 (rsKer m (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)) x) ∧
-      IsRound m (rsqrtR (val x)) (rsKer m (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)) x) := by
+/-- `b = 2^80/√M` is even. -/
+private theorem even_of_bigF {b M : ℕ} (hb : 2 ^ 53 ≤ b) (hM : 0 < M) (h : (b : ℝ) = bigF M) :
+    b % 2 = 0 := by
+  have hs : 0 < Real.sqrt (M : ℝ) := Real.sqrt_pos.2 (by exact_mod_cast hM)
+  have h1 : (b : ℝ) * Real.sqrt M = 2 ^ 80 := by rw [h]; unfold bigF; field_simp
+  have h2 : (b : ℝ) ^ 2 * M = 2 ^ 160 := by
+    have this : ((b : ℝ) * Real.sqrt M) ^ 2 = (2 ^ 80) ^ 2 := by rw [h1]
+    rw [mul_pow, Real.sq_sqrt (Nat.cast_nonneg _)] at this
+    rw [this]; norm_num
+  have h3 : b ^ 2 * M = 2 ^ 160 := by exact_mod_cast h2
+  have h4 : b ∣ 2 ^ 160 := ⟨b * M, by rw [← h3]; ring⟩
+  obtain ⟨i, -, rfl⟩ := (Nat.dvd_prime_pow Nat.prime_two).1 h4
+  rcases i with _ | i
+  · exact absurd hb (by norm_num)
+  · rw [pow_succ]; exact Nat.mul_mod_left _ _
+
+/-- **The grid point of the kernel**: on every finite `x > 0`, in every mode, `rsPt` hands `k` the
+point `b ∈ [2^53, 2^54]` (`b·2^(Eb - 1076)` near `1/√x = F·2^(Eb - 1076)`), the side `s` of `F`
+against it, and `Eb`. -/
+theorem pt_spec (m : Mode) {x : Binary64} (hx : Fin64 x) (hpos : 0 < val x) {α : Type}
+    (k : BitVec 64 → BitVec 64 → BitVec 64 → α) :
+    ∃ (b Eb : ℕ) (s : BitVec 64) (F : ℝ),
+      rsPt m (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)) x k =
+        k (BitVec.ofNat 64 b) s (BitVec.ofNat 64 Eb) ∧
+      2 ^ 53 ≤ b ∧ b ≤ 2 ^ 54 ∧ 511 ≤ Eb ∧ Eb ≤ 1560 ∧ -1 ≤ s.toInt ∧ s.toInt ≤ 1 ∧
+      rsqrtR (val x) = F * 2 ^ ((Eb : ℤ) - 1076) ∧ 2 ^ 53 < F ∧ F ≤ 2 ^ 54 ∧
+      ((s = 0#64 ∧ (b : ℝ) = F) ∨ (s = 1#64 ∧ (b : ℝ) < F ∧ F < b + 1) ∨
+        (s = 0xffffffffffffffff#64 ∧ (b : ℝ) - 1 < F ∧ F < b)) ∧ (s = 0#64 → b % 2 = 0) := by
   have hW64 := toNatBits_lt64 x
   have hcond : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)).toNat < (0x10000000000000#64).toNat ↔
       ExecFloat.Binary.toNatBits x < 2 ^ 52 := by
@@ -170,7 +194,7 @@ theorem ker_isRound (m : Mode) {x : Binary64} (hx : Fin64 x) (hpos : 0 < val x) 
     · rw [ite_eq_left (hcond.2 h), hadj_def, ite_eq_left h]
     · rw [ite_eq_right (fun h' => h (hcond.1 h')), hadj_def, ite_eq_right h]
   have hadj54 : adj ≤ 54 := by rw [hadj_def]; split_ifs <;> norm_num
-  unfold rsKer
+  unfold rsPt
   simp only
   rw [hxs, hadj]
   set ws := ExecFloat.Binary.toNatBits (xs54 m x) with hws
@@ -258,25 +282,45 @@ theorem ker_isRound (m : Mode) {x : Binary64} (hx : Fin64 x) (hpos : 0 < val x) 
     · exact Or.inr (Or.inr h)
   obtain ⟨hs1, hs2, hs0, hsp, hsn⟩ := sel_int hsel
   have hEb3 : 511 ≤ Eb ∧ Eb ≤ 1560 := by omega
-  obtain ⟨fy, vy⟩ := cellOut_spec_pos m (Eb := Eb) (s := rsSel (BitVec.ofNat 64 Mn) (BitVec.ofNat 64 R0n)) hb1 hb2
-    hEb3.1 hEb3.2 ⟨hs1, hs2⟩
-  refine ⟨fy, ?_⟩
   -- the value
   have hxv : val x * 2 ^ adj = ((2 ^ 52 + fr : ℕ) : ℝ) * 2 ^ ((E : ℤ) - 1075) := by
     rw [← vxs, val_ws fxs ws1 ws2]
-  rw [rsqrt_val hfr52 hxv hEb2 hE2]
-  refine isRound_cellOut_pos m fy hEb3.1 hF1 hF2 vy ?_
-  rcases hcases with ⟨h, h'⟩ | ⟨h, h'⟩ | ⟨h, h'⟩
-  · exact Or.inl ⟨hs0 h, h'⟩
-  · refine Or.inr (Or.inl ⟨hsp h, h', ?_⟩)
-    have := (abs_lt.1 hbF).1; linarith only [this]
-  · refine Or.inr (Or.inr ⟨hsn h, ?_, h'⟩)
-    have := (abs_lt.1 hbF).2; linarith only [this]
+  have hval := rsqrt_val hfr52 hxv hEb2 hE2
+  refine ⟨b, Eb, rsSel (BitVec.ofNat 64 Mn) (BitVec.ofNat 64 R0n), bigF Mn, rfl, hb1, hb2,
+    hEb3.1, hEb3.2, hs1, hs2, hval, hF1, hF2, ?_, ?_⟩
+  · rcases hcases with ⟨h, h'⟩ | ⟨h, h'⟩ | ⟨h, h'⟩
+    · exact Or.inl ⟨h, h'⟩
+    · refine Or.inr (Or.inl ⟨h, h', ?_⟩)
+      have := (abs_lt.1 hbF).1; linarith only [this]
+    · refine Or.inr (Or.inr ⟨h, ?_, h'⟩)
+      have := (abs_lt.1 hbF).2; linarith only [this]
+  · intro h0
+    rcases hcases with ⟨-, h'⟩ | ⟨h, -⟩ | ⟨h, -⟩
+    · exact even_of_bigF hb1 (by omega) h'
+    · rw [h] at h0; exact absurd h0 (by decide)
+    · rw [h] at h0; exact absurd h0 (by decide)
+
+/-- **The kernel rounds `1/√x`** on every finite `x > 0`, in every mode, to a finite result. -/
+theorem ker_isRound (m : Mode) {x : Binary64} (hx : Fin64 x) (hpos : 0 < val x) :
+    Fin64 (rsKer m (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)) x) ∧
+      IsRound m (rsqrtR (val x)) (rsKer m (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)) x) := by
+  obtain ⟨b, Eb, s, F, hk, hb1, hb2, hE1, hE2, hs1, hs2, hval, hF1, hF2, hc, -⟩ :=
+    pt_spec m hx hpos (rsOut m)
+  unfold rsKer
+  rw [hk]
+  obtain ⟨fy, vy⟩ := cellOut_spec_pos m (Eb := Eb) (s := s) hb1 hb2 hE1 hE2 ⟨hs1, hs2⟩
+  refine ⟨fy, ?_⟩
+  rw [hval]
+  refine isRound_cellOut_pos m fy hE1 hF1 hF2 vy ?_
+  rcases hc with ⟨h, h'⟩ | ⟨h, h'⟩ | ⟨h, h'⟩
+  · subst h; exact Or.inl ⟨rfl, h'⟩
+  · subst h; exact Or.inr (Or.inl ⟨rfl, h'⟩)
+  · subst h; exact Or.inr (Or.inr ⟨rfl, h'⟩)
 
 /-! ## The program -/
 
 /-- The first test of the program holds exactly on the positive finite words. -/
-private theorem test_pos (w : ℕ) (hw : w < 2 ^ 64) :
+theorem test_pos (w : ℕ) (hw : w < 2 ^ 64) :
     (BitVec.ofNat 64 w - 1#64).toNat < (0x7fefffffffffffff#64).toNat ↔ 1 ≤ w ∧ w < 0x7ff0000000000000 := by
   rw [BitVec.toNat_sub, BitVec.toNat_ofNat, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hw]
   omega
@@ -298,7 +342,7 @@ theorem rsF_isRound (m : Mode) {x : Binary64} (hx : Fin64 x) (hpos : 0 < val x) 
   exact ker_isRound m hx hpos
 
 /-- The word of `x`, as a natural number. -/
-private theorem word_toNat (x : Binary64) :
+theorem word_toNat (x : Binary64) :
     (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)).toNat = ExecFloat.Binary.toNatBits x := by
   rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (toNatBits_lt64 x)]
 

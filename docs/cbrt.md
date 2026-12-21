@@ -43,14 +43,29 @@ runs without the rounding-mode guard in every mode. The program has no FMA: the 
 the ladder with FMA and the FMA-free one, and every name (`mathri_cbrt_p0` … run `cr`,
 `Mathri.Registry.cbrt`).
 
+## `mathri_cbrt_in`
+
+`mathri_cbrt_in` (`Mathri/Cbrt/F64/IN/Fn.lean`) runs the same program up to the point `b`, the side
+and `Eb`, and replaces the last rounded addition by the end words of the cell of the 54-bit grid
+that holds `∛|x|` (`Mathri.F64.cellPtIn`, `Mathri/F64/CellPtIn.lean`, on `Mathri.F64.cellInW` of
+`Mathri/F64/CellIn.lean`): the cell `n = (Eb - 1)·2^53 + b`, or `n - 1` when `∛|x|` lies below `b`,
+gives the words `⌊n/2⌋` and `⌊n/2⌋ + 1` with the sign; side `0` gives `[b·u, b·u]` (`b³·u³ = |x|`
+makes `b` even: a binary64). `±0`, `±∞` and NaN give `[x + x, x + x]`. No axiom;
+`Mathri.Cbrt.F64.IN.Gen.spec` proves the enclosure in every mode (listed in
+`Mathri.Registry.anyModesIn`, no rounding-mode guard).
+
 ## Timings
 
 On an Apple M4, measured as in the [README](../README.md#functions) on the `|x| ≤ π/2` inputs: latency is core cycles per call with each input depending on the previous result, throughput cycles per element (the M4's performance cores run at up to 4.4 GHz, about 4.4 cycles per ns). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`): in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of three alternating runs. The system libm (macOS) `cbrt` promises no correct rounding. The program uses no FMA: the FMA-free build runs the same code.
 
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
-| `mathri_cbrt_cr` | 95.3 / 23.3<br>(95.3 / 23.2) | 95.4 / 23.3<br>(95.3 / 23.2) | 95.4 / 23.3<br>(95.4 / 23.2) | 95.4 / 23.2<br>(95.4 / 23.2) |
-| `mathri_cbrt_cr_x2` | 155 / 29.4<br>(155 / 29.4) | 155 / 29.4<br>(155 / 29.4) | 155 / 29.4<br>(155 / 29.4) | 155 / 29.4<br>(155 / 29.4) |
-| `mathri_cbrt_cr_x4` | 186 / 28.0<br>(186 / 28.2) | 186 / 28.1<br>(186 / 28.0) | 186 / 28.0<br>(186 / 28.1) | 186 / 28.0<br>(186 / 28.1) |
-| `mathri_cbrt_cr_x8` | 231 / 24.0<br>(231 / 23.8) | 231 / 24.0<br>(230 / 23.9) | 230 / 24.0<br>(230 / 23.9) | 230 / 23.9<br>(230 / 23.9) |
-| libm `cbrt` | 50.0 / 7.0 | 50.1 / 7.0 | 50.1 / 7.0 | 50.1 / 7.0 |
+| `mathri_cbrt_cr` | 89.6 / 18.5<br>(90.2 / 18.6) | 89.6 / 18.6<br>(89.8 / 18.6) | 89.5 / 18.5<br>(89.7 / 18.6) | 89.7 / 18.6<br>(89.7 / 18.7) |
+| `mathri_cbrt_cr_x2` | 154 / 30.3<br>(153 / 30.3) | 154 / 30.3<br>(153 / 30.2) | 154 / 30.2<br>(153 / 30.2) | 154 / 30.3<br>(154 / 30.2) |
+| `mathri_cbrt_cr_x4` | 187 / 28.8<br>(187 / 28.6) | 187 / 28.7<br>(188 / 28.7) | 188 / 28.8<br>(187 / 28.8) | 187 / 28.7<br>(188 / 28.8) |
+| `mathri_cbrt_cr_x8` | 234 / 25.9<br>(235 / 25.9) | 235 / 25.9<br>(234 / 26.0) | 234 / 25.9<br>(234 / 26.0) | 234 / 25.8<br>(234 / 25.9) |
+| `mathri_cbrt_in` | 83.9 / 18.2<br>(84.0 / 18.3) | 83.9 / 18.2<br>(84.0 / 18.3) | 83.9 / 18.3<br>(84.2 / 18.4) | 84.1 / 18.2<br>(84.0 / 18.3) |
+| `mathri_cbrt_in_x2` | 159 / 33.9<br>(160 / 33.9) | 159 / 33.8<br>(160 / 33.9) | 159 / 33.8<br>(160 / 34.1) | 159 / 33.6<br>(160 / 34.0) |
+| `mathri_cbrt_in_x4` | 193 / 29.5<br>(194 / 29.6) | 193 / 29.6<br>(194 / 29.6) | 193 / 29.7<br>(193 / 29.6) | 193 / 29.6<br>(193 / 29.6) |
+| `mathri_cbrt_in_x8` | 231 / 26.4<br>(233 / 26.6) | 232 / 26.3<br>(234 / 26.7) | 231 / 26.3<br>(233 / 26.6) | 231 / 26.3<br>(233 / 26.6) |
+| libm `cbrt` | 50.1 / 7.0 | 50.1 / 7.0 | 50.1 / 7.0 | 50.1 / 7.0 |

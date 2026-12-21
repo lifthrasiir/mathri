@@ -14018,6 +14018,14 @@ mathri_lgammaf_in any
 mathri_lgammaf_in_x4 any
 mathri_lgammaf_in_x8 any
 mathri_lgammaf_in_x16 any
+mathri_cbrtf_in any
+mathri_cbrtf_in_x4 any
+mathri_cbrtf_in_x8 any
+mathri_cbrtf_in_x16 any
+mathri_rsqrtf_in any
+mathri_rsqrtf_in_x4 any
+mathri_rsqrtf_in_x8 any
+mathri_rsqrtf_in_x16 any
 mathri_exp2_in any
 mathri_exp2_in_x2 any
 mathri_exp2_in_x4 any
@@ -14154,3 +14162,11 @@ mathri_log10p1_in any
 mathri_log10p1_in_x2 any
 mathri_log10p1_in_x4 any
 mathri_log10p1_in_x8 any
+mathri_cbrt_in any
+mathri_cbrt_in_x2 any
+mathri_cbrt_in_x4 any
+mathri_cbrt_in_x8 any
+mathri_rsqrt_in any
+mathri_rsqrt_in_x2 any
+mathri_rsqrt_in_x4 any
+mathri_rsqrt_in_x8 any

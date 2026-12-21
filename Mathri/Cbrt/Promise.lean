@@ -62,6 +62,18 @@ theorem cbrtf_alt (c c0 : CertifiedCbrtf) (h0 : ∀ m : IR.Mode, CbrtSpec32 (c0.
 
 def ofCbrtfCR (c : CertifiedCbrtfCR) : Impl cbrtf := ⟨c.fn, .cr, c.theorem_, none, c.sound, none⟩
 
+/-- The interval version of `cbrtf`. -/
+def cbrtfIn : InFamily IR.Fn1I where
+  name := "cbrtf"
+  progs := .f32
+  promise f := CbrtSpec32In f.run
+  doc := "for every finite binary32 x, mathri_cbrtf_in(x) is [lo, hi] with lo <= cbrt(x) <= hi and
+   no finite binary32 strictly between lo and hi (lo == hi where cbrt(x) is a binary32, and at
+   x = ±0, which gives [x, x]); ±inf give [x, x]; NaN gives [NaN, NaN]."
+
+/-- The interval version on the kernel of `cbrtf_cr`; no axiom. -/
+def ofCbrtfIn (c : CertifiedCbrtfIn) : InImpl cbrtfIn := ⟨c.fn, c.theorem_, none, c.sound, none⟩
+
 /-- The promise of `mathri_cbrt_<acc>`. -/
 def cbrtPromise (f : IR.Fn1D) : Acc → Prop
   | .cr => CbrtSpec64CR f.run
@@ -86,5 +98,17 @@ def cbrt : Family IR.Fn1D where
 def ofCbrt (c : CertifiedCbrt) : Impl cbrt := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
 
 def ofCbrtCR (c : CertifiedCbrtCR) : Impl cbrt := ⟨c.fn, .cr, c.theorem_, none, c.sound, none⟩
+
+/-- The interval version of `cbrt`. -/
+def cbrtIn : InFamily IR.Fn1DI where
+  name := "cbrt"
+  progs := .f64
+  promise f := CbrtSpec64In f.run
+  doc := "for every finite binary64 x, mathri_cbrt_in(x) is [lo, hi] with lo <= cbrt(x) <= hi and no
+   finite binary64 strictly between lo and hi (lo == hi where cbrt(x) is a binary64, in particular
+   x = ±0, which gives [x, x]); +-inf give [+-inf, +-inf]; NaN gives [NaN, NaN]."
+
+/-- The interval version on the kernel of `cbrt_cr`: no axiom. -/
+def ofCbrtIn (c : CertifiedCbrtIn) : InImpl cbrtIn := ⟨c.fn, c.theorem_, none, c.sound, none⟩
 
 end Mathri.Cbrt
