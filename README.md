@@ -12,8 +12,9 @@ The name "mathri" is named after _[matsuri](https://en.wikipedia.org/wiki/Japane
         float mathri_sinf_p3(float x);
 //                   ---- --
 //                    |    |
-//    Function name --+    +------ Logarithmic precision, ±2^3 ulps & correctly rounded here
-//                    |    |
+//                    |    +------ Logarithmic precision, ±2^3 ulps
+//    Function name --+
+//                    |    +------ Correctly rounded
 //                    |    |  +--- Lane count, if vectorized
 //                   _|__ _| _|_
 mathri_f32x16 mathri_sinf_cr_x16(mathri_f32x16 x);
