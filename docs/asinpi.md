@@ -4,10 +4,11 @@
 
 ## Timings
 
-On an Apple M4, `|x| ≤ 1`, measured as in the [README](../README.md#functions): core cycles per call with each input depending on the previous result (latency) and per element (throughput). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`): in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ), where `_p0` runs in round-to-nearest behind the rounding-mode guard and `_cr` returns the end of `_in` that the mode selects. Each value is the minimum of two alternating runs. The system libm has no `asinpi`.
+On an Apple M4, `|x| ≤ 1`, measured as in [timings.md](timings.md), latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ), where `_p0` runs in round-to-nearest behind the rounding-mode guard and `_cr` returns the end of `_in` that the mode selects.
 
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
+| CORE-MATH `asinpi` | 93.4 / 35.9 | 92.2 / 34.2 | 92.3 / 34.7 | 92.2 / 34.5 |
 | `mathri_asinpi_p0` | 86.2 / 28.9<br>(115 / 56.2) | 162 / 168<br>(189 / 196) | 162 / 167<br>(189 / 197) | 163 / 168<br>(189 / 196) |
 | `mathri_asinpi_p0_x2` | 78.7 / 17.1<br>(102 / 30.3) | 163 / 84.0<br>(186 / 95.2) | 163 / 83.7<br>(185 / 94.2) | 163 / 83.8<br>(187 / 93.9) |
 | `mathri_asinpi_p0_x4` | 115 / 16.6<br>(162 / 29.9) | 203 / 49.1<br>(258 / 61.5) | 203 / 49.0<br>(258 / 61.5) | 203 / 49.3<br>(258 / 61.4) |

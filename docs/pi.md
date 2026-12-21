@@ -2,13 +2,16 @@
 
 ## Timings
 
-On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functions): latency is core cycles per call with each input depending on the previous result, throughput cycles per element (the M4's performance cores run at up to 4.4 GHz, about 4.4 cycles per ns). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`; — where that build has no such program), the system libm's once: in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs.
+On an Apple M4, `|x| ≤ π/2`, measured as in [timings.md](timings.md), latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ).
 
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
-| libm `__sinpi` | 47.6 / 19.8 | 47.6 / 19.9 | 47.6 / 19.7 | 47.6 / 19.8 |
-| libm `__cospi` | 48.1 / 20.6 | 48.1 / 20.5 | 48.1 / 20.6 | 48.1 / 20.5 |
-| libm `__tanpi` | 56.0 / 20.0 | 56.0 / 20.1 | 56.0 / 19.9 | 56.0 / 19.9 |
+| Apple `__sinpi` | 47.6 / 19.8 | 47.6 / 19.9 | 47.6 / 19.7 | 47.6 / 19.8 |
+| CORE-MATH `sinpi` | 71.4 / 17.4 | 72.1 / 18.6 | 72.1 / 18.6 | 72.2 / 18.7 |
+| Apple `__cospi` | 48.1 / 20.6 | 48.1 / 20.5 | 48.1 / 20.6 | 48.1 / 20.5 |
+| CORE-MATH `cospi` | 72.8 / 18.2 | 72.8 / 18.3 | 72.8 / 18.3 | 72.8 / 18.3 |
+| Apple `__tanpi` | 56.0 / 20.0 | 56.0 / 20.1 | 56.0 / 19.9 | 56.0 / 19.9 |
+| CORE-MATH `tanpi` | 87.9 / 17.7 | 88.5 / 17.7 | 88.5 / 17.7 | 88.5 / 17.7 |
 | `mathri_sinpi_cr` | 69.7 / 21.1<br>(113 / 50.5) | 192 / 195<br>(232 / 234) | 193 / 195<br>(233 / 236) | 203 / 207<br>(245 / 245) |
 | `mathri_sinpi_cr_x2` | 77.0 / 17.3<br>(134 / 46.7) | 183 / 96.8<br>(240 / 122) | 183 / 93.4<br>(240 / 123) | 186 / 95.3<br>(245 / 123) |
 | `mathri_sinpi_cr_x4` | 114 / 16.9<br>(231 / 46.9) | 238 / 58.1<br>(353 / 86.5) | 239 / 58.1<br>(355 / 86.7) | 250 / 61.0<br>(365 / 89.2) |

@@ -6,10 +6,11 @@ every `x < 0` (`-∞` included) and NaN give NaN (invalid). No input overflows o
 
 ## Timings
 
-On an Apple M4, measured as in the [README](../README.md#functions) on `|x|` for the `|x| ≤ π/2` inputs of the other functions: latency is core cycles per call with each input depending on the previous result, throughput cycles per element (the M4's performance cores run at up to 4.4 GHz, about 4.4 cycles per ns). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`): in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs. The system libm has no `rsqrtf`. The program uses no FMA: the FMA-free build runs the same code.
+On an Apple M4, measured as in [timings.md](timings.md) on `|x|` for the `|x| ≤ π/2` inputs of the other functions, latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ). The program uses no FMA: the FMA-free build runs the same code.
 
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
+| CORE-MATH `rsqrtf` | 37.2 / 4.3 | 37.1 / 4.3 | 37.0 / 4.3 | 37.0 / 4.3 |
 | `mathri_rsqrtf_cr` | 30.0 / 4.0<br>(30.0 / 4.0) | 30.0 / 4.0<br>(30.0 / 4.5) | 30.0 / 4.0<br>(30.0 / 4.5) | 30.0 / 4.0<br>(30.0 / 4.5) |
 | `mathri_rsqrtf_cr_x4` | 44.3 / 2.6<br>(44.0 / 2.5) | 44.2 / 2.6<br>(44.0 / 2.6) | 44.4 / 2.5<br>(44.0 / 2.5) | 44.2 / 2.6<br>(44.0 / 2.5) |
 | `mathri_rsqrtf_cr_x8` | 67.4 / 2.5<br>(68.1 / 2.5) | 69.3 / 2.5<br>(70.5 / 2.5) | 66.8 / 2.5<br>(71.5 / 2.5) | 68.3 / 2.5<br>(71.5 / 2.5) |

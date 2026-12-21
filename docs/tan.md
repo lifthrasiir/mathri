@@ -2,11 +2,13 @@
 
 ## Timings
 
-On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functions): latency is core cycles per call with each input depending on the previous result, throughput cycles per element (the M4's performance cores run at up to 4.4 GHz, about 4.4 cycles per ns). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`; — where that build has no such program), the system libm's once: in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs.
+On an Apple M4, `|x| ≤ π/2`, measured as in [timings.md](timings.md), latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ).
 
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
-| libm `tan` | 78.6 / 22.3 | 78.7 / 21.7 | 78.7 / 21.8 | 78.6 / 21.8 |
+| Apple `tan` | 78.6 / 22.3 | 78.7 / 21.7 | 78.7 / 21.8 | 78.6 / 21.8 |
+| glibc `tan` | 98.4 / 37.7 | 155 / 156 | 157 / 158 | 156 / 164 |
+| CORE-MATH `tan` | 113 / 44.8 | 113 / 44.9 | 113 / 44.9 | 113 / 44.9 |
 | `mathri_tan_cr` | 107 / 38.7<br>(161 / 75.5) | 228 / 233<br>(339 / 339) | 230 / 233<br>(341 / 340) | 239 / 243<br>(354 / 350) |
 | `mathri_tan_cr_x2` | 127 / 33.8<br>(175 / 56.0) | 238 / 122<br>(360 / 182) | 238 / 123<br>(360 / 183) | 240 / 123<br>(363 / 183) |
 | `mathri_tan_cr_x4` | 185 / 32.5<br>(273 / 53.8) | 319 / 77.2<br>(504 / 123) | 318 / 77.3<br>(504 / 123) | 328 / 79.7<br>(513 / 126) |

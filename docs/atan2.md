@@ -2,11 +2,13 @@
 
 ## Timings
 
-On an Apple M4, `|x|, |y| ≤ 1`, measured as in the [README](../README.md#functions) with the latency chained through `y`. Latency is core cycles per call with each input depending on the previous result, throughput cycles per element (the M4's performance cores run at up to 4.4 GHz, about 4.4 cycles per ns). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`; — where that build has no such program), the system libm's once: in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs.
+On an Apple M4, `|x|, |y| ≤ 1`, measured as in [timings.md](timings.md) with the latency chained through `y`. Latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ).
 
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
-| libm `atan2` | 119 / 79.2 | 119 / 78.5 | 119 / 78.7 | 119 / 78.5 |
+| Apple `atan2` | 119 / 79.2 | 119 / 78.5 | 119 / 78.7 | 119 / 78.5 |
+| glibc `atan2` | 97.8 / 57.4 | 169 / 171 | 173 / 174 | 174 / 167 |
+| CORE-MATH `atan2` | 74.3 / 19.8 | 74.2 / 19.8 | 74.2 / 19.7 | 74.3 / 19.7 |
 | `mathri_atan2_cr` | 134 / 41.7<br>(145 / 42.0) | 266 / 266<br>(275 / 276) | 267 / 269<br>(276 / 279) | 267 / 269<br>(277 / 278) |
 | `mathri_atan2_cr_x2` | 151 / 43.7<br>(152 / 44.0) | 296 / 149<br>(298 / 150) | 296 / 150<br>(300 / 152) | 299 / 150<br>(300 / 151) |
 | `mathri_atan2_cr_x4` | 208 / 36.7<br>(211 / 37.6) | 463 / 112<br>(465 / 112) | 462 / 112<br>(465 / 113) | 473 / 114<br>(475 / 115) |

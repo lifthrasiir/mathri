@@ -2,13 +2,16 @@
 
 ## Timings
 
-On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functions): latency is core cycles per call with each input depending on the previous result, throughput cycles per element (the M4's performance cores run at up to 4.4 GHz, about 4.4 cycles per ns). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`; — where that build has no such program), the system libm's once: in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs.
+On an Apple M4, `|x| ≤ π/2`, measured as in [timings.md](timings.md), latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ).
 
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
-| libm `__sinpif` | 43.2 / 19.9 | 43.2 / 20.1 | 43.1 / 20.0 | 43.2 / 20.1 |
-| libm `__cospif` | 43.6 / 20.3 | 43.6 / 20.3 | 43.6 / 20.5 | 43.5 / 20.6 |
-| libm `__tanpif` | 50.0 / 19.9 | 50.0 / 20.0 | 50.0 / 19.9 | 50.0 / 19.9 |
+| Apple `__sinpif` | 43.2 / 19.9 | 43.2 / 20.1 | 43.1 / 20.0 | 43.2 / 20.1 |
+| CORE-MATH `sinpif` | 44.5 / 8.1 | 44.6 / 8.1 | 44.5 / 8.1 | 44.5 / 8.1 |
+| Apple `__cospif` | 43.6 / 20.3 | 43.6 / 20.3 | 43.6 / 20.5 | 43.5 / 20.6 |
+| CORE-MATH `cospif` | 42.1 / 6.0 | 42.1 / 6.1 | 42.1 / 6.0 | 42.1 / 6.0 |
+| Apple `__tanpif` | 50.0 / 19.9 | 50.0 / 20.0 | 50.0 / 19.9 | 50.0 / 19.9 |
+| CORE-MATH `tanpif` | 43.7 / 8.3 | 44.0 / 8.3 | 43.9 / 8.3 | 43.7 / 8.4 |
 | `mathri_sinpif_cr` | 56.5 / 8.0<br>(56.5 / 8.1) | 77.5 / 10.7<br>(77.5 / 10.7) | 77.6 / 10.6<br>(77.5 / 10.7) | 77.5 / 10.7<br>(77.5 / 10.7) |
 | `mathri_sinpif_cr_x4` | 65.0 / 5.5<br>(65.0 / 5.5) | 95.1 / 10.4<br>(95.0 / 10.4) | 95.1 / 10.4<br>(95.1 / 10.4) | 95.1 / 10.4<br>(95.1 / 10.4) |
 | `mathri_sinpif_cr_x8` | 92.2 / 5.4<br>(91.5 / 5.4) | 134 / 9.4<br>(135 / 9.4) | 135 / 9.3<br>(135 / 9.4) | 135 / 9.4<br>(134 / 9.3) |

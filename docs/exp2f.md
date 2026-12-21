@@ -2,11 +2,13 @@
 
 ## Timings
 
-On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functions): latency is core cycles per call with each input depending on the previous result, throughput cycles per element (the M4's performance cores run at up to 4.4 GHz, about 4.4 cycles per ns). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`; — where that build has no such program), the system libm's once: in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs.
+On an Apple M4, `|x| ≤ π/2`, measured as in [timings.md](timings.md), latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ).
 
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
-| libm `exp2f` | 34.8 / 4.5 | 34.8 / 5.0 | 34.8 / 5.0 | 34.7 / 5.0 |
+| Apple `exp2f` | 34.8 / 4.5 | 34.8 / 5.0 | 34.8 / 5.0 | 34.7 / 5.0 |
+| glibc `exp2f` | 34.8 / 4.5 | 34.8 / 5.0 | 34.0 / 5.0 | 33.7 / 5.0 |
+| CORE-MATH `exp2f` | 31.4 / 6.1 | 31.4 / 6.1 | 31.5 / 6.1 | 31.4 / 6.1 |
 | `mathri_exp2f_cr` | 38.0 / 6.0<br>(48.4 / 7.0) | 38.0 / 6.0<br>(48.4 / 6.0) | 38.0 / 6.0<br>(48.4 / 6.0) | 38.0 / 6.0<br>(48.2 / 6.0) |
 | `mathri_exp2f_cr_x4` | 49.4 / 4.2<br>(56.3 / 4.9) | 49.4 / 4.2<br>(56.2 / 4.9) | 49.2 / 4.2<br>(56.2 / 5.0) | 49.4 / 4.2<br>(56.3 / 4.9) |
 | `mathri_exp2f_cr_x8` | 74.8 / 4.2<br>(86.3 / 4.8) | 74.8 / 4.1<br>(86.3 / 4.8) | 74.7 / 4.1<br>(86.3 / 4.8) | 74.7 / 4.1<br>(86.3 / 4.8) |

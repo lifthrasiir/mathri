@@ -4,10 +4,11 @@
 
 ## Timings
 
-On an Apple M4, `|x|, |y| ≤ 1`, measured as in the [README](../README.md#functions) with the latency chained through `y`: core cycles per call (latency) and per element (throughput). Each cell gives the program with FMA and, in parentheses, the build with `-DMATHRI_NO_FMA` (the programs have no FMA, so both builds run the same code): in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs. The system libm has no `atan2pif`.
+On an Apple M4, `|x|, |y| ≤ 1`, measured as in [timings.md](timings.md) with the latency chained through `y`, latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ). The programs use no FMA: the FMA-free build runs the same code.
 
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
+| CORE-MATH `atan2pif` | 70.8 / 16.1 | 70.9 / 16.1 | 70.9 / 16.1 | 70.9 / 16.1 |
 | `mathri_atan2pif_cr` | 106 / 31.3<br>(106 / 31.6) | 217 / 217<br>(216 / 217) | 218 / 219<br>(218 / 219) | 218 / 219<br>(217 / 216) |
 | `mathri_atan2pif_cr_x4` | 105 / 11.5<br>(105 / 11.5) | 212 / 54.3<br>(212 / 54.3) | 212 / 54.8<br>(209 / 54.6) | 214 / 54.2<br>(214 / 53.4) |
 | `mathri_atan2pif_cr_x8` | 150 / 11.9<br>(150 / 11.9) | 284 / 34.1<br>(284 / 34.1) | 285 / 34.2<br>(285 / 34.2) | 293 / 34.5<br>(293 / 34.4) |

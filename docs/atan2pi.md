@@ -4,10 +4,11 @@
 
 ## Timings
 
-On an Apple M4, `|x|, |y| ≤ 1`, measured as in the [README](../README.md#functions) with the latency chained through `y`: core cycles per call with each input depending on the previous result (latency) and per element (throughput). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`): in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ), where `_p0` runs in round-to-nearest behind the rounding-mode guard and `_cr` returns an end of `_in`. Each value is the minimum of two alternating runs. The system libm has no `atan2pi`.
+On an Apple M4, `|x|, |y| ≤ 1`, measured as in [timings.md](timings.md) with the latency chained through `y`, latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ), where `_p0` runs in round-to-nearest behind the rounding-mode guard and `_cr` returns an end of `_in`.
 
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
+| CORE-MATH `atan2pi` | 123 / 41.5 | 123 / 41.5 | 123 / 41.5 | 123 / 41.6 |
 | `mathri_atan2pi_p0` | 133 / 36.1<br>(145 / 38.3) | 216 / 220<br>(231 / 231) | 219 / 220<br>(231 / 232) | 218 / 221<br>(231 / 232) |
 | `mathri_atan2pi_p0_x2` | 145 / 39.0<br>(146 / 40.1) | 228 / 115<br>(230 / 116) | 228 / 115<br>(230 / 116) | 227 / 115<br>(230 / 116) |
 | `mathri_atan2pi_p0_x4` | 194 / 33.0<br>(199 / 35.0) | 295 / 71.1<br>(297 / 70.7) | 297 / 71.2<br>(297 / 71.2) | 296 / 71.2<br>(296 / 70.9) |

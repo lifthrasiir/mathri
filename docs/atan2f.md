@@ -2,11 +2,13 @@
 
 ## Timings
 
-On an Apple M4, `|x|, |y| ≤ 1`, measured as in the [README](../README.md#functions) with the latency chained through `y`: latency is core cycles per call with each input depending on the previous result, throughput cycles per element (the M4's performance cores run at up to 4.4 GHz, about 4.4 cycles per ns). The division `a / b` is on that chain, and the core is the binary64 one of `atanf`. Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`; — where that build has no such program), the system libm's once: in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs.
+On an Apple M4, `|x|, |y| ≤ 1`, measured as in [timings.md](timings.md) with the latency chained through `y`, latency / throughput in core cycles. The division `a / b` is on that chain, and the core is the binary64 one of `atanf`. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ).
 
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
-| libm `atan2f` | 73.0 / 33.5 | 73.5 / 32.7 | 73.5 / 32.7 | 73.5 / 32.7 |
+| Apple `atan2f` | 73.0 / 33.5 | 73.5 / 32.7 | 73.5 / 32.7 | 73.5 / 32.7 |
+| glibc `atan2f` | 93.3 / 60.5 | 93.0 / 60.4 | 93.2 / 60.3 | 93.3 / 62.9 |
+| CORE-MATH `atan2f` | 69.7 / 14.0 | 69.7 / 14.0 | 69.6 / 14.0 | 69.7 / 14.0 |
 | `mathri_atan2f_cr` | 104 / 33.9<br>(105 / 35.4) | 220 / 220<br>(222 / 222) | 222 / 223<br>(224 / 224) | 232 / 233<br>(231 / 233) |
 | `mathri_atan2f_cr_x4` | 111 / 13.0<br>(111 / 13.1) | 221 / 56.6<br>(220 / 56.4) | 221 / 56.6<br>(219 / 56.1) | 223 / 56.7<br>(221 / 56.0) |
 | `mathri_atan2f_cr_x8` | 145 / 12.2<br>(145 / 12.3) | 280 / 34.0<br>(280 / 33.9) | 281 / 34.2<br>(281 / 34.1) | 291 / 34.9<br>(291 / 35.1) |

@@ -2,11 +2,13 @@
 
 ## Timings
 
-On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functions): latency is core cycles per call with each input depending on the previous result, throughput cycles per element (the M4's performance cores run at up to 4.4 GHz, about 4.4 cycles per ns). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`), the system libm's once: in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs. `_cr` and `_in` have an FMA core with FMA and run the core without FMA in the FMA-free build ([Correct rounding](#correct-rounding)), hence the two timings.
+On an Apple M4, `|x| ≤ π/2`, measured as in [timings.md](timings.md), latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ). `_cr` and `_in` have an FMA core with FMA and run the core without FMA in the FMA-free build ([Correct rounding](#correct-rounding)), hence the two timings.
 
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
-| libm `__exp10f` | 41.8 / 5.0 | 41.9 / 5.0 | 41.9 / 5.0 | 41.9 / 5.0 |
+| Apple `__exp10f` | 41.8 / 5.0 | 41.9 / 5.0 | 41.9 / 5.0 | 41.9 / 5.0 |
+| glibc `exp10f` | 38.8 / 5.0 | 38.1 / 5.0 | 35.9 / 5.0 | 38.0 / 5.0 |
+| CORE-MATH `exp10f` | 41.9 / 8.4 | 41.9 / 8.6 | 41.9 / 8.8 | 41.9 / 8.8 |
 | `mathri_exp10f_cr` | 41.3 / 6.0<br>(53.4 / 6.5) | 41.3 / 6.0<br>(53.4 / 6.6) | 41.3 / 6.0<br>(53.4 / 6.5) | 41.3 / 6.0<br>(53.4 / 6.6) |
 | `mathri_exp10f_cr_x4` | 51.8 / 4.7<br>(61.8 / 5.4) | 51.8 / 4.6<br>(61.8 / 5.4) | 51.8 / 4.6<br>(61.9 / 5.4) | 51.8 / 4.6<br>(61.8 / 5.4) |
 | `mathri_exp10f_cr_x8` | 77.5 / 4.6<br>(91.9 / 5.3) | 77.6 / 4.6<br>(91.8 / 5.3) | 77.8 / 4.6<br>(91.8 / 5.3) | 77.6 / 4.6<br>(91.9 / 5.3) |

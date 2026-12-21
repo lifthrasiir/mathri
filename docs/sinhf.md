@@ -2,11 +2,13 @@
 
 ## Timings
 
-On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functions). Latency is core cycles per call with each input depending on the previous result, throughput cycles per element (the M4's performance cores run at up to 4.4 GHz, about 4.4 cycles per ns). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`; — where that build has no such program), the system libm's once: in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs.
+On an Apple M4, `|x| ≤ π/2`, measured as in [timings.md](timings.md). Latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ).
 
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
-| libm `sinhf` | 42.1 / 11.8 | 42.1 / 11.9 | 42.1 / 12.0 | 42.2 / 12.0 |
+| Apple `sinhf` | 42.1 / 11.8 | 42.1 / 11.9 | 42.1 / 12.0 | 42.2 / 12.0 |
+| glibc `sinhf` | 115 / 35.1 | 115 / 34.9 | 116 / 35.0 | 115 / 34.7 |
+| CORE-MATH `sinhf` | 47.9 / 10.2 | 47.9 / 10.0 | 47.9 / 10.0 | 47.9 / 10.0 |
 | `mathri_sinhf_cr` | 73.6 / 10.5<br>(74.6 / 15.2) | 73.5 / 10.5<br>(86.8 / 13.1) | 73.5 / 10.5<br>(86.8 / 13.1) | 73.6 / 10.5<br>(86.8 / 13.1) |
 | `mathri_sinhf_cr_x4` | 94.2 / 9.6<br>(102 / 10.5) | 94.3 / 9.6<br>(101 / 10.5) | 94.5 / 9.6<br>(101 / 10.5) | 94.3 / 9.6<br>(101 / 10.5) |
 | `mathri_sinhf_cr_x8` | 129 / 9.2<br>(133 / 10.1) | 127 / 9.1<br>(134 / 10.0) | 128 / 9.2<br>(133 / 10.1) | 128 / 9.2<br>(133 / 10.2) |
@@ -19,7 +21,9 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | `mathri_sinhf_in_x4` | 120 / 17.5<br>(120 / 17.4) | 111 / 12.2<br>(111 / 12.2) | 111 / 12.1<br>(111 / 12.2) | 111 / 12.2<br>(111 / 12.2) |
 | `mathri_sinhf_in_x8` | 180 / 16.4<br>(181 / 16.4) | 143 / 11.8<br>(143 / 11.8) | 142 / 11.7<br>(143 / 11.8) | 142 / 11.7<br>(143 / 11.7) |
 | `mathri_sinhf_in_x16` | 271 / 15.3<br>(271 / 15.4) | 206 / 10.8<br>(209 / 10.9) | 206 / 10.8<br>(208 / 10.8) | 207 / 10.8<br>(208 / 10.9) |
-| libm `coshf` | 38.6 / 8.1 | 38.6 / 8.5 | 38.6 / 8.4 | 38.6 / 8.4 |
+| Apple `coshf` | 38.6 / 8.1 | 38.6 / 8.5 | 38.6 / 8.4 | 38.6 / 8.4 |
+| glibc `coshf` | 69.5 / 15.7 | 69.5 / 16.2 | 69.6 / 16.2 | 69.5 / 16.2 |
+| CORE-MATH `coshf` | 48.0 / 10.0 | 48.1 / 9.9 | 48.1 / 10.0 | 48.1 / 9.9 |
 | `mathri_coshf_cr` | 63.8 / 13.4<br>(64.3 / 13.4) | 72.2 / 10.1<br>(84.3 / 11.3) | 72.2 / 10.1<br>(84.3 / 11.3) | 72.2 / 10.1<br>(84.2 / 11.3) |
 | `mathri_coshf_cr_x4` | 87.6 / 7.5<br>(93.9 / 8.6) | 87.6 / 7.5<br>(93.7 / 8.6) | 87.8 / 7.5<br>(93.6 / 8.6) | 87.6 / 7.5<br>(93.8 / 8.6) |
 | `mathri_coshf_cr_x8` | 115 / 7.3<br>(123 / 7.9) | 115 / 7.3<br>(122 / 7.9) | 114 / 7.4<br>(123 / 7.9) | 114 / 7.4<br>(123 / 7.9) |
@@ -32,7 +36,9 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | `mathri_coshf_in_x4` | 96.8 / 14.1<br>(96.8 / 14.1) | 106 / 11.4<br>(106 / 11.5) | 106 / 11.4<br>(106 / 11.4) | 106 / 11.4<br>(106 / 11.4) |
 | `mathri_coshf_in_x8` | 142 / 12.8<br>(142 / 12.9) | 140 / 10.6<br>(140 / 10.6) | 139 / 10.6<br>(140 / 10.6) | 139 / 10.6<br>(139 / 10.6) |
 | `mathri_coshf_in_x16` | 222 / 12.6<br>(223 / 12.5) | 188 / 10.1<br>(188 / 10.1) | 188 / 10.2<br>(189 / 10.1) | 188 / 10.1<br>(188 / 10.1) |
-| libm `tanhf` | 70.5 / 20.9 | 70.3 / 20.9 | 70.4 / 21.0 | 70.5 / 20.9 |
+| Apple `tanhf` | 70.5 / 20.9 | 70.3 / 20.9 | 70.4 / 21.0 | 70.5 / 20.9 |
+| glibc `tanhf` | 134 / 35.9 | 134 / 36.0 | 134 / 35.9 | 134 / 36.0 |
+| CORE-MATH `tanhf` | 41.8 / 8.1 | 41.7 / 8.1 | 41.7 / 8.0 | 41.7 / 8.0 |
 | `mathri_tanhf_cr` | 70.0 / 9.8<br>(85.0 / 17.0) | 70.0 / 9.8<br>(81.5 / 12.3) | 70.0 / 9.8<br>(81.5 / 12.3) | 70.0 / 9.8<br>(81.5 / 12.3) |
 | `mathri_tanhf_cr_x4` | 86.0 / 8.5<br>(92.4 / 9.2) | 87.8 / 8.4<br>(92.3 / 9.3) | 86.6 / 8.5<br>(92.4 / 9.2) | 87.9 / 8.5<br>(92.3 / 9.2) |
 | `mathri_tanhf_cr_x8` | 117 / 8.0<br>(123 / 8.7) | 117 / 8.0<br>(123 / 8.7) | 118 / 7.9<br>(123 / 8.7) | 118 / 8.0<br>(123 / 8.7) |

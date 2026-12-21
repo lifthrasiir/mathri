@@ -2,11 +2,13 @@
 
 ## Timings
 
-On an Apple M4, measured as in the [README](../README.md#functions): latency is core cycles per call with each input depending on the previous result, throughput cycles per element. Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`): in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs. `erfc` is the system libm's. The programs use no FMA: the FMA-free build runs the same code.
+On an Apple M4, measured as in [timings.md](timings.md), latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ). The programs use no FMA: the FMA-free build runs the same code.
 
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
-| `erfc` | 83.4 / 32.5<br>(83.2 / 32.6) | 83.3 / 32.5<br>(83.2 / 32.5) | 83.3 / 32.4<br>(83.3 / 32.5) | 83.3 / 32.5<br>(83.3 / 32.5) |
+| Apple `erfc` | 83.4 / 32.5 | 83.3 / 32.5 | 83.3 / 32.4 | 83.3 / 32.5 |
+| glibc `erfc` | 72.7 / 34.8 | 72.7 / 34.8 | 72.6 / 34.9 | 72.6 / 34.9 |
+| CORE-MATH `erfc` | 103 / 34.8 | 105 / 34.4 | 105 / 34.5 | 105 / 34.5 |
 | `mathri_erfc_p0` | 94.1 / 29.9<br>(94.4 / 29.7) | 103 / 31.4<br>(104 / 31.2) | 104 / 31.3<br>(104 / 31.2) | 104 / 31.3<br>(104 / 31.2) |
 | `mathri_erfc_p0_x2` | 139 / 35.8<br>(139 / 35.8) | 148 / 38.1<br>(149 / 38.2) | 148 / 38.3<br>(149 / 38.1) | 149 / 38.2<br>(149 / 38.2) |
 | `mathri_erfc_p0_x4` | 234 / 42.7<br>(234 / 42.9) | 252 / 45.5<br>(254 / 46.2) | 253 / 45.6<br>(253 / 45.5) | 253 / 45.5<br>(253 / 46.1) |

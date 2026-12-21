@@ -2,11 +2,13 @@
 
 ## Timings
 
-On an Apple M4, measured as in the [README](../README.md#functions): `atan` on `|x| ≤ π/2`, `asin` and `acos` on `|x| ≤ 1`. Latency is core cycles per call with each input depending on the previous result, throughput cycles per element (the M4's performance cores run at up to 4.4 GHz, about 4.4 cycles per ns). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`; — where that build has no such program), the system libm's once: in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs.
+On an Apple M4, measured as in [timings.md](timings.md): `atan` on `|x| ≤ π/2`, `asin` and `acos` on `|x| ≤ 1`. Latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ).
 
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
-| libm `atan` | 86.9 / 45.4 | 86.9 / 44.5 | 86.7 / 44.3 | 86.9 / 44.4 |
+| Apple `atan` | 86.9 / 45.4 | 86.9 / 44.5 | 86.7 / 44.3 | 86.9 / 44.4 |
+| glibc `atan` | 85.5 / 30.5 | 146 / 151 | 144 / 143 | 148 / 146 |
+| CORE-MATH `atan` | 92.6 / 24.7 | 93.1 / 24.9 | 92.9 / 24.9 | 92.7 / 24.9 |
 | `mathri_atan_cr` | 87.4 / 13.4<br>(121 / 28.8) | 234 / 236<br>(236 / 238) | 235 / 237<br>(238 / 240) | 246 / 247<br>(248 / 249) |
 | `mathri_atan_cr_x2` | 88.2 / 14.1<br>(136 / 27.3) | 232 / 117<br>(233 / 118) | 232 / 117<br>(233 / 118) | 235 / 117<br>(236 / 118) |
 | `mathri_atan_cr_x4` | 116 / 14.1<br>(164 / 22.5) | 300 / 72.4<br>(308 / 74.2) | 300 / 72.5<br>(310 / 74.6) | 312 / 74.7<br>(320 / 76.9) |
@@ -19,7 +21,9 @@ On an Apple M4, measured as in the [README](../README.md#functions): `atan` on `
 | `mathri_atan_in_x2` | 138 / 35.6<br>(139 / 35.8) | 228 / 116<br>(228 / 116) | 228 / 115<br>(229 / 116) | 228 / 116<br>(229 / 116) |
 | `mathri_atan_in_x4` | 192 / 35.5<br>(194 / 36.2) | 280 / 69.6<br>(287 / 71.5) | 280 / 69.6<br>(287 / 71.5) | 280 / 69.6<br>(288 / 71.5) |
 | `mathri_atan_in_x8` | 289 / 33.2<br>(294 / 34.0) | 393 / 49.5<br>(402 / 50.5) | 392 / 49.4<br>(402 / 50.5) | 392 / 49.4<br>(399 / 50.6) |
-| libm `asin` | 82.5 / 23.0 | 82.4 / 22.2 | 82.5 / 22.3 | 82.5 / 22.3 |
+| Apple `asin` | 82.5 / 23.0 | 82.4 / 22.2 | 82.5 / 22.3 | 82.5 / 22.3 |
+| glibc `asin` | 74.3 / 40.3 | 74.0 / 39.4 | 74.1 / 39.3 | 74.0 / 39.4 |
+| CORE-MATH `asin` | 80.9 / 22.2 | 81.3 / 22.9 | 81.3 / 22.9 | 81.3 / 22.9 |
 | `mathri_asin_cr` | 83.5 / 30.9<br>(112 / 56.8) | 204 / 207<br>(231 / 234) | 205 / 206<br>(233 / 235) | 214 / 216<br>(242 / 245) |
 | `mathri_asin_cr_x2` | 82.3 / 19.8<br>(104 / 31.9) | 189 / 97.2<br>(209 / 110) | 189 / 97.4<br>(210 / 110) | 192 / 97.3<br>(213 / 109) |
 | `mathri_asin_cr_x4` | 124 / 19.5<br>(170 / 32.5) | 250 / 59.6<br>(302 / 72.1) | 250 / 60.1<br>(303 / 72.5) | 260 / 62.5<br>(312 / 75.0) |
@@ -32,7 +36,9 @@ On an Apple M4, measured as in the [README](../README.md#functions): `atan` on `
 | `mathri_asin_in_x2` | 96.5 / 25.2<br>(119 / 37.3) | 185 / 95.1<br>(209 / 109) | 185 / 95.1<br>(209 / 109) | 185 / 95.2<br>(209 / 109) |
 | `mathri_asin_in_x4` | 147 / 25.5<br>(191 / 37.7) | 227 / 57.0<br>(278 / 69.0) | 227 / 57.0<br>(280 / 69.0) | 227 / 57.0<br>(278 / 68.5) |
 | `mathri_asin_in_x8` | 225 / 24.7<br>(326 / 36.8) | 335 / 41.4<br>(429 / 53.5) | 337 / 41.5<br>(431 / 53.3) | 339 / 41.4<br>(428 / 53.3) |
-| libm `acos` | 82.9 / 29.6 | 82.9 / 29.0 | 82.9 / 29.0 | 83.0 / 29.0 |
+| Apple `acos` | 82.9 / 29.6 | 82.9 / 29.0 | 82.9 / 29.0 | 83.0 / 29.0 |
+| glibc `acos` | 72.4 / 41.7 | 72.8 / 40.4 | 72.9 / 40.3 | 72.7 / 40.1 |
+| CORE-MATH `acos` | 79.8 / 22.4 | 82.0 / 22.0 | 81.9 / 22.1 | 81.8 / 22.1 |
 | `mathri_acos_cr` | 75.0 / 33.0<br>(102 / 58.8) | 194 / 199<br>(223 / 229) | 194 / 200<br>(224 / 230) | 194 / 199<br>(223 / 229) |
 | `mathri_acos_cr_x2` | 85.0 / 20.3<br>(106 / 33.2) | 187 / 95.6<br>(212 / 112) | 186 / 95.9<br>(211 / 111) | 189 / 95.7<br>(214 / 111) |
 | `mathri_acos_cr_x4` | 127 / 20.6<br>(173 / 33.8) | 250 / 60.0<br>(303 / 72.7) | 249 / 60.3<br>(301 / 72.8) | 259 / 62.4<br>(312 / 75.4) |

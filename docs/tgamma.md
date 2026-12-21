@@ -2,11 +2,13 @@
 
 ## Timings
 
-On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functions): latency is core cycles per call with each input depending on the previous result, throughput cycles per element (the M4's performance cores run at up to 4.4 GHz, about 4.4 cycles per ns). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`): in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs. `tgammaf` is the system libm's. The programs use no FMA: the FMA-free build runs the same code.
+On an Apple M4, `|x| ≤ π/2`, measured as in [timings.md](timings.md), latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ). The programs use no FMA: the FMA-free build runs the same code.
 
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
-| `tgammaf` | 151 / 57.5<br>(152 / 57.3) | 152 / 57.4<br>(152 / 57.2) | 152 / 58.0<br>(152 / 57.1) | 152 / 57.1<br>(152 / 57.2) |
+| Apple `tgammaf` | 151 / 57.5 | 152 / 57.4 | 152 / 58.0 | 152 / 57.1 |
+| glibc `tgammaf` | 166 / 81.5 | 248 / 239 | 252 / 238 | 250 / 239 |
+| CORE-MATH `tgammaf` | 63.6 / 36.0 | 63.6 / 36.1 | 63.6 / 36.0 | 63.8 / 36.1 |
 | `mathri_tgammaf_cr` | 119 / 46.3<br>(156 / 48.0) | 108 / 39.1<br>(144 / 40.3) | 107 / 39.1<br>(145 / 40.6) | 108 / 39.2<br>(144 / 40.4) |
 | `mathri_tgammaf_cr_x4` | 125 / 18.9<br>(161 / 24.7) | 126 / 19.0<br>(161 / 24.6) | 126 / 19.0<br>(161 / 24.7) | 126 / 19.0<br>(161 / 24.7) |
 | `mathri_tgammaf_cr_x8` | 183 / 17.1<br>(218 / 20.9) | 182 / 17.2<br>(218 / 21.0) | 183 / 17.1<br>(218 / 21.0) | 183 / 17.1<br>(219 / 21.1) |
@@ -67,11 +69,13 @@ The axiom comes from [`tools/tmd_tgammaf_cell.c`](../tools/tmd_tgammaf_cell.c) `
 
 ## Timings
 
-On an Apple M4, `|x| ≤ π/2`, measured as for `tgammaf` above (cycles; with FMA and, in parentheses, FMA-free). `tgamma` is the system libm's. Outside round-to-nearest the program runs behind the rounding-mode guard.
+On an Apple M4, `|x| ≤ π/2`, measured as in [timings.md](timings.md), latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing. Outside round-to-nearest the program runs behind the rounding-mode guard.
 
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
-| `tgamma` | 158 / 61.6<br>(158 / 61.6) | 158 / 61.5<br>(159 / 61.4) | 158 / 61.4<br>(158 / 61.5) | 158 / 61.6<br>(158 / 61.2) |
+| Apple `tgamma` | 158 / 61.6 | 158 / 61.5 | 158 / 61.4 | 158 / 61.6 |
+| glibc `tgamma` | 187 / 88.7 | 269 / 262 | 267 / 262 | 269 / 261 |
+| CORE-MATH `tgamma` | 130 / 70.4 | 130 / 70.1 | 130 / 70.0 | 130 / 70.1 |
 | `mathri_tgamma_p0` | 173 / 55.2<br>(205 / 86.9) | 258 / 258<br>(284 / 286) | 258 / 257<br>(286 / 287) | 257 / 257<br>(287 / 287) |
 | `mathri_tgamma_p0_x2` | 213 / 58.9<br>(248 / 86.0) | 302 / 153<br>(342 / 172) | 302 / 153<br>(341 / 173) | 302 / 153<br>(341 / 173) |
 | `mathri_tgamma_p0_x4` | 323 / 61.8<br>(422 / 91.7) | 420 / 102<br>(519 / 126) | 420 / 102<br>(519 / 126) | 419 / 102<br>(519 / 126) |

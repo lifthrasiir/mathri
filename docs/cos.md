@@ -2,11 +2,13 @@
 
 ## Timings
 
-On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functions): latency is core cycles per call with each input depending on the previous result, throughput cycles per element (the M4's performance cores run at up to 4.4 GHz, about 4.4 cycles per ns). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`; — where that build has no such program), the system libm's once: in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs.
+On an Apple M4, `|x| ≤ π/2`, measured as in [timings.md](timings.md), latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ).
 
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
-| libm `cos` | 69.8 / 21.2 | 69.8 / 20.8 | 69.8 / 20.7 | 69.7 / 20.7 |
+| Apple `cos` | 69.8 / 21.2 | 69.8 / 20.8 | 69.8 / 20.7 | 69.7 / 20.7 |
+| glibc `cos` | 64.7 / 24.6 | 123 / 127 | 123 / 128 | 126 / 128 |
+| CORE-MATH `cos` | 61.9 / 13.0 | 61.9 / 13.0 | 61.9 / 13.0 | 61.9 / 13.0 |
 | `mathri_cos_cr` | 71.3 / 21.8<br>(100 / 47.7) | 195 / 197<br>(276 / 274) | 196 / 198<br>(275 / 275) | 196 / 198<br>(275 / 275) |
 | `mathri_cos_cr_x2` | 83.5 / 18.5<br>(140 / 47.0) | 196 / 100<br>(323 / 164) | 196 / 99.9<br>(324 / 164) | 200 / 99.8<br>(328 / 164) |
 | `mathri_cos_cr_x4` | 123 / 17.5<br>(236 / 46.8) | 243 / 59.9<br>(449 / 110) | 245 / 59.9<br>(451 / 110) | 255 / 62.3<br>(460 / 112) |

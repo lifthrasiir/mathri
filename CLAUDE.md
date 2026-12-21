@@ -90,7 +90,8 @@ Every file under `Mathri/`, and `Mathri.lean`, is a module of the Lean module sy
 ## Documentation and commits
 
 - `README.md` is written for users of the generated mathri library: what it offers, what the theorems promise, how to build and call it. Everything needed only to develop mathri goes under `docs/` or in an upper-case file in the root (`UPPER_CASE.md`), out of the README.
-  - Within that, the README holds only what applies to every function: the timing method, what the theorems promise, the scheme of the TMD axioms, FMA selection and the build.
+  - Within that, the README holds only what applies to every function: what the theorems promise, the scheme of the TMD axioms, FMA selection and the build.
+  - How the timings are measured, with the libraries' versions, goes in `docs/timings.md`, which the README and every page with timings link. A page's `## Timings` is its first section.
   - No per-axiom proof times in the README: one average (about 10 minutes per axiom), changed only when a new axiom is far from it. Per-function times go in `docs/<func>.md`.
-- How a family is built and proved goes in `docs/<iso-c-name>.md` (e.g. `docs/sin.md`, `docs/pif.md`), linked from its row in the README table. That row also carries the libm timings. Never add paragraphs about one function to the README.
+- How a family is built and proved goes in `docs/<iso-c-name>.md` (e.g. `docs/sin.md`, `docs/pif.md`), linked from its row in the README table. That row also carries the best of the libraries' timings (`tools/doc_tables.py`). Never add paragraphs about one function to the README.
 - Split commits by topic, into reviewable steps (e.g. the TMD axiom, the function, the FMA-free variant). A reorganization goes in its own commit.

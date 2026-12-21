@@ -4,11 +4,13 @@
 
 ## Timings
 
-On an Apple M4, `|x|, |y| ≤ 1`, measured as in the [README](../README.md#functions) with the latency chained through `x`: latency is core cycles per call with each input depending on the previous result, throughput cycles per element (the M4's performance cores run at up to 4.4 GHz, about 4.4 cycles per ns). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`; — where that build has no such program), the system libm's once: in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs.
+On an Apple M4, `|x|, |y| ≤ 1`, measured as in [timings.md](timings.md) with the latency chained through `x`, latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ).
 
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
-| libm `hypotf` | 31.0 / 4.0 | 31.0 / 4.0 | 31.0 / 4.0 | 31.0 / 4.0 |
+| Apple `hypotf` | 31.0 / 4.0 | 31.0 / 4.0 | 31.0 / 4.0 | 31.0 / 4.0 |
+| glibc `hypotf` | 29.1 / 5.0 | 28.4 / 5.0 | 27.7 / 5.0 | 28.4 / 5.0 |
+| CORE-MATH `hypotf` | 36.2 / 5.0 | 36.2 / 5.0 | 36.2 / 5.0 | 36.2 / 5.0 |
 | `mathri_hypotf_cr` | 33.0 / 4.0<br>(33.0 / 4.0) | 81.4 / 28.1<br>(81.4 / 28.0) | 81.8 / 28.0<br>(81.8 / 28.1) | 85.2 / 29.0<br>(85.2 / 29.0) |
 | `mathri_hypotf_cr_x4` | 44.6 / 2.9<br>(44.6 / 2.9) | 72.4 / 5.1<br>(72.4 / 5.1) | 74.2 / 5.1<br>(74.2 / 5.1) | 78.2 / 5.6<br>(78.2 / 5.6) |
 | `mathri_hypotf_cr_x8` | 66.8 / 3.2<br>(66.9 / 3.1) | 125 / 7.7<br>(125 / 7.7) | 127 / 7.9<br>(127 / 7.8) | 132 / 8.3<br>(132 / 8.3) |

@@ -2,11 +2,13 @@
 
 ## Timings
 
-On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functions): latency is core cycles per call with each input depending on the previous result, throughput cycles per element (the M4's performance cores run at up to 4.4 GHz, about 4.4 cycles per ns). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`; — where that build has no such program), the system libm's once: in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs.
+On an Apple M4, `|x| ≤ π/2`, measured as in [timings.md](timings.md), latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ).
 
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
-| libm `tanf` | 58.5 / 19.0 | 58.5 / 18.9 | 58.5 / 18.9 | 58.5 / 18.9 |
+| Apple `tanf` | 58.5 / 19.0 | 58.5 / 18.9 | 58.5 / 18.9 | 58.5 / 18.9 |
+| glibc `tanf` | 94.9 / 31.4 | 95.0 / 31.4 | 95.0 / 31.3 | 95.0 / 31.4 |
+| CORE-MATH `tanf` | 53.4 / 10.0 | 53.4 / 10.0 | 53.4 / 10.0 | 53.4 / 10.0 |
 | `mathri_tanf_cr` | 56.0 / 11.1<br>(56.0 / 11.1) | 86.2 / 17.1<br>(86.2 / 17.0) | 86.2 / 17.0<br>(86.2 / 17.0) | 86.2 / 17.1<br>(86.2 / 17.1) |
 | `mathri_tanf_cr_x4` | 98.1 / 12.5<br>(98.3 / 12.6) | 98.2 / 12.6<br>(98.3 / 12.5) | 98.0 / 12.5<br>(98.2 / 12.5) | 98.0 / 12.5<br>(98.1 / 12.5) |
 | `mathri_tanf_cr_x8` | 139 / 12.0<br>(139 / 12.0) | 138 / 12.0<br>(138 / 12.1) | 139 / 12.1<br>(139 / 12.0) | 139 / 12.0<br>(139 / 12.0) |
@@ -87,7 +89,7 @@ On the M4 (latency / throughput in cycles, `|x| ≤ π/2`, `-O2 -frounding-math 
 | CellPoly | 87 / 19 | 87 / 19 | 87 / 19 | 87 / 19 |
 | dual | 58 / 13 | 87 / 21 | 87 / 21 | 87 / 21 |
 | current `_cr` | 58 / 12 | 188 / 188 | 187 / 187 | 198 / 198 |
-| libm | 58 / 20 | 58 / 20 | 58 / 20 | 58 / 20 |
+| Apple `tanf` | 58 / 20 | 58 / 20 | 58 / 20 | 58 / 20 |
 
 These are the programs as printed from Lean, built without the rounding-mode guard (`-DMATHRI_RM_GUARD=0`), measured before the dual's test of the mode became 1 in that build (`mathri_is_rn()`): it now runs the current program in every mode there, as the caller promises to stay in round-to-nearest. With the guard, every call in a directed mode switches to round-to-nearest, and CellPoly costs about 165 cycles there. The exception lookup costs under one cycle of throughput. Reading the mode by `fegetround` makes the dual's round-to-nearest 58 / 17, and by `mrs fpcr` 58 / 14.
 

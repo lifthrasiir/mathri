@@ -2,11 +2,13 @@
 
 ## Timings
 
-On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functions): latency is core cycles per call with each input depending on the previous result, throughput cycles per element (the M4's performance cores run at up to 4.4 GHz, about 4.4 cycles per ns). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`; — where that build has no such program), the system libm's once: in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs.
+On an Apple M4, `|x| ≤ π/2`, measured as in [timings.md](timings.md), latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ).
 
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
-| libm `sinf` | 46.1 / 17.8 | 46.0 / 17.6 | 46.0 / 17.6 | 46.1 / 17.6 |
+| Apple `sinf` | 46.1 / 17.8 | 46.0 / 17.6 | 46.0 / 17.6 | 46.1 / 17.6 |
+| glibc `sinf` | 46.9 / 18.0 | 46.9 / 18.2 | 46.9 / 18.1 | 46.9 / 18.7 |
+| CORE-MATH `sinf` | 43.2 / 7.3 | 43.2 / 7.3 | 43.2 / 7.3 | 43.2 / 7.3 |
 | `mathri_sinf_cr` | 44.1 / 8.1<br>(44.0 / 8.1) | 70.2 / 10.3<br>(70.3 / 10.3) | 70.2 / 10.3<br>(70.2 / 10.3) | 70.3 / 10.3<br>(70.3 / 10.3) |
 | `mathri_sinf_cr_x4` | 64.3 / 6.2<br>(63.9 / 6.2) | 78.6 / 8.8<br>(78.3 / 8.8) | 78.5 / 8.8<br>(78.3 / 8.8) | 78.4 / 8.9<br>(78.5 / 8.8) |
 | `mathri_sinf_cr_x8` | 89.3 / 6.0<br>(92.3 / 6.2) | 110 / 8.5<br>(110 / 8.6) | 110 / 8.5<br>(110 / 8.5) | 110 / 8.5<br>(110 / 8.6) |
@@ -82,7 +84,7 @@ On the M4 (latency / throughput in cycles, `|x| ≤ π/2`, `-O2 -frounding-math 
 | CellPoly | 78 / 14 | 77 / 14 | 77 / 14 | 79 / 14 |
 | dual | 46 / 11 | 78 / 16 | 78 / 16 | 78 / 16 |
 | current `_cr` | 47 / 10 | 175 / 176 | 175 / 176 | 185 / 188 |
-| libm | 45 / 18 | 45 / 18 | 45 / 18 | 45 / 18 |
+| Apple `sinf` | 45 / 18 | 45 / 18 | 45 / 18 | 45 / 18 |
 
 The arithmetic test alone costs 10 / 3; reading the mode by `fegetround` makes the dual's round-to-nearest 46 / 15, by `mrs fpcr` 47 / 12.
 

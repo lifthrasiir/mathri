@@ -4,11 +4,13 @@ C23 also names it `logp1f`: every `mathri_log1pf_<a>` is also exported as `mathr
 
 ## Timings
 
-On an Apple M4, measured as in the [README](../README.md#functions) on `|x|` for the `|x| ≤ π/2` inputs of the other functions: latency is core cycles per call with each input depending on the previous result, throughput cycles per element (the M4's performance cores run at up to 4.4 GHz, about 4.4 cycles per ns). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`), the system libm's once: in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs. `_cr` uses no FMA: the FMA-free build runs the same code.
+On an Apple M4, measured as in [timings.md](timings.md) on `|x|` for the `|x| ≤ π/2` inputs of the other functions, latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ). `_cr` uses no FMA: the FMA-free build runs the same code.
 
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
-| libm `log1pf` | 42.3 / 7.0 | 42.3 / 7.0 | 42.3 / 7.0 | 42.3 / 7.0 |
+| Apple `log1pf` | 42.3 / 7.0 | 42.3 / 7.0 | 42.3 / 7.0 | 42.3 / 7.0 |
+| glibc `log1pf` | 84.0 / 29.7 | 83.9 / 29.3 | 84.0 / 29.6 | 83.5 / 29.6 |
+| CORE-MATH `log1pf` | 44.6 / 8.4 | 44.7 / 8.4 | 44.6 / 8.4 | 44.6 / 8.4 |
 | `mathri_log1pf_cr` | 57.5 / 9.0<br>(57.5 / 9.0) | 57.5 / 9.0<br>(57.5 / 9.0) | 57.5 / 9.0<br>(57.5 / 9.1) | 57.5 / 9.1<br>(57.6 / 9.0) |
 | `mathri_log1pf_cr_x4` | 73.0 / 7.6<br>(72.9 / 7.6) | 73.0 / 7.6<br>(73.2 / 7.6) | 73.0 / 7.6<br>(73.2 / 7.7) | 72.8 / 7.6<br>(73.0 / 7.6) |
 | `mathri_log1pf_cr_x8` | 105 / 7.6<br>(105 / 7.5) | 106 / 7.6<br>(105 / 7.5) | 106 / 7.6<br>(105 / 7.5) | 105 / 7.7<br>(105 / 7.6) |

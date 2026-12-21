@@ -2,11 +2,13 @@
 
 ## Timings
 
-On an Apple M4, measured as in the [README](../README.md#functions) on `|x|` for the `|x| ≤ π/2` inputs of the other functions: latency is core cycles per call with each input depending on the previous result, throughput cycles per element (the M4's performance cores run at up to 4.4 GHz, about 4.4 cycles per ns). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`), the system libm's once: in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs.
+On an Apple M4, measured as in [timings.md](timings.md) on `|x|` for the `|x| ≤ π/2` inputs of the other functions, latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ).
 
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
-| libm `log10` | 50.2 / 19.1 | 50.1 / 19.1 | 50.1 / 19.2 | 50.1 / 19.1 |
+| Apple `log10` | 50.2 / 19.1 | 50.1 / 19.1 | 50.1 / 19.2 | 50.1 / 19.1 |
+| glibc `log10` | 73.3 / 17.2 | 73.3 / 17.5 | 72.6 / 17.4 | 73.4 / 17.6 |
+| CORE-MATH `log10` | 57.6 / 13.6 | 57.7 / 13.7 | 57.6 / 13.7 | 57.8 / 13.7 |
 | `mathri_log10_cr` | 63.4 / 15.2<br>(88.6 / 28.7) | 177 / 179<br>(202 / 206) | 178 / 181<br>(202 / 205) | 185 / 188<br>(208 / 214) |
 | `mathri_log10_cr_x2` | 85.9 / 15.2<br>(105 / 24.2) | 195 / 98.3<br>(207 / 106) | 195 / 98.8<br>(207 / 105) | 199 / 98.8<br>(210 / 106) |
 | `mathri_log10_cr_x4` | 115 / 14.6<br>(146 / 22.4) | 235 / 56.8<br>(253 / 60.4) | 236 / 57.0<br>(255 / 60.8) | 244 / 59.0<br>(264 / 63.1) |

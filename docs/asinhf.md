@@ -2,11 +2,13 @@
 
 ## Timings
 
-On an Apple M4, measured as in the [README](../README.md#functions): `asinh` on `|x| ≤ π/2`, `atanh` on `|x| ≤ 1`, `acosh` on `1 ≤ x ≤ 1 + π/2`. Latency is core cycles per call with each input depending on the previous result, throughput cycles per element (the M4's performance cores run at up to 4.4 GHz, about 4.4 cycles per ns). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`; — where that build has no such program), the system libm's once: in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs.
+On an Apple M4, measured as in [timings.md](timings.md): `asinh` on `|x| ≤ π/2`, `atanh` on `|x| ≤ 1`, `acosh` on `1 ≤ x ≤ 1 + π/2`. Latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ).
 
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
-| libm `asinhf` | 50.4 / 11.0 | 50.3 / 11.1 | 50.4 / 11.2 | 50.4 / 11.1 |
+| Apple `asinhf` | 50.4 / 11.0 | 50.3 / 11.1 | 50.4 / 11.2 | 50.4 / 11.1 |
+| glibc `asinhf` | 127 / 53.9 | 127 / 53.9 | 127 / 54.0 | 127 / 53.8 |
+| CORE-MATH `asinhf` | 66.5 / 11.3 | 66.4 / 11.2 | 66.4 / 11.2 | 66.4 / 11.3 |
 | `mathri_asinhf_cr` | 96.0 / 11.4<br>(100 / 14.3) | 96.0 / 11.4<br>(100 / 14.2) | 95.3 / 11.3<br>(100 / 14.3) | 96.0 / 11.4<br>(100 / 14.2) |
 | `mathri_asinhf_cr_x4` | 113 / 10.5<br>(118 / 11.5) | 113 / 10.6<br>(118 / 11.5) | 113 / 10.6<br>(118 / 11.5) | 112 / 10.5<br>(118 / 11.5) |
 | `mathri_asinhf_cr_x8` | 141 / 9.6<br>(152 / 11.0) | 141 / 9.6<br>(152 / 10.8) | 141 / 9.5<br>(151 / 10.9) | 140 / 9.5<br>(151 / 10.8) |
@@ -19,7 +21,9 @@ On an Apple M4, measured as in the [README](../README.md#functions): `asinh` on 
 | `mathri_asinhf_in_x4` | 127 / 13.0<br>(127 / 13.1) | 126 / 13.1<br>(126 / 13.1) | 127 / 13.1<br>(126 / 13.1) | 127 / 13.0<br>(126 / 13.0) |
 | `mathri_asinhf_in_x8` | 163 / 12.4<br>(164 / 12.4) | 164 / 12.4<br>(164 / 12.3) | 163 / 12.3<br>(165 / 12.3) | 164 / 12.3<br>(165 / 12.3) |
 | `mathri_asinhf_in_x16` | 203 / 11.0<br>(201 / 11.0) | 202 / 11.0<br>(202 / 10.9) | 202 / 11.0<br>(202 / 10.9) | 202 / 11.1<br>(202 / 11.0) |
-| libm `atanhf` | 58.7 / 16.4 | 58.7 / 16.4 | 58.7 / 16.5 | 58.6 / 16.4 |
+| Apple `atanhf` | 58.7 / 16.4 | 58.7 / 16.4 | 58.7 / 16.5 | 58.6 / 16.4 |
+| glibc `atanhf` | 125 / 53.9 | 126 / 54.2 | 126 / 54.0 | 125 / 54.0 |
+| CORE-MATH `atanhf` | 48.0 / 10.2 | 48.0 / 10.2 | 48.0 / 10.2 | 48.0 / 10.2 |
 | `mathri_atanhf_cr` | 77.5 / 9.8<br>(82.4 / 12.6) | 77.5 / 9.8<br>(82.4 / 12.6) | 77.5 / 9.8<br>(82.4 / 12.6) | 77.5 / 9.8<br>(82.4 / 12.6) |
 | `mathri_atanhf_cr_x4` | 88.5 / 7.8<br>(94.9 / 9.0) | 89.2 / 7.8<br>(93.1 / 9.0) | 88.9 / 7.8<br>(93.3 / 8.9) | 89.0 / 7.8<br>(94.8 / 9.0) |
 | `mathri_atanhf_cr_x8` | 115 / 7.7<br>(121 / 8.3) | 114 / 7.7<br>(121 / 8.3) | 115 / 7.7<br>(121 / 8.4) | 114 / 7.7<br>(121 / 8.4) |
@@ -32,7 +36,9 @@ On an Apple M4, measured as in the [README](../README.md#functions): `asinh` on 
 | `mathri_atanhf_in_x4` | 103 / 10.5<br>(104 / 10.5) | 103 / 10.5<br>(103 / 10.5) | 104 / 10.5<br>(103 / 10.5) | 103 / 10.5<br>(104 / 10.5) |
 | `mathri_atanhf_in_x8` | 135 / 9.2<br>(135 / 9.3) | 135 / 9.2<br>(135 / 9.2) | 135 / 9.3<br>(134 / 9.2) | 135 / 9.3<br>(134 / 9.2) |
 | `mathri_atanhf_in_x16` | 172 / 9.0<br>(172 / 9.0) | 172 / 9.1<br>(172 / 9.0) | 172 / 9.1<br>(172 / 9.1) | 172 / 9.0<br>(172 / 8.9) |
-| libm `acoshf` | 45.0 / 6.0 | 44.1 / 6.0 | 45.0 / 6.0 | 45.0 / 6.0 |
+| Apple `acoshf` | 45.0 / 6.0 | 44.1 / 6.0 | 45.0 / 6.0 | 45.0 / 6.0 |
+| glibc `acoshf` | 111 / 42.5 | 111 / 42.7 | 111 / 42.7 | 111 / 42.7 |
+| CORE-MATH `acoshf` | 64.9 / 11.4 | 65.0 / 11.4 | 65.0 / 11.4 | 64.9 / 11.3 |
 | `mathri_acoshf_cr` | 78.7 / 9.7<br>(82.8 / 12.1) | 78.7 / 9.7<br>(82.7 / 12.1) | 78.7 / 9.7<br>(82.8 / 12.2) | 78.7 / 9.7<br>(82.7 / 12.1) |
 | `mathri_acoshf_cr_x4` | 90.3 / 7.8<br>(97.4 / 9.5) | 90.1 / 7.9<br>(97.4 / 9.5) | 90.0 / 7.8<br>(98.5 / 9.6) | 90.0 / 7.8<br>(97.2 / 9.5) |
 | `mathri_acoshf_cr_x8` | 117 / 7.8<br>(128 / 8.8) | 117 / 7.8<br>(128 / 8.8) | 117 / 7.8<br>(128 / 8.8) | 117 / 7.8<br>(128 / 8.8) |
@@ -265,13 +271,13 @@ Each function was checked against the reference table (`tools/reftab.py`) on all
 
 | | RN | RD | RU | RZ |
 |---|---|---|---|---|
-| libm `asinhf` | 45.0 / 7.4 | 45.0 / 7.3 | 44.9 / 7.4 | 45.0 / 7.4 |
+| Apple `asinhf` | 45.0 / 7.4 | 45.0 / 7.3 | 44.9 / 7.4 | 45.0 / 7.4 |
 | `mathri_asinhf_cr` | 125 / 25.6 | 270 / 269 | 263 / 269 | 281 / 281 |
 | CellPoly `asinhf` | 102 / 15.6 | 102 / 15.6 | 102 / 15.6 | 99.8 / 15.6 |
-| libm `acoshf` | 44.9 / 6.0 | 45.1 / 6.0 | 45.0 / 6.0 | 45.0 / 6.0 |
+| Apple `acoshf` | 44.9 / 6.0 | 45.1 / 6.0 | 45.0 / 6.0 | 45.0 / 6.0 |
 | `mathri_acoshf_cr` | 103 / 22.3 | 248 / 249 | 248 / 251 | 250 / 247 |
 | CellPoly `acoshf` | 86.4 / 13.9 | 86.4 / 13.9 | 85.9 / 13.9 | 86.4 / 13.9 |
-| libm `atanhf` | 45.7 / 6.6 | 47.9 / 6.6 | 45.7 / 6.6 | 45.9 / 6.6 |
+| Apple `atanhf` | 45.7 / 6.6 | 47.9 / 6.6 | 45.7 / 6.6 | 45.9 / 6.6 |
 | `mathri_atanhf_cr` | 107 / 23.1 | 243 / 251 | 247 / 250 | 255 / 261 |
 | CellPoly `atanhf` | 84.3 / 13.3 | 83.9 / 13.3 | 83.8 / 13.3 | 82.3 / 13.3 |
 

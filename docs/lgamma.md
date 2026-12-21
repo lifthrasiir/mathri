@@ -4,11 +4,13 @@ ISO C's `lgamma`: `log |Γ(x)|`, with no `signgam` (mathri keeps no global state
 
 ## Timings
 
-On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functions): latency is core cycles per call with each input depending on the previous result, throughput cycles per element (the M4's performance cores run at up to 4.4 GHz, about 4.4 cycles per ns). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`): in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs. `lgammaf` is the system libm's. The programs use no FMA: the FMA-free build runs the same code.
+On an Apple M4, `|x| ≤ π/2`, measured as in [timings.md](timings.md), latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ). The programs use no FMA: the FMA-free build runs the same code.
 
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
-| `lgammaf` | 139 / 71.3<br>(139 / 71.1) | 140 / 68.4<br>(140 / 68.6) | 139 / 69.1<br>(140 / 68.8) | 140 / 68.7<br>(139 / 69.4) |
+| Apple `lgammaf` | 139 / 71.3 | 140 / 68.4 | 139 / 69.1 | 140 / 68.7 |
+| glibc `lgammaf` | 110 / 62.0 | 111 / 61.9 | 111 / 61.8 | 110 / 61.8 |
+| CORE-MATH `lgammaf` | 88.6 / 53.0 | 88.7 / 52.3 | 88.6 / 52.2 | 88.6 / 52.4 |
 | `mathri_lgammaf_cr` | 217 / 66.7<br>(217 / 67.2) | 212 / 80.9<br>(212 / 80.6) | 211 / 80.4<br>(211 / 80.5) | 211 / 80.4<br>(212 / 80.4) |
 | `mathri_lgammaf_cr_x4` | 382 / 78.3<br>(382 / 78.1) | 382 / 78.3<br>(382 / 78.2) | 382 / 78.3<br>(382 / 78.3) | 382 / 78.3<br>(382 / 78.3) |
 | `mathri_lgammaf_cr_x8` | 559 / 62.2<br>(559 / 62.2) | 560 / 62.1<br>(559 / 62.1) | 559 / 62.1<br>(559 / 62.1) | 559 / 62.2<br>(559 / 62.2) |
@@ -72,11 +74,13 @@ A work version, which no public name runs: the same binary64 with the last round
 
 ## Timings
 
-On an Apple M4, `|x| ≤ π/2`, measured as for `lgammaf` above (cycles; with FMA and, in parentheses, FMA-free). `lgamma` is the system libm's. Outside round-to-nearest the program runs behind the rounding-mode guard.
+On an Apple M4, `|x| ≤ π/2`, measured as in [timings.md](timings.md), latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing. Outside round-to-nearest the program runs behind the rounding-mode guard.
 
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
-| `lgamma` | 132 / 68.9<br>(132 / 69.4) | 132 / 67.0<br>(132 / 66.8) | 132 / 66.8<br>(132 / 66.7) | 132 / 66.8<br>(132 / 66.7) |
+| Apple `lgamma` | 132 / 68.9 | 132 / 67.0 | 132 / 66.8 | 132 / 66.8 |
+| glibc `lgamma` | 126 / 67.7 | 160 / 125 | 160 / 125 | 160 / 125 |
+| CORE-MATH `lgamma` | 139 / 52.4 | 138 / 53.1 | 138 / 52.9 | 138 / 53.0 |
 | `mathri_lgamma_p0` | 170 / 75.5<br>(205 / 126) | 260 / 260<br>(292 / 292) | 260 / 261<br>(291 / 292) | 259 / 260<br>(291 / 292) |
 | `mathri_lgamma_p0_x2` | 223 / 74.6<br>(275 / 108) | 321 / 161<br>(368 / 186) | 321 / 161<br>(368 / 186) | 321 / 161<br>(368 / 186) |
 | `mathri_lgamma_p0_x4` | 316 / 64.6<br>(471 / 106) | 413 / 101<br>(567 / 139) | 413 / 101<br>(566 / 139) | 415 / 101<br>(566 / 139) |

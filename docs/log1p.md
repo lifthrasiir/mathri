@@ -4,11 +4,13 @@ C23 also names it `logp1`: every `mathri_log1p_<a>` is also exported as `mathri_
 
 ## Timings
 
-On an Apple M4, measured as in the [README](../README.md#functions) on `|x|` for the `|x| ≤ π/2` inputs of the other functions: latency is core cycles per call with each input depending on the previous result, throughput cycles per element (the M4's performance cores run at up to 4.4 GHz, about 4.4 cycles per ns). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`), the system libm's once: in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs.
+On an Apple M4, measured as in [timings.md](timings.md) on `|x|` for the `|x| ≤ π/2` inputs of the other functions, latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ).
 
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
-| libm `log1p` | 55.6 / 17.7 | 55.6 / 17.7 | 55.6 / 17.6 | 55.6 / 17.6 |
+| Apple `log1p` | 55.6 / 17.7 | 55.6 / 17.7 | 55.6 / 17.6 | 55.6 / 17.6 |
+| glibc `log1p` | 88.8 / 29.6 | 88.9 / 29.6 | 88.8 / 29.6 | 88.7 / 29.6 |
+| CORE-MATH `log1p` | 67.4 / 13.3 | 67.3 / 13.3 | 67.3 / 13.3 | 67.3 / 13.3 |
 | `mathri_log1p_cr` | 82.5 / 20.6<br>(111 / 36.4) | 215 / 217<br>(240 / 243) | 216 / 218<br>(236 / 237) | 216 / 220<br>(241 / 244) |
 | `mathri_log1p_cr_x2` | 88.9 / 17.4<br>(112 / 26.8) | 203 / 103<br>(221 / 113) | 203 / 103<br>(221 / 113) | 206 / 102<br>(225 / 114) |
 | `mathri_log1p_cr_x4` | 120 / 16.8<br>(155 / 25.9) | 254 / 61.0<br>(284 / 67.7) | 255 / 61.2<br>(284 / 68.0) | 265 / 63.6<br>(295 / 70.4) |
@@ -213,10 +215,10 @@ repetitions of 4096 inputs `x ∈ [-0.75, 4)` (`1 + x` for `log`), over two alte
 |---|---|---|
 | `log1p_p0` (FMA) | 8.8 | 41.5 |
 | `log1p_p0` (FMA-free) | 13.4 | 44.9 |
-| libm `log1p` | 4.4 | 21.2 |
+| Apple `log1p` | 4.4 | 21.2 |
 | `mathri_log_cr` | 7.6 | 33.9 |
 | `mathri_log_p0` | 3.9 | 21.7 |
-| libm `log` | 3.4 | 17.8 |
+| Apple `log` | 3.4 | 17.8 |
 
 `log1p_p0` carries the rounding-mode guard. Both its kernels are the full-accuracy
 `log x + c` kernels of `asinh` and `log2`, which explains the gap to `log_p0`.
@@ -230,7 +232,7 @@ repetitions of 4096 inputs over two runs; `U`: `x ∈ [-0.75, 4)`, `W`: `|x|` lo
 | `log1p_cr` (FMA) | 6.6 | 26.6 | 10.0 | 30.5 |
 | `log1p_cr` (FMA-free) | 10.3 | 30.3 | 13.7 | 33.9 |
 | CORE-MATH `cr_log1p` | 3.4 | 17.8 | 3.2 | 14.2 |
-| libm `log1p` | 2.9 | 13.7 | 2.7 | 13.2 |
+| Apple `log1p` | 2.9 | 13.7 | 2.7 | 13.2 |
 
 `log1p_in` (no guard), `~/scratch/c23/log1p/in64/bench.c`, same inputs and method as `log1p_cr`;
 on `U` 0.28% of the inputs take an accurate path:

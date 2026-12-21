@@ -2,11 +2,13 @@
 
 ## Timings
 
-On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functions): latency is core cycles per call with each input depending on the previous result, throughput cycles per element (the M4's performance cores run at up to 4.4 GHz, about 4.4 cycles per ns). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`; — where that build has no such program), the system libm's once: in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs.
+On an Apple M4, `|x| ≤ π/2`, measured as in [timings.md](timings.md), latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ).
 
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
-| libm `cosf` | 46.5 / 19.0 | 46.5 / 18.8 | 46.5 / 18.8 | 46.5 / 18.9 |
+| Apple `cosf` | 46.5 / 19.0 | 46.5 / 18.8 | 46.5 / 18.8 | 46.5 / 18.9 |
+| glibc `cosf` | 48.0 / 18.2 | 48.0 / 18.1 | 48.0 / 18.1 | 47.8 / 17.9 |
+| CORE-MATH `cosf` | 43.5 / 10.0 | 43.5 / 10.0 | 43.4 / 10.0 | 43.5 / 10.1 |
 | `mathri_cosf_cr` | 45.2 / 8.5<br>(45.1 / 8.1) | 72.6 / 10.8<br>(72.6 / 10.8) | 72.5 / 10.8<br>(72.6 / 10.8) | 72.6 / 10.8<br>(72.5 / 10.8) |
 | `mathri_cosf_cr_x4` | 64.8 / 5.5<br>(64.8 / 5.5) | 80.3 / 9.1<br>(80.4 / 9.0) | 80.4 / 9.0<br>(80.4 / 9.0) | 80.3 / 9.0<br>(80.4 / 9.0) |
 | `mathri_cosf_cr_x8` | 89.2 / 5.6<br>(88.9 / 5.6) | 113 / 8.3<br>(113 / 8.3) | 113 / 8.3<br>(113 / 8.3) | 113 / 8.3<br>(113 / 8.3) |
@@ -73,7 +75,7 @@ On the M4 (latency / throughput in cycles, `|x| ≤ π/2`, as for `sinf`):
 | CellPoly | 80 / 14 | 80 / 13 | 80 / 13 | 80 / 13 |
 | dual | 48 / 11 | 81 / 15 | 80 / 15 | 80 / 15 |
 | current `_cr` | 47 / 10 | 176 / 177 | 178 / 178 | 178 / 178 |
-| libm | 46 / 20 | 46 / 20 | 46 / 20 | 46 / 20 |
+| Apple `cosf` | 46 / 20 | 46 / 20 | 46 / 20 | 46 / 20 |
 
 ## Interval version
 

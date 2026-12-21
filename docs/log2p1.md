@@ -2,10 +2,11 @@
 
 ## Timings
 
-On an Apple M4, measured as in the [README](../README.md#functions) on `|x|` for the `|x| ≤ π/2` inputs of the other functions: latency is core cycles per call with each input depending on the previous result, throughput cycles per element (the M4's performance cores run at up to 4.4 GHz, about 4.4 cycles per ns). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`): in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs. The system libm has no `log2p1`.
+On an Apple M4, measured as in [timings.md](timings.md) on `|x|` for the `|x| ≤ π/2` inputs of the other functions, latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ).
 
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
+| CORE-MATH `log2p1` | 110 / 34.4 | 110 / 34.2 | 110 / 34.3 | 110 / 34.4 |
 | `mathri_log2p1_cr` | 83.7 / 20.3<br>(103 / 32.1) | 198 / 199<br>(212 / 214) | 199 / 200<br>(213 / 214) | 199 / 200<br>(213 / 215) |
 | `mathri_log2p1_cr_x2` | 91.7 / 17.7<br>(101 / 23.5) | 191 / 98.4<br>(204 / 105) | 192 / 98.2<br>(204 / 105) | 194 / 98.4<br>(207 / 105) |
 | `mathri_log2p1_cr_x4` | 122 / 17.0<br>(140 / 22.1) | 260 / 62.7<br>(270 / 64.5) | 264 / 63.5<br>(270 / 64.8) | 274 / 65.5<br>(281 / 67.3) |

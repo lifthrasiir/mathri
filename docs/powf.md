@@ -4,10 +4,13 @@
 
 ## Timings
 
-Apple M4, `0 < x ≤ π/2`, `|y| ≤ 4` (for `pownf`, the integers `|n| ≤ 4`), with the latency chained through `x` (`powrf` and `pownf` have no system libm), latency / throughput in core cycles (the M4's performance cores run at up to 4.4 GHz, about 4.4 cycles per ns) (`tests/bench_table.c pow`). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`; — where that build has no such program), the system libm's once: in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs.
+On an Apple M4, measured as in [timings.md](timings.md), `0 < x ≤ π/2`, `|y| ≤ 4` (for `pownf`, the integers `|n| ≤ 4`), with the latency chained through `x` (none of the libraries has `powrf` or `pownf`), latency / throughput in core cycles (`tests/bench_table.c pow`). Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ).
 
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
+| Apple `powf` | 72.3 / 9.3 | 71.9 / 9.4 | 72.3 / 9.3 | 72.3 / 9.4 |
+| glibc `powf` | 65.8 / 9.6 | 65.2 / 9.5 | 64.4 / 9.5 | 65.8 / 9.5 |
+| CORE-MATH `powf` | 85.2 / 34.1 | 89.6 / 34.2 | 86.6 / 34.2 | 88.5 / 34.2 |
 | `mathri_powf_cr` | 83.1 / 13.5<br>(95.9 / 17.5) | 220 / 221<br>(220 / 221) | 222 / 222<br>(224 / 224) | 221 / 223<br>(222 / 223) |
 | `mathri_powf_cr_x4` | 107 / 12.1<br>(118 / 15.2) | 228 / 59.1<br>(230 / 58.8) | 228 / 59.1<br>(229 / 58.4) | 231 / 58.8<br>(231 / 58.7) |
 | `mathri_powf_cr_x8` | 140 / 11.0<br>(159 / 13.5) | 299 / 36.0<br>(299 / 36.1) | 300 / 36.1<br>(300 / 36.2) | 309 / 36.9<br>(308 / 36.8) |
@@ -44,7 +47,6 @@ Apple M4, `0 < x ≤ π/2`, `|y| ≤ 4` (for `pownf`, the integers `|n| ≤ 4`),
 | `mathri_powrf_in_x4` | 140 / 19.9<br>(140 / 19.9) | 230 / 58.3<br>(232 / 57.9) | 230 / 58.4<br>(230 / 58.1) | 231 / 58.0<br>(230 / 58.1) |
 | `mathri_powrf_in_x8` | 186 / 17.5<br>(186 / 17.5) | 277 / 34.1<br>(276 / 34.1) | 277 / 34.1<br>(276 / 34.1) | 278 / 34.1<br>(277 / 34.0) |
 | `mathri_powrf_in_x16` | 275 / 15.9<br>(276 / 15.8) | 387 / 24.0<br>(380 / 23.8) | 380 / 23.6<br>(382 / 23.5) | 385 / 24.0<br>(380 / 23.4) |
-| libm `powf` | 72.3 / 9.3 | 71.9 / 9.4 | 72.3 / 9.3 | 72.3 / 9.4 |
 
 ## What is proved
 

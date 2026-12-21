@@ -2,11 +2,13 @@
 
 ## Timings
 
-On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functions): latency is core cycles per call with each input depending on the previous result, throughput cycles per element (the M4's performance cores run at up to 4.4 GHz, about 4.4 cycles per ns). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`; — where that build has no such program), the system libm's once: in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs.
+On an Apple M4, `|x| ≤ π/2`, measured as in [timings.md](timings.md), latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ).
 
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
-| libm `sin` | 68.9 / 21.1 | 68.8 / 20.7 | 68.9 / 20.9 | 68.9 / 20.4 |
+| Apple `sin` | 68.9 / 21.1 | 68.8 / 20.7 | 68.9 / 20.9 | 68.9 / 20.4 |
+| glibc `sin` | 62.3 / 24.7 | 127 / 127 | 127 / 129 | 127 / 127 |
+| CORE-MATH `sin` | 61.6 / 12.8 | 61.7 / 12.8 | 61.6 / 12.8 | 61.6 / 12.8 |
 | `mathri_sin_cr` | 71.3 / 21.9<br>(98.7 / 47.4) | 195 / 197<br>(279 / 279) | 196 / 198<br>(279 / 279) | 206 / 208<br>(290 / 290) |
 | `mathri_sin_cr_x2` | 80.3 / 17.9<br>(136 / 45.5) | 195 / 100<br>(315 / 161) | 196 / 100<br>(316 / 161) | 200 / 102<br>(319 / 161) |
 | `mathri_sin_cr_x4` | 119 / 17.1<br>(230 / 45.8) | 248 / 59.9<br>(448 / 110) | 249 / 60.0<br>(453 / 110) | 255 / 62.3<br>(460 / 112) |
