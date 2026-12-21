@@ -4,6 +4,21 @@
 it in binary32 (`compoundnf`) and in binary64 (`compoundn`), within an ulp (`_p0`, and so every
 `_pN`).
 
+## Timings
+
+Apple M4, `0 < x ≤ π/2` and the integers `|n| ≤ 4`, with the latency chained through `x` (no system libm has these functions), latency / throughput in core cycles (`tests/bench_table.c compoundn`). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`), in round-to-nearest (RN) and, with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs.
+
+| Function | RN | RD | RU | RZ |
+|---|---|---|---|---|
+| `mathri_compoundn_p0` | 104 / 31.9<br>(136 / 50.3) | 210 / 207<br>(238 / 239) | 210 / 207<br>(238 / 239) | 210 / 207<br>(238 / 239) |
+| `mathri_compoundn_p0_x2` | 163 / 37.7<br>(185 / 46.2) | 252 / 128<br>(274 / 137) | 252 / 128<br>(274 / 138) | 252 / 128<br>(274 / 138) |
+| `mathri_compoundn_p0_x4` | 199 / 33.2<br>(228 / 40.5) | 296 / 71.1<br>(329 / 79.4) | 296 / 71.0<br>(330 / 79.4) | 296 / 71.0<br>(329 / 79.1) |
+| `mathri_compoundn_p0_x8` | 256 / 28.0<br>(314 / 35.3) | 372 / 45.5<br>(424 / 51.9) | 372 / 45.5<br>(424 / 52.0) | 372 / 45.5<br>(425 / 51.9) |
+| `mathri_compoundnf_p0` | 69.4 / 16.1<br>(74.5 / 18.2) | 179 / 179<br>(181 / 184) | 179 / 179<br>(181 / 184) | 179 / 179<br>(181 / 184) |
+| `mathri_compoundnf_p0_x4` | 139 / 17.0<br>(141 / 18.3) | 226 / 57.4<br>(230 / 58.5) | 226 / 57.4<br>(230 / 58.2) | 226 / 57.5<br>(230 / 58.5) |
+| `mathri_compoundnf_p0_x8` | 174 / 15.6<br>(180 / 16.7) | 272 / 32.3<br>(284 / 34.2) | 272 / 32.3<br>(284 / 34.2) | 271 / 32.4<br>(284 / 34.2) |
+| `mathri_compoundnf_p0_x16` | 240 / 13.4<br>(250 / 14.7) | 368 / 22.6<br>(378 / 23.2) | 368 / 22.6<br>(378 / 23.1) | 369 / 22.6<br>(379 / 23.1) |
+
 ## What is proved
 
 The promise is in `Mathri/Compoundn/Spec.lean`.
@@ -110,18 +125,3 @@ Both programs are proved with no axiom:
   - exact powers of two (`x = 2^k - 1`);
   - `x` near `-1`.
 - `tests/flags_sample.c` with `-DCOMPOUND`, using `POLE=6` for the pole at `(-1, n < 0)`.
-
-## Timings
-
-Apple M4, `0 < x ≤ π/2` and the integers `|n| ≤ 4`, with the latency chained through `x` (no system libm has these functions), latency / throughput in core cycles (`tests/bench_table.c compoundn`). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`), in round-to-nearest (RN) and, with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs.
-
-| Function | RN | RD | RU | RZ |
-|---|---|---|---|---|
-| `mathri_compoundn_p0` | 104 / 31.9<br>(136 / 50.3) | 210 / 207<br>(238 / 239) | 210 / 207<br>(238 / 239) | 210 / 207<br>(238 / 239) |
-| `mathri_compoundn_p0_x2` | 163 / 37.7<br>(185 / 46.2) | 252 / 128<br>(274 / 137) | 252 / 128<br>(274 / 138) | 252 / 128<br>(274 / 138) |
-| `mathri_compoundn_p0_x4` | 199 / 33.2<br>(228 / 40.5) | 296 / 71.1<br>(329 / 79.4) | 296 / 71.0<br>(330 / 79.4) | 296 / 71.0<br>(329 / 79.1) |
-| `mathri_compoundn_p0_x8` | 256 / 28.0<br>(314 / 35.3) | 372 / 45.5<br>(424 / 51.9) | 372 / 45.5<br>(424 / 52.0) | 372 / 45.5<br>(425 / 51.9) |
-| `mathri_compoundnf_p0` | 69.4 / 16.1<br>(74.5 / 18.2) | 179 / 179<br>(181 / 184) | 179 / 179<br>(181 / 184) | 179 / 179<br>(181 / 184) |
-| `mathri_compoundnf_p0_x4` | 139 / 17.0<br>(141 / 18.3) | 226 / 57.4<br>(230 / 58.5) | 226 / 57.4<br>(230 / 58.2) | 226 / 57.5<br>(230 / 58.5) |
-| `mathri_compoundnf_p0_x8` | 174 / 15.6<br>(180 / 16.7) | 272 / 32.3<br>(284 / 34.2) | 272 / 32.3<br>(284 / 34.2) | 271 / 32.4<br>(284 / 34.2) |
-| `mathri_compoundnf_p0_x16` | 240 / 13.4<br>(250 / 14.7) | 368 / 22.6<br>(378 / 23.2) | 368 / 22.6<br>(378 / 23.1) | 369 / 22.6<br>(379 / 23.1) |

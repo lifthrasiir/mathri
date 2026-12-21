@@ -3,6 +3,22 @@
 `cbrt(x) = ∛x` (C99 7.12.7.1, F.10.4.1): `±0` and `±∞` come back, NaN gives NaN. No input
 overflows or underflows: `2^-358 ≤ |∛x| < 2^342` on the finite nonzero binary64.
 
+## Timings
+
+On an Apple M4, measured as in the [README](../README.md#functions) on the `|x| ≤ π/2` inputs: latency is core cycles per call with each input depending on the previous result, throughput cycles per element (the M4's performance cores run at up to 4.4 GHz, about 4.4 cycles per ns). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`): in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of three alternating runs. The system libm (macOS) `cbrt` promises no correct rounding. The program uses no FMA: the FMA-free build runs the same code.
+
+| Function | RN | RD | RU | RZ |
+|---|---|---|---|---|
+| `mathri_cbrt_cr` | 89.6 / 18.5<br>(90.2 / 18.6) | 89.6 / 18.6<br>(89.8 / 18.6) | 89.5 / 18.5<br>(89.7 / 18.6) | 89.7 / 18.6<br>(89.7 / 18.7) |
+| `mathri_cbrt_cr_x2` | 154 / 30.3<br>(153 / 30.3) | 154 / 30.3<br>(153 / 30.2) | 154 / 30.2<br>(153 / 30.2) | 154 / 30.3<br>(154 / 30.2) |
+| `mathri_cbrt_cr_x4` | 187 / 28.8<br>(187 / 28.6) | 187 / 28.7<br>(188 / 28.7) | 188 / 28.8<br>(187 / 28.8) | 187 / 28.7<br>(188 / 28.8) |
+| `mathri_cbrt_cr_x8` | 234 / 25.9<br>(235 / 25.9) | 235 / 25.9<br>(234 / 26.0) | 234 / 25.9<br>(234 / 26.0) | 234 / 25.8<br>(234 / 25.9) |
+| `mathri_cbrt_in` | 83.9 / 18.2<br>(84.0 / 18.3) | 83.9 / 18.2<br>(84.0 / 18.3) | 83.9 / 18.3<br>(84.2 / 18.4) | 84.1 / 18.2<br>(84.0 / 18.3) |
+| `mathri_cbrt_in_x2` | 159 / 33.9<br>(160 / 33.9) | 159 / 33.8<br>(160 / 33.9) | 159 / 33.8<br>(160 / 34.1) | 159 / 33.6<br>(160 / 34.0) |
+| `mathri_cbrt_in_x4` | 193 / 29.5<br>(194 / 29.6) | 193 / 29.6<br>(194 / 29.6) | 193 / 29.7<br>(193 / 29.6) | 193 / 29.6<br>(193 / 29.6) |
+| `mathri_cbrt_in_x8` | 231 / 26.4<br>(233 / 26.6) | 232 / 26.3<br>(234 / 26.7) | 231 / 26.3<br>(233 / 26.6) | 231 / 26.3<br>(233 / 26.6) |
+| libm `cbrt` | 50.1 / 7.0 | 50.1 / 7.0 | 50.1 / 7.0 | 50.1 / 7.0 |
+
 ## The program
 
 `mathri_cbrt_cr` (`Mathri/Cbrt/F64/CR/Fn.lean`) works on the word of `|x|`, a subnormal `|x|`
@@ -53,19 +69,3 @@ gives the words `⌊n/2⌋` and `⌊n/2⌋ + 1` with the sign; side `0` gives `[
 makes `b` even: a binary64). `±0`, `±∞` and NaN give `[x + x, x + x]`. No axiom;
 `Mathri.Cbrt.F64.IN.Gen.spec` proves the enclosure in every mode (listed in
 `Mathri.Registry.anyModesIn`, no rounding-mode guard).
-
-## Timings
-
-On an Apple M4, measured as in the [README](../README.md#functions) on the `|x| ≤ π/2` inputs: latency is core cycles per call with each input depending on the previous result, throughput cycles per element (the M4's performance cores run at up to 4.4 GHz, about 4.4 cycles per ns). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`): in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of three alternating runs. The system libm (macOS) `cbrt` promises no correct rounding. The program uses no FMA: the FMA-free build runs the same code.
-
-| Function | RN | RD | RU | RZ |
-|---|---|---|---|---|
-| `mathri_cbrt_cr` | 89.6 / 18.5<br>(90.2 / 18.6) | 89.6 / 18.6<br>(89.8 / 18.6) | 89.5 / 18.5<br>(89.7 / 18.6) | 89.7 / 18.6<br>(89.7 / 18.7) |
-| `mathri_cbrt_cr_x2` | 154 / 30.3<br>(153 / 30.3) | 154 / 30.3<br>(153 / 30.2) | 154 / 30.2<br>(153 / 30.2) | 154 / 30.3<br>(154 / 30.2) |
-| `mathri_cbrt_cr_x4` | 187 / 28.8<br>(187 / 28.6) | 187 / 28.7<br>(188 / 28.7) | 188 / 28.8<br>(187 / 28.8) | 187 / 28.7<br>(188 / 28.8) |
-| `mathri_cbrt_cr_x8` | 234 / 25.9<br>(235 / 25.9) | 235 / 25.9<br>(234 / 26.0) | 234 / 25.9<br>(234 / 26.0) | 234 / 25.8<br>(234 / 25.9) |
-| `mathri_cbrt_in` | 83.9 / 18.2<br>(84.0 / 18.3) | 83.9 / 18.2<br>(84.0 / 18.3) | 83.9 / 18.3<br>(84.2 / 18.4) | 84.1 / 18.2<br>(84.0 / 18.3) |
-| `mathri_cbrt_in_x2` | 159 / 33.9<br>(160 / 33.9) | 159 / 33.8<br>(160 / 33.9) | 159 / 33.8<br>(160 / 34.1) | 159 / 33.6<br>(160 / 34.0) |
-| `mathri_cbrt_in_x4` | 193 / 29.5<br>(194 / 29.6) | 193 / 29.6<br>(194 / 29.6) | 193 / 29.7<br>(193 / 29.6) | 193 / 29.6<br>(193 / 29.6) |
-| `mathri_cbrt_in_x8` | 231 / 26.4<br>(233 / 26.6) | 232 / 26.3<br>(234 / 26.7) | 231 / 26.3<br>(233 / 26.6) | 231 / 26.3<br>(233 / 26.6) |
-| libm `cbrt` | 50.1 / 7.0 | 50.1 / 7.0 | 50.1 / 7.0 | 50.1 / 7.0 |

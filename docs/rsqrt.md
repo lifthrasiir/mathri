@@ -4,6 +4,21 @@
 every `x < 0` (`-∞` included) and NaN give NaN (invalid). No input overflows or underflows:
 `2^-512 < 1/√x ≤ 2^537` on the finite positive binary64.
 
+## Timings
+
+On an Apple M4, measured as in the [README](../README.md#functions) on `|x|` for the `|x| ≤ π/2` inputs of the other functions: latency is core cycles per call with each input depending on the previous result, throughput cycles per element (the M4's performance cores run at up to 4.4 GHz, about 4.4 cycles per ns). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`): in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs. The system libm has no `rsqrt`. The program uses no FMA: the FMA-free build runs the same code.
+
+| Function | RN | RD | RU | RZ |
+|---|---|---|---|---|
+| `mathri_rsqrt_cr` | 79.4 / 13.6<br>(79.5 / 13.5) | 79.4 / 13.7<br>(79.4 / 13.6) | 79.4 / 13.5<br>(79.5 / 13.5) | 79.5 / 13.5<br>(79.4 / 13.6) |
+| `mathri_rsqrt_cr_x2` | 129 / 21.7<br>(130 / 21.5) | 129 / 21.6<br>(129 / 21.5) | 129 / 21.5<br>(129 / 21.5) | 130 / 21.6<br>(129 / 21.4) |
+| `mathri_rsqrt_cr_x4` | 160 / 20.7<br>(160 / 20.7) | 160 / 20.8<br>(160 / 20.7) | 159 / 20.8<br>(160 / 20.8) | 160 / 20.8<br>(160 / 20.7) |
+| `mathri_rsqrt_cr_x8` | 186 / 17.5<br>(186 / 17.5) | 185 / 17.5<br>(185 / 17.5) | 185 / 17.5<br>(185 / 17.6) | 185 / 17.5<br>(185 / 17.6) |
+| `mathri_rsqrt_in` | 73.8 / 12.8<br>(73.8 / 12.8) | 73.7 / 12.8<br>(73.7 / 12.7) | 73.8 / 12.8<br>(73.8 / 12.8) | 73.7 / 12.7<br>(73.7 / 12.8) |
+| `mathri_rsqrt_in_x2` | 134 / 24.2<br>(134 / 24.4) | 134 / 24.3<br>(134 / 24.3) | 134 / 24.5<br>(134 / 24.3) | 135 / 24.5<br>(134 / 24.3) |
+| `mathri_rsqrt_in_x4` | 170 / 22.6<br>(170 / 22.7) | 170 / 22.6<br>(170 / 22.6) | 170 / 22.6<br>(170 / 22.6) | 170 / 22.7<br>(170 / 22.6) |
+| `mathri_rsqrt_in_x8` | 193 / 18.4<br>(193 / 18.3) | 192 / 18.3<br>(192 / 18.5) | 193 / 18.3<br>(193 / 18.4) | 193 / 18.4<br>(192 / 18.4) |
+
 ## The program
 
 `mathri_rsqrt_cr` (`Mathri/Rsqrt/F64/CR/Fn.lean`) works on the word of `x`, a subnormal `x` scaled
@@ -51,18 +66,3 @@ side and the scale, and replaces the last rounded addition by the end words of t
 [cbrt.md](cbrt.md)); side `0` gives `[v, v]`. `+0` gives `[+∞, +∞]`, `-0` `[-∞, -∞]`, `+∞`
 `[+0, +0]`, `x < 0` and NaN `[NaN, NaN]`. No axiom; `Mathri.Rsqrt.F64.IN.Gen.spec` proves the
 enclosure in every mode (listed in `Mathri.Registry.anyModesIn`, no rounding-mode guard).
-
-## Timings
-
-On an Apple M4, measured as in the [README](../README.md#functions) on `|x|` for the `|x| ≤ π/2` inputs of the other functions: latency is core cycles per call with each input depending on the previous result, throughput cycles per element (the M4's performance cores run at up to 4.4 GHz, about 4.4 cycles per ns). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`): in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs. The system libm has no `rsqrt`. The program uses no FMA: the FMA-free build runs the same code.
-
-| Function | RN | RD | RU | RZ |
-|---|---|---|---|---|
-| `mathri_rsqrt_cr` | 79.4 / 13.6<br>(79.5 / 13.5) | 79.4 / 13.7<br>(79.4 / 13.6) | 79.4 / 13.5<br>(79.5 / 13.5) | 79.5 / 13.5<br>(79.4 / 13.6) |
-| `mathri_rsqrt_cr_x2` | 129 / 21.7<br>(130 / 21.5) | 129 / 21.6<br>(129 / 21.5) | 129 / 21.5<br>(129 / 21.5) | 130 / 21.6<br>(129 / 21.4) |
-| `mathri_rsqrt_cr_x4` | 160 / 20.7<br>(160 / 20.7) | 160 / 20.8<br>(160 / 20.7) | 159 / 20.8<br>(160 / 20.8) | 160 / 20.8<br>(160 / 20.7) |
-| `mathri_rsqrt_cr_x8` | 186 / 17.5<br>(186 / 17.5) | 185 / 17.5<br>(185 / 17.5) | 185 / 17.5<br>(185 / 17.6) | 185 / 17.5<br>(185 / 17.6) |
-| `mathri_rsqrt_in` | 73.8 / 12.8<br>(73.8 / 12.8) | 73.7 / 12.8<br>(73.7 / 12.7) | 73.8 / 12.8<br>(73.8 / 12.8) | 73.7 / 12.7<br>(73.7 / 12.8) |
-| `mathri_rsqrt_in_x2` | 134 / 24.2<br>(134 / 24.4) | 134 / 24.3<br>(134 / 24.3) | 134 / 24.5<br>(134 / 24.3) | 135 / 24.5<br>(134 / 24.3) |
-| `mathri_rsqrt_in_x4` | 170 / 22.6<br>(170 / 22.7) | 170 / 22.6<br>(170 / 22.6) | 170 / 22.6<br>(170 / 22.6) | 170 / 22.7<br>(170 / 22.6) |
-| `mathri_rsqrt_in_x8` | 193 / 18.4<br>(193 / 18.3) | 192 / 18.3<br>(192 / 18.5) | 193 / 18.3<br>(193 / 18.4) | 193 / 18.4<br>(192 / 18.4) |

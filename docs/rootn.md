@@ -3,6 +3,31 @@
 `rootn(x, n)` of C23 (7.12.7.8, F.10.4.8), `x^(1/n)` for an `int64_t n`, in binary32 (`rootnf`)
 and binary64 (`rootn`).
 
+## Timings
+
+Apple M4, `0 < x ≤ π/2` and the integers `|n| ≤ 4`, with the latency chained through `x` (no system libm has these functions), latency / throughput in core cycles (`tests/bench_table.c rootn`; `rootn` skips `n = 0`, whose NaN would stay in the latency chain). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`), in round-to-nearest (RN) and, with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs.
+
+| Function | RN | RD | RU | RZ |
+|---|---|---|---|---|
+| `mathri_rootn_p0` | 120 / 31.6<br>(155 / 46.9) | 208 / 210<br>(243 / 243) | 207 / 210<br>(245 / 245) | 208 / 210<br>(244 / 245) |
+| `mathri_rootn_p0_x2` | 182 / 51.2<br>(215 / 67.7) | 274 / 138<br>(313 / 157) | 275 / 138<br>(313 / 158) | 274 / 138<br>(314 / 157) |
+| `mathri_rootn_p0_x4` | 273 / 55.4<br>(342 / 70.0) | 374 / 90.1<br>(439 / 107) | 374 / 90.2<br>(439 / 107) | 374 / 90.2<br>(439 / 107) |
+| `mathri_rootn_p0_x8` | 404 / 47.0<br>(531 / 62.9) | 534 / 65.7<br>(653 / 80.5) | 532 / 65.7<br>(655 / 80.4) | 533 / 65.5<br>(655 / 80.4) |
+| `mathri_rootnf_cr` | 94.8 / 17.2<br>(94.8 / 17.2) | 205 / 206<br>(204 / 206) | 205 / 207<br>(205 / 207) | 205 / 207<br>(205 / 208) |
+| `mathri_rootnf_cr_x4` | 124 / 16.4<br>(124 / 16.4) | 234 / 58.9<br>(234 / 59.2) | 234 / 59.3<br>(235 / 59.4) | 234 / 59.4<br>(235 / 59.0) |
+| `mathri_rootnf_cr_x8` | 165 / 14.3<br>(166 / 14.3) | 292 / 35.1<br>(293 / 35.1) | 294 / 35.2<br>(294 / 35.1) | 304 / 36.3<br>(304 / 36.3) |
+| `mathri_rootnf_cr_x16` | 216 / 12.1<br>(216 / 12.2) | 408 / 25.4<br>(408 / 25.5) | 411 / 25.6<br>(411 / 25.6) | 420 / 26.0<br>(421 / 26.1) |
+| `mathri_rootnf_in` | 108 / 68.9<br>(108 / 68.9) | 182 / 184<br>(182 / 184) | 182 / 184<br>(182 / 184) | 184 / 184<br>(182 / 184) |
+| `mathri_rootnf_in_x4` | 138 / 21.5<br>(137 / 21.5) | 231 / 59.2<br>(232 / 59.8) | 229 / 59.5<br>(232 / 59.6) | 230 / 59.3<br>(232 / 59.7) |
+| `mathri_rootnf_in_x8` | 181 / 17.4<br>(181 / 17.4) | 278 / 33.9<br>(278 / 33.9) | 278 / 34.0<br>(279 / 34.0) | 278 / 33.9<br>(279 / 33.8) |
+| `mathri_rootnf_in_x16` | 255 / 15.2<br>(254 / 15.0) | 383 / 24.1<br>(382 / 24.2) | 384 / 24.3<br>(383 / 24.1) | 383 / 24.2<br>(382 / 24.2) |
+| `mathri_rootnf_p0` | 73.9 / 10.0<br>(91.4 / 15.3) | 153 / 153<br>(171 / 174) | 153 / 154<br>(171 / 174) | 153 / 154<br>(171 / 174) |
+| `mathri_rootnf_p0_x4` | 96.5 / 9.9<br>(117 / 14.5) | 183 / 46.9<br>(200 / 51.9) | 182 / 46.2<br>(203 / 51.7) | 182 / 46.1<br>(203 / 51.5) |
+| `mathri_rootnf_p0_x8` | 127 / 9.2<br>(154 / 13.5) | 223 / 26.2<br>(253 / 30.3) | 222 / 26.2<br>(253 / 30.2) | 222 / 26.3<br>(253 / 30.4) |
+| `mathri_rootnf_p0_x16` | 164 / 8.6<br>(206 / 10.9) | 287 / 17.7<br>(330 / 20.4) | 287 / 17.7<br>(329 / 20.4) | 287 / 17.6<br>(330 / 20.3) |
+
+Before the short cut for `n = 1`, `mathri_rootnf_in` took 336 / 297 cycles on these inputs, and `mathri_rootnf_cr` about 430 outside round-to-nearest, because every call with `n = 1` took the comparison of the decoding step (about 400 ns).
+
 ## What is proved
 
 `Mathri/Rootn/Spec.lean`. The real value is `rootR x n`: `x^(1/n)` (`Real.rpow`) for `x > 0`, and
@@ -131,28 +156,3 @@ The same `_cr` and `_in` programs serve the FMA and the FMA-free ladders.
   and representable `m` (the hardest cases).
 - `tests/flags_sample.c` with `-DROOTN`: the flags, where a subnormal result is exact for `n = 1`,
   and for `n = -1` when `x·y = 1`.
-
-## Timings
-
-Apple M4, `0 < x ≤ π/2` and the integers `|n| ≤ 4`, with the latency chained through `x` (no system libm has these functions), latency / throughput in core cycles (`tests/bench_table.c rootn`; `rootn` skips `n = 0`, whose NaN would stay in the latency chain). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`), in round-to-nearest (RN) and, with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs.
-
-| Function | RN | RD | RU | RZ |
-|---|---|---|---|---|
-| `mathri_rootn_p0` | 120 / 31.6<br>(155 / 46.9) | 208 / 210<br>(243 / 243) | 207 / 210<br>(245 / 245) | 208 / 210<br>(244 / 245) |
-| `mathri_rootn_p0_x2` | 182 / 51.2<br>(215 / 67.7) | 274 / 138<br>(313 / 157) | 275 / 138<br>(313 / 158) | 274 / 138<br>(314 / 157) |
-| `mathri_rootn_p0_x4` | 273 / 55.4<br>(342 / 70.0) | 374 / 90.1<br>(439 / 107) | 374 / 90.2<br>(439 / 107) | 374 / 90.2<br>(439 / 107) |
-| `mathri_rootn_p0_x8` | 404 / 47.0<br>(531 / 62.9) | 534 / 65.7<br>(653 / 80.5) | 532 / 65.7<br>(655 / 80.4) | 533 / 65.5<br>(655 / 80.4) |
-| `mathri_rootnf_cr` | 94.8 / 17.2<br>(94.8 / 17.2) | 205 / 206<br>(204 / 206) | 205 / 207<br>(205 / 207) | 205 / 207<br>(205 / 208) |
-| `mathri_rootnf_cr_x4` | 124 / 16.4<br>(124 / 16.4) | 234 / 58.9<br>(234 / 59.2) | 234 / 59.3<br>(235 / 59.4) | 234 / 59.4<br>(235 / 59.0) |
-| `mathri_rootnf_cr_x8` | 165 / 14.3<br>(166 / 14.3) | 292 / 35.1<br>(293 / 35.1) | 294 / 35.2<br>(294 / 35.1) | 304 / 36.3<br>(304 / 36.3) |
-| `mathri_rootnf_cr_x16` | 216 / 12.1<br>(216 / 12.2) | 408 / 25.4<br>(408 / 25.5) | 411 / 25.6<br>(411 / 25.6) | 420 / 26.0<br>(421 / 26.1) |
-| `mathri_rootnf_in` | 108 / 68.9<br>(108 / 68.9) | 182 / 184<br>(182 / 184) | 182 / 184<br>(182 / 184) | 184 / 184<br>(182 / 184) |
-| `mathri_rootnf_in_x4` | 138 / 21.5<br>(137 / 21.5) | 231 / 59.2<br>(232 / 59.8) | 229 / 59.5<br>(232 / 59.6) | 230 / 59.3<br>(232 / 59.7) |
-| `mathri_rootnf_in_x8` | 181 / 17.4<br>(181 / 17.4) | 278 / 33.9<br>(278 / 33.9) | 278 / 34.0<br>(279 / 34.0) | 278 / 33.9<br>(279 / 33.8) |
-| `mathri_rootnf_in_x16` | 255 / 15.2<br>(254 / 15.0) | 383 / 24.1<br>(382 / 24.2) | 384 / 24.3<br>(383 / 24.1) | 383 / 24.2<br>(382 / 24.2) |
-| `mathri_rootnf_p0` | 73.9 / 10.0<br>(91.4 / 15.3) | 153 / 153<br>(171 / 174) | 153 / 154<br>(171 / 174) | 153 / 154<br>(171 / 174) |
-| `mathri_rootnf_p0_x4` | 96.5 / 9.9<br>(117 / 14.5) | 183 / 46.9<br>(200 / 51.9) | 182 / 46.2<br>(203 / 51.7) | 182 / 46.1<br>(203 / 51.5) |
-| `mathri_rootnf_p0_x8` | 127 / 9.2<br>(154 / 13.5) | 223 / 26.2<br>(253 / 30.3) | 222 / 26.2<br>(253 / 30.2) | 222 / 26.3<br>(253 / 30.4) |
-| `mathri_rootnf_p0_x16` | 164 / 8.6<br>(206 / 10.9) | 287 / 17.7<br>(330 / 20.4) | 287 / 17.7<br>(329 / 20.4) | 287 / 17.6<br>(330 / 20.3) |
-
-Before the short cut for `n = 1`, `mathri_rootnf_in` took 336 / 297 cycles on these inputs, and `mathri_rootnf_cr` about 430 outside round-to-nearest, because every call with `n = 1` took the comparison of the decoding step (about 400 ns).
