@@ -331,6 +331,8 @@ public import Mathri.Cbrt.F32.IN.Gen
 public import Mathri.Rsqrt.F32.IN.Gen
 public import Mathri.Cbrt.F64.IN.Gen
 public import Mathri.Rsqrt.F64.IN.Gen
+public import Mathri.Erf.F64.IN.Gen
+public import Mathri.Erf.F64.IN.GenFma
 public import Mathri.Lgamma.F32.P0.Gen
 public import Mathri.Lgamma.F64.P0.Gen
 public import Mathri.Pow.F64.CR.Inst
@@ -1593,7 +1595,8 @@ def inFams : List InFam :=
    ⟨Log10p1.log10p1In,
      Log10p1.ofLog10p1In Log10p1.F64.IN.Inst.log10p1_in Log10p1.F64.IN.Inst.log10p1_inNoFma⟩,
    ⟨Cbrt.cbrtIn, Cbrt.ofCbrtIn Cbrt.F64.IN.Gen.cbrt_in⟩,
-   ⟨Rsqrt.rsqrtIn, Rsqrt.ofRsqrtIn Rsqrt.F64.IN.Gen.rsqrt_in⟩]
+   ⟨Rsqrt.rsqrtIn, Rsqrt.ofRsqrtIn Rsqrt.F64.IN.Gen.rsqrt_in⟩,
+   ⟨Erf.erfIn, Erf.ofErfIn Erf.F64.IN.GenFma.erf_in Erf.F64.IN.Gen.erf_inNoFma⟩]
 
 /-- The families whose `mathri_<func>_cr` takes the directed rounding modes from a strict interval
 version (`Mathri.Dir32`), in the order of the C. -/

@@ -15,6 +15,10 @@ On an Apple M4, measured as in the [README](../README.md#functions): latency is 
 | `mathri_erf_cr_x2` | 101 / 23.6<br>(120 / 26.6) | 101 / 23.6<br>(120 / 26.6) | 101 / 23.5<br>(120 / 26.8) | 102 / 23.5<br>(120 / 26.5) |
 | `mathri_erf_cr_x4` | 149 / 25.2<br>(167 / 26.9) | 149 / 25.0<br>(168 / 26.8) | 149 / 25.1<br>(167 / 26.8) | 149 / 25.1<br>(168 / 26.9) |
 | `mathri_erf_cr_x8` | 221 / 24.4<br>(237 / 26.0) | 224 / 24.7<br>(236 / 26.0) | 224 / 24.5<br>(236 / 26.0) | 223 / 24.4<br>(237 / 25.9) |
+| `mathri_erf_in` | 95.2 / 24.6<br>(111 / 27.9) | 175 / 175<br>(191 / 191) | 175 / 175<br>(190 / 191) | 175 / 175<br>(191 / 191) |
+| `mathri_erf_in_x2` | 116 / 26.4<br>(132 / 29.4) | 198 / 101<br>(216 / 111) | 198 / 101<br>(215 / 111) | 198 / 101<br>(215 / 111) |
+| `mathri_erf_in_x4` | 164 / 27.8<br>(182 / 29.3) | 247 / 62.1<br>(270 / 68.0) | 246 / 62.1<br>(270 / 68.0) | 247 / 62.1<br>(270 / 68.0) |
+| `mathri_erf_in_x8` | 253 / 27.6<br>(265 / 28.7) | 366 / 45.1<br>(372 / 46.1) | 365 / 45.1<br>(372 / 46.1) | 366 / 45.2<br>(372 / 46.0) |
 
 The `mathri_erf_cr` rows come from a later run than the others. Some single runs of its throughput were up to twice the minimum; the cells give the minimum. It runs `p0`'s kernel, then Ziv's test, and calls the accurate path where the test fails.
 
@@ -88,3 +92,9 @@ Data and certificates come from [`tools/gen_erf64cr.py`](../tools/gen_erf64cr.py
 ## With FMA
 
 With FMA, `mathri_erf_p0` and `mathri_erf_cr` run variants (`Mathri.Erf.F64.P0.GenFma`, `Mathri.Erf.F64.CR.GenFma`; the kernel in `Mathri/Erf/F64/Fma/`) with the same promises, the same certificates and the same axiom. The head of a cell computes `p1 = z·c1h` and its error `pe = fma(z, c1h, -p1)` exactly (`Mathri.Erf.hddF`, `twoProd400`) instead of splitting `z`, and the tail `c1l + z·Q_i(z)` takes one `fma` per Horner step (`Mathri.Exp10m1.hornerFM`), within the bound of the two-rounding scheme (`hornerFM_err`). The small path's head has `c0 = 0` (`hddF_spec0`). `mathri_erf_p0_any` (`Mathri.Erf.F64.P0.GenFma.alt`) runs the FMA kernel too. The accurate path, the tiny path and the rounding test are those of the FMA-free program; on the M4 the latency drops by 14–18% (scalar and `_x2`).
+
+## `mathri_erf_in`
+
+`mathri_erf_in` (`Mathri/Erf/F64/IN/Fn.lean`, `Mathri.Erf.erf64InG`) gives a strict enclosure of `erf x`, on the axiom `erf_tmd` alone: as the axiom is on the 54-bit grid, it already says that `erf x` is no binary64, which the other binary64 interval versions needed an axiom of their own for. It runs `erf_cr`'s kernel and bound `e`, then a test that does not depend on the mode: with `y = s + l` and `d = (s - y) + l`, `|d| > e` makes `y` a nearest binary64 to `s + l`, nearer to it than `erf x` is, with `d` on the side of `erf x` (`Mathri.Erf.erf_near`, `Mathri/Erf/F64/IN/Near.lean`); the ends are `y` and its neighbour toward `d` (`Mathri.F64.endsSF`). Otherwise, and below `2^-30`, the cold function `erf_accurate_in` returns the cell `n` of the 54-bit grid holding `|erf x|` (the word programs of `erf_cr`'s accurate path), and the ends are the words `⌊n/2⌋` and `⌊n/2⌋ + 1` with the sign of `x` (`Mathri.F64.cellInW`, `Mathri/F64/CellIn.lean`). From `95/16`: `±[1 - 2^-53, 1]`; `±0` give `[x, x]`, `±∞` `[±1, ±1]`, NaN `[NaN, NaN]`.
+
+With FMA it runs the FMA kernel (`Mathri.Erf.F64.IN.GenFma`), the FMA-free program being its variant (`Mathri.Erf.F64.IN.Gen`). The proofs hold in round-to-nearest, as for the other binary64 interval versions: the C keeps the rounding-mode guard.

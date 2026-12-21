@@ -10,6 +10,7 @@ module
 
 public import Mathri.F32.Special
 public import Mathri.F32.Directed
+public import Mathri.F64.Directed
 public import Mathri.F64.EFT
 public import Mathri.IR
 public import FloatLib.Numerics.SpecialFunctions.Erf
@@ -103,6 +104,25 @@ def ErfSpec64CR (f : Binary64 → Binary64) : Prop :=
     F64.Fin64 (f x) ∧
       F64.val (f x) = Formats.BinaryInterchange.Model.roundAt F64.fmt (FloatLib.Numerics.erf (F64.val x))) ∧
   ErfEnds64 f
+
+/-- The interval version: on every finite input a strict enclosure of `erf x`
+(`Mathri.F64.EnclX`: the ends differ only when `erf x` is no binary64, so that they are its directed
+roundings), `[x, x]` at the signed zeros, `[1, 1]` and `[-1, -1]` at `±∞`, NaN for NaN. -/
+def ErfSpec64In (f : Binary64 → Binary64 × Binary64) : Prop :=
+  (∀ x : Binary64, F64.Fin64 x → F64.EnclX (f x).1 (f x).2 (FloatLib.Numerics.erf (F64.val x))) ∧
+  f (ExecFloat.Binary.ofNatBits 0x7ff0000000000000) =
+    (ExecFloat.Binary.ofNatBits 0x3ff0000000000000, ExecFloat.Binary.ofNatBits 0x3ff0000000000000) ∧
+  f (ExecFloat.Binary.ofNatBits 0xfff0000000000000) =
+    (ExecFloat.Binary.ofNatBits 0xbff0000000000000, ExecFloat.Binary.ofNatBits 0xbff0000000000000) ∧
+  (∀ x : Binary64, ExecFloat.Binary.isNaN x = true →
+    ExecFloat.Binary.isNaN (f x).1 = true ∧ ExecFloat.Binary.isNaN (f x).2 = true) ∧
+  (∀ x : Binary64, F64.Fin64 x → F64.val x = 0 → f x = (x, x))
+
+/-- A binary64 MathriIR interval function together with its `ErfSpec64In`. -/
+structure CertifiedErfIn where
+  fn : Mathri.IR.Fn1DI
+  theorem_ : String
+  sound : ErfSpec64In fn.run
 
 /-- A binary64 MathriIR function together with its `ErfSpec64`. -/
 structure CertifiedErf where

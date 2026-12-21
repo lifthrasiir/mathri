@@ -2712,6 +2712,23 @@ mathri_f64x4_in mathri_rsqrt_in_x4(mathri_f64x4 x);
 mathri_f64x8_in mathri_rsqrt_in_x8(mathri_f64x8 x);
 #endif
 
+/* erf_in: for every finite binary64 x, mathri_erf_in(x) is [lo, hi] with lo <= erf(x) <= hi and no
+   finite binary64 strictly between lo and hi (lo == hi only at x = ±0, which gives [x, x]; from
+   |x| >= 95/16 on it gives [1 - 2^-53, 1], and [-1, -1 + 2^-53] for x < 0); +-inf give [+-1, +-1];
+   NaN gives [NaN, NaN].
+   mathri_erf_in runs mathri_erf_in (Lean: Mathri.Erf.F64.IN.GenFma.erf_in (axiom: Mathri.TMD.erf_tmd)).
+   The versions _x2/_x4/_x8 run the same program lane by lane. */
+mathri_f64_in mathri_erf_in(double x);
+#ifdef MATHRI_VEC128
+mathri_f64x2_in mathri_erf_in_x2(mathri_f64x2 x);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f64x4_in mathri_erf_in_x4(mathri_f64x4 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f64x8_in mathri_erf_in_x8(mathri_f64x8 x);
+#endif
+
 #if MATHRI_IMPLS
 /* The programs, under their own names. */
 #if MATHRI_FMA
@@ -7017,6 +7034,16 @@ mathri_f64x4_in mathri_impl_rsqrt_in_x4(mathri_f64x4 x);
 #endif
 #ifdef MATHRI_VEC512
 mathri_f64x8_in mathri_impl_rsqrt_in_x8(mathri_f64x8 x);
+#endif
+mathri_f64_in mathri_impl_erf_in(double x);
+#ifdef MATHRI_VEC128
+mathri_f64x2_in mathri_impl_erf_in_x2(mathri_f64x2 x);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f64x4_in mathri_impl_erf_in_x4(mathri_f64x4 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f64x8_in mathri_impl_erf_in_x8(mathri_f64x8 x);
 #endif
 
 /* The enumeration (MATHRI_IMPLS), for the tests: no promise on its contents or its order. Call

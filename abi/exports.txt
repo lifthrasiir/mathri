@@ -14170,3 +14170,7 @@ mathri_rsqrt_in any
 mathri_rsqrt_in_x2 any
 mathri_rsqrt_in_x4 any
 mathri_rsqrt_in_x8 any
+mathri_erf_in any
+mathri_erf_in_x2 any
+mathri_erf_in_x4 any
+mathri_erf_in_x8 any

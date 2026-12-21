@@ -108,7 +108,7 @@ theorem ea_cell {x : Binary64} (hx : Fin64 x) (h0 : val x ≠ 0)
   have := erf_lt_one |val x|
   linarith only [hc.2.1, this, ‹(2 : ℝ) ≤ _›]
 
-private theorem sign_mask (x : Binary64) : (bits64 x &&& 0x8000000000000000#64) =
+theorem sign_mask (x : Binary64) : (bits64 x &&& 0x8000000000000000#64) =
     sgw (decide (2 ^ 63 ≤ ExecFloat.Binary.toNatBits x)) := by
   rw [sp64_sign_mask _ (toNatBits_lt64 x)]
   unfold sgw
@@ -151,7 +151,7 @@ theorem acc_round (m : Mode) {x : Binary64} (hx : Fin64 x) (h0 : val x ≠ 0)
 /-- The cell `(1 - 2^-54, 1)`. -/
 def nOne : ℕ := 0x7fdfffffffffffff
 
-private theorem g54_nOne : g54 nOne = 1 - 1 / 2 ^ 54 ∧ g54 (nOne + 1) = 1 := by
+theorem g54_nOne : g54 nOne = 1 - 1 / 2 ^ 54 ∧ g54 (nOne + 1) = 1 := by
   unfold g54 nOne
   constructor <;> norm_num
 

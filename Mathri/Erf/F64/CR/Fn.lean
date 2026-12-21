@@ -259,7 +259,7 @@ private theorem accBody_shape (S Cc : Exp [.u64, .f64] .u64) (O : Exp [.u64, .u6
     show (BitVec.ofNat 64 wSmall64).toNat = wSmall64 from rfl]
 
 /-- The cell word, below `95/16`. -/
-private theorem n_evalM (x : Binary64) (h : ExecFloat.Binary.toNatBits x % 2 ^ 63 < wBig64) :
+theorem n_evalM (x : Binary64) (h : ExecFloat.Binary.toNatBits x % 2 ^ 63 < wBig64) :
     (if (bits64 x &&& 0x7fffffffffffffff#64).toNat < wSmall64 then
         (eaSmallIR [.u64, .f64]).evalM m pool (.cons (bits64 x) (.cons x .nil))
       else (eaCellIR [.u64, .f64]).evalM m pool (.cons (bits64 x) (.cons x .nil))) =

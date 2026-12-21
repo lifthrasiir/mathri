@@ -1134,6 +1134,8 @@ public import Mathri.IR.LinMode
 public import Mathri.Real.ErfK
 public import Mathri.Erf.Promise
 public import Mathri.Erf.Spec
+public import Mathri.Erf.F64.IN.Gen
+public import Mathri.Erf.F64.IN.GenFma
 public import Mathri.Erfc.F32.CR.Gen
 public import Mathri.Erfc.F32.CR.GenFma
 public import Mathri.Erfc.F32.IN.Gen

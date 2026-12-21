@@ -94,4 +94,19 @@ def erfOn64 (g : FloatLib.Floats.Binary64 → FloatLib.Floats.Binary64) : Acc �
   | .cr => ErfSpec64CR g
   | .p n => ErfSpec64 g n
 
+/-- The binary64 interval version of `erf`. -/
+def erfIn : InFamily IR.Fn1DI where
+  name := "erf"
+  progs := .f64
+  promise f := ErfSpec64In f.run
+  doc := "for every finite binary64 x, mathri_erf_in(x) is [lo, hi] with lo <= erf(x) <= hi and no
+   finite binary64 strictly between lo and hi (lo == hi only at x = ±0, which gives [x, x]; from
+   |x| >= 95/16 on it gives [1 - 2^-53, 1], and [-1, -1 + 2^-53] for x < 0); +-inf give [+-1, +-1];
+   NaN gives [NaN, NaN]."
+
+/-- The interval `erf` with FMA, and its FMA-free variant (both on the axiom
+`Mathri.TMD.erf_tmd`). -/
+def ofErfIn (c n : CertifiedErfIn) : InImpl erfIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.erf_tmd", c.sound, some ⟨n.fn, n.theorem_, n.sound⟩⟩
+
 end Mathri.Erf
