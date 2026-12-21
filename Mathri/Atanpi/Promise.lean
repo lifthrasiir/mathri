@@ -92,6 +92,48 @@ def ofAcospif (c : CertifiedAcospif) : Impl acospif := ⟨c.fn, .p c.p, c.theore
 def ofAcospifCR (c : CertifiedAcospifCR) : Impl acospif :=
   ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.acospif_cell", c.sound, none⟩
 
+/-- The interval version of `atanpif`. -/
+def atanpifIn : InFamily IR.Fn1I where
+  name := "atanpif"
+  progs := .f32
+  promise f := AtanpiSpec32In f.run
+  doc := "for every finite binary32 x, mathri_atanpif_in(x) is [lo, hi] with lo <= atan(x)/pi <= hi
+   and no finite binary32 strictly between lo and hi (lo == hi only where atan(x)/pi is a binary32:
+   x = +-0 gives [x, x], x = +-1 gives [+-1/4, +-1/4]); +-inf give [+-1/2, +-1/2]; NaN gives
+   [NaN, NaN]."
+
+/-- The interval version on the kernel of `atanpif_cr`, under the axiom of `atanpif_cr`. -/
+def ofAtanpifInCell (c : CertifiedAtanpifIn) : InImpl atanpifIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.atanpif_cell", c.sound, none⟩
+
+/-- The interval version of `asinpif`. -/
+def asinpifIn : InFamily IR.Fn1I where
+  name := "asinpif"
+  progs := .f32
+  promise f := AsinpiSpec32In f.run
+  doc := "for every finite binary32 x in [-1, 1], mathri_asinpif_in(x) is [lo, hi] with
+   lo <= asin(x)/pi <= hi and no finite binary32 strictly between lo and hi (lo == hi only where
+   asin(x)/pi is a binary32: x = +-0 gives [x, x], x = +-1 gives [+-1/2, +-1/2]); every other input
+   gives [NaN, NaN]."
+
+/-- The interval version on the kernel of `asinpif_cr`, under the axiom of `asinpif_cr`. -/
+def ofAsinpifInCell (c : CertifiedAsinpifIn) : InImpl asinpifIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.asinpif_cell", c.sound, none⟩
+
+/-- The interval version of `acospif`. -/
+def acospifIn : InFamily IR.Fn1I where
+  name := "acospif"
+  progs := .f32
+  promise f := AcospiSpec32In f.run
+  doc := "for every finite binary32 x in [-1, 1], mathri_acospif_in(x) is [lo, hi] with
+   lo <= acos(x)/pi <= hi and no finite binary32 strictly between lo and hi (lo == hi only where
+   acos(x)/pi is a binary32: x = +-0 gives [1/2, 1/2], x = 1 gives [+0, +0], x = -1 gives [1, 1]);
+   every other input gives [NaN, NaN]."
+
+/-- The interval version on the kernel of `acospif_cr`, under the axiom of `acospif_cr`. -/
+def ofAcospifInCell (c : CertifiedAcospifIn) : InImpl acospifIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.acospif_cell", c.sound, none⟩
+
 /-- The promise of `mathri_atan2pif_<acc>`. -/
 def atan2pifPromise (f : IR.Fn2) : Acc → Prop
   | .cr => Atan2piSpec32CR f.run

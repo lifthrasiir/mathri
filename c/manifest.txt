@@ -176,3 +176,6 @@ mathri_tanhf_in full in any
 mathri_asinhf_in full in any
 mathri_acoshf_in full in any
 mathri_atanhf_in full in any
+mathri_atanpif_in full in any
+mathri_asinpif_in full in any
+mathri_acospif_in full in any

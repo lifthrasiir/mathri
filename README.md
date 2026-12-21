@@ -43,13 +43,13 @@ When `MATHRI_IMPLS` is set to 1 (typically for tests), `mathri.h` also declares 
 | **[`acosh`](docs/asinh.md)** | 84.2 / 17.6 | 92.3 / 27.2 | 81.3 / 17.8 | 129 / 30.6 | [`acosh_tmd`](Mathri/Asinh/F64/CR/AcoshTMD.lean#L39) |
 | **[`acoshf`](docs/asinhf.md)** | 45.0 / 6.0 | 78.7 / 9.7 | 70.0 / 6.5 | 98.3 / 13.9 | ([`acoshf_cell`](Mathri/Asinh/F32/CR/CellPoly/TMD.lean#L384)) |
 | **[`acospi`](docs/acospi.md)** | — | 92.6 / 38.6 | 78.2 / 30.6 | 111 / 39.8 | [`acospi_tmd`](Mathri/Atanpi/F64/CR/TMD.lean#L78), [`acospi_in_tmd`](Mathri/Atanpi/F64/IN/TMD.lean#L68) |
-| **[`acospif`](docs/acospif.md)** | — | 105 / 10.9 | 105 / 10.9 | — | ([`acospif_cell`](Mathri/Atanpi/F32/CR/AcosTMD.lean#L127)) |
+| **[`acospif`](docs/acospif.md)** | — | 105 / 10.9 | 105 / 10.9 | 120 / 12.9 | ([`acospif_cell`](Mathri/Atanpi/F32/CR/AcosTMD.lean#L127)) |
 | **[`asin`](docs/atan.md)** | 82.5 / 23.0 | 83.5 / 30.9 | 64.4 / 12.6 | 105 / 35.4 | [`asin_tmd`](Mathri/Atan/F64/CR/TMD.lean#L45) |
 | **[`asinf`](docs/atanf.md)** | 48.5 / 19.2 | 45.6 / 9.4 | 52.0 / 7.0 | 121 / 19.8 | ([`asinf_cell`](Mathri/Atan/F32/CR/CellPoly/TMD.lean#L111)) |
 | **[`asinh`](docs/asinh.md)** | 109 / 37.5 | 104 / 26.7 | 93.4 / 18.6 | 129 / 29.9 | [`asinh_tmd`](Mathri/Asinh/F64/CR/TMD.lean#L40) |
 | **[`asinhf`](docs/asinhf.md)** | 50.4 / 11.0 | 96.0 / 11.4 | 73.9 / 7.0 | 115 / 15.8 | ([`asinhf_cell`](Mathri/Asinh/F32/CR/CellPoly/TMD.lean#L222)) |
 | **[`asinpi`](docs/asinpi.md)** | — | 101 / 36.5 | 86.2 / 28.9 | 120 / 39.4 | [`asinpi_tmd`](Mathri/Atanpi/F64/CR/TMD.lean#L75), [`asinpi_in_tmd`](Mathri/Atanpi/F64/IN/TMD.lean#L63) |
-| **[`asinpif`](docs/asinpif.md)** | — | 105 / 9.8 | 105 / 9.8 | — | ([`asinpif_cell`](Mathri/Atanpi/F32/CR/AsinTMD.lean#L282)) |
+| **[`asinpif`](docs/asinpif.md)** | — | 105 / 9.8 | 105 / 9.8 | 120 / 11.9 | ([`asinpif_cell`](Mathri/Atanpi/F32/CR/AsinTMD.lean#L282)) |
 | **[`atan`](docs/atan.md)** | 86.9 / 45.4 | 87.4 / 13.4 | 71.1 / 9.1 | 140 / 33.9 | [`atan_tmd`](Mathri/Atan/F64/CR/TMD.lean#L42) |
 | **[`atan2`](docs/atan2.md)** | 119 / 79.2 | 134 / 41.7 | 106 / 16.0 | 167 / 58.1 | [`atan2_tmd`](Mathri/Atan2/F64/CR/TMD.lean#L43) |
 | **[`atan2f`](docs/atan2f.md)** | 73.0 / 33.5 | 104 / 33.9 | 82.8 / 11.4 | 118 / 38.1 | [`atan2f_tmd`](Mathri/Atan2/F32/CR/TMD.lean#L40) |
@@ -59,7 +59,7 @@ When `MATHRI_IMPLS` is set to 1 (typically for tests), `mathri.h` also declares 
 | **[`atanh`](docs/asinh.md)** | 77.8 / 21.3 | 92.6 / 23.0 | 82.4 / 15.2 | 118 / 26.5 | [`atanh_tmd`](Mathri/Asinh/F64/CR/AtanhTMD.lean#L44) |
 | **[`atanhf`](docs/asinhf.md)** | 58.7 / 16.4 | 77.5 / 9.8 | 70.2 / 7.4 | 97.4 / 13.6 | ([`atanhf_cell`](Mathri/Asinh/F32/CR/CellPoly/TMD.lean#L415)) |
 | **[`atanpi`](docs/atanpi.md)** | — | 132 / 32.5 | 105 / 18.9 | 153 / 36.8 | [`atanpi_tmd`](Mathri/Atanpi/F64/CR/TMD.lean#L72), [`atanpi_in_tmd`](Mathri/Atanpi/F64/IN/TMD.lean#L58) |
-| **[`atanpif`](docs/atanpif.md)** | — | 73.8 / 7.1 | 73.8 / 7.1 | — | ([`atanpif_cell`](Mathri/Atanpi/F32/CR/TMD.lean#L193)) |
+| **[`atanpif`](docs/atanpif.md)** | — | 73.8 / 7.1 | 73.8 / 7.1 | 88.6 / 8.8 | ([`atanpif_cell`](Mathri/Atanpi/F32/CR/TMD.lean#L193)) |
 | **[`cbrt`](docs/cbrt.md)** | 50.0 / 7.0 | 95.3 / 23.3 | 95.3 / 23.3 | — | — |
 | **[`cbrtf`](docs/cbrtf.md)** | 68.7 / 8.1 | 46.7 / 7.0 | 46.7 / 7.0 | — | — |
 | **[`compoundn`](docs/compoundn.md)** | — | — | 104 / 31.9 | — | — |

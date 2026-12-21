@@ -121,6 +121,55 @@ structure CertifiedAcospifCR where
   theorem_ : String
   sound : AcospiSpec32CR fn.run
 
+/-- The interval version of `atanpif`: on every finite input a strict enclosure of `atanpi x`
+(`Mathri.F32.EnclX`: no binary32 strictly between the ends, which differ only when `atanpi x` is no
+binary32; `[±1/4, ±1/4]` at `±1`), `[x, x]` at the signed zeros, `[±1/2, ±1/2]` at `±∞`, NaN for
+NaN. -/
+def AtanpiSpec32In (f : Binary32 → Binary32 × Binary32) : Prop :=
+  (∀ x : Binary32, Fin32 x → EnclX (f x).1 (f x).2 (atanpiR (val x))) ∧
+  f (ExecFloat.Binary.ofNatBits 0x7f800000) =
+    (ExecFloat.Binary.ofNatBits 0x3f000000, ExecFloat.Binary.ofNatBits 0x3f000000) ∧
+  f (ExecFloat.Binary.ofNatBits 0xff800000) =
+    (ExecFloat.Binary.ofNatBits 0xbf000000, ExecFloat.Binary.ofNatBits 0xbf000000) ∧
+  (∀ x : Binary32, ExecFloat.Binary.isNaN x = true →
+    ExecFloat.Binary.isNaN (f x).1 = true ∧ ExecFloat.Binary.isNaN (f x).2 = true) ∧
+  (∀ x : Binary32, Fin32 x → val x = 0 → f x = (x, x))
+
+/-- The interval version of `asinpif`: on every finite input of `[-1, 1]` a strict enclosure of
+`asinpi x` (`[±1/2, ±1/2]` at `±1`), `[x, x]` at the signed zeros, `[NaN, NaN]` on every other
+input. -/
+def AsinpiSpec32In (f : Binary32 → Binary32 × Binary32) : Prop :=
+  (∀ x : Binary32, Fin32 x → |val x| ≤ 1 → EnclX (f x).1 (f x).2 (asinpiR (val x))) ∧
+  (∀ x : Binary32, ¬ (Fin32 x ∧ |val x| ≤ 1) →
+    ExecFloat.Binary.isNaN (f x).1 = true ∧ ExecFloat.Binary.isNaN (f x).2 = true) ∧
+  (∀ x : Binary32, Fin32 x → val x = 0 → f x = (x, x))
+
+/-- The interval version of `acospif`: on every finite input of `[-1, 1]` a strict enclosure of
+`acospi x` (`[1/2, 1/2]` at `±0`, `[+0, +0]` at `1`, `[1, 1]` at `-1`), `[NaN, NaN]` on every other
+input. -/
+def AcospiSpec32In (f : Binary32 → Binary32 × Binary32) : Prop :=
+  (∀ x : Binary32, Fin32 x → |val x| ≤ 1 → EnclX (f x).1 (f x).2 (acospiR (val x))) ∧
+  (∀ x : Binary32, ¬ (Fin32 x ∧ |val x| ≤ 1) →
+    ExecFloat.Binary.isNaN (f x).1 = true ∧ ExecFloat.Binary.isNaN (f x).2 = true)
+
+/-- A binary32 MathriIR interval function together with its `AtanpiSpec32In`. -/
+structure CertifiedAtanpifIn where
+  fn : Mathri.IR.Fn1I
+  theorem_ : String
+  sound : AtanpiSpec32In fn.run
+
+/-- A binary32 MathriIR interval function together with its `AsinpiSpec32In`. -/
+structure CertifiedAsinpifIn where
+  fn : Mathri.IR.Fn1I
+  theorem_ : String
+  sound : AsinpiSpec32In fn.run
+
+/-- A binary32 MathriIR interval function together with its `AcospiSpec32In`. -/
+structure CertifiedAcospifIn where
+  fn : Mathri.IR.Fn1I
+  theorem_ : String
+  sound : AcospiSpec32In fn.run
+
 /-! ## binary64 -/
 
 /-- `atanpi` on NaN, `±∞` and `±0`. -/

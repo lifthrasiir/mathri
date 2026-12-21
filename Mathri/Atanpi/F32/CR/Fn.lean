@@ -80,7 +80,7 @@ def atpIR (W : ACPWords) (E : List (Nat × Nat)) (H : ExHash) : Exp [.f32] .f32 
 def atpFn (W : ACPWords) (E : List (Nat × Nat)) (H : ExHash) (name : String) : Fn1 :=
   ⟨name, atpIR W E H⟩
 
-private theorem acpSgnIR_evalM' (m : Mode) {Γ : List Ty} (y : Exp (.u32 :: Γ) .f64)
+theorem acpSgnIR_evalM' (m : Mode) {Γ : List Ty} (y : Exp (.u32 :: Γ) .f64)
     (ux : BitVec 32) (ρ : Env Γ) :
     (acpSgnIR y).evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux ρ) =
       acpSgn ux (y.evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux ρ)) := by
@@ -95,7 +95,7 @@ private theorem acpKerIR_evalM' (m : Mode) (W : ACPWords) (ux : BitVec 32) (x : 
   unfold acpKerM acpRedM acpPolyM acpTab acpIdx
   split_ifs <;> rfl
 
-private theorem atpKerIR_evalM (m : Mode) (W : ACPWords) (ux : BitVec 32) (x : Binary32) :
+theorem atpKerIR_evalM (m : Mode) (W : ACPWords) (ux : BitVec 32) (x : Binary32) :
     (atpKerIR W).evalM m (fun w => ExecFloat.Binary.ofNatBits w)
       (.cons ux (.cons x .nil)) = atpKerM m W ux := by
   unfold atpKerIR atpKerM atpAbsM

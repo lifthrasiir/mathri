@@ -94,7 +94,7 @@ theorem asinpiR_one : asinpiR 1 = 1 / 2 := by
 /-! ## The kernel path -/
 
 /-- The sign of `asinpi x` from the word of `x`, `x ≠ 0`. -/
-private theorem asp_sign {x : Binary32} (hx : F32.Fin32 x) (hx0 : F32.val x ≠ 0) :
+theorem asp_sign {x : Binary32} (hx : F32.Fin32 x) (hx0 : F32.val x ≠ 0) :
     (asinpiR (F32.val x) < 0 ↔ 2 ^ 31 ≤ ExecFloat.Binary.toNatBits x) := by
   have hsg := F32.val_word_sign x hx
   rw [asinpiR_lt_zero]
@@ -103,7 +103,7 @@ private theorem asp_sign {x : Binary32} (hx : F32.Fin32 x) (hx0 : F32.val x ≠ 
   · intro hc; exact lt_of_le_of_ne (hsg.2.1 hc) hx0
 
 /-- The axiom on the word `w` of `|x|`, `0 < |x| < 1`. -/
-private theorem asp_ax {near : List (ℕ × ℕ)} (hax : Mathri.TMD.AsinpifCell near) {x : Binary32}
+theorem asp_ax {near : List (ℕ × ℕ)} (hax : Mathri.TMD.AsinpifCell near) {x : Binary32}
     (hx : F32.Fin32 x) (hw0 : 1 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31)
     (hw1 : ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x3f800000) :
     match near.lookup (ExecFloat.Binary.toNatBits x % 2 ^ 31) with
@@ -242,20 +242,25 @@ theorem aspF_one (m : Mode) (W : ACPWords) (X : List (ℕ × ℕ)) :
   · unfold aspF acpSgn; simp +decide only [ite_true, ite_false]
     cases m <;> float_decide [rndM, f64w, wAtpHalf]
 
+/-- Off `[-1, 1]` (a NaN, `±∞` or `|x| > 1`) the word of `|x|` is above that of `1`. -/
+theorem asp_big {x : Binary32} (hx : ¬ (F32.Fin32 x ∧ |F32.val x| ≤ 1)) :
+    0x3f800000 < ExecFloat.Binary.toNatBits x % 2 ^ 31 := by
+  have hw := F32.bits32_lt x
+  by_cases hf : F32.Fin32 x
+  · have h1 : ¬ |F32.val x| ≤ 1 := fun h => hx ⟨hf, h⟩
+    by_contra hc
+    obtain ⟨-, b2, b3, -⟩ := arc_abs_bounds hf
+    rcases (by omega : ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x3f800000 ∨
+      ExecFloat.Binary.toNatBits x % 2 ^ 31 = 0x3f800000) with e | e
+    · exact h1 (b2 e).le
+    · exact h1 (b3 e).le
+  · have := mt (F32.fin_iff_word x).2 hf
+    omega
+
 /-- NaN off `[-1, 1]`. -/
 theorem aspF_nan (m : Mode) (W : ACPWords) (X : List (ℕ × ℕ)) : ArcNaN32 (aspF m W X) := by
   intro x hx
-  have hbig : 0x3f800000 < ExecFloat.Binary.toNatBits x % 2 ^ 31 := by
-    by_cases hf : F32.Fin32 x
-    · have h1 : ¬ |F32.val x| ≤ 1 := fun h => hx ⟨hf, h⟩
-      by_contra hc
-      obtain ⟨-, b2, b3, -⟩ := arc_abs_bounds hf
-      rcases (by omega : ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x3f800000 ∨
-        ExecFloat.Binary.toNatBits x % 2 ^ 31 = 0x3f800000) with e | e
-      · exact h1 (b2 e).le
-      · exact h1 (b3 e).le
-    · have := mt (F32.fin_iff_word x).2 hf
-      omega
+  have hbig := asp_big hx
   obtain ⟨c1, c2, c3⟩ := asp_conds x
   unfold aspF
   dsimp only

@@ -122,7 +122,7 @@ theorem g25_half : F32.g25 (126 * 2 ^ 24 - 1) = 1 / 2 - 1 / 2 ^ 26 ∧
   unfold F32.g25; norm_num
 
 /-- The sign of `atanpi x` from the word of `x`, `x ≠ 0`. -/
-private theorem atp_sign {x : Binary32} (hx : F32.Fin32 x) (hx0 : F32.val x ≠ 0) :
+theorem atp_sign {x : Binary32} (hx : F32.Fin32 x) (hx0 : F32.val x ≠ 0) :
     (atanpiR (F32.val x) < 0 ↔ 2 ^ 31 ≤ ExecFloat.Binary.toNatBits x) := by
   have hsg := F32.val_word_sign x hx
   rw [atanpiR_lt_zero]
@@ -131,7 +131,7 @@ private theorem atp_sign {x : Binary32} (hx : F32.Fin32 x) (hx0 : F32.val x ≠ 
   · intro hc; exact lt_of_le_of_ne (hsg.2.1 hc) hx0
 
 /-- `|x|` from its word: below `2^25` under `0x4c000000`, at least `2^25` from it on. -/
-private theorem atp_word25 {x : Binary32} (hx : F32.Fin32 x) :
+theorem atp_word25 {x : Binary32} (hx : F32.Fin32 x) :
     (ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x4c000000 → |F32.val x| < 2 ^ 25) ∧
       (0x4c000000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31 → 2 ^ 25 ≤ |F32.val x|) := by
   have c := F32.word_cmp32 hx (c := 0x4c000000) (by norm_num)
@@ -143,7 +143,7 @@ private theorem atp_word25 {x : Binary32} (hx : F32.Fin32 x) :
   · exact (c.2.1 (by omega)).ge
 
 /-- The axiom on the word `w` of `|x|`, `0 < |x| < 2^25`, `|x| ≠ 1`. -/
-private theorem atp_ax {near : List (ℕ × ℕ)} (hax : Mathri.TMD.AtanpifCell near) {x : Binary32}
+theorem atp_ax {near : List (ℕ × ℕ)} (hax : Mathri.TMD.AtanpifCell near) {x : Binary32}
     (hx : F32.Fin32 x) (hw0 : 1 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31)
     (hw1 : ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x4c000000)
     (hw2 : ExecFloat.Binary.toNatBits x % 2 ^ 31 ≠ 0x3f800000) :
@@ -248,7 +248,7 @@ private theorem atp_c1 : (0x4bffffff#32).toNat = 0x4bffffff := rfl
 private theorem atp_c2 : (0x7f800000#32).toNat = 0x7f800000 := rfl
 
 /-- The conditions of `atpF` on the word `a` of `|x|`. -/
-private theorem atp_conds (x : Binary32) :
+theorem atp_conds (x : Binary32) :
     ((((F32.wordOf x &&& 0x7fffffff#32) - 1#32).toNat < (0x4bffffff#32).toNat) ↔
       1 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31 ∧
         ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x4c000000) ∧

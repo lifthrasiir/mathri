@@ -80,14 +80,6 @@ def aspIR (W : ACPWords) (E : List (Nat × Nat)) (H : ExHash) : Exp [.f32] .f32 
 def aspFn (W : ACPWords) (E : List (Nat × Nat)) (H : ExHash) (name : String) : Fn1 :=
   ⟨name, aspIR W E H⟩
 
-private theorem acpSgnIR_evalM' (m : Mode) {Γ : List Ty} (y : Exp (.u32 :: Γ) .f64)
-    (ux : BitVec 32) (ρ : Env Γ) :
-    (acpSgnIR y).evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux ρ) =
-      acpSgn ux (y.evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux ρ)) := by
-  simp only [acpSgnIR, Exp.evalM, Env.get, decide_eq_true_eq]
-  unfold acpSgn
-  rfl
-
 private theorem arcKIR_asin' (m : Mode) (W : ACPWords) {Γ : List Ty} (t : Binary64) (ρ : Env Γ) :
     (arcKIR W (.add64 (.ofBits64 (.table W.T (v# 5))) (v# 0))).evalM m
         (fun w => ExecFloat.Binary.ofNatBits w) (.cons t ρ) = arcKerM m W W.T false t := by
@@ -103,7 +95,7 @@ private theorem asinKerCPIR_evalM' (m : Mode) (W : ACPWords) (ux : BitVec 32) (x
   rw [arcKIR_asin']
   rfl
 
-private theorem aspAbsIR_evalM (m : Mode) (W : ACPWords) (ux : BitVec 32) (x : Binary32) :
+theorem aspAbsIR_evalM (m : Mode) (W : ACPWords) (ux : BitVec 32) (x : Binary32) :
     (aspAbsIR W).evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) =
       aspAbsM m W (ux &&& 0x7fffffff#32) := by
   unfold aspAbsIR aspAbsM aspTinyIR aspTinyM

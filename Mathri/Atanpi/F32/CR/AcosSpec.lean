@@ -62,7 +62,7 @@ def AcospiSpec32RM (m : Mode) (f : Binary32 → Binary32) : Prop :=
 /-! ## The kernel path -/
 
 /-- The axiom on the word of `x`, `2^-25 ≤ |x| < 1`. -/
-private theorem aqp_ax {near : List (ℕ × ℕ)} (hax : Mathri.TMD.AcospifCell near) {x : Binary32}
+theorem aqp_ax {near : List (ℕ × ℕ)} (hax : Mathri.TMD.AcospifCell near) {x : Binary32}
     (hx : F32.Fin32 x) (hw0 : 0x33000000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31)
     (hw1 : ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x3f800000) :
     match near.lookup (ExecFloat.Binary.toNatBits x) with
@@ -146,13 +146,17 @@ private theorem arcsin_tiny {a : ℝ} (h0 : 0 < a) (h1 : a < 1 / 2 ^ 25) :
   have : 1 / 2 ^ 26 * 3 ≤ 1 / 2 ^ 26 * π := by nlinarith only [hpi]
   linarith only [v1, a3, a5, h1, this]
 
-/-- **`0 < |x| < 2^-25`**: `1/2 - 2^-28` (`x > 0`) or `1/2 + 2^-27` (`x < 0`) rounds as
-`acospi x`. -/
-theorem aqp_tiny (m : Mode) {x : Binary32} (hx : F32.Fin32 x)
+/-- **`0 < |x| < 2^-25`**: `acospi x` lies in the cell of the 25-bit grid just below `1/2` for
+`x > 0`, just above it for `x < 0`. -/
+theorem aqp_tiny_cell {x : Binary32} (hx : F32.Fin32 x)
     (hw0 : ExecFloat.Binary.toNatBits x % 2 ^ 31 ≠ 0)
     (hw1 : ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x33000000) :
-    F32.IsRound m (acospiR (F32.val x)) (rndM m (f64w (if ExecFloat.Binary.toNatBits x < 2 ^ 31
-      then wAtpHalfLo else wAqpHalfHi))) := by
+    (ExecFloat.Binary.toNatBits x < 2 ^ 31 →
+      F32.g25 (126 * 2 ^ 24 - 1) < acospiR (F32.val x) ∧
+        acospiR (F32.val x) < F32.g25 (126 * 2 ^ 24 - 1 + 1)) ∧
+    (¬ ExecFloat.Binary.toNatBits x < 2 ^ 31 →
+      F32.g25 (126 * 2 ^ 24) < acospiR (F32.val x) ∧
+        acospiR (F32.val x) < F32.g25 (126 * 2 ^ 24 + 1)) := by
   have hsg := F32.val_word_sign x hx
   have hx0 := hsg.2.2.1 hw0
   have c := F32.word_cmp32 hx (c := 0x33000000) (by norm_num)
@@ -166,27 +170,46 @@ theorem aqp_tiny (m : Mode) {x : Binary32} (hx : F32.Fin32 x)
       F32.g25 (126 * 2 ^ 24 - 1 + 1) = 1 / 2 := by unfold F32.g25; norm_num
   have g2 : F32.g25 (126 * 2 ^ 24) = 1 / 2 ∧
       F32.g25 (126 * 2 ^ 24 + 1) = 1 / 2 + 1 / 2 ^ 25 := by unfold F32.g25; norm_num
-  by_cases hp : ExecFloat.Binary.toNatBits x < 2 ^ 31
-  · rw [ite_eq_left hp]
+  constructor
+  · intro hp
     have hv : 0 ≤ F32.val x := hsg.1 hp
     rw [abs_of_nonneg hv] at s0 s1
     have e : acospiR (F32.val x) = 1 / 2 - arcsin (F32.val x) / π := by
       unfold acospiR; rw [arccos_eq_pi_div_two_sub_arcsin]; field_simp
     have hs : 0 < arcsin (F32.val x) / π := div_pos s0 hpi
-    rw [e]
-    exact aqp_cell m (q := 1 / 2 - 1 / 2 ^ 28) (by decide +kernel) _ (by rw [g1.1]; norm_num)
-      (by rw [g1.2]; norm_num) (by norm_num) (by rw [g1.1]; linarith only [s1])
-      (by rw [g1.2]; linarith only [hs])
-  · rw [ite_eq_right hp]
+    rw [e, g1.1, g1.2]
+    constructor <;> linarith only [s1, hs]
+  · intro hp
     have hv : F32.val x ≤ 0 := hsg.2.1 (by omega)
     rw [abs_of_nonpos hv] at s0 s1
     have e : acospiR (F32.val x) = 1 / 2 + arcsin (-F32.val x) / π := by
       unfold acospiR; rw [arccos_eq_pi_div_two_sub_arcsin, arcsin_neg]; field_simp; ring
     have hs : 0 < arcsin (-F32.val x) / π := div_pos s0 hpi
-    rw [e]
+    rw [e, g2.1, g2.2]
+    constructor
+    · linarith only [hs]
+    · have : (1 : ℝ) / 2 ^ 26 < 1 / 2 ^ 25 := by norm_num
+      linarith only [s1, this]
+
+/-- **`0 < |x| < 2^-25`**: `1/2 - 2^-28` (`x > 0`) or `1/2 + 2^-27` (`x < 0`) rounds as
+`acospi x`. -/
+theorem aqp_tiny (m : Mode) {x : Binary32} (hx : F32.Fin32 x)
+    (hw0 : ExecFloat.Binary.toNatBits x % 2 ^ 31 ≠ 0)
+    (hw1 : ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x33000000) :
+    F32.IsRound m (acospiR (F32.val x)) (rndM m (f64w (if ExecFloat.Binary.toNatBits x < 2 ^ 31
+      then wAtpHalfLo else wAqpHalfHi))) := by
+  obtain ⟨t1, t2⟩ := aqp_tiny_cell hx hw0 hw1
+  have g1 : F32.g25 (126 * 2 ^ 24 - 1) = 1 / 2 - 1 / 2 ^ 26 ∧
+      F32.g25 (126 * 2 ^ 24 - 1 + 1) = 1 / 2 := by unfold F32.g25; norm_num
+  have g2 : F32.g25 (126 * 2 ^ 24) = 1 / 2 ∧
+      F32.g25 (126 * 2 ^ 24 + 1) = 1 / 2 + 1 / 2 ^ 25 := by unfold F32.g25; norm_num
+  by_cases hp : ExecFloat.Binary.toNatBits x < 2 ^ 31
+  · rw [ite_eq_left hp]
+    exact aqp_cell m (q := 1 / 2 - 1 / 2 ^ 28) (by decide +kernel) _ (by rw [g1.1]; norm_num)
+      (by rw [g1.2]; norm_num) (by norm_num) (t1 hp).1 (t1 hp).2
+  · rw [ite_eq_right hp]
     exact aqp_cell m (q := 1 / 2 + 1 / 2 ^ 27) (by decide +kernel) _ (by rw [g2.1]; norm_num)
-      (by rw [g2.2]; norm_num) (by norm_num) (by rw [g2.1]; linarith only [hs])
-      (by rw [g2.2]; linarith only [s1])
+      (by rw [g2.2]; norm_num) (by norm_num) (t2 hp).1 (t2 hp).2
 
 /-- The rounding of `0` is `+0` in every mode. -/
 private theorem isRound_zero' (m : Mode) : F32.IsRound m 0 (rndM m (f64w 0)) := by
@@ -204,7 +227,7 @@ private theorem isRound_zero' (m : Mode) : F32.IsRound m 0 (rndM m (f64w 0)) := 
   decide
 
 /-- The conditions of `aqpF` on the word of `|x|`. -/
-private theorem aqp_conds (x : Binary32) :
+theorem aqp_conds (x : Binary32) :
     ((((F32.wordOf x &&& 0x7fffffff#32) - 0x33000000#32).toNat < (0x0c800000#32).toNat) ↔
       0x33000000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31 ∧
         ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x3f800000) ∧
