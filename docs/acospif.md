@@ -2,6 +2,22 @@
 
 `acospi(x) = arccos(x)/π` (C23 7.12.4.7, F.10.1.7): `±0` give `1/2`, `1` gives `+0`, `-1` gives `1`, every other input outside `[-1, 1]`, `±∞` and NaN give NaN (invalid).
 
+## Timings
+
+On an Apple M4, `|x| ≤ 1`, measured as in [timings.md](timings.md), latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ).
+
+| Function | RN | RD | RU | RZ |
+|---|---|---|---|---|
+| CORE-MATH `acospif` | 41.5 / 7.9 | 41.5 / 7.9 | 41.5 / 7.9 | 41.5 / 7.9 |
+| `mathri_acospif_cr` | 105 / 11.0<br>(105 / 10.9) | 105 / 11.0<br>(105 / 11.0) | 105 / 11.0<br>(105 / 11.0) | 105 / 11.0<br>(105 / 11.0) |
+| `mathri_acospif_cr_x4` | 127 / 9.5<br>(127 / 9.6) | 127 / 9.5<br>(127 / 9.5) | 128 / 9.6<br>(127 / 9.5) | 127 / 9.5<br>(127 / 9.5) |
+| `mathri_acospif_cr_x8` | 154 / 9.1<br>(154 / 9.1) | 154 / 9.1<br>(154 / 9.1) | 154 / 9.1<br>(154 / 9.1) | 154 / 9.1<br>(153 / 9.1) |
+| `mathri_acospif_cr_x16` | 186 / 8.8<br>(185 / 8.8) | 186 / 8.8<br>(186 / 8.8) | 186 / 8.8<br>(186 / 8.9) | 186 / 8.9<br>(186 / 8.8) |
+| `mathri_acospif_in` | 120 / 12.9<br>(120 / 13.0) | 120 / 12.8<br>(121 / 13.1) | 120 / 12.9<br>(120 / 13.1) | 120 / 12.8<br>(120 / 13.1) |
+| `mathri_acospif_in_x4` | 137 / 11.3<br>(136 / 11.2) | 136 / 11.2<br>(137 / 11.2) | 137 / 11.3<br>(136 / 11.2) | 136 / 11.1<br>(136 / 11.2) |
+| `mathri_acospif_in_x8` | 165 / 10.2<br>(165 / 10.2) | 165 / 10.3<br>(165 / 10.2) | 165 / 10.2<br>(165 / 10.2) | 165 / 10.3<br>(165 / 10.2) |
+| `mathri_acospif_in_x16` | 188 / 9.5<br>(189 / 9.5) | 189 / 9.5<br>(189 / 9.4) | 189 / 9.5<br>(189 / 9.5) | 189 / 9.5<br>(189 / 9.5) |
+
 ## The program
 
 `mathri_acospif_cr` (`Mathri/Atanpi/F32/CR/AcosFn.lean`) works in binary64 and rounds once to binary32, every operation in the caller's rounding mode:

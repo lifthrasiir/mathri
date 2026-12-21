@@ -2,6 +2,22 @@
 
 `asinpi(x) = arcsin(x)/π` (C23 7.12.4.9, F.10.1.9): `±0` give `±0`, `±1` give `±1/2`, every other input outside `[-1, 1]`, `±∞` and NaN give NaN (invalid).
 
+## Timings
+
+On an Apple M4, `|x| ≤ 1`, measured as in [timings.md](timings.md), latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ).
+
+| Function | RN | RD | RU | RZ |
+|---|---|---|---|---|
+| CORE-MATH `asinpif` | 41.6 / 7.9 | 41.6 / 7.9 | 41.5 / 7.9 | 41.5 / 7.9 |
+| `mathri_asinpif_cr` | 105 / 9.8<br>(105 / 9.8) | 105 / 9.8<br>(105 / 9.8) | 105 / 9.8<br>(105 / 9.8) | 105 / 9.8<br>(105 / 9.8) |
+| `mathri_asinpif_cr_x4` | 129 / 10.3<br>(129 / 10.3) | 129 / 10.3<br>(129 / 10.4) | 129 / 10.3<br>(129 / 10.3) | 129 / 10.3<br>(129 / 10.4) |
+| `mathri_asinpif_cr_x8` | 157 / 9.7<br>(157 / 9.7) | 157 / 9.7<br>(157 / 9.7) | 157 / 9.7<br>(157 / 9.7) | 157 / 9.7<br>(157 / 9.7) |
+| `mathri_asinpif_cr_x16` | 188 / 9.1<br>(188 / 9.0) | 188 / 9.1<br>(188 / 9.0) | 188 / 9.1<br>(188 / 9.0) | 188 / 9.1<br>(188 / 9.0) |
+| `mathri_asinpif_in` | 120 / 11.9<br>(120 / 11.7) | 120 / 11.6<br>(120 / 11.8) | 120 / 11.5<br>(120 / 11.8) | 120 / 11.6<br>(121 / 11.8) |
+| `mathri_asinpif_in_x4` | 139 / 12.4<br>(139 / 12.4) | 139 / 12.4<br>(139 / 12.4) | 139 / 12.4<br>(139 / 12.4) | 139 / 12.4<br>(139 / 12.4) |
+| `mathri_asinpif_in_x8` | 168 / 10.9<br>(168 / 10.9) | 168 / 10.8<br>(168 / 10.8) | 168 / 10.9<br>(168 / 10.8) | 168 / 10.8<br>(168 / 10.8) |
+| `mathri_asinpif_in_x16` | 205 / 10.2<br>(205 / 10.2) | 205 / 10.3<br>(205 / 10.3) | 205 / 10.2<br>(205 / 10.3) | 205 / 10.3<br>(205 / 10.3) |
+
 ## The program
 
 `mathri_asinpif_cr` (`Mathri/Atanpi/F32/CR/AsinFn.lean`) works on `a = |x|` in binary64, puts the sign of `x` back and rounds once to binary32, every operation in the caller's rounding mode:

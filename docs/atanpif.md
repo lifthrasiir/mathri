@@ -2,6 +2,22 @@
 
 `atanpi(x) = arctan(x)/π` (C23 7.12.4.11, F.10.1.11): `±0` give `±0`, `±∞` give `±1/2`, NaN gives NaN.
 
+## Timings
+
+On an Apple M4, `|x| ≤ π/2`, measured as in [timings.md](timings.md), latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ).
+
+| Function | RN | RD | RU | RZ |
+|---|---|---|---|---|
+| CORE-MATH `atanpif` | 60.3 / 20.3 | 60.3 / 20.4 | 60.2 / 20.3 | 60.4 / 20.3 |
+| `mathri_atanpif_cr` | 73.8 / 7.1<br>(73.9 / 7.1) | 73.8 / 7.1<br>(73.8 / 7.1) | 73.8 / 7.1<br>(73.8 / 7.1) | 73.8 / 7.2<br>(73.8 / 7.1) |
+| `mathri_atanpif_cr_x4` | 92.0 / 7.2<br>(91.9 / 7.2) | 92.4 / 7.1<br>(91.8 / 7.1) | 92.3 / 7.2<br>(92.2 / 7.1) | 91.8 / 7.2<br>(92.1 / 7.1) |
+| `mathri_atanpif_cr_x8` | 119 / 7.1<br>(120 / 7.1) | 120 / 7.0<br>(119 / 7.1) | 119 / 7.1<br>(119 / 7.1) | 120 / 7.0<br>(119 / 7.1) |
+| `mathri_atanpif_cr_x16` | 139 / 6.8<br>(140 / 6.8) | 139 / 6.8<br>(139 / 6.8) | 139 / 6.8<br>(139 / 6.8) | 139 / 6.8<br>(139 / 6.8) |
+| `mathri_atanpif_in` | 88.6 / 8.8<br>(88.6 / 8.8) | 88.6 / 8.9<br>(88.6 / 8.8) | 88.6 / 8.9<br>(88.6 / 8.8) | 88.6 / 8.9<br>(88.5 / 8.8) |
+| `mathri_atanpif_in_x4` | 105 / 9.0<br>(105 / 9.0) | 105 / 9.1<br>(105 / 9.1) | 105 / 9.1<br>(105 / 9.0) | 105 / 9.0<br>(105 / 9.0) |
+| `mathri_atanpif_in_x8` | 135 / 8.8<br>(134 / 8.7) | 134 / 8.8<br>(132 / 8.8) | 133 / 8.7<br>(133 / 8.8) | 134 / 8.8<br>(134 / 8.8) |
+| `mathri_atanpif_in_x16` | 166 / 8.6<br>(165 / 8.6) | 168 / 8.5<br>(165 / 8.6) | 167 / 8.5<br>(165 / 8.6) | 168 / 8.5<br>(166 / 8.5) |
+
 ## The program
 
 `mathri_atanpif_cr` (`Mathri/Atanpi/F32/CR/Fn.lean`) runs the binary64 kernel of `mathri_atanf_cr` ([atanf.md](atanf.md)) on `|x|`, multiplies by `RN(1/π)`, puts the sign of `x` back and rounds once to binary32, every operation in the caller's rounding mode:

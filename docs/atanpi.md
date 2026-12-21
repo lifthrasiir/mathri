@@ -2,6 +2,26 @@
 
 `atanpi(x) = arctan(x)/π` (C23 7.12.4.11, F.10.1.11): `±0` give `±0`, `±∞` give `±1/2`, NaN gives NaN.
 
+## Timings
+
+On an Apple M4, `|x| ≤ π/2`, measured as in [timings.md](timings.md), latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ).
+
+| Function | RN | RD | RU | RZ |
+|---|---|---|---|---|
+| CORE-MATH `atanpi` | 121 / 38.7 | 121 / 38.7 | 121 / 38.8 | 121 / 38.8 |
+| `mathri_atanpi_cr` | 132 / 32.5<br>(145 / 34.6) | 250 / 251<br>(261 / 261) | 250 / 252<br>(260 / 261) | 261 / 262<br>(271 / 271) |
+| `mathri_atanpi_cr_x2` | 153 / 31.5<br>(155 / 32.6) | 250 / 126<br>(251 / 127) | 250 / 126<br>(252 / 127) | 253 / 127<br>(255 / 127) |
+| `mathri_atanpi_cr_x4` | 184 / 26.0<br>(188 / 28.1) | 320 / 77.2<br>(326 / 78.7) | 323 / 77.5<br>(328 / 79.0) | 333 / 79.8<br>(337 / 81.2) |
+| `mathri_atanpi_cr_x8` | 226 / 23.2<br>(237 / 24.3) | 443 / 54.3<br>(444 / 54.5) | 444 / 54.4<br>(446 / 54.3) | 456 / 54.8<br>(460 / 55.1) |
+| `mathri_atanpi_p0` | 105 / 18.8<br>(108 / 20.6) | 178 / 175<br>(181 / 180) | 177 / 175<br>(181 / 180) | 177 / 176<br>(181 / 180) |
+| `mathri_atanpi_p0_x2` | 109 / 21.5<br>(111 / 23.1) | 194 / 97.5<br>(194 / 97.6) | 194 / 97.6<br>(194 / 97.7) | 194 / 97.6<br>(194 / 97.8) |
+| `mathri_atanpi_p0_x4` | 145 / 20.5<br>(150 / 22.3) | 240 / 58.5<br>(246 / 59.3) | 240 / 58.4<br>(246 / 59.3) | 241 / 58.4<br>(245 / 59.6) |
+| `mathri_atanpi_p0_x8` | 196 / 20.6<br>(212 / 22.1) | 303 / 36.7<br>(313 / 38.3) | 305 / 36.7<br>(313 / 38.4) | 304 / 36.7<br>(313 / 38.3) |
+| `mathri_atanpi_in` | 153 / 36.5<br>(164 / 39.7) | 233 / 235<br>(245 / 246) | 233 / 234<br>(245 / 246) | 234 / 235<br>(245 / 246) |
+| `mathri_atanpi_in_x2` | 156 / 39.2<br>(159 / 40.3) | 247 / 125<br>(248 / 126) | 247 / 125<br>(249 / 126) | 247 / 125<br>(249 / 126) |
+| `mathri_atanpi_in_x4` | 212 / 38.5<br>(218 / 39.7) | 299 / 74.2<br>(307 / 76.0) | 298 / 74.2<br>(307 / 75.7) | 300 / 74.2<br>(308 / 76.1) |
+| `mathri_atanpi_in_x8` | 313 / 36.1<br>(315 / 36.8) | 420 / 52.5<br>(420 / 53.1) | 421 / 52.2<br>(419 / 53.1) | 419 / 52.3<br>(418 / 53.0) |
+
 ## `mathri_atanpi_p0`
 
 `mathri_atanpi_p0` (`Mathri/Atanpi/F64/Fn.lean`) runs the double-double kernel of `mathri_atan_p0` ([atan.md](atan.md)) on `a = |x|` and then multiplies by `1/π` as a double-double:
