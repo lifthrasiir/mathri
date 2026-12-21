@@ -14,34 +14,13 @@ import Mathri.Sin.F64.CR.Fast
 public import Mathri.F64.EndsZ
 import Mathri.F64.Abs
 import Mathri.F64.FastSum
+import Mathri.F64.MagExact
 
 @[expose] public section
 
 namespace Mathri.Sin
 
 open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
-
-/-- **Magnitude words order magnitudes**: of two finite binary64 numbers, the one whose word without
-its sign is smaller has the smaller magnitude. -/
-private theorem abs_lt_of_mag {a b : Binary64} (ha : Fin64 a) (hb : Fin64 b)
-    (h : ExecFloat.Binary.toNatBits a % 2 ^ 63 < ExecFloat.Binary.toNatBits b % 2 ^ 63) :
-    |val a| < |val b| := by
-  rw [abs_val_word ha, abs_val_word hb]
-  exact wordVal_lt h
-
-/-- `RN` of a difference of two values of the same sign within a factor of two is exact, whatever
-the sign. -/
-private theorem sterbenz_abs {a b : ℝ} (ha : OnGrid a) (hb : OnGrid b) (hab : 0 < a * b)
-    (h1 : |a| ≤ 2 * |b|) (h2 : |b| ≤ 2 * |a|) : Model.roundAt fmt (a - b) = a - b := by
-  rcases lt_or_gt_of_ne (show a ≠ 0 by rintro rfl; simp at hab) with hn | hp
-  · have hbn : b < 0 := by nlinarith
-    rw [abs_of_neg hn, abs_of_neg hbn] at h1 h2
-    have := sterbenz (onGrid_neg ha) (onGrid_neg hb) (u := -a) (v := -b) (by linarith) (by linarith)
-    rw [show -a - -b = -(a - b) by ring, Model.roundAt_neg_nearest] at this
-    linarith
-  · have hbp : 0 < b := by nlinarith
-    rw [abs_of_pos hp, abs_of_pos hbp] at h1 h2
-    exact sterbenz ha hb h1 h2
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1000000 in
@@ -108,7 +87,7 @@ private theorem z_near {h l E : Binary64} {s K e : ℝ} (fh : Fin64 h) (fl : Fin
     have := abs_sub H Y; linarith only [this, hH2, hY1, hs1, abs_nonneg s]))
   have vd1 : val (h - (h + l)) = H - Y := by
     rw [sub_val fd1]
-    exact sterbenz_abs (onGrid_val fh) (onGrid_val fy) hHY
+    exact sterbenz_of_mul_pos (onGrid_val fh) (onGrid_val fy) hHY
       (by linarith only [hH2, hY2, hlow, abs_nonneg s]) (by linarith only [hH1, hY1, hlow, abs_nonneg s])
   -- `d = RN(D)`, `D = v - y`
   set D := H + L - Y with hDd

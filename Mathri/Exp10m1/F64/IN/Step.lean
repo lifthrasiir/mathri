@@ -25,6 +25,7 @@ import Mathri.F64.Err
 import Mathri.F64.Scale
 import Mathri.F64.Word
 import Mathri.Sin.F32.CR.Fast
+import Mathri.F64.MagExact
 
 @[expose] public section
 
@@ -34,27 +35,6 @@ open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 open Mathri.Expm1 (emZS emFin)
 
 set_option exponentiation.threshold 2000
-
-/-- Of two finite binary64 numbers, the one with the smaller magnitude word has the smaller
-magnitude. -/
-private theorem abs_lt_of_magW {a b : Binary64} (ha : Fin64 a) (hb : Fin64 b)
-    (h : ExecFloat.Binary.toNatBits a % 2 ^ 63 < ExecFloat.Binary.toNatBits b % 2 ^ 63) :
-    |val a| < |val b| := by
-  rw [abs_val_word ha, abs_val_word hb]
-  exact wordVal_lt h
-
-/-- `RN` of a difference of two values of the same sign within a factor of two is exact. -/
-private theorem sterbenz_absW {a b : ℝ} (ha : OnGrid a) (hb : OnGrid b) (hab : 0 < a * b)
-    (h1 : |a| ≤ 2 * |b|) (h2 : |b| ≤ 2 * |a|) : Model.roundAt fmt (a - b) = a - b := by
-  rcases lt_or_gt_of_ne (show a ≠ 0 by rintro rfl; simp at hab) with hn | hp
-  · have hbn : b < 0 := by nlinarith
-    rw [abs_of_neg hn, abs_of_neg hbn] at h1 h2
-    have := sterbenz (onGrid_neg ha) (onGrid_neg hb) (u := -a) (v := -b) (by linarith) (by linarith)
-    rw [show -a - -b = -(a - b) by ring, Model.roundAt_neg_nearest] at this
-    linarith
-  · have hbp : 0 < b := by nlinarith
-    rw [abs_of_pos hp, abs_of_pos hbp] at h1 h2
-    exact sterbenz ha hb h1 h2
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1000000 in
@@ -114,7 +94,7 @@ theorem smW_near {h l W : Binary64} {s B : ℝ} (fh : Fin64 h) (fl : Fin64 l) (f
   have hH4 : (1 - 1 / 2 ^ 2) * |s| ≤ |H| := by linarith only [hsa, hy, hab, hl, hlow, hB1, hs0]
   have vd1 : val (h - (h + l)) = H - Y := by
     rw [sub_val fd1]
-    exact sterbenz_absW (onGrid_val fh) (onGrid_val fy) hHY
+    exact sterbenz_of_mul_pos (onGrid_val fh) (onGrid_val fy) hHY
       (by linarith only [hH3, hY2, hlow, hs0]) (by linarith only [hH4, hY1, hlow, hs0])
   -- `d = RN(D)`, `D = v - y`
   set D := H + L - Y with hDd
@@ -124,7 +104,7 @@ theorem smW_near {h l W : Binary64} {s B : ℝ} (fh : Fin64 h) (fl : Fin64 l) (f
     rw [add_val fd, vd1]; congr 1; rw [hDd]; ring
   set dd := h - (h + l) + l with hdd
   -- the test
-  have hlt := abs_lt_of_magW fW fd ht
+  have hlt := abs_lt_of_mag fW fd ht
   rw [vd] at hlt
   -- `|D|` exceeds the error `B`
   have ed := roundAt_err D
