@@ -168,11 +168,33 @@ theorem core_err (m : Mode) {W : CPWords} {c2 c3 c4 c5 c6 c7 : ℚ}
       obtain ⟨f, e, b⟩ := lker_err m hF hP hQ hT hE hx hreg hlo hhi
       exact ⟨f, e.trans (lgB_ker _ hlo hhi), b.trans (by linarith only [hM])⟩
 
+/-- **`|log |Γ(x)||` is no tiny** where the bound of `lgB` is relative (`x ≥ 0x1.18522p5`,
+`x < -42.5`): at least `2^-149`, there. -/
+theorem lgam_rel_ge {W : CPWords} {c2 c3 c4 c5 c6 c7 : ℚ}
+    (hF : CPWordsFacts W c2 c3 c4 c5 c6 c7) (hP : CPPolyOK c2 c3 c4 c5 c6 c7)
+    {TW : TgWords} {cs : List ℚ} {E : ℚ} (hQ : PolyOK TW cs E) {x : Binary32}
+    (hx : F32.Fin32 x) (hreg : ∀ n : ℕ, F32.val x ≠ -(n : ℝ))
+    (hr : 574097 / 16384 ≤ F32.val x ∨ F32.val x < -85 / 2) :
+    (2 : ℝ) ^ (-149 : ℤ) ≤ |lgam (F32.val x)| := by
+  have h149 : (2 : ℝ) ^ (-149 : ℤ) ≤ 1 := by norm_num
+  rcases hr with h | h
+  · have h35 : (35 : ℝ) ≤ F32.val x := by linarith only [h]
+    have hX0 : 0 < F32.val x := by linarith only [h35]
+    have hl : lgam (F32.val x) = Real.log (Real.Gamma (F32.val x)) := by
+      unfold lgam; rw [abs_of_pos (Real.Gamma_pos_of_pos hX0)]
+    have := logGamma_ge h35
+    rw [hl, abs_of_nonneg (by linarith only [this, h35])]
+    linarith only [this, h35, h149]
+  · obtain ⟨-, -, -, hl⟩ := refl_err' .nearest hF hP hQ hx h hreg
+    rw [abs_of_neg (by linarith only [hl])]
+    linarith only [hl, h149]
+
 /-- `2^128 - 2^102` and `2^200` round to the same binary32 in every mode. -/
 private theorem rnd_top (m : Mode) : rndM m (f64w wTop) = rndM m (f64w Tgamma.wHuge) := by
   cases m <;> float_decide [rndM, f64w, wTop, Tgamma.wHuge]
 
-private theorem core_ovf' (m : Mode) (W : CPWords) (TW : TgWords) {x : Binary32} (hx : F32.Fin32 x)
+/-- The overflow's constant for the words from `x₀` on. -/
+theorem core_ovf' (m : Mode) (W : CPWords) (TW : TgWords) {x : Binary32} (hx : F32.Fin32 x)
     (hq : (q0 : ℝ) ≤ F32.val x) :
     coreM m W TW (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) =
       if (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32) = BitVec.ofNat 32 wX0

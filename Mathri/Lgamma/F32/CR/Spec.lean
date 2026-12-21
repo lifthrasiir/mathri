@@ -71,6 +71,27 @@ structure LgCROK (W : CPWords) (c2 c3 c4 c5 c6 c7 : ℚ) (TW : TgWords) (cs : Li
 
 /-! ## The rounding -/
 
+/-- **The overflow's words are no exception's key.** -/
+theorem keyOK_ovf {x : Binary32} (hx : F32.Fin32 x) (ho : ((q0 : ℚ) : ℝ) ≤ F32.val x) :
+    keyOK (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)).toNat = false := by
+  have hw := F32.bits32_lt x
+  have hX0 : 0 < F32.val x := lt_of_lt_of_le (by norm_num [q0]) ho
+  obtain ⟨hs1, hs2, -, -⟩ := F32.val_word_sign x hx
+  have hpos : ExecFloat.Binary.toNatBits x < 2 ^ 31 := by
+    by_contra hc; push Not at hc; have := hs2 hc; linarith only [this, hX0]
+  have hge : wX0 ≤ ExecFloat.Binary.toNatBits x := by
+    by_contra hc; push Not at hc
+    have hc' : ExecFloat.Binary.toNatBits x % 2 ^ 31 < wX0 := by
+      rw [Nat.mod_eq_of_lt hpos]; exact hc
+    have := (F32.word_cmp32 hx (c := wX0) (by unfold wX0; norm_num)).1 hc'
+    rw [abs_of_pos hX0, show F32.wordAbs32 wX0 = ((q0 : ℚ) : ℝ) by
+      unfold F32.wordAbs32 wX0 q0; norm_num] at this
+    linarith only [this, ho]
+  rw [F32.word32_toNat]
+  unfold keyOK
+  simp only [hpos, hge, decide_true, Bool.true_and, Bool.not_true, Bool.and_false,
+    Bool.false_and]
+
 /-- **Every finite non-pole input**: the program's result in the mode `m` is the rounding of
 `log |Γ(x)|` in `m`. -/
 theorem lgCRF_isRound {W : CPWords} {c2 c3 c4 c5 c6 c7 : ℚ} {TW : TgWords} {cs : List ℚ}
@@ -101,23 +122,7 @@ theorem lgCRF_isRound {W : CPWords} {c2 c3 c4 c5 c6 c7 : ℚ} {TW : TgWords} {cs
   set l := lgam (F32.val x)
   -- the overflow
   by_cases ho : ((q0 : ℚ) : ℝ) ≤ F32.val x
-  · have hk : keyOK ux.toNat = false := by
-      have hX0 : 0 < F32.val x := lt_of_lt_of_le (by norm_num [q0]) ho
-      obtain ⟨hs1, hs2, -, -⟩ := F32.val_word_sign x hx
-      have hpos : ExecFloat.Binary.toNatBits x < 2 ^ 31 := by
-        by_contra hc; push Not at hc; have := hs2 hc; linarith only [this, hX0]
-      have hge : wX0 ≤ ExecFloat.Binary.toNatBits x := by
-        by_contra hc; push Not at hc
-        have hc' : ExecFloat.Binary.toNatBits x % 2 ^ 31 < wX0 := by
-          rw [Nat.mod_eq_of_lt hpos]; exact hc
-        have := (F32.word_cmp32 hx (c := wX0) (by unfold wX0; norm_num)).1 hc'
-        rw [abs_of_pos hX0, show F32.wordAbs32 wX0 = ((q0 : ℚ) : ℝ) by
-          unfold F32.wordAbs32 wX0 q0; norm_num] at this
-        linarith only [this, ho]
-      rw [hux, F32.word32_toNat]
-      unfold keyOK
-      simp only [hpos, hge, decide_true, Bool.true_and, Bool.not_true, Bool.and_false,
-        Bool.false_and]
+  · have hk : keyOK ux.toNat = false := keyOK_ovf hx ho
     rw [cpExc_nokey h.excOK m _ hk, core_ovf m W TW hx ho]
     exact Mathri.Tgamma.huge_isRound m (lgam_ovf ho)
   push Not at ho

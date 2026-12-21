@@ -326,6 +326,7 @@ public import Mathri.Tgamma.F32.P0.Gen
 public import Mathri.Tgamma.F64.P0.Gen
 public import Mathri.Lgamma.Promise
 public import Mathri.Lgamma.F32.CR.Gen
+public import Mathri.Lgamma.F32.IN.Gen
 public import Mathri.Lgamma.F32.P0.Gen
 public import Mathri.Lgamma.F64.P0.Gen
 public import Mathri.Pow.F64.CR.Inst
@@ -1548,6 +1549,7 @@ def inFams : List InFam :=
    ⟨Erf.erffIn, Erf.ofErffInCell Erf.F32.IN.Gen.certified Erf.F32.IN.Gen.noFma⟩,
    ⟨Erfc.erfcfIn, Erfc.ofErfcfInCell Erfc.F32.IN.Gen.certified Erfc.F32.IN.Gen.noFma⟩,
    ⟨Tgamma.tgammafIn, Tgamma.ofTgammafInCell Tgamma.F32.IN.Gen.certified Tgamma.F32.IN.Gen.noFma⟩,
+   ⟨Lgamma.lgammafIn, Lgamma.ofLgammafInCell Lgamma.F32.IN.Gen.certified⟩,
    ⟨Exp2.exp2In, Exp2.ofExp2In Exp2.F64.IN.Gen.certified Exp2.F64.IN.Gen.inNoFma⟩,
    ⟨Exp.expIn, Exp.ofExpIn Exp.F64.IN.Gen.certified Exp.F64.IN.Gen.inNoFma⟩,
    ⟨Log2.log2In, Log2.ofLog2In Log2.F64.IN.Gen.certified Log2.F64.IN.Gen.inNoFma⟩,
@@ -2099,7 +2101,8 @@ def anyModesIn : List AnyModeIn :=
    Pi.F32.IN.AnyInst.tanAny,
    Atanpi.F32.IN.Gen.any, Atanpi.F32.IN.AsinGen.any, Atanpi.F32.IN.AcosGen.any,
    Erf.F32.IN.Gen.any, Erf.F32.IN.Gen.anyNoFma, Erfc.F32.IN.Gen.any, Erfc.F32.IN.Gen.anyNoFma,
-   Tgamma.F32.IN.Gen.any, Tgamma.F32.IN.Gen.anyNoFma]
+   Tgamma.F32.IN.Gen.any, Tgamma.F32.IN.Gen.anyNoFma,
+   Lgamma.F32.IN.Gen.any]
 
 /-- The binary32 programs proved in every rounding mode (`Mathri.AnyMode32`): printed without the
 rounding-mode guard. -/

@@ -54,6 +54,21 @@ def ofLgammaf (c : CertifiedLgammaf) : Impl lgammaf :=
 def ofLgammafCR (c : CertifiedLgammafCR) : Impl lgammaf :=
   ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.lgammaf_cell", c.sound, none⟩
 
+/-- The interval version of `lgammaf`. -/
+def lgammafIn : InFamily IR.Fn1I where
+  name := "lgammaf"
+  progs := .f32
+  promise f := LgammaSpec32In f.run
+  doc := "for every finite binary32 x other than 0 and the negative integers, mathri_lgammaf_in(x)
+   is [lo, hi] with lo <= log|Gamma(x)| <= hi and no finite binary32 strictly between lo and hi
+   (lo == hi only at x = 1 and 2, which give [+0, +0]), [max finite, +inf] from the overflow
+   threshold x = 0x1.895f1cp121 up; 0, the negative integers and +-inf give [+inf, +inf]; NaN
+   gives [NaN, NaN]."
+
+/-- The interval version on the kernel of `lgammaf_cr`, under the axiom of `lgammaf_cr`. -/
+def ofLgammafInCell (c : CertifiedLgammafIn) : InImpl lgammafIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.lgammaf_cell", c.sound, none⟩
+
 /-- The promise of `mathri_lgammaf_<acc>`, of the function a program computes. -/
 def lgammafOn (g : Binary32 → Binary32) : Acc → Prop
   | .cr => LgammaSpec32CR g

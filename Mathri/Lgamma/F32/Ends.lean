@@ -53,31 +53,34 @@ private theorem val_of_word {x : Binary32} {w : ℕ} (h : ExecFloat.Binary.toNat
     F32.val x = F32.val (ExecFloat.Binary.ofNatBits w : Binary32) := by
   rw [← h, ExecFloat.Binary.ofNatBits_toNatBits]
 
-/-- `endsF` passes the result of the finite non-poles other than `1` and `2`. -/
-theorem endsF_reg {x : Binary32} (hx : F32.Fin32 x) (hreg : ∀ n : ℕ, F32.val x ≠ -(n : ℝ))
-    (h1 : F32.val x ≠ 1) (h2 : F32.val x ≠ 2) (r : Binary32) :
-    endsF (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) r = r := by
+/-- **The specials' tests fail** at the finite non-poles other than `1` and `2`: below `+∞`, not
+`±0`, no negative integer, neither `1` nor `2`. -/
+theorem reg_conds {x : Binary32} (hx : F32.Fin32 x) (hreg : ∀ n : ℕ, F32.val x ≠ -(n : ℝ))
+    (h1 : F32.val x ≠ 1) (h2 : F32.val x ≠ 2) :
+    (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32).toNat <
+        (0x7f800000#32).toNat ∧
+      (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32) ≠ 0#32 ∧
+      negInt (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) = false ∧
+      BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) ≠ 0x3f800000#32 ∧
+      BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) ≠ 0x40000000#32 := by
   have hw := F32.bits32_lt x
   have h0 : F32.val x ≠ 0 := fun h => hreg 0 (by rw [h]; simp)
   obtain ⟨-, -, -, hs4⟩ := F32.val_word_sign x hx
   have ha := F32.word_abs_toNat _ hw
-  unfold endsF
-  rw [ite_eq_left (by rw [ha]; have := F32.fin_ax hx; rwa [F32.ax_toNat] at this)]
-  rw [ite_eq_right (by
+  have hlt : (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32).toNat <
+      (0x7f800000#32).toNat := by
+    rw [ha]; have := F32.fin_ax hx; rwa [F32.ax_toNat] at this
+  have hz : (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32) ≠ 0#32 := by
     intro h; have := congrArg BitVec.toNat h; rw [ha] at this
-    exact h0 (hs4 this))]
+    exact h0 (hs4 this)
   have hn : negInt (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) = false := by
     have := Mathri.Tgamma.endsF_reg hx hreg ninf32
     unfold Mathri.Tgamma.endsF at this
-    rw [ite_eq_left (by rw [ha]; have := F32.fin_ax hx; rwa [F32.ax_toNat] at this),
-      ite_eq_right (by
-        intro h; have := congrArg BitVec.toNat h; rw [ha] at this
-        exact h0 (hs4 this))] at this
+    rw [ite_eq_left hlt, ite_eq_right hz] at this
     cases hk : negInt (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))
     · rfl
     · rw [hk, ite_eq_left rfl] at this
       exact absurd this (by decide)
-  rw [hn, ite_eq_right (by decide)]
   have hw1 : ∀ w : ℕ, w < 2 ^ 32 → F32.val x ≠ F32.val (ExecFloat.Binary.ofNatBits w : Binary32) →
       BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) ≠ BitVec.ofNat 32 w := by
     intro w hw' hne heq
@@ -88,8 +91,17 @@ theorem endsF_reg {x : Binary32} (hx : F32.Fin32 x) (hreg : ∀ n : ℕ, F32.val
     have := (F32.of_decodes (w := 0x3f800000) (q := 1) (by decide +kernel)).2; exact_mod_cast this
   have v2 : F32.val (ExecFloat.Binary.ofNatBits 0x40000000 : Binary32) = 2 := by
     have := (F32.of_decodes (w := 0x40000000) (q := 2) (by decide +kernel)).2; exact_mod_cast this
-  rw [ite_eq_right (hw1 0x3f800000 (by norm_num) (by rw [v1]; exact h1)),
-    ite_eq_right (hw1 0x40000000 (by norm_num) (by rw [v2]; exact h2))]
+  exact ⟨hlt, hz, hn, hw1 0x3f800000 (by norm_num) (by rw [v1]; exact h1),
+    hw1 0x40000000 (by norm_num) (by rw [v2]; exact h2)⟩
+
+/-- `endsF` passes the result of the finite non-poles other than `1` and `2`. -/
+theorem endsF_reg {x : Binary32} (hx : F32.Fin32 x) (hreg : ∀ n : ℕ, F32.val x ≠ -(n : ℝ))
+    (h1 : F32.val x ≠ 1) (h2 : F32.val x ≠ 2) (r : Binary32) :
+    endsF (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) r = r := by
+  obtain ⟨c1, c2, c3, c4, c5⟩ := reg_conds hx hreg h1 h2
+  unfold endsF
+  rw [ite_eq_left c1, ite_eq_right c2, ite_eq_right (by rw [c3]; decide), ite_eq_right c4,
+    ite_eq_right c5]
 
 /-- NaN gives NaN. -/
 theorem endsF_nan {x : Binary32} (hx : ExecFloat.Binary.isNaN x = true) (r : Binary32) :
@@ -121,25 +133,33 @@ theorem endsF_const :
   · unfold endsF one32 zero32 negInt; simp +decide only [ite_true, ite_false]
   · unfold endsF two32 zero32 negInt; simp +decide only [ite_true, ite_false]
 
-/-- The negative integers give `+∞`. -/
-theorem endsF_pole {x : Binary32} (hx : F32.Fin32 x) {n : ℕ} (hn : 0 < n)
-    (hv : F32.val x = -(n : ℝ)) (r : Binary32) :
-    endsF (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) r = inf32 := by
+/-- **The specials' tests at the negative integers**: below `+∞`, not `±0`, a negative integer. -/
+theorem pole_conds {x : Binary32} (hx : F32.Fin32 x) {n : ℕ} (hn : 0 < n)
+    (hv : F32.val x = -(n : ℝ)) :
+    (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32).toNat <
+        (0x7f800000#32).toNat ∧
+      (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32) ≠ 0#32 ∧
+      negInt (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) = true := by
   have hw := F32.bits32_lt x
   have ha := F32.word_abs_toNat _ hw
   have hn' : (0 : ℝ) < n := by exact_mod_cast hn
   have h0 : F32.val x ≠ 0 := by rw [hv]; linarith only [hn']
   obtain ⟨-, -, -, hs4⟩ := F32.val_word_sign x hx
   obtain ⟨hs, hi⟩ := Mathri.Tgamma.pole_word hx hn hv
+  refine ⟨by rw [ha]; have := F32.fin_ax hx; rwa [F32.ax_toNat] at this, ?_, ?_⟩
+  · intro h; have := congrArg BitVec.toNat h; rw [ha] at this
+    exact h0 (hs4 this)
+  · unfold negInt
+    rw [ite_eq_left (by rw [show (0x7fffffff#32).toNat = 0x7fffffff from rfl]; omega)]
+    exact hi
+
+/-- The negative integers give `+∞`. -/
+theorem endsF_pole {x : Binary32} (hx : F32.Fin32 x) {n : ℕ} (hn : 0 < n)
+    (hv : F32.val x = -(n : ℝ)) (r : Binary32) :
+    endsF (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) r = inf32 := by
+  obtain ⟨c1, c2, c3⟩ := pole_conds hx hn hv
   unfold endsF
-  rw [ite_eq_left (by rw [ha]; have := F32.fin_ax hx; rwa [F32.ax_toNat] at this),
-    ite_eq_right (by
-      intro h; have := congrArg BitVec.toNat h; rw [ha] at this
-      exact h0 (hs4 this)),
-    ite_eq_left (show negInt _ = true by
-      unfold negInt
-      rw [ite_eq_left (by rw [show (0x7fffffff#32).toNat = 0x7fffffff from rfl]; omega)]
-      exact hi)]
+  rw [ite_eq_left c1, ite_eq_right c2, ite_eq_left c3]
   rfl
 
 end Mathri.Lgamma

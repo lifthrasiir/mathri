@@ -2057,6 +2057,24 @@ mathri_f32x8_in mathri_tgammaf_in_x8(mathri_f32x8 x);
 mathri_f32x16_in mathri_tgammaf_in_x16(mathri_f32x16 x);
 #endif
 
+/* lgammaf_in: for every finite binary32 x other than 0 and the negative integers, mathri_lgammaf_in(x)
+   is [lo, hi] with lo <= log|Gamma(x)| <= hi and no finite binary32 strictly between lo and hi
+   (lo == hi only at x = 1 and 2, which give [+0, +0]), [max finite, +inf] from the overflow
+   threshold x = 0x1.895f1cp121 up; 0, the negative integers and +-inf give [+inf, +inf]; NaN
+   gives [NaN, NaN].
+   mathri_lgammaf_in runs mathri_lgammaf_in (Lean: Mathri.Lgamma.F32.IN.Gen.certified (axiom: Mathri.TMD.lgammaf_cell)).
+   The versions _x4/_x8/_x16 run the same program lane by lane. */
+mathri_f32_in mathri_lgammaf_in(float x);
+#ifdef MATHRI_VEC128
+mathri_f32x4_in mathri_lgammaf_in_x4(mathri_f32x4 x);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f32x8_in mathri_lgammaf_in_x8(mathri_f32x8 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16_in mathri_lgammaf_in_x16(mathri_f32x16 x);
+#endif
+
 /* exp2_in: for every finite binary64 x, mathri_exp2_in(x) is [lo, hi] with lo <= 2^x <= hi and no
    finite binary64 strictly between lo and hi (lo == hi exactly when 2^x is a binary64; [+0, 2^-1074]
    where 2^x < 2^-1074; hi = +inf above the largest finite value); +inf gives [+inf, +inf], -inf
@@ -6553,6 +6571,16 @@ mathri_f32x8_in mathri_impl_tgammaf_in_x8(mathri_f32x8 x);
 #endif
 #ifdef MATHRI_VEC512
 mathri_f32x16_in mathri_impl_tgammaf_in_x16(mathri_f32x16 x);
+#endif
+mathri_f32_in mathri_impl_lgammaf_in(float x);
+#ifdef MATHRI_VEC128
+mathri_f32x4_in mathri_impl_lgammaf_in_x4(mathri_f32x4 x);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f32x8_in mathri_impl_lgammaf_in_x8(mathri_f32x8 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16_in mathri_impl_lgammaf_in_x16(mathri_f32x16 x);
 #endif
 mathri_f64_in mathri_impl_exp2_in(double x);
 #ifdef MATHRI_VEC128

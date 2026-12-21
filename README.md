@@ -89,7 +89,7 @@ When `MATHRI_IMPLS` is set to 1 (typically for tests), `mathri.h` also declares 
 | **[`hypot`](docs/hypot.md)** | 43.8 / 5.0 | 44.9 / 8.4 | 40.4 / 5.0 | 67.4 / 13.0 | — |
 | **[`hypotf`](docs/hypotf.md)** | 31.0 / 4.0 | 33.0 / 4.0 | 33.0 / 4.0 | 59.1 / 6.6 | — |
 | **[`lgamma`](docs/lgamma.md)** | 132 / 69.8 | — | 170 / 75.6 | — | — |
-| **[`lgammaf`](docs/lgamma.md)** | 139 / 71.4 | 217 / 66.7 | 217 / 69.1 | — | ([`lgammaf_cell`](Mathri/Lgamma/F32/CR/TMD.lean#L1057)) |
+| **[`lgammaf`](docs/lgamma.md)** | 139 / 71.4 | 217 / 66.7 | 217 / 69.1 | 234 / 69.2 | ([`lgammaf_cell`](Mathri/Lgamma/F32/CR/TMD.lean#L1057)) |
 | **[`log`](docs/log.md)** | 49.8 / 18.5 | 63.6 / 15.3 | 53.4 / 9.1 | 83.7 / 17.6 | [`log_tmd`](Mathri/Log/F64/CR/TMD.lean#L39) |
 | **[`log10`](docs/log10.md)** | 50.2 / 19.1 | 63.4 / 15.2 | 53.4 / 9.1 | 84.4 / 18.0 | [`log10_tmd`](Mathri/Log10/F64/CR/TMD.lean#L51) |
 | **[`log10f`](docs/log10f.md)** | 41.3 / 5.5 | 51.6 / 7.5 | 47.6 / 7.0 | 72.3 / 10.2 | [`log10f_cell`](Mathri/Log10/F32/CR/TMD.lean#L146) |

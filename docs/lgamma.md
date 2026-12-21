@@ -13,6 +13,10 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | `mathri_lgammaf_cr_x4` | 382 / 78.3<br>(382 / 78.1) | 382 / 78.3<br>(382 / 78.2) | 382 / 78.3<br>(382 / 78.3) | 382 / 78.3<br>(382 / 78.3) |
 | `mathri_lgammaf_cr_x8` | 559 / 62.2<br>(559 / 62.2) | 560 / 62.1<br>(559 / 62.1) | 559 / 62.1<br>(559 / 62.1) | 559 / 62.2<br>(559 / 62.2) |
 | `mathri_lgammaf_cr_x16` | 943 / 56.9<br>(952 / 57.2) | 944 / 56.9<br>(951 / 57.2) | 944 / 56.9<br>(951 / 57.4) | 944 / 56.9<br>(950 / 57.4) |
+| `mathri_lgammaf_in` | 234 / 69.2<br>(234 / 69.2) | 228 / 82.9<br>(228 / 82.8) | 228 / 82.4<br>(228 / 82.8) | 228 / 82.8<br>(229 / 83.0) |
+| `mathri_lgammaf_in_x4` | 382 / 79.8<br>(382 / 79.8) | 382 / 79.8<br>(382 / 79.8) | 382 / 79.9<br>(382 / 79.8) | 382 / 80.0<br>(382 / 79.9) |
+| `mathri_lgammaf_in_x8` | 565 / 63.9<br>(565 / 63.9) | 565 / 63.9<br>(566 / 64.0) | 566 / 63.9<br>(566 / 64.0) | 567 / 64.1<br>(566 / 64.1) |
+| `mathri_lgammaf_in_x16` | 958 / 58.0<br>(959 / 57.9) | 961 / 58.1<br>(961 / 58.2) | 960 / 58.2<br>(959 / 58.2) | 960 / 58.0<br>(960 / 58.1) |
 
 `mathri_lgammaf_p0` runs this program. The `p0` program (a work version) measured 216 / 68.8 in RN and 224 / 84.5 in RD: no faster.
 
@@ -55,6 +59,10 @@ The absolute part `B` comes from the kernel's relative error, which the logarith
 The bound is relative plus an absolute floor, `(A·|l| + B)·2^-52`, rather than the purely relative `2^-49·|l|` of the precedents: near the zeros of `log |Γ|` the result is tiny and the program's error there is absolute (about `2^-46`), which no relative bound covers. The axiom comes from [`tools/tmd_lgammaf_cell.c`](../tools/tmd_lgammaf_cell.c) `reg`: every binary32 below `x₀`, first in double-double (within `2^-90 + 2^-110·|l|`), then with MPFR for the inputs whose double-double value, widened by `lgB` and the double-double's own error, meets the grid. 991 inputs listed (992 sent to MPFR), in 7778 s on 3 threads of an Apple M4. By path: 494 with `-2.5 ≤ x < 6.5` (most of them near the zeros `1` and `2`, by the absolute part), 209 with `|x| < 2^-18`, 142 on Stirling's series, 90 elsewhere on the kernel (among them the negative zeros) and 56 on the reflection.
 
 The scan's output is the list between the markers, byte for byte (the audit command is in the header of `TMD.lean`). [`tools/gen_lgammaf.py`](../tools/gen_lgammaf.py) checks each listed cell and sign against mpmath and writes the exceptions and both `Gen` modules.
+
+## Interval version
+
+`mathri_lgammaf_in` returns a strict enclosure `[lo, hi]` of `log |Γ(x)|` in every rounding mode (`LgammaSpec32In` in `Mathri/Lgamma/Spec.lean`; theorem `Mathri.Lgamma.lgInFn_spec` in [`Mathri/Lgamma/F32/IN/Spec.lean`](../Mathri/Lgamma/F32/IN/Spec.lean), instance in [`Mathri/Lgamma/F32/IN/Gen.lean`](../Mathri/Lgamma/F32/IN/Gen.lean)), with no axiom beyond that of `mathri_lgammaf_cr` (`Mathri.TMD.lgammaf_cell`) and no rounding-mode guard (`Mathri.Registry.anyModesIn`). It runs the paths of `mathri_lgammaf_cr`, whose error bound is proved in every mode, or the binary64 that `lgammaf_cr` lists for one of its 991 exceptions, and takes the binary32 ends of its binary64 in the caller's mode by `Mathri.F32.tail2IR` (one comparison and two selects): by the axiom, that binary64 lies strictly inside the cell of the 25-bit grid that holds the exact value, so its directed roundings are the exact value's. Every listed cell lies above 2<sup>-149</sup> (`lgNearBig`, decided by the kernel), and so does every unlisted result, by the absolute part of the bound or `lgam_rel_ge`. `1` and `2` give `[+0, +0]`; from `x = 0x1.895f1cp121` the ends are `[max finite, +∞]`; `±0`, the negative integers and `±∞` give `[+∞, +∞]`, NaN NaN.
 
 ## The `p0` program
 

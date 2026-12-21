@@ -305,14 +305,15 @@ private theorem refl_real {lQ G L1 S out l : ℝ} (hQ1 : lQ ≤ 26) (hG : 100 �
   obtain ⟨o1, o2⟩ := abs_le.1 hout
   rw [abs_le]; constructor <;> linarith only [o1, o2, hm, a1, a2, s1, s2, hl, hQ1, hG]
 
-/-- **The reflection path**: within `2^-47·|log |Γ(x)||` of `log |Γ(x)|`, for `x < -42.5`. -/
-theorem refl_err (m : Mode) {W : CPWords} {c2 c3 c4 c5 c6 c7 : ℚ}
+/-- **The reflection path**: within `2^-47·|log |Γ(x)||` of `log |Γ(x)|`, for `x < -42.5`, where
+`log |Γ(x)| ≤ -74`. -/
+theorem refl_err' (m : Mode) {W : CPWords} {c2 c3 c4 c5 c6 c7 : ℚ}
     (hF : CPWordsFacts W c2 c3 c4 c5 c6 c7) (hP : CPPolyOK c2 c3 c4 c5 c6 c7)
     {TW : TgWords} {cs : List ℚ} {E : ℚ} (hQ : PolyOK TW cs E) {x : Binary32}
     (hx : F32.Fin32 x) (hX : F32.val x < -85 / 2) (hreg : ∀ n : ℕ, F32.val x ≠ -(n : ℝ)) :
     Fin64 (reflM m W TW (extM m x)) ∧
       |val (reflM m W TW (extM m x)) - lgam (F32.val x)| ≤ 32 / 2 ^ 52 * |lgam (F32.val x)| ∧
-      |lgam (F32.val x)| ≤ 2 ^ 47 := by
+      |lgam (F32.val x)| ≤ 2 ^ 47 ∧ lgam (F32.val x) ≤ -74 := by
   have h2u : (2 : ℝ) * u = 1 / 2 ^ 52 := by norm_num [u]
   have h2η : (2 : ℝ) * η ≤ 1 / 2 ^ 1000 := by norm_num [η]
   have h18 : (2 : ℝ) ^ (-18 : ℤ) = 1 / 262144 := by norm_num
@@ -483,7 +484,19 @@ theorem refl_err (m : Mode) {W : CPWords} {c2 c3 c4 c5 c6 c7 : ℚ}
   have hR : reflM m W TW (extM m x) = sub64M m L1 S := rfl
   rw [hR]
   refine ⟨of', refl_real hlQ1 hG100 hid hL1 se (by linarith only [oe, h2η]), ?_⟩
+  refine ⟨?_, by rw [hid]; linarith only [hlQ1, hG100]⟩
   rw [hid, abs_le]
   constructor <;> linarith only [hlQ0, hlQ1, hGb, hG100]
+
+/-- **The reflection path**: within `2^-47·|log |Γ(x)||` of `log |Γ(x)|`, for `x < -42.5`. -/
+theorem refl_err (m : Mode) {W : CPWords} {c2 c3 c4 c5 c6 c7 : ℚ}
+    (hF : CPWordsFacts W c2 c3 c4 c5 c6 c7) (hP : CPPolyOK c2 c3 c4 c5 c6 c7)
+    {TW : TgWords} {cs : List ℚ} {E : ℚ} (hQ : PolyOK TW cs E) {x : Binary32}
+    (hx : F32.Fin32 x) (hX : F32.val x < -85 / 2) (hreg : ∀ n : ℕ, F32.val x ≠ -(n : ℝ)) :
+    Fin64 (reflM m W TW (extM m x)) ∧
+      |val (reflM m W TW (extM m x)) - lgam (F32.val x)| ≤ 32 / 2 ^ 52 * |lgam (F32.val x)| ∧
+      |lgam (F32.val x)| ≤ 2 ^ 47 :=
+  let ⟨a, b, c, _⟩ := refl_err' m hF hP hQ hx hX hreg
+  ⟨a, b, c⟩
 
 end Mathri.Lgamma

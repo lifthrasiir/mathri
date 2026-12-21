@@ -12,6 +12,7 @@ module
 
 public import Mathri.Tgamma.Spec
 public import Mathri.Pow.Spec
+public import Mathri.F32.Directed
 
 @[expose] public section
 
@@ -64,6 +65,23 @@ structure CertifiedLgammafCR where
   fn : Mathri.IR.Fn1
   theorem_ : String
   sound : LgammaSpec32CR fn.run
+
+/-- The interval version of `lgammaf`: on every finite input without a pole a strict enclosure of
+`log |Γ(x)|` (`Mathri.F32.EnclX`; `[max finite, +∞]` from the overflow threshold up, `[+0, +0]` at
+`1` and `2`), `[+∞, +∞]` at `±0`, the negative integers and `±∞`, NaN for NaN. -/
+def LgammaSpec32In (f : Binary32 → Binary32 × Binary32) : Prop :=
+  (∀ x : Binary32, Fin32 x → Reg (val x) → EnclX (f x).1 (f x).2 (lgam (val x))) ∧
+  (∀ x : Binary32, ExecFloat.Binary.isNaN x = true →
+    ExecFloat.Binary.isNaN (f x).1 = true ∧ ExecFloat.Binary.isNaN (f x).2 = true) ∧
+  f zero32 = (inf32, inf32) ∧ f nzero32 = (inf32, inf32) ∧ f inf32 = (inf32, inf32) ∧
+  f ninf32 = (inf32, inf32) ∧
+  (∀ x : Binary32, Fin32 x → ∀ n : ℕ, 0 < n → val x = -(n : ℝ) → f x = (inf32, inf32))
+
+/-- A binary32 MathriIR interval function together with its `LgammaSpec32In`. -/
+structure CertifiedLgammafIn where
+  fn : Mathri.IR.Fn1I
+  theorem_ : String
+  sound : LgammaSpec32In fn.run
 
 /-! ## binary64 -/
 

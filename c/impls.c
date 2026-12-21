@@ -7443,6 +7443,14 @@ const mathri_impl mathri_impls[] = {
   {"mathri_tgammaf_in", "tgammaf", 32, -2, 0.0, 16, 1, MATHRI_IMPL_NOFMA, "Mathri.Tgamma.F32.IN.Gen.noFma", "Mathri.TMD.tgammaf_cell", (mathri_fnptr)mathri_impl_tgammaf_in_x16},
 #endif
 #endif
+  {"mathri_lgammaf_in", "lgammaf", 32, -2, 0.0, 1, 1, 0u, "Mathri.Lgamma.F32.IN.Gen.certified", "Mathri.TMD.lgammaf_cell", (mathri_fnptr)mathri_impl_lgammaf_in},
+  {"mathri_lgammaf_in", "lgammaf", 32, -2, 0.0, 4, 1, 0u, "Mathri.Lgamma.F32.IN.Gen.certified", "Mathri.TMD.lgammaf_cell", (mathri_fnptr)mathri_impl_lgammaf_in_x4},
+#ifdef MATHRI_VEC256
+  {"mathri_lgammaf_in", "lgammaf", 32, -2, 0.0, 8, 1, 0u, "Mathri.Lgamma.F32.IN.Gen.certified", "Mathri.TMD.lgammaf_cell", (mathri_fnptr)mathri_impl_lgammaf_in_x8},
+#endif
+#ifdef MATHRI_VEC512
+  {"mathri_lgammaf_in", "lgammaf", 32, -2, 0.0, 16, 1, 0u, "Mathri.Lgamma.F32.IN.Gen.certified", "Mathri.TMD.lgammaf_cell", (mathri_fnptr)mathri_impl_lgammaf_in_x16},
+#endif
 #if MATHRI_FMA
   {"mathri_exp2_in", "exp2", 64, -2, 0.0, 1, 1, 0u, "Mathri.Exp2.F64.IN.Gen.certified", "Mathri.TMD.exp2_in_tmd", (mathri_fnptr)mathri_impl_exp2_in},
 #else
@@ -13784,6 +13792,14 @@ MATHRI_EXPORT64(lgamma, p51, lgamma_p0)
 #endif
 #ifdef MATHRI_VEC512
   {"mathri_tgammaf_in", "mathri_tgammaf_in", 16, (mathri_fnptr)mathri_tgammaf_in_x16},
+#endif
+  {"mathri_lgammaf_in", "mathri_lgammaf_in", 1, (mathri_fnptr)mathri_lgammaf_in},
+  {"mathri_lgammaf_in", "mathri_lgammaf_in", 4, (mathri_fnptr)mathri_lgammaf_in_x4},
+#ifdef MATHRI_VEC256
+  {"mathri_lgammaf_in", "mathri_lgammaf_in", 8, (mathri_fnptr)mathri_lgammaf_in_x8},
+#endif
+#ifdef MATHRI_VEC512
+  {"mathri_lgammaf_in", "mathri_lgammaf_in", 16, (mathri_fnptr)mathri_lgammaf_in_x16},
 #endif
   {"mathri_exp2_in", "mathri_exp2_in", 1, (mathri_fnptr)mathri_exp2_in},
   {"mathri_exp2_in", "mathri_exp2_in", 2, (mathri_fnptr)mathri_exp2_in_x2},
