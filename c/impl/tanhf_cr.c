@@ -75,12 +75,7 @@ MATHRI_IMPL float mathri_impl_tanhf_cr(float x) {
 #else
 MATHRI_IMPL float mathri_impl_tanhf_cr(float x) {
   MATHRI_FP_EXCEPT
-  static const double k_f64_tab[2] MATHRI_POOL_ALIGN(2 * sizeof(double)) = {0x1p-53, 0x1.8p-53};
-  const double *k_f64 = k_f64_tab;
-  MATHRI_OPAQUE(k_f64);
-  const double kd0 = k_f64[0];
-  const double kd1 = k_f64[1];
-  if (mathri_bits64(mathri_opq64(0x1p0) + kd0 + kd1) == UINT64_C(0x3ff0000000000001)) {
+  if (mathri_expect(mathri_is_rn(), 1)) {
     static const double k_f64_tab[12] MATHRI_POOL_ALIGN(12 * sizeof(double)) = {0x1.5555555555555p-3, 0x1.1111111111111p-7, 0x1.a01a01a01a01ap-13, 0x1.71de3a556c734p-19, 0x1.62e42fefa39efp-1, 0x1.ebfbdff82c58fp-3, 0x1.c6b08d704a0cp-5, 0x1.3b2ab6fba4e77p-7, 0x1.5d87fe78a6731p-10, 0x1.8p46, 0x1.5c17f0bbbe88p-31, 0x1.7154765p0};
     const double *k_f64 = k_f64_tab;
     MATHRI_OPAQUE(k_f64);

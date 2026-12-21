@@ -26,7 +26,7 @@ What the printer must keep in step with `eval` (the C side of each node):
 | `ult`     | unsigned `<` on `BitVec n`           | `<` on `uint{n}_t`                                |
 | `eq`      | `=` on `BitVec n`                    | `==` on `uint{n}_t`                               |
 | `bconst b`| the boolean `b`                      | `1` or `0`; a conditional on it prints only its arm |
-| `isRn`    | true (in `evalM m`: whether `m` is round-to-nearest-even) | `mathri_is_rn()`, a test of the dynamic rounding mode |
+| `isRn`    | true (in `evalM m`: whether `m` is round-to-nearest-even) | `mathri_is_rn()`, a test of the dynamic rounding mode (`1` under `-DMATHRI_RM_GUARD=0`, whose caller stays in round-to-nearest) |
 | `expect c v` | `c`                               | `mathri_expect(c, v)`: a hint that `c` is usually `v` |
 | `zext`    | `BitVec 32` to `BitVec 64`, zero-extended | a cast to `uint64_t`                         |
 | `trunc`   | the low 32 bits of a `BitVec 64`     | a cast to `uint32_t`                              |

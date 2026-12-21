@@ -5,15 +5,17 @@ rounded in every mode (`g`, e.g. a CellPoly program under a `_cell` axiom) in th
 (`dualFn`, `dualFn_spec`). The C is one `if`/`else` on the test of the mode: only one of the two
 programs runs.
 
-The program tells the modes apart by arithmetic, as MathriIR has no access to the mode:
+The test of the mode is the node `isRn` (`rneIR`), with the hint that it usually holds. Its C,
+`mathri_is_rn()` in `c/prelude.h`, tells the modes apart by arithmetic:
 
     z = (opq(1) + 2^-53) + 1.5·2^-53,   round-to-nearest-even  ⟺  z = 1 + 2^-52
 
 The first sum is a tie: ties-to-even gives 1, ties-away, up and away `1 + 2^-52`; down and toward
 zero give 1. From 1 the second sum, `1 + 0.75·2^-52`, gives `1 + 2^-52` to nearest and 1 down or
-toward zero; from `1 + 2^-52` it gives `1 + 2·2^-52` to nearest, up and away (`rneIR_evalM`). The
-opaque `opq` keeps the C compiler from folding the test as round-to-nearest; it costs two additions
-and a comparison, off the path of `x`, and one well-predicted branch.
+toward zero; from `1 + 2^-52` it gives `1 + 2·2^-52` to nearest, up and away. The opaque `opq`
+keeps the C compiler from folding the test as round-to-nearest; it costs two additions and a
+comparison, off the path of `x`, and one well-predicted branch. Without the rounding-mode guard
+(`-DMATHRI_RM_GUARD=0`), whose caller stays in round-to-nearest, it is 1.
 
 A family's promise to nearest (`Model.roundAt fmt v` with `Fin32 y`) and the promise in the mode
 `.nearest` (`IsRound .nearest v y`) agree where `2^-150 < |v| ≤ maxR` (`isRound_nearest_of_rn`,
@@ -28,7 +30,6 @@ public import Mathri.F32.Special
 import Mathri.F32.Grid
 import Mathri.F32.Ops
 import Mathri.F32.Ends
-import FloatLib.Tactic.FloatDecide
 
 @[expose] public section
 
@@ -38,15 +39,13 @@ open Mathri.IR FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
 /-! ## The program -/
 
-/-- The test of round-to-nearest-even, as a MathriIR expression. -/
-def rneIR {Γ : List Ty} : Exp Γ .bool :=
-  .eq (.bits64 (.add64 (.add64 (.opq64 (.f64 0x3ff0000000000000)) (.f64 0x3ca0000000000000))
-      (.f64 0x3ca8000000000000))) (.word 0x3ff0000000000001#64)
+/-- The test of round-to-nearest-even, usually true. -/
+def rneIR {Γ : List Ty} : Exp Γ .bool := .expect .isRn true
 
 /-- **The test holds exactly in round-to-nearest-even.** -/
 theorem rneIR_evalM (m : Mode) (pool : Nat → Binary32) {Γ : List Ty} (ρ : Env Γ) :
     (rneIR : Exp Γ .bool).evalM m pool ρ = decide (m = .nearest) := by
-  cases m <;> float_decide [rneIR, Exp.evalM]
+  simp only [rneIR, Exp.evalM]
 
 /-- The program `f` in round-to-nearest-even, `g` in the other modes. -/
 def dualFn (name : String) (f g : Fn1) : Fn1 := ⟨name, .ite rneIR f.body g.body⟩

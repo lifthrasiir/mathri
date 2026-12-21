@@ -6,12 +6,7 @@
    In the directed rounding modes: correctly rounded in that mode, by the same program without the rounding-mode guard, Lean: Mathri.Tan.F32.CR.CellPoly.Inst.tanf_spec */
 MATHRI_IMPL float mathri_impl_tanf_cr(float x) {
   MATHRI_FP_EXCEPT
-  static const double k_f64_tab[2] MATHRI_POOL_ALIGN(2 * sizeof(double)) = {0x1p-53, 0x1.8p-53};
-  const double *k_f64 = k_f64_tab;
-  MATHRI_OPAQUE(k_f64);
-  const double kd0 = k_f64[0];
-  const double kd1 = k_f64[1];
-  if (mathri_bits64(mathri_opq64(0x1p0) + kd0 + kd1) == UINT64_C(0x3ff0000000000001)) {
+  if (mathri_expect(mathri_is_rn(), 1)) {
     static const float k_f32_tab[2] MATHRI_POOL_ALIGN(2 * sizeof(float)) = {0x1p-12f, 0x1p20f};
     const float *k_f32 = k_f32_tab;
     MATHRI_OPAQUE(k_f32);

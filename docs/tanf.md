@@ -89,7 +89,7 @@ On the M4 (latency / throughput in cycles, `|x| ≤ π/2`, `-O2 -frounding-math 
 | current `_cr` | 58 / 12 | 188 / 188 | 187 / 187 | 198 / 198 |
 | libm | 58 / 20 | 58 / 20 | 58 / 20 | 58 / 20 |
 
-These are the programs as printed from Lean, built without the rounding-mode guard (`-DMATHRI_RM_GUARD=0`). With the guard, every call in a directed mode switches to round-to-nearest, and CellPoly costs about 165 cycles there. The exception lookup costs under one cycle of throughput. Reading the mode by `fegetround` makes the dual's round-to-nearest 58 / 17, and by `mrs fpcr` 58 / 14.
+These are the programs as printed from Lean, built without the rounding-mode guard (`-DMATHRI_RM_GUARD=0`), measured before the dual's test of the mode became 1 in that build (`mathri_is_rn()`): it now runs the current program in every mode there, as the caller promises to stay in round-to-nearest. With the guard, every call in a directed mode switches to round-to-nearest, and CellPoly costs about 165 cycles there. The exception lookup costs under one cycle of throughput. Reading the mode by `fegetround` makes the dual's round-to-nearest 58 / 17, and by `mrs fpcr` 58 / 14.
 
 ## Interval version
 
