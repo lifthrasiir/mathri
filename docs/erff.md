@@ -11,6 +11,10 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | `mathri_erff_cr_x4` | 98.5 / 12.1<br>(114 / 14.4) | 98.3 / 12.0<br>(114 / 14.3) | 98.4 / 12.1<br>(114 / 14.3) | 98.5 / 12.1<br>(115 / 14.3) |
 | `mathri_erff_cr_x8` | 122 / 10.1<br>(147 / 12.0) | 121 / 10.0<br>(147 / 12.1) | 122 / 10.1<br>(146 / 12.1) | 122 / 10.0<br>(147 / 12.1) |
 | `mathri_erff_cr_x16` | 173 / 9.2<br>(210 / 11.0) | 172 / 9.2<br>(209 / 11.1) | 172 / 9.2<br>(210 / 11.1) | 173 / 9.2<br>(210 / 11.1) |
+| `mathri_erff_in` | 76.1 / 15.8<br>(90.5 / 16.9) | 76.2 / 15.8<br>(90.6 / 17.0) | 76.2 / 15.8<br>(90.5 / 17.0) | 76.2 / 15.8<br>(90.6 / 17.0) |
+| `mathri_erff_in_x4` | 111 / 13.5<br>(126 / 16.4) | 111 / 13.6<br>(128 / 16.5) | 111 / 13.6<br>(127 / 16.4) | 111 / 13.7<br>(128 / 16.4) |
+| `mathri_erff_in_x8` | 132 / 11.4<br>(159 / 13.8) | 133 / 11.5<br>(158 / 13.8) | 134 / 11.5<br>(158 / 13.8) | 133 / 11.6<br>(158 / 13.8) |
+| `mathri_erff_in_x16` | 191 / 10.8<br>(224 / 12.6) | 191 / 10.7<br>(224 / 12.7) | 192 / 10.8<br>(224 / 12.6) | 191 / 10.7<br>(223 / 12.6) |
 
 `mathri_erff_p0` runs this program. The `p0` program (a work version, `Mathri.Erf.F32.P0.Gen`) measured 76.8 / 15.9 in round-to-nearest and 87–90 / 17.3 in the other modes, where it pays for the test of the rounding mode and the rounding on the words; `cr` pays only for one hash lookup.
 
@@ -42,6 +46,10 @@ The `p0` program has no FMA. With FMA, `mathri_erff_cr` runs `Mathri.Erf.F32.CR.
 ## The `p0` program
 
 A work version, which no public name runs: the kernel with the sign and the last rounding `Mathri.F32.rndBIR` (the conversion in round-to-nearest, the rounding on the words in the other modes, as in `mathri_expf_p0`, [expf.md](expf.md#directed-rounding-modes)), and `±1` from `0x1.f64p1` on: faithful in every rounding mode with no axiom and no rounding-mode guard (`Mathri.Erf.F32.P0.Gen.any`; `erfP0Fn_spec` in `Mathri/Erf/F32/P0/Spec.lean`).
+
+## Interval version
+
+`mathri_erff_in` returns a strict enclosure `[lo, hi]` of `erf x` in every rounding mode (`ErfSpec32In` in `Mathri/Erf/Spec.lean`; theorem `Mathri.Erf.erfInFn_spec` in [`Mathri/Erf/F32/IN/CellSpec.lean`](../Mathri/Erf/F32/IN/CellSpec.lean), instances in [`Mathri/Erf/F32/IN/Gen.lean`](../Mathri/Erf/F32/IN/Gen.lean)), with no axiom beyond that of `mathri_erff_cr` (`Mathri.TMD.erff_cell`) and no rounding-mode guard (`Mathri.Registry.anyModesIn`). It runs the kernel of `mathri_erff_cr` (with FMA, or the FMA-free one: one proof, generic in the Horner scheme), or the binary64 that `erff_cr` lists for an exception, with the sign of `x`, and takes the binary32 ends of its binary64 in the caller's mode by `Mathri.F32.tail2IR` (one comparison and two selects): by the axiom, that binary64 lies strictly inside the cell of the 25-bit grid that holds the exact value, so its directed roundings are the exact value's. `±0` give `[x, x]`; from `|x| = 0x1.f64p1` the ends are `[1 - 2^-24, 1]` (with the sign of `x`); `±∞` give `[±1, ±1]`, NaN gives NaN. The tail needs `|erf x| ≥ 2^-149`, which the axiom does not give: `erf x ≥ 2^-149` for `x ≥ 2^-149` is proved in `Mathri/Erf/F32/IN/Lower.lean`.
 
 ## Correct rounding
 

@@ -37,6 +37,19 @@ def ofErff (c : CertifiedErff) : Impl erff :=
 def ofErffCR (c : CertifiedErffCR) : Impl erff :=
   ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.erff_cell", c.sound, none⟩
 
+/-- The interval version of `erff`. -/
+def erffIn : InFamily IR.Fn1I where
+  name := "erff"
+  progs := .f32
+  promise f := ErfSpec32In f.run
+  doc := "for every finite binary32 x, mathri_erff_in(x) is [lo, hi] with lo <= erf(x) <= hi and no
+   finite binary32 strictly between lo and hi (lo == hi only at x = ±0, which gives [x, x]);
+   +inf gives [1, 1], -inf gives [-1, -1], NaN gives [NaN, NaN]."
+
+/-- An `erff_in` on the kernel of `erff_cr`, under its axiom, and its FMA-free variant. -/
+def ofErffInCell (c n : CertifiedErffIn) : InImpl erffIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.erff_cell", c.sound, some ⟨n.fn, n.theorem_, n.sound⟩⟩
+
 /-- The promise of `mathri_erff_<acc>`, of the function a program computes. -/
 def erffOn (g : FloatLib.Floats.Binary32 → FloatLib.Floats.Binary32) : Acc → Prop
   | .cr => ErfSpec32CR g

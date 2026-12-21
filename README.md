@@ -72,8 +72,8 @@ When `MATHRI_IMPLS` is set to 1 (typically for tests), `mathri.h` also declares 
 | **[`cospif`](docs/pif.md)** | 43.6 / 20.3 | 47.2 / 8.1 | 55.6 / 8.0 | 69.5 / 11.2 | ([`cospif_tmd`](Mathri/Pi/F32/CR/TMD.lean#L120), [`cospif_cell`](Mathri/Pi/F32/CR/CellPoly/TMD.lean#L596)) |
 | **[`erf`](docs/erf.md)** | 91.8 / 33.0 | 78.3 / 20.9 | 68.5 / 11.7 | — | [`erf_tmd`](Mathri/Erf/F64/CR/TMD.lean#L47) |
 | **[`erfc`](docs/erfc.md)** | 83.3 / 32.5 | 95.7 / 29.3 | 94.1 / 29.9 | — | [`erfc_tmd`](Mathri/Erfc/F64/CR/TMD.lean#L52) |
-| **[`erfcf`](docs/erfcf.md)** | 91.1 / 33.0 | 70.4 / 26.8 | 85.2 / 27.6 | — | ([`erfcf_cell`](Mathri/Erfc/F32/CR/TMD.lean#L85)) |
-| **[`erff`](docs/erff.md)** | 54.7 / 10.3 | 61.0 / 15.1 | 76.9 / 15.8 | — | ([`erff_cell`](Mathri/Erf/F32/CR/TMD.lean#L52)) |
+| **[`erfcf`](docs/erfcf.md)** | 91.1 / 33.0 | 70.4 / 26.8 | 85.2 / 27.6 | 85.3 / 28.1 | ([`erfcf_cell`](Mathri/Erfc/F32/CR/TMD.lean#L85)) |
+| **[`erff`](docs/erff.md)** | 54.7 / 10.3 | 61.0 / 15.1 | 76.9 / 15.8 | 76.1 / 15.8 | ([`erff_cell`](Mathri/Erf/F32/CR/TMD.lean#L52)) |
 | **[`exp`](docs/exp.md)** | 64.8 / 18.8 | 57.4 / 11.6 | 52.1 / 10.0 | 64.1 / 12.1 | [`exp_tmd`](Mathri/Exp/F64/CR/TMD.lean#L42) |
 | **[`exp10`](docs/exp10.md)** | 64.8 / 18.7 | 57.0 / 12.6 | 52.2 / 10.0 | 65.7 / 13.1 | [`exp10_tmd`](Mathri/Exp10/F64/CR/TMD.lean#L46) |
 | **[`exp10f`](docs/exp10f.md)** | 41.8 / 5.0 | 41.3 / 6.0 | 41.3 / 6.0 | 56.7 / 8.0 | [`exp10f_cell`](Mathri/Exp10/F32/CR/TMD.lean#L103) |

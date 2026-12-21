@@ -81,7 +81,7 @@ abbrev ErfcCROK (X near : List (ℕ × ℕ)) : Prop :=
 /-! ## The kernel path -/
 
 /-- The sign of a finite binary32 from its word. -/
-private theorem neg_iff_word {x : Binary32} (hx : F32.Fin32 x) (h0 : F32.val x ≠ 0) :
+theorem neg_iff_word {x : Binary32} (hx : F32.Fin32 x) (h0 : F32.val x ≠ 0) :
     F32.val x < 0 ↔ 2 ^ 31 ≤ ExecFloat.Binary.toNatBits x := by
   obtain ⟨h1, h2, -, -⟩ := F32.val_word_sign x hx
   constructor
@@ -89,18 +89,18 @@ private theorem neg_iff_word {x : Binary32} (hx : F32.Fin32 x) (h0 : F32.val x �
   · intro h; exact lt_of_le_of_ne (h2 h) h0
 
 /-- The magnitude's word as a `BitVec`. -/
-private theorem mask_eq (w : ℕ) (hw : w < 2 ^ 32) :
+theorem mask_eq (w : ℕ) (hw : w < 2 ^ 32) :
     BitVec.ofNat 32 w &&& 0x7fffffff#32 = BitVec.ofNat 32 (w % 2 ^ 31) := by
   apply BitVec.eq_of_toNat_eq
   rw [F32.word_abs_toNat _ hw, BitVec.toNat_ofNat]
   omega
 
 /-- `|x|` against a word bound. -/
-private theorem abs_lt_word {x : Binary32} (hx : F32.Fin32 x) {c : ℕ} (hc : 2 ^ 23 ≤ c) {v : ℝ}
+theorem abs_lt_word {x : Binary32} (hx : F32.Fin32 x) {c : ℕ} (hc : 2 ^ 23 ≤ c) {v : ℝ}
     (hv : F32.wordAbs32 c = v) (h : ExecFloat.Binary.toNatBits x % 2 ^ 31 < c) : |F32.val x| < v :=
   hv ▸ (F32.word_cmp32 hx hc).1 h
 
-private theorem le_abs_word {x : Binary32} (hx : F32.Fin32 x) {c : ℕ} (hc : 2 ^ 23 ≤ c) {v : ℝ}
+theorem le_abs_word {x : Binary32} (hx : F32.Fin32 x) {c : ℕ} (hc : 2 ^ 23 ≤ c) {v : ℝ}
     (hv : F32.wordAbs32 c = v) (h : c ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31) : v ≤ |F32.val x| := by
   have hcmp := F32.word_cmp32 hx hc
   rw [hv] at hcmp
@@ -108,11 +108,11 @@ private theorem le_abs_word {x : Binary32} (hx : F32.Fin32 x) {c : ℕ} (hc : 2 
   · exact (hcmp.2.2 h').le
   · exact (hcmp.2.1 (by omega)).ge
 
-private theorem wa_near0 : F32.wordAbs32 0x32800000 = 1 / 2 ^ 26 := by
+theorem wa_near0 : F32.wordAbs32 0x32800000 = 1 / 2 ^ 26 := by
   unfold F32.wordAbs32; norm_num
-private theorem wa_small : F32.wordAbs32 0x3ee00000 = 7 / 16 := by unfold F32.wordAbs32; norm_num
-private theorem wa_tiny : F32.wordAbs32 0x41210000 = 161 / 16 := by unfold F32.wordAbs32; norm_num
-private theorem wa_big : F32.wordAbs32 0x407b2000 = 2009 / 512 := by unfold F32.wordAbs32; norm_num
+theorem wa_small : F32.wordAbs32 0x3ee00000 = 7 / 16 := by unfold F32.wordAbs32; norm_num
+theorem wa_tiny : F32.wordAbs32 0x41210000 = 161 / 16 := by unfold F32.wordAbs32; norm_num
+theorem wa_big : F32.wordAbs32 0x407b2000 = 2009 / 512 := by unfold F32.wordAbs32; norm_num
 
 /-- **The kernel's value**, for `2^-26 ≤ |x|` and `-0x1.f64p1 < x < 10.0625`. -/
 theorem val_specG {HM : Mode → Binary64 → List Nat → Binary64}
@@ -291,7 +291,7 @@ theorem erfc_big_isRound (m : Mode) {x : Binary32} (hb : F32.val x ≤ -(2009 / 
     (by rw [g1]; linarith only [b1]) (by rw [g2]; linarith only [b2])
 
 /-- An unlisted word is not an exception. -/
-private theorem exc_none {X near : List (ℕ × ℕ)} (h : erfcExcOK X near =
+theorem exc_none {X near : List (ℕ × ℕ)} (h : erfcExcOK X near =
     true) (m : Mode) {w : ℕ}
     (hw : w < 2 ^ 32) (hl : near.lookup w = none) (k : Binary32) :
     cpExc m X (BitVec.ofNat 32 w) k = k := by
@@ -307,7 +307,7 @@ private theorem exc_none {X near : List (ℕ × ℕ)} (h : erfcExcOK X near =
     exact absurd hpc (by simp)
 
 /-- A word outside the axiom's range is not listed. -/
-private theorem lookup_none {near : List (ℕ × ℕ)} (h : erfcNearOK near = true) {w : ℕ}
+theorem lookup_none {near : List (ℕ × ℕ)} (h : erfcNearOK near = true) {w : ℕ}
     (hout : ¬ (0x32800000 ≤ w % 2 ^ 31 ∧
       (w < 0x41210000 ∨ (2 ^ 31 ≤ w ∧ w < 2 ^ 31 + 0x407b2000)))) :
     near.lookup w = none := by
@@ -319,14 +319,14 @@ private theorem lookup_none {near : List (ℕ × ℕ)} (h : erfcNearOK near = tr
     exact absurd this hout
 
 /-- `ax - 1` on the word. -/
-private theorem sub1 (w : ℕ) :
+theorem sub1 (w : ℕ) :
     (BitVec.ofNat 32 (w % 2 ^ 31) - 1#32).toNat = (w % 2 ^ 31 + (2 ^ 32 - 1)) % 2 ^ 32 := by
   simp only [BitVec.toNat_sub, BitVec.toNat_ofNat]
   have : w % 2 ^ 31 < 2 ^ 31 := Nat.mod_lt _ (by norm_num)
   omega
 
 /-- The value on the words of the program's constant branches. -/
-private theorem val_constG {HM : Mode → Binary64 → List Nat → Binary64}
+theorem val_constG {HM : Mode → Binary64 → List Nat → Binary64}
     {EF : List (BitVec 64) → Mode → Binary64 → Binary64}
     (m : Mode) {w : ℕ} (hw : w < 2 ^ 32) (h1 : w % 2 ^ 31 ≠ 0) :
     (w % 2 ^ 31 < 0x32800000 →

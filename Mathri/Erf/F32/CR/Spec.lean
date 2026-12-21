@@ -71,7 +71,7 @@ abbrev ErfCROK (X near : List (ℕ × ℕ)) : Prop := ErfCROKG Mathri.Exp10m1.ho
 /-! ## The kernel path -/
 
 /-- The sign of a finite binary32 from its word. -/
-private theorem neg_iff_word {x : Binary32} (hx : F32.Fin32 x) (h0 : F32.val x ≠ 0) :
+theorem neg_iff_word {x : Binary32} (hx : F32.Fin32 x) (h0 : F32.val x ≠ 0) :
     F32.val x < 0 ↔ 2 ^ 31 ≤ ExecFloat.Binary.toNatBits x := by
   obtain ⟨h1, h2, -, -⟩ := F32.val_word_sign x hx
   constructor
@@ -151,18 +151,19 @@ theorem sgn_spec (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (h0 : F32.val x �
         F32.val x < 0) :=
   sgn_specG hornerM_HornerErr m hx h0 hhi
 
-/-- **The kernel path**: for `0 < |x| < 0x1.f64p1`, the exceptions around the rounded signed kernel
-give the rounding of `erf x` in `m`. -/
-theorem erfCR_mainG {HM : Mode → Binary64 → List Nat → Binary64} (hHM : HornerErr HM)
-    {X near : List (ℕ × ℕ)} (h : ErfCROKG HM X near) (hax : Mathri.TMD.ErffCell near)
-    (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (h0 : F32.val x ≠ 0)
+/-- What the axiom says of `erf x` for `0 < |x| < 0x1.f64p1`: `|erf x|` is in `(0, 1)`, has the
+sign of `x`, and lies in the cell of its input (strictly inside a cell with the margin, or in the
+listed cell). -/
+theorem erf_cell_facts {near : List (ℕ × ℕ)} (hax : Mathri.TMD.ErffCell near)
+    {x : Binary32} (hx : F32.Fin32 x) (h0 : F32.val x ≠ 0)
     (hhi : ExecFloat.Binary.toNatBits x % 2 ^ 31 < wBig) :
-    F32.IsRound m (erf (F32.val x))
-      (cpExc m X (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))
-        (rndM m (erfSgnG HM m words (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))))) := by
+    0 < |erf (F32.val x)| ∧ |erf (F32.val x)| < 1 ∧ (erf (F32.val x) < 0 ↔ F32.val x < 0) ∧
+      match near.lookup (ExecFloat.Binary.toNatBits x % 2 ^ 31) with
+      | some n => F32.g25 n < |erf (F32.val x)| ∧ |erf (F32.val x)| < F32.g25 (n + 1)
+      | none => ∃ n : ℕ, F32.g25 n < |erf (F32.val x)| - 1 / 2 ^ 50 * |erf (F32.val x)| ∧
+          |erf (F32.val x)| + 1 / 2 ^ 50 * |erf (F32.val x)| < F32.g25 (n + 1) := by
   set F := erf (F32.val x) with hFd
   set wa := ExecFloat.Binary.toNatBits x % 2 ^ 31 with hwad
-  have hw : ExecFloat.Binary.toNatBits x < 2 ^ 32 := F32.bits32_lt x
   have haf := F32.abs_fin hx
   have hav := F32.val_abs hx
   have hab : ExecFloat.Binary.toNatBits (ExecFloat.Binary.abs x) = wa := F32.toNatBits_abs32 x
@@ -184,6 +185,25 @@ theorem erfCR_mainG {HM : Mode → Binary64 → List Nat → Binary64} (hHM : Ho
       · exact h0 h''.symm
       · linarith [erf_pos h'']
     · intro h; have := erf_pos (neg_pos.2 h); rw [erf_neg] at this; linarith
+  exact ⟨hF0, hF1, hsF, hc⟩
+
+/-- **The kernel path**: for `0 < |x| < 0x1.f64p1`, the exceptions around the rounded signed kernel
+give the rounding of `erf x` in `m`. -/
+theorem erfCR_mainG {HM : Mode → Binary64 → List Nat → Binary64} (hHM : HornerErr HM)
+    {X near : List (ℕ × ℕ)} (h : ErfCROKG HM X near) (hax : Mathri.TMD.ErffCell near)
+    (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (h0 : F32.val x ≠ 0)
+    (hhi : ExecFloat.Binary.toNatBits x % 2 ^ 31 < wBig) :
+    F32.IsRound m (erf (F32.val x))
+      (cpExc m X (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))
+        (rndM m (erfSgnG HM m words (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))))) := by
+  set F := erf (F32.val x) with hFd
+  set wa := ExecFloat.Binary.toNatBits x % 2 ^ 31 with hwad
+  have hw : ExecFloat.Binary.toNatBits x < 2 ^ 32 := F32.bits32_lt x
+  have haf := F32.abs_fin hx
+  have hav := F32.val_abs hx
+  have hab : ExecFloat.Binary.toNatBits (ExecFloat.Binary.abs x) = wa := F32.toNatBits_abs32 x
+  have hap : 0 < F32.val (ExecFloat.Binary.abs x) := by rw [hav]; exact abs_pos.2 h0
+  obtain ⟨hF0, hF1, hsF, hc⟩ := erf_cell_facts hax hx h0 hhi
   have hmaxF : |F| + |F| ≤ F32.maxR := by
     rw [F32.maxR, F32.posMax_eq]; have : (2 : ℝ) ≤ 16777215 * 2 ^ (104 : ℤ) := by norm_num
     linarith

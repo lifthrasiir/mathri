@@ -305,12 +305,14 @@ public import Mathri.Rsqrt.F64.CR.Gen
 public import Mathri.Erf.Promise
 public import Mathri.Erf.F32.CR.Gen
 public import Mathri.Erf.F32.CR.GenFma
+public import Mathri.Erf.F32.IN.Gen
 public import Mathri.Erf.F32.P0.Gen
 public import Mathri.Erf.F64.P0.Gen
 public import Mathri.Erf.F64.CR.Gen
 public import Mathri.Erfc.Promise
 public import Mathri.Erfc.F32.CR.Gen
 public import Mathri.Erfc.F32.CR.GenFma
+public import Mathri.Erfc.F32.IN.Gen
 public import Mathri.Erfc.F64.P0.Gen
 public import Mathri.Erfc.F64.CR.Gen
 public import Mathri.Erfc.F64.CR.GenFma
@@ -1542,6 +1544,8 @@ def inFams : List InFam :=
    ⟨Atanpi.atanpifIn, Atanpi.ofAtanpifInCell Atanpi.F32.IN.Gen.certified⟩,
    ⟨Atanpi.asinpifIn, Atanpi.ofAsinpifInCell Atanpi.F32.IN.AsinGen.certified⟩,
    ⟨Atanpi.acospifIn, Atanpi.ofAcospifInCell Atanpi.F32.IN.AcosGen.certified⟩,
+   ⟨Erf.erffIn, Erf.ofErffInCell Erf.F32.IN.Gen.certified Erf.F32.IN.Gen.noFma⟩,
+   ⟨Erfc.erfcfIn, Erfc.ofErfcfInCell Erfc.F32.IN.Gen.certified Erfc.F32.IN.Gen.noFma⟩,
    ⟨Exp2.exp2In, Exp2.ofExp2In Exp2.F64.IN.Gen.certified Exp2.F64.IN.Gen.inNoFma⟩,
    ⟨Exp.expIn, Exp.ofExpIn Exp.F64.IN.Gen.certified Exp.F64.IN.Gen.inNoFma⟩,
    ⟨Log2.log2In, Log2.ofLog2In Log2.F64.IN.Gen.certified Log2.F64.IN.Gen.inNoFma⟩,
@@ -2091,7 +2095,8 @@ def anyModesIn : List AnyModeIn :=
    Sinh.F32.IN.Inst.sinhAny, Sinh.F32.IN.Inst.coshAny, Hypot.F32.IN.AnyGen.any,
    Tan.F32.IN.Inst.any, Pi.F32.IN.AnyInst.sinAny, Pi.F32.IN.AnyInst.cosAny,
    Pi.F32.IN.AnyInst.tanAny,
-   Atanpi.F32.IN.Gen.any, Atanpi.F32.IN.AsinGen.any, Atanpi.F32.IN.AcosGen.any]
+   Atanpi.F32.IN.Gen.any, Atanpi.F32.IN.AsinGen.any, Atanpi.F32.IN.AcosGen.any,
+   Erf.F32.IN.Gen.any, Erf.F32.IN.Gen.anyNoFma, Erfc.F32.IN.Gen.any, Erfc.F32.IN.Gen.anyNoFma]
 
 /-- The binary32 programs proved in every rounding mode (`Mathri.AnyMode32`): printed without the
 rounding-mode guard. -/

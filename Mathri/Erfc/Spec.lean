@@ -68,6 +68,23 @@ structure CertifiedErfcfCR where
   theorem_ : String
   sound : ErfcSpec32CR fn.run
 
+/-- The interval version: on every finite input a strict enclosure of `erfc x`
+(`Mathri.F32.EnclX`: the ends differ only when `erfc x` is no binary32, so that they are its
+directed roundings; `[+0, 2^-149]` where `erfc x < 2^-149`), `[1, 1]` at the signed zeros,
+`[+0, +0]` at `+∞`, `[2, 2]` at `-∞`, NaN for NaN. -/
+def ErfcSpec32In (f : Binary32 → Binary32 × Binary32) : Prop :=
+  (∀ x : Binary32, Fin32 x → EnclX (f x).1 (f x).2 (FloatLib.Numerics.erfc (val x))) ∧
+  f inf32 = (pzero32, pzero32) ∧ f ninf32 = (two32, two32) ∧
+  (∀ x : Binary32, ExecFloat.Binary.isNaN x = true →
+    ExecFloat.Binary.isNaN (f x).1 = true ∧ ExecFloat.Binary.isNaN (f x).2 = true) ∧
+  (∀ x : Binary32, Fin32 x → val x = 0 → f x = (one32, one32))
+
+/-- A binary32 MathriIR interval function together with its `ErfcSpec32In`. -/
+structure CertifiedErfcfIn where
+  fn : Mathri.IR.Fn1I
+  theorem_ : String
+  sound : ErfcSpec32In fn.run
+
 /-! ## binary64 -/
 
 /-- `erfc` on NaN, `±∞` and `±0`: NaN, `+0`, `2` and `1`. -/

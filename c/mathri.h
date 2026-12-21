@@ -2007,6 +2007,38 @@ mathri_f32x8_in mathri_acospif_in_x8(mathri_f32x8 x);
 mathri_f32x16_in mathri_acospif_in_x16(mathri_f32x16 x);
 #endif
 
+/* erff_in: for every finite binary32 x, mathri_erff_in(x) is [lo, hi] with lo <= erf(x) <= hi and no
+   finite binary32 strictly between lo and hi (lo == hi only at x = ±0, which gives [x, x]);
+   +inf gives [1, 1], -inf gives [-1, -1], NaN gives [NaN, NaN].
+   mathri_erff_in runs mathri_erff_in (Lean: Mathri.Erf.F32.IN.Gen.certified (axiom: Mathri.TMD.erff_cell)).
+   The versions _x4/_x8/_x16 run the same program lane by lane. */
+mathri_f32_in mathri_erff_in(float x);
+#ifdef MATHRI_VEC128
+mathri_f32x4_in mathri_erff_in_x4(mathri_f32x4 x);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f32x8_in mathri_erff_in_x8(mathri_f32x8 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16_in mathri_erff_in_x16(mathri_f32x16 x);
+#endif
+
+/* erfcf_in: for every finite binary32 x, mathri_erfcf_in(x) is [lo, hi] with lo <= erfc(x) <= hi and
+   no finite binary32 strictly between lo and hi (lo == hi only at x = ±0, which gives [1, 1]; [+0,
+   2^-149] where erfc(x) < 2^-149); +inf gives [+0, +0], -inf gives [2, 2], NaN gives [NaN, NaN].
+   mathri_erfcf_in runs mathri_erfcf_in (Lean: Mathri.Erfc.F32.IN.Gen.certified (axiom: Mathri.TMD.erfcf_cell)).
+   The versions _x4/_x8/_x16 run the same program lane by lane. */
+mathri_f32_in mathri_erfcf_in(float x);
+#ifdef MATHRI_VEC128
+mathri_f32x4_in mathri_erfcf_in_x4(mathri_f32x4 x);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f32x8_in mathri_erfcf_in_x8(mathri_f32x8 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16_in mathri_erfcf_in_x16(mathri_f32x16 x);
+#endif
+
 /* exp2_in: for every finite binary64 x, mathri_exp2_in(x) is [lo, hi] with lo <= 2^x <= hi and no
    finite binary64 strictly between lo and hi (lo == hi exactly when 2^x is a binary64; [+0, 2^-1074]
    where 2^x < 2^-1074; hi = +inf above the largest finite value); +inf gives [+inf, +inf], -inf
@@ -6473,6 +6505,26 @@ mathri_f32x8_in mathri_impl_acospif_in_x8(mathri_f32x8 x);
 #endif
 #ifdef MATHRI_VEC512
 mathri_f32x16_in mathri_impl_acospif_in_x16(mathri_f32x16 x);
+#endif
+mathri_f32_in mathri_impl_erff_in(float x);
+#ifdef MATHRI_VEC128
+mathri_f32x4_in mathri_impl_erff_in_x4(mathri_f32x4 x);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f32x8_in mathri_impl_erff_in_x8(mathri_f32x8 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16_in mathri_impl_erff_in_x16(mathri_f32x16 x);
+#endif
+mathri_f32_in mathri_impl_erfcf_in(float x);
+#ifdef MATHRI_VEC128
+mathri_f32x4_in mathri_impl_erfcf_in_x4(mathri_f32x4 x);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f32x8_in mathri_impl_erfcf_in_x8(mathri_f32x8 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16_in mathri_impl_erfcf_in_x16(mathri_f32x16 x);
 #endif
 mathri_f64_in mathri_impl_exp2_in(double x);
 #ifdef MATHRI_VEC128

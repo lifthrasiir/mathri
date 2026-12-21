@@ -11,6 +11,10 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | `mathri_erfcf_cr_x4` | 168 / 30.4<br>(191 / 33.8) | 168 / 30.4<br>(191 / 33.9) | 169 / 30.5<br>(191 / 33.9) | 169 / 30.5<br>(191 / 33.9) |
 | `mathri_erfcf_cr_x8` | 258 / 27.2<br>(297 / 30.6) | 258 / 27.2<br>(297 / 30.6) | 259 / 27.0<br>(297 / 30.7) | 258 / 27.1<br>(297 / 30.8) |
 | `mathri_erfcf_cr_x16` | 421 / 24.6<br>(470 / 27.6) | 424 / 24.6<br>(470 / 27.7) | 425 / 24.4<br>(471 / 27.7) | 424 / 24.5<br>(470 / 28.1) |
+| `mathri_erfcf_in` | 85.3 / 28.1<br>(99.1 / 29.2) | 85.2 / 28.2<br>(98.9 / 29.2) | 85.2 / 28.3<br>(99.0 / 29.1) | 85.4 / 28.2<br>(99.0 / 29.0) |
+| `mathri_erfcf_in_x4` | 185 / 33.1<br>(214 / 37.0) | 185 / 33.1<br>(215 / 36.9) | 185 / 33.1<br>(215 / 36.9) | 185 / 33.1<br>(215 / 36.9) |
+| `mathri_erfcf_in_x8` | 274 / 29.3<br>(313 / 33.2) | 274 / 29.4<br>(315 / 33.3) | 274 / 29.3<br>(315 / 33.4) | 273 / 29.3<br>(315 / 33.1) |
+| `mathri_erfcf_in_x16` | 450 / 26.9<br>(510 / 30.7) | 451 / 26.8<br>(509 / 30.8) | 451 / 26.8<br>(508 / 30.7) | 449 / 26.7<br>(509 / 30.7) |
 
 The two runs of libm's `erfcf` in RZ with FMA differ by 28% in throughput (40.6 and 52.1).
 
@@ -44,6 +48,10 @@ The cells' bounds are certificates on rationals that the kernel checks (`decide 
 Beyond the kernel (`Mathri/Erfc/F32/Range.lean`): `erfc x < 2^-150` from `10.0625` on (`erfc_tiny32`, from `erfc x ≤ e^(-x²)/(x√π)`), the first cell; `erfc x ∈ (2 - 2^-25, 2)` up to `-0x1.f64p1` (`Mathri.Erf.erf_big32`); and for `0 < |x| < 2^-26`, `erfc x` lies in `(1 - 2^-25, 1)` or `(1, 1 + 2^-24)` (`erfc_near0`, from `|erf x| ≤ 2|x|/√π`). There `erfc x` is within `1.13·|x|` of `1`, a grid point, so no relative margin separates it from the grid: the program returns a binary64 inside the cell instead. `+∞` gives `+0`, `-∞` gives `2`, `±0` give `1`, NaN NaN.
 
 With FMA, `mathri_erfcf_cr` runs `Mathri.Erfc.F32.CR.GenFma`: `1 ∓ K` takes the FMA kernel of `erff`, the cells' polynomial one `fma` per Horner step (`Mathri.Exp10m1.hornerFM`), and `E = t + t·q` the single `fma(t, q, t)` (`expEF`, within the same `5·2^-54`). `t` and `q` are those of `expf`'s FMA-free polynomial (`Mathri.Exp.expTQ`). The certificates, the exceptions and the axiom `Mathri.TMD.erfcf_cell` are those of the FMA-free program, and the variant is correctly rounded in every mode as well.
+
+## Interval version
+
+`mathri_erfcf_in` returns a strict enclosure `[lo, hi]` of `erfc x` in every rounding mode (`ErfcSpec32In` in `Mathri/Erfc/Spec.lean`; theorem `Mathri.Erfc.erfcInFn_spec` in [`Mathri/Erfc/F32/IN/CellSpec.lean`](../Mathri/Erfc/F32/IN/CellSpec.lean), instances in [`Mathri/Erfc/F32/IN/Gen.lean`](../Mathri/Erfc/F32/IN/Gen.lean)), with no axiom beyond that of `mathri_erfcf_cr` (`Mathri.TMD.erfcf_cell`) and no rounding-mode guard (`Mathri.Registry.anyModesIn`). It runs the kernel of `mathri_erfcf_cr` (with FMA, or the FMA-free one: one proof, generic in the Horner scheme and in `e^X`), or the binary64 that `erfcf_cr` lists for an exception, and takes the binary32 ends of its binary64 in the caller's mode by `Mathri.F32.tail2IR` (one comparison and two selects): by the axiom, that binary64 lies strictly inside the cell of the 25-bit grid that holds the exact value, so its directed roundings are the exact value's. Where that binary64 is below 2<sup>-149</sup> the ends are `[+0, 2^-149]`: from about `x = 10.02` `erfc x` lies in `[2^-150, 2^-149)`, below the cells the tail covers, and a lower bound of `erfc` that would move the test off the hot path is not proved (one more comparison and two selects). `±0` give `[1, 1]`, `0 < |x| < 2^-26` the ends `[1 - 2^-24, 1]` or `[1, 1 + 2^-23]` by the sign of `x`; `+∞` gives `[+0, +0]`, `-∞` `[2, 2]`, NaN NaN.
 
 ## Correct rounding
 
