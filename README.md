@@ -72,8 +72,8 @@ When `MATHRI_IMPLS` is set to 1 (typically for tests), `mathri.h` also declares 
 | **[`cospif`](docs/pif.md)** | 43.6 / 20.3 | 47.2 / 8.1 | 55.6 / 8.0 | 69.5 / 11.2 | ([`cospif_tmd`](Mathri/Pi/F32/CR/TMD.lean#L120), [`cospif_cell`](Mathri/Pi/F32/CR/CellPoly/TMD.lean#L596)) |
 | **[`erf`](docs/erf.md)** | 91.8 / 33.0 | 94.0 / 23.4 | 84.1 / 12.9 | — | [`erf_tmd`](Mathri/Erf/F64/CR/TMD.lean#L47) |
 | **[`erfc`](docs/erfc.md)** | 83.3 / 32.5 | 122 / 33.1 | 94.1 / 29.9 | — | [`erfc_tmd`](Mathri/Erfc/F64/CR/TMD.lean#L52) |
-| **[`erfcf`](docs/erfcf.md)** | 91.1 / 33.0 | 85.2 / 27.6 | 85.2 / 27.6 | — | ([`erfcf_cell`](Mathri/Erfc/F32/CR/TMD.lean#L85)) |
-| **[`erff`](docs/erff.md)** | 54.7 / 10.3 | 75.5 / 15.3 | 76.9 / 15.8 | — | ([`erff_cell`](Mathri/Erf/F32/CR/TMD.lean#L52)) |
+| **[`erfcf`](docs/erfcf.md)** | 91.1 / 33.0 | 70.4 / 26.8 | 85.2 / 27.6 | — | ([`erfcf_cell`](Mathri/Erfc/F32/CR/TMD.lean#L85)) |
+| **[`erff`](docs/erff.md)** | 54.7 / 10.3 | 61.0 / 15.1 | 76.9 / 15.8 | — | ([`erff_cell`](Mathri/Erf/F32/CR/TMD.lean#L52)) |
 | **[`exp`](docs/exp.md)** | 64.8 / 18.8 | 57.4 / 11.6 | 52.1 / 10.0 | 64.1 / 12.1 | [`exp_tmd`](Mathri/Exp/F64/CR/TMD.lean#L42) |
 | **[`exp10`](docs/exp10.md)** | 64.8 / 18.7 | 57.0 / 12.6 | 52.2 / 10.0 | 65.7 / 13.1 | [`exp10_tmd`](Mathri/Exp10/F64/CR/TMD.lean#L46) |
 | **[`exp10f`](docs/exp10f.md)** | 41.8 / 5.0 | 41.3 / 6.0 | 41.3 / 6.0 | 56.7 / 8.0 | [`exp10f_cell`](Mathri/Exp10/F32/CR/TMD.lean#L103) |
@@ -125,7 +125,7 @@ When `MATHRI_IMPLS` is set to 1 (typically for tests), `mathri.h` also declares 
 | **[`tanpi`](docs/pi.md)** | 56.0 / 20.0 | 106 / 38.9 | 74.5 / 27.5 | 133 / 45.3 | [`tanpi_tmd`](Mathri/Pi/F64/CR/TMD.lean#L65), [`pix_tmd`](Mathri/Pi/F64/CR/TMD.lean#L74) |
 | **[`tanpif`](docs/pif.md)** | 50.0 / 19.9 | 68.6 / 10.4 | 76.8 / 10.8 | 82.8 / 14.1 | ([`tanpif_tmd`](Mathri/Pi/F32/CR/TMD.lean#L125), [`tanpif_cell`](Mathri/Pi/F32/CR/CellPoly/TMD.lean#L600)) |
 | **[`tgamma`](docs/tgamma.md)** | 158 / 61.8 | — | 174 / 55.3 | — | — |
-| **[`tgammaf`](docs/tgamma.md)** | 155 / 57.5 | 156 / 48.1 | 159 / 48.2 | — | ([`tgammaf_cell`](Mathri/Tgamma/F32/CR/TMD.lean#L191)) |
+| **[`tgammaf`](docs/tgamma.md)** | 155 / 57.5 | 119 / 46.3 | 159 / 48.2 | — | ([`tgammaf_cell`](Mathri/Tgamma/F32/CR/TMD.lean#L191)) |
 
 Here each timing reads **latency / (reciprocal) throughput** on an Apple M4 in cycles; latency is calculated from cycles per call each input depending on the previous result, throughput is from cycles per element. All figures are measured from the M4's performance cores (~4.4 GHz) and every set of inputs are randomized to avoid the branch predictor from learning their order. The minimums of three repetitions over 2<sup>18</sup> inputs, then of two alternating runs, are shown here. The testing domain is limited to typical inputs (e.g. `|y| ≤ 4` for power functions). More timings and detailed notes are linked from its name.
 

@@ -27,7 +27,7 @@ namespace Mathri.Erfc
 
 open Mathri.IR Mathri.F64 Mathri.CellPoly FloatLib.Floats
 open Mathri.Exp10m1 (hornerM hornerIR hornerIR_evalM)
-open Mathri.Erf (ErfWords erfKerM erfKerIR erfKerIR_evalM erfIdx erfIdxIR erfTab hornerTIR
+open Mathri.Erf (ErfWords erfKerM erfKerG erfKerIR erfKerIR_evalM erfIdx erfIdxIR erfTab hornerTIR
   hornerTIR_evalM erfA)
 
 /-- The words of an instance: the centers of the cells and the coefficient tables (one per degree,
@@ -51,41 +51,64 @@ def wTiny64 : Nat := 0x3370000000000000
 
 /-! ## The model -/
 
+/-- The cells' polynomial at `za` in the cell `i`, for the Horner scheme `HM`. -/
+def erfcTabG (HM : Mode → Binary64 → List Nat → Binary64) (m : Mode) (W : ErfcWords)
+    (za : Binary64) (i : BitVec 32) : Binary64 :=
+  HM m (sub64M m za (f64w (erfTab W.C i))) (W.T.map fun T => erfTab T i)
+
 /-- The cells' polynomial at `za` in the cell `i`. -/
 def erfcTabM (m : Mode) (W : ErfcWords) (za : Binary64) (i : BitVec 32) : Binary64 :=
-  hornerM m (sub64M m za (f64w (erfTab W.C i))) (W.T.map fun T => erfTab T i)
+  erfcTabG hornerM m W za i
+
+/-- The kernel of `7/16 ≤ a < 10.0625`, on `ax`, for the Horner scheme `HM` and `e^X` by `EF`. -/
+noncomputable def erfcPosG (HM : Mode → Binary64 → List Nat → Binary64)
+    (EF : List (BitVec 64) → Mode → Binary64 → Binary64) (m : Mode) (TE : List (BitVec 64))
+    (W : ErfcWords) (ax : BitVec 32) : Binary64 :=
+  let za := extM m (erfA ax)
+  let P := erfcTabG HM m W za (erfIdx ax)
+  mul64M m (EF TE m (-(mul64M m za za))) P
 
 /-- The kernel of `7/16 ≤ a < 10.0625`, on `ax`. -/
 noncomputable def erfcPosM (m : Mode) (TE : List (BitVec 64)) (W : ErfcWords) (ax : BitVec 32) :
     Binary64 :=
-  let za := extM m (erfA ax)
-  let P := erfcTabM m W za (erfIdx ax)
-  mul64M m (Exp.expE TE m (-(mul64M m za za))) P
+  erfcPosG hornerM Exp.expE m TE W ax
 
-/-- The binary64 value of a finite `x`, from its word `ux`. -/
-noncomputable def erfcValM (m : Mode) (WE : ErfWords) (TE : List (BitVec 64)) (W : ErfcWords)
-    (ux : BitVec 32) : Binary64 :=
+/-- The binary64 value of a finite `x`, from its word `ux`, for `HM` and `EF`. -/
+noncomputable def erfcValG (HM : Mode → Binary64 → List Nat → Binary64)
+    (EF : List (BitVec 64) → Mode → Binary64 → Binary64) (m : Mode) (WE : ErfWords)
+    (TE : List (BitVec 64)) (W : ErfcWords) (ux : BitVec 32) : Binary64 :=
   let ax := ux &&& 0x7fffffff#32
   if (ax - 1#32).toNat < wNear0 then
     if ux.toNat < 0x80000000 then f64w Erf.wOneM else f64w wOneP
   else if ux.toNat < 0x80000000 then
-    if ax.toNat < Erf.wSmall then sub64M m (f64w wOne) (erfKerM m WE ax)
-    else if ax.toNat < wTiny then erfcPosM m TE W ax
+    if ax.toNat < Erf.wSmall then sub64M m (f64w wOne) (erfKerG HM m WE ax)
+    else if ax.toNat < wTiny then erfcPosG HM EF m TE W ax
     else f64w wTiny64
   else
-    if ax.toNat < Erf.wBig then add64M m (f64w wOne) (erfKerM m WE ax)
+    if ax.toNat < Erf.wBig then add64M m (f64w wOne) (erfKerG HM m WE ax)
     else f64w wTwoM
 
-/-- The model of `erfcCRIR` in the mode `m`. -/
-noncomputable def erfcCRF (m : Mode) (WE : ErfWords) (TE : List (BitVec 64)) (W : ErfcWords)
-    (X : List (Nat × Nat)) (x : Binary32) : Binary32 :=
+/-- The binary64 value of a finite `x`, from its word `ux`. -/
+noncomputable def erfcValM (m : Mode) (WE : ErfWords) (TE : List (BitVec 64)) (W : ErfcWords)
+    (ux : BitVec 32) : Binary64 :=
+  erfcValG hornerM Exp.expE m WE TE W ux
+
+/-- The model of `erfcCRIR` in the mode `m`, for `HM` and `EF`. -/
+noncomputable def erfcCRG (HM : Mode → Binary64 → List Nat → Binary64)
+    (EF : List (BitVec 64) → Mode → Binary64 → Binary64) (m : Mode) (WE : ErfWords)
+    (TE : List (BitVec 64)) (W : ErfcWords) (X : List (Nat × Nat)) (x : Binary32) : Binary32 :=
   let ux := BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)
   if (ux &&& 0x7fffffff#32).toNat < (0x7f800000#32).toNat then
-    cpExc m X ux (rndM m (erfcValM m WE TE W ux))
+    cpExc m X ux (rndM m (erfcValG HM EF m WE TE W ux))
   else
     if ux = 0x7f800000#32 then ExecFloat.Binary.ofNatBits (0x00000000#32).toNat
     else if ux = 0xff800000#32 then ExecFloat.Binary.ofNatBits (0x40000000#32).toNat
     else ExecFloat.Binary.ofNatBits (0x7fc00000#32).toNat
+
+/-- The model of `erfcCRIR` in the mode `m`. -/
+noncomputable def erfcCRF (m : Mode) (WE : ErfWords) (TE : List (BitVec 64)) (W : ErfcWords)
+    (X : List (Nat × Nat)) (x : Binary32) : Binary32 :=
+  erfcCRG hornerM Exp.expE m WE TE W X x
 
 /-! ## The program -/
 
@@ -107,7 +130,7 @@ theorem erfcPosIR_evalM (m : Mode) (TE : List (BitVec 64)) (W : ErfcWords) {Γ :
     (ax : BitVec 32) (ρ : Env Γ) :
     (erfcPosIR TE W).evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons ax ρ) =
       erfcPosM m TE W ax := by
-  simp only [erfcPosIR, erfcPosM, erfcTabM, Exp.evalM, Env.get, erfIdxIR, hornerTIR_evalM,
+  simp only [erfcPosIR, erfcPosM, erfcPosG, erfcTabG, Exp.evalM, Env.get, erfIdxIR, hornerTIR_evalM,
     Exp.expEIR_evalM, erfIdx, erfTab, erfA, extM]
 
 /-- The binary64 value, in the context `[ux, …]`. -/
@@ -131,8 +154,8 @@ theorem erfcValIR_evalM (m : Mode) (WE : ErfWords) (TE : List (BitVec 64)) (W : 
     {Γ : List Ty} (ux : BitVec 32) (ρ : Env Γ) :
     (erfcValIR WE TE W).evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux ρ) =
       erfcValM m WE TE W ux := by
-  simp only [erfcValIR, Exp.evalM, Env.get, erfKerIR_evalM, erfcPosIR_evalM, erfcValM,
-    decide_eq_true_eq]
+  simp only [erfcValIR, Exp.evalM, Env.get, erfKerIR_evalM, erfcPosIR_evalM, erfcValM, erfcValG,
+    Erf.erfKerM,    decide_eq_true_eq]
   rfl
 
 /-- The MathriIR of `mathri_erfcf_cr`. -/
@@ -156,7 +179,7 @@ theorem erfcCRFn_runM (m : Mode) (WE : ErfWords) (TE : List (BitVec 64)) (W : Er
     {X : List (Nat × Nat)} {H : ExHash} (hok : cpHashOK H X = true) (name : String)
     (x : Binary32) :
     (erfcCRFn WE TE W X H name).runM m x = erfcCRF m WE TE W X x := by
-  unfold erfcCRFn Fn1.runM erfcCRIR erfcCRF
+  unfold erfcCRFn Fn1.runM erfcCRIR erfcCRF erfcCRG
   simp only [Exp.evalM, Env.get, decide_eq_true_eq, cpExcIR_evalM m hok, erfcValIR_evalM]
   rfl
 

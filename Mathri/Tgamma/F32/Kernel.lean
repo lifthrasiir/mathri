@@ -22,7 +22,8 @@ set_option exponentiation.threshold 2000
 
 open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange Finset
 open Mathri.IR (Mode)
-open Mathri.Exp10m1 (hornerM hornerR hornerB hornerE hornerR_le hornerM_err)
+open Mathri.Exp10m1 (hornerM hornerR hornerB hornerE hornerR_le hornerM_err hornerFM
+  hornerFM_err)
 open Mathri.Real (pv)
 
 theorem hornerR_eq_pv (r : ℝ) : ∀ cs : List ℚ, hornerR r cs = pv cs r
@@ -213,8 +214,15 @@ theorem genM_err (m : Mode) (W : TgWords) {cs : List ℚ} {E : ℚ} (hP : PolyOK
   set t := X - k - 3 with htd
   have ht : |t| ≤ 1 / 2 := by rw [abs_le]; constructor <;> linarith only [hk1, hk2]
   -- the polynomial
-  obtain ⟨hpf, hpe⟩ := hornerM_err m (R := 1 / 2) (by norm_num) (by norm_num) htf
-    (by rw [htv]; push_cast; exact ht) hP.dec hP.small hP.ne
+  obtain ⟨hpf, hpe⟩ : Fin64 (hornerW m W (redT m (extM m x))) ∧
+      |val (hornerW m W (redT m (extM m x))) - hornerR (val (redT m (extM m x))) cs| ≤
+        hornerE (1 / 2) cs := by
+    unfold hornerW
+    split_ifs
+    · exact hornerFM_err m (R := 1 / 2) (by norm_num) (by norm_num) htf
+        (by rw [htv]; push_cast; exact ht) hP.dec hP.small hP.ne
+    · exact hornerM_err m (R := 1 / 2) (by norm_num) (by norm_num) htf
+        (by rw [htv]; push_cast; exact ht) hP.dec hP.small hP.ne
   rw [hornerR_eq_pv, htv] at hpe
   obtain ⟨hap, hG3⟩ := hP.approx t ht
   have hB := hornerR_le (R := 1 / 2) (by norm_num) (r := t) (by push_cast; exact ht) cs
@@ -228,10 +236,10 @@ theorem genM_err (m : Mode) (W : TgWords) {cs : List ℚ} {E : ℚ} (hP : PolyOK
     have := (abs_le.1 hap).1
     have := le_abs_self (pv cs t)
     linarith
-  have hpe' : |val (hornerM m (redT m (extM m x)) W.P) - G3| ≤ 11 / 2 ^ 53 * |G3| := by
+  have hpe' : |val (hornerW m W (redT m (extM m x))) - G3| ≤ 11 / 2 ^ 53 * |G3| := by
     rw [abs_of_pos (show 0 < G3 by linarith only [hG3])]
-    have h1 : |val (hornerM m (redT m (extM m x)) W.P) - G3| ≤
-        |val (hornerM m (redT m (extM m x)) W.P) - pv cs t| + |pv cs t - G3| := abs_sub_le _ _ _
+    have h1 : |val (hornerW m W (redT m (extM m x))) - G3| ≤
+        |val (hornerW m W (redT m (extM m x))) - pv cs t| + |pv cs t - G3| := abs_sub_le _ _ _
     have h2 : (141 / 10 / 2 ^ 53 : ℝ) ≤ 11 / 2 ^ 53 * (13 / 10) := by norm_num
     have h3 : 11 / 2 ^ 53 * (13 / 10) ≤ 11 / 2 ^ 53 * G3 :=
       mul_le_mul_of_nonneg_left hG3 (by norm_num)

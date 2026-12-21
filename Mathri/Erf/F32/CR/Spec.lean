@@ -53,13 +53,20 @@ def erfExcOK (X near : List (ℕ × ℕ)) : Bool :=
 def erfCover (near X : List (ℕ × ℕ)) : Bool :=
   near.all fun p => (X.map Prod.fst).contains p.1 && (X.map Prod.fst).contains (p.1 + 2 ^ 31)
 
-/-- The checks of one instance of `mathri_erff_cr`, beside the axiom and the kernel's. -/
-structure ErfCROK (X near : List (ℕ × ℕ)) : Prop where
+/-- The checks of one instance of `mathri_erff_cr`, beside the axiom and the kernel's, for the
+Horner scheme `HM`. -/
+structure ErfCROKG (HM : Mode → Binary64 → List Nat → Binary64) (X near : List (ℕ × ℕ)) :
+    Prop where
   near_lt : near.all (fun p => decide (p.1 < 2 ^ 31)) = true
   cover : erfCover near X = true
   excOK : erfExcOK X near = true
-  zeros : ∀ m : Mode, erfCRF m words X (ExecFloat.Binary.ofNatBits 0) = ExecFloat.Binary.ofNatBits 0 ∧
-    erfCRF m words X (ExecFloat.Binary.ofNatBits 0x80000000) = ExecFloat.Binary.ofNatBits 0x80000000
+  zeros : ∀ m : Mode,
+    erfCRG HM m words X (ExecFloat.Binary.ofNatBits 0) = ExecFloat.Binary.ofNatBits 0 ∧
+    erfCRG HM m words X (ExecFloat.Binary.ofNatBits 0x80000000) =
+      ExecFloat.Binary.ofNatBits 0x80000000
+
+/-- The checks of one instance of `mathri_erff_cr`, beside the axiom and the kernel's. -/
+abbrev ErfCROK (X near : List (ℕ × ℕ)) : Prop := ErfCROKG Mathri.Exp10m1.hornerM X near
 
 /-! ## The kernel path -/
 
@@ -82,19 +89,20 @@ theorem erf_abs (a : ℝ) : erf |a| = |erf a| := by
     have := erf_pos (neg_pos.2 h); rw [erf_neg] at this; linarith
 
 /-- The signed kernel: within `2^-50·|erf x|` of `erf x`, of its sign. -/
-theorem sgn_spec (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (h0 : F32.val x ≠ 0)
+theorem sgn_specG {HM : Mode → Binary64 → List Nat → Binary64} (hHM : HornerErr HM)
+    (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (h0 : F32.val x ≠ 0)
     (hhi : ExecFloat.Binary.toNatBits x % 2 ^ 31 < wBig) :
-    Fin64 (erfSgnM m words (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))) ∧
-      |val (erfSgnM m words (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))) -
+    Fin64 (erfSgnG HM m words (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))) ∧
+      |val (erfSgnG HM m words (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))) -
         erf (F32.val x)| ≤ erfB * |erf (F32.val x)| ∧
-      (val (erfSgnM m words (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))) < 0 ↔
+      (val (erfSgnG HM m words (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))) < 0 ↔
         F32.val x < 0) := by
   have hw := F32.bits32_lt x
   have haf := F32.abs_fin hx
   have hav := F32.val_abs hx
   have hab := F32.toNatBits_abs32 x
   have hap : 0 < F32.val (ExecFloat.Binary.abs x) := by rw [hav]; exact abs_pos.2 h0
-  obtain ⟨kf, ke⟩ := ker_spec m haf hap (by rw [hab]; exact hhi)
+  obtain ⟨kf, ke⟩ := ker_specG hHM m haf hap (by rw [hab]; exact hhi)
   rw [hab, hav, erf_abs] at ke
   rw [hab] at kf
   have hmask : BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32 =
@@ -102,13 +110,13 @@ theorem sgn_spec (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (h0 : F32.val x �
     apply BitVec.eq_of_toNat_eq
     rw [F32.word_abs_toNat _ hw, BitVec.toNat_ofNat]
     omega
-  set y := erfKerM m words (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x % 2 ^ 31))
+  set y := erfKerG HM m words (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x % 2 ^ 31))
   have hB : erfB * |erf (F32.val x)| < |erf (F32.val x)| := by
     have : 0 < |erf (F32.val x)| := by rw [← erf_abs]; exact erf_pos (abs_pos.2 h0)
     unfold erfB; push_cast; linarith
   have hy0 : 0 < val y := by
     have := (abs_le.1 ke).1; linarith
-  unfold erfSgnM
+  unfold erfSgnG
   rw [hmask, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hw]
   by_cases hs : ExecFloat.Binary.toNatBits x < 0x80000000
   · rw [ite_eq_left hs]
@@ -133,14 +141,25 @@ theorem sgn_spec (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (h0 : F32.val x �
       · intro _; exact hxn
       · intro _; linarith
 
+/-- The signed kernel: within `2^-50·|erf x|` of `erf x`, of its sign. -/
+theorem sgn_spec (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (h0 : F32.val x ≠ 0)
+    (hhi : ExecFloat.Binary.toNatBits x % 2 ^ 31 < wBig) :
+    Fin64 (erfSgnM m words (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))) ∧
+      |val (erfSgnM m words (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))) -
+        erf (F32.val x)| ≤ erfB * |erf (F32.val x)| ∧
+      (val (erfSgnM m words (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))) < 0 ↔
+        F32.val x < 0) :=
+  sgn_specG hornerM_HornerErr m hx h0 hhi
+
 /-- **The kernel path**: for `0 < |x| < 0x1.f64p1`, the exceptions around the rounded signed kernel
 give the rounding of `erf x` in `m`. -/
-theorem erfCR_main {X near : List (ℕ × ℕ)} (h : ErfCROK X near) (hax : Mathri.TMD.ErffCell near)
+theorem erfCR_mainG {HM : Mode → Binary64 → List Nat → Binary64} (hHM : HornerErr HM)
+    {X near : List (ℕ × ℕ)} (h : ErfCROKG HM X near) (hax : Mathri.TMD.ErffCell near)
     (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (h0 : F32.val x ≠ 0)
     (hhi : ExecFloat.Binary.toNatBits x % 2 ^ 31 < wBig) :
     F32.IsRound m (erf (F32.val x))
       (cpExc m X (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))
-        (rndM m (erfSgnM m words (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))))) := by
+        (rndM m (erfSgnG HM m words (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))))) := by
   set F := erf (F32.val x) with hFd
   set wa := ExecFloat.Binary.toNatBits x % 2 ^ 31 with hwad
   have hw : ExecFloat.Binary.toNatBits x < 2 ^ 32 := F32.bits32_lt x
@@ -180,7 +199,7 @@ theorem erfCR_main {X near : List (ℕ × ℕ)} (h : ErfCROK X near) (hax : Math
     · obtain ⟨p, hp, hp1⟩ := this.2
       exact ⟨p, hp, by rw [hp1, hwad]; omega⟩
   rcases cpExc_cases m X (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))
-      (rndM m (erfSgnM m words (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))))
+      (rndM m (erfSgnG HM m words (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))))
     with ⟨hk, hnone⟩ | ⟨p, hpE, hpu, hres⟩
   · rw [hk]
     have hnotX : ∀ p ∈ X, p.1 ≠ ExecFloat.Binary.toNatBits x := fun p hp hpx =>
@@ -193,8 +212,8 @@ theorem erfCR_main {X near : List (ℕ × ℕ)} (h : ErfCROK X near) (hax : Math
         exact absurd hpx (hnotX p hp)
     rw [hl] at hc
     obtain ⟨n, h1, h2⟩ := hc
-    obtain ⟨hyf, hyF, hys⟩ := sgn_spec m hx h0 hhi
-    set y := erfSgnM m words (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))
+    obtain ⟨hyf, hyF, hys⟩ := sgn_specG hHM m hx h0 hhi
+    set y := erfSgnG HM m words (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))
     have hb : (erfB : ℝ) = 1 / 2 ^ 50 := by unfold erfB; push_cast; ring
     rw [hb] at hyF
     have hya : |F| - 1 / 2 ^ 50 * |F| ≤ |val y| ∧ |val y| ≤ |F| + 1 / 2 ^ 50 * |F| := by
@@ -277,17 +296,18 @@ theorem erf_big_isRound (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (h0 : F32.v
 
 /-- **Every finite nonzero input**: the program's result in the mode `m` is the rounding of
 `erf x` in `m`. -/
-theorem erfCRF_isRound {X near : List (ℕ × ℕ)} (h : ErfCROK X near)
+theorem erfCRG_isRound {HM : Mode → Binary64 → List Nat → Binary64} (hHM : HornerErr HM)
+    {X near : List (ℕ × ℕ)} (h : ErfCROKG HM X near)
     (hax : Mathri.TMD.ErffCell near) (m : Mode) {x : Binary32} (hx : F32.Fin32 x)
-    (h0 : F32.val x ≠ 0) : F32.IsRound m (erf (F32.val x)) (erfCRF m words X x) := by
+    (h0 : F32.val x ≠ 0) : F32.IsRound m (erf (F32.val x)) (erfCRG HM m words X x) := by
   have hw := F32.bits32_lt x
-  unfold erfCRF
+  unfold erfCRG
   dsimp only
   rw [F32.word_abs_toNat _ hw, ite_eq_left (by have := F32.fin_ax hx; rwa [F32.ax_toNat] at this)]
   rw [BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hw]
   by_cases hb : ExecFloat.Binary.toNatBits x % 2 ^ 31 < wBig % 2 ^ 32
   · rw [ite_eq_left hb]
-    exact erfCR_main h hax m hx h0 (by unfold wBig at hb ⊢; omega)
+    exact erfCR_mainG hHM h hax m hx h0 (by unfold wBig at hb ⊢; omega)
   · rw [ite_eq_right hb, show (0x80000000#32).toNat = 0x80000000 from rfl]
     refine erf_big_isRound m hx h0 ?_
     have hc := F32.word_cmp32 hx (c := wBig) (by unfold wBig; norm_num)
@@ -299,10 +319,11 @@ theorem erfCRF_isRound {X near : List (ℕ × ℕ)} (h : ErfCROK X near)
     · exact (hc.2.1 (by omega)).ge
 
 /-- The non-finite inputs: NaN to NaN, `+∞` to `1`, `-∞` to `-1`. -/
-theorem erfCRF_special (m : Mode) (W : ErfWords) (X : List (ℕ × ℕ)) :
+theorem erfCRG_special {HM : Mode → Binary64 → List Nat → Binary64} (m : Mode) (W : ErfWords)
+    (X : List (ℕ × ℕ)) :
     (∀ x : Binary32, ExecFloat.Binary.isNaN x = true →
-      ExecFloat.Binary.isNaN (erfCRF m W X x) = true) ∧
-    erfCRF m W X inf32 = one32 ∧ erfCRF m W X ninf32 = mone32 := by
+      ExecFloat.Binary.isNaN (erfCRG HM m W X x) = true) ∧
+    erfCRG HM m W X inf32 = one32 ∧ erfCRG HM m W X ninf32 = mone32 := by
   have hinf : (0x7f800000#32).toNat = 0x7f800000 := rfl
   refine ⟨fun x hx => ?_, ?_, ?_⟩
   · have hn := F32.nan_ax hx
@@ -313,14 +334,14 @@ theorem erfCRF_special (m : Mode) (W : ErfWords) (X : List (ℕ × ℕ)) :
       have : x = ExecFloat.Binary.ofNatBits c.toNat := by
         rw [← hxc, F32.word32_toNat, ExecFloat.Binary.ofNatBits_toNatBits]
       rw [this, hc] at hx; exact Bool.false_ne_true hx
-    unfold erfCRF
+    unfold erfCRG
     dsimp only
     rw [F32.word_abs_toNat _ (F32.bits32_lt x), hinf]
     rw [ite_eq_right (by omega), ite_eq_right (hne _ (by decide)),
       ite_eq_right (hne _ (by decide))]
     decide
-  · unfold erfCRF inf32 one32; simp +decide only [ite_true, ite_false]
-  · unfold erfCRF ninf32 mone32; simp +decide only [ite_true, ite_false]
+  · unfold erfCRG inf32 one32; simp +decide only [ite_true, ite_false]
+  · unfold erfCRG ninf32 mone32; simp +decide only [ite_true, ite_false]
 
 /-- The zeros of a finite binary32. -/
 private theorem zero_cases {x : Binary32} (hx : F32.Fin32 x) (h0 : F32.val x = 0) :
@@ -332,17 +353,24 @@ private theorem zero_cases {x : Binary32} (hx : F32.Fin32 x) (h0 : F32.val x = 0
   · left; rw [← ExecFloat.Binary.ofNatBits_toNatBits x, h]
   · right; rw [← ExecFloat.Binary.ofNatBits_toNatBits x, h]
 
+/-- **The model of `mathri_erff_cr` in every mode**, from the checks and the axiom's statement, for
+any Horner scheme `HM` with the promise `HornerErr`. -/
+theorem erfCRG_spec {HM : Mode → Binary64 → List Nat → Binary64} (hHM : HornerErr HM)
+    {X near : List (ℕ × ℕ)} (h : ErfCROKG HM X near) (hax : Mathri.TMD.ErffCell near)
+    (m : Mode) : ErfSpec32RM m (erfCRG HM m words X) := by
+  obtain ⟨s1, s2, s3⟩ := erfCRG_special (HM := HM) m words X
+  refine ⟨fun x hx h0 => erfCRG_isRound hHM h hax m hx h0, s1, s2, s3, fun x hx h0 => ?_⟩
+  rcases zero_cases hx h0 with rfl | rfl
+  · exact (h.zeros m).1
+  · exact (h.zeros m).2
+
 /-- **`mathri_erff_cr` in every mode**, from the checks and the axiom's statement. -/
 theorem erfCRFn_spec {X near : List (ℕ × ℕ)} (h : ErfCROK X near) (hax : Mathri.TMD.ErffCell near)
     {H : ExHash} (hH : cpHashOK H X = true) (name : String) (m : Mode) :
     ErfSpec32RM m ((erfCRFn words X H name).runM m) := by
   rw [show (erfCRFn words X H name).runM m = erfCRF m words X from
     funext (erfCRFn_runM m words hH name)]
-  obtain ⟨s1, s2, s3⟩ := erfCRF_special m words X
-  refine ⟨fun x hx h0 => erfCRF_isRound h hax m hx h0, s1, s2, s3, fun x hx h0 => ?_⟩
-  rcases zero_cases hx h0 with rfl | rfl
-  · exact (h.zeros m).1
-  · exact (h.zeros m).2
+  exact erfCRG_spec hornerM_HornerErr h hax m
 
 /-- **Round to nearest**: `ErfSpec32CR`. -/
 theorem erfSpec32CR_of_RM {f : Binary32 → Binary32} (h : ErfSpec32RM .nearest f) :

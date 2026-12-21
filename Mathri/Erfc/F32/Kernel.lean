@@ -31,7 +31,7 @@ namespace Mathri.Erfc
 open Mathri.F64 Mathri.Real FloatLib.Floats FloatLib.Numerics
 open Mathri.IR (Mode)
 open Mathri.Exp10m1 (hornerM)
-open Mathri.Erf (dq erfIdx erfTab erfA erfKerM erfIdx_toNat div_bracket val16 erfB)
+open Mathri.Erf (dq erfIdx erfTab erfA erfKerM erfKerG erfIdx_toNat div_bracket val16 erfB)
 open Mathri.Erfc.F32.Data (cells words)
 open Mathri.Exp2.F64.AnyMode.Data (T512 tab512OK)
 
@@ -53,11 +53,17 @@ private theorem cell_at {i : ℕ} (hi : i < 154) :
   exact ⟨t.1, t.2, l.1, o⟩
 
 set_option maxHeartbeats 1000000 in
-/-- **The cells in any mode**: `P(x - c)` within `2^-50·erfcx x` of `erfcx x`, at least `1/64`. -/
-theorem cells_spec (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (hp : 0 < F32.val x)
+/-- **The cells in any mode**: `P(x - c)` within `2^-50·erfcx x` of `erfcx x`, at least `1/64`, for
+any Horner scheme `HM` with the promise `HornerErr`. -/
+theorem cells_specG {HM : Mode → Binary64 → List Nat → Binary64} (hHM : Erf.HornerErr HM)
+    (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (hp : 0 < F32.val x)
     (hlo : 0x3ee00000 ≤ ExecFloat.Binary.toNatBits x) (hhi : ExecFloat.Binary.toNatBits x < wTiny) :
-    Fin64 (erfcTabM m words (extM m x) (erfIdx (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)))) ∧
-      |val (erfcTabM m words (extM m x) (erfIdx (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)))) -
+    Fin64 (HM m (sub64M m (extM m x) (f64w (erfTab words.C
+        (erfIdx (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)))))) (words.T.map fun T => erfTab T
+        (erfIdx (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))))) ∧
+      |val (HM m (sub64M m (extM m x) (f64w (erfTab words.C
+        (erfIdx (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)))))) (words.T.map fun T => erfTab T
+        (erfIdx (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))))) -
         erfcx (F32.val x)| ≤ erfcxB * erfcx (F32.val x) ∧ 1 / 64 ≤ erfcx (F32.val x) := by
   set a := F32.val x with had
   set w := ExecFloat.Binary.toNatBits x with hwd
@@ -100,7 +106,6 @@ theorem cells_spec (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (hp : 0 < F32.va
     omega
   rw [hidx]
   obtain ⟨hws, hcw, hcq, hok⟩ := cell_at (i := q - 7) (by omega)
-  unfold erfcTabM
   rw [hws, hcw]
   set e := cells.getD (q - 7) ⟨0, [], 0, 0, 0, 0⟩ with hed
   -- the center
@@ -137,12 +142,20 @@ theorem cells_spec (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (hp : 0 < F32.va
   have hhv : |val (sub64M m (extM m x) (f64w e.c))| ≤ 1 / 32 := by
     show |val (ExecFloat.Binary.sub (extM m x) (f64w e.c) m)| ≤ 1 / 32
     rw [hv]; exact hh
-  obtain ⟨rf, re, r64⟩ := XCell.ok_spec hok m hf hhv
+  obtain ⟨rf, re, r64⟩ := XCell.ok_specG hHM hok m hf hhv
   have hca : dq e.c + val (sub64M m (extM m x) (f64w e.c)) = a := by
     show dq e.c + val (ExecFloat.Binary.sub (extM m x) (f64w e.c) m) = a
     rw [hv, hcq]; push_cast [Nat.cast_sub hq7]; ring
   rw [hca] at re r64
   exact ⟨rf, re, r64⟩
+
+/-- **The cells in any mode**: `P(x - c)` within `2^-50·erfcx x` of `erfcx x`, at least `1/64`. -/
+theorem cells_spec (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (hp : 0 < F32.val x)
+    (hlo : 0x3ee00000 ≤ ExecFloat.Binary.toNatBits x) (hhi : ExecFloat.Binary.toNatBits x < wTiny) :
+    Fin64 (erfcTabM m words (extM m x) (erfIdx (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)))) ∧
+      |val (erfcTabM m words (extM m x) (erfIdx (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)))) -
+        erfcx (F32.val x)| ≤ erfcxB * erfcx (F32.val x) ∧ 1 / 64 ≤ erfcx (F32.val x) :=
+  cells_specG Erf.hornerM_HornerErr m hx hp hlo hhi
 
 /-! ## `e^(-x²)·erfcx x` -/
 
@@ -196,20 +209,32 @@ private theorem sq_onGrid {x : Binary32} (hx : F32.Fin32 x) :
   omega
 
 set_option maxHeartbeats 1000000 in
-/-- **The cells' path**: `E·P` within `2^-49·erfc x` of `erfc x`. -/
-theorem pos_spec (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (hp : 0 < F32.val x)
+/-- **The cells' path**: `E·P` within `2^-49·erfc x` of `erfc x`, for any Horner scheme `HM` with
+the promise `HornerErr` and any `E = EF` with the promise of `Mathri.Exp.expE_spec`. -/
+theorem pos_specG {HM : Mode → Binary64 → List Nat → Binary64} (hHM : Erf.HornerErr HM)
+    {EF : Mode → Binary64 → Binary64}
+    (hEF : ∀ (m : Mode) {x : Binary64}, Fin64 x → |val x| < 690 → Fin64 (EF m x) ∧
+      |val (EF m x) - Real.exp (val x)| ≤ 5 / 2 ^ 54 * Real.exp (val x) ∧
+        (2 : ℝ) ^ (-1002 : ℤ) ≤ Real.exp (val x))
+    (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (hp : 0 < F32.val x)
     (hlo : 0x3ee00000 ≤ ExecFloat.Binary.toNatBits x) (hhi : ExecFloat.Binary.toNatBits x < wTiny) :
-    Fin64 (erfcPosM m T512 words (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))) ∧
-      |val (erfcPosM m T512 words (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))) -
+    Fin64 (mul64M m (EF m (-(mul64M m (extM m x) (extM m x))))
+        (HM m (sub64M m (extM m x) (f64w (erfTab words.C
+          (erfIdx (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)))))) (words.T.map fun T =>
+          erfTab T (erfIdx (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)))))) ∧
+      |val (mul64M m (EF m (-(mul64M m (extM m x) (extM m x))))
+        (HM m (sub64M m (extM m x) (f64w (erfTab words.C
+          (erfIdx (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)))))) (words.T.map fun T =>
+          erfTab T (erfIdx (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)))))) -
         erfc (F32.val x)| ≤ 1 / 2 ^ 49 * erfc (F32.val x) := by
   have hw : ExecFloat.Binary.toNatBits x < 2 ^ 32 := F32.bits32_lt x
   have hA : erfA (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) = x := by
     unfold erfA; rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt hw, ExecFloat.Binary.ofNatBits_toNatBits]
-  obtain ⟨Pf, Pe, P64⟩ := cells_spec m hx hp hlo hhi
-  unfold erfcPosM
-  simp only [hA]
+  obtain ⟨Pf, Pe, P64⟩ := cells_specG hHM m hx hp hlo hhi
   set a := F32.val x with had
-  set P := erfcTabM m words (extM m x) (erfIdx (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)))
+  set P := HM m (sub64M m (extM m x) (f64w (erfTab words.C
+    (erfIdx (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)))))) (words.T.map fun T => erfTab T
+    (erfIdx (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))))
   have ha2 : a < 161 / 16 := by
     have hc2 := (F32.word_cmp32 hx (c := 0x41210000) (by norm_num)).1
     have hv2 : F32.wordAbs32 0x41210000 = 161 / 16 := by unfold F32.wordAbs32; norm_num
@@ -229,10 +254,10 @@ theorem pos_spec (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (hp : 0 < F32.val 
   have hSv : val S = a * a := sv
   have nf := neg_fin sf
   have nv : val (-S) = -(a * a) := by rw [val_neg sf, hSv]
-  obtain ⟨Ef, Ee, EV⟩ := Exp.expE_spec tab512OK m nf (by
+  obtain ⟨Ef, Ee, EV⟩ := hEF m nf (by
     rw [nv, abs_neg, abs_of_nonneg haa0]; linarith only [haa])
   rw [nv] at Ee EV
-  set E := Exp.expE T512 m (-S)
+  set E := EF m (-S)
   -- E·P
   have hPa : |val P| ≤ 2 := by
     have h1 := erfcx_le_one hp.le
@@ -257,6 +282,34 @@ theorem pos_spec (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (hp : 0 < F32.val 
   have hr := prod_real EV P64 Ee (by unfold erfcxB at Pe; push_cast at Pe; exact Pe) ye
   rw [erfc_eq_exp_mul_erfcx, show -a ^ 2 = -(a * a) by ring]
   exact hr
+
+/-- **The cells' path** for the Horner scheme `HM` and `e^X` by `EF`. -/
+theorem pos_specH {HM : Mode → Binary64 → List Nat → Binary64} (hHM : Erf.HornerErr HM)
+    {EF : List (BitVec 64) → Mode → Binary64 → Binary64}
+    (hEF : ∀ (m : Mode) {x : Binary64}, Fin64 x → |val x| < 690 → Fin64 (EF T512 m x) ∧
+      |val (EF T512 m x) - Real.exp (val x)| ≤ 5 / 2 ^ 54 * Real.exp (val x) ∧
+        (2 : ℝ) ^ (-1002 : ℤ) ≤ Real.exp (val x))
+    (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (hp : 0 < F32.val x)
+    (hlo : 0x3ee00000 ≤ ExecFloat.Binary.toNatBits x) (hhi : ExecFloat.Binary.toNatBits x < wTiny) :
+    Fin64 (erfcPosG HM EF m T512 words (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))) ∧
+      |val (erfcPosG HM EF m T512 words (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))) -
+        erfc (F32.val x)| ≤ 1 / 2 ^ 49 * erfc (F32.val x) := by
+  have hw : ExecFloat.Binary.toNatBits x < 2 ^ 32 := F32.bits32_lt x
+  have hA : erfA (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) = x := by
+    unfold erfA; rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt hw, ExecFloat.Binary.ofNatBits_toNatBits]
+  unfold erfcPosG erfcTabG
+  simp only [hA]
+  exact pos_specG (EF := EF T512) hHM (fun m _ hx hxa => hEF m hx hxa) m hx hp hlo hhi
+
+
+/-- **The cells' path**: `E·P` within `2^-49·erfc x` of `erfc x`. -/
+theorem pos_spec (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (hp : 0 < F32.val x)
+    (hlo : 0x3ee00000 ≤ ExecFloat.Binary.toNatBits x) (hhi : ExecFloat.Binary.toNatBits x < wTiny) :
+    Fin64 (erfcPosM m T512 words (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))) ∧
+      |val (erfcPosM m T512 words (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))) -
+        erfc (F32.val x)| ≤ 1 / 2 ^ 49 * erfc (F32.val x) :=
+  pos_specH Erf.hornerM_HornerErr (EF := Exp.expE)
+    (fun m _ hx hxa => Exp.expE_spec tab512OK m hx hxa) m hx hp hlo hhi
 
 /-! ## `1 ∓ erf |x|` -/
 
@@ -318,17 +371,24 @@ private theorem one_op_bound {K : Binary64} (hK : |val K| ≤ 2) :
   · have := abs_sub (1 : ℝ) (val K); rw [abs_one] at this; linarith only [this, hK, h]
   · have := abs_add_le (1 : ℝ) (val K); rw [abs_one] at this; linarith only [this, hK, h]
 
-/-- **The small path**: for `0 < x < 7/16`, `1 - K(x)` within `2^-49·erfc x` of `erfc x`. -/
-theorem small_spec (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (hp : 0 < F32.val x)
+/-- **The small path**: for `0 < x < 7/16`, `1 - K(x)` within `2^-49·erfc x` of `erfc x`, for any
+kernel `KER` with the promise of `Mathri.Erf.ker_spec`. -/
+theorem small_specG (KER : Mode → BitVec 32 → Binary64)
+    (hK : ∀ (m : Mode) {x : Binary32}, F32.Fin32 x → 0 < F32.val x →
+      ExecFloat.Binary.toNatBits x < Erf.wBig →
+      Fin64 (KER m (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))) ∧
+        |val (KER m (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))) - erf (F32.val x)| ≤
+          erfB * erf (F32.val x))
+    (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (hp : 0 < F32.val x)
     (hs : ExecFloat.Binary.toNatBits x < Erf.wSmall) :
-    Fin64 (sub64M m (f64w wOne) (erfKerM m Erf.F32.Data.words
+    Fin64 (sub64M m (f64w wOne) (KER m
         (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)))) ∧
-      |val (sub64M m (f64w wOne) (erfKerM m Erf.F32.Data.words
+      |val (sub64M m (f64w wOne) (KER m
         (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)))) - erfc (F32.val x)| ≤
         1 / 2 ^ 49 * erfc (F32.val x) := by
   unfold Erf.wSmall at hs
-  obtain ⟨kf, ke⟩ := Erf.ker_spec m hx hp (by unfold Erf.wBig; omega)
-  set K := erfKerM m Erf.F32.Data.words (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))
+  obtain ⟨kf, ke⟩ := hK m hx hp (by unfold Erf.wBig; omega)
+  set K := KER m (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))
   have ha : F32.val x < 7 / 16 := by
     have hc := (F32.word_cmp32 hx (c := 0x3ee00000) (by norm_num)).1
     have hv : F32.wordAbs32 0x3ee00000 = 7 / 16 := by unfold F32.wordAbs32; norm_num
@@ -349,23 +409,40 @@ theorem small_spec (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (hp : 0 < F32.va
   unfold erfc
   exact one_sub_real hF0.le hF ke ye
 
+/-- **The small path**: for `0 < x < 7/16`, `1 - K(x)` within `2^-49·erfc x` of `erfc x`. -/
+theorem small_spec (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (hp : 0 < F32.val x)
+    (hs : ExecFloat.Binary.toNatBits x < Erf.wSmall) :
+    Fin64 (sub64M m (f64w wOne) (erfKerM m Erf.F32.Data.words
+        (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)))) ∧
+      |val (sub64M m (f64w wOne) (erfKerM m Erf.F32.Data.words
+        (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)))) - erfc (F32.val x)| ≤
+        1 / 2 ^ 49 * erfc (F32.val x) :=
+  small_specG (fun m ax => erfKerM m Erf.F32.Data.words ax)
+    (fun m _ hx hp hhi => Erf.ker_spec m hx hp hhi) m hx hp hs
+
 /-- **The negative path**: for `-0x1.f64p1 < x < 0`, `1 + K(|x|)` within `2^-49·erfc x` of
-`erfc x`. -/
-theorem neg_spec (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (hn : F32.val x < 0)
+`erfc x`, for any kernel `KER` with the promise of `Mathri.Erf.ker_spec`. -/
+theorem neg_specG (KER : Mode → BitVec 32 → Binary64)
+    (hK : ∀ (m : Mode) {x : Binary32}, F32.Fin32 x → 0 < F32.val x →
+      ExecFloat.Binary.toNatBits x < Erf.wBig →
+      Fin64 (KER m (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))) ∧
+        |val (KER m (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))) - erf (F32.val x)| ≤
+          erfB * erf (F32.val x))
+    (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (hn : F32.val x < 0)
     (hhi : ExecFloat.Binary.toNatBits x % 2 ^ 31 < Erf.wBig) :
-    Fin64 (add64M m (f64w wOne) (erfKerM m Erf.F32.Data.words
+    Fin64 (add64M m (f64w wOne) (KER m
         (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x % 2 ^ 31)))) ∧
-      |val (add64M m (f64w wOne) (erfKerM m Erf.F32.Data.words
+      |val (add64M m (f64w wOne) (KER m
         (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x % 2 ^ 31)))) - erfc (F32.val x)| ≤
         1 / 2 ^ 49 * erfc (F32.val x) := by
   have haf := F32.abs_fin hx
   have hav := F32.val_abs hx
   have hab := F32.toNatBits_abs32 x
   have hap : 0 < F32.val (ExecFloat.Binary.abs x) := by rw [hav]; exact abs_pos.2 hn.ne
-  obtain ⟨kf, ke⟩ := Erf.ker_spec m haf hap (by rw [hab]; exact hhi)
+  obtain ⟨kf, ke⟩ := hK m haf hap (by rw [hab]; exact hhi)
   rw [hab, hav, abs_of_neg hn] at ke
   rw [hab] at kf
-  set K := erfKerM m Erf.F32.Data.words (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x % 2 ^ 31))
+  set K := KER m (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x % 2 ^ 31))
   have hF0 := erf_pos (neg_pos.2 hn)
   have hF := erf_lt_one (-F32.val x)
   have hB : (erfB : ℝ) = 1 / 2 ^ 50 := by unfold erfB; push_cast; ring
@@ -381,5 +458,43 @@ theorem neg_spec (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (hn : F32.val x < 
   have e : erfc (F32.val x) = 1 + erf (-F32.val x) := by unfold erfc; rw [erf_neg]; ring
   rw [e]
   exact one_add_real hF0.le hF ke ye
+
+/-- **The negative path**: for `-0x1.f64p1 < x < 0`, `1 + K(|x|)` within `2^-49·erfc x` of
+`erfc x`. -/
+theorem neg_spec (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (hn : F32.val x < 0)
+    (hhi : ExecFloat.Binary.toNatBits x % 2 ^ 31 < Erf.wBig) :
+    Fin64 (add64M m (f64w wOne) (erfKerM m Erf.F32.Data.words
+        (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x % 2 ^ 31)))) ∧
+      |val (add64M m (f64w wOne) (erfKerM m Erf.F32.Data.words
+        (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x % 2 ^ 31)))) - erfc (F32.val x)| ≤
+        1 / 2 ^ 49 * erfc (F32.val x) :=
+  neg_specG (fun m ax => erfKerM m Erf.F32.Data.words ax)
+    (fun m _ hx hp hhi => Erf.ker_spec m hx hp hhi) m hx hn hhi
+
+/-! ## The kernel's branches for a Horner scheme `HM` and `e^X` by `EF` -/
+
+/-- **The small path** for the Horner scheme `HM`. -/
+theorem small_specH {HM : Mode → Binary64 → List Nat → Binary64} (hHM : Erf.HornerErr HM)
+    (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (hp : 0 < F32.val x)
+    (hs : ExecFloat.Binary.toNatBits x < Erf.wSmall) :
+    Fin64 (sub64M m (f64w wOne) (erfKerG HM m Erf.F32.Data.words
+        (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)))) ∧
+      |val (sub64M m (f64w wOne) (erfKerG HM m Erf.F32.Data.words
+        (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)))) - erfc (F32.val x)| ≤
+        1 / 2 ^ 49 * erfc (F32.val x) :=
+  small_specG (fun m ax => erfKerG HM m Erf.F32.Data.words ax)
+    (fun m _ hx hp hhi => Erf.ker_specG hHM m hx hp hhi) m hx hp hs
+
+/-- **The negative path** for the Horner scheme `HM`. -/
+theorem neg_specH {HM : Mode → Binary64 → List Nat → Binary64} (hHM : Erf.HornerErr HM)
+    (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (hn : F32.val x < 0)
+    (hhi : ExecFloat.Binary.toNatBits x % 2 ^ 31 < Erf.wBig) :
+    Fin64 (add64M m (f64w wOne) (erfKerG HM m Erf.F32.Data.words
+        (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x % 2 ^ 31)))) ∧
+      |val (add64M m (f64w wOne) (erfKerG HM m Erf.F32.Data.words
+        (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x % 2 ^ 31)))) - erfc (F32.val x)| ≤
+        1 / 2 ^ 49 * erfc (F32.val x) :=
+  neg_specG (fun m ax => erfKerG HM m Erf.F32.Data.words ax)
+    (fun m _ hx hp hhi => Erf.ker_specG hHM m hx hp hhi) m hx hn hhi
 
 end Mathri.Erfc

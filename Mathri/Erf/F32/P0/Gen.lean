@@ -22,8 +22,9 @@ set_option maxRecDepth 100000 in
 /-- `±0` give `±0` in every mode, by evaluation. -/
 theorem zeros : ErfP0OK := by
   intro m
-  cases m <;> float_decide [erfP0F, erfSgnM, erfKerM, erfA, erfTabM, erfIdx, erfCoefs, erfTab, Mathri.Exp10m1.hornerM, Mathri.F32.rndBF,
-    Mathri.F32.rndWF, extM, mul64M, f64w, words, smallQ, wSmall, wBig]
+  cases m <;> float_decide [erfP0F, erfSgnM, erfSgnG, erfKerM, erfKerG, erfA, erfTabM, erfTabG,
+    erfIdx, erfCoefs, erfTab, Mathri.Exp10m1.hornerM, Mathri.F32.rndBF, Mathri.F32.rndWF,
+    extM, mul64M, f64w, words, smallQ, wSmall, wBig]
 
 /-- `mathri_erff_p0`, with or without FMA. -/
 def fn : Mathri.IR.Fn1 := erfP0Fn words "mathri_erff_p0"

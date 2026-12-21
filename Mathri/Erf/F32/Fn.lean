@@ -57,23 +57,38 @@ def erfTab (T : List (BitVec 64)) (i : BitVec 32) : Nat := (T.getD (i.toNat % T.
 /-- The coefficient words of the cell `i`. -/
 def erfCoefs (W : ErfWords) (i : BitVec 32) : List Nat := W.T.map fun T => erfTab T i
 
+/-- The table path, for the Horner scheme `HM`. -/
+def erfTabG (HM : Mode → Binary64 → List Nat → Binary64) (m : Mode) (W : ErfWords)
+    (za : Binary64) (i : BitVec 32) : Binary64 :=
+  HM m (sub64M m za (f64w (erfTab W.C i))) (erfCoefs W i)
+
 /-- The table path. -/
 def erfTabM (m : Mode) (W : ErfWords) (za : Binary64) (i : BitVec 32) : Binary64 :=
-  hornerM m (sub64M m za (f64w (erfTab W.C i))) (erfCoefs W i)
+  erfTabG hornerM m W za i
 
 /-- The binary32 of `ax`. -/
 def erfA (ax : BitVec 32) : Binary32 := ExecFloat.Binary.ofNatBits ax.toNat
 
+/-- The kernel on `ax = bits(x) & 0x7fffffff`, for the Horner scheme `HM`. -/
+def erfKerG (HM : Mode → Binary64 → List Nat → Binary64) (m : Mode) (W : ErfWords)
+    (ax : BitVec 32) : Binary64 :=
+  let za := extM m (erfA ax)
+  if ax.toNat < wSmall then mul64M m za (HM m (mul64M m za za) W.Q)
+  else erfTabG HM m W za (erfIdx ax)
+
 /-- The kernel on `ax = bits(x) & 0x7fffffff`. -/
 def erfKerM (m : Mode) (W : ErfWords) (ax : BitVec 32) : Binary64 :=
-  let za := extM m (erfA ax)
-  if ax.toNat < wSmall then mul64M m za (hornerM m (mul64M m za za) W.Q)
-  else erfTabM m W za (erfIdx ax)
+  erfKerG hornerM m W ax
+
+/-- The kernel with the sign of `x`, for the Horner scheme `HM`. -/
+def erfSgnG (HM : Mode → Binary64 → List Nat → Binary64) (m : Mode) (W : ErfWords)
+    (ux : BitVec 32) : Binary64 :=
+  if ux.toNat < 0x80000000 then erfKerG HM m W (ux &&& 0x7fffffff#32)
+  else -erfKerG HM m W (ux &&& 0x7fffffff#32)
 
 /-- The kernel with the sign of `x`. -/
 def erfSgnM (m : Mode) (W : ErfWords) (ux : BitVec 32) : Binary64 :=
-  if ux.toNat < 0x80000000 then erfKerM m W (ux &&& 0x7fffffff#32)
-  else -erfKerM m W (ux &&& 0x7fffffff#32)
+  erfSgnG hornerM m W ux
 
 /-! ## The program -/
 
@@ -114,7 +129,7 @@ def erfKerIR {Γ : List Ty} (W : ErfWords) : Exp (.u32 :: Γ) .f64 :=
 theorem erfKerIR_evalM (m : Mode) (W : ErfWords) {Γ : List Ty} (ax : BitVec 32) (ρ : Env Γ) :
     (erfKerIR W).evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons ax ρ) = erfKerM m W ax := by
   simp only [erfKerIR, erfIdxIR, Exp.evalM, Env.get, hornerIR_evalM, hornerTIR_evalM, erfKerM,
-    erfTabM, erfIdx, erfCoefs, erfTab, erfA, extM, decide_eq_true_eq]
+    erfKerG, erfTabG, erfIdx, erfCoefs, erfTab, erfA, extM, decide_eq_true_eq]
   rfl
 
 /-- The kernel with the sign of `x`, in the context `[ux, …]`. -/
@@ -124,22 +139,28 @@ def erfSgnIR {Γ : List Ty} (W : ErfWords) : Exp (.u32 :: Γ) .f64 :=
 
 theorem erfSgnIR_evalM (m : Mode) (W : ErfWords) {Γ : List Ty} (ux : BitVec 32) (ρ : Env Γ) :
     (erfSgnIR W).evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux ρ) = erfSgnM m W ux := by
-  simp only [erfSgnIR, Exp.evalM, Env.get, erfKerIR_evalM, erfSgnM, decide_eq_true_eq]
+  simp only [erfSgnIR, Exp.evalM, Env.get, erfKerIR_evalM, erfSgnM, erfSgnG, erfKerM,
+    decide_eq_true_eq]
   rfl
 
 /-! ## `mathri_erff_cr` -/
 
-/-- The model of `erfCRIR` in the mode `m`. -/
-def erfCRF (m : Mode) (W : ErfWords) (X : List (Nat × Nat)) (x : Binary32) : Binary32 :=
+/-- The model of `erfCRIR` in the mode `m`, for the Horner scheme `HM`. -/
+def erfCRG (HM : Mode → Binary64 → List Nat → Binary64) (m : Mode) (W : ErfWords)
+    (X : List (Nat × Nat)) (x : Binary32) : Binary32 :=
   let ux := BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)
   if (ux &&& 0x7fffffff#32).toNat < (0x7f800000#32).toNat then
     if (ux &&& 0x7fffffff#32).toNat < (BitVec.ofNat 32 wBig).toNat then
-      cpExc m X ux (rndM m (erfSgnM m W ux))
+      cpExc m X ux (rndM m (erfSgnG HM m W ux))
     else rndM m (if ux.toNat < (0x80000000#32).toNat then f64w wOneM else f64w wMOneM)
   else
     if ux = 0x7f800000#32 then ExecFloat.Binary.ofNatBits (0x3f800000#32).toNat
     else if ux = 0xff800000#32 then ExecFloat.Binary.ofNatBits (0xbf800000#32).toNat
     else ExecFloat.Binary.ofNatBits (0x7fc00000#32).toNat
+
+/-- The model of `erfCRIR` in the mode `m`. -/
+def erfCRF (m : Mode) (W : ErfWords) (X : List (Nat × Nat)) (x : Binary32) : Binary32 :=
+  erfCRG hornerM m W X x
 
 /-- The MathriIR of `mathri_erff_cr`. -/
 def erfCRIR (W : ErfWords) (X : List (Nat × Nat)) (H : ExHash) : Exp [.f32] .f32 :=
@@ -161,7 +182,7 @@ def erfCRFn (W : ErfWords) (X : List (Nat × Nat)) (H : ExHash) (name : String) 
 theorem erfCRFn_runM (m : Mode) (W : ErfWords) {X : List (Nat × Nat)} {H : ExHash}
     (hok : cpHashOK H X = true) (name : String) (x : Binary32) :
     (erfCRFn W X H name).runM m x = erfCRF m W X x := by
-  unfold erfCRFn Fn1.runM erfCRIR erfCRF
+  unfold erfCRFn Fn1.runM erfCRIR erfCRF erfCRG
   simp only [Exp.evalM, Env.get, decide_eq_true_eq, cpExcIR_evalM m hok, erfSgnIR_evalM]
   rfl
 

@@ -86,9 +86,10 @@ theorem zeros (m : Mathri.IR.Mode) :
     erfcCRF m Mathri.Erf.F32.Data.words T512 words X (ExecFloat.Binary.ofNatBits 0) = one32 ∧
       erfcCRF m Mathri.Erf.F32.Data.words T512 words X (ExecFloat.Binary.ofNatBits 0x80000000) =
         one32 := by
-  cases m <;> float_decide [erfcCRF, erfcValM, cpExc, Mathri.Erf.erfKerM, Mathri.Erf.erfA,
-    Mathri.Exp10m1.hornerM, extM, mul64M, add64M, sub64M, f64w, Mathri.Erf.F32.Data.words,
-    Mathri.Erf.F32.Data.smallQ, X, Mathri.Erf.wSmall, Mathri.Erf.wBig, wNear0, wOne, one32]
+  cases m <;> float_decide [erfcCRF, erfcCRG, erfcValM, erfcValG, cpExc, Mathri.Erf.erfKerM,
+    Mathri.Erf.erfKerG, Mathri.Erf.erfTabG, Mathri.Erf.erfA, Mathri.Exp10m1.hornerM, extM,
+    mul64M, add64M, sub64M, f64w, Mathri.Erf.F32.Data.words, Mathri.Erf.F32.Data.smallQ,
+    X, Mathri.Erf.wSmall, Mathri.Erf.wBig, wNear0, wOne, one32]
 
 theorem ok : ErfcCROK X Mathri.TMD.erfcfCellNear := ⟨nearOK, cover, excOK, zeros⟩
 

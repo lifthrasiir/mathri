@@ -7,10 +7,10 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
 | `tgammaf` | 151 / 57.5<br>(152 / 57.3) | 152 / 57.4<br>(152 / 57.2) | 152 / 58.0<br>(152 / 57.1) | 152 / 57.1<br>(152 / 57.2) |
-| `mathri_tgammaf_cr` | 156 / 48.1<br>(156 / 48.0) | 145 / 40.3<br>(144 / 40.3) | 145 / 40.4<br>(145 / 40.6) | 145 / 40.4<br>(144 / 40.4) |
-| `mathri_tgammaf_cr_x4` | 161 / 24.7<br>(161 / 24.7) | 161 / 24.7<br>(161 / 24.6) | 161 / 24.6<br>(161 / 24.7) | 161 / 24.7<br>(161 / 24.7) |
-| `mathri_tgammaf_cr_x8` | 220 / 21.0<br>(218 / 20.9) | 219 / 20.9<br>(218 / 21.0) | 219 / 21.0<br>(218 / 21.0) | 218 / 21.0<br>(219 / 21.1) |
-| `mathri_tgammaf_cr_x16` | 351 / 19.5<br>(350 / 19.4) | 351 / 19.5<br>(350 / 19.6) | 351 / 19.6<br>(349 / 19.6) | 352 / 19.5<br>(350 / 19.6) |
+| `mathri_tgammaf_cr` | 119 / 46.3<br>(156 / 48.0) | 108 / 39.1<br>(144 / 40.3) | 107 / 39.1<br>(145 / 40.6) | 108 / 39.2<br>(144 / 40.4) |
+| `mathri_tgammaf_cr_x4` | 125 / 18.9<br>(161 / 24.7) | 126 / 19.0<br>(161 / 24.6) | 126 / 19.0<br>(161 / 24.7) | 126 / 19.0<br>(161 / 24.7) |
+| `mathri_tgammaf_cr_x8` | 183 / 17.1<br>(218 / 20.9) | 182 / 17.2<br>(218 / 21.0) | 183 / 17.1<br>(218 / 21.0) | 183 / 17.1<br>(219 / 21.1) |
+| `mathri_tgammaf_cr_x16` | 315 / 17.5<br>(350 / 19.4) | 316 / 17.5<br>(350 / 19.6) | 317 / 17.4<br>(349 / 19.6) | 316 / 17.5<br>(350 / 19.6) |
 
 `mathri_tgammaf_p0` runs this program.
 
@@ -32,6 +32,8 @@ Every binary64 operation rounds in the caller's mode, and the proof bounds it in
 - `P` lies within `2^-57` of `Γ(3 + t)` on `|t| ≤ 1/2`. The bound is a certificate on rationals that the kernel checks (`decide +kernel`, `Mathri/Tgamma/F32/Cert.lean`, `Cert/E<k>.lean`, `Cert/L.lean`, `Cert/G.lean`) against a Taylor model of `Γ(3 + h) = Γ(3)·exp(log Γ(3 + h) - log Γ(3))` on `|h| ≤ 1/2` (`Mathri.Tgamma.g3`): the model of `log Γ(c + h) - log Γ(c)` comes from its expansion in `ψ(c)` and the Hurwitz `ζ(k, c)` with FloatLib's enclosures (`Mathri/Real/LogGammaTM.lean`), the exponential from Taylor's polynomial (`Mathri/Real/TaylorModel.lean`); the difference to `P` is bounded on 32 pieces of `[-1/2, 1/2]`.
 - Each product of `n` factors is a node of `n` leaves (`Mathri.Tgamma.ONode`, `Mathri/Tgamma/F32/Chain.lean`): relative error `(1 + 2u)^(n-1) - 1`, with an absolute term for the subnormal range that never applies. `Mathri.Tgamma.treeP_err` bounds any tree of them, `prodB_spec` (`Mathri/Tgamma/F32/Block.lean`) the blocked product, and `assemble` (`Mathri/Tgamma/F32/Err.lean`) the last product and quotient.
 - The small path (`Mathri/Tgamma/F32/Tiny.lean`): `Γ(x) = Γ(3 + x)/(x(1 + x)(2 + x))` and the same Taylor model give `|Γ(x) - (1/x - γ + A·x)| ≤ 2^-53/|x|` for `|x| < 2^-18`.
+
+With FMA, `mathri_tgammaf_cr` runs `Mathri.Tgamma.F32.CR.GenFma`, the same program with the 16 Horner steps of `P` one `fma` each (`Mathri.Exp10m1.hornerFM`; `TgWords.fma`). The bound of `hornerFM_err` is that of the two-rounding scheme, so `ker_spec`, the certificates, the exceptions and the axiom are shared, and the variant is correctly rounded in every mode as well. There is no product to split: the factors of `N` and `D` are exact.
 
 Off the kernel's domain the result is a binary64 that rounds as `Γ(x)` does in every mode:
 

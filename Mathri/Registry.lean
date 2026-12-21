@@ -300,15 +300,18 @@ public import Mathri.Rsqrt.F32.CR.Gen
 public import Mathri.Rsqrt.F64.CR.Gen
 public import Mathri.Erf.Promise
 public import Mathri.Erf.F32.CR.Gen
+public import Mathri.Erf.F32.CR.GenFma
 public import Mathri.Erf.F32.P0.Gen
 public import Mathri.Erf.F64.P0.Gen
 public import Mathri.Erf.F64.CR.Gen
 public import Mathri.Erfc.Promise
 public import Mathri.Erfc.F32.CR.Gen
+public import Mathri.Erfc.F32.CR.GenFma
 public import Mathri.Erfc.F64.P0.Gen
 public import Mathri.Erfc.F64.CR.Gen
 public import Mathri.Tgamma.Promise
 public import Mathri.Tgamma.F32.CR.Gen
+public import Mathri.Tgamma.F32.CR.GenFma
 public import Mathri.Tgamma.F32.P0.Gen
 public import Mathri.Tgamma.F64.P0.Gen
 public import Mathri.Lgamma.Promise
@@ -941,12 +944,12 @@ def rsqrt : Fam where
   ladder := [prog Rsqrt.ofRsqrtCR Rsqrt.F64.CR.Gen.cr]
   ladderNoFma := [prog Rsqrt.ofRsqrtCR Rsqrt.F64.CR.Gen.cr]
 
-/-- Neither program has an FMA: each serves both kinds of target. `cr` is faster than the `p0`
-program (`Mathri.Erf.F32.P0.Gen`) in every mode, so `mathri_erff_p0` runs `cr`, and the `p0`
-program is a work version, the slow path of future `pN` tiers. -/
+/-- `cr` has a variant with FMA (`GenFma`: one `fma` per Horner step) and one without. `cr` is
+faster than the `p0` program (`Mathri.Erf.F32.P0.Gen`, no FMA) in every mode, so `mathri_erff_p0`
+runs `cr`, and the `p0` program is a work version, the slow path of future `pN` tiers. -/
 def erff : Fam where
   F := Erf.erff
-  ladder := [prog Erf.ofErffCR Erf.F32.CR.Gen.cr]
+  ladder := [prog Erf.ofErffCR Erf.F32.CR.GenFma.cr]
   ladderNoFma := [prog Erf.ofErffCR Erf.F32.CR.Gen.cr]
   work := [prog Erf.ofErff Erf.F32.P0.Gen.certified]
   workNoFma := [prog Erf.ofErff Erf.F32.P0.Gen.certified]
@@ -958,10 +961,11 @@ def erf : Fam where
   ladder := [prog Erf.ofErf Erf.F64.P0.Gen.p0, prog Erf.ofErfCR Erf.F64.CR.Gen.cr]
   ladderNoFma := [prog Erf.ofErf Erf.F64.P0.Gen.p0, prog Erf.ofErfCR Erf.F64.CR.Gen.cr]
 
-/-- The program has no FMA: it serves both kinds of target. `cr` runs every name. -/
+/-- `cr` has a variant with FMA (`GenFma`: one `fma` per Horner step) and one without; it runs
+every name. -/
 def erfcf : Fam where
   F := Erfc.erfcf
-  ladder := [prog Erfc.ofErfcfCR Erfc.F32.CR.Gen.cr]
+  ladder := [prog Erfc.ofErfcfCR Erfc.F32.CR.GenFma.cr]
   ladderNoFma := [prog Erfc.ofErfcfCR Erfc.F32.CR.Gen.cr]
 
 /-- Neither program has an FMA: each serves both kinds of target. Outside round-to-nearest `p0`
@@ -972,11 +976,12 @@ def erfc : Fam where
   ladder := [prog Erfc.ofErfc Erfc.F64.P0.Gen.p0, prog Erfc.ofErfcCR Erfc.F64.CR.Gen.cr]
   ladderNoFma := [prog Erfc.ofErfc Erfc.F64.P0.Gen.p0, prog Erfc.ofErfcCR Erfc.F64.CR.Gen.cr]
 
-/-- Neither program has an FMA: each serves both kinds of target. `cr` runs every name: the `p0`
-program (`Mathri.Tgamma.F32.P0.Gen`) saves only the exceptions' hash lookup, and is a work version. -/
+/-- `cr` has a variant with FMA (`GenFma`: one `fma` per Horner step) and one without; it runs
+every name: the `p0` program (`Mathri.Tgamma.F32.P0.Gen`, no FMA) saves only the exceptions' hash
+lookup, and is a work version. -/
 def tgammaf : Fam where
   F := Tgamma.tgammaf
-  ladder := [prog Tgamma.ofTgammafCR Tgamma.F32.CR.Gen.cr]
+  ladder := [prog Tgamma.ofTgammafCR Tgamma.F32.CR.GenFma.cr]
   ladderNoFma := [prog Tgamma.ofTgammafCR Tgamma.F32.CR.Gen.cr]
   work := [prog Tgamma.ofTgammaf Tgamma.F32.P0.Gen.certified]
   workNoFma := [prog Tgamma.ofTgammaf Tgamma.F32.P0.Gen.certified]
@@ -1910,7 +1915,28 @@ def crModes32 : List CRMode32 :=
        exact (Log10p1.F32.Inst.log10p1f_spec m).1 x hx hd
          fun e => h0 (by rw [e, Log10p1.l10p1, add_zero, Real.logb_one]),
      "Mathri.Log10p1.F32.Inst.log10p1f_spec"⟩,
-   ⟨Erf.erff, .mk FloatLib.Numerics.erf, fun _ => True, Erf.ofErffCR Erf.F32.CR.Gen.cr, rfl,
+   ⟨Erf.erff, .mk FloatLib.Numerics.erf, fun _ => True, Erf.ofErffCR Erf.F32.CR.GenFma.cr, rfl,
+     fun {m} _ x hx _ h0 => by
+       rw [Erased.out_mk] at h0 ⊢; exact Erf.F32.CR.GenFma.isRound m x hx h0,
+     "Mathri.Erf.F32.CR.GenFma.spec"⟩,
+   ⟨Erfc.erfcf, .mk FloatLib.Numerics.erfc, fun _ => True,
+     Erfc.ofErfcfCR Erfc.F32.CR.GenFma.cr, rfl,
+     fun {m} _ x hx _ _ => by
+       rw [Erased.out_mk]; exact Erfc.F32.CR.GenFma.isRound m x hx,
+     "Mathri.Erfc.F32.CR.GenFma.spec"⟩,
+   ⟨Tgamma.tgammaf, .mk Real.Gamma, Tgamma.Reg, Tgamma.ofTgammafCR Tgamma.F32.CR.GenFma.cr, rfl,
+     fun {m} _ x hx hd _ => by
+       rw [Erased.out_mk]; exact (Tgamma.F32.CR.GenFma.spec m).1 x hx hd,
+     "Mathri.Tgamma.F32.CR.GenFma.spec"⟩,
+   ⟨Lgamma.lgammaf, .mk Lgamma.lgam, Tgamma.Reg, Lgamma.ofLgammafCR Lgamma.F32.CR.Gen.cr, rfl,
+     fun {m} _ x hx hd _ => by
+       rw [Erased.out_mk]; exact (Lgamma.F32.CR.Gen.spec m).1 x hx hd,
+     "Mathri.Lgamma.F32.CR.Gen.spec"⟩]
+
+/-- The FMA-free variants of entries of `crModes32` (their programs in `ladderNoFma`, under the same
+name) that round in every mode themselves (`Mathri.CRMode32`): printed without the guard as well. -/
+def crModes32NoFma : List CRMode32 :=
+  [⟨Erf.erff, .mk FloatLib.Numerics.erf, fun _ => True, Erf.ofErffCR Erf.F32.CR.Gen.cr, rfl,
      fun {m} _ x hx _ h0 => by
        rw [Erased.out_mk] at h0 ⊢; exact Erf.F32.CR.Gen.isRound m x hx h0,
      "Mathri.Erf.F32.CR.Gen.spec"⟩,
@@ -1922,15 +1948,7 @@ def crModes32 : List CRMode32 :=
      fun {m} _ x hx hd _ => by
        rw [Erased.out_mk]; exact (Tgamma.F32.CR.Gen.spec m).1 x hx hd,
      "Mathri.Tgamma.F32.CR.Gen.spec"⟩,
-   ⟨Lgamma.lgammaf, .mk Lgamma.lgam, Tgamma.Reg, Lgamma.ofLgammafCR Lgamma.F32.CR.Gen.cr, rfl,
-     fun {m} _ x hx hd _ => by
-       rw [Erased.out_mk]; exact (Lgamma.F32.CR.Gen.spec m).1 x hx hd,
-     "Mathri.Lgamma.F32.CR.Gen.spec"⟩]
-
-/-- The FMA-free variants of entries of `crModes32` (their programs in `ladderNoFma`, under the same
-name) that round in every mode themselves (`Mathri.CRMode32`): printed without the guard as well. -/
-def crModes32NoFma : List CRMode32 :=
-  [⟨Asinh.asinhf, .mk Real.arsinh, fun _ => True,
+   ⟨Asinh.asinhf, .mk Real.arsinh, fun _ => True,
      Asinh.ofAsinhfCR Asinh.F32.CR.CellPoly.Inst.asinhf_cr, rfl,
      fun {m} _ x hx _ h0 => by
        rw [Erased.out_mk] at h0 ⊢

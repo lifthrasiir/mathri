@@ -34,6 +34,7 @@ denominator, by the sign of `k`).
 module
 
 public import Mathri.Exp10m1.Horner
+public import Mathri.Exp10m1.HornerFma
 public import Mathri.F32.CellPoly
 public import Mathri.F32.RndB
 public import Mathri.Pow.F32.Fn
@@ -43,7 +44,7 @@ public import Mathri.Pow.F32.Fn
 namespace Mathri.Tgamma
 
 open Mathri.IR Mathri.F64 Mathri.CellPoly FloatLib.Floats
-open Mathri.Exp10m1 (hornerM hornerIR hornerIR_evalM)
+open Mathri.Exp10m1 (hornerM hornerIR hornerIR_evalM hornerFM)
 open Mathri.Pow (yIntW yIntIR yShift)
 
 /-! ## The words -/
@@ -128,6 +129,12 @@ theorem treeIR_evalM (m : Mode) (pool : Nat → Binary32) {Γ : List Ty} (ρ : E
 /-- The data of an instance: the coefficients of `P`. -/
 structure TgWords where
   P : List Nat
+  /-- Whether Horner's scheme uses one `fma` per step (`hornerFM`). -/
+  fma : Bool := false
+
+/-- The polynomial's Horner scheme of an instance. -/
+def hornerW (m : Mode) (W : TgWords) (r : Binary64) : Binary64 :=
+  if W.fma then hornerFM m r W.P else hornerM m r W.P
 
 /-- The tiny path. -/
 noncomputable def tinyM (m : Mode) (z : Binary64) : Binary64 :=
@@ -201,7 +208,7 @@ noncomputable def prodBM (m : Mode) (z u : Binary64) (ko : BitVec 32) : Binary64
 /-- The general path. -/
 noncomputable def genM (m : Mode) (W : TgWords) (z : Binary64) : Binary64 :=
   let ko := redKO m z
-  let p := hornerM m (redT m z) W.P
+  let p := hornerW m W (redT m z)
   if (ko - 59#32).toNat < (9#32).toNat then
     div64M m (mul64M m p (numM m z ko 3 2)) (denPM m z ko 5 3)
   else

@@ -7,10 +7,10 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
 | `erfcf` | 90.4 / 33.5<br>(90.3 / 33.0) | 90.3 / 33.0<br>(90.4 / 33.5) | 90.1 / 33.0<br>(90.2 / 33.5) | 90.1 / 40.6<br>(91.1 / 33.5) |
-| `mathri_erfcf_cr` | 85.2 / 27.6<br>(84.8 / 27.8) | 85.0 / 27.6<br>(85.2 / 27.6) | 84.8 / 27.6<br>(85.1 / 27.6) | 85.2 / 27.6<br>(85.2 / 27.6) |
-| `mathri_erfcf_cr_x4` | 191 / 33.8<br>(191 / 33.8) | 191 / 33.9<br>(191 / 33.9) | 192 / 33.7<br>(191 / 33.9) | 191 / 33.9<br>(191 / 33.9) |
-| `mathri_erfcf_cr_x8` | 295 / 30.4<br>(297 / 30.6) | 296 / 30.6<br>(297 / 30.6) | 295 / 30.6<br>(297 / 30.7) | 296 / 30.7<br>(297 / 30.8) |
-| `mathri_erfcf_cr_x16` | 468 / 27.6<br>(470 / 27.6) | 470 / 27.6<br>(470 / 27.7) | 470 / 27.6<br>(471 / 27.7) | 471 / 27.5<br>(470 / 28.1) |
+| `mathri_erfcf_cr` | 70.4 / 26.8<br>(84.8 / 27.8) | 70.5 / 26.8<br>(85.2 / 27.6) | 70.8 / 26.8<br>(85.1 / 27.6) | 70.4 / 26.9<br>(85.2 / 27.6) |
+| `mathri_erfcf_cr_x4` | 168 / 30.4<br>(191 / 33.8) | 168 / 30.4<br>(191 / 33.9) | 169 / 30.5<br>(191 / 33.9) | 169 / 30.5<br>(191 / 33.9) |
+| `mathri_erfcf_cr_x8` | 258 / 27.2<br>(297 / 30.6) | 258 / 27.2<br>(297 / 30.6) | 259 / 27.0<br>(297 / 30.7) | 258 / 27.1<br>(297 / 30.8) |
+| `mathri_erfcf_cr_x16` | 421 / 24.6<br>(470 / 27.6) | 424 / 24.6<br>(470 / 27.7) | 425 / 24.4<br>(471 / 27.7) | 424 / 24.5<br>(470 / 28.1) |
 
 The two runs of libm's `erfcf` in RZ with FMA differ by 28% in throughput (40.6 and 52.1).
 
@@ -42,6 +42,8 @@ The cells' bounds are certificates on rationals that the kernel checks (`decide 
 - `erfcx (c + h) = e^(2ch + h²)·(erfcx c - 2/√π·∫₀ʰ e^(-2cs - s²) ds)` (`Mathri.Real.erfcx_add`); both exponentials are replaced by Taylor polynomials of degree `M` (`V^M/M! ≤ 2^-66`) with their remainders, `erfcx c` and `2/√π` by FloatLib's enclosures, and the difference to `P_i` (truncated at degree 20) is bounded on 4 pieces of `[-1/32, 1/32]` (`erfcxCellErr`, `abs_sub_erfcx_le_cellErr`). `Enclosure.erfcx c n` is `e^(c²)·erfc c`, which loses `c²·log2 e` bits, below `c = 7` (`n = 66 + ⌈c²·log2 e⌉`, at least 100), and the asymptotic expansion from `c = 7` on (`n = 5⌊c²⌋/4 - 7`); `2/√π` is taken at `n + 64`. The worst cell is at `2^-51.2` of the `2^-50` budget.
 
 Beyond the kernel (`Mathri/Erfc/F32/Range.lean`): `erfc x < 2^-150` from `10.0625` on (`erfc_tiny32`, from `erfc x ≤ e^(-x²)/(x√π)`), the first cell; `erfc x ∈ (2 - 2^-25, 2)` up to `-0x1.f64p1` (`Mathri.Erf.erf_big32`); and for `0 < |x| < 2^-26`, `erfc x` lies in `(1 - 2^-25, 1)` or `(1, 1 + 2^-24)` (`erfc_near0`, from `|erf x| ≤ 2|x|/√π`). There `erfc x` is within `1.13·|x|` of `1`, a grid point, so no relative margin separates it from the grid: the program returns a binary64 inside the cell instead. `+∞` gives `+0`, `-∞` gives `2`, `±0` give `1`, NaN NaN.
+
+With FMA, `mathri_erfcf_cr` runs `Mathri.Erfc.F32.CR.GenFma`: `1 ∓ K` takes the FMA kernel of `erff`, the cells' polynomial one `fma` per Horner step (`Mathri.Exp10m1.hornerFM`), and `E = t + t·q` the single `fma(t, q, t)` (`expEF`, within the same `5·2^-54`). `t` and `q` are those of `expf`'s FMA-free polynomial (`Mathri.Exp.expTQ`). The certificates, the exceptions and the axiom `Mathri.TMD.erfcf_cell` are those of the FMA-free program, and the variant is correctly rounded in every mode as well.
 
 ## Correct rounding
 

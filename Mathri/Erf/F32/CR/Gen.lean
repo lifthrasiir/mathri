@@ -57,8 +57,10 @@ set_option maxRecDepth 100000 in
 /-- `±0` give `±0` in every mode, by evaluation. -/
 theorem zeros (m : Mathri.IR.Mode) :
     erfCRF m words X (ExecFloat.Binary.ofNatBits 0) = ExecFloat.Binary.ofNatBits 0 ∧
-      erfCRF m words X (ExecFloat.Binary.ofNatBits 0x80000000) = ExecFloat.Binary.ofNatBits 0x80000000 := by
-  cases m <;> float_decide [erfCRF, cpExc, erfSgnM, erfKerM, erfA, erfTabM, erfIdx, erfCoefs, erfTab, Mathri.Exp10m1.hornerM, extM, mul64M, f64w,
+      erfCRF m words X (ExecFloat.Binary.ofNatBits 0x80000000) =
+        ExecFloat.Binary.ofNatBits 0x80000000 := by
+  cases m <;> float_decide [erfCRF, erfCRG, cpExc, erfSgnM, erfSgnG, erfKerM, erfKerG, erfA,
+    erfTabM, erfTabG, erfIdx, erfCoefs, erfTab, Mathri.Exp10m1.hornerM, extM, mul64M, f64w,
     words, smallQ, X, wSmall, wBig]
 
 theorem ok : ErfCROK X Mathri.TMD.erffCellNear := ⟨nearLt, cover, excOK, zeros⟩

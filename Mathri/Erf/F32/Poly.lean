@@ -68,37 +68,59 @@ def ECell.ok (e : ECell) : Bool :=
 
 theorem erfB_pos : (0 : ℝ) < erfB := by unfold erfB; norm_num
 
-/-- **A cell.** -/
-theorem ECell.ok_spec {e : ECell} (hok : e.ok = true) (m : IR.Mode) {h : Binary64} (hh : Fin64 h)
+/-- What a Horner scheme `HM` on binary64 words promises in any mode: the statement of
+`Mathri.Exp10m1.hornerM_err`, so the certificates of `Mathri.Erf.ECell.ok` and `smallOK` apply. -/
+def HornerErr (HM : IR.Mode → Binary64 → List Nat → Binary64) : Prop :=
+  ∀ (m : IR.Mode) {R : ℚ}, 0 ≤ R → R ≤ 1 / 2 → ∀ {r : Binary64}, Fin64 r →
+  |val r| ≤ R →
+    ∀ {ws : List Nat} {cs : List ℚ}, List.Forall₂ (fun w c => decodes w c = true) ws cs →
+      (∀ c ∈ cs, |c| ≤ 8) → cs ≠ [] →
+      Fin64 (HM m r ws) ∧ |val (HM m r ws) - hornerR (val r) cs| ≤ hornerE R cs
+
+theorem hornerM_HornerErr : HornerErr hornerM :=
+  fun m _ hR hR2 _ hr hrR _ _ hw hb hne => hornerM_err m hR hR2 hr hrR hw hb hne
+
+/-- **A cell**, for any Horner scheme with the promise `HornerErr` . -/
+theorem ECell.ok_specG {HM : IR.Mode → Binary64 → List Nat → Binary64} (hHM : HornerErr HM)
+    {e : ECell} (hok : e.ok = true) (m : IR.Mode) {h : Binary64} (hh : Fin64 h)
     (hr : |val h| ≤ 1 / 32) :
-    Fin64 (hornerM m h e.ws) ∧
-      |val (hornerM m h e.ws) - erf (dq e.c + val h)| ≤ erfB * erf (dq e.c + val h) := by
+    Fin64 (HM m h e.ws) ∧
+      |val (HM m h e.ws) - erf (dq e.c + val h)| ≤
+        erfB * erf (dq e.c + val h) := by
   simp only [ECell.ok, Bool.and_eq_true, decide_eq_true_eq] at hok
   obtain ⟨⟨⟨⟨⟨⟨⟨_, hfin⟩, hne⟩, h8⟩, hM⟩, hm⟩, hU⟩, hb⟩ := hok
   have h8' : ∀ c ∈ e.ws.map dq, |c| ≤ 8 := by
     intro c hc; exact of_decide_eq_true (List.all_eq_true.1 h8 c hc)
   have hne' : e.ws.map dq ≠ [] := by simpa using hne
   have hr' : |val h| ≤ ((1 / 32 : ℚ) : ℝ) := by push_cast; exact hr
-  obtain ⟨hf, he⟩ := hornerM_err m (R := 1 / 32) (by norm_num) (by norm_num) hh
+  obtain ⟨hf, he⟩ := hHM m (R := 1 / 32) (by norm_num) (by norm_num) hh
     hr' (forall₂_dq hfin) h8' hne'
   refine ⟨hf, ?_⟩
-  have hc := abs_sub_erf_le_cellErr (c := dq e.c) (r := 1 / 32) (P := e.ws.map dq) (n := e.n) hM hm hU
-    (h := val h) hr'
+  have hc := abs_sub_erf_le_cellErr (c := dq e.c) (r := 1 / 32) (P := e.ws.map dq)
+    (n := e.n) hM hm hU (h := val h) hr'
   rw [← hornerR_eq_pv] at hc
   have hlo := ((Enclosure.converges_erf (dq e.c - 1 / 32)).contains e.n).1
   have hmono : erf ((dq e.c - 1 / 32 : ℚ) : ℝ) ≤ erf (dq e.c + val h) := by
     refine strictMono_erf.monotone ?_
     push_cast; linarith [neg_abs_le (val h)]
-  have hb' : ((hornerE (1 / 32) (e.ws.map dq) + erfCellErr (dq e.c) (1 / 32) (e.ws.map dq) e.M e.n e.m
-      : ℚ) : ℝ) ≤ erfB * (Enclosure.erf (dq e.c - 1 / 32) e.n).lo := by exact_mod_cast hb
+  have hb' : ((hornerE (1 / 32) (e.ws.map dq) +
+      erfCellErr (dq e.c) (1 / 32) (e.ws.map dq) e.M e.n e.m : ℚ) : ℝ) ≤
+      erfB * (Enclosure.erf (dq e.c - 1 / 32) e.n).lo := by exact_mod_cast hb
   have hB := erfB_pos
   push_cast at hb'
-  calc |val (hornerM m h e.ws) - erf (dq e.c + val h)|
-      ≤ |val (hornerM m h e.ws) - hornerR (val h) (e.ws.map dq)| +
+  calc |val (HM m h e.ws) - erf (dq e.c + val h)|
+      ≤ |val (HM m h e.ws) - hornerR (val h) (e.ws.map dq)| +
         |hornerR (val h) (e.ws.map dq) - erf (dq e.c + val h)| := abs_sub_le _ _ _
     _ ≤ _ := by
         have := mul_le_mul_of_nonneg_left (hlo.trans hmono) hB.le
-        linarith
+        linarith only [he, hc, hb', this]
+
+/-- **A cell.** -/
+theorem ECell.ok_spec {e : ECell} (hok : e.ok = true) (m : IR.Mode) {h : Binary64} (hh : Fin64 h)
+    (hr : |val h| ≤ 1 / 32) :
+    Fin64 (hornerM m h e.ws) ∧
+      |val (hornerM m h e.ws) - erf (dq e.c + val h)| ≤ erfB * erf (dq e.c + val h) :=
+  ECell.ok_specG hornerM_HornerErr hok m hh hr
 
 /-! ## The small path -/
 

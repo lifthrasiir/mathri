@@ -11,7 +11,8 @@ public import Mathri.Tgamma.F32.Model
 namespace Mathri.Tgamma
 
 open Mathri.IR Mathri.F64 Mathri.CellPoly FloatLib.Floats
-open Mathri.Exp10m1 (hornerM hornerIR hornerIR_evalM)
+open Mathri.Exp10m1 (hornerM hornerIR hornerIR_evalM hornerFM hornerFIR
+  hornerFIR_evalM)
 open Mathri.Pow (yIntW yIntIR yShift)
 
 /-! ## The program -/
@@ -89,7 +90,7 @@ def genIR {Γ : List Ty} (W : TgWords) : Exp (.f64 :: Γ) .f64 :=
   -- [ko, t, kw, d, s, y0, z]
   .let_ (.ite (.lt64 (v# 2) (.f64 wZero)) (.iadd (v# 1) (.word 63#32)) (.iadd (v# 1) (.word 64#32))) <|
   -- [p, ko, t, kw, d, s, y0, z]
-  .let_ (hornerIR (v# 1) W.P) <|
+  .let_ (if W.fma then hornerFIR (v# 1) W.P else hornerIR (v# 1) W.P) <|
   -- [z', ko', p, ko, …]: the products' context
   .let_ (.let_ (v# 1) (.let_ (v# 8) (.ite (.ult (.isub (v# 1) (.word 59#32)) (.word 9#32))
       (.div64 (.mul64 (v# 2 : Exp (.f64 :: .u32 :: .f64 :: _) .f64) (numIR 3 2)) (denPIR 5 3))
@@ -99,8 +100,10 @@ def genIR {Γ : List Ty} (W : TgWords) : Exp (.f64 :: Γ) .f64 :=
 
 theorem genIR_evalM (m : Mode) (W : TgWords) {Γ : List Ty} (z : Binary64) (ρ : Env Γ) :
     (genIR W).evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons z ρ) = genM m W z := by
-  simp only [genIR, Exp.evalM, Env.get, hornerIR_evalM, numIR_evalM, denPIR_evalM, prodBIR_evalM, genM, redKO, redT,
-    redKW, redD, redS, redY0, decide_eq_true_eq]
+  cases hf : W.fma <;>
+  simp only [genIR, hf, hornerW, Bool.false_eq_true, ite_true, ite_false, Exp.evalM, Env.get,
+    hornerIR_evalM, hornerFIR_evalM, numIR_evalM, denPIR_evalM, prodBIR_evalM, genM, redKO, redT,
+    redKW, redD, redS, redY0, decide_eq_true_eq] <;>
   rfl
 
 /-- The tiny path, with `z` in `v# 0`. -/

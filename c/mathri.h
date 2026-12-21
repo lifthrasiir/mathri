@@ -1253,7 +1253,8 @@ MATHRI_GRID64(MATHRI_DECL64, rsqrt)
 /* erff: for every finite binary32 x, mathri_erff_pN(x) is within 2^N ulp of erf(x), and
    mathri_erff_cr(x) is erf(x) correctly rounded to nearest-even; +-inf give +-1, +-0 give +-0,
    NaN gives NaN.
-   mathri_erff_cr..p22 run mathri_erff_cr (Lean: Mathri.Erf.F32.CR.Gen.cr (axiom: Mathri.TMD.erff_cell)).
+   mathri_erff_cr..p22 run mathri_erff_cr (Lean: Mathri.Erf.F32.CR.GenFma.cr (axiom: Mathri.TMD.erff_cell)).
+   Without hardware FMA: mathri_erff_cr..p22 run mathri_erff_cr (Lean: Mathri.Erf.F32.CR.Gen.cr (axiom: Mathri.TMD.erff_cell)).
    The versions _x4/_x8/_x16 run the same programs lane by lane. */
 MATHRI_GRID32(MATHRI_DECL32, erff)
 
@@ -1268,7 +1269,8 @@ MATHRI_GRID64(MATHRI_DECL64, erf)
 /* erfcf: for every finite binary32 x, mathri_erfcf_pN(x) is within 2^N ulp of erfc(x), and
    mathri_erfcf_cr(x) is erfc(x) correctly rounded to nearest-even; +inf gives +0, -inf gives 2,
    +-0 give 1, NaN gives NaN.
-   mathri_erfcf_cr..p22 run mathri_erfcf_cr (Lean: Mathri.Erfc.F32.CR.Gen.cr (axiom: Mathri.TMD.erfcf_cell)).
+   mathri_erfcf_cr..p22 run mathri_erfcf_cr (Lean: Mathri.Erfc.F32.CR.GenFma.cr (axiom: Mathri.TMD.erfcf_cell)).
+   Without hardware FMA: mathri_erfcf_cr..p22 run mathri_erfcf_cr (Lean: Mathri.Erfc.F32.CR.Gen.cr (axiom: Mathri.TMD.erfcf_cell)).
    The versions _x4/_x8/_x16 run the same programs lane by lane. */
 MATHRI_GRID32(MATHRI_DECL32, erfcf)
 
@@ -1285,7 +1287,8 @@ MATHRI_GRID64(MATHRI_DECL64, erfc)
    it, and mathri_tgammaf_cr(x) is Gamma(x) correctly rounded to nearest-even (+-inf from the
    overflow threshold up); +-0 give +-inf, the negative integers and -inf give NaN, +inf gives +inf,
    NaN gives NaN.
-   mathri_tgammaf_cr..p22 run mathri_tgammaf_cr (Lean: Mathri.Tgamma.F32.CR.Gen.cr (axiom: Mathri.TMD.tgammaf_cell)).
+   mathri_tgammaf_cr..p22 run mathri_tgammaf_cr (Lean: Mathri.Tgamma.F32.CR.GenFma.cr (axiom: Mathri.TMD.tgammaf_cell)).
+   Without hardware FMA: mathri_tgammaf_cr..p22 run mathri_tgammaf_cr (Lean: Mathri.Tgamma.F32.CR.Gen.cr (axiom: Mathri.TMD.tgammaf_cell)).
    The versions _x4/_x8/_x16 run the same programs lane by lane. */
 MATHRI_GRID32(MATHRI_DECL32, tgammaf)
 

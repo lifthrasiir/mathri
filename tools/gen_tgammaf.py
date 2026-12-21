@@ -197,7 +197,7 @@ public import Mathri.Real.TaylorModel
 namespace Mathri.Tgamma.F32.Data
 
 /-- The words of `P`, degree 0 first. -/
-def words : Mathri.Tgamma.TgWords := ⟨[{ws}]⟩
+def words : Mathri.Tgamma.TgWords := {{ P := [{ws}] }}
 
 /-- The values of `P`'s words. -/
 def P : List ℚ := [{', '.join(showq(c) for c in cs)}]

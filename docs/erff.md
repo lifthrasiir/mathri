@@ -7,10 +7,10 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
 | `erff` | 53.3 / 10.3<br>(53.3 / 10.3) | 53.4 / 11.0<br>(53.4 / 10.4) | 53.4 / 10.4<br>(53.4 / 10.3) | 53.4 / 10.4<br>(53.4 / 12.4) |
-| `mathri_erff_cr` | 75.5 / 15.3<br>(75.8 / 15.3) | 75.7 / 15.3<br>(75.7 / 15.3) | 75.8 / 15.3<br>(75.7 / 15.3) | 75.6 / 15.3<br>(75.7 / 15.3) |
-| `mathri_erff_cr_x4` | 116 / 14.3<br>(114 / 14.4) | 115 / 14.4<br>(114 / 14.3) | 115 / 14.3<br>(114 / 14.3) | 116 / 14.3<br>(115 / 14.3) |
-| `mathri_erff_cr_x8` | 146 / 11.9<br>(147 / 12.0) | 146 / 12.0<br>(147 / 12.1) | 146 / 12.0<br>(146 / 12.1) | 146 / 12.0<br>(147 / 12.1) |
-| `mathri_erff_cr_x16` | 209 / 11.0<br>(210 / 11.0) | 209 / 11.0<br>(209 / 11.1) | 209 / 11.1<br>(210 / 11.1) | 209 / 11.1<br>(210 / 11.1) |
+| `mathri_erff_cr` | 61.0 / 15.1<br>(75.8 / 15.3) | 61.0 / 14.6<br>(75.7 / 15.3) | 61.0 / 14.7<br>(75.7 / 15.3) | 61.0 / 14.6<br>(75.7 / 15.3) |
+| `mathri_erff_cr_x4` | 98.5 / 12.1<br>(114 / 14.4) | 98.3 / 12.0<br>(114 / 14.3) | 98.4 / 12.1<br>(114 / 14.3) | 98.5 / 12.1<br>(115 / 14.3) |
+| `mathri_erff_cr_x8` | 122 / 10.1<br>(147 / 12.0) | 121 / 10.0<br>(147 / 12.1) | 122 / 10.1<br>(146 / 12.1) | 122 / 10.0<br>(147 / 12.1) |
+| `mathri_erff_cr_x16` | 173 / 9.2<br>(210 / 11.0) | 172 / 9.2<br>(209 / 11.1) | 172 / 9.2<br>(210 / 11.1) | 173 / 9.2<br>(210 / 11.1) |
 
 `mathri_erff_p0` runs this program. The `p0` program (a work version, `Mathri.Erf.F32.P0.Gen`) measured 76.8 / 15.9 in round-to-nearest and 87–90 / 17.3 in the other modes, where it pays for the test of the rounding mode and the rounding on the words; `cr` pays only for one hash lookup.
 
@@ -37,7 +37,7 @@ The bounds against `erf` are certificates on rationals that the kernel checks (`
 
 From `0x1.f64p1 = 2009/512` on, `1 - 2^-25 < erf |x| < 1` (`Mathri.Erf.erf_big32`, `Mathri/Erf/F32/Range.lean`, from `erfc x ≤ e^(-x²)/(x√π)`, `FloatLib.Numerics.mul_erfcx_le`): the cell below 1. `±∞` give `±1`, `±0` give `±0`, NaN NaN.
 
-Neither program has an FMA: the same program serves the ladder with FMA and the FMA-free one.
+The `p0` program has no FMA. With FMA, `mathri_erff_cr` runs `Mathri.Erf.F32.CR.GenFma`, the same program with Horner's scheme one `fma` per step, in the small path and in the cells (`Mathri.Exp10m1.hornerFM`, `Mathri/Erf/F32/FmaFn.lean`). An FMA step stays within the bound of the two-rounding step (`hornerFM_err`), so the certificates, the exceptions and the axiom `Mathri.TMD.erff_cell` are those of the FMA-free `Gen`, and the variant is correctly rounded in every mode as well (`GenFma.spec`). There is no product to split (`za·za` and `x - c` are exact): the gain is the contraction alone.
 
 ## The `p0` program
 

@@ -48,11 +48,13 @@ def XCell.ok (e : XCell) : Bool :=
 
 theorem erfcxB_pos : (0 : ℝ) < erfcxB := by unfold erfcxB; norm_num
 
-/-- **A cell.** -/
-theorem XCell.ok_spec {e : XCell} (hok : e.ok = true) (m : IR.Mode) {h : Binary64} (hh : Fin64 h)
+/-- **A cell**, for any Horner scheme `HM` with the promise `Mathri.Erf.HornerErr`. -/
+theorem XCell.ok_specG {HM : IR.Mode → Binary64 → List Nat →
+    Binary64} (hHM : Erf.HornerErr HM)
+    {e : XCell} (hok : e.ok = true) (m : IR.Mode) {h : Binary64} (hh : Fin64 h)
     (hr : |val h| ≤ 1 / 32) :
-    Fin64 (hornerM m h e.ws) ∧
-      |val (hornerM m h e.ws) - erfcx (dq e.c + val h)| ≤ erfcxB * erfcx (dq e.c + val h) ∧
+    Fin64 (HM m h e.ws) ∧
+      |val (HM m h e.ws) - erfcx (dq e.c + val h)| ≤ erfcxB * erfcx (dq e.c + val h) ∧
       1 / 64 ≤ erfcx (dq e.c + val h) := by
   simp only [XCell.ok, Bool.and_eq_true, decide_eq_true_eq] at hok
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨_, hfin⟩, hne⟩, h8⟩, hM⟩, hm⟩, hU⟩, hV⟩, hb⟩, h64⟩ := hok
@@ -60,7 +62,7 @@ theorem XCell.ok_spec {e : XCell} (hok : e.ok = true) (m : IR.Mode) {h : Binary6
     intro c hc; exact of_decide_eq_true (List.all_eq_true.1 h8 c hc)
   have hne' : e.ws.map dq ≠ [] := by simpa using hne
   have hr' : |val h| ≤ ((1 / 32 : ℚ) : ℝ) := by push_cast; exact hr
-  obtain ⟨hf, he⟩ := hornerM_err m (R := 1 / 32) (by norm_num) (by norm_num) hh
+  obtain ⟨hf, he⟩ := hHM m (R := 1 / 32) (by norm_num) (by norm_num) hh
     hr' (forall₂_dq hfin) h8' hne'
   have hc := abs_sub_erfcx_le_cellErr (c := dq e.c) (r := 1 / 32) (P := e.ws.map dq) (n := e.n)
     (K := e.K) hM hm hU hV (h := val h) hr'
@@ -92,11 +94,19 @@ theorem XCell.ok_spec {e : XCell} (hok : e.ok = true) (m : IR.Mode) {h : Binary6
   push_cast at hb'
   rw [← hornerR_eq_pv] at hc
   refine ⟨hf, ?_, h64'.trans hlo⟩
-  calc |val (hornerM m h e.ws) - erfcx (dq e.c + val h)|
-      ≤ |val (hornerM m h e.ws) - hornerR (val h) (e.ws.map dq)| +
+  calc |val (HM m h e.ws) - erfcx (dq e.c + val h)|
+      ≤ |val (HM m h e.ws) - hornerR (val h) (e.ws.map dq)| +
         |hornerR (val h) (e.ws.map dq) - erfcx (dq e.c + val h)| := abs_sub_le _ _ _
     _ ≤ _ := by
         have := mul_le_mul_of_nonneg_left hlo hB.le
-        linarith
+        linarith only [he, hc, hb', this]
+
+/-- **A cell.** -/
+theorem XCell.ok_spec {e : XCell} (hok : e.ok = true) (m : IR.Mode) {h : Binary64} (hh : Fin64 h)
+    (hr : |val h| ≤ 1 / 32) :
+    Fin64 (hornerM m h e.ws) ∧
+      |val (hornerM m h e.ws) - erfcx (dq e.c + val h)| ≤ erfcxB * erfcx (dq e.c + val h) ∧
+      1 / 64 ≤ erfcx (dq e.c + val h) :=
+  XCell.ok_specG Erf.hornerM_HornerErr hok m hh hr
 
 end Mathri.Erfc

@@ -761,6 +761,7 @@ public import Mathri.Cos.Spec
 public import Mathri.Emit.C
 public import Mathri.Emit.CVec
 public import Mathri.Erf.F32.CR.Gen
+public import Mathri.Erf.F32.CR.GenFma
 public import Mathri.Erf.F32.CR.Spec
 public import Mathri.Erf.F32.CR.TMD
 public import Mathri.Erf.F32.Cert
@@ -787,6 +788,7 @@ public import Mathri.Tgamma.F32.CR.ExcCert.Keys
 public import Mathri.Tgamma.F32.CR.ExcCert.Slots
 public import Mathri.Tgamma.F32.CR.ExcCert.Vals
 public import Mathri.Tgamma.F32.CR.Gen
+public import Mathri.Tgamma.F32.CR.GenFma
 public import Mathri.Tgamma.F32.CR.Spec
 public import Mathri.Tgamma.F32.CR.TMD
 public import Mathri.Tgamma.F32.Cert
@@ -1123,6 +1125,7 @@ public import Mathri.Real.ErfK
 public import Mathri.Erf.Promise
 public import Mathri.Erf.Spec
 public import Mathri.Erfc.F32.CR.Gen
+public import Mathri.Erfc.F32.CR.GenFma
 public import Mathri.Erfc.F32.CR.Spec
 public import Mathri.Erfc.F32.CR.TMD
 public import Mathri.Erfc.F32.Cert
