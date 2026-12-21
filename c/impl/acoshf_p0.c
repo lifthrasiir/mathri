@@ -56,7 +56,7 @@ MATHRI_IMPL_ALT float mathri_impl_acoshf_p0(float x) {
     } else {
       v11 = (float)v1;
     }
-    return mathri_float(mathri_bits(v11) & 0x7fffffff);
+    return mathri_fabsf(v11);
   } else {
     if (v0 - 0x3f800000 < 0x40000001) {
       return mathri_float(0x7f800000);
@@ -116,7 +116,7 @@ MATHRI_IMPL_ALT float mathri_impl_acoshf_p0(float x) {
     } else {
       v11 = (float)v1;
     }
-    return mathri_float(mathri_bits(v11) & 0x7fffffff);
+    return mathri_fabsf(v11);
   } else {
     if (v0 - 0x3f800000 < 0x40000001) {
       return mathri_float(0x7f800000);

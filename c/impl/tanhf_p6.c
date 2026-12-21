@@ -195,7 +195,7 @@ MATHRI_IMPL float mathri_impl_tanhf_p6(float x) {
   const float kf4 = k_f32[4];
   const float kf5 = k_f32[5];
   if ((mathri_bits(x) & 0x7fffffff) < 0x7f800000) {
-    const float v0 = mathri_float(mathri_bits(x) & 0x7fffffff);
+    const float v0 = mathri_fabsf(x);
     const float v1 = v0 < 0x1.cp2f ? v0 : 0x1.cp2f;
     const float v4 = v1 * v1;
     const float v2 = v1 * mathri_fmaf(v4, mathri_fmaf(v4, mathri_fmaf(v4, kf0, kf1), kf2), 0x1p0f) / mathri_fmaf(v4, mathri_fmaf(v4, mathri_fmaf(v4, kf3, kf4), kf5), 0x1p0f);
@@ -225,7 +225,7 @@ MATHRI_IMPL float mathri_impl_tanhf_p6(float x) {
   const float kf4 = k_f32[4];
   const float kf5 = k_f32[5];
   if ((mathri_bits(x) & 0x7fffffff) < 0x7f800000) {
-    const float v0 = mathri_float(mathri_bits(x) & 0x7fffffff);
+    const float v0 = mathri_fabsf(x);
     const float v1 = v0 < 0x1.cp2f ? v0 : 0x1.cp2f;
     const float v4 = v1 * v1;
     const float v2 = v1 * (v4 * (v4 * (v4 * kf0 + kf1) + kf2) + 0x1p0f) / (v4 * (v4 * (v4 * kf3 + kf4) + kf5) + 0x1p0f);

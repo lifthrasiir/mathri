@@ -50,7 +50,7 @@ MATHRI_IMPL float mathri_impl_sinhf_p2(float x) {
       const float v0 = x * x;
       return mathri_fmaf(x * v0, mathri_fmaf(v0, mathri_fmaf(v0, mathri_fmaf(v0, kf0, kf1), kf2), kf3), x);
     } else {
-      const float v1 = mathri_float(mathri_bits(x) & 0x7fffffff);
+      const float v1 = mathri_fabsf(x);
       const float v2 = mathri_fmaf(v1, kf12, kf11);
       const float v3 = v2 - kf11;
       const float v4 = mathri_fmaf(v3, kf9, mathri_fmaf(v3, kf10, v1));

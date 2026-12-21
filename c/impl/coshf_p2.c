@@ -38,7 +38,7 @@ MATHRI_IMPL float mathri_impl_coshf_p2(float x) {
   const double kd8 = k_f64[8];
   const double kd9 = k_f64[9];
   if ((mathri_bits(x) & 0x7fffffff) < 0x42ae0000) {
-    const float v0 = mathri_float(mathri_bits(x) & 0x7fffffff);
+    const float v0 = mathri_fabsf(x);
     const float v1 = mathri_fmaf(v0, kf8, kf7);
     const float v2 = v1 - kf7;
     const float v3 = mathri_fmaf(v2, kf5, mathri_fmaf(v2, kf6, v0));

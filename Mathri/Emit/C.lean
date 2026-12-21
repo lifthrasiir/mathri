@@ -671,7 +671,7 @@ def exprE (mode : Mode) {Γ : List Ty} {t : Ty} : Exp Γ t → List (List CE) �
   | .abs a, ns => do
     let (s1, a) ← exprE none a ns
     let a ← one a
-    return (s1, [{ s := s!"mathri_float(mathri_bits({a.s}) & 0x7fffffff)" }])
+    return (s1, [{ s := s!"mathri_fabsf({a.s})" }])
   | .bits a, ns => do
     let (s1, a) ← exprE none a ns
     let a ← one a

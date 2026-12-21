@@ -58,7 +58,7 @@ MATHRI_IMPL float mathri_impl_acosf_p0(float x) {
       v7 = v4 ? 0.0 : kd1;
     }
     const double v6 = v7;
-    return mathri_float(mathri_bits((float)mathri_fma(v3, v5, v6)) & 0x7fffffff);
+    return mathri_fabsf((float)mathri_fma(v3, v5, v6));
   } else {
     mathri_flag_invalid_f(x);
     return mathri_float(0x7fc00000);
@@ -123,7 +123,7 @@ MATHRI_IMPL float mathri_impl_acosf_p0(float x) {
       v7 = v4 ? 0.0 : kd1;
     }
     const double v6 = v7;
-    return mathri_float(mathri_bits((float)(v3 * v5 + v6)) & 0x7fffffff);
+    return mathri_fabsf((float)(v3 * v5 + v6));
   } else {
     mathri_flag_invalid_f(x);
     return mathri_float(0x7fc00000);

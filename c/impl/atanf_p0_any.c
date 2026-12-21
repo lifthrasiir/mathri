@@ -68,7 +68,7 @@ MATHRI_IMPL_ALT float mathri_impl_atanf_p0_any(float x) {
       } else {
         v12 = (float)v2;
       }
-      return mathri_float(mathri_bits(mathri_float(mathri_bits(v12) & 0x7fffffff)) ^ (v0 & 0x80000000));
+      return mathri_float(mathri_bits(mathri_fabsf(v12)) ^ (v0 & 0x80000000));
     } else {
       if (v1 < 0x7f800001) {
         return mathri_float(0x3fc90fdb ^ (v0 & 0x80000000));

@@ -30,7 +30,7 @@ MATHRI_IMPL float mathri_impl_sinf_p12(float x) {
     const float v5 = v3 * v3;
     const float v4 = mathri_fmaf(v5 * v3, mathri_fmaf(v5, kf1, kf2), v3);
     const float v0 = mathri_float(mathri_bits(v4) ^ (mathri_bits(v1) << 31));
-    if (mathri_float(mathri_bits(x) & 0x7fffffff) < kf0) {
+    if (mathri_fabsf(x) < kf0) {
       return x;
     } else {
       return v0;

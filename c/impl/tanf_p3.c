@@ -44,15 +44,15 @@ MATHRI_IMPL float mathri_impl_tanf_p3(float x) {
     const float v6 = (mathri_bits(v1) & 1) == 0 ? v4 : -v5;
     const float v7 = (mathri_bits(v1) & 1) == 0 ? v5 : v4;
     const float v0 = v6 / v7;
-    if (mathri_float(mathri_bits(x) & 0x7fffffff) < kf0) {
+    if (mathri_fabsf(x) < kf0) {
       return x;
     } else {
       return v0;
     }
   } else {
     if ((mathri_bits(x) & 0x7fffffff) < 0x7f800000) {
-      if (mathri_float(mathri_bits(x) & 0x7fffffff) < 0x1p15f) {
-        if (mathri_float(mathri_bits(x) & 0x7fffffff) < kf0) {
+      if (mathri_fabsf(x) < 0x1p15f) {
+        if (mathri_fabsf(x) < kf0) {
           mathri_flag_underflow_f(x);
           return x;
         } else {

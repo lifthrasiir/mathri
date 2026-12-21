@@ -53,7 +53,7 @@ MATHRI_IMPL float mathri_impl_acosf_p1(float x) {
       const float v23 = mathri_fmaf(v22 * v22, mathri_fmaf(v19, kf0, kf1), mathri_fmaf(v22, mathri_fmaf(v19, kf2, kf3), mathri_fmaf(v19, kf4, kf5)));
       const float v24 = mathri_fmaf(v21 * (v14 * v19), v23, v16);
       const float v25 = mathri_fmaf(v14, v21, v15);
-      return mathri_float(mathri_bits(v25 + v24) & 0x7fffffff);
+      return mathri_fabsf(v25 + v24);
     } else {
       mathri_flag_invalid_f(x);
       return mathri_float(0x7fc00000);

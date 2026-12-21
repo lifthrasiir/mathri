@@ -27,8 +27,8 @@ MATHRI_IMPL float mathri_impl_sinf_p3_cut256(float x) {
   const float kf11 = k_f32[11];
   const float kf12 = k_f32[12];
   if ((mathri_bits(x) & 0x7fffffff) < 0x7f800000) {
-    if (mathri_float(mathri_bits(x) & 0x7fffffff) < kf0) {
-      if (mathri_float(mathri_bits(x) & 0x7fffffff) < kf1) {
+    if (mathri_fabsf(x) < kf0) {
+      if (mathri_fabsf(x) < kf1) {
         mathri_flag_underflow_f(x);
         return x;
       } else {

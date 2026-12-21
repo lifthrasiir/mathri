@@ -29,7 +29,7 @@ MATHRI_IMPL mathri_f32_in mathri_impl_expf_in(float x) {
       if (x < kf1) {
         return (struct mathri_f32_in){ mathri_float(0), mathri_float(1) };
       } else {
-        if (mathri_float(mathri_bits(x) & 0x7fffffff) < kf2) {
+        if (mathri_fabsf(x) < kf2) {
           if ((v0 & 0x7fffffff) == 0) {
             return (struct mathri_f32_in){ mathri_float(0x3f800000), mathri_float(0x3f800000) };
           } else {

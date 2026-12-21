@@ -71,7 +71,7 @@ MATHRI_IMPL float mathri_impl_acosf_p0_any(float x) {
     } else {
       v9 = (uint32_t)(((v3 + 0xfffffff + ((v3 >> 29) & 1) - UINT64_C(0x3800000000000000)) >> 29) + v5);
     }
-    return mathri_float(mathri_bits(mathri_float(v9)) & 0x7fffffff);
+    return mathri_fabsf(mathri_float(v9));
   } else {
     mathri_flag_invalid_f(x);
     return mathri_float(0x7fc00000);

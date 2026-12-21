@@ -15,8 +15,8 @@ MATHRI_IMPL float mathri_impl_hypotf_p20(float x, float y) {
   const uint32_t v0 = mathri_bits(x) & 0x7fffffff;
   const uint32_t v1 = mathri_bits(y) & 0x7fffffff;
   if (((v0 + 0x800000) | (v1 + 0x800000)) < 0x80000000) {
-    const float v3 = mathri_float(mathri_bits(x) & 0x7fffffff);
-    const float v4 = mathri_float(mathri_bits(y) & 0x7fffffff);
+    const float v3 = mathri_fabsf(x);
+    const float v4 = mathri_fabsf(y);
     const int v5 = v3 < v4;
     const float v2 = (float)(kd0 * (double)(v5 ? v4 : v3) + kd1 * (double)(v5 ? v3 : v4));
     mathri_flag_underflow_f(v2);

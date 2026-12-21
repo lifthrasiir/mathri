@@ -28,7 +28,7 @@ MATHRI_IMPL float mathri_impl_tanf_cr(float x) {
     const uint32_t v0 = mathri_bits(x);
     const uint32_t v1 = v0 & 0x7fffffff;
     if (v1 < 0x7f800000) {
-      if (mathri_float(mathri_bits(x) & 0x7fffffff) < kf0) {
+      if (mathri_fabsf(x) < kf0) {
         mathri_flag_underflow_f(x);
         return x;
       } else {
@@ -38,7 +38,7 @@ MATHRI_IMPL float mathri_impl_tanf_cr(float x) {
           return mathri_float((v0 & 0x80000000) ^ v3);
         } else {
           double v50;
-          if (mathri_float(mathri_bits(x) & 0x7fffffff) < kf1) {
+          if (mathri_fabsf(x) < kf1) {
             const double v4 = (double)x;
             const double v5 = v4 * kd7 + kd5;
             const double v6 = v4 * kd4 - (v5 - kd5) + v4 * kd6;
@@ -141,7 +141,7 @@ MATHRI_IMPL float mathri_impl_tanf_cr(float x) {
         } else {
           double v94;
           if (v52 < 0x49800000) {
-            const double v55 = (double)mathri_float(mathri_bits(x) & 0x7fffffff);
+            const double v55 = (double)mathri_fabsf(x);
             const double v56 = v55 + v55;
             const double v57 = v56 * kd19 + kd20;
             const uint64_t v58 = ((mathri_bits64(v57) & UINT64_C(0xfffffffffffff)) + 0x200000) >> 22;

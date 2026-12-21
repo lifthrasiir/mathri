@@ -26,11 +26,11 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED float mathri_sinf_nofma(float p
   const uint32_t v0 = mathri_bits(p0);
   const uint32_t v1 = v0 & 0x7fffffff;
   if (v1 < 0x7f800000) {
-    if (mathri_float(mathri_bits(p0) & 0x7fffffff) < kf0) {
+    if (mathri_fabsf(p0) < kf0) {
       mathri_flag_underflow_f(p0);
       return p0;
     } else {
-      if (mathri_float(mathri_bits(p0) & 0x7fffffff) < kf1) {
+      if (mathri_fabsf(p0) < kf1) {
         const double v2 = (double)p0;
         const double v3 = v2 * kd7 + kd5;
         const double v4 = v2 * kd4 - (v3 - kd5) + v2 * kd6;

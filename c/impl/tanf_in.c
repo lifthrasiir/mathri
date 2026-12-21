@@ -39,7 +39,7 @@ MATHRI_IMPL mathri_f32_in mathri_impl_tanf_in(float x) {
         }
       } else {
         double v67;
-        if (mathri_float(mathri_bits(x) & 0x7fffffff) < kf0) {
+        if (mathri_fabsf(x) < kf0) {
           const double v21 = (double)x;
           const double v22 = v21 * kd7 + kd5;
           const double v23 = v21 * kd4 - (v22 - kd5) + v21 * kd6;
@@ -181,7 +181,7 @@ MATHRI_IMPL mathri_f32_in mathri_impl_tanf_in(float x) {
         } else {
           double v119;
           if (v70 < 0x49800000) {
-            const double v80 = (double)mathri_float(mathri_bits(x) & 0x7fffffff);
+            const double v80 = (double)mathri_fabsf(x);
             const double v81 = v80 + v80;
             const double v82 = v81 * kd18 + kd19;
             const uint64_t v83 = ((mathri_bits64(v82) & UINT64_C(0xfffffffffffff)) + 0x200000) >> 22;

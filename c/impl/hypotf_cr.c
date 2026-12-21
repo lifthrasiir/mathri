@@ -161,7 +161,7 @@ MATHRI_IMPL float mathri_impl_hypotf_cr(float x, float y) {
   const uint32_t v0 = mathri_bits(x) & 0x7fffffff;
   const uint32_t v1 = mathri_bits(y) & 0x7fffffff;
   if (((v0 + 0x800000) | (v1 + 0x800000)) < 0x80000000) {
-    const double v3 = mathri_hypotf_ker((double)mathri_float(mathri_bits(x) & 0x7fffffff), (double)mathri_float(mathri_bits(y) & 0x7fffffff));
+    const double v3 = mathri_hypotf_ker((double)mathri_fabsf(x), (double)mathri_fabsf(y));
     const float v2 = (float)v3;
     mathri_flag_underflow_f(v2);
     return v2;

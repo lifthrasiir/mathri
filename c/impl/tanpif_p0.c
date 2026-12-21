@@ -28,8 +28,8 @@ MATHRI_IMPL_ALT float mathri_impl_tanpif_p0(float x) {
   const uint32_t v0 = mathri_bits(x);
   const uint32_t v1 = v0 & 0x7fffffff;
   if (v1 < 0x7f800000) {
-    if (mathri_float(mathri_bits(x) & 0x7fffffff) < kf0) {
-      const double v2 = (double)mathri_float(mathri_bits(x) & 0x7fffffff) * kd7;
+    if (mathri_fabsf(x) < kf0) {
+      const double v2 = (double)mathri_fabsf(x) * kd7;
       const double v3 = v2 + kd6;
       const double v4 = v2 - (v3 - kd6);
       const double v33 = mathri_opq64(0x1p0);
@@ -114,8 +114,8 @@ MATHRI_IMPL_ALT float mathri_impl_tanpif_p0(float x) {
   const uint32_t v0 = mathri_bits(x);
   const uint32_t v1 = v0 & 0x7fffffff;
   if (v1 < 0x7f800000) {
-    if (mathri_float(mathri_bits(x) & 0x7fffffff) < kf0) {
-      const double v2 = (double)mathri_float(mathri_bits(x) & 0x7fffffff) * kd7;
+    if (mathri_fabsf(x) < kf0) {
+      const double v2 = (double)mathri_fabsf(x) * kd7;
       const double v3 = v2 + kd6;
       const double v4 = v2 - (v3 - kd6);
       const double v37 = mathri_opq64(0x1p0);

@@ -29,7 +29,7 @@ MATHRI_IMPL float mathri_impl_sinf_p0_m32768(float x) {
   const float kf9 = k_f32[9];
   const float kf10 = k_f32[10];
   const float kf11 = k_f32[11];
-  if (mathri_float(mathri_bits(x) & 0x7fffffff) < kf0) {
+  if (mathri_fabsf(x) < kf0) {
     mathri_flag_underflow_f(x);
     return x;
   } else {

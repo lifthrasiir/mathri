@@ -47,7 +47,7 @@ MATHRI_IMPL float mathri_impl_asinf_p0(float x) {
       const double v11 = mathri_fma(v14, v19, v18);
       const double v3 = mathri_fma(v10 * v8, v11, v10);
       const double v4 = mathri_fma(v3, -0x1p1, kd0);
-      return mathri_float(mathri_bits(mathri_float(mathri_bits((float)(v2 ? v3 : v4)) & 0x7fffffff)) ^ (v0 & 0x80000000));
+      return mathri_float(mathri_bits(mathri_fabsf((float)(v2 ? v3 : v4))) ^ (v0 & 0x80000000));
     } else {
       mathri_flag_invalid_f(x);
       return mathri_float(0x7fc00000);
@@ -102,7 +102,7 @@ MATHRI_IMPL float mathri_impl_asinf_p0(float x) {
       const double v11 = v26;
       const double v3 = v10 + v10 * v8 * v11;
       const double v4 = v3 * (-0x1p1) + kd0;
-      return mathri_float(mathri_bits(mathri_float(mathri_bits((float)(v2 ? v3 : v4)) & 0x7fffffff)) ^ (v0 & 0x80000000));
+      return mathri_float(mathri_bits(mathri_fabsf((float)(v2 ? v3 : v4))) ^ (v0 & 0x80000000));
     } else {
       mathri_flag_invalid_f(x);
       return mathri_float(0x7fc00000);

@@ -34,10 +34,10 @@ MATHRI_IMPL_ALT float mathri_impl_cosf_p0_any(float x) {
   const uint32_t v0 = mathri_bits(x);
   const uint32_t v1 = v0 & 0x7fffffff;
   if (v1 < 0x7f800000) {
-    if (mathri_float(mathri_bits(x) & 0x7fffffff) < kf0) {
+    if (mathri_fabsf(x) < kf0) {
       return 0x1p0f;
     } else {
-      if (mathri_float(mathri_bits(x) & 0x7fffffff) < kf1) {
+      if (mathri_fabsf(x) < kf1) {
         const double v2 = (double)x;
         const double v3 = mathri_opq64(0x1p0);
         if (v3 - kd0 < v3 + kd1) {
@@ -152,10 +152,10 @@ MATHRI_IMPL_ALT float mathri_impl_cosf_p0_any(float x) {
   const uint32_t v0 = mathri_bits(x);
   const uint32_t v1 = v0 & 0x7fffffff;
   if (v1 < 0x7f800000) {
-    if (mathri_float(mathri_bits(x) & 0x7fffffff) < kf0) {
+    if (mathri_fabsf(x) < kf0) {
       return 0x1p0f;
     } else {
-      if (mathri_float(mathri_bits(x) & 0x7fffffff) < kf1) {
+      if (mathri_fabsf(x) < kf1) {
         const double v2 = (double)x;
         const double v3 = mathri_opq64(0x1p0);
         if (v3 - kd0 < v3 + kd1) {

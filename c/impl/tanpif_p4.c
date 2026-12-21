@@ -23,14 +23,14 @@ MATHRI_IMPL float mathri_impl_tanpif_p4(float x) {
   const uint32_t v0 = mathri_bits(x);
   const uint32_t v1 = v0 & 0x7fffffff;
   if (v1 < 0x4b800000) {
-    const float v2 = mathri_float(mathri_bits(x) & 0x7fffffff);
+    const float v2 = mathri_fabsf(x);
     const float v3 = v2 - (v2 + 0x1p25f - 0x1p25f);
     const float v4 = v3;
     const float v5 = v4 + kf5;
     const float v6 = v4 - (v5 - kf5);
     const float v11 = v6 * v6;
     const float v7 = v6 * mathri_fmaf(v11, mathri_fmaf(v11, mathri_fmaf(v11, mathri_fmaf(v11, kf0, kf1), kf2), kf3), kf4);
-    const float v9 = 0x1p-1f - mathri_float(mathri_bits(v6) & 0x7fffffff);
+    const float v9 = 0x1p-1f - mathri_fabsf(v6);
     const float v10 = v9 * v9;
     const float v8 = v9 * mathri_fmaf(v10, mathri_fmaf(v10, mathri_fmaf(v10, mathri_fmaf(v10, kf0, kf1), kf2), kf3), kf4);
     return mathri_float(mathri_bits((mathri_float(mathri_bits(v7) ^ (mathri_bits(v5) << 31)) + 0.0f) / mathri_float(mathri_bits(v8) ^ (mathri_bits(v5) << 31))) ^ (v0 & 0x80000000));
@@ -60,14 +60,14 @@ MATHRI_IMPL float mathri_impl_tanpif_p4(float x) {
   const uint32_t v0 = mathri_bits(x);
   const uint32_t v1 = v0 & 0x7fffffff;
   if (v1 < 0x4b800000) {
-    const float v2 = mathri_float(mathri_bits(x) & 0x7fffffff);
+    const float v2 = mathri_fabsf(x);
     const float v3 = v2 - (v2 + 0x1p25f - 0x1p25f);
     const float v4 = v3;
     const float v5 = v4 + kf5;
     const float v6 = v4 - (v5 - kf5);
     const float v11 = v6 * v6;
     const float v7 = v6 * (v11 * (v11 * (v11 * (v11 * kf0 + kf1) + kf2) + kf3) + kf4);
-    const float v9 = 0x1p-1f - mathri_float(mathri_bits(v6) & 0x7fffffff);
+    const float v9 = 0x1p-1f - mathri_fabsf(v6);
     const float v10 = v9 * v9;
     const float v8 = v9 * (v10 * (v10 * (v10 * (v10 * kf0 + kf1) + kf2) + kf3) + kf4);
     return mathri_float(mathri_bits((mathri_float(mathri_bits(v7) ^ (mathri_bits(v5) << 31)) + 0.0f) / mathri_float(mathri_bits(v8) ^ (mathri_bits(v5) << 31))) ^ (v0 & 0x80000000));

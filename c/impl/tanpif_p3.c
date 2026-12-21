@@ -29,8 +29,8 @@ MATHRI_IMPL float mathri_impl_tanpif_p3(float x) {
   const uint32_t v0 = mathri_bits(x);
   const uint32_t v1 = v0 & 0x7fffffff;
   if (v1 < 0x7f800000) {
-    if (mathri_float(mathri_bits(x) & 0x7fffffff) < kf0) {
-      const float v2 = mathri_float(mathri_bits(x) & 0x7fffffff);
+    if (mathri_fabsf(x) < kf0) {
+      const float v2 = mathri_fabsf(x);
       float v22;
       if (v2 < 0x1p21f) {
         float v11;
@@ -97,8 +97,8 @@ MATHRI_IMPL float mathri_impl_tanpif_p3(float x) {
   const uint32_t v0 = mathri_bits(x);
   const uint32_t v1 = v0 & 0x7fffffff;
   if (v1 < 0x7f800000) {
-    if (mathri_float(mathri_bits(x) & 0x7fffffff) < kf0) {
-      const float v2 = mathri_float(mathri_bits(x) & 0x7fffffff);
+    if (mathri_fabsf(x) < kf0) {
+      const float v2 = mathri_fabsf(x);
       float v22;
       if (v2 < 0x1p21f) {
         float v11;

@@ -41,7 +41,7 @@ MATHRI_IMPL float mathri_impl_tanhf_p3(float x) {
   const double kd12 = k_f64[12];
   const double kd13 = k_f64[13];
   if ((mathri_bits(x) & 0x7fffffff) < 0x41200000) {
-    const float v0 = mathri_float(mathri_bits(x) & 0x7fffffff);
+    const float v0 = mathri_fabsf(x);
     const float v1 = mathri_fmaf(v0, kf8, kf7);
     const float v2 = v1 - kf7;
     const float v3 = mathri_fmaf(v2, kf5, mathri_fmaf(v2, kf6, v0 + v0));

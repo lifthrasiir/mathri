@@ -23,7 +23,7 @@ MATHRI_IMPL float mathri_impl_cospif_p2(float x) {
   const uint32_t v0 = mathri_bits(x);
   const uint32_t v1 = v0 & 0x7fffffff;
   if (v1 < 0x4b800000) {
-    const float v2 = mathri_float(mathri_bits(x) & 0x7fffffff);
+    const float v2 = mathri_fabsf(x);
     const float v3 = v2 - (v2 + 0x1p25f - 0x1p25f);
     const float v4 = 0x1p-1f - v3;
     const float v5 = v4 + kf5;
@@ -61,8 +61,8 @@ MATHRI_IMPL float mathri_impl_cospif_p2(float x) {
   const uint32_t v0 = mathri_bits(x);
   const uint32_t v1 = v0 & 0x7fffffff;
   if (v1 < 0x7f800000) {
-    if (mathri_float(mathri_bits(x) & 0x7fffffff) < kf0) {
-      const float v2 = mathri_float(mathri_bits(x) & 0x7fffffff);
+    if (mathri_fabsf(x) < kf0) {
+      const float v2 = mathri_fabsf(x);
       if (v2 < 0x1p21f) {
         const float v3 = v2 * 0x1p1f + kf9;
         const float v4 = (v3 - kf9) * (-0x1p-1f) + v2;

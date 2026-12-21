@@ -134,7 +134,7 @@ MATHRI_IMPL mathri_f32_in mathri_impl_hypotf_in(float x, float y) {
   const uint32_t v0 = mathri_bits(x) & 0x7fffffff;
   const uint32_t v1 = mathri_bits(y) & 0x7fffffff;
   if (((v0 + 0x800000) | (v1 + 0x800000)) < 0x80000000) {
-    const struct mathri_hypotf_in_ker_r v2 = mathri_hypotf_in_ker((double)mathri_float(mathri_bits(x) & 0x7fffffff), (double)mathri_float(mathri_bits(y) & 0x7fffffff));
+    const struct mathri_hypotf_in_ker_r v2 = mathri_hypotf_in_ker((double)mathri_fabsf(x), (double)mathri_fabsf(y));
     return (struct mathri_f32_in){ v2.r0, v2.r1 };
   } else {
     if (v0 == 0x7f800000) {

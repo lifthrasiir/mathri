@@ -23,14 +23,14 @@ MATHRI_IMPL float mathri_impl_tanpif_cr(float x) {
     const uint32_t v0 = mathri_bits(x);
     const uint32_t v1 = v0 & 0x7fffffff;
     if (v1 < 0x7f800000) {
-      if (mathri_float(mathri_bits(x) & 0x7fffffff) < kf0) {
+      if (mathri_fabsf(x) < kf0) {
         const uint32_t v2 = (v1 * 0xc94bdd21) >> 27;
         float v22;
         if (mathri_tab_70365b36[v2] == v1) {
           const uint32_t v3 = mathri_tab_9c409ccc[v2];
           v22 = mathri_float(v3);
         } else {
-          const double v4 = (double)mathri_float(mathri_bits(x) & 0x7fffffff) * kd5;
+          const double v4 = (double)mathri_fabsf(x) * kd5;
           const double v5 = v4 + kd4;
           const double v6 = v4 - (v5 - kd4);
           const uint32_t v7 = (uint32_t)mathri_bits64(v5);
@@ -82,7 +82,7 @@ MATHRI_IMPL float mathri_impl_tanpif_cr(float x) {
         return (float)((double)x * kd0);
       } else {
         if (v25 < 0x4b800000) {
-          const double v26 = (double)mathri_float(mathri_bits(x) & 0x7fffffff);
+          const double v26 = (double)mathri_fabsf(x);
           const double v27 = v26 + kd9;
           const double v28 = v26 - (v27 - kd9);
           const double v29 = 0x1p-1 - mathri_double(mathri_bits64(v28) & UINT64_C(0x7fffffffffffffff));
