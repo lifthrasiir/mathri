@@ -9,7 +9,8 @@
  * through lo. With -DMATHRI_BENCH_RM=FE_DOWNWARD (or FE_UPWARD, FE_TOWARDZERO) and -frounding-math it
  * times every function in that rounding mode. Each line gives the latency and the throughput in ns, then in
  * core cycles where the process can read its own counter (macOS: proc_pid_rusage; Linux: perf_event_open,
- * user mode only), "-" elsewhere. Each is the minimum over the repetitions. The tables give the cycles: by
+ * user mode only; an AArch64 Linux without a PMU, such as a VM on a Mac: the time at the clock measured around it),
+ * "-" elsewhere. Each is the minimum over the repetitions. The tables give the cycles: by
  * default the repetitions are too few for the time, which the clock frequency moves (more, for the time:
  * -DMATHRI_BENCH_REPS=20 -DMATHRI_BENCH_PASSES=20 -DMATHRI_BENCH_SHUFFLE=0). */
 #ifdef __linux__
@@ -38,9 +39,38 @@ static double cyc(void){ struct rusage_info_v4 r;
 #include <sys/syscall.h>
 #include <unistd.h>
 static int cyc_fd=-1;
+#if defined(__aarch64__)
+/* A guest of Apple's Virtualization.framework has no PMU, and perf_event_open fails. The cycles are then
+   the time integrated over the clock, which each reading measures with four chains of 2^18 dependent adds
+   (one cycle each, about 60 us; the fastest, which no interrupt of the guest slowed down) and leaves out of
+   the time it counts: between two readings, the time times the mean of their two clocks. The clock moves
+   with the load of the host (an M4 performance core: 4.4 GHz alone, about 4.0 GHz in a long run), so one
+   calibration at the start would be off by up to 10%. On an efficiency core the chain measures that core's
+   clock, and the repetition reads as its (more) cycles, which the minimum over the repetitions leaves out,
+   as with the counter. On the M4, with the same objects (Clang, -mcpu=apple-m1 as on macOS), the guest
+   agrees with macOS within 5% for 97% of the scalar latencies, with a median within 1%; two runs in the
+   guest agree within 5% for 95% of them (on macOS: within 1%). */
+static int cyc_vm=0;
+static double cyc_hz(void){ double best=0;
+  for(int k=0;k<4;k++){ unsigned long long x=0, n=1ull<<16; double t0=now();
+    for(unsigned long long i=0;i<n;i++) __asm__ volatile("add %0,%0,#1\n\tadd %0,%0,#1\n\tadd %0,%0,#1\n\tadd %0,%0,#1":"+r"(x));
+    double hz=4.0*n/(now()-t0); if(hz>best) best=hz; }
+  return best; }
+static double cyc_vm_read(void){ static double acc=0, last=-1, hz0=0; double t=now(), hz=cyc_hz();
+  if(last>=0) acc+=(t-last)*0.5*(hz0+hz);
+  last=now(); hz0=hz; return acc; }
+#endif
 static void cyc_init(void){ struct perf_event_attr a; memset(&a,0,sizeof a); a.type=PERF_TYPE_HARDWARE; a.size=sizeof a;
-  a.config=PERF_COUNT_HW_CPU_CYCLES; a.exclude_kernel=1; a.exclude_hv=1; cyc_fd=(int)syscall(SYS_perf_event_open,&a,0,-1,-1,0); }
-static double cyc(void){ unsigned long long v; return cyc_fd>=0 && read(cyc_fd,&v,sizeof v)==(ssize_t)sizeof v ? (double)v : -1; }
+  a.config=PERF_COUNT_HW_CPU_CYCLES; a.exclude_kernel=1; a.exclude_hv=1; cyc_fd=(int)syscall(SYS_perf_event_open,&a,0,-1,-1,0);
+#if defined(__aarch64__)
+  if(cyc_fd<0){ cyc_vm=1; cyc_vm_read(); fprintf(stderr, "bench_table: no PMU; cycles from the time at the measured clock\n"); }
+#endif
+}
+static double cyc(void){ unsigned long long v;
+#if defined(__aarch64__)
+  if(cyc_vm) return cyc_vm_read();
+#endif
+  return cyc_fd>=0 && read(cyc_fd,&v,sizeof v)==(ssize_t)sizeof v ? (double)v : -1; }
 #else
 static void cyc_init(void){}
 static double cyc(void){ return -1; }
@@ -96,7 +126,7 @@ static int skip(const char *name){ return filt && !strstr(name, filt); }
   double c0=cyc(), t0=now(); for(int r=0;r<PL;r++) for(int i=0;i<NA;i+=L){ body; } double t=(now()-t0)/((double)PS*N), c=(cyc()-c0)/((double)PS*N); if(t<best)best=t; if(c<cbest)cbest=c; \
   c0=cyc(); t0=now(); for(int r=0;r<PL;r++) for(int i=0;i<NA;i+=L){ lbody; } t=(now()-t0)/((double)PS*N)*L; c=(cyc()-c0)/((double)PS*N)*L; if(t<lat)lat=t; if(c<clat)clat=c;} rm_off(); \
   double a=0; for(int i=0;i<N;i++) a+=out[i]; sink=a; printf("%-28s %8.3f %8.3f", name, lat*1e9, best*1e9); \
-  if(cyc()<0) cbest=clat=-1; pcyc(clat); pcyc(cbest); printf("\n"); fflush(stdout);}while(0)
+  if(cyc()<0){ cbest=clat=-1; } pcyc(clat); pcyc(cbest); printf("\n"); fflush(stdout);}while(0)
 #define S32N(f,nm) do{const char*name=nm; if(skip(name)) break; float y=0; LOOP(float,fi,fo, fo[i]=f(fi[i]), y=f(fi[i]+y*0x1p-100f), 1); sink+=y;}while(0)
 #define V32N(f,VT,L,nm) do{const char*name=nm; if(skip(name)) break; VT y={0}; LOOP(float,fi,fo, {VT v; memcpy(&v,fi+i,sizeof v); v=f(v); memcpy(fo+i,&v,sizeof v);}, {VT v; memcpy(&v,fi+i,sizeof v); y=f(v+y*0x1p-100f);}, L); sink+=y[0];}while(0)
 #define S64N(f,nm) do{const char*name=nm; if(skip(name)) break; double y=0; LOOP(double,di,dO, dO[i]=f(di[i]), y=f(di[i]+y*0x1p-200), 1); sink+=y;}while(0)

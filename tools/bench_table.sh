@@ -11,7 +11,9 @@
 # cycles, the minimum over the runs. FILTER (bench_table's argument) times only the programs whose
 # names contain it; "" for all. OUTDIR/progress.log tells which run is going; the raw runs are kept
 # as OUTDIR/<config>.run<i>.txt (ns latency, ns throughput, cycles latency, cycles throughput); the libraries
-# and binaries are deleted at the end unless KEEP=1.
+# and binaries are deleted at the end unless KEEP=1. CC (default cc) is the compiler of both,
+# XCFLAGS more flags of both (e.g. -mcpu=apple-m1 on Linux, the tuning of macOS' Clang); JOBS limits
+# make -j (e.g. JOBS=3 in a VM whose memory an unlimited -j exhausts).
 set -e
 R=${0:A:h:h}
 C=${MATHRI_C:-$R/c}; C=${C:A}
@@ -19,18 +21,19 @@ OUT=${1:?usage: tools/bench_table.sh OUTDIR [FILTER [CONFIG...]]}; OUT=${OUT:A}
 FILT=${2:-}
 CONFIGS=(${@:3}); (( ${#CONFIGS} )) || CONFIGS=(fma-RN fma-RD fma-RU fma-RZ nofma-RN nofma-RD nofma-RU nofma-RZ)
 RUNS=${RUNS:-2}
+CC=${CC:-cc}
 mkdir -p $OUT
 typeset -A RM; RM=(RN "" RD FE_DOWNWARD RU FE_UPWARD RZ FE_TOWARDZERO)
 for f in fma nofma; do
   if [[ " ${CONFIGS[*]} " == *" $f-"* ]]; then
     extra=(); [[ $f == nofma ]] && extra=(-DMATHRI_NO_FMA)
-    make -s -C $C -j BUILD=$OUT/lib-$f CFLAGS="-O3 -DMATHRI_IMPLS=1 $extra" >$OUT/make-$f.log 2>&1
+    make -s -C $C -j${JOBS:-} CC=$CC BUILD=$OUT/lib-$f CFLAGS="-O3 -DMATHRI_IMPLS=1 $extra ${=XCFLAGS:-}" >$OUT/make-$f.log 2>&1
   fi
 done
 for c in $CONFIGS; do
   f=${c%-*}; m=${c#*-}; extra=(); [[ $f == nofma ]] && extra=(-DMATHRI_NO_FMA)
   rmf=(); [[ -n ${RM[$m]} ]] && rmf=(-DMATHRI_BENCH_RM=${RM[$m]} -frounding-math)
-  cc -O3 -std=c99 -ffp-contract=off -fno-math-errno $extra $rmf -I$C $R/tests/bench_table.c $OUT/lib-$f/libmathri.a -lm -o $OUT/bt-$c
+  $CC -O3 ${=XCFLAGS:-} -std=c99 -ffp-contract=off -fno-math-errno $extra $rmf -I$C $R/tests/bench_table.c $OUT/lib-$f/libmathri.a -lm -o $OUT/bt-$c
 done
 for run in {1..$RUNS}; do for c in $CONFIGS; do
   echo "$(date +%T) run $run $c" >> $OUT/progress.log
