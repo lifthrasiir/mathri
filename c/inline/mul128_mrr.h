@@ -6,21 +6,8 @@
 struct mathri_mul128_mrr_r { uint64_t r0; uint64_t r1; };
 static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_mul128_mrr_r mathri_mul128_mrr(uint64_t p0, uint64_t p1) {
   MATHRI_FP_EXCEPT
-  const uint64_t v0 = p1 >> 32;
-  const uint64_t v1 = p1 & 0xffffffff;
-  const uint64_t v2 = v1 * v1;
-  const uint64_t v3 = v0 * v1;
-  const uint64_t v4 = v2 + (v3 << 33);
-  const uint64_t v5 = v0 * v0 + (v3 >> 31) + (v4 < v2 ? 1 : 0);
-  const uint64_t v6 = p0 >> 32;
-  const uint64_t v7 = p0 & 0xffffffff;
-  const uint64_t v8 = v4 >> 32;
-  const uint64_t v9 = v4 & 0xffffffff;
-  const uint64_t v10 = v7 * v9;
-  const uint64_t v11 = v7 * v8;
-  const uint64_t v12 = v6 * v9;
-  const uint64_t v13 = (v10 >> 32) + (v11 & 0xffffffff) + (v12 & 0xffffffff);
-  return (struct mathri_mul128_mrr_r){ v6 * v8 + (v11 >> 32) + (v12 >> 32) + (v13 >> 32) + p0 * v5, (v10 & 0xffffffff) + (v13 << 32) };
+  const uint64_t v0 = p1 * p1;
+  return (struct mathri_mul128_mrr_r){ mathri_umulhi64(p0, v0) + p0 * mathri_umulhi64(p1, p1), p0 * v0 };
 }
 
 #endif

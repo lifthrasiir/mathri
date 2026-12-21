@@ -12,7 +12,7 @@ by `2^54` first (exactly). With `x = m·4^k`, `m = M·2^-52 ∈ [1, 4)` (`M` of 
 
     r0 = (1/m)·√m                        three binary64 operations, within 13·2^-54·f of f
     R0 = r0·2^54                         an integer below 2^55
-    (hi, lo) = M·R0·R0 - 2^160 mod 2^128           (mul128_mrr: 64-bit products, no __int128)
+    (hi, lo) = M·R0·R0 - 2^160 mod 2^128           (mul128_mrr: low and high words of 64-bit products, `umulhi`)
     Wk = -⌊(R0 >> 23)·⌊hi/2^16⌋ / 2^28⌋            ≈ (f·2^54 - R0)·2^30: one Newton step
     n = ⌊Wk/2^30⌉,  fr = Wk - n·2^30,  b = R0 + n   B = f·2^54 within 1 of b
     side = sign(fr); when |fr| < 256 (cold path), the sign of 1 - M·b²·2^-160, exactly (mul128_mrr on b)

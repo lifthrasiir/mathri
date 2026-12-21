@@ -23,7 +23,7 @@ private theorem bm {t : ℤ} (h1 : -2 ^ 63 ≤ t) (h2 : t < 2 ^ 63) : t.bmod (2 
 private theorem mrr_int {M R : ℕ} (hM : M < 2 ^ 55) (hR : R < 2 ^ 55) :
     ((mulHi (BitVec.ofNat 64 M) (sqHi (BitVec.ofNat 64 R)) (sqLo (BitVec.ofNat 64 R))).toNat : ℤ) * 2 ^ 64 +
       (mulLo (BitVec.ofNat 64 M) (sqLo (BitVec.ofNat 64 R))).toNat = dD M R % 2 ^ 128 := by
-  have h := mrr_spec M R hM hR
+  have h := mrr_spec M R (by omega) (by omega)
   have hX : ((M * R * R % 2 ^ 128 : ℕ) : ℤ) = dD M R % 2 ^ 128 := by
     unfold dD
     rw [Int.natCast_mod]; push_cast

@@ -40,7 +40,7 @@ private theorem mod_combine (X Y : ℤ) (H L a : ℤ) (h : H * 2 ^ 64 + L = X % 
 private theorem cube_int {M R : ℕ} (hM : M < 2 ^ 55) (hR : R < 2 ^ 55) :
     ((cubeHi (BitVec.ofNat 64 M) (BitVec.ofNat 64 R)).toNat : ℤ) * 2 ^ 64 +
       (mulLo (BitVec.ofNat 64 R) (sqLo (BitVec.ofNat 64 R))).toNat = dD M R % 2 ^ 128 := by
-  have h := mrr_spec R R hR hR
+  have h := mrr_spec R R (by omega) (by omega)
   have hm : (((BitVec.ofNat 64 M &&& 0x1fffff#64) <<< 43)).toNat = M % 2 ^ 21 * 2 ^ 43 := by
     rw [BitVec.toNat_shiftLeft, BitVec.toNat_and, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega : M < 2 ^ 64),
       show (0x1fffff#64).toNat = 2 ^ 21 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod, Nat.shiftLeft_eq]
