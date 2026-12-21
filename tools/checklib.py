@@ -280,10 +280,15 @@ class Check:
                     fail(f'{shlex.join(cmd)}: exit {p.returncode}')
         ar = os.environ.get('AR') or ('llvm-ar' if sys.platform == 'win32' else 'ar')
         for lib, objs in archives:
-            lib.unlink(missing_ok=True)
+            # Built under a name of this process's own and renamed: check_c and check_c64 share
+            # the directory and may run at once, and a half-written archive would be kept (its
+            # objects are fresh).
+            tmp = lib.with_name(f'{lib.stem}.{os.getpid()}{LIB}')
+            tmp.unlink(missing_ok=True)
             # In chunks: on one command line the object paths pass Windows' 32K limit (Apple's ar reads no @file).
             for i in range(0, len(objs), 256):
-                run(ar, 'rcs' if i + 256 >= len(objs) else 'rc', lib, *objs[i:i + 256])
+                run(ar, 'rcs' if i + 256 >= len(objs) else 'rc', tmp, *objs[i:i + 256])
+            os.replace(tmp, lib)
         for stamp, sig in stamps:
             stamp.write_text(sig, encoding='utf-8')
 
