@@ -1258,6 +1258,8 @@ public import Mathri.Erfc.F64.Words
 public import Mathri.Erfc.F64.XCell
 public import Mathri.Erfc.Promise
 public import Mathri.Erfc.Spec
+public import Mathri.Erfc.F64.IN.Gen
+public import Mathri.Erfc.F64.IN.GenFma
 public import Mathri.Exp.F32.CR.Err
 public import Mathri.Exp.F32.CR.FastFn
 public import Mathri.Exp.F32.CR.FastSpec

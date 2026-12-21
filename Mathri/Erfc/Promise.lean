@@ -94,4 +94,20 @@ def erfcOn64 (g : FloatLib.Floats.Binary64 → FloatLib.Floats.Binary64) : Acc �
   | .cr => ErfcSpec64CR g
   | .p n => ErfcSpec64 g n
 
+/-- The binary64 interval version of `erfc`. -/
+def erfcIn : InFamily IR.Fn1DI where
+  name := "erfc"
+  progs := .f64
+  promise f := ErfcSpec64In f.run
+  doc := "for every finite binary64 x, mathri_erfc_in(x) is [lo, hi] with lo <= erfc(x) <= hi and
+   no finite binary64 strictly between lo and hi (lo == hi only at x = ±0, which gives [1, 1];
+   [+0, 2^-1074] where erfc(x) < 2^-1074); +inf gives [+0, +0], -inf gives [2, 2], NaN gives
+   [NaN, NaN]."
+
+/-- The interval `erfc` with FMA, and its FMA-free variant (both on the axioms
+`Mathri.TMD.erfc_tmd` and `Mathri.TMD.erf_tmd`). -/
+def ofErfcIn (c n : CertifiedErfcIn) : InImpl erfcIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.erfc_tmd, Mathri.TMD.erf_tmd", c.sound,
+    some ⟨n.fn, n.theorem_, n.sound⟩⟩
+
 end Mathri.Erfc

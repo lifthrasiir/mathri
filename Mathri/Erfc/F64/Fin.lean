@@ -127,7 +127,7 @@ private theorem ulp_scale_le {V : ℝ} (hV : 1 / 2 ^ 11 ≤ V) (k : ℤ) (hk : 0
     refine this.trans ((zpow_le_zpow_right₀ (by norm_num) (by omega)).trans (ulp64_ge_min _))
 
 /-- The final rounding of `r·2^-K`, exact for a normal result. -/
-private theorem scale_exact (m : Mode) {r : Binary64} (fr : Fin64 r) {K : BitVec 64}
+theorem scale_exact (m : Mode) {r : Binary64} (fr : Fin64 r) {K : BitVec 64}
     (hr1 : 1 / 2 ^ 12 ≤ val r) (hn : (2 : ℝ) ^ (-1022 : ℤ) ≤ val r * 2 ^ (-(K.toNat : ℤ))) :
     Model.roundAt fmt (val r * 2 ^ (-(K.toNat : ℤ))) m = val r * 2 ^ (-(K.toNat : ℤ)) := by
   have hr0 : 0 < val r := lt_of_lt_of_le (by norm_num) hr1

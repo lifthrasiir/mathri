@@ -31,7 +31,7 @@ import Mathri.F64.Word
 namespace Mathri.Erfc
 
 open Mathri.IR Mathri.F64 FloatLib.Floats
-open Mathri.Erf (e64KerM e64KerIR e64KerIR_evalM e64IdxIR erfTab zivLb zivUb ecrE wTiny64 wSmall64 wBig64)
+open Mathri.Erf (e64KerM e64KerIR e64KerIR_evalM e64Idx e64IdxIR erfTab zivLb zivUb ecrE wTiny64 wSmall64 wBig64)
 open Mathri.Exp10m1 (hornerM hornerIR hornerIR_evalM)
 open Mathri.Erfc.F64.CR.SmallData (zEc Kc)
 
@@ -61,23 +61,44 @@ def ctIR (B : Exp [.f64] .f64) : Exp [.u64, .u64, .f64] .f64 :=
   .let_ (.add64 (v# 3) (.add64 (v# 2) (v# 1))) <|
   .ite (.eq (.bits64 (v# 0)) (.bits64 (v# 1))) (v# 1) (eacCallG B (v# 8))
 
-/-- `2^-30 ≤ |x|`, `x < 7/16` or `-95/16 < x < 0`, in the context `[ax, ux, x]`. -/
-def csIR (B : Exp [.f64] .f64) : Exp [.u64, .u64, .f64] .f64 :=
+/-- The context of the small path after its prefix `csPre`: `[e, ec, ek, L, H, l, s, ax, ux, x]`. -/
+abbrev csCtx : List Ty := [.f64, .f64, .f64, .f64, .f64, .f64, .f64, .u64, .u64, .f64]
+
+/-- The small path's prefix, on the kernel `K` of erf (`l, s`), in the context `[ax, ux, x]`: `H`,
+`L` (`c64SmallP`) and the bound `e` of Ziv's test (`csE`), then the tail `T`. `erfc_cr` and
+`erfc_in` (`Mathri.Erfc.csInIR`), with or without FMA, share it. -/
+def csPre {τ : Ty} (K : Exp [.u64, .u64, .f64] (.tup [.f64, .f64])) (T : Exp csCtx τ) :
+    Exp [.u64, .u64, .f64] τ :=
   -- [l, s, ax, ux, x]; H: [H, l, s, …]; L: [L, H, l, s, …]
-  .unpack (e64KerIR Erf.F64.Data.words) <|
+  .unpack K <|
   .let_ (.sub64 (.f64 wOne64) (v# 1)) <|
   .let_ (.sub64 (.sub64 (.sub64 (.f64 wOne64) (v# 0)) (v# 2)) (v# 1)) <|
   -- ek: [ek, L, H, l, s, ax, …]; ec: [ec, ek, …]; e: [e, ec, ek, L, H, l, s, ax, ux, x]
   .let_ (.mul64 (.ofBits64 (v# 4)) (.f64 Kc)) <|
   .let_ (.let_ (v# 5) (.ofBits64 (.table zEc e64IdxIR))) <|
   .let_ (.ite (.ult (v# 6) (.word (BitVec.ofNat 64 wSmall64))) (v# 1) (v# 0)) <|
+  T
+
+/-- Ziv's test of `erfc_cr` on the small path, after `csPre`. -/
+def csZiv (B : Exp [.f64] .f64) : Exp csCtx .f64 :=
   -- lb: [lb, e, …]; ub: [ub, lb, e, ec, ek, L, H, l, s, ax, ux, x]
   .let_ (.add64 (v# 4) (.sub64 (v# 3) (v# 0))) <|
   .let_ (.add64 (v# 5) (.add64 (v# 4) (v# 1))) <|
   .ite (.eq (.bits64 (v# 0)) (.bits64 (v# 1))) (v# 1) (eacCallG B (v# 11))
 
-/-- `7/16 ≤ x < 26.5`, in the context `[ax, ux, x]`. -/
-def cfIR (B : Exp [.f64] .f64) (W : C64Words) (zE : List (BitVec 64)) : Exp [.u64, .u64, .f64] .f64 :=
+/-- `2^-30 ≤ |x|`, `x < 7/16` or `-95/16 < x < 0`, in the context `[ax, ux, x]`. -/
+def csIR (B : Exp [.f64] .f64) : Exp [.u64, .u64, .f64] .f64 :=
+  csPre (e64KerIR Erf.F64.Data.words) (csZiv B)
+
+/-- The context of the big path after its prefix `cfPre`: `[Lo, f, d, c, e, H, p, t1h, S1, L, S, B,
+A, P1, Q2, Q1, Pl, Ph, tl, th, j, wl, zh, a, t1, n, kf, sh, Xl, Xh, xl, xh, ax, ux, x]`. -/
+abbrev cfCtx : List Ty := List.replicate 20 .f64 ++ [.u32] ++ List.replicate 4 .f64 ++ [.u64] ++
+  List.replicate 6 .f64 ++ [.u64, .u64, .f64]
+
+/-- The big path's prefix on the cells `W`, in the context `[ax, ux, x]`: the reduction, the cell
+and the product, `(n, H, Lo)` of `cfBigM` and the intermediate values in the context `cfCtx`,
+then the tail `T`. `erfc_cr` and `erfc_in` (`Mathri.Erfc.cfInIR`) share it. -/
+def cfPre {τ : Ty} (W : C64Words) (T : Exp cfCtx τ) : Exp [.u64, .u64, .f64] τ :=
   -- xh: [xh, ax, ux, x]; xl: [xl, xh, …]; Xh: [Xh, xl, xh, …]; Xl: [Xl, Xh, xl, xh, …]
   .let_ (NoFma.hiIR (v# 2) 27) <|
   .let_ (.sub64 (v# 3) (v# 0)) <|
@@ -108,7 +129,8 @@ def cfIR (B : Exp [.f64] .f64) (W : C64Words) (zE : List (BitVec 64)) : Exp [.u6
   .let_ (.mul64 (v# 6) (v# 0)) <|
   .let_ (.mul64 (v# 7) (.sub64 (v# 3) (v# 1))) <|
   .let_ (.add64 (v# 1) (v# 0)) <|
-  -- L: [L, S, B, A, P1, Q2, Q1, Pl, Ph, tl, th, j, wl, zh, a, t1, n, kf, sh, Xl, Xh, xl, xh, ax, ux, x]
+  -- L: [L, S, B, A, P1, Q2, Q1, Pl, Ph, tl, th, j, wl, zh, a, t1, n, kf, sh, Xl, Xh, xl, xh, ax,
+  -- ux, x]
   .let_ (.add64 (.add64 (.sub64 (v# 2) (v# 0)) (v# 1))
     (.add64 (.mul64 (v# 9) (v# 4)) (.mul64 (v# 8) (.add64 (v# 5) (v# 4))))) <|
   -- S1: [S1, L, S, …]; t1h: [t1h, S1, L, S, …]; p: [p, t1h, S1, L, S, …]; H: [H, p, …]
@@ -123,6 +145,10 @@ def cfIR (B : Exp [.f64] .f64) (W : C64Words) (zE : List (BitVec 64)) : Exp [.u6
   .let_ (.mul64 (v# 7) (.add64 (v# 22) (v# 19))) <|
   -- Lo: [Lo, f, d, c, e, H, …]
   .let_ (.add64 (v# 1) (.add64 (.add64 (v# 3) (v# 8)) (.add64 (v# 2) (v# 0)))) <|
+  T
+
+/-- Ziv's test of `erfc_cr` on the big path, after `cfPre`, with the bounds `zE`. -/
+def cfZiv (B : Exp [.f64] .f64) (zE : List (BitVec 64)) : Exp cfCtx .f64 :=
   -- eb: [eb, Lo, …, H (6), …, n (26), …, ax (33)]
   .let_ (.mul64 (v# 5) (.ofBits64 (.table zE (.trunc (.isub (.shr (v# 32) 48) (.word 0x3fdc#64)))))) <|
   -- lb: [lb, eb, Lo, …]; ub: [ub, lb, eb, Lo, f, d, c, e, H, …, n (28), …, x (37)]
@@ -131,6 +157,11 @@ def cfIR (B : Exp [.f64] .f64) (W : C64Words) (zE : List (BitVec 64)) : Exp [.u6
   .ite (.eq (.bits64 (v# 0)) (.bits64 (v# 1)))
     (.mul64 (.mul64 (v# 1) (.ofBits64 (.shl (.isub (.word 1623#64) (.shr (v# 28) 8)) 52))) (.f64 wM600))
     (eacCallG B (v# 37))
+
+/-- `7/16 ≤ x < 26.5`, in the context `[ax, ux, x]`. -/
+def cfIR (B : Exp [.f64] .f64) (W : C64Words) (zE : List (BitVec 64)) :
+    Exp [.u64, .u64, .f64] .f64 :=
+  cfPre W (cfZiv B zE)
 
 end
 
@@ -231,22 +262,94 @@ theorem ctIR_evalM (B : Exp [.f64] .f64) (x : Binary64) :
   unfold ctIR ctZ c64Tiny eacCallG zivLb zivUb
   simp only [Exp.evalM, Env.get, Env.pushT, List.reverseAux, decide_eq_true_eq]
 
+/-- The environment of the small path's tail after `csPre`, on the kernel pair `q`. -/
+noncomputable def csEnv (m : Mode) (q : Binary64 × Binary64) (x : Binary64) : Env csCtx :=
+  .cons (if (axw x).toNat < wSmall64 then mul64M m (ExecFloat.Binary.ofNatBits (axw x).toNat)
+      (f64w Kc)
+    else ExecFloat.Binary.ofNatBits (zEc.getD ((e64Idx (axw x)).toNat % zEc.length) 0).toNat) <|
+  .cons (ExecFloat.Binary.ofNatBits (zEc.getD ((e64Idx (axw x)).toNat % zEc.length) 0).toNat) <|
+  .cons (mul64M m (ExecFloat.Binary.ofNatBits (axw x).toNat) (f64w Kc)) <|
+  .cons (c64SmallP m q).2 <| .cons (c64SmallP m q).1 <| .cons q.2 <| .cons q.1 <|
+  .cons (axw x) <| .cons (bits64 x) <| .cons x .nil
+
+/-- The prefix of the small path on a kernel `K` that computes the pair `q`. -/
+theorem csPre_evalM {τ : Ty} (K : Exp [.u64, .u64, .f64] (.tup [.f64, .f64])) (T : Exp csCtx τ)
+    (q : Binary64 × Binary64) (x : Binary64)
+    (hK : K.evalM m pool (.cons (axw x) (.cons (bits64 x) (.cons x .nil))) = (q.1, q.2, ())) :
+    (csPre K T).evalM m pool (.cons (axw x) (.cons (bits64 x) (.cons x .nil))) =
+      T.evalM m pool (csEnv m q x) := by
+  unfold csPre csEnv c64SmallP e64IdxIR
+  simp only [Exp.evalM, Env.get, Env.pushT, List.reverseAux, hK,
+    show (BitVec.ofNat 64 wSmall64).toNat = wSmall64 from rfl, decide_eq_true_eq]
+  rfl
+
 theorem csIR_evalM (B : Exp [.f64] .f64) (x : Binary64) :
     (csIR B).evalM m pool (.cons (axw x) (.cons (bits64 x) (.cons x .nil))) =
       csZ (fun y => B.evalM m pool (.cons y .nil)) m x := by
-  unfold csIR csZ c64Small csE ecrE eacCallG zivLb zivUb e64IdxIR axw
-  simp only [Exp.evalM, Env.get, Env.pushT, List.reverseAux, decide_eq_true_eq, e64KerIR_evalM,
-    show (BitVec.ofNat 64 wSmall64).toNat = wSmall64 from rfl]
+  unfold csIR
+  rw [csPre_evalM m pool _ _ _ x (e64KerIR_evalM m pool _ x)]
+  unfold csZiv csZ c64Small csE ecrE csEnv c64SmallP eacCallG zivLb zivUb
+  simp only [Exp.evalM, Env.get, decide_eq_true_eq]
+  rfl
+
+/-- The environment of the big path's tail after `cfPre`, on the cells `W`. -/
+noncomputable def cfEnv (m : Mode) (W : C64Words) (x : Binary64) : Env cfCtx :=
+  let xh := NoFma.hi x 27
+  let xl := sub64M m x xh
+  let Xh := mul64M m xh xh
+  let Xl := add64M m (mul64M m (add64M m xh xh) xl) (mul64M m xl xl)
+  let sh := add64M m (mul64M m Xh (f64w wInv)) (f64w wSH)
+  let kf := sub64M m sh (f64w wSH)
+  let n := bits64 sh &&& 0x7ffffffffffff#64
+  let t1 := sub64M m (mul64M m kf (f64w wL1)) Xh
+  let a := sub64M m (mul64M m kf (f64w wL2)) Xl
+  let zh := add64M m t1 a
+  let wl := add64M m a (mul64M m (mul64M m zh zh) (hornerM m zh expCs6))
+  let j := (n &&& 255#64).setWidth 32
+  let th := f64w (erfTab W.H j)
+  let tl := f64w (erfTab W.L j)
+  let P := c64CellM m W (axw x)
+  let Q1 := add64M m P.1 P.2
+  let Q2 := add64M m (sub64M m P.1 Q1) P.2
+  let P1 := NoFma.hi Q1 26
+  let A := mul64M m th P1
+  let B := mul64M m th (sub64M m Q1 P1)
+  let S := add64M m A B
+  let L := add64M m (add64M m (sub64M m A S) B)
+    (add64M m (mul64M m th Q2) (mul64M m tl (add64M m Q1 Q2)))
+  let S1 := NoFma.hi S 26
+  let t1h := NoFma.hi t1 27
+  let p := mul64M m S1 t1h
+  let H := add64M m S p
+  let e := add64M m (sub64M m S H) p
+  let c := add64M m (mul64M m S1 (sub64M m t1 t1h)) (mul64M m (sub64M m S S1) t1)
+  let d := mul64M m S wl
+  let f := mul64M m L (add64M m t1 wl)
+  let Lo := add64M m d (add64M m (add64M m e L) (add64M m c f))
+  .cons Lo <| .cons f <| .cons d <| .cons c <| .cons e <| .cons H <| .cons p <| .cons t1h <|
+  .cons S1 <| .cons L <| .cons S <| .cons B <| .cons A <| .cons P1 <| .cons Q2 <| .cons Q1 <|
+  .cons P.2 <| .cons P.1 <| .cons tl <| .cons th <| .cons j <| .cons wl <| .cons zh <| .cons a <|
+  .cons t1 <| .cons n <| .cons kf <| .cons sh <| .cons Xl <| .cons Xh <| .cons xl <| .cons xh <|
+  .cons (axw x) <| .cons (bits64 x) <| .cons x .nil
+
+/-- The prefix of the big path. -/
+theorem cfPre_evalM {τ : Ty} (W : C64Words) (T : Exp cfCtx τ) (x : Binary64) :
+    (cfPre W T).evalM m pool (.cons (axw x) (.cons (bits64 x) (.cons x .nil))) =
+      T.evalM m pool (cfEnv m W x) := by
+  unfold cfPre cfEnv
+  simp only [hiIR_evalM, Exp.evalM, Env.get, Env.pushT, List.reverseAux, c64CellIR_evalM,
+    hornerIR_evalM]
   rfl
 
 private theorem cfIR_evalM (B : Exp [.f64] .f64) (x : Binary64) :
     (cfIR B F64.CR.FastData.words F64.CR.FastData.zE).evalM m pool
         (.cons (axw x) (.cons (bits64 x) (.cons x .nil))) =
       cfZ (fun y => B.evalM m pool (.cons y .nil)) m x := by
-  unfold cfIR cfZ cfBigM cfMul cfNorm c64Comb cfWl cfA cfT1 cfKf c64Sh c64Sq c64J cfEb c64Scale c64Idx
-    eacCallG zivLb zivUb
-  simp only [hiIR_evalM, Exp.evalM, Env.get, Env.pushT, List.reverseAux, decide_eq_true_eq, c64CellIR_evalM,
-    hornerIR_evalM]
+  unfold cfIR
+  rw [cfPre_evalM]
+  unfold cfZiv cfZ cfBigM cfMul cfNorm c64Comb cfWl cfA cfT1 cfKf c64Sh c64Sq c64J cfEb c64Scale
+    c64Idx cfEnv eacCallG zivLb zivUb
+  simp only [Exp.evalM, Env.get, decide_eq_true_eq]
   rfl
 
 theorem ecfcGG_shape (B : Exp [.f64] .f64) (CT CS CF : Exp [.u64, .u64, .f64] .f64) (x : Binary64) :
@@ -323,7 +426,7 @@ theorem ctIR_fails (B : Exp [.f64] .f64) (x : Binary64)
 theorem csIR_fails (B : Exp [.f64] .f64) (x : Binary64)
     (h : (csIR B).failsP pool (.cons (axw x) (.cons (bits64 x) (.cons x .nil))) = true) :
     B.failsP pool (.cons x .nil) = true := by
-  unfold csIR eacCallG at h
+  unfold csIR csPre csZiv eacCallG at h
   simp only [Exp.failsP, Exp.evalP, Env.get, Env.pushT, List.reverseAux, Bool.false_or,
     Exp.failsP_of_hasFail pool _ ker_nf, Exp.failsP_of_hasFail pool _ idx_nf] at h
   split_ifs at h <;> first | exact h | simp at h
@@ -332,7 +435,7 @@ private theorem cfIR_fails (B : Exp [.f64] .f64) (x : Binary64)
     (h : (cfIR B F64.CR.FastData.words F64.CR.FastData.zE).failsP pool
       (.cons (axw x) (.cons (bits64 x) (.cons x .nil))) = true) :
     B.failsP pool (.cons x .nil) = true := by
-  unfold cfIR eacCallG NoFma.hiIR at h
+  unfold cfIR cfPre cfZiv eacCallG NoFma.hiIR at h
   simp only [Exp.failsP, Exp.evalP, Env.get, Env.pushT, List.reverseAux, Bool.false_or,
     Bool.or_false, Exp.failsP_of_hasFail pool _ cell_nf,
     Exp.failsP_of_hasFail pool _ horner_nf] at h

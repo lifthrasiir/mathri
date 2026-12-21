@@ -32,7 +32,8 @@ import Mathri.F64.Word
 
 namespace Mathri.Erfc
 
-open Mathri.IR Mathri.F64 FloatLib.Floats FloatLib.Numerics FloatLib.Floats.Formats.BinaryInterchange
+open Mathri.IR Mathri.F64 FloatLib.Floats FloatLib.Numerics
+  FloatLib.Floats.Formats.BinaryInterchange
 open Mathri.Erf (zivLb zivUb wTiny64 wBig64 wSmall64)
 
 set_option exponentiation.threshold 2000
@@ -72,7 +73,7 @@ theorem round_ne0 (m : Mode) {z : ℝ} (hz : (2 : ℝ) ^ (-1022 : ℤ) ≤ z) :
 private theorem fw (w : ℕ) (q : ℚ) (h : decodes w q = true) : Fin64 (f64w w) ∧ val (f64w w) = q :=
   of_decodes h
 
-private theorem wa55 : wordAbs crW55 = 1 / 2 ^ 55 := by unfold wordAbs crW55; norm_num
+theorem wa55 : wordAbs crW55 = 1 / 2 ^ 55 := by unfold wordAbs crW55; norm_num
 private theorem waT : wordAbs wTiny64 = 2 ^ (-30 : ℤ) := by unfold wordAbs wTiny64; norm_num
 theorem wa716 : wordAbs w716 = 7 / 16 := by unfold wordAbs w716; norm_num
 theorem waB : wordAbs wBig64 = 95 / 16 := by unfold wordAbs wBig64; norm_num
@@ -113,23 +114,26 @@ theorem erfc_lt1075 {x : ℝ} (hx : 109 / 4 ≤ x) : erfc x < 2 ^ (-1075 : ℤ) 
 /-! ## The ends of the range -/
 
 /-- The cell `(1 - 2^-54, 1)`. -/
-private theorem g54_below1 : g54 0x7fdfffffffffffff = 1 - 1 / 2 ^ 54 ∧ g54 (0x7fdfffffffffffff + 1) = 1 := by
+theorem g54_below1 :
+    g54 0x7fdfffffffffffff = 1 - 1 / 2 ^ 54 ∧ g54 (0x7fdfffffffffffff + 1) = 1 := by
   unfold g54; constructor <;> norm_num
 
 /-- The cell `(1, 1 + 2^-53)`. -/
-private theorem g54_above1 : g54 0x7fe0000000000000 = 1 ∧ g54 (0x7fe0000000000000 + 1) = 1 + 1 / 2 ^ 53 := by
+theorem g54_above1 :
+    g54 0x7fe0000000000000 = 1 ∧ g54 (0x7fe0000000000000 + 1) = 1 + 1 / 2 ^ 53 := by
   unfold g54; constructor <;> norm_num
 
 /-- The cell `(2 - 2^-53, 2)`. -/
-private theorem g54_below2 : g54 0x7fffffffffffffff = 2 - 1 / 2 ^ 53 ∧ g54 (0x7fffffffffffffff + 1) = 2 := by
+theorem g54_below2 :
+    g54 0x7fffffffffffffff = 2 - 1 / 2 ^ 53 ∧ g54 (0x7fffffffffffffff + 1) = 2 := by
   unfold g54; constructor <;> norm_num
 
 /-- The cell `(0, 2^-1075)`. -/
-private theorem g54_zero : g54 0 = 0 ∧ g54 (0 + 1) = 2 ^ (-1075 : ℤ) := by
+theorem g54_zero : g54 0 = 0 ∧ g54 (0 + 1) = 2 ^ (-1075 : ℤ) := by
   unfold g54; constructor <;> norm_num
 
 /-- `erf a < 2^-54` below `2^-55`. -/
-private theorem erf_small {a : ℝ} (ha : 0 ≤ a) (h : a < 1 / 2 ^ 55) : erf a < 1 / 2 ^ 54 := by
+theorem erf_small {a : ℝ} (ha : 0 ≤ a) (h : a < 1 / 2 ^ 55) : erf a < 1 / 2 ^ 54 := by
   have hl := Mathri.Erf.erf_lin ha (le_trans h.le (by norm_num))
   have hk := Mathri.Erf.k0_le
   have h1 := (abs_le.1 hl).2
@@ -150,7 +154,8 @@ theorem tiny0_round (m : Mode) {x : Binary64} (hx : Fin64 x)
     rwa [wa55] at this
   obtain ⟨hX1, hX2⟩ := abs_lt.1 hX
   obtain ⟨fs, vs⟩ := subM_spec (m := m) f1 hx (by
-    rw [v1, abs_le]; constructor <;> linarith only [hX1, hX2, show (1 : ℝ) ≤ 2 ^ (1023 : ℤ) by norm_num])
+    rw [v1, abs_le]
+    constructor <;> linarith only [hX1, hX2, show (1 : ℝ) ≤ 2 ^ (1023 : ℤ) by norm_num])
   rw [v1] at vs
   have heq : Model.roundAt fmt (1 - val x) m = Model.roundAt fmt (erfc (val x)) m := by
     rcases lt_trichotomy (val x) 0 with hn | hz | hp
@@ -159,14 +164,16 @@ theorem tiny0_round (m : Mode) {x : Binary64} (hx : Fin64 x)
       have he1 := erf_small (a := -val x) (by linarith only [hn]) (by linarith only [hX1])
       have e : erfc (val x) = 1 + erf (-val x) := by rw [erfc_eq_one_sub, erf_neg]; ring
       rw [e]
-      exact roundAt_eq_of_cell m _ (by rw [g1]; linarith only [hn]) (by rw [g2]; linarith only [hX1])
+      exact roundAt_eq_of_cell m _ (by rw [g1]; linarith only [hn])
+        (by rw [g2]; linarith only [hX1])
         (by rw [g1]; linarith only [he0]) (by rw [g2]; linarith only [he1])
     · rw [hz, erfc_eq_one_sub, erf_zero]
     · obtain ⟨g1, g2⟩ := g54_below1
       have he0 : 0 < erf (val x) := erf_pos hp
       have he1 := erf_small hp.le hX2
       rw [erfc_eq_one_sub]
-      exact roundAt_eq_of_cell m _ (by rw [g1]; linarith only [hX2]) (by rw [g2]; linarith only [hp])
+      exact roundAt_eq_of_cell m _ (by rw [g1]; linarith only [hX2])
+        (by rw [g2]; linarith only [hp])
         (by rw [g1]; linarith only [he1]) (by rw [g2]; linarith only [he0])
   refine ⟨fs, vs.trans heq, ?_⟩
   rw [vs, heq]
@@ -221,7 +228,8 @@ theorem axw_eq (x : Binary64) :
 
 theorem abs_axw (x : Binary64) :
     (ExecFloat.Binary.ofNatBits (axw x).toNat : Binary64) = ExecFloat.Binary.abs x := by
-  rw [abs_eq_word, show (axw x).toNat = ExecFloat.Binary.toNatBits x % 2 ^ 63 from word64_abs_toNat x]
+  rw [abs_eq_word,
+    show (axw x).toNat = ExecFloat.Binary.toNatBits x % 2 ^ 63 from word64_abs_toNat x]
 
 /-- The common shape of a path's result: `erfc x` rounded, by a nonzero value or a word without
 sign bit. -/
@@ -230,7 +238,8 @@ def RoundsTo (m : Mode) (x y : Binary64) : Prop :=
     (ExecFloat.Binary.toNatBits y < 2 ^ 63 ∨ val y ≠ 0)
 
 theorem acc_rounds (m : Mode) {x : Binary64} (hx : Fin64 x)
-    (hlo : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < crW55) (hd : EacDom (ExecFloat.Binary.toNatBits x)) :
+    (hlo : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < crW55)
+    (hd : EacDom (ExecFloat.Binary.toNatBits x)) :
     RoundsTo m x (eacAccR m x) := by
   obtain ⟨a, b, c⟩ := eac_round m hx hlo hd
   exact ⟨a, b, Or.inl c⟩
@@ -241,7 +250,8 @@ theorem small_rounds {m : Mode} {x y : Binary64} (f : Fin64 y)
 
 theorem ct_rounds (m : Mode) {x : Binary64} (hx : Fin64 x)
     (h1 : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < crW55)
-    (h2 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < wTiny64) (hd : EacDom (ExecFloat.Binary.toNatBits x)) :
+    (h2 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < wTiny64)
+    (hd : EacDom (ExecFloat.Binary.toNatBits x)) :
     RoundsTo m x (ctZ (eacAccR m) m x) := by
   have hX0 : (2 : ℝ) ^ (-55 : ℤ) ≤ |val x| := by
     have := word_ge hx (c := crW55) (by unfold crW55; norm_num) h1
@@ -274,7 +284,8 @@ theorem cf_rounds (m : Mode) {x : Binary64} (hx : Fin64 x)
     (hpos : ExecFloat.Binary.toNatBits x < 2 ^ 63)
     (h0 : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < crW55)
     (h1 : w716 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63)
-    (h2 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < wFast) (hd : EacDom (ExecFloat.Binary.toNatBits x)) :
+    (h2 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < wFast)
+    (hd : EacDom (ExecFloat.Binary.toNatBits x)) :
     RoundsTo m x (cfZ (eacAccR m) m x) := by
   unfold cfZ
   dsimp only
@@ -287,7 +298,8 @@ theorem cf_rounds (m : Mode) {x : Binary64} (hx : Fin64 x)
     refine round_ne0 m ?_
     rw [← hVe]
     have hz : (2 : ℝ) ^ (-((cfBigM m F64.CR.FastData.words x
-        (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x % 2 ^ 63))).1 >>> 8).toNat : ℤ) ≥ 2 ^ (-1013 : ℤ) :=
+        (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x % 2 ^ 63))).1 >>> 8).toNat : ℤ) ≥
+          2 ^ (-1013 : ℤ) :=
       zpow_le_zpow_right₀ (by norm_num) (by omega)
     calc (2 : ℝ) ^ (-1022 : ℤ) ≤ 1 / 2 ^ 8 * 2 ^ (-1013 : ℤ) := by norm_num
       _ ≤ _ := mul_le_mul hV1 hz (by positivity) (le_trans (by norm_num) hV1)
@@ -322,7 +334,8 @@ theorem ecfcMGG_round {cs cf : CfPath} (hcs : CsRounds cs) (hcf : CfRounds cf) (
   have hA : (axw x).toNat = ExecFloat.Binary.toNatBits x % 2 ^ 63 := word64_abs_toNat x
   have hW : (bits64 x).toNat = ExecFloat.Binary.toNatBits x := sp64_bits x
   have hw := toNatBits_lt64 x
-  have hS : (bits64 x + 0x8000000000000000#64).toNat = (ExecFloat.Binary.toNatBits x + 2 ^ 63) % 2 ^ 64 := by
+  have hS : (bits64 x + 0x8000000000000000#64).toNat =
+      (ExecFloat.Binary.toNatBits x + 2 ^ 63) % 2 ^ 64 := by
     rw [BitVec.toNat_add, hW]; rfl
   have hf := sp64_fin_lt hx
   unfold ecfcMGG
@@ -334,8 +347,8 @@ theorem ecfcMGG_round {cs cf : CfPath} (hcs : CsRounds cs) (hcf : CfRounds cf) (
     obtain ⟨a, b, c⟩ := tiny0_round m hx c1
     exact ⟨a, b, Or.inr c⟩
   rw [ite_eq_right c1]
-  have hd0 : ∀ {c : ℕ}, c ≤ 0x403b400000000000 → (W < 2 ^ 63 → W < c) → (2 ^ 63 ≤ W → W % 2 ^ 63 < wBig64) →
-      EacDom W := fun hc h1 h2 => by
+  have hd0 : ∀ {c : ℕ}, c ≤ 0x403b400000000000 → (W < 2 ^ 63 → W < c) →
+      (2 ^ 63 ≤ W → W % 2 ^ 63 < wBig64) → EacDom W := fun hc h1 h2 => by
     unfold EacDom; by_cases h : W < 2 ^ 63
     · left; have := h1 h; omega
     · right; exact ⟨by omega, h2 (by omega)⟩
@@ -351,7 +364,8 @@ theorem ecfcMGG_round {cs cf : CfPath} (hcs : CsRounds cs) (hcf : CfRounds cf) (
       have hb : W % 2 ^ 63 < wBig64 := by unfold crWNeg crWSm wBig64 at *; omega
       have hx7 : val x < 7 / 16 := by
         by_cases hs : W < 2 ^ 63
-        · have := (word_cmp hx (c := w716) (by unfold w716; norm_num)).1 (by unfold crWSm w716 at *; omega)
+        · have := (word_cmp hx (c := w716) (by unfold w716; norm_num)).1
+            (by unfold crWSm w716 at *; omega)
           rw [wa716] at this; exact lt_of_le_of_lt (le_abs_self _) this
         · have := (val_word_sign x hx).2.1 (by omega); linarith only [this]
       exact hcs m hx c1 c2 hb hx7 (hd0 (c := w716) (by unfold w716; norm_num)
@@ -376,7 +390,8 @@ theorem ecfcMGG_round {cs cf : CfPath} (hcs : CsRounds cs) (hcf : CfRounds cf) (
     exact ⟨a, b, Or.inl (zero_sign m)⟩
   · rw [ite_eq_right c3]
     have hneg : val x ≤ -(95 / 16) := by
-      have := word_ge hx (c := wBig64) (by unfold wBig64; norm_num) (by unfold crWNeg wBig64 at *; omega)
+      have := word_ge hx (c := wBig64) (by unfold wBig64; norm_num)
+        (by unfold crWNeg wBig64 at *; omega)
       rw [waB] at this
       have hv := (val_word_sign x hx).2.1 (by unfold crWNeg at c3; omega)
       rw [abs_of_nonpos hv] at this; linarith only [this]
