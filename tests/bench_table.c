@@ -120,6 +120,19 @@ static void rm_off(void){ fesetround(FE_TONEAREST); }
 static void rm_on(void){}
 static void rm_off(void){}
 #endif
+/* With -DMATHRI_BENCH_CORE_MATH, linked with CORE-MATH's functions (tools/bench_table.sh, CORE_MATH=DIR):
+   their cr_<f>, both formats, in the rows of the libm of each class of inputs. */
+#ifdef MATHRI_BENCH_CORE_MATH
+#define X1(n) float cr_##n##f(float); double cr_##n(double);
+#define X2(n) float cr_##n##f(float,float); double cr_##n(double,double);
+X1(sin) X1(cos) X1(tan) X1(exp2) X1(exp) X1(atan) X1(sinh) X1(cosh) X1(tanh) X1(asinh) X1(expm1) X1(erf) X1(erfc) X1(cbrt) X1(tgamma) X1(lgamma) X1(exp10) X1(exp2m1) X1(exp10m1) X1(sinpi) X1(cospi) X1(tanpi) X1(atanpi) X1(log2) X1(log) X1(log10) X1(log1p) X1(log2p1) X1(log10p1) X1(rsqrt) X1(asin) X1(acos) X1(atanh) X1(asinpi) X1(acospi) X1(acosh)
+X2(hypot) X2(atan2) X2(atan2pi) X2(pow)
+#undef X1
+#undef X2
+#define CM(...) __VA_ARGS__
+#else
+#define CM(...)
+#endif
 static const char *filt;
 static int skip(const char *name){ return filt && !strstr(name, filt); }
 #define LOOP(T, in, out, body, lbody, L) do{ double best=1e9, lat=1e9, cbest=1e30, clat=1e30, t00=now(); rm_on(); for(int rep=0;rep<MATHRI_BENCH_REPS && (rep<3 || now()-t00<2.0);rep++){ shuffle(); \
@@ -288,6 +301,13 @@ int main(int argc, char **argv){
   S32(exp10m1f); S64(exp10m1);
 #endif
 #endif
+  CM(S32(cr_sinf); S64(cr_sin); S32(cr_cosf); S64(cr_cos); S32(cr_tanf); S64(cr_tan); S32(cr_exp2f);
+     S64(cr_exp2); S32(cr_expf); S64(cr_exp); S32(cr_atanf); S64(cr_atan); S32(cr_sinhf); S64(cr_sinh);
+     S32(cr_coshf); S64(cr_cosh); S32(cr_tanhf); S64(cr_tanh); S32(cr_asinhf); S64(cr_asinh); S32(cr_expm1f);
+     S64(cr_expm1); S32(cr_erff); S64(cr_erf); S32(cr_erfcf); S64(cr_erfc); S32(cr_cbrtf); S64(cr_cbrt);
+     S32(cr_tgammaf); S64(cr_tgamma); S32(cr_lgammaf); S64(cr_lgamma); S32(cr_exp10f); S64(cr_exp10);
+     S32(cr_exp2m1f); S64(cr_exp2m1); S32(cr_exp10m1f); S64(cr_exp10m1); S32(cr_sinpif); S64(cr_sinpi);
+     S32(cr_cospif); S64(cr_cospi); S32(cr_tanpif); S64(cr_tanpi); S32(cr_atanpif); S64(cr_atanpi);)
   impls(0);
   for(int i=0;i<NA;i++){ fi[i]=fabsf(fi[i]); di[i]=fabs(di[i]); }
   S32(log2f); S32(logf); S64(log2); S64(log);
@@ -299,19 +319,28 @@ int main(int argc, char **argv){
 #if defined(__GLIBC__) && (__GLIBC__ > 2 || __GLIBC_MINOR__ >= 40) /* glibc has log10p1 from 2.40 */
   S32(log10p1f); S64(log10p1);
 #endif
+  CM(S32(cr_log2f); S64(cr_log2); S32(cr_logf); S64(cr_log); S32(cr_log10f); S64(cr_log10); S32(cr_log1pf);
+     S64(cr_log1p); S32(cr_log2p1f); S64(cr_log2p1); S32(cr_log10p1f); S64(cr_log10p1); S32(cr_rsqrtf);
+     S64(cr_rsqrt);)
   impls(1);
   srand(1); for(int i=0;i<NA;i++){ fi[i]=2.0f*rand()/(float)RAND_MAX-1.0f; di[i]=2.0*rand()/(double)RAND_MAX-1.0;}
   S32(asinf); S32(acosf); S64(asin); S64(acos); S32(atanhf); S64(atanh);
+  CM(S32(cr_asinf); S64(cr_asin); S32(cr_acosf); S64(cr_acos); S32(cr_atanhf); S64(cr_atanh);
+     S32(cr_asinpif); S64(cr_asinpi); S32(cr_acospif); S64(cr_acospi);)
   impls(2);
   srand(2); for(int i=0;i<NA;i++){ fj[i]=2.0f*rand()/(float)RAND_MAX-1.0f; dj[i]=2.0*rand()/(double)RAND_MAX-1.0;}
   S32N2(hypotf,"hypotf"); S64N2(hypot,"hypot"); S32N2(atan2f,"atan2f"); S64N2(atan2,"atan2");
+  CM(S32N2(cr_hypotf,"cr_hypotf"); S64N2(cr_hypot,"cr_hypot"); S32N2(cr_atan2f,"cr_atan2f");
+     S64N2(cr_atan2,"cr_atan2"); S32N2(cr_atan2pif,"cr_atan2pif"); S64N2(cr_atan2pi,"cr_atan2pi");)
   impls(3);
   for(int i=0;i<NA;i++){ fi[i]=1.0f+0x1.921fb6p0f*fabsf(fi[i]); di[i]=1.0+0x1.921fb54442d18p0*fabs(di[i]); }
   S32(acoshf); S64(acosh);
+  CM(S32(cr_acoshf); S64(cr_acosh);)
   impls(4);
   srand(3); for(int i=0;i<NA;i++){ fi[i]=0x1.921fb6p0f*((rand()+1.0f)/((float)RAND_MAX+1.0f)); di[i]=0x1.921fb54442d18p0*((rand()+1.0)/((double)RAND_MAX+1.0));
     fj[i]=4.0f*(2.0f*rand()/(float)RAND_MAX-1.0f); dj[i]=4.0*(2.0*rand()/(double)RAND_MAX-1.0); nj[i]=rand()%9-4;}
   S32N2(powf,"powf"); S64N2(pow,"pow");
+  CM(S32N2(cr_powf,"cr_powf"); S64N2(cr_pow,"cr_pow");)
   impls(5);
   for(int i=0;i<NA;i++) if(nj[i]==0) nj[i]=(i&1)?1:-1;
   impls(6);
