@@ -24,6 +24,8 @@ Build contract, enforced by `c/prelude.h` where C can see it:
   `CE`);
 * integer-to-float conversion rounds like IEEE 754 convertFromInt (C99 Annex F; one instruction on
   x86-64 and AArch64).
+* unary `-` on a `double` is IEEE 754 negate, which flips the sign bit and nothing else (Annex F),
+  so `ofBits64 (w ^ 0x8000…)` prints as `-mathri_double(w)`.
 
 The output calls no library function (`nm -u` of the object is empty) except where a program can
 fail (`fail`, below): bits move through a union,
@@ -682,6 +684,17 @@ def exprE (mode : Mode) {Γ : List Ty} {t : Ty} : Exp Γ t → List (List CE) �
     let (s1, a) ← exprE none a ns
     let a ← one a
     return (s1, [{ s := s!"mathri_bits64({a.s})" }])
+  | .ofBits64 (.xor a (.word w)), ns => do
+    -- the word with its sign flipped: the IEEE negation, one `fneg` of the double rather than an
+    -- integer `xor` and a move
+    if w = 0x8000000000000000#64 then
+      let (s1, a) ← exprE none a ns
+      let a ← one a
+      return (s1, [{ s := s!"-mathri_double({a.s})" }])
+    else
+      let (s1, a) ← exprE none (.xor a (.word w)) ns
+      let a ← one a
+      return (s1, [{ s := s!"mathri_double({a.s})" }])
   | .ofBits64 a, ns => do
     let (s1, a) ← exprE none a ns
     let a ← one a
