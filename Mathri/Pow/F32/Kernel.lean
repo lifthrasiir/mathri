@@ -100,7 +100,7 @@ theorem rpow_eq_two_rpow {X : ℝ} (hX : 0 < X) (Y : ℝ) :
   field_simp [(Mathri.Real.log2_pos).ne']
 
 /-- `|2^d - 1| ≤ 2^-42·1.4` for `|d| ≤ 2^-42`. -/
-private theorem two_rpow_sub_one_42 {d : ℝ} (hd : |d| ≤ 1 / 2 ^ 42) :
+theorem two_rpow_sub_one_42 {d : ℝ} (hd : |d| ≤ 1 / 2 ^ 42) :
     |(2 : ℝ) ^ d - 1| ≤ 14 / 10 / 2 ^ 42 := by
   obtain ⟨-, l2⟩ := Mathri.Real.ln2_mem
   have hL0 := Mathri.Real.log2_pos
@@ -134,7 +134,8 @@ theorem l2KerF_pwLogSpec {W : Mathri.Log2.L2Words} {a1 a2 a3 a4 a5 a6 a7 : ℚ}
 
 /-- Error of the Estrin inner polynomial `c1 + w·((c2 + w·c3) + w²·((c4 + w·c5) + w²·(c6 + w·c7)))`
 against `l2InnerR` on `|w| ≤ 1/256`. -/
-private theorem pwLogInner_real {w c1 c2 c3 c4 c5 c6 c7 w2 m3 p23 m5 p45 m7 p67 m67 q47 m47 q27 m27 a1 : ℝ}
+theorem pwLogInner_real {w c1 c2 c3 c4 c5 c6 c7 w2 m3 p23 m5 p45 m7 p67 m67 q47 m47 q27 m27
+    a1 : ℝ}
     (hw : |w| ≤ 1 / 256)
     (hc1 : |c1| ≤ 1443 / 1000) (hc2 : |c2| ≤ 73 / 100) (hc3 : |c3| ≤ 49 / 100)
     (hc4 : |c4| ≤ 37 / 100) (hc5 : |c5| ≤ 29 / 100) (hc6 : |c6| ≤ 1 / 4) (hc7 : |c7| ≤ 21 / 100)

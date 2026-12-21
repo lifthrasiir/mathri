@@ -27,7 +27,8 @@ set_option exponentiation.threshold 2000
 set_option maxRecDepth 10000
 
 /-- An integer `|n| < 2^24` is a finite binary32. -/
-private theorem int_f32 {n : ℤ} (hn : |n| < 2 ^ 24) : ∃ y : Binary32, F32.Fin32 y ∧ F32.val y = n := by
+theorem int_f32 {n : ℤ} (hn : |n| < 2 ^ 24) : ∃ y : Binary32, F32.Fin32 y ∧ F32.val y = n :=
+    by
   have hn53 : |n| < 2 ^ 53 := lt_trans hn (by norm_num)
   obtain ⟨hf, hv⟩ := cvt64_spec (BitVec.ofInt 64 n)
   have ht : (BitVec.ofInt 64 n).toInt = n := by
@@ -45,7 +46,7 @@ private theorem int_f32 {n : ℤ} (hn : |n| < 2 ^ 24) : ∃ y : Binary32, F32.Fi
   exact F32.roundAt_of_onGrid ⟨n, 0, by simp, hn, by norm_num⟩
 
 /-- `X^n` is far from the rounding boundaries, for `1 ≤ |n| < 2^53`. -/
-private theorem pown_far {ax : BitVec 32} (hxf : F32.Fin32 (ofW32 ax)) (hx0 : 0 < F32.val (ofW32 ax))
+theorem pown_far {ax : BitVec 32} (hxf : F32.Fin32 (ofW32 ax)) (hx0 : 0 < F32.val (ofW32 ax))
     {n : ℤ} (hv1 : 1 / 2 ^ 151 ≤ F32.val (ofW32 ax) ^ (n : ℝ))
     (hv2 : F32.val (ofW32 ax) ^ (n : ℝ) ≤ 2 ^ 128) : PowFar (F32.val (ofW32 ax) ^ (n : ℝ)) := by
   by_cases hs : |n| < 2 ^ 24
@@ -56,14 +57,14 @@ private theorem pown_far {ax : BitVec 32} (hxf : F32.Fin32 (ofW32 ax)) (hx0 : 0 
     exact Or.inl (Mathri.TMD.pownf_tmd _ n hxf hx0 (not_lt.1 hs) hv1 hv2)
 
 /-- `+0` is `RN` of a positive real below `2^-150`. -/
-private theorem rn32_tiny {r : ℝ} (h0 : 0 < r) (h : r < 2 ^ (-150 : ℤ)) : RN32 (ofW32 0#32) r := by
+theorem rn32_tiny {r : ℝ} (h0 : 0 < r) (h : r < 2 ^ (-150 : ℤ)) : RN32 (ofW32 0#32) r := by
   have h' : r < 1 / 2 ^ 150 := by rw [show (1 : ℝ) / 2 ^ 150 = 2 ^ (-150 : ℤ) by norm_num]; exact h
   refine ⟨fun _ => ⟨zero_w32.1, ?_⟩, fun hr => ?_⟩
   · rw [zero_w32.2, roundAt_tiny (by rw [abs_of_pos h0]; exact h')]
   · rw [abs_of_pos h0, ovf32_eq] at hr; linarith only [hr, h']
 
 /-- `+∞` is `RN` of a real from `2^128` up. -/
-private theorem rn32_huge {r : ℝ} (h : 2 ^ (128 : ℤ) ≤ r) : RN32 (ofW32 0x7f800000#32) r := by
+theorem rn32_huge {r : ℝ} (h : 2 ^ (128 : ℤ) ≤ r) : RN32 (ofW32 0x7f800000#32) r := by
   have h0 : 0 < r := lt_of_lt_of_le (by positivity) h
   refine ⟨fun hr => ?_, fun _ => ?_⟩
   · rw [abs_of_pos h0, ovf32_eq] at hr

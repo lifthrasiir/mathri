@@ -75,7 +75,7 @@ theorem pw_R_bounds {Yl : ℝ} (h1 : -152 ≤ Yl) (h2 : Yl ≤ 129) :
       _ = 2 ^ 129 := by rw [Mathri.Real.two_rpow_int]; norm_num
 
 /-- The accurate branch of the tail. -/
-private theorem pwTail_acc {WL : L64Words} {d1h d1l d2h d2l d3 d4 d5 d6 d7 d8 d9 : ℚ}
+theorem pwTail_acc {WL : L64Words} {d1h d1l d2h d2l d3 d4 d5 d6 d7 d8 d9 : ℚ}
     (hI : L64Inst WL d1h d1l d2h d2l d3 d4 d5 d6 d7 d8 d9) {DL : L64AccData}
     (hDL : L64AccOK WL DL = true) (hLL : L64LinOK DL = true) {DE : A64Data}
     (hDE : A64DataOK DE = true) (hEL : A64LinOK DE = true)
