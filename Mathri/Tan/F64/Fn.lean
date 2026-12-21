@@ -20,6 +20,7 @@ public import Mathri.Tan.Quot
 public import Mathri.Tan.Spec
 import Mathri.Cos.F64.Fn
 public import Mathri.Sin.F64.CR.FastKernelIR
+public import Mathri.Tan.F64.TableRot
 import Mathri.Cos.F64.Lower
 public import Mathri.F64.Word
 
@@ -323,8 +324,9 @@ def c64TabPartIR {Γ : List Ty} :
       (.add64 (v# 0) (.add64 (v# 2) (v# 1)))) .tnil)))))))))))))))))
 
 /-- The shared `(sin, cos)` pair and one-division quotient `(q, ql)` (`tanPair (c64FKP ws)`) as a
-program in the context `[rl, rh, i, …]`. Computes all `r`-only polynomials once, both table
-entries, Fast2Sum renormalization of `(sh, sl)` and `(ch, cl)`, and `tanQ`. -/
+program in the context `[rl, rh, i, …]`, for a table with `tabRot`. Computes all `r`-only
+polynomials once, both table entries from the row of entry `i`, Fast2Sum renormalization of
+`(sh, sl)` and `(ch, cl)`, and `tanQ`. -/
 def tanPairIR (ws : List (BitVec 64)) {Γ : List Ty} :
     Exp (.f64 :: .f64 :: .u32 :: Γ) (.tup [.f64, .f64]) :=
   -- [rl(0), rh(1), i(2)]
@@ -364,15 +366,18 @@ def tanPairIR (ws : List (BitVec 64)) {Γ : List Ty} :
       (.let_ (.ofBits64 (.table ws (.iadd (v# 11) (.word (3#32)))))
         c64TabPartIR))))))))))))
   -- [sl(0), sh(1), idx(2), rr(3), st(4), pcs(5), ne(6), n(7), me(8), m(9), ze(10), z(11), rl(12), rh(13), i(14)]
+  -- cos pair: entry `i + 64` is `ch, cl, -sh, -sl` of entry `i` (`tabRot`), read from the row of
+  -- entry `i` at `idx`; `idx2`, the index of entry `i + 64`, stays unread and is not printed
   (.let_ (.shl (.iadd (v# 14) (.word 64#32)) 2)
   -- [idx2(0), sl(1), sh(2), idx(3), rr(4), st(5), pcs(6), ne(7), n(8), me(9), m(10), ze(11), z(12), rl(13), rh(14), i(15)]
   (.unpack
     (.let_ (v# 14) (.let_ (v# 14) (.let_ (v# 14) (.let_ (v# 14) (.let_ (v# 12)
     (.let_ (v# 11) (.let_ (v# 11) (.let_ (v# 11)
-      (.let_ (.ofBits64 (.table ws (v# 8)))
-      (.let_ (.ofBits64 (.table ws (.iadd (v# 9) (.word (1#32)))))
-      (.let_ (.ofBits64 (.table ws (.iadd (v# 10) (.word (2#32)))))
-      (.let_ (.ofBits64 (.table ws (.iadd (v# 11) (.word (3#32)))))
+      (.let_ (.ofBits64 (.table ws (.iadd (v# 11) (.word (2#32)))))
+      (.let_ (.ofBits64 (.table ws (.iadd (v# 12) (.word (3#32)))))
+      (.let_ (.ofBits64 (.xor (.table ws (v# 13)) (.word 0x8000000000000000#64)))
+      (.let_ (.ofBits64
+        (.xor (.table ws (.iadd (v# 14) (.word (1#32)))) (.word 0x8000000000000000#64)))
         c64TabPartIR))))))))))))
   -- [cl(0), ch(1), idx2(2), sl(3), sh(4), ...]
   -- Fast2Sum renormalization + 1-division quotient:
@@ -395,12 +400,14 @@ def tanPairIR (ws : List (BitVec 64)) {Γ : List Ty} :
     (.tcons (v# 2) (.tcons (.mul64 (v# 0) (v# 3)) .tnil))))))))))))))))))))))
 
 set_option maxRecDepth 100000 in
-theorem tanPairIR_eval (ws : List (BitVec 64)) {Γ : List Ty} (i : BitVec 32) (rh rl : Binary64)
-    (ρ : Env Γ) : (tanPairIR ws (Γ := Γ)).evalP (fun w => ExecFloat.Binary.ofNatBits w)
+theorem tanPairIR_eval {ws : List (BitVec 64)} (hw : tabRot ws = true) {Γ : List Ty}
+    (i : BitVec 32) (rh rl : Binary64) (ρ : Env Γ) :
+    (tanPairIR ws (Γ := Γ)).evalP (fun w => ExecFloat.Binary.ofNatBits w)
       (.cons rl (.cons rh (.cons i ρ))) =
         ((tanPair (c64FKP ws) i rh rl).1, (tanPair (c64FKP ws) i rh rl).2, ()) := by
+  obtain ⟨h0, h1, h2, h3⟩ := tabRot_get hw i
   simp only [tanPairIR, c64TabPartIR, Exp.evalP, Env.pushT, List.reverseAux, Env.get,
-    tanPair, tanQ, c64FKP, c64FKS]
+    tanPair, tanQ, c64FKP, c64FKS, h0, h1, h2, h3]
 
 /-- The faithful kernel as a program, in the context `[rl, rh, i, …]`: shares the `r`-only
 polynomials and starts `q = sh / ch` before `sl` and `cl` complete. -/

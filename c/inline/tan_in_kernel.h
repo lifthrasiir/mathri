@@ -52,10 +52,10 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_tan_in_kernel(uin
   const double v15 = v6;
   const double v16 = v7;
   const double v17 = v8;
-  const double v18 = mathri_double(mathri_tab_ba8db947[v9 & 0x3ff]);
-  const double v19 = mathri_double(mathri_tab_ba8db947[(v9 + 1) & 0x3ff]);
-  const double v20 = mathri_double(mathri_tab_ba8db947[(v9 + 2) & 0x3ff]);
-  const double v21 = mathri_double(mathri_tab_ba8db947[(v9 + 3) & 0x3ff]);
+  const double v18 = mathri_double(mathri_tab_3c8af90d[v9 & 0x3ff]);
+  const double v19 = mathri_double(mathri_tab_3c8af90d[(v9 + 1) & 0x3ff]);
+  const double v20 = mathri_double(mathri_tab_3c8af90d[(v9 + 2) & 0x3ff]);
+  const double v21 = mathri_double(mathri_tab_3c8af90d[(v9 + 3) & 0x3ff]);
   const double v22 = v20 * v10;
   const double v23 = mathri_fma(v20, v10, -v22);
   const double v24 = v18 + v22;
@@ -73,7 +73,6 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_tan_in_kernel(uin
   const double v36 = mathri_fma(v20, v16, mathri_fma(v21, v14, v30));
   const double v37 = v19 + v25 + mathri_fma(v21, v10, v23) + v20 * v11;
   const double v38 = v32 + v34 + (v37 + (v35 + v36));
-  const uint32_t v39 = (p0 + 64) << 2;
   const double v40 = p1;
   const double v41 = p2;
   const double v42 = v0;
@@ -82,10 +81,10 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_tan_in_kernel(uin
   const double v45 = v6;
   const double v46 = v7;
   const double v47 = v8;
-  const double v48 = mathri_double(mathri_tab_ba8db947[v39 & 0x3ff]);
-  const double v49 = mathri_double(mathri_tab_ba8db947[(v39 + 1) & 0x3ff]);
-  const double v50 = mathri_double(mathri_tab_ba8db947[(v39 + 2) & 0x3ff]);
-  const double v51 = mathri_double(mathri_tab_ba8db947[(v39 + 3) & 0x3ff]);
+  const double v48 = mathri_double(mathri_tab_3c8af90d[(v9 + 2) & 0x3ff]);
+  const double v49 = mathri_double(mathri_tab_3c8af90d[(v9 + 3) & 0x3ff]);
+  const double v50 = -mathri_double(mathri_tab_3c8af90d[v9 & 0x3ff]);
+  const double v51 = -mathri_double(mathri_tab_3c8af90d[(v9 + 1) & 0x3ff]);
   const double v52 = v50 * v40;
   const double v53 = mathri_fma(v50, v40, -v52);
   const double v54 = v48 + v52;

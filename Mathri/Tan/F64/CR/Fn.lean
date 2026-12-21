@@ -10,6 +10,7 @@ fast path, so that `mathri_tan_cr_acc` has none.
 -/
 module
 
+public import Mathri.Tan.F64.TableRot
 public import Mathri.Tan.F64.Fn
 public import Mathri.Tan.F64.CR.LinAcc
 import Mathri.Sin.F64.CR.Fn
@@ -454,9 +455,10 @@ def tanKerZIR (ws : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: .f64 :: .u32
       (.tcons (v# 1) (.tcons (v# 0) .tnil)))
 
 set_option maxRecDepth 100000 in
-theorem tanKerZIR_eval (ws : List (BitVec 64)) : D1KerIR (tanKerZIR ws) (tanKerZ (c64FKP ws)) := by
+theorem tanKerZIR_eval {ws : List (BitVec 64)} (hw : tabRot ws = true) :
+    D1KerIR (tanKerZIR ws) (tanKerZ (c64FKP ws)) := by
   intro Γ i rh rl ρ
-  simp only [tanKerZIR, Exp.evalP, tanPairIR_eval, Env.pushT, List.reverseAux]
+  simp only [tanKerZIR, Exp.evalP, tanPairIR_eval hw, Env.pushT, List.reverseAux]
   refine (tanZivIR_eval' _).trans ?_
   simp only [Env.get, tanKerZ]
 
@@ -597,7 +599,7 @@ def tanCRFn (name : String) : Fn1D :=
 
 /-- **The correctly rounded binary64 `tan` with its fast path** (axiom `Mathri.TMD.tan_tmd`). -/
 theorem tanCRFn_spec (name : String) : TanSpec64CR (tanCRFn name).run :=
-  tanCRFnG_spec (tanFastIR_eval (kerCall_eval _ (tanKerZIR_eval _)))
+  tanCRFnG_spec (tanFastIR_eval (kerCall_eval _ (tanKerZIR_eval T_rot)))
     (tanFast_ok c64CW_ok (tanKerZ_ok (c64FKP_ok Mathri.Sin.F64.TableData.T_ok d1TabCR_ok)))
     (fun ρ _ hw hx hlo => accCallT_eval _ ρ hw hx hlo) name
 

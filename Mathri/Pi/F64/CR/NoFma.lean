@@ -10,6 +10,7 @@ The FMA-free variants of the correctly rounded binary64 `sinpi`, `cospi` and `ta
 -/
 module
 
+public import Mathri.Tan.F64.TableRot
 public import Mathri.Pi.F64.CR.Spec
 public import Mathri.Pi.F64.NoFma.Red
 public import Mathri.Sin.F64.CR.NoFma.FastKernelIR
@@ -116,11 +117,12 @@ def ppnTanCRFn (ws : List (BitVec 64)) (name : String) : Fn1D := ⟨name, ppnTan
 
 /-- **The correctly rounded binary64 `tanpi` without FMA** (axioms `Mathri.TMD.tanpi_tmd`,
 `pix_tmd`), on any table whose pair kernel without FMA keeps its promise. -/
-theorem ppnTanCRFn_spec {ws : List (BitVec 64)} (hk : C64NfKerPOK (c64FKPN true ws)) (name : String) :
+theorem ppnTanCRFn_spec {ws : List (BitVec 64)} (hw : Mathri.Tan.tabRot ws = true)
+    (hk : C64NfKerPOK (c64FKPN true ws)) (name : String) :
     PiSpec64 .tan (ppnTanCRFn ws name).run none :=
   ppTanCRFD_spec (PPDDOK.mono @ppnDD_ok (by norm_num) (by norm_num) : PPDDOK ppnDD (1 / 2 ^ 69) (1 / 2 ^ 126))
     (Mathri.Tan.nfTanKerZ_ok hk)
-    (funext (ppIRG_run _ (ppnRestCRIRK_ok (kerCall_eval _ (Mathri.Tan.nfTanKerZIR_eval ws)) _
+    (funext (ppIRG_run _ (ppnRestCRIRK_ok (kerCall_eval _ (Mathri.Tan.nfTanKerZIR_eval hw)) _
       fun w ρ => accCallTP_top _ w ρ) (ppTinyCRIR_ok false) name))
 
 end Mathri.Pi

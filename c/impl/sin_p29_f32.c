@@ -10,8 +10,8 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_sin_p29_f32_kerne
   MATHRI_OPAQUE(k_f32);
   const float kf0 = k_f32[0];
   const uint32_t v0 = p0 << 2;
-  const double v1 = mathri_double(mathri_tab_ba8db947[v0 & 0x3ff]);
-  const double v2 = mathri_double(mathri_tab_ba8db947[(v0 + 2) & 0x3ff]);
+  const double v1 = mathri_double(mathri_tab_3c8af90d[v0 & 0x3ff]);
+  const double v2 = mathri_double(mathri_tab_3c8af90d[(v0 + 2) & 0x3ff]);
   const float v3 = (float)p1;
   const float v4 = v3 * v3;
   const float v5 = v3 * v4 * kf0;
@@ -31,8 +31,8 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x2 mathri_sin_p29_f32_ker
   MATHRI_OPAQUE(k_u32x2);
   (void)act;
   const mv_u32x2 v0 = mv_shl_u32x2(p0, 2);
-  const mv_f64x2 v1 = mv_ofbits_u64x2(mv_gather_u64x2(mathri_tab_ba8db947, v0, 1023u));
-  const mv_f64x2 v2 = mv_ofbits_u64x2(mv_gather_u64x2(mathri_tab_ba8db947, mv_add_u32x2(v0, k_u32x2[0]), 1023u));
+  const mv_f64x2 v1 = mv_ofbits_u64x2(mv_gather_u64x2(mathri_tab_3c8af90d, v0, 1023u));
+  const mv_f64x2 v2 = mv_ofbits_u64x2(mv_gather_u64x2(mathri_tab_3c8af90d, mv_add_u32x2(v0, k_u32x2[0]), 1023u));
   const mv_f32x2 v3 = mv_rnd_f64x2(p1);
   const mv_f32x2 v4 = mv_mul_f32x2(v3, v3);
   const mv_f32x2 v5 = mv_mul_f32x2(mv_mul_f32x2(v3, v4), k_f32x2[1]);
@@ -52,8 +52,8 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x4 mathri_sin_p29_f32_ker
   MATHRI_OPAQUE(k_u32x4);
   (void)act;
   const mv_u32x4 v0 = mv_shl_u32x4(p0, 2);
-  const mv_f64x4 v1 = mv_ofbits_u64x4(mv_gather_u64x4(mathri_tab_ba8db947, v0, 1023u));
-  const mv_f64x4 v2 = mv_ofbits_u64x4(mv_gather_u64x4(mathri_tab_ba8db947, mv_add_u32x4(v0, k_u32x4[0]), 1023u));
+  const mv_f64x4 v1 = mv_ofbits_u64x4(mv_gather_u64x4(mathri_tab_3c8af90d, v0, 1023u));
+  const mv_f64x4 v2 = mv_ofbits_u64x4(mv_gather_u64x4(mathri_tab_3c8af90d, mv_add_u32x4(v0, k_u32x4[0]), 1023u));
   const mv_f32x4 v3 = mv_rnd_f64x4(p1);
   const mv_f32x4 v4 = mv_mul_f32x4(v3, v3);
   const mv_f32x4 v5 = mv_mul_f32x4(mv_mul_f32x4(v3, v4), k_f32x4[1]);
@@ -73,8 +73,8 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x8 mathri_sin_p29_f32_ker
   MATHRI_OPAQUE(k_u32x8);
   (void)act;
   const mv_u32x8 v0 = mv_shl_u32x8(p0, 2);
-  const mv_f64x8 v1 = mv_ofbits_u64x8(mv_gather_u64x8(mathri_tab_ba8db947, v0, 1023u));
-  const mv_f64x8 v2 = mv_ofbits_u64x8(mv_gather_u64x8(mathri_tab_ba8db947, mv_add_u32x8(v0, k_u32x8[0]), 1023u));
+  const mv_f64x8 v1 = mv_ofbits_u64x8(mv_gather_u64x8(mathri_tab_3c8af90d, v0, 1023u));
+  const mv_f64x8 v2 = mv_ofbits_u64x8(mv_gather_u64x8(mathri_tab_3c8af90d, mv_add_u32x8(v0, k_u32x8[0]), 1023u));
   const mv_f32x8 v3 = mv_rnd_f64x8(p1);
   const mv_f32x8 v4 = mv_mul_f32x8(v3, v3);
   const mv_f32x8 v5 = mv_mul_f32x8(mv_mul_f32x8(v3, v4), k_f32x8[1]);

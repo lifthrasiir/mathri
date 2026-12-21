@@ -11,8 +11,8 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_sin_p26_kernel(ui
   MATHRI_OPAQUE(k_f64);
   const double kd0 = k_f64[0];
   const uint32_t v0 = p0 << 2;
-  const double v1 = mathri_double(mathri_tab_ba8db947[v0 & 0x3ff]);
-  const double v2 = mathri_double(mathri_tab_ba8db947[(v0 + 2) & 0x3ff]);
+  const double v1 = mathri_double(mathri_tab_3c8af90d[v0 & 0x3ff]);
+  const double v2 = mathri_double(mathri_tab_3c8af90d[(v0 + 2) & 0x3ff]);
   const double v3 = p1 + p2;
   const double v4 = v3 * v3;
   return mathri_fma(v1, mathri_fma(v4, -0x1p-1, 0x1p0), v2 * mathri_fma(v3 * v4, kd0, v3));

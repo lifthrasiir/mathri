@@ -8,6 +8,7 @@ FMA (`…NoFma`), with the kernels of `sin_in` and `tan_in` without FMA. Axioms:
 -/
 module
 
+public import Mathri.Tan.F64.TableRot
 public import Mathri.Pi.F64.IN.Spec
 public import Mathri.Pi.F64.IN.NoFma
 public import Mathri.Pi.F64.Fast
@@ -56,7 +57,7 @@ def tanpi_in : CertifiedPi64In where
   fn := inTanFn T.ws "mathri_tanpi_in"
   theorem_ := "Mathri.Pi.F64.IN.Inst.tanpi_in"
   axiom_ := inAxioms
-  sound := inTanFn_spec kerP_ok _
+  sound := inTanFn_spec Mathri.Tan.T_rot kerP_ok _
 
 /-! ## Without FMA -/
 
@@ -82,6 +83,6 @@ def tanpi_inNoFma : CertifiedPi64In where
   fn := inNfTanFn T.ws "mathri_tanpi_in"
   theorem_ := "Mathri.Pi.F64.IN.Inst.tanpi_inNoFma"
   axiom_ := inAxioms
-  sound := inNfTanFn_spec nfKerP_ok _
+  sound := inNfTanFn_spec Mathri.Tan.T_rot nfKerP_ok _
 
 end Mathri.Pi.F64.IN.Inst

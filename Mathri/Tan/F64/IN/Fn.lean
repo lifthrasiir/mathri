@@ -13,6 +13,7 @@ accurate path.
 -/
 module
 
+public import Mathri.Tan.F64.TableRot
 public import Mathri.Tan.F64.IN.FastIR
 public import Mathri.Tan.F64.IN.Acc
 public import Mathri.F64.EndsSIR
@@ -183,7 +184,7 @@ def t64InFn (name : String) : Fn1DI :=
 
 /-- **The binary64 `tan_in`** (axiom `Mathri.TMD.tan_in_tmd`). -/
 theorem t64InFn_spec (name : String) : TanSpec64In (t64InFn name).run :=
-  t64InFnG_spec (tanFastIR_eval (kerCall_eval _ (tanKerZInIR_eval _)))
+  t64InFnG_spec (tanFastIR_eval (kerCall_eval _ (tanKerZInIR_eval T_rot)))
     (tanFastZ_ok c64CW_ok (tanKerZIn_ok (c64FKP_ok Mathri.Sin.F64.TableData.T_ok d1TabCR_ok)))
     (fun ρ _ hw hx hlo => accTInCall_eval _ ρ hw hx hlo) name
 

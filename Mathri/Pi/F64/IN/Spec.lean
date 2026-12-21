@@ -9,6 +9,7 @@ At the special points (zeros and poles) both ends are the faithful program's wor
 -/
 module
 
+public import Mathri.Tan.F64.TableRot
 public import Mathri.Pi.F64.IN.Fn
 public import Mathri.Pi.F64.IN.Promise
 public import Mathri.Pi.F64.IN.Tiny
@@ -692,8 +693,9 @@ theorem inFn_spec {ws : List (BitVec 64)} (hk : C64KerZOK (c64FKerZ ws)) (cos : 
 
 /-- **`tanpi_in`** (axioms `Mathri.TMD.tanpi_in_tmd`, `pix_in_tmd`), on a table whose fast kernel
 keeps its promise. -/
-theorem inTanFn_spec {ws : List (BitVec 64)} (hk : C64KerPOK (c64FKP ws)) (name : String) :
+theorem inTanFn_spec {ws : List (BitVec 64)} (hw : Mathri.Tan.tabRot ws = true)
+    (hk : C64KerPOK (c64FKP ws)) (name : String) :
     PiSpec64In .tan (inTanFn ws name).run :=
-  inFnG_spec _ (inTanRestIR_ok ws) (inTanRest_ok hk) name
+  inFnG_spec _ (inTanRestIR_ok hw) (inTanRest_ok hk) name
 
 end Mathri.Pi

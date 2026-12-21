@@ -19,6 +19,7 @@ Without FMA the rest is the accurate path alone (`inRestAccIR`).
 -/
 module
 
+public import Mathri.Tan.F64.TableRot
 public import Mathri.Pi.F64.CR.Fn
 public import Mathri.Pi.F64.IN.AccTan
 public import Mathri.Pi.F64.IN.LinTiny
@@ -226,8 +227,9 @@ def inTanRest (ws : List (BitVec 64)) :=
 def inTanRestIR (ws : List (BitVec 64)) : Exp RestCtx .f64 :=
   ppRestCRIRK (kerCall "tan_in_kernel" (Mathri.Tan.tanKerZInIR ws)) .tan (accZCallTP _)
 
-theorem inTanRestIR_ok (ws : List (BitVec 64)) : RestIROK (inTanRestIR ws) (inTanRest ws) :=
-  inRestIRK_ok (kerCall_eval _ (Mathri.Tan.tanKerZInIR_eval ws)) _ fun w ρ => accZCallTP_top _ w ρ
+theorem inTanRestIR_ok {ws : List (BitVec 64)} (hw : Mathri.Tan.tabRot ws = true) :
+    RestIROK (inTanRestIR ws) (inTanRest ws) :=
+  inRestIRK_ok (kerCall_eval _ (Mathri.Tan.tanKerZInIR_eval hw)) _ fun w ρ => accZCallTP_top _ w ρ
 
 /-! ## The functions -/
 

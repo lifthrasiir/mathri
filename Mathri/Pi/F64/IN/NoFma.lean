@@ -8,6 +8,7 @@ when its test fails.
 -/
 module
 
+public import Mathri.Tan.F64.TableRot
 public import Mathri.Pi.F64.IN.Spec
 public import Mathri.Pi.F64.CR.NoFma
 public import Mathri.Sin.F64.IN.NoFma
@@ -119,9 +120,9 @@ path. -/
 def inNfTanRestIR (ws : List (BitVec 64)) : Exp RestCtx .f64 :=
   ppnRestCRIRK (kerCall "tan_in_nf_kernel" (Mathri.Tan.nfTanKerZInIR ws)) .tan (accZCallTP _)
 
-theorem inNfTanRestIR_ok (ws : List (BitVec 64)) :
+theorem inNfTanRestIR_ok {ws : List (BitVec 64)} (hw : Mathri.Tan.tabRot ws = true) :
     RestIROK (inNfTanRestIR ws) (inTanRestD ppnDD (Mathri.Tan.nfTanKerZIn (c64FKPN true ws))) :=
-  ppnRestCRIRK_ok (kerCall_eval _ (Mathri.Tan.nfTanKerZInIR_eval ws)) _
+  ppnRestCRIRK_ok (kerCall_eval _ (Mathri.Tan.nfTanKerZInIR_eval hw)) _
     fun w ρ => accZCallTP_top _ w ρ
 
 /-- `tanpi_in` without FMA, on the table `ws`. -/
@@ -129,9 +130,10 @@ def inNfTanFn (ws : List (BitVec 64)) (name : String) : Fn1DI := inFnG .tan (inN
 
 /-- **`tanpi_in` without FMA, with its fast path** (axioms `Mathri.TMD.tanpi_in_tmd`,
 `pix_in_tmd`), on a table whose pair kernel without FMA keeps its promise. -/
-theorem inNfTanFn_spec {ws : List (BitVec 64)} (hk : C64NfKerPOK (c64FKPN true ws)) (name : String) :
+theorem inNfTanFn_spec {ws : List (BitVec 64)} (hw : Mathri.Tan.tabRot ws = true)
+    (hk : C64NfKerPOK (c64FKPN true ws)) (name : String) :
     PiSpec64In .tan (inNfTanFn ws name).run :=
-  inFnG_spec _ (inNfTanRestIR_ok ws)
+  inFnG_spec _ (inNfTanRestIR_ok hw)
     (inTanRestD_ok (PPDDOK.mono @ppnDD_ok (by norm_num) (by norm_num) :
       PPDDOK ppnDD (1 / 2 ^ 69) (1 / 2 ^ 126)) (Mathri.Tan.nfTanKerZIn_ok hk)) name
 

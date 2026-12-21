@@ -6,6 +6,7 @@ kernel and the quotient without FMA, within `2^-61·|tan x|`), and the test and 
 -/
 module
 
+public import Mathri.Tan.F64.TableRot
 public import Mathri.Tan.F64.CR.NoFma
 public import Mathri.Tan.F64.IN.Fn
 public import Mathri.Tan.F64.IN.FastIR
@@ -40,10 +41,10 @@ def nfTanKerZInIR (ws : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: .f64 :: 
       (.tcons (v# 1) (.tcons (v# 0) .tnil)))
 
 set_option maxRecDepth 100000 in
-theorem nfTanKerZInIR_eval (ws : List (BitVec 64)) :
+theorem nfTanKerZInIR_eval {ws : List (BitVec 64)} (hw : tabRot ws = true) :
     D1KerIR (nfTanKerZInIR ws) (nfTanKerZIn (c64FKPN true ws)) := by
   intro Γ i rh rl ρ
-  simp only [nfTanKerZInIR, Exp.evalP, nfTanPairIR_eval, Env.pushT, List.reverseAux]
+  simp only [nfTanKerZInIR, Exp.evalP, nfTanPairIR_eval hw, Env.pushT, List.reverseAux]
   refine (zStepIR_eval wE112 _).trans ?_
   simp only [Env.get, nfTanKerZIn]
 
@@ -55,7 +56,7 @@ def nfT64InFn (name : String) : Fn1DI :=
 
 /-- **The binary64 `tan_in` without FMA** (axiom `Mathri.TMD.tan_in_tmd`). -/
 theorem nfT64InFn_spec (name : String) : TanSpec64In (nfT64InFn name).run :=
-  t64InFnG_spec (nfTanFastIR_eval (kerCall_eval _ (nfTanKerZInIR_eval _)))
+  t64InFnG_spec (nfTanFastIR_eval (kerCall_eval _ (nfTanKerZInIR_eval T_rot)))
     (fun hx hlo => nfTanFastG_ok (fun _ h => truncOK_neg h)
       (nfTanKerZIn_ok (nfFKP_ok Mathri.Sin.F64.TableData.T_ok d1TabCR_ok)) hx hlo)
     (fun ρ _ hw hx hlo => accTInCall_eval _ ρ hw hx hlo) name

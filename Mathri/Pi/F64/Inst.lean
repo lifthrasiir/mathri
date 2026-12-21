@@ -8,6 +8,7 @@ The binary64 `sinpi`, `cospi` and `tanpi` on the table of the binary64 `sin`
 -/
 module
 
+public import Mathri.Tan.F64.TableRot
 import Mathri.Pi.F64.Spec
 public import Mathri.Pi.F64.CR.Spec
 public import Mathri.Pi.F64.CR.NoFma
@@ -82,7 +83,8 @@ def tanpi_cr : CertifiedPi64 where
   fn := fastTanCRFmaFn T.ws (ppTanCRFn T.ws "mathri_tanpi_cr") "mathri_tanpi_cr"
   p := none
   theorem_ := "Mathri.Pi.F64.Inst.tanpi_cr"
-  sound := fastTanCRFmaFn_spec ker_ok _ (ppTanCRFn_spec ker_ok _) _
+  sound := fastTanCRFmaFn_spec Mathri.Tan.T_rot ker_ok _
+    (ppTanCRFn_spec Mathri.Tan.T_rot ker_ok _) _
   axiom_ := some "Mathri.TMD.tanpi_tmd, Mathri.TMD.pix_tmd"
 
 /-! ## Without FMA
@@ -149,7 +151,8 @@ def tanpi_crNoFma : CertifiedPi64 where
   fn := fastTanCRNfFn T.ws (ppnTanCRFn T.ws "mathri_tanpi_cr") "mathri_tanpi_cr"
   p := none
   theorem_ := "Mathri.Pi.F64.Inst.tanpi_crNoFma"
-  sound := fastTanCRNfFn_spec nfkp_ok _ (ppnTanCRFn_spec nfkp_ok _) _
+  sound := fastTanCRNfFn_spec Mathri.Tan.T_rot nfkp_ok _
+    (ppnTanCRFn_spec Mathri.Tan.T_rot nfkp_ok _) _
   axiom_ := some "Mathri.TMD.tanpi_tmd, Mathri.TMD.pix_tmd"
 
 /-! ## Within `2^p` ulps

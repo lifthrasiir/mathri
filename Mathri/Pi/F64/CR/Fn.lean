@@ -16,6 +16,7 @@ The exact points, the integers above `2^52` and NaN are the faithful program's. 
 -/
 module
 
+public import Mathri.Tan.F64.TableRot
 public import Mathri.Pi.F64.Spec
 public import Mathri.Pi.F64.CR.Acc
 public import Mathri.Pi.F64.CR.AccTan
@@ -164,8 +165,9 @@ the C function `tan_cr_kernel`. -/
 def ppTanRestCRIR (ws : List (BitVec 64)) : Exp RestCtx .f64 :=
   ppRestCRIRK (kerCall "tan_cr_kernel" (Mathri.Tan.tanKerZIR ws)) .tan (accCallTP _)
 
-private theorem ppTanRestCRIR_ok (ws : List (BitVec 64)) : RestIROK (ppTanRestCRIR ws) (ppTanRestCR ws) :=
-  ppRestCRIRK_ok (kerCall_eval _ (Mathri.Tan.tanKerZIR_eval ws)) _ fun w ρ => accCallTP_top _ w ρ
+private theorem ppTanRestCRIR_ok {ws : List (BitVec 64)} (hw : Mathri.Tan.tabRot ws = true) :
+    RestIROK (ppTanRestCRIR ws) (ppTanRestCR ws) :=
+  ppRestCRIRK_ok (kerCall_eval _ (Mathri.Tan.tanKerZIR_eval hw)) _ fun w ρ => accCallTP_top _ w ρ
 
 /-- The correctly rounded program of `tanpi`. -/
 def ppTanCRIR (ws : List (BitVec 64)) : Exp [.f64] .f64 :=
@@ -178,8 +180,9 @@ def ppTanCRFn (ws : List (BitVec 64)) (name : String) : Fn1D := ⟨name, ppTanCR
 def ppTanCRF (ws : List (BitVec 64)) : Binary64 → Binary64 :=
   ppFG .tan (ppMainG .tan (ppTanRestCR ws)) (ppTinyCR false)
 
-theorem ppTanCRFn_run (ws : List (BitVec 64)) (name : String) (x : Binary64) :
+theorem ppTanCRFn_run {ws : List (BitVec 64)} (hw : Mathri.Tan.tabRot ws = true) (name : String)
+    (x : Binary64) :
     (ppTanCRFn ws name).run x = ppTanCRF ws x :=
-  ppIRG_run _ (ppTanRestCRIR_ok ws) (ppTinyCRIR_ok false) name x
+  ppIRG_run _ (ppTanRestCRIR_ok hw) (ppTinyCRIR_ok false) name x
 
 end Mathri.Pi

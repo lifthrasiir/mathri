@@ -8,6 +8,7 @@ Below 64 it reduces by Cody–Waite without FMA instead (`nfTanFastC`, `nfCW_oks
 -/
 module
 
+public import Mathri.Tan.F64.TableRot
 public import Mathri.Tan.F64.CR.Fn
 public import Mathri.Sin.F64.CR.NoFma.Pair
 public import Mathri.Sin.F64.CR.NoFma.PairIR
@@ -248,10 +249,11 @@ def nfTanPairIR (ws : List (BitVec 64)) {Γ : List Ty} :
   (.unpack
     (.let_ (v# 14) (.let_ (v# 14) (.let_ (v# 14) (.let_ (v# 14) (.let_ (v# 12)
     (.let_ (v# 11) (.let_ (v# 11) (.let_ (v# 11)
-      (.let_ (.ofBits64 (.table ws (v# 8)))
-      (.let_ (.ofBits64 (.table ws (.iadd (v# 9) (.word (1#32)))))
-      (.let_ (.ofBits64 (.table ws (.iadd (v# 10) (.word (2#32)))))
-      (.let_ (.ofBits64 (.table ws (.iadd (v# 11) (.word (3#32)))))
+      (.let_ (.ofBits64 (.table ws (.iadd (v# 11) (.word (2#32)))))
+      (.let_ (.ofBits64 (.table ws (.iadd (v# 12) (.word (3#32)))))
+      (.let_ (.ofBits64 (.xor (.table ws (v# 13)) (.word 0x8000000000000000#64)))
+      (.let_ (.ofBits64
+        (.xor (.table ws (.iadd (v# 14) (.word (1#32)))) (.word 0x8000000000000000#64)))
         nfTabPartIR))))))))))))
   (.let_ (.add64 (v# 4) (v# 3))
   (.let_ (.add64 (.sub64 (v# 5) (v# 0)) (v# 4))
@@ -264,13 +266,15 @@ def nfTanPairIR (ws : List (BitVec 64)) {Γ : List Ty} :
     (.tcons (v# 2) (.tcons (.mul64 (v# 0) (v# 3)) .tnil))))))))))))))))))))))
 
 set_option maxRecDepth 100000 in
-theorem nfTanPairIR_eval (ws : List (BitVec 64)) {Γ : List Ty} (i : BitVec 32) (rh rl : Binary64)
-    (ρ : Env Γ) : (nfTanPairIR ws (Γ := Γ)).evalP (fun w => ExecFloat.Binary.ofNatBits w)
+theorem nfTanPairIR_eval {ws : List (BitVec 64)} (hw : tabRot ws = true) {Γ : List Ty}
+    (i : BitVec 32) (rh rl : Binary64) (ρ : Env Γ) :
+    (nfTanPairIR ws (Γ := Γ)).evalP (fun w => ExecFloat.Binary.ofNatBits w)
       (.cons rl (.cons rh (.cons i ρ))) =
         ((nfTanPairZ (c64FKPN true ws) i rh rl).1, (nfTanPairZ (c64FKPN true ws) i rh rl).2, ()) := by
+  obtain ⟨h0, h1, h2, h3⟩ := tabRot_get hw i
   simp only [nfTanPairIR, nfTabPartIR, Exp.evalP, resNIR, fnmaNIR, ↓reduceIte, Env.pushT,
     List.reverseAux, Env.get, dkPCall_eval, nfTanPairZ, tanQN, resN, fnmaN, c64FKPN, c64FKSN,
-    fmsN, fmaN]
+    fmsN, fmaN, h0, h1, h2, h3]
 
 /-- The kernel without FMA with its test as a program, in the context `[rl, rh, i, …]`: shared
 `(sin, cos)` pair and one-division quotient without FMA, then Ziv's test (`wE112`). -/
@@ -280,10 +284,10 @@ def nfTanKerZIR (ws : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: .f64 :: .u
       (.tcons (v# 1) (.tcons (v# 0) .tnil)))
 
 set_option maxRecDepth 100000 in
-theorem nfTanKerZIR_eval (ws : List (BitVec 64)) :
+theorem nfTanKerZIR_eval {ws : List (BitVec 64)} (hw : tabRot ws = true) :
     D1KerIR (nfTanKerZIR ws) (nfTanKerZ (c64FKPN true ws)) := by
   intro Γ i rh rl ρ
-  simp only [nfTanKerZIR, Exp.evalP, nfTanPairIR_eval, Env.pushT, List.reverseAux]
+  simp only [nfTanKerZIR, Exp.evalP, nfTanPairIR_eval hw, Env.pushT, List.reverseAux]
   refine (tanZivGIR_eval' wE112 _).trans ?_
   simp only [Env.get, nfTanKerZ]
 
@@ -323,7 +327,7 @@ def nfTanCRFn (name : String) : Fn1D :=
 
 /-- **The correctly rounded binary64 `tan` without FMA** (axiom `Mathri.TMD.tan_tmd`). -/
 theorem nfTanCRFn_spec (name : String) : TanSpec64CR (nfTanCRFn name).run :=
-  tanCRFnG_spec (nfTanFastCIR_eval (kerCall_eval _ (nfTanKerZIR_eval _)))
+  tanCRFnG_spec (nfTanFastCIR_eval (kerCall_eval _ (nfTanKerZIR_eval T_rot)))
     (nfTanFastC_ok (nfTanKerZ_ok (nfFKP_ok Mathri.Sin.F64.TableData.T_ok d1TabCR_ok)))
     (fun ρ _ hw hx hlo => accCallT_eval _ ρ hw hx hlo) name
 

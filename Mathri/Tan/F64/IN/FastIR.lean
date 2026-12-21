@@ -5,6 +5,7 @@ toward zero (`Mathri.Sin.zStep`) as the hot C function `tan_in_step`.
 -/
 module
 
+public import Mathri.Tan.F64.TableRot
 public import Mathri.Tan.F64.IN.Fast
 import Mathri.Sin.F64.IN.FastIR
 
@@ -46,9 +47,10 @@ def tanKerZInIR (ws : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: .f64 :: .u
       (.tcons (v# 1) (.tcons (v# 0) .tnil)))
 
 set_option maxRecDepth 100000 in
-theorem tanKerZInIR_eval (ws : List (BitVec 64)) : D1KerIR (tanKerZInIR ws) (tanKerZIn (c64FKP ws)) := by
+theorem tanKerZInIR_eval {ws : List (BitVec 64)} (hw : tabRot ws = true) :
+    D1KerIR (tanKerZInIR ws) (tanKerZIn (c64FKP ws)) := by
   intro Γ i rh rl ρ
-  simp only [tanKerZInIR, Exp.evalP, tanPairIR_eval, Env.pushT, List.reverseAux]
+  simp only [tanKerZInIR, Exp.evalP, tanPairIR_eval hw, Env.pushT, List.reverseAux]
   refine (zStepIR_eval wE80 _).trans ?_
   simp only [Env.get, tanKerZIn]
 

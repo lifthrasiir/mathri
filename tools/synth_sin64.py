@@ -7,7 +7,7 @@ others two `sin` kernels at `k` and `k + 64` (`Mathri.Tan.tanDFn`).
 
 The only instance data is the table: entry `i < 256` is the double-double `sh + sl ≈ sin(iπ/128)`,
 `ch + cl ≈ cos(iπ/128)` (each part rounded to nearest from a 400-bit value; exact zeros and ±1 at
-the multiples of π/2), stored as words `4i .. 4i+3` with their rational values. `D1Tab.ok`, decided
+the multiples of π/2, zeros signed so that entry `i + 64` is `ch, cl, -sh, -sl` of entry `i`), stored as words `4i .. 4i+3` with their rational values. `D1Tab.ok`, decided
 by the kernel, checks every entry against the enclosures of `Sin.TableEncl`; the program and its
 proof are `Mathri.Sin.d1Fn` and `d1Fn_spec`, with the kernel program of each `p`. Nothing here is
 trusted.
@@ -79,8 +79,10 @@ def table():
     vals = []
     for i in range(256):
         if i % 64 == 0:
-            s, c = [(0.0, 1.0), (1.0, 0.0), (0.0, -1.0), (-1.0, 0.0)][i // 64]
-            vals += [s, 0.0, c, 0.0]
+            # The signs of the zeros make every row `i + 64` exactly `ch, cl, -sh, -sl` of row `i`
+            # (`Mathri.Tan.tabRot`), which lets `tan` read both entries from one row.
+            vals += [(0.0, 0.0, 1.0, 0.0), (1.0, 0.0, -0.0, -0.0), (-0.0, -0.0, -1.0, -0.0),
+                     (-1.0, -0.0, 0.0, 0.0)][i // 64]
             continue
         a = mp.mpf(i) * mp.pi / 128
         vals += [*dd(mp.sin(a)), *dd(mp.cos(a))]

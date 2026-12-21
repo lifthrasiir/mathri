@@ -13,8 +13,8 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x4 mathri_sin_p26_kernel_
   MATHRI_OPAQUE(k_u32x4);
   (void)act;
   const mv_u32x4 v0 = mv_shl_u32x4(p0, 2);
-  const mv_f64x4 v1 = mv_ofbits_u64x4(mv_gather_u64x4(mathri_tab_ba8db947, v0, 1023u));
-  const mv_f64x4 v2 = mv_ofbits_u64x4(mv_gather_u64x4(mathri_tab_ba8db947, mv_add_u32x4(v0, k_u32x4[0]), 1023u));
+  const mv_f64x4 v1 = mv_ofbits_u64x4(mv_gather_u64x4(mathri_tab_3c8af90d, v0, 1023u));
+  const mv_f64x4 v2 = mv_ofbits_u64x4(mv_gather_u64x4(mathri_tab_3c8af90d, mv_add_u32x4(v0, k_u32x4[0]), 1023u));
   const mv_f64x4 v3 = mv_add_f64x4(p1, p2);
   const mv_f64x4 v4 = mv_mul_f64x4(v3, v3);
   return mv_fma_f64x4(v1, mv_fma_f64x4(v4, k_f64x4[0], k_f64x4[1]), mv_mul_f64x4(v2, mv_fma_f64x4(mv_mul_f64x4(v3, v4), k_f64x4[2], v3)));

@@ -15,10 +15,10 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_sin_in_nf_kernel(
   const double kd4 = k_f64[4];
   const double kd5 = k_f64[5];
   const uint32_t v0 = p0 << 2;
-  const double v1 = mathri_double(mathri_tab_ba8db947[v0 & 0x3ff]);
-  const double v2 = mathri_double(mathri_tab_ba8db947[(v0 + 1) & 0x3ff]);
-  const double v3 = mathri_double(mathri_tab_ba8db947[(v0 + 2) & 0x3ff]);
-  const double v4 = mathri_double(mathri_tab_ba8db947[(v0 + 3) & 0x3ff]);
+  const double v1 = mathri_double(mathri_tab_3c8af90d[v0 & 0x3ff]);
+  const double v2 = mathri_double(mathri_tab_3c8af90d[(v0 + 1) & 0x3ff]);
+  const double v3 = mathri_double(mathri_tab_3c8af90d[(v0 + 2) & 0x3ff]);
+  const double v4 = mathri_double(mathri_tab_3c8af90d[(v0 + 3) & 0x3ff]);
   const double v5 = p1 * p1;
   const double v6 = p1 * v5 * (v5 * (v5 * kd2 + kd3) + kd4);
   const double v7 = v5 * (v5 * (v5 * kd0 + kd1) + (-0x1p-1));

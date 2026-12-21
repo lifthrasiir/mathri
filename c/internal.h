@@ -2892,7 +2892,7 @@ MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD float mathri_pownf_nf_slow(float p0, u
 MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD float mathri_powrf_q_slow(float p0, float p1);
 MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD float mathri_powrf_pn_slow(float p0, float p1);
 MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD float mathri_powrf_nf_slow(float p0, float p1);
-MATHRI_HIDDEN extern const uint64_t mathri_tab_ba8db947[1024];
+MATHRI_HIDDEN extern const uint64_t mathri_tab_3c8af90d[1024];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_e80d928a[64];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_c6483001[1024];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_100eef30[64];

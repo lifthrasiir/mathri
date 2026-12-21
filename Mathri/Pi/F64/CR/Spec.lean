@@ -8,6 +8,7 @@ without FMA.
 -/
 module
 
+public import Mathri.Tan.F64.TableRot
 public import Mathri.Pi.F64.CR.Fn
 public import Mathri.Pi.F32.Spec
 
@@ -324,8 +325,9 @@ theorem ppTanCRFD_spec {dd : Binary64 → Binary64 × Binary64} {ε δ : ℝ} (h
 
 /-- **The correctly rounded binary64 `tanpi`** (axioms `Mathri.TMD.tanpi_tmd`, `pix_tmd`), on any
 table whose fast kernel keeps its promise. -/
-theorem ppTanCRFn_spec {ws : List (BitVec 64)} (hk : C64KerPOK (c64FKP ws)) (name : String) :
+theorem ppTanCRFn_spec {ws : List (BitVec 64)} (hw : Mathri.Tan.tabRot ws = true)
+    (hk : C64KerPOK (c64FKP ws)) (name : String) :
     PiSpec64 .tan (ppTanCRFn ws name).run none :=
-  ppTanCRFD_spec ppDD_ok (Mathri.Tan.tanKerZ_ok hk) (funext (ppTanCRFn_run ws name))
+  ppTanCRFD_spec ppDD_ok (Mathri.Tan.tanKerZ_ok hk) (funext (ppTanCRFn_run hw name))
 
 end Mathri.Pi

@@ -16,6 +16,7 @@ Outside `[2^-60, 2^43)` a cold call runs the program of `Mathri.Pi.F64.Fn` (or `
 -/
 module
 
+public import Mathri.Tan.F64.TableRot
 public import Mathri.Pi.F64.Fast
 public import Mathri.Tan.F64.CR.Fn
 public import Mathri.Tan.F64.CR.NoFma
@@ -331,18 +332,22 @@ theorem fastTanNfFn_spec {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :
     (fun _ hx hlo hhi hn2 => fastTanP_rest (fun ht hb hz => ppnDD128_spec ht hb hz) hk hx hlo hhi hn2)
     slow hslow name _
 
-theorem fastTanCRFmaFn_spec {ws : List (BitVec 64)} (hk : C64KerPOK (c64FKP ws)) (slow : Fn1D)
+theorem fastTanCRFmaFn_spec {ws : List (BitVec 64)} (hw : Mathri.Tan.tabRot ws = true)
+    (hk : C64KerPOK (c64FKP ws)) (slow : Fn1D)
     (hslow : PiSpec64 .tan slow.run none) (name : String) :
     PiSpec64 .tan (fastTanCRFmaFn ws slow name).run none :=
-  fastTan_spec (fastCRRestFma_ok (kerCall_eval _ (tanKerZIR_eval ws)) (fun w ρ => accCallTP_top _ w ρ))
+  fastTan_spec
+    (fastCRRestFma_ok (kerCall_eval _ (tanKerZIR_eval hw)) (fun w ρ => accCallTP_top _ w ρ))
     (fun _ hx hlo hhi hn2 =>
       fastTanCR_rest (fun ht hb hz => ppDD128_spec ht hb hz) (tanKerZ_ok hk) hx hlo hhi hn2)
     slow hslow name _
 
-theorem fastTanCRNfFn_spec {ws : List (BitVec 64)} (hk : C64NfKerPOK (c64FKPN true ws))
+theorem fastTanCRNfFn_spec {ws : List (BitVec 64)} (hw : Mathri.Tan.tabRot ws = true)
+    (hk : C64NfKerPOK (c64FKPN true ws))
     (slow : Fn1D) (hslow : PiSpec64 .tan slow.run none) (name : String) :
     PiSpec64 .tan (fastTanCRNfFn ws slow name).run none :=
-  fastTan_spec (fastCRRestNf_ok (kerCall_eval _ (nfTanKerZIR_eval ws)) (fun w ρ => accCallTP_top _ w ρ))
+  fastTan_spec
+    (fastCRRestNf_ok (kerCall_eval _ (nfTanKerZIR_eval hw)) (fun w ρ => accCallTP_top _ w ρ))
     (fun _ hx hlo hhi hn2 =>
       fastTanCR_rest (ε := 1 / 2 ^ 69) (δ := 1 / 2 ^ 126)
         (fun {t128} ht hb hz => by
