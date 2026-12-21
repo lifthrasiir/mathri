@@ -616,6 +616,40 @@ static inline MATHRI_ALWAYS_INLINE double mathri_opq64(double a) {
   return a;
 }
 
+/* The high 64 bits of the 128-bit product of a and b (IR `umulhi` on 64-bit words): one
+   instruction where the compiler has 128-bit integers (umulh on AArch64, mul on x86-64), else the
+   product of the 32-bit halves. */
+#ifdef __SIZEOF_INT128__
+__extension__ typedef unsigned __int128 mathri_u128;
+static inline MATHRI_ALWAYS_INLINE uint64_t mathri_umulhi64(uint64_t a, uint64_t b) {
+  return (uint64_t)(((mathri_u128)a * b) >> 64);
+}
+#else
+static inline MATHRI_ALWAYS_INLINE uint64_t mathri_umulhi64(uint64_t a, uint64_t b) {
+  const uint64_t al = a & 0xffffffffu, ah = a >> 32, bl = b & 0xffffffffu, bh = b >> 32;
+  const uint64_t ll = al * bl, lh = al * bh, hl = ah * bl;
+  const uint64_t mid = (ll >> 32) + (lh & 0xffffffffu) + (hl & 0xffffffffu);
+  return ah * bh + (lh >> 32) + (hl >> 32) + (mid >> 32);
+}
+#endif
+
+/* Whether the dynamic rounding mode is round-to-nearest-even (IR `isRn`), by arithmetic (as
+   Mathri.F32.Dual's first test did): (1 + 2^-53) + 1.5*2^-53 is 1 + 2^-52 in that mode only (the
+   first sum is a tie). The 1 is opaque, so that the compiler does not fold the test, and the
+   addends come from a pool behind an opaque pointer, one load for both (as the printed pools). */
+static inline MATHRI_ALWAYS_INLINE int mathri_is_rn(void) {
+  static const double k_tab[2] MATHRI_POOL_ALIGN(2 * sizeof(double)) = {0x1p-53, 0x1.8p-53};
+  const double *k = k_tab;
+  double one = 0x1p0;
+  MATHRI_OPAQUE(k);
+#ifdef MATHRI_OPAQUE_FP
+  MATHRI_OPAQUE_FP(one);
+#else
+  MATHRI_SPILL(one);
+#endif
+  return mathri_bits64(one + k[0] + k[1]) == UINT64_C(0x3ff0000000000001);
+}
+
 /* Exception flags (IR `flag`): the operation on a runs for the flag it raises and its result is
    dropped. (a - a) * inf raises invalid on any a but a NaN, 1 / a divide-by-zero on a zero, a * a
    overflow on a large a, a * (1 - 2^-24) (binary64: 1 - 2^-53) underflow on a nonzero subnormal a

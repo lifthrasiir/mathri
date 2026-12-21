@@ -445,6 +445,7 @@ partial def boundBy {α : Type} (nm : α → String) {Γ : List Ty} {t : Ty} :
   | @Exp.xor _ n a b, ns => return min n (max (← boundBy nm a ns) (← boundBy nm b ns))
   | @Exp.iadd _ n a b, ns => return min n (max (← boundBy nm a ns) (← boundBy nm b ns) + 1)
   | @Exp.imul _ n a b, ns => return min n ((← boundBy nm a ns) + (← boundBy nm b ns))
+  | @Exp.umulhi _ n a b, ns => return min n ((← boundBy nm a ns) + (← boundBy nm b ns) - n)
   | @Exp.shl _ n a k, ns => return min n ((← boundBy nm a ns) + k)
   | @Exp.shr _ n a k, ns => return min n ((← boundBy nm a ns) - k)
   | @Exp.shrv _ n a _, ns => return min n (← boundBy nm a ns)
@@ -483,6 +484,7 @@ partial def maxBy {α : Type} (nm : α → String) {Γ : List Ty} {t : Ty} :
     | some c => return if (← maxBy nm b ns) ≤ c then c else 2 ^ n - 1
     | none => return 2 ^ n - 1
   | @Exp.imul _ n a b, ns => return min (2 ^ n - 1) ((← maxBy nm a ns) * (← maxBy nm b ns))
+  | @Exp.umulhi _ n a b, ns => return (← maxBy nm a ns) * (← maxBy nm b ns) / 2 ^ n
   | @Exp.shl _ n a k, ns => return min (2 ^ n - 1) ((← maxBy nm a ns) * 2 ^ k)
   | .shr a k, ns => return (← maxBy nm a ns) / 2 ^ k
   | .shrv a _, ns => maxBy nm a ns
@@ -509,16 +511,16 @@ def indent (xs : Array String) : Array String := xs.map ("  " ++ ·)
 /-- Whether the variable `n` (de Bruijn) occurs in the expression. -/
 def uses {Γ : List Ty} {t : Ty} : Exp Γ t → Nat → Bool
   | .var i, n => Var.idx i == n
-  | .f32 _, _ | .word _, _ | .f64 _, _ => false
+  | .f32 _, _ | .word _, _ | .f64 _, _ | .bconst _, _ | .isRn, _ => false
   | .add a b, n | .sub a b, n | .mul a b, n | .div a b, n | .xor a b, n | .and a b, n | .or a b, n
-  | .iadd a b, n | .isub a b, n | .imul a b, n | .shlv a b, n | .shrv a b, n | .ult a b, n
-  | .eq a b, n | .lt a b, n | .lt64 a b, n | .add64 a b, n | .sub64 a b, n | .mul64 a b, n
-  | .div64 a b, n => uses a n || uses b n
+  | .iadd a b, n | .isub a b, n | .imul a b, n | .umulhi a b, n | .shlv a b, n | .shrv a b, n
+  | .ult a b, n | .eq a b, n | .lt a b, n | .lt64 a b, n | .add64 a b, n | .sub64 a b, n
+  | .mul64 a b, n | .div64 a b, n => uses a n || uses b n
   | .fma a b c, n | .fma64 a b c, n | .ite a b c, n => uses a n || uses b n || uses c n
   | .neg a, n | .abs a, n | .bits a, n | .ofBits a, n | .shl a _, n | .shr a _, n | .zext a, n
   | .trunc a, n | .table _ a, n | .cvt a, n | .ext a, n | .rnd a, n | .bits64 a, n
   | .ofBits64 a, n | .cvt64 a, n | .neg64 a, n | .sqrt a, n | .sqrt64 a, n
-  | .opq64 a, n => uses a n
+  | .opq64 a, n | .expect a _, n => uses a n
   | .flag _ a e, n => uses a n || uses e n
   | .let_ e body, n => uses e n || uses body (n + 1)
   | .tnil, _ => false
@@ -771,6 +773,23 @@ def exprE (mode : Mode) {Γ : List Ty} {t : Ty} : Exp Γ t → List (List CE) �
     let (s2, b) ← exprE none b ns
     let b ← one b
     return (s1 ++ s2, [← ibit n "==" a b])
+  | .bconst b, _ => return (#[], [{ s := if b then "1" else "0" }])
+  | .isRn, _ => return (#[], [{ s := "mathri_is_rn()" }])
+  | .expect c v, ns => do
+    let (s1, c) ← exprE none c ns
+    let c ← one c
+    return (s1, [{ s := s!"mathri_expect({c.s}, {if v then 1 else 0})" }])
+  | @Exp.umulhi _ n a b, ns => do
+    -- the high half of the double-width product: through `uint64_t` for 32-bit words
+    liftM (m := Except String) (wordC n)
+    let (s1, a) ← exprE none a ns
+    let a ← one a
+    let (s2, b) ← exprE none b ns
+    let b ← one b
+    if n = 32 then
+      let p := s!"(uint64_t){unary a} * {paren "*" true false b}"
+      return (s1 ++ s2, [{ s := s!"(uint32_t)(({p}) >> 32)" }])
+    return (s1 ++ s2, [{ s := s!"mathri_umulhi64({a.s}, {b.s})" }])
   | @Exp.iadd _ n a b, ns => do
     let (s1, a) ← exprE none a ns
     let a ← one a
@@ -839,6 +858,9 @@ def exprE (mode : Mode) {Γ : List Ty} {t : Ty} : Exp Γ t → List (List CE) �
     let i ← one i
     let v ← table w len vs
     return (s1, [{ s := s!"{v}[{paren "&" false false i} & {natLit (len - 1)}]", typed := w = n }])
+  | .ite (.bconst k) a b, ns => do
+    -- a constant condition: its arm alone
+    if k then finE mode (← exprE mode a ns) else finE mode (← exprE mode b ns)
   | @Exp.ite _ t c a b, ns => do
     let (s1, c) ← exprE none c ns
     let c ← one c

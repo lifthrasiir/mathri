@@ -18,6 +18,9 @@ Every value of type `t` becomes a vector of the layer, `mv_f32xL`, `mv_f64xL`, `
 | `opq64`           | its argument (no barrier: the vectors are explicit)                     |
 | `flag k a e`      | `e`: the SPMD versions leave the exception flags unspecified            |
 | `imul` of words   | `mulw` where both factors are below `2^32`, `mulh` where the first is (by `bound`), else `mul` |
+| `umulhi`          | `mulw` of the 32-bit halves (64-bit words), of the zero-extended words (32-bit), with their carries |
+| `bconst`, `isRn`  | `true`, `zero` (`isRn`: by the scalar test `mathri_is_rn()`); a conditional on a `bconst` prints only its arm |
+| `expect c v`      | `c` (no hint)                                                          |
 | `bits`, `ofBits`… | `bits`, `ofbits`: the same bits                                        |
 | `shl`, `shr`      | `shl`, `shr` by the constant                                           |
 | `shlv`, `shrv`    | `shlv`, `shrv` by the lanes of the amount, masked unless below the width |
@@ -171,11 +174,12 @@ partial def mwidth {Γ : List Ty} {t : Ty} : Exp Γ t → List (List String) →
     | [v] => wOf v
     | _ => return 32
   | @Exp.ite _ _ _ a _, ns => mwidth a ns
+  | .expect c _, ns => mwidth c ns
   | _, _ => return 32
 
 /-- An arm cheap enough to compute on every lane: bit operations on variables and constants. -/
 def cheap {Γ : List Ty} {t : Ty} : Exp Γ t → Bool
-  | .var _ | .f32 _ | .word _ | .f64 _ => true
+  | .var _ | .f32 _ | .word _ | .f64 _ | .bconst _ => true
   | .xor a b | .and a b | .or a b => cheap a && cheap b
   | .ofBits a | .bits a | .ofBits64 a | .bits64 a | .neg a | .abs a | .neg64 a => cheap a
   | _ => false
@@ -225,6 +229,35 @@ partial def expr (L : Nat) (act : Option String) {Γ : List Ty} {t : Ty} :
       else if bb ≤ 32 then bin "mulh" (.bv n) b a ns
       else bin "mul" (.bv n) a b ns
     else bin "mul" (.bv n) a b ns
+  | @Exp.umulhi _ n a b, ns => do
+    let (s1, a) ← one' a ns
+    let (s2, b) ← one' b ns
+    let f (o : String) : M String := op o L (.bv 64)
+    if n = 32 then
+      let z ← op "zext" L (.bv 32)
+      return (s1 ++ s2,
+        [s!"{← op "trunc" L (.bv 64)}({← f "shr"}({← f "mulw"}({z}({a}), {z}({b})), 32))"])
+    if n ≠ 64 then throw s!"no C type for {n}-bit words"
+    -- the products of the 32-bit halves, each below 2^64 (`mulw`), and the carries of the middle
+    let k ← konst (← vty L (.bv 64)) (← liftM (m := Except String) (wordLit 64 0xffffffff#64))
+    let ty ← vty L (.bv 64)
+    let al ← fresh; let ah ← fresh; let bl ← fresh; let bh ← fresh
+    let lh ← fresh; let hl ← fresh; let mid ← fresh
+    let st := #[s!"const {ty} {al} = {← f "and"}({a}, {k});",
+      s!"const {ty} {ah} = {← f "shr"}({a}, 32);",
+      s!"const {ty} {bl} = {← f "and"}({b}, {k});",
+      s!"const {ty} {bh} = {← f "shr"}({b}, 32);",
+      s!"const {ty} {lh} = {← f "mulw"}({al}, {bh});",
+      s!"const {ty} {hl} = {← f "mulw"}({ah}, {bl});",
+      s!"const {ty} {mid} = {← f "add"}({← f "add"}(\
+        {← f "shr"}({← f "mulw"}({al}, {bl}), 32), {← f "and"}({lh}, {k})), \
+        {← f "and"}({hl}, {k}));"]
+    let hi := s!"{← f "add"}({← f "add"}({← f "mulw"}({ah}, {bh}), {← f "shr"}({lh}, 32)), \
+      {← f "shr"}({hl}, 32))"
+    return (s1 ++ s2 ++ st, [s!"{← f "add"}({hi}, {← f "shr"}({mid}, 32))"])
+  | .bconst b, _ => return (#[], [if b then s!"mv_true_mx{L}()" else s!"mv_zero_mx{L}()"])
+  | .isRn, _ => return (#[], [s!"(mathri_is_rn() ? mv_true_mx{L}() : mv_zero_mx{L}())"])
+  | .expect c _, ns => expr L act c ns
   | .fma a b c, ns => tri "fma" .f32 a b c ns
   | .fma64 a b c, ns => tri "fma" .f64 a b c ns
   | .neg a, ns => un "neg" .f32 a ns
@@ -289,6 +322,7 @@ partial def expr (L : Nat) (act : Option String) {Γ : List Ty} {t : Ty} :
     let g := s!"{← op "gather" L (.bv w)}({v}, {i}, {len - 1}u)"
     if narrow32 then return (s1, [s!"{← op "zext" L (.bv 32)}({g})"])
     return (s1, [g])
+  | .ite (.bconst k) a b, ns => expr L act (if k then a else b) ns
   | @Exp.ite _ t c a b, ns => do
     let (ex, d) := chain (.ite c a b)
     if ex.length ≥ chainMin && (match t with | .f32 => true | .bv 32 => true | _ => false) then
@@ -917,6 +951,10 @@ partial def dropFlags {Γ : List Ty} {t : Ty} : Exp Γ t → Exp Γ t
   | .iadd a b => .iadd (dropFlags a) (dropFlags b)
   | .isub a b => .isub (dropFlags a) (dropFlags b)
   | .imul a b => .imul (dropFlags a) (dropFlags b)
+  | .umulhi a b => .umulhi (dropFlags a) (dropFlags b)
+  | .bconst b => .bconst b
+  | .isRn => .isRn
+  | .expect c v => .expect (dropFlags c) v
   | .shl a k => .shl (dropFlags a) k
   | .shr a k => .shr (dropFlags a) k
   | .shlv a b => .shlv (dropFlags a) (dropFlags b)

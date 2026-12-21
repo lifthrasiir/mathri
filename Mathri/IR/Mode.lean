@@ -1,8 +1,9 @@
 /-
 MathriIR in any rounding mode: `Exp.evalM m` is `Exp.evalP` with every rounded operation (the
 arithmetic, `fma`, `sqrt`, the conversions) rounding in the IEEE mode `m`, as the C program does
-when the dynamic rounding mode is `m`. Words, comparisons, tables and constants do not depend on
-it. `evalM_nearest`: in round-to-nearest it is `evalP`.
+when the dynamic rounding mode is `m`, and `isRn` tells whether `m` is round-to-nearest-even.
+Words, comparisons, tables and constants do not depend on it. `evalM_nearest`: in round-to-nearest
+it is `evalP`.
 -/
 module
 
@@ -40,12 +41,18 @@ def Exp.evalM (m : Mode) (pool : Nat → Binary32) {Γ : List Ty} {t : Ty} : Exp
   | .iadd a b, ρ => a.evalM m pool ρ + b.evalM m pool ρ
   | .isub a b, ρ => a.evalM m pool ρ - b.evalM m pool ρ
   | .imul a b, ρ => a.evalM m pool ρ * b.evalM m pool ρ
+  | @Exp.umulhi _ n a b, ρ =>
+      BitVec.ofNat n
+        ((a.evalM m pool ρ : BitVec n).toNat * (b.evalM m pool ρ : BitVec n).toNat / 2 ^ n)
   | .shl a s, ρ => a.evalM m pool ρ <<< s
   | .shr a s, ρ => a.evalM m pool ρ >>> s
   | @Exp.shlv _ n a s, ρ => a.evalM m pool ρ <<< ((s.evalM m pool ρ : BitVec n).toNat % n)
   | @Exp.shrv _ n a s, ρ => a.evalM m pool ρ >>> ((s.evalM m pool ρ : BitVec n).toNat % n)
   | .ult a b, ρ => decide ((a.evalM m pool ρ).toNat < (b.evalM m pool ρ).toNat)
   | .eq a b, ρ => decide (a.evalM m pool ρ = b.evalM m pool ρ)
+  | .bconst b, _ => b
+  | .isRn, _ => decide (m = .nearest)
+  | .expect c _, ρ => c.evalM m pool ρ
   | .zext a, ρ => (a.evalM m pool ρ : BitVec 32).setWidth 64
   | .trunc a, ρ => (a.evalM m pool ρ : BitVec 64).setWidth 32
   | .table ws i, ρ => ws.getD ((i.evalM m pool ρ : BitVec 32).toNat % ws.length) 0

@@ -16,17 +16,20 @@ namespace Mathri.IR
 open FloatLib.Floats
 
 /-- Whether an expression has no operation that rounds (binary32 or binary64 arithmetic,
-conversions, square roots), in a called function's body included. -/
+conversions, square roots) and no test of the mode (`isRn`), in a called function's body
+included. -/
 def Exp.noRnd {Γ : List Ty} {t : Ty} : Exp Γ t → Bool
   | .add _ _ | .sub _ _ | .mul _ _ | .div _ _ | .fma _ _ _ | .cvt _ | .ext _ | .rnd _ | .add64 _ _
-  | .sub64 _ _ | .mul64 _ _ | .div64 _ _ | .cvt64 _ | .fma64 _ _ _ | .sqrt _ | .sqrt64 _ => false
-  | .var _ | .f32 _ | .word _ | .f64 _ | .tnil => true
-  | .xor a b | .and a b | .or a b | .iadd a b | .isub a b | .imul a b | .shlv a b | .shrv a b
+  | .sub64 _ _ | .mul64 _ _ | .div64 _ _ | .cvt64 _ | .fma64 _ _ _ | .sqrt _ | .sqrt64 _
+  | .isRn => false
+  | .var _ | .f32 _ | .word _ | .f64 _ | .tnil | .bconst _ => true
+  | .xor a b | .and a b | .or a b | .iadd a b | .isub a b | .imul a b | .umulhi a b | .shlv a b
+  | .shrv a b
   | .ult a b | .eq a b | .lt a b | .lt64 a b | .tcons a b | .let_ a b | .unpack a b
   | .call _ _ a b | .flag _ a b => a.noRnd && b.noRnd
   | .ite c a b => c.noRnd && a.noRnd && b.noRnd
   | .neg a | .abs a | .bits a | .ofBits a | .shl a _ | .shr a _ | .zext a | .trunc a | .table _ a
-  | .bits64 a | .ofBits64 a | .neg64 a | .opq64 a | .fail a => a.noRnd
+  | .bits64 a | .ofBits64 a | .neg64 a | .opq64 a | .expect a _ | .fail a => a.noRnd
 
 -- One tactic block serves every constructor: for the rounded ones the first `simp` closes the goal.
 set_option linter.unusedTactic false in

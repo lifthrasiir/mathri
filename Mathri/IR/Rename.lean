@@ -49,12 +49,16 @@ def Exp.rename : {Γ Δ : List Ty} → {t : Ty} → Ren Γ Δ → Exp Γ t → E
   | _, _, _, r, .iadd a b => .iadd (a.rename r) (b.rename r)
   | _, _, _, r, .isub a b => .isub (a.rename r) (b.rename r)
   | _, _, _, r, .imul a b => .imul (a.rename r) (b.rename r)
+  | _, _, _, r, .umulhi a b => .umulhi (a.rename r) (b.rename r)
   | _, _, _, r, .shl a s => .shl (a.rename r) s
   | _, _, _, r, .shr a s => .shr (a.rename r) s
   | _, _, _, r, .shlv a b => .shlv (a.rename r) (b.rename r)
   | _, _, _, r, .shrv a b => .shrv (a.rename r) (b.rename r)
   | _, _, _, r, .ult a b => .ult (a.rename r) (b.rename r)
   | _, _, _, r, .eq a b => .eq (a.rename r) (b.rename r)
+  | _, _, _, _, .bconst b => .bconst b
+  | _, _, _, _, .isRn => .isRn
+  | _, _, _, r, .expect c v => .expect (c.rename r) v
   | _, _, _, r, .zext a => .zext (a.rename r)
   | _, _, _, r, .trunc a => .trunc (a.rename r)
   | _, _, _, r, .table ws i => .table ws (i.rename r)
@@ -138,9 +142,10 @@ theorem Exp.rename_evalP (pool : Nat → Binary32) {Γ : List Ty} {t : Ty} (e : 
     intro _ r ρ σ h
     dsimp only [Exp.rename, Exp.evalP]
     rw [iha r ρ σ h, ihb r ρ σ h, ihc r ρ σ h]
-  | f32 | word | f64 | tnil | fail => intro _ r ρ σ h; rfl
+  | f32 | word | f64 | tnil | fail | bconst | isRn => intro _ r ρ σ h; rfl
   | add a b iha ihb | sub a b iha ihb | mul a b iha ihb | div a b iha ihb | xor a b iha ihb
   | and a b iha ihb | or a b iha ihb | iadd a b iha ihb | isub a b iha ihb | imul a b iha ihb
+  | umulhi a b iha ihb
   | shlv a b iha ihb | shrv a b iha ihb | ult a b iha ihb | eq a b iha ihb | lt a b iha ihb
   | lt64 a b iha ihb | add64 a b iha ihb | sub64 a b iha ihb | mul64 a b iha ihb
   | div64 a b iha ihb | tcons a b iha ihb =>
@@ -149,7 +154,8 @@ theorem Exp.rename_evalP (pool : Nat → Binary32) {Γ : List Ty} {t : Ty} (e : 
     rw [iha r ρ σ h, ihb r ρ σ h]
   | neg a iha | abs a iha | bits a iha | ofBits a iha | shl a _ iha | shr a _ iha | zext a iha
   | trunc a iha | table _ a iha | cvt a iha | ext a iha | rnd a iha | bits64 a iha
-  | ofBits64 a iha | cvt64 a iha | neg64 a iha | sqrt a iha | sqrt64 a iha | opq64 a iha =>
+  | ofBits64 a iha | cvt64 a iha | neg64 a iha | sqrt a iha | sqrt64 a iha | opq64 a iha
+  | expect a _ iha =>
     intro _ r ρ σ h
     dsimp only [Exp.rename, Exp.evalP]
     rw [iha r ρ σ h]
