@@ -99,11 +99,11 @@ MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD float mathri_powf_nf_slow(float p0, fl
                     if (126 < v9) {
                       v11 = 0 < (v8 & ((1u << v10) - 1));
                     } else {
-                      v11 = v9 < 150;
+                      v11 = 1;
                     }
                     v12 = v11;
                   } else {
-                    v12 = v9 < 150;
+                    v12 = 0;
                   }
                   v13 = v12;
                 } else {

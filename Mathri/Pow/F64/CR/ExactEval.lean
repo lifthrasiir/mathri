@@ -118,14 +118,14 @@ abbrev pxEnvB (Q : PxQ) (sy ey my ex mx wy : BitVec 64) (y : Binary64) (ax : Bit
 set_option maxRecDepth 10000 in
 private theorem pxCondA_eval (sy ey my ex mx wy : BitVec 64) (y : Binary64) (ax : BitVec 64) :
     pxCondA.evalP pool (pxEnv8 sy ey my ex mx wy y ax) = pxOKA sy ey my ex := by
-  simp only [pxCondA, Exp.evalP, Env.get, lt_self_iff_false, decide_false, bite_and]
+  simp only [pxCondA, Exp.evalP, Env.get, bite_and]
   rfl
 
 set_option maxRecDepth 10000 in
 private theorem pxCondB_eval (Q : PxQ) (sy ey my ex mx wy : BitVec 64) (y : Binary64) (ax : BitVec 64) :
     pxCondB.evalP pool (pxEnvB Q sy ey my ex mx wy y ax) = pxOKB sy ey my Q mx := by
-  simp only [pxCondB, pxRootOKIR, Exp.evalP, Env.get, lt_self_iff_false, decide_false,
-    decide_true, bite_and, bite_nand, bite_or, pxRT_length]
+  simp only [pxCondB, pxRootOKIR, Exp.evalP, Env.get, bite_and, bite_nand, bite_or,
+    pxRT_length]
   rfl
 
 private theorem pxRootIR_eval {Γ : List Ty} (ρ : Env Γ) (kk r : Exp Γ .u64) (i : ℕ) :

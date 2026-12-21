@@ -174,10 +174,10 @@ def pxWd (ax : BitVec 64) (y : Binary64) : BitVec 64 :=
 /-! ## The program -/
 
 /-- `false`. -/
-abbrev pxF {Γ : List Ty} : Exp Γ .bool := .ult (.word 0#64) (.word 0#64)
+abbrev pxF {Γ : List Ty} : Exp Γ .bool := .bconst false
 
 /-- `true`. -/
-abbrev pxT {Γ : List Ty} : Exp Γ .bool := .eq (.word 0#64) (.word 0#64)
+abbrev pxT {Γ : List Ty} : Exp Γ .bool := .bconst true
 
 /-- `a && b`. -/
 abbrev pxAnd {Γ : List Ty} (a b : Exp Γ .bool) : Exp Γ .bool := .ite a b pxF

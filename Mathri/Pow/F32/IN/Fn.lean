@@ -312,7 +312,7 @@ def powrfIRI (mag : ∀ {Γ' : List Ty}, Exp Γ' .u32 → Exp Γ' .f64 → Exp �
   (.ite (v# 0) (dupIR (.ofBits (.word 0x3f800000#32)))
   (.ite (.ult (v# 2) (.word 0x7f800000#32))
     (.ite (.eq (v# 3) (.word 0x3f800000#32)) (dupIR (.ofBits (.word 0x3f800000#32)))
-      (magIR (mag (v# 3) (.ext (v# 6))) (.ult (.word 0#32) (.word 0#32))))
+      (magIR (mag (v# 3) (.ext (v# 6))) (.bconst false)))
   (.ite (.eq (v# 3) (.word 0x3f800000#32)) (.flag .invalid (v# 7) (dupIR (.ofBits (.word 0x7fc00000#32))))
   (.ite (.eq (.ite (.ult (v# 3) (.word 0x3f800000#32)) (.word 1#32) (.word 0#32))
       (.ite (v# 1) (.word 1#32) (.word 0#32)))

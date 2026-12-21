@@ -116,11 +116,11 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED struct mathri_powf_in_slow_r ma
                     if (126 < v22) {
                       v24 = 0 < (v21 & ((1u << v23) - 1));
                     } else {
-                      v24 = v22 < 150;
+                      v24 = 1;
                     }
                     v25 = v24;
                   } else {
-                    v25 = v22 < 150;
+                    v25 = 0;
                   }
                   v26 = v25;
                 } else {

@@ -59,17 +59,17 @@ def yFracZero (ay : BitVec 32) : Bool :=
 
 /-- `y` (finite, nonzero, magnitude word `ay`) is an integer. -/
 def yIntW (ay : BitVec 32) : Bool :=
-  if decide ((149#32).toNat < (ay >>> 23).toNat) then decide ((149#32).toNat < (ay >>> 23).toNat)
+  if decide ((149#32).toNat < (ay >>> 23).toNat) then true
   else if decide ((126#32).toNat < (ay >>> 23).toNat) then yFracZero ay
-  else decide ((126#32).toNat < (ay >>> 23).toNat)
+  else false
 
 /-- `y` (finite, nonzero, magnitude word `ay`) is not an integer. -/
 def yNotIntW (ay : BitVec 32) : Bool :=
   if decide ((ay >>> 23).toNat < (150#32).toNat) then
     (if decide ((126#32).toNat < (ay >>> 23).toNat) then
       decide ((0#32).toNat < (ay &&& ((1#32 <<< ((yShift ay).toNat % 32)) - 1#32)).toNat)
-    else decide ((ay >>> 23).toNat < (150#32).toNat))
-  else decide ((ay >>> 23).toNat < (150#32).toNat)
+    else true)
+  else false
 
 theorem yNotIntW_eq (ay : BitVec 32) : yNotIntW ay = if yIntW ay then false else true := by
   unfold yNotIntW yIntW yFracZero
@@ -268,8 +268,8 @@ def yFracZeroIR {Γ : List Ty} : Exp (.u32 :: .u32 :: .u32 :: Γ) .bool :=
 
 def yIntIR {Γ : List Ty} (ay : Exp Γ .u32) : Exp Γ .bool :=
   .let_ ay (.let_ (.shr (v# 0) 23) (.let_ (.and (.isub (.word 150#32) (v# 0)) (.word 31#32))
-    (.ite (.ult (.word 149#32) (v# 1)) (.ult (.word 149#32) (v# 1))
-      (.ite (.ult (.word 126#32) (v# 1)) yFracZeroIR (.ult (.word 126#32) (v# 1))))))
+    (.ite (.ult (.word 149#32) (v# 1)) (.bconst true)
+      (.ite (.ult (.word 126#32) (v# 1)) yFracZeroIR (.bconst false)))))
 
 /-- `!yIntW ay`. -/
 def yNotIntIR {Γ : List Ty} (ay : Exp Γ .u32) : Exp Γ .bool :=
@@ -277,8 +277,8 @@ def yNotIntIR {Γ : List Ty} (ay : Exp Γ .u32) : Exp Γ .bool :=
     (.ite (.ult (v# 1) (.word 150#32))
       (.ite (.ult (.word 126#32) (v# 1))
         (.ult (.word 0#32) (.and (v# 2) (.isub (.shlv (.word 1#32) (v# 0)) (.word 1#32))))
-        (.ult (v# 1) (.word 150#32)))
-      (.ult (v# 1) (.word 150#32)))))
+        (.bconst true))
+      (.bconst false))))
 
 def yOddIR {Γ : List Ty} (ay : Exp Γ .u32) : Exp Γ .bool :=
   .let_ ay (.let_ (.shr (v# 0) 23) (.let_ (.and (.isub (.word 150#32) (v# 0)) (.word 31#32))

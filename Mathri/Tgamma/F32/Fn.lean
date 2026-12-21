@@ -118,8 +118,8 @@ def pow2IR {Γ : List Ty} : Exp (.f64 :: .u32 :: .u32 :: Γ) .f64 :=
     (.ite (.ult (v# 2) (.word 0x80000000#32)) (.f64 wDn) (.f64 wUp))
 
 /-- `false` and `true`. -/
-def fIR {Γ : List Ty} : Exp Γ .bool := .ult (.word 0#32) (.word 0#32)
-def tIR {Γ : List Ty} : Exp Γ .bool := .eq (.word 0#32) (.word 0#32)
+def fIR {Γ : List Ty} : Exp Γ .bool := .bconst false
+def tIR {Γ : List Ty} : Exp Γ .bool := .bconst true
 
 /-- `onKer`, in the context `[ax, ux, …]`. -/
 def onKerIR {Γ : List Ty} : Exp (.u32 :: .u32 :: Γ) .bool :=

@@ -73,7 +73,7 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED struct mathri_powr_in_slow_r ma
                 } else {
                   const uint64_t v23 = mathri_pow_core_in(v2, p1);
                   const uint64_t v18 = v23;
-                  const int v19 = 0 < 0;
+                  const int v19 = 0;
                   const uint64_t v20 = v18 & UINT64_C(0x7fffffffffffffff);
                   const uint64_t v21 = v20 < UINT64_C(0x7fefffffffffffff) ? v20 : UINT64_C(0x7fefffffffffffff);
                   const uint64_t v22 = v21 + 1 - (v18 >> 63);
@@ -176,7 +176,7 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED struct mathri_powr_in_nofma_slo
                 } else {
                   const uint64_t v23 = mathri_pow_core_in_nofma(v2, p1);
                   const uint64_t v18 = v23;
-                  const int v19 = 0 < 0;
+                  const int v19 = 0;
                   const uint64_t v20 = v18 & UINT64_C(0x7fffffffffffffff);
                   const uint64_t v21 = v20 < UINT64_C(0x7fefffffffffffff) ? v20 : UINT64_C(0x7fefffffffffffff);
                   const uint64_t v22 = v21 + 1 - (v18 >> 63);

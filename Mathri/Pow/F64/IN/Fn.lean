@@ -409,7 +409,7 @@ def powrIRI (mag : ∀ {Γ' : List Ty}, Exp Γ' .u64 → Exp Γ' .f64 → Exp Γ
   (.ite (v# 0) (dupIR64 (.ofBits64 (.word 0x3ff0000000000000#64)))
   (.ite (.ult (v# 2) (.word 0x7ff0000000000000#64))
     (.ite (.eq (v# 3) (.word 0x3ff0000000000000#64)) (dupIR64 (.ofBits64 (.word 0x3ff0000000000000#64)))
-      (magIR64 (mag (v# 3) (v# 6)) (.ult (.word 0#64) (.word 0#64))))
+      (magIR64 (mag (v# 3) (v# 6)) (.bconst false)))
   (.ite (.eq (v# 3) (.word 0x3ff0000000000000#64))
     (.flag .invalid (v# 7) (dupIR64 (.ofBits64 (.word 0x7ff8000000000000#64))))
   (.ite (.eq (.ite (.ult (v# 3) (.word 0x3ff0000000000000#64)) (.word 1#64) (.word 0#64))

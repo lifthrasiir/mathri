@@ -203,23 +203,23 @@ static MATHRI_UNUSED uint64_t mathri_pow_exact(const char *mathri_fn, uint64_t p
               }
               v11 = v6.r0 * (v10 >> ((1075 - v6.r1) & 63)) == 1075;
             } else {
-              v11 = 0 < 0;
+              v11 = 0;
             }
             v12 = v11;
           } else {
-            v12 = 0 < 0;
+            v12 = 0;
           }
           v13 = v12;
         } else {
-          v13 = 0 < 0;
+          v13 = 0;
         }
         v14 = v13;
       } else {
-        v14 = 0 < 0;
+        v14 = 0;
       }
       v15 = v14;
     } else {
-      v15 = 0 < 0;
+      v15 = 0;
     }
     if (v15) {
       return 0;
@@ -326,7 +326,7 @@ static MATHRI_UNUSED uint64_t mathri_pow_exact(const char *mathri_fn, uint64_t p
         if (1075 - v6.r1 < 6) {
           v27 = v6.r0 < 35;
         } else {
-          v27 = 0 < 0;
+          v27 = 0;
         }
         v30 = v27;
       } else {
@@ -336,11 +336,11 @@ static MATHRI_UNUSED uint64_t mathri_pow_exact(const char *mathri_fn, uint64_t p
           if (v6.r0 < 35) {
             v28 = v16 < 35;
           } else {
-            v28 = 0 < 0;
+            v28 = 0;
           }
           v29 = v28;
         } else {
-          v29 = 0 < 0;
+          v29 = 0;
         }
         v30 = v29;
       }
@@ -350,7 +350,7 @@ static MATHRI_UNUSED uint64_t mathri_pow_exact(const char *mathri_fn, uint64_t p
         if (0 < v17) {
           v31 = v18 * v18 == v3.r0;
         } else {
-          v31 = 0 == 0;
+          v31 = 1;
         }
         int v46;
         if (v31) {
@@ -358,7 +358,7 @@ static MATHRI_UNUSED uint64_t mathri_pow_exact(const char *mathri_fn, uint64_t p
           if (1 < v17) {
             v32 = v19 * v19 == v18;
           } else {
-            v32 = 0 == 0;
+            v32 = 1;
           }
           int v45;
           if (v32) {
@@ -366,7 +366,7 @@ static MATHRI_UNUSED uint64_t mathri_pow_exact(const char *mathri_fn, uint64_t p
             if (2 < v17) {
               v33 = v20 * v20 == v19;
             } else {
-              v33 = 0 == 0;
+              v33 = 1;
             }
             int v44;
             if (v33) {
@@ -374,7 +374,7 @@ static MATHRI_UNUSED uint64_t mathri_pow_exact(const char *mathri_fn, uint64_t p
               if (3 < v17) {
                 v34 = v21 * v21 == v20;
               } else {
-                v34 = 0 == 0;
+                v34 = 1;
               }
               int v43;
               if (v34) {
@@ -382,7 +382,7 @@ static MATHRI_UNUSED uint64_t mathri_pow_exact(const char *mathri_fn, uint64_t p
                 if (4 < v17) {
                   v35 = v22 * v22 == v21;
                 } else {
-                  v35 = 0 == 0;
+                  v35 = 1;
                 }
                 int v42;
                 if (v35) {
@@ -390,29 +390,29 @@ static MATHRI_UNUSED uint64_t mathri_pow_exact(const char *mathri_fn, uint64_t p
                   if ((v23 & ((UINT64_C(1) << (v17 & 63)) - 1)) == 0) {
                     int v40;
                     if (mathri_tab_b5bdaddf[v16 & 63] < v22) {
-                      v40 = 0 < 0;
+                      v40 = 0;
                     } else {
                       int v39;
                       if (v25 < v26) {
-                        v39 = 0 < 0;
+                        v39 = 0;
                       } else {
                         int v38;
                         if ((v24 & 1) == 1) {
                           int v37;
                           if (v25 - v26 == 0) {
-                            v37 = 0 == 0;
+                            v37 = 1;
                           } else {
                             int v36;
                             if (UINT64_C(0x20000000000000) < v24) {
                               v36 = v25 - v26 < 2046;
                             } else {
-                              v36 = 0 < 0;
+                              v36 = 0;
                             }
                             v37 = v36;
                           }
                           v38 = v37;
                         } else {
-                          v38 = 0 < 0;
+                          v38 = 0;
                         }
                         v39 = v38;
                       }
@@ -420,35 +420,35 @@ static MATHRI_UNUSED uint64_t mathri_pow_exact(const char *mathri_fn, uint64_t p
                     }
                     v41 = v40;
                   } else {
-                    v41 = 0 < 0;
+                    v41 = 0;
                   }
                   v42 = v41;
                 } else {
-                  v42 = 0 < 0;
+                  v42 = 0;
                 }
                 v43 = v42;
               } else {
-                v43 = 0 < 0;
+                v43 = 0;
               }
               v44 = v43;
             } else {
-              v44 = 0 < 0;
+              v44 = 0;
             }
             v45 = v44;
           } else {
-            v45 = 0 < 0;
+            v45 = 0;
           }
           v46 = v45;
         } else {
-          v46 = 0 < 0;
+          v46 = 0;
         }
         v47 = v46;
       } else {
-        v47 = 0 < 0;
+        v47 = 0;
       }
       v48 = v47;
     } else {
-      v48 = 0 < 0;
+      v48 = 0;
     }
     if (v48) {
       return ((v25 - v26) << 52) + (v24 >> 1) + ((v24 >> 1) & 1);

@@ -74,7 +74,7 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED struct mathri_powrf_in_slow_r m
                 } else {
                   const uint32_t v23 = mathri_powf_core_in(v2, (double)p1);
                   const uint32_t v18 = v23;
-                  const int v19 = 0 < 0;
+                  const int v19 = 0;
                   const uint32_t v20 = v18 & 0x7fffffff;
                   const uint32_t v21 = v20 < 0x7f7fffff ? v20 : 0x7f7fffff;
                   const uint32_t v22 = v21 + 1 - (v18 >> 31);
