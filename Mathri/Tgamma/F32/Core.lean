@@ -11,6 +11,7 @@ module
 public import Mathri.Tgamma.F32.Kernel
 public import Mathri.Tgamma.F32.Tiny
 public import Mathri.Tgamma.F32.Bound
+public import Mathri.Tgamma.F32.Cell
 public import Mathri.F32.Directed
 import Mathri.Tgamma.F32.Path
 import Mathri.Tgamma.F32.Sign
@@ -42,7 +43,7 @@ noncomputable def kerB (x : ℝ) : ℝ :=
 
 /-! ## Words and values -/
 
-private theorem vXHI : F32.wordAbs32 wXHI = 574097 / 16384 := by unfold F32.wordAbs32 wXHI; norm_num
+theorem vXHI : F32.wordAbs32 wXHI = 574097 / 16384 := by unfold F32.wordAbs32 wXHI; norm_num
 private theorem vNeg : F32.wordAbs32 wNeg = 85 / 2 := by unfold F32.wordAbs32 wNeg; norm_num
 private theorem vPow2 : F32.wordAbs32 wPow2 = 1 / 2 ^ 40 := by unfold F32.wordAbs32 wPow2; norm_num
 private theorem vSmall : F32.wordAbs32 wSmall = 1 / 2 ^ 18 := by
@@ -65,14 +66,14 @@ private theorem cmp_lt {x : Binary32} (hx : F32.Fin32 x) {c : ℕ} (hc : 2 ^ 23 
     (h : ExecFloat.Binary.toNatBits x % 2 ^ 31 < c) : |F32.val x| < F32.wordAbs32 c :=
   (F32.word_cmp32 hx hc).1 h
 
-private theorem cmp_ge {x : Binary32} (hx : F32.Fin32 x) {c : ℕ} (hc : 2 ^ 23 ≤ c)
+theorem cmp_ge {x : Binary32} (hx : F32.Fin32 x) {c : ℕ} (hc : 2 ^ 23 ≤ c)
     (h : c ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31) : F32.wordAbs32 c ≤ |F32.val x| := by
   rcases h.eq_or_lt with h' | h'
   · exact ((F32.word_cmp32 hx hc).2.1 h'.symm).ge
   · exact ((F32.word_cmp32 hx hc).2.2 h').le
 
 /-- `|x| ≤ 2^-128` exactly below the word `0x00200001`. -/
-private theorem sub128_iff {x : Binary32} (hx : F32.Fin32 x) :
+theorem sub128_iff {x : Binary32} (hx : F32.Fin32 x) :
     ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x00200001 ↔ |F32.val x| ≤ 1 / 2 ^ 128 := by
   constructor
   · intro h
@@ -94,7 +95,7 @@ private theorem sub128_iff {x : Binary32} (hx : F32.Fin32 x) :
       linarith
 
 /-- The powers of two `2^-e`, `41 ≤ e ≤ 127`, by their words. -/
-private theorem pow2_word {x : Binary32} (hx : F32.Fin32 x)
+theorem pow2_word {x : Binary32} (hx : F32.Fin32 x)
     (h1 : ExecFloat.Binary.toNatBits x % 2 ^ 31 < wPow2)
     (h2 : 0x00200001 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31)
     (h3 : ExecFloat.Binary.toNatBits x % 2 ^ 31 % 2 ^ 23 = 0 ∨
@@ -263,12 +264,12 @@ private theorem wMTiny_spec : Fin64 (f64w wMTiny) ∧ val (f64w wMTiny) = -(1 / 
 private theorem g0 : F32.g25 0 = 0 := by unfold F32.g25; norm_num
 private theorem g1 : F32.g25 (0 + 1) = 1 / 2 ^ 150 := by unfold F32.g25; norm_num
 
-/-- Below `-42.5`: `rnd(±2^-160)`, of the sign of `Γ(x)`. -/
-private theorem negTiny_isRound (m : Mode) {x : Binary32} (hx : F32.Fin32 x)
+/-- Below `-42.5`: `±2^-160` and `Γ(x)` lie in the cell `0` of the grid, with one sign. -/
+theorem negTiny_cell {x : Binary32} (hx : F32.Fin32 x)
     (hreg : ∀ n : ℕ, F32.val x ≠ -(n : ℝ)) (hw1 : 2 ^ 31 ≤ ExecFloat.Binary.toNatBits x)
     (ha : wNeg < ExecFloat.Binary.toNatBits x % 2 ^ 31) :
-    F32.IsRound m (Real.Gamma (F32.val x))
-      (rndM m (negTinyM (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32))) := by
+    CellOK 0 (negTinyM (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32))
+      (Real.Gamma (F32.val x)) := by
   have hw := F32.bits32_lt x
   obtain ⟨-, hs2, -, -⟩ := F32.val_word_sign x hx
   have hxn : F32.val x < -85 / 2 := by
@@ -303,8 +304,9 @@ private theorem negTiny_isRound (m : Mode) {x : Binary32} (hx : F32.Fin32 x)
       · have := (hsg.1 h).2; rw [hodd] at this; exact absurd this (by decide)
       · exact h
     obtain ⟨zf, zv⟩ := wTiny_spec
-    refine F32.isRound_of_cell_signed m 0 zf (by rw [zv]; norm_num)
-      ⟨fun h => by rw [zv] at h; norm_num at h, fun h => absurd h (not_lt.2 hGp.le)⟩ ?_ ?_ ?_ ?_ ?_
+    refine ⟨zf, by rw [zv]; norm_num,
+      ⟨fun h => by rw [zv] at h; norm_num at h, fun h => absurd h (not_lt.2 hGp.le)⟩, ?_, ?_, ?_,
+      ?_, ?_⟩
     · rw [zv, F32.maxR, F32.posMax_eq]; norm_num
     · rw [g0, zv]; norm_num
     · rw [g1, zv]; norm_num
@@ -317,13 +319,21 @@ private theorem negTiny_isRound (m : Mode) {x : Binary32} (hx : F32.Fin32 x)
       · exact absurd (hbit.2 h) hb
     have hGn : Real.Gamma (F32.val x) < 0 := hsg.2 ⟨hw1, hev⟩
     obtain ⟨zf, zv⟩ := wMTiny_spec
-    refine F32.isRound_of_cell_signed m 0 zf (by rw [zv]; norm_num)
-      ⟨fun _ => hGn, fun _ => by rw [zv]; norm_num⟩ ?_ ?_ ?_ ?_ ?_
+    refine ⟨zf, by rw [zv]; norm_num, ⟨fun _ => hGn, fun _ => by rw [zv]; norm_num⟩, ?_, ?_, ?_,
+      ?_, ?_⟩
     · rw [zv, F32.maxR, F32.posMax_eq]; norm_num
     · rw [g0, zv]; norm_num
     · rw [g1, zv]; norm_num
     · rw [g0]; exact hpos
     · rw [g1]; exact hG
+
+/-- Below `-42.5`: `rnd(±2^-160)`, of the sign of `Γ(x)`. -/
+private theorem negTiny_isRound (m : Mode) {x : Binary32} (hx : F32.Fin32 x)
+    (hreg : ∀ n : ℕ, F32.val x ≠ -(n : ℝ)) (hw1 : 2 ^ 31 ≤ ExecFloat.Binary.toNatBits x)
+    (ha : wNeg < ExecFloat.Binary.toNatBits x % 2 ^ 31) :
+    F32.IsRound m (Real.Gamma (F32.val x))
+      (rndM m (negTinyM (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32))) :=
+  isRound_of_cellOK m (negTiny_cell hx hreg hw1 ha)
 
 /-- **The other paths**: the rounding of the binary64 is the rounding of `Γ(x)` in every mode. -/
 theorem off_spec (m : Mode) (W : TgWords) {cs : List ℚ} {E : ℚ} (hP : PolyOK W cs E)

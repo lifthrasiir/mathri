@@ -793,6 +793,7 @@ public import Mathri.Tgamma.F32.CR.ExcCert.Slots
 public import Mathri.Tgamma.F32.CR.ExcCert.Vals
 public import Mathri.Tgamma.F32.CR.Gen
 public import Mathri.Tgamma.F32.CR.GenFma
+public import Mathri.Tgamma.F32.IN.Gen
 public import Mathri.Tgamma.F32.CR.Spec
 public import Mathri.Tgamma.F32.CR.TMD
 public import Mathri.Tgamma.F32.Cert

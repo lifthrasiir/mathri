@@ -11,6 +11,10 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | `mathri_tgammaf_cr_x4` | 125 / 18.9<br>(161 / 24.7) | 126 / 19.0<br>(161 / 24.6) | 126 / 19.0<br>(161 / 24.7) | 126 / 19.0<br>(161 / 24.7) |
 | `mathri_tgammaf_cr_x8` | 183 / 17.1<br>(218 / 20.9) | 182 / 17.2<br>(218 / 21.0) | 183 / 17.1<br>(218 / 21.0) | 183 / 17.1<br>(219 / 21.1) |
 | `mathri_tgammaf_cr_x16` | 315 / 17.5<br>(350 / 19.4) | 316 / 17.5<br>(350 / 19.6) | 317 / 17.4<br>(349 / 19.6) | 316 / 17.5<br>(350 / 19.6) |
+| `mathri_tgammaf_in` | 134 / 47.1<br>(172 / 48.9) | 124 / 40.0<br>(160 / 41.4) | 124 / 40.1<br>(160 / 41.5) | 124 / 40.1<br>(160 / 41.4) |
+| `mathri_tgammaf_in_x4` | 134 / 20.5<br>(172 / 26.5) | 135 / 20.4<br>(173 / 26.7) | 135 / 20.5<br>(172 / 26.6) | 134 / 20.5<br>(172 / 26.5) |
+| `mathri_tgammaf_in_x8` | 192 / 18.7<br>(229 / 22.3) | 192 / 18.9<br>(227 / 22.3) | 192 / 18.8<br>(227 / 22.4) | 192 / 18.9<br>(227 / 22.2) |
+| `mathri_tgammaf_in_x16` | 323 / 18.1<br>(357 / 20.3) | 324 / 18.0<br>(356 / 20.3) | 323 / 17.9<br>(356 / 20.3) | 323 / 18.0<br>(357 / 20.3) |
 
 `mathri_tgammaf_p0` runs this program.
 
@@ -54,6 +58,10 @@ A work version, which no public name runs: the kernel with the last rounding `Ma
 `Mathri.Tgamma.F32.CR.Gen.spec` proves it correctly rounded in each of FloatLib's rounding modes (`TgammaSpec32RM`: within the binary32 range, rounded as `Γ(x)`; past it, the overflow of the mode), and `Gen.cr` keeps the family's promise in round-to-nearest. The directed modes are in `Mathri.Registry.crModes32`. `#print axioms` gives Lean's three and `Mathri.TMD.tgammaf_cell`.
 
 The axiom comes from [`tools/tmd_tgammaf_cell.c`](../tools/tmd_tgammaf_cell.c) `50 48 46`: every binary32 of the kernel's domain, first in double-double (the kernel's algorithm with a polynomial of degree 32, within `2^-100`), then with MPFR (`Γ` enclosed at 64 bits, then at 160 bits) for the inputs whose double-double value, widened by `b(x)`, meets the grid. 138 inputs listed, all of them sent to MPFR, in 393 s on 10 threads of an Apple M4.
+
+## Interval version
+
+`mathri_tgammaf_in` returns a strict enclosure `[lo, hi]` of `Γ(x)` in every rounding mode (`TgammaSpec32In` in `Mathri/Tgamma/Spec.lean`; theorem `Mathri.Tgamma.tgInFn_spec` in [`Mathri/Tgamma/F32/IN/Spec.lean`](../Mathri/Tgamma/F32/IN/Spec.lean), instances in [`Mathri/Tgamma/F32/IN/Gen.lean`](../Mathri/Tgamma/F32/IN/Gen.lean)), with no axiom beyond that of `mathri_tgammaf_cr` (`Mathri.TMD.tgammaf_cell`) and no rounding-mode guard (`Mathri.Registry.anyModesIn`). It runs the kernel of `mathri_tgammaf_cr` (with FMA, or the FMA-free one: one proof over `TgWords`), or the binary64 that `tgammaf_cr` lists for one of its 152 exceptions, and takes the binary32 ends of its binary64 in the caller's mode by `Mathri.F32.tail2IR` (one comparison and two selects): by the axiom, that binary64 lies strictly inside the cell of the 25-bit grid that holds the exact value, so its directed roundings are the exact value's. The integers 1 to 14 are exceptions with exact values: their arm takes the ends by `tail3IR` (two comparisons), which gives `[(n-1)!, (n-1)!]`. The kernel reaches results below 2<sup>-150</sup> (`x < -38`): the two lowest cells give `[+0, 2^-149]` or `[-2^-149, -0]` ([`Mathri/Tgamma/F32/IN/Tail.lean`](../Mathri/Tgamma/F32/IN/Tail.lean)), as does `x < -42.5` by the sign of `Γ`. Overflow (`x ≥ 0x1.18522p5`, `0 < x ≤ 2^-128`) gives `[max finite, +∞]`, `-2^-128 ≤ x < 0` `[-∞, -max finite]`; `±0` give `[±∞, ±∞]`, the negative integers, `-∞` and NaN NaN, `+∞` `[+∞, +∞]`.
 
 # `mathri_tgamma_*`: binary64 `tgamma`
 

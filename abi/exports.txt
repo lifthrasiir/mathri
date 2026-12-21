@@ -14010,6 +14010,10 @@ mathri_erfcf_in any
 mathri_erfcf_in_x4 any
 mathri_erfcf_in_x8 any
 mathri_erfcf_in_x16 any
+mathri_tgammaf_in any
+mathri_tgammaf_in_x4 any
+mathri_tgammaf_in_x8 any
+mathri_tgammaf_in_x16 any
 mathri_exp2_in any
 mathri_exp2_in_x2 any
 mathri_exp2_in_x4 any

@@ -65,6 +65,22 @@ def anyTgammaf (c : CertifiedTgammaf) (h : ∀ m : IR.Mode, TgammaSpec32 (c.fn.r
   ⟨tgammaf, tgammafOn, fun _ a => by cases a <;> exact Iff.rfl, { ofTgammaf c with axiom_ := ax },
     h, thm⟩
 
+/-- The interval version of `tgammaf`. -/
+def tgammafIn : InFamily IR.Fn1I where
+  name := "tgammaf"
+  progs := .f32
+  promise f := TgammaSpec32In f.run
+  doc := "for every finite binary32 x other than 0 and the negative integers, mathri_tgammaf_in(x)
+   is [lo, hi] with lo <= Gamma(x) <= hi and no finite binary32 strictly between lo and hi (lo == hi
+   exactly where Gamma(x) is a binary32: x = 1 ... 14 give (x-1)!); where Gamma(x) exceeds the
+   largest finite binary32 M it is [M, +inf] or [-inf, -M]; +-0 give [+-inf, +-inf], +inf gives
+   [+inf, +inf], the negative integers and -inf give [NaN, NaN], NaN gives [NaN, NaN]."
+
+/-- The interval version on the kernel of `tgammaf_cr`, under the axiom of `tgammaf_cr`, with FMA
+and without. -/
+def ofTgammafInCell (c n : CertifiedTgammafIn) : InImpl tgammafIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.tgammaf_cell", c.sound, some ⟨n.fn, n.theorem_, n.sound⟩⟩
+
 /-! ## binary64 -/
 
 /-- Within `2^m` ulp is within `2^n` ulp for `m ≤ n`, `±∞` included. -/

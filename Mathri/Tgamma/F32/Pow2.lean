@@ -9,6 +9,7 @@ cell boundary nowhere, so the kernel's axiom leaves these inputs out.
 module
 
 public import Mathri.Tgamma.F32.Fn
+public import Mathri.Tgamma.F32.Cell
 public import Mathri.F32.Directed
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 import Mathri.Real.GammaBounds
@@ -76,11 +77,11 @@ private theorem neg_bounds {T q p : ℝ} (hT : 2 ^ 41 ≤ T) (hq : |q - -T| ≤ 
   obtain ⟨p1, p2⟩ := abs_le.1 hp
   constructor <;> nlinarith
 
-/-- **The path of `±2^-e`** rounds like `Γ(x)` in every mode. -/
-theorem pow2_isRound (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (e : ℕ) (he1 : 41 ≤ e)
+/-- **The path of `±2^-e`**: the binary64 and `Γ(x)` lie in one cell of the grid. -/
+theorem pow2_cell (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (e : ℕ) (he1 : 41 ≤ e)
     (he2 : e ≤ 127) (hv : |F32.val x| = 1 / 2 ^ e) :
-    F32.IsRound m (Real.Gamma (F32.val x))
-      (rndM m (pow2M m (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) (extM m x))) := by
+    ∃ n, CellOK n (pow2M m (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) (extM m x))
+      (Real.Gamma (F32.val x)) := by
   set X := F32.val x with hXd
   set T : ℝ := 2 ^ e with hTd
   have hT41 : (2 : ℝ) ^ 41 ≤ T := pow_le_pow_right₀ (by norm_num) he1
@@ -136,8 +137,7 @@ theorem pow2_isRound (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (e : ℕ) (he1
     rw [hmx] at g1 g2
     have hG0 : Real.Gamma X < 0 := by linarith only [g2, hT41]
     have hp0 : val p < 0 := by linarith only [b2, hT41]
-    refine F32.isRound_of_cell_signed m ((e + 127) * 2 ^ 24) hpf hp0.ne
-      ⟨fun _ => hG0, fun _ => hp0⟩ ?_ ?_ ?_ ?_ ?_
+    refine ⟨(e + 127) * 2 ^ 24, hpf, hp0.ne, ⟨fun _ => hG0, fun _ => hp0⟩, ?_, ?_, ?_, ?_, ?_⟩
     · rw [abs_of_neg hp0]; linarith only [b1, hmaxT]
     · rw [hgx.2.1, abs_of_neg hp0]; linarith only [b2]
     · rw [hgx.2.2, abs_of_neg hp0]; linarith only [b1]
@@ -171,19 +171,25 @@ theorem pow2_isRound (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (e : ℕ) (he1
     rw [h1x] at g1 g2
     have hG0 : 0 < Real.Gamma X := by linarith only [g1, hT41]
     have hp0 : 0 < val p := by linarith only [b1, hT41]
-    have hc := F32.isRound_of_cell_signed m ((e + 127) * 2 ^ 24 - 1) hpf hp0.ne'
-      (v := Real.Gamma X) ⟨fun h => absurd h (not_lt.2 hp0.le), fun h => absurd h (not_lt.2 hG0.le)⟩
     have e1 : (e + 127) * 2 ^ 24 - 1 + 1 = (e + 127) * 2 ^ 24 := by omega
-    rw [e1] at hc
-    refine hc ?_ ?_ ?_ ?_ ?_
+    refine ⟨(e + 127) * 2 ^ 24 - 1, hpf, hp0.ne', ⟨fun h => absurd h (not_lt.2 hp0.le),
+      fun h => absurd h (not_lt.2 hG0.le)⟩, ?_, ?_, ?_, ?_, ?_⟩
     · rw [abs_of_pos hp0]; have : 0 ≤ T / 2 ^ 24 := by positivity
       linarith only [b2, hmaxT, this]
     · rw [hgx.1, abs_of_pos hp0]; exact b1
-    · rw [hgx.2.1, abs_of_pos hp0]; exact b2
+    · rw [e1, hgx.2.1, abs_of_pos hp0]; exact b2
     · rw [hgx.1, abs_of_pos hG0]
       have : (2 : ℝ) < T / 2 ^ 25 := by
         rw [lt_div_iff₀ (by norm_num)]; linarith only [hT41]
       linarith only [g1, this]
-    · rw [hgx.2.1, abs_of_pos hG0]; exact g2
+    · rw [e1, hgx.2.1, abs_of_pos hG0]; exact g2
+
+/-- **The path of `±2^-e`** rounds like `Γ(x)` in every mode. -/
+theorem pow2_isRound (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (e : ℕ) (he1 : 41 ≤ e)
+    (he2 : e ≤ 127) (hv : |F32.val x| = 1 / 2 ^ e) :
+    F32.IsRound m (Real.Gamma (F32.val x))
+      (rndM m (pow2M m (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) (extM m x))) := by
+  obtain ⟨n, h⟩ := pow2_cell m hx e he1 he2 hv
+  exact isRound_of_cellOK m h
 
 end Mathri.Tgamma

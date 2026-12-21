@@ -125,7 +125,7 @@ When `MATHRI_IMPLS` is set to 1 (typically for tests), `mathri.h` also declares 
 | **[`tanpi`](docs/pi.md)** | 56.0 / 20.0 | 106 / 38.9 | 74.5 / 27.5 | 133 / 45.3 | [`tanpi_tmd`](Mathri/Pi/F64/CR/TMD.lean#L65), [`pix_tmd`](Mathri/Pi/F64/CR/TMD.lean#L74) |
 | **[`tanpif`](docs/pif.md)** | 50.0 / 19.9 | 68.6 / 10.4 | 76.8 / 10.8 | 82.8 / 14.1 | ([`tanpif_tmd`](Mathri/Pi/F32/CR/TMD.lean#L125), [`tanpif_cell`](Mathri/Pi/F32/CR/CellPoly/TMD.lean#L600)) |
 | **[`tgamma`](docs/tgamma.md)** | 158 / 61.8 | — | 174 / 55.3 | — | — |
-| **[`tgammaf`](docs/tgamma.md)** | 155 / 57.5 | 119 / 46.3 | 159 / 48.2 | — | ([`tgammaf_cell`](Mathri/Tgamma/F32/CR/TMD.lean#L191)) |
+| **[`tgammaf`](docs/tgamma.md)** | 155 / 57.5 | 119 / 46.3 | 159 / 48.2 | 134 / 47.1 | ([`tgammaf_cell`](Mathri/Tgamma/F32/CR/TMD.lean#L191)) |
 
 Here each timing reads **latency / (reciprocal) throughput** on an Apple M4 in cycles; latency is calculated from cycles per call each input depending on the previous result, throughput is from cycles per element. All figures are measured from the M4's performance cores (~4.4 GHz) and every set of inputs are randomized to avoid the branch predictor from learning their order. The minimums of three repetitions over 2<sup>18</sup> inputs, then of two alternating runs, are shown here. The testing domain is limited to typical inputs (e.g. `|y| ≤ 4` for power functions). More timings and detailed notes are linked from its name.
 

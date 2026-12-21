@@ -71,6 +71,25 @@ structure CertifiedTgammafCR where
   theorem_ : String
   sound : TgammaSpec32CR fn.run
 
+/-- The interval version of `tgammaf`: on every finite input without a pole a strict enclosure of
+`Γ(x)` (`Mathri.F32.EnclX`: `[Γ(x), Γ(x)]` where `Γ(x)` is a binary32, `[M, +∞]` or `[-∞, -M]`
+past the largest finite value `M`), `[±∞, ±∞]` at `±0`, `[+∞, +∞]` at `+∞`, NaN ends at NaN,
+at the negative integers and at `-∞`. -/
+def TgammaSpec32In (f : Binary32 → Binary32 × Binary32) : Prop :=
+  (∀ x : Binary32, Fin32 x → Reg (val x) → EnclX (f x).1 (f x).2 (Real.Gamma (val x))) ∧
+  f zero32 = (inf32, inf32) ∧ f nzero32 = (ninf32, ninf32) ∧ f inf32 = (inf32, inf32) ∧
+  (∀ x : Binary32, ExecFloat.Binary.isNaN x = true →
+    ExecFloat.Binary.isNaN (f x).1 = true ∧ ExecFloat.Binary.isNaN (f x).2 = true) ∧
+  (ExecFloat.Binary.isNaN (f ninf32).1 = true ∧ ExecFloat.Binary.isNaN (f ninf32).2 = true) ∧
+  (∀ x : Binary32, Fin32 x → ∀ n : ℕ, 0 < n → val x = -(n : ℝ) →
+    ExecFloat.Binary.isNaN (f x).1 = true ∧ ExecFloat.Binary.isNaN (f x).2 = true)
+
+/-- A binary32 MathriIR interval function together with its `TgammaSpec32In`. -/
+structure CertifiedTgammafIn where
+  fn : Mathri.IR.Fn1I
+  theorem_ : String
+  sound : TgammaSpec32In fn.run
+
 /-! ## binary64 -/
 
 /-- The poles, NaN and `±∞`: common to every binary64 promise. -/

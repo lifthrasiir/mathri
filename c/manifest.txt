@@ -181,3 +181,4 @@ mathri_asinpif_in full in any
 mathri_acospif_in full in any
 mathri_erff_in full in any
 mathri_erfcf_in full in any
+mathri_tgammaf_in full in any

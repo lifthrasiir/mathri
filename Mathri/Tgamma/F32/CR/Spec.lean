@@ -12,6 +12,7 @@
 module
 
 public import Mathri.Tgamma.F32.Core
+public import Mathri.Tgamma.F32.Cell
 public import Mathri.Tgamma.F32.Ends
 public import Mathri.Tgamma.F32.CR.TMD
 public import Mathri.Tgamma.F32.Sign
@@ -132,16 +133,16 @@ private theorem lookup_some {l : List (ℕ × ℕ)} {p : ℕ × ℕ} (hp : p ∈
 
 /-! ## The kernel's path -/
 
-/-- **The kernel's path**: the exceptions around the rounded kernel give the rounding of `Γ(x)`. -/
-theorem tgCR_ker {W : TgWords} {cs : List ℚ} {E : ℚ} {G : TMod} {X near : List (ℕ × ℕ)}
+/-- **The kernel's path, an input no exception lists**: the binary64 to round and `Γ(x)` lie
+strictly inside one cell, with one sign. -/
+theorem tgCR_ker_cell {W : TgWords} {cs : List ℚ} {E : ℚ} {G : TMod} {X near : List (ℕ × ℕ)}
     (h : TgCROK W cs E G X near) (hax : Mathri.TMD.TgammafCell near) (m : Mode) {x : Binary32}
     (hx : F32.Fin32 x) (hreg : ∀ n : ℕ, F32.val x ≠ -(n : ℝ))
-    (hk : onKer (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) = true) :
-    F32.IsRound m (Real.Gamma (F32.val x))
-      (cpExc m X (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))
-        (rndM m (coreM m W (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))))) := by
+    (hk : onKer (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) = true)
+    (hnotX : ∀ p ∈ X, p.1 ≠ ExecFloat.Binary.toNatBits x) :
+    ∃ n, CellOK n (coreM m W (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)))
+      (Real.Gamma (F32.val x)) := by
   set F := Real.Gamma (F32.val x) with hFd
-  have hw : ExecFloat.Binary.toNatBits x < 2 ^ 32 := F32.bits32_lt x
   obtain ⟨⟨d1, d2, d3, d4⟩, yf, ye, ydom⟩ := ker_spec m W h.poly h.tiny h.ends hx hreg hk
   have hF0 : F ≠ 0 := _root_.Real.Gamma_ne_zero hreg
   have hFa : 0 < |F| := abs_pos.2 hF0
@@ -159,92 +160,144 @@ theorem tgCR_ker {W : TgWords} {cs : List ℚ} {E : ℚ} {G : TMod} {X near : Li
     have := List.all_eq_true.1 h.cover w hw'
     simp only [List.contains_iff_mem, List.mem_map] at this
     exact this
+  have hl : ∀ l : List (ℕ × ℕ), (∀ q ∈ l, q.1 ∈ near.map Prod.fst ++ intWs.map Prod.fst) →
+      l.lookup (ExecFloat.Binary.toNatBits x) = none := by
+    intro l hlq
+    cases hl : l.lookup (ExecFloat.Binary.toNatBits x) with
+    | none => rfl
+    | some v =>
+      obtain ⟨p, hp, hpx⟩ := hcov _ (hlq _ (mem_of_lookup hl))
+      exact absurd hpx (hnotX p hp)
+  have hn : near.lookup (ExecFloat.Binary.toNatBits x) = none :=
+    hl near fun q hq => List.mem_append_left _ (List.mem_map_of_mem hq)
+  have hi : intWs.lookup (ExecFloat.Binary.toNatBits x) = none :=
+    hl intWs fun q hq => List.mem_append_right _ (List.mem_map_of_mem hq)
+  have hc := hax x hx d1 d2 d3 hreg (hint hi) d4
+  rw [hn] at hc
+  obtain ⟨n, h1, h2⟩ := hc
+  set y := coreM m W (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))
+  have hB : Mathri.TMD.tgB (F32.val x) = kerB (F32.val x) := rfl
+  rw [hB] at h1 h2
+  have hb0 : 0 ≤ kerB (F32.val x) := by unfold kerB; split_ifs <;> norm_num
+  have hb1 : kerB (F32.val x) ≤ 1 / 2 ^ 46 := by unfold kerB; split_ifs <;> norm_num
+  have hbF : kerB (F32.val x) * |F| ≤ 1 / 2 ^ 46 * |F| := mul_le_mul_of_nonneg_right hb1 hFa.le
+  have hya : |F| - kerB (F32.val x) * |F| ≤ |val y| ∧
+      |val y| ≤ |F| + kerB (F32.val x) * |F| := by
+    constructor
+    · have := abs_sub_abs_le_abs_sub F (val y)
+      have h2 : |F - val y| = |val y - F| := abs_sub_comm _ _
+      linarith only [ye, this, h2]
+    · have := abs_sub_abs_le_abs_sub (val y) F; linarith only [ye, this]
+  have hsm : 0 ≤ kerB (F32.val x) * |F| := mul_nonneg hb0 hFa.le
+  have hlt : kerB (F32.val x) * |F| < |F| := by
+    have : 1 / 2 ^ 46 * |F| < |F| := by
+      have : (1 : ℝ) / 2 ^ 46 < 1 := by norm_num
+      nlinarith
+    linarith only [hbF, this]
+  have hy0 : val y ≠ 0 := by
+    intro hy; rw [hy, abs_zero] at hya; linarith only [hya.1, hlt]
+  have hys : val y < 0 ↔ F < 0 := by
+    have hd := abs_le.1 (show |val y - F| ≤ |F| from ye.trans hlt.le)
+    constructor
+    · intro hy; by_contra hF; push Not at hF
+      rw [abs_of_nonneg hF] at hlt ye
+      have := abs_le.1 ye; linarith only [this.1, hy, hlt]
+    · intro hF
+      rw [abs_of_neg hF] at hlt ye
+      have := abs_le.1 ye; linarith only [this.2, hF, hlt]
+  have hmax : |val y| ≤ F32.maxR := by
+    rw [F32.maxR, F32.posMax_eq]
+    have : |F| + kerB (F32.val x) * |F| ≤
+        (2 ^ 128 - 2 ^ 105) + 1 / 2 ^ 46 * (2 ^ 128 - 2 ^ 105) := by
+      have := mul_le_mul_of_nonneg_left ydom (show (0 : ℝ) ≤ 1 / 2 ^ 46 by norm_num)
+      linarith only [ydom, hbF, this]
+    linarith only [hya.2, this]
+  exact ⟨n, yf, hy0, hys, hmax, by linarith only [hya.1, h1], by linarith only [hya.2, h2],
+    by linarith only [h1, hsm], by linarith only [h2, hsm]⟩
+
+/-- **The kernel's path, an input an exception lists**: the exception's binary64 lies in the cell
+of `Γ(x)` with its sign, or `x` is an integer `i ≤ 14` and it is `(i - 1)! = Γ(x)`. -/
+theorem tgCR_exc_cell {W : TgWords} {cs : List ℚ} {E : ℚ} {G : TMod} {X near : List (ℕ × ℕ)}
+    (h : TgCROK W cs E G X near) (hax : Mathri.TMD.TgammafCell near) {x : Binary32}
+    (hx : F32.Fin32 x) (hreg : ∀ n : ℕ, F32.val x ≠ -(n : ℝ))
+    (hk : onKer (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) = true) {p : ℕ × ℕ} (hpE : p ∈ X)
+    (hpx : ExecFloat.Binary.toNatBits x = p.1) :
+    (∃ n, CellOK n (f64w p.2) (Real.Gamma (F32.val x))) ∨
+      ∃ i : ℕ, 1 ≤ i ∧ i ≤ 14 ∧ F32.val x = i ∧ Fin64 (f64w p.2) ∧
+        val (f64w p.2) = Real.Gamma (F32.val x) ∧
+        Real.Gamma (F32.val x) = (Nat.factorial (i - 1) : ℝ) := by
+  set F := Real.Gamma (F32.val x) with hFd
+  obtain ⟨⟨d1, d2, d3, d4⟩, -, -, -⟩ := ker_spec .nearest W h.poly h.tiny h.ends hx hreg hk
+  have hsg := gamma_neg_word hx hreg
+  have hint : intWs.lookup (ExecFloat.Binary.toNatBits x) = none →
+      ∀ n : ℕ, 1 ≤ n → n ≤ 14 → F32.val x ≠ n := by
+    intro hl n h1 h2 hv
+    obtain ⟨p, hp, hp1, -⟩ := int_word hx h1 h2 hv
+    obtain ⟨v, hv'⟩ := lookup_some hp
+    rw [hp1, hl] at hv'; simp at hv'
+  have hp := List.all_eq_true.1 h.excOK p hpE
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at hp
+  obtain ⟨-, hpc⟩ := hp
+  rw [← hpx] at hpc
+  cases hi : intWs.lookup (ExecFloat.Binary.toNatBits x) with
+  | some i =>
+    rw [hi] at hpc
+    -- an integer: exactly `(i - 1)!`
+    have hmem := mem_of_lookup hi
+    obtain ⟨-, iv, -, -, i1, i14⟩ := intWs_val hmem
+    have hxv : F32.val x = i := by
+      have : x = ExecFloat.Binary.ofNatBits (ExecFloat.Binary.toNatBits x) :=
+        (ExecFloat.Binary.ofNatBits_toNatBits x).symm
+      rw [this]; exact iv
+    obtain ⟨zf, zv⟩ := of_decodes hpc
+    have hG : F = (Nat.factorial (i - 1) : ℝ) := by
+      rw [hFd, hxv, show ((i : ℕ) : ℝ) = ((i - 1 : ℕ) : ℝ) + 1 by
+        rw [Nat.cast_sub i1]; push_cast; ring, _root_.Real.Gamma_nat_eq_factorial]
+    have hz : val (f64w p.2) = F := by rw [hG]; unfold f64w; rw [zv]; push_cast; rfl
+    exact Or.inr ⟨i, i1, i14, hxv, zf, hz, hG⟩
+  | none =>
+    rw [hi] at hpc
+    cases hl : near.lookup (ExecFloat.Binary.toNatBits x) with
+    | none => rw [hl] at hpc; exact absurd hpc (by simp)
+    | some n =>
+      rw [hl] at hpc
+      have hc := hax x hx d1 d2 d3 hreg (hint hi) d4
+      rw [hl] at hc
+      obtain ⟨zf, zs, z1, z2, zmax⟩ := cpInCellS_spec hpc
+      obtain ⟨hv1, hv2⟩ := hc
+      have hz0 : val (f64w p.2) ≠ 0 := by
+        intro hz; rw [hz, abs_zero] at z1
+        exact absurd z1 (not_lt.2 (g25_nonneg n))
+      exact Or.inl ⟨n, zf, hz0, zs.trans hsg.symm, zmax, z1, z2, hv1, hv2⟩
+
+/-- **The kernel's path**: the exceptions around the rounded kernel give the rounding of `Γ(x)`. -/
+theorem tgCR_ker {W : TgWords} {cs : List ℚ} {E : ℚ} {G : TMod} {X near : List (ℕ × ℕ)}
+    (h : TgCROK W cs E G X near) (hax : Mathri.TMD.TgammafCell near) (m : Mode) {x : Binary32}
+    (hx : F32.Fin32 x) (hreg : ∀ n : ℕ, F32.val x ≠ -(n : ℝ))
+    (hk : onKer (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) = true) :
+    F32.IsRound m (Real.Gamma (F32.val x))
+      (cpExc m X (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))
+        (rndM m (coreM m W (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))))) := by
+  have hw : ExecFloat.Binary.toNatBits x < 2 ^ 32 := F32.bits32_lt x
   rcases cpExc_cases m X (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))
       (rndM m (coreM m W (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))))
     with ⟨hk', hnone⟩ | ⟨p, hpE, hpu, hres⟩
   · rw [hk']
-    have hnotX : ∀ p ∈ X, p.1 ≠ ExecFloat.Binary.toNatBits x := fun p hp hpx =>
+    obtain ⟨n, hn⟩ := tgCR_ker_cell h hax m hx hreg hk fun p hp hpx =>
       hnone p hp (by rw [hpx])
-    have hl : ∀ l : List (ℕ × ℕ), (∀ q ∈ l, q.1 ∈ near.map Prod.fst ++ intWs.map Prod.fst) →
-        l.lookup (ExecFloat.Binary.toNatBits x) = none := by
-      intro l hlq
-      cases hl : l.lookup (ExecFloat.Binary.toNatBits x) with
-      | none => rfl
-      | some v =>
-        obtain ⟨p, hp, hpx⟩ := hcov _ (hlq _ (mem_of_lookup hl))
-        exact absurd hpx (hnotX p hp)
-    have hn : near.lookup (ExecFloat.Binary.toNatBits x) = none :=
-      hl near fun q hq => List.mem_append_left _ (List.mem_map_of_mem hq)
-    have hi : intWs.lookup (ExecFloat.Binary.toNatBits x) = none :=
-      hl intWs fun q hq => List.mem_append_right _ (List.mem_map_of_mem hq)
-    have hc := hax x hx d1 d2 d3 hreg (hint hi) d4
-    rw [hn] at hc
-    obtain ⟨n, h1, h2⟩ := hc
-    set y := coreM m W (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))
-    have hB : Mathri.TMD.tgB (F32.val x) = kerB (F32.val x) := rfl
-    rw [hB] at h1 h2
-    have hb0 : 0 ≤ kerB (F32.val x) := by unfold kerB; split_ifs <;> norm_num
-    have hb1 : kerB (F32.val x) ≤ 1 / 2 ^ 46 := by unfold kerB; split_ifs <;> norm_num
-    have hbF : kerB (F32.val x) * |F| ≤ 1 / 2 ^ 46 * |F| := mul_le_mul_of_nonneg_right hb1 hFa.le
-    have hya : |F| - kerB (F32.val x) * |F| ≤ |val y| ∧
-        |val y| ≤ |F| + kerB (F32.val x) * |F| := by
-      constructor
-      · have := abs_sub_abs_le_abs_sub F (val y)
-        have h2 : |F - val y| = |val y - F| := abs_sub_comm _ _
-        linarith only [ye, this, h2]
-      · have := abs_sub_abs_le_abs_sub (val y) F; linarith only [ye, this]
-    have hsm : 0 ≤ kerB (F32.val x) * |F| := mul_nonneg hb0 hFa.le
-    have hlt : kerB (F32.val x) * |F| < |F| := by
-      have : 1 / 2 ^ 46 * |F| < |F| := by
-        have : (1 : ℝ) / 2 ^ 46 < 1 := by norm_num
-        nlinarith
-      linarith only [hbF, this]
-    have hy0 : val y ≠ 0 := by
-      intro hy; rw [hy, abs_zero] at hya; linarith only [hya.1, hlt]
-    have hys : val y < 0 ↔ F < 0 := by
-      have hd := abs_le.1 (show |val y - F| ≤ |F| from ye.trans hlt.le)
-      constructor
-      · intro hy; by_contra hF; push Not at hF
-        rw [abs_of_nonneg hF] at hlt ye
-        have := abs_le.1 ye; linarith only [this.1, hy, hlt]
-      · intro hF
-        rw [abs_of_neg hF] at hlt ye
-        have := abs_le.1 ye; linarith only [this.2, hF, hlt]
-    have hmax : |val y| ≤ F32.maxR := by
-      rw [F32.maxR, F32.posMax_eq]
-      have : |F| + kerB (F32.val x) * |F| ≤ (2 ^ 128 - 2 ^ 105) + 1 / 2 ^ 46 * (2 ^ 128 - 2 ^ 105) := by
-        have := mul_le_mul_of_nonneg_left ydom (show (0 : ℝ) ≤ 1 / 2 ^ 46 by norm_num)
-        linarith only [ydom, hbF, this]
-      linarith only [hya.2, this]
-    exact F32.isRound_of_cell_signed m n yf hy0 hys hmax
-      (by linarith only [hya.1, h1]) (by linarith only [hya.2, h2])
-      (by linarith only [h1, hsm]) (by linarith only [h2, hsm])
+    exact isRound_of_cellOK m hn
   · -- an exception
     rw [hres]
-    have hp := List.all_eq_true.1 h.excOK p hpE
-    simp only [Bool.and_eq_true, decide_eq_true_eq] at hp
-    obtain ⟨⟨hp32, -⟩, hpc⟩ := hp
     have hpx : ExecFloat.Binary.toNatBits x = p.1 := by
+      have hp := List.all_eq_true.1 h.excOK p hpE
+      simp only [Bool.and_eq_true, decide_eq_true_eq] at hp
+      have hp32 := hp.1.1
       have := congrArg BitVec.toNat hpu
       rwa [BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hw,
         Nat.mod_eq_of_lt hp32] at this
-    rw [← hpx] at hpc
-    cases hi : intWs.lookup (ExecFloat.Binary.toNatBits x) with
-    | some i =>
-      rw [hi] at hpc
-      -- an integer: exactly `(i - 1)!`
-      have hmem := mem_of_lookup hi
-      obtain ⟨-, iv, -, -, i1, i14⟩ := intWs_val hmem
-      have hxv : F32.val x = i := by
-        have : x = ExecFloat.Binary.ofNatBits (ExecFloat.Binary.toNatBits x) :=
-          (ExecFloat.Binary.ofNatBits_toNatBits x).symm
-        rw [this]; exact iv
-      obtain ⟨zf, zv⟩ := of_decodes hpc
-      have hG : F = (Nat.factorial (i - 1) : ℝ) := by
-        rw [hFd, hxv, show ((i : ℕ) : ℝ) = ((i - 1 : ℕ) : ℝ) + 1 by
-          rw [Nat.cast_sub i1]; push_cast; ring, _root_.Real.Gamma_nat_eq_factorial]
-      have hz : val (f64w p.2) = F := by rw [hG]; unfold f64w; rw [zv]; push_cast; rfl
-      have hfac : (Nat.factorial (i - 1) : ℝ) ≤ 6227020800 := by
+    rcases tgCR_exc_cell h hax hx hreg hk hpE hpx with ⟨n, hn⟩ | ⟨i, i1, i14, -, zf, hz, hG⟩
+    · exact isRound_of_cellOK m hn
+    · have hfac : (Nat.factorial (i - 1) : ℝ) ≤ 6227020800 := by
         have : Nat.factorial (i - 1) ≤ Nat.factorial 13 := Nat.factorial_le (by omega)
         have h13 : Nat.factorial 13 = 6227020800 := by decide
         exact_mod_cast h13 ▸ this
@@ -252,20 +305,6 @@ theorem tgCR_ker {W : TgWords} {cs : List ℚ} {E : ℚ} {G : TMod} {X near : Li
       exact rndM_isRound m zf (by rw [hz, hG]; exact hfp)
         (by rw [hz, hG, F32.maxR, F32.posMax_eq]; linarith only [hfac])
         (by rw [hG]; exact hfp) (by rw [hz])
-    | none =>
-      rw [hi] at hpc
-      cases hl : near.lookup (ExecFloat.Binary.toNatBits x) with
-      | none => rw [hl] at hpc; exact absurd hpc (by simp)
-      | some n =>
-        rw [hl] at hpc
-        have hc := hax x hx d1 d2 d3 hreg (hint hi) d4
-        rw [hl] at hc
-        obtain ⟨zf, zs, z1, z2, zmax⟩ := cpInCellS_spec hpc
-        obtain ⟨hv1, hv2⟩ := hc
-        have hz0 : val (f64w p.2) ≠ 0 := by
-          intro hz; rw [hz, abs_zero] at z1
-          exact absurd z1 (not_lt.2 (g25_nonneg n))
-        exact F32.isRound_of_cell_signed m n zf hz0 (zs.trans hsg.symm) zmax z1 z2 hv1 hv2
 
 /-! ## The other paths and the ends -/
 
