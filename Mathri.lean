@@ -713,7 +713,9 @@ public import Mathri.Cbrt.Spec
 public import Mathri.Cbrt.Tab
 public import Mathri.Cbrt.F32.IN.Gen
 public import Mathri.Cbrt.F64.IN.Gen
+public import Mathri.Compoundn.F32.CR.TMD
 public import Mathri.Compoundn.F32.Fn
+public import Mathri.Compoundn.F32.IN.TMD
 public import Mathri.Compoundn.F32.P0.Inst
 public import Mathri.Compoundn.F32.P0.Spec
 public import Mathri.Compoundn.F32.Shell

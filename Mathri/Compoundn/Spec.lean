@@ -21,6 +21,8 @@ The special values follow Annex F (F.10.4.2) (`CompoundnEnds`), with MPFR's `mpf
 module
 
 public import Mathri.Pow.Spec
+public import Mathri.IR.IntervalN
+public import Mathri.F32.Directed
 
 @[expose] public section
 
@@ -71,6 +73,28 @@ structure CertifiedCompoundnf where
   p : ℤ
   theorem_ : String
   sound : CompoundnSpec32 fn.run p
+
+/-- `compoundnf` correctly rounded. -/
+def CompoundnSpec32CR (f : Binary32 → BitVec 64 → Binary32) : Prop :=
+  (∀ x n, CompoundnDom32 x n → RN32 (f x n) ((1 + val x) ^ n.toInt)) ∧ CompoundnEnds32 f
+
+/-- A correctly rounded binary32 `compoundn`. -/
+structure CertifiedCompoundnfCR where
+  fn : Mathri.IR.Fn2N
+  theorem_ : String
+  sound : CompoundnSpec32CR fn.run
+
+/-- The interval version of `compoundnf`: on `CompoundnDom32` a strict enclosure `[lo, hi]` of
+`(1 + x)^n`, and the special values at both ends. -/
+def CompoundnSpec32In (f : Binary32 → BitVec 64 → Binary32 × Binary32) : Prop :=
+  (∀ x n, CompoundnDom32 x n → EnclX (f x n).1 (f x n).2 ((1 + val x) ^ n.toInt)) ∧
+    CompoundnEnds32 (fun x n => (f x n).1) ∧ CompoundnEnds32 (fun x n => (f x n).2)
+
+/-- An interval binary32 `compoundn`. -/
+structure CertifiedCompoundnfIn where
+  fn : Mathri.IR.Fn2NI
+  theorem_ : String
+  sound : CompoundnSpec32In fn.run
 
 /-! ## binary64 -/
 
