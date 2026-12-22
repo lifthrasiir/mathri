@@ -180,6 +180,16 @@ public import Mathri.Atanpi.F32.CR.Gen
 public import Mathri.Atanpi.F32.CR.AsinGen
 public import Mathri.Atanpi.F32.CR.AcosGen
 public import Mathri.Atanpi.F32.CR.Atan2Gen
+public import Mathri.Atanpi.F32.P3.Inst
+public import Mathri.Atanpi.F32.P5.Inst
+public import Mathri.Atanpi.F32.P7.Inst
+public import Mathri.Atanpi.F32.P13.NoFma
+public import Mathri.Atanpi.F32.P13.Atan2NoFma
+public import Mathri.Atanpi.F32.P14.Inst
+public import Mathri.Atanpi.F32.P2.Atan2NoFma
+public import Mathri.Atanpi.F32.P3.Atan2Gen
+public import Mathri.Atanpi.F32.P6.Atan2Gen
+public import Mathri.Atanpi.F32.P3.NoFma
 public import Mathri.Atanpi.F32.IN.Atan2Gen
 public import Mathri.Atanpi.F32.IN.Gen
 public import Mathri.Atanpi.F32.IN.AsinGen
@@ -849,31 +859,52 @@ def atanf : Fam where
   work := [prog Atan.ofAtanf Atan.F32.P0.Work.atanf_p0w]
   workNoFma := [prog Atan.ofAtanf Atan.F32.P0.Work.atanf_p0w]
 
-/-- `cr` serves every name: it has no FMA, and no faithful program is faster. -/
+/-- `p14`, `p5` and `p3` (with FMA) and the FMA-free `p13` run outside
+round-to-nearest `cr`, which has no FMA (`Mathri.Atanpi.altAtanpif`); `cr` serves every other name.
+`p3` runs only in SPMD code: its scalar throughput is below `cr`'s. -/
 def atanpif : Fam where
   F := Atanpi.atanpif
-  ladder := [prog Atanpi.ofAtanpifCR Atanpi.F32.CR.Gen.cr]
-  ladderNoFma := [prog Atanpi.ofAtanpifCR Atanpi.F32.CR.Gen.cr]
+  ladder := [prog Atanpi.ofAtanpif Atanpi.F32.P14.Inst.atanpif_p14,
+    prog Atanpi.ofAtanpif Atanpi.F32.P5.Inst.atanpif_p5,
+    rungAt (.p 3) (prog Atanpi.ofAtanpifCR Atanpi.F32.CR.Gen.cr)
+      (prog Atanpi.ofAtanpif Atanpi.F32.P3.Inst.atanpif_p3),
+    prog Atanpi.ofAtanpifCR Atanpi.F32.CR.Gen.cr]
+  ladderNoFma := [prog Atanpi.ofAtanpif Atanpi.F32.P13.NoFma.atanpif_p13,
+    prog Atanpi.ofAtanpifCR Atanpi.F32.CR.Gen.cr]
 
-/-- `cr` serves every name: it has no FMA, and no faithful program is faster. -/
+/-- `p7` and `p3` (with FMA) and the FMA-free `p3` run outside
+round-to-nearest `cr`, which has no FMA (`Mathri.Atanpi.altAsinpif`); `cr` serves every other name. -/
 def asinpif : Fam where
   F := Atanpi.asinpif
-  ladder := [prog Atanpi.ofAsinpifCR Atanpi.F32.CR.AsinGen.cr]
-  ladderNoFma := [prog Atanpi.ofAsinpifCR Atanpi.F32.CR.AsinGen.cr]
+  ladder := [prog Atanpi.ofAsinpif Atanpi.F32.P7.Inst.asinpif_p7,
+    prog Atanpi.ofAsinpif Atanpi.F32.P3.Inst.asinpif_p3,
+    prog Atanpi.ofAsinpifCR Atanpi.F32.CR.AsinGen.cr]
+  ladderNoFma := [prog Atanpi.ofAsinpif Atanpi.F32.P3.NoFma.asinpif_p3,
+    prog Atanpi.ofAsinpifCR Atanpi.F32.CR.AsinGen.cr]
 
-/-- `cr` serves every name: it has no FMA, and no faithful program is faster. -/
+/-- `p7` and `p3` (with FMA) and the FMA-free `p3` run outside
+round-to-nearest `cr`, which has no FMA (`Mathri.Atanpi.altAcospif`); `cr` serves every other name. -/
 def acospif : Fam where
   F := Atanpi.acospif
-  ladder := [prog Atanpi.ofAcospifCR Atanpi.F32.CR.AcosGen.cr]
-  ladderNoFma := [prog Atanpi.ofAcospifCR Atanpi.F32.CR.AcosGen.cr]
+  ladder := [prog Atanpi.ofAcospif Atanpi.F32.P7.Inst.acospif_p7,
+    prog Atanpi.ofAcospif Atanpi.F32.P3.Inst.acospif_p3,
+    prog Atanpi.ofAcospifCR Atanpi.F32.CR.AcosGen.cr]
+  ladderNoFma := [prog Atanpi.ofAcospif Atanpi.F32.P3.NoFma.acospif_p3,
+    prog Atanpi.ofAcospifCR Atanpi.F32.CR.AcosGen.cr]
 
-/-- `p0` and `cr` have no FMA: both ladders run them. `cr` takes the directed modes from
-`mathri_atan2pif_in` (`dirs32Of2`). -/
+/-- `p6`, `p3` (with FMA) and the FMA-free `p13`, `p2` are the shell of `p0` around a binary32
+general case (`Mathri.Atanpi.Pn.atan2pfScaled`): in the directed modes they run themselves in
+round-to-nearest, as `p0`. `p0` and `cr` have no FMA: both ladders run them. `cr` takes the directed
+modes from `mathri_atan2pif_in` (`dirs32Of2`). -/
 def atan2pif : Fam where
   F := Atanpi.atan2pif
-  ladder := [prog Atanpi.ofAtan2pif Atanpi.F32.P0.Atan2Gen.p0,
+  ladder := [prog Atanpi.ofAtan2pif Atanpi.F32.P6.Atan2Gen.atan2pif_p6,
+    prog Atanpi.ofAtan2pif Atanpi.F32.P3.Atan2Gen.atan2pif_p3,
+    prog Atanpi.ofAtan2pif Atanpi.F32.P0.Atan2Gen.p0,
     prog Atanpi.ofAtan2pifCR Atanpi.F32.CR.Atan2Gen.cr]
-  ladderNoFma := [prog Atanpi.ofAtan2pif Atanpi.F32.P0.Atan2Gen.p0,
+  ladderNoFma := [prog Atanpi.ofAtan2pif Atanpi.F32.P13.Atan2NoFma.atan2pif_p13,
+    prog Atanpi.ofAtan2pif Atanpi.F32.P2.Atan2NoFma.atan2pif_p2,
+    prog Atanpi.ofAtan2pif Atanpi.F32.P0.Atan2Gen.p0,
     prog Atanpi.ofAtan2pifCR Atanpi.F32.CR.Atan2Gen.cr]
 
 def atanpi : Fam where
@@ -3006,6 +3037,27 @@ def altModes32 : List AltMode32 :=
      "Mathri.Atan.F32.P0.Inst.atanf_p0_any" atanf_p4_any "Mathri.Registry.atanf_p4_any",
   Atan.altAtanf Atan.F32.P13.Inst.atanf_p13 Atan.F32.P0.Inst.atanf_p0 Atan.F32.P0.Inst.atanf_p0_any
      "Mathri.Atan.F32.P0.Inst.atanf_p0_any" atanf_p13_any "Mathri.Registry.atanf_p13_any",
+  Atanpi.altAtanpif Atanpi.F32.P3.Inst.atanpif_p3 Atanpi.atanpifCr Atanpi.atanpifCr_any
+     "Mathri.Atanpi.atanpifCr_any" Atanpi.F32.P3.Inst.atanpif_p3_any
+     "Mathri.Atanpi.F32.P3.Inst.atanpif_p3_any",
+  Atanpi.altAtanpif Atanpi.F32.P5.Inst.atanpif_p5 Atanpi.atanpifCr Atanpi.atanpifCr_any
+     "Mathri.Atanpi.atanpifCr_any" Atanpi.F32.P5.Inst.atanpif_p5_any
+     "Mathri.Atanpi.F32.P5.Inst.atanpif_p5_any",
+  Atanpi.altAtanpif Atanpi.F32.P14.Inst.atanpif_p14 Atanpi.atanpifCr Atanpi.atanpifCr_any
+     "Mathri.Atanpi.atanpifCr_any" Atanpi.F32.P14.Inst.atanpif_p14_any
+     "Mathri.Atanpi.F32.P14.Inst.atanpif_p14_any",
+  Atanpi.altAsinpif Atanpi.F32.P3.Inst.asinpif_p3 Atanpi.asinpifCr Atanpi.asinpifCr_any
+     "Mathri.Atanpi.asinpifCr_any" Atanpi.F32.P3.Inst.asinpif_p3_any
+     "Mathri.Atanpi.F32.P3.Inst.asinpif_p3_any",
+  Atanpi.altAsinpif Atanpi.F32.P7.Inst.asinpif_p7 Atanpi.asinpifCr Atanpi.asinpifCr_any
+     "Mathri.Atanpi.asinpifCr_any" Atanpi.F32.P7.Inst.asinpif_p7_any
+     "Mathri.Atanpi.F32.P7.Inst.asinpif_p7_any",
+  Atanpi.altAcospif Atanpi.F32.P3.Inst.acospif_p3 Atanpi.acospifCr Atanpi.acospifCr_any
+     "Mathri.Atanpi.acospifCr_any" Atanpi.F32.P3.Inst.acospif_p3_any
+     "Mathri.Atanpi.F32.P3.Inst.acospif_p3_any",
+  Atanpi.altAcospif Atanpi.F32.P7.Inst.acospif_p7 Atanpi.acospifCr Atanpi.acospifCr_any
+     "Mathri.Atanpi.acospifCr_any" Atanpi.F32.P7.Inst.acospif_p7_any
+     "Mathri.Atanpi.F32.P7.Inst.acospif_p7_any",
   Sinh.altSinhf Sinh.F32.P2.GenSinh.sinhf_p2 Sinh.F32.P0.Inst.sinhf_p0
      Sinh.F32.P0.Inst.sinhf_p0_any "Mathri.Sinh.F32.P0.Inst.sinhf_p0_any"
      Sinh.F32.P2.GenSinh.sinhf_p2_any "Mathri.Sinh.F32.P2.GenSinh.sinhf_p2_any",
@@ -3190,6 +3242,15 @@ def altModes32NoFma : List AltMode32 :=
      Atan.F32.P0.Work.atanf_p0w_any "Mathri.Atan.F32.P0.Work.atanf_p0w_any" atanf_p13_nf_any
      "Mathri.Registry.atanf_p13_nf_any",
   atanfAny.alt (Atan.ofAtanf Atan.F32.P0.NoFma.atanf_p0) rfl "Mathri.Registry.atanf_p0_nf_any",
+  Atanpi.altAtanpif Atanpi.F32.P13.NoFma.atanpif_p13 Atanpi.atanpifCr Atanpi.atanpifCr_any
+     "Mathri.Atanpi.atanpifCr_any" Atanpi.F32.P13.NoFma.atanpif_p13_any
+     "Mathri.Atanpi.F32.P13.NoFma.atanpif_p13_any",
+  Atanpi.altAsinpif Atanpi.F32.P3.NoFma.asinpif_p3 Atanpi.asinpifCr Atanpi.asinpifCr_any
+     "Mathri.Atanpi.asinpifCr_any" Atanpi.F32.P3.NoFma.asinpif_p3_any
+     "Mathri.Atanpi.F32.P3.NoFma.asinpif_p3_any",
+  Atanpi.altAcospif Atanpi.F32.P3.NoFma.acospif_p3 Atanpi.acospifCr Atanpi.acospifCr_any
+     "Mathri.Atanpi.acospifCr_any" Atanpi.F32.P3.NoFma.acospif_p3_any
+     "Mathri.Atanpi.F32.P3.NoFma.acospif_p3_any",
   Atan.altAsinf Atan.F32.P0.NoFma.asinf_p0 Atan.F32.CrAlt.asinfNf Atan.F32.CrAlt.asinfNf_any
      "Mathri.Atan.F32.CrAlt.asinfNf_any" Atan.F32.CrAlt.asinf_p0_nf_any "Mathri.Atan.F32.CrAlt.asinf_p0_nf_any",
   Atan.altAcosf Atan.F32.P0.NoFma.acosf_p0 Atan.F32.CrAlt.acosfNf Atan.F32.CrAlt.acosfNf_any

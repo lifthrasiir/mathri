@@ -32,7 +32,26 @@ On an Apple M4, `|x| ≤ 1`, measured as in [timings.md](timings.md), latency / 
 
 `asinK` is the FMA-free `CellPoly` kernel of `mathri_asinf_cr` ([atanf.md](atanf.md)): `t = a/√(1 - a²)` and `arctan t` from a table and a polynomial, within `2^-49` relative of `arcsin a` (`Mathri.Atan.asinKer_acc`). With `RN(1/π)` (within `2^-55` of `1/π`) and one rounding of the product, the result is within `10·2^-52·asinpi a` (`Mathri.Atanpi.aspAbs_acc`, `Mathri/Atanpi/F32/CR/AsinKer.lean`). Below `2^-12`, which the kernel's proof leaves out, two terms of the series do: `a/π + a³/(6π) ≤ asinpi a ≤ a/π + a³/(6π) + a⁵/(10π)` (`Mathri.Real.arcsin_taylor3`, `Mathri/Real/ArcsinTaylor.lean`), and four roundings of normal binary64 values keep the result within `5·2^-52` relative (`aspTiny_acc`); on the subnormals `a ≥ 2^-149` keeps every intermediate above `2^-1022`.
 
-The program has no FMA: the same program serves the ladder with FMA and the FMA-free one, and every name (`mathri_asinpif_p0` … `_p13` run `cr`, `Mathri.Registry.asinpif`).
+`cr` has no FMA: the same program serves both ladders, and every name without a `_pN` program below runs it (`Mathri.Registry.asinpif`).
+
+## The `_pN` programs
+
+The faster names run the kernel of the matching `asinf` tier ([atanf.md](atanf.md)) times `RN(1/π)`
+in binary32 (`Mathri/Atanpi/F32/TierShell.lean`): the program of the tier is wrapped by one more
+multiplication, `Mathri.Atanpi.Pn.asinpifGK_spec` proves the result within `2^M` ulp of `asinpi` when
+the kernel is within `2^N` ulp of `arcsin`, `1.2734·2^N + 1.688 ≤ 2^M`
+(`Mathri.Atanpi.Pn.scale_close_pow`, `Mathri/Atanpi/F32/Scale.lean`: `|RN(1/π)·π - 1| < 4.1·10^-8`).
+The special values are the shell's: ``asinpi x = x·RN(1/π)` below `2^-12`, `±1/2` at `±1`, NaN (invalid) beyond, `±0` as `x``.
+
+| name | kernel | proved | FMA |
+|---|---|---|---|
+| `mathri_asinpif_p7` | `mathri_asinf_p6` (`Mathri.Atan.F32.P6.Fn`) | 7 (`N = 6`) | yes |
+| `mathri_asinpif_p3` | `mathri_asinf_p1` | 3 (`N = 1`) | yes |
+| `mathri_asinpif_p3` | the FMA-free `mathri_asinf_p0` kernel in binary64, rounded to binary32 (`N = 0`) | 3 | no |
+
+(`Mathri/Atanpi/F32/P7/Inst.lean`, `P3/Inst.lean`, `P3/NoFma.lean`.) `asinpi(±1) = ±1/2` is exact by a check of each tier's kernel at `1` (`asinpif_hone`).
+Outside round-to-nearest they run `mathri_asinpif_cr` (`MATHRI_RM_ALT`, `Mathri/Atanpi/F32/CrAlt.lean`),
+faithful in every mode. They use no axiom.
 
 ## Correct rounding in every mode
 

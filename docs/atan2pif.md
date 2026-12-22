@@ -33,7 +33,26 @@ On an Apple M4, `|x|, |y| ≤ 1`, measured as in [timings.md](timings.md) with t
 
 The products of the test lie below and above `v` (`ziv_pass'`), and the gate is `atan2f_in`'s (`gate_enclX`; `Mathri/Atanpi/F32/Atan2Fast.lean`). `_p0` is faithful with no axiom: `RN32` of a binary64 within `2^-25` (relative) of `v` (`Mathri.F32.NearLast.faithful`, `Mathri/Atanpi/F32/P0/Atan2Gen.lean`).
 
-The programs have no FMA: each is its own FMA-free program. Outside round-to-nearest `_p0` runs itself in round-to-nearest (the rounding-mode guard, `MATHRI_RM_RETRY2`), so it is faithful in every mode, and `_cr` takes the end of `_in` that the mode selects (`atan2pif` in `Mathri.Registry.dirs32Of2`).
+`_p0`, `_cr` and `_in` have no FMA: each is its own FMA-free program. Outside round-to-nearest `_p0` runs itself in round-to-nearest (the rounding-mode guard, `MATHRI_RM_RETRY2`), so it is faithful in every mode, and `_cr` takes the end of `_in` that the mode selects (`atan2pif` in `Mathri.Registry.dirs32Of2`).
+
+## The `_pN` programs
+
+The faster names are the shell of `_p0` (the special values of C23 F.10.1.5 exact, NaN, the sign of
+`y`) around the general case of an [`atan2f`](atan2f.md#the-_pn-programs) tier times `RN(1/π)` in binary32
+(`Mathri/Atanpi/F32/Atan2Tier.lean`): `Mathri.Atanpi.Pn.atan2pfScaled_spec` proves the result within
+`2^M` ulp of `atan2pi` when the general case is within `2^N` ulp of `atan2`, `1.2734·2^N + 1.688 ≤ 2^M`
+(`Mathri.Atanpi.Pn.scale_close_pow`).
+
+| name | general case | proved | FMA |
+|---|---|---|---|
+| `mathri_atan2pif_p6` | `mathri_atan2f_p5` (`Mathri.Atan2.F32.P5`) | 6 (`N = 5`) | yes |
+| `mathri_atan2pif_p3` | `mathri_atan2f_p2` (`Mathri.Atan2.F32.P2`) | 3 (`N = 2`) | yes |
+| `mathri_atan2pif_p13` | the FMA-free `mathri_atan2f_p13`, binary64 rounded to binary32 (`N = 12`) | 13 | no |
+| `mathri_atan2pif_p2` | the FMA-free `mathri_atan2f_p0` (`N = 0`) | 2 | no |
+
+(`Mathri/Atanpi/F32/P6/Atan2Gen.lean`, `P3/Atan2Gen.lean`, `P13/Atan2NoFma.lean`,
+`P2/Atan2NoFma.lean`.) They use no axiom and run themselves in round-to-nearest in the other modes
+(the rounding-mode guard), as `_p0`.
 
 ## The fallback
 

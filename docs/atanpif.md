@@ -34,7 +34,29 @@ The product is within `6·2^-52·atanpi|x|` of `atanpi|x|` (`Mathri.Atanpi.atpAb
 
 From `2^25` on, `atanpi|x|` lies in `(1/2 - 2^-26, 1/2)`, the cell of the 25-bit grid just below `1/2` (`atanpiR_big`), and so does `1/2 - 2^-28`: it rounds as `atanpi x` in every mode.
 
-The program has no FMA: the same program serves the ladder with FMA and the FMA-free one, and every name (`mathri_atanpif_p0` … `_p13` run `cr`, `Mathri.Registry.atanpif`).
+`cr` has no FMA: the same program serves both ladders, and every name without a `_pN` program below (`mathri_atanpif_p0` … `_p2`, `_p4`, `_p6` … `_p12`, the scalar `_p3`, and `_p3` … `_p14` without FMA, `Mathri.Registry.atanpif`) runs it.
+
+## The `_pN` programs
+
+The faster names run the kernel of the matching `atanf` tier ([atanf.md](atanf.md)) times `RN(1/π)`
+in binary32 (`Mathri/Atanpi/F32/TierShell.lean`): the program of the tier is wrapped by one more
+multiplication, `Mathri.Atanpi.Pn.atanpifGK_spec` proves the result within `2^M` ulp of `atanpi` when
+the kernel is within `2^N` ulp of `arctan`, `1.2734·2^N + 1.688 ≤ 2^M`
+(`Mathri.Atanpi.Pn.scale_close_pow`, `Mathri/Atanpi/F32/Scale.lean`: `|RN(1/π)·π - 1| < 4.1·10^-8`).
+The special values are the shell's: ``atanpi x = x·RN(1/π)` below `2^-12` (`x` below `2^-12` is within `2` ulp of `arctan`), `±1/2` from `2^24` on and for `±∞`, `±0` and NaN as `x` and NaN`.
+
+| name | kernel | proved | FMA |
+|---|---|---|---|
+| `mathri_atanpif_p14` | `mathri_atanf_p13` (`Mathri.Atan.F32.P13.Fn`) | 14 (`N = 13`) | yes |
+| `mathri_atanpif_p5` | `mathri_atanf_p4` | 5 (`N = 4`) | yes |
+| `mathri_atanpif_p3` | `mathri_atanf_p1` | 3 (`N = 1`) | yes |
+| `mathri_atanpif_p13` | the FMA-free `mathri_atanf_p13` in binary64, rounded to binary32 (`N = 12`) | 13 | no |
+
+(`Mathri/Atanpi/F32/P14/Inst.lean`, `P5/Inst.lean`, `P3/Inst.lean`, `P13/NoFma.lean`; the FMA-free
+tier rounds the kernel with the hardware's conversion first, `Mathri/Atanpi/F32/NoFmaShell.lean`.)
+Outside round-to-nearest they run `mathri_atanpif_cr` (`MATHRI_RM_ALT`, `Mathri/Atanpi/F32/CrAlt.lean`),
+faithful in every mode. They use no axiom. `p3` runs in the SPMD versions only (`rungAt`): in scalar
+code its throughput is below `cr`'s, so the scalar `mathri_atanpif_p3` … `_p4` run `cr`.
 
 ## Correct rounding in every mode
 

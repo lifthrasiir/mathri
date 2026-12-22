@@ -33,7 +33,26 @@ On an Apple M4, `|x| ≤ 1`, measured as in [timings.md](timings.md), latency / 
 
 Below `2^-25`, `acospi x = 1/2 - arcsin(x)/π` lies within `2^-26` of `1/2` (`|arcsin x| < 1.5·2^-25`, `Mathri.Real.arcsin_taylor3`): for `x > 0` in the cell `(1/2 - 2^-26, 1/2)` of the 25-bit grid, for `x < 0` in `(1/2, 1/2 + 2^-25)`, and `1/2 - 2^-28`, `1/2 + 2^-27` lie in the same cells (`aqp_tiny`).
 
-The program has no FMA: the same program serves the ladder with FMA and the FMA-free one, and every name (`mathri_acospif_p0` … `_p13` run `cr`, `Mathri.Registry.acospif`).
+`cr` has no FMA: the same program serves both ladders, and every name without a `_pN` program below runs it (`Mathri.Registry.acospif`).
+
+## The `_pN` programs
+
+The faster names run the kernel of the matching `acosf` tier ([atanf.md](atanf.md)) times `RN(1/π)`
+in binary32 (`Mathri/Atanpi/F32/TierShell.lean`): the program of the tier is wrapped by one more
+multiplication, `Mathri.Atanpi.Pn.acospifGK_spec` proves the result within `2^M` ulp of `acospi` when
+the kernel is within `2^N` ulp of `arccos`, `1.2734·2^N + 1.688 ≤ 2^M`
+(`Mathri.Atanpi.Pn.scale_close_pow`, `Mathri/Atanpi/F32/Scale.lean`: `|RN(1/π)·π - 1| < 4.1·10^-8`).
+The special values are the shell's: ``1/2` below `2^-26` (`RN(π/2)·RN(1/π) = 1/2`), NaN (invalid) beyond `1``.
+
+| name | kernel | proved | FMA |
+|---|---|---|---|
+| `mathri_acospif_p7` | `mathri_acosf_p6` (`Mathri.Atan.F32.P6.Fn`) | 7 (`N = 6`) | yes |
+| `mathri_acospif_p3` | `mathri_acosf_p1` | 3 (`N = 1`) | yes |
+| `mathri_acospif_p3` | the FMA-free `mathri_acosf_p0` kernel in binary64, rounded to binary32 (`N = 0`) | 3 | no |
+
+(`Mathri/Atanpi/F32/P7/Inst.lean`, `P3/Inst.lean`, `P3/NoFma.lean`.)
+Outside round-to-nearest they run `mathri_acospif_cr` (`MATHRI_RM_ALT`, `Mathri/Atanpi/F32/CrAlt.lean`),
+faithful in every mode. They use no axiom.
 
 ## Correct rounding in every mode
 

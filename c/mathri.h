@@ -1103,21 +1103,34 @@ MATHRI_GRID64(MATHRI_DECL64, log10p1)
 /* atanpif: for every finite binary32 x, mathri_atanpif_pN(x) is finite and within 2^N ulp of
    atan(x)/pi, and mathri_atanpif_cr(x) is atan(x)/pi correctly rounded to nearest-even;
    +-inf give +-1/2, +-0 give +-0, NaN gives NaN.
-   mathri_atanpif_cr..p22 run mathri_atanpif_cr (Lean: Mathri.Atanpi.F32.CR.Gen.cr (axiom: Mathri.TMD.atanpif_cell)).
-   The versions _x4/_x8/_x16 run the same programs lane by lane. */
+   mathri_atanpif_cr..p2 run mathri_atanpif_cr (Lean: Mathri.Atanpi.F32.CR.Gen.cr (axiom: Mathri.TMD.atanpif_cell)),
+   mathri_atanpif_p3..p4 run mathri_atanpif_cr (Lean: Mathri.Atanpi.F32.CR.Gen.cr (axiom: Mathri.TMD.atanpif_cell)), in the SPMD versions mathri_atanpif_p3 (Lean: Mathri.Atanpi.F32.P3.Inst.atanpif_p3),
+   mathri_atanpif_p5..p13 run mathri_atanpif_p5 (Lean: Mathri.Atanpi.F32.P5.Inst.atanpif_p5),
+   mathri_atanpif_p14..p22 run mathri_atanpif_p14 (Lean: Mathri.Atanpi.F32.P14.Inst.atanpif_p14).
+   Without hardware FMA: mathri_atanpif_cr..p12 run mathri_atanpif_cr (Lean: Mathri.Atanpi.F32.CR.Gen.cr (axiom: Mathri.TMD.atanpif_cell)),
+   mathri_atanpif_p13..p22 run mathri_atanpif_p13 (Lean: Mathri.Atanpi.F32.P13.NoFma.atanpif_p13).
+   The versions _x4/_x8/_x16 run their own programs, where named, else the same programs lane by lane. */
 MATHRI_GRID32(MATHRI_DECL32, atanpif)
 
 /* asinpif: for every finite binary32 x in [-1, 1], mathri_asinpif_pN(x) is finite and within 2^N ulp
    of asin(x)/pi, and mathri_asinpif_cr(x) is asin(x)/pi correctly rounded to nearest-even; +-1
    give +-1/2, +-0 give +-0, every other input gives NaN.
-   mathri_asinpif_cr..p22 run mathri_asinpif_cr (Lean: Mathri.Atanpi.F32.CR.AsinGen.cr (axiom: Mathri.TMD.asinpif_cell)).
+   mathri_asinpif_cr..p2 run mathri_asinpif_cr (Lean: Mathri.Atanpi.F32.CR.AsinGen.cr (axiom: Mathri.TMD.asinpif_cell)),
+   mathri_asinpif_p3..p6 run mathri_asinpif_p3 (Lean: Mathri.Atanpi.F32.P3.Inst.asinpif_p3),
+   mathri_asinpif_p7..p22 run mathri_asinpif_p7 (Lean: Mathri.Atanpi.F32.P7.Inst.asinpif_p7).
+   Without hardware FMA: mathri_asinpif_cr..p2 run mathri_asinpif_cr (Lean: Mathri.Atanpi.F32.CR.AsinGen.cr (axiom: Mathri.TMD.asinpif_cell)),
+   mathri_asinpif_p3..p22 run mathri_asinpif_p3 (Lean: Mathri.Atanpi.F32.P3.NoFma.asinpif_p3).
    The versions _x4/_x8/_x16 run the same programs lane by lane. */
 MATHRI_GRID32(MATHRI_DECL32, asinpif)
 
 /* acospif: for every finite binary32 x in [-1, 1], mathri_acospif_pN(x) is finite and within 2^N ulp
    of acos(x)/pi, and mathri_acospif_cr(x) is acos(x)/pi correctly rounded to nearest-even; +-0
    give 1/2, 1 gives +0, -1 gives 1, every other input gives NaN.
-   mathri_acospif_cr..p22 run mathri_acospif_cr (Lean: Mathri.Atanpi.F32.CR.AcosGen.cr (axiom: Mathri.TMD.acospif_cell)).
+   mathri_acospif_cr..p2 run mathri_acospif_cr (Lean: Mathri.Atanpi.F32.CR.AcosGen.cr (axiom: Mathri.TMD.acospif_cell)),
+   mathri_acospif_p3..p6 run mathri_acospif_p3 (Lean: Mathri.Atanpi.F32.P3.Inst.acospif_p3),
+   mathri_acospif_p7..p22 run mathri_acospif_p7 (Lean: Mathri.Atanpi.F32.P7.Inst.acospif_p7).
+   Without hardware FMA: mathri_acospif_cr..p2 run mathri_acospif_cr (Lean: Mathri.Atanpi.F32.CR.AcosGen.cr (axiom: Mathri.TMD.acospif_cell)),
+   mathri_acospif_p3..p22 run mathri_acospif_p3 (Lean: Mathri.Atanpi.F32.P3.NoFma.acospif_p3).
    The versions _x4/_x8/_x16 run the same programs lane by lane. */
 MATHRI_GRID32(MATHRI_DECL32, acospif)
 
@@ -1127,7 +1140,13 @@ MATHRI_GRID32(MATHRI_DECL32, acospif)
    and NaN follow ISO C 23 (atan2pi(+-0, x) is +-0 for x with a clear sign bit, +-1 otherwise;
    +-1/2, +-1/4, +-3/4 for the infinities).
    mathri_atan2pif_cr runs mathri_atan2pif_cr (Lean: Mathri.Atanpi.F32.CR.Atan2Gen.cr (axiom: Mathri.TMD.atan2pif_tmd)),
-   mathri_atan2pif_p0..p22 run mathri_atan2pif_p0 (Lean: Mathri.Atanpi.F32.P0.Atan2Gen.p0).
+   mathri_atan2pif_p0..p2 run mathri_atan2pif_p0 (Lean: Mathri.Atanpi.F32.P0.Atan2Gen.p0),
+   mathri_atan2pif_p3..p5 run mathri_atan2pif_p3 (Lean: Mathri.Atanpi.F32.P3.Atan2Gen.atan2pif_p3),
+   mathri_atan2pif_p6..p22 run mathri_atan2pif_p6 (Lean: Mathri.Atanpi.F32.P6.Atan2Gen.atan2pif_p6).
+   Without hardware FMA: mathri_atan2pif_cr runs mathri_atan2pif_cr (Lean: Mathri.Atanpi.F32.CR.Atan2Gen.cr (axiom: Mathri.TMD.atan2pif_tmd)),
+   mathri_atan2pif_p0..p1 run mathri_atan2pif_p0 (Lean: Mathri.Atanpi.F32.P0.Atan2Gen.p0),
+   mathri_atan2pif_p2..p12 run mathri_atan2pif_p2 (Lean: Mathri.Atanpi.F32.P2.Atan2NoFma.atan2pif_p2),
+   mathri_atan2pif_p13..p22 run mathri_atan2pif_p13 (Lean: Mathri.Atanpi.F32.P13.Atan2NoFma.atan2pif_p13).
    The versions _x4/_x8/_x16 run the same programs lane by lane. */
 MATHRI_GRID32(MATHRI_DECL32_2, atan2pif)
 
@@ -5897,6 +5916,42 @@ mathri_f64x4 mathri_impl_log10p1_cr_x4(mathri_f64x4 x);
 #ifdef MATHRI_VEC512
 mathri_f64x8 mathri_impl_log10p1_cr_x8(mathri_f64x8 x);
 #endif
+#if MATHRI_FMA
+float mathri_impl_atanpif_p14(float x);
+#endif
+#ifdef MATHRI_VEC128
+#if MATHRI_FMA
+mathri_f32x4 mathri_impl_atanpif_p14_x4(mathri_f32x4 x);
+#endif
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+mathri_f32x8 mathri_impl_atanpif_p14_x8(mathri_f32x8 x);
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+mathri_f32x16 mathri_impl_atanpif_p14_x16(mathri_f32x16 x);
+#endif
+#endif
+#if MATHRI_FMA
+float mathri_impl_atanpif_p5(float x);
+#endif
+#ifdef MATHRI_VEC128
+#if MATHRI_FMA
+mathri_f32x4 mathri_impl_atanpif_p5_x4(mathri_f32x4 x);
+#endif
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+mathri_f32x8 mathri_impl_atanpif_p5_x8(mathri_f32x8 x);
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+mathri_f32x16 mathri_impl_atanpif_p5_x16(mathri_f32x16 x);
+#endif
+#endif
 float mathri_impl_atanpif_cr(float x);
 #ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_atanpif_cr_x4(mathri_f32x4 x);
@@ -5906,6 +5961,70 @@ mathri_f32x8 mathri_impl_atanpif_cr_x8(mathri_f32x8 x);
 #endif
 #ifdef MATHRI_VEC512
 mathri_f32x16 mathri_impl_atanpif_cr_x16(mathri_f32x16 x);
+#endif
+#if MATHRI_FMA
+float mathri_impl_atanpif_p3(float x);
+#endif
+#ifdef MATHRI_VEC128
+#if MATHRI_FMA
+mathri_f32x4 mathri_impl_atanpif_p3_x4(mathri_f32x4 x);
+#endif
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+mathri_f32x8 mathri_impl_atanpif_p3_x8(mathri_f32x8 x);
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+mathri_f32x16 mathri_impl_atanpif_p3_x16(mathri_f32x16 x);
+#endif
+#endif
+#if !MATHRI_FMA
+float mathri_impl_atanpif_p13(float x);
+#endif
+#ifdef MATHRI_VEC128
+#if !MATHRI_FMA
+mathri_f32x4 mathri_impl_atanpif_p13_x4(mathri_f32x4 x);
+#endif
+#endif
+#ifdef MATHRI_VEC256
+#if !MATHRI_FMA
+mathri_f32x8 mathri_impl_atanpif_p13_x8(mathri_f32x8 x);
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if !MATHRI_FMA
+mathri_f32x16 mathri_impl_atanpif_p13_x16(mathri_f32x16 x);
+#endif
+#endif
+#if MATHRI_FMA
+float mathri_impl_asinpif_p7(float x);
+#endif
+#ifdef MATHRI_VEC128
+#if MATHRI_FMA
+mathri_f32x4 mathri_impl_asinpif_p7_x4(mathri_f32x4 x);
+#endif
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+mathri_f32x8 mathri_impl_asinpif_p7_x8(mathri_f32x8 x);
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+mathri_f32x16 mathri_impl_asinpif_p7_x16(mathri_f32x16 x);
+#endif
+#endif
+float mathri_impl_asinpif_p3(float x);
+#ifdef MATHRI_VEC128
+mathri_f32x4 mathri_impl_asinpif_p3_x4(mathri_f32x4 x);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f32x8 mathri_impl_asinpif_p3_x8(mathri_f32x8 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16 mathri_impl_asinpif_p3_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_asinpif_cr(float x);
 #ifdef MATHRI_VEC128
@@ -5917,6 +6036,34 @@ mathri_f32x8 mathri_impl_asinpif_cr_x8(mathri_f32x8 x);
 #ifdef MATHRI_VEC512
 mathri_f32x16 mathri_impl_asinpif_cr_x16(mathri_f32x16 x);
 #endif
+#if MATHRI_FMA
+float mathri_impl_acospif_p7(float x);
+#endif
+#ifdef MATHRI_VEC128
+#if MATHRI_FMA
+mathri_f32x4 mathri_impl_acospif_p7_x4(mathri_f32x4 x);
+#endif
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+mathri_f32x8 mathri_impl_acospif_p7_x8(mathri_f32x8 x);
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+mathri_f32x16 mathri_impl_acospif_p7_x16(mathri_f32x16 x);
+#endif
+#endif
+float mathri_impl_acospif_p3(float x);
+#ifdef MATHRI_VEC128
+mathri_f32x4 mathri_impl_acospif_p3_x4(mathri_f32x4 x);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f32x8 mathri_impl_acospif_p3_x8(mathri_f32x8 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16 mathri_impl_acospif_p3_x16(mathri_f32x16 x);
+#endif
 float mathri_impl_acospif_cr(float x);
 #ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_acospif_cr_x4(mathri_f32x4 x);
@@ -5926,6 +6073,42 @@ mathri_f32x8 mathri_impl_acospif_cr_x8(mathri_f32x8 x);
 #endif
 #ifdef MATHRI_VEC512
 mathri_f32x16 mathri_impl_acospif_cr_x16(mathri_f32x16 x);
+#endif
+#if MATHRI_FMA
+float mathri_impl_atan2pif_p6(float x, float y);
+#endif
+#ifdef MATHRI_VEC128
+#if MATHRI_FMA
+mathri_f32x4 mathri_impl_atan2pif_p6_x4(mathri_f32x4 x, mathri_f32x4 y);
+#endif
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+mathri_f32x8 mathri_impl_atan2pif_p6_x8(mathri_f32x8 x, mathri_f32x8 y);
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+mathri_f32x16 mathri_impl_atan2pif_p6_x16(mathri_f32x16 x, mathri_f32x16 y);
+#endif
+#endif
+#if MATHRI_FMA
+float mathri_impl_atan2pif_p3(float x, float y);
+#endif
+#ifdef MATHRI_VEC128
+#if MATHRI_FMA
+mathri_f32x4 mathri_impl_atan2pif_p3_x4(mathri_f32x4 x, mathri_f32x4 y);
+#endif
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+mathri_f32x8 mathri_impl_atan2pif_p3_x8(mathri_f32x8 x, mathri_f32x8 y);
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+mathri_f32x16 mathri_impl_atan2pif_p3_x16(mathri_f32x16 x, mathri_f32x16 y);
+#endif
 #endif
 float mathri_impl_atan2pif_p0(float x, float y);
 #ifdef MATHRI_VEC128
@@ -5946,6 +6129,42 @@ mathri_f32x8 mathri_impl_atan2pif_cr_x8(mathri_f32x8 x, mathri_f32x8 y);
 #endif
 #ifdef MATHRI_VEC512
 mathri_f32x16 mathri_impl_atan2pif_cr_x16(mathri_f32x16 x, mathri_f32x16 y);
+#endif
+#if !MATHRI_FMA
+float mathri_impl_atan2pif_p13(float x, float y);
+#endif
+#ifdef MATHRI_VEC128
+#if !MATHRI_FMA
+mathri_f32x4 mathri_impl_atan2pif_p13_x4(mathri_f32x4 x, mathri_f32x4 y);
+#endif
+#endif
+#ifdef MATHRI_VEC256
+#if !MATHRI_FMA
+mathri_f32x8 mathri_impl_atan2pif_p13_x8(mathri_f32x8 x, mathri_f32x8 y);
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if !MATHRI_FMA
+mathri_f32x16 mathri_impl_atan2pif_p13_x16(mathri_f32x16 x, mathri_f32x16 y);
+#endif
+#endif
+#if !MATHRI_FMA
+float mathri_impl_atan2pif_p2(float x, float y);
+#endif
+#ifdef MATHRI_VEC128
+#if !MATHRI_FMA
+mathri_f32x4 mathri_impl_atan2pif_p2_x4(mathri_f32x4 x, mathri_f32x4 y);
+#endif
+#endif
+#ifdef MATHRI_VEC256
+#if !MATHRI_FMA
+mathri_f32x8 mathri_impl_atan2pif_p2_x8(mathri_f32x8 x, mathri_f32x8 y);
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if !MATHRI_FMA
+mathri_f32x16 mathri_impl_atan2pif_p2_x16(mathri_f32x16 x, mathri_f32x16 y);
+#endif
 #endif
 double mathri_impl_atanpi_p0(double x);
 #ifdef MATHRI_VEC128
