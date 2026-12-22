@@ -139,6 +139,17 @@ On an AMD Zen 5 (MinGW gcc 15, `-O2 -march=native`, with `-DMATHRI_NO_FMA` for t
 
 Without FMA, Horner's scheme of degree 6 is a chain of twelve roundings: the scalar `p6` is slower than the FMA-free `p1` in both latency and throughput, so the scalar `mathri_log2f_p6` runs the FMA-free `p1` (within 2 ulp) and only its SPMD versions run the FMA-free `p6`, 3.8 times the throughput of `p1` at x16. `p16` is faster everywhere.
 
+`p6` and `p16` convert the exponent `kk - 128` by the same magic number as `p19` below (`kf = ofBits(kk + 0x4b000000) - 0x1.0001p23`, exact; the program is the same function as with the conversion of `kk`, `lm32F_eq`), which removes the 64-bit integer conversion that a SIMD loop cannot do in 32-bit lanes.
+
+### `p19` in binary32
+
+`mathri_log2f_p19` is `mathri_log2f_p16` with a polynomial of degree 2, `log2 z ≈ f·(c1 + c2·f)` (`Mathri/Log2/F32/PnMagic.lean`, data `Mathri/Log2/F32/P19/Data.lean`, checked by the same certificate as the other degrees):
+
+    f  = z - 1,  kc = (kk - 128)·C
+    y  = fma(f, fma(f, c2, c1), kc)           c1 = 0x1.78772ep0, c2 = -0x1.66e44p-1
+
+with `p16`'s reduction and its fallback to `mathri_log2f_p0` off the positive normal numbers. It is within 2<sup>19</sup> ulp with no axiom (`lp32Fn_log2`); the FMA-free `p19NoFma` rounds the product and the sum separately (`lmn32Fn`, `Mathri/Log2/F32/NoFma/PnFn.lean`), with the same bound. The exponent `kk - 128` is converted by the magic number `2^23`, not by the conversion of a 64-bit integer: `kf = ofBits(kk + 0x4b000000) - 0x1.0001p23`, an integer addition and an exact subtraction (`lm32Kf` in `Mathri/Log2/F32/PnMagic.lean`, equal to the conversion on `kk ≤ 256` by `decide`, so the program, and every promise of it, is the same). Outside round-to-nearest the name returns `mathri_log2f_p0` (`altModes32`).
+
 ## Correct rounding
 
 `mathri_log2f_cr` is one program for every rounding mode ([cellpoly.md](cellpoly.md)): no rounding-mode guard, correctly rounded in RN, RD, RU and RZ (and the two away modes of the proof), under the one axiom `Mathri.TMD.log2f_cell`. The program, printed by [`tools/cellpoly`](../tools/cellpoly) (`--features log`, `tools/cellpoly/src/funcs/log.rs`) into [`tools/cellpoly/generated/log2f.c`](../tools/cellpoly/generated/log2f.c), keeps the reduction and the tables of the [kernel](#programs) above. Only the polynomial changes, to degree 6:

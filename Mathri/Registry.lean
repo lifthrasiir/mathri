@@ -139,6 +139,7 @@ public import Mathri.Log2.F64.P26.Gen
 public import Mathri.Log2.F32.P1.Gen
 public import Mathri.Log2.F32.P6.Gen
 public import Mathri.Log2.F32.P16.Gen
+public import Mathri.Log2.F32.P19.Gen
 public import Mathri.Log.F32.Inst
 public import Mathri.Log.F32.CR.CellPoly.Gen
 public import Mathri.Log.F32.CR.CellPoly.GenFma
@@ -264,6 +265,7 @@ public import Mathri.Log.F64.P26.Gen
 public import Mathri.Log.F32.P1.Gen
 public import Mathri.Log.F32.P6.Gen
 public import Mathri.Log.F32.P16.Gen
+public import Mathri.Log.F32.P19.Gen
 public import Mathri.Registry.NoFma
 public import Mathri.Sin.F64.P26.NoFma
 public import Mathri.Sin.F64.P9.NoFma
@@ -487,6 +489,7 @@ public import Mathri.Log10.F64.Inst
 public import Mathri.Log10.F64.IN.Gen
 public import Mathri.Log10.F32.P7.Gen
 public import Mathri.Log10.F32.P17.Gen
+public import Mathri.Log10.F32.P20.Gen
 public import Mathri.Log10.F64.P4.Gen
 public import Mathri.Log10.F64.P27.Gen
 public import Mathri.Log1p.Promise
@@ -796,11 +799,13 @@ def exp10m1f : Fam where
 
 def log10f : Fam where
   F := Log10.log10f
-  ladder := [prog Log10.ofLog10f Log10.F32.P17.Gen.p17, prog Log10.ofLog10f Log10.F32.P7.Gen.p7,
+  ladder := [prog Log10.ofLog10f Log10.F32.P20.Gen.p20, prog Log10.ofLog10f Log10.F32.P17.Gen.p17,
+    prog Log10.ofLog10f Log10.F32.P7.Gen.p7,
     prog Log10.ofLog10f Log10.F32.P0.Gen.certified,
     prog Log10.ofLog10fCR Log10.F32.CR.GenFma.cr]
   -- without FMA: the p7 program only in SPMD code, `p0` in scalar code (docs/log10f.md)
-  ladderNoFma := [prog Log10.ofLog10f Log10.F32.P17.Gen.p17NoFma,
+  ladderNoFma := [prog Log10.ofLog10f Log10.F32.P20.Gen.p20NoFma,
+    prog Log10.ofLog10f Log10.F32.P17.Gen.p17NoFma,
     rungAt (.p 7) (prog Log10.ofLog10f Log10.F32.P0.Gen.noFma)
       (prog Log10.ofLog10f Log10.F32.P7.Gen.p7NoFma),
     prog Log10.ofLog10f Log10.F32.P0.Gen.noFma, prog Log10.ofLog10fCR Log10.F32.CR.Gen.cr]
@@ -843,10 +848,12 @@ def log10p1f : Fam where
 
 def log2f : Fam where
   F := Log2.log2f
-  ladder := [prog Log2.ofLog2f Log2.F32.P16.Gen.p16, prog Log2.ofLog2f Log2.F32.P6.Gen.p6,
+  ladder := [prog Log2.ofLog2f Log2.F32.P19.Gen.p19, prog Log2.ofLog2f Log2.F32.P16.Gen.p16,
+    prog Log2.ofLog2f Log2.F32.P6.Gen.p6,
     prog Log2.ofLog2f Log2.F32.P1.Gen.p1, prog Log2.ofLog2f Log2.F32.P0.Gen.certified,
     prog Log2.ofLog2fCR Log2.F32.CR.CellPoly.GenFma.cr]
-  ladderNoFma := [prog Log2.ofLog2f Log2.F32.P16.Gen.p16NoFma,
+  ladderNoFma := [prog Log2.ofLog2f Log2.F32.P19.Gen.p19NoFma,
+    prog Log2.ofLog2f Log2.F32.P16.Gen.p16NoFma,
     rungAt (.p 6) (progV Log2.ofLog2f Log2.F32.P1.Gen.p1NoFma Log2.F32.P1.Gen.p1NoFmaSpmd)
       (prog Log2.ofLog2f Log2.F32.P6.Gen.p6NoFma),
     progV Log2.ofLog2f Log2.F32.P1.Gen.p1NoFma Log2.F32.P1.Gen.p1NoFmaSpmd,
@@ -855,10 +862,12 @@ def log2f : Fam where
 
 def logf : Fam where
   F := Log.logf
-  ladder := [prog Log.ofLogf Log.F32.P16.Gen.p16, prog Log.ofLogf Log.F32.P6.Gen.p6,
+  ladder := [prog Log.ofLogf Log.F32.P19.Gen.p19, prog Log.ofLogf Log.F32.P16.Gen.p16,
+    prog Log.ofLogf Log.F32.P6.Gen.p6,
     prog Log.ofLogf Log.F32.P1.Gen.p1, prog Log.ofLogf Log.F32.P0.Gen.certified,
     prog Log.ofLogfCR Log.F32.CR.CellPoly.GenFma.cr]
-  ladderNoFma := [prog Log.ofLogf Log.F32.P16.Gen.p16NoFma,
+  ladderNoFma := [prog Log.ofLogf Log.F32.P19.Gen.p19NoFma,
+    prog Log.ofLogf Log.F32.P16.Gen.p16NoFma,
     rungAt (.p 6) (progV Log.ofLogf Log.F32.P1.Gen.p1NoFma Log.F32.P1.Gen.p1NoFmaSpmd)
       (prog Log.ofLogf Log.F32.P6.Gen.p6NoFma),
     progV Log.ofLogf Log.F32.P1.Gen.p1NoFma Log.F32.P1.Gen.p1NoFmaSpmd,
@@ -2775,6 +2784,12 @@ theorem logf_p6_any (m : IR.Mode) :
     Log.LogSpec32 (Log.F32.P6.Gen.p6.fn.runAlt Log.F32.P0.Gen.certified.fn m) 6 :=
   Log.logf_alt _ _ Log.F32.P0.Gen.any (by decide) m
 
+/-- `mathri_logf_p19` keeps its promise in every rounding mode: `mathri_logf_p0` outside
+round-to-nearest. -/
+theorem logf_p19_any (m : IR.Mode) :
+    Log.LogSpec32 (Log.F32.P19.Gen.p19.fn.runAlt Log.F32.P0.Gen.certified.fn m) 19 :=
+  Log.logf_alt _ _ Log.F32.P0.Gen.any (by decide) m
+
 /-- `mathri_logf_p16` keeps its promise in every rounding mode: `mathri_logf_p0` outside
 round-to-nearest. -/
 theorem logf_p16_any (m : IR.Mode) :
@@ -2793,6 +2808,12 @@ theorem log2f_p6_any (m : IR.Mode) :
     Log2.Log2Spec32 (Log2.F32.P6.Gen.p6.fn.runAlt Log2.F32.P0.Gen.certified.fn m) 6 :=
   Log2.log2f_alt _ _ Log2.F32.P0.Gen.any (by decide) m
 
+/-- `mathri_log2f_p19` keeps its promise in every rounding mode: `mathri_log2f_p0` outside
+round-to-nearest. -/
+theorem log2f_p19_any (m : IR.Mode) :
+    Log2.Log2Spec32 (Log2.F32.P19.Gen.p19.fn.runAlt Log2.F32.P0.Gen.certified.fn m) 19 :=
+  Log2.log2f_alt _ _ Log2.F32.P0.Gen.any (by decide) m
+
 /-- `mathri_log2f_p16` keeps its promise in every rounding mode: `mathri_log2f_p0` outside
 round-to-nearest. -/
 theorem log2f_p16_any (m : IR.Mode) :
@@ -2803,6 +2824,12 @@ theorem log2f_p16_any (m : IR.Mode) :
 `mathri_logf_p0` outside round-to-nearest. -/
 theorem logf_p6_nf_any (m : IR.Mode) :
     Log.LogSpec32 (Log.F32.P6.Gen.p6NoFma.fn.runAlt Log.F32.P0.Gen.noFma.fn m) 6 :=
+  Log.logf_alt _ _ Log.F32.P0.Gen.noFma_any (by decide) m
+
+/-- The FMA-free `mathri_logf_p19` keeps its promise in every rounding mode: the FMA-free
+`mathri_logf_p0` outside round-to-nearest. -/
+theorem logf_p19_nf_any (m : IR.Mode) :
+    Log.LogSpec32 (Log.F32.P19.Gen.p19NoFma.fn.runAlt Log.F32.P0.Gen.noFma.fn m) 19 :=
   Log.logf_alt _ _ Log.F32.P0.Gen.noFma_any (by decide) m
 
 /-- The FMA-free `mathri_logf_p16` keeps its promise in every rounding mode: the FMA-free
@@ -2817,6 +2844,12 @@ theorem log2f_p6_nf_any (m : IR.Mode) :
     Log2.Log2Spec32 (Log2.F32.P6.Gen.p6NoFma.fn.runAlt Log2.F32.P0.Gen.noFma.fn m) 6 :=
   Log2.log2f_alt _ _ Log2.F32.P0.Gen.noFma_any (by decide) m
 
+/-- The FMA-free `mathri_log2f_p19` keeps its promise in every rounding mode: the FMA-free
+`mathri_log2f_p0` outside round-to-nearest. -/
+theorem log2f_p19_nf_any (m : IR.Mode) :
+    Log2.Log2Spec32 (Log2.F32.P19.Gen.p19NoFma.fn.runAlt Log2.F32.P0.Gen.noFma.fn m) 19 :=
+  Log2.log2f_alt _ _ Log2.F32.P0.Gen.noFma_any (by decide) m
+
 /-- The FMA-free `mathri_log2f_p16` keeps its promise in every rounding mode: the FMA-free
 `mathri_log2f_p0` outside round-to-nearest. -/
 theorem log2f_p16_nf_any (m : IR.Mode) :
@@ -2829,6 +2862,12 @@ theorem log10f_p7_any (m : IR.Mode) :
     Log10.Log10Spec32 (Log10.F32.P7.Gen.p7.fn.runAlt Log10.F32.P0.Gen.certified.fn m) 7 :=
   Log10.log10f_alt _ _ Log10.F32.P0.Gen.any (by decide) m
 
+/-- `mathri_log10f_p20` keeps its promise in every rounding mode: `mathri_log10f_p0` outside
+round-to-nearest. -/
+theorem log10f_p20_any (m : IR.Mode) :
+    Log10.Log10Spec32 (Log10.F32.P20.Gen.p20.fn.runAlt Log10.F32.P0.Gen.certified.fn m) 20 :=
+  Log10.log10f_alt _ _ Log10.F32.P0.Gen.any (by decide) m
+
 /-- `mathri_log10f_p17` keeps its promise in every rounding mode: `mathri_log10f_p0` outside
 round-to-nearest. -/
 theorem log10f_p17_any (m : IR.Mode) :
@@ -2839,6 +2878,12 @@ theorem log10f_p17_any (m : IR.Mode) :
 `mathri_log10f_p0` outside round-to-nearest. -/
 theorem log10f_p7_nf_any (m : IR.Mode) :
     Log10.Log10Spec32 (Log10.F32.P7.Gen.p7NoFma.fn.runAlt Log10.F32.P0.Gen.noFma.fn m) 7 :=
+  Log10.log10f_alt _ _ Log10.F32.P0.Gen.noFma_any (by decide) m
+
+/-- The FMA-free `mathri_log10f_p20` keeps its promise in every rounding mode: the FMA-free
+`mathri_log10f_p0` outside round-to-nearest. -/
+theorem log10f_p20_nf_any (m : IR.Mode) :
+    Log10.Log10Spec32 (Log10.F32.P20.Gen.p20NoFma.fn.runAlt Log10.F32.P0.Gen.noFma.fn m) 20 :=
   Log10.log10f_alt _ _ Log10.F32.P0.Gen.noFma_any (by decide) m
 
 /-- The FMA-free `mathri_log10f_p17` keeps its promise in every rounding mode: the FMA-free
@@ -2946,218 +2991,224 @@ def altModes32 : List AltMode32 :=
   [Erfc.altErfcf Erfc.F32.P5.Gen.p5 Erfc.F32.CR.Any.certified0Fma Erfc.F32.CR.Any.anyFma
      "Mathri.Erfc.F32.CR.Any.anyFma" Erfc.F32.P5.Gen.p5_any
      "Mathri.Erfc.F32.P5.Gen.p5_any",
-  Erfc.altErfcf Erfc.F32.P16.Gen.p16 Erfc.F32.CR.Any.certified0Fma Erfc.F32.CR.Any.anyFma
+   Erfc.altErfcf Erfc.F32.P16.Gen.p16 Erfc.F32.CR.Any.certified0Fma Erfc.F32.CR.Any.anyFma
      "Mathri.Erfc.F32.CR.Any.anyFma" Erfc.F32.P16.Gen.p16_any
      "Mathri.Erfc.F32.P16.Gen.p16_any",
-  Erf.altErff Erf.F32.P2.Gen.p2 Erf.F32.CR.Any.certified0Fma Erf.F32.CR.Any.anyFma
+   Erf.altErff Erf.F32.P2.Gen.p2 Erf.F32.CR.Any.certified0Fma Erf.F32.CR.Any.anyFma
      "Mathri.Erf.F32.CR.Any.anyFma" Erf.F32.P2.Gen.p2_any "Mathri.Erf.F32.P2.Gen.p2_any",
-  Erf.altErff Erf.F32.P16.Gen.p16 Erf.F32.CR.Any.certified0Fma Erf.F32.CR.Any.anyFma
+   Erf.altErff Erf.F32.P16.Gen.p16 Erf.F32.CR.Any.certified0Fma Erf.F32.CR.Any.anyFma
      "Mathri.Erf.F32.CR.Any.anyFma" Erf.F32.P16.Gen.p16_any "Mathri.Erf.F32.P16.Gen.p16_any",
-  lgammafAny.alt (Lgamma.ofLgammaf Lgamma.F32.P0.GenFast.fast) rfl "Mathri.Registry.lgammaf_p0_any",
-  Exp2.altExp2f Exp2.F32.Inst.p1 Exp2.F32.P0.GenDir.certified Exp2.F32.P0.GenDir.any
+   lgammafAny.alt (Lgamma.ofLgammaf Lgamma.F32.P0.GenFast.fast) rfl "Mathri.Registry.lgammaf_p0_any",
+   Exp2.altExp2f Exp2.F32.Inst.p1 Exp2.F32.P0.GenDir.certified Exp2.F32.P0.GenDir.any
      "Mathri.Exp2.F32.P0.GenDir.any" exp2f_p1_any "Mathri.Registry.exp2f_p1_any"
      (some "Mathri.TMD.exp2f_cell"),
-  Exp2.altExp2f Exp2.F32.P6.Gen.p6 Exp2.F32.P0.GenDir.certified Exp2.F32.P0.GenDir.any
+   Exp2.altExp2f Exp2.F32.P6.Gen.p6 Exp2.F32.P0.GenDir.certified Exp2.F32.P0.GenDir.any
      "Mathri.Exp2.F32.P0.GenDir.any" exp2f_p6_any "Mathri.Registry.exp2f_p6_any"
      (some "Mathri.TMD.exp2f_cell"),
-  Exp2.altExp2f Exp2.F32.P20.Gen.p20 Exp2.F32.P0.GenDir.certified Exp2.F32.P0.GenDir.any
+   Exp2.altExp2f Exp2.F32.P20.Gen.p20 Exp2.F32.P0.GenDir.certified Exp2.F32.P0.GenDir.any
      "Mathri.Exp2.F32.P0.GenDir.any" exp2f_p20_any "Mathri.Registry.exp2f_p20_any"
      (some "Mathri.TMD.exp2f_cell"),
-  Exp2.altExp2f Exp2.F32.P16.Gen.p16 Exp2.F32.P0.GenDir.certified Exp2.F32.P0.GenDir.any
+   Exp2.altExp2f Exp2.F32.P16.Gen.p16 Exp2.F32.P0.GenDir.certified Exp2.F32.P0.GenDir.any
      "Mathri.Exp2.F32.P0.GenDir.any" exp2f_p16_any "Mathri.Registry.exp2f_p16_any"
      (some "Mathri.TMD.exp2f_cell"),
-  Exp.altExpf Exp.F32.Inst.p1 Exp.F32.P0.GenDir.certified Exp.F32.P0.GenDir.any
+   Exp.altExpf Exp.F32.Inst.p1 Exp.F32.P0.GenDir.certified Exp.F32.P0.GenDir.any
      "Mathri.Exp.F32.P0.GenDir.any" expf_p1_any "Mathri.Registry.expf_p1_any"
      (some "Mathri.TMD.expf_cell"),
-  Exp.altExpf Exp.F32.P6.Gen.p6 Exp.F32.P0.GenDir.certified Exp.F32.P0.GenDir.any
+   Exp.altExpf Exp.F32.P6.Gen.p6 Exp.F32.P0.GenDir.certified Exp.F32.P0.GenDir.any
      "Mathri.Exp.F32.P0.GenDir.any" expf_p6_any "Mathri.Registry.expf_p6_any"
      (some "Mathri.TMD.expf_cell"),
-  Exp.altExpf Exp.F32.P20.Gen.p20 Exp.F32.P0.GenDir.certified Exp.F32.P0.GenDir.any
+   Exp.altExpf Exp.F32.P20.Gen.p20 Exp.F32.P0.GenDir.certified Exp.F32.P0.GenDir.any
      "Mathri.Exp.F32.P0.GenDir.any" expf_p20_any "Mathri.Registry.expf_p20_any"
      (some "Mathri.TMD.expf_cell"),
-  Exp.altExpf Exp.F32.P16.Gen.p16 Exp.F32.P0.GenDir.certified Exp.F32.P0.GenDir.any
+   Exp.altExpf Exp.F32.P16.Gen.p16 Exp.F32.P0.GenDir.certified Exp.F32.P0.GenDir.any
      "Mathri.Exp.F32.P0.GenDir.any" expf_p16_any "Mathri.Registry.expf_p16_any"
      (some "Mathri.TMD.expf_cell"),
-  Expm1.altExpm1f Expm1.F32.P3.Gen.p3 Expm1.F32.P0.Gen.certified Expm1.F32.P0.Gen.any
+   Expm1.altExpm1f Expm1.F32.P3.Gen.p3 Expm1.F32.P0.Gen.certified Expm1.F32.P0.Gen.any
      "Mathri.Expm1.F32.P0.Gen.any" expm1f_p3_any "Mathri.Registry.expm1f_p3_any",
-  Expm1.altExpm1f Expm1.F32.P14.Gen.p14 Expm1.F32.P0.Gen.certified Expm1.F32.P0.Gen.any
+   Expm1.altExpm1f Expm1.F32.P14.Gen.p14 Expm1.F32.P0.Gen.certified Expm1.F32.P0.Gen.any
      "Mathri.Expm1.F32.P0.Gen.any" expm1f_p14_any "Mathri.Registry.expm1f_p14_any",
-  Exp2m1.altExp2m1f Exp2m1.F32.P3.Gen.p3 Exp2m1.F32.P0.GenDir.certified Exp2m1.F32.P0.GenDir.any
+   Exp2m1.altExp2m1f Exp2m1.F32.P3.Gen.p3 Exp2m1.F32.P0.GenDir.certified Exp2m1.F32.P0.GenDir.any
      "Mathri.Exp2m1.F32.P0.GenDir.any" exp2m1f_p3_any "Mathri.Registry.exp2m1f_p3_any"
      (some "Mathri.TMD.exp2m1f_cell"),
-  Exp2m1.altExp2m1f Exp2m1.F32.P14.Gen.p14 Exp2m1.F32.P0.GenDir.certified Exp2m1.F32.P0.GenDir.any
+   Exp2m1.altExp2m1f Exp2m1.F32.P14.Gen.p14 Exp2m1.F32.P0.GenDir.certified Exp2m1.F32.P0.GenDir.any
      "Mathri.Exp2m1.F32.P0.GenDir.any" exp2m1f_p14_any "Mathri.Registry.exp2m1f_p14_any"
      (some "Mathri.TMD.exp2m1f_cell"),
-  Exp10m1.altExp10m1f Exp10m1.F32.P4.Gen.p4 Exp10m1.F32.P0.GenDir.certified
+   Exp10m1.altExp10m1f Exp10m1.F32.P4.Gen.p4 Exp10m1.F32.P0.GenDir.certified
      Exp10m1.F32.P0.GenDir.any "Mathri.Exp10m1.F32.P0.GenDir.any" exp10m1f_p4_any
      "Mathri.Registry.exp10m1f_p4_any"
      (some "Mathri.TMD.exp10m1f_cell"),
-  Exp10m1.altExp10m1f Exp10m1.F32.P14.Gen.p14 Exp10m1.F32.P0.GenDir.certified
+   Exp10m1.altExp10m1f Exp10m1.F32.P14.Gen.p14 Exp10m1.F32.P0.GenDir.certified
      Exp10m1.F32.P0.GenDir.any "Mathri.Exp10m1.F32.P0.GenDir.any" exp10m1f_p14_any
      "Mathri.Registry.exp10m1f_p14_any"
      (some "Mathri.TMD.exp10m1f_cell"),
-  Exp10.altExp10f Exp10.F32.P7.Gen.p7 Exp10.F32.P0.GenDir.certified Exp10.F32.P0.GenDir.any
+   Exp10.altExp10f Exp10.F32.P7.Gen.p7 Exp10.F32.P0.GenDir.certified Exp10.F32.P0.GenDir.any
      "Mathri.Exp10.F32.P0.GenDir.any" exp10f_p7_any "Mathri.Registry.exp10f_p7_any"
      (some "Mathri.TMD.exp10f_cell"),
-  Exp10.altExp10f Exp10.F32.P20.Gen.p20 Exp10.F32.P0.GenDir.certified Exp10.F32.P0.GenDir.any
+   Exp10.altExp10f Exp10.F32.P20.Gen.p20 Exp10.F32.P0.GenDir.certified Exp10.F32.P0.GenDir.any
      "Mathri.Exp10.F32.P0.GenDir.any" exp10f_p20_any "Mathri.Registry.exp10f_p20_any"
      (some "Mathri.TMD.exp10f_cell"),
-  Exp10.altExp10f Exp10.F32.P16.Gen.p16 Exp10.F32.P0.GenDir.certified Exp10.F32.P0.GenDir.any
+   Exp10.altExp10f Exp10.F32.P16.Gen.p16 Exp10.F32.P0.GenDir.certified Exp10.F32.P0.GenDir.any
      "Mathri.Exp10.F32.P0.GenDir.any" exp10f_p16_any "Mathri.Registry.exp10f_p16_any"
      (some "Mathri.TMD.exp10f_cell"),
-  Log.altLogf Log.F32.P1.Gen.p1 Log.F32.P0.Gen.certified Log.F32.P0.Gen.any
+   Log.altLogf Log.F32.P1.Gen.p1 Log.F32.P0.Gen.certified Log.F32.P0.Gen.any
      "Mathri.Log.F32.P0.Gen.any" logf_p1_any "Mathri.Registry.logf_p1_any",
-  Log.altLogf Log.F32.P6.Gen.p6 Log.F32.P0.Gen.certified Log.F32.P0.Gen.any
+   Log.altLogf Log.F32.P6.Gen.p6 Log.F32.P0.Gen.certified Log.F32.P0.Gen.any
      "Mathri.Log.F32.P0.Gen.any" logf_p6_any "Mathri.Registry.logf_p6_any",
-  Log.altLogf Log.F32.P16.Gen.p16 Log.F32.P0.Gen.certified Log.F32.P0.Gen.any
+   Log.altLogf Log.F32.P19.Gen.p19 Log.F32.P0.Gen.certified Log.F32.P0.Gen.any
+     "Mathri.Log.F32.P0.Gen.any" logf_p19_any "Mathri.Registry.logf_p19_any",
+   Log.altLogf Log.F32.P16.Gen.p16 Log.F32.P0.Gen.certified Log.F32.P0.Gen.any
      "Mathri.Log.F32.P0.Gen.any" logf_p16_any "Mathri.Registry.logf_p16_any",
-  Log1p.altLog1pf Log1p.F32.P6.Gen.log1pf_p6 Log1p.F32.P0.Inst.log1pf_p0
+   Log1p.altLog1pf Log1p.F32.P6.Gen.log1pf_p6 Log1p.F32.P0.Inst.log1pf_p0
      Log1p.F32.P0.Inst.log1pf_p0_any "Mathri.Log1p.F32.P0.Inst.log1pf_p0_any"
      Log1p.F32.P6.Gen.log1pf_p6_any "Mathri.Log1p.F32.P6.Gen.log1pf_p6_any",
-  Log1p.altLog1pf Log1p.F32.P16.Gen.log1pf_p16 Log1p.F32.P0.Inst.log1pf_p0
+   Log1p.altLog1pf Log1p.F32.P16.Gen.log1pf_p16 Log1p.F32.P0.Inst.log1pf_p0
      Log1p.F32.P0.Inst.log1pf_p0_any "Mathri.Log1p.F32.P0.Inst.log1pf_p0_any"
      Log1p.F32.P16.Gen.log1pf_p16_any "Mathri.Log1p.F32.P16.Gen.log1pf_p16_any",
-  Log2p1.altLog2p1f Log2p1.F32.P6.Gen.p6 Log2p1.F32.P0.Gen.certified
+   Log2p1.altLog2p1f Log2p1.F32.P6.Gen.p6 Log2p1.F32.P0.Gen.certified
      Log2p1.F32.P0.Gen.any "Mathri.Log2p1.F32.P0.Gen.any"
      Log2p1.F32.P6.Gen.p6_any "Mathri.Log2p1.F32.P6.Gen.p6_any",
-  Log2p1.altLog2p1f Log2p1.F32.P16.Gen.p16 Log2p1.F32.P0.Gen.certified
+   Log2p1.altLog2p1f Log2p1.F32.P16.Gen.p16 Log2p1.F32.P0.Gen.certified
      Log2p1.F32.P0.Gen.any "Mathri.Log2p1.F32.P0.Gen.any"
      Log2p1.F32.P16.Gen.p16_any "Mathri.Log2p1.F32.P16.Gen.p16_any",
-  Log10p1.altLog10p1f Log10p1.F32.P7.Gen.p7 Log10p1.F32.Inst.log10p1f_p0
+   Log10p1.altLog10p1f Log10p1.F32.P7.Gen.p7 Log10p1.F32.Inst.log10p1f_p0
      Log10p1.F32.Inst.log10p1f_p0_any "Mathri.Log10p1.F32.Inst.log10p1f_p0_any"
      Log10p1.F32.P7.Gen.p7_any "Mathri.Log10p1.F32.P7.Gen.p7_any",
-  Log10p1.altLog10p1f Log10p1.F32.P17.Gen.p17 Log10p1.F32.Inst.log10p1f_p0
+   Log10p1.altLog10p1f Log10p1.F32.P17.Gen.p17 Log10p1.F32.Inst.log10p1f_p0
      Log10p1.F32.Inst.log10p1f_p0_any "Mathri.Log10p1.F32.Inst.log10p1f_p0_any"
      Log10p1.F32.P17.Gen.p17_any "Mathri.Log10p1.F32.P17.Gen.p17_any",
-  Log2.altLog2f Log2.F32.P1.Gen.p1 Log2.F32.P0.Gen.certified Log2.F32.P0.Gen.any
+   Log2.altLog2f Log2.F32.P1.Gen.p1 Log2.F32.P0.Gen.certified Log2.F32.P0.Gen.any
      "Mathri.Log2.F32.P0.Gen.any" log2f_p1_any "Mathri.Registry.log2f_p1_any",
-  Log2.altLog2f Log2.F32.P6.Gen.p6 Log2.F32.P0.Gen.certified Log2.F32.P0.Gen.any
+   Log2.altLog2f Log2.F32.P6.Gen.p6 Log2.F32.P0.Gen.certified Log2.F32.P0.Gen.any
      "Mathri.Log2.F32.P0.Gen.any" log2f_p6_any "Mathri.Registry.log2f_p6_any",
-  Log2.altLog2f Log2.F32.P16.Gen.p16 Log2.F32.P0.Gen.certified Log2.F32.P0.Gen.any
+   Log2.altLog2f Log2.F32.P19.Gen.p19 Log2.F32.P0.Gen.certified Log2.F32.P0.Gen.any
+     "Mathri.Log2.F32.P0.Gen.any" log2f_p19_any "Mathri.Registry.log2f_p19_any",
+   Log2.altLog2f Log2.F32.P16.Gen.p16 Log2.F32.P0.Gen.certified Log2.F32.P0.Gen.any
      "Mathri.Log2.F32.P0.Gen.any" log2f_p16_any "Mathri.Registry.log2f_p16_any",
-  Log10.altLog10f Log10.F32.P7.Gen.p7 Log10.F32.P0.Gen.certified Log10.F32.P0.Gen.any
+   Log10.altLog10f Log10.F32.P7.Gen.p7 Log10.F32.P0.Gen.certified Log10.F32.P0.Gen.any
      "Mathri.Log10.F32.P0.Gen.any" log10f_p7_any "Mathri.Registry.log10f_p7_any",
-  Log10.altLog10f Log10.F32.P17.Gen.p17 Log10.F32.P0.Gen.certified Log10.F32.P0.Gen.any
+   Log10.altLog10f Log10.F32.P20.Gen.p20 Log10.F32.P0.Gen.certified Log10.F32.P0.Gen.any
+     "Mathri.Log10.F32.P0.Gen.any" log10f_p20_any "Mathri.Registry.log10f_p20_any",
+   Log10.altLog10f Log10.F32.P17.Gen.p17 Log10.F32.P0.Gen.certified Log10.F32.P0.Gen.any
      "Mathri.Log10.F32.P0.Gen.any" log10f_p17_any "Mathri.Registry.log10f_p17_any",
-  Sin.altSinf Sin.F32.P0.Gen.certified Sin.F32.P0.GenAny.certified Sin.F32.P0.GenAny.any
+   Sin.altSinf Sin.F32.P0.Gen.certified Sin.F32.P0.GenAny.certified Sin.F32.P0.GenAny.any
      "Mathri.Sin.F32.P0.GenAny.any" sinf_p0_any "Mathri.Registry.sinf_p0_any",
-  Sin.altSinf Sin.F32.P3.Gen.certified Sin.F32.P0.GenAny.certified Sin.F32.P0.GenAny.any
+   Sin.altSinf Sin.F32.P3.Gen.certified Sin.F32.P0.GenAny.certified Sin.F32.P0.GenAny.any
      "Mathri.Sin.F32.P0.GenAny.any" sinf_p3_any "Mathri.Registry.sinf_p3_any",
-  Sin.altSinf Sin.F32.P12.Gen.certified Sin.F32.P0.GenAny.certified Sin.F32.P0.GenAny.any
+   Sin.altSinf Sin.F32.P12.Gen.certified Sin.F32.P0.GenAny.certified Sin.F32.P0.GenAny.any
      "Mathri.Sin.F32.P0.GenAny.any" sinf_p12_any "Mathri.Registry.sinf_p12_any",
-  Tan.altTanf Tan.F32.P3.Gen.certified Tan.F32.P0.Gen.certified Tan.F32.P0.Gen.any
+   Tan.altTanf Tan.F32.P3.Gen.certified Tan.F32.P0.Gen.certified Tan.F32.P0.Gen.any
      "Mathri.Tan.F32.P0.Gen.any" tanf_p3_any "Mathri.Registry.tanf_p3_any",
-  Cos.altCosf Cos.F32.P0.Gen.certified Cos.F32.P0.GenAny.certified Cos.F32.P0.GenAny.any
+   Cos.altCosf Cos.F32.P0.Gen.certified Cos.F32.P0.GenAny.certified Cos.F32.P0.GenAny.any
      "Mathri.Cos.F32.P0.GenAny.any" cosf_p0_any "Mathri.Registry.cosf_p0_any",
-  Cos.altCosf Cos.F32.P3.Gen.certified Cos.F32.P0.GenAny.certified Cos.F32.P0.GenAny.any
+   Cos.altCosf Cos.F32.P3.Gen.certified Cos.F32.P0.GenAny.certified Cos.F32.P0.GenAny.any
      "Mathri.Cos.F32.P0.GenAny.any" cosf_p3_any "Mathri.Registry.cosf_p3_any",
-  Cos.altCosf Cos.F32.P12.Gen.certified Cos.F32.P0.GenAny.certified Cos.F32.P0.GenAny.any
+   Cos.altCosf Cos.F32.P12.Gen.certified Cos.F32.P0.GenAny.certified Cos.F32.P0.GenAny.any
      "Mathri.Cos.F32.P0.GenAny.any" cosf_p12_any "Mathri.Registry.cosf_p12_any",
-  Pi.altPi32 Pi.F32.Inst.sinpif_p1 Pi.F32.P0.Inst.sinpif_p0 Pi.F32.P0.Inst.sinpif_p0_any
+   Pi.altPi32 Pi.F32.Inst.sinpif_p1 Pi.F32.P0.Inst.sinpif_p0 Pi.F32.P0.Inst.sinpif_p0_any
      "Mathri.Pi.F32.P0.Inst.sinpif_p0_any" sinpif_p1_any "Mathri.Registry.sinpif_p1_any",
-  Pi.altPi32 Pi.F32.P2.Gen.sinpif_p2 Pi.F32.P0.Inst.sinpif_p0 Pi.F32.P0.Inst.sinpif_p0_any
+   Pi.altPi32 Pi.F32.P2.Gen.sinpif_p2 Pi.F32.P0.Inst.sinpif_p0 Pi.F32.P0.Inst.sinpif_p0_any
      "Mathri.Pi.F32.P0.Inst.sinpif_p0_any" sinpif_p2_any "Mathri.Registry.sinpif_p2_any",
-  Pi.altPi32 Pi.F32.P12.Gen.sinpif_p12 Pi.F32.P0.Inst.sinpif_p0 Pi.F32.P0.Inst.sinpif_p0_any
+   Pi.altPi32 Pi.F32.P12.Gen.sinpif_p12 Pi.F32.P0.Inst.sinpif_p0 Pi.F32.P0.Inst.sinpif_p0_any
      "Mathri.Pi.F32.P0.Inst.sinpif_p0_any" sinpif_p12_any "Mathri.Registry.sinpif_p12_any",
-  Pi.altPi32 Pi.F32.Inst.cospif_p1 Pi.F32.P0.Inst.cospif_p0 Pi.F32.P0.Inst.cospif_p0_any
+   Pi.altPi32 Pi.F32.Inst.cospif_p1 Pi.F32.P0.Inst.cospif_p0 Pi.F32.P0.Inst.cospif_p0_any
      "Mathri.Pi.F32.P0.Inst.cospif_p0_any" cospif_p1_any "Mathri.Registry.cospif_p1_any",
-  Pi.altPi32 Pi.F32.P2.Gen.cospif_p2 Pi.F32.P0.Inst.cospif_p0 Pi.F32.P0.Inst.cospif_p0_any
+   Pi.altPi32 Pi.F32.P2.Gen.cospif_p2 Pi.F32.P0.Inst.cospif_p0 Pi.F32.P0.Inst.cospif_p0_any
      "Mathri.Pi.F32.P0.Inst.cospif_p0_any" cospif_p2_any "Mathri.Registry.cospif_p2_any",
-  Pi.altPi32 Pi.F32.P12.Gen.cospif_p12 Pi.F32.P0.Inst.cospif_p0 Pi.F32.P0.Inst.cospif_p0_any
+   Pi.altPi32 Pi.F32.P12.Gen.cospif_p12 Pi.F32.P0.Inst.cospif_p0 Pi.F32.P0.Inst.cospif_p0_any
      "Mathri.Pi.F32.P0.Inst.cospif_p0_any" cospif_p12_any "Mathri.Registry.cospif_p12_any",
-  Pi.altPi32 Pi.F32.Inst.tanpif_p3 Pi.F32.P0.Inst.tanpif_p0 Pi.F32.P0.Inst.tanpif_p0_any
+   Pi.altPi32 Pi.F32.Inst.tanpif_p3 Pi.F32.P0.Inst.tanpif_p0 Pi.F32.P0.Inst.tanpif_p0_any
      "Mathri.Pi.F32.P0.Inst.tanpif_p0_any" tanpif_p3_any "Mathri.Registry.tanpif_p3_any",
-  Pi.altPi32 Pi.F32.P4.Gen.tanpif_p4 Pi.F32.P0.Inst.tanpif_p0 Pi.F32.P0.Inst.tanpif_p0_any
+   Pi.altPi32 Pi.F32.P4.Gen.tanpif_p4 Pi.F32.P0.Inst.tanpif_p0 Pi.F32.P0.Inst.tanpif_p0_any
      "Mathri.Pi.F32.P0.Inst.tanpif_p0_any" tanpif_p4_any "Mathri.Registry.tanpif_p4_any",
-  Pi.altPi32 Pi.F32.P13.Gen.tanpif_p13 Pi.F32.P0.Inst.tanpif_p0 Pi.F32.P0.Inst.tanpif_p0_any
+   Pi.altPi32 Pi.F32.P13.Gen.tanpif_p13 Pi.F32.P0.Inst.tanpif_p0 Pi.F32.P0.Inst.tanpif_p0_any
      "Mathri.Pi.F32.P0.Inst.tanpif_p0_any" tanpif_p13_any "Mathri.Registry.tanpif_p13_any",
-  -- `asinf`, `acosf`: outside round-to-nearest, the `cr` program (`Mathri.Atan.F32.CrAlt`)
+   -- `asinf`, `acosf`: outside round-to-nearest, the `cr` program (`Mathri.Atan.F32.CrAlt`)
    Atan.altAsinf Atan.F32.Inst.asinf_p0 Atan.F32.CrAlt.asinfSq Atan.F32.CrAlt.asinfSq_any
      "Mathri.Atan.F32.CrAlt.asinfSq_any" Atan.F32.CrAlt.asinf_p0_any "Mathri.Atan.F32.CrAlt.asinf_p0_any",
-  Atan.altAcosf Atan.F32.Inst.acosf_p0 Atan.F32.CrAlt.acosfSq Atan.F32.CrAlt.acosfSq_any
+   Atan.altAcosf Atan.F32.Inst.acosf_p0 Atan.F32.CrAlt.acosfSq Atan.F32.CrAlt.acosfSq_any
      "Mathri.Atan.F32.CrAlt.acosfSq_any" Atan.F32.CrAlt.acosf_p0_any "Mathri.Atan.F32.CrAlt.acosf_p0_any",
-  Asinh.altAsinhf Asinh.F32.P2.Inst.asinhf_p2 Asinh.F32.P0.Inst.asinhf_p0
+   Asinh.altAsinhf Asinh.F32.P2.Inst.asinhf_p2 Asinh.F32.P0.Inst.asinhf_p0
      Asinh.F32.P0.Inst.asinhf_p0_any "Mathri.Asinh.F32.P0.Inst.asinhf_p0_any"
      Asinh.F32.P2.Inst.asinhf_p2_any "Mathri.Asinh.F32.P2.Inst.asinhf_p2_any",
-  Asinh.altAsinhf Asinh.F32.P6.Inst.asinhf_p6 Asinh.F32.P0.Inst.asinhf_p0
+   Asinh.altAsinhf Asinh.F32.P6.Inst.asinhf_p6 Asinh.F32.P0.Inst.asinhf_p0
      Asinh.F32.P0.Inst.asinhf_p0_any "Mathri.Asinh.F32.P0.Inst.asinhf_p0_any"
      Asinh.F32.P6.Inst.asinhf_p6_any "Mathri.Asinh.F32.P6.Inst.asinhf_p6_any",
-  Asinh.altAsinhf Asinh.F32.P16.Inst.asinhf_p16 Asinh.F32.P0.Inst.asinhf_p0
+   Asinh.altAsinhf Asinh.F32.P16.Inst.asinhf_p16 Asinh.F32.P0.Inst.asinhf_p0
      Asinh.F32.P0.Inst.asinhf_p0_any "Mathri.Asinh.F32.P0.Inst.asinhf_p0_any"
      Asinh.F32.P16.Inst.asinhf_p16_any "Mathri.Asinh.F32.P16.Inst.asinhf_p16_any",
-  Asinh.altAcoshf Asinh.F32.P2.Inst.acoshf_p2 Asinh.F32.P0.Inst.acoshf_p0
+   Asinh.altAcoshf Asinh.F32.P2.Inst.acoshf_p2 Asinh.F32.P0.Inst.acoshf_p0
      Asinh.F32.P0.Inst.acoshf_p0_any "Mathri.Asinh.F32.P0.Inst.acoshf_p0_any"
      Asinh.F32.P2.Inst.acoshf_p2_any "Mathri.Asinh.F32.P2.Inst.acoshf_p2_any",
-  Asinh.altAcoshf Asinh.F32.P6.Inst.acoshf_p6 Asinh.F32.P0.Inst.acoshf_p0
+   Asinh.altAcoshf Asinh.F32.P6.Inst.acoshf_p6 Asinh.F32.P0.Inst.acoshf_p0
      Asinh.F32.P0.Inst.acoshf_p0_any "Mathri.Asinh.F32.P0.Inst.acoshf_p0_any"
      Asinh.F32.P6.Inst.acoshf_p6_any "Mathri.Asinh.F32.P6.Inst.acoshf_p6_any",
-  Asinh.altAcoshf Asinh.F32.P16.Inst.acoshf_p16 Asinh.F32.P0.Inst.acoshf_p0
+   Asinh.altAcoshf Asinh.F32.P16.Inst.acoshf_p16 Asinh.F32.P0.Inst.acoshf_p0
      Asinh.F32.P0.Inst.acoshf_p0_any "Mathri.Asinh.F32.P0.Inst.acoshf_p0_any"
      Asinh.F32.P16.Inst.acoshf_p16_any "Mathri.Asinh.F32.P16.Inst.acoshf_p16_any",
-  Asinh.altAtanhf Asinh.F32.P2.Inst.atanhf_p2 Asinh.F32.P0.Inst.atanhf_p0
+   Asinh.altAtanhf Asinh.F32.P2.Inst.atanhf_p2 Asinh.F32.P0.Inst.atanhf_p0
      Asinh.F32.P0.Inst.atanhf_p0_any "Mathri.Asinh.F32.P0.Inst.atanhf_p0_any"
      Asinh.F32.P2.Inst.atanhf_p2_any "Mathri.Asinh.F32.P2.Inst.atanhf_p2_any",
-  Asinh.altAtanhf Asinh.F32.P6.Inst.atanhf_p6 Asinh.F32.P0.Inst.atanhf_p0
+   Asinh.altAtanhf Asinh.F32.P6.Inst.atanhf_p6 Asinh.F32.P0.Inst.atanhf_p0
      Asinh.F32.P0.Inst.atanhf_p0_any "Mathri.Asinh.F32.P0.Inst.atanhf_p0_any"
      Asinh.F32.P6.Inst.atanhf_p6_any "Mathri.Asinh.F32.P6.Inst.atanhf_p6_any",
-  Asinh.altAtanhf Asinh.F32.P16.Inst.atanhf_p16 Asinh.F32.P0.Inst.atanhf_p0
+   Asinh.altAtanhf Asinh.F32.P16.Inst.atanhf_p16 Asinh.F32.P0.Inst.atanhf_p0
      Asinh.F32.P0.Inst.atanhf_p0_any "Mathri.Asinh.F32.P0.Inst.atanhf_p0_any"
      Asinh.F32.P16.Inst.atanhf_p16_any "Mathri.Asinh.F32.P16.Inst.atanhf_p16_any",
-  Atan.altAsinf Atan.F32.P1.Inst.asinf_p1 Atan.F32.CrAlt.asinfSq Atan.F32.CrAlt.asinfSq_any
+   Atan.altAsinf Atan.F32.P1.Inst.asinf_p1 Atan.F32.CrAlt.asinfSq Atan.F32.CrAlt.asinfSq_any
      "Mathri.Atan.F32.CrAlt.asinfSq_any" Atan.F32.CrAlt.asinf_p1_any "Mathri.Atan.F32.CrAlt.asinf_p1_any",
-  Atan.altAsinf Atan.F32.P6.Inst.asinf_p6 Atan.F32.CrAlt.asinfSq Atan.F32.CrAlt.asinfSq_any
+   Atan.altAsinf Atan.F32.P6.Inst.asinf_p6 Atan.F32.CrAlt.asinfSq Atan.F32.CrAlt.asinfSq_any
      "Mathri.Atan.F32.CrAlt.asinfSq_any" Atan.F32.CrAlt.asinf_p6_any "Mathri.Atan.F32.CrAlt.asinf_p6_any",
-  Atan.altAcosf Atan.F32.P1.Inst.acosf_p1 Atan.F32.CrAlt.acosfSq Atan.F32.CrAlt.acosfSq_any
+   Atan.altAcosf Atan.F32.P1.Inst.acosf_p1 Atan.F32.CrAlt.acosfSq Atan.F32.CrAlt.acosfSq_any
      "Mathri.Atan.F32.CrAlt.acosfSq_any" Atan.F32.CrAlt.acosf_p1_any "Mathri.Atan.F32.CrAlt.acosf_p1_any",
-  Atan.altAtanf Atan.F32.P1.Inst.atanf_p1 Atan.F32.P0.Inst.atanf_p0 Atan.F32.P0.Inst.atanf_p0_any
+   Atan.altAtanf Atan.F32.P1.Inst.atanf_p1 Atan.F32.P0.Inst.atanf_p0 Atan.F32.P0.Inst.atanf_p0_any
      "Mathri.Atan.F32.P0.Inst.atanf_p0_any" atanf_p1_any "Mathri.Registry.atanf_p1_any",
-  Atan.altAtanf Atan.F32.P4.Inst.atanf_p4 Atan.F32.P0.Inst.atanf_p0 Atan.F32.P0.Inst.atanf_p0_any
+   Atan.altAtanf Atan.F32.P4.Inst.atanf_p4 Atan.F32.P0.Inst.atanf_p0 Atan.F32.P0.Inst.atanf_p0_any
      "Mathri.Atan.F32.P0.Inst.atanf_p0_any" atanf_p4_any "Mathri.Registry.atanf_p4_any",
-  Atan.altAtanf Atan.F32.P13.Inst.atanf_p13 Atan.F32.P0.Inst.atanf_p0 Atan.F32.P0.Inst.atanf_p0_any
+   Atan.altAtanf Atan.F32.P13.Inst.atanf_p13 Atan.F32.P0.Inst.atanf_p0 Atan.F32.P0.Inst.atanf_p0_any
      "Mathri.Atan.F32.P0.Inst.atanf_p0_any" atanf_p13_any "Mathri.Registry.atanf_p13_any",
-  Atanpi.altAtanpif Atanpi.F32.P3.Inst.atanpif_p3 Atanpi.atanpifCr Atanpi.atanpifCr_any
+   Atanpi.altAtanpif Atanpi.F32.P3.Inst.atanpif_p3 Atanpi.atanpifCr Atanpi.atanpifCr_any
      "Mathri.Atanpi.atanpifCr_any" Atanpi.F32.P3.Inst.atanpif_p3_any
      "Mathri.Atanpi.F32.P3.Inst.atanpif_p3_any",
-  Atanpi.altAtanpif Atanpi.F32.P5.Inst.atanpif_p5 Atanpi.atanpifCr Atanpi.atanpifCr_any
+   Atanpi.altAtanpif Atanpi.F32.P5.Inst.atanpif_p5 Atanpi.atanpifCr Atanpi.atanpifCr_any
      "Mathri.Atanpi.atanpifCr_any" Atanpi.F32.P5.Inst.atanpif_p5_any
      "Mathri.Atanpi.F32.P5.Inst.atanpif_p5_any",
-  Atanpi.altAtanpif Atanpi.F32.P14.Inst.atanpif_p14 Atanpi.atanpifCr Atanpi.atanpifCr_any
+   Atanpi.altAtanpif Atanpi.F32.P14.Inst.atanpif_p14 Atanpi.atanpifCr Atanpi.atanpifCr_any
      "Mathri.Atanpi.atanpifCr_any" Atanpi.F32.P14.Inst.atanpif_p14_any
      "Mathri.Atanpi.F32.P14.Inst.atanpif_p14_any",
-  Atanpi.altAsinpif Atanpi.F32.P3.Inst.asinpif_p3 Atanpi.asinpifCr Atanpi.asinpifCr_any
+   Atanpi.altAsinpif Atanpi.F32.P3.Inst.asinpif_p3 Atanpi.asinpifCr Atanpi.asinpifCr_any
      "Mathri.Atanpi.asinpifCr_any" Atanpi.F32.P3.Inst.asinpif_p3_any
      "Mathri.Atanpi.F32.P3.Inst.asinpif_p3_any",
-  Atanpi.altAsinpif Atanpi.F32.P7.Inst.asinpif_p7 Atanpi.asinpifCr Atanpi.asinpifCr_any
+   Atanpi.altAsinpif Atanpi.F32.P7.Inst.asinpif_p7 Atanpi.asinpifCr Atanpi.asinpifCr_any
      "Mathri.Atanpi.asinpifCr_any" Atanpi.F32.P7.Inst.asinpif_p7_any
      "Mathri.Atanpi.F32.P7.Inst.asinpif_p7_any",
-  Atanpi.altAcospif Atanpi.F32.P3.Inst.acospif_p3 Atanpi.acospifCr Atanpi.acospifCr_any
+   Atanpi.altAcospif Atanpi.F32.P3.Inst.acospif_p3 Atanpi.acospifCr Atanpi.acospifCr_any
      "Mathri.Atanpi.acospifCr_any" Atanpi.F32.P3.Inst.acospif_p3_any
      "Mathri.Atanpi.F32.P3.Inst.acospif_p3_any",
-  Atanpi.altAcospif Atanpi.F32.P7.Inst.acospif_p7 Atanpi.acospifCr Atanpi.acospifCr_any
+   Atanpi.altAcospif Atanpi.F32.P7.Inst.acospif_p7 Atanpi.acospifCr Atanpi.acospifCr_any
      "Mathri.Atanpi.acospifCr_any" Atanpi.F32.P7.Inst.acospif_p7_any
      "Mathri.Atanpi.F32.P7.Inst.acospif_p7_any",
-  Sinh.altSinhf Sinh.F32.P2.GenSinh.sinhf_p2 Sinh.F32.P0.Inst.sinhf_p0
+   Sinh.altSinhf Sinh.F32.P2.GenSinh.sinhf_p2 Sinh.F32.P0.Inst.sinhf_p0
      Sinh.F32.P0.Inst.sinhf_p0_any "Mathri.Sinh.F32.P0.Inst.sinhf_p0_any"
      Sinh.F32.P2.GenSinh.sinhf_p2_any "Mathri.Sinh.F32.P2.GenSinh.sinhf_p2_any",
-  Sinh.altCoshf Sinh.F32.P2.GenCosh.coshf_p2 Sinh.F32.P0.Inst.coshf_p0
+   Sinh.altCoshf Sinh.F32.P2.GenCosh.coshf_p2 Sinh.F32.P0.Inst.coshf_p0
      Sinh.F32.P0.Inst.coshf_p0_any "Mathri.Sinh.F32.P0.Inst.coshf_p0_any"
      Sinh.F32.P2.GenCosh.coshf_p2_any "Mathri.Sinh.F32.P2.GenCosh.coshf_p2_any",
-  Sinh.altTanhf Sinh.F32.P3.GenTanh.tanhf_p3 Sinh.F32.P0.Inst.tanhf_p0
+   Sinh.altTanhf Sinh.F32.P3.GenTanh.tanhf_p3 Sinh.F32.P0.Inst.tanhf_p0
      Sinh.F32.P0.Inst.tanhf_p0_any "Mathri.Sinh.F32.P0.Inst.tanhf_p0_any"
      Sinh.F32.P3.GenTanh.tanhf_p3_any "Mathri.Sinh.F32.P3.GenTanh.tanhf_p3_any",
-  Sinh.altTanhf Sinh.F32.P6.GenTanh.tanhf_p6 Sinh.F32.P0.Inst.tanhf_p0
+   Sinh.altTanhf Sinh.F32.P6.GenTanh.tanhf_p6 Sinh.F32.P0.Inst.tanhf_p0
      Sinh.F32.P0.Inst.tanhf_p0_any "Mathri.Sinh.F32.P0.Inst.tanhf_p0_any"
      Sinh.F32.P6.GenTanh.tanhf_p6_any "Mathri.Sinh.F32.P6.GenTanh.tanhf_p6_any",
-  Sinh.altTanhf Sinh.F32.P17.GenTanh.tanhf_p17 Sinh.F32.P0.Inst.tanhf_p0
+   Sinh.altTanhf Sinh.F32.P17.GenTanh.tanhf_p17 Sinh.F32.P0.Inst.tanhf_p0
      Sinh.F32.P0.Inst.tanhf_p0_any "Mathri.Sinh.F32.P0.Inst.tanhf_p0_any"
      Sinh.F32.P17.GenTanh.tanhf_p17_any "Mathri.Sinh.F32.P17.GenTanh.tanhf_p17_any",
-  Sinh.altSinhf Sinh.F32.P0.NoFma.Inst.sinhf_p0 Sinh.F32.P0.Inst.sinhf_p0
+   Sinh.altSinhf Sinh.F32.P0.NoFma.Inst.sinhf_p0 Sinh.F32.P0.Inst.sinhf_p0
      Sinh.F32.P0.Inst.sinhf_p0_any "Mathri.Sinh.F32.P0.Inst.sinhf_p0_any"
      sinhf_p0_rn_any "Mathri.Registry.sinhf_p0_rn_any",
-  Sinh.altTanhf Sinh.F32.P0.NoFma.Inst.tanhf_p0 Sinh.F32.P0.Inst.tanhf_p0
+   Sinh.altTanhf Sinh.F32.P0.NoFma.Inst.tanhf_p0 Sinh.F32.P0.Inst.tanhf_p0
      Sinh.F32.P0.Inst.tanhf_p0_any "Mathri.Sinh.F32.P0.Inst.tanhf_p0_any"
      tanhf_p0_rn_any "Mathri.Registry.tanhf_p0_rn_any",
-  Rsqrt.altRsqrtf Rsqrt.F32.P2.Gen.certified Rsqrt.F32.CR.Any.certified0 Rsqrt.F32.CR.Any.any
+   Rsqrt.altRsqrtf Rsqrt.F32.P2.Gen.certified Rsqrt.F32.CR.Any.certified0 Rsqrt.F32.CR.Any.any
      "Mathri.Rsqrt.F32.CR.Any.any" Rsqrt.F32.P2.Gen.certified_any
      "Mathri.Rsqrt.F32.P2.Gen.certified_any"]
 
@@ -3196,6 +3247,8 @@ def altModes32NoFma : List AltMode32 :=
      "Mathri.Cos.F32.P0.GenAny.noFma_any" cosf_p0_nf_any "Mathri.Registry.cosf_p0_nf_any",
   Log.altLogf Log.F32.P6.Gen.p6NoFma Log.F32.P0.Gen.noFma Log.F32.P0.Gen.noFma_any
      "Mathri.Log.F32.P0.Gen.noFma_any" logf_p6_nf_any "Mathri.Registry.logf_p6_nf_any",
+  Log.altLogf Log.F32.P19.Gen.p19NoFma Log.F32.P0.Gen.noFma Log.F32.P0.Gen.noFma_any
+     "Mathri.Log.F32.P0.Gen.noFma_any" logf_p19_nf_any "Mathri.Registry.logf_p19_nf_any",
   Log.altLogf Log.F32.P16.Gen.p16NoFma Log.F32.P0.Gen.noFma Log.F32.P0.Gen.noFma_any
      "Mathri.Log.F32.P0.Gen.noFma_any" logf_p16_nf_any "Mathri.Registry.logf_p16_nf_any",
   Log1p.altLog1pf Log1p.F32.P6.Gen.log1pf_p6NoFma Log1p.F32.P0.Inst.log1pf_p0NoFma
@@ -3218,10 +3271,14 @@ def altModes32NoFma : List AltMode32 :=
      Log10p1.F32.P17.Gen.p17NoFma_any "Mathri.Log10p1.F32.P17.Gen.p17NoFma_any",
   Log2.altLog2f Log2.F32.P6.Gen.p6NoFma Log2.F32.P0.Gen.noFma Log2.F32.P0.Gen.noFma_any
      "Mathri.Log2.F32.P0.Gen.noFma_any" log2f_p6_nf_any "Mathri.Registry.log2f_p6_nf_any",
+  Log2.altLog2f Log2.F32.P19.Gen.p19NoFma Log2.F32.P0.Gen.noFma Log2.F32.P0.Gen.noFma_any
+     "Mathri.Log2.F32.P0.Gen.noFma_any" log2f_p19_nf_any "Mathri.Registry.log2f_p19_nf_any",
   Log2.altLog2f Log2.F32.P16.Gen.p16NoFma Log2.F32.P0.Gen.noFma Log2.F32.P0.Gen.noFma_any
      "Mathri.Log2.F32.P0.Gen.noFma_any" log2f_p16_nf_any "Mathri.Registry.log2f_p16_nf_any",
   Log10.altLog10f Log10.F32.P7.Gen.p7NoFma Log10.F32.P0.Gen.noFma Log10.F32.P0.Gen.noFma_any
      "Mathri.Log10.F32.P0.Gen.noFma_any" log10f_p7_nf_any "Mathri.Registry.log10f_p7_nf_any",
+  Log10.altLog10f Log10.F32.P20.Gen.p20NoFma Log10.F32.P0.Gen.noFma Log10.F32.P0.Gen.noFma_any
+     "Mathri.Log10.F32.P0.Gen.noFma_any" log10f_p20_nf_any "Mathri.Registry.log10f_p20_nf_any",
   Log10.altLog10f Log10.F32.P17.Gen.p17NoFma Log10.F32.P0.Gen.noFma Log10.F32.P0.Gen.noFma_any
      "Mathri.Log10.F32.P0.Gen.noFma_any" log10f_p17_nf_any "Mathri.Registry.log10f_p17_nf_any",
   Asinh.altAsinhf Asinh.F32.P2.NoFma.asinhf_p2NoFma Asinh.F32.P0.Inst.asinhf_p0NoFma

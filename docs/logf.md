@@ -81,6 +81,17 @@ Their FMA-free variants are those of `mathri_log2f_p6` and `_p16` in base `e` ([
 
 (* runs varied by more than 15%: the fourth round of this table ran on a busier machine.) As in base 2, the scalar `mathri_logf_p6` runs the FMA-free `p1`, and its SPMD versions the FMA-free `p6`.
 
+`p6` and `p16` convert the exponent `kk - 128` by the same magic number as `p19` below (`kf = ofBits(kk + 0x4b000000) - 0x1.0001p23`, exact; the program is the same function as with the conversion of `kk`, `lm32F_eq`), which removes the 64-bit integer conversion that a SIMD loop cannot do in 32-bit lanes.
+
+### `p19` in binary32
+
+`mathri_logf_p19` is `mathri_logf_p16` with a polynomial of degree 2, `ln z ≈ f·(c1 + c2·f)` (`Mathri/Log2/F32/PnMagic.lean`, data `Mathri/Log2/F32/P19/Data.lean`, checked by the same certificate as the other degrees):
+
+    f  = z - 1,  kc = (kk - 128)·C
+    y  = fma(f, fma(f, c2, c1), kc)           c1 = 0x1.04f22ep0, c2 = -0x1.f18786p-2
+
+with `p16`'s reduction and its fallback to `mathri_logf_p0` off the positive normal numbers. It is within 2<sup>19</sup> ulp with no axiom (`lp32Fn_log`); the FMA-free `p19NoFma` rounds the product and the sum separately (`lmn32Fn`, `Mathri/Log2/F32/NoFma/PnFn.lean`), with the same bound. The exponent `kk - 128` is converted by the magic number `2^23`, not by the conversion of a 64-bit integer: `kf = ofBits(kk + 0x4b000000) - 0x1.0001p23`, an integer addition and an exact subtraction (`lm32Kf` in `Mathri/Log2/F32/PnMagic.lean`, equal to the conversion on `kk ≤ 256` by `decide`, so the program, and every promise of it, is the same). Outside round-to-nearest the name returns `mathri_logf_p0` (`altModes32`).
+
 ## Correct rounding
 
 `mathri_logf_cr` is one program for every rounding mode, with no rounding-mode guard ([cellpoly.md](cellpoly.md), [log2f.md](log2f.md#correct-rounding)), correctly rounded under the one axiom `Mathri.TMD.logf_cell`. Its kernel is the CellPoly kernel of `log2f`, with its own coefficients, times `LN2`. The product is rounded in the caller's mode, and so is the final conversion ([`tools/cellpoly/generated/logf.c`](../tools/cellpoly/generated/logf.c)):

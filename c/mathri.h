@@ -312,12 +312,14 @@ MATHRI_GRID32(MATHRI_DECL32, expf)
    mathri_log2f_p0 runs mathri_log2f_p0 (Lean: Mathri.Log2.F32.P0.Gen.certified),
    mathri_log2f_p1..p5 run mathri_log2f_p1 (Lean: Mathri.Log2.F32.P1.Gen.p1),
    mathri_log2f_p6..p15 run mathri_log2f_p6 (Lean: Mathri.Log2.F32.P6.Gen.p6),
-   mathri_log2f_p16..p22 run mathri_log2f_p16 (Lean: Mathri.Log2.F32.P16.Gen.p16).
+   mathri_log2f_p16..p18 run mathri_log2f_p16 (Lean: Mathri.Log2.F32.P16.Gen.p16),
+   mathri_log2f_p19..p22 run mathri_log2f_p19 (Lean: Mathri.Log2.F32.P19.Gen.p19).
    Without hardware FMA: mathri_log2f_cr runs mathri_log2f_cr (Lean: Mathri.Log2.F32.CR.CellPoly.Gen.cr (axiom: Mathri.TMD.log2f_cell)),
    mathri_log2f_p0 runs mathri_log2f_p0 (Lean: Mathri.Log2.F32.P0.Gen.noFma),
    mathri_log2f_p1..p5 run mathri_log2f_p1 (Lean: Mathri.Log2.F32.P1.Gen.p1NoFma),
    mathri_log2f_p6..p15 run mathri_log2f_p1 (Lean: Mathri.Log2.F32.P1.Gen.p1NoFma), in the SPMD versions mathri_log2f_p6 (Lean: Mathri.Log2.F32.P6.Gen.p6NoFma),
-   mathri_log2f_p16..p22 run mathri_log2f_p16 (Lean: Mathri.Log2.F32.P16.Gen.p16NoFma).
+   mathri_log2f_p16..p18 run mathri_log2f_p16 (Lean: Mathri.Log2.F32.P16.Gen.p16NoFma),
+   mathri_log2f_p19..p22 run mathri_log2f_p19 (Lean: Mathri.Log2.F32.P19.Gen.p19NoFma).
    The versions _x4/_x8/_x16 run their own programs, where named, else the same programs lane by lane. */
 MATHRI_GRID32(MATHRI_DECL32, log2f)
 
@@ -328,12 +330,14 @@ MATHRI_GRID32(MATHRI_DECL32, log2f)
    mathri_logf_p0 runs mathri_logf_p0 (Lean: Mathri.Log.F32.P0.Gen.certified),
    mathri_logf_p1..p5 run mathri_logf_p1 (Lean: Mathri.Log.F32.P1.Gen.p1),
    mathri_logf_p6..p15 run mathri_logf_p6 (Lean: Mathri.Log.F32.P6.Gen.p6),
-   mathri_logf_p16..p22 run mathri_logf_p16 (Lean: Mathri.Log.F32.P16.Gen.p16).
+   mathri_logf_p16..p18 run mathri_logf_p16 (Lean: Mathri.Log.F32.P16.Gen.p16),
+   mathri_logf_p19..p22 run mathri_logf_p19 (Lean: Mathri.Log.F32.P19.Gen.p19).
    Without hardware FMA: mathri_logf_cr runs mathri_logf_cr (Lean: Mathri.Log.F32.CR.CellPoly.Gen.cr (axiom: Mathri.TMD.logf_cell)),
    mathri_logf_p0 runs mathri_logf_p0 (Lean: Mathri.Log.F32.P0.Gen.noFma),
    mathri_logf_p1..p5 run mathri_logf_p1 (Lean: Mathri.Log.F32.P1.Gen.p1NoFma),
    mathri_logf_p6..p15 run mathri_logf_p1 (Lean: Mathri.Log.F32.P1.Gen.p1NoFma), in the SPMD versions mathri_logf_p6 (Lean: Mathri.Log.F32.P6.Gen.p6NoFma),
-   mathri_logf_p16..p22 run mathri_logf_p16 (Lean: Mathri.Log.F32.P16.Gen.p16NoFma).
+   mathri_logf_p16..p18 run mathri_logf_p16 (Lean: Mathri.Log.F32.P16.Gen.p16NoFma),
+   mathri_logf_p19..p22 run mathri_logf_p19 (Lean: Mathri.Log.F32.P19.Gen.p19NoFma).
    The versions _x4/_x8/_x16 run their own programs, where named, else the same programs lane by lane. */
 MATHRI_GRID32(MATHRI_DECL32, logf)
 
@@ -976,11 +980,13 @@ MATHRI_GRID64(MATHRI_DECL64, exp10m1)
    mathri_log10f_cr runs mathri_log10f_cr (Lean: Mathri.Log10.F32.CR.GenFma.cr (axiom: Mathri.TMD.log10f_cell)),
    mathri_log10f_p0..p6 run mathri_log10f_p0 (Lean: Mathri.Log10.F32.P0.Gen.certified),
    mathri_log10f_p7..p16 run mathri_log10f_p7 (Lean: Mathri.Log10.F32.P7.Gen.p7),
-   mathri_log10f_p17..p22 run mathri_log10f_p17 (Lean: Mathri.Log10.F32.P17.Gen.p17).
+   mathri_log10f_p17..p19 run mathri_log10f_p17 (Lean: Mathri.Log10.F32.P17.Gen.p17),
+   mathri_log10f_p20..p22 run mathri_log10f_p20 (Lean: Mathri.Log10.F32.P20.Gen.p20).
    Without hardware FMA: mathri_log10f_cr runs mathri_log10f_cr (Lean: Mathri.Log10.F32.CR.Gen.cr (axiom: Mathri.TMD.log10f_cell)),
    mathri_log10f_p0..p6 run mathri_log10f_p0 (Lean: Mathri.Log10.F32.P0.Gen.noFma),
    mathri_log10f_p7..p16 run mathri_log10f_p0 (Lean: Mathri.Log10.F32.P0.Gen.noFma), in the SPMD versions mathri_log10f_p7 (Lean: Mathri.Log10.F32.P7.Gen.p7NoFma),
-   mathri_log10f_p17..p22 run mathri_log10f_p17 (Lean: Mathri.Log10.F32.P17.Gen.p17NoFma).
+   mathri_log10f_p17..p19 run mathri_log10f_p17 (Lean: Mathri.Log10.F32.P17.Gen.p17NoFma),
+   mathri_log10f_p20..p22 run mathri_log10f_p20 (Lean: Mathri.Log10.F32.P20.Gen.p20NoFma).
    The versions _x4/_x8/_x16 run their own programs, where named, else the same programs lane by lane. */
 MATHRI_GRID32(MATHRI_DECL32, log10f)
 
@@ -3391,6 +3397,16 @@ mathri_f32x8 mathri_impl_expf_p0_dir_x8(mathri_f32x8 x);
 #ifdef MATHRI_VEC512
 mathri_f32x16 mathri_impl_expf_p0_dir_x16(mathri_f32x16 x);
 #endif
+float mathri_impl_log2f_p19(float x);
+#ifdef MATHRI_VEC128
+mathri_f32x4 mathri_impl_log2f_p19_x4(mathri_f32x4 x);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f32x8 mathri_impl_log2f_p19_x8(mathri_f32x8 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16 mathri_impl_log2f_p19_x16(mathri_f32x16 x);
+#endif
 float mathri_impl_log2f_p16(float x);
 #ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_log2f_p16_x4(mathri_f32x4 x);
@@ -3440,6 +3456,16 @@ mathri_f32x8 mathri_impl_log2f_cr_x8(mathri_f32x8 x);
 #endif
 #ifdef MATHRI_VEC512
 mathri_f32x16 mathri_impl_log2f_cr_x16(mathri_f32x16 x);
+#endif
+float mathri_impl_logf_p19(float x);
+#ifdef MATHRI_VEC128
+mathri_f32x4 mathri_impl_logf_p19_x4(mathri_f32x4 x);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f32x8 mathri_impl_logf_p19_x8(mathri_f32x8 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16 mathri_impl_logf_p19_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_logf_p16(float x);
 #ifdef MATHRI_VEC128
@@ -5656,6 +5682,16 @@ mathri_f64x4 mathri_impl_exp10m1_cr_x4(mathri_f64x4 x);
 #endif
 #ifdef MATHRI_VEC512
 mathri_f64x8 mathri_impl_exp10m1_cr_x8(mathri_f64x8 x);
+#endif
+float mathri_impl_log10f_p20(float x);
+#ifdef MATHRI_VEC128
+mathri_f32x4 mathri_impl_log10f_p20_x4(mathri_f32x4 x);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f32x8 mathri_impl_log10f_p20_x8(mathri_f32x8 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16 mathri_impl_log10f_p20_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_log10f_p17(float x);
 #ifdef MATHRI_VEC128

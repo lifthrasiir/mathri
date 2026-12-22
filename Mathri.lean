@@ -2197,6 +2197,7 @@ public import Mathri.Log.F32.P1.Gen
 public import Mathri.Log.F32.P1.NoFma
 public import Mathri.Log.F32.P1.Spec
 public import Mathri.Log.F32.P16.Gen
+public import Mathri.Log.F32.P19.Gen
 public import Mathri.Log.F32.P6.Gen
 public import Mathri.Log.F32.PnSpec
 public import Mathri.Log.F32.Spec
@@ -2244,6 +2245,7 @@ public import Mathri.Log10.F32.IN.Gen
 public import Mathri.Log10.F32.P0.Gen
 public import Mathri.Log10.F32.P0.Spec
 public import Mathri.Log10.F32.P17.Gen
+public import Mathri.Log10.F32.P20.Gen
 public import Mathri.Log10.F32.P7.Gen
 public import Mathri.Log10.F32.PnFn
 public import Mathri.Log10.F32.Spec
@@ -2553,6 +2555,10 @@ public import Mathri.Log2.F32.P1.Spec
 public import Mathri.Log2.F32.P1.Table
 public import Mathri.Log2.F32.P16.Data
 public import Mathri.Log2.F32.P16.Gen
+public import Mathri.Log2.F32.P19.Data
+public import Mathri.Log2.F32.PnMagic
+public import Mathri.Log2.F32.P19.Gen
+public import Mathri.Log2.F32.P19.NoFma.Data
 public import Mathri.Log2.F32.P16.NoFma.Data
 public import Mathri.Log2.F32.P6.Data
 public import Mathri.Log2.F32.P6.Gen

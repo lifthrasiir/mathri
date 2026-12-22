@@ -38,7 +38,7 @@ FLO, FHI = F(-153, 512), F(103, 256)
 NSER = 18
 
 # (N, degree): the tiers
-TIERS = [(6, 6), (16, 2)]
+TIERS = [(6, 6), (16, 2), (19, 1)]
 
 
 def word32(d: float) -> int:

@@ -41,6 +41,10 @@ with `0 ≤ C - λ ≤ 2^-26`. The special results of `log2f` (`-∞`, NaN, `+�
 
 The scalar FMA-free `p6` is slower than the FMA-free `p0` in latency, so without FMA the scalar `mathri_log10f_p7` runs the FMA-free `p0` and only its SPMD versions run the FMA-free `p7` (`rungAt` in `Mathri.Registry.log10f`). Outside round-to-nearest `p7` and `p17` return `mathri_log10f_p0` (with FMA or without), with no mode switch (`MATHRI_RM_ALT`, theorems `Mathri.Registry.log10f_p7_any`, `log10f_p17_any`, `log10f_p7_nf_any`, `log10f_p17_nf_any`): the mode test makes them slower there than `p0`, which needs no test (by about a fifth in scalar throughput and a tenth in the x8 and x16 versions, in the bench of this change).
 
+## `p20` in binary32
+
+`mathri_log10f_p20` is `mathri_log2f_p19` ([log2f.md](log2f.md#p19-in-binary32)) times `C = RN(log10 2)` in binary32 (`lgsFn`, `Mathri/Log10/F32/P20/Gen.lean`), within 2<sup>20</sup> ulp with no axiom by the same theorem as `p7` and `p17` (`Mathri.Log10.lgsFn_spec`); `p20NoFma` scales the FMA-free `mathri_log2f_p19`. The programs `p7` and `p17` run `p6` and `p16` of `log2f`, whose exponent is converted by the magic number of [log2f.md](log2f.md#p19-in-binary32).
+
 ## Correct rounding
 
 `mathri_log10f_cr` is one program for every rounding mode, with no rounding-mode guard, as `mathri_logf_cr` ([logf.md](logf.md#correct-rounding), [cellpoly.md](cellpoly.md)): the CellPoly kernel of `log2f` with its own coefficients (from `tools/cellpoly`, `log10f`), times `LG2`, each operation and the final conversion in the caller's mode (`lgcpFn` in `Mathri/Log10/F32/CR/Fn.lean`):
