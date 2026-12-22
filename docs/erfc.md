@@ -86,6 +86,10 @@ In the directed modes `MATHRI_RM_ALT64` runs `mathri_erfc_p0_any` (`fixDD` last)
 
 The data (cells, the `2^(-j/256)` table and the piece parameters) come from [`tools/gen_erfc64.py`](../tools/gen_erfc64.py).
 
+## `mathri_erfc_p5`
+
+Within `2^5` ulp of `erfc x` (`Mathri.Erfc.F64.P5.Gen`, `Mathri.Erfc.F64.P5.GenFma`, `Mathri/Erfc/F64/P5/Fn.lean`, `Mathri.Erfc.c64QFn`): `erfc_p0` with its small path (`2^-30 ≤ a`, `x < 7/16`, `x > -95/16`) replaced: the pair `(s, l)` of `erf_p4` (`2^-49` relative, `Mathri.Erf.PairQ`), and `(1 - s) - l` in two roundings of the mode, instead of `erf_p0`'s double-double and the compensated `1 - s`. The tiny path and the path from `7/16` are `erfc_p0`'s (the program of the directed modes, `mathri_erfc_p5_any`, again below `|x| = 26`). The two roundings add less than `4·2^-52` relatively to the pair's `2^-49`: below `2^-48`, hence `2^5` ulp (`Mathri/Erfc/F64/P5/Spec.lean`, `c64QSmall_spec`).
+
 ## `mathri_erfc_cr`
 
 `mathri_erfc_cr` (`Mathri/Erfc/F64/CR/Fn.lean`, `Mathri.Erfc.ecfcIR`) is correctly rounded in every rounding mode, on the axioms `Mathri.TMD.erfc_tmd` (`Mathri/Erfc/F64/CR/TMD.lean`) and `Mathri.TMD.erf_tmd` (that of `erf_cr`). It runs in the caller's mode and is printed without the rounding-mode guard (`crModes64`; the FMA variant below as well). This program uses no FMA. On `a = |x|`:

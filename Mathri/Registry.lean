@@ -338,6 +338,7 @@ public import Mathri.Erfc.F32.P16.Gen
 public import Mathri.Erfc.F32.P16.NoFma.Gen
 public import Mathri.Erfc.F32.IN.Gen
 public import Mathri.Erfc.F64.P0.Gen
+public import Mathri.Erfc.F64.P5.Gen
 public import Mathri.Erfc.F64.CR.Gen
 public import Mathri.Erfc.F64.CR.GenFma
 public import Mathri.Erf.F64.CR.GenFma
@@ -1054,8 +1055,10 @@ products by `fma`, one `fma` per Horner step) and one without. Outside round-to-
 (`crModes64`, `crModes64NoFma`). -/
 def erfc : Fam where
   F := Erfc.erfc64
-  ladder := [prog Erfc.ofErfc Erfc.F64.P0.Gen.p0, prog Erfc.ofErfcCR Erfc.F64.CR.GenFma.cr]
-  ladderNoFma := [prog Erfc.ofErfc Erfc.F64.P0.Gen.p0, prog Erfc.ofErfcCR Erfc.F64.CR.Gen.cr]
+  ladder := [prog Erfc.ofErfc Erfc.F64.P5.Gen.p5, prog Erfc.ofErfc Erfc.F64.P0.Gen.p0,
+    prog Erfc.ofErfcCR Erfc.F64.CR.GenFma.cr]
+  ladderNoFma := [prog Erfc.ofErfc Erfc.F64.P5.Gen.p5, prog Erfc.ofErfc Erfc.F64.P0.Gen.p0,
+    prog Erfc.ofErfcCR Erfc.F64.CR.Gen.cr]
 
 /-- `cr` has a variant with FMA (`GenFma`: one `fma` per Horner step) and one without; it runs
 every name: the `p0` program (`Mathri.Tgamma.F32.P0.Gen`, no FMA) saves only the exceptions' hash
@@ -3219,9 +3222,9 @@ def altModes64 : List AltMode64 :=
   Asinh.F64.AnyMode.AsinhInst.asinh_p0, Asinh.F64.AnyMode.AsinhInst.asinh_p1,
   Asinh.F64.AnyMode.AsinhInst.asinh_p26, Asinh.F64.AnyMode.AcoshInst.acosh_p0,
   Asinh.F64.AnyMode.AcoshInst.acosh_p1, Asinh.F64.AnyMode.AcoshInst.acosh_p26,
-  Erf.F64.P0.GenFma.alt, Erf.F64.P4.GenFma.alt, Erfc.F64.P0.Gen.alt, Rsqrt.F64.P2.Gen.alt,
-  Cbrt.F64.P40.Gen.alt, Cbrt.F64.P31.Gen.alt, Cbrt.F64.P21.Gen.alt, Cbrt.F64.P12.Gen.alt,
-  Cbrt.F64.P5.Gen.alt]
+  Erf.F64.P0.GenFma.alt, Erf.F64.P4.GenFma.alt, Erfc.F64.P0.Gen.alt, Erfc.F64.P5.Gen.alt,
+  Rsqrt.F64.P2.Gen.alt, Cbrt.F64.P40.Gen.alt, Cbrt.F64.P31.Gen.alt, Cbrt.F64.P21.Gen.alt,
+  Cbrt.F64.P12.Gen.alt, Cbrt.F64.P5.Gen.alt]
 
 /-- The same for the programs of FMA-free ladders. -/
 def altModes64NoFma : List AltMode64 :=

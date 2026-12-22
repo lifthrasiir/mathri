@@ -129,6 +129,7 @@ mathri_rsqrt_cr cr any
 mathri_erf_p4 4 any
 mathri_erf_p0 0 any
 mathri_erf_cr cr any
+mathri_erfc_p5 5 any
 mathri_erfc_p0 0 any
 mathri_erfc_cr cr any
 mathri_tgamma_p0 0 any

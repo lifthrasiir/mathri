@@ -1487,6 +1487,10 @@ public import Mathri.Erfc.F64.Fin
 public import Mathri.Erfc.F64.Fn
 public import Mathri.Erfc.F64.P0.Gen
 public import Mathri.Erfc.F64.P0.Spec
+public import Mathri.Erfc.F64.P5.Fn
+public import Mathri.Erfc.F64.P5.Gen
+public import Mathri.Erfc.F64.P5.GenFma
+public import Mathri.Erfc.F64.P5.Spec
 public import Mathri.Erfc.F64.Range
 public import Mathri.Erfc.F64.Red
 public import Mathri.Erfc.F64.Small
