@@ -126,6 +126,7 @@ mathri_cbrt_p5 5 any
 mathri_cbrt_cr cr any
 mathri_rsqrt_p2 2 any
 mathri_rsqrt_cr cr any
+mathri_erf_p4 4 any
 mathri_erf_p0 0 any
 mathri_erf_cr cr any
 mathri_erfc_p0 0 any

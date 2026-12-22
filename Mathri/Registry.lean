@@ -326,6 +326,7 @@ public import Mathri.Erf.F32.P2.NoFma.Gen
 public import Mathri.Erf.F32.P16.Gen
 public import Mathri.Erf.F32.P16.NoFma.Gen
 public import Mathri.Erf.F64.P0.Gen
+public import Mathri.Erf.F64.P4.Gen
 public import Mathri.Erf.F64.CR.Gen
 public import Mathri.Erfc.Promise
 public import Mathri.Erfc.F32.CR.Gen
@@ -341,6 +342,7 @@ public import Mathri.Erfc.F64.CR.Gen
 public import Mathri.Erfc.F64.CR.GenFma
 public import Mathri.Erf.F64.CR.GenFma
 public import Mathri.Erf.F64.P0.GenFma
+public import Mathri.Erf.F64.P4.GenFma
 public import Mathri.Tgamma.Promise
 public import Mathri.Tgamma.F32.CR.Gen
 public import Mathri.Tgamma.F32.CR.GenFma
@@ -1031,8 +1033,10 @@ step) and one without. Outside round-to-nearest `p0` runs its `alt` (`altModes64
 `altModes64NoFma`), and `cr` rounds in every mode itself (`crModes64`, `crModes64NoFma`). -/
 def erf : Fam where
   F := Erf.erf64
-  ladder := [prog Erf.ofErf Erf.F64.P0.GenFma.p0, prog Erf.ofErfCR Erf.F64.CR.GenFma.cr]
-  ladderNoFma := [prog Erf.ofErf Erf.F64.P0.Gen.p0, prog Erf.ofErfCR Erf.F64.CR.Gen.cr]
+  ladder := [prog Erf.ofErf Erf.F64.P4.GenFma.p4, prog Erf.ofErf Erf.F64.P0.GenFma.p0,
+    prog Erf.ofErfCR Erf.F64.CR.GenFma.cr]
+  ladderNoFma := [prog Erf.ofErf Erf.F64.P4.Gen.p4, prog Erf.ofErf Erf.F64.P0.Gen.p0,
+    prog Erf.ofErfCR Erf.F64.CR.Gen.cr]
 
 /-- `cr` has a variant with FMA (`GenFma`: one `fma` per Horner step) and one without. `p5` and
 `p16` are binary32 cells of `erfc`, of degree 6 and 3 (`Mathri.Erfc.pnFn`), each with a variant
@@ -3215,16 +3219,17 @@ def altModes64 : List AltMode64 :=
   Asinh.F64.AnyMode.AsinhInst.asinh_p0, Asinh.F64.AnyMode.AsinhInst.asinh_p1,
   Asinh.F64.AnyMode.AsinhInst.asinh_p26, Asinh.F64.AnyMode.AcoshInst.acosh_p0,
   Asinh.F64.AnyMode.AcoshInst.acosh_p1, Asinh.F64.AnyMode.AcoshInst.acosh_p26,
-  Erf.F64.P0.GenFma.alt, Erfc.F64.P0.Gen.alt, Rsqrt.F64.P2.Gen.alt, Cbrt.F64.P40.Gen.alt,
-  Cbrt.F64.P31.Gen.alt, Cbrt.F64.P21.Gen.alt, Cbrt.F64.P12.Gen.alt, Cbrt.F64.P5.Gen.alt]
+  Erf.F64.P0.GenFma.alt, Erf.F64.P4.GenFma.alt, Erfc.F64.P0.Gen.alt, Rsqrt.F64.P2.Gen.alt,
+  Cbrt.F64.P40.Gen.alt, Cbrt.F64.P31.Gen.alt, Cbrt.F64.P21.Gen.alt, Cbrt.F64.P12.Gen.alt,
+  Cbrt.F64.P5.Gen.alt]
 
 /-- The same for the programs of FMA-free ladders. -/
 def altModes64NoFma : List AltMode64 :=
   [Exp2.F64.AnyMode.Inst.p0NoFma,
   Exp2.F64.AnyMode.Inst.p1NoFma, Exp.F64.AnyMode.Inst.p0NoFma, Exp.F64.AnyMode.Inst.p1NoFma,
   Exp10.F64.AnyMode.Inst.p0NoFma, Exp10.F64.AnyMode.Inst.p1NoFma, Erf.F64.P0.Gen.alt,
-  Cbrt.F64.P40.Gen.altNoFma, Cbrt.F64.P31.Gen.altNoFma, Cbrt.F64.P21.Gen.altNoFma,
-  Cbrt.F64.P12.Gen.altNoFma, Cbrt.F64.P5.Gen.altNoFma]
+  Erf.F64.P4.Gen.alt, Cbrt.F64.P40.Gen.altNoFma, Cbrt.F64.P31.Gen.altNoFma,
+  Cbrt.F64.P21.Gen.altNoFma, Cbrt.F64.P12.Gen.altNoFma, Cbrt.F64.P5.Gen.altNoFma]
 
 /-- The binary32 `sin` programs on a domain `|x| ≤ M`: work versions. -/
 def sinfDomain : List Sin.CertifiedSin := [

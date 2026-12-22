@@ -57,6 +57,18 @@ From `95/16` on, `1 - 2^-54 < erf |x| < 1` (`Mathri.Erf.erf_big64`, `Mathri/Erf/
 
 `Mathri/Erf/F64/P0/Spec.lean` puts it together: `e64_rn_spec` (round-to-nearest, `Mathri.F64.faithful`: `|s + l - erf x| ≤ ulp/2`), `e64_dir_spec` (the directed modes, `fixDD_faithful`, with `|erf x| ≥ erf 2^-30 ≥ 2^-1000`), and `erf_alt64_spec` (`ErfSpec64 … 0` for `runAlt64` in every mode of C).
 
+## `mathri_erf_p4`
+
+Within `2^4` ulp of `erf x` on every finite input, in every rounding mode: the same program in all of them (`mathri_erf_p4` for round-to-nearest, `mathri_erf_p4_any` for `MATHRI_RM_ALT64`; `Mathri.Erf.F64.P4.Gen`, `Mathri.Erf.F64.P4.GenFma`). It is `erf_p0` with the cells of `1/16 ≤ a < 95/16` replaced (`Mathri/Erf/F64/P4/Fn.lean`, `Mathri.Erf.e64QFn`): no double-double, one rounding polynomial in doubles,
+
+    z = a - (2i + 1)/32,   z4 = (z·z)·(z·z)
+    lo = c1 + z·(c2 + z·(c3 + z·c4)),   hi = c5 + z·(c6 + z·(c7 + z·c8))
+    y = z·(z4·hi + lo) + c0,   c0 = erf((2i + 1)/32) rounded to double
+
+with `x`'s sign, and `s + l` last as `(y, ±0)`. The tiny path and the small path (`a < 1/16`) are `erf_p0`'s, `s + l` rounded in the mode. With FMA (`GenFma`) each `u·v + w` is one `fma` (`Mathri.Exp10m1.hornerFM`), without (`Gen`) a product and a sum: the same coefficients, two proofs by one parameter (`nf`) of `Mathri.Erf.maM`.
+
+The error in every mode (`Mathri/Erf/F64/P4/Poly.lean`, `e64QEval_spec`): `2^-52` per operation (`Mathri.F64.rm_mul`, `rm_add`, `rm_fma`), `|c_k| ≤ 8` and `|z| ≤ 1/32` bound the Horner errors (`hornerBE_le`), `z4` carries `z4_spec`, and the cell's check (`ECellQ.ok`, `Mathri/Erf/F64/P4/Cell.lean`) adds this to `erfCellErr` (Taylor `M = 8`, a few pieces): at most `2^-49` relatively on every cell (the worst, `i = 1`, `2^-49.15`), i.e. `2^4` ulp. [`tools/gen_erf64q.py`](../tools/gen_erf64q.py) writes the coefficients (`Data.lean`) and the checks (`Cert/Cells<k>.lean`, `decide +kernel`). `Mathri/Erf/F64/P4/Spec.lean` puts it together (`e64Q_spec`, `erfQ_alt64_spec`); `Pair.lean` gives the kernel as a pair `(s, l)` for `erfc_p5`.
+
 ## `mathri_erf_cr`
 
 `mathri_erf_cr` (`Mathri/Erf/F64/CR/Fn.lean`, `Mathri.Erf.ecrIR`) is correctly rounded in every rounding mode, on the axiom `Mathri.TMD.erf_tmd` (`Mathri/Erf/F64/CR/TMD.lean`). It runs in the caller's mode and is printed without the rounding-mode guard (`crModes64`; the FMA variant below as well). This program uses no FMA. On `a = |x|`:

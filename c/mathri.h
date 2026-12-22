@@ -1280,9 +1280,11 @@ MATHRI_GRID32(MATHRI_DECL32, erff)
    and mathri_erf_cr(x) is erf(x) correctly rounded to nearest-even; +-inf give +-1, +-0 give +-0,
    NaN gives NaN.
    mathri_erf_cr runs mathri_erf_cr (Lean: Mathri.Erf.F64.CR.GenFma.cr (axiom: Mathri.TMD.erf_tmd)),
-   mathri_erf_p0..p51 run mathri_erf_p0 (Lean: Mathri.Erf.F64.P0.GenFma.p0).
+   mathri_erf_p0..p3 run mathri_erf_p0 (Lean: Mathri.Erf.F64.P0.GenFma.p0),
+   mathri_erf_p4..p51 run mathri_erf_p4 (Lean: Mathri.Erf.F64.P4.GenFma.p4).
    Without hardware FMA: mathri_erf_cr runs mathri_erf_cr (Lean: Mathri.Erf.F64.CR.Gen.cr (axiom: Mathri.TMD.erf_tmd)),
-   mathri_erf_p0..p51 run mathri_erf_p0 (Lean: Mathri.Erf.F64.P0.Gen.p0).
+   mathri_erf_p0..p3 run mathri_erf_p0 (Lean: Mathri.Erf.F64.P0.Gen.p0),
+   mathri_erf_p4..p51 run mathri_erf_p4 (Lean: Mathri.Erf.F64.P4.Gen.p4).
    The versions _x2/_x4/_x8 run the same programs lane by lane. */
 MATHRI_GRID64(MATHRI_DECL64, erf)
 
@@ -6275,6 +6277,16 @@ mathri_f32x8 mathri_impl_erff_p0_x8(mathri_f32x8 x);
 #endif
 #ifdef MATHRI_VEC512
 mathri_f32x16 mathri_impl_erff_p0_x16(mathri_f32x16 x);
+#endif
+double mathri_impl_erf_p4(double x);
+#ifdef MATHRI_VEC128
+mathri_f64x2 mathri_impl_erf_p4_x2(mathri_f64x2 x);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f64x4 mathri_impl_erf_p4_x4(mathri_f64x4 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f64x8 mathri_impl_erf_p4_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_erf_p0(double x);
 #ifdef MATHRI_VEC128
