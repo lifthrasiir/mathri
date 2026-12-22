@@ -196,6 +196,15 @@ public import Mathri.Atanpi.F32.IN.AsinGen
 public import Mathri.Atanpi.F32.IN.AcosGen
 public import Mathri.Atanpi.F32.P0.Atan2Gen
 public import Mathri.Atanpi.F64.P0.Gen
+public import Mathri.Atanpi.F64.P4.Gen
+public import Mathri.Atanpi.F64.P4.Atan2Gen
+public import Mathri.Atanpi.F64.P13.Atan2Gen
+public import Mathri.Atanpi.F64.P13.Gen
+public import Mathri.Atanpi.F64.P28.Gen
+public import Mathri.Atanpi.F64.P3.AsinGen
+public import Mathri.Atanpi.F64.P3.AcosGen
+public import Mathri.Atanpi.F64.P27.AsinGen
+public import Mathri.Atanpi.F64.P27.AcosGen
 public import Mathri.Atanpi.F64.CR.Gen
 public import Mathri.Atanpi.F64.IN.Gen
 public import Mathri.Atanpi.F64.P0.AsinGen
@@ -909,29 +918,44 @@ def atan2pif : Fam where
 
 def atanpi : Fam where
   F := Atanpi.atanpi
-  ladder := [prog Atanpi.ofAtanpi Atanpi.F64.P0.Gen.p0,
+  ladder := [prog Atanpi.ofAtanpi Atanpi.F64.P28.Gen.p28,
+    prog Atanpi.ofAtanpi Atanpi.F64.P13.Gen.p13,
+    prog Atanpi.ofAtanpi Atanpi.F64.P4.Gen.p4,
+    prog Atanpi.ofAtanpi Atanpi.F64.P0.Gen.p0,
     progV Atanpi.ofAtanpiCR Atanpi.F64.CR.Gen.cr Atanpi.F64.CR.Gen.cr_spmd]
-  ladderNoFma := [prog Atanpi.ofAtanpi Atanpi.F64.P0.Gen.p0NoFma,
+  ladderNoFma := [prog Atanpi.ofAtanpi Atanpi.F64.P28.Gen.p28NoFma,
+    prog Atanpi.ofAtanpi Atanpi.F64.P13.Gen.p13NoFma,
+    prog Atanpi.ofAtanpi Atanpi.F64.P0.Gen.p0NoFma,
     progV Atanpi.ofAtanpiCR Atanpi.F64.CR.Gen.crNoFma Atanpi.F64.CR.Gen.crNoFma_spmd]
 
 def asinpi : Fam where
   F := Atanpi.asinpi
-  ladder := [prog Atanpi.ofAsinpi Atanpi.F64.P0.AsinGen.p0,
+  ladder := [prog Atanpi.ofAsinpi Atanpi.F64.P27.AsinGen.p27,
+    prog Atanpi.ofAsinpi Atanpi.F64.P3.AsinGen.p3,
+    prog Atanpi.ofAsinpi Atanpi.F64.P0.AsinGen.p0,
     prog Atanpi.ofAsinpiCR Atanpi.F64.CR.AsinGen.cr]
-  ladderNoFma := [prog Atanpi.ofAsinpi Atanpi.F64.P0.AsinGen.p0NoFma,
+  ladderNoFma := [prog Atanpi.ofAsinpi Atanpi.F64.P27.AsinGen.p27NoFma,
+    prog Atanpi.ofAsinpi Atanpi.F64.P3.AsinGen.p3NoFma,
+    prog Atanpi.ofAsinpi Atanpi.F64.P0.AsinGen.p0NoFma,
     prog Atanpi.ofAsinpiCR Atanpi.F64.CR.AsinGen.crNoFma]
 
 def acospi : Fam where
   F := Atanpi.acospi
-  ladder := [prog Atanpi.ofAcospi Atanpi.F64.P0.AcosGen.p0,
+  ladder := [prog Atanpi.ofAcospi Atanpi.F64.P27.AcosGen.p27,
+    prog Atanpi.ofAcospi Atanpi.F64.P3.AcosGen.p3,
+    prog Atanpi.ofAcospi Atanpi.F64.P0.AcosGen.p0,
     prog Atanpi.ofAcospiCR Atanpi.F64.CR.AcosGen.cr]
-  ladderNoFma := [prog Atanpi.ofAcospi Atanpi.F64.P0.AcosGen.p0NoFma,
+  ladderNoFma := [prog Atanpi.ofAcospi Atanpi.F64.P27.AcosGen.p27NoFma,
+    prog Atanpi.ofAcospi Atanpi.F64.P3.AcosGen.p3NoFma,
+    prog Atanpi.ofAcospi Atanpi.F64.P0.AcosGen.p0NoFma,
     prog Atanpi.ofAcospiCR Atanpi.F64.CR.AcosGen.crNoFma]
 
 /-- `cr` in the directed modes from `mathri_atan2pi_in` (`dirs64Of2`). -/
 def atan2pi : Fam where
   F := Atanpi.atan2pi
-  ladder := [prog Atanpi.ofAtan2pi Atanpi.F64.P0.Atan2Gen.p0,
+  ladder := [prog Atanpi.ofAtan2pi Atanpi.F64.P13.Atan2Gen.p13,
+    prog Atanpi.ofAtan2pi Atanpi.F64.P4.Atan2Gen.p4,
+    prog Atanpi.ofAtan2pi Atanpi.F64.P0.Atan2Gen.p0,
     prog Atanpi.ofAtan2piCR Atanpi.F64.CR.Atan2Gen.cr]
   ladderNoFma := [prog Atanpi.ofAtan2pi Atanpi.F64.P0.Atan2Gen.p0NoFma,
     prog Atanpi.ofAtan2piCR Atanpi.F64.CR.Atan2Gen.crNoFma]

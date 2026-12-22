@@ -6332,6 +6332,70 @@ const mathri_impl mathri_impls[] = {
 #endif
 #endif
 #if MATHRI_FMA
+  {"mathri_atanpi_p28", "atanpi", 64, 28, 0.0, 1, 1, 0u, "Mathri.Atanpi.F64.P28.Gen.p28", 0, (mathri_fnptr)mathri_impl_atanpi_p28},
+#else
+  {"mathri_atanpi_p28", "atanpi", 64, 28, 0.0, 1, 1, MATHRI_IMPL_NOFMA, "Mathri.Atanpi.F64.P28.Gen.p28NoFma", 0, (mathri_fnptr)mathri_impl_atanpi_p28},
+#endif
+#if MATHRI_FMA
+  {"mathri_atanpi_p28", "atanpi", 64, 28, 0.0, 2, 1, 0u, "Mathri.Atanpi.F64.P28.Gen.p28", 0, (mathri_fnptr)mathri_impl_atanpi_p28_x2},
+#else
+  {"mathri_atanpi_p28", "atanpi", 64, 28, 0.0, 2, 1, MATHRI_IMPL_NOFMA, "Mathri.Atanpi.F64.P28.Gen.p28NoFma", 0, (mathri_fnptr)mathri_impl_atanpi_p28_x2},
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+  {"mathri_atanpi_p28", "atanpi", 64, 28, 0.0, 4, 1, 0u, "Mathri.Atanpi.F64.P28.Gen.p28", 0, (mathri_fnptr)mathri_impl_atanpi_p28_x4},
+#else
+  {"mathri_atanpi_p28", "atanpi", 64, 28, 0.0, 4, 1, MATHRI_IMPL_NOFMA, "Mathri.Atanpi.F64.P28.Gen.p28NoFma", 0, (mathri_fnptr)mathri_impl_atanpi_p28_x4},
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+  {"mathri_atanpi_p28", "atanpi", 64, 28, 0.0, 8, 1, 0u, "Mathri.Atanpi.F64.P28.Gen.p28", 0, (mathri_fnptr)mathri_impl_atanpi_p28_x8},
+#else
+  {"mathri_atanpi_p28", "atanpi", 64, 28, 0.0, 8, 1, MATHRI_IMPL_NOFMA, "Mathri.Atanpi.F64.P28.Gen.p28NoFma", 0, (mathri_fnptr)mathri_impl_atanpi_p28_x8},
+#endif
+#endif
+#if MATHRI_FMA
+  {"mathri_atanpi_p13", "atanpi", 64, 13, 0.0, 1, 1, 0u, "Mathri.Atanpi.F64.P13.Gen.p13", 0, (mathri_fnptr)mathri_impl_atanpi_p13},
+#else
+  {"mathri_atanpi_p13", "atanpi", 64, 13, 0.0, 1, 1, MATHRI_IMPL_NOFMA, "Mathri.Atanpi.F64.P13.Gen.p13NoFma", 0, (mathri_fnptr)mathri_impl_atanpi_p13},
+#endif
+#if MATHRI_FMA
+  {"mathri_atanpi_p13", "atanpi", 64, 13, 0.0, 2, 1, 0u, "Mathri.Atanpi.F64.P13.Gen.p13", 0, (mathri_fnptr)mathri_impl_atanpi_p13_x2},
+#else
+  {"mathri_atanpi_p13", "atanpi", 64, 13, 0.0, 2, 1, MATHRI_IMPL_NOFMA, "Mathri.Atanpi.F64.P13.Gen.p13NoFma", 0, (mathri_fnptr)mathri_impl_atanpi_p13_x2},
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+  {"mathri_atanpi_p13", "atanpi", 64, 13, 0.0, 4, 1, 0u, "Mathri.Atanpi.F64.P13.Gen.p13", 0, (mathri_fnptr)mathri_impl_atanpi_p13_x4},
+#else
+  {"mathri_atanpi_p13", "atanpi", 64, 13, 0.0, 4, 1, MATHRI_IMPL_NOFMA, "Mathri.Atanpi.F64.P13.Gen.p13NoFma", 0, (mathri_fnptr)mathri_impl_atanpi_p13_x4},
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+  {"mathri_atanpi_p13", "atanpi", 64, 13, 0.0, 8, 1, 0u, "Mathri.Atanpi.F64.P13.Gen.p13", 0, (mathri_fnptr)mathri_impl_atanpi_p13_x8},
+#else
+  {"mathri_atanpi_p13", "atanpi", 64, 13, 0.0, 8, 1, MATHRI_IMPL_NOFMA, "Mathri.Atanpi.F64.P13.Gen.p13NoFma", 0, (mathri_fnptr)mathri_impl_atanpi_p13_x8},
+#endif
+#endif
+#if MATHRI_FMA
+  {"mathri_atanpi_p4", "atanpi", 64, 4, 0.0, 1, 1, 0u, "Mathri.Atanpi.F64.P4.Gen.p4", 0, (mathri_fnptr)mathri_impl_atanpi_p4},
+#endif
+#if MATHRI_FMA
+  {"mathri_atanpi_p4", "atanpi", 64, 4, 0.0, 2, 1, 0u, "Mathri.Atanpi.F64.P4.Gen.p4", 0, (mathri_fnptr)mathri_impl_atanpi_p4_x2},
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+  {"mathri_atanpi_p4", "atanpi", 64, 4, 0.0, 4, 1, 0u, "Mathri.Atanpi.F64.P4.Gen.p4", 0, (mathri_fnptr)mathri_impl_atanpi_p4_x4},
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+  {"mathri_atanpi_p4", "atanpi", 64, 4, 0.0, 8, 1, 0u, "Mathri.Atanpi.F64.P4.Gen.p4", 0, (mathri_fnptr)mathri_impl_atanpi_p4_x8},
+#endif
+#endif
+#if MATHRI_FMA
   {"mathri_atanpi_p0", "atanpi", 64, 0, 0.0, 1, 1, 0u, "Mathri.Atanpi.F64.P0.Gen.p0", 0, (mathri_fnptr)mathri_impl_atanpi_p0},
 #else
   {"mathri_atanpi_p0", "atanpi", 64, 0, 0.0, 1, 1, MATHRI_IMPL_NOFMA, "Mathri.Atanpi.F64.P0.Gen.p0NoFma", 0, (mathri_fnptr)mathri_impl_atanpi_p0},
@@ -6377,6 +6441,54 @@ const mathri_impl mathri_impls[] = {
   {"mathri_atanpi_cr", "atanpi", 64, -1, 0.0, 8, 1, 0u, "Mathri.Atanpi.F64.CR.Gen.cr_spmd", "Mathri.TMD.atanpi_tmd", (mathri_fnptr)mathri_impl_atanpi_cr_x8},
 #else
   {"mathri_atanpi_cr", "atanpi", 64, -1, 0.0, 8, 1, MATHRI_IMPL_NOFMA, "Mathri.Atanpi.F64.CR.Gen.crNoFma_spmd", "Mathri.TMD.atanpi_tmd", (mathri_fnptr)mathri_impl_atanpi_cr_x8},
+#endif
+#endif
+#if MATHRI_FMA
+  {"mathri_asinpi_p27", "asinpi", 64, 27, 0.0, 1, 1, 0u, "Mathri.Atanpi.F64.P27.AsinGen.p27", 0, (mathri_fnptr)mathri_impl_asinpi_p27},
+#else
+  {"mathri_asinpi_p27", "asinpi", 64, 27, 0.0, 1, 1, MATHRI_IMPL_NOFMA, "Mathri.Atanpi.F64.P27.AsinGen.p27NoFma", 0, (mathri_fnptr)mathri_impl_asinpi_p27},
+#endif
+#if MATHRI_FMA
+  {"mathri_asinpi_p27", "asinpi", 64, 27, 0.0, 2, 1, 0u, "Mathri.Atanpi.F64.P27.AsinGen.p27", 0, (mathri_fnptr)mathri_impl_asinpi_p27_x2},
+#else
+  {"mathri_asinpi_p27", "asinpi", 64, 27, 0.0, 2, 1, MATHRI_IMPL_NOFMA, "Mathri.Atanpi.F64.P27.AsinGen.p27NoFma", 0, (mathri_fnptr)mathri_impl_asinpi_p27_x2},
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+  {"mathri_asinpi_p27", "asinpi", 64, 27, 0.0, 4, 1, 0u, "Mathri.Atanpi.F64.P27.AsinGen.p27", 0, (mathri_fnptr)mathri_impl_asinpi_p27_x4},
+#else
+  {"mathri_asinpi_p27", "asinpi", 64, 27, 0.0, 4, 1, MATHRI_IMPL_NOFMA, "Mathri.Atanpi.F64.P27.AsinGen.p27NoFma", 0, (mathri_fnptr)mathri_impl_asinpi_p27_x4},
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+  {"mathri_asinpi_p27", "asinpi", 64, 27, 0.0, 8, 1, 0u, "Mathri.Atanpi.F64.P27.AsinGen.p27", 0, (mathri_fnptr)mathri_impl_asinpi_p27_x8},
+#else
+  {"mathri_asinpi_p27", "asinpi", 64, 27, 0.0, 8, 1, MATHRI_IMPL_NOFMA, "Mathri.Atanpi.F64.P27.AsinGen.p27NoFma", 0, (mathri_fnptr)mathri_impl_asinpi_p27_x8},
+#endif
+#endif
+#if MATHRI_FMA
+  {"mathri_asinpi_p3", "asinpi", 64, 3, 0.0, 1, 1, 0u, "Mathri.Atanpi.F64.P3.AsinGen.p3", 0, (mathri_fnptr)mathri_impl_asinpi_p3},
+#else
+  {"mathri_asinpi_p3", "asinpi", 64, 3, 0.0, 1, 1, MATHRI_IMPL_NOFMA, "Mathri.Atanpi.F64.P3.AsinGen.p3NoFma", 0, (mathri_fnptr)mathri_impl_asinpi_p3},
+#endif
+#if MATHRI_FMA
+  {"mathri_asinpi_p3", "asinpi", 64, 3, 0.0, 2, 1, 0u, "Mathri.Atanpi.F64.P3.AsinGen.p3", 0, (mathri_fnptr)mathri_impl_asinpi_p3_x2},
+#else
+  {"mathri_asinpi_p3", "asinpi", 64, 3, 0.0, 2, 1, MATHRI_IMPL_NOFMA, "Mathri.Atanpi.F64.P3.AsinGen.p3NoFma", 0, (mathri_fnptr)mathri_impl_asinpi_p3_x2},
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+  {"mathri_asinpi_p3", "asinpi", 64, 3, 0.0, 4, 1, 0u, "Mathri.Atanpi.F64.P3.AsinGen.p3", 0, (mathri_fnptr)mathri_impl_asinpi_p3_x4},
+#else
+  {"mathri_asinpi_p3", "asinpi", 64, 3, 0.0, 4, 1, MATHRI_IMPL_NOFMA, "Mathri.Atanpi.F64.P3.AsinGen.p3NoFma", 0, (mathri_fnptr)mathri_impl_asinpi_p3_x4},
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+  {"mathri_asinpi_p3", "asinpi", 64, 3, 0.0, 8, 1, 0u, "Mathri.Atanpi.F64.P3.AsinGen.p3", 0, (mathri_fnptr)mathri_impl_asinpi_p3_x8},
+#else
+  {"mathri_asinpi_p3", "asinpi", 64, 3, 0.0, 8, 1, MATHRI_IMPL_NOFMA, "Mathri.Atanpi.F64.P3.AsinGen.p3NoFma", 0, (mathri_fnptr)mathri_impl_asinpi_p3_x8},
 #endif
 #endif
 #if MATHRI_FMA
@@ -6428,6 +6540,54 @@ const mathri_impl mathri_impls[] = {
 #endif
 #endif
 #if MATHRI_FMA
+  {"mathri_acospi_p27", "acospi", 64, 27, 0.0, 1, 1, 0u, "Mathri.Atanpi.F64.P27.AcosGen.p27", 0, (mathri_fnptr)mathri_impl_acospi_p27},
+#else
+  {"mathri_acospi_p27", "acospi", 64, 27, 0.0, 1, 1, MATHRI_IMPL_NOFMA, "Mathri.Atanpi.F64.P27.AcosGen.p27NoFma", 0, (mathri_fnptr)mathri_impl_acospi_p27},
+#endif
+#if MATHRI_FMA
+  {"mathri_acospi_p27", "acospi", 64, 27, 0.0, 2, 1, 0u, "Mathri.Atanpi.F64.P27.AcosGen.p27", 0, (mathri_fnptr)mathri_impl_acospi_p27_x2},
+#else
+  {"mathri_acospi_p27", "acospi", 64, 27, 0.0, 2, 1, MATHRI_IMPL_NOFMA, "Mathri.Atanpi.F64.P27.AcosGen.p27NoFma", 0, (mathri_fnptr)mathri_impl_acospi_p27_x2},
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+  {"mathri_acospi_p27", "acospi", 64, 27, 0.0, 4, 1, 0u, "Mathri.Atanpi.F64.P27.AcosGen.p27", 0, (mathri_fnptr)mathri_impl_acospi_p27_x4},
+#else
+  {"mathri_acospi_p27", "acospi", 64, 27, 0.0, 4, 1, MATHRI_IMPL_NOFMA, "Mathri.Atanpi.F64.P27.AcosGen.p27NoFma", 0, (mathri_fnptr)mathri_impl_acospi_p27_x4},
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+  {"mathri_acospi_p27", "acospi", 64, 27, 0.0, 8, 1, 0u, "Mathri.Atanpi.F64.P27.AcosGen.p27", 0, (mathri_fnptr)mathri_impl_acospi_p27_x8},
+#else
+  {"mathri_acospi_p27", "acospi", 64, 27, 0.0, 8, 1, MATHRI_IMPL_NOFMA, "Mathri.Atanpi.F64.P27.AcosGen.p27NoFma", 0, (mathri_fnptr)mathri_impl_acospi_p27_x8},
+#endif
+#endif
+#if MATHRI_FMA
+  {"mathri_acospi_p3", "acospi", 64, 3, 0.0, 1, 1, 0u, "Mathri.Atanpi.F64.P3.AcosGen.p3", 0, (mathri_fnptr)mathri_impl_acospi_p3},
+#else
+  {"mathri_acospi_p3", "acospi", 64, 3, 0.0, 1, 1, MATHRI_IMPL_NOFMA, "Mathri.Atanpi.F64.P3.AcosGen.p3NoFma", 0, (mathri_fnptr)mathri_impl_acospi_p3},
+#endif
+#if MATHRI_FMA
+  {"mathri_acospi_p3", "acospi", 64, 3, 0.0, 2, 1, 0u, "Mathri.Atanpi.F64.P3.AcosGen.p3", 0, (mathri_fnptr)mathri_impl_acospi_p3_x2},
+#else
+  {"mathri_acospi_p3", "acospi", 64, 3, 0.0, 2, 1, MATHRI_IMPL_NOFMA, "Mathri.Atanpi.F64.P3.AcosGen.p3NoFma", 0, (mathri_fnptr)mathri_impl_acospi_p3_x2},
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+  {"mathri_acospi_p3", "acospi", 64, 3, 0.0, 4, 1, 0u, "Mathri.Atanpi.F64.P3.AcosGen.p3", 0, (mathri_fnptr)mathri_impl_acospi_p3_x4},
+#else
+  {"mathri_acospi_p3", "acospi", 64, 3, 0.0, 4, 1, MATHRI_IMPL_NOFMA, "Mathri.Atanpi.F64.P3.AcosGen.p3NoFma", 0, (mathri_fnptr)mathri_impl_acospi_p3_x4},
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+  {"mathri_acospi_p3", "acospi", 64, 3, 0.0, 8, 1, 0u, "Mathri.Atanpi.F64.P3.AcosGen.p3", 0, (mathri_fnptr)mathri_impl_acospi_p3_x8},
+#else
+  {"mathri_acospi_p3", "acospi", 64, 3, 0.0, 8, 1, MATHRI_IMPL_NOFMA, "Mathri.Atanpi.F64.P3.AcosGen.p3NoFma", 0, (mathri_fnptr)mathri_impl_acospi_p3_x8},
+#endif
+#endif
+#if MATHRI_FMA
   {"mathri_acospi_p0", "acospi", 64, 0, 0.0, 1, 1, 0u, "Mathri.Atanpi.F64.P0.AcosGen.p0", 0, (mathri_fnptr)mathri_impl_acospi_p0},
 #else
   {"mathri_acospi_p0", "acospi", 64, 0, 0.0, 1, 1, MATHRI_IMPL_NOFMA, "Mathri.Atanpi.F64.P0.AcosGen.p0NoFma", 0, (mathri_fnptr)mathri_impl_acospi_p0},
@@ -6473,6 +6633,38 @@ const mathri_impl mathri_impls[] = {
   {"mathri_acospi_cr", "acospi", 64, -1, 0.0, 8, 1, 0u, "Mathri.Atanpi.F64.CR.AcosGen.cr", "Mathri.TMD.acospi_tmd", (mathri_fnptr)mathri_impl_acospi_cr_x8},
 #else
   {"mathri_acospi_cr", "acospi", 64, -1, 0.0, 8, 1, MATHRI_IMPL_NOFMA, "Mathri.Atanpi.F64.CR.AcosGen.crNoFma", "Mathri.TMD.acospi_tmd", (mathri_fnptr)mathri_impl_acospi_cr_x8},
+#endif
+#endif
+#if MATHRI_FMA
+  {"mathri_atan2pi_p13", "atan2pi", 64, 13, 0.0, 1, 2, 0u, "Mathri.Atanpi.F64.P13.Atan2Gen.p13", 0, (mathri_fnptr)mathri_impl_atan2pi_p13},
+#endif
+#if MATHRI_FMA
+  {"mathri_atan2pi_p13", "atan2pi", 64, 13, 0.0, 2, 2, 0u, "Mathri.Atanpi.F64.P13.Atan2Gen.p13", 0, (mathri_fnptr)mathri_impl_atan2pi_p13_x2},
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+  {"mathri_atan2pi_p13", "atan2pi", 64, 13, 0.0, 4, 2, 0u, "Mathri.Atanpi.F64.P13.Atan2Gen.p13", 0, (mathri_fnptr)mathri_impl_atan2pi_p13_x4},
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+  {"mathri_atan2pi_p13", "atan2pi", 64, 13, 0.0, 8, 2, 0u, "Mathri.Atanpi.F64.P13.Atan2Gen.p13", 0, (mathri_fnptr)mathri_impl_atan2pi_p13_x8},
+#endif
+#endif
+#if MATHRI_FMA
+  {"mathri_atan2pi_p4", "atan2pi", 64, 4, 0.0, 1, 2, 0u, "Mathri.Atanpi.F64.P4.Atan2Gen.p4", 0, (mathri_fnptr)mathri_impl_atan2pi_p4},
+#endif
+#if MATHRI_FMA
+  {"mathri_atan2pi_p4", "atan2pi", 64, 4, 0.0, 2, 2, 0u, "Mathri.Atanpi.F64.P4.Atan2Gen.p4", 0, (mathri_fnptr)mathri_impl_atan2pi_p4_x2},
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+  {"mathri_atan2pi_p4", "atan2pi", 64, 4, 0.0, 4, 2, 0u, "Mathri.Atanpi.F64.P4.Atan2Gen.p4", 0, (mathri_fnptr)mathri_impl_atan2pi_p4_x4},
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+  {"mathri_atan2pi_p4", "atan2pi", 64, 4, 0.0, 8, 2, 0u, "Mathri.Atanpi.F64.P4.Atan2Gen.p4", 0, (mathri_fnptr)mathri_impl_atan2pi_p4_x8},
 #endif
 #endif
 #if MATHRI_FMA
@@ -14090,213 +14282,441 @@ MATHRI_EXPORT64(atanpi, p0, atanpi_p0)
 MATHRI_EXPORT64(atanpi, p1, atanpi_p0)
 MATHRI_EXPORT64(atanpi, p2, atanpi_p0)
 MATHRI_EXPORT64(atanpi, p3, atanpi_p0)
+#if MATHRI_FMA
+MATHRI_EXPORT64(atanpi, p4, atanpi_p4)
+#else
 MATHRI_EXPORT64(atanpi, p4, atanpi_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(atanpi, p5, atanpi_p4)
+#else
 MATHRI_EXPORT64(atanpi, p5, atanpi_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(atanpi, p6, atanpi_p4)
+#else
 MATHRI_EXPORT64(atanpi, p6, atanpi_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(atanpi, p7, atanpi_p4)
+#else
 MATHRI_EXPORT64(atanpi, p7, atanpi_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(atanpi, p8, atanpi_p4)
+#else
 MATHRI_EXPORT64(atanpi, p8, atanpi_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(atanpi, p9, atanpi_p4)
+#else
 MATHRI_EXPORT64(atanpi, p9, atanpi_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(atanpi, p10, atanpi_p4)
+#else
 MATHRI_EXPORT64(atanpi, p10, atanpi_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(atanpi, p11, atanpi_p4)
+#else
 MATHRI_EXPORT64(atanpi, p11, atanpi_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(atanpi, p12, atanpi_p4)
+#else
 MATHRI_EXPORT64(atanpi, p12, atanpi_p0)
-MATHRI_EXPORT64(atanpi, p13, atanpi_p0)
-MATHRI_EXPORT64(atanpi, p14, atanpi_p0)
-MATHRI_EXPORT64(atanpi, p15, atanpi_p0)
-MATHRI_EXPORT64(atanpi, p16, atanpi_p0)
-MATHRI_EXPORT64(atanpi, p17, atanpi_p0)
-MATHRI_EXPORT64(atanpi, p18, atanpi_p0)
-MATHRI_EXPORT64(atanpi, p19, atanpi_p0)
-MATHRI_EXPORT64(atanpi, p20, atanpi_p0)
-MATHRI_EXPORT64(atanpi, p21, atanpi_p0)
-MATHRI_EXPORT64(atanpi, p22, atanpi_p0)
-MATHRI_EXPORT64(atanpi, p23, atanpi_p0)
-MATHRI_EXPORT64(atanpi, p24, atanpi_p0)
-MATHRI_EXPORT64(atanpi, p25, atanpi_p0)
-MATHRI_EXPORT64(atanpi, p26, atanpi_p0)
-MATHRI_EXPORT64(atanpi, p27, atanpi_p0)
-MATHRI_EXPORT64(atanpi, p28, atanpi_p0)
-MATHRI_EXPORT64(atanpi, p29, atanpi_p0)
-MATHRI_EXPORT64(atanpi, p30, atanpi_p0)
-MATHRI_EXPORT64(atanpi, p31, atanpi_p0)
-MATHRI_EXPORT64(atanpi, p32, atanpi_p0)
-MATHRI_EXPORT64(atanpi, p33, atanpi_p0)
-MATHRI_EXPORT64(atanpi, p34, atanpi_p0)
-MATHRI_EXPORT64(atanpi, p35, atanpi_p0)
-MATHRI_EXPORT64(atanpi, p36, atanpi_p0)
-MATHRI_EXPORT64(atanpi, p37, atanpi_p0)
-MATHRI_EXPORT64(atanpi, p38, atanpi_p0)
-MATHRI_EXPORT64(atanpi, p39, atanpi_p0)
-MATHRI_EXPORT64(atanpi, p40, atanpi_p0)
-MATHRI_EXPORT64(atanpi, p41, atanpi_p0)
-MATHRI_EXPORT64(atanpi, p42, atanpi_p0)
-MATHRI_EXPORT64(atanpi, p43, atanpi_p0)
-MATHRI_EXPORT64(atanpi, p44, atanpi_p0)
-MATHRI_EXPORT64(atanpi, p45, atanpi_p0)
-MATHRI_EXPORT64(atanpi, p46, atanpi_p0)
-MATHRI_EXPORT64(atanpi, p47, atanpi_p0)
-MATHRI_EXPORT64(atanpi, p48, atanpi_p0)
-MATHRI_EXPORT64(atanpi, p49, atanpi_p0)
-MATHRI_EXPORT64(atanpi, p50, atanpi_p0)
-MATHRI_EXPORT64(atanpi, p51, atanpi_p0)
+#endif
+MATHRI_EXPORT64(atanpi, p13, atanpi_p13)
+MATHRI_EXPORT64(atanpi, p14, atanpi_p13)
+MATHRI_EXPORT64(atanpi, p15, atanpi_p13)
+MATHRI_EXPORT64(atanpi, p16, atanpi_p13)
+MATHRI_EXPORT64(atanpi, p17, atanpi_p13)
+MATHRI_EXPORT64(atanpi, p18, atanpi_p13)
+MATHRI_EXPORT64(atanpi, p19, atanpi_p13)
+MATHRI_EXPORT64(atanpi, p20, atanpi_p13)
+MATHRI_EXPORT64(atanpi, p21, atanpi_p13)
+MATHRI_EXPORT64(atanpi, p22, atanpi_p13)
+MATHRI_EXPORT64(atanpi, p23, atanpi_p13)
+MATHRI_EXPORT64(atanpi, p24, atanpi_p13)
+MATHRI_EXPORT64(atanpi, p25, atanpi_p13)
+MATHRI_EXPORT64(atanpi, p26, atanpi_p13)
+MATHRI_EXPORT64(atanpi, p27, atanpi_p13)
+MATHRI_EXPORT64(atanpi, p28, atanpi_p28)
+MATHRI_EXPORT64(atanpi, p29, atanpi_p28)
+MATHRI_EXPORT64(atanpi, p30, atanpi_p28)
+MATHRI_EXPORT64(atanpi, p31, atanpi_p28)
+MATHRI_EXPORT64(atanpi, p32, atanpi_p28)
+MATHRI_EXPORT64(atanpi, p33, atanpi_p28)
+MATHRI_EXPORT64(atanpi, p34, atanpi_p28)
+MATHRI_EXPORT64(atanpi, p35, atanpi_p28)
+MATHRI_EXPORT64(atanpi, p36, atanpi_p28)
+MATHRI_EXPORT64(atanpi, p37, atanpi_p28)
+MATHRI_EXPORT64(atanpi, p38, atanpi_p28)
+MATHRI_EXPORT64(atanpi, p39, atanpi_p28)
+MATHRI_EXPORT64(atanpi, p40, atanpi_p28)
+MATHRI_EXPORT64(atanpi, p41, atanpi_p28)
+MATHRI_EXPORT64(atanpi, p42, atanpi_p28)
+MATHRI_EXPORT64(atanpi, p43, atanpi_p28)
+MATHRI_EXPORT64(atanpi, p44, atanpi_p28)
+MATHRI_EXPORT64(atanpi, p45, atanpi_p28)
+MATHRI_EXPORT64(atanpi, p46, atanpi_p28)
+MATHRI_EXPORT64(atanpi, p47, atanpi_p28)
+MATHRI_EXPORT64(atanpi, p48, atanpi_p28)
+MATHRI_EXPORT64(atanpi, p49, atanpi_p28)
+MATHRI_EXPORT64(atanpi, p50, atanpi_p28)
+MATHRI_EXPORT64(atanpi, p51, atanpi_p28)
 MATHRI_EXPORT64(asinpi, cr, asinpi_cr)
 MATHRI_EXPORT64(asinpi, p0, asinpi_p0)
 MATHRI_EXPORT64(asinpi, p1, asinpi_p0)
 MATHRI_EXPORT64(asinpi, p2, asinpi_p0)
-MATHRI_EXPORT64(asinpi, p3, asinpi_p0)
-MATHRI_EXPORT64(asinpi, p4, asinpi_p0)
-MATHRI_EXPORT64(asinpi, p5, asinpi_p0)
-MATHRI_EXPORT64(asinpi, p6, asinpi_p0)
-MATHRI_EXPORT64(asinpi, p7, asinpi_p0)
-MATHRI_EXPORT64(asinpi, p8, asinpi_p0)
-MATHRI_EXPORT64(asinpi, p9, asinpi_p0)
-MATHRI_EXPORT64(asinpi, p10, asinpi_p0)
-MATHRI_EXPORT64(asinpi, p11, asinpi_p0)
-MATHRI_EXPORT64(asinpi, p12, asinpi_p0)
-MATHRI_EXPORT64(asinpi, p13, asinpi_p0)
-MATHRI_EXPORT64(asinpi, p14, asinpi_p0)
-MATHRI_EXPORT64(asinpi, p15, asinpi_p0)
-MATHRI_EXPORT64(asinpi, p16, asinpi_p0)
-MATHRI_EXPORT64(asinpi, p17, asinpi_p0)
-MATHRI_EXPORT64(asinpi, p18, asinpi_p0)
-MATHRI_EXPORT64(asinpi, p19, asinpi_p0)
-MATHRI_EXPORT64(asinpi, p20, asinpi_p0)
-MATHRI_EXPORT64(asinpi, p21, asinpi_p0)
-MATHRI_EXPORT64(asinpi, p22, asinpi_p0)
-MATHRI_EXPORT64(asinpi, p23, asinpi_p0)
-MATHRI_EXPORT64(asinpi, p24, asinpi_p0)
-MATHRI_EXPORT64(asinpi, p25, asinpi_p0)
-MATHRI_EXPORT64(asinpi, p26, asinpi_p0)
-MATHRI_EXPORT64(asinpi, p27, asinpi_p0)
-MATHRI_EXPORT64(asinpi, p28, asinpi_p0)
-MATHRI_EXPORT64(asinpi, p29, asinpi_p0)
-MATHRI_EXPORT64(asinpi, p30, asinpi_p0)
-MATHRI_EXPORT64(asinpi, p31, asinpi_p0)
-MATHRI_EXPORT64(asinpi, p32, asinpi_p0)
-MATHRI_EXPORT64(asinpi, p33, asinpi_p0)
-MATHRI_EXPORT64(asinpi, p34, asinpi_p0)
-MATHRI_EXPORT64(asinpi, p35, asinpi_p0)
-MATHRI_EXPORT64(asinpi, p36, asinpi_p0)
-MATHRI_EXPORT64(asinpi, p37, asinpi_p0)
-MATHRI_EXPORT64(asinpi, p38, asinpi_p0)
-MATHRI_EXPORT64(asinpi, p39, asinpi_p0)
-MATHRI_EXPORT64(asinpi, p40, asinpi_p0)
-MATHRI_EXPORT64(asinpi, p41, asinpi_p0)
-MATHRI_EXPORT64(asinpi, p42, asinpi_p0)
-MATHRI_EXPORT64(asinpi, p43, asinpi_p0)
-MATHRI_EXPORT64(asinpi, p44, asinpi_p0)
-MATHRI_EXPORT64(asinpi, p45, asinpi_p0)
-MATHRI_EXPORT64(asinpi, p46, asinpi_p0)
-MATHRI_EXPORT64(asinpi, p47, asinpi_p0)
-MATHRI_EXPORT64(asinpi, p48, asinpi_p0)
-MATHRI_EXPORT64(asinpi, p49, asinpi_p0)
-MATHRI_EXPORT64(asinpi, p50, asinpi_p0)
-MATHRI_EXPORT64(asinpi, p51, asinpi_p0)
+MATHRI_EXPORT64(asinpi, p3, asinpi_p3)
+MATHRI_EXPORT64(asinpi, p4, asinpi_p3)
+MATHRI_EXPORT64(asinpi, p5, asinpi_p3)
+MATHRI_EXPORT64(asinpi, p6, asinpi_p3)
+MATHRI_EXPORT64(asinpi, p7, asinpi_p3)
+MATHRI_EXPORT64(asinpi, p8, asinpi_p3)
+MATHRI_EXPORT64(asinpi, p9, asinpi_p3)
+MATHRI_EXPORT64(asinpi, p10, asinpi_p3)
+MATHRI_EXPORT64(asinpi, p11, asinpi_p3)
+MATHRI_EXPORT64(asinpi, p12, asinpi_p3)
+MATHRI_EXPORT64(asinpi, p13, asinpi_p3)
+MATHRI_EXPORT64(asinpi, p14, asinpi_p3)
+MATHRI_EXPORT64(asinpi, p15, asinpi_p3)
+MATHRI_EXPORT64(asinpi, p16, asinpi_p3)
+MATHRI_EXPORT64(asinpi, p17, asinpi_p3)
+MATHRI_EXPORT64(asinpi, p18, asinpi_p3)
+MATHRI_EXPORT64(asinpi, p19, asinpi_p3)
+MATHRI_EXPORT64(asinpi, p20, asinpi_p3)
+MATHRI_EXPORT64(asinpi, p21, asinpi_p3)
+MATHRI_EXPORT64(asinpi, p22, asinpi_p3)
+MATHRI_EXPORT64(asinpi, p23, asinpi_p3)
+MATHRI_EXPORT64(asinpi, p24, asinpi_p3)
+MATHRI_EXPORT64(asinpi, p25, asinpi_p3)
+MATHRI_EXPORT64(asinpi, p26, asinpi_p3)
+MATHRI_EXPORT64(asinpi, p27, asinpi_p27)
+MATHRI_EXPORT64(asinpi, p28, asinpi_p27)
+MATHRI_EXPORT64(asinpi, p29, asinpi_p27)
+MATHRI_EXPORT64(asinpi, p30, asinpi_p27)
+MATHRI_EXPORT64(asinpi, p31, asinpi_p27)
+MATHRI_EXPORT64(asinpi, p32, asinpi_p27)
+MATHRI_EXPORT64(asinpi, p33, asinpi_p27)
+MATHRI_EXPORT64(asinpi, p34, asinpi_p27)
+MATHRI_EXPORT64(asinpi, p35, asinpi_p27)
+MATHRI_EXPORT64(asinpi, p36, asinpi_p27)
+MATHRI_EXPORT64(asinpi, p37, asinpi_p27)
+MATHRI_EXPORT64(asinpi, p38, asinpi_p27)
+MATHRI_EXPORT64(asinpi, p39, asinpi_p27)
+MATHRI_EXPORT64(asinpi, p40, asinpi_p27)
+MATHRI_EXPORT64(asinpi, p41, asinpi_p27)
+MATHRI_EXPORT64(asinpi, p42, asinpi_p27)
+MATHRI_EXPORT64(asinpi, p43, asinpi_p27)
+MATHRI_EXPORT64(asinpi, p44, asinpi_p27)
+MATHRI_EXPORT64(asinpi, p45, asinpi_p27)
+MATHRI_EXPORT64(asinpi, p46, asinpi_p27)
+MATHRI_EXPORT64(asinpi, p47, asinpi_p27)
+MATHRI_EXPORT64(asinpi, p48, asinpi_p27)
+MATHRI_EXPORT64(asinpi, p49, asinpi_p27)
+MATHRI_EXPORT64(asinpi, p50, asinpi_p27)
+MATHRI_EXPORT64(asinpi, p51, asinpi_p27)
 MATHRI_EXPORT64(acospi, cr, acospi_cr)
 MATHRI_EXPORT64(acospi, p0, acospi_p0)
 MATHRI_EXPORT64(acospi, p1, acospi_p0)
 MATHRI_EXPORT64(acospi, p2, acospi_p0)
-MATHRI_EXPORT64(acospi, p3, acospi_p0)
-MATHRI_EXPORT64(acospi, p4, acospi_p0)
-MATHRI_EXPORT64(acospi, p5, acospi_p0)
-MATHRI_EXPORT64(acospi, p6, acospi_p0)
-MATHRI_EXPORT64(acospi, p7, acospi_p0)
-MATHRI_EXPORT64(acospi, p8, acospi_p0)
-MATHRI_EXPORT64(acospi, p9, acospi_p0)
-MATHRI_EXPORT64(acospi, p10, acospi_p0)
-MATHRI_EXPORT64(acospi, p11, acospi_p0)
-MATHRI_EXPORT64(acospi, p12, acospi_p0)
-MATHRI_EXPORT64(acospi, p13, acospi_p0)
-MATHRI_EXPORT64(acospi, p14, acospi_p0)
-MATHRI_EXPORT64(acospi, p15, acospi_p0)
-MATHRI_EXPORT64(acospi, p16, acospi_p0)
-MATHRI_EXPORT64(acospi, p17, acospi_p0)
-MATHRI_EXPORT64(acospi, p18, acospi_p0)
-MATHRI_EXPORT64(acospi, p19, acospi_p0)
-MATHRI_EXPORT64(acospi, p20, acospi_p0)
-MATHRI_EXPORT64(acospi, p21, acospi_p0)
-MATHRI_EXPORT64(acospi, p22, acospi_p0)
-MATHRI_EXPORT64(acospi, p23, acospi_p0)
-MATHRI_EXPORT64(acospi, p24, acospi_p0)
-MATHRI_EXPORT64(acospi, p25, acospi_p0)
-MATHRI_EXPORT64(acospi, p26, acospi_p0)
-MATHRI_EXPORT64(acospi, p27, acospi_p0)
-MATHRI_EXPORT64(acospi, p28, acospi_p0)
-MATHRI_EXPORT64(acospi, p29, acospi_p0)
-MATHRI_EXPORT64(acospi, p30, acospi_p0)
-MATHRI_EXPORT64(acospi, p31, acospi_p0)
-MATHRI_EXPORT64(acospi, p32, acospi_p0)
-MATHRI_EXPORT64(acospi, p33, acospi_p0)
-MATHRI_EXPORT64(acospi, p34, acospi_p0)
-MATHRI_EXPORT64(acospi, p35, acospi_p0)
-MATHRI_EXPORT64(acospi, p36, acospi_p0)
-MATHRI_EXPORT64(acospi, p37, acospi_p0)
-MATHRI_EXPORT64(acospi, p38, acospi_p0)
-MATHRI_EXPORT64(acospi, p39, acospi_p0)
-MATHRI_EXPORT64(acospi, p40, acospi_p0)
-MATHRI_EXPORT64(acospi, p41, acospi_p0)
-MATHRI_EXPORT64(acospi, p42, acospi_p0)
-MATHRI_EXPORT64(acospi, p43, acospi_p0)
-MATHRI_EXPORT64(acospi, p44, acospi_p0)
-MATHRI_EXPORT64(acospi, p45, acospi_p0)
-MATHRI_EXPORT64(acospi, p46, acospi_p0)
-MATHRI_EXPORT64(acospi, p47, acospi_p0)
-MATHRI_EXPORT64(acospi, p48, acospi_p0)
-MATHRI_EXPORT64(acospi, p49, acospi_p0)
-MATHRI_EXPORT64(acospi, p50, acospi_p0)
-MATHRI_EXPORT64(acospi, p51, acospi_p0)
+MATHRI_EXPORT64(acospi, p3, acospi_p3)
+MATHRI_EXPORT64(acospi, p4, acospi_p3)
+MATHRI_EXPORT64(acospi, p5, acospi_p3)
+MATHRI_EXPORT64(acospi, p6, acospi_p3)
+MATHRI_EXPORT64(acospi, p7, acospi_p3)
+MATHRI_EXPORT64(acospi, p8, acospi_p3)
+MATHRI_EXPORT64(acospi, p9, acospi_p3)
+MATHRI_EXPORT64(acospi, p10, acospi_p3)
+MATHRI_EXPORT64(acospi, p11, acospi_p3)
+MATHRI_EXPORT64(acospi, p12, acospi_p3)
+MATHRI_EXPORT64(acospi, p13, acospi_p3)
+MATHRI_EXPORT64(acospi, p14, acospi_p3)
+MATHRI_EXPORT64(acospi, p15, acospi_p3)
+MATHRI_EXPORT64(acospi, p16, acospi_p3)
+MATHRI_EXPORT64(acospi, p17, acospi_p3)
+MATHRI_EXPORT64(acospi, p18, acospi_p3)
+MATHRI_EXPORT64(acospi, p19, acospi_p3)
+MATHRI_EXPORT64(acospi, p20, acospi_p3)
+MATHRI_EXPORT64(acospi, p21, acospi_p3)
+MATHRI_EXPORT64(acospi, p22, acospi_p3)
+MATHRI_EXPORT64(acospi, p23, acospi_p3)
+MATHRI_EXPORT64(acospi, p24, acospi_p3)
+MATHRI_EXPORT64(acospi, p25, acospi_p3)
+MATHRI_EXPORT64(acospi, p26, acospi_p3)
+MATHRI_EXPORT64(acospi, p27, acospi_p27)
+MATHRI_EXPORT64(acospi, p28, acospi_p27)
+MATHRI_EXPORT64(acospi, p29, acospi_p27)
+MATHRI_EXPORT64(acospi, p30, acospi_p27)
+MATHRI_EXPORT64(acospi, p31, acospi_p27)
+MATHRI_EXPORT64(acospi, p32, acospi_p27)
+MATHRI_EXPORT64(acospi, p33, acospi_p27)
+MATHRI_EXPORT64(acospi, p34, acospi_p27)
+MATHRI_EXPORT64(acospi, p35, acospi_p27)
+MATHRI_EXPORT64(acospi, p36, acospi_p27)
+MATHRI_EXPORT64(acospi, p37, acospi_p27)
+MATHRI_EXPORT64(acospi, p38, acospi_p27)
+MATHRI_EXPORT64(acospi, p39, acospi_p27)
+MATHRI_EXPORT64(acospi, p40, acospi_p27)
+MATHRI_EXPORT64(acospi, p41, acospi_p27)
+MATHRI_EXPORT64(acospi, p42, acospi_p27)
+MATHRI_EXPORT64(acospi, p43, acospi_p27)
+MATHRI_EXPORT64(acospi, p44, acospi_p27)
+MATHRI_EXPORT64(acospi, p45, acospi_p27)
+MATHRI_EXPORT64(acospi, p46, acospi_p27)
+MATHRI_EXPORT64(acospi, p47, acospi_p27)
+MATHRI_EXPORT64(acospi, p48, acospi_p27)
+MATHRI_EXPORT64(acospi, p49, acospi_p27)
+MATHRI_EXPORT64(acospi, p50, acospi_p27)
+MATHRI_EXPORT64(acospi, p51, acospi_p27)
 MATHRI_EXPORT64(atan2pi, cr, atan2pi_cr)
 MATHRI_EXPORT64(atan2pi, p0, atan2pi_p0)
 MATHRI_EXPORT64(atan2pi, p1, atan2pi_p0)
 MATHRI_EXPORT64(atan2pi, p2, atan2pi_p0)
 MATHRI_EXPORT64(atan2pi, p3, atan2pi_p0)
+#if MATHRI_FMA
+MATHRI_EXPORT64(atan2pi, p4, atan2pi_p4)
+#else
 MATHRI_EXPORT64(atan2pi, p4, atan2pi_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(atan2pi, p5, atan2pi_p4)
+#else
 MATHRI_EXPORT64(atan2pi, p5, atan2pi_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(atan2pi, p6, atan2pi_p4)
+#else
 MATHRI_EXPORT64(atan2pi, p6, atan2pi_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(atan2pi, p7, atan2pi_p4)
+#else
 MATHRI_EXPORT64(atan2pi, p7, atan2pi_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(atan2pi, p8, atan2pi_p4)
+#else
 MATHRI_EXPORT64(atan2pi, p8, atan2pi_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(atan2pi, p9, atan2pi_p4)
+#else
 MATHRI_EXPORT64(atan2pi, p9, atan2pi_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(atan2pi, p10, atan2pi_p4)
+#else
 MATHRI_EXPORT64(atan2pi, p10, atan2pi_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(atan2pi, p11, atan2pi_p4)
+#else
 MATHRI_EXPORT64(atan2pi, p11, atan2pi_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(atan2pi, p12, atan2pi_p4)
+#else
 MATHRI_EXPORT64(atan2pi, p12, atan2pi_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(atan2pi, p13, atan2pi_p13)
+#else
 MATHRI_EXPORT64(atan2pi, p13, atan2pi_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(atan2pi, p14, atan2pi_p13)
+#else
 MATHRI_EXPORT64(atan2pi, p14, atan2pi_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(atan2pi, p15, atan2pi_p13)
+#else
 MATHRI_EXPORT64(atan2pi, p15, atan2pi_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(atan2pi, p16, atan2pi_p13)
+#else
 MATHRI_EXPORT64(atan2pi, p16, atan2pi_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(atan2pi, p17, atan2pi_p13)
+#else
 MATHRI_EXPORT64(atan2pi, p17, atan2pi_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(atan2pi, p18, atan2pi_p13)
+#else
 MATHRI_EXPORT64(atan2pi, p18, atan2pi_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(atan2pi, p19, atan2pi_p13)
+#else
 MATHRI_EXPORT64(atan2pi, p19, atan2pi_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(atan2pi, p20, atan2pi_p13)
+#else
 MATHRI_EXPORT64(atan2pi, p20, atan2pi_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(atan2pi, p21, atan2pi_p13)
+#else
 MATHRI_EXPORT64(atan2pi, p21, atan2pi_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(atan2pi, p22, atan2pi_p13)
+#else
 MATHRI_EXPORT64(atan2pi, p22, atan2pi_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(atan2pi, p23, atan2pi_p13)
+#else
 MATHRI_EXPORT64(atan2pi, p23, atan2pi_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(atan2pi, p24, atan2pi_p13)
+#else
 MATHRI_EXPORT64(atan2pi, p24, atan2pi_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(atan2pi, p25, atan2pi_p13)
+#else
 MATHRI_EXPORT64(atan2pi, p25, atan2pi_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(atan2pi, p26, atan2pi_p13)
+#else
 MATHRI_EXPORT64(atan2pi, p26, atan2pi_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(atan2pi, p27, atan2pi_p13)
+#else
 MATHRI_EXPORT64(atan2pi, p27, atan2pi_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(atan2pi, p28, atan2pi_p13)
+#else
 MATHRI_EXPORT64(atan2pi, p28, atan2pi_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(atan2pi, p29, atan2pi_p13)
+#else
 MATHRI_EXPORT64(atan2pi, p29, atan2pi_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(atan2pi, p30, atan2pi_p13)
+#else
 MATHRI_EXPORT64(atan2pi, p30, atan2pi_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(atan2pi, p31, atan2pi_p13)
+#else
 MATHRI_EXPORT64(atan2pi, p31, atan2pi_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(atan2pi, p32, atan2pi_p13)
+#else
 MATHRI_EXPORT64(atan2pi, p32, atan2pi_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(atan2pi, p33, atan2pi_p13)
+#else
 MATHRI_EXPORT64(atan2pi, p33, atan2pi_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(atan2pi, p34, atan2pi_p13)
+#else
 MATHRI_EXPORT64(atan2pi, p34, atan2pi_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(atan2pi, p35, atan2pi_p13)
+#else
 MATHRI_EXPORT64(atan2pi, p35, atan2pi_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(atan2pi, p36, atan2pi_p13)
+#else
 MATHRI_EXPORT64(atan2pi, p36, atan2pi_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(atan2pi, p37, atan2pi_p13)
+#else
 MATHRI_EXPORT64(atan2pi, p37, atan2pi_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(atan2pi, p38, atan2pi_p13)
+#else
 MATHRI_EXPORT64(atan2pi, p38, atan2pi_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(atan2pi, p39, atan2pi_p13)
+#else
 MATHRI_EXPORT64(atan2pi, p39, atan2pi_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(atan2pi, p40, atan2pi_p13)
+#else
 MATHRI_EXPORT64(atan2pi, p40, atan2pi_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(atan2pi, p41, atan2pi_p13)
+#else
 MATHRI_EXPORT64(atan2pi, p41, atan2pi_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(atan2pi, p42, atan2pi_p13)
+#else
 MATHRI_EXPORT64(atan2pi, p42, atan2pi_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(atan2pi, p43, atan2pi_p13)
+#else
 MATHRI_EXPORT64(atan2pi, p43, atan2pi_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(atan2pi, p44, atan2pi_p13)
+#else
 MATHRI_EXPORT64(atan2pi, p44, atan2pi_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(atan2pi, p45, atan2pi_p13)
+#else
 MATHRI_EXPORT64(atan2pi, p45, atan2pi_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(atan2pi, p46, atan2pi_p13)
+#else
 MATHRI_EXPORT64(atan2pi, p46, atan2pi_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(atan2pi, p47, atan2pi_p13)
+#else
 MATHRI_EXPORT64(atan2pi, p47, atan2pi_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(atan2pi, p48, atan2pi_p13)
+#else
 MATHRI_EXPORT64(atan2pi, p48, atan2pi_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(atan2pi, p49, atan2pi_p13)
+#else
 MATHRI_EXPORT64(atan2pi, p49, atan2pi_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(atan2pi, p50, atan2pi_p13)
+#else
 MATHRI_EXPORT64(atan2pi, p50, atan2pi_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(atan2pi, p51, atan2pi_p13)
+#else
 MATHRI_EXPORT64(atan2pi, p51, atan2pi_p0)
+#endif
 MATHRI_EXPORT32(rootnf, cr, rootnf_cr)
 MATHRI_EXPORT32(rootnf, p0, rootnf_p0)
 MATHRI_EXPORT32(rootnf, p1, rootnf_p0)

@@ -32,21 +32,21 @@ open Mathri.Atan Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterc
 
 set_option exponentiation.threshold 2000
 
-private theorem piH_word : Fin64 (d64 wPIh) ∧ val (d64 wPIh) = 884279719003555 / 2 ^ 48 :=
+theorem piH_word : Fin64 (d64 wPIh) ∧ val (d64 wPIh) = 884279719003555 / 2 ^ 48 :=
   of_decodes (w := wPIh) (q := 884279719003555 / 2 ^ 48) (by decide +kernel) |>.imp id
     (fun h => by rw [h]; push_cast; ring)
 
-private theorem half_word : Fin64 (d64 wHalf64) ∧ val (d64 wHalf64) = 1 / 2 :=
+theorem half_word : Fin64 (d64 wHalf64) ∧ val (d64 wHalf64) = 1 / 2 :=
   of_decodes (w := wHalf64) (q := 1 / 2) (by decide +kernel) |>.imp id
     (fun h => by rw [h]; push_cast; ring)
 
-private theorem atanpiR_neg (t : ℝ) : atanpiR (-t) = -atanpiR t := by
+theorem atanpiR_neg (t : ℝ) : atanpiR (-t) = -atanpiR t := by
   unfold atanpiR; rw [arctan_neg, neg_div]
 
 private theorem wa_tiny : wordAbs 0x3e30000000000000 = 1 / 2 ^ 28 := by unfold wordAbs; norm_num
 
 /-- `1/RN(π)` above `1/π` by at most `0.703·2^-54` relative. -/
-private theorem ipi_close :
+theorem ipi_close :
     0 ≤ 2 ^ 48 / 884279719003555 - 1 / π ∧
       2 ^ 48 / 884279719003555 - 1 / π ≤ 703 / 1000 / 2 ^ 54 * (1 / π) := by
   have h1 := pi_gt_d20
@@ -122,7 +122,7 @@ private theorem atp64_tiny {x : Binary64} (hx : Fin64 x) (h : |val x| ≤ 1 / 2 
   linarith only [g, g1, g2, e2, hB, hC', hu, hA0]
 
 /-- From `2^54` up: `1/2`. -/
-private theorem atp64_huge {a : ℝ} (ha : 2 ^ 54 ≤ a) :
+theorem atp64_huge {a : ℝ} (ha : 2 ^ 54 ≤ a) :
     |val (d64 wHalf64) - atanpiR a| ≤ ulp (atanpiR a) := by
   rw [half_word.2]
   obtain ⟨h1, h2⟩ := sp64_atan_big ha

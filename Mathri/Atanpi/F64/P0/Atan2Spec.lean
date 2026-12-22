@@ -37,7 +37,7 @@ private theorem half64 : Fin64 (d64 wHalf64) ∧ val (d64 wHalf64) = 1 / 2 :=
     (fun h => by rw [h]; push_cast; ring)
 
 /-- **The clamp**: `1/2` or `1` within an ulp of `a2G xpos inv t / π`, `0 ≤ t ≤ 2^-55`. -/
-private theorem clampP (xpos inv : Bool) (himp : xpos = true → inv = true) {t : ℝ} (h0 : 0 ≤ t)
+theorem clampP (xpos inv : Bool) (himp : xpos = true → inv = true) {t : ℝ} (h0 : 0 ≤ t)
     (h1 : t ≤ 1 / 2 ^ 55) :
     Fin64 (a2pK (if xpos then d64 wPI2h else if inv then d64 wPI2h else d64 wPIh)) ∧
       |val (a2pK (if xpos then d64 wPI2h else if inv then d64 wPI2h else d64 wPIh)) -
@@ -80,7 +80,7 @@ private theorem clampP (xpos inv : Bool) (himp : xpos = true → inv = true) {t 
     rw [this] at hu; linarith only [hu, htp, h1]
 
 /-- The tail's `T = a2G xpos inv (arctan Q)` on `2^-55 < Q ≤ 1` lies in `[2^-60, 7/2]`. -/
-private theorem tail_T (xpos inv : Bool) {Q : ℝ} (h0 : 1 / 2 ^ 55 < Q) (h1 : Q ≤ 1) :
+theorem tail_T (xpos inv : Bool) {Q : ℝ} (h0 : 1 / 2 ^ 55 < Q) (h1 : Q ≤ 1) :
     1 / 2 ^ 60 ≤ a2G xpos inv (Real.arctan Q) ∧ a2G xpos inv (Real.arctan Q) ≤ 7 / 2 := by
   have hpi3 := Real.pi_gt_three
   have hpi4 := Real.pi_lt_d2

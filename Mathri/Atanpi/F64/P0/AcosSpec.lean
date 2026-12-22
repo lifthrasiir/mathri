@@ -28,7 +28,7 @@ open Mathri.Atan Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterc
 set_option exponentiation.threshold 2000
 
 /-- `arccos v ≥ 2^-27` below `1 - 2^-53`. -/
-private theorem arccos_low {v : ℝ} (h0 : -1 ≤ v) (h1 : v ≤ 1 - 1 / 2 ^ 53) : 1 / 2 ^ 27 ≤ arccos v := by
+theorem arccos_low {v : ℝ} (h0 : -1 ≤ v) (h1 : v ≤ 1 - 1 / 2 ^ 53) : 1 / 2 ^ 27 ≤ arccos v := by
   by_contra hlt
   rw [not_le] at hlt
   have hc := one_sub_sq_div_two_le_cos (x := arccos v)
@@ -38,7 +38,7 @@ private theorem arccos_low {v : ℝ} (h0 : -1 ≤ v) (h1 : v ≤ 1 - 1 / 2 ^ 53)
     rw [sq]; exact mul_le_mul hlt.le hlt.le hn (by norm_num)
   linarith only [hc, hsq, h1]
 
-private theorem acospiR_tiny {X : ℝ} (h : |X| ≤ 1 / 2 ^ 55) :
+theorem acospiR_tiny {X : ℝ} (h : |X| ≤ 1 / 2 ^ 55) :
     |val (d64 wHalf64) - acospiR X| ≤ 2 ^ (0 : ℤ) * ulp (acospiR X) := by
   have hw : val (d64 wHalf64) = 1 / 2 :=
     (of_decodes (w := wHalf64) (q := 1 / 2) (by decide +kernel)).2.trans (by push_cast; ring)

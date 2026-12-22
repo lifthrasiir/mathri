@@ -29,7 +29,7 @@ open Mathri.Atan Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterc
 
 set_option exponentiation.threshold 2000
 
-private theorem asinpiR_neg (t : ℝ) : asinpiR (-t) = -asinpiR t := by
+theorem asinpiR_neg (t : ℝ) : asinpiR (-t) = -asinpiR t := by
   unfold asinpiR; rw [arcsin_neg, neg_div]
 
 /-- `1/RN(π)` above `1/π` by at most `0.703·2^-54` relative. -/

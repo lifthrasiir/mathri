@@ -46,6 +46,10 @@ Below `2^-28`, `x/RN(π)` is within `0.703·2^-54` of `x/π`, and `x/π` is with
 
 The program is the same with FMA and without it (`Mathri.Atanpi.F64.P0.Gen.p0` and `p0NoFma`); only `a64ProdF` changes.
 
+## `mathri_atanpi_p4`, `_p13`, `_p28`
+
+Within 2<sup>4</sup>, 2<sup>13</sup> and 2<sup>28</sup> ulp, with FMA: the core of `atan_p3`, `atan_p12` and `atan_p27` ([atan.md](atan.md); the polynomial `Mathri.Atan.F64.P<N>.AtanPoly`) on `a = |x|`, times `RN(1/π)` (`Mathri/Atanpi/F64/PnFn.lean`, `PnAtanShell.lean`). The core is within `2^p` ulp of `T = arctan a` and `T ≤ π/2 < 4`. Since `ulp T ≤ 4·ulp(T/π)`, a product within `2^p` ulp of `T` times `RN(1/π)` is within `2^(p+1)` ulp of `T/π`, which `pn_mulpi` (`PnMul.lean`) proves for `2 ≤ p ≤ 40` (the rounding of the product and the error `2^-55` of `RN(1/π)` take a fraction of an ulp). So `p3` gives `p4` and so on. The shell is that of `atan_p3`: below `2^-27` the result is `x/RN(π)`, from `2^54` on it is `1/2`. The modules `Mathri.Atanpi.F64.P4.Gen`, `P13.Gen` and `P28.Gen` are written by `tools/gen_atanpi64_pn.py`. Without FMA, `p13` and `p28` have programs of their own (`p13NoFma`, `p28NoFma`) on the FMA-free polynomial (`AtanPolyNf`) and tail of `atan_p12` and `atan_p27` ([atan.md](atan.md)), at the same proved bounds; the names `_p4` to `_p12` run `p0` (the shifted polynomial of `atan_p3` has no FMA-free form).
+
 ## `mathri_atanpi_cr`
 
 `mathri_atanpi_cr` (`Mathri/Atanpi/F64/CR/Fn.lean`) is correctly rounded under the axiom `Mathri.TMD.atanpi_tmd` (`Mathri/Atanpi/F64/CR/TMD.lean`, `k = 119`):

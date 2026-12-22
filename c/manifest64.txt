@@ -112,10 +112,17 @@ mathri_log10p1_p28 28 any
 mathri_log10p1_p5 5 any
 mathri_log10p1_p0 0 any
 mathri_log10p1_cr cr any
+mathri_atanpi_p28 28 any
+mathri_atanpi_p13 13 any
+mathri_atanpi_p4 4 fma
 mathri_atanpi_p0 0 any
 mathri_atanpi_cr cr any
+mathri_asinpi_p27 27 any
+mathri_asinpi_p3 3 any
 mathri_asinpi_p0 0 any
 mathri_asinpi_cr cr any
+mathri_acospi_p27 27 any
+mathri_acospi_p3 3 any
 mathri_acospi_p0 0 any
 mathri_acospi_cr cr any
 mathri_cbrt_p40 40 any
