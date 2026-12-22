@@ -701,6 +701,16 @@ public import Mathri.Cbrt.F32.Word
 public import Mathri.Cbrt.F64.CR.Dec
 public import Mathri.Cbrt.F64.CR.Fn
 public import Mathri.Cbrt.F64.CR.Gen
+public import Mathri.Cbrt.Magic.Core
+public import Mathri.Cbrt.Magic.Data
+public import Mathri.Cbrt.Magic.Dec
+public import Mathri.Cbrt.Magic.Err
+public import Mathri.Cbrt.Magic.Fit
+public import Mathri.Cbrt.Magic.Horn
+public import Mathri.Cbrt.Magic.Mags
+public import Mathri.Cbrt.Magic.Real
+public import Mathri.Cbrt.Magic.Seed
+public import Mathri.Cbrt.Magic.Tier
 public import Mathri.Cbrt.F64.CR.Ker
 public import Mathri.Cbrt.F64.CR.Newton
 public import Mathri.Cbrt.F64.CR.Spec
@@ -2627,6 +2637,7 @@ public import Mathri.Real.ArcsinTaylor
 public import Mathri.Real.Atan
 public import Mathri.Real.Atan2
 public import Mathri.Real.Cbrt
+public import Mathri.Real.ChebBound
 public import Mathri.Real.CosTaylor
 public import Mathri.Real.Erf
 public import Mathri.Real.Erfcx
