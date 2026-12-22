@@ -1819,6 +1819,7 @@ public import Mathri.F32.Grid
 public import Mathri.F32.HashCheck
 public import Mathri.F32.InM1
 public import Mathri.F32.InMin
+public import Mathri.F32.IntWord
 public import Mathri.F32.NearClose
 public import Mathri.F32.Ops
 public import Mathri.F32.PiDist

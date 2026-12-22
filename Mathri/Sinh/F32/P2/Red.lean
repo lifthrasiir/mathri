@@ -20,6 +20,7 @@ module
 public import Mathri.Exp.F32.P1.Red
 public import Mathri.Exp2.F32.P1.Estrin
 public import Mathri.F32.Cmp
+import Mathri.F32.IntWord
 import Mathri.Real.Exp2
 
 @[expose] public section
@@ -234,69 +235,6 @@ theorem shRed {x t : Binary32} (hx : Fin32 x) (h : |val x| < 87) (ht : Fin32 t)
 
 /-! ## Powers of two from words -/
 
-set_option maxRecDepth 8000 in
-/-- The word of a binary32 that holds an integer `n ∈ [2^23, 2^24)`: `0x4b000000 + (n - 2^23)`. -/
-theorem toNatBits_int32' (t : Binary32) (hfin : Fin32 t) (n : ℤ) (ht : val t = n)
-    (hlo : 8388608 ≤ n) (hhi : n < 16777216) :
-    (ExecFloat.Binary.toNatBits t : ℤ) = 1258291200 + (n - 8388608) := by
-  obtain ⟨m, hm⟩ : ∃ m : Model fmt, ExecFloat.Binary.toModel t = m := ⟨_, rfl⟩
-  have hv : m.toReal = n := by rw [← hm]; exact ht
-  have hfin' : m.isFinite = true := by rw [← hm]; exact hfin
-  have hb : ExecFloat.Binary.toNatBits t = m.bits.toNat := by rw [← hm]; rfl
-  rw [hb]
-  have hn : (8388608 : ℝ) ≤ n := by exact_mod_cast hlo
-  have hn' : (n : ℝ) < 16777216 := by exact_mod_cast hhi
-  by_cases he : m.expField = 0
-  · have := model_abs_toReal_lt_of_expField_eq_zero m he
-    rw [hv] at this
-    have h1 : (2 : ℝ) ^ (-126 : ℤ) < 1 := zpow_lt_one_of_neg₀ (by norm_num) (by norm_num)
-    have h2 : (1 : ℝ) ≤ |(n : ℝ)| := by rw [abs_of_pos (by linarith only [hn])]; linarith only [hn]
-    linarith only [this, h1, h2]
-  have hd := model_toReal_normal m hfin' he
-  rw [hv] at hd
-  have hf := fracField_lt m
-  have hs : m.signBit = false := by
-    cases hsb : m.signBit
-    · rfl
-    · rw [hsb] at hd; simp only [ite_true] at hd
-      have : (0 : ℝ) ≤ ((2 ^ 23 + m.fracField : ℕ) : ℝ) * 2 ^ ((m.expField : ℤ) - 150) := by
-        positivity
-      linarith only [this, hd, hn]
-  rw [hs] at hd
-  simp only [Bool.false_eq_true, ite_false, one_mul] at hd
-  have hF : (8388608 : ℝ) ≤ ((2 ^ 23 + m.fracField : ℕ) : ℝ) := by
-    exact_mod_cast (by omega : 8388608 ≤ 2 ^ 23 + m.fracField)
-  have hF' : ((2 ^ 23 + m.fracField : ℕ) : ℝ) < 16777216 := by
-    exact_mod_cast (by omega : 2 ^ 23 + m.fracField < 16777216)
-  have hE : (m.expField : ℤ) - 150 = 0 := by
-    generalize (m.expField : ℤ) - 150 = E at hd
-    generalize ((2 ^ 23 + m.fracField : ℕ) : ℝ) = F at hd hF hF'
-    rcases lt_trichotomy E 0 with h | h | h
-    · have h1 : (2 : ℝ) ^ E ≤ 2 ^ (-1 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by omega)
-      have h2 : (2 : ℝ) ^ (-1 : ℤ) = 1 / 2 := by norm_num
-      rw [h2] at h1
-      generalize (2 : ℝ) ^ E = P at hd h1
-      have := mul_le_mul_of_nonneg_left h1 (by linarith only [hF] : (0 : ℝ) ≤ F)
-      linarith only [this, hd, hn, hF']
-    · exact h
-    · have h1 : (2 : ℝ) ^ (1 : ℤ) ≤ 2 ^ E := zpow_le_zpow_right₀ (by norm_num) (by omega)
-      have h2 : (2 : ℝ) ^ (1 : ℤ) = 2 := by norm_num
-      rw [h2] at h1
-      generalize (2 : ℝ) ^ E = P at hd h1
-      have := mul_le_mul_of_nonneg_left h1 (by linarith only [hF] : (0 : ℝ) ≤ F)
-      linarith only [this, hd, hn', hF]
-  rw [hE, zpow_zero, mul_one] at hd
-  have hnf : n = 2 ^ 23 + m.fracField := by exact_mod_cast hd
-  obtain ⟨hsw, hEw, hFw⟩ := fields_of_word m
-  rw [hs] at hsw
-  have hlt : m.bits.toNat < 2 ^ 32 := m.bits.isLt
-  have hs31 : m.bits.toNat / 2 ^ 31 ≠ 1 := by
-    intro h; rw [h] at hsw; simp at hsw
-  have he150 : m.expField = 150 := by omega
-  rw [hnf, hFw]
-  rw [he150] at hEw
-  omega
-
 /-- A normal power-of-two word `E·2^23` (`0 < E < 255`), with the sign bit `s`, is
 `±2^(E - 127)`. -/
 theorem pow2_word_sg {E : ℕ} (s : Bool) (h0 : 0 < E) (h1 : E < 255) :
@@ -332,7 +270,7 @@ theorem shHi_spec {t : Binary32} (ht : Fin32 t) {n : ℤ} (hv : val t = 12582912
     (h0 : 0 ≤ n) (h1 : n ≤ 126) (s : Bool) :
     Fin32 (shHi t (if s then 0x80000000#32 else 0#32)) ∧
       val (shHi t (if s then 0x80000000#32 else 0#32)) = (if s then -1 else 1) * 2 ^ (n - 1) := by
-  have hbt := toNatBits_int32' t ht (12582912 + n) (by rw [hv]; push_cast; ring)
+  have hbt := toNatBits_int32 t ht (12582912 + n) (by rw [hv]; push_cast; ring)
     (by linarith only [h0]) (by linarith only [h1])
   have hlt : ExecFloat.Binary.toNatBits t < 2 ^ 32 :=
     (ExecFloat.Binary.toModel t).toNatBits_lt_two_pow
@@ -355,7 +293,7 @@ theorem shHi_spec {t : Binary32} (ht : Fin32 t) {n : ℤ} (hv : val t = 12582912
 /-- `shM t = 2^-n` from `t = 1.5·2^23 + n`, `0 ≤ n ≤ 126`. -/
 theorem shM_spec {t : Binary32} (ht : Fin32 t) {n : ℤ} (hv : val t = 12582912 + n)
     (h0 : 0 ≤ n) (h1 : n ≤ 126) : Fin32 (shM t) ∧ val (shM t) = 2 ^ (-n) := by
-  have hbt := toNatBits_int32' t ht (12582912 + n) (by rw [hv]; push_cast; ring)
+  have hbt := toNatBits_int32 t ht (12582912 + n) (by rw [hv]; push_cast; ring)
     (by linarith only [h0]) (by linarith only [h1])
   have hlt : ExecFloat.Binary.toNatBits t < 2 ^ 32 :=
     (ExecFloat.Binary.toModel t).toNatBits_lt_two_pow
