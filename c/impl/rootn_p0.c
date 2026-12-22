@@ -1529,6 +1529,7 @@ MATHRI_THUNK64_n(rootn, p8, rootn_p0)
 MATHRI_THUNK64_n(rootn, p9, rootn_p0)
 MATHRI_THUNK64_n(rootn, p10, rootn_p0)
 MATHRI_THUNK64_n(rootn, p11, rootn_p0)
+#if !MATHRI_FMA
 MATHRI_THUNK64_n(rootn, p12, rootn_p0)
 MATHRI_THUNK64_n(rootn, p13, rootn_p0)
 MATHRI_THUNK64_n(rootn, p14, rootn_p0)
@@ -1569,3 +1570,4 @@ MATHRI_THUNK64_n(rootn, p48, rootn_p0)
 MATHRI_THUNK64_n(rootn, p49, rootn_p0)
 MATHRI_THUNK64_n(rootn, p50, rootn_p0)
 MATHRI_THUNK64_n(rootn, p51, rootn_p0)
+#endif

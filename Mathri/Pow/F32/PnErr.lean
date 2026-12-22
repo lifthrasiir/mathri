@@ -1,9 +1,11 @@
 /-
 The error of the binary32 powers within `2^N` ulp (`Mathri.Pow.pzG`) on real numbers.
 
-* `pz_real`: from `L` within `ρ·|log2 X|` of `log2 X`, `T` within one binary32 rounding of `Y·L`,
-  `|T| < 125`, and `E` within `ε·2^T` of `2^T`: `E` is within `(ε·(1 + a + a²) + a + a²)·X^Y` of
-  `X^Y`, with `a ≥ log 2·126·(ρ + 2^-24)`. The error of `log2` is multiplied by `|Y·log2 X| < 126`.
+* `pz_realT`: from `L` within `ρ·|log2 X|` of `log2 X`, `T` within `τ·|Y·L|` of `Y·L`, `|T| < 125`,
+  and `E` within `ε·2^T` of `2^T`: `E` is within `(ε·(1 + a + a²) + a + a²)·X^Y` of `X^Y`, with
+  `a ≥ log 2·126·(ρ + τ)`. The error of `log2` is multiplied by `|Y·log2 X| < 126`. `pz_real` is
+  the case of one binary32 rounding, `τ = 2^-24`; `Mathri.Rootn` and `Mathri.Compoundn` have
+  further roundings in `Y`.
 * `ulp_le_rel32`: above the least normal, an ulp is at most `2^-23` of the value.
 * `abs_log_ne_one32`: a positive binary32 other than `1` has `|log x| ≥ 2^-25`.
 -/
@@ -69,18 +71,19 @@ private theorem exp_sub_one_le {d a : ℝ} (hd : |d| ≤ a) (ha : a ≤ 1) :
   simp only [sub_zero] at this
   linarith only [this, h, h2, hd]
 
-/-- `|Y·L| < 125.0001` from `|T| < 125` and the rounding of `T`. -/
-private theorem pz_yl {T YL : ℝ} (hT : |T - YL| ≤ 1 / 2 ^ 24 * |YL| + 1 / 2 ^ 150)
-    (h125 : |T| < 125) : |YL| ≤ 1250001 / 10000 := by
+/-- `|Y·L| ≤ 125.2` from `|T| < 125` and the rounding of `T`, within `τ ≤ 2^-10` of `Y·L`. -/
+private theorem pz_yl {T YL τ : ℝ} (hτ : τ ≤ 1 / 2 ^ 10)
+    (hT : |T - YL| ≤ τ * |YL| + 1 / 2 ^ 150) (h125 : |T| < 125) : |YL| ≤ 1252 / 10 := by
   have := abs_sub_abs_le_abs_sub YL T
   rw [abs_sub_comm] at this
-  nlinarith only [this, hT, h125, abs_nonneg YL]
+  nlinarith only [this, hT, h125, abs_nonneg YL, hτ]
 
-/-- `|Y·log2 X| ≤ 126`, and `T` within `126·(ρ + 2^-24)` of `Y·log2 X`. -/
-private theorem pz_t {Y L lx T ρ : ℝ} (hL : |L - lx| ≤ ρ * |lx|) (hρ0 : 0 ≤ ρ)
-    (hρ : ρ ≤ 1 / 2 ^ 10) (hT : |T - Y * L| ≤ 1 / 2 ^ 24 * |Y * L| + 1 / 2 ^ 150)
-    (h125 : |T| < 125) : |T - Y * lx| ≤ 126 * (ρ + 1 / 2 ^ 24) := by
-  have hyl := pz_yl hT h125
+/-- `|Y·log2 X| ≤ 126`, and `T` within `126·(ρ + τ)` of `Y·log2 X`. -/
+private theorem pz_t {Y L lx T ρ τ : ℝ} (hL : |L - lx| ≤ ρ * |lx|) (hρ0 : 0 ≤ ρ)
+    (hρ : ρ ≤ 1 / 2 ^ 10) (hτ1 : 1 / 2 ^ 24 ≤ τ) (hτ : τ ≤ 1 / 2 ^ 10)
+    (hT : |T - Y * L| ≤ τ * |Y * L| + 1 / 2 ^ 150) (h125 : |T| < 125) :
+    |T - Y * lx| ≤ 126 * (ρ + τ) := by
+  have hyl := pz_yl hτ hT h125
   have hd : |Y * L - Y * lx| ≤ ρ * |Y * lx| := by
     rw [← mul_sub, abs_mul, abs_mul]
     have := mul_le_mul_of_nonneg_left hL (abs_nonneg Y)
@@ -90,23 +93,27 @@ private theorem pz_t {Y L lx T ρ : ℝ} (hL : |L - lx| ≤ ρ * |lx|) (hρ0 : 0
     rw [abs_sub_comm] at this
     linarith only [this, hd]
   have hylx : |Y * lx| ≤ 126 := by
-    have : (1 - ρ) * |Y * lx| ≤ 1250001 / 10000 := by linarith only [h1, hyl]
+    have : (1 - ρ) * |Y * lx| ≤ 1252 / 10 := by linarith only [h1, hyl]
     nlinarith only [this, hρ, abs_nonneg (Y * lx)]
   have := abs_sub_le T (Y * L) (Y * lx)
   have h2 : ρ * |Y * lx| ≤ ρ * 126 := mul_le_mul_of_nonneg_left hylx hρ0
-  linarith only [this, hT, hd, hyl, h2]
+  have h3 : τ * |Y * L| ≤ τ * (1252 / 10) := mul_le_mul_of_nonneg_left hyl (by linarith only [hτ1])
+  have h4 : (1 : ℝ) / 2 ^ 150 ≤ 4 / 5 * τ := by
+    have : (1 : ℝ) / 2 ^ 150 ≤ 4 / 5 * (1 / 2 ^ 24) := by norm_num
+    linarith only [this, hτ1]
+  linarith only [this, hT, hd, h2, h3, h4]
 
 /-- **The error of the power** on real numbers. -/
-theorem pz_real {X Y L T E ρ ε a : ℝ} (hX : 0 < X)
+theorem pz_realT {X Y L T E ρ ε τ a : ℝ} (hX : 0 < X)
     (hL : |L - Real.log X / Real.log 2| ≤ ρ * |Real.log X / Real.log 2|) (hρ0 : 0 ≤ ρ)
-    (hρ : ρ ≤ 1 / 2 ^ 10) (hT : |T - Y * L| ≤ 1 / 2 ^ 24 * |Y * L| + 1 / 2 ^ 150)
-    (h125 : |T| < 125) (hE : |E - (2 : ℝ) ^ T| ≤ ε * (2 : ℝ) ^ T) (hε : 0 ≤ ε)
-    (ha : 6931472 / 10 ^ 7 * (126 * (ρ + 1 / 2 ^ 24)) ≤ a) (ha1 : a ≤ 1) :
+    (hρ : ρ ≤ 1 / 2 ^ 10) (hτ1 : 1 / 2 ^ 24 ≤ τ) (hτ : τ ≤ 1 / 2 ^ 10)
+    (hT : |T - Y * L| ≤ τ * |Y * L| + 1 / 2 ^ 150) (h125 : |T| < 125) (hE : |E - (2 : ℝ) ^ T| ≤ ε * (2 : ℝ) ^ T) (hε : 0 ≤ ε)
+    (ha : 6931472 / 10 ^ 7 * (126 * (ρ + τ)) ≤ a) (ha1 : a ≤ 1) :
     |E - X ^ Y| ≤ (ε * (1 + a + a ^ 2) + a + a ^ 2) * X ^ Y := by
   have hl2 := Real.log_two_lt_d9
   have hl2' := Real.log_two_gt_d9
   have hL2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
-  have ht := pz_t hL hρ0 hρ hT h125
+  have ht := pz_t hL hρ0 hρ hτ1 hτ hT h125
   set lx := Real.log X / Real.log 2 with hlx
   set d := Real.log 2 * T - Real.log X * Y with hdd
   have hd : d = Real.log 2 * (T - Y * lx) := by
@@ -114,7 +121,7 @@ theorem pz_real {X Y L T E ρ ε a : ℝ} (hX : 0 < X)
   have hda : |d| ≤ a := by
     rw [hd, abs_mul, abs_of_pos hL2]
     have := mul_le_mul_of_nonneg_left ht hL2.le
-    have h2 : Real.log 2 * (126 * (ρ + 1 / 2 ^ 24)) ≤ 6931472 / 10 ^ 7 * (126 * (ρ + 1 / 2 ^ 24)) :=
+    have h2 : Real.log 2 * (126 * (ρ + τ)) ≤ 6931472 / 10 ^ 7 * (126 * (ρ + τ)) :=
       mul_le_mul_of_nonneg_right (by norm_num at hl2 ⊢; linarith only [hl2]) (by positivity)
     linarith only [this, h2, ha]
   have hP : X ^ Y = Real.exp (Real.log X * Y) := Real.rpow_def_of_pos hX Y
@@ -133,5 +140,14 @@ theorem pz_real {X Y L T E ρ ε a : ℝ} (hX : 0 < X)
   have := abs_sub_le E ((2 : ℝ) ^ T) (X ^ Y)
   have hεT : ε * (2 : ℝ) ^ T ≤ ε * (X ^ Y * (1 + a + a ^ 2)) := mul_le_mul_of_nonneg_left h2le hε
   nlinarith only [this, hE, hεT, hdiff]
+
+/-- **The error of the power** on real numbers, with `T` within `1/2^24`. -/
+theorem pz_real {X Y L T E ρ ε a : ℝ} (hX : 0 < X)
+    (hL : |L - Real.log X / Real.log 2| ≤ ρ * |Real.log X / Real.log 2|) (hρ0 : 0 ≤ ρ)
+    (hρ : ρ ≤ 1 / 2 ^ 10) (hT : |T - Y * L| ≤ 1 / 2 ^ 24 * |Y * L| + 1 / 2 ^ 150)
+    (h125 : |T| < 125) (hE : |E - (2 : ℝ) ^ T| ≤ ε * (2 : ℝ) ^ T) (hε : 0 ≤ ε)
+    (ha : 6931472 / 10 ^ 7 * (126 * (ρ + 1 / 2 ^ 24)) ≤ a) (ha1 : a ≤ 1) :
+    |E - X ^ Y| ≤ (ε * (1 + a + a ^ 2) + a + a ^ 2) * X ^ Y :=
+  pz_realT hX hL hρ0 hρ le_rfl (by norm_num) hT h125 hE hε ha ha1
 
 end Mathri.Pow

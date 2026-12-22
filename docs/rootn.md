@@ -74,6 +74,39 @@ Both formats run the powers' cores on the exponent `1/n`.
 
 All four programs (two formats, with and without FMA) are proved with no axiom.
 
+### `_p14` (binary32) and `_p12` (binary64)
+
+**`mathri_rootnf_p14`** (`Mathri/Rootn/F32/P14`, with FMA and, in `P14/NoFma.lean`, without): within
+`2^14` ulp, with no axiom, all in binary32 on the fast path. The core plugs into the same shell as
+`p0` (`rootnfQGN`):
+
+    t = RN(RN(1/RN((float)n)) · log2|x|)       log2 from `powf_p14`'s kernel (`lp32Fast`; FMA-free: `lgM`)
+    |t| < 125          → 2^t by `exp2f_p6`'s polynomial (`Mathri.Exp2.e2pFast`)
+    otherwise          → `p0`'s core, as a cold call
+
+- The error is a few roundings of `t` times `|t| ≤ 125`: `pz_fastR` (`Mathri/Pow/F32/PnSpecR.lean`)
+  is the real-level lemma, `pzBoundT14` (`PnBoundT.lean`) the bound that the fast path's test
+  guarantees. `PnErr.lean`'s `pz_real` takes the exponent's error `tau` as a parameter, so that
+  `powf` and `rootnf` share it.
+- It replaces `p0`'s binary64 chain by one binary32 logarithm, one division and one multiplication.
+  That pays in the SPMD versions (throughput about twice `p0`'s), not in the scalar latency, which is a
+  few percent above `p0`'s: the ladders therefore run `p0` in scalar code and `p14` in the SPMD
+  versions (`rungAt (.p 14)`).
+
+**`mathri_rootn_p12`** (`Mathri/Rootn/F64/P12`, FMA only): within `2^12` ulp, with no axiom. The core
+`rqMagW` is `pow_p12`'s (`Mathri.Pow.pqMagS`) with a quotient in place of the product:
+
+    |n| ≤ 2^53     t = RN(log2|x| / (double)n),  2^t by `exp2_p1`'s fast path (`exp2_p0` cold from |t| ≥ 1012)
+    otherwise      `rootn_p0`'s core, as a cold call
+
+- `(double)n` is exact for `|n| ≤ 2^53`, so `t` is one rounding of `Y·L` with `Y = 1/n`. The
+  exponent lemma of `pow_p12` (`pq_t_real`, whose bound `5.001u·|X| + 2^-1000` takes `Y` and the
+  logarithm's `2^-51` relative error) and its power of two (`pq_exp`) apply unchanged
+  (`rq_t`, `rqMagW_p12` in `Mathri/Rootn/F64/P12/Spec.lean`).
+- The shell is `rootn_p0`'s (`rootnG`).
+- Without FMA the names run `p0`'s FMA-free program: `log2_p1` and `exp2_p1` need FMA, and the
+  FMA-free ladder of `pow` has the same shape.
+
 ## Correct rounding (binary32)
 
 `mathri_rootnf_cr` (`Mathri/Rootn/F32/CR`) runs the core of `powf_cr` (`Mathri.Pow.pwMag`, `E`

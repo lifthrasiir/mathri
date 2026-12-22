@@ -141,6 +141,28 @@ theorem pq_log {P : LQ64Words} {ch cl c0 c1 c2 c3 c4 c5 c6 c7 : ℚ}
 
 /-! ## The exponent -/
 
+/-- **The exponent on real numbers**: `T` within one rounding of `Y·L`, `L` within
+`2^-51·|ℓ| + 2^-1072` of `ℓ` and `|Y| ≤ 2^64`: `T` is within `5.001u·|Y·ℓ| + 2^-1000` of `Y·ℓ`.
+`pq_t` (`T = RN(y·L)`) and `Mathri.Rootn` (`T = RN(L/n)`, `Y = 1/n`) use it. -/
+theorem pq_t_real {Y L ℓ T : ℝ} (hL : |L - ℓ| ≤ 1 / 2 ^ 51 * |ℓ| + 1 / 2 ^ 1072)
+    (hy : |Y| ≤ 2 ^ 64) (he : |T - Y * L| ≤ 1 / 2 ^ 53 * |Y * L| + η) :
+    |T - Y * ℓ| ≤ 5001 / 1000 / 2 ^ 53 * |Y * ℓ| + 1 / 2 ^ 1000 := by
+  have hη := η_le
+  -- `|Y|·|L - ℓ|`
+  have h1 : |Y * L - Y * ℓ| ≤ 1 / 2 ^ 51 * |Y * ℓ| + 1 / 2 ^ 1008 := by
+    rw [← mul_sub, abs_mul, abs_mul]
+    have := mul_le_mul_of_nonneg_left hL (abs_nonneg Y)
+    have h2 : |Y| * (1 / 2 ^ 1072) ≤ 2 ^ 64 * (1 / 2 ^ 1072) :=
+      mul_le_mul_of_nonneg_right hy (by norm_num)
+    nlinarith [abs_nonneg Y, abs_nonneg ℓ]
+  have h3 : |Y * L| ≤ |Y * ℓ| * (1 + 1 / 2 ^ 51) + 1 / 2 ^ 1008 := by
+    have := abs_sub_abs_le_abs_sub (Y * L) (Y * ℓ)
+    linarith only [this, h1]
+  have e : T - Y * ℓ = (T - Y * L) + (Y * L - Y * ℓ) := by ring
+  rw [e]
+  have := abs_add_le (T - Y * L) (Y * L - Y * ℓ)
+  nlinarith [abs_nonneg (Y * ℓ)]
+
 set_option maxRecDepth 10000 in
 /-- **The exponent**: for `|y| < 2^64`, `t = RN(y·L)` within `5.001u·|X| + 2^-1000` of `X`. -/
 theorem pq_t {P : LQ64Words} {ch cl c0 c1 c2 c3 c4 c5 c6 c7 : ℚ}
@@ -162,24 +184,8 @@ theorem pq_t {P : LQ64Words} {ch cl c0 c1 c2 c3 c4 c5 c6 c7 : ℚ}
   refine ⟨ft, ?_⟩
   rw [mul_val ft]
   have he := roundAt_err (val y * val L)
-  have hη := η_le
-  have hu := u_eq
-  rw [hu] at he
-  -- `|y|·|L - ℓ|`
-  have h1 : |val y * val L - val y * ℓ| ≤ 1 / 2 ^ 51 * |val y * ℓ| + 1 / 2 ^ 1008 := by
-    rw [← mul_sub, abs_mul, abs_mul]
-    have := mul_le_mul_of_nonneg_left hL (abs_nonneg (val y))
-    have h2 : |val y| * (1 / 2 ^ 1072) ≤ 2 ^ 64 * (1 / 2 ^ 1072) :=
-      mul_le_mul_of_nonneg_right hy (by norm_num)
-    nlinarith [abs_nonneg (val y), abs_nonneg ℓ]
-  have h3 : |val y * val L| ≤ |val y * ℓ| * (1 + 1 / 2 ^ 51) + 1 / 2 ^ 1008 := by
-    have := abs_sub_abs_le_abs_sub (val y * val L) (val y * ℓ)
-    linarith only [this, h1]
-  have e : Model.roundAt fmt (val y * val L) - val y * ℓ =
-      (Model.roundAt fmt (val y * val L) - val y * val L) + (val y * val L - val y * ℓ) := by ring
-  rw [e]
-  have := abs_add_le (Model.roundAt fmt (val y * val L) - val y * val L) (val y * val L - val y * ℓ)
-  nlinarith [abs_nonneg (val y * ℓ)]
+  rw [u_eq] at he
+  exact pq_t_real hL hy (by convert he using 3; norm_num)
 
 /-! ## The core -/
 
@@ -327,7 +333,7 @@ private theorem pnMagW_p0' {L : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 
   exact lt_of_le_of_lt Nat.and_le_right (by decide)
 
 /-- `|n| ≤ 2^53` from the test on the word. -/
-private theorem pqnSmall_spec {n : BitVec 64} (h : pqnSmall n = true) : |n.toInt| ≤ 2 ^ 53 := by
+theorem pqnSmall_spec {n : BitVec 64} (h : pqnSmall n = true) : |n.toInt| ≤ 2 ^ 53 := by
   unfold pqnSmall at h
   rw [decide_eq_true_iff, BitVec.toNat_add] at h
   simp only [BitVec.toNat_ofNat] at h

@@ -289,9 +289,12 @@ public import Mathri.Pow.F64.P12.Inst
 public import Mathri.Rootn.Promise
 public import Mathri.Rootn.F32.P0.Inst
 public import Mathri.Rootn.F32.P0.NoFma
+public import Mathri.Rootn.F32.P14.Inst
+public import Mathri.Rootn.F32.P14.NoFma
 public import Mathri.Rootn.F32.CR.Gen
 public import Mathri.Rootn.F32.IN.Gen
 public import Mathri.Rootn.F64.P0.Inst
+public import Mathri.Rootn.F64.P12.Inst
 public import Mathri.Compoundn.Promise
 public import Mathri.Compoundn.F32.P0.Inst
 public import Mathri.Compoundn.F32.CR.Gen
@@ -946,15 +949,22 @@ def powrf : Fam where
 
 def rootnf : Fam where
   F := Rootn.rootnf
-  ladder := [prog Rootn.ofRootnf Rootn.F32.P0.Inst.rootnf_p0,
+  ladder := [
+    rungAt (.p 14) (prog Rootn.ofRootnf Rootn.F32.P0.Inst.rootnf_p0)
+      (prog Rootn.ofRootnf Rootn.F32.P14.Inst.rootnf_p14),
+    prog Rootn.ofRootnf Rootn.F32.P0.Inst.rootnf_p0,
     prog Rootn.ofRootnfCR Rootn.F32.CR.Gen.rootnf_cr]
-  ladderNoFma := [prog Rootn.ofRootnf Rootn.F32.P0.NoFma.rootnf_p0,
+  ladderNoFma := [
+    rungAt (.p 14) (prog Rootn.ofRootnf Rootn.F32.P0.NoFma.rootnf_p0)
+      (prog Rootn.ofRootnf Rootn.F32.P14.NoFma.rootnf_p14),
+    prog Rootn.ofRootnf Rootn.F32.P0.NoFma.rootnf_p0,
     prog Rootn.ofRootnfCR Rootn.F32.CR.Gen.rootnf_cr]
 
 /-- No `cr` (`Rootn.rootn.noCR`). -/
 def rootn : Fam where
   F := Rootn.rootn
-  ladder := [prog Rootn.ofRootn Rootn.F64.P0.Inst.rootn_p0]
+  ladder := [prog Rootn.ofRootn Rootn.F64.P12.Inst.rootn_p12,
+    prog Rootn.ofRootn Rootn.F64.P0.Inst.rootn_p0]
   ladderNoFma := [prog Rootn.ofRootn Rootn.F64.P0.Inst.rootn_p0NoFma]
 
 def compoundnf : Fam where

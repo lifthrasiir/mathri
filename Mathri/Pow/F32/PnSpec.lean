@@ -49,7 +49,7 @@ structure PzBound (ρ ε : ℝ) (N : ℤ) : Prop where
     ε * (1 + a + a ^ 2) + a + a ^ 2 ≤ 2 ^ N * 2 ^ (-24 : ℤ)
 
 /-- A positive normal word has a positive value. -/
-private theorem pz_pos {x : Binary32} (h1 : 2 ^ 23 ≤ ExecFloat.Binary.toNatBits x)
+theorem pz_pos {x : Binary32} (h1 : 2 ^ 23 ≤ ExecFloat.Binary.toNatBits x)
     (h2 : ExecFloat.Binary.toNatBits x < 0x7f800000) : Fin32 x ∧ 0 < val x := by
   obtain ⟨hf, hv⟩ := Mathri.Log2.f32_self h1 h2
   refine ⟨hf, ?_⟩
@@ -147,7 +147,7 @@ theorem pzGate_spec {t : Binary32} (h : pzGate t = true) : Fin32 t ∧ |val t| <
   exact ⟨hf, hv.trans_eq (by norm_num)⟩
 
 /-- The value of a positive normal word other than that of `1` is not `1`. -/
-private theorem pz_ne_one {x : Binary32} (hf : Fin32 x) (h2 : ExecFloat.Binary.toNatBits x < 2 ^ 31)
+theorem pz_ne_one {x : Binary32} (hf : Fin32 x) (h2 : ExecFloat.Binary.toNatBits x < 2 ^ 31)
     (h : ExecFloat.Binary.toNatBits x ≠ 0x3f800000) (hv : 0 < val x) : val x ≠ 1 := by
   intro e
   obtain ⟨hlo, -, hhi⟩ := abs_one_word hf

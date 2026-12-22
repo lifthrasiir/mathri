@@ -115,7 +115,7 @@ def pqnCallIR (P : LQ64Words) (W : E64Words) (T : List (BitVec 64)) (L : L64Word
 /-! ## The programs compute the models -/
 
 set_option maxRecDepth 100000 in
-private theorem pqExpIR_eval (W : E64Words) (T : List (BitVec 64)) {Γ : List Ty} (t : Binary64)
+theorem pqExpIR_eval (W : E64Words) (T : List (BitVec 64)) {Γ : List Ty} (t : Binary64)
     (ρ : Env Γ) :
     (pqExpIR W T).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons t ρ) = e64p1F W T t := by
   have h0 := Mathri.Exp2.e64Fn_run W "" t
@@ -125,7 +125,7 @@ private theorem pqExpIR_eval (W : E64Words) (T : List (BitVec 64)) {Γ : List Ty
   rfl
 
 set_option maxRecDepth 100000 in
-private theorem lq64FastIR_eval' (P : LQ64Words) {Γ : List Ty} (x : Binary64) (ρ : Env Γ) :
+theorem lq64FastIR_eval' (P : LQ64Words) {Γ : List Ty} (x : Binary64) (ρ : Env Γ) :
     (lq64FastIR P).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x ρ) = lq64Fast P x := by
   simp only [lq64FastIR, Mathri.Log2.l64TabIR, Exp.evalP, Env.get]
   rfl
