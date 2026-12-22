@@ -139,6 +139,8 @@ mathri_cbrtf_cr full cr any
 mathri_cbrtf_p11 full 11 nofma
 mathri_rsqrtf_p2 full 2 any
 mathri_rsqrtf_cr full cr any
+mathri_erff_p16 full 16 any
+mathri_erff_p2 full 2 any
 mathri_erff_cr full cr any
 mathri_erff_p0 full 0 any
 mathri_erfcf_cr full cr any

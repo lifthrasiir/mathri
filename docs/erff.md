@@ -45,6 +45,21 @@ From `0x1.f64p1 = 2009/512` on, `1 - 2^-25 < erf |x| < 1` (`Mathri.Erf.erf_big32
 
 The `p0` program has no FMA. With FMA, `mathri_erff_cr` runs `Mathri.Erf.F32.CR.GenFma`, the same program with Horner's scheme one `fma` per step, in the small path and in the cells (`Mathri.Exp10m1.hornerFM`, `Mathri/Erf/F32/FmaFn.lean`). An FMA step stays within the bound of the two-rounding step (`hornerFM_err`), so the certificates, the exceptions and the axiom `Mathri.TMD.erff_cell` are those of the FMA-free `Gen`, and the variant is correctly rounded in every mode as well (`GenFma.spec`). There is no product to split (`za·za` and `x - c` are exact): the gain is the contraction alone.
 
+## The `pN` programs
+
+`mathri_erff_p2` and `mathri_erff_p16` evaluate `erf |x|` in binary32 arithmetic (`Mathri/Erf/F32/PnFn.lean`), each with an FMA program (one `fma` per Horner step) and an FMA-free one, on `a = |x|`:
+
+    a < 0x1.f64p1:  j = ⌊8a + 1/2⌋            0 below 1/16, else from the word: ((mantissa + 2^23) >> (146 - exponent) + 1) >> 1
+                    h = a - j/8               exact, |h| ≤ 1/16
+                    y = a·G_j(h)              G_j of degree 4 (p2) or 1 (p16), Horner's scheme, coefficients binary32
+    a ≥ 0x1.f64p1:  y = 1                     erf a > 1 - 2^-25
+
+The 32 cells have a table of 32 words per coefficient and a table of the centers `j/8`. In cell 0 only the even coefficients are nonzero (`G_0(h) = Q(h²)`). The polynomials are Chebyshev interpolants of `erf(j/8 + h)/(j/8 + h)` with each coefficient rounded to binary32, from [`tools/gen_erff_pn.py`](../tools/gen_erff_pn.py) (`Mathri/Erf/F32/P2/Data.lean`, `P16/Data.lean`): `p2` needs degree 4 (error `2^-24` relatively: 0.93 for the polynomial, about 3.1 with the roundings), degree 3 gives `p4`, degree 2 `p9`, degree 1 `p16`; `p4` and `p9` do not beat their neighbour by 10% and are not shipped.
+
+Each cell is proved by `Mathri.Erf.PCell.spec` (`Mathri/Erf/F32/PnCell.lean`): `|fl(a·ĝ) - erf a| ≤ ρ·erf a + η` from the bound of the polynomial (a certificate on rationals, `decide +kernel`, `Cert/Cells<k>.lean`, as for `cr`; the cells at `j ≥ 1` on `2^s` pieces of `[-1/16, 1/16]` about their centers (`Mathri.Real.abs_sub_erf_le_cellErr`), cell 0 by `abs_sub_erf_div_le`), from the error of Horner's scheme in binary32 (`Mathri/Erf/F32/PnHorner.lean`) and from the rounding of the product. `PnSpec.lean` turns it into `ErfSpec32 _ p` (`ρ·2^24 + 1/2 ≤ 2^p`) with the index (`PnIdx.lean`: `j ≤ 31`, `|a - j/8| ≤ 1/16`, `h` exact), the tail and the ends. There is no axiom.
+
+The programs are proved in round-to-nearest only. Outside it they run `mathri_erff_cr` (`Mathri.Erf.F32.CR.Any`, within one ulp in every mode; faster there than `p0`): `Mathri.Erf.altErff`, `Mathri.Registry.altModes32`.
+
 ## The `p0` program
 
 A work version, which no public name runs: the kernel with the sign and the last rounding `Mathri.F32.rndBIR` (the conversion in round-to-nearest, the rounding on the words in the other modes, as in `mathri_expf_p0`, [expf.md](expf.md#directed-rounding-modes)), and `±1` from `0x1.f64p1` on: faithful in every rounding mode with no axiom and no rounding-mode guard (`Mathri.Erf.F32.P0.Gen.any`; `erfP0Fn_spec` in `Mathri/Erf/F32/P0/Spec.lean`).
