@@ -304,6 +304,11 @@ public import Mathri.Cbrt.F32.P11.Gen
 public import Mathri.Cbrt.F32.P6.Gen
 public import Mathri.Cbrt.F32.P3.Gen
 public import Mathri.Cbrt.F64.CR.Gen
+public import Mathri.Cbrt.F64.P40.Gen
+public import Mathri.Cbrt.F64.P31.Gen
+public import Mathri.Cbrt.F64.P21.Gen
+public import Mathri.Cbrt.F64.P12.Gen
+public import Mathri.Cbrt.F64.P5.Gen
 public import Mathri.Rsqrt.Promise
 public import Mathri.Rsqrt.F32.CR.Gen
 public import Mathri.Rsqrt.F32.CR.Any
@@ -966,11 +971,23 @@ def cbrtf : Fam where
       (prog Cbrt.ofCbrtf Cbrt.F32.P3.Gen.p3NoFma),
     prog Cbrt.ofCbrtfCR Cbrt.F32.CR.Gen.cr]
 
-/-- `cr` serves every name: it has no FMA, and rounds in every mode with no axiom. -/
+/-- `cr` serves every name below the `pN` tiers (`Mathri.Cbrt.F64.mgDn`): `p40`, `p31`, `p21`,
+`p12` and `p5`, with and without FMA, proved in every mode: outside round-to-nearest they run
+themselves (`altModes64`). -/
 def cbrt : Fam where
   F := Cbrt.cbrt
-  ladder := [prog Cbrt.ofCbrtCR Cbrt.F64.CR.Gen.cr]
-  ladderNoFma := [prog Cbrt.ofCbrtCR Cbrt.F64.CR.Gen.cr]
+  ladder := [prog Cbrt.ofCbrt Cbrt.F64.P40.Gen.p40,
+    prog Cbrt.ofCbrt Cbrt.F64.P31.Gen.p31,
+    prog Cbrt.ofCbrt Cbrt.F64.P21.Gen.p21,
+    prog Cbrt.ofCbrt Cbrt.F64.P12.Gen.p12,
+    prog Cbrt.ofCbrt Cbrt.F64.P5.Gen.p5,
+    prog Cbrt.ofCbrtCR Cbrt.F64.CR.Gen.cr]
+  ladderNoFma := [prog Cbrt.ofCbrt Cbrt.F64.P40.Gen.p40NoFma,
+    prog Cbrt.ofCbrt Cbrt.F64.P31.Gen.p31NoFma,
+    prog Cbrt.ofCbrt Cbrt.F64.P21.Gen.p21NoFma,
+    prog Cbrt.ofCbrt Cbrt.F64.P12.Gen.p12NoFma,
+    prog Cbrt.ofCbrt Cbrt.F64.P5.Gen.p5NoFma,
+    prog Cbrt.ofCbrtCR Cbrt.F64.CR.Gen.cr]
 
 /-- `cr` serves every name: it has no FMA, and rounds in every mode with no axiom. -/
 def rsqrtf : Fam where
@@ -3161,13 +3178,16 @@ def altModes64 : List AltMode64 :=
   Asinh.F64.AnyMode.AsinhInst.asinh_p0, Asinh.F64.AnyMode.AsinhInst.asinh_p1,
   Asinh.F64.AnyMode.AsinhInst.asinh_p26, Asinh.F64.AnyMode.AcoshInst.acosh_p0,
   Asinh.F64.AnyMode.AcoshInst.acosh_p1, Asinh.F64.AnyMode.AcoshInst.acosh_p26,
-  Erf.F64.P0.GenFma.alt, Erfc.F64.P0.Gen.alt, Rsqrt.F64.P2.Gen.alt]
+  Erf.F64.P0.GenFma.alt, Erfc.F64.P0.Gen.alt, Rsqrt.F64.P2.Gen.alt, Cbrt.F64.P40.Gen.alt,
+  Cbrt.F64.P31.Gen.alt, Cbrt.F64.P21.Gen.alt, Cbrt.F64.P12.Gen.alt, Cbrt.F64.P5.Gen.alt]
 
 /-- The same for the programs of FMA-free ladders. -/
 def altModes64NoFma : List AltMode64 :=
-  [Exp2.F64.AnyMode.Inst.p0NoFma, Exp2.F64.AnyMode.Inst.p1NoFma, Exp.F64.AnyMode.Inst.p0NoFma,
-    Exp.F64.AnyMode.Inst.p1NoFma, Exp10.F64.AnyMode.Inst.p0NoFma,
-    Exp10.F64.AnyMode.Inst.p1NoFma, Erf.F64.P0.Gen.alt]
+  [Exp2.F64.AnyMode.Inst.p0NoFma,
+  Exp2.F64.AnyMode.Inst.p1NoFma, Exp.F64.AnyMode.Inst.p0NoFma, Exp.F64.AnyMode.Inst.p1NoFma,
+  Exp10.F64.AnyMode.Inst.p0NoFma, Exp10.F64.AnyMode.Inst.p1NoFma, Erf.F64.P0.Gen.alt,
+  Cbrt.F64.P40.Gen.altNoFma, Cbrt.F64.P31.Gen.altNoFma, Cbrt.F64.P21.Gen.altNoFma,
+  Cbrt.F64.P12.Gen.altNoFma, Cbrt.F64.P5.Gen.altNoFma]
 
 /-- The binary32 `sin` programs on a domain `|x| ≤ M`: work versions. -/
 def sinfDomain : List Sin.CertifiedSin := [

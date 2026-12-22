@@ -696,6 +696,13 @@ public import Mathri.Cbrt.F32.CR.Round
 public import Mathri.Cbrt.F32.CR.Spec
 public import Mathri.Cbrt.F32.Dec
 public import Mathri.Cbrt.F32.Magic
+import Mathri.Cbrt.F64.Any
+import Mathri.Cbrt.F64.Magic
+import Mathri.Cbrt.F64.P40.Gen
+import Mathri.Cbrt.F64.P31.Gen
+import Mathri.Cbrt.F64.P21.Gen
+import Mathri.Cbrt.F64.P12.Gen
+import Mathri.Cbrt.F64.P5.Gen
 public import Mathri.Cbrt.F32.P11.Gen
 public import Mathri.Cbrt.F32.P16.Gen
 public import Mathri.Cbrt.F32.P3.Gen

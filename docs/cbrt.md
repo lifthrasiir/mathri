@@ -61,6 +61,32 @@ runs without the rounding-mode guard in every mode. The program has no FMA: the 
 the ladder with FMA and the FMA-free one, and every name (`mathri_cbrt_p0` … run `cr`,
 `Mathri.Registry.cbrt`).
 
+## `mathri_cbrt_p40`, `_p31`, `_p21`, `_p12`, `_p5`
+
+`Mathri/Cbrt/F64/Magic.lean` (`mgDn`): the core of `Mathri/Cbrt/Magic/Core.lean` on a normal `x`; on a
+subnormal, `2^-18·core(2^54·x)` (both scalings are exact: `roundAtM_mul_two_zpow`); `x + x` on `±0`, `±∞` and NaN. The
+degree `k` of `P` is 2 (`p40`), 4 (`p31`), 6 (`p21`), 8 (`p12`), 10 (`p5`); `ρ` is `321/4000000`,
+`12581/10^11`, `129/625000000000`, `3523/10^16` and `2749/10^18` with FMA (the FMA-free values are in
+`P<p>/Gen.lean`), and `p` is the least with `ρ·2^53 ≤ 2^p`. Each is proved in every rounding mode (`Mathri/Cbrt/F64/Any.lean`, `Gen.alt` in
+`Mathri.Registry.altModes64`): outside round-to-nearest the C runs it on the finite inputs, without the
+guard's fallback to `cr`.
+
+The seed is a bit trick: with `ib` the word of `|x|` (as a binary64), `r = bits(0x553c71c71c71c71c -
+⌊ib/3⌋)` is a binary64 near `|x|^(-1/3)`, so that `u = |x|·r³ ∈
+[0.6663, 0.7903]` (`Mathri.Cbrt.Magic.seed`, `Magic/Seed.lean`, an exact computation on the fields of the word, no
+sampling; `⌊ib/3⌋` is `umulhi(ib, 0x5555555555555556)`, no division). With `d = u - 0.7283` (exact:
+Sterbenz) and a polynomial `P(d) ≈ u^(-2/3)`, `∛x = x·r²·u^(-2/3)`, and the core is `((x·r)·r)·P(d)`: no
+table, no division, no Newton step. The degree `k` of `P` sets the accuracy; the coefficients are
+minimax fits (`tools/gen_cbrt_magic.py`).
+
+The fit is certified, not sampled: `F(t) = P(δt)³·(mid + δt)² - 1` is written in Chebyshev form
+(`Mathri.Real.Cheb.cheb_bound`, `Mathri/Real/ChebBound.lean`) and `Σ|φ_j| ≤ ψ` is checked by
+`decide +kernel` on rationals (`Magic/Data.lean`, generated; `Magic/Fit.lean`). The rounding errors of the
+Horner scheme, with or without FMA, are bounded by a recursion over the coefficients (`Magic/Horn.lean`,
+`Es`), those of the three products and `u` by `Magic/Err.lean`, and `Magic/Real.lean` combines them in
+`|y - ∛x| ≤ (ψ·0.34 + Es + 8·2^-52)·|∛x|`. `Magic/Tier.lean` (`core_tier`) states it from a Boolean check
+`tierOK` of the data. No axiom.
+
 ## `mathri_cbrt_in`
 
 `mathri_cbrt_in` (`Mathri/Cbrt/F64/IN/Fn.lean`) runs the same program up to the point `b`, the side
