@@ -9,6 +9,7 @@ mathri_rootnf_p0 32 0 any
 mathri_rootnf_cr 32 cr any
 mathri_rootn_p0 64 0 any
 mathri_compoundnf_p0 32 0 any
+mathri_compoundnf_cr 32 cr any
 mathri_compoundn_p0 64 0 any
 mathri_pownf_in 32 in any
 mathri_rootnf_in 32 in any

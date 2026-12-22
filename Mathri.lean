@@ -726,11 +726,14 @@ public import Mathri.Compoundn.F32.CR.BigTwo
 public import Mathri.Compoundn.F32.CR.BigInv
 public import Mathri.Compoundn.F32.CR.BigInv2
 public import Mathri.Compoundn.F32.CR.BigSpec
+public import Mathri.Compoundn.F32.CR.Core
 public import Mathri.Compoundn.F32.CR.Slow
 public import Mathri.Compoundn.F32.CR.SlowSpec
 public import Mathri.Compoundn.F32.CR.LinOut
 public import Mathri.Compoundn.F32.CR.LinAcc
 public import Mathri.Compoundn.F32.CR.SlowIR
+public import Mathri.Compoundn.F32.CR.Fn
+public import Mathri.Compoundn.F32.CR.Gen
 public import Mathri.Compoundn.F32.Fn
 public import Mathri.Compoundn.F32.IN.TMD
 public import Mathri.Compoundn.F32.P0.Inst
@@ -2465,6 +2468,7 @@ public import Mathri.Pow.F32.CR.Spec
 public import Mathri.Pow.F32.CR.SpecN
 public import Mathri.Pow.F32.CR.TMD
 public import Mathri.Pow.F32.CR.Ziv
+public import Mathri.Pow.F32.CR.ZivW
 public import Mathri.Pow.F32.Fn
 public import Mathri.Pow.F32.IN.AccOut
 public import Mathri.Pow.F32.IN.AccSpec

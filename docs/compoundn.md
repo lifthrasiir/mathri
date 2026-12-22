@@ -2,7 +2,7 @@
 
 `compoundn(x, n)` of C23 (7.12.7.2, F.10.4.2) computes `(1 + x)^n` for an `int64_t n`. mathri has
 it in binary32 (`compoundnf`) and in binary64 (`compoundn`), within an ulp (`_p0`, and so every
-`_pN`).
+`_pN`); `compoundnf` also correctly rounded (`_cr`, on the axiom `Mathri.TMD.compoundnf_tmd`).
 
 ## Timings
 
@@ -37,21 +37,22 @@ Every other input gets the value Annex F gives (`CompoundnEnds`), which is also 
 - `x = +∞` gives `+∞` for `n > 0` and `+0` for `n < 0`;
 - `x < -1`, including `-∞`, gives a NaN, even for `n = 0`.
 
-## No correctly rounded `compoundnf`, `compoundn`
+`mathri_compoundnf_cr` is `(1 + x)^n` correctly rounded to nearest-even on the domain
+(`CompoundnSpec32CR`), with the same special values. In the directed modes it rounds the strict
+enclosure of `mathri_compoundnf_in` (`CompoundnSpec32In`, on the axiom
+`Mathri.TMD.compoundnf_in_tmd`; `Mathri.Registry.dirs32N`).
 
-Neither has a `_cr`. Their `noCR` says so (`Family.noCR`), and `mathri.h` declares only
-`p0` … `p22` (`p0` … `p51` in binary64).
+## The axiom of `compoundnf_cr`, and no correctly rounded `compoundn`
 
-A TMD axiom would have to come from a search of the hardest cases, and no such search is feasible.
-- For tiny `x`, `(1 + x)^n` stays strictly between rounding to `1` and leaving the range whenever
-  `2^-25 ≲ |n·x| ≲ 104`. For example, every `x` in `[2^-60, 2^-59)` with `n` from `2^35` to `2^63`
-  qualifies.
-- That gives about `2^88` pairs. Of those, about `2^13` are expected within `2^-100` of a midpoint.
-  So an axiom of the precedents' strength is expected to be false, and no search could certify one.
-- CORE-MATH's `compoundf` avoids this only because its exponent is a binary32 `y`, not an
-  `int64_t n`.
+`Mathri.TMD.compoundnf_tmd` (`Mathri/Compoundn/F32/CR/TMD.lean`) comes from the search of
+`lifthrasiir/mathri-tmd` (release `compoundnf-wc-68`): for `n ≠ 1`, `|n·log(1 + x)| ≥ 2^-26` and
+`(1 + x)^n` between `2^-151` and `2^128`, everything within `2^-130` of `v = (1 + x)^n` (relatively)
+rounds as `v`, or `v` is a midpoint. The header has the release, the checksums and the audit. The
+cases it leaves out are decided without it: `n = 1` (`1 + x` is one binary32 addition), tiny
+`|n·log(1 + x)|` (strictly between the midpoints around `1`), and results out of range (closed
+form).
 
-The same holds for a binary64 `compoundn`, with no search at all.
+The binary64 `compoundn` has no `_cr` (its `noCR` says so): no search of its hardest cases exists.
 
 ## Programs: binary32
 
@@ -78,6 +79,40 @@ with a `_nofma` twin in the FMA-free program.
 Both programs are proved with no axiom:
 - `Mathri.Compoundn.F32.P0.Inst.compoundnf_p0`;
 - `Mathri.Compoundn.F32.P0.Inst.compoundnf_p0NoFma`.
+
+### `mathri_compoundnf_cr`
+
+`Mathri/Compoundn/F32/CR` (`Gen.lean`; the program in `Fn.lean`, the slow path in `SlowIR.lean`).
+One FMA-free program serves both ladders. The fast path is `p0`'s FMA-free core with Ziv's test:
+
+    t = RN((double)n · L)          as in p0 (`|t - n·log2(1 + x)| ≤ 2^-39` in the middle range)
+    t < -151 → +0, t ≥ 128 → +∞    (`cmT_spec`: then the result rounds there)
+    E ≈ 2^t                        the Estrin core of powf (within 3·2^-53)
+    lo = RN32(E·(1 - 2^-36)), hi = RN32(E·(1 + 2^-36))
+    lo = hi                        → hi    (`Mathri.Pow.pw_zivW`)
+    otherwise                      → the slow path, a cold call
+
+`E` is within `2^-37` of `(1 + x)^n` relatively (`cmCR_spec`), so `lo = hi` decides the rounding.
+The slow path (`cmSlow`, `cmSlow_spec`), on the word of `x`:
+
+    n = 1               RN32(1 + x), one binary32 addition (`cmOne`)
+    x ≥ 2^53            only n ∈ {2, -1, -2} reach here: for n ∈ {-1, -2}, or n = 2 and x < 2^64,
+                        (1 + x)^n in binary64 on a 25-bit grid point with an exact side test,
+                        then rounded (`cmBig`); for n = 2 and x ≥ 2^64, +∞
+    |x| < 2^-89         1 (the sign of n·x decides between the midpoints, `cm_tiny`)
+    |x| < 2^-29         arm (b): M = ⌊a·H/2^96⌋ with a = |x|·2^128 and H the series of
+                        log2(1 + w) (`pow`'s `gHorN`), then pow's T, exp and output (`cmAccB`)
+    otherwise           arm (a): pow's accurate log2 of X = 1 + x (exact in binary64), then T,
+                        exp and output (`cmAccA`)
+
+Arms (a) and (b) are integer word programs (`Mathri.IR.Lin`) on the steps of the correctly rounded
+binary64 `pow` (`gPLog`, `gHorN`, `gPT`, `gPExp`), with a binary32 output step (`gCmOut`). Their
+exponent `T` is within `3·2^-256` of `n·log2(1 + x)`, far inside the axiom's `2^-130`, so the axiom
+decides every rounding (`cmFromT_spec`). They are the C functions `compoundnf_acc_a` and
+`compoundnf_acc_b`; `x ≥ 2^53` is `compoundnf_big`.
+
+The theorem is `Mathri.Compoundn.F32.CR.Gen.compoundnf_cr`.
+
 
 ## Programs: binary64
 

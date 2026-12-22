@@ -17,6 +17,7 @@ module
 
 public import Mathri.Compoundn.F32.Shell
 public import Mathri.Log2.F32.CR.CellPoly.Err
+public import Mathri.Log2p1.Spec
 import Mathri.Log2p1.F32.CR.Spec
 import Mathri.Log2p1.F32.P0.Spec
 import Mathri.Log2p1.F32.Word
@@ -103,7 +104,7 @@ private theorem cm_cases {t P : ℝ} (h : |t - P| ≤ 1 / 2 ^ 47 * |P| + 1 / 2 ^
       _ ≤ 1 / 2 ^ 39 := by norm_num
 
 /-- `|2^d - 1| ≤ 1/2^38` for `|d| ≤ 1/2^39`. -/
-private theorem two_rpow_sub_one_39 {d : ℝ} (hd : |d| ≤ 1 / 2 ^ 39) :
+theorem two_rpow_sub_one_39 {d : ℝ} (hd : |d| ≤ 1 / 2 ^ 39) :
     |(2 : ℝ) ^ d - 1| ≤ 1 / 2 ^ 38 := by
   obtain ⟨-, l2⟩ := Mathri.Real.ln2_mem
   have hL0 := Mathri.Real.log2_pos
@@ -119,7 +120,7 @@ private theorem two_rpow_sub_one_39 {d : ℝ} (hd : |d| ≤ 1 / 2 ^ 39) :
   linarith
 
 /-- `2^-d ≥ 1 - d` for `d ≥ 0`. -/
-private theorem two_rpow_neg_ge {d : ℝ} (hd : 0 ≤ d) : 1 - d ≤ (2 : ℝ) ^ (-d) := by
+theorem two_rpow_neg_ge {d : ℝ} (hd : 0 ≤ d) : 1 - d ≤ (2 : ℝ) ^ (-d) := by
   have hL0 := Mathri.Real.log2_pos
   have hL1 : Real.log 2 ≤ 1 := by
     have := Real.log_le_sub_one_of_pos (by norm_num : (0 : ℝ) < 2); linarith
@@ -133,15 +134,20 @@ private theorem max32_eq' : max32 = 340282346638528859811704183484516925440 := b
   rw [max32_def]; norm_num
 
 set_option maxRecDepth 8000 in
-/-- **The faithful core**: below `2^31` and within an ulp of `(1 + x)^n`, or `+∞` past the largest
-finite value, around an exponential core within `2^-34` of `2^t` on `[-151, 128)`. -/
-theorem cmMag_p0 {W : L2Words} {C : CPWords} {c : CPC} (htab : l2TabOK W.R W.Lh W.Ll = true)
-    (hI : CPInst C c) (hacc : CPAcc c) {ecF : BitVec 64 → Binary64 → Binary64}
-    (hE : ∀ t : Binary64, Fin64 t → -151 ≤ val t → val t < 128 →
-      Fin64 (cmE ecF t) ∧ |val (cmE ecF t) - (2 : ℝ) ^ val t| ≤ 1 / 2 ^ 34 * (2 : ℝ) ^ val t)
-    {x : Binary32} {n : BitVec 64} (hd : CompoundnDom32 x n) :
-    (cmMag W C ecF x n).toNat < 2 ^ 31 ∧
-      Close32 (ofW32 (cmMag W C ecF x n)) ((1 + F32.val x) ^ n.toInt) 0 := by
+/-- **`t` against `P = n·log2 (1 + x)`**: `t` is finite, `(1 + x)^n = 2^P`, and the three cases
+of `cm_cases`. -/
+theorem cmT_spec {W : L2Words} {C : CPWords} {c : CPC} (htab : l2TabOK W.R W.Lh W.Ll = true)
+    (hI : CPInst C c) (hacc : CPAcc c) {x : Binary32} {n : BitVec 64} (hd : CompoundnDom32 x n) :
+    Fin64 (cvt64F n * cmLU W C (wordOf x) x) ∧
+      (1 + F32.val x) ^ n.toInt = (2 : ℝ) ^ ((n.toInt : ℝ) * log2p1R (F32.val x)) ∧
+      (val (cvt64F n * cmLU W C (wordOf x) x) < -151 →
+        (n.toInt : ℝ) * log2p1R (F32.val x) < -150) ∧
+      (128 ≤ val (cvt64F n * cmLU W C (wordOf x) x) →
+        128 - 1 / 2 ^ 38 ≤ (n.toInt : ℝ) * log2p1R (F32.val x)) ∧
+      (-151 ≤ val (cvt64F n * cmLU W C (wordOf x) x) →
+        val (cvt64F n * cmLU W C (wordOf x) x) < 128 →
+        |val (cvt64F n * cmLU W C (wordOf x) x) - (n.toInt : ℝ) * log2p1R (F32.val x)| ≤
+          1 / 2 ^ 39) := by
   obtain ⟨hx, hl, h0, -⟩ := hd
   -- L
   obtain ⟨hLf, hLe⟩ := lpCR_arm .nearest htab hI hacc hx hl h0
@@ -205,6 +211,22 @@ theorem cmMag_p0 {W : L2Words} {C : CPWords} {c : CPC} (htab : l2TabOK W.R W.Lh 
   set P := (n.toInt : ℝ) * ℓ with hPd
   have hR : (1 + F32.val x) ^ n.toInt = (2 : ℝ) ^ P := by
     rw [← Real.rpow_intCast, rpow_eq_two_rpow hV, hPd, hℓd, log2p1R]
+  exact ⟨htf, hR, hlo, hhi, hmid⟩
+
+set_option maxRecDepth 8000 in
+/-- **The faithful core**: below `2^31` and within an ulp of `(1 + x)^n`, or `+∞` past the largest
+finite value, around an exponential core within `2^-34` of `2^t` on `[-151, 128)`. -/
+theorem cmMag_p0 {W : L2Words} {C : CPWords} {c : CPC} (htab : l2TabOK W.R W.Lh W.Ll = true)
+    (hI : CPInst C c) (hacc : CPAcc c) {ecF : BitVec 64 → Binary64 → Binary64}
+    (hE : ∀ t : Binary64, Fin64 t → -151 ≤ val t → val t < 128 →
+      Fin64 (cmE ecF t) ∧ |val (cmE ecF t) - (2 : ℝ) ^ val t| ≤ 1 / 2 ^ 34 * (2 : ℝ) ^ val t)
+    {x : Binary32} {n : BitVec 64} (hd : CompoundnDom32 x n) :
+    (cmMag W C ecF x n).toNat < 2 ^ 31 ∧
+      Close32 (ofW32 (cmMag W C ecF x n)) ((1 + F32.val x) ^ n.toInt) 0 := by
+  obtain ⟨htf, hR, hlo, hhi, hmid⟩ := cmT_spec htab hI hacc hd
+  unfold cmMag
+  generalize cvt64F n * cmLU W C (wordOf x) x = t at htf hlo hhi hmid
+  generalize (n.toInt : ℝ) * log2p1R (F32.val x) = P at hR hlo hhi hmid
   rw [hR]
   have hR0 : (0 : ℝ) < 2 ^ P := Mathri.Real.two_rpow_pos _
   refine Mathri.Rootn.magWord_close hR0 htf (fun h => ?_) (fun h => ?_) (fun a b => ?_)

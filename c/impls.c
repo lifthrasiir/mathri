@@ -6395,6 +6395,14 @@ const mathri_impl mathri_impls[] = {
   {"mathri_compoundnf_p0", "compoundnf", 32, 0, 0.0, 16, 3, MATHRI_IMPL_NOFMA, "Mathri.Compoundn.F32.P0.Inst.compoundnf_p0NoFma", 0, (mathri_fnptr)mathri_impl_compoundnf_p0_x16},
 #endif
 #endif
+  {"mathri_compoundnf_cr", "compoundnf", 32, -1, 0.0, 1, 3, 0u, "Mathri.Compoundn.F32.CR.Gen.compoundnf_cr", "Mathri.TMD.compoundnf_tmd", (mathri_fnptr)mathri_impl_compoundnf_cr},
+  {"mathri_compoundnf_cr", "compoundnf", 32, -1, 0.0, 4, 3, 0u, "Mathri.Compoundn.F32.CR.Gen.compoundnf_cr", "Mathri.TMD.compoundnf_tmd", (mathri_fnptr)mathri_impl_compoundnf_cr_x4},
+#ifdef MATHRI_VEC256
+  {"mathri_compoundnf_cr", "compoundnf", 32, -1, 0.0, 8, 3, 0u, "Mathri.Compoundn.F32.CR.Gen.compoundnf_cr", "Mathri.TMD.compoundnf_tmd", (mathri_fnptr)mathri_impl_compoundnf_cr_x8},
+#endif
+#ifdef MATHRI_VEC512
+  {"mathri_compoundnf_cr", "compoundnf", 32, -1, 0.0, 16, 3, 0u, "Mathri.Compoundn.F32.CR.Gen.compoundnf_cr", "Mathri.TMD.compoundnf_tmd", (mathri_fnptr)mathri_impl_compoundnf_cr_x16},
+#endif
 #if MATHRI_FMA
   {"mathri_compoundn_p0", "compoundn", 64, 0, 0.0, 1, 3, 0u, "Mathri.Compoundn.F64.P0.Inst.compoundn_p0", 0, (mathri_fnptr)mathri_impl_compoundn_p0},
 #else
@@ -13367,6 +13375,7 @@ MATHRI_EXPORT64(rootn, p48, rootn_p0)
 MATHRI_EXPORT64(rootn, p49, rootn_p0)
 MATHRI_EXPORT64(rootn, p50, rootn_p0)
 MATHRI_EXPORT64(rootn, p51, rootn_p0)
+MATHRI_EXPORT32(compoundnf, cr, compoundnf_cr)
 MATHRI_EXPORT32(compoundnf, p0, compoundnf_p0)
 MATHRI_EXPORT32(compoundnf, p1, compoundnf_p0)
 MATHRI_EXPORT32(compoundnf, p2, compoundnf_p0)

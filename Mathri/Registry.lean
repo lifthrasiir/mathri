@@ -294,6 +294,7 @@ public import Mathri.Rootn.F32.IN.Gen
 public import Mathri.Rootn.F64.P0.Inst
 public import Mathri.Compoundn.Promise
 public import Mathri.Compoundn.F32.P0.Inst
+public import Mathri.Compoundn.F32.CR.Gen
 public import Mathri.Compoundn.F64.P0.Inst
 public import Mathri.Cbrt.Promise
 public import Mathri.Cbrt.F32.CR.Gen
@@ -927,11 +928,12 @@ def rootn : Fam where
   ladder := [prog Rootn.ofRootn Rootn.F64.P0.Inst.rootn_p0]
   ladderNoFma := [prog Rootn.ofRootn Rootn.F64.P0.Inst.rootn_p0NoFma]
 
-/-- No `cr` (`Compoundn.compoundnf.noCR`). -/
 def compoundnf : Fam where
   F := Compoundn.compoundnf
-  ladder := [prog Compoundn.ofCompoundnf Compoundn.F32.P0.Inst.compoundnf_p0]
-  ladderNoFma := [prog Compoundn.ofCompoundnf Compoundn.F32.P0.Inst.compoundnf_p0NoFma]
+  ladder := [prog Compoundn.ofCompoundnf Compoundn.F32.P0.Inst.compoundnf_p0,
+    prog Compoundn.ofCompoundnfCR Compoundn.F32.CR.Gen.compoundnf_cr]
+  ladderNoFma := [prog Compoundn.ofCompoundnf Compoundn.F32.P0.Inst.compoundnf_p0NoFma,
+    prog Compoundn.ofCompoundnfCR Compoundn.F32.CR.Gen.compoundnf_cr]
 
 /-- No `cr` (`Compoundn.compoundn.noCR`). -/
 def compoundn : Fam where
