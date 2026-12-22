@@ -107,7 +107,7 @@ theorem pfA_cases (ie' : ℕ) :
     refine ⟨by omega, by omega, h2, trivial, ?_, fun h4 => ?_⟩ <;> omega
 
 /-- The grid point `P·2^K`, `P ≤ 2^24`, `K ≥ -149`, or `P = 0`. -/
-private theorem pf_onGrid {P : ℕ} {K : ℤ} (hP : P ≤ 2 ^ 24) (hK : -149 ≤ K ∨ P = 0) :
+theorem pf_onGrid {P : ℕ} {K : ℤ} (hP : P ≤ 2 ^ 24) (hK : -149 ≤ K ∨ P = 0) :
     OnGrid ((P : ℤ) * (2 : ℝ) ^ K) := by
   rcases hK with hK | hK
   · rcases Nat.lt_or_ge P (2 ^ 24) with h | h

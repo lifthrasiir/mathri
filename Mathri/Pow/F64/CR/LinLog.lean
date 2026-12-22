@@ -64,7 +64,7 @@ private theorem hor_step10 {nb : Bool} {c p Ls Lt : ℕ} (hc : c + p < 2 ^ (32 *
     · rw [hs, Nat.mod_eq_of_lt hc]
     · exact absurd hc (by decide)
 
-private theorem gHorN_spec (ρ₀ : Env Γ₀) {mask one neg : ℕ} {nb : Bool} (a : List ℕ) (ha4 : a.length = 4) :
+theorem gHorN_spec (ρ₀ : Env Γ₀) {mask one neg : ℕ} {nb : Bool} (a : List ℕ) (ha4 : a.length = 4) :
     ∀ (cs : List ℕ), l64HorOK cs = true → paHorLinOK cs = true →
       Spec ρ₀ (gHorN mask one neg a cs)
         (fun vs => Has vs mask 0xffffffff ∧ Has vs one 1 ∧ Has vs neg (ow (if nb then 1 else 0)) ∧

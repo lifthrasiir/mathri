@@ -34,7 +34,7 @@ def pfOutIn (N ie' : ℕ) : ℕ :=
     if (N + 2 ^ 24) / 2 ^ (105 + pfA ie') = (N - 2 ^ 24) / 2 ^ (105 + pfA ie') then 0 else 2 ^ 31
 
 /-- The truncations: `T·2^s ≤ X < (T + 1)·2^s`, as reals in units of `u`. -/
-private theorem trunc_bounds (X s : ℕ) {u : ℝ} (hu : 0 < u) :
+theorem trunc_bounds (X s : ℕ) {u : ℝ} (hu : 0 < u) :
     (((X / 2 ^ s : ℕ) : ℝ) * 2 ^ s * u ≤ X * u) ∧ ((X : ℝ) * u < ((X / 2 ^ s : ℕ) + 1) * 2 ^ s * u) := by
   have a := Nat.div_mul_le_self X (2 ^ s)
   have b : X < (X / 2 ^ s + 1) * 2 ^ s := by
@@ -45,7 +45,7 @@ private theorem trunc_bounds (X s : ℕ) {u : ℝ} (hu : 0 < u) :
 
 /-- Normal words below `+∞` have values below `2^128`: `P + E·2^23 ≥ 0x7f800000` puts `P·2^(E-149)`
 at `2^128` or above. -/
-private theorem word_top {P E : ℕ} (h1 : 2 ^ 23 ≤ P) (h2 : P ≤ 2 ^ 24)
+theorem word_top {P E : ℕ} (h1 : 2 ^ 23 ≤ P) (h2 : P ≤ 2 ^ 24)
     (h : (P : ℝ) * (2 : ℝ) ^ ((E : ℤ) - 149) < 2 ^ 128) : P + E * 2 ^ 23 < 0x7f800000 := by
   by_contra hc
   have hE : 254 ≤ E ∨ (E = 253 ∧ P = 2 ^ 24) := by omega

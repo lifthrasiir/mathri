@@ -127,7 +127,7 @@ private theorem exp_near {a : ℝ} (h : |a| ≤ 3 / 5 / 2 ^ 24) (h0 : a ≠ 0) :
   have c : (0 : ℝ) < 1 / 2 ^ 23 - 3 / 5 / 2 ^ 24 * (1 + 1 / 2 ^ 23) := by norm_num
   nlinarith only [h3, h4, ha.2, c]
 
-private theorem in_up {v : ℝ} (h1 : 1 < v) (h2 : v < 1 + 1 / 2 ^ 23) : InN 0x3f800000 v := by
+theorem in_up {v : ℝ} (h1 : 1 < v) (h2 : v < 1 + 1 / 2 ^ 23) : InN 0x3f800000 v := by
   have e0 := val_w 0x3f800000 1 (by decide +kernel)
   have e1 := val_w 0x3f800001 (1 + 1 / 2 ^ 23) (by decide +kernel)
   refine ⟨0x3f800000, 0x3f800001, by norm_num, .inl ⟨rfl, .inl rfl⟩,
@@ -135,7 +135,7 @@ private theorem in_up {v : ℝ} (h1 : 1 < v) (h2 : v < 1 + 1 / 2 ^ 23) : InN 0x3
   · rw [e0]; push_cast; exact h1
   · rw [show (0x3f800000 + 1 : ℕ) = 0x3f800001 from rfl, e1]; push_cast; exact h2
 
-private theorem in_dn {v : ℝ} (h1 : 1 - 1 / 2 ^ 24 < v) (h2 : v < 1) : InN 0x3f7fffff v := by
+theorem in_dn {v : ℝ} (h1 : 1 - 1 / 2 ^ 24 < v) (h2 : v < 1) : InN 0x3f7fffff v := by
   have e0 := val_w 0x3f7fffff (1 - 1 / 2 ^ 24) (by decide +kernel)
   have e1 := val_w 0x3f800000 1 (by decide +kernel)
   refine ⟨0x3f7fffff, 0x3f800000, by norm_num, .inl ⟨rfl, .inl rfl⟩,

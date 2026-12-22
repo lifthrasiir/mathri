@@ -45,21 +45,22 @@ private theorem val_of_word' {y : Binary64} (hy : Fin64 y) (he : ExecFloat.Binar
   have : ExecFloat.Binary.toNatBits y / 2 ^ 63 % 2 = ExecFloat.Binary.toNatBits y / 2 ^ 63 := by omega
   rw [this]
 
-/-- **The accurate path's sum**: from `Toff` within `3` units of `(2048 + y·L)·2^256`, `x^y` within
-`64·c` of `(2^256 + R)·c`, `R = paExp D Toff < 2^256`, `c = 2^(ie' - 2304)`, `ie' = ⌊Toff/2^256⌋`. -/
-private theorem paAcc_near {D : PAccData} (hD : PAccOK D) {x : Binary64} (hpos : 0 < val x) {yv : ℝ}
-    {Toff : ℕ} (hT : |(Toff : ℝ) - (2048 + yv * Real.logb 2 (val x)) * 2 ^ 256| ≤ 3) :
+/-- **The accurate path's sum** on any exponent `t`: from `Toff` within `3` units of
+`(2048 + t)·2^256`, `2^t` within `64·c` of `(2^256 + R)·c`, `R = paExp D Toff < 2^256`,
+`c = 2^(ie' - 2304)`, `ie' = ⌊Toff/2^256⌋`. -/
+theorem paAcc_near_t {D : PAccData} (hD : PAccOK D) {t : ℝ} {Toff : ℕ}
+    (hT : |(Toff : ℝ) - (2048 + t) * 2 ^ 256| ≤ 3) :
     paExp D Toff < 2 ^ 256 ∧
-      |val x ^ yv - (2 ^ 256 + paExp D Toff : ℕ) * (2 : ℝ) ^ (((Toff / 2 ^ 256 : ℕ) : ℤ) - 2304)| <
+      |(2 : ℝ) ^ t -
+          (2 ^ 256 + paExp D Toff : ℕ) * (2 : ℝ) ^ (((Toff / 2 ^ 256 : ℕ) : ℤ) - 2304)| <
       64 * (2 : ℝ) ^ (((Toff / 2 ^ 256 : ℕ) : ℤ) - 2304) := by
-  set L := Real.logb 2 (val x) with hL
   set ie' := Toff / 2 ^ 256
   set F := Toff % 2 ^ 256 with hFd
   have hTd : (Toff : ℝ) = ie' * 2 ^ 256 + F := by exact_mod_cast (Nat.div_add_mod' Toff (2 ^ 256)).symm
   have hS : (0 : ℝ) < 2 ^ 256 := by positivity
-  set δ : ℝ := yv * L - ((ie' : ℝ) - 2048) - F / 2 ^ 256 with hδd
+  set δ : ℝ := t - ((ie' : ℝ) - 2048) - F / 2 ^ 256 with hδd
   have hδ : |δ| ≤ 3 / 2 ^ 256 := by
-    have e : δ = -(((Toff : ℝ) - (2048 + yv * L) * 2 ^ 256) / 2 ^ 256) := by
+    have e : δ = -(((Toff : ℝ) - (2048 + t) * 2 ^ 256) / 2 ^ 256) := by
       rw [hδd, hTd]; field_simp; ring
     rw [e, abs_neg, abs_div, abs_of_pos hS]
     exact div_le_div_of_nonneg_right hT hS.le
@@ -68,13 +69,10 @@ private theorem paAcc_near {D : PAccData} (hD : PAccOK D) {x : Binary64} (hpos :
   have hc0 : 0 < c := by positivity
   set P := (2 : ℝ) ^ ((F : ℝ) / 2 ^ 256) with hP
   set Qd := (2 : ℝ) ^ δ with hQd
-  have hpow : val x ^ yv = 2 ^ 256 * c * P * Qd := by
-    have h1 : val x ^ yv = (2 : ℝ) ^ (yv * L) := by
-      rw [Real.rpow_def_of_pos hpos, Mathri.Real.two_rpow_eq, hL, Real.logb, mul_assoc,
-        div_mul_cancel₀ _ (Real.log_pos (by norm_num : (1 : ℝ) < 2)).ne', mul_comm]
-    have h2 : yv * L = (((ie' : ℤ) - 2304 : ℤ) : ℝ) + 256 + F / 2 ^ 256 + δ := by
+  have hpow : (2 : ℝ) ^ t = 2 ^ 256 * c * P * Qd := by
+    have h2 : t = (((ie' : ℤ) - 2304 : ℤ) : ℝ) + 256 + F / 2 ^ 256 + δ := by
       rw [hδd]; push_cast; ring
-    rw [h1, h2, Mathri.Real.two_rpow_add, Mathri.Real.two_rpow_add, Mathri.Real.two_rpow_add,
+    rw [h2, Mathri.Real.two_rpow_add, Mathri.Real.two_rpow_add, Mathri.Real.two_rpow_add,
       Mathri.Real.two_rpow_int, ← hc, ← hP, ← hQd,
       show (2 : ℝ) ^ (256 : ℝ) = 2 ^ 256 by norm_num]
     ring
@@ -116,6 +114,19 @@ private theorem paAcc_near {D : PAccData} (hD : PAccOK D) {x : Binary64} (hpos :
   have e : 2 ^ 256 * c * P * Qd - (2 ^ 256 + R) * c = c * (2 ^ 256 * P * Qd - (2 ^ 256 + R)) := by ring
   rw [e, abs_mul, abs_of_pos hc0, mul_comm 64 c]
   exact mul_lt_mul_of_pos_left hk hc0
+
+/-- **The accurate path's sum**: from `Toff` within `3` units of `(2048 + y·L)·2^256`, `x^y` within
+`64·c` of `(2^256 + R)·c` (`paAcc_near_t` at `t = y·L`). -/
+private theorem paAcc_near {D : PAccData} (hD : PAccOK D) {x : Binary64} (hpos : 0 < val x) {yv : ℝ}
+    {Toff : ℕ} (hT : |(Toff : ℝ) - (2048 + yv * Real.logb 2 (val x)) * 2 ^ 256| ≤ 3) :
+    paExp D Toff < 2 ^ 256 ∧
+      |val x ^ yv - (2 ^ 256 + paExp D Toff : ℕ) * (2 : ℝ) ^ (((Toff / 2 ^ 256 : ℕ) : ℤ) - 2304)| <
+      64 * (2 : ℝ) ^ (((Toff / 2 ^ 256 : ℕ) : ℤ) - 2304) := by
+  have h1 : val x ^ yv = (2 : ℝ) ^ (yv * Real.logb 2 (val x)) := by
+    rw [Real.rpow_def_of_pos hpos, Mathri.Real.two_rpow_eq, Real.logb, mul_assoc,
+      div_mul_cancel₀ _ (Real.log_pos (by norm_num : (1 : ℝ) < 2)).ne', mul_comm]
+  rw [h1]
+  exact paAcc_near_t hD hT
 
 /-- **The accurate path** on `Y`, `E`: unless `paAccYE` returns `paUnd`, its word holds `RN64(x^y)`,
 for `y = ±Y·2^(E mod 2048 - 1075)`, `|y| < 2^64`. -/

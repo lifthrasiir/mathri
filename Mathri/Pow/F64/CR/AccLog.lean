@@ -25,7 +25,7 @@ set_option maxRecDepth 20000
 
 /-- **`±M` against the logarithm**: for `|w| ≤ 1/256`, `a = |w|·2^128` and `neg` the sign of `w`,
 `M = ⌊a·q/2^96⌋` with the sign of `w` is within `2^50·|w| + 1` of `2^320·log2(1 + w)`. -/
-private theorem paM_spec {D : PAccData} (hD : paCoefOK D = true) {w : ℝ}
+theorem paM_spec {D : PAccData} (hD : paCoefOK D = true) {w : ℝ}
     (hw : |w| ≤ 1 / 256) {a : ℕ} (ha : (a : ℝ) = |w| * 2 ^ 128) (neg : Bool)
     (hneg : neg = true ↔ w < 0) :
     |(if neg then -((a * l64Hor neg a D.C / 2 ^ 96 : ℕ) : ℝ) else ((a * l64Hor neg a D.C / 2 ^ 96 : ℕ) : ℝ)) -

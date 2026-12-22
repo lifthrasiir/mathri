@@ -24,7 +24,7 @@ set_option exponentiation.threshold 2000
 
 /-- A real `u` strictly within `E` of `N` is strictly within `H` of `Q·2H`, `Q = ⌊(J+ + 1)/2⌋`, when
 `J± = ⌊(N ± E)/H⌋` are equal or `J+` is even. -/
-private theorem paJ_near {N E H : ℕ} (hE : 2 * E < H) (hEN : E ≤ N)
+theorem paJ_near {N E H : ℕ} (hE : 2 * E < H) (hEN : E ≤ N)
     (hund : ¬((N + E) / H ≠ (N - E) / H ∧ (N + E) / H % 2 = 1)) {u : ℝ} (hu : |u - N| < E) :
     |u - (((N + E) / H + 1) / 2 : ℕ) * (2 * H)| < H := by
   have hH : 0 < H := by omega
