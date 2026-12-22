@@ -695,6 +695,11 @@ public import Mathri.Cbrt.F32.CR.HardWord
 public import Mathri.Cbrt.F32.CR.Round
 public import Mathri.Cbrt.F32.CR.Spec
 public import Mathri.Cbrt.F32.Dec
+public import Mathri.Cbrt.F32.Magic
+public import Mathri.Cbrt.F32.P11.Gen
+public import Mathri.Cbrt.F32.P16.Gen
+public import Mathri.Cbrt.F32.P3.Gen
+public import Mathri.Cbrt.F32.P6.Gen
 public import Mathri.Cbrt.F32.Fn
 public import Mathri.Cbrt.F32.Ker
 public import Mathri.Cbrt.F32.Word

@@ -74,6 +74,34 @@ the hard-case list. `Mathri.Cbrt.F32.CR.Gen` is the certified function; it is li
 The program has no FMA: the same program serves the ladder with FMA and the FMA-free one, and every
 name (`mathri_cbrtf_p0` … run `cr`, `Mathri.Registry.cbrtf`).
 
+## `mathri_cbrtf_p16`, `_p11`, `_p6`, `_p3`
+
+`Mathri/Cbrt/F32/Magic.lean` (`mgFn`): the guard of `cr`, then `(float)core(x)` with `core` of
+`Mathri/Cbrt/Magic/Core.lean` on `(double)x`, which is exact (a binary32 subnormal is a normal binary64):
+`p16` is `k = 1` (`P` of degree 1), `p11` `k = 2`, `p6` `k = 3`, `p3` `k = 4`. They are proved in every rounding
+mode (`Gen.any`, in `Mathri.Registry.anyModes32`), so the C runs without the guard in every mode. The bound is
+`ρ·2^24 + 2` ulp, `ρ` the relative error of the core: `ρ = 33/15625`, `321/4000000`, `3149/10^9`,
+`12581/10^11` for `k = 1..4`. `p11` is only in the FMA-free ladder, `p6` only in the FMA ladder. `p3` runs in the SPMD versions only
+(`rungAt`): its scalar latency is above `cr`'s, its SPMD throughput far below. The SPMD versions of `p6` run
+`p3` too: `p6` gained only 6–8% on `p3` there (M4 and Zen 5).
+The FMA-free variants (`…NoFma`) differ in the rounding-error bound `Es` only.
+
+The seed is a bit trick: with `ib` the word of `|x|` (as a binary64), `r = bits(0x553c71c71c71c71c -
+⌊ib/3⌋)` is a binary64 near `|x|^(-1/3)`, so that `u = |x|·r³ ∈
+[0.6663, 0.7903]` (`Mathri.Cbrt.Magic.seed`, `Magic/Seed.lean`, an exact computation on the fields of the word, no
+sampling; `⌊ib/3⌋` is `umulhi(ib, 0x5555555555555556)`, no division). With `d = u - 0.7283` (exact:
+Sterbenz) and a polynomial `P(d) ≈ u^(-2/3)`, `∛x = x·r²·u^(-2/3)`, and the core is `((x·r)·r)·P(d)`: no
+table, no division, no Newton step. The degree `k` of `P` sets the accuracy; the coefficients are
+minimax fits (`tools/gen_cbrt_magic.py`).
+
+The fit is certified, not sampled: `F(t) = P(δt)³·(mid + δt)² - 1` is written in Chebyshev form
+(`Mathri.Real.Cheb.cheb_bound`, `Mathri/Real/ChebBound.lean`) and `Σ|φ_j| ≤ ψ` is checked by
+`decide +kernel` on rationals (`Magic/Data.lean`, generated; `Magic/Fit.lean`). The rounding errors of the
+Horner scheme, with or without FMA, are bounded by a recursion over the coefficients (`Magic/Horn.lean`,
+`Es`), those of the three products and `u` by `Magic/Err.lean`, and `Magic/Real.lean` combines them in
+`|y - ∛x| ≤ (ψ·0.34 + Es + 8·2^-52)·|∛x|`. `Magic/Tier.lean` (`core_tier`) states it from a Boolean check
+`tierOK` of the data. No axiom.
+
 ## `mathri_cbrtf_in`
 
 `mathri_cbrtf_in` (`Mathri/Cbrt/F32/IN/Fn.lean`) runs the same program and takes, in place of its

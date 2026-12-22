@@ -132,7 +132,11 @@ mathri_log10p1f_cr full cr any
 mathri_atanpif_cr full cr any
 mathri_asinpif_cr full cr any
 mathri_acospif_cr full cr any
+mathri_cbrtf_p16 full 16 any
+mathri_cbrtf_p6 full 6 fma
+mathri_cbrtf_p3 full 3 any
 mathri_cbrtf_cr full cr any
+mathri_cbrtf_p11 full 11 nofma
 mathri_rsqrtf_p2 full 2 any
 mathri_rsqrtf_cr full cr any
 mathri_erff_cr full cr any
