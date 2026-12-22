@@ -72,6 +72,15 @@ The bound is `125`, not `126`: then `k ≥ -125`, and `p ≥ 1/2` makes `p·2^k`
 
 Estrin's scheme gives degree 4 one FMA of latency less but one operation more, and lower SPMD throughput on the M4. Outside round-to-nearest both return `mathri_exp2f_p0_dir`, as `mathri_exp2f_p1` does ([Directed rounding modes](#directed-rounding-modes)). They use FMA; without it they run the programs of [`p6` and `p16` without FMA](#p6-and-p16-without-fma).
 
+## `p20` in binary32 (Schraudolph's trick)
+
+`mathri_exp2f_p20` reads `2^x` off the word of a binary32 (Schraudolph's trick, `Mathri/Exp2/F32/P20/Fn.lean`): the word of a float is `2^23·(E + φ)`, and `2^(E - 127)·(1 + φ)` is within a few percent of `2^(E + φ - 127)`. Where `|x| < 125` it is
+
+    t = fma(x, 256, 1.5·2^23)             the word of t ends in N = round(x·256), a = 256
+    y = ofBits((bits(t) << 15) + 0x3f7a8000)       the word N·2^15 + 0x3f7a8000: 2^(N/256 - 11/256) in the linear interpolation
+
+and `mathri_exp2f_p0` elsewhere. There is no polynomial, no reduction and no scaling by a power of two. The word `N·2^15 + 0x3f7a8000` is within a factor `15/16 … 17/16` of `2^(x)` whenever `|N/256 - x| ≤ 1/128` (`Mathri.Real.sch_ratio` in `Mathri/Real/Schraudolph.lean`, the shift by `-11/256` centres the chord's error; `Mathri.Exp2.e2sWord_spec` reads it off the word), so `y` is within `2^20` ulp with no axiom (the largest error over all 2<sup>32</sup> words is about 2<sup>18.6</sup> ulp). Without FMA the sum is `RN(x·256) + 1.5·2^23` (`256·x` is exact), the same bound. Outside round-to-nearest the name returns `mathri_exp2f_p0_dir` (`altModes32`, theorem `exp2f_p20_any`).
+
 ## Correct rounding
 
 `mathri_exp2f_cr` is one program for every rounding mode, with no rounding-mode guard: a polynomial fitted so that the binary64 result lies in the rounding cell of `2^x` (the open interval between two neighbouring binary32 values or midpoints), which rounds as `2^x` does in every mode. [cellpoly.md](cellpoly.md) has the method, after the RLIBM papers, the generator (`tools/cellpoly`) and the proof:

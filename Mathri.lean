@@ -1020,6 +1020,7 @@ public import Mathri.Real.GammaShift
 public import Mathri.Real.LogGamma
 public import Mathri.Real.LogGammaTM
 public import Mathri.Real.LogGammaTM1
+public import Mathri.Real.Schraudolph
 public import Mathri.Real.TaylorModel
 public import Mathri.Lgamma.F32.CR.Exc
 public import Mathri.Lgamma.F32.CR.ExcCert.Slots
@@ -1583,6 +1584,8 @@ public import Mathri.Exp.F32.P1.Poly
 public import Mathri.Exp.F32.P1.Red
 public import Mathri.Exp.F32.P16.Cert
 public import Mathri.Exp.F32.P16.Gen
+public import Mathri.Exp.F32.P20.Fn
+public import Mathri.Exp.F32.P20.Gen
 public import Mathri.Exp.F32.P16.NoFma
 public import Mathri.Exp.F32.P16.NoFma.Cert
 public import Mathri.Exp.F32.P6.Cert
@@ -1668,6 +1671,8 @@ public import Mathri.Exp10.F32.P0.GenDir
 public import Mathri.Exp10.F32.P0.Spec
 public import Mathri.Exp10.F32.P16.Cert
 public import Mathri.Exp10.F32.P16.Gen
+public import Mathri.Exp10.F32.P20.Fn
+public import Mathri.Exp10.F32.P20.Gen
 public import Mathri.Exp10.F32.P16.NoFma
 public import Mathri.Exp10.F32.P16.NoFma.Cert
 public import Mathri.Exp10.F32.P6.NoFma
@@ -1759,6 +1764,10 @@ public import Mathri.Exp2.F32.P1.Poly
 public import Mathri.Exp2.F32.P1.Red
 public import Mathri.Exp2.F32.P16.Cert
 public import Mathri.Exp2.F32.P16.Gen
+public import Mathri.Exp2.F32.P20.Fn
+public import Mathri.Exp2.F32.P20.Gen
+public import Mathri.Exp2.F32.SchRed
+public import Mathri.Exp2.F32.SchWord
 public import Mathri.Exp2.F32.P16.NoFma
 public import Mathri.Exp2.F32.P16.NoFma.Cert
 public import Mathri.Exp2.F32.P6.Cert
