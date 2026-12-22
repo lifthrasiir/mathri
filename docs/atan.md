@@ -138,6 +138,8 @@ These tiers drop the table and the correction terms of `p0`. They keep one polyn
     asin:   the reduction of asin_p0 with FMA without its correction term: ku = a or −2·RN(√w), P on [0, 1/4]
     acos:   likewise, with the four cases of acos_p0
 
+`atan_p3` is proved (`Mathri.Atan.F64.P3.Inst`) but not in the ladder: the names `atan_p3` … `_p11` run `atan_p0`, and `atan_p3`'s polynomial serves `atanpi_p4` and `atan2_p3`.
+
 | Tier | `P` | Error proved | Largest measured vs `_cr` |
 |------|-----|--------------|---------------------------|
 | `atan_p3` | 22 coefficients, Estrin on `y = RN(w − 1/2)` | 2<sup>3</sup> ulp | 1 ulp |
@@ -157,7 +159,7 @@ The coefficients are fitted with rounding in the loop: each coefficient is round
 
 The generic part is in `Mathri/Atan/F64/Pn*.lean`. That part covers the shell of special inputs, which is that of `p0`, in `PnShell.lean`; the tail; and the three reductions (`pnAtanF_spec`, `pnAsinF_spec`, `pnAcosF_spec`). Each takes `AtanPolyOK` or `AsinPolyOK` and three numeric conditions on `N`.
 
-Without FMA, the `pN` names run the faithful FMA-free `p0` programs. Their promise is weakened to `2^N` (`…NoFma`, `…NoFma_spmd`, as in `sin` and `tan`).
+Without FMA, `atan_p27` (in its SPMD versions only) and `asin_p2`, `_p10`, `_p26` and `acos_p2`, `_p26` have programs of their own (`…NoFma`, `Mathri.Atan.pnAtanGIR true` …): the same coefficients, with each `fma(a, b, c)` computed as `RN(RN(a·b) + c)`, in the polynomial (`AtanPolyNf`, `AsinPolyNf`) and in the tail (`pnTailG true`). The tail bound `pnK EP MP` covers the extra rounding of `m·p` when the evaluation is within `pnEP0 true EP MP = EP − (MP + EP)·2^-53` of `P`, so the reductions' theorems (`pnAtanF_spec` …) hold for both forms; they are proved at the same steps as with FMA. The scalar `atan_p27` without FMA would have the lower throughput of the two, so the scalar name runs `p0` (`rungAt`). The other FMA-free `pN` names (`atan_p3`, `_p12`, and `atan2`'s) run the FMA-free `p0` program, and the FMA-free `acos_p10` … `_p25` run `acos_p2` (`Inst.acos_p10NoFma` is proved but not in the ladder: it gained 2–9% on `p2`).
 
 ## Correct rounding
 

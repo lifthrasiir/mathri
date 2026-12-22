@@ -170,7 +170,6 @@ public import Mathri.Atan.F64.P0.XInst
 public import Mathri.Atan.F64.CR.XInst
 public import Mathri.Atan.F64.P0.SqInst
 public import Mathri.Atan.F64.P2.Inst
-public import Mathri.Atan.F64.P3.Inst
 public import Mathri.Atan.F64.P10.Inst
 public import Mathri.Atan.F64.P12.Inst
 public import Mathri.Atan.F64.P26.Inst
@@ -1346,16 +1345,11 @@ def atan : Fam where
   F := Atan.atan
   ladder := [prog Atan.ofAtan Atan.F64.P27.Inst.atan_p27,
     prog Atan.ofAtan Atan.F64.P12.Inst.atan_p12,
-    prog Atan.ofAtan Atan.F64.P3.Inst.atan_p3,
     prog Atan.ofAtan Atan.F64.P0.XInst.atan_p0,
     prog Atan.ofAtanCR Atan.F64.CR.XInst.atan_cr]
   ladderNoFma := [
-    progV Atan.ofAtan Atan.F64.P27.Inst.atan_p27NoFma
-      Atan.F64.P27.Inst.atan_p27NoFma_spmd,
-    progV Atan.ofAtan Atan.F64.P12.Inst.atan_p12NoFma
-      Atan.F64.P12.Inst.atan_p12NoFma_spmd,
-    progV Atan.ofAtan Atan.F64.P3.Inst.atan_p3NoFma
-      Atan.F64.P3.Inst.atan_p3NoFma_spmd,
+    rungAt (.p 27) (prog Atan.ofAtan Atan.F64.P0.XInst.atan_p0NoFma)
+      (prog Atan.ofAtan Atan.F64.P27.Inst.atan_p27NoFma),
     prog Atan.ofAtan Atan.F64.P0.XInst.atan_p0NoFma,
     progV Atan.ofAtanCR Atan.F64.CR.Inst.atan_crNoFma Atan.F64.CR.Inst.atan_crNoFma_spmd]
 
@@ -1366,13 +1360,9 @@ def asin : Fam where
     prog Atan.ofAsin Atan.F64.P2.Inst.asin_p2,
     prog Atan.ofAsin Atan.F64.P0.SqInst.asin_p0,
     progV Atan.ofAsinCR Atan.F64.CR.Inst.asin_cr Atan.F64.CR.Inst.asin_cr_spmd]
-  ladderNoFma := [
-    progV Atan.ofAsin Atan.F64.P26.Inst.asin_p26NoFma
-      Atan.F64.P26.Inst.asin_p26NoFma_spmd,
-    progV Atan.ofAsin Atan.F64.P10.Inst.asin_p10NoFma
-      Atan.F64.P10.Inst.asin_p10NoFma_spmd,
-    progV Atan.ofAsin Atan.F64.P2.Inst.asin_p2NoFma
-      Atan.F64.P2.Inst.asin_p2NoFma_spmd,
+  ladderNoFma := [prog Atan.ofAsin Atan.F64.P26.Inst.asin_p26NoFma,
+    prog Atan.ofAsin Atan.F64.P10.Inst.asin_p10NoFma,
+    prog Atan.ofAsin Atan.F64.P2.Inst.asin_p2NoFma,
     progV Atan.ofAsin Atan.F64.P0.Inst.asin_p0NoFma Atan.F64.P0.Inst.asin_p0NoFma_spmd,
     progV Atan.ofAsinCR Atan.F64.CR.Inst.asin_crNoFma Atan.F64.CR.Inst.asin_crNoFma_spmd]
 
@@ -1383,13 +1373,8 @@ def acos : Fam where
     prog Atan.ofAcos Atan.F64.P2.Inst.acos_p2,
     prog Atan.ofAcos Atan.F64.P0.SqInst.acos_p0,
     progV Atan.ofAcosCR Atan.F64.CR.Inst.acos_cr Atan.F64.CR.Inst.acos_cr_spmd]
-  ladderNoFma := [
-    progV Atan.ofAcos Atan.F64.P26.Inst.acos_p26NoFma
-      Atan.F64.P26.Inst.acos_p26NoFma_spmd,
-    progV Atan.ofAcos Atan.F64.P10.Inst.acos_p10NoFma
-      Atan.F64.P10.Inst.acos_p10NoFma_spmd,
-    progV Atan.ofAcos Atan.F64.P2.Inst.acos_p2NoFma
-      Atan.F64.P2.Inst.acos_p2NoFma_spmd,
+  ladderNoFma := [prog Atan.ofAcos Atan.F64.P26.Inst.acos_p26NoFma,
+    prog Atan.ofAcos Atan.F64.P2.Inst.acos_p2NoFma,
     progV Atan.ofAcos Atan.F64.P0.Inst.acos_p0NoFma Atan.F64.P0.Inst.acos_p0NoFma_spmd,
     progV Atan.ofAcosCR Atan.F64.CR.Inst.acos_crNoFma Atan.F64.CR.Inst.acos_crNoFma_spmd]
 
@@ -1400,10 +1385,7 @@ def atan2 : Fam where
     prog Atan2.ofAtan2 Atan2.F64.P3.Inst.atan2_p3,
     prog Atan2.ofAtan2 Atan2.F64.P0.XInst.atan2_p0,
     prog Atan2.ofAtan2CR Atan2.F64.CR.Inst.atan2_cr]
-  ladderNoFma := [prog Atan2.ofAtan2 Atan2.F64.P27.Inst.atan2_p27NoFma,
-    prog Atan2.ofAtan2 Atan2.F64.P12.Inst.atan2_p12NoFma,
-    prog Atan2.ofAtan2 Atan2.F64.P3.Inst.atan2_p3NoFma,
-    prog Atan2.ofAtan2 Atan2.F64.P0.Inst.atan2_p0NoFma,
+  ladderNoFma := [prog Atan2.ofAtan2 Atan2.F64.P0.Inst.atan2_p0NoFma,
     prog Atan2.ofAtan2CR Atan2.F64.CR.Inst.atan2_crNoFma]
 
 def pow : Fam where

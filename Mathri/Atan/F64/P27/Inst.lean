@@ -4,20 +4,20 @@ Do not edit: rerun the script.
 
 The binary64 atan p27: `mathri_<f>_p27` with FMA, within `2^27` ulp with no axiom,
 one path with selects (`Mathri.Atan.pnAtanIR`, `pnAsinIR`, `pnAcosIR`) that the SPMD versions run too;
-without FMA (`…NoFma`, `…NoFma_spmd`), the faithful FMA-free p0 programs (`Mathri.Atan.F64.P0.Inst`) under the pN name.
+and without FMA (`…NoFma`) the same program with the polynomial and the tail without FMA (`Mathri.Atan.pnAtanGIR true` …).
 -/
 module
 
 public import Mathri.Atan.F64.P27.AtanPoly
 public import Mathri.Atan.F64.PnAtanFn
-public import Mathri.Atan.F64.P0.Inst
+public import Mathri.Atan.F64.P27.AtanPolyNf
 public import Mathri.Atan.Promise
 
 @[expose] public section
 
 namespace Mathri.Atan.F64.P27.Inst
 
-open Mathri.Atan Mathri.F64 Mathri.Atan.F64.P0.Data
+open Mathri.Atan Mathri.F64
 
 theorem atan_spec : AtanSpec64 (pnAtanF Mathri.Atan.F64.P27.AtanPoly.pe) 27 :=
   pnAtanF_spec (by norm_num) Mathri.Atan.F64.P27.AtanPoly.ok (by norm_num [pnAtanD, pnK])
@@ -33,20 +33,18 @@ def atan_p27 : CertifiedAtan where
       funext (pnAtanIR_eval Mathri.Atan.F64.P27.AtanPoly.peB_eval)
     rw [h]; exact atan_spec
 
-/-- `mathri_atan_p27` without FMA: the faithful `mathri_atan_p0`. -/
+theorem atan_specNoFma : AtanSpec64 (pnAtanFG true Mathri.Atan.F64.P27.AtanPolyNf.pe) 27 :=
+  pnAtanF_spec (by norm_num) Mathri.Atan.F64.P27.AtanPolyNf.ok (by norm_num [pnAtanD, pnK])
+    (by norm_num [pnAtanD, pnK]) (by norm_num [pnAtanD, pnK])
+
+/-- `mathri_atan_p27` without FMA. -/
 def atan_p27NoFma : CertifiedAtan where
-  fn := ⟨"mathri_atan_p27", atan64IR false W⟩
+  fn := ⟨"mathri_atan_p27", pnAtanGIR true "atan_p27_nf_tail" "atan_p27_nf_poly" Mathri.Atan.F64.P27.AtanPolyNf.peB⟩
   p := 27
   theorem_ := "Mathri.Atan.F64.P27.Inst.atan_p27NoFma"
-  sound := atanPromise_weaken (f := ⟨"mathri_atan_p27", atan64IR false W⟩) (a := .p 0) (b := .p 27)
-    Mathri.Atan.F64.P0.Inst.atan_p0NoFma.sound (by decide)
-
-/-- `mathri_atan_p27` without FMA: the faithful `mathri_atan_p0` (the program of the SPMD versions). -/
-def atan_p27NoFma_spmd : CertifiedAtan where
-  fn := ⟨"mathri_atan_p27", atan64VIR false W⟩
-  p := 27
-  theorem_ := "Mathri.Atan.F64.P27.Inst.atan_p27NoFma_spmd"
-  sound := atanPromise_weaken (f := ⟨"mathri_atan_p27", atan64VIR false W⟩) (a := .p 0) (b := .p 27)
-    Mathri.Atan.F64.P0.Inst.atan_p0NoFma_spmd.sound (by decide)
+  sound := by
+    have h : (⟨"mathri_atan_p27", pnAtanGIR true "atan_p27_nf_tail" "atan_p27_nf_poly" Mathri.Atan.F64.P27.AtanPolyNf.peB⟩ : IR.Fn1D).run = pnAtanFG true Mathri.Atan.F64.P27.AtanPolyNf.pe :=
+      funext (pnAtanGIR_eval Mathri.Atan.F64.P27.AtanPolyNf.peB_eval)
+    rw [h]; exact atan_specNoFma
 
 end Mathri.Atan.F64.P27.Inst

@@ -37,7 +37,7 @@ import Mathlib.Analysis.Calculus.Deriv.MeanValue
 namespace Mathri.Atan2
 
 open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
-open Mathri.Atan (AtanPolyOK pnAtanD pnK pnTail pnTail_err pn_atan_poly pn_round pn_fin_rel
+open Mathri.Atan (AtanPolyOK pnAtanD pnK pnTail pnTailG_err pn_atan_poly pn_round pn_fin_rel
   pn_fin_abs pn_arctan_ge pn_ulp_le sq_sub0 sq_sub1 sq_PI2h_grid sq_PIh_grid sp64_atan_lip
   sp64_faith sp64_pi2 sp64_pi sp64_PI2h sp64_PI2l sp64_PIh sp64_PIl wPI2h wPI2l wPIh wPIl)
 
@@ -97,7 +97,8 @@ theorem tail_core (ok : AtanPolyOK pe P ε L EP MP) {q ku ch cl : Binary64}
     {Q C δC : ℝ} (hQ0 : 0 ≤ Q) (hC : |val ch + val cl - C| ≤ δC) :
     Fin64 (pnTail pe (ku * ku) ku ch cl) ∧ ∃ v : ℝ,
       val (pnTail pe (ku * ku) ku ch cl) = Model.roundAt fmt v ∧
-      |v - (C + k * Real.arctan Q)| ≤ δC + pnAtanD ε L EP MP * val q + 1 / 2 ^ 98 + |val q - Q| := by
+      |v - (C + k * Real.arctan Q)| ≤ δC + pnAtanD ε L EP MP * val q + 1 / 2 ^ 98 + |val q - Q| :=
+          by
   have hk2 : k * k = 1 := by rcases hk with h | h <;> rw [h] <;> norm_num
   have hka : |k| = 1 := by rcases hk with h | h <;> rw [h] <;> norm_num
   have hku : |val ku| ≤ 1 := by rw [vku, abs_mul, hka, one_mul, abs_of_nonneg hq0]; exact hq1
@@ -112,8 +113,8 @@ theorem tail_core (ok : AtanPolyOK pe P ε L EP MP) {q ku ch cl : Binary64}
     rw [ew0]; exact weaken_η (roundAt_err _)
   obtain ⟨-, -, hpe, hP, -, -, -, hEP, hMP⟩ := id ok
   obtain ⟨fp, ep⟩ := hpe _ fw hw0 hw1
-  obtain ⟨fy, v, hv, hvb⟩ := pnTail_err fw fku fch fcl (by rw [abs_of_nonneg hw0]; exact hw1) hku
-    hch hcl hsub fp ep (hP _ hw0 hw1) hEP hMP
+  obtain ⟨fy, v, hv, hvb⟩ := pnTailG_err false fw fku fch fcl
+    (by rw [abs_of_nonneg hw0]; exact hw1) hku hch hcl hsub fp ep (hP _ hw0 hw1) hEP hMP
   refine ⟨fy, v, hv, ?_⟩
   set w := val (ku * ku)
   have hc := pn_atan_poly ok hq0 hq1 hw0 hw1 ew
@@ -181,7 +182,7 @@ theorem tail_tiny {q : Binary64} {Q : ℝ} (hQ : 1 / 2 ^ 55 ≤ Q)
   rw [abs_le]; constructor <;> nlinarith only [k.1, k.2, ha1, ha0, hQ3, hf, hf0, hu]
 
 /-- The shell's tiny branch: `Q` within `2^-54` relative of `arctan Q`, `Q ≤ 2^-54`. -/
-private theorem atan_tiny54 {Q : ℝ} (h0 : 0 ≤ Q) (h : Q ≤ 1 / 2 ^ 54) :
+theorem atan_tiny54 {Q : ℝ} (h0 : 0 ≤ Q) (h : Q ≤ 1 / 2 ^ 54) :
     |Q - Real.arctan Q| ≤ Real.arctan Q / 2 ^ 54 := by
   have ha1 := Real.arctan_le_self h0
   have ha0 := pn_arctan_ge h0
@@ -371,7 +372,8 @@ theorem a2TailPn_close {pe : Binary64 → Binary64} {P : ℝ → ℝ} {ε L EP M
           mul_le_mul_of_nonneg_right hD (by positivity)
         have h3 : D * (1 / 2 ^ 200) ≤ 1 / 2 ^ 21 * (1 / 2 ^ 200) :=
           mul_le_mul_of_nonneg_right hD (by positivity)
-        have e : D * (Q + Q / 2 ^ 53 + 1 / 2 ^ 200) = D * Q + D * (Q / 2 ^ 53) + D * (1 / 2 ^ 200) := by
+        have e : D * (Q + Q / 2 ^ 53 + 1 / 2 ^ 200) = D * Q + D * (Q / 2 ^ 53) + D * (1 / 2 ^ 200)
+            := by
           ring
         linarith only [h1, h2, h3, e]
       have hQf : (D + 1 / 2 ^ 53 + 1 / 2 ^ 70) * Q ≤

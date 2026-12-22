@@ -12,8 +12,11 @@ For each tier `N`, in `Mathri/Atan/F64/P<N>/`:
   `pn_asin_approx`) and, for `atan`, the Lipschitz constant `L` (`Mathri.Atan.pn_lip`);
 * `AtanPoly`, `AsinPoly`: the evaluation by Estrin's scheme (model `pe`, program `peB`), its error
   `EP` (`sq_mulB`, `sq_fmaB` with numerals), `|P| ≤ MP`, and `AtanPolyOK` / `AsinPolyOK`;
-* `Inst`: `mathri_<f>_p<N>` (with FMA, `Mathri.Atan.pnAtanIR` …), and without FMA the faithful
-  FMA-free p0 programs under the pN name (`…NoFma`, `…NoFma_spmd`).
+* `AtanPolyNf`, `AsinPolyNf` (the tiers in `NF`): the same coefficients evaluated without FMA (each
+  `fma(a, b, c)` is `RN(RN(a·b) + c)`), with the bounds of the FMA-free tail (`pnTailG_err` with
+  `nf = true`);
+* `Inst`: `mathri_<f>_p<N>` (with FMA, `Mathri.Atan.pnAtanIR` …) and, for the tiers in `NF`,
+  `mathri_<f>_p<N>` without FMA (`…NoFma`, `Mathri.Atan.pnAtanGIR true` …).
 
 The coefficients below are rounding-aware fits (each coefficient rounded to binary64 in turn, the
 others refitted; the shifted `atan` polynomial then adjusted by a few ulps); `--fit` recomputes the
@@ -59,6 +62,11 @@ ATAN = {
 }
 
 # asin, acos: N -> coefficients c₀ … of P(v) on [0, 1/4]
+# the tiers that also get an FMA-free evaluation (`…PolyNf`) and program (`…NoFma`)
+NF = {'atan': [27], 'asin': [2, 10, 26]}
+# `…PolyNf` without a program here: the FMA-free `atanpi` tiers run on them
+NF_POLY = {'atan': [12]}
+
 ASIN = {
     2: hx('''
         0x1.55555555556d3p-3 0x1.333333331084fp-4 0x1.6db6db82af296p-5 0x1.f1c7157fe987bp-6
@@ -241,10 +249,11 @@ def hb_lip(cs, b):
 
 # ---------------------------------------------------------------- Estrin
 
-def estrin(n):
+def estrin(n, nf=False):
     """The operations of Estrin's scheme on `y` for coefficients `0 … n-1`:
     `(name, 'fma', a, b, c)` (`fma(a, b, c)`) or `(name, 'mul', a, a)`; operands are names or
-    `('c', k)`. Returns the operations and the name of the result."""
+    `('c', k)`. Without FMA (`nf`) each `fma(a, b, c)` is `(name + 'q', 'mul', a, b)` and
+    `(name, 'add', name + 'q', c)`. Returns the operations and the name of the result."""
     terms = [('c', k) for k in range(n)]
     pw = 'y'
     ops = []
@@ -253,7 +262,11 @@ def estrin(n):
         nt = []
         for i in range(0, len(terms) - 1, 2):
             nm = f'p{lvl}_{i // 2}'
-            ops.append((nm, 'fma', pw, terms[i + 1], terms[i]))
+            if nf:
+                ops.append((nm + 'q', 'mul', pw, terms[i + 1]))
+                ops.append((nm, 'add', nm + 'q', terms[i]))
+            else:
+                ops.append((nm, 'fma', pw, terms[i + 1], terms[i]))
             nt.append(nm)
         if len(terms) % 2:
             nt.append(terms[-1])
@@ -266,16 +279,21 @@ def estrin(n):
     return ops, terms[0]
 
 
-def estrin_bounds(ds, My, Ey):
-    """`(M, E)` of every node, by the side conditions of `sq_mulB` and `sq_fmaB`, rounded up."""
-    ops, res = estrin(len(ds))
+def estrin_bounds(ds, My, Ey, nf=False):
+    """`(M, E)` of every node, by the side conditions of `sq_mulB`, `sq_addB` and `sq_fmaB`,
+    rounded up."""
+    ops, res = estrin(len(ds), nf)
     B = {'y': (F(My), F(Ey))}
     for k, d in enumerate(ds):
         B[('c', k)] = (up(abs(F(d))), F(0))
     for op in ops:
-        if op[1] == 'mul':
-            (MA, EA) = B[op[2]]
-            MB, EB = MA, EA
+        if op[1] == 'add':
+            (MA, EA), (MB, EB) = B[op[2]], B[op[3]]
+            M = up(MA + MB)
+            E = up(EA + EB + ((MA + EA) + (MB + EB)) * U + ETA)
+            assert (MA + EA) + (MB + EB) <= 2 ** 60
+        elif op[1] == 'mul':
+            (MA, EA), (MB, EB) = B[op[2]], B[op[3]]
             M = up(MA * MB)
             E = up((MA + EA) * EB + MB * EA + (MA + EA) * (MB + EB) * U + ETA)
             assert (MA + EA) * (MB + EB) <= 2 ** 60
@@ -335,6 +353,8 @@ def ir_ops(ops, res, shift, cname):
     for op in ops:
         if op[1] == 'mul':
             e = f'(.mul64 {ref(op[2])} {ref(op[3])})'
+        elif op[1] == 'add':
+            e = f'(.add64 {ref(op[2])} {ref(op[3])})'
         else:
             e = f'(.fma64 {ref(op[2])} {ref(op[3])} {ref(op[4])})'
         lines.append(('(' if lines else '') + f'.let_ {e}')
@@ -348,7 +368,7 @@ def ir_ops(ops, res, shift, cname):
     return text
 
 
-def emit_poly(N, kind, ds, shift, W):
+def emit_poly(N, kind, ds, shift, W, nf=False, base=None):
     """`Data`, `Cert` and `Poly` of one polynomial. Returns what `Inst` needs."""
     K = 'Atan' if kind == 'atan' else 'Asin'
     ns_d = f'Mathri.Atan.F64.P{N}.{K}Data'
@@ -358,87 +378,92 @@ def emit_poly(N, kind, ds, shift, W):
     dq = [F(d) for d in ds]
     cs = unshift(dq, shift) if shift else dq
     A = [F(1)] + cs
-    S, RL, E, m, nb = certify_eps(kind, A)
-    eps = F(E, 2 ** S)
     fn = 'atan' if kind == 'atan' else 'asin and acos'
     dom = '[0, 1]' if kind == 'atan' else '[0, 1/4]'
-    # ---- Data
-    out = []
-    w = out.append
-    header(w, [f'The polynomial `P` of the binary64 {fn} p{N} on `{dom}` '
-               f'(`{"arctan" if kind == "atan" else "arcsin"} z ≈ z + z³·P(z²)`):',
-               'the coefficient words with their values' +
-               (', in `y = v - 1/2` (`dsL`), and `P` in powers of `v` (`csL`);' if shift else
-                ' (`csL`);'),
-               f'`2^{S}` times the derivative `R(v) = Σ (2k+1)·aₖ·vᵏ` of `T(z) = z·A(z²)`, '
-               '`A = 1 :: csL` (`aR`)' + ('; `2^S` times the derivative of `v·P(v)` (`lR`).'
-                                          if kind == 'atan' else '.')])
-    w('import Mathri.Atan.F64.PnApprox')
-    w('import Mathri.F64.Ops')
-    w('')
-    w(f'namespace {ns_d}')
-    w('')
-    w('open Mathri.F64 Mathri.Atan')
-    w('')
-    for k, d in enumerate(ds):
-        w(f'/-- `{"d" if shift else "c"}{k}`. -/')
-        w(f'def wD{k} : Nat := 0x{word(d):016x}')
-    w('')
-    w('set_option maxRecDepth 10000')
-    w('')
-    for k, d in enumerate(dq):
-        w(f'theorem d{k}_spec : Fin64 (d64 wD{k}) ∧ val (d64 wD{k}) = (({qlit(d)} : ℚ) : ℝ) :=')
-        w(f'  of_decodes (w := wD{k}) (q := {qlit(d)}) (by decide +kernel)')
-    w('')
-    if shift:
-        w('/-- The coefficients in `y = v - 1/2`. -/')
-        w(f'def dsL : List ℚ := {qlist(dq)}')
-        w('')
-    w('/-- The coefficients of `P` in powers of `v`. -/')
-    w(f'def csL : List ℚ := {qlist(cs)}')
-    w('')
-    w(f'/-- `2^{S}·(2k+1)·aₖ`, `A = 1 :: csL`. -/')
-    w(f'def aR : List ℤ := {zlist(RL)}')
-    if kind == 'atan':
-        LS, RD, LL, lm, lnb = lip_atan(cs)
-        w('')
-        w(f'/-- `2^{LS}·(k+1)·cₖ`: the derivative of `v·P(v)`. -/')
-        w(f'def lR : List ℤ := {zlist(RD)}')
-    w('')
-    w(f'end {ns_d}')
-    write(N, f'{K}Data', out)
-    # ---- Cert
-    out = []
-    w = out.append
-    header(w, [f'The kernel checks on boxes (`Mathri.Atan.zboxes`) for the polynomial of the binary64 '
-               f'{fn} p{N}', f'(`{ns_d}`): the derivative of `T` within `ε = {E}/2^{S}` of '
-               + ('`1/(1 + v)`' if kind == 'atan' else '`(1 - v)^(-1/2)`') + f' on `{dom}`' +
-               ('; the derivative of `v·P(v)` within `±L`, `L = ' + f'{LL}/2^{LS}' + '`.'
-                if kind == 'atan' else '.')])
-    w(f'import {ns_d}')
-    w('')
-    w(f'namespace {ns_c}')
-    w('')
-    w(f'open Mathri.Atan {ns_d}')
-    w('')
-    if kind == 'atan':
-        w(f'theorem pa_ok : zboxes (zscale {m} (pnAtanPA aR {S} {E})) {nb} = true := by decide +kernel')
-        w(f'theorem pb_ok : zboxes (zscale {m} (pnAtanPB aR {S} {E})) {nb} = true := by decide +kernel')
-        w(f'theorem la_ok : zboxes (zscale {lm} (pnLipPA lR {LL})) {lnb} = true := by decide +kernel')
-        w(f'theorem lb_ok : zboxes (zscale {lm} (pnLipPB lR {LL})) {lnb} = true := by decide +kernel')
+    if nf:
+        assert not shift and base
+        S, E, eps, LS, LL = base['S'], base['E'], base['eps'], base.get('LS'), base.get('LL')
     else:
-        w(f'theorem pa_ok : zboxes (zscale {m} (pnAsinPA aR {S} {E})) {nb} = true := by decide +kernel')
-        w(f'theorem pb_ok : zboxes (zscale {m} (pnAsinPB aR {S} {E})) {nb} = true := by decide +kernel')
-        w(f'theorem pc_ok : zboxes (zscale 3 (pnAsinPC aR {E})) 1 = true := by decide +kernel')
-    w('')
-    w(f'end {ns_c}')
-    write(N, f'{K}Cert', out)
+        S, RL, E, m, nb = certify_eps(kind, A)
+        eps = F(E, 2 ** S)
+        # ---- Data
+        out = []
+        w = out.append
+        header(w, [f'The polynomial `P` of the binary64 {fn} p{N} on `{dom}` '
+                   f'(`{"arctan" if kind == "atan" else "arcsin"} z ≈ z + z³·P(z²)`):',
+                   'the coefficient words with their values' +
+                   (', in `y = v - 1/2` (`dsL`), and `P` in powers of `v` (`csL`);' if shift else
+                    ' (`csL`);'),
+                   f'`2^{S}` times the derivative `R(v) = Σ (2k+1)·aₖ·vᵏ` of `T(z) = z·A(z²)`, '
+                   '`A = 1 :: csL` (`aR`)' + ('; `2^S` times the derivative of `v·P(v)` (`lR`).'
+                                              if kind == 'atan' else '.')])
+        w('import Mathri.Atan.F64.PnApprox')
+        w('import Mathri.F64.Ops')
+        w('')
+        w(f'namespace {ns_d}')
+        w('')
+        w('open Mathri.F64 Mathri.Atan')
+        w('')
+        for k, d in enumerate(ds):
+            w(f'/-- `{"d" if shift else "c"}{k}`. -/')
+            w(f'def wD{k} : Nat := 0x{word(d):016x}')
+        w('')
+        w('set_option maxRecDepth 10000')
+        w('')
+        for k, d in enumerate(dq):
+            w(f'theorem d{k}_spec : Fin64 (d64 wD{k}) ∧ val (d64 wD{k}) = (({qlit(d)} : ℚ) : ℝ) :=')
+            w(f'  of_decodes (w := wD{k}) (q := {qlit(d)}) (by decide +kernel)')
+        w('')
+        if shift:
+            w('/-- The coefficients in `y = v - 1/2`. -/')
+            w(f'def dsL : List ℚ := {qlist(dq)}')
+            w('')
+        w('/-- The coefficients of `P` in powers of `v`. -/')
+        w(f'def csL : List ℚ := {qlist(cs)}')
+        w('')
+        w(f'/-- `2^{S}·(2k+1)·aₖ`, `A = 1 :: csL`. -/')
+        w(f'def aR : List ℤ := {zlist(RL)}')
+        if kind == 'atan':
+            LS, RD, LL, lm, lnb = lip_atan(cs)
+            w('')
+            w(f'/-- `2^{LS}·(k+1)·cₖ`: the derivative of `v·P(v)`. -/')
+            w(f'def lR : List ℤ := {zlist(RD)}')
+        w('')
+        w(f'end {ns_d}')
+        write(N, f'{K}Data', out)
+        # ---- Cert
+        out = []
+        w = out.append
+        header(w, [f'The kernel checks on boxes (`Mathri.Atan.zboxes`) for the polynomial of the binary64 '
+                   f'{fn} p{N}', f'(`{ns_d}`): the derivative of `T` within `ε = {E}/2^{S}` of '
+                   + ('`1/(1 + v)`' if kind == 'atan' else '`(1 - v)^(-1/2)`') + f' on `{dom}`' +
+                   ('; the derivative of `v·P(v)` within `±L`, `L = ' + f'{LL}/2^{LS}' + '`.'
+                    if kind == 'atan' else '.')])
+        w(f'import {ns_d}')
+        w('')
+        w(f'namespace {ns_c}')
+        w('')
+        w(f'open Mathri.Atan {ns_d}')
+        w('')
+        if kind == 'atan':
+            w(f'theorem pa_ok : zboxes (zscale {m} (pnAtanPA aR {S} {E})) {nb} = true := by decide +kernel')
+            w(f'theorem pb_ok : zboxes (zscale {m} (pnAtanPB aR {S} {E})) {nb} = true := by decide +kernel')
+            w(f'theorem la_ok : zboxes (zscale {lm} (pnLipPA lR {LL})) {lnb} = true := by decide +kernel')
+            w(f'theorem lb_ok : zboxes (zscale {lm} (pnLipPB lR {LL})) {lnb} = true := by decide +kernel')
+        else:
+            w(f'theorem pa_ok : zboxes (zscale {m} (pnAsinPA aR {S} {E})) {nb} = true := by decide +kernel')
+            w(f'theorem pb_ok : zboxes (zscale {m} (pnAsinPB aR {S} {E})) {nb} = true := by decide +kernel')
+            w(f'theorem pc_ok : zboxes (zscale 3 (pnAsinPC aR {E})) 1 = true := by decide +kernel')
+        w('')
+        w(f'end {ns_c}')
+        write(N, f'{K}Cert', out)
+
     # ---- Poly
     if shift:
         My, Ey = F(1, 2), F(1, 2 ** 54) + ETA
     else:
         My, Ey = F(W), F(0)
-    ops, res, B = estrin_bounds(dq, My, Ey)
+    ops, res, B = estrin_bounds(dq, My, Ey, nf)
     MRes, ERes = B[res]
     EP = ERes
     if shift:
@@ -449,16 +474,31 @@ def emit_poly(N, kind, ds, shift, W):
         L = F(LL, 2 ** LS)
     else:
         L = up(hb_lip([F(0)] + cs, F(1, 4)))
+    if nf:
+        # the tail needs `EP` with the error of the extra rounding of `m·p` inside it:
+        # `EPe ≤ EP - (MP + EP)·2^-53` (`Mathri.Atan.pnEP0`)
+        EPe = ERes
+        EP = up((EPe + MP * U) * (1 + 2 * U))
+        assert EPe <= EP - (MP + EP) * U
     assert L <= 1 and MP <= 2 and EP <= 1
     Wl = '1' if kind == 'atan' else '1 / 4'
     out = []
     w = out.append
-    header(w, [f'The evaluation of the polynomial of the binary64 {fn} p{N} by Estrin\'s scheme'
-               + (' on `y = RN(w - 1/2)`' if shift else '') + ', as a model (`pe`) and a program',
-               f'(`peB`): on `{dom}` within `EP = {qlit(EP)}` of `P(w)` (`pe_err`), and `|P| ≤ {qlit(MP)}`'
-               f' (`P_le`); with the approximation and Lipschitz bounds, `ok`.'])
-    w(f'import {ns_d}')
-    w(f'import {ns_c}')
+    if nf:
+        ns_p0, ns_p = ns_p, ns_p + 'Nf'
+        header(w, [f'The evaluation of the polynomial of the binary64 {fn} p{N} by Estrin\'s scheme without FMA '
+                   '(each `fma(a, b, c)` is `RN(RN(a·b) + c)`), as a model (`pe`) and a program',
+                   f'(`peB`): on `{dom}` within `{qlit(EPe)}` of `P(w)` (`pe_err`); `ok` states it for the tail',
+                   f'(`EP = {qlit(EP)}`, `Mathri.Atan.pnEP0`), with the polynomial and bounds of `{ns_p0}`.'])
+        w(f'import {ns_d}')
+        w(f'import {ns_p0}')
+    else:
+        header(w, [f'The evaluation of the polynomial of the binary64 {fn} p{N} by Estrin\'s scheme'
+                   + (' on `y = RN(w - 1/2)`' if shift else '') + ', as a model (`pe`) and a program',
+                   f'(`peB`): on `{dom}` within `EP = {qlit(EP)}` of `P(w)` (`pe_err`), and `|P| ≤ {qlit(MP)}`'
+                   f' (`P_le`); with the approximation and Lipschitz bounds, `ok`.'])
+        w(f'import {ns_d}')
+        w(f'import {ns_c}')
     w('import Mathri.Atan.F64.PnEst')
     w('import Mathri.Atan.F64.P0.SqPoly')
     w('import Mathri.Atan.F64.P0.SqCore')
@@ -466,7 +506,7 @@ def emit_poly(N, kind, ds, shift, W):
     w('')
     w(f'namespace {ns_p}')
     w('')
-    w(f'open Mathri.IR Mathri.F64 FloatLib.Floats Mathri.Sinh Mathri.Atan {ns_d} {ns_c}')
+    w(f'open Mathri.IR Mathri.F64 FloatLib.Floats Mathri.Sinh Mathri.Atan {ns_d}' + ('' if nf else f' {ns_c}'))
     w('')
     w('set_option exponentiation.threshold 2000')
     w('')
@@ -481,6 +521,8 @@ def emit_poly(N, kind, ds, shift, W):
     for op in ops:
         if op[1] == 'mul':
             w(f'  let {op[0]} := {mref(op[2])} * {mref(op[3])}')
+        elif op[1] == 'add':
+            w(f'  let {op[0]} := {mref(op[2])} + {mref(op[3])}')
         else:
             w(f'  let {op[0]} := ExecFloat.Binary.fma {mref(op[2])} {mref(op[3])} {mref(op[4])}')
     w(f'  {res}')
@@ -498,9 +540,10 @@ def emit_poly(N, kind, ds, shift, W):
         w('  simp only [hb, csL, dsL]; push_cast; ring')
         w('')
     # error
-    w(f'/-- **The evaluation**: within `{qlit(EP)}` of `P(w)` on `{dom}`. -/')
+    EPs = EPe if nf else EP
+    w(f'/-- **The evaluation**: within `{qlit(EPs)}` of `P(w)` on `{dom}`. -/')
     w(f'theorem pe_err {{w : Binary64}} (fw : Fin64 w) (h0 : 0 ≤ val w) (h1 : val w ≤ {Wl}) :')
-    w(f'    Fin64 (pe w) ∧ |val (pe w) - hb csL (val w)| ≤ {qlit(EP)} := by')
+    w(f'    Fin64 (pe w) ∧ |val (pe w) - hb csL (val w)| ≤ {qlit(EPs)} := by')
     if shift:
         w('  obtain ⟨f_y, e_y, b_y⟩ := pn_shift fw h0 h1')
     else:
@@ -521,9 +564,10 @@ def emit_poly(N, kind, ds, shift, W):
         return f'f_{x}', f'e_{x}', f'b_{x}'
     for op in ops:
         M, E_ = B[op[0]]
-        if op[1] == 'mul':
-            fa, ea, ba = fe(op[2])
-            w(f'  obtain ⟨f_{op[0]}, e_{op[0]}, b_{op[0]}⟩ := sq_mulB {fa} {fa} {ea} {ea} {ba} {ba}')
+        if op[1] in ('mul', 'add'):
+            (fa, ea, ba), (fb, eb, bb) = fe(op[2]), fe(op[3])
+            lem = 'sq_mulB' if op[1] == 'mul' else 'sq_addB'
+            w(f'  obtain ⟨f_{op[0]}, e_{op[0]}, b_{op[0]}⟩ := {lem} {fa} {fb} {ea} {eb} {ba} {bb}')
         else:
             (fa, ea, ba), (fb, eb, bb), (fc, ec, bc) = fe(op[2]), fe(op[3]), fe(op[4])
             w(f'  obtain ⟨f_{op[0]}, e_{op[0]}, b_{op[0]}⟩ := sq_fmaB {fa} {fb} {fc} {ea} {eb} {ec}')
@@ -541,6 +585,18 @@ def emit_poly(N, kind, ds, shift, W):
     w('  push_cast')
     w('  ring')
     w('')
+    if nf:
+        OKn = 'AtanPolyOK' if kind == 'atan' else 'AsinPolyOK'
+        w('/-- What the tier\'s polynomial satisfies, for the tail without FMA. -/')
+        w(f'theorem ok : {OKn} pe (hb csL) ({base["epsq"]}) ({qlit(L)}) ({qlit(EP)}) ({qlit(MP)}) true :=')
+        w(f'  ⟨{ns_p0}.approx, {ns_p0}.lip, fun _ fw h0 h1 => ⟨(pe_err fw h0 h1).1,')
+        w('    (pe_err fw h0 h1).2.trans (by simp only [pnEP0, Bool.cond_true]; norm_num)⟩,')
+        w(f'    fun _ h0 h1 => {ns_p0}.P_le h0 h1,')
+        w('    by norm_num, by norm_num, by norm_num, by norm_num, by norm_num⟩')
+        w('')
+        w(f'end {ns_p}')
+        write(N, f'{K}PolyNf', out)
+        return dict(eps=base['eps'], epsq=base['epsq'], L=L, EP=EP, MP=MP, ns=ns_p)
     w(f'/-- `|P(v)| ≤ {qlit(MP)}` on `{dom}`. -/')
     w(f'theorem P_le {{v : ℝ}} (h0 : 0 ≤ v) (h1 : v ≤ {Wl}) : |hb csL v| ≤ {qlit(MP)} := by')
     if shift:
@@ -603,7 +659,8 @@ def emit_poly(N, kind, ds, shift, W):
     w('')
     w(f'end {ns_p}')
     write(N, f'{K}Poly', out)
-    return dict(eps=eps, epsq=f'{E} / 2 ^ {S}', L=L, EP=EP, MP=MP, ns=ns_p)
+    return dict(eps=eps, epsq=f'{E} / 2 ^ {S}', L=L, EP=EP, MP=MP, ns=ns_p, S=S, E=E,
+                LS=LS if kind == 'atan' else None, LL=LL if kind == 'atan' else None)
 
 
 def kconst(EP, MP):
@@ -630,79 +687,70 @@ def p_asin(info):
     return D, need, p
 
 
-def emit_inst(N, at, asn):
+def emit_inst(N, at, asn, nfat=None, nfasn=None):
     out = []
     w = out.append
     fns = (['atan'] if at else []) + (['asin', 'acos'] if asn else [])
     header(w, [f'The binary64 {", ".join(fns)} p{N}: `mathri_<f>_p{N}` with FMA, within `2^{N}` ulp with no '
                'axiom,', 'one path with selects (`Mathri.Atan.pnAtanIR`, `pnAsinIR`, `pnAcosIR`) that the '
-               'SPMD versions run too;', 'without FMA (`…NoFma`, `…NoFma_spmd`), the faithful FMA-free p0 '
-               'programs (`Mathri.Atan.F64.P0.Inst`) under the pN name.'])
+               'SPMD versions run too;'] +
+           (['and without FMA (`…NoFma`) the same program with the polynomial and the tail without FMA '
+             '(`Mathri.Atan.pnAtanGIR true` …).'] if nfat or nfasn else []))
     if at:
         w(f'import Mathri.Atan.F64.P{N}.AtanPoly')
         w('import Mathri.Atan.F64.PnAtanFn')
     if asn:
         w(f'import Mathri.Atan.F64.P{N}.AsinPoly')
         w('import Mathri.Atan.F64.PnAcosFn')
-    w('import Mathri.Atan.F64.P0.Inst')
+    if nfat:
+        w(f'import Mathri.Atan.F64.P{N}.AtanPolyNf')
+    if nfasn:
+        w(f'import Mathri.Atan.F64.P{N}.AsinPolyNf')
     w('import Mathri.Atan.Promise')
     w('')
     w(f'namespace Mathri.Atan.F64.P{N}.Inst')
     w('')
-    w('open Mathri.Atan Mathri.F64 Mathri.Atan.F64.P0.Data')
+    w('open Mathri.Atan Mathri.F64')
     w('')
 
-    def nofma(f, cert, prog, vprog, p0):
-        for suf, pr in (('NoFma', prog), ('NoFma_spmd', vprog)):
-            w(f'/-- `mathri_{f}_p{N}` without FMA: the faithful `mathri_{f}_p0`'
-              + (' (the program of the SPMD versions)' if suf.endswith('spmd') else '') + '. -/')
-            w(f'def {f}_p{N}{suf} : {cert} where')
-            w(f'  fn := ⟨"mathri_{f}_p{N}", {pr}⟩')
-            w(f'  p := {N}')
-            w(f'  theorem_ := "Mathri.Atan.F64.P{N}.Inst.{f}_p{N}{suf}"')
-            w(f'  sound := {f}Promise_weaken (f := ⟨"mathri_{f}_p{N}", {pr}⟩) (a := .p 0) (b := .p {N})')
-            w(f'    Mathri.Atan.F64.P0.Inst.{f}_p0{suf}.sound (by decide)')
-            w('')
-    if at:
-        info = at
-        ns = info['ns']
-        nm = f'Mathri.Atan.F64.P{N}.AtanPoly'
-        w(f'theorem atan_spec : AtanSpec64 (pnAtanF {nm}.pe) {N} :=')
-        w(f'  pnAtanF_spec (by norm_num) {nm}.ok (by norm_num [pnAtanD, pnK])')
-        w('    (by norm_num [pnAtanD, pnK]) (by norm_num [pnAtanD, pnK])')
+    def prog_defs(f, F_, spec, irf, cert, nm, nf):
+        sfx = 'NoFma' if nf else ''
+        pe = f'{nm}Nf.pe' if nf else f'{nm}.pe'
+        peB = f'{nm}Nf.peB' if nf else f'{nm}.peB'
+        ok = f'{nm}Nf.ok' if nf else f'{nm}.ok'
+        D = 'pnAtanD' if f == 'atan' else 'pnAsinD'
+        Fg = f'{F_}G true' if nf else F_
+        w(f'theorem {f}_spec{sfx} : {spec} ({Fg} {pe}) {N} :=')
+        w(f'  {F_}_spec (by norm_num) {ok} (by norm_num [{D}, pnK])')
+        w(f'    (by norm_num [{D}, pnK]) (by norm_num [{D}, pnK])')
         w('')
-        prog = f'pnAtanIR "atan_p{N}_tail" "atan_p{N}_poly" {nm}.peB'
-        w(f'/-- `mathri_atan_p{N}` with FMA. -/')
-        w(f'def atan_p{N} : CertifiedAtan where')
-        w(f'  fn := ⟨"mathri_atan_p{N}", {prog}⟩')
+        stem = f'{f}_p{N}' + ('_nf' if nf else '')
+        pst = f'asin_p{N}' + ('_nf' if nf else '') if f != 'atan' else f'atan_p{N}' + ('_nf' if nf else '')
+        irn = irf.replace('IR', 'GIR true') if nf else irf
+        prog = f'{irn} "{stem}_tail" "{pst}_poly" {peB}'
+        w(f'/-- `mathri_{f}_p{N}` ' + ('without' if nf else 'with') + ' FMA. -/')
+        w(f'def {f}_p{N}{sfx} : {cert} where')
+        w(f'  fn := ⟨"mathri_{f}_p{N}", {prog}⟩')
         w(f'  p := {N}')
-        w(f'  theorem_ := "Mathri.Atan.F64.P{N}.Inst.atan_p{N}"')
+        w(f'  theorem_ := "Mathri.Atan.F64.P{N}.Inst.{f}_p{N}{sfx}"')
         w('  sound := by')
-        w(f'    have h : (⟨"mathri_atan_p{N}", {prog}⟩ : IR.Fn1D).run = pnAtanF {nm}.pe :=')
-        w(f'      funext (pnAtanIR_eval {nm}.peB_eval)')
-        w('    rw [h]; exact atan_spec')
+        w(f'    have h : (⟨"mathri_{f}_p{N}", {prog}⟩ : IR.Fn1D).run = {Fg} {pe} :=')
+        ev = irf.replace('IR', 'GIR_eval') if nf else f'{irf}_eval'
+        w(f'      funext ({ev} {nm}{"Nf" if nf else ""}.peB_eval)')
+        w(f'    rw [h]; exact {f}_spec{sfx}')
         w('')
-        nofma('atan', 'CertifiedAtan', 'atan64IR false W', 'atan64VIR false W', None)
+    if at:
+        nm = f'Mathri.Atan.F64.P{N}.AtanPoly'
+        prog_defs('atan', 'pnAtanF', 'AtanSpec64', 'pnAtanIR', 'CertifiedAtan', nm, False)
+        if nfat:
+            prog_defs('atan', 'pnAtanF', 'AtanSpec64', 'pnAtanIR', 'CertifiedAtan', nm, True)
     if asn:
         nm = f'Mathri.Atan.F64.P{N}.AsinPoly'
         for f, F_, spec, irf, cert in (('asin', 'pnAsinF', 'AsinSpec64', 'pnAsinIR', 'CertifiedAsin'),
                                        ('acos', 'pnAcosF', 'AcosSpec64', 'pnAcosIR', 'CertifiedAcos')):
-            w(f'theorem {f}_spec : {spec} ({F_} {nm}.pe) {N} :=')
-            w(f'  {F_}_spec (by norm_num) {nm}.ok (by norm_num [pnAsinD, pnK])')
-            w('    (by norm_num [pnAsinD, pnK]) (by norm_num [pnAsinD, pnK])')
-            w('')
-            prog = f'{irf} "{f}_p{N}_tail" "asin_p{N}_poly" {nm}.peB'
-            w(f'/-- `mathri_{f}_p{N}` with FMA. -/')
-            w(f'def {f}_p{N} : {cert} where')
-            w(f'  fn := ⟨"mathri_{f}_p{N}", {prog}⟩')
-            w(f'  p := {N}')
-            w(f'  theorem_ := "Mathri.Atan.F64.P{N}.Inst.{f}_p{N}"')
-            w('  sound := by')
-            w(f'    have h : (⟨"mathri_{f}_p{N}", {prog}⟩ : IR.Fn1D).run = {F_} {nm}.pe :=')
-            w(f'      funext ({irf}_eval {nm}.peB_eval)')
-            w(f'    rw [h]; exact {f}_spec')
-            w('')
-            nofma(f, cert, f'{f}64IR false W', f'{f}64VIR false W', None)
+            prog_defs(f, F_, spec, irf, cert, nm, False)
+            if nfasn:
+                prog_defs(f, F_, spec, irf, cert, nm, True)
     w(f'end Mathri.Atan.F64.P{N}.Inst')
     write(N, 'Inst', out)
 
@@ -771,9 +819,15 @@ def main():
         if only and N not in only:
             continue
         at = asn = None
+        nfat = nfasn = None
         if N in ATAN:
             s, ds = ATAN[N]
             at = emit_poly(N, 'atan', ds, s, 1)
+            if N in NF['atan'] + NF_POLY['atan']:
+                nfat = emit_poly(N, 'atan', ds, s, 1, nf=True, base=at)
+                D, need, p = p_atan(nfat)
+                print(f'atan p{N} without FMA: EP {float(nfat["EP"] * 2 ** 53):.3f}u, need {float(need):.2f} -> p{p}')
+                assert p <= N, f'atan p{N} without FMA not proved (p{p})'
             D, need, p = p_atan(at)
             print(f'atan p{N}: eps 2^{float(F(at["eps"]).numerator.bit_length() - F(at["eps"]).denominator.bit_length()):.0f}'
                   f' = {float(at["eps"] * 2 ** 53):.3f}u, L {float(at["L"]):.3f}, EP {float(at["EP"] * 2 ** 53):.3f}u,'
@@ -781,12 +835,17 @@ def main():
             assert p <= N, f"atan p{N} not proved (p{p})"
         if N in ASIN:
             asn = emit_poly(N, 'asin', ASIN[N], 0, F(1, 4))
+            if N in NF['asin']:
+                nfasn = emit_poly(N, 'asin', ASIN[N], 0, F(1, 4), nf=True, base=asn)
+                D, need, p = p_asin(nfasn)
+                print(f'asin p{N} without FMA: EP {float(nfasn["EP"] * 2 ** 53):.3f}u, need {float(need):.2f} -> p{p}')
+                assert p <= N, f'asin p{N} without FMA not proved (p{p})'
             D, need, p = p_asin(asn)
             print(f'asin p{N}: eps {float(asn["eps"] * 2 ** 53):.3f}u, L {float(asn["L"]):.3f}, EP '
                   f'{float(asn["EP"] * 2 ** 53):.3f}u, MP {float(asn["MP"]):.3f}, D {float(D * 2 ** 53):.3f}u,'
                   f' need {float(need):.2f} -> p{p}')
             assert p <= N, f'asin p{N} not proved'
-        emit_inst(N, at, asn)
+        emit_inst(N, at, asn, nfat if N in NF['atan'] else None, nfasn)
 
 
 if __name__ == '__main__':

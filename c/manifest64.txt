@@ -50,8 +50,7 @@ mathri_log_p1 1 any
 mathri_log_p0 0 any
 mathri_log_cr cr any
 mathri_atan_p27 27 any
-mathri_atan_p12 12 any
-mathri_atan_p3 3 any
+mathri_atan_p12 12 fma
 mathri_atan_p0 0 any
 mathri_atan_cr cr any
 mathri_asin_p26 26 any
@@ -60,7 +59,7 @@ mathri_asin_p2 2 any
 mathri_asin_p0 0 any
 mathri_asin_cr cr any
 mathri_acos_p26 26 any
-mathri_acos_p10 10 any
+mathri_acos_p10 10 fma
 mathri_acos_p2 2 any
 mathri_acos_p0 0 any
 mathri_acos_cr cr any

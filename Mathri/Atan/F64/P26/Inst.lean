@@ -4,20 +4,20 @@ Do not edit: rerun the script.
 
 The binary64 asin, acos p26: `mathri_<f>_p26` with FMA, within `2^26` ulp with no axiom,
 one path with selects (`Mathri.Atan.pnAtanIR`, `pnAsinIR`, `pnAcosIR`) that the SPMD versions run too;
-without FMA (`…NoFma`, `…NoFma_spmd`), the faithful FMA-free p0 programs (`Mathri.Atan.F64.P0.Inst`) under the pN name.
+and without FMA (`…NoFma`) the same program with the polynomial and the tail without FMA (`Mathri.Atan.pnAtanGIR true` …).
 -/
 module
 
 public import Mathri.Atan.F64.P26.AsinPoly
 public import Mathri.Atan.F64.PnAcosFn
-public import Mathri.Atan.F64.P0.Inst
+public import Mathri.Atan.F64.P26.AsinPolyNf
 public import Mathri.Atan.Promise
 
 @[expose] public section
 
 namespace Mathri.Atan.F64.P26.Inst
 
-open Mathri.Atan Mathri.F64 Mathri.Atan.F64.P0.Data
+open Mathri.Atan Mathri.F64
 
 theorem asin_spec : AsinSpec64 (pnAsinF Mathri.Atan.F64.P26.AsinPoly.pe) 26 :=
   pnAsinF_spec (by norm_num) Mathri.Atan.F64.P26.AsinPoly.ok (by norm_num [pnAsinD, pnK])
@@ -33,21 +33,19 @@ def asin_p26 : CertifiedAsin where
       funext (pnAsinIR_eval Mathri.Atan.F64.P26.AsinPoly.peB_eval)
     rw [h]; exact asin_spec
 
-/-- `mathri_asin_p26` without FMA: the faithful `mathri_asin_p0`. -/
+theorem asin_specNoFma : AsinSpec64 (pnAsinFG true Mathri.Atan.F64.P26.AsinPolyNf.pe) 26 :=
+  pnAsinF_spec (by norm_num) Mathri.Atan.F64.P26.AsinPolyNf.ok (by norm_num [pnAsinD, pnK])
+    (by norm_num [pnAsinD, pnK]) (by norm_num [pnAsinD, pnK])
+
+/-- `mathri_asin_p26` without FMA. -/
 def asin_p26NoFma : CertifiedAsin where
-  fn := ⟨"mathri_asin_p26", asin64IR false W⟩
+  fn := ⟨"mathri_asin_p26", pnAsinGIR true "asin_p26_nf_tail" "asin_p26_nf_poly" Mathri.Atan.F64.P26.AsinPolyNf.peB⟩
   p := 26
   theorem_ := "Mathri.Atan.F64.P26.Inst.asin_p26NoFma"
-  sound := asinPromise_weaken (f := ⟨"mathri_asin_p26", asin64IR false W⟩) (a := .p 0) (b := .p 26)
-    Mathri.Atan.F64.P0.Inst.asin_p0NoFma.sound (by decide)
-
-/-- `mathri_asin_p26` without FMA: the faithful `mathri_asin_p0` (the program of the SPMD versions). -/
-def asin_p26NoFma_spmd : CertifiedAsin where
-  fn := ⟨"mathri_asin_p26", asin64VIR false W⟩
-  p := 26
-  theorem_ := "Mathri.Atan.F64.P26.Inst.asin_p26NoFma_spmd"
-  sound := asinPromise_weaken (f := ⟨"mathri_asin_p26", asin64VIR false W⟩) (a := .p 0) (b := .p 26)
-    Mathri.Atan.F64.P0.Inst.asin_p0NoFma_spmd.sound (by decide)
+  sound := by
+    have h : (⟨"mathri_asin_p26", pnAsinGIR true "asin_p26_nf_tail" "asin_p26_nf_poly" Mathri.Atan.F64.P26.AsinPolyNf.peB⟩ : IR.Fn1D).run = pnAsinFG true Mathri.Atan.F64.P26.AsinPolyNf.pe :=
+      funext (pnAsinGIR_eval Mathri.Atan.F64.P26.AsinPolyNf.peB_eval)
+    rw [h]; exact asin_specNoFma
 
 theorem acos_spec : AcosSpec64 (pnAcosF Mathri.Atan.F64.P26.AsinPoly.pe) 26 :=
   pnAcosF_spec (by norm_num) Mathri.Atan.F64.P26.AsinPoly.ok (by norm_num [pnAsinD, pnK])
@@ -63,20 +61,18 @@ def acos_p26 : CertifiedAcos where
       funext (pnAcosIR_eval Mathri.Atan.F64.P26.AsinPoly.peB_eval)
     rw [h]; exact acos_spec
 
-/-- `mathri_acos_p26` without FMA: the faithful `mathri_acos_p0`. -/
+theorem acos_specNoFma : AcosSpec64 (pnAcosFG true Mathri.Atan.F64.P26.AsinPolyNf.pe) 26 :=
+  pnAcosF_spec (by norm_num) Mathri.Atan.F64.P26.AsinPolyNf.ok (by norm_num [pnAsinD, pnK])
+    (by norm_num [pnAsinD, pnK]) (by norm_num [pnAsinD, pnK])
+
+/-- `mathri_acos_p26` without FMA. -/
 def acos_p26NoFma : CertifiedAcos where
-  fn := ⟨"mathri_acos_p26", acos64IR false W⟩
+  fn := ⟨"mathri_acos_p26", pnAcosGIR true "acos_p26_nf_tail" "asin_p26_nf_poly" Mathri.Atan.F64.P26.AsinPolyNf.peB⟩
   p := 26
   theorem_ := "Mathri.Atan.F64.P26.Inst.acos_p26NoFma"
-  sound := acosPromise_weaken (f := ⟨"mathri_acos_p26", acos64IR false W⟩) (a := .p 0) (b := .p 26)
-    Mathri.Atan.F64.P0.Inst.acos_p0NoFma.sound (by decide)
-
-/-- `mathri_acos_p26` without FMA: the faithful `mathri_acos_p0` (the program of the SPMD versions). -/
-def acos_p26NoFma_spmd : CertifiedAcos where
-  fn := ⟨"mathri_acos_p26", acos64VIR false W⟩
-  p := 26
-  theorem_ := "Mathri.Atan.F64.P26.Inst.acos_p26NoFma_spmd"
-  sound := acosPromise_weaken (f := ⟨"mathri_acos_p26", acos64VIR false W⟩) (a := .p 0) (b := .p 26)
-    Mathri.Atan.F64.P0.Inst.acos_p0NoFma_spmd.sound (by decide)
+  sound := by
+    have h : (⟨"mathri_acos_p26", pnAcosGIR true "acos_p26_nf_tail" "asin_p26_nf_poly" Mathri.Atan.F64.P26.AsinPolyNf.peB⟩ : IR.Fn1D).run = pnAcosFG true Mathri.Atan.F64.P26.AsinPolyNf.pe :=
+      funext (pnAcosGIR_eval Mathri.Atan.F64.P26.AsinPolyNf.peB_eval)
+    rw [h]; exact acos_specNoFma
 
 end Mathri.Atan.F64.P26.Inst

@@ -31,23 +31,29 @@ set_option exponentiation.threshold 2000
 /-! ## The model and the program -/
 
 /-- `arctan a` for `2^-27 ≤ a < 2^54`. -/
-def pnAtanK (pe : Binary64 → Binary64) (a : Binary64) : Binary64 :=
+def pnAtanKG (nf : Bool) (pe : Binary64 → Binary64) (a : Binary64) : Binary64 :=
   let lo := decide ((bits64 a).toNat < (0x3ff0000000000001#64).toNat)
   let q := d64 wOne64 / a
   let nq := -q
   let ku := if lo = true then a else nq
   let ch := if lo = true then d64 wZero64 else d64 wPI2h
   let cl := if lo = true then d64 wZero64 else d64 wPI2l
-  pnTail pe (ku * ku) ku ch cl
+  pnTailG nf pe (ku * ku) ku ch cl
+
+/-- `arctan a` with FMA. -/
+abbrev pnAtanK : (Binary64 → Binary64) → Binary64 → Binary64 := pnAtanKG false
 
 /-- `atan`. -/
-def pnAtanF (pe : Binary64 → Binary64) : Binary64 → Binary64 := atanGF (pnAtanK pe)
+def pnAtanFG (nf : Bool) (pe : Binary64 → Binary64) : Binary64 → Binary64 := atanGF (pnAtanKG nf pe)
+
+/-- `atan` with FMA. -/
+abbrev pnAtanF : (Binary64 → Binary64) → Binary64 → Binary64 := pnAtanFG false
 
 section
 variable {Γ : List Ty}
 
 /-- `arctan a`, on `[a, …]`; the tail a call `name`, the polynomial a call `pname`. -/
-def pnAtanKIR (name pname : String) (pB : Exp [.f64] .f64) : Exp (.f64 :: Γ) .f64 :=
+def pnAtanKGIR (nf : Bool) (name pname : String) (pB : Exp [.f64] .f64) : Exp (.f64 :: Γ) .f64 :=
   -- [lo, a]
   .let_ (.ult (.bits64 (v# 0)) (.word 0x3ff0000000000001#64))
   -- [q, lo, a]
@@ -60,36 +66,59 @@ def pnAtanKIR (name pname : String) (pB : Exp [.f64] .f64) : Exp (.f64 :: Γ) .f
   (.let_ (.ite (v# 3) (.f64 wZero64) (.f64 wPI2h))
   -- [cl, ch, ku, nq, q, lo, a]
   (.let_ (.ite (v# 4) (.f64 wZero64) (.f64 wPI2l))
-  (pnTailIR name pname pB (.mul64 (v# 2) (v# 2)) (v# 2) (v# 1) (v# 0)))))))
+  (pnTailGIR nf name pname pB (.mul64 (v# 2) (v# 2)) (v# 2) (v# 1) (v# 0)))))))
 
 end
 
 /-- `atan`, the program (scalar and SPMD). -/
-def pnAtanIR (name pname : String) (pB : Exp [.f64] .f64) : Exp [.f64] .f64 :=
-  atan64IRk fun _ => pnAtanKIR name pname pB
+def pnAtanGIR (nf : Bool) (name pname : String) (pB : Exp [.f64] .f64) : Exp [.f64] .f64 :=
+  atan64IRk fun _ => pnAtanKGIR nf name pname pB
+
+/-- `atan`, the program with FMA. -/
+abbrev pnAtanIR (name pname : String) (pB : Exp [.f64] .f64) : Exp [.f64] .f64 :=
+  pnAtanGIR false name pname pB
 
 set_option maxRecDepth 20000 in
-private theorem pnAtanKIR_eval (pool : Nat → Binary32) {Γ : List Ty} {name pname : String}
+theorem pnAtanKGIR_eval (pool : Nat → Binary32) {Γ : List Ty} {nf : Bool} {name pname : String}
     {pB : Exp [.f64] .f64} {pe : Binary64 → Binary64}
     (hp : ∀ w, pB.evalP pool (.cons w .nil) = pe w) (a : Binary64) (ρ : Env Γ) :
-    (pnAtanKIR (Γ := Γ) name pname pB).evalP pool (.cons a ρ) = pnAtanK pe a := by
-  simp only [pnAtanKIR, pnAtanK, Exp.evalP, Env.get, pnTailIR_eval pool hp]
+    (pnAtanKGIR (Γ := Γ) nf name pname pB).evalP pool (.cons a ρ) = pnAtanKG nf pe a := by
+  simp only [pnAtanKGIR, pnAtanKG, Exp.evalP, Env.get, pnTailGIR_eval pool hp]
+
+theorem pnAtanGIR_eval {nf : Bool} {name pname : String} {pB : Exp [.f64] .f64}
+    {pe : Binary64 → Binary64}
+    (hp : ∀ (pool : Nat → Binary32) w, pB.evalP pool (.cons w .nil) = pe w) (x : Binary64) :
+    (pnAtanGIR nf name pname pB).eval (.cons x .nil) = pnAtanFG nf pe x :=
+  atan64IRk_evalG _ (fun _ a ρ => pnAtanKGIR_eval _ (hp _) a ρ) x
+
+/-- `arctan`, the kernel's program with FMA. -/
+abbrev pnAtanKIR {Γ : List Ty} (name pname : String) (pB : Exp [.f64] .f64) :
+    Exp (.f64 :: Γ) .f64 :=
+  pnAtanKGIR (Γ := Γ) false name pname pB
+
+theorem pnAtanKIR_eval (pool : Nat → Binary32) {Γ : List Ty} {name pname : String}
+    {pB : Exp [.f64] .f64} {pe : Binary64 → Binary64}
+    (hp : ∀ w, pB.evalP pool (.cons w .nil) = pe w) (a : Binary64) (ρ : Env Γ) :
+    (pnAtanKIR (Γ := Γ) name pname pB).evalP pool (.cons a ρ) =
+      pnAtanK pe a :=
+  pnAtanKGIR_eval pool hp a ρ
 
 theorem pnAtanIR_eval {name pname : String} {pB : Exp [.f64] .f64} {pe : Binary64 → Binary64}
     (hp : ∀ (pool : Nat → Binary32) w, pB.evalP pool (.cons w .nil) = pe w) (x : Binary64) :
     (pnAtanIR name pname pB).eval (.cons x .nil) = pnAtanF pe x :=
-  atan64IRk_evalG _ (fun _ a ρ => pnAtanKIR_eval _ (hp _) a ρ) x
+  pnAtanGIR_eval hp x
 
 /-! ## The error -/
 
 /-- Above `1`: `π/2 - arctan(1/a)`. -/
-private theorem pn_atan_hi {pe : Binary64 → Binary64} {P : ℝ → ℝ} {ε L EP MP : ℝ} {p : ℤ}
-    (ok : AtanPolyOK pe P ε L EP MP)
+private theorem pn_atan_hi {nf : Bool} {pe : Binary64 → Binary64} {P : ℝ → ℝ} {ε L EP MP : ℝ} 
+    {p : ℤ}
+    (ok : AtanPolyOK pe P ε L EP MP nf)
     (hhi : pnAtanD ε L EP MP + 1 / 2 ^ 52 + (2 + pnAtanD ε L EP MP) / 2 ^ 53 ≤ 2 ^ p / 2 ^ 53)
     {a : Binary64} (fa : Fin64 a) (ha1 : 1 < val a) :
-    Fin64 (pnTail pe (-(d64 wOne64 / a) * -(d64 wOne64 / a)) (-(d64 wOne64 / a)) (d64 wPI2h)
+    Fin64 (pnTailG nf pe (-(d64 wOne64 / a) * -(d64 wOne64 / a)) (-(d64 wOne64 / a)) (d64 wPI2h)
       (d64 wPI2l)) ∧
-    |val (pnTail pe (-(d64 wOne64 / a) * -(d64 wOne64 / a)) (-(d64 wOne64 / a)) (d64 wPI2h)
+    |val (pnTailG nf pe (-(d64 wOne64 / a) * -(d64 wOne64 / a)) (-(d64 wOne64 / a)) (d64 wPI2h)
       (d64 wPI2l)) - Real.arctan (val a)| ≤ 2 ^ p * ulp (Real.arctan (val a)) := by
   have hA : 0 < val a := lt_trans one_pos ha1
   obtain ⟨fo, vo⟩ := wOne64_spec
@@ -122,13 +151,14 @@ private theorem pn_atan_hi {pe : Binary64 → Binary64} {P : ℝ → ℝ} {ε L 
     sq_PI2h_grid.2 hku
   obtain ⟨-, -, hpe, hP, -, -, -, hEP, hMP⟩ := id ok
   obtain ⟨fp, ep⟩ := hpe _ fw hw0 hw1
-  obtain ⟨fy, v, hv, hvb⟩ := pnTail_err fw fnq f2h f2l (by rw [abs_of_nonneg hw0]; exact hw1) hku
+  obtain ⟨fy, v, hv, hvb⟩ := pnTailG_err nf fw fnq f2h f2l (by rw [abs_of_nonneg hw0]; exact hw1)
+      hku
     (by rw [v2h]; norm_num) (by rw [v2l]; norm_num) hsub fp ep (hP _ hw0 hw1) hEP hMP
   refine ⟨fy, ?_⟩
   rw [vnq] at hvb
   have hc := pn_atan_poly ok hq0 hq1 hw0 hw1 ew
-  have hEP0 : 0 ≤ EP := (abs_nonneg _).trans ep
   have hMP0 : 0 ≤ MP := (abs_nonneg _).trans (hP _ hw0 hw1)
+  have hEP0 : 0 ≤ EP := pnEP_nonneg nf hMP0 ((abs_nonneg _).trans ep)
   have hK0 : 0 ≤ pnK EP MP := by unfold pnK; positivity
   have hzw : |-val q * val (-q * -q)| ≤ 1 + 1 / 2 ^ 50 := by
     rw [abs_mul, abs_neg, abs_of_nonneg hq0, abs_of_nonneg hw0]
@@ -149,21 +179,25 @@ private theorem pn_atan_hi {pe : Binary64 → Binary64} {P : ℝ → ℝ} {ε L 
     simp only [D, pnAtanD]; linarith only [this]
   have hB : |v - Real.arctan (val a)| ≤ D + 1 / 2 ^ 52 := by
     have e : v - Real.arctan (val a) =
-        (v - (val (d64 wPI2h) + val (d64 wPI2l) + -val q + -val q * val (-q * -q) * P (val (-q * -q)))) +
+        (v - (val (d64 wPI2h) + val (d64 wPI2l) + -val q + -val q * val (-q * -q) * P (val (-q *
+            -q)))) +
         (val (d64 wPI2h) + val (d64 wPI2l) - Real.pi / 2) -
         (val q + val q * val (-q * -q) * P (val (-q * -q)) - Real.arctan (val q)) -
         (Real.arctan (val q) - Real.arctan (1 / val a)) := by
       rw [hf]; ring
     rw [e]
     have s1 := abs_sub ((v - (val (d64 wPI2h) + val (d64 wPI2l) + -val q +
-        -val q * val (-q * -q) * P (val (-q * -q)))) + (val (d64 wPI2h) + val (d64 wPI2l) - Real.pi / 2) -
+        -val q * val (-q * -q) * P (val (-q * -q)))) + (val (d64 wPI2h) + val (d64 wPI2l) - Real.pi
+            / 2) -
         (val q + val q * val (-q * -q) * P (val (-q * -q)) - Real.arctan (val q)))
       (Real.arctan (val q) - Real.arctan (1 / val a))
     have s2 := abs_sub ((v - (val (d64 wPI2h) + val (d64 wPI2l) + -val q +
-        -val q * val (-q * -q) * P (val (-q * -q)))) + (val (d64 wPI2h) + val (d64 wPI2l) - Real.pi / 2))
+        -val q * val (-q * -q) * P (val (-q * -q)))) + (val (d64 wPI2h) + val (d64 wPI2l) - Real.pi
+            / 2))
       (val q + val q * val (-q * -q) * P (val (-q * -q)) - Real.arctan (val q))
     have s3 := abs_add_le (v - (val (d64 wPI2h) + val (d64 wPI2l) + -val q +
-        -val q * val (-q * -q) * P (val (-q * -q)))) (val (d64 wPI2h) + val (d64 wPI2l) - Real.pi / 2)
+        -val q * val (-q * -q) * P (val (-q * -q)))) (val (d64 wPI2h) + val (d64 wPI2l) - Real.pi /
+            2)
     linarith only [s1, s2, s3, hvb, hK, hp, hc, hl, eq', hD, hia]
   -- `π/4 ≤ arctan a < π/2`
   have hpi := Real.pi_gt_three
@@ -182,19 +216,19 @@ private theorem pn_atan_hi {pe : Binary64 → Binary64} {P : ℝ → ℝ} {ε L 
   linarith only [hr, hhi, hpu, hf2, hpi4]
 
 /-- **The core of `atan`** within `2^p` ulp. -/
-theorem pn_atanK {pe : Binary64 → Binary64} {P : ℝ → ℝ} {ε L EP MP : ℝ} {p : ℤ}
-    (ok : AtanPolyOK pe P ε L EP MP) (hD : pnAtanD ε L EP MP ≤ 1 / 2 ^ 20)
+theorem pn_atanK {nf : Bool} {pe : Binary64 → Binary64} {P : ℝ → ℝ} {ε L EP MP : ℝ} {p : ℤ}
+    (ok : AtanPolyOK pe P ε L EP MP nf) (hD : pnAtanD ε L EP MP ≤ 1 / 2 ^ 20)
     (hlo : 3 / 2 * pnAtanD ε L EP MP + 1 / 2 ^ 52 ≤ 2 ^ p / 2 ^ 53)
     (hhi : pnAtanD ε L EP MP + 1 / 2 ^ 52 + (2 + pnAtanD ε L EP MP) / 2 ^ 53 ≤ 2 ^ p / 2 ^ 53) :
-    AtanCoreOK (pnAtanK pe) p := by
+    AtanCoreOK (pnAtanKG nf pe) p := by
   intro a w fa ta hw0 hw1 va
   have ha0 : 1 / 2 ^ 27 ≤ val a := by
     rw [va, ← sp64_wa_at]; exact sp64_le (by norm_num) hw0
   have hb : (bits64 a).toNat = w := by rw [sp64_bits, ta]
   have hc : (0x3ff0000000000001#64).toNat = wOne64 + 1 := rfl
   by_cases h : (bits64 a).toNat < (0x3ff0000000000001#64).toNat
-  · have e : pnAtanK pe a = pnAtanKer pe a := by
-      simp only [pnAtanK, h, decide_true, ↓reduceIte, pnAtanKer]
+  · have e : pnAtanKG nf pe a = pnAtanKerG nf pe a := by
+      simp only [pnAtanKG, h, decide_true, ↓reduceIte, pnAtanKerG]
     rw [e]
     rw [hb, hc] at h
     have ha1 : val a ≤ 1 := by
@@ -208,12 +242,14 @@ theorem pn_atanK {pe : Binary64 → Binary64} {P : ℝ → ℝ} {ε L EP MP : �
     have h2p : (0 : ℝ) ≤ 2 ^ p := zpow_nonneg (by norm_num) _
     have k1 := mul_le_mul_of_nonneg_right hlo hf0
     have k2 := mul_le_mul_of_nonneg_left hu h2p
-    have e2 : 2 ^ p / 2 ^ 53 * Real.arctan (val a) = 2 ^ p * (1 / 2 ^ 53 * Real.arctan (val a)) := by
+    have e2 : 2 ^ p / 2 ^ 53 * Real.arctan (val a) = 2 ^ p * (1 / 2 ^ 53 * Real.arctan (val a)) :=
+        by
       ring
     linarith only [k1, k2, e2]
-  · have e : pnAtanK pe a = pnTail pe (-(d64 wOne64 / a) * -(d64 wOne64 / a)) (-(d64 wOne64 / a))
+  · have e : pnAtanKG nf pe a = pnTailG nf pe (-(d64 wOne64 / a) * -(d64 wOne64 / a)) (-(d64 wOne64
+      / a))
         (d64 wPI2h) (d64 wPI2l) := by
-      simp only [pnAtanK, h, decide_false, Bool.false_eq_true, ↓reduceIte]
+      simp only [pnAtanKG, h, decide_false, Bool.false_eq_true, ↓reduceIte]
     rw [e]
     rw [hb, hc] at h
     have ha1 : 1 < val a := by
@@ -223,11 +259,12 @@ theorem pn_atanK {pe : Binary64 → Binary64} {P : ℝ → ℝ} {ε L EP MP : �
     exact pn_atan_hi ok hhi fa ha1
 
 /-- **`atan` around the polynomial** within `2^p` ulp, `p ≥ 0`. -/
-theorem pnAtanF_spec {pe : Binary64 → Binary64} {P : ℝ → ℝ} {ε L EP MP : ℝ} {p : ℤ} (hp : 0 ≤ p)
-    (ok : AtanPolyOK pe P ε L EP MP) (hD : pnAtanD ε L EP MP ≤ 1 / 2 ^ 20)
+theorem pnAtanF_spec {nf : Bool} {pe : Binary64 → Binary64} {P : ℝ → ℝ} {ε L EP MP : ℝ} {p : ℤ} (hp
+    : 0 ≤ p)
+    (ok : AtanPolyOK pe P ε L EP MP nf) (hD : pnAtanD ε L EP MP ≤ 1 / 2 ^ 20)
     (hlo : 3 / 2 * pnAtanD ε L EP MP + 1 / 2 ^ 52 ≤ 2 ^ p / 2 ^ 53)
     (hhi : pnAtanD ε L EP MP + 1 / 2 ^ 52 + (2 + pnAtanD ε L EP MP) / 2 ^ 53 ≤ 2 ^ p / 2 ^ 53) :
-    AtanSpec64 (pnAtanF pe) p :=
+    AtanSpec64 (pnAtanFG nf pe) p :=
   atanGF_spec hp (pn_atanK ok hD hlo hhi)
 
 end Mathri.Atan

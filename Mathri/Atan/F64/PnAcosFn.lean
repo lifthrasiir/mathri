@@ -26,7 +26,8 @@ set_option exponentiation.threshold 2000
 /-! ## The model and the program -/
 
 /-- `arccos x` for `2^-55 ≤ a = |x| < 1`, `ux` the word of `x`. -/
-def pnAcosK (pe : Binary64 → Binary64) (a : Binary64) (ux : BitVec 64) : Binary64 :=
+def pnAcosKG (nf : Bool) (pe : Binary64 → Binary64) (a : Binary64) (ux : BitVec 64) :
+    Binary64 :=
   let pos := decide (ux.toNat < (0x8000000000000000#64).toNat)
   let lo := decide ((bits64 a).toNat < (0x3fe0000000000000#64).toNat)
   let wA := a * a
@@ -43,16 +44,23 @@ def pnAcosK (pe : Binary64 → Binary64) (a : Binary64) (ux : BitVec 64) : Binar
   let ch := if lo = true then d64 wPI2h else chB
   let clB := if pos = true then d64 wZero64 else d64 wPIl
   let cl := if lo = true then d64 wPI2l else clB
-  pnTail pe w ku ch cl
+  pnTailG nf pe w ku ch cl
+
+/-- `arccos x` with FMA. -/
+abbrev pnAcosK : (Binary64 → Binary64) → Binary64 → BitVec 64 → Binary64 := pnAcosKG false
 
 /-- `acos`. -/
-def pnAcosF (pe : Binary64 → Binary64) : Binary64 → Binary64 := acosGF (pnAcosK pe)
+def pnAcosFG (nf : Bool) (pe : Binary64 → Binary64) : Binary64 → Binary64 := acosGF (pnAcosKG nf pe)
+
+/-- `acos` with FMA. -/
+abbrev pnAcosF : (Binary64 → Binary64) → Binary64 → Binary64 := pnAcosFG false
 
 section
 variable {Γ : List Ty}
 
 /-- `arccos x`, on `[a, ux, …]`; the tail a call `name`, the polynomial a call `pname`. -/
-def pnAcosKIR (name pname : String) (pB : Exp [.f64] .f64) : Exp (.f64 :: .u64 :: Γ) .f64 :=
+def pnAcosKGIR (nf : Bool) (name pname : String) (pB : Exp [.f64] .f64) : Exp (.f64 :: .u64 :: Γ)
+    .f64 :=
   -- [pos, a, ux]
   .let_ (.ult (v# 1) (.word 0x8000000000000000#64))
   -- [lo, pos, a, ux]
@@ -85,36 +93,61 @@ def pnAcosKIR (name pname : String) (pB : Exp [.f64] .f64) : Exp (.f64 :: .u64 :
   (.let_ (.ite (v# 13) (.f64 wZero64) (.f64 wPIl))
   -- [cl, clB, ch, chB, ku, kuB, kuA, na, nz2, z2, zh, w, …, lo (13), …]
   (.let_ (.ite (v# 13) (.f64 wPI2l) (v# 0))
-  (pnTailIR name pname pB (v# 11) (v# 4) (v# 2) (v# 0)))))))))))))))))
+  (pnTailGIR nf name pname pB (v# 11) (v# 4) (v# 2) (v# 0)))))))))))))))))
 
 end
 
 /-- `acos`, the program (scalar and SPMD). -/
-def pnAcosIR (name pname : String) (pB : Exp [.f64] .f64) : Exp [.f64] .f64 :=
-  acos64IRk fun _ => pnAcosKIR name pname pB
+def pnAcosGIR (nf : Bool) (name pname : String) (pB : Exp [.f64] .f64) : Exp [.f64] .f64 :=
+  acos64IRk fun _ => pnAcosKGIR nf name pname pB
+
+/-- `acos`, the program with FMA. -/
+abbrev pnAcosIR (name pname : String) (pB : Exp [.f64] .f64) : Exp [.f64] .f64 :=
+  pnAcosGIR false name pname pB
 
 set_option maxRecDepth 20000 in
-private theorem pnAcosKIR_eval (pool : Nat → Binary32) {Γ : List Ty} {name pname : String}
+theorem pnAcosKGIR_eval (pool : Nat → Binary32) {Γ : List Ty} {nf : Bool} {name pname : String}
     {pB : Exp [.f64] .f64} {pe : Binary64 → Binary64}
     (hp : ∀ w, pB.evalP pool (.cons w .nil) = pe w) (a : Binary64) (ux : BitVec 64) (ρ : Env Γ) :
-    (pnAcosKIR (Γ := Γ) name pname pB).evalP pool (.cons a (.cons ux ρ)) = pnAcosK pe a ux := by
-  simp only [pnAcosKIR, pnAcosK, Exp.evalP, Env.get, pnTailIR_eval pool hp]
+    (pnAcosKGIR (Γ := Γ) nf name pname pB).evalP pool (.cons a (.cons ux ρ)) =
+      pnAcosKG nf pe a ux := by
+  simp only [pnAcosKGIR, pnAcosKG, Exp.evalP, Env.get, pnTailGIR_eval pool hp]
+
+theorem pnAcosGIR_eval {nf : Bool} {name pname : String} {pB : Exp [.f64] .f64}
+    {pe : Binary64 → Binary64}
+    (hp : ∀ (pool : Nat → Binary32) w, pB.evalP pool (.cons w .nil) = pe w) (x : Binary64) :
+    (pnAcosGIR nf name pname pB).eval (.cons x .nil) = pnAcosFG nf pe x :=
+  acos64IRk_evalG _ (fun _ a ux ρ => pnAcosKGIR_eval _ (hp _) a ux ρ) x
+
+/-- `arccos`, the kernel's program with FMA. -/
+abbrev pnAcosKIR {Γ : List Ty} (name pname : String) (pB : Exp [.f64] .f64) : Exp (.f64 :: .u64 ::
+    Γ) .f64 :=
+  pnAcosKGIR (Γ := Γ) false name pname pB
+
+theorem pnAcosKIR_eval (pool : Nat → Binary32) {Γ : List Ty} {name pname : String}
+    {pB : Exp [.f64] .f64} {pe : Binary64 → Binary64}
+    (hp : ∀ w, pB.evalP pool (.cons w .nil) = pe w) (a : Binary64) (ux : BitVec 64) (ρ : Env Γ) :
+    (pnAcosKIR (Γ := Γ) name pname pB).evalP pool (.cons a (.cons ux ρ)) =
+      pnAcosK pe a ux :=
+  pnAcosKGIR_eval pool hp a ux ρ
 
 theorem pnAcosIR_eval {name pname : String} {pB : Exp [.f64] .f64} {pe : Binary64 → Binary64}
     (hp : ∀ (pool : Nat → Binary32) w, pB.evalP pool (.cons w .nil) = pe w) (x : Binary64) :
     (pnAcosIR name pname pB).eval (.cons x .nil) = pnAcosF pe x :=
-  acos64IRk_evalG _ (fun _ a ux ρ => pnAcosKIR_eval _ (hp _) a ux ρ) x
+  pnAcosGIR_eval hp x
 
 /-! ## The error -/
 
 /-- Below `1/2`: `π/2 - σ·arcsin a`, `ku = -σ·a`. -/
-private theorem pn_acos_lo {pe : Binary64 → Binary64} {P : ℝ → ℝ} {ε L EP MP : ℝ} {p : ℤ}
-    (ok : AsinPolyOK pe P ε L EP MP)
+private theorem pn_acos_lo {nf : Bool} {pe : Binary64 → Binary64} {P : ℝ → ℝ} {ε L EP MP : ℝ} 
+    {p : ℤ}
+    (ok : AsinPolyOK pe P ε L EP MP nf)
     (h2 : pnAsinD ε L EP MP + (2 + pnAsinD ε L EP MP) / 2 ^ 53 ≤ 2 ^ p / 2 ^ 53)
     {a k : Binary64} (fa : Fin64 a) (fk : Fin64 k) {σ : ℝ} (hσ : |σ| = 1)
     (hk : val k = -σ * val a) (ha0 : 0 ≤ val a) (hl : val a < 1 / 2) :
-    Fin64 (pnTail pe (a * a) k (d64 wPI2h) (d64 wPI2l)) ∧
-    |val (pnTail pe (a * a) k (d64 wPI2h) (d64 wPI2l)) - (Real.pi / 2 - σ * Real.arcsin (val a))| ≤
+    Fin64 (pnTailG nf pe (a * a) k (d64 wPI2h) (d64 wPI2l)) ∧
+    |val (pnTailG nf pe (a * a) k (d64 wPI2h) (d64 wPI2l)) - (Real.pi / 2 - σ * Real.arcsin (val
+        a))| ≤
       2 ^ p * ulp (Real.pi / 2 - σ * Real.arcsin (val a)) := by
   obtain ⟨f2h, v2h⟩ := sp64_PI2h
   obtain ⟨f2l, v2l⟩ := sp64_PI2l
@@ -126,7 +159,7 @@ private theorem pn_acos_lo {pe : Binary64 → Binary64} {P : ℝ → ℝ} {ε L 
   obtain ⟨hε, hL0, hEP0, hMP0, hK0⟩ := ok.nonneg
   obtain ⟨-, -, hpe, hP, -, -, -, hEP, hMP⟩ := id ok
   obtain ⟨fp, ep⟩ := hpe _ fw hw0 hw1
-  obtain ⟨fy, v, hv, hvb⟩ := pnTail_err fw fk f2h f2l
+  obtain ⟨fy, v, hv, hvb⟩ := pnTailG_err nf fw fk f2h f2l
     (by rw [abs_of_nonneg hw0]; linarith only [hw1]) hku (by rw [v2h]; norm_num)
     (by rw [v2l]; norm_num) hsub fp ep (hP _ hw0 hw1) hEP hMP
   refine ⟨fy, ?_⟩
@@ -190,14 +223,15 @@ private theorem pn_acos_lo {pe : Binary64 → Binary64} {P : ℝ → ℝ} {ε L 
   linarith only [h2, hBD, ‹(3 + B) / 2 ^ 53 ≤ (2 + D) / 2 ^ 53 + 1 / 2 ^ 53›, this]
 
 /-- From `1/2` up, `x ≥ 0`: `2·arcsin √w`. -/
-private theorem pn_acos_hip {pe : Binary64 → Binary64} {P : ℝ → ℝ} {ε L EP MP : ℝ} {p : ℤ}
-    (ok : AsinPolyOK pe P ε L EP MP) (hD : pnAsinD ε L EP MP ≤ 1 / 2 ^ 20)
+private theorem pn_acos_hip {nf : Bool} {pe : Binary64 → Binary64} {P : ℝ → ℝ} {ε L EP MP : ℝ} 
+    {p : ℤ}
+    (ok : AsinPolyOK pe P ε L EP MP nf) (hD : pnAsinD ε L EP MP ≤ 1 / 2 ^ 20)
     (h1 : pnAsinD ε L EP MP + 1 / 2 ^ 52 ≤ 2 ^ p / 2 ^ 53)
     {a : Binary64} (fa : Fin64 a) (hl : 1 / 2 ≤ val a) (ha1 : val a < 1) :
-    Fin64 (pnTail pe ((d64 wOne64 - a) * d64 wHalf64)
+    Fin64 (pnTailG nf pe ((d64 wOne64 - a) * d64 wHalf64)
       (ExecFloat.Binary.sqrt ((d64 wOne64 - a) * d64 wHalf64) * d64 wTwo64) (d64 wZero64)
       (d64 wZero64)) ∧
-    |val (pnTail pe ((d64 wOne64 - a) * d64 wHalf64)
+    |val (pnTailG nf pe ((d64 wOne64 - a) * d64 wHalf64)
       (ExecFloat.Binary.sqrt ((d64 wOne64 - a) * d64 wHalf64) * d64 wTwo64) (d64 wZero64)
       (d64 wZero64)) - Real.arccos (val a)| ≤ 2 ^ p * ulp (Real.arccos (val a)) := by
   set wb := (d64 wOne64 - a) * d64 wHalf64
@@ -216,7 +250,7 @@ private theorem pn_acos_hip {pe : Binary64 → Binary64} {P : ℝ → ℝ} {ε L
   obtain ⟨hε, hL0, hEP0, hMP0, hK0⟩ := ok.nonneg
   obtain ⟨-, -, hpe, hP, -, -, -, hEP, hMP⟩ := id ok
   obtain ⟨fp, ep⟩ := hpe _ fw hw0' hw1
-  obtain ⟨fy, v, hv, hvb⟩ := pnTail_err fw fk fz fz
+  obtain ⟨fy, v, hv, hvb⟩ := pnTailG_err nf fw fk fz fz
     (by rw [abs_of_nonneg hw0']; linarith only [hw1]) hku (by rw [vz]; norm_num)
     (by rw [vz]; norm_num) (sq_sub0 fz fk vz hku) fp ep (hP _ hw0' hw1) hEP hMP
   rw [vk, vz, zero_add, zero_add] at hvb
@@ -267,14 +301,15 @@ private theorem pn_acos_hip {pe : Binary64 → Binary64} {P : ℝ → ℝ} {ε L
   linarith only [s1, hvb, hK, hc, hcs, hDf, e2, e3]
 
 /-- From `1/2` up, `x < 0`: `π - 2·arcsin √w`. -/
-private theorem pn_acos_hin {pe : Binary64 → Binary64} {P : ℝ → ℝ} {ε L EP MP : ℝ} {p : ℤ}
-    (ok : AsinPolyOK pe P ε L EP MP)
+private theorem pn_acos_hin {nf : Bool} {pe : Binary64 → Binary64} {P : ℝ → ℝ} {ε L EP MP : ℝ} 
+    {p : ℤ}
+    (ok : AsinPolyOK pe P ε L EP MP nf)
     (h2 : pnAsinD ε L EP MP + (2 + pnAsinD ε L EP MP) / 2 ^ 53 ≤ 2 ^ p / 2 ^ 53)
     {a : Binary64} (fa : Fin64 a) (hl : 1 / 2 ≤ val a) (ha1 : val a < 1) :
-    Fin64 (pnTail pe ((d64 wOne64 - a) * d64 wHalf64)
+    Fin64 (pnTailG nf pe ((d64 wOne64 - a) * d64 wHalf64)
       (-(ExecFloat.Binary.sqrt ((d64 wOne64 - a) * d64 wHalf64) * d64 wTwo64)) (d64 wPIh)
       (d64 wPIl)) ∧
-    |val (pnTail pe ((d64 wOne64 - a) * d64 wHalf64)
+    |val (pnTailG nf pe ((d64 wOne64 - a) * d64 wHalf64)
       (-(ExecFloat.Binary.sqrt ((d64 wOne64 - a) * d64 wHalf64) * d64 wTwo64)) (d64 wPIh)
       (d64 wPIl)) - Real.arccos (-val a)| ≤ 2 ^ p * ulp (Real.arccos (-val a)) := by
   set wb := (d64 wOne64 - a) * d64 wHalf64
@@ -298,7 +333,7 @@ private theorem pn_acos_hin {pe : Binary64 → Binary64} {P : ℝ → ℝ} {ε L
   obtain ⟨hε, hL0, hEP0, hMP0, hK0⟩ := ok.nonneg
   obtain ⟨-, -, hpe, hP, -, -, -, hEP, hMP⟩ := id ok
   obtain ⟨fp, ep⟩ := hpe _ fw hw0' hw1
-  obtain ⟨fy, v, hv, hvb⟩ := pnTail_err fw fk fph fpl
+  obtain ⟨fy, v, hv, hvb⟩ := pnTailG_err nf fw fk fph fpl
     (by rw [abs_of_nonneg hw0']; linarith only [hw1]) hku (by rw [vph]; norm_num)
     (by rw [vpl]; norm_num) hsub fp ep (hP _ hw0' hw1) hEP hMP
   rw [vk] at hvb
@@ -357,11 +392,11 @@ private theorem pn_acos_hin {pe : Binary64 → Binary64} {P : ℝ → ℝ} {ε L
   linarith only [h2, hBD, this, hD0]
 
 /-- **The core of `acos`** within `2^p` ulp. -/
-theorem pn_acosK {pe : Binary64 → Binary64} {P : ℝ → ℝ} {ε L EP MP : ℝ} {p : ℤ}
-    (ok : AsinPolyOK pe P ε L EP MP) (hD : pnAsinD ε L EP MP ≤ 1 / 2 ^ 20)
+theorem pn_acosK {nf : Bool} {pe : Binary64 → Binary64} {P : ℝ → ℝ} {ε L EP MP : ℝ} {p : ℤ}
+    (ok : AsinPolyOK pe P ε L EP MP nf) (hD : pnAsinD ε L EP MP ≤ 1 / 2 ^ 20)
     (h1 : pnAsinD ε L EP MP + 1 / 2 ^ 52 ≤ 2 ^ p / 2 ^ 53)
     (h2 : pnAsinD ε L EP MP + (2 + pnAsinD ε L EP MP) / 2 ^ 53 ≤ 2 ^ p / 2 ^ 53) :
-    AcosCoreOK (pnAcosK pe) p := by
+    AcosCoreOK (pnAcosKG nf pe) p := by
   intro a w ux X fa ta hw0 hw1 va hpX hnX
   have ha0 : 0 ≤ val a := by
     have := sp64_le (by norm_num) hw0
@@ -374,14 +409,14 @@ theorem pn_acosK {pe : Binary64 → Binary64} {P : ℝ → ℝ} {ε L EP MP : �
   by_cases h : (bits64 a).toNat < (0x3fe0000000000000#64).toNat
   · have hl : val a < 1 / 2 := by rw [hb, hc] at h; rw [va, ← hw]; exact sp64_lt (by omega) h
     by_cases hs : ux.toNat < (0x8000000000000000#64).toNat
-    · have e : pnAcosK pe a ux = pnTail pe (a * a) (-a) (d64 wPI2h) (d64 wPI2l) := by
-        simp only [pnAcosK, h, hs, decide_true, ↓reduceIte]
+    · have e : pnAcosKG nf pe a ux = pnTailG nf pe (a * a) (-a) (d64 wPI2h) (d64 wPI2l) := by
+        simp only [pnAcosKG, h, hs, decide_true, ↓reduceIte]
       rw [e, hpX (by rw [hc'] at hs; exact hs), Real.arccos_eq_pi_div_two_sub_arcsin]
       have k := pn_acos_lo (σ := 1) ok h2 fa (neg_fin fa) (by norm_num)
         (by rw [val_neg fa]; ring) ha0 hl
       simpa only [one_mul] using k
-    · have e : pnAcosK pe a ux = pnTail pe (a * a) a (d64 wPI2h) (d64 wPI2l) := by
-        simp only [pnAcosK, h, hs, decide_true, decide_false, Bool.false_eq_true, ↓reduceIte]
+    · have e : pnAcosKG nf pe a ux = pnTailG nf pe (a * a) a (d64 wPI2h) (d64 wPI2l) := by
+        simp only [pnAcosKG, h, hs, decide_true, decide_false, Bool.false_eq_true, ↓reduceIte]
       rw [e, hnX (by rw [hc'] at hs; exact hs), Real.arccos_eq_pi_div_two_sub_arcsin,
         Real.arcsin_neg]
       have k := pn_acos_lo (σ := -1) ok h2 fa fa (by norm_num) (by ring) ha0 hl
@@ -389,25 +424,26 @@ theorem pn_acosK {pe : Binary64 → Binary64} {P : ℝ → ℝ} {ε L EP MP : �
   · have hl : 1 / 2 ≤ val a := by
       rw [hb, hc] at h; rw [va, ← hw]; exact sp64_le (by norm_num) (not_lt.1 h)
     by_cases hs : ux.toNat < (0x8000000000000000#64).toNat
-    · have e : pnAcosK pe a ux = pnTail pe ((d64 wOne64 - a) * d64 wHalf64)
+    · have e : pnAcosKG nf pe a ux = pnTailG nf pe ((d64 wOne64 - a) * d64 wHalf64)
           (ExecFloat.Binary.sqrt ((d64 wOne64 - a) * d64 wHalf64) * d64 wTwo64) (d64 wZero64)
           (d64 wZero64) := by
-        simp only [pnAcosK, h, hs, decide_true, decide_false, Bool.false_eq_true, ↓reduceIte]
+        simp only [pnAcosKG, h, hs, decide_true, decide_false, Bool.false_eq_true, ↓reduceIte]
       rw [e, hpX (by rw [hc'] at hs; exact hs)]
       exact pn_acos_hip ok hD h1 fa hl ha1
-    · have e : pnAcosK pe a ux = pnTail pe ((d64 wOne64 - a) * d64 wHalf64)
+    · have e : pnAcosKG nf pe a ux = pnTailG nf pe ((d64 wOne64 - a) * d64 wHalf64)
           (-(ExecFloat.Binary.sqrt ((d64 wOne64 - a) * d64 wHalf64) * d64 wTwo64)) (d64 wPIh)
           (d64 wPIl) := by
-        simp only [pnAcosK, h, hs, decide_false, Bool.false_eq_true, ↓reduceIte]
+        simp only [pnAcosKG, h, hs, decide_false, Bool.false_eq_true, ↓reduceIte]
       rw [e, hnX (by rw [hc'] at hs; exact hs)]
       exact pn_acos_hin ok h2 fa hl ha1
 
 /-- **`acos` around the polynomial** within `2^p` ulp, `p ≥ 0`. -/
-theorem pnAcosF_spec {pe : Binary64 → Binary64} {P : ℝ → ℝ} {ε L EP MP : ℝ} {p : ℤ} (hp : 0 ≤ p)
-    (ok : AsinPolyOK pe P ε L EP MP) (hD : pnAsinD ε L EP MP ≤ 1 / 2 ^ 20)
+theorem pnAcosF_spec {nf : Bool} {pe : Binary64 → Binary64} {P : ℝ → ℝ} {ε L EP MP : ℝ} {p : ℤ} (hp
+    : 0 ≤ p)
+    (ok : AsinPolyOK pe P ε L EP MP nf) (hD : pnAsinD ε L EP MP ≤ 1 / 2 ^ 20)
     (h1 : pnAsinD ε L EP MP + 1 / 2 ^ 52 ≤ 2 ^ p / 2 ^ 53)
     (h2 : pnAsinD ε L EP MP + (2 + pnAsinD ε L EP MP) / 2 ^ 53 ≤ 2 ^ p / 2 ^ 53) :
-    AcosSpec64 (pnAcosF pe) p :=
+    AcosSpec64 (pnAcosFG nf pe) p :=
   acosGF_spec hp (pn_acosK ok hD h1 h2)
 
 end Mathri.Atan

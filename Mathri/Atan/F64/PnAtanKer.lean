@@ -47,12 +47,14 @@ theorem pn_arctan_ge {x : ℝ} (hx : 0 ≤ x) : x - x ^ 3 / 3 ≤ Real.arctan x 
   simp only [g, Real.arctan_zero] at this
   linarith only [this]
 
-/-- What the polynomial `P` (on real numbers) and its evaluation `pe` satisfy on `[0, 1]`. -/
-def AtanPolyOK (pe : Binary64 → Binary64) (P : ℝ → ℝ) (ε L EP MP : ℝ) : Prop :=
+/-- What the polynomial `P` (on real numbers) and its evaluation `pe` satisfy on `[0, 1]`: `EP` is
+the error bound that the tail needs (`pnK`), the evaluation itself is within `pnEP0 nf EP MP`. -/
+def AtanPolyOK (pe : Binary64 → Binary64) (P : ℝ → ℝ) (ε L EP MP : ℝ) (nf : Bool := false) :
+    Prop :=
   (∀ z : ℝ, 0 ≤ z → z ≤ 1 → |Real.arctan z - (z + z ^ 3 * P (z ^ 2))| ≤ ε * z) ∧
   (∀ x y : ℝ, 0 ≤ x → x ≤ 1 → 0 ≤ y → y ≤ 1 → |x * P x - y * P y| ≤ L * |x - y|) ∧
   (∀ w : Binary64, Fin64 w → 0 ≤ val w → val w ≤ 1 →
-    Fin64 (pe w) ∧ |val (pe w) - P (val w)| ≤ EP) ∧
+    Fin64 (pe w) ∧ |val (pe w) - P (val w)| ≤ pnEP0 nf EP MP) ∧
   (∀ v : ℝ, 0 ≤ v → v ≤ 1 → |P v| ≤ MP) ∧ 0 ≤ ε ∧ 0 ≤ L ∧ L ≤ 1 ∧ EP ≤ 1 ∧ MP ≤ 2
 
 /-- The kernel's bound before the last rounding, relative to `z`. -/
@@ -60,8 +62,8 @@ noncomputable def pnAtanD (ε L EP MP : ℝ) : ℝ := ε + L / 2 ^ 52 + pnK EP M
 
 /-- **The polynomial on real numbers**: `z + z·W·P(W)` within `(ε + L·2^-52)·z` of `arctan z`,
 for `W` the rounding of `z²`. -/
-theorem pn_atan_poly {pe : Binary64 → Binary64} {P : ℝ → ℝ} {ε L EP MP : ℝ}
-    (ok : AtanPolyOK pe P ε L EP MP) {z W : ℝ} (hz0 : 0 ≤ z) (hz1 : z ≤ 1) (hW0 : 0 ≤ W)
+theorem pn_atan_poly {nf : Bool} {pe : Binary64 → Binary64} {P : ℝ → ℝ} {ε L EP MP : ℝ}
+    (ok : AtanPolyOK pe P ε L EP MP nf) {z W : ℝ} (hz0 : 0 ≤ z) (hz1 : z ≤ 1) (hW0 : 0 ≤ W)
     (hW1 : W ≤ 1) (hW : |W - z * z| ≤ 1 / 9007199254740992 * |z * z| + 1 / 2 ^ 200) :
     |z + z * W * P W - Real.arctan z| ≤ (ε + L / 2 ^ 52) * z := by
   obtain ⟨hap, hlip, -, -, -, hL0, hL1, -, -⟩ := id ok
@@ -97,29 +99,32 @@ theorem pn_sq {z : Binary64} (fz : Fin64 z) (h0 : 0 ≤ val z) (h1 : val z ≤ 1
   rw [e]; exact rn_le onGrid_one (by nlinarith only [h0, h1])
 
 /-- The kernel: `atan` of `z` in `[0, 1]`. -/
-def pnAtanKer (pe : Binary64 → Binary64) (z : Binary64) : Binary64 :=
-  pnTail pe (z * z) z (d64 wZero64) (d64 wZero64)
+def pnAtanKerG (nf : Bool) (pe : Binary64 → Binary64) (z : Binary64) : Binary64 :=
+  pnTailG nf pe (z * z) z (d64 wZero64) (d64 wZero64)
+
+/-- The kernel with FMA. -/
+abbrev pnAtanKer : (Binary64 → Binary64) → Binary64 → Binary64 := pnAtanKerG false
 
 /-- **The kernel before the last rounding**: `RN(v)` with `v` within `D·z + 2^-98` of
 `arctan z`. -/
-theorem pn_atan_ker_v {pe : Binary64 → Binary64} {P : ℝ → ℝ} {ε L EP MP : ℝ}
-    (ok : AtanPolyOK pe P ε L EP MP) {z : Binary64} (fz : Fin64 z) (hz0 : 0 ≤ val z)
+theorem pn_atan_ker_v {nf : Bool} {pe : Binary64 → Binary64} {P : ℝ → ℝ} {ε L EP MP : ℝ}
+    (ok : AtanPolyOK pe P ε L EP MP nf) {z : Binary64} (fz : Fin64 z) (hz0 : 0 ≤ val z)
     (hz1 : val z ≤ 1) :
-    Fin64 (pnAtanKer pe z) ∧ ∃ v : ℝ, val (pnAtanKer pe z) = Model.roundAt fmt v ∧
+    Fin64 (pnAtanKerG nf pe z) ∧ ∃ v : ℝ, val (pnAtanKerG nf pe z) = Model.roundAt fmt v ∧
       |v - Real.arctan (val z)| ≤ pnAtanD ε L EP MP * val z + 1 / 2 ^ 98 := by
   obtain ⟨fw, hw0, hw1, ew⟩ := pn_sq fz hz0 hz1
   obtain ⟨fzr, vzr⟩ := sp64_zero64
   have hz : |val z| ≤ 1 := by rw [abs_of_nonneg hz0]; exact hz1
   obtain ⟨-, -, hpe, hP, -, -, -, hEP, hMP⟩ := id ok
   obtain ⟨fp, ep⟩ := hpe _ fw hw0 hw1
-  obtain ⟨fy, v, hv, hvb⟩ := pnTail_err fw fz fzr fzr (by rw [abs_of_nonneg hw0]; exact hw1) hz
+  obtain ⟨fy, v, hv, hvb⟩ := pnTailG_err nf fw fz fzr fzr (by rw [abs_of_nonneg hw0]; exact hw1) hz
     (by rw [vzr]; norm_num) (by rw [vzr]; norm_num) (sq_sub0 fzr fz vzr hz) fp ep
     (hP _ hw0 hw1) hEP hMP
   rw [vzr, zero_add, zero_add] at hvb
   refine ⟨fy, v, hv, ?_⟩
   have hc := pn_atan_poly ok hz0 hz1 hw0 hw1 ew
-  have hEP0 : 0 ≤ EP := (abs_nonneg _).trans ep
   have hMP0 : 0 ≤ MP := (abs_nonneg _).trans (hP _ hw0 hw1)
+  have hEP0 : 0 ≤ EP := pnEP_nonneg nf hMP0 ((abs_nonneg _).trans ep)
   have hK0 : 0 ≤ pnK EP MP := by unfold pnK; positivity
   -- `|z·w| ≤ (1 + 2^-50)·z`
   have hzw : |val z * val (z * z)| ≤ (1 + 1 / 2 ^ 50) * val z := by
@@ -138,10 +143,10 @@ theorem pn_atan_ker_v {pe : Binary64 → Binary64} {P : ℝ → ℝ} {ε L EP MP
   linarith only [s, hvb, hc, hK]
 
 /-- **The kernel**: for `2^-27 ≤ z ≤ 1`, within `(3/2·D + 2^-52)·arctan z` of `arctan z`. -/
-theorem pn_atan_ker {pe : Binary64 → Binary64} {P : ℝ → ℝ} {ε L EP MP : ℝ}
-    (ok : AtanPolyOK pe P ε L EP MP) (hD : pnAtanD ε L EP MP ≤ 1 / 2 ^ 20) {z : Binary64}
+theorem pn_atan_ker {nf : Bool} {pe : Binary64 → Binary64} {P : ℝ → ℝ} {ε L EP MP : ℝ}
+    (ok : AtanPolyOK pe P ε L EP MP nf) (hD : pnAtanD ε L EP MP ≤ 1 / 2 ^ 20) {z : Binary64}
     (fz : Fin64 z) (hz0 : 1 / 2 ^ 27 ≤ val z) (hz1 : val z ≤ 1) :
-    Fin64 (pnAtanKer pe z) ∧ |val (pnAtanKer pe z) - Real.arctan (val z)| ≤
+    Fin64 (pnAtanKerG nf pe z) ∧ |val (pnAtanKerG nf pe z) - Real.arctan (val z)| ≤
       (3 / 2 * pnAtanD ε L EP MP + 1 / 2 ^ 52) * Real.arctan (val z) := by
   have hz0' : 0 ≤ val z := le_trans (by norm_num) hz0
   obtain ⟨fy, v, hv, hvb⟩ := pn_atan_ker_v ok fz hz0' hz1
@@ -152,8 +157,8 @@ theorem pn_atan_ker {pe : Binary64 → Binary64} {P : ℝ → ℝ} {ε L EP MP :
     obtain ⟨-, -, hpe, hP, hε, hL0, -, -, -⟩ := id ok
     have hw := hpe (d64 wZero64) sp64_zero64.1 (le_of_eq sp64_zero64.2.symm)
       (by rw [sp64_zero64.2]; norm_num)
-    have hEP0 : 0 ≤ EP := (abs_nonneg _).trans hw.2
     have hMP0 : 0 ≤ MP := (abs_nonneg _).trans (hP 0 le_rfl zero_le_one)
+    have hEP0 : 0 ≤ EP := pnEP_nonneg nf hMP0 ((abs_nonneg _).trans hw.2)
     simp only [D, pnAtanD, pnK]; positivity
   -- `f ≥ 2z/3`
   have hf : 2 / 3 * val z ≤ f := by

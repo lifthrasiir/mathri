@@ -24,12 +24,14 @@ open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
 set_option exponentiation.threshold 2000
 
-/-- What the polynomial `P` (on real numbers) and its evaluation `pe` satisfy. -/
-def AsinPolyOK (pe : Binary64 → Binary64) (P : ℝ → ℝ) (ε L EP MP : ℝ) : Prop :=
+/-- What the polynomial `P` (on real numbers) and its evaluation `pe` satisfy: `EP` is the error
+bound that the tail needs (`pnK`), the evaluation itself is within `pnEP0 nf EP MP`. -/
+def AsinPolyOK (pe : Binary64 → Binary64) (P : ℝ → ℝ) (ε L EP MP : ℝ) (nf : Bool := false) :
+    Prop :=
   (∀ z : ℝ, 0 ≤ z → z ≤ 1 / 2 → |Real.arcsin z - (z + z ^ 3 * P (z ^ 2))| ≤ ε * z) ∧
   (∀ x y : ℝ, 0 ≤ x → x ≤ 1 / 4 → 0 ≤ y → y ≤ 1 / 4 → |x * P x - y * P y| ≤ L * |x - y|) ∧
   (∀ w : Binary64, Fin64 w → 0 ≤ val w → val w ≤ 1 / 4 →
-    Fin64 (pe w) ∧ |val (pe w) - P (val w)| ≤ EP) ∧
+    Fin64 (pe w) ∧ |val (pe w) - P (val w)| ≤ pnEP0 nf EP MP) ∧
   (∀ v : ℝ, 0 ≤ v → v ≤ 1 / 4 → |P v| ≤ MP) ∧ 0 ≤ ε ∧ 0 ≤ L ∧ L ≤ 1 ∧ EP ≤ 1 ∧ MP ≤ 2
 
 /-- The common bound of the `asin` and `acos` programs before the last rounding: relative to
@@ -37,18 +39,18 @@ def AsinPolyOK (pe : Binary64 → Binary64) (P : ℝ → ℝ) (ε L EP MP : ℝ)
 noncomputable def pnAsinD (ε L EP MP : ℝ) : ℝ :=
   ε + L / 2 ^ 54 + pnK EP MP * (1 + 1 / 2 ^ 50) / 4 + (1 + MP / 4) / 2 ^ 53 + 1 / 2 ^ 89
 
-theorem AsinPolyOK.nonneg {pe : Binary64 → Binary64} {P : ℝ → ℝ} {ε L EP MP : ℝ}
-    (ok : AsinPolyOK pe P ε L EP MP) : 0 ≤ ε ∧ 0 ≤ L ∧ 0 ≤ EP ∧ 0 ≤ MP ∧ 0 ≤ pnK EP MP := by
+theorem AsinPolyOK.nonneg {nf : Bool} {pe : Binary64 → Binary64} {P : ℝ → ℝ} {ε L EP MP : ℝ}
+    (ok : AsinPolyOK pe P ε L EP MP nf) : 0 ≤ ε ∧ 0 ≤ L ∧ 0 ≤ EP ∧ 0 ≤ MP ∧ 0 ≤ pnK EP MP := by
   obtain ⟨-, -, hpe, hP, hε, hL0, -, -, -⟩ := id ok
   have hw := hpe (d64 wZero64) sp64_zero64.1 (le_of_eq sp64_zero64.2.symm)
     (by rw [sp64_zero64.2]; norm_num)
-  have hEP0 : 0 ≤ EP := (abs_nonneg _).trans hw.2
   have hMP0 : 0 ≤ MP := (abs_nonneg _).trans (hP 0 le_rfl (by norm_num))
+  have hEP0 : 0 ≤ EP := pnEP_nonneg nf hMP0 ((abs_nonneg _).trans hw.2)
   exact ⟨hε, hL0, hEP0, hMP0, by unfold pnK; positivity⟩
 
 /-- **Below `1/2`, on real numbers**: `z + z·W·P(W)` within `(ε + L·2^-54)·z` of `arcsin z`. -/
-theorem pn_asin_poly {pe : Binary64 → Binary64} {P : ℝ → ℝ} {ε L EP MP : ℝ}
-    (ok : AsinPolyOK pe P ε L EP MP) {z W : ℝ} (hz0 : 0 ≤ z) (hz1 : z ≤ 1 / 2) (hW0 : 0 ≤ W)
+theorem pn_asin_poly {nf : Bool} {pe : Binary64 → Binary64} {P : ℝ → ℝ} {ε L EP MP : ℝ}
+    (ok : AsinPolyOK pe P ε L EP MP nf) {z W : ℝ} (hz0 : 0 ≤ z) (hz1 : z ≤ 1 / 2) (hW0 : 0 ≤ W)
     (hW1 : W ≤ 1 / 4) (hW : |W - z * z| ≤ 1 / 9007199254740992 * |z * z| + 1 / 2 ^ 200) :
     |z + z * W * P W - Real.arcsin z| ≤ (ε + L / 2 ^ 54) * z := by
   obtain ⟨hap, hlip, -, -, -, hL0, -, -, -⟩ := id ok
@@ -74,8 +76,8 @@ theorem pn_asin_poly {pe : Binary64 → Binary64} {P : ℝ → ℝ} {ε L EP MP 
   linarith only [h1, h2, ha, h3, h4]
 
 /-- **From `1/2` up, on real numbers**: `2zh + 2zh·W·P(W)` against `2·arcsin √W`. -/
-theorem pn_asin_sqrt {pe : Binary64 → Binary64} {P : ℝ → ℝ} {ε L EP MP : ℝ}
-    (ok : AsinPolyOK pe P ε L EP MP) {W zh : ℝ} (hW0 : 0 ≤ W) (hW1 : W ≤ 1 / 4)
+theorem pn_asin_sqrt {nf : Bool} {pe : Binary64 → Binary64} {P : ℝ → ℝ} {ε L EP MP : ℝ}
+    (ok : AsinPolyOK pe P ε L EP MP nf) {W zh : ℝ} (hW0 : 0 ≤ W) (hW1 : W ≤ 1 / 4)
     (ez : |zh - √W| ≤ 1 / 9007199254740992 * √W + 1 / 2 ^ 200) :
     |2 * zh + 2 * zh * W * P W - 2 * Real.arcsin √W| ≤
       2 * √W * (ε + (1 + MP / 4) / 2 ^ 53) + 1 / 2 ^ 190 := by
@@ -101,7 +103,8 @@ theorem pn_asin_sqrt {pe : Binary64 → Binary64} {P : ℝ → ℝ} {ε L EP MP 
   have h2 := abs_sub (2 * ((zh - z) * (1 + W * P W))) (2 * (Real.arcsin z - (z + z * W * P W)))
   have q1 : |2 * ((zh - z) * (1 + W * P W))| = 2 * |(zh - z) * (1 + W * P W)| := by
     rw [abs_mul, abs_two]
-  have q2 : |2 * (Real.arcsin z - (z + z * W * P W))| = 2 * |Real.arcsin z - (z + z * W * P W)| := by
+  have q2 : |2 * (Real.arcsin z - (z + z * W * P W))| = 2 * |Real.arcsin z - (z + z * W * P W)| :=
+      by
     rw [abs_mul, abs_two]
   rw [q1, q2] at h2
   have hzm : 0 ≤ z * MP := mul_nonneg hz0 hMP0
