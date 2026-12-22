@@ -13,4 +13,5 @@ mathri_compoundnf_cr 32 cr any
 mathri_compoundn_p0 64 0 any
 mathri_pownf_in 32 in any
 mathri_rootnf_in 32 in any
+mathri_compoundnf_in 32 in any
 mathri_pown_in 64 in any

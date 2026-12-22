@@ -295,6 +295,7 @@ public import Mathri.Rootn.F64.P0.Inst
 public import Mathri.Compoundn.Promise
 public import Mathri.Compoundn.F32.P0.Inst
 public import Mathri.Compoundn.F32.CR.Gen
+public import Mathri.Compoundn.F32.IN.Gen
 public import Mathri.Compoundn.F64.P0.Inst
 public import Mathri.Cbrt.Promise
 public import Mathri.Cbrt.F32.CR.Gen
@@ -1522,6 +1523,7 @@ def inFams : List InFam :=
    ⟨Pow.powfIn, Pow.ofPowfIn Pow.F32.IN.Inst.powf_in⟩,
    ⟨Pow.pownfIn, Pow.ofPownfIn Pow.F32.IN.Inst.pownf_in⟩,
    ⟨Rootn.rootnfIn, Rootn.ofRootnfIn Rootn.F32.IN.Gen.rootnf_in⟩,
+   ⟨Compoundn.compoundnfIn, Compoundn.ofCompoundnfIn Compoundn.F32.IN.Gen.compoundnf_in⟩,
    ⟨Pow.powrfIn, Pow.ofPowrfIn Pow.F32.IN.Inst.powrf_in⟩,
    ⟨Pow.powIn, Pow.ofPowIn Pow.F64.IN.Inst.pow_in Pow.F64.IN.Inst.pow_inNoFma⟩,
    ⟨Pow.pownIn, Pow.ofPownIn Pow.F64.IN.Inst.pown_in Pow.F64.IN.Inst.pown_inNoFma⟩,
@@ -1617,7 +1619,12 @@ def dirs32N : List Dir32N :=
      Rootn.ofRootnfIn Rootn.F32.IN.Gen.rootnf_in,
      fun _ h x n hx hd => by
        rw [Erased.out_mk]
-       exact h.1 x n ⟨hx, hd.1, fun e => hd.2.1 (by rw [e]; rfl), hd.2.2⟩⟩]
+       exact h.1 x n ⟨hx, hd.1, fun e => hd.2.1 (by rw [e]; rfl), hd.2.2⟩⟩,
+   ⟨"compoundnf", .mk fun x n => (1 + x) ^ n, fun vx N => -1 < vx ∧ vx ≠ 0 ∧ N ≠ 0,
+     Compoundn.compoundnfIn, Compoundn.ofCompoundnfIn Compoundn.F32.IN.Gen.compoundnf_in,
+     fun _ h x n hx hd => by
+       rw [Erased.out_mk]
+       exact h.1 x n ⟨hx, hd.1, hd.2.1, fun e => hd.2.2 (by rw [e]; rfl)⟩⟩]
 
 /-- The binary64 families whose `mathri_<func>_cr` takes the directed rounding modes from a strict
 interval version (`Mathri.Dir64`), in the order of the C. -/

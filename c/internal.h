@@ -2984,6 +2984,8 @@ MATHRI_HIDDEN extern const uint64_t mathri_tab_25a66d38[4];
 MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD uint32_t mathri_atan2pif_accurate(uint64_t p0, uint64_t p1, uint64_t p2, uint64_t p3);
 MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD uint32_t mathri_atan2pif_accurate_t(uint64_t p0, uint64_t p1, uint64_t p2, uint64_t p3);
 MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD uint32_t mathri_rootnf_cmp(uint64_t p0, uint64_t p1, uint64_t p2);
+MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD uint64_t mathri_compoundnf_acc_b(uint64_t p0, uint64_t p1, uint64_t p2, uint64_t p3, uint64_t p4);
+MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD uint64_t mathri_compoundnf_acc_a(uint64_t p0, uint64_t p1, uint64_t p2);
 MATHRI_HIDDEN extern const uint64_t mathri_tab_2d509887[512];
 MATHRI_HIDDEN extern const uint64_t mathri_tab_90980280[128];
 MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD uint64_t mathri_cbrt_side(uint64_t p0, uint64_t p1);

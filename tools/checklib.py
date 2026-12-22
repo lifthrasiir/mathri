@@ -578,7 +578,8 @@ def check2(c, bits, lanes, scripts):
     -DMATHRI_TEST_ANY in its harness (each directed mode within 2^p ulp) and in tests/rmode.c. A
     correctly rounded pown or pownf runs tests/pown_window.c too: its overflow flag in the directed
     modes where |x^n| is between the largest finite value and the next power of two (rootnf's
-    harness checks its own overflow window)."""
+    harness checks its own overflow window); a correctly rounded compoundnf tests/compoundn_window.c,
+    the same around (1 + x)^n = 2^128 for |x| < 2^-29."""
     npairs = os.environ.get('NPAIRS') or '1000000'
     f64 = ['-DMATHRI_TEST_F64'] if bits == 64 else []
     common_c = c.common(*scripts, 'tests/vec2.c', 'tests/rmode.c', 'tests/flags_sample.c',
@@ -600,8 +601,10 @@ def check2(c, bits, lanes, scripts):
         dirm = p == 'cr' and re.search(r'MATHRI_RM_DIRA?N?I?2\(', ctext) is not None
         # a program proved in every rounding mode, printed without the guard (Mathri.AnyMode32Of2)
         anym = any_mode(ctext, c.impl(name), c.nofma)
+        window = 'tests/compoundn_window.c' if dirm and bits == 32 and family(name) == 'compoundn' else None
         k = c.key(common_c, name,
-                  f'{line} {npairs} {file_hash("tests/" + harness)}{" dir" if anym else ""}')
+                  f'{line} {npairs} {file_hash("tests/" + harness)}{" dir" if anym else ""}'
+                  f'{file_hash(window) if window else ""}')
         if c.cached(name, 'c', k):
             say(f'{name}: passed before')
             continue
@@ -637,6 +640,10 @@ def check2(c, bits, lanes, scripts):
         if dirm and family(name) == 'pown':
             c.link(f'window_{name}', '-frounding-math', f64, f'-DFN={c.impl(name)}', c.inc,
                    c.mpfr_inc, 'tests/pown_window.c', c.lib(), c.mpfr_lib, '-lm')
+            c.run_exe(f'window_{name}')
+        if window:
+            c.link(f'window_{name}', '-frounding-math', f'-DFN={c.impl(name)}', c.inc, c.mpfr_inc,
+                   window, c.lib(), c.mpfr_lib, '-lm')
             c.run_exe(f'window_{name}')
         # Exception flags (C's Annex F, all but inexact), on sampled pairs; not of an interval
         # version, which is no C function.

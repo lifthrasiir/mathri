@@ -341,7 +341,21 @@ Lean: the tests check them (tests/flags32.c, tests/flags_sample.c).
   -1278630864520265211)`, each for both signs of `x`.
 - `rootnf`: only `n = -1` takes a finite `x` past the largest finite value (`|n| ≥ 2` keeps
   `|x|^(1/n)` within `2^75`, `n = 1` gives `x`), and `1/|x| ≥ 2^128` exactly when `|x| ≤ 2^-128`: the
-  binary32 after `2^-128` gives `2^128/(1 + 2^-21)`, below the largest finite value. -/
+  binary32 after `2^-128` gives `2^128/(1 + 2^-21)`, below the largest finite value.
+- `compoundnf`: `(1 + x)^n` for `x ≥ 2^53` passes the largest finite value only for `n ≥ 2`, and then
+  `n = 2` needs `x ≥ 2^64`, which gives `2^128` (`n = 1` gives at most `1 + max`). An even `n`:
+  `(1 + x)^(n/2) ≥ 2^64` from the interval version, as `powf`. An odd `n` with `|x| ≥ 2^-29`: below
+  `2^53` in magnitude, `1 + x` is exact in binary64, so the binary64 `pown_in`, as `pownf`; from
+  `2^53` up, `|n·log2 (1 + x)| > 2^24`, so a result past the largest finite value is past `2^128`.
+  An odd `n` with `|x| < 2^-29`: no `n` reaches `2^128` below `|x| = 2^-60`; above, with
+  `|x| = m 2^-k` (`m < 2^24`) and `n x > 0` (the result is past the largest finite value), the
+  result reaches `2^128` exactly when `|n|·m ≥ Θ = 128 ln 2 · 2^k · x/ln (1 + x)`
+  `= 128 ln 2 (2^k + m x 2^k/2 ...)`, i.e. `|n|·m - ⌊128 ln 2 · 2^k⌋ > ⌊Θ - ⌊128 ln 2 · 2^k⌋⌋`: a
+  binary64 estimate of `n x` decides outside `|n x - 128 ln 2| < 2^-21`; inside, the left side is
+  below `2^62` in magnitude (64-bit words, mod `2^64`), and the right side, from 192 bits of
+  `128 ln 2` and the series of `x/ln (1 + x)` to `x^3` in 64-bit fixed point and binary64, is
+  within `2^-48` of the exact value. That is exact: `Θ` is at least `2^-30` from every integer for
+  every such binary32 `x` (tests/compoundn_window.c enumerates them all, against MPFR). -/
 def dirOverflow : String → Except String String
   | "sinf" | "cosf" | "tanf" | "atan2f" | "atan2pif" | "sin" | "cos" | "tan" | "sinpi" | "cospi"
   | "tanpi" | "log2" | "log" | "atan" | "asin" | "acos" | "atanpi" | "asinpi" | "acospi" | "tanh" | "asinh" | "acosh" | "atanh"
@@ -374,6 +388,33 @@ def dirOverflow : String → Except String String
       "!((mathri_fabs(x) == 0x1.fffffffffffffp-1 && n == -6393154322601327475LL) || " ++
       "(mathri_fabs(x) == 0x1.ffffffffffffbp-1 && n == -1278630864520265211LL))")
   | "rootnf" => pure "n == -1 && mathri_fabsf(x) <= 0x1p-128f"
+  | "compoundnf" => pure ("x >= 0x1p53f ? n >= 2 : " ++
+      "(n & 1) == 0 ? mathri_compoundnf_in(x, n / 2).lo >= 0x1p64f : " ++
+      "mathri_fabsf(x) >= 0x1p-29f ? (n > -0x20000000000000 && n < 0x20000000000000 ? " ++
+      "mathri_pown_in(1.0 + (double)x, n).lo >= 0x1p128 : 1) : " ++
+      "/* |n|·m against 128 ln 2 · 2^k · x/ln(1 + x) (MathriEmit.dirOverflow) */ __extension__ ({ " ++
+      "const uint64_t ov_n = n < 0 ? 0 - (uint64_t)n : (uint64_t)n; " ++
+      "const float ov_x = mathri_fabsf(x); int ov_r; " ++
+      "if (ov_x < 0x1p-60f || (x < 0) != (n < 0)) ov_r = 0; else { " ++
+      "const double ov_d = (double)ov_n * (double)ov_x - 0x1.62e42fefa39efp+6; " ++
+      "if (ov_d >= 0x1p-21) ov_r = 1; else if (ov_d <= -0x1p-21) ov_r = 0; else { " ++
+      "const uint32_t ov_w = mathri_bits(ov_x); " ++
+      "const uint64_t ov_m = (ov_w & 0x7fffff) | 0x800000; " ++
+      "const int ov_j = (int)(ov_w >> 23) - 67; " ++
+      "const uint64_t ov_i = 0xdf473de6af278eceu >> ov_j | (uint64_t)0x2c5c85f << 1 << (63 - ov_j); " ++
+      "const uint64_t ov_f = 0x600fcbdabd03cd0cu >> ov_j | 0xdf473de6af278eceu << 1 << (63 - ov_j); " ++
+      "const uint64_t ov_l = 0xb90bfbe8e7bcd5e4u * ov_m; " ++
+      "const uint64_t ov_a0 = ov_l + mathri_umulhi64(0xf1d9cc01f97b57a0u, ov_m); " ++
+      "const uint64_t ov_a = 88 * ov_m + mathri_umulhi64(0xb90bfbe8e7bcd5e4u, ov_m) + (ov_a0 < ov_l); " ++
+      "uint64_t ov_ui = ov_a >> 1, ov_uf = ov_a0 >> 1 | ov_a << 63; " ++
+      "if (x < 0) { ov_ui = ov_uf ? ~ov_ui : 0 - ov_ui; ov_uf = 0 - ov_uf; } " ++
+      "uint64_t ov_t = ov_uf + ov_f; ov_ui += ov_t < ov_uf; ov_uf = ov_t; " ++
+      "const double ov_e = 0x1.62e42fefa39efp+6 * (double)ov_m * (double)ov_x; " ++
+      "const double ov_v = (x < 0 ? -ov_e : ov_e) * (double)ov_x / 24 - ov_e / 12 + 4; " ++
+      "const uint64_t ov_vi = (uint64_t)ov_v; " ++
+      "ov_t = ov_uf + (uint64_t)((ov_v - (double)ov_vi) * 0x1p64); " ++
+      "ov_ui += ov_vi - 4 + (ov_t < ov_uf); " ++
+      "ov_r = (int64_t)(ov_n * ov_m - ov_i) > (int64_t)ov_ui; } } ov_r; })")
   | f => throw s!"{f}: no overflow test for the directed modes (MathriEmit.dirOverflow)"
 
 /-- A family's entry in `Mathri.Registry.dirs32`, `Mathri.Registry.dirs32Of2`,

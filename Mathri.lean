@@ -736,6 +736,14 @@ public import Mathri.Compoundn.F32.CR.Fn
 public import Mathri.Compoundn.F32.CR.Gen
 public import Mathri.Compoundn.F32.Fn
 public import Mathri.Compoundn.F32.IN.TMD
+public import Mathri.Compoundn.F32.IN.Tail
+public import Mathri.Compoundn.F32.IN.Core
+public import Mathri.Compoundn.F32.IN.Slow
+public import Mathri.Compoundn.F32.IN.SlowIR
+public import Mathri.Compoundn.F32.IN.Fn
+public import Mathri.Compoundn.F32.IN.Shell
+public import Mathri.Compoundn.F32.IN.Spec
+public import Mathri.Compoundn.F32.IN.Gen
 public import Mathri.Compoundn.F32.P0.Inst
 public import Mathri.Compoundn.F32.P0.Spec
 public import Mathri.Compoundn.F32.Shell

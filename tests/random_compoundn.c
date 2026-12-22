@@ -1,10 +1,21 @@
 /* compoundn (FN(x, n), n an int64_t), binary32 or binary64 (-DF64), against MPFR's
    mpfr_compound_si on random and aimed pairs.
 
+   P < 0 (cr, binary32): bit for bit against RN((1 + x)^n) (Mathri.Compoundn.CompoundnSpec32CR).
+   With -DMATHRI_TEST_IN (binary32, an interval version, mathri_f32_in FN(float, int64_t)):
+   lo = RD((1 + x)^n) and hi = RU((1 + x)^n) bit for bit (Mathri.Compoundn.CompoundnSpec32In), the
+   special values at both ends, any NaN for a NaN.
+   With -DMATHRI_TEST_DIR (P < 0, a function correctly rounded in every mode; build with
+   -frounding-math): also in RD, RU and RZ, bit for bit against (1 + x)^n rounded in that mode, and
+   overflow raised exactly where that rounding with an unbounded exponent passes the largest finite
+   value (MathriEmit.dirOverflow).
    P >= 0 (pN): within 2^P ulp of (1 + x)^n, or +inf where a value within 2^P ulp of (1 + x)^n is
-   beyond the largest finite value (Mathri.Compoundn.CompoundnSpec32, CompoundnSpec64). There is no
-   cr. n = 0, zeros, x = -1, infinities, NaN and x < -1 bit for bit against mpfr_compound_si (C's
+   beyond the largest finite value (Mathri.Compoundn.CompoundnSpec32, CompoundnSpec64).
+   Both: n = 0, zeros, x = -1, infinities, NaN and x < -1 bit for bit against mpfr_compound_si (C's
    Annex F, F.10.4.2; n = 0 gives 1 even for a NaN), any NaN for a NaN.
+   The reference is (1 + x)^n to 200 bits in the same mode, rounded to the format: MPFR 4.2.2's mpfr_compound_si
+   misrounds at precision 24 (a wrong rounding direction in its log2p1, fixed on MPFR's master by
+   7759068dc).
 
    The pairs: random words with small n, with n of 32 and of 64 random bits; tiny x with large n
    (where n·x is moderate, the hard regime of the binary32 search); x = 2^k - 1 (exact powers of
@@ -13,6 +24,7 @@
 
    cc -O2 [-DF64] -DFN=mathri_compoundnf_p0 -DP=0 random_compoundn.c mathri.o -lmpfr -lgmp
    ./a.out [N] */
+#include <fenv.h>
 #include <float.h>
 #include <limits.h>
 #include <math.h>
@@ -46,11 +58,12 @@ typedef uint32_t U;
 #define mpfr_get_T mpfr_get_flt
 #endif
 
-#if P < 0
-#error "compoundn has no cr"
-#endif
-
+#ifdef MATHRI_TEST_IN
+typedef struct mathri_f32_in { float lo, hi; } mathri_f32_in;
+mathri_f32_in FN(float, int64_t);
+#else
 T FN(T, int64_t);
+#endif
 
 static U bits(T f) { U u; memcpy(&u, &f, sizeof u); return u; }
 static T of_bits(U u) { T f; memcpy(&f, &u, sizeof f); return f; }
@@ -67,7 +80,7 @@ static double unif(void) { return (double)(rnd64() >> 11) * 0x1p-53; }
 static mpfr_t mx, mh, mt, mu, mw;
 static long nbad, ntest;
 
-static void bad(T x, long long n, T got, const char *why) {
+static __attribute__((unused)) void bad(T x, long long n, T got, const char *why) {
   if (nbad++ < 20) printf("BAD %s: x=%a n=%lld got=%a\n", why, (double)x, n, (double)got);
 }
 
@@ -91,27 +104,96 @@ static int compound(mpfr_ptr r, mpfr_srcptr x, long long n, mpfr_rnd_t m) {
   return tern;
 }
 
+/* (1 + x)^n (x in mx) rounded in the mode m to the format: to 200 bits in m, then to PREC bits in
+   the format's exponent range in m (exact in the directed modes: the format's numbers are among the
+   200-bit ones) */
+static __attribute__((unused)) T rnd_T(long long n, mpfr_rnd_t m) {
+  compound(mh, mx, n, m);
+  mpfr_set_emin(EMIN);
+  mpfr_set_emax(EMAX);
+  int tern = mpfr_set(mw, mh, m);
+  tern = mpfr_check_range(mw, tern, m);
+  mpfr_subnormalize(mw, tern, m);
+  mpfr_set_emin(mpfr_get_emin_min());
+  mpfr_set_emax(mpfr_get_emax_max());
+  return mpfr_get_T(mw, m);
+}
+
+#ifdef MATHRI_TEST_DIR
+static const int dmodes[3] = {FE_DOWNWARD, FE_UPWARD, FE_TOWARDZERO};
+static const mpfr_rnd_t drnd[3] = {MPFR_RNDD, MPFR_RNDU, MPFR_RNDZ};
+static const char *dname[3] = {"RD", "RU", "RZ"};
+
+/* FN in the directed mode k, against (1 + x)^n rounded in that mode; the overflow flag where that
+   rounding with an unbounded exponent passes the largest finite value */
+static void check_dir(T x, long long n) {
+  for (int k = 0; k < 3; k++) {
+    fesetround(dmodes[k]);
+    feclearexcept(FE_ALL_EXCEPT);
+    T got = FN(x, n);
+    int ovf = fetestexcept(FE_OVERFLOW) != 0;
+    fesetround(FE_TONEAREST);
+    T want = rnd_T(n, drnd[k]);
+    if (isnan(want) ? !isnan(got) : bits(got) != bits(want)) bad(x, n, got, dname[k]);
+    if (isnan(want) || isinf(x) || x == 0 || x == -1 || n == 0) continue;
+    mpfr_set(mw, mh, drnd[k]); /* PREC bits, MPFR's whole exponent range */
+    if (ovf != (mpfr_cmp_d(mw, (double)MAXF) > 0))
+      bad(x, n, got, ovf ? "spurious overflow" : "no overflow");
+  }
+}
+#endif
+
+#ifdef MATHRI_TEST_IN
+/* both ends against RD and RU of (1 + x)^n: lo == hi exactly when it is a binary32 */
+static void check(float x, long long n) {
+  mathri_f32_in got = FN(x, n);
+  ntest++;
+  mpfr_set_flt(mx, x, MPFR_RNDN);
+  float lo = rnd_T(n, MPFR_RNDD), hi = rnd_T(n, MPFR_RNDU);
+  if (isnan(lo)) {
+    if (!isnan(got.lo) || !isnan(got.hi))
+      if (nbad++ < 20)
+        printf("BAD nan: x=%a n=%lld got=[%a, %a]\n", (double)x, n, (double)got.lo, (double)got.hi);
+    return;
+  }
+  if (bits(got.lo) != bits(lo) || bits(got.hi) != bits(hi))
+    if (nbad++ < 20)
+      printf("BAD encl: x=%a n=%lld got=[%a, %a] want=[%a, %a]\n", (double)x, n, (double)got.lo,
+             (double)got.hi, (double)lo, (double)hi);
+}
+#else
 static void check(T x, long long n) {
   T got = FN(x, n);
   ntest++;
   mpfr_set_T(mx, x, MPFR_RNDN);
-  /* RN in the format: MPFR rounds correctly to PREC bits in the format's exponent range */
+  compound(mh, mx, n, MPFR_RNDN);
+  /* RN in the format: (1 + x)^n to 200 bits, rounded to PREC bits in the format's exponent range */
   mpfr_set_emin(EMIN);
   mpfr_set_emax(EMAX);
-  int tern = compound(mw, mx, n, MPFR_RNDN);
+  int tern = mpfr_set(mw, mh, MPFR_RNDN);
+  tern = mpfr_check_range(mw, tern, MPFR_RNDN);
   mpfr_subnormalize(mw, tern, MPFR_RNDN);
   mpfr_set_emin(mpfr_get_emin_min());
   mpfr_set_emax(mpfr_get_emax_max());
   T want = mpfr_get_T(mw, MPFR_RNDN);
   if (isnan(want)) {
     if (!isnan(got)) bad(x, n, got, "nan");
+#if defined(MATHRI_TEST_DIR) && P < 0
+    check_dir(x, n);
+#endif
     return;
   }
+#if P < 0
+  if (bits(got) != bits(want)) bad(x, n, got, "cr");
+#ifdef MATHRI_TEST_DIR
+  check_dir(x, n);
+#endif
+  return;
+#endif
   if (n == 0 || x == 0 || x == -1 || isinf(x) || isnan(x)) {
     if (bits(got) != bits(want)) bad(x, n, got, "special");
     return;
   }
-  compound(mh, mx, n, MPFR_RNDN);
   /* ulp(h) = 2^max(E - PREC + 1, -SUBS), 2^E <= |h| < 2^(E+1) */
   long E = mpfr_get_exp(mh) - 1;
   long ue = E - (PREC - 1) < -SUBS ? -SUBS : E - (PREC - 1);
@@ -127,6 +209,7 @@ static void check(T x, long long n) {
   mpfr_abs(mt, mt, MPFR_RNDN);
   if (isnan(got) || mpfr_cmp(mt, mu) > 0) bad(x, n, got, "ulp");
 }
+#endif
 
 /* A random finite word above -1, not zero. */
 static T rdom(void) {

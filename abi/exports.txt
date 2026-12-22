@@ -13942,6 +13942,10 @@ mathri_rootnf_in any
 mathri_rootnf_in_x4 any
 mathri_rootnf_in_x8 any
 mathri_rootnf_in_x16 any
+mathri_compoundnf_in any
+mathri_compoundnf_in_x4 any
+mathri_compoundnf_in_x8 any
+mathri_compoundnf_in_x16 any
 mathri_powrf_in any
 mathri_powrf_in_x4 any
 mathri_powrf_in_x8 any

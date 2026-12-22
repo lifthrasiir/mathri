@@ -113,6 +113,39 @@ decides every rounding (`cmFromT_spec`). They are the C functions `compoundnf_ac
 
 The theorem is `Mathri.Compoundn.F32.CR.Gen.compoundnf_cr`.
 
+### `mathri_compoundnf_in`
+
+`Mathri/Compoundn/F32/IN` (`Gen.lean`): the same program, on words of `Mathri.Pow.InN` (the lower
+end of the enclosure, and whether the upper is the next binary32). One FMA-free program serves both
+ladders.
+
+    n = 1               1 + x in binary64, exact for |x| < 2^53, then its enclosing pair
+                        (`cmOneIn`, `cmTailW`); x ≥ 2^53 gives (x, next above x)
+    t < -151 → (+0, 2^-149), t ≥ 128 → (max, +∞)    as in `_cr`
+    lo = RN32(E·(1 - 2^-36)), hi = RN32(E·(1 + 2^-36))
+    hi < E·(1 - 2^-36)  → (hi, next)      E·(1 + 2^-36) < lo → (prev, lo)
+    otherwise           → the slow path (`cmZivIn`)
+
+The slow path (`cmSlowIn`) has the arms of `_cr`'s. Arms (a) and (b) are the same C functions:
+`gCmOut` returns the `_cr` word in its low 32 bits and the interval word in its high 32 bits
+(`cmOut2`), whose ends are those of `T ± 2^-120`-scaled bounds (`cmOutIn_spec`), decided by the
+axiom `compoundnf_in_tmd` (window `2^-130`, `cm_near`). `x ≥ 2^53` encloses `_cr`'s binary64
+value on the 25-bit grid (`cmCellW`), and `|x| < 2^-89` gives `(1, 1 + 2^-23)` or `(1 - 2^-24, 1)` by
+the sign of `n·x`.
+
+The directed modes of `_cr` raise overflow by `MathriEmit.dirOverflow`, exactly: for `x ≥ 2^53`,
+`n ≥ 2`; for an even `n`, `compoundnf_in(x, n/2)` against `2^64`; for an odd `n` with
+`|x| ≥ 2^-29`, the binary64 `pown_in(1 + x, n)` (`1 + x` exact) against `2^128` below `2^53` in
+magnitude, and always from there (`|n·log2(1 + x)| > 2^24`). For an odd `n` with `|x| < 2^-29`
+(`|x| = m·2^-k`), `(1 + x)^n ≥ 2^128` exactly when `|n|·m ≥ Θ = 128 ln 2 · 2^k · x/ln(1 + x)`;
+the C computes `⌊Θ⌋` in 64-bit words and binary64, within `2^-48` of `Θ`, from 192 bits of
+`128 ln 2` and the series `x/ln(1 + x) = 1 + x/2 - x²/12 + x³/24 - …`. `tests/compoundn_window.c`
+computes the distance of `Θ` to the nearest integer for all 5·10^8 binary32 `x` with
+`2^-60 ≤ |x| < 2^-29` (below, no `n` reaches `2^128`) and checks the closest against MPFR: the
+least is `1.02·2^-30` (at `x = -0x1.0d6a8p-57`), so the rounding of `Θ` is never in doubt.
+
+The theorem is `Mathri.Compoundn.F32.IN.Gen.compoundnf_in`.
+
 
 ## Programs: binary64
 
@@ -155,7 +188,15 @@ Both programs are proved with no axiom:
 ## Tests
 
 - `tests/random_compoundn.c`, and `tests/random_compoundn64.c` for binary64: against MPFR's
-  `mpfr_compound_si`. The pairs are random, plus aimed ones:
+  `mpfr_compound_si`. In `random_compoundn.c` the reference is `(1 + x)^n` to 200 bits, then
+  rounded to the format: MPFR 4.2.2 misrounds `mpfr_compound_si` at precision 24 (a wrong
+  rounding direction in its `log2p1`, fixed on MPFR's master by 7759068dc). `_cr` is checked bit
+  for bit in all four modes, with the overflow flag in the directed modes (`-DMATHRI_TEST_DIR`),
+  and `_in` end for end against the 200-bit directed results rounded down and up
+  (`-DMATHRI_TEST_IN`).
+- `tests/compoundn_window.c` (`compoundnf_cr`): the distances of `Θ` above, and the odd `n` around
+  `128/log2(1 + x)` for the closest `x` and random ones, in the four modes against MPFR's `pow` on
+  `1 + x`: the value and the overflow flag. The pairs are random, plus aimed ones:
   - tiny `x` with large `n`, across the whole result range;
   - exact powers of two (`x = 2^k - 1`);
   - `x` near `-1`.

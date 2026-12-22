@@ -1739,6 +1739,22 @@ mathri_f32x8_in mathri_rootnf_in_x8(mathri_f32x8 x, mathri_i64x8 n);
 mathri_f32x16_in mathri_rootnf_in_x16(mathri_f32x16 x, mathri_i64x16 n);
 #endif
 
+/* compoundnf_in: for finite binary32 x > -1, x != 0, and any int64_t n != 0, mathri_compoundnf_in(x, n) is
+   a strict enclosure [lo, hi] of (1 + x)^n, as mathri_powf_in's; n = 0, zeros, x = -1,
+   infinities, NaN and x < -1 give the value of ISO C Annex F (F.10.4.2) at both ends.
+   mathri_compoundnf_in runs mathri_compoundnf_in (Lean: Mathri.Compoundn.F32.IN.Gen.compoundnf_in (axiom: Mathri.TMD.compoundnf_in_tmd)).
+   The versions _x4/_x8/_x16 run the same program lane by lane. */
+mathri_f32_in mathri_compoundnf_in(float x, int64_t n);
+#ifdef MATHRI_VEC128
+mathri_f32x4_in mathri_compoundnf_in_x4(mathri_f32x4 x, mathri_i64x4 n);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f32x8_in mathri_compoundnf_in_x8(mathri_f32x8 x, mathri_i64x8 n);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16_in mathri_compoundnf_in_x16(mathri_f32x16 x, mathri_i64x16 n);
+#endif
+
 /* powrf_in: for finite binary32 x > 0 and y, mathri_powrf_in(x, y) is a strict enclosure [lo, hi] of
    x^y, as mathri_powf_in's; every other input gives the value of ISO C Annex F (F.10.4.7) at both
    ends.
@@ -6515,6 +6531,16 @@ mathri_f32x8_in mathri_impl_rootnf_in_x8(mathri_f32x8 x, mathri_i64x8 n);
 #endif
 #ifdef MATHRI_VEC512
 mathri_f32x16_in mathri_impl_rootnf_in_x16(mathri_f32x16 x, mathri_i64x16 n);
+#endif
+mathri_f32_in mathri_impl_compoundnf_in(float x, int64_t n);
+#ifdef MATHRI_VEC128
+mathri_f32x4_in mathri_impl_compoundnf_in_x4(mathri_f32x4 x, mathri_i64x4 n);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f32x8_in mathri_impl_compoundnf_in_x8(mathri_f32x8 x, mathri_i64x8 n);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16_in mathri_impl_compoundnf_in_x16(mathri_f32x16 x, mathri_i64x16 n);
 #endif
 mathri_f32_in mathri_impl_powrf_in(float x, float y);
 #ifdef MATHRI_VEC128
