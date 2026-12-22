@@ -427,7 +427,8 @@ MATHRI_GRID32(MATHRI_DECL32, sinhf)
    mathri_coshf_p0..p1 run mathri_coshf_p0 (Lean: Mathri.Sinh.F32.P0.Inst.coshf_p0),
    mathri_coshf_p2..p22 run mathri_coshf_p2 (Lean: Mathri.Sinh.F32.P2.GenCosh.coshf_p2).
    Without hardware FMA: mathri_coshf_cr runs mathri_coshf_cr (Lean: Mathri.Sinh.F32.CR.CellPoly.Inst.coshf_spec (axiom: Mathri.TMD.coshf_tmd, Mathri.TMD.coshf_cell)),
-   mathri_coshf_p0..p22 run mathri_coshf_p0 (Lean: Mathri.Sinh.F32.P0.NoFma.Inst.coshf_p0).
+   mathri_coshf_p0..p1 run mathri_coshf_p0 (Lean: Mathri.Sinh.F32.P0.NoFma.Inst.coshf_p0),
+   mathri_coshf_p2..p22 run mathri_coshf_p2 (Lean: Mathri.Sinh.F32.P2.NoFma.GenCosh.coshf_p2).
    The versions _x4/_x8/_x16 run the same programs lane by lane. */
 MATHRI_GRID32(MATHRI_DECL32, coshf)
 
@@ -3868,23 +3869,15 @@ mathri_f32x8 mathri_impl_sinhf_p0_any_x8(mathri_f32x8 x);
 #ifdef MATHRI_VEC512
 mathri_f32x16 mathri_impl_sinhf_p0_any_x16(mathri_f32x16 x);
 #endif
-#if MATHRI_FMA
 float mathri_impl_coshf_p2(float x);
-#endif
 #ifdef MATHRI_VEC128
-#if MATHRI_FMA
 mathri_f32x4 mathri_impl_coshf_p2_x4(mathri_f32x4 x);
 #endif
-#endif
 #ifdef MATHRI_VEC256
-#if MATHRI_FMA
 mathri_f32x8 mathri_impl_coshf_p2_x8(mathri_f32x8 x);
 #endif
-#endif
 #ifdef MATHRI_VEC512
-#if MATHRI_FMA
 mathri_f32x16 mathri_impl_coshf_p2_x16(mathri_f32x16 x);
-#endif
 #endif
 float mathri_impl_coshf_p0(float x);
 #ifdef MATHRI_VEC128

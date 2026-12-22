@@ -278,6 +278,10 @@ On an AMD Zen 5 (x86-64, AVX-512), `tests/bench_table.c`, latency / throughput i
 | `tanhf_x16` | 22.5 / 0.56 | 33.7 / 1.36 | 16.6 / 0.34 | |
 
 
+### `coshf_p2` without FMA
+
+`Mathri.Sinh.F32.P2.NoFma.GenCosh.coshf_p2` is `coshf_p2` in binary32 without FMA ([`Mathri/Sinh/F32/P2/NoFma/`](../Mathri/Sinh/F32/P2/NoFma/)). `t = a·(1/log 2) + 1.5·2^23` is a product and a sum, `r = (a - n·LN2H) - n·LN2L` with `LN2H` of 15 bits, so that `a - n·LN2H` is exact (`shRedN`: `r` within `2^-26 + 2^-35` of `a - n·log 2`), and the result is `(1 + T)·hi`, whose product by the power of two is exact (`shn_final`). In `T`, `fma(1-w, r, w)` becomes `(w - w·r) + r`: `r` is then added without the rounding of `1 - w`, which keeps the rounding errors (`shTn_spec`) under the FMA kernel's bound `2.99·2^-24`, so `interval` checks certificates of the same shape on the same four ranges of `cosh` (`NoFma/Bound.lean`). It is within 4 ulp with no axiom, in round-to-nearest; the inputs `|x| ≥ 87` take the FMA-free `mathri_coshf_p0`, and the directed modes go through the program's guard (`MATHRI_RM_ALT`). There is no FMA-free `sinhf_p2`: the two paths below 87 both run in the SPMD versions, and at `x4` a prototype was slower than `mathri_sinhf_p0`.
+
 ### `tanhf_p6`, `tanhf_p17` without FMA
 
 `Mathri.Sinh.F32.P{6,17}.NoFma.GenTanh` run the FMA programs' coefficients and clamps with a product and a sum for each FMA ([`Mathri/Sinh/F32/NoFma/`](../Mathri/Sinh/F32/NoFma/): `hornerM`, `oddPolyM`, `ratM`, with their rounding errors as real functions of `S = a²`, as `oddPoly_spec` and `rat_spec` for the FMA steps). Only the rounding certificates are new (`P6/NoFma/Round.lean`, `P17/NoFma/Round.lean`, by `interval`):

@@ -946,6 +946,12 @@ public import Mathri.Erf.F32.Cert.Cells8
 public import Mathri.Erf.F32.Cert.Cells9
 public import Mathri.Erf.F32.Data
 public import Mathri.Erf.F32.Fn
+public import Mathri.Sinh.F32.P2.NoFma.Bound
+public import Mathri.Sinh.F32.P2.NoFma.Fn
+public import Mathri.Sinh.F32.P2.NoFma.GenCosh
+public import Mathri.Sinh.F32.P2.NoFma.Kernel
+public import Mathri.Sinh.F32.P2.NoFma.Red
+public import Mathri.Sinh.F32.P2.NoFma.Spec
 public import Mathri.Tan.F32.P3.NoFma.Fn
 public import Mathri.Tan.F32.P3.NoFma.Gen
 public import Mathri.Tgamma.F32.Block
