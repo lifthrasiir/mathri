@@ -225,21 +225,34 @@ theorem kernel_of_ok (P : CWParams) (K : KParams) (hP : P.ok = true) (hK : K.ok 
   exact kernel_of_okB K P.rlo P.B P.εk hK hrlo0 hB4 hB16 hεk hq hnum
 
 set_option maxHeartbeats 1000000 in
-theorem sinCWIR_spec (P : CWParams) (K : KParams) (name : String)
-    (hP : P.ok = true) (hK : K.ok P = true)
-    (hlo : (P.lo : ℝ) < Real.pi) (hhi : Real.pi < P.hi)
-    (hq : ∀ t : ℝ, oddResid K.qc (K.qcs.map (↑)) K.N t = K.resid t)
-    (hnum : ∀ S ∈ Set.Icc (0 : ℝ) ((P.B : ℝ) ^ 2),
-      kA K.qc (K.qcs.map (↑)) S + kB K.qc (K.qcs.map (↑)) S / P.rlo + (|K.resid S| + K.tay) ≤
-        P.εk * sinL S) :
-    SinSpec (sinCWFn P K name).run P.M P.p := by
-  have hKr := kernel_of_ok P K hP hK hq hnum
+theorem sinCWG_ok_spec (P : CWParams) {Kf : Binary32 → Binary32} {tf : Binary32 → Binary32}
+    {st : Binary32 → Binary32 → Binary32 → Binary32} {κ : ℝ}
+    (hP : P.ok = true) (hlo : (P.lo : ℝ) < Real.pi) (hhi : Real.pi < P.hi)
+    (hKr : ∀ r : Binary32, Fin32 r → (P.rlo : ℝ) ≤ |val r| → |val r| ≤ P.B →
+      Fin32 (Kf r) ∧ |val (Kf r) - Real.sin (val r)| ≤ P.εk * |Real.sin (val r)|)
+    (hκ : 0 ≤ κ) (hip2κ : |(P.ip : ℝ)| ≤ 1 / 2 - κ) (hκ2 : κ < 1 / 2)
+    (htf : ∀ x : Binary32, Fin32 x → |val x| ≤ P.M → Fin32 (tf x) ∧ ∃ n : ℤ, val (tf x) = n ∧
+      |(n : ℝ) - (val x * P.ip + 12582912)| ≤ 1 / 2 + κ ∧ 8388608 ≤ n ∧ n < 16777216)
+    (hst : ∀ (k : ℤ) (kf b c : Binary32), val kf = k → |k| ≤ (P.Kmax : ℤ) →
+      (b = ExecFloat.Binary.ofNatBits P.wP1 ∨ b = ExecFloat.Binary.ofNatBits P.wP2 ∨
+        b = ExecFloat.Binary.ofNatBits P.wP3) → Fin32 kf → Fin32 b → Fin32 c →
+      |val kf * val b + val c| ≤ 2 ^ (127 : ℤ) →
+      Fin32 (st kf b c) ∧ val (st kf b c) = Model.roundAt fmt (val kf * val b + val c))
+    (hKmaxκ : (P.M : ℝ) * |(P.ip : ℝ)| + (1 / 2 + κ) ≤ ((P.Kmax : ℕ) : ℝ))
+    (hB0κ : Real.pi * (1 / 2 + κ + (P.M : ℝ) * |1 / Real.pi - (P.ip : ℝ)|) ≤ P.B0)
+    (x : Binary32) (hx : Fin32 x) (hM : |val x| ≤ P.M) :
+    Fin32 (sinCWG tf st (ExecFloat.Binary.ofNatBits P.wT) (ExecFloat.Binary.ofNatBits P.wSH)
+        (ExecFloat.Binary.ofNatBits P.wP1) (ExecFloat.Binary.ofNatBits P.wP2)
+        (ExecFloat.Binary.ofNatBits P.wP3) Kf x) ∧
+      |val (sinCWG tf st (ExecFloat.Binary.ofNatBits P.wT) (ExecFloat.Binary.ofNatBits P.wSH)
+        (ExecFloat.Binary.ofNatBits P.wP1) (ExecFloat.Binary.ofNatBits P.wP2)
+        (ExecFloat.Binary.ofNatBits P.wP3) Kf x) - Real.sin (val x)| ≤
+        ((pow2Q (P.p - 24) : ℚ) : ℝ) * |Real.sin (val x)| := by
   simp only [CWParams.ok, Bool.and_eq_true, decide_eq_true_eq, and_assoc] at hP
-  obtain ⟨hdT, hdIP, hdSH, hdP1, hdP2, hdP3, hm1, hcover, hrows, hsmall, hMbin, hMip, hip2, hKmax, hlo0, hB0,
+  obtain ⟨hdT, -, hdSH, hdP1, hdP2, hdP3, hm1, hcover, hrows, hsmall, hMbin, -, -, -, hlo0, -,
     h2, hτ2, hKτ2, hτ, hKτ, hδ, hδT, hεred, hrlo, hrlo0, hB, hB4, hB16, hB042, hL0, hεk, hmain,
     htT42, htiny⟩ := hP
   obtain ⟨hTf, hTv⟩ := of_decodes hdT
-  obtain ⟨hIPf, hIPv⟩ := of_decodes hdIP
   obtain ⟨hSHf, hSHv⟩ := of_decodes hdSH
   obtain ⟨hP1f, hP1v⟩ := of_decodes hdP1
   obtain ⟨hP2f, hP2v⟩ := of_decodes hdP2
@@ -256,29 +269,21 @@ theorem sinCWIR_spec (P : CWParams) (K : KParams) (name : String)
   push_cast at hp2π hp3π
   have hεkr : (0 : ℝ) ≤ P.εk := by exact_mod_cast hεk
   -- the program
-  have hε : ((pow2Q (P.p - 24) : ℚ) : ℝ) = 2 ^ (P.p - 24) := pow2Q_cast _
-  apply sinSpec_of_rel
-  intro x hx hM
   have hM0 : (0 : ℝ) ≤ P.M := (abs_nonneg _).trans hM
-  have e := sinCWIR_eval (fun w => (ExecFloat.Binary.ofNatBits w : Binary32)) P.wT P.wIP P.wSH
-    P.wP1 P.wP2 P.wP3 K.c K.cs x
-  beta_reduce at e
-  have e' : (sinCWFn P K name).run x = _ := e
-  rw [e', ← hε]
   have hK0 : (0 : ℝ) ≤ ((P.Kmax : ℤ) : ℝ) := by positivity
   have cq : ∀ {a b : ℚ}, a ≤ b → (a : ℝ) ≤ b := fun h => Rat.cast_le.2 h
   have hp1r : |Real.pi - (P.p1 : ℝ)| ≤ (absDist P.lo P.hi P.p1 : ℝ) := hp1π
-  refine sinCW_spec (T := ExecFloat.Binary.ofNatBits P.wT) (IP := ExecFloat.Binary.ofNatBits P.wIP)
+  refine sinCWG_spec (T := ExecFloat.Binary.ofNatBits P.wT)
     (SH := ExecFloat.Binary.ofNatBits P.wSH) (NP1 := ExecFloat.Binary.ofNatBits P.wP1)
     (NP2 := ExecFloat.Binary.ofNatBits P.wP2) (NP3 := ExecFloat.Binary.ofNatBits P.wP3)
-    (K := oddPolyF (ExecFloat.Binary.ofNatBits K.c)
-      (K.cs.map (fun w => (ExecFloat.Binary.ofNatBits w : Binary32))))
+    (K := Kf) (κ := κ)
     (ε := ((pow2Q (P.p - 24) : ℚ) : ℝ)) (tT := P.tT) (ip := P.ip) (p1 := P.p1) (p2 := P.p2)
     (p3 := P.p3) (M := P.M) (B0 := P.B0) (B := P.B) (rlo := P.rlo) (δ := P.δ) (τ2 := P.τ2)
     (τ := P.τ) (εk := P.εk) (εred := P.εred)
     (m1 := P.m1) (Kmax := P.Kmax) (Lmin := (lminQ P.B0 : ℝ))
-    hTf hIPf hSHf hP1f hP2f hP3f hTv hIPv
-    (by rw [hSHv]; norm_num) (by rw [hP1v]; push_cast; ring) (by rw [hP2v]; push_cast; ring)
+    hTf hSHf hP1f hP2f hP3f hTv
+    (by rw [hSHv]; norm_num) hκ htf (fun k kf b c h1 h2 h3 => hst k kf b c h1 h2 h3)
+    (by rw [hP1v]; push_cast; ring) (by rw [hP2v]; push_cast; ring)
     (by rw [hP3v]; push_cast; ring)
     (by rw [← pow2Q_cast]; exact_mod_cast hm1)
     hKr
@@ -287,22 +292,11 @@ theorem sinCWIR_spec (P : CWParams) (K : KParams) (name : String)
         have : ((P.M : ℚ) : ℝ) < ((pow2Q (P.Emin + P.rows.length) : ℚ) : ℝ) := by
           exact_mod_cast hMbin
         rwa [pow2Q_cast] at this)) k hk0)
-    (by exact_mod_cast hMip) (by have h := cq hip2; push_cast at h ⊢; linarith)
-    (by have h := cq hKmax; push_cast at h ⊢; linarith)
-    ?_ ?_ ?_ (by push_cast; exact_mod_cast hKτ2) ?_ (by push_cast; exact_mod_cast hKτ)
+    hip2κ hκ2 hKmaxκ hB0κ
+    ?_ ?_ (by push_cast; exact_mod_cast hKτ2) ?_ (by push_cast; exact_mod_cast hKτ)
     (by exact_mod_cast hδ) (by exact_mod_cast hδT) ?_
     (by exact_mod_cast hrlo) (by exact_mod_cast hB) ?_ (by exact_mod_cast hL0) hεkr
     (by exact_mod_cast hmain) ?_ x hx hM
-  · -- `hB0`
-    have hd : (0 : ℝ) ≤ (absDist (1 / P.hi) (1 / P.lo) P.ip : ℝ) := (abs_nonneg _).trans hipπ
-    have hB0r : (P.hi : ℝ) * (1 / 2 + P.M * (absDist (1 / P.hi) (1 / P.lo) P.ip : ℝ)) ≤ P.B0 := by
-      have h := cq hB0; push_cast at h ⊢; linarith
-    calc Real.pi * (1 / 2 + P.M * |1 / Real.pi - (P.ip : ℝ)|)
-        ≤ Real.pi * (1 / 2 + P.M * (absDist (1 / P.hi) (1 / P.lo) P.ip : ℝ)) := by
-          gcongr
-      _ ≤ P.hi * (1 / 2 + P.M * (absDist (1 / P.hi) (1 / P.lo) P.ip : ℝ)) := by
-          gcongr
-      _ ≤ P.B0 := hB0r
   · -- `h2`
     have h2r : (P.B0 : ℝ) + ((P.Kmax : ℕ) : ℝ) * (absDist P.lo P.hi P.p1 : ℝ) < 2 := by
       exact_mod_cast h2
@@ -327,11 +321,64 @@ theorem sinCWIR_spec (P : CWParams) (K : KParams) (name : String)
     have h1 := sinL_ge (t := t) (by linarith [ht.2])
     have h2 : (P.tT : ℝ) ^ 2 / 6 ≤ ((pow2Q (P.p - 24) : ℚ) : ℝ) * (1 - (P.tT : ℝ) ^ 2 / 6) := by
       exact_mod_cast htiny
-    have h3 : (0 : ℝ) ≤ ((pow2Q (P.p - 24) : ℚ) : ℝ) := by rw [hε]; positivity
+    have h3 : (0 : ℝ) ≤ ((pow2Q (P.p - 24) : ℚ) : ℝ) := by rw [pow2Q_cast]; positivity
     calc (P.tT : ℝ) ^ 2 / 6 ≤ ((pow2Q (P.p - 24) : ℚ) : ℝ) * (1 - (P.tT : ℝ) ^ 2 / 6) := h2
       _ ≤ ((pow2Q (P.p - 24) : ℚ) : ℝ) * sinL t := by
           apply mul_le_mul_of_nonneg_left _ h3; linarith [ht.2]
 
-
+set_option maxHeartbeats 1000000 in
+theorem sinCWIR_spec (P : CWParams) (K : KParams) (name : String)
+    (hP : P.ok = true) (hK : K.ok P = true)
+    (hlo : (P.lo : ℝ) < Real.pi) (hhi : Real.pi < P.hi)
+    (hq : ∀ t : ℝ, oddResid K.qc (K.qcs.map (↑)) K.N t = K.resid t)
+    (hnum : ∀ S ∈ Set.Icc (0 : ℝ) ((P.B : ℝ) ^ 2),
+      kA K.qc (K.qcs.map (↑)) S + kB K.qc (K.qcs.map (↑)) S / P.rlo + (|K.resid S| + K.tay) ≤
+        P.εk * sinL S) :
+    SinSpec (sinCWFn P K name).run P.M P.p := by
+  have hKr := kernel_of_ok P K hP hK hq hnum
+  have hP' := hP
+  simp only [CWParams.ok, Bool.and_eq_true, decide_eq_true_eq, and_assoc] at hP'
+  obtain ⟨-, hdIP, hdSH, -, -, -, -, -, -, -, -, hMip, hip2, hKmax, hlo0, hB0, -⟩ := hP'
+  obtain ⟨hIPf, hIPv⟩ := of_decodes hdIP
+  obtain ⟨hSHf, hSHv⟩ := of_decodes hdSH
+  have cq : ∀ {a b : ℚ}, a ≤ b → (a : ℝ) ≤ b := fun h => Rat.cast_le.2 h
+  have hπ0 : (0 : ℝ) < P.lo := by exact_mod_cast hlo0
+  have hipπ : |1 / Real.pi - (P.ip : ℝ)| ≤ (absDist (1 / P.hi) (1 / P.lo) P.ip : ℝ) := by
+    apply abs_sub_le_absDist
+    · push_cast; exact one_div_lt_one_div_of_lt (by linarith) hhi
+    · push_cast; exact one_div_lt_one_div_of_lt hπ0 hlo
+  apply sinSpec_of_rel
+  intro x hx hM
+  have hM0 : (0 : ℝ) ≤ P.M := (abs_nonneg _).trans hM
+  have e := sinCWIR_eval (fun w => (ExecFloat.Binary.ofNatBits w : Binary32)) P.wT P.wIP P.wSH
+    P.wP1 P.wP2 P.wP3 K.c K.cs x
+  beta_reduce at e
+  have e' : (sinCWFn P K name).run x = _ := e
+  rw [e', ← pow2Q_cast]
+  refine sinCWG_ok_spec P hP hlo hhi (Kf := oddPolyF (ExecFloat.Binary.ofNatBits K.c)
+    (K.cs.map (fun w => (ExecFloat.Binary.ofNatBits w : Binary32)))) hKr (κ := 0)
+    (tf := fun y => ExecFloat.Binary.fma y (ExecFloat.Binary.ofNatBits P.wIP)
+      (ExecFloat.Binary.ofNatBits P.wSH))
+    (st := fun a b c => ExecFloat.Binary.fma a b c) le_rfl (by have h := cq hip2; push_cast at h ⊢; linarith)
+    (by norm_num) ?_ ?_ (by
+      have h := cq hKmax; push_cast at h ⊢; linarith) ?_ x hx hM
+  · intro y hy hyM
+    have hsm : |val y * val (ExecFloat.Binary.ofNatBits P.wIP : Binary32)| ≤ 2097152 := by
+      rw [abs_mul, hIPv]
+      exact (mul_le_mul_of_nonneg_right hyM (abs_nonneg _)).trans (by exact_mod_cast hMip)
+    obtain ⟨h1, n, h2, h3, h4, h5⟩ := shift_round hy hIPf hSHf (by rw [hSHv]; norm_num) hsm
+    rw [hIPv] at h3
+    exact ⟨h1, n, h2, by linarith only [h3], h4, h5⟩
+  · intro k kf b c _ _ _ hkff hbf hcf hr
+    exact ⟨fma_fin hkff hbf hcf hr, fma_val (fma_fin hkff hbf hcf hr)⟩
+  · have hB0r : (P.hi : ℝ) * (1 / 2 + P.M * (absDist (1 / P.hi) (1 / P.lo) P.ip : ℝ)) ≤ P.B0 := by
+      have h := cq hB0; push_cast at h ⊢; linarith
+    calc Real.pi * (1 / 2 + 0 + P.M * |1 / Real.pi - (P.ip : ℝ)|)
+        ≤ Real.pi * (1 / 2 + P.M * (absDist (1 / P.hi) (1 / P.lo) P.ip : ℝ)) := by
+          rw [add_zero]; gcongr
+      _ ≤ P.hi * (1 / 2 + P.M * (absDist (1 / P.hi) (1 / P.lo) P.ip : ℝ)) := by
+          gcongr
+          exact add_nonneg (by norm_num) (mul_nonneg hM0 ((abs_nonneg _).trans hipπ))
+      _ ≤ P.B0 := hB0r
 
 end Mathri.Sin

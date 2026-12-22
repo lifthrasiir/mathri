@@ -116,21 +116,33 @@ def cosCWFn (P : CosCWParams) (K : KParams) (name : String) : Fn1 :=
   ⟨name, cosCWIR P.wIP P.wH P.wSH P.wTWO P.wNONE P.wQ1 P.wQ2 P.wQ3 K.c K.cs⟩
 
 set_option maxHeartbeats 1000000 in
-theorem cosCWIR_spec (P : CosCWParams) (K : KParams) (name : String)
-    (hP : P.ok = true) (hK : K.okB P.B = true)
+set_option maxHeartbeats 1000000 in
+/-- The reduction and kernel of `cosCWG_spec`, from an instance's rational checks: the quotient `tv`
+within `P.ev` and steps `st` that are exact products plus one rounding. -/
+theorem cosCWG_ok_spec (P : CosCWParams) {Kf tv : Binary32 → Binary32}
+    {st : Binary32 → Binary32 → Binary32 → Binary32} (hP : P.ok = true)
     (hlo : (P.lo : ℝ) < Real.pi) (hhi : Real.pi < P.hi)
-    (hq : ∀ t : ℝ, oddResid K.qc (K.qcs.map (↑)) K.N t = K.resid t)
-    (hnum : ∀ S ∈ Set.Icc (0 : ℝ) ((P.B : ℝ) ^ 2),
-      kA K.qc (K.qcs.map (↑)) S + kB K.qc (K.qcs.map (↑)) S / P.rlo + (|K.resid S| + K.tay) ≤
-        P.εk * sinL S) :
-    CosSpec (cosCWFn P K name).run P.M P.p := by
+    (hKr : ∀ r : Binary32, Fin32 r → (P.rlo : ℝ) ≤ |val r| → |val r| ≤ P.B →
+      Fin32 (Kf r) ∧ |val (Kf r) - Real.sin (val r)| ≤ P.εk * |Real.sin (val r)|)
+    (htv : ∀ y : Binary32, Fin32 y → |val y| ≤ P.M →
+      Fin32 (tv y) ∧ |val (tv y) - (val y * P.ip + 1 / 2)| ≤ P.ev)
+    (hst : ∀ (n : ℤ) (a b c : Binary32), val a = n → |n| ≤ (P.Kmax : ℤ) →
+      (b = ExecFloat.Binary.ofNatBits P.wTWO ∨ b = ExecFloat.Binary.ofNatBits P.wQ1 ∨
+        b = ExecFloat.Binary.ofNatBits P.wQ2 ∨ b = ExecFloat.Binary.ofNatBits P.wQ3) →
+      Fin32 a → Fin32 b → Fin32 c → |val a * val b + val c| ≤ 2 ^ (127 : ℤ) →
+      Fin32 (st a b c) ∧ val (st a b c) = Model.roundAt fmt (val a * val b + val c))
+    (x : Binary32) (hx : Fin32 x) (hM : |val x| ≤ P.M) :
+    Fin32 (cosCWG tv st (ExecFloat.Binary.ofNatBits P.wSH) (ExecFloat.Binary.ofNatBits P.wTWO)
+        (ExecFloat.Binary.ofNatBits P.wNONE) (ExecFloat.Binary.ofNatBits P.wQ1)
+        (ExecFloat.Binary.ofNatBits P.wQ2) (ExecFloat.Binary.ofNatBits P.wQ3) Kf x) ∧
+      |val (cosCWG tv st (ExecFloat.Binary.ofNatBits P.wSH) (ExecFloat.Binary.ofNatBits P.wTWO)
+        (ExecFloat.Binary.ofNatBits P.wNONE) (ExecFloat.Binary.ofNatBits P.wQ1)
+        (ExecFloat.Binary.ofNatBits P.wQ2) (ExecFloat.Binary.ofNatBits P.wQ3) Kf x) -
+          Real.cos (val x)| ≤ ((pow2Q (P.p - 24) : ℚ) : ℝ) * |Real.cos (val x)| := by
   simp only [CosCWParams.ok, Bool.and_eq_true, decide_eq_true_eq, and_assoc] at hP
-  obtain ⟨hdIP, hdH, hdSH, hdTWO, hdNONE, hdQ1, hdQ2, hdQ3, hm1, hcover, hrows, hsmall, hMbin,
+  obtain ⟨-, -, hdSH, hdTWO, hdNONE, hdQ1, hdQ2, hdQ3, hm1, hcover, hrows, hsmall, hMbin,
     hMip, hip2, hev, hev4, hKmax, hK24, hlo0, hB0, h2, hτ1, hτ11, hτ2, hKτ2, hτ, hKτ, hδ, hεred,
-    hrlo, hrlo0, hB, hB4, hB16, hB042, hL0, hεk, hmain⟩ := hP
-  have hKr := kernel_of_okB K P.rlo P.B P.εk hK hrlo0 hB4 hB16 hεk hq hnum
-  obtain ⟨hIPf, hIPv⟩ := of_decodes hdIP
-  obtain ⟨hHf, hHv⟩ := of_decodes hdH
+    hrlo, -, hB, -, -, hB042, hL0, hεk, hmain⟩ := hP
   obtain ⟨hSHf, hSHv⟩ := of_decodes hdSH
   obtain ⟨hTWOf, hTWOv⟩ := of_decodes hdTWO
   obtain ⟨hNONEf, hNONEv⟩ := of_decodes hdNONE
@@ -151,28 +163,17 @@ theorem cosCWIR_spec (P : CosCWParams) (K : KParams) (name : String)
   push_cast at hq2π hq3π
   have hεkr : (0 : ℝ) ≤ P.εk := by exact_mod_cast hεk
   have cq : ∀ {a b : ℚ}, a ≤ b → (a : ℝ) ≤ b := fun h => Rat.cast_le.2 h
-  -- the program
-  have hε : ((pow2Q (P.p - 24) : ℚ) : ℝ) = 2 ^ (P.p - 24) := pow2Q_cast _
-  apply cosSpec_of_rel
-  intro x hx hM
-  have e := cosCWIR_eval (fun w => (ExecFloat.Binary.ofNatBits w : Binary32)) P.wIP P.wH P.wSH
-    P.wTWO P.wNONE P.wQ1 P.wQ2 P.wQ3 K.c K.cs x
-  beta_reduce at e
-  have e' : (cosCWFn P K name).run x = _ := e
-  rw [e', ← hε]
   have hK0 : (0 : ℝ) ≤ ((P.Kmax : ℤ) : ℝ) := by positivity
-  refine cosCW_spec (IP := ExecFloat.Binary.ofNatBits P.wIP) (H := ExecFloat.Binary.ofNatBits P.wH)
+  refine cosCWG_spec (tv := tv) (st := st)
     (SH := ExecFloat.Binary.ofNatBits P.wSH) (TWO := ExecFloat.Binary.ofNatBits P.wTWO)
     (NONE := ExecFloat.Binary.ofNatBits P.wNONE) (NQ1 := ExecFloat.Binary.ofNatBits P.wQ1)
     (NQ2 := ExecFloat.Binary.ofNatBits P.wQ2) (NQ3 := ExecFloat.Binary.ofNatBits P.wQ3)
-    (K := oddPolyF (ExecFloat.Binary.ofNatBits K.c)
-      (K.cs.map (fun w => (ExecFloat.Binary.ofNatBits w : Binary32))))
+    (K := Kf)
     (ε := ((pow2Q (P.p - 24) : ℚ) : ℝ)) (ip := P.ip) (q1 := P.q1) (q2 := P.q2) (q3 := P.q3)
     (M := P.M) (B0 := P.B0) (B := P.B) (rlo := P.rlo) (δ := ((P.δ / 2 : ℚ) : ℝ))
     (τ1 := P.τ1) (τ2 := P.τ2) (τ := P.τ) (ev := P.ev) (εk := P.εk) (εred := P.εred)
     (m1 := P.m1) (Kmax := P.Kmax) (Lmin := (lminQ P.B0 : ℝ))
-    hIPf hHf hSHf hTWOf hNONEf hQ1f hQ2f hQ3f hIPv
-    (by rw [hHv]; norm_num) (by rw [hSHv]; norm_num) (by rw [hTWOv]; norm_num)
+    hSHf hTWOf hNONEf hQ1f hQ2f hQ3f htv hst (by rw [hSHv]; norm_num) (by rw [hTWOv]; norm_num)
     (by rw [hNONEv]; norm_num)
     (by rw [hQ1v]; push_cast; ring) (by rw [hQ2v]; push_cast; ring) (by rw [hQ3v]; push_cast; ring)
     (by rw [← pow2Q_cast]; exact_mod_cast hm1)
@@ -231,5 +232,71 @@ theorem cosCWIR_spec (P : CosCWParams) (K : KParams) (name : String)
     have := sinL_anti ht.2
     have e : ((lminQ P.B0 : ℚ) : ℝ) = sinL ((P.B0 : ℝ) ^ 2) := by unfold lminQ sinL; push_cast; ring
     rw [e]; exact this
+
+
+set_option maxHeartbeats 1000000 in
+theorem cosCWIR_spec (P : CosCWParams) (K : KParams) (name : String)
+    (hP : P.ok = true) (hK : K.okB P.B = true)
+    (hlo : (P.lo : ℝ) < Real.pi) (hhi : Real.pi < P.hi)
+    (hq : ∀ t : ℝ, oddResid K.qc (K.qcs.map (↑)) K.N t = K.resid t)
+    (hnum : ∀ S ∈ Set.Icc (0 : ℝ) ((P.B : ℝ) ^ 2),
+      kA K.qc (K.qcs.map (↑)) S + kB K.qc (K.qcs.map (↑)) S / P.rlo + (|K.resid S| + K.tay) ≤
+        P.εk * sinL S) :
+    CosSpec (cosCWFn P K name).run P.M P.p := by
+  have hP' := hP
+  simp only [CosCWParams.ok, Bool.and_eq_true, decide_eq_true_eq, and_assoc] at hP'
+  obtain ⟨hdIP, hdH, -, -, -, -, -, -, -, -, -, -, -, hMip, -, hev, hev4, -, -, -, -, -, -, -, -, -,
+    -, -, -, -, -, hrlo0, -, hB4, hB16, -, -, hεk, -⟩ := hP'
+  have hKr := kernel_of_okB K P.rlo P.B P.εk hK hrlo0 hB4 hB16 hεk hq hnum
+  obtain ⟨hIPf, hIPv⟩ := of_decodes hdIP
+  obtain ⟨hHf, hHv⟩ := of_decodes hdH
+  have cq : ∀ {a b : ℚ}, a ≤ b → (a : ℝ) ≤ b := fun h => Rat.cast_le.2 h
+  have hε : ((pow2Q (P.p - 24) : ℚ) : ℝ) = 2 ^ (P.p - 24) := pow2Q_cast _
+  apply cosSpec_of_rel
+  intro x hx hM
+  have e := cosCWIR_eval (fun w => (ExecFloat.Binary.ofNatBits w : Binary32)) P.wIP P.wH P.wSH
+    P.wTWO P.wNONE P.wQ1 P.wQ2 P.wQ3 K.c K.cs x
+  beta_reduce at e
+  have e' : (cosCWFn P K name).run x = _ := e
+  rw [e', ← hε]
+  have e2 : cosCWF (ExecFloat.Binary.ofNatBits P.wIP) (ExecFloat.Binary.ofNatBits P.wH)
+      (ExecFloat.Binary.ofNatBits P.wSH) (ExecFloat.Binary.ofNatBits P.wTWO)
+      (ExecFloat.Binary.ofNatBits P.wNONE) (ExecFloat.Binary.ofNatBits P.wQ1)
+      (ExecFloat.Binary.ofNatBits P.wQ2) (ExecFloat.Binary.ofNatBits P.wQ3)
+      (oddPolyF (ExecFloat.Binary.ofNatBits K.c)
+        (K.cs.map (fun w => (ExecFloat.Binary.ofNatBits w : Binary32)))) x =
+      cosCWG (fun y => ExecFloat.Binary.fma y (ExecFloat.Binary.ofNatBits P.wIP)
+          (ExecFloat.Binary.ofNatBits P.wH)) (fun a b c => ExecFloat.Binary.fma a b c)
+        (ExecFloat.Binary.ofNatBits P.wSH) (ExecFloat.Binary.ofNatBits P.wTWO)
+        (ExecFloat.Binary.ofNatBits P.wNONE) (ExecFloat.Binary.ofNatBits P.wQ1)
+        (ExecFloat.Binary.ofNatBits P.wQ2) (ExecFloat.Binary.ofNatBits P.wQ3)
+        (oddPolyF (ExecFloat.Binary.ofNatBits K.c)
+          (K.cs.map (fun w => (ExecFloat.Binary.ofNatBits w : Binary32)))) x := rfl
+  rw [e2]
+  refine cosCWG_ok_spec P hP hlo hhi hKr ?_ ?_ x hx hM
+  · intro y hy hyM
+    have hxip : |val y * (P.ip : ℝ)| ≤ P.M * |(P.ip : ℝ)| := by
+      rw [abs_mul]; exact mul_le_mul_of_nonneg_right hyM (abs_nonneg _)
+    have hev' : u * (P.M * |(P.ip : ℝ)| + 1 / 2) + η ≤ P.ev := by
+      have h := cq hev; push_cast [uQ_cast, ηQ_cast] at h; exact h
+    have hev4' : (P.ev : ℝ) ≤ 1 / 4 := by have h := cq hev4; push_cast at h ⊢; exact h
+    have hvf : Fin32 (ExecFloat.Binary.fma y (ExecFloat.Binary.ofNatBits P.wIP)
+        (ExecFloat.Binary.ofNatBits P.wH)) := fma_fin hy hIPf hHf (by
+      rw [hIPv, hHv, two_127]
+      have := abs_add_le (val y * (P.ip : ℝ)) (1 / 2)
+      push_cast
+      rw [abs_of_pos (by norm_num : (0 : ℝ) < 1 / 2)] at this
+      linarith only [hev', hev4', hxip, this])
+    refine ⟨hvf, ?_⟩
+    have h := fma_err hvf
+    rw [hIPv, hHv] at h
+    push_cast at h
+    refine h.trans (le_trans ?_ hev')
+    gcongr
+    have := abs_add_le (val y * (P.ip : ℝ)) (1 / 2)
+    rw [abs_of_pos (by norm_num : (0 : ℝ) < 1 / 2)] at this
+    linarith only [hxip, this]
+  · intro n a b c _ _ _ hkff hbf hcf hr
+    exact ⟨fma_fin hkff hbf hcf hr, fma_val (fma_fin hkff hbf hcf hr)⟩
 
 end Mathri.Cos

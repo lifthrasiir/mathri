@@ -2793,12 +2793,12 @@ MV_INLINE mv_u64x16 mv_in_i64x16(mathri_i64x16 a) { return (mv_u64x16)a; }
 /* The tables, and the functions several files call (tables.h). */
 MATHRI_HIDDEN extern const uint64_t mathri_tab_36ec5a7a[256];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_14244b46[256];
+MATHRI_HIDDEN extern const uint64_t mathri_tab_b18a7adc[256];
+MATHRI_HIDDEN extern const uint64_t mathri_tab_25606f28[256];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_0731cafd[256];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_dc9f77ea[256];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_7c582cbd[256];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_f31c0cf6[256];
-MATHRI_HIDDEN extern const uint64_t mathri_tab_b18a7adc[256];
-MATHRI_HIDDEN extern const uint64_t mathri_tab_25606f28[256];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_c0b6dcca[256];
 MATHRI_HIDDEN extern const uint64_t mathri_tab_f159b0df[256];
 MATHRI_HIDDEN extern const uint64_t mathri_tab_18a94818[256];

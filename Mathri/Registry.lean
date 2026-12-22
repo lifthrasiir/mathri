@@ -63,6 +63,8 @@ public import Mathri.Tan.F32.Inst
 public import Mathri.Tan.F32.P0.Gen
 public import Mathri.Tan.F32.P0.NoFma
 public import Mathri.Sin.F32.P0.NoFma
+public import Mathri.Sin.F32.P3.NoFma.Gen
+public import Mathri.Cos.F32.P4.NoFma.Gen
 public import Mathri.Cos.F32.P0.NoFma
 public import Mathri.Sin.F32.NoFma
 public import Mathri.Cos.F32.NoFma
@@ -636,6 +638,7 @@ def sinf : Fam where
     { impl := Sin.ofSinfCR Sin.F32.CR.CellPoly.Inst.sinf_cr
         "Mathri.TMD.sinf_tmd, Mathri.TMD.sinf_cell" }]
   ladderNoFma := [
+    rungAt (.p 3) (prog Sin.ofSinf NoFma.sinfP0) (prog Sin.ofSinf Sin.F32.P3.NoFma.Gen.certified),
     rungAt (.p 0) (prog Sin.ofSinf NoFma.sinfP0) (prog Sin.ofSinf Sin.F32.P0.NoFma.certified),
     { impl := Sin.ofSinfCR Sin.F32.CR.CellPoly.Inst.sinf_cr
         "Mathri.TMD.sinf_tmd, Mathri.TMD.sinf_cell" }]
@@ -655,6 +658,7 @@ def cosf : Fam where
     { impl := Cos.ofCosfCR Cos.F32.CR.CellPoly.Inst.cosf_cr
         "Mathri.TMD.cosf_tmd, Mathri.TMD.cosf_cell" }]
   ladderNoFma := [
+    rungAt (.p 4) (prog Cos.ofCosf NoFma.cosfP0) (prog Cos.ofCosf Cos.F32.P4.NoFma.Gen.certified),
     rungAt (.p 0) (prog Cos.ofCosf NoFma.cosfP0) (prog Cos.ofCosf Cos.F32.P0.NoFma.certified),
     { impl := Cos.ofCosfCR Cos.F32.CR.CellPoly.Inst.cosf_cr
         "Mathri.TMD.cosf_tmd, Mathri.TMD.cosf_cell" }]
@@ -2648,6 +2652,12 @@ theorem sinf_p0_nf_any (m : IR.Mode) :
     Sin.SinSpecFull (NoFma.sinfP0.fn.runAlt Sin.F32.P0.GenAny.noFma.fn m) 0 :=
   Sin.sinf_alt _ _ Sin.F32.P0.GenAny.noFma_any (by decide) m
 
+/-- The FMA-free `mathri_sinf_p3` keeps its promise in every rounding mode: the FMA-free
+`mathri_sinf_p0_any` outside round-to-nearest. -/
+theorem sinf_p3_nf_any (m : IR.Mode) :
+    Sin.SinSpecFull (Sin.F32.P3.NoFma.Gen.certified.fn.runAlt Sin.F32.P0.GenAny.noFma.fn m) 3 :=
+  Sin.sinf_alt _ _ Sin.F32.P0.GenAny.noFma_any (by decide) m
+
 /-- `mathri_sinf_p12` keeps its promise in every rounding mode: `mathri_sinf_p0_any` outside
 round-to-nearest. -/
 theorem sinf_p12_any (m : IR.Mode) :
@@ -2676,6 +2686,12 @@ theorem cosf_p0_any (m : IR.Mode) :
 `mathri_cosf_p0_any` outside round-to-nearest. -/
 theorem cosf_p0_nf_any (m : IR.Mode) :
     Cos.CosSpecFull (NoFma.cosfP0.fn.runAlt Cos.F32.P0.GenAny.noFma.fn m) 0 :=
+  Cos.cosf_alt _ _ Cos.F32.P0.GenAny.noFma_any (by decide) m
+
+/-- The FMA-free `mathri_cosf_p4` keeps its promise in every rounding mode: the FMA-free
+`mathri_cosf_p0_any` outside round-to-nearest. -/
+theorem cosf_p4_nf_any (m : IR.Mode) :
+    Cos.CosSpecFull (Cos.F32.P4.NoFma.Gen.certified.fn.runAlt Cos.F32.P0.GenAny.noFma.fn m) 4 :=
   Cos.cosf_alt _ _ Cos.F32.P0.GenAny.noFma_any (by decide) m
 
 /-- `mathri_cosf_p12` keeps its promise in every rounding mode: `mathri_cosf_p0_any` outside
@@ -3251,8 +3267,12 @@ def altModes32NoFma : List AltMode32 :=
      "Mathri.Registry.lgammaf_p0_nf_any",
   Sin.altSinf NoFma.sinfP0 Sin.F32.P0.GenAny.noFma Sin.F32.P0.GenAny.noFma_any
      "Mathri.Sin.F32.P0.GenAny.noFma_any" sinf_p0_nf_any "Mathri.Registry.sinf_p0_nf_any",
+  Sin.altSinf Sin.F32.P3.NoFma.Gen.certified Sin.F32.P0.GenAny.noFma Sin.F32.P0.GenAny.noFma_any
+     "Mathri.Sin.F32.P0.GenAny.noFma_any" sinf_p3_nf_any "Mathri.Registry.sinf_p3_nf_any",
   Cos.altCosf NoFma.cosfP0 Cos.F32.P0.GenAny.noFma Cos.F32.P0.GenAny.noFma_any
      "Mathri.Cos.F32.P0.GenAny.noFma_any" cosf_p0_nf_any "Mathri.Registry.cosf_p0_nf_any",
+  Cos.altCosf Cos.F32.P4.NoFma.Gen.certified Cos.F32.P0.GenAny.noFma Cos.F32.P0.GenAny.noFma_any
+     "Mathri.Cos.F32.P0.GenAny.noFma_any" cosf_p4_nf_any "Mathri.Registry.cosf_p4_nf_any",
   Log.altLogf Log.F32.P6.Gen.p6NoFma Log.F32.P0.Gen.noFma Log.F32.P0.Gen.noFma_any
      "Mathri.Log.F32.P0.Gen.noFma_any" logf_p6_nf_any "Mathri.Registry.logf_p6_nf_any",
   Log.altLogf Log.F32.P19.Gen.p19NoFma Log.F32.P0.Gen.noFma Log.F32.P0.Gen.noFma_any
