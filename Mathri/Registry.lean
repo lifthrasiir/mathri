@@ -960,6 +960,7 @@ def cbrt : Fam where
 /-- `cr` serves every name: it has no FMA, and rounds in every mode with no axiom. -/
 def rsqrtf : Fam where
   F := Rsqrt.rsqrtf
+  -- mathri_rsqrtf_p14 (Rsqrt.F32.P14.Gen.certified, proved) is not registered: slower on the M4
   ladder := [prog Rsqrt.ofRsqrtf Rsqrt.F32.P2.Gen.certified,
     prog Rsqrt.ofRsqrtfCR Rsqrt.F32.CR.Gen.cr]
   ladderNoFma := [prog Rsqrt.ofRsqrtf Rsqrt.F32.P2.Gen.certified,
@@ -967,6 +968,7 @@ def rsqrtf : Fam where
 
 def rsqrt : Fam where
   F := Rsqrt.rsqrt
+  -- mathri_rsqrt_p43 (Rsqrt.F64.P43.Gen.p43, proved) is not registered: slower on the M4
   ladder := [prog Rsqrt.ofRsqrt Rsqrt.F64.P2.Gen.p2, prog Rsqrt.ofRsqrtCR Rsqrt.F64.CR.Gen.cr]
   ladderNoFma := [prog Rsqrt.ofRsqrt Rsqrt.F64.P2.Gen.p2, prog Rsqrt.ofRsqrtCR Rsqrt.F64.CR.Gen.cr]
 
