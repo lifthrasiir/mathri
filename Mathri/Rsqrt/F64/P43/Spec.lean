@@ -23,7 +23,7 @@ set_option exponentiation.threshold 2000
 theorem abs_word {x : Binary64} (hx : Fin64 x) (h0 : 2 ^ 52
     ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63) :
     |val x| = wordAbs (ExecFloat.Binary.toNatBits x % 2 ^ 63) := by
-  rw [abs_val_word hx]; unfold wordVal; rw [if_neg (not_lt.2 h0)]
+  rw [abs_val_word hx]; unfold wordVal; rw [ite_eq_right (not_lt.2 h0)]
 
 /-- A finite `xs ≥ 2^-1000` has a word between `26·2^23` and `0x7ff0000000000000`. -/
 theorem xs_range {xs : Binary64} (hxs : Fin64 xs) (hlo : (2 : ℝ) ^ (-1000 : ℤ) ≤ val xs) :

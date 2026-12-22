@@ -135,7 +135,7 @@ theorem core_err {xs sc2 : Binary64} {k : ℕ} (hk : k ≤ 54) (hxs : Fin64 xs)
     have := abs_val_word hxs
     rw [Nat.mod_eq_of_lt hs31] at this
     unfold wordVal at this
-    rw [if_neg (by omega)] at this
+    rw [ite_eq_right (by omega)] at this
     obtain ⟨h1, -, -, -⟩ := val_word_sign xs hxs
     rw [← this, abs_of_nonneg (h1 hs31)]
   have hEb := wordAbs_bounds (ExecFloat.Binary.toNatBits xs)

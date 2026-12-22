@@ -42,9 +42,9 @@ private theorem cub1_lo (t : ℝ) (h0 : 0.8654 ≤ t) (h1 : t ≤ 1) :
     (233 / 250 : ℝ) ≤ (1 + t) * (1 + (12018735 / 8388608 - t / 2)) ^ 2 / 8 := by
   nlinarith [mul_nonneg (sub_nonneg.2 h0) (sub_nonneg.2 h1)]
 
-private theorem cub2_hi (t : ℝ) (h0 : 0 ≤ t) (h1 : t ≤ 1) :
+private theorem cub2_hi (t : ℝ) (_h0 : 0 ≤ t) (h1 : t ≤ 1) :
     (1 + t) * (1 + (7824431 / 8388608 - t / 2) + 1 / 2 ^ 24) ^ 2 / 4 ≤ (107 / 100 : ℝ) := by
-  nlinarith [sq_nonneg (t - 0.6218), mul_nonneg h0 (sub_nonneg.2 h1), sq_nonneg (t - 0.5)]
+  nlinarith [sq_nonneg (t - 0.6218), mul_nonneg _h0 (sub_nonneg.2 h1), sq_nonneg (t - 0.5)]
 
 private theorem cub2_lo (t : ℝ) (h0 : 0 ≤ t) (h1 : t ≤ 1) :
     (233 / 250 : ℝ) ≤ (1 + t) * (1 + (7824431 / 8388608 - t / 2)) ^ 2 / 4 := by
