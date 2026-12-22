@@ -84,7 +84,7 @@ def ofTgammafInCell (c n : CertifiedTgammafIn) : InImpl tgammafIn :=
 /-! ## binary64 -/
 
 /-- Within `2^m` ulp is within `2^n` ulp for `m ≤ n`, `±∞` included. -/
-private theorem close64_mono {z : Binary64} {r : ℝ} {m n : ℤ} (h : Pow.Close64 z r m) (hmn : m ≤ n) :
+theorem close64_mono {z : Binary64} {r : ℝ} {m n : ℤ} (h : Pow.Close64 z r m) (hmn : m ≤ n) :
     Pow.Close64 z r n := by
   have hu : 0 ≤ F64.ulp r := by
     obtain ⟨c, -, hc, -⟩ := F64.ulp_spec r

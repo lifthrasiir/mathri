@@ -963,6 +963,9 @@ public import Mathri.Tgamma.F64.NegProd
 public import Mathri.Tgamma.F64.NegQ
 public import Mathri.Tgamma.F64.P0.Gen
 public import Mathri.Tgamma.F64.P0.Spec
+public import Mathri.Tgamma.F64.P4.Fn
+public import Mathri.Tgamma.F64.P4.Gen
+public import Mathri.Tgamma.F64.P4.Spec
 public import Mathri.Tgamma.F64.Red
 public import Mathri.Tgamma.F64.StirErr
 public import Mathri.Tgamma.F64.StirFn

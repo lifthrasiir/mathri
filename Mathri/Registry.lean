@@ -351,6 +351,7 @@ public import Mathri.Tgamma.F32.IN.Gen
 public import Mathri.Tgamma.F32.P0.Gen
 public import Mathri.Tgamma.F32.P0.GenFma
 public import Mathri.Tgamma.F64.P0.Gen
+public import Mathri.Tgamma.F64.P4.Gen
 public import Mathri.Lgamma.Promise
 public import Mathri.Lgamma.F32.CR.Gen
 public import Mathri.Lgamma.F32.IN.Gen
@@ -1076,8 +1077,9 @@ def tgammaf : Fam where
 same name. -/
 def tgamma : Fam where
   F := Tgamma.tgamma64
-  ladder := [prog Tgamma.ofTgamma Tgamma.F64.P0.Gen.p0]
-  ladderNoFma := [prog Tgamma.ofTgamma Tgamma.F64.P0.Gen.p0NoFma]
+  ladder := [prog Tgamma.ofTgamma Tgamma.F64.P4.Gen.p4, prog Tgamma.ofTgamma Tgamma.F64.P0.Gen.p0]
+  ladderNoFma := [prog Tgamma.ofTgamma Tgamma.F64.P4.Gen.p4NoFma,
+    prog Tgamma.ofTgamma Tgamma.F64.P0.Gen.p0NoFma]
 
 /-- Neither program has an FMA: each serves both kinds of target. `cr` runs every name: the `p0`
 program (`Mathri.Lgamma.F32.P0.Gen`, under the same axiom) has fewer exceptions, and is a work
