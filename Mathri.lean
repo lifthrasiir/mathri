@@ -1013,7 +1013,10 @@ public import Mathri.Lgamma.F32.P0.Exc
 public import Mathri.Lgamma.F32.P0.ExcCert.Keys
 public import Mathri.Lgamma.F32.P0.ExcCert.Slots
 public import Mathri.Lgamma.F32.P0.ExcCert.Vals
+public import Mathri.Lgamma.F32.P0.FastFn
+public import Mathri.Lgamma.F32.P0.FastSpec
 public import Mathri.Lgamma.F32.P0.Gen
+public import Mathri.Lgamma.F32.P0.GenFast
 public import Mathri.Lgamma.F32.P0.Spec
 public import Mathri.Lgamma.F32.Refl
 public import Mathri.Lgamma.F32.Stir

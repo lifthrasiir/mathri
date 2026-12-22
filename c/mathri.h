@@ -1339,7 +1339,10 @@ MATHRI_GRID64P(MATHRI_DECL64, tgamma)
    past it, and mathri_lgammaf_cr(x) is log|Gamma(x)| correctly rounded to nearest-even (+inf
    from the overflow threshold up); 1 and 2 give +0, +-0, the negative integers and +-inf give
    +inf, NaN gives NaN.
-   mathri_lgammaf_cr..p22 run mathri_lgammaf_cr (Lean: Mathri.Lgamma.F32.CR.Gen.cr (axiom: Mathri.TMD.lgammaf_cell)).
+   mathri_lgammaf_cr runs mathri_lgammaf_cr (Lean: Mathri.Lgamma.F32.CR.Gen.cr (axiom: Mathri.TMD.lgammaf_cell)),
+   mathri_lgammaf_p0..p22 run mathri_lgammaf_p0 (Lean: Mathri.Lgamma.F32.P0.GenFast.fast).
+   Without hardware FMA: mathri_lgammaf_cr runs mathri_lgammaf_cr (Lean: Mathri.Lgamma.F32.CR.Gen.cr (axiom: Mathri.TMD.lgammaf_cell)),
+   mathri_lgammaf_p0..p22 run mathri_lgammaf_p0 (Lean: Mathri.Lgamma.F32.P0.GenFast.fastNoFma).
    The versions _x4/_x8/_x16 run the same programs lane by lane. */
 MATHRI_GRID32(MATHRI_DECL32, lgammaf)
 
@@ -6402,6 +6405,16 @@ mathri_f64x4 mathri_impl_tgamma_p0_x4(mathri_f64x4 x);
 #ifdef MATHRI_VEC512
 mathri_f64x8 mathri_impl_tgamma_p0_x8(mathri_f64x8 x);
 #endif
+float mathri_impl_lgammaf_p0(float x);
+#ifdef MATHRI_VEC128
+mathri_f32x4 mathri_impl_lgammaf_p0_x4(mathri_f32x4 x);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f32x8 mathri_impl_lgammaf_p0_x8(mathri_f32x8 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16 mathri_impl_lgammaf_p0_x16(mathri_f32x16 x);
+#endif
 float mathri_impl_lgammaf_cr(float x);
 #ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_lgammaf_cr_x4(mathri_f32x4 x);
@@ -6412,15 +6425,15 @@ mathri_f32x8 mathri_impl_lgammaf_cr_x8(mathri_f32x8 x);
 #ifdef MATHRI_VEC512
 mathri_f32x16 mathri_impl_lgammaf_cr_x16(mathri_f32x16 x);
 #endif
-float mathri_impl_lgammaf_p0(float x);
+float mathri_impl_lgammaf_p0_any(float x);
 #ifdef MATHRI_VEC128
-mathri_f32x4 mathri_impl_lgammaf_p0_x4(mathri_f32x4 x);
+mathri_f32x4 mathri_impl_lgammaf_p0_any_x4(mathri_f32x4 x);
 #endif
 #ifdef MATHRI_VEC256
-mathri_f32x8 mathri_impl_lgammaf_p0_x8(mathri_f32x8 x);
+mathri_f32x8 mathri_impl_lgammaf_p0_any_x8(mathri_f32x8 x);
 #endif
 #ifdef MATHRI_VEC512
-mathri_f32x16 mathri_impl_lgammaf_p0_x16(mathri_f32x16 x);
+mathri_f32x16 mathri_impl_lgammaf_p0_any_x16(mathri_f32x16 x);
 #endif
 double mathri_impl_lgamma_p0(double x);
 #ifdef MATHRI_VEC128

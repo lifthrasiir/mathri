@@ -363,6 +363,7 @@ public import Mathri.Erf.F64.IN.GenFma
 public import Mathri.Erfc.F64.IN.Gen
 public import Mathri.Erfc.F64.IN.GenFma
 public import Mathri.Lgamma.F32.P0.Gen
+public import Mathri.Lgamma.F32.P0.GenFast
 public import Mathri.Lgamma.F64.P0.Gen
 public import Mathri.Pow.F64.CR.Inst
 public import Mathri.Pow.F64.CR.LnInst
@@ -1083,8 +1084,10 @@ program (`Mathri.Lgamma.F32.P0.Gen`, under the same axiom) has fewer exceptions,
 version. -/
 def lgammaf : Fam where
   F := Lgamma.lgammaf
-  ladder := [prog Lgamma.ofLgammafCR Lgamma.F32.CR.Gen.cr]
-  ladderNoFma := [prog Lgamma.ofLgammafCR Lgamma.F32.CR.Gen.cr]
+  ladder := [prog Lgamma.ofLgammaf Lgamma.F32.P0.GenFast.fast,
+    prog Lgamma.ofLgammafCR Lgamma.F32.CR.Gen.cr]
+  ladderNoFma := [prog Lgamma.ofLgammaf Lgamma.F32.P0.GenFast.fastNoFma,
+    prog Lgamma.ofLgammafCR Lgamma.F32.CR.Gen.cr]
   work := [prog Lgamma.ofLgammaf Lgamma.F32.P0.Gen.certified]
   workNoFma := [prog Lgamma.ofLgammaf Lgamma.F32.P0.Gen.certified]
 
@@ -2173,66 +2176,87 @@ def anyModesIn : List AnyModeIn :=
    Cbrt.F32.IN.Gen.any, Rsqrt.F32.IN.Gen.any,
    Cbrt.F64.IN.Gen.any, Rsqrt.F64.IN.Gen.any]
 
+/-- The slow program of `mathri_lgammaf_p0`, in every rounding mode: run outside round-to-nearest
+by the fast `mathri_lgammaf_p0` (`altModes32`), and where `|log |Γ(x)||` is small. -/
+def lgammafAny : AnyMode32 :=
+  Lgamma.anyLgammaf Lgamma.F32.P0.Gen.certified Lgamma.F32.P0.Gen.any
+    "Mathri.Lgamma.F32.P0.Gen.any" (some "Mathri.TMD.lgammaf_cell")
+
+/-- `mathri_lgammaf_p0` keeps its promise in every rounding mode: `mathri_lgammaf_p0_any` outside
+round-to-nearest. -/
+theorem lgammaf_p0_any (m : IR.Mode) :
+    Lgamma.LgammaSpec32
+      (Lgamma.F32.P0.GenFast.fast.fn.runAlt Lgamma.F32.P0.Gen.certified.fn m) 0 :=
+  lgammafAny.alt_any (Lgamma.ofLgammaf Lgamma.F32.P0.GenFast.fast) rfl m
+
+/-- The FMA-free `mathri_lgammaf_p0` keeps its promise in every rounding mode:
+`mathri_lgammaf_p0_any` outside round-to-nearest. -/
+theorem lgammaf_p0_nf_any (m : IR.Mode) :
+    Lgamma.LgammaSpec32
+      (Lgamma.F32.P0.GenFast.fastNoFma.fn.runAlt Lgamma.F32.P0.Gen.certified.fn m) 0 :=
+  lgammafAny.alt_any (Lgamma.ofLgammaf Lgamma.F32.P0.GenFast.fastNoFma) rfl m
+
 /-- The binary32 programs proved in every rounding mode (`Mathri.AnyMode32`): printed without the
 rounding-mode guard. -/
 def anyModes32 : List AnyMode32 :=
   [Cbrt.anyCbrtf Cbrt.F32.P16.Gen.p16 Cbrt.F32.P16.Gen.any
      "Mathri.Cbrt.F32.P16.Gen.any",
-  Cbrt.anyCbrtf Cbrt.F32.P6.Gen.p6 Cbrt.F32.P6.Gen.any
+   Cbrt.anyCbrtf Cbrt.F32.P6.Gen.p6 Cbrt.F32.P6.Gen.any
      "Mathri.Cbrt.F32.P6.Gen.any",
-  Cbrt.anyCbrtf Cbrt.F32.P3.Gen.p3 Cbrt.F32.P3.Gen.any
+   Cbrt.anyCbrtf Cbrt.F32.P3.Gen.p3 Cbrt.F32.P3.Gen.any
      "Mathri.Cbrt.F32.P3.Gen.any",
-  Exp2.anyExp2f Exp2.F32.P0.Gen.certified Exp2.F32.P0.Gen.any "Mathri.Exp2.F32.P0.Gen.any",
-  Exp.anyExpf Exp.F32.P0.Gen.certified Exp.F32.P0.Gen.any "Mathri.Exp.F32.P0.Gen.any",
-  Exp2.anyExp2f Exp2.F32.P0.GenDir.certified Exp2.F32.P0.GenDir.any
+   Exp2.anyExp2f Exp2.F32.P0.Gen.certified Exp2.F32.P0.Gen.any "Mathri.Exp2.F32.P0.Gen.any",
+   Exp.anyExpf Exp.F32.P0.Gen.certified Exp.F32.P0.Gen.any "Mathri.Exp.F32.P0.Gen.any",
+   Exp2.anyExp2f Exp2.F32.P0.GenDir.certified Exp2.F32.P0.GenDir.any
      "Mathri.Exp2.F32.P0.GenDir.any" (some "Mathri.TMD.exp2f_cell"),
-  Exp.anyExpf Exp.F32.P0.GenDir.certified Exp.F32.P0.GenDir.any
+   Exp.anyExpf Exp.F32.P0.GenDir.certified Exp.F32.P0.GenDir.any
      "Mathri.Exp.F32.P0.GenDir.any" (some "Mathri.TMD.expf_cell"),
-  Exp10.anyExp10f Exp10.F32.P0.GenDir.certified Exp10.F32.P0.GenDir.any
+   Exp10.anyExp10f Exp10.F32.P0.GenDir.certified Exp10.F32.P0.GenDir.any
      "Mathri.Exp10.F32.P0.GenDir.any" (some "Mathri.TMD.exp10f_cell"),
-  Log2.anyLog2f Log2.F32.P0.Gen.certified Log2.F32.P0.Gen.any "Mathri.Log2.F32.P0.Gen.any",
-  Log.anyLogf Log.F32.P0.Gen.certified Log.F32.P0.Gen.any "Mathri.Log.F32.P0.Gen.any",
-  Sinh.anySinhf Sinh.F32.P0.Inst.sinhf_p0 Sinh.F32.P0.Inst.sinhf_p0_any
+   Log2.anyLog2f Log2.F32.P0.Gen.certified Log2.F32.P0.Gen.any "Mathri.Log2.F32.P0.Gen.any",
+   Log.anyLogf Log.F32.P0.Gen.certified Log.F32.P0.Gen.any "Mathri.Log.F32.P0.Gen.any",
+   Sinh.anySinhf Sinh.F32.P0.Inst.sinhf_p0 Sinh.F32.P0.Inst.sinhf_p0_any
      "Mathri.Sinh.F32.P0.Inst.sinhf_p0_any",
-  Sinh.anyCoshf Sinh.F32.P0.Inst.coshf_p0 Sinh.F32.P0.Inst.coshf_p0_any
+   Sinh.anyCoshf Sinh.F32.P0.Inst.coshf_p0 Sinh.F32.P0.Inst.coshf_p0_any
      "Mathri.Sinh.F32.P0.Inst.coshf_p0_any",
-  Sinh.anyTanhf Sinh.F32.P0.Inst.tanhf_p0 Sinh.F32.P0.Inst.tanhf_p0_any
+   Sinh.anyTanhf Sinh.F32.P0.Inst.tanhf_p0 Sinh.F32.P0.Inst.tanhf_p0_any
      "Mathri.Sinh.F32.P0.Inst.tanhf_p0_any",
-  Tan.anyTanf Tan.F32.P0.Gen.certified Tan.F32.P0.Gen.any "Mathri.Tan.F32.P0.Gen.any",
-  Sin.anySinf Sin.F32.P0.GenAny.certified Sin.F32.P0.GenAny.any "Mathri.Sin.F32.P0.GenAny.any",
-  Cos.anyCosf Cos.F32.P0.GenAny.certified Cos.F32.P0.GenAny.any "Mathri.Cos.F32.P0.GenAny.any",
-  Pi.anyPi32 Pi.F32.P0.Inst.sinpif_p0 Pi.F32.P0.Inst.sinpif_p0_any
+   Tan.anyTanf Tan.F32.P0.Gen.certified Tan.F32.P0.Gen.any "Mathri.Tan.F32.P0.Gen.any",
+   Sin.anySinf Sin.F32.P0.GenAny.certified Sin.F32.P0.GenAny.any "Mathri.Sin.F32.P0.GenAny.any",
+   Cos.anyCosf Cos.F32.P0.GenAny.certified Cos.F32.P0.GenAny.any "Mathri.Cos.F32.P0.GenAny.any",
+   Pi.anyPi32 Pi.F32.P0.Inst.sinpif_p0 Pi.F32.P0.Inst.sinpif_p0_any
      "Mathri.Pi.F32.P0.Inst.sinpif_p0_any",
-  Pi.anyPi32 Pi.F32.P0.Inst.cospif_p0 Pi.F32.P0.Inst.cospif_p0_any
+   Pi.anyPi32 Pi.F32.P0.Inst.cospif_p0 Pi.F32.P0.Inst.cospif_p0_any
      "Mathri.Pi.F32.P0.Inst.cospif_p0_any",
-  Pi.anyPi32 Pi.F32.P0.Inst.tanpif_p0 Pi.F32.P0.Inst.tanpif_p0_any
+   Pi.anyPi32 Pi.F32.P0.Inst.tanpif_p0 Pi.F32.P0.Inst.tanpif_p0_any
      "Mathri.Pi.F32.P0.Inst.tanpif_p0_any",
-  Atan.anyAtanf Atan.F32.P0.Inst.atanf_p0 Atan.F32.P0.Inst.atanf_p0_any
+   Atan.anyAtanf Atan.F32.P0.Inst.atanf_p0 Atan.F32.P0.Inst.atanf_p0_any
      "Mathri.Atan.F32.P0.Inst.atanf_p0_any",
-  atanfAny, asinfAny, acosfAny,
-  Asinh.anyAsinhf Asinh.F32.P0.Inst.asinhf_p0 Asinh.F32.P0.Inst.asinhf_p0_any
+   atanfAny,
+   asinfAny,
+   acosfAny,
+   Asinh.anyAsinhf Asinh.F32.P0.Inst.asinhf_p0 Asinh.F32.P0.Inst.asinhf_p0_any
      "Mathri.Asinh.F32.P0.Inst.asinhf_p0_any",
-  Asinh.anyAcoshf Asinh.F32.P0.Inst.acoshf_p0 Asinh.F32.P0.Inst.acoshf_p0_any
+   Asinh.anyAcoshf Asinh.F32.P0.Inst.acoshf_p0 Asinh.F32.P0.Inst.acoshf_p0_any
      "Mathri.Asinh.F32.P0.Inst.acoshf_p0_any",
-  Asinh.anyAtanhf Asinh.F32.P0.Inst.atanhf_p0 Asinh.F32.P0.Inst.atanhf_p0_any
+   Asinh.anyAtanhf Asinh.F32.P0.Inst.atanhf_p0 Asinh.F32.P0.Inst.atanhf_p0_any
      "Mathri.Asinh.F32.P0.Inst.atanhf_p0_any",
-  Expm1.anyExpm1f Expm1.F32.P0.Gen.certified Expm1.F32.P0.Gen.any "Mathri.Expm1.F32.P0.Gen.any",
-  Exp2m1.anyExp2m1f Exp2m1.F32.P0.GenDir.certified Exp2m1.F32.P0.GenDir.any
+   Expm1.anyExpm1f Expm1.F32.P0.Gen.certified Expm1.F32.P0.Gen.any "Mathri.Expm1.F32.P0.Gen.any",
+   Exp2m1.anyExp2m1f Exp2m1.F32.P0.GenDir.certified Exp2m1.F32.P0.GenDir.any
      "Mathri.Exp2m1.F32.P0.GenDir.any" (some "Mathri.TMD.exp2m1f_cell"),
-  Exp10m1.anyExp10m1f Exp10m1.F32.P0.GenDir.certified Exp10m1.F32.P0.GenDir.any
+   Exp10m1.anyExp10m1f Exp10m1.F32.P0.GenDir.certified Exp10m1.F32.P0.GenDir.any
      "Mathri.Exp10m1.F32.P0.GenDir.any" (some "Mathri.TMD.exp10m1f_cell"),
-  Log10.anyLog10f Log10.F32.P0.Gen.certified Log10.F32.P0.Gen.any "Mathri.Log10.F32.P0.Gen.any",
-  Log1p.anyLog1pf Log1p.F32.P0.Inst.log1pf_p0 Log1p.F32.P0.Inst.log1pf_p0_any
+   Log10.anyLog10f Log10.F32.P0.Gen.certified Log10.F32.P0.Gen.any "Mathri.Log10.F32.P0.Gen.any",
+   Log1p.anyLog1pf Log1p.F32.P0.Inst.log1pf_p0 Log1p.F32.P0.Inst.log1pf_p0_any
      "Mathri.Log1p.F32.P0.Inst.log1pf_p0_any",
-  Log2p1.anyLog2p1f Log2p1.F32.P0.Gen.certified Log2p1.F32.P0.Gen.any
+   Log2p1.anyLog2p1f Log2p1.F32.P0.Gen.certified Log2p1.F32.P0.Gen.any
      "Mathri.Log2p1.F32.P0.Gen.any",
-  Log10p1.anyLog10p1f Log10p1.F32.Inst.log10p1f_p0 Log10p1.F32.Inst.log10p1f_p0_any
+   Log10p1.anyLog10p1f Log10p1.F32.Inst.log10p1f_p0 Log10p1.F32.Inst.log10p1f_p0_any
      "Mathri.Log10p1.F32.Inst.log10p1f_p0_any",
-  Erf.anyErff Erf.F32.P0.Gen.certified Erf.F32.P0.Gen.any "Mathri.Erf.F32.P0.Gen.any",
-  Tgamma.anyTgammaf Tgamma.F32.P0.GenFma.certified Tgamma.F32.P0.GenFma.any
+   Erf.anyErff Erf.F32.P0.Gen.certified Erf.F32.P0.Gen.any "Mathri.Erf.F32.P0.Gen.any",
+   Tgamma.anyTgammaf Tgamma.F32.P0.GenFma.certified Tgamma.F32.P0.GenFma.any
      "Mathri.Tgamma.F32.P0.GenFma.any",
-  Lgamma.anyLgammaf Lgamma.F32.P0.Gen.certified Lgamma.F32.P0.Gen.any
-     "Mathri.Lgamma.F32.P0.Gen.any" (some "Mathri.TMD.lgammaf_cell")]
+   lgammafAny]
 
 /-- The binary32 programs of two arguments proved in every rounding mode (`Mathri.AnyMode32Of2`):
 printed without the rounding-mode guard. -/
@@ -2811,6 +2835,7 @@ def altModes32 : List AltMode32 :=
      "Mathri.Erf.F32.CR.Any.anyFma" Erf.F32.P2.Gen.p2_any "Mathri.Erf.F32.P2.Gen.p2_any",
   Erf.altErff Erf.F32.P16.Gen.p16 Erf.F32.CR.Any.certified0Fma Erf.F32.CR.Any.anyFma
      "Mathri.Erf.F32.CR.Any.anyFma" Erf.F32.P16.Gen.p16_any "Mathri.Erf.F32.P16.Gen.p16_any",
+  lgammafAny.alt (Lgamma.ofLgammaf Lgamma.F32.P0.GenFast.fast) rfl "Mathri.Registry.lgammaf_p0_any",
   Exp2.altExp2f Exp2.F32.Inst.p1 Exp2.F32.P0.GenDir.certified Exp2.F32.P0.GenDir.any
      "Mathri.Exp2.F32.P0.GenDir.any" exp2f_p1_any "Mathri.Registry.exp2f_p1_any"
      (some "Mathri.TMD.exp2f_cell"),
@@ -3015,6 +3040,8 @@ def altModes32NoFma : List AltMode32 :=
   Erf.altErff Erf.F32.P16.NoFma.Gen.p16 Erf.F32.CR.Any.certified0 Erf.F32.CR.Any.any
      "Mathri.Erf.F32.CR.Any.any" Erf.F32.P16.NoFma.Gen.p16_any
      "Mathri.Erf.F32.P16.NoFma.Gen.p16_any",
+  lgammafAny.alt (Lgamma.ofLgammaf Lgamma.F32.P0.GenFast.fastNoFma) rfl
+     "Mathri.Registry.lgammaf_p0_nf_any",
   Sin.altSinf NoFma.sinfP0 Sin.F32.P0.GenAny.noFma Sin.F32.P0.GenAny.noFma_any
      "Mathri.Sin.F32.P0.GenAny.noFma_any" sinf_p0_nf_any "Mathri.Registry.sinf_p0_nf_any",
   Cos.altCosf NoFma.cosfP0 Cos.F32.P0.GenAny.noFma Cos.F32.P0.GenAny.noFma_any

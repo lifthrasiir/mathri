@@ -508,7 +508,7 @@ theorem ok : LgP0OK asinhfW {CS} words P E glit X Mathri.TMD.lgammafCellNear :=
     Mathri.Tgamma.F32.Cert.tinyOK, Mathri.Tgamma.F32.Cert.endsOK, far, excOK⟩
 
 /-- `mathri_lgammaf_p0`, with or without FMA. -/
-def fn : Mathri.IR.Fn1 := lgP0Fn asinhfW words X H "mathri_lgammaf_p0"
+def fn : Mathri.IR.Fn1 := lgP0Fn asinhfW words X H "mathri_lgammaf_p0_any"
 
 /-- Within an ulp in every rounding mode, under `Mathri.TMD.lgammaf_cell`. -/
 theorem any (m : Mathri.IR.Mode) : LgammaSpec32 (fn.runM m) 0 :=

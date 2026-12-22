@@ -148,8 +148,9 @@ mathri_erfcf_p5 full 5 any
 mathri_erfcf_cr full cr any
 mathri_tgammaf_p0 full 0 any
 mathri_tgammaf_cr full cr any
-mathri_lgammaf_cr full cr any
 mathri_lgammaf_p0 full 0 any
+mathri_lgammaf_cr full cr any
+mathri_lgammaf_p0_any full 0 any
 mathri_sinf_p3_m256 256 3 any
 mathri_sinf_p5_m256 256 5 any
 mathri_sinf_p3_m32768 32768 3 any

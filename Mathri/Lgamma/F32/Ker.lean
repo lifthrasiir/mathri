@@ -116,7 +116,7 @@ theorem abs_gamma_ge {X : ℝ} (hlo : -43 ≤ X) (hreg : ∀ n : ℕ, X ≠ -(n 
     linarith
 
 /-- The kernel of `tgammaf` on the domain, with `|Γ(x)| ≤ 2^150`. -/
-private theorem ker_err (m : Mode) {TW : TgWords} {cs : List ℚ} {E : ℚ} {G : TMod}
+theorem ker_err (m : Mode) {TW : TgWords} {cs : List ℚ} {E : ℚ} {G : TMod}
     (hQ : PolyOK TW cs E) (hT : TinyOK G) (hE : EndsOK cs E) {x : Binary32} (hx : F32.Fin32 x)
     (hreg : ∀ n : ℕ, F32.val x ≠ -(n : ℝ)) (hlo : -85 / 2 ≤ F32.val x)
     (hhi : F32.val x < 574097 / 16384) :
@@ -165,7 +165,7 @@ private theorem ker_err (m : Mode) {TW : TgWords} {cs : List ℚ} {E : ℚ} {G :
     · have := Tgamma.abs_gamma_dom hQ.approx hE hx (lt_of_lt_of_le (by norm_num) hX) hhi hreg
       linarith only [this]
 
-private theorem kerB_le (X : ℝ) : 0 ≤ kerB X ∧ kerB X ≤ 1 / 2 ^ 46 := by
+theorem kerB_le (X : ℝ) : 0 ≤ kerB X ∧ kerB X ≤ 1 / 2 ^ 46 := by
   unfold kerB; split_ifs <;> constructor <;> norm_num
 
 /-- The real-number step: `log v` from `|v - |Γ|| ≤ ε|Γ|`, and the logarithm's error. -/
