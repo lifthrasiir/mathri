@@ -1,0 +1,281 @@
+#!/usr/bin/env python3
+"""The cells of the binary32 `erfc` tiers (`docs/erfcf.md`, `Mathri/Erfc/F32/PnCell.lean`).
+
+A tier is `erfc x ≈ G_k(h)`: `x` in the cell `k` of centre `c_k` (`j/16` for `k = j ≤ 161`, `-j/16`
+for `k = 162 + j`, `j ≤ 63`), `h = x - c_k` exact, `|h| ≤ 1/32`, `G_k` of degree `d` in binary32
+coefficients. This file fits the cells, mirrors the checks of `Mathri.Erfc.pieceOK` in rational
+arithmetic (the enclosures taken `2^-n` wide) and picks the parameters of each cell; the tier's
+files are written like those of `tools/gen_erff_pn.py`, whose helpers it uses.
+
+    .venv/bin/python tools/gen_erfcf_pn.py plan DEG       # prints the parameters and `rho`
+    .venv/bin/python tools/gen_erfcf_pn.py DEG NAME        # writes Mathri/Erfc/F32/NAME/
+
+`LIGHT=1` takes smaller Taylor degrees and fewer pieces (cheaper certificates), enough for the
+coarse tiers (degree 3).
+"""
+import math
+import os
+import sys
+
+import mpmath as mp
+from gmpy2 import mpq as Q
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import gen_erff as G  # noqa: E402
+import gen_erff_pn as E  # noqa: E402
+from leanmod import as_module  # noqa: E402
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+mp.mp.prec = 500
+NPOS, NNEG = 162, 64          # cells j = 0..161 and -j for j = 0..63 (the cell 162 is the cell 0)
+NCELL = NPOS + NNEG
+FU, FH = E.FU, E.FH
+
+
+def center(k):
+    return Q(k, 16) if k < NPOS else Q(-(k - NPOS), 16)
+
+
+def fit(d):
+    r = mp.mpf(1) / 32
+    cells = []
+    for k in range(NCELL):
+        c = mp.mpf(center(k).numerator) / center(k).denominator
+        out = E.round_fit(lambda h, c=c: mp.erfc(c + h), r, d)
+        if k in (0, NPOS):
+            out[0] = 1.0
+        cells.append([E.f32w(v) for v in out])
+    return cells
+
+
+def piece_abs(fm, c, qs, M, n, m, s, i):
+    """The polynomial's error and Horner's, and `erfc` at the piece's right end."""
+    rs = Q(1, 32) / 2 ** s
+    dl = Q(-1, 32) + (2 * i + 1) * rs
+    cp = c + dl
+    erfc_hi = mp.erfc(G.mpq_val(cp + rs))
+    Elo = Q(int(mp.floor(erfc_hi * 2 ** (n + 2))), 2 ** (n + 2)) - 3 * Q(1, 2 ** n)
+    P = G.pshift(G.padd([Q(1)], G.psmul(Q(-1), qs)), dl)
+    err = E.cell_err_gen(cp, rs, P, M, n, m)
+    return err + E.horner_e32(fm, Q(1, 32), qs), Elo
+
+
+def need_n(k):
+    c = center(k)
+    top = abs(c) + Q(1, 16)
+    e = float(mp.erfc(G.mpq_val(top)))
+    return max(100, int(-math.log2(e)) + 45) if e > 0 else 260
+
+
+def cell_params(k):
+    """The pieces `2^s`, Taylor's degree `M` and the pieces `m` of the polynomial's bound."""
+    c = abs(center(k))
+    if LIGHT:
+        return (0, 7, 8) if c < 6 else (1, 7, 6)
+    if c < 3:
+        return 0, 8, 16
+    if c < 6:
+        return 1, 9, 8
+    return 2, 8, 8
+
+
+def check_cell(fm, k, ws):
+    """`(err + A, Elo, params)` of the cell."""
+    qs = [E.f32q(w) for w in ws]
+    n = need_n(k)
+    sp, M, m = cell_params(k)
+    r = [piece_abs(fm, center(k), qs, M, n, m, sp, i) for i in range(2 ** sp)]
+    tot, Elo = max(r, key=lambda te: te[0] / te[1])
+    return tot, Elo, (sp, M, n, m)
+
+
+def plan(deg):
+    cells = fit(deg)
+    rows_ = []
+    for k, ws in enumerate(cells):
+        r = [check_cell(fm, k, ws) for fm in (True, False)]
+        rows_.append((max(r[0][0], r[1][0]), r[0][1], r[0][2]))
+    # `rho` from the cells whose result is normal, `t` for the rest (and the margin)
+    normal = [(tot, Elo) for (tot, Elo, _) in rows_ if Elo > Q(1, 2 ** 120)]
+    worst = max(tot / Elo for (tot, Elo) in normal)
+    num = math.ceil(float(worst * 2 ** 24) * 1.02 * 64)
+    rho = Q(num, 64 * 2 ** 24)
+    need = max((tot - rho * Elo) / FH for (tot, Elo, _) in rows_)
+    t = max(0, math.ceil(float(need) * 1.05) + 1)
+    par = [pr for (_, _, pr) in rows_]
+    p = 0
+    while rho * 2 ** 24 + Q(t, 2) > 2 ** p:
+        p += 1
+    return cells, par, rho, p, t
+
+
+def bv(w):
+    return f'0x{w:08x}#32'
+
+
+def rows(xs, ind, per):
+    return (',\n' + ' ' * ind).join(', '.join(xs[i:i + per]) for i in range(0, len(xs), per))
+
+
+LIGHT = os.environ.get('LIGHT') == '1'
+CHUNK = 36.0
+
+
+def weight(pr):
+    s, M, n, m = pr
+    return 2 ** s * (M + 1) ** 2 * (m + 8) / 1000 * (1 + n / 200)
+
+
+def emit(deg, name):
+    cells, par, rho, p, t = plan(deg)
+    nm = f'Mathri.Erfc.F32.{name}'
+    d = os.path.join(ROOT, 'Mathri/Erfc/F32', name)
+    os.makedirs(os.path.join(d, 'Cert'), exist_ok=True)
+    os.makedirs(os.path.join(d, 'NoFma', 'Cert'), exist_ok=True)
+    # the tables' length is a power of two (the printer masks the index); no cell reads the padding
+    pad = [bv(0)] * (256 - NCELL)
+    centers = rows([bv(E.f32w(float(center(k)))) for k in range(NCELL)] + pad, 4, 6)
+    tabs = ',\n    '.join('[' + rows([bv(cells[k][i]) for k in range(NCELL)] + pad, 5, 6) + ']'
+                          for i in range(deg + 1))
+    pars = rows([f'({s}, {M}, {n}, {m})' for (s, M, n, m) in par], 4, 4)
+    hdr = f'Generated by `tools/gen_erfcf_pn.py {deg} {name}`; do not edit.'
+    out = f"""/-
+{hdr}
+
+The data of `mathri_erfcf_p{p}` (`Mathri.Erfc.pnFn`): the centers of the {NCELL} cells (`j/16`, then
+`-j/16`), one table of 256 words ({NCELL} used) per
+coefficient of the degree-{deg} polynomials `G_k`, and the
+parameters of each cell's check (`Mathri.Erfc.PCell.ok`: the pieces `2^s`, Taylor's degree `M`, the
+precision `n` of the enclosures and `m`).
+-/
+import Mathri.Erfc.F32.PnSpec
+
+namespace {nm}.Data
+
+open Mathri.Erf Mathri.Erfc
+
+set_option maxRecDepth 100000 in
+def W : PnWords := ⟨[
+    {centers}],
+  [{tabs}]⟩
+
+set_option maxRecDepth 100000 in
+/-- The parameters `(s, M, n, m)` of the cells' checks. -/
+def P : List (ℕ × ℕ × ℕ × ℕ) :=
+  [{pars}]
+
+/-- The bound `ρ` of `|ŷ - erfc x|` relative to `erfc x`, both programs. -/
+def ρ : ℚ := {rho.numerator} / {rho.denominator}
+
+/-- The absolute part of the bound, `t·η`. -/
+def t : ℕ := {t}
+
+end {nm}.Data
+"""
+    open(os.path.join(d, 'Data.lean'), 'w').write(as_module(out))
+    chunks, cur, cost = [], 0, 0
+    for k in range(NCELL):
+        c = weight(par[k])
+        if k > cur and cost + c > CHUNK:
+            chunks.append((cur, k))
+            cur, cost = k, 0
+        cost += c
+    chunks.append((cur, NCELL))
+    nch = len(chunks)
+    for fm, sub, ns in ((True, 'Cert', f'{nm}.Cert'), (False, 'NoFma/Cert', f'{nm}.NoFma.Cert')):
+        for k in range(nch):
+            a, b = chunks[k]
+            txt = f"""/-
+{hdr}
+
+The checks of the cells {a} … {b - 1} of `mathri_erfcf_p{p}`{'' if fm else ', FMA-free'}
+(`Mathri.Erfc.pnCellOK`).
+-/
+import {nm}.Data
+
+namespace {ns}.Cells{k}
+
+open Mathri.Erfc {nm}.Data
+
+set_option maxRecDepth 100000 in
+theorem ok : ((List.range' {a} {b - a}).all (pnCellOK {str(fm).lower()} ρ t W P)) = true := by
+  decide +kernel
+
+end {ns}.Cells{k}
+"""
+            open(os.path.join(d, sub, f'Cells{k}.lean'), 'w').write(as_module(txt))
+    imps = lambda ns: '\n'.join(f'import {ns}.Cells{k}' for k in range(nch))
+    oks = ' ++\n      '.join(f"List.range' {a} {b - a}" for a, b in chunks)
+    for fm, gn, cn in ((True, f'{nm}.Gen', f'{nm}.Cert'),
+                       (False, f'{nm}.NoFma.Gen', f'{nm}.NoFma.Cert')):
+        fms = str(fm).lower()
+        simps = ',\n    '.join(', '.join(f'Cert.Cells{k}.ok' for k in range(r, min(nch, r + 3)))
+                              for r in range(0, nch, 3))
+        nf = '' if fm else ' without FMA'
+        c0, an = ('certified0Fma', 'anyFma') if fm else ('certified0', 'any')
+        sub = '' if fm else 'NoFma/'
+        txt = f"""/-
+{hdr}
+
+`mathri_erfcf_p{p}`{nf}: binary32 `erfc` within `2^{p}` ulp on every input, in binary32
+arithmetic (`Mathri.Erfc.pnFn`) with no axiom, `|y - erfc x| ≤ ρ·erfc x + t·η` per cell
+(`Mathri.Erfc.PCell.spec`), with the words of `{nm}.Data` checked in `Cert`. Outside
+round-to-nearest it runs
+`mathri_erfcf_cr`{nf}, within one ulp in every mode (`p{p}_any`).
+-/
+module
+
+public import {nm}.Data
+public import Mathri.Erfc.F32.Alt
+public import Mathri.Erfc.F32.CR.Any
+{imps(cn)}
+import FloatLib.Tactic.FloatDecide
+
+@[expose] public section
+
+namespace {gn}
+
+open Mathri.Erfc {nm}.Data FloatLib.Floats
+
+set_option maxRecDepth 100000 in
+theorem ok : PnOK {fms} ρ t {p} W P = true := by
+  have e : List.range {NCELL} =
+      {oks} := by decide
+  unfold PnOK
+  rw [show nCell = 226 from rfl, e]
+  simp only [List.all_append,
+    {simps}, Bool.true_and]
+  decide +kernel
+
+set_option maxRecDepth 100000 in
+/-- `±0` give `1`, by evaluation. -/
+theorem zeros : PnZero {fms} W := by
+  constructor <;> decide +kernel
+
+/-- `mathri_erfcf_p{p}`. -/
+def fn : Mathri.IR.Fn1 := pnFn {fms} W "mathri_erfcf_p{p}"
+
+/-- `mathri_erfcf_p{p}`, `2^{p}` ulp in round-to-nearest. -/
+def p{p} : CertifiedErfcf where
+  fn := fn
+  p := {p}
+  theorem_ := "{gn}.p{p}"
+  sound := pnFn_spec ok zeros _
+
+/-- `p{p}`, with `mathri_erfcf_cr` outside round-to-nearest, keeps its promise in every mode. -/
+theorem p{p}_any (m : Mathri.IR.Mode) :
+    ErfcSpec32 (p{p}.fn.runAlt Mathri.Erfc.F32.CR.Any.{c0}.fn m) {p} :=
+  erfcf_alt p{p} Mathri.Erfc.F32.CR.Any.{c0} Mathri.Erfc.F32.CR.Any.{an} (by decide) m
+
+end {gn}
+"""
+        open(os.path.join(d, sub + 'Gen.lean'), 'w').write(as_module(txt))
+    print(f'{name}: deg {deg}, p {p}, rho {float(rho * 2 ** 24):.3f}·2^-24', file=sys.stderr)
+
+
+if __name__ == '__main__':
+    if sys.argv[1] == 'plan':
+        cells, par, rho, p, t = plan(int(sys.argv[2]))
+        print(par[:3], par[-3:], float(rho * 2 ** 24), p, t)
+    else:
+        emit(int(sys.argv[1]), sys.argv[2])

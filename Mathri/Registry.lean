@@ -330,6 +330,11 @@ public import Mathri.Erf.F64.CR.Gen
 public import Mathri.Erfc.Promise
 public import Mathri.Erfc.F32.CR.Gen
 public import Mathri.Erfc.F32.CR.GenFma
+public import Mathri.Erfc.F32.CR.Any
+public import Mathri.Erfc.F32.P5.Gen
+public import Mathri.Erfc.F32.P5.NoFma.Gen
+public import Mathri.Erfc.F32.P16.Gen
+public import Mathri.Erfc.F32.P16.NoFma.Gen
 public import Mathri.Erfc.F32.IN.Gen
 public import Mathri.Erfc.F64.P0.Gen
 public import Mathri.Erfc.F64.CR.Gen
@@ -1029,12 +1034,15 @@ def erf : Fam where
   ladder := [prog Erf.ofErf Erf.F64.P0.GenFma.p0, prog Erf.ofErfCR Erf.F64.CR.GenFma.cr]
   ladderNoFma := [prog Erf.ofErf Erf.F64.P0.Gen.p0, prog Erf.ofErfCR Erf.F64.CR.Gen.cr]
 
-/-- `cr` has a variant with FMA (`GenFma`: one `fma` per Horner step) and one without; it runs
-every name. -/
+/-- `cr` has a variant with FMA (`GenFma`: one `fma` per Horner step) and one without. `p5` and
+`p16` are binary32 cells of `erfc`, of degree 6 and 3 (`Mathri.Erfc.pnFn`), each with a variant
+with FMA and one without; outside round-to-nearest they run `cr` (`altModes32`). -/
 def erfcf : Fam where
   F := Erfc.erfcf
-  ladder := [prog Erfc.ofErfcfCR Erfc.F32.CR.GenFma.cr]
-  ladderNoFma := [prog Erfc.ofErfcfCR Erfc.F32.CR.Gen.cr]
+  ladder := [prog Erfc.ofErfcf Erfc.F32.P16.Gen.p16, prog Erfc.ofErfcf Erfc.F32.P5.Gen.p5,
+    prog Erfc.ofErfcfCR Erfc.F32.CR.GenFma.cr]
+  ladderNoFma := [prog Erfc.ofErfcf Erfc.F32.P16.NoFma.Gen.p16,
+    prog Erfc.ofErfcf Erfc.F32.P5.NoFma.Gen.p5, prog Erfc.ofErfcfCR Erfc.F32.CR.Gen.cr]
 
 /-- `p0` has no FMA: it serves both kinds of target. `cr` has a variant with FMA (`GenFma`: exact
 products by `fma`, one `fma` per Horner step) and one without. Outside round-to-nearest `p0` runs
@@ -2783,7 +2791,13 @@ theorem tanhf_p0_rn_any (m : IR.Mode) :
 /-- The binary32 programs that run, outside round-to-nearest, a program of `anyModes32`
 (`Mathri.AltMode32`): printed with `MATHRI_RM_ALT` in place of the guard. -/
 def altModes32 : List AltMode32 :=
-  [Erf.altErff Erf.F32.P2.Gen.p2 Erf.F32.CR.Any.certified0Fma Erf.F32.CR.Any.anyFma
+  [Erfc.altErfcf Erfc.F32.P5.Gen.p5 Erfc.F32.CR.Any.certified0Fma Erfc.F32.CR.Any.anyFma
+     "Mathri.Erfc.F32.CR.Any.anyFma" Erfc.F32.P5.Gen.p5_any
+     "Mathri.Erfc.F32.P5.Gen.p5_any",
+  Erfc.altErfcf Erfc.F32.P16.Gen.p16 Erfc.F32.CR.Any.certified0Fma Erfc.F32.CR.Any.anyFma
+     "Mathri.Erfc.F32.CR.Any.anyFma" Erfc.F32.P16.Gen.p16_any
+     "Mathri.Erfc.F32.P16.Gen.p16_any",
+  Erf.altErff Erf.F32.P2.Gen.p2 Erf.F32.CR.Any.certified0Fma Erf.F32.CR.Any.anyFma
      "Mathri.Erf.F32.CR.Any.anyFma" Erf.F32.P2.Gen.p2_any "Mathri.Erf.F32.P2.Gen.p2_any",
   Erf.altErff Erf.F32.P16.Gen.p16 Erf.F32.CR.Any.certified0Fma Erf.F32.CR.Any.anyFma
      "Mathri.Erf.F32.CR.Any.anyFma" Erf.F32.P16.Gen.p16_any "Mathri.Erf.F32.P16.Gen.p16_any",
@@ -2979,7 +2993,13 @@ instead. -/
 def altModes32NoFma : List AltMode32 :=
   -- not the FMA-free `logf_p1`, `log2f_p1`: their SPMD versions, a program of their own, keep the
   -- guard, and outside round-to-nearest the scalar function would disagree with them
-  [Erf.altErff Erf.F32.P2.NoFma.Gen.p2 Erf.F32.CR.Any.certified0 Erf.F32.CR.Any.any
+  [Erfc.altErfcf Erfc.F32.P5.NoFma.Gen.p5 Erfc.F32.CR.Any.certified0 Erfc.F32.CR.Any.any
+     "Mathri.Erfc.F32.CR.Any.any" Erfc.F32.P5.NoFma.Gen.p5_any
+     "Mathri.Erfc.F32.P5.NoFma.Gen.p5_any",
+  Erfc.altErfcf Erfc.F32.P16.NoFma.Gen.p16 Erfc.F32.CR.Any.certified0 Erfc.F32.CR.Any.any
+     "Mathri.Erfc.F32.CR.Any.any" Erfc.F32.P16.NoFma.Gen.p16_any
+     "Mathri.Erfc.F32.P16.NoFma.Gen.p16_any",
+  Erf.altErff Erf.F32.P2.NoFma.Gen.p2 Erf.F32.CR.Any.certified0 Erf.F32.CR.Any.any
      "Mathri.Erf.F32.CR.Any.any" Erf.F32.P2.NoFma.Gen.p2_any
      "Mathri.Erf.F32.P2.NoFma.Gen.p2_any",
   Erf.altErff Erf.F32.P16.NoFma.Gen.p16 Erf.F32.CR.Any.certified0 Erf.F32.CR.Any.any

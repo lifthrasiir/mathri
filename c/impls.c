@@ -6804,6 +6804,54 @@ const mathri_impl mathri_impls[] = {
 #endif
 #endif
 #if MATHRI_FMA
+  {"mathri_erfcf_p16", "erfcf", 32, 16, 0.0, 1, 1, 0u, "Mathri.Erfc.F32.P16.Gen.p16", 0, (mathri_fnptr)mathri_impl_erfcf_p16},
+#else
+  {"mathri_erfcf_p16", "erfcf", 32, 16, 0.0, 1, 1, MATHRI_IMPL_NOFMA, "Mathri.Erfc.F32.P16.NoFma.Gen.p16", 0, (mathri_fnptr)mathri_impl_erfcf_p16},
+#endif
+#if MATHRI_FMA
+  {"mathri_erfcf_p16", "erfcf", 32, 16, 0.0, 4, 1, 0u, "Mathri.Erfc.F32.P16.Gen.p16", 0, (mathri_fnptr)mathri_impl_erfcf_p16_x4},
+#else
+  {"mathri_erfcf_p16", "erfcf", 32, 16, 0.0, 4, 1, MATHRI_IMPL_NOFMA, "Mathri.Erfc.F32.P16.NoFma.Gen.p16", 0, (mathri_fnptr)mathri_impl_erfcf_p16_x4},
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+  {"mathri_erfcf_p16", "erfcf", 32, 16, 0.0, 8, 1, 0u, "Mathri.Erfc.F32.P16.Gen.p16", 0, (mathri_fnptr)mathri_impl_erfcf_p16_x8},
+#else
+  {"mathri_erfcf_p16", "erfcf", 32, 16, 0.0, 8, 1, MATHRI_IMPL_NOFMA, "Mathri.Erfc.F32.P16.NoFma.Gen.p16", 0, (mathri_fnptr)mathri_impl_erfcf_p16_x8},
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+  {"mathri_erfcf_p16", "erfcf", 32, 16, 0.0, 16, 1, 0u, "Mathri.Erfc.F32.P16.Gen.p16", 0, (mathri_fnptr)mathri_impl_erfcf_p16_x16},
+#else
+  {"mathri_erfcf_p16", "erfcf", 32, 16, 0.0, 16, 1, MATHRI_IMPL_NOFMA, "Mathri.Erfc.F32.P16.NoFma.Gen.p16", 0, (mathri_fnptr)mathri_impl_erfcf_p16_x16},
+#endif
+#endif
+#if MATHRI_FMA
+  {"mathri_erfcf_p5", "erfcf", 32, 5, 0.0, 1, 1, 0u, "Mathri.Erfc.F32.P5.Gen.p5", 0, (mathri_fnptr)mathri_impl_erfcf_p5},
+#else
+  {"mathri_erfcf_p5", "erfcf", 32, 5, 0.0, 1, 1, MATHRI_IMPL_NOFMA, "Mathri.Erfc.F32.P5.NoFma.Gen.p5", 0, (mathri_fnptr)mathri_impl_erfcf_p5},
+#endif
+#if MATHRI_FMA
+  {"mathri_erfcf_p5", "erfcf", 32, 5, 0.0, 4, 1, 0u, "Mathri.Erfc.F32.P5.Gen.p5", 0, (mathri_fnptr)mathri_impl_erfcf_p5_x4},
+#else
+  {"mathri_erfcf_p5", "erfcf", 32, 5, 0.0, 4, 1, MATHRI_IMPL_NOFMA, "Mathri.Erfc.F32.P5.NoFma.Gen.p5", 0, (mathri_fnptr)mathri_impl_erfcf_p5_x4},
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+  {"mathri_erfcf_p5", "erfcf", 32, 5, 0.0, 8, 1, 0u, "Mathri.Erfc.F32.P5.Gen.p5", 0, (mathri_fnptr)mathri_impl_erfcf_p5_x8},
+#else
+  {"mathri_erfcf_p5", "erfcf", 32, 5, 0.0, 8, 1, MATHRI_IMPL_NOFMA, "Mathri.Erfc.F32.P5.NoFma.Gen.p5", 0, (mathri_fnptr)mathri_impl_erfcf_p5_x8},
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+  {"mathri_erfcf_p5", "erfcf", 32, 5, 0.0, 16, 1, 0u, "Mathri.Erfc.F32.P5.Gen.p5", 0, (mathri_fnptr)mathri_impl_erfcf_p5_x16},
+#else
+  {"mathri_erfcf_p5", "erfcf", 32, 5, 0.0, 16, 1, MATHRI_IMPL_NOFMA, "Mathri.Erfc.F32.P5.NoFma.Gen.p5", 0, (mathri_fnptr)mathri_impl_erfcf_p5_x16},
+#endif
+#endif
+#if MATHRI_FMA
   {"mathri_erfcf_cr", "erfcf", 32, -1, 0.0, 1, 1, 0u, "Mathri.Erfc.F32.CR.GenFma.cr", "Mathri.TMD.erfcf_cell", (mathri_fnptr)mathri_impl_erfcf_cr},
 #else
   {"mathri_erfcf_cr", "erfcf", 32, -1, 0.0, 1, 1, MATHRI_IMPL_NOFMA, "Mathri.Erfc.F32.CR.Gen.cr", "Mathri.TMD.erfcf_cell", (mathri_fnptr)mathri_impl_erfcf_cr},
@@ -14018,24 +14066,24 @@ MATHRI_EXPORT32(erfcf, p1, erfcf_cr)
 MATHRI_EXPORT32(erfcf, p2, erfcf_cr)
 MATHRI_EXPORT32(erfcf, p3, erfcf_cr)
 MATHRI_EXPORT32(erfcf, p4, erfcf_cr)
-MATHRI_EXPORT32(erfcf, p5, erfcf_cr)
-MATHRI_EXPORT32(erfcf, p6, erfcf_cr)
-MATHRI_EXPORT32(erfcf, p7, erfcf_cr)
-MATHRI_EXPORT32(erfcf, p8, erfcf_cr)
-MATHRI_EXPORT32(erfcf, p9, erfcf_cr)
-MATHRI_EXPORT32(erfcf, p10, erfcf_cr)
-MATHRI_EXPORT32(erfcf, p11, erfcf_cr)
-MATHRI_EXPORT32(erfcf, p12, erfcf_cr)
-MATHRI_EXPORT32(erfcf, p13, erfcf_cr)
-MATHRI_EXPORT32(erfcf, p14, erfcf_cr)
-MATHRI_EXPORT32(erfcf, p15, erfcf_cr)
-MATHRI_EXPORT32(erfcf, p16, erfcf_cr)
-MATHRI_EXPORT32(erfcf, p17, erfcf_cr)
-MATHRI_EXPORT32(erfcf, p18, erfcf_cr)
-MATHRI_EXPORT32(erfcf, p19, erfcf_cr)
-MATHRI_EXPORT32(erfcf, p20, erfcf_cr)
-MATHRI_EXPORT32(erfcf, p21, erfcf_cr)
-MATHRI_EXPORT32(erfcf, p22, erfcf_cr)
+MATHRI_EXPORT32(erfcf, p5, erfcf_p5)
+MATHRI_EXPORT32(erfcf, p6, erfcf_p5)
+MATHRI_EXPORT32(erfcf, p7, erfcf_p5)
+MATHRI_EXPORT32(erfcf, p8, erfcf_p5)
+MATHRI_EXPORT32(erfcf, p9, erfcf_p5)
+MATHRI_EXPORT32(erfcf, p10, erfcf_p5)
+MATHRI_EXPORT32(erfcf, p11, erfcf_p5)
+MATHRI_EXPORT32(erfcf, p12, erfcf_p5)
+MATHRI_EXPORT32(erfcf, p13, erfcf_p5)
+MATHRI_EXPORT32(erfcf, p14, erfcf_p5)
+MATHRI_EXPORT32(erfcf, p15, erfcf_p5)
+MATHRI_EXPORT32(erfcf, p16, erfcf_p16)
+MATHRI_EXPORT32(erfcf, p17, erfcf_p16)
+MATHRI_EXPORT32(erfcf, p18, erfcf_p16)
+MATHRI_EXPORT32(erfcf, p19, erfcf_p16)
+MATHRI_EXPORT32(erfcf, p20, erfcf_p16)
+MATHRI_EXPORT32(erfcf, p21, erfcf_p16)
+MATHRI_EXPORT32(erfcf, p22, erfcf_p16)
 MATHRI_EXPORT64(erfc, cr, erfc_cr)
 MATHRI_EXPORT64(erfc, p0, erfc_p0)
 MATHRI_EXPORT64(erfc, p1, erfc_p0)
