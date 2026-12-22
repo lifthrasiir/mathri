@@ -90,7 +90,7 @@ def tanRatF (T IP SH NP1 NP2 NP3 ONE a : Binary32) (as bs : List Binary32) (x : 
       -hornerF (tanRed IP SH NP1 NP2 NP3 x * tanRed IP SH NP1 NP2 NP3 x) ONE bs /
         oddPolyF a as (tanRed IP SH NP1 NP2 NP3 x)
 
-private theorem and_one (w : Nat) :
+theorem tan_and_one (w : Nat) :
     (BitVec.ofNat 32 w &&& 1#32).toNat < (1#32).toNat ↔ w % 2 = 0 := by
   rw [BitVec.toNat_and, BitVec.toNat_ofNat, show (1#32).toNat = 1 from rfl, Nat.and_one_is_mod,
     Nat.mod_mod_of_dvd _ (by norm_num : 2 ∣ 2 ^ 32)]
@@ -106,7 +106,7 @@ private theorem tanRatCWIR_eval (R : RatParams) (x : Binary32) :
         (R.was.map (fun w => (ExecFloat.Binary.ofNatBits w : Binary32)))
         (R.wbs.map (fun w => (ExecFloat.Binary.ofNatBits w : Binary32))) x := by
   simp only [tanRatCWIR, Exp.evalP, Env.get, oddPolyIR_eval, hornerIR_eval, tanRatF, tanRed,
-    decide_eq_true_eq, and_one]
+    tanRedG, decide_eq_true_eq, tan_and_one]
   by_cases h1 : ExecFloat.Binary.abs x <
       (ExecFloat.Binary.ofNatBits R.wT : Binary32)
   · simp only [h1, ite_true]
@@ -142,13 +142,154 @@ private theorem rel_compose {A T Z e G : ℝ} (h1 : |A - T| ≤ e * |T|) (h2 : |
   linarith
 
 /-- Below `2^-12`, `x` is `tan x` rounded to nearest, so within `2^3` ulp. -/
-private theorem tiny_close' {x : Binary32} (hx : Fin32 x) (h : |val x| < 1 / 4096) :
+theorem tan_tiny_close {x : Binary32} (hx : Fin32 x) (h : |val x| < 1 / 4096) :
     |val x - Real.tan (val x)| ≤ 2 ^ (3 : ℤ) * ulp (Real.tan (val x)) := by
   by_cases h0 : val x = 0
   · rw [h0, Real.tan_zero, sub_zero, abs_zero]
     exact mul_nonneg (by positivity) (le_trans (by positivity) (ulp_ge 0))
   · have hr := roundAt_tan_tiny32 (onGrid_val hx) h0 h
     exact (F32.close_of_rn (y := x) ⟨hx, hr.symm⟩ (by norm_num)).2
+
+/-- The distance of a binary32 `|y| ≤ M < 2^20` from the nonzero multiples of π/2. -/
+theorem tan_pi_dist {M : ℝ} {Kmax : ℤ} (hM20 : M < 2 ^ 20) :
+    ∀ y : Binary32, Fin32 y → |val y| ≤ M → ∀ k : ℤ, k ≠ 0 → |k| ≤ Kmax →
+      1 / 2 ^ 31 ≤ |val y - k * (Real.pi / 2)| := by
+  intro y hy hyM k hk0 _
+  have h2 : OnGrid (2 * val y) := by
+    obtain ⟨m, e, he, hm, hel⟩ := onGrid_val hy
+    exact ⟨m, e + 1, by rw [he, zpow_add_one₀ two_ne_zero]; ring, hm, by omega⟩
+  have h2M : |2 * val y| < 2 ^ (21 : ℤ) := by
+    rw [abs_mul, abs_two]; norm_num; linarith only [hM20, hyM]
+  have := Mathri.F32.PiDistHCert.pi_dist h2 h2M k hk0
+  rw [show 2 * val y - k * Real.pi = 2 * (val y - k * (Real.pi / 2)) by ring, abs_mul,
+    abs_two] at this
+  linarith only [this]
+
+set_option maxRecDepth 8000 in
+set_option maxHeartbeats 1000000 in
+/-- **The kernel and the quotient** after a reduction `r` of `x = ρ + k·π/2` within `εred`: for a
+numerator `N r ≈ r·P(r²)` and a denominator `D r ≈ Q(r²)`, `N r / D r` or `-D r / N r`, by the
+parity of the quadrant word `w`, is within `2^3` ulp of `tan x`. -/
+theorem tanQuot_spec
+    {N D : Binary32 → Binary32} {A : ℝ} {As Bs : List ℝ}
+    {M B0 B rlo εred ea tc ts Lm Cm G ε0 e1 e2 : ℝ}
+    (hM20 : M < 2 ^ 20) (hεred0 : 0 ≤ εred) (hεred1 : εred < 1)
+    (hrlo0 : 0 < rlo) (hrlo : rlo ≤ 1 / 2 ^ 31 * (1 - εred)) (hB : B0 * (1 + εred) ≤ B)
+    (hB1 : B ≤ 1)
+    (hker : ∀ r : Binary32, Fin32 r → rlo ≤ |val r| → |val r| ≤ B →
+      Fin32 (N r) ∧ Fin32 (D r) ∧
+        |val (N r) - val r * (1 + val r ^ 2 * hornerR (val r ^ 2) A As)|
+          ≤ e1 * |val r * (1 + val r ^ 2 * hornerR (val r ^ 2) A As)| ∧
+        |val (D r) - hornerR (val r ^ 2) 1 Bs| ≤ e2 * |hornerR (val r ^ 2) 1 Bs|)
+    (hpos : ∀ S ∈ Set.Icc 0 (B ^ 2), 0 < 1 + S * hornerR S A As ∧ 0 < hornerR S 1 Bs)
+    (htc : B ^ 13 / 87178291200 ≤ tc) (hts : B ^ 13 / 87178291200 ≤ ts)
+    (happ : ∀ S ∈ Set.Icc 0 (B ^ 2),
+      |(1 + S * hornerR S A As) * cosT S - hornerR S 1 Bs * sinT S| +
+        |1 + S * hornerR S A As| * tc + |hornerR S 1 Bs| * ts ≤ ea * hornerR S 1 Bs * sinL S)
+    (hea : 0 ≤ ea) (hea1 : ea < 1)
+    (hLm : 0 < Lm) (hL : ∀ t ∈ Set.Icc 0 (B ^ 2), Lm ≤ sinL t) (hCm : 0 < Cm)
+    (hC : Cm ≤ 1 - B ^ 2 / 2)
+    (hG : εred / ((1 - εred) * Lm * Cm) ≤ G) (hε0 : ea / (1 - ea) * (1 + G) + G ≤ ε0)
+    (he10 : 0 ≤ e1) (he1 : e1 ≤ 1 / 2 ^ 20) (he20 : 0 ≤ e2) (he2 : e2 ≤ 1 / 2 ^ 20)
+    (hE : u * (1 + ((e1 + e2 + 1 / 2 ^ 38) * (1 + ε0) + ε0)) +
+      ((e1 + e2 + 1 / 2 ^ 38) * (1 + ε0) + ε0) + 1 / 2 ^ 60 ≤ 1 / 2 ^ 21)
+    (x : Binary32) (hx : Fin32 x) (hM : |val x| ≤ M) (hge : 1 / 4096 ≤ |val x|)
+    (w : ℕ) (k : ℤ) (hpar : (w : ℤ) % 2 = k % 2) (r : Binary32) (hrf : Fin32 r)
+    (hδρ : 1 / 2 ^ 31 ≤ |val x - k * (Real.pi / 2)|) (hρB0 : |val x - k * (Real.pi / 2)| ≤ B0)
+    (hred : |val r - (val x - k * (Real.pi / 2))| ≤ εred * |val x - k * (Real.pi / 2)|) :
+    Fin32 (if w % 2 = 0 then N r / D r else -D r / N r) ∧
+      |val (if w % 2 = 0 then N r / D r else -D r / N r) - Real.tan (val x)| ≤
+        2 ^ (3 : ℤ) * ulp (Real.tan (val x)) := by
+  generalize hρ : val x - k * (Real.pi / 2) = ρ at hδρ hρB0 hred
+  -- the kernel's range
+  have hρ0 : ρ ≠ 0 := fun h => by
+    rw [h, abs_zero] at hδρ; linarith [show (0 : ℝ) < 1 / 2 ^ 31 by norm_num]
+  have hrlo' : rlo ≤ |val r| := by
+    have := abs_sub_abs_le_abs_sub ρ (val r); rw [abs_sub_comm] at this
+    have h6 : 1 / 2 ^ 31 * (1 - εred) ≤ |ρ| * (1 - εred) :=
+      mul_le_mul_of_nonneg_right hδρ (by linarith only [hrlo0, hrlo])
+    linarith only [this, h6, hred, hrlo]
+  have hB0B : B0 ≤ B :=
+    le_trans (le_mul_of_one_le_right ((abs_nonneg _).trans hρB0) (by linarith only [hεred0])) hB
+  have hρB : |ρ| ≤ B := hρB0.trans hB0B
+  have hrB : |val r| ≤ B := by
+    have h9 := abs_sub_abs_le_abs_sub (val r) ρ
+    have h10 : |ρ| * (1 + εred) ≤ B0 * (1 + εred) :=
+      mul_le_mul_of_nonneg_right hρB0 (by linarith only [hεred0])
+    linarith only [h9, h10, hred, hB]
+  obtain ⟨hnf, hdf, hn, hd⟩ := hker r hrf hrlo' hrB
+  have hS : val r ^ 2 ∈ Set.Icc 0 (B ^ 2) :=
+    ⟨sq_nonneg _, by rw [← sq_abs]; exact pow_le_pow_left₀ (abs_nonneg _) hrB 2⟩
+  obtain ⟨hP0, hQ0⟩ := hpos _ hS
+  have hap := rat_approx (Pf := fun S => 1 + S * hornerR S A As)
+    (Qf := fun S => hornerR S 1 (Bs)) hB1 hea htc hts (fun S hS => (hpos S hS).2) happ
+    (val r) hrB
+  generalize 1 + val r ^ 2 * hornerR (val r ^ 2) A As = P at hn hap hP0
+  generalize hornerR (val r ^ 2) 1 (Bs) = Q at hd hap hQ0
+  -- facts on `r`
+  have hr0 : 0 < |val r| := lt_of_lt_of_le hrlo0 hrlo'
+  have hcr : Real.cos (val r) ≠ 0 := by
+    have := Real.one_sub_sq_div_two_le_cos (x := val r)
+    have : val r ^ 2 ≤ 1 := by
+      rw [← sq_abs]; exact pow_le_one₀ (abs_nonneg _) (hrB.trans hB1)
+    intro h; linarith
+  have hsr : Real.sin (val r) ≠ 0 := by
+    have h1' := abs_sin_ge' (val r)
+    have h2' := hL _ hS
+    intro h; rw [h, abs_zero] at h1'
+    have := mul_le_mul_of_nonneg_left h2' hr0.le
+    have := mul_pos hr0 hLm
+    linarith
+  have hrP : val r * P ≠ 0 := mul_ne_zero (abs_pos.1 hr0) hP0.ne'
+  -- `tan x` and its range
+  have hxe : val x = ρ + k * (Real.pi / 2) := by rw [← hρ]; ring
+  obtain ⟨hsl, hcl, -⟩ := f32_sincos_lower (onGrid_val hx) (by linarith only [hge])
+    (by linarith only [hM20, hM])
+  have hZlo : 1 / 2 ^ 32 ≤ |Real.tan (val x)| := by
+    rw [Real.tan_eq_sin_div_cos, abs_div, le_div_iff₀ (lt_of_lt_of_le (by norm_num) hcl)]
+    have := mul_le_mul_of_nonneg_left (Real.abs_cos_le_one (val x))
+      (by norm_num : (0 : ℝ) ≤ 1 / 2 ^ 32)
+    linarith only [hsl, this]
+  have hZhi : |Real.tan (val x)| ≤ 2 ^ 32 := by
+    rw [Real.tan_eq_sin_div_cos, abs_div, div_le_iff₀ (lt_of_lt_of_le (by norm_num) hcl)]
+    have := Real.abs_sin_le_one (val x)
+    have := mul_le_mul_of_nonneg_left hcl (by norm_num : (0 : ℝ) ≤ 2 ^ 32)
+    norm_num at this
+    linarith
+  have hG0 : 0 ≤ G := le_trans (by
+    have : 0 < 1 - εred := by linarith only [hrlo0, hrlo]
+    positivity) hG
+  have hεa : ea ≤ ea / (1 - ea) := by
+    rw [le_div_iff₀ (by linarith only [hea1])]; linarith only [mul_self_nonneg ea]
+  have hpt := tan_pert hρ0 hρB hrB hεred0 hεred1 hLm hL hCm hC hred
+  have hpc := cot_pert hρ0 hρB hrB hεred0 hεred1 hLm hL hCm hC hred
+  have hE0 : ea / (1 - ea) * (1 + G) + G ≤ ε0 := hε0
+  by_cases hk2 : w % 2 = 0
+  · simp only [hk2, ite_true]
+    have hk : k % 2 = 0 := by omega
+    rw [hxe, (tan_quad ρ k).1 hk] at hZlo hZhi ⊢
+    have ht := tan_of_approx hQ0 hcr hap
+    have hA : |val r * P / Q - Real.sin ρ / Real.cos ρ| ≤ ε0 * |Real.sin ρ / Real.cos ρ| := by
+      have := rel_compose ht (hpt.trans (mul_le_mul_of_nonneg_right hG (abs_nonneg _))) hea
+      refine this.trans (mul_le_mul_of_nonneg_right ?_ (abs_nonneg _))
+      have := mul_le_mul_of_nonneg_right hεa (by linarith only [hG0] : (0 : ℝ) ≤ 1 + G)
+      linarith only [hE0, this]
+    exact quot_close hnf hdf hn hd he10 he20 he1 he2 hQ0.ne' hA hZlo hZhi hE
+  · simp only [hk2, ite_false]
+    have hk : k % 2 = 1 := by omega
+    rw [hxe, (tan_quad ρ k).2 hk] at hZlo hZhi ⊢
+    have ht := cot_of_approx hQ0 hcr hsr hrP hea1 hap
+    have hea' : 0 ≤ ea / (1 - ea) := div_nonneg hea (by linarith only [hea1])
+    have hA : |-Q / (val r * P) - -(Real.cos ρ / Real.sin ρ)| ≤
+        ε0 * |-(Real.cos ρ / Real.sin ρ)| := by
+      rw [neg_div, neg_sub_neg, abs_neg]
+      have := rel_compose ht (hpc.trans (mul_le_mul_of_nonneg_right hG (abs_nonneg _))) hea'
+      rw [abs_sub_comm]
+      exact this.trans (mul_le_mul_of_nonneg_right hE0 (abs_nonneg _))
+    have hnd : |val (-D r) - -Q| ≤ e2 * |-Q| := by
+      rw [val_neg hdf, abs_neg, neg_sub_neg, abs_sub_comm]; exact hd
+    exact quot_close (neg_fin hdf) hnf hnd hn he20 he10 he2 he1 hrP hA hZlo hZhi
+      (by linarith only [hE])
 
 set_option maxRecDepth 8000 in
 set_option maxHeartbeats 1000000 in
@@ -160,7 +301,8 @@ theorem tanRatF_spec
     (hP3f : Fin32 NP3) (hONEf : Fin32 ONE) (haf : Fin32 a) (has : ∀ c ∈ as, Fin32 c)
     (hbs : ∀ c ∈ bs, Fin32 c)
     (hT : val T = tT) (hIP : val IP = ip) (hSH : val SH = 12582912)
-    (hP1 : val NP1 = -p1) (hP2 : val NP2 = -p2) (hP3 : val NP3 = -p3) (hm1 : p1 = m1 * 2 ^ (-23 : ℤ))
+    (hP1 : val NP1 = -p1) (hP2 : val NP2 = -p2) (hP3 : val NP3 = -p3)
+    (hm1 : p1 = m1 * 2 ^ (-23 : ℤ))
     (hONE : val ONE = 1)
     (hT12 : tT = 1 / 4096) (hM20 : M < 2 ^ 20)
     (hMip : M * |ip| ≤ 2097152) (hip1 : |ip| ≤ 1) (hKmax : M * |ip| + 1 / 2 ≤ Kmax)
@@ -200,7 +342,7 @@ theorem tanRatF_spec
   unfold tanRatF
   by_cases htin : ExecFloat.Binary.abs x < T
   · simp only [htin, ite_true]
-    refine ⟨hx, tiny_close' hx ?_⟩
+    refine ⟨hx, tan_tiny_close hx ?_⟩
     have := (lt_iff (abs_fin hx) hTf).1 htin
     rw [val_abs hx, hT, hT12] at this
     exact this
@@ -225,112 +367,15 @@ theorem tanRatF_spec
     have := div_nonneg hc (by norm_num : (0 : ℝ) ≤ 1 / 2 ^ 31)
     have := mul_nonneg hu0 (by linarith only [hu0] : (0 : ℝ) ≤ 2 + u)
     linarith
-  -- the reduction
-  have hdist : ∀ y : Binary32, Fin32 y → |val y| ≤ M → ∀ k : ℤ, k ≠ 0 → |k| ≤ Kmax →
-      1 / 2 ^ 31 ≤ |val y - k * (Real.pi / 2)| := by
-    intro y hy hyM k hk0 _
-    have h2 : OnGrid (2 * val y) := by
-      obtain ⟨m, e, he, hm, hel⟩ := onGrid_val hy
-      exact ⟨m, e + 1, by rw [he, zpow_add_one₀ two_ne_zero]; ring, hm, by omega⟩
-    have h2M : |2 * val y| < 2 ^ (21 : ℤ) := by
-      rw [abs_mul, abs_two]; norm_num; linarith only [hM20, hyM]
-    have := Mathri.F32.PiDistHCert.pi_dist h2 h2M k hk0
-    rw [show 2 * val y - k * Real.pi = 2 * (val y - k * (Real.pi / 2)) by ring, abs_mul,
-      abs_two] at this
-    linarith only [this]
   obtain ⟨htf, hrf, k, hpar, hδρ, hρB0, hred⟩ := tanRed_spec hIPf hSHf hP1f hP2f hP3f hIP hSH
-    hP1 hP2 hP3 hm1 hdist hMip hip1 hKmax hB0 h1 hτ2 hKτ2 hτ hKτ (by norm_num) hεred x hx hM
-    (le_trans (by norm_num) hge)
-  generalize tanRed IP SH NP1 NP2 NP3 x = r at hrf hred ⊢
-  generalize hρ : val x - k * (Real.pi / 2) = ρ at hδρ hρB0 hred
-  -- the kernel's range
-  have hρ0 : ρ ≠ 0 := fun h => by rw [h, abs_zero] at hδρ; linarith [show (0 : ℝ) < 1 / 2 ^ 31 by norm_num]
-  have hrlo' : rlo ≤ |val r| := by
-    have := abs_sub_abs_le_abs_sub ρ (val r); rw [abs_sub_comm] at this
-    have h6 : 1 / 2 ^ 31 * (1 - εred) ≤ |ρ| * (1 - εred) :=
-      mul_le_mul_of_nonneg_right hδρ (by linarith only [hrlo0, hrlo])
-    linarith only [this, h6, hred, hrlo]
-  have hB0B : B0 ≤ B :=
-    le_trans (le_mul_of_one_le_right ((abs_nonneg _).trans hρB0) (by linarith only [hεred0])) hB
-  have hρB : |ρ| ≤ B := hρB0.trans hB0B
-  have hrB : |val r| ≤ B := by
-    have h9 := abs_sub_abs_le_abs_sub (val r) ρ
-    have h10 : |ρ| * (1 + εred) ≤ B0 * (1 + εred) :=
-      mul_le_mul_of_nonneg_right hρB0 (by linarith only [hεred0])
-    linarith only [h9, h10, hred, hB]
-  obtain ⟨hnf, hdf, hn, hd⟩ := ratKer_spec a as ONE bs haf has hONEf hONE hbs (hB1.trans (by norm_num))
-    hrlo0 hsafe hpos hN hD r hrf hrlo' hrB
-  have hS : val r ^ 2 ∈ Set.Icc 0 (B ^ 2) :=
-    ⟨sq_nonneg _, by rw [← sq_abs]; exact pow_le_pow_left₀ (abs_nonneg _) hrB 2⟩
-  obtain ⟨hP0, hQ0⟩ := hpos _ hS
-  have hap := rat_approx (Pf := fun S => 1 + S * hornerR S (val a) (as.map val))
-    (Qf := fun S => hornerR S 1 (bs.map val)) hB1 hea htc hts (fun S hS => (hpos S hS).2) happ
-    (val r) hrB
-  generalize 1 + val r ^ 2 * hornerR (val r ^ 2) (val a) (as.map val) = P at hn hap hP0
-  generalize hornerR (val r ^ 2) 1 (bs.map val) = Q at hd hap hQ0
-  -- facts on `r`
-  have hr0 : 0 < |val r| := lt_of_lt_of_le hrlo0 hrlo'
-  have hcr : Real.cos (val r) ≠ 0 := by
-    have := Real.one_sub_sq_div_two_le_cos (x := val r)
-    have : val r ^ 2 ≤ 1 := by
-      rw [← sq_abs]; exact pow_le_one₀ (abs_nonneg _) (hrB.trans hB1)
-    intro h; linarith
-  have hsr : Real.sin (val r) ≠ 0 := by
-    have h1' := abs_sin_ge' (val r)
-    have h2' := hL _ hS
-    intro h; rw [h, abs_zero] at h1'
-    have := mul_le_mul_of_nonneg_left h2' hr0.le
-    have := mul_pos hr0 hLm
-    linarith
-  have hrP : val r * P ≠ 0 := mul_ne_zero (abs_pos.1 hr0) hP0.ne'
-  -- `tan x` and its range
-  have hxe : val x = ρ + k * (Real.pi / 2) := by rw [← hρ]; ring
-  obtain ⟨hsl, hcl, -⟩ := f32_sincos_lower (onGrid_val hx) (by linarith only [hge]) (by linarith only [hM20, hM])
-  have hZlo : 1 / 2 ^ 32 ≤ |Real.tan (val x)| := by
-    rw [Real.tan_eq_sin_div_cos, abs_div, le_div_iff₀ (lt_of_lt_of_le (by norm_num) hcl)]
-    have := mul_le_mul_of_nonneg_left (Real.abs_cos_le_one (val x))
-      (by norm_num : (0 : ℝ) ≤ 1 / 2 ^ 32)
-    linarith only [hsl, this]
-  have hZhi : |Real.tan (val x)| ≤ 2 ^ 32 := by
-    rw [Real.tan_eq_sin_div_cos, abs_div, div_le_iff₀ (lt_of_lt_of_le (by norm_num) hcl)]
-    have := Real.abs_sin_le_one (val x)
-    have := mul_le_mul_of_nonneg_left hcl (by norm_num : (0 : ℝ) ≤ 2 ^ 32)
-    norm_num at this
-    linarith
-  have hG0 : 0 ≤ G := le_trans (by
-    have : 0 < 1 - εred := by linarith only [hrlo0, hrlo]
-    positivity) hG
-  have hεa : ea ≤ ea / (1 - ea) := by
-    rw [le_div_iff₀ (by linarith only [hea1])]; linarith only [mul_self_nonneg ea]
-  have hpt := tan_pert hρ0 hρB hrB hεred0 hεred1 hLm hL hCm hC hred
-  have hpc := cot_pert hρ0 hρB hrB hεred0 hεred1 hLm hL hCm hC hred
-  have hE0 : ea / (1 - ea) * (1 + G) + G ≤ ε0 := hε0
-  by_cases hk2 : ExecFloat.Binary.toNatBits (ExecFloat.Binary.fma x IP SH) % 2 = 0
-  · simp only [hk2, ite_true]
-    have hk : k % 2 = 0 := by omega
-    rw [hxe, (tan_quad ρ k).1 hk] at hZlo hZhi ⊢
-    have ht := tan_of_approx hQ0 hcr hap
-    have hA : |val r * P / Q - Real.sin ρ / Real.cos ρ| ≤ ε0 * |Real.sin ρ / Real.cos ρ| := by
-      have := rel_compose ht (hpt.trans (mul_le_mul_of_nonneg_right hG (abs_nonneg _))) hea
-      refine this.trans (mul_le_mul_of_nonneg_right ?_ (abs_nonneg _))
-      have := mul_le_mul_of_nonneg_right hεa (by linarith only [hG0] : (0 : ℝ) ≤ 1 + G)
-      linarith only [hE0, this]
-    exact quot_close hnf hdf hn hd he10 he20 he1 he2 hQ0.ne' hA hZlo hZhi hE
-  · simp only [hk2, ite_false]
-    have hk : k % 2 = 1 := by omega
-    rw [hxe, (tan_quad ρ k).2 hk] at hZlo hZhi ⊢
-    have ht := cot_of_approx hQ0 hcr hsr hrP hea1 hap
-    have hea' : 0 ≤ ea / (1 - ea) := div_nonneg hea (by linarith only [hea1])
-    have hA : |-Q / (val r * P) - -(Real.cos ρ / Real.sin ρ)| ≤
-        ε0 * |-(Real.cos ρ / Real.sin ρ)| := by
-      rw [neg_div, neg_sub_neg, abs_neg]
-      have := rel_compose ht (hpc.trans (mul_le_mul_of_nonneg_right hG (abs_nonneg _))) hea'
-      rw [abs_sub_comm]
-      exact this.trans (mul_le_mul_of_nonneg_right hE0 (abs_nonneg _))
-    have hnd : |val (-hornerF (r * r) ONE bs) - -Q| ≤ e2 * |-Q| := by
-      rw [val_neg hdf, abs_neg, neg_sub_neg, abs_sub_comm]; exact hd
-    exact quot_close (neg_fin hdf) hnf hnd hn he20 he10 he2 he1 hrP hA hZlo hZhi
-      (by linarith only [hE])
+    hP1 hP2 hP3 hm1 (tan_pi_dist hM20) hMip hip1 hKmax hB0 h1 hτ2 hKτ2 hτ hKτ (by norm_num) hεred
+    x hx hM (le_trans (by norm_num) hge)
+  have hn := fun r hr hlo hhi => ratKer_spec a as ONE bs haf has hONEf hONE hbs
+    (hB1.trans (by norm_num)) hrlo0 hsafe hpos hN hD r hr hlo hhi
+  exact tanQuot_spec (N := oddPolyF a as) (D := fun r => hornerF (r * r) ONE bs)
+    (A := val a) (As := as.map val) (Bs := bs.map val) hM20 hεred0 hεred1 hrlo0 hrlo hB hB1 hn
+    hpos htc hts happ hea hea1 hLm hL hCm hC hG hε0 he10 he1 he20 he2 hE x hx hM hge
+    (ExecFloat.Binary.toNatBits (ExecFloat.Binary.fma x IP SH)) k hpar _ hrf hδρ hρB0 hred
 
 /-- The facts on π/2 that `tanRatF_spec` asks, from rational bounds on π. -/
 theorem ratPi_checks {lo hi ip p1 p2 p3 M B0 Kmax τ2 τ : ℚ} (hlo : (lo : ℝ) < Real.pi)

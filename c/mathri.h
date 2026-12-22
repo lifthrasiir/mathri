@@ -220,7 +220,8 @@ MATHRI_GRID32(MATHRI_DECL32, cosf)
    mathri_tanf_p0..p2 run mathri_tanf_p0 (Lean: Mathri.Tan.F32.P0.Gen.certified),
    mathri_tanf_p3..p22 run mathri_tanf_p3 (Lean: Mathri.Tan.F32.P3.Gen.tan_spec).
    Without hardware FMA: mathri_tanf_cr runs mathri_tanf_cr (Lean: Mathri.Tan.F32.CR.CellPoly.Inst.tanf_spec (axiom: Mathri.TMD.tanf_tmd, Mathri.TMD.tanf_cell)),
-   mathri_tanf_p0..p22 run mathri_tanf_cr (Lean: Mathri.Tan.F32.CR.CellPoly.Inst.tanf_spec (axiom: Mathri.TMD.tanf_tmd, Mathri.TMD.tanf_cell)), in the SPMD versions mathri_tanf_p0 (Lean: Mathri.Tan.F32.P0.NoFma.certified).
+   mathri_tanf_p0..p2 run mathri_tanf_cr (Lean: Mathri.Tan.F32.CR.CellPoly.Inst.tanf_spec (axiom: Mathri.TMD.tanf_tmd, Mathri.TMD.tanf_cell)), in the SPMD versions mathri_tanf_p0 (Lean: Mathri.Tan.F32.P0.NoFma.certified),
+   mathri_tanf_p3..p22 run mathri_tanf_p3 (Lean: Mathri.Tan.F32.P3.NoFma.Gen.tan_spec).
    The versions _x4/_x8/_x16 run their own programs, where named, else the same programs lane by lane. */
 MATHRI_GRID32(MATHRI_DECL32, tanf)
 
@@ -3071,23 +3072,15 @@ mathri_f32x8 mathri_impl_cosf_p4_x8(mathri_f32x8 x);
 mathri_f32x16 mathri_impl_cosf_p4_x16(mathri_f32x16 x);
 #endif
 #endif
-#if MATHRI_FMA
 float mathri_impl_tanf_p3(float x);
-#endif
 #ifdef MATHRI_VEC128
-#if MATHRI_FMA
 mathri_f32x4 mathri_impl_tanf_p3_x4(mathri_f32x4 x);
 #endif
-#endif
 #ifdef MATHRI_VEC256
-#if MATHRI_FMA
 mathri_f32x8 mathri_impl_tanf_p3_x8(mathri_f32x8 x);
 #endif
-#endif
 #ifdef MATHRI_VEC512
-#if MATHRI_FMA
 mathri_f32x16 mathri_impl_tanf_p3_x16(mathri_f32x16 x);
-#endif
 #endif
 float mathri_impl_tanf_p0(float x);
 #ifdef MATHRI_VEC128

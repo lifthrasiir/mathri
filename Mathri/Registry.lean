@@ -69,6 +69,7 @@ public import Mathri.Cos.F32.P0.NoFma
 public import Mathri.Sin.F32.NoFma
 public import Mathri.Cos.F32.NoFma
 public import Mathri.Tan.F32.P3.Gen
+public import Mathri.Tan.F32.P3.NoFma.Gen
 public import Mathri.Pi.F32.Inst
 public import Mathri.Pi.F32.P2.Gen
 public import Mathri.Pi.F32.P4.Gen
@@ -672,7 +673,7 @@ def tanf : Fam where
     { impl := Tan.ofTanfCR Tan.F32.CR.CellPoly.Inst.tanf_cr
         "Mathri.TMD.tanf_tmd, Mathri.TMD.tanf_cell"
       spmd := some (Tan.ofTanfCR Tan.F32.CR.CellPoly.Gen.cr "Mathri.TMD.tanf_cell") }]
-  ladderNoFma := [
+  ladderNoFma := [prog Tan.ofTanf Tan.F32.P3.NoFma.Gen.certified,
     rungAt (.p 0)
       { impl := Tan.ofTanfCR Tan.F32.CR.CellPoly.Inst.tanf_cr
           "Mathri.TMD.tanf_tmd, Mathri.TMD.tanf_cell"
@@ -2676,6 +2677,12 @@ theorem tanf_p3_any (m : IR.Mode) :
     Tan.TanSpecFull (Tan.F32.P3.Gen.certified.fn.runAlt Tan.F32.P0.Gen.certified.fn m) 3 :=
   Tan.F32.P3.Gen.any m
 
+/-- The FMA-free `mathri_tanf_p3` keeps its promise in every rounding mode: the FMA-free
+`mathri_tanf_p0` outside round-to-nearest. -/
+theorem tanf_p3_nf_any (m : IR.Mode) :
+    Tan.TanSpecFull (Tan.F32.P3.NoFma.Gen.certified.fn.runAlt Tan.F32.P0.NoFma.certified.fn m) 3 :=
+  Tan.F32.P3.NoFma.Gen.any m
+
 /-- `mathri_cosf_p0` keeps its promise in every rounding mode: `mathri_cosf_p0_any` outside
 round-to-nearest. -/
 theorem cosf_p0_any (m : IR.Mode) :
@@ -3269,6 +3276,8 @@ def altModes32NoFma : List AltMode32 :=
      "Mathri.Sin.F32.P0.GenAny.noFma_any" sinf_p0_nf_any "Mathri.Registry.sinf_p0_nf_any",
   Sin.altSinf Sin.F32.P3.NoFma.Gen.certified Sin.F32.P0.GenAny.noFma Sin.F32.P0.GenAny.noFma_any
      "Mathri.Sin.F32.P0.GenAny.noFma_any" sinf_p3_nf_any "Mathri.Registry.sinf_p3_nf_any",
+  Tan.altTanf Tan.F32.P3.NoFma.Gen.certified Tan.F32.P0.NoFma.certified Tan.F32.P0.NoFma.any
+     "Mathri.Tan.F32.P0.NoFma.any" tanf_p3_nf_any "Mathri.Registry.tanf_p3_nf_any",
   Cos.altCosf NoFma.cosfP0 Cos.F32.P0.GenAny.noFma Cos.F32.P0.GenAny.noFma_any
      "Mathri.Cos.F32.P0.GenAny.noFma_any" cosf_p0_nf_any "Mathri.Registry.cosf_p0_nf_any",
   Cos.altCosf Cos.F32.P4.NoFma.Gen.certified Cos.F32.P0.GenAny.noFma Cos.F32.P0.GenAny.noFma_any

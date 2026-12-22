@@ -13,7 +13,7 @@ mathri_cosf_cr full cr any
 mathri_cosf_p0_any full 0 any
 mathri_cosf_p0_scalar full 0 nofma
 mathri_cosf_p4 full 4 nofma
-mathri_tanf_p3 full 3 fma
+mathri_tanf_p3 full 3 any
 mathri_tanf_p0 full 0 any
 mathri_tanf_cr full cr any
 mathri_sinpif_p12 full 12 any
