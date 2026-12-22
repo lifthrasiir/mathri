@@ -113,13 +113,13 @@ def l1pn32FastIR (P : LP32Words) {Γ : List Ty} : Exp (.f32 :: Γ) .f32 :=
     (.let_ (.add (.mul (v# 5) (v# 2)) (v# 1))
     (.add (.mul (v# 0) (lpn32HornIR P.cs)) (v# 1)))
 
-private theorem l1p32FastIR_eval (P : LP32Words) {Γ : List Ty} (x : Binary32) (ρ : Env Γ) :
+theorem l1p32FastIR_eval (P : LP32Words) {Γ : List Ty} (x : Binary32) (ρ : Env Γ) :
     (l1p32FastIR P).eval (.cons x ρ) = l1p32Fast P x := by
   unfold Exp.eval l1p32FastIR l1p32RedIR
   simp only [Exp.evalP, Env.get, hornIR_eval]
   rfl
 
-private theorem l1pn32FastIR_eval (P : LP32Words) {Γ : List Ty} (x : Binary32) (ρ : Env Γ) :
+theorem l1pn32FastIR_eval (P : LP32Words) {Γ : List Ty} (x : Binary32) (ρ : Env Γ) :
     (l1pn32FastIR P).eval (.cons x ρ) = l1pn32Fast P x := by
   unfold Exp.eval l1pn32FastIR l1p32RedIR
   simp only [Exp.evalP, Env.get, hornnIR_eval]

@@ -1802,6 +1802,7 @@ MATHRI_THUNK64_n(compoundn, p8, compoundn_p0)
 MATHRI_THUNK64_n(compoundn, p9, compoundn_p0)
 MATHRI_THUNK64_n(compoundn, p10, compoundn_p0)
 MATHRI_THUNK64_n(compoundn, p11, compoundn_p0)
+#if !MATHRI_FMA
 MATHRI_THUNK64_n(compoundn, p12, compoundn_p0)
 MATHRI_THUNK64_n(compoundn, p13, compoundn_p0)
 MATHRI_THUNK64_n(compoundn, p14, compoundn_p0)
@@ -1842,3 +1843,4 @@ MATHRI_THUNK64_n(compoundn, p48, compoundn_p0)
 MATHRI_THUNK64_n(compoundn, p49, compoundn_p0)
 MATHRI_THUNK64_n(compoundn, p50, compoundn_p0)
 MATHRI_THUNK64_n(compoundn, p51, compoundn_p0)
+#endif

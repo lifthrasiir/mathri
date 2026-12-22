@@ -146,6 +146,19 @@ least is `1.02·2^-30` (at `x = -0x1.0d6a8p-57`), so the rounding of `Θ` is nev
 
 The theorem is `Mathri.Compoundn.F32.IN.Gen.compoundnf_in`.
 
+### `mathri_compoundnf_p14`
+
+`Mathri/Compoundn/F32/P14` (with FMA; `P14/NoFma.lean` without): within `2^14` ulp, with no axiom,
+all in binary32 on the fast path, in the shell of `p0` (`cmfG`):
+
+    L = log2(1 + x)       `log2p1f_p6`'s kernel (`l1p32Fast`; with the guard `l1p32Test` on `x`)
+    t = RN((float)n · L)
+    |t| < 125         → 2^t by `exp2f_p6`'s polynomial (`Mathri.Exp2.e2pFast`)
+    otherwise         → `p0`'s core, as a cold call (also for `n` beyond what the guard admits)
+
+The bound is `pzBoundT14` (`Mathri/Pow/F32/PnBoundT.lean`) on the real-level lemma `pz_fastR`
+(`PnSpecR.lean`), shared with `rootnf_p14`. It replaces `p0`'s binary64 chain by binary32
+arithmetic and is faster in every configuration, scalar and SPMD, so `p14` runs everywhere.
 
 ## Programs: binary64
 
@@ -184,6 +197,29 @@ power of two is `pown`'s FMA-free one.
 Both programs are proved with no axiom:
 - `Mathri.Compoundn.F64.P0.Inst.compoundn_p0`;
 - `Mathri.Compoundn.F64.P0.Inst.compoundn_p0NoFma`.
+
+### `mathri_compoundn_p12` (FMA only)
+
+Within `2^12` ulp, with no axiom (`Mathri/Compoundn/F64/P12`). The core `cqMagW` is `pow_p12`'s
+(`Mathri.Pow.pqMagS`) on `log2(1 + x)`:
+
+    |x| < 2^-450 or |n| > 2^53   `p0`'s core, as a cold call
+    otherwise                    t = fma(nd, Lk, RN(nd·ck)),  nd = (double)n,
+                                 2^t by `exp2_p1`'s fast path (`exp2_p0` cold from |t| ≥ 1012)
+
+with `Lk + ck ≈ log2(1 + x)`:
+
+    |x| < 2^-25   Lk = RN(h + l) from `log2p1_cr`'s small arm (`cnSm`), ck = 0
+    otherwise     X + T = 1 + x (`log1pT`), c = RN(T/X), Lk = `log2_p1`'s fast path on X
+                  (`Mathri.Pow.p12Log`), ck = RN(c·K)
+
+- `(double)n` is exact for `|n| ≤ 2^53`. `ck` and `T/X` are below `2^-51`, so `Lk + ck` is within
+  `4.0005u·|ℓ| + 2^-1072` of `ℓ = log2(1 + x)` (`cq_main`, `cq_small`), and with the single
+  rounding of the fused `t` the exponent is within `5.001u·|X| + 2^-1000` of `X = n·ℓ`
+  (`cq_t_real`): the bound of `pow_p12`'s exponent, so its power of two (`pq_exp`) applies
+  unchanged (`cqMagW_p12` in `Mathri/Compoundn/F64/P12/Spec.lean`).
+- The shell is `compoundn_p0`'s (`compoundnG`).
+- Without FMA the names run `p0`'s FMA-free program (`log2_p1` and `exp2_p1` need FMA).
 
 ## Tests
 

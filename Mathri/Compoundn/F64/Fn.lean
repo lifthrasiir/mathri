@@ -313,7 +313,7 @@ private theorem cnMagIR_eval (L : L64Words) (E : E64Words) (x : Binary64) (n : B
       hc, pdEKIR_eval, ite_self, pdTPIR_eval, pdMAIR_eval]
     rfl
 
-private theorem cnMagWIR_eval (L : L64Words) (E : E64Words) (x : Binary64) (n : BitVec 64) :
+theorem cnMagWIR_eval (L : L64Words) (E : E64Words) (x : Binary64) (n : BitVec 64) :
     (cnMagWIR nf L E).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons n (.cons x .nil)) =
       cnMagW nf L E x n := by
   simp only [cnMagWIR, Exp.evalP, cnMagIR_eval]

@@ -1203,9 +1203,11 @@ MATHRI_GRID64P(MATHRI_DECL64_n, rootn)
    finite binary32, and mathri_compoundnf_cr(x, n) is (1 + x)^n correctly rounded to nearest-even;
    n = 0, zeros, x = -1, infinities, NaN and x < -1 follow ISO C Annex F (F.10.4.2).
    mathri_compoundnf_cr runs mathri_compoundnf_cr (Lean: Mathri.Compoundn.F32.CR.Gen.compoundnf_cr (axiom: Mathri.TMD.compoundnf_tmd)),
-   mathri_compoundnf_p0..p22 run mathri_compoundnf_p0 (Lean: Mathri.Compoundn.F32.P0.Inst.compoundnf_p0).
+   mathri_compoundnf_p0..p13 run mathri_compoundnf_p0 (Lean: Mathri.Compoundn.F32.P0.Inst.compoundnf_p0),
+   mathri_compoundnf_p14..p22 run mathri_compoundnf_p14 (Lean: Mathri.Compoundn.F32.P14.Inst.compoundnf_p14).
    Without hardware FMA: mathri_compoundnf_cr runs mathri_compoundnf_cr (Lean: Mathri.Compoundn.F32.CR.Gen.compoundnf_cr (axiom: Mathri.TMD.compoundnf_tmd)),
-   mathri_compoundnf_p0..p22 run mathri_compoundnf_p0 (Lean: Mathri.Compoundn.F32.P0.Inst.compoundnf_p0NoFma).
+   mathri_compoundnf_p0..p13 run mathri_compoundnf_p0 (Lean: Mathri.Compoundn.F32.P0.Inst.compoundnf_p0NoFma),
+   mathri_compoundnf_p14..p22 run mathri_compoundnf_p14 (Lean: Mathri.Compoundn.F32.P14.NoFma.compoundnf_p14).
    The versions _x4/_x8/_x16 run the same programs lane by lane. */
 MATHRI_GRID32(MATHRI_DECL32_n, compoundnf)
 
@@ -1213,7 +1215,8 @@ MATHRI_GRID32(MATHRI_DECL32_n, compoundnf)
    is within 2^N ulp of (1 + x)^n, or +inf where a value within 2^N ulp of it is beyond the largest
    finite binary64; n = 0, zeros, x = -1, infinities, NaN and x < -1 follow ISO C Annex F
    (F.10.4.2).
-   mathri_compoundn_p0..p51 run mathri_compoundn_p0 (Lean: Mathri.Compoundn.F64.P0.Inst.compoundn_p0).
+   mathri_compoundn_p0..p11 run mathri_compoundn_p0 (Lean: Mathri.Compoundn.F64.P0.Inst.compoundn_p0),
+   mathri_compoundn_p12..p51 run mathri_compoundn_p12 (Lean: Mathri.Compoundn.F64.P12.Inst.compoundn_p12).
    Without hardware FMA: mathri_compoundn_p0..p51 run mathri_compoundn_p0 (Lean: Mathri.Compoundn.F64.P0.Inst.compoundn_p0NoFma).
    No mathri_compoundn_cr: no search of the hardest cases of the binary64 (1 + x)^n exists
    The versions _x2/_x4/_x8 run the same programs lane by lane. */
@@ -6082,6 +6085,16 @@ mathri_f64x4 mathri_impl_rootn_p0_x4(mathri_f64x4 x, mathri_i64x4 n);
 #ifdef MATHRI_VEC512
 mathri_f64x8 mathri_impl_rootn_p0_x8(mathri_f64x8 x, mathri_i64x8 n);
 #endif
+float mathri_impl_compoundnf_p14(float x, int64_t n);
+#ifdef MATHRI_VEC128
+mathri_f32x4 mathri_impl_compoundnf_p14_x4(mathri_f32x4 x, mathri_i64x4 n);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f32x8 mathri_impl_compoundnf_p14_x8(mathri_f32x8 x, mathri_i64x8 n);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16 mathri_impl_compoundnf_p14_x16(mathri_f32x16 x, mathri_i64x16 n);
+#endif
 float mathri_impl_compoundnf_p0(float x, int64_t n);
 #ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_compoundnf_p0_x4(mathri_f32x4 x, mathri_i64x4 n);
@@ -6101,6 +6114,24 @@ mathri_f32x8 mathri_impl_compoundnf_cr_x8(mathri_f32x8 x, mathri_i64x8 n);
 #endif
 #ifdef MATHRI_VEC512
 mathri_f32x16 mathri_impl_compoundnf_cr_x16(mathri_f32x16 x, mathri_i64x16 n);
+#endif
+#if MATHRI_FMA
+double mathri_impl_compoundn_p12(double x, int64_t n);
+#endif
+#ifdef MATHRI_VEC128
+#if MATHRI_FMA
+mathri_f64x2 mathri_impl_compoundn_p12_x2(mathri_f64x2 x, mathri_i64x2 n);
+#endif
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+mathri_f64x4 mathri_impl_compoundn_p12_x4(mathri_f64x4 x, mathri_i64x4 n);
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+mathri_f64x8 mathri_impl_compoundn_p12_x8(mathri_f64x8 x, mathri_i64x8 n);
+#endif
 #endif
 double mathri_impl_compoundn_p0(double x, int64_t n);
 #ifdef MATHRI_VEC128

@@ -297,9 +297,12 @@ public import Mathri.Rootn.F64.P0.Inst
 public import Mathri.Rootn.F64.P12.Inst
 public import Mathri.Compoundn.Promise
 public import Mathri.Compoundn.F32.P0.Inst
+public import Mathri.Compoundn.F32.P14.Inst
+public import Mathri.Compoundn.F32.P14.NoFma
 public import Mathri.Compoundn.F32.CR.Gen
 public import Mathri.Compoundn.F32.IN.Gen
 public import Mathri.Compoundn.F64.P0.Inst
+public import Mathri.Compoundn.F64.P12.Inst
 public import Mathri.Cbrt.Promise
 public import Mathri.Cbrt.F32.CR.Gen
 public import Mathri.Cbrt.F32.P16.Gen
@@ -969,15 +972,18 @@ def rootn : Fam where
 
 def compoundnf : Fam where
   F := Compoundn.compoundnf
-  ladder := [prog Compoundn.ofCompoundnf Compoundn.F32.P0.Inst.compoundnf_p0,
+  ladder := [prog Compoundn.ofCompoundnf Compoundn.F32.P14.Inst.compoundnf_p14,
+    prog Compoundn.ofCompoundnf Compoundn.F32.P0.Inst.compoundnf_p0,
     prog Compoundn.ofCompoundnfCR Compoundn.F32.CR.Gen.compoundnf_cr]
-  ladderNoFma := [prog Compoundn.ofCompoundnf Compoundn.F32.P0.Inst.compoundnf_p0NoFma,
+  ladderNoFma := [prog Compoundn.ofCompoundnf Compoundn.F32.P14.NoFma.compoundnf_p14,
+    prog Compoundn.ofCompoundnf Compoundn.F32.P0.Inst.compoundnf_p0NoFma,
     prog Compoundn.ofCompoundnfCR Compoundn.F32.CR.Gen.compoundnf_cr]
 
 /-- No `cr` (`Compoundn.compoundn.noCR`). -/
 def compoundn : Fam where
   F := Compoundn.compoundn
-  ladder := [prog Compoundn.ofCompoundn Compoundn.F64.P0.Inst.compoundn_p0]
+  ladder := [prog Compoundn.ofCompoundn Compoundn.F64.P12.Inst.compoundn_p12,
+    prog Compoundn.ofCompoundn Compoundn.F64.P0.Inst.compoundn_p0]
   ladderNoFma := [prog Compoundn.ofCompoundn Compoundn.F64.P0.Inst.compoundn_p0NoFma]
 
 /-- `cr` serves every name below the `pN` tiers, which are proved in every mode and compute the
