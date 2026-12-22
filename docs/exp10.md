@@ -56,6 +56,15 @@ Without FMA (`Mathri/Exp10/F64/P1/NoFma/`, theorem `Mathri.Exp10.F64.P1.NoFma.ce
 
 Outside round-to-nearest both run, on `|x| < 300`, `p0`'s program of every mode ([Directed rounding modes](#directed-rounding-modes); `Mathri.Exp10.F64.AnyMode.Inst.p1`, `.p1NoFma` in `Mathri.Registry.altModes64` and `altModes64NoFma`). A degree-3 program in the manner of `mathri_exp_p9` (one reduction term) would be about 12% faster in latency and no faster in throughput; it was not added. A degree-2 program was no faster still.
 
+## `p49` (Schraudolph's trick)
+
+`mathri_exp10_p49` is the binary64 form of the trick of [`mathri_exp2f_p20`](exp2f.md#p20-in-binary32-schraudolphs-trick) (`Mathri/Exp10/F64/P49/Fn.lean`): where `|x| < 304` (NaN and infinities fail the test)
+
+    s = x·A + 1.5·2^52            a product and a sum, no FMA; the word of s ends in k = round(A·x)
+    y = ofBits((bits(s) << 36) + 0x3fef500000000000)       2^(k/2^16 - 11/256) in the linear interpolation
+
+and the faithful `mathri_exp10_p0` elsewhere. The word is within a factor `15/16 … 17/16` of `10^x` (the same chord argument as the binary32 `p20`, `Mathri.Exp2.e2sWord64_spec` in `Mathri/Exp2/F64/SchWord.lean`; `Mathri/Exp2/F64/SchRed.lean` reads `k` off `s`), so `y` is within 2<sup>49</sup> ulp with no axiom (the largest error found over the test inputs is 2<sup>47.5</sup> ulp). The FMA-free `p49NoFma` has the same fast path (it has no FMA) and the FMA-free `p0` as its slow path. Outside round-to-nearest the name runs the program of every mode of `mathri_exp10_p1` (`Mathri.Exp10.F64.AnyMode.Inst.p49`, `altModes64`), as `p1` does.
+
 ## Correct rounding
 
 `mathri_exp10_cr` runs the fast path with `exp2`'s Ziv test, and otherwise, and for every subnormal result, an accurate path: `exp2`'s straight-line integer program after the binary64 `exp`'s reduction with the constant of base 10 (`Mathri/Exp10/F64/CR/`):

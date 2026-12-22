@@ -8,6 +8,7 @@ module
 
 public import Mathri.Exp.F64.AnyMode.Kernel
 public import Mathri.Exp.F64.AnyMode.Spec
+public import Mathri.Exp.F64.P49.Gen
 public import Mathri.Exp.F64.Inst
 public import Mathri.Exp.F64.P9.Gen
 public import Mathri.Exp2.F64.AnyMode.Data
@@ -62,5 +63,15 @@ def p0NoFma : AltMode64 :=
 def p1NoFma : AltMode64 :=
   altExp F64.Inst.p1NoFma zero_le_one (anyNoFma "mathri_exp_p1_any") (anyNoFma_spec _)
     "Mathri.Exp.F64.AnyMode.Inst.p1NoFma"
+
+/-- `mathri_exp_p49`, `any` (as `mathri_exp_p49_any`) outside round-to-nearest. -/
+def p49 : AltMode64 :=
+  altExp F64.P49.Gen.p49 (by decide) (any "mathri_exp_p49_any") (any_spec _)
+    "Mathri.Exp.F64.AnyMode.Inst.p49"
+
+/-- `mathri_exp_p49` without FMA, `anyNoFma` outside round-to-nearest. -/
+def p49NoFma : AltMode64 :=
+  altExp F64.P49.Gen.p49NoFma (by decide) (anyNoFma "mathri_exp_p49_any") (anyNoFma_spec _)
+    "Mathri.Exp.F64.AnyMode.Inst.p49NoFma"
 
 end Mathri.Exp.F64.AnyMode.Inst

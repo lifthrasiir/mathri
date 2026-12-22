@@ -533,7 +533,4 @@ MATHRI_THUNK64(exp, p45, exp_p9)
 MATHRI_THUNK64(exp, p46, exp_p9)
 MATHRI_THUNK64(exp, p47, exp_p9)
 MATHRI_THUNK64(exp, p48, exp_p9)
-MATHRI_THUNK64(exp, p49, exp_p9)
-MATHRI_THUNK64(exp, p50, exp_p9)
-MATHRI_THUNK64(exp, p51, exp_p9)
 #endif

@@ -115,6 +115,7 @@ public import Mathri.Exp2.F32.P0.NoFma
 public import Mathri.Exp2.F32.P6.NoFma
 public import Mathri.Exp2.F32.P16.NoFma
 public import Mathri.Exp2.F64.Inst
+public import Mathri.Exp2.F64.P49.Gen
 public import Mathri.Exp2.F64.AnyMode.Inst
 public import Mathri.Exp.F64.AnyMode.Inst
 public import Mathri.Exp10.F64.AnyMode.Inst
@@ -128,6 +129,7 @@ public import Mathri.Asinh.F64.AnyMode.AsinhInst
 public import Mathri.Asinh.F64.AnyMode.AtanhInst
 public import Mathri.Exp.F64.Inst
 public import Mathri.Exp.F64.P9.Gen
+public import Mathri.Exp.F64.P49.Gen
 public import Mathri.Log2.F32.Inst
 public import Mathri.Log2.F32.CR.CellPoly.Gen
 public import Mathri.Log2.F32.CR.CellPoly.GenFma
@@ -442,6 +444,7 @@ public import Mathri.Exp10.F32.P6.NoFma
 public import Mathri.Exp10.F32.P16.NoFma
 public import Mathri.Exp10.F64.P0.Gen
 public import Mathri.Exp10.F64.P1.Gen
+public import Mathri.Exp10.F64.P49.Gen
 public import Mathri.Exp10.F64.P1.NoFma
 public import Mathri.Exp10.F64.CR.Gen
 public import Mathri.Exp10.F64.IN.Gen
@@ -1371,26 +1374,31 @@ def tanpi : Fam where
 
 def exp2 : Fam where
   F := Exp2.exp2
-  ladder := [prog Exp2.ofExp2 Exp2.F64.Inst.p1, prog Exp2.ofExp2 Exp2.F64.Inst.p0,
+  ladder := [prog Exp2.ofExp2 Exp2.F64.P49.Gen.p49, prog Exp2.ofExp2 Exp2.F64.Inst.p1,
+    prog Exp2.ofExp2 Exp2.F64.Inst.p0,
     prog Exp2.ofExp2CR Exp2.F64.Inst.cr]
-  ladderNoFma := List.reduceOption [some (prog Exp2.ofExp2 Exp2.F64.Inst.p1NoFma),
+  ladderNoFma := List.reduceOption [some (prog Exp2.ofExp2 Exp2.F64.P49.Gen.p49NoFma),
+    some (prog Exp2.ofExp2 Exp2.F64.Inst.p1NoFma),
     auto Exp2.ofExp2 NoFma.forExp2P0 Exp2.F64.Inst.p0,
     auto Exp2.ofExp2CR NoFma.forExp2CR Exp2.F64.Inst.cr]
 
 def exp : Fam where
   F := Exp.exp
-  ladder := [prog Exp.ofExp Exp.F64.P9.Gen.certified, prog Exp.ofExp Exp.F64.Inst.p1,
+  ladder := [prog Exp.ofExp Exp.F64.P49.Gen.p49, prog Exp.ofExp Exp.F64.P9.Gen.certified,
+    prog Exp.ofExp Exp.F64.Inst.p1,
     prog Exp.ofExp Exp.F64.Inst.p0,
     prog Exp.ofExpCR Exp.F64.Inst.cr]
-  ladderNoFma := List.reduceOption [some (prog Exp.ofExp Exp.F64.Inst.p1NoFma),
+  ladderNoFma := List.reduceOption [some (prog Exp.ofExp Exp.F64.P49.Gen.p49NoFma),
+    some (prog Exp.ofExp Exp.F64.Inst.p1NoFma),
     auto Exp.ofExp NoFma.forExpP0 Exp.F64.Inst.p0,
     auto Exp.ofExpCR NoFma.forExpCR Exp.F64.Inst.cr]
 
 def exp10 : Fam where
   F := Exp10.exp10
-  ladder := [prog Exp10.ofExp10 Exp10.F64.P1.Gen.certified,
+  ladder := [prog Exp10.ofExp10 Exp10.F64.P49.Gen.p49, prog Exp10.ofExp10 Exp10.F64.P1.Gen.certified,
     prog Exp10.ofExp10 Exp10.F64.P0.Gen.certified, prog Exp10.ofExp10CR Exp10.F64.CR.Gen.cr]
-  ladderNoFma := [prog Exp10.ofExp10 Exp10.F64.P1.NoFma.certified,
+  ladderNoFma := [prog Exp10.ofExp10 Exp10.F64.P49.Gen.p49NoFma,
+    prog Exp10.ofExp10 Exp10.F64.P1.NoFma.certified,
     prog Exp10.ofExp10 Exp10.F64.P0.Gen.noFma,
     prog Exp10.ofExp10CR Exp10.F64.CR.Gen.crNoFma]
 
@@ -3463,30 +3471,34 @@ def crModes64NoFma : List CRMode64 :=
 mode on part of the domain (`Mathri.AltMode64`): printed with `MATHRI_RM_ALT64` in place of the
 guard, the program of the caller's mode hidden beside them. -/
 def altModes64 : List AltMode64 :=
-  [Exp2.F64.AnyMode.Inst.p0,
-  Exp2.F64.AnyMode.Inst.p1, Exp.F64.AnyMode.Inst.p0, Exp.F64.AnyMode.Inst.p1,
-  Exp.F64.AnyMode.Inst.p9, Exp10.F64.AnyMode.Inst.p0, Exp10.F64.AnyMode.Inst.p1,
-  Log2.F64.AnyMode.Inst.p0, Log2.F64.AnyMode.Inst.p1, Log2.F64.AnyMode.Inst.p3,
-  Log2.F64.AnyMode.Inst.p26, Log.F64.AnyMode.Inst.p0, Log.F64.AnyMode.Inst.p1,
-  Log.F64.AnyMode.Inst.p3, Log.F64.AnyMode.Inst.p26, Log10.F64.AnyMode.Inst.p0,
-  Log10.F64.AnyMode.Inst.p4, Log10.F64.AnyMode.Inst.p27, Sinh.F64.AnyMode.Inst.cosh_p0,
-  Sinh.F64.AnyMode.Inst.sinh_p0, Sinh.F64.AnyMode.TanhInst.tanh_p0,
-  Sinh.F64.AnyMode.TanhInst.tanh_p2, Asinh.F64.AnyMode.AtanhInst.atanh_p0,
-  Asinh.F64.AnyMode.AtanhInst.atanh_p1, Asinh.F64.AnyMode.AtanhInst.atanh_p26,
-  Asinh.F64.AnyMode.AsinhInst.asinh_p0, Asinh.F64.AnyMode.AsinhInst.asinh_p1,
-  Asinh.F64.AnyMode.AsinhInst.asinh_p26, Asinh.F64.AnyMode.AcoshInst.acosh_p0,
-  Asinh.F64.AnyMode.AcoshInst.acosh_p1, Asinh.F64.AnyMode.AcoshInst.acosh_p26,
-  Erf.F64.P0.GenFma.alt, Erf.F64.P4.GenFma.alt, Erfc.F64.P0.Gen.alt, Erfc.F64.P5.Gen.alt,
-  Rsqrt.F64.P2.Gen.alt, Cbrt.F64.P40.Gen.alt, Cbrt.F64.P31.Gen.alt, Cbrt.F64.P21.Gen.alt,
-  Cbrt.F64.P12.Gen.alt, Cbrt.F64.P5.Gen.alt]
+  [Exp2.F64.AnyMode.Inst.p0, Exp2.F64.AnyMode.Inst.p1, Exp2.F64.AnyMode.Inst.p49,
+    Exp.F64.AnyMode.Inst.p49, Exp10.F64.AnyMode.Inst.p49, Exp.F64.AnyMode.Inst.p0,
+    Exp.F64.AnyMode.Inst.p1, Exp.F64.AnyMode.Inst.p9, Exp10.F64.AnyMode.Inst.p0,
+    Exp10.F64.AnyMode.Inst.p1,
+    Log2.F64.AnyMode.Inst.p0, Log2.F64.AnyMode.Inst.p1, Log2.F64.AnyMode.Inst.p3,
+    Log2.F64.AnyMode.Inst.p26, Log.F64.AnyMode.Inst.p0, Log.F64.AnyMode.Inst.p1,
+    Log.F64.AnyMode.Inst.p3, Log.F64.AnyMode.Inst.p26, Log10.F64.AnyMode.Inst.p0,
+    Log10.F64.AnyMode.Inst.p4, Log10.F64.AnyMode.Inst.p27,
+    Sinh.F64.AnyMode.Inst.cosh_p0, Sinh.F64.AnyMode.Inst.sinh_p0,
+    Sinh.F64.AnyMode.TanhInst.tanh_p0, Sinh.F64.AnyMode.TanhInst.tanh_p2,
+    Asinh.F64.AnyMode.AtanhInst.atanh_p0, Asinh.F64.AnyMode.AtanhInst.atanh_p1,
+    Asinh.F64.AnyMode.AtanhInst.atanh_p26, Asinh.F64.AnyMode.AsinhInst.asinh_p0,
+    Asinh.F64.AnyMode.AsinhInst.asinh_p1, Asinh.F64.AnyMode.AsinhInst.asinh_p26,
+    Asinh.F64.AnyMode.AcoshInst.acosh_p0, Asinh.F64.AnyMode.AcoshInst.acosh_p1,
+    Asinh.F64.AnyMode.AcoshInst.acosh_p26, Erf.F64.P0.GenFma.alt,
+    Erf.F64.P4.GenFma.alt, Erfc.F64.P0.Gen.alt, Erfc.F64.P5.Gen.alt, Rsqrt.F64.P2.Gen.alt,
+    Cbrt.F64.P40.Gen.alt, Cbrt.F64.P31.Gen.alt, Cbrt.F64.P21.Gen.alt,
+    Cbrt.F64.P12.Gen.alt, Cbrt.F64.P5.Gen.alt]
 
 /-- The same for the programs of FMA-free ladders. -/
 def altModes64NoFma : List AltMode64 :=
-  [Exp2.F64.AnyMode.Inst.p0NoFma,
-  Exp2.F64.AnyMode.Inst.p1NoFma, Exp.F64.AnyMode.Inst.p0NoFma, Exp.F64.AnyMode.Inst.p1NoFma,
-  Exp10.F64.AnyMode.Inst.p0NoFma, Exp10.F64.AnyMode.Inst.p1NoFma, Erf.F64.P0.Gen.alt,
-  Erf.F64.P4.Gen.alt, Cbrt.F64.P40.Gen.altNoFma, Cbrt.F64.P31.Gen.altNoFma,
-  Cbrt.F64.P21.Gen.altNoFma, Cbrt.F64.P12.Gen.altNoFma, Cbrt.F64.P5.Gen.altNoFma]
+  [Exp2.F64.AnyMode.Inst.p0NoFma, Exp2.F64.AnyMode.Inst.p1NoFma, Exp2.F64.AnyMode.Inst.p49NoFma,
+    Exp.F64.AnyMode.Inst.p49NoFma, Exp10.F64.AnyMode.Inst.p49NoFma, Exp.F64.AnyMode.Inst.p0NoFma,
+    Exp.F64.AnyMode.Inst.p1NoFma, Exp10.F64.AnyMode.Inst.p0NoFma,
+    Exp10.F64.AnyMode.Inst.p1NoFma, Erf.F64.P0.Gen.alt,
+    Erf.F64.P4.Gen.alt,
+    Cbrt.F64.P40.Gen.altNoFma, Cbrt.F64.P31.Gen.altNoFma, Cbrt.F64.P21.Gen.altNoFma,
+    Cbrt.F64.P12.Gen.altNoFma, Cbrt.F64.P5.Gen.altNoFma]
 
 /-- The binary32 `sin` programs on a domain `|x| ≤ M`: work versions. -/
 def sinfDomain : List Sin.CertifiedSin := [

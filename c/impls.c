@@ -3252,6 +3252,30 @@ const mathri_impl mathri_impls[] = {
 #endif
 #endif
 #if MATHRI_FMA
+  {"mathri_exp2_p49", "exp2", 64, 49, 0.0, 1, 1, 0u, "Mathri.Exp2.F64.P49.Gen.p49", 0, (mathri_fnptr)mathri_impl_exp2_p49},
+#else
+  {"mathri_exp2_p49", "exp2", 64, 49, 0.0, 1, 1, MATHRI_IMPL_NOFMA, "Mathri.Exp2.F64.P49.Gen.p49NoFma", 0, (mathri_fnptr)mathri_impl_exp2_p49},
+#endif
+#if MATHRI_FMA
+  {"mathri_exp2_p49", "exp2", 64, 49, 0.0, 2, 1, 0u, "Mathri.Exp2.F64.P49.Gen.p49", 0, (mathri_fnptr)mathri_impl_exp2_p49_x2},
+#else
+  {"mathri_exp2_p49", "exp2", 64, 49, 0.0, 2, 1, MATHRI_IMPL_NOFMA, "Mathri.Exp2.F64.P49.Gen.p49NoFma", 0, (mathri_fnptr)mathri_impl_exp2_p49_x2},
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+  {"mathri_exp2_p49", "exp2", 64, 49, 0.0, 4, 1, 0u, "Mathri.Exp2.F64.P49.Gen.p49", 0, (mathri_fnptr)mathri_impl_exp2_p49_x4},
+#else
+  {"mathri_exp2_p49", "exp2", 64, 49, 0.0, 4, 1, MATHRI_IMPL_NOFMA, "Mathri.Exp2.F64.P49.Gen.p49NoFma", 0, (mathri_fnptr)mathri_impl_exp2_p49_x4},
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+  {"mathri_exp2_p49", "exp2", 64, 49, 0.0, 8, 1, 0u, "Mathri.Exp2.F64.P49.Gen.p49", 0, (mathri_fnptr)mathri_impl_exp2_p49_x8},
+#else
+  {"mathri_exp2_p49", "exp2", 64, 49, 0.0, 8, 1, MATHRI_IMPL_NOFMA, "Mathri.Exp2.F64.P49.Gen.p49NoFma", 0, (mathri_fnptr)mathri_impl_exp2_p49_x8},
+#endif
+#endif
+#if MATHRI_FMA
   {"mathri_exp2_p1", "exp2", 64, 1, 0.0, 1, 1, 0u, "Mathri.Exp2.F64.Inst.p1", 0, (mathri_fnptr)mathri_impl_exp2_p1},
 #else
   {"mathri_exp2_p1", "exp2", 64, 1, 0.0, 1, 1, MATHRI_IMPL_NOFMA, "Mathri.Exp2.F64.Inst.p1NoFma", 0, (mathri_fnptr)mathri_impl_exp2_p1},
@@ -3321,6 +3345,30 @@ const mathri_impl mathri_impls[] = {
   {"mathri_exp2_cr", "exp2", 64, -1, 0.0, 8, 1, 0u, "Mathri.Exp2.F64.Inst.cr", "Mathri.TMD.exp2_tmd", (mathri_fnptr)mathri_impl_exp2_cr_x8},
 #else
   {"mathri_exp2_cr", "exp2", 64, -1, 0.0, 8, 1, MATHRI_IMPL_NOFMA, "Mathri.Exp2.F64.Inst.crNoFma", "Mathri.TMD.exp2_tmd", (mathri_fnptr)mathri_impl_exp2_cr_x8},
+#endif
+#endif
+#if MATHRI_FMA
+  {"mathri_exp_p49", "exp", 64, 49, 0.0, 1, 1, 0u, "Mathri.Exp.F64.P49.Gen.p49", 0, (mathri_fnptr)mathri_impl_exp_p49},
+#else
+  {"mathri_exp_p49", "exp", 64, 49, 0.0, 1, 1, MATHRI_IMPL_NOFMA, "Mathri.Exp.F64.P49.Gen.p49NoFma", 0, (mathri_fnptr)mathri_impl_exp_p49},
+#endif
+#if MATHRI_FMA
+  {"mathri_exp_p49", "exp", 64, 49, 0.0, 2, 1, 0u, "Mathri.Exp.F64.P49.Gen.p49", 0, (mathri_fnptr)mathri_impl_exp_p49_x2},
+#else
+  {"mathri_exp_p49", "exp", 64, 49, 0.0, 2, 1, MATHRI_IMPL_NOFMA, "Mathri.Exp.F64.P49.Gen.p49NoFma", 0, (mathri_fnptr)mathri_impl_exp_p49_x2},
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+  {"mathri_exp_p49", "exp", 64, 49, 0.0, 4, 1, 0u, "Mathri.Exp.F64.P49.Gen.p49", 0, (mathri_fnptr)mathri_impl_exp_p49_x4},
+#else
+  {"mathri_exp_p49", "exp", 64, 49, 0.0, 4, 1, MATHRI_IMPL_NOFMA, "Mathri.Exp.F64.P49.Gen.p49NoFma", 0, (mathri_fnptr)mathri_impl_exp_p49_x4},
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+  {"mathri_exp_p49", "exp", 64, 49, 0.0, 8, 1, 0u, "Mathri.Exp.F64.P49.Gen.p49", 0, (mathri_fnptr)mathri_impl_exp_p49_x8},
+#else
+  {"mathri_exp_p49", "exp", 64, 49, 0.0, 8, 1, MATHRI_IMPL_NOFMA, "Mathri.Exp.F64.P49.Gen.p49NoFma", 0, (mathri_fnptr)mathri_impl_exp_p49_x8},
 #endif
 #endif
 #if MATHRI_FMA
@@ -4977,6 +5025,30 @@ const mathri_impl mathri_impls[] = {
 #ifdef MATHRI_VEC512
 #if !MATHRI_FMA
   {"mathri_exp10f_p6", "exp10f", 32, 6, 0.0, 16, 1, MATHRI_IMPL_NOFMA, "Mathri.Exp10.F32.P6.NoFma.certified", 0, (mathri_fnptr)mathri_impl_exp10f_p6_x16},
+#endif
+#endif
+#if MATHRI_FMA
+  {"mathri_exp10_p49", "exp10", 64, 49, 0.0, 1, 1, 0u, "Mathri.Exp10.F64.P49.Gen.p49", 0, (mathri_fnptr)mathri_impl_exp10_p49},
+#else
+  {"mathri_exp10_p49", "exp10", 64, 49, 0.0, 1, 1, MATHRI_IMPL_NOFMA, "Mathri.Exp10.F64.P49.Gen.p49NoFma", 0, (mathri_fnptr)mathri_impl_exp10_p49},
+#endif
+#if MATHRI_FMA
+  {"mathri_exp10_p49", "exp10", 64, 49, 0.0, 2, 1, 0u, "Mathri.Exp10.F64.P49.Gen.p49", 0, (mathri_fnptr)mathri_impl_exp10_p49_x2},
+#else
+  {"mathri_exp10_p49", "exp10", 64, 49, 0.0, 2, 1, MATHRI_IMPL_NOFMA, "Mathri.Exp10.F64.P49.Gen.p49NoFma", 0, (mathri_fnptr)mathri_impl_exp10_p49_x2},
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+  {"mathri_exp10_p49", "exp10", 64, 49, 0.0, 4, 1, 0u, "Mathri.Exp10.F64.P49.Gen.p49", 0, (mathri_fnptr)mathri_impl_exp10_p49_x4},
+#else
+  {"mathri_exp10_p49", "exp10", 64, 49, 0.0, 4, 1, MATHRI_IMPL_NOFMA, "Mathri.Exp10.F64.P49.Gen.p49NoFma", 0, (mathri_fnptr)mathri_impl_exp10_p49_x4},
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+  {"mathri_exp10_p49", "exp10", 64, 49, 0.0, 8, 1, 0u, "Mathri.Exp10.F64.P49.Gen.p49", 0, (mathri_fnptr)mathri_impl_exp10_p49_x8},
+#else
+  {"mathri_exp10_p49", "exp10", 64, 49, 0.0, 8, 1, MATHRI_IMPL_NOFMA, "Mathri.Exp10.F64.P49.Gen.p49NoFma", 0, (mathri_fnptr)mathri_impl_exp10_p49_x8},
 #endif
 #endif
 #if MATHRI_FMA
@@ -11487,9 +11559,9 @@ MATHRI_EXPORT64(exp2, p45, exp2_p1)
 MATHRI_EXPORT64(exp2, p46, exp2_p1)
 MATHRI_EXPORT64(exp2, p47, exp2_p1)
 MATHRI_EXPORT64(exp2, p48, exp2_p1)
-MATHRI_EXPORT64(exp2, p49, exp2_p1)
-MATHRI_EXPORT64(exp2, p50, exp2_p1)
-MATHRI_EXPORT64(exp2, p51, exp2_p1)
+MATHRI_EXPORT64(exp2, p49, exp2_p49)
+MATHRI_EXPORT64(exp2, p50, exp2_p49)
+MATHRI_EXPORT64(exp2, p51, exp2_p49)
 MATHRI_EXPORT64(exp, cr, exp_cr)
 MATHRI_EXPORT64(exp, p0, exp_p0)
 MATHRI_EXPORT64(exp, p1, exp_p1)
@@ -11700,21 +11772,9 @@ MATHRI_EXPORT64(exp, p48, exp_p9)
 #else
 MATHRI_EXPORT64(exp, p48, exp_p1)
 #endif
-#if MATHRI_FMA
-MATHRI_EXPORT64(exp, p49, exp_p9)
-#else
-MATHRI_EXPORT64(exp, p49, exp_p1)
-#endif
-#if MATHRI_FMA
-MATHRI_EXPORT64(exp, p50, exp_p9)
-#else
-MATHRI_EXPORT64(exp, p50, exp_p1)
-#endif
-#if MATHRI_FMA
-MATHRI_EXPORT64(exp, p51, exp_p9)
-#else
-MATHRI_EXPORT64(exp, p51, exp_p1)
-#endif
+MATHRI_EXPORT64(exp, p49, exp_p49)
+MATHRI_EXPORT64(exp, p50, exp_p49)
+MATHRI_EXPORT64(exp, p51, exp_p49)
 MATHRI_EXPORT64(log2, cr, log2_cr)
 MATHRI_EXPORT64(log2, p0, log2_p0)
 MATHRI_EXPORT64(log2, p1, log2_p1)
@@ -13122,9 +13182,9 @@ MATHRI_EXPORT64(exp10, p45, exp10_p1)
 MATHRI_EXPORT64(exp10, p46, exp10_p1)
 MATHRI_EXPORT64(exp10, p47, exp10_p1)
 MATHRI_EXPORT64(exp10, p48, exp10_p1)
-MATHRI_EXPORT64(exp10, p49, exp10_p1)
-MATHRI_EXPORT64(exp10, p50, exp10_p1)
-MATHRI_EXPORT64(exp10, p51, exp10_p1)
+MATHRI_EXPORT64(exp10, p49, exp10_p49)
+MATHRI_EXPORT64(exp10, p50, exp10_p49)
+MATHRI_EXPORT64(exp10, p51, exp10_p49)
 MATHRI_EXPORT32(exp2m1f, cr, exp2m1f_cr)
 MATHRI_EXPORT32(exp2m1f, p0, exp2m1f_cr)
 MATHRI_EXPORT32(exp2m1f, p1, exp2m1f_cr)

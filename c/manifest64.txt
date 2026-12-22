@@ -32,9 +32,11 @@ mathri_tanpi_p10 10 any
 mathri_tanpi_p2 2 any
 mathri_tanpi_p0 0 any
 mathri_tanpi_cr cr any
+mathri_exp2_p49 49 any
 mathri_exp2_p1 1 any
 mathri_exp2_p0 0 any
 mathri_exp2_cr cr any
+mathri_exp_p49 49 any
 mathri_exp_p9 9 fma
 mathri_exp_p1 1 any
 mathri_exp_p0 0 any
@@ -84,6 +86,7 @@ mathri_atanh_p26 26 any
 mathri_atanh_p1 1 any
 mathri_atanh_p0 0 any
 mathri_atanh_cr cr any
+mathri_exp10_p49 49 any
 mathri_exp10_p1 1 any
 mathri_exp10_p0 0 any
 mathri_exp10_cr cr any

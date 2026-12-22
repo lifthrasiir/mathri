@@ -1640,6 +1640,9 @@ public import Mathri.Exp.F64.P1.Red
 public import Mathri.Exp.F64.P1.Spec
 public import Mathri.Exp.F64.P9.Fn
 public import Mathri.Exp.F64.P9.Gen
+public import Mathri.Exp.F64.P49.Fn
+public import Mathri.Exp.F64.P49.Spec
+public import Mathri.Exp.F64.P49.Gen
 public import Mathri.Exp.F64.P9.Kernel
 public import Mathri.Exp.F64.P9.Red
 public import Mathri.Exp.F64.P9.Spec
@@ -1717,6 +1720,9 @@ public import Mathri.Exp10.F64.NoFma.Red
 public import Mathri.Exp10.F64.P0.Gen
 public import Mathri.Exp10.F64.P1.Fn
 public import Mathri.Exp10.F64.P1.Gen
+public import Mathri.Exp10.F64.P49.Fn
+public import Mathri.Exp10.F64.P49.Spec
+public import Mathri.Exp10.F64.P49.Gen
 public import Mathri.Exp10.F64.P1.Kernel
 public import Mathri.Exp10.F64.P1.NoFma
 public import Mathri.Exp10.F64.P1.NoFma.Fn
@@ -1809,6 +1815,11 @@ public import Mathri.Exp2.F64.Err
 public import Mathri.Exp2.F64.FastPre
 public import Mathri.Exp2.F64.Fn
 public import Mathri.Exp2.F64.Inst
+public import Mathri.Exp2.F64.P49.Fn
+public import Mathri.Exp2.F64.P49.Spec
+public import Mathri.Exp2.F64.P49.Gen
+public import Mathri.Exp2.F64.SchRed
+public import Mathri.Exp2.F64.SchWord
 public import Mathri.Exp2.F64.Kernel
 public import Mathri.Exp2.F64.NoFma
 public import Mathri.Exp2.F64.NoFma.Kernel

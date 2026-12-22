@@ -57,6 +57,15 @@ So `mathri_exp2_p0` is faithful with no axiom. On normal inputs `2^-56 ≤ |x| <
 
 It uses FMA; without it, `mathri_exp2_p1` runs the variant of [Without FMA](#without-fma).
 
+## `p49` (Schraudolph's trick)
+
+`mathri_exp2_p49` is the binary64 form of the trick of [`mathri_exp2f_p20`](exp2f.md#p20-in-binary32-schraudolphs-trick) (`Mathri/Exp2/F64/P49/Fn.lean`): where `|x| < 1012` (NaN and infinities fail the test)
+
+    s = x·2^16 + 1.5·2^52            a product and a sum, no FMA; the word of s ends in k = round(2^16·x)
+    y = ofBits((bits(s) << 36) + 0x3fef500000000000)       2^(k/2^16 - 11/256) in the linear interpolation
+
+and the faithful `mathri_exp2_p0` elsewhere. The word is within a factor `15/16 … 17/16` of `2^x` (the same chord argument as the binary32 `p20`, `Mathri.Exp2.e2sWord64_spec` in `Mathri/Exp2/F64/SchWord.lean`; `Mathri/Exp2/F64/SchRed.lean` reads `k` off `s`), so `y` is within 2<sup>49</sup> ulp with no axiom (the largest error found over the test inputs is 2<sup>47.5</sup> ulp). The FMA-free `p49NoFma` has the same fast path (it has no FMA) and the FMA-free `p0` as its slow path. Outside round-to-nearest the name runs the program of every mode of `mathri_exp2_p1` (`Mathri.Exp2.F64.AnyMode.Inst.p49`, `altModes64`), as `p1` does.
+
 ## Correct rounding
 
 `mathri_exp2_cr` runs the fast path with Ziv's test: with `e = th·2^-63`, if `th + (fl - e)` and `th + (fl + e)` round to the same binary64, that is the correctly rounded `2^(x - ie)`, and scaling is exact. Otherwise, and for every subnormal result, it calls the accurate path, a straight-line integer program (`Mathri/Exp2/F64/CR/Acc.lean`, `LinAcc.lean`):
