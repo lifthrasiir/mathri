@@ -18,7 +18,7 @@ On an Apple M4, `|x| ≤ π/2`, measured as in [timings.md](timings.md), latency
 | `mathri_tgammaf_in_x8` | 192 / 18.7<br>(229 / 22.3) | 192 / 18.9<br>(227 / 22.3) | 192 / 18.8<br>(227 / 22.4) | 192 / 18.9<br>(227 / 22.2) |
 | `mathri_tgammaf_in_x16` | 323 / 18.1<br>(357 / 20.3) | 324 / 18.0<br>(356 / 20.3) | 323 / 17.9<br>(356 / 20.3) | 323 / 18.0<br>(357 / 20.3) |
 
-`mathri_tgammaf_p0` runs this program.
+`mathri_tgammaf_cr` runs this program (`p0` to `p22` run the shorter one of [The `p0` program](#the-p0-program)) in the table above.
 
 ## Programs
 
@@ -51,7 +51,7 @@ Off the kernel's domain the result is a binary64 that rounds as `Γ(x)` does in 
 
 ## The `p0` program
 
-A work version, which no public name runs: the kernel with the last rounding `Mathri.F32.rndBIR` (as in `mathri_erff_p0`, [erff.md](erff.md#the-p0-program)), faithful in every rounding mode with no axiom and no rounding-mode guard (`Mathri.Tgamma.F32.P0.Gen.any`; `tgP0Fn_spec` in `Mathri/Tgamma/F32/P0/Spec.lean`). Where `|Γ(x)|` exceeds the largest binary32 its promise is the overflow of the mode (`Mathri.Tgamma.Ovf`).
+`mathri_tgammaf_p0` (`Mathri.Tgamma.F32.P0.Gen`; with FMA `Mathri.Tgamma.F32.P0.GenFma`, one `fma` per Horner step) is the kernel of `cr` with a shorter polynomial and the last rounding `Mathri.F32.rndBIR` (as in `mathri_erff_p0`, [erff.md](erff.md#the-p0-program)): `P(t) = 2 + t·Q(t)` with `Q` of 8 coefficients instead of 16 (`Mathri/Tgamma/F32/P0/Data.lean`, written by `tools/gen_tgammaf_q.py`), within `2^-26.7` of `Γ(3 + t)` on `|t| ≤ 1/2`. The kernel then lies within `2^-46 + 2·ep` of `Γ(x)`, with `ep = 2^-27` the relative error of the polynomial (`PolyOKe`, `ker_spec_gen` in `Mathri/Tgamma/F32/Core.lean`), which is below `2^-25`, so rounding it is within an ulp (`tgP0Fn_spec` in `Mathri/Tgamma/F32/P0/Spec.lean`). It is faithful in every rounding mode with no axiom and no rounding-mode guard (`Mathri.Tgamma.F32.P0.Gen.any`), and has no exceptions' hash lookup. Where `|Γ(x)|` exceeds the largest binary32 its promise is the overflow of the mode (`Mathri.Tgamma.Ovf`). The names `mathri_tgammaf_p0` to `p22` run it, with FMA and without; the longer polynomial stays in `cr`.
 
 ## Correct rounding
 

@@ -61,7 +61,7 @@ set_option maxRecDepth 100000 in
 theorem small : ∀ c ∈ P, |c| ≤ 8 := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem err : Mathri.Exp10m1.hornerE (1 / 2) P + E ≤ 141 / 10 / 2 ^ 53 := by decide +kernel
+theorem err : Mathri.Exp10m1.hornerE (1 / 2) P + E ≤ 13 / 10 * (11 / 2 ^ 53) := by decide +kernel
 
 set_option maxRecDepth 100000 in
 theorem bnd : Mathri.Exp10m1.hornerB (1 / 2) P + E ≤ 4 := by decide +kernel
@@ -75,6 +75,7 @@ theorem polyOK : PolyOK words P E where
     have := base_spec (P := P) (E := E) (Lo := 13 / 10) (L0 := 7 / 3) (mE := 32) (mL := 8) G.tm
       (by norm_num) (by norm_num) (of_all pieces_E) (of_all L.ok) hh
     exact ⟨this.1, by have := this.2; push_cast at this; exact this⟩
+  ep_ge := le_refl _
   err := err
   bnd := bnd
 

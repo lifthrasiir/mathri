@@ -910,6 +910,7 @@ public import Mathri.Tgamma.F32.Cert.E2
 public import Mathri.Tgamma.F32.Cert.E3
 public import Mathri.Tgamma.F32.Cert.G
 public import Mathri.Tgamma.F32.Cert.L
+public import Mathri.Tgamma.F32.Cert.Of
 public import Mathri.Tgamma.F32.Chain
 public import Mathri.Tgamma.F32.Close
 public import Mathri.Tgamma.F32.Core
@@ -921,6 +922,9 @@ public import Mathri.Tgamma.F32.Kernel
 public import Mathri.Tgamma.F32.Model
 public import Mathri.Tgamma.F32.Ovf
 public import Mathri.Tgamma.F32.P0.Gen
+public import Mathri.Tgamma.F32.P0.GenFma
+public import Mathri.Tgamma.F32.P0.Data
+public import Mathri.Tgamma.F32.P0.Cert
 public import Mathri.Tgamma.F32.P0.Spec
 public import Mathri.Tgamma.F32.Path
 public import Mathri.Tgamma.F32.Poly

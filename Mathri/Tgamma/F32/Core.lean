@@ -41,6 +41,9 @@ set_option exponentiation.threshold 2000
 noncomputable def kerB (x : ℝ) : ℝ :=
   if |x| < 1 / 2 ^ 18 then 1 / 2 ^ 50 else if -5 / 2 ≤ x ∧ x < 13 / 2 then 1 / 2 ^ 48 else 1 / 2 ^ 46
 
+/-- The accuracy of the kernel at `x` with a polynomial of relative error `ep` (`PolyOKe`). -/
+noncomputable def kerBe (ep : ℝ) (x : ℝ) : ℝ := kerB x + 2 * (ep - 11 / 2 ^ 53)
+
 /-! ## Words and values -/
 
 theorem vXHI : F32.wordAbs32 wXHI = 574097 / 16384 := by unfold F32.wordAbs32 wXHI; norm_num
@@ -179,9 +182,10 @@ private theorem not_pow2 {x : Binary32} (hx : F32.Fin32 x)
 
 /-! ## The kernel's path -/
 
-/-- **The kernel's path**: the axiom's domain, and the binary64 to round within `kerB(x)·|Γ(x)|`
-of `Γ(x)`, at most `2^128 - 2^105` in magnitude. -/
-theorem ker_spec (m : Mode) (W : TgWords) {cs : List ℚ} {E : ℚ} {G : TMod} (hP : PolyOK W cs E)
+/-- **The kernel's path**: the axiom's domain, and the binary64 to round within `kerBe(x)·|Γ(x)|`
+of `Γ(x)`, at most `2^128 - 2^105` in magnitude, for a polynomial of relative error `ep ≤ 1/100`. -/
+theorem ker_spec_gen (m : Mode) (W : TgWords) {cs : List ℚ} {E ep : ℚ} {G : TMod}
+    (hP : PolyOKe W cs E ep) (hep1 : (ep : ℝ) ≤ 1 / 100)
     (hT : TinyOK G) (hE : EndsOK cs E) {x : Binary32} (hx : F32.Fin32 x)
     (hreg : ∀ n : ℕ, F32.val x ≠ -(n : ℝ))
     (hk : onKer (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) = true) :
@@ -189,8 +193,10 @@ theorem ker_spec (m : Mode) (W : TgWords) {cs : List ℚ} {E : ℚ} {G : TMod} (
       ∀ k : ℕ, 41 ≤ k → |F32.val x| ≠ 1 / 2 ^ k) ∧
     Fin64 (coreM m W (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))) ∧
     |val (coreM m W (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))) - Real.Gamma (F32.val x)| ≤
-      kerB (F32.val x) * |Real.Gamma (F32.val x)| ∧
+      kerBe ep (F32.val x) * |Real.Gamma (F32.val x)| ∧
     |Real.Gamma (F32.val x)| ≤ 2 ^ 128 - 2 ^ 105 := by
+  have hepR : (11 / 2 ^ 53 : ℝ) ≤ ep := by
+    have h := (Rat.cast_le (K := ℝ)).2 hP.ep_ge; push_cast at h; exact h
   have hw := F32.bits32_lt x
   set ux := BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) with hux
   have hs : ux.toNat = ExecFloat.Binary.toNatBits x := F32.word32_toNat x
@@ -245,13 +251,33 @@ theorem ker_spec (m : Mode) (W : TgWords) {cs : List ℚ} {E : ℚ} {G : TMod} (
     rw [vSmall] at hX
     obtain ⟨f, e⟩ := tiny_err m hT hx h0 hX
     refine ⟨f, ?_, hdom⟩
-    unfold kerB; rw [ite_eq_left hX]; exact e
+    unfold kerBe kerB; rw [ite_eq_left hX]
+    refine e.trans (mul_le_mul_of_nonneg_right ?_ (abs_nonneg _))
+    linarith only [hepR]
   · rw [ite_eq_right hsm]
     have hX := cmp_ge hx (by unfold wSmall; norm_num) (not_lt.1 hsm)
     rw [vSmall] at hX
-    obtain ⟨f, e⟩ := genM_err m W hP hx hX hneg (by linarith only [hhi]) hreg
+    obtain ⟨f, e⟩ := genM_err_gen m W hP hep1 hx hX hneg (by linarith only [hhi]) hreg
     refine ⟨f, ?_, hdom⟩
-    unfold kerB; rw [ite_eq_right (not_lt.2 hX)]; exact e
+    unfold kerBe kerB; rw [ite_eq_right (not_lt.2 hX)]; exact e
+
+/-- **The kernel's path** for the long polynomial: within `kerB(x)·|Γ(x)|`. -/
+theorem ker_spec (m : Mode) (W : TgWords) {cs : List ℚ} {E : ℚ} {G : TMod} (hP : PolyOK W cs E)
+    (hT : TinyOK G) (hE : EndsOK cs E) {x : Binary32} (hx : F32.Fin32 x)
+    (hreg : ∀ n : ℕ, F32.val x ≠ -(n : ℝ))
+    (hk : onKer (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) = true) :
+    (1 / 2 ^ 128 < |F32.val x| ∧ -85 / 2 ≤ F32.val x ∧ F32.val x < 574097 / 16384 ∧
+      ∀ k : ℕ, 41 ≤ k → |F32.val x| ≠ 1 / 2 ^ k) ∧
+    Fin64 (coreM m W (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))) ∧
+    |val (coreM m W (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))) - Real.Gamma (F32.val x)| ≤
+      kerB (F32.val x) * |Real.Gamma (F32.val x)| ∧
+    |Real.Gamma (F32.val x)| ≤ 2 ^ 128 - 2 ^ 105 := by
+  obtain ⟨h1, h2, h3, h4⟩ := ker_spec_gen (ep := 11 / 2 ^ 53) m W hP (by push_cast; norm_num) hT hE
+    hx hreg hk
+  refine ⟨h1, h2, ?_, h4⟩
+  unfold kerBe at h3
+  push_cast at h3
+  simpa only [sub_self, mul_zero, add_zero] using h3
 
 /-! ## The other paths -/
 
@@ -336,7 +362,7 @@ private theorem negTiny_isRound (m : Mode) {x : Binary32} (hx : F32.Fin32 x)
   isRound_of_cellOK m (negTiny_cell hx hreg hw1 ha)
 
 /-- **The other paths**: the rounding of the binary64 is the rounding of `Γ(x)` in every mode. -/
-theorem off_spec (m : Mode) (W : TgWords) {cs : List ℚ} {E : ℚ} (hP : PolyOK W cs E)
+theorem off_spec (m : Mode) (W : TgWords) {cs : List ℚ} {E ep : ℚ} (hP : PolyOKe W cs E ep)
     (hE : EndsOK cs E) {x : Binary32} (hx : F32.Fin32 x) (hreg : ∀ n : ℕ, F32.val x ≠ -(n : ℝ))
     (hk : onKer (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) = false) :
     F32.IsRound m (Real.Gamma (F32.val x))

@@ -26,14 +26,16 @@ open Mathri.Real (TMod)
 open Mathri.F32 (inf32 ninf32 zero32)
 
 /-- The checks of one instance of `mathri_tgammaf_p0`. -/
-structure TgP0OK (W : TgWords) (cs : List ℚ) (E : ℚ) (G : TMod) : Prop where
-  poly : PolyOK W cs E
+structure TgP0OK (W : TgWords) (cs : List ℚ) (E ep : ℚ) (G : TMod) : Prop where
+  poly : PolyOKe W cs E ep
+  /-- The polynomial's relative error leaves the kernel within `2^-25`. -/
+  small : ep ≤ 1 / 2 ^ 27
   tiny : TinyOK G
   ends : EndsOK cs E
 
 /-- **Every finite non-pole input**: within an ulp, or an overflow past the largest finite
 binary32, in any mode. -/
-theorem tgP0F_close {W : TgWords} {cs : List ℚ} {E : ℚ} {G : TMod} (h : TgP0OK W cs E G)
+theorem tgP0F_close {W : TgWords} {cs : List ℚ} {E ep : ℚ} {G : TMod} (h : TgP0OK W cs E ep G)
     (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (hreg : ∀ n : ℕ, F32.val x ≠ -(n : ℝ)) :
     (|Real.Gamma (F32.val x)| ≤ F32.maxR →
       F32.Fin32 (tgP0F m W x) ∧
@@ -51,15 +53,21 @@ theorem tgP0F_close {W : TgWords} {cs : List ℚ} {E : ℚ} {G : TMod} (h : TgP0
   · rw [ite_eq_left rfl]
     have hc := core_ker m W _ ((onKer_iff _).1 hk)
     rw [← hc]
-    obtain ⟨-, yf, ye, ydom⟩ := ker_spec m W h.poly h.tiny h.ends hx hreg hk
+    have hep : (ep : ℝ) ≤ 1 / 2 ^ 27 := by
+      have h0 := (Rat.cast_le (K := ℝ)).2 h.small; push_cast at h0; exact h0
+    obtain ⟨-, yf, ye, ydom⟩ := ker_spec_gen m W h.poly (by linarith only [hep]) h.tiny h.ends hx hreg hk
     set y := coreM m W (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))
     set F := Real.Gamma (F32.val x)
-    have hb1 : kerB (F32.val x) ≤ 1 / 2 ^ 46 := by unfold kerB; split_ifs <;> norm_num
+    have hb1 : kerBe ep (F32.val x) ≤ 1 / 2 ^ 25 := by
+      have hep0 : (11 / 2 ^ 53 : ℝ) ≤ ep := by
+        have h0 := (Rat.cast_le (K := ℝ)).2 h.poly.ep_ge; push_cast at h0; exact h0
+      unfold kerBe kerB
+      split_ifs <;> linarith only [hep, hep0]
     have hyF : |val y - F| ≤ 2 ^ (-25 : ℤ) * |F| := by
       have e : (2 : ℝ) ^ (-25 : ℤ) = 1 / 2 ^ 25 := by norm_num
       rw [e]
-      have : kerB (F32.val x) * |F| ≤ 1 / 2 ^ 25 * |F| :=
-        mul_le_mul_of_nonneg_right (hb1.trans (by norm_num)) (abs_nonneg _)
+      have : kerBe ep (F32.val x) * |F| ≤ 1 / 2 ^ 25 * |F| :=
+        mul_le_mul_of_nonneg_right hb1 (abs_nonneg _)
       linarith only [ye, this]
     have hmaxR : (2 : ℝ) ^ 128 - 2 ^ 105 < F32.maxR := by rw [F32.maxR, F32.posMax_eq]; norm_num
     have hmax : |val y| ≤ (Model.posMaxFinite F32.fmt).toReal := by
@@ -89,7 +97,7 @@ theorem tgP0F_ends (m : Mode) (W : TgWords) : TgammaEnds32 (tgP0F m W) := by
   · exact endsF_pole hx hn hv _
 
 /-- **`mathri_tgammaf_p0` in every mode.** -/
-theorem tgP0Fn_spec {W : TgWords} {cs : List ℚ} {E : ℚ} {G : TMod} (h : TgP0OK W cs E G)
+theorem tgP0Fn_spec {W : TgWords} {cs : List ℚ} {E ep : ℚ} {G : TMod} (h : TgP0OK W cs E ep G)
     (name : String) (m : Mode) : TgammaSpec32 ((tgP0Fn W name).runM m) 0 := by
   rw [show (tgP0Fn W name).runM m = tgP0F m W from funext (tgP0Fn_runM m W name)]
   exact ⟨fun x hx hreg => tgP0F_close h m hx hreg, tgP0F_ends m W⟩

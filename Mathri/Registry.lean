@@ -349,6 +349,7 @@ public import Mathri.Tgamma.F32.CR.Gen
 public import Mathri.Tgamma.F32.CR.GenFma
 public import Mathri.Tgamma.F32.IN.Gen
 public import Mathri.Tgamma.F32.P0.Gen
+public import Mathri.Tgamma.F32.P0.GenFma
 public import Mathri.Tgamma.F64.P0.Gen
 public import Mathri.Lgamma.Promise
 public import Mathri.Lgamma.F32.CR.Gen
@@ -1060,15 +1061,15 @@ def erfc : Fam where
   ladderNoFma := [prog Erfc.ofErfc Erfc.F64.P5.Gen.p5, prog Erfc.ofErfc Erfc.F64.P0.Gen.p0,
     prog Erfc.ofErfcCR Erfc.F64.CR.Gen.cr]
 
-/-- `cr` has a variant with FMA (`GenFma`: one `fma` per Horner step) and one without; it runs
-every name: the `p0` program (`Mathri.Tgamma.F32.P0.Gen`, no FMA) saves only the exceptions' hash
-lookup, and is a work version. -/
+/-- `cr` has a variant with FMA (`GenFma`: one `fma` per Horner step) and one without. `p0` has
+them too: a polynomial of 8 coefficients (`Mathri.Tgamma.F32.P0`), within `2^-27` of `Γ`'s kernel
+instead of `2^-46`, and no exceptions' hash lookup. -/
 def tgammaf : Fam where
   F := Tgamma.tgammaf
-  ladder := [prog Tgamma.ofTgammafCR Tgamma.F32.CR.GenFma.cr]
-  ladderNoFma := [prog Tgamma.ofTgammafCR Tgamma.F32.CR.Gen.cr]
-  work := [prog Tgamma.ofTgammaf Tgamma.F32.P0.Gen.certified]
-  workNoFma := [prog Tgamma.ofTgammaf Tgamma.F32.P0.Gen.certified]
+  ladder := [prog Tgamma.ofTgammaf Tgamma.F32.P0.GenFma.certified,
+    prog Tgamma.ofTgammafCR Tgamma.F32.CR.GenFma.cr]
+  ladderNoFma := [prog Tgamma.ofTgammaf Tgamma.F32.P0.Gen.certified,
+    prog Tgamma.ofTgammafCR Tgamma.F32.CR.Gen.cr]
 
 /-- `p0` only for now (`tgamma64.noCR`); the FMA-free ladder runs the FMA-free variant under the
 same name. -/
@@ -2228,8 +2229,8 @@ def anyModes32 : List AnyMode32 :=
   Log10p1.anyLog10p1f Log10p1.F32.Inst.log10p1f_p0 Log10p1.F32.Inst.log10p1f_p0_any
      "Mathri.Log10p1.F32.Inst.log10p1f_p0_any",
   Erf.anyErff Erf.F32.P0.Gen.certified Erf.F32.P0.Gen.any "Mathri.Erf.F32.P0.Gen.any",
-  Tgamma.anyTgammaf Tgamma.F32.P0.Gen.certified Tgamma.F32.P0.Gen.any
-     "Mathri.Tgamma.F32.P0.Gen.any",
+  Tgamma.anyTgammaf Tgamma.F32.P0.GenFma.certified Tgamma.F32.P0.GenFma.any
+     "Mathri.Tgamma.F32.P0.GenFma.any",
   Lgamma.anyLgammaf Lgamma.F32.P0.Gen.certified Lgamma.F32.P0.Gen.any
      "Mathri.Lgamma.F32.P0.Gen.any" (some "Mathri.TMD.lgammaf_cell")]
 
@@ -2242,55 +2243,57 @@ def anyModes32Of2 : List AnyMode32Of2 :=
 mode, each as the program it is (`Mathri.AnyMode32`): printed without the rounding-mode guard too,
 where `anyModes32` covers only the program with FMA of the same name, if any. -/
 def anyModes32NoFma : List AnyMode32 :=
-  [Cbrt.anyCbrtf Cbrt.F32.P16.Gen.p16NoFma Cbrt.F32.P16.Gen.noFma_any
+  [Tgamma.anyTgammaf Tgamma.F32.P0.Gen.certified Tgamma.F32.P0.Gen.any
+     "Mathri.Tgamma.F32.P0.Gen.any",
+   Cbrt.anyCbrtf Cbrt.F32.P16.Gen.p16NoFma Cbrt.F32.P16.Gen.noFma_any
      "Mathri.Cbrt.F32.P16.Gen.noFma_any",
-  Cbrt.anyCbrtf Cbrt.F32.P11.Gen.p11NoFma Cbrt.F32.P11.Gen.noFma_any
+   Cbrt.anyCbrtf Cbrt.F32.P11.Gen.p11NoFma Cbrt.F32.P11.Gen.noFma_any
      "Mathri.Cbrt.F32.P11.Gen.noFma_any",
-  Cbrt.anyCbrtf Cbrt.F32.P3.Gen.p3NoFma Cbrt.F32.P3.Gen.noFma_any
+   Cbrt.anyCbrtf Cbrt.F32.P3.Gen.p3NoFma Cbrt.F32.P3.Gen.noFma_any
      "Mathri.Cbrt.F32.P3.Gen.noFma_any",
-  Exp2.anyExp2f Exp2.F32.P0.NoFma.certified Exp2.F32.P0.NoFma.any
+   Exp2.anyExp2f Exp2.F32.P0.NoFma.certified Exp2.F32.P0.NoFma.any
      "Mathri.Exp2.F32.P0.NoFma.any",
-  Exp.anyExpf Exp.F32.P0.NoFma.certified Exp.F32.P0.NoFma.any "Mathri.Exp.F32.P0.NoFma.any",
-  Exp2.anyExp2f Exp2.F32.P0.GenDir.noFma Exp2.F32.P0.GenDir.noFma_any
+   Exp.anyExpf Exp.F32.P0.NoFma.certified Exp.F32.P0.NoFma.any "Mathri.Exp.F32.P0.NoFma.any",
+   Exp2.anyExp2f Exp2.F32.P0.GenDir.noFma Exp2.F32.P0.GenDir.noFma_any
      "Mathri.Exp2.F32.P0.GenDir.noFma_any" (some "Mathri.TMD.exp2f_cell"),
-  Exp.anyExpf Exp.F32.P0.GenDir.noFma Exp.F32.P0.GenDir.noFma_any
+   Exp.anyExpf Exp.F32.P0.GenDir.noFma Exp.F32.P0.GenDir.noFma_any
      "Mathri.Exp.F32.P0.GenDir.noFma_any" (some "Mathri.TMD.expf_cell"),
-  Exp10.anyExp10f Exp10.F32.P0.GenDir.noFma Exp10.F32.P0.GenDir.noFma_any
+   Exp10.anyExp10f Exp10.F32.P0.GenDir.noFma Exp10.F32.P0.GenDir.noFma_any
      "Mathri.Exp10.F32.P0.GenDir.noFma_any" (some "Mathri.TMD.exp10f_cell"),
-  Log2.anyLog2f Log2.F32.P0.Gen.noFma Log2.F32.P0.Gen.noFma_any "Mathri.Log2.F32.P0.Gen.noFma_any",
-  Log.anyLogf Log.F32.P0.Gen.noFma Log.F32.P0.Gen.noFma_any "Mathri.Log.F32.P0.Gen.noFma_any",
-  Sinh.anySinhf Sinh.F32.P0.Inst.sinhf_p0NoFma Sinh.F32.P0.Inst.sinhf_p0NoFma_any
+   Log2.anyLog2f Log2.F32.P0.Gen.noFma Log2.F32.P0.Gen.noFma_any "Mathri.Log2.F32.P0.Gen.noFma_any",
+   Log.anyLogf Log.F32.P0.Gen.noFma Log.F32.P0.Gen.noFma_any "Mathri.Log.F32.P0.Gen.noFma_any",
+   Sinh.anySinhf Sinh.F32.P0.Inst.sinhf_p0NoFma Sinh.F32.P0.Inst.sinhf_p0NoFma_any
      "Mathri.Sinh.F32.P0.Inst.sinhf_p0NoFma_any",
-  Sinh.anyCoshf Sinh.F32.P0.Inst.coshf_p0NoFma Sinh.F32.P0.Inst.coshf_p0NoFma_any
+   Sinh.anyCoshf Sinh.F32.P0.Inst.coshf_p0NoFma Sinh.F32.P0.Inst.coshf_p0NoFma_any
      "Mathri.Sinh.F32.P0.Inst.coshf_p0NoFma_any",
-  Sinh.anyTanhf Sinh.F32.P0.Inst.tanhf_p0NoFma Sinh.F32.P0.Inst.tanhf_p0NoFma_any
+   Sinh.anyTanhf Sinh.F32.P0.Inst.tanhf_p0NoFma Sinh.F32.P0.Inst.tanhf_p0NoFma_any
      "Mathri.Sinh.F32.P0.Inst.tanhf_p0NoFma_any",
-  Tan.anyTanf Tan.F32.P0.NoFma.certified Tan.F32.P0.NoFma.any "Mathri.Tan.F32.P0.NoFma.any",
-  Sin.anySinf Sin.F32.P0.NoFma.certified Sin.F32.P0.NoFma.any "Mathri.Sin.F32.P0.NoFma.any",
-  Cos.anyCosf Cos.F32.P0.NoFma.certified Cos.F32.P0.NoFma.any "Mathri.Cos.F32.P0.NoFma.any",
-  Sin.anySinf Sin.F32.P0.GenAny.noFma Sin.F32.P0.GenAny.noFma_any
+   Tan.anyTanf Tan.F32.P0.NoFma.certified Tan.F32.P0.NoFma.any "Mathri.Tan.F32.P0.NoFma.any",
+   Sin.anySinf Sin.F32.P0.NoFma.certified Sin.F32.P0.NoFma.any "Mathri.Sin.F32.P0.NoFma.any",
+   Cos.anyCosf Cos.F32.P0.NoFma.certified Cos.F32.P0.NoFma.any "Mathri.Cos.F32.P0.NoFma.any",
+   Sin.anySinf Sin.F32.P0.GenAny.noFma Sin.F32.P0.GenAny.noFma_any
      "Mathri.Sin.F32.P0.GenAny.noFma_any",
-  Cos.anyCosf Cos.F32.P0.GenAny.noFma Cos.F32.P0.GenAny.noFma_any
+   Cos.anyCosf Cos.F32.P0.GenAny.noFma Cos.F32.P0.GenAny.noFma_any
      "Mathri.Cos.F32.P0.GenAny.noFma_any",
-  Pi.anyPi32 Pi.F32.P0.Inst.sinpif_p0NoFma Pi.F32.P0.Inst.sinpif_p0NoFma_any
+   Pi.anyPi32 Pi.F32.P0.Inst.sinpif_p0NoFma Pi.F32.P0.Inst.sinpif_p0NoFma_any
      "Mathri.Pi.F32.P0.Inst.sinpif_p0NoFma_any",
-  Pi.anyPi32 Pi.F32.P0.Inst.cospif_p0NoFma Pi.F32.P0.Inst.cospif_p0NoFma_any
+   Pi.anyPi32 Pi.F32.P0.Inst.cospif_p0NoFma Pi.F32.P0.Inst.cospif_p0NoFma_any
      "Mathri.Pi.F32.P0.Inst.cospif_p0NoFma_any",
-  Pi.anyPi32 Pi.F32.P0.Inst.tanpif_p0NoFma Pi.F32.P0.Inst.tanpif_p0NoFma_any
+   Pi.anyPi32 Pi.F32.P0.Inst.tanpif_p0NoFma Pi.F32.P0.Inst.tanpif_p0NoFma_any
      "Mathri.Pi.F32.P0.Inst.tanpif_p0NoFma_any",
-  Asinh.anyAsinhf Asinh.F32.P0.Inst.asinhf_p0NoFma Asinh.F32.P0.Inst.asinhf_p0NoFma_any
+   Asinh.anyAsinhf Asinh.F32.P0.Inst.asinhf_p0NoFma Asinh.F32.P0.Inst.asinhf_p0NoFma_any
      "Mathri.Asinh.F32.P0.Inst.asinhf_p0NoFma_any",
-  Asinh.anyAcoshf Asinh.F32.P0.Inst.acoshf_p0NoFma Asinh.F32.P0.Inst.acoshf_p0NoFma_any
+   Asinh.anyAcoshf Asinh.F32.P0.Inst.acoshf_p0NoFma Asinh.F32.P0.Inst.acoshf_p0NoFma_any
      "Mathri.Asinh.F32.P0.Inst.acoshf_p0NoFma_any",
-  Asinh.anyAtanhf Asinh.F32.P0.Inst.atanhf_p0NoFma Asinh.F32.P0.Inst.atanhf_p0NoFma_any
+   Asinh.anyAtanhf Asinh.F32.P0.Inst.atanhf_p0NoFma Asinh.F32.P0.Inst.atanhf_p0NoFma_any
      "Mathri.Asinh.F32.P0.Inst.atanhf_p0NoFma_any",
-  Expm1.anyExpm1f Expm1.F32.P0.Gen.noFma Expm1.F32.P0.Gen.noFma_any
+   Expm1.anyExpm1f Expm1.F32.P0.Gen.noFma Expm1.F32.P0.Gen.noFma_any
      "Mathri.Expm1.F32.P0.Gen.noFma_any",
-  Log10.anyLog10f Log10.F32.P0.Gen.noFma Log10.F32.P0.Gen.noFma_any
+   Log10.anyLog10f Log10.F32.P0.Gen.noFma Log10.F32.P0.Gen.noFma_any
      "Mathri.Log10.F32.P0.Gen.noFma_any",
-  Log1p.anyLog1pf Log1p.F32.P0.Inst.log1pf_p0NoFma Log1p.F32.P0.Inst.log1pf_p0NoFma_any
+   Log1p.anyLog1pf Log1p.F32.P0.Inst.log1pf_p0NoFma Log1p.F32.P0.Inst.log1pf_p0NoFma_any
      "Mathri.Log1p.F32.P0.Inst.log1pf_p0NoFma_any",
-  Log2p1.anyLog2p1f Log2p1.F32.P0.Gen.noFma Log2p1.F32.P0.Gen.noFma_any
+   Log2p1.anyLog2p1f Log2p1.F32.P0.Gen.noFma Log2p1.F32.P0.Gen.noFma_any
      "Mathri.Log2p1.F32.P0.Gen.noFma_any"]
 
 /-- The FMA-free variants of programs of two arguments proved in every rounding mode

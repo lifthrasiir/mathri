@@ -12,7 +12,7 @@
   `mathri_tgammaf_cr`, with the exceptions: every input listed
   by `Mathri.TMD.tgammafCellNear` (a binary64 inside its cell, of the sign of `Γ`) and the integers
   `1 … 14` (exactly `(n - 1)!`), and their perfect hash from `tools/exhash.py`;
-* `Mathri/Tgamma/F32/P0/Gen.lean`: `mathri_tgammaf_p0`.
+* `Mathri/Tgamma/F32/P0/{Data,Cert,Gen,GenFma}.lean`: `mathri_tgammaf_p0`, by `tools/gen_tgammaf_q.py`.
 
 The coefficients: `P(t) = 2 + t·Q(t)`, `Q` the interpolant of `(Γ(3 + t) - 2)/t` at the 16 Chebyshev
 nodes, rounded to binary64 (relative error `2^-59.4`). Every check is first mirrored here in rational
@@ -347,7 +347,7 @@ set_option maxRecDepth 100000 in
 theorem small : ∀ c ∈ P, |c| ≤ 8 := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem err : Mathri.Exp10m1.hornerE (1 / 2) P + E ≤ 141 / 10 / 2 ^ 53 := by decide +kernel
+theorem err : Mathri.Exp10m1.hornerE (1 / 2) P + E ≤ 13 / 10 * (11 / 2 ^ 53) := by decide +kernel
 
 set_option maxRecDepth 100000 in
 theorem bnd : Mathri.Exp10m1.hornerB (1 / 2) P + E ≤ 4 := by decide +kernel
@@ -361,6 +361,7 @@ theorem polyOK : PolyOK words P E where
     have := base_spec (P := P) (E := E) (Lo := 13 / 10) (L0 := 7 / 3) (mE := {ME}) (mL := {ML}) G.tm
       (by norm_num) (by norm_num) (of_all pieces_E) (of_all L.ok) hh
     exact ⟨this.1, by have := this.2; push_cast at this; exact this⟩
+  ep_ge := le_refl _
   err := err
   bnd := bnd
 
@@ -597,42 +598,6 @@ def cr : CertifiedTgammafCR where
 end Mathri.Tgamma.F32.CR.Gen
 ''')
     print('cr:', len(X), 'exceptions, hash', hex(mul), bits, file=sys.stderr)
-    write('Mathri/Tgamma/F32/P0/Gen.lean', f'''/-
-{HDR}
-
-`mathri_tgammaf_p0`: within an ulp in every rounding mode with no axiom
-(`Mathri.Tgamma.F32.P0.Spec`), with the words of `Mathri.Tgamma.F32.Data` (checked in
-`Mathri.Tgamma.F32.Cert`). The program has no FMA: it serves both ladders.
--/
-module
-
-public import Mathri.Tgamma.F32.Cert
-public import Mathri.Tgamma.F32.P0.Spec
-public import Mathri.Tgamma.Promise
-
-@[expose] public section
-
-namespace Mathri.Tgamma.F32.P0.Gen
-
-open Mathri.Tgamma Mathri.Tgamma.F32.Data FloatLib.Floats
-
-theorem ok : TgP0OK words P E glit := ⟨F32.Cert.polyOK, F32.Cert.tinyOK, F32.Cert.endsOK⟩
-
-/-- `mathri_tgammaf_p0`, with or without FMA. -/
-def fn : Mathri.IR.Fn1 := tgP0Fn words "mathri_tgammaf_p0"
-
-/-- Within an ulp in every rounding mode. -/
-theorem any (m : Mathri.IR.Mode) : TgammaSpec32 (fn.runM m) 0 := tgP0Fn_spec ok _ m
-
-/-- The function within an ulp, in round to nearest. -/
-def certified : CertifiedTgammaf where
-  fn := fn
-  p := 0
-  theorem_ := "Mathri.Tgamma.F32.P0.Gen.certified"
-  sound := (funext fn.runM_nearest : fn.runM .nearest = fn.run) ▸ any .nearest
-
-end Mathri.Tgamma.F32.P0.Gen
-''')
 
 
 if __name__ == '__main__':

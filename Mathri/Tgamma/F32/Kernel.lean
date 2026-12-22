@@ -33,14 +33,20 @@ theorem hornerR_eq_pv (r : ℝ) : ∀ cs : List ℚ, hornerR r cs = pv cs r
     simp only [hornerR, hornerR_eq_pv r (d :: cs), Mathri.Real.pv_cons]
 
 /-- What the general path needs of the coefficients `cs` of `P` (the words `W.P`): `P` within `E`
-of `Γ(3 + t)` on `|t| ≤ 1/2`, `Γ(3 + t) ≥ 1.3` there, and Horner's scheme accurate enough. -/
-structure PolyOK (W : TgWords) (cs : List ℚ) (E : ℚ) : Prop where
+of `Γ(3 + t)` on `|t| ≤ 1/2`, `Γ(3 + t) ≥ 1.3` there, and Horner's scheme accurate enough: `P`
+within the relative error `ep` (`11 / 2^53` for the long polynomial: `PolyOK`; a shorter one has a
+larger `E` and `ep`, and a kernel `2·(ep - 11 / 2^53)` less accurate: `kerBe`). -/
+structure PolyOKe (W : TgWords) (cs : List ℚ) (E ep : ℚ) : Prop where
   dec : List.Forall₂ (fun w c => decodes w c = true) W.P cs
   small : ∀ c ∈ cs, |c| ≤ 8
   ne : cs ≠ []
   approx : ∀ h : ℝ, |h| ≤ 1 / 2 → |pv cs h - Real.Gamma (3 + h)| ≤ E ∧ (13 / 10 : ℝ) ≤ Real.Gamma (3 + h)
-  err : hornerE (1 / 2) cs + E ≤ 141 / 10 / 2 ^ 53
+  ep_ge : 11 / 2 ^ 53 ≤ ep
+  err : hornerE (1 / 2) cs + E ≤ 13 / 10 * ep
   bnd : hornerB (1 / 2) cs + E ≤ 4
+
+/-- The long polynomial: the relative error `11 / 2^53`. -/
+abbrev PolyOK (W : TgWords) (cs : List ℚ) (E : ℚ) : Prop := PolyOKe W cs E (11 / 2 ^ 53)
 
 /-! ## The products' magnitudes -/
 
@@ -148,8 +154,9 @@ private theorem short_iff {ko : BitVec 32} {k : ℤ} (hko : ko.toNat = (k + 64).
   omega
 
 /-- One branch of the general path: `(p·N)/D` with the node counts of `k`. -/
-private theorem branch (m : Mode) {p Nc Dc : Binary64} {G3 X : ℝ} {k : ℤ}
-    (hp : Fin64 p) (hpe : |val p - G3| ≤ 11 / 2 ^ 53 * |G3|) (hG : 13 / 10 ≤ G3) (hG4 : G3 ≤ 4)
+private theorem branch (m : Mode) {p Nc Dc : Binary64} {G3 X ep : ℝ} {k : ℤ}
+    (hp : Fin64 p) (hpe : |val p - G3| ≤ ep * |G3|) (hep : 0 ≤ ep ∧ ep ≤ 1 / 100)
+    (hG : 13 / 10 ≤ G3) (hG4 : G3 ≤ 4)
     (hk0 : -45 ≤ k) (hk32 : k ≤ 32)
     (hN : ONode k.toNat Nc (∏ j ∈ range k.toNat, (X - (j + 1))))
     (hD : ONode (-k).toNat Dc (∏ j ∈ range (-k).toNat, (X + j)))
@@ -160,7 +167,7 @@ private theorem branch (m : Mode) {p Nc Dc : Binary64} {G3 X : ℝ} {k : ℤ}
       G3 * ∏ j ∈ range k.toNat, (X - (j + 1))) :
     Fin64 (div64M m (mul64M m p Nc) Dc) ∧
       |val (div64M m (mul64M m p Nc) Dc) - Real.Gamma X| ≤
-        etot (11 / 2 ^ 53) (relE k.toNat + absE k.toNat / 1)
+        etot ep (relE k.toNat + absE k.toNat / 1)
           (relE (-k).toNat + absE (-k).toNat / (1 / 2 ^ 90)) * |Real.Gamma X| := by
   set N := ∏ j ∈ range k.toNat, (X - (j + 1))
   set D := ∏ j ∈ range (-k).toNat, (X + j)
@@ -171,7 +178,7 @@ private theorem branch (m : Mode) {p Nc Dc : Binary64} {G3 X : ℝ} {k : ℤ}
   obtain ⟨r1, r2, r3, r4⟩ := rho_small (n := k.toNat) (by omega)
   obtain ⟨s1, s2, s3, s4⟩ := rho_small (n := (-k).toNat) (by omega)
   rw [hΓ]
-  exact assemble m hp hpe (by linarith only [hG]) hG4 ⟨by norm_num, by norm_num⟩ hNf hNe hNb.1 hNb.2 ⟨r1, r2⟩
+  exact assemble m hp hpe (by linarith only [hG]) hG4 hep hNf hNe hNb.1 hNb.2 ⟨r1, r2⟩
     hDf hDe hDb.1 hDb.2 ⟨s3, s4⟩
 
 /-- The total error where `-5 ≤ k ≤ 3`. -/
@@ -197,14 +204,63 @@ private theorem etot_long_k {k : ℤ} (hk0 : -45 ≤ k) (hk32 : k ≤ 32) :
     · rw [show k.toNat = 0 by omega]
     · exact add_le_add (relE_mono (by omega)) (div_le_div_of_nonneg_right (absE_mono (by omega)) (by norm_num))
 
+/-- The total error of the general path, for a polynomial of relative error `ep`. -/
+private theorem etot_ep {ep a b c : ℝ} (hep : 11 / 2 ^ 53 ≤ ep)
+    (hN : 0 ≤ a ∧ a ≤ 1 / 100) (hD : 0 ≤ b ∧ b ≤ 1 / 100) (h : etot (11 / 2 ^ 53) a b ≤ c) :
+    etot ep a b ≤ c + 2 * (ep - 11 / 2 ^ 53) := by
+  unfold etot at h ⊢
+  have hu : 0 ≤ 2 * u + 2 * η * 4 := by unfold u η; positivity
+  have hu' : 0 ≤ 2 * u + 2 * η * 2 ^ 400 := by unfold u η; positivity
+  have hu1 : 2 * u + 2 * η * 4 ≤ 1 / 100 := by unfold u η; norm_num
+  have hu2 : 2 * u + 2 * η * 2 ^ 400 ≤ 1 / 100 := by unfold u η; norm_num
+  set K : ℝ := (1 + a) * (1 + (2 * u + 2 * η * 4)) / (1 - b) * (1 + (2 * u + 2 * η * 2 ^ 400))
+    with hK
+  have hb : 0 < 1 - b := by linarith only [hD.2]
+  have hK2 : K ≤ 2 := by
+    have h1 : (1 + a) * (1 + (2 * u + 2 * η * 4)) ≤ 101 / 100 * (101 / 100) := by
+      apply mul_le_mul <;> linarith only [hN.2, hu1, hN.1, hu]
+    have h2 : (1 + a) * (1 + (2 * u + 2 * η * 4)) / (1 - b) ≤ 101 / 100 * (101 / 100) / (1 - 1 / 100) :=
+      div_le_div₀ (by norm_num) h1 (by norm_num) (by linarith only [hD.2])
+    have := mul_le_mul h2 (show 1 + (2 * u + 2 * η * 2 ^ 400) ≤ 101 / 100 by linarith only [hu2])
+      (by linarith only [hu']) (by norm_num)
+    rw [hK]
+    linarith only [this]
+  have hK0 : 0 ≤ K := by
+    rw [hK]
+    exact mul_nonneg (div_nonneg (mul_nonneg (by linarith only [hN.1]) (by linarith only [hu]))
+      hb.le) (by linarith only [hu'])
+  have e1 : (1 + ep) * (1 + a) * (1 + (2 * u + 2 * η * 4)) / (1 - b) *
+      (1 + (2 * u + 2 * η * 2 ^ 400)) = (1 + ep) * K := by rw [hK]; ring
+  have e0 : (1 + 11 / 2 ^ 53) * (1 + a) * (1 + (2 * u + 2 * η * 4)) / (1 - b) *
+      (1 + (2 * u + 2 * η * 2 ^ 400)) = (1 + 11 / 2 ^ 53) * K := by rw [hK]; ring
+  rw [e1]; rw [e0] at h
+  have := mul_nonneg (sub_nonneg.2 hep) (sub_nonneg.2 hK2)
+  linarith only [h, this]
+
+private theorem etot_ep_short {k : ℤ} {ep : ℝ} (hc : -5 ≤ k ∧ k ≤ 3) (hep : 11 / 2 ^ 53 ≤ ep) :
+    etot ep (relE k.toNat + absE k.toNat / 1)
+      (relE (-k).toNat + absE (-k).toNat / (1 / 2 ^ 90)) ≤ 1 / 2 ^ 48 + 2 * (ep - 11 / 2 ^ 53) :=
+  etot_ep hep (by have := rho_small (n := k.toNat) (by omega); exact ⟨this.1, this.2.1⟩)
+    (by have := rho_small (n := (-k).toNat) (by omega); exact ⟨this.2.2.1, this.2.2.2⟩)
+    (etot_short_k hc)
+
+private theorem etot_ep_long {k : ℤ} {ep : ℝ} (hk0 : -45 ≤ k) (hk32 : k ≤ 32)
+    (hep : 11 / 2 ^ 53 ≤ ep) :
+    etot ep (relE k.toNat + absE k.toNat / 1)
+      (relE (-k).toNat + absE (-k).toNat / (1 / 2 ^ 90)) ≤ 1 / 2 ^ 46 + 2 * (ep - 11 / 2 ^ 53) :=
+  etot_ep hep (by have := rho_small (n := k.toNat) (by omega); exact ⟨this.1, this.2.1⟩)
+    (by have := rho_small (n := (-k).toNat) (by omega); exact ⟨this.2.2.1, this.2.2.2⟩)
+    (etot_long_k hk0 hk32)
+
 /-- **The general path in any mode.** -/
-theorem genM_err (m : Mode) (W : TgWords) {cs : List ℚ} {E : ℚ} (hP : PolyOK W cs E)
+theorem genM_err_gen (m : Mode) (W : TgWords) {cs : List ℚ} {E ep : ℚ} (hP : PolyOKe W cs E ep)
+    (hep1 : (ep : ℝ) ≤ 1 / 100)
     {x : Binary32} (hx : F32.Fin32 x) (hsm : 1 / 2 ^ 18 ≤ |F32.val x|) (hlo : -85 / 2 ≤ F32.val x)
     (hhi : F32.val x < 71 / 2) (hreg : ∀ n : ℕ, F32.val x ≠ -(n : ℝ)) :
     Fin64 (genM m W (extM m x)) ∧
       |val (genM m W (extM m x)) - Real.Gamma (F32.val x)| ≤
-        (if -5 / 2 ≤ F32.val x ∧ F32.val x < 13 / 2 then 1 / 2 ^ 48 else 1 / 2 ^ 46) *
-          |Real.Gamma (F32.val x)| := by
+        ((if -5 / 2 ≤ F32.val x ∧ F32.val x < 13 / 2 then 1 / 2 ^ 48 else 1 / 2 ^ 46) +
+          2 * ((ep : ℝ) - 11 / 2 ^ 53)) * |Real.Gamma (F32.val x)| := by
   obtain ⟨k, hk1, hk2, hk0, hk33, htf, htv, hko⟩ := red_spec m hx hsm hlo (by linarith only [hhi])
   set X := F32.val x with hXd
   have hk32 : k ≤ 32 := by
@@ -227,7 +283,9 @@ theorem genM_err (m : Mode) (W : TgWords) {cs : List ℚ} {E : ℚ} (hP : PolyOK
   obtain ⟨hap, hG3⟩ := hP.approx t ht
   have hB := hornerR_le (R := 1 / 2) (by norm_num) (r := t) (by push_cast; exact ht) cs
   rw [hornerR_eq_pv] at hB
-  have herr : ((hornerE (1 / 2) cs : ℚ) : ℝ) + (E : ℝ) ≤ 141 / 10 / 2 ^ 53 := by
+  have hepR : (11 / 2 ^ 53 : ℝ) ≤ ep := by
+    have h := (Rat.cast_le (K := ℝ)).2 hP.ep_ge; push_cast at h; exact h
+  have herr : ((hornerE (1 / 2) cs : ℚ) : ℝ) + (E : ℝ) ≤ 13 / 10 * ep := by
     have h := (Rat.cast_le (K := ℝ)).2 hP.err; push_cast at h; exact h
   have hbnd : ((hornerB (1 / 2) cs : ℚ) : ℝ) + (E : ℝ) ≤ 4 := by
     have h := (Rat.cast_le (K := ℝ)).2 hP.bnd; push_cast at h; exact h
@@ -236,13 +294,12 @@ theorem genM_err (m : Mode) (W : TgWords) {cs : List ℚ} {E : ℚ} (hP : PolyOK
     have := (abs_le.1 hap).1
     have := le_abs_self (pv cs t)
     linarith
-  have hpe' : |val (hornerW m W (redT m (extM m x))) - G3| ≤ 11 / 2 ^ 53 * |G3| := by
+  have hpe' : |val (hornerW m W (redT m (extM m x))) - G3| ≤ ep * |G3| := by
     rw [abs_of_pos (show 0 < G3 by linarith only [hG3])]
     have h1 : |val (hornerW m W (redT m (extM m x))) - G3| ≤
         |val (hornerW m W (redT m (extM m x))) - pv cs t| + |pv cs t - G3| := abs_sub_le _ _ _
-    have h2 : (141 / 10 / 2 ^ 53 : ℝ) ≤ 11 / 2 ^ 53 * (13 / 10) := by norm_num
-    have h3 : 11 / 2 ^ 53 * (13 / 10) ≤ 11 / 2 ^ 53 * G3 :=
-      mul_le_mul_of_nonneg_left hG3 (by norm_num)
+    have h3 : ep * (13 / 10) ≤ ep * G3 :=
+      mul_le_mul_of_nonneg_left hG3 (by linarith only [hepR, show (0 : ℝ) ≤ 11 / 2 ^ 53 by norm_num])
     linarith only [hpe, herr, hap, h1, h3]
   -- the chain
   have hch := gamma_chain (X := X) (t := t) (k := k) (by rw [htd]; ring) (by linarith [(abs_le.1 ht).1]) hreg
@@ -280,14 +337,26 @@ theorem genM_err (m : Mode) (W : TgWords) {cs : List ℚ} {E : ℚ} (hP : PolyOK
       (by push_cast; omega) (by norm_num)
     have hD := den_spec m hx hsm hlo hk2 hk0 hko (nD := 5) (dD := 3) (by norm_num)
       (by push_cast; omega) (by norm_num)
-    obtain ⟨hf, he⟩ := branch m hpf hpe' hG3 hG4 hk0 hk32 hN hD hNb hDb hch
-    exact ⟨hf, he.trans (mul_le_mul_of_nonneg_right (etot_short_k hc) (abs_nonneg _))⟩
+    obtain ⟨hf, he⟩ := branch m hpf hpe' ⟨by linarith only [hepR, show (0 : ℝ) ≤ 11 / 2 ^ 53 by norm_num], hep1⟩ hG3 hG4 hk0 hk32 hN hD hNb hDb hch
+    exact ⟨hf, he.trans (mul_le_mul_of_nonneg_right (etot_ep_short hc hepR) (abs_nonneg _))⟩
   · rw [ite_eq_right (mt (short_iff hko hk0 hk33).1 hc), ite_eq_right (mt hreg'.1 hc)]
     obtain ⟨huf, huv⟩ := u_spec m hx hsm hlo (by linarith only [hhi]) hk1 hk2 hk0 hk33 htf htv
     have hP := prodB_spec m hx hsm hlo (by linarith only [hhi]) hk1 hk2 hk0 hk32 hko huf huv
     have hN := numB_spec hk0 hko hP
     have hD := denB_spec hk0 hko hP
-    obtain ⟨hf, he⟩ := branch m hpf hpe' hG3 hG4 hk0 hk32 hN hD hNb hDb hch
-    exact ⟨hf, he.trans (mul_le_mul_of_nonneg_right (etot_long_k hk0 hk32) (abs_nonneg _))⟩
+    obtain ⟨hf, he⟩ := branch m hpf hpe' ⟨by linarith only [hepR, show (0 : ℝ) ≤ 11 / 2 ^ 53 by norm_num], hep1⟩ hG3 hG4 hk0 hk32 hN hD hNb hDb hch
+    exact ⟨hf, he.trans (mul_le_mul_of_nonneg_right (etot_ep_long hk0 hk32 hepR) (abs_nonneg _))⟩
+
+/-- **The general path in any mode**, for the long polynomial. -/
+theorem genM_err (m : Mode) (W : TgWords) {cs : List ℚ} {E : ℚ} (hP : PolyOK W cs E)
+    {x : Binary32} (hx : F32.Fin32 x) (hsm : 1 / 2 ^ 18 ≤ |F32.val x|) (hlo : -85 / 2 ≤ F32.val x)
+    (hhi : F32.val x < 71 / 2) (hreg : ∀ n : ℕ, F32.val x ≠ -(n : ℝ)) :
+    Fin64 (genM m W (extM m x)) ∧
+      |val (genM m W (extM m x)) - Real.Gamma (F32.val x)| ≤
+        (if -5 / 2 ≤ F32.val x ∧ F32.val x < 13 / 2 then 1 / 2 ^ 48 else 1 / 2 ^ 46) *
+          |Real.Gamma (F32.val x)| := by
+  have := genM_err_gen (ep := 11 / 2 ^ 53) m W hP (by push_cast; norm_num) hx hsm hlo hhi hreg
+  push_cast at this
+  simpa only [sub_self, mul_zero, add_zero] using this
 
 end Mathri.Tgamma

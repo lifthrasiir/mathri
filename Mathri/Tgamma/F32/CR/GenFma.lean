@@ -18,7 +18,7 @@ def wordsF : TgWords := { words with fma := true }
 
 theorem ok : TgCROK wordsF P E glit X Mathri.TMD.tgammafCellNear :=
   ⟨⟨F32.Cert.polyOK.dec, F32.Cert.polyOK.small, F32.Cert.polyOK.ne, F32.Cert.polyOK.approx,
-    F32.Cert.polyOK.err, F32.Cert.polyOK.bnd⟩, F32.Cert.tinyOK, F32.Cert.endsOK,
+    F32.Cert.polyOK.ep_ge, F32.Cert.polyOK.err, F32.Cert.polyOK.bnd⟩, F32.Cert.tinyOK, F32.Cert.endsOK,
     CR.Gen.cover, CR.Gen.excOK⟩
 
 /-- `mathri_tgammaf_cr` with FMA. -/
