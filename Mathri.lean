@@ -2675,6 +2675,8 @@ public import Mathri.Rootn.F64.P0.Spec
 public import Mathri.Rootn.F64.Shell
 public import Mathri.Rootn.Promise
 public import Mathri.Rootn.Spec
+public import Mathri.Rsqrt.Chain
+public import Mathri.Rsqrt.F32.CR.Any
 public import Mathri.Rsqrt.F32.CR.Fn
 public import Mathri.Rsqrt.F32.CR.Gen
 public import Mathri.Rsqrt.F32.CR.Hard
@@ -2682,6 +2684,12 @@ public import Mathri.Rsqrt.F32.CR.HardRound
 public import Mathri.Rsqrt.F32.CR.HardWord
 public import Mathri.Rsqrt.F32.CR.Ker
 public import Mathri.Rsqrt.F32.CR.Spec
+public import Mathri.Rsqrt.F32.Ops
+public import Mathri.Rsqrt.F32.P2.Fn
+public import Mathri.Rsqrt.F32.P2.Gen
+public import Mathri.Rsqrt.F32.P2.Spec
+public import Mathri.Rsqrt.F32.Shell
+public import Mathri.Rsqrt.F64.CR.Any
 public import Mathri.Rsqrt.F64.CR.Dec
 public import Mathri.Rsqrt.F64.CR.Fn
 public import Mathri.Rsqrt.F64.CR.Gen
@@ -2689,6 +2697,10 @@ public import Mathri.Rsqrt.F64.CR.Ker
 public import Mathri.Rsqrt.F64.CR.Newton
 public import Mathri.Rsqrt.F64.CR.Spec
 public import Mathri.Rsqrt.F64.CR.Word
+public import Mathri.Rsqrt.F64.P2.Fn
+public import Mathri.Rsqrt.F64.P2.Gen
+public import Mathri.Rsqrt.F64.P2.Spec
+public import Mathri.Rsqrt.F64.Shell
 public import Mathri.Rsqrt.F64.Spec
 public import Mathri.Rsqrt.Promise
 public import Mathri.Rsqrt.Spec

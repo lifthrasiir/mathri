@@ -49,6 +49,40 @@ when `b = 1/√x`, below `2^63` when `b > 1/√x`, and at least `2^63` when `b <
 binary64 ulp toward `1/√x` (`Mathri.Rsqrt.F32.hard_round`, `CR/HardRound.lean`). `1/√x` is never a
 midpoint, and a grid point only when `x` is an even power of two.
 
+## `mathri_rsqrtf_p2`: a square root and a division
+
+`mathri_rsqrtf_p2` (`Mathri/Rsqrt/F32/P2/Fn.lean`, proof `Spec.lean`) is `1.0f/sqrtf(x)` on the
+finite positive `x`, inside the shell of `Mathri/Rsqrt/F32/Shell.lean` (the ends of `_cr`). The
+square root and the quotient each are within `u = 2^-24` relatively, so the result is within
+`4u/√x` of `1/√x` (`Mathri.Rsqrt.chain_err`; the true worst case is about `2.00001` ulp, the
+exhaustive C test measures 1.49), that is within `2^2` ulp. It uses no FMA, so one program serves
+both ladders. Outside round-to-nearest the name runs `mathri_rsqrtf_cr` (`altModes32`,
+`Mathri/Rsqrt/F32/CR/Any.lean`).
+
+## `mathri_rsqrtf_p14`: a bit-trick seed and one Newton step
+
+`mathri_rsqrtf_p14` (`Mathri/Rsqrt/F32/P14/Fn.lean`, proofs `Core.lean`, `Spec.lean`) is within `2^14`
+ulp of `1/√x` with no division and no square root:
+
+* the seed `y0 = ofBits(0x5f37642f - bits(x)/2)` is a word shift and a subtraction. On a normal `x`
+  it gives `x·y0²` in `[0.932, 1.07]` (`Mathri/Rsqrt/Seed.lean`, `seed_u0`, shared with binary64):
+  the word is piecewise linear in the mantissa, in three pieces (the exponent of `x` even, below or
+  above the carry, and odd), and on each piece `x·y0²` is a cubic that `nlinarith` bounds;
+* one step `y = y0·(c1 - (x/2·y0)·y0)` with `c1 = 0x3fc01cf0 = 3/2 + 7408/2^23`, four multiplications
+  and one subtraction, no FMA. On reals `√u·(c1 - u/2)` is within `0.00093` of 1 on `[0.932, 1.07]`
+  (`Mathri.Rsqrt.g_bound`), so `y` is within `0.00093·(1/√x)` of `1/√x`; the
+  roundings (`Mathri.Rsqrt.chain1`, `chain2`, `chain3`, `step_err`) add under `10^-6`. Since
+  `2^14` ulp is at least `2^14·2^-24 = 0.000977` of the result, the promise is `p14` (the exhaustive
+  C test measures the worst case of the table below).
+* below `2^-100` (every subnormal) `x` is first scaled by `2^48`, which is exact, and the result by
+  `2^24`, two selects of constants and two multiplications by a power of two that are not on the
+  seed's path.
+
+The shell is that of `_cr`. The program is proved (`Mathri.Rsqrt.F32.P14.Gen.certified`, and
+`certified_any` for the directed modes through `Mathri/Rsqrt/F32/CR/Any.lean`) but **not
+registered**: on Apple M4 it is slower than `1/sqrtf` in latency and, in the SPMD versions, in
+throughput, so no name runs it.
+
 ## Correct rounding in every mode, with no axiom
 
 `Mathri.Rsqrt.F32.fn_spec` (`CR/Spec.lean`) gives `IsRound m (1/√x) (mathri_rsqrtf_cr x)` for every

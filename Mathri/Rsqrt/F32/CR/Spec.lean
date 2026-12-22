@@ -7,6 +7,7 @@ exactly (`hard_round`). `±0`, `+∞` and the inputs that give NaN are constants
 module
 
 public import Mathri.Rsqrt.F32.CR.HardRound
+public import Mathri.Rsqrt.F32.Shell
 public import Mathri.Rsqrt.F32.CR.Ker
 public import Mathri.Cbrt.F32.CR.Round
 import Mathri.F32.Word
@@ -77,13 +78,6 @@ theorem rsKer_isRound (m : Mode) {x : Binary32} (hx : Mathri.F32.Fin32 x)
     rw [test_iff _ (toNatBits_lt64 y)] at ht
     exact fast_round m fy hT1 hT2 hy' (by omega) (by omega)
 
-/-- The first test of the program holds exactly on the positive finite words. -/
-theorem test_pos (ux : ℕ) (hw : ux < 2 ^ 32) :
-    (BitVec.ofNat 32 ux - 1#32).toNat < (0x7f7fffff#32).toNat ↔ 1 ≤ ux ∧ ux < 0x7f800000 := by
-  rw [BitVec.toNat_sub, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hw,
-    show (1 : ℕ) % 2 ^ 32 = 1 from rfl, show (0x7f7fffff#32).toNat = 0x7f7fffff from rfl]
-  omega
-
 /-- **`rsqrtf` on finite positive inputs.** -/
 theorem rsF_isRound (m : Mode) {x : Binary32} (hx : Mathri.F32.Fin32 x)
     (hpos : 0 < Mathri.F32.val x) :
@@ -101,52 +95,7 @@ theorem rsF_isRound (m : Mode) {x : Binary32} (hx : Mathri.F32.Fin32 x)
   exact rsKer_isRound m hx hpos
 
 /-- The ends. -/
-theorem rsF_ends (m : Mode) : RsqrtEnds32 (rsF m) := by
-  have hw : ∀ x : Binary32, ExecFloat.Binary.toNatBits x < 2 ^ 32 := Mathri.F32.bits32_lt
-  have hmain : ∀ x : Binary32,
-      ¬ (1 ≤ ExecFloat.Binary.toNatBits x ∧ ExecFloat.Binary.toNatBits x < 0x7f800000) →
-      ¬ (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) - 1#32).toNat < (0x7f7fffff#32).toNat :=
-    fun x h h' => h ((test_pos _ (hw x)).1 h')
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
-  · unfold rsF Mathri.F32.zero32; simp +decide only [ite_true, ite_false]
-  · unfold rsF nzero32; simp +decide only [ite_true, ite_false]
-  · unfold rsF Mathri.F32.inf32; simp +decide only [ite_true, ite_false]
-  · intro x hx hneg
-    obtain ⟨h1, -, -, h4⟩ := Mathri.F32.val_word_sign x hx
-    have hs : 2 ^ 31 ≤ ExecFloat.Binary.toNatBits x := by
-      by_contra h; linarith only [h1 (not_le.1 h), hneg]
-    have hz : ExecFloat.Binary.toNatBits x % 2 ^ 31 ≠ 0 := by
-      intro h; linarith only [h4 h, hneg]
-    have ht := hmain x (by omega)
-    have ha : ¬ (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32).toNat <
-        (1#32).toNat := by
-      rw [Mathri.F32.word_abs_toNat _ (hw x)]; simp only [BitVec.toNat_ofNat]; omega
-    have hi : ¬ BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) = 0x7f800000#32 := by
-      intro h
-      have := congrArg BitVec.toNat h
-      rw [Mathri.F32.word32_toNat] at this
-      simp only [BitVec.toNat_ofNat] at this; omega
-    unfold rsF; simp only [ht, ha, hi, ite_false]; decide
-  · unfold rsF Mathri.F32.ninf32; simp +decide only [ite_false]
-  · intro x hx
-    have hnf : ¬ Mathri.F32.Fin32 x := by
-      intro hf
-      have := Model.isFinite_eq_false_of_isNaN (x := ExecFloat.Binary.toModel x) hx
-      exact Bool.false_ne_true (this.symm.trans hf)
-    have hfw : ExecFloat.Binary.toNatBits x / 2 ^ 23 % 256 = 255 := by
-      by_contra h; exact hnf ((Mathri.F32.fin_iff_word x).2 h)
-    have hn := Mathri.F32.nan_ax hx
-    have ht := hmain x (by have := hw x; omega)
-    have ha : ¬ (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32).toNat <
-        (1#32).toNat := by
-      rw [Mathri.F32.word_abs_toNat _ (hw x)]; simp only [BitVec.toNat_ofNat]; omega
-    rw [Mathri.F32.ax_toNat, show (0x7f800001#32).toNat = 0x7f800001 from rfl] at hn
-    have hi : ¬ BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) = 0x7f800000#32 := by
-      intro h
-      have := congrArg BitVec.toNat h
-      rw [Mathri.F32.word32_toNat] at this
-      simp only [BitVec.toNat_ofNat] at this; omega
-    unfold rsF; simp only [ht, ha, hi, ite_false]; decide
+theorem rsF_ends (m : Mode) : RsqrtEnds32 (rsF m) := rsShellF_ends (rsKer m)
 
 /-- **`mathri_rsqrtf_cr` in every mode.** -/
 theorem fn_spec (m : Mode) : RsqrtSpec32RM m (fn.runM m) := by

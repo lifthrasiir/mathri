@@ -41,6 +41,28 @@ binary64 `2·⌊b/2⌋·u` and the small term, gives `(b + side/2)·u` rounded o
 its error is below `32·2^-30` (`Mathri.Rsqrt.F64.wK_near`, `CR/Newton.lean`), so `fr` decides the
 side wherever `|fr| ≥ 256`. No table, no FMA, no `__int128`.
 
+## `mathri_rsqrt_p2`: a square root and a division
+
+`mathri_rsqrt_p2` (`Mathri/Rsqrt/F64/P2/Fn.lean`, proof `Spec.lean`) is `1.0/sqrt(x)` on the finite
+positive `x`, inside the shell of `Mathri/Rsqrt/F64/Shell.lean` (the ends of `_cr`). The square
+root and the quotient each are within `u = 2^-53` relatively, so the result is within `4u/√x` of
+`1/√x` (`Mathri.Rsqrt.chain_err`, shared with `rsqrtf_p2`), that is within `2^2` ulp, since
+`ulp(v) ≥ u·|v|`. No range problem arises (`2^-512 ≤ 1/√x ≤ 2^537`). It uses no FMA, so one program
+serves both ladders. Outside round-to-nearest the name runs `mathri_rsqrt_cr` on every finite
+input (`Mathri.AltMode64`, `Mathri/Rsqrt/F64/CR/Any.lean`: a correctly rounded result is within one
+ulp in every mode), which keeps the cost of the directed modes near `_cr`'s.
+
+## `mathri_rsqrt_p43`: a bit-trick seed and one Newton step
+
+`mathri_rsqrt_p43` (`Mathri/Rsqrt/F64/P43/Fn.lean`, proofs `Core.lean`, `Spec.lean`) is within `2^43`
+ulp of `1/√x`, the binary64 twin of `mathri_rsqrtf_p14` (docs/rsqrtf.md): the seed
+`ofBits(0x5fe6ec85e0000000 - bits(x)/2)` (the same seed theorem, `Mathri.Rsqrt.seed_u0`, with the
+fraction width 52 and bias 1023), then `y0·(c1 - (x/2·y0)·y0)` with the same `c1 = 3/2 + 7408/2^23`
+and the same real analysis (`Mathri.Rsqrt.g_bound`, `step_err`), whose `0.00093` is below
+`2^43·2^-53 = 0.000977`. Below `2^-1000` (every subnormal) `x` is scaled by `2^108` and the result by
+`2^54`. No FMA. The program is proved (`Mathri.Rsqrt.F64.P43.Gen.p43`, with `alt` for the directed
+modes) but **not registered**: on Apple M4 it is slower than `1/sqrt` in latency and throughput.
+
 ## Correct rounding in every mode, with no axiom
 
 `Mathri.Rsqrt.F64.fn_spec` (`CR/Spec.lean`) gives `IsRound m (1/√x) (mathri_rsqrt_cr x)` for every

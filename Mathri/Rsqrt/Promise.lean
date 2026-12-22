@@ -36,6 +36,32 @@ def ofRsqrtf (c : CertifiedRsqrtf) : Impl rsqrtf := ⟨c.fn, .p c.p, c.theorem_,
 
 def ofRsqrtfCR (c : CertifiedRsqrtfCR) : Impl rsqrtf := ⟨c.fn, .cr, c.theorem_, none, c.sound, none⟩
 
+/-- The promise of `mathri_rsqrtf_<acc>`, of the function a program computes. -/
+def rsqrtfOn (g : FloatLib.Floats.Binary32 → FloatLib.Floats.Binary32) : Acc → Prop
+  | .cr => RsqrtSpec32CR g
+  | .p n => RsqrtSpec32 g n
+
+/-- A program of `rsqrtf` proved in every rounding mode. -/
+def anyRsqrtf (c : CertifiedRsqrtf) (h : ∀ m : IR.Mode, RsqrtSpec32 (c.fn.runM m) c.p)
+    (thm : String) : AnyMode32 :=
+  ⟨rsqrtf, rsqrtfOn, fun _ a => by cases a <;> exact Iff.rfl, ofRsqrtf c, h, thm⟩
+
+/-- `c` in round-to-nearest and `c0` elsewhere keeps `c`'s promise in every mode when `c0` keeps
+its own, at least as strong, in every mode. -/
+theorem rsqrtf_alt (c c0 : CertifiedRsqrtf) (h0 : ∀ m : IR.Mode, RsqrtSpec32 (c0.fn.runM m) c0.p)
+    (hp : c0.p ≤ c.p) (m : IR.Mode) : RsqrtSpec32 (c.fn.runAlt c0.fn m) c.p := by
+  by_cases h : m = .nearest
+  · rw [h, IR.Fn1.runAlt_nearest]; exact c.sound
+  · rw [IR.Fn1.runAlt_ne _ _ h]
+    exact ⟨fun x hx h1 => F32.close_mono ((h0 m).1 x hx h1) hp, (h0 m).2⟩
+
+/-- `c`, in binary32 arithmetic, run as `c0` outside round-to-nearest (`Mathri.AltMode32`). -/
+def altRsqrtf (c c0 : CertifiedRsqrtf) (h0 : ∀ m : IR.Mode, RsqrtSpec32 (c0.fn.runM m) c0.p)
+    (thm0 : String) (h : ∀ m : IR.Mode, RsqrtSpec32 (c.fn.runAlt c0.fn m) c.p) (thm : String) :
+    AltMode32 :=
+  ⟨rsqrtf, rsqrtfOn, fun _ a => by cases a <;> exact Iff.rfl, ofRsqrtf c, anyRsqrtf c0 h0 thm0,
+    h, thm⟩
+
 /-- The interval version of `rsqrtf`. -/
 def rsqrtfIn : InFamily IR.Fn1I where
   name := "rsqrtf"
@@ -73,6 +99,11 @@ def rsqrt : Family IR.Fn1D where
 def ofRsqrt (c : CertifiedRsqrt) : Impl rsqrt := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
 
 def ofRsqrtCR (c : CertifiedRsqrtCR) : Impl rsqrt := ⟨c.fn, .cr, c.theorem_, none, c.sound, none⟩
+
+/-- The promise of `mathri_rsqrt_<acc>`, of the function a program computes. -/
+def rsqrtOn (g : FloatLib.Floats.Binary64 → FloatLib.Floats.Binary64) : Acc → Prop
+  | .cr => RsqrtSpec64CR g
+  | .p n => RsqrtSpec64 g n
 
 /-- The interval version of `rsqrt`. -/
 def rsqrtIn : InFamily IR.Fn1DI where

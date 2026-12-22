@@ -119,6 +119,7 @@ mathri_asinpi_cr cr any
 mathri_acospi_p0 0 any
 mathri_acospi_cr cr any
 mathri_cbrt_cr cr any
+mathri_rsqrt_p2 2 any
 mathri_rsqrt_cr cr any
 mathri_erf_p0 0 any
 mathri_erf_cr cr any

@@ -1233,14 +1233,16 @@ MATHRI_GRID64(MATHRI_DECL64, cbrt)
 /* rsqrtf: for every finite binary32 x > 0, mathri_rsqrtf_pN(x) is finite and within 2^N ulp of
    1/sqrt(x), and mathri_rsqrtf_cr(x) is 1/sqrt(x) correctly rounded to nearest-even; +0 gives +inf,
    -0 gives -inf, +inf gives +0, x < 0 and -inf give NaN, NaN gives NaN.
-   mathri_rsqrtf_cr..p22 run mathri_rsqrtf_cr (Lean: Mathri.Rsqrt.F32.CR.Gen.cr).
+   mathri_rsqrtf_cr..p1 run mathri_rsqrtf_cr (Lean: Mathri.Rsqrt.F32.CR.Gen.cr),
+   mathri_rsqrtf_p2..p22 run mathri_rsqrtf_p2 (Lean: Mathri.Rsqrt.F32.P2.Gen.certified).
    The versions _x4/_x8/_x16 run the same programs lane by lane. */
 MATHRI_GRID32(MATHRI_DECL32, rsqrtf)
 
 /* rsqrt: for every finite binary64 x > 0, mathri_rsqrt_pN(x) is finite and within 2^N ulp of
    1/sqrt(x), and mathri_rsqrt_cr(x) is 1/sqrt(x) correctly rounded to nearest-even; +0 gives +inf,
    -0 gives -inf, +inf gives +0, x < 0 and -inf give NaN, NaN gives NaN.
-   mathri_rsqrt_cr..p51 run mathri_rsqrt_cr (Lean: Mathri.Rsqrt.F64.CR.Gen.cr).
+   mathri_rsqrt_cr..p1 run mathri_rsqrt_cr (Lean: Mathri.Rsqrt.F64.CR.Gen.cr),
+   mathri_rsqrt_p2..p51 run mathri_rsqrt_p2 (Lean: Mathri.Rsqrt.F64.P2.Gen.p2).
    The versions _x2/_x4/_x8 run the same programs lane by lane. */
 MATHRI_GRID64(MATHRI_DECL64, rsqrt)
 
@@ -6062,6 +6064,16 @@ mathri_f64x4 mathri_impl_cbrt_cr_x4(mathri_f64x4 x);
 #ifdef MATHRI_VEC512
 mathri_f64x8 mathri_impl_cbrt_cr_x8(mathri_f64x8 x);
 #endif
+float mathri_impl_rsqrtf_p2(float x);
+#ifdef MATHRI_VEC128
+mathri_f32x4 mathri_impl_rsqrtf_p2_x4(mathri_f32x4 x);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f32x8 mathri_impl_rsqrtf_p2_x8(mathri_f32x8 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16 mathri_impl_rsqrtf_p2_x16(mathri_f32x16 x);
+#endif
 float mathri_impl_rsqrtf_cr(float x);
 #ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_rsqrtf_cr_x4(mathri_f32x4 x);
@@ -6071,6 +6083,16 @@ mathri_f32x8 mathri_impl_rsqrtf_cr_x8(mathri_f32x8 x);
 #endif
 #ifdef MATHRI_VEC512
 mathri_f32x16 mathri_impl_rsqrtf_cr_x16(mathri_f32x16 x);
+#endif
+double mathri_impl_rsqrt_p2(double x);
+#ifdef MATHRI_VEC128
+mathri_f64x2 mathri_impl_rsqrt_p2_x2(mathri_f64x2 x);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f64x4 mathri_impl_rsqrt_p2_x4(mathri_f64x4 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f64x8 mathri_impl_rsqrt_p2_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_rsqrt_cr(double x);
 #ifdef MATHRI_VEC128
