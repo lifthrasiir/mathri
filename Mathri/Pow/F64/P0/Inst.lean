@@ -45,6 +45,7 @@ def powP0 (nf : Bool) (thm : String) : CertifiedPow where
       funext fun x => funext fun y => powP0Fast_eval nf Log2.F64.Data.W Exp2.F64.Data.W _ (mag nf) (mag_ok nf) x y
     rw [h]
     exact Mathri.Pow.pow_p0 Log2.F64.Inst.inst Exp2.F64.Inst.inst
+  noFail _ _ := Exp.failsP_of_hasFail _ _ (by cases nf <;> decide +kernel) _
 
 /-- `mathri_powr_p0`, with or without FMA. -/
 def powrP0 (nf : Bool) (thm : String) : CertifiedPowr where
@@ -59,6 +60,7 @@ def powrP0 (nf : Bool) (thm : String) : CertifiedPowr where
       funext fun x => funext fun y => powrP0Fast_eval nf Log2.F64.Data.W Exp2.F64.Data.W _ (mag nf) (mag_ok nf) x y
     rw [h]
     exact Mathri.Pow.powr_p0 Log2.F64.Inst.inst Exp2.F64.Inst.inst
+  noFail _ _ := Exp.failsP_of_hasFail _ _ (by cases nf <;> decide +kernel) _
 
 /-- `pown`'s core, as the C function `pown_core` (`pown_core_nofma` without FMA). -/
 def magN (nf : Bool) {Γ : List Ty} (ax : Exp Γ .u64) (n : Exp Γ .u64) : Exp Γ .u64 :=
@@ -93,6 +95,7 @@ def pow_p0 : CertifiedPow where
   sound := by
     rw [pfFast_run]
     exact pow_p0f Log2.F64.Inst.inst pfOrdOK Exp2.F64.Inst.inst Exp2.F64.Inst.instP0
+  noFail _ _ := Exp.failsP_of_hasFail _ _ (by decide +kernel) _
 
 /-- `mathri_powr_p0` with FMA: as `pow_p0`, in the shell of `powr`. -/
 def powr_p0 : CertifiedPowr where
@@ -104,6 +107,7 @@ def powr_p0 : CertifiedPowr where
   sound := by
     rw [powrPfFast_run]
     exact powr_p0f Log2.F64.Inst.inst pfOrdOK Exp2.F64.Inst.inst Exp2.F64.Inst.instP0
+  noFail _ _ := Exp.failsP_of_hasFail _ _ (by decide +kernel) _
 
 def pown_p0 : CertifiedPown := pownP0 false "Mathri.Pow.F64.P0.Inst.pown_p0"
 

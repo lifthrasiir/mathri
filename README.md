@@ -103,10 +103,10 @@ When `MATHRI_IMPLS` is set to 1 (typically for tests), `mathri.h` also declares 
 | **[`log2p1`](docs/log2p1.md)** | 110ᶜ / 34.4ᶜ | 83.7 / 20.2 | 70.0 / 12.5 | 101 / 21.9 | [`log2p1_tmd`](Mathri/Log2p1/F64/CR/TMD.lean#L44) |
 | **[`log2p1f`](docs/log2p1f.md)** | 41.5ᶜ / 8.1ᶜ | 67.1 / 9.5 | 62.2 / 9.0 | 88.2 / 12.8 | [`log2p1f_cell`](Mathri/Log2p1/F32/CR/TMD.lean#L687) |
 | **[`logf`](docs/logf.md)** | 35.9ᵃ / 5.7ᵍ | 51.6 / 7.5 | 47.6 / 7.0 | 84.3 / 10.1 | ([`logf_cell`](Mathri/Log/F32/CR/CellPoly/TMD.lean#L144)) |
-| **[`pow`](docs/pow.md)** | 80.0ᵍ / 15.8ᵍ | 95.2 / 32.3 | 75.6 / 17.6 | 131 / 41.0 | [`pow_tmd`](Mathri/Pow/F64/CR/TMD.lean#L54) |
+| **[`pow`](docs/pow.md)** | 80.0ᵍ / 15.8ᵍ | 95.2 / 32.3 | 75.6 / 17.6 | 131 / 41.0 | [`pow_tmd`](Mathri/Pow/F64/CR/TMD.lean#L62) (integer `y` from -180 to 13113) |
 | **[`powf`](docs/powf.md)** | 65.8ᵍ / 9.3ᵃ | 83.1 / 13.5 | 73.7 / 10.5 | 112 / 22.7 | [`powf_tmd`](Mathri/Pow/F32/CR/TMD.lean#L73) |
-| **[`pown`](docs/pow.md)** | — | 68.6 / 30.1 | 50.6 / 17.6 | 86.6 / 38.4 | [`pow_tmd`](Mathri/Pow/F64/CR/TMD.lean#L54) (`\|n\| ≤ 2^53`) |
-| **[`powr`](docs/pow.md)** | — | 95.2 / 32.4 | 75.6 / 17.6 | 131 / 40.7 | [`pow_tmd`](Mathri/Pow/F64/CR/TMD.lean#L54) |
+| **[`pown`](docs/pow.md)** | — | 68.6 / 30.1 | 50.6 / 17.6 | 86.6 / 38.4 | [`pow_tmd`](Mathri/Pow/F64/CR/TMD.lean#L62) (`n` from -180 to 13113) |
+| **[`powr`](docs/pow.md)** | — | 95.2 / 32.4 | 75.6 / 17.6 | 131 / 40.7 | [`pow_tmd`](Mathri/Pow/F64/CR/TMD.lean#L62) (integer `y` from -180 to 13113) |
 | **[`pownf`](docs/powf.md)** | — | 49.1 / 13.3 | 40.2 / 11.2 | 67.8 / 22.4 | [`powf_tmd`](Mathri/Pow/F32/CR/TMD.lean#L73), [`pownf_tmd`](Mathri/Pow/F32/CR/TMD.lean#L84) |
 | **[`powrf`](docs/powf.md)** | — | 83.1 / 13.4 | 73.6 / 10.4 | 112 / 22.7 | [`powf_tmd`](Mathri/Pow/F32/CR/TMD.lean#L73) |
 | **[`rootn`](docs/rootn.md)** | — | — | 120 / 31.4 | — | — |
@@ -130,7 +130,7 @@ When `MATHRI_IMPLS` is set to 1 (typically for tests), `mathri.h` also declares 
 
 Here each timing reads **latency / (reciprocal) throughput** in core cycles of an Apple M4: latency per call with each input depending on the previous result, throughput per element. The inputs are typical ones (e.g. `|y| ≤ 4` for the powers); [docs/timings.md](docs/timings.md) says how and on what they were measured, with the versions of the libraries. **Best libm** is the best of three libraries, for latency and for throughput separately, each marked by the library it comes from: ᵃ Apple's libm (macOS), ᶜ [CORE-MATH](https://core-math.gitlabpages.inria.fr/) and ᵍ glibc, several marks when they tie to the digits shown. Every library's own timings, in every rounding mode, and more timings and detailed notes are on the page linked from the function's name.
 
-Each program comes with a Lean theorem (named in `mathri.h`) stating its error bound in ulps of the exact result. Normally Lean's standard three axioms (`propext`, `Classical.choice`, `Quot.sound`) are enough, but `_cr` functions are prone to the [table-maker's dilemma](https://en.wikipedia.org/wiki/Rounding#Table-maker's_dilemma) (TMD) so they require additional TMD axioms, mostly adopted from CORE-MATH's lists of hard-to-round inputs. In order to save the checking time, binary32 functions also require TMD "axioms" which are separately proven from the optional target `MathriTMD` ([`MathriTMD.lean`](MathriTMD.lean)); they are denoted in parentheses.
+Each program comes with a Lean theorem (named in `mathri.h`) stating its error bound in ulps of the exact result. Normally Lean's standard three axioms (`propext`, `Classical.choice`, `Quot.sound`) are enough, but `_cr` functions are prone to the [table-maker's dilemma](https://en.wikipedia.org/wiki/Rounding#Table-maker's_dilemma) (TMD) so they require additional TMD axioms, mostly adopted from CORE-MATH's lists of hard-to-round inputs. In order to save the checking time, binary32 functions also require TMD "axioms" which are separately proven from the optional target `MathriTMD` ([`MathriTMD.lean`](MathriTMD.lean)); they are denoted in parentheses. Where no search of hard-to-round inputs exists, there is no axiom either: a `_cr` function may then find that it cannot round its result, and reports the call on stderr and exits instead of returning (no input is known to do so). The theorem says that a run that returns is correctly rounded, and that no run fails where the axiom applies, which the table gives after its name.
 
 ## Building
 

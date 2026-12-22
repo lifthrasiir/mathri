@@ -6,8 +6,8 @@ The correctly rounded binary64 `pown` (`pownIR` around the core `pncCallIR`):
   `n = nh + nl` (`pn_crude`, `pn_t`) meet the bounds of `pow`'s steps from `th`, `tl` on
   (`pcBody_cr`), and the accurate path on `Y = |n|`, `E = 1075 (+ 2048)` rounds where it decides
   (`paAccYE_spec`);
-* `pownCR_noFail`: no run with `|n| ≤ 2^53` fails, by `pow`'s `Mathri.TMD.pow_tmd`
-  (`pcMag_nf`). For `|n| > 2^53` no search backs an axiom: a run fails where the accurate path
+* `pownCR_noFail`: no run with `-180 ≤ n ≤ 13113` fails, by `pow`'s `Mathri.TMD.pow_tmd`
+  (`pcMag_nf`). For any other `n` no search backs an axiom: a run fails where the accurate path
   cannot decide.
 -/
 module
@@ -267,21 +267,23 @@ theorem pownCR_exact {L : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (pownGF_mag hf hxf hx0 hn)
   exact ⟨hm, (zpow_pos h2 _).ne', hc⟩
 
-/-- **No run with `|n| ≤ 2^53` fails**, by the axiom `Mathri.TMD.pow_tmd`. -/
+/-- **No run with `-180 ≤ n ≤ 13113` fails**, by the axiom `Mathri.TMD.pow_tmd`. -/
 theorem pownCR_noFail {L : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hI : L64Inst L c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) (E : E64Words) {DL : L64AccData}
     (hDL : L64AccOK L DL = true) {D : PAccData} (hD : PAccOK D) (hRn : D.Rn = DL.Rn)
     (hLin : paLinOK D = true) (name powName : String) (x : Binary64) {n : BitVec 64}
-    (hn : |n.toInt| ≤ 2 ^ 53) :
+    (hn1 : -180 ≤ n.toInt) (hn2 : n.toInt ≤ 13113) :
     (pownIR (fun ax n => pncCallIR nf name powName (paAccIR D [.u64, .u64, .u64]) pxIR
       (paAccIR D [.u64, .u64, .u64]) L E ax n)).failsP
       (fun w => ExecFloat.Binary.ofNatBits w) (.cons n (.cons x .nil)) = false := by
   rw [pownIR_fails (pncCallIR_fok name powName (paAccIR_nf D) _ (paAccIR_nf D) L E)]
   refine pownGF_nf (fun ax hx hpos => ?_) x
   unfold pncMagFails
+  have hn : |n.toInt| ≤ 2 ^ 53 := abs_le.2 ⟨by omega, by omega⟩
   rw [ite_eq_left ((pncSmall_iff n).2 hn)]
+  obtain ⟨fy, vy⟩ := cvt64_small hn
   exact pcMag_nf hI E
     (pcAc_nf _ hI hDL hD hRn hLin fun ax y hx hpos fy hy0 hm => pxIR_nf _ ax y hx hpos fy hy0 hm)
-    hx hpos (cvt64_small hn).1
+    hx hpos fy ⟨n.toInt, vy, hn1, hn2⟩
 
 end Mathri.Pow

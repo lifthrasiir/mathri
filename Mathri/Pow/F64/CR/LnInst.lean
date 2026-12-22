@@ -4,9 +4,8 @@ of `pow_p0` (`Mathri.Pow.F64.LnCR.pzFastIR`, `pznFastIR`): Ziv's test on `pfT` a
 otherwise a cold call of the programs of `Mathri.Pow.F64.CR.Inst` without their own fast path
 (`pow_cr_slow`, `powr_cr_slow`, `pown_cr_slow`).
 
-As there, `sound` and `noFail` rest on the axiom `Mathri.TMD.pow_tmd`; `exact`, that a run that
-does not fail is correctly rounded, on none. For `pown`, that a run that does not fail is correctly
-rounded rests on no axiom; that no run with `|n| ≤ 2^53` fails, on `Mathri.TMD.pow_tmd`.
+As there, that a run that does not fail is correctly rounded rests on no axiom; that no run with
+`y` (`n`) an integer from `-180` to `13113` fails, on `Mathri.TMD.pow_tmd`.
 -/
 module
 
@@ -28,9 +27,9 @@ def powSlow : CertifiedPowCR where
     (paAccIR AccData.D [.u64, .u64, .u64]) pxIR Log2.F64.Data.W Exp2.F64.Data.W ax y⟩
   theorem_ := "Mathri.Pow.F64.CR.LnInst.powSlow"
   sound :=
-    ⟨fun x y hd =>
+    ⟨fun x y hd hf =>
       powCR_exact Log2.F64.Inst.inst Exp2.F64.Inst.inst Log2.F64.Inst.accOK AccData.ok rn lin
-        (coreName false) (powCR_noFail Log2.F64.Inst.inst _ Log2.F64.Inst.accOK AccData.ok rn lin _ x y) hd,
+        (coreName false) hf hd,
       by
         have h : ∀ x y, Fn2D.run ⟨"mathri_pow_cr", powIR fun ax y => pcCallIR false (coreName false)
               (paAccIR AccData.D [.u64, .u64, .u64]) pxIR Log2.F64.Data.W Exp2.F64.Data.W ax y⟩ x y =
@@ -41,10 +40,8 @@ def powSlow : CertifiedPowCR where
             exact powIR_eval (pcCallIR_ok (coreName false) (paAccIR AccData.D [.u64, .u64, .u64]) pxIR
               Log2.F64.Data.W Exp2.F64.Data.W) x y
         rw [funext₂ h]
-        exact powG_endsD _⟩
-  noFail := fun x y => powCR_noFail Log2.F64.Inst.inst _ Log2.F64.Inst.accOK AccData.ok rn lin _ x y
-  exact := fun _ _ hf hd => powCR_exact Log2.F64.Inst.inst Exp2.F64.Inst.inst Log2.F64.Inst.accOK
-    AccData.ok rn lin (coreName false) hf hd
+        exact powG_endsD _,
+      fun x y hy => powCR_noFail Log2.F64.Inst.inst _ Log2.F64.Inst.accOK AccData.ok rn lin _ x y hy⟩
 
 /-- `mathri_powr_cr` without a fast path: the shell `powrIR` around the same core. -/
 def powrSlow : CertifiedPowrCR where
@@ -52,9 +49,9 @@ def powrSlow : CertifiedPowrCR where
     (paAccIR AccData.D [.u64, .u64, .u64]) pxIR Log2.F64.Data.W Exp2.F64.Data.W ax y⟩
   theorem_ := "Mathri.Pow.F64.CR.LnInst.powrSlow"
   sound :=
-    ⟨fun x y hd =>
+    ⟨fun x y hd hf =>
       powrCR_exact Log2.F64.Inst.inst Exp2.F64.Inst.inst Log2.F64.Inst.accOK AccData.ok rn lin
-        (coreName false) (powrCR_noFail Log2.F64.Inst.inst _ Log2.F64.Inst.accOK AccData.ok rn lin _ x y) hd,
+        (coreName false) hf hd,
       by
         have h : ∀ x y, Fn2D.run ⟨"mathri_powr_cr", powrIR fun ax y => pcCallIR false (coreName false)
               (paAccIR AccData.D [.u64, .u64, .u64]) pxIR Log2.F64.Data.W Exp2.F64.Data.W ax y⟩ x y =
@@ -65,10 +62,8 @@ def powrSlow : CertifiedPowrCR where
             exact powrIR_eval (pcCallIR_ok (coreName false) (paAccIR AccData.D [.u64, .u64, .u64]) pxIR
               Log2.F64.Data.W Exp2.F64.Data.W) x y
         rw [funext₂ h]
-        exact powrG_endsD _⟩
-  noFail := fun x y => powrCR_noFail Log2.F64.Inst.inst _ Log2.F64.Inst.accOK AccData.ok rn lin _ x y
-  exact := fun _ _ hf hd => powrCR_exact Log2.F64.Inst.inst Exp2.F64.Inst.inst Log2.F64.Inst.accOK
-    AccData.ok rn lin (coreName false) hf hd
+        exact powrG_endsD _,
+      fun x y hy => powrCR_noFail Log2.F64.Inst.inst _ Log2.F64.Inst.accOK AccData.ok rn lin _ x y hy⟩
 
 /-- `mathri_pow_cr` with FMA: Ziv's test on `pow_p0`'s fast path, otherwise `pow_cr_slow`. -/
 def pow_cr : CertifiedPowCR :=
@@ -104,7 +99,8 @@ def pownSlow : CertifiedPownCR where
               Log2.F64.Data.W Exp2.F64.Data.W) x n
         rw [funext₂ h]
         exact pownG_ends _,
-      fun x n hn => pownCR_noFail Log2.F64.Inst.inst _ Log2.F64.Inst.accOK AccData.ok rn lin _ _ x hn⟩
+      fun x n h1 h2 =>
+        pownCR_noFail Log2.F64.Inst.inst _ Log2.F64.Inst.accOK AccData.ok rn lin _ _ x h1 h2⟩
 
 /-- `mathri_pown_cr` with FMA: Ziv's test on `pow_p0`'s fast path with `y = n`, otherwise
 `pown_cr_slow`. -/

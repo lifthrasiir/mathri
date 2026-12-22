@@ -847,7 +847,8 @@ MATHRI_GRID64(MATHRI_DECL64, atanh)
    within 2^N ulp of x^y, or +-inf where a value within 2^N ulp of x^y is beyond the largest finite
    binary64, and mathri_pow_cr(x, y) is x^y correctly rounded to nearest-even (+-inf from the
    overflow threshold up); zeros, infinities, NaN and x < 0 with y not an integer follow ISO C
-   Annex F.
+   Annex F. Unless y is an integer from -180 to 13113, where searches of the hardest cases exist,
+   mathri_pow_cr may find that it cannot round x^y: it then reports the call on stderr and exits.
    mathri_pow_cr runs mathri_pow_cr (Lean: Mathri.Pow.F64.CR.LnInst.pow_cr (axiom: Mathri.TMD.pow_tmd)),
    mathri_pow_p0..p11 run mathri_pow_p0 (Lean: Mathri.Pow.F64.P0.Inst.pow_p0),
    mathri_pow_p12..p51 run mathri_pow_p12 (Lean: Mathri.Pow.F64.P12.Inst.pow_p12).
@@ -860,9 +861,9 @@ MATHRI_GRID64(MATHRI_DECL64_2, pow)
 /* pown: for finite binary64 x != 0 and any int64_t n, mathri_pown_pN(x, n) is within 2^N ulp
    of x^n, or +-inf where a value within 2^N ulp of x^n is beyond the largest finite binary64, and
    mathri_pown_cr(x, n) is x^n correctly rounded to nearest-even (+-inf from the overflow
-   threshold up); n = 0, zeros, infinities and NaN follow ISO C Annex F (F.10.4.6). For
-   |n| > 2^53, where no search of the hardest cases exists, mathri_pown_cr may find that it cannot
-   round x^n (|x| near 1): it then reports the call on stderr and exits.
+   threshold up); n = 0, zeros, infinities and NaN follow ISO C Annex F (F.10.4.6). Outside
+   -180 <= n <= 13113, where no search of the hardest cases exists, mathri_pown_cr may find that
+   it cannot round x^n: it then reports the call on stderr and exits.
    mathri_pown_cr runs mathri_pown_cr (Lean: Mathri.Pow.F64.CR.LnInst.pown_cr (axiom: Mathri.TMD.pow_tmd)),
    mathri_pown_p0..p11 run mathri_pown_p0 (Lean: Mathri.Pow.F64.P0.LnInstN.pown_p0),
    mathri_pown_p12..p51 run mathri_pown_p12 (Lean: Mathri.Pow.F64.P12.Inst.pown_p12).
@@ -875,7 +876,8 @@ MATHRI_GRID64(MATHRI_DECL64_n, pown)
 /* powr: for finite binary64 x > 0 and y, mathri_powr_pN(x, y) is within 2^N ulp of x^y =
    e^(y log x), or +inf where a value within 2^N ulp of x^y is beyond the largest finite binary64,
    and mathri_powr_cr(x, y) is x^y correctly rounded to nearest-even (+inf from the overflow
-   threshold up); zeros, infinities, NaN and x < 0 follow ISO C Annex F (F.10.4.7).
+   threshold up); zeros, infinities, NaN and x < 0 follow ISO C Annex F (F.10.4.7). Unless y is
+   an integer from -180 to 13113, mathri_powr_cr may fail as mathri_pow_cr does.
    mathri_powr_cr runs mathri_powr_cr (Lean: Mathri.Pow.F64.CR.LnInst.powr_cr (axiom: Mathri.TMD.pow_tmd)),
    mathri_powr_p0..p11 run mathri_powr_p0 (Lean: Mathri.Pow.F64.P0.Inst.powr_p0),
    mathri_powr_p12..p51 run mathri_powr_p12 (Lean: Mathri.Pow.F64.P12.Inst.powr_p12).

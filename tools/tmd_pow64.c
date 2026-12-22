@@ -1,21 +1,26 @@
 /* Audit of the TMD axiom of the correctly rounded binary64 pow (Mathri/Pow/F64/CR/TMD.lean) against
-   the hard-to-round cases published by CORE-MATH (src/binary64/pow/pow.wc,
-   https://gitlab.inria.fr/core-math/core-math).
+   the hard-to-round cases of x^n that Vincent Lefèvre's searches found: those CORE-MATH lists in
+   src/binary64/pow/pow.wc (https://gitlab.inria.fr/core-math/core-math) and his
+   hrcases-powint.xz (https://www.vinc17.net/research/testlibm/hrcases/).
 
-   The axiom covers finite x > 0 and finite y with biased exponent 953 <= be(y) <= 1086
-   (2^-70 <= |y| < 2^64) and |y·log2 x| <= 1100: no midpoint m of binary64 lies within
-   2^-248·x^y of x^y unless x^y = m. For each input it computes v = x^y with MPFR at 1200 bits,
-   which holds every midpoint exactly, so v is a midpoint iff mpfr_pow is exact and v is an odd
-   multiple of the half step. Otherwise it takes the distance d from v to the nearest midpoint,
-   relative to v. It prints the smallest d and exits with 0 iff d > 2^-248 for every input that is
-   not a midpoint.
+   The axiom covers finite x > 0 and an integer y = n with -180 <= n <= -3 or 4 <= n <= 13113, and
+   |n·log2 x| <= 1100: no midpoint m of binary64 lies within 2^-248·x^n of x^n unless x^n = m.
+   For each input it computes v = x^n with MPFR at 1200 bits, which holds every midpoint exactly,
+   so v is a midpoint iff mpfr_pow is exact and v is an odd multiple of the half step. Otherwise it
+   takes the distance d from v to the nearest midpoint, relative to v. It prints the smallest d and
+   exits with 0 iff d > 2^-248 for every input that is not a midpoint, and every n of the domain
+   has listed cases (a search of an exponent lists some cases down to its threshold, about
+   2^-100·x^n).
 
-   Inputs: every pair (x, y) of pow.wc with |x| and both signs of y, in the domain.
+   Inputs: every pair (x, y) of pow.wc with |x| and both signs of y, in the domain; and every
+   entry pNNN (x^NNN) and qNNN (x^-NNN) of hrcases-powint, decompressed, with x in [1, 2) in binary.
 
      cc -O2 -o tmd_pow64 tools/tmd_pow64.c -lmpfr -lgmp -lm
-     ./tmd_pow64 core-math/src/binary64/pow/pow.wc     # prints OK and exits with 0
+     xz -dk hrcases-powint.xz
+     ./tmd_pow64 core-math/src/binary64/pow/pow.wc hrcases-powint     # prints OK, exits with 0
 
-   With `in` first (./tmd_pow64 in pow.wc [BITS]) it audits the strict axiom of the interval
+   With `in` first (./tmd_pow64 in pow.wc [BITS]) it audits, on the wider domain below (finite
+   y with biased exponent 953 <= be(y) <= 1086, 2^-70 <= |y| < 2^64, and |y·log2 x| <= 1100), the strict axiom of the interval
    versions (`mathri_pow_in`, `mathri_powr_in`, `mathri_pown_in`) instead: for the same inputs
    (x > 0, finite y with 2^-70 <= |y| < 2^64 and |y·log2 x| <= 1100, results below 2^1024), d is the
    distance from x^y to the nearest binary64, on the grid of the subnormals below 2^-1022, relative
@@ -68,8 +73,20 @@ static double rel_dist(mpfr_t v, long q, mpfr_t f, mpfr_t t) {
   return -(log2(m) + ex);
 }
 
+/* The exponents of the axiom of the correctly rounded pow, and those the lists cover. */
+#define NLO (-180)
+#define NHI 13113
+static int seen[NHI - NLO + 1];
+static int cr_dom(double y) {
+  return y == floor(y) && ((y >= NLO && y <= -3) || (y >= 4 && y <= NHI));
+}
+
 static void check(double x, double y) {
   if (!isfinite(x) || !isfinite(y) || !(x > 0)) return;
+  if (!in_mode) {
+    if (!cr_dom(y)) return;
+    seen[(long)y - NLO] = 1; /* listed, even if x^n is out of range here */
+  }
   int be = (int)(((union { double d; unsigned long long u; }){ .d = y }.u >> 52) & 2047);
   if (be < 953 || be > 1086) return;
   mpfr_set_d(X, x, MPFR_RNDN);
@@ -157,7 +174,10 @@ int main(int argc, char **argv) {
   argc -= in_mode;
   argv += in_mode;
   if (in_mode && argc == 3) bits = atoi(argv[2]), argc--;
-  if (argc != 2) { fprintf(stderr, "usage: %s [in] pow.wc [BITS]\n", argv[0]); return 2; }
+  if (in_mode ? argc != 2 : argc != 3) {
+    fprintf(stderr, "usage: %s pow.wc hrcases-powint | %s in pow.wc [BITS]\n", argv[0], argv[0]);
+    return 2;
+  }
   FILE *in = fopen(argv[1], "r");
   if (!in) { perror(argv[1]); return 2; }
   mpfr_inits2(53, X, Y, (mpfr_ptr)0);
@@ -177,6 +197,29 @@ int main(int argc, char **argv) {
     check(fabs(x), y);
     check(fabs(x), -y);
   }
+  fclose(in);
+  long hr = 0;
+  if (!in_mode) {
+    /* hrcases-powint: "N p04 1.0101...E0 <result> <flag>", x in [1, 2) in binary */
+    in = fopen(argv[2], "r");
+    if (!in) { perror(argv[2]); return 2; }
+    char kind[8], name[16], xs[128];
+    while (fgets(line, sizeof line, in)) {
+      if (sscanf(line, "%7s %15s %127s", kind, name, xs) != 3) continue;
+      if (name[0] != 'p' && name[0] != 'q') continue;
+      long k = atol(name + 1);
+      if (mpfr_set_str(X, xs, 2, MPFR_RNDN)) { fprintf(stderr, "bad x: %s", line); return 2; }
+      hr++;
+      check(mpfr_get_d(X, MPFR_RNDN), name[0] == 'p' ? (double)k : -(double)k);
+    }
+    fclose(in);
+    long missing = 0;
+    for (long k = NLO; k <= NHI; k++)
+      if ((k <= -3 || k >= 4) && !seen[k - NLO]) {
+        if (missing++ < 10) printf("no listed case for n = %ld\n", k);
+      }
+    if (missing) { bad++; printf("%ld exponents of the domain without listed cases\n", missing); }
+  }
   if (in_mode) {
     printf("pow: %ld listed pairs, %ld inputs in the domain, %ld of them exact (x a power of two: "
            "%ld, y an integer: %ld, both: %ld)\n", listed, n, nexact, ex_p2, ex_int, ex_both);
@@ -190,8 +233,10 @@ int main(int argc, char **argv) {
            "unless exact\n", bad ? "FAIL" : "OK", NIN_EXC, bits);
     return bad != 0;
   }
-  printf("pow: %ld listed pairs, %ld inputs in the domain, %ld of them midpoints\n", listed, n, mids);
+  printf("pow: %ld pairs of pow.wc and %ld of hrcases-powint, %ld inputs in the domain, %ld of them "
+         "midpoints\n", listed, hr, n, mids);
   printf("closest: %a, %a, 2^-%.3f·x^y\n", worstx, worsty, worst);
-  printf("%s: every input not a midpoint is farther than 2^-%d·x^y\n", bad ? "FAIL" : "OK", BITS);
+  printf("%s: every n of the domain is listed, and every input not a midpoint is farther than "
+         "2^-%d·x^n\n", bad ? "FAIL" : "OK", BITS);
   return bad != 0;
 }

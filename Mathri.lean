@@ -2930,6 +2930,7 @@ public import Mathri.Pow.F64.ShellN
 public import Mathri.Pow.F64.ShellR
 public import Mathri.Pow.F64.Split
 public import Mathri.Pow.F64.Word
+public import Mathri.Pow.F64.ZpowFar
 public import Mathri.Pow.IN.Sel
 public import Mathri.Pow.Promise
 public import Mathri.Pow.ShellN

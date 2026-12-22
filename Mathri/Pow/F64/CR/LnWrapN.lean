@@ -5,7 +5,7 @@
 binary64 (exact), `pfT`, `|th| < 1012` and Ziv's test `pzE`; otherwise it calls a correctly rounded
 `pown` program `slowBody`, cold.
 
-* `pzn_run_eq`: the program computes what `slowBody` does, wherever that is correctly rounded;
+* `pzn_ends`: the special values are `slowBody`'s, which the fast path never meets;
 * `pzPownCR`: a `CertifiedPownCR` around one for `slowBody`.
 -/
 module
@@ -164,22 +164,28 @@ theorem pzn_fast {L : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
   rw [hpw] at hov hz
   exact ⟨fx, hpos.ne', hle, hov, fz, hz, hn⟩
 
-/-- **The program computes `slow`** wherever `slow` is correctly rounded for `|n| ≤ 2^53`. -/
-theorem pzn_run_eq {L : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
-    (hL : L64Inst L c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) (hord : l64OrdOK L.R L.Lh L.Ll = true)
-    {W : E64Words} {T : List (BitVec 64)} {d1 d2 d3 d4 : ℚ} (hT : P0FastInst W T d1 d2 d3 d4)
-    {slow : Binary64 → BitVec 64 → Binary64}
-    (hslow : ∀ x n, Fin64 x → val x ≠ 0 → |n.toInt| ≤ 2 ^ 53 → RN64 (slow x n) (val x ^ n.toInt))
-    (x : Binary64) (n : BitVec 64) :
+/-- Off the fast path, `pznRun` is `slow`. -/
+theorem pzn_off {L : L64Words} {T : List (BitVec 64)} {slow : Binary64 → BitVec 64 → Binary64}
+    {x : Binary64} {n : BitVec 64} (h : Fin64 x → 0 < val x → n ≠ 0#64 → False) :
     pznRun L T slow x n = slow x n := by
   unfold pznRun
-  split_ifs with hf ht he
-  · obtain ⟨fx, hx0, hle, hov, fz, hz, hn⟩ := pzn_fast hL hord hT hf ht he
-    obtain ⟨fs, hs⟩ := (hslow x n fx hx0 hle).1 hov
-    exact (pz_eq_of_val fs fz hn (by rw [hs, hz])).symm
+  cases hf : pq64FastNCRW (word64 x) n
   · rfl
-  · rfl
-  · rfl
+  · obtain ⟨hx1, hx2, -, hn0⟩ := fastN_spec hf
+    obtain ⟨fx, hpos, -⟩ := pz_x hx1 hx2
+    exact (h fx hpos hn0).elim
+
+/-- **`pown`'s special values** of `pznRun` are those of `slow`, which the fast path never
+meets. -/
+theorem pzn_ends {L : L64Words} {T : List (BitVec 64)} {slow : Binary64 → BitVec 64 → Binary64}
+    (h : PownEnds64 slow) : PownEnds64 (pznRun L T slow) := by
+  dsimp only [PownEnds64, PownEnds, PZero, PInf] at h ⊢
+  obtain ⟨h1, h2, h3, h4⟩ := h
+  refine ⟨fun x => ?_, fun x n hn hn0 => ?_, fun x n hx hn0 => ?_, fun x n hx hn0 => ?_⟩
+  · rw [pzn_off (n := 0) fun _ _ h0 => h0 rfl]; exact h1 x
+  · rw [pzn_off fun fx _ _ => nan_not_fin hn fx]; exact h2 x n hn hn0
+  · rw [pzn_off fun _ hp _ => hp.ne' hx.2]; exact h3 x n hx hn0
+  · rw [pzn_off fun fx _ _ => Bool.false_ne_true (hx.1.symm.trans fx)]; exact h4 x n hx hn0
 
 /-- On the fast path, a run is correctly rounded. -/
 theorem pzn_exact {L : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
@@ -217,13 +223,12 @@ def pzPownCR {L : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
         pznRun L T C.fn.run x n := fun x n => pznFastIR_eval L T slowName C.fn.body x n
     have hfl : ∀ x n, Fn2ND.fails ⟨"mathri_pown_cr", pznFastIR L T slowName C.fn.body⟩ x n =
         pznFails L T C.fn.fails x n := fun x n => pznFastIR_fails L T slowName C.fn.body x n
-    refine ⟨fun x n fx hx0 hf => ?_, ?_, fun x n hs => ?_⟩
+    refine ⟨fun x n fx hx0 hf => ?_, ?_, fun x n h1 h2 => ?_⟩
     · rw [hev]; rw [hfl] at hf
       exact pzn_exact hL hord hT (fun h => C.sound.1 x n fx hx0 h) hf
-    · have h : Fn2ND.run ⟨"mathri_pown_cr", pznFastIR L T slowName C.fn.body⟩ = C.fn.run :=
-        funext fun x => funext fun n => (hev x n).trans (pzn_run_eq hL hord hT
-          (fun x n fx hx0 hs => C.sound.1 x n fx hx0 (C.sound.2.2 x n hs)) x n)
-      rw [h]; exact C.sound.2.1
-    · rw [hfl]; exact pzn_noFail (C.sound.2.2 x n hs)
+    · rw [show Fn2ND.run ⟨"mathri_pown_cr", pznFastIR L T slowName C.fn.body⟩ =
+          pznRun L T C.fn.run from funext fun x => funext fun n => hev x n]
+      exact pzn_ends C.sound.2.1
+    · rw [hfl]; exact pzn_noFail (C.sound.2.2 x n h1 h2)
 
 end Mathri.Pow.F64.LnCR

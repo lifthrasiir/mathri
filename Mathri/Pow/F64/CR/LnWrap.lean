@@ -5,7 +5,7 @@
 `|th| < 1012`, then Ziv's test `pzE`: when its two roundings agree, their value is `RN(|x|^y)`
 (`pzE_spec`). Otherwise it calls a correctly rounded program `slowBody`, cold.
 
-* `pz_run_eq`: the program computes what `slowBody` does, wherever that is correctly rounded;
+* `pz_ends`, `pz_endsR`: the special values are `slowBody`'s, which the fast path never meets;
 * `pzPowCR`, `pzPowrCR`: a `CertifiedPowCR` (`CertifiedPowrCR`) around one for `slowBody`. A run on
   the fast path does not fail, and is correctly rounded with no axiom.
 -/
@@ -159,6 +159,75 @@ theorem pz_dom {x y : Binary64}
   have fx : Fin64 x := fin_of_magword (by omega)
   exact ⟨fx, fin_of_magword (by omega), (sign_word fx (by omega)).1 (by omega)⟩
 
+/-- The fast path's inputs: finite `x > 0`, `x ≠ 1`, and finite `y ≠ 0`. -/
+theorem pz_fdom {x y : Binary64}
+    (hf : pq64FastW (word64 x) (word64 y &&& 0x7fffffffffffffff#64) = true) :
+    Fin64 x ∧ 0 < val x ∧ ExecFloat.Binary.toNatBits x ≠ 0x3ff0000000000000 ∧ Fin64 y ∧
+      val y ≠ 0 := by
+  obtain ⟨fx, fy, hpos⟩ := pz_dom hf
+  obtain ⟨-, -, hne, hy1, -⟩ := pq64FastW_spec hf
+  refine ⟨fx, hpos, fun h => hne ?_, fy, fun h0 => ?_⟩
+  · show BitVec.ofNat 64 _ = _
+    rw [h]
+  · have hz := word_zero fy h0
+    rw [ax_toNatD] at hy1
+    omega
+
+/-- Off the fast path, `pzRun` is `slow`. -/
+theorem pz_off {L : L64Words} {T : List (BitVec 64)} {slow : Binary64 → Binary64 → Binary64}
+    {x y : Binary64}
+    (h : Fin64 x → 0 < val x → ExecFloat.Binary.toNatBits x ≠ 0x3ff0000000000000 → Fin64 y →
+      val y ≠ 0 → False) :
+    pzRun L T slow x y = slow x y := by
+  unfold pzRun
+  cases hf : pq64FastW (word64 x) (word64 y &&& 0x7fffffffffffffff#64)
+  · rfl
+  · obtain ⟨a, b, c, d, e⟩ := pz_fdom hf
+    exact (h a b c d e).elim
+
+private theorem one_bits : ExecFloat.Binary.toNatBits
+    (ExecFloat.Binary.ofNatBits pw64.one : Binary64) = 0x3ff0000000000000 :=
+  toNatBits_ofNatBits_lt _ (by decide)
+
+private theorem fin_ne {x : Binary64} (h : ExecFloat.Binary.isFinite x = false) : ¬ Fin64 x :=
+  fun hf => Bool.false_ne_true (h.symm.trans hf)
+
+/-- **`pow`'s special values** of `pzRun` are those of `slow`, which the fast path never meets. -/
+theorem pz_ends {L : L64Words} {T : List (BitVec 64)} {slow : Binary64 → Binary64 → Binary64}
+    (h : PowEnds64 slow) : PowEnds64 (pzRun L T slow) := by
+  dsimp only [PowEnds64, PowEnds, PZero, PInf] at h ⊢
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7⟩ := h
+  refine ⟨fun x y hy => ?_, fun y => ?_, fun x y hn hy hx => ?_, fun x y hx hny hy => ?_,
+    fun x y hy hfx hx0 => ?_, fun x y hx hny hy => ?_, fun x y hfx hx hfy hy => ?_⟩
+  · rw [pz_off fun _ _ _ _ h0 => h0 hy.2]; exact h1 x y hy
+  · rw [pz_off fun _ _ h _ _ => h one_bits]; exact h2 y
+  · rw [pz_off fun fx _ _ fy _ => hn.elim (fun h => nan_not_fin h fx) (fun h => nan_not_fin h fy)]
+    exact h3 x y hn hy hx
+  · rw [pz_off fun _ hp _ _ _ => hp.ne' hx.2]; exact h4 x y hx hny hy
+  · rw [pz_off fun _ _ _ fy _ => fin_ne hy.1 fy]; exact h5 x y hy hfx hx0
+  · rw [pz_off fun fx _ _ _ _ => fin_ne hx.1 fx]; exact h6 x y hx hny hy
+  · rw [pz_off fun _ hp _ _ _ => (lt_asymm hp hx)]; exact h7 x y hfx hx hfy hy
+
+/-- **`powr`'s special values** of `pzRun` are those of `slow`. -/
+theorem pz_endsR {L : L64Words} {T : List (BitVec 64)} {slow : Binary64 → Binary64 → Binary64}
+    (h : PowrEnds64 slow) : PowrEnds64 (pzRun L T slow) := by
+  dsimp only [PowrEnds64, PowrEnds, PZero, PInf] at h ⊢
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9⟩ := h
+  refine ⟨fun x y hn => ?_, fun x y hny hx => ?_, fun x y hx hy => ?_, fun x y hfx hx hy => ?_,
+    fun x y hx hny hy => ?_, fun x y hx hs hny hy => ?_, fun y hy => ?_, fun y hfy => ?_,
+    fun x y hy hfx hx hx1 => ?_⟩
+  · rw [pz_off fun fx _ _ fy _ => hn.elim (fun h => nan_not_fin h fx) (fun h => nan_not_fin h fy)]
+    exact h1 x y hn
+  · rw [pz_off fun fx hp _ _ _ => hx.elim (fun h => lt_asymm hp h.2) (fun h => fin_ne h.1.1 fx)]
+    exact h2 x y hny hx
+  · rw [pz_off fun _ _ _ _ h0 => h0 hy.2]; exact h3 x y hx hy
+  · rw [pz_off fun _ _ _ _ h0 => h0 hy.2]; exact h4 x y hfx hx hy
+  · rw [pz_off fun _ hp _ _ _ => hp.ne' hx.2]; exact h5 x y hx hny hy
+  · rw [pz_off fun fx _ _ _ _ => fin_ne hx.1 fx]; exact h6 x y hx hs hny hy
+  · rw [pz_off fun _ _ h _ _ => h one_bits]; exact h7 y hy
+  · rw [pz_off fun _ _ h _ _ => h one_bits]; exact h8 y hfy
+  · rw [pz_off fun _ _ _ fy _ => fin_ne hy.1 fy]; exact h9 x y hy hfx hx hx1
+
 /-- A positive normal `x`, from its word. -/
 theorem pz_x {x : Binary64} (hx1 : 0x0010000000000000 ≤ (word64 x).toNat)
     (hx2 : (word64 x).toNat < 0x7ff0000000000000) :
@@ -235,22 +304,6 @@ theorem pz_fast {L : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     rw [h2] at h1; exact h1.le
   exact pz_fastV hL hord hT fx hpos hlo fy hy ht he
 
-/-- **The program computes `slow`** wherever `slow` is correctly rounded on `powr`'s domain. -/
-theorem pz_run_eq {L : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
-    (hL : L64Inst L c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) (hord : l64OrdOK L.R L.Lh L.Ll = true)
-    {W : E64Words} {T : List (BitVec 64)} {d1 d2 d3 d4 : ℚ} (hT : P0FastInst W T d1 d2 d3 d4)
-    {slow : Binary64 → Binary64 → Binary64}
-    (hslow : ∀ x y, PowrDom64 x y → RN64 (slow x y) (powR (val x) (val y))) (x y : Binary64) :
-    pzRun L T slow x y = slow x y := by
-  unfold pzRun
-  split_ifs with hf ht he
-  · obtain ⟨hov, fz, hz, hn⟩ := pz_fast hL hord hT hf ht he
-    obtain ⟨fs, hs⟩ := (hslow x y (pz_dom hf)).1 hov
-    exact (pz_eq_of_val fs fz hn (by rw [hs, hz])).symm
-  · rfl
-  · rfl
-  · rfl
-
 /-- On the fast path, a run is correctly rounded. -/
 theorem pz_exact {L : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hL : L64Inst L c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) (hord : l64OrdOK L.R L.Lh L.Ll = true)
@@ -267,9 +320,9 @@ theorem pz_exact {L : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
   all_goals exact hslow hf
 
 theorem pz_noFail {L : L64Words} {T : List (BitVec 64)} {slowF : Binary64 → Binary64 → Bool}
-    (h : ∀ x y, slowF x y = false) (x y : Binary64) : pzFails L T slowF x y = false := by
+    {x y : Binary64} (h : slowF x y = false) : pzFails L T slowF x y = false := by
   unfold pzFails
-  split_ifs <;> first | rfl | exact h x y
+  split_ifs <;> first | rfl | exact h
 
 /-! ## The functions -/
 
@@ -281,18 +334,17 @@ def pzPowCR {L : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
   fn := ⟨"mathri_pow_cr", pzFastIR L T slowName C.fn.body⟩
   theorem_ := thm
   sound := by
-    have h : Fn2D.run ⟨"mathri_pow_cr", pzFastIR L T slowName C.fn.body⟩ = C.fn.run :=
-      funext fun x => funext fun y => (pzFastIR_eval L T slowName C.fn.body x y).trans
-        (pz_run_eq hL hord hT (fun x y hd => C.exact x y (C.noFail x y)
-          ⟨hd.1, hd.2.1, hd.2.2.ne', Or.inl hd.2.2⟩) x y)
-    rw [h]; exact C.sound
-  noFail := fun x y => (pzFastIR_fails L T slowName C.fn.body x y).trans (pz_noFail C.noFail x y)
-  exact := fun x y hf hd => by
-    change RN64 ((pzFastIR L T slowName C.fn.body).evalP _ _) _
-    rw [pzFastIR_eval]
-    change (pzFastIR L T slowName C.fn.body).failsP _ _ = false at hf
-    rw [pzFastIR_fails] at hf
-    exact pz_exact hL hord hT (fun h => C.exact x y h hd) hf
+    have hev : ∀ x y, Fn2D.run ⟨"mathri_pow_cr", pzFastIR L T slowName C.fn.body⟩ x y =
+        pzRun L T C.fn.run x y := fun x y => pzFastIR_eval L T slowName C.fn.body x y
+    have hfl : ∀ x y, Fn2D.fails ⟨"mathri_pow_cr", pzFastIR L T slowName C.fn.body⟩ x y =
+        pzFails L T C.fn.fails x y := fun x y => pzFastIR_fails L T slowName C.fn.body x y
+    refine ⟨fun x y hd hf => ?_, ?_, fun x y hy => ?_⟩
+    · rw [hev]; rw [hfl] at hf
+      exact pz_exact hL hord hT (fun h => C.sound.1 x y hd h) hf
+    · rw [show Fn2D.run ⟨"mathri_pow_cr", pzFastIR L T slowName C.fn.body⟩ =
+          pzRun L T C.fn.run from funext fun x => funext fun y => hev x y]
+      exact pz_ends C.sound.2.1
+    · rw [hfl]; exact pz_noFail (C.sound.2.2 x y hy)
 
 /-- **`powr_cr` on the fast path**, around a correctly rounded `powr` `C` as the C function
 `slowName`. -/
@@ -303,16 +355,16 @@ def pzPowrCR {L : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
   fn := ⟨"mathri_powr_cr", pzFastIR L T slowName C.fn.body⟩
   theorem_ := thm
   sound := by
-    have h : Fn2D.run ⟨"mathri_powr_cr", pzFastIR L T slowName C.fn.body⟩ = C.fn.run :=
-      funext fun x => funext fun y => (pzFastIR_eval L T slowName C.fn.body x y).trans
-        (pz_run_eq hL hord hT (fun x y hd => C.exact x y (C.noFail x y) hd) x y)
-    rw [h]; exact C.sound
-  noFail := fun x y => (pzFastIR_fails L T slowName C.fn.body x y).trans (pz_noFail C.noFail x y)
-  exact := fun x y hf hd => by
-    change RN64 ((pzFastIR L T slowName C.fn.body).evalP _ _) _
-    rw [pzFastIR_eval]
-    change (pzFastIR L T slowName C.fn.body).failsP _ _ = false at hf
-    rw [pzFastIR_fails] at hf
-    exact pz_exact hL hord hT (fun h => C.exact x y h hd) hf
+    have hev : ∀ x y, Fn2D.run ⟨"mathri_powr_cr", pzFastIR L T slowName C.fn.body⟩ x y =
+        pzRun L T C.fn.run x y := fun x y => pzFastIR_eval L T slowName C.fn.body x y
+    have hfl : ∀ x y, Fn2D.fails ⟨"mathri_powr_cr", pzFastIR L T slowName C.fn.body⟩ x y =
+        pzFails L T C.fn.fails x y := fun x y => pzFastIR_fails L T slowName C.fn.body x y
+    refine ⟨fun x y hd hf => ?_, ?_, fun x y hy => ?_⟩
+    · rw [hev]; rw [hfl] at hf
+      exact pz_exact hL hord hT (fun h => C.sound.1 x y hd h) hf
+    · rw [show Fn2D.run ⟨"mathri_powr_cr", pzFastIR L T slowName C.fn.body⟩ =
+          pzRun L T C.fn.run from funext fun x => funext fun y => hev x y]
+      exact pz_endsR C.sound.2.1
+    · rw [hfl]; exact pz_noFail (C.sound.2.2 x y hy)
 
 end Mathri.Pow.F64.LnCR

@@ -54,6 +54,7 @@ def pow_p12 : CertifiedPow where
       funext fun x => funext fun y => powIR_eval mag_ok x y
     rw [h]
     exact Mathri.Pow.pow_p12 Log2.F64.P1.Data.inst2 exp2P1
+  noFail _ _ := Exp.failsP_of_hasFail _ _ (by decide +kernel) _
 
 /-- `mathri_powr_p12`. -/
 def powr_p12 : CertifiedPowr where
@@ -66,6 +67,7 @@ def powr_p12 : CertifiedPowr where
       funext fun x => funext fun y => powrIR_eval mag_ok x y
     rw [h]
     exact Mathri.Pow.powr_p12 Log2.F64.P1.Data.inst2 exp2P1
+  noFail _ _ := Exp.failsP_of_hasFail _ _ (by decide +kernel) _
 
 /-- `mathri_pown_p12`. -/
 def pown_p12 : CertifiedPown where
@@ -91,6 +93,7 @@ def pow_p12NoFma : CertifiedPow where
   sound := by
     have h := (P0.Inst.powP0 true "").sound
     exact ⟨fun x y hd => close64_mono (h.1 x y hd) (by decide), h.2⟩
+  noFail := (P0.Inst.powP0 true "").noFail
 
 /-- `mathri_powr_p12` without FMA: `mathri_powr_p0`'s FMA-free program. -/
 def powr_p12NoFma : CertifiedPowr where
@@ -100,6 +103,7 @@ def powr_p12NoFma : CertifiedPowr where
   sound := by
     have h := (P0.Inst.powrP0 true "").sound
     exact ⟨fun x y hd => close64_mono (h.1 x y hd) (by decide), h.2⟩
+  noFail := (P0.Inst.powrP0 true "").noFail
 
 /-- `mathri_pown_p12` without FMA: `mathri_pown_p0`'s FMA-free program. -/
 def pown_p12NoFma : CertifiedPown where
