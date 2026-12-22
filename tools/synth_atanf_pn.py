@@ -42,6 +42,10 @@ TIERS = {
                '-0x1.3916cep-5 0x1.0e53a6p-7', shape='estrin', margin=F(1, 8)),
     'P13': dict(fam='atan', N=13, cs='-0x1.4fca18p-2 0x1.483c82p-3 -0x1.828768p-5', shape='horner',
                 margin=F(1, 4)),
+    # the programs without FMA: `p1`'s polynomial and `P6`'s, with a product and a sum per FMA
+    'P1.NoFma': dict(fam='asin', N=1, cs=None, shape='estrin', margin=F(1, 8), nofma=True),
+    'P6.NoFma': dict(fam='asin', N=6, cs='0x1.559cd8p-3 0x1.266818p-4 0x1.06db04p-4', shape='horner',
+                     margin=F(1, 64), nofma=True),
 }
 PM = F(1, 5)
 ASIN_KINDS = [('PcsA', ['asinLo', 'acosLoPos', 'acosLoNeg']),
@@ -51,25 +55,43 @@ ATAN_KINDS = [('Pcs', ['atanLo', 'atanHi'])]
 # ---------------------------------------------------------------- the checker
 
 
-def horner(w, cs):
+def fma_node(T):
+    """`a·b + c` in the checker: an FMA, or a product and a sum."""
+    return (lambda a, b, c: ('a', S.M_(a, b), c)) if T.get('nofma') else S.F_
+
+
+def horner(T, w, cs):
     r = S.K(cs[-1])
     for c in reversed(cs[:-1]):
-        r = S.F_(w, r, S.K(c))
+        r = fma_node(T)(w, r, S.K(c))
     return r
 
 
-def estrin(t, B):
+def estrin(T, t, B):
+    f = fma_node(T)
     t2 = S.M_(t, t)
     t4 = S.M_(t2, t2)
-    return S.F_(t4, S.F_(t, S.K(B[5]), S.K(B[4])),
-                S.F_(t2, S.F_(t, S.K(B[3]), S.K(B[2])), S.F_(t, S.K(B[1]), S.K(B[0]))))
+    return f(t4, f(t, S.K(B[5]), S.K(B[4])),
+             f(t2, f(t, S.K(B[3]), S.K(B[2])), f(t, S.K(B[1]), S.K(B[0]))))
+
+
+CT, DT = S.cT, S.dT
+
+
+def coeffs(T):
+    return S.A_ if T['cs'] is None else [hx(x) for x in T['cs'].split()]
 
 
 def setup(T):
     """Point the checker of `synth_atanf_p1.py` at the tier (`Mathri.Atan.Pn.Tier.kindOK`)."""
-    cs = [hx(x) for x in T['cs'].split()]
-    poly = estrin if T['shape'] == 'estrin' else horner
+    cs = coeffs(T)
+    shape = estrin if T['shape'] == 'estrin' else horner
+    poly = lambda w, cs: shape(T, w, cs)
     N = T['N']
+    S.cT, S.dT = CT, DT
+    if T.get('nofma'):
+        S.cT = ('a', S.M_(S.V(2), S.V(0)), S.V(3))
+        S.dT = lambda w, P: ('a', S.M_(S.M_(S.V(0), S.M_(S.V(2), w)), P), S.V(4))
     if T['fam'] == 'asin':
         S.EA = F(1, 2 ** 27) + T['E1']
         S.PM = PM
@@ -146,46 +168,73 @@ def header(out, what):
 
 
 def write(tier, mod, out):
-    d = os.path.join(ROOT, 'Mathri', 'Atan', 'F32', tier)
+    d = os.path.join(ROOT, 'Mathri', 'Atan', 'F32', *tier.split('.'))
     os.makedirs(d, exist_ok=True)
     path = os.path.join(d, mod + '.lean')
     with open(path, 'w', encoding='utf-8', newline='\n') as f:
-        f.write(as_module('\n'.join(out) + '\n', lean=True))
+        f.write(as_module(('\n'.join(out) + '\n').replace('\n\n\n', '\n\n'), lean=True))
     print('wrote', path)
+
+
+def ae_fma(T, a, b, c):
+    return f'.add (.mul {a} {b}) {c}' if T.get('nofma') else f'.fma {a} {b} {c}'
+
+
+def lean_poly_nofma(T, x, n):
+    c = [f'd32 w{i}' for i in range(n)]
+    f = lambda a, b, d: f'({a} * {b} + {d})'
+    if T['shape'] == 'estrin':
+        x2 = f'({x} * {x})'
+        x4 = f'({x2} * {x2})'
+        return f(x4, f(x, f'd32 w5', f'd32 w4'),
+                 f(x2, f(x, 'd32 w3', 'd32 w2'), f(x, 'd32 w1', 'd32 w0')))[1:-1]
+    r = f'({c[-1]})'
+    for i in reversed(range(n - 1)):
+        r = f(x, r, f'd32 w{i}')
+    return r[1:-1]
 
 
 def ae_poly(T, x, n):
     """The polynomial as a program of the checker on `x` (`Mathri.Atan.P1.AE`)."""
+    def f(a, b, c):
+        return f'.add (.mul {a} {b}) {c}' if T.get('nofma') else f'.fma {a} {b} {c}'
     k = [f'k{i}' for i in range(n)]
     if T['shape'] == 'estrin':
-        return (f'.fma (.mul (.mul {x} {x}) (.mul {x} {x})) (.fma {x} {k[5]} {k[4]}) '
-                f'(.fma (.mul {x} {x}) (.fma {x} {k[3]} {k[2]}) (.fma {x} {k[1]} {k[0]}))')
+        xx = f'(.mul {x} {x})'
+        return f(f'(.mul {xx} {xx})', f'({f(x, k[5], k[4])})',
+                 f'({f(xx, f"({f(x, k[3], k[2])})", f"({f(x, k[1], k[0])})")})')
     r = k[-1]
     for c in reversed(k[:-1]):
-        r = f'(.fma {x} {r} {c})' if c != k[0] else f'.fma {x} {r} {c}'
-    return r
+        r = f'({f(x, r, c)})'
+    return r[1:-1]
 
 
-def lean_poly(T, x, n, fma='ExecFloat.Binary.fma', cst=lambda i: f'(d32 w{i})'):
+def lean_poly(T, x, n, x2=None, x4=None):
     """The polynomial in Lean's binary32 on `x` (the models)."""
+    def f(a, b, c):
+        return f'{a} * {b} + {c}' if T.get('nofma') else f'ExecFloat.Binary.fma {a} {b} {c}'
+    c = [f'(d32 w{i})' for i in range(n)]
     if T['shape'] == 'estrin':
-        return (f'{fma} ({x}4) ({fma} {x} {cst(5)} {cst(4)}) '
-                f'({fma} ({x}2) ({fma} {x} {cst(3)} {cst(2)}) ({fma} {x} {cst(1)} {cst(0)}))')
-    r = cst(n - 1)
+        x2, x4 = x2 or f'({x}2)', x4 or f'({x}4)'
+        return f(x4, f'({f(x, c[5], c[4])})',
+                 f'({f(x2, f"({f(x, c[3], c[2])})", f"({f(x, c[1], c[0])})")})')
+    r = c[-1]
     for i in reversed(range(n - 1)):
-        r = f'({fma} {x} {r} {cst(i)})'
+        r = f'({f(x, r, c[i])})'
     return r[1:-1]
 
 
 def ir_poly(T, x, n, x2=None, x4=None):
     """The polynomial in MathriIR on the variable `x` (and its square and fourth power)."""
+    def f(a, b, c):
+        return f'.add (.mul ({a}) {b}) {c}' if T.get('nofma') else f'.fma ({a}) {b} {c}'
     c = [f'(.f32 w{i})' for i in range(n)]
     if T['shape'] == 'estrin':
-        return (f'.fma ({x4}) (.fma ({x}) {c[5]} {c[4]}) '
-                f'(.fma ({x2}) (.fma ({x}) {c[3]} {c[2]}) (.fma ({x}) {c[1]} {c[0]}))')
+        return f(x4, f'({f(x, c[5], c[4])})',
+                 f'({f(x2, f"({f(x, c[3], c[2])})", f"({f(x, c[1], c[0])})")})')
     r = c[-1]
     for i in reversed(range(n - 1)):
-        r = f'(.fma ({x}) {r} {c[i]})'
+        r = f'({f(x, r, c[i])})'
     return r[1:-1]
 
 
@@ -253,6 +302,11 @@ def gen_data(tier, T, cs, cert):
         w(f'  eT := 1 / 2 ^ 28 + E1')
         w('  pM := 0')
     w(f'  N := {T["N"]}')
+    if T.get('nofma'):
+        w('  cN := .add (.mul (.var 2) (.var 0)) (.var 3)')
+        w('  cN_ev := fun _ => rfl')
+        w('  dN := fun w P => .add (.mul (.mul (.var 0) (.mul (.var 2) w)) P) (.var 4)')
+        w('  dN_ev := fun _ _ _ => rfl')
     w('')
     w(f'/-- `2^{RS}·(E1 - (R - (1 + v·P)))` and `2^{RS}·(E1 + (R - (1 + v·P)))`. -/')
     w('def dA : List ℤ := [' + ', '.join(str(z) for z in za) + ']')
@@ -349,11 +403,13 @@ def gen_pcs(tier, T):
 
 def gen_fn(tier, T, n):
     N = T['N']
+    nf = T.get('nofma')
     out = []
     w = out.append
     if T['fam'] == 'asin':
         header(out, [
-            f'The binary32 `asinf_p{N}` and `acosf_p{N}` as MathriIR programs, all in binary32 with FMA,',
+            f'The binary32 `asinf_p{N}` and `acosf_p{N}` as MathriIR programs, all in binary32 ' +
+            ('without FMA,' if nf else 'with FMA,'),
             'their Lean models, and their kernels on each branch as the sums of the tier',
             f'(`Mathri.Atan.Pn.Tier.loSum`, `hiSum` of `Mathri.Atan.F32.{tier}.Data.T`).',
             '',
@@ -361,6 +417,7 @@ def gen_fn(tier, T, n):
             f'kernel) with `P` of degree {n - 1} (Horner\'s scheme):',
             '',
             '    w = lo ? a·a : (1 - a)·0.5,   u = lo ? a : sqrt(w)',
+            '    r = (k·u + C) + (u·(k·w)·P(w) + D)' if nf else
             '    r = fma(k, u, C) + fma(u·(k·w), P(w), D)',
         ])
         w('import Mathri.Atan.F32.Pn.Core')
@@ -379,8 +436,13 @@ def gen_fn(tier, T, n):
         w('noncomputable def sqKerF (a k C D : Binary32) (lo : Bool) : Binary32 :=')
         w('  let w := if lo then a * a else (d32 wOne32 - a) * d32 wHalf32')
         w('  let u := if lo then a else ExecFloat.Binary.sqrt w')
-        w(f'  let P := {lean_poly(T, "w", n)}')
-        w('  ExecFloat.Binary.fma k u C + ExecFloat.Binary.fma (u * (k * w)) P D')
+        est = T['shape'] == 'estrin'
+        if est:
+            w('  let t2 := w * w')
+            w('  let t4 := t2 * t2')
+        w(f'  let P := {lean_poly(T, "w", n, "t2", "t4")}')
+        w('  (k * u + C) + (u * (k * w) * P + D)' if nf else
+          '  ExecFloat.Binary.fma k u C + ExecFloat.Binary.fma (u * (k * w)) P D')
         w('')
         w('noncomputable def asinK (ax : BitVec 32) : Binary32 :=')
         w('  sqKerF (aOf ax) (if loOf ax then d32 wOne32 else d32 wMTwo32)')
@@ -407,13 +469,24 @@ def gen_fn(tier, T, n):
         w('  (.let_ (.sqrt (v# 0))')
         w('  -- u: [u, s, w, wh, wl, D, C, k, lo, a, …]')
         w('  (.let_ (.ite (v# 7) (v# 8) (v# 0))')
-        w('  -- P: [P, u, s, w, wh, wl, D, C, k, lo, a, …]')
-        w(f'  (.let_ ({ir_poly(T, "v# 2", n)})')
-        w('  -- d: [d, P, u, s, w, wh, wl, D, C, k, lo, a, …]')
-        w('  (.let_ (.fma (.mul (v# 1) (.mul (v# 8) (v# 3))) (v# 0) (v# 6))')
+        # `t4`, `t2` of Estrin's scheme come between `P` and `u`: the indices past them move by 2
+        o = 2 if est else 0
+        t = 't4, t2, ' if est else ''
+        if est:
+            w('  -- t2: [t2, u, s, w, wh, wl, D, C, k, lo, a, …]')
+            w('  (.let_ (.mul (v# 2) (v# 2))')
+            w('  -- t4: [t4, t2, u, s, w, wh, wl, D, C, k, lo, a, …]')
+            w('  (.let_ (.mul (v# 0) (v# 0))')
+        w(f'  -- P: [P, {t}u, s, w, wh, wl, D, C, k, lo, a, …]')
+        w(f'  (.let_ ({ir_poly(T, f"v# {2 + o}", n, "v# 1", "v# 0")})')
+        w(f'  -- d: [d, P, {t}u, s, w, wh, wl, D, C, k, lo, a, …]')
+        kwu = f'.mul (.mul (v# {1 + o}) (.mul (v# {8 + o}) (v# {3 + o}))) (v# 0)'
+        w(f'  (.let_ (.add ({kwu}) (v# {6 + o}))' if nf else
+          f'  (.let_ (.fma (.mul (v# {1 + o}) (.mul (v# {8 + o}) (v# {3 + o}))) (v# 0) (v# {6 + o}))')
         w('  -- c: [c, d, …]')
-        w('  (.let_ (.fma (v# 9) (v# 2) (v# 8))')
-        w('  (.add (v# 0) (v# 1)))))))))')
+        w(f'  (.let_ (.add (.mul (v# {9 + o}) (v# {2 + o})) (v# {8 + o}))' if nf else
+          f'  (.let_ (.fma (v# {9 + o}) (v# {2 + o}) (v# {8 + o}))')
+        w('  (.add (v# 0) (v# 1))' + ')' * (7 + o))
         w('')
         w('/-- The kernel of `asinf` on `[ax, ux, x]`. -/')
         w('def asinKIR : Exp [.u32, .u32, .f32] .f32 :=')
@@ -585,21 +658,25 @@ def gen_fn(tier, T, n):
 
 def gen_inst(tier, T):
     N = T['N']
+    nf = T.get('nofma')
     out = []
     w = out.append
     if T['fam'] == 'asin':
+        name = f'`mathri_asinf_p{N}` and `mathri_acosf_p{N}`'
         header(out, [
-            f'`mathri_asinf_p{N}` and `mathri_acosf_p{N}`: binary32 `asin` and `acos` within `2^{N}` ulp on every',
-            f'input, in binary32 arithmetic with FMA (`Mathri.Atan.F32.{tier}.Fn`), with no axiom. Outside',
+            f'{name}{" without FMA" if nf else ""}: binary32 `asin` and `acos` within `2^{N}` ulp on every',
+            f'input, in binary32 arithmetic{"" if nf else " with FMA"} (`Mathri.Atan.F32.{tier}.Fn`), with no axiom. Outside',
+        ] + (['round-to-nearest they run `cr` without FMA (`Mathri.Atan.F32.CrAlt`).'] if nf else [
             'round-to-nearest they run `mathri_asinf_p0_any` and `mathri_acosf_p0_any`, faithful in every',
             f'mode (`…_p{N}_any`).',
-        ])
+        ]))
         w(f'import Mathri.Atan.F32.{tier}.Fn')
         w(f'import Mathri.Atan.F32.{tier}.Approx')
         w(f'import Mathri.Atan.F32.{tier}.PcsA')
         w(f'import Mathri.Atan.F32.{tier}.PcsB')
-        w('import Mathri.Atan.F32.P1.Alt')
-        w('import Mathri.Atan.F32.Inst')
+        if not nf:
+            w('import Mathri.Atan.F32.P1.Alt')
+            w('import Mathri.Atan.F32.Inst')
         w('')
         w(f'namespace Mathri.Atan.F32.{tier}.Inst')
         w('')
@@ -623,15 +700,16 @@ def gen_inst(tier, T):
             w(f'    rw [show ({tier}.{f}fFn _).run = {f}fGK {tier}.{f}K from funext ({tier}.{f}fFn_run _)]')
             w(f'    exact {f}f_spec')
             w('')
-        w(f'/-- `asinf_p{N}`, with `mathri_asinf_p0_any` outside round-to-nearest, keeps its promise in every')
-        w('mode. -/')
-        w(f'theorem asinf_p{N}_any (m : Mathri.IR.Mode) :')
-        w(f'    AsinSpec32 (asinf_p{N}.fn.runAlt Atan.F32.Inst.asinf_p0w.fn m) {N} :=')
-        w(f'  asinf_alt asinf_p{N} Atan.F32.Inst.asinf_p0w Atan.F32.Inst.asinf_p0w_any (by decide) m')
-        w('')
-        w(f'theorem acosf_p{N}_any (m : Mathri.IR.Mode) :')
-        w(f'    AcosSpec32 (acosf_p{N}.fn.runAlt Atan.F32.Inst.acosf_p0w.fn m) {N} :=')
-        w(f'  acosf_alt acosf_p{N} Atan.F32.Inst.acosf_p0w Atan.F32.Inst.acosf_p0w_any (by decide) m')
+        if not nf:
+            w(f'/-- `asinf_p{N}`, with `mathri_asinf_p0_any` outside round-to-nearest, keeps its promise in every')
+            w('mode. -/')
+            w(f'theorem asinf_p{N}_any (m : Mathri.IR.Mode) :')
+            w(f'    AsinSpec32 (asinf_p{N}.fn.runAlt Atan.F32.Inst.asinf_p0w.fn m) {N} :=')
+            w(f'  asinf_alt asinf_p{N} Atan.F32.Inst.asinf_p0w Atan.F32.Inst.asinf_p0w_any (by decide) m')
+            w('')
+            w(f'theorem acosf_p{N}_any (m : Mathri.IR.Mode) :')
+            w(f'    AcosSpec32 (acosf_p{N}.fn.runAlt Atan.F32.Inst.acosf_p0w.fn m) {N} :=')
+            w(f'  acosf_alt acosf_p{N} Atan.F32.Inst.acosf_p0w Atan.F32.Inst.acosf_p0w_any (by decide) m')
     else:
         header(out, [
             f'`mathri_atanf_p{N}`: binary32 `atan` within `2^{N}` ulp on every input, in binary32 arithmetic',
@@ -674,7 +752,7 @@ def main(names):
     for tier in names:
         T = TIERS[tier]
         print(tier)
-        cs = [hx(x) for x in T['cs'].split()]
+        cs = coeffs(T)
         mine = [F(1)] + cs
         if T['fam'] == 'asin':
             cert = dist_polys(T, AS_A, mine, F(1, 4))

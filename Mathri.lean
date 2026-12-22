@@ -253,6 +253,13 @@ public import Mathri.Atan.F32.P1.Err
 public import Mathri.Atan.F32.P1.Fn
 public import Mathri.Atan.F32.P1.Inst
 public import Mathri.Atan.F32.P1.Ker
+public import Mathri.Atan.F32.P1.NoFma.Approx
+public import Mathri.Atan.F32.P1.NoFma.Cert
+public import Mathri.Atan.F32.P1.NoFma.Data
+public import Mathri.Atan.F32.P1.NoFma.Fn
+public import Mathri.Atan.F32.P1.NoFma.Inst
+public import Mathri.Atan.F32.P1.NoFma.PcsA
+public import Mathri.Atan.F32.P1.NoFma.PcsB
 public import Mathri.Atan.F32.P1.PcsA
 public import Mathri.Atan.F32.P1.PcsB
 public import Mathri.Atan.F32.P1.PcsC
@@ -279,6 +286,13 @@ public import Mathri.Atan.F32.P6.Cert
 public import Mathri.Atan.F32.P6.Data
 public import Mathri.Atan.F32.P6.Fn
 public import Mathri.Atan.F32.P6.Inst
+public import Mathri.Atan.F32.P6.NoFma.Approx
+public import Mathri.Atan.F32.P6.NoFma.Cert
+public import Mathri.Atan.F32.P6.NoFma.Data
+public import Mathri.Atan.F32.P6.NoFma.Fn
+public import Mathri.Atan.F32.P6.NoFma.Inst
+public import Mathri.Atan.F32.P6.NoFma.PcsA
+public import Mathri.Atan.F32.P6.NoFma.PcsB
 public import Mathri.Atan.F32.P6.PcsA
 public import Mathri.Atan.F32.P6.PcsB
 public import Mathri.Atan.F32.Pn.Core

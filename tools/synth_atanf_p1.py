@@ -158,6 +158,10 @@ def an(t, G):
     xs = [an(a, G) for a in t[1:]]
     if any(x is None for x in xs):
         return None
+    if t[0] == 'a':  # `Mathri.Atan.P1.addAb`
+        A, B = xs
+        g = None if None in (A.g, B.g) else min(A.g, B.g)
+        return rnd(A.lo + B.lo, A.hi + B.hi, A.e + B.e, g)
     if t[0] == 'm':
         A, B = xs
         lo, hi = corners(A, B)

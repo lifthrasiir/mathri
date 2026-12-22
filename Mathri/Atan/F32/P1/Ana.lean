@@ -367,15 +367,37 @@ theorem fmaAb_ok {A B C R : Ab} (h : fmaAb A B C = some R) {a b c : Binary32} {X
     subst hg'
     exact add_grid (mul_grid (ha.2.2.2.2 g hA) (hb.2.2.2.2 k hB)) (hc.2.2.2.2 m hC)
 
+/-- `a + b`: the sums of the programs without FMA. -/
+def addAb (A B : Ab) : Option Ab :=
+  rndAb (A.lo + B.lo) (A.hi + B.hi) (A.e + B.e) (match A.g, B.g with
+    | some g, some h => some (min g h)
+    | _, _ => none)
+
+theorem addAb_ok {A B R : Ab} (h : addAb A B = some R) {a b : Binary32} {X Y : ℝ}
+    (ha : A.ok a X) (hb : B.ok b Y) : R.ok (a + b) (X + Y) := by
+  refine rndAb_ok h (by push_cast; linarith only [ha.2.1, hb.2.1])
+    (by push_cast; linarith only [ha.2.2.1, hb.2.2.1]) (z := val a + val b) ?_
+    (fun hr => add_fin ha.1 hb.1 hr) add_val ?_
+  · push_cast
+    calc |val a + val b - (X + Y)| = |(val a - X) + (val b - Y)| := by ring_nf
+      _ ≤ |val a - X| + |val b - Y| := abs_add_le _ _
+      _ ≤ _ := add_le_add ha.2.2.2.1 hb.2.2.2.1
+  · intro g' hg'
+    rcases hA : A.g with _ | g <;> rcases hB : B.g with _ | k <;> rw [hA, hB] at hg' <;>
+      simp at hg'
+    subst hg'
+    exact add_grid (ha.2.2.2.2 g hA) (hb.2.2.2.2 k hB)
+
 /-! ## Programs -/
 
 /-- A straight-line program: inputs `var i`, binary32 constants (word, value, a power `2^g` of
-which the value is an integer multiple), products and FMAs. -/
+which the value is an integer multiple), products, FMAs and sums. -/
 inductive AE where
   | var (i : ℕ)
   | cst (w : ℕ) (q : ℚ) (g : ℤ)
   | mul (a b : AE)
   | fma (a b c : AE)
+  | add (a b : AE)
 
 /-- The program in binary32. -/
 def AE.evF (σ : ℕ → Binary32) : AE → Binary32
@@ -383,6 +405,7 @@ def AE.evF (σ : ℕ → Binary32) : AE → Binary32
   | .cst w _ _ => ExecFloat.Binary.ofNatBits w
   | .mul a b => a.evF σ * b.evF σ
   | .fma a b c => ExecFloat.Binary.fma (a.evF σ) (b.evF σ) (c.evF σ)
+  | .add a b => a.evF σ + b.evF σ
 
 /-- The program in exact arithmetic. -/
 noncomputable def AE.evR (ρ : ℕ → ℝ) : AE → ℝ
@@ -390,6 +413,7 @@ noncomputable def AE.evR (ρ : ℕ → ℝ) : AE → ℝ
   | .cst _ q _ => q
   | .mul a b => a.evR ρ * b.evR ρ
   | .fma a b c => a.evR ρ * b.evR ρ + c.evR ρ
+  | .add a b => a.evR ρ + b.evR ρ
 
 /-- `q` is an integer multiple of `2^g`. -/
 def isMul (q : ℚ) (g : ℤ) : Bool := (q * p2 (-g)).den == 1
@@ -413,6 +437,9 @@ def AE.an (Γ : List Ab) : AE → Option Ab
   | .fma a b c => match a.an Γ, b.an Γ, c.an Γ with
     | some A, some B, some C => fmaAb A B C
     | _, _, _ => none
+  | .add a b => match a.an Γ, b.an Γ with
+    | some A, some B => addAb A B
+    | _, _ => none
 
 /-- The inputs keep their bounds. -/
 def EnvOK (Γ : List Ab) (σ : ℕ → Binary32) (ρ : ℕ → ℝ) : Prop :=
@@ -448,6 +475,12 @@ theorem AE.an_sound {Γ : List Ab} {σ : ℕ → Binary32} {ρ : ℕ → ℝ} (h
     split at h
     · rename_i A B C ha hb hc
       exact fmaAb_ok h (AE.an_sound hΓ a ha) (AE.an_sound hΓ b hb) (AE.an_sound hΓ c hc)
+    · exact absurd h (by simp)
+  | .add a b, R, h => by
+    unfold AE.an at h
+    split at h
+    · rename_i A B ha hb
+      exact addAb_ok h (AE.an_sound hΓ a ha) (AE.an_sound hΓ b hb)
     · exact absurd h (by simp)
 
 /-! ## The last addition -/

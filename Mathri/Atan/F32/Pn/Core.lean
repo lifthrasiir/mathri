@@ -24,14 +24,14 @@ variable (T : Tier)
 
 /-- The sum above `1/2`, on `u = RN(√w)` and `w`. -/
 abbrev hiSum (k : Kind) (a : Binary32) : Binary32 :=
-  cT.evF (env5 (ExecFloat.Binary.sqrt ((d32 wOne32 - a) * d32 wHalf32))
+  T.cN.evF (env5 (ExecFloat.Binary.sqrt ((d32 wOne32 - a) * d32 wHalf32))
     ((d32 wOne32 - a) * d32 wHalf32) k.kF k.cF k.dF) +
   (T.d k).evF (env5 (ExecFloat.Binary.sqrt ((d32 wOne32 - a) * d32 wHalf32))
     ((d32 wOne32 - a) * d32 wHalf32) k.kF k.cF k.dF)
 
 /-- The sum below `1/2` (and for `atan`), on `u`. -/
 abbrev loSum (k : Kind) (u : Binary32) : Binary32 :=
-  cT.evF (env5 u (d32 wZero32) k.kF k.cF k.dF) + (T.d k).evF (env5 u (d32 wZero32) k.kF k.cF k.dF)
+  T.cN.evF (env5 u (d32 wZero32) k.kF k.cF k.dF) + (T.d k).evF (env5 u (d32 wZero32) k.kF k.cF k.dF)
 
 variable {T}
 

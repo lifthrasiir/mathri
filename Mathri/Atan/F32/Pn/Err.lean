@@ -28,17 +28,17 @@ variable (T : Tier)
 
 theorem ev_lo (u k C D : ℝ) :
     cT.evR (env5 u 0 k C D) + T.dLo.evR (env5 u 0 k C D) = C + D + k * (u * hb (1 :: T.qA) (u ^ 2)) := by
-  simp only [cT, dLo, dT, wLo, AE.evR, T.pA_ev, hb, env5, sq]
+  simp only [cT, dLo, T.dN_ev, dT, wLo, AE.evR, T.pA_ev, hb, env5, sq]
   push_cast; ring
 
 theorem ev_hi (u w k C D : ℝ) :
     cT.evR (env5 u w k C D) + T.dHi.evR (env5 u w k C D) = C + D + k * (u * hb (1 :: T.qA) w) := by
-  simp only [cT, dHi, dT, AE.evR, T.pA_ev, hb, env5]
+  simp only [cT, dHi, T.dN_ev, dT, AE.evR, T.pA_ev, hb, env5]
   push_cast; ring
 
 theorem ev_at (u k C D : ℝ) :
     cT.evR (env5 u 0 k C D) + T.dAt.evR (env5 u 0 k C D) = C + D + k * (u * hb (1 :: T.qT) (u ^ 2)) := by
-  simp only [cT, dAt, dT, wLo, AE.evR, T.pT_ev, hb, env5, sq]
+  simp only [cT, dAt, T.dN_ev, dT, wLo, AE.evR, T.pT_ev, hb, env5, sq]
   push_cast; ring
 
 end Tier

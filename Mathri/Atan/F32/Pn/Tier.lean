@@ -6,7 +6,8 @@ A tier of the binary32 `asinf`, `acosf` and `atanf` programs `_pN`: the branches
 A `Tier` gives the polynomials as programs of the checker (`pA` for `asin` in `w`, `pT` for `atan`
 in `s = q·q`) with their values (`pA_ev`, `pT_ev`: Horner's `hb` of the coefficients), the errors
 of the polynomials against the functions (`eA`, `eT`), a bound `pM` of `|P|` on `[0, 1/4]` and
-`N`. `Tier.kindOK` checks a piece of a branch as `Mathri.Atan.P1.kindOK` does, against `2^N` ulp
+`N`. The nodes `c` and `d` of the branches are `cN` and `dN`: `cT` and `dT` with FMA, sums of
+products in a program without FMA. `Tier.kindOK` checks a piece of a branch as `Mathri.Atan.P1.kindOK` does, against `2^N` ulp
 (`finOKN`), and `Tier.allOK` adds the cover of the branch's domain.
 -/
 module
@@ -38,14 +39,20 @@ structure Tier where
   /-- `|P(w)| ≤ pM` on `[0, 1/4]` (`asin`). -/
   pM : ℚ
   N : ℕ
+  /-- `c = k·u + C`. -/
+  cN : AE := cT
+  cN_ev : ∀ ρ : ℕ → ℝ, cN.evR ρ = cT.evR ρ := by intro _; rfl
+  /-- `d = u·(k·w)·P + D`, from `w` and `P`. -/
+  dN : AE → AE → AE := dT
+  dN_ev : ∀ (ρ : ℕ → ℝ) (w P : AE), (dN w P).evR ρ = (dT w P).evR ρ := by intro _ _ _; rfl
 
 namespace Tier
 
 variable (T : Tier)
 
-def dLo : AE := dT wLo (T.pA wLo)
-def dHi : AE := dT (.var 1) (T.pA (.var 1))
-def dAt : AE := dT wLo (T.pT wLo)
+def dLo : AE := T.dN wLo (T.pA wLo)
+def dHi : AE := T.dN (.var 1) (T.pA (.var 1))
+def dAt : AE := T.dN wLo (T.pT wLo)
 
 def d (k : Kind) : AE := if k.hi then T.dHi else if k.atan then T.dAt else T.dLo
 
@@ -63,21 +70,21 @@ def err (k : Kind) (p : Piece) : ℚ :=
 
 /-- **The check of a piece.** -/
 def kindOK (k : Kind) (p : Piece) : Bool :=
-  k.pOK p && match cT.an (k.Γ p), (T.d k).an (k.Γ p) with
+  k.pOK p && match T.cN.an (k.Γ p), (T.d k).an (k.Γ p) with
     | some C, some D => finOKN T.N C D (T.err k p)
     | _, _ => false
 
 theorem kindOK_sound {k : Kind} {p : Piece} (h : T.kindOK k p = true) {σ : ℕ → Binary32}
     {ρ : ℕ → ℝ} (hΓ : EnvOK (k.Γ p) σ ρ) {F : ℝ}
     (hF : |F - (cT.evR ρ + (T.d k).evR ρ)| ≤ (T.err k p : ℝ)) :
-    F32.Fin32 (cT.evF σ + (T.d k).evF σ) ∧
-      |F32.val (cT.evF σ + (T.d k).evF σ) - F| ≤ 2 ^ (T.N : ℤ) * F32.ulp F := by
+    F32.Fin32 (T.cN.evF σ + (T.d k).evF σ) ∧
+      |F32.val (T.cN.evF σ + (T.d k).evF σ) - F| ≤ 2 ^ (T.N : ℤ) * F32.ulp F := by
   unfold kindOK at h
   simp only [Bool.and_eq_true] at h
   obtain ⟨-, h⟩ := h
   split at h
   · rename_i C D hC hD
-    exact finOKN_sound h (AE.an_sound hΓ cT hC) (AE.an_sound hΓ (T.d k) hD) hF
+    exact finOKN_sound h (AE.an_sound hΓ T.cN hC) (AE.an_sound hΓ (T.d k) hD) (by rw [T.cN_ev]; exact hF)
   · exact absurd h (by simp)
 
 theorem pOK_of {k : Kind} {p : Piece} (h : T.kindOK k p = true) : k.pOK p = true := by

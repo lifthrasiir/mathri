@@ -429,27 +429,3 @@ MATHRI_IMPL mathri_f32x16 mathri_impl_asinf_p0_x16(mathri_f32x16 x) {
 
 /* The public names that run it. */
 MATHRI_THUNK32(asinf, p0, asinf_p0)
-#if !MATHRI_FMA
-MATHRI_THUNK32(asinf, p1, asinf_p0)
-MATHRI_THUNK32(asinf, p2, asinf_p0)
-MATHRI_THUNK32(asinf, p3, asinf_p0)
-MATHRI_THUNK32(asinf, p4, asinf_p0)
-MATHRI_THUNK32(asinf, p5, asinf_p0)
-MATHRI_THUNK32(asinf, p6, asinf_p0)
-MATHRI_THUNK32(asinf, p7, asinf_p0)
-MATHRI_THUNK32(asinf, p8, asinf_p0)
-MATHRI_THUNK32(asinf, p9, asinf_p0)
-MATHRI_THUNK32(asinf, p10, asinf_p0)
-MATHRI_THUNK32(asinf, p11, asinf_p0)
-MATHRI_THUNK32(asinf, p12, asinf_p0)
-MATHRI_THUNK32(asinf, p13, asinf_p0)
-MATHRI_THUNK32(asinf, p14, asinf_p0)
-MATHRI_THUNK32(asinf, p15, asinf_p0)
-MATHRI_THUNK32(asinf, p16, asinf_p0)
-MATHRI_THUNK32(asinf, p17, asinf_p0)
-MATHRI_THUNK32(asinf, p18, asinf_p0)
-MATHRI_THUNK32(asinf, p19, asinf_p0)
-MATHRI_THUNK32(asinf, p20, asinf_p0)
-MATHRI_THUNK32(asinf, p21, asinf_p0)
-MATHRI_THUNK32(asinf, p22, asinf_p0)
-#endif

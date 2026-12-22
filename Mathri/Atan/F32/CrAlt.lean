@@ -2,8 +2,9 @@
 `asinf` and `acosf` correctly rounded in every mode are faithful in every mode: the `cr` programs
 (the square-root kernel with FMA, `SqAsinGen`/`SqAcosGen`, and the FMA-free `AsinGen`/`AcosGen`) as
 `p0` programs proved in every mode (`AsinSpec32` at `0`). They are what `mathri_asinf_p0`,
-`mathri_asinf_p1`, `mathri_asinf_p6`, `mathri_acosf_p0` and `mathri_acosf_p1` run outside
-round-to-nearest (`Mathri.Registry.altModes32`, `altModes32NoFma`), in place of the slower
+`mathri_asinf_p1`, `mathri_asinf_p6`, `mathri_acosf_p0`, `mathri_acosf_p1` and `mathri_acosf_p6`
+(the last registered only without FMA) run outside round-to-nearest (`Mathri.Registry.altModes32`,
+`altModes32NoFma`), in place of the slower
 `asinf_p0w`/`acosf_p0w`.
 
 `atanf` cannot do the same: its promise fixes the words of `±RN(π/2)` at `±∞`, while `atanf_cr` rounds
@@ -18,6 +19,8 @@ public import Mathri.Atan.F32.P1.Inst
 public import Mathri.Atan.F32.P6.Inst
 public import Mathri.Atan.F32.Inst
 public import Mathri.Atan.F32.P0.NoFma
+public import Mathri.Atan.F32.P1.NoFma.Inst
+public import Mathri.Atan.F32.P6.NoFma.Inst
 import Mathri.F32.RoundUlp
 
 @[expose] public section
@@ -123,6 +126,22 @@ theorem acosf_p1_any (m : Mathri.IR.Mode) :
 theorem acosf_p0_nf_any (m : Mathri.IR.Mode) :
     AcosSpec32 (Atan.F32.P0.NoFma.acosf_p0.fn.runAlt acosfNf.fn m) 0 :=
   acosf_alt Atan.F32.P0.NoFma.acosf_p0 acosfNf acosfNf_any (by decide) m
+
+theorem asinf_p1_nf_any (m : Mathri.IR.Mode) :
+    AsinSpec32 (Atan.F32.P1.NoFma.Inst.asinf_p1.fn.runAlt asinfNf.fn m) 1 :=
+  asinf_alt Atan.F32.P1.NoFma.Inst.asinf_p1 asinfNf asinfNf_any (by decide) m
+
+theorem asinf_p6_nf_any (m : Mathri.IR.Mode) :
+    AsinSpec32 (Atan.F32.P6.NoFma.Inst.asinf_p6.fn.runAlt asinfNf.fn m) 6 :=
+  asinf_alt Atan.F32.P6.NoFma.Inst.asinf_p6 asinfNf asinfNf_any (by decide) m
+
+theorem acosf_p1_nf_any (m : Mathri.IR.Mode) :
+    AcosSpec32 (Atan.F32.P1.NoFma.Inst.acosf_p1.fn.runAlt acosfNf.fn m) 1 :=
+  acosf_alt Atan.F32.P1.NoFma.Inst.acosf_p1 acosfNf acosfNf_any (by decide) m
+
+theorem acosf_p6_nf_any (m : Mathri.IR.Mode) :
+    AcosSpec32 (Atan.F32.P6.NoFma.Inst.acosf_p6.fn.runAlt acosfNf.fn m) 6 :=
+  acosf_alt Atan.F32.P6.NoFma.Inst.acosf_p6 acosfNf acosfNf_any (by decide) m
 
 end F32.CrAlt
 

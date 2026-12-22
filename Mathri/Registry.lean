@@ -163,6 +163,8 @@ public import Mathri.Atan.F32.P13.NoFma
 public import Mathri.Atan.F32.P1.Inst
 public import Mathri.Atan.F32.P4.Inst
 public import Mathri.Atan.F32.P6.Inst
+public import Mathri.Atan.F32.P1.NoFma.Inst
+public import Mathri.Atan.F32.P6.NoFma.Inst
 public import Mathri.Atan.F32.P13.Inst
 public import Mathri.Atan.F64.CR.Inst
 public import Mathri.Atan.F64.IN.Inst
@@ -992,7 +994,9 @@ def asinf : Fam where
     prog Atan.ofAsinf Atan.F32.P1.Inst.asinf_p1,
     prog Atan.ofAsinf Atan.F32.Inst.asinf_p0,
     prog Atan.ofAsinfCR Atan.F32.CR.CellPoly.SqAsinGen.cr]
-  ladderNoFma := [prog Atan.ofAsinf Atan.F32.P0.NoFma.asinf_p0,
+  ladderNoFma := [prog Atan.ofAsinf Atan.F32.P6.NoFma.Inst.asinf_p6,
+    prog Atan.ofAsinf Atan.F32.P1.NoFma.Inst.asinf_p1,
+    prog Atan.ofAsinf Atan.F32.P0.NoFma.asinf_p0,
     prog Atan.ofAsinfCR Atan.F32.CR.CellPoly.AsinGen.cr]
   work := [prog Atan.ofAsinf Atan.F32.Inst.asinf_p0w]
   workNoFma := [prog Atan.ofAsinf Atan.F32.Inst.asinf_p0w]
@@ -1002,7 +1006,9 @@ def acosf : Fam where
   ladder := [prog Atan.ofAcosf Atan.F32.P1.Inst.acosf_p1,
     prog Atan.ofAcosf Atan.F32.Inst.acosf_p0,
     prog Atan.ofAcosfCR Atan.F32.CR.CellPoly.SqAcosGen.cr]
-  ladderNoFma := [prog Atan.ofAcosf Atan.F32.P0.NoFma.acosf_p0,
+  ladderNoFma := [prog Atan.ofAcosf Atan.F32.P6.NoFma.Inst.acosf_p6,
+    prog Atan.ofAcosf Atan.F32.P1.NoFma.Inst.acosf_p1,
+    prog Atan.ofAcosf Atan.F32.P0.NoFma.acosf_p0,
     prog Atan.ofAcosfCR Atan.F32.CR.CellPoly.AcosGen.cr]
   work := [prog Atan.ofAcosf Atan.F32.Inst.acosf_p0w]
   workNoFma := [prog Atan.ofAcosf Atan.F32.Inst.acosf_p0w]
@@ -3433,6 +3439,14 @@ def altModes32NoFma : List AltMode32 :=
   Atanpi.altAcospif Atanpi.F32.P3.NoFma.acospif_p3 Atanpi.acospifCr Atanpi.acospifCr_any
      "Mathri.Atanpi.acospifCr_any" Atanpi.F32.P3.NoFma.acospif_p3_any
      "Mathri.Atanpi.F32.P3.NoFma.acospif_p3_any",
+  Atan.altAsinf Atan.F32.P1.NoFma.Inst.asinf_p1 Atan.F32.CrAlt.asinfNf Atan.F32.CrAlt.asinfNf_any
+     "Mathri.Atan.F32.CrAlt.asinfNf_any" Atan.F32.CrAlt.asinf_p1_nf_any "Mathri.Atan.F32.CrAlt.asinf_p1_nf_any",
+  Atan.altAsinf Atan.F32.P6.NoFma.Inst.asinf_p6 Atan.F32.CrAlt.asinfNf Atan.F32.CrAlt.asinfNf_any
+     "Mathri.Atan.F32.CrAlt.asinfNf_any" Atan.F32.CrAlt.asinf_p6_nf_any "Mathri.Atan.F32.CrAlt.asinf_p6_nf_any",
+  Atan.altAcosf Atan.F32.P1.NoFma.Inst.acosf_p1 Atan.F32.CrAlt.acosfNf Atan.F32.CrAlt.acosfNf_any
+     "Mathri.Atan.F32.CrAlt.acosfNf_any" Atan.F32.CrAlt.acosf_p1_nf_any "Mathri.Atan.F32.CrAlt.acosf_p1_nf_any",
+  Atan.altAcosf Atan.F32.P6.NoFma.Inst.acosf_p6 Atan.F32.CrAlt.acosfNf Atan.F32.CrAlt.acosfNf_any
+     "Mathri.Atan.F32.CrAlt.acosfNf_any" Atan.F32.CrAlt.acosf_p6_nf_any "Mathri.Atan.F32.CrAlt.acosf_p6_nf_any",
   Atan.altAsinf Atan.F32.P0.NoFma.asinf_p0 Atan.F32.CrAlt.asinfNf Atan.F32.CrAlt.asinfNf_any
      "Mathri.Atan.F32.CrAlt.asinfNf_any" Atan.F32.CrAlt.asinf_p0_nf_any "Mathri.Atan.F32.CrAlt.asinf_p0_nf_any",
   Atan.altAcosf Atan.F32.P0.NoFma.acosf_p0 Atan.F32.CrAlt.acosfNf Atan.F32.CrAlt.acosfNf_any
