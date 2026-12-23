@@ -2320,6 +2320,15 @@ MV_INLINE mv_f64x2 mv_neg_f64x2(mv_f64x2 a) { return -a; }
 MV_INLINE mv_f64x2 mv_sqrt_f64x2(mv_f64x2 a) {
 #if MATHRI_HAS_ELEMENTWISE_SQRT && !defined(MATHRI_VEC_NO_BUILTINS) && !defined(MATHRI_VEC_FALLBACK)
   return mathri_elementwise_sqrt(a);
+#elif defined(__SSE2__) && !defined(MATHRI_VEC_FALLBACK)
+  mv_f64x2 r;
+  for (size_t i = 0; i < sizeof a; i += 16) {
+    __m128d v;
+    mathri_memcpy(&v, (const char *)&a + i, 16);
+    v = _mm_sqrt_pd(v);
+    mathri_memcpy((char *)&r + i, &v, 16);
+  }
+  return r;
 #else
   mv_f64x2 r = a;
   for (int i = 0; i < 2; i++) r[i] = mathri_sqrt(a[i]);
@@ -2440,6 +2449,15 @@ MV_INLINE mv_f32x4 mv_neg_f32x4(mv_f32x4 a) { return -a; }
 MV_INLINE mv_f32x4 mv_sqrt_f32x4(mv_f32x4 a) {
 #if MATHRI_HAS_ELEMENTWISE_SQRT && !defined(MATHRI_VEC_NO_BUILTINS) && !defined(MATHRI_VEC_FALLBACK)
   return mathri_elementwise_sqrt(a);
+#elif defined(__SSE2__) && !defined(MATHRI_VEC_FALLBACK)
+  mv_f32x4 r;
+  for (size_t i = 0; i < sizeof a; i += 16) {
+    __m128 v;
+    mathri_memcpy(&v, (const char *)&a + i, 16);
+    v = _mm_sqrt_ps(v);
+    mathri_memcpy((char *)&r + i, &v, 16);
+  }
+  return r;
 #else
   mv_f32x4 r = a;
   for (int i = 0; i < 4; i++) r[i] = mathri_sqrtf(a[i]);
@@ -2451,6 +2469,15 @@ MV_INLINE mv_f64x4 mv_neg_f64x4(mv_f64x4 a) { return -a; }
 MV_INLINE mv_f64x4 mv_sqrt_f64x4(mv_f64x4 a) {
 #if MATHRI_HAS_ELEMENTWISE_SQRT && !defined(MATHRI_VEC_NO_BUILTINS) && !defined(MATHRI_VEC_FALLBACK)
   return mathri_elementwise_sqrt(a);
+#elif defined(__SSE2__) && !defined(MATHRI_VEC_FALLBACK)
+  mv_f64x4 r;
+  for (size_t i = 0; i < sizeof a; i += 16) {
+    __m128d v;
+    mathri_memcpy(&v, (const char *)&a + i, 16);
+    v = _mm_sqrt_pd(v);
+    mathri_memcpy((char *)&r + i, &v, 16);
+  }
+  return r;
 #else
   mv_f64x4 r = a;
   for (int i = 0; i < 4; i++) r[i] = mathri_sqrt(a[i]);
@@ -2571,6 +2598,15 @@ MV_INLINE mv_f32x8 mv_neg_f32x8(mv_f32x8 a) { return -a; }
 MV_INLINE mv_f32x8 mv_sqrt_f32x8(mv_f32x8 a) {
 #if MATHRI_HAS_ELEMENTWISE_SQRT && !defined(MATHRI_VEC_NO_BUILTINS) && !defined(MATHRI_VEC_FALLBACK)
   return mathri_elementwise_sqrt(a);
+#elif defined(__SSE2__) && !defined(MATHRI_VEC_FALLBACK)
+  mv_f32x8 r;
+  for (size_t i = 0; i < sizeof a; i += 16) {
+    __m128 v;
+    mathri_memcpy(&v, (const char *)&a + i, 16);
+    v = _mm_sqrt_ps(v);
+    mathri_memcpy((char *)&r + i, &v, 16);
+  }
+  return r;
 #else
   mv_f32x8 r = a;
   for (int i = 0; i < 8; i++) r[i] = mathri_sqrtf(a[i]);
@@ -2582,6 +2618,15 @@ MV_INLINE mv_f64x8 mv_neg_f64x8(mv_f64x8 a) { return -a; }
 MV_INLINE mv_f64x8 mv_sqrt_f64x8(mv_f64x8 a) {
 #if MATHRI_HAS_ELEMENTWISE_SQRT && !defined(MATHRI_VEC_NO_BUILTINS) && !defined(MATHRI_VEC_FALLBACK)
   return mathri_elementwise_sqrt(a);
+#elif defined(__SSE2__) && !defined(MATHRI_VEC_FALLBACK)
+  mv_f64x8 r;
+  for (size_t i = 0; i < sizeof a; i += 16) {
+    __m128d v;
+    mathri_memcpy(&v, (const char *)&a + i, 16);
+    v = _mm_sqrt_pd(v);
+    mathri_memcpy((char *)&r + i, &v, 16);
+  }
+  return r;
 #else
   mv_f64x8 r = a;
   for (int i = 0; i < 8; i++) r[i] = mathri_sqrt(a[i]);
@@ -2702,6 +2747,15 @@ MV_INLINE mv_f32x16 mv_neg_f32x16(mv_f32x16 a) { return -a; }
 MV_INLINE mv_f32x16 mv_sqrt_f32x16(mv_f32x16 a) {
 #if MATHRI_HAS_ELEMENTWISE_SQRT && !defined(MATHRI_VEC_NO_BUILTINS) && !defined(MATHRI_VEC_FALLBACK)
   return mathri_elementwise_sqrt(a);
+#elif defined(__SSE2__) && !defined(MATHRI_VEC_FALLBACK)
+  mv_f32x16 r;
+  for (size_t i = 0; i < sizeof a; i += 16) {
+    __m128 v;
+    mathri_memcpy(&v, (const char *)&a + i, 16);
+    v = _mm_sqrt_ps(v);
+    mathri_memcpy((char *)&r + i, &v, 16);
+  }
+  return r;
 #else
   mv_f32x16 r = a;
   for (int i = 0; i < 16; i++) r[i] = mathri_sqrtf(a[i]);
@@ -2713,6 +2767,15 @@ MV_INLINE mv_f64x16 mv_neg_f64x16(mv_f64x16 a) { return -a; }
 MV_INLINE mv_f64x16 mv_sqrt_f64x16(mv_f64x16 a) {
 #if MATHRI_HAS_ELEMENTWISE_SQRT && !defined(MATHRI_VEC_NO_BUILTINS) && !defined(MATHRI_VEC_FALLBACK)
   return mathri_elementwise_sqrt(a);
+#elif defined(__SSE2__) && !defined(MATHRI_VEC_FALLBACK)
+  mv_f64x16 r;
+  for (size_t i = 0; i < sizeof a; i += 16) {
+    __m128d v;
+    mathri_memcpy(&v, (const char *)&a + i, 16);
+    v = _mm_sqrt_pd(v);
+    mathri_memcpy((char *)&r + i, &v, 16);
+  }
+  return r;
 #else
   mv_f64x16 r = a;
   for (int i = 0; i < 16; i++) r[i] = mathri_sqrt(a[i]);

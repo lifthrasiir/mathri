@@ -34,10 +34,16 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED uint64_t mathri_pow_core_nofma(
   const double kd23 = k_f64[23];
   const double kd24 = k_f64[24];
   const double kd25 = k_f64[25];
-  if ((mathri_bits64(p1) & UINT64_C(0x7fffffffffffffff)) < UINT64_C(0x43f0000000000000)) {
-    const double v0 = p0 < UINT64_C(0x10000000000000) ? kd24 : kd25;
+  if (mathri_bits64(mathri_fabs(p1)) < UINT64_C(0x43f0000000000000)) {
+    double v70;
+    if (mathri_expect(p0 < UINT64_C(0x10000000000000), 0)) {
+      v70 = kd24;
+    } else {
+      v70 = kd25;
+    }
+    const double v0 = v70;
     double v69;
-    if (p0 < UINT64_C(0x10000000000000)) {
+    if (mathri_expect(p0 < UINT64_C(0x10000000000000), 0)) {
       v69 = mathri_double(p0) * kd23;
     } else {
       v69 = mathri_double(p0);
@@ -56,7 +62,7 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED uint64_t mathri_pow_core_nofma(
     const double v35 = v7 - v33;
     const double v9 = v32 * v33 - v8 + (v32 * v35 + v34 * v33) + v34 * v35;
     const double v10 = v8 - 0x1p0;
-    const double v11 = (double)mathri_i64(v4) - v0 + mathri_double(mathri_tab_da1f9fba[v5 & 127]);
+    const double v11 = mathri_i2d(v4) - v0 + mathri_double(mathri_tab_da1f9fba[v5 & 127]);
     const double v12 = kd2 * v10;
     const double v28 = mathri_double(((mathri_bits64(kd2) + 0x4000000) >> 27) << 27);
     const double v29 = mathri_double(((mathri_bits64(v10) + 0x4000000) >> 27) << 27);
@@ -112,7 +118,7 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED uint64_t mathri_pow_core_nofma(
         if (v41 < kd18) {
           const double v59 = mathri_double(v58 + UINT64_C(0x400000000000000)) * kd20;
           uint64_t v60;
-          if ((mathri_bits64(v59) & UINT64_C(0x7fffffffffffffff)) < UINT64_C(0x10000000000000)) {
+          if (mathri_expect(mathri_bits64(mathri_fabs(v59)) < UINT64_C(0x10000000000000), 0)) {
             mathri_flag_underflow_d(kd19);
             v60 = mathri_bits64(v59);
           } else {
@@ -138,12 +144,12 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED uint64_t mathri_pow_core_nofma(
       mathri_flag_overflow_d(kd22);
       v64 = UINT64_C(0x7ff0000000000000);
     }
-    return v64 & UINT64_C(0x7fffffffffffffff);
+    return mathri_low64(v64, 63);
   } else {
     if (p0 == UINT64_C(0x3ff0000000000000)) {
       return UINT64_C(0x3ff0000000000000);
     } else {
-      if ((p0 < UINT64_C(0x3ff0000000000000) ? 1 : 0) == (UINT64_C(0x7fffffffffffffff) < mathri_bits64(p1) ? 1 : 0)) {
+      if ((uint64_t)(p0 < UINT64_C(0x3ff0000000000000)) == (uint64_t)(UINT64_C(0x7fffffffffffffff) < mathri_bits64(p1))) {
         mathri_flag_overflow_d(kd22);
         return UINT64_C(0x7ff0000000000000);
       } else {

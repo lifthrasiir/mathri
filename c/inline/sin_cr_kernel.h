@@ -51,7 +51,7 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_sin_cr_kernel(uin
   const double v30 = v22 * kd0;
   const double v31 = v22 + (v29 - v30);
   const double v32 = v22 + (v29 + v30);
-  if (0 < (mathri_bits64(v31) ^ mathri_bits64(v32))) {
+  if (mathri_expect(0 < (mathri_bits64(v31) ^ mathri_bits64(v32)), 0)) {
     return mathri_double(UINT64_C(0x7ff8000000000000));
   } else {
     return v31;

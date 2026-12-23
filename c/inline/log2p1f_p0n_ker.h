@@ -13,12 +13,12 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_log2p1f_p0n_ker(f
   const double kd2 = k_f64[2];
   const double kd3 = k_f64[3];
   (void)p1;
-  const uint64_t v0 = mathri_bits64((double)p0);
+  const uint64_t v0 = mathri_bits64(mathri_f2d(p0));
   const uint64_t v1 = v0 + UINT64_C(0x19955555555555);
   const uint64_t v2 = v1 >> 52;
   const uint64_t v3 = v1 >> 45;
   const double v4 = mathri_double(v0 - (v2 << 52) + UINT64_C(0x4000000000000000)) * mathri_double(mathri_tab_7f37d3e7[v3 & 127]) - 0x1p0;
-  return (double)mathri_i64(v2) - kd0 + mathri_double(mathri_tab_a3766973[v3 & 127]) + (v4 * (kd1 + v4 * (kd2 + v4 * kd3)) + mathri_double(mathri_tab_e94b3e09[v3 & 127]));
+  return mathri_i2d(v2) - kd0 + mathri_double(mathri_tab_a3766973[v3 & 127]) + (v4 * (kd1 + v4 * (kd2 + v4 * kd3)) + mathri_double(mathri_tab_e94b3e09[v3 & 127]));
 }
 
 #endif

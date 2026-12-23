@@ -25,7 +25,7 @@ MATHRI_IMPL float mathri_impl_acosf_p0_any(float x) {
   const uint32_t v0 = mathri_bits(x);
   const uint32_t v1 = v0 & 0x7fffffff;
   if (v1 < 0x3f800001) {
-    const double v10 = (double)mathri_float(v1);
+    const double v10 = mathri_f2d(mathri_float(v1));
     const double v11 = mathri_sqrt(0x1p0 - v10 * v10);
     double v26;
     if (v1 < 0x3f3504f4) {
@@ -58,12 +58,12 @@ MATHRI_IMPL float mathri_impl_acosf_p0_any(float x) {
       v26 = v20;
     }
     const uint64_t v2 = mathri_bits64(v26);
-    const uint64_t v3 = v2 & UINT64_C(0x7fffffffffffffff);
+    const uint64_t v3 = mathri_low64(v2, 63);
     const uint64_t v4 = v3 >> 52;
     const uint64_t v5 = (v2 >> 63) << 31;
     uint32_t v9;
     if (v4 < 897) {
-      const uint64_t v6 = v4 < 863 ? 863 : v4;
+      const uint64_t v6 = mathri_sel64_lt64(v4, 863, 863, v4);
       const uint64_t v7 = v3 + UINT64_C(0x10000000000000) - (v4 << 52);
       const uint64_t v8 = 926 - v6;
       mathri_flag_underflow_f(kf0);

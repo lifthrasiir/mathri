@@ -8,14 +8,14 @@ MATHRI_RM_RETRY(MATHRI_IMPL, double, mathri_impl_cos_cr_acc)
 MATHRI_IMPL double mathri_impl_cos_cr_acc(double x) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_cos_cr_acc, x);
-  const uint64_t v0 = mathri_bits64(x) & UINT64_C(0x7fffffffffffffff);
+  const uint64_t v0 = mathri_bits64(mathri_fabs(x));
   const uint64_t v1 = v0;
   if (v1 < UINT64_C(0x7ff0000000000000)) {
     if (v1 < UINT64_C(0x3e40000000000000)) {
       return 0x1p0;
     } else {
       const double v2 = mathri_double(UINT64_C(0x7ff8000000000000));
-      if ((mathri_bits64(v2) & UINT64_C(0x7fffffffffffffff)) < UINT64_C(0x7ff0000000000000)) {
+      if (mathri_bits64(mathri_fabs(v2)) < UINT64_C(0x7ff0000000000000)) {
         return v2;
       } else {
         const uint64_t v3 = mathri_bits64(x);

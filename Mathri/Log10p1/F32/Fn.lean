@@ -142,7 +142,7 @@ def l1P0IR (W : CPWords) : Exp [.f32] .f32 :=
   (.ite (.ult (v# 0) (.word 0xbf800000#32))
     (.ite (.ult (.isub (.and (v# 0) (.word 0x7fffffff#32)) (.word 1#32)) (.word 0x7f7fffff#32))
       (.let_ (.isub (.word 0#32) (.shr (v# 0) 31)) (.let_ (v# 1)
-        (.let_ (l1KerIR W) (F32.rndBIR (.ite (.ult (v# 1) (v# 2)) (.neg64 (v# 0)) (v# 0))))))
+        (.let_ (l1KerIR W) (F32.rndBIR (.ite (.expect (.ult (v# 1) (v# 2)) false) (.neg64 (v# 0)) (v# 0))))))
       (.add (v# 1) (v# 1)))
     (.ite (.eq (v# 0) (.word 0xbf800000#32)) (.div (v# 1) (.f32 0))
       (.ofBits (.word 0x7fc00000#32))))

@@ -156,6 +156,17 @@
 #define MATHRI_KEEP_FP(v) __asm__ volatile("" : : MATHRI_FP_REG(v))
 #endif
 
+/* The low k bits of x, 32 < k < 64. With BMI2 clang turns x & (2^k - 1) into a move of k to the low
+   byte of a register and bzhi, which reads all of it, so that it waits for the register's old value,
+   like the conversions below: the mask is a constant the compiler does not see. */
+static inline MATHRI_ALWAYS_INLINE uint64_t mathri_low64(uint64_t x, int k) {
+  uint64_t m = (UINT64_C(1) << k) - 1;
+#ifdef __BMI2__
+  MATHRI_OPAQUE(m);
+#endif
+  return x & m;
+}
+
 /* The floating-point control and status registers, and single instructions. AArch64: FPCR and FPSR
    (64-bit lvalues and values). x86: MXCSR (a 32-bit lvalue: the instructions go through memory),
    and MATHRI_ADDPS(a, b), a += b on 4 floats by one instruction the compiler cannot fold or move
@@ -177,20 +188,56 @@
 #endif
 #endif
 
+/* Square roots and conversions on x86. Their scalar instructions write the low lane of an XMM register
+   and keep the rest, so each waits for whatever last wrote that register, in the previous call even:
+   calls that could overlap then run one after another. Compilers break the dependency only where they
+   judge it worthwhile. Here the rest comes from the operand itself (AVX's third operand, or the same
+   register), or from a register zeroed just before. (An asm operand tied to a result of another type
+   is no way to get the same register: clang converts it first.) */
+#if defined(__SSE2__)
+#ifdef __AVX__
+#define MATHRI_X86_SQRT(op) "v" op " %1, %1, %0"
+#define MATHRI_X86_F2F(op) "v" op " %1, %1, %0"
+#define MATHRI_X86_I2F(op) "vpxor %0, %0, %0\n\tv" op " %1, %0, %0"
+#else
+#define MATHRI_X86_SQRT(op) op " %0, %0"
+#define MATHRI_X86_F2F(op) "xorps %0, %0\n\t" op " %1, %0"
+#define MATHRI_X86_I2F(op) "pxor %0, %0\n\t" op " %1, %0"
+#endif
+#define MATHRI_X86_CVT(name, R, A, C, text) \
+  static inline MATHRI_ALWAYS_INLINE R name(A a) { \
+    R r; \
+    __asm__(text : "=&x"(r) : C(a)); \
+    return r; \
+  }
+#endif
+
 /* The square root, IEEE 754 squareRoot: one instruction, never a call of the library's sqrt, which
    __builtin_sqrt keeps for negative inputs unless errno is off. */
-#if defined(__NO_MATH_ERRNO__)
-#define mathri_sqrtf(a) __builtin_sqrtf(a)
-#define mathri_sqrt(a) __builtin_sqrt(a)
-#elif defined(__SSE2__) || defined(__x86_64__)
-#include <emmintrin.h>
+#if defined(__SSE2__)
 static inline MATHRI_ALWAYS_INLINE float mathri_sqrtf(float a) {
-  return _mm_cvtss_f32(_mm_sqrt_ss(_mm_set_ss(a)));
+#ifdef __AVX__
+  float r;
+  __asm__(MATHRI_X86_SQRT("sqrtss") : "=x"(r) : "x"(a));
+  return r;
+#else
+  __asm__(MATHRI_X86_SQRT("sqrtss") : "+x"(a));
+  return a;
+#endif
 }
 static inline MATHRI_ALWAYS_INLINE double mathri_sqrt(double a) {
-  const __m128d v = _mm_set_sd(a);
-  return _mm_cvtsd_f64(_mm_sqrt_sd(v, v));
+#ifdef __AVX__
+  double r;
+  __asm__(MATHRI_X86_SQRT("sqrtsd") : "=x"(r) : "x"(a));
+  return r;
+#else
+  __asm__(MATHRI_X86_SQRT("sqrtsd") : "+x"(a));
+  return a;
+#endif
 }
+#elif defined(__NO_MATH_ERRNO__)
+#define mathri_sqrtf(a) __builtin_sqrtf(a)
+#define mathri_sqrt(a) __builtin_sqrt(a)
 #elif defined(__aarch64__)
 static inline MATHRI_ALWAYS_INLINE float mathri_sqrtf(float a) {
   float r;
@@ -517,12 +564,12 @@ static inline int mathri_rm_dir(mathri_rm_t c) { return (int)(c >> 13) & 3; }
 #define MATHRI_RM_DIRVANI2(S, T, I, M, f, g, R) MATHRI_RM_DIRVNI2_(MATHRI_RM_DIR_RUNVA, S, T, I, M, f, g, R)
 #define MATHRI_RM_ENTRY(f, ...) if (mathri_expect(MATHRI_RM_NOT_RN(), 0)) return f##__rn(__VA_ARGS__)
 #define MATHRI_RM_ALT(g, ...) if (mathri_expect(MATHRI_RM_NOT_RN(), 0)) return g(__VA_ARGS__)
-#define MATHRI_RM_ALT64_IN(x, b) ((mathri_bits64(x) & UINT64_C(0x7fffffffffffffff)) < (b))
+#define MATHRI_RM_ALT64_IN(x, b) (mathri_low64(mathri_bits64(x), 63) < (b))
 #define MATHRI_RM_ALT64(f, g, b, x) \
   if (mathri_expect(MATHRI_RM_NOT_RN(), 0)) return MATHRI_RM_ALT64_IN(x, b) ? g(x) : f##__rn(x)
 #define MATHRI_RM_ALTDIR64(f, g, lo, b, x) \
   if (mathri_expect(MATHRI_RM_NOT_RN(), 0)) { \
-    if ((mathri_bits64(x) & UINT64_C(0x7fffffffffffffff)) - (lo) < (b) - (lo)) { \
+    if (mathri_low64(mathri_bits64(x), 63) - (lo) < (b) - (lo)) { \
       double mathri_y = g(x); \
       if (mathri_y == mathri_y) return mathri_y; \
     } \
@@ -595,11 +642,413 @@ static inline float mathri_float(uint32_t u) {
   return v.f;
 }
 
+/* c ? a : b as a select, never a branch, which an unpredictable condition (a sign, an interval)
+   mispredicts, about 20 cycles each time. Written with the target's instructions, because a ?: need
+   not be a select: compilers make it a branch on x86 for floats without AVX-512.
+     mathri_selT(c, a, b)           c ? a : b
+     mathri_selT_OPK(x, y, a, b)    x OP y ? a : b, comparing and selecting in one
+     mathri_selT_posK(x, a, b)      a if the sign bit of the word x is clear, else b
+   and below, for the choices that have shorter forms, mathri_selT_evenK, mathri_maxT, mathri_minT,
+   mathri_xsgnT_K and mathri_negT_OPK,
+   on a and b of type T (f, d: float, double; 32, 64: words) and x and y of type K; OPK is ltf, ltd,
+   lt32, lt64, eq32 or eq64. MATHRI_SELECT: 3, AArch64 (fcmpe or cmp, then fcsel or csel); 2, AVX-512
+   (masks); 1, SSE2 (a comparison's mask and a blend); 0, the plain ?: (other targets). x86 words take
+   cmov, which has no intrinsic. */
+#ifndef MATHRI_SELECT
+#if defined(__AVX512F__)
+#define MATHRI_SELECT 2
+#elif defined(__SSE2__)
+#define MATHRI_SELECT 1
+#elif defined(__aarch64__)
+#define MATHRI_SELECT 3
+#else
+#define MATHRI_SELECT 0
+#endif
+#endif
+#if MATHRI_SELECT == 1 || MATHRI_SELECT == 2
+#include <immintrin.h>
+/* A 64-bit word in a vector register (32-bit x86 has no _mm_cvtsi64_si128). */
+static inline MATHRI_ALWAYS_INLINE __m128i mathri_u64x(uint64_t x) {
+#ifdef __x86_64__
+  return _mm_cvtsi64_si128((int64_t)x);
+#else
+  return _mm_unpacklo_epi32(_mm_cvtsi32_si128((int32_t)(uint32_t)x), _mm_cvtsi32_si128((int32_t)(uint32_t)(x >> 32)));
+#endif
+}
+#endif
+#define MATHRI_SEL(T, type) static inline MATHRI_ALWAYS_INLINE type mathri_sel##T(int c, type a, type b)
+#define MATHRI_SELP(T, type, K) \
+  static inline MATHRI_ALWAYS_INLINE type mathri_sel##T##_pos##K(uint##K##_t x, type a, type b)
+#define MATHRI_SELC(T, type, OPK, ktype) \
+  static inline MATHRI_ALWAYS_INLINE type mathri_sel##T##_##OPK(ktype x, ktype y, type a, type b)
+/* The six comparisons for the type T, by the select on an int. */
+#define MATHRI_SELC_F(T, type) \
+  MATHRI_SELC(T, type, ltf, float) { return mathri_sel##T(x < y, a, b); } \
+  MATHRI_SELC(T, type, ltd, double) { return mathri_sel##T(x < y, a, b); }
+#define MATHRI_SELC_W(T, type) \
+  MATHRI_SELC(T, type, lt32, uint32_t) { return mathri_sel##T(x < y, a, b); } \
+  MATHRI_SELC(T, type, lt64, uint64_t) { return mathri_sel##T(x < y, a, b); } \
+  MATHRI_SELC(T, type, eq32, uint32_t) { return mathri_sel##T(x == y, a, b); } \
+  MATHRI_SELC(T, type, eq64, uint64_t) { return mathri_sel##T(x == y, a, b); }
+#define MATHRI_SELP_W(T, type) \
+  MATHRI_SELP(T, type, 32) { return mathri_sel##T(x >> 31 == 0, a, b); } \
+  MATHRI_SELP(T, type, 64) { return mathri_sel##T(x >> 63 == 0, a, b); }
+#if MATHRI_SELECT == 3
+/* SEL "%R0, %R3, %R4": the select on registers printed as R of the class C. */
+#define MATHRI_SELA(T, type, C, SEL, R) \
+  MATHRI_SEL(T, type) { \
+    type r; \
+    __asm__("cmp %w1, #0\n\t" SEL " %" R "0, %" R "2, %" R "3, ne" : "=" C(r) : "r"(c), C(a), C(b) : "cc"); \
+    return r; \
+  } \
+  MATHRI_SELA1(T, type, C, SEL, R, ltf, float, "w", "w", "fcmpe", "s", "mi") \
+  MATHRI_SELA1(T, type, C, SEL, R, ltd, double, "w", "w", "fcmpe", "d", "mi") \
+  MATHRI_SELA1(T, type, C, SEL, R, lt32, uint32_t, "r", "rI", "cmp", "w", "lo") \
+  MATHRI_SELA1(T, type, C, SEL, R, lt64, uint64_t, "r", "rI", "cmp", "x", "lo") \
+  MATHRI_SELA1(T, type, C, SEL, R, eq32, uint32_t, "r", "rI", "cmp", "w", "eq") \
+  MATHRI_SELA1(T, type, C, SEL, R, eq64, uint64_t, "r", "rI", "cmp", "x", "eq") \
+  MATHRI_SELAP(T, type, C, SEL, R, 32, "w") \
+  MATHRI_SELAP(T, type, C, SEL, R, 64, "x")
+#define MATHRI_SELAP(T, type, C, SEL, R, K, W) \
+  MATHRI_SELP(T, type, K) { \
+    type r; \
+    __asm__("cmp %" W "1, #0\n\t" SEL " %" R "0, %" R "2, %" R "3, ge" \
+            : "=" C(r) : "r"(x), C(a), C(b) : "cc"); \
+    return r; \
+  }
+#define MATHRI_SELA1(T, type, C, SEL, R, OPK, ktype, X, Y, CMP, K, cond) \
+  MATHRI_SELC(T, type, OPK, ktype) { \
+    type r; \
+    __asm__(CMP " %" K "1, %" K "2\n\t" SEL " %" R "0, %" R "3, %" R "4, " cond \
+            : "=" C(r) : X(x), Y(y), C(a), C(b) : "cc"); \
+    return r; \
+  }
+MATHRI_SELA(f, float, "w", "fcsel", "s")
+MATHRI_SELA(d, double, "w", "fcsel", "d")
+MATHRI_SELA(32, uint32_t, "r", "csel", "w")
+MATHRI_SELA(64, uint64_t, "r", "csel", "x")
+#elif MATHRI_SELECT == 1 || MATHRI_SELECT == 2
+#if MATHRI_SELECT == 2
+static inline MATHRI_ALWAYS_INLINE float mathri_blendf(__mmask8 k, float a, float b) {
+  const __m128 y = _mm_set_ss(b);
+  return _mm_cvtss_f32(_mm_mask_move_ss(y, k, y, _mm_set_ss(a)));
+}
+static inline MATHRI_ALWAYS_INLINE double mathri_blendd(__mmask8 k, double a, double b) {
+  const __m128d y = _mm_set_sd(b);
+  return _mm_cvtsd_f64(_mm_mask_move_sd(y, k, y, _mm_set_sd(a)));
+}
+#define MATHRI_SELX(T, type) \
+  MATHRI_SEL(T, type) { return mathri_blend##T((__mmask8)(c != 0), a, b); } \
+  MATHRI_SELC(T, type, ltf, float) { \
+    return mathri_blend##T(_mm_cmp_ss_mask(_mm_set_ss(x), _mm_set_ss(y), _CMP_LT_OS), a, b); \
+  } \
+  MATHRI_SELC(T, type, ltd, double) { \
+    return mathri_blend##T(_mm_cmp_sd_mask(_mm_set_sd(x), _mm_set_sd(y), _CMP_LT_OS), a, b); \
+  } \
+  MATHRI_SELC_W(T, type) \
+  MATHRI_SELP(T, type, 32) { return mathri_blend##T((__mmask8)(x >> 31), b, a); } \
+  MATHRI_SELP(T, type, 64) { return mathri_blend##T((__mmask8)(x >> 63), b, a); }
+#else
+/* k: all ones or zero in its low 64 bits. */
+static inline MATHRI_ALWAYS_INLINE float mathri_blendf(__m128i k, float a, float b) {
+  const __m128 m = _mm_castsi128_ps(k), x = _mm_set_ss(a), y = _mm_set_ss(b);
+#ifdef __SSE4_1__
+  return _mm_cvtss_f32(_mm_blendv_ps(y, x, m));
+#else
+  return _mm_cvtss_f32(_mm_or_ps(_mm_and_ps(m, x), _mm_andnot_ps(m, y)));
+#endif
+}
+static inline MATHRI_ALWAYS_INLINE double mathri_blendd(__m128i k, double a, double b) {
+  const __m128d m = _mm_castsi128_pd(k), x = _mm_set_sd(a), y = _mm_set_sd(b);
+#ifdef __SSE4_1__
+  return _mm_cvtsd_f64(_mm_blendv_pd(y, x, m));
+#else
+  return _mm_cvtsd_f64(_mm_or_pd(_mm_and_pd(m, x), _mm_andnot_pd(m, y)));
+#endif
+}
+#ifdef __x86_64__
+/* x < y as a mask: the borrow of x - y, spread by sbb. The register is zeroed first, because not
+   every processor knows that sbb of a register with itself does not depend on it. */
+static inline MATHRI_ALWAYS_INLINE __m128i mathri_mask_lt32(uint32_t x, uint32_t y) {
+  uint64_t m;
+  __asm__("xorl %k0, %k0\n\tcmpl %2, %1\n\tsbbq %0, %0" : "=&r"(m) : "r"(x), "ri"(y) : "cc");
+  return _mm_cvtsi64_si128((int64_t)m);
+}
+static inline MATHRI_ALWAYS_INLINE __m128i mathri_mask_lt64(uint64_t x, uint64_t y) {
+  uint64_t m;
+  __asm__("xorl %k0, %k0\n\tcmpq %2, %1\n\tsbbq %0, %0" : "=&r"(m) : "r"(x), "re"(y) : "cc");
+  return _mm_cvtsi64_si128((int64_t)m);
+}
+/* The word comparisons and the select on an int, for floats. */
+#define MATHRI_SELC_M(T, type) \
+  MATHRI_SEL(T, type) { return mathri_blend##T(mathri_mask_lt32((uint32_t)c, 1), b, a); } \
+  MATHRI_SELC(T, type, lt32, uint32_t) { return mathri_blend##T(mathri_mask_lt32(x, y), a, b); } \
+  MATHRI_SELC(T, type, lt64, uint64_t) { return mathri_blend##T(mathri_mask_lt64(x, y), a, b); } \
+  MATHRI_SELC(T, type, eq32, uint32_t) { return mathri_blend##T(mathri_mask_lt32(x ^ y, 1), a, b); } \
+  MATHRI_SELC(T, type, eq64, uint64_t) { return mathri_blend##T(mathri_mask_lt64(x ^ y, 1), a, b); }
+#else
+/* MATHRI_OPAQUE keeps the compiler from seeing the ?: in the mask. */
+static inline MATHRI_ALWAYS_INLINE __m128i mathri_mask(int c) {
+  uint32_t m = -(uint32_t)(c != 0);
+  MATHRI_OPAQUE(m);
+  const __m128i w = _mm_cvtsi32_si128((int32_t)m);
+  return _mm_unpacklo_epi32(w, w);
+}
+#define MATHRI_SELC_M(T, type) \
+  MATHRI_SEL(T, type) { return mathri_blend##T(mathri_mask(c), a, b); } \
+  MATHRI_SELC_W(T, type)
+#endif
+static inline MATHRI_ALWAYS_INLINE __m128i mathri_maskf(float x, float y) {
+  const __m128 k = _mm_cmplt_ss(_mm_set_ss(x), _mm_set_ss(y));
+  return _mm_castps_si128(_mm_unpacklo_ps(k, k));
+}
+static inline MATHRI_ALWAYS_INLINE __m128i mathri_maskd(double x, double y) {
+  return _mm_castpd_si128(_mm_cmplt_sd(_mm_set_sd(x), _mm_set_sd(y)));
+}
+/* The sign of the word x (K: 32 or 64 bits) as a mask for a blend of type T, mathri_signKT: the top
+   bit alone, all blendv reads, or, without SSE4.1, every bit. In vector registers, where x often
+   comes from. */
+static inline MATHRI_ALWAYS_INLINE __m128i mathri_sign32f(uint32_t x) {
+  const __m128i w = _mm_cvtsi32_si128((int32_t)x);
+#ifdef __SSE4_1__
+  return w;
+#else
+  return _mm_srai_epi32(w, 31);
+#endif
+}
+static inline MATHRI_ALWAYS_INLINE __m128i mathri_sign64d(uint64_t x) {
+  const __m128i w = mathri_u64x(x);
+#ifdef __SSE4_1__
+  return w;
+#else
+  return _mm_shuffle_epi32(_mm_srai_epi32(w, 31), 0xf5);
+#endif
+}
+static inline MATHRI_ALWAYS_INLINE __m128i mathri_sign32d(uint32_t x) {
+  const __m128i w = _mm_cvtsi32_si128((int32_t)x);
+#ifdef __SSE4_1__
+  return _mm_slli_epi64(w, 32);
+#else
+  return _mm_shuffle_epi32(_mm_srai_epi32(w, 31), 0xe0);
+#endif
+}
+static inline MATHRI_ALWAYS_INLINE __m128i mathri_sign64f(uint64_t x) {
+  return mathri_sign32f((uint32_t)(x >> 32));
+}
+#define MATHRI_SELX(T, type) \
+  MATHRI_SELP(T, type, 32) { return mathri_blend##T(mathri_sign32##T(x), b, a); } \
+  MATHRI_SELP(T, type, 64) { return mathri_blend##T(mathri_sign64##T(x), b, a); } \
+  MATHRI_SELC(T, type, ltf, float) { return mathri_blend##T(mathri_maskf(x, y), a, b); } \
+  MATHRI_SELC(T, type, ltd, double) { return mathri_blend##T(mathri_maskd(x, y), a, b); } \
+  MATHRI_SELC_M(T, type)
+#endif
+MATHRI_SELX(f, float)
+MATHRI_SELX(d, double)
+#ifdef __x86_64__
+#ifdef __AVX__
+#define MATHRI_COMIS "vcomis"
+#else
+#define MATHRI_COMIS "comis"
+#endif
+/* AT&T operands: cmp y, x sets the flags of x - y; comis x, y those of y against x, "above" when
+   x < y and never on a NaN. S is the suffix of a cmov of type T. No operand may be in memory: clang
+   takes "rm" as "m", and stores a value it has in a register only to load it again. */
+#define MATHRI_SELM(T, type, S) \
+  MATHRI_SEL(T, type) { \
+    __asm__("testl %1, %1\n\tcmovne" S " %2, %0" : "+r"(b) : "r"(c), "r"(a) : "cc"); \
+    return b; \
+  } \
+  MATHRI_SELM1(T, type, S, ltf, float, MATHRI_COMIS "s %1, %2", "x", "x", "a") \
+  MATHRI_SELM1(T, type, S, ltd, double, MATHRI_COMIS "d %1, %2", "x", "x", "a") \
+  MATHRI_SELM1(T, type, S, lt32, uint32_t, "cmpl %2, %1", "r", "ri", "b") \
+  MATHRI_SELM1(T, type, S, lt64, uint64_t, "cmpq %2, %1", "r", "re", "b") \
+  MATHRI_SELM1(T, type, S, eq32, uint32_t, "cmpl %2, %1", "r", "ri", "e") \
+  MATHRI_SELM1(T, type, S, eq64, uint64_t, "cmpq %2, %1", "r", "re", "e") \
+  MATHRI_SELMP(T, type, S, 32, "testl") \
+  MATHRI_SELMP(T, type, S, 64, "testq")
+#define MATHRI_SELMP(T, type, S, K, TEST) \
+  MATHRI_SELP(T, type, K) { \
+    __asm__(TEST " %1, %1\n\tcmovns" S " %2, %0" : "+r"(b) : "r"(x), "r"(a) : "cc"); \
+    return b; \
+  }
+#define MATHRI_SELM1(T, type, S, OPK, ktype, CMP, X, Y, cond) \
+  MATHRI_SELC(T, type, OPK, ktype) { \
+    __asm__(CMP "\n\tcmov" cond S " %3, %0" : "+r"(b) : X(x), Y(y), "r"(a) : "cc"); \
+    return b; \
+  }
+MATHRI_SELM(32, uint32_t, "l")
+MATHRI_SELM(64, uint64_t, "q")
+#else
+MATHRI_SEL(32, uint32_t) {
+  uint32_t m = -(uint32_t)(c != 0);
+  MATHRI_OPAQUE(m);
+  return b ^ ((a ^ b) & m);
+}
+MATHRI_SEL(64, uint64_t) {
+  uint32_t m = -(uint32_t)(c != 0);
+  MATHRI_OPAQUE(m);
+  return b ^ ((a ^ b) & ((uint64_t)m << 32 | m));
+}
+MATHRI_SELC_F(32, uint32_t)
+MATHRI_SELC_W(32, uint32_t)
+MATHRI_SELC_F(64, uint64_t)
+MATHRI_SELC_W(64, uint64_t)
+MATHRI_SELP_W(32, uint32_t)
+MATHRI_SELP_W(64, uint64_t)
+#endif
+#else
+MATHRI_SEL(f, float) { return c ? a : b; }
+MATHRI_SEL(d, double) { return c ? a : b; }
+MATHRI_SEL(32, uint32_t) { return c ? a : b; }
+MATHRI_SEL(64, uint64_t) { return c ? a : b; }
+MATHRI_SELC_F(f, float)
+MATHRI_SELC_W(f, float)
+MATHRI_SELC_F(d, double)
+MATHRI_SELC_W(d, double)
+MATHRI_SELC_F(32, uint32_t)
+MATHRI_SELC_W(32, uint32_t)
+MATHRI_SELC_F(64, uint64_t)
+MATHRI_SELC_W(64, uint64_t)
+MATHRI_SELP_W(f, float)
+MATHRI_SELP_W(d, double)
+MATHRI_SELP_W(32, uint32_t)
+MATHRI_SELP_W(64, uint64_t)
+#endif
+
+/* The larger and the smaller of two numbers, as the selects x < y ? y : x and x < y ? x : y give
+   them, on zeros and NaNs too: maxss and minss return their second operand unless the first one is
+   the larger, or the smaller. AArch64's fmax and fmin differ there. */
+#if MATHRI_SELECT == 1 || MATHRI_SELECT == 2
+static inline MATHRI_ALWAYS_INLINE float mathri_maxf(float x, float y) {
+  return _mm_cvtss_f32(_mm_max_ss(_mm_set_ss(y), _mm_set_ss(x)));
+}
+static inline MATHRI_ALWAYS_INLINE float mathri_minf(float x, float y) {
+  return _mm_cvtss_f32(_mm_min_ss(_mm_set_ss(x), _mm_set_ss(y)));
+}
+static inline MATHRI_ALWAYS_INLINE double mathri_maxd(double x, double y) {
+  return _mm_cvtsd_f64(_mm_max_sd(_mm_set_sd(y), _mm_set_sd(x)));
+}
+static inline MATHRI_ALWAYS_INLINE double mathri_mind(double x, double y) {
+  return _mm_cvtsd_f64(_mm_min_sd(_mm_set_sd(x), _mm_set_sd(y)));
+}
+#else
+#define mathri_maxf(x, y) mathri_self_ltf(x, y, y, x)
+#define mathri_minf(x, y) mathri_self_ltf(x, y, x, y)
+#define mathri_maxd(x, y) mathri_seld_ltd(x, y, y, x)
+#define mathri_mind(x, y) mathri_seld_ltd(x, y, x, y)
+#endif
+
+/* mathri_selT_evenK(x, a, b): a if the word x of K bits is even, else b.
+   mathri_xsgnT_K(v, x): v, negated if the sign bit of the word x is set.
+   mathri_negT_OPK(x, y, v): x OP y ? -v : v. */
+#if MATHRI_SELECT == 3
+#define MATHRI_SELE(T, type, C, SEL, R, K, W) \
+  static inline MATHRI_ALWAYS_INLINE type mathri_sel##T##_even##K(uint##K##_t x, type a, type b) { \
+    type r; \
+    __asm__("tst %" W "1, #1\n\t" SEL " %" R "0, %" R "2, %" R "3, eq" \
+            : "=" C(r) : "r"(x), C(a), C(b) : "cc"); \
+    return r; \
+  }
+#define MATHRI_SELE2(T, type, C, SEL, R) \
+  MATHRI_SELE(T, type, C, SEL, R, 32, "w") MATHRI_SELE(T, type, C, SEL, R, 64, "x")
+MATHRI_SELE2(f, float, "w", "fcsel", "s")
+MATHRI_SELE2(d, double, "w", "fcsel", "d")
+MATHRI_SELE2(32, uint32_t, "r", "csel", "w")
+MATHRI_SELE2(64, uint64_t, "r", "csel", "x")
+#else
+/* Bit 0 becomes the sign, by one shift. */
+#define mathri_self_even32(x, a, b) mathri_self_pos32((uint32_t)(x) << 31, a, b)
+#define mathri_seld_even32(x, a, b) mathri_seld_pos32((uint32_t)(x) << 31, a, b)
+#define mathri_sel32_even32(x, a, b) mathri_sel32_pos32((uint32_t)(x) << 31, a, b)
+#define mathri_sel64_even32(x, a, b) mathri_sel64_pos32((uint32_t)(x) << 31, a, b)
+#define mathri_self_even64(x, a, b) mathri_self_pos32((uint32_t)(x) << 31, a, b)
+#define mathri_seld_even64(x, a, b) mathri_seld_pos64((uint64_t)(x) << 63, a, b)
+#define mathri_sel32_even64(x, a, b) mathri_sel32_pos32((uint32_t)(x) << 31, a, b)
+#define mathri_sel64_even64(x, a, b) mathri_sel64_pos32((uint32_t)(x) << 31, a, b)
+#endif
+#if MATHRI_SELECT == 1 || MATHRI_SELECT == 2
+/* v with its sign flipped where the mask k has the sign bit. */
+static inline MATHRI_ALWAYS_INLINE float mathri_flipf(float v, __m128i k) {
+  const __m128 m = _mm_and_ps(_mm_castsi128_ps(k), _mm_set1_ps(-0.0f));
+  return _mm_cvtss_f32(_mm_xor_ps(_mm_set_ss(v), m));
+}
+static inline MATHRI_ALWAYS_INLINE double mathri_flipd(double v, __m128i k) {
+  const __m128d m = _mm_and_pd(_mm_castsi128_pd(k), _mm_set1_pd(-0.0));
+  return _mm_cvtsd_f64(_mm_xor_pd(_mm_set_sd(v), m));
+}
+#define mathri_xsgnf_32(v, x) mathri_flipf(v, _mm_cvtsi32_si128((int32_t)(x)))
+#define mathri_xsgnf_64(v, x) mathri_flipf(v, _mm_cvtsi32_si128((int32_t)(uint32_t)((x) >> 32)))
+#define mathri_xsgnd_32(v, x) mathri_flipd(v, _mm_slli_epi64(_mm_cvtsi32_si128((int32_t)(x)), 32))
+#define mathri_xsgnd_64(v, x) mathri_flipd(v, mathri_u64x(x))
+#else
+static inline MATHRI_ALWAYS_INLINE float mathri_xsgnf_32(float v, uint32_t x) { return mathri_self_pos32(x, v, -v); }
+static inline MATHRI_ALWAYS_INLINE float mathri_xsgnf_64(float v, uint64_t x) { return mathri_self_pos64(x, v, -v); }
+static inline MATHRI_ALWAYS_INLINE double mathri_xsgnd_32(double v, uint32_t x) { return mathri_seld_pos32(x, v, -v); }
+static inline MATHRI_ALWAYS_INLINE double mathri_xsgnd_64(double v, uint64_t x) { return mathri_seld_pos64(x, v, -v); }
+#endif
+/* mathri_flipsignT(v, x): mathri_xsgnT_K for a word x of v's width. On other targets it is written
+   with words, where the program takes the sign of a word rather than chooses on it.
+   mathri_xorf(v, x): the word of v, xor x, as a float. */
+#if MATHRI_SELECT == 1 || MATHRI_SELECT == 2
+#define mathri_flipsignf(v, x) mathri_xsgnf_32(v, x)
+#define mathri_flipsignd(v, x) mathri_xsgnd_64(v, x)
+static inline MATHRI_ALWAYS_INLINE float mathri_xorf(float v, uint32_t x) {
+  return _mm_cvtss_f32(_mm_xor_ps(_mm_set_ss(v), _mm_castsi128_ps(_mm_cvtsi32_si128((int32_t)x))));
+}
+#else
+#define mathri_xorf(v, x) mathri_float(mathri_bits(v) ^ (x))
+#define mathri_flipsignf(v, x) mathri_float(mathri_bits(v) ^ ((x) & 0x80000000))
+#define mathri_flipsignd(v, x) mathri_double(mathri_bits64(v) ^ ((x) & UINT64_C(0x8000000000000000)))
+#endif
+#if MATHRI_SELECT == 1 && defined(__x86_64__)
+#define mathri_negf_ltf(x, y, v) mathri_flipf(v, mathri_maskf(x, y))
+#define mathri_negf_ltd(x, y, v) mathri_flipf(v, mathri_maskd(x, y))
+#define mathri_negf_lt32(x, y, v) mathri_flipf(v, mathri_mask_lt32(x, y))
+#define mathri_negf_lt64(x, y, v) mathri_flipf(v, mathri_mask_lt64(x, y))
+#define mathri_negf_eq32(x, y, v) mathri_flipf(v, mathri_mask_lt32((x) ^ (y), 1))
+#define mathri_negf_eq64(x, y, v) mathri_flipf(v, mathri_mask_lt64((x) ^ (y), 1))
+#define mathri_negd_ltf(x, y, v) mathri_flipd(v, mathri_maskf(x, y))
+#define mathri_negd_ltd(x, y, v) mathri_flipd(v, mathri_maskd(x, y))
+#define mathri_negd_lt32(x, y, v) mathri_flipd(v, mathri_mask_lt32(x, y))
+#define mathri_negd_lt64(x, y, v) mathri_flipd(v, mathri_mask_lt64(x, y))
+#define mathri_negd_eq32(x, y, v) mathri_flipd(v, mathri_mask_lt32((x) ^ (y), 1))
+#define mathri_negd_eq64(x, y, v) mathri_flipd(v, mathri_mask_lt64((x) ^ (y), 1))
+#else
+#define mathri_negf_ltf(x, y, v) mathri_self_ltf(x, y, -(v), v)
+#define mathri_negf_ltd(x, y, v) mathri_self_ltd(x, y, -(v), v)
+#define mathri_negf_lt32(x, y, v) mathri_self_lt32(x, y, -(v), v)
+#define mathri_negf_lt64(x, y, v) mathri_self_lt64(x, y, -(v), v)
+#define mathri_negf_eq32(x, y, v) mathri_self_eq32(x, y, -(v), v)
+#define mathri_negf_eq64(x, y, v) mathri_self_eq64(x, y, -(v), v)
+#define mathri_negd_ltf(x, y, v) mathri_seld_ltf(x, y, -(v), v)
+#define mathri_negd_ltd(x, y, v) mathri_seld_ltd(x, y, -(v), v)
+#define mathri_negd_lt32(x, y, v) mathri_seld_lt32(x, y, -(v), v)
+#define mathri_negd_lt64(x, y, v) mathri_seld_lt64(x, y, -(v), v)
+#define mathri_negd_eq32(x, y, v) mathri_seld_eq32(x, y, -(v), v)
+#define mathri_negd_eq64(x, y, v) mathri_seld_eq64(x, y, -(v), v)
+#endif
+
 static inline int64_t mathri_i64(uint64_t u) {
   union { uint64_t u; int64_t i; } v;
   v.u = u;
   return v.i;
 }
+
+/* Conversions: f2d and d2f between the formats, i2f and i2d of a word's two's complement value. */
+#if defined(__SSE2__)
+MATHRI_X86_CVT(mathri_f2d, double, float, "x", MATHRI_X86_F2F("cvtss2sd"))
+MATHRI_X86_CVT(mathri_d2f, float, double, "x", MATHRI_X86_F2F("cvtsd2ss"))
+#else
+static inline MATHRI_ALWAYS_INLINE double mathri_f2d(float a) { return (double)a; }
+static inline MATHRI_ALWAYS_INLINE float mathri_d2f(double a) { return (float)a; }
+#endif
+#if defined(__x86_64__)
+MATHRI_X86_CVT(mathri_i2f, float, uint64_t, "r", MATHRI_X86_I2F("cvtsi2ssq"))
+MATHRI_X86_CVT(mathri_i2d, double, uint64_t, "r", MATHRI_X86_I2F("cvtsi2sdq"))
+#else
+static inline MATHRI_ALWAYS_INLINE float mathri_i2f(uint64_t a) { return (float)mathri_i64(a); }
+static inline MATHRI_ALWAYS_INLINE double mathri_i2d(uint64_t a) { return (double)mathri_i64(a); }
+#endif
 
 static inline uint64_t mathri_bits64(double f) {
   union { double f; uint64_t u; } v;
@@ -709,12 +1158,12 @@ static inline MATHRI_UNUSED int mathri_rm_dir_fin_float(float a) {
 static inline MATHRI_UNUSED int mathri_rm_dir_nan_double(double a) {
   uint64_t u;
   mathri_memcpy(&u, &a, 8);
-  return (u & UINT64_C(0x7fffffffffffffff)) > UINT64_C(0x7ff0000000000000);
+  return mathri_low64(u, 63) > UINT64_C(0x7ff0000000000000);
 }
 static inline MATHRI_UNUSED int mathri_rm_dir_fin_double(double a) {
   uint64_t u;
   mathri_memcpy(&u, &a, 8);
-  return (u & UINT64_C(0x7fffffffffffffff)) < UINT64_C(0x7ff0000000000000);
+  return mathri_low64(u, 63) < UINT64_C(0x7ff0000000000000);
 }
 /* The flags of a result y rounded in a directed mode from the ends [lo, hi] of the strict interval
    version (MATHRI_RM_DIR), with no call of the round-to-nearest program: nan whether an argument

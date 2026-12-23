@@ -40,12 +40,12 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED uint32_t mathri_powf_core_cr(ui
       const uint32_t v6 = p0;
       const double v7 = p1;
       const double v8 = v5;
-      const uint32_t v9 = mathri_bits((float)(v8 * kd3));
-      const uint32_t v10 = mathri_bits((float)(v8 * kd2));
+      const uint32_t v9 = mathri_bits(mathri_d2f(v8 * kd3));
+      const uint32_t v10 = mathri_bits(mathri_d2f(v8 * kd2));
       if (v10 == v9) {
         return v10;
       } else {
-        const uint32_t v11 = mathri_powf_accurate(mathri_bits64(v7), mathri_bits64((double)mathri_float(v6)));
+        const uint32_t v11 = mathri_powf_accurate(mathri_bits64(v7), mathri_bits64(mathri_f2d(mathri_float(v6))));
         return v11;
       }
     } else {

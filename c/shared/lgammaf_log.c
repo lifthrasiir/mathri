@@ -43,7 +43,7 @@ MATHRI_HIDDEN double mathri_lgammaf_log(double p0) {
   const double v7 = v2 - 0x1p0;
   const uint64_t v8 = mathri_bits64(0x1p0 + v7);
   const double v9 = (v7 - (mathri_double(v8 & UINT64_C(0xffffe00000000000)) - 0x1p0)) * mathri_double((2046 - (v8 >> 52)) << 52) * mathri_double(mathri_tab_8e6e4252[(uint32_t)(v8 >> 45) & 127]);
-  const double v10 = (double)mathri_i64(v8 >> 52) - kd11;
+  const double v10 = mathri_i2d(v8 >> 52) - kd11;
   const double v11 = v9;
   const double v12 = v11 * v11;
   const double v13 = v12 * v12;
@@ -61,9 +61,5 @@ MATHRI_HIDDEN double mathri_lgammaf_log(double p0) {
     v6 = v5;
   }
   const double v4 = v6;
-  if (p0 < 0x1p0) {
-    return -v4;
-  } else {
-    return v4;
-  }
+  return mathri_negd_ltd(p0, 0x1p0, v4);
 }

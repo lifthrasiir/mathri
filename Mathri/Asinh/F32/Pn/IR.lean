@@ -83,7 +83,7 @@ def ahAsinhIR (W : AhWords) : Exp [.f32] .f32 :=
   -- sm: [a, ax, x]
   (.let_ (.ult (v# 1) (.word 0x3e800000#32))
   -- lg: [sm, a, ax, x]
-  (.let_ (.ult (v# 2) (.word 0x45800000#32))
+  (.let_ (.expect (.ult (v# 2) (.word 0x45800000#32)) true)
   -- as: [lg, sm, a, ax, x]
   (.let_ (.ite (v# 1) (v# 2) (.f32 ahZero))
   -- ys: [as, lg, sm, a, ax, x]
@@ -115,9 +115,9 @@ def ahAcoshIR (W : AhWords) : Exp [.f32] .f32 :=
   -- ix: [x]
   .let_ (.bits (v# 0))
   -- sm: [ix, x]
-  (.let_ (.ult (v# 0) (.word 0x3fa00000#32))
+  (.let_ (.expect (.ult (v# 0) (.word 0x3fa00000#32)) false)
   -- lg: [sm, ix, x]
-  (.let_ (.ult (v# 1) (.word 0x45800000#32))
+  (.let_ (.expect (.ult (v# 1) (.word 0x45800000#32)) true)
   -- xs: [lg, sm, ix, x]
   (.let_ (.ite (v# 1) (v# 3) (.f32 Log2.wOne32))
   -- ys: [xs, lg, sm, ix, x]
@@ -217,9 +217,9 @@ def agAsinhIR (W : AhWords) : Exp [.f32] .f32 :=
   -- a: [ax, x]
   (.let_ (.ofBits (v# 0))
   -- sm: [a, ax, x]
-  (.let_ (.ult (v# 1) (.word 0x3c800000#32))
+  (.let_ (.expect (.ult (v# 1) (.word 0x3c800000#32)) false)
   -- lg: [sm, a, ax, x]
-  (.let_ (.ult (v# 2) (.word 0x45800000#32))
+  (.let_ (.expect (.ult (v# 2) (.word 0x45800000#32)) true)
   -- al: [lg, sm, a, ax, x]
   (.let_ (.ite (v# 0) (v# 2) (.f32 ahZero))
   -- v0: [al, lg, sm, a, ax, x]
@@ -246,9 +246,9 @@ def agAcoshIR (W : AhWords) : Exp [.f32] .f32 :=
   -- ix: [x]
   .let_ (.bits (v# 0))
   -- sm: [ix, x]
-  (.let_ (.ult (v# 0) (.word 0x3f820000#32))
+  (.let_ (.expect (.ult (v# 0) (.word 0x3f820000#32)) false)
   -- lg: [sm, ix, x]
-  (.let_ (.ult (v# 1) (.word 0x45800000#32))
+  (.let_ (.expect (.ult (v# 1) (.word 0x45800000#32)) true)
   -- xs: [lg, sm, ix, x]
   (.let_ (.ite (v# 1) (v# 3) (.f32 Log2.wOne32))
   -- ys: [xs, lg, sm, ix, x]
@@ -279,7 +279,7 @@ def agAtanhIR (W : AhWords) : Exp [.f32] .f32 :=
   -- a: [ax, x]
   (.let_ (.ofBits (v# 0))
   -- sm: [a, ax, x]
-  (.let_ (.ult (v# 1) (.word 0x3c800000#32))
+  (.let_ (.expect (.ult (v# 1) (.word 0x3c800000#32)) false)
   -- v: [sm, a, ax, x]
   (.let_ (.div (.add (.f32 Log2.wOne32) (v# 1)) (.sub (.f32 Log2.wOne32) (v# 1)))
   -- aw: [v, sm, a, ax, x]

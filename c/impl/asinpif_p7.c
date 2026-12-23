@@ -27,19 +27,18 @@ MATHRI_IMPL float mathri_impl_asinpif_p7(float x) {
   } else {
     if (v1 < 0x3f800001) {
       const float v2 = mathri_float(v1);
-      const int v3 = v1 < 0x3f000000;
-      const float v4 = v3 ? 0x1p0f : -0x1p1f;
-      const float v5 = v3 ? 0.0f : kf5;
-      const float v6 = v3 ? 0.0f : kf4;
-      const float v7 = v2 * v2;
-      const float v8 = (0x1p0f - v2) * 0x1p-1f;
-      const float v9 = v3 ? v7 : v8;
-      const float v10 = mathri_sqrtf(v9);
-      const float v11 = v3 ? v2 : v10;
-      const float v12 = mathri_fmaf(v9, mathri_fmaf(v9, kf1, kf2), kf3);
-      const float v13 = mathri_fmaf(v11 * (v4 * v9), v12, v6);
-      const float v14 = mathri_fmaf(v4, v11, v5);
-      return mathri_float(mathri_bits(mathri_fabsf((v14 + v13) * kf0)) ^ (v0 & 0x80000000));
+      const float v3 = mathri_self_lt32(v1, 0x3f000000, 0x1p0f, -0x1p1f);
+      const float v4 = mathri_self_lt32(v1, 0x3f000000, 0.0f, kf5);
+      const float v5 = mathri_self_lt32(v1, 0x3f000000, 0.0f, kf4);
+      const float v6 = v2 * v2;
+      const float v7 = (0x1p0f - v2) * 0x1p-1f;
+      const float v8 = mathri_self_lt32(v1, 0x3f000000, v6, v7);
+      const float v9 = mathri_sqrtf(v8);
+      const float v10 = mathri_self_lt32(v1, 0x3f000000, v2, v9);
+      const float v11 = mathri_fmaf(v8, mathri_fmaf(v8, kf1, kf2), kf3);
+      const float v12 = mathri_fmaf(v10 * (v3 * v8), v11, v5);
+      const float v13 = mathri_fmaf(v3, v10, v4);
+      return mathri_flipsignf(mathri_fabsf((v13 + v12) * kf0), v0);
     } else {
       mathri_flag_invalid_f(x);
       return mathri_float(0x7fc00000);

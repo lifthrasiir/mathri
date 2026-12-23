@@ -10,7 +10,7 @@ MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD float mathri_pownf_pn_slow(float p0, u
     if (p1 == 0) {
       v1 = 0x3f800000;
     } else {
-      const uint32_t v0 = mathri_powf_q_core(mathri_bits(p0), (double)mathri_i64(p1));
+      const uint32_t v0 = mathri_powf_q_core(mathri_bits(p0), mathri_i2d(p1));
       v1 = v0;
     }
     return mathri_float(v1);

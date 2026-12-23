@@ -50,14 +50,14 @@ MATHRI_IMPL float mathri_impl_expf_p1(float x) {
           mathri_flag_underflow_f(kf11);
           return 0.0f;
         } else {
-          const double v5 = (double)x;
+          const double v5 = mathri_f2d(x);
           const double v6 = v5 * kd7;
           const double v7 = v6 + kd5;
           const double v8 = v6 - (v7 - kd5) + v5 * kd6;
           const uint64_t v9 = mathri_bits64(v7);
           const double v10 = mathri_double(mathri_tab_15f6866a[v9 & 63]) * mathri_double(((v9 >> 6) << 52) + UINT64_C(0x3ff0000000000000));
           const double v11 = v8 * (kd0 + v8 * (kd1 + v8 * (kd2 + v8 * (kd3 + v8 * kd4))));
-          return (float)(v10 + v10 * v11);
+          return mathri_d2f(v10 + v10 * v11);
         }
       } else {
         mathri_flag_overflow_f(0x1p127f);

@@ -35,24 +35,18 @@ MATHRI_HIDDEN double mathri_lgammaf_gamma(double p0) {
   const double v1 = v0 + kd24;
   const double v2 = v0 - (v1 - kd24);
   const uint32_t v3 = (uint32_t)mathri_bits64(v1);
-  double v38;
+  double v36;
   if (v2 < 0.0) {
-    v38 = v2 + 0x1p-1;
+    v36 = v2 + 0x1p-1;
   } else {
-    v38 = v2 - 0x1p-1;
+    v36 = v2 - 0x1p-1;
   }
-  const double v4 = v38;
-  uint32_t v37;
-  if (v2 < 0.0) {
-    v37 = v3 + 63;
-  } else {
-    v37 = v3 + 64;
-  }
-  const uint32_t v5 = v37;
+  const double v4 = v36;
+  const uint32_t v5 = mathri_sel32_ltd(v2, 0.0, v3 + 63, v3 + 64);
   const double v6 = 0x1p1 + v4 * (kd8 + v4 * (kd9 + v4 * (kd10 + v4 * (kd11 + v4 * (kd12 + v4 * (kd13 + v4 * (kd14 + v4 * (kd15 + v4 * (kd16 + v4 * (kd17 + v4 * (kd18 + v4 * (kd19 + v4 * (kd20 + v4 * (kd21 + v4 * (kd22 + v4 * kd23)))))))))))))));
   const uint32_t v8 = v5;
   const double v9 = p0;
-  double v36;
+  double v35;
   if (v8 - 59 < 9) {
     double v10;
     if (v8 < 65) {
@@ -96,19 +90,13 @@ MATHRI_HIDDEN double mathri_lgammaf_gamma(double p0) {
     } else {
       v16 = 0x1p0;
     }
-    v36 = v6 * (v10 * v11 * v12) / ((v8 < 64 ? v9 : 0x1p0) * v13 * (v14 * v15) * v16);
+    v35 = v6 * (v10 * v11 * v12) / (mathri_seld_lt32(v8, 64, v9, 0x1p0) * v13 * (v14 * v15) * v16);
   } else {
     const double v17 = v4 + 0x1.8p1;
-    uint32_t v35;
-    if (63 < v8) {
-      v35 = v8 - 64;
-    } else {
-      v35 = 64 - v8;
-    }
-    const uint32_t v19 = v35;
+    const uint32_t v19 = mathri_sel32_lt32(63, v8, v8 - 64, 64 - v8);
     const uint32_t v20 = v19 & 7;
-    const double v21 = 63 < v8 ? v17 : v9;
-    const double v22 = 63 < v8 ? v9 : v17;
+    const double v21 = mathri_seld_lt32(63, v8, v17, v9);
+    const double v22 = mathri_seld_lt32(63, v8, v9, v17);
     double v23;
     if (0 < v20) {
       v23 = v22 - 0x1p0;
@@ -182,8 +170,8 @@ MATHRI_HIDDEN double mathri_lgammaf_gamma(double p0) {
       v34 = 0x1p0;
     }
     const double v18 = v23 * v24 * (v25 * v26) * (v27 * v28 * (v29 * v30)) * (v31 * v32 * (v33 * v34));
-    v36 = v6 * (63 < v8 ? v18 : 0x1p0) / (63 < v8 ? 0x1p0 : v18);
+    v35 = v6 * mathri_seld_lt32(63, v8, v18, 0x1p0) / mathri_seld_lt32(63, v8, 0x1p0, v18);
   }
-  const double v7 = v36;
+  const double v7 = v35;
   return v7;
 }

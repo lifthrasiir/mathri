@@ -18,24 +18,12 @@ MATHRI_IMPL_ALT float mathri_impl_atanpif_cr(float x) {
   if ((v0 & 0x7fffffff) - 1 < 0x4bffffff) {
     if (mathri_tab_50f116ac[(v0 * 0xcab41f1f) >> 28] == v0) {
       const uint64_t v1 = mathri_tab_61175a41[(v0 * 0xcab41f1f) >> 28];
-      return (float)mathri_double(v1);
+      return mathri_d2f(mathri_double(v1));
     } else {
       const uint32_t v3 = v0 & 0x7fffffff;
-      const double v4 = (double)mathri_float(v3);
+      const double v4 = mathri_f2d(mathri_float(v3));
       const uint32_t v11 = v3;
-      uint32_t v13;
-      if (v11 < 0x3c800000) {
-        v13 = 0;
-      } else {
-        uint32_t v12;
-        if (v11 < 0x42800000) {
-          v12 = (v11 >> 19) - 1935;
-        } else {
-          v12 = 193;
-        }
-        v13 = v12;
-      }
-      const uint32_t v5 = v13;
+      const uint32_t v5 = mathri_sel32_lt32(v11, 0x3c800000, 0, mathri_sel32_lt32(v11, 0x42800000, (v11 >> 19) - 1935, 193));
       const double v6 = mathri_double(mathri_tab_7776e431[v5 & 0xff]);
       double v10;
       if (v3 < 0x42800000) {
@@ -47,19 +35,19 @@ MATHRI_IMPL_ALT float mathri_impl_atanpif_cr(float x) {
       const double v8 = v7 * v7;
       const double v9 = v8 * (kd0 + v8 * (kd1 + v8 * kd2));
       const double v2 = (mathri_double(mathri_tab_505c1cfc[v5 & 0xff]) + (v7 + v7 * v9)) * kd3;
-      return (float)(v0 < 0x80000000 ? v2 : -v2);
+      return mathri_d2f(mathri_xsgnd_32(v2, v0));
     }
   } else {
     if ((v0 & 0x7fffffff) == 0) {
       return x;
     } else {
       if ((v0 & 0x7fffffff) < 0x7f800000) {
-        const double v14 = mathri_opq64(kd4);
-        return (float)(v0 < 0x80000000 ? v14 : -v14);
+        const double v12 = mathri_opq64(kd4);
+        return mathri_d2f(mathri_xsgnd_32(v12, v0));
       } else {
         if ((v0 & 0x7fffffff) == 0x7f800000) {
-          const double v15 = mathri_opq64(0x1p-1);
-          return (float)(v0 < 0x80000000 ? v15 : -v15);
+          const double v13 = mathri_opq64(0x1p-1);
+          return mathri_d2f(mathri_xsgnd_32(v13, v0));
         } else {
           return mathri_float(0x7fc00000);
         }

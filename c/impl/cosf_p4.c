@@ -34,7 +34,7 @@ MATHRI_IMPL float mathri_impl_cosf_p4(float x) {
     const float v4 = v3 * kf4 + (v3 * kf5 + (v3 * kf6 + x));
     const float v6 = v4 * v4;
     const float v5 = v4 + v6 * v4 * (v6 * (v6 * (v6 * kf0 + kf1) + kf2) + kf3);
-    return mathri_float(mathri_bits(v5) ^ (mathri_bits(v1) << 31));
+    return mathri_xorf(v5, mathri_bits(v1) << 31);
   } else {
     const float v7 = mathri_cosf_nofma(x);
     return v7;

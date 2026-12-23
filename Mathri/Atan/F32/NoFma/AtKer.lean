@@ -65,7 +65,7 @@ def atNKIR (pIR : ∀ {Γ : List Ty}, Exp (.f64 :: Γ) .f64) {Γ : List Ty} : Ex
   -- [a, ax]
   .let_ (.ext (.ofBits (v# 0)))
   -- [lo, a, ax]
-  (.let_ (.ult (v# 1) (.word 0x3f800001#32))
+  (.let_ (.expect (.ult (v# 1) (.word 0x3f800001#32)) true)
   -- [ia, lo, a, ax]
   (.let_ (.div64 (.f64 wOne64) (v# 1))
   -- [q, ia, lo, a, ax]

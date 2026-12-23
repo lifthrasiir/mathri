@@ -134,7 +134,7 @@ def pfKfIR {Γ : List Ty} (kf d : Exp Γ .f64) : Exp Γ .f64 :=
 
 /-- `pfClean` in MathriIR. -/
 def pfCleanIR {Γ : List Ty} (r : Exp Γ .f64) : Exp Γ .f64 :=
-  .let_ r (.ite (.eq (.bits64 (v# 0)) (.word 0x8000000000000000#64)) (.f64 0) (v# 0))
+  .let_ r (.ite (.expect (.eq (.bits64 (v# 0)) (.word 0x8000000000000000#64)) false) (.f64 0) (v# 0))
 
 /-- The value, with the index at variable 0 and `t` at variable 1. -/
 def pfValIRW {Γ : List Ty} (W : CRWords) : PiFn → Exp (.u32 :: .f64 :: Γ) .f64

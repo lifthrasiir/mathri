@@ -30,7 +30,7 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED float mathri_cosf_nofma(float p
       return 0x1p0f;
     } else {
       if (mathri_fabsf(p0) < kf1) {
-        const double v2 = (double)p0;
+        const double v2 = mathri_f2d(p0);
         const double v3 = v2 * kd7 + kd5;
         const double v4 = v2 * kd4 - (v3 - kd5) + v2 * kd6;
         const uint32_t v5 = (uint32_t)mathri_bits64(v3) + 64;
@@ -40,7 +40,7 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED float mathri_cosf_nofma(float p
         const double v9 = v7 * v4;
         const double v10 = kd2 + kd3 * v8;
         const double v11 = kd0 + kd1 * v8;
-        return (float)(v6 + v6 * v8 * v10 + (v9 + v9 * v8 * v11));
+        return mathri_d2f(v6 + v6 * v8 * v10 + (v9 + v9 * v8 * v11));
       } else {
         const uint64_t v12 = (v0 & 0x7fffff) + 0x800000;
         const uint32_t v13 = (v0 >> 23) & 0xff;
@@ -51,9 +51,9 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED float mathri_cosf_nofma(float p
         const uint64_t v18 = (v17 << 32) + (v16 & 0xffffffff);
         const uint64_t v19 = ((v15 & 0xffffffff) << 32) + (v14 & 0xffffffff);
         const uint64_t v20 = v18 + UINT64_C(0x80000000000000);
-        const uint64_t v21 = (v20 & UINT64_C(0xffffffffffffff)) - UINT64_C(0x80000000000000);
+        const uint64_t v21 = mathri_low64(v20, 56) - UINT64_C(0x80000000000000);
         const uint64_t v22 = v18 & 0xff;
-        const double v23 = (double)mathri_i64(v21 - v22) * kd8 + (double)mathri_i64((v22 << 45) + (v19 >> 19)) * kd9;
+        const double v23 = mathri_i2d(v21 - v22) * kd8 + mathri_i2d((v22 << 45) + (v19 >> 19)) * kd9;
         const uint32_t v24 = (uint32_t)(v20 >> 56) + 64;
         const double v25 = mathri_double(mathri_tab_25606f28[v24 & 0xff]);
         const double v26 = mathri_double(mathri_tab_b18a7adc[v24 & 0xff]);
@@ -61,7 +61,7 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED float mathri_cosf_nofma(float p
         const double v28 = v26 * v23;
         const double v29 = kd2 + kd3 * v27;
         const double v30 = kd0 + kd1 * v27;
-        return (float)(v25 + v25 * v27 * v29 + (v28 + v28 * v27 * v30));
+        return mathri_d2f(v25 + v25 * v27 * v29 + (v28 + v28 * v27 * v30));
       }
     }
   } else {

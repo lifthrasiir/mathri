@@ -37,81 +37,31 @@ MATHRI_IMPL float mathri_impl_atan2pif_p6(float x, float y) {
     const uint32_t v5 = v2;
     const uint32_t v6 = v3;
     const uint32_t v7 = v1;
-    const int v8 = v6 < v5;
-    const float v9 = mathri_float(v8 ? v6 : v5);
-    const float v10 = mathri_float(v8 ? v5 : v6);
-    const float v11 = v9 / v10;
-    const int v12 = v7 < 0x80000000;
-    uint32_t v28;
-    if (v12) {
-      uint32_t v27;
-      if (v8) {
-        v27 = 0xffffffff;
-      } else {
-        v27 = mathri_bits(v11) & 0x7fffffff;
-      }
-      v28 = v27;
-    } else {
-      v28 = 0xffffffff;
-    }
-    const int v13 = v28 < 0x39800000;
-    const float v14 = v11;
-    float v26;
-    if (v12) {
-      v26 = v8 ? -0x1p0f : 0x1p0f;
-    } else {
-      v26 = v8 ? 0x1p0f : -0x1p0f;
-    }
-    const float v15 = v26;
-    float v25;
-    if (v8) {
-      v25 = kf8;
-    } else {
-      v25 = v12 ? 0.0f : kf9;
-    }
-    const float v16 = v25;
-    float v24;
-    if (v8) {
-      v24 = kf6;
-    } else {
-      v24 = v12 ? 0.0f : kf7;
-    }
-    const float v17 = v24;
-    const float v20 = v14 * v14;
-    const float v21 = v20 * v20;
-    const float v22 = v21 * v21;
-    const float v23 = mathri_fmaf(v22, mathri_fmaf(v20, kf0, kf1), mathri_fmaf(v21, mathri_fmaf(v20, kf2, kf3), mathri_fmaf(v20, kf4, kf5)));
-    const float v18 = mathri_fmaf(v14 * (v15 * v20), v23, v17);
-    const float v19 = mathri_fmaf(v15, v14, v16) + v18;
-    return mathri_float(mathri_bits(mathri_float(mathri_bits(v13 ? v14 : v19) & 0x7fffffff) * kf10) ^ (v0 & 0x80000000));
+    const float v8 = mathri_float(mathri_sel32_lt32(v6, v5, v6, v5));
+    const float v9 = mathri_float(mathri_sel32_lt32(v6, v5, v5, v6));
+    const float v10 = v8 / v9;
+    const uint32_t v11 = mathri_sel32_pos32(v7, mathri_sel32_lt32(v6, v5, 0xffffffff, mathri_bits(v10) & 0x7fffffff), 0xffffffff);
+    const float v12 = v10;
+    const float v13 = mathri_self_pos32(v7, mathri_negf_lt32(v6, v5, 0x1p0f), mathri_negf_lt32(v6, v5, -0x1p0f));
+    const float v14 = mathri_self_lt32(v6, v5, kf8, mathri_self_pos32(v7, 0.0f, kf9));
+    const float v15 = mathri_self_lt32(v6, v5, kf6, mathri_self_pos32(v7, 0.0f, kf7));
+    const float v18 = v12 * v12;
+    const float v19 = v18 * v18;
+    const float v20 = v19 * v19;
+    const float v21 = mathri_fmaf(v20, mathri_fmaf(v18, kf0, kf1), mathri_fmaf(v19, mathri_fmaf(v18, kf2, kf3), mathri_fmaf(v18, kf4, kf5)));
+    const float v16 = mathri_fmaf(v12 * (v13 * v18), v21, v15);
+    const float v17 = mathri_fmaf(v13, v12, v14) + v16;
+    return mathri_float(mathri_bits(mathri_float(mathri_bits(mathri_self_lt32(v11, 0x39800000, v12, v17)) & 0x7fffffff) * kf10) ^ (v0 & 0x80000000));
   } else {
     if (v2 < 0x7f800001) {
-      if (v3 < 0x7f800001) {
-        uint32_t v32;
+      if (mathri_expect(v3 < 0x7f800001, 1)) {
+        uint32_t v22;
         if (v2 < 0x7f800000) {
-          uint32_t v30;
-          if (v3 < 0x7f800000) {
-            uint32_t v29;
-            if (v2 == 0) {
-              v29 = v1 < 0x80000000 ? 0 : 0x3f800000;
-            } else {
-              v29 = 0x3f000000;
-            }
-            v30 = v29;
-          } else {
-            v30 = v1 < 0x80000000 ? 0 : 0x3f800000;
-          }
-          v32 = v30;
+          v22 = mathri_sel32_lt32(v3, 0x7f800000, mathri_sel32_eq32(v2, 0, mathri_sel32_pos32(v1, 0, 0x3f800000), 0x3f000000), mathri_sel32_pos32(v1, 0, 0x3f800000));
         } else {
-          uint32_t v31;
-          if (v3 < 0x7f800000) {
-            v31 = 0x3f000000;
-          } else {
-            v31 = v1 < 0x80000000 ? 0x3e800000 : 0x3f400000;
-          }
-          v32 = v31;
+          v22 = mathri_sel32_lt32(v3, 0x7f800000, 0x3f000000, mathri_sel32_pos32(v1, 0x3e800000, 0x3f400000));
         }
-        return mathri_float(v32 ^ (v0 & 0x80000000));
+        return mathri_float(v22 ^ (v0 & 0x80000000));
       } else {
         return mathri_float(0x7fc00000);
       }

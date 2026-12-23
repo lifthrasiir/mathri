@@ -24,12 +24,12 @@ MATHRI_IMPL float mathri_impl_powrf_p14(float x, float y) {
   const float kf9 = k_f32[9];
   const float kf10 = k_f32[10];
   const float kf11 = k_f32[11];
-  if (((mathri_bits(x) - 0x800000) | ((mathri_bits(y) & 0x7fffffff) - 0xd800000 < 0x6e000000 ? 0 : 0xffffffff) | (mathri_bits(x) == 0x3f800000 ? 0xffffffff : 0)) < 0x7f000000) {
+  if (((mathri_bits(x) - 0x800000) | ((uint32_t)((mathri_bits(y) & 0x7fffffff) - 0xd800000 < 0x6e000000) - 1) | (0 - (uint32_t)(mathri_bits(x) == 0x3f800000))) < 0x7f000000) {
     const float v4 = x;
     const uint32_t v5 = mathri_bits(v4);
     const uint32_t v6 = (v5 + 0xcc8000) >> 23;
     const float v7 = mathri_float(v5 - (v6 << 23) + 0x40000000);
-    const float v8 = (float)mathri_i64(v6) - 0x1p7f;
+    const float v8 = mathri_i2f(v6) - 0x1p7f;
     const float v9 = v8 * 0x1p0f;
     const float v10 = v7 - 0x1p0f;
     const float v0 = y * mathri_fmaf(v10, mathri_fmaf(v10, mathri_fmaf(v10, mathri_fmaf(v10, mathri_fmaf(v10, mathri_fmaf(v10, mathri_fmaf(v10, kf5, kf6), kf7), kf8), kf9), kf10), kf11), v9);
@@ -66,12 +66,12 @@ MATHRI_IMPL float mathri_impl_powrf_p14(float x, float y) {
   const float kf9 = k_f32[9];
   const float kf10 = k_f32[10];
   const float kf11 = k_f32[11];
-  if (((mathri_bits(x) - 0x800000) | ((mathri_bits(y) & 0x7fffffff) - 0xd800000 < 0x6e000000 ? 0 : 0xffffffff) | (mathri_bits(x) == 0x3f800000 ? 0xffffffff : 0)) < 0x7f000000) {
+  if (((mathri_bits(x) - 0x800000) | ((uint32_t)((mathri_bits(y) & 0x7fffffff) - 0xd800000 < 0x6e000000) - 1) | (0 - (uint32_t)(mathri_bits(x) == 0x3f800000))) < 0x7f000000) {
     const float v4 = x;
     const uint32_t v5 = mathri_bits(v4);
     const uint32_t v6 = (v5 + 0xcc8000) >> 23;
     const float v7 = mathri_float(v5 - (v6 << 23) + 0x40000000);
-    const float v8 = (float)mathri_i64(v6) - 0x1p7f;
+    const float v8 = mathri_i2f(v6) - 0x1p7f;
     const float v9 = v7 - 0x1p0f;
     const float v0 = y * (v9 * (v9 * (v9 * (v9 * (v9 * (v9 * (v9 * kf5 + kf6) + kf7) + kf8) + kf9) + kf10) + kf11) + v8);
     if ((mathri_bits(v0) & 0x7fffffff) < 0x42fa0000) {

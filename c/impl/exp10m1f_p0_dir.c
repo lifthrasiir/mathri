@@ -34,13 +34,13 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED float mathri_exp10m1f_cr_core(f
   if ((v0 & 0x7fffffff) < 0x7f800000) {
     if (p0 < kf0) {
       if (p0 < (-0x1p3f)) {
-        return (float)mathri_opq64(kd0);
+        return mathri_d2f(mathri_opq64(kd0));
       } else {
         if (mathri_tab_e8b2d5b4[(v0 * 0x77ab2a83) >> 26] == v0) {
           const uint64_t v1 = mathri_tab_bceb33af[(v0 * 0x77ab2a83) >> 26];
-          return (float)mathri_double(v1);
+          return mathri_d2f(mathri_double(v1));
         } else {
-          const double v2 = (double)p0;
+          const double v2 = mathri_f2d(p0);
           double v9;
           if ((v0 & 0x7fffffff) < 0x3c800000) {
             v9 = v2 * kd1 + v2 * (kd2 + v2 * (kd3 + v2 * (kd4 + v2 * (kd5 + v2 * (kd6 + v2 * (kd7 + v2 * (kd8 + v2 * kd9)))))));
@@ -53,11 +53,11 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED float mathri_exp10m1f_cr_core(f
             const double v8 = v5 * (kd10 + v5 * (kd11 + v5 * (kd12 + v5 * (kd13 + v5 * (kd14 + v5 * kd15)))));
             v9 = v7 - 0x1p0 + v7 * (v8 + mathri_double(mathri_tab_b6744726[v6 & 63]));
           }
-          return (float)v9;
+          return mathri_d2f(v9);
         }
       }
     } else {
-      return (float)mathri_opq64(kd19);
+      return mathri_d2f(mathri_opq64(kd19));
     }
   } else {
     if (v0 == 0x7f800000) {

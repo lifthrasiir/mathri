@@ -185,7 +185,7 @@ def a2AsinhIR (P : LQ32Words) : Exp [.f32] .f32 :=
   -- a: [ax, x]
   (.let_ (.ofBits (v# 0))
   -- sm: [a, ax, x]
-  (.let_ (.ult (v# 1) (.word 0x45800000#32))
+  (.let_ (.expect (.ult (v# 1) (.word 0x45800000#32)) true)
   -- as: [sm, a, ax, x]
   (.let_ (.ite (v# 0) (v# 1) (.f32 wZero32))
   -- uu: [as, sm, a, ax, x]
@@ -217,7 +217,7 @@ theorem a2AsinhIR_eval (P : LQ32Words) (x : Binary32) :
 /-- The fast path of `acoshf`. -/
 def a2AcoshIR (P : LQ32Words) : Exp [.f32] .f32 :=
   -- sm: [x]
-  .let_ (.ult (.bits (v# 0)) (.word 0x45800000#32))
+  .let_ (.expect (.ult (.bits (v# 0)) (.word 0x45800000#32)) true)
   -- xs: [sm, x]
   (.let_ (.ite (v# 0) (v# 1) (.f32 wOne32))
   -- sq: [xs, sm, x]

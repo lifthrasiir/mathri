@@ -36,7 +36,7 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED uint32_t mathri_powf_core(uint3
       const double v10 = v3 * v3;
       const double v5 = v9 + v9 * (v3 * kd2 + v10 * (kd3 + v3 * kd4 + v10 * (kd5 + v3 * kd6)));
       const double v8 = v5;
-      return mathri_bits((float)v8);
+      return mathri_bits(mathri_d2f(v8));
     } else {
       mathri_flag_overflow_f(0x1p127f);
       return 0x7f800000;

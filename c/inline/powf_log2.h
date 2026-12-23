@@ -17,13 +17,13 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_powf_log2(float p
   const double kd6 = k_f64[6];
   const double kd7 = k_f64[7];
   (void)p1;
-  const uint64_t v0 = mathri_bits64((double)p0);
+  const uint64_t v0 = mathri_bits64(mathri_f2d(p0));
   const uint64_t v1 = v0 + UINT64_C(0x19955555555555);
   const uint64_t v2 = v1 >> 52;
   const uint64_t v3 = v1 >> 45;
   const double v4 = mathri_double(v0 - (v2 << 52) + UINT64_C(0x4000000000000000)) * mathri_double(mathri_tab_7f37d3e7[v3 & 127]) - 0x1p0;
   const double v5 = v4 * v4;
-  return (double)mathri_i64(v2) - kd0 + mathri_double(mathri_tab_a3766973[v3 & 127]) + (v4 * (kd1 + v4 * (kd2 + v4 * kd3 + v5 * (kd4 + v4 * kd5 + v5 * (kd6 + v4 * kd7)))) + mathri_double(mathri_tab_e94b3e09[v3 & 127]));
+  return mathri_i2d(v2) - kd0 + mathri_double(mathri_tab_a3766973[v3 & 127]) + (v4 * (kd1 + v4 * (kd2 + v4 * kd3 + v5 * (kd4 + v4 * kd5 + v5 * (kd6 + v4 * kd7)))) + mathri_double(mathri_tab_e94b3e09[v3 & 127]));
 }
 
 #endif

@@ -10,105 +10,111 @@ MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD double mathri_hypot_cr_slow(double p0,
   const double kd0 = k_f64[0];
   const double kd1 = k_f64[1];
   const double kd2 = k_f64[2];
-  const uint64_t v0 = mathri_bits64(p0) & UINT64_C(0x7fffffffffffffff);
-  const uint64_t v1 = mathri_bits64(p1) & UINT64_C(0x7fffffffffffffff);
+  const uint64_t v0 = mathri_bits64(mathri_fabs(p0));
+  const uint64_t v1 = mathri_bits64(mathri_fabs(p1));
   if (((v0 + UINT64_C(0x10000000000000)) | (v1 + UINT64_C(0x10000000000000))) < UINT64_C(0x8000000000000000)) {
-    const int v3 = v0 < v1;
-    const uint64_t v4 = v3 ? v1 : v0;
-    const uint64_t v5 = v3 ? v0 : v1;
-    const double v6 = mathri_double(v4);
-    const double v7 = mathri_double(v5);
-    const uint64_t v8 = v4 >> 52;
-    double v52;
-    if (v5 == 0) {
-      v52 = v6;
+    uint64_t v3;
+    uint64_t v4;
+    if (v0 < v1) {
+      v3 = v1;
+      v4 = v0;
     } else {
-      double v51;
-      if (v4 < UINT64_C(0x10000000000000)) {
-        const double v9 = mathri_hypot_den(v4, v5);
-        v51 = v9;
-      } else {
-        double v50;
-        if (v8 - (v5 >> 52) < 27) {
-          double v49;
-          if (1423 < v8) {
-            const double v10 = v6 * kd0;
-            const double v11 = v7 * kd0;
-            const double v12 = v10 * v10;
-            const double v13 = v11 * v11;
-            const double v14 = v12 + v13;
-            const double v15 = v13 - (v14 - v12) + (mathri_fma(v10, v10, -v12) + mathri_fma(v11, v11, -v13));
-            const double v16 = mathri_sqrt(v14);
-            const double v17 = (v15 - mathri_fma(v16, v16, -v14)) / (v16 + v16);
-            const double v18 = v16 * kd1;
-            const double v19 = v16 + (v17 - v18);
-            const double v20 = v16 + (v17 + v18);
-            double v22;
-            if (v19 < v20) {
-              const double v21 = mathri_hypot_hard(v10, v11, v19, v20);
-              v22 = v21;
-            } else {
-              v22 = v19;
-            }
-            v49 = v22 * kd2;
-          } else {
-            double v48;
-            if (v8 < 623) {
-              const double v23 = v6 * kd2;
-              const double v24 = v7 * kd2;
-              double v36;
-              if ((mathri_bits64(v23) >> 52) - (mathri_bits64(v24) >> 52) < 27) {
-                const double v25 = v23 * v23;
-                const double v26 = v24 * v24;
-                const double v27 = v25 + v26;
-                const double v28 = v26 - (v27 - v25) + (mathri_fma(v23, v23, -v25) + mathri_fma(v24, v24, -v26));
-                const double v29 = mathri_sqrt(v27);
-                const double v30 = (v28 - mathri_fma(v29, v29, -v27)) / (v29 + v29);
-                const double v31 = v29 * kd1;
-                const double v32 = v29 + (v30 - v31);
-                const double v33 = v29 + (v30 + v31);
-                double v35;
-                if (v32 < v33) {
-                  const double v34 = mathri_hypot_hard(v23, v24, v32, v33);
-                  v35 = v34;
-                } else {
-                  v35 = v32;
-                }
-                v36 = v35 * kd0;
-              } else {
-                v36 = v6;
-              }
-              v48 = v36;
-            } else {
-              const double v37 = v6 * v6;
-              const double v38 = v7 * v7;
-              const double v39 = v37 + v38;
-              const double v40 = v38 - (v39 - v37) + (mathri_fma(v6, v6, -v37) + mathri_fma(v7, v7, -v38));
-              const double v41 = mathri_sqrt(v39);
-              const double v42 = (v40 - mathri_fma(v41, v41, -v39)) / (v41 + v41);
-              const double v43 = v41 * kd1;
-              const double v44 = v41 + (v42 - v43);
-              const double v45 = v41 + (v42 + v43);
-              double v47;
-              if (v44 < v45) {
-                const double v46 = mathri_hypot_hard(v6, v7, v44, v45);
-                v47 = v46;
-              } else {
-                v47 = v44;
-              }
-              v48 = v47;
-            }
-            v49 = v48;
-          }
-          v50 = v49;
-        } else {
-          v50 = v6;
-        }
-        v51 = v50;
-      }
-      v52 = v51;
+      v3 = v0;
+      v4 = v1;
     }
-    const double v2 = v52;
+    const double v5 = mathri_double(v3);
+    const double v6 = mathri_double(v4);
+    const uint64_t v7 = v3 >> 52;
+    double v51;
+    if (v4 == 0) {
+      v51 = v5;
+    } else {
+      double v50;
+      if (mathri_expect(v3 < UINT64_C(0x10000000000000), 0)) {
+        const double v8 = mathri_hypot_den(v3, v4);
+        v50 = v8;
+      } else {
+        double v49;
+        if (v7 - (v4 >> 52) < 27) {
+          double v48;
+          if (1423 < v7) {
+            const double v9 = v5 * kd0;
+            const double v10 = v6 * kd0;
+            const double v11 = v9 * v9;
+            const double v12 = v10 * v10;
+            const double v13 = v11 + v12;
+            const double v14 = v12 - (v13 - v11) + (mathri_fma(v9, v9, -v11) + mathri_fma(v10, v10, -v12));
+            const double v15 = mathri_sqrt(v13);
+            const double v16 = (v14 - mathri_fma(v15, v15, -v13)) / (v15 + v15);
+            const double v17 = v15 * kd1;
+            const double v18 = v15 + (v16 - v17);
+            const double v19 = v15 + (v16 + v17);
+            double v21;
+            if (v18 < v19) {
+              const double v20 = mathri_hypot_hard(v9, v10, v18, v19);
+              v21 = v20;
+            } else {
+              v21 = v18;
+            }
+            v48 = v21 * kd2;
+          } else {
+            double v47;
+            if (v7 < 623) {
+              const double v22 = v5 * kd2;
+              const double v23 = v6 * kd2;
+              double v35;
+              if ((mathri_bits64(v22) >> 52) - (mathri_bits64(v23) >> 52) < 27) {
+                const double v24 = v22 * v22;
+                const double v25 = v23 * v23;
+                const double v26 = v24 + v25;
+                const double v27 = v25 - (v26 - v24) + (mathri_fma(v22, v22, -v24) + mathri_fma(v23, v23, -v25));
+                const double v28 = mathri_sqrt(v26);
+                const double v29 = (v27 - mathri_fma(v28, v28, -v26)) / (v28 + v28);
+                const double v30 = v28 * kd1;
+                const double v31 = v28 + (v29 - v30);
+                const double v32 = v28 + (v29 + v30);
+                double v34;
+                if (v31 < v32) {
+                  const double v33 = mathri_hypot_hard(v22, v23, v31, v32);
+                  v34 = v33;
+                } else {
+                  v34 = v31;
+                }
+                v35 = v34 * kd0;
+              } else {
+                v35 = v5;
+              }
+              v47 = v35;
+            } else {
+              const double v36 = v5 * v5;
+              const double v37 = v6 * v6;
+              const double v38 = v36 + v37;
+              const double v39 = v37 - (v38 - v36) + (mathri_fma(v5, v5, -v36) + mathri_fma(v6, v6, -v37));
+              const double v40 = mathri_sqrt(v38);
+              const double v41 = (v39 - mathri_fma(v40, v40, -v38)) / (v40 + v40);
+              const double v42 = v40 * kd1;
+              const double v43 = v40 + (v41 - v42);
+              const double v44 = v40 + (v41 + v42);
+              double v46;
+              if (v43 < v44) {
+                const double v45 = mathri_hypot_hard(v5, v6, v43, v44);
+                v46 = v45;
+              } else {
+                v46 = v43;
+              }
+              v47 = v46;
+            }
+            v48 = v47;
+          }
+          v49 = v48;
+        } else {
+          v49 = v5;
+        }
+        v50 = v49;
+      }
+      v51 = v50;
+    }
+    const double v2 = v51;
     mathri_flag_underflow_d(v2);
     return v2;
   } else {

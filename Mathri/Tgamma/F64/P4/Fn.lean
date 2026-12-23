@@ -69,7 +69,7 @@ def tgMidDIR : Exp [.f64] .f64 :=
   .unpack tgCellIR <|
   -- gh: [gh, g2, g1, t, r, x]; pos: [pos, gh, g2, g1, t, r, x]
   .let_ (.add64 (v# 1) (v# 0)) <|
-  .let_ (.lt64 (.f64 wHalf64) (v# 4)) <|
+  .let_ (.expect (.lt64 (.f64 wHalf64) (v# 4)) true) <|
   -- h0: [h0, pos, gh, g2, g1, t, r, x]
   .let_ (.ite (v# 0) (v# 1) (v# 4)) <|
   -- [h0, pos, r, x, h0, pos, gh, …]

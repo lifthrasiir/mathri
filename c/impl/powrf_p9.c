@@ -25,7 +25,7 @@ MATHRI_IMPL float mathri_impl_powrf_p9(float x, float y) {
   const float kf6 = k_f32[6];
   const float kf7 = k_f32[7];
   const float kf8 = k_f32[8];
-  if (((mathri_bits(x) - 0x800000) | ((mathri_bits(y) & 0x7fffffff) - 0xd800000 < 0x6e000000 ? 0 : 0xffffffff) | (mathri_bits(x) == 0x3f800000 ? 0xffffffff : 0)) < 0x7f000000) {
+  if (((mathri_bits(x) - 0x800000) | ((uint32_t)((mathri_bits(y) & 0x7fffffff) - 0xd800000 < 0x6e000000) - 1) | (0 - (uint32_t)(mathri_bits(x) == 0x3f800000))) < 0x7f000000) {
     const float v4 = x;
     const uint32_t v5 = mathri_bits(v4);
     const uint32_t v6 = v5 + 0xcc8000;
@@ -33,7 +33,7 @@ MATHRI_IMPL float mathri_impl_powrf_p9(float x, float y) {
     const uint32_t v8 = v6 >> 16;
     const float v9 = mathri_float(v5 - (v7 << 23) + 0x40000000);
     const float v10 = mathri_fmaf(v9, mathri_float(mathri_tab_666fbacd[v8 & 127]), -0x1p0f);
-    const float v11 = (float)mathri_i64(v7) - 0x1p7f;
+    const float v11 = mathri_i2f(v7) - 0x1p7f;
     const float v12 = mathri_fmaf(v11, 0x1p0f, mathri_float(mathri_tab_23150a45[v8 & 127]));
     const float v13 = mathri_fmaf(v11, 0.0f, mathri_float(mathri_tab_8be0faac[v8 & 127]));
     const float v14 = v10 * v10;
@@ -67,10 +67,10 @@ MATHRI_IMPL float mathri_impl_powrf_p9(float x, float y) {
   const float kf2 = k_f32[2];
   const float kf3 = k_f32[3];
   const float kf4 = k_f32[4];
-  if (((mathri_bits(x) - 0x800000) | ((mathri_bits(y) & 0x7fffffff) - 0xd800000 < 0x6e000000 ? 0 : 0xffffffff) | (mathri_bits(x) == 0x3f800000 ? 0xffffffff : 0)) < 0x7f000000) {
+  if (((mathri_bits(x) - 0x800000) | ((uint32_t)((mathri_bits(y) & 0x7fffffff) - 0xd800000 < 0x6e000000) - 1) | (0 - (uint32_t)(mathri_bits(x) == 0x3f800000))) < 0x7f000000) {
     const float v4 = x;
     const double v5 = mathri_powf_log2(v4, mathri_bits(v4));
-    const float v0 = y * (float)v5;
+    const float v0 = y * mathri_d2f(v5);
     if ((mathri_bits(v0) & 0x7fffffff) < 0x42fa0000) {
       const float v1 = v0 + kf4;
       const float v2 = v0 - (v1 - kf4);

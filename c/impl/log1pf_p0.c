@@ -23,13 +23,13 @@ MATHRI_IMPL_ALT float mathri_impl_log1pf_p0(float x) {
   const double kd4 = k_f64[4];
   const uint32_t v0 = mathri_bits(x);
   const uint32_t v1 = v0 & 0x7fffffff;
-  const uint32_t v2 = (v1 - 0x33000000 < 0x4c800000 ? 1 : 0) & (v0 < 0xbf800000 ? 1 : 0);
+  const uint32_t v2 = (uint32_t)(v1 - 0x33000000 < 0x4c800000) & (uint32_t)(v0 < 0xbf800000);
   if (v2 == 1) {
     const float v13 = x;
-    const uint64_t v14 = mathri_bits64(0x1p0 + (double)v13);
+    const uint64_t v14 = mathri_bits64(0x1p0 + mathri_f2d(v13));
     const uint64_t v15 = v14 + UINT64_C(0x100000000000);
     const double v16 = (mathri_double(v14 + UINT64_C(0x3ff0000000000000) - (v15 & UINT64_C(0xfff0000000000000))) - mathri_double(UINT64_C(0x3ff0000000000000) | (v15 & UINT64_C(0xfe00000000000)))) * mathri_double(mathri_tab_8e6e4252[(uint32_t)(v15 >> 45) & 127]);
-    const double v17 = (double)mathri_i64(v15 >> 52) - kd4;
+    const double v17 = mathri_i2d(v15 >> 52) - kd4;
     const double v18 = v16 * v16;
     const double v19 = mathri_fma(v16, kd3, -0x1p-1);
     const double v20 = mathri_fma(v18, -0x1p-2, v19);
@@ -39,12 +39,12 @@ MATHRI_IMPL_ALT float mathri_impl_log1pf_p0(float x) {
     const double v4 = mathri_opq64(0x1p0);
     if (v4 - kd0 < v4 + kd1) {
       const uint64_t v5 = mathri_bits64(v3);
-      const uint64_t v6 = v5 & UINT64_C(0x7fffffffffffffff);
+      const uint64_t v6 = mathri_low64(v5, 63);
       const uint64_t v7 = v6 >> 52;
       const uint64_t v8 = (v5 >> 63) << 31;
       uint32_t v12;
       if (v7 < 897) {
-        const uint64_t v9 = v7 < 863 ? 863 : v7;
+        const uint64_t v9 = mathri_sel64_lt64(v7, 863, 863, v7);
         const uint64_t v10 = v6 + UINT64_C(0x10000000000000) - (v7 << 52);
         const uint64_t v11 = 926 - v9;
         mathri_flag_underflow_f(kf0);
@@ -54,7 +54,7 @@ MATHRI_IMPL_ALT float mathri_impl_log1pf_p0(float x) {
       }
       return mathri_float(v12);
     } else {
-      return (float)v3;
+      return mathri_d2f(v3);
     }
   } else {
     if (v1 < 0x33000000) {
@@ -91,13 +91,13 @@ MATHRI_IMPL_ALT float mathri_impl_log1pf_p0(float x) {
   const double kd4 = k_f64[4];
   const uint32_t v0 = mathri_bits(x);
   const uint32_t v1 = v0 & 0x7fffffff;
-  const uint32_t v2 = (v1 - 0x33000000 < 0x4c800000 ? 1 : 0) & (v0 < 0xbf800000 ? 1 : 0);
+  const uint32_t v2 = (uint32_t)(v1 - 0x33000000 < 0x4c800000) & (uint32_t)(v0 < 0xbf800000);
   if (v2 == 1) {
     const float v13 = x;
-    const uint64_t v14 = mathri_bits64(0x1p0 + (double)v13);
+    const uint64_t v14 = mathri_bits64(0x1p0 + mathri_f2d(v13));
     const uint64_t v15 = v14 + UINT64_C(0x100000000000);
     const double v16 = (mathri_double(v14 + UINT64_C(0x3ff0000000000000) - (v15 & UINT64_C(0xfff0000000000000))) - mathri_double(UINT64_C(0x3ff0000000000000) | (v15 & UINT64_C(0xfe00000000000)))) * mathri_double(mathri_tab_8e6e4252[(uint32_t)(v15 >> 45) & 127]);
-    const double v17 = (double)mathri_i64(v15 >> 52) - kd4;
+    const double v17 = mathri_i2d(v15 >> 52) - kd4;
     const double v18 = v16 * v16;
     const double v19 = -0x1p-1 + v16 * kd3;
     const double v20 = v19 + v18 * (-0x1p-2);
@@ -107,12 +107,12 @@ MATHRI_IMPL_ALT float mathri_impl_log1pf_p0(float x) {
     const double v4 = mathri_opq64(0x1p0);
     if (v4 - kd0 < v4 + kd1) {
       const uint64_t v5 = mathri_bits64(v3);
-      const uint64_t v6 = v5 & UINT64_C(0x7fffffffffffffff);
+      const uint64_t v6 = mathri_low64(v5, 63);
       const uint64_t v7 = v6 >> 52;
       const uint64_t v8 = (v5 >> 63) << 31;
       uint32_t v12;
       if (v7 < 897) {
-        const uint64_t v9 = v7 < 863 ? 863 : v7;
+        const uint64_t v9 = mathri_sel64_lt64(v7, 863, 863, v7);
         const uint64_t v10 = v6 + UINT64_C(0x10000000000000) - (v7 << 52);
         const uint64_t v11 = 926 - v9;
         mathri_flag_underflow_f(kf0);
@@ -122,7 +122,7 @@ MATHRI_IMPL_ALT float mathri_impl_log1pf_p0(float x) {
       }
       return mathri_float(v12);
     } else {
-      return (float)v3;
+      return mathri_d2f(v3);
     }
   } else {
     if (v1 < 0x33000000) {

@@ -12,28 +12,16 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_hypotf_in_ker_r m
   const double v1 = p1 * p1;
   const double v2 = v0 + v1;
   const double v3 = mathri_sqrt(v2);
-  const float v4 = (float)v3;
+  const float v4 = mathri_d2f(v3);
   const uint32_t v5 = mathri_bits(v4);
-  const double v6 = (double)v4 * (double)v4 - v2;
-  const int v7 = mathri_bits64(v0) < mathri_bits64(v1);
-  const double v8 = (v7 ? v0 : v1) - (v2 - (v7 ? v1 : v0));
-  const uint64_t v9 = mathri_bits64(v8 - v6);
-  const uint64_t v10 = ((v9 & UINT64_C(0x7fffffffffffffff)) + UINT64_C(0x7fffffffffffffff)) >> 63;
-  const uint64_t v11 = (v10 + (v9 >> 63)) >> 1;
-  const int v12 = kd0 < v3;
-  float v13;
-  if (v12) {
-    v13 = mathri_float(0x7f7fffff);
-  } else {
-    v13 = mathri_float(v5 - (uint32_t)v11);
-  }
-  float v14;
-  if (v12) {
-    v14 = mathri_float(0x7f800000);
-  } else {
-    v14 = mathri_float(v5 + (uint32_t)(v10 - v11));
-  }
-  return (struct mathri_hypotf_in_ker_r){ v13, v14 };
+  const double v6 = mathri_f2d(v4) * mathri_f2d(v4) - v2;
+  const uint64_t v7 = mathri_bits64(v0);
+  const uint64_t v8 = mathri_bits64(v1);
+  const double v9 = mathri_seld_lt64(v7, v8, v0, v1) - (v2 - mathri_seld_lt64(v7, v8, v1, v0));
+  const uint64_t v10 = mathri_bits64(v9 - v6);
+  const uint64_t v11 = (mathri_low64(v10, 63) + UINT64_C(0x7fffffffffffffff)) >> 63;
+  const uint64_t v12 = (v11 + (v10 >> 63)) >> 1;
+  return (struct mathri_hypotf_in_ker_r){ mathri_self_ltd(kd0, v3, mathri_float(0x7f7fffff), mathri_float(v5 - (uint32_t)v12)), mathri_self_ltd(kd0, v3, mathri_float(0x7f800000), mathri_float(v5 + (uint32_t)(v11 - v12))) };
 }
 
 struct mathri_hypotf_in_ker_x4_r { mv_f32x4 r0; mv_f32x4 r1; };
@@ -134,7 +122,7 @@ MATHRI_IMPL mathri_f32_in mathri_impl_hypotf_in(float x, float y) {
   const uint32_t v0 = mathri_bits(x) & 0x7fffffff;
   const uint32_t v1 = mathri_bits(y) & 0x7fffffff;
   if (((v0 + 0x800000) | (v1 + 0x800000)) < 0x80000000) {
-    const struct mathri_hypotf_in_ker_r v2 = mathri_hypotf_in_ker((double)mathri_fabsf(x), (double)mathri_fabsf(y));
+    const struct mathri_hypotf_in_ker_r v2 = mathri_hypotf_in_ker(mathri_f2d(mathri_fabsf(x)), mathri_f2d(mathri_fabsf(y)));
     return (struct mathri_f32_in){ v2.r0, v2.r1 };
   } else {
     if (v0 == 0x7f800000) {

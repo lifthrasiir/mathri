@@ -19,14 +19,12 @@ MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD float mathri_powrf_q_slow(float p0, fl
         mathri_flag_invalid_f(p0);
         return mathri_float(0x7fc00000);
       } else {
-        const int v4 = 0x7fffffff < v1;
-        const int v5 = v3 == 0;
         if (v2 == 0) {
-          if (v5) {
+          if (v3 == 0) {
             mathri_flag_invalid_f(p0);
             return mathri_float(0x7fc00000);
           } else {
-            if (v4) {
+            if (0x7fffffff < v1) {
               if (v3 < 0x7f800000) {
                 mathri_flag_divbyzero_f(p0);
                 return mathri_float(0x7f800000);
@@ -39,37 +37,31 @@ MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD float mathri_powrf_q_slow(float p0, fl
           }
         } else {
           if (v2 == 0x7f800000) {
-            if (v5) {
+            if (v3 == 0) {
               mathri_flag_invalid_f(p0);
               return mathri_float(0x7fc00000);
             } else {
-              if (v4) {
-                return mathri_float(0);
-              } else {
-                return mathri_float(0x7f800000);
-              }
+              const float v4 = mathri_self_lt32(0x7fffffff, v1, mathri_float(0), mathri_float(0x7f800000));
+              return v4;
             }
           } else {
-            if (v5) {
+            if (v3 == 0) {
               return mathri_float(0x3f800000);
             } else {
               if (v3 < 0x7f800000) {
                 if (v2 == 0x3f800000) {
                   return mathri_float(0x3f800000);
                 } else {
-                  const uint32_t v6 = mathri_powf_q_core(v2, (double)p1);
-                  return mathri_float(v6);
+                  const uint32_t v5 = mathri_powf_q_core(v2, mathri_f2d(p1));
+                  return mathri_float(v5);
                 }
               } else {
                 if (v2 == 0x3f800000) {
                   mathri_flag_invalid_f(p0);
                   return mathri_float(0x7fc00000);
                 } else {
-                  if ((v2 < 0x3f800000 ? 1 : 0) == (v4 ? 1 : 0)) {
-                    return mathri_float(0x7f800000);
-                  } else {
-                    return mathri_float(0);
-                  }
+                  const float v6 = mathri_self_eq32((uint32_t)(v2 < 0x3f800000), (uint32_t)(0x7fffffff < v1), mathri_float(0x7f800000), mathri_float(0));
+                  return v6;
                 }
               }
             }

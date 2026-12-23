@@ -19,13 +19,13 @@ MATHRI_IMPL float mathri_impl_cbrtf_p6(float x) {
   const uint32_t v0 = mathri_bits(x);
   const uint32_t v1 = v0 & 0x7fffffff;
   if (v1 - 1 < 0x7f7fffff) {
-    const double v2 = (double)x;
-    const uint64_t v3 = mathri_bits64(v2) & UINT64_C(0x7fffffffffffffff);
+    const double v2 = mathri_f2d(x);
+    const uint64_t v3 = mathri_bits64(mathri_fabs(v2));
     const double v4 = mathri_double(UINT64_C(0x553c71c71c71c71c) - mathri_umulhi64(v3, UINT64_C(0x5555555555555556)));
     const double v5 = v4 * v4;
     const double v6 = mathri_double(v3) * v4 * v5;
     const double v7 = v6 - kd4;
-    return (float)(v2 * v4 * v4 * mathri_fma(v7, mathri_fma(v7, mathri_fma(v7, kd0, kd1), kd2), kd3));
+    return mathri_d2f(v2 * v4 * v4 * mathri_fma(v7, mathri_fma(v7, mathri_fma(v7, kd0, kd1), kd2), kd3));
   } else {
     return x + x;
   }

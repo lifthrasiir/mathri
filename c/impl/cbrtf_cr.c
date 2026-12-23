@@ -3,23 +3,13 @@
 
 static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED float mathri_cbrtf_hard(uint64_t p0, uint64_t p1) {
   MATHRI_FP_EXCEPT
-  const uint64_t v0 = ((p0 & UINT64_C(0x7fffffffffffffff)) + 0x8000000) >> 28;
+  const uint64_t v0 = (mathri_low64(p0, 63) + 0x8000000) >> 28;
   const uint64_t v1 = v0 << 28;
   const uint64_t v5 = (v0 & 0xffffff) | 0x1000000;
-  const uint64_t v2 = ((((p1 & UINT64_C(0xfffffffffffff)) | UINT64_C(0x10000000000000)) >> 29) << ((((p1 >> 52) & 0x7ff) - (v0 >> 24) * 3 + 2095) & 63)) - v5 * v5 * v5;
-  uint64_t v4;
-  if (v2 == 0) {
-    v4 = v1;
-  } else {
-    uint64_t v3;
-    if (v2 < UINT64_C(0x8000000000000000)) {
-      v3 = v1 + 1;
-    } else {
-      v3 = v1 - 1;
-    }
-    v4 = v3;
-  }
-  return (float)mathri_double(v4 | (p1 & UINT64_C(0x8000000000000000)));
+  const uint64_t v2 = (((mathri_low64(p1, 52) | UINT64_C(0x10000000000000)) >> 29) << ((((p1 >> 52) & 0x7ff) - (v0 >> 24) * 3 + 2095) & 63)) - v5 * v5 * v5;
+  const uint64_t v3 = mathri_sel64_pos64(v2, v1 + 1, v1 - 1);
+  const uint64_t v4 = mathri_sel64_eq64(v2, 0, v1, v3);
+  return mathri_d2f(mathri_double(v4 | (p1 & UINT64_C(0x8000000000000000))));
 }
 
 /* mathri_impl_cbrtf_cr: mathri_cbrtf_cr, correctly rounded.
@@ -38,18 +28,18 @@ MATHRI_IMPL float mathri_impl_cbrtf_cr(float x) {
   const uint32_t v0 = mathri_bits(x);
   const uint32_t v1 = v0 & 0x7fffffff;
   if (v1 - 1 < 0x7f7fffff) {
-    const uint64_t v2 = mathri_bits64((double)x);
+    const uint64_t v2 = mathri_bits64(mathri_f2d(x));
     const uint64_t v5 = ((v2 >> 52) & 0x7ff) - 573;
     const uint64_t v6 = (v5 * 0x5556) >> 16;
     const uint64_t v7 = v5 - v6 * 3;
-    const double v8 = mathri_double((v2 & UINT64_C(0xfffffffffffff)) | UINT64_C(0x3ff0000000000000)) * mathri_double(mathri_tab_90980280[(uint32_t)((v2 >> 45) & 127)]) - 0x1p0;
+    const double v8 = mathri_double(mathri_low64(v2, 52) | UINT64_C(0x3ff0000000000000)) * mathri_double(mathri_tab_90980280[(uint32_t)((v2 >> 45) & 127)]) - 0x1p0;
     const double v9 = v8 * v8;
     const uint64_t v3 = mathri_bits64(mathri_double((mathri_tab_2d509887[((v7 << 7) + ((v2 >> 45) & 127)) & 0x1ff] + ((v6 - 150) << 52)) | (v2 & UINT64_C(0x8000000000000000))) * (0x1p0 + kd0 * v8 + kd1 * v9 + v9 * v8 * (kd2 + kd3 * v8 + kd4 * v9)));
     if (((v3 + 32) & 0xfffffff) < 64) {
       const float v4 = mathri_cbrtf_hard(v3, v2);
       return v4;
     } else {
-      return (float)mathri_double(v3);
+      return mathri_d2f(mathri_double(v3));
     }
   } else {
     return x + x;

@@ -28,7 +28,7 @@ MATHRI_IMPL float mathri_impl_asinf_p0_any(float x) {
     return x;
   } else {
     if (v1 < 0x3f800001) {
-      const double v10 = (double)mathri_float(v1);
+      const double v10 = mathri_f2d(mathri_float(v1));
       const double v11 = mathri_sqrt(0x1p0 - v10 * v10);
       double v22;
       if (v1 < 0x3f3504f4) {
@@ -47,12 +47,12 @@ MATHRI_IMPL float mathri_impl_asinf_p0_any(float x) {
         v22 = kd6 - (mathri_double(mathri_tab_d1173608[mathri_bits64(v18) & 127]) + (v20 + v20 * v21 * (kd0 + v21 * (kd1 + v21 * kd2))));
       }
       const uint64_t v2 = mathri_bits64(v22);
-      const uint64_t v3 = v2 & UINT64_C(0x7fffffffffffffff);
+      const uint64_t v3 = mathri_low64(v2, 63);
       const uint64_t v4 = v3 >> 52;
       const uint64_t v5 = (v2 >> 63) << 31;
       uint32_t v9;
       if (v4 < 897) {
-        const uint64_t v6 = v4 < 863 ? 863 : v4;
+        const uint64_t v6 = mathri_sel64_lt64(v4, 863, 863, v4);
         const uint64_t v7 = v3 + UINT64_C(0x10000000000000) - (v4 << 52);
         const uint64_t v8 = 926 - v6;
         mathri_flag_underflow_f(kf0);
@@ -60,7 +60,7 @@ MATHRI_IMPL float mathri_impl_asinf_p0_any(float x) {
       } else {
         v9 = (uint32_t)(((v3 + 0xfffffff + ((v3 >> 29) & 1) - UINT64_C(0x3800000000000000)) >> 29) + v5);
       }
-      return mathri_float(mathri_bits(mathri_fabsf(mathri_float(v9))) ^ (v0 & 0x80000000));
+      return mathri_flipsignf(mathri_fabsf(mathri_float(v9)), v0);
     } else {
       mathri_flag_invalid_f(x);
       return mathri_float(0x7fc00000);

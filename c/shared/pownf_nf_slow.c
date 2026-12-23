@@ -12,42 +12,34 @@ MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD float mathri_pownf_nf_slow(float p0, u
     if (0x7f800000 < v1) {
       return mathri_float(0x7fc00000);
     } else {
-      const int v2 = UINT64_C(0x7fffffffffffffff) < p1;
-      const int v3 = (p1 & 1) == 1;
-      const uint32_t v4 = v0 & 0x80000000;
+      const uint64_t v2 = p1 & 1;
+      const uint32_t v3 = v0 & 0x80000000;
       if (v1 == 0) {
-        if (v2) {
+        if (UINT64_C(0x7fffffffffffffff) < p1) {
           mathri_flag_divbyzero_f(p0);
-          if (v3) {
-            return mathri_float(v4 | 0x7f800000);
-          } else {
-            return mathri_float(0x7f800000);
-          }
+          const float v4 = mathri_self_eq64(v2, 1, mathri_float(v3 | 0x7f800000), mathri_float(0x7f800000));
+          return v4;
         } else {
-          if (v3) {
-            return p0;
-          } else {
-            return mathri_float(0);
-          }
+          const float v5 = mathri_self_eq64(v2, 1, p0, mathri_float(0));
+          return v5;
         }
       } else {
         if (v1 == 0x7f800000) {
-          if (v2) {
-            if (v3) {
-              return mathri_float(v4);
-            } else {
-              return mathri_float(0);
-            }
+          float v6;
+          float v7;
+          if (v2 == 1) {
+            v6 = mathri_float(v3);
+            v7 = p0;
           } else {
-            if (v3) {
-              return p0;
-            } else {
-              return mathri_float(0x7f800000);
-            }
+            v6 = mathri_float(0);
+            v7 = mathri_float(0x7f800000);
           }
+          const float v8 = mathri_self_lt64(UINT64_C(0x7fffffffffffffff), p1, v6, v7);
+          return v8;
         } else {
-          const uint32_t v5 = mathri_powf_core(v1, (double)mathri_i64(p1));
-          return mathri_float(v5 | (v3 ? v4 : 0));
+          const uint32_t v9 = mathri_powf_core(v1, mathri_i2d(p1));
+          const uint32_t v10 = mathri_sel32_eq64(v2, 1, v3, 0);
+          return mathri_float(v9 | v10);
         }
       }
     }

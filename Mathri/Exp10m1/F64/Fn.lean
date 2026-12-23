@@ -48,6 +48,8 @@ def wT60 : BitVec 64 := 0x3c30000000000000#64
 def wT8 : BitVec 64 := 0x3f70000000000000#64
 /-- `0x1.20fd21b95826p4`, the least binary64 `c` with `c·log2 10 ≥ 60`. -/
 def wP60 : BitVec 64 := 0x40320fd21b958260#64
+/-- `2^63 - wP60`, for the test `wP60 ≤ ux < 2^63`. -/
+def wP60c : BitVec 64 := 0x3fcdf02de46a7da0#64
 /-- `0x1.041704c068efp4`, the least binary64 `c` with `c·log2 10 > 54`. -/
 def wM54 : BitVec 64 := 0x403041704c068ef0#64
 /-- `2^200`. -/
@@ -137,9 +139,9 @@ def mainEIR : Exp [.u64, .f64, .f64, .f64, .u64, .u64, .f64] .f64 :=
   (.let_ (.add64 (v# 1) (v# 0))
   -- mv: [mv, h, small, big, m1, pos, f, T, sc, sb, fl, th, x, ax, ux, x]
   (.let_ (.add64 (v# 0) (.add64 (.sub64 (v# 1) (.sub64 (v# 0) (v# 2))) (v# 5)))
-  -- bv: [bv, mv, ...]
-  (.let_ (scaleIR (.add64 (v# 11) (v# 10)) (v# 9))
-    (.ite (.ult (v# 15) (.word wP60)) (v# 1) (.ite (v# 6) (v# 0) (v# 1))))))))))))
+  -- one test for `wP60 ≤ ux < 2^63`, the rare large results
+  (.ite (.expect (.ult (.isub (v# 14) (.word wP60)) (.word wP60c)) false)
+    (scaleIR (.add64 (v# 11) (v# 10)) (v# 9)) (v# 0))))))))))
 
 /-- The whole program around a kernel program. -/
 def shellEIR (W : T64Words) (kerIR : Ker64IR) : Exp [.f64] .f64 :=
@@ -173,6 +175,13 @@ private theorem tinyEIR_eval (pool : Nat → Binary32) (W : T64Words) (x : Binar
   by_cases h : ax.toNat < wT60.toNat <;>
   simp only [h, decide_true, decide_false, ite_true, ite_false, Bool.false_eq_true] <;> rfl
 
+private theorem wP60_test (u : BitVec 64) :
+    (u - wP60).toNat < wP60c.toNat ↔ ¬ u.toNat < wP60.toNat ∧ u.toNat < (0x8000000000000000#64).toNat := by
+  have h := u.isLt
+  rw [BitVec.toNat_sub, show wP60.toNat = 0x40320fd21b958260 from rfl, show wP60c.toNat = 0x3fcdf02de46a7da0 from rfl,
+    show (0x8000000000000000#64).toNat = 0x8000000000000000 from rfl]
+  omega
+
 private theorem mainEIR_eval (pool : Nat → Binary32) (r : Binary64 × Binary64 × BitVec 64)
     (x : Binary64) (ax : BitVec 64) :
     mainEIR.evalP pool (.cons r.2.2 (.cons r.2.1 (.cons r.1 (.cons x (.cons ax
@@ -184,7 +193,7 @@ private theorem mainEIR_eval (pool : Nat → Binary32) (r : Binary64 × Binary64
           (0x8000000000000000#64).toNat then Exp2m1.bigD r
       else Exp2m1.mainD (decide ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)).toNat <
           (0x8000000000000000#64).toNat)) r := by
-  simp only [mainEIR, scaleIR, Exp.evalP, Env.get, decide_eq_true_eq]
+  simp only [mainEIR, scaleIR, Exp.evalP, Env.get, decide_eq_true_eq, wP60_test]
   by_cases h1 : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)).toNat < wP60.toNat <;>
   by_cases h2 : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)).toNat <
     (0x8000000000000000#64).toNat <;>

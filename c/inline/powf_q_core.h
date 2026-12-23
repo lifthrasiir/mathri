@@ -15,12 +15,12 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_powf_q_log2(float
   const double kd3 = k_f64[3];
   const double kd4 = k_f64[4];
   (void)p1;
-  const uint64_t v0 = mathri_bits64((double)p0);
+  const uint64_t v0 = mathri_bits64(mathri_f2d(p0));
   const uint64_t v1 = v0 + UINT64_C(0x19955555555555);
   const uint64_t v2 = v1 >> 52;
   const uint64_t v3 = v1 >> 45;
   const double v4 = mathri_double(v0 - (v2 << 52) + UINT64_C(0x4000000000000000)) * mathri_double(mathri_tab_7f37d3e7[v3 & 127]) - 0x1p0;
-  return (double)mathri_i64(v2) - kd0 + mathri_double(mathri_tab_a3766973[v3 & 127]) + mathri_fma(v4, mathri_fma(v4 * v4, mathri_fma(v4, kd1, kd2), mathri_fma(v4, kd3, kd4)), mathri_double(mathri_tab_e94b3e09[v3 & 127]));
+  return mathri_i2d(v2) - kd0 + mathri_double(mathri_tab_a3766973[v3 & 127]) + mathri_fma(v4, mathri_fma(v4 * v4, mathri_fma(v4, kd1, kd2), mathri_fma(v4, kd3, kd4)), mathri_double(mathri_tab_e94b3e09[v3 & 127]));
 }
 #endif
 
@@ -52,7 +52,7 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED uint32_t mathri_powf_q_core(uin
       const double v3 = v1 - (v2 - kd5);
       const uint64_t v4 = mathri_bits64(v2);
       const double v5 = mathri_double(mathri_tab_15f6866a[v4 & 63]) * mathri_double(((v4 >> 6) << 52) + UINT64_C(0x3ff0000000000000));
-      return mathri_bits((float)mathri_fma(v5 * v3, mathri_fma(v3, mathri_fma(v3, kd2, kd3), kd4), v5));
+      return mathri_bits(mathri_d2f(mathri_fma(v5 * v3, mathri_fma(v3, mathri_fma(v3, kd2, kd3), kd4), v5)));
     } else {
       mathri_flag_overflow_f(0x1p127f);
       return 0x7f800000;

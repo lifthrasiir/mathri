@@ -21,7 +21,7 @@ MATHRI_IMPL double mathri_impl_asinh_p26(double x) {
   const double kd4 = k_f64[4];
   const double kd5 = k_f64[5];
   const uint64_t v0 = mathri_bits64(x);
-  const uint64_t v1 = v0 & UINT64_C(0x7fffffffffffffff);
+  const uint64_t v1 = mathri_low64(v0, 63);
   if (v1 < UINT64_C(0x7ff0000000000000)) {
     if (v1 < UINT64_C(0x3f20000000000000)) {
       mathri_flag_underflow_d(x);
@@ -46,11 +46,11 @@ MATHRI_IMPL double mathri_impl_asinh_p26(double x) {
       const double v11 = mathri_double(v7 - (v9 << 52) + UINT64_C(0x4000000000000000));
       const double v12 = mathri_double(mathri_tab_faf7357b[v10 & 127]);
       const double v13 = mathri_fma(v11, v12, -0x1p0);
-      const double v14 = (double)mathri_i64(v9) - v5;
+      const double v14 = mathri_i2d(v9) - v5;
       const double v15 = mathri_fma(v14, kd5, mathri_double(mathri_tab_8bb565f3[v10 & 127]));
       const double v16 = v13 * v13;
       const double v17 = mathri_fma(v16, kd2, mathri_fma(v13, kd3, kd4));
-      return mathri_double(mathri_bits64(v15 + mathri_fma(v16, v17, v13)) ^ (v0 & UINT64_C(0x8000000000000000)));
+      return mathri_flipsignd(v15 + mathri_fma(v16, v17, v13), v0);
     }
   } else {
     return x;
@@ -73,7 +73,7 @@ MATHRI_IMPL double mathri_impl_asinh_p26_any(double x) {
   const double kd9 = k_f64[9];
   const double kd10 = k_f64[10];
   const uint64_t v0 = mathri_bits64(x);
-  const uint64_t v1 = v0 & UINT64_C(0x7fffffffffffffff);
+  const uint64_t v1 = mathri_low64(v0, 63);
   if (v1 < UINT64_C(0x3e50000000000000)) {
     mathri_flag_underflow_d(x);
     return x;
@@ -81,8 +81,8 @@ MATHRI_IMPL double mathri_impl_asinh_p26_any(double x) {
     const double v2 = mathri_double(v1);
     const double v3 = v2 * v2;
     const double v4 = mathri_fma(v2, v2, -v3);
-    const double v5 = v3 < 0x1p0 ? 0x1p0 : v3;
-    const double v6 = v3 < 0x1p0 ? v3 : 0x1p0;
+    const double v5 = mathri_maxd(v3, 0x1p0);
+    const double v6 = mathri_mind(v3, 0x1p0);
     const double v7 = v5 + v6;
     const double v8 = v6 - (v7 - v5);
     const double v9 = mathri_sqrt(v7);
@@ -102,7 +102,7 @@ MATHRI_IMPL double mathri_impl_asinh_p26_any(double x) {
     const double v23 = v21 * v22;
     const double v24 = mathri_fma(v21, v22, -v23);
     const double v25 = v23 - 0x1p0;
-    const double v26 = (double)mathri_i64(v19) - v15 + mathri_double(mathri_tab_da1f9fba[v20 & 127]);
+    const double v26 = mathri_i2d(v19) - v15 + mathri_double(mathri_tab_da1f9fba[v20 & 127]);
     const double v27 = v25 * kd1;
     const double v28 = mathri_fma(v25, kd1, -v27);
     const double v29 = v25 * v25;
@@ -116,7 +116,7 @@ MATHRI_IMPL double mathri_impl_asinh_p26_any(double x) {
     const double v37 = mathri_fma(v34, kd8, v36 + v13);
     const double v38 = v35 + v37;
     const double v39 = v35 - v38 + v37;
-    return mathri_double(mathri_bits64(v38 + (v39 + v39)) ^ (v0 & UINT64_C(0x8000000000000000)));
+    return mathri_flipsignd(v38 + (v39 + v39), v0);
   }
 }
 #else
@@ -134,7 +134,7 @@ MATHRI_IMPL double mathri_impl_asinh_p26(double x) {
   const double kd4 = k_f64[4];
   const double kd5 = k_f64[5];
   const uint64_t v0 = mathri_bits64(x);
-  const uint64_t v1 = v0 & UINT64_C(0x7fffffffffffffff);
+  const uint64_t v1 = mathri_low64(v0, 63);
   if (v1 < UINT64_C(0x7ff0000000000000)) {
     if (v1 < UINT64_C(0x3f20000000000000)) {
       mathri_flag_underflow_d(x);
@@ -159,11 +159,11 @@ MATHRI_IMPL double mathri_impl_asinh_p26(double x) {
       const double v11 = mathri_double(v7 - (v9 << 52) + UINT64_C(0x4000000000000000));
       const double v12 = mathri_double(mathri_tab_faf7357b[v10 & 127]);
       const double v13 = v11 * v12 - 0x1p0;
-      const double v14 = (double)mathri_i64(v9) - v5;
+      const double v14 = mathri_i2d(v9) - v5;
       const double v15 = v14 * kd5 + mathri_double(mathri_tab_8bb565f3[v10 & 127]);
       const double v16 = v13 * v13;
       const double v17 = v16 * kd2 + (v13 * kd3 + kd4);
-      return mathri_double(mathri_bits64(v15 + (v16 * v17 + v13)) ^ (v0 & UINT64_C(0x8000000000000000)));
+      return mathri_flipsignd(v15 + (v16 * v17 + v13), v0);
     }
   } else {
     return x;

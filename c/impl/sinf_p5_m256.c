@@ -35,7 +35,7 @@ MATHRI_IMPL float mathri_impl_sinf_p5_m256(float x) {
     const float v2 = mathri_fmaf(v1, kf4, mathri_fmaf(v1, kf5, mathri_fmaf(v1, kf6, x)));
     const float v4 = v2 * v2;
     const float v3 = mathri_fmaf(v4 * v2, mathri_fmaf(v4, mathri_fmaf(v4, kf1, kf2), kf3), v2);
-    return mathri_float(mathri_bits(v3) ^ (mathri_bits(v0) << 31));
+    return mathri_xorf(v3, mathri_bits(v0) << 31);
   }
 }
 #else

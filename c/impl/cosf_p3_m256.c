@@ -33,7 +33,7 @@ MATHRI_IMPL float mathri_impl_cosf_p3_m256(float x) {
   const float v4 = mathri_fmaf(v3, kf4, mathri_fmaf(v3, kf5, mathri_fmaf(v3, kf6, x)));
   const float v6 = v4 * v4;
   const float v5 = mathri_fmaf(v6 * v4, mathri_fmaf(v6, mathri_fmaf(v6, mathri_fmaf(v6, kf0, kf1), kf2), kf3), v4);
-  return mathri_float(mathri_bits(v5) ^ (mathri_bits(v1) << 31));
+  return mathri_xorf(v5, mathri_bits(v1) << 31);
 }
 #else
 MATHRI_RM_RETRY(MATHRI_IMPL, float, mathri_impl_cosf_p3_m256)

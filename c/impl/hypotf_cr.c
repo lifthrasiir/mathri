@@ -8,18 +8,22 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED double mathri_hypotf_mid(double
   } else {
     const uint64_t v0 = ((p3 >> 29) << 29) + 0x10000000;
     const double v1 = mathri_double(v0) * mathri_double(v0) - p2;
-    const int v2 = mathri_bits64(p0) < mathri_bits64(p1);
-    const double v3 = (v2 ? p0 : p1) - (p2 - (v2 ? p1 : p0));
-    const uint64_t v4 = mathri_bits64(v3 - v1);
-    if ((v4 & UINT64_C(0x7fffffffffffffff)) == 0) {
-      return mathri_double(v0);
+    const uint64_t v2 = mathri_bits64(p0);
+    const uint64_t v3 = mathri_bits64(p1);
+    double v8;
+    double v9;
+    if (v2 < v3) {
+      v8 = p0;
+      v9 = p1;
     } else {
-      if (v4 < UINT64_C(0x8000000000000000)) {
-        return mathri_double(v0 + 1);
-      } else {
-        return mathri_double(v0 - 1);
-      }
+      v8 = p1;
+      v9 = p0;
     }
+    const double v4 = v8 - (p2 - v9);
+    const uint64_t v5 = mathri_bits64(v4 - v1);
+    const double v6 = mathri_seld_pos64(v5, mathri_double(v0 + 1), mathri_double(v0 - 1));
+    const double v7 = mathri_seld_eq64(mathri_low64(v5, 63), 0, mathri_double(v0), v6);
+    return v7;
   }
 }
 
@@ -161,8 +165,8 @@ MATHRI_IMPL float mathri_impl_hypotf_cr(float x, float y) {
   const uint32_t v0 = mathri_bits(x) & 0x7fffffff;
   const uint32_t v1 = mathri_bits(y) & 0x7fffffff;
   if (((v0 + 0x800000) | (v1 + 0x800000)) < 0x80000000) {
-    const double v3 = mathri_hypotf_ker((double)mathri_fabsf(x), (double)mathri_fabsf(y));
-    const float v2 = (float)v3;
+    const double v3 = mathri_hypotf_ker(mathri_f2d(mathri_fabsf(x)), mathri_f2d(mathri_fabsf(y)));
+    const float v2 = mathri_d2f(v3);
     mathri_flag_underflow_f(v2);
     return v2;
   } else {

@@ -61,7 +61,7 @@ def lpSTailIR {Γ : List Ty} (H : ExHash) (E : List (Nat × Nat)) (k : Exp (.u32
   | _ :: _ =>
     .let_ (.ite (.eq (.table (cpKeys H E) (cpSlotIR H)) (v# 0))
         (.let_ (.ofBits64 (.table (cpVals H E) (cpSlotIR H)))
-          (.ite (.ult (v# 1) (v# 2)) (.neg64 (v# 0)) (v# 0)))
+          (.ite (.expect (.ult (v# 1) (v# 2)) false) (.neg64 (v# 0)) (v# 0)))
         k)
       tail2IR
 

@@ -15,7 +15,7 @@ MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD double mathri_exp2_p0_nofma_slow(doubl
   const double kd6 = k_f64[6];
   const double kd7 = k_f64[7];
   const uint64_t v0 = mathri_bits64(p0);
-  const uint64_t v1 = v0 & UINT64_C(0x7fffffffffffffff);
+  const uint64_t v1 = mathri_low64(v0, 63);
   if (v1 < UINT64_C(0x7ff0000000000000)) {
     int v3;
     if (v1 < UINT64_C(0x4090000000000000)) {
@@ -58,10 +58,10 @@ MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD double mathri_exp2_p0_nofma_slow(doubl
         }
         const double v5 = v23;
         int v6;
-        if ((mathri_bits64(v5) & UINT64_C(0x7fffffffffffffff)) < UINT64_C(0x10000000000000)) {
+        if (mathri_expect(mathri_bits64(mathri_fabs(v5)) < UINT64_C(0x10000000000000), 0)) {
           v6 = 0 < (v0 & ((UINT64_C(1) << ((1075 - ((v0 >> 52) & 0x7ff)) & 63)) - 1));
         } else {
-          v6 = (mathri_bits64(v5) & UINT64_C(0x7fffffffffffffff)) < UINT64_C(0x10000000000000);
+          v6 = mathri_bits64(mathri_fabs(v5)) < UINT64_C(0x10000000000000);
         }
         if (v6) {
           mathri_flag_underflow_d(kd0);

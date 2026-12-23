@@ -57,7 +57,7 @@ MATHRI_IMPL double mathri_impl_acosh_p26(double x) {
         const double v13 = mathri_double(v9 - (v11 << 52) + UINT64_C(0x4000000000000000));
         const double v14 = mathri_double(mathri_tab_faf7357b[v12 & 127]);
         const double v15 = mathri_fma(v13, v14, -0x1p0);
-        const double v16 = (double)mathri_i64(v11) - v7;
+        const double v16 = mathri_i2d(v11) - v7;
         const double v17 = mathri_fma(v16, kd5, mathri_double(mathri_tab_8bb565f3[v12 & 127]));
         const double v18 = v15 * v15;
         const double v19 = mathri_fma(v18, kd2, mathri_fma(v15, kd3, kd4));
@@ -104,8 +104,8 @@ MATHRI_IMPL double mathri_impl_acosh_p26_any(double x) {
       const double v3 = v2 * v2;
       const double v4 = mathri_fma(v2, v2, -v3);
       const double v5 = v2 + v2;
-      const double v6 = v3 < v5 ? v5 : v3;
-      const double v7 = v3 < v5 ? v3 : v5;
+      const double v6 = mathri_maxd(v3, v5);
+      const double v7 = mathri_mind(v3, v5);
       const double v8 = v6 + v7;
       const double v9 = v7 - (v8 - v6);
       const double v10 = mathri_sqrt(v8);
@@ -125,7 +125,7 @@ MATHRI_IMPL double mathri_impl_acosh_p26_any(double x) {
       const double v24 = v22 * v23;
       const double v25 = mathri_fma(v22, v23, -v24);
       const double v26 = v24 - 0x1p0;
-      const double v27 = (double)mathri_i64(v20) - v16 + mathri_double(mathri_tab_da1f9fba[v21 & 127]);
+      const double v27 = mathri_i2d(v20) - v16 + mathri_double(mathri_tab_da1f9fba[v21 & 127]);
       const double v28 = v26 * kd1;
       const double v29 = mathri_fma(v26, kd1, -v28);
       const double v30 = v26 * v26;
@@ -197,7 +197,7 @@ MATHRI_IMPL double mathri_impl_acosh_p26(double x) {
         const double v13 = mathri_double(v9 - (v11 << 52) + UINT64_C(0x4000000000000000));
         const double v14 = mathri_double(mathri_tab_faf7357b[v12 & 127]);
         const double v15 = v13 * v14 - 0x1p0;
-        const double v16 = (double)mathri_i64(v11) - v7;
+        const double v16 = mathri_i2d(v11) - v7;
         const double v17 = v16 * kd5 + mathri_double(mathri_tab_8bb565f3[v12 & 127]);
         const double v18 = v15 * v15;
         const double v19 = v18 * kd2 + (v15 * kd3 + kd4);

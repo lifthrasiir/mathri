@@ -53,7 +53,7 @@ MATHRI_HIDDEN uint64_t mathri_tgamma_pos_nofma(double p0) {
       if (p0 < kd29) {
         v68 = 0x1.4p2;
       } else {
-        v68 = p0 < kd31 ? 0x1.8p2 : 0x1.cp2;
+        v68 = mathri_seld_ltd(p0, kd31, 0x1.8p2, 0x1.cp2);
       }
       v69 = v68;
     }
@@ -72,7 +72,7 @@ MATHRI_HIDDEN uint64_t mathri_tgamma_pos_nofma(double p0) {
       if (p0 < kd29) {
         v65 = kd30;
       } else {
-        v65 = p0 < kd31 ? kd32 : kd33;
+        v65 = mathri_seld_ltd(p0, kd31, kd32, kd33);
       }
       v66 = v65;
     }
@@ -94,7 +94,7 @@ MATHRI_HIDDEN uint64_t mathri_tgamma_pos_nofma(double p0) {
   const double v37 = v9 - v35;
   const double v11 = v34 * v35 - v10 + (v34 * v37 + v36 * v35) + v36 * v37;
   const double v12 = v10 - 0x1p0;
-  const double v13 = (double)mathri_i64(v6) - v2 + mathri_double(mathri_tab_da1f9fba[v7 & 127]);
+  const double v13 = mathri_i2d(v6) - v2 + mathri_double(mathri_tab_da1f9fba[v7 & 127]);
   const double v14 = kd2 * v12;
   const double v30 = mathri_double(((mathri_bits64(kd2) + 0x4000000) >> 27) << 27);
   const double v31 = mathri_double(((mathri_bits64(v12) + 0x4000000) >> 27) << 27);

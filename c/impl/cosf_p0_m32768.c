@@ -41,8 +41,8 @@ MATHRI_IMPL float mathri_impl_cosf_p0_m32768(float x) {
   const float v12 = mathri_fmaf(v8, -0x1p-1f, 0x1p0f);
   const float v13 = v8;
   const float v10 = v12 + mathri_fmaf(v8 * v8, mathri_fmaf(v13, mathri_fmaf(v13, kf0, kf1), kf2), mathri_fmaf(-v5, v6, mathri_fmaf(v8, -0x1p-1f, 0x1p0f - v12)));
-  const float v11 = (v7 & 1) == 0 ? v9 : v10;
-  return mathri_float(mathri_bits(v11) ^ ((v7 >> 1) << 31));
+  const float v11 = mathri_self_even32(v7, v9, v10);
+  return mathri_xorf(v11, (v7 >> 1) << 31);
 }
 #else
 MATHRI_RM_RETRY(MATHRI_IMPL, float, mathri_impl_cosf_p0_m32768)

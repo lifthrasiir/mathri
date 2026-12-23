@@ -32,7 +32,7 @@ MATHRI_IMPL_ALT float mathri_impl_atanf_p0(float x) {
     return x;
   } else {
     if (v1 < 0x7f800000) {
-      const double v13 = (double)mathri_float(v1);
+      const double v13 = mathri_f2d(mathri_float(v1));
       double v24;
       if (v1 < 0x3f800001) {
         const double v14 = v13;
@@ -54,12 +54,12 @@ MATHRI_IMPL_ALT float mathri_impl_atanf_p0(float x) {
       float v12;
       if (v3 - kd0 < v3 + kd1) {
         const uint64_t v4 = mathri_bits64(v2);
-        const uint64_t v5 = v4 & UINT64_C(0x7fffffffffffffff);
+        const uint64_t v5 = mathri_low64(v4, 63);
         const uint64_t v6 = v5 >> 52;
         const uint64_t v7 = (v4 >> 63) << 31;
         uint32_t v11;
         if (v6 < 897) {
-          const uint64_t v8 = v6 < 863 ? 863 : v6;
+          const uint64_t v8 = mathri_sel64_lt64(v6, 863, 863, v6);
           const uint64_t v9 = v5 + UINT64_C(0x10000000000000) - (v6 << 52);
           const uint64_t v10 = 926 - v8;
           mathri_flag_underflow_f(kf0);
@@ -69,11 +69,11 @@ MATHRI_IMPL_ALT float mathri_impl_atanf_p0(float x) {
         }
         v12 = mathri_float(v11);
       } else {
-        v12 = (float)v2;
+        v12 = mathri_d2f(v2);
       }
-      return mathri_float(mathri_bits(mathri_fabsf(v12)) ^ (v0 & 0x80000000));
+      return mathri_flipsignf(mathri_fabsf(v12), v0);
     } else {
-      if (v1 < 0x7f800001) {
+      if (mathri_expect(v1 < 0x7f800001, 1)) {
         return mathri_float(0x3fc90fdb ^ (v0 & 0x80000000));
       } else {
         return mathri_float(0x7fc00000);
@@ -107,39 +107,51 @@ MATHRI_IMPL float mathri_impl_atanf_p0(float x) {
     return x;
   } else {
     if (v1 < 0x7f800000) {
-      const double v2 = (double)mathri_float(v1);
-      const int v3 = v1 < 0x3f800001;
+      const double v2 = mathri_f2d(mathri_float(v1));
+      const int v3 = mathri_expect(v1 < 0x3f800001, 1);
       const double v4 = 0x1p0 / v2;
-      const double v5 = v3 ? v2 : v4;
+      double v33;
+      if (v3) {
+        v33 = v2;
+      } else {
+        v33 = v4;
+      }
+      const double v5 = v33;
       const double v6 = v5 * v5;
-      const double v10 = v6;
-      const double v11 = kd10 * v10;
-      const double v12 = kd9 + v11;
-      const double v13 = kd8 * v10;
-      const double v14 = kd7 + v13;
-      const double v15 = kd6 * v10;
-      const double v16 = kd5 + v15;
-      const double v17 = kd4 * v10;
-      const double v18 = kd3 + v17;
-      const double v19 = kd2 * v10;
-      const double v20 = kd1 + v19;
-      const double v21 = v10 * v10;
-      const double v22 = v14 * v21;
-      const double v23 = v12 + v22;
-      const double v24 = v18 * v21;
-      const double v25 = v16 + v24;
-      const double v26 = v21 * v21;
-      const double v27 = v25 * v26;
-      const double v28 = v23 + v27;
-      const double v29 = v26 * v26;
-      const double v30 = v20 * v29;
-      const double v31 = v28 + v30;
-      const double v7 = v31;
+      const double v11 = v6;
+      const double v12 = kd10 * v11;
+      const double v13 = kd9 + v12;
+      const double v14 = kd8 * v11;
+      const double v15 = kd7 + v14;
+      const double v16 = kd6 * v11;
+      const double v17 = kd5 + v16;
+      const double v18 = kd4 * v11;
+      const double v19 = kd3 + v18;
+      const double v20 = kd2 * v11;
+      const double v21 = kd1 + v20;
+      const double v22 = v11 * v11;
+      const double v23 = v15 * v22;
+      const double v24 = v13 + v23;
+      const double v25 = v19 * v22;
+      const double v26 = v17 + v25;
+      const double v27 = v22 * v22;
+      const double v28 = v26 * v27;
+      const double v29 = v24 + v28;
+      const double v30 = v27 * v27;
+      const double v31 = v21 * v30;
+      const double v32 = v29 + v31;
+      const double v7 = v32;
       const double v8 = v5 + v5 * v6 * v7;
       const double v9 = kd0 - v8;
-      return mathri_float(mathri_bits(mathri_fabsf((float)(v3 ? v8 : v9))) ^ (v0 & 0x80000000));
+      double v10;
+      if (v3) {
+        v10 = v8;
+      } else {
+        v10 = v9;
+      }
+      return mathri_flipsignf(mathri_fabsf(mathri_d2f(v10)), v0);
     } else {
-      if (v1 < 0x7f800001) {
+      if (mathri_expect(v1 < 0x7f800001, 1)) {
         return mathri_float(0x3fc90fdb ^ (v0 & 0x80000000));
       } else {
         return mathri_float(0x7fc00000);

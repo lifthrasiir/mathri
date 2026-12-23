@@ -122,7 +122,7 @@ def lpMainIR (kname : String) (ker : Exp [.u32, .f32] .f64) (C : LpWords) :
   -- v: [X, ux, x]
   (.let_ (.add64 (.f64 wOne) (v# 0))
   -- vh: [v, X, ux, x]
-  (.let_ (.rnd (.ite (.ult (.isub (v# 2) (.word 0x4b800000#32)) (.word 0x34000000#32))
+  (.let_ (.rnd (.ite (.expect (.ult (.isub (v# 2) (.word 0x4b800000#32)) (.word 0x34000000#32)) false)
       (v# 1) (v# 0)))
   -- vd: [vh, v, X, ux, x]
   (.let_ (.ext (v# 0))

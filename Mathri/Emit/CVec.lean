@@ -806,14 +806,26 @@ static inline MATHRI_UNUSED MATHRI_ALWAYS_INLINE {t} mv_gather_u{w}x{L}(const {c
   return ({t})(((mathri_u{w}x{L})a & w) | ((mathri_u{w}x{L})b & ~w));
 }
 "
-    for (e, sq) in [("f32", "mathri_sqrtf"), ("f64", "mathri_sqrt")] do
+    for (e, w, sq, v128, i128) in [("f32", 32, "mathri_sqrtf", "__m128", "_mm_sqrt_ps"),
+        ("f64", 64, "mathri_sqrt", "__m128d", "_mm_sqrt_pd")] do
       let t := s!"mv_{e}x{L}"
+      let sse := if L * w < 128 then "" else s!"#elif defined(__SSE2__) && !defined(MATHRI_VEC_FALLBACK)
+  {t} r;
+  for (size_t i = 0; i < sizeof a; i += 16) \{
+    {v128} v;
+    mathri_memcpy(&v, (const char *)&a + i, 16);
+    v = {i128}(v);
+    mathri_memcpy((char *)&r + i, &v, 16);
+  }
+  return r;
+"
       o := o ++ s!"{f} {t} mv_neg_{e}x{L}({t} a) \{ return -a; }\n"
-      -- the square root: clang's builtin, else lane by lane (the scalar instruction)
+      -- the square root: clang's builtin, else 128 bits at a time (SSE2), else lane by lane (the
+      -- scalar instruction, which no compiler puts together)
       o := o ++ s!"{f} {t} mv_sqrt_{e}x{L}({t} a) \{
 #if MATHRI_HAS_ELEMENTWISE_SQRT && !defined(MATHRI_VEC_NO_BUILTINS) && !defined(MATHRI_VEC_FALLBACK)
   return mathri_elementwise_sqrt(a);
-#else
+{sse}#else
   {t} r = a;
   for (int i = 0; i < {L}; i++) r[i] = {sq}(a[i]);
   return r;

@@ -4,11 +4,7 @@
 static MATHRI_UNUSED uint64_t mathri_pow_isqrt_step(uint64_t p0, uint64_t p1, uint64_t p2) {
   MATHRI_FP_EXCEPT
   const uint64_t v0 = p0 + p2;
-  if (p1 < v0 * v0) {
-    return p0;
-  } else {
-    return v0;
-  }
+  return mathri_sel64_lt64(p1, v0 * v0, p0, v0);
 }
 
 MATHRI_HIDDEN uint64_t mathri_pow_isqrt(uint64_t p0) {

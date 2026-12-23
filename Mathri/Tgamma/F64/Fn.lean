@@ -117,7 +117,7 @@ def tgMidIR (nf : Bool) : Exp [.f64] .f64 :=
   .let_ (.add64 (v# 1) (v# 0)) <|
   .let_ (.add64 (.sub64 (v# 2) (v# 0)) (v# 1)) <|
   -- pos: [pos, gl, gh, g2, g1, t, r, x]
-  .let_ (.lt64 (.f64 wHalf64) (v# 5)) <|
+  .let_ (.expect (.lt64 (.f64 wHalf64) (v# 5)) true) <|
   -- h0: [h0, pos, gl, gh, g2, g1, t, r, x]; l0: [l0, h0, pos, gl, gh, g2, g1, t, r, x]
   .let_ (.ite (v# 0) (v# 2) (v# 5)) <|
   .let_ (.ite (v# 1) (v# 2) (.f64 0)) <|

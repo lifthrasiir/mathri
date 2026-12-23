@@ -16,12 +16,12 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_compoundnf_ker_no
   const double kd5 = k_f64[5];
   const double kd6 = k_f64[6];
   (void)p1;
-  const uint64_t v0 = mathri_bits64((double)p0);
+  const uint64_t v0 = mathri_bits64(mathri_f2d(p0));
   const uint64_t v1 = v0 + UINT64_C(0x19955555555555);
   const uint64_t v2 = v1 >> 52;
   const uint64_t v3 = v1 >> 45;
   const double v4 = mathri_double(v0 - (v2 << 52) + UINT64_C(0x4000000000000000)) * mathri_double(mathri_tab_7f37d3e7[v3 & 127]) - 0x1p0;
-  return (double)mathri_i64(v2) - kd0 + mathri_double(mathri_tab_a3766973[v3 & 127]) + (v4 * (kd1 + v4 * (kd2 + v4 * (kd3 + v4 * (kd4 + v4 * (kd5 + v4 * kd6))))) + mathri_double(mathri_tab_e94b3e09[v3 & 127]));
+  return mathri_i2d(v2) - kd0 + mathri_double(mathri_tab_a3766973[v3 & 127]) + (v4 * (kd1 + v4 * (kd2 + v4 * (kd3 + v4 * (kd4 + v4 * (kd5 + v4 * kd6))))) + mathri_double(mathri_tab_e94b3e09[v3 & 127]));
 }
 
 static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_compoundnf_log2p1_nofma(float p0, uint32_t p1) {
@@ -34,13 +34,19 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_compoundnf_log2p1
   const double kd2 = k_f64[2];
   const double kd3 = k_f64[3];
   if ((p1 & 0x7fffffff) < 0x39000000) {
-    const double v0 = (double)p0;
+    const double v0 = mathri_f2d(p0);
     return v0 * (kd0 + v0 * (kd1 + v0 * (kd2 + v0 * kd3)));
   } else {
-    const double v1 = (double)p0;
+    const double v1 = mathri_f2d(p0);
     const double v2 = 0x1p0 + v1;
-    const float v3 = (float)(p1 - 0x4b800000 < 0x34000000 ? v1 : v2);
-    const double v4 = (double)v3;
+    double v7;
+    if (mathri_expect(p1 - 0x4b800000 < 0x34000000, 0)) {
+      v7 = v1;
+    } else {
+      v7 = v2;
+    }
+    const float v3 = mathri_d2f(v7);
+    const double v4 = mathri_f2d(v3);
     const double v5 = (v2 - v4) / v4;
     const double v6 = mathri_compoundnf_ker_nofma(v3, mathri_bits(v3));
     return v6 + v5 * (kd0 + v5 * kd1);

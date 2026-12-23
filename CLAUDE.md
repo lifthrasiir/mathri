@@ -83,7 +83,8 @@ Every file under `Mathri/`, and `Mathri.lean`, is a module of the Lean module sy
 
 ## Generated C and its performance
 
-- For a choice on an unpredictable condition, write both arms in the IR as `let`s and `ite` on the two variables. The printer then gives `?:`, which compiles to a select (`fcsel`, a blend), not a branch.
+- Leave to the compiler only what is awkward to express in code, such as scheduling and register allocation. Never count on it to produce a given instruction. Where the architecture has an intrinsic for it, use the intrinsic (in `c/prelude.h` or the vector layer, per target); where it has none, check the assembly on every target (`cc -target x86_64-apple-macos13 -march=… -S` works on the Mac).
+- For a choice on an unpredictable condition, write both arms in the IR as `let`s and `ite` on the two variables. The printer then gives a `mathri_sel…` (`c/prelude.h`), for floats and words, a select on every target; it does so for any choice between cheap arms (`cheap` in `Mathri/Emit/C.lean`) unless its condition is an `expect`. A C `?:` is not one: x86 compilers make it a branch without AVX-512.
 - Integer division by zero traps (SIGFPE) on x86 but gives 0 on AArch64: C that passes on the Mac can crash on x86.
 - To compare the performance of several builds, run every build once, then all of them again in the same order, and report the minimum of each cell. Flag cells whose runs differ by more than 15%, and keep both raw runs. Code layout alone (e.g. link order of the same object) moves results by 5–10%, so a single-digit difference between separate builds is unproven unless it survives a different layout.
 

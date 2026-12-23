@@ -13,7 +13,7 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_tan_in_step(doubl
   const double v1 = p0 - v0 + p1;
   const uint64_t v2 = mathri_bits64(v1);
   const uint64_t v3 = mathri_bits64(v0);
-  if ((mathri_bits64(p0 * kd0) & UINT64_C(0x7fffffffffffffff)) < (v2 & UINT64_C(0x7fffffffffffffff))) {
+  if (mathri_expect(mathri_bits64(mathri_fabs(p0 * kd0)) < mathri_low64(v2, 63), 1)) {
     return mathri_double(v3 - ((v2 ^ v3) >> 63));
   } else {
     return mathri_double(UINT64_C(0x7ff8000000000000));

@@ -22,7 +22,7 @@ MATHRI_IMPL double mathri_impl_log2p1_p0(double x) {
   const double kd7 = k_f64[7];
   const double kd8 = k_f64[8];
   const uint64_t v0 = mathri_bits64(x);
-  const uint64_t v1 = v0 & UINT64_C(0x7fffffffffffffff);
+  const uint64_t v1 = mathri_low64(v0, 63);
   if (v1 < UINT64_C(0x3d70000000000000)) {
     if (v1 < UINT64_C(0x3c70000000000000)) {
       return x * kd0;
@@ -37,13 +37,13 @@ MATHRI_IMPL double mathri_impl_log2p1_p0(double x) {
       if (v1 < UINT64_C(0x7ff0000000000000)) {
         const double v5 = x;
         const uint64_t v6 = v1;
-        const double v7 = v6 < UINT64_C(0x3ff0000000000000) ? 0x1p0 : v5;
-        const double v8 = v6 < UINT64_C(0x3ff0000000000000) ? v5 : 0x1p0;
+        const double v7 = mathri_seld_lt64(v6, UINT64_C(0x3ff0000000000000), 0x1p0, v5);
+        const double v8 = mathri_seld_lt64(v6, UINT64_C(0x3ff0000000000000), v5, 0x1p0);
         const double v9 = v7 + v8;
         const double v10 = v8 - (v9 - v7);
-        const double v11 = v6 < UINT64_C(0x4340000000000000) ? v9 : v5;
-        const double v12 = v6 < UINT64_C(0x4340000000000000) ? v10 : 0x1p0;
-        const double v13 = (v6 < UINT64_C(0x7fd0000000000000) ? v12 : 0.0) / v11;
+        const double v11 = mathri_seld_lt64(v6, UINT64_C(0x4340000000000000), v9, v5);
+        const double v12 = mathri_seld_lt64(v6, UINT64_C(0x4340000000000000), v10, 0x1p0);
+        const double v13 = mathri_seld_lt64(v6, UINT64_C(0x7fd0000000000000), v12, 0.0) / v11;
         const double v14 = kd8;
         const double v15 = v11;
         const uint64_t v16 = mathri_bits64(v15);
@@ -55,7 +55,7 @@ MATHRI_IMPL double mathri_impl_log2p1_p0(double x) {
         const double v22 = v20 * v21;
         const double v23 = mathri_fma(v20, v21, -v22);
         const double v24 = v22 - 0x1p0;
-        const double v25 = (double)mathri_i64(v18) - v14 + mathri_double(mathri_tab_da1f9fba[v19 & 127]);
+        const double v25 = mathri_i2d(v18) - v14 + mathri_double(mathri_tab_da1f9fba[v19 & 127]);
         const double v26 = v24 * kd0;
         const double v27 = mathri_fma(v24, kd0, -v26);
         const double v28 = v24 * v24;
@@ -104,7 +104,7 @@ MATHRI_IMPL double mathri_impl_log2p1_p0(double x) {
   const double kd9 = k_f64[9];
   const double kd10 = k_f64[10];
   const uint64_t v0 = mathri_bits64(x);
-  const uint64_t v1 = v0 & UINT64_C(0x7fffffffffffffff);
+  const uint64_t v1 = mathri_low64(v0, 63);
   if (v1 < UINT64_C(0x3d70000000000000)) {
     if (v1 < UINT64_C(0x3c70000000000000)) {
       return x * kd0;
@@ -123,13 +123,13 @@ MATHRI_IMPL double mathri_impl_log2p1_p0(double x) {
       if (v1 < UINT64_C(0x7ff0000000000000)) {
         const double v9 = x;
         const uint64_t v10 = v1;
-        const double v11 = v10 < UINT64_C(0x3ff0000000000000) ? 0x1p0 : v9;
-        const double v12 = v10 < UINT64_C(0x3ff0000000000000) ? v9 : 0x1p0;
+        const double v11 = mathri_seld_lt64(v10, UINT64_C(0x3ff0000000000000), 0x1p0, v9);
+        const double v12 = mathri_seld_lt64(v10, UINT64_C(0x3ff0000000000000), v9, 0x1p0);
         const double v13 = v11 + v12;
         const double v14 = v12 - (v13 - v11);
-        const double v15 = v10 < UINT64_C(0x4340000000000000) ? v13 : v9;
-        const double v16 = v10 < UINT64_C(0x4340000000000000) ? v14 : 0x1p0;
-        const double v17 = (v10 < UINT64_C(0x7fd0000000000000) ? v16 : 0.0) / v15;
+        const double v15 = mathri_seld_lt64(v10, UINT64_C(0x4340000000000000), v13, v9);
+        const double v16 = mathri_seld_lt64(v10, UINT64_C(0x4340000000000000), v14, 0x1p0);
+        const double v17 = mathri_seld_lt64(v10, UINT64_C(0x7fd0000000000000), v16, 0.0) / v15;
         const double v18 = kd10;
         const double v19 = v15;
         const uint64_t v20 = mathri_bits64(v19);
@@ -138,7 +138,7 @@ MATHRI_IMPL double mathri_impl_log2p1_p0(double x) {
         const uint64_t v23 = v21 >> 45;
         const double v24 = mathri_double(v20 - (v22 << 52) + UINT64_C(0x4000000000000000));
         const double v25 = mathri_double(mathri_tab_7f37d3e7[v23 & 127]);
-        const double v26 = (double)mathri_i64(v22) - v18 + mathri_double(mathri_tab_da1f9fba[v23 & 127]);
+        const double v26 = mathri_i2d(v22) - v18 + mathri_double(mathri_tab_da1f9fba[v23 & 127]);
         const double v27 = mathri_double(mathri_tab_dab3b037[v23 & 127]);
         const double v28 = mathri_double((mathri_bits64(v24) >> 29) << 29);
         const double v29 = v24 - v28;

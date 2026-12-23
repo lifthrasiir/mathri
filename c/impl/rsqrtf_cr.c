@@ -5,21 +5,11 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED float mathri_rsqrtf_hard(uint64
   MATHRI_FP_EXCEPT
   const uint64_t v0 = (p0 + 0x8000000) >> 28;
   const uint64_t v1 = (v0 & 0xffffff) | 0x1000000;
-  const uint64_t v2 = (((p1 & UINT64_C(0xfffffffffffff)) | UINT64_C(0x10000000000000)) >> 29) * v1 * v1;
+  const uint64_t v2 = ((mathri_low64(p1, 52) | UINT64_C(0x10000000000000)) >> 29) * v1 * v1;
   const uint64_t v3 = v0 << 28;
-  uint64_t v5;
-  if (v2 == 0) {
-    v5 = v3;
-  } else {
-    uint64_t v4;
-    if (v2 < UINT64_C(0x8000000000000000)) {
-      v4 = v3 - 1;
-    } else {
-      v4 = v3 + 1;
-    }
-    v5 = v4;
-  }
-  return (float)mathri_double(v5);
+  const uint64_t v4 = mathri_sel64_pos64(v2, v3 - 1, v3 + 1);
+  const uint64_t v5 = mathri_sel64_eq64(v2, 0, v3, v4);
+  return mathri_d2f(mathri_double(v5));
 }
 
 /* mathri_impl_rsqrtf_cr: mathri_rsqrtf_cr, correctly rounded.
@@ -29,13 +19,13 @@ MATHRI_IMPL_ALT float mathri_impl_rsqrtf_cr(float x) {
   MATHRI_FP_EXCEPT
   const uint32_t v0 = mathri_bits(x);
   if (v0 - 1 < 0x7f7fffff) {
-    const double v1 = (double)x;
+    const double v1 = mathri_f2d(x);
     const uint64_t v2 = mathri_bits64(mathri_sqrt(v1) * (0x1p0 / v1));
     if (((v2 + 32) & 0xfffffff) < 64) {
       const float v3 = mathri_rsqrtf_hard(v2, mathri_bits64(v1));
       return v3;
     } else {
-      return (float)mathri_double(v2);
+      return mathri_d2f(mathri_double(v2));
     }
   } else {
     if ((v0 & 0x7fffffff) == 0) {

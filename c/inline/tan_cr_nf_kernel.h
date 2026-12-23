@@ -12,7 +12,7 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_tan_cr_nf_ziv(dou
   const double v0 = p0 * kd0;
   const double v1 = p0 + (p1 - v0);
   const double v2 = p0 + (p1 + v0);
-  if (0 < (mathri_bits64(v1) ^ mathri_bits64(v2))) {
+  if (mathri_expect(0 < (mathri_bits64(v1) ^ mathri_bits64(v2)), 0)) {
     return mathri_double(UINT64_C(0x7ff8000000000000));
   } else {
     return v1;

@@ -35,81 +35,55 @@ MATHRI_IMPL float mathri_impl_atan2pif_p0(float x, float y) {
     const uint32_t v5 = v2;
     const uint32_t v6 = v3;
     const uint32_t v7 = v1;
-    const int v8 = v6 < v5;
-    const uint32_t v9 = v8 ? v6 : v5;
-    const uint32_t v10 = v8 ? v5 : v6;
-    const double v11 = (double)mathri_float(v9);
-    const double v12 = (double)mathri_float(v10);
-    const double v13 = v11 / v12;
-    const int v14 = v7 < 0x80000000;
-    double v15;
-    if (v14) {
-      v15 = v8 ? 0x1p0 : v13;
+    const uint32_t v8 = mathri_sel32_lt32(v6, v5, v6, v5);
+    const uint32_t v9 = mathri_sel32_lt32(v6, v5, v5, v6);
+    const double v10 = mathri_f2d(mathri_float(v8));
+    const double v11 = mathri_f2d(mathri_float(v9));
+    const double v12 = v10 / v11;
+    uint32_t v33;
+    if (mathri_seld_pos32(v7, mathri_seld_lt32(v6, v5, 0x1p0, v12), 0x1p0) < kd0) {
+      const double v17 = v12;
+      v33 = mathri_bits(mathri_d2f(v17 * kd1));
     } else {
-      v15 = 0x1p0;
-    }
-    uint32_t v36;
-    if (v15 < kd0) {
-      const double v20 = v13;
-      v36 = mathri_bits((float)(v20 * kd1));
-    } else {
-      const double v21 = v13 < kd10 ? 0.0 : v13;
-      const double v32 = v21 * kd9 + kd7;
-      const double v33 = (v32 - kd7) * kd8;
-      const double v34 = (v21 - v33) / (0x1p0 + v21 * v33);
-      const double v35 = v34 * v34;
-      const double v22 = mathri_double(mathri_tab_d1173608[mathri_bits64(v32) & 127]) + (v34 + v34 * v35 * (kd4 + v35 * (kd5 + v35 * kd6)));
-      double v31;
-      if (v14) {
-        double v29;
-        if (v8) {
-          v29 = kd2 - v22;
+      const double v18 = mathri_seld_ltd(v12, kd10, 0.0, v12);
+      const double v29 = v18 * kd9 + kd7;
+      const double v30 = (v29 - kd7) * kd8;
+      const double v31 = (v18 - v30) / (0x1p0 + v18 * v30);
+      const double v32 = v31 * v31;
+      const double v19 = mathri_double(mathri_tab_d1173608[mathri_bits64(v29) & 127]) + (v31 + v31 * v32 * (kd4 + v32 * (kd5 + v32 * kd6)));
+      double v28;
+      if (v7 < 0x80000000) {
+        double v26;
+        if (v6 < v5) {
+          v26 = kd2 - v19;
         } else {
-          v29 = v22;
+          v26 = v19;
         }
-        v31 = v29;
+        v28 = v26;
       } else {
-        double v30;
-        if (v8) {
-          v30 = kd2 + v22;
+        double v27;
+        if (v6 < v5) {
+          v27 = kd2 + v19;
         } else {
-          v30 = kd3 - v22;
+          v27 = kd3 - v19;
         }
-        v31 = v30;
+        v28 = v27;
       }
-      const double v23 = v31;
-      const double v28 = v23;
-      v36 = mathri_bits((float)(v28 * kd1));
+      const double v20 = v28;
+      const double v25 = v20;
+      v33 = mathri_bits(mathri_d2f(v25 * kd1));
     }
-    return mathri_float(v36 ^ (v0 & 0x80000000));
+    return mathri_float(v33 ^ (v0 & 0x80000000));
   } else {
     if (v2 < 0x7f800001) {
-      if (v3 < 0x7f800001) {
-        uint32_t v40;
+      if (mathri_expect(v3 < 0x7f800001, 1)) {
+        uint32_t v34;
         if (v2 < 0x7f800000) {
-          uint32_t v38;
-          if (v3 < 0x7f800000) {
-            uint32_t v37;
-            if (v2 == 0) {
-              v37 = v1 < 0x80000000 ? 0 : 0x3f800000;
-            } else {
-              v37 = 0x3f000000;
-            }
-            v38 = v37;
-          } else {
-            v38 = v1 < 0x80000000 ? 0 : 0x3f800000;
-          }
-          v40 = v38;
+          v34 = mathri_sel32_lt32(v3, 0x7f800000, mathri_sel32_eq32(v2, 0, mathri_sel32_pos32(v1, 0, 0x3f800000), 0x3f000000), mathri_sel32_pos32(v1, 0, 0x3f800000));
         } else {
-          uint32_t v39;
-          if (v3 < 0x7f800000) {
-            v39 = 0x3f000000;
-          } else {
-            v39 = v1 < 0x80000000 ? 0x3e800000 : 0x3f400000;
-          }
-          v40 = v39;
+          v34 = mathri_sel32_lt32(v3, 0x7f800000, 0x3f000000, mathri_sel32_pos32(v1, 0x3e800000, 0x3f400000));
         }
-        return mathri_float(v40 ^ (v0 & 0x80000000));
+        return mathri_float(v34 ^ (v0 & 0x80000000));
       } else {
         return mathri_float(0x7fc00000);
       }

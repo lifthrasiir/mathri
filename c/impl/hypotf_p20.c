@@ -17,8 +17,7 @@ MATHRI_IMPL float mathri_impl_hypotf_p20(float x, float y) {
   if (((v0 + 0x800000) | (v1 + 0x800000)) < 0x80000000) {
     const float v3 = mathri_fabsf(x);
     const float v4 = mathri_fabsf(y);
-    const int v5 = v3 < v4;
-    const float v2 = (float)(kd0 * (double)(v5 ? v4 : v3) + kd1 * (double)(v5 ? v3 : v4));
+    const float v2 = mathri_d2f(kd0 * mathri_f2d(mathri_maxf(v3, v4)) + kd1 * mathri_f2d(mathri_minf(v3, v4)));
     mathri_flag_underflow_f(v2);
     return v2;
   } else {

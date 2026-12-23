@@ -36,23 +36,19 @@ MATHRI_IMPL float mathri_impl_sinf_p3(float x) {
     const float v3 = mathri_fmaf(v2, kf5, mathri_fmaf(v2, kf6, mathri_fmaf(v2, kf7, x)));
     const float v5 = v3 * v3;
     const float v4 = mathri_fmaf(v5 * v3, mathri_fmaf(v5, mathri_fmaf(v5, mathri_fmaf(v5, kf1, kf2), kf3), kf4), v3);
-    const float v0 = mathri_float(mathri_bits(v4) ^ (mathri_bits(v1) << 31));
-    if (mathri_fabsf(x) < kf0) {
-      return x;
-    } else {
-      return v0;
-    }
+    const float v0 = mathri_xorf(v4, mathri_bits(v1) << 31);
+    return mathri_self_ltf(mathri_fabsf(x), kf0, x, v0);
   } else {
     if ((mathri_bits(x) & 0x7fffffff) < 0x7f800000) {
       const uint32_t v6 = mathri_bits(x);
       const uint64_t v12 = (v6 & 0x7fffff) + 0x800000;
       const uint32_t v13 = (v6 >> 23) & 0xff;
       const uint64_t v7 = v12 * mathri_tab_36ec5a7a[v13] + ((v12 * mathri_tab_14244b46[v13]) >> 32) + UINT64_C(0x4000000000000000);
-      const float v8 = (float)mathri_i64((v7 & UINT64_C(0x7fffffffffffffff)) - UINT64_C(0x4000000000000000));
+      const float v8 = mathri_i2f(mathri_low64(v7, 63) - UINT64_C(0x4000000000000000));
       const float v9 = mathri_fmaf(v8, kf10, v8 * kf11);
       const float v11 = v9 * v9;
       const float v10 = mathri_fmaf(v11 * v9, mathri_fmaf(v11, mathri_fmaf(v11, mathri_fmaf(v11, kf1, kf2), kf3), kf4), v9);
-      return mathri_float(mathri_bits(v10) ^ (((uint32_t)(v7 >> 63) ^ (v6 >> 31)) << 31));
+      return mathri_xorf(v10, ((uint32_t)(v7 >> 63) ^ (v6 >> 31)) << 31);
     } else {
       mathri_flag_invalid_f(x);
       return mathri_float(0x7fc00000);
@@ -87,7 +83,7 @@ MATHRI_IMPL float mathri_impl_sinf_p3(float x) {
       const float v2 = v1 * kf5 + (v1 * kf6 + (v1 * kf7 + x));
       const float v4 = v2 * v2;
       const float v3 = v2 + v4 * v2 * (v4 * (v4 * (v4 * kf1 + kf2) + kf3) + kf4);
-      return mathri_float(mathri_bits(v3) ^ (mathri_bits(v0) << 31));
+      return mathri_xorf(v3, mathri_bits(v0) << 31);
     }
   } else {
     const float v5 = mathri_sinf_nofma(x);

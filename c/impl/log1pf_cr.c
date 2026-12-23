@@ -20,27 +20,27 @@ MATHRI_IMPL float mathri_impl_log1pf_cr(float x) {
   const double kd8 = k_f64[8];
   const uint32_t v0 = mathri_bits(x);
   const uint32_t v1 = v0 & 0x7fffffff;
-  const uint32_t v2 = (v1 - 0x33000000 < 0x4c800000 ? 1 : 0) & (v0 < 0xbf800000 ? 1 : 0);
+  const uint32_t v2 = (uint32_t)(v1 - 0x33000000 < 0x4c800000) & (uint32_t)(v0 < 0xbf800000);
   if (v2 == 1) {
     const uint32_t v3 = 0 - (v0 >> 31);
     const uint32_t v4 = v0;
     if (mathri_tab_144e0c2e[(v4 * 0x45da9963) >> 26] == v4) {
       const uint64_t v5 = mathri_tab_8ec7c798[(v4 * 0x45da9963) >> 26];
-      return (float)(v4 < v3 ? -mathri_double(v5) : mathri_double(v5));
+      return mathri_d2f(mathri_seld_lt32(v4, v3, -mathri_double(v5), mathri_double(v5)));
     } else {
       const float v6 = mathri_float(v4);
-      const uint64_t v7 = mathri_bits64(0x1p0 + (double)v6);
+      const uint64_t v7 = mathri_bits64(0x1p0 + mathri_f2d(v6));
       const uint64_t v8 = v7 + UINT64_C(0x100000000000);
       const double v9 = (mathri_double(v7 + UINT64_C(0x3ff0000000000000) - (v8 & UINT64_C(0xfff0000000000000))) - mathri_double(UINT64_C(0x3ff0000000000000) | (v8 & UINT64_C(0xfe00000000000)))) * mathri_double(mathri_tab_8e6e4252[(uint32_t)(v8 >> 45) & 127]);
-      const double v10 = (double)mathri_i64(v8 >> 52) - kd6;
+      const double v10 = mathri_i2d(v8 >> 52) - kd6;
       const double v11 = v9;
       const double v12 = v11 * v11;
       const double v13 = v12 * v12;
-      return (float)(v10 * kd0 + mathri_double(mathri_tab_9029cd97[(uint32_t)(v8 >> 45) & 127]) + (v10 * kd1 + mathri_double(mathri_tab_eca2c45c[(uint32_t)(v8 >> 45) & 127]) + (v9 + v12 * (-0x1p-1 + v11 * kd2 + v12 * (kd3 + v11 * kd4) + v13 * kd5))));
+      return mathri_d2f(v10 * kd0 + mathri_double(mathri_tab_9029cd97[(uint32_t)(v8 >> 45) & 127]) + (v10 * kd1 + mathri_double(mathri_tab_eca2c45c[(uint32_t)(v8 >> 45) & 127]) + (v9 + v12 * (-0x1p-1 + v11 * kd2 + v12 * (kd3 + v11 * kd4) + v13 * kd5))));
     }
   } else {
     if (v1 < 0x33000000) {
-      return (float)((double)x * (v0 < 0x80000000 ? kd7 : kd8));
+      return mathri_d2f(mathri_f2d(x) * mathri_seld_pos32(v0, kd7, kd8));
     } else {
       if (v0 == 0x7f800000) {
         return mathri_float(0x7f800000);

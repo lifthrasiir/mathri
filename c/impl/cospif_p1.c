@@ -39,7 +39,7 @@ MATHRI_IMPL float mathri_impl_cospif_p1(float x) {
         const float v9 = v8 * v8;
         const float v6 = mathri_fmaf(v9, mathri_fmaf(v9, mathri_fmaf(v9, mathri_fmaf(v9, kf1, kf2), kf3), kf4), 0x1p0f);
         const uint32_t v7 = mathri_bits(v3);
-        return mathri_float(mathri_bits((v7 & 1) == 0 ? v6 : v5) ^ (((v7 + 1) << 30) & 0x80000000)) + 0.0f;
+        return mathri_flipsignf(mathri_self_even32(v7, v6, v5), (v7 + 1) << 30) + 0.0f;
       } else {
         if (v2 < 0x1p23f) {
           const float v11 = v2 - (v2 + 0x1p25f - 0x1p25f);
@@ -51,7 +51,7 @@ MATHRI_IMPL float mathri_impl_cospif_p1(float x) {
           const float v18 = v17 * v17;
           const float v15 = mathri_fmaf(v18, mathri_fmaf(v18, mathri_fmaf(v18, mathri_fmaf(v18, kf1, kf2), kf3), kf4), 0x1p0f);
           const uint32_t v16 = mathri_bits(v12);
-          return mathri_float(mathri_bits((v16 & 1) == 0 ? v15 : v14) ^ (((v16 + 1) << 30) & 0x80000000)) + 0.0f;
+          return mathri_flipsignf(mathri_self_even32(v16, v15, v14), (v16 + 1) << 30) + 0.0f;
         } else {
           return mathri_float(0x3f800000 ^ ((v1 & 1) << 31));
         }
@@ -93,29 +93,29 @@ MATHRI_IMPL float mathri_impl_cospif_p1(float x) {
       if (v2 < 0x1p21f) {
         const float v3 = v2 * 0x1p1f + kf1;
         const float v4 = (v3 - kf1) * (-0x1p-1f) + v2;
-        const double v11 = (double)v4;
+        const double v11 = mathri_f2d(v4);
         const double v12 = v11 * v11;
-        const float v5 = (float)(v11 * (kd4 + v12 * (kd5 + v12 * (kd6 + v12 * kd7))));
+        const float v5 = mathri_d2f(v11 * (kd4 + v12 * (kd5 + v12 * (kd6 + v12 * kd7))));
         const float v8 = v4;
-        const double v9 = (double)v8;
+        const double v9 = mathri_f2d(v8);
         const double v10 = v9 * v9;
-        const float v6 = (float)(0x1p0 + v10 * (kd0 + v10 * (kd1 + v10 * (kd2 + v10 * kd3))));
+        const float v6 = mathri_d2f(0x1p0 + v10 * (kd0 + v10 * (kd1 + v10 * (kd2 + v10 * kd3))));
         const uint32_t v7 = mathri_bits(v3);
-        return mathri_float(mathri_bits((v7 & 1) == 0 ? v6 : v5) ^ (((v7 + 1) << 30) & 0x80000000)) + 0.0f;
+        return mathri_flipsignf(mathri_self_even32(v7, v6, v5), (v7 + 1) << 30) + 0.0f;
       } else {
         if (v2 < 0x1p23f) {
           const float v13 = v2 - (v2 + 0x1p25f - 0x1p25f);
           const float v14 = v13 * 0x1p1f + kf1;
           const float v15 = (v14 - kf1) * (-0x1p-1f) + v13;
-          const double v22 = (double)v15;
+          const double v22 = mathri_f2d(v15);
           const double v23 = v22 * v22;
-          const float v16 = (float)(v22 * (kd4 + v23 * (kd5 + v23 * (kd6 + v23 * kd7))));
+          const float v16 = mathri_d2f(v22 * (kd4 + v23 * (kd5 + v23 * (kd6 + v23 * kd7))));
           const float v19 = v15;
-          const double v20 = (double)v19;
+          const double v20 = mathri_f2d(v19);
           const double v21 = v20 * v20;
-          const float v17 = (float)(0x1p0 + v21 * (kd0 + v21 * (kd1 + v21 * (kd2 + v21 * kd3))));
+          const float v17 = mathri_d2f(0x1p0 + v21 * (kd0 + v21 * (kd1 + v21 * (kd2 + v21 * kd3))));
           const uint32_t v18 = mathri_bits(v14);
-          return mathri_float(mathri_bits((v18 & 1) == 0 ? v17 : v16) ^ (((v18 + 1) << 30) & 0x80000000)) + 0.0f;
+          return mathri_flipsignf(mathri_self_even32(v18, v17, v16), (v18 + 1) << 30) + 0.0f;
         } else {
           return mathri_float(0x3f800000 ^ ((v1 & 1) << 31));
         }

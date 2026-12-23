@@ -5,13 +5,7 @@
 MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD uint64_t mathri_rsqrt_side(uint64_t p0, uint64_t p1) {
   MATHRI_FP_EXCEPT
   const struct mathri_mul128_mrr_r v0 = mathri_mul128_mrr(p0, p1);
-  if ((v0.r0 | v0.r1) == 0) {
-    return 0;
-  } else {
-    if (v0.r0 < UINT64_C(0x8000000000000000)) {
-      return UINT64_C(0xffffffffffffffff);
-    } else {
-      return 1;
-    }
-  }
+  const uint64_t v1 = mathri_sel64_pos64(v0.r0, UINT64_C(0xffffffffffffffff), 1);
+  const uint64_t v2 = mathri_sel64_eq64(v0.r0 | v0.r1, 0, 0, v1);
+  return v2;
 }

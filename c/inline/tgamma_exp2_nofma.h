@@ -42,7 +42,7 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED uint64_t mathri_tgamma_exp2_nof
       const uint64_t v17 = mathri_bits64(v12 + v16) + ((v3 >> 12) << 52);
       if (v0 < kd7) {
         const double v18 = mathri_double(v17 + UINT64_C(0x400000000000000)) * kd9;
-        if ((mathri_bits64(v18) & UINT64_C(0x7fffffffffffffff)) < UINT64_C(0x10000000000000)) {
+        if (mathri_expect(mathri_bits64(mathri_fabs(v18)) < UINT64_C(0x10000000000000), 0)) {
           mathri_flag_underflow_d(kd8);
           return mathri_bits64(v18);
         } else {

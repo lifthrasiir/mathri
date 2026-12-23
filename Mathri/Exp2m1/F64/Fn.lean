@@ -39,6 +39,8 @@ def wT60 : BitVec 64 := 0x3c30000000000000#64
 def wT7 : BitVec 64 := 0x3f80000000000000#64
 /-- `60`: from it up, `(th + fl)·2^ie`. -/
 def w60 : BitVec 64 := 0x404e000000000000#64
+/-- `2^63 - w60`, for the test `w60 ≤ ux < 2^63`. -/
+def w60c : BitVec 64 := 0x3fb2000000000000#64
 /-- `54`: below `-54`, `-1`. -/
 def w54 : BitVec 64 := 0x404b000000000000#64
 
@@ -121,9 +123,9 @@ def mainDIR : Exp [.u64, .f64, .f64, .f64, .u64, .u64, .f64] .f64 :=
   (.let_ (.add64 (v# 1) (v# 0))
   -- mv: [mv, h, small, big, m1, pos, f, T, sc, sb, fl, th, x, ax, ux, x]
   (.let_ (.add64 (v# 0) (.add64 (.sub64 (v# 1) (.sub64 (v# 0) (v# 2))) (v# 5)))
-  -- bv: [bv, mv, ...]
-  (.let_ (scaleIR (.add64 (v# 11) (v# 10)) (v# 9))
-    (.ite (.ult (v# 15) (.word w60)) (v# 1) (.ite (v# 6) (v# 0) (v# 1))))))))))))
+  -- one test for `w60 ≤ ux < 2^63`, the rare large results
+  (.ite (.expect (.ult (.isub (v# 14) (.word w60)) (.word w60c)) false)
+    (scaleIR (.add64 (v# 11) (v# 10)) (v# 9)) (v# 0))))))))))
 
 /-- The whole program around a kernel program. -/
 def shellDIR (kerIR : Ker64IR) : Exp [.f64] .f64 :=
@@ -155,6 +157,13 @@ private theorem tinyDIR_eval (pool : Nat → Binary32) (x : Binary64) (ax ux : B
   simp only [tinyDIR, hiIR, Exp.evalP, Env.get, p2IR_evalP]
   rfl
 
+private theorem w60_test (u : BitVec 64) :
+    (u - w60).toNat < w60c.toNat ↔ ¬ u.toNat < w60.toNat ∧ u.toNat < (0x8000000000000000#64).toNat := by
+  have h := u.isLt
+  rw [BitVec.toNat_sub, show w60.toNat = 0x404e000000000000 from rfl, show w60c.toNat = 0x3fb2000000000000 from rfl,
+    show (0x8000000000000000#64).toNat = 0x8000000000000000 from rfl]
+  omega
+
 private theorem mainDIR_eval (pool : Nat → Binary32) (r : Binary64 × Binary64 × BitVec 64)
     (x : Binary64) (ax : BitVec 64) :
     mainDIR.evalP pool (.cons r.2.2 (.cons r.2.1 (.cons r.1 (.cons x (.cons ax
@@ -166,7 +175,7 @@ private theorem mainDIR_eval (pool : Nat → Binary32) (r : Binary64 × Binary64
           (0x8000000000000000#64).toNat then bigD r
       else mainD (decide ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)).toNat <
           (0x8000000000000000#64).toNat)) r := by
-  simp only [mainDIR, scaleIR, Exp.evalP, Env.get, decide_eq_true_eq]
+  simp only [mainDIR, scaleIR, Exp.evalP, Env.get, decide_eq_true_eq, w60_test]
   by_cases h1 : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)).toNat < w60.toNat <;>
   by_cases h2 : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)).toNat <
     (0x8000000000000000#64).toNat <;>

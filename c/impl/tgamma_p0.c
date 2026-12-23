@@ -26,9 +26,21 @@ static MATHRI_UNUSED double mathri_tgamma_mid(double p0) {
   const double v14 = v6 - v13 + v12 + v7 + (v9 - v11) * v8 + v9 * v10;
   const double v15 = v13 + v14;
   const double v16 = v13 - v15 + v14;
-  const int v17 = 0x1p-1 < v0;
-  const double v18 = v17 ? v15 : v1;
-  const double v19 = v17 ? v16 : 0.0;
+  const int v17 = mathri_expect(0x1p-1 < v0, 1);
+  double v119;
+  if (v17) {
+    v119 = v15;
+  } else {
+    v119 = v1;
+  }
+  const double v18 = v119;
+  double v118;
+  if (v17) {
+    v118 = v16;
+  } else {
+    v118 = 0.0;
+  }
+  const double v19 = v118;
   const double v20 = p0;
   const double v21 = v0;
   const int v22 = v17;
@@ -276,9 +288,21 @@ static MATHRI_UNUSED double mathri_tgamma_mid_nofma(double p0) {
   const double v14 = v6 - v13 + v12 + v7 + (v9 - v11) * v8 + v9 * v10;
   const double v15 = v13 + v14;
   const double v16 = v13 - v15 + v14;
-  const int v17 = 0x1p-1 < v0;
-  const double v18 = v17 ? v15 : v1;
-  const double v19 = v17 ? v16 : 0.0;
+  const int v17 = mathri_expect(0x1p-1 < v0, 1);
+  double v155;
+  if (v17) {
+    v155 = v15;
+  } else {
+    v155 = v1;
+  }
+  const double v18 = v155;
+  double v154;
+  if (v17) {
+    v154 = v16;
+  } else {
+    v154 = 0.0;
+  }
+  const double v19 = v154;
   const double v20 = p0;
   const double v21 = v0;
   const int v22 = v17;
@@ -1850,7 +1874,7 @@ MATHRI_IMPL double mathri_impl_tgamma_p0(double x) {
   const double kd0 = k_f64[0];
   const double kd1 = k_f64[1];
   const uint64_t v0 = mathri_bits64(x);
-  const uint64_t v1 = v0 & UINT64_C(0x7fffffffffffffff);
+  const uint64_t v1 = mathri_low64(v0, 63);
   if (v1 < UINT64_C(0x3c70000000000000)) {
     if (v1 == 0) {
       mathri_flag_divbyzero_d(0.0);
@@ -1948,7 +1972,7 @@ MATHRI_IMPL double mathri_impl_tgamma_p0(double x) {
   const double kd0 = k_f64[0];
   const double kd1 = k_f64[1];
   const uint64_t v0 = mathri_bits64(x);
-  const uint64_t v1 = v0 & UINT64_C(0x7fffffffffffffff);
+  const uint64_t v1 = mathri_low64(v0, 63);
   if (v1 < UINT64_C(0x3c70000000000000)) {
     if (v1 == 0) {
       mathri_flag_divbyzero_d(0.0);

@@ -9,14 +9,14 @@ MATHRI_IMPL double mathri_impl_tan_cr_acc(double x) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_tan_cr_acc, x);
   const uint64_t v0 = mathri_bits64(x);
-  const uint64_t v1 = v0 & UINT64_C(0x7fffffffffffffff);
+  const uint64_t v1 = mathri_low64(v0, 63);
   if (v1 < UINT64_C(0x7ff0000000000000)) {
     if (v1 < UINT64_C(0x3e40000000000000)) {
       mathri_flag_underflow_d(x);
       return x;
     } else {
       const double v2 = mathri_double(UINT64_C(0x7ff8000000000000));
-      if ((mathri_bits64(v2) & UINT64_C(0x7fffffffffffffff)) < UINT64_C(0x7ff0000000000000)) {
+      if (mathri_bits64(mathri_fabs(v2)) < UINT64_C(0x7ff0000000000000)) {
         return v2;
       } else {
         const uint64_t v3 = v0;
