@@ -103,10 +103,10 @@ When `MATHRI_IMPLS` is set to 1 (typically for tests), `mathri.h` also declares 
 | **[`log2p1`](docs/log2p1.md)** | 110ᶜ / 34.4ᶜ | 83.7 / 20.2 | 70.0 / 12.5 | 101 / 21.9 | [`log2p1_tmd`](Mathri/Log2p1/F64/CR/TMD.lean#L44) |
 | **[`log2p1f`](docs/log2p1f.md)** | 41.5ᶜ / 8.1ᶜ | 67.1 / 9.5 | 62.2 / 9.0 | 88.2 / 12.8 | [`log2p1f_cell`](Mathri/Log2p1/F32/CR/TMD.lean#L687) |
 | **[`logf`](docs/logf.md)** | 35.9ᵃ / 5.7ᵍ | 51.6 / 7.5 | 47.6 / 7.0 | 84.3 / 10.1 | ([`logf_cell`](Mathri/Log/F32/CR/CellPoly/TMD.lean#L144)) |
-| **[`pow`](docs/pow.md)** | 80.0ᵍ / 15.8ᵍ | 95.2 / 32.3 | 75.6 / 17.6 | 131 / 41.0 | [`pow_tmd`](Mathri/Pow/F64/CR/TMD.lean#L62) (integer `y` from -180 to 13113) |
+| **[`pow`](docs/pow.md)** | 80.0ᵍ / 15.8ᵍ | 95.2 / 32.3 | 75.6 / 17.6 | 131 / 41.0 | [`pow_tmd`](Mathri/Pow/F64/CR/TMD.lean#L62) (`y` in [-180,13113] ∩ ℤ) |
 | **[`powf`](docs/powf.md)** | 65.8ᵍ / 9.3ᵃ | 83.1 / 13.5 | 73.7 / 10.5 | 112 / 22.7 | [`powf_tmd`](Mathri/Pow/F32/CR/TMD.lean#L73) |
-| **[`pown`](docs/pow.md)** | — | 68.6 / 30.1 | 50.6 / 17.6 | 86.6 / 38.4 | [`pow_tmd`](Mathri/Pow/F64/CR/TMD.lean#L62) (`n` from -180 to 13113) |
-| **[`powr`](docs/pow.md)** | — | 95.2 / 32.4 | 75.6 / 17.6 | 131 / 40.7 | [`pow_tmd`](Mathri/Pow/F64/CR/TMD.lean#L62) (integer `y` from -180 to 13113) |
+| **[`pown`](docs/pow.md)** | — | 68.6 / 30.1 | 50.6 / 17.6 | 86.6 / 38.4 | [`pow_tmd`](Mathri/Pow/F64/CR/TMD.lean#L62) (`n` in [-180,13113]) |
+| **[`powr`](docs/pow.md)** | — | 95.2 / 32.4 | 75.6 / 17.6 | 131 / 40.7 | [`pow_tmd`](Mathri/Pow/F64/CR/TMD.lean#L62) (`y` in [-180,13113] ∩ ℤ) |
 | **[`pownf`](docs/powf.md)** | — | 49.1 / 13.3 | 40.2 / 11.2 | 67.8 / 22.4 | [`powf_tmd`](Mathri/Pow/F32/CR/TMD.lean#L73), [`pownf_tmd`](Mathri/Pow/F32/CR/TMD.lean#L84) |
 | **[`powrf`](docs/powf.md)** | — | 83.1 / 13.4 | 73.6 / 10.4 | 112 / 22.7 | [`powf_tmd`](Mathri/Pow/F32/CR/TMD.lean#L73) |
 | **[`rootn`](docs/rootn.md)** | — | — | 120 / 31.4 | — | — |
