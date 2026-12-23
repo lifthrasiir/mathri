@@ -1118,8 +1118,6 @@ def defn {Γ : List Ty} {t : Ty} (rty name : String) (ps : List String) (body : 
   let conv := if intArg then ps.getLast?.toList.map fun n => s!"const uint64_t {n}_u = (uint64_t){n};"
     else []
   let lines := skPool st.sk st.dk lines ++ conv.toArray ++ lines
-  -- an interval version that can fail: only of a float and an integer (`MATHRI_RM_RETRYRNI2`)
-  if rty != aty && body.hasFail && !intArg then throw s!"{name}: an interval version that can fail"
   return (⟨newFuns st.funs funs.size,
     guarded rty name aty ps lines body.hasFail (ity := if intArg then some "int64_t" else none),
     st.refs⟩, st.funs)

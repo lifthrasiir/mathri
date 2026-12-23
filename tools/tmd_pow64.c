@@ -19,21 +19,17 @@
      xz -dk hrcases-powint.xz
      ./tmd_pow64 core-math/src/binary64/pow/pow.wc hrcases-powint     # prints OK, exits with 0
 
-   With `in` first (./tmd_pow64 in pow.wc [BITS]) it audits, on the wider domain below (finite
-   y with biased exponent 953 <= be(y) <= 1086, 2^-70 <= |y| < 2^64, and |y·log2 x| <= 1100), the strict axiom of the interval
-   versions (`mathri_pow_in`, `mathri_powr_in`, `mathri_pown_in`) instead: for the same inputs
-   (x > 0, finite y with 2^-70 <= |y| < 2^64 and |y·log2 x| <= 1100, results below 2^1024), d is the
-   distance from x^y to the nearest binary64, on the grid of the subnormals below 2^-1022, relative
-   to x^y, against the same BITS = 248. A result that is exactly a binary64 is no hard case: the
-   exact path of the program decides it, so the tool counts these as `exact` (by x a power of two
-   and y an integer: x^y is exact there iff the exponent and the significand fit, and these
-   classes hold nearly all, the others being x = r^(2^j) with y = a/2^j) and does not test them. Every other input within 2^-BITS of a binary64 but the
-   exceptions of the table is a failure; for the exceptions the words of RD(x^y) and RU(x^y) must
-   be the stated ones. It prints, besides the closest, how many inputs come within 2^-k of a
-   binary64 and, for comparison, of a midpoint, k = 100, 112, ...
-   There are no exceptions at BITS = 248: of 761975 inputs 152307 are exact and the closest of the
-   others is pow(0x1.ffffffffffff8p-1, -0x1.ffffffffffffbp-3), at 2^-206.46·x^y, in the family
-   x = 1 +- 8N ulp, y = -1/4 -+ 5N ulp (the list's comment: up to 153 identical bits).
+   With `in` first (./tmd_pow64 in pow.wc hrcases-powint [BITS]) it audits, on the same inputs,
+   the strict axiom of the interval versions (`mathri_pow_in`, `mathri_powr_in`, `mathri_pown_in`)
+   instead: d is the distance from x^n to the nearest binary64, on the grid of the subnormals below
+   2^-1022, relative to x^n, against the same BITS = 248, for results below 2^1024. A result that
+   is exactly a binary64 is no hard case (the exact check of the program decides it), so the tool
+   counts these as `exact` and does not test them. Every other input within 2^-BITS of a binary64
+   but the exceptions of the table is a failure; for the exceptions the words of RD(x^n) and
+   RU(x^n) must be the stated ones. It prints, besides the closest, how many inputs come within
+   2^-k of a binary64 and, for comparison, of a midpoint (exact midpoints included), k = 100, 112,
+   ... There are no exceptions at BITS = 248: of 327418 inputs 18685 are exact and the closest of
+   the others is 0x1.290eb7bcc6a0ep+0^3995, at 2^-116.78·x^n.
 */
 #include <math.h>
 #include <stdint.h>
@@ -83,10 +79,8 @@ static int cr_dom(double y) {
 
 static void check(double x, double y) {
   if (!isfinite(x) || !isfinite(y) || !(x > 0)) return;
-  if (!in_mode) {
-    if (!cr_dom(y)) return;
-    seen[(long)y - NLO] = 1; /* listed, even if x^n is out of range here */
-  }
+  if (!cr_dom(y)) return;
+  seen[(long)y - NLO] = 1; /* listed, even if x^n is out of range here */
   int be = (int)(((union { double d; unsigned long long u; }){ .d = y }.u >> 52) & 2047);
   if (be < 953 || be > 1086) return;
   mpfr_set_d(X, x, MPFR_RNDN);
@@ -173,9 +167,9 @@ int main(int argc, char **argv) {
   in_mode = argc > 1 && !strcmp(argv[1], "in");
   argc -= in_mode;
   argv += in_mode;
-  if (in_mode && argc == 3) bits = atoi(argv[2]), argc--;
-  if (in_mode ? argc != 2 : argc != 3) {
-    fprintf(stderr, "usage: %s pow.wc hrcases-powint | %s in pow.wc [BITS]\n", argv[0], argv[0]);
+  if (in_mode && argc == 4) bits = atoi(argv[3]), argc--;
+  if (argc != 3) {
+    fprintf(stderr, "usage: %s [in] pow.wc hrcases-powint [BITS]\n", argv[0]);
     return 2;
   }
   FILE *in = fopen(argv[1], "r");
@@ -199,7 +193,7 @@ int main(int argc, char **argv) {
   }
   fclose(in);
   long hr = 0;
-  if (!in_mode) {
+  {
     /* hrcases-powint: "N p04 1.0101...E0 <result> <flag>", x in [1, 2) in binary */
     in = fopen(argv[2], "r");
     if (!in) { perror(argv[2]); return 2; }
@@ -221,16 +215,16 @@ int main(int argc, char **argv) {
     if (missing) { bad++; printf("%ld exponents of the domain without listed cases\n", missing); }
   }
   if (in_mode) {
-    printf("pow: %ld listed pairs, %ld inputs in the domain, %ld of them exact (x a power of two: "
-           "%ld, y an integer: %ld, both: %ld)\n", listed, n, nexact, ex_p2, ex_int, ex_both);
+    printf("pow: %ld pairs of pow.wc and %ld of hrcases-powint, %ld inputs in the domain, %ld of "
+           "them exact (x a power of two: %ld)\n", listed, hr, n, nexact, ex_p2);
     for (int k = 0; k < 8; k++)
       printf("  within 2^-%d·x^y: %ld of a binary64, %ld of a midpoint\n", 100 + 12 * k, cnt_in[k],
              cnt_mid[k]);
     for (int k = 0; k < NIN_EXC; k++)
       if (!exc_seen[k]) { bad++; printf("exception %d: not listed\n", k); }
     printf("closest but the exceptions: %a, %a, 2^-%.3f·x^y\n", worstx, worsty, worst);
-    printf("%s: every input but the %d exceptions is farther than 2^-%d·x^y from a binary64, "
-           "unless exact\n", bad ? "FAIL" : "OK", NIN_EXC, bits);
+    printf("%s: every n of the domain is listed, and every input but the %d exceptions is farther "
+           "than 2^-%d·x^n from a binary64, unless exact\n", bad ? "FAIL" : "OK", NIN_EXC, bits);
     return bad != 0;
   }
   printf("pow: %ld pairs of pow.wc and %ld of hrcases-powint, %ld inputs in the domain, %ld of them "

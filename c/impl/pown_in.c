@@ -52,7 +52,7 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED uint64_t mathri_pown_core_in(co
   const double kd23 = k_f64[23];
   const double kd24 = k_f64[24];
   if (p1 + UINT64_C(0x20000000000000) < UINT64_C(0x40000000000001)) {
-    const uint64_t v0 = mathri_pow_core_in(p0, (double)mathri_i64(p1));
+    const uint64_t v0 = mathri_pow_core_in(mathri_fn, p0, (double)mathri_i64(p1));
     return v0;
   } else {
     if (p0 == UINT64_C(0x3ff0000000000000)) {
@@ -267,7 +267,7 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED uint64_t mathri_pown_core_in_no
   const double kd23 = k_f64[23];
   const double kd24 = k_f64[24];
   if (p1 + UINT64_C(0x20000000000000) < UINT64_C(0x40000000000001)) {
-    const uint64_t v0 = mathri_pow_core_in_nofma(p0, (double)mathri_i64(p1));
+    const uint64_t v0 = mathri_pow_core_in_nofma(mathri_fn, p0, (double)mathri_i64(p1));
     return v0;
   } else {
     if (p0 == UINT64_C(0x3ff0000000000000)) {

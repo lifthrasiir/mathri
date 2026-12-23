@@ -2211,6 +2211,7 @@ public import Mathri.Hypot.Promise
 public import Mathri.Hypot.Spec
 public import Mathri.IR
 public import Mathri.IR.IntervalN
+public import Mathri.IR.IntervalFails
 public import Mathri.IR.Lin
 public import Mathri.IR.LinGen
 public import Mathri.IR.LinLimb
@@ -2887,6 +2888,10 @@ public import Mathri.Pow.F64.IN.AccCall
 public import Mathri.Pow.F64.IN.AccOut
 public import Mathri.Pow.F64.IN.Core
 public import Mathri.Pow.F64.IN.Ends
+public import Mathri.Pow.F64.IN.Exact
+public import Mathri.Pow.F64.IN.ExactEval
+public import Mathri.Pow.F64.IN.ExactMid
+public import Mathri.Pow.F64.IN.ExactSound
 public import Mathri.Pow.F64.IN.Fast
 public import Mathri.Pow.F64.IN.Fn
 public import Mathri.Pow.F64.IN.FnEval
@@ -3148,6 +3153,7 @@ public import Mathri.Log1p.F64.P0.LnAddP
 public import Mathri.Log2.F32.CR.CellPoly.GenFma
 public import Mathri.Promise.Alt64
 public import Mathri.Promise.CR64
+public import Mathri.Promise.Dir64F
 public import Mathri.Promise.Alt2
 public import Mathri.Promise.AltDir64
 public import Mathri.Sin.OddPolyApprox

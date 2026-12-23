@@ -225,6 +225,35 @@ theorem powGI_dom (mag : BitVec 64 → Binary64 → BitVec 64)
   refine powG_dom2 (magLo64 mag) (magHi64 mag) QI64 qi_one qi_neg (fun ax y a b c d => ?_) hd
   exact ⟨decLo64_lt _, decHi64_lt _, qi_mag (Real.rpow_pos_of_pos b _) (hmag ax y a b c d)⟩
 
+/-- **`pow_in` on the domain**, around a core whose word at `(|x|, y)` encloses `|x|^y`. -/
+theorem powGI_dom_at (mag : BitVec 64 → Binary64 → BitVec 64) {x y : Binary64}
+    (hmag : Fin64 (ofW64 (word64 x &&& 0x7fffffffffffffff#64)) →
+      0 < val (ofW64 (word64 x &&& 0x7fffffffffffffff#64)) → Fin64 y → val y ≠ 0 →
+      ExecFloat.Binary.toNatBits x ≠ 0x3ff0000000000000 →
+      InN64 (mag (word64 x &&& 0x7fffffffffffffff#64) y).toNat
+        (val (ofW64 (word64 x &&& 0x7fffffffffffffff#64)) ^ val y))
+    (hd : PowDom64 x y) :
+    EnclX (powGI mag x y).1 (powGI mag x y).2.1 (powR (val x) (val y)) := by
+  unfold powGI
+  apply qi_swap
+  refine powG_dom2_at (magLo64 mag) (magHi64 mag) QI64 qi_one qi_neg (fun a b c d e => ?_) hd
+  exact ⟨decLo64_lt _, decHi64_lt _, qi_mag (Real.rpow_pos_of_pos b _) (hmag a b c d e)⟩
+
+/-- **`powr_in` on finite `x > 0` and finite `y`**, around a core whose word at `(|x|, y)`
+encloses `|x|^y`. -/
+theorem powrGI_dom_at (mag : BitVec 64 → Binary64 → BitVec 64) {x y : Binary64}
+    (hmag : Fin64 (ofW64 (word64 x &&& 0x7fffffffffffffff#64)) →
+      0 < val (ofW64 (word64 x &&& 0x7fffffffffffffff#64)) → Fin64 y → val y ≠ 0 →
+      ExecFloat.Binary.toNatBits x % 2 ^ 63 ≠ 0x3ff0000000000000 →
+      InN64 (mag (word64 x &&& 0x7fffffffffffffff#64) y).toNat
+        (val (ofW64 (word64 x &&& 0x7fffffffffffffff#64)) ^ val y))
+    (hd : PowrDom64 x y) :
+    EnclX (powrGI mag x y).1 (powrGI mag x y).2.1 (powR (val x) (val y)) := by
+  unfold powrGI
+  apply qi_swap
+  exact powrG_dom2_at (magLo64 mag) (magHi64 mag) QI64 qi_one
+    (fun a b c d e => qi_mag (Real.rpow_pos_of_pos b _) (hmag a b c d e)) hd
+
 /-- **`pown_in` on finite `x ≠ 0`**, around a core whose word at `(|x|, n)` encloses `|x|^n`. -/
 theorem pownGI_dom_at (mag : BitVec 64 → BitVec 64 → BitVec 64) {n : BitVec 64} {x : Binary64}
     (hmag : n ≠ 0 → Fin64 (ofW64 (word64 x &&& 0x7fffffffffffffff#64)) →

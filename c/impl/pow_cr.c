@@ -274,7 +274,7 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED double mathri_pow_cr_nofma_slow
 /* mathri_impl_pow_cr: mathri_pow_cr, correctly rounded.
    Lean: Mathri.Pow.F64.CR.LnInst.pow_cr (axiom: Mathri.TMD.pow_tmd)
    Without hardware FMA: an FMA-free program, Lean: Mathri.Pow.F64.CR.Inst.pow_crNoFma (axiom: Mathri.TMD.pow_tmd)
-   In the directed rounding modes: the end of mathri_pow_in the mode selects, Lean: Mathri.Dir64Of2.isRound (pow in Mathri.Registry.dirs64Of2) */
+   In the directed rounding modes: the end of mathri_pow_in the mode selects, Lean: Mathri.Dir64Of2F.isRound (pow in Mathri.Registry.dirs64Of2F) */
 #if MATHRI_FMA
 MATHRI_RM_DIRN2(static MATHRI_NOINLINE MATHRI_UNUSED, double, mathri_impl_pow_cr__n, mathri_pow_in, mathri_f64_in, mathri_pow_in(mathri_fabs(x), y * 0.5).lo >= 0x1p512)
 static MATHRI_NOINLINE MATHRI_UNUSED double mathri_impl_pow_cr__n(const char *mathri_fn, double x, double y) {

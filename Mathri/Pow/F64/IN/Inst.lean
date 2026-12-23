@@ -3,8 +3,9 @@ The interval binary64 powers: `mathri_pow_in`, `mathri_powr_in` (`Mathri.Pow.pow
 `Mathri.Pow.powrIRI` around the one core `pcInCallIR`, the C function `pow_core_in`) and
 `mathri_pown_in` (`Mathri.Pow.pownIRI` around `pncInCallIR`, the C function `pown_core_in`), on
 the kernels of `log2_cr` and `exp2` and the accurate path of `Mathri.Pow.F64.CR.AccData` with the
-interval output (`pow_accurate_in_word`). `pow_in` and `powr_in` never fail and rest on the axiom
-`Mathri.TMD.pow_in_tmd`; `pown_in` may fail for `|n| > 2^53` only.
+interval output (`pow_accurate_in_word`) and the exact check (`pow_exact_in`). A run that returns
+encloses `x^y` with no axiom; it may fail where `y` (or `n`) is not an integer from `-180` to
+`13113`, and does not fail where it is (axiom `Mathri.TMD.pow_in_tmd`).
 
 The FMA-free variants (`pow_inNoFma`, …) run the same steps with the operations of
 `Mathri.Pow.F64.Ops` without FMA, in the cores `pow_core_in_nofma` and `pown_core_in_nofma`.
@@ -31,88 +32,139 @@ def coreNameN (nf : Bool) : String := if nf then "pown_core_in_nofma" else "pown
 
 def wrapPowIn (nf : Bool) (L : L64Words) (E : E64Words) (slowName coreName thm : String)
     (acc : Exp [.u64, .u64, .u64] .u64)
-    (hspec : PowSpec64In (Fn2DI.run ⟨"mathri_pow_in", powIRI fun ax y => pcInCallIR nf coreName acc L E ax y⟩)) :
+    (hacc : ∀ ρ, acc.failsP (fun w => ExecFloat.Binary.ofNatBits w) ρ = false)
+    (hspec : PowSpec64In (Fn2DI.run ⟨"mathri_pow_in",
+      powIRI fun ax y => pcInCallIR nf coreName acc L E ax y⟩)
+      (Fn2DI.fails ⟨"mathri_pow_in", powIRI fun ax y => pcInCallIR nf coreName acc L E ax y⟩)) :
     CertifiedPowIn where
-  fn := ⟨"mathri_pow_in", powInFastIR nf L E slowName (powIRI fun ax y => pcInCallIR nf coreName acc L E ax y)⟩
+  fn := ⟨"mathri_pow_in", powInFastIR nf L E slowName
+      (powIRI fun ax y => pcInCallIR nf coreName acc L E ax y)⟩
   theorem_ := thm
   sound := by
-    have hev : Fn2DI.run ⟨"mathri_pow_in", powInFastIR nf L E slowName (powIRI fun ax y => pcInCallIR nf coreName acc L E ax y)⟩ =
+    have hev : Fn2DI.run ⟨"mathri_pow_in", powInFastIR nf L E slowName
+        (powIRI fun ax y => pcInCallIR nf coreName acc L E ax y)⟩ =
         Fn2DI.run ⟨"mathri_pow_in", powIRI fun ax y => pcInCallIR nf coreName acc L E ax y⟩ :=
       funext fun x => funext fun y => by
         unfold Fn2DI.run Exp.eval
         rw [powInFast_eval nf L E slowName acc coreName x y]
-    rw [hev]; exact hspec
+    have hfl : Fn2DI.fails ⟨"mathri_pow_in", powInFastIR nf L E slowName
+        (powIRI fun ax y => pcInCallIR nf coreName acc L E ax y)⟩ =
+        Fn2DI.fails ⟨"mathri_pow_in", powIRI fun ax y => pcInCallIR nf coreName acc L E ax y⟩ :=
+      funext fun x => funext fun y => powInFast_fails nf L E slowName acc hacc coreName x y
+    rw [hev, hfl]; exact hspec
 
 def wrapPowrIn (nf : Bool) (L : L64Words) (E : E64Words) (slowName coreName thm : String)
     (acc : Exp [.u64, .u64, .u64] .u64)
-    (hspec : PowrSpec64In (Fn2DI.run ⟨"mathri_powr_in", powrIRI fun ax y => pcInCallIR nf coreName acc L E ax y⟩)) :
+    (hacc : ∀ ρ, acc.failsP (fun w => ExecFloat.Binary.ofNatBits w) ρ = false)
+    (hspec : PowrSpec64In (Fn2DI.run ⟨"mathri_powr_in",
+      powrIRI fun ax y => pcInCallIR nf coreName acc L E ax y⟩)
+      (Fn2DI.fails ⟨"mathri_powr_in",
+        powrIRI fun ax y => pcInCallIR nf coreName acc L E ax y⟩)) :
     CertifiedPowrIn where
-  fn := ⟨"mathri_powr_in", powInFastIR nf L E slowName (powrIRI fun ax y => pcInCallIR nf coreName acc L E ax y)⟩
+  fn := ⟨"mathri_powr_in", powInFastIR nf L E slowName
+      (powrIRI fun ax y => pcInCallIR nf coreName acc L E ax y)⟩
   theorem_ := thm
   sound := by
-    have hev : Fn2DI.run ⟨"mathri_powr_in", powInFastIR nf L E slowName (powrIRI fun ax y => pcInCallIR nf coreName acc L E ax y)⟩ =
+    have hev : Fn2DI.run ⟨"mathri_powr_in", powInFastIR nf L E slowName
+        (powrIRI fun ax y => pcInCallIR nf coreName acc L E ax y)⟩ =
         Fn2DI.run ⟨"mathri_powr_in", powrIRI fun ax y => pcInCallIR nf coreName acc L E ax y⟩ :=
       funext fun x => funext fun y => by
         unfold Fn2DI.run Exp.eval
         rw [powrInFast_eval nf L E slowName acc coreName x y]
-    rw [hev]; exact hspec
+    have hfl : Fn2DI.fails ⟨"mathri_powr_in", powInFastIR nf L E slowName
+        (powrIRI fun ax y => pcInCallIR nf coreName acc L E ax y)⟩ =
+        Fn2DI.fails ⟨"mathri_powr_in", powrIRI fun ax y =>
+          pcInCallIR nf coreName acc L E ax y⟩ :=
+      funext fun x => funext fun y => powrInFast_fails nf L E slowName acc hacc coreName x y
+    rw [hev, hfl]; exact hspec
 
 def wrapPownIn (nf : Bool) (L : L64Words) (E : E64Words) (slowName coreNameN coreName thm : String)
-    (acc : Exp [.u64, .u64, .u64] .u64) (hacc : ∀ ρ, acc.failsP (fun w => ExecFloat.Binary.ofNatBits w) ρ = false)
-    (hspec : PownSpec64In (Fn2NDI.run ⟨"mathri_pown_in", pownIRI fun ax n => pncInCallIR nf coreNameN coreName acc L E ax n⟩)
-      (Fn2NDI.fails ⟨"mathri_pown_in", pownIRI fun ax n => pncInCallIR nf coreNameN coreName acc L E ax n⟩)) :
+    (acc : Exp [.u64, .u64, .u64] .u64)
+    (hacc : ∀ ρ, acc.failsP (fun w => ExecFloat.Binary.ofNatBits w) ρ = false)
+    (hspec : PownSpec64In (Fn2NDI.run ⟨"mathri_pown_in",
+      pownIRI fun ax n => pncInCallIR nf coreNameN coreName acc L E ax n⟩)
+      (Fn2NDI.fails ⟨"mathri_pown_in",
+        pownIRI fun ax n => pncInCallIR nf coreNameN coreName acc L E ax n⟩)) :
     CertifiedPownIn where
-  fn := ⟨"mathri_pown_in", pownInFastIR nf L E slowName (pownIRI fun ax n => pncInCallIR nf coreNameN coreName acc L E ax n)⟩
+  fn := ⟨"mathri_pown_in", pownInFastIR nf L E slowName
+      (pownIRI fun ax n => pncInCallIR nf coreNameN coreName acc L E ax n)⟩
   theorem_ := thm
   sound := by
-    have hev : Fn2NDI.run ⟨"mathri_pown_in", pownInFastIR nf L E slowName (pownIRI fun ax n => pncInCallIR nf coreNameN coreName acc L E ax n)⟩ =
-        Fn2NDI.run ⟨"mathri_pown_in", pownIRI fun ax n => pncInCallIR nf coreNameN coreName acc L E ax n⟩ :=
+    have hev : Fn2NDI.run ⟨"mathri_pown_in", pownInFastIR nf L E slowName
+        (pownIRI fun ax n => pncInCallIR nf coreNameN coreName acc L E ax n)⟩ =
+        Fn2NDI.run ⟨"mathri_pown_in", pownIRI fun ax n =>
+          pncInCallIR nf coreNameN coreName acc L E ax n⟩ :=
       funext fun x => funext fun n => by
         unfold Fn2NDI.run Exp.eval
         rw [pownInFast_eval nf L E slowName acc coreNameN coreName x n]
-    have hfl : Fn2NDI.fails ⟨"mathri_pown_in", pownInFastIR nf L E slowName (pownIRI fun ax n => pncInCallIR nf coreNameN coreName acc L E ax n)⟩ =
-        Fn2NDI.fails ⟨"mathri_pown_in", pownIRI fun ax n => pncInCallIR nf coreNameN coreName acc L E ax n⟩ :=
-      funext fun x => funext fun n => pownInFast_fails nf L E slowName acc hacc coreNameN coreName x n
+    have hfl : Fn2NDI.fails ⟨"mathri_pown_in", pownInFastIR nf L E slowName
+        (pownIRI fun ax n => pncInCallIR nf coreNameN coreName acc L E ax n)⟩ =
+        Fn2NDI.fails ⟨"mathri_pown_in", pownIRI fun ax n =>
+          pncInCallIR nf coreNameN coreName acc L E ax n⟩ :=
+      funext fun x => funext fun n => pownInFast_fails nf L E slowName acc hacc
+        coreNameN coreName x n
     rw [hev, hfl]; exact hspec
 
 /-- `mathri_pow_in`, around the core as the C function `coreName nf`. -/
 def powIn (nf : Bool) (thm : String) : CertifiedPowIn :=
   wrapPowIn nf Log2.F64.Data.W Exp2.F64.Data.W (if nf then "pow_in_nofma_slow" else "pow_in_slow")
-    (coreName nf) thm (paAccInIR CR.AccData.D [.u64, .u64, .u64]) <| by
+    (coreName nf) thm (paAccInIR CR.AccData.D [.u64, .u64, .u64]) (paAccInIR_nf CR.AccData.D) <| by
       have h : ∀ x y, Fn2DI.run ⟨"mathri_pow_in", powIRI fun ax y => pcInCallIR nf (coreName nf)
           (paAccInIR CR.AccData.D [.u64, .u64, .u64]) Log2.F64.Data.W Exp2.F64.Data.W ax y⟩ x y =
           ((powGI (pcMagInM nf Log2.F64.Data.W Exp2.F64.Data.W CR.AccData.D) x y).1,
-            (powGI (pcMagInM nf Log2.F64.Data.W Exp2.F64.Data.W CR.AccData.D) x y).2.1) := fun x y => by
+            (powGI (pcMagInM nf Log2.F64.Data.W Exp2.F64.Data.W CR.AccData.D)
+              x y).2.1) := fun x y => by
         unfold Fn2DI.run Exp.eval
         rw [powIRI_eval (pcInCallIR_ok (coreName nf) _ Log2.F64.Data.W Exp2.F64.Data.W) x y,
           powGIW_eq]
-      rw [funext₂ h]
+      have hf : ∀ x y, Fn2DI.fails ⟨"mathri_pow_in",
+        powIRI fun ax y => pcInCallIR nf (coreName nf)
+          (paAccInIR CR.AccData.D [.u64, .u64, .u64]) Log2.F64.Data.W Exp2.F64.Data.W ax y⟩ x y =
+          powGF (pcMagInF nf Log2.F64.Data.W Exp2.F64.Data.W CR.AccData.D) x y := fun x y => by
+        unfold Fn2DI.fails
+        exact powIRI_fails (pcInCallIR_fok (coreName nf) (paAccInIR_nf CR.AccData.D)
+          Log2.F64.Data.W Exp2.F64.Data.W) x y
+      rw [funext₂ h, funext₂ hf]
       exact powGI_in Log2.F64.Inst.inst Exp2.F64.Inst.inst Log2.F64.Inst.accOK CR.AccData.ok rn lin
 
 /-- `mathri_powr_in`, around the same core as `mathri_pow_in`. -/
 def powrIn (nf : Bool) (thm : String) : CertifiedPowrIn :=
-  wrapPowrIn nf Log2.F64.Data.W Exp2.F64.Data.W (if nf then "powr_in_nofma_slow" else "powr_in_slow")
-    (coreName nf) thm (paAccInIR CR.AccData.D [.u64, .u64, .u64]) <| by
-      have h : ∀ x y, Fn2DI.run ⟨"mathri_powr_in", powrIRI fun ax y => pcInCallIR nf (coreName nf)
+  wrapPowrIn nf Log2.F64.Data.W Exp2.F64.Data.W
+    (if nf then "powr_in_nofma_slow" else "powr_in_slow")
+    (coreName nf) thm (paAccInIR CR.AccData.D [.u64, .u64, .u64]) (paAccInIR_nf CR.AccData.D) <| by
+      have h : ∀ x y, Fn2DI.run ⟨"mathri_powr_in",
+        powrIRI fun ax y => pcInCallIR nf (coreName nf)
           (paAccInIR CR.AccData.D [.u64, .u64, .u64]) Log2.F64.Data.W Exp2.F64.Data.W ax y⟩ x y =
           ((powrGI (pcMagInM nf Log2.F64.Data.W Exp2.F64.Data.W CR.AccData.D) x y).1,
-            (powrGI (pcMagInM nf Log2.F64.Data.W Exp2.F64.Data.W CR.AccData.D) x y).2.1) := fun x y => by
+            (powrGI (pcMagInM nf Log2.F64.Data.W Exp2.F64.Data.W CR.AccData.D)
+              x y).2.1) := fun x y => by
         unfold Fn2DI.run Exp.eval
         rw [powrIRI_eval (pcInCallIR_ok (coreName nf) _ Log2.F64.Data.W Exp2.F64.Data.W) x y,
           powrGIW_eq]
-      rw [funext₂ h]
+      have hf : ∀ x y, Fn2DI.fails ⟨"mathri_powr_in",
+        powrIRI fun ax y => pcInCallIR nf (coreName nf)
+          (paAccInIR CR.AccData.D [.u64, .u64, .u64]) Log2.F64.Data.W Exp2.F64.Data.W ax y⟩ x y =
+          powrGF (pcMagInF nf Log2.F64.Data.W Exp2.F64.Data.W CR.AccData.D) x y := fun x y => by
+        unfold Fn2DI.fails
+        exact powrIRI_fails (pcInCallIR_fok (coreName nf) (paAccInIR_nf CR.AccData.D)
+          Log2.F64.Data.W Exp2.F64.Data.W) x y
+      rw [funext₂ h, funext₂ hf]
       exact powrGI_in Log2.F64.Inst.inst Exp2.F64.Inst.inst Log2.F64.Inst.accOK CR.AccData.ok rn lin
 
 /-- `mathri_pown_in`, around the core as the C function `coreNameN nf`, which calls `pow_in`'s core
 `coreName nf` for `|n| ≤ 2^53`. -/
 def pownIn (nf : Bool) (thm : String) : CertifiedPownIn :=
-  wrapPownIn nf Log2.F64.Data.W Exp2.F64.Data.W (if nf then "pown_in_nofma_slow" else "pown_in_slow")
+  wrapPownIn nf Log2.F64.Data.W Exp2.F64.Data.W
+    (if nf then "pown_in_nofma_slow" else "pown_in_slow")
     (coreNameN nf) (coreName nf) thm (paAccInIR CR.AccData.D [.u64, .u64, .u64])
     (paAccInIR_nf CR.AccData.D) <| by
-      have h : ∀ x n, Fn2NDI.run ⟨"mathri_pown_in", pownIRI fun ax n => pncInCallIR nf (coreNameN nf)
-          (coreName nf) (paAccInIR CR.AccData.D [.u64, .u64, .u64]) Log2.F64.Data.W Exp2.F64.Data.W ax n⟩ x n =
+      have h : ∀ x n, Fn2NDI.run ⟨"mathri_pown_in",
+        pownIRI fun ax n => pncInCallIR nf (coreNameN nf)
+          (coreName nf) (paAccInIR CR.AccData.D [.u64, .u64, .u64])
+          Log2.F64.Data.W Exp2.F64.Data.W ax n⟩ x n =
           ((pownGI (pncMagInM nf Log2.F64.Data.W Exp2.F64.Data.W CR.AccData.D) x n).1,
-            (pownGI (pncMagInM nf Log2.F64.Data.W Exp2.F64.Data.W CR.AccData.D) x n).2.1) := fun x n => by
+            (pownGI (pncMagInM nf Log2.F64.Data.W Exp2.F64.Data.W CR.AccData.D)
+              x n).2.1) := fun x n => by
         unfold Fn2NDI.run Exp.eval
         rw [pownIRI_eval (pncInCallIR_ok (coreNameN nf) (coreName nf) _ Log2.F64.Data.W
           Exp2.F64.Data.W) x n, pownGIW_eq]
@@ -121,7 +173,8 @@ def pownIn (nf : Bool) (thm : String) : CertifiedPownIn :=
           Exp2.F64.Data.W ax n⟩ x n =
           pownGF (pncMagInF nf Log2.F64.Data.W Exp2.F64.Data.W CR.AccData.D) x n := fun x n => by
         unfold Fn2NDI.fails
-        exact pownIRI_fails (pncInCallIR_fok (coreNameN nf) (coreName nf) (paAccInIR_nf CR.AccData.D)
+        exact pownIRI_fails (pncInCallIR_fok (coreNameN nf) (coreName nf)
+          (paAccInIR_nf CR.AccData.D)
           Log2.F64.Data.W Exp2.F64.Data.W) x n
       rw [funext₂ h, funext₂ hf]
       exact pownGI_in Log2.F64.Inst.inst Exp2.F64.Inst.inst Log2.F64.Inst.accOK CR.AccData.ok rn lin

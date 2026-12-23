@@ -2,8 +2,9 @@
 The output of the accurate path of the interval binary64 powers (`paOutIn`): with `N = 2^256 + R`
 and `c = 2^(ie' - 2304)`, a real `s` with `|s - N·c| < 64·c` is enclosed by the word
 `paOutIn R ie'` (`Mathri.Pow.InN64`), unless that word has its top bit set: then the binary64 of
-the word without it is within `128·c < s/2^248` of `s`, and `s` is that binary64 wherever the
-table-maker's dilemma axiom applies (`paOutIn_in`).
+the word without it is a finite binary64 within `128·c < s/2^248` of `s` (`paOutIn_near`), which
+the exact check then compares with `s`, or which is `s` under a table-maker's dilemma axiom
+(`paOutIn_in`).
 
 With the half-step counts `J± = ⌊(N ± 64)/H⌋` (`J₊`, `J₋`) of `paOut` (`H` half the grid step in units of `c`),
 `J₊ = J₋` or `J₊` odd means that no grid point lies in `(N - 64, N + 64]`: `s` is strictly between
@@ -273,27 +274,36 @@ theorem paOutIn_spec {R ie' : ℕ} {s : ℝ} (hR : R < 2 ^ 256)
     have hres := paIn_step hc0 hg hF hK hFK hN0 hlo hhi hs1' hs2'
     exact ⟨fun _ => hres, fun h => absurd h (by omega)⟩
 
-/-- **The output under the axiom**: where every binary64 within `s/2^248` of `s` is `s`, the word
-`paOutIn R ie'` encloses `s`. -/
-theorem paOutIn_in {R ie' : ℕ} {s : ℝ} (hR : R < 2 ^ 256)
+/-- **The output names a binary64 near `s`**: where its top bit is set, the rest of the word is a
+finite binary64 within `2^-248·s` of `s` (as `paOutIn_spec`, for `s` within `64·c` of `R`'s
+value). -/
+theorem paOutIn_near {R ie' : ℕ} {s : ℝ} (hR : R < 2 ^ 256)
     (hs : |s - (2 ^ 256 + R : ℕ) * (2 : ℝ) ^ ((ie' : ℤ) - 2304)| < 64 * (2 : ℝ) ^ ((ie' : ℤ) - 2304))
-    (hax : ∀ z : Binary64, Fin64 z → |s - val z| < s / 2 ^ 248 → s = val z) :
-    InN64 (paOutIn R ie') s := by
-  obtain ⟨h1, h2⟩ := paOutIn_spec hR hs
-  by_cases hw : paOutIn R ie' < 2 ^ 63
-  · exact h1 hw
-  obtain ⟨hl, hd⟩ := h2 (by omega)
+    (hw : 2 ^ 63 ≤ paOutIn R ie') :
+    paOutIn R ie' - 2 ^ 63 < 0x7ff0000000000000 ∧
+      |s - val (ExecFloat.Binary.ofNatBits (paOutIn R ie' - 2 ^ 63) : Binary64)| < s / 2 ^ 248 := by
+  obtain ⟨hl, hd⟩ := (paOutIn_spec hR hs).2 hw
   set c : ℝ := (2 : ℝ) ^ ((ie' : ℤ) - 2304) with hc
   have hc0 : 0 < c := by positivity
   have hsl : (2 ^ 256 - 64) * c < s := by
     obtain ⟨hs1, -⟩ := abs_lt.1 hs
-    have hN : (2 ^ 256 : ℝ) ≤ ((2 ^ 256 + R : ℕ) : ℝ) := by push_cast; linarith only [show (0:ℝ) ≤ R by positivity]
+    have hN : (2 ^ 256 : ℝ) ≤ ((2 ^ 256 + R : ℕ) : ℝ) := by
+      push_cast; linarith only [show (0:ℝ) ≤ R by positivity]
     nlinarith only [hs1, hN, hc0]
-  have heq := hax _ (fin_of_word hl) (by
-    refine hd.trans_le ?_
-    rw [le_div_iff₀ (by norm_num)]
-    nlinarith only [hsl, hc0])
-  have := inN_exact hl heq.symm
+  refine ⟨hl, hd.trans_le ?_⟩
+  rw [le_div_iff₀ (by norm_num)]
+  nlinarith only [hsl, hc0]
+
+/-- **The output under an axiom**: where every binary64 within `s/2^248` of `s` is `s`, the word
+`paOutIn R ie'` encloses `s` (for `atan2pi_in`, whose output needs no exact check). -/
+theorem paOutIn_in {R ie' : ℕ} {s : ℝ} (hR : R < 2 ^ 256)
+    (hs : |s - (2 ^ 256 + R : ℕ) * (2 : ℝ) ^ ((ie' : ℤ) - 2304)| < 64 * (2 : ℝ) ^ ((ie' : ℤ) - 2304))
+    (hax : ∀ z : Binary64, Fin64 z → |s - val z| < s / 2 ^ 248 → s = val z) :
+    InN64 (paOutIn R ie') s := by
+  by_cases hw : paOutIn R ie' < 2 ^ 63
+  · exact (paOutIn_spec hR hs).1 hw
+  obtain ⟨hl, hd⟩ := paOutIn_near hR hs (by omega)
+  have := inN_exact hl (hax _ (fin_of_word hl) hd).symm
   rwa [Nat.sub_add_cancel (by omega)] at this
 
 end Mathri.Pow

@@ -257,19 +257,22 @@ private theorem pc_weak' {X th : ℝ} (h : |X - th| ≤ 1 / 2 ^ 50 * |th| + 1 / 
   linarith only [h, this]
 
 set_option maxRecDepth 100000 in
-/-- **The core encloses `x^y`** on `0 < |y| < 2^64`. -/
+/-- **The core encloses `x^y`** on `0 < |y| < 2^64`, unless it fails. -/
 theorem pcCoreInW_in {L : Mathri.Log2.L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hL : Mathri.Log2.L64Inst L c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9)
     {E : E64Words} {c1 c2 c3 c4 : ℚ} (hE : E64Inst E c1 c2 c3 c4)
-    {acW : BitVec 64 → Binary64 → BitVec 64} (hAc : PcAcInOK acW) {ax : BitVec 64} {y : Binary64}
+    {acW : BitVec 64 → Binary64 → BitVec 64} {acF : BitVec 64 → Binary64 → Bool}
+    (hAc : PcAcInOK acW acF) {ax : BitVec 64} {y : Binary64}
     (hx : Fin64 (ofW64 ax)) (hpos : 0 < val (ofW64 ax)) (fy : Fin64 y) (hy0 : val y ≠ 0)
-    (hyw : ExecFloat.Binary.toNatBits y % 2 ^ 63 < 0x43f0000000000000) :
+    (hyw : ExecFloat.Binary.toNatBits y % 2 ^ 63 < 0x43f0000000000000)
+    (hf : pcCoreInFails nf L E acF ax y = false) :
     InN64 (pcCoreInW nf L E acW ax y).toNat (val (ofW64 ax) ^ val y) := by
+  unfold pcCoreInFails at hf
   unfold pcCoreInW
   by_cases ht : pcTiny y = true
   · rw [ite_eq_left ht]
     exact pcOneIn_in hx hpos fy hy0 ((pcTiny_iff y).1 ht)
-  rw [ite_eq_right ht]
+  rw [ite_eq_right ht] at hf ⊢
   have hbe1 : 953 ≤ ExecFloat.Binary.toNatBits y / 2 ^ 52 % 2048 :=
     not_lt.1 fun h => ht ((pcTiny_iff y).2 h)
   have hbe2 := be_le_1086 hyw
@@ -280,13 +283,12 @@ theorem pcCoreInW_in {L : Mathri.Log2.L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 
   obtain ⟨fth, hcr⟩ := pd_crude hL hx hpos fy hy
   have hA := hAc ax y hx hpos fy hbe1 hbe2
   rw [pd_rpow hpos] at hA ⊢
-  refine pcBodyIn_in (acF := false) hE fth (pc_weak' hcr) (fun hth => ?_) (fun h1 h2 _ => hA ?_) ?_
+  refine pcBodyIn_in hE fth (pc_weak' hcr) (fun hth => ?_) (fun h1 h2 hF => hA ?_ hF) hf
   · obtain ⟨-, ftl, htl, het⟩ := pd_t hL hx hpos fy hy (hth.trans (by norm_num))
     exact ⟨ftl, htl.trans (by norm_num), het.trans (by norm_num)⟩
   · have h3 : |val (pdTh nf L ax y)| ≤ 1076 := abs_le.2 ⟨by linarith only [h1], by linarith only [h2]⟩
     obtain ⟨h4, h5⟩ := abs_le.1 hcr
     rw [abs_le]; constructor <;> linarith only [h1, h2, h3, h4, h5]
-  · simp only [pcBodyInFails, ite_self]
 
 set_option maxRecDepth 100000 in
 /-- `y = 1`: the word of `|x|`, exact. -/
@@ -311,13 +313,16 @@ private theorem pcMagInW_one {ax : BitVec 64} {y : Binary64} (hx : Fin64 (ofW64 
 
 set_option exponentiation.threshold 3000 in
 set_option maxRecDepth 100000 in
-/-- **The core's word encloses `x^y`**, on `|x|` and finite `y ≠ 0`. -/
+/-- **The core's word encloses `x^y`**, on `|x|` and finite `y ≠ 0`, unless it fails. -/
 theorem pcMagInW_in {L : Mathri.Log2.L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hL : Mathri.Log2.L64Inst L c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9)
     {E : E64Words} {c1 c2 c3 c4 : ℚ} (hE : E64Inst E c1 c2 c3 c4)
-    {acW : BitVec 64 → Binary64 → BitVec 64} (hAc : PcAcInOK acW) {ax : BitVec 64} {y : Binary64}
-    (hx : Fin64 (ofW64 ax)) (hpos : 0 < val (ofW64 ax)) (fy : Fin64 y) (hy0 : val y ≠ 0) :
+    {acW : BitVec 64 → Binary64 → BitVec 64} {acF : BitVec 64 → Binary64 → Bool}
+    (hAc : PcAcInOK acW acF) {ax : BitVec 64} {y : Binary64}
+    (hx : Fin64 (ofW64 ax)) (hpos : 0 < val (ofW64 ax)) (fy : Fin64 y) (hy0 : val y ≠ 0)
+    (hf : pcMagInFails nf L E acF ax y = false) :
     InN64 (pcMagInW nf L E acW ax y).toNat (val (ofW64 ax) ^ val y) := by
+  unfold pcMagInFails at hf
   have hr0 : 0 < val (ofW64 ax) ^ val y := Real.rpow_pos_of_pos hpos _
   have hay := ax_toNatD y
   unfold pcMagInW
@@ -327,8 +332,10 @@ theorem pcMagInW_in {L : Mathri.Log2.L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c
   rw [ite_eq_right (by simp only [hy1, decide_false, Bool.false_eq_true, not_false_eq_true])]
   by_cases hs : (word64 y &&& 0x7fffffffffffffff#64).toNat < wBig64.toNat
   · rw [ite_eq_left (decide_eq_true hs)]
+    rw [ite_eq_right (by simp only [hy1, decide_false, Bool.false_eq_true, not_false_eq_true]),
+      ite_eq_left (decide_eq_true hs)] at hf
     rw [hay] at hs
-    exact pcCoreInW_in hL hE hAc hx hpos fy hy0 hs
+    exact pcCoreInW_in hL hE hAc hx hpos fy hy0 hs hf
   rw [ite_eq_right (by simp only [hs, decide_false, Bool.false_eq_true, not_false_eq_true])]
   have hy : 2 ^ 64 ≤ |val y| := by
     rw [hay] at hs

@@ -292,7 +292,8 @@ static inline int mathri_rm_dir(mathri_rm_t c) { return (int)(c >> 13) & 3; }
    between the two. MATHRI_RM_RETRY2 is for `f(T x, T y)`, MATHRI_RM_RETRYI2(S, T, I, f) for
    `f(T x, I n)` (I an int64_t or a vector of them); MATHRI_RM_RETRYN, MATHRI_RM_RETRYN2 and
    MATHRI_RM_RETRYNI2 for a program that can fail, which takes the public name first;
-   MATHRI_RM_RETRYR and MATHRI_RM_RETRYR2 for a result of another type R (the interval versions).
+   MATHRI_RM_RETRYR and MATHRI_RM_RETRYR2 for a result of another type R (the interval versions),
+   MATHRI_RM_RETRYRN2 and MATHRI_RM_RETRYRNI2 for one that can fail.
    MATHRI_RM_ENTRY(f, args) begins the program: in any mode but round-to-nearest it returns
    f__rn(args). MATHRI_RM_ALT(g, args) begins a program in binary32 arithmetic instead: in any mode
    but round-to-nearest it returns g(args), a program of the same function that keeps a promise at
@@ -323,12 +324,12 @@ static inline int mathri_rm_dir(mathri_rm_t c) { return (int)(c >> 13) & 3; }
    MATHRI_RM_DIRV does the same on vectors, I the signed integer vectors of the lanes' width, with
    unspecified flags (no O). MATHRI_RM_DIR2 and MATHRI_RM_DIRV2 are for `f(T x, T y)`,
    MATHRI_RM_DIRI2 and MATHRI_RM_DIRVI2 for `f(T x, I n)` (M the signed integer vectors of the float
-   lanes' width). MATHRI_RM_DIRN2 and MATHRI_RM_DIRVN2 are MATHRI_RM_DIR2 and MATHRI_RM_DIRV2 for a
-   program that can fail, which takes the public name first and ignores it there: the interval
-   version does not fail. MATHRI_RM_DIRNI2 and MATHRI_RM_DIRVNI2 are MATHRI_RM_DIRI2 and
-   MATHRI_RM_DIRVI2 for a program that can fail whose interval version can fail too (`pown` for
-   |n| > 2^53): a run of the interval version that cannot decide stops in mathri_fail under the
-   interval version's name, and one that returns gives the directed rounding. MATHRI_RM_DIRA,
+   lanes' width). MATHRI_RM_DIRN2, MATHRI_RM_DIRVN2, MATHRI_RM_DIRNI2 and MATHRI_RM_DIRVNI2 are
+   MATHRI_RM_DIR2, MATHRI_RM_DIRV2, MATHRI_RM_DIRI2 and MATHRI_RM_DIRVI2 for a program that can
+   fail, which takes the public name first and ignores it there: g is the public interval version,
+   which either cannot fail (`atan2`) or, where it cannot decide (`pow`, `powr` and `pown` outside
+   the exponents the searches cover), stops in mathri_fail under its own name; a run that returns
+   gives the directed rounding. MATHRI_RM_DIRA,
    MATHRI_RM_DIRVA, MATHRI_RM_DIRA2, ... (A after DIR or DIRV) do the same for an interval version
    proved in every rounding mode (Mathri.Registry.anyModesIn), printed without its own guard: g, and
    O with it, run in the caller's mode, with no write of the mode (the two FPCR writes serialize the
@@ -372,6 +373,10 @@ static inline int mathri_rm_dir(mathri_rm_t c) { return (int)(c >> 13) & 3; }
 #define MATHRI_RM_RETRYR2(S, R, T, f) S R f(T x, T y); \
   static MATHRI_NOINLINE MATHRI_COLD R f##__rn(T x, T y) { \
     MATHRI_RM_RUN(R, f(x, y), MATHRI_SPILL(x); MATHRI_SPILL(y);) \
+  }
+#define MATHRI_RM_RETRYRN2(S, R, T, f) S R f(const char *mathri_fn, T x, T y); \
+  static MATHRI_NOINLINE MATHRI_COLD R f##__rn(const char *mathri_fn, T x, T y) { \
+    MATHRI_RM_RUN(R, f(mathri_fn, x, y), MATHRI_SPILL(x); MATHRI_SPILL(y);) \
   }
 #define MATHRI_RM_RETRYRI2(S, R, T, I, f) S R f(T x, I n); \
   static MATHRI_NOINLINE MATHRI_COLD R f##__rn(T x, I n) { \
@@ -543,6 +548,7 @@ static inline int mathri_rm_dir(mathri_rm_t c) { return (int)(c >> 13) & 3; }
 #define MATHRI_RM_RETRYNI2(S, T, I, f)
 #define MATHRI_RM_RETRYR(S, R, T, f)
 #define MATHRI_RM_RETRYR2(S, R, T, f)
+#define MATHRI_RM_RETRYRN2(S, R, T, f)
 #define MATHRI_RM_RETRYRI2(S, R, T, I, f)
 #define MATHRI_RM_RETRYRNI2(S, R, T, I, f)
 #define MATHRI_RM_DIR(S, T, f, g, R, O)

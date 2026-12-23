@@ -447,6 +447,10 @@ def DirRef.of64Of2 (d : Dir64Of2) : DirRef :=
   ⟨d.func, d.inF.name, d.inF.progs.name d.impl.fn, true, true,
    s!"Mathri.Dir64Of2.isRound ({d.func} in Mathri.Registry.dirs64Of2)", "dirs64Of2", false⟩
 
+def DirRef.of64Of2F (d : Dir64Of2F) : DirRef :=
+  ⟨d.func, d.inF.name, d.inF.progs.name d.impl.fn, true, true,
+   s!"Mathri.Dir64Of2F.isRound ({d.func} in Mathri.Registry.dirs64Of2F)", "dirs64Of2F", false⟩
+
 def DirRef.ofN (d : Dir32N) : DirRef :=
   ⟨d.func, d.inF.name, d.inF.progs.name d.impl.fn, true, false,
    s!"Mathri.Dir32N.isRound ({d.func} in Mathri.Registry.dirs32N)", "dirs32N", true⟩
@@ -459,7 +463,8 @@ def DirRef.ofN64 (d : Dir64N) : DirRef :=
 an integer. -/
 def dirRefs : List DirRef :=
   Registry.dirs32.map .of1 ++ Registry.dirs32Of2.map .of2 ++ Registry.dirs64.map .of64 ++
-    Registry.dirs64Of2.map .of64Of2 ++ Registry.dirs32N.map .ofN ++ Registry.dirs64N.map .ofN64
+    Registry.dirs64Of2.map .of64Of2 ++ Registry.dirs64Of2F.map .of64Of2F ++
+    Registry.dirs32N.map .ofN ++ Registry.dirs64N.map .ofN64
 
 /-- Whether the interval version `g` runs in every mode without its guard
 (`Mathri.Registry.anyModesIn`, `withAnyIn`): with hardware FMA, and without (no FMA-free variant
@@ -475,10 +480,11 @@ def inAnyDir (g : String) : Bool × Bool :=
 /-- `p` with the directed modes of `d`, when it is the correctly rounded program of `d`'s family.
 A program that can fail (`mathri_atan2_cr`) takes them too when it has two arguments: they run only
 the interval version, which for `atan2` cannot fail (its family has no `InFamily.mayFail`), so
-`Mathri.Dir64Of2.isRound` covers them; round-to-nearest still runs the program. `mathri_pown_cr`
-(a float and an integer) takes them from `pown_in`, which can fail too (`Mathri.Dir64N`): a run that
-returns is the directed rounding, and one that cannot decide stops in `mathri_fail`, where the
-round-to-nearest program can as well (`|n| > 2^53`). -/
+`Mathri.Dir64Of2.isRound` covers them; round-to-nearest still runs the program. `mathri_pow_cr`,
+`mathri_powr_cr` and `mathri_pown_cr` take them from `pow_in`, `powr_in` and `pown_in`, which can
+fail too (`Mathri.Dir64Of2F`, `Mathri.Dir64N`): a run that returns is the directed rounding, and
+one that cannot decide stops in `mathri_fail`, where the round-to-nearest program can as well
+(outside the exponents the searches cover). -/
 def withDir (p : Prog) (d : Option DirRef) : Except String Prog := do
   let some d := d | return p
   if p.acc != .cr || p.work || p.ival then return p

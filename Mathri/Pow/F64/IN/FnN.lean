@@ -172,10 +172,10 @@ def pncMagInW (nf : Bool) (L : L64Words) (E : E64Words) (powW : BitVec 64 → Bi
   else if decide (ax = 0x3ff0000000000000#64) then 0xbff0000000000000#64
   else pncBigInW nf L E acW ax n
 
-/-- Where the whole core fails (`pow_in`'s core never does). -/
-def pncMagInFails (nf : Bool) (L : L64Words) (E : E64Words) (acF : BitVec 64 → BitVec 64 → Bool)
-    (ax n : BitVec 64) : Bool :=
-  if pncSmall n then false
+/-- Where the whole core fails, around `pow_in`'s core's failures `powF`. -/
+def pncMagInFails (nf : Bool) (L : L64Words) (E : E64Words) (powF : BitVec 64 → Binary64 → Bool)
+    (acF : BitVec 64 → BitVec 64 → Bool) (ax n : BitVec 64) : Bool :=
+  if pncSmall n then powF ax (cvt64F n)
   else if decide (ax = 0x3ff0000000000000#64) then false
   else pncBigInFails nf L E acF ax n
 

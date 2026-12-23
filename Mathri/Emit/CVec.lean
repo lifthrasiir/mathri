@@ -1030,8 +1030,6 @@ def defn {Γ : List Ty} {t : Ty} (L : Nat) (rty name : String) (ps : List String
     if intArg && i + 1 == ps.length then s!"const mv_u64x{L} {p}v = mv_in_i64x{L}({p});"
     else s!"const mv_{e}x{L} {p}v = mv_in_{e}x{L}({p});"
   let lines := ((ps.zip (List.range ps.length)).map fun (p, i) => input p i).toArray ++ lines
-  -- an interval version that can fail: only of a float and an integer (`MATHRI_RM_RETRYRNI2`)
-  if rty != aty && body.hasFail && !intArg then throw s!"{name}: an interval version that can fail"
   return (⟨newFuns st.funs funs.size, guarded rty name aty ps lines body.hasFail (scalar := false)
     (ity := if intArg then some s!"mathri_i64x{L}" else none), st.refs⟩, st.funs)
 

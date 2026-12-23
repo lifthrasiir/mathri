@@ -805,6 +805,49 @@ private theorem pcMagInW_on_fast (nf : Bool) (L : L64Words) (E : E64Words)
     unfold absF; exact ofBits_abs d
   simp only [habs, decide_eq_true_iff.2 hlt, ↓reduceIte]
 
+private theorem pcMagInFails_on_fast (nf : Bool) (L : L64Words) (E : E64Words)
+    (acF : BitVec 64 → Binary64 → Bool) {x y : Binary64}
+    (hx_norm : 0x0010000000000000 ≤ (word64 x).toNat)
+    (hy_ne1 : word64 y ≠ 0x3ff0000000000000#64)
+    (hy_big : (word64 y &&& 0x7fffffffffffffff#64).toNat < wBig64.toNat)
+    (hy_nt : pcTiny y = false)
+    (hth : (word64 (y * ((l64KerN nf L x (d64 w1024)).1 + (l64KerN nf L x (d64 w1024)).2)) &&&
+      0x7fffffffffffffff#64).toNat < (0x408fe80000000000#64).toNat) :
+    let r := l64KerN nf L x (d64 w1024)
+    let hn := r.1 + r.2
+    let ln := (r.1 - hn) + r.2
+    let th := y * hn
+    let tl := pdTP nf y hn th + y * ln
+    let k := pdEK nf E th
+    let fl' := pdMA nf (k.1 + k.2.1) (tl * d64 E.wC1) k.2.1
+    let y' := k.1 + fl'
+    let d := (k.1 - y') + fl'
+    let e := k.1 * pdMA nf (ExecFloat.Binary.abs th) (d64 wZ63) (d64 wZ62)
+    e < ExecFloat.Binary.abs d →
+      pcMagInFails nf L E acF (word64 x) y = false := by
+  intro r hn ln th tl k fl' y' d e hlt
+  obtain ⟨h1, h2, h3, h4⟩ := th_lt_1021_spec hth
+  have hnsub : ¬ (word64 x).toNat < wMinN.toNat := by
+    simp only [show wMinN.toNat = 0x0010000000000000 from rfl]; omega
+  have hlog : pdLog nf L (word64 x) = r := by
+    rw [pdLog_eq]; unfold pcX pcA
+    simp only [hnsub, ofW64_word64, decide_false, Bool.false_eq_true, ite_false]; rfl
+  have hhn : pdHn nf L (word64 x) = hn := by unfold pdHn; rw [hlog]
+  have hln : pdLn nf L (word64 x) = ln := by unfold pdLn; rw [hlog, hhn]
+  have hth_eq : pdTh nf L (word64 x) y = th := by unfold pdTh; rw [hhn]
+  have htl_eq : pdTl nf L (word64 x) y = tl := by unfold pdTl; rw [hhn, hln, hth_eq]
+  unfold pcMagInFails pcCoreInFails pcBodyInFails
+  simp only [hy_ne1, hy_big, hy_nt, hth_eq, htl_eq, decide_true, decide_false, Bool.false_eq_true,
+    ite_true, ite_false]
+  rw [h1, h2, h3, h4]
+  simp only [ite_true]
+  change (if decide (e < absF d) then false else acF (word64 x) y) = _
+  have habs : absF d = ExecFloat.Binary.abs d := by
+    unfold absF; exact ofBits_abs d
+  simp only [habs, decide_eq_true_iff.2 hlt, ↓reduceIte]
+
+
+
 /-! ## Public equivalence theorems for all 9 wrappers -/
 
 private theorem powP0FastIR_eq (nf : Bool) (L : L64Words) (E : E64Words) (slowName : String)
@@ -1103,6 +1146,82 @@ private theorem powInFastIR_eq (nf : Bool) (L : L64Words) (E : E64Words) (slowNa
     · rfl
   · simp only [hf, Bool.false_eq_true, ↓reduceIte]
 
+/-- On the fast path's inputs, `pow`'s run fails where the core does. -/
+private theorem powGF_on_fast {magF : BitVec 64 → Binary64 → Bool} {x y : Binary64}
+    (hf : pq64FastW (word64 x) (word64 y &&& 0x7fffffffffffffff#64) = true) :
+    powGF magF x y = magF (word64 x) y := by
+  obtain ⟨hx1, hx2, hxne1, hy1, hy2⟩ := pq64FastW_spec hf
+  have hax : (word64 x &&& 0x7fffffffffffffff#64) = word64 x := ax_eq_ux (by omega)
+  have hxneg : ¬ (0x7fffffffffffffff#64).toNat < (word64 x).toNat := by
+    simp only [show (0x7fffffffffffffff#64).toNat = 2 ^ 63 - 1 from rfl]; omega
+  unfold powGF
+  simp only [hax, hxne1, hxneg,
+    show ¬ (word64 y &&& 0x7fffffffffffffff#64).toNat < (1#64).toNat by
+      simp only [show (1#64).toNat = 1 from rfl]; omega,
+    show ¬ (0x7ff0000000000000#64).toNat < (word64 x).toNat by
+      simp only [show (0x7ff0000000000000#64).toNat = 0x7ff0000000000000 from rfl]; omega,
+    show ¬ (0x7ff0000000000000#64).toNat < (word64 y &&& 0x7fffffffffffffff#64).toNat by
+      simp only [show (0x7ff0000000000000#64).toNat = 0x7ff0000000000000 from rfl]; omega,
+    show ¬ (word64 x).toNat < (1#64).toNat by
+      simp only [show (1#64).toNat = 1 from rfl]; omega,
+    show word64 x ≠ 0x7ff0000000000000#64 from fun e => by
+      have := congrArg BitVec.toNat e
+      simp only [show (0x7ff0000000000000#64).toNat = 0x7ff0000000000000 from rfl] at this; omega,
+    show (word64 y &&& 0x7fffffffffffffff#64).toNat < (0x7ff0000000000000#64).toNat by
+      simp only [show (0x7ff0000000000000#64).toNat = 0x7ff0000000000000 from rfl]; omega,
+    decide_false, decide_true, Bool.false_eq_true, ite_false, ite_true]
+
+/-- On the fast path's inputs, `powr`'s run fails where the core does. -/
+private theorem powrGF_on_fast {magF : BitVec 64 → Binary64 → Bool} {x y : Binary64}
+    (hf : pq64FastW (word64 x) (word64 y &&& 0x7fffffffffffffff#64) = true) :
+    powrGF magF x y = magF (word64 x) y := by
+  obtain ⟨hx1, hx2, hxne1, hy1, hy2⟩ := pq64FastW_spec hf
+  have hax : (word64 x &&& 0x7fffffffffffffff#64) = word64 x := ax_eq_ux (by omega)
+  unfold powrGF
+  simp only [hax, hxne1,
+    show ¬ (0x7ff0000000000000#64).toNat < (word64 x).toNat by
+      simp only [show (0x7ff0000000000000#64).toNat = 0x7ff0000000000000 from rfl]; omega,
+    show ¬ (0x7ff0000000000000#64).toNat < (word64 y &&& 0x7fffffffffffffff#64).toNat by
+      simp only [show (0x7ff0000000000000#64).toNat = 0x7ff0000000000000 from rfl]; omega,
+    show ¬ (0x8000000000000000#64).toNat < (word64 x).toNat by
+      simp only [show (0x8000000000000000#64).toNat = 0x8000000000000000 from rfl]; omega,
+    show ¬ (word64 x).toNat < (1#64).toNat by
+      simp only [show (1#64).toNat = 1 from rfl]; omega,
+    show word64 x ≠ 0x7ff0000000000000#64 from fun e => by
+      have := congrArg BitVec.toNat e
+      simp only [show (0x7ff0000000000000#64).toNat = 0x7ff0000000000000 from rfl] at this; omega,
+    show ¬ (word64 y &&& 0x7fffffffffffffff#64).toNat < (1#64).toNat by
+      simp only [show (1#64).toNat = 1 from rfl]; omega,
+    show (word64 y &&& 0x7fffffffffffffff#64).toNat < (0x7ff0000000000000#64).toNat by
+      simp only [show (0x7ff0000000000000#64).toNat = 0x7ff0000000000000 from rfl]; omega,
+    decide_false, decide_true, Bool.false_eq_true, ite_false, ite_true]
+
+private theorem powInFastIR_fails_eq (nf : Bool) (L : L64Words) (E : E64Words) (slowName : String)
+    {slowBody : Exp [.f64, .f64] (.tup [.f64, .f64])} {acF : BitVec 64 → Binary64 → Bool}
+    (hslow : ∀ x y, pq64FastW (word64 x) (word64 y &&& 0x7fffffffffffffff#64) = true →
+      slowBody.failsP (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons x .nil)) =
+        pcMagInFails nf L E acF (word64 x) y)
+    (x y : Binary64) :
+    (powInFastIR nf L E slowName slowBody).failsP (fun w => ExecFloat.Binary.ofNatBits w)
+        (.cons y (.cons x .nil)) =
+      slowBody.failsP (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons x .nil)) := by
+  unfold powInFastIR
+  simp only [pq64FastInIR, magPosIR64, Exp.failsP, Exp.evalP, Env.get, Env.pushT, List.reverseAux,
+    l64KerNIR_eval, pdTPIR_eval, pdEKIR_eval, pdMAIR_eval, ofBits_abs,
+    l64KerNIR_nf, pdTPIR_fails, pdEKIR_nf, fw_pdMAIR_fails, ite_self, Bool.false_or, Bool.or_false]
+  change (if pq64FastInW (word64 x) (word64 y) (word64 y &&& 0x7fffffffffffffff#64) then _ else
+    slowBody.failsP _ (.cons y (.cons x .nil))) = _
+  by_cases hf : pq64FastInW (word64 x) (word64 y) (word64 y &&& 0x7fffffffffffffff#64) = true
+  · simp only [hf, ↓reduceIte]
+    split_ifs with hth hlt
+    · obtain ⟨hf0, hy_ne1⟩ := pq64FastInW_spec hf
+      obtain ⟨hx1, _, _, hy1, hy2⟩ := pq64FastW_spec hf0
+      rw [hslow x y hf0, pcMagInFails_on_fast nf L E acF hx1 hy_ne1 hy2 (pcTiny_false_of_ay hy1)
+        (of_decide_eq_true hth) (of_decide_eq_true hlt)]
+    · rfl
+    · rfl
+  · simp only [hf, Bool.false_eq_true, ↓reduceIte]
+
 theorem powInFast_eval (nf : Bool) (L : L64Words) (E : E64Words) (slowName : String)
     (acc : Exp [.u64, .u64, .u64] .u64) (coreName : String) (x y : Binary64) :
     (powInFastIR nf L E slowName (powIRI (pcInCallIR nf coreName acc L E))).evalP
@@ -1120,6 +1239,32 @@ theorem powrInFast_eval (nf : Bool) (L : L64Words) (E : E64Words) (slowName : St
         (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons x .nil)) :=
   powInFastIR_eq nf L E slowName (acW := pcAcInW (fun w => ExecFloat.Binary.ofNatBits w) acc)
     (fun x y hf => by rw [powrIRI_eval (pcInCallIR_ok coreName acc L E), powrGIW_on_fast hf]) x y
+
+theorem powInFast_fails (nf : Bool) (L : L64Words) (E : E64Words) (slowName : String)
+    (acc : Exp [.u64, .u64, .u64] .u64)
+    (hacc : ∀ ρ, acc.failsP (fun w => ExecFloat.Binary.ofNatBits w) ρ = false)
+    (coreName : String) (x y : Binary64) :
+    (powInFastIR nf L E slowName (powIRI (pcInCallIR nf coreName acc L E))).failsP
+        (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons x .nil)) =
+      (powIRI (pcInCallIR nf coreName acc L E)).failsP
+        (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons x .nil)) := by
+  refine powInFastIR_fails_eq nf L E slowName
+    (acF := pcAcInFails (fun w => ExecFloat.Binary.ofNatBits w) acc) (fun x y hf => ?_) x y
+  rw [powIRI_fails (pcInCallIR_fok coreName hacc L E)]
+  exact powGF_on_fast hf
+
+theorem powrInFast_fails (nf : Bool) (L : L64Words) (E : E64Words) (slowName : String)
+    (acc : Exp [.u64, .u64, .u64] .u64)
+    (hacc : ∀ ρ, acc.failsP (fun w => ExecFloat.Binary.ofNatBits w) ρ = false)
+    (coreName : String) (x y : Binary64) :
+    (powInFastIR nf L E slowName (powrIRI (pcInCallIR nf coreName acc L E))).failsP
+        (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons x .nil)) =
+      (powrIRI (pcInCallIR nf coreName acc L E)).failsP
+        (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons x .nil)) := by
+  refine powInFastIR_fails_eq nf L E slowName
+    (acF := pcAcInFails (fun w => ExecFloat.Binary.ofNatBits w) acc) (fun x y hf => ?_) x y
+  rw [powrIRI_fails (pcInCallIR_fok coreName hacc L E)]
+  exact powrGF_on_fast hf
 
 theorem pownInFast_eval (nf : Bool) (L : L64Words) (E : E64Words) (slowName : String)
     (acc : Exp [.u64, .u64, .u64] .u64) (coreNameN coreName : String) (x : Binary64) (n : BitVec 64) :
@@ -1178,6 +1323,10 @@ theorem pownInFast_fails (nf : Bool) (L : L64Words) (E : E64Words) (slowName : S
         show word64 x ≠ 0x7ff0000000000000#64 from fun e => by
           have := congrArg BitVec.toNat e; simp only [show (0x7ff0000000000000#64).toNat = 0x7ff0000000000000 from rfl] at this; omega,
         decide_false, Bool.false_eq_true, ↓reduceIte]
+      obtain ⟨hy_big, hy_nt, hy_ne1⟩ := cvt64_small_words hsm hne0
+      obtain ⟨-, hne1⟩ := pq64FastNInW_spec hf
+      exact (pcMagInFails_on_fast nf L E _ hx1 (hy_ne1 hne1) hy_big hy_nt (of_decide_eq_true hth)
+        (of_decide_eq_true hlt)).symm
     · rfl
     · rfl
   · simp only [hf, Bool.false_eq_true, ↓reduceIte]

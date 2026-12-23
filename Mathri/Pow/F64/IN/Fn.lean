@@ -26,6 +26,7 @@ public import Mathri.Pow.F64.FnN
 public import Mathri.Pow.F64.IN.Ends
 public import Mathri.Pow.F64.IN.LinAcc
 public import Mathri.Exp2.F64.IN.Fn
+public import Mathri.Pow.F64.IN.Exact
 
 @[expose] public section
 
@@ -42,15 +43,34 @@ abbrev Ends64 := Binary64 × Binary64 × Unit
 
 /-! ## The core -/
 
-/-- The accurate path's word program on `W` and the word `wy`, as the C function
-`pow_accurate_in_word`. -/
-def pcAccInIR (acc : Exp [.u64, .u64, .u64] .u64) {Γ : List Ty} (W wy : Exp Γ .u64) : Exp Γ .u64 :=
-  .call (ps := [.u64, .u64, .u64]) "pow_accurate_in_word" .cold acc
-    (.tcons (.shr wy 52) (.tcons (.or (.and wy (.word 0xfffffffffffff#64)) (.word 0x10000000000000#64))
-      (.tcons W .tnil)))
+/-- The accurate path's function, on `[y, ax, wy, W]`: the word `aw` of `acc` on `W` and the word
+`wy` (the C function `pow_accurate_in_word`), or, when it names a binary64 near `x^y` (top bit set),
+the exact check `ex` (`pxvIR`, the C function `pow_exact_in`) on `aw`, `ax`, `y`, which returns `aw`
+or fails. The check is a parameter, as the exact path of `pow_cr`'s core is: proofs about the core
+see only what `pxvIR_eval` and `pxvIR_fails` say of it, and the kernel does not walk its program. -/
+def pcAccInBodyIR (acc : Exp [.u64, .u64, .u64] .u64) (ex : Exp [.f64, .u64, .u64] .u64) :
+    Exp [.f64, .u64, .u64, .u64] .u64 :=
+  -- aw: [y, ax, wy, W]
+  .let_ (.call (ps := [.u64, .u64, .u64]) "pow_accurate_in_word" .cold acc
+    (.tcons (.shr (v# 2) 52)
+      (.tcons (.or (.and (v# 2) (.word 0xfffffffffffff#64)) (.word 0x10000000000000#64))
+      (.tcons (v# 3) .tnil))))
+  -- [aw, y, ax, wy, W]
+  (.ite (.ult (.word 0x7fffffffffffffff#64) (v# 0))
+    (.call (ps := [.u64, .u64, .f64]) "pow_exact_in" .dontCare ex
+      (.tcons (v# 0) (.tcons (v# 2) (.tcons (v# 1) .tnil))))
+    (v# 0))
+
+/-- The call of the accurate path on `W`, `wy`, `ax`, `y`, as the C function `pow_accurate_in`. -/
+def pcAccInIR (acc : Exp [.u64, .u64, .u64] .u64) (ex : Exp [.f64, .u64, .u64] .u64) {Γ : List Ty}
+    (W wy ax : Exp Γ .u64)
+    (y : Exp Γ .f64) : Exp Γ .u64 :=
+  .call (ps := [.u64, .u64, .u64, .f64]) "pow_accurate_in" .cold (pcAccInBodyIR acc ex)
+    (.tcons W (.tcons wy (.tcons ax (.tcons y .tnil))))
 
 /-- The fast path and its test, on `[tl, th, ln, hn, l, h, x', a, y, ax]`. -/
-def pcFastInIR (nf : Bool) (acc : Exp [.u64, .u64, .u64] .u64) (E : E64Words) :
+def pcFastInIR (nf : Bool) (acc : Exp [.u64, .u64, .u64] .u64) (ex : Exp [.f64, .u64, .u64] .u64)
+    (E : E64Words) :
     Exp [.f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64, .u64] .u64 :=
   -- [th, tl, th, …], then the kernel: [sb, fl, th', th, tl, th, …]
   .let_ (v# 1)
@@ -67,17 +87,18 @@ def pcFastInIR (nf : Bool) (acc : Exp [.u64, .u64, .u64] .u64) (E : E64Words) :
   -- [e, d, y', fl', sb, fl, th', th, tl, th, ln, hn, l, h, x', a, y, ax]
   (.ite (.lt64 (v# 0) (.ofBits64 (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64))))
     (.isub (.iadd (.bits64 (v# 2)) (.shl (.shr (v# 4) 12) 52)) (.shr (.bits64 (v# 1)) 63))
-    (pcAccInIR acc (pcWIR (v# 14) (v# 17)) (.bits64 (v# 16)))))))))
+    (pcAccInIR acc ex (pcWIR (v# 14) (v# 17)) (.bits64 (v# 16)) (v# 17) (v# 16))))))))
 
 /-- The core from `th`, `tl` on, context `[tl, th, ln, hn, l, h, x', a, y, ax]`. -/
-def pcBodyInIR (nf : Bool) (acc : Exp [.u64, .u64, .u64] .u64) (E : E64Words) :
+def pcBodyInIR (nf : Bool) (acc : Exp [.u64, .u64, .u64] .u64) (ex : Exp [.f64, .u64, .u64] .u64)
+    (E : E64Words) :
     Exp [.f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64, .u64] .u64 :=
   .ite (.lt64 (v# 1) (.f64 w1025))
     (.ite (.lt64 (.f64 wM1076) (v# 1))
       (.ite (.lt64 (.f64 wM1021) (v# 1))
-        (.ite (.lt64 (v# 1) (.f64 w1023)) (pcFastInIR nf acc E)
-          (pcAccInIR acc (pcWIR (v# 6) (v# 9)) (.bits64 (v# 8))))
-        (pcAccInIR acc (pcWIR (v# 6) (v# 9)) (.bits64 (v# 8))))
+        (.ite (.lt64 (v# 1) (.f64 w1023)) (pcFastInIR nf acc ex E)
+          (pcAccInIR acc ex (pcWIR (v# 6) (v# 9)) (.bits64 (v# 8)) (v# 9) (v# 8)))
+        (pcAccInIR acc ex (pcWIR (v# 6) (v# 9)) (.bits64 (v# 8)) (v# 9) (v# 8)))
       (.word 0#64))
     (.word 0x7ff0000000000000#64)
 
@@ -90,7 +111,8 @@ def pcOneInIR : Exp [.f64, .u64] .u64 :=
       (.word 0x3ff0000000000000#64) (.word 0x3fefffffffffffff#64))
 
 /-- The core on `|y| < 2^64`, context `[y, ax]`. -/
-def pcCoreInIR (nf : Bool) (acc : Exp [.u64, .u64, .u64] .u64) (L : L64Words) (E : E64Words) :
+def pcCoreInIR (nf : Bool) (acc : Exp [.u64, .u64, .u64] .u64) (ex : Exp [.f64, .u64, .u64] .u64)
+    (L : L64Words) (E : E64Words) :
     Exp [.f64, .u64] .u64 :=
   .ite (.ult (.and (.shr (.bits64 (v# 0)) 52) (.word 2047#64)) (.word 953#64)) pcOneInIR
   -- a: [y, ax]
@@ -107,14 +129,15 @@ def pcCoreInIR (nf : Bool) (acc : Exp [.u64, .u64, .u64] .u64) (L : L64Words) (E
   (.let_ (.mul64 (v# 6) (v# 1))
   -- tl: [th, ln, hn, l, h, x', a, y, ax]
   (.let_ (.add64 (pdTPIR nf (v# 7) (v# 2) (v# 0)) (.mul64 (v# 7) (v# 1)))
-  (pcBodyInIR nf acc E))))))))
+  (pcBodyInIR nf acc ex E))))))))
 
 /-- The whole core, context `[y, ax]`: `y = 1`, then `|y| ≥ 2^64` first. -/
-def pcMagInWIR (nf : Bool) (acc : Exp [.u64, .u64, .u64] .u64) (L : L64Words) (E : E64Words) :
+def pcMagInWIR (nf : Bool) (acc : Exp [.u64, .u64, .u64] .u64) (ex : Exp [.f64, .u64, .u64] .u64)
+    (L : L64Words) (E : E64Words) :
     Exp [.f64, .u64] .u64 :=
   .ite (.eq (.bits64 (v# 0)) (.word 0x3ff0000000000000#64)) (.or (v# 1) (.word 0x8000000000000000#64))
   (.ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word wBig64))
-    (pcCoreInIR nf acc L E)
+    (pcCoreInIR nf acc ex L E)
     (.ite (.eq (v# 1) (.word 0x3ff0000000000000#64)) (.word 0xbff0000000000000#64)
     (.ite (.eq (.ite (.ult (v# 1) (.word 0x3ff0000000000000#64)) (.word 1#64) (.word 0#64))
         (.ite (.ult (.word 0x7fffffffffffffff#64) (.bits64 (v# 0))) (.word 1#64) (.word 0#64)))
@@ -123,7 +146,7 @@ def pcMagInWIR (nf : Bool) (acc : Exp [.u64, .u64, .u64] .u64) (L : L64Words) (E
 /-- The call of the core on `(ax, y)`, as the C function `name`. -/
 def pcInCallIR (nf : Bool) (name : String) (acc : Exp [.u64, .u64, .u64] .u64) (L : L64Words)
     (E : E64Words) {Γ : List Ty} (ax : Exp Γ .u64) (y : Exp Γ .f64) : Exp Γ .u64 :=
-  .call (ps := [.u64, .f64]) name .hot (pcMagInWIR nf acc L E) (.tcons ax (.tcons y .tnil))
+  .call (ps := [.u64, .f64]) name .hot (pcMagInWIR nf acc pxvIR L E) (.tcons ax (.tcons y .tnil))
 
 /-! ## The core's models -/
 
@@ -169,15 +192,36 @@ def pcOneInW (ax : BitVec 64) (y : Binary64) : BitVec 64 :=
     0x3ff0000000000000#64
   else 0x3fefffffffffffff#64
 
+/-- The accurate path's word on `ax`, `y`, around the word `aw` of `acc`: `aw`, or `0` where the
+exact check fails. -/
+def pcAcInM (aw ax : BitVec 64) (y : Binary64) : BitVec 64 :=
+  if decide ((0x7fffffffffffffff#64).toNat < aw.toNat) then (if pxvOK ax y aw then aw else 0#64)
+  else aw
+
+/-- Where the accurate path fails, around the word `aw` of `acc`: its top bit is set and the exact
+check does not pass. -/
+def pcAcInMF (aw ax : BitVec 64) (y : Binary64) : Bool :=
+  decide ((0x7fffffffffffffff#64).toNat < aw.toNat) && !pxvOK ax y aw
+
 /-- The accurate path's word on `ax`, `y`. -/
 def pcAcInW (pool : ℕ → Binary32) (acc : Exp [.u64, .u64, .u64] .u64) (ax : BitVec 64) (y : Binary64) :
     BitVec 64 :=
-  pcAccF pool acc (pcWW ax) (word64 y)
+  pcAcInM (pcAccF pool acc (pcWW ax) (word64 y)) ax y
+
+/-- Where the accurate path fails on `ax`, `y`. -/
+def pcAcInFails (pool : ℕ → Binary32) (acc : Exp [.u64, .u64, .u64] .u64) (ax : BitVec 64)
+    (y : Binary64) : Bool :=
+  pcAcInMF (pcAccF pool acc (pcWW ax) (word64 y)) ax y
 
 /-- The core's word on `|y| < 2^64`, around the accurate path's word `acW` on `ax`, `y`. -/
 def pcCoreInW (nf : Bool) (L : L64Words) (E : E64Words) (acW : BitVec 64 → Binary64 → BitVec 64)
     (ax : BitVec 64) (y : Binary64) : BitVec 64 :=
   if pcTiny y then pcOneInW ax y else pcBodyInW nf E (acW ax y) (pdTh nf L ax y) (pdTl nf L ax y)
+
+/-- Where the core fails on `|y| < 2^64`, around the accurate path's failures `acF`. -/
+def pcCoreInFails (nf : Bool) (L : L64Words) (E : E64Words) (acF : BitVec 64 → Binary64 → Bool)
+    (ax : BitVec 64) (y : Binary64) : Bool :=
+  if pcTiny y then false else pcBodyInFails nf E (acF ax y) (pdTh nf L ax y) (pdTl nf L ax y)
 
 /-- The whole core's word. -/
 def pcMagInW (nf : Bool) (L : L64Words) (E : E64Words) (acW : BitVec 64 → Binary64 → BitVec 64)
@@ -190,6 +234,14 @@ def pcMagInW (nf : Bool) (L : L64Words) (E : E64Words) (acW : BitVec 64 → Bina
       (if decide ((0x7fffffffffffffff#64).toNat < (word64 y).toNat) then 1#64 else 0#64)) then
     0x7ff0000000000000#64
   else 0#64
+
+/-- Where the whole core fails. -/
+def pcMagInFails (nf : Bool) (L : L64Words) (E : E64Words) (acF : BitVec 64 → Binary64 → Bool)
+    (ax : BitVec 64) (y : Binary64) : Bool :=
+  if decide (word64 y = 0x3ff0000000000000#64) then false
+  else if decide ((word64 y &&& 0x7fffffffffffffff#64).toNat < wBig64.toNat) then
+    pcCoreInFails nf L E acF ax y
+  else false
 
 /-! ## The ends of a word -/
 

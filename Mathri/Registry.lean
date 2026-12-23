@@ -16,6 +16,7 @@ module
 public import Mathri.Promise.AnyModeIn
 public import Mathri.Promise.Alt2
 public import Mathri.Promise.CR64
+public import Mathri.Promise.Dir64F
 public import Mathri.Sin.F32.P3.GenM256
 public import Mathri.Sin.F32.P5.GenM256
 public import Mathri.Sin.F32.P3.GenM32768
@@ -1909,12 +1910,6 @@ def dirs64Of2 : List Dir64Of2 :=
   [⟨"hypot", .mk Hypot.norm, fun _ _ => True, Hypot.hypotIn,
      Hypot.ofHypotIn Hypot.F64.IN.Gen.certified Hypot.F64.IN.Gen.inNoFma,
      fun _ h x y hx hy _ => by rw [Erased.out_mk]; exact h.1 x y hx hy⟩,
-   ⟨"pow", .mk Pow.powR, fun vx vy => vx ≠ 0 ∧ (0 < vx ∨ Pow.IsInt vy), Pow.powIn,
-     Pow.ofPowIn Pow.F64.IN.Inst.pow_in Pow.F64.IN.Inst.pow_inNoFma,
-     fun _ h x y hx hy hd => by rw [Erased.out_mk]; exact h.1 x y ⟨hx, hy, hd.1, hd.2⟩⟩,
-   ⟨"powr", .mk Pow.powR, fun vx _ => 0 < vx, Pow.powrIn,
-     Pow.ofPowrIn Pow.F64.IN.Inst.powr_in Pow.F64.IN.Inst.powr_inNoFma,
-     fun _ h x y hx hy hd => by rw [Erased.out_mk]; exact h.1 x y ⟨hx, hy, hd⟩⟩,
    ⟨"atan2", .mk Real.atan2R, fun vy vx => vy ≠ 0 ∧ vx ≠ 0, Atan2.atan2In,
      Atan2.ofAtan2In Atan2.F64.IN.Inst.atan2_in Atan2.F64.IN.Inst.atan2_inNoFma,
      fun _ h y x hy hx hd => by rw [Erased.out_mk]; exact h.1 y x hy hx hd.1 hd.2⟩,
@@ -1922,10 +1917,22 @@ def dirs64Of2 : List Dir64Of2 :=
      Atanpi.ofAtan2piIn Atanpi.F64.IN.Atan2Gen.atan2pi_in Atanpi.F64.IN.Atan2Gen.atan2pi_inNoFma,
      fun _ h y x hy hx hd => by rw [Erased.out_mk]; exact h.1 y x hy hx hd.1 hd.2⟩]
 
+/-- The binary64 families of two arguments whose `mathri_<func>_cr` takes the directed rounding
+modes from a strict interval version that may fail (`Mathri.Dir64Of2F`), in the order of the C:
+`pow` and `powr` where `y` is not an integer from `-180` to `13113`, where a run that returns is
+correctly rounded and a run that cannot decide aborts in `mathri_fail`. -/
+def dirs64Of2F : List Dir64Of2F :=
+  [⟨"pow", .mk Pow.powR, fun vx vy => vx ≠ 0 ∧ (0 < vx ∨ Pow.IsInt vy), Pow.powIn,
+     Pow.ofPowIn Pow.F64.IN.Inst.pow_in Pow.F64.IN.Inst.pow_inNoFma,
+     fun _ h x y hx hy hd hf => by rw [Erased.out_mk]; exact h.1 x y ⟨hx, hy, hd.1, hd.2⟩ hf⟩,
+   ⟨"powr", .mk Pow.powR, fun vx _ => 0 < vx, Pow.powrIn,
+     Pow.ofPowrIn Pow.F64.IN.Inst.powr_in Pow.F64.IN.Inst.powr_inNoFma,
+     fun _ h x y hx hy hd hf => by rw [Erased.out_mk]; exact h.1 x y ⟨hx, hy, hd⟩ hf⟩]
+
 /-- The binary64 families of a float and an integer whose `mathri_<func>_cr` takes the directed
 rounding modes from a strict interval version that may fail (`Mathri.Dir64N`), in the order of the
-C: `pown` for `|n| > 2^53`, where a run that returns is correctly rounded and a run that cannot
-decide aborts in `mathri_fail`. -/
+C: `pown` for `n` outside `-180` to `13113`, where a run that returns is correctly rounded and a
+run that cannot decide aborts in `mathri_fail`. -/
 def dirs64N : List Dir64N :=
   [⟨"pown", .mk fun x n => x ^ n, fun vx _ => vx ≠ 0, Pow.pownIn,
      Pow.ofPownIn Pow.F64.IN.Inst.pown_in Pow.F64.IN.Inst.pown_inNoFma,
