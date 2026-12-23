@@ -170,7 +170,7 @@ theorem px_sound {ax : BitVec 64} {y : Binary64} (hx : Fin64 (ofW64 ax)) (hpos :
     have qm : Q.m = pxMulW Q.n Q.r5 pxJs Q.r5 := rfl
     have qA : Q.A = (Q.t >>> (Q.kk.toNat % 64)) * Q.n + 1075#64 := rfl
     have qB : Q.B = (1088#64 >>> (Q.kk.toNat % 64)) * Q.n := rfl
-    unfold pxOKB at hok
+    unfold pxOKB pxOKBW at hok
     simp only [Bool.and_eq_true, decide_eq_true_eq, Bool.not_eq_true', decide_eq_false_iff_not,
       Bool.or_eq_true] at hok
     obtain ⟨hs, hyc, r0, r1, r2, r3, r4, hlow, hRT, hAB, hodd, hfin⟩ := hok

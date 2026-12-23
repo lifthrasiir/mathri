@@ -145,7 +145,7 @@ theorem px_caseA {x y e : ℝ} (hx : x = 2 ^ e) (he : e * y = -1075) :
   linarith only [this, h3]
 
 /-- **The power of a root**: `(r^(2^k))^(n/2^k) = r^n`. -/
-private theorem px_rpow {r : ℝ} (hr : 0 ≤ r) (k n : ℕ) :
+theorem px_rpow {r : ℝ} (hr : 0 ≤ r) (k n : ℕ) :
     (r ^ (2 ^ k : ℕ)) ^ ((n : ℝ) / 2 ^ k) = r ^ n := by
   rw [← Real.rpow_natCast r (2 ^ k), ← Real.rpow_mul hr,
     show ((2 ^ k : ℕ) : ℝ) * ((n : ℝ) / 2 ^ k) = (n : ℝ) by push_cast; field_simp, Real.rpow_natCast]

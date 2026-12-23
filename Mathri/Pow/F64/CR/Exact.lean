@@ -127,8 +127,10 @@ def pxQ (mx ex my ey : BitVec 64) : PxQ :=
 def pxRootOK (kk : BitVec 64) (i : ℕ) (r r' : BitVec 64) : Bool :=
   if decide ((BitVec.ofNat 64 i).toNat < kk.toNat) then decide (r' * r' = r) else true
 
-/-- The checks of the general case. -/
-def pxOKB (sy ey my : BitVec 64) (Q : PxQ) (mx : BitVec 64) : Bool :=
+/-- The checks of the general case, up to the last ones, `fin`: `y > 0`, `y = n/2^k` with `k ≤ 5`
+and `n ≤ 34`, `r5` the `2^k`-th root of `mx`, `2^k` dividing `ex - 1075`, `r5^n < 2^54` and
+`A ≥ B`. -/
+def pxOKBW (sy ey my : BitVec 64) (Q : PxQ) (mx : BitVec 64) (fin : Bool) : Bool :=
   decide (sy = 0#64) &&
   ((if decide (ey.toNat < 1075) then
       (decide ((1075#64 - ey).toNat < 6) && decide (my.toNat < 35))
@@ -137,10 +139,15 @@ def pxOKB (sy ey my : BitVec 64) (Q : PxQ) (mx : BitVec 64) : Bool :=
   (pxRootOK Q.kk 3 Q.r3 Q.r4 && (pxRootOK Q.kk 4 Q.r4 Q.r5 &&
   (decide (Q.t &&& ((1#64 <<< (Q.kk.toNat % 64)) - 1#64) = 0#64) &&
   (!decide ((pxRT.getD ((Q.n.setWidth 32).toNat % 64) 0).toNat < Q.r5.toNat) &&
-  (!decide (Q.A.toNat < Q.B.toNat) &&
-  (decide (Q.m &&& 1#64 = 1#64) &&
-  (decide (Q.A - Q.B = 0#64) ||
-    (decide ((0x0020000000000000#64).toNat < Q.m.toNat) && decide ((Q.A - Q.B).toNat < 2046)))))))))))))
+  (!decide (Q.A.toNat < Q.B.toNat) && fin)))))))))
+
+/-- The checks of the general case: `pxOKBW`'s, then `m = r5^n` odd and `m·2^(eb-1075)` a midpoint
+(`eb = A - B`). -/
+def pxOKB (sy ey my : BitVec 64) (Q : PxQ) (mx : BitVec 64) : Bool :=
+  pxOKBW sy ey my Q mx
+    (decide (Q.m &&& 1#64 = 1#64) &&
+    (decide (Q.A - Q.B = 0#64) ||
+      (decide ((0x0020000000000000#64).toNat < Q.m.toNat) && decide ((Q.A - Q.B).toNat < 2046))))
 
 /-- `|ex - 1075|`, the exponent of `x = 2^(ex-1075)` in magnitude. -/
 def pxD (ex : BitVec 64) : BitVec 64 :=
@@ -230,14 +237,20 @@ def pxRootIR {Γ : List Ty} (kk r : Exp Γ .u64) (i : ℕ) : Exp Γ .u64 :=
 def pxRootOKIR {Γ : List Ty} (kk r r' : Exp Γ .u64) (i : ℕ) : Exp Γ .bool :=
   .ite (.ult (.word (BitVec.ofNat 64 i)) kk) (.eq (.imul r' r') r) pxT
 
-/-- The context of the general case's test: `[B, A, m, t, r5, r4, r3, r2, r1, kk, n, sy, ey, my,
-ex, mx, wy, y, ax]`. -/
-abbrev PxCtxB : List Ty :=
-  [.u64, .u64, .u64, .u64, .u64, .u64, .u64, .u64, .u64, .u64, .u64, .u64, .u64, .u64, .u64, .u64,
-    .u64, .f64, .u64]
+/-- The context `[sy, ey, my, ex, mx, wy, y, ax]` above `Γ`. -/
+abbrev PxCtx8 (Γ : List Ty) : List Ty :=
+  .u64 :: .u64 :: .u64 :: .u64 :: .u64 :: .u64 :: .f64 :: .u64 :: Γ
 
-/-- The general case's test. -/
-def pxCondB : Exp PxCtxB .bool :=
+/-- The context of the general case's test above `Γ`: `[B, A, m, t, r5, r4, r3, r2, r1, kk, n, sy,
+ey, my, ex, mx, wy, y, ax]`. -/
+abbrev PxCtxBT (Γ : List Ty) : List Ty :=
+  .u64 :: .u64 :: .u64 :: .u64 :: .u64 :: .u64 :: .u64 :: .u64 :: .u64 :: .u64 :: .u64 :: PxCtx8 Γ
+
+/-- The context of the general case's test. -/
+abbrev PxCtxB : List Ty := PxCtxBT []
+
+/-- The general case's test, up to the last checks `fin` (`pxOKBW`). -/
+def pxCondBW {Γ : List Ty} (fin : Exp (PxCtxBT Γ) .bool) : Exp (PxCtxBT Γ) .bool :=
     (pxAnd (.eq (v# 11) (.word 0#64))
     (pxAnd (.ite (.ult (v# 12) (.word 1075#64))
         (pxAnd (.ult (.isub (.word 1075#64) (v# 12)) (.word 6#64)) (.ult (v# 13) (.word 35#64)))
@@ -250,11 +263,15 @@ def pxCondB : Exp PxCtxB .bool :=
     (pxAnd (pxRootOKIR (v# 9) (v# 5) (v# 4) 4)
     (pxAnd (.eq (.and (v# 3) (.isub (.shlv (.word 1#64) (v# 9)) (.word 1#64))) (.word 0#64))
     (.ite (.ult (.table pxRT (.trunc (v# 10))) (v# 4)) pxF
-    (.ite (.ult (v# 1) (v# 0)) pxF
+    (.ite (.ult (v# 1) (v# 0)) pxF fin))))))))))
+
+/-- The general case's test. -/
+def pxCondB : Exp PxCtxB .bool :=
+  pxCondBW
     (pxAnd (.eq (.and (v# 2) (.word 1#64)) (.word 1#64))
     (.ite (.eq (.isub (v# 1) (v# 0)) (.word 0#64)) pxT
       (pxAnd (.ult (.word 0x0020000000000000#64) (v# 2))
-        (.ult (.isub (v# 1) (v# 0)) (.word 2046#64)))))))))))))))
+        (.ult (.isub (v# 1) (v# 0)) (.word 2046#64)))))
 
 /-- The general case's word and failure. -/
 def pxTailB : Exp PxCtxB .u64 :=
@@ -263,8 +280,9 @@ def pxTailB : Exp PxCtxB .u64 :=
       (.iadd (.shr (v# 2) 1) (.and (.shr (v# 2) 1) (.word 1#64))))
     (.fail (.tcons (.ofBits64 (v# 18)) (.tcons (v# 17) .tnil)))
 
-/-- The quantities of the general case around `F`, context `[sy, ey, my, ex, mx, wy, y, ax]`. -/
-def pxLetsB (F : Exp PxCtxB .u64) : Exp [.u64, .u64, .u64, .u64, .u64, .u64, .f64, .u64] .u64 :=
+/-- The quantities of the general case around `F`, context `[sy, ey, my, ex, mx, wy, y, ax]` above
+`Γ`. -/
+def pxLetsB {Γ : List Ty} (F : Exp (PxCtxBT Γ) .u64) : Exp (PxCtx8 Γ) .u64 :=
   -- n
   .let_ (.ite (.ult (v# 1) (.word 1075#64)) (v# 2) (.shlv (v# 2) (.isub (v# 1) (.word 1075#64))))
   -- kk: [n, sy, ey, my, ex, mx, …]
@@ -315,9 +333,13 @@ def pxBodyA : Exp [.u64, .u64, .u64, .u64, .u64, .u64, .f64, .u64] .u64 :=
 def pxSplitIR : Exp [.u64, .u64, .u64, .u64, .u64, .u64, .f64, .u64] .u64 :=
   .ite (.eq (v# 4) (.word 1#64)) pxBodyA pxBodyB
 
-/-- The word of `y`, stripped, around `F`, context `[ex, mx, wy, y, ax]`. -/
-def pxPreY (F : Exp [.u64, .u64, .u64, .u64, .u64, .f64, .u64] .u64) :
-    Exp [.u64, .u64, .u64, .f64, .u64] .u64 :=
+/-- The context `[ey, my, ex, mx, wy, y, ax]` above `Γ`. -/
+abbrev PxCtx7 (Γ : List Ty) : List Ty :=
+  .u64 :: .u64 :: .u64 :: .u64 :: .u64 :: .f64 :: .u64 :: Γ
+
+/-- The word of `y`, stripped, around `F`, context `[ex, mx, wy, y, ax]` above `Γ`. -/
+def pxPreY {Γ : List Ty} (F : Exp (PxCtx7 Γ) .u64) :
+    Exp (.u64 :: .u64 :: .u64 :: .f64 :: .u64 :: Γ) .u64 :=
   .unpack (pxStripIR
       (.ite (.eq (.and (.shr (v# 2) 52) (.word 0x7ff#64)) (.word 0#64)) (.and (v# 2) (.word pxM52))
         (.or (.and (v# 2) (.word pxM52)) (.word 0x0010000000000000#64)))
@@ -326,8 +348,8 @@ def pxPreY (F : Exp [.u64, .u64, .u64, .u64, .u64, .f64, .u64] .u64) :
   -- [ey, my, ex, mx, wy, y, ax]
   F
 
-/-- The words of `x` and `y`, stripped, around `F`, context `[y, ax]`. -/
-def pxPre (F : Exp [.u64, .u64, .u64, .u64, .u64, .f64, .u64] .u64) : Exp [.f64, .u64] .u64 :=
+/-- The words of `x` and `y`, stripped, around `F`, context `[y, ax]` above `Γ`. -/
+def pxPre {Γ : List Ty} (F : Exp (PxCtx7 Γ) .u64) : Exp (.f64 :: .u64 :: Γ) .u64 :=
   .let_ (.bits64 (v# 0))
   -- [wy, y, ax]
   (.unpack (pxStripIR

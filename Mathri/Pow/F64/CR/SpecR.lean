@@ -45,7 +45,7 @@ private theorem powrIR_fails {mag : ∀ {Γ' : List Ty}, Exp Γ' .u64 → Exp Γ
 
 /-- **The core's branch**: on finite `x > 0`, `x ≠ 1` and finite `y ≠ 0`, a run that does not
 fail has the core not fail on `(x, y)`. -/
-private theorem powrGF_mag {magFl : BitVec 64 → Binary64 → Bool} {x y : Binary64}
+theorem powrGF_mag {magFl : BitVec 64 → Binary64 → Bool} {x y : Binary64}
     (hf : powrGF magFl x y = false) (hxf : Fin64 x) (hx0 : 0 < val x) (hyf : Fin64 y)
     (hy0 : val y ≠ 0) (hx1 : ExecFloat.Binary.toNatBits x % 2 ^ 63 ≠ 0x3ff0000000000000) :
     magFl (word64 x &&& 0x7fffffffffffffff#64) y = false := by
@@ -72,7 +72,7 @@ private theorem powrGF_mag {magFl : BitVec 64 → Binary64 → Bool} {x y : Bina
 
 set_option maxRecDepth 100000 in
 /-- **The shell does not fail** where the core does not on finite `x > 0` and finite `y`. -/
-private theorem powrGF_nf {magF : BitVec 64 → Binary64 → Bool} {x y : Binary64}
+theorem powrGF_nf {magF : BitVec 64 → Binary64 → Bool} {x y : Binary64}
     (h : Fin64 y → ∀ ax, Fin64 (ofW64 ax) → 0 < val (ofW64 ax) → magF ax y = false) :
     powrGF magF x y = false := by
   have key : ¬ 9218868437227405312 < ExecFloat.Binary.toNatBits x % 9223372036854775808 →

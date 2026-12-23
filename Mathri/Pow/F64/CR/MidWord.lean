@@ -1,7 +1,8 @@
 /-
 The exact path of the correctly rounded binary64 `pow` takes every midpoint, word by word: from the
 facts of `Mathri.Pow.px_mid_pos` and `px_mid_neg` on the stripped `mx`, `ex`, `my`, `ey`, its
-checks pass, `pxOKA` where `mx = 1` (`px_midA`) and `pxOKB` elsewhere (`px_midB`).
+checks pass, `pxOKA` where `mx = 1` (`px_midA`) and `pxOKB` elsewhere (`px_midB`, through
+`px_midW`).
 -/
 module
 
@@ -124,17 +125,18 @@ theorem px_midA {ex my ey sy : BitVec 64} {k N : ℕ} (hex1 : 1 ≤ ex.toNat) (h
       hsh, hmyD]; rfl
 
 set_option maxRecDepth 100000 in
-/-- **The general case**: `mx = r^(2^k) ≠ 1`, `y = N/2^k`, `2P + 1 = r^N` and
-`(ex - 1075)·N = (eb - 1075)·2^k` pass `pxOKB`. -/
-theorem px_midB {mx ex my ey : BitVec 64} {r P eb k N : ℕ} (hmx1 : mx.toNat ≠ 1)
+/-- **The general case up to its last checks**: `mx = r^(2^k) ≠ 1`, `y = N/2^k`, `r^N < 2^54` and
+`(ex - 1075)·N = (eb - 1075)·2^k` pass `pxOKBW`, with `m = r^N` and `A - B = eb`. -/
+theorem px_midW {mx ex my ey : BitVec 64} {r eb k N : ℕ} (hmx1 : mx.toNat ≠ 1)
     (hmxo : mx.toNat % 2 = 1) (hmx53 : mx.toNat ≤ 2 ^ 53) (hex : ex.toNat ≤ 2110)
     (hmy : my.toNat % 2 = 1)
     (hshape : (ey.toNat < 1075 ∧ k = 1075 - ey.toNat ∧ N = my.toNat) ∨
       (1075 ≤ ey.toNat ∧ k = 0 ∧ N = my.toNat * 2 ^ (ey.toNat - 1075)))
-    (hr1 : mx.toNat = r ^ 2 ^ k) (hr2 : 2 * P + 1 = r ^ N)
-    (hd : ((ex.toNat : ℤ) - 1075) * N = ((eb : ℤ) - 1075) * 2 ^ k)
-    (hP : P < 2 ^ 53) (heb : eb ≤ 2045) (hn : 2 ^ 52 ≤ P ∨ eb = 0) :
-    pxOKB 0#64 ey my (pxQ mx ex my ey) mx = true := by
+    (hr1 : mx.toNat = r ^ 2 ^ k) (hrN : r ^ N < 2 ^ 54)
+    (hd : ((ex.toNat : ℤ) - 1075) * N = ((eb : ℤ) - 1075) * 2 ^ k) :
+    (∀ fin : Bool, fin = true → pxOKBW 0#64 ey my (pxQ mx ex my ey) mx fin = true) ∧
+      (pxQ mx ex my ey).m.toNat = r ^ N ∧
+      ((pxQ mx ex my ey).A - (pxQ mx ex my ey).B).toNat = eb := by
   -- `r ≥ 3`, `k ≤ 5`, `1 ≤ N ≤ 34`
   have hr3 : 3 ≤ r := by
     have hr0 : r ≠ 0 := by rintro rfl; rw [zero_pow (by positivity)] at hr1; omega
@@ -152,7 +154,6 @@ theorem px_midB {mx ex my ey : BitVec 64} {r P eb k N : ℕ} (hmx1 : mx.toNat �
       le_trans (Nat.pow_le_pow_right (by norm_num) (Nat.pow_le_pow_right (by norm_num) (by omega)))
         (Nat.pow_le_pow_left hr3 _)
     rw [← hr1] at h1; norm_num at h1; omega
-  have hrN : r ^ N < 2 ^ 54 := by rw [← hr2]; omega
   have hN34 : N ≤ 34 := by
     by_contra h
     have h1 : 3 ^ 35 ≤ r ^ N :=
@@ -256,16 +257,16 @@ theorem px_midB {mx ex my ey : BitVec 64} {r P eb k N : ℕ} (hmx1 : mx.toNat �
   have hBA : Q.B.toNat ≤ Q.A.toNat := by rw [hAv, hBv]; omega
   have hABv : (Q.A - Q.B).toNat = eb := by
     rw [BitVec.toNat_sub_of_le (BitVec.le_def.2 hBA), hAv, hBv]; omega
-  -- `m = r^N = 2P + 1`
-  have hmv : Q.m.toNat = 2 * P + 1 := by
-    rw [hr2, qm, pxMulW_spec (by omega) (by omega) (by rw [hnv, hr5]; exact hrN), hnv, hr5]
+  -- `m = r^N`
+  have hmv : Q.m.toNat = r ^ N := by
+    rw [qm, pxMulW_spec (by omega) (by omega) (by rw [hnv, hr5]; exact hrN), hnv, hr5]
   have hidx : (Q.n.setWidth 32).toNat % 64 = N := by
     rw [BitVec.toNat_setWidth, hnv, Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]
-  unfold pxOKB
-  simp only [Bool.and_eq_true, decide_eq_true_eq, Bool.not_eq_true', decide_eq_false_iff_not,
-    Bool.or_eq_true]
+  refine ⟨fun fin hfin => ?_, hmv, hABv⟩
+  unfold pxOKBW
+  simp only [Bool.and_eq_true, decide_eq_true_eq, Bool.not_eq_true', decide_eq_false_iff_not]
   simp only [decide_eq_true_eq] at hyc
-  refine ⟨trivial, hyc, a0, a1, a2, a3, a4, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨trivial, hyc, a0, a1, a2, a3, a4, ?_, ?_, ?_, hfin⟩
   · -- the low bits of `t`
     apply BitVec.eq_of_toNat_eq
     rw [bv_low Q.t (by omega), hkv, Nat.mod_eq_of_lt (by omega : k < 64), htk]; rfl
@@ -276,8 +277,29 @@ theorem px_midB {mx ex my ey : BitVec 64} {r P eb k N : ℕ} (hmx1 : mx.toNat �
     have : 2 ^ 54 ≤ r ^ N := le_trans this (Nat.pow_le_pow_left hlt _)
     omega
   · rw [hAv, hBv]; omega
+
+set_option maxRecDepth 100000 in
+/-- **The general case**: `mx = r^(2^k) ≠ 1`, `y = N/2^k`, `2P + 1 = r^N` and
+`(ex - 1075)·N = (eb - 1075)·2^k` pass `pxOKB`. -/
+theorem px_midB {mx ex my ey : BitVec 64} {r P eb k N : ℕ} (hmx1 : mx.toNat ≠ 1)
+    (hmxo : mx.toNat % 2 = 1) (hmx53 : mx.toNat ≤ 2 ^ 53) (hex : ex.toNat ≤ 2110)
+    (hmy : my.toNat % 2 = 1)
+    (hshape : (ey.toNat < 1075 ∧ k = 1075 - ey.toNat ∧ N = my.toNat) ∨
+      (1075 ≤ ey.toNat ∧ k = 0 ∧ N = my.toNat * 2 ^ (ey.toNat - 1075)))
+    (hr1 : mx.toNat = r ^ 2 ^ k) (hr2 : 2 * P + 1 = r ^ N)
+    (hd : ((ex.toNat : ℤ) - 1075) * N = ((eb : ℤ) - 1075) * 2 ^ k)
+    (hP : P < 2 ^ 53) (heb : eb ≤ 2045) (hn : 2 ^ 52 ≤ P ∨ eb = 0) :
+    pxOKB 0#64 ey my (pxQ mx ex my ey) mx = true := by
+  obtain ⟨hw, hmv, hABv⟩ :=
+    px_midW hmx1 hmxo hmx53 hex hmy hshape hr1 (by rw [← hr2]; omega) hd
+  rw [← hr2] at hmv
+  unfold pxOKB
+  refine hw _ ?_
+  simp only [Bool.and_eq_true, decide_eq_true_eq, Bool.or_eq_true]
+  refine ⟨?_, ?_⟩
   · apply BitVec.eq_of_toNat_eq
-    rw [BitVec.toNat_and, hmv, show (1#64).toNat = 2 ^ 1 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod]
+    rw [BitVec.toNat_and, hmv, show (1#64).toNat = 2 ^ 1 - 1 from rfl,
+      Nat.and_two_pow_sub_one_eq_mod]
     simp
   · rcases hn with h | h
     · right; rw [hmv, hABv]; exact ⟨by simp; omega, by omega⟩

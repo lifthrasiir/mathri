@@ -142,7 +142,7 @@ theorem pxIR_nf (pool : ℕ → Binary32) (ax : BitVec 64) (y : Binary64) (hx : 
 
 set_option maxRecDepth 100000 in
 /-- **The shell does not fail** where the core does not on finite `x > 0` and finite `y`. -/
-private theorem powGF_nf {magF : BitVec 64 → Binary64 → Bool} {x y : Binary64}
+theorem powGF_nf {magF : BitVec 64 → Binary64 → Bool} {x y : Binary64}
     (h : Fin64 y → ∀ ax, Fin64 (ofW64 ax) → 0 < val (ofW64 ax) → magF ax y = false) :
     powGF magF x y = false := by
   have key : ¬ ExecFloat.Binary.toNatBits y % 9223372036854775808 < 1 →
