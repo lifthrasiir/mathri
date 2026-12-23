@@ -729,11 +729,21 @@ MATHRI_SELA(32, uint32_t, "r", "csel", "w")
 MATHRI_SELA(64, uint64_t, "r", "csel", "x")
 #elif MATHRI_SELECT == 1 || MATHRI_SELECT == 2
 #if MATHRI_SELECT == 2
+/* Both values are in registers before the choice. A constant left to the compiler may be loaded by the
+   masked move itself, and where the mask is clear such a load does not fault: from a page the process
+   has not mapped yet it takes hundreds of cycles (about 600 on Zen 5) and leaves the page unmapped, so
+   that every call pays again. (The SPMD versions' masked loads are of the function's own pool, one page
+   that its other loads map: MATHRI_POOL_ALIGN.) */
+#define MATHRI_IN_REG(v) __asm__("" : "+v"(v))
 static inline MATHRI_ALWAYS_INLINE float mathri_blendf(__mmask8 k, float a, float b) {
+  MATHRI_IN_REG(a);
+  MATHRI_IN_REG(b);
   const __m128 y = _mm_set_ss(b);
   return _mm_cvtss_f32(_mm_mask_move_ss(y, k, y, _mm_set_ss(a)));
 }
 static inline MATHRI_ALWAYS_INLINE double mathri_blendd(__mmask8 k, double a, double b) {
+  MATHRI_IN_REG(a);
+  MATHRI_IN_REG(b);
   const __m128d y = _mm_set_sd(b);
   return _mm_cvtsd_f64(_mm_mask_move_sd(y, k, y, _mm_set_sd(a)));
 }
