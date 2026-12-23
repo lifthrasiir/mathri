@@ -17,6 +17,7 @@
  * With -DMATHRI_TEST_RMODE=<FE_UPWARD, FE_DOWNWARD or FE_TOWARDZERO> (and -frounding-math) the
  * function runs in that rounding mode, and the harness around it in round-to-nearest: for an
  * interval version printed without the rounding-mode guard.
+ * MATHRI_TEST_SAMPLE=N in the environment: on a sample of the words only (tests/sample32.h).
  */
 #include <math.h>
 #include <mpfr.h>
@@ -28,6 +29,7 @@
 
 #include "mathri.h"
 #include "reftab.h"
+#include "sample32.h"
 
 #ifndef REFTAB
 #error "build with -DREFTAB=<the table name, quoted>"
@@ -91,7 +93,7 @@ static void *run(void *arg) {
   mpfr_init2(x, 24);
   mpfr_init2(y, 24);
   evalbuf b = {0};
-  for (uint64_t k = j->lo; k < j->hi; k++) {
+  SAMPLE32_FOR(k, j->lo, j->hi) {
     uint32_t w = (uint32_t)k;
     float xf = f_of(w), lo, hi;
     eval_at(&b, w, &lo, &hi);
@@ -148,6 +150,7 @@ int main(int argc, char **argv) {
   job *jobs = calloc(C, sizeof *jobs);
   pthread_t *th = calloc(T, sizeof *th);
   uint64_t total = (uint64_t)1 << 32;
+  sample32_init(total, sample32_word);
   for (int c = 0; c < C; c++) {
     /* chunks of whole calls */
     jobs[c].lo = total * c / C / LANES * LANES;

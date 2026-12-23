@@ -29,6 +29,7 @@
  *
  * The correctly rounded values are those of the function's table (tests/reftab.h,
  * -DREFTAB=\"sinf\" and so on, in the directory $MATHRI_REFTAB), made with MPFR.
+ * MATHRI_TEST_SAMPLE=N in the environment: on a sample of the words only (tests/sample32.h).
  */
 #include <math.h>
 #include <pthread.h>
@@ -39,6 +40,7 @@
 
 #include "mathri.h"
 #include "reftab.h"
+#include "sample32.h"
 
 #ifndef REFTAB
 #error "build with -DREFTAB=<the table name, quoted>"
@@ -154,13 +156,18 @@ static uint32_t u_of(float f) { uint32_t u; memcpy(&u, &f, 4); return u; }
 #define NV ((uint64_t)1 << 32)
 static uint32_t word_of(uint64_t v) { return (uint32_t)v; }
 #include "lanes32.h"
+/* The index of a word: the inverse of word_of(v_at(k)). */
+static int64_t index_of(uint32_t w) {
+  uint64_t v = w;
+  return (int64_t)(v % (NV / LANES) * LANES + v / (NV / LANES));
+}
 
 typedef struct { uint64_t lo, hi, n, wrong, special, undecided; uint32_t first_wrong; } job;
 
 static void *run(void *arg) {
   job *j = arg;
   evalbuf b = {0};
-  for (uint64_t k = j->lo; k < j->hi; k++) {
+  SAMPLE32_FOR(k, j->lo, j->hi) {
     uint32_t w = word_of(v_at(k));
     float xf = f_of(w);
     float yf = eval_at(&b, k);
@@ -245,6 +252,7 @@ int main(int argc, char **argv) {
   job *jobs = calloc(C, sizeof *jobs);
   pthread_t *th = calloc(T, sizeof *th);
   uint64_t total = (uint64_t)1 << 32;
+  sample32_init(total, index_of);
   for (int c = 0; c < C; c++) {
     jobs[c].lo = total * c / C;
     jobs[c].hi = total * (c + 1) / C;

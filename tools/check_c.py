@@ -44,7 +44,11 @@ SPMD sample, the pairs per class of the two-argument tests and the tools. NTHREA
 of the compiler and the tests (default: the CPUs the process may run on), and of the Lean build:
 at most NTHREADS modules at once, each on one thread (tools/buildpar.py --jobs). ONLY=REGEX checks
 only the binary32 functions whose name matches REGEX from the start, of one argument or two, and
-fails if none does. Run under tools/leanw.py: it builds and runs Lean (unless LEAN=0).
+fails if none does. SAMPLE=N replaces every exhaustive test by one on N random words (3200000, as the
+binary64 tests take per class), one in each of N equal parts of the words, with every constant of the
+function's C plus and minus 1 and the special words (tests/sample32.h): a spot check, for a change that
+leaves the programs as they are. It is remembered apart: a function that passed it still has the
+exhaustive test to pass, and one that passed that is not sampled. Run under tools/leanw.py: it builds and runs Lean (unless LEAN=0).
 """
 import os
 import re
@@ -81,6 +85,15 @@ POSIX = '-D_POSIX_C_SOURCE=200809L'
 def main():
     c = Check('build/c')
     nrandom = os.environ.get('NRANDOM') or '4194304'
+    sample = os.environ.get('SAMPLE') or None
+    if sample and not (sample.isdigit() and 0 < int(sample) <= 2 ** 31):
+        fail(f'SAMPLE={sample}: not a number of words from 1 to 2^31')
+    # the tests read these: never from the caller's environment
+    for v in ('MATHRI_TEST_SAMPLE', 'MATHRI_TEST_WORDS'):
+        os.environ.pop(v, None)
+    if sample:
+        os.environ['MATHRI_TEST_SAMPLE'] = sample
+        say(f'SAMPLE={sample}: on a sample of the words, not all of them')
     c.emit()
     c.objects(*LAYERS)
     c.check_object()
@@ -93,7 +106,7 @@ def main():
     wide = lanes[-1]
     scripts = ['tools/check_c.py', 'tools/checklib.py']
     common_c = c.common(*scripts, 'tests/lanes32.h', 'tests/vec_sinf.c', 'tests/rmode.c',
-                        'tests/reftab.h', 'tests/xzdec.h', 'tests/flags32.c', 'tests/pool.h', 'tests/mpfr_ref.h',
+                        'tests/reftab.h', 'tests/sample32.h', 'tests/xzdec.h', 'tests/flags32.c', 'tests/pool.h', 'tests/mpfr_ref.h',
                         'tests/exhaustive_dir.c', 'tests/pif_ieee.h')
     common_d = c.common(*scripts, 'tests/diff_sinf.c', 'tests/DiffEval.lean')
     rows = [r for r in c.manifest('manifest.txt', 4) if r[3] != ('fma' if c.nofma else 'nofma')]
@@ -131,11 +144,16 @@ def main():
         anym = any_mode(ctext, c.impl(name), c.nofma)
         k = c.key(common_c, name, f'{line} {file_hash("tests/" + harness)}{" dir" if anym else ""} '
                   f'{header(find(tabs, tab))[3]:016x}')
-        if c.cached(name, 'c', k):
+        ks = f'{k} {sample}'
+        if c.cached(name, 'c', k) or sample and c.cached(name, 'sample', ks):
             say(f'{name}: passed before')
             continue
+        words = c.o(f'words_{name}.txt')
+        words.write_text(c.words(name), encoding='utf-8')
+        if sample:
+            os.environ['MATHRI_TEST_WORDS'] = str(words)
 
-        # Exhaustive: NAME_x<wide> on every finite float with |x| <= M, against the table of its
+        # Exhaustive (or on a sample): NAME_x<wide> on every finite float with |x| <= M, against the table of its
         # function (sinf for mathri_sinf*, cosf for mathri_cosf*, …); for a correctly rounded
         # function (p = cr), every word, bit for bit; sinpif, cospif and tanpif on every word
         # (tests/exhaustive_pif.c), the zeros and poles against IEEE 754.
@@ -191,8 +209,6 @@ def main():
                 c.run_exe(f'dir_{name}', c.ncpu)
 
         # SPMD: the scalar function and every version against each other on the sample.
-        words = c.o(f'words_{name}.txt')
-        words.write_text(c.words(name), encoding='utf-8')
         for o, _ in LAYERS:
             for L in lanes:
                 c.link(f'vec_{name}', POSIX, f'-DFN={c.impl(name)}', f'-DLANES={L}', ival, c.inc,
@@ -217,7 +233,7 @@ def main():
                ['-DMATHRI_TEST_DIR'] if dirm else [],
                ['-DMATHRI_TEST_DIR', '-DMATHRI_TEST_ANY'] if anym else [], c.inc, 'tests/rmode.c', c.lib())
         c.run_exe(f'rmode_{name}', 65536)
-        c.passed(name, 'c', k)
+        c.passed(name, *(('sample', ks) if sample else ('c', k)))
 
     # The guard compiles away with -DMATHRI_RM_GUARD=0.
     c.objects(('mathri_norm', '-DMATHRI_RM_GUARD=0'))

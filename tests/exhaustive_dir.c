@@ -12,6 +12,7 @@
  *
  * Build: -DFN=name, the family as in tests/exhaustive_in.c (-DMATHRI_TEST_EXP, ...), -DLANES=L for
  * the SPMD FN_xL, and -frounding-math.  Usage: exhaustive_dir THREADS
+ * MATHRI_TEST_SAMPLE=N in the environment: on a sample of the words only (tests/sample32.h).
  */
 #include <fenv.h>
 #include <math.h>
@@ -24,6 +25,7 @@
 
 #include "mathri.h"
 #include "reftab.h"
+#include "sample32.h"
 
 #ifndef REFTAB
 #error "build with -DREFTAB=<the table name, quoted>"
@@ -84,7 +86,7 @@ static void *run(void *arg) {
   mpfr_init2(y, 24);
   for (int m = 0; m < 3; m++) {
     evalbuf b = {0};
-    for (uint64_t k = j->lo; k < j->hi; k++) {
+    SAMPLE32_FOR(k, j->lo, j->hi) {
       uint32_t w = (uint32_t)k;
       float xf = f_of(w);
       fesetround(modes[m]);
@@ -154,6 +156,7 @@ int main(int argc, char **argv) {
   job *jobs = calloc(C, sizeof *jobs);
   pthread_t *th = calloc(T, sizeof *th);
   uint64_t total = (uint64_t)1 << 32;
+  sample32_init(total, sample32_word);
   for (int c = 0; c < C; c++) {
     jobs[c].lo = total * c / C / LANES * LANES;
     jobs[c].hi = total * (c + 1) / C / LANES * LANES;

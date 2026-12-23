@@ -21,6 +21,7 @@
  *
  * Usage: flags32 THREADS   Build: -DFN=name -DREFTAB=\"func\" [-DPOLE=k] [-DM=bound]
  * [-DMATHRI_TEST_DIR -DMATHRI_TEST_<FAMILY> -frounding-math, with MPFR] (tools/check_c.py).
+ * MATHRI_TEST_SAMPLE=N in the environment: on a sample of the words only (tests/sample32.h).
  */
 #include <fenv.h>
 #include <math.h>
@@ -32,6 +33,7 @@
 #include "mathri.h"
 #include "pool.h"
 #include "reftab.h"
+#include "sample32.h"
 #ifdef MATHRI_TEST_DIR
 #include <float.h>
 #include <mpfr.h>
@@ -146,7 +148,7 @@ static int overflows(float x, int m) {
 static void *run(void *arg) {
   job *j = arg;
   for (int m = 0; m < NMODES; m++)
-  for (uint64_t i = j->lo; i < j->hi; i++) {
+  SAMPLE32_FOR(i, j->lo, j->hi) {
     uint32_t w = (uint32_t)i;
     float x = f_of(w);
     int qnan = isnan(x) && (w & 0x400000u);
@@ -191,6 +193,7 @@ static void *run(void *arg) {
 int main(int argc, char **argv) {
   int T = argc > 1 ? atoi(argv[1]) : 1;
   reftab_load(&tab, REFTAB);
+  sample32_init(1ull << 32, sample32_word);
   static job jobs[POOL_JOBS];
   for (int i = 0; i < POOL_JOBS; i++) {
     jobs[i].lo = (1ull << 32) * (uint64_t)i / POOL_JOBS;

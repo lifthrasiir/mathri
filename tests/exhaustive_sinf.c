@@ -40,6 +40,7 @@
  * and fails the run; the largest error is reported as its upper bound.
  * With -DLANES=L, the same of the SPMD FN_xL (tests/lanes32.h).
  * Build: see tools/check_c.py.
+ * MATHRI_TEST_SAMPLE=N in the environment: on a sample of the words only (tests/sample32.h).
  */
 #include <math.h>
 #include <pthread.h>
@@ -50,6 +51,7 @@
 
 #include "mathri.h"
 #include "reftab.h"
+#include "sample32.h"
 
 #ifndef REFTAB
 #error "build with -DREFTAB=<the table name, quoted>"
@@ -180,6 +182,13 @@ static uint32_t word_of(uint64_t v) {
   return v < top ? (uint32_t)v : v < 2 * top ? (uint32_t)(v - top) | 0x80000000u : 0;
 }
 #include "lanes32.h"
+/* The index of a word: the inverse of word_of(v_at(k)). */
+static int64_t index_of(uint32_t w) {
+  uint64_t v = w & 0x7fffffffu;
+  if (v >= top) return -1; /* outside the domain */
+  v += w >> 31 ? top : 0;
+  return (int64_t)(v % (NV / LANES) * LANES + v / (NV / LANES));
+}
 
 typedef struct {
   uint64_t lo, hi;
@@ -191,7 +200,7 @@ typedef struct {
 static void *run(void *arg) {
   job *j = arg;
   evalbuf b = {0};
-  for (uint64_t k = j->lo; k < j->hi; k++) {
+  SAMPLE32_FOR(k, j->lo, j->hi) {
     uint64_t v = v_at(k);
     if (v >= 2 * top) continue;
     uint32_t w = word_of(v);
@@ -293,6 +302,7 @@ int main(int argc, char **argv) {
   reftab_load(&tab, REFTAB);
   top = full ? 0x80000000u : (uint64_t)u_of(M) + 1; /* words 0 .. bits(M) inclusive */
   nv = (2 * top + LANES - 1) / LANES * LANES;
+  sample32_init(nv, index_of);
   job *jobs = calloc(T, sizeof *jobs);
   pthread_t *th = calloc(T, sizeof *th);
   for (int i = 0; i < T; i++) {
