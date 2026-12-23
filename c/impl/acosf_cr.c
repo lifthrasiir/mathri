@@ -615,3 +615,6 @@ MATHRI_IMPL_ALT mathri_f32x16 mathri_impl_acosf_cr_x16(mathri_f32x16 x) {
 
 /* The public names that run it. */
 MATHRI_THUNK32(acosf, cr, acosf_cr)
+#if MATHRI_FMA
+MATHRI_THUNKS32(acosf, p0, acosf_cr)
+#endif

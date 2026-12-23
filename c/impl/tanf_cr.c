@@ -512,8 +512,6 @@ MATHRI_IMPL mathri_f32x16 mathri_impl_tanf_cr_x16(mathri_f32x16 x) {
 
 /* The public names that run it. */
 MATHRI_THUNK32(tanf, cr, tanf_cr)
-#if !MATHRI_FMA
 MATHRI_THUNKS32(tanf, p0, tanf_cr)
 MATHRI_THUNKS32(tanf, p1, tanf_cr)
 MATHRI_THUNKS32(tanf, p2, tanf_cr)
-#endif

@@ -579,3 +579,11 @@ MATHRI_THUNK64_2(hypot, p41, hypot_p0)
 MATHRI_THUNK64_2(hypot, p42, hypot_p0)
 MATHRI_THUNK64_2(hypot, p43, hypot_p0)
 MATHRI_THUNK64_2(hypot, p44, hypot_p0)
+#if MATHRI_FMA
+#if MATHRI_X86
+MATHRI_THUNKS64_2(hypot, p45, hypot_p0)
+MATHRI_THUNKS64_2(hypot, p46, hypot_p0)
+MATHRI_THUNKS64_2(hypot, p47, hypot_p0)
+MATHRI_THUNKS64_2(hypot, p48, hypot_p0)
+#endif
+#endif

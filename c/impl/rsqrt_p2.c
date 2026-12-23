@@ -451,6 +451,18 @@ MATHRI_THUNK64(rsqrt, p39, rsqrt_p2)
 MATHRI_THUNK64(rsqrt, p40, rsqrt_p2)
 MATHRI_THUNK64(rsqrt, p41, rsqrt_p2)
 MATHRI_THUNK64(rsqrt, p42, rsqrt_p2)
+#if MATHRI_X86
+MATHRI_THUNKS64(rsqrt, p43, rsqrt_p2)
+MATHRI_THUNKS64(rsqrt, p44, rsqrt_p2)
+MATHRI_THUNKS64(rsqrt, p45, rsqrt_p2)
+MATHRI_THUNKS64(rsqrt, p46, rsqrt_p2)
+MATHRI_THUNKS64(rsqrt, p47, rsqrt_p2)
+MATHRI_THUNKS64(rsqrt, p48, rsqrt_p2)
+MATHRI_THUNKS64(rsqrt, p49, rsqrt_p2)
+MATHRI_THUNKS64(rsqrt, p50, rsqrt_p2)
+MATHRI_THUNKS64(rsqrt, p51, rsqrt_p2)
+#endif
+#if !MATHRI_X86
 MATHRI_THUNK64(rsqrt, p43, rsqrt_p2)
 MATHRI_THUNK64(rsqrt, p44, rsqrt_p2)
 MATHRI_THUNK64(rsqrt, p45, rsqrt_p2)
@@ -460,3 +472,4 @@ MATHRI_THUNK64(rsqrt, p48, rsqrt_p2)
 MATHRI_THUNK64(rsqrt, p49, rsqrt_p2)
 MATHRI_THUNK64(rsqrt, p50, rsqrt_p2)
 MATHRI_THUNK64(rsqrt, p51, rsqrt_p2)
+#endif

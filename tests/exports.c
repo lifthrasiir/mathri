@@ -296,7 +296,7 @@ int main(int argc, char **argv) {
      run one program in scalar code and another in the SPMD versions (Registry.rungAt), and each
      is tested as itself, its SPMD versions against its own scalar code. */
   for (unsigned j = 0; j < mathri_nimpls; j++) {
-    if (mathri_impls[j].flags & MATHRI_IMPL_WORK) continue;
+    if (mathri_impls[j].flags & (MATHRI_IMPL_WORK | MATHRI_IMPL_OFF)) continue;
     int run = 0;
     for (unsigned k = 0; k < mathri_nimpls && !run; k++)
       run = used[k] && !strcmp(mathri_impls[k].name, mathri_impls[j].name);

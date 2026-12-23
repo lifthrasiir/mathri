@@ -851,13 +851,13 @@ MATHRI_IMPL mathri_f32x16 mathri_impl_atanhf_p6_x16(mathri_f32x16 x) {
 #endif
 
 /* The public names that run it. */
-MATHRI_THUNK32(atanhf, p6, atanhf_p6)
-MATHRI_THUNK32(atanhf, p7, atanhf_p6)
-MATHRI_THUNK32(atanhf, p8, atanhf_p6)
-MATHRI_THUNK32(atanhf, p9, atanhf_p6)
-MATHRI_THUNK32(atanhf, p10, atanhf_p6)
-MATHRI_THUNK32(atanhf, p11, atanhf_p6)
-MATHRI_THUNK32(atanhf, p12, atanhf_p6)
-MATHRI_THUNK32(atanhf, p13, atanhf_p6)
-MATHRI_THUNK32(atanhf, p14, atanhf_p6)
-MATHRI_THUNK32(atanhf, p15, atanhf_p6)
+MATHRI_THUNKV32(atanhf, p6, atanhf_p6)
+MATHRI_THUNKV32(atanhf, p7, atanhf_p6)
+MATHRI_THUNKV32(atanhf, p8, atanhf_p6)
+MATHRI_THUNKV32(atanhf, p9, atanhf_p6)
+MATHRI_THUNKV32(atanhf, p10, atanhf_p6)
+MATHRI_THUNKV32(atanhf, p11, atanhf_p6)
+MATHRI_THUNKV32(atanhf, p12, atanhf_p6)
+MATHRI_THUNKV32(atanhf, p13, atanhf_p6)
+MATHRI_THUNKV32(atanhf, p14, atanhf_p6)
+MATHRI_THUNKV32(atanhf, p15, atanhf_p6)

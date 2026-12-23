@@ -855,3 +855,14 @@ MATHRI_IMPL mathri_f64x8 mathri_impl_sin_p0_x8(mathri_f64x8 x) {
 /* The public names that run it. */
 MATHRI_THUNK64(sin, p0, sin_p0)
 MATHRI_THUNK64(sin, p1, sin_p0)
+#if MATHRI_FMA
+#if MATHRI_X86
+MATHRI_THUNKS64(sin, p2, sin_p0)
+MATHRI_THUNKS64(sin, p3, sin_p0)
+MATHRI_THUNKS64(sin, p4, sin_p0)
+MATHRI_THUNKS64(sin, p5, sin_p0)
+MATHRI_THUNKS64(sin, p6, sin_p0)
+MATHRI_THUNKS64(sin, p7, sin_p0)
+MATHRI_THUNKS64(sin, p8, sin_p0)
+#endif
+#endif

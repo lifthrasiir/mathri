@@ -23,10 +23,10 @@ mathri_atan2_p12 64 12 fma
 mathri_atan2_p3 64 3 fma
 mathri_atan2_p0 64 0 any
 mathri_atan2_cr 64 cr any
-mathri_pow_p12 64 12 any
 mathri_pow_p0 64 0 any
 mathri_pow_cr 64 cr any
-mathri_powr_p12 64 12 any
+mathri_pow_p12 64 12 fma
+mathri_powr_p12 64 12 fma
 mathri_powr_p0 64 0 any
 mathri_powr_cr 64 cr any
 mathri_atan2pif_p6 32 6 fma

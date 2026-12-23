@@ -45,7 +45,7 @@ The program of `mathri_sinf_cr` uses no FMA. Without its hard cases it is faithf
 
 ### SPMD without tables
 
-`Mathri.Sin.F32.P0.NoFma.certified` is a faithful binary32 `sin` in every rounding mode for the SPMD versions without FMA (theorems `Mathri.Sin.F32.P0.NoFma.certified` and `.any`; proofs in `Mathri/Sin/F32/P0/NoFma/`). The x4, x8 and x16 versions of `p0` and `p3` run it without FMA; their scalar function runs `mathri_sinf_p0_scalar`, which is faster there (8.4 / 2.0 against 14 / 3.9 on Zen 5). It shares the reduction and the two binary64 polynomials of the FMA-free `tanf` kernel ([`docs/tanf.md`](tanf.md#without-fma)) and the paths of `Mathri/Tan/F32/P0/Paths.lean`; in place of the quotient it chooses on the words:
+`Mathri.Sin.F32.P0.NoFma.certified` is a faithful binary32 `sin` in every rounding mode for the SPMD versions without FMA (theorems `Mathri.Sin.F32.P0.NoFma.certified` and `.any`; proofs in `Mathri/Sin/F32/P0/NoFma/`). No public name runs it any more: `mathri_sinf_p0_scalar` is faster in scalar code and in the SPMD versions. It shares the reduction and the two binary64 polynomials of the FMA-free `tanf` kernel ([`docs/tanf.md`](tanf.md#without-fma)) and the paths of `Mathri/Tan/F32/P0/Paths.lean`; in place of the quotient it chooses on the words:
 
     i' = i + 32;  y = (i' & 63) - 32 + t;  s ≈ sin(π·y/128), c ≈ cos(π·y/128)
     r  = (bit 6 of i' ? c : s), negated by bit 7 of i'

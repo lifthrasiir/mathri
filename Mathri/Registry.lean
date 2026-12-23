@@ -353,6 +353,7 @@ public import Mathri.Rsqrt.F32.CR.Any
 public import Mathri.Rsqrt.F32.P2.Gen
 public import Mathri.Rsqrt.F64.CR.Gen
 public import Mathri.Rsqrt.F64.P2.Gen
+public import Mathri.Rsqrt.F64.P43.Gen
 public import Mathri.Erf.Promise
 public import Mathri.Erf.F32.CR.Gen
 public import Mathri.Erf.F32.CR.GenFma
@@ -577,8 +578,12 @@ def rungAt {Fn : Type} {F : Family Fn} (a : Acc) (scalar spmd : Rung F) : Rung F
 `if fma then [cr, p0, pN, …] else [cr', p0', pM, …]`, never one list of pairs, because a program and
 the FMA-free program under the same name need not carry the same accuracies, nor exist at the same
 steps. `work` and `workNoFma` are the other programs on every input, kept for tests and
-measurements, with FMA and without.
+measurements, with FMA and without: what no rung runs, being no faster than a more accurate
+program, or what a program falls back on outside round-to-nearest. A name may be a rung's in one of
+the FMA and FMA-free ladders and a work version's in the other.
 
+- `ladderX86` and `ladderNoFmaX86` are what x86 runs in their place, by default the same. A program
+  that pays only on x86 is in these alone, so that the other two hold only what is faster on the M4.
 - Every program of `ladderNoFma` and `workNoFma`, and its SPMD program, has no FMA.
 - A program without FMA that runs on both kinds of targets is listed in both lists.
 - The same name in both lists means the same promise (the name says the family and the accuracy):
@@ -600,6 +605,8 @@ structure Fam where
   F : Family Fn
   ladder : List (Rung F)
   ladderNoFma : List (Rung F)
+  ladderX86 : List (Rung F) := ladder
+  ladderNoFmaX86 : List (Rung F) := ladderNoFma
   work : List (Rung F) := []
   workNoFma : List (Rung F) := []
 
@@ -611,7 +618,8 @@ def Fam.progsOf (φ : Fam) (l : List (Rung φ.F)) : List (Rung φ.F) :=
 /-- The programs on every input that a target with hardware FMA (`fma`) or without has: its ladder,
 then its work versions. -/
 def Fam.runs (φ : Fam) (fma : Bool) : List (Rung φ.F) :=
-  φ.progsOf (if fma then φ.ladder ++ φ.work else φ.ladderNoFma ++ φ.workNoFma)
+  φ.progsOf (if fma then φ.ladder ++ φ.ladderX86 ++ φ.work
+    else φ.ladderNoFma ++ φ.ladderNoFmaX86 ++ φ.workNoFma)
 
 /-- A rung from a certified program. -/
 def prog {C Fn : Type} {F : Family Fn} (mk : C → Impl F) (c : C) : Rung F := { impl := mk c }
@@ -639,12 +647,15 @@ def sinf : Fam where
   ladder := [
     prog Sin.ofSinf Sin.F32.P12.Gen.certified,
     prog Sin.ofSinf Sin.F32.P3.Gen.certified,
-    prog Sin.ofSinf Sin.F32.P0.Gen.certified,
+    rungAt (.p 0)
+      { impl := Sin.ofSinfCR Sin.F32.CR.CellPoly.Inst.sinf_cr
+          "Mathri.TMD.sinf_tmd, Mathri.TMD.sinf_cell" }
+      (prog Sin.ofSinf Sin.F32.P0.Gen.certified),
     { impl := Sin.ofSinfCR Sin.F32.CR.CellPoly.Inst.sinf_cr
         "Mathri.TMD.sinf_tmd, Mathri.TMD.sinf_cell" }]
   ladderNoFma := [
     rungAt (.p 3) (prog Sin.ofSinf NoFma.sinfP0) (prog Sin.ofSinf Sin.F32.P3.NoFma.Gen.certified),
-    rungAt (.p 0) (prog Sin.ofSinf NoFma.sinfP0) (prog Sin.ofSinf Sin.F32.P0.NoFma.certified),
+    prog Sin.ofSinf NoFma.sinfP0,
     { impl := Sin.ofSinfCR Sin.F32.CR.CellPoly.Inst.sinf_cr
         "Mathri.TMD.sinf_tmd, Mathri.TMD.sinf_cell" }]
   work := [
@@ -652,31 +663,44 @@ def sinf : Fam where
     prog Sin.ofSinf Sin.F32.P3.GenCut4.certified,
     prog Sin.ofSinf Sin.F32.P0.GenAny.certified]
   -- the fallback of `p0` outside round-to-nearest (`altModes32NoFma`)
-  workNoFma := [prog Sin.ofSinf Sin.F32.P0.GenAny.noFma]
+  workNoFma := [prog Sin.ofSinf Sin.F32.P0.GenAny.noFma,
+    prog Sin.ofSinf Sin.F32.P0.NoFma.certified]
 
 def cosf : Fam where
   F := Cos.cosf
   ladder := [
     prog Cos.ofCosf Cos.F32.P12.Gen.certified,
     prog Cos.ofCosf Cos.F32.P3.Gen.certified,
-    prog Cos.ofCosf Cos.F32.P0.Gen.certified,
+    rungAt (.p 0)
+      { impl := Cos.ofCosfCR Cos.F32.CR.CellPoly.Inst.cosf_cr
+          "Mathri.TMD.cosf_tmd, Mathri.TMD.cosf_cell" }
+      (prog Cos.ofCosf Cos.F32.P0.Gen.certified),
     { impl := Cos.ofCosfCR Cos.F32.CR.CellPoly.Inst.cosf_cr
         "Mathri.TMD.cosf_tmd, Mathri.TMD.cosf_cell" }]
   ladderNoFma := [
     rungAt (.p 4) (prog Cos.ofCosf NoFma.cosfP0) (prog Cos.ofCosf Cos.F32.P4.NoFma.Gen.certified),
-    rungAt (.p 0) (prog Cos.ofCosf NoFma.cosfP0) (prog Cos.ofCosf Cos.F32.P0.NoFma.certified),
+    prog Cos.ofCosf NoFma.cosfP0,
     { impl := Cos.ofCosfCR Cos.F32.CR.CellPoly.Inst.cosf_cr
         "Mathri.TMD.cosf_tmd, Mathri.TMD.cosf_cell" }]
   work := [prog Cos.ofCosf Cos.F32.P0.GenAny.certified]
   -- the fallback of `p0` outside round-to-nearest (`altModes32NoFma`)
-  workNoFma := [prog Cos.ofCosf Cos.F32.P0.GenAny.noFma]
+  workNoFma := [prog Cos.ofCosf Cos.F32.P0.GenAny.noFma,
+    prog Cos.ofCosf Cos.F32.P0.NoFma.certified]
 
 def tanf : Fam where
   F := Tan.tanf
-  ladder := [prog Tan.ofTanf Tan.F32.P3.Gen.certified, prog Tan.ofTanf Tan.F32.P0.Gen.certified,
+  ladder := [
+    prog Tan.ofTanf Tan.F32.P3.Gen.certified,
+    rungAt (.p 0)
+      { impl := Tan.ofTanfCR Tan.F32.CR.CellPoly.Inst.tanf_cr
+          "Mathri.TMD.tanf_tmd, Mathri.TMD.tanf_cell"
+        spmd := some (Tan.ofTanfCR Tan.F32.CR.CellPoly.Gen.cr
+          "Mathri.TMD.tanf_cell") }
+      (prog Tan.ofTanf Tan.F32.P0.Gen.certified),
     { impl := Tan.ofTanfCR Tan.F32.CR.CellPoly.Inst.tanf_cr
         "Mathri.TMD.tanf_tmd, Mathri.TMD.tanf_cell"
-      spmd := some (Tan.ofTanfCR Tan.F32.CR.CellPoly.Gen.cr "Mathri.TMD.tanf_cell") }]
+      spmd := some (Tan.ofTanfCR Tan.F32.CR.CellPoly.Gen.cr
+        "Mathri.TMD.tanf_cell") }]
   ladderNoFma := [prog Tan.ofTanf Tan.F32.P3.NoFma.Gen.certified,
     rungAt (.p 0)
       { impl := Tan.ofTanfCR Tan.F32.CR.CellPoly.Inst.tanf_cr
@@ -689,53 +713,97 @@ def tanf : Fam where
 
 def sinpif : Fam where
   F := Pi.pi32 .sin
-  ladder := [pi32 .sin Pi.F32.P12.Gen.sinpif_p12, pi32 .sin Pi.F32.P2.Gen.sinpif_p2,
-    pi32 .sin Pi.F32.Inst.sinpif_p1, pi32 .sin Pi.F32.P0.Inst.sinpif_p0,
+  ladder := [
+    pi32 .sin Pi.F32.P12.Gen.sinpif_p12,
+    pi32 .sin Pi.F32.P2.Gen.sinpif_p2,
+    pi32 .sin Pi.F32.Inst.sinpif_p1,
     pi32 .sin Pi.F32.CR.CellPoly.Inst.sinpif_cr]
-  -- without FMA: the p2 and p1 programs only in SPMD code, `cr` in scalar code (docs/pif.md)
-  ladderNoFma := [pi32 .sin Pi.F32.P12.NoFma.sinpif_p12,
+  -- without FMA: the p2 program only in SPMD code, `cr` in scalar code (docs/pif.md)
+  ladderNoFma := [
+    pi32 .sin Pi.F32.P12.NoFma.sinpif_p12,
     rungAt (.p 2) (pi32 .sin Pi.F32.CR.CellPoly.Inst.sinpif_cr) (pi32 .sin Pi.F32.NoFma.sinpif_p2),
-    rungAt (.p 1) (pi32 .sin Pi.F32.CR.CellPoly.Inst.sinpif_cr) (pi32 .sin Pi.F32.P1.NoFma.sinpif_p1),
-    pi32 .sin Pi.F32.P0.Inst.sinpif_p0NoFma,
     pi32 .sin Pi.F32.CR.CellPoly.Inst.sinpif_cr]
+  ladderX86 := [
+    pi32 .sin Pi.F32.P12.Gen.sinpif_p12,
+    pi32 .sin Pi.F32.P2.Gen.sinpif_p2,
+    rungAt (.p 1) (pi32 .sin Pi.F32.CR.CellPoly.Inst.sinpif_cr) (pi32 .sin Pi.F32.Inst.sinpif_p1),
+    rungAt (.p 0) (pi32 .sin Pi.F32.CR.CellPoly.Inst.sinpif_cr)
+      (pi32 .sin Pi.F32.P0.Inst.sinpif_p0),
+    pi32 .sin Pi.F32.CR.CellPoly.Inst.sinpif_cr]
+  -- `p0` is what the others run outside round-to-nearest (`altModes32NoFma`)
+  workNoFma := [pi32 .sin Pi.F32.P1.NoFma.sinpif_p1,
+    pi32 .sin Pi.F32.P0.Inst.sinpif_p0NoFma]
 
 def cospif : Fam where
   F := Pi.pi32 .cos
-  ladder := [pi32 .cos Pi.F32.P12.Gen.cospif_p12, pi32 .cos Pi.F32.P2.Gen.cospif_p2,
-    pi32 .cos Pi.F32.Inst.cospif_p1, pi32 .cos Pi.F32.P0.Inst.cospif_p0,
+  ladder := [
+    pi32 .cos Pi.F32.P12.Gen.cospif_p12,
+    pi32 .cos Pi.F32.P2.Gen.cospif_p2,
+    pi32 .cos Pi.F32.Inst.cospif_p1,
     pi32 .cos Pi.F32.CR.CellPoly.Inst.cospif_cr]
   -- without FMA: the p2 and p1 programs only in SPMD code, `cr` in scalar code (docs/pif.md)
-  ladderNoFma := [pi32 .cos Pi.F32.P12.NoFma.cospif_p12,
+  ladderNoFma := [
+    pi32 .cos Pi.F32.P12.NoFma.cospif_p12,
     rungAt (.p 2) (pi32 .cos Pi.F32.CR.CellPoly.Inst.cospif_cr) (pi32 .cos Pi.F32.NoFma.cospif_p2),
-    rungAt (.p 1) (pi32 .cos Pi.F32.CR.CellPoly.Inst.cospif_cr) (pi32 .cos Pi.F32.P1.NoFma.cospif_p1),
-    pi32 .cos Pi.F32.P0.Inst.cospif_p0NoFma,
+    rungAt (.p 1) (pi32 .cos Pi.F32.CR.CellPoly.Inst.cospif_cr)
+      (pi32 .cos Pi.F32.P1.NoFma.cospif_p1),
     pi32 .cos Pi.F32.CR.CellPoly.Inst.cospif_cr]
+  ladderX86 := [
+    pi32 .cos Pi.F32.P12.Gen.cospif_p12,
+    pi32 .cos Pi.F32.P2.Gen.cospif_p2,
+    rungAt (.p 1) (pi32 .cos Pi.F32.CR.CellPoly.Inst.cospif_cr) (pi32 .cos Pi.F32.Inst.cospif_p1),
+    rungAt (.p 0) (pi32 .cos Pi.F32.CR.CellPoly.Inst.cospif_cr)
+      (pi32 .cos Pi.F32.P0.Inst.cospif_p0),
+    pi32 .cos Pi.F32.CR.CellPoly.Inst.cospif_cr]
+  -- what the others run outside round-to-nearest (`altModes32NoFma`)
+  workNoFma := [pi32 .cos Pi.F32.P0.Inst.cospif_p0NoFma]
 
 def tanpif : Fam where
   F := Pi.pi32 .tan
-  ladder := [pi32 .tan Pi.F32.P13.Gen.tanpif_p13, pi32 .tan Pi.F32.P4.Gen.tanpif_p4,
-    pi32 .tan Pi.F32.Inst.tanpif_p3, pi32 .tan Pi.F32.P0.Inst.tanpif_p0,
+  ladder := [
+    pi32 .tan Pi.F32.P13.Gen.tanpif_p13,
+    rungAt (.p 4) (pi32 .tan Pi.F32.Inst.tanpif_p3) (pi32 .tan Pi.F32.P4.Gen.tanpif_p4),
+    pi32 .tan Pi.F32.Inst.tanpif_p3,
     pi32 .tan Pi.F32.CR.CellPoly.Inst.tanpif_cr]
   -- without FMA: the p4 and p3 programs only in SPMD code, `cr` in scalar code (docs/pif.md)
-  ladderNoFma := [pi32 .tan Pi.F32.P13.NoFma.tanpif_p13,
-    rungAt (.p 4) (pi32 .tan Pi.F32.CR.CellPoly.Inst.tanpif_cr) (pi32 .tan Pi.F32.P4.NoFma.tanpif_p4),
+  ladderNoFma := [
+    pi32 .tan Pi.F32.P13.NoFma.tanpif_p13,
+    rungAt (.p 4) (pi32 .tan Pi.F32.CR.CellPoly.Inst.tanpif_cr)
+      (pi32 .tan Pi.F32.P4.NoFma.tanpif_p4),
     rungAt (.p 3) (pi32 .tan Pi.F32.CR.CellPoly.Inst.tanpif_cr) (pi32 .tan Pi.F32.NoFma.tanpif_p3),
-    pi32 .tan Pi.F32.P0.Inst.tanpif_p0NoFma,
     pi32 .tan Pi.F32.CR.CellPoly.Inst.tanpif_cr]
+  ladderX86 := [
+    pi32 .tan Pi.F32.P13.Gen.tanpif_p13,
+    pi32 .tan Pi.F32.P4.Gen.tanpif_p4,
+    rungAt (.p 3) (pi32 .tan Pi.F32.CR.CellPoly.Inst.tanpif_cr) (pi32 .tan Pi.F32.Inst.tanpif_p3),
+    pi32 .tan Pi.F32.CR.CellPoly.Inst.tanpif_cr]
+  -- what the others run outside round-to-nearest (`altModes32`, `altModes32NoFma`)
+  work := [pi32 .tan Pi.F32.P0.Inst.tanpif_p0]
+  workNoFma := [pi32 .tan Pi.F32.P0.Inst.tanpif_p0NoFma]
 
 /-- The work versions `Mathri.Exp2.F32.P0.GenDir` (`cr` inside the family's ends) are what `p1`, `p6`,
 `p16` and the FMA-free `p6`, `p16` run outside round-to-nearest (`altModes32`, `altModes32NoFma`). -/
 def exp2f : Fam where
   F := Exp2.exp2f
-  ladder := [prog Exp2.ofExp2f Exp2.F32.P20.Gen.p20, prog Exp2.ofExp2f Exp2.F32.P16.Gen.p16,
+  ladder := [
+    prog Exp2.ofExp2f Exp2.F32.P20.Gen.p20,
+    prog Exp2.ofExp2f Exp2.F32.P16.Gen.p16,
     prog Exp2.ofExp2f Exp2.F32.P6.Gen.p6,
-    prog Exp2.ofExp2f Exp2.F32.Inst.p1, prog Exp2.ofExp2f Exp2.F32.P0.Gen.certified,
+    prog Exp2.ofExp2f Exp2.F32.Inst.p1,
     prog Exp2.ofExp2fCR Exp2.F32.CR.GenFma.cr]
   ladderNoFma := [prog Exp2.ofExp2f Exp2.F32.P20.Gen.p20NoFma,
     prog Exp2.ofExp2f Exp2.F32.P16.NoFma.certified,
     rungAt (.p 6) (prog Exp2.ofExp2f Exp2.F32.P0.NoFma.certified)
       (prog Exp2.ofExp2f Exp2.F32.P6.NoFma.certified),
     prog Exp2.ofExp2f Exp2.F32.P0.NoFma.certified, prog Exp2.ofExp2fCR Exp2.F32.CR.NoFma.cr]
+  ladderX86 := [
+    prog Exp2.ofExp2f Exp2.F32.P20.Gen.p20,
+    prog Exp2.ofExp2f Exp2.F32.P16.Gen.p16,
+    prog Exp2.ofExp2f Exp2.F32.P6.Gen.p6,
+    prog Exp2.ofExp2f Exp2.F32.Inst.p1,
+    rungAt (.p 0) (prog Exp2.ofExp2fCR Exp2.F32.CR.GenFma.cr)
+      (prog Exp2.ofExp2f Exp2.F32.P0.Gen.certified),
+    prog Exp2.ofExp2fCR Exp2.F32.CR.GenFma.cr]
   work := [prog Exp2.ofExp2f Exp2.F32.P0.GenDir.certified]
   workNoFma := [prog Exp2.ofExp2f Exp2.F32.P0.GenDir.noFma]
 
@@ -743,16 +811,22 @@ def exp2f : Fam where
 `p16` and the FMA-free `p6`, `p16` run outside round-to-nearest (`altModes32`, `altModes32NoFma`). -/
 def expf : Fam where
   F := Exp.expf
-  ladder := [prog Exp.ofExpf Exp.F32.P20.Gen.p20, prog Exp.ofExpf Exp.F32.P16.Gen.p16,
+  ladder := [
+    prog Exp.ofExpf Exp.F32.P20.Gen.p20,
+    prog Exp.ofExpf Exp.F32.P16.Gen.p16,
     prog Exp.ofExpf Exp.F32.P6.Gen.p6,
-    prog Exp.ofExpf Exp.F32.Inst.p1, prog Exp.ofExpf Exp.F32.P0.Gen.certified,
+    prog Exp.ofExpf Exp.F32.Inst.p1,
     prog Exp.ofExpfCR Exp.F32.CR.GenFma.cr]
-  ladderNoFma := [prog Exp.ofExpf Exp.F32.P20.Gen.p20NoFma,
+  ladderNoFma := [
+    prog Exp.ofExpf Exp.F32.P20.Gen.p20NoFma,
     prog Exp.ofExpf Exp.F32.P16.NoFma.certified,
     rungAt (.p 6) (prog Exp.ofExpf Exp.F32.P0.NoFma.certified)
       (prog Exp.ofExpf Exp.F32.P6.NoFma.certified),
-    prog Exp.ofExpf Exp.F32.P0.NoFma.certified, prog Exp.ofExpfCR Exp.F32.CR.NoFma.cr]
-  work := [prog Exp.ofExpf Exp.F32.P0.GenDir.certified]
+    rungAt (.p 0) (prog Exp.ofExpf Exp.F32.P0.NoFma.certified)
+      (prog Exp.ofExpfCR Exp.F32.CR.NoFma.cr),
+    prog Exp.ofExpfCR Exp.F32.CR.NoFma.cr]
+  work := [prog Exp.ofExpf Exp.F32.P0.GenDir.certified,
+    prog Exp.ofExpf Exp.F32.P0.Gen.certified]
   workNoFma := [prog Exp.ofExpf Exp.F32.P0.GenDir.noFma]
 
 /-- `cr` (with its fast path) is faster than the `p0` programs (`Mathri.Exp10.F32.P0.Gen`) in every
@@ -834,6 +908,12 @@ def log1pf : Fam where
       (prog Log1p.ofLog1pf Log1p.F32.P6.Gen.log1pf_p6NoFma),
     prog Log1p.ofLog1pf Log1p.F32.P0.Inst.log1pf_p0NoFma,
     prog Log1p.ofLog1pfCR Log1p.F32.CR.Gen.log1pf_cr]
+  ladderX86 := [
+    prog Log1p.ofLog1pf Log1p.F32.P16.Gen.log1pf_p16,
+    rungAt (.p 6) (prog Log1p.ofLog1pf Log1p.F32.P0.Inst.log1pf_p0)
+      (prog Log1p.ofLog1pf Log1p.F32.P6.Gen.log1pf_p6),
+    prog Log1p.ofLog1pf Log1p.F32.P0.Inst.log1pf_p0,
+    prog Log1p.ofLog1pfCR Log1p.F32.CR.Gen.log1pf_cr]
 
 def log2p1f : Fam where
   F := Log2p1.log2p1f
@@ -849,9 +929,11 @@ def log2p1f : Fam where
 /-- `p0` and `cr` use no FMA: the same programs serve both kinds of target. -/
 def log10p1f : Fam where
   F := Log10p1.log10p1f
-  ladder := [prog Log10p1.ofLog10p1f Log10p1.F32.P17.Gen.p17,
+  ladder := [
+    prog Log10p1.ofLog10p1f Log10p1.F32.P17.Gen.p17,
     prog Log10p1.ofLog10p1f Log10p1.F32.P7.Gen.p7,
-    prog Log10p1.ofLog10p1f Log10p1.F32.Inst.log10p1f_p0,
+    rungAt (.p 0) (prog Log10p1.ofLog10p1fCR Log10p1.F32.Inst.log10p1f_cr)
+      (prog Log10p1.ofLog10p1f Log10p1.F32.Inst.log10p1f_p0),
     prog Log10p1.ofLog10p1fCR Log10p1.F32.Inst.log10p1f_cr]
   ladderNoFma := [prog Log10p1.ofLog10p1f Log10p1.F32.P17.Gen.p17NoFma,
     prog Log10p1.ofLog10p1f Log10p1.F32.P7.Gen.p7NoFma,
@@ -860,9 +942,13 @@ def log10p1f : Fam where
 
 def log2f : Fam where
   F := Log2.log2f
-  ladder := [prog Log2.ofLog2f Log2.F32.P19.Gen.p19, prog Log2.ofLog2f Log2.F32.P16.Gen.p16,
+  ladder := [
+    prog Log2.ofLog2f Log2.F32.P19.Gen.p19,
+    prog Log2.ofLog2f Log2.F32.P16.Gen.p16,
     prog Log2.ofLog2f Log2.F32.P6.Gen.p6,
-    prog Log2.ofLog2f Log2.F32.P1.Gen.p1, prog Log2.ofLog2f Log2.F32.P0.Gen.certified,
+    prog Log2.ofLog2f Log2.F32.P1.Gen.p1,
+    rungAt (.p 0) (prog Log2.ofLog2f Log2.F32.P0.Gen.certified)
+      (prog Log2.ofLog2fCR Log2.F32.CR.CellPoly.GenFma.cr),
     prog Log2.ofLog2fCR Log2.F32.CR.CellPoly.GenFma.cr]
   ladderNoFma := [prog Log2.ofLog2f Log2.F32.P19.Gen.p19NoFma,
     prog Log2.ofLog2f Log2.F32.P16.Gen.p16NoFma,
@@ -887,15 +973,30 @@ def logf : Fam where
 
 def atanf : Fam where
   F := Atan.atanf
-  ladder := [prog Atan.ofAtanf Atan.F32.P13.Inst.atanf_p13,
+  ladder := [
+    prog Atan.ofAtanf Atan.F32.P13.Inst.atanf_p13,
     prog Atan.ofAtanf Atan.F32.P4.Inst.atanf_p4,
     prog Atan.ofAtanf Atan.F32.P1.Inst.atanf_p1,
-    prog Atan.ofAtanf Atan.F32.P0.Inst.atanf_p0,
     prog Atan.ofAtanfCR Atan.F32.CR.CellPoly.Gen.cr]
-  ladderNoFma := [prog Atan.ofAtanf Atan.F32.P13.NoFma.atanf_p13,
-    prog Atan.ofAtanf Atan.F32.P0.NoFma.atanf_p0,
+  ladderNoFma := [
+    prog Atan.ofAtanf Atan.F32.P13.NoFma.atanf_p13,
+    rungAt (.p 0) (prog Atan.ofAtanfCR Atan.F32.CR.CellPoly.Gen.cr)
+      (prog Atan.ofAtanf Atan.F32.P0.NoFma.atanf_p0),
     prog Atan.ofAtanfCR Atan.F32.CR.CellPoly.Gen.cr]
-  work := [prog Atan.ofAtanf Atan.F32.P0.Work.atanf_p0w]
+  ladderX86 := [
+    prog Atan.ofAtanf Atan.F32.P13.Inst.atanf_p13,
+    prog Atan.ofAtanf Atan.F32.P4.Inst.atanf_p4,
+    rungAt (.p 1) (prog Atan.ofAtanfCR Atan.F32.CR.CellPoly.Gen.cr)
+      (prog Atan.ofAtanf Atan.F32.P1.Inst.atanf_p1),
+    prog Atan.ofAtanfCR Atan.F32.CR.CellPoly.Gen.cr]
+  ladderNoFmaX86 := [
+    rungAt (.p 13) (prog Atan.ofAtanfCR Atan.F32.CR.CellPoly.Gen.cr)
+      (prog Atan.ofAtanf Atan.F32.P13.NoFma.atanf_p13),
+    rungAt (.p 0) (prog Atan.ofAtanfCR Atan.F32.CR.CellPoly.Gen.cr)
+      (prog Atan.ofAtanf Atan.F32.P0.NoFma.atanf_p0),
+    prog Atan.ofAtanfCR Atan.F32.CR.CellPoly.Gen.cr]
+  work := [prog Atan.ofAtanf Atan.F32.P0.Work.atanf_p0w,
+    prog Atan.ofAtanf Atan.F32.P0.Inst.atanf_p0]
   workNoFma := [prog Atan.ofAtanf Atan.F32.P0.Work.atanf_p0w]
 
 /-- `p14`, `p5` and `p3` (with FMA) and the FMA-free `p13` run outside
@@ -909,6 +1010,10 @@ def atanpif : Fam where
       (prog Atanpi.ofAtanpif Atanpi.F32.P3.Inst.atanpif_p3),
     prog Atanpi.ofAtanpifCR Atanpi.F32.CR.Gen.cr]
   ladderNoFma := [prog Atanpi.ofAtanpif Atanpi.F32.P13.NoFma.atanpif_p13,
+    prog Atanpi.ofAtanpifCR Atanpi.F32.CR.Gen.cr]
+  ladderNoFmaX86 := [
+    rungAt (.p 13) (prog Atanpi.ofAtanpifCR Atanpi.F32.CR.Gen.cr)
+      (prog Atanpi.ofAtanpif Atanpi.F32.P13.NoFma.atanpif_p13),
     prog Atanpi.ofAtanpifCR Atanpi.F32.CR.Gen.cr]
 
 /-- `p7` and `p3` (with FMA) and the FMA-free `p3` run outside
@@ -925,10 +1030,16 @@ def asinpif : Fam where
 round-to-nearest `cr`, which has no FMA (`Mathri.Atanpi.altAcospif`); `cr` serves every other name. -/
 def acospif : Fam where
   F := Atanpi.acospif
-  ladder := [prog Atanpi.ofAcospif Atanpi.F32.P7.Inst.acospif_p7,
+  ladder := [
+    rungAt (.p 7) (prog Atanpi.ofAcospif Atanpi.F32.P3.Inst.acospif_p3)
+      (prog Atanpi.ofAcospif Atanpi.F32.P7.Inst.acospif_p7),
     prog Atanpi.ofAcospif Atanpi.F32.P3.Inst.acospif_p3,
     prog Atanpi.ofAcospifCR Atanpi.F32.CR.AcosGen.cr]
   ladderNoFma := [prog Atanpi.ofAcospif Atanpi.F32.P3.NoFma.acospif_p3,
+    prog Atanpi.ofAcospifCR Atanpi.F32.CR.AcosGen.cr]
+  ladderX86 := [
+    prog Atanpi.ofAcospif Atanpi.F32.P7.Inst.acospif_p7,
+    prog Atanpi.ofAcospif Atanpi.F32.P3.Inst.acospif_p3,
     prog Atanpi.ofAcospifCR Atanpi.F32.CR.AcosGen.cr]
 
 /-- `p6`, `p3` (with FMA) and the FMA-free `p13`, `p2` are the shell of `p0` around a binary32
@@ -1005,8 +1116,10 @@ def asinf : Fam where
 
 def acosf : Fam where
   F := Atan.acosf
-  ladder := [prog Atan.ofAcosf Atan.F32.P1.Inst.acosf_p1,
-    prog Atan.ofAcosf Atan.F32.Inst.acosf_p0,
+  ladder := [
+    prog Atan.ofAcosf Atan.F32.P1.Inst.acosf_p1,
+    rungAt (.p 0) (prog Atan.ofAcosfCR Atan.F32.CR.CellPoly.SqAcosGen.cr)
+      (prog Atan.ofAcosf Atan.F32.Inst.acosf_p0),
     prog Atan.ofAcosfCR Atan.F32.CR.CellPoly.SqAcosGen.cr]
   ladderNoFma := [prog Atan.ofAcosf Atan.F32.P6.NoFma.Inst.acosf_p6,
     prog Atan.ofAcosf Atan.F32.P1.NoFma.Inst.acosf_p1,
@@ -1022,6 +1135,12 @@ def powf : Fam where
   ladderNoFma := [prog Pow.ofPowf Pow.F32.P14.NoFma.powf_p14,
     prog Pow.ofPowf Pow.F32.P9.NoFma.powf_p9, prog Pow.ofPowf Pow.F32.Inst.powf_p0,
     prog Pow.ofPowfCR Pow.F32.Inst.powf_cr]
+  ladderX86 := [
+    rungAt (.p 14) (prog Pow.ofPowf Pow.F32.P9.Inst.powf_p9)
+      (prog Pow.ofPowf Pow.F32.P14.Inst.powf_p14),
+    prog Pow.ofPowf Pow.F32.P9.Inst.powf_p9,
+    prog Pow.ofPowf Pow.F32.P0.Inst.powf_p0,
+    prog Pow.ofPowfCR Pow.F32.CR.Fma.Inst.powf_cr]
 
 def pownf : Fam where
   F := Pow.pownf
@@ -1038,6 +1157,12 @@ def powrf : Fam where
   ladderNoFma := [prog Pow.ofPowrf Pow.F32.P14.NoFma.powrf_p14,
     prog Pow.ofPowrf Pow.F32.P9.NoFma.powrf_p9, prog Pow.ofPowrf Pow.F32.Inst.powrf_p0,
     prog Pow.ofPowrfCR Pow.F32.Inst.powrf_cr]
+  ladderX86 := [
+    rungAt (.p 14) (prog Pow.ofPowrf Pow.F32.P9.Inst.powrf_p9)
+      (prog Pow.ofPowrf Pow.F32.P14.Inst.powrf_p14),
+    prog Pow.ofPowrf Pow.F32.P9.Inst.powrf_p9,
+    prog Pow.ofPowrf Pow.F32.P0.Inst.powrf_p0,
+    prog Pow.ofPowrfCR Pow.F32.CR.Fma.Inst.powrf_cr]
 
 def rootnf : Fam where
   F := Rootn.rootnf
@@ -1119,11 +1244,18 @@ def rsqrtf : Fam where
   ladderNoFma := [prog Rsqrt.ofRsqrtf Rsqrt.F32.P2.Gen.certified,
     prog Rsqrt.ofRsqrtfCR Rsqrt.F32.CR.Gen.cr]
 
+/-- The ladder of `rsqrt` on x86, with FMA and without. `p43` (a bit-trick seed and one Newton step)
+is faster than `p2` only in the SPMD versions on x86: on the M4 it loses everywhere. -/
+def rsqrtX86 : List (Rung Rsqrt.rsqrt) := [
+  rungAt (.p 43) (prog Rsqrt.ofRsqrt Rsqrt.F64.P2.Gen.p2) (prog Rsqrt.ofRsqrt Rsqrt.F64.P43.Gen.p43),
+  prog Rsqrt.ofRsqrt Rsqrt.F64.P2.Gen.p2, prog Rsqrt.ofRsqrtCR Rsqrt.F64.CR.Gen.cr]
+
 def rsqrt : Fam where
   F := Rsqrt.rsqrt
-  -- mathri_rsqrt_p43 (Rsqrt.F64.P43.Gen.p43, proved) is not registered: slower on the M4
   ladder := [prog Rsqrt.ofRsqrt Rsqrt.F64.P2.Gen.p2, prog Rsqrt.ofRsqrtCR Rsqrt.F64.CR.Gen.cr]
   ladderNoFma := [prog Rsqrt.ofRsqrt Rsqrt.F64.P2.Gen.p2, prog Rsqrt.ofRsqrtCR Rsqrt.F64.CR.Gen.cr]
+  ladderX86 := rsqrtX86
+  ladderNoFmaX86 := rsqrtX86
 
 /-- `cr` has a variant with FMA (`GenFma`: one `fma` per Horner step) and one without. `cr` is
 faster than the `p0` program (`Mathri.Erf.F32.P0.Gen`, no FMA) in every mode, so `mathri_erff_p0`
@@ -1163,10 +1295,12 @@ products by `fma`, one `fma` per Horner step) and one without. Outside round-to-
 (`crModes64`, `crModes64NoFma`). -/
 def erfc : Fam where
   F := Erfc.erfc64
-  ladder := [prog Erfc.ofErfc Erfc.F64.P5.Gen.p5, prog Erfc.ofErfc Erfc.F64.P0.Gen.p0,
+  ladder := [
+    prog Erfc.ofErfc Erfc.F64.P5.Gen.p5,
     prog Erfc.ofErfcCR Erfc.F64.CR.GenFma.cr]
   ladderNoFma := [prog Erfc.ofErfc Erfc.F64.P5.Gen.p5, prog Erfc.ofErfc Erfc.F64.P0.Gen.p0,
     prog Erfc.ofErfcCR Erfc.F64.CR.Gen.cr]
+  work := [prog Erfc.ofErfc Erfc.F64.P0.Gen.p0]
 
 /-- `cr` has a variant with FMA (`GenFma`: one `fma` per Horner step) and one without. `p0` has
 them too: a polynomial of 8 coefficients (`Mathri.Tgamma.F32.P0`), within `2^-27` of `Γ`'s kernel
@@ -1241,68 +1375,133 @@ def coshf : Fam where
     { impl := Sinh.ofCoshfCR Sinh.F32.CR.CellPoly.InstFma.coshf_cr
         "Mathri.TMD.coshf_tmd, Mathri.TMD.coshf_cell"
       spmd := some (Sinh.ofCoshfCR Sinh.F32.CR.CellPoly.GenCoshFma.cr "Mathri.TMD.coshf_cell") }]
-  ladderNoFma := [prog Sinh.ofCoshf Sinh.F32.P2.NoFma.GenCosh.coshf_p2,
+  ladderNoFma := [
+    rungAt (.p 2) (prog Sinh.ofCoshf Sinh.F32.P0.NoFma.Inst.coshf_p0)
+      (prog Sinh.ofCoshf Sinh.F32.P2.NoFma.GenCosh.coshf_p2),
     prog Sinh.ofCoshf Sinh.F32.P0.NoFma.Inst.coshf_p0,
     { impl := Sinh.ofCoshfCR Sinh.F32.CR.CellPoly.Inst.coshf_cr
         "Mathri.TMD.coshf_tmd, Mathri.TMD.coshf_cell"
-      spmd := some (Sinh.ofCoshfCR Sinh.F32.CR.CellPoly.GenCosh.cr "Mathri.TMD.coshf_cell") }]
+      spmd := some (Sinh.ofCoshfCR Sinh.F32.CR.CellPoly.GenCosh.cr
+        "Mathri.TMD.coshf_cell") }]
+  ladderNoFmaX86 := [
+    prog Sinh.ofCoshf Sinh.F32.P2.NoFma.GenCosh.coshf_p2,
+    prog Sinh.ofCoshf Sinh.F32.P0.NoFma.Inst.coshf_p0,
+    { impl := Sinh.ofCoshfCR Sinh.F32.CR.CellPoly.Inst.coshf_cr
+        "Mathri.TMD.coshf_tmd, Mathri.TMD.coshf_cell"
+      spmd := some (Sinh.ofCoshfCR Sinh.F32.CR.CellPoly.GenCosh.cr
+        "Mathri.TMD.coshf_cell") }]
   workNoFma := [prog Sinh.ofCoshf Sinh.F32.P0.Inst.coshf_p0NoFma]
 
 def tanhf : Fam where
   F := Sinh.tanhf
-  ladder := [prog Sinh.ofTanhf Sinh.F32.P17.GenTanh.tanhf_p17,
+  ladder := [
+    prog Sinh.ofTanhf Sinh.F32.P17.GenTanh.tanhf_p17,
     prog Sinh.ofTanhf Sinh.F32.P6.GenTanh.tanhf_p6,
     prog Sinh.ofTanhf Sinh.F32.P3.GenTanh.tanhf_p3,
-    prog Sinh.ofTanhf Sinh.F32.P0.NoFma.Inst.tanhf_p0,
-    { impl := Sinh.ofTanhfCR Sinh.F32.CR.CellPoly.GenTanhFma.cr "Mathri.TMD.tanhf_cell" }]
+    rungAt (.p 0)
+      { impl := Sinh.ofTanhfCR Sinh.F32.CR.CellPoly.GenTanhFma.cr
+          "Mathri.TMD.tanhf_cell" }
+      (prog Sinh.ofTanhf Sinh.F32.P0.NoFma.Inst.tanhf_p0),
+    { impl := Sinh.ofTanhfCR Sinh.F32.CR.CellPoly.GenTanhFma.cr
+        "Mathri.TMD.tanhf_cell" }]
   ladderNoFma := [prog Sinh.ofTanhf Sinh.F32.P17.NoFma.GenTanh.tanhf_p17,
     prog Sinh.ofTanhf Sinh.F32.P6.NoFma.GenTanh.tanhf_p6,
     prog Sinh.ofTanhf Sinh.F32.P0.NoFma.Inst.tanhf_p0,
     { impl := Sinh.ofTanhfCR Sinh.F32.CR.CellPoly.Inst.tanhf_cr
         "Mathri.TMD.tanhf_tmd, Mathri.TMD.tanhf_cell"
       spmd := some (Sinh.ofTanhfCR Sinh.F32.CR.CellPoly.GenTanh.cr "Mathri.TMD.tanhf_cell") }]
+  ladderX86 := [
+    prog Sinh.ofTanhf Sinh.F32.P17.GenTanh.tanhf_p17,
+    prog Sinh.ofTanhf Sinh.F32.P6.GenTanh.tanhf_p6,
+    prog Sinh.ofTanhf Sinh.F32.P3.GenTanh.tanhf_p3,
+    prog Sinh.ofTanhf Sinh.F32.P0.NoFma.Inst.tanhf_p0,
+    { impl := Sinh.ofTanhfCR Sinh.F32.CR.CellPoly.GenTanhFma.cr
+        "Mathri.TMD.tanhf_cell" }]
   work := [prog Sinh.ofTanhf Sinh.F32.P0.Inst.tanhf_p0]
   workNoFma := [prog Sinh.ofTanhf Sinh.F32.P0.Inst.tanhf_p0NoFma]
 
 def asinhf : Fam where
   F := Asinh.asinhf
-  ladder := [prog Asinh.ofAsinhf Asinh.F32.P16.Inst.asinhf_p16,
-    prog Asinh.ofAsinhf Asinh.F32.P6.Inst.asinhf_p6,
-    prog Asinh.ofAsinhf Asinh.F32.P2.Inst.asinhf_p2,
+  ladder := [
+    rungAt (.p 16) (prog Asinh.ofAsinhf Asinh.F32.P0.Inst.asinhf_p0)
+      (prog Asinh.ofAsinhf Asinh.F32.P16.Inst.asinhf_p16),
+    rungAt (.p 6) (prog Asinh.ofAsinhf Asinh.F32.P0.Inst.asinhf_p0)
+      (prog Asinh.ofAsinhf Asinh.F32.P6.Inst.asinhf_p6),
     prog Asinh.ofAsinhf Asinh.F32.P0.Inst.asinhf_p0,
     -- with FMA in the logarithm
     prog Asinh.ofAsinhfCR Asinh.F32.CR.CellPoly.FmaInst.asinhf_cr]
-  ladderNoFma := [prog Asinh.ofAsinhf Asinh.F32.P16.NoFma.asinhf_p16NoFma,
-    prog Asinh.ofAsinhf Asinh.F32.P6.NoFma.asinhf_p6NoFma,
-    prog Asinh.ofAsinhf Asinh.F32.P2.NoFma.asinhf_p2NoFma,
+  ladderNoFma := [
+    rungAt (.p 16) (prog Asinh.ofAsinhf Asinh.F32.P0.Inst.asinhf_p0NoFma)
+      (prog Asinh.ofAsinhf Asinh.F32.P16.NoFma.asinhf_p16NoFma),
+    rungAt (.p 6) (prog Asinh.ofAsinhf Asinh.F32.P0.Inst.asinhf_p0NoFma)
+      (prog Asinh.ofAsinhf Asinh.F32.P6.NoFma.asinhf_p6NoFma),
     prog Asinh.ofAsinhf Asinh.F32.P0.Inst.asinhf_p0NoFma,
     prog Asinh.ofAsinhfCR Asinh.F32.CR.CellPoly.Inst.asinhf_cr]
+  ladderX86 := [
+    prog Asinh.ofAsinhf Asinh.F32.P16.Inst.asinhf_p16,
+    rungAt (.p 6) (prog Asinh.ofAsinhf Asinh.F32.P0.Inst.asinhf_p0)
+      (prog Asinh.ofAsinhf Asinh.F32.P6.Inst.asinhf_p6),
+    prog Asinh.ofAsinhf Asinh.F32.P0.Inst.asinhf_p0,
+    prog Asinh.ofAsinhfCR Asinh.F32.CR.CellPoly.FmaInst.asinhf_cr]
+  ladderNoFmaX86 := [
+    prog Asinh.ofAsinhf Asinh.F32.P16.NoFma.asinhf_p16NoFma,
+    rungAt (.p 6) (prog Asinh.ofAsinhf Asinh.F32.P0.Inst.asinhf_p0NoFma)
+      (prog Asinh.ofAsinhf Asinh.F32.P6.NoFma.asinhf_p6NoFma),
+    prog Asinh.ofAsinhf Asinh.F32.P0.Inst.asinhf_p0NoFma,
+    prog Asinh.ofAsinhfCR Asinh.F32.CR.CellPoly.Inst.asinhf_cr]
+  work := [prog Asinh.ofAsinhf Asinh.F32.P2.Inst.asinhf_p2]
+  workNoFma := [prog Asinh.ofAsinhf Asinh.F32.P2.NoFma.asinhf_p2NoFma]
 
 def acoshf : Fam where
   F := Asinh.acoshf
-  ladder := [prog Asinh.ofAcoshf Asinh.F32.P16.Inst.acoshf_p16,
-    prog Asinh.ofAcoshf Asinh.F32.P6.Inst.acoshf_p6,
-    prog Asinh.ofAcoshf Asinh.F32.P2.Inst.acoshf_p2,
+  ladder := [
+    rungAt (.p 16) (prog Asinh.ofAcoshf Asinh.F32.P0.Inst.acoshf_p0)
+      (prog Asinh.ofAcoshf Asinh.F32.P16.Inst.acoshf_p16),
+    rungAt (.p 6) (prog Asinh.ofAcoshf Asinh.F32.P0.Inst.acoshf_p0)
+      (prog Asinh.ofAcoshf Asinh.F32.P6.Inst.acoshf_p6),
+    rungAt (.p 2) (prog Asinh.ofAcoshf Asinh.F32.P0.Inst.acoshf_p0)
+      (prog Asinh.ofAcoshf Asinh.F32.P2.Inst.acoshf_p2),
     prog Asinh.ofAcoshf Asinh.F32.P0.Inst.acoshf_p0,
     -- with FMA in the logarithm
     prog Asinh.ofAcoshfCR Asinh.F32.CR.CellPoly.FmaInst.acoshf_cr]
-  ladderNoFma := [prog Asinh.ofAcoshf Asinh.F32.P16.NoFma.acoshf_p16NoFma,
-    prog Asinh.ofAcoshf Asinh.F32.P6.NoFma.acoshf_p6NoFma,
-    prog Asinh.ofAcoshf Asinh.F32.P2.NoFma.acoshf_p2NoFma,
+  ladderNoFma := [
+    rungAt (.p 16) (prog Asinh.ofAcoshf Asinh.F32.P0.Inst.acoshf_p0NoFma)
+      (prog Asinh.ofAcoshf Asinh.F32.P16.NoFma.acoshf_p16NoFma),
+    rungAt (.p 6) (prog Asinh.ofAcoshf Asinh.F32.P0.Inst.acoshf_p0NoFma)
+      (prog Asinh.ofAcoshf Asinh.F32.P6.NoFma.acoshf_p6NoFma),
     prog Asinh.ofAcoshf Asinh.F32.P0.Inst.acoshf_p0NoFma,
     prog Asinh.ofAcoshfCR Asinh.F32.CR.CellPoly.Inst.acoshf_cr]
+  ladderNoFmaX86 := [
+    prog Asinh.ofAcoshf Asinh.F32.P16.NoFma.acoshf_p16NoFma,
+    rungAt (.p 6) (prog Asinh.ofAcoshf Asinh.F32.P0.Inst.acoshf_p0NoFma)
+      (prog Asinh.ofAcoshf Asinh.F32.P6.NoFma.acoshf_p6NoFma),
+    prog Asinh.ofAcoshf Asinh.F32.P0.Inst.acoshf_p0NoFma,
+    prog Asinh.ofAcoshfCR Asinh.F32.CR.CellPoly.Inst.acoshf_cr]
+  workNoFma := [prog Asinh.ofAcoshf Asinh.F32.P2.NoFma.acoshf_p2NoFma]
 
 def atanhf : Fam where
   F := Asinh.atanhf
-  ladder := [prog Asinh.ofAtanhf Asinh.F32.P16.Inst.atanhf_p16,
-    prog Asinh.ofAtanhf Asinh.F32.P6.Inst.atanhf_p6,
-    prog Asinh.ofAtanhf Asinh.F32.P2.Inst.atanhf_p2,
+  ladder := [
+    prog Asinh.ofAtanhf Asinh.F32.P16.Inst.atanhf_p16,
+    rungAt (.p 6) (prog Asinh.ofAtanhf Asinh.F32.P0.Inst.atanhf_p0)
+      (prog Asinh.ofAtanhf Asinh.F32.P6.Inst.atanhf_p6),
+    rungAt (.p 2) (prog Asinh.ofAtanhf Asinh.F32.P0.Inst.atanhf_p0)
+      (prog Asinh.ofAtanhf Asinh.F32.P2.Inst.atanhf_p2),
     prog Asinh.ofAtanhf Asinh.F32.P0.Inst.atanhf_p0,
     -- with FMA in the logarithm
     prog Asinh.ofAtanhfCR Asinh.F32.CR.CellPoly.FmaInst.atanhf_cr]
-  ladderNoFma := [prog Asinh.ofAtanhf Asinh.F32.P16.NoFma.atanhf_p16NoFma,
-    prog Asinh.ofAtanhf Asinh.F32.P6.NoFma.atanhf_p6NoFma,
-    prog Asinh.ofAtanhf Asinh.F32.P2.NoFma.atanhf_p2NoFma,
+  ladderNoFma := [
+    prog Asinh.ofAtanhf Asinh.F32.P16.NoFma.atanhf_p16NoFma,
+    rungAt (.p 6) (prog Asinh.ofAtanhf Asinh.F32.P0.Inst.atanhf_p0NoFma)
+      (prog Asinh.ofAtanhf Asinh.F32.P6.NoFma.atanhf_p6NoFma),
+    rungAt (.p 2) (prog Asinh.ofAtanhf Asinh.F32.P0.Inst.atanhf_p0NoFma)
+      (prog Asinh.ofAtanhf Asinh.F32.P2.NoFma.atanhf_p2NoFma),
+    prog Asinh.ofAtanhf Asinh.F32.P0.Inst.atanhf_p0NoFma,
+    prog Asinh.ofAtanhfCR Asinh.F32.CR.CellPoly.Inst.atanhf_cr]
+  ladderNoFmaX86 := [
+    prog Asinh.ofAtanhf Asinh.F32.P16.NoFma.atanhf_p16NoFma,
+    rungAt (.p 6) (prog Asinh.ofAtanhf Asinh.F32.P0.Inst.atanhf_p0NoFma)
+      (prog Asinh.ofAtanhf Asinh.F32.P6.NoFma.atanhf_p6NoFma),
     prog Asinh.ofAtanhf Asinh.F32.P0.Inst.atanhf_p0NoFma,
     prog Asinh.ofAtanhfCR Asinh.F32.CR.CellPoly.Inst.atanhf_cr]
 
@@ -1320,6 +1519,13 @@ def sin : Fam where
     prog Sin.ofSin Sin.F64.P2.NoFma.certified,
     prog Sin.ofSin Sin.F64.P0.NoFma.certified,
   ] ++ List.reduceOption [auto Sin.ofSinCR NoFma.forSin64CR Sin.F64.CR.Gen.certified]
+  ladderX86 := [
+    prog Sin.ofSin Sin.F64.P26.Gen.certified,
+    prog Sin.ofSin Sin.F64.P9.Gen.certified,
+    rungAt (.p 2) (prog Sin.ofSin Sin.F64.P0.Gen.certified)
+      (prog Sin.ofSin Sin.F64.P2.Gen.certified),
+    prog Sin.ofSin Sin.F64.P0.Gen.certified,
+    prog Sin.ofSinCR Sin.F64.CR.Gen.certified]
   work := [
     prog Sin.ofSin Sin.F64.P29.GenF32.certified,
     prog Sin.ofSinCR Sin.F64.CR.GenAcc.certified]
@@ -1339,6 +1545,13 @@ def cos : Fam where
     prog Cos.ofCos Cos.F64.P2.NoFma.certified,
     prog Cos.ofCos Cos.F64.P0.NoFma.certified,
   ] ++ List.reduceOption [auto Cos.ofCosCR NoFma.forCos64CR Cos.F64.CR.Gen.certified]
+  ladderX86 := [
+    prog Cos.ofCos Cos.F64.P26.Gen.certified,
+    prog Cos.ofCos Cos.F64.P9.Gen.certified,
+    rungAt (.p 2) (prog Cos.ofCos Cos.F64.P0.Gen.certified)
+      (prog Cos.ofCos Cos.F64.P2.Gen.certified),
+    prog Cos.ofCos Cos.F64.P0.Gen.certified,
+    prog Cos.ofCosCR Cos.F64.CR.Gen.certified]
   work := [prog Cos.ofCosCR Cos.F64.CR.GenAcc.certified]
   workNoFma := [prog Cos.ofCosCR Cos.F64.CR.GenAcc.certified]
 
@@ -1381,10 +1594,12 @@ def tanpi : Fam where
   F := Pi.pi64 .tan
   ladder := [pi64 .tan Pi.F64.Inst.tanpi_p27, pi64 .tan Pi.F64.Inst.tanpi_p10,
     pi64 .tan Pi.F64.Inst.tanpi_p2, pi64 .tan Pi.F64.Inst.tanpi_p0, pi64 .tan Pi.F64.Inst.tanpi_cr]
-  ladderNoFma := [pi64 .tan Pi.F64.NoFma.Inst.tanpi_p27,
+  ladderNoFma := [
+    pi64 .tan Pi.F64.NoFma.Inst.tanpi_p27,
     pi64 .tan Pi.F64.NoFma.Inst.tanpi_p10,
-    pi64 .tan Pi.F64.NoFma.Inst.tanpi_p2,
-    pi64 .tan Pi.F64.Inst.tanpi_p0NoFma, pi64 .tan Pi.F64.Inst.tanpi_crNoFma]
+    pi64 .tan Pi.F64.Inst.tanpi_p0NoFma,
+    pi64 .tan Pi.F64.Inst.tanpi_crNoFma]
+  workNoFma := [pi64 .tan Pi.F64.NoFma.Inst.tanpi_p2]
 
 def exp2 : Fam where
   F := Exp2.exp2
@@ -1395,6 +1610,11 @@ def exp2 : Fam where
     some (prog Exp2.ofExp2 Exp2.F64.Inst.p1NoFma),
     auto Exp2.ofExp2 NoFma.forExp2P0 Exp2.F64.Inst.p0,
     auto Exp2.ofExp2CR NoFma.forExp2CR Exp2.F64.Inst.cr]
+  ladderX86 := [
+    prog Exp2.ofExp2 Exp2.F64.P49.Gen.p49,
+    rungAt (.p 1) (prog Exp2.ofExp2 Exp2.F64.Inst.p0) (prog Exp2.ofExp2 Exp2.F64.Inst.p1),
+    prog Exp2.ofExp2 Exp2.F64.Inst.p0,
+    prog Exp2.ofExp2CR Exp2.F64.Inst.cr]
 
 def exp : Fam where
   F := Exp.exp
@@ -1521,6 +1741,12 @@ def hypot : Fam where
     some (prog Hypot.ofHypot Hypot.F64.P45.Gen.certified),
     some (prog Hypot.ofHypot Hypot.F64.P0.Gen.p0NoFma),
     auto Hypot.ofHypotCR NoFma.forHypotCR Hypot.F64.CR.Gen.certified]
+  ladderX86 := [
+    prog Hypot.ofHypot Hypot.F64.P49.Gen.certified,
+    rungAt (.p 45) (prog Hypot.ofHypot Hypot.F64.P0.Gen.certified)
+      (prog Hypot.ofHypot Hypot.F64.P45.Gen.certified),
+    prog Hypot.ofHypot Hypot.F64.P0.Gen.certified,
+    prog Hypot.ofHypotCR Hypot.F64.CR.Gen.certified]
 
 def atan : Fam where
   F := Atan.atan
@@ -1533,6 +1759,13 @@ def atan : Fam where
       (prog Atan.ofAtan Atan.F64.P27.Inst.atan_p27NoFma),
     prog Atan.ofAtan Atan.F64.P0.XInst.atan_p0NoFma,
     progV Atan.ofAtanCR Atan.F64.CR.Inst.atan_crNoFma Atan.F64.CR.Inst.atan_crNoFma_spmd]
+  ladderX86 := [
+    rungAt (.p 27) (prog Atan.ofAtan Atan.F64.P0.XInst.atan_p0)
+      (prog Atan.ofAtan Atan.F64.P27.Inst.atan_p27),
+    rungAt (.p 12) (prog Atan.ofAtan Atan.F64.P0.XInst.atan_p0)
+      (prog Atan.ofAtan Atan.F64.P12.Inst.atan_p12),
+    prog Atan.ofAtan Atan.F64.P0.XInst.atan_p0,
+    prog Atan.ofAtanCR Atan.F64.CR.XInst.atan_cr]
 
 def asin : Fam where
   F := Atan.asin
@@ -1546,6 +1779,14 @@ def asin : Fam where
     prog Atan.ofAsin Atan.F64.P2.Inst.asin_p2NoFma,
     progV Atan.ofAsin Atan.F64.P0.Inst.asin_p0NoFma Atan.F64.P0.Inst.asin_p0NoFma_spmd,
     progV Atan.ofAsinCR Atan.F64.CR.Inst.asin_crNoFma Atan.F64.CR.Inst.asin_crNoFma_spmd]
+  ladderNoFmaX86 := [
+    prog Atan.ofAsin Atan.F64.P26.Inst.asin_p26NoFma,
+    prog Atan.ofAsin Atan.F64.P10.Inst.asin_p10NoFma,
+    prog Atan.ofAsin Atan.F64.P2.Inst.asin_p2NoFma,
+    rungAt (.p 0)
+      (progV Atan.ofAsin Atan.F64.P0.Inst.asin_p0NoFma Atan.F64.P0.Inst.asin_p0NoFma_spmd)
+      (progV Atan.ofAsinCR Atan.F64.CR.Inst.asin_crNoFma Atan.F64.CR.Inst.asin_crNoFma_spmd),
+    progV Atan.ofAsinCR Atan.F64.CR.Inst.asin_crNoFma Atan.F64.CR.Inst.asin_crNoFma_spmd]
 
 def acos : Fam where
   F := Atan.acos
@@ -1557,6 +1798,13 @@ def acos : Fam where
   ladderNoFma := [prog Atan.ofAcos Atan.F64.P26.Inst.acos_p26NoFma,
     prog Atan.ofAcos Atan.F64.P2.Inst.acos_p2NoFma,
     progV Atan.ofAcos Atan.F64.P0.Inst.acos_p0NoFma Atan.F64.P0.Inst.acos_p0NoFma_spmd,
+    progV Atan.ofAcosCR Atan.F64.CR.Inst.acos_crNoFma Atan.F64.CR.Inst.acos_crNoFma_spmd]
+  ladderNoFmaX86 := [
+    prog Atan.ofAcos Atan.F64.P26.Inst.acos_p26NoFma,
+    prog Atan.ofAcos Atan.F64.P2.Inst.acos_p2NoFma,
+    rungAt (.p 0)
+      (progV Atan.ofAcos Atan.F64.P0.Inst.acos_p0NoFma Atan.F64.P0.Inst.acos_p0NoFma_spmd)
+      (progV Atan.ofAcosCR Atan.F64.CR.Inst.acos_crNoFma Atan.F64.CR.Inst.acos_crNoFma_spmd),
     progV Atan.ofAcosCR Atan.F64.CR.Inst.acos_crNoFma Atan.F64.CR.Inst.acos_crNoFma_spmd]
 
 def atan2 : Fam where
@@ -1571,35 +1819,44 @@ def atan2 : Fam where
 
 def pow : Fam where
   F := Pow.pow
-  ladder := [prog Pow.ofPow Pow.F64.P12.Inst.pow_p12,
-    prog Pow.ofPow Pow.F64.P0.Inst.pow_p0, prog Pow.ofPowCR Pow.F64.CR.LnInst.pow_cr]
-  ladderNoFma := [prog Pow.ofPow Pow.F64.P12.Inst.pow_p12NoFma,
-    prog Pow.ofPow Pow.F64.P0.Inst.pow_p0NoFma,
+  ladder := [
+    prog Pow.ofPow Pow.F64.P0.Inst.pow_p0,
+    prog Pow.ofPowCR Pow.F64.CR.LnInst.pow_cr]
+  ladderNoFma := [prog Pow.ofPow Pow.F64.P0.Inst.pow_p0NoFma,
     prog Pow.ofPowCR Pow.F64.CR.Inst.pow_crNoFma]
+  work := [prog Pow.ofPow Pow.F64.P12.Inst.pow_p12]
 
 def powr : Fam where
   F := Pow.powr
-  ladder := [prog Pow.ofPowr Pow.F64.P12.Inst.powr_p12,
-    prog Pow.ofPowr Pow.F64.P0.Inst.powr_p0, prog Pow.ofPowrCR Pow.F64.CR.LnInst.powr_cr]
-  ladderNoFma := [prog Pow.ofPowr Pow.F64.P12.Inst.powr_p12NoFma,
-    prog Pow.ofPowr Pow.F64.P0.Inst.powr_p0NoFma,
+  ladder := [
+    rungAt (.p 12) (prog Pow.ofPowr Pow.F64.P12.Inst.powr_p12)
+      (prog Pow.ofPowr Pow.F64.P0.Inst.powr_p0),
+    prog Pow.ofPowr Pow.F64.P0.Inst.powr_p0,
+    prog Pow.ofPowrCR Pow.F64.CR.LnInst.powr_cr]
+  ladderNoFma := [prog Pow.ofPowr Pow.F64.P0.Inst.powr_p0NoFma,
     prog Pow.ofPowrCR Pow.F64.CR.Inst.powr_crNoFma]
 
 def pown : Fam where
   F := Pow.pown
   ladder := [prog Pow.ofPown Pow.F64.P12.Inst.pown_p12,
     prog Pow.ofPown Pow.F64.P0.LnInstN.pown_p0, prog Pow.ofPownCR Pow.F64.CR.LnInst.pown_cr]
-  ladderNoFma := [prog Pow.ofPown Pow.F64.P12.Inst.pown_p12NoFma,
-    prog Pow.ofPown Pow.F64.P0.Inst.pown_p0NoFma,
+  ladderNoFma := [prog Pow.ofPown Pow.F64.P0.Inst.pown_p0NoFma,
     prog Pow.ofPownCR Pow.F64.CR.Inst.pown_crNoFma]
 
 def sinh : Fam where
   F := Sinh.sinh
-  ladder := [prog Sinh.ofSinh Sinh.F64.P2.Inst.sinh_p2, prog Sinh.ofSinh Sinh.F64.Inst.sinh_p0,
+  ladder := [
+    rungAt (.p 2) (prog Sinh.ofSinh Sinh.F64.Inst.sinh_p0)
+      (prog Sinh.ofSinh Sinh.F64.P2.Inst.sinh_p2),
+    prog Sinh.ofSinh Sinh.F64.Inst.sinh_p0,
     prog Sinh.ofSinhCR Sinh.F64.CR.Inst.sinh_cr]
   ladderNoFma := List.reduceOption [some (prog Sinh.ofSinh Sinh.F64.P2.NoFma.sinh_p2NoFma),
     auto Sinh.ofSinh NoFma.forSinhP0 Sinh.F64.Inst.sinh_p0,
     auto Sinh.ofSinhCR NoFma.forSinhCR Sinh.F64.CR.Inst.sinh_cr]
+  ladderX86 := [
+    prog Sinh.ofSinh Sinh.F64.P2.Inst.sinh_p2,
+    prog Sinh.ofSinh Sinh.F64.Inst.sinh_p0,
+    prog Sinh.ofSinhCR Sinh.F64.CR.Inst.sinh_cr]
 
 def cosh : Fam where
   F := Sinh.cosh
@@ -3549,6 +3806,7 @@ def altModes64 : List AltMode64 :=
     Asinh.F64.AnyMode.AcoshInst.acosh_p0, Asinh.F64.AnyMode.AcoshInst.acosh_p1,
     Asinh.F64.AnyMode.AcoshInst.acosh_p26, Erf.F64.P0.GenFma.alt,
     Erf.F64.P4.GenFma.alt, Erfc.F64.P0.Gen.alt, Erfc.F64.P5.Gen.alt, Rsqrt.F64.P2.Gen.alt,
+    Rsqrt.F64.P43.Gen.alt,
     Cbrt.F64.P40.Gen.alt, Cbrt.F64.P31.Gen.alt, Cbrt.F64.P21.Gen.alt,
     Cbrt.F64.P12.Gen.alt, Cbrt.F64.P5.Gen.alt]
 

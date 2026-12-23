@@ -4469,3 +4469,10 @@ MATHRI_IMPL mathri_f64x8 mathri_impl_erfc_cr_x8(mathri_f64x8 x) {
 
 /* The public names that run it. */
 MATHRI_THUNKN64(erfc, cr, erfc_cr)
+#if MATHRI_FMA
+MATHRI_THUNKN64(erfc, p0, erfc_cr)
+MATHRI_THUNKN64(erfc, p1, erfc_cr)
+MATHRI_THUNKN64(erfc, p2, erfc_cr)
+MATHRI_THUNKN64(erfc, p3, erfc_cr)
+MATHRI_THUNKN64(erfc, p4, erfc_cr)
+#endif

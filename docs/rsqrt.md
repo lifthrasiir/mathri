@@ -65,7 +65,10 @@ fraction width 52 and bias 1023), then `y0·(c1 - (x/2·y0)·y0)` with the same 
 and the same real analysis (`Mathri.Rsqrt.g_bound`, `step_err`), whose `0.00093` is below
 `2^43·2^-53 = 0.000977`. Below `2^-1000` (every subnormal) `x` is scaled by `2^108` and the result by
 `2^54`. No FMA. The program is proved (`Mathri.Rsqrt.F64.P43.Gen.p43`, with `alt` for the directed
-modes) but **not registered**: on Apple M4 it is slower than `1/sqrt` in latency and throughput.
+modes) and runs only on x86 (`Registry.rsqrtX86`), in the SPMD versions of `mathri_rsqrt_p43` and
+above: on a Zen 5 these take 0.79–0.86 of `p2`'s latency and 0.68–0.91 of its cycles per element. The
+scalar names run `p2`, whose latency is lower with AVX2 or AVX-512, and on Apple M4 `p2` is faster in
+every version.
 
 ## Correct rounding in every mode, with no axiom
 

@@ -389,3 +389,6 @@ MATHRI_IMPL mathri_f32x16 mathri_impl_log2f_cr_x16(mathri_f32x16 x) {
 
 /* The public names that run it. */
 MATHRI_THUNK32(log2f, cr, log2f_cr)
+#if MATHRI_FMA
+MATHRI_THUNKV32(log2f, p0, log2f_cr)
+#endif

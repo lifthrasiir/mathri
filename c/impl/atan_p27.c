@@ -681,6 +681,34 @@ MATHRI_IMPL mathri_f64x8 mathri_impl_atan_p27_x8(mathri_f64x8 x) {
 
 /* The public names that run it. */
 #if MATHRI_FMA
+#if MATHRI_X86
+MATHRI_THUNKV64(atan, p27, atan_p27)
+MATHRI_THUNKV64(atan, p28, atan_p27)
+MATHRI_THUNKV64(atan, p29, atan_p27)
+MATHRI_THUNKV64(atan, p30, atan_p27)
+MATHRI_THUNKV64(atan, p31, atan_p27)
+MATHRI_THUNKV64(atan, p32, atan_p27)
+MATHRI_THUNKV64(atan, p33, atan_p27)
+MATHRI_THUNKV64(atan, p34, atan_p27)
+MATHRI_THUNKV64(atan, p35, atan_p27)
+MATHRI_THUNKV64(atan, p36, atan_p27)
+MATHRI_THUNKV64(atan, p37, atan_p27)
+MATHRI_THUNKV64(atan, p38, atan_p27)
+MATHRI_THUNKV64(atan, p39, atan_p27)
+MATHRI_THUNKV64(atan, p40, atan_p27)
+MATHRI_THUNKV64(atan, p41, atan_p27)
+MATHRI_THUNKV64(atan, p42, atan_p27)
+MATHRI_THUNKV64(atan, p43, atan_p27)
+MATHRI_THUNKV64(atan, p44, atan_p27)
+MATHRI_THUNKV64(atan, p45, atan_p27)
+MATHRI_THUNKV64(atan, p46, atan_p27)
+MATHRI_THUNKV64(atan, p47, atan_p27)
+MATHRI_THUNKV64(atan, p48, atan_p27)
+MATHRI_THUNKV64(atan, p49, atan_p27)
+MATHRI_THUNKV64(atan, p50, atan_p27)
+MATHRI_THUNKV64(atan, p51, atan_p27)
+#endif
+#if !MATHRI_X86
 MATHRI_THUNK64(atan, p27, atan_p27)
 MATHRI_THUNK64(atan, p28, atan_p27)
 MATHRI_THUNK64(atan, p29, atan_p27)
@@ -706,6 +734,7 @@ MATHRI_THUNK64(atan, p48, atan_p27)
 MATHRI_THUNK64(atan, p49, atan_p27)
 MATHRI_THUNK64(atan, p50, atan_p27)
 MATHRI_THUNK64(atan, p51, atan_p27)
+#endif
 #endif
 #if !MATHRI_FMA
 MATHRI_THUNKV64(atan, p27, atan_p27)

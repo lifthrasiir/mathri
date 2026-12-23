@@ -58,10 +58,10 @@ MATHRI_IMPL mathri_f32x16 mathri_impl_cosf_p0_scalar_x16(mathri_f32x16 x) {
 
 /* The public names that run it. */
 #if !MATHRI_FMA
-MATHRI_THUNKS32(cosf, p0, cosf_p0_scalar)
-MATHRI_THUNKS32(cosf, p1, cosf_p0_scalar)
-MATHRI_THUNKS32(cosf, p2, cosf_p0_scalar)
-MATHRI_THUNKS32(cosf, p3, cosf_p0_scalar)
+MATHRI_THUNK32(cosf, p0, cosf_p0_scalar)
+MATHRI_THUNK32(cosf, p1, cosf_p0_scalar)
+MATHRI_THUNK32(cosf, p2, cosf_p0_scalar)
+MATHRI_THUNK32(cosf, p3, cosf_p0_scalar)
 MATHRI_THUNKS32(cosf, p4, cosf_p0_scalar)
 MATHRI_THUNKS32(cosf, p5, cosf_p0_scalar)
 MATHRI_THUNKS32(cosf, p6, cosf_p0_scalar)

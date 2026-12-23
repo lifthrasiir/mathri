@@ -58,9 +58,9 @@ MATHRI_IMPL mathri_f32x16 mathri_impl_sinf_p0_scalar_x16(mathri_f32x16 x) {
 
 /* The public names that run it. */
 #if !MATHRI_FMA
-MATHRI_THUNKS32(sinf, p0, sinf_p0_scalar)
-MATHRI_THUNKS32(sinf, p1, sinf_p0_scalar)
-MATHRI_THUNKS32(sinf, p2, sinf_p0_scalar)
+MATHRI_THUNK32(sinf, p0, sinf_p0_scalar)
+MATHRI_THUNK32(sinf, p1, sinf_p0_scalar)
+MATHRI_THUNK32(sinf, p2, sinf_p0_scalar)
 MATHRI_THUNKS32(sinf, p3, sinf_p0_scalar)
 MATHRI_THUNKS32(sinf, p4, sinf_p0_scalar)
 MATHRI_THUNKS32(sinf, p5, sinf_p0_scalar)

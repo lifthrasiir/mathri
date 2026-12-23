@@ -900,3 +900,13 @@ MATHRI_IMPL mathri_f64x8 mathri_impl_tanpi_p0_x8(mathri_f64x8 x) {
 /* The public names that run it. */
 MATHRI_THUNK64(tanpi, p0, tanpi_p0)
 MATHRI_THUNK64(tanpi, p1, tanpi_p0)
+#if !MATHRI_FMA
+MATHRI_THUNK64(tanpi, p2, tanpi_p0)
+MATHRI_THUNK64(tanpi, p3, tanpi_p0)
+MATHRI_THUNK64(tanpi, p4, tanpi_p0)
+MATHRI_THUNK64(tanpi, p5, tanpi_p0)
+MATHRI_THUNK64(tanpi, p6, tanpi_p0)
+MATHRI_THUNK64(tanpi, p7, tanpi_p0)
+MATHRI_THUNK64(tanpi, p8, tanpi_p0)
+MATHRI_THUNK64(tanpi, p9, tanpi_p0)
+#endif

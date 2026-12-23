@@ -556,6 +556,19 @@ MATHRI_IMPL mathri_f32x16 mathri_impl_powf_p14_x16(mathri_f32x16 x, mathri_f32x1
 #endif
 
 /* The public names that run it. */
+#if MATHRI_FMA
+#if MATHRI_X86
+MATHRI_THUNKV32_2(powf, p14, powf_p14)
+MATHRI_THUNKV32_2(powf, p15, powf_p14)
+MATHRI_THUNKV32_2(powf, p16, powf_p14)
+MATHRI_THUNKV32_2(powf, p17, powf_p14)
+MATHRI_THUNKV32_2(powf, p18, powf_p14)
+MATHRI_THUNKV32_2(powf, p19, powf_p14)
+MATHRI_THUNKV32_2(powf, p20, powf_p14)
+MATHRI_THUNKV32_2(powf, p21, powf_p14)
+MATHRI_THUNKV32_2(powf, p22, powf_p14)
+#endif
+#if !MATHRI_X86
 MATHRI_THUNK32_2(powf, p14, powf_p14)
 MATHRI_THUNK32_2(powf, p15, powf_p14)
 MATHRI_THUNK32_2(powf, p16, powf_p14)
@@ -565,3 +578,16 @@ MATHRI_THUNK32_2(powf, p19, powf_p14)
 MATHRI_THUNK32_2(powf, p20, powf_p14)
 MATHRI_THUNK32_2(powf, p21, powf_p14)
 MATHRI_THUNK32_2(powf, p22, powf_p14)
+#endif
+#endif
+#if !MATHRI_FMA
+MATHRI_THUNK32_2(powf, p14, powf_p14)
+MATHRI_THUNK32_2(powf, p15, powf_p14)
+MATHRI_THUNK32_2(powf, p16, powf_p14)
+MATHRI_THUNK32_2(powf, p17, powf_p14)
+MATHRI_THUNK32_2(powf, p18, powf_p14)
+MATHRI_THUNK32_2(powf, p19, powf_p14)
+MATHRI_THUNK32_2(powf, p20, powf_p14)
+MATHRI_THUNK32_2(powf, p21, powf_p14)
+MATHRI_THUNK32_2(powf, p22, powf_p14)
+#endif

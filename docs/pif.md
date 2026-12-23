@@ -145,7 +145,7 @@ The binary64 kernels are the CellPoly kernels' Horner's rule (`pcHorner`, [Corre
 
 The exhaustive test finds at most 2.50 ulp for the binary32 `sinpif` and `cospif`, 4.00 for `tanpif`, and 1.00 for the binary64 `sinpif` and `cospif`. `tanpif` on the binary64 kernels would be 4.24 ulp, `p3` as well, and slower.
 
-Like their FMA forms, these programs are proved in round-to-nearest only: in another mode they run `p0` without FMA, which is proved in every mode (`Registry.altModes32NoFma`, as `altModes32` with FMA). Their SPMD versions are faster than `p0` without FMA (up to 6 times in x16), but the scalar ones are slower, as with FMA: GCC compiles their choices of quadrant and reduction to branches, which random inputs mispredict. Their names run them only in SPMD code ([Timings without FMA](#timings-without-fma)).
+Like their FMA forms, these programs are proved in round-to-nearest only: in another mode they run `p0` without FMA, which is proved in every mode (`Registry.altModes32NoFma`, as `altModes32` with FMA). Their SPMD versions are faster than `p0` without FMA (up to 6 times in x16), but the scalar ones are slower, as with FMA: GCC compiles their choices of quadrant and reduction to branches, which random inputs mispredict. `cr` is now faster than `sinpif_p1` in SPMD code too, which leaves it a work version; the names of the others run them only in SPMD code ([Timings without FMA](#timings-without-fma)).
 
 ### `p2`, `p4`, `p12` and `p13`
 

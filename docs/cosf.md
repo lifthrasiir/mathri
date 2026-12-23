@@ -55,7 +55,7 @@ The program of `mathri_cosf_cr` uses no FMA. Without its exception it is faithfu
 
 ### SPMD without tables
 
-`Mathri.Cos.F32.P0.NoFma.certified` is the `cos` of the SPMD program of [`docs/sinf.md`](sinf.md#spmd-without-tables), faithful in every rounding mode with no axiom (proofs in `Mathri/Cos/F32/P0/NoFma/Spec.lean` and `Mathri/Sin/F32/P0/NoFma/`). It runs the same kernel at the index `i + 64` (`cos x = sin(x + π/2)`, `ncKIR`), so it needs no sign on the Payne–Hanek path, and returns 1 below 2<sup>-12</sup>. The x4, x8 and x16 versions of `p0` and `p3` run it without FMA; their scalar function runs `mathri_cosf_p0_scalar`, which is faster there. The checks are those of `sinf` (1.0000 ulp at most on every input, in every mode).
+`Mathri.Cos.F32.P0.NoFma.certified` is the `cos` of the SPMD program of [`docs/sinf.md`](sinf.md#spmd-without-tables), faithful in every rounding mode with no axiom (proofs in `Mathri/Cos/F32/P0/NoFma/Spec.lean` and `Mathri/Sin/F32/P0/NoFma/`). It runs the same kernel at the index `i + 64` (`cos x = sin(x + π/2)`, `ncKIR`), so it needs no sign on the Payne–Hanek path, and returns 1 below 2<sup>-12</sup>. No public name runs it any more: `mathri_cosf_p0_scalar` is faster in scalar code and in the SPMD versions. The checks are those of `sinf` (1.0000 ulp at most on every input, in every mode).
 
 On the same Zen 5, as in `docs/sinf.md`:
 

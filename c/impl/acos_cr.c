@@ -981,3 +981,9 @@ MATHRI_IMPL mathri_f64x8 mathri_impl_acos_cr_x8(mathri_f64x8 x) {
 
 /* The public names that run it. */
 MATHRI_THUNK64(acos, cr, acos_cr)
+#if !MATHRI_FMA
+#if MATHRI_X86
+MATHRI_THUNKV64(acos, p0, acos_cr)
+MATHRI_THUNKV64(acos, p1, acos_cr)
+#endif
+#endif

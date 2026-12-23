@@ -853,3 +853,14 @@ MATHRI_IMPL mathri_f64x8 mathri_impl_cos_p0_x8(mathri_f64x8 x) {
 /* The public names that run it. */
 MATHRI_THUNK64(cos, p0, cos_p0)
 MATHRI_THUNK64(cos, p1, cos_p0)
+#if MATHRI_FMA
+#if MATHRI_X86
+MATHRI_THUNKS64(cos, p2, cos_p0)
+MATHRI_THUNKS64(cos, p3, cos_p0)
+MATHRI_THUNKS64(cos, p4, cos_p0)
+MATHRI_THUNKS64(cos, p5, cos_p0)
+MATHRI_THUNKS64(cos, p6, cos_p0)
+MATHRI_THUNKS64(cos, p7, cos_p0)
+MATHRI_THUNKS64(cos, p8, cos_p0)
+#endif
+#endif

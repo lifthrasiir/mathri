@@ -323,4 +323,16 @@ MATHRI_THUNK32(atanpif, p9, atanpif_cr)
 MATHRI_THUNK32(atanpif, p10, atanpif_cr)
 MATHRI_THUNK32(atanpif, p11, atanpif_cr)
 MATHRI_THUNK32(atanpif, p12, atanpif_cr)
+#if MATHRI_X86
+MATHRI_THUNKS32(atanpif, p13, atanpif_cr)
+MATHRI_THUNKS32(atanpif, p14, atanpif_cr)
+MATHRI_THUNKS32(atanpif, p15, atanpif_cr)
+MATHRI_THUNKS32(atanpif, p16, atanpif_cr)
+MATHRI_THUNKS32(atanpif, p17, atanpif_cr)
+MATHRI_THUNKS32(atanpif, p18, atanpif_cr)
+MATHRI_THUNKS32(atanpif, p19, atanpif_cr)
+MATHRI_THUNKS32(atanpif, p20, atanpif_cr)
+MATHRI_THUNKS32(atanpif, p21, atanpif_cr)
+MATHRI_THUNKS32(atanpif, p22, atanpif_cr)
+#endif
 #endif

@@ -478,3 +478,28 @@ MATHRI_IMPL mathri_f32x16 mathri_impl_coshf_p0_x16(mathri_f32x16 x) {
 /* The public names that run it. */
 MATHRI_THUNK32(coshf, p0, coshf_p0)
 MATHRI_THUNK32(coshf, p1, coshf_p0)
+#if !MATHRI_FMA
+#if !MATHRI_X86
+MATHRI_THUNKS32(coshf, p2, coshf_p0)
+MATHRI_THUNKS32(coshf, p3, coshf_p0)
+MATHRI_THUNKS32(coshf, p4, coshf_p0)
+MATHRI_THUNKS32(coshf, p5, coshf_p0)
+MATHRI_THUNKS32(coshf, p6, coshf_p0)
+MATHRI_THUNKS32(coshf, p7, coshf_p0)
+MATHRI_THUNKS32(coshf, p8, coshf_p0)
+MATHRI_THUNKS32(coshf, p9, coshf_p0)
+MATHRI_THUNKS32(coshf, p10, coshf_p0)
+MATHRI_THUNKS32(coshf, p11, coshf_p0)
+MATHRI_THUNKS32(coshf, p12, coshf_p0)
+MATHRI_THUNKS32(coshf, p13, coshf_p0)
+MATHRI_THUNKS32(coshf, p14, coshf_p0)
+MATHRI_THUNKS32(coshf, p15, coshf_p0)
+MATHRI_THUNKS32(coshf, p16, coshf_p0)
+MATHRI_THUNKS32(coshf, p17, coshf_p0)
+MATHRI_THUNKS32(coshf, p18, coshf_p0)
+MATHRI_THUNKS32(coshf, p19, coshf_p0)
+MATHRI_THUNKS32(coshf, p20, coshf_p0)
+MATHRI_THUNKS32(coshf, p21, coshf_p0)
+MATHRI_THUNKS32(coshf, p22, coshf_p0)
+#endif
+#endif

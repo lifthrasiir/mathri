@@ -567,3 +567,16 @@ MATHRI_THUNK32_2(powf, p10, powf_p9)
 MATHRI_THUNK32_2(powf, p11, powf_p9)
 MATHRI_THUNK32_2(powf, p12, powf_p9)
 MATHRI_THUNK32_2(powf, p13, powf_p9)
+#if MATHRI_FMA
+#if MATHRI_X86
+MATHRI_THUNKS32_2(powf, p14, powf_p9)
+MATHRI_THUNKS32_2(powf, p15, powf_p9)
+MATHRI_THUNKS32_2(powf, p16, powf_p9)
+MATHRI_THUNKS32_2(powf, p17, powf_p9)
+MATHRI_THUNKS32_2(powf, p18, powf_p9)
+MATHRI_THUNKS32_2(powf, p19, powf_p9)
+MATHRI_THUNKS32_2(powf, p20, powf_p9)
+MATHRI_THUNKS32_2(powf, p21, powf_p9)
+MATHRI_THUNKS32_2(powf, p22, powf_p9)
+#endif
+#endif

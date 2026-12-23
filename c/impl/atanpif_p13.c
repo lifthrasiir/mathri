@@ -253,6 +253,19 @@ MATHRI_IMPL mathri_f32x16 mathri_impl_atanpif_p13_x16(mathri_f32x16 x) {
 
 /* The public names that run it. */
 #if !MATHRI_FMA
+#if MATHRI_X86
+MATHRI_THUNKV32(atanpif, p13, atanpif_p13)
+MATHRI_THUNKV32(atanpif, p14, atanpif_p13)
+MATHRI_THUNKV32(atanpif, p15, atanpif_p13)
+MATHRI_THUNKV32(atanpif, p16, atanpif_p13)
+MATHRI_THUNKV32(atanpif, p17, atanpif_p13)
+MATHRI_THUNKV32(atanpif, p18, atanpif_p13)
+MATHRI_THUNKV32(atanpif, p19, atanpif_p13)
+MATHRI_THUNKV32(atanpif, p20, atanpif_p13)
+MATHRI_THUNKV32(atanpif, p21, atanpif_p13)
+MATHRI_THUNKV32(atanpif, p22, atanpif_p13)
+#endif
+#if !MATHRI_X86
 MATHRI_THUNK32(atanpif, p13, atanpif_p13)
 MATHRI_THUNK32(atanpif, p14, atanpif_p13)
 MATHRI_THUNK32(atanpif, p15, atanpif_p13)
@@ -263,4 +276,5 @@ MATHRI_THUNK32(atanpif, p19, atanpif_p13)
 MATHRI_THUNK32(atanpif, p20, atanpif_p13)
 MATHRI_THUNK32(atanpif, p21, atanpif_p13)
 MATHRI_THUNK32(atanpif, p22, atanpif_p13)
+#endif
 #endif
