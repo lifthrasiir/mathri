@@ -99,7 +99,7 @@ MATHRI_IMPL double mathri_impl_cos_p26(double x) {
         const double v60 = mathri_fma(v56, kd5, -v59) + mathri_fma(v56, kd1, v57 * kd5);
         const double v62 = mathri_sin_p26_kernel(v58 + 64, v59, v60);
         const double v61 = v62;
-        return mathri_xsgnd_64(v61, v0);
+        return v61;
       }
     }
   } else {
@@ -197,7 +197,7 @@ MATHRI_IMPL double mathri_impl_cos_p26(double x) {
         const double v62 = v58 - v61 + v59 + v56 * kd5;
         const double v64 = mathri_sin_p26_nf_kernel(v60 + 64, v61, v62);
         const double v63 = v64;
-        return mathri_xsgnd_64(v63, v0);
+        return v63;
       }
     }
   } else {

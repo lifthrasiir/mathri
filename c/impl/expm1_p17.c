@@ -115,9 +115,9 @@ MATHRI_IMPL double mathri_impl_expm1_p17(double x) {
           const uint64_t v65 = mathri_bits64(v48);
           const double v66 = 0.0;
           const double v67 = mathri_seld_lt64(v65, UINT64_C(0x4086280000000000), v64, v66);
-          const double v68 = mathri_seld_lt64(UINT64_C(0x7fffffffffffffff), v65, v64, v58);
-          const double v69 = mathri_seld_lt64(UINT64_C(0x7fffffffffffffff), v65, v58, v67);
-          const double v70 = mathri_negd_lt64(UINT64_C(0x7fffffffffffffff), v65, v62);
+          const double v68 = v58;
+          const double v69 = v67;
+          const double v70 = v62;
           const double v71 = v68 - v69;
           const double v72 = v68 - v71 - v69 + v70;
           return mathri_double((mathri_bits64(v71 + v72) + v63) ^ (mathri_bits64(v48) & UINT64_C(0x8000000000000000)));

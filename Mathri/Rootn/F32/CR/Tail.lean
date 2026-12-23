@@ -43,7 +43,7 @@ def rtTailIR {Γ : List Ty} : Exp (PwTailCtx Γ) .u32 :=
   -- hi: [lo, E, yd, ax, …]
   (.let_ (.bits (.rnd (.mul64 (v# 1) (.f64 wRhi))))
   -- [hi, lo, E, yd, ax, …]
-  (.ite (.eq (v# 0) (v# 1)) (v# 0) (.or (v# 1) (.word 0x80000000#32))))
+  (.ite (.expect (.eq (v# 0) (v# 1)) true) (v# 0) (.or (v# 1) (.word 0x80000000#32))))
 
 theorem rtTail_ok : PwTailOK (fun w => ExecFloat.Binary.ofNatBits w) rtTailIR rtTail := by
   intro Γ' e yd ax ρ

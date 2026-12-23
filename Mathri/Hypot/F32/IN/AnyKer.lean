@@ -249,9 +249,10 @@ def ikIRA : Exp [.f64, .f64] (.tup [.f32, .f32]) :=
   (.let_ (.shr (.iadd (v# 0) (.shr (v# 1) 63)) 1)
   -- ov: [ov, dn, nz, we, sl, cc, d, wc, c, q, ...]
   (.let_ (.lt64 (.f64 wM) (v# 8))
-    (.tcons (.ite (v# 0) (.ofBits (.word 0x7f7fffff#32)) (.ofBits (.isub (v# 7) (.trunc (v# 1)))))
-      (.tcons (.ite (v# 0) (.ofBits (.word 0x7f800000#32))
-        (.ofBits (.iadd (v# 7) (.trunc (.isub (v# 2) (v# 1)))))) .tnil))))))))))))))
+    (.ite (.expect (v# 0) false)
+      (.tcons (.ofBits (.word 0x7f7fffff#32)) (.tcons (.ofBits (.word 0x7f800000#32)) .tnil))
+      (.tcons (.ofBits (.isub (v# 7) (.trunc (v# 1))))
+        (.tcons (.ofBits (.iadd (v# 7) (.trunc (.isub (v# 2) (v# 1))))) .tnil)))))))))))))))
 
 /-- The kernel as a call, on two binary64 expressions. -/
 def ikCallA {Γ : List Ty} (X Y : Exp Γ .f64) : Exp Γ (.tup [.f32, .f32]) :=
@@ -308,7 +309,7 @@ private theorem ikIRA_evalM (m : Mode) (X Y : Binary64) :
     ikIRA.evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons Y (.cons X .nil)) =
       ikFA m X Y := by
   simp only [ikIRA, ikFA, ikMainA, ikEnds_arith, Exp.evalM, Env.get, decide_eq_true_eq]
-  rfl
+  split_ifs <;> rfl
 
 theorem ikCallA_evalM (m : Mode) {Γ : List Ty} (X Y : Exp Γ .f64) (ρ : Env Γ) :
     (ikCallA X Y).evalM m (fun w => ExecFloat.Binary.ofNatBits w) ρ =

@@ -151,21 +151,8 @@ MATHRI_IMPL double mathri_impl_exp2_p1(double x) {
     const double v5 = v1 * kd0 + v4 * (kd1 + v1 * kd2 + v4 * kd3);
     return v3 + v3 * v5;
   } else {
-    if (mathri_bits64(mathri_fabs(x)) < UINT64_C(0x408fa00000000000)) {
-      const double v6 = x + kd4;
-      const double v7 = x - (v6 - kd4);
-      const uint64_t v8 = mathri_bits64(v6);
-      const uint64_t v9 = (v8 & 0xff) << 1;
-      const double v10 = mathri_double(mathri_tab_136eb026[(uint32_t)v9] + ((v8 >> 8) << 52));
-      const double v11 = mathri_double(mathri_tab_136eb026[(uint32_t)(v9 + 1)]);
-      const double v12 = v7 * v7;
-      const double v13 = v7 * kd0 + v12 * (kd1 + v7 * kd2 + v12 * kd3);
-      const double v14 = v13 + v11;
-      return v10 + v10 * v14;
-    } else {
-      const double v15 = mathri_exp2_p0_nofma_slow(x);
-      return v15;
-    }
+    const double v6 = mathri_exp2_p0_nofma_slow(x);
+    return v6;
   }
 }
 MATHRI_IMPL double mathri_impl_exp2_p1_any(double x) {

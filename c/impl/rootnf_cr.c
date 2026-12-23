@@ -70,7 +70,11 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED uint32_t mathri_rootnf_core_cr(
       const double v8 = v5;
       const uint32_t v9 = mathri_bits(mathri_d2f(v8 * kd3));
       const uint32_t v10 = mathri_bits(mathri_d2f(v8 * kd2));
-      return mathri_sel32_eq32(v10, v9, v10, v9 | 0x80000000);
+      if (mathri_expect(v10 == v9, 1)) {
+        return v10;
+      } else {
+        return v9 | 0x80000000;
+      }
     } else {
       mathri_flag_overflow_f(0x1p127f);
       return 0x7f800000;

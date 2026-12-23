@@ -9,7 +9,7 @@
 #if MATHRI_FMA
 MATHRI_IMPL float mathri_impl_tgammaf_cr(float x) {
   MATHRI_FP_EXCEPT
-  static const double k_f64_tab[33] MATHRI_POOL_ALIGN(33 * sizeof(double)) = {0x1.fa658c23b1578p-1, 0x1.2788cfc6fb619p-1, 0x1p5, 0x1.08p5, 0x1.1p5, 0x1.18p5, 0x1.2p5, 0x1.28p5, 0x1.3p5, 0x1.38p5, 0x1.485959cf43474p-27, -0x1.4546779219022p-26, 0x1.e8eba6daa5d51p-24, 0x1.7ebbbe4cfb23ap-24, 0x1.42f6769002833p-19, 0x1.1d645eac26f88p-17, 0x1.00b447202740ep-14, 0x1.15a5de18ec7bcp-12, 0x1.6343551ae3fcp-10, 0x1.6516ec8d5441ap-8, 0x1.691f1cf9a957bp-6, 0x1.2defd42706db1p-4, 0x1.d73187d1582f1p-3, 0x1.2665a2bdcf385p-1, 0x1.3f18547938453p0, 0x1.d8773039049e7p0, 0x1.8p52, 0x1p200, 0x1.fffffff8p-1, 0x1.00000004p0, 0x1p-160, -0x1p-160, -0x1p200};
+  static const double k_f64_tab[33] MATHRI_POOL_ALIGN(33 * sizeof(double)) = {0x1.fa658c23b1578p-1, 0x1.2788cfc6fb619p-1, 0x1p5, 0x1.08p5, 0x1.1p5, 0x1.18p5, 0x1.2p5, 0x1.28p5, 0x1.3p5, 0x1.38p5, 0x1.485959cf43474p-27, -0x1.4546779219022p-26, 0x1.e8eba6daa5d51p-24, 0x1.7ebbbe4cfb23ap-24, 0x1.42f6769002833p-19, 0x1.1d645eac26f88p-17, 0x1.00b447202740ep-14, 0x1.15a5de18ec7bcp-12, 0x1.6343551ae3fcp-10, 0x1.6516ec8d5441ap-8, 0x1.691f1cf9a957bp-6, 0x1.2defd42706db1p-4, 0x1.d73187d1582f1p-3, 0x1.2665a2bdcf385p-1, 0x1.3f18547938453p0, 0x1.d8773039049e7p0, 0x1.8p52, 0x1p200, 0x1.fffffff8p-1, 0x1p-160, -0x1p-160, -0x1p200, 0x1.00000004p0};
   const double *k_f64 = k_f64_tab;
   MATHRI_OPAQUE(k_f64);
   const double kd0 = k_f64[0];
@@ -273,7 +273,7 @@ MATHRI_IMPL float mathri_impl_tgammaf_cr(float x) {
                   v54 = kd27;
                 } else {
                   const double v53 = mathri_f2d(mathri_float(v0));
-                  v54 = 0x1p0 / v53 * mathri_seld_pos32(v0, kd28, kd29);
+                  v54 = 0x1p0 / v53 * kd28;
                 }
                 v55 = v54;
               } else {
@@ -283,14 +283,14 @@ MATHRI_IMPL float mathri_impl_tgammaf_cr(float x) {
             } else {
               double v58;
               if (0x422a0000 < v8) {
-                v58 = mathri_seld_eq32((v8 >> ((150 - (v8 >> 23)) & 31)) & 1, 1, kd30, kd31);
+                v58 = mathri_seld_eq32((v8 >> ((150 - (v8 >> 23)) & 31)) & 1, 1, kd29, kd30);
               } else {
                 double v57;
                 if (v8 < 0x200000) {
-                  v57 = kd32;
+                  v57 = kd31;
                 } else {
                   const double v56 = mathri_f2d(mathri_float(v0));
-                  v57 = 0x1p0 / v56 * mathri_seld_pos32(v0, kd28, kd29);
+                  v57 = 0x1p0 / v56 * kd32;
                 }
                 v58 = v57;
               }
@@ -318,7 +318,7 @@ MATHRI_IMPL float mathri_impl_tgammaf_cr(float x) {
 #else
 MATHRI_IMPL float mathri_impl_tgammaf_cr(float x) {
   MATHRI_FP_EXCEPT
-  static const double k_f64_tab[33] MATHRI_POOL_ALIGN(33 * sizeof(double)) = {0x1.fa658c23b1578p-1, 0x1.2788cfc6fb619p-1, 0x1p5, 0x1.08p5, 0x1.1p5, 0x1.18p5, 0x1.2p5, 0x1.28p5, 0x1.3p5, 0x1.38p5, 0x1.d8773039049e7p0, 0x1.3f18547938453p0, 0x1.2665a2bdcf385p-1, 0x1.d73187d1582f1p-3, 0x1.2defd42706db1p-4, 0x1.691f1cf9a957bp-6, 0x1.6516ec8d5441ap-8, 0x1.6343551ae3fcp-10, 0x1.15a5de18ec7bcp-12, 0x1.00b447202740ep-14, 0x1.1d645eac26f88p-17, 0x1.42f6769002833p-19, 0x1.7ebbbe4cfb23ap-24, 0x1.e8eba6daa5d51p-24, -0x1.4546779219022p-26, 0x1.485959cf43474p-27, 0x1.8p52, 0x1p200, 0x1.fffffff8p-1, 0x1.00000004p0, 0x1p-160, -0x1p-160, -0x1p200};
+  static const double k_f64_tab[33] MATHRI_POOL_ALIGN(33 * sizeof(double)) = {0x1.fa658c23b1578p-1, 0x1.2788cfc6fb619p-1, 0x1p5, 0x1.08p5, 0x1.1p5, 0x1.18p5, 0x1.2p5, 0x1.28p5, 0x1.3p5, 0x1.38p5, 0x1.d8773039049e7p0, 0x1.3f18547938453p0, 0x1.2665a2bdcf385p-1, 0x1.d73187d1582f1p-3, 0x1.2defd42706db1p-4, 0x1.691f1cf9a957bp-6, 0x1.6516ec8d5441ap-8, 0x1.6343551ae3fcp-10, 0x1.15a5de18ec7bcp-12, 0x1.00b447202740ep-14, 0x1.1d645eac26f88p-17, 0x1.42f6769002833p-19, 0x1.7ebbbe4cfb23ap-24, 0x1.e8eba6daa5d51p-24, -0x1.4546779219022p-26, 0x1.485959cf43474p-27, 0x1.8p52, 0x1p200, 0x1.fffffff8p-1, 0x1p-160, -0x1p-160, -0x1p200, 0x1.00000004p0};
   const double *k_f64 = k_f64_tab;
   MATHRI_OPAQUE(k_f64);
   const double kd0 = k_f64[0];
@@ -582,7 +582,7 @@ MATHRI_IMPL float mathri_impl_tgammaf_cr(float x) {
                   v54 = kd27;
                 } else {
                   const double v53 = mathri_f2d(mathri_float(v0));
-                  v54 = 0x1p0 / v53 * mathri_seld_pos32(v0, kd28, kd29);
+                  v54 = 0x1p0 / v53 * kd28;
                 }
                 v55 = v54;
               } else {
@@ -592,14 +592,14 @@ MATHRI_IMPL float mathri_impl_tgammaf_cr(float x) {
             } else {
               double v58;
               if (0x422a0000 < v8) {
-                v58 = mathri_seld_eq32((v8 >> ((150 - (v8 >> 23)) & 31)) & 1, 1, kd30, kd31);
+                v58 = mathri_seld_eq32((v8 >> ((150 - (v8 >> 23)) & 31)) & 1, 1, kd29, kd30);
               } else {
                 double v57;
                 if (v8 < 0x200000) {
-                  v57 = kd32;
+                  v57 = kd31;
                 } else {
                   const double v56 = mathri_f2d(mathri_float(v0));
-                  v57 = 0x1p0 / v56 * mathri_seld_pos32(v0, kd28, kd29);
+                  v57 = 0x1p0 / v56 * kd32;
                 }
                 v58 = v57;
               }

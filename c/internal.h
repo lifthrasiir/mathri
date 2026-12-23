@@ -2970,13 +2970,13 @@ MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD double mathri_c64_pix_tiny(uint64_t p0
 MATHRI_HIDDEN extern const uint64_t mathri_tab_500f41cc[4];
 MATHRI_HIDDEN extern const uint64_t mathri_tab_f01ca0eb[4];
 MATHRI_HIDDEN extern const uint64_t mathri_tab_4d80deb4[4];
-MATHRI_HIDDEN extern const uint64_t mathri_tab_136eb026[512];
 MATHRI_HIDDEN extern const uint64_t mathri_tab_0ede6b24[64];
 MATHRI_HIDDEN extern const uint64_t mathri_tab_70f67dfb[64];
 MATHRI_HIDDEN extern const uint64_t mathri_tab_c5a0945a[64];
 MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD double mathri_exp2_p0_slow(double p0);
 MATHRI_HIDDEN extern const uint64_t mathri_tab_d60858c7[1024];
 MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD double mathri_exp2_p0_nofma_slow(double p0);
+MATHRI_HIDDEN extern const uint64_t mathri_tab_136eb026[512];
 MATHRI_HIDDEN extern const uint64_t mathri_tab_0803c3cb[256];
 MATHRI_HIDDEN extern const uint64_t mathri_tab_6ee2e22e[128];
 MATHRI_HIDDEN extern const uint64_t mathri_tab_a742cbc7[128];

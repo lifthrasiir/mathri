@@ -468,7 +468,7 @@ MATHRI_IMPL mathri_f64_in mathri_impl_cos_in(double x) {
         const double v76 = mathri_fma(v72, kd5, -v75) + mathri_fma(v72, kd1, v73 * kd5);
         const double v78 = mathri_sin_in_kernel(v74 + 64, v75, v76);
         const double v77 = v78;
-        v79 = mathri_xsgnd_64(v77, v0);
+        v79 = v77;
       }
       const double v8 = v79;
       double v17;
@@ -576,7 +576,7 @@ MATHRI_IMPL mathri_f64_in mathri_impl_cos_in(double x) {
         const double v70 = v66 - v69 + v67 + v64 * kd0;
         const double v72 = mathri_sin_in_nf_kernel(v68 + 64, v69, v70);
         const double v71 = v72;
-        v73 = mathri_xsgnd_64(v71, v0);
+        v73 = v71;
       }
       const double v8 = v73;
       double v17;

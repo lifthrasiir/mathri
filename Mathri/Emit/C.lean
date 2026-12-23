@@ -208,6 +208,12 @@ structure St where
   /-- The function being printed is a slow path (`Inline.cold`): neighbouring choices on one
   condition are one branch (`mergeSel`). -/
   cold : Bool := false
+  /-- The scalar printer's names of what has a name already: a word that is another one, or the word
+  of a float (`rootOf`). -/
+  same : Std.HashMap String String := {}
+  /-- The scalar printer's bounds on words, from the branches around the code being printed: the word
+  (`rootOf`), its least and its largest value (`decided`). -/
+  known : List (String × Nat × Nat) := []
 
 abbrev M := StateT St (Except String)
 
@@ -386,6 +392,8 @@ structure CE where
   deps : Std.HashSet String := {}
   /-- For a value given the sign of a word (`mathri_xsgnT_K(v, w)`): `T_K`, `v` and `w`. -/
   sgn : Option (String × String × String) := none
+  /-- For a select: its condition, as text and as a comparison, and its two arms (`choice`). -/
+  pick : Option (String × Option Cmp × String × String) := none
 
 /-- The binding strength of an infix operator: C's precedence, higher binds tighter. -/
 def prec : String → Nat
@@ -766,13 +774,75 @@ def mergeSel (ls : Array String) : Array String := Id.run do
       run := #[]
   return out ++ Pend.print ind run
 
+/-- The value of a word literal as printed (`natLit`, with `UINT64_C` or not). -/
+def litVal (s : String) : Option Nat :=
+  let s := if s.startsWith "UINT64_C(" then ((s.drop 9).dropEnd 1).toString else s
+  if s.startsWith "0x" then
+    (s.drop 2).toString.toList.foldlM (init := 0) fun n c =>
+      if c.isDigit then some (16 * n + (c.toNat - '0'.toNat))
+      else if 'a' ≤ c && c ≤ 'f' then some (16 * n + (c.toNat - 'a'.toNat + 10)) else none
+  else s.toNat?
+
+/-- The first name of the word printed as `x`, through the names given to it again and those of a
+float's word: two words with one root are equal. -/
+def rootOf (same : Std.HashMap String String) (x : String) : String :=
+  let name (x : String) := same.getD x x
+  match ["mathri_bits(", "mathri_bits64("].find? (fun f => x.startsWith f) with
+  | some f => s!"{f}{name ((x.drop f.length).dropEnd 1).toString})"
+  | none => name x
+
+/-- What a comparison of a word with a constant says of the word: its root, and the bounds where the
+comparison is true and where it is false. -/
+def boundsOf (same : Std.HashMap String String) (c : Cmp) :
+    Option (String × (Nat × Nat) × (Nat × Nat)) := do
+  let top := if c.op.endsWith "64" then 2 ^ 64 - 1 else 2 ^ 32 - 1
+  if c.op == "pos32" || c.op == "pos64" then
+    return (rootOf same c.x, (0, top / 2), (top / 2 + 1, top))
+  if c.op == "lt32" || c.op == "lt64" then
+    match litVal c.x, litVal c.y with
+    | none, some k => return (rootOf same c.x, (0, k - 1), (k, top))
+    | some k, none => return (rootOf same c.y, (k + 1, top), (0, k))
+    | _, _ => none
+  none
+
+/-- The value of a comparison that the branches around it decide. The compiler cannot fold it: the
+selects are instructions to it. -/
+def decided (c : CE) : M (Option Bool) := do
+  let st ← get
+  let some k := c.cmp | return none
+  let some (w, (l1, h1), (l0, h0)) := boundsOf st.same k | return none
+  let (lo, hi) := st.known.foldl (init := (0, 2 ^ 64 - 1)) fun (lo, hi) (w', l, h) =>
+    if w' == w then (max lo l, min hi h) else (lo, hi)
+  return if h1 < lo || hi < l1 then some false else if h0 < lo || hi < l0 then some true else none
+
+/-- Run `act`, which prints the arm of a choice on `c` taken where `c` is `v`, knowing that. -/
+def within {α : Type} (c : CE) (v : Bool) (act : M α) : M α := do
+  let st ← get
+  let some (w, t, f) := c.cmp.bind (boundsOf st.same) | act
+  set { st with known := (w, if v then t else f) :: st.known }
+  let r ← act
+  modify ({ · with known := st.known })
+  return r
+
 /-- The choice between `x` and `y` of type `ty` on `c`, both already evaluated: a select, and in a
-slow path a statement that `mergeSel` prints. -/
+slow path a statement that `mergeSel` prints. Of two floats chosen on one condition `k`, two selects
+do where three would stand: `c ? (k ? a : b) : (k ? a : d)` is `k ? a : (c ? b : d)`, and
+`c ? (k ? a : -a) : (k ? -a : a)` is `c ? a : -a`, negated unless `k`. -/
 def choice (ty : Ty) (c x y : CE) : M (Array String × CE) := do
   -- two arms alike
   if x.s == y.s then return (#[], x)
+  let sel (c x y : CE) : CE :=
+    { selE ((selName ty).getD "") c x y with pick := some (c.s, c.cmp, x.s, y.s) }
+  if let (true, some (k, kc, a, b), some (k', _, a', b')) := (ty matches .f32 | .f64, x.pick, y.pick) then
+    if k == k' then
+      let k : CE := { s := k, cmp := kc }
+      if a == a' then return (#[], sel k { s := a } (sel c { s := b } { s := b' }))
+      if b == b' then return (#[], sel k (sel c { s := a } { s := a' }) { s := b })
+      if a == b' && b == a' && (isAtom a && b == s!"-{a}" || isAtom b && a == s!"-{b}") then
+        let v ← fresh
+        return (#[s!"const {← tyM ty} {v} = {(sel c { s := a } { s := b }).s};"], sel k { s := v } { s := s!"-{v}" })
   let e := selE ((selName ty).getD "") c x y
-  if !(← get).cold then return (#[], e)
+  if !(← get).cold then return (#[], sel c x y)
   let v ← fresh
   return (#[({ ty := ← tyM ty, v, c := c.s, sel := e.s, x := x.s, y := y.s } : Pend).line],
     { s := v, typed := true })
@@ -1183,8 +1253,14 @@ def exprE (mode : Mode) {Γ : List Ty} {t : Ty} : Exp Γ t → List (List CE) �
   | @Exp.ite _ t c a b, ns => do
     -- both arms cheap, and the condition not one the program calls predictable (`expect`, `isTiny`) nor
     -- one that gives a NaN: a select
+    let used := (← get).used
     let (s1, c) ← exprE none c ns
     let c ← one c
+    -- decided by a branch around it: its arm alone
+    if let (true, some k) := (s1.isEmpty, ← decided c) then
+      modify ({ · with used })
+      return ← if k then do finE mode (← exprE mode a ns) else do finE mode (← exprE mode b ns)
+    let test := c
     let c := if c.usual.isNone && isTiny c then { c with usual := some false } else c
     let isNaN := isNaNK a || isNaNK b
     -- a NaN in place of a value at hand, and a subnormal operand: said to the compiler too, which
@@ -1221,11 +1297,11 @@ def exprE (mode : Mode) {Γ : List Ty} {t : Ty} : Exp Γ t → List (List CE) �
           r := r ++ [e]
       return ← finE mode (s1 ++ s2 ++ s3 ++ sels, r)
     if mode.isSome then
-      let (ta, _) ← finE mode (← exprE mode a ns)
-      let (tb, _) ← finE mode (← exprE mode b ns)
+      let (ta, _) ← within test true (do finE mode (← exprE mode a ns))
+      let (tb, _) ← within test false (do finE mode (← exprE mode b ns))
       return (s1 ++ #[s!"if ({c.s}) \{"] ++ indent ta ++ #["} else {"] ++ indent tb ++ #["}"], [])
-    let (s2, a) ← exprE none a ns
-    let (s3, b) ← exprE none b ns
+    let (s2, a) ← within test true (exprE none a ns)
+    let (s3, b) ← within test false (exprE none b ns)
     if let ([a1], [b1]) := (a, b) then
       if c.usual.isNone && !isNaN && s2.isEmpty && s3.isEmpty && !a1.s.contains ' ' && !b1.s.contains ' ' then
         -- atoms after all (a constant folded): a select as well
@@ -1286,6 +1362,13 @@ def exprE (mode : Mode) {Γ : List Ty} {t : Ty} : Exp Γ t → List (List CE) �
           return ← finE mode (← exprE mode body ([{ c with deps }] :: ns))
     let vs ← s.leaves.mapM fun _ => fresh
     if let (.bv _, [v]) := (s, vs) then noteMax v (← maxBy (·.s) e ns)
+    let root := match e with
+      | .var _ => nameOf e ns
+      | .bits a => (nameOf a ns).map (s!"mathri_bits({·})")
+      | .bits64 a => (nameOf a ns).map (s!"mathri_bits64({·})")
+      | _ => none
+    if let ([v], some x) := (vs, root) then
+      modify fun st => { st with same := st.same.insert v (rootOf st.same x) }
     if let ([v], some h) := (vs, match e with | .shr x k => (nameOf x ns).map (·, k) | _ => none) then
       modify fun st => { st with shr := st.shr.insert v h }
     let (s2, r) ← finE mode (← exprE mode body (vs.map ({ s := ·, usual := usualOf e }) :: ns))

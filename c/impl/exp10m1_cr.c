@@ -2949,9 +2949,9 @@ MATHRI_IMPL double mathri_impl_exp10m1_cr(double x) {
           const uint64_t v76 = (v66 >> 12) << 52;
           const double v77 = mathri_double(UINT64_C(0x3ff0000000000000) - v76);
           const uint64_t v78 = mathri_bits64(v61);
-          const double v79 = mathri_seld_lt64(UINT64_C(0x7fffffffffffffff), v78, v77, v71);
-          const double v80 = mathri_seld_lt64(UINT64_C(0x7fffffffffffffff), v78, v71, mathri_seld_lt64(v78, UINT64_C(0x4072c00000000000), v77, 0.0));
-          const double v81 = mathri_negd_lt64(UINT64_C(0x7fffffffffffffff), v78, v75);
+          const double v79 = v71;
+          const double v80 = mathri_seld_lt64(v78, UINT64_C(0x4072c00000000000), v77, 0.0);
+          const double v81 = v75;
           const double v82 = v79 - v80;
           const double v83 = v79 - v82 - v80 + v81;
           const double v84 = v79 * kd22;
@@ -2963,7 +2963,7 @@ MATHRI_IMPL double mathri_impl_exp10m1_cr(double x) {
             return v88;
           } else {
             const double v89 = mathri_double(mathri_bits64(v85) + v76);
-            return mathri_xsgnd_64(v89, mathri_bits64(v61));
+            return v89;
           }
         } else {
           if (v0 < UINT64_C(0x8000000000000000)) {
@@ -2992,10 +2992,9 @@ MATHRI_IMPL double mathri_impl_exp10m1_cr(double x) {
               const double v104 = mathri_fma(v103, v102, v101);
               const uint64_t v105 = (v95 >> 12) << 52;
               const double v106 = mathri_double(UINT64_C(0x3ff0000000000000) - v105);
-              const uint64_t v107 = mathri_bits64(v90);
-              const double v108 = mathri_seld_lt64(UINT64_C(0x7fffffffffffffff), v107, v106, v100);
-              const double v109 = mathri_seld_lt64(UINT64_C(0x7fffffffffffffff), v107, v100, mathri_seld_lt64(v107, UINT64_C(0x4072c00000000000), v106, 0.0));
-              const double v110 = mathri_negd_lt64(UINT64_C(0x7fffffffffffffff), v107, v104);
+              const double v108 = v106;
+              const double v109 = v100;
+              const double v110 = -v104;
               const double v111 = v108 - v109;
               const double v112 = v108 - v111 - v109 + v110;
               const double v113 = v108 * kd22;
@@ -3007,7 +3006,7 @@ MATHRI_IMPL double mathri_impl_exp10m1_cr(double x) {
                 return v117;
               } else {
                 const double v118 = mathri_double(mathri_bits64(v114) + v105);
-                return mathri_xsgnd_64(v118, mathri_bits64(v90));
+                return -v118;
               }
             } else {
               if (v0 < UINT64_C(0xfff0000000000000)) {
@@ -3185,9 +3184,9 @@ MATHRI_IMPL double mathri_impl_exp10m1_cr(double x) {
           const uint64_t v92 = (v78 >> 12) << 52;
           const double v93 = mathri_double(UINT64_C(0x3ff0000000000000) - v92);
           const uint64_t v94 = mathri_bits64(v73);
-          const double v95 = mathri_seld_lt64(UINT64_C(0x7fffffffffffffff), v94, v93, v87);
-          const double v96 = mathri_seld_lt64(UINT64_C(0x7fffffffffffffff), v94, v87, mathri_seld_lt64(v94, UINT64_C(0x4072c00000000000), v93, 0.0));
-          const double v97 = mathri_negd_lt64(UINT64_C(0x7fffffffffffffff), v94, v91);
+          const double v95 = v87;
+          const double v96 = mathri_seld_lt64(v94, UINT64_C(0x4072c00000000000), v93, 0.0);
+          const double v97 = v91;
           const double v98 = v95 - v96;
           const double v99 = v95 - v98 - v96 + v97;
           const double v100 = v95 * kd22;
@@ -3199,7 +3198,7 @@ MATHRI_IMPL double mathri_impl_exp10m1_cr(double x) {
             return v104;
           } else {
             const double v105 = mathri_double(mathri_bits64(v101) + v92);
-            return mathri_xsgnd_64(v105, mathri_bits64(v73));
+            return v105;
           }
         } else {
           if (v0 < UINT64_C(0x8000000000000000)) {
@@ -3232,10 +3231,9 @@ MATHRI_IMPL double mathri_impl_exp10m1_cr(double x) {
               const double v124 = v120 * v123 + (v121 + v121 * v123);
               const uint64_t v125 = (v111 >> 12) << 52;
               const double v126 = mathri_double(UINT64_C(0x3ff0000000000000) - v125);
-              const uint64_t v127 = mathri_bits64(v106);
-              const double v128 = mathri_seld_lt64(UINT64_C(0x7fffffffffffffff), v127, v126, v120);
-              const double v129 = mathri_seld_lt64(UINT64_C(0x7fffffffffffffff), v127, v120, mathri_seld_lt64(v127, UINT64_C(0x4072c00000000000), v126, 0.0));
-              const double v130 = mathri_negd_lt64(UINT64_C(0x7fffffffffffffff), v127, v124);
+              const double v128 = v126;
+              const double v129 = v120;
+              const double v130 = -v124;
               const double v131 = v128 - v129;
               const double v132 = v128 - v131 - v129 + v130;
               const double v133 = v128 * kd22;
@@ -3247,7 +3245,7 @@ MATHRI_IMPL double mathri_impl_exp10m1_cr(double x) {
                 return v137;
               } else {
                 const double v138 = mathri_double(mathri_bits64(v134) + v125);
-                return mathri_xsgnd_64(v138, mathri_bits64(v106));
+                return -v138;
               }
             } else {
               if (v0 < UINT64_C(0xfff0000000000000)) {
