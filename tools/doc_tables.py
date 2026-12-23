@@ -26,9 +26,11 @@ the libraries' cells from libm.tsv:
 Rows of programs are never added: to add a program, write its row with the first cell only
 (`` | `mathri_<f>_in` | | | | | ``) and run the script. A docs row whose program the bench does
 not have, in neither build, is removed; a README cell
-whose program it does not have is kept as it is ("—" or empty), except the names of ALIASES, which
-run another program. Tables elsewhere (the Zen 5 ones in ns, scratch benches with other flags) are
-left alone. Values print with three significant digits (one decimal below 100, none from 100 up).
+whose program it does not have is kept as it is ("—" or empty). A README cell is of a public name,
+and gives the scalar program that the name runs on the M4 with FMA, which may be a stronger one's
+(`mathri_atanf_p0` runs `mathri_atanf_cr`): c/impls.c lists them (`programs`). Tables elsewhere (the
+Zen 5 ones in ns, scratch benches with other flags) are left alone. Values print with three
+significant digits (one decimal below 100, none from 100 up).
 With --check, nothing is written and the exit status is 1 when a file would change.
 """
 import argparse
@@ -44,22 +46,6 @@ LIB_NAMES = {'apple': 'Apple', 'glibc': 'glibc', 'core-math': 'CORE-MATH'}
 LIB_MARKS = {'apple': 'ᵃ', 'core-math': 'ᶜ', 'glibc': 'ᵍ'}
 # Apple's names of the functions it has only under a reserved name
 APPLE_RESERVED = {'sinpi', 'cospi', 'tanpi', 'sinpif', 'cospif', 'tanpif', 'exp10', 'exp10f'}
-# README: public names whose programs the bench lists under another name (`Mathri.Registry`):
-# `mathri_<f>_p0` runs `cr`. (The docs' rows are programs, not names, and take no alias.)
-ALIASES = {
-    'mathri_exp10f_p0': 'mathri_exp10f_cr',
-    'mathri_exp10m1f_p0': 'mathri_exp10m1f_cr',
-    'mathri_exp2m1f_p0': 'mathri_exp2m1f_cr',
-    'mathri_hypotf_p0': 'mathri_hypotf_cr',
-    'mathri_cbrt_p0': 'mathri_cbrt_cr',
-    'mathri_cbrtf_p0': 'mathri_cbrtf_cr',
-    'mathri_rsqrt_p0': 'mathri_rsqrt_cr',
-    'mathri_rsqrtf_p0': 'mathri_rsqrtf_cr',
-    'mathri_erfcf_p0': 'mathri_erfcf_cr',
-    'mathri_atanpif_p0': 'mathri_atanpif_cr',
-    'mathri_asinpif_p0': 'mathri_asinpif_cr',
-    'mathri_acospif_p0': 'mathri_acospif_cr',
-}
 DOC_HEADER = re.compile(r'^\| *(Function|Program) *\| *RN *\| *RD *\| *RU *\| *RZ *\|\s*$')
 M4_PARA = re.compile(r'Apple M4.*core cycles')
 LIB_ROW = re.compile(r'(?:(?:libm|Apple|glibc|CORE-MATH) )?`(?!mathri_)(?:__)?([a-z0-9_]+)`')
@@ -215,7 +201,35 @@ def best(libs, f):
     return ' / '.join(parts)
 
 
-def readme_table(lines, d, libs, log):
+def programs(root):
+    """The scalar program that each public name runs with FMA on a target that is not x86, from the
+    table of public names in c/impls.c."""
+    runs, on, table = {}, [], False
+    known = {'#if MATHRI_FMA': True, '#if !MATHRI_FMA': False, '#if MATHRI_X86': False,
+             '#if !MATHRI_X86': True, '#ifdef MATHRI_VEC256': True, '#ifdef MATHRI_VEC512': True}
+    with open(os.path.join(root, 'c', 'impls.c')) as f:
+        for line in f:
+            line = line.strip()
+            if line.startswith('const mathri_export mathri_exports'):
+                table, on = True, []
+            elif not table:
+                continue
+            elif line.startswith('};'):
+                break
+            elif line in known:
+                on.append(known[line])
+            elif line == '#else':
+                on[-1] = not on[-1]
+            elif line == '#endif':
+                on.pop()
+            elif line.startswith('#'):
+                sys.exit(f'c/impls.c: a condition this script does not know: {line}')
+            elif all(on) and (m := re.match(r'MATHRI_EXPORTS?(?:32|64)\((\w+), (\w+), (\w+)\)', line)):
+                runs[f'mathri_{m[1]}_{m[2]}'] = f'mathri_{m[3]}'
+    return runs
+
+
+def readme_table(lines, d, libs, runs, log):
     out, i = [], 0
     while i < len(lines):
         line = lines[i]
@@ -241,7 +255,7 @@ def readme_table(lines, d, libs, log):
                 if d is None:
                     continue
                 name = f'mathri_{f}{suf}'
-                v = pair(d, ALIASES.get(name, name), 'fma-RN')
+                v = pair(d, runs.get(name, name), 'fma-RN')
                 if v is not None:
                     cells[idx[k]] = f' {v} '
                 elif cells[idx[k]].strip() not in ('', '—'):
@@ -265,6 +279,7 @@ def main():
         return
     d = load(a.merged) if a.merged else None
     libs = load_libs(libm)
+    runs = programs(a.root)
     log = Log()
     files = ['README.md'] + sorted('docs/' + f for f in os.listdir(os.path.join(a.root, 'docs'))
                                    if f.endswith('.md'))
@@ -273,7 +288,10 @@ def main():
         path = os.path.join(a.root, rel)
         text = open(path, encoding='utf-8').read()
         lines = text.split('\n')
-        new = readme_table(lines, d, libs, log) if rel == 'README.md' else doc_tables(lines, d, libs, rel, log)
+        if rel == 'README.md':
+            new = readme_table(lines, d, libs, runs, log)
+        else:
+            new = doc_tables(lines, d, libs, rel, log)
         new_text = '\n'.join(new)
         if new_text != text:
             changed.append(rel)
