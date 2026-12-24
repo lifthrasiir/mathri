@@ -34,6 +34,12 @@ On an Apple M4, `|x| ≤ π/2`, measured as in [timings.md](timings.md), latency
 | `mathri_atanpif_in_x8` | 135 / 8.8<br>(133 / 8.7) | 135 / 8.8<br>(134 / 8.7) | 134 / 8.8<br>(134 / 8.8) | 133 / 8.7<br>(134 / 8.8) |
 | `mathri_atanpif_in_x16` | 166 / 8.6<br>(166 / 8.5) | 165 / 8.6<br>(164 / 8.5) | 164 / 8.6<br>(165 / 8.6) | 165 / 8.5<br>(165 / 8.6) |
 
+The M4 rows of `_cr` with FMA in round-to-nearest are of the former program, which the SPMD versions, the other rounding modes and the build without FMA still run. The new one ([Rows](#rows)) was measured on a cloud x86 machine only (an Intel Xeon virtual machine at 2.1 GHz, clang 18, `-O3 -march=x86-64-v3`, by [`tests/proto/atrig32_bench.c`](../tests/proto/atrig32_bench.c) on the C printed from Lean; time-stamp counter ticks, as the machine gives no cycle counter; the minimum of 10 runs, whose medians are 10–30% higher on this shared machine), latency / throughput:
+
+| Function | new | former `_cr` | CORE-MATH |
+|---|---|---|---|
+| `atanpif` | 22.4 / 5.8 | 40.2 / 7.6 | 31.5 / 9.0 |
+
 ## The program
 
 `mathri_atanpif_cr` (`Mathri/Atanpi/F32/CR/Fn.lean`) runs the binary64 kernel of `mathri_atanf_cr` ([atanf.md](atanf.md)) on `|x|`, multiplies by `RN(1/π)`, puts the sign of `x` back and rounds once to binary32, every operation in the caller's rounding mode:
@@ -85,6 +91,10 @@ The axiom was decided by [`tools/tmd_atanpif.c`](../tools/tmd_atanpif.c) over ev
       $CM/acospi/acospi.c -lmpfr -lgmp -lpthread -lm
     ./tmd_atanpif atanpif 1 49 | diff - <(sed -n '/^-- BEGIN atanpifCellNear/,/^-- END atanpifCellNear/p' \
       Mathri/Atanpi/F32/CR/TMD.lean)
+
+## Rows
+
+With FMA, `mathri_atanpif_cr` in scalar code and in round-to-nearest runs the row program of `mathri_atanf_cr` ([atanf.md](atanf.md#rows)) on 2<sup>-5</sup> ≤ |x| < 4, with the 112 rows of `arctan/π` (`Mathri/Atanpi/F32/CR/Row/`): one polynomial of degree 7 and one rounding. The program above is its slow path, called for the other inputs and in the other rounding modes, and what the SPMD versions and the build without FMA run. The axiom is the same, `Mathri.TMD.atanpif_cell`: the rows are within 2<sup>-49</sup> of `atanpi x` relatively.
 
 ## Interval version
 

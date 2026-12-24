@@ -26,6 +26,12 @@ On an Apple M4, `|x| ≤ 1`, measured as in [timings.md](timings.md), latency / 
 | `mathri_acospif_in_x8` | 165 / 10.2<br>(165 / 10.2) | 165 / 10.3<br>(165 / 10.3) | 165 / 10.3<br>(165 / 10.3) | 165 / 10.3<br>(165 / 10.3) |
 | `mathri_acospif_in_x16` | 189 / 9.5<br>(188 / 9.5) | 189 / 9.5<br>(189 / 9.5) | 189 / 9.4<br>(189 / 9.5) | 189 / 9.4<br>(190 / 9.5) |
 
+The M4 rows of `_cr` with FMA in round-to-nearest are of the former program, which the SPMD versions, the other rounding modes and the build without FMA still run. The new one ([Rows](#rows)) was measured on a cloud x86 machine only (an Intel Xeon virtual machine at 2.1 GHz, clang 18, `-O3 -march=x86-64-v3`, by [`tests/proto/atrig32_bench.c`](../tests/proto/atrig32_bench.c) on the C printed from Lean; time-stamp counter ticks, as the machine gives no cycle counter; the minimum of 10 runs, whose medians are 10–30% higher on this shared machine), latency / throughput:
+
+| Function | new | former `_cr` | CORE-MATH |
+|---|---|---|---|
+| `acospif` | 25.8 / 6.0 | 63.8 / 14.5 | 27.0 / 7.7 |
+
 ## The program
 
 `mathri_acospif_cr` (`Mathri/Atanpi/F32/CR/AcosFn.lean`) works in binary64 and rounds once to binary32, every operation in the caller's rounding mode:
@@ -73,6 +79,10 @@ The axiom was decided by [`tools/tmd_atanpif.c`](../tools/tmd_atanpif.c) over ev
       $CM/acospi/acospi.c -lmpfr -lgmp -lpthread -lm
     ./tmd_atanpif acospif 1 48 | diff - <(sed -n '/^-- BEGIN acospifCellNear/,/^-- END acospifCellNear/p' \
       Mathri/Atanpi/F32/CR/AcosTMD.lean)
+
+## Rows
+
+With FMA, `mathri_acospif_cr` in scalar code and in round-to-nearest runs the row program of `mathri_acosf_cr` ([atanf.md](atanf.md#rows)) on 2<sup>-6</sup> ≤ |x| < 1, with the 96 rows of `arcsin/π` (`Mathri/Atanpi/F32/CR/ArcRow/`): one square root and one polynomial of degree 5. The program above is its slow path, called for the other inputs and in the other rounding modes, and what the SPMD versions and the build without FMA run. The axiom is the same, `Mathri.TMD.acospif_cell`: the rows are within its margin of 2<sup>-48</sup>, relatively.
 
 ## Interval version
 

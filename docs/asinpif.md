@@ -26,6 +26,12 @@ On an Apple M4, `|x| ≤ 1`, measured as in [timings.md](timings.md), latency / 
 | `mathri_asinpif_in_x8` | 168 / 10.8<br>(168 / 10.9) | 168 / 10.8<br>(168 / 10.9) | 168 / 10.8<br>(168 / 10.8) | 168 / 10.8<br>(168 / 10.8) |
 | `mathri_asinpif_in_x16` | 205 / 10.2<br>(205 / 10.2) | 205 / 10.3<br>(205 / 10.2) | 205 / 10.2<br>(205 / 10.3) | 205 / 10.3<br>(205 / 10.3) |
 
+The M4 rows of `_cr` with FMA in round-to-nearest are of the former program, which the SPMD versions, the other rounding modes and the build without FMA still run. The new one ([Rows](#rows)) was measured on a cloud x86 machine only (an Intel Xeon virtual machine at 2.1 GHz, clang 18, `-O3 -march=x86-64-v3`, by [`tests/proto/atrig32_bench.c`](../tests/proto/atrig32_bench.c) on the C printed from Lean; time-stamp counter ticks, as the machine gives no cycle counter; the minimum of 10 runs, whose medians are 10–30% higher on this shared machine), latency / throughput:
+
+| Function | new | former `_cr` | CORE-MATH |
+|---|---|---|---|
+| `asinpif` | 25.5 / 5.8 | 62.9 / 13.5 | 26.3 / 7.4 |
+
 ## The program
 
 `mathri_asinpif_cr` (`Mathri/Atanpi/F32/CR/AsinFn.lean`) works on `a = |x|` in binary64, puts the sign of `x` back and rounds once to binary32, every operation in the caller's rounding mode:
@@ -72,6 +78,10 @@ The axiom was decided by [`tools/tmd_atanpif.c`](../tools/tmd_atanpif.c) over ev
       $CM/acospi/acospi.c -lmpfr -lgmp -lpthread -lm
     ./tmd_atanpif asinpif 1 48 | diff - <(sed -n '/^-- BEGIN asinpifCellNear/,/^-- END asinpifCellNear/p' \
       Mathri/Atanpi/F32/CR/AsinTMD.lean)
+
+## Rows
+
+With FMA, `mathri_asinpif_cr` in scalar code and in round-to-nearest runs the row program of `mathri_asinf_cr` ([atanf.md](atanf.md#rows)) on 2<sup>-6</sup> ≤ |x| < 1, with the 96 rows of `arcsin/π` (`Mathri/Atanpi/F32/CR/ArcRow/`): one square root and one polynomial of degree 5. The program above is its slow path, called for the other inputs and in the other rounding modes, and what the SPMD versions and the build without FMA run. The axiom is the same, `Mathri.TMD.asinpif_cell`: the rows are within its margin of 2<sup>-48</sup>, relatively.
 
 ## Interval version
 

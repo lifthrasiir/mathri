@@ -60,6 +60,14 @@ The latency of the programs on the arctangent core is mostly the two binary64 di
 
 `mathri_atanf_cr`, `mathri_asinf_cr` and `mathri_acosf_cr` are the one-polynomial programs of [Correct rounding](#correct-rounding). The previous programs were the kernels below with their hard cases as exceptions. In round-to-nearest they took 92.5 / 17.4, 122 / 26.2 and 97.1 / 25.3. In the directed modes they took 207–254 through the interval version.
 
+The M4 rows of `_cr` with FMA in round-to-nearest are of the former program, which the SPMD versions, the other rounding modes and the build without FMA still run. The new ones ([Rows](#rows)) were measured on a cloud x86 machine only (an Intel Xeon virtual machine at 2.1 GHz, clang 18, `-O3 -march=x86-64-v3`, by [`tests/proto/atrig32_bench.c`](../tests/proto/atrig32_bench.c) on the C printed from Lean; time-stamp counter ticks, as the machine gives no cycle counter; the minimum of 10 runs, whose medians are 10–30% higher on this shared machine), latency / throughput:
+
+| Function | new | former `_cr` | CORE-MATH |
+|---|---|---|---|
+| `atanf` | 22.4 / 5.8 | 38.4 / 7.3 | 32.6 / 9.4 |
+| `asinf` | 25.2 / 5.6 | 30.0 / 10.2 | 27.8 / 9.8 |
+| `acosf` | 25.6 / 5.8 | 29.9 / 10.1 | 29.3 / 10.0 |
+
 ## Programs
 
 The three functions share one core, `K(q) ≈ arctan q` on `q ∈ [0, 1]` in binary64 (`Mathri/Atan/F32/Kernel.lean`), and round once to binary32 (`Mathri/Atan/F32/Fn.lean`):
@@ -248,6 +256,35 @@ With FMA, `mathri_asinf_cr` and `mathri_acosf_cr` run another kernel under the s
 The proof (`SqPoly.lean`: `P` in mode `m` within `0.56·2^-53`; `SqCore.lean`: the last two FMAs; `SqErr.lean`: the four `(K, C)`) bounds the kernel by `(2.1·|K·Z + C| + 1.3·|K|·Z)·2^-52` around `K·arcsin Z + C`, `Z = a` or `√((1 - a)/2)`, which is within `2^-49·|f(x)|` of `asinf` or `acosf` in every case (`asqAsinKer_acc`, `asqAcosKer_acc`; the worst is `asinf` at `a = 1/2`, about `5.7·2^-52` relatively). `SqAsinSpec.lean` and `SqAcosSpec.lean` follow `AsinSpec` and `AcosSpec` with the signed kernel; the listed inputs are evaluated in every mode for both signs (`asqAsinNearEval`, `asqAcosNearEval`). The exceptions are those of the earlier kernel: at `±0x3f083a1a` the new kernel falls on the midpoint above `arcsin|x|` in the directed modes, which rounds right but which the check of a cell's end does not admit. `SqAsinGen` and `SqAcosGen` hold the checks; evaluating the 18-operation kernel at the 24 and 34 listed inputs in six modes takes about 1.5 and 2.5 minutes of CPU. Without FMA, the names run the earlier kernel.
 
 Checked on all 2<sup>32</sup> words in round-to-nearest, down, up and toward zero: 0 wrong for both.
+
+### Rows
+
+With FMA, `mathri_atanf_cr`, `mathri_asinf_cr` and `mathri_acosf_cr` in scalar code and in round-to-nearest run one polynomial for each cell of `|x|`, 16 cells to a binade, with no division. The former programs (above) are called as cold functions for the other inputs (NaN, the infinities, small and large arguments) and in the other rounding modes, so the new ones are correctly rounded in every mode as well. The SPMD versions keep the former programs: a row would be eight gathers.
+
+`atanf` ([`Mathri/Atan/F32/CR/Row/Fn.lean`](../Mathri/Atan/F32/CR/Row/Fn.lean)), on 2<sup>-5</sup> ≤ |x| < 4:
+
+    t0 … t7 = row bits(|x|)/2^19 - 1952 of the table        112 rows
+    c = the centre of the cell, from the bits of x
+    r = |x| - c                                              exact
+    RN32(±(t0 + t1·r + … + t7·r^7))                          Estrin's scheme
+
+`c` comes from `x` alone, so `r` does not wait for the table. `asinf` and `acosf` ([`ArcRow/Fn.lean`](../Mathri/Atan/F32/CR/ArcRow/Fn.lean)), on 2<sup>-6</sup> ≤ |x| < 1:
+
+    c0 … c5, D, M = row bits(|x|)/2^19 - 1936 of the table   96 rows
+    a = |x|,  f = √(1 - a)                                   1 - a is exact
+    u = x where the mask M is all ones, else f with the sign of x
+    p = c0 + c1·a + … + c5·a^5,  d = D with the sign of x
+    asinf: RN32(d - u·p),   acosf: RN32((RN(π/2) - d) + u·p)
+
+`u·p` stands for `d - arcsin x` in both forms of a row: `D = 0`, `p ≈ -arcsin(a)/a` below about 0.28, and `p ≈ (π/2 - arcsin a)/√(1 - a)` above, a smooth function up to `a = 1`. The root is computed for every input and picked by a mask, so there is no unpredictable branch.
+
+There is no new axiom: the axioms of the former programs (`atanf_cell`, `asinf_cell`, `acosf_cell`) leave 2<sup>-50</sup> and 2<sup>-49</sup> of room around every input that they do not list. The proof is mostly computation in Lean's kernel, row by row (`rowOK` in `Row/Check.lean` and `ArcRow/Check.lean`):
+
+* the rounding errors of the polynomial, by an analysis of its operations as data (`Mathri.IR.SL.absRun`);
+* the polynomial against the function: a Taylor polynomial from the function's differential equation, whose remainder is bounded through its derivative, and the difference of the two polynomials by the sum of its Chebyshev coefficients ([`Mathri/Real/AtanCell.lean`](../Mathri/Real/AtanCell.lean), [`ArcCell.lean`](../Mathri/Real/ArcCell.lean), [`PolyBound.lean`](../Mathri/Real/PolyBound.lean));
+* the listed inputs of the axiom, by evaluating the program (`near`).
+
+The tables come from [`tools/gen_atanf_row.py`](../tools/gen_atanf_row.py) and [`tools/gen_asinf_row.py`](../tools/gen_asinf_row.py): interpolants at Chebyshev nodes, rounded, whose constant coefficients then move by a few units in the last place where a listed input would otherwise round wrong. That is why there is no exception list. In the rows 80 to 83 of `asinf`, `D` is not the rounding of π/2 but is moved until the leading term of the polynomial's error vanishes, which brings the rows under the axiom's margin.
 
 ### The proof of the axiom
 

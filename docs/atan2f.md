@@ -40,6 +40,12 @@ On an Apple M4, `|x|, |y| ≤ 1`, measured as in [timings.md](timings.md) with t
 
 The latency of `_in` is chained through `lo`, and its throughput includes storing both ends.
 
+The M4 rows of `_cr` with FMA in round-to-nearest are of the former program, which the SPMD versions and the build without FMA still run. The new one ([Rows](#rows)) was measured on a cloud x86 machine only (an Intel Xeon virtual machine at 2.1 GHz, clang 18, `-O3 -march=x86-64-v3`, by [`tests/proto/atrig32_bench.c`](../tests/proto/atrig32_bench.c) on the C printed from Lean; time-stamp counter ticks, as the machine gives no cycle counter; the minimum of 10 runs, whose medians are 10–30% higher on this shared machine), latency / throughput:
+
+| Function | new | former `_cr` | CORE-MATH |
+|---|---|---|---|
+| `atan2f` | 32.2 / 8.6 | 58.3 / 21.0 | 45.2 / 14.3 |
+
 ## Directed rounding modes
 
 In round-down, round-up and round-toward-zero, `mathri_atan2f_cr` and its SPMD versions return the end of `mathri_atan2f_in` that the mode selects (`Mathri.Dir32Of2.isRound`, `atan2f` in `Mathri.Registry.dirs32Of2`, on finite nonzero `y` and `x`; on the zeros and infinities the ends are the directed roundings of C99's values). Their exception flags come from the ends and the arguments, with no run of the round-to-nearest program (`MATHRI_RM_DIR` in c/internal.h). Their timings in each mode are in the table of [Timings](#timings).
@@ -91,6 +97,23 @@ The choices are selects of constants, so the general case has no branch. The pro
 The clamp never reaches it: the instance decides that Ziv's test passes on `RN64(π/2)` and `RN64(π)` (`clamp_ziv` in `Mathri/Atan2/F32/Inst.lean`), and the tiny branch keeps `a/b ≥ 2^-26` for the first octant, where `θ`'s absolute error `8` needs `arctan(a/b) ≥ 2^-28`.
 
 The axiom `Mathri.TMD.atan2f_tmd` in [`Mathri/Atan2/F32/CR/TMD.lean`](../Mathri/Atan2/F32/CR/TMD.lean) says that outside the tiny range, `atan2(y, x)` rounds as everything within `2^-90·|atan2(y, x)|` of it. The `2^64` pairs cannot be enumerated; [`tools/tmd_atan2f.c`](../tools/tmd_atan2f.c) enumerates the `2^30` rounding boundaries instead. Up to a power of two, `|y/x| = Y/X` with `2^23 ≤ Y, X < 2^24`, and a ratio whose arctangent comes within `2^-80·m` of a boundary `m` is within `2^-51.5 < 1/(2X²)` of `tan m` (scaled to `[1/2, 2)`), so by Legendre's theorem it is a convergent of the continued fraction of `tan m`. The tool checks every such convergent with MPFR (about 6.8·10<sup>9</sup> of them, 2 hours on 10 cores of an Apple M4) and finds two ratios within `2^-80·m`, both at `2^-89.15·m`: `y/x` near `1.5·2^-22`, where `z - z³/3` comes close to a midpoint. They are among the worst cases CORE-MATH lists in `src/binary32/atan2/atan2f.wc`, and `mathri_atan2f_cr` matches MPFR on all 4781 pairs of that list, in all four quadrants.
+
+## Rows
+
+With FMA, `mathri_atan2f_cr` in scalar code runs a program with one division and a table of 401 centres ([`Mathri/Atan2/F32/CR/Row/Fn.lean`](../Mathri/Atan2/F32/CR/Row/Fn.lean)). With `lo ≤ hi` the words of `|y|` and `|x|` in order, `a` and `b` their values:
+
+    lo ≥ 2^-126, hi finite, hi - lo ≤ 25·2^23                    else the slow path
+    c, t = row (lo - hi + 25·2^23)/2^19 of the table             c ≈ a/b, t = RN(arctan c)
+    C, g = row (signs of y and x, |y| > |x|)                     atan2(y, x) = C + g·arctan(a/b)
+    h = fma(-c, b, a)/fma(c, a, b)                               arctan(a/b) = arctan c + arctan h
+    v = fma(g·h, p(h²), fma(g, t, C))                            p of degree 3
+    RN32(v), unless the low 29 bits of v are within 96 of 2^28   else the slow path
+
+The difference of the two words bounds `log2(a/b)` closely enough to choose the centre before the quotient is known, so the division runs once, on the reduced argument, `|h| ≤ 0.0387`. Below 2<sup>-5</sup> the centre is 0. The last test keeps `v` away from the midpoints of binary32. The slow path is the program of [Correct rounding](#correct-rounding); it is called for about one input in three million by that test, for the special values, and for quotients below about 2<sup>-25</sup>. The directed rounding modes are unchanged (`mathri_atan2f_in`), and the SPMD versions and the build without FMA keep the former program.
+
+The fast path is proved with no axiom (`Mathri.Atan2.Row.model_cases` in [`Spec.lean`](../Mathri/Atan2/F32/CR/Row/Spec.lean)); `mathri_atan2f_cr` still rests on `Mathri.TMD.atan2f_tmd` through its slow path. Every error is relative to a term that the result bounds, so one analysis serves every row (`ker_spec` in [`Ker.lean`](../Mathri/Atan2/F32/CR/Row/Ker.lean)): `v` lies within `90·2^-53` of the result, relatively, of which the polynomial has up to `50·2^-53`. Lean's kernel checks for each row that the centre serves every quotient whose words differ by that much (`rowQ` in [`Check.lean`](../Mathri/Atan2/F32/CR/Row/Check.lean), `quot_range` in [`Red.lean`](../Mathri/Atan2/F32/CR/Row/Red.lean)) and that `t` is `arctan c`, and it bounds the polynomial's error by its Chebyshev coefficients. The rounding test covers `96·2^-53` ([`Gate.lean`](../Mathri/Atan2/F32/CR/Row/Gate.lean)). The tables are from [`tools/gen_atan2f_row.py`](../tools/gen_atan2f_row.py).
+
+Tested in round-to-nearest against CORE-MATH, with GCC and clang: 3·10<sup>9</sup> random pairs of several distributions, its list of hard cases, the special values and the edges of the rows: 0 wrong.
 
 ## Interval version
 
