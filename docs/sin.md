@@ -66,6 +66,17 @@ Only `S + C·rh` is a double-double. All that follows is below `2^-13.6` of the 
 
 Neither needs an axiom; `cr` rests on that of the second stage.
 
+Its effect, on a cloud virtual machine with an Intel Xeon at 2.1 GHz (AVX-512; clang, `-O2 -march=native`), not comparable with the M4 timings above. In ticks of the time stamp counter, as the machine gives no cycle counter; `|x| ≤ π/2`, latency / throughput; `x8` is a call of the 8-lane version / its cost per element. All programs alternate in one process, and each cell is the minimum of four runs, two in each of two link orders. One of the four ran about 17% slower throughout (the clock), and one had `sin_cr_x8` and `cos_cr_x8` at more than twice their other throughputs. `before` is the second stage alone (`_cr_dd`), the whole program until then:
+
+| Function | CORE-MATH | `cr`, before | `cr` | `cr_x8`, before | `cr_x8` |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `sin` | 35.9 / 12.8 | 36.6 / 19.1 | 26.0 / 10.7 | 67.0 / 4.7 | 54.3 / 3.6 |
+| `cos` | 34.9 / 12.4 | 35.7 / 19.8 | 25.8 / 10.7 | 66.9 / 5.0 | 54.8 / 3.8 |
+| `sinpi` | 39.6 / 36.0 | 33.6 / 18.3 | 24.4 / 9.7 | 65.3 / 4.9 | 55.1 / 3.6 |
+| `cospi` | 41.1 / 18.2 | 33.6 / 18.3 | 24.6 / 9.8 | 69.1 / 5.2 | 57.8 / 4.0 |
+| `tan` | 70.0 / 54.3 | 59.3 / 30.2 | 36.9 / 17.6 | 108.4 / 9.2 | 83.1 / 7.5 |
+| `tanpi` | 50.6 / 41.2 | 57.7 / 29.8 | 34.6 / 15.7 | 102.7 / 8.3 | 77.2 / 6.2 |
+
 ## Correct rounding
 
 `mathri_sin_cr` rests on `Mathri.TMD.sin_tmd` in [`Mathri/Sin/F64/CR/TMD.lean`](../Mathri/Sin/F64/CR/TMD.lean). It states that no `sin x`, for finite `|x| ≥ 2^-26`, is within `2^-120·|sin x|` of a rounding boundary. The statement is taken from CORE-MATH's list of hard-to-round inputs, with about 5 bits of margin.
