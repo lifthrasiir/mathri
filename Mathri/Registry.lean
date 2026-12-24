@@ -144,6 +144,7 @@ public import Mathri.Log2.F32.CR.CellPoly.Gen
 public import Mathri.Log2.F32.CR.CellPoly.GenFma
 public import Mathri.Log2.F32.P0.Gen
 public import Mathri.Log2.F64.Inst
+public import Mathri.Log2.F64.CR.Gen
 public import Mathri.Log2.F64.P1.Gen
 public import Mathri.Log2.F64.P3.Gen
 public import Mathri.Log2.F64.P26.Gen
@@ -161,6 +162,7 @@ public import Mathri.Atan.F32.CR.CellPoly.SqAsinGen
 public import Mathri.Atan.F32.CR.CellPoly.SqAcosGen
 public import Mathri.Log.F32.P0.Gen
 public import Mathri.Log.F64.Inst
+public import Mathri.Log.F64.CR.Gen
 public import Mathri.Atan.F32.Inst
 public import Mathri.Atan.F32.P0.Inst
 public import Mathri.Atan.F32.P0.NoFma
@@ -250,6 +252,7 @@ public import Mathri.Asinh.F64.P0.NoFma
 public import Mathri.Asinh.F64.P1.NoFma
 public import Mathri.Asinh.F64.P26.NoFma
 public import Mathri.Asinh.F64.CR.Inst
+public import Mathri.Asinh.F64.CR.Gen
 public import Mathri.Asinh.F64.IN.Inst
 public import Mathri.Asinh.Promise
 public import Mathri.Sinh.F32.Inst
@@ -502,6 +505,7 @@ public import Mathri.Log10.F32.CR.Gen
 public import Mathri.Log10.F32.CR.GenFma
 public import Mathri.Log10.F32.IN.Gen
 public import Mathri.Log10.F64.Inst
+public import Mathri.Log10.F64.CR.Gen
 public import Mathri.Log10.F64.IN.Gen
 public import Mathri.Log10.F32.P7.Gen
 public import Mathri.Log10.F32.P17.Gen
@@ -517,6 +521,7 @@ public import Mathri.Log1p.F32.P16.Gen
 public import Mathri.Log1p.F64.P0.Inst
 public import Mathri.Log1p.F64.P28.Gen
 public import Mathri.Log1p.F64.CR.Inst
+public import Mathri.Log1p.F64.CR.Gen
 public import Mathri.Log1p.F64.IN.Inst
 public import Mathri.Log2p1.Promise
 public import Mathri.Log2p1.F32.P0.Gen
@@ -1688,19 +1693,21 @@ def exp10m1 : Fam where
 def log10 : Fam where
   F := Log10.log10
   ladder := [prog Log10.ofLog10 Log10.F64.P27.Gen.p27, prog Log10.ofLog10 Log10.F64.P4.Gen.p4,
-    prog Log10.ofLog10 Log10.F64.Inst.p0, prog Log10.ofLog10CR Log10.F64.Inst.cr]
+    prog Log10.ofLog10 Log10.F64.Inst.p0, prog Log10.ofLog10CR Log10.F64.CR.Gen.cr]
   ladderNoFma := [prog Log10.ofLog10 Log10.F64.P27.Gen.p27NoFma,
     prog Log10.ofLog10 Log10.F64.P4.Gen.p4NoFma, prog Log10.ofLog10 Log10.F64.Inst.p0NoFma,
     prog Log10.ofLog10CR Log10.F64.Inst.crNoFma]
+  work := [prog Log10.ofLog10CR Log10.F64.CR.Gen.base2]
 
 def log1p : Fam where
   F := Log1p.log1p
   ladder := [prog Log1p.ofLog1p Log1p.F64.P28.Gen.log1p_p28,
     prog Log1p.ofLog1p Log1p.F64.P0.Inst.log1p_p0,
-    prog Log1p.ofLog1pCR Log1p.F64.CR.Inst.log1p_cr]
+    prog Log1p.ofLog1pCR Log1p.F64.CR.Gen.cr]
   ladderNoFma := [prog Log1p.ofLog1p Log1p.F64.P28.Gen.log1p_p28NoFma,
     prog Log1p.ofLog1p Log1p.F64.P0.Inst.log1p_p0NoFma,
     prog Log1p.ofLog1pCR Log1p.F64.CR.Inst.log1p_crNoFma]
+  work := [prog Log1p.ofLog1pCR Log1p.F64.CR.Gen.base2]
 
 def log2p1 : Fam where
   F := Log2p1.log2p1
@@ -1728,23 +1735,25 @@ def log2 : Fam where
   F := Log2.log2
   ladder := [prog Log2.ofLog2 Log2.F64.P26.Gen.p26, prog Log2.ofLog2 Log2.F64.P3.Gen.p3,
     prog Log2.ofLog2 Log2.F64.P1.Gen.p1, prog Log2.ofLog2 Log2.F64.Inst.p0,
-    prog Log2.ofLog2CR Log2.F64.Inst.cr]
+    prog Log2.ofLog2CR Log2.F64.CR.Gen.cr]
   ladderNoFma := List.reduceOption [some (prog Log2.ofLog2 Log2.F64.P26.Gen.p26NoFma),
     some (prog Log2.ofLog2 Log2.F64.P3.Gen.p3NoFma),
     auto Log2.ofLog2 NoFma.forLog2P1 Log2.F64.P1.Gen.p1,
     auto Log2.ofLog2 NoFma.forLog2P0 Log2.F64.Inst.p0,
     auto Log2.ofLog2CR NoFma.forLog2CR Log2.F64.Inst.cr]
+  work := [prog Log2.ofLog2CR Log2.F64.CR.Gen.base2]
 
 def log : Fam where
   F := Log.log
   ladder := [prog Log.ofLog Log.F64.P26.Gen.p26, prog Log.ofLog Log.F64.P3.Gen.p3,
     prog Log.ofLog Log.F64.P1.Gen.p1, prog Log.ofLog Log.F64.Inst.p0,
-    prog Log.ofLogCR Log.F64.Inst.cr]
+    prog Log.ofLogCR Log.F64.CR.Gen.cr]
   ladderNoFma := List.reduceOption [some (prog Log.ofLog Log.F64.P26.Gen.p26NoFma),
     some (prog Log.ofLog Log.F64.P3.Gen.p3NoFma),
     auto Log.ofLog NoFma.forLogP1 Log.F64.P1.Gen.p1,
     auto Log.ofLog NoFma.forLogP0 Log.F64.Inst.p0,
     auto Log.ofLogCR NoFma.forLogCR Log.F64.Inst.cr]
+  work := [prog Log.ofLogCR Log.F64.CR.Gen.base2]
 
 def hypotf : Fam where
   F := Hypot.hypotf
@@ -1902,33 +1911,36 @@ def asinh : Fam where
   ladder := [prog Asinh.ofAsinh Asinh.F64.P26.Inst.asinh_p26,
     prog Asinh.ofAsinh Asinh.F64.P1.Inst.asinh_p1,
     prog Asinh.ofAsinh Asinh.F64.Inst.asinh_p0,
-    prog Asinh.ofAsinhCR Asinh.F64.CR.Inst.asinh_cr]
+    prog Asinh.ofAsinhCR Asinh.F64.CR.Gen.asinh_cr]
   ladderNoFma := List.reduceOption [some (prog Asinh.ofAsinh Asinh.F64.P26.NoFma.asinh_p26NoFma),
     some (prog Asinh.ofAsinh Asinh.F64.P1.NoFma.asinh_p1NoFma),
     some (prog Asinh.ofAsinh Asinh.F64.P0.NoFma.asinh_p0NoFma),
     auto Asinh.ofAsinhCR NoFma.forAsinhCR Asinh.F64.CR.Inst.asinh_cr]
+  work := [prog Asinh.ofAsinhCR Asinh.F64.CR.Gen.asinh_base2]
 
 def acosh : Fam where
   F := Asinh.acosh
   ladder := [prog Asinh.ofAcosh Asinh.F64.P26.Inst.acosh_p26,
     prog Asinh.ofAcosh Asinh.F64.P1.Inst.acosh_p1,
     prog Asinh.ofAcosh Asinh.F64.Inst.acosh_p0,
-    prog Asinh.ofAcoshCR Asinh.F64.CR.Inst.acosh_cr]
+    prog Asinh.ofAcoshCR Asinh.F64.CR.Gen.acosh_cr]
   ladderNoFma := List.reduceOption [some (prog Asinh.ofAcosh Asinh.F64.P26.NoFma.acosh_p26NoFma),
     some (prog Asinh.ofAcosh Asinh.F64.P1.NoFma.acosh_p1NoFma),
     some (prog Asinh.ofAcosh Asinh.F64.P0.NoFma.acosh_p0NoFma),
     auto Asinh.ofAcoshCR NoFma.forAcoshCR Asinh.F64.CR.Inst.acosh_cr]
+  work := [prog Asinh.ofAcoshCR Asinh.F64.CR.Gen.acosh_base2]
 
 def atanh : Fam where
   F := Asinh.atanh
   ladder := [prog Asinh.ofAtanh Asinh.F64.P26.Inst.atanh_p26,
     prog Asinh.ofAtanh Asinh.F64.P1.Inst.atanh_p1,
     prog Asinh.ofAtanh Asinh.F64.Inst.atanh_p0,
-    prog Asinh.ofAtanhCR Asinh.F64.CR.Inst.atanh_cr]
+    prog Asinh.ofAtanhCR Asinh.F64.CR.Gen.atanh_cr]
   ladderNoFma := List.reduceOption [some (prog Asinh.ofAtanh Asinh.F64.P26.NoFma.atanh_p26NoFma),
     some (prog Asinh.ofAtanh Asinh.F64.P1.NoFma.atanh_p1NoFma),
     some (prog Asinh.ofAtanh Asinh.F64.P0.NoFma.atanh_p0NoFma),
     auto Asinh.ofAtanhCR NoFma.forAtanhCR Asinh.F64.CR.Inst.atanh_cr]
+  work := [prog Asinh.ofAtanhCR Asinh.F64.CR.Gen.atanh_base2]
 
 /-- Every family, in the order of the C. -/
 def fams : List Fam :=

@@ -21,11 +21,15 @@ double cr_log(double), cr_log2(double), cr_log10(double), cr_log1p(double), cr_a
     cr_acosh(double), cr_atanh(double);
 /* LOG64_NEW: the certified programs, printed as mathri_new_<f>, in place of the prototypes. */
 #ifdef LOG64_NEW
-double mathri_new_log(double), mathri_new_log2(double), mathri_new_log10(double), mathri_new_log1p(double);
+double mathri_new_log(double), mathri_new_log2(double), mathri_new_log10(double), mathri_new_log1p(double),
+    mathri_new_asinh(double), mathri_new_acosh(double), mathri_new_atanh(double);
 #define proto_log mathri_new_log
 #define proto_log2 mathri_new_log2
 #define proto_log10 mathri_new_log10
 #define proto_log1p mathri_new_log1p
+#define proto_asinh mathri_new_asinh
+#define proto_acosh mathri_new_acosh
+#define proto_atanh mathri_new_atanh
 #endif
 static const struct { const char *name; fn proto, old, cm; } F[] = {
   {"log", proto_log, mathri_impl_log_cr, cr_log}, {"log2", proto_log2, mathri_impl_log2_cr, cr_log2},
