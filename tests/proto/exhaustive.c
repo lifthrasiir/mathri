@@ -10,6 +10,7 @@
 
 #include "reftab.h"
 #include PROTO
+float OLD(float);
 
 enum { B = 1 << 16 };
 static reftab tab;

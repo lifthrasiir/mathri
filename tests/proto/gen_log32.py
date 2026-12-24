@@ -9,9 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools'))
 from log32_cells import acosh_rows, asinh_rows  # noqa: E402
-from log32_lk import BASES, kernel, hexf  # noqa: E402
-
-BASES['h'] = BASES['e'] / 2  # atanhf: log(v)/2
+from log32_lk import kernel, hexf  # noqa: E402
 
 for b in ('e', '2', '10', 'h'):
     k = kernel(b)

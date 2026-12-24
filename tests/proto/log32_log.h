@@ -111,8 +111,8 @@ float proto_asinhf(float x) {
     const double q = __builtin_fma(z * z, __builtin_fma(z, 0x1.f1c71c71c71c7p-6, -0x1.6db6db6db6db7p-5),
                                    __builtin_fma(z, 0x1.3333333333333p-4, -0x1.5555555555555p-3));
     const double r = __builtin_fma(X * z, q, X);
-    const float y = (float)__builtin_fma(r, -0x1p-42, r);
-    if (__builtin_expect(y == (float)__builtin_fma(r, 0x1p-42, r), 1)) return y;
+    const float y = (float)__builtin_fma(r, -0x1p-39, r);
+    if (__builtin_expect(y == (float)__builtin_fma(r, 0x1p-39, r), 1)) return y;
   }
   return mathri_impl_asinhf_cr(x);
 }
