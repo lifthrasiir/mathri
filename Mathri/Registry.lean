@@ -1560,8 +1560,8 @@ def coshf : Fam where
     prog Sinh.ofCoshf Sinh.F32.P0.Inst.coshf_p0,
     rungAt .cr (prog (Sinh.ofCoshfCR · "Mathri.TMD.coshf_tmd, Mathri.TMD.coshf_cell")
         Sinh.F32.CR.GenCosh.cr)
-      { impl := Sinh.ofCoshfCR Sinh.F32.CR.GenCosh.prev "Mathri.TMD.coshf_tmd,
-        Mathri.TMD.coshf_cell"
+      { impl := Sinh.ofCoshfCR Sinh.F32.CR.GenCosh.prev
+          "Mathri.TMD.coshf_tmd, Mathri.TMD.coshf_cell"
         spmd := some (Sinh.ofCoshfCR Sinh.F32.CR.GenCosh.prevV "Mathri.TMD.coshf_cell") }]
   ladderNoFma := [
     rungAt (.p 2) (prog Sinh.ofCoshf Sinh.F32.P0.NoFma.Inst.coshf_p0)
