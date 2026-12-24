@@ -78,7 +78,7 @@ def approx1 (φ : Fam) (C H : ℤ) (X : Cert) (ws : List ℕ) : Option ℕ :=
   force (vser C H nser 0 X.w 0) fun V =>
   force ((X.θ * 2 ^ 146 : ℕ) :: yser H 0 V) fun Y =>
   force (mul V V) fun VV =>
-  if posOK V ∧ l1 (add (smul (2048 * 2048) VV) (add (smul (-1) (mulLin C H (mulLin C H VV)))
+  if (0 ≤ H ∧ H ≤ C ∧ 2 * (C + H) ≤ 2048) ∧ posOK V ∧ l1 (add (smul (2048 * 2048) VV) (add (smul (-1) (mulLin C H (mulLin C H VV)))
         [-((2 ^ 512 * (2048 * 2048) : ℕ) : ℤ)])) ≤ 2 ^ 416 * (2048 * 2048) ∧
       l1 (add (smul 2048 (deriv Y)) (smul (-H) V)) ≤ 2 ^ 160 * 2048 ∧ l1 Y ≤ 2 ^ 256 ∧
       ArcCell.anchorOK (C / 2048) (X.θ / 2 ^ 110) ((X.θ + 1) / 2 ^ 110) 40 then
@@ -93,7 +93,7 @@ def slack1 (φ : Fam) : ℕ := 2 ^ 162 + 2 * φ.ek
 def approx2 (φ : Fam) (C H : ℤ) (X : Cert) (ws : List ℕ) (ds : ℤ) : Option ℕ :=
   force (wser C H nser 0 X.w) fun W =>
   force (qser C H φ.k0 0 ((ds * (2 ^ 110 : ℕ) - φ.k0 * X.θ) / X.s) W) fun Q =>
-  if posOK W ∧ 0 < X.s ∧ l1 (add (mulLin (2048 + C) H (mul W W)) [-((2 ^ 512 * 2048 : ℕ) : ℤ)]) ≤ 2 ^ 416 * 2048 ∧
+  if (0 ≤ H ∧ H ≤ C ∧ H ≤ 2048 ∧ C * 2 ^ 24 ≤ 2048 * (2 ^ 24 - 1)) ∧ posOK W ∧ 0 < X.s ∧ l1 (add (mulLin (2048 + C) H (mul W W)) [-((2 ^ 512 * 2048 : ℕ) : ℤ)]) ≤ 2 ^ 416 * 2048 ∧
       l1 (add (smul (2 ^ 256 : ℕ) (add (smul H Q) (mulLin (-2 * (2048 - C)) (2 * H) (deriv Q))))
         (smul (-(2 * H * φ.k0)) W)) ≤ 2 * 2048 * 2 ^ 160 * 2 ^ 256 ∧
       l1 W ≤ 2 ^ 257 ∧ l1 Q ≤ 2 ^ 257 ∧
@@ -145,7 +145,7 @@ def valW (w : ℕ) : ℤ := if w = 0 then 0 else coefP 1 0 w
 
 def valOK (w : ℕ) : Bool := w == 0 || coefOK 0 w
 
-def last2 (φ : Fam) (H C : ℕ) (X : Cert) (P : SL.AV) (E Lo Hi D : ℕ) (ds : ℤ) (es : ℕ) : Bool :=
+def last2 (φ : Fam) (H C : ℕ) (X : Cert) (P : SL.AV) (E Lo Hi D : ℕ) (ds : ℤ) : Bool :=
   let sm := (X.s + 1) * 2 ^ 146 + H * 2 ^ 354 / X.s + 1
   let cp := subW φ.H D
   let cn := subW φ.H (D + 2 ^ 63)
@@ -153,14 +153,14 @@ def last2 (φ : Fam) (H C : ℕ) (X : Cert) (P : SL.AV) (E Lo Hi D : ℕ) (ds : 
   match ({ m := sm, l := 0, e := 0, p := 0, g := 1074 } : SL.AV).rnd cfg,
       ({ m := 2 ^ 256, l := 2 ^ 256, e := 0, p := 1, g := 1074 } : SL.AV).rnd cfg with
   | some U0, some U1 =>
-    let ec := SL.up (E * sm) 256 + slack2 φ + es
+    let ec := SL.up (E * sm) 256 + slack2 φ
     -- arcsin
     lastOK φ.M U0 P (ec + (coefP 1 0 D - ds).natAbs) Hi Lo &&
     -- arccos x, x < 0
     lastOK φ.M U0 P (ec + (valW cn - (φ.hp + ds)).natAbs + φ.eh) (φ.hp + φ.eh + Hi) (φ.hp + Lo - φ.eh) &&
     -- arccos x, x > 0
     if cp = 0 ∧ ds = φ.hp then
-      let e1 := E + 2 ^ 12 * slack2 φ
+      let e1 := E + 2 ^ 12 * (slack2 φ + φ.eh)
       lastOK φ.M U1 P e1 ((U1.mulX P).m + e1) ((U1.mulX P).l - e1)
     else lastOK φ.M U0 P (ec + (valW cp - (φ.hp - ds)).natAbs + φ.eh) (φ.hp + φ.eh) (φ.hp - (φ.eh + Hi))
   | _, _ => false
@@ -193,9 +193,8 @@ def rowOKw (φ : Fam) (H C : ℕ) (X : Cert) (ws : List ℕ) : Bool :=
         | none => false
     else
       let ds : ℤ := if D = φ.H then φ.hp else coefP 1 0 D
-      let es := if D = φ.H then φ.eh else 0
       ws.getD 7 0 == 2 ^ 63 && match approx2 φ C H X ws ds with
-        | some E => forceN E fun E => last2 φ H C X P E Lo Hi D ds es
+        | some E => forceN E fun E => last2 φ H C X P E Lo Hi D ds
         | none => false
 
 /-- The check of the row `i`. -/

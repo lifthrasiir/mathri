@@ -109,7 +109,7 @@ private theorem ideal_eq (t0 t1 t2 t3 t4 t5 t6 t7 r : Binary64) (R : ℝ) :
     List.getD_cons_zero, List.getD_cons_succ]
   ring
 
-private theorem coefP_val {H k w : ℕ} (hk : k < 8) (h : coefOK k w = true) :
+theorem coefP_val {H k w : ℕ} (hk : k < 8) (h : coefOK k w = true) :
     ((coefP H k w : ℤ) : ℝ) = val (SL.word w) * H ^ k * 2 ^ (256 - 10 * k) := by
   simp only [coefOK, Bool.and_eq_true, decide_eq_true_eq] at h
   obtain ⟨⟨h1, h2⟩, h3⟩ := h
