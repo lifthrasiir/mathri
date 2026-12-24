@@ -1,8 +1,10 @@
 /* C prototypes of the two-stage binary64 inverse trigonometric functions (round-to-nearest only):
  * a table-driven first stage whose result is tested in the shadow of the return ("block Z"), and the
  * library's correctly rounded program (mathri_<f>_cr, or SLOW_<f>) from the start when the test fails.
- * Not proved: they state the algorithms so that their speed and rejection rate can be measured before
- * and after the Lean programs exist. tests/proto/check.sh tests them; tables: tools/atrig64_tables.py.
+ * Not proved themselves: they state the algorithms so that their speed and rejection rate can be measured
+ * apart from the library. The programs in Lean differ in the constants of some tests, set by the error
+ * bounds that are proved (atan2, atan2pi: 1 + 2^-9, here 1 + 2^-13). tests/proto/build.sh builds the
+ * test and the benchmark; tables: tools/atrig64_tables.py.
  *
  * Block Z: for |s| >= |L|, y = s + L and r = L - (y - s) exactly. If |s + L - f| <= eps*|y| and
  * c >= 1/(1 - 2^54 eps), then fma(r, c, y) == y implies y = RN(f). */
@@ -11,7 +13,7 @@
 #include "atrig64_tab.h"
 #include "mathri.h"
 
-/* The build of check.sh counts the calls of the second stage. */
+/* check_proto (build.sh) counts the calls of the second stage. */
 #ifdef PROTO_COUNT
 unsigned long long proto_slow;
 #define COUNTED(e) (__atomic_fetch_add(&proto_slow, 1, __ATOMIC_RELAXED), (e))
