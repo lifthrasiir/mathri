@@ -33,7 +33,7 @@ def atanpif_p14 : CertifiedAtanpif where
 /-- `atanpif_p14`, with `mathri_atanpif_cr` outside round-to-nearest, keeps its promise in every
 mode. -/
 theorem atanpif_p14_any (m : Mathri.IR.Mode) :
-    AtanpiSpec32 (atanpif_p14.fn.runAlt atanpifCr.fn m) 14 :=
-  atanpif_alt atanpif_p14 atanpifCr atanpifCr_any (by decide) m
+    AtanpiSpec32 (atanpif_p14.fn.runAlt atanpifCrFma.fn m) 14 :=
+  atanpif_alt atanpif_p14 atanpifCrFma atanpifCrFma_any (by decide) m
 
 end Mathri.Atanpi.F32.P14.Inst

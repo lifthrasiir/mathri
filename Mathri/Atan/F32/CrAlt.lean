@@ -12,8 +12,8 @@
 -/
 module
 
-public import Mathri.Atan.F32.CR.CellPoly.SqAsinGen
-public import Mathri.Atan.F32.CR.CellPoly.SqAcosGen
+public import Mathri.Atan.F32.CR.ArcRow.AsinGen
+public import Mathri.Atan.F32.CR.ArcRow.AcosGen
 public import Mathri.Atan.F32.P1.Alt
 public import Mathri.Atan.F32.P1.Inst
 public import Mathri.Atan.F32.P6.Inst
@@ -73,11 +73,11 @@ namespace F32.CrAlt
 
 open Mathri.Atan.F32.CR.CellPoly
 
-/-- `mathri_asinf_cr` with FMA (the square-root kernel) as a `p0` program. -/
-def asinfSq : CertifiedAsinf := asinfCR0 SqAsinGen.fn SqAsinGen.spec SqAsinGen.cr.theorem_
+/-- `mathri_asinf_cr` with FMA (`Mathri.Atan.F32.CR.ArcRow`) as a `p0` program. -/
+def asinfSq : CertifiedAsinf := asinfCR0 CR.ArcRow.AsinGen.fn CR.ArcRow.AsinGen.spec CR.ArcRow.AsinGen.cr.theorem_
 
 theorem asinfSq_any (m : Mathri.IR.Mode) : AsinSpec32 (asinfSq.fn.runM m) asinfSq.p :=
-  asinSpec32_of_RM (SqAsinGen.spec m)
+  asinSpec32_of_RM (CR.ArcRow.AsinGen.spec m)
 
 /-- The FMA-free `mathri_asinf_cr` as a `p0` program. -/
 def asinfNf : CertifiedAsinf := asinfCR0 AsinGen.fn AsinGen.spec AsinGen.cr.theorem_
@@ -85,11 +85,11 @@ def asinfNf : CertifiedAsinf := asinfCR0 AsinGen.fn AsinGen.spec AsinGen.cr.theo
 theorem asinfNf_any (m : Mathri.IR.Mode) : AsinSpec32 (asinfNf.fn.runM m) asinfNf.p :=
   asinSpec32_of_RM (AsinGen.spec m)
 
-/-- `mathri_acosf_cr` with FMA (the square-root kernel) as a `p0` program. -/
-def acosfSq : CertifiedAcosf := acosfCR0 SqAcosGen.fn SqAcosGen.spec SqAcosGen.cr.theorem_
+/-- `mathri_acosf_cr` with FMA (`Mathri.Atan.F32.CR.ArcRow`) as a `p0` program. -/
+def acosfSq : CertifiedAcosf := acosfCR0 CR.ArcRow.AcosGen.fn CR.ArcRow.AcosGen.spec CR.ArcRow.AcosGen.cr.theorem_
 
 theorem acosfSq_any (m : Mathri.IR.Mode) : AcosSpec32 (acosfSq.fn.runM m) acosfSq.p :=
-  acosSpec32_of_RM (SqAcosGen.spec m)
+  acosSpec32_of_RM (CR.ArcRow.AcosGen.spec m)
 
 /-- The FMA-free `mathri_acosf_cr` as a `p0` program. -/
 def acosfNf : CertifiedAcosf := acosfCR0 AcosGen.fn AcosGen.spec AcosGen.cr.theorem_

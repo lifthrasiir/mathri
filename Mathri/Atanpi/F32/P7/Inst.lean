@@ -53,11 +53,11 @@ def acospif_p7 : CertifiedAcospif where
     exact acospif_spec
 
 theorem asinpif_p7_any (m : Mathri.IR.Mode) :
-    AsinpiSpec32 (asinpif_p7.fn.runAlt asinpifCr.fn m) 7 :=
-  asinpif_alt asinpif_p7 asinpifCr asinpifCr_any (by decide) m
+    AsinpiSpec32 (asinpif_p7.fn.runAlt asinpifCrFma.fn m) 7 :=
+  asinpif_alt asinpif_p7 asinpifCrFma asinpifCrFma_any (by decide) m
 
 theorem acospif_p7_any (m : Mathri.IR.Mode) :
-    AcospiSpec32 (acospif_p7.fn.runAlt acospifCr.fn m) 7 :=
-  acospif_alt acospif_p7 acospifCr acospifCr_any (by decide) m
+    AcospiSpec32 (acospif_p7.fn.runAlt acospifCrFma.fn m) 7 :=
+  acospif_alt acospif_p7 acospifCrFma acospifCrFma_any (by decide) m
 
 end Mathri.Atanpi.F32.P7.Inst

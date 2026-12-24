@@ -61,15 +61,15 @@ def acospif_p3 : CertifiedAcospif where
 
 /-- The tiers, with the `cr` programs outside round-to-nearest, keep their promise in every mode. -/
 theorem atanpif_p3_any (m : Mathri.IR.Mode) :
-    AtanpiSpec32 (atanpif_p3.fn.runAlt atanpifCr.fn m) 3 :=
-  atanpif_alt atanpif_p3 atanpifCr atanpifCr_any (by decide) m
+    AtanpiSpec32 (atanpif_p3.fn.runAlt atanpifCrFma.fn m) 3 :=
+  atanpif_alt atanpif_p3 atanpifCrFma atanpifCrFma_any (by decide) m
 
 theorem asinpif_p3_any (m : Mathri.IR.Mode) :
-    AsinpiSpec32 (asinpif_p3.fn.runAlt asinpifCr.fn m) 3 :=
-  asinpif_alt asinpif_p3 asinpifCr asinpifCr_any (by decide) m
+    AsinpiSpec32 (asinpif_p3.fn.runAlt asinpifCrFma.fn m) 3 :=
+  asinpif_alt asinpif_p3 asinpifCrFma asinpifCrFma_any (by decide) m
 
 theorem acospif_p3_any (m : Mathri.IR.Mode) :
-    AcospiSpec32 (acospif_p3.fn.runAlt acospifCr.fn m) 3 :=
-  acospif_alt acospif_p3 acospifCr acospifCr_any (by decide) m
+    AcospiSpec32 (acospif_p3.fn.runAlt acospifCrFma.fn m) 3 :=
+  acospif_alt acospif_p3 acospifCrFma acospifCrFma_any (by decide) m
 
 end Mathri.Atanpi.F32.P3.Inst

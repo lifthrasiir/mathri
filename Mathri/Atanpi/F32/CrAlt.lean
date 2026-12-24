@@ -12,6 +12,9 @@ public import Mathri.Atanpi.Promise
 public import Mathri.Atanpi.F32.CR.Gen
 public import Mathri.Atanpi.F32.CR.AsinGen
 public import Mathri.Atanpi.F32.CR.AcosGen
+public import Mathri.Atanpi.F32.CR.Row.Gen
+public import Mathri.Atanpi.F32.CR.ArcRow.AsinGen
+public import Mathri.Atanpi.F32.CR.ArcRow.AcosGen
 import Mathri.F32.RoundUlp
 import Mathri.F32.EFT
 
@@ -174,5 +177,25 @@ def acospifCr : CertifiedAcospif :=
 
 theorem acospifCr_any (m : IR.Mode) : AcospiSpec32 (acospifCr.fn.runM m) acospifCr.p :=
   acospiSpec32_of_RM (F32.CR.AcosGen.spec m)
+
+/-! The programs with FMA, which the tiers with FMA run. -/
+
+def atanpifCrFma : CertifiedAtanpif :=
+  atanpifCR0 F32.CR.Row.Gen.fn F32.CR.Row.Gen.spec F32.CR.Row.Gen.cr.theorem_
+
+theorem atanpifCrFma_any (m : IR.Mode) : AtanpiSpec32 (atanpifCrFma.fn.runM m) atanpifCrFma.p :=
+  atanpiSpec32_of_RM (F32.CR.Row.Gen.spec m)
+
+def asinpifCrFma : CertifiedAsinpif :=
+  asinpifCR0 F32.CR.ArcRow.AsinGen.fn F32.CR.ArcRow.AsinGen.spec F32.CR.ArcRow.AsinGen.cr.theorem_
+
+theorem asinpifCrFma_any (m : IR.Mode) : AsinpiSpec32 (asinpifCrFma.fn.runM m) asinpifCrFma.p :=
+  asinpiSpec32_of_RM (F32.CR.ArcRow.AsinGen.spec m)
+
+def acospifCrFma : CertifiedAcospif :=
+  acospifCR0 F32.CR.ArcRow.AcosGen.fn F32.CR.ArcRow.AcosGen.spec F32.CR.ArcRow.AcosGen.cr.theorem_
+
+theorem acospifCrFma_any (m : IR.Mode) : AcospiSpec32 (acospifCrFma.fn.runM m) acospifCrFma.p :=
+  acospiSpec32_of_RM (F32.CR.ArcRow.AcosGen.spec m)
 
 end Mathri.Atanpi
