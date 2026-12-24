@@ -56,4 +56,13 @@ def cr : Mathri.Exp10m1.CertifiedExp10m1fCR where
   theorem_ := "Mathri.Exp10m1.F32.CR.GenTab.cr"
   sound := (funext fn.runM_nearest : fn.runM .nearest = fn.run) ▸ Mathri.Exp10m1.x1Spec32CR_of_RM (spec .nearest)
 
+/-- The program `Mathri.Exp10m1.F32.CR.Gen.fn` under a name of its own: the SPMD versions run it. -/
+def prev : Mathri.Exp10m1.CertifiedExp10m1fCR where
+  fn := ⟨"mathri_exp10m1f_cr_cp", Mathri.Exp10m1.F32.CR.Gen.fn.body⟩
+  theorem_ := Mathri.Exp10m1.F32.CR.Gen.cr.theorem_
+  sound := Mathri.Exp10m1.F32.CR.Gen.cr.sound
+
+theorem prev_spec (m : Mode) : Mathri.Exp10m1.Exp10m1Spec32RM m (prev.fn.runM m) :=
+  Mathri.Exp10m1.F32.CR.Gen.spec m
+
 end Mathri.Exp10m1.F32.CR.GenTab

@@ -393,6 +393,15 @@ def cr : Mathri.{fam}.{certified} where
   theorem_ := "Mathri.{fam}.F32.CR.GenTab.cr"
   sound := (funext fn.runM_nearest : fn.runM .nearest = fn.run) ▸ Mathri.{fam}.{cr_of} (spec .nearest)
 
+/-- The program `{slow}` under a name of its own: the SPMD versions run it. -/
+def prev : Mathri.{fam}.{certified} where
+  fn := ⟨"mathri_{func}_cr_cp", {slow}.body⟩
+  theorem_ := {slow.rsplit('.', 1)[0]}.cr.theorem_
+  sound := {slow.rsplit('.', 1)[0]}.cr.sound
+
+theorem prev_spec (m : Mode) : Mathri.{fam}.{SPEC[func]} m (prev.fn.runM m) :=
+  {slow.rsplit('.', 1)[0]}.spec m
+
 end Mathri.{fam}.F32.CR.GenTab
 '''
 
@@ -443,6 +452,16 @@ def gen_hyp(func):
     def rows(hs):
         return ',\n  '.join(f'(0x{w:08x}, [{", ".join(f"0x{r:08x}" for r in rs)}])' for w, rs in hs)
     nm = f'Mathri.TMD.{func}CellNear'
+    prev_v = '''
+/-- What the SPMD versions run, `Mathri.Sinh.F32.CR.CellPoly.GenCoshFma.fn`, under the same name. -/
+def prevV : CertifiedCoshfCR where
+  fn := ⟨"mathri_coshf_cr_cp", Mathri.Sinh.F32.CR.CellPoly.GenCoshFma.fn.body⟩
+  theorem_ := "Mathri.Sinh.F32.CR.CellPoly.GenCoshFma.cr"
+  sound := Mathri.Sinh.F32.CR.CellPoly.GenCoshFma.cr.sound
+
+theorem prevV_spec (m : Mode) : CoshSpec32RM m (prevV.fn.runM m) :=
+  Mathri.Sinh.F32.CR.CellPoly.GenCoshFma.spec m
+'''
     simp1 = ('hardEval, modeIx, rndM, hypF, addF, scRd, redS, redR, extM, f64w, f32w, Mathri.FastM.wBig, bits32, '
              'wG0, wG1, wH0, wH1, SC')
     simp2 = ('hardEval, modeIx, rndM, bigF, wHalf, halfT, Mathri.Exp.Tab.kF, Mathri.Exp.Tab.rF, Mathri.Exp.Tab.wC32, '
@@ -502,6 +521,14 @@ def cr : Certified{func.capitalize()}CR where
   theorem_ := "Mathri.Sinh.F32.CR.Gen{F_}.cr"
   sound := (funext fn.runM_nearest : fn.runM .nearest = fn.run) ▸ {func[:-1]}Spec32CR_of_RM (spec .nearest)
 
+/-- The program `{slow_fn}` under a name of its own{'' if cosh else ': the SPMD versions run it'}. -/
+def prev : Certified{func.capitalize()}CR where
+  fn := ⟨"mathri_{func}_cr_cp", {slow_fn}.body⟩
+  theorem_ := "{slow}{'spec' if cosh else 'cr'}"
+  sound := {slow}cr.sound
+
+theorem prev_spec (m : Mode) : {F_}Spec32RM m (prev.fn.runM m) := {slow}spec m
+{prev_v if cosh else ''}
 end Mathri.Sinh.F32.CR.Gen{F_}
 '''
 

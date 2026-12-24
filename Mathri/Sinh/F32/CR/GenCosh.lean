@@ -88,4 +88,21 @@ def cr : CertifiedCoshfCR where
   theorem_ := "Mathri.Sinh.F32.CR.GenCosh.cr"
   sound := (funext fn.runM_nearest : fn.runM .nearest = fn.run) ▸ coshSpec32CR_of_RM (spec .nearest)
 
+/-- The program `Mathri.Sinh.F32.CR.CellPoly.InstFma.coshf_fn` under a name of its own. -/
+def prev : CertifiedCoshfCR where
+  fn := ⟨"mathri_coshf_cr_cp", Mathri.Sinh.F32.CR.CellPoly.InstFma.coshf_fn.body⟩
+  theorem_ := "Mathri.Sinh.F32.CR.CellPoly.InstFma.coshf_spec"
+  sound := Mathri.Sinh.F32.CR.CellPoly.InstFma.coshf_cr.sound
+
+theorem prev_spec (m : Mode) : CoshSpec32RM m (prev.fn.runM m) := Mathri.Sinh.F32.CR.CellPoly.InstFma.coshf_spec m
+
+/-- What the SPMD versions run, `Mathri.Sinh.F32.CR.CellPoly.GenCoshFma.fn`, under the same name. -/
+def prevV : CertifiedCoshfCR where
+  fn := ⟨"mathri_coshf_cr_cp", Mathri.Sinh.F32.CR.CellPoly.GenCoshFma.fn.body⟩
+  theorem_ := "Mathri.Sinh.F32.CR.CellPoly.GenCoshFma.cr"
+  sound := Mathri.Sinh.F32.CR.CellPoly.GenCoshFma.cr.sound
+
+theorem prevV_spec (m : Mode) : CoshSpec32RM m (prevV.fn.runM m) :=
+  Mathri.Sinh.F32.CR.CellPoly.GenCoshFma.spec m
+
 end Mathri.Sinh.F32.CR.GenCosh
