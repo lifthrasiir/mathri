@@ -87,6 +87,8 @@ and `mathri_exp2f_p0` elsewhere. There is no polynomial, no reduction and no sca
 
 ## Correct rounding
 
+With FMA, the scalar `mathri_exp2f_cr` runs a kernel on a larger table for `2^-8 ≤ |x| < 126`, in every rounding mode: [exptab.md](exptab.md), `Mathri.Exp2.F32.CR.GenTab`. For every other input, and in the SPMD versions, it runs the program of this section, which is also the certified `mathri_exp2f_cr_cp`. The [timings](#timings) above are older than the table.
+
 `mathri_exp2f_cr` is one program for every rounding mode, with no rounding-mode guard: a polynomial fitted so that the binary64 result lies in the rounding cell of `2^x` (the open interval between two neighbouring binary32 values or midpoints), which rounds as `2^x` does in every mode. [cellpoly.md](cellpoly.md) has the method, after the RLIBM papers, the generator (`tools/cellpoly`) and the proof:
 
     |x| < 2^-26:        (float)(1 + x)

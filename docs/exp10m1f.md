@@ -75,6 +75,8 @@ Both are round-to-nearest programs that run `mathri_exp10m1f_p0_dir` in the othe
 
 ## Correct rounding
 
+With FMA, the scalar `mathri_exp10m1f_cr` runs a kernel on a larger table for `2^-6 ≤ |x| < 7.5` (but the inputs of at most three significant bits), in every rounding mode: [exptab.md](exptab.md), `Mathri.Exp10m1.F32.CR.GenTab`. For every other input, and in the SPMD versions, it runs the program of this section, which is also the certified `mathri_exp10m1f_cr_cp`. The [timings](#timings) above are older than the table.
+
 `mathri_exp10m1f_cr` is one program for every rounding mode, with no rounding-mode guard, as `mathri_expf_cr` ([expf.md](expf.md#correct-rounding), [cellpoly.md](cellpoly.md)): the kernel lies within `b(x)·|10^x - 1|` of `10^x - 1`, and the axiom says that this interval lies in one cell of the 25-bit grid (binary32 values and their midpoints), which rounds as `10^x - 1` does in every mode (`Mathri.F32.isRound_of_cell_signed`), except at the listed inputs, which are exceptions returning a binary64 inside their cell. At the integers `1 … 7`, `10^x - 1` is a binary32, and the program returns it exactly (exceptions too). The exceptions are read through a perfect hash of their words (`tools/exhash.py`).
 
 `Mathri.Exp10m1.F32.CR.Gen.spec` proves it correctly rounded in each of FloatLib's rounding modes (`Exp10m1Spec32RM`), `Gen.cr` keeps the family's promise in round-to-nearest (`x1Spec32CR_of_RM`), and `Gen.isRound` states the directed modes as `Mathri.CRMode32` does. `#print axioms` gives Lean's three and `Mathri.TMD.exp10m1f_cell`.

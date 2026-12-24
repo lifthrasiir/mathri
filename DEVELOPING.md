@@ -70,3 +70,5 @@ A binary64 `_cr` call in a directed mode (`dirs64`) costs far more on the M4 tha
 
 CellPoly, the method behind `crModes32` (one polynomial for every mode, after RLIBM), is in
 [`docs/cellpoly.md`](docs/cellpoly.md), with its generator `tools/cellpoly/`.
+The tables that the binary32 exponentials and hyperbolic functions put in front of it with FMA, in every mode as
+well, are in [`docs/exptab.md`](docs/exptab.md).
