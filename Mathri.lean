@@ -449,7 +449,6 @@ public import Mathri.Atan.F64.CR.ZInst
 public import Mathri.Atan.F64.CR.RowChk
 public import Mathri.Atan.F64.CR.RowData
 public import Mathri.Atan.F64.CR.RowFn
-public import Mathri.Atan.F64.CR.RowGen
 public import Mathri.Atan.F64.CR.RowInst
 public import Mathri.Atan.F64.CR.RowKerF
 public import Mathri.Atan.F64.CR.RowKerR
@@ -744,7 +743,6 @@ public import Mathri.Atanpi.F64.CR.ZGen
 public import Mathri.Atanpi.F64.CR.Spec
 public import Mathri.Atanpi.F64.CR.TMD
 public import Mathri.Atanpi.F64.CR.RowData
-public import Mathri.Atanpi.F64.CR.RowGen
 public import Mathri.Atanpi.F64.CR.ZData
 public import Mathri.Atanpi.F64.CR.ZFn
 public import Mathri.Atanpi.F64.CR.ZKerF
