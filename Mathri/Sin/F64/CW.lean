@@ -88,7 +88,7 @@ theorem d1_P123 : |Real.pi / 128 - ((qP1 : ℝ) + qP2 + qP3)| ≤ 1 / 2 ^ 169 :=
 
 /-- The first step: `kf0 = SHIFT + k`, `k` the integer nearest `x·INV`, read from the word, and
 `kf0 - SHIFT = k` exactly. -/
-private theorem d1CW_index {x : Binary64} (hx : Fin64 x) (hhi : |val x| < 2 ^ 30) :
+theorem d1CW_index {x : Binary64} (hx : Fin64 x) (hhi : |val x| < 2 ^ 30) :
     ∃ K : ℤ, (ExecFloat.Binary.toNatBits (d1CWF x).1 : ℤ) % 256 = K % 256 ∧
       Fin64 (d1CWF x).1 ∧
       Fin64 ((d1CWF x).1 - ExecFloat.Binary.ofNatBits wC) ∧
@@ -159,7 +159,7 @@ private theorem d1_P1 : |Real.pi / 128 - qP1| ≤ 1 / 2 ^ 59 := by
 
 /-- The reduced argument `r = x - kπ/128`, from `k` being within `1/2` of `x·INV` (`INV ≈ 128/π`):
 `|k| ≤ 4.59·10^10`, `|r| ≤ π/256·(1 + 2^-17)`, and `|r| ≤ 0.012273`. -/
-private theorem d1CW_r_bounds {X : ℝ} {K : ℤ} (hhi : |X| < 2 ^ 30)
+theorem d1CW_r_bounds {X : ℝ} {K : ℤ} (hhi : |X| < 2 ^ 30)
     (hKp : |(K : ℝ) - X * (5734161139222659 / 140737488355328)| ≤ 1 / 2) :
     |(K : ℝ)| ≤ 45900000000 ∧ |X - K * Real.pi / 128| ≤ Real.pi / 256 * (1 + 1 / 2 ^ 17) ∧
       |X - K * Real.pi / 128| ≤ 12273 / 1000000 := by
@@ -196,7 +196,7 @@ private theorem d1CW_r_bounds {X : ℝ} {K : ℤ} (hhi : |X| < 2 ^ 30)
 
 /-- `r1 = x - k·P1` is a grid point of size `≤ 0.012274`, and a multiple of `2^-59` unless `k = 0`
 (for `k ≠ 0`, `|x| ≥ 2^-7`). -/
-private theorem d1CW_r1_grid {X : ℝ} {K : ℤ} (hX : OnGrid X) (hKb : |(K : ℝ)| ≤ 2 ^ 36)
+theorem d1CW_r1_grid {X : ℝ} {K : ℤ} (hX : OnGrid X) (hKb : |(K : ℝ)| ≤ 2 ^ 36)
     (hKp : |(K : ℝ) - X * (5734161139222659 / 140737488355328)| ≤ 1 / 2)
     (hr0 : |X - K * Real.pi / 128| ≤ 12273 / 1000000) :
     |X - K * qP1| ≤ 12274 / 1000000 ∧
