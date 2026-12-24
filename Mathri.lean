@@ -2907,6 +2907,17 @@ public import Mathri.Pow.F64.CR.AccOut
 public import Mathri.Pow.F64.CR.AccSpec
 public import Mathri.Pow.F64.CR.AccT
 public import Mathri.Pow.F64.CR.Core
+public import Mathri.Pow.F64.CR.DdData
+public import Mathri.Pow.F64.CR.DdExp
+public import Mathri.Pow.F64.CR.DdFn
+public import Mathri.Pow.F64.CR.DdLog
+public import Mathri.Pow.F64.CR.DdMul
+public import Mathri.Pow.F64.CR.DdRed
+public import Mathri.Pow.F64.CR.DdSL
+public import Mathri.Pow.F64.CR.DdStage
+public import Mathri.Pow.F64.CR.DdTable
+public import Mathri.Pow.F64.CR.DdTay
+public import Mathri.Pow.F64.CR.DdZiv
 public import Mathri.Pow.F64.CR.Edge
 public import Mathri.Pow.F64.CR.Exact
 public import Mathri.Pow.F64.CR.ExactArith
@@ -2944,6 +2955,7 @@ public import Mathri.Pow.F64.CR.ShellN
 public import Mathri.Pow.F64.CR.Spec
 public import Mathri.Pow.F64.CR.SpecN
 public import Mathri.Pow.F64.CR.SpecR
+public import Mathri.Pow.F64.CR.Stage
 public import Mathri.Pow.F64.CR.TMD
 public import Mathri.Pow.F64.CR.Und
 public import Mathri.Pow.F64.CR.Ziv
