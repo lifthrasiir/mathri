@@ -24,6 +24,22 @@ On an Apple M4, measured as in [timings.md](timings.md) on `|x|` for the `|x| �
 | `mathri_rsqrt_in_x4` | 170 / 22.7<br>(170 / 22.6) | 170 / 22.7<br>(170 / 22.7) | 170 / 22.7<br>(170 / 22.7) | 170 / 22.7<br>(170 / 22.7) |
 | `mathri_rsqrt_in_x8` | 193 / 18.3<br>(193 / 18.4) | 193 / 18.4<br>(193 / 18.4) | 193 / 18.3<br>(193 / 18.4) | 192 / 18.4<br>(193 / 18.3) |
 
+### On a cloud x86 machine
+
+The present `mathri_rsqrt_cr` with FMA beside the program before it (`mathri_rsqrt_cr_int`), in round-to-nearest, **nanoseconds** (not cycles), latency / throughput. These are of a shared virtual machine (Intel Xeon at 2.10 GHz with AVX-512, no cycle counter), not of the M4: compare them with each other only. `tools/bench_table.sh` on the same inputs, `-O3 -march=native`, the minimum of six runs, which on this machine differ by up to 1.6 times in latency and 3 times in throughput, so small differences mean nothing.
+
+| Function | GCC 13.3 | Clang 18.1 |
+|---|---|---|
+| CORE-MATH `rsqrt` | 14.8 / 4.02 | 12.4 / 3.99 |
+| `mathri_rsqrt_cr_int` | 26.3 / 9.29 | 20.8 / 8.81 |
+| `mathri_rsqrt_cr` | 13.9 / 3.53 | 11.5 / 3.27 |
+| `mathri_rsqrt_cr_int_x2` | 43.3 / 11.8 | 33.4 / 11.2 |
+| `mathri_rsqrt_cr_x2` | 16.9 / 2.32 | 12.4 / 2.51 |
+| `mathri_rsqrt_cr_int_x4` | 45.5 / 6.41 | 34.9 / 5.99 |
+| `mathri_rsqrt_cr_x4` | 18.9 / 1.91 | 14.0 / 1.82 |
+| `mathri_rsqrt_cr_int_x8` | 60.7 / 4.49 | 49.1 / 4.45 |
+| `mathri_rsqrt_cr_x8` | 29.1 / 1.80 | 20.8 / 1.69 |
+
 ## `mathri_rsqrt_cr` with FMA
 
 With FMA and in round-to-nearest, `mathri_rsqrt_cr` (`Mathri/Rsqrt/F64/CR/Fast.lean`) takes the
@@ -42,7 +58,8 @@ error of each exactly by one FMA:
 midpoints near `p` lie at `p` plus multiples of a quarter ulp of `p`, and a `tl` that close to one of
 them has a word within 1024 of a multiple of `2^49` (`mant_round`). So away from those words `p + tl` and
 `1/√x` round alike, and the last addition gives `RN(1/√x)` (`fast_rn`). About one input in `2^38` takes the
-cold call, and so do the exact results (`x = 4^k`, `tl = 0`), the other `x`, and the directed modes.
+cold call, and so do the exact results (`x = 4^k`, `tl = 0`) and the other `x`. The directed modes run the
+integer program too, but not by a cold call, so that an SPMD version runs it on all its lanes at once.
 
 ## The integer program
 

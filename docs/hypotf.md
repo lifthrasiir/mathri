@@ -26,6 +26,22 @@ On an Apple M4, `|x|, |y| ≤ 1`, measured as in [timings.md](timings.md) with t
 
 The latency of `_in` is chained through `lo`, and its throughput includes storing both ends.
 
+### On a cloud x86 machine
+
+The present `mathri_hypotf_cr` with FMA beside the program before it (`mathri_hypotf_cr_sq`), in round-to-nearest, **nanoseconds** (not cycles), latency / throughput. These are of a shared virtual machine (Intel Xeon at 2.10 GHz with AVX-512, no cycle counter), not of the M4: compare them with each other only. `tools/bench_table.sh` on the same inputs, `-O3 -march=native`, the minimum of six runs, which on this machine differ by up to 1.6 times in latency and 3 times in throughput, so small differences mean nothing.
+
+| Function | GCC 13.3 | Clang 18.1 |
+|---|---|---|
+| CORE-MATH `hypotf` | 12.8 / 3.48 | 16.6 / 6.33 |
+| `mathri_hypotf_cr_sq` | 12.4 / 3.12 | 13.3 / 2.57 |
+| `mathri_hypotf_cr` | 10.1 / 2.62 | 12.2 / 2.28 |
+| `mathri_hypotf_cr_sq_x4` | 15.5 / 1.71 | 17.1 / 1.05 |
+| `mathri_hypotf_cr_x4` | 12.5 / 1.31 | 13.8 / 1.12 |
+| `mathri_hypotf_cr_sq_x8` | 18.9 / 1.27 | 24.8 / 1.06 |
+| `mathri_hypotf_cr_x8` | 16.4 / 0.94 | 21.0 / 1.11 |
+| `mathri_hypotf_cr_sq_x16` | 28.5 / 1.03 | 34.2 / 1.06 |
+| `mathri_hypotf_cr_x16` | 25.3 / 0.97 | 30.2 / 1.05 |
+
 ## Directed rounding modes
 
 In round-down, round-up and round-toward-zero, `mathri_hypotf_cr` and its SPMD versions return the end of `mathri_hypotf_in` that the mode selects (`Mathri.Dir32Of2.isRound`, `hypotf` in `Mathri.Registry.dirs32Of2`); their exception flags come from the ends and the arguments, with no run of the round-to-nearest program (`MATHRI_RM_DIR` in c/prelude.h). As `mathri_hypotf_in` keeps its promise in every mode, the wrapper runs it in the caller's mode, with no write of the mode (`MATHRI_RM_DIRA2`, `MATHRI_RM_DIRVA2` in c/prelude.h): only the exception flags are saved and set back around it.

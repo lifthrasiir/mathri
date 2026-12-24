@@ -41,6 +41,22 @@ On an Apple M4, measured as in [timings.md](timings.md) on the `|x| ≤ π/2` in
 | `mathri_cbrt_in_x4` | 194 / 29.6<br>(193 / 29.5) | 193 / 29.8<br>(193 / 29.5) | 194 / 29.7<br>(193 / 29.6) | 194 / 29.7<br>(193 / 29.6) |
 | `mathri_cbrt_in_x8` | 231 / 26.3<br>(234 / 26.9) | 234 / 26.8<br>(232 / 26.5) | 233 / 26.6<br>(233 / 26.8) | 232 / 26.5<br>(232 / 26.5) |
 
+### On a cloud x86 machine
+
+The present `mathri_cbrt_cr` with FMA beside the program before it (`mathri_cbrt_cr_int`), in round-to-nearest, **nanoseconds** (not cycles), latency / throughput. These are of a shared virtual machine (Intel Xeon at 2.10 GHz with AVX-512, no cycle counter), not of the M4: compare them with each other only. `tools/bench_table.sh` on the same inputs, `-O3 -march=native`, the minimum of six runs, which on this machine differ by up to 1.6 times in latency and 3 times in throughput, so small differences mean nothing.
+
+| Function | GCC 13.3 | Clang 18.1 |
+|---|---|---|
+| CORE-MATH `cbrt` | 21.0 / 9.36 | 24.7 / 19.7 |
+| `mathri_cbrt_cr_int` | 25.1 / 13.1 | 30.3 / 12.3 |
+| `mathri_cbrt_cr` | 12.9 / 5.45 | 14.0 / 4.71 |
+| `mathri_cbrt_cr_int_x2` | 44.5 / 15.0 | 47.7 / 14.3 |
+| `mathri_cbrt_cr_x2` | 14.8 / 4.18 | 18.1 / 4.45 |
+| `mathri_cbrt_cr_int_x4` | 45.8 / 8.24 | 51.6 / 7.92 |
+| `mathri_cbrt_cr_x4` | 18.2 / 2.85 | 23.5 / 3.22 |
+| `mathri_cbrt_cr_int_x8` | 56.7 / 5.52 | 67.0 / 5.67 |
+| `mathri_cbrt_cr_x8` | 32.8 / 3.85 | 31.3 / 2.35 |
+
 ## `mathri_cbrt_cr` with FMA
 
 With FMA and in round-to-nearest, `mathri_cbrt_cr` (`Mathri/Cbrt/F64/CR/FastD6.lean`) tries a kernel in
@@ -64,8 +80,9 @@ binary64 first, on a normal `x = ±2^(E - 1023)·M`:
 for the polynomial and the rounding of `t` (`d6_cube` in `CR/D6Real.lean`), `3.2` for the product
 `lam·p(t)` that the sum leaves out, and `2` for each of the last two roundings of `P`. The rounding of `P ± ε` takes `2` more, so
 `P - ε` and `P + ε` are on the two sides of `∛x/g - 1`, and where `lo = hi`, `∛x` rounds to it too
-(`d6_rn`). About one input in 95 takes the cold call, and so do subnormals, `±0`, `±∞`, NaN and the
-directed modes.
+(`d6_rn`). About one input in 95 takes the cold call, and so do subnormals, `±0`, `±∞` and NaN. The
+directed modes run the integer program too, but not by a cold call, so that an SPMD version runs it on
+all its lanes at once.
 
 ## The integer program
 

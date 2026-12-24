@@ -37,6 +37,22 @@ On an Apple M4, measured as in [timings.md](timings.md) on the `|x| ≤ π/2` in
 | `mathri_cbrtf_in_x8` | 115 / 9.6<br>(115 / 9.6) | 116 / 9.6<br>(116 / 9.6) | 116 / 9.6<br>(116 / 9.7) | 115 / 9.6<br>(115 / 9.6) |
 | `mathri_cbrtf_in_x16` | 172 / 9.3<br>(172 / 9.4) | 171 / 9.3<br>(171 / 9.2) | 172 / 9.4<br>(170 / 9.2) | 171 / 9.4<br>(171 / 9.4) |
 
+### On a cloud x86 machine
+
+The present `mathri_cbrtf_cr` with FMA beside the program before it (`mathri_cbrtf_cr_d5`), in round-to-nearest, **nanoseconds** (not cycles), latency / throughput. These are of a shared virtual machine (Intel Xeon at 2.10 GHz with AVX-512, no cycle counter), not of the M4: compare them with each other only. `tools/bench_table.sh` on the same inputs, `-O3 -march=native`, the minimum of six runs, which on this machine differ by up to 1.6 times in latency and 3 times in throughput, so small differences mean nothing.
+
+| Function | GCC 13.3 | Clang 18.1 |
+|---|---|---|
+| CORE-MATH `cbrtf` | 12.5 / 4.39 | 13.9 / 4.71 |
+| `mathri_cbrtf_cr_d5` | 16.4 / 5.12 | 16.7 / 5.14 |
+| `mathri_cbrtf_cr` | 12.7 / 3.63 | 12.2 / 3.38 |
+| `mathri_cbrtf_cr_d5_x4` | 29.7 / 3.31 | 28.5 / 2.38 |
+| `mathri_cbrtf_cr_x4` | 23.4 / 3.60 | 23.4 / 1.78 |
+| `mathri_cbrtf_cr_d5_x8` | 38.7 / 2.79 | 34.8 / 1.61 |
+| `mathri_cbrtf_cr_x8` | 30.7 / 2.87 | 29.3 / 1.35 |
+| `mathri_cbrtf_cr_d5_x16` | 52.2 / 2.65 | 44.3 / 1.53 |
+| `mathri_cbrtf_cr_x16` | 45.1 / 2.25 | 35.1 / 1.23 |
+
 ## `mathri_cbrtf_cr` with FMA
 
 With FMA, `mathri_cbrtf_cr` (`Mathri/Cbrt/F32/CR/FastD3.lean`) reduces a normal `x` on its binary32 word

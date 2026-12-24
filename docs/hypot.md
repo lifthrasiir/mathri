@@ -32,6 +32,22 @@ On an Apple M4, `|x|, |y| ≤ 1`, measured as in [timings.md](timings.md) with t
 | `mathri_hypot_p49_x4` | 39.8 / 2.5<br>(39.8 / 2.5) | 141 / 31.6<br>(139 / 31.1) | 141 / 31.6<br>(139 / 31.1) | 141 / 31.5<br>(139 / 31.1) |
 | `mathri_hypot_p49_x8` | 41.3 / 2.8<br>(41.2 / 2.8) | 152 / 17.8<br>(150 / 17.7) | 151 / 17.7<br>(153 / 17.7) | 151 / 17.8<br>(153 / 17.7) |
 
+### On a cloud x86 machine
+
+The present `mathri_hypot_cr` with FMA beside the program before it (`mathri_hypot_cr_tab`), in round-to-nearest, **nanoseconds** (not cycles), latency / throughput. These are of a shared virtual machine (Intel Xeon at 2.10 GHz with AVX-512, no cycle counter), not of the M4: compare them with each other only. `tools/bench_table.sh` on the same inputs, `-O3 -march=native`, the minimum of six runs, which on this machine differ by up to 1.6 times in latency and 3 times in throughput, so small differences mean nothing.
+
+| Function | GCC 13.3 | Clang 18.1 |
+|---|---|---|
+| CORE-MATH `hypot` | 17.8 / 6.72 | 22.1 / 8.25 |
+| `mathri_hypot_cr_tab` | 17.7 / 6.45 | 17.5 / 5.28 |
+| `mathri_hypot_cr` | 15.4 / 6.30 | 14.2 / 4.63 |
+| `mathri_hypot_cr_tab_x2` | 23.5 / 5.21 | 19.6 / 4.01 |
+| `mathri_hypot_cr_x2` | 14.3 / 5.19 | 14.1 / 2.72 |
+| `mathri_hypot_cr_tab_x4` | 25.0 / 3.29 | 21.3 / 2.27 |
+| `mathri_hypot_cr_x4` | 14.7 / 2.79 | 14.2 / 1.71 |
+| `mathri_hypot_cr_tab_x8` | 33.8 / 2.65 | 31.2 / 1.74 |
+| `mathri_hypot_cr_x8` | 21.6 / 2.03 | 21.2 / 1.37 |
+
 ## Programs
 
 Four programs (`Mathri.Registry.hypot`), and the interval version `mathri_hypot_in` (`Mathri.Registry.inFams`, theorem `Mathri.Hypot.F64.inFastFn_spec`):
