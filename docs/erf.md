@@ -137,7 +137,13 @@ Its effect, on a cloud virtual machine with an Intel Xeon at 2.1 GHz (AVX-512; c
 | --- | ---: | ---: | ---: |
 | `erf` | 69.8 / 25.8 | 68.2 / 23.2 | 40.1 / 15.1 |
 
-The SPMD versions run the same program: outside round-to-nearest, and for a lane that leaves the first stage, each lane runs the program for every input by itself.
+The SPMD versions run the same program: outside round-to-nearest, and for a lane that leaves the first stage, each lane runs the program for every input by itself. The first stage pays for this in round-to-nearest, and costs up to 1.8 times the latency and the cycles per element of the old SPMD versions (`cr_all`) at 8 lanes in the other modes. On the same cloud machine, latency of a call / throughput per element, the minimum of ten runs, five in each of two link orders; round-to-nearest (RN) and round-up (RU):
+
+| Lanes | RN, `cr_all` | RN, `cr` | RU, `cr_all` | RU, `cr` |
+| ---: | ---: | ---: | ---: | ---: |
+| 2 | 77.2 / 21.6 | 51.9 / 18.5 | 83.3 / 31.1 | 77.9 / 21.2 |
+| 4 | 101.9 / 17.7 | 69.7 / 12.3 | 111.1 / 21.6 | 111.2 / 21.9 |
+| 8 | 137.4 / 14.3 | 97.1 / 9.5 | 141.7 / 14.9 | 257.1 / 27.1 |
 
 The printed C agrees with MPFR and CORE-MATH in round-to-nearest on `tests/random_cm64.c`'s inputs, 10<sup>8</sup> of each of its seven classes.
 
