@@ -105,6 +105,17 @@ theorem qkSelIR_eval (sname : String) (slow : Exp [.f64] .f64) (l h r rl rh kf k
   simp only [qkSelIR, Exp.evalP, Env.get, qkSlow_eval, decide_eq_true_eq]
   rfl
 
+/-- The row's index `i + off`. -/
+def qkIdx {Γ : List Ty} (off : BitVec 32) (i : Exp Γ .u32) : Exp Γ .u32 :=
+  if off = 0#32 then i else .iadd i (.word off)
+
+theorem qkIdx_eval {Γ : List Ty} (pool : Nat → Binary32) (off : BitVec 32) (i : Exp Γ .u32)
+    (ρ : Env Γ) : (qkIdx off i).evalP pool ρ = (i.evalP pool ρ : BitVec 32) + off := by
+  unfold qkIdx
+  split_ifs with h
+  · rw [h]; exact (BitVec.add_zero _).symm
+  · simp only [Exp.evalP]
+
 /-- The whole program: `|x|` in `[lo, 2^30)` takes the first stage at the row `K + off`. -/
 def qkIR (lo : BitVec 64) (off : BitVec 32) (ws : List (BitVec 64)) (sname : String)
     (slow : Exp [.f64] .f64) : Exp [.f64] .f64 :=
@@ -115,7 +126,7 @@ def qkIR (lo : BitVec 64) (off : BitVec 32) (ws : List (BitVec 64)) (sname : Str
     (.let_ (.fma64 (v# 0) (.f64 wNP1) (v# 3))
     (.let_ (.mul64 (v# 1) (.f64 wqNP2))
     (.let_ (.add64 (v# 1) (v# 0))
-    (unpack2 (qkCall ws (.iadd (.trunc (.bits64 (v# 4))) (.word off)) (v# 2) (v# 1) (v# 0))
+    (unpack2 (qkCall ws (qkIdx off (.trunc (.bits64 (v# 4)))) (v# 2) (v# 1) (v# 0))
       (qkSelIR sname slow)))))))
     (qkSlow sname slow (v# 1)))
 
@@ -136,8 +147,8 @@ private theorem qkIR_eval (lo : BitVec 64) (off : BitVec 32) (ws : List (BitVec 
       ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (qkRed x).1)).setWidth 32 + off)
       (qkRed x).2.1 (qkRed x).2.2.1 (qkRed x).2.2.2 := (rfl)
   rw [qkIR]
-  simp only [Exp.evalP, Env.get, unpack2_eval, qkCall_eval, qkSlow_eval, qkSelIR_eval,
-    decide_eq_true_eq]
+  simp only [Exp.evalP, Env.get, unpack2_eval, qkCall_eval, qkIdx_eval, qkSlow_eval,
+    qkSelIR_eval, decide_eq_true_eq]
   rw [hK]
   simp only [qkRed]
 
