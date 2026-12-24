@@ -47,7 +47,7 @@ def wL64 : ℕ := 0x3fd34413509f79ff
 def wB64 : ℕ := 0x40026bb1bbb55516
 
 /-- The kernel in the mode `m`. -/
-def kF (m : Mode) (x : Binary32) : Binary64 :=
+noncomputable def kF (m : Mode) (x : Binary32) : Binary64 :=
   let s := redFS m 7 wC32 x
   let r := redInvF m 7 wL64 x s
   tail7F m CE10 (teF T7 45 s) (fma64M m r (f64w wB64) (tlF TL7 s)) r
@@ -60,7 +60,7 @@ def kIR : Exp [.u32, .f32] .f64 :=
   (.let_ (.fma64 (v# 1) (.f64 wB64) (tlIR TL7 (v# 2))) (tail7IR CE10))))
 
 theorem kIR_evalM (m : Mode) (ux : BitVec 32) (x : Binary32) :
-    kIR.evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) = kF m x := rfl
+    kIR.evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) = kF m x := (rfl)
 
 private theorem c32 : F32.Fin32 (f32w wC32) ∧ F32.val (f32w wC32) = 1741647 / 524288 := by
   obtain ⟨h1, h2⟩ := F32.of_decodes (w := wC32) (q := 1741647 / 524288) (by decide +kernel)

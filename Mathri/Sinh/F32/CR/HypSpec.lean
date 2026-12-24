@@ -221,7 +221,7 @@ def wHalf : ℕ := 0x3fe0000000000000
 def halfT : List (BitVec 64) := [0x3fe0000000000000#64, 0xbfe0000000000000#64]
 
 /-- `h·E ± h/E`, `E ≈ e^|x|`. -/
-def bigF (cosh : Bool) (m : Mode) (x : Binary32) : Binary64 :=
+noncomputable def bigF (cosh : Bool) (m : Mode) (x : Binary32) : Binary64 :=
   let e := Mathri.Exp.Tab.kF m (ExecFloat.Binary.abs x)
   if cosh then add64M m (mul64M m (f64w wHalf) e) (div64M m (f64w wHalf) e)
   else

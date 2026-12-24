@@ -24,7 +24,7 @@ open Mathri.IR (Mode)
 open Mathri.F64 FloatLib.Floats
 
 /-- `r = fma(-(s - B), Λ, x)`. -/
-def redInvF (m : Mode) (b wL : ℕ) (x s : Binary32) : Binary64 :=
+noncomputable def redInvF (m : Mode) (b wL : ℕ) (x s : Binary32) : Binary64 :=
   fma64M m (-(redKd m b s)) (ExecFloat.Binary.ofNatBits wL) (extM m x)
 
 theorem redInv_spec (m : Mode) {b : ℕ} (hb : b ≤ 10) {x : Binary32} (hx : F32.Fin32 x)

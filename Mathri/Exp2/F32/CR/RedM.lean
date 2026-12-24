@@ -193,10 +193,11 @@ theorem big_sub (m : Mode) {b : ℕ} (hb : b ≤ 10) {s : Binary32} (hsf : Fin32
 /-! ## `s = x + B`, `r = x - (s - B)` -/
 
 /-- `s = x + B`. -/
-def redS (m : Mode) (b : ℕ) (x : Binary32) : Binary32 := ExecFloat.Binary.add x (f32w (wBig b)) m
+noncomputable def redS (m : Mode) (b : ℕ) (x : Binary32) : Binary32 :=
+  ExecFloat.Binary.add x (f32w (wBig b)) m
 
 /-- `x - (s - B)`. -/
-def redR (m : Mode) (b : ℕ) (x : Binary32) : Binary32 :=
+noncomputable def redR (m : Mode) (b : ℕ) (x : Binary32) : Binary32 :=
   ExecFloat.Binary.sub x (ExecFloat.Binary.sub (redS m b x) (f32w (wBig b)) m) m
 
 /-- **The exact reduction**: for `2^-b ≤ |x|`, `r = x - k/2^b` with `|r| ≤ 2^-b`. -/
@@ -260,11 +261,11 @@ theorem redAdd_spec (m : Mode) {b : ℕ} (hb : b ≤ 10) {x : Binary32} (hx : Fi
 /-! ## `s = fma(x, C, B)`, `kd = s - B` -/
 
 /-- `s = fma(x, C, B)`. -/
-def redFS (m : Mode) (b : ℕ) (wC : ℕ) (x : Binary32) : Binary32 :=
+noncomputable def redFS (m : Mode) (b : ℕ) (wC : ℕ) (x : Binary32) : Binary32 :=
   ExecFloat.Binary.fma x (f32w wC) (f32w (wBig b)) m
 
 /-- `s - B`, in binary64. -/
-def redKd (m : Mode) (b : ℕ) (s : Binary32) : Binary64 :=
+noncomputable def redKd (m : Mode) (b : ℕ) (s : Binary32) : Binary64 :=
   F64.extM m (ExecFloat.Binary.sub s (f32w (wBig b)) m)
 
 /-- **The reduction by one FMA**: `kd = k/2^b` within `2^-b` of `x·C`. -/

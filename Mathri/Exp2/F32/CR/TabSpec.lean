@@ -31,7 +31,7 @@ open Mathri.F32 (inf32 ninf32 zero32)
 def range : Range := ⟨0x3b800000, 0x42fc0000, 0⟩
 
 /-- The kernel in the mode `m`. -/
-def kF (m : Mode) (x : Binary32) : Binary64 :=
+noncomputable def kF (m : Mode) (x : Binary32) : Binary64 :=
   tail8F m C2 (teF T8 44 (redS m 8 x)) (extM m (redR m 8 x))
 
 /-- The MathriIR of the kernel, in the context `[ux, x]`. -/
@@ -41,7 +41,7 @@ def kIR : Exp [.u32, .f32] .f64 :=
   (.let_ (teIR T8 44 (v# 1)) (tail8IR C2)))
 
 theorem kIR_evalM (m : Mode) (ux : BitVec 32) (x : Binary32) :
-    kIR.evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) = kF m x := rfl
+    kIR.evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) = kF m x := (rfl)
 
 /-- The reduction: `x = k/256 + r`. -/
 private theorem red (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (hlo : 1 / 2 ^ 8 ≤ |F32.val x|)

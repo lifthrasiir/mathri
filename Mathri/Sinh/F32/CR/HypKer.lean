@@ -33,7 +33,7 @@ def wH0 : ℕ := 0x3fdfffffffffd27d
 def wH1 : ℕ := 0x3fa555582d8305b0
 
 /-- The kernel, from the pair `A`, `B` and the reduced argument. -/
-def addF (m : Mode) (A B r : Binary64) : Binary64 :=
+noncomputable def addF (m : Mode) (A B r : Binary64) : Binary64 :=
   let r2 := mul64M m r r
   fma64M m B
     (fma64M m (mul64M m r r2) (fma64M m r2 (f64w wG1) (f64w wG0)) r)
@@ -47,14 +47,14 @@ def addIR {Γ : List Ty} : Exp (.f64 :: .f64 :: .f64 :: Γ) .f64 :=
       (.fma64 (.mul64 (v# 2) (v# 0)) (.fma64 (v# 0) (.f64 wH1) (.f64 wH0)) (v# 2)))
 
 /-- The entry of the table that `s` reads, `o = 1` for `cosh`. -/
-def scRd (T : List (BitVec 64)) (o : BitVec 32) (s : Binary32) : Binary64 :=
+noncomputable def scRd (T : List (BitVec 64)) (o : BitVec 32) (s : Binary32) : Binary64 :=
   ExecFloat.Binary.ofNatBits (T.getD ((bits32 s <<< 1 + o).toNat % T.length) 0).toNat
 
 def scIR {Γ : List Ty} (T : List (BitVec 64)) (o : BitVec 32) (s : Exp Γ .f32) : Exp Γ .f64 :=
   .ofBits64 (.table T (.iadd (.shl (.bits s) 1) (.word o)))
 
 /-- The kernel in the mode `m`, `cosh` or `sinh`. -/
-def hypF (T : List (BitVec 64)) (cosh : Bool) (m : Mode) (x : Binary32) : Binary64 :=
+noncomputable def hypF (T : List (BitVec 64)) (cosh : Bool) (m : Mode) (x : Binary32) : Binary64 :=
   let s := redS m 7 x
   addF m (scRd T (if cosh then 1 else 0) s) (scRd T (if cosh then 0 else 1) s) (extM m (redR m 7 x))
 
@@ -68,7 +68,7 @@ def hypIR (T : List (BitVec 64)) (cosh : Bool) : Exp [.u32, .f32] .f64 :=
 theorem hypIR_evalM (T : List (BitVec 64)) (cosh : Bool) (m : Mode) (ux : BitVec 32)
     (x : Binary32) :
     (hypIR T cosh).evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) =
-      hypF T cosh m x := rfl
+      hypF T cosh m x := (rfl)
 
 /-! ## The two polynomials -/
 

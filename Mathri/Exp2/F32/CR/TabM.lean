@@ -24,7 +24,7 @@ open Mathri.IR Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryIntercha
 abbrev bits32 (s : Binary32) : BitVec 32 := BitVec.ofNat 32 (ExecFloat.Binary.toNatBits s)
 
 /-- `T[bits(s) mod #T] + (bits(s) << c)`, as a binary64. -/
-def teF (T : List (BitVec 64)) (c : ℕ) (s : Binary32) : Binary64 :=
+noncomputable def teF (T : List (BitVec 64)) (c : ℕ) (s : Binary32) : Binary64 :=
   ExecFloat.Binary.ofNatBits
     (T.getD ((bits32 s).toNat % T.length) 0 + (bits32 s).setWidth 64 <<< c).toNat
 
@@ -34,7 +34,7 @@ def teIR {Γ : List Ty} (T : List (BitVec 64)) (c : ℕ) (s : Exp Γ .f32) : Exp
 
 theorem teIR_evalM {Γ : List Ty} (m : Mode) (pool : ℕ → Binary32) (T : List (BitVec 64)) (c : ℕ)
     (s : Exp Γ .f32) (ρ : Env Γ) :
-    (teIR T c s).evalM m pool ρ = teF T c (s.evalM m pool ρ) := rfl
+    (teIR T c s).evalM m pool ρ = teF T c (s.evalM m pool ρ) := (rfl)
 
 /-- The word of `T_j`. -/
 def tabW (T : List (BitVec 64)) (b j : ℕ) : BitVec 64 :=

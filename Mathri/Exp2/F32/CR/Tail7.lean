@@ -26,7 +26,7 @@ set_option exponentiation.threshold 2000
 open Mathri.IR Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
 /-- The kernel, from `w0 ≈ c·r + TL`. -/
-def tail7F (m : Mode) (C : C4) (te w0 r : Binary64) : Binary64 :=
+noncomputable def tail7F (m : Mode) (C : C4) (te w0 r : Binary64) : Binary64 :=
   fma64M m te (fma64M m (mul64M m r r) (est4F m C (mul64M m r r) r) w0)
     (sub64M m te (f64w wOne64))
 
@@ -37,7 +37,7 @@ def tail7IR {Γ : List Ty} (C : C4) : Exp (.f64 :: .f64 :: .f64 :: Γ) .f64 :=
 
 theorem tail7IR_evalM {Γ : List Ty} (m : Mode) (pool : ℕ → Binary32) (C : C4)
     (te w0 r : Binary64) (ρ : Env Γ) :
-    (tail7IR C).evalM m pool (.cons w0 (.cons te (.cons r ρ))) = tail7F m C te w0 r := rfl
+    (tail7IR C).evalM m pool (.cons w0 (.cons te (.cons r ρ))) = tail7F m C te w0 r := (rfl)
 
 /-! ## The error -/
 

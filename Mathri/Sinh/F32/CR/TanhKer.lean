@@ -26,11 +26,11 @@ open Mathri.IR Mathri.F64 Mathri.FastM FloatLib.Floats FloatLib.Floats.Formats.B
 /-! ## The programs -/
 
 /-- The coefficient `i` of the row whose first entry is `a`. -/
-def cfT (T : List (BitVec 64)) (a i : BitVec 32) : Binary64 :=
+noncomputable def cfT (T : List (BitVec 64)) (a i : BitVec 32) : Binary64 :=
   ExecFloat.Binary.ofNatBits (T.getD ((a + i).toNat % T.length) 0).toNat
 
 /-- Estrin's scheme for the eight coefficients. -/
-def est8F (m : Mode) (a0 a1 a2 a3 a4 a5 a6 a7 r : Binary64) : Binary64 :=
+noncomputable def est8F (m : Mode) (a0 a1 a2 a3 a4 a5 a6 a7 r : Binary64) : Binary64 :=
   let r2 := mul64M m r r
   fma64M m (mul64M m r2 r2)
     (fma64M m r2 (fma64M m r a7 a6) (fma64M m r a5 a4))
@@ -54,11 +54,11 @@ def axW (x : Binary32) : BitVec 32 := bits32 x &&& 0x7fffffff#32
 /-- The first entry of the row, the centre of the cell and `|x| - c`. -/
 def rowW (ax : BitVec 32) : BitVec 32 := (ax - 0x3d000000#32) >>> 19 <<< 3
 def midW (ax : BitVec 32) : BitVec 32 := (ax &&& 0xfff80000#32) + 0x40000#32
-def cellR (m : Mode) (ax : BitVec 32) : Binary32 :=
+noncomputable def cellR (m : Mode) (ax : BitVec 32) : Binary32 :=
   ExecFloat.Binary.sub (ExecFloat.Binary.ofNatBits ax.toNat) (ExecFloat.Binary.ofNatBits (midW ax).toNat) m
 
 /-- The kernel on the cells. -/
-def cellF (T : List (BitVec 64)) (m : Mode) (x : Binary32) : Binary64 :=
+noncomputable def cellF (T : List (BitVec 64)) (m : Mode) (x : Binary32) : Binary64 :=
   let a := rowW (axW x)
   a64Sgn (est8F m (cfT T a 0) (cfT T a 1) (cfT T a 2) (cfT T a 3) (cfT T a 4) (cfT T a 5) (cfT T a 6)
     (cfT T a 7) (extM m (cellR m (axW x)))) (extM m x)
@@ -72,7 +72,7 @@ def cellIR (T : List (BitVec 64)) : Exp [.u32, .f32] .f64 :=
 
 theorem cellIR_evalM (T : List (BitVec 64)) (m : Mode) (ux : BitVec 32) (x : Binary32) :
     (cellIR T).evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) =
-      cellF T m x := rfl
+      cellF T m x := (rfl)
 
 /-- `(tanh x/x - 1)/x²` in `x²`. -/
 def wT0 : ℕ := 0xbfd5555555555555
@@ -82,7 +82,7 @@ def wT3 : ℕ := 0x3f9664f4078a1555
 def wT4 : ℕ := 0xbf82224b060f1c2b
 
 /-- The kernel below the cells. -/
-def smallF (m : Mode) (x : Binary32) : Binary64 :=
+noncomputable def smallF (m : Mode) (x : Binary32) : Binary64 :=
   let z := extM m x
   let z2 := mul64M m z z
   fma64M m (mul64M m z z2)
@@ -98,6 +98,6 @@ def smallIR : Exp [.u32, .f32] .f64 :=
 
 theorem smallIR_evalM (m : Mode) (ux : BitVec 32) (x : Binary32) :
     smallIR.evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) =
-      smallF m x := rfl
+      smallF m x := (rfl)
 
 end Mathri.Sinh.Tanh

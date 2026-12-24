@@ -43,7 +43,7 @@ def range : Range := ⟨0x3c000000, 0x41c00000, 0⟩
 def wL64 : ℕ := 0x3fe62e42fefa39ef
 
 /-- The kernel in the mode `m`. -/
-def kF (m : Mode) (x : Binary32) : Binary64 :=
+noncomputable def kF (m : Mode) (x : Binary32) : Binary64 :=
   let s := redS m 7 x
   let r := extM m (redR m 7 x)
   tail7F m CE2 (teF T7 45 s) (fma64M m r (f64w wL64) (tlF TL7 s)) r
@@ -56,7 +56,7 @@ def kIR : Exp [.u32, .f32] .f64 :=
   (.let_ (.fma64 (v# 1) (.f64 wL64) (tlIR TL7 (v# 2))) (tail7IR CE2))))
 
 theorem kIR_evalM (m : Mode) (ux : BitVec 32) (x : Binary32) :
-    kIR.evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) = kF m x := rfl
+    kIR.evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) = kF m x := (rfl)
 
 private theorem l64 : Fin64 (f64w wL64) ∧
     val (f64w wL64) = 6243314768165359 / 9007199254740992 := by

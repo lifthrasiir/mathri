@@ -16,7 +16,7 @@ set_option exponentiation.threshold 2000
 open Mathri.IR Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
 /-- `TL_j`, read by the word of `s` as `T_j` is. -/
-def tlF (TL : List (BitVec 64)) (s : Binary32) : Binary64 :=
+noncomputable def tlF (TL : List (BitVec 64)) (s : Binary32) : Binary64 :=
   ExecFloat.Binary.ofNatBits (TL.getD ((bits32 s).toNat % TL.length) 0).toNat
 
 def tlIR {Γ : List Ty} (TL : List (BitVec 64)) (s : Exp Γ .f32) : Exp Γ .f64 :=
@@ -24,7 +24,7 @@ def tlIR {Γ : List Ty} (TL : List (BitVec 64)) (s : Exp Γ .f32) : Exp Γ .f64 
 
 theorem tlIR_evalM {Γ : List Ty} (m : Mode) (pool : ℕ → Binary32) (TL : List (BitVec 64))
     (s : Exp Γ .f32) (ρ : Env Γ) :
-    (tlIR TL s).evalM m pool ρ = tlF TL (s.evalM m pool ρ) := rfl
+    (tlIR TL s).evalM m pool ρ = tlF TL (s.evalM m pool ρ) := (rfl)
 
 /-- The check of the low words: `T_j·(1 + TL_j)` within `2^-100·T_j` of `2^(j/2^b)`, `TL_j` small. -/
 def tlOK (T TL : List (BitVec 64)) (b : ℕ) : Bool :=

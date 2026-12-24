@@ -37,14 +37,14 @@ structure C4.OK (C : C4) (q0 q1 q2 q3 : ℚ) : Prop where
   bnd : |q0| ≤ 3 ∧ |q1| ≤ 3 ∧ |q2| ≤ 3 ∧ |q3| ≤ 3
 
 /-- `c0 + c1·r + c2·r² + c3·r³` by Estrin's scheme, `r2` for `r²`. -/
-def est4F (m : Mode) (C : C4) (r2 r : Binary64) : Binary64 :=
+noncomputable def est4F (m : Mode) (C : C4) (r2 r : Binary64) : Binary64 :=
   fma64M m r2 (fma64M m r (f64w C.w3) (f64w C.w2)) (fma64M m r (f64w C.w1) (f64w C.w0))
 
 def est4IR {Γ : List Ty} (C : C4) (r2 r : Exp Γ .f64) : Exp Γ .f64 :=
   .fma64 r2 (.fma64 r (.f64 C.w3) (.f64 C.w2)) (.fma64 r (.f64 C.w1) (.f64 C.w0))
 
 /-- The kernel. -/
-def tail8F (m : Mode) (C : C4) (te r : Binary64) : Binary64 :=
+noncomputable def tail8F (m : Mode) (C : C4) (te r : Binary64) : Binary64 :=
   fma64M m (mul64M m te r) (est4F m C (mul64M m r r) r) te
 
 /-- The MathriIR of the kernel, `te` in `v# 0` and `r` in `v# 1`. -/
@@ -53,7 +53,7 @@ def tail8IR {Γ : List Ty} (C : C4) : Exp (.f64 :: .f64 :: Γ) .f64 :=
     (.fma64 (.mul64 (v# 1) (v# 2)) (est4IR C (v# 0) (v# 2)) (v# 1))
 
 theorem tail8IR_evalM {Γ : List Ty} (m : Mode) (pool : ℕ → Binary32) (C : C4) (te r : Binary64)
-    (ρ : Env Γ) : (tail8IR C).evalM m pool (.cons te (.cons r ρ)) = tail8F m C te r := rfl
+    (ρ : Env Γ) : (tail8IR C).evalM m pool (.cons te (.cons r ρ)) = tail8F m C te r := (rfl)
 
 /-- One FMA in the mode `m` up to `2^1023`: finite, the rounding of the exact result. -/
 theorem fmaM_val' (m : Mode) {a b c : Binary64} (ha : Fin64 a) (hb : Fin64 b) (hc : Fin64 c)
