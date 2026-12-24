@@ -55,9 +55,9 @@ P_INL p_dd p_k1(uint32_t K, double rh, double rl, double r) {
   return p_side(p_dbl(t[0]), p_dbl(t[1]), p_dbl(t[2]), p_dbl(t[3]), rh, p_polys(rl, r));
 }
 P_INL int p_ok(double h, double l, double e) { return (h + p_fma(h, -e, l)) == (h + p_fma(h, e, l)); }
-/* |y| > 2^-40 |x|, up to a factor of 2 */
+/* |y| > 2^-37 |x|, up to a factor of 2 */
 P_INL int p_gate(double x, double y) {
-  return (int64_t)((p_bits(x) & INT64_MAX) - (p_bits(y) & INT64_MAX)) < (INT64_C(40) << 52);
+  return (int64_t)((p_bits(x) & INT64_MAX) - (p_bits(y) & INT64_MAX)) < (INT64_C(37) << 52);
 }
 
 typedef struct { uint32_t K; double rh, rl, r; } p_red;
@@ -79,7 +79,7 @@ P_INL p_red p_redpi(double z, double t) {
   return a;
 }
 
-#define P_E 0x1p-62
+#define P_E 0x1.8p-62
 #define P_ET 0x1p-61
 
 double mathri_impl_sin_cr(double), mathri_impl_cos_cr(double), mathri_impl_tan_cr(double);
