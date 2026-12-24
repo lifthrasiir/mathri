@@ -9,14 +9,22 @@ On an Apple M4, measured as in [timings.md](timings.md), `0 < x ≤ π/2` and th
 
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
-| `mathri_rootn_p0` | 119 / 32.8<br>(154 / 47.5) | 206 / 207<br>(242 / 242) | 205 / 207<br>(242 / 242) | 206 / 206<br>(242 / 242) |
-| `mathri_rootn_p0_x2` | 182 / 51.0<br>(215 / 67.6) | 274 / 139<br>(313 / 157) | 275 / 139<br>(313 / 157) | 275 / 139<br>(313 / 157) |
-| `mathri_rootn_p0_x4` | 273 / 55.4<br>(342 / 70.1) | 371 / 89.7<br>(438 / 107) | 371 / 89.7<br>(438 / 107) | 371 / 89.9<br>(439 / 107) |
-| `mathri_rootn_p0_x8` | 404 / 47.1<br>(531 / 62.8) | 532 / 65.6<br>(655 / 80.4) | 532 / 65.7<br>(655 / 80.3) | 532 / 65.7<br>(652 / 80.2) |
-| `mathri_rootn_p12` | 86.5 / 25.7<br>(—) | 177 / 177<br>(—) | 177 / 177<br>(—) | 177 / 177<br>(—) |
-| `mathri_rootn_p12_x2` | 130 / 29.7<br>(—) | 217 / 109<br>(—) | 218 / 110<br>(—) | 218 / 110<br>(—) |
-| `mathri_rootn_p12_x4` | 185 / 32.8<br>(—) | 294 / 70.4<br>(—) | 294 / 70.5<br>(—) | 294 / 70.3<br>(—) |
-| `mathri_rootn_p12_x8` | 278 / 30.7<br>(—) | 395 / 48.1<br>(—) | 395 / 48.1<br>(—) | 396 / 48.1<br>(—) |
+| `mathri_rootn_cr` | 104 / 36.0<br>(134 / 47.3) | 236 / 236<br>(264 / 265) | 237 / 236<br>(265 / 265) | 238 / 238<br>(266 / 267) |
+| `mathri_rootn_cr_x2` | 183 / 53.9<br>(214 / 66.8) | 297 / 150<br>(328 / 165) | 297 / 150<br>(329 / 165) | 297 / 150<br>(329 / 165) |
+| `mathri_rootn_cr_x4` | 278 / 58.3<br>(349 / 72.7) | 435 / 105<br>(486 / 118) | 436 / 105<br>(486 / 118) | 444 / 107<br>(496 / 120) |
+| `mathri_rootn_cr_x8` | 448 / 52.5<br>(563 / 66.9) | 623 / 77.4<br>(754 / 93.4) | 626 / 77.5<br>(755 / 93.6) | 634 / 78.1<br>(767 / 94.6) |
+| `mathri_rootn_in` | 115 / 40.7<br>(144 / 52.4) | 210 / 211<br>(238 / 240) | 210 / 211<br>(238 / 240) | 210 / 211<br>(238 / 240) |
+| `mathri_rootn_in_x2` | 199 / 59.6<br>(230 / 72.1) | 294 / 148<br>(328 / 163) | 294 / 148<br>(327 / 163) | 295 / 148<br>(325 / 163) |
+| `mathri_rootn_in_x4` | 305 / 64.7<br>(377 / 78.5) | 411 / 102<br>(464 / 115) | 412 / 102<br>(466 / 116) | 411 / 102<br>(464 / 116) |
+| `mathri_rootn_in_x8` | 476 / 59.9<br>(607 / 76.2) | 589 / 73.3<br>(718 / 89.8) | 589 / 73.2<br>(716 / 89.8) | 588 / 73.3<br>(718 / 89.8) |
+| `mathri_rootn_p0` | 119 / 32.8<br>(154 / 47.6) | 205 / 206<br>(242 / 243) | 205 / 206<br>(242 / 242) | 205 / 206<br>(242 / 242) |
+| `mathri_rootn_p0_x2` | 182 / 51.2<br>(216 / 67.8) | 275 / 138<br>(314 / 158) | 275 / 138<br>(314 / 158) | 274 / 138<br>(314 / 158) |
+| `mathri_rootn_p0_x4` | 273 / 55.5<br>(341 / 70.2) | 372 / 89.9<br>(439 / 107) | 371 / 89.9<br>(438 / 107) | 372 / 90.1<br>(438 / 107) |
+| `mathri_rootn_p0_x8` | 404 / 46.8<br>(532 / 62.4) | 532 / 65.7<br>(650 / 80.4) | 533 / 65.6<br>(651 / 80.0) | 532 / 65.5<br>(652 / 80.0) |
+| `mathri_rootn_p12` | 86.4 / 25.7<br>(—) | 177 / 178<br>(—) | 177 / 177<br>(—) | 177 / 177<br>(—) |
+| `mathri_rootn_p12_x2` | 129 / 29.6<br>(—) | 218 / 110<br>(—) | 218 / 110<br>(—) | 217 / 110<br>(—) |
+| `mathri_rootn_p12_x4` | 185 / 32.9<br>(—) | 294 / 70.4<br>(—) | 294 / 70.3<br>(—) | 294 / 70.4<br>(—) |
+| `mathri_rootn_p12_x8` | 278 / 30.5<br>(—) | 395 / 48.0<br>(—) | 394 / 48.1<br>(—) | 396 / 48.1<br>(—) |
 | `mathri_rootnf_cr` | 94.8 / 17.2<br>(94.9 / 17.2) | 208 / 210<br>(208 / 211) | 208 / 210<br>(208 / 209) | 208 / 210<br>(208 / 209) |
 | `mathri_rootnf_cr_x4` | 124 / 16.3<br>(124 / 16.3) | 233 / 58.9<br>(235 / 59.8) | 233 / 59.1<br>(235 / 59.8) | 236 / 59.4<br>(236 / 60.1) |
 | `mathri_rootnf_cr_x8` | 165 / 14.3<br>(165 / 14.3) | 291 / 35.0<br>(292 / 34.9) | 293 / 35.1<br>(293 / 35.1) | 302 / 36.2<br>(302 / 36.1) |
@@ -49,8 +57,12 @@ NaN for `n = 0` (`RootnEnds32`, `RootnEnds64`):
 - `±∞` gives `x` for `n > 0` and the zero of its sign for `n < 0`;
 - `x < 0` with `n` even, `-∞` included, gives a NaN.
 
-The binary64 `rootn` has no `_cr` (`Family.noCR`): no search of the hardest cases of a binary64
-`x^(1/n)` exists. Its header comment says so, and `mathri.h` declares only `p0` … `p51`.
+The binary64 `mathri_rootn_cr` is `x^(1/n)` correctly rounded to nearest-even on the domain, with
+the same special values, and `mathri_rootn_in` a strict enclosure of it (`RootnSpec64CR`,
+`RootnSpec64In`). No search of the hardest cases of a binary64 `x^(1/n)` exists, and no axiom is
+assumed: both may fail. They say that a run that does not fail is correctly rounded (resp.
+encloses the root), and that no run with `-4 ≤ n ≤ 4` fails (`RootnNF64`)
+([binary64 `_cr` and `_in`](#binary64-_cr-and-_in)).
 
 ## Programs
 
@@ -189,6 +201,67 @@ it. `tools/tmd_rootnf.c in` decides it:
 - It takes about 15 minutes on 3 threads.
 
 The same `_cr` and `_in` programs serve the FMA and the FMA-free ladders.
+
+## binary64 `_cr` and `_in`
+
+`mathri_rootn_cr` (`Mathri/Rootn/F64/CR`) and `mathri_rootn_in` (`Mathri/Rootn/F64/IN`) run the
+shell of `rootn_p0` around cores of three tiers, on the word of `|x|` and `n`. `n = 1` returns `|x|`
+at once (`[|x|, |x|]`). Every tier is proved with no axiom, so the programs are
+(`Mathri.Rootn.F64.CR.Inst.rootn_cr`, `Mathri.Rootn.F64.IN.Inst.rootn_in`, and `rootn_crNoFma`,
+`rootn_inNoFma`).
+
+**The fast path** takes `th`, `tl` as `rootn_p0` does (`th + tl ≈ log2|x|/n`), then `pow_cr`'s
+steps from there on ([pow.md](pow.md#correct-rounding)): the overflow and underflow tests, the power
+of two and Ziv's test (`_in`: `pow_in`'s test and cell), on weaker error bounds that the
+quotient's satisfy (`Mathri.Pow.pcBody_crB`, `pcBodyIn_inB`).
+
+**The mid path** (`Mathri/Rootn/F64/CR/AccMid.lean`, `rootn_mid`, cold), for `|n| < 2^53`:
+
+    (Lh, Ll) = ddLog2(x)                 log2|x| as a double-double (Mathri.Log2.ddLog2),
+                                         within |L|·2^-100 + 2^-94
+    (Xh, Xl) = (Lh, Ll)/n                the remainder of the division exact, by FMA
+    w        = (|Xh|·2^-98 + 2^-94/|n|)·ln 2⁺ + 2^-93
+    2^(Xh + Xl) rounded with width w     (Mathri.Exp2.ddRoundW, ddRoundInW)
+
+`ddExp2` is within `(127/128)·2^-93` relatively (`Mathri.Exp2.ddExp2_spec`), and where `ddRoundW`
+decides, its word is `RN(2^X)` (`ddRound_spec`; `ddRoundIn_spec` for the cell). The kernels are
+those of `compoundn` and `pow` (`Mathri/Log2/F64/Dd`, `Mathri/Exp2/F64/Dd`, `Mathri/F64/Dd`): the
+reductions and tables of the fast paths of `log2` and `exp2`, with double-double Horner steps and
+the coefficients of `tools/gen_dd64.py`.
+
+**The integer path** (`Mathri/Rootn/F64/CR/Acc.lean`), where the mid path does not decide: `pow`'s
+accurate logarithm and exponential in fixed point, with `log2|x|/n` through a 9-limb reciprocal of
+`|n|` by three Newton steps (`rcp_spec`). Its exponent is within 3 units of `2^-256`, and the word
+is `RN` of the root unless the root lies within `2^-248` of a midpoint (`rtAcc_spec`). No root of
+a binary64 with `n ≠ 1` is a midpoint (`rt_noMid_ne`), so `rootn_cr` fails on an undecided word,
+reporting `x` and `n`. `rootn_in` gets either a cell or a binary64 `z` within `2^-248` of the root,
+and decides `z^n = |x|` with integers (`pow_eq`, `Mathri/Rootn/F64/IN/PowEq.lean`): `[z, z]` if it
+holds, a failure otherwise.
+
+No run with `-4 ≤ n ≤ 4` fails:
+
+- `n = ±2, ±3, -1, 4`: a root within `2^-248` of a 54-bit number is that number, by Liouville's
+  bound (`rt_far54`, `Mathri/Rootn/F64/CR/Far.lean`);
+- `n = -4`, which that bound does not reach: on an undecided word, `a·m^4` is compared with `1`
+  exactly (`a = |x|`, `m` the midpoint, or the `z` of `rootn_in`;
+  `rootn_side4`, `Acc4.lean`, `Side4.lean`);
+- `n = 1`: exact.
+
+For other `n` a run fails only where the root is within `2^-248` of a midpoint (`rootn_in`: of a
+binary64 that it is not). No such input is known.
+
+The fast path leaves about 1.3% of the calls with `|log2|x|| ≤ 64`, `2 ≤ |n| ≤ 10` to the mid path,
+and 16% over all binary64 `x`; the mid path leaves about `2^-45` and `2^-40` of all calls to the
+integer path (measured on a C prototype).
+
+**Without FMA** the mid path is a program of its own (`AccMidNF.lean`, `rootn_mid_nofma`): the exact
+products by Dekker's product and the other FMAs as a product and a sum, within the same bounds
+(`ddLog2N`, `ddExp2N`). The fast path is that of the FMA-free `pow`, and the integer path is shared.
+
+**Directed modes.** In round-down, round-up and round-toward-zero `mathri_rootn_cr` returns the end
+of `mathri_rootn_in` the mode selects (`Mathri.Dir64N`, `Mathri.Registry.dirs64N`), or aborts where
+that fails. The overflow flag is raised for `n = -1` and `|x| ≤ 2^-1024`
+(`MathriEmit.dirOverflow`).
 
 ## Tests
 

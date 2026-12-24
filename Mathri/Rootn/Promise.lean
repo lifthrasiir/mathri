@@ -1,18 +1,20 @@
 /-
-The `rootnf` and `rootn` families (`Mathri.Promise`). The binary64 `rootn` has no correctly rounded
-program (`Family.noCR`): no search of its hardest cases exists.
+The `rootnf` and `rootn` families (`Mathri.Promise`). The binary64 `rootn_cr` and `rootn_in` rest
+on no axiom and may fail for `|n| > 4`: no search of the hardest cases of `x^(1/n)` exists.
 -/
 module
 
 public import Mathri.Rootn.Spec
 public import Mathri.Promise
+import Mathri.Pow.Promise
 
 @[expose] public section
 
 namespace Mathri.Rootn
 
 open FloatLib.Floats
-open Mathri.Pow (Close32 RN32 ovf32 max32 ovf32_def max32_def Close64 ovf64 max64)
+open Mathri.F64 (Close64)
+open Mathri.Pow (Close32 RN32 ovf32 max32 ovf32_def max32_def)
 
 /-- Within `2^m` ulp is within `2^n` ulp for `m ≤ n`, `±∞` included. -/
 private theorem close32_mono {z : Binary32} {r : ℝ} {m n : ℤ} (h : Close32 z r m) (hmn : m ≤ n) :
@@ -78,10 +80,11 @@ def rootnfIn : InFamily IR.Fn2NI where
 def ofRootnfIn (c : CertifiedRootnfIn) : InImpl rootnfIn :=
   ⟨c.fn, c.theorem_, some "Mathri.TMD.rootnf_in_tmd", c.sound, none⟩
 
-/-- The promise of `mathri_rootn_pN`; the family has no `_cr` (`False`). -/
+/-- The promise of `mathri_rootn_<acc>`: where a run does not fail, and a run fails only outside
+`-4 ≤ n ≤ 4`. -/
 def rootnPromise (f : IR.Fn2ND) : Acc → Prop
-  | .cr => False
-  | .p n => RootnSpec64 f.run n
+  | .cr => RootnSpec64CR f.run f.fails
+  | .p n => RootnSpec64F f.run f.fails n
 
 /-- Within `2^m` ulp is within `2^n` ulp for `m ≤ n`, `±∞` included. -/
 private theorem close64_mono {z : Binary64} {r : ℝ} {m n : ℤ} (h : Close64 z r m) (hmn : m ≤ n) :
@@ -97,8 +100,9 @@ private theorem close64_mono {z : Binary64} {r : ℝ} {m n : ℤ} (h : Close64 z
 
 theorem rootnPromise_weaken {f : IR.Fn2ND} :
     ∀ {a b : Acc}, rootnPromise f a → a.le b → rootnPromise f b
-  | .cr, _, h, _ => h.elim
-  | .p _, .p _, h, hmn => ⟨fun x n hd => close64_mono (h.1 x n hd) hmn, h.2⟩
+  | .cr, .cr, h, _ => h
+  | .cr, .p _, h, hn => ⟨fun x n hd hnf => Mathri.F64.RN64.close (h.1 x n hd hnf) hn, h.2⟩
+  | .p _, .p _, h, hmn => ⟨fun x n hd hnf => close64_mono (h.1 x n hd hnf) hmn, h.2⟩
   | .p _, .cr, _, h => h.elim
 
 def rootn : Family IR.Fn2ND where
@@ -108,11 +112,32 @@ def rootn : Family IR.Fn2ND where
   weaken := rootnPromise_weaken
   doc := "for finite binary64 x != 0 and any int64_t n != 0 with x > 0 or n odd,
    mathri_rootn_pN(x, n) is within 2^N ulp of x^(1/n) (the real root, negative for x < 0), or
-   +-inf where a value within 2^N ulp of it is beyond the largest finite binary64; n = 0, zeros,
-   infinities, NaN and x < 0 with n even follow ISO C Annex F (F.10.4.8)."
-  noCR := some "no search of the hardest cases of the binary64 x^(1/n) exists"
+   +-inf where a value within 2^N ulp of it is beyond the largest finite binary64, and
+   mathri_rootn_cr(x, n) is x^(1/n) correctly rounded to nearest-even; n = 0, zeros, infinities,
+   NaN and x < 0 with n even follow ISO C Annex F (F.10.4.8). No search of the hardest cases
+   exists: for n outside -4 to 4, mathri_rootn_cr may find that it cannot round x^(1/n): it then
+   reports the call on stderr and exits."
+  mayFail := some "n outside -4 to 4"
 
 def ofRootn (c : CertifiedRootn) : Impl rootn :=
-  ⟨c.fn, .p c.p, c.theorem_, none, c.sound, some ⟨fun x n => c.noFail x n⟩⟩
+  ⟨c.fn, .p c.p, c.theorem_, none,
+    ⟨fun x n hd _ => c.sound.1 x n hd, c.sound.2, fun x n _ _ => c.noFail x n⟩,
+    some ⟨fun x n => c.noFail x n⟩⟩
+
+def ofRootnCR (c : CertifiedRootnCR) : Impl rootn := ⟨c.fn, .cr, c.theorem_, none, c.sound, none⟩
+
+/-- The interval version of `rootn`. -/
+def rootnIn : InFamily IR.Fn2NDI where
+  name := "rootn"
+  progs := .f64n
+  promise f := RootnSpec64In f.run f.fails
+  doc := "for finite binary64 x != 0 and any int64_t n != 0 with x > 0 or n odd,
+   mathri_rootn_in(x, n) is a strict enclosure [lo, hi] of x^(1/n), lo = hi exactly when x^(1/n)
+   is a binary64, unless the run fails, which it does not for -4 <= n <= 4; n = 0, zeros,
+   infinities, NaN and x < 0 with n even give the value of ISO C Annex F (F.10.4.8) at both ends."
+  mayFail := some "n outside -4 to 4"
+
+def ofRootnIn (c n : CertifiedRootnIn) : InImpl rootnIn :=
+  ⟨c.fn, c.theorem_, none, c.sound, some ⟨n.fn, n.theorem_, n.sound⟩⟩
 
 end Mathri.Rootn

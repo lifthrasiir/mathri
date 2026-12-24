@@ -23,6 +23,7 @@ public import Mathri.F32.Directed
 namespace Mathri.Rootn
 
 open Mathri.F32 FloatLib.Floats Mathri.Pow
+open Mathri.F64 (RN64 Close64)
 
 /-! ## The real function -/
 
@@ -119,6 +120,13 @@ def RootnDom64 (x : Binary64) (n : BitVec 64) : Prop :=
 def RootnSpec64 (f : Binary64 → BitVec 64 → Binary64) (p : ℤ) : Prop :=
   (∀ x n, RootnDom64 x n → Close64 (f x n) (rootR (F64.val x) n.toInt) p) ∧ RootnEnds64 f
 
+/-- A binary64 `rootn` that may fail outside `RootnNF64`: within `2^p` ulp where a run does not
+fail. -/
+def RootnSpec64F (f : Binary64 → BitVec 64 → Binary64) (fails : Binary64 → BitVec 64 → Bool)
+    (p : ℤ) : Prop :=
+  (∀ x n, RootnDom64 x n → fails x n = false → Close64 (f x n) (rootR (F64.val x) n.toInt) p) ∧
+    RootnEnds64 f ∧ (∀ x n, -4 ≤ n.toInt → n.toInt ≤ 4 → fails x n = false)
+
 /-- A binary64 `rootn` with its `RootnSpec64`, that never fails. -/
 structure CertifiedRootn where
   fn : Mathri.IR.Fn2ND
@@ -126,5 +134,41 @@ structure CertifiedRootn where
   theorem_ : String
   sound : RootnSpec64 fn.run p
   noFail : ∀ x n, fn.fails x n = false
+
+/-! ### Correctly rounded, and the interval version -/
+
+/-- No run of a binary64 `rootn` with `-4 ≤ n ≤ 4` fails. -/
+def RootnNF64 (fails : Binary64 → BitVec 64 → Bool) : Prop :=
+  ∀ x n, -4 ≤ n.toInt → n.toInt ≤ 4 → fails x n = false
+
+/-- A correctly rounded binary64 `rootn` that may fail outside `RootnNF64`: correctly rounded where
+a run does not fail. -/
+def RootnSpec64CR (f : Binary64 → BitVec 64 → Binary64) (fails : Binary64 → BitVec 64 → Bool) :
+    Prop :=
+  (∀ x n, RootnDom64 x n → fails x n = false → RN64 (f x n) (rootR (F64.val x) n.toInt)) ∧
+    RootnEnds64 f ∧ RootnNF64 fails
+
+/-- A correctly rounded binary64 `rootn`. It can fail where no search backs a TMD axiom: `sound`
+says that a run that does not fail is correctly rounded, and that no run with `-4 ≤ n ≤ 4` fails,
+with no axiom. -/
+structure CertifiedRootnCR where
+  fn : Mathri.IR.Fn2ND
+  theorem_ : String
+  sound : RootnSpec64CR fn.run fn.fails
+
+/-- The interval version of `rootn`: where a run does not fail, on `RootnDom64` a strict
+enclosure of the root, the special values at both ends elsewhere, and no failure for
+`-4 ≤ n ≤ 4`. -/
+def RootnSpec64In (f : Binary64 → BitVec 64 → Binary64 × Binary64)
+    (fails : Binary64 → BitVec 64 → Bool) : Prop :=
+  (∀ x n, RootnDom64 x n → fails x n = false →
+      F64.EnclX (f x n).1 (f x n).2 (rootR (F64.val x) n.toInt)) ∧
+    RootnEnds64 (fun x n => (f x n).1) ∧ RootnEnds64 (fun x n => (f x n).2) ∧ RootnNF64 fails
+
+/-- An interval binary64 `rootn`, as `CertifiedRootnCR`. -/
+structure CertifiedRootnIn where
+  fn : Mathri.IR.Fn2NDI
+  theorem_ : String
+  sound : RootnSpec64In fn.run fn.fails
 
 end Mathri.Rootn

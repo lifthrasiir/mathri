@@ -2,8 +2,9 @@
    random and aimed pairs.
 
    P < 0 (cr): bit for bit against RN(x^(1/n)).
-   With -DMATHRI_TEST_IN (binary32, an interval version, mathri_f32_in FN(float, int64_t)):
-   lo = RD(x^(1/n)) and hi = RU(x^(1/n)) bit for bit (Mathri.Rootn.RootnSpec32In), the special
+   With -DMATHRI_TEST_IN (an interval version, mathri_f32_in FN(float, int64_t) or with -DF64
+   mathri_f64_in FN(double, int64_t)):
+   lo = RD(x^(1/n)) and hi = RU(x^(1/n)) bit for bit (Mathri.Rootn.RootnSpec32In, 64In), the special
    values at both ends, any NaN for a NaN.
    With -DMATHRI_TEST_DIR (P < 0, a function correctly rounded in every mode; build with
    -frounding-math): also in RD, RU and RZ, bit for bit against x^(1/n) rounded in that mode by
@@ -42,6 +43,7 @@ typedef uint64_t U;
 #define NAME "rootn"
 #define mpfr_set_T mpfr_set_d
 #define mpfr_get_T mpfr_get_d
+#define IN_T mathri_f64_in
 #else
 typedef float T;
 typedef uint32_t U;
@@ -53,11 +55,12 @@ typedef uint32_t U;
 #define NAME "rootnf"
 #define mpfr_set_T mpfr_set_flt
 #define mpfr_get_T mpfr_get_flt
+#define IN_T mathri_f32_in
 #endif
 
 #ifdef MATHRI_TEST_IN
-typedef struct mathri_f32_in { float lo, hi; } mathri_f32_in;
-mathri_f32_in FN(float, int64_t);
+typedef struct IN_T { T lo, hi; } IN_T;
+IN_T FN(T, int64_t);
 #else
 T FN(T, int64_t);
 #endif
@@ -158,12 +161,12 @@ static void check_dir(T x, long long n) {
 #endif
 
 #ifdef MATHRI_TEST_IN
-/* both ends against RD and RU of x^(1/n): lo == hi exactly when it is a binary32 */
-static void check(float x, long long n) {
-  mathri_f32_in got = FN(x, n);
+/* both ends against RD and RU of x^(1/n): lo == hi exactly when it is in the format */
+static void check(T x, long long n) {
+  IN_T got = FN(x, n);
   ntest++;
-  mpfr_set_flt(mx, x, MPFR_RNDN);
-  float lo = rnd_T(n, MPFR_RNDD), hi = rnd_T(n, MPFR_RNDU);
+  mpfr_set_T(mx, x, MPFR_RNDN);
+  T lo = rnd_T(n, MPFR_RNDD), hi = rnd_T(n, MPFR_RNDU);
   if (isnan(lo)) {
     if (!isnan(got.lo) || !isnan(got.hi))
       if (nbad++ < 20)
