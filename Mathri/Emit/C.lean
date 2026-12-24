@@ -1478,6 +1478,10 @@ def exprE (mode : Mode) {Γ : List Ty} {t : Ty} : Exp Γ t → List (List CE) �
     let mut decls := #[]
     for (ty, v, x) in fresh_ do
       if used.contains v then decls := decls.push s!"const {← tyM ty} {v} = {x.s};"
+    -- a component the arms of a conditional assign and nothing reads: not an unused variable to C
+    for (ty, x) in (Ty.leavesL ts).zip xs.toList do
+      if !used.contains x.s && s1.contains s!"{← tyM ty} {x.s};" then
+        decls := decls.push s!"(void){x.s};"
     return (s1 ++ decls ++ s2, r)
   | .tnil, _ => if mode.isSome then throw "a function returning no value" else return (#[], [])
   | .tcons a b, ns => do
