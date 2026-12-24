@@ -189,6 +189,7 @@ public import Mathri.Atan2.F64.P27.Inst
 public import Mathri.Atan.F64.P0.Inst
 public import Mathri.Atan.F64.P0.XInst
 public import Mathri.Atan.F64.CR.XInst
+public import Mathri.Atan.F64.CR.ZInst
 public import Mathri.Atan.F64.P0.SqInst
 public import Mathri.Atan.F64.P2.Inst
 public import Mathri.Atan.F64.P10.Inst
@@ -227,6 +228,7 @@ public import Mathri.Atanpi.F64.P3.AcosGen
 public import Mathri.Atanpi.F64.P27.AsinGen
 public import Mathri.Atanpi.F64.P27.AcosGen
 public import Mathri.Atanpi.F64.CR.Gen
+public import Mathri.Atanpi.F64.CR.ZGen
 public import Mathri.Atanpi.F64.IN.Gen
 public import Mathri.Atanpi.F64.P0.AsinGen
 public import Mathri.Atanpi.F64.CR.AsinGen
@@ -1093,7 +1095,7 @@ def atanpi : Fam where
     prog Atanpi.ofAtanpi Atanpi.F64.P13.Gen.p13,
     prog Atanpi.ofAtanpi Atanpi.F64.P4.Gen.p4,
     prog Atanpi.ofAtanpi Atanpi.F64.P0.Gen.p0,
-    progV Atanpi.ofAtanpiCR Atanpi.F64.CR.Gen.cr Atanpi.F64.CR.Gen.cr_spmd]
+    progV Atanpi.ofAtanpiCR Atanpi.F64.CR.ZGen.cr Atanpi.F64.CR.Gen.cr_spmd]
   ladderNoFma := [prog Atanpi.ofAtanpi Atanpi.F64.P28.Gen.p28NoFma,
     prog Atanpi.ofAtanpi Atanpi.F64.P13.Gen.p13NoFma,
     prog Atanpi.ofAtanpi Atanpi.F64.P0.Gen.p0NoFma,
@@ -1795,7 +1797,7 @@ def atan : Fam where
   ladder := [prog Atan.ofAtan Atan.F64.P27.Inst.atan_p27,
     prog Atan.ofAtan Atan.F64.P12.Inst.atan_p12,
     prog Atan.ofAtan Atan.F64.P0.XInst.atan_p0,
-    prog Atan.ofAtanCR Atan.F64.CR.XInst.atan_cr]
+    progV Atan.ofAtanCR Atan.F64.CR.ZInst.atan_cr Atan.F64.CR.XInst.atan_cr]
   ladderNoFma := [
     rungAt (.p 27) (prog Atan.ofAtan Atan.F64.P0.XInst.atan_p0NoFma)
       (prog Atan.ofAtan Atan.F64.P27.Inst.atan_p27NoFma),
@@ -1807,7 +1809,7 @@ def atan : Fam where
     rungAt (.p 12) (prog Atan.ofAtan Atan.F64.P0.XInst.atan_p0)
       (prog Atan.ofAtan Atan.F64.P12.Inst.atan_p12),
     prog Atan.ofAtan Atan.F64.P0.XInst.atan_p0,
-    prog Atan.ofAtanCR Atan.F64.CR.XInst.atan_cr]
+    progV Atan.ofAtanCR Atan.F64.CR.ZInst.atan_cr Atan.F64.CR.XInst.atan_cr]
 
 def asin : Fam where
   F := Atan.asin

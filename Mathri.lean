@@ -420,6 +420,7 @@ public import Mathri.Atan.F64.CR.XKerR
 public import Mathri.Atan.F64.CR.XKerF
 public import Mathri.Atan.F64.CR.XSpec
 public import Mathri.Atan.F64.CR.XInst
+public import Mathri.Atan.F64.CR.ZInst
 public import Mathri.Atan.F64.P0.CoreBF
 public import Mathri.Atan.F64.P0.CoreBR
 public import Mathri.Atan.F64.P0.CoreTF
@@ -678,6 +679,7 @@ public import Mathri.Atanpi.F64.CR.Atan2TinyRN
 public import Mathri.Atanpi.F64.CR.Atan2TinySpec
 public import Mathri.Atanpi.F64.CR.Fn
 public import Mathri.Atanpi.F64.CR.Gen
+public import Mathri.Atanpi.F64.CR.ZGen
 public import Mathri.Atanpi.F64.CR.Spec
 public import Mathri.Atanpi.F64.CR.TMD
 public import Mathri.Atanpi.F64.Fn
