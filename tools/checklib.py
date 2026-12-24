@@ -647,7 +647,7 @@ def check2(c, bits, lanes, scripts):
                ['-DMATHRI_TEST_DIR'] if dirm else [],
                ['-DMATHRI_TEST_DIR', '-DMATHRI_TEST_ANY'] if anym else [],
                f'-DFN={c.impl(name)}', c.inc, 'tests/rmode.c',
-               c.lib())
+               c.lib(), '-lm')
         c.run_exe(f'rmode_{name}', 65536)
         # pown and pownf in the directed modes around the overflow threshold, where overflow
         # depends on whether |x^n| reaches 2^1024 (2^128): MathriEmit.dirOverflow's test.
