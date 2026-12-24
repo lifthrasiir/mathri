@@ -66,16 +66,16 @@ Only `S + C·rh` is a double-double. All that follows is below `2^-13.6` of the 
 
 Neither needs an axiom; `cr` rests on that of the second stage.
 
-Its effect, on a cloud virtual machine with an Intel Xeon at 2.1 GHz (AVX-512; clang, `-O2 -march=native`), not comparable with the M4 timings above. In ticks of the time stamp counter, as the machine gives no cycle counter; `|x| ≤ π/2`, latency / throughput; `x8` is a call of the 8-lane version / its cost per element. All programs alternate in one process, and each cell is the minimum of four runs, two in each of two link orders. One of the four ran about 17% slower throughout (the clock), and one had `sin_cr_x8` and `cos_cr_x8` at more than twice their other throughputs. `before` is the second stage alone (`_cr_dd`), the whole program until then:
+Its effect together with that of the [second stage's narrower test](#the-test-of-the-second-stage), on a cloud virtual machine with an Intel Xeon at 2.1 GHz (AVX-512; clang, `-O2 -march=native`), not comparable with the M4 timings above. In ticks of the time stamp counter, as the machine gives no cycle counter; `|x| ≤ π/2`, latency / throughput; `x8` is a call of the 8-lane version / its cost per element. The programs of a run alternate in one process, and each cell is the minimum of its runs in two link orders: four for the columns `before`, eight for the others. Whole runs were up to 25% slower than others (the clock). `before` is the program with one double-double kernel and a test `2^-63` (`tan`: `5·2^-65`) wide; its runs were earlier, and CORE-MATH's times were the same within 1% in both sessions:
 
 | Function | CORE-MATH | `cr`, before | `cr` | `cr_x8`, before | `cr_x8` |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| `sin` | 35.9 / 12.8 | 36.6 / 19.1 | 26.0 / 10.7 | 67.0 / 4.7 | 54.3 / 3.6 |
-| `cos` | 34.9 / 12.4 | 35.7 / 19.8 | 25.8 / 10.7 | 66.9 / 5.0 | 54.8 / 3.8 |
-| `sinpi` | 39.6 / 36.0 | 33.6 / 18.3 | 24.4 / 9.7 | 65.3 / 4.9 | 55.1 / 3.6 |
-| `cospi` | 41.1 / 18.2 | 33.6 / 18.3 | 24.6 / 9.8 | 69.1 / 5.2 | 57.8 / 4.0 |
-| `tan` | 70.0 / 54.3 | 59.3 / 30.2 | 36.9 / 17.6 | 108.4 / 9.2 | 83.1 / 7.5 |
-| `tanpi` | 50.6 / 41.2 | 57.7 / 29.8 | 34.6 / 15.7 | 102.7 / 8.3 | 77.2 / 6.2 |
+| `sin` | 35.8 / 12.9 | 36.6 / 19.1 | 25.2 / 10.2 | 67.0 / 4.7 | 50.0 / 3.1 |
+| `cos` | 34.8 / 12.3 | 35.7 / 19.8 | 25.3 / 10.3 | 66.9 / 5.0 | 50.5 / 3.1 |
+| `sinpi` | 39.6 / 36.0 | 33.6 / 18.3 | 24.0 / 9.2 | 65.3 / 4.9 | 51.5 / 3.1 |
+| `cospi` | 41.0 / 18.2 | 33.6 / 18.3 | 24.0 / 9.2 | 69.1 / 5.2 | 52.7 / 3.4 |
+| `tan` | 69.4 / 54.2 | 59.3 / 30.2 | 34.5 / 15.8 | 108.4 / 9.2 | 66.4 / 5.0 |
+| `tanpi` | 50.6 / 41.5 | 57.7 / 29.8 | 32.7 / 14.7 | 102.7 / 8.3 | 67.6 / 4.8 |
 
 ### The test of the second stage
 
@@ -127,7 +127,7 @@ Most of the cost is the mode switch, as in binary32 ([expf.md](expf.md#directed-
 
 * `mathri_sin_p0` reduces by Cody–Waite without FMA below 64 and by Payne–Hanek above ([below](#pn-without-fma)), and runs a kernel whose products are split by clearing bits (`nfKer`).
 * `mathri_sin_p2`, `p9` and `p26` take the same reductions with their own kernels.
-* `mathri_sin_cr` takes the same reductions (`nfCRFastC`) and a kernel with a wider Ziv test (`3·2^-60`), which fails on 3.5% of the inputs. There a second kernel runs, out of line (`sin_nf_retry`, `Mathri.NoFma.nfRetry`, in [`Mathri/Sin/F64/CR/NoFma/Retry.lean`](../Mathri/Sin/F64/CR/NoFma/Retry.lean)): the more accurate pair kernel of `tan` without FMA, within `51·2^-69`, with a test `11·2^-66` wide. About 0.2% of the inputs reach the integer accurate path, instead of 3.5%; that path took half of the time. `cos`, `sinpi` and `cospi` without FMA share both kernels. It is correctly rounded under the same axiom.
+* `mathri_sin_cr` takes the same reductions (`nfCRFastC`) and a kernel with a wider Ziv test (`3·2^-60`), which fails on 3.5% of the inputs. There a second kernel runs, out of line (`sin_nf_retry`, `Mathri.NoFma.nfRetry`, in [`Mathri/Sin/F64/CR/NoFma/Retry.lean`](../Mathri/Sin/F64/CR/NoFma/Retry.lean)): the more accurate pair kernel of `tan` without FMA, within `51·2^-69`, with a test `11·2^-66` wide. About 0.2% of the inputs reach the integer accurate path, instead of 3.5%; that path took half of the time. `cos`, `sinpi` and `cospi` without FMA share both kernels. It is correctly rounded under the same axiom. On the cloud machine of [the first stage's timings](#the-first-stage-of-cr), before and now (the two alternating in one process, the minimum of four runs): `sin` 57.7 / 43.5 and 32.1 / 17.7, `cos` 58.8 / 44.9 and 31.9 / 18.0, `sinpi` 61.5 / 46.4 and 35.5 / 19.7, `cospi` 63.9 / 48.5 and 35.7 / 20.1.
 * `mathri_sin_in` uses Payne–Hanek on every `|x| ≥ 2^-26` and the kernel of `cr` with the test of `sin_in` at `e = 3·2^-60` (`Mathri.NoFma.nfKerZ`, `sin_in_nf_kernel`, in [`Mathri/Sin/F64/IN/NoFma.lean`](../Mathri/Sin/F64/IN/NoFma.lean)): the kernel's two parts are within 41·2<sup>-64</sup>·|sin x| of `sin x`, under the 2<sup>-58</sup> that `zStep_ok` asks. It used to run the accurate path alone, about 840 cycles a call, now about 180.
 
 The code is in [`Mathri/Sin/F64/NoFma/`](../Mathri/Sin/F64/NoFma/) and [`Mathri/Sin/F64/CR/NoFma/`](../Mathri/Sin/F64/CR/NoFma/). Their timings are in parentheses in the table of [Timings](#timings).
