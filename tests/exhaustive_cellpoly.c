@@ -64,18 +64,24 @@ typedef struct {
   uint32_t first[4];
 } job;
 
+/* The mode is set once for a block of words: setting it costs more than FN. */
+enum { BLOCK = 4096 };
+
 static void *run(void *arg) {
   job *j = arg;
+  float y[BLOCK];
   for (int m = 0; m < 4; m++) {
-    for (uint64_t k = j->lo; k < j->hi; k++) {
-      float x = f_of((uint32_t)k);
+    for (uint64_t k = j->lo; k < j->hi; k += BLOCK) {
+      int n = j->hi - k < BLOCK ? (int)(j->hi - k) : BLOCK;
       fesetround(modes[m]);
-      float y = FN(x);
+      for (int i = 0; i < n; i++) y[i] = FN(f_of((uint32_t)k + (uint32_t)i));
       if (fegetround() != modes[m]) j->lost++;
       fesetround(FE_TONEAREST);
-      float w = want_of(x, m);
-      int ok = isnan(w) ? isnan(y) : u_of(y) == u_of(w);
-      if (!ok && j->wrong[m]++ == 0) j->first[m] = (uint32_t)k;
+      for (int i = 0; i < n; i++) {
+        float w = want_of(f_of((uint32_t)k + (uint32_t)i), m);
+        int ok = isnan(w) ? isnan(y[i]) : u_of(y[i]) == u_of(w);
+        if (!ok && j->wrong[m]++ == 0) j->first[m] = (uint32_t)k + (uint32_t)i;
+      }
     }
   }
   return NULL;
