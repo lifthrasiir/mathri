@@ -774,9 +774,17 @@ public import Mathri.Cbrt.F32.P6.Gen
 public import Mathri.Cbrt.F32.Fn
 public import Mathri.Cbrt.F32.Ker
 public import Mathri.Cbrt.F32.Word
+public import Mathri.Cbrt.F64.CR.D6Data
+public import Mathri.Cbrt.F64.CR.D6Err
+public import Mathri.Cbrt.F64.CR.D6Real
+public import Mathri.Cbrt.F64.CR.D6Spec
+public import Mathri.Cbrt.F64.CR.D6Tab
+public import Mathri.Cbrt.F64.CR.D6Word
 public import Mathri.Cbrt.F64.CR.Dec
+public import Mathri.Cbrt.F64.CR.FastD6
 public import Mathri.Cbrt.F64.CR.Fn
 public import Mathri.Cbrt.F64.CR.Gen
+public import Mathri.Cbrt.F64.CR.GenInt
 public import Mathri.Cbrt.Magic.Core
 public import Mathri.Cbrt.Magic.Data
 public import Mathri.Cbrt.Magic.Dec

@@ -343,6 +343,7 @@ public import Mathri.Cbrt.F32.P11.Gen
 public import Mathri.Cbrt.F32.P6.Gen
 public import Mathri.Cbrt.F32.P3.Gen
 public import Mathri.Cbrt.F64.CR.Gen
+public import Mathri.Cbrt.F64.CR.GenInt
 public import Mathri.Cbrt.F64.P40.Gen
 public import Mathri.Cbrt.F64.P31.Gen
 public import Mathri.Cbrt.F64.P21.Gen
@@ -1238,7 +1239,8 @@ def cbrt : Fam where
     prog Cbrt.ofCbrt Cbrt.F64.P21.Gen.p21NoFma,
     prog Cbrt.ofCbrt Cbrt.F64.P12.Gen.p12NoFma,
     prog Cbrt.ofCbrt Cbrt.F64.P5.Gen.p5NoFma,
-    prog Cbrt.ofCbrtCR Cbrt.F64.CR.Gen.cr]
+    prog Cbrt.ofCbrtCR Cbrt.F64.CR.Gen.crNoFma]
+  work := [prog Cbrt.ofCbrtCR Cbrt.F64.CR.GenInt.cr]
 
 /-- `cr` serves every name: it has no FMA, and rounds in every mode with no axiom. -/
 def rsqrtf : Fam where
@@ -3796,6 +3798,11 @@ def crModes64NoFma : List CRMode64 :=
      fun {m} _ x hx hd _ => by
        rw [Erased.out_mk]; exact (Rsqrt.F64.CR.Gen.specNoFma m).1 x hx hd,
      "Mathri.Rsqrt.F64.CR.Gen.specNoFma"⟩,
+   ⟨Cbrt.cbrt, .mk Real.cbrt, fun _ => True, Cbrt.ofCbrtCR Cbrt.F64.CR.Gen.crNoFma, rfl,
+     fun {m} _ x hx _ h0 => by
+       rw [Erased.out_mk] at h0 ⊢
+       exact (Cbrt.F64.CR.Gen.specNoFma m).1 x hx fun e => h0 (by rw [e, Real.cbrt_zero]),
+     "Mathri.Cbrt.F64.CR.Gen.specNoFma"⟩,
    ⟨Erf.erf64, .mk FloatLib.Numerics.erf, fun _ => True, Erf.ofErfCR Erf.F64.CR.Gen.cr, rfl,
      fun {m} _ x hx _ h0 => by
        rw [Erased.out_mk] at h0 ⊢
