@@ -17,7 +17,7 @@ MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD uint64_t mathri_pown_accurate(const ch
     v1 = 1075;
     v2 = p1;
   }
-  const uint64_t v3 = mathri_pow_accurate_word(v1, v2, p0);
+  const uint64_t v3 = mathri_pow_accurate_int(v1, v2, p0);
   const uint64_t v0 = v3;
   if (v0 == UINT64_C(0xffffffffffffffff)) {
     mathri_fail(mathri_fn, 3, (double)mathri_double(p2), (double)p3, (double)p4);

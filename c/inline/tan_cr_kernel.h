@@ -5,7 +5,7 @@
 
 static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_tan_cr_ziv(double p0, double p1) {
   MATHRI_FP_EXCEPT
-  static const double k_f64_tab[1] MATHRI_POOL_ALIGN(1 * sizeof(double)) = {0x1.4p-63};
+  static const double k_f64_tab[1] MATHRI_POOL_ALIGN(1 * sizeof(double)) = {0x1.8p-68};
   const double *k_f64 = k_f64_tab;
   MATHRI_OPAQUE(k_f64);
   const double kd0 = k_f64[0];

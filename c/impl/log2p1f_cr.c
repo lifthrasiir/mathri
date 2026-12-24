@@ -24,6 +24,63 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_log2p1f_crf_ker(f
 }
 #endif
 
+#if MATHRI_FMA
+static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED float mathri_log2p1f_cr_slow(float p0) {
+  MATHRI_FP_EXCEPT
+  static const double k_f64_tab[4] MATHRI_POOL_ALIGN(4 * sizeof(double)) = {0x1.71547652b82fep0, -0x1.71547652b82fep-1, 0x1.ec709dc3a03fdp-2, -0x1.71547652b82fep-2};
+  const double *k_f64 = k_f64_tab;
+  MATHRI_OPAQUE(k_f64);
+  const double kd0 = k_f64[0];
+  const double kd1 = k_f64[1];
+  const double kd2 = k_f64[2];
+  const double kd3 = k_f64[3];
+  const uint32_t v0 = mathri_bits(p0);
+  if ((v0 & 0x7fffffff) == 0) {
+    return p0;
+  } else {
+    if (v0 < 0x7f800000 + ((v0 >> 31) << 30)) {
+      if (mathri_tab_075b60d4[(v0 * 0xe0862887) >> 24] == v0) {
+        const uint64_t v1 = mathri_tab_91072940[(v0 * 0xe0862887) >> 24];
+        return mathri_d2f(mathri_double(v1));
+      } else {
+        double v10;
+        if ((v0 & 0x7fffffff) < 0x39000000) {
+          const double v2 = mathri_f2d(p0);
+          v10 = v2 * (kd0 + v2 * (kd1 + v2 * (kd2 + v2 * kd3)));
+        } else {
+          const double v3 = mathri_f2d(p0);
+          const double v4 = 0x1p0 + v3;
+          double v9;
+          if (mathri_expect(v0 - 0x4b800000 < 0x34000000, 0)) {
+            v9 = v3;
+          } else {
+            v9 = v4;
+          }
+          const float v5 = mathri_d2f(v9);
+          const double v6 = mathri_f2d(v5);
+          const double v7 = (v4 - v6) / v6;
+          const double v8 = mathri_log2p1f_crf_ker(v5, mathri_bits(v5));
+          v10 = v8 + v7 * (kd0 + v7 * kd1);
+        }
+        return mathri_d2f(v10);
+      }
+    } else {
+      if (v0 == 0xbf800000) {
+        mathri_flag_divbyzero_f(0.0f);
+        return mathri_float(0xff800000);
+      } else {
+        if (v0 == 0x7f800000) {
+          return mathri_float(0x7f800000);
+        } else {
+          mathri_flag_invalid_f(p0);
+          return mathri_float(0x7fc00000);
+        }
+      }
+    }
+  }
+}
+#endif
+
 static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_log2p1f_cr_ker(float p0, uint32_t p1) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[7] MATHRI_POOL_ALIGN(7 * sizeof(double)) = {0x1p10, 0x1.71547652b82fep0, -0x1.71547652b91d4p-1, 0x1.ec709dc3f5fcfp-2, -0x1.71546efc46fabp-2, 0x1.2776df5022a88p-2, -0x1.f7b675eb030d8p-3};
@@ -154,14 +211,14 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x16 mathri_log2p1f_cr_ker
 }
 
 /* mathri_impl_log2p1f_cr: mathri_log2p1f_cr, correctly rounded.
-   Lean: Mathri.Log2p1.F32.CR.GenFma.cr (axiom: Mathri.TMD.log2p1f_cell)
+   Lean: Mathri.Log2p1.F32.CR.LK.Gen.cr (axiom: Mathri.TMD.log2p1f_cell)
    Without hardware FMA: an FMA-free program, Lean: Mathri.Log2p1.F32.CR.Gen.cr (axiom: Mathri.TMD.log2p1f_cell)
-   In the directed rounding modes: correctly rounded in that mode, by the same program without the rounding-mode guard (with hardware FMA), Lean: Mathri.Log2p1.F32.CR.GenFma.spec
+   In the directed rounding modes: correctly rounded in that mode, by the same program without the rounding-mode guard (with hardware FMA), Lean: Mathri.Log2p1.F32.CR.LK.Gen.spec
    Without hardware FMA, in the directed rounding modes: correctly rounded in that mode, by the same program without the rounding-mode guard, Lean: Mathri.Log2p1.F32.CR.Gen.spec */
 #if MATHRI_FMA
 MATHRI_IMPL float mathri_impl_log2p1f_cr(float x) {
   MATHRI_FP_EXCEPT
-  static const double k_f64_tab[4] MATHRI_POOL_ALIGN(4 * sizeof(double)) = {0x1.71547652b82fep0, -0x1.71547652b82fep-1, 0x1.ec709dc3a03fdp-2, -0x1.71547652b82fep-2};
+  static const double k_f64_tab[4] MATHRI_POOL_ALIGN(4 * sizeof(double)) = {0x1p-38, 0x1.47fd6b2f4d882p-3, -0x1.62e4551a45f57p-2, -0x1.71547652b82fep0};
   const double *k_f64 = k_f64_tab;
   MATHRI_OPAQUE(k_f64);
   const double kd0 = k_f64[0];
@@ -169,48 +226,27 @@ MATHRI_IMPL float mathri_impl_log2p1f_cr(float x) {
   const double kd2 = k_f64[2];
   const double kd3 = k_f64[3];
   const uint32_t v0 = mathri_bits(x);
-  if ((v0 & 0x7fffffff) == 0) {
-    return x;
+  int v1;
+  if ((v0 & 0x7fffffff) - 0x3c000000 < 0x43800000) {
+    v1 = v0 < 0xbf800000;
   } else {
-    if (v0 < 0x7f800000 + ((v0 >> 31) << 30)) {
-      if (mathri_tab_075b60d4[(v0 * 0xe0862887) >> 24] == v0) {
-        const uint64_t v1 = mathri_tab_91072940[(v0 * 0xe0862887) >> 24];
-        return mathri_d2f(mathri_double(v1));
-      } else {
-        double v10;
-        if ((v0 & 0x7fffffff) < 0x39000000) {
-          const double v2 = mathri_f2d(x);
-          v10 = v2 * (kd0 + v2 * (kd1 + v2 * (kd2 + v2 * kd3)));
-        } else {
-          const double v3 = mathri_f2d(x);
-          const double v4 = 0x1p0 + v3;
-          double v9;
-          if (mathri_expect(v0 - 0x4b800000 < 0x34000000, 0)) {
-            v9 = v3;
-          } else {
-            v9 = v4;
-          }
-          const float v5 = mathri_d2f(v9);
-          const double v6 = mathri_f2d(v5);
-          const double v7 = (v4 - v6) / v6;
-          const double v8 = mathri_log2p1f_crf_ker(v5, mathri_bits(v5));
-          v10 = v8 + v7 * (kd0 + v7 * kd1);
-        }
-        return mathri_d2f(v10);
-      }
+    v1 = 0;
+  }
+  if (mathri_expect(v1, 1)) {
+    const uint64_t v5 = mathri_bits64(0x1p0 + mathri_f2d(x));
+    const uint32_t v6 = (uint32_t)(v5 >> 43) & 510;
+    const double v7 = mathri_fma(mathri_double(mathri_low64(v5, 52) | UINT64_C(0x3ff0000000000000)), mathri_double(mathri_tab_6cee1fe3[v6]), kd3);
+    const double v2 = mathri_fma(mathri_i2d(v5 >> 52), 0x1p0, mathri_double(mathri_tab_6cee1fe3[v6 | 1])) + mathri_fma(v7 * v7, mathri_fma(v7, kd1, kd2), v7);
+    const float v3 = mathri_d2f(v2);
+    if (mathri_expect(v3 < mathri_d2f(v2 + kd0), 0)) {
+      const float v4 = mathri_log2p1f_cr_slow(x);
+      return v4;
     } else {
-      if (v0 == 0xbf800000) {
-        mathri_flag_divbyzero_f(0.0f);
-        return mathri_float(0xff800000);
-      } else {
-        if (v0 == 0x7f800000) {
-          return mathri_float(0x7f800000);
-        } else {
-          mathri_flag_invalid_f(x);
-          return mathri_float(0x7fc00000);
-        }
-      }
+      return v3;
     }
+  } else {
+    const float v8 = mathri_log2p1f_cr_slow(x);
+    return v8;
   }
 }
 #else
@@ -270,7 +306,9 @@ MATHRI_IMPL float mathri_impl_log2p1f_cr(float x) {
 }
 #endif
 
-/* mathri_impl_log2p1f_cr, lane by lane on 4 lanes. */
+/* mathri_impl_log2p1f_cr, lane by lane on 4 lanes.
+   Lean: Mathri.Log2p1.F32.CR.GenFma.cr (axiom: Mathri.TMD.log2p1f_cell)
+   In the directed rounding modes: correctly rounded in that mode, without the rounding-mode guard, Lean: Mathri.Log2p1.F32.CR.GenFma.spec */
 #if MATHRI_FMA
 MATHRI_IMPL mathri_f32x4 mathri_impl_log2p1f_cr_x4(mathri_f32x4 x) {
   const mv_f32x4 xv = mv_in_f32x4(x);
@@ -405,7 +443,9 @@ MATHRI_IMPL mathri_f32x4 mathri_impl_log2p1f_cr_x4(mathri_f32x4 x) {
 }
 #endif
 
-/* mathri_impl_log2p1f_cr, lane by lane on 8 lanes. */
+/* mathri_impl_log2p1f_cr, lane by lane on 8 lanes.
+   Lean: Mathri.Log2p1.F32.CR.GenFma.cr (axiom: Mathri.TMD.log2p1f_cell)
+   In the directed rounding modes: correctly rounded in that mode, without the rounding-mode guard, Lean: Mathri.Log2p1.F32.CR.GenFma.spec */
 #ifdef MATHRI_VEC256
 #if MATHRI_FMA
 MATHRI_IMPL mathri_f32x8 mathri_impl_log2p1f_cr_x8(mathri_f32x8 x) {
@@ -542,7 +582,9 @@ MATHRI_IMPL mathri_f32x8 mathri_impl_log2p1f_cr_x8(mathri_f32x8 x) {
 #endif
 #endif
 
-/* mathri_impl_log2p1f_cr, lane by lane on 16 lanes. */
+/* mathri_impl_log2p1f_cr, lane by lane on 16 lanes.
+   Lean: Mathri.Log2p1.F32.CR.GenFma.cr (axiom: Mathri.TMD.log2p1f_cell)
+   In the directed rounding modes: correctly rounded in that mode, without the rounding-mode guard, Lean: Mathri.Log2p1.F32.CR.GenFma.spec */
 #ifdef MATHRI_VEC512
 #if MATHRI_FMA
 MATHRI_IMPL mathri_f32x16 mathri_impl_log2p1f_cr_x16(mathri_f32x16 x) {

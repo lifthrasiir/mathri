@@ -32,8 +32,9 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_sin_nfcr_kernel(u
   const double v15 = v12 * kd0;
   const double v16 = v12 + (v14 - v15);
   const double v17 = v12 + (v14 + v15);
-  if (mathri_expect(0 < (mathri_bits64(v16) ^ mathri_bits64(v17)), 0)) {
-    return mathri_double(UINT64_C(0x7ff8000000000000));
+  if (0 < (mathri_bits64(v16) ^ mathri_bits64(v17))) {
+    const double v18 = mathri_sin_nf_retry(p0, p1, p2);
+    return v18;
   } else {
     return v16;
   }
