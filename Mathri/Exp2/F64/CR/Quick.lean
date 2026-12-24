@@ -68,8 +68,8 @@ private theorem quickQ_real {r c1 c2 c3 c4 tr r2 a b p q : ℝ} (hr : |r| ≤ 1 
   refine (abs_add_le _ _).trans ?_
   linarith only [eq, m3]
 
-/-- `rnd_binade` with numerals: below `2^-(m+1)`, for `u`'s exponent. -/
-private theorem rnd_lt {v : ℝ} (m : ℕ) (hm : m ≤ 1000) (h : |v| ≤ 1 / 2 ^ m) :
+/-- `rnd_binade` for a bound `2^-m`. -/
+theorem rnd_lt {v : ℝ} (m : ℕ) (hm : m ≤ 1000) (h : |v| ≤ 1 / 2 ^ m) :
     |Model.roundAt fmt v - v| ≤ 1 / 2 ^ (m + 54) + 1 / 2 ^ 200 := by
   have h1 := rnd_binade v (-(m : ℤ) - 1) (by omega) (by
     rw [sub_add_cancel, zpow_neg, zpow_natCast, ← one_div]; exact h)

@@ -1,6 +1,7 @@
 /-
 `mathri_exp2_cr`: the correctly rounded binary64 `exp2` in two stages (`Mathri.Exp2.quickFn`), the
-second of which is the program before it (`Mathri.Exp2.F64.Inst.cr`, now a work version). Under
+second of which is the program on a double-double kernel (`Mathri.Exp2.F64.Inst.cr`, by itself the work version
+`Mathri.Exp2.F64.CR.GenDd`). Under
 `Mathri.TMD.exp2_tmd`, which only the second stage needs.
 -/
 module
