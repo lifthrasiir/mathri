@@ -92,7 +92,8 @@ theorem rk_poly {κ c0 c1 c2 c3 c4 c5 c6 c7 q d t T V δ t2 a76 a54 X Y P fl : �
     (eX : |X - (t2 * a76 + a54)| ≤ u * |t2 * a76 + a54| + η)
     (eY : |Y - (t * c3 + c2)| ≤ u * |t * c3 + c2| + η)
     (eP : |P - (t2 * X + Y)| ≤ u * |t2 * X + Y| + η) (ef : |fl - (t * P + c1)| ≤ u * |t * P + c1| + η) :
-    |c0 + fl - V| ≤ κ * ((958 / 1000 + 217 / 1000 * δ) / 2 ^ 61) ∧ |fl| ≤ κ * (1 / 2 ^ 10) := by
+    |c0 + fl - V| ≤ κ * ((958 / 1000 + 217 / 1000 * δ) / 2 ^ 61) ∧
+      |fl| ≤ κ * (21563 / 100000 / 2 ^ 8) := by
   have hq1 : q ≤ 1 := by linarith only [hq, hκ1]
   have htt := pm ht ht
   replace e2 := weaken_η e2
@@ -166,10 +167,10 @@ theorem rk_poly {κ c0 c1 c2 c3 c4 c5 c6 c7 q d t T V δ t2 a76 a54 X Y P fl : �
 /-- **The sum**: `s + L` against `Cs + M·V`. The constant `C + Cl` is `0`, or `ω = 1` lets the errors
 of a constant near `1` through. -/
 theorem rk_sum {κ c0 V fl δ1 δ2 ω C Cl Cs M m ml ph pl s e g1 g2 g L : ℝ}
-    (hκ0 : 3 / 10 ≤ κ) (hκ1 : κ ≤ 1) (hc0 : 0 ≤ c0) (hc1 : c0 ≤ 21 / 20)
+    (hκ0 : 3 / 10 ≤ κ) (hκ1 : κ ≤ 1) (hc0 : 0 ≤ c0) (hc1 : c0 ≤ 1078 / 1000)
     (hδ1 : 0 ≤ δ1) (hδ2 : 0 ≤ δ2) (hδ : δ1 + δ2 ≤ 1) (hω : 0 ≤ ω)
     (hp : |c0 + fl - V| ≤ κ * ((958 / 1000 + 217 / 1000 * δ1) / 2 ^ 61))
-    (hfl : |fl| ≤ κ * (1 / 2 ^ 10)) (hfl2 : |fl| ≤ κ * (21563 / 100000 / 2 ^ 8))
+    (hfl2 : |fl| ≤ κ * (21563 / 100000 / 2 ^ 8))
     (hm : |m + ml - M| ≤ |M| / 2 ^ 100 + 1 / 2 ^ 190)
     (hml : |ml| ≤ δ2 * (|M| * (1001 / 1000 / 2 ^ 53)) + 1 / 2 ^ 190)
     (hC : |C + Cl - Cs| ≤ ω / 2 ^ 90) (hCl : |Cl| ≤ ω / 2 ^ 50) (he : |e| ≤ ω / 2 ^ 50)
@@ -178,7 +179,7 @@ theorem rk_sum {κ c0 V fl δ1 δ2 ω C Cl Cs M m ml ph pl s e g1 g2 g L : ℝ}
     (e1 : |g1 - (Cl + e)| ≤ u * |Cl + e| + η) (e2 : |g2 - (ml * c0 + pl)| ≤ u * |ml * c0 + pl| + η)
     (eg : |g - (g1 + g2)| ≤ u * |g1 + g2| + η) (eL : |L - (m * fl + g)| ≤ u * |m * fl + g| + η) :
     |s + L - (Cs + M * V)| ≤ κ * |M| * (1395 / 1000 / 2 ^ 61) + ω / 2 ^ 88 + 1 / 2 ^ 180 ∧
-      |L| ≤ |M| / 2 ^ 9 + ω / 2 ^ 46 + 1 / 2 ^ 180 := by
+      |L| ≤ κ * |M| / 2 ^ 9 + ω / 2 ^ 46 + 1 / 2 ^ 180 := by
   replace eph := weaken_η eph; replace epl := weaken_η epl; replace e1 := weaken_η e1
   replace e2 := weaken_η e2; replace eg := weaken_η eg; replace eL := weaken_η eL
   have hMa := abs_nonneg M
@@ -186,13 +187,13 @@ theorem rk_sum {κ c0 V fl δ1 δ2 ω C Cl Cs M m ml ph pl s e g1 g2 g L : ℝ}
     have : δ2 ≤ 1 := by linarith only [hδ, hδ1]
     exact mul_le_of_le_one_left hMa this
   have hml' : |ml| ≤ |M| / 2 ^ 52 + 1 / 2 ^ 190 := by linarith only [hml, hδ2', hMa]
-  have hc0a : |c0| ≤ 21 / 20 := by rw [abs_of_nonneg hc0]; exact hc1
+  have hc0a : |c0| ≤ 1078 / 1000 := by rw [abs_of_nonneg hc0]; exact hc1
   have hma : |m| ≤ |M| * (1 + 1 / 2 ^ 50) + 1 / 2 ^ 189 := by
     have h1 := abs_sub_abs_le_abs_sub m (M - ml)
     rw [show m - (M - ml) = m + ml - M by ring] at h1
     have h2 := abs_sub M ml
     linarith only [h1, h2, hm, hml', hMa]
-  have k1 : |m * c0| ≤ |M| * (107 / 100) + 1 / 2 ^ 188 := by
+  have k1 : |m * c0| ≤ |M| * (109 / 100) + 1 / 2 ^ 188 := by
     have := pm hma hc0a; linarith only [this, hMa]
   have k2 : |pl - (m * c0 - ph)| ≤ |M| / 2 ^ 104 + 1 / 2 ^ 189 := by
     rw [abs_sub_comm] at eph; linarith only [epl, eph, k1, hMa]
@@ -220,10 +221,7 @@ theorem rk_sum {κ c0 V fl δ1 δ2 ω C Cl Cs M m ml ph pl s e g1 g2 g L : ℝ}
   refine ⟨?_, ?_⟩
   swap
   · have := abs_le_of_sub eL
-    have k8' : |m * fl| ≤ |M| * (1001 / 1000 / 2 ^ 10) + 1 / 2 ^ 188 := by
-      have h1 := mul_le_mul hma hfl (abs_nonneg _) (by positivity)
-      rw [abs_mul]; linarith only [h1, hκM1, hκ1, hMa]
-    linarith only [this, k9, k8', bg, hMa, hω]
+    linarith only [this, k9, k8, bg, hMa, hω, hκM]
   -- the products
   have p1 : |M * (c0 + fl - V)| ≤ |M| * (κ * ((958 / 1000 + 217 / 1000 * δ1) / 2 ^ 61)) := by
     rw [abs_mul]; exact mul_le_mul_of_nonneg_left hp hMa
@@ -233,7 +231,7 @@ theorem rk_sum {κ c0 V fl δ1 δ2 ω C Cl Cs M m ml ph pl s e g1 g2 g L : ℝ}
     have h2 : 0 ≤ κ * |M| * δ2 := mul_nonneg (mul_nonneg (by linarith only [hκ0]) hMa) hδ2
     linarith only [h1, h2, hκ1]
   have hcf : |c0 + fl| ≤ 2 := by
-    have := abs_add_le c0 fl; linarith only [this, hc0a, hfl, hκ1]
+    have := abs_add_le c0 fl; linarith only [this, hc0a, hfl2, hκ1]
   have p3 : |(m + ml - M) * (c0 + fl)| ≤ (|M| / 2 ^ 100 + 1 / 2 ^ 190) * 2 := pm hm hcf
   have hb : κ * |M| * δ1 * (217 / 1000) + κ * |M| * δ2 * (2159 / 10000) ≤ κ * |M| * (217 / 1000) := by
     have h2 : 0 ≤ κ * |M| := mul_nonneg (by linarith only [hκ0]) hMa

@@ -63,7 +63,7 @@ def rowOK (k B : ℤ) (q d : ℚ) (T : List (BitVec 64)) (j : ℕ) : Bool :=
         rowBox (rowDiff k j [a, b2, b3, b4, b5, b6, b7]) B (if j = 0 then 8 else 0)
           (if j = 0 ∨ j = 32 then 8 else 16)
       | _, _, _, _, _, _, _ => false) &&
-    decide (0 ≤ c0) && decide (c0 ≤ 21 / 20) && decide (|c1| ≤ 1 / 2 ^ 53) &&
+    decide (0 ≤ c0) && decide (c0 ≤ 5 * q) && decide (|c1| ≤ 1 / 2 ^ 53) &&
     decide (|c3| ≤ q) && decide (|c4| ≤ q) && decide (|c5| ≤ q) && decide (|c6| ≤ q) &&
     decide (|c7| ≤ q) && decide (|c2| + |c3| / 2 ^ 8 + 1 / 2 ^ 15 ≤ q) &&
     decide (|c2| + |c3| / 2 ^ 7 + 1 / 2 ^ 13 ≤ d)
@@ -177,7 +177,7 @@ theorem row_spec {k B : ℤ} {q d : ℚ} {T : List (BitVec 64)} {j : ℕ} (hj : 
       (∀ t : ℝ, |t| ≤ 1 / 2 ^ 8 → 0 ≤ (j : ℝ) / 128 + t → (j : ℝ) / 128 + t ≤ 1 / 4 →
         |(k : ℝ) / 2 ^ 131 * (1 + ((j : ℝ) / 128 + t) * hb sqCrP ((j : ℝ) / 128 + t)) -
           (c0 + c1 + t * (c2 + t * (c3 + t * (c4 + t * (c5 + t * (c6 + t * c7))))))| ≤ (B : ℝ) / 2 ^ 456) ∧
-      0 ≤ c0 ∧ c0 ≤ 21 / 20 ∧ |c1| ≤ 1 / 2 ^ 53 ∧ |c3| ≤ q ∧ |c4| ≤ q ∧ |c5| ≤ q ∧ |c6| ≤ q ∧
+      0 ≤ c0 ∧ c0 ≤ 5 * q ∧ |c1| ≤ 1 / 2 ^ 53 ∧ |c3| ≤ q ∧ |c4| ≤ q ∧ |c5| ≤ q ∧ |c6| ≤ q ∧
       |c7| ≤ q ∧ |c2| + |c3| / 2 ^ 8 + 1 / 2 ^ 15 ≤ q ∧ |c2| + |c3| / 2 ^ 7 + 1 / 2 ^ 13 ≤ d := by
   unfold rowOK at h
   rw [Bool.and_eq_true] at h
