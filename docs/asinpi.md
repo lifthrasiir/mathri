@@ -13,10 +13,10 @@ On an Apple M4, `|x| ≤ 1`, measured as in [timings.md](timings.md), latency / 
 | `mathri_asinpi_p0_x2` | 78.6 / 17.2<br>(102 / 30.2) | 159 / 81.4<br>(184 / 94.7) | 160 / 81.3<br>(185 / 94.9) | 160 / 81.1<br>(183 / 95.0) |
 | `mathri_asinpi_p0_x4` | 115 / 16.7<br>(162 / 29.7) | 204 / 50.0<br>(258 / 61.5) | 204 / 50.0<br>(258 / 61.6) | 204 / 50.1<br>(258 / 61.5) |
 | `mathri_asinpi_p0_x8` | 163 / 16.1<br>(263 / 29.3) | 269 / 32.6<br>(372 / 46.0) | 269 / 32.5<br>(372 / 46.0) | 270 / 32.6<br>(373 / 46.0) |
-| `mathri_asinpi_cr` | 100 / 36.9<br>(137 / 64.5) | 215 / 218<br>(251 / 253) | 215 / 219<br>(251 / 254) | 226 / 228<br>(262 / 263) |
-| `mathri_asinpi_cr_x2` | 103 / 25.1<br>(126 / 38.2) | 202 / 104<br>(225 / 116) | 202 / 104<br>(224 / 115) | 205 / 103<br>(227 / 116) |
-| `mathri_asinpi_cr_x4` | 153 / 25.4<br>(199 / 38.1) | 268 / 64.1<br>(318 / 76.9) | 268 / 64.6<br>(320 / 77.3) | 278 / 66.4<br>(327 / 79.6) |
-| `mathri_asinpi_cr_x8` | 220 / 24.0<br>(326 / 36.7) | 360 / 44.1<br>(462 / 56.8) | 360 / 43.7<br>(460 / 56.6) | 379 / 45.4<br>(477 / 57.6) |
+| `mathri_asinpi_cr` | 75.5 / 21.3<br>(137 / 64.5) | 215 / 218<br>(251 / 253) | 215 / 219<br>(251 / 254) | 226 / 228<br>(262 / 263) |
+| `mathri_asinpi_cr_x2` | 103 / 25.2<br>(126 / 38.2) | 202 / 104<br>(225 / 116) | 202 / 104<br>(224 / 115) | 205 / 103<br>(227 / 116) |
+| `mathri_asinpi_cr_x4` | 154 / 25.4<br>(199 / 38.1) | 268 / 64.1<br>(318 / 76.9) | 268 / 64.6<br>(320 / 77.3) | 278 / 66.4<br>(327 / 79.6) |
+| `mathri_asinpi_cr_x8` | 220 / 24.1<br>(326 / 36.7) | 360 / 44.1<br>(462 / 56.8) | 360 / 43.7<br>(460 / 56.6) | 379 / 45.4<br>(477 / 57.6) |
 | `mathri_asinpi_p3` | 61.2 / 10.6<br>(61.6 / 13.9) | 138 / 140<br>(137 / 139) | 138 / 139<br>(137 / 139) | 138 / 139<br>(138 / 139) |
 | `mathri_asinpi_p3_x2` | 55.1 / 6.8<br>(56.5 / 8.4) | 136 / 68.8<br>(138 / 68.6) | 137 / 68.3<br>(138 / 68.5) | 137 / 68.2<br>(138 / 68.6) |
 | `mathri_asinpi_p3_x4` | 79.1 / 7.7<br>(89.4 / 8.8) | 170 / 39.6<br>(174 / 40.5) | 170 / 39.5<br>(174 / 40.5) | 170 / 39.5<br>(174 / 40.6) |
@@ -32,7 +32,7 @@ On an Apple M4, `|x| ≤ 1`, measured as in [timings.md](timings.md), latency / 
 
 ### On a cloud x86 machine
 
-The present scalar `_cr` with FMA beside the program before it, in round-to-nearest, **nanoseconds** (not cycles), latency / throughput. These are of a shared virtual machine (Intel Xeon at 2.3 GHz, no cycle counter), not of the M4: compare them with each other only. The M4 table above still shows the program before. `tools/bench_table.sh` with its inputs, Clang 18.1, `-O3 -march=native`, the minimum of five runs, which on this machine differ by up to 2.2 times.
+The present scalar `_cr` with FMA beside the program before it, in round-to-nearest, **nanoseconds** (not cycles), latency / throughput. These are of a shared virtual machine (Intel Xeon at 2.3 GHz, no cycle counter), not of the M4: compare them with each other only. `tools/bench_table.sh` with its inputs, Clang 18.1, `-O3 -march=native`, the minimum of five runs, which on this machine differ by up to 2.2 times.
 
 | Function | CORE-MATH | `_cr`, before | `_cr` |
 |---|---|---|---|

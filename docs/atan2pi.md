@@ -13,10 +13,10 @@ On an Apple M4, `|x|, |y| ≤ 1`, measured as in [timings.md](timings.md) with t
 | `mathri_atan2pi_p0_x2` | 145 / 38.9<br>(147 / 40.2) | 228 / 115<br>(230 / 116) | 228 / 115<br>(230 / 116) | 228 / 115<br>(230 / 116) |
 | `mathri_atan2pi_p0_x4` | 201 / 39.8<br>(199 / 35.0) | 291 / 69.8<br>(295 / 70.9) | 292 / 69.9<br>(296 / 71.0) | 291 / 69.8<br>(295 / 71.0) |
 | `mathri_atan2pi_p0_x8` | 255 / 29.2<br>(264 / 30.3) | 371 / 45.9<br>(389 / 47.7) | 372 / 45.9<br>(389 / 47.7) | 372 / 45.8<br>(388 / 47.8) |
-| `mathri_atan2pi_cr` | 153 / 47.7<br>(171 / 50.2) | 273 / 277<br>(295 / 298) | 275 / 277<br>(296 / 298) | 287 / 290<br>(306 / 308) |
-| `mathri_atan2pi_cr_x2` | 175 / 50.0<br>(177 / 50.6) | 272 / 138<br>(276 / 139) | 272 / 137<br>(276 / 139) | 276 / 138<br>(280 / 140) |
-| `mathri_atan2pi_cr_x4` | 257 / 44.5<br>(246 / 44.2) | 371 / 88.2<br>(370 / 88.5) | 370 / 88.3<br>(372 / 88.9) | 379 / 90.3<br>(379 / 90.9) |
-| `mathri_atan2pi_cr_x8` | 333 / 38.8<br>(326 / 37.7) | 493 / 60.9<br>(480 / 59.5) | 493 / 60.7<br>(481 / 59.6) | 506 / 61.6<br>(495 / 60.8) |
+| `mathri_atan2pi_cr` | 74.0 / 21.5<br>(171 / 50.2) | 273 / 277<br>(295 / 298) | 275 / 277<br>(296 / 298) | 287 / 290<br>(306 / 308) |
+| `mathri_atan2pi_cr_x2` | 176 / 50.2<br>(177 / 50.6) | 272 / 138<br>(276 / 139) | 272 / 137<br>(276 / 139) | 276 / 138<br>(280 / 140) |
+| `mathri_atan2pi_cr_x4` | 258 / 44.8<br>(246 / 44.2) | 371 / 88.2<br>(370 / 88.5) | 370 / 88.3<br>(372 / 88.9) | 379 / 90.3<br>(379 / 90.9) |
+| `mathri_atan2pi_cr_x8` | 333 / 39.2<br>(326 / 37.7) | 493 / 60.9<br>(480 / 59.5) | 493 / 60.7<br>(481 / 59.6) | 506 / 61.6<br>(495 / 60.8) |
 | `mathri_atan2pi_p4` | 96.2 / 18.3<br>(—) | 183 / 184<br>(—) | 181 / 183<br>(—) | 182 / 183<br>(—) |
 | `mathri_atan2pi_p4_x2` | 93.9 / 18.6<br>(—) | 175 / 89.0<br>(—) | 176 / 90.7<br>(—) | 177 / 88.5<br>(—) |
 | `mathri_atan2pi_p4_x4` | 132 / 21.0<br>(—) | 227 / 53.8<br>(—) | 227 / 54.0<br>(—) | 226 / 53.9<br>(—) |
@@ -32,7 +32,7 @@ On an Apple M4, `|x|, |y| ≤ 1`, measured as in [timings.md](timings.md) with t
 
 ### On a cloud x86 machine
 
-The present scalar `_cr` with FMA beside the program before it, in round-to-nearest, **nanoseconds** (not cycles), latency / throughput. These are of a shared virtual machine (Intel Xeon at 2.3 GHz, no cycle counter), not of the M4: compare them with each other only. The M4 table above still shows the program before. `tools/bench_table.sh` with its inputs, Clang 18.1, `-O3 -march=native`, the minimum of five runs, which on this machine differ by up to 2.2 times.
+The present scalar `_cr` with FMA beside the program before it, in round-to-nearest, **nanoseconds** (not cycles), latency / throughput. These are of a shared virtual machine (Intel Xeon at 2.3 GHz, no cycle counter), not of the M4: compare them with each other only. `tools/bench_table.sh` with its inputs, Clang 18.1, `-O3 -march=native`, the minimum of five runs, which on this machine differ by up to 2.2 times.
 
 | Function | CORE-MATH | `_cr`, before | `_cr` |
 |---|---|---|---|

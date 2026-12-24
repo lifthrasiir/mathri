@@ -9,10 +9,10 @@ On an Apple M4, `|x|, |y| ≤ 1`, measured as in [timings.md](timings.md) with t
 | Apple `atan2` | 119 / 79.2 | 119 / 78.5 | 119 / 78.7 | 119 / 78.5 |
 | glibc `atan2` | 97.8 / 57.4 | 169 / 171 | 173 / 174 | 174 / 167 |
 | CORE-MATH `atan2` | 74.3 / 19.8 | 74.2 / 19.8 | 74.2 / 19.7 | 74.3 / 19.7 |
-| `mathri_atan2_cr` | 134 / 42.3<br>(145 / 42.9) | 264 / 264<br>(275 / 275) | 266 / 266<br>(274 / 276) | 265 / 266<br>(276 / 276) |
-| `mathri_atan2_cr_x2` | 151 / 43.8<br>(153 / 44.5) | 292 / 148<br>(298 / 150) | 295 / 149<br>(297 / 150) | 298 / 149<br>(301 / 151) |
-| `mathri_atan2_cr_x4` | 207 / 36.5<br>(213 / 38.1) | 457 / 111<br>(456 / 111) | 456 / 111<br>(460 / 111) | 466 / 113<br>(468 / 113) |
-| `mathri_atan2_cr_x8` | 274 / 31.7<br>(284 / 32.8) | 711 / 88.6<br>(724 / 89.9) | 713 / 88.8<br>(727 / 90.0) | 727 / 89.8<br>(739 / 90.9) |
+| `mathri_atan2_cr` | 69.9 / 18.1<br>(145 / 42.9) | 264 / 264<br>(275 / 275) | 266 / 266<br>(274 / 276) | 265 / 266<br>(276 / 276) |
+| `mathri_atan2_cr_x2` | 150 / 43.8<br>(153 / 44.5) | 292 / 148<br>(298 / 150) | 295 / 149<br>(297 / 150) | 298 / 149<br>(301 / 151) |
+| `mathri_atan2_cr_x4` | 206 / 36.3<br>(213 / 38.1) | 457 / 111<br>(456 / 111) | 456 / 111<br>(460 / 111) | 466 / 113<br>(468 / 113) |
+| `mathri_atan2_cr_x8` | 273 / 31.4<br>(284 / 32.8) | 711 / 88.6<br>(724 / 89.9) | 713 / 88.8<br>(727 / 90.0) | 727 / 89.8<br>(739 / 90.9) |
 | `mathri_atan2_p0` | 107 / 16.0<br>(121 / 35.9) | 192 / 191<br>(206 / 209) | 192 / 191<br>(208 / 210) | 192 / 191<br>(206 / 209) |
 | `mathri_atan2_p0_x2` | 106 / 18.6<br>(128 / 37.4) | 190 / 95.7<br>(210 / 106) | 190 / 95.6<br>(210 / 106) | 190 / 95.5<br>(210 / 106) |
 | `mathri_atan2_p0_x4` | 134 / 18.8<br>(181 / 30.5) | 229 / 54.9<br>(278 / 66.8) | 230 / 55.1<br>(278 / 66.9) | 229 / 55.0<br>(278 / 66.7) |
@@ -24,7 +24,7 @@ On an Apple M4, `|x|, |y| ≤ 1`, measured as in [timings.md](timings.md) with t
 
 ### On a cloud x86 machine
 
-The present scalar `_cr` with FMA beside the program before it, in round-to-nearest, **nanoseconds** (not cycles), latency / throughput. These are of a shared virtual machine (Intel Xeon at 2.3 GHz, no cycle counter), not of the M4: compare them with each other only. The M4 table above still shows the program before. `tools/bench_table.sh` with its inputs, Clang 18.1, `-O3 -march=native`, the minimum of five runs, which on this machine differ by up to 2.2 times.
+The present scalar `_cr` with FMA beside the program before it, in round-to-nearest, **nanoseconds** (not cycles), latency / throughput. These are of a shared virtual machine (Intel Xeon at 2.3 GHz, no cycle counter), not of the M4: compare them with each other only. `tools/bench_table.sh` with its inputs, Clang 18.1, `-O3 -march=native`, the minimum of five runs, which on this machine differ by up to 2.2 times.
 
 | Function | CORE-MATH | `_cr`, before | `_cr` |
 |---|---|---|---|

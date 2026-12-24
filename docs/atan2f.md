@@ -9,10 +9,10 @@ On an Apple M4, `|x|, |y| ≤ 1`, measured as in [timings.md](timings.md) with t
 | Apple `atan2f` | 73.0 / 33.5 | 73.5 / 32.7 | 73.5 / 32.7 | 73.5 / 32.7 |
 | glibc `atan2f` | 93.3 / 60.5 | 93.0 / 60.4 | 93.2 / 60.3 | 93.3 / 62.9 |
 | CORE-MATH `atan2f` | 69.7 / 14.0 | 69.7 / 14.0 | 69.6 / 14.0 | 69.7 / 14.0 |
-| `mathri_atan2f_cr` | 104 / 36.0<br>(104 / 34.5) | 221 / 221<br>(220 / 221) | 222 / 223<br>(222 / 224) | 232 / 234<br>(230 / 233) |
-| `mathri_atan2f_cr_x4` | 111 / 13.0<br>(111 / 13.1) | 220 / 56.4<br>(220 / 56.0) | 220 / 56.6<br>(220 / 56.0) | 222 / 56.3<br>(223 / 55.9) |
+| `mathri_atan2f_cr` | 54.8 / 8.1<br>(104 / 34.5) | 221 / 221<br>(220 / 221) | 222 / 223<br>(222 / 224) | 232 / 234<br>(230 / 233) |
+| `mathri_atan2f_cr_x4` | 111 / 13.2<br>(111 / 13.1) | 220 / 56.4<br>(220 / 56.0) | 220 / 56.6<br>(220 / 56.0) | 222 / 56.3<br>(223 / 55.9) |
 | `mathri_atan2f_cr_x8` | 145 / 12.3<br>(145 / 12.3) | 280 / 33.8<br>(279 / 34.0) | 281 / 34.1<br>(281 / 34.1) | 290 / 35.0<br>(291 / 35.0) |
-| `mathri_atan2f_cr_x16` | 200 / 10.8<br>(199 / 10.9) | 401 / 24.8<br>(404 / 24.9) | 402 / 24.7<br>(403 / 24.9) | 413 / 25.3<br>(412 / 25.4) |
+| `mathri_atan2f_cr_x16` | 199 / 10.9<br>(199 / 10.9) | 401 / 24.8<br>(404 / 24.9) | 402 / 24.7<br>(403 / 24.9) | 413 / 25.3<br>(412 / 25.4) |
 | `mathri_atan2f_p0` | 83.0 / 11.6<br>(82.7 / 11.5) | 93.8 / 33.0<br>(103 / 33.6) | 93.8 / 33.3<br>(103 / 34.0) | 93.7 / 33.1<br>(103 / 33.9) |
 | `mathri_atan2f_p0_x4` | 83.1 / 9.1<br>(82.8 / 9.1) | 111 / 14.6<br>(122 / 16.1) | 111 / 14.7<br>(122 / 16.1) | 111 / 14.6<br>(121 / 16.1) |
 | `mathri_atan2f_p0_x8` | 120 / 9.0<br>(119 / 9.0) | 167 / 14.9<br>(181 / 16.1) | 168 / 14.9<br>(181 / 16.1) | 168 / 14.9<br>(181 / 16.1) |
@@ -40,7 +40,7 @@ On an Apple M4, `|x|, |y| ≤ 1`, measured as in [timings.md](timings.md) with t
 
 The latency of `_in` is chained through `lo`, and its throughput includes storing both ends.
 
-The M4 rows of `_cr` with FMA in round-to-nearest are of the former program, which the SPMD versions and the build without FMA still run. The new one ([Rows](#rows)) was measured on a cloud x86 machine only (an Intel Xeon virtual machine at 2.1 GHz, clang 18, `-O3 -march=x86-64-v3`, by [`tests/proto/atrig32_bench.c`](../tests/proto/atrig32_bench.c) on the C printed from Lean; time-stamp counter ticks, as the machine gives no cycle counter; the minimum of 10 runs, whose medians are 10–30% higher on this shared machine), latency / throughput:
+The M4 rows of `_cr` with FMA in round-to-nearest are of the present program ([Rows](#rows)); the SPMD versions and the build without FMA still run the former one. Both were also measured on a cloud x86 machine (an Intel Xeon virtual machine at 2.1 GHz, clang 18, `-O3 -march=x86-64-v3`, by [`tests/proto/atrig32_bench.c`](../tests/proto/atrig32_bench.c) on the C printed from Lean; time-stamp counter ticks, as the machine gives no cycle counter; the minimum of 10 runs, whose medians are 10–30% higher on this shared machine), latency / throughput:
 
 | Function | new | former `_cr` | CORE-MATH |
 |---|---|---|---|

@@ -11,10 +11,10 @@ On an Apple M4, measured as in [timings.md](timings.md), `0 < x ≤ π/2`, `|y| 
 | Apple `powf` | 72.3 / 9.3 | 71.9 / 9.4 | 72.3 / 9.3 | 72.3 / 9.4 |
 | glibc `powf` | 65.8 / 9.6 | 65.2 / 9.5 | 64.4 / 9.5 | 65.8 / 9.5 |
 | CORE-MATH `powf` | 85.2 / 34.1 | 89.6 / 34.2 | 86.6 / 34.2 | 88.5 / 34.2 |
-| `mathri_powf_cr` | 83.1 / 13.4<br>(95.7 / 17.5) | 219 / 219<br>(219 / 220) | 222 / 223<br>(222 / 221) | 220 / 223<br>(220 / 223) |
-| `mathri_powf_cr_x4` | 107 / 12.1<br>(118 / 15.2) | 229 / 58.8<br>(230 / 58.9) | 229 / 58.2<br>(229 / 58.5) | 232 / 58.9<br>(232 / 59.0) |
-| `mathri_powf_cr_x8` | 140 / 11.0<br>(158 / 13.5) | 299 / 35.9<br>(299 / 36.1) | 299 / 36.1<br>(299 / 36.0) | 307 / 36.9<br>(307 / 36.8) |
-| `mathri_powf_cr_x16` | 188 / 11.4<br>(205 / 11.1) | 405 / 25.1<br>(405 / 25.1) | 407 / 25.1<br>(406 / 25.2) | 415 / 25.5<br>(417 / 25.7) |
+| `mathri_powf_cr` | 66.0 / 10.4<br>(95.7 / 17.5) | 219 / 219<br>(219 / 220) | 222 / 223<br>(222 / 221) | 220 / 223<br>(220 / 223) |
+| `mathri_powf_cr_x4` | 85.8 / 10.6<br>(118 / 15.2) | 229 / 58.8<br>(230 / 58.9) | 229 / 58.2<br>(229 / 58.5) | 232 / 58.9<br>(232 / 59.0) |
+| `mathri_powf_cr_x8` | 117 / 10.2<br>(158 / 13.5) | 299 / 35.9<br>(299 / 36.1) | 299 / 36.1<br>(299 / 36.0) | 307 / 36.9<br>(307 / 36.8) |
+| `mathri_powf_cr_x16` | 171 / 9.3<br>(205 / 11.1) | 405 / 25.1<br>(405 / 25.1) | 407 / 25.1<br>(406 / 25.2) | 415 / 25.5<br>(417 / 25.7) |
 | `mathri_powf_p0` | 73.5 / 10.3<br>(91.9 / 15.5) | 159 / 159<br>(178 / 179) | 159 / 158<br>(178 / 178) | 158 / 158<br>(177 / 177) |
 | `mathri_powf_p0_x4` | 94.4 / 9.5<br>(115 / 13.7) | 179 / 45.6<br>(198 / 51.0) | 179 / 45.4<br>(198 / 51.0) | 179 / 45.1<br>(198 / 51.0) |
 | `mathri_powf_p0_x8` | 123 / 8.7<br>(155 / 12.8) | 214 / 25.8<br>(249 / 30.6) | 215 / 25.8<br>(249 / 30.6) | 214 / 25.7<br>(249 / 30.6) |
@@ -23,10 +23,10 @@ On an Apple M4, measured as in [timings.md](timings.md), `0 < x ≤ π/2`, `|y| 
 | `mathri_powf_in_x4` | 140 / 19.9<br>(140 / 19.9) | 231 / 58.2<br>(231 / 57.8) | 232 / 57.9<br>(231 / 57.8) | 230 / 58.1<br>(231 / 57.9) |
 | `mathri_powf_in_x8` | 186 / 17.6<br>(187 / 17.6) | 274 / 33.8<br>(278 / 34.1) | 274 / 33.9<br>(276 / 34.1) | 274 / 33.8<br>(277 / 34.1) |
 | `mathri_powf_in_x16` | 275 / 15.8<br>(275 / 15.7) | 387 / 23.9<br>(383 / 23.7) | 380 / 23.9<br>(381 / 23.6) | 382 / 23.9<br>(381 / 23.7) |
-| `mathri_pownf_cr` | 49.0 / 13.3<br>(60.6 / 16.1) | 204 / 206<br>(205 / 205) | 206 / 207<br>(206 / 207) | 205 / 210<br>(205 / 209) |
-| `mathri_pownf_cr_x4` | 108 / 13.2<br>(119 / 15.6) | 232 / 59.2<br>(231 / 59.3) | 231 / 59.3<br>(231 / 59.0) | 233 / 59.2<br>(233 / 59.0) |
-| `mathri_pownf_cr_x8` | 139 / 11.1<br>(160 / 13.7) | 300 / 36.2<br>(302 / 36.3) | 302 / 36.4<br>(302 / 36.5) | 311 / 37.2<br>(311 / 37.5) |
-| `mathri_pownf_cr_x16` | 182 / 10.1<br>(210 / 11.5) | 436 / 27.2<br>(436 / 27.2) | 438 / 27.2<br>(438 / 27.3) | 450 / 27.9<br>(451 / 27.9) |
+| `mathri_pownf_cr` | 65.9 / 10.2<br>(60.6 / 16.1) | 204 / 206<br>(205 / 205) | 206 / 207<br>(206 / 207) | 205 / 210<br>(205 / 209) |
+| `mathri_pownf_cr_x4` | 86.5 / 11.0<br>(119 / 15.6) | 232 / 59.2<br>(231 / 59.3) | 231 / 59.3<br>(231 / 59.0) | 233 / 59.2<br>(233 / 59.0) |
+| `mathri_pownf_cr_x8` | 118 / 10.5<br>(160 / 13.7) | 300 / 36.2<br>(302 / 36.3) | 302 / 36.4<br>(302 / 36.5) | 311 / 37.2<br>(311 / 37.5) |
+| `mathri_pownf_cr_x16` | 169 / 9.5<br>(210 / 11.5) | 436 / 27.2<br>(436 / 27.2) | 438 / 27.2<br>(438 / 27.3) | 450 / 27.9<br>(451 / 27.9) |
 | `mathri_pownf_p0` | 40.2 / 11.1<br>(56.5 / 14.5) | 147 / 147<br>(167 / 170) | 147 / 147<br>(167 / 170) | 147 / 147<br>(167 / 169) |
 | `mathri_pownf_p0_x4` | 97.1 / 9.8<br>(116 / 14.3) | 184 / 46.5<br>(203 / 51.7) | 184 / 46.6<br>(202 / 51.6) | 184 / 46.6<br>(202 / 51.7) |
 | `mathri_pownf_p0_x8` | 125 / 9.0<br>(154 / 13.1) | 223 / 26.1<br>(265 / 31.4) | 222 / 26.1<br>(253 / 30.8) | 222 / 26.0<br>(253 / 30.8) |
@@ -35,10 +35,10 @@ On an Apple M4, measured as in [timings.md](timings.md), `0 < x ≤ π/2`, `|y| 
 | `mathri_pownf_in_x4` | 142 / 20.4<br>(141 / 20.3) | 229 / 58.3<br>(230 / 58.5) | 230 / 58.6<br>(230 / 58.4) | 230 / 58.4<br>(230 / 58.5) |
 | `mathri_pownf_in_x8` | 190 / 17.8<br>(190 / 17.8) | 284 / 34.5<br>(284 / 34.6) | 284 / 34.4<br>(284 / 34.6) | 283 / 34.5<br>(284 / 34.5) |
 | `mathri_pownf_in_x16` | 281 / 16.5<br>(281 / 16.6) | 414 / 25.9<br>(412 / 25.9) | 414 / 25.9<br>(413 / 26.0) | 414 / 25.8<br>(413 / 25.9) |
-| `mathri_powrf_cr` | 83.0 / 13.3<br>(95.7 / 17.5) | 220 / 221<br>(220 / 222) | 222 / 221<br>(222 / 224) | 219 / 221<br>(220 / 223) |
-| `mathri_powrf_cr_x4` | 107 / 12.2<br>(118 / 15.2) | 228 / 58.8<br>(228 / 58.6) | 229 / 58.5<br>(228 / 58.7) | 231 / 58.8<br>(231 / 59.0) |
-| `mathri_powrf_cr_x8` | 140 / 11.1<br>(158 / 13.5) | 298 / 36.0<br>(297 / 36.0) | 299 / 36.1<br>(299 / 35.9) | 310 / 36.9<br>(308 / 36.9) |
-| `mathri_powrf_cr_x16` | 172 / 9.6<br>(205 / 11.2) | 404 / 25.0<br>(404 / 25.0) | 406 / 25.1<br>(405 / 25.0) | 416 / 25.5<br>(415 / 25.4) |
+| `mathri_powrf_cr` | 65.8 / 10.4<br>(95.7 / 17.5) | 220 / 221<br>(220 / 222) | 222 / 221<br>(222 / 224) | 219 / 221<br>(220 / 223) |
+| `mathri_powrf_cr_x4` | 85.7 / 10.6<br>(118 / 15.2) | 228 / 58.8<br>(228 / 58.6) | 229 / 58.5<br>(228 / 58.7) | 231 / 58.8<br>(231 / 59.0) |
+| `mathri_powrf_cr_x8` | 117 / 10.2<br>(158 / 13.5) | 298 / 36.0<br>(297 / 36.0) | 299 / 36.1<br>(299 / 35.9) | 310 / 36.9<br>(308 / 36.9) |
+| `mathri_powrf_cr_x16` | 172 / 9.3<br>(205 / 11.2) | 404 / 25.0<br>(404 / 25.0) | 406 / 25.1<br>(405 / 25.0) | 416 / 25.5<br>(415 / 25.4) |
 | `mathri_powrf_p0` | 73.5 / 10.3<br>(91.7 / 15.5) | 158 / 156<br>(178 / 177) | 155 / 156<br>(175 / 177) | 156 / 157<br>(177 / 177) |
 | `mathri_powrf_p0_x4` | 95.7 / 9.5<br>(115 / 13.7) | 180 / 45.6<br>(198 / 51.0) | 180 / 45.6<br>(198 / 51.0) | 180 / 45.6<br>(198 / 51.0) |
 | `mathri_powrf_p0_x8` | 122 / 8.8<br>(155 / 12.8) | 215 / 25.8<br>(248 / 30.7) | 214 / 25.7<br>(248 / 30.7) | 214 / 25.8<br>(248 / 30.8) |
@@ -48,7 +48,7 @@ On an Apple M4, measured as in [timings.md](timings.md), `0 < x ≤ π/2`, `|y| 
 | `mathri_powrf_in_x8` | 185 / 17.5<br>(186 / 17.6) | 277 / 34.0<br>(278 / 34.0) | 278 / 34.0<br>(277 / 34.1) | 277 / 34.0<br>(277 / 34.0) |
 | `mathri_powrf_in_x16` | 274 / 15.7<br>(275 / 15.7) | 381 / 23.8<br>(381 / 23.8) | 381 / 23.9<br>(381 / 23.7) | 381 / 23.8<br>(381 / 23.7) |
 
-A cloud x86-64 machine (an Intel Xeon virtual machine at 2.1 GHz nominal, no cycle counter), **not the M4 of the tables above**, whose `_cr` cells with FMA are of the programs before the fast path of [Programs](#programs): `tests/bench_table.c`'s inputs and loops, clang 23 `-O3 -march=x86-64-v3`, round-to-nearest, latency / throughput in ns, the minimum of two runs.
+A cloud x86-64 machine (an Intel Xeon virtual machine at 2.1 GHz nominal, no cycle counter), **not the M4 of the tables above**: `tests/bench_table.c`'s inputs and loops, clang 23 `-O3 -march=x86-64-v3`, round-to-nearest, latency / throughput in ns, the minimum of two runs.
 
 | Function | before | now | |
 |---|---|---|---|
@@ -57,7 +57,7 @@ A cloud x86-64 machine (an Intel Xeon virtual machine at 2.1 GHz nominal, no cyc
 | `mathri_powrf_cr` | not measured | 24.5 / 6.9 | |
 | `mathri_powf_p0` | 27.9 / 7.7 | unchanged | |
 
-On this machine `mathri_powf_cr` is now faster than `mathri_powf_p0` (24.5 / 6.9 against 27.9 / 7.6 ns). The ladders are as before: `_p0` leaves one only when `_cr` is as fast on the M4 too, which has not been measured.
+On this machine `mathri_powf_cr` is faster than `mathri_powf_p0` (24.5 / 6.9 against 27.9 / 7.6 ns), as on the M4.
 
 ## What is proved
 

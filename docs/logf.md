@@ -9,10 +9,10 @@ On an Apple M4, measured as in [timings.md](timings.md) on `|x|` for the `|x| â‰
 | Apple `logf` | 35.9 / 6.0 | 35.9 / 6.0 | 35.9 / 6.0 | 35.9 / 6.0 |
 | glibc `logf` | 38.3 / 5.7 | 38.2 / 7.0 | 38.3 / 7.0 | 37.4 / 7.0 |
 | CORE-MATH `logf` | 36.5 / 7.4 | 36.5 / 7.5 | 36.5 / 7.5 | 36.6 / 7.5 |
-| `mathri_logf_cr` | 51.6 / 7.5<br>(68.9 / 8.5) | 51.5 / 7.5<br>(68.9 / 8.5) | 51.6 / 7.5<br>(68.9 / 8.5) | 51.6 / 7.5<br>(68.9 / 8.5) |
-| `mathri_logf_cr_x4` | 69.7 / 6.2<br>(87.8 / 7.5) | 69.2 / 6.2<br>(87.3 / 7.5) | 69.6 / 6.2<br>(85.8 / 7.5) | 68.6 / 6.1<br>(86.9 / 7.4) |
+| `mathri_logf_cr` | 37.6 / 5.1<br>(68.9 / 8.5) | 51.5 / 7.5<br>(68.9 / 8.5) | 51.6 / 7.5<br>(68.9 / 8.5) | 51.6 / 7.5<br>(68.9 / 8.5) |
+| `mathri_logf_cr_x4` | 70.2 / 6.2<br>(87.8 / 7.5) | 69.2 / 6.2<br>(87.3 / 7.5) | 69.6 / 6.2<br>(85.8 / 7.5) | 68.6 / 6.1<br>(86.9 / 7.4) |
 | `mathri_logf_cr_x8` | 95.3 / 6.3<br>(115 / 7.0) | 94.9 / 6.3<br>(115 / 7.0) | 95.2 / 6.2<br>(115 / 7.0) | 95.1 / 6.3<br>(115 / 7.0) |
-| `mathri_logf_cr_x16` | 120 / 6.1<br>(139 / 7.6) | 120 / 6.1<br>(139 / 7.5) | 120 / 6.1<br>(137 / 7.3) | 119 / 6.0<br>(139 / 7.5) |
+| `mathri_logf_cr_x16` | 120 / 6.0<br>(139 / 7.6) | 120 / 6.1<br>(139 / 7.5) | 120 / 6.1<br>(137 / 7.3) | 119 / 6.0<br>(139 / 7.5) |
 | `mathri_logf_p0` | 47.6 / 7.0<br>(53.0 / 7.5) | 59.6 / 8.2<br>(65.8 / 9.0) | 59.6 / 8.2<br>(65.8 / 9.0) | 59.6 / 8.2<br>(65.8 / 9.0) |
 | `mathri_logf_p0_x4` | 63.4 / 5.3<br>(70.2 / 5.9) | 76.4 / 8.0<br>(83.5 / 8.6) | 76.3 / 8.0<br>(83.6 / 8.6) | 76.1 / 7.9<br>(83.5 / 8.6) |
 | `mathri_logf_p0_x8` | 89.1 / 5.2<br>(97.0 / 5.8) | 111 / 7.4<br>(119 / 8.1) | 111 / 7.4<br>(120 / 8.2) | 111 / 7.5<br>(120 / 8.2) |
@@ -126,7 +126,7 @@ The table has 256 rows `(P[j], L[j])`, next to each other, 4 KB a base. `L[j]` c
 
 in every rounding mode. The program returns `y = (float)r` unless `y < (float)(r + 2^-38)`. This needs no axiom and no list of inputs: rounding is monotone in each mode, so where both ends round to `y`, so does the value between them. Only the slow program rests on `Mathri.TMD.logf_cell`. The test on `x` is one comparison on the word, for the positive finite inputs, subnormals included (`v` is a normal binary64); every other input runs the slow program.
 
-The M4 rows of `_cr` in [Timings](#timings) are of the previous program, which the SPMD versions still run. The scalar function was measured on a cloud x86 machine only (Intel Xeon at 2.1 GHz with AVX-512, clang 18, `-O3 -march=native`), latency / throughput in ns, round-to-nearest, on the inputs of [timings.md](timings.md), the minimum of three runs. Round-up, the one other mode measured, takes about the same time.
+The SPMD versions still run the previous program. The scalar function was also measured on a cloud x86 machine (Intel Xeon at 2.1 GHz with AVX-512, clang 18, `-O3 -march=native`), latency / throughput in ns, round-to-nearest, on the inputs of [timings.md](timings.md), the minimum of three runs. Round-up, the one other mode measured, takes about the same time.
 
 | | previous `_cr` | `_cr` | CORE-MATH |
 |---|---|---|---|

@@ -9,9 +9,9 @@ On an Apple M4, `|x| ≤ π/2`, measured as in [timings.md](timings.md), latency
 | Apple `cosf` | 46.5 / 19.0 | 46.5 / 18.8 | 46.5 / 18.8 | 46.5 / 18.9 |
 | glibc `cosf` | 48.0 / 18.2 | 48.0 / 18.1 | 48.0 / 18.1 | 47.8 / 17.9 |
 | CORE-MATH `cosf` | 43.5 / 10.0 | 43.5 / 10.0 | 43.4 / 10.0 | 43.5 / 10.1 |
-| `mathri_cosf_cr` | 45.2 / 9.0<br>(45.2 / 8.0) | 72.4 / 10.9<br>(72.4 / 10.8) | 72.3 / 10.9<br>(72.4 / 10.8) | 72.4 / 10.8<br>(72.5 / 10.8) |
-| `mathri_cosf_cr_x4` | 64.8 / 5.5<br>(64.8 / 5.5) | 80.3 / 9.1<br>(81.3 / 9.0) | 80.3 / 9.1<br>(81.3 / 8.9) | 80.4 / 9.0<br>(80.2 / 8.9) |
-| `mathri_cosf_cr_x8` | 89.1 / 5.6<br>(89.1 / 5.6) | 127 / 8.7<br>(127 / 8.7) | 127 / 8.7<br>(127 / 8.7) | 127 / 8.7<br>(127 / 8.7) |
+| `mathri_cosf_cr` | 39.5 / 9.0<br>(45.2 / 8.0) | 72.4 / 10.9<br>(72.4 / 10.8) | 72.3 / 10.9<br>(72.4 / 10.8) | 72.4 / 10.8<br>(72.5 / 10.8) |
+| `mathri_cosf_cr_x4` | 64.7 / 5.5<br>(64.8 / 5.5) | 80.3 / 9.1<br>(81.3 / 9.0) | 80.3 / 9.1<br>(81.3 / 8.9) | 80.4 / 9.0<br>(80.2 / 8.9) |
+| `mathri_cosf_cr_x8` | 89.0 / 5.6<br>(89.1 / 5.6) | 127 / 8.7<br>(127 / 8.7) | 127 / 8.7<br>(127 / 8.7) | 127 / 8.7<br>(127 / 8.7) |
 | `mathri_cosf_cr_x16` | 113 / 5.3<br>(113 / 5.3) | 176 / 9.0<br>(176 / 8.9) | 176 / 8.9<br>(177 / 8.8) | 176 / 9.0<br>(176 / 8.8) |
 | `mathri_cosf_p0` | 51.3 / 9.1<br>(76.3 / 11.0) | 66.6 / 12.0<br>(79.2 / 12.0) | 66.6 / 12.1<br>(79.2 / 12.0) | 67.2 / 12.0<br>(79.2 / 12.0) |
 | `mathri_cosf_p0_x4` | 47.1 / 3.1<br>(79.8 / 9.0) | 81.7 / 9.0<br>(94.0 / 11.9) | 81.8 / 9.0<br>(93.9 / 11.9) | 81.9 / 8.9<br>(94.1 / 11.9) |
@@ -53,7 +53,7 @@ The axiom is also proved, in the optional target `MathriTMD`, as `sinf_tmd` is (
 
 With FMA, `mathri_cosf_cr` in scalar code and in round-to-nearest runs the [row kernel of `mathri_sinf_cr`](sinf.md#the-row-kernel) for 2<sup>-12</sup> ≤ |x| < 2<sup>10</sup>. The only change is the constant of the reduction, `1.5·2^17 + 1/2`, which moves the row by 32, a quarter of the period. The axioms are those of the former program, which runs for every other input, in the other rounding modes and in the SPMD versions.
 
-The table of [Timings](#timings) predates this program. On an Intel Xeon at 2.1 GHz (a virtual machine, GCC, `|x| ≤ π/2`, time-stamp counter cycles, the best of several runs), latency / throughput, against the former `cr` program: 33.4 / 8.8 against 38.6 / 11.2.
+On an Intel Xeon at 2.1 GHz (a virtual machine, GCC, `|x| ≤ π/2`, time-stamp counter cycles, the best of several runs), latency / throughput, against the former `cr` program: 33.4 / 8.8 against 38.6 / 11.2.
 
 ## Without FMA
 

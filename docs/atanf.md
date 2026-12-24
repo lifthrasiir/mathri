@@ -9,9 +9,9 @@ On an Apple M4, measured as in [timings.md](timings.md): `atanf` on `|x| ≤ π/
 | Apple `atanf` | 49.9 / 16.5 | 49.9 / 16.2 | 49.9 / 16.2 | 49.9 / 16.2 |
 | glibc `atanf` | 78.5 / 26.9 | 78.3 / 27.1 | 78.6 / 27.1 | 78.5 / 27.1 |
 | CORE-MATH `atanf` | 63.9 / 20.6 | 63.9 / 20.6 | 63.8 / 20.7 | 63.8 / 20.6 |
-| `mathri_atanf_cr` | 70.5 / 7.0<br>(70.5 / 7.0) | 70.5 / 7.0<br>(70.5 / 7.0) | 70.5 / 7.0<br>(70.5 / 7.0) | 70.5 / 7.0<br>(70.5 / 7.0) |
-| `mathri_atanf_cr_x4` | 92.3 / 7.6<br>(92.2 / 7.6) | 91.8 / 7.6<br>(92.5 / 7.6) | 92.6 / 7.7<br>(92.1 / 7.6) | 92.0 / 7.6<br>(92.5 / 7.6) |
-| `mathri_atanf_cr_x8` | 118 / 7.3<br>(119 / 7.4) | 118 / 7.3<br>(118 / 7.3) | 119 / 7.3<br>(118 / 7.3) | 118 / 7.3<br>(119 / 7.3) |
+| `mathri_atanf_cr` | 51.5 / 7.7<br>(70.5 / 7.0) | 70.5 / 7.0<br>(70.5 / 7.0) | 70.5 / 7.0<br>(70.5 / 7.0) | 70.5 / 7.0<br>(70.5 / 7.0) |
+| `mathri_atanf_cr_x4` | 92.2 / 7.6<br>(92.2 / 7.6) | 91.8 / 7.6<br>(92.5 / 7.6) | 92.6 / 7.7<br>(92.1 / 7.6) | 92.0 / 7.6<br>(92.5 / 7.6) |
+| `mathri_atanf_cr_x8` | 119 / 7.3<br>(119 / 7.4) | 118 / 7.3<br>(118 / 7.3) | 119 / 7.3<br>(118 / 7.3) | 118 / 7.3<br>(119 / 7.3) |
 | `mathri_atanf_cr_x16` | 148 / 7.2<br>(148 / 7.2) | 147 / 7.3<br>(148 / 7.2) | 147 / 7.3<br>(148 / 7.2) | 147 / 7.2<br>(147 / 7.2) |
 | `mathri_atanf_p0` | 72.4 / 15.3<br>(60.8 / 10.2) | 86.1 / 16.9<br>(96.9 / 18.6) | 86.3 / 16.9<br>(96.7 / 18.6) | 85.9 / 17.0<br>(96.4 / 18.6) |
 | `mathri_atanf_p0_x4` | 80.0 / 9.0<br>(71.7 / 6.2) | 93.4 / 11.5<br>(105 / 13.4) | 93.4 / 11.5<br>(105 / 13.4) | 93.5 / 11.5<br>(105 / 13.4) |
@@ -24,10 +24,10 @@ On an Apple M4, measured as in [timings.md](timings.md): `atanf` on `|x| ≤ π/
 | Apple `asinf` | 48.5 / 19.2 | 48.6 / 19.1 | 48.5 / 19.1 | 48.5 / 19.0 |
 | glibc `asinf` | 56.0 / 21.9 | 55.9 / 22.4 | 55.9 / 22.3 | 55.7 / 22.3 |
 | CORE-MATH `asinf` | 42.6 / 16.5 | 42.6 / 16.5 | 42.7 / 16.5 | 42.7 / 16.5 |
-| `mathri_asinf_cr` | 45.4 / 9.4<br>(102 / 9.7) | 45.4 / 9.4<br>(102 / 9.7) | 45.4 / 9.4<br>(102 / 9.7) | 45.4 / 9.4<br>(102 / 9.7) |
-| `mathri_asinf_cr_x4` | 61.3 / 7.7<br>(127 / 9.8) | 61.9 / 7.8<br>(126 / 9.8) | 62.1 / 7.7<br>(126 / 9.8) | 62.0 / 7.7<br>(126 / 9.7) |
-| `mathri_asinf_cr_x8` | 95.9 / 7.8<br>(153 / 9.2) | 96.2 / 7.9<br>(153 / 9.2) | 95.8 / 7.8<br>(153 / 9.2) | 96.3 / 7.9<br>(153 / 9.2) |
-| `mathri_asinf_cr_x16` | 143 / 7.6<br>(186 / 8.9) | 143 / 7.7<br>(186 / 8.9) | 143 / 7.6<br>(187 / 8.9) | 142 / 7.6<br>(186 / 8.9) |
+| `mathri_asinf_cr` | 45.8 / 7.6<br>(102 / 9.7) | 45.4 / 9.4<br>(102 / 9.7) | 45.4 / 9.4<br>(102 / 9.7) | 45.4 / 9.4<br>(102 / 9.7) |
+| `mathri_asinf_cr_x4` | 62.0 / 7.8<br>(127 / 9.8) | 61.9 / 7.8<br>(126 / 9.8) | 62.1 / 7.7<br>(126 / 9.8) | 62.0 / 7.7<br>(126 / 9.7) |
+| `mathri_asinf_cr_x8` | 97.8 / 7.6<br>(153 / 9.2) | 96.2 / 7.9<br>(153 / 9.2) | 95.8 / 7.8<br>(153 / 9.2) | 96.3 / 7.9<br>(153 / 9.2) |
+| `mathri_asinf_cr_x16` | 144 / 7.6<br>(186 / 8.9) | 143 / 7.7<br>(186 / 8.9) | 143 / 7.6<br>(187 / 8.9) | 142 / 7.6<br>(186 / 8.9) |
 | `mathri_asinf_p0` | 51.1 / 7.0<br>(55.7 / 9.5) | 44.8 / 11.3<br>(101 / 10.2) | 44.8 / 11.3<br>(102 / 10.2) | 44.8 / 11.3<br>(101 / 10.2) |
 | `mathri_asinf_p0_x4` | 61.8 / 4.3<br>(66.9 / 5.4) | 62.0 / 7.8<br>(126 / 9.7) | 61.4 / 7.7<br>(126 / 9.7) | 62.0 / 7.7<br>(126 / 9.7) |
 | `mathri_asinf_p0_x8` | 93.2 / 4.6<br>(95.5 / 5.7) | 111 / 8.7<br>(168 / 9.9) | 111 / 8.6<br>(168 / 9.9) | 111 / 8.7<br>(167 / 9.9) |
@@ -39,10 +39,10 @@ On an Apple M4, measured as in [timings.md](timings.md): `atanf` on `|x| ≤ π/
 | Apple `acosf` | 47.8 / 25.5 | 47.8 / 25.6 | 47.8 / 25.6 | 47.8 / 25.6 |
 | glibc `acosf` | 69.4 / 27.1 | 69.4 / 27.0 | 69.2 / 26.9 | 69.4 / 27.7 |
 | CORE-MATH `acosf` | 42.6 / 16.9 | 42.6 / 16.8 | 42.6 / 16.9 | 42.6 / 16.9 |
-| `mathri_acosf_cr` | 45.1 / 9.4<br>(101 / 10.8) | 45.1 / 9.4<br>(101 / 10.8) | 45.1 / 9.4<br>(101 / 10.8) | 45.1 / 9.4<br>(101 / 10.8) |
-| `mathri_acosf_cr_x4` | 64.9 / 7.6<br>(126 / 9.8) | 63.4 / 7.6<br>(125 / 9.8) | 63.0 / 7.6<br>(126 / 9.8) | 63.2 / 7.5<br>(126 / 9.8) |
-| `mathri_acosf_cr_x8` | 96.4 / 7.5<br>(152 / 9.2) | 95.4 / 7.6<br>(152 / 9.2) | 95.3 / 7.3<br>(152 / 9.2) | 95.5 / 7.7<br>(152 / 9.2) |
-| `mathri_acosf_cr_x16` | 138 / 7.3<br>(176 / 8.7) | 138 / 7.4<br>(177 / 8.8) | 136 / 7.1<br>(177 / 8.8) | 137 / 7.3<br>(177 / 8.8) |
+| `mathri_acosf_cr` | 45.2 / 8.5<br>(101 / 10.8) | 45.1 / 9.4<br>(101 / 10.8) | 45.1 / 9.4<br>(101 / 10.8) | 45.1 / 9.4<br>(101 / 10.8) |
+| `mathri_acosf_cr_x4` | 63.2 / 7.5<br>(126 / 9.8) | 63.4 / 7.6<br>(125 / 9.8) | 63.0 / 7.6<br>(126 / 9.8) | 63.2 / 7.5<br>(126 / 9.8) |
+| `mathri_acosf_cr_x8` | 97.1 / 7.4<br>(152 / 9.2) | 95.4 / 7.6<br>(152 / 9.2) | 95.3 / 7.3<br>(152 / 9.2) | 95.5 / 7.7<br>(152 / 9.2) |
+| `mathri_acosf_cr_x16` | 139 / 7.2<br>(176 / 8.7) | 138 / 7.4<br>(177 / 8.8) | 136 / 7.1<br>(177 / 8.8) | 137 / 7.3<br>(177 / 8.8) |
 | `mathri_acosf_p0` | 49.9 / 8.4<br>(53.9 / 10.5) | 44.7 / 11.1<br>(101 / 11.2) | 44.7 / 11.0<br>(101 / 11.2) | 44.7 / 11.1<br>(101 / 11.2) |
 | `mathri_acosf_p0_x4` | 56.0 / 4.5<br>(60.8 / 5.6) | 63.0 / 7.6<br>(124 / 9.7) | 63.0 / 7.6<br>(124 / 9.7) | 63.0 / 7.5<br>(124 / 9.7) |
 | `mathri_acosf_p0_x8` | 80.8 / 4.7<br>(96.4 / 6.0) | 109 / 8.5<br>(166 / 9.9) | 109 / 8.3<br>(166 / 9.9) | 110 / 8.3<br>(166 / 9.9) |
@@ -60,7 +60,7 @@ The latency of the programs on the arctangent core is mostly the two binary64 di
 
 `mathri_atanf_cr`, `mathri_asinf_cr` and `mathri_acosf_cr` are the one-polynomial programs of [Correct rounding](#correct-rounding). The previous programs were the kernels below with their hard cases as exceptions. In round-to-nearest they took 92.5 / 17.4, 122 / 26.2 and 97.1 / 25.3. In the directed modes they took 207–254 through the interval version.
 
-The M4 rows of `_cr` with FMA in round-to-nearest are of the former program, which the SPMD versions, the other rounding modes and the build without FMA still run. The new ones ([Rows](#rows)) were measured on a cloud x86 machine only (an Intel Xeon virtual machine at 2.1 GHz, clang 18, `-O3 -march=x86-64-v3`, by [`tests/proto/atrig32_bench.c`](../tests/proto/atrig32_bench.c) on the C printed from Lean; time-stamp counter ticks, as the machine gives no cycle counter; the minimum of 10 runs, whose medians are 10–30% higher on this shared machine), latency / throughput:
+The M4 rows of `_cr` with FMA in round-to-nearest are of the present program ([Rows](#rows)); the SPMD versions, the other rounding modes and the build without FMA still run the former one. Both were also measured on a cloud x86 machine (an Intel Xeon virtual machine at 2.1 GHz, clang 18, `-O3 -march=x86-64-v3`, by [`tests/proto/atrig32_bench.c`](../tests/proto/atrig32_bench.c) on the C printed from Lean; time-stamp counter ticks, as the machine gives no cycle counter; the minimum of 10 runs, whose medians are 10–30% higher on this shared machine), latency / throughput:
 
 | Function | new | former `_cr` | CORE-MATH |
 |---|---|---|---|

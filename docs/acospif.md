@@ -9,8 +9,8 @@ On an Apple M4, `|x| ≤ 1`, measured as in [timings.md](timings.md), latency / 
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
 | CORE-MATH `acospif` | 41.5 / 7.9 | 41.5 / 7.9 | 41.5 / 7.9 | 41.5 / 7.9 |
-| `mathri_acospif_cr` | 105 / 11.3<br>(105 / 11.3) | 105 / 11.3<br>(105 / 11.3) | 105 / 11.4<br>(105 / 11.3) | 105 / 11.3<br>(105 / 11.3) |
-| `mathri_acospif_cr_x4` | 127 / 9.5<br>(127 / 9.5) | 127 / 9.5<br>(127 / 9.5) | 127 / 9.5<br>(127 / 9.5) | 127 / 9.5<br>(127 / 9.5) |
+| `mathri_acospif_cr` | 45.5 / 8.5<br>(105 / 11.3) | 105 / 11.3<br>(105 / 11.3) | 105 / 11.4<br>(105 / 11.3) | 105 / 11.3<br>(105 / 11.3) |
+| `mathri_acospif_cr_x4` | 128 / 9.6<br>(127 / 9.5) | 127 / 9.5<br>(127 / 9.5) | 127 / 9.5<br>(127 / 9.5) | 127 / 9.5<br>(127 / 9.5) |
 | `mathri_acospif_cr_x8` | 154 / 9.1<br>(154 / 9.1) | 154 / 9.1<br>(154 / 9.1) | 154 / 9.1<br>(154 / 9.1) | 154 / 9.1<br>(154 / 9.1) |
 | `mathri_acospif_cr_x16` | 186 / 8.8<br>(185 / 8.8) | 186 / 8.8<br>(186 / 8.8) | 186 / 8.9<br>(186 / 8.9) | 185 / 8.9<br>(186 / 8.9) |
 | `mathri_acospif_p3` | 48.4 / 9.3<br>(58.1 / 11.1) | 106 / 12.1<br>(106 / 11.6) | 106 / 12.1<br>(106 / 11.6) | 106 / 12.2<br>(106 / 11.6) |
@@ -26,7 +26,7 @@ On an Apple M4, `|x| ≤ 1`, measured as in [timings.md](timings.md), latency / 
 | `mathri_acospif_in_x8` | 165 / 10.2<br>(165 / 10.2) | 165 / 10.3<br>(165 / 10.3) | 165 / 10.3<br>(165 / 10.3) | 165 / 10.3<br>(165 / 10.3) |
 | `mathri_acospif_in_x16` | 189 / 9.5<br>(188 / 9.5) | 189 / 9.5<br>(189 / 9.5) | 189 / 9.4<br>(189 / 9.5) | 189 / 9.4<br>(190 / 9.5) |
 
-The M4 rows of `_cr` with FMA in round-to-nearest are of the former program, which the SPMD versions, the other rounding modes and the build without FMA still run. The new one ([Rows](#rows)) was measured on a cloud x86 machine only (an Intel Xeon virtual machine at 2.1 GHz, clang 18, `-O3 -march=x86-64-v3`, by [`tests/proto/atrig32_bench.c`](../tests/proto/atrig32_bench.c) on the C printed from Lean; time-stamp counter ticks, as the machine gives no cycle counter; the minimum of 10 runs, whose medians are 10–30% higher on this shared machine), latency / throughput:
+The M4 rows of `_cr` with FMA in round-to-nearest are of the present program ([Rows](#rows)); the SPMD versions, the other rounding modes and the build without FMA still run the former one. Both were also measured on a cloud x86 machine (an Intel Xeon virtual machine at 2.1 GHz, clang 18, `-O3 -march=x86-64-v3`, by [`tests/proto/atrig32_bench.c`](../tests/proto/atrig32_bench.c) on the C printed from Lean; time-stamp counter ticks, as the machine gives no cycle counter; the minimum of 10 runs, whose medians are 10–30% higher on this shared machine), latency / throughput:
 
 | Function | new | former `_cr` | CORE-MATH |
 |---|---|---|---|

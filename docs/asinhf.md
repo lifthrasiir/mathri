@@ -9,9 +9,9 @@ On an Apple M4, measured as in [timings.md](timings.md): `asinh` on `|x| ≤ π/
 | Apple `asinhf` | 50.4 / 11.0 | 50.3 / 11.1 | 50.4 / 11.2 | 50.4 / 11.1 |
 | glibc `asinhf` | 127 / 53.9 | 127 / 53.9 | 127 / 54.0 | 127 / 53.8 |
 | CORE-MATH `asinhf` | 66.5 / 11.3 | 66.4 / 11.2 | 66.4 / 11.2 | 66.4 / 11.3 |
-| `mathri_asinhf_cr` | 96.1 / 11.4<br>(100 / 14.3) | 96.1 / 11.4<br>(100 / 14.3) | 96.0 / 11.4<br>(100 / 14.2) | 96.0 / 11.4<br>(100 / 14.3) |
-| `mathri_asinhf_cr_x4` | 112 / 10.4<br>(118 / 11.5) | 112 / 10.6<br>(118 / 11.5) | 113 / 10.6<br>(118 / 11.5) | 114 / 10.5<br>(118 / 11.5) |
-| `mathri_asinhf_cr_x8` | 142 / 9.6<br>(151 / 11.0) | 141 / 9.5<br>(152 / 10.9) | 140 / 9.5<br>(151 / 10.9) | 141 / 9.5<br>(153 / 10.9) |
+| `mathri_asinhf_cr` | 49.3 / 7.3<br>(100 / 14.3) | 96.1 / 11.4<br>(100 / 14.3) | 96.0 / 11.4<br>(100 / 14.2) | 96.0 / 11.4<br>(100 / 14.3) |
+| `mathri_asinhf_cr_x4` | 114 / 10.6<br>(118 / 11.5) | 112 / 10.6<br>(118 / 11.5) | 113 / 10.6<br>(118 / 11.5) | 114 / 10.5<br>(118 / 11.5) |
+| `mathri_asinhf_cr_x8` | 142 / 9.5<br>(151 / 11.0) | 141 / 9.5<br>(152 / 10.9) | 140 / 9.5<br>(151 / 10.9) | 141 / 9.5<br>(153 / 10.9) |
 | `mathri_asinhf_cr_x16` | 179 / 9.5<br>(188 / 9.6) | 179 / 9.6<br>(190 / 9.7) | 179 / 9.6<br>(189 / 9.7) | 178 / 9.6<br>(189 / 9.7) |
 | `mathri_asinhf_p0` | 63.6 / 7.0<br>(73.3 / 8.8) | 76.6 / 7.3<br>(86.1 / 9.2) | 76.6 / 7.3<br>(86.1 / 9.1) | 76.6 / 7.3<br>(86.1 / 9.1) |
 | `mathri_asinhf_p0_x4` | 85.5 / 6.8<br>(96.1 / 8.0) | 99.9 / 9.9<br>(110 / 11.0) | 99.8 / 9.9<br>(110 / 11.1) | 100 / 9.9<br>(109 / 11.0) |
@@ -24,10 +24,10 @@ On an Apple M4, measured as in [timings.md](timings.md): `asinh` on `|x| ≤ π/
 | Apple `atanhf` | 58.7 / 16.4 | 58.7 / 16.4 | 58.7 / 16.5 | 58.6 / 16.4 |
 | glibc `atanhf` | 125 / 53.9 | 126 / 54.2 | 126 / 54.0 | 125 / 54.0 |
 | CORE-MATH `atanhf` | 48.0 / 10.2 | 48.0 / 10.2 | 48.0 / 10.2 | 48.0 / 10.2 |
-| `mathri_atanhf_cr` | 77.5 / 9.8<br>(82.3 / 12.6) | 77.5 / 9.8<br>(82.3 / 12.6) | 77.5 / 9.9<br>(82.3 / 12.6) | 77.6 / 9.8<br>(82.4 / 12.6) |
-| `mathri_atanhf_cr_x4` | 89.3 / 7.8<br>(93.9 / 9.0) | 89.1 / 8.0<br>(94.8 / 9.0) | 88.3 / 7.8<br>(93.8 / 9.0) | 89.5 / 7.8<br>(94.7 / 8.9) |
-| `mathri_atanhf_cr_x8` | 115 / 7.7<br>(121 / 8.3) | 114 / 7.7<br>(121 / 8.3) | 114 / 7.7<br>(121 / 8.3) | 115 / 7.7<br>(121 / 8.3) |
-| `mathri_atanhf_cr_x16` | 150 / 7.8<br>(158 / 8.3) | 150 / 7.8<br>(157 / 8.4) | 150 / 7.9<br>(157 / 8.5) | 150 / 7.8<br>(158 / 8.4) |
+| `mathri_atanhf_cr` | 51.7 / 7.0<br>(82.3 / 12.6) | 77.5 / 9.8<br>(82.3 / 12.6) | 77.5 / 9.9<br>(82.3 / 12.6) | 77.6 / 9.8<br>(82.4 / 12.6) |
+| `mathri_atanhf_cr_x4` | 89.0 / 7.8<br>(93.9 / 9.0) | 89.1 / 8.0<br>(94.8 / 9.0) | 88.3 / 7.8<br>(93.8 / 9.0) | 89.5 / 7.8<br>(94.7 / 8.9) |
+| `mathri_atanhf_cr_x8` | 116 / 7.7<br>(121 / 8.3) | 114 / 7.7<br>(121 / 8.3) | 114 / 7.7<br>(121 / 8.3) | 115 / 7.7<br>(121 / 8.3) |
+| `mathri_atanhf_cr_x16` | 151 / 7.8<br>(158 / 8.3) | 150 / 7.8<br>(157 / 8.4) | 150 / 7.9<br>(157 / 8.5) | 150 / 7.8<br>(158 / 8.4) |
 | `mathri_atanhf_p0` | 60.3 / 7.0<br>(67.4 / 8.9) | 72.9 / 7.6<br>(80.2 / 9.2) | 72.8 / 7.6<br>(80.2 / 9.2) | 72.9 / 7.6<br>(80.2 / 9.2) |
 | `mathri_atanhf_p0_x4` | 82.0 / 6.8<br>(90.3 / 7.7) | 95.5 / 9.7<br>(103 / 10.6) | 95.5 / 9.7<br>(103 / 10.6) | 95.8 / 9.7<br>(103 / 10.6) |
 | `mathri_atanhf_p0_x8` | 108 / 6.7<br>(117 / 7.5) | 126 / 8.9<br>(141 / 9.8) | 126 / 8.9<br>(141 / 9.9) | 126 / 8.9<br>(141 / 9.8) |
@@ -39,8 +39,8 @@ On an Apple M4, measured as in [timings.md](timings.md): `asinh` on `|x| ≤ π/
 | Apple `acoshf` | 45.0 / 6.0 | 44.1 / 6.0 | 45.0 / 6.0 | 45.0 / 6.0 |
 | glibc `acoshf` | 111 / 42.5 | 111 / 42.7 | 111 / 42.7 | 111 / 42.7 |
 | CORE-MATH `acoshf` | 64.9 / 11.4 | 65.0 / 11.4 | 65.0 / 11.4 | 64.9 / 11.3 |
-| `mathri_acoshf_cr` | 78.7 / 9.7<br>(84.9 / 11.9) | 78.7 / 9.7<br>(84.9 / 11.9) | 78.7 / 9.7<br>(84.9 / 11.9) | 78.7 / 9.7<br>(84.9 / 11.9) |
-| `mathri_acoshf_cr_x4` | 89.9 / 7.8<br>(97.1 / 9.5) | 89.8 / 7.8<br>(97.5 / 9.5) | 90.9 / 7.8<br>(98.3 / 9.5) | 90.6 / 7.8<br>(97.7 / 9.5) |
+| `mathri_acoshf_cr` | 37.7 / 5.0<br>(84.9 / 11.9) | 78.7 / 9.7<br>(84.9 / 11.9) | 78.7 / 9.7<br>(84.9 / 11.9) | 78.7 / 9.7<br>(84.9 / 11.9) |
+| `mathri_acoshf_cr_x4` | 90.3 / 7.8<br>(97.1 / 9.5) | 89.8 / 7.8<br>(97.5 / 9.5) | 90.9 / 7.8<br>(98.3 / 9.5) | 90.6 / 7.8<br>(97.7 / 9.5) |
 | `mathri_acoshf_cr_x8` | 117 / 7.8<br>(128 / 8.8) | 117 / 7.8<br>(128 / 8.8) | 117 / 7.8<br>(128 / 8.8) | 117 / 7.8<br>(128 / 8.8) |
 | `mathri_acoshf_cr_x16` | 152 / 7.9<br>(164 / 8.3) | 151 / 8.0<br>(164 / 8.5) | 151 / 7.9<br>(164 / 8.4) | 151 / 8.0<br>(164 / 8.5) |
 | `mathri_acoshf_p0` | 62.0 / 6.3<br>(70.9 / 8.3) | 74.5 / 7.3<br>(83.8 / 8.7) | 74.5 / 7.3<br>(83.8 / 8.8) | 74.5 / 7.2<br>(83.8 / 8.8) |
@@ -322,7 +322,7 @@ With FMA the scalar `mathri_<f>_cr` first runs a shorter kernel and tests whethe
 | `atanhf` | `2^-5 ≤ |x| < 1` | `LK` at `(1 + x)/(1 - x)`, `λ = 1/2` | `r + 2^-38` |
 | | `2^-12 ≤ |x| < 2^-5` | the series to `x^9` | `r·(1 ± 2^-44)` |
 
-The M4 rows of `_cr` in [Timings](#timings) are of the previous program, which the SPMD versions still run. The scalar function was measured on a cloud x86 machine only (Intel Xeon at 2.1 GHz with AVX-512, clang 18, `-O3 -march=native`), latency / throughput in ns, round-to-nearest, on the inputs of [timings.md](timings.md), the minimum of three runs (* runs that differ by more than 15%). Round-up, the one other mode measured, takes about the same time.
+The SPMD versions still run the previous program. The scalar function was also measured on a cloud x86 machine (Intel Xeon at 2.1 GHz with AVX-512, clang 18, `-O3 -march=native`), latency / throughput in ns, round-to-nearest, on the inputs of [timings.md](timings.md), the minimum of three runs (* runs that differ by more than 15%). Round-up, the one other mode measured, takes about the same time.
 
 | | previous `_cr` | `_cr` | CORE-MATH |
 |---|---|---|---|

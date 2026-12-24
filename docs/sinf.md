@@ -9,9 +9,9 @@ On an Apple M4, `|x| ≤ π/2`, measured as in [timings.md](timings.md), latency
 | Apple `sinf` | 46.1 / 17.8 | 46.0 / 17.6 | 46.0 / 17.6 | 46.1 / 17.6 |
 | glibc `sinf` | 46.9 / 18.0 | 46.9 / 18.2 | 46.9 / 18.1 | 46.9 / 18.7 |
 | CORE-MATH `sinf` | 43.2 / 7.3 | 43.2 / 7.3 | 43.2 / 7.3 | 43.2 / 7.3 |
-| `mathri_sinf_cr` | 44.2 / 8.0<br>(44.2 / 8.0) | 70.3 / 10.3<br>(70.0 / 10.3) | 69.9 / 10.3<br>(70.2 / 10.3) | 69.9 / 10.3<br>(70.1 / 10.3) |
-| `mathri_sinf_cr_x4` | 64.3 / 6.2<br>(64.3 / 6.2) | 78.4 / 8.8<br>(78.5 / 8.9) | 78.5 / 8.9<br>(78.5 / 8.9) | 78.4 / 8.8<br>(78.5 / 8.9) |
-| `mathri_sinf_cr_x8` | 90.0 / 6.0<br>(89.8 / 6.0) | 122 / 8.9<br>(123 / 8.9) | 122 / 8.9<br>(123 / 8.9) | 122 / 8.9<br>(123 / 8.9) |
+| `mathri_sinf_cr` | 39.6 / 9.0<br>(44.2 / 8.0) | 70.3 / 10.3<br>(70.0 / 10.3) | 69.9 / 10.3<br>(70.2 / 10.3) | 69.9 / 10.3<br>(70.1 / 10.3) |
+| `mathri_sinf_cr_x4` | 64.0 / 6.2<br>(64.3 / 6.2) | 78.4 / 8.8<br>(78.5 / 8.9) | 78.5 / 8.9<br>(78.5 / 8.9) | 78.4 / 8.8<br>(78.5 / 8.9) |
+| `mathri_sinf_cr_x8` | 89.3 / 5.9<br>(89.8 / 6.0) | 122 / 8.9<br>(123 / 8.9) | 122 / 8.9<br>(123 / 8.9) | 122 / 8.9<br>(123 / 8.9) |
 | `mathri_sinf_cr_x16` | 116 / 5.6<br>(116 / 5.6) | 165 / 8.3<br>(164 / 8.3) | 165 / 8.3<br>(164 / 8.4) | 165 / 8.4<br>(164 / 8.4) |
 | `mathri_sinf_p0` | 51.3 / 9.4<br>(76.2 / 10.5) | 66.8 / 11.0<br>(88.8 / 12.1) | 66.8 / 11.0<br>(88.8 / 12.0) | 67.1 / 11.1<br>(88.8 / 12.1) |
 | `mathri_sinf_p0_x4` | 48.9 / 3.4<br>(80.8 / 8.9) | 76.2 / 8.7<br>(94.1 / 11.9) | 76.1 / 8.7<br>(94.2 / 11.9) | 76.2 / 8.7<br>(94.2 / 12.0) |
@@ -59,7 +59,7 @@ The proof has three parts:
 
 The SPMD versions keep the former program, as a row would be eight gathers.
 
-The table of [Timings](#timings) predates this program. On an Intel Xeon at 2.1 GHz (a virtual machine, GCC, `|x| ≤ π/2`, time-stamp counter cycles, the best of several runs), latency / throughput, against the former `cr` program: 33.4 / 8.5 against 37.8 / 11.3.
+On an Intel Xeon at 2.1 GHz (a virtual machine, GCC, `|x| ≤ π/2`, time-stamp counter cycles, the best of several runs), latency / throughput, against the former `cr` program: 33.4 / 8.5 against 37.8 / 11.3.
 
 ## Without FMA
 
