@@ -31,7 +31,7 @@ import Mathri.Pow.Promise
 public import Mathri.Log2.F64.Inst
 public import Mathri.Exp2.F64.Inst
 public import Mathri.Pow.F64.ShellN
-public import Mathri.Pow.F64.FastWrap
+public import Mathri.Pow.F64.CR.FastWrap
 
 @[expose] public section
 

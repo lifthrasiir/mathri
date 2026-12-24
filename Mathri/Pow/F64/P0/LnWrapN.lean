@@ -212,33 +212,6 @@ theorem pfnCallIR_ok (name slow : String) (L : L64Words) (E : E64Words) (T : Lis
           (.cons (ax.evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ) .nil)) from fun _ => rfl,
     pfnMagWIR_eval]
 
-private theorem ax_eq_ux {x : Binary64} (hpos : (word64 x).toNat < 2 ^ 63) :
-    (word64 x &&& 0x7fffffffffffffff#64) = word64 x := by
-  apply BitVec.eq_of_toNat_eq
-  rw [ax_toNatD, ux_toNatD] at *
-  exact Nat.mod_eq_of_lt hpos
-
-private theorem pownG_on_fast {magF : BitVec 64 → BitVec 64 → BitVec 64} {x : Binary64}
-    {n : BitVec 64} (hx1 : 1 ≤ (word64 x).toNat) (hx2 : (word64 x).toNat < 0x7ff0000000000000)
-    (hne0 : n ≠ 0#64) :
-    pownG magF x n = ofW64 (magF (word64 x) n) := by
-  have hax : (word64 x &&& 0x7fffffffffffffff#64) = word64 x := ax_eq_ux (by omega)
-  have hsx : (word64 x &&& 0x8000000000000000#64) = 0#64 := by
-    apply BitVec.eq_of_toNat_eq
-    rw [sx_toNatD, ite_eq_left (show ExecFloat.Binary.toNatBits x < 2 ^ 63 by rw [← ux_toNatD]; omega)]
-    rfl
-  unfold pownG
-  simp only [hax, hsx, hne0,
-    show ¬ (0x7ff0000000000000#64).toNat < (word64 x).toNat by
-      simp only [show (0x7ff0000000000000#64).toNat = 0x7ff0000000000000 from rfl]; omega,
-    show ¬ (word64 x).toNat < (1#64).toNat by
-      simp only [show (1#64).toNat = 1 from rfl]; omega,
-    show word64 x ≠ 0x7ff0000000000000#64 from fun e => by
-      have := congrArg BitVec.toNat e
-      simp only [show (0x7ff0000000000000#64).toNat = 0x7ff0000000000000 from rfl] at this; omega,
-    decide_false, Bool.false_eq_true, ite_false, ite_self, BitVec.or_zero]
-
-set_option maxRecDepth 100000 in
 private theorem pfnFastIR_eq (L : L64Words) (E : E64Words) (T : List (BitVec 64)) (slowName : String)
     {slowBody : Exp [.u64, .f64] .f64}
     (hslow : ∀ x n, pq64FastNCRW (word64 x) n = true →

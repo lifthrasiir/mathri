@@ -14,7 +14,7 @@ import Mathri.Pow.Promise
 public import Mathri.Log2.F64.Inst
 public import Mathri.Exp2.F64.Inst
 public import Mathri.Pow.F64.P0.Spec
-public import Mathri.Pow.F64.FastWrap
+public import Mathri.Pow.F64.P0.FastWrap
 public import Mathri.Pow.F64.P0.LnWrap
 import Mathri.Pow.F64.P0.LnOrd
 

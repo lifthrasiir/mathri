@@ -2928,6 +2928,7 @@ public import Mathri.Pow.F64.CR.ExactRound
 public import Mathri.Pow.F64.CR.ExactSound
 public import Mathri.Pow.F64.CR.ExactSpec
 public import Mathri.Pow.F64.CR.Fast
+public import Mathri.Pow.F64.CR.FastWrap
 public import Mathri.Pow.F64.CR.Fn
 public import Mathri.Pow.F64.CR.FnN
 public import Mathri.Pow.F64.CR.FnEval
@@ -2970,6 +2971,7 @@ public import Mathri.Pow.F64.IN.ExactEval
 public import Mathri.Pow.F64.IN.ExactMid
 public import Mathri.Pow.F64.IN.ExactSound
 public import Mathri.Pow.F64.IN.Fast
+public import Mathri.Pow.F64.IN.FastWrap
 public import Mathri.Pow.F64.IN.Fn
 public import Mathri.Pow.F64.IN.FnEval
 public import Mathri.Pow.F64.IN.FnN
@@ -2987,6 +2989,7 @@ public import Mathri.Pow.F64.FastWrap
 public import Mathri.Pow.F64.Fn
 public import Mathri.Pow.F64.FnN
 public import Mathri.Pow.F64.Kernel
+public import Mathri.Pow.F64.P0.FastWrap
 public import Mathri.Pow.F64.P0.Inst
 public import Mathri.Pow.F64.P0.LnBody
 public import Mathri.Pow.F64.P0.LnExp

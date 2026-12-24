@@ -17,6 +17,7 @@ public import Mathri.Pow.F64.IN.SpecN
 public import Mathri.Pow.F64.IN.AccMid
 import Mathri.Log2.F64.Dd.Cert
 public import Mathri.Pow.F64.CR.Inst
+public import Mathri.Pow.F64.IN.FastWrap
 
 @[expose] public section
 
