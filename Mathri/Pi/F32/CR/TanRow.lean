@@ -17,6 +17,7 @@ module
 
 public import Mathri.IR.Cold
 public import Mathri.Pi.F32.Spec
+public import Mathri.Pi.F32.CR.RowEnd
 public import Mathri.Tan.F32.CR.Row
 import Mathri.F32.Step
 import Mathri.F32.Hard
@@ -48,13 +49,13 @@ def trF (x : Binary32) : Binary32 := rndF (ktan (trI x) (extF (trR x)))
 
 /-- The whole function in round-to-nearest, with `g` as its slow path. -/
 def trFn (g : Binary32 → Binary32) (x : Binary32) : Binary32 :=
-  if ExecFloat.Binary.abs x < (ExecFloat.Binary.ofNatBits 0x47000000 : Binary32) then
+  if rowIn 0x47000000 x then
     if (ExecFloat.Binary.ofNatBits 0 : Binary32) < ExecFloat.Binary.abs (trR x) then trF x else g x
   else g x
 
 /-- The program in round-to-nearest. -/
 def trIR (g : Fn1) (cold : String) : Exp [.f32] .f32 :=
-  .ite (.expect (.lt (.abs (v# 0)) (.f32 0x47000000)) true)
+  .ite (.expect (.ult (.and (.bits (v# 0)) (.word 0x7fffffff#32)) (.word 0x47000000#32)) true)
     (.let_ (.add (v# 0) (.f32 0x47c00000))
     (.let_ (.sub (v# 1) (.sub (v# 0) (.f32 0x47c00000)))
     (.ite (.expect (.lt (.f32 0) (.abs (v# 0))) true)
@@ -66,8 +67,8 @@ def trIR (g : Fn1) (cold : String) : Exp [.f32] .f32 :=
 
 theorem trIR_eval (g : Fn1) (cold : String) (x : Binary32) :
     (trIR g cold).eval (.cons x .nil) = trFn g.run x := by
-  unfold Exp.eval trIR trFn
-  simp only [Exp.evalP, Env.get, decide_eq_true_eq, ktanIR_eval]
+  unfold Exp.eval trIR trFn rowIn
+  simp only [Exp.evalP, Env.get, BitVec.ult, decide_eq_true_eq, ktanIR_eval]
   rfl
 
 /-! ## The reduction -/
@@ -78,29 +79,13 @@ private theorem c_dec : F32.Fin32 (ExecFloat.Binary.ofNatBits 0x47c00000 : Binar
   obtain ⟨a, b⟩ := F32.of_decodes (w := 0x47c00000) (q := 98304) (by decide +kernel)
   exact ⟨a, b.trans (by norm_num)⟩
 
-private theorem end_dec : F32.Fin32 (ExecFloat.Binary.ofNatBits 0x47000000 : Binary32) ∧
-    F32.val (ExecFloat.Binary.ofNatBits 0x47000000 : Binary32) = 32768 := by
-  obtain ⟨a, b⟩ := F32.of_decodes (w := 0x47000000) (q := 32768) (by decide +kernel)
-  exact ⟨a, b.trans (by norm_num)⟩
-
 private theorem lt_end {x : Binary32} (hx : F32.Fin32 x) :
-    ExecFloat.Binary.abs x < (ExecFloat.Binary.ofNatBits 0x47000000 : Binary32) ↔
-      |F32.val x| < 32768 := by
-  rw [F32.lt_iff (F32.abs_fin hx) end_dec.1, F32.val_abs hx, end_dec.2]
+    rowIn 0x47000000 x = true ↔ |F32.val x| < 32768 := by
+  rw [rowIn_fin (by decide) (by decide) hx]
+  norm_num [F32.wordAbs32]
 
-private theorem not_lt_end {x : Binary32} (hx : ¬ F32.Fin32 x) :
-    ¬ ExecFloat.Binary.abs x < (ExecFloat.Binary.ofNatBits 0x47000000 : Binary32) := by
-  have hw := F32.toNatBits_abs32 x
-  cases hn : ExecFloat.Binary.isNaN x
-  · rw [F32.word_inf (Bool.eq_false_iff.2 hx) hn] at hw
-    rw [← ExecFloat.Binary.ofNatBits_toNatBits (ExecFloat.Binary.abs x), hw]
-    decide +kernel
-  · refine ExecFloat.Binary.not_lt_of_isNaN (.inl (F32.nan_of_word ?_))
-    have h1 : ExecFloat.Binary.toNatBits x % 2 ^ 31 ≠ 0x7f800000 := fun h => by
-      rw [(F32.inf_of_magword h).2] at hn; exact Bool.noConfusion hn
-    have h2 : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x7f800000 :=
-      fun h => hx (F32.fin_of_magword h)
-    omega
+private theorem not_lt_end {x : Binary32} (hx : ¬ F32.Fin32 x) : ¬ rowIn 0x47000000 x = true :=
+  rowIn_not_fin (by decide) hx
 
 /-- **The reduction**: `r = x - K/128` exactly, `|r| ≤ 1/256`, and the row is `K` modulo 128. -/
 private theorem red_spec {x : Binary32} (hx : F32.Fin32 x) (hb : |F32.val x| < 32768) :
