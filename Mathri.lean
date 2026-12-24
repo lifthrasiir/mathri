@@ -2195,7 +2195,10 @@ public import Mathri.F64.SignBit
 public import Mathri.F64.Split
 public import Mathri.F64.Sqrt
 public import Mathri.Hypot.F32.CR.Core
+public import Mathri.Hypot.F32.CR.Fast
+public import Mathri.Hypot.F32.CR.Fn
 public import Mathri.Hypot.F32.CR.Gen
+public import Mathri.Hypot.F32.CR.GenSq
 public import Mathri.Hypot.F32.CR.Kernel
 public import Mathri.Hypot.F32.CR.Mid
 public import Mathri.Hypot.F32.CR.Near

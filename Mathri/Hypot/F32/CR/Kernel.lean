@@ -108,7 +108,7 @@ def hkIR : Exp [.f64, .f64] .f64 :=
 def hkCall {Γ : List Ty} (X Y : Exp Γ .f64) : Exp Γ .f64 :=
   .call (ps := [.f64, .f64]) "hypotf_ker" .hot hkIR (.tcons X (.tcons Y .tnil))
 
-private theorem hkSlowIR_eval (P Q s : Binary64) (t : BitVec 64) :
+theorem hkSlowIR_eval (P Q s : Binary64) (t : BitVec 64) :
     hkSlowIR.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons t (.cons s (.cons Q (.cons P .nil)))) =
       hkSlow P Q s t := by
   simp only [hkSlowIR, hkSlow, Exp.evalP, Env.get, decide_eq_true_eq]

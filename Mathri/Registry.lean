@@ -424,6 +424,7 @@ public import Mathri.Pow.F64.CR.LnInst
 public import Mathri.Pow.F64.P0.LnInstN
 public import Mathri.Pow.F64.IN.Inst
 public import Mathri.Hypot.F32.CR.Gen
+public import Mathri.Hypot.F32.CR.GenSq
 public import Mathri.Hypot.F32.IN.AnyGen
 public import Mathri.Exp.F32.IN.Gen
 public import Mathri.Exp10.F32.IN.Gen
@@ -1778,7 +1779,8 @@ def hypotf : Fam where
   ladder := [prog Hypot.ofHypotf Hypot.F32.P20.Gen.certified,
     prog Hypot.ofHypotfCR Hypot.F32.CR.Gen.certified]
   ladderNoFma := [prog Hypot.ofHypotf Hypot.F32.P20.Gen.certified,
-    prog Hypot.ofHypotfCR Hypot.F32.CR.Gen.certified]
+    prog Hypot.ofHypotfCR Hypot.F32.CR.Gen.crNoFma]
+  work := [prog Hypot.ofHypotfCR Hypot.F32.CR.GenSq.certified]
 
 def hypot : Fam where
   F := Hypot.hypot
