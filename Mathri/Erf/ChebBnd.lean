@@ -252,4 +252,18 @@ theorem chebZOK_spec {p : List ℚ} {K s n t : ℕ} {e : ℚ} (hz : isZ K p = tr
   rw [pow_add 2 K] at hb
   linarith only [h3, hb]
 
+/-- Integers over `2^160` give themselves back. -/
+theorem toZ_fix (A : List ℤ) :
+    isZ 160 (A.map fun z : ℤ => (z : ℚ) / 2 ^ 160) = true ∧
+      toZ 160 (A.map fun z : ℤ => (z : ℚ) / 2 ^ 160) = A := by
+  have e : ∀ z : ℤ, (z : ℚ) / 2 ^ 160 * 2 ^ 160 = z := fun z => by field_simp
+  constructor
+  · unfold isZ; rw [List.all_eq_true]; intro q hq
+    obtain ⟨z, -, rfl⟩ := List.mem_map.1 hq
+    rw [e, Rat.den_intCast]; rfl
+  · unfold toZ; rw [List.map_map]
+    conv_rhs => rw [← List.map_id A]
+    refine List.map_congr_left fun z _ => ?_
+    simp only [Function.comp_apply, e, Rat.num_intCast, id]
+
 end Mathri.Erf

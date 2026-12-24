@@ -67,18 +67,32 @@ def gcellOK (G : TMod) (ws : List ℕ) (i : ℕ) (C : GCell) : Bool :=
     decide (5 / 4 + G.e + pabs (pshift G.p (cellT i)).tail (1 / 16) / 16 ≤
       (pshift G.p (cellT i)).headD 0)
 
-private theorem toZ_fix (A : List ℤ) :
-    isZ 160 (A.map fun z : ℤ => (z : ℚ) / 2 ^ 160) = true ∧
-      Erf.toZ 160 (A.map fun z : ℤ => (z : ℚ) / 2 ^ 160) = A := by
-  have e : ∀ z : ℤ, (z : ℚ) / 2 ^ 160 * 2 ^ 160 = z := fun z => by field_simp
-  constructor
-  · unfold isZ; rw [List.all_eq_true]; intro q hq
-    obtain ⟨z, -, rfl⟩ := List.mem_map.1 hq
-    rw [e, Rat.den_intCast]; rfl
-  · unfold Erf.toZ; rw [List.map_map]
-    conv_rhs => rw [← List.map_id A]
-    refine List.map_congr_left fun z _ => ?_
-    simp only [Function.comp_apply, e, Rat.num_intCast, id]
+/-- The part of `[-1/16, 1/16]` that holds `h`. -/
+theorem cell_part {s : ℕ} (hs4 : 4 ≤ s) {h : ℝ} (hr : |h| ≤ 1 / 16) :
+    ∃ T : ℕ, T < 2 ^ (s - 4) ∧ (2 * T - (2 ^ (s - 4) : ℕ) : ℝ) / 2 ^ s ≤ h ∧
+      h ≤ (2 * T + 2 - (2 ^ (s - 4) : ℕ)) / 2 ^ s := by
+  obtain ⟨h1, h2⟩ := abs_le.1 hr
+  obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le hs4
+  rw [hd, Nat.add_sub_cancel_left]
+  have hdp : (0 : ℝ) < 2 ^ d := by positivity
+  have hN : (1 : ℝ) ≤ 2 ^ d := one_le_pow₀ (by norm_num)
+  have hs0 : (0 : ℝ) < 2 ^ (4 + d) := by positivity
+  have e : (2 : ℝ) ^ (4 + d) = 16 * 2 ^ d := by rw [pow_add]; norm_num
+  have v1 : 0 ≤ (16 * h + 1) * 2 ^ d := mul_nonneg (by linarith only [h1]) hdp.le
+  rcases h2.eq_or_lt with h3 | h3
+  · refine ⟨2 ^ d - 1, Nat.sub_lt (Nat.two_pow_pos d) one_pos, ?_, ?_⟩
+    · rw [div_le_iff₀ hs0, h3, e]; push_cast [Nat.cast_sub (Nat.one_le_two_pow (n := d))]
+      linarith only
+    · rw [le_div_iff₀ hs0, h3, e]; push_cast [Nat.cast_sub (Nat.one_le_two_pow (n := d))]
+      linarith only
+  · have hv0 : 0 ≤ (16 * h + 1) * 2 ^ d / 2 := by linarith only [v1]
+    refine ⟨⌊(16 * h + 1) * 2 ^ d / 2⌋₊, ?_, ?_, ?_⟩
+    · rw [Nat.floor_lt hv0]; push_cast
+      have := mul_lt_mul_of_pos_right (show 16 * h + 1 < 2 by linarith only [h3]) hdp
+      linarith only [this]
+    · rw [div_le_iff₀ hs0, e]; push_cast; linarith only [Nat.floor_le hv0]
+    · rw [le_div_iff₀ hs0, e]; push_cast
+      linarith only [Nat.lt_floor_add_one ((16 * h + 1) * 2 ^ d / 2)]
 
 /-- A polynomial from its constant and a bound of the rest. -/
 private theorem headD_sub_le {p : List ℚ} {r : ℚ} {h : ℝ} (hh : |h| ≤ r) :
@@ -134,29 +148,7 @@ theorem gcellOK_spec {G : TMod} (hG : GammaWTM G) {ws : List ℕ} {i : ℕ} {C :
     rw [pv_denP, hD, denR, htx]
   -- the polynomial of the check
   obtain ⟨z1, z2⟩ := toZ_fix C.A
-  obtain ⟨T, hT, t1, t2⟩ : ∃ T : ℕ, T < 2 ^ (C.s - 4) ∧ (2 * T - (2 ^ (C.s - 4) : ℕ) : ℝ) / 2 ^ C.s ≤ val h ∧
-      val h ≤ (2 * T + 2 - (2 ^ (C.s - 4) : ℕ)) / 2 ^ C.s := by
-    obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le hs4
-    rw [hd, Nat.add_sub_cancel_left]
-    have hdp : (0 : ℝ) < 2 ^ d := by positivity
-    have hN : (1 : ℝ) ≤ 2 ^ d := one_le_pow₀ (by norm_num)
-    have hs0 : (0 : ℝ) < 2 ^ (4 + d) := by positivity
-    have e : (2 : ℝ) ^ (4 + d) = 16 * 2 ^ d := by rw [pow_add]; norm_num
-    have v1 : 0 ≤ (16 * val h + 1) * 2 ^ d := mul_nonneg (by linarith only [h1]) hdp.le
-    rcases h2.eq_or_lt with h3 | h3
-    · refine ⟨2 ^ d - 1, Nat.sub_lt (Nat.two_pow_pos d) one_pos, ?_, ?_⟩
-      · rw [div_le_iff₀ hs0, h3, e]; push_cast [Nat.cast_sub (Nat.one_le_two_pow (n := d))]
-        linarith only
-      · rw [le_div_iff₀ hs0, h3, e]; push_cast [Nat.cast_sub (Nat.one_le_two_pow (n := d))]
-        linarith only
-    · have hv0 : 0 ≤ (16 * val h + 1) * 2 ^ d / 2 := by linarith only [v1]
-      refine ⟨⌊(16 * val h + 1) * 2 ^ d / 2⌋₊, ?_, ?_, ?_⟩
-      · rw [Nat.floor_lt hv0]; push_cast
-        have := mul_lt_mul_of_pos_right (show 16 * val h + 1 < 2 by linarith only [h3]) hdp
-        linarith only [this]
-      · rw [div_le_iff₀ hs0, e]; push_cast; linarith only [Nat.floor_le hv0]
-      · rw [le_div_iff₀ hs0, e]; push_cast
-        linarith only [Nat.lt_floor_add_one ((16 * val h + 1) * 2 ^ d / 2)]
+  obtain ⟨T, hT, t1, t2⟩ := cell_part hs4 hr
   have b1 := chebZOK_spec (e := 1 / 2 ^ 50) z1
     (by rw [z2]; exact List.all_eq_true.1 hch T (List.mem_range.2 hT)) t1 t2
   have b2 := abs_pv_le (r := 1 / 16) (s := val h) (by push_cast; exact hr)
