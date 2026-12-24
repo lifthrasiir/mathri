@@ -327,6 +327,8 @@ public import Mathri.Rootn.F32.CR.Gen
 public import Mathri.Rootn.F32.IN.Gen
 public import Mathri.Rootn.F64.P0.Inst
 public import Mathri.Rootn.F64.P12.Inst
+public import Mathri.Rootn.F64.CR.Inst
+public import Mathri.Rootn.F64.IN.Inst
 public import Mathri.Compoundn.Promise
 public import Mathri.Compoundn.F32.P0.Inst
 public import Mathri.Compoundn.F32.P14.Inst
@@ -335,6 +337,8 @@ public import Mathri.Compoundn.F32.CR.Gen
 public import Mathri.Compoundn.F32.IN.Gen
 public import Mathri.Compoundn.F64.P0.Inst
 public import Mathri.Compoundn.F64.P12.Inst
+public import Mathri.Compoundn.F64.CR.Inst
+public import Mathri.Compoundn.F64.IN.Inst
 public import Mathri.Cbrt.Promise
 public import Mathri.Cbrt.F32.CR.Gen
 public import Mathri.Cbrt.F32.P16.Gen
@@ -390,6 +394,8 @@ public import Mathri.Tgamma.F32.IN.Gen
 public import Mathri.Tgamma.F32.P0.Gen
 public import Mathri.Tgamma.F32.P0.GenFma
 public import Mathri.Tgamma.F64.P0.Gen
+public import Mathri.Tgamma.F64.CR.Gen
+public import Mathri.Tgamma.F64.IN.Gen
 public import Mathri.Tgamma.F64.P4.Gen
 public import Mathri.Lgamma.Promise
 public import Mathri.Lgamma.F32.CR.Gen
@@ -405,6 +411,8 @@ public import Mathri.Erfc.F64.IN.GenFma
 public import Mathri.Lgamma.F32.P0.Gen
 public import Mathri.Lgamma.F32.P0.GenFast
 public import Mathri.Lgamma.F64.P0.Gen
+public import Mathri.Lgamma.F64.CR.Gen
+public import Mathri.Lgamma.F64.IN.Gen
 public import Mathri.Pow.F64.CR.Inst
 public import Mathri.Pow.F64.CR.LnInst
 public import Mathri.Pow.F64.P0.LnInstN
@@ -1177,12 +1185,13 @@ def rootnf : Fam where
     prog Rootn.ofRootnf Rootn.F32.P0.NoFma.rootnf_p0,
     prog Rootn.ofRootnfCR Rootn.F32.CR.Gen.rootnf_cr]
 
-/-- No `cr` (`Rootn.rootn.noCR`). -/
 def rootn : Fam where
   F := Rootn.rootn
   ladder := [prog Rootn.ofRootn Rootn.F64.P12.Inst.rootn_p12,
-    prog Rootn.ofRootn Rootn.F64.P0.Inst.rootn_p0]
-  ladderNoFma := [prog Rootn.ofRootn Rootn.F64.P0.Inst.rootn_p0NoFma]
+    prog Rootn.ofRootn Rootn.F64.P0.Inst.rootn_p0,
+    prog Rootn.ofRootnCR Rootn.F64.CR.Inst.rootn_cr]
+  ladderNoFma := [prog Rootn.ofRootn Rootn.F64.P0.Inst.rootn_p0NoFma,
+    prog Rootn.ofRootnCR Rootn.F64.CR.Inst.rootn_crNoFma]
 
 def compoundnf : Fam where
   F := Compoundn.compoundnf
@@ -1193,12 +1202,13 @@ def compoundnf : Fam where
     prog Compoundn.ofCompoundnf Compoundn.F32.P0.Inst.compoundnf_p0NoFma,
     prog Compoundn.ofCompoundnfCR Compoundn.F32.CR.Gen.compoundnf_cr]
 
-/-- No `cr` (`Compoundn.compoundn.noCR`). -/
 def compoundn : Fam where
   F := Compoundn.compoundn
   ladder := [prog Compoundn.ofCompoundn Compoundn.F64.P12.Inst.compoundn_p12,
-    prog Compoundn.ofCompoundn Compoundn.F64.P0.Inst.compoundn_p0]
-  ladderNoFma := [prog Compoundn.ofCompoundn Compoundn.F64.P0.Inst.compoundn_p0NoFma]
+    prog Compoundn.ofCompoundn Compoundn.F64.P0.Inst.compoundn_p0,
+    prog Compoundn.ofCompoundnCR Compoundn.F64.CR.Inst.compoundn_cr]
+  ladderNoFma := [prog Compoundn.ofCompoundn Compoundn.F64.P0.Inst.compoundn_p0NoFma,
+    prog Compoundn.ofCompoundnCR Compoundn.F64.CR.Inst.compoundn_crNoFma]
 
 /-- `cr` serves every name below the `pN` tiers, which are proved in every mode and compute the
 core in binary64 (`Mathri.Cbrt.F32.mgFn`): `p16`, `p6` and `p3` with FMA, `p16`, `p11` and `p3`
@@ -1312,13 +1322,14 @@ def tgammaf : Fam where
   ladderNoFma := [prog Tgamma.ofTgammaf Tgamma.F32.P0.Gen.certified,
     prog Tgamma.ofTgammafCR Tgamma.F32.CR.Gen.cr]
 
-/-- `p0` only for now (`tgamma64.noCR`); the FMA-free ladder runs the FMA-free variant under the
-same name. -/
+/-- `p4`, `p0` and `cr`, each with a variant with FMA and one without. -/
 def tgamma : Fam where
   F := Tgamma.tgamma64
-  ladder := [prog Tgamma.ofTgamma Tgamma.F64.P4.Gen.p4, prog Tgamma.ofTgamma Tgamma.F64.P0.Gen.p0]
+  ladder := [prog Tgamma.ofTgamma Tgamma.F64.P4.Gen.p4, prog Tgamma.ofTgamma Tgamma.F64.P0.Gen.p0,
+    prog Tgamma.ofTgammaCR Tgamma.F64.CR.Gen.cr]
   ladderNoFma := [prog Tgamma.ofTgamma Tgamma.F64.P4.Gen.p4NoFma,
-    prog Tgamma.ofTgamma Tgamma.F64.P0.Gen.p0NoFma]
+    prog Tgamma.ofTgamma Tgamma.F64.P0.Gen.p0NoFma,
+    prog Tgamma.ofTgammaCR Tgamma.F64.CR.Gen.crNoFma]
 
 /-- Neither program has an FMA: each serves both kinds of target. `cr` runs every name: the `p0`
 program (`Mathri.Lgamma.F32.P0.Gen`, under the same axiom) has fewer exceptions, and is a work
@@ -1332,12 +1343,12 @@ def lgammaf : Fam where
   work := [prog Lgamma.ofLgammaf Lgamma.F32.P0.Gen.certified]
   workNoFma := [prog Lgamma.ofLgammaf Lgamma.F32.P0.Gen.certified]
 
-/-- `p0` only for now (`lgamma64.noCR`); the FMA-free ladder runs the FMA-free variant under the
-same name. -/
+/-- `p0` and `cr`, each with a variant with FMA and one without. -/
 def lgamma : Fam where
   F := Lgamma.lgamma64
-  ladder := [prog Lgamma.ofLgamma Lgamma.F64.P0.Gen.p0]
-  ladderNoFma := [prog Lgamma.ofLgamma Lgamma.F64.P0.Gen.p0NoFma]
+  ladder := [prog Lgamma.ofLgamma Lgamma.F64.P0.Gen.p0, prog Lgamma.ofLgammaCR Lgamma.F64.CR.Gen.cr]
+  ladderNoFma := [prog Lgamma.ofLgamma Lgamma.F64.P0.Gen.p0NoFma,
+    prog Lgamma.ofLgammaCR Lgamma.F64.CR.Gen.crNoFma]
 
 def atan2f : Fam where
   F := Atan2.atan2f
@@ -1958,7 +1969,10 @@ def inFams : List InFam :=
    ⟨Pow.powfIn, Pow.ofPowfIn Pow.F32.IN.Inst.powf_in⟩,
    ⟨Pow.pownfIn, Pow.ofPownfIn Pow.F32.IN.Inst.pownf_in⟩,
    ⟨Rootn.rootnfIn, Rootn.ofRootnfIn Rootn.F32.IN.Gen.rootnf_in⟩,
+   ⟨Rootn.rootnIn, Rootn.ofRootnIn Rootn.F64.IN.Inst.rootn_in Rootn.F64.IN.Inst.rootn_inNoFma⟩,
    ⟨Compoundn.compoundnfIn, Compoundn.ofCompoundnfIn Compoundn.F32.IN.Gen.compoundnf_in⟩,
+   ⟨Compoundn.compoundnIn, Compoundn.ofCompoundnIn Compoundn.F64.IN.Inst.compoundn_in
+     Compoundn.F64.IN.Inst.compoundn_inNoFma⟩,
    ⟨Pow.powrfIn, Pow.ofPowrfIn Pow.F32.IN.Inst.powrf_in⟩,
    ⟨Pow.powIn, Pow.ofPowIn Pow.F64.IN.Inst.pow_in Pow.F64.IN.Inst.pow_inNoFma⟩,
    ⟨Pow.pownIn, Pow.ofPownIn Pow.F64.IN.Inst.pown_in Pow.F64.IN.Inst.pown_inNoFma⟩,
@@ -2020,7 +2034,11 @@ def inFams : List InFam :=
    ⟨Cbrt.cbrtIn, Cbrt.ofCbrtIn Cbrt.F64.IN.Gen.cbrt_in⟩,
    ⟨Rsqrt.rsqrtIn, Rsqrt.ofRsqrtIn Rsqrt.F64.IN.Gen.rsqrt_in⟩,
    ⟨Erf.erfIn, Erf.ofErfIn Erf.F64.IN.GenFma.erf_in Erf.F64.IN.Gen.erf_inNoFma⟩,
-   ⟨Erfc.erfcIn, Erfc.ofErfcIn Erfc.F64.IN.GenFma.erfc_in Erfc.F64.IN.Gen.erfc_inNoFma⟩]
+   ⟨Erfc.erfcIn, Erfc.ofErfcIn Erfc.F64.IN.GenFma.erfc_in Erfc.F64.IN.Gen.erfc_inNoFma⟩,
+   ⟨Tgamma.tgammaIn,
+     Tgamma.ofTgammaIn Tgamma.F64.IN.Gen.tgamma_in Tgamma.F64.IN.Gen.tgamma_inNoFma⟩,
+   ⟨Lgamma.lgammaIn,
+     Lgamma.ofLgammaIn Lgamma.F64.IN.Gen.lgamma_in Lgamma.F64.IN.Gen.lgamma_inNoFma⟩]
 
 /-- The families whose `mathri_<func>_cr` takes the directed rounding modes from a strict interval
 version (`Mathri.Dir32`), in the order of the C. -/
@@ -2153,6 +2171,12 @@ def dirs64 : List Dir64 :=
      fun _ h x hx hd => by rw [Erased.out_mk]; exact Log2p1.log2p1In_strict h hx hd⟩,
    ⟨"log10p1", .mk Log10p1.l10p1, (-1 < ·), Log10p1.log10p1In,
      Log10p1.ofLog10p1In Log10p1.F64.IN.Inst.log10p1_in Log10p1.F64.IN.Inst.log10p1_inNoFma,
+     fun _ h x hx hd => by rw [Erased.out_mk]; exact h.1 x hx hd⟩,
+   ⟨"tgamma", .mk Real.Gamma, Tgamma.Reg, Tgamma.tgammaIn,
+     Tgamma.ofTgammaIn Tgamma.F64.IN.Gen.tgamma_in Tgamma.F64.IN.Gen.tgamma_inNoFma,
+     fun _ h x hx hd => by rw [Erased.out_mk]; exact h.1 x hx hd⟩,
+   ⟨"lgamma", .mk Lgamma.lgam, Tgamma.Reg, Lgamma.lgammaIn,
+     Lgamma.ofLgammaIn Lgamma.F64.IN.Gen.lgamma_in Lgamma.F64.IN.Gen.lgamma_inNoFma,
      fun _ h x hx hd => by rw [Erased.out_mk]; exact h.1 x hx hd⟩]
 
 /-- Fast paths of the directed roundings of `dirs64` entries, run in the caller's mode before the
@@ -2188,12 +2212,25 @@ def dirs64Of2F : List Dir64Of2F :=
 
 /-- The binary64 families of a float and an integer whose `mathri_<func>_cr` takes the directed
 rounding modes from a strict interval version that may fail (`Mathri.Dir64N`), in the order of the
-C: `pown` for `n` outside `-180` to `13113`, where a run that returns is correctly rounded and a
-run that cannot decide aborts in `mathri_fail`. -/
+C: `pown` for `n` outside `-180` to `13113`, `rootn` for `n` outside `-4` to `4` and `compoundn`
+outside its `CompoundnNF64`, where a run that returns is correctly rounded and a run that cannot
+decide aborts in `mathri_fail`. -/
 def dirs64N : List Dir64N :=
   [⟨"pown", .mk fun x n => x ^ n, fun vx _ => vx ≠ 0, Pow.pownIn,
      Pow.ofPownIn Pow.F64.IN.Inst.pown_in Pow.F64.IN.Inst.pown_inNoFma,
-     fun _ h x n hx hd hf => by rw [Erased.out_mk]; exact h.1 x n hx hd hf⟩]
+     fun _ h x n hx hd hf => by rw [Erased.out_mk]; exact h.1 x n hx hd hf⟩,
+   ⟨"rootn", .mk Rootn.rootR, fun vx N => vx ≠ 0 ∧ N ≠ 0 ∧ (0 < vx ∨ N % 2 = 1), Rootn.rootnIn,
+     Rootn.ofRootnIn Rootn.F64.IN.Inst.rootn_in Rootn.F64.IN.Inst.rootn_inNoFma,
+     fun _ h x n hx hd hf => by
+       rw [Erased.out_mk]
+       exact h.1 x n ⟨hx, hd.1, fun e => hd.2.1 (by rw [e]; rfl), hd.2.2⟩ hf⟩,
+   ⟨"compoundn", .mk fun x n => (1 + x) ^ n, fun vx N => -1 < vx ∧ vx ≠ 0 ∧ N ≠ 0,
+     Compoundn.compoundnIn,
+     Compoundn.ofCompoundnIn Compoundn.F64.IN.Inst.compoundn_in
+       Compoundn.F64.IN.Inst.compoundn_inNoFma,
+     fun _ h x n hx hd hf => by
+       rw [Erased.out_mk]
+       exact h.1 x n ⟨hx, hd.1, hd.2.1, fun e => hd.2.2 (by rw [e]; rfl)⟩ hf⟩]
 
 /-- The program run outside round-to-nearest by the FMA-free `mathri_atanf_p0` and
 `mathri_atanf_p13`. -/

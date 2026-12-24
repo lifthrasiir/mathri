@@ -63,7 +63,7 @@ When `MATHRI_IMPLS` is set to 1 (typically for tests), `mathri.h` also declares 
 | **[`atanpif`](docs/atanpif.md)** | 60.3ᶜ / 20.3ᶜ | 73.5 / 8.0 | 73.5 / 8.0 | 88.7 / 9.1 | ([`atanpif_cell`](Mathri/Atanpi/F32/CR/TMD.lean#L193)) |
 | **[`cbrt`](docs/cbrt.md)** | 50.1ᵃ / 7.0ᵃ | 89.6 / 18.7 | 89.6 / 18.7 | 83.7 / 18.2 | — |
 | **[`cbrtf`](docs/cbrtf.md)** | 41.3ᶜ / 8.1ᵃ | 46.7 / 7.0 | 46.7 / 7.0 | 62.8 / 8.2 | — |
-| **[`compoundn`](docs/compoundn.md)** | — | — | 103 / 32.5 | — | — |
+| **[`compoundn`](docs/compoundn.md)** | — | 93.5 / 33.5 | 103 / 32.5 | 103 / 37.0 | [`pow_tmd`](Mathri/Pow/F64/CR/TMD.lean#L62), [`pow_in_tmd`](Mathri/Pow/F64/IN/TMD.lean#L42), [`compoundn_over_tmd`](Mathri/Compoundn/F64/CR/TMD.lean#L33) (`1 + x` exact, `n` in [-180,13113]) |
 | **[`compoundnf`](docs/compoundn.md)** | — | 84.0 / 27.6 | 69.5 / 16.1 | 114 / 79.2 | — |
 | **[`cos`](docs/cos.md)** | 61.9ᶜ / 13.0ᶜ | 58.9 / 21.4 | 45.9 / 9.1 | 91.1 / 23.5 | [`cos_tmd`](Mathri/Cos/F64/CR/TMD.lean#L43) |
 | **[`cosf`](docs/cosf.md)** | 43.5ᶜ / 10.0ᶜ | 45.2 / 9.0 | 45.2 / 9.0 | 67.2 / 10.9 | ([`cosf_tmd`](Mathri/Cos/F32/CR/TMD.lean#L98), [`cosf_cell`](Mathri/Cos/F32/CR/CellPoly/TMD.lean#L343)) |
@@ -89,7 +89,7 @@ When `MATHRI_IMPLS` is set to 1 (typically for tests), `mathri.h` also declares 
 | **[`expm1f`](docs/expm1f.md)** | 44.1ᶜ / 8.7ᶜ | 71.9 / 10.8 | 45.3 / 7.1 | 84.7 / 12.6 | [`expm1f_cell`](Mathri/Expm1/F32/CR/TMD.lean#L145) |
 | **[`hypot`](docs/hypot.md)** | 43.8ᵃ / 5.0ᵃ | 46.0 / 8.7 | 40.2 / 5.3 | 65.7 / 12.8 | — |
 | **[`hypotf`](docs/hypotf.md)** | 29.1ᵍ / 4.0ᵃ | 33.0 / 4.3 | 33.0 / 4.3 | 59.4 / 7.0 | — |
-| **[`lgamma`](docs/lgamma.md)** | 126ᵍ / 52.4ᶜ | — | 170 / 77.1 | — | — |
+| **[`lgamma`](docs/lgamma.md)** | 126ᵍ / 52.4ᶜ | 243 / 106 | 170 / 77.2 | 260 / 109 | [`lgamma_tmd`](Mathri/Lgamma/F64/CR/TMD.lean#L57) |
 | **[`lgammaf`](docs/lgamma.md)** | 88.6ᶜ / 53.0ᶜ | 217 / 68.1 | 189 / 58.9 | 234 / 70.5 | ([`lgammaf_cell`](Mathri/Lgamma/F32/CR/TMD.lean#L1057)) |
 | **[`log`](docs/log.md)** | 47.3ᵍ / 9.4ᵍ | 63.7 / 15.2 | 53.4 / 9.1 | 83.7 / 17.5 | [`log_tmd`](Mathri/Log/F64/CR/TMD.lean#L39) |
 | **[`log10`](docs/log10.md)** | 50.2ᵃ / 13.6ᶜ | 63.5 / 15.2 | 53.4 / 9.0 | 84.7 / 17.8 | [`log10_tmd`](Mathri/Log10/F64/CR/TMD.lean#L51) |
@@ -103,13 +103,13 @@ When `MATHRI_IMPLS` is set to 1 (typically for tests), `mathri.h` also declares 
 | **[`log2p1`](docs/log2p1.md)** | 110ᶜ / 34.4ᶜ | 82.6 / 20.2 | 69.5 / 12.6 | 99.3 / 21.8 | [`log2p1_tmd`](Mathri/Log2p1/F64/CR/TMD.lean#L44) |
 | **[`log2p1f`](docs/log2p1f.md)** | 41.5ᶜ / 8.1ᶜ | 67.4 / 9.5 | 62.1 / 9.0 | 88.2 / 12.8 | [`log2p1f_cell`](Mathri/Log2p1/F32/CR/TMD.lean#L687) |
 | **[`logf`](docs/logf.md)** | 35.9ᵃ / 5.7ᵍ | 51.6 / 7.5 | 47.6 / 7.0 | 83.9 / 10.3 | ([`logf_cell`](Mathri/Log/F32/CR/CellPoly/TMD.lean#L144)) |
-| **[`pow`](docs/pow.md)** | 80.0ᵍ / 15.8ᵍ | 96.3 / 33.5 | 75.6 / 17.6 | 131 / 39.8 | [`pow_tmd`](Mathri/Pow/F64/CR/TMD.lean#L62) (`y` in [-180,13113] ∩ ℤ) |
+| **[`pow`](docs/pow.md)** | 80.0ᵍ / 15.8ᵍ | 85.2 / 22.0 | 75.6 / 17.6 | 119 / 27.6 | [`pow_tmd`](Mathri/Pow/F64/CR/TMD.lean#L62) (`y` in [-180,13113] ∩ ℤ) |
 | **[`powf`](docs/powf.md)** | 65.8ᵍ / 9.3ᵃ | 83.1 / 13.4 | 73.5 / 10.3 | 112 / 22.6 | [`powf_tmd`](Mathri/Pow/F32/CR/TMD.lean#L73) |
-| **[`pown`](docs/pow.md)** | — | 69.5 / 31.3 | 50.6 / 17.3 | 85.8 / 37.6 | [`pow_tmd`](Mathri/Pow/F64/CR/TMD.lean#L62) (`n` in [-180,13113]) |
-| **[`powr`](docs/pow.md)** | — | 96.3 / 33.4 | 75.6 / 17.6 | 131 / 39.7 | [`pow_tmd`](Mathri/Pow/F64/CR/TMD.lean#L62) (`y` in [-180,13113] ∩ ℤ) |
+| **[`pown`](docs/pow.md)** | — | 59.3 / 21.4 | 50.6 / 17.6 | 75.4 / 27.1 | [`pow_tmd`](Mathri/Pow/F64/CR/TMD.lean#L62) (`n` in [-180,13113]) |
+| **[`powr`](docs/pow.md)** | — | 85.2 / 22.0 | 75.6 / 17.6 | 119 / 27.6 | [`pow_tmd`](Mathri/Pow/F64/CR/TMD.lean#L62) (`y` in [-180,13113] ∩ ℤ) |
 | **[`pownf`](docs/powf.md)** | — | 49.0 / 13.3 | 40.2 / 11.1 | 67.8 / 22.2 | [`powf_tmd`](Mathri/Pow/F32/CR/TMD.lean#L73), [`pownf_tmd`](Mathri/Pow/F32/CR/TMD.lean#L84) |
 | **[`powrf`](docs/powf.md)** | — | 83.0 / 13.3 | 73.5 / 10.3 | 112 / 22.6 | [`powf_tmd`](Mathri/Pow/F32/CR/TMD.lean#L73) |
-| **[`rootn`](docs/rootn.md)** | — | — | 119 / 32.8 | — | — |
+| **[`rootn`](docs/rootn.md)** | — | 104 / 36.0 | 119 / 32.8 | 115 / 40.7 | — (`n` in [-4,4]) |
 | **[`rootnf`](docs/rootn.md)** | — | 94.8 / 17.2 | 73.9 / 10.0 | 110 / 69.2 | [`rootnf_tmd`](Mathri/Rootn/F32/CR/TMD.lean#L43), [`rootnf_in_tmd`](Mathri/Rootn/F32/IN/TMD.lean#L41) |
 | **[`rsqrt`](docs/rsqrt.md)** | 38.8ᶜ / 5.1ᶜ | 79.3 / 13.6 | 79.3 / 13.6 | 73.7 / 12.8 | — |
 | **[`rsqrtf`](docs/rsqrtf.md)** | 37.2ᶜ / 4.3ᶜ | 30.0 / 4.0 | 30.0 / 4.0 | 45.0 / 4.8 | — |
@@ -125,7 +125,7 @@ When `MATHRI_IMPLS` is set to 1 (typically for tests), `mathri.h` also declares 
 | **[`tanhf`](docs/sinhf.md)** | 41.8ᶜ / 8.1ᶜ | 70.0 / 10.6 | 70.0 / 10.6 | 96.2 / 13.2 | ([`tanhf_tmd`](Mathri/Sinh/F32/CR/TMD.lean#L101), [`tanhf_cell`](Mathri/Sinh/F32/CR/CellPoly/TMD.lean#L148)) |
 | **[`tanpi`](docs/pi.md)** | 56.0ᵃ / 17.7ᶜ | 94.4 / 39.1 | 74.5 / 27.5 | 145 / 47.8 | [`tanpi_tmd`](Mathri/Pi/F64/CR/TMD.lean#L65), [`pix_tmd`](Mathri/Pi/F64/CR/TMD.lean#L74) |
 | **[`tanpif`](docs/pif.md)** | 43.7ᶜ / 8.3ᶜ | 68.6 / 10.4 | 68.6 / 10.4 | 83.7 / 14.1 | ([`tanpif_tmd`](Mathri/Pi/F32/CR/TMD.lean#L125), [`tanpif_cell`](Mathri/Pi/F32/CR/CellPoly/TMD.lean#L600)) |
-| **[`tgamma`](docs/tgamma.md)** | 130ᶜ / 61.6ᵃ | — | 172 / 53.4 | — | — |
+| **[`tgamma`](docs/tgamma.md)** | 130ᶜ / 61.6ᵃ | 235 / 73.4 | 171 / 56.0 | 250 / 76.5 | [`tgamma_tmd`](Mathri/Tgamma/F64/CR/TMD.lean#L55) |
 | **[`tgammaf`](docs/tgamma.md)** | 63.6ᶜ / 36.0ᶜ | 119 / 47.9 | 93.7 / 46.4 | 135 / 48.6 | ([`tgammaf_cell`](Mathri/Tgamma/F32/CR/TMD.lean#L191)) |
 
 Here each timing reads **latency / (reciprocal) throughput** in core cycles of an Apple M4: latency per call with each input depending on the previous result, throughput per element. The inputs are typical ones (e.g. `|y| ≤ 4` for the powers); [docs/timings.md](docs/timings.md) says how and on what they were measured, with the versions of the libraries. **Best libm** is the best of three libraries, for latency and for throughput separately, each marked by the library it comes from: ᵃ Apple's libm (macOS), ᶜ [CORE-MATH](https://core-math.gitlabpages.inria.fr/) and ᵍ glibc, several marks when they tie to the digits shown. Every library's own timings, in every rounding mode, and more timings and detailed notes are on the page linked from the function's name.
@@ -148,7 +148,7 @@ Link `c/build/libmathri.a` and include `c/mathri.h`; the build prints `MATHRI_FM
 
 The C refuses to compile when it can detect a violation.
 
-**Enable FMA whenever possible, e.g. `-mfma` on x86-64.** It is essential for the performance and alternative implementations are significantly slower. `c/Makefile` already does so with its default flags; this only matters for your own flags or build system. FMA is used when the target has one (`__FMA__` or `__ARM_FEATURE_FMA`, e.g. `-mfma` on x86-64) and `MATHRI_NO_FMA` is not defined; `MATHRI_FMA` tells which way it went. Each function checks the rounding mode on entry, which costs about one cycle; `-DMATHRI_RM_GUARD=0` drops the check for callers that never leave round-to-nearest. A few correctly rounded functions (`mathri_atan2_cr`, and `mathri_pow_cr`, `mathri_powr_cr` and `mathri_pown_cr` unless the exponent is an integer from -180 to 13113) are not covered by their axioms for every input, and abort with a message on an input harder to round than their proofs allow. For the three powers this holds in every rounding mode, as for their interval versions (`_in`): a call that returns is correct.
+**Enable FMA whenever possible, e.g. `-mfma` on x86-64.** It is essential for the performance and alternative implementations are significantly slower. `c/Makefile` already does so with its default flags; this only matters for your own flags or build system. FMA is used when the target has one (`__FMA__` or `__ARM_FEATURE_FMA`, e.g. `-mfma` on x86-64) and `MATHRI_NO_FMA` is not defined; `MATHRI_FMA` tells which way it went. Each function checks the rounding mode on entry, which costs about one cycle; `-DMATHRI_RM_GUARD=0` drops the check for callers that never leave round-to-nearest. A few correctly rounded functions are not proved for every input, and abort with a message on an input harder to round than their proofs allow: `mathri_atan2_cr`, `mathri_pow_cr`, `mathri_powr_cr` and `mathri_pown_cr` unless the exponent is an integer from -180 to 13113, `mathri_rootn_cr` unless `n` is from -4 to 4, and `mathri_compoundn_cr` outside a few ranges ([docs/compoundn.md](docs/compoundn.md#binary64-_cr-and-_in)). For the powers, `rootn` and `compoundn` this holds in every rounding mode, as for their interval versions (`_in`): a call that returns is correct.
 
 To check the proofs and generate the C again, you need Lean (the version in `lean-toolchain`) with Lake:
 

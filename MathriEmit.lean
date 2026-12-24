@@ -30,7 +30,7 @@ Programs and names (`Mathri.Registry`, `Mathri.Promise`):
 * every program is printed under `mathri_impl_<name>` (`Mathri.Emit.implName`), static unless the
   tests ask for it (`MATHRI_IMPLS`): its own name says what it is, not what it is for;
 * every family exports `mathri_<func>_cr` and `mathri_<func>_pN` for each `N` of `Mathri.grid`,
-  whatever programs it has (no `_cr` for a family with `Family.noCR`, binary64 `rootn`), with their
+  whatever programs it has (no `_cr` for a family with `Family.noCR`), with their
   SPMD versions `_xL`. Each is a call of the program of the
   first rung of the family's ladder for the target (with FMA or without) whose accuracy implies
   the name's (as `Mathri.pick`), one jump once compiled. A rung may run one program in scalar code
@@ -356,6 +356,17 @@ Lean: the tests check them (tests/flags32.c, tests/flags_sample.c).
 - `rootnf`: only `n = -1` takes a finite `x` past the largest finite value (`|n| ≥ 2` keeps
   `|x|^(1/n)` within `2^75`, `n = 1` gives `x`), and `1/|x| ≥ 2^128` exactly when `|x| ≤ 2^-128`: the
   binary32 after `2^-128` gives `2^128/(1 + 2^-21)`, below the largest finite value.
+- `rootn`: as `rootnf`, with `1/|x| ≥ 2^1024` exactly when `|x| ≤ 2^-1024`.
+- `tgamma`: `Γ(x) ≥ 2^1024` above `0x1.573fae561f647p+7`, and near the pole at 0, where
+  `Γ(x) = 1/x - γ + O(x)`: for `0 < x < 2^-1024` (at `2^-1024` it is below `2^1024` by `γ`) and for
+  `-2^-1024 ≤ x < 0`. Next to the other poles `|Γ(x)| < 2^54`.
+- `lgamma`: `log |Γ(x)| ≥ 2^1024` above `0x1.754d9278b51a7p+1014`; a finite `x` below that stays
+  below (every negative `x` of large magnitude is a pole).
+- `compoundn`: `(1 + x)^n` is no power of a binary64, so the test is a certified program of its
+  own, `compoundn_over` (`Mathri.Compoundn.certifiedOver`, proved in Lean unlike the tests above):
+  whether `(1 + x)^n ≥ 2^1024`, or a failure where its estimate cannot tell. It fails nowhere
+  `compoundn_cr` does not (`CompoundnNF64`): where `1 + x` is a binary64, by `pow_in_tmd`, and by
+  `compoundn_over_tmd` for an odd `n` above `2046`.
 - `compoundnf`: `(1 + x)^n` for `x ≥ 2^53` passes the largest finite value only for `n ≥ 2`, and then
   `n = 2` needs `x ≥ 2^64`, which gives `2^128` (`n = 1` gives at most `1 + max`). An even `n`:
   `(1 + x)^(n/2) ≥ 2^64` from the interval version, as `powf`. An odd `n` with `|x| ≥ 2^-29`: below
@@ -385,6 +396,8 @@ def dirOverflow : String → Except String String
   | "log1p" => pure "0"
   | "log2p1" => pure "0"
   | "log10p1" => pure "0"
+  | "tgamma" => pure "x > 0x1.573fae561f647p+7 || (x < 0x1p-1024 && x >= -0x1p-1024)"
+  | "lgamma" => pure "x > 0x1.754d9278b51a7p+1014"
   | "sinh" | "cosh" => pure "mathri_fabs(x) > 0x1.633ce8fb9f87dp+9"
   | "hypot" => pure "mathri_hypot_in(x * 0.5, y * 0.5).lo >= 0x1p1023"
   | "hypotf" => pure "mathri_hypotf_in(x * 0.5f, y * 0.5f).lo >= 0x1p127f"
@@ -402,6 +415,8 @@ def dirOverflow : String → Except String String
       "!((mathri_fabs(x) == 0x1.fffffffffffffp-1 && n == -6393154322601327475LL) || " ++
       "(mathri_fabs(x) == 0x1.ffffffffffffbp-1 && n == -1278630864520265211LL))")
   | "rootnf" => pure "n == -1 && mathri_fabsf(x) <= 0x1p-128f"
+  | "rootn" => pure "n == -1 && mathri_fabs(x) <= 0x1p-1024"
+  | "compoundn" => pure "mathri_compoundn_over(\"mathri_compoundn_cr\", x, (uint64_t)n) != 0"
   | "compoundnf" => pure ("x >= 0x1p53f ? n >= 2 : " ++
       "(n & 1) == 0 ? mathri_compoundnf_in(x, n / 2).lo >= 0x1p64f : " ++
       "mathri_fabsf(x) >= 0x1p-29f ? (n > -0x20000000000000 && n < 0x20000000000000 ? " ++
@@ -513,9 +528,15 @@ def withDir (p : Prog) (d : Option DirRef) : Except String Prog := do
   let wrap (any : Bool) (c : Code) (L : Option Nat) : Code := dirCode g o d.is64 d.two L c d.int any
   -- without an FMA-free variant of `p`, its program runs in both builds: with the FMA-free `g` too
   let aP := aF && (p.nf.isSome || aN)
-  return { p with code := wrap aP p.code none, vcode := fun L => wrap aP (p.vcode L) (some L),
+  -- the overflow test that is a program of its own
+  let withOver (c : Code) : Code := if d.func != "compoundn" then c else fun fs => do
+    let (h, fs1) ← Mathri.Emit.fn2nd Mathri.Compoundn.F64.CR.Inst.compoundn_over.fn fs
+    let (q, fs2) ← c fs1
+    return ({ q with helpers := h.helpers ++ q.helpers, refs := q.refs ++ h.refs }, fs2)
+  return { p with code := withOver (wrap aP p.code none),
+                  vcode := fun L => wrap aP (p.vcode L) (some L),
                   nf := p.nf.map fun (c, v, t) =>
-                    (wrap aN c none, fun L => wrap aN (v L) (some L), t),
+                    (withOver (wrap aN c none), fun L => wrap aN (v L) (some L), t),
                   dir := some (g, d.theorem_) }
 
 /-- `c` without the rounding-mode guard (`MATHRI_RM_RETRY…`, `MATHRI_RM_ENTRY`): for a program proved

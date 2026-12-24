@@ -130,7 +130,7 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED uint64_t mathri_pow_core_in_nof
                   } else {
                     v61 = 0;
                   }
-                  const uint64_t v62 = mathri_pow_accurate_in(mathri_fn, mathri_bits64(v1) | v61, mathri_bits64(p1), p0, p1);
+                  const uint64_t v62 = mathri_pow_accurate_in_nofma(mathri_fn, mathri_bits64(v1) | v61, mathri_bits64(p1), p0, p1);
                   return v62;
                 }
               } else {
@@ -140,7 +140,7 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED uint64_t mathri_pow_core_in_nof
                 } else {
                   v63 = 0;
                 }
-                const uint64_t v64 = mathri_pow_accurate_in(mathri_fn, mathri_bits64(v1) | v63, mathri_bits64(p1), p0, p1);
+                const uint64_t v64 = mathri_pow_accurate_in_nofma(mathri_fn, mathri_bits64(v1) | v63, mathri_bits64(p1), p0, p1);
                 return v64;
               }
             } else {
@@ -150,7 +150,7 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED uint64_t mathri_pow_core_in_nof
               } else {
                 v65 = 0;
               }
-              const uint64_t v66 = mathri_pow_accurate_in(mathri_fn, mathri_bits64(v1) | v65, mathri_bits64(p1), p0, p1);
+              const uint64_t v66 = mathri_pow_accurate_in_nofma(mathri_fn, mathri_bits64(v1) | v65, mathri_bits64(p1), p0, p1);
               return v66;
             }
           } else {
