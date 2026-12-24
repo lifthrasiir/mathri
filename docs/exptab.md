@@ -8,6 +8,24 @@ With FMA, the scalar `mathri_<f>_cr` of `expf`, `exp2f`, `exp10f`, `expm1f`, `ex
 
 The previous program is also a certified function of its own, `mathri_<f>_cr_cp`. The SPMD versions `mathri_<f>_cr_x<N>` run it: they have a polynomial of higher degree and a smaller table, or none, which suits vector registers better than one or more gathers per lane.
 
+## Timings
+
+On a cloud virtual machine with an Intel Xeon at 2.1 GHz (clang 18.1.3, `-O3 -march=x86-64-v3`), **not comparable with the M4 timings of the functions' own pages**. In ns, as the machine gives no cycle counter; latency / throughput of the scalar functions by `tests/bench_table.c`, each cell the minimum of 13 runs. The machine is shared: most throughputs jumped between two levels, up to 2.4 times apart (2.8 in one cell), and the latencies varied by up to 36% (48% in one cell), so a difference of a few percent means nothing. Mathri's are the C printed from Lean, before `c/` had it; CORE-MATH is its commit 441f0ee.
+
+| | CORE-MATH | before (`cr_cp`) | `cr` | CORE-MATH, upward | before, upward | `cr`, upward |
+|---|---:|---:|---:|---:|---:|---:|
+| `exp2f` | 10.60 / 2.90 | 14.48 / 2.87 | 11.09 / 2.40 | 10.97 / 2.93 | 13.94 / 2.83 | 10.69 / 2.42 |
+| `expf` | 11.97 / 2.95 | 15.14 / 2.92 | 12.51 / 2.61 | 12.03 / 3.22 | 15.26 / 2.86 | 13.15 / 2.69 |
+| `exp10f` | 14.41 / 3.69 | 16.10 / 3.36 | 12.78 / 2.56 | 14.79 / 3.66 | 15.94 / 3.18 | 12.47 / 2.65 |
+| `expm1f` | 14.57 / 3.93 | 28.25 / 8.27 | 14.63 / 3.10 | 15.10 / 4.14 | 29.32 / 8.01 | 14.30 / 2.83 |
+| `exp2m1f` | 16.29 / 4.20 | 21.71 / 4.69 | 12.72 / 2.81 | 16.95 / 4.16 | 22.90 / 4.79 | 13.15 / 2.80 |
+| `exp10m1f` | 16.42 / 4.61 | 21.36 / 4.94 | 14.34 / 3.14 | 17.25 / 4.63 | 21.48 / 4.72 | 14.24 / 3.06 |
+| `sinhf` | 15.45 / 4.76 | 28.93 / 7.61 | 11.59 / 2.66 | 15.91 / 4.82 | 29.55 / 7.82 | 12.31 / 2.72 |
+| `coshf` | 15.14 / 4.71 | 21.44 / 8.07 | 12.41 / 2.68 | 16.13 / 5.06 | 28.46 / 7.27 | 12.27 / 2.74 |
+| `tanhf` | 14.72 / 3.43 | 27.57 / 7.37 | 13.38 / 3.13 | 15.74 / 3.74 | 26.80 / 6.97 | 12.98 / 3.13 |
+
+Against the program before, latency in round-to-nearest falls by 17% to 23% in `expf`, `exp2f` and `exp10f`, by 33% to 51% in `exp10m1f`, `exp2m1f`, `coshf`, `expm1f` and `tanhf`, and by 60% in `sinhf`. Against CORE-MATH, latency there is 18% to 25% lower in `coshf`, `exp2m1f` and `sinhf`, 9% to 13% lower in `tanhf`, `exp10f` and `exp10m1f`, the same in `expm1f`, and 5% higher in `expf` and `exp2f`, which gain only throughput. The throughput is better than CORE-MATH's in all nine, by 9% (`tanhf`) to 44% (`sinhf`) in round-to-nearest.
+
 ## Every rounding mode, no rounding test
 
 `K` runs in the caller's rounding mode. There is no guard and no test on its result: the axiom `Mathri.TMD.<f>_cell` says that `f(x)`, with a margin of 2<sup>-49</sup> or 2<sup>-48</sup> on each side, relatively, lies in one cell of the 25-bit grid (the binary32 values and their midpoints), but for the inputs it lists. A binary64 in the same cell rounds as `f(x)` does in every mode. So a kernel within less than that margin of `f(x)`, in every mode, is correctly rounded in every mode (`Mathri.FastM.fast_isRound` in [`Mathri/Exp2/F32/CR/FastM.lean`](../Mathri/Exp2/F32/CR/FastM.lean)). No axiom is new.
@@ -85,3 +103,7 @@ the right side is a polynomial in `r` once `cosh` and `sinh` are replaced by the
 The shared ones are in `Mathri/Exp2/F32/CR/` (namespace `Mathri.FastM`): `FastM` (the fast path and the listed inputs), `RedM`, `RedInv` (the reductions), `TabM`, `LowTab` (the tables), `ExpPoly`, `Tail8`, `Tail7`, `M1` (the kernels). Each function has its kernel and the promise in `TabSpec`, and its certified function in `GenTab`; the hyperbolic ones are `Mathri.Sinh.F32.CR.{HypTab, HypKer, HypSpec, TabSpec, GenSinh, GenCosh}` and `{TanhRow, TanhKer, TanhCell, TanhSmall, TanhSpec, GenTanh}`. [`tools/gen_exptab.py`](../tools/gen_exptab.py) writes the tables, coefficients and listed inputs.
 
 [`tests/proto/exp32`](../tests/proto/exp32) holds C prototypes of the kernels with their own tests and benchmark.
+
+## Tests
+
+The C printed from Lean, before `c/` had it, went through the tests of `tools/check_c.py` with FMA: each function on every binary32 against MPFR's tables, the scalar and the 16-lane version in all four rounding modes, with no wrong result; the other widths against the scalar on samples; the exception flags. `tests/proto/exp32` also compares with CORE-MATH.
