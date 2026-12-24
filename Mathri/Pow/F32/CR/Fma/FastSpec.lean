@@ -80,11 +80,10 @@ private theorem log_le {x : Binary32} (h1 : 2 ^ 23 ≤ ExecFloat.Binary.toNatBit
   exact abs_le.2 ⟨(Real.le_logb_iff_rpow_le (by norm_num) p).2 c1,
     (Real.logb_le_iff_le_rpow (by norm_num) p).2 c2⟩
 
-private theorem flag_zero {a b : Prop} [Decidable a] [Decidable b]
-    (h : ((if a then 0#64 else 1#64) ||| (if b then 0#64 else 1#64)) = 0#64) : a ∧ b := by
-  split_ifs at h with h1 h2
-  · exact ⟨h1, h2⟩
-  all_goals exact absurd h (by decide)
+private theorem flag_zero {a : Prop} [Decidable a] (h : (if a then 0#64 else 1#64) = 0#64) : a := by
+  split_ifs at h with h1
+  · exact h1
+  · exact absurd h (by decide)
 
 set_option exponentiation.threshold 2000 in
 /-- **The fast path.** -/
@@ -106,8 +105,13 @@ theorem fkRun_spec {R Lh Ll T : List (BitVec 64)} (hL : l64TabOK R Lh Ll = true)
     norm_num))
   have et := roundAt_err (val yd * val g)
   rw [← mul_val ft] at et
-  unfold fkFlag at h
-  obtain ⟨c1, c2⟩ := flag_zero h
+  by_cases hr : fkRange (yd * g) = true
+  swap
+  · rw [ite_eq_right hr] at h; exact absurd h (by decide)
+  rw [ite_eq_left hr] at h ⊢
+  have c1 : _ := hr
+  unfold fkRange at c1
+  have c2 := flag_zero h
   obtain ⟨fE, e1, e2, t1, eE⟩ := fkE_spec hT ft (of_decide_eq_true c1)
   have e0 : 0 < val (fkE (fkExp T) (yd * g)) := lt_of_lt_of_le (by positivity) e1
   have hR := real eg (weaken_η et) t1 e0 eE

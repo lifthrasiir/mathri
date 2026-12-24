@@ -225,14 +225,20 @@ theorem fsRun_spec {T E : List (BitVec 64)} (hT : ddTabOK T = true) (hE : p0TabO
   have hL : Real.logb 2 (val x) ≠ 0 :=
     Real.logb_ne_zero_of_pos_of_ne_one (by norm_num) (lt_of_lt_of_le (two_zpow_pos _) hx) hx1
   obtain ⟨g1, g2, g3, s1, s2, l1, l2, l3, l4⟩ := fsLog_spec hL (ddIn_spec hT fx hx)
-  unfold fsRun fsE fsEnd at h ⊢
+  unfold fsRun at h ⊢
   simp only at h ⊢
   generalize fsSh (ddIn T x).1 (ddIn T x).2.1 = sh at *
   generalize fsLo (ddIn T x).1 (ddIn T x).2.1 (ddIn T x).2.2 = lo at *
   generalize fsM (ddIn T x).1 (ddIn T x).2.1 = m at *
-  obtain ⟨h12, h3⟩ := or_zero h
-  obtain ⟨h1, h2⟩ := or_zero h12
-  have h1 := congrArg BitVec.toNat (ite_zero h1)
+  by_cases hr : fsRange (y * sh) (fsTl y sh lo) = true
+  swap
+  · rw [ite_eq_right hr] at h; exact absurd h (by decide)
+  rw [ite_eq_left hr] at h ⊢
+  obtain ⟨h2, h3⟩ := or_zero (of_decide_eq_true hr)
+  clear hr
+  unfold fsE fsEnd at h ⊢
+  simp only at h ⊢
+  have h1 := congrArg BitVec.toNat (ite_zero h)
   obtain ⟨-, a1⟩ := p1_cond (ite_zero h2)
   obtain ⟨-, a2⟩ := small (ite_zero h3)
   obtain ⟨ft, fv, m1, n, c1, c2, c3, c4⟩ := fsMul_spec fy g1 g2 g3 y1 y2 s1 s2 l1 l2 l3 l4 a1 a2
@@ -271,7 +277,7 @@ theorem fsRun_spec {T E : List (BitVec 64)} (hT : ddTabOK T = true) (hE : p0TabO
       Nat.mod_eq_of_lt (toNatBits_lt64 _)] at h1
     rw [← ExecFloat.Binary.ofNatBits_toNatBits (ExecFloat.Binary.fma Tv (q - e) Tv), h1,
       ExecFloat.Binary.ofNatBits_toNatBits]
-  clear h h12 h2 h3 h1
+  clear h h2 h3 h1
   -- `2^X` against `T·(1 + q)`
   have eX : (2 : ℝ) ^ X = (2 : ℝ) ^ ((n : ℝ) / 256) * (2 : ℝ) ^ (X - n / 256) := by
     rw [← Mathri.Real.two_rpow_add, add_sub_cancel]

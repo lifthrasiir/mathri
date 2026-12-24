@@ -11,8 +11,8 @@ The fast path of `pow_cr`, `powr_cr` and `pown_cr` with FMA, on positive normal 
     q ≈ (1 + Tt)·2^re - 1         rr·log 2 + (re²·Qe(re) + (Tt·(1 + rr·log 2) + tl·log 2))
     e = |tl|·2^-50 + 2^-61
 
-The value is `RN(T + T·q)`, and the flag is `0` when `T + T·(q - e)` and `T + T·(q + e)` have the same
-rounding, `|th| < 1012` and `|tl| < 2^-6`. The index `n` comes from an approximation of `y·log2 x`
+The value is `RN(T + T·q)`, and the flag is `0` when `|th| < 1012`, `|tl| < 2^-6`, and `T + T·(q - e)` and
+`T + T·(q + e)` have the same rounding. The index `n` comes from an approximation of `y·log2 x`
 that has the quadratic term, so `re` stays small although `tl` need not; and the errors of `lo` are
 relative to `r²`, so to `tl`, which the first term of `e` covers. `2^-61` is `2·2^-62` for an error of at
 most `1.45·2^-62`: `q - e` and `q + e` round, by up to `2^-63`.
@@ -106,25 +106,30 @@ def fsTt (E : List (BitVec 64)) (v : Binary64) : Binary64 :=
   tabAt E (((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits v) &&& 255#64) <<< 1) + 1#64)
 
 /-- The end of the program: the value and the flag. -/
-def fsEnd (T q e th tl : Binary64) : Binary64 × BitVec 64 :=
+def fsEnd (T q e : Binary64) : Binary64 × BitVec 64 :=
   (ExecFloat.Binary.fma T q T,
-    ((if decide (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (ExecFloat.Binary.fma T (q - e) T)) =
+    if decide (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (ExecFloat.Binary.fma T (q - e) T)) =
         BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (ExecFloat.Binary.fma T (q + e) T)))
-        then 0#64 else 1#64) |||
-      (if decide ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits th) &&& 0x7fffffffffffffff#64).toNat <
-        wP1.toNat) then 0#64 else 1#64)) |||
+      then 0#64 else 1#64)
+
+/-- `|th| < 1012` and `|tl| < 2^-6`. Tested before the exponential: elsewhere the word of `T` may be that of
+an infinity or a NaN, and its operations would raise flags. -/
+def fsRange (th tl : Binary64) : Bool :=
+  decide (((if decide ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits th) &&& 0x7fffffffffffffff#64).toNat <
+        wP1.toNat) then 0#64 else 1#64) |||
       (if decide ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits tl) &&& 0x7fffffffffffffff#64).toNat <
-        (0x3f90000000000000#64).toNat) then 0#64 else 1#64))
+        (0x3f90000000000000#64).toNat) then 0#64 else 1#64)) = 0#64)
 
 /-- The exponential. -/
 def fsE (E : List (BitVec 64)) (th tl v : Binary64) : Binary64 × BitVec 64 :=
-  fsEnd (fsT E v) (fsq (th - (v - d64 wSH44)) tl (fsTt E v)) (fse tl) th tl
+  fsEnd (fsT E v) (fsq (th - (v - d64 wSH44)) tl (fsTt E v)) (fse tl)
 
 /-- The value and the flag. -/
 def fsRun (T E : List (BitVec 64)) (x y : Binary64) : Binary64 × BitVec 64 :=
   let c := ddIn T x
   let sh := fsSh c.1 c.2.1
-  fsE E (y * sh) (fsTl y sh (fsLo c.1 c.2.1 c.2.2)) (fsV y (fsM c.1 c.2.1))
+  let tl := fsTl y sh (fsLo c.1 c.2.1 c.2.2)
+  if fsRange (y * sh) tl then fsE E (y * sh) tl (fsV y (fsM c.1 c.2.1)) else (d64 0, 1#64)
 
 /-! ## The program -/
 
@@ -163,12 +168,11 @@ def fsqIR {Γ : List Ty} (rr re e2 tl Tt : Exp Γ .f64) : Exp Γ .f64 :=
     (.fma64 e2 (.fma64 re (.f64 wE5) (.f64 wE4)) (.fma64 re (.f64 wE3) (.f64 wE2)))
     (.fma64 Tt (.fma64 rr (.f64 wLN) (.f64 w1)) (.mul64 tl (.f64 wLN))))
 
-/-- The flag, from the two ends of the test, `th` and `tl`. -/
-def fsFlagIR {Γ : List Ty} (a b th tl : Exp Γ .f64) : Exp Γ .u64 :=
-  .or (.or (.ite (.eq (.bits64 a) (.bits64 b)) (.word 0#64) (.word 1#64))
-    (.ite (.ult (.and (.bits64 th) (.word 0x7fffffffffffffff#64)) (.word wP1)) (.word 0#64) (.word 1#64)))
+def fsRangeIR {Γ : List Ty} (th tl : Exp Γ .f64) : Exp Γ .bool :=
+  .eq (.or
+    (.ite (.ult (.and (.bits64 th) (.word 0x7fffffffffffffff#64)) (.word wP1)) (.word 0#64) (.word 1#64))
     (.ite (.ult (.and (.bits64 tl) (.word 0x7fffffffffffffff#64)) (.word 0x3f90000000000000#64))
-      (.word 0#64) (.word 1#64))
+      (.word 0#64) (.word 1#64))) (.word 0#64)
 
 /-- The rest, on `[v, tl, th, …]`. -/
 def fsEIR (E : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: .f64 :: .f64 :: Γ) (.tup [.f64, .u64]) :=
@@ -184,12 +188,13 @@ def fsEIR (E : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: .f64 :: .f64 :: �
   -- e: [q, T, j, b, e2, re, rr, v, tl, th]; then [e, q, T, j, b, e2, re, rr, v, tl, th]
   (.let_ (.fma64 (.ofBits64 (.and (.bits64 (v# 8)) (.word 0x7fffffffffffffff#64))) (.f64 wW1) (.f64 wW2))
   (.tcons (.fma64 (v# 2) (v# 1) (v# 2))
-    (.tcons (fsFlagIR (.fma64 (v# 2) (.sub64 (v# 1) (v# 0)) (v# 2))
-      (.fma64 (v# 2) (.add64 (v# 1) (v# 0)) (v# 2)) (v# 10) (v# 9)) .tnil)))))))))
+    (.tcons (.ite (.eq (.bits64 (.fma64 (v# 2) (.sub64 (v# 1) (v# 0)) (v# 2)))
+      (.bits64 (.fma64 (v# 2) (.add64 (v# 1) (v# 0)) (v# 2)))) (.word 0#64) (.word 1#64)) .tnil)))))))))
 
 /-- The fast path as a program on `[x, y, …]`. -/
 def fsIR (T E : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: .f64 :: Γ) (.tup [.f64, .u64]) :=
-  .unpack (fsPIR T) (fsEIR E)
+  .unpack (fsPIR T) (.ite (fsRangeIR (v# 2) (v# 1)) (fsEIR E)
+    (.tcons (.f64 0) (.tcons (.word 1#64) .tnil)))
 
 private theorem fsPIR_eval (T : List (BitVec 64)) {pool : Nat → Binary32} {Γ : List Ty} (x y : Binary64)
     (ρ : Env Γ) : (fsPIR T).evalP pool (.cons x (.cons y ρ)) =
@@ -202,13 +207,16 @@ private theorem fsPIR_eval (T : List (BitVec 64)) {pool : Nat → Binary32} {Γ 
 private theorem fsEIR_eval (E : List (BitVec 64)) {pool : Nat → Binary32} {Γ : List Ty}
     (v tl th : Binary64) (ρ : Env Γ) : (fsEIR E).evalP pool (.cons v (.cons tl (.cons th ρ))) =
       ((fsE E th tl v).1, (fsE E th tl v).2, ()) := by
-  simp only [fsEIR, fsqIR, fsFlagIR, Exp.evalP, Env.get, Mathri.Pow.ofBits_abs]
+  simp only [fsEIR, fsqIR, Exp.evalP, Env.get, Mathri.Pow.ofBits_abs]
   rfl
 
 theorem fsIR_eval (T E : List (BitVec 64)) {pool : Nat → Binary32} {Γ : List Ty} (x y : Binary64)
     (ρ : Env Γ) :
     (fsIR T E).evalP pool (.cons x (.cons y ρ)) = ((fsRun T E x y).1, (fsRun T E x y).2, ()) := by
-  simp only [fsIR, Exp.evalP, Env.pushT, List.reverseAux, fsPIR_eval]
-  exact fsEIR_eval E _ _ _ _
+  simp only [fsIR, fsRangeIR, Exp.evalP, Env.get, Env.pushT, List.reverseAux, fsPIR_eval, fsEIR_eval]
+  unfold fsRun
+  simp only []
+  change (if fsRange _ _ then _ else _) = _
+  split_ifs <;> rfl
 
 end Mathri.Pow.F64.Fs

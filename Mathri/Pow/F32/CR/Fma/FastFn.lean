@@ -13,7 +13,7 @@ positive normal `x` and a binary64 `yd`:
     Tn = ofBits((n <<< 45) + TE[n mod 128])                                     2^(n/128)
     E = fma(Tn, r·fma(r, fma(r, e3, e2), e1), Tn)                               ≈ 2^t
 
-The flag is `0` when `-125 ≤ t < 127` (on the word `n`) and `E` is farther than `2^15` units of its
+The flag is `0` when `-125 ≤ t < 127` (on the word `n`, before the rest) and `E` is farther than `2^15` units of its
 last place from every midpoint of binary32 (on its low 29 bits). Then the result is `RN32(E)`.
 `TE[i]` is the word of `2^(i/128)` less `i·2^45`, so that one shift moves the exponent and undoes `i`.
 Both tables are computed from those of the binary64 `log2` and `exp2_p0` (`fkTab`, `fkExp`).
@@ -98,18 +98,22 @@ def fkE (E : List (BitVec 64)) (t : Binary64) : Binary64 :=
     ((n <<< 45) + E.getD (((n &&& 127#64).setWidth 32).toNat % E.length) 0).toNat
   ExecFloat.Binary.fma Tn (r * ExecFloat.Binary.fma r (ExecFloat.Binary.fma r (d64 wE3) (d64 wE2)) (d64 wE1)) Tn
 
-/-- The two tests, `0` when both pass. -/
-def fkFlag (t e : Binary64) : BitVec 64 :=
-  (if decide ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (t + d64 wS)) - 0x42c7ffffffffc180#64).toNat <
-      (32256#64).toNat) then 0#64 else 1#64) |||
-    (if decide ((65536#64).toNat < ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits e) + 0x10008000#64) &&&
-      0x1fffffff#64).toNat) then 0#64 else 1#64)
+/-- `-125 ≤ t < 127`, on the word of `v`. Tested before the exponential: elsewhere the word of `Tn` may be
+that of an infinity or a NaN, and its operations would raise flags. -/
+def fkRange (t : Binary64) : Bool :=
+  decide ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (t + d64 wS)) - 0x42c7ffffffffc180#64).toNat <
+    (32256#64).toNat)
+
+/-- The rounding test, `0` when it passes. -/
+def fkFlag (e : Binary64) : BitVec 64 :=
+  if decide ((65536#64).toNat < ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits e) + 0x10008000#64) &&&
+    0x1fffffff#64).toNat) then 0#64 else 1#64
 
 /-- The value and the flag. -/
 def fkRun (T E : List (BitVec 64)) (x : Binary32) (yd : Binary64) : Binary32 × BitVec 64 :=
   let i := fkIn T x
   let t := yd * fkLog i.1 i.2
-  (rndF (fkE E t), fkFlag t (fkE E t))
+  if fkRange t then (rndF (fkE E t), fkFlag (fkE E t)) else (ExecFloat.Binary.ofNatBits 0, 1#64)
 
 /-! ## The program -/
 
@@ -131,24 +135,27 @@ def fkIR (T E : List (BitVec 64)) {Γ : List Ty} : Exp (.f32 :: .f64 :: Γ) (.tu
   -- t: [w2, kt, w, j, u, ix, x, yd]
   (.let_ (.mul64 (v# 7) (.fma64 (v# 0) (.fma64 (v# 0) (.fma64 (v# 2) (.f64 wC5) (.f64 wC4))
       (.fma64 (v# 2) (.f64 wC3) (.f64 wC2))) (.fma64 (v# 2) (.f64 wC1) (v# 1))))
-  -- v: [t, …]; r: [v, t, …]; n: [r, v, t, …]; Tn: [n, r, v, t, …]
+  -- v: [t, …]; n: [v, t, …]; r: [n, v, t, …]; Tn: [r, n, v, t, …]
   (.let_ (.add64 (v# 0) (.f64 wS))
-  (.let_ (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wS)))
-  (.let_ (.bits64 (v# 1))
-  (.let_ (.ofBits64 (.iadd (.shl (v# 0) 45) (.table E (.trunc (.and (v# 0) (.word 127#64))))))
-  -- E: [Tn, n, r, v, t, …]
-  (.let_ (.fma64 (v# 0) (.mul64 (v# 2) (.fma64 (v# 2) (.fma64 (v# 2) (.f64 wE3) (.f64 wE2)) (.f64 wE1)))
-      (v# 0))
-  -- [E, Tn, n, …]
-  (.tcons (.rnd (v# 0)) (.tcons (.or
-    (.ite (.ult (.isub (v# 2) (.word 0x42c7ffffffffc180#64)) (.word 32256#64)) (.word 0#64) (.word 1#64))
-    (.ite (.ult (.word 65536#64) (.and (.iadd (.bits64 (v# 0)) (.word 0x10008000#64))
-      (.word 0x1fffffff#64))) (.word 0#64) (.word 1#64))) .tnil)))))))))))))
+  (.let_ (.bits64 (v# 0))
+  (.ite (.ult (.isub (v# 0) (.word 0x42c7ffffffffc180#64)) (.word 32256#64))
+    (.let_ (.sub64 (v# 2) (.sub64 (v# 1) (.f64 wS)))
+    (.let_ (.ofBits64 (.iadd (.shl (v# 1) 45) (.table E (.trunc (.and (v# 1) (.word 127#64))))))
+    -- E: [Tn, r, n, v, t, …]
+    (.let_ (.fma64 (v# 0) (.mul64 (v# 1) (.fma64 (v# 1) (.fma64 (v# 1) (.f64 wE3) (.f64 wE2)) (.f64 wE1)))
+        (v# 0))
+    (.tcons (.rnd (v# 0)) (.tcons
+      (.ite (.ult (.word 65536#64) (.and (.iadd (.bits64 (v# 0)) (.word 0x10008000#64))
+        (.word 0x1fffffff#64))) (.word 0#64) (.word 1#64)) .tnil)))))
+    (.tcons (.f32 0) (.tcons (.word 1#64) .tnil)))))))))))
 
-theorem fkIR_eval (T E : List (BitVec 64)) {pool : Nat → Binary32} {Γ : List Ty} (x : Binary32)
+theorem fkIR_eval (T E : List (BitVec 64)) {Γ : List Ty} (x : Binary32)
     (yd : Binary64) (ρ : Env Γ) :
-    (fkIR T E).evalP pool (.cons x (.cons yd ρ)) = ((fkRun T E x yd).1, (fkRun T E x yd).2, ()) := by
+    (fkIR T E).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x (.cons yd ρ)) = ((fkRun T E x yd).1, (fkRun T E x yd).2, ()) := by
   simp only [fkIR, Exp.evalP, Env.get]
-  rfl
+  unfold fkRun
+  simp only []
+  change (if fkRange (yd * fkLog (fkIn T x).1 (fkIn T x).2) then _ else _) = _
+  cases fkRange (yd * fkLog (fkIn T x).1 (fkIn T x).2) <;> rfl
 
 end Mathri.Pow.F32.Fast
