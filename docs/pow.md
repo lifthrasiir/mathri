@@ -48,6 +48,16 @@ On an Apple M4, measured as in [timings.md](timings.md), `0 < x ≤ π/2`, `|y| 
 | `mathri_powr_in_x4` | 163 / 27.2<br>(197 / 36.0) | 252 / 62.9<br>(284 / 70.5) | 251 / 63.2<br>(283 / 70.3) | 252 / 63.0<br>(283 / 70.4) |
 | `mathri_powr_in_x8` | 204 / 21.8<br>(265 / 30.1) | 312 / 38.2<br>(371 / 46.3) | 311 / 38.0<br>(371 / 46.3) | 313 / 38.2<br>(373 / 46.3) |
 
+A cloud x86-64 machine (an Intel Xeon virtual machine at 2.1 GHz nominal, no cycle counter), **not the M4 of the tables above**, whose `_cr` cells with FMA are of the programs before these stages: `tests/bench_table.c`'s inputs and loops, clang 23 `-O3 -march=x86-64-v3`, round-to-nearest, latency / throughput in ns, the minimum of two runs.
+
+| Function | before | now | |
+|---|---|---|---|
+| `mathri_pow_cr` | 44.0 / 26.2 | 25.4 / 11.0 | CORE-MATH 44.5 / 29.8, glibc 34.8 / 13.8 |
+| `mathri_pow_cr_x4` | 97.2 / 20.7 | 39.7 / 7.7 | |
+| `mathri_powr_cr` | 44.4 / 26.4 | 25.4 / 10.9 | |
+| `mathri_pown_cr` (`\|n\| ≤ 20`) | 52.2 / 35.5 | 24.3 / 10.9 | |
+| `mathri_pow_p0` | 29.3 / 12.2 | unchanged | |
+
 ## What is proved
 
 `Mathri/Pow/Spec.lean`, as for binary32 ([`powf.md`](powf.md)). The real value is `powR x y`: `|x|^y`, negated for `x < 0` and `y` an odd integer. On its domain, `mathri_pow_cr` and `mathri_powr_cr` return `RN(powR x y)`, or `±∞` from the overflow threshold up (`RN64`, `PowSpec64CR` and `PowrSpec64CR`), and `mathri_pow_p0` and `mathri_powr_p0` are within an ulp of `powR x y` (`Close64` at `p = 0`, `PowSpec64` and `PowrSpec64`), or return `±∞` where a value within an ulp lies beyond the largest finite binary64. The domain is:
@@ -234,3 +244,5 @@ The shells are those of `pow`, `powr` and `pown` run around each end (`IN/Shell.
 `tests/random_pow64.c` (`-DPOWR` for `powr`) checks a program against MPFR on random and aimed pairs: `x < 0` with integer `y`, `x` near 1 with huge `y`, exact results, subnormal and overflowing results, and special words. `tests/random_pown64.c` does the same for `pown`, with `n` of 64 random bits, `n` aimed inside the range for `x` near 1 and `|n| > 2^53`, and `n` near `±2^53`.
 
 `mathri_pow_cr` and `mathri_powr_cr` returned `RN(x^y)` bit for bit on each of 10,455,408 pairs (`tools/check_c64.py`), and on the 1,003,594 pairs of CORE-MATH's `pow.wc` with `x`, `-x` and `-y` (`./random_pow64 N pow.wc`), with no run failing; `mathri_pow_p0` and `mathri_powr_p0` stayed within an ulp on the same pairs. `mathri_pown_cr` returned `RN(x^n)` bit for bit on 14,000,304 pairs of `tests/random_pown64.c` (2,000,000 of them with `|n| > 2^53` and `x^n` inside the range), with no run failing, and `mathri_pown_p0` stayed within an ulp on them. All six pass the SPMD, rounding-mode and flag tests.
+
+With the fast path and the double-double stage above, on the C of the emitter compiled for x86-64 with FMA: `mathri_pow_cr` and `mathri_powr_cr` on 3,563,136 and 5,535,694 tests against MPFR, `mathri_pown_cr` on 7,000,304 pairs, no result wrong and no run failing; `mathri_pow_cr` equal to CORE-MATH's `cr_pow` on 30,000,000 random pairs and on the 1,003,595 pairs of `pow.wc`. The C prototype of the design (`tests/proto/pow.c`, `check_pow.c`) measures the errors of both stages against their widths: at most 0.41 for the fast path and 0.08 for the double-double stage, on 2,000,000 pairs.

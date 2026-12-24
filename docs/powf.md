@@ -48,6 +48,15 @@ On an Apple M4, measured as in [timings.md](timings.md), `0 < x ≤ π/2`, `|y| 
 | `mathri_powrf_in_x8` | 185 / 17.5<br>(186 / 17.6) | 277 / 34.0<br>(278 / 34.0) | 278 / 34.0<br>(277 / 34.1) | 277 / 34.0<br>(277 / 34.0) |
 | `mathri_powrf_in_x16` | 274 / 15.7<br>(275 / 15.7) | 381 / 23.8<br>(381 / 23.8) | 381 / 23.9<br>(381 / 23.7) | 381 / 23.8<br>(381 / 23.7) |
 
+A cloud x86-64 machine (an Intel Xeon virtual machine at 2.1 GHz nominal, no cycle counter), **not the M4 of the tables above**, whose `_cr` cells with FMA are of the programs before the fast path of [Programs](#programs): `tests/bench_table.c`'s inputs and loops, clang 23 `-O3 -march=x86-64-v3`, round-to-nearest, latency / throughput in ns, the minimum of two runs.
+
+| Function | before | now | |
+|---|---|---|---|
+| `mathri_powf_cr` | 35.2 / 11.2 | 24.5 / 7.0 | CORE-MATH 31.4 / 12.0, glibc 23.2 / 6.0 |
+| `mathri_powf_cr_x8` | 53.0 / 5.0 | 40.1 / 4.3 | |
+| `mathri_powrf_cr` | not measured | 24.5 / 6.9 | |
+| `mathri_powf_p0` | 27.9 / 7.7 | unchanged | |
+
 ## What is proved
 
 `Mathri/Pow/Spec.lean`. The real value is `powR x y`: `|x|^y` (`Real.rpow`), negated for `x < 0` and `y` an odd integer. On its domain, a `_pN` program is within `2^p` ulp of `powR x y` (`Close32`), or returns `±∞` where a value within `2^p` ulp lies beyond the largest finite binary32; a `_cr` program returns `RN(powR x y)`, or `±∞` from the overflow threshold up (`RN32`). The domain is:
@@ -225,3 +234,5 @@ On an AMD Zen 5 (Ryzen 7 9700X, x86-64, AVX-512, MinGW gcc 15 `-O2 -march=native
 | `mathri_powrf_in` | 28.9 / 9.2 | — | 31.9 / 16.9 |
 
 Round-to-nearest is unchanged. In a directed mode `_cr` runs the interval version of the same width, and takes its exception flags from the ends; the SPMD versions take about twice the previous time (measured when it also ran its own program for the flags).
+
+With the fast path in front of `_cr`, on the C of the emitter compiled for x86-64 with FMA: `mathri_powf_cr` on 14,351,896 tests against MPFR (the pairs of `powf.wc` included), `mathri_powrf_cr` on 9,392,944 and `mathri_pownf_cr` on 12,000,257 pairs, no result wrong; `mathri_powf_cr` equal to CORE-MATH's `cr_powf` on 20,000,000 random pairs and on `powf.wc`; the x4 and x8 versions equal to the scalar functions on 36,000,504 and 72,000,504 lanes. `tests/proto/powf.c` and `check_powf.c` are the C prototype of the design and its test.
