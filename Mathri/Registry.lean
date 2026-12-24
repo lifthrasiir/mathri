@@ -102,6 +102,7 @@ public import Mathri.Sinh.F64.IN.Inst
 public import Mathri.Exp.F32.Inst
 public import Mathri.Exp.F32.CR.Gen
 public import Mathri.Exp.F32.CR.GenFma
+public import Mathri.Exp.F32.CR.GenTab
 public import Mathri.Exp.F32.CR.NoFma
 public import Mathri.Exp.F32.P0.Gen
 public import Mathri.Exp.F32.P0.GenDir
@@ -117,6 +118,7 @@ public import Mathri.Exp10.F64.CR.AnyInst
 public import Mathri.Exp2.F32.Inst
 public import Mathri.Exp2.F32.CR.Gen
 public import Mathri.Exp2.F32.CR.GenFma
+public import Mathri.Exp2.F32.CR.GenTab
 public import Mathri.Exp2.F32.CR.NoFma
 public import Mathri.Exp2.F32.P0.Gen
 public import Mathri.Exp2.F32.P0.GenDir
@@ -127,6 +129,8 @@ public import Mathri.Exp2.F32.P0.NoFma
 public import Mathri.Exp2.F32.P6.NoFma
 public import Mathri.Exp2.F32.P16.NoFma
 public import Mathri.Exp2.F64.Inst
+public import Mathri.Exp2.F64.CR.Gen
+public import Mathri.Exp2.F64.CR.GenDd
 public import Mathri.Exp2.F64.P49.Gen
 public import Mathri.Exp2.F64.AnyMode.Inst
 public import Mathri.Exp.F64.AnyMode.Inst
@@ -140,6 +144,8 @@ public import Mathri.Asinh.F64.AnyMode.AcoshInst
 public import Mathri.Asinh.F64.AnyMode.AsinhInst
 public import Mathri.Asinh.F64.AnyMode.AtanhInst
 public import Mathri.Exp.F64.Inst
+public import Mathri.Exp.F64.CR.Gen
+public import Mathri.Exp.F64.CR.GenDd
 public import Mathri.Exp.F64.P9.Gen
 public import Mathri.Exp.F64.P49.Gen
 public import Mathri.Log2.F32.Inst
@@ -190,6 +196,7 @@ public import Mathri.Atan.F32.P13.Inst
 public import Mathri.Atan.F64.CR.Inst
 public import Mathri.Atan.F64.IN.Inst
 public import Mathri.Atan2.F64.CR.Inst
+public import Mathri.Atan2.F64.CR.ZInst
 public import Mathri.Atan2.F64.IN.Inst
 public import Mathri.Atan2.F64.P0.Inst
 public import Mathri.Atan2.F64.P0.XInst
@@ -200,6 +207,7 @@ public import Mathri.Atan.F64.P0.Inst
 public import Mathri.Atan.F64.P0.XInst
 public import Mathri.Atan.F64.CR.XInst
 public import Mathri.Atan.F64.CR.ZInst
+public import Mathri.Atan.F64.CR.RowGen
 public import Mathri.Atan.F64.P0.SqInst
 public import Mathri.Atan.F64.P2.Inst
 public import Mathri.Atan.F64.P10.Inst
@@ -239,6 +247,7 @@ public import Mathri.Atanpi.F64.P27.AsinGen
 public import Mathri.Atanpi.F64.P27.AcosGen
 public import Mathri.Atanpi.F64.CR.Gen
 public import Mathri.Atanpi.F64.CR.ZGen
+public import Mathri.Atanpi.F64.CR.RowGen
 public import Mathri.Atanpi.F64.IN.Gen
 public import Mathri.Atanpi.F64.P0.AsinGen
 public import Mathri.Atanpi.F64.CR.AsinGen
@@ -248,6 +257,7 @@ public import Mathri.Atanpi.F64.IN.AcosGen
 public import Mathri.Atanpi.F64.P0.AcosGen
 public import Mathri.Atanpi.F64.P0.Atan2Gen
 public import Mathri.Atanpi.F64.CR.Atan2Gen
+public import Mathri.Atanpi.F64.CR.Atan2ZGen
 public import Mathri.Atanpi.F64.IN.Atan2Gen
 public import Mathri.Asinh.F32.Inst
 public import Mathri.Asinh.F32.CR.CellPoly.Inst
@@ -275,6 +285,9 @@ public import Mathri.Sinh.F32.Inst
 public import Mathri.Sinh.F32.CR.CellPoly.Inst
 public import Mathri.Sinh.F32.CR.CellPoly.InstFma
 public import Mathri.Sinh.F32.CR.CellPoly.GenSinhFma
+public import Mathri.Sinh.F32.CR.GenSinh
+public import Mathri.Sinh.F32.CR.GenCosh
+public import Mathri.Sinh.F32.CR.GenTanh
 public import Mathri.Sinh.F32.CR.CellPoly.GenTanhFma
 public import Mathri.Sinh.F32.P0.Inst
 public import Mathri.Sinh.F32.P2.GenSinh
@@ -291,6 +304,12 @@ public import Mathri.Sinh.F64.P2.Inst
 public import Mathri.Sinh.F64.P2.NoFma
 public import Mathri.Sinh.F64.P0.GenTanh
 public import Mathri.Sinh.F64.CR.Inst
+public import Mathri.Sinh.F64.CR.GenSinh
+public import Mathri.Sinh.F64.CR.GenSinhDd
+public import Mathri.Sinh.F64.CR.GenCosh
+public import Mathri.Sinh.F64.CR.GenCoshDd
+public import Mathri.Sinh.F64.CR.GenTanh
+public import Mathri.Sinh.F64.CR.GenTanhDd
 public import Mathri.Sinh.Promise
 public import Mathri.Log.F64.P1.Gen
 public import Mathri.Log.F64.P3.Gen
@@ -351,6 +370,8 @@ public import Mathri.Rootn.F32.CR.Gen
 public import Mathri.Rootn.F32.IN.Gen
 public import Mathri.Rootn.F64.P0.Inst
 public import Mathri.Rootn.F64.P12.Inst
+public import Mathri.Rootn.F64.CR.Inst
+public import Mathri.Rootn.F64.IN.Inst
 public import Mathri.Compoundn.Promise
 public import Mathri.Compoundn.F32.P0.Inst
 public import Mathri.Compoundn.F32.P14.Inst
@@ -359,6 +380,8 @@ public import Mathri.Compoundn.F32.CR.Gen
 public import Mathri.Compoundn.F32.IN.Gen
 public import Mathri.Compoundn.F64.P0.Inst
 public import Mathri.Compoundn.F64.P12.Inst
+public import Mathri.Compoundn.F64.CR.Inst
+public import Mathri.Compoundn.F64.IN.Inst
 public import Mathri.Cbrt.Promise
 public import Mathri.Cbrt.F32.CR.Gen
 public import Mathri.Cbrt.F32.CR.GenD5
@@ -383,7 +406,8 @@ public import Mathri.Rsqrt.F64.P2.Gen
 public import Mathri.Rsqrt.F64.P43.Gen
 public import Mathri.Erf.Promise
 public import Mathri.Erf.F32.CR.Gen
-public import Mathri.Erf.F32.CR.GenFma
+public import Mathri.Erf.F32.CR.Estrin.Gen
+public import Mathri.Erf.F32.CR.GenAll
 public import Mathri.Erf.F32.IN.Gen
 public import Mathri.Erf.F32.P0.Gen
 public import Mathri.Erf.F32.CR.Any
@@ -396,7 +420,8 @@ public import Mathri.Erf.F64.P4.Gen
 public import Mathri.Erf.F64.CR.Gen
 public import Mathri.Erfc.Promise
 public import Mathri.Erfc.F32.CR.Gen
-public import Mathri.Erfc.F32.CR.GenFma
+public import Mathri.Erfc.F32.CR.Estrin.Gen
+public import Mathri.Erfc.F32.CR.GenAll
 public import Mathri.Erfc.F32.CR.Any
 public import Mathri.Erfc.F32.P5.Gen
 public import Mathri.Erfc.F32.P5.NoFma.Gen
@@ -406,20 +431,27 @@ public import Mathri.Erfc.F32.IN.Gen
 public import Mathri.Erfc.F64.P0.Gen
 public import Mathri.Erfc.F64.P5.Gen
 public import Mathri.Erfc.F64.CR.Gen
-public import Mathri.Erfc.F64.CR.GenFma
-public import Mathri.Erf.F64.CR.GenFma
+public import Mathri.Erfc.F64.CR.Row.Gen
+public import Mathri.Erfc.F64.CR.GenAll
+public import Mathri.Erf.F64.CR.Row.Gen
+public import Mathri.Erf.F64.CR.GenAll
 public import Mathri.Erf.F64.P0.GenFma
 public import Mathri.Erf.F64.P4.GenFma
 public import Mathri.Tgamma.Promise
 public import Mathri.Tgamma.F32.CR.Gen
-public import Mathri.Tgamma.F32.CR.GenFma
+public import Mathri.Tgamma.F32.CR.Estrin.Gen
+public import Mathri.Tgamma.F32.CR.GenAll
 public import Mathri.Tgamma.F32.IN.Gen
 public import Mathri.Tgamma.F32.P0.Gen
 public import Mathri.Tgamma.F32.P0.GenFma
 public import Mathri.Tgamma.F64.P0.Gen
+public import Mathri.Tgamma.F64.CR.Gen
+public import Mathri.Tgamma.F64.IN.Gen
 public import Mathri.Tgamma.F64.P4.Gen
 public import Mathri.Lgamma.Promise
 public import Mathri.Lgamma.F32.CR.Gen
+public import Mathri.Lgamma.F32.CR.Estrin.Gen
+public import Mathri.Lgamma.F32.CR.GenAll
 public import Mathri.Lgamma.F32.IN.Gen
 public import Mathri.Cbrt.F32.IN.Gen
 public import Mathri.Rsqrt.F32.IN.Gen
@@ -432,6 +464,8 @@ public import Mathri.Erfc.F64.IN.GenFma
 public import Mathri.Lgamma.F32.P0.Gen
 public import Mathri.Lgamma.F32.P0.GenFast
 public import Mathri.Lgamma.F64.P0.Gen
+public import Mathri.Lgamma.F64.CR.Gen
+public import Mathri.Lgamma.F64.IN.Gen
 public import Mathri.Pow.F64.CR.Inst
 public import Mathri.Pow.F64.CR.LnInst
 public import Mathri.Pow.F64.P0.LnInstN
@@ -471,6 +505,7 @@ public import Mathri.Hypot.F64.P49.Gen
 public import Mathri.Exp10.Promise
 public import Mathri.Exp10.F32.CR.Gen
 public import Mathri.Exp10.F32.CR.GenFma
+public import Mathri.Exp10.F32.CR.GenTab
 public import Mathri.Exp10.F32.CR.NoFma
 public import Mathri.Exp10.F32.P0.Gen
 public import Mathri.Exp10.F32.P0.GenDir
@@ -484,9 +519,11 @@ public import Mathri.Exp10.F64.P1.Gen
 public import Mathri.Exp10.F64.P49.Gen
 public import Mathri.Exp10.F64.P1.NoFma
 public import Mathri.Exp10.F64.CR.Gen
+public import Mathri.Exp10.F64.CR.GenDd
 public import Mathri.Exp10.F64.IN.Gen
 public import Mathri.Exp2m1.Promise
 public import Mathri.Exp2m1.F32.CR.Gen
+public import Mathri.Exp2m1.F32.CR.GenTab
 public import Mathri.Exp2m1.F32.P0.GenDir
 public import Mathri.Exp2m1.F32.P3.Gen
 public import Mathri.Exp2m1.F32.P3.NoFma
@@ -504,13 +541,16 @@ public import Mathri.Expm1.F32.P14.Gen
 public import Mathri.Expm1.F32.P14.NoFma
 public import Mathri.Expm1.F32.CR.Gen
 public import Mathri.Expm1.F32.CR.GenFma
+public import Mathri.Expm1.F32.CR.GenTab
 public import Mathri.Expm1.F64.P0.Gen
 public import Mathri.Expm1.F64.P9.Gen
 public import Mathri.Expm1.F64.P17.Gen
 public import Mathri.Expm1.F64.CR.Gen
+public import Mathri.Expm1.F64.CR.GenDd
 public import Mathri.Expm1.F64.IN.Gen
 public import Mathri.Exp10m1.Promise
 public import Mathri.Exp10m1.F32.CR.Gen
+public import Mathri.Exp10m1.F32.CR.GenTab
 public import Mathri.Exp10m1.F32.P0.GenDir
 public import Mathri.Exp10m1.F32.P4.Gen
 public import Mathri.Exp10m1.F32.P4.NoFma
@@ -833,8 +873,9 @@ def tanpif : Fam where
   work := [pi32 .tan Pi.F32.P0.Inst.tanpif_p0]
   workNoFma := [pi32 .tan Pi.F32.P0.Inst.tanpif_p0NoFma]
 
-/-- The work versions `Mathri.Exp2.F32.P0.GenDir` (`cr` inside the family's ends) are what `p1`, `p6`,
-`p16` and the FMA-free `p6`, `p16` run outside round-to-nearest (`altModes32`, `altModes32NoFma`). -/
+/-- The work versions `Mathri.Exp2.F32.P0.GenDir` (`cr` inside the family's ends) are what `p1`,
+`p6`, `p16` and the FMA-free `p6`, `p16` run outside round-to-nearest (`altModes32`,
+`altModes32NoFma`). -/
 def exp2f : Fam where
   F := Exp2.exp2f
   ladder := [
@@ -842,7 +883,8 @@ def exp2f : Fam where
     prog Exp2.ofExp2f Exp2.F32.P16.Gen.p16,
     prog Exp2.ofExp2f Exp2.F32.P6.Gen.p6,
     prog Exp2.ofExp2f Exp2.F32.Inst.p1,
-    prog Exp2.ofExp2fCR Exp2.F32.CR.GenFma.cr]
+    rungAt .cr (prog Exp2.ofExp2fCR Exp2.F32.CR.GenTab.cr)
+      (prog Exp2.ofExp2fCR Exp2.F32.CR.GenTab.prev)]
   ladderNoFma := [prog Exp2.ofExp2f Exp2.F32.P20.Gen.p20NoFma,
     prog Exp2.ofExp2f Exp2.F32.P16.NoFma.certified,
     rungAt (.p 6) (prog Exp2.ofExp2f Exp2.F32.P0.NoFma.certified)
@@ -853,14 +895,16 @@ def exp2f : Fam where
     prog Exp2.ofExp2f Exp2.F32.P16.Gen.p16,
     prog Exp2.ofExp2f Exp2.F32.P6.Gen.p6,
     prog Exp2.ofExp2f Exp2.F32.Inst.p1,
-    rungAt (.p 0) (prog Exp2.ofExp2fCR Exp2.F32.CR.GenFma.cr)
+    rungAt (.p 0) (prog Exp2.ofExp2fCR Exp2.F32.CR.GenTab.cr)
       (prog Exp2.ofExp2f Exp2.F32.P0.Gen.certified),
-    prog Exp2.ofExp2fCR Exp2.F32.CR.GenFma.cr]
+    rungAt .cr (prog Exp2.ofExp2fCR Exp2.F32.CR.GenTab.cr)
+      (prog Exp2.ofExp2fCR Exp2.F32.CR.GenTab.prev)]
   work := [prog Exp2.ofExp2f Exp2.F32.P0.GenDir.certified]
   workNoFma := [prog Exp2.ofExp2f Exp2.F32.P0.GenDir.noFma]
 
-/-- The work versions `Mathri.Exp.F32.P0.GenDir` (`cr` inside the family's ends) are what `p1`, `p6`,
-`p16` and the FMA-free `p6`, `p16` run outside round-to-nearest (`altModes32`, `altModes32NoFma`). -/
+/-- The work versions `Mathri.Exp.F32.P0.GenDir` (`cr` inside the family's ends) are what `p1`,
+`p6`, `p16` and the FMA-free `p6`, `p16` run outside round-to-nearest (`altModes32`,
+`altModes32NoFma`). -/
 def expf : Fam where
   F := Exp.expf
   ladder := [
@@ -868,7 +912,8 @@ def expf : Fam where
     prog Exp.ofExpf Exp.F32.P16.Gen.p16,
     prog Exp.ofExpf Exp.F32.P6.Gen.p6,
     prog Exp.ofExpf Exp.F32.Inst.p1,
-    prog Exp.ofExpfCR Exp.F32.CR.GenFma.cr]
+    rungAt .cr (prog Exp.ofExpfCR Exp.F32.CR.GenTab.cr)
+      (prog Exp.ofExpfCR Exp.F32.CR.GenTab.prev)]
   ladderNoFma := [
     prog Exp.ofExpf Exp.F32.P20.Gen.p20NoFma,
     prog Exp.ofExpf Exp.F32.P16.NoFma.certified,
@@ -889,7 +934,8 @@ def exp10f : Fam where
   F := Exp10.exp10f
   ladder := [prog Exp10.ofExp10f Exp10.F32.P20.Gen.p20,
     prog Exp10.ofExp10f Exp10.F32.P16.Gen.p16, prog Exp10.ofExp10f Exp10.F32.P7.Gen.p7,
-    prog Exp10.ofExp10fCR Exp10.F32.CR.GenFma.cr]
+    rungAt .cr (prog Exp10.ofExp10fCR Exp10.F32.CR.GenTab.cr)
+      (prog Exp10.ofExp10fCR Exp10.F32.CR.GenTab.prev)]
   ladderNoFma := [prog Exp10.ofExp10f Exp10.F32.P20.Gen.p20NoFma,
     prog Exp10.ofExp10f Exp10.F32.P16.NoFma.certified,
     prog Exp10.ofExp10f Exp10.F32.P6.NoFma.certified,
@@ -904,7 +950,9 @@ path of `p3` and `p14`. Outside round-to-nearest they run the work version
 def exp2m1f : Fam where
   F := Exp2m1.exp2m1f
   ladder := [prog Exp2m1.ofExp2m1f Exp2m1.F32.P14.Gen.p14,
-    prog Exp2m1.ofExp2m1f Exp2m1.F32.P3.Gen.p3, prog Exp2m1.ofExp2m1fCR Exp2m1.F32.CR.Gen.cr]
+    prog Exp2m1.ofExp2m1f Exp2m1.F32.P3.Gen.p3,
+    rungAt .cr (prog Exp2m1.ofExp2m1fCR Exp2m1.F32.CR.GenTab.cr)
+      (prog Exp2m1.ofExp2m1fCR Exp2m1.F32.CR.GenTab.prev)]
   ladderNoFma := [prog Exp2m1.ofExp2m1f Exp2m1.F32.P14.NoFma.certified,
     prog Exp2m1.ofExp2m1f Exp2m1.F32.P3.NoFma.certified,
     prog Exp2m1.ofExp2m1fCR Exp2m1.F32.CR.Gen.cr]
@@ -915,7 +963,8 @@ def expm1f : Fam where
   F := Expm1.expm1f
   ladder := [prog Expm1.ofExpm1f Expm1.F32.P14.Gen.p14, prog Expm1.ofExpm1f Expm1.F32.P3.Gen.p3,
     prog Expm1.ofExpm1f Expm1.F32.P0.Gen.certified,
-    prog (Expm1.ofExpm1fCR · "Mathri.TMD.expm1f_cell") Expm1.F32.CR.GenFma.cr]
+    rungAt .cr (prog (Expm1.ofExpm1fCR · "Mathri.TMD.expm1f_cell") Expm1.F32.CR.GenTab.cr)
+      (prog (Expm1.ofExpm1fCR · "Mathri.TMD.expm1f_cell") Expm1.F32.CR.GenTab.prev)]
   ladderNoFma := [prog Expm1.ofExpm1f Expm1.F32.P14.NoFma.certified,
     prog Expm1.ofExpm1f Expm1.F32.P3.NoFma.certified,
     prog Expm1.ofExpm1f Expm1.F32.P0.Gen.noFma,
@@ -928,7 +977,9 @@ run the work version `Mathri.Exp10m1.F32.P0.GenDir` (`cr` with the family's `+�
 def exp10m1f : Fam where
   F := Exp10m1.exp10m1f
   ladder := [prog Exp10m1.ofExp10m1f Exp10m1.F32.P14.Gen.p14,
-    prog Exp10m1.ofExp10m1f Exp10m1.F32.P4.Gen.p4, prog Exp10m1.ofExp10m1fCR Exp10m1.F32.CR.Gen.cr]
+    prog Exp10m1.ofExp10m1f Exp10m1.F32.P4.Gen.p4,
+    rungAt .cr (prog Exp10m1.ofExp10m1fCR Exp10m1.F32.CR.GenTab.cr)
+      (prog Exp10m1.ofExp10m1fCR Exp10m1.F32.CR.GenTab.prev)]
   ladderNoFma := [prog Exp10m1.ofExp10m1f Exp10m1.F32.P14.NoFma.certified,
     prog Exp10m1.ofExp10m1f Exp10m1.F32.P4.NoFma.certified,
     prog Exp10m1.ofExp10m1fCR Exp10m1.F32.CR.Gen.cr]
@@ -1023,9 +1074,11 @@ def logf : Fam where
     progV Log.ofLogf Log.F32.P1.Gen.p1NoFma Log.F32.P1.Gen.p1NoFmaSpmd,
     prog Log.ofLogf Log.F32.P0.Gen.noFma, prog Log.ofLogfCR Log.F32.CR.CellPoly.Gen.cr]
 
-/-- `mathri_atanf_cr` with FMA: one polynomial for each cell in scalar code, the program it replaces in
+/-- `mathri_atanf_cr` with FMA: one polynomial for each cell in scalar code, the program it replaces
+in
 SPMD code (whose lanes would read a row of coefficients each). -/
-def atanfRow : Rung Atan.atanf := progV Atan.ofAtanfCR Atan.F32.CR.Row.Gen.cr Atan.F32.CR.CellPoly.Gen.cr
+def atanfRow : Rung Atan.atanf := progV Atan.ofAtanfCR Atan.F32.CR.Row.Gen.cr
+  Atan.F32.CR.CellPoly.Gen.cr
 
 def atanf : Fam where
   F := Atan.atanf
@@ -1055,9 +1108,11 @@ def atanf : Fam where
     prog Atan.ofAtanf Atan.F32.P0.Inst.atanf_p0]
   workNoFma := [prog Atan.ofAtanf Atan.F32.P0.Work.atanf_p0w]
 
-/-- `mathri_atanpif_cr` with FMA: one polynomial for each cell in scalar code, the program it replaces in
+/-- `mathri_atanpif_cr` with FMA: one polynomial for each cell in scalar code, the program it
+replaces in
 SPMD code (whose lanes would read a row of coefficients each). -/
-def atanpifRow : Rung Atanpi.atanpif := progV Atanpi.ofAtanpifCR Atanpi.F32.CR.Row.Gen.cr Atanpi.F32.CR.Gen.cr
+def atanpifRow : Rung Atanpi.atanpif := progV Atanpi.ofAtanpifCR Atanpi.F32.CR.Row.Gen.cr
+  Atanpi.F32.CR.Gen.cr
 
 /-- `p14`, `p5` and `p3` (with FMA) and the FMA-free `p13` run outside
 round-to-nearest `cr`, which has no FMA (`Mathri.Atanpi.altAtanpif`); `cr` serves every other name.
@@ -1076,12 +1131,15 @@ def atanpif : Fam where
       (prog Atanpi.ofAtanpif Atanpi.F32.P13.NoFma.atanpif_p13),
     prog Atanpi.ofAtanpifCR Atanpi.F32.CR.Gen.cr]
 
-/-- `mathri_asinpif_cr` with FMA: one polynomial for each cell in scalar code, the program it replaces in
+/-- `mathri_asinpif_cr` with FMA: one polynomial for each cell in scalar code, the program it
+replaces in
 SPMD code (whose lanes would read a row of coefficients each). -/
-def asinpifRow : Rung Atanpi.asinpif := progV Atanpi.ofAsinpifCR Atanpi.F32.CR.ArcRow.AsinGen.cr Atanpi.F32.CR.AsinGen.cr
+def asinpifRow : Rung Atanpi.asinpif := progV Atanpi.ofAsinpifCR Atanpi.F32.CR.ArcRow.AsinGen.cr
+  Atanpi.F32.CR.AsinGen.cr
 
 /-- `p7` and `p3` (with FMA) and the FMA-free `p3` run outside
-round-to-nearest `cr`, which has no FMA (`Mathri.Atanpi.altAsinpif`); `cr` serves every other name. -/
+round-to-nearest `cr`, which has no FMA (`Mathri.Atanpi.altAsinpif`); `cr` serves every other name.
+-/
 def asinpif : Fam where
   F := Atanpi.asinpif
   ladder := [prog Atanpi.ofAsinpif Atanpi.F32.P7.Inst.asinpif_p7,
@@ -1090,12 +1148,15 @@ def asinpif : Fam where
   ladderNoFma := [prog Atanpi.ofAsinpif Atanpi.F32.P3.NoFma.asinpif_p3,
     prog Atanpi.ofAsinpifCR Atanpi.F32.CR.AsinGen.cr]
 
-/-- `mathri_acospif_cr` with FMA: one polynomial for each cell in scalar code, the program it replaces in
+/-- `mathri_acospif_cr` with FMA: one polynomial for each cell in scalar code, the program it
+replaces in
 SPMD code (whose lanes would read a row of coefficients each). -/
-def acospifRow : Rung Atanpi.acospif := progV Atanpi.ofAcospifCR Atanpi.F32.CR.ArcRow.AcosGen.cr Atanpi.F32.CR.AcosGen.cr
+def acospifRow : Rung Atanpi.acospif := progV Atanpi.ofAcospifCR Atanpi.F32.CR.ArcRow.AcosGen.cr
+  Atanpi.F32.CR.AcosGen.cr
 
 /-- `p7` and `p3` (with FMA) and the FMA-free `p3` run outside
-round-to-nearest `cr`, which has no FMA (`Mathri.Atanpi.altAcospif`); `cr` serves every other name. -/
+round-to-nearest `cr`, which has no FMA (`Mathri.Atanpi.altAcospif`); `cr` serves every other name.
+-/
 def acospif : Fam where
   F := Atanpi.acospif
   ladder := [
@@ -1110,7 +1171,8 @@ def acospif : Fam where
     prog Atanpi.ofAcospif Atanpi.F32.P3.Inst.acospif_p3,
     acospifRow]
 
-/-- `mathri_atan2pif_cr` with FMA: a table of centres and one division in scalar code, the program it
+/-- `mathri_atan2pif_cr` with FMA: a table of centres and one division in scalar code, the program
+it
 replaces in SPMD code (whose lanes would read the table each). -/
 def atan2pifRow : Rung Atanpi.atan2pif := progV Atanpi.ofAtan2pifCR Atanpi.F32.CR.Atan2Row.Gen.cr
   Atanpi.F32.CR.Atan2Gen.cr
@@ -1147,7 +1209,7 @@ def asinpi : Fam where
   ladder := [prog Atanpi.ofAsinpi Atanpi.F64.P27.AsinGen.p27,
     prog Atanpi.ofAsinpi Atanpi.F64.P3.AsinGen.p3,
     prog Atanpi.ofAsinpi Atanpi.F64.P0.AsinGen.p0,
-    prog Atanpi.ofAsinpiCR Atanpi.F64.CR.AsinGen.cr]
+    progV Atanpi.ofAsinpiCR Atanpi.F64.CR.RowGen.asinpi_cr Atanpi.F64.CR.AsinGen.cr]
   ladderNoFma := [prog Atanpi.ofAsinpi Atanpi.F64.P27.AsinGen.p27NoFma,
     prog Atanpi.ofAsinpi Atanpi.F64.P3.AsinGen.p3NoFma,
     prog Atanpi.ofAsinpi Atanpi.F64.P0.AsinGen.p0NoFma,
@@ -1158,7 +1220,7 @@ def acospi : Fam where
   ladder := [prog Atanpi.ofAcospi Atanpi.F64.P27.AcosGen.p27,
     prog Atanpi.ofAcospi Atanpi.F64.P3.AcosGen.p3,
     prog Atanpi.ofAcospi Atanpi.F64.P0.AcosGen.p0,
-    prog Atanpi.ofAcospiCR Atanpi.F64.CR.AcosGen.cr]
+    progV Atanpi.ofAcospiCR Atanpi.F64.CR.RowGen.acospi_cr Atanpi.F64.CR.AcosGen.cr]
   ladderNoFma := [prog Atanpi.ofAcospi Atanpi.F64.P27.AcosGen.p27NoFma,
     prog Atanpi.ofAcospi Atanpi.F64.P3.AcosGen.p3NoFma,
     prog Atanpi.ofAcospi Atanpi.F64.P0.AcosGen.p0NoFma,
@@ -1170,13 +1232,15 @@ def atan2pi : Fam where
   ladder := [prog Atanpi.ofAtan2pi Atanpi.F64.P13.Atan2Gen.p13,
     prog Atanpi.ofAtan2pi Atanpi.F64.P4.Atan2Gen.p4,
     prog Atanpi.ofAtan2pi Atanpi.F64.P0.Atan2Gen.p0,
-    prog Atanpi.ofAtan2piCR Atanpi.F64.CR.Atan2Gen.cr]
+    progV Atanpi.ofAtan2piCR Atanpi.F64.CR.Atan2ZGen.cr Atanpi.F64.CR.Atan2Gen.cr]
   ladderNoFma := [prog Atanpi.ofAtan2pi Atanpi.F64.P0.Atan2Gen.p0NoFma,
     prog Atanpi.ofAtan2piCR Atanpi.F64.CR.Atan2Gen.crNoFma]
 
-/-- `mathri_asinf_cr` with FMA: one polynomial for each cell in scalar code, the program it replaces in
+/-- `mathri_asinf_cr` with FMA: one polynomial for each cell in scalar code, the program it replaces
+in
 SPMD code (whose lanes would read a row of coefficients each). -/
-def asinfRow : Rung Atan.asinf := progV Atan.ofAsinfCR Atan.F32.CR.ArcRow.AsinGen.cr Atan.F32.CR.CellPoly.SqAsinGen.cr
+def asinfRow : Rung Atan.asinf := progV Atan.ofAsinfCR Atan.F32.CR.ArcRow.AsinGen.cr
+  Atan.F32.CR.CellPoly.SqAsinGen.cr
 
 def asinf : Fam where
   F := Atan.asinf
@@ -1191,9 +1255,11 @@ def asinf : Fam where
   work := [prog Atan.ofAsinf Atan.F32.Inst.asinf_p0w]
   workNoFma := [prog Atan.ofAsinf Atan.F32.Inst.asinf_p0w]
 
-/-- `mathri_acosf_cr` with FMA: one polynomial for each cell in scalar code, the program it replaces in
+/-- `mathri_acosf_cr` with FMA: one polynomial for each cell in scalar code, the program it replaces
+in
 SPMD code (whose lanes would read a row of coefficients each). -/
-def acosfRow : Rung Atan.acosf := progV Atan.ofAcosfCR Atan.F32.CR.ArcRow.AcosGen.cr Atan.F32.CR.CellPoly.SqAcosGen.cr
+def acosfRow : Rung Atan.acosf := progV Atan.ofAcosfCR Atan.F32.CR.ArcRow.AcosGen.cr
+  Atan.F32.CR.CellPoly.SqAcosGen.cr
 
 def acosf : Fam where
   F := Atan.acosf
@@ -1216,6 +1282,7 @@ def powf : Fam where
   ladderNoFma := [prog Pow.ofPowf Pow.F32.P14.NoFma.powf_p14,
     prog Pow.ofPowf Pow.F32.P9.NoFma.powf_p9, prog Pow.ofPowf Pow.F32.Inst.powf_p0,
     prog Pow.ofPowfCR Pow.F32.Inst.powf_cr]
+  work := [prog Pow.ofPowfCR Pow.F32.CR.Fma.Inst.powf_cr_d]
   ladderX86 := [
     rungAt (.p 14) (prog Pow.ofPowf Pow.F32.P9.Inst.powf_p9)
       (prog Pow.ofPowf Pow.F32.P14.Inst.powf_p14),
@@ -1230,6 +1297,7 @@ def pownf : Fam where
   ladderNoFma := [prog Pow.ofPownf Pow.F32.P14.NoFma.pownf_p14,
     prog Pow.ofPownf Pow.F32.P9.NoFma.pownf_p9, prog Pow.ofPownf Pow.F32.Inst.pownf_p0,
     prog Pow.ofPownfCR Pow.F32.Inst.pownf_cr]
+  work := [prog Pow.ofPownfCR Pow.F32.CR.Fma.Inst.pownf_cr_d]
 
 def powrf : Fam where
   F := Pow.powrf
@@ -1238,6 +1306,7 @@ def powrf : Fam where
   ladderNoFma := [prog Pow.ofPowrf Pow.F32.P14.NoFma.powrf_p14,
     prog Pow.ofPowrf Pow.F32.P9.NoFma.powrf_p9, prog Pow.ofPowrf Pow.F32.Inst.powrf_p0,
     prog Pow.ofPowrfCR Pow.F32.Inst.powrf_cr]
+  work := [prog Pow.ofPowrfCR Pow.F32.CR.Fma.Inst.powrf_cr_d]
   ladderX86 := [
     rungAt (.p 14) (prog Pow.ofPowrf Pow.F32.P9.Inst.powrf_p9)
       (prog Pow.ofPowrf Pow.F32.P14.Inst.powrf_p14),
@@ -1258,12 +1327,13 @@ def rootnf : Fam where
     prog Rootn.ofRootnf Rootn.F32.P0.NoFma.rootnf_p0,
     prog Rootn.ofRootnfCR Rootn.F32.CR.Gen.rootnf_cr]
 
-/-- No `cr` (`Rootn.rootn.noCR`). -/
 def rootn : Fam where
   F := Rootn.rootn
   ladder := [prog Rootn.ofRootn Rootn.F64.P12.Inst.rootn_p12,
-    prog Rootn.ofRootn Rootn.F64.P0.Inst.rootn_p0]
-  ladderNoFma := [prog Rootn.ofRootn Rootn.F64.P0.Inst.rootn_p0NoFma]
+    prog Rootn.ofRootn Rootn.F64.P0.Inst.rootn_p0,
+    prog Rootn.ofRootnCR Rootn.F64.CR.Inst.rootn_cr]
+  ladderNoFma := [prog Rootn.ofRootn Rootn.F64.P0.Inst.rootn_p0NoFma,
+    prog Rootn.ofRootnCR Rootn.F64.CR.Inst.rootn_crNoFma]
 
 def compoundnf : Fam where
   F := Compoundn.compoundnf
@@ -1274,17 +1344,20 @@ def compoundnf : Fam where
     prog Compoundn.ofCompoundnf Compoundn.F32.P0.Inst.compoundnf_p0NoFma,
     prog Compoundn.ofCompoundnfCR Compoundn.F32.CR.Gen.compoundnf_cr]
 
-/-- No `cr` (`Compoundn.compoundn.noCR`). -/
 def compoundn : Fam where
   F := Compoundn.compoundn
   ladder := [prog Compoundn.ofCompoundn Compoundn.F64.P12.Inst.compoundn_p12,
-    prog Compoundn.ofCompoundn Compoundn.F64.P0.Inst.compoundn_p0]
-  ladderNoFma := [prog Compoundn.ofCompoundn Compoundn.F64.P0.Inst.compoundn_p0NoFma]
+    prog Compoundn.ofCompoundn Compoundn.F64.P0.Inst.compoundn_p0,
+    prog Compoundn.ofCompoundnCR Compoundn.F64.CR.Inst.compoundn_cr]
+  ladderNoFma := [prog Compoundn.ofCompoundn Compoundn.F64.P0.Inst.compoundn_p0NoFma,
+    prog Compoundn.ofCompoundnCR Compoundn.F64.CR.Inst.compoundn_crNoFma]
 
 /-- `cr` serves every name below the `pN` tiers, which are proved in every mode and compute the
 core in binary64 (`Mathri.Cbrt.F32.mgFn`): `p16`, `p6` and `p3` with FMA, `p16`, `p11` and `p3`
-without. `p3` runs only in SPMD code, and with FMA the SPMD versions of `p6` run `p3` too. `cr` with FMA
-is a cubic with a wider window for the exact path; the FMA-free `cr` is also the work version `cr_d5`. -/
+without. `p3` runs only in SPMD code, and with FMA the SPMD versions of `p6` run `p3` too. `cr` with
+FMA
+is a cubic with a wider window for the exact path; the FMA-free `cr` is also the work version
+`cr_d5`. -/
 def cbrtf : Fam where
   F := Cbrt.cbrtf
   -- `p3` only in SPMD code: its scalar latency is above `cr`'s; the SPMD `p6` gains little on `p3`
@@ -1302,7 +1375,8 @@ def cbrtf : Fam where
 
 /-- `cr` serves every name below the `pN` tiers (`Mathri.Cbrt.F64.mgDn`): `p40`, `p31`, `p21`,
 `p12` and `p5`, with and without FMA, proved in every mode: outside round-to-nearest they run
-themselves (`altModes64`). `cr` with FMA tries a kernel in binary64 before the integer program, which is
+themselves (`altModes64`). `cr` with FMA tries a kernel in binary64 before the integer program,
+which is
 the FMA-free `cr` and the work version `cr_int`. -/
 def cbrt : Fam where
   F := Cbrt.cbrt
@@ -1332,10 +1406,12 @@ def rsqrtf : Fam where
 /-- The ladder of `rsqrt` on x86, with FMA and without. `p43` (a bit-trick seed and one Newton step)
 is faster than `p2` only in the SPMD versions on x86: on the M4 it loses everywhere. -/
 def rsqrtX86 (cr : Rsqrt.CertifiedRsqrtCR) : List (Rung Rsqrt.rsqrt) := [
-  rungAt (.p 43) (prog Rsqrt.ofRsqrt Rsqrt.F64.P2.Gen.p2) (prog Rsqrt.ofRsqrt Rsqrt.F64.P43.Gen.p43),
+  rungAt (.p 43) (prog Rsqrt.ofRsqrt Rsqrt.F64.P2.Gen.p2)
+    (prog Rsqrt.ofRsqrt Rsqrt.F64.P43.Gen.p43),
   prog Rsqrt.ofRsqrt Rsqrt.F64.P2.Gen.p2, prog Rsqrt.ofRsqrtCR cr]
 
-/-- `cr` with FMA tries residuals of the root and the reciprocal before the integer program, which is
+/-- `cr` with FMA tries residuals of the root and the reciprocal before the integer program, which
+is
 the FMA-free `cr` and the work version `cr_int`. -/
 def rsqrt : Fam where
   F := Rsqrt.rsqrt
@@ -1346,87 +1422,102 @@ def rsqrt : Fam where
   ladderNoFmaX86 := rsqrtX86 Rsqrt.F64.CR.Gen.crNoFma
   work := [prog Rsqrt.ofRsqrtCR Rsqrt.F64.CR.GenInt.cr]
 
-/-- `cr` has a variant with FMA (`GenFma`: one `fma` per Horner step) and one without. `cr` is
-faster than the `p0` program (`Mathri.Erf.F32.P0.Gen`, no FMA) in every mode, so `mathri_erff_p0`
-runs `cr`, and the `p0` program is a work version, the slow path of future `pN` tiers. -/
+/-- `cr` with FMA is a table of cells (`Estrin.Gen`) in round-to-nearest, before the program for
+every input (`GenFma`: one `fma` per Horner step). That one is the work version `cr_all` and what
+the SPMD versions run; it has a variant without FMA. `cr` is faster than the `p0` program
+(`Mathri.Erf.F32.P0.Gen`, no FMA) in every mode, so `mathri_erff_p0` runs `cr`, and the `p0` program
+is a work version, the slow path of future `pN` tiers. -/
 def erff : Fam where
   F := Erf.erff
   ladder := [prog Erf.ofErff Erf.F32.P16.Gen.p16, prog Erf.ofErff Erf.F32.P2.Gen.p2,
-    prog Erf.ofErffCR Erf.F32.CR.GenFma.cr]
+    progV Erf.ofErffCR Erf.F32.CR.Estrin.Gen.cr Erf.F32.CR.GenFma.cr]
   ladderNoFma := [prog Erf.ofErff Erf.F32.P16.NoFma.Gen.p16,
     prog Erf.ofErff Erf.F32.P2.NoFma.Gen.p2, prog Erf.ofErffCR Erf.F32.CR.Gen.cr]
-  work := [prog Erf.ofErff Erf.F32.P0.Gen.certified]
+  work := [prog Erf.ofErffCR Erf.F32.CR.GenAll.cr, prog Erf.ofErff Erf.F32.P0.Gen.certified]
   workNoFma := [prog Erf.ofErff Erf.F32.P0.Gen.certified]
 
-/-- Each program has a variant with FMA (`GenFma`: exact products by `fma`, one `fma` per Horner
-step) and one without. Outside round-to-nearest `p0` runs its `alt` (`altModes64`,
-`altModes64NoFma`), and `cr` rounds in every mode itself (`crModes64`, `crModes64NoFma`). -/
+/-- `cr` with FMA tries a table of 96 rows and a rounding test (`Row.Gen`) in round-to-nearest,
+before the program for every input (`GenFma`). That one is the work version `cr_all`. The programs
+have a variant with FMA (`GenFma`: exact products by `fma`, one `fma` per Horner step) and one
+without. Outside round-to-nearest `p0` runs its `alt` (`altModes64`, `altModes64NoFma`), and `cr`
+rounds in every mode itself (`crModes64`, `crModes64NoFma`). -/
 def erf : Fam where
   F := Erf.erf64
   ladder := [prog Erf.ofErf Erf.F64.P4.GenFma.p4, prog Erf.ofErf Erf.F64.P0.GenFma.p0,
-    prog Erf.ofErfCR Erf.F64.CR.GenFma.cr]
+    prog Erf.ofErfCR Erf.F64.CR.Row.Gen.cr]
   ladderNoFma := [prog Erf.ofErf Erf.F64.P4.Gen.p4, prog Erf.ofErf Erf.F64.P0.Gen.p0,
     prog Erf.ofErfCR Erf.F64.CR.Gen.cr]
+  work := [prog Erf.ofErfCR Erf.F64.CR.GenAll.cr]
 
-/-- `cr` has a variant with FMA (`GenFma`: one `fma` per Horner step) and one without. `p5` and
-`p16` are binary32 cells of `erfc`, of degree 6 and 3 (`Mathri.Erfc.pnFn`), each with a variant
-with FMA and one without; outside round-to-nearest they run `cr` (`altModes32`). -/
+/-- `cr` with FMA is a table of cells (`Estrin.Gen`) in round-to-nearest, before the program for
+every input (`GenFma`: one `fma` per Horner step). That one is the work version `cr_all` and what
+the SPMD versions run; it has a variant without FMA. `p5` and `p16` are binary32 cells of `erfc`, of
+degree 6 and 3 (`Mathri.Erfc.pnFn`), each with a variant with FMA and one without; outside
+round-to-nearest they run `cr` (`altModes32`). -/
 def erfcf : Fam where
   F := Erfc.erfcf
   ladder := [prog Erfc.ofErfcf Erfc.F32.P16.Gen.p16, prog Erfc.ofErfcf Erfc.F32.P5.Gen.p5,
-    prog Erfc.ofErfcfCR Erfc.F32.CR.GenFma.cr]
+    progV Erfc.ofErfcfCR Erfc.F32.CR.Estrin.Gen.cr Erfc.F32.CR.GenFma.cr]
   ladderNoFma := [prog Erfc.ofErfcf Erfc.F32.P16.NoFma.Gen.p16,
     prog Erfc.ofErfcf Erfc.F32.P5.NoFma.Gen.p5, prog Erfc.ofErfcfCR Erfc.F32.CR.Gen.cr]
+  work := [prog Erfc.ofErfcfCR Erfc.F32.CR.GenAll.cr]
 
-/-- `p0` has no FMA: it serves both kinds of target. `cr` has a variant with FMA (`GenFma`: exact
-products by `fma`, one `fma` per Horner step) and one without. Outside round-to-nearest `p0` runs
-`Erfc.F64.P0.Gen.alt` below `|x| = 26` (`altModes64`), and `cr` rounds in every mode itself
-(`crModes64`, `crModes64NoFma`). -/
+/-- `p0` has no FMA: it serves both kinds of target. `cr` with FMA tries a table of 96 rows and a
+rounding test (`Row.Gen`) in round-to-nearest, before the program for every input (`GenFma`: exact
+products by `fma`, one `fma` per Horner step). That one is the work version `cr_all`; it has a
+variant without FMA. Outside round-to-nearest `p0` runs `Erfc.F64.P0.Gen.alt` below `|x| = 26`
+(`altModes64`), and `cr` rounds in every mode itself (`crModes64`, `crModes64NoFma`). -/
 def erfc : Fam where
   F := Erfc.erfc64
   ladder := [
     prog Erfc.ofErfc Erfc.F64.P5.Gen.p5,
-    prog Erfc.ofErfcCR Erfc.F64.CR.GenFma.cr]
+    prog Erfc.ofErfcCR Erfc.F64.CR.Row.Gen.cr]
   ladderNoFma := [prog Erfc.ofErfc Erfc.F64.P5.Gen.p5, prog Erfc.ofErfc Erfc.F64.P0.Gen.p0,
     prog Erfc.ofErfcCR Erfc.F64.CR.Gen.cr]
-  work := [prog Erfc.ofErfc Erfc.F64.P0.Gen.p0]
+  work := [prog Erfc.ofErfcCR Erfc.F64.CR.GenAll.cr, prog Erfc.ofErfc Erfc.F64.P0.Gen.p0]
 
-/-- `cr` has a variant with FMA (`GenFma`: one `fma` per Horner step) and one without. `p0` has
-them too: a polynomial of 8 coefficients (`Mathri.Tgamma.F32.P0`), within `2^-27` of `Γ`'s kernel
-instead of `2^-46`, and no exceptions' hash lookup. -/
+/-- `cr` with FMA is a table of cells (`Estrin.Gen`) in round-to-nearest, before the program for
+every input (`GenFma`: one `fma` per Horner step). That one is the work version `cr_all` and what
+the SPMD versions run; it has a variant without FMA. `p0` has two variants too: a polynomial of 8
+coefficients (`Mathri.Tgamma.F32.P0`), within `2^-27` of `Γ`'s kernel instead of `2^-46`, and no
+exceptions' hash lookup. -/
 def tgammaf : Fam where
   F := Tgamma.tgammaf
   ladder := [prog Tgamma.ofTgammaf Tgamma.F32.P0.GenFma.certified,
-    prog Tgamma.ofTgammafCR Tgamma.F32.CR.GenFma.cr]
+    progV Tgamma.ofTgammafCR Tgamma.F32.CR.Estrin.Gen.cr Tgamma.F32.CR.GenFma.cr]
   ladderNoFma := [prog Tgamma.ofTgammaf Tgamma.F32.P0.Gen.certified,
     prog Tgamma.ofTgammafCR Tgamma.F32.CR.Gen.cr]
+  work := [prog Tgamma.ofTgammafCR Tgamma.F32.CR.GenAll.cr]
 
-/-- `p0` only for now (`tgamma64.noCR`); the FMA-free ladder runs the FMA-free variant under the
-same name. -/
+/-- `p4`, `p0` and `cr`, each with a variant with FMA and one without. -/
 def tgamma : Fam where
   F := Tgamma.tgamma64
-  ladder := [prog Tgamma.ofTgamma Tgamma.F64.P4.Gen.p4, prog Tgamma.ofTgamma Tgamma.F64.P0.Gen.p0]
+  ladder := [prog Tgamma.ofTgamma Tgamma.F64.P4.Gen.p4, prog Tgamma.ofTgamma Tgamma.F64.P0.Gen.p0,
+    prog Tgamma.ofTgammaCR Tgamma.F64.CR.Gen.cr]
   ladderNoFma := [prog Tgamma.ofTgamma Tgamma.F64.P4.Gen.p4NoFma,
-    prog Tgamma.ofTgamma Tgamma.F64.P0.Gen.p0NoFma]
+    prog Tgamma.ofTgamma Tgamma.F64.P0.Gen.p0NoFma,
+    prog Tgamma.ofTgammaCR Tgamma.F64.CR.Gen.crNoFma]
 
-/-- Neither program has an FMA: each serves both kinds of target. `cr` runs every name: the `p0`
-program (`Mathri.Lgamma.F32.P0.Gen`, under the same axiom) has fewer exceptions, and is a work
-version. -/
+/-- `cr` with FMA is a table of cells (`Estrin.Gen`) in round-to-nearest, before the program for
+every input, which has no FMA: it is the FMA-free `cr`, the work version `cr_all` and what the SPMD
+versions run. `p0` runs `GenFast`; the first `p0` program (`Mathri.Lgamma.F32.P0.Gen`, under the
+same axiom) has fewer exceptions than `cr`, and is a work version. -/
 def lgammaf : Fam where
   F := Lgamma.lgammaf
   ladder := [prog Lgamma.ofLgammaf Lgamma.F32.P0.GenFast.fast,
-    prog Lgamma.ofLgammafCR Lgamma.F32.CR.Gen.cr]
+    progV Lgamma.ofLgammafCR Lgamma.F32.CR.Estrin.Gen.cr Lgamma.F32.CR.Gen.cr]
   ladderNoFma := [prog Lgamma.ofLgammaf Lgamma.F32.P0.GenFast.fastNoFma,
     prog Lgamma.ofLgammafCR Lgamma.F32.CR.Gen.cr]
-  work := [prog Lgamma.ofLgammaf Lgamma.F32.P0.Gen.certified]
+  work := [prog Lgamma.ofLgammafCR Lgamma.F32.CR.GenAll.cr,
+    prog Lgamma.ofLgammaf Lgamma.F32.P0.Gen.certified]
   workNoFma := [prog Lgamma.ofLgammaf Lgamma.F32.P0.Gen.certified]
 
-/-- `p0` only for now (`lgamma64.noCR`); the FMA-free ladder runs the FMA-free variant under the
-same name. -/
+/-- `p0` and `cr`, each with a variant with FMA and one without. -/
 def lgamma : Fam where
   F := Lgamma.lgamma64
-  ladder := [prog Lgamma.ofLgamma Lgamma.F64.P0.Gen.p0]
-  ladderNoFma := [prog Lgamma.ofLgamma Lgamma.F64.P0.Gen.p0NoFma]
+  ladder := [prog Lgamma.ofLgamma Lgamma.F64.P0.Gen.p0, prog Lgamma.ofLgammaCR Lgamma.F64.CR.Gen.cr]
+  ladderNoFma := [prog Lgamma.ofLgamma Lgamma.F64.P0.Gen.p0NoFma,
+    prog Lgamma.ofLgammaCR Lgamma.F64.CR.Gen.crNoFma]
 
 /-- `mathri_atan2f_cr` with FMA: a table of centres and one division in scalar code, the program it
 replaces in SPMD code (whose lanes would read the table each). -/
@@ -1451,8 +1542,9 @@ def sinhf : Fam where
   F := Sinh.sinhf
   ladder := [prog Sinh.ofSinhf Sinh.F32.P2.GenSinh.sinhf_p2,
     prog Sinh.ofSinhf Sinh.F32.P0.NoFma.Inst.sinhf_p0,
-    -- the CellPoly program with FMA in every mode, scalar and SPMD
-    { impl := Sinh.ofSinhfCR Sinh.F32.CR.CellPoly.GenSinhFma.cr "Mathri.TMD.sinhf_cell" }]
+    -- the CellPoly program with FMA in the SPMD versions
+    rungAt .cr (prog (Sinh.ofSinhfCR · "Mathri.TMD.sinhf_cell") Sinh.F32.CR.GenSinh.cr)
+      (prog (Sinh.ofSinhfCR · "Mathri.TMD.sinhf_cell") Sinh.F32.CR.GenSinh.prev)]
   ladderNoFma := [prog Sinh.ofSinhf Sinh.F32.P0.NoFma.Inst.sinhf_p0,
     { impl := Sinh.ofSinhfCR Sinh.F32.CR.CellPoly.Inst.sinhf_cr
         "Mathri.TMD.sinhf_tmd, Mathri.TMD.sinhf_cell"
@@ -1466,9 +1558,11 @@ def coshf : Fam where
   F := Sinh.coshf
   ladder := [prog Sinh.ofCoshf Sinh.F32.P2.GenCosh.coshf_p2,
     prog Sinh.ofCoshf Sinh.F32.P0.Inst.coshf_p0,
-    { impl := Sinh.ofCoshfCR Sinh.F32.CR.CellPoly.InstFma.coshf_cr
-        "Mathri.TMD.coshf_tmd, Mathri.TMD.coshf_cell"
-      spmd := some (Sinh.ofCoshfCR Sinh.F32.CR.CellPoly.GenCoshFma.cr "Mathri.TMD.coshf_cell") }]
+    rungAt .cr (prog (Sinh.ofCoshfCR · "Mathri.TMD.coshf_tmd, Mathri.TMD.coshf_cell")
+        Sinh.F32.CR.GenCosh.cr)
+      { impl := Sinh.ofCoshfCR Sinh.F32.CR.GenCosh.prev "Mathri.TMD.coshf_tmd,
+        Mathri.TMD.coshf_cell"
+        spmd := some (Sinh.ofCoshfCR Sinh.F32.CR.GenCosh.prevV "Mathri.TMD.coshf_cell") }]
   ladderNoFma := [
     rungAt (.p 2) (prog Sinh.ofCoshf Sinh.F32.P0.NoFma.Inst.coshf_p0)
       (prog Sinh.ofCoshf Sinh.F32.P2.NoFma.GenCosh.coshf_p2),
@@ -1493,11 +1587,10 @@ def tanhf : Fam where
     prog Sinh.ofTanhf Sinh.F32.P6.GenTanh.tanhf_p6,
     prog Sinh.ofTanhf Sinh.F32.P3.GenTanh.tanhf_p3,
     rungAt (.p 0)
-      { impl := Sinh.ofTanhfCR Sinh.F32.CR.CellPoly.GenTanhFma.cr
-          "Mathri.TMD.tanhf_cell" }
+      (prog (Sinh.ofTanhfCR · "Mathri.TMD.tanhf_cell") Sinh.F32.CR.GenTanh.cr)
       (prog Sinh.ofTanhf Sinh.F32.P0.NoFma.Inst.tanhf_p0),
-    { impl := Sinh.ofTanhfCR Sinh.F32.CR.CellPoly.GenTanhFma.cr
-        "Mathri.TMD.tanhf_cell" }]
+    rungAt .cr (prog (Sinh.ofTanhfCR · "Mathri.TMD.tanhf_cell") Sinh.F32.CR.GenTanh.cr)
+      (prog (Sinh.ofTanhfCR · "Mathri.TMD.tanhf_cell") Sinh.F32.CR.GenTanh.prev)]
   ladderNoFma := [prog Sinh.ofTanhf Sinh.F32.P17.NoFma.GenTanh.tanhf_p17,
     prog Sinh.ofTanhf Sinh.F32.P6.NoFma.GenTanh.tanhf_p6,
     prog Sinh.ofTanhf Sinh.F32.P0.NoFma.Inst.tanhf_p0,
@@ -1509,8 +1602,8 @@ def tanhf : Fam where
     prog Sinh.ofTanhf Sinh.F32.P6.GenTanh.tanhf_p6,
     prog Sinh.ofTanhf Sinh.F32.P3.GenTanh.tanhf_p3,
     prog Sinh.ofTanhf Sinh.F32.P0.NoFma.Inst.tanhf_p0,
-    { impl := Sinh.ofTanhfCR Sinh.F32.CR.CellPoly.GenTanhFma.cr
-        "Mathri.TMD.tanhf_cell" }]
+    rungAt .cr (prog (Sinh.ofTanhfCR · "Mathri.TMD.tanhf_cell") Sinh.F32.CR.GenTanh.cr)
+      (prog (Sinh.ofTanhfCR · "Mathri.TMD.tanhf_cell") Sinh.F32.CR.GenTanh.prev)]
   work := [prog Sinh.ofTanhf Sinh.F32.P0.Inst.tanhf_p0]
   workNoFma := [prog Sinh.ofTanhf Sinh.F32.P0.Inst.tanhf_p0NoFma]
 
@@ -1708,7 +1801,7 @@ def exp2 : Fam where
   F := Exp2.exp2
   ladder := [prog Exp2.ofExp2 Exp2.F64.P49.Gen.p49, prog Exp2.ofExp2 Exp2.F64.Inst.p1,
     prog Exp2.ofExp2 Exp2.F64.Inst.p0,
-    prog Exp2.ofExp2CR Exp2.F64.Inst.cr]
+    prog Exp2.ofExp2CR Exp2.F64.CR.Gen.certified]
   ladderNoFma := List.reduceOption [some (prog Exp2.ofExp2 Exp2.F64.P49.Gen.p49NoFma),
     some (prog Exp2.ofExp2 Exp2.F64.Inst.p1NoFma),
     auto Exp2.ofExp2 NoFma.forExp2P0 Exp2.F64.Inst.p0,
@@ -1717,27 +1810,31 @@ def exp2 : Fam where
     prog Exp2.ofExp2 Exp2.F64.P49.Gen.p49,
     rungAt (.p 1) (prog Exp2.ofExp2 Exp2.F64.Inst.p0) (prog Exp2.ofExp2 Exp2.F64.Inst.p1),
     prog Exp2.ofExp2 Exp2.F64.Inst.p0,
-    prog Exp2.ofExp2CR Exp2.F64.Inst.cr]
+    prog Exp2.ofExp2CR Exp2.F64.CR.Gen.certified]
+  work := [prog Exp2.ofExp2CR Exp2.F64.CR.GenDd.certified]
 
 def exp : Fam where
   F := Exp.exp
   ladder := [prog Exp.ofExp Exp.F64.P49.Gen.p49, prog Exp.ofExp Exp.F64.P9.Gen.certified,
     prog Exp.ofExp Exp.F64.Inst.p1,
     prog Exp.ofExp Exp.F64.Inst.p0,
-    prog Exp.ofExpCR Exp.F64.Inst.cr]
+    prog Exp.ofExpCR Exp.F64.CR.Gen.certified]
   ladderNoFma := List.reduceOption [some (prog Exp.ofExp Exp.F64.P49.Gen.p49NoFma),
     some (prog Exp.ofExp Exp.F64.Inst.p1NoFma),
     auto Exp.ofExp NoFma.forExpP0 Exp.F64.Inst.p0,
     auto Exp.ofExpCR NoFma.forExpCR Exp.F64.Inst.cr]
+  work := [prog Exp.ofExpCR Exp.F64.CR.GenDd.certified]
 
 def exp10 : Fam where
   F := Exp10.exp10
-  ladder := [prog Exp10.ofExp10 Exp10.F64.P49.Gen.p49, prog Exp10.ofExp10 Exp10.F64.P1.Gen.certified,
+  ladder := [prog Exp10.ofExp10 Exp10.F64.P49.Gen.p49,
+    prog Exp10.ofExp10 Exp10.F64.P1.Gen.certified,
     prog Exp10.ofExp10 Exp10.F64.P0.Gen.certified, prog Exp10.ofExp10CR Exp10.F64.CR.Gen.cr]
   ladderNoFma := [prog Exp10.ofExp10 Exp10.F64.P49.Gen.p49NoFma,
     prog Exp10.ofExp10 Exp10.F64.P1.NoFma.certified,
     prog Exp10.ofExp10 Exp10.F64.P0.Gen.noFma,
     prog Exp10.ofExp10CR Exp10.F64.CR.Gen.crNoFma]
+  work := [prog Exp10.ofExp10CR Exp10.F64.CR.GenDd.certified]
 
 def exp2m1 : Fam where
   F := Exp2m1.exp2m1
@@ -1756,6 +1853,7 @@ def expm1 : Fam where
   ladderNoFma := [prog Expm1.ofExpm1 Expm1.F64.P9.Gen.noFma,
     prog Expm1.ofExpm1 Expm1.F64.P0.Gen.noFma,
     prog Expm1.ofExpm1CR Expm1.F64.CR.Gen.noFma]
+  work := [prog Expm1.ofExpm1CR Expm1.F64.CR.GenDd.certified]
 
 def exp10m1 : Fam where
   F := Exp10m1.exp10m1
@@ -1831,7 +1929,8 @@ def log : Fam where
     auto Log.ofLogCR NoFma.forLogCR Log.F64.Inst.cr]
   work := [prog Log.ofLogCR Log.F64.CR.Gen.base2]
 
-/-- `cr` with FMA fuses the sum and tests the root alone; the FMA-free `cr`, which gives the same bits,
+/-- `cr` with FMA fuses the sum and tests the root alone; the FMA-free `cr`, which gives the same
+bits,
 is also the work version `cr_sq`. -/
 def hypotf : Fam where
   F := Hypot.hypotf
@@ -1841,7 +1940,8 @@ def hypotf : Fam where
     prog Hypot.ofHypotfCR Hypot.F32.CR.Gen.crNoFma]
   work := [prog Hypot.ofHypotfCR Hypot.F32.CR.GenSq.certified]
 
-/-- `cr` with FMA has a fast path without a table or a division (`Mathri.Hypot.F64.nFastFn`); the work
+/-- `cr` with FMA has a fast path without a table or a division (`Mathri.Hypot.F64.nFastFn`); the
+work
 version `cr_tab` is the program with the table, which the FMA-free `cr` runs too. -/
 def hypot : Fam where
   F := Hypot.hypot
@@ -1886,7 +1986,7 @@ def asin : Fam where
     prog Atan.ofAsin Atan.F64.P10.Inst.asin_p10,
     prog Atan.ofAsin Atan.F64.P2.Inst.asin_p2,
     prog Atan.ofAsin Atan.F64.P0.SqInst.asin_p0,
-    progV Atan.ofAsinCR Atan.F64.CR.Inst.asin_cr Atan.F64.CR.Inst.asin_cr_spmd]
+    progV Atan.ofAsinCR Atan.F64.CR.RowGen.asin_cr Atan.F64.CR.Inst.asin_cr_spmd]
   ladderNoFma := [prog Atan.ofAsin Atan.F64.P26.Inst.asin_p26NoFma,
     prog Atan.ofAsin Atan.F64.P10.Inst.asin_p10NoFma,
     prog Atan.ofAsin Atan.F64.P2.Inst.asin_p2NoFma,
@@ -1907,7 +2007,7 @@ def acos : Fam where
     prog Atan.ofAcos Atan.F64.P10.Inst.acos_p10,
     prog Atan.ofAcos Atan.F64.P2.Inst.acos_p2,
     prog Atan.ofAcos Atan.F64.P0.SqInst.acos_p0,
-    progV Atan.ofAcosCR Atan.F64.CR.Inst.acos_cr Atan.F64.CR.Inst.acos_cr_spmd]
+    progV Atan.ofAcosCR Atan.F64.CR.RowGen.acos_cr Atan.F64.CR.Inst.acos_cr_spmd]
   ladderNoFma := [prog Atan.ofAcos Atan.F64.P26.Inst.acos_p26NoFma,
     prog Atan.ofAcos Atan.F64.P2.Inst.acos_p2NoFma,
     progV Atan.ofAcos Atan.F64.P0.Inst.acos_p0NoFma Atan.F64.P0.Inst.acos_p0NoFma_spmd,
@@ -1926,7 +2026,7 @@ def atan2 : Fam where
     prog Atan2.ofAtan2 Atan2.F64.P12.Inst.atan2_p12,
     prog Atan2.ofAtan2 Atan2.F64.P3.Inst.atan2_p3,
     prog Atan2.ofAtan2 Atan2.F64.P0.XInst.atan2_p0,
-    prog Atan2.ofAtan2CR Atan2.F64.CR.Inst.atan2_cr]
+    progV Atan2.ofAtan2CR Atan2.F64.CR.ZInst.atan2_cr Atan2.F64.CR.Inst.atan2_cr]
   ladderNoFma := [prog Atan2.ofAtan2 Atan2.F64.P0.Inst.atan2_p0NoFma,
     prog Atan2.ofAtan2CR Atan2.F64.CR.Inst.atan2_crNoFma]
 
@@ -1937,7 +2037,7 @@ def pow : Fam where
     prog Pow.ofPowCR Pow.F64.CR.LnInst.pow_cr]
   ladderNoFma := [prog Pow.ofPow Pow.F64.P0.Inst.pow_p0NoFma,
     prog Pow.ofPowCR Pow.F64.CR.Inst.pow_crNoFma]
-  work := [prog Pow.ofPow Pow.F64.P12.Inst.pow_p12]
+  work := [prog Pow.ofPow Pow.F64.P12.Inst.pow_p12, prog Pow.ofPowCR Pow.F64.CR.LnInst.pow_cr_ln]
 
 def powr : Fam where
   F := Pow.powr
@@ -1948,6 +2048,7 @@ def powr : Fam where
     prog Pow.ofPowrCR Pow.F64.CR.LnInst.powr_cr]
   ladderNoFma := [prog Pow.ofPowr Pow.F64.P0.Inst.powr_p0NoFma,
     prog Pow.ofPowrCR Pow.F64.CR.Inst.powr_crNoFma]
+  work := [prog Pow.ofPowrCR Pow.F64.CR.LnInst.powr_cr_ln]
 
 def pown : Fam where
   F := Pow.pown
@@ -1955,6 +2056,7 @@ def pown : Fam where
     prog Pow.ofPown Pow.F64.P0.LnInstN.pown_p0, prog Pow.ofPownCR Pow.F64.CR.LnInst.pown_cr]
   ladderNoFma := [prog Pow.ofPown Pow.F64.P0.Inst.pown_p0NoFma,
     prog Pow.ofPownCR Pow.F64.CR.Inst.pown_crNoFma]
+  work := [prog Pow.ofPownCR Pow.F64.CR.LnInst.pown_cr_ln]
 
 def sinh : Fam where
   F := Sinh.sinh
@@ -1962,31 +2064,34 @@ def sinh : Fam where
     rungAt (.p 2) (prog Sinh.ofSinh Sinh.F64.Inst.sinh_p0)
       (prog Sinh.ofSinh Sinh.F64.P2.Inst.sinh_p2),
     prog Sinh.ofSinh Sinh.F64.Inst.sinh_p0,
-    prog Sinh.ofSinhCR Sinh.F64.CR.Inst.sinh_cr]
+    prog Sinh.ofSinhCR Sinh.F64.CR.GenSinh.certified]
   ladderNoFma := List.reduceOption [some (prog Sinh.ofSinh Sinh.F64.P2.NoFma.sinh_p2NoFma),
     auto Sinh.ofSinh NoFma.forSinhP0 Sinh.F64.Inst.sinh_p0,
     auto Sinh.ofSinhCR NoFma.forSinhCR Sinh.F64.CR.Inst.sinh_cr]
   ladderX86 := [
     prog Sinh.ofSinh Sinh.F64.P2.Inst.sinh_p2,
     prog Sinh.ofSinh Sinh.F64.Inst.sinh_p0,
-    prog Sinh.ofSinhCR Sinh.F64.CR.Inst.sinh_cr]
+    prog Sinh.ofSinhCR Sinh.F64.CR.GenSinh.certified]
+  work := [prog Sinh.ofSinhCR Sinh.F64.CR.GenSinhDd.certified]
 
 def cosh : Fam where
   F := Sinh.cosh
   ladder := [prog Sinh.ofCosh Sinh.F64.P2.Inst.cosh_p2, prog Sinh.ofCosh Sinh.F64.Inst.cosh_p0,
-    prog Sinh.ofCoshCR Sinh.F64.CR.Inst.cosh_cr]
+    prog Sinh.ofCoshCR Sinh.F64.CR.GenCosh.certified]
   ladderNoFma := List.reduceOption [some (prog Sinh.ofCosh Sinh.F64.P2.NoFma.cosh_p2NoFma),
     auto Sinh.ofCosh NoFma.forCoshP0 Sinh.F64.Inst.cosh_p0,
     auto Sinh.ofCoshCR NoFma.forCoshCR Sinh.F64.CR.Inst.cosh_cr]
+  work := [prog Sinh.ofCoshCR Sinh.F64.CR.GenCoshDd.certified]
 
 def tanh : Fam where
   F := Sinh.tanh
   ladder := [prog Sinh.ofTanh Sinh.F64.P2.Inst.tanh_p2,
     prog Sinh.ofTanh Sinh.F64.P0.GenTanh.tanh_p0,
-    prog Sinh.ofTanhCR Sinh.F64.CR.Inst.tanh_cr]
+    prog Sinh.ofTanhCR Sinh.F64.CR.GenTanh.certified]
   ladderNoFma := List.reduceOption [some (prog Sinh.ofTanh Sinh.F64.P2.NoFma.tanh_p2NoFma),
     auto Sinh.ofTanh NoFma.forTanhP0 Sinh.F64.P0.GenTanh.tanh_p0,
     auto Sinh.ofTanhCR NoFma.forTanhCR Sinh.F64.CR.Inst.tanh_cr]
+  work := [prog Sinh.ofTanhCR Sinh.F64.CR.GenTanhDd.certified]
 
 def asinh : Fam where
   F := Asinh.asinh
@@ -2022,7 +2127,8 @@ def atanh : Fam where
     some (prog Asinh.ofAtanh Asinh.F64.P1.NoFma.atanh_p1NoFma),
     some (prog Asinh.ofAtanh Asinh.F64.P0.NoFma.atanh_p0NoFma),
     auto Asinh.ofAtanhCR NoFma.forAtanhCR Asinh.F64.CR.Inst.atanh_cr]
-  work := [prog Asinh.ofAtanhCR Asinh.F64.CR.Gen.atanh_base2]
+  work := [prog Asinh.ofAtanhCR Asinh.F64.CR.Gen.atanh_ln, prog Asinh.ofAtanhCR
+    Asinh.F64.CR.Gen.atanh_base2]
 
 /-- Every family, in the order of the C. -/
 def fams : List Fam :=
@@ -2074,7 +2180,10 @@ def inFams : List InFam :=
    ⟨Pow.powfIn, Pow.ofPowfIn Pow.F32.IN.Inst.powf_in⟩,
    ⟨Pow.pownfIn, Pow.ofPownfIn Pow.F32.IN.Inst.pownf_in⟩,
    ⟨Rootn.rootnfIn, Rootn.ofRootnfIn Rootn.F32.IN.Gen.rootnf_in⟩,
+   ⟨Rootn.rootnIn, Rootn.ofRootnIn Rootn.F64.IN.Inst.rootn_in Rootn.F64.IN.Inst.rootn_inNoFma⟩,
    ⟨Compoundn.compoundnfIn, Compoundn.ofCompoundnfIn Compoundn.F32.IN.Gen.compoundnf_in⟩,
+   ⟨Compoundn.compoundnIn, Compoundn.ofCompoundnIn Compoundn.F64.IN.Inst.compoundn_in
+     Compoundn.F64.IN.Inst.compoundn_inNoFma⟩,
    ⟨Pow.powrfIn, Pow.ofPowrfIn Pow.F32.IN.Inst.powrf_in⟩,
    ⟨Pow.powIn, Pow.ofPowIn Pow.F64.IN.Inst.pow_in Pow.F64.IN.Inst.pow_inNoFma⟩,
    ⟨Pow.pownIn, Pow.ofPownIn Pow.F64.IN.Inst.pown_in Pow.F64.IN.Inst.pown_inNoFma⟩,
@@ -2107,9 +2216,12 @@ def inFams : List InFam :=
    ⟨Atan.acosIn, Atan.ofAcosIn Atan.F64.IN.Inst.acos_in Atan.F64.IN.Inst.acos_inNoFma⟩,
    ⟨Atan.atanIn, Atan.ofAtanIn Atan.F64.IN.Inst.atan_in Atan.F64.IN.Inst.atan_inNoFma⟩,
    ⟨Atan.asinIn, Atan.ofAsinIn Atan.F64.IN.Inst.asin_in Atan.F64.IN.Inst.asin_inNoFma⟩,
-   ⟨Atanpi.atanpiIn, Atanpi.ofAtanpiIn Atanpi.F64.IN.Gen.atanpi_in Atanpi.F64.IN.Gen.atanpi_inNoFma⟩,
-   ⟨Atanpi.asinpiIn, Atanpi.ofAsinpiIn Atanpi.F64.IN.AsinGen.asinpi_in Atanpi.F64.IN.AsinGen.asinpi_inNoFma⟩,
-   ⟨Atanpi.acospiIn, Atanpi.ofAcospiIn Atanpi.F64.IN.AcosGen.acospi_in Atanpi.F64.IN.AcosGen.acospi_inNoFma⟩,
+   ⟨Atanpi.atanpiIn, Atanpi.ofAtanpiIn Atanpi.F64.IN.Gen.atanpi_in
+     Atanpi.F64.IN.Gen.atanpi_inNoFma⟩,
+   ⟨Atanpi.asinpiIn, Atanpi.ofAsinpiIn Atanpi.F64.IN.AsinGen.asinpi_in
+     Atanpi.F64.IN.AsinGen.asinpi_inNoFma⟩,
+   ⟨Atanpi.acospiIn, Atanpi.ofAcospiIn Atanpi.F64.IN.AcosGen.acospi_in
+     Atanpi.F64.IN.AcosGen.acospi_inNoFma⟩,
    ⟨Atanpi.atan2piIn,
      Atanpi.ofAtan2piIn Atanpi.F64.IN.Atan2Gen.atan2pi_in Atanpi.F64.IN.Atan2Gen.atan2pi_inNoFma⟩,
    ⟨Sin.sinIn, Sin.ofSinIn Sin.F64.IN.Gen.certified Sin.F64.IN.Gen.inNoFma⟩,
@@ -2136,7 +2248,11 @@ def inFams : List InFam :=
    ⟨Cbrt.cbrtIn, Cbrt.ofCbrtIn Cbrt.F64.IN.Gen.cbrt_in⟩,
    ⟨Rsqrt.rsqrtIn, Rsqrt.ofRsqrtIn Rsqrt.F64.IN.Gen.rsqrt_in⟩,
    ⟨Erf.erfIn, Erf.ofErfIn Erf.F64.IN.GenFma.erf_in Erf.F64.IN.Gen.erf_inNoFma⟩,
-   ⟨Erfc.erfcIn, Erfc.ofErfcIn Erfc.F64.IN.GenFma.erfc_in Erfc.F64.IN.Gen.erfc_inNoFma⟩]
+   ⟨Erfc.erfcIn, Erfc.ofErfcIn Erfc.F64.IN.GenFma.erfc_in Erfc.F64.IN.Gen.erfc_inNoFma⟩,
+   ⟨Tgamma.tgammaIn,
+     Tgamma.ofTgammaIn Tgamma.F64.IN.Gen.tgamma_in Tgamma.F64.IN.Gen.tgamma_inNoFma⟩,
+   ⟨Lgamma.lgammaIn,
+     Lgamma.ofLgammaIn Lgamma.F64.IN.Gen.lgamma_in Lgamma.F64.IN.Gen.lgamma_inNoFma⟩]
 
 /-- The families whose `mathri_<func>_cr` takes the directed rounding modes from a strict interval
 version (`Mathri.Dir32`), in the order of the C. -/
@@ -2146,7 +2262,8 @@ def dirs32 : List Dir32 :=
 /-- The families of two arguments whose `mathri_<func>_cr` takes the directed rounding modes from a
 strict interval version (`Mathri.Dir32Of2`), in the order of the C. -/
 def dirs32Of2 : List Dir32Of2 :=
-  [⟨"hypotf", .mk Hypot.norm, fun _ _ => True, Hypot.hypotfIn, Hypot.ofHypotfIn Hypot.F32.IN.AnyGen.certified,
+  [⟨"hypotf", .mk Hypot.norm, fun _ _ => True, Hypot.hypotfIn,
+     Hypot.ofHypotfIn Hypot.F32.IN.AnyGen.certified,
      fun _ h x y hx hy _ => by rw [Erased.out_mk]; exact h.1 x y hx hy⟩,
    ⟨"atan2f", .mk Real.atan2R, fun vy vx => vy ≠ 0 ∧ vx ≠ 0, Atan2.atan2fIn,
      Atan2.ofAtan2fIn Atan2.F32.IN.Gen.certified,
@@ -2269,6 +2386,12 @@ def dirs64 : List Dir64 :=
      fun _ h x hx hd => by rw [Erased.out_mk]; exact Log2p1.log2p1In_strict h hx hd⟩,
    ⟨"log10p1", .mk Log10p1.l10p1, (-1 < ·), Log10p1.log10p1In,
      Log10p1.ofLog10p1In Log10p1.F64.IN.Inst.log10p1_in Log10p1.F64.IN.Inst.log10p1_inNoFma,
+     fun _ h x hx hd => by rw [Erased.out_mk]; exact h.1 x hx hd⟩,
+   ⟨"tgamma", .mk Real.Gamma, Tgamma.Reg, Tgamma.tgammaIn,
+     Tgamma.ofTgammaIn Tgamma.F64.IN.Gen.tgamma_in Tgamma.F64.IN.Gen.tgamma_inNoFma,
+     fun _ h x hx hd => by rw [Erased.out_mk]; exact h.1 x hx hd⟩,
+   ⟨"lgamma", .mk Lgamma.lgam, Tgamma.Reg, Lgamma.lgammaIn,
+     Lgamma.ofLgammaIn Lgamma.F64.IN.Gen.lgamma_in Lgamma.F64.IN.Gen.lgamma_inNoFma,
      fun _ h x hx hd => by rw [Erased.out_mk]; exact h.1 x hx hd⟩]
 
 /-- Fast paths of the directed roundings of `dirs64` entries, run in the caller's mode before the
@@ -2277,8 +2400,8 @@ def altDirs64 : List AltDir64 :=
   [Exp.F64.CR.AnyInst.expAltDir, Exp2.F64.CR.AnyInst.exp2AltDir,
     Exp10.F64.CR.AnyInst.exp10AltDir]
 
-/-- The binary64 families of two arguments whose `mathri_<func>_cr` takes the directed rounding modes
-from a strict interval version (`Mathri.Dir64Of2`), in the order of the C. -/
+/-- The binary64 families of two arguments whose `mathri_<func>_cr` takes the directed rounding
+modes from a strict interval version (`Mathri.Dir64Of2`), in the order of the C. -/
 def dirs64Of2 : List Dir64Of2 :=
   [⟨"hypot", .mk Hypot.norm, fun _ _ => True, Hypot.hypotIn,
      Hypot.ofHypotIn Hypot.F64.IN.Gen.certified Hypot.F64.IN.Gen.inNoFma,
@@ -2304,12 +2427,25 @@ def dirs64Of2F : List Dir64Of2F :=
 
 /-- The binary64 families of a float and an integer whose `mathri_<func>_cr` takes the directed
 rounding modes from a strict interval version that may fail (`Mathri.Dir64N`), in the order of the
-C: `pown` for `n` outside `-180` to `13113`, where a run that returns is correctly rounded and a
-run that cannot decide aborts in `mathri_fail`. -/
+C: `pown` for `n` outside `-180` to `13113`, `rootn` for `n` outside `-4` to `4` and `compoundn`
+outside its `CompoundnNF64`, where a run that returns is correctly rounded and a run that cannot
+decide aborts in `mathri_fail`. -/
 def dirs64N : List Dir64N :=
   [⟨"pown", .mk fun x n => x ^ n, fun vx _ => vx ≠ 0, Pow.pownIn,
      Pow.ofPownIn Pow.F64.IN.Inst.pown_in Pow.F64.IN.Inst.pown_inNoFma,
-     fun _ h x n hx hd hf => by rw [Erased.out_mk]; exact h.1 x n hx hd hf⟩]
+     fun _ h x n hx hd hf => by rw [Erased.out_mk]; exact h.1 x n hx hd hf⟩,
+   ⟨"rootn", .mk Rootn.rootR, fun vx N => vx ≠ 0 ∧ N ≠ 0 ∧ (0 < vx ∨ N % 2 = 1), Rootn.rootnIn,
+     Rootn.ofRootnIn Rootn.F64.IN.Inst.rootn_in Rootn.F64.IN.Inst.rootn_inNoFma,
+     fun _ h x n hx hd hf => by
+       rw [Erased.out_mk]
+       exact h.1 x n ⟨hx, hd.1, fun e => hd.2.1 (by rw [e]; rfl), hd.2.2⟩ hf⟩,
+   ⟨"compoundn", .mk fun x n => (1 + x) ^ n, fun vx N => -1 < vx ∧ vx ≠ 0 ∧ N ≠ 0,
+     Compoundn.compoundnIn,
+     Compoundn.ofCompoundnIn Compoundn.F64.IN.Inst.compoundn_in
+       Compoundn.F64.IN.Inst.compoundn_inNoFma,
+     fun _ h x n hx hd hf => by
+       rw [Erased.out_mk]
+       exact h.1 x n ⟨hx, hd.1, hd.2.1, fun e => hd.2.2 (by rw [e]; rfl)⟩ hf⟩]
 
 /-- The program run outside round-to-nearest by the FMA-free `mathri_atanf_p0` and
 `mathri_atanf_p13`. -/
@@ -2345,11 +2481,17 @@ def acosfAny : AnyMode32 :=
 /-- The correctly rounded binary32 programs that round in every mode themselves
 (`Mathri.CRMode32`): printed without the rounding-mode guard and without a cold path. -/
 def crModes32 : List CRMode32 :=
-  [⟨Exp2.exp2f, .mk fun x => 2 ^ x, fun _ => True, Exp2.ofExp2fCR Exp2.F32.CR.GenFma.cr, rfl,
-     fun {m} _ x hx _ _ => by rw [Erased.out_mk]; exact (Exp2.F32.CR.GenFma.spec m).1 x hx,
+  [⟨Exp2.exp2f, .mk fun x => 2 ^ x, fun _ => True, Exp2.ofExp2fCR Exp2.F32.CR.GenTab.cr, rfl,
+     fun {m} _ x hx _ _ => by rw [Erased.out_mk]; exact (Exp2.F32.CR.GenTab.spec m).1 x hx,
+     "Mathri.Exp2.F32.CR.GenTab.spec"⟩,
+   ⟨Exp2.exp2f, .mk fun x => 2 ^ x, fun _ => True, Exp2.ofExp2fCR Exp2.F32.CR.GenTab.prev, rfl,
+     fun {m} _ x hx _ _ => by rw [Erased.out_mk]; exact (Exp2.F32.CR.GenTab.prev_spec m).1 x hx,
      "Mathri.Exp2.F32.CR.GenFma.spec"⟩,
-   ⟨Exp.expf, .mk Real.exp, fun _ => True, Exp.ofExpfCR Exp.F32.CR.GenFma.cr, rfl,
-     fun {m} _ x hx _ _ => by rw [Erased.out_mk]; exact (Exp.F32.CR.GenFma.spec m).1 x hx,
+   ⟨Exp.expf, .mk Real.exp, fun _ => True, Exp.ofExpfCR Exp.F32.CR.GenTab.cr, rfl,
+     fun {m} _ x hx _ _ => by rw [Erased.out_mk]; exact (Exp.F32.CR.GenTab.spec m).1 x hx,
+     "Mathri.Exp.F32.CR.GenTab.spec"⟩,
+   ⟨Exp.expf, .mk Real.exp, fun _ => True, Exp.ofExpfCR Exp.F32.CR.GenTab.prev, rfl,
+     fun {m} _ x hx _ _ => by rw [Erased.out_mk]; exact (Exp.F32.CR.GenTab.prev_spec m).1 x hx,
      "Mathri.Exp.F32.CR.GenFma.spec"⟩,
    ⟨Log2.log2f, .mk fun x => Real.logb 2 x, fun x => 0 < x,
      Log2.ofLog2fCR Log2.F32.CR.LK.Gen.cr, rfl, fun {m} _ x hx hd _ => by
@@ -2364,17 +2506,21 @@ def crModes32 : List CRMode32 :=
        rw [Erased.out_mk] at h0 ⊢
        exact (Atan.F32.CR.Row.Gen.spec m).1 x hx fun e => h0 (by rw [e, Real.arctan_zero]),
      "Mathri.Atan.F32.CR.Row.Gen.spec"⟩,
-   ⟨Atanpi.atanpif, .mk Atanpi.atanpiR, fun _ => True, Atanpi.ofAtanpifCR Atanpi.F32.CR.Row.Gen.cr, rfl,
+   ⟨Atanpi.atanpif, .mk Atanpi.atanpiR, fun _ => True, Atanpi.ofAtanpifCR Atanpi.F32.CR.Row.Gen.cr,
+     rfl,
      fun {m} _ x hx _ h0 => by
        rw [Erased.out_mk] at h0 ⊢
        exact (Atanpi.F32.CR.Row.Gen.spec m).1 x hx fun e => h0 (by rw [e]; simp [Atanpi.atanpiR]),
      "Mathri.Atanpi.F32.CR.Row.Gen.spec"⟩,
-   ⟨Atanpi.asinpif, .mk Atanpi.asinpiR, fun v => |v| ≤ 1, Atanpi.ofAsinpifCR Atanpi.F32.CR.ArcRow.AsinGen.cr,
+   ⟨Atanpi.asinpif, .mk Atanpi.asinpiR, fun v => |v| ≤ 1, Atanpi.ofAsinpifCR
+     Atanpi.F32.CR.ArcRow.AsinGen.cr,
      rfl, fun {m} _ x hx hd h0 => by
        rw [Erased.out_mk] at h0 ⊢
-       exact (Atanpi.F32.CR.ArcRow.AsinGen.spec m).1 x hx hd fun e => h0 (by rw [e]; simp [Atanpi.asinpiR]),
+       exact (Atanpi.F32.CR.ArcRow.AsinGen.spec m).1 x hx hd fun e => h0
+         (by rw [e]; simp [Atanpi.asinpiR]),
      "Mathri.Atanpi.F32.CR.ArcRow.AsinGen.spec"⟩,
-   ⟨Atanpi.acospif, .mk Atanpi.acospiR, fun v => |v| ≤ 1, Atanpi.ofAcospifCR Atanpi.F32.CR.ArcRow.AcosGen.cr,
+   ⟨Atanpi.acospif, .mk Atanpi.acospiR, fun v => |v| ≤ 1, Atanpi.ofAcospifCR
+     Atanpi.F32.CR.ArcRow.AcosGen.cr,
      rfl, fun {m} _ x hx hd _ => by
        rw [Erased.out_mk]; exact (Atanpi.F32.CR.ArcRow.AcosGen.spec m).1 x hx hd,
      "Mathri.Atanpi.F32.CR.ArcRow.AcosGen.spec"⟩,
@@ -2387,13 +2533,17 @@ def crModes32 : List CRMode32 :=
      fun {m} _ x _ hd _ => by
        rw [Erased.out_mk]; exact (Rsqrt.F32.CR.Gen.spec m).1 x ‹_› hd,
      "Mathri.Rsqrt.F32.CR.Gen.spec"⟩,
-   ⟨Atan.asinf, .mk Real.arcsin, fun v => |v| ≤ 1, Atan.ofAsinfCR Atan.F32.CR.ArcRow.AsinGen.cr, rfl,
+   ⟨Atan.asinf, .mk Real.arcsin, fun v => |v| ≤ 1, Atan.ofAsinfCR Atan.F32.CR.ArcRow.AsinGen.cr,
+     rfl,
      fun {m} _ x hx hd h0 => by
        rw [Erased.out_mk] at h0 ⊢
-       exact (Atan.F32.CR.ArcRow.AsinGen.spec m).1 x hx hd fun e => h0 (by rw [e, Real.arcsin_zero]),
+       exact (Atan.F32.CR.ArcRow.AsinGen.spec m).1 x hx hd fun e => h0
+         (by rw [e, Real.arcsin_zero]),
      "Mathri.Atan.F32.CR.ArcRow.AsinGen.spec"⟩,
-   ⟨Atan.acosf, .mk Real.arccos, fun v => |v| ≤ 1, Atan.ofAcosfCR Atan.F32.CR.ArcRow.AcosGen.cr, rfl,
-     fun {m} _ x hx hd _ => by rw [Erased.out_mk]; exact (Atan.F32.CR.ArcRow.AcosGen.spec m).1 x hx hd,
+   ⟨Atan.acosf, .mk Real.arccos, fun v => |v| ≤ 1, Atan.ofAcosfCR Atan.F32.CR.ArcRow.AcosGen.cr,
+     rfl,
+     fun {m} _ x hx hd _ => by
+       rw [Erased.out_mk]; exact (Atan.F32.CR.ArcRow.AcosGen.spec m).1 x hx hd,
      "Mathri.Atan.F32.CR.ArcRow.AcosGen.spec"⟩,
    ⟨Pi.pi32 .sin, .mk fun x => Real.sin (Real.pi * x), (¬ TMD.pifSpecial .sin ·),
      Pi.ofPi32 Pi.F32.CR.RowInst.sinpif_cr, rfl, fun {m} _ x hx hd _ => by
@@ -2424,21 +2574,38 @@ def crModes32 : List CRMode32 :=
        exact (Tan.F32.CR.RowInst.tanf_spec m).1 x hx fun e => h0 (by rw [e, Real.tan_zero]),
      "Mathri.Tan.F32.CR.RowInst.tanf_spec"⟩,
    ⟨Sinh.sinhf, .mk Real.sinh, fun _ => True,
-     Sinh.ofSinhfCR Sinh.F32.CR.CellPoly.GenSinhFma.cr "Mathri.TMD.sinhf_cell", rfl,
+     Sinh.ofSinhfCR Sinh.F32.CR.GenSinh.cr "Mathri.TMD.sinhf_cell", rfl,
      fun {m} _ x hx _ h0 => by
        rw [Erased.out_mk] at h0 ⊢
-       exact (Sinh.F32.CR.CellPoly.GenSinhFma.spec m).1 x hx fun e => h0 (by rw [e, Real.sinh_zero]),
+       exact (Sinh.F32.CR.GenSinh.spec m).1 x hx fun e => h0 (by rw [e, Real.sinh_zero]),
+     "Mathri.Sinh.F32.CR.GenSinh.spec"⟩,
+   ⟨Sinh.sinhf, .mk Real.sinh, fun _ => True,
+     Sinh.ofSinhfCR Sinh.F32.CR.GenSinh.prev "Mathri.TMD.sinhf_cell", rfl,
+     fun {m} _ x hx _ h0 => by
+       rw [Erased.out_mk] at h0 ⊢
+       exact (Sinh.F32.CR.GenSinh.prev_spec m).1 x hx fun e => h0 (by rw [e, Real.sinh_zero]),
      "Mathri.Sinh.F32.CR.CellPoly.GenSinhFma.spec"⟩,
    ⟨Sinh.coshf, .mk Real.cosh, fun _ => True,
-     Sinh.ofCoshfCR Sinh.F32.CR.CellPoly.InstFma.coshf_cr "Mathri.TMD.coshf_tmd, Mathri.TMD.coshf_cell",
+     Sinh.ofCoshfCR Sinh.F32.CR.GenCosh.cr "Mathri.TMD.coshf_tmd, Mathri.TMD.coshf_cell",
      rfl,
-     fun {m} _ x hx _ _ => by rw [Erased.out_mk]; exact (Sinh.F32.CR.CellPoly.InstFma.coshf_spec m).1 x hx,
+     fun {m} _ x hx _ _ => by rw [Erased.out_mk]; exact (Sinh.F32.CR.GenCosh.spec m).1 x hx,
+     "Mathri.Sinh.F32.CR.GenCosh.spec"⟩,
+   ⟨Sinh.coshf, .mk Real.cosh, fun _ => True,
+     Sinh.ofCoshfCR Sinh.F32.CR.GenCosh.prev "Mathri.TMD.coshf_tmd, Mathri.TMD.coshf_cell",
+     rfl,
+     fun {m} _ x hx _ _ => by rw [Erased.out_mk]; exact (Sinh.F32.CR.GenCosh.prev_spec m).1 x hx,
      "Mathri.Sinh.F32.CR.CellPoly.InstFma.coshf_spec"⟩,
    ⟨Sinh.tanhf, .mk Real.tanh, fun _ => True,
-     Sinh.ofTanhfCR Sinh.F32.CR.CellPoly.GenTanhFma.cr "Mathri.TMD.tanhf_cell", rfl,
+     Sinh.ofTanhfCR Sinh.F32.CR.GenTanh.cr "Mathri.TMD.tanhf_cell", rfl,
      fun {m} _ x hx _ h0 => by
        rw [Erased.out_mk] at h0 ⊢
-       exact (Sinh.F32.CR.CellPoly.GenTanhFma.spec m).1 x hx fun e => h0 (by rw [e, Real.tanh_zero]),
+       exact (Sinh.F32.CR.GenTanh.spec m).1 x hx fun e => h0 (by rw [e, Real.tanh_zero]),
+     "Mathri.Sinh.F32.CR.GenTanh.spec"⟩,
+   ⟨Sinh.tanhf, .mk Real.tanh, fun _ => True,
+     Sinh.ofTanhfCR Sinh.F32.CR.GenTanh.prev "Mathri.TMD.tanhf_cell", rfl,
+     fun {m} _ x hx _ h0 => by
+       rw [Erased.out_mk] at h0 ⊢
+       exact (Sinh.F32.CR.GenTanh.prev_spec m).1 x hx fun e => h0 (by rw [e, Real.tanh_zero]),
      "Mathri.Sinh.F32.CR.CellPoly.GenTanhFma.spec"⟩,
    ⟨Asinh.asinhf, .mk Real.arsinh, fun _ => True,
      Asinh.ofAsinhfCR Asinh.F32.CR.Tab.Gen.asinhf_cr, rfl,
@@ -2459,21 +2626,46 @@ def crModes32 : List CRMode32 :=
        exact (Asinh.F32.CR.Tab.Gen.atanhf_spec m).1 x hx hd
          fun e => h0 (by rw [e, Real.artanh_zero]),
      "Mathri.Asinh.F32.CR.Tab.Gen.atanhf_spec"⟩,
-   ⟨Exp10.exp10f, .mk fun x => (10 : ℝ) ^ x, fun _ => True, Exp10.ofExp10fCR Exp10.F32.CR.GenFma.cr,
-     rfl, fun {m} _ x hx _ _ => by rw [Erased.out_mk]; exact (Exp10.F32.CR.GenFma.spec m).1 x hx,
+   ⟨Exp10.exp10f, .mk fun x => (10 : ℝ) ^ x, fun _ => True, Exp10.ofExp10fCR Exp10.F32.CR.GenTab.cr,
+     rfl, fun {m} _ x hx _ _ => by rw [Erased.out_mk]; exact (Exp10.F32.CR.GenTab.spec m).1 x hx,
+     "Mathri.Exp10.F32.CR.GenTab.spec"⟩,
+   ⟨Exp10.exp10f, .mk fun x => (10 : ℝ) ^ x, fun _ => True, Exp10.ofExp10fCR
+     Exp10.F32.CR.GenTab.prev,
+     rfl, fun {m} _ x hx _ _ => by
+       rw [Erased.out_mk]; exact (Exp10.F32.CR.GenTab.prev_spec m).1 x hx,
      "Mathri.Exp10.F32.CR.GenFma.spec"⟩,
    ⟨Exp2m1.exp2m1f, .mk fun x => (2 : ℝ) ^ x - 1, fun _ => True,
-     Exp2m1.ofExp2m1fCR Exp2m1.F32.CR.Gen.cr, rfl, fun {m} _ x hx _ h0 => by
+     Exp2m1.ofExp2m1fCR Exp2m1.F32.CR.GenTab.cr, rfl, fun {m} _ x hx _ h0 => by
        rw [Erased.out_mk] at h0 ⊢
-       exact (Exp2m1.F32.CR.Gen.spec m).1 x hx fun e => h0 (by rw [e, Real.rpow_zero, sub_self]),
+       exact (Exp2m1.F32.CR.GenTab.spec m).1 x hx fun e => h0 (by rw [e, Real.rpow_zero, sub_self]),
+     "Mathri.Exp2m1.F32.CR.GenTab.spec"⟩,
+   ⟨Exp2m1.exp2m1f, .mk fun x => (2 : ℝ) ^ x - 1, fun _ => True,
+     Exp2m1.ofExp2m1fCR Exp2m1.F32.CR.GenTab.prev, rfl, fun {m} _ x hx _ h0 => by
+       rw [Erased.out_mk] at h0 ⊢
+       exact (Exp2m1.F32.CR.GenTab.prev_spec m).1 x hx fun e => h0
+         (by rw [e, Real.rpow_zero, sub_self]),
      "Mathri.Exp2m1.F32.CR.Gen.spec"⟩,
    ⟨Expm1.expm1f, .mk fun x => Real.exp x - 1, fun _ => True,
-     Expm1.ofExpm1fCR Expm1.F32.CR.GenFma.cr "Mathri.TMD.expm1f_cell", rfl, fun {m} _ x hx _ h0 => by
+     Expm1.ofExpm1fCR Expm1.F32.CR.GenTab.cr "Mathri.TMD.expm1f_cell", rfl, fun {m} _ x hx _
+       h0 => by
        rw [Erased.out_mk] at h0 ⊢
-       exact (Expm1.F32.CR.GenFma.spec m).1 x hx fun e => h0 (by rw [e, Real.exp_zero, sub_self]),
+       exact (Expm1.F32.CR.GenTab.spec m).1 x hx fun e => h0 (by rw [e, Real.exp_zero, sub_self]),
+     "Mathri.Expm1.F32.CR.GenTab.spec"⟩,
+   ⟨Expm1.expm1f, .mk fun x => Real.exp x - 1, fun _ => True,
+     Expm1.ofExpm1fCR Expm1.F32.CR.GenTab.prev "Mathri.TMD.expm1f_cell", rfl, fun {m} _ x hx _
+       h0 => by
+       rw [Erased.out_mk] at h0 ⊢
+       exact (Expm1.F32.CR.GenTab.prev_spec m).1 x hx fun e => h0
+         (by rw [e, Real.exp_zero, sub_self]),
      "Mathri.Expm1.F32.CR.GenFma.spec"⟩,
    ⟨Exp10m1.exp10m1f, .mk Exp10m1.e10m1, fun _ => True,
-     Exp10m1.ofExp10m1fCR Exp10m1.F32.CR.Gen.cr, rfl, fun {m} _ x hx _ h0 => by
+     Exp10m1.ofExp10m1fCR Exp10m1.F32.CR.GenTab.cr, rfl, fun {m} _ x hx _ h0 => by
+       rw [Erased.out_mk] at h0 ⊢
+       exact (Exp10m1.F32.CR.GenTab.spec m).1 x hx fun e => h0 (by
+         unfold Exp10m1.e10m1; rw [e, Real.rpow_zero, sub_self]),
+     "Mathri.Exp10m1.F32.CR.GenTab.spec"⟩,
+   ⟨Exp10m1.exp10m1f, .mk Exp10m1.e10m1, fun _ => True,
+     Exp10m1.ofExp10m1fCR Exp10m1.F32.CR.GenTab.prev, rfl, fun {m} _ x hx _ h0 => by
        rw [Erased.out_mk] at h0 ⊢; exact Exp10m1.F32.CR.Gen.isRound m x hx h0,
      "Mathri.Exp10m1.F32.CR.Gen.spec"⟩,
    ⟨Log10.log10f, .mk (Real.logb 10), (0 < ·), Log10.ofLog10fCR Log10.F32.CR.LK.Gen.cr, rfl,
@@ -2497,23 +2689,24 @@ def crModes32 : List CRMode32 :=
        exact (Log10p1.F32.CR.LK.Gen.spec m).1 x hx hd
          fun e => h0 (by rw [e, Log10p1.l10p1, add_zero, Real.logb_one]),
      "Mathri.Log10p1.F32.CR.LK.Gen.spec"⟩,
-   ⟨Erf.erff, .mk FloatLib.Numerics.erf, fun _ => True, Erf.ofErffCR Erf.F32.CR.GenFma.cr, rfl,
+   ⟨Erf.erff, .mk FloatLib.Numerics.erf, fun _ => True, Erf.ofErffCR Erf.F32.CR.Estrin.Gen.cr, rfl,
      fun {m} _ x hx _ h0 => by
-       rw [Erased.out_mk] at h0 ⊢; exact Erf.F32.CR.GenFma.isRound m x hx h0,
-     "Mathri.Erf.F32.CR.GenFma.spec"⟩,
+       rw [Erased.out_mk] at h0 ⊢; exact Erf.F32.CR.Estrin.Gen.isRound m x hx h0,
+     "Mathri.Erf.F32.CR.Estrin.Gen.spec"⟩,
    ⟨Erfc.erfcf, .mk FloatLib.Numerics.erfc, fun _ => True,
-     Erfc.ofErfcfCR Erfc.F32.CR.GenFma.cr, rfl,
+     Erfc.ofErfcfCR Erfc.F32.CR.Estrin.Gen.cr, rfl,
      fun {m} _ x hx _ _ => by
-       rw [Erased.out_mk]; exact Erfc.F32.CR.GenFma.isRound m x hx,
-     "Mathri.Erfc.F32.CR.GenFma.spec"⟩,
-   ⟨Tgamma.tgammaf, .mk Real.Gamma, Tgamma.Reg, Tgamma.ofTgammafCR Tgamma.F32.CR.GenFma.cr, rfl,
+       rw [Erased.out_mk]; exact Erfc.F32.CR.Estrin.Gen.isRound m x hx,
+     "Mathri.Erfc.F32.CR.Estrin.Gen.spec"⟩,
+   ⟨Tgamma.tgammaf, .mk Real.Gamma, Tgamma.Reg, Tgamma.ofTgammafCR Tgamma.F32.CR.Estrin.Gen.cr, rfl,
      fun {m} _ x hx hd _ => by
-       rw [Erased.out_mk]; exact (Tgamma.F32.CR.GenFma.spec m).1 x hx hd,
-     "Mathri.Tgamma.F32.CR.GenFma.spec"⟩,
-   ⟨Lgamma.lgammaf, .mk Lgamma.lgam, Tgamma.Reg, Lgamma.ofLgammafCR Lgamma.F32.CR.Gen.cr, rfl,
+       rw [Erased.out_mk]; exact (Tgamma.F32.CR.Estrin.Gen.spec m).1 x hx hd,
+     "Mathri.Tgamma.F32.CR.Estrin.Gen.spec"⟩,
+   ⟨Lgamma.lgammaf, .mk Lgamma.lgam, Tgamma.Reg, Lgamma.ofLgammafCR Lgamma.F32.CR.Estrin.Gen.cr,
+     rfl,
      fun {m} _ x hx hd _ => by
-       rw [Erased.out_mk]; exact (Lgamma.F32.CR.Gen.spec m).1 x hx hd,
-     "Mathri.Lgamma.F32.CR.Gen.spec"⟩]
+       rw [Erased.out_mk]; exact (Lgamma.F32.CR.Estrin.Gen.spec m).1 x hx hd,
+     "Mathri.Lgamma.F32.CR.Estrin.Gen.spec"⟩]
 
 /-- The FMA-free variants of entries of `crModes32` (their programs in `ladderNoFma`, under the same
 name) that round in every mode themselves (`Mathri.CRMode32`): printed without the guard as well. -/
@@ -2528,26 +2721,43 @@ def crModes32NoFma : List CRMode32 :=
        rw [Erased.out_mk] at h0 ⊢
        exact (Atanpi.F32.CR.Gen.spec m).1 x hx fun e => h0 (by rw [e]; simp [Atanpi.atanpiR]),
      "Mathri.Atanpi.F32.CR.Gen.spec"⟩,
-   ⟨Atanpi.asinpif, .mk Atanpi.asinpiR, fun v => |v| ≤ 1, Atanpi.ofAsinpifCR Atanpi.F32.CR.AsinGen.cr,
+   ⟨Atanpi.asinpif, .mk Atanpi.asinpiR, fun v => |v| ≤ 1, Atanpi.ofAsinpifCR
+     Atanpi.F32.CR.AsinGen.cr,
      rfl, fun {m} _ x hx hd h0 => by
        rw [Erased.out_mk] at h0 ⊢
-       exact (Atanpi.F32.CR.AsinGen.spec m).1 x hx hd fun e => h0 (by rw [e]; simp [Atanpi.asinpiR]),
+       exact (Atanpi.F32.CR.AsinGen.spec m).1 x hx hd fun e => h0
+         (by rw [e]; simp [Atanpi.asinpiR]),
      "Mathri.Atanpi.F32.CR.AsinGen.spec"⟩,
-   ⟨Atanpi.acospif, .mk Atanpi.acospiR, fun v => |v| ≤ 1, Atanpi.ofAcospifCR Atanpi.F32.CR.AcosGen.cr,
+   ⟨Atanpi.acospif, .mk Atanpi.acospiR, fun v => |v| ≤ 1, Atanpi.ofAcospifCR
+     Atanpi.F32.CR.AcosGen.cr,
      rfl, fun {m} _ x hx hd _ => by
        rw [Erased.out_mk]; exact (Atanpi.F32.CR.AcosGen.spec m).1 x hx hd,
      "Mathri.Atanpi.F32.CR.AcosGen.spec"⟩,
+   ⟨Exp2m1.exp2m1f, .mk fun x => (2 : ℝ) ^ x - 1, fun _ => True,
+     Exp2m1.ofExp2m1fCR Exp2m1.F32.CR.Gen.cr, rfl, fun {m} _ x hx _ h0 => by
+       rw [Erased.out_mk] at h0 ⊢
+       exact (Exp2m1.F32.CR.Gen.spec m).1 x hx fun e => h0 (by rw [e, Real.rpow_zero, sub_self]),
+     "Mathri.Exp2m1.F32.CR.Gen.spec"⟩,
+   ⟨Exp10m1.exp10m1f, .mk Exp10m1.e10m1, fun _ => True,
+     Exp10m1.ofExp10m1fCR Exp10m1.F32.CR.Gen.cr, rfl, fun {m} _ x hx _ h0 => by
+       rw [Erased.out_mk] at h0 ⊢
+       exact (Exp10m1.F32.CR.Gen.spec m).1 x hx fun e => h0 (by
+         unfold Exp10m1.e10m1; rw [e, Real.rpow_zero, sub_self]),
+     "Mathri.Exp10m1.F32.CR.Gen.spec"⟩,
    ⟨Pi.pi32 .sin, .mk fun x => Real.sin (Real.pi * x), (¬ TMD.pifSpecial .sin ·),
      Pi.ofPi32 Pi.F32.CR.CellPoly.Inst.sinpif_cr, rfl, fun {m} _ x hx hd _ => by
-       rw [Erased.out_mk]; exact (Pi.F32.CR.CellPoly.Inst.sinpif_spec m).1 x hx fun n e => hd ⟨n, e⟩,
+       rw [Erased.out_mk]; exact (Pi.F32.CR.CellPoly.Inst.sinpif_spec m).1 x hx fun n e =>
+         hd ⟨n, e⟩,
      "Mathri.Pi.F32.CR.CellPoly.Inst.sinpif_spec"⟩,
    ⟨Pi.pi32 .cos, .mk fun x => Real.cos (Real.pi * x), (¬ TMD.pifSpecial .cos ·),
      Pi.ofPi32 Pi.F32.CR.CellPoly.Inst.cospif_cr, rfl, fun {m} _ x hx hd _ => by
-       rw [Erased.out_mk]; exact (Pi.F32.CR.CellPoly.Inst.cospif_spec m).1 x hx fun n e => hd ⟨n, e⟩,
+       rw [Erased.out_mk]; exact (Pi.F32.CR.CellPoly.Inst.cospif_spec m).1 x hx fun n e =>
+         hd ⟨n, e⟩,
      "Mathri.Pi.F32.CR.CellPoly.Inst.cospif_spec"⟩,
    ⟨Pi.pi32 .tan, .mk fun x => Real.tan (Real.pi * x), (¬ TMD.pifSpecial .tan ·),
      Pi.ofPi32 Pi.F32.CR.CellPoly.Inst.tanpif_cr, rfl, fun {m} _ x hx hd _ => by
-       rw [Erased.out_mk]; exact (Pi.F32.CR.CellPoly.Inst.tanpif_spec m).1 x hx fun n e => hd ⟨n, e⟩,
+       rw [Erased.out_mk]; exact (Pi.F32.CR.CellPoly.Inst.tanpif_spec m).1 x hx fun n e =>
+         hd ⟨n, e⟩,
      "Mathri.Pi.F32.CR.CellPoly.Inst.tanpif_spec"⟩,
    ⟨Sin.sinf, .mk Real.sin, fun _ => True,
      Sin.ofSinfCR Sin.F32.CR.CellPoly.Inst.sinf_cr "Mathri.TMD.sinf_tmd, Mathri.TMD.sinf_cell", rfl,
@@ -2557,7 +2767,8 @@ def crModes32NoFma : List CRMode32 :=
      "Mathri.Sin.F32.CR.CellPoly.Inst.sinf_spec"⟩,
    ⟨Cos.cosf, .mk Real.cos, fun _ => True,
      Cos.ofCosfCR Cos.F32.CR.CellPoly.Inst.cosf_cr "Mathri.TMD.cosf_tmd, Mathri.TMD.cosf_cell", rfl,
-     fun {m} _ x hx _ _ => by rw [Erased.out_mk]; exact (Cos.F32.CR.CellPoly.Inst.cosf_spec m).1 x hx,
+     fun {m} _ x hx _ _ => by
+       rw [Erased.out_mk]; exact (Cos.F32.CR.CellPoly.Inst.cosf_spec m).1 x hx,
      "Mathri.Cos.F32.CR.CellPoly.Inst.cosf_spec"⟩,
    ⟨Tan.tanf, .mk Real.tan, fun _ => True,
      Tan.ofTanfCR Tan.F32.CR.CellPoly.Inst.tanf_cr "Mathri.TMD.tanf_tmd, Mathri.TMD.tanf_cell", rfl,
@@ -2582,6 +2793,10 @@ def crModes32NoFma : List CRMode32 :=
      fun {m} _ x hx hd _ => by
        rw [Erased.out_mk]; exact (Tgamma.F32.CR.Gen.spec m).1 x hx hd,
      "Mathri.Tgamma.F32.CR.Gen.spec"⟩,
+   ⟨Lgamma.lgammaf, .mk Lgamma.lgam, Tgamma.Reg, Lgamma.ofLgammafCR Lgamma.F32.CR.Gen.cr, rfl,
+     fun {m} _ x hx hd _ => by
+       rw [Erased.out_mk]; exact (Lgamma.F32.CR.Gen.spec m).1 x hx hd,
+     "Mathri.Lgamma.F32.CR.Gen.spec"⟩,
    ⟨Asinh.asinhf, .mk Real.arsinh, fun _ => True,
      Asinh.ofAsinhfCR Asinh.F32.CR.CellPoly.Inst.asinhf_cr, rfl,
      fun {m} _ x hx _ h0 => by
@@ -2613,23 +2828,29 @@ def crModes32NoFma : List CRMode32 :=
        exact (Expm1.F32.CR.Gen.spec m).1 x hx fun e => h0 (by rw [e, Real.exp_zero, sub_self]),
      "Mathri.Expm1.F32.CR.Gen.spec"⟩,
    ⟨Sinh.sinhf, .mk Real.sinh, fun _ => True,
-     Sinh.ofSinhfCR Sinh.F32.CR.CellPoly.Inst.sinhf_cr "Mathri.TMD.sinhf_tmd, Mathri.TMD.sinhf_cell",
+     Sinh.ofSinhfCR Sinh.F32.CR.CellPoly.Inst.sinhf_cr
+       "Mathri.TMD.sinhf_tmd, Mathri.TMD.sinhf_cell",
      rfl,
      fun {m} _ x hx _ h0 => by
        rw [Erased.out_mk] at h0 ⊢
-       exact (Sinh.F32.CR.CellPoly.Inst.sinhf_spec m).1 x hx fun e => h0 (by rw [e, Real.sinh_zero]),
+       exact (Sinh.F32.CR.CellPoly.Inst.sinhf_spec m).1 x hx fun e => h0
+         (by rw [e, Real.sinh_zero]),
      "Mathri.Sinh.F32.CR.CellPoly.Inst.sinhf_spec"⟩,
    ⟨Sinh.coshf, .mk Real.cosh, fun _ => True,
-     Sinh.ofCoshfCR Sinh.F32.CR.CellPoly.Inst.coshf_cr "Mathri.TMD.coshf_tmd, Mathri.TMD.coshf_cell",
+     Sinh.ofCoshfCR Sinh.F32.CR.CellPoly.Inst.coshf_cr
+       "Mathri.TMD.coshf_tmd, Mathri.TMD.coshf_cell",
      rfl,
-     fun {m} _ x hx _ _ => by rw [Erased.out_mk]; exact (Sinh.F32.CR.CellPoly.Inst.coshf_spec m).1 x hx,
+     fun {m} _ x hx _ _ => by
+       rw [Erased.out_mk]; exact (Sinh.F32.CR.CellPoly.Inst.coshf_spec m).1 x hx,
      "Mathri.Sinh.F32.CR.CellPoly.Inst.coshf_spec"⟩,
    ⟨Sinh.tanhf, .mk Real.tanh, fun _ => True,
-     Sinh.ofTanhfCR Sinh.F32.CR.CellPoly.Inst.tanhf_cr "Mathri.TMD.tanhf_tmd, Mathri.TMD.tanhf_cell",
+     Sinh.ofTanhfCR Sinh.F32.CR.CellPoly.Inst.tanhf_cr
+       "Mathri.TMD.tanhf_tmd, Mathri.TMD.tanhf_cell",
      rfl,
      fun {m} _ x hx _ h0 => by
        rw [Erased.out_mk] at h0 ⊢
-       exact (Sinh.F32.CR.CellPoly.Inst.tanhf_spec m).1 x hx fun e => h0 (by rw [e, Real.tanh_zero]),
+       exact (Sinh.F32.CR.CellPoly.Inst.tanhf_spec m).1 x hx fun e => h0
+         (by rw [e, Real.tanh_zero]),
      "Mathri.Sinh.F32.CR.CellPoly.Inst.tanhf_spec"⟩,
    ⟨Exp2.exp2f, .mk fun x => 2 ^ x, fun _ => True, Exp2.ofExp2fCR Exp2.F32.CR.NoFma.cr, rfl,
      fun {m} _ x hx _ _ => by rw [Erased.out_mk]; exact (Exp2.F32.CR.NoFma.spec m).1 x hx,
@@ -2640,7 +2861,8 @@ def crModes32NoFma : List CRMode32 :=
    ⟨Exp10.exp10f, .mk fun x => (10 : ℝ) ^ x, fun _ => True, Exp10.ofExp10fCR Exp10.F32.CR.NoFma.cr,
      rfl, fun {m} _ x hx _ _ => by rw [Erased.out_mk]; exact (Exp10.F32.CR.NoFma.spec m).1 x hx,
      "Mathri.Exp10.F32.CR.NoFma.spec"⟩,
-   ⟨Log2.log2f, .mk fun x => Real.logb 2 x, fun x => 0 < x, Log2.ofLog2fCR Log2.F32.CR.CellPoly.Gen.cr,
+   ⟨Log2.log2f, .mk fun x => Real.logb 2 x, fun x => 0 < x, Log2.ofLog2fCR
+     Log2.F32.CR.CellPoly.Gen.cr,
      rfl, fun {m} _ x hx hd _ => by
        rw [Erased.out_mk]; exact (Log2.F32.CR.CellPoly.Gen.spec m).1 x hx hd,
      "Mathri.Log2.F32.CR.CellPoly.Gen.spec"⟩,
@@ -2651,13 +2873,17 @@ def crModes32NoFma : List CRMode32 :=
    ⟨Log10.log10f, .mk (Real.logb 10), (0 < ·), Log10.ofLog10fCR Log10.F32.CR.Gen.cr, rfl,
      fun {m} _ x hx hd _ => by rw [Erased.out_mk]; exact (Log10.F32.CR.Gen.spec m).1 x hx hd,
      "Mathri.Log10.F32.CR.Gen.spec"⟩,
-   ⟨Atan.asinf, .mk Real.arcsin, fun v => |v| ≤ 1, Atan.ofAsinfCR Atan.F32.CR.CellPoly.AsinGen.cr, rfl,
+   ⟨Atan.asinf, .mk Real.arcsin, fun v => |v| ≤ 1, Atan.ofAsinfCR
+     Atan.F32.CR.CellPoly.AsinGen.cr, rfl,
      fun {m} _ x hx hd h0 => by
        rw [Erased.out_mk] at h0 ⊢
-       exact (Atan.F32.CR.CellPoly.AsinGen.spec m).1 x hx hd fun e => h0 (by rw [e, Real.arcsin_zero]),
+       exact (Atan.F32.CR.CellPoly.AsinGen.spec m).1 x hx hd fun e => h0
+         (by rw [e, Real.arcsin_zero]),
      "Mathri.Atan.F32.CR.CellPoly.AsinGen.spec"⟩,
-   ⟨Atan.acosf, .mk Real.arccos, fun v => |v| ≤ 1, Atan.ofAcosfCR Atan.F32.CR.CellPoly.AcosGen.cr, rfl,
-     fun {m} _ x hx hd _ => by rw [Erased.out_mk]; exact (Atan.F32.CR.CellPoly.AcosGen.spec m).1 x hx hd,
+   ⟨Atan.acosf, .mk Real.arccos, fun v => |v| ≤ 1, Atan.ofAcosfCR
+     Atan.F32.CR.CellPoly.AcosGen.cr, rfl,
+     fun {m} _ x hx hd _ => by
+       rw [Erased.out_mk]; exact (Atan.F32.CR.CellPoly.AcosGen.spec m).1 x hx hd,
      "Mathri.Atan.F32.CR.CellPoly.AcosGen.spec"⟩,
    ⟨Log1p.log1pf, .mk fun v => Real.log (1 + v), (-1 < ·),
      Log1p.ofLog1pfCR Log1p.F32.CR.Gen.log1pf_cr, rfl, fun {m} _ x hx hd h0 => by
@@ -2686,34 +2912,44 @@ def crModes32Spmd : List CRMode32 :=
        rw [Erased.out_mk] at h0 ⊢
        exact (Atanpi.F32.CR.Gen.spec m).1 x hx fun e => h0 (by rw [e]; simp [Atanpi.atanpiR]),
      "Mathri.Atanpi.F32.CR.Gen.spec"⟩,
-   ⟨Atanpi.asinpif, .mk Atanpi.asinpiR, fun v => |v| ≤ 1, Atanpi.ofAsinpifCR Atanpi.F32.CR.AsinGen.cr,
+   ⟨Atanpi.asinpif, .mk Atanpi.asinpiR, fun v => |v| ≤ 1, Atanpi.ofAsinpifCR
+     Atanpi.F32.CR.AsinGen.cr,
      rfl, fun {m} _ x hx hd h0 => by
        rw [Erased.out_mk] at h0 ⊢
-       exact (Atanpi.F32.CR.AsinGen.spec m).1 x hx hd fun e => h0 (by rw [e]; simp [Atanpi.asinpiR]),
+       exact (Atanpi.F32.CR.AsinGen.spec m).1 x hx hd fun e => h0
+         (by rw [e]; simp [Atanpi.asinpiR]),
      "Mathri.Atanpi.F32.CR.AsinGen.spec"⟩,
-   ⟨Atanpi.acospif, .mk Atanpi.acospiR, fun v => |v| ≤ 1, Atanpi.ofAcospifCR Atanpi.F32.CR.AcosGen.cr,
+   ⟨Atanpi.acospif, .mk Atanpi.acospiR, fun v => |v| ≤ 1, Atanpi.ofAcospifCR
+     Atanpi.F32.CR.AcosGen.cr,
      rfl, fun {m} _ x hx hd _ => by
        rw [Erased.out_mk]; exact (Atanpi.F32.CR.AcosGen.spec m).1 x hx hd,
      "Mathri.Atanpi.F32.CR.AcosGen.spec"⟩,
-   ⟨Atan.asinf, .mk Real.arcsin, fun v => |v| ≤ 1, Atan.ofAsinfCR Atan.F32.CR.CellPoly.SqAsinGen.cr, rfl,
+   ⟨Atan.asinf, .mk Real.arcsin, fun v => |v| ≤ 1, Atan.ofAsinfCR Atan.F32.CR.CellPoly.SqAsinGen.cr,
+     rfl,
      fun {m} _ x hx hd h0 => by
        rw [Erased.out_mk] at h0 ⊢
-       exact (Atan.F32.CR.CellPoly.SqAsinGen.spec m).1 x hx hd fun e => h0 (by rw [e, Real.arcsin_zero]),
+       exact (Atan.F32.CR.CellPoly.SqAsinGen.spec m).1 x hx hd fun e => h0
+         (by rw [e, Real.arcsin_zero]),
      "Mathri.Atan.F32.CR.CellPoly.SqAsinGen.spec"⟩,
-   ⟨Atan.acosf, .mk Real.arccos, fun v => |v| ≤ 1, Atan.ofAcosfCR Atan.F32.CR.CellPoly.SqAcosGen.cr, rfl,
-     fun {m} _ x hx hd _ => by rw [Erased.out_mk]; exact (Atan.F32.CR.CellPoly.SqAcosGen.spec m).1 x hx hd,
+   ⟨Atan.acosf, .mk Real.arccos, fun v => |v| ≤ 1, Atan.ofAcosfCR Atan.F32.CR.CellPoly.SqAcosGen.cr,
+     rfl,
+     fun {m} _ x hx hd _ => by
+       rw [Erased.out_mk]; exact (Atan.F32.CR.CellPoly.SqAcosGen.spec m).1 x hx hd,
      "Mathri.Atan.F32.CR.CellPoly.SqAcosGen.spec"⟩,
    ⟨Pi.pi32 .sin, .mk fun x => Real.sin (Real.pi * x), (¬ TMD.pifSpecial .sin ·),
      Pi.ofPi32 Pi.F32.CR.CellPoly.Inst.sinpif_cr, rfl, fun {m} _ x hx hd _ => by
-       rw [Erased.out_mk]; exact (Pi.F32.CR.CellPoly.Inst.sinpif_spec m).1 x hx fun n e => hd ⟨n, e⟩,
+       rw [Erased.out_mk]; exact (Pi.F32.CR.CellPoly.Inst.sinpif_spec m).1 x hx fun n e => hd
+         ⟨n, e⟩,
      "Mathri.Pi.F32.CR.CellPoly.Inst.sinpif_spec"⟩,
    ⟨Pi.pi32 .cos, .mk fun x => Real.cos (Real.pi * x), (¬ TMD.pifSpecial .cos ·),
      Pi.ofPi32 Pi.F32.CR.CellPoly.Inst.cospif_cr, rfl, fun {m} _ x hx hd _ => by
-       rw [Erased.out_mk]; exact (Pi.F32.CR.CellPoly.Inst.cospif_spec m).1 x hx fun n e => hd ⟨n, e⟩,
+       rw [Erased.out_mk]; exact (Pi.F32.CR.CellPoly.Inst.cospif_spec m).1 x hx fun n e => hd
+         ⟨n, e⟩,
      "Mathri.Pi.F32.CR.CellPoly.Inst.cospif_spec"⟩,
    ⟨Pi.pi32 .tan, .mk fun x => Real.tan (Real.pi * x), (¬ TMD.pifSpecial .tan ·),
      Pi.ofPi32 Pi.F32.CR.CellPoly.Inst.tanpif_cr, rfl, fun {m} _ x hx hd _ => by
-       rw [Erased.out_mk]; exact (Pi.F32.CR.CellPoly.Inst.tanpif_spec m).1 x hx fun n e => hd ⟨n, e⟩,
+       rw [Erased.out_mk]; exact (Pi.F32.CR.CellPoly.Inst.tanpif_spec m).1 x hx fun n e => hd
+         ⟨n, e⟩,
      "Mathri.Pi.F32.CR.CellPoly.Inst.tanpif_spec"⟩,
    ⟨Sin.sinf, .mk Real.sin, fun _ => True,
      Sin.ofSinfCR Sin.F32.CR.CellPoly.Inst.sinf_cr "Mathri.TMD.sinf_tmd, Mathri.TMD.sinf_cell", rfl,
@@ -2723,11 +2959,12 @@ def crModes32Spmd : List CRMode32 :=
      "Mathri.Sin.F32.CR.CellPoly.Inst.sinf_spec"⟩,
    ⟨Cos.cosf, .mk Real.cos, fun _ => True,
      Cos.ofCosfCR Cos.F32.CR.CellPoly.Inst.cosf_cr "Mathri.TMD.cosf_tmd, Mathri.TMD.cosf_cell", rfl,
-     fun {m} _ x hx _ _ => by rw [Erased.out_mk]; exact (Cos.F32.CR.CellPoly.Inst.cosf_spec m).1 x hx,
+     fun {m} _ x hx _ _ => by
+       rw [Erased.out_mk]; exact (Cos.F32.CR.CellPoly.Inst.cosf_spec m).1 x hx,
      "Mathri.Cos.F32.CR.CellPoly.Inst.cosf_spec"⟩,
    ⟨Sinh.coshf, .mk Real.cosh, fun _ => True,
-     Sinh.ofCoshfCR Sinh.F32.CR.CellPoly.GenCoshFma.cr "Mathri.TMD.coshf_cell", rfl,
-     fun {m} _ x hx _ _ => by rw [Erased.out_mk]; exact (Sinh.F32.CR.CellPoly.GenCoshFma.spec m).1 x hx,
+     Sinh.ofCoshfCR Sinh.F32.CR.GenCosh.prevV "Mathri.TMD.coshf_cell", rfl,
+     fun {m} _ x hx _ _ => by rw [Erased.out_mk]; exact (Sinh.F32.CR.GenCosh.prevV_spec m).1 x hx,
      "Mathri.Sinh.F32.CR.CellPoly.GenCoshFma.spec"⟩,
    ⟨Tan.tanf, .mk Real.tan, fun _ => True,
      Tan.ofTanfCR Tan.F32.CR.CellPoly.Gen.cr "Mathri.TMD.tanf_cell", rfl,
@@ -2782,7 +3019,24 @@ def crModes32Spmd : List CRMode32 :=
        rw [Erased.out_mk] at h0 ⊢
        exact (Asinh.F32.CR.CellPoly.FmaInst.atanhf_spec m).1 x hx hd
          fun e => h0 (by rw [e, Real.artanh_zero]),
-     "Mathri.Asinh.F32.CR.CellPoly.FmaInst.atanhf_spec"⟩]
+     "Mathri.Asinh.F32.CR.CellPoly.FmaInst.atanhf_spec"⟩,
+   ⟨Erf.erff, .mk FloatLib.Numerics.erf, fun _ => True, Erf.ofErffCR Erf.F32.CR.GenFma.cr, rfl,
+     fun {m} _ x hx _ h0 => by
+       rw [Erased.out_mk] at h0 ⊢; exact Erf.F32.CR.GenFma.isRound m x hx h0,
+     "Mathri.Erf.F32.CR.GenFma.spec"⟩,
+   ⟨Erfc.erfcf, .mk FloatLib.Numerics.erfc, fun _ => True,
+     Erfc.ofErfcfCR Erfc.F32.CR.GenFma.cr, rfl,
+     fun {m} _ x hx _ _ => by
+       rw [Erased.out_mk]; exact Erfc.F32.CR.GenFma.isRound m x hx,
+     "Mathri.Erfc.F32.CR.GenFma.spec"⟩,
+   ⟨Tgamma.tgammaf, .mk Real.Gamma, Tgamma.Reg, Tgamma.ofTgammafCR Tgamma.F32.CR.GenFma.cr, rfl,
+     fun {m} _ x hx hd _ => by
+       rw [Erased.out_mk]; exact (Tgamma.F32.CR.GenFma.spec m).1 x hx hd,
+     "Mathri.Tgamma.F32.CR.GenFma.spec"⟩,
+   ⟨Lgamma.lgammaf, .mk Lgamma.lgam, Tgamma.Reg, Lgamma.ofLgammafCR Lgamma.F32.CR.Gen.cr, rfl,
+     fun {m} _ x hx hd _ => by
+       rw [Erased.out_mk]; exact (Lgamma.F32.CR.Gen.spec m).1 x hx hd,
+     "Mathri.Lgamma.F32.CR.Gen.spec"⟩]
 
 /-- The SPMD versions' programs (`Rung.spmd`) of entries of `crModes32NoFma` that round in every
 mode themselves (`Mathri.CRMode32`, with the SPMD program as `impl`): printed without the guard as
@@ -2802,7 +3056,8 @@ def crModes32SpmdNoFma : List CRMode32 :=
      "Mathri.Sinh.F32.CR.CellPoly.GenSinh.spec"⟩,
    ⟨Sinh.coshf, .mk Real.cosh, fun _ => True,
      Sinh.ofCoshfCR Sinh.F32.CR.CellPoly.GenCosh.cr "Mathri.TMD.coshf_cell", rfl,
-     fun {m} _ x hx _ _ => by rw [Erased.out_mk]; exact (Sinh.F32.CR.CellPoly.GenCosh.spec m).1 x hx,
+     fun {m} _ x hx _ _ => by
+       rw [Erased.out_mk]; exact (Sinh.F32.CR.CellPoly.GenCosh.spec m).1 x hx,
      "Mathri.Sinh.F32.CR.CellPoly.GenCosh.spec"⟩,
    ⟨Sinh.tanhf, .mk Real.tanh, fun _ => True,
      Sinh.ofTanhfCR Sinh.F32.CR.CellPoly.GenTanh.cr "Mathri.TMD.tanhf_cell", rfl,
@@ -3499,65 +3754,119 @@ theorem atanf_p13_any (m : IR.Mode) :
 /-- `mathri_sinpif_p12` without FMA keeps its promise in every rounding mode: `mathri_sinpif_p0`
 without FMA outside round-to-nearest. -/
 theorem sinpif_p12_nf_any (m : IR.Mode) :
-    Pi.PiSpec32 .sin (Pi.F32.P12.NoFma.sinpif_p12.fn.runAlt Pi.F32.P0.Inst.sinpif_p0NoFma.fn m) (some 12) :=
-  Pi.pi32_alt Pi.F32.P12.NoFma.sinpif_p12 _ (by simp only [Pi.F32.P0.Inst.sinpif_p0NoFma, Pi.F32.P12.NoFma.sinpif_p12]) Pi.F32.P0.Inst.sinpif_p0NoFma_any
-    (by simp only [Pi.F32.P0.Inst.sinpif_p0NoFma, Pi.F32.P12.NoFma.sinpif_p12, Acc.ofOpt, Acc.le]; norm_num) m
+    Pi.PiSpec32 .sin (Pi.F32.P12.NoFma.sinpif_p12.fn.runAlt Pi.F32.P0.Inst.sinpif_p0NoFma.fn m)
+      (some 12) :=
+  Pi.pi32_alt Pi.F32.P12.NoFma.sinpif_p12 _
+    (by simp only [Pi.F32.P0.Inst.sinpif_p0NoFma, Pi.F32.P12.NoFma.sinpif_p12])
+    Pi.F32.P0.Inst.sinpif_p0NoFma_any
+    (by
+      simp only [Pi.F32.P0.Inst.sinpif_p0NoFma, Pi.F32.P12.NoFma.sinpif_p12,
+        Acc.ofOpt, Acc.le]
+      norm_num) m
 
 /-- `mathri_sinpif_p2` without FMA keeps its promise in every rounding mode: `mathri_sinpif_p0`
 without FMA outside round-to-nearest. -/
 theorem sinpif_p2_nf_any (m : IR.Mode) :
-    Pi.PiSpec32 .sin (Pi.F32.NoFma.sinpif_p2.fn.runAlt Pi.F32.P0.Inst.sinpif_p0NoFma.fn m) (some 2) :=
-  Pi.pi32_alt Pi.F32.NoFma.sinpif_p2 _ (by simp only [Pi.F32.P0.Inst.sinpif_p0NoFma, Pi.F32.NoFma.sinpif_p2]) Pi.F32.P0.Inst.sinpif_p0NoFma_any
-    (by simp only [Pi.F32.P0.Inst.sinpif_p0NoFma, Pi.F32.NoFma.sinpif_p2, Acc.ofOpt, Acc.le]; norm_num) m
+    Pi.PiSpec32 .sin (Pi.F32.NoFma.sinpif_p2.fn.runAlt Pi.F32.P0.Inst.sinpif_p0NoFma.fn m)
+      (some 2) :=
+  Pi.pi32_alt Pi.F32.NoFma.sinpif_p2 _
+    (by simp only [Pi.F32.P0.Inst.sinpif_p0NoFma, Pi.F32.NoFma.sinpif_p2])
+    Pi.F32.P0.Inst.sinpif_p0NoFma_any
+    (by
+      simp only [Pi.F32.P0.Inst.sinpif_p0NoFma, Pi.F32.NoFma.sinpif_p2,
+        Acc.ofOpt, Acc.le]
+      norm_num) m
 
 /-- `mathri_sinpif_p1` without FMA keeps its promise in every rounding mode: `mathri_sinpif_p0`
 without FMA outside round-to-nearest. -/
 theorem sinpif_p1_nf_any (m : IR.Mode) :
-    Pi.PiSpec32 .sin (Pi.F32.P1.NoFma.sinpif_p1.fn.runAlt Pi.F32.P0.Inst.sinpif_p0NoFma.fn m) (some 1) :=
-  Pi.pi32_alt Pi.F32.P1.NoFma.sinpif_p1 _ (by simp only [Pi.F32.P0.Inst.sinpif_p0NoFma, Pi.F32.P1.NoFma.sinpif_p1]) Pi.F32.P0.Inst.sinpif_p0NoFma_any
-    (by simp only [Pi.F32.P0.Inst.sinpif_p0NoFma, Pi.F32.P1.NoFma.sinpif_p1, Acc.ofOpt, Acc.le]; norm_num) m
+    Pi.PiSpec32 .sin (Pi.F32.P1.NoFma.sinpif_p1.fn.runAlt Pi.F32.P0.Inst.sinpif_p0NoFma.fn m)
+      (some 1) :=
+  Pi.pi32_alt Pi.F32.P1.NoFma.sinpif_p1 _
+    (by simp only [Pi.F32.P0.Inst.sinpif_p0NoFma, Pi.F32.P1.NoFma.sinpif_p1])
+    Pi.F32.P0.Inst.sinpif_p0NoFma_any
+    (by
+      simp only [Pi.F32.P0.Inst.sinpif_p0NoFma, Pi.F32.P1.NoFma.sinpif_p1,
+        Acc.ofOpt, Acc.le]
+      norm_num) m
 
 /-- `mathri_cospif_p12` without FMA keeps its promise in every rounding mode: `mathri_cospif_p0`
 without FMA outside round-to-nearest. -/
 theorem cospif_p12_nf_any (m : IR.Mode) :
-    Pi.PiSpec32 .cos (Pi.F32.P12.NoFma.cospif_p12.fn.runAlt Pi.F32.P0.Inst.cospif_p0NoFma.fn m) (some 12) :=
-  Pi.pi32_alt Pi.F32.P12.NoFma.cospif_p12 _ (by simp only [Pi.F32.P0.Inst.cospif_p0NoFma, Pi.F32.P12.NoFma.cospif_p12]) Pi.F32.P0.Inst.cospif_p0NoFma_any
-    (by simp only [Pi.F32.P0.Inst.cospif_p0NoFma, Pi.F32.P12.NoFma.cospif_p12, Acc.ofOpt, Acc.le]; norm_num) m
+    Pi.PiSpec32 .cos (Pi.F32.P12.NoFma.cospif_p12.fn.runAlt Pi.F32.P0.Inst.cospif_p0NoFma.fn m)
+      (some 12) :=
+  Pi.pi32_alt Pi.F32.P12.NoFma.cospif_p12 _
+    (by simp only [Pi.F32.P0.Inst.cospif_p0NoFma, Pi.F32.P12.NoFma.cospif_p12])
+    Pi.F32.P0.Inst.cospif_p0NoFma_any
+    (by
+      simp only [Pi.F32.P0.Inst.cospif_p0NoFma, Pi.F32.P12.NoFma.cospif_p12,
+        Acc.ofOpt, Acc.le]
+      norm_num) m
 
 /-- `mathri_cospif_p2` without FMA keeps its promise in every rounding mode: `mathri_cospif_p0`
 without FMA outside round-to-nearest. -/
 theorem cospif_p2_nf_any (m : IR.Mode) :
-    Pi.PiSpec32 .cos (Pi.F32.NoFma.cospif_p2.fn.runAlt Pi.F32.P0.Inst.cospif_p0NoFma.fn m) (some 2) :=
-  Pi.pi32_alt Pi.F32.NoFma.cospif_p2 _ (by simp only [Pi.F32.P0.Inst.cospif_p0NoFma, Pi.F32.NoFma.cospif_p2]) Pi.F32.P0.Inst.cospif_p0NoFma_any
-    (by simp only [Pi.F32.P0.Inst.cospif_p0NoFma, Pi.F32.NoFma.cospif_p2, Acc.ofOpt, Acc.le]; norm_num) m
+    Pi.PiSpec32 .cos (Pi.F32.NoFma.cospif_p2.fn.runAlt Pi.F32.P0.Inst.cospif_p0NoFma.fn m)
+      (some 2) :=
+  Pi.pi32_alt Pi.F32.NoFma.cospif_p2 _
+    (by simp only [Pi.F32.P0.Inst.cospif_p0NoFma, Pi.F32.NoFma.cospif_p2])
+    Pi.F32.P0.Inst.cospif_p0NoFma_any
+    (by
+      simp only [Pi.F32.P0.Inst.cospif_p0NoFma, Pi.F32.NoFma.cospif_p2,
+        Acc.ofOpt, Acc.le]
+      norm_num) m
 
 /-- `mathri_cospif_p1` without FMA keeps its promise in every rounding mode: `mathri_cospif_p0`
 without FMA outside round-to-nearest. -/
 theorem cospif_p1_nf_any (m : IR.Mode) :
-    Pi.PiSpec32 .cos (Pi.F32.P1.NoFma.cospif_p1.fn.runAlt Pi.F32.P0.Inst.cospif_p0NoFma.fn m) (some 1) :=
-  Pi.pi32_alt Pi.F32.P1.NoFma.cospif_p1 _ (by simp only [Pi.F32.P0.Inst.cospif_p0NoFma, Pi.F32.P1.NoFma.cospif_p1]) Pi.F32.P0.Inst.cospif_p0NoFma_any
-    (by simp only [Pi.F32.P0.Inst.cospif_p0NoFma, Pi.F32.P1.NoFma.cospif_p1, Acc.ofOpt, Acc.le]; norm_num) m
+    Pi.PiSpec32 .cos (Pi.F32.P1.NoFma.cospif_p1.fn.runAlt Pi.F32.P0.Inst.cospif_p0NoFma.fn m)
+      (some 1) :=
+  Pi.pi32_alt Pi.F32.P1.NoFma.cospif_p1 _
+    (by simp only [Pi.F32.P0.Inst.cospif_p0NoFma, Pi.F32.P1.NoFma.cospif_p1])
+    Pi.F32.P0.Inst.cospif_p0NoFma_any
+    (by
+      simp only [Pi.F32.P0.Inst.cospif_p0NoFma, Pi.F32.P1.NoFma.cospif_p1,
+        Acc.ofOpt, Acc.le]
+      norm_num) m
 
 /-- `mathri_tanpif_p13` without FMA keeps its promise in every rounding mode: `mathri_tanpif_p0`
 without FMA outside round-to-nearest. -/
 theorem tanpif_p13_nf_any (m : IR.Mode) :
-    Pi.PiSpec32 .tan (Pi.F32.P13.NoFma.tanpif_p13.fn.runAlt Pi.F32.P0.Inst.tanpif_p0NoFma.fn m) (some 13) :=
-  Pi.pi32_alt Pi.F32.P13.NoFma.tanpif_p13 _ (by simp only [Pi.F32.P0.Inst.tanpif_p0NoFma, Pi.F32.P13.NoFma.tanpif_p13]) Pi.F32.P0.Inst.tanpif_p0NoFma_any
-    (by simp only [Pi.F32.P0.Inst.tanpif_p0NoFma, Pi.F32.P13.NoFma.tanpif_p13, Acc.ofOpt, Acc.le]; norm_num) m
+    Pi.PiSpec32 .tan (Pi.F32.P13.NoFma.tanpif_p13.fn.runAlt Pi.F32.P0.Inst.tanpif_p0NoFma.fn m)
+      (some 13) :=
+  Pi.pi32_alt Pi.F32.P13.NoFma.tanpif_p13 _
+    (by simp only [Pi.F32.P0.Inst.tanpif_p0NoFma, Pi.F32.P13.NoFma.tanpif_p13])
+    Pi.F32.P0.Inst.tanpif_p0NoFma_any
+    (by
+      simp only [Pi.F32.P0.Inst.tanpif_p0NoFma, Pi.F32.P13.NoFma.tanpif_p13,
+        Acc.ofOpt, Acc.le]
+      norm_num) m
 
 /-- `mathri_tanpif_p4` without FMA keeps its promise in every rounding mode: `mathri_tanpif_p0`
 without FMA outside round-to-nearest. -/
 theorem tanpif_p4_nf_any (m : IR.Mode) :
-    Pi.PiSpec32 .tan (Pi.F32.P4.NoFma.tanpif_p4.fn.runAlt Pi.F32.P0.Inst.tanpif_p0NoFma.fn m) (some 4) :=
-  Pi.pi32_alt Pi.F32.P4.NoFma.tanpif_p4 _ (by simp only [Pi.F32.P0.Inst.tanpif_p0NoFma, Pi.F32.P4.NoFma.tanpif_p4]) Pi.F32.P0.Inst.tanpif_p0NoFma_any
-    (by simp only [Pi.F32.P0.Inst.tanpif_p0NoFma, Pi.F32.P4.NoFma.tanpif_p4, Acc.ofOpt, Acc.le]; norm_num) m
+    Pi.PiSpec32 .tan (Pi.F32.P4.NoFma.tanpif_p4.fn.runAlt Pi.F32.P0.Inst.tanpif_p0NoFma.fn m)
+      (some 4) :=
+  Pi.pi32_alt Pi.F32.P4.NoFma.tanpif_p4 _
+    (by simp only [Pi.F32.P0.Inst.tanpif_p0NoFma, Pi.F32.P4.NoFma.tanpif_p4])
+    Pi.F32.P0.Inst.tanpif_p0NoFma_any
+    (by
+      simp only [Pi.F32.P0.Inst.tanpif_p0NoFma, Pi.F32.P4.NoFma.tanpif_p4,
+        Acc.ofOpt, Acc.le]
+      norm_num) m
 
 /-- `mathri_tanpif_p3` without FMA keeps its promise in every rounding mode: `mathri_tanpif_p0`
 without FMA outside round-to-nearest. -/
 theorem tanpif_p3_nf_any (m : IR.Mode) :
-    Pi.PiSpec32 .tan (Pi.F32.NoFma.tanpif_p3.fn.runAlt Pi.F32.P0.Inst.tanpif_p0NoFma.fn m) (some 3) :=
-  Pi.pi32_alt Pi.F32.NoFma.tanpif_p3 _ (by simp only [Pi.F32.P0.Inst.tanpif_p0NoFma, Pi.F32.NoFma.tanpif_p3]) Pi.F32.P0.Inst.tanpif_p0NoFma_any
-    (by simp only [Pi.F32.P0.Inst.tanpif_p0NoFma, Pi.F32.NoFma.tanpif_p3, Acc.ofOpt, Acc.le]; norm_num) m
+    Pi.PiSpec32 .tan (Pi.F32.NoFma.tanpif_p3.fn.runAlt Pi.F32.P0.Inst.tanpif_p0NoFma.fn m)
+      (some 3) :=
+  Pi.pi32_alt Pi.F32.NoFma.tanpif_p3 _
+    (by simp only [Pi.F32.P0.Inst.tanpif_p0NoFma, Pi.F32.NoFma.tanpif_p3])
+    Pi.F32.P0.Inst.tanpif_p0NoFma_any
+    (by
+      simp only [Pi.F32.P0.Inst.tanpif_p0NoFma, Pi.F32.NoFma.tanpif_p3,
+        Acc.ofOpt, Acc.le]
+      norm_num) m
 
 /-- `mathri_sinhf_p0` (the FMA-free `Mathri.Sinh.F32.P0.NoFma.Inst.sinhf_p0`, in both ladders)
 keeps its promise in every rounding mode: `mathri_sinhf_p0_any`
@@ -3584,7 +3893,8 @@ def altModes32 : List AltMode32 :=
      "Mathri.Erf.F32.CR.Any.anyFma" Erf.F32.P2.Gen.p2_any "Mathri.Erf.F32.P2.Gen.p2_any",
    Erf.altErff Erf.F32.P16.Gen.p16 Erf.F32.CR.Any.certified0Fma Erf.F32.CR.Any.anyFma
      "Mathri.Erf.F32.CR.Any.anyFma" Erf.F32.P16.Gen.p16_any "Mathri.Erf.F32.P16.Gen.p16_any",
-   lgammafAny.alt (Lgamma.ofLgammaf Lgamma.F32.P0.GenFast.fast) rfl "Mathri.Registry.lgammaf_p0_any",
+   lgammafAny.alt (Lgamma.ofLgammaf Lgamma.F32.P0.GenFast.fast) rfl
+     "Mathri.Registry.lgammaf_p0_any",
    Exp2.altExp2f Exp2.F32.Inst.p1 Exp2.F32.P0.GenDir.certified Exp2.F32.P0.GenDir.any
      "Mathri.Exp2.F32.P0.GenDir.any" exp2f_p1_any "Mathri.Registry.exp2f_p1_any"
      (some "Mathri.TMD.exp2f_cell"),
@@ -3710,9 +4020,11 @@ def altModes32 : List AltMode32 :=
      "Mathri.Pi.F32.P0.Inst.tanpif_p0_any" tanpif_p13_any "Mathri.Registry.tanpif_p13_any",
    -- `asinf`, `acosf`: outside round-to-nearest, the `cr` program (`Mathri.Atan.F32.CrAlt`)
    Atan.altAsinf Atan.F32.Inst.asinf_p0 Atan.F32.CrAlt.asinfSq Atan.F32.CrAlt.asinfSq_any
-     "Mathri.Atan.F32.CrAlt.asinfSq_any" Atan.F32.CrAlt.asinf_p0_any "Mathri.Atan.F32.CrAlt.asinf_p0_any",
+     "Mathri.Atan.F32.CrAlt.asinfSq_any" Atan.F32.CrAlt.asinf_p0_any
+       "Mathri.Atan.F32.CrAlt.asinf_p0_any",
    Atan.altAcosf Atan.F32.Inst.acosf_p0 Atan.F32.CrAlt.acosfSq Atan.F32.CrAlt.acosfSq_any
-     "Mathri.Atan.F32.CrAlt.acosfSq_any" Atan.F32.CrAlt.acosf_p0_any "Mathri.Atan.F32.CrAlt.acosf_p0_any",
+     "Mathri.Atan.F32.CrAlt.acosfSq_any" Atan.F32.CrAlt.acosf_p0_any
+       "Mathri.Atan.F32.CrAlt.acosf_p0_any",
    Asinh.altAsinhf Asinh.F32.P2.Inst.asinhf_p2 Asinh.F32.P0.Inst.asinhf_p0
      Asinh.F32.P0.Inst.asinhf_p0_any "Mathri.Asinh.F32.P0.Inst.asinhf_p0_any"
      Asinh.F32.P2.Inst.asinhf_p2_any "Mathri.Asinh.F32.P2.Inst.asinhf_p2_any",
@@ -3741,11 +4053,14 @@ def altModes32 : List AltMode32 :=
      Asinh.F32.P0.Inst.atanhf_p0_any "Mathri.Asinh.F32.P0.Inst.atanhf_p0_any"
      Asinh.F32.P16.Inst.atanhf_p16_any "Mathri.Asinh.F32.P16.Inst.atanhf_p16_any",
    Atan.altAsinf Atan.F32.P1.Inst.asinf_p1 Atan.F32.CrAlt.asinfSq Atan.F32.CrAlt.asinfSq_any
-     "Mathri.Atan.F32.CrAlt.asinfSq_any" Atan.F32.CrAlt.asinf_p1_any "Mathri.Atan.F32.CrAlt.asinf_p1_any",
+     "Mathri.Atan.F32.CrAlt.asinfSq_any" Atan.F32.CrAlt.asinf_p1_any
+       "Mathri.Atan.F32.CrAlt.asinf_p1_any",
    Atan.altAsinf Atan.F32.P6.Inst.asinf_p6 Atan.F32.CrAlt.asinfSq Atan.F32.CrAlt.asinfSq_any
-     "Mathri.Atan.F32.CrAlt.asinfSq_any" Atan.F32.CrAlt.asinf_p6_any "Mathri.Atan.F32.CrAlt.asinf_p6_any",
+     "Mathri.Atan.F32.CrAlt.asinfSq_any" Atan.F32.CrAlt.asinf_p6_any
+       "Mathri.Atan.F32.CrAlt.asinf_p6_any",
    Atan.altAcosf Atan.F32.P1.Inst.acosf_p1 Atan.F32.CrAlt.acosfSq Atan.F32.CrAlt.acosfSq_any
-     "Mathri.Atan.F32.CrAlt.acosfSq_any" Atan.F32.CrAlt.acosf_p1_any "Mathri.Atan.F32.CrAlt.acosf_p1_any",
+     "Mathri.Atan.F32.CrAlt.acosfSq_any" Atan.F32.CrAlt.acosf_p1_any
+       "Mathri.Atan.F32.CrAlt.acosf_p1_any",
    Atan.altAtanf Atan.F32.P1.Inst.atanf_p1 Atan.F32.P0.Inst.atanf_p0 Atan.F32.P0.Inst.atanf_p0_any
      "Mathri.Atan.F32.P0.Inst.atanf_p0_any" atanf_p1_any "Mathri.Registry.atanf_p1_any",
    Atan.altAtanf Atan.F32.P4.Inst.atanf_p4 Atan.F32.P0.Inst.atanf_p0 Atan.F32.P0.Inst.atanf_p0_any
@@ -3952,10 +4267,12 @@ def altModes32NoFma : List AltMode32 :=
      Exp10.F32.P0.GenDir.noFma_any
      "Mathri.Exp10.F32.P0.GenDir.noFma_any" exp10f_p20nf_any "Mathri.Registry.exp10f_p20nf_any"
      (some "Mathri.TMD.exp10f_cell"),
-   Exp10.altExp10f Exp10.F32.P16.NoFma.certified Exp10.F32.P0.GenDir.noFma Exp10.F32.P0.GenDir.noFma_any
+   Exp10.altExp10f Exp10.F32.P16.NoFma.certified Exp10.F32.P0.GenDir.noFma
+     Exp10.F32.P0.GenDir.noFma_any
      "Mathri.Exp10.F32.P0.GenDir.noFma_any" exp10f_p16nf_any "Mathri.Registry.exp10f_p16nf_any"
      (some "Mathri.TMD.exp10f_cell"),
-   Exp10.altExp10f Exp10.F32.P6.NoFma.certified Exp10.F32.P0.GenDir.noFma Exp10.F32.P0.GenDir.noFma_any
+   Exp10.altExp10f Exp10.F32.P6.NoFma.certified Exp10.F32.P0.GenDir.noFma
+     Exp10.F32.P0.GenDir.noFma_any
      "Mathri.Exp10.F32.P0.GenDir.noFma_any" exp10f_p6nf_any "Mathri.Registry.exp10f_p6nf_any"
      (some "Mathri.TMD.exp10f_cell"),
    Sinh.altCoshf Sinh.F32.P0.NoFma.Inst.coshf_p0 Sinh.F32.P0.Inst.coshf_p0NoFma
@@ -3967,21 +4284,30 @@ def altModes32NoFma : List AltMode32 :=
    Sinh.altTanhf Sinh.F32.P17.NoFma.GenTanh.tanhf_p17 Sinh.F32.P0.Inst.tanhf_p0NoFma
      Sinh.F32.P0.Inst.tanhf_p0NoFma_any "Mathri.Sinh.F32.P0.Inst.tanhf_p0NoFma_any"
      Sinh.F32.P17.NoFma.GenTanh.tanhf_p17_any "Mathri.Sinh.F32.P17.NoFma.GenTanh.tanhf_p17_any",
-   Pi.altPi32 Pi.F32.P12.NoFma.sinpif_p12 Pi.F32.P0.Inst.sinpif_p0NoFma Pi.F32.P0.Inst.sinpif_p0NoFma_any
-     "Mathri.Pi.F32.P0.Inst.sinpif_p0NoFma_any" sinpif_p12_nf_any "Mathri.Registry.sinpif_p12_nf_any",
+   Pi.altPi32 Pi.F32.P12.NoFma.sinpif_p12 Pi.F32.P0.Inst.sinpif_p0NoFma
+     Pi.F32.P0.Inst.sinpif_p0NoFma_any
+     "Mathri.Pi.F32.P0.Inst.sinpif_p0NoFma_any" sinpif_p12_nf_any
+       "Mathri.Registry.sinpif_p12_nf_any",
    Pi.altPi32 Pi.F32.NoFma.sinpif_p2 Pi.F32.P0.Inst.sinpif_p0NoFma Pi.F32.P0.Inst.sinpif_p0NoFma_any
      "Mathri.Pi.F32.P0.Inst.sinpif_p0NoFma_any" sinpif_p2_nf_any "Mathri.Registry.sinpif_p2_nf_any",
-   Pi.altPi32 Pi.F32.P1.NoFma.sinpif_p1 Pi.F32.P0.Inst.sinpif_p0NoFma Pi.F32.P0.Inst.sinpif_p0NoFma_any
+   Pi.altPi32 Pi.F32.P1.NoFma.sinpif_p1 Pi.F32.P0.Inst.sinpif_p0NoFma
+     Pi.F32.P0.Inst.sinpif_p0NoFma_any
      "Mathri.Pi.F32.P0.Inst.sinpif_p0NoFma_any" sinpif_p1_nf_any "Mathri.Registry.sinpif_p1_nf_any",
-   Pi.altPi32 Pi.F32.P12.NoFma.cospif_p12 Pi.F32.P0.Inst.cospif_p0NoFma Pi.F32.P0.Inst.cospif_p0NoFma_any
-     "Mathri.Pi.F32.P0.Inst.cospif_p0NoFma_any" cospif_p12_nf_any "Mathri.Registry.cospif_p12_nf_any",
+   Pi.altPi32 Pi.F32.P12.NoFma.cospif_p12 Pi.F32.P0.Inst.cospif_p0NoFma
+     Pi.F32.P0.Inst.cospif_p0NoFma_any
+     "Mathri.Pi.F32.P0.Inst.cospif_p0NoFma_any" cospif_p12_nf_any
+       "Mathri.Registry.cospif_p12_nf_any",
    Pi.altPi32 Pi.F32.NoFma.cospif_p2 Pi.F32.P0.Inst.cospif_p0NoFma Pi.F32.P0.Inst.cospif_p0NoFma_any
      "Mathri.Pi.F32.P0.Inst.cospif_p0NoFma_any" cospif_p2_nf_any "Mathri.Registry.cospif_p2_nf_any",
-   Pi.altPi32 Pi.F32.P1.NoFma.cospif_p1 Pi.F32.P0.Inst.cospif_p0NoFma Pi.F32.P0.Inst.cospif_p0NoFma_any
+   Pi.altPi32 Pi.F32.P1.NoFma.cospif_p1 Pi.F32.P0.Inst.cospif_p0NoFma
+     Pi.F32.P0.Inst.cospif_p0NoFma_any
      "Mathri.Pi.F32.P0.Inst.cospif_p0NoFma_any" cospif_p1_nf_any "Mathri.Registry.cospif_p1_nf_any",
-   Pi.altPi32 Pi.F32.P13.NoFma.tanpif_p13 Pi.F32.P0.Inst.tanpif_p0NoFma Pi.F32.P0.Inst.tanpif_p0NoFma_any
-     "Mathri.Pi.F32.P0.Inst.tanpif_p0NoFma_any" tanpif_p13_nf_any "Mathri.Registry.tanpif_p13_nf_any",
-   Pi.altPi32 Pi.F32.P4.NoFma.tanpif_p4 Pi.F32.P0.Inst.tanpif_p0NoFma Pi.F32.P0.Inst.tanpif_p0NoFma_any
+   Pi.altPi32 Pi.F32.P13.NoFma.tanpif_p13 Pi.F32.P0.Inst.tanpif_p0NoFma
+     Pi.F32.P0.Inst.tanpif_p0NoFma_any
+     "Mathri.Pi.F32.P0.Inst.tanpif_p0NoFma_any" tanpif_p13_nf_any
+       "Mathri.Registry.tanpif_p13_nf_any",
+   Pi.altPi32 Pi.F32.P4.NoFma.tanpif_p4 Pi.F32.P0.Inst.tanpif_p0NoFma
+     Pi.F32.P0.Inst.tanpif_p0NoFma_any
      "Mathri.Pi.F32.P0.Inst.tanpif_p0NoFma_any" tanpif_p4_nf_any "Mathri.Registry.tanpif_p4_nf_any",
    Pi.altPi32 Pi.F32.NoFma.tanpif_p3 Pi.F32.P0.Inst.tanpif_p0NoFma Pi.F32.P0.Inst.tanpif_p0NoFma_any
      "Mathri.Pi.F32.P0.Inst.tanpif_p0NoFma_any" tanpif_p3_nf_any "Mathri.Registry.tanpif_p3_nf_any",
@@ -3999,17 +4325,23 @@ def altModes32NoFma : List AltMode32 :=
      "Mathri.Atanpi.acospifCr_any" Atanpi.F32.P3.NoFma.acospif_p3_any
      "Mathri.Atanpi.F32.P3.NoFma.acospif_p3_any",
    Atan.altAsinf Atan.F32.P1.NoFma.Inst.asinf_p1 Atan.F32.CrAlt.asinfNf Atan.F32.CrAlt.asinfNf_any
-     "Mathri.Atan.F32.CrAlt.asinfNf_any" Atan.F32.CrAlt.asinf_p1_nf_any "Mathri.Atan.F32.CrAlt.asinf_p1_nf_any",
+     "Mathri.Atan.F32.CrAlt.asinfNf_any" Atan.F32.CrAlt.asinf_p1_nf_any
+       "Mathri.Atan.F32.CrAlt.asinf_p1_nf_any",
    Atan.altAsinf Atan.F32.P6.NoFma.Inst.asinf_p6 Atan.F32.CrAlt.asinfNf Atan.F32.CrAlt.asinfNf_any
-     "Mathri.Atan.F32.CrAlt.asinfNf_any" Atan.F32.CrAlt.asinf_p6_nf_any "Mathri.Atan.F32.CrAlt.asinf_p6_nf_any",
+     "Mathri.Atan.F32.CrAlt.asinfNf_any" Atan.F32.CrAlt.asinf_p6_nf_any
+       "Mathri.Atan.F32.CrAlt.asinf_p6_nf_any",
    Atan.altAcosf Atan.F32.P1.NoFma.Inst.acosf_p1 Atan.F32.CrAlt.acosfNf Atan.F32.CrAlt.acosfNf_any
-     "Mathri.Atan.F32.CrAlt.acosfNf_any" Atan.F32.CrAlt.acosf_p1_nf_any "Mathri.Atan.F32.CrAlt.acosf_p1_nf_any",
+     "Mathri.Atan.F32.CrAlt.acosfNf_any" Atan.F32.CrAlt.acosf_p1_nf_any
+       "Mathri.Atan.F32.CrAlt.acosf_p1_nf_any",
    Atan.altAcosf Atan.F32.P6.NoFma.Inst.acosf_p6 Atan.F32.CrAlt.acosfNf Atan.F32.CrAlt.acosfNf_any
-     "Mathri.Atan.F32.CrAlt.acosfNf_any" Atan.F32.CrAlt.acosf_p6_nf_any "Mathri.Atan.F32.CrAlt.acosf_p6_nf_any",
+     "Mathri.Atan.F32.CrAlt.acosfNf_any" Atan.F32.CrAlt.acosf_p6_nf_any
+       "Mathri.Atan.F32.CrAlt.acosf_p6_nf_any",
    Atan.altAsinf Atan.F32.P0.NoFma.asinf_p0 Atan.F32.CrAlt.asinfNf Atan.F32.CrAlt.asinfNf_any
-     "Mathri.Atan.F32.CrAlt.asinfNf_any" Atan.F32.CrAlt.asinf_p0_nf_any "Mathri.Atan.F32.CrAlt.asinf_p0_nf_any",
+     "Mathri.Atan.F32.CrAlt.asinfNf_any" Atan.F32.CrAlt.asinf_p0_nf_any
+       "Mathri.Atan.F32.CrAlt.asinf_p0_nf_any",
    Atan.altAcosf Atan.F32.P0.NoFma.acosf_p0 Atan.F32.CrAlt.acosfNf Atan.F32.CrAlt.acosfNf_any
-     "Mathri.Atan.F32.CrAlt.acosfNf_any" Atan.F32.CrAlt.acosf_p0_nf_any "Mathri.Atan.F32.CrAlt.acosf_p0_nf_any"]
+     "Mathri.Atan.F32.CrAlt.acosfNf_any" Atan.F32.CrAlt.acosf_p0_nf_any
+       "Mathri.Atan.F32.CrAlt.acosf_p0_nf_any"]
 
 /-- The binary32 programs of two arguments that run, outside round-to-nearest, a program of
 `anyModes32Of2` (`Mathri.AltMode32Of2`), as `altModes32`. -/
@@ -4045,16 +4377,16 @@ def crModes64 : List CRMode64 :=
        rw [Erased.out_mk] at h0 ⊢
        exact (Cbrt.F64.CR.Gen.spec m).1 x hx fun e => h0 (by rw [e, Real.cbrt_zero]),
      "Mathri.Cbrt.F64.CR.Gen.spec"⟩,
-   ⟨Erf.erf64, .mk FloatLib.Numerics.erf, fun _ => True, Erf.ofErfCR Erf.F64.CR.GenFma.cr, rfl,
+   ⟨Erf.erf64, .mk FloatLib.Numerics.erf, fun _ => True, Erf.ofErfCR Erf.F64.CR.Row.Gen.cr, rfl,
      fun {m} _ x hx _ h0 => by
        rw [Erased.out_mk] at h0 ⊢
-       exact Erf.F64.CR.GenFma.isRound m hx h0,
-     "Mathri.Erf.F64.CR.GenFma.isRound"⟩,
+       exact Erf.F64.CR.Row.Gen.isRound m hx h0,
+     "Mathri.Erf.F64.CR.Row.Gen.isRound"⟩,
    ⟨Erfc.erfc64, .mk FloatLib.Numerics.erfc, fun _ => True,
-     Erfc.ofErfcCR Erfc.F64.CR.GenFma.cr, rfl,
+     Erfc.ofErfcCR Erfc.F64.CR.Row.Gen.cr, rfl,
      fun {m} _ x hx _ _ => by
-       rw [Erased.out_mk]; exact Erfc.F64.CR.GenFma.isRound m hx,
-     "Mathri.Erfc.F64.CR.GenFma.isRound"⟩]
+       rw [Erased.out_mk]; exact Erfc.F64.CR.Row.Gen.isRound m hx,
+     "Mathri.Erfc.F64.CR.Row.Gen.isRound"⟩]
 
 /-- The same for the FMA-free variants of the programs of `crModes64`: needed when the FMA-free
 ladder runs another program under the same name. -/
