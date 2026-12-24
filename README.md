@@ -63,7 +63,7 @@ When `MATHRI_IMPLS` is set to 1 (typically for tests), `mathri.h` also declares 
 | **[`atanpif`](docs/atanpif.md)** | 60.3ᶜ / 20.3ᶜ | 73.5 / 8.0 | 73.5 / 8.0 | 88.7 / 9.1 | ([`atanpif_cell`](Mathri/Atanpi/F32/CR/TMD.lean#L193)) |
 | **[`cbrt`](docs/cbrt.md)** | 50.1ᵃ / 7.0ᵃ | 89.6 / 18.7 | 89.6 / 18.7 | 83.7 / 18.2 | — |
 | **[`cbrtf`](docs/cbrtf.md)** | 41.3ᶜ / 8.1ᵃ | 46.7 / 7.0 | 46.7 / 7.0 | 62.8 / 8.2 | — |
-| **[`compoundn`](docs/compoundn.md)** | — | 93.5 / 33.5 | 103 / 32.5 | 103 / 37.0 | [`pow_tmd`](Mathri/Pow/F64/CR/TMD.lean#L62), [`pow_in_tmd`](Mathri/Pow/F64/IN/TMD.lean#L42), [`compoundn_over_tmd`](Mathri/Compoundn/F64/CR/TMD.lean#L33) (`1 + x` exact, `n` in [-180,13113]) |
+| **[`compoundn`](docs/compoundn.md)** | — | 93.5 / 33.5 | 103 / 32.5 | 103 / 37.0 | [`pow_tmd`](Mathri/Pow/F64/CR/TMD.lean#L62), [`pow_in_tmd`](Mathri/Pow/F64/IN/TMD.lean#L42),<br>[`compoundn_over_tmd`](Mathri/Compoundn/F64/CR/TMD.lean#L33)<br>(`1 + x` exact, `n` in [-180,13113]) |
 | **[`compoundnf`](docs/compoundn.md)** | — | 84.0 / 27.6 | 69.5 / 16.1 | 114 / 79.2 | — |
 | **[`cos`](docs/cos.md)** | 61.9ᶜ / 13.0ᶜ | 58.9 / 21.4 | 45.9 / 9.1 | 91.1 / 23.5 | [`cos_tmd`](Mathri/Cos/F64/CR/TMD.lean#L43) |
 | **[`cosf`](docs/cosf.md)** | 43.5ᶜ / 10.0ᶜ | 45.2 / 9.0 | 45.2 / 9.0 | 67.2 / 10.9 | ([`cosf_tmd`](Mathri/Cos/F32/CR/TMD.lean#L98), [`cosf_cell`](Mathri/Cos/F32/CR/CellPoly/TMD.lean#L343)) |
