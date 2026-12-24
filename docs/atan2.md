@@ -78,6 +78,25 @@ Below `q = 2^-27`, `q` itself is within 2 ulp of `arctan Q`. Without FMA, each n
 
   It rounds `N` from its bits (`a2Out`), or returns the word `0` when `N` is within `2^27` units of a midpoint. Then the function fails (`Mathri.IR.Exp.fail`, with `|y|` and `x`) rather than return a result. A run that does not fail is correctly rounded with no axiom (`a2Out_round`, `atan2CR_exact`).
 
+### The two-stage program with FMA
+
+The scalar `mathri_atan2_cr` with FMA (`Mathri.Atan2.F64.CR.ZInst.atan2_cr`) puts a first stage with the test of `atan_cr` ([atan.md](atan.md#the-two-stage-programs-with-fma)) in front of this program. It covers `|x|` and `|y|` in `[2^-511, 2^513)` with a quotient of at least about `2^-54`; the rest, and an input that fails the test, take a cold call of the program above.
+
+The table point comes from the words of the operands, so the only divisions are two by the same denominator, side by side (`ZLog.lean`):
+
+    lg w = w/2^42 + corr[w/2^45 mod 128]                    ≈ 1024·(log2 + 1023), within 3
+    j = min((|lg|y| - lg|x|| + 16)/32, 225),  t ≈ 2^(-j/32)
+
+With `A` the smaller and `B` the larger of `|x|`, `|y|`, and `Q = A/B`, `|Q - t| ≤ t/65`; the kernel checks `corr` on 1024th powers of the 1024 leading parts of a significand. Row 225 holds `t = 0`, for `Q ≤ 1/128`. The reduction then works on the operands (`ZRed.lean`, `ZQuot.lean`):
+
+    arctan Q = arctan t + arctan h,   h = (A - t·B)/(B + t·A)
+
+The sign of the angle in the result is folded into `A`, `B` and the row's words, and the constant of the quadrant (`0`, `±π/2`, `±π`) comes from a table of 8, so neither the quadrant nor the octant is a branch. `s + L` is within `1.9·2^-64·|f|` of the result (`atan2ZK_spec` in `ZKerF.lean`); the test takes `c = 1 + 2^-9`, and 0.2% of the pairs with `|x|, |y| ≤ 1` fail it. Nearly all of that bound comes from `t = 0` with `x > |y|`; everywhere else the error is far smaller, so a constant per row would let fewer pairs fail.
+
+[`tools/gen_atan2_64_z.py`](../tools/gen_atan2_64_z.py) writes the rows, which the kernel checks against FloatLib's enclosure of the arctangent. As before, the program can fail only in the accurate path, and `exact` (a run that does not fail is correctly rounded) rests on no axiom.
+
+### The axiom
+
 The axiom `Mathri.TMD.atan2_tmd` in [`Mathri/Atan2/F64/CR/TMD.lean`](../Mathri/Atan2/F64/CR/TMD.lean) says that outside the tiny range (`min/max ≥ 2^-55`), `atan2(y, x)` rounds as everything within `2^-224·|atan2(y, x)|` of it. It is used only to prove that no run fails (`atan2CR_noFail`, from `a2Out_tmd`): the accurate path fails only within about `2^-227` relative of a midpoint. The `2^128` pairs cannot be enumerated. The axiom rests on the published searches, whose worst cases CORE-MATH lists in `src/binary64/atan2/atan2.wc`, and on a search of the family that gives the closest of them: `x` near a power of two and `y` near `2^-e` or `1.5·2^-e`, where the terms of `y/x - (y/x)³/3` cancel. [`tools/tmd_atan2_64.c`](../tools/tmd_atan2_64.c) checks with MPFR the 222488 inputs of the list in the domain and 61062440 of the family, in about 8 minutes. The closest is `atan2(0x1.8000000000003p-51, 0x1.0000000000003p+0)`, at `2^-205.15·|atan2(y, x)|`, which leaves 19 bits.
 
 The FMA-free variants (`…NoFma`, for both accuracies) differ only in the quotient `a64DivS`, whose remainder they compute by Dekker's product instead of an FMA.

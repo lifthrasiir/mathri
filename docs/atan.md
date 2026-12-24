@@ -116,7 +116,7 @@ Every operand is computed and the arms are selects, so the program has no branch
 
 The result before its last rounding is within 2<sup>-56</sup>·arctan a of `arctan a` (`a64KerXB_spec` in `Mathri/Atan/F64/P0/XKerF.lean`), so the program is faithful with no axiom (`atan64XF_faithful`). The real-number part of the bound is in `P0/XKerR.lean`, the model and its IR (`atan64XIR fm`, one `Bool` for FMA) in `P0/XFn.lean`, the theorem in `P0/XSpec.lean`. The programs are `Mathri.Atan.F64.P0.XInst.atan_p0` and `atan_p0NoFma`. The SPMD versions run the same program, so `atan64VIR` no longer backs either `p0`. On random inputs the largest error is 0.511 ulp, with and without FMA.
 
-`mathri_atan_cr` with FMA replaces the table branch of `K2` above `2^-8·(1 + 2^-7)` by the same reduction, as a double-double (`a64KX` in `Mathri/Atan/F64/CR/XFn.lean`):
+`Mathri.Atan.F64.CR.XInst.atan_cr`, the program of the SPMD versions of `mathri_atan_cr` with FMA (the scalar one runs it outside its [first stage](#the-two-stage-programs-with-fma)), replaces the table branch of `K2` above `2^-8·(1 + 2^-7)` by the same reduction, as a double-double (`a64KX` in `Mathri/Atan/F64/CR/XFn.lean`):
 
     n = a - t                                    exact
     dh = fma(a, t, 1),  dl = fma(a, t, 1 - dh)   1 + a·t = dh + dl, up to 2^-106 relatively
@@ -164,6 +164,41 @@ Without FMA, `atan_p27` (in its SPMD versions only) and `asin_p2`, `_p10`, `_p26
 ## Correct rounding
 
 `mathri_atan_cr`, `mathri_asin_cr` and `mathri_acos_cr` (`Mathri.Atan.F64.CR.Inst`) run a fast path, test whether its result settles the rounding (Ziv's test), and otherwise run an accurate path on integers. They rest on the axioms `Mathri.TMD.atan_tmd`, `asin_tmd` and `acos_tmd` ([`Mathri/Atan/F64/CR/TMD.lean`](../Mathri/Atan/F64/CR/TMD.lean)): every real within 2<sup>-122</sup>·|f| (`atan`) or 2<sup>-117</sup>·|f| (`asin`, `acos`) of `f(x)` rounds to nearest as `f(x)`. [`tools/tmd_atan64.c`](../tools/tmd_atan64.c) recomputes CORE-MATH's lists of hard cases with MPFR: the closest come within 2<sup>-116.53</sup>, 2<sup>-111.42</sup> and 2<sup>-111.24</sup>. The special inputs above return the same words as the `p0` programs; those words are correctly rounded too (`Mathri/Atan/F64/CR/FastSpecRound.lean`).
+
+### The two-stage programs with FMA
+
+The scalar `mathri_atan_cr`, `mathri_asin_cr` and `mathri_acos_cr` with FMA put a shorter first stage in front of the programs of this section. It computes `f(x)` as an unevaluated sum `s + L` of two binary64 numbers, `L` small, forms the result `y = s + L`, and then asks whether the error of `s + L` could have changed the rounding. Computing the residual and testing it do not delay `y`: the branch on the test is predicted, so `y` is already on its way to the caller. An input whose test fails, and every input outside the first stage's range, takes a cold call of the previous program (for `atan` in range, of the accurate path directly). The FMA-free programs and the SPMD versions are unchanged.
+
+**The test** (`Mathri/Atan/F64/CR/ZTest.lean`) accepts `y` when
+
+    fma(L - (y - s), c, y) = y            (y - s and the difference are exact)
+
+If `s + L` is within `ε·|y|` of `f` and `2^54·ε·c < c - 1`, an accepted `y` is `RN(f)` (`zt_spec`): the residual, enlarged by `c`, still does not reach the midpoint next to `y`. The constant `c` is thus set by the error bound that is proved, one per kernel and range:
+
+| Function, range of `a = \|x\|` | Error of `s + L`, relative to `f` | `c - 1` | Inputs that fail |
+|---|---|---|---|
+| `atan`, `2^-8·(1 + 2^-7) ≤ a < 255` | 2<sup>-68</sup> | 2<sup>-13</sup> | 0.013% of `\|x\| ≤ π/2` |
+| `atan`, `2^-27 ≤ a` below that | 2<sup>-64</sup> | 2<sup>-9</sup> | |
+| `asin`, `2^-26 ≤ a < 1` | 1.4·2<sup>-61</sup>; 2.68·2<sup>-61</sup> from 1/2 up | 2<sup>-6.5</sup>; 2<sup>-5.5</sup> | 1.6% of `\|x\| ≤ 1` |
+| `acos`, `2^-55 ≤ a < 1` | 0.67·2<sup>-61</sup>; 1.4·2<sup>-61</sup> from `x = 1/2` up | 2<sup>-7.5</sup>; 2<sup>-6.5</sup> | 0.67% of `\|x\| ≤ 1` |
+
+**`atan`** (`ZFn.lean`, `ZRed.lean`, `ZKerR.lean`, `ZKerF.lean`, `ZSpec.lean`) uses the points `t` and the table of [one division up to 255](#atan-one-division-up-to-255), with the quotient left as `zh + R·res`, never renormalized:
+
+    n = a - t (exact),  dh = fma(a, t, 1),  dl = fma(a, t, 1 - dh)
+    zh = n/dh,  R = 1/dh,  S = zh·zh,  res = fma(-zh, dl, fma(-zh, dh, n))
+    (s, e) = Fast2Sum(Th[j], zh),  L = fma(zh·S, P(S), fma(R, res, Tl[j])) + e
+
+Below the table `s = a` and `L = (a·S)·P(S)`, `S = a·a`.
+
+**`asin` and `acos`** (`Row*.lean`) approximate `S(w) = arcsin(√w)/√w` on `0 ≤ w ≤ 1/4` by 33 rows of 8 coefficients, one row per `w ≈ j/128`:
+
+    a < 1/2: w = a·a, m = a or -x;    else w = (1 - a)·1/2, m = ±2·√w  (with a correction ml)
+    s0 = fma(u, v, 1.5·2^45): j in its low bits,  t = w - j/128 by one more fma
+    f = C + m·S(w),  C = 0, π/2 or π
+
+Whether `a < 1/2` only selects operands, so there is no branch, and `asin` and `acos` share the kernel. [`tools/gen_asin64_rows.py`](../tools/gen_asin64_rows.py) writes the rows; the kernel checks each of them in integer arithmetic against the polynomial that `SqCertA.lean` and `SqCertB.lean` certify (`RowChk.lean`), so no new enclosure of an arcsine is needed.
+
+The theorems are `Mathri.Atan.F64.CR.ZInst.atan_cr`, `RowGen.asin_cr` and `RowGen.acos_cr`, on the same axioms as before. [`tests/proto/atrig64.c`](../tests/proto/atrig64.c) is the C the programs were designed in, with its test against CORE-MATH and MPFR and its benchmark.
 
 ### The fast path
 
