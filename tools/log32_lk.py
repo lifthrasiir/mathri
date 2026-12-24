@@ -42,8 +42,9 @@ def kernel(base):
     R = recips()
     P = [rn(lam * r) for r in R]
     L = [rn(-lam * mp.log(r) - 1023 * lam * mp.log(2) - EPS) for r in R]
-    c2 = -mp.mpf(1) / 2 - (mp.sqrt(2) - 1) * W ** 2 / 2
-    c3 = mp.mpf(1) / 3 + mp.mpf('0.8685') * W ** 2 / 5
+    # (sqrt 2 - 1)·W^2/2 and 0.8685·W^2/5: `cA`, `cB` of Mathri/Log/F32/CR/LK/Real.lean
+    c2 = -mp.mpf(1) / 2 - mp.mpf(799) / 10 ** 9
+    c3 = mp.mpf(1) / 3 + mp.mpf(670) / 10 ** 9
     return dict(lam=rn(lam), K=rn(lam * mp.log(2)), R=R, P=P, L=L, q0=rn(c2 / lam), q1=rn(c3 / lam ** 2))
 
 
