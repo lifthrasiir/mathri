@@ -2,7 +2,10 @@
 The correctly rounded binary32 powers with FMA: `mathri_powf_cr`, `mathri_pownf_cr` and
 `mathri_powrf_cr` on targets with hardware FMA, correctly rounded in round-to-nearest under the
 axioms of `Mathri.Pow.F32.Inst` (`Mathri.TMD.powf_tmd`, and `Mathri.TMD.pownf_tmd` for `pownf`).
-The program of `Mathri.Pow.F32.Inst` with the core of `Mathri.Pow.pgMag`: one FMA per step of the
+
+The fast path of `Mathri.Pow.F32.Fast` needs no axiom. Where it cannot decide, a cold call
+(`powf_cr_acc`, `pownf_cr_acc`, `powrf_cr_acc`) runs `powfSlow`, `pownfSlow` or `powrfSlow`: the
+program of `Mathri.Pow.F32.Inst` with the core of `Mathri.Pow.pgMag`, one FMA per step of the
 logarithm and of the exponential, the Ziv test and the accurate path unchanged. The directed modes
 run the interval version (`Mathri.Pow.F32.IN.Inst`), as for the FMA-free programs.
 -/
@@ -10,6 +13,8 @@ module
 
 public import Mathri.Pow.F32.CR.Fma.SpecN
 public import Mathri.Pow.F32.CR.Fma.Log
+public import Mathri.Pow.F32.CR.Fma.FastStage
+public import Mathri.Exp2.F64.P0.Data
 public import Mathri.Pow.F32.Inst
 
 @[expose] public section
@@ -28,9 +33,9 @@ theorem magCR_ok : PwMagOK magCR
       (pwTailCR Log2.F64.Data.D Exp2.F64.Data.D)) :=
   pgCallIR_ok _ (pgLogIR_ok _) _ (pwTailCR_ok _ _)
 
-def powf_cr : CertifiedPowfCR where
+def powfSlow : CertifiedPowfCR where
   fn := ⟨"mathri_powf_cr", powfQIRG "powf_cr_slow_fma" magCR⟩
-  theorem_ := "Mathri.Pow.F32.CR.Fma.Inst.powf_cr"
+  theorem_ := "Mathri.Pow.F32.CR.Fma.Inst.powfSlow"
   sound := by
     have h : (⟨"mathri_powf_cr", powfQIRG "powf_cr_slow_fma" magCR⟩ : Fn2).run =
         powfG (pgMag (pgLog Log2.F32.Inst.W) (pgE Exp2.F32.Inst.W)
@@ -42,9 +47,9 @@ def powf_cr : CertifiedPowfCR where
       Log2.F64.Inst.inst Log2.F64.Inst.accOK Log2.F64.Inst.linOK Exp2.F64.Inst.dataOK
       Exp2.F64.Inst.linOK
 
-def pownf_cr : CertifiedPownfCR where
+def pownfSlow : CertifiedPownfCR where
   fn := ⟨"mathri_pownf_cr", pownfQIRG "pownf_cr_slow_fma" magCR⟩
-  theorem_ := "Mathri.Pow.F32.CR.Fma.Inst.pownf_cr"
+  theorem_ := "Mathri.Pow.F32.CR.Fma.Inst.pownfSlow"
   sound := by
     have h : (⟨"mathri_pownf_cr", pownfQIRG "pownf_cr_slow_fma" magCR⟩ : Fn2N).run =
         pownfG (pgMag (pgLog Log2.F32.Inst.W) (pgE Exp2.F32.Inst.W)
@@ -56,9 +61,9 @@ def pownf_cr : CertifiedPownfCR where
       Log2.F64.Inst.inst Log2.F64.Inst.accOK Log2.F64.Inst.linOK Exp2.F64.Inst.dataOK
       Exp2.F64.Inst.linOK
 
-def powrf_cr : CertifiedPowrfCR where
+def powrfSlow : CertifiedPowrfCR where
   fn := ⟨"mathri_powrf_cr", powrfQIRG "powrf_cr_slow_fma" magCR⟩
-  theorem_ := "Mathri.Pow.F32.CR.Fma.Inst.powrf_cr"
+  theorem_ := "Mathri.Pow.F32.CR.Fma.Inst.powrfSlow"
   sound := by
     have h : (⟨"mathri_powrf_cr", powrfQIRG "powrf_cr_slow_fma" magCR⟩ : Fn2).run =
         powrfG (pgMag (pgLog Log2.F32.Inst.W) (pgE Exp2.F32.Inst.W)
@@ -69,5 +74,20 @@ def powrf_cr : CertifiedPowrfCR where
     exact Mathri.Pow.powrf_cr_fma (pgLog_spec Log2.F32.Inst.inst) Exp2.F32.Inst.inst
       Log2.F64.Inst.inst Log2.F64.Inst.accOK Log2.F64.Inst.linOK Exp2.F64.Inst.dataOK
       Exp2.F64.Inst.linOK
+
+/-- `mathri_powf_cr` with FMA: the fast path, otherwise `powf_cr_acc`. -/
+def powf_cr : CertifiedPowfCR :=
+  Fast.fkPow Log2.F64.Inst.inst.tab Exp2.F64.P0.Data.tab256OK "powf_cr_acc"
+    "Mathri.Pow.F32.CR.Fma.Inst.powf_cr" powfSlow
+
+/-- `mathri_pownf_cr` with FMA: the fast path, otherwise `pownf_cr_acc`. -/
+def pownf_cr : CertifiedPownfCR :=
+  Fast.fkPown Log2.F64.Inst.inst.tab Exp2.F64.P0.Data.tab256OK "pownf_cr_acc"
+    "Mathri.Pow.F32.CR.Fma.Inst.pownf_cr" pownfSlow
+
+/-- `mathri_powrf_cr` with FMA: the fast path, otherwise `powrf_cr_acc`. -/
+def powrf_cr : CertifiedPowrfCR :=
+  Fast.fkPowr Log2.F64.Inst.inst.tab Exp2.F64.P0.Data.tab256OK "powrf_cr_acc"
+    "Mathri.Pow.F32.CR.Fma.Inst.powrf_cr" powrfSlow
 
 end Mathri.Pow.F32.CR.Fma.Inst

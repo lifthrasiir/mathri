@@ -2878,6 +2878,14 @@ public import Mathri.Pow.F32.IN.Shell
 public import Mathri.Pow.F32.IN.Spec
 public import Mathri.Pow.F32.IN.TMD
 public import Mathri.Pow.F32.Inst
+public import Mathri.Pow.F32.CR.Fma.FastExp
+public import Mathri.Pow.F32.CR.Fma.FastFn
+public import Mathri.Pow.F32.CR.Fma.FastGate
+public import Mathri.Pow.F32.CR.Fma.FastLog
+public import Mathri.Pow.F32.CR.Fma.FastPoly
+public import Mathri.Pow.F32.CR.Fma.FastRed
+public import Mathri.Pow.F32.CR.Fma.FastSpec
+public import Mathri.Pow.F32.CR.Fma.FastStage
 public import Mathri.Pow.F32.CR.Fma.Inst
 public import Mathri.Pow.F32.Kernel
 public import Mathri.Pow.F32.P0.Cert
