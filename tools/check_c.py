@@ -27,7 +27,9 @@
   the scalar function on pairs (tests/vec2.c), the rounding-mode guard, and the differential test
   (tests/DiffEval2.lean).
 
-All versions are printed from one program, so the exhaustive run of one stands for all of them.
+The versions of a function are printed from one program, so the exhaustive run of one stands for all of
+them. Where the scalar function runs a program of its own (Mathri.Registry.Rung.spmd), it has the
+exhaustive tests as well.
 A function whose C, test sources and compiler have not changed since it passed is not checked again
 (tools/checklib.py; CHECK_ALL=1 checks every function).
 
@@ -157,49 +159,51 @@ def main():
         # function (sinf for mathri_sinf*, cosf for mathri_cosf*, …); for a correctly rounded
         # function (p = cr), every word, bit for bit; sinpif, cospif and tanpif on every word
         # (tests/exhaustive_pif.c), the zeros and poles against IEEE 754.
-        say(f'{name} (x{wide}): ', end='')
-        exe = f'exhaustive_{name}'
-        common = [POSIX, f'-DFN={c.impl(name)}', f'-DREFTAB="{tab}"', '-Itests']
-        fdef = next((d for pre, d in TEST_DEF if name.startswith(pre)), None)
-        if (mt := PIF.match(name)) and not ival:
-            kind = ['sin', 'cos', 'tan'].index(mt.group(1))
-            c.link(exe, common, f'-DKIND={kind}', f'-DLANES={wide}', c.inc,
-                   'tests/exhaustive_pif.c', c.lib(), '-lm', '-lpthread')
-            c.run_exe(exe, p, c.ncpu)
-            # without the guard: the same bound and IEEE zeros and poles in each directed mode
-            for mode in ('FE_UPWARD', 'FE_DOWNWARD', 'FE_TOWARDZERO') if anym else ():
-                c.link(f'{exe}_{mode}', common, f'-DKIND={kind}', f'-DLANES={wide}',
-                       f'-DMATHRI_TEST_RMODE={mode}', '-frounding-math', c.inc,
+        # The widest version, and the scalar function when that runs a program of its own.
+        for L in [wide] + [1] * c.own_scalar(name):
+            say(f'{name} (x{L}): ', end='')
+            exe = f'exhaustive_{name}'
+            common = [POSIX, f'-DFN={c.impl(name)}', f'-DREFTAB="{tab}"', '-Itests']
+            fdef = next((d for pre, d in TEST_DEF if name.startswith(pre)), None)
+            if (mt := PIF.match(name)) and not ival:
+                kind = ['sin', 'cos', 'tan'].index(mt.group(1))
+                c.link(exe, common, f'-DKIND={kind}', f'-DLANES={L}', c.inc,
                        'tests/exhaustive_pif.c', c.lib(), '-lm', '-lpthread')
-                say(f'{name} (x{wide}, {mode}): ', end='')
-                c.run_exe(f'{exe}_{mode}', p, c.ncpu)
-        else:
-            if ival:
-                c.link(exe, common, fdef, f'-DLANES={wide}', c.inc, c.mpfr_inc,
-                       'tests/exhaustive_in.c', c.lib(), c.mpfr_lib, '-lm', '-lpthread')
-                c.run_exe(exe, c.ncpu)
-                # without the guard: the same ends in each directed mode
+                c.run_exe(exe, p, c.ncpu)
+                # without the guard: the same bound and IEEE zeros and poles in each directed mode
                 for mode in ('FE_UPWARD', 'FE_DOWNWARD', 'FE_TOWARDZERO') if anym else ():
-                    c.link(f'{exe}_{mode}', common, fdef, f'-DLANES={wide}',
-                           f'-DMATHRI_TEST_RMODE={mode}', '-frounding-math', c.inc, c.mpfr_inc,
-                           'tests/exhaustive_in.c', c.lib(), c.mpfr_lib, '-lm', '-lpthread')
-                    say(f'{name} (x{wide}, {mode}): ', end='')
-                    c.run_exe(f'{exe}_{mode}', c.ncpu)
-            elif p == 'cr':
-                c.link(exe, common, fdef, f'-DLANES={wide}', c.inc,
-                       'tests/exhaustive_sinf_cr.c', c.lib(), '-lm', '-lpthread')
-                c.run_exe(exe, c.ncpu)
-            else:
-                c.link(exe, common, fdef, f'-DLANES={wide}', c.inc,
-                       'tests/exhaustive_sinf.c', c.lib(), '-lm', '-lpthread')
-                c.run_exe(exe, M, p, c.ncpu)
-                # without the guard: the same bound in each directed mode
-                for mode in ('FE_UPWARD', 'FE_DOWNWARD', 'FE_TOWARDZERO') if anym else ():
-                    c.link(f'{exe}_{mode}', common, fdef, f'-DLANES={wide}',
+                    c.link(f'{exe}_{mode}', common, f'-DKIND={kind}', f'-DLANES={L}',
                            f'-DMATHRI_TEST_RMODE={mode}', '-frounding-math', c.inc,
+                           'tests/exhaustive_pif.c', c.lib(), '-lm', '-lpthread')
+                    say(f'{name} (x{L}, {mode}): ', end='')
+                    c.run_exe(f'{exe}_{mode}', p, c.ncpu)
+            else:
+                if ival:
+                    c.link(exe, common, fdef, f'-DLANES={L}', c.inc, c.mpfr_inc,
+                           'tests/exhaustive_in.c', c.lib(), c.mpfr_lib, '-lm', '-lpthread')
+                    c.run_exe(exe, c.ncpu)
+                    # without the guard: the same ends in each directed mode
+                    for mode in ('FE_UPWARD', 'FE_DOWNWARD', 'FE_TOWARDZERO') if anym else ():
+                        c.link(f'{exe}_{mode}', common, fdef, f'-DLANES={L}',
+                               f'-DMATHRI_TEST_RMODE={mode}', '-frounding-math', c.inc, c.mpfr_inc,
+                               'tests/exhaustive_in.c', c.lib(), c.mpfr_lib, '-lm', '-lpthread')
+                        say(f'{name} (x{L}, {mode}): ', end='')
+                        c.run_exe(f'{exe}_{mode}', c.ncpu)
+                elif p == 'cr':
+                    c.link(exe, common, fdef, f'-DLANES={L}', c.inc,
+                           'tests/exhaustive_sinf_cr.c', c.lib(), '-lm', '-lpthread')
+                    c.run_exe(exe, c.ncpu)
+                else:
+                    c.link(exe, common, fdef, f'-DLANES={L}', c.inc,
                            'tests/exhaustive_sinf.c', c.lib(), '-lm', '-lpthread')
-                    say(f'{name} (x{wide}, {mode}): ', end='')
-                    c.run_exe(f'{exe}_{mode}', M, p, c.ncpu)
+                    c.run_exe(exe, M, p, c.ncpu)
+                    # without the guard: the same bound in each directed mode
+                    for mode in ('FE_UPWARD', 'FE_DOWNWARD', 'FE_TOWARDZERO') if anym else ():
+                        c.link(f'{exe}_{mode}', common, fdef, f'-DLANES={L}',
+                               f'-DMATHRI_TEST_RMODE={mode}', '-frounding-math', c.inc,
+                               'tests/exhaustive_sinf.c', c.lib(), '-lm', '-lpthread')
+                        say(f'{name} (x{L}, {mode}): ', end='')
+                        c.run_exe(f'{exe}_{mode}', M, p, c.ncpu)
         if dirm:
             # the directed modes, the scalar function and the widest SPMD version
             for L in (1, wide):

@@ -406,6 +406,19 @@ class Check:
         say(f'default build (no MATHRI_IMPLS): {len(names)} public names link' +
             (f' ({left} wide vector versions not declared for this target)' if left else ''))
 
+    def own_scalar(self, name):
+        """Whether the scalar function of the binary32 program `name` runs another program than its
+        SPMD versions (Mathri.Registry.Rung.spmd): impls.c gives them other theorems."""
+        thms = {}
+        rows = re.findall(r'\{"(\w+)", "\w+", 32, [^,]*, [^,]*, (\d+), \d+, (\w+), "([^"]*)"',
+                          (Path(self.src) / 'impls.c').read_text(encoding='utf-8'))
+        for n, lanes, flags, thm in rows:
+            nofma = 'NOFMA' in flags
+            # the row of this build: the FMA-free one where the two differ
+            if n == name and (nofma == self.nofma or not nofma and int(lanes) not in thms):
+                thms[int(lanes)] = thm
+        return len(set(thms.values())) > 1
+
     def macros(self):
         return run(self.cc, self.cflags, '-E', '-dM', '-x', 'c', self.src / 'internal.h',
                    capture=True)
