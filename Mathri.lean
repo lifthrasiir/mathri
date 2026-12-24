@@ -2288,6 +2288,7 @@ public import Mathri.IR.LinGen
 public import Mathri.IR.LinLimb
 public import Mathri.IR.LinMul
 public import Mathri.IR.LinNoFail
+public import Mathri.IR.SL
 public import Mathri.Log.F32.CR.CellPoly.Err
 public import Mathri.Log.F32.CR.CellPoly.Gen
 public import Mathri.Log.F32.CR.CellPoly.Spec
