@@ -32,7 +32,7 @@ set_option exponentiation.threshold 2000
 private def ρE : ℚ := 67691 / 10 ^ 8
 
 /-- The polynomial with the program's coefficients. -/
-private theorem quickE_poly {z : ℝ} (hz : |z| ≤ 67691 / 10 ^ 8) :
+theorem quickE_poly {z : ℝ} (hz : |z| ≤ 67691 / 10 ^ 8) :
     |z + z ^ 2 * (1 / 2 + z * (750599952838479 / 4503599627370496 +
         z * (6004799503160661 / 144115188075855872))) - (Real.exp z - 1)| ≤ 1435 / 1000 / 2 ^ 63 := by
   have h : quickPolyOK 1 1 ρE (1435 / 1000 / 2 ^ 63) 1 (1 / 2) (750599952838479 / 4503599627370496)
@@ -93,7 +93,7 @@ private theorem quickEQ_real {r z tr c3 c4 w a p s q E : ℝ} (hz : |z| ≤ 6769
   have a4 := abs_add_le ((w - r * r) * p) ((r - z) * (r + z) * p)
   linarith only [a1, a2, a3, a4, eq, es, hrz, n1, n2, n3, hE]
 
-private theorem wQC_spec : Fin64 (d64 wQC2) ∧ val (d64 wQC2) = 1 / 2 ∧ Fin64 (d64 wQC3) ∧
+theorem wQC_spec : Fin64 (d64 wQC2) ∧ val (d64 wQC2) = 1 / 2 ∧ Fin64 (d64 wQC3) ∧
     val (d64 wQC3) = 750599952838479 / 4503599627370496 ∧ Fin64 (d64 wQC4) ∧
     val (d64 wQC4) = 6004799503160661 / 144115188075855872 := by
   have h2 := of_decodes (w := wQC2) (q := 1 / 2) (by decide +kernel)
@@ -223,7 +223,7 @@ theorem quickEE {z : ℝ} (hz : |z| ≤ 67691 / 10 ^ 8) : |Real.exp z - 1| ≤ 6
   norm_num at h1 h2 hz ⊢; linarith only [h1, h2, hz]
 
 /-- **The kernel**: `V = t + t·q` is within `3.64·2^-63·t` of `e^x`. -/
-theorem quickETQ_spec {T : List (BitVec 64)} (hT : quickTabOK T = true) {x : Binary64}
+theorem quickETQ_spec {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 53) T = true) {x : Binary64}
     (hx : Fin64 x) (hxa : |val x| < 620) :
     Fin64 (quickETQ T x).1 ∧ Fin64 (quickETQ T x).2 ∧
       (2 : ℝ) ^ (-900 : ℤ) ≤ val (quickETQ T x).1 ∧ val (quickETQ T x).1 ≤ 2 ^ (1001 : ℤ) ∧
@@ -277,7 +277,7 @@ private theorem wordAbs_quickE : wordAbs wQuickHiE.toNat = 620 := by
   unfold wordAbs; norm_num
 
 /-- **`exp` in two stages is correctly rounded**, given a correctly rounded second stage. -/
-theorem quickEFn_spec {T : List (BitVec 64)} (hT : quickTabOK T = true) {slow : Fn1D}
+theorem quickEFn_spec {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 53) T = true) {slow : Fn1D}
     (hS : ExpSpec64CR slow.run) (slowName name : String) :
     ExpSpec64CR (quickEFn T slow slowName name).run := by
   rw [show (quickEFn T slow slowName name).run = quickEF T slow.run from

@@ -7,6 +7,9 @@ taken off, so that for `n = 512·k + j` in the low bits of a word `v`,
 
 with no separate extraction of `k` (`quickT_spec`). `quickTabOK` is the kernel's check of the table
 (`quickTab_spec`): `t·(1 + tr)` is within `2^-74` of `2^(j/512)`, relatively.
+
+`expm1`, `sinh` and `cosh` use a second table, with `t` rounded to 42 bits (`quickShortOK`,
+`quickTH_spec`), so that `t - 1` and the sums of two entries are exact.
 -/
 module
 
@@ -53,12 +56,12 @@ private theorem le_pow_of_nat {a e k j : ℕ} (he : 0 < e) (h : 2 ^ j * e ^ k �
   have h' : 2 ^ j * (e : ℝ) ^ k ≤ (a : ℝ) ^ k := by exact_mod_cast h
   rw [div_pow]; exact (le_div_iff₀ he').2 h'
 
-/-- The check of an entry `h`, `r`, for `2^(j/512)`. -/
-def quickEntryOK (h r : Binary64) (j : ℕ) : Bool :=
+/-- The check of an entry `h`, `r`, for `2^(j/512)`, with `|r| ≤ τ`. -/
+def quickEntryOK (τ : ℚ) (h r : Binary64) (j : ℕ) : Bool :=
   match ExecFloat.Binary.toRat? h, ExecFloat.Binary.toRat? r with
   | some h, some r =>
       let n := quickN (h * (1 + r))
-      decide (1 ≤ h) && decide (h ≤ 1998 / 1000) && decide (|r| ≤ 1 / 2 ^ 53) &&
+      decide (1 ≤ h) && decide (h ≤ 1998 / 1000) && decide (|r| ≤ τ) &&
       decide ((n * (2 ^ 75 - 1)) ^ 512 ≤ 2 ^ j * (2 ^ 155) ^ 512) &&
       decide (2 ^ j * (2 ^ 155) ^ 512 ≤ ((n + 1) * (2 ^ 75 + 1)) ^ 512)
   | _, _ => false
@@ -84,14 +87,15 @@ theorem pairsAll_get {f : BitVec 64 → BitVec 64 → ℕ → Bool} : ∀ (i : �
       show 2 * i + 1 + 1 + 1 = (2 * i + 1) + 1 + 1 by omega]
     simpa only [List.getD_cons_succ] using this
 
-/-- The kernel's check of the table. -/
-def quickTabOK (T : List (BitVec 64)) : Bool :=
-  T.length == 1024 && pairsAll (fun a b j => quickEntryOK
+/-- The kernel's check of a table, with tails up to `τ`. -/
+def quickTabOK (τ : ℚ) (T : List (BitVec 64)) : Bool :=
+  decide (τ ≤ 1 / 4) && T.length == 1024 && pairsAll (fun a b j => quickEntryOK τ
     (ExecFloat.Binary.ofNatBits (a + BitVec.ofNat 64 (j * 2 ^ 43)).toNat)
     (ExecFloat.Binary.ofNatBits b.toNat) j) T 0
 
-private theorem quickEntry_spec {h r : Binary64} {j : ℕ} (hj' : quickEntryOK h r j = true) :
-    Fin64 h ∧ Fin64 r ∧ 1 ≤ val h ∧ val h ≤ 1998 / 1000 ∧ |val r| ≤ 1 / 2 ^ 53 ∧
+private theorem quickEntry_spec {τ : ℚ} (hτ : τ ≤ 1 / 4) {h r : Binary64} {j : ℕ}
+    (hj' : quickEntryOK τ h r j = true) :
+    Fin64 h ∧ Fin64 r ∧ 1 ≤ val h ∧ val h ≤ 1998 / 1000 ∧ |val r| ≤ τ ∧
       |val h * (1 + val r) - (2 : ℝ) ^ ((j : ℝ) / 512)| ≤ val h * (1 + val r) / 2 ^ 74 := by
   unfold quickEntryOK at hj'
   generalize hv : ExecFloat.Binary.toRat? h = o at hj'
@@ -115,11 +119,13 @@ private theorem quickEntry_spec {h r : Binary64} {j : ℕ} (hj' : quickEntryOK h
     have h1' : (1 : ℝ) ≤ a := by exact_mod_cast h1
     have h2' : (a : ℝ) ≤ 1998 / 1000 := by
       have := (Rat.cast_le (K := ℝ)).2 h2; push_cast at this; exact this
-    have h3' : |(b : ℝ)| ≤ 1 / 2 ^ 53 := by
+    have h3' : |(b : ℝ)| ≤ τ := by
       have := (Rat.cast_le (K := ℝ)).2 h3; push_cast at this; exact this
+    have hτ' : (τ : ℝ) ≤ 1 / 4 := by
+      have := (Rat.cast_le (K := ℝ)).2 hτ; push_cast at this; exact this
     have hv1 : (1 / 2 : ℝ) ≤ (a : ℝ) * (1 + b) := by
       have := (abs_le.1 h3').1
-      nlinarith only [h1', this]
+      nlinarith only [h1', this, hτ']
     obtain ⟨hq1, hq2⟩ := truncQ_bounds (x := a * (1 + b)) (k := 80)
     push_cast at hq1 hq2
     have hN : (truncQ (a * (1 + b)) 80 : ℝ) = (quickN (a * (1 + b)) : ℝ) / 2 ^ 80 :=
@@ -151,17 +157,18 @@ private theorem quickEntry_spec {h r : Binary64} {j : ℕ} (hj' : quickEntryOK h
     push_cast at l r
     exact ⟨hf, hf', h1', h2', h3', by rw [abs_le]; constructor <;> linarith only [l, r]⟩
 
-theorem quickTab_spec {T : List (BitVec 64)} (h : quickTabOK T = true) :
+theorem quickTab_spec {τ : ℚ} {T : List (BitVec 64)} (h : quickTabOK τ T = true) :
     T.length = 1024 ∧ ∀ j < 512,
       Fin64 (quickH T j) ∧ Fin64 (tabW T (2 * j + 1)) ∧
       1 ≤ val (quickH T j) ∧ val (quickH T j) ≤ 1998 / 1000 ∧
-      |val (tabW T (2 * j + 1))| ≤ 1 / 2 ^ 53 ∧
+      |val (tabW T (2 * j + 1))| ≤ τ ∧
       |val (quickH T j) * (1 + val (tabW T (2 * j + 1))) - (2 : ℝ) ^ ((j : ℝ) / 512)| ≤
         val (quickH T j) * (1 + val (tabW T (2 * j + 1))) / 2 ^ 74 := by
   unfold quickTabOK at h
-  simp only [Bool.and_eq_true, beq_iff_eq] at h
-  refine ⟨h.1, fun j hj => quickEntry_spec (j := j) ?_⟩
-  have := pairsAll_get j h.2 (by omega)
+  simp only [Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at h
+  obtain ⟨⟨hτ, hl⟩, h⟩ := h
+  refine ⟨hl, fun j hj => quickEntry_spec hτ (j := j) ?_⟩
+  have := pairsAll_get j h (by omega)
   rw [Nat.zero_add] at this
   exact this
 
@@ -217,21 +224,18 @@ private theorem quick_shift (w : ℕ) (n k : ℤ) (j : ℕ) (hj : w % 512 = j) (
   omega
 
 set_option maxRecDepth 100000 in
-/-- **The lookup**: `t = 2^k·h`, `tr = r` with `h·(1 + r) ≈ 2^(j/512)`, from the word `w` of the
-shifted argument. -/
-theorem quickT_spec {T : List (BitVec 64)} (htab : quickTabOK T = true) (w : ℕ) (n : ℤ)
+/-- **The lookup** of the entry `j`: `t = 2^k·h` and `tr`, from the word `w` of the shifted argument. -/
+theorem quickT_entry {τ : ℚ} {T : List (BitVec 64)} (htab : quickTabOK τ T = true) (w : ℕ) (n : ℤ)
     (hn1 : -512000 ≤ n) (hn2 : n ≤ 512000)
     (hmod : (w : ℤ) % 4503599627370496 = 2251799813685248 + n) :
-    ∃ k : ℤ, ∃ j : ℕ, ∃ h r : ℝ, j < 512 ∧ n = 512 * k + j ∧ -1000 ≤ k ∧ k ≤ 1000 ∧
+    ∃ k : ℤ, ∃ j : ℕ, j < 512 ∧ n = 512 * k + j ∧
       Fin64 (quickTF T (BitVec.ofNat 64 w)) ∧ Fin64 (quickTrF T (BitVec.ofNat 64 w)) ∧
-      val (quickTF T (BitVec.ofNat 64 w)) = h * 2 ^ k ∧
-      val (quickTrF T (BitVec.ofNat 64 w)) = r ∧
-      1 ≤ h ∧ h ≤ 1998 / 1000 ∧ |r| ≤ 1 / 2 ^ 53 ∧
-      |h * (1 + r) - (2 : ℝ) ^ ((j : ℝ) / 512)| ≤ h * (1 + r) / 2 ^ 74 := by
+      val (quickTF T (BitVec.ofNat 64 w)) = val (quickH T j) * 2 ^ k ∧
+      val (quickTrF T (BitVec.ofNat 64 w)) = val (tabW T (2 * j + 1)) := by
   obtain ⟨hlen, hT⟩ := quickTab_spec htab
   have hj : w % 512 < 512 := Nat.mod_lt _ (by norm_num)
   set j := w % 512 with hjd
-  obtain ⟨fh, fr, h1, h2, h3, hTj⟩ := hT j hj
+  obtain ⟨fh, fr, h1, h2, -, -⟩ := hT j hj
   have hn : n = 512 * ((n - j) / 512) + j := by omega
   set k := (n - j) / 512
   have hk1 : -1000 ≤ k := by omega
@@ -257,6 +261,69 @@ theorem quickT_spec {T : List (BitVec 64)} (htab : quickTabOK T = true) (w : ℕ
     (le_trans hk0 (le_mul_of_one_le_left hkp.le h1))
     (lt_of_le_of_lt (mul_le_mul_of_nonneg_right (by linarith only [h2]) hkp.le) hk3)
   rw [← ht] at ft vt
-  exact ⟨k, j, _, _, hj, hn, hk1, hk2, ft, htr ▸ fr, vt, congrArg val htr, h1, h2, h3, hTj⟩
+  exact ⟨k, j, hj, hn, ft, htr ▸ fr, vt, congrArg val htr⟩
+
+/-- `quickT_entry` with the entry's values: `h·(1 + r) ≈ 2^(j/512)`. -/
+theorem quickT_spec {T : List (BitVec 64)} (htab : quickTabOK (1 / 2 ^ 53) T = true) (w : ℕ) (n : ℤ)
+    (hn1 : -512000 ≤ n) (hn2 : n ≤ 512000)
+    (hmod : (w : ℤ) % 4503599627370496 = 2251799813685248 + n) :
+    ∃ k : ℤ, ∃ j : ℕ, ∃ h r : ℝ, j < 512 ∧ n = 512 * k + j ∧ -1000 ≤ k ∧ k ≤ 1000 ∧
+      Fin64 (quickTF T (BitVec.ofNat 64 w)) ∧ Fin64 (quickTrF T (BitVec.ofNat 64 w)) ∧
+      val (quickTF T (BitVec.ofNat 64 w)) = h * 2 ^ k ∧
+      val (quickTrF T (BitVec.ofNat 64 w)) = r ∧
+      1 ≤ h ∧ h ≤ 1998 / 1000 ∧ |r| ≤ 1 / 2 ^ 53 ∧
+      |h * (1 + r) - (2 : ℝ) ^ ((j : ℝ) / 512)| ≤ h * (1 + r) / 2 ^ 74 := by
+  obtain ⟨k, j, hj, hn, ft, fr, vt, vr⟩ := quickT_entry htab w n hn1 hn2 hmod
+  obtain ⟨-, -, h1, h2, h3, hTj⟩ := (quickTab_spec htab).2 j hj
+  push_cast at h3
+  exact ⟨k, j, _, _, hj, hn, by omega, by omega, ft, fr, vt, vr, h1, h2, h3, hTj⟩
+
+/-! ## The table with short values -/
+
+/-- The check that a value is a multiple of `2^-41`. -/
+def shortOK (h : Binary64) : Bool := match ExecFloat.Binary.toRat? h with
+  | some h => (h * 2 ^ 41).den == 1
+  | none => false
+
+private theorem short_spec {h : Binary64} (h' : shortOK h = true) : ∃ m : ℤ, val h = m / 2 ^ 41 := by
+  unfold shortOK at h'
+  generalize hv : ExecFloat.Binary.toRat? h = o at h'
+  cases o with
+  | none => exact absurd h' (by simp)
+  | some a =>
+    have hval : val h = a := ExecFloat.Binary.toReal_of_toRat?_eq_some hv
+    have hd : (a * 2 ^ 41).den = 1 := by simpa using h'
+    refine ⟨(a * 2 ^ 41).num, ?_⟩
+    have e : ((a * 2 ^ 41 : ℚ) : ℝ) = ((a * 2 ^ 41).num : ℝ) := by
+      exact_mod_cast (Rat.den_eq_one_iff _).1 hd |>.symm
+    rw [hval, ← e]; push_cast; field_simp
+
+/-- The check that the table's values have 42 bits. -/
+def quickShortOK (T : List (BitVec 64)) : Bool :=
+  pairsAll (fun a _ j =>
+    shortOK (ExecFloat.Binary.ofNatBits (a + BitVec.ofNat 64 (j * 2 ^ 43)).toNat)) T 0
+
+private theorem quickShort_spec {τ : ℚ} {T : List (BitVec 64)} (h : quickShortOK T = true)
+    (ht : quickTabOK τ T = true) (j : ℕ) (hj : j < 512) : ∃ m : ℤ, val (quickH T j) = m / 2 ^ 41 := by
+  have hl := (quickTab_spec ht).1
+  have h' := pairsAll_get j h (by omega)
+  rw [Nat.zero_add] at h'
+  exact short_spec h'
+
+/-- **The lookup in the table with short values**: `t` is a multiple of `2^(k-41)`. -/
+theorem quickTH_spec {T : List (BitVec 64)} (htab : quickTabOK (1 / 2 ^ 42) T = true)
+    (hs : quickShortOK T = true) (w : ℕ) (n : ℤ) (hn1 : -512000 ≤ n) (hn2 : n ≤ 512000)
+    (hmod : (w : ℤ) % 4503599627370496 = 2251799813685248 + n) :
+    ∃ k : ℤ, ∃ j : ℕ, ∃ h r : ℝ, ∃ m : ℤ, j < 512 ∧ n = 512 * k + j ∧ h = m / 2 ^ 41 ∧
+      Fin64 (quickTF T (BitVec.ofNat 64 w)) ∧ Fin64 (quickTrF T (BitVec.ofNat 64 w)) ∧
+      val (quickTF T (BitVec.ofNat 64 w)) = h * 2 ^ k ∧
+      val (quickTrF T (BitVec.ofNat 64 w)) = r ∧
+      1 ≤ h ∧ h ≤ 1998 / 1000 ∧ |r| ≤ 1 / 2 ^ 42 ∧
+      |h * (1 + r) - (2 : ℝ) ^ ((j : ℝ) / 512)| ≤ h * (1 + r) / 2 ^ 74 := by
+  obtain ⟨k, j, hj, hn, ft, fr, vt, vr⟩ := quickT_entry htab w n hn1 hn2 hmod
+  obtain ⟨-, -, h1, h2, h3, hTj⟩ := (quickTab_spec htab).2 j hj
+  obtain ⟨m, hm⟩ := quickShort_spec hs htab j hj
+  push_cast at h3
+  exact ⟨k, j, _, _, m, hj, hn, hm, ft, fr, vt, vr, h1, h2, h3, hTj⟩
 
 end Mathri.Exp2

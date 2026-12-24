@@ -244,7 +244,7 @@ private theorem quick10Red {x : Binary64} (hx : Fin64 x) (hxa : |val x| ≤ 270)
 /-! ## The kernel -/
 
 /-- **The kernel**: `V = t + t·q` is within `5.02·2^-63·t` of `10^x`. -/
-theorem quick10TQ_spec {T : List (BitVec 64)} (hT : quickTabOK T = true) {x : Binary64}
+theorem quick10TQ_spec {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 53) T = true) {x : Binary64}
     (hx : Fin64 x) (hxa : |val x| < 270) :
     Fin64 (quick10TQ T x).1 ∧ Fin64 (quick10TQ T x).2 ∧
       (2 : ℝ) ^ (-900 : ℤ) ≤ val (quick10TQ T x).1 ∧ val (quick10TQ T x).1 ≤ 2 ^ (1001 : ℤ) ∧
@@ -302,7 +302,7 @@ private theorem wordAbs_quick10 : wordAbs wQuickHi10.toNat = 270 := by
   unfold wordAbs; norm_num
 
 /-- **`exp10` in two stages is correctly rounded**, given a correctly rounded second stage. -/
-theorem quick10Fn_spec {T : List (BitVec 64)} (hT : quickTabOK T = true) {slow : Fn1D}
+theorem quick10Fn_spec {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 53) T = true) {slow : Fn1D}
     (hS : Exp10Spec64CR slow.run) (slowName name : String) :
     Exp10Spec64CR (quick10Fn T slow slowName name).run := by
   rw [show (quick10Fn T slow slowName name).run = quick10F T slow.run from

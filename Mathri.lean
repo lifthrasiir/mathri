@@ -1708,6 +1708,7 @@ public import Mathri.Exp.F64.CR.LinAcc
 public import Mathri.Exp.F64.CR.LinRed
 public import Mathri.Exp.F64.CR.Quick
 public import Mathri.Exp.F64.CR.QuickFn
+public import Mathri.Exp.F64.CR.QuickH
 public import Mathri.Exp.F64.CR.QuickRed
 public import Mathri.Exp.F64.CR.Spec
 public import Mathri.Exp.F64.CR.TMD
@@ -1904,6 +1905,7 @@ public import Mathri.Exp2.F64.CR.LinRed
 public import Mathri.Exp2.F64.CR.Quick
 public import Mathri.Exp2.F64.CR.QuickData
 public import Mathri.Exp2.F64.CR.QuickFn
+public import Mathri.Exp2.F64.CR.QuickHData
 public import Mathri.Exp2.F64.CR.QuickPoly
 public import Mathri.Exp2.F64.CR.QuickRed
 public import Mathri.Exp2.F64.CR.QuickTable
@@ -3675,14 +3677,9 @@ public import Mathri.Sinh.F64.CR.FastMid
 public import Mathri.Sinh.F64.CR.FastSpec
 public import Mathri.Sinh.F64.CR.Fn
 public import Mathri.Sinh.F64.CR.Inst
-public import Mathri.Sinh.F64.CR.NoFma.Fn
-public import Mathri.Sinh.F64.NoFma
-public import Mathri.Sinh.F64.NoFma.Div
-public import Mathri.Sinh.F64.NoFma.Poly
-public import Mathri.Sinh.F64.NoFma.Fn
 public import Mathri.Sinh.F64.CR.LinAcc
 public import Mathri.Sinh.F64.CR.LinCall
-public import Mathri.Sinh.F64.CR.Spec
+public import Mathri.Sinh.F64.CR.NoFma.Fn
 public import Mathri.Sinh.F64.CR.SinhAccB
 public import Mathri.Sinh.F64.CR.SinhAccBSpec
 public import Mathri.Sinh.F64.CR.SinhAccPath
@@ -3697,6 +3694,7 @@ public import Mathri.Sinh.F64.CR.SinhLinAccB
 public import Mathri.Sinh.F64.CR.SinhLinAccS
 public import Mathri.Sinh.F64.CR.SinhSpec
 public import Mathri.Sinh.F64.CR.SinhTMD
+public import Mathri.Sinh.F64.CR.Spec
 public import Mathri.Sinh.F64.CR.TMD
 public import Mathri.Sinh.F64.CR.TanhAcc
 public import Mathri.Sinh.F64.CR.TanhAccExp
@@ -3715,6 +3713,10 @@ public import Mathri.Sinh.F64.CR.TanhTMD
 public import Mathri.Sinh.F64.CR.TanhTiny
 public import Mathri.Sinh.F64.CR.TanhZiv
 public import Mathri.Sinh.F64.CR.Ziv
+public import Mathri.Sinh.F64.NoFma
+public import Mathri.Sinh.F64.NoFma.Div
+public import Mathri.Sinh.F64.NoFma.Fn
+public import Mathri.Sinh.F64.NoFma.Poly
 public import Mathri.Sinh.F64.Fn
 public import Mathri.Sinh.F64.IN.Big
 public import Mathri.Sinh.F64.IN.CoshAcc

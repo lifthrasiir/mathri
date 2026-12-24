@@ -34,7 +34,7 @@ table. -/
 structure QuickInst (W : QuickWords) (T : List (BitVec 64)) (c1 c2 c3 c4 : ℚ) : Prop where
   dec : (decodes W.wC1 c1 && decodes W.wC2 c2 && decodes W.wC3 c3 && decodes W.wC4 c4) = true
   bnd : |c1| ≤ 6931472 / 10000000 ∧ |c2| ≤ 1 / 4 ∧ |c3| ≤ 1 / 16 ∧ |c4| ≤ 1 / 64
-  tab : quickTabOK T = true
+  tab : quickTabOK (1 / 2 ^ 53) T = true
   poly : quickPolyOK Mathri.Real.ln2Lo Mathri.Real.ln2Hi (1 / 1024) (165 / 100 / 2 ^ 63) c1 c2 c3 c4 = true
 
 /-! ## The polynomial with its roundings -/
@@ -255,7 +255,7 @@ private theorem big1001' : (2 : ℝ) ^ (1001 : ℤ) * 3 ≤ 2 ^ (1023 : ℤ) := 
   exact mul_le_mul_of_nonneg_left (by norm_num) (two_zpow_pos _).le
 
 /-- A word equal to that of a finite binary64. -/
-private theorem val_of_word_eq {a b : Binary64} (hb : Fin64 b)
+theorem val_of_word_eq {a b : Binary64} (hb : Fin64 b)
     (h : BitVec.ofNat 64 (ExecFloat.Binary.toNatBits a) =
       BitVec.ofNat 64 (ExecFloat.Binary.toNatBits b)) : Fin64 a ∧ val a = val b := by
   have h1 : ExecFloat.Binary.toNatBits a = ExecFloat.Binary.toNatBits b := by

@@ -275,7 +275,7 @@ def T512 : List (BitVec 64) := [
     0x3feff3c22b8f71f1#64, 0x3c5305c14160cc89#64, 0x3feff6cbe15f6314#64, 0x3c8e70b094fa075a#64,
     0x3feff9d96b2a23d9#64, 0x3c64b458677f9840#64, 0x3feffceaca4391b6#64, 0xbc72ec9a3e5d680a#64]
 
-theorem tabOK : quickTabOK T512 = true := by decide +kernel
+theorem tabOK : quickTabOK (1 / 2 ^ 53) T512 = true := by decide +kernel
 
 /-- The coefficients of `exp2`. -/
 def C : QuickWords where
