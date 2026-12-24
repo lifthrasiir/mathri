@@ -149,7 +149,9 @@ It returns `RN(T + T·q)`, computed beside the test rather than from it, so the 
 
 **The double-double stage** (`Mathri.Pow.F64.Dd`, `CR/Dd*.lean`), a cold call (`pow_cr_slow`, `powr_cr_slow`, `pown_cr_slow`), takes the 0.57% of the inputs of `tests/bench_table.c` that the fast path leaves. It computes `log2 x`, the product and `2^X` in double-double on the same tables, and tests with the relative width `min(|y|·2^-75, |X|·2^-67) + 2^-70` (`ddRun_spec`). `Mathri.IR.SL` bounds its rounding errors by computation; `tools/gen_pow64_dd.py` writes the table (`CR/DdData.lean`). About 0.001% of those inputs pass on to the program above (`pow_cr_acc`, `powr_cr_acc`, `pown_cr_acc`), which can fail as before.
 
-The work versions `pow_cr_ln`, `powr_cr_ln` and `pown_cr_ln` are the programs before these stages: `pow_p0`'s natural-logarithm fast path (`CR/Ln*.lean`), rounded at the two ends of the width `fma(|th|, 1.125·2^-65, 1.625·2^-62)` (`pzE_spec`), and the program above.
+The program behind them has a double-double [mid path](#the-mid-path) of its own, for `2^-60 ≤ |y| < 2^13`. It cannot replace this stage as it is: the inputs that the fast path leaves with `|y| ≥ 2^13` (`x` near `1`) would all go to the integer path. Without this stage, on the cloud x86 machine of [Timings](#timings) (`-march=x86-64-v4`, 65,536 pairs, throughput in ns): typical inputs 10.3 → 10.5, `pow` on random `x` with `|y·log2 x| ≤ 1000` 10.3 → 10.7, `pown` on `1/4 < x < 4` with `|n·log2 x| ≤ 1000` 11.5 → 30.7, `x` within `2^-12` of `1` with the same exponents 45 → 151.
+
+The work versions `pow_cr_ln`, `powr_cr_ln` and `pown_cr_ln` are the programs without these two stages: `pow_p0`'s natural-logarithm fast path (`CR/Ln*.lean`), rounded at the two ends of the width `fma(|th|, 1.125·2^-65, 1.625·2^-62)` (`pzE_spec`), and the program above.
 
 ### The mid path
 
