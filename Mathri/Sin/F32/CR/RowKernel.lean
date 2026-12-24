@@ -30,19 +30,19 @@ noncomputable def coef (S C : ℝ) : ℕ → ℝ
   | 7 => -(Real.pi ^ 7 / 5040 * C)
   | _ => 0
 
-private theorem pi_sq_le : Real.pi ^ 2 ≤ 9.8697 := by
+theorem pi_sq_le : Real.pi ^ 2 ≤ 9.8697 := by
   have h := Real.pi_lt_d6; have h0 := Real.pi_pos
   nlinarith only [h, h0]
 
 /-- The bound of `π|r|`. -/
-private theorem phi_le {r : ℝ} (hr : |r| ≤ 1 / 2 ^ 7 + 1 / 2 ^ 16) : |Real.pi * r| ≤ 0.024593 := by
+theorem phi_le {r : ℝ} (hr : |r| ≤ 1 / 2 ^ 7 + 1 / 2 ^ 16) : |Real.pi * r| ≤ 0.024593 := by
   rw [abs_mul, abs_of_pos Real.pi_pos]
   calc Real.pi * |r| ≤ 3.141593 * (1 / 2 ^ 7 + 1 / 2 ^ 16) :=
         mul_le_mul Real.pi_lt_d6.le hr (abs_nonneg _) (by norm_num)
     _ ≤ _ := by norm_num
 
 /-- `|S|` and `|Cφ|` against `|sin(θ + φ)|`. -/
-private theorem parts_le {S C φ : ℝ} (h1 : S ^ 2 + C ^ 2 = 1) (hS : S = 0 ∨ 0.04906 ≤ |S|)
+theorem parts_le' {S C φ : ℝ} (h1 : S ^ 2 + C ^ 2 = 1) (hS : S = 0 ∨ 1.99 * |φ| ≤ |S|)
     (hφ : |φ| ≤ 0.024593) :
     |S| ≤ 2.02 * |S * Real.cos φ + C * Real.sin φ| ∧
       |C * φ| ≤ 1.02 * |S * Real.cos φ + C * Real.sin φ| := by
@@ -77,7 +77,13 @@ private theorem parts_le {S C φ : ℝ} (h1 : S ^ 2 + C ^ 2 = 1) (hS : S = 0 ∨
     rw [abs_neg, sub_neg_eq_add] at h6
     have h7 : |C * φ| ≤ |φ| := by
       rw [abs_mul]; exact mul_le_of_le_one_left hφ0 hC1
-    constructor <;> linarith only [h5, h6, hs, hS, hφ, h7]
+    constructor <;> linarith only [h5, h6, hs, hS, hA, hφ0, h7]
+
+theorem parts_le {S C φ : ℝ} (h1 : S ^ 2 + C ^ 2 = 1) (hS : S = 0 ∨ 0.04906 ≤ |S|)
+    (hφ : |φ| ≤ 0.024593) :
+    |S| ≤ 2.02 * |S * Real.cos φ + C * Real.sin φ| ∧
+      |C * φ| ≤ 1.02 * |S * Real.cos φ + C * Real.sin φ| :=
+  parts_le' h1 (hS.imp_right fun h => by linarith only [h, hφ]) hφ
 
 /-- The polynomial with exact coefficients, truncated from `sin(θ + φ)`. -/
 private theorem trunc_le {S C φ : ℝ} (hφ : |φ| ≤ 0.024593) {f : ℝ} (hSf : |S| ≤ 2.02 * f)
@@ -118,7 +124,7 @@ private theorem trunc_le {S C φ : ℝ} (hφ : |φ| ≤ 0.024593) {f : ℝ} (hSf
   · linarith only [e1, e2, hf]
 
 /-- A FMA of approximate operands: `X·Y + Z` bounded by `M·f`, `f, η ≤ 1`. -/
-private theorem step {x X y Y z Z w f η mx ex hx my ey hy ez hz M : ℝ}
+theorem step {x X y Y z Z w f η mx ex hx my ey hy ez hz M : ℝ}
     (hf0 : 0 ≤ f) (hf1 : f ≤ 1) (hη0 : 0 ≤ η) (hη1 : η ≤ 1)
     (pos : 0 ≤ mx ∧ 0 ≤ ex ∧ 0 ≤ hx ∧ 0 ≤ my ∧ 0 ≤ ey ∧ 0 ≤ hy)
     (hX : |X| ≤ mx * f) (hxX : |x - X| ≤ ex * f + hx * η) (hY : |Y| ≤ my)
@@ -159,7 +165,7 @@ private theorem step {x X y Y z Z w f η mx ex hx my ey hy ez hz M : ℝ}
 def εc : ℚ := 1001 / 1000 / 2 ^ 53
 
 /-- `fma(b, r, a)` of two rounded coefficients. -/
-private theorem pair {a b A B r w f η m : ℝ} (ha : |a - A| ≤ εc * |A|) (hb : |b - B| ≤ εc * |B|)
+theorem pair {a b A B r w f η m : ℝ} (ha : |a - A| ≤ εc * |A|) (hb : |b - B| ≤ εc * |B|)
     (hm : |A| + |B * r| ≤ m * f) (hw : |w - (b * r + a)| ≤ 1 / 2 ^ 53 * |b * r + a| + η) :
     |w - (B * r + A)| ≤ (1.0011 / 2 ^ 53) * m * f + 1 / 2 ^ 53 * |B * r + A| + η := by
   have hεc : ((εc : ℚ) : ℝ) = 1001 / 1000 / 2 ^ 53 := by norm_num [εc]
@@ -175,7 +181,7 @@ private theorem pair {a b A B r w f η m : ℝ} (ha : |a - A| ≤ εc * |A|) (hb
   linarith only [g1, g2, h1, h2, ha, hm, hw, abs_nonneg A, abs_nonneg (B * r)]
 
 /-- `fma(b, r, a)` of two rounded coefficients, by the bound `m·f` alone. -/
-private theorem pair' {a b A B r w f η m : ℝ} (ha : |a - A| ≤ εc * |A|) (hb : |b - B| ≤ εc * |B|)
+theorem pair' {a b A B r w f η m : ℝ} (ha : |a - A| ≤ εc * |A|) (hb : |b - B| ≤ εc * |B|)
     (hm : |A| + |B * r| ≤ m * f) (hw : |w - (b * r + a)| ≤ 1 / 2 ^ 53 * |b * r + a| + η) :
     |B * r + A| ≤ m * f ∧ |w - (B * r + A)| ≤ (2.0011 / 2 ^ 53 * m) * f + 1 * η := by
   have h := pair ha hb hm hw

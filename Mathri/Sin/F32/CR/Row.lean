@@ -11,10 +11,9 @@ module
 
 public import Mathri.Sin.F32.CR.RowData
 public import Mathri.F64.Ops
-import Mathri.F64.Bits
+import Mathri.Sin.F32.CR.RowEnt
 import Mathri.Sin.F32.CR.RowKernel
 import Mathri.Sin.F32.CR.Table
-import Mathri.Sin.TableEncl
 import Mathri.Real.PiBounds
 
 @[expose] public section
@@ -62,130 +61,17 @@ theorem ksinIR_eval {Γ : List Ty} (pool : Nat → Binary32) (i8 : BitVec 32) (r
 
 /-! ## The table -/
 
-/-- One entry `w`, with `s` its sign (`true` for `-`): a normal word, or `0`, within `εc` of
-`π^i/i!·sin(kπ/128)` in magnitude. -/
-private def entOK (w : ℕ) (s : Bool) (i k : ℕ) : Bool :=
-  if w = 0 then sinHi.getD k 0 == 0 && sinLo.getD k 0 == 0 else
-    let v := (2 ^ 52 + w % 2 ^ 52) * 2 ^ (w / 2 ^ 52 % 2048 - 895) * (1000 * 2 ^ 53)
-    decide (w / 2 ^ 63 = if s then 1 else 0) && decide (895 ≤ w / 2 ^ 52 % 2048) &&
-      decide (w / 2 ^ 52 % 2048 < 2047) &&
-      decide ((1000 * 2 ^ 53 - 1001) * (piHi.getD i 0 * sinHi.getD k 0) ≤ v) &&
-      decide (v ≤ (1000 * 2 ^ 53 + 1001) * (piLo.getD i 0 * sinLo.getD k 0))
-
 /-- The entry `n = 8j + i` of the table. -/
 private def idxOK (w n : ℕ) : Bool :=
   let r := crRefl (2 * (n / 8))
-  if n % 8 % 2 = 0 then entOK w ((n % 8 / 2 % 2 == 1) ^^ (r.2.1 == -1)) (n % 8) r.1
-  else entOK w ((n % 8 / 2 % 2 == 1) ^^ (r.2.2 == -1)) (n % 8) (64 - r.1)
-
-private def allOK : List (BitVec 64) → ℕ → Bool
-  | [], _ => true
-  | w :: l, n => idxOK w.toNat n && allOK l (n + 1)
-
-private theorem allOK_spec {l : List (BitVec 64)} {n : ℕ} (h : allOK l n = true) {i : ℕ}
-    (hi : i < l.length) : idxOK (l.getD i 0).toNat (n + i) = true := by
-  induction l generalizing n i with
-  | nil => simp at hi
-  | cons w l ih =>
-    simp only [allOK, Bool.and_eq_true] at h
-    cases i with
-    | zero => exact h.1
-    | succ i =>
-      rw [List.getD_cons_succ, show n + (i + 1) = n + 1 + i by omega]
-      exact ih h.2 (by simpa using hi)
+  if n % 8 % 2 = 0 then
+    entOK w ((n % 8 / 2 % 2 == 1) ^^ (r.2.1 == -1)) (piLo.getD (n % 8) 0) (piHi.getD (n % 8) 0) r.1
+  else entOK w ((n % 8 / 2 % 2 == 1) ^^ (r.2.2 == -1)) (piLo.getD (n % 8) 0) (piHi.getD (n % 8) 0) (64 - r.1)
 
 private theorem ts_len : TS.length = 1024 := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem ts_ok : allOK TS 0 = true := by decide +kernel
-
-private theorem sin_bounds {k : ℕ} (hk : k < 65) :
-    ((sinLo.getD k 0 : ℕ) : ℝ) / 2 ^ 80 ≤ Real.sin (k * Real.pi / 128) ∧
-      Real.sin (k * Real.pi / 128) ≤ ((sinHi.getD k 0 : ℕ) : ℝ) / 2 ^ 80 := by
-  have h : ∀ k < 65, ((sinLo.getD k 0 : ℕ) : ℚ) / 2 ^ 80 ≤ TableEncl.sLo.getD k 0 ∧
-      TableEncl.sHi.getD k 0 ≤ ((sinHi.getD k 0 : ℕ) : ℚ) / 2 ^ 80 := by decide +kernel
-  obtain ⟨e1, e2⟩ := TableEncl.encl k hk
-  have h1 := (Rat.cast_le (K := ℝ)).2 (h k hk).1
-  have h2 := (Rat.cast_le (K := ℝ)).2 (h k hk).2
-  push_cast at h1 h2
-  exact ⟨h1.trans e1, e2.trans h2⟩
-
-private theorem pi_bounds {i : ℕ} (hi : i < 8) :
-    ((piLo.getD i 0 : ℕ) : ℝ) / 2 ^ 100 ≤ Real.pi ^ i / i.factorial ∧
-      Real.pi ^ i / i.factorial ≤ ((piHi.getD i 0 : ℕ) : ℝ) / 2 ^ 100 := by
-  have h : ∀ i < 8, ((piLo.getD i 0 : ℕ) : ℚ) / 2 ^ 100 ≤ Mathri.Real.piLo96 ^ i / i.factorial ∧
-      Mathri.Real.piHi96 ^ i / i.factorial ≤ ((piHi.getD i 0 : ℕ) : ℚ) / 2 ^ 100 := by
-    decide +kernel
-  have h1 := (Rat.cast_le (K := ℝ)).2 (h i hi).1
-  have h2 := (Rat.cast_le (K := ℝ)).2 (h i hi).2
-  push_cast at h1 h2
-  have p0 : (0 : ℝ) ≤ Mathri.Real.piLo96 := by norm_num [Mathri.Real.piLo96]
-  have hfac : (0 : ℝ) ≤ (i.factorial : ℝ) := by positivity
-  exact ⟨h1.trans (div_le_div_of_nonneg_right (pow_le_pow_left₀ p0 Mathri.Real.piLo96_le i) hfac),
-    (div_le_div_of_nonneg_right (pow_le_pow_left₀ Real.pi_pos.le Mathri.Real.le_piHi96 i) hfac).trans
-      h2⟩
-
-private theorem entOK_spec {w : ℕ} {s : Bool} {i k : ℕ} (hw : w < 2 ^ 64) (hi : i < 8) (hk : k < 65)
-    (h : entOK w s i k = true) :
-    Fin64 (ExecFloat.Binary.ofNatBits w : Binary64) ∧
-      |val (ExecFloat.Binary.ofNatBits w : Binary64) -
-        (if s then -1 else 1) * (Real.pi ^ i / i.factorial * Real.sin (k * Real.pi / 128))| ≤
-          εc * |(if s then -1 else 1) * (Real.pi ^ i / i.factorial * Real.sin (k * Real.pi / 128))| := by
-  obtain ⟨s1, s2⟩ := sin_bounds hk
-  obtain ⟨p1, p2⟩ := pi_bounds hi
-  unfold entOK at h
-  by_cases h0 : w = 0
-  · rw [ite_eq_left h0] at h
-    simp only [Bool.and_eq_true, beq_iff_eq] at h
-    rw [h.1, Nat.cast_zero, zero_div] at s2
-    rw [h.2, Nat.cast_zero, zero_div] at s1
-    have e : Real.sin (k * Real.pi / 128) = 0 := by
-      exact le_antisymm s2 s1
-    obtain ⟨f, v⟩ := of_decodes (w := 0) (q := 0) (by decide +kernel)
-    rw [h0, e, v]
-    exact ⟨f, by simp⟩
-  · rw [ite_eq_right h0] at h
-    simp only [Bool.and_eq_true, decide_eq_true_eq] at h
-    obtain ⟨⟨⟨⟨hs, hE⟩, hE'⟩, h1⟩, h2⟩ := h
-    have hwe : w = (if s then 2 ^ 63 else 0) + w / 2 ^ 52 % 2048 * 2 ^ 52 + w % 2 ^ 52 := by
-      clear h1 h2 s1 s2 p1 p2
-      cases s <;> simp only [Bool.false_eq_true, ite_true, ite_false] at hs ⊢ <;> omega
-    obtain ⟨f, v⟩ := val_ofNatBits_normal s (w / 2 ^ 52 % 2048) (w % 2 ^ 52) (by omega) hE'
-      (Nat.mod_lt _ (by positivity))
-    rw [← hwe] at f v
-    refine ⟨f, ?_⟩
-    rw [v]
-    generalize w / 2 ^ 52 % 2048 = E at *
-    generalize 2 ^ 52 + w % 2 ^ 52 = M at *
-    obtain ⟨n, rfl⟩ : ∃ n, E = 895 + n := ⟨E - 895, by omega⟩
-    rw [Nat.add_sub_cancel_left] at h1 h2
-    have hz : (2 : ℝ) ^ (((895 + n : ℕ) : ℤ) - 1075) = 2 ^ n / 2 ^ 180 := by
-      rw [show ((895 + n : ℕ) : ℤ) - 1075 = (n : ℤ) - (180 : ℕ) by push_cast; ring,
-        zpow_sub₀ (by norm_num), zpow_natCast, zpow_natCast]
-    rw [hz]
-    have h1' := (Nat.cast_le (α := ℝ)).2 h1
-    have h2' := (Nat.cast_le (α := ℝ)).2 h2
-    push_cast at h1' h2'
-    have s0 : (0 : ℝ) ≤ ((sinLo.getD k 0 : ℕ) : ℝ) / 2 ^ 80 := by positivity
-    have p0 : (0 : ℝ) ≤ Real.pi ^ i / i.factorial := by positivity
-    have l1 := mul_le_mul p1 s1 s0 p0
-    have l2 := mul_le_mul p2 s2 (s0.trans s1) (p0.trans p2)
-    have hX0 := mul_nonneg p0 (s0.trans s1)
-    set X := Real.pi ^ i / i.factorial * Real.sin (k * Real.pi / 128)
-    have hεc : ((εc : ℚ) : ℝ) = 1001 / 1000 / 2 ^ 53 := by norm_num [εc]
-    have hsa : |(if s then -1 else 1 : ℝ)| = 1 := by cases s <;> simp
-    rw [mul_assoc, ← mul_sub, abs_mul, abs_mul, hsa, one_mul, one_mul, abs_of_nonneg hX0, hεc, abs_le]
-    generalize ((sinLo.getD k 0 : ℕ) : ℝ) = a at *
-    generalize ((sinHi.getD k 0 : ℕ) : ℝ) = b at *
-    generalize ((piLo.getD i 0 : ℕ) : ℝ) = c at *
-    generalize ((piHi.getD i 0 : ℕ) : ℝ) = d at *
-    rw [show (M : ℝ) * (2 ^ n / 2 ^ 180) = M * 2 ^ n / 2 ^ 180 by ring]
-    rw [show c / 2 ^ 100 * (a / 2 ^ 80) = c * a / 2 ^ 180 by ring] at l1
-    rw [show d / 2 ^ 100 * (b / 2 ^ 80) = d * b / 2 ^ 180 by ring] at l2
-    generalize (M : ℝ) * 2 ^ n = V at *
-    generalize c * a = A at *
-    generalize d * b = B at *
-    constructor <;> linarith only [h1', h2', l1, l2]
+private theorem ts_ok : allOK idxOK TS 0 = true := by decide +kernel
 
 private theorem coef_eq (S C : ℝ) {i : ℕ} (hi : i < 8) :
     coef S C i = ((if i / 2 % 2 = 0 then (1 : ℤ) else -1 : ℤ) : ℝ) *
@@ -229,6 +115,7 @@ private theorem row_spec {j : ℕ} (hj : j < 128) :
       rw [le_div_iff₀ (by positivity)]
       linarith only [b']
   · intro i hi
+    obtain ⟨p1, p2⟩ := pi_bounds hi
     have g := h i hi
     simp only [idxOK, (hd i hi).1, (hd i hi).2] at g
     have hc : (if (i / 2 % 2 == 1) = true then -1 else 1 : ℝ) =
@@ -236,11 +123,11 @@ private theorem row_spec {j : ℕ} (hj : j < 128) :
       rcases Nat.mod_two_eq_zero_or_one (i / 2) with e | e <;> simp [e]
     rw [coef_eq _ _ hi, ← hc]
     split_ifs at g with hp
-    · have g := entOK_spec (TS.getD (8 * j + i) 0).isLt hi (by omega) g
+    · have g := entOK_spec (TS.getD (8 * j + i) 0).isLt (by omega) p1 p2 g
       rw [sgn _ hσ, mul_assoc, mul_left_comm (((crRefl (2 * j)).2.1 : ℤ) : ℝ), ← hS] at g
       simp only [hp, ↓reduceIte]
       exact g
-    · have g := entOK_spec (TS.getD (8 * j + i) 0).isLt hi (by omega) g
+    · have g := entOK_spec (TS.getD (8 * j + i) 0).isLt (by omega) p1 p2 g
       rw [sgn _ hτ, mul_assoc, mul_left_comm (((crRefl (2 * j)).2.2 : ℤ) : ℝ), ← hC] at g
       simp only [hp, ↓reduceIte]
       exact g
@@ -252,50 +139,6 @@ theorem cf_eq {i8 i : BitVec 32} {j k : ℕ} (hi8 : i8.toNat = 8 * j) (hi : i.to
   have hl := ts_len
   rw [cf, hl, BitVec.toNat_add, hi8, hi, Nat.mod_eq_of_lt (by omega : 8 * j + k < 2 ^ 32),
     Nat.mod_eq_of_lt (by omega)]
-
-private theorem fma_step {a b c : Binary64} (ha : Fin64 a) (hb : Fin64 b) (hc : Fin64 c)
-    {k : ℕ} (hk : k ≤ 100)
-    (ma : |val a| ≤ 2 ^ k) (mb : |val b| ≤ 1) (mc : |val c| ≤ 2 ^ k) :
-    Fin64 (ExecFloat.Binary.fma a b c) ∧ |val (ExecFloat.Binary.fma a b c)| ≤ 2 ^ (k + 2) ∧
-      |val (ExecFloat.Binary.fma a b c) - (val a * val b + val c)| ≤
-        1 / 2 ^ 53 * |val a * val b + val c| + η := by
-  have hu : u = 1 / 2 ^ 53 := by norm_num
-  have hs : |val a * val b + val c| ≤ 2 ^ (k + 1) := by
-    have h1 := abs_add_le (val a * val b) (val c)
-    have h2 : |val a * val b| ≤ 2 ^ k := by
-      rw [abs_mul]; exact (mul_le_mul ma mb (abs_nonneg _) (by positivity)).trans (by rw [mul_one])
-    rw [pow_succ]
-    linarith only [h1, h2, mc]
-  have hf := fma_fin ha hb hc (hs.trans (by
-    rw [← zpow_natCast]
-    exact zpow_le_zpow_right₀ (by norm_num) (by push_cast; omega)))
-  have he : |val (ExecFloat.Binary.fma a b c) - (val a * val b + val c)| ≤
-      1 / 2 ^ 53 * |val a * val b + val c| + η := by
-    rw [fma_val hf, ← hu]; exact roundAt_err _
-  refine ⟨hf, ?_, he⟩
-  have h3 := abs_sub_abs_le_abs_sub (val (ExecFloat.Binary.fma a b c)) (val a * val b + val c)
-  have hη : η ≤ 1 := zpow_le_one_of_nonpos₀ (by norm_num) (by norm_num)
-  have h4 : (1 : ℝ) ≤ 2 ^ k := one_le_pow₀ (by norm_num)
-  rw [pow_succ] at hs
-  rw [pow_add]
-  linarith only [h3, he, hs, hη, h4]
-
-private theorem mul_step {a b : Binary64} (ha : Fin64 a) (hb : Fin64 b) (ma : |val a| ≤ 1 / 100)
-    (mb : |val b| ≤ 1 / 100) :
-    Fin64 (a * b) ∧ |val (a * b)| ≤ 1 / 100 ∧
-      |val (a * b) - val a * val b| ≤ 1 / 2 ^ 53 * |val a * val b| + η := by
-  have hu : u = 1 / 2 ^ 53 := by norm_num
-  have hs : |val a * val b| ≤ 1 / 10000 := by
-    rw [abs_mul]; exact (mul_le_mul ma mb (abs_nonneg _) (by norm_num)).trans (by norm_num)
-  have hf := mul_fin ha hb (hs.trans (by
-    exact le_trans (by norm_num) (one_le_zpow₀ (by norm_num : (1 : ℝ) ≤ 2) (by norm_num : (0 : ℤ) ≤ 1023))))
-  have he : |val (a * b) - val a * val b| ≤ 1 / 2 ^ 53 * |val a * val b| + η := by
-    rw [mul_val hf, ← hu]; exact roundAt_err _
-  refine ⟨hf, ?_, he⟩
-  have h3 := abs_sub_abs_le_abs_sub (val (a * b)) (val a * val b)
-  have hη : η ≤ 1 / 1024 :=
-    (zpow_le_zpow_right₀ (by norm_num) (by norm_num : (-1075 : ℤ) ≤ -10)).trans (by norm_num)
-  linarith only [h3, he, hs, hη]
 
 private theorem coef_le (x : ℝ) {i : ℕ} (hi : i < 8) :
     |coef (Real.sin x) (Real.cos x) i| ≤ 700 := by
@@ -363,5 +206,23 @@ theorem ksin_err {i8 : BitVec 32} {j : ℕ} (hi8 : i8.toNat = 8 * j) (hj : j < 1
     (zpow_le_one_of_nonpos₀ (by norm_num) (by norm_num))
     (c := fun i => val (ExecFloat.Binary.ofNatBits (TS.getD (8 * j + i) 0).toNat : Binary64))
     (fun i hi => (hT i hi).2) er2 er4 e01 e23 e45 e67 elo ehi ey
+
+/-- `π|r|` against the sine, for errors of `r` relative to `r`. -/
+theorem phi_le_sin {j : ℕ} (hj : j < 128) {r : ℝ} (hr : |r| ≤ 1 / 2 ^ 7 + 1 / 2 ^ 16) :
+    Real.pi * |r| ≤ 2 * |Real.sin (Real.pi * (j / 64 + r))| := by
+  obtain ⟨hS, -⟩ := row_spec hj
+  have hφ := phi_le hr
+  have h1 := Real.sin_sq_add_cos_sq (Real.pi * (j / 64))
+  obtain ⟨p1, p2⟩ := parts_le h1 hS hφ
+  rw [mul_add, Real.sin_add]
+  rw [abs_mul, abs_of_pos Real.pi_pos] at hφ
+  rcases hS with h0 | h0
+  · rw [h0] at h1 p2 ⊢
+    have hC : |Real.cos (Real.pi * (j / 64))| = 1 := by
+      rw [← sq_eq_sq₀ (abs_nonneg _) zero_le_one, sq_abs]; linarith only [h1]
+    rw [abs_mul, hC, abs_mul, abs_of_pos Real.pi_pos] at p2
+    linarith only [p2, abs_nonneg (0 * Real.cos (Real.pi * r) +
+      Real.cos (Real.pi * (j / 64)) * Real.sin (Real.pi * r))]
+  · linarith only [p1, h0, hφ]
 
 end Mathri.Sin.Row
