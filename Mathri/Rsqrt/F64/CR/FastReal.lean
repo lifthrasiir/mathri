@@ -14,6 +14,7 @@ module
 public import Mathri.F64.Ops
 import Mathri.F64.EFT
 import Mathri.F64.Exact
+import Mathri.F64.Err
 
 @[expose] public section
 
@@ -21,10 +22,26 @@ namespace Mathri.Rsqrt.F64
 
 open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
+set_option exponentiation.threshold 2000
+
 /-! ## The error, relative to the result -/
 
 /-- The bound of one relative error: `2^-53`, with room for the subnormal term. -/
 noncomputable def U : ℝ := 1001 / 1000 / 2 ^ 53
+
+/-- One rounding of `z ≥ 2^-1000`, as a relative error. -/
+theorem rn_rel {z : ℝ} (hz : (2 : ℝ) ^ (-1000 : ℤ) ≤ z) :
+    ∃ δ, Model.roundAt fmt z = z * (1 + δ) ∧ |δ| ≤ U := by
+  have hz0 : 0 < z := (two_zpow_pos _).trans_le hz
+  refine ⟨(Model.roundAt fmt z - z) / z, by field_simp; ring, ?_⟩
+  rw [abs_div, abs_of_pos hz0, div_le_iff₀ hz0]
+  have h := roundAt_err z
+  rw [abs_of_pos hz0, u_val] at h
+  have h1 : η ≤ 1 / 2 ^ 70 * 2 ^ (-1000 : ℤ) := by norm_num [η]
+  have h2 := mul_le_mul_of_nonneg_left hz (by norm_num : (0 : ℝ) ≤ 1 / 2 ^ 70)
+  have h3 : (1 / 2 ^ 53 + 1 / 2 ^ 70 : ℝ) ≤ U := by norm_num [U]
+  have h4 := mul_le_mul_of_nonneg_right h3 hz0.le
+  linarith only [h, h1, h2, h4]
 
 /-- **The corrected product.** `P`, `q`, `T` are `p·a`, `q`, `tl·a`. -/
 theorem fast_norm {α β γ q P T : ℝ} (hα : |α| ≤ U) (hβ : |β| ≤ U) (hγ : |γ| ≤ U)

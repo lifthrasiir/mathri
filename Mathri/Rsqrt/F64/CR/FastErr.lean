@@ -20,20 +20,6 @@ open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
 set_option exponentiation.threshold 2000
 
-/-- One rounding of `z ≥ 2^-1000`, as a relative error. -/
-private theorem rel {z : ℝ} (hz : (2 : ℝ) ^ (-1000 : ℤ) ≤ z) :
-    ∃ δ, Model.roundAt fmt z = z * (1 + δ) ∧ |δ| ≤ U := by
-  have hz0 : 0 < z := (two_zpow_pos _).trans_le hz
-  refine ⟨(Model.roundAt fmt z - z) / z, by field_simp; ring, ?_⟩
-  rw [abs_div, abs_of_pos hz0, div_le_iff₀ hz0]
-  have h := roundAt_err z
-  rw [abs_of_pos hz0, u_val] at h
-  have h1 : η ≤ 1 / 2 ^ 70 * 2 ^ (-1000 : ℤ) := by norm_num [η]
-  have h2 := mul_le_mul_of_nonneg_left hz (by norm_num : (0 : ℝ) ≤ 1 / 2 ^ 70)
-  have h3 : (1 / 2 ^ 53 + 1 / 2 ^ 70 : ℝ) ≤ U := by norm_num [U]
-  have h4 := mul_le_mul_of_nonneg_right h3 hz0.le
-  linarith only [h, h1, h2, h4]
-
 private theorem wHalf_spec : Fin64 (d64 wHalf) ∧ val (d64 wHalf) = 1 / 2 := by
   have := of_decodes (w := wHalf) (q := 1 / 2) (by decide +kernel)
   exact ⟨this.1, by rw [this.2]; norm_num⟩
@@ -84,7 +70,7 @@ theorem fast_err {x : Binary64} (fx : Fin64 x) (h1 : (2 : ℝ) ^ (-900 : ℤ) �
   -- `s`
   have fs : Fin64 (fS x) := sqrt_fin fx hX0.le
   have vs : val (fS x) = Model.roundAt fmt a := sqrt_val fx hX0.le
-  obtain ⟨α, hα, bα⟩ := rel (z := a) ((zpow_le_zpow_right₀ (by norm_num) (by norm_num)).trans a1)
+  obtain ⟨α, hα, bα⟩ := rn_rel (z := a) ((zpow_le_zpow_right₀ (by norm_num) (by norm_num)).trans a1)
   have gs := sqrt_resid gX ((zpow_le_zpow_right₀ (by norm_num) (by norm_num)).trans h1)
   rw [← ha, ← vs] at gs
   rw [← vs] at hα
@@ -101,7 +87,7 @@ theorem fast_err {x : Binary64} (fx : Fin64 x) (h1 : (2 : ℝ) ^ (-900 : ℤ) �
     exact r2.trans (zpow_le_zpow_right₀ (by norm_num) (by norm_num)))
   have vt : val (fT x) = Model.roundAt fmt (1 / X) := by
     have := div_val (a := d64 wOne64) fx ft; rwa [v1] at this
-  obtain ⟨β, hβ, bβ⟩ := rel r1
+  obtain ⟨β, hβ, bβ⟩ := rn_rel r1
   have gt := div_resid gX hX0 h2
   rw [← vt] at gt hβ
   have hα' := abs_le.1 (bα.trans hU1)
@@ -127,7 +113,7 @@ theorem fast_err {x : Binary64} (fx : Fin64 x) (h1 : (2 : ℝ) ^ (-900 : ℤ) �
   have fp : Fin64 (fP x) := mul_fin fs ft (big (by
     rw [abs_of_nonneg (by linarith only [p1, hy0])]; linarith only [p2, hy0]))
   have vp : val (fP x) = Model.roundAt fmt (val (fS x) * val (fT x)) := mul_val fp
-  obtain ⟨γ, hγ, bγ⟩ := rel (z := val (fS x) * val (fT x)) (by
+  obtain ⟨γ, hγ, bγ⟩ := rn_rel (z := val (fS x) * val (fT x)) (by
     have : (2 : ℝ) ^ (-1000 : ℤ) ≤ 3 / 4 * 2 ^ (-500 : ℤ) := by norm_num
     exact this.trans ((mul_le_mul_of_nonneg_left y1 (by norm_num)).trans p1))
   rw [← vp] at hγ
