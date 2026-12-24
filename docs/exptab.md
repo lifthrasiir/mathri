@@ -106,4 +106,8 @@ The shared ones are in `Mathri/Exp2/F32/CR/` (namespace `Mathri.FastM`): `FastM`
 
 ## Tests
 
-The C printed from Lean, before `c/` had it, went through the tests of `tools/check_c.py` with FMA: each function on every binary32 against MPFR's tables, the scalar and the 16-lane version in all four rounding modes, with no wrong result; the other widths against the scalar on samples; the exception flags. `tests/proto/exp32` also compares with CORE-MATH.
+The C printed from Lean, before `c/` had it, on the cloud machine of [Timings](#timings), with no wrong result:
+
+- With FMA, `tools/check_c.py`: on every binary32, against MPFR's tables, the 16-lane version in all four rounding modes and the scalar in the three directed ones; the other widths against the scalar on samples; the exception flags. The scalar in round-to-nearest was compared with CORE-MATH, also on every binary32.
+- Without FMA, where the programs are the ones before: `exp2m1f` and `exp10m1f`, whose printed file changed there, on every binary32 in all four modes; the other seven on a sample of 3.2 million.
+- The Lean model against the C on 20,000 random words of each function.
