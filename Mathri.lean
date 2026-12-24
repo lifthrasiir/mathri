@@ -3781,6 +3781,8 @@ public import Mathri.Tan.F32.Core
 public import Mathri.Tan.F32.CR.CellPoly.Inst
 public import Mathri.Tan.F32.CR.Row
 public import Mathri.Tan.F32.CR.RowData
+public import Mathri.Tan.F32.CR.RowFn
+public import Mathri.Tan.F32.CR.RowInst
 public import Mathri.Tan.F32.CR.RowKernel
 public import Mathri.Tan.F32.CR.TMD
 public import Mathri.Tan.F32.Err
