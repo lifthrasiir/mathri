@@ -303,8 +303,8 @@ private theorem fk_cos_sum {S a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 : ℝ}
 
 /-- **The cosine block.** `w + tc` against `(sh + sl)·(cos(rh + rl) - 1)`; with `X = rh²`. -/
 private theorem fk_cos {SH SL H L X z ze hs w we z2 yc1 c1 yc2 c2 pcs a0 ya1 a1 b ya2 a2 ya3 a3 ytc tc
-      C2 C3 C4 : ℝ}
-    (hH : |H| ≤ 1 / 80) (hL : |L| ≤ 1 / 2 ^ 51 * |H| + 1 / 2 ^ 75)
+      C2 C3 C4 t : ℝ}
+    (hH : |H| ≤ 1 / 80) (ht1 : t ≤ 1 / 2 ^ 75) (hL : |L| ≤ 1 / 2 ^ 51 * |H| + t)
     (hSL : |SL| ≤ 1 / 2 ^ 52 * |SH|)
     (hXd : X = H * H) (hX0 : 0 ≤ X) (hX1 : X ≤ 1 / 80 * |H|)
     (hz : |z - X| ≤ 1 / 2 ^ 53 * X + 1 / 2 ^ 200)
@@ -363,7 +363,7 @@ private theorem fk_cos {SH SL H L X z ze hs w we z2 yc1 c1 yc2 c2 pcs a0 ya1 a1 
   -- `b ≈ rh·rl`
   have hM7 : |H * L| ≤ 1 / 2 ^ 63 := by
     have h1 := pm hH hL
-    have h2 : 1 / 80 * (1 / 2 ^ 51 * |H| + 1 / 2 ^ 75) ≤ 1 / 2 ^ 63 := by linarith only [hH]
+    have h2 : 1 / 80 * (1 / 2 ^ 51 * |H| + t) ≤ 1 / 2 ^ 63 := by linarith only [hH, ht1]
     linarith only [h1, h2]
   obtain ⟨e7, b7⟩ := fk_err eb hM7
   -- `a2 ≈ -sh·b + a1`
@@ -433,7 +433,7 @@ private theorem fk_cos {SH SL H L X z ze hs w we z2 yc1 c1 yc2 c2 pcs a0 ya1 a1 
     have h1 := mul_le_mul hSS hpc (abs_nonneg _) (by positivity)
     have h3 := mul_le_mul_of_nonneg_left hXX2 hσ
     linarith only [h1, h3, hσ, hXX0]
-  have hLb : |L| ≤ 1 / 2 ^ 57 := by linarith only [hL, hH, hρ]
+  have hLb : |L| ≤ 1 / 2 ^ 57 := by linarith only [hL, hH, hρ, ht1]
   have hL0 := abs_nonneg L
   have t11 : |(SH + SL) * (cHL - cH + L * H)| ≤ 1 / 2 ^ 77 * |SH| := by
     rw [abs_mul]
@@ -579,12 +579,12 @@ private theorem fk_sin_poly {H X XX Q z m me yd1 d1 yd2 d2 zz pss S2 S3 S4 : ℝ
   exact ⟨Em, Bme, hmX, hm1, d4, bpss, hQb⟩
 
 /-- The `rh·rl`-term of the sine block: `ch·(g6 + X/2·rl)`, `g6 ≈ zh·rl`, `zh ≈ -z/2`. -/
-private theorem fk_sin_t15 {CH H L X z zh g6 : ℝ} (hCH : |CH| ≤ 1) (hL : |L| ≤ 1 / 2 ^ 51 * |H| + 1 / 2 ^ 75)
+private theorem fk_sin_t15 {CH H L X z zh g6 t : ℝ} (hCH : |CH| ≤ 1) (ht0 : 0 ≤ t) (hL : |L| ≤ 1 / 2 ^ 51 * |H| + t)
     (hX2 : X ≤ 1 / 6400) (hz : |z - X| ≤ 1 / 2 ^ 53 * X + 1 / 2 ^ 200)
     (ezh : |zh - -1 / 2 * z| ≤ 1 / 9007199254740992 * (1 / 12798) + 1 / 2 ^ 200)
     (eg6' : |g6 - zh * L| ≤
-      1 / 9007199254740992 * (1 / 12797 * (1 / 2 ^ 51 * |H| + 1 / 2 ^ 75)) + 1 / 2 ^ 200) :
-    |CH * (g6 + X / 2 * L)| ≤ 1 / 2 ^ 110 * |H| + 1 / 2 ^ 134 := by
+      1 / 9007199254740992 * (1 / 12797 * (1 / 2 ^ 51 * |H| + t)) + 1 / 2 ^ 200) :
+    |CH * (g6 + X / 2 * L)| ≤ 1 / 2 ^ 110 * |H| + (1 / 2 ^ 57 * t + 1 / 2 ^ 190) := by
   have hρ := abs_nonneg H
   have hzh2 : |zh + X / 2| ≤ 1 / 2 ^ 65 := by
     have a := abs_sub (zh - -1 / 2 * z) (1 / 2 * (z - X))
@@ -596,19 +596,19 @@ private theorem fk_sin_t15 {CH H L X z zh g6 : ℝ} (hCH : |CH| ≤ 1) (hL : |L|
   rw [show g6 + X / 2 * L = (g6 - zh * L) + (zh + X / 2) * L by ring]
   have h3 := abs_add_le (g6 - zh * L) ((zh + X / 2) * L)
   have := pm hCH (show |(g6 - zh * L) + (zh + X / 2) * L| ≤
-    1 / 2 ^ 110 * |H| + 1 / 2 ^ 134 by linarith only [h2, h3, eg6', hρ])
+    1 / 2 ^ 110 * |H| + (1 / 2 ^ 57 * t + 1 / 2 ^ 190) by linarith only [h2, h3, eg6', hρ, ht0])
   linarith only [this]
 
 /-- The terms of the sine block that carry the small factor `cl`. -/
-private theorem fk_sin_cl {CL H L X XX Q n m S1h S1l : ℝ} (hCL : |CL| ≤ 1 / 2 ^ 52)
+private theorem fk_sin_cl {CL H L X XX Q n m S1h S1l t : ℝ} (hCL : |CL| ≤ 1 / 2 ^ 52)
     (hS1h : |S1h| ≤ 1 / 5) (hS1l : |S1l| ≤ 1 / 2 ^ 55)
-    (hL : |L| ≤ 1 / 2 ^ 51 * |H| + 1 / 2 ^ 75) (hXa : |X| ≤ 1 / 6400) (hXX0 : 0 ≤ XX)
+    (ht0 : 0 ≤ t) (hL : |L| ≤ 1 / 2 ^ 51 * |H| + t) (hXa : |X| ≤ 1 / 6400) (hXX0 : 0 ≤ XX)
     (hXX2 : XX ≤ 1 / 6400 * (1 / 6400)) (hQb : |Q| ≤ 1 / 118)
     (hmX : |m - H * X| ≤ 1 / 2 ^ 64 * |H| + 1 / 2 ^ 199)
     (en' : |n - m * S1h| ≤ 1 / 9007199254740992 * (1 / 31990 * |H| + 1 / 2 ^ 199) + 1 / 2 ^ 200) :
     |CL * (n - H * X * (S1h + S1l))| ≤ 1 / 2 ^ 110 * |H| + 1 / 2 ^ 190 ∧
       |CL * (H * XX * Q)| ≤ 1 / 2 ^ 84 * |H| ∧
-      |CL * (L * X / 2)| ≤ 1 / 2 ^ 110 * |H| + 1 / 2 ^ 139 := by
+      |CL * (L * X / 2)| ≤ 1 / 2 ^ 110 * |H| + 1 / 2 ^ 57 * t := by
   have hρ := abs_nonneg H
   refine ⟨?_, ?_, ?_⟩
   · have h1 : |n - H * X * (S1h + S1l)| ≤ 1 / 2 ^ 60 * |H| + 1 / 2 ^ 197 := by
@@ -625,29 +625,29 @@ private theorem fk_sin_cl {CL H L X XX Q n m S1h S1l : ℝ} (hCL : |CL| ≤ 1 / 
       refine mul_le_mul_of_nonneg_left ?_ hρ
       exact mul_le_mul hXX2 hQb (abs_nonneg _) (by positivity)
     have := pm hCL h1; linarith only [this, hρ]
-  · have h1 : |L * X / 2| ≤ (1 / 2 ^ 51 * |H| + 1 / 2 ^ 75) * (1 / 6400) := by
+  · have h1 : |L * X / 2| ≤ (1 / 2 ^ 51 * |H| + t) * (1 / 6400) := by
       rw [abs_div, abs_mul, abs_two]
       have := mul_le_mul hL hXa (abs_nonneg _) (by positivity)
       linarith only [this, mul_nonneg (abs_nonneg L) (abs_nonneg X)]
-    have := pm hCL h1; linarith only [this, hρ]
+    have := pm hCL h1; linarith only [this, hρ, ht0]
 
 /-- The Taylor remainders of the sine block: `sin rh` at order `rh⁷`, `sin(rh + rl)` at `rh`, and
 `cos rh` at order 4, each times `ch + cl`. -/
-private theorem fk_sin_rem {CH CL H L X XX Q S1h S1l : ℝ} (hH : |H| ≤ 1 / 80)
-    (hL : |L| ≤ 1 / 2 ^ 51 * |H| + 1 / 2 ^ 75) (hCH : |CH| ≤ 1) (hCL : |CL| ≤ 1 / 2 ^ 52)
+private theorem fk_sin_rem {CH CL H L X XX Q S1h S1l t : ℝ} (hH : |H| ≤ 1 / 80)
+    (ht0 : 0 ≤ t) (ht1 : t ≤ 1 / 2 ^ 75) (hL : |L| ≤ 1 / 2 ^ 51 * |H| + t) (hCH : |CH| ≤ 1) (hCL : |CL| ≤ 1 / 2 ^ 52)
     (hXd : X = H * H) (hX0 : 0 ≤ X) (hX1 : X ≤ 1 / 80 * |H|) (hXXd : XX = X * X)
     (hps : |Real.sin H - (H + H * X * (S1h + S1l) + H * XX * Q)| ≤
       1 / 2 ^ 57 * (|H| * XX) + 1 / 2 ^ 100 * (|H| * X)) :
     |(CH + CL) * (Real.sin H - (H + H * X * (S1h + S1l) + H * XX * Q))| ≤ 1 / 2 ^ 80 * |H| ∧
       |(CH + CL) * (Real.sin (H + L) - Real.sin H - L * Real.cos H)| ≤
-        1 / 2 ^ 105 * |H| + 1 / 2 ^ 131 ∧
+        1 / 2 ^ 105 * |H| + 1 / 2 ^ 56 * t ∧
       |(CH + CL) * L * (Real.cos H - (1 - X / 2))| ≤ 1 / 2 ^ 79 * |H| := by
   have hρ := abs_nonneg H
   have hX2 : X ≤ 1 / 6400 := by linarith only [hX1, hH]
   have hXX0 : 0 ≤ XX := by rw [hXXd]; exact mul_nonneg hX0 hX0
   have hXX1 : XX ≤ 1 / 6400 * X := by rw [hXXd]; exact mul_le_mul_of_nonneg_right hX2 hX0
   have hXXρ : XX ≤ 1 / 512000 * |H| := by linarith only [hXX1, hX1]
-  have hLb : |L| ≤ 1 / 2 ^ 57 := by linarith only [hL, hH, hρ]
+  have hLb : |L| ≤ 1 / 2 ^ 57 := by linarith only [hL, hH, hρ, ht1]
   have hL0 := abs_nonneg L
   have hCC : |CH + CL| ≤ 2 := by have := abs_add_le CH CL; linarith only [this, hCH, hCL]
   refine ⟨?_, ?_, ?_⟩
@@ -664,7 +664,7 @@ private theorem fk_sin_rem {CH CL H L X XX Q S1h S1l : ℝ} (hH : |H| ≤ 1 / 80
     have a1 := mul_le_mul hLb hL (by positivity) (by norm_num)
     have a2 := mul_le_mul hLb a1 (by positivity) (by norm_num)
     have := pm hCC hsin
-    linarith only [this, a1, a2, hρ, hL0]
+    linarith only [this, a1, a2, hρ, hL0, ht0]
   · have hcos : |Real.cos H - (1 - H ^ 2 / 2)| ≤ |H| ^ 4 * (5 / 96) :=
       Real.cos_bound (hH.trans (by norm_num))
     have e : |H| ^ 4 = XX := by rw [hXXd, hXd, ← abs_mul_abs_self H]; ring
@@ -673,28 +673,28 @@ private theorem fk_sin_rem {CH CL H L X XX Q S1h S1l : ℝ} (hH : |H| ≤ 1 / 80
     linarith only [this, hXXρ, hXX0]
 
 /-- The sum of the twenty-one error terms of the sine block. -/
-private theorem fk_sin_sum {H a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 a15 a16 a17 a18 a19 a20 a21 : ℝ}
+private theorem fk_sin_sum {H a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 a15 a16 a17 a18 a19 a20 a21 t : ℝ}
     (h1 : |a1| ≤ 1 / 2 ^ 115 * |H| + 1 / 2 ^ 198)
-    (h2 : |a2| ≤ 1 / 2 ^ 80 * |H| + 1 / 2 ^ 130)
-    (h3 : |a3| ≤ 1 / 2 ^ 82 * |H| + 1 / 2 ^ 140) (h4 : |a4| ≤ 1 / 2 ^ 83 * |H| + 1 / 2 ^ 180)
+    (ht0 : 0 ≤ t) (h2 : |a2| ≤ 1 / 2 ^ 80 * |H| + (1 / 2 ^ 63 * t + 1 / 2 ^ 190))
+    (h3 : |a3| ≤ 1 / 2 ^ 82 * |H| + (1 / 2 ^ 64 * t + 1 / 2 ^ 190)) (h4 : |a4| ≤ 1 / 2 ^ 83 * |H| + 1 / 2 ^ 180)
     (h5 : |a5| ≤ 1 / 2 ^ 115 * |H| + 1 / 2 ^ 190) (h6 : |a6| ≤ 1 / 2 ^ 115 * |H| + 1 / 2 ^ 190)
     (h7 : |a7| ≤ 1 / 2 ^ 115 * |H| + 1 / 2 ^ 190) (h8 : |a8| ≤ 1 / 2 ^ 115 * |H| + 1 / 2 ^ 190)
     (h9 : |a9| ≤ 1 / 2 ^ 115 * |H| + 1 / 2 ^ 190)
     (h10 : |a10| ≤ 1 / 2 ^ 115 * |H| + 1 / 2 ^ 190) (h11 : |a11| ≤ 1 / 2 ^ 115 * |H| + 1 / 2 ^ 190)
     (h12 : |a12| ≤ 1 / 2 ^ 115 * |H| + 1 / 2 ^ 190) (h13 : |a13| ≤ 1 / 2 ^ 115 * |H| + 1 / 2 ^ 190)
-    (h14 : |a14| ≤ 1 / 2 ^ 77 * |H| + 1 / 2 ^ 190) (h15 : |a15| ≤ 1 / 2 ^ 110 * |H| + 1 / 2 ^ 134)
+    (h14 : |a14| ≤ 1 / 2 ^ 77 * |H| + 1 / 2 ^ 190) (h15 : |a15| ≤ 1 / 2 ^ 110 * |H| + (1 / 2 ^ 57 * t + 1 / 2 ^ 190))
     (h16 : |a16| ≤ 1 / 2 ^ 110 * |H| + 1 / 2 ^ 190) (h17 : |a17| ≤ 1 / 2 ^ 80 * |H|)
-    (h18 : |a18| ≤ 1 / 2 ^ 105 * |H| + 1 / 2 ^ 131) (h19 : |a19| ≤ 1 / 2 ^ 79 * |H|)
-    (h20 : |a20| ≤ 1 / 2 ^ 84 * |H|) (h21 : |a21| ≤ 1 / 2 ^ 110 * |H| + 1 / 2 ^ 139) :
+    (h18 : |a18| ≤ 1 / 2 ^ 105 * |H| + 1 / 2 ^ 56 * t) (h19 : |a19| ≤ 1 / 2 ^ 79 * |H|)
+    (h20 : |a20| ≤ 1 / 2 ^ 84 * |H|) (h21 : |a21| ≤ 1 / 2 ^ 110 * |H| + 1 / 2 ^ 57 * t) :
     |a1 + a2 + a3 + a4 + a5 + a6 + a7 + a8 + a9 + a10 + a11 + a12 + a13 + a14 + a15 + a16 -
-        a17 - a18 - a19 - a20 + a21| ≤ 1 / 2 ^ 75 * |H| + 1 / 2 ^ 129 := by
+        a17 - a18 - a19 - a20 + a21| ≤ 1 / 2 ^ 75 * |H| + (1 / 2 ^ 54 * t + 1 / 2 ^ 178) := by
   have := fk_abs_add (fk_abs_sub (fk_abs_sub (fk_abs_sub (fk_abs_sub (fk_abs_add (fk_abs_add (fk_abs_add (fk_abs_add (fk_abs_add (fk_abs_add (fk_abs_add (fk_abs_add (fk_abs_add (fk_abs_add (fk_abs_add (fk_abs_add (fk_abs_add (fk_abs_add (fk_abs_add h1 h2) h3) h4) h5) h6) h7) h8) h9) h10) h11) h12) h13) h14) h15) h16) h17) h18) h19) h20) h21
-  linarith only [this, (abs_nonneg _).trans h17]
+  linarith only [this, (abs_nonneg _).trans h17, ht0]
 
 /-- **The sine block.** `v + ts` against `(ch + cl)·(sin(rh + rl) - (rh + rl))`; with `X = rh²`. -/
 private theorem fk_sin {CH CL H L X z ze m me n ne v ve yd1 d1 yd2 d2 zz pss g1 g2 yg3 g3 yg4 g4 g5 zh
-      g6 g7 yg8 g8 yts ts S1h S1l S2 S3 S4 : ℝ}
-    (hH : |H| ≤ 1 / 80) (hL : |L| ≤ 1 / 2 ^ 51 * |H| + 1 / 2 ^ 75)
+      g6 g7 yg8 g8 yts ts S1h S1l S2 S3 S4 t : ℝ}
+    (hH : |H| ≤ 1 / 80) (ht0 : 0 ≤ t) (ht1 : t ≤ 1 / 2 ^ 75) (hL : |L| ≤ 1 / 2 ^ 51 * |H| + t)
     (hCH : |CH| ≤ 1) (hCL : |CL| ≤ 1 / 2 ^ 52)
     (hXd : X = H * H) (hX0 : 0 ≤ X) (hX1 : X ≤ 1 / 80 * |H|)
     (hz : |z - X| ≤ 1 / 2 ^ 53 * X + 1 / 2 ^ 200)
@@ -729,8 +729,8 @@ private theorem fk_sin {CH CL H L X z ze m me n ne v ve yd1 d1 yd2 d2 zz pss g1 
     (hS3 : |S3| ≤ 1 / 5039) (hS4 : |S4| ≤ 1 / 360000)
     (hps : |Real.sin H - (H + H * X * (S1h + S1l) + H * (X * X) * (S2 + X * (S3 + X * S4)))| ≤
       1 / 2 ^ 57 * (|H| * (X * X)) + 1 / 2 ^ 100 * (|H| * X)) :
-    |v + ts - (CH + CL) * (Real.sin (H + L) - (H + L))| ≤ 1 / 2 ^ 75 * |H| + 1 / 2 ^ 129 ∧
-      |v| ≤ 1 / 29000 * |H| + 1 / 2 ^ 197 ∧ |ts| ≤ 1 / 2 ^ 29 * |H| + 1 / 2 ^ 86 := by
+    |v + ts - (CH + CL) * (Real.sin (H + L) - (H + L))| ≤ 1 / 2 ^ 75 * |H| + (1 / 2 ^ 54 * t + 1 / 2 ^ 178) ∧
+      |v| ≤ 1 / 29000 * |H| + 1 / 2 ^ 197 ∧ |ts| ≤ 1 / 2 ^ 29 * |H| + (1 / 2 ^ 11 * t + 1 / 2 ^ 180) := by
   have hρ := abs_nonneg H
   have hX2 : X ≤ 1 / 6400 := by linarith only [hX1, hH]
   obtain ⟨hzb, -, -⟩ := fk_zz hX0 hX2 hz
@@ -774,18 +774,18 @@ private theorem fk_sin {CH CL H L X z ze m me n ne v ve yd1 d1 yd2 d2 zz pss g1 
   have hMzh : |-1 / 2 * z| ≤ 1 / 12798 := by
     rw [abs_mul]; norm_num; linarith only [hzb]
   obtain ⟨ezh, bzh⟩ := fk_err ehz hMzh
-  have hLb : |L| ≤ 1 / 2 ^ 57 := by linarith only [hL, hH, hρ]
-  have hMg6 : |zh * L| ≤ 1 / 12797 * (1 / 2 ^ 51 * |H| + 1 / 2 ^ 75) :=
+  have hLb : |L| ≤ 1 / 2 ^ 57 := by linarith only [hL, hH, hρ, ht1]
+  have hMg6 : |zh * L| ≤ 1 / 12797 * (1 / 2 ^ 51 * |H| + t) :=
     pm (by linarith only [bzh]) hL
   obtain ⟨eg6', bg6⟩ := fk_err eg6 hMg6
-  have hMg7 : |g5 + g6| ≤ 1 / 2 ^ 30 * |H| + 1 / 2 ^ 88 := by
-    have := abs_add_le g5 g6; linarith only [this, bg5, bg6, hρ]
+  have hMg7 : |g5 + g6| ≤ 1 / 2 ^ 30 * |H| + (1 / 2 ^ 13 * t + 1 / 2 ^ 186) := by
+    have := abs_add_le g5 g6; linarith only [this, bg5, bg6, hρ, ht0]
   obtain ⟨eg7', bg7⟩ := fk_err eg7 hMg7
   have hMg8 : |CL * n + ve| ≤ 1 / 2 ^ 65 * |H| + 1 / 2 ^ 196 := by
     have h1 := pm hCL Bn; have h2 := abs_add_le (CL * n) ve; linarith only [h1, h2, Bve, hρ]
   obtain ⟨eg8', bg8⟩ := fk_err2 hyg8 eg8 (pm hCL Bn) hMg8
-  have hMts : |CH * g7 + g8| ≤ (1 / 2 ^ 30 + 1 / 2 ^ 60) * |H| + 1 / 2 ^ 87 := by
-    have h1 := pm hCH bg7; have h2 := abs_add_le (CH * g7) g8; linarith only [h1, h2, bg8, hρ]
+  have hMts : |CH * g7 + g8| ≤ (1 / 2 ^ 30 + 1 / 2 ^ 60) * |H| + (1 / 2 ^ 12 * t + 1 / 2 ^ 184) := by
+    have h1 := pm hCH bg7; have h2 := abs_add_le (CH * g7) g8; linarith only [h1, h2, bg8, hρ, ht0]
   obtain ⟨ets', bts⟩ := fk_err2 hyts ets (pm hCH bg7) hMts
   -- the decomposition of the error
   have key : v + ts - (CH + CL) * (Real.sin (H + L) - (H + L)) =
@@ -801,8 +801,8 @@ private theorem fk_sin {CH CL H L X z ze m me n ne v ve yd1 d1 yd2 d2 zz pss g1 
       CL * (H * XX * Q) + CL * (L * X / 2) := by
     ring
   -- the terms
-  have t1 : |CH * (g7 - (g5 + g6))| ≤ 1 / 2 ^ 82 * |H| + 1 / 2 ^ 140 := by
-    have := pm hCH eg7'; linarith only [this, hρ]
+  have t1 : |CH * (g7 - (g5 + g6))| ≤ 1 / 2 ^ 82 * |H| + (1 / 2 ^ 64 * t + 1 / 2 ^ 190) := by
+    have := pm hCH eg7'; linarith only [this, hρ, ht0]
   have t4 : |CH * (g5 - (pss + g4))| ≤ 1 / 2 ^ 83 * |H| + 1 / 2 ^ 180 := by
     have := pm hCH eg5'; linarith only [this, hρ]
   have t5 : |CH * (g4 - (g2 * S1h + g3))| ≤ 1 / 2 ^ 115 * |H| + 1 / 2 ^ 190 := by
@@ -825,24 +825,24 @@ private theorem fk_sin {CH CL H L X z ze m me n ne v ve yd1 d1 yd2 d2 zz pss g1 
     have := pm (pm hCH hmX) hS1l; linarith only [this, hρ]
   have t14 : |CH * (pss - H * XX * Q)| ≤ 1 / 2 ^ 77 * |H| + 1 / 2 ^ 190 := by
     have := pm hCH d4; linarith only [this, hρ]
-  have t15 := fk_sin_t15 hCH hL hX2 hz ezh eg6'
-  obtain ⟨t16, t20, t21⟩ := fk_sin_cl hCL hS1h hS1l hL hXa hXX0 hXX2 hQb hmX en'
-  obtain ⟨t17, t18, t19⟩ := fk_sin_rem hH hL hCH hCL hXd hX0 hX1 hXXd hps
+  have t15 := fk_sin_t15 hCH ht0 hL hX2 hz ezh eg6'
+  obtain ⟨t16, t20, t21⟩ := fk_sin_cl hCL hS1h hS1l ht0 hL hXa hXX0 hXX2 hQb hmX en'
+  obtain ⟨t17, t18, t19⟩ := fk_sin_rem hH ht0 ht1 hL hCH hCL hXd hX0 hX1 hXXd hps
   have Ev' : |v + ve - CH * n| ≤ 1 / 2 ^ 115 * |H| + 1 / 2 ^ 198 := by linarith only [Ev, hρ]
-  refine ⟨?_, by linarith only [Bv, hρ], by linarith only [bts, hρ]⟩
+  refine ⟨?_, by linarith only [Bv, hρ], by linarith only [bts, hρ, ht0]⟩
   rw [key]
-  have ets'' : |ts - (CH * g7 + g8)| ≤ 1 / 2 ^ 80 * |H| + 1 / 2 ^ 130 := by
-    linarith only [ets', hρ]
+  have ets'' : |ts - (CH * g7 + g8)| ≤ 1 / 2 ^ 80 * |H| + (1 / 2 ^ 63 * t + 1 / 2 ^ 190) := by
+    linarith only [ets', hρ, ht0]
   have eg8'' : |g8 - (CL * n + ve)| ≤ 1 / 2 ^ 115 * |H| + 1 / 2 ^ 190 := by
     linarith only [eg8', hρ]
-  exact fk_sin_sum Ev' ets'' t1 t4 t5 t6 t7 t8 eg8'' t10 t11 t12 t13 t14 t15 t16 t17 t18 t19 t20
+  exact fk_sin_sum Ev' ht0 ets'' t1 t4 t5 t6 t7 t8 eg8'' t10 t11 t12 t13 t14 t15 t16 t17 t18 t19 t20
     t21
 
 /-! ## The leading part and the final sums -/
 
 /-- **The leading block.** `s0 + t0` against `sh + sl + (ch + cl)·rh + ch·rl`. -/
-private theorem fk_lead {SH SL CH CL H L p pe s0 se k1 yk2 k2 k3 k4 t0 : ℝ}
-    (hL : |L| ≤ 1 / 2 ^ 51 * |H| + 1 / 2 ^ 76) (hSL : |SL| ≤ 1 / 2 ^ 52 * |SH|) (hCH : |CH| ≤ 1) (hCL : |CL| ≤ 1 / 2 ^ 52)
+private theorem fk_lead {SH SL CH CL H L p pe s0 se k1 yk2 k2 k3 k4 t0 t : ℝ}
+    (ht0 : 0 ≤ t) (hL : |L| ≤ 1 / 2 ^ 51 * |H| + t) (hSL : |SL| ≤ 1 / 2 ^ 52 * |SH|) (hCH : |CH| ≤ 1) (hCL : |CL| ≤ 1 / 2 ^ 52)
     (ep : |p - CH * H| ≤ 1 / 9007199254740992 * |CH * H| + 1 / 2 ^ 200) (hpe : pe = CH * H - p)
     (es0 : |s0 - (SH + p)| ≤ 1 / 9007199254740992 * |SH + p| + 1 / 2 ^ 200)
     (hse : se = SH + p - s0)
@@ -852,8 +852,8 @@ private theorem fk_lead {SH SL CH CL H L p pe s0 se k1 yk2 k2 k3 k4 t0 : ℝ}
     (ek3 : |k3 - (k1 + k2)| ≤ 1 / 9007199254740992 * |k1 + k2| + 1 / 2 ^ 200)
     (ek4 : |k4 - CH * L| ≤ 1 / 9007199254740992 * |CH * L| + 1 / 2 ^ 200)
     (et0 : |t0 - (k3 + k4)| ≤ 1 / 9007199254740992 * |k3 + k4| + 1 / 2 ^ 200) :
-    |s0 + t0 - (SH + SL + (CH + CL) * H + CH * L)| ≤ 1 / 2 ^ 100 * (|SH| + |H|) + 1 / 2 ^ 127 ∧
-      |t0| ≤ 1 / 2 ^ 48 * (|SH| + |H|) + 1 / 2 ^ 75 ∧
+    |s0 + t0 - (SH + SL + (CH + CL) * H + CH * L)| ≤ 1 / 2 ^ 100 * (|SH| + |H|) + (1 / 2 ^ 51 * t + 1 / 2 ^ 185) ∧
+      |t0| ≤ 1 / 2 ^ 48 * (|SH| + |H|) + (2 * t + 1 / 2 ^ 185) ∧
       |s0| ≤ (1 + 1 / 2 ^ 51) * (|SH| + |H|) + 1 / 2 ^ 198 ∧
       |p| ≤ (1 + 1 / 2 ^ 53) * |H| + 1 / 2 ^ 200 := by
   have hσ := abs_nonneg SH
@@ -881,27 +881,27 @@ private theorem fk_lead {SH SL CH CL H L p pe s0 se k1 yk2 k2 k3 k4 t0 : ℝ}
   have hM3 : |k1 + k2| ≤ 1 / 2 ^ 49 * (|SH| + |H|) + 1 / 2 ^ 196 := by
     have := abs_add_le k1 k2; linarith only [this, b1, b2, hσ, hρ]
   obtain ⟨e3, b3⟩ := fk_err ek3 hM3
-  have hM4 : |CH * L| ≤ 1 / 2 ^ 51 * |H| + 1 / 2 ^ 76 := by
+  have hM4 : |CH * L| ≤ 1 / 2 ^ 51 * |H| + t := by
     rw [abs_mul]; exact (mul_le_of_le_one_left (abs_nonneg _) hCH).trans hL
   obtain ⟨e4, b4⟩ := fk_err ek4 hM4
   have hM5 : |k3 + k4| ≤ (1 / 2 ^ 49 + 1 / 2 ^ 100) * (|SH| + |H|) + 1 / 2 ^ 51 * |H| +
-      1 / 2 ^ 76 + 1 / 2 ^ 120 := by
-    have := abs_add_le k3 k4; linarith only [this, b3, b4, hσ, hρ]
+      (1 + 1 / 2 ^ 50) * t + 1 / 2 ^ 190 := by
+    have := abs_add_le k3 k4; linarith only [this, b3, b4, hσ, hρ, ht0]
   obtain ⟨e5, b5⟩ := fk_err et0 hM5
   have key : s0 + t0 - (SH + SL + (CH + CL) * H + CH * L) =
       (t0 - (k3 + k4)) + (k3 - (k1 + k2)) + (k1 - (SL + se)) + (k2 - (CL * H + pe)) +
         (k4 - CH * L) := by
     rw [hse, hpe]; ring
-  refine ⟨?_, by linarith only [b5, hσ, hρ], by linarith only [bs0, hσ, hρ], by linarith only [bp]⟩
+  refine ⟨?_, by linarith only [b5, hσ, hρ, ht0], by linarith only [bs0, hσ, hρ], by linarith only [bp]⟩
   rw [key]
   have := fk_abs_add (fk_abs_add (fk_abs_add (fk_abs_add e5 e3) e1) e2) e4
-  linarith only [this, hσ, hρ]
+  linarith only [this, hσ, hρ, ht0]
 
 /-- **The final sums.** The two Fast2Sums (their subtractions exact) and the sum of the tails. -/
-private theorem fk_final {s0 w v t0 tc ts h1 l1 h2 l2 q1 q2 q3 l σ ρ : ℝ} (hσ : 0 ≤ σ) (hρ : 0 ≤ ρ)
+private theorem fk_final {s0 w v t0 tc ts h1 l1 h2 l2 q1 q2 q3 l σ ρ t : ℝ} (ht0 : 0 ≤ t) (hσ : 0 ≤ σ) (hρ : 0 ≤ ρ)
     (bs0 : |s0| ≤ (1 + 1 / 2 ^ 51) * (σ + ρ) + 1 / 2 ^ 198) (bw : |w| ≤ 1 / 12000 * σ + 1 / 2 ^ 199)
-    (bv : |v| ≤ 1 / 29000 * ρ + 1 / 2 ^ 197) (bt0 : |t0| ≤ 1 / 2 ^ 48 * (σ + ρ) + 1 / 2 ^ 75)
-    (btc : |tc| ≤ 1 / 2 ^ 28 * σ + 1 / 2 ^ 180) (bts : |ts| ≤ 1 / 2 ^ 29 * ρ + 1 / 2 ^ 86)
+    (bv : |v| ≤ 1 / 29000 * ρ + 1 / 2 ^ 197) (bt0 : |t0| ≤ 1 / 2 ^ 48 * (σ + ρ) + (2 * t + 1 / 2 ^ 185))
+    (btc : |tc| ≤ 1 / 2 ^ 28 * σ + 1 / 2 ^ 180) (bts : |ts| ≤ 1 / 2 ^ 29 * ρ + (1 / 2 ^ 11 * t + 1 / 2 ^ 180))
     (eh1 : |h1 - (s0 + w)| ≤ 1 / 9007199254740992 * |s0 + w| + 1 / 2 ^ 200)
     (el1 : |l1 - (s0 - h1 + w)| ≤ 1 / 9007199254740992 * |s0 - h1 + w| + 1 / 2 ^ 200)
     (eh2 : |h2 - (h1 + v)| ≤ 1 / 9007199254740992 * |h1 + v| + 1 / 2 ^ 200)
@@ -910,62 +910,62 @@ private theorem fk_final {s0 w v t0 tc ts h1 l1 h2 l2 q1 q2 q3 l σ ρ : ℝ} (h
     (eq2 : |q2 - (tc + ts)| ≤ 1 / 9007199254740992 * |tc + ts| + 1 / 2 ^ 200)
     (eq3 : |q3 - (t0 + q2)| ≤ 1 / 9007199254740992 * |t0 + q2| + 1 / 2 ^ 200)
     (el : |l - (q1 + q3)| ≤ 1 / 9007199254740992 * |q1 + q3| + 1 / 2 ^ 200) :
-    |h2 + l - (s0 + w + v + t0 + tc + ts)| ≤ 1 / 2 ^ 78 * (σ + ρ) + (1 / 2 ^ 127 + 1 / 2 ^ 135) ∧
-      |l| ≤ 1 / 2 ^ 25 * (σ + ρ) + 1 / 2 ^ 74 ∧
+    |h2 + l - (s0 + w + v + t0 + tc + ts)| ≤ 1 / 2 ^ 78 * (σ + ρ) + (5 / 2 ^ 53 * t + 1 / 2 ^ 180) ∧
+      |l| ≤ 1 / 2 ^ 25 * (σ + ρ) + (3 * t + 1 / 2 ^ 170) ∧
       |h1 - (s0 + w)| ≤ 1 / 2 ^ 53 * (2 * (σ + ρ)) + 1 / 2 ^ 196 := by
   -- the Fast2Sums
   have hM1 : |s0 + w| ≤ 2 * (σ + ρ) + 1 / 2 ^ 197 := by
-    have := abs_add_le s0 w; linarith only [this, bs0, bw, hσ, hρ]
+    have := abs_add_le s0 w; linarith only [this, bs0, bw, hσ, hρ, ht0]
   obtain ⟨E1, B1⟩ := fk_eft (X := s0 + w) eh1
     (by rw [show s0 + w - h1 = s0 - h1 + w by ring]; exact el1) hM1
   obtain ⟨eh1', -⟩ := fk_err eh1 hM1
   have hM2 : |h1 + v| ≤ 3 * (σ + ρ) + 1 / 2 ^ 195 := by
     have h2 := abs_add_le h1 v; have h3 := abs_le_of_sub eh1'
-    linarith only [h2, h3, hM1, bv, hσ, hρ]
+    linarith only [h2, h3, hM1, bv, hσ, hρ, ht0]
   obtain ⟨E2, B2, eh2', -⟩ := fk_eft (X := h1 + v) eh2
     (by rw [show h1 + v - h2 = h1 - h2 + v by ring]; exact el2) hM2
   -- the tails
   have hMq1 : |l1 + l2| ≤ 1 / 2 ^ 49 * (σ + ρ) + 1 / 2 ^ 194 := by
-    have := abs_add_le l1 l2; linarith only [this, B1, B2, hσ, hρ]
+    have := abs_add_le l1 l2; linarith only [this, B1, B2, hσ, hρ, ht0]
   obtain ⟨Eq1, Bq1⟩ := fk_err eq1 hMq1
-  have hMq2 : |tc + ts| ≤ 1 / 2 ^ 28 * (σ + ρ) + 1 / 2 ^ 85 := by
-    have := abs_add_le tc ts; linarith only [this, btc, bts, hσ, hρ]
+  have hMq2 : |tc + ts| ≤ 1 / 2 ^ 28 * (σ + ρ) + (1 / 2 ^ 10 * t + 1 / 2 ^ 178) := by
+    have := abs_add_le tc ts; linarith only [this, btc, bts, hσ, hρ, ht0]
   obtain ⟨Eq2, Bq2⟩ := fk_err eq2 hMq2
-  have hMq3 : |t0 + q2| ≤ 1 / 2 ^ 27 * (σ + ρ) + (1 / 2 ^ 75 + 1 / 2 ^ 84) := by
-    have := abs_add_le t0 q2; linarith only [this, bt0, Bq2, hσ, hρ]
+  have hMq3 : |t0 + q2| ≤ 1 / 2 ^ 27 * (σ + ρ) + (9 / 4 * t + 1 / 2 ^ 177) := by
+    have := abs_add_le t0 q2; linarith only [this, bt0, Bq2, hσ, hρ, ht0]
   obtain ⟨Eq3, Bq3⟩ := fk_err eq3 hMq3
-  have hMl : |q1 + q3| ≤ 1 / 2 ^ 26 * (σ + ρ) + (1 / 2 ^ 75 + 1 / 2 ^ 83) := by
-    have := abs_add_le q1 q3; linarith only [this, Bq1, Bq3, hσ, hρ]
+  have hMl : |q1 + q3| ≤ 1 / 2 ^ 26 * (σ + ρ) + (5 / 2 * t + 1 / 2 ^ 176) := by
+    have := abs_add_le q1 q3; linarith only [this, Bq1, Bq3, hσ, hρ, ht0]
   obtain ⟨El, Bl⟩ := fk_err el hMl
   have key : h2 + l - (s0 + w + v + t0 + tc + ts) =
       (h2 + l2 - (h1 + v)) + (h1 + l1 - (s0 + w)) + (l - (q1 + q3)) + (q1 - (l1 + l2)) +
         (q3 - (t0 + q2)) + (q2 - (tc + ts)) := by ring
-  refine ⟨?_, ?_, by linarith only [eh1', hM1, hσ, hρ]⟩
+  refine ⟨?_, ?_, by linarith only [eh1', hM1, hσ, hρ, ht0]⟩
   · rw [key]
     have := fk_abs_add (fk_abs_add (fk_abs_add (fk_abs_add (fk_abs_add E2 E1) El) Eq1) Eq3) Eq2
-    linarith only [this, hσ, hρ]
-  · linarith only [Bl, hMl, hσ, hρ]
+    linarith only [this, hσ, hρ, ht0]
+  · linarith only [Bl, hMl, hσ, hρ, ht0]
 
 /-- **The total**: the blocks add up to `S·cos(H + L) + C·sin(H + L)`. -/
-private theorem fk_total {SH SL CH CL H L s0 w v t0 tc ts h2 l cHL sHL : ℝ}
-    (hCL : |CL| ≤ 1 / 2 ^ 52) (hL : |L| ≤ 1 / 2 ^ 51 * |H| + 1 / 2 ^ 76)
+private theorem fk_total {SH SL CH CL H L s0 w v t0 tc ts h2 l cHL sHL t : ℝ}
+    (hCL : |CL| ≤ 1 / 2 ^ 52) (ht0 : 0 ≤ t) (hL : |L| ≤ 1 / 2 ^ 51 * |H| + t)
     (Ecos : |w + tc - (SH + SL) * (cHL - 1)| ≤ 1 / 2 ^ 75 * |SH| + 1 / 2 ^ 180)
-    (Esin : |v + ts - (CH + CL) * (sHL - (H + L))| ≤ 1 / 2 ^ 75 * |H| + 1 / 2 ^ 129)
+    (Esin : |v + ts - (CH + CL) * (sHL - (H + L))| ≤ 1 / 2 ^ 75 * |H| + (1 / 2 ^ 54 * t + 1 / 2 ^ 178))
     (Elead : |s0 + t0 - (SH + SL + (CH + CL) * H + CH * L)| ≤
-      1 / 2 ^ 100 * (|SH| + |H|) + 1 / 2 ^ 127)
+      1 / 2 ^ 100 * (|SH| + |H|) + (1 / 2 ^ 51 * t + 1 / 2 ^ 185))
     (Efin : |h2 + l - (s0 + w + v + t0 + tc + ts)| ≤
-      1 / 2 ^ 78 * (|SH| + |H|) + (1 / 2 ^ 127 + 1 / 2 ^ 135)) :
-    |h2 + l - ((SH + SL) * cHL + (CH + CL) * sHL)| ≤ 1 / 2 ^ 74 * (|SH| + |H|) + 1 / 2 ^ 125 := by
+      1 / 2 ^ 78 * (|SH| + |H|) + (5 / 2 ^ 53 * t + 1 / 2 ^ 180)) :
+    |h2 + l - ((SH + SL) * cHL + (CH + CL) * sHL)| ≤ 1 / 2 ^ 74 * (|SH| + |H|) + (9 / 10 / 2 ^ 49 * t + 1 / 2 ^ 170) := by
   have hσ := abs_nonneg SH
   have hρ := abs_nonneg H
-  have t := pm hCL hL
+  have hCLt := pm hCL hL
   have key : h2 + l - ((SH + SL) * cHL + (CH + CL) * sHL) =
       (h2 + l - (s0 + w + v + t0 + tc + ts)) + (w + tc - (SH + SL) * (cHL - 1)) +
         (v + ts - (CH + CL) * (sHL - (H + L))) + (s0 + t0 - (SH + SL + (CH + CL) * H + CH * L)) -
           CL * L := by ring
   rw [key]
-  have := fk_abs_sub (fk_abs_add (fk_abs_add (fk_abs_add Efin Ecos) Esin) Elead) t
-  linarith only [this, hσ, hρ]
+  have := fk_abs_sub (fk_abs_add (fk_abs_add (fk_abs_add Efin Ecos) Esin) Elead) hCLt
+  linarith only [this, hσ, hρ, ht0]
 
 /-! ## The polynomials -/
 
@@ -1321,9 +1321,9 @@ private theorem fk_fmaN (nf : Bool) {a b c : Binary64} {A B C : ℝ} (fa : Fin64
   linarith only [h2, hPc, hM0]
 
 /-- **The kernel program**, with FMA or without (`nf`), against `sin(a + rh + rl) = S·cos(rh + rl) + C·sin(rh + rl)` with the
-table's `S ≈ sh + sl`, `C ≈ ch + cl`: finite, within `2^-74·(|sh| + |rh|) + 2^-125`, and the tail
-`l` small. -/
-theorem c64FKN_spec (nf : Bool) {NH S1h S1l S2 S3 S4 C2 C3 C4 sh sl ch cl rh rl : Binary64}
+table's `S ≈ sh + sl`, `C ≈ ch + cl`, on a reduction with `|rl| ≤ 2^-51·|rh| + t`: finite, within
+`2^-74·(|sh| + |rh|) + 0.9·2^-49·t + 2^-170`, and the tail `l` small. -/
+theorem c64FKN_specT (nf : Bool) {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤ 1 / 2 ^ 75) {NH S1h S1l S2 S3 S4 C2 C3 C4 sh sl ch cl rh rl : Binary64}
     (fNH : Fin64 NH) (fS1h : Fin64 S1h) (fS1l : Fin64 S1l) (fS2 : Fin64 S2) (fS3 : Fin64 S3)
     (fS4 : Fin64 S4) (fC2 : Fin64 C2) (fC3 : Fin64 C3) (fC4 : Fin64 C4)
     (fsh : Fin64 sh) (fsl : Fin64 sl) (fch : Fin64 ch) (fcl : Fin64 cl) (frh : Fin64 rh)
@@ -1342,7 +1342,7 @@ theorem c64FKN_spec (nf : Bool) {NH S1h S1l S2 S3 S4 C2 C3 C4 sh sl ch cl rh rl 
     (hSH : |val sh| ≤ 1) (hSL : |val sl| ≤ 1 / 2 ^ 52 * |val sh|) (hCH : |val ch| ≤ 1)
     (hCL : |val cl| ≤ 1 / 2 ^ 52)
     (hch0 : val ch = 0 ∨ 1 / 256 ≤ |val ch|) (hsh0 : val sh = 0 ∨ 1 / 64 ≤ |val sh|)
-    (hh : |val rh| ≤ 1 / 80) (hl : |val rl| ≤ 1 / 2 ^ 51 * |val rh| + 1 / 2 ^ 76)
+    (hh : |val rh| ≤ 1 / 80) (hl : |val rl| ≤ 1 / 2 ^ 51 * |val rh| + t)
     (hrh0 : val rh = 0 ∨ 1 / 2 ^ 200 ≤ |val rh|)
     (hrh1 : val sh = 0 → val rh = 0 ∨ 1 / 2 ^ 170 ≤ |val rh|) :
     Fin64 (c64FKSN nf NH S1h S1l S2 S3 S4 C2 C3 C4 sh sl ch cl rh rl).1 ∧
@@ -1351,14 +1351,14 @@ theorem c64FKN_spec (nf : Bool) {NH S1h S1l S2 S3 S4 C2 C3 C4 sh sl ch cl rh rl 
           val (c64FKSN nf NH S1h S1l S2 S3 S4 C2 C3 C4 sh sl ch cl rh rl).2 -
         ((val sh + val sl) * Real.cos (val rh + val rl) +
           (val ch + val cl) * Real.sin (val rh + val rl))| ≤
-        1 / 2 ^ 74 * (|val sh| + |val rh|) + 1 / 2 ^ 125 ∧
+        1 / 2 ^ 74 * (|val sh| + |val rh|) + (9 / 10 / 2 ^ 49 * t + 1 / 2 ^ 170) ∧
       |val (c64FKSN nf NH S1h S1l S2 S3 S4 C2 C3 C4 sh sl ch cl rh rl).2| ≤
-        1 / 2 ^ 25 * (|val sh| + |val rh|) + 1 / 2 ^ 74 := by
+        1 / 2 ^ 25 * (|val sh| + |val rh|) + (3 * t + 1 / 2 ^ 170) := by
   have h1 : |val rh| ≤ 1 := hh.trans (by norm_num)
   have hl1 : |val rl| ≤ 1 := by
     have : 1 / 2 ^ 51 * |val rh| ≤ 1 / 2 ^ 51 := by
       rw [mul_comm]; exact mul_le_of_le_one_left (by norm_num) h1
-    linarith only [this, hl]
+    linarith only [this, hl, ht1]
   have b1 : |val S1h| ≤ 1 := hS1h.trans (by norm_num)
   have b1l : |val S1l| ≤ 1 := hS1l.trans (by norm_num)
   have b2 : |val S2| ≤ 1 := hS2.trans (by norm_num)
@@ -1465,17 +1465,16 @@ theorem c64FKN_spec (nf : Bool) {NH S1h S1l S2 S3 S4 C2 C3 C4 sh sl ch cl rh rl 
   refine ⟨fh2, fl, ?_⟩
   -- the blocks
   obtain ⟨hX0, hX1, hz, hzz, hze, -⟩ := fk_z hh (weaken_η ez) eze
-  have hL75 : |val rl| ≤ 1 / 2 ^ 51 * |val rh| + 1 / 2 ^ 75 := by linarith only [hl]
-  obtain ⟨Ecos, Bw, Btc⟩ := fk_cos hh hL75 hSL rfl hX0 hX1 hz hzz hze vhs (weaken_η ew)
+  obtain ⟨Ecos, Bw, Btc⟩ := fk_cos hh ht1 hl hSL rfl hX0 hX1 hz hzz hze vhs (weaken_η ew)
     ewe (weaken_η ez2) hyc1 ec1 hyc2 ec2 (weaken_η epcs)
     (by have := weaken_η ea0; rwa [hNH] at this) hya1 ea1 (weaken_η eb) hya2 ea2 hya3 ea3 hytc etc
     hC2 hC3 hC4 hpc
-  obtain ⟨Esin, Bv, Bts⟩ := fk_sin hh hL75 hCH hCL rfl hX0 hX1 hz hzz hze (weaken_η em)
+  obtain ⟨Esin, Bv, Bts⟩ := fk_sin hh ht0 ht1 hl hCH hCL rfl hX0 hX1 hz hzz hze (weaken_η em)
     eme (weaken_η en) ene (weaken_η ev) eve hyd1 ed1 hyd2 ed2 (weaken_η ezz) (weaken_η epss)
     (weaken_η eg1) (weaken_η eg2) hyg3 eg3 hyg4 eg4 (weaken_η eg5)
     (by have := weaken_η ezh; rwa [hNH] at this) (weaken_η eg6) (weaken_η eg7) hyg8 eg8 hyts ets
     hS1h hS1l hS2 hS3 hS4 hps
-  obtain ⟨Elead, Bt0, Bs0, Bp⟩ := fk_lead hl hSL hCH hCL (weaken_η ep) hpe (weaken_η es0)
+  obtain ⟨Elead, Bt0, Bs0, Bp⟩ := fk_lead ht0 hl hSL hCH hCL (weaken_η ep) hpe (weaken_η es0)
     hse (weaken_η ek1) hyk2 ek2 (weaken_η ek3) (weaken_η ek4) (weaken_η et0)
   -- the subtractions of the Fast2Sums are exact
   have hη := η_le
@@ -1492,10 +1491,49 @@ theorem c64FKN_spec (nf : Bool) {NH S1h S1l S2 S3 S4 C2 C3 C4 sh sl ch cl rh rl 
     (weaken_η es0) (weaken_η eh1) Bs0 Bw Bv
   rw [d1e] at el1
   rw [d2e] at el2
-  obtain ⟨Efin, Bl, -⟩ := fk_final hσ hρ Bs0 Bw Bv Bt0 Btc Bts (weaken_η eh1)
+  obtain ⟨Efin, Bl, -⟩ := fk_final ht0 hσ hρ Bs0 Bw Bv Bt0 Btc Bts (weaken_η eh1)
     (weaken_η el1) (weaken_η eh2) (weaken_η el2) (weaken_η eq1) (weaken_η eq2) (weaken_η eq3)
     (weaken_η el)
-  exact ⟨fk_total hCL hl Ecos Esin Elead Efin, Bl⟩
+  exact ⟨fk_total hCL ht0 hl Ecos Esin Elead Efin, Bl⟩
+
+/-- **The kernel program**, with FMA or without (`nf`), against `sin(a + rh + rl) = S·cos(rh + rl) + C·sin(rh + rl)` with the
+table's `S ≈ sh + sl`, `C ≈ ch + cl`: finite, within `2^-74·(|sh| + |rh|) + 2^-125`, and the tail
+`l` small. -/
+theorem c64FKN_spec (nf : Bool) {NH S1h S1l S2 S3 S4 C2 C3 C4 sh sl ch cl rh rl : Binary64}
+    (fNH : Fin64 NH) (fS1h : Fin64 S1h) (fS1l : Fin64 S1l) (fS2 : Fin64 S2) (fS3 : Fin64 S3)
+    (fS4 : Fin64 S4) (fC2 : Fin64 C2) (fC3 : Fin64 C3) (fC4 : Fin64 C4)
+    (fsh : Fin64 sh) (fsl : Fin64 sl) (fch : Fin64 ch) (fcl : Fin64 cl) (frh : Fin64 rh)
+    (frl : Fin64 rl)
+    (hNH : val NH = -1 / 2) (hS1h : |val S1h| ≤ 1 / 5) (hS1l : |val S1l| ≤ 1 / 2 ^ 55)
+    (hS2 : |val S2| ≤ 1 / 119) (hS3 : |val S3| ≤ 1 / 5039) (hS4 : |val S4| ≤ 1 / 360000)
+    (hC2 : |val C2| ≤ 1 / 24) (hC3 : |val C3| ≤ 1 / 719) (hC4 : |val C4| ≤ 1 / 40000)
+    (hpc : |Real.cos (val rh) - (1 - val rh * val rh / 2 + val rh * val rh * (val rh * val rh) *
+      (val C2 + val rh * val rh * (val C3 + val rh * val rh * val C4)))| ≤
+        1 / 2 ^ 57 * (val rh * val rh * (val rh * val rh)))
+    (hps : |Real.sin (val rh) - (val rh + val rh * (val rh * val rh) * (val S1h + val S1l) +
+      val rh * (val rh * val rh * (val rh * val rh)) *
+        (val S2 + val rh * val rh * (val S3 + val rh * val rh * val S4)))| ≤
+        1 / 2 ^ 57 * (|val rh| * (val rh * val rh * (val rh * val rh))) +
+          1 / 2 ^ 100 * (|val rh| * (val rh * val rh)))
+    (hSH : |val sh| ≤ 1) (hSL : |val sl| ≤ 1 / 2 ^ 52 * |val sh|) (hCH : |val ch| ≤ 1)
+    (hCL : |val cl| ≤ 1 / 2 ^ 52)
+    (hch0 : val ch = 0 ∨ 1 / 256 ≤ |val ch|) (hsh0 : val sh = 0 ∨ 1 / 64 ≤ |val sh|)
+    (hh : |val rh| ≤ 1 / 80) (hl : |val rl| ≤ 1 / 2 ^ 51 * |val rh| + 1 / 2 ^ 76)
+    (hrh0 : val rh = 0 ∨ 1 / 2 ^ 200 ≤ |val rh|)
+    (hrh1 : val sh = 0 → val rh = 0 ∨ 1 / 2 ^ 170 ≤ |val rh|) :
+    Fin64 (c64FKSN nf NH S1h S1l S2 S3 S4 C2 C3 C4 sh sl ch cl rh rl).1 ∧
+      Fin64 (c64FKSN nf NH S1h S1l S2 S3 S4 C2 C3 C4 sh sl ch cl rh rl).2 ∧
+      |val (c64FKSN nf NH S1h S1l S2 S3 S4 C2 C3 C4 sh sl ch cl rh rl).1 +
+          val (c64FKSN nf NH S1h S1l S2 S3 S4 C2 C3 C4 sh sl ch cl rh rl).2 -
+        ((val sh + val sl) * Real.cos (val rh + val rl) +
+          (val ch + val cl) * Real.sin (val rh + val rl))| ≤
+        1 / 2 ^ 74 * (|val sh| + |val rh|) + 1 / 2 ^ 125 ∧
+      |val (c64FKSN nf NH S1h S1l S2 S3 S4 C2 C3 C4 sh sl ch cl rh rl).2| ≤
+        1 / 2 ^ 25 * (|val sh| + |val rh|) + 1 / 2 ^ 74 := by
+  obtain ⟨h1, h2, h3, h4⟩ := c64FKN_specT nf (t := 1 / 2 ^ 76) (by norm_num) (by norm_num) fNH fS1h fS1l fS2
+    fS3 fS4 fC2 fC3 fC4 fsh fsl fch fcl frh frl hNH hS1h hS1l hS2 hS3 hS4 hC2 hC3 hC4 hpc hps hSH hSL
+    hCH hCL hch0 hsh0 hh hl hrh0 hrh1
+  exact ⟨h1, h2, h3.trans (add_le_add le_rfl (by norm_num)), h4.trans (add_le_add le_rfl (by norm_num))⟩
 
 /-- **The kernel program** with FMA (`c64FKSN false`). -/
 theorem c64FK_spec {NH S1h S1l S2 S3 S4 C2 C3 C4 sh sl ch cl rh rl : Binary64}

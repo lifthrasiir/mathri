@@ -363,7 +363,10 @@ theorem d1CW_spec {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 27 ≤ |val x|)
       Fin64 (d1CWF5 x).2.2 ∧
       |val (d1CWF5 x).2.2| ≤ 1 / 2 ^ 50 * |val (d1CWF x).2.1| + 1 / 2 ^ 70 ∧
       |val (d1CWF x).2.1 + val (d1CWF5 x).2.2 - (val x - K * Real.pi / 128)| ≤
-        1 / 2 ^ 52 * |val x - K * Real.pi / 128| + 1 / 2 ^ 125 := by
+        1 / 2 ^ 52 * |val x - K * Real.pi / 128| + 1 / 2 ^ 125 ∧
+      |val (d1CWF x).2.2| ≤ 1 / 2 ^ 51 * |val (d1CWF x).2.1| + (1 / 2 ^ 112 * |(K : ℝ)| + 1 / 2 ^ 140) ∧
+      |val (d1CWF x).2.1 + val (d1CWF x).2.2 - (val x - K * Real.pi / 128)| ≤
+        1 / 2 ^ 102 * |val x - K * Real.pi / 128| + (1 / 2 ^ 163 * |(K : ℝ)| + 1 / 2 ^ 191) := by
   obtain ⟨K, hidx, -, hkff, hkv, hKp, hKb⟩ := d1CW_index hx hhi
   obtain ⟨⟨hNP1f, hNP1v⟩, ⟨hP2f, hP2v⟩, ⟨hP3f, hP3v⟩⟩ := d1CW_consts
   refine ⟨K, hidx, ?_⟩
@@ -492,6 +495,17 @@ theorem d1CW_spec {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 27 ≤ |val x|)
     have : |(K : ℝ) * qP3| ≤ 45900000000 * (234 / 10 ^ 37) := by
       rw [abs_mul]; exact mul_le_mul hKt hq3 (abs_nonneg _) (by norm_num)
     refine (abs_add_le _ _).trans ?_; linarith only [this, hweb']
+  have hK0' := abs_nonneg (K : ℝ)
+  have hKP3K : |(K : ℝ) * qP3 + val we| ≤ 7 / 8 * (1 / 2 ^ 112 * |(K : ℝ)|) + 1 / 2 ^ 200 := by
+    have hq3 : |(qP3 : ℝ)| ≤ 234 / 10 ^ 37 := by unfold qP3; push_cast; norm_num [abs_le]
+    have h3 : |(K : ℝ) * qP3| ≤ |(K : ℝ)| * (234 / 10 ^ 37) := pm le_rfl hq3
+    have hq : (qP2 : ℝ) ≤ 957 / 10 ^ 21 := by unfold qP2; push_cast; norm_num
+    have h2 : |(K : ℝ) * qP2| ≤ |(K : ℝ)| * (957 / 10 ^ 21) :=
+      pm le_rfl (by rw [abs_of_pos hqP2pos]; exact hq)
+    have h1 : |val we| ≤ 1 / 9007199254740992 * |(K : ℝ) * qP2| + 1 / 2 ^ 200 := by
+      rw [hwev, abs_sub_comm]; exact hwe'
+    refine (abs_add_le _ _).trans ?_
+    linarith only [h1, h2, h3, hK0']
   have hff : Fin64 f := fma_fin hkff hP3f hwef (by rw [hkv, hP3v]; exact fin_le (by linarith only [hKP3]))
   have hfe : |val f - (K * qP3 + val we)| ≤ 1 / 9007199254740992 * |(K : ℝ) * qP3 + val we| +
       1 / 2 ^ 200 := by
@@ -509,7 +523,7 @@ theorem d1CW_spec {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 27 ≤ |val x|)
   have hef' : |val (r1 - rh - w) - val f| ≤ 1 / 2 ^ 52 * |val rh| + (1 / 2 ^ 77 + 1 / 2 ^ 120) + 1 / 2 ^ 199 :=
     (abs_sub _ _).trans (by linarith only [hea, hfb])
   refine ⟨hrhf, hrlf, hrb.trans (mul_le_mul_of_nonneg_left (by norm_num) (by positivity)), by linarith only [hrhb], ?_, ?_, ?_, neg_fin hff,
-    ?_, ?_⟩
+    ?_, ?_, ?_, ?_⟩
   all_goals dsimp only
   · -- |rl|
     have hrle' := abs_le_of_sub hrle
@@ -557,5 +571,39 @@ theorem d1CW_spec {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 27 ≤ |val x|)
     rw [abs_sub_comm (val f)] at hfe
     refine (abs_add_three _ _ _).trans ?_
     linarith only [hrhe, h4, hfe, h2, hKP, abs_nonneg r]
+  · -- |rl| against `|K|`
+    have hfK := abs_le_of_sub hfe
+    have h1 := abs_sub (val (r1 - rh - w)) (val f)
+    have hrle' := abs_le_of_sub hrle
+    linarith only [hfK, h1, hrle', hKP3K, hea, hK0', abs_nonneg (val rh)]
+  · -- the error against `|K|`
+    have e : val rh + val (r1 - rh - w - f) - r =
+        (val (r1 - rh - w - f) - (val (r1 - rh - w) - val f)) +
+          (K * qP3 + val we - val f) + K * (Real.pi / 128 - (qP1 + qP2 + qP3)) := by
+      rw [hev]; have := hzr; linear_combination this
+    rw [e]
+    have hfK := abs_le_of_sub hfe
+    have h1 := abs_sub (val (r1 - rh - w)) (val f)
+    have h3 : |val rh| ≤ (1 + 1 / 2 ^ 52) * |r| + 2 * |z - r| + 1 / 2 ^ 199 := by
+      have h5 := abs_le_of_sub hrhe
+      have h6 := abs_le_of_sub (le_refl |z - r|)
+      linarith only [h5, h6, abs_nonneg r, abs_nonneg (z - r)]
+    have h7 : |z - r| ≤ 1 / 2 ^ 110 * |(K : ℝ)| + 1 / 2 ^ 200 := by
+      have hq3 : |(qP3 : ℝ)| ≤ 234 / 10 ^ 37 := by unfold qP3; push_cast; norm_num [abs_le]
+      have hq : (qP2 : ℝ) ≤ 957 / 10 ^ 21 := by unfold qP2; push_cast; norm_num
+      have h2 : |(K : ℝ) * qP2| ≤ |(K : ℝ)| * (957 / 10 ^ 21) :=
+        pm le_rfl (by rw [abs_of_pos hqP2pos]; exact hq)
+      have h8 : |Real.pi / 128 - qP1 - qP2| ≤ 1 / 2 ^ 169 + 234 / 10 ^ 37 := by
+        rw [show Real.pi / 128 - qP1 - qP2 = (Real.pi / 128 - (qP1 + qP2 + qP3)) + qP3 by ring]
+        exact (abs_add_le _ _).trans (add_le_add d1_P123 hq3)
+      have h9 := pm (le_refl |(K : ℝ)|) h8
+      rw [hzr]
+      refine (abs_add_le _ _).trans ?_
+      rw [hwev, abs_sub_comm (_ * _) (val w)]
+      linarith only [h2, h9, hwe', hK0']
+    rw [abs_sub_comm (val f)] at hfe
+    refine (abs_add_three _ _ _).trans ?_
+    have hKPK : |(K : ℝ) * (Real.pi / 128 - (qP1 + qP2 + qP3))| ≤ |(K : ℝ)| * (1 / 2 ^ 169) := pm le_rfl d1_P123
+    linarith only [hrle, h1, hfe, hKP3K, hfK, hea, hKPK, h3, h7, hK0', abs_nonneg r, abs_nonneg (val rh)]
 
 end Mathri.Sin

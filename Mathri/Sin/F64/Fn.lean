@@ -150,7 +150,7 @@ theorem d1CW_ok : D1CWOK d1CWF (1 / 2 ^ 62) := fun {x} hx hlo hhi => by
   exact ⟨K, h1, h2, h3, h4, h5, by linarith, h7, by linarith⟩
 
 theorem d1CW5_ok : D1CWOK d1CWF5 (1 / 2 ^ 52) := fun hx hlo hhi => by
-  obtain ⟨K, h1, h2, -, h4, h5, -, h7, -, h9, h10, h11⟩ := d1CW_spec hx hlo hhi
+  obtain ⟨K, h1, h2, -, h4, h5, -, h7, -, h9, h10, h11, -⟩ := d1CW_spec hx hlo hhi
   exact ⟨K, h1, h2, h9, h4, h5, h10, h7, h11⟩
 
 theorem d1Ker_ok {T : D1Tab} (hok : T.ok = true) : D1KerOK (d1Ker T.ws) 0 (1 / 2 ^ 62) := by

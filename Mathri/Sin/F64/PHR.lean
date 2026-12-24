@@ -146,10 +146,10 @@ private theorem d1_word {x : Binary64} (hx : Fin64 x) (hlo : 2 ^ 30 ≤ |val x|)
 
 /-- The final bounds, on real numbers: `X·128/π - K = V + ε`. -/
 private theorem d1PH_fin {X K V ε y : ℝ} (hred : X * (128 / Real.pi) - K = V + ε) (hε0 : 0 ≤ ε)
-    (hε1 : ε ≤ 1 / 2 ^ 130) (hV : |V + ε| ≤ 1 / 2 + 1 / 2 ^ 130)
+    (hε1 : ε ≤ 1 / 2 ^ 131 + 1 / 2 ^ 157) (hV : |V + ε| ≤ 1 / 2 + 1 / 2 ^ 130)
     (hy : |y - V * (Real.pi / 128)| ≤ 1 / 2 ^ 108 * |V| + 1 / 2 ^ 149) :
     |X - K * Real.pi / 128| ≤ Real.pi / 256 * (1 + 1 / 2 ^ 10) ∧
-      |y - (X - K * Real.pi / 128)| ≤ 1 / 2 ^ 102 * |X - K * Real.pi / 128| + 1 / 2 ^ 128 := by
+      |y - (X - K * Real.pi / 128)| ≤ 1 / 2 ^ 102 * |X - K * Real.pi / 128| + 1 / 2 ^ 135 := by
   have hpi := Real.pi_pos
   have hpi3 := Real.pi_gt_three
   have hpi4 := Real.pi_lt_d4
@@ -167,7 +167,7 @@ private theorem d1PH_fin {X K V ε y : ℝ} (hred : X * (128 / Real.pi) - K = V 
   · have e : y - (V + ε) * (Real.pi / 128) = (y - V * (Real.pi / 128)) - ε * (Real.pi / 128) := by ring
     rw [e]
     have h1 := abs_sub (y - V * (Real.pi / 128)) (ε * (Real.pi / 128))
-    have h2 : |ε * (Real.pi / 128)| ≤ 1 / 2 ^ 130 * (1 / 32) := by
+    have h2 : |ε * (Real.pi / 128)| ≤ (1 / 2 ^ 131 + 1 / 2 ^ 157) * (1 / 32) := by
       rw [abs_mul, abs_of_nonneg hε0, abs_of_pos hq]
       exact mul_le_mul hε1 (by linarith) hq.le (by norm_num)
     have h3 : |V| ≤ |V + ε| + 1 / 2 ^ 130 := by
@@ -178,16 +178,16 @@ private theorem d1PH_fin {X K V ε y : ℝ} (hred : X * (128 / Real.pi) - K = V 
 
 set_option maxRecDepth 20000 in
 /-- **The Payne–Hanek reduction** for `|x| ≥ 2^30`, of `X = |x|`: the index `k ≡ K (mod 256)` and
-`rh + rl ≈ X - Kπ/128`, as `d1_core` takes them. -/
-theorem d1PH_spec {x : Binary64} (hx : Fin64 x) (hlo : 2 ^ 30 ≤ |val x|) :
+`rh + rl ≈ X - Kπ/128`, with the absolute errors it has. -/
+theorem d1PH_specT {x : Binary64} (hx : Fin64 x) (hlo : 2 ^ 30 ≤ |val x|) :
     ∃ K : ℤ, ((d1PHR x).1.toNat : ℤ) % 256 = K % 256 ∧
       Fin64 (d1PHR x).2.1 ∧ Fin64 (d1PHR x).2.2 ∧
       |(|val x|) - K * Real.pi / 128| ≤ Real.pi / 256 * (1 + 1 / 2 ^ 10) ∧
       |val (d1PHR x).2.1| ≤ 1 / 80 ∧
-      |val (d1PHR x).2.2| ≤ 1 / 2 ^ 51 * |val (d1PHR x).2.1| + 1 / 2 ^ 76 ∧
+      |val (d1PHR x).2.2| ≤ 1 / 2 ^ 51 * |val (d1PHR x).2.1| + 1 / 2 ^ 84 ∧
       (val (d1PHR x).2.1 = 0 ∨ 1 / 2 ^ 200 ≤ |val (d1PHR x).2.1|) ∧
       |val (d1PHR x).2.1 + val (d1PHR x).2.2 - (|val x| - K * Real.pi / 128)| ≤
-        1 / 2 ^ 102 * |(|val x|) - K * Real.pi / 128| + 1 / 2 ^ 128 := by
+        1 / 2 ^ 102 * |(|val x|) - K * Real.pi / 128| + 1 / 2 ^ 135 := by
   obtain ⟨hE1, hE2, habs⟩ := d1_word hx hlo
   have hR : d1PHR x = ((d1PHI (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&&
       0x7fffffffffffffff#64)).1, (d1PHF (cvt64F (d1PHI (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&&
@@ -287,5 +287,20 @@ theorem d1PH_spec {x : Binary64} (hx : Fin64 x) (hlo : 2 ^ 30 ≤ |val x|) :
       constructor <;> linarith only [hL', hL0, hε0, hε1']) herr
   push_cast
   exact ⟨hA, hrh, hrl, hrh0, hB⟩
+
+/-- **The Payne–Hanek reduction** for `|x| ≥ 2^30`, of `X = |x|`: the index `k ≡ K (mod 256)` and
+`rh + rl ≈ X - Kπ/128`, as `d1_core` takes them. -/
+theorem d1PH_spec {x : Binary64} (hx : Fin64 x) (hlo : 2 ^ 30 ≤ |val x|) :
+    ∃ K : ℤ, ((d1PHR x).1.toNat : ℤ) % 256 = K % 256 ∧
+      Fin64 (d1PHR x).2.1 ∧ Fin64 (d1PHR x).2.2 ∧
+      |(|val x|) - K * Real.pi / 128| ≤ Real.pi / 256 * (1 + 1 / 2 ^ 10) ∧
+      |val (d1PHR x).2.1| ≤ 1 / 80 ∧
+      |val (d1PHR x).2.2| ≤ 1 / 2 ^ 51 * |val (d1PHR x).2.1| + 1 / 2 ^ 76 ∧
+      (val (d1PHR x).2.1 = 0 ∨ 1 / 2 ^ 200 ≤ |val (d1PHR x).2.1|) ∧
+      |val (d1PHR x).2.1 + val (d1PHR x).2.2 - (|val x| - K * Real.pi / 128)| ≤
+        1 / 2 ^ 102 * |(|val x|) - K * Real.pi / 128| + 1 / 2 ^ 128 := by
+  obtain ⟨K, h1, h2, h3, h4, h5, h6, h7, h8⟩ := d1PH_specT hx hlo
+  exact ⟨K, h1, h2, h3, h4, h5, h6.trans (add_le_add le_rfl (by norm_num)), h7,
+    h8.trans (add_le_add le_rfl (by norm_num))⟩
 
 end Mathri.Sin
