@@ -1592,7 +1592,8 @@ def main (args : List String) : IO UInt32 := do
         (q.nfAnyMode.isSome || (q.when == .nofma && q.anyMode.isSome))) then
       IO.eprintln s!"Registry.anyModes32NoFma: {a.name} reaches no program"; return 1
   -- every entry of `altModes32` reaches a program; its fallback is printed hidden, guard-free on
-  -- every width the caller calls it
+  -- every width the caller calls it: SPMD versions that run a program of their own need its proof
+  -- in every mode (`crModes32Spmd`, `crModes32SpmdNoFma`), which also takes their guard away
   for a in altRefs do
     if !progs.any (fun q => q.alt.isSome && q.when != .nofma && q.name == a.name) then
       IO.eprintln s!"Registry.altModes32: {a.name} reaches no program"; return 1
@@ -1617,14 +1618,16 @@ def main (args : List String) : IO UInt32 := do
       (r.when == .any && r.nf.isNone && is r.alt)
     if fmaCallers.isEmpty && nfCallers.isEmpty then progs' := progs'.push q; continue
     if !fmaCallers.isEmpty && (q.when == .nofma || (q.anyMode.isNone && q.crMode.isNone) ||
-        q.vtheorem.isSome) then
+        (q.vtheorem.isSome && q.vcrMode.isNone)) then
       IO.eprintln s!"{q.name}: a fallback, but not guard-free on every width"; return 1
     -- without FMA the fallback is the FMA-free program under its name, which must exist there and
     -- be guard-free on every width (and so has no FMA)
     if !nfCallers.isEmpty then
       let ok := q.when != .fma && match q.nf with
-        | some _ => (q.nfAnyMode.isSome || q.nfCrMode.isSome) && q.nvtheorem.isNone
-        | none => (q.anyMode.isSome || q.crMode.isSome) && q.vtheorem.isNone
+        | some _ => (q.nfAnyMode.isSome || q.nfCrMode.isSome) &&
+          (q.nvtheorem.isNone || q.nvcrMode.isSome)
+        | none => (q.anyMode.isSome || q.crMode.isSome) &&
+          (q.vtheorem.isNone || q.vcrMode.isSome)
       if !ok then
         IO.eprintln s!"{q.name}: a fallback without FMA, but not an FMA-free program guard-free on \
           every width"
