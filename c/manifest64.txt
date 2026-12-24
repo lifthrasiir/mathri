@@ -134,9 +134,11 @@ mathri_cbrt_p21 21 any
 mathri_cbrt_p12 12 any
 mathri_cbrt_p5 5 any
 mathri_cbrt_cr cr any
+mathri_cbrt_cr_int cr fma
 mathri_rsqrt_p2 2 any
 mathri_rsqrt_cr cr any
 mathri_rsqrt_p43 43 any
+mathri_rsqrt_cr_int cr fma
 mathri_erf_p4 4 any
 mathri_erf_p0 0 any
 mathri_erf_cr cr any
