@@ -3,7 +3,7 @@
 # and when.
 
 # The C printer and the differential tests import every certified program: 8.3-8.9 GB each on
-# Windows (2026-12-16).
+# Windows (2026-12-16). mathri-emit on Linux: 12.7 GB, 11 minutes (2026-12-24).
 mathri-emit         16
 MathriEmit          16
 diff-eval*          16
