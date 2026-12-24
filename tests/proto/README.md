@@ -4,6 +4,6 @@ the library, and nothing here is certified: each file says how to build, check a
 * `log64_fast.h`, `log64_fast.c`: the fast paths of `log`, `log2`, `log10`, `log1p`, `asinh`,
   `acosh` and `atanh` in front of the present correctly rounded programs. `log64_fast_tab.h` is
   written by `tools/synth_log64_fast.py`.
-* `log64_var.h`, `log64_var.c`: two variants of them, `log` on 512 intervals and `atanh` without the final
-  halving, measured and not taken (`docs/log.md`). `log64_var_tab.h` is written by
+* `log64_var.h`, `log64_var.c`: variants of them, `log` on 512 intervals (not taken) and `atanh` without the
+  final halving (`mathri_atanh_cr` now) (`docs/log.md`). `log64_var_tab.h` is written by
   `tools/synth_log64_fast.py var`.

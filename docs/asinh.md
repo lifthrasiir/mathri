@@ -138,7 +138,7 @@ With FMA, the three `cr` programs run the fast path of `log_cr` ([log.md](log.md
 |---|---|---|---|
 | `asinh` | `2^-26 ≤ \|x\| < 2^1000`, `a = \|x\|` | `a + √(1 + a²)` | the sign of `x` |
 | `acosh` | `1 < x < 2^1000` | `x + √((x - 1)(x + 1))` | |
-| `atanh` | `2^-26 ≤ \|x\| < 1` | `(1 + x)/(1 - x)` | halved |
+| `atanh` | `2^-26 ≤ \|x\| < 1` | `(1 + x)/(1 - x)` | halved in the kernel, below |
 
     √(sh + sl):      r = √sh,  rl = (fma(-r, r, sh) + sl)·(0.5/r)                  fsSqrt_spec
     asinh, a < 2^25: p = a·a,  sh = 1 + p,  sl = (p - (sh - 1)) + fma(a, a, -p)
@@ -150,6 +150,28 @@ With FMA, the three `cr` programs run the fast path of `log_cr` ([log.md](log.md
                      X = n/D,  T = (fma(-X, D, n) + fma(-X, dl, nl))·(1/D)
 
 `X + T` is within 2<sup>-99</sup> of its value, relatively, and `|T| ≤ 3.25·2^-53·X` (`Mathri.Asinh.FsArg`); as the logarithm is at least 2<sup>-27</sup>, the part `|h|·2^-70` of the test's width covers the first. The kernel does not divide by `X`, so `asinh` and `acosh` divide once and `atanh` twice, side by side. `x² - 1` as a product has no cancellation, and `atanh` keeps the sign of `x` through the quotient. The M4 timings above were taken before these fast paths; those of a cloud machine are in [log.md](log.md#the-fast-path-of-cr).
+
+`atanh` takes `log(X + T)/2` as the logarithm in base `e²`, with nothing to halve at the end (`Mathri/Asinh/F64/CR/AtanhHalf*.lean`). With `kk`, `R` and the names of [log.md](log.md#the-fast-path-of-cr):
+
+    w  = fma(z/2, R, -1/2)                                       = v/2, exact; z/2 is the word of z less 2^52
+    s  = fma(kk, CH', Lh'),  lo = fma(kk, CL', Ll')              the tables of base e² (R is log's)
+    d  = T·(2^(-k-1)·R),  a = lo + fma(-(w + w), d, d)
+    h  = s + w,  w2 = w·w
+    q  = fma(w2, fma(w2, fma(w, 64·P5, 32·P4), fma(w, 16·P3, 8·P2)), fma(w, 4·P1, 2·P0))
+    l  = fma(w2, q, ((s - h) + w) + a),  e = fma(w2, 4·cE'·2^-53, |h|·2^-70)      cE' = 3.6875
+    h + (l - e) = h + (l + e)  →  h + l,  else the slow path
+
+* The reduction and the tables are those of `lfRed_spec` with `L = 2`, and `w` is exact because `v` is (`ahW_spec`).
+* Every step in `w` is a power of two times the step in `v`, and so is its rounding (`rnd_scale`), so the error analysis of `log`'s kernel on real numbers holds as it is, for the coefficients `P_i/2` of base `e²` (`ahOut_spec`, `ahDD_spec`; the instance is `atanhHalfFn_spec`).
+
+`mathri_atanh_cr_ln`, a work version, is the fast path in base `e` with the halving at the end. On the cloud machine of [log.md](log.md#two-variants), the two programs of the library in turn, in TSC cycles, latency / throughput, the minimum of three runs of two function alignments each (`tests/proto/log64_var.c`):
+
+| | clang 18 | gcc 13 |
+|---|---|---|
+| `mathri_atanh_cr` | 40.6 / 15.3 | 42.4 / 15.9 |
+| `mathri_atanh_cr_ln` | 42.3 / 15.6 | 44.5 / 16.1 |
+
+It is 4–5% in latency, for 2 KB of tables; the latency was the lower one in each of the 12 runs. `tests/bench_table.c` gives the same difference (0.9–1.2 ns of 21–22) and, with clang, 27.5 / 3.22 ns against 28.7 / 3.44 for `x4`, and no clear difference for `x2` and `x8`.
 
 ### `asinh`: correct rounding
 

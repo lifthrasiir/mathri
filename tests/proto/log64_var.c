@@ -1,9 +1,10 @@
 /* Time the variants of tests/proto/log64_var.h against the prototypes they vary and, with LOG64_NEW, the
- * certified programs (mathri_new_log, mathri_new_atanh). With the objects of tests/proto/log64_fast.c:
+ * library's certified programs: mathri_atanh_cr is 6b, mathri_atanh_cr_ln the one before it. With the objects of tests/proto/log64_fast.c:
  *
  *   for k in 1 2; do clang $CF -DLOG64_PROBE -DLOG64_VAR=$k tests/proto/log64_fast.c $B/cr_*.o $B/libmathri.a \
  *     -lmpfr -lgmp -lm -lpthread -o $B/check_var$k; done      (run as check)
  *   clang $CF tests/proto/log64_var.c $B/libmathri.a -lm -o $B/bench_var
+ *   (with -DLOG64_NEW where the library, built with -DMATHRI_IMPLS=1, has mathri_atanh_cr_ln)
  *
  * TSC cycles (ns where there is no TSC) on the inputs of tests/bench_table.c, the candidates in turn within
  * every round, the minimum and the median over the rounds: latency, throughput, and latency when 64
@@ -22,17 +23,17 @@ static double now(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t);
 #include "log64_var.h"
 typedef double (*fn)(double);
 #ifdef LOG64_NEW
-double mathri_new_log(double), mathri_new_atanh(double);
+double mathri_impl_atanh_cr_ln(double);
 #endif
 static const struct { const char *name; fn f; int g; } C[] = {
   {"log", proto_log, 0}, {"log 1b (512, cubic)", proto_log_1b, 0},
 #ifdef LOG64_NEW
-  {"log certified", mathri_new_log, 0},
+  {"mathri_log_cr", mathri_impl_log_cr, 0},
 #endif
   {"atanh", proto_atanh, 1}, {"atanh 6b (own table)", proto_atanh_6b, 1}, {"atanh 6c (log's table)", proto_atanh_6c, 1},
   {"atanh 6d (v beside w)", proto_atanh_6d, 1},
 #ifdef LOG64_NEW
-  {"atanh certified", mathri_new_atanh, 1},
+  {"mathri_atanh_cr_ln", mathri_impl_atanh_cr_ln, 1}, {"mathri_atanh_cr", mathri_impl_atanh_cr, 1},
 #endif
 };
 enum { NC = sizeof C / sizeof *C, M = 1 << 14, ROUNDS = 401, LINES = 1 << 12 };

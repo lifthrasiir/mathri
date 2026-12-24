@@ -112,25 +112,25 @@ On a cloud machine (Intel Xeon, Sapphire Rapids class, 2.1 GHz TSC; not the M4 o
 | `acosh` | 27.5 / 6.02 | 36.5 / 9.77 | 31.2 / 3.85 | 42.9 / 6.08 | 41.6 / 2.70 | 60.1 / 4.78 |
 | `atanh` | 24.2 / 5.38 | 33.8 / 8.83 | 28.8 / 3.50 | 39.1 / 5.32 | 37.9 / 2.62 | 50.6 / 4.14 |
 
-`before` is the program without the fast path, for x2, x4 and x8 its SPMD versions. The new programs were measured from C printed one by one, outside the library that `mathri-emit` writes.
+`before` is the program without the fast path, for x2, x4 and x8 its SPMD versions. The new programs were measured from C printed one by one, outside the library that `mathri-emit` writes. `new` for `atanh` is `mathri_atanh_cr_ln`; `mathri_atanh_cr` is a little faster ([asinh.md](asinh.md#the-fast-paths-of-cr)).
 
-### Two variants, not taken
+### Two variants
 
-`tests/proto/log64_var.h` has C prototypes of two refinements, neither of them proved. On the same cloud machine, in TSC cycles (`tests/proto/log64_var.c`, latency / throughput, the minimum over the rounds and over several function alignments; the differences in latency keep their sign and size in every one of them):
+`tests/proto/log64_var.h` has C prototypes of two refinements. On the same cloud machine, in TSC cycles (`tests/proto/log64_var.c`, latency / throughput, the minimum over the rounds and over several function alignments; the differences in latency keep their sign in every one of them):
 
 | | clang 18 | gcc 13 |
 |---|---|---|
 | `log`, the fast path above | 29.3 / 8.2 | 30.4 / 8.7 |
 | `log` on 512 intervals with a cubic | 27.8 / 8.1 | 28.5 / 8.6 |
-| `atanh`, the fast path | 42.8 / 15.1 | 44.3 / 15.5 |
+| `atanh`, the fast path above | 42.8 / 15.1 | 44.3 / 15.5 |
 | `atanh`, kernel in base `e²`, table of its own | 39.4 / 14.4 | 42.2 / 15.7 |
 | the same on `log`'s table, halved on the way | 40.8 / 15.1 | 44.1 / 16.5 |
 | base `e²`, with `v` computed beside `v/2` | 41.0 / 15.1 | 42.7 / 15.8 |
 
-* 512 intervals (`|v| < 2^-9`, still exact) save two FMAs and 1.5–2 cycles, 5–7% of the latency, and nothing in throughput. The tables grow from 3 to 12 KB, and with the cubic's 820·2<sup>-53</sup> the test needs `cE` = 847.875 and fails on 0.44% of the bench's inputs instead of 0.03%: for 8 lanes that is about one call in 28.
-* `atanh = log(X + T)/2` in base `e²` needs no halving at the end: `z/2·R - 1/2 = v/2` is exact too. It saves 2–3.5 cycles, 5–8% of the latency, for one function, 2 KB more of tables and a second proof of the polynomial's rounding errors, whose bounds assume coefficients of at most 3/4 (these go up to 9.3). The form that would reuse that proof, with `v` beside `v/2`, saves less than 2 cycles.
+* **512 intervals: not taken, and not proved.** `|v| < 2^-9`, still exact, saves two FMAs and 1.5–2 cycles, 5–7% of the latency, and nothing in throughput. The tables grow from 3 to 12 KB, and with the cubic's 820·2<sup>-53</sup> the test needs `cE` = 847.875 and fails on 0.44% of the bench's inputs instead of 0.03%: for 8 lanes that is about one call in 28. It has not been timed on an M4.
+* **`atanh` in base `e²`: `mathri_atanh_cr` runs it** ([asinh.md](asinh.md#the-fast-paths-of-cr)). `atanh_cr` before it is the work version `mathri_atanh_cr_ln`.
 
-Both gave no wrong result against CORE-MATH on 1.6·10<sup>6</sup> inputs of each of five classes. The small arguments of `log1p` (`|x| < 2^-26`) stay with the slow path: the bench's inputs do not reach them.
+Neither gave a wrong result against CORE-MATH on 1.6·10<sup>6</sup> inputs of each of five classes. The small arguments of `log1p` (`|x| < 2^-26`) stay with the slow path: the bench's inputs do not reach them.
 
 ## Correct rounding
 

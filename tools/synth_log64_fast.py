@@ -28,7 +28,7 @@ Without arguments, writes `Mathri/{Log,Log2,Log10}/F64/CR/FastData.lean` and
 argument: `D1` for `log1p`, `D3` for `asinh`, `acosh` and `atanh`) and
 `Mathri/Asinh/F64/CR/AtanhHalfData.lean`, whose checks Lean's kernel
 and `interval` do again; with `c OUT.h`, the tables of `tests/proto/log64_fast.c`; with `var OUT.h`, those of
-the two variants that were measured and not taken (`tests/proto/log64_var.h`).
+the variants of `tests/proto/log64_var.h`.
 
     .venv/bin/python tools/synth_log64_fast.py [c OUT.h | var OUT.h]
 """
