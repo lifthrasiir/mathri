@@ -52,7 +52,9 @@ As in binary32, `RN(y·LH)` is within `2^(N+1)` ulp of `log10 x` with no axiom (
 
 ## Correct rounding
 
-`mathri_log10_cr` first looks `x` up among the powers of ten (`Mathri/Log10/F64/Pow.lean`): `10^0 … 10^22` have distinct exponents modulo 128, so a 128-entry table indexed by the exponent field holds the word of the power of ten with that exponent (or 0), and a second the binary64 `k`. When the word of `x` is in its slot, the result is `k`, exactly and with no flag (`lgPow_hit_round`). Otherwise it runs `log`'s Ziv test on the same values, with `e = RN(rh·2^-63)`:
+With FMA, `mathri_log10_cr` runs the fast path of `log_cr` ([log.md](log.md#the-fast-path-of-cr)) in base 10, as `log2_cr` does ([log2.md](log2.md#correct-rounding)), with `cE = 1.75`: theorem `Mathri.Log10.F64.CR.Gen.cr`. The powers of ten need no lookup there: at `x = 10^k` both ends of the test round to `k`, which may raise *inexact*. Where the test fails, and off the positive normal numbers, it calls the program below, which is also the whole program without FMA (work version `mathri_log10_cr_base2`).
+
+That program first looks `x` up among the powers of ten (`Mathri/Log10/F64/Pow.lean`): `10^0 … 10^22` have distinct exponents modulo 128, so a 128-entry table indexed by the exponent field holds the word of the power of ten with that exponent (or 0), and a second the binary64 `k`. When the word of `x` is in its slot, the result is `k`, exactly and with no flag (`lgPow_hit_round`). Otherwise it runs `log`'s Ziv test on the same values, with `e = RN(rh·2^-63)`:
 
     lb = rh + fma(l, LH, t - e),  ub = rh + fma(l, LH, t + e)
 

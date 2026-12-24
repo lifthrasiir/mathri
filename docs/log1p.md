@@ -71,6 +71,13 @@ On an Apple M4, measured as in [timings.md](timings.md) on `|x|` for the `|x| â‰
 
 ### `mathri_log1p_cr` (FMA) and its FMA-free variant
 
+With FMA, for `2^-26 â‰¤ |x|`, `-1 < x < 2^53`, `mathri_log1p_cr` runs the fast path of `log_cr` ([log.md](log.md#the-fast-path-of-cr)) on a double-double argument, theorem `Mathri.Log1p.F64.CR.Gen.cr`:
+
+    X = 1 + x,  T = x - (X - 1)              X + T = 1 + x exactly
+    log(X + T)                               lfDD_spec, cE = 5.125
+
+`X - 1` is a binary64 for every `|x| < 2^53`, since `1` is a multiple of the unit of `x`: Fast2Sum works with `1` as the larger term even where `x` is larger, so no comparison is needed (`lfOnePlus_spec`). Where the test fails, and on the other inputs, it calls the program below, which is also the whole program without FMA (work version `mathri_log1p_cr_base2`).
+
 `Mathri.Log1p.F64.CR.Inst` (the files `Mathri/Log1p/F64/CR/`), in round-to-nearest:
 
     |x| < 2^-54:            x                      RN(log1p x) = x (`lpCR_tiny`, no axiom)

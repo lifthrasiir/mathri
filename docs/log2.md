@@ -159,7 +159,13 @@ Without FMA, `p26` costs about 10% over its FMA program, and has three times the
 
 ## Correct rounding
 
-`mathri_log2_cr` runs the fast path with Ziv's test: with `e = h·2^-63`, if `h + (l - e)` and `h + (l + e)` round to the same binary64, that is `RN(log2 x)` (`Mathri.Sin.c64_ziv`, shared with `sin`). Otherwise it calls the accurate path on the word of `x'`, its sign bit set when `x` was scaled. That path is a straight-line integer program in 256-bit fixed point (`Mathri/Log2/F64/CR/Acc.lean`, `LinAcc.lean`), on the same reduction:
+With FMA, `mathri_log2_cr` runs the fast path of `log_cr` ([log.md](log.md#the-fast-path-of-cr)) in base 2, theorem `Mathri.Log2.F64.CR.Gen.cr`. The leading coefficient is a double-double `C0h + C0l ≈ 1/log 2`:
+
+    t = v·C0h,  h = s + t,  l = fma(v2, q, ((s - h) + t) + (fma(v, C0h, -t) + fma(v, C0l, lo)))
+
+with `CH = 1`, `CL = 0` and `cE = 5.875` (`lfLg_spec`). At a power of two `v = 0` and `h` is the exponent. Where the test fails, and off the positive normal numbers, it calls the rest of this section, which is also the whole program without FMA (work version `mathri_log2_cr_base2`).
+
+That program runs the kernel of [the faithful one](#the-faithful-program) with Ziv's test: with `e = h·2^-63`, if `h + (l - e)` and `h + (l + e)` round to the same binary64, that is `RN(log2 x)` (`Mathri.Sin.c64_ziv`, shared with `sin`). Otherwise it calls the accurate path on the word of `x'`, its sign bit set when `x` was scaled. That path is a straight-line integer program in 256-bit fixed point (`Mathri/Log2/F64/CR/Acc.lean`, `LinAcc.lean`), on the same reduction:
 
     Z = z·2^53,  P = Z·Rn[j] = z·R[j]·2^96              Rn[j] = R[j]·2^43, exact
     a = |w|·2^128 = |P - 2^96|·2^32,  neg = (w < 0)      exact, a ≤ 2^120

@@ -130,6 +130,27 @@ With `a = |x|` and the sign put back (`Mathri/Asinh/F64/AtanhFn.lean`):
 
 `1 - RN(1 - a)` is exact (Sterbenz, or `RN(1 - a) = 1 - a` from `a = 1/2` up: `atr_one_sub_exact`). The remainder `N - q·D` is about `2^-52`, so each of its roundings costs about `2^-105` against `t ≥ 1/D`, and `q + ql` is within `t/2^98` of `t = (1 + a)/(1 - a)`, with `q ≥ 1` and `|ql| ≤ q/2^48` (`atanh_div_real`, `atanhT_spec`). The logarithm is within `log t/2^54` of `log t = 2·atanh a` before its last rounding, and the halving is exact (`atanh_mid_real`, `atanh_half_ulp`). The poles `±1` give `±∞` and every other input outside `(-1, 1)` a NaN. The largest error measured is 0.6667 ulp.
 
+### The fast paths of `cr`
+
+With FMA, the three `cr` programs run the fast path of `log_cr` ([log.md](log.md#the-fast-path-of-cr)) on an argument `X + T` of their own, theorems `Mathri.Asinh.F64.CR.Gen.asinh_cr`, `acosh_cr` and `atanh_cr` (`Mathri/Asinh/F64/CR/*Fast*X*.lean`). Where its rounding test fails, and on the inputs left out below, each calls the program of the next sections, which is also the whole program without FMA (work versions `mathri_<f>_cr_base2`).
+
+| Function | Inputs | `X + T` | Then |
+|---|---|---|---|
+| `asinh` | `2^-26 ≤ \|x\| < 2^1000`, `a = \|x\|` | `a + √(1 + a²)` | the sign of `x` |
+| `acosh` | `1 < x < 2^1000` | `x + √((x - 1)(x + 1))` | |
+| `atanh` | `2^-26 ≤ \|x\| < 1` | `(1 + x)/(1 - x)` | halved |
+
+    √(sh + sl):      r = √sh,  rl = (fma(-r, r, sh) + sl)·(0.5/r)                  fsSqrt_spec
+    asinh, a < 2^25: p = a·a,  sh = 1 + p,  sl = (p - (sh - 1)) + fma(a, a, -p)
+                     X = r + a,  T = (a - (X - r)) + rl
+    acosh, x < 2^25: g = x - 1,  p = x + 1,  sh = g·p,  sl = fma(g, 1 - (p - x), fma(g, p, -sh))
+                     X = x + r,  T = (r - (X - x)) + rl
+    from 2^25 on:    X = 2a,  T = ±0.5/a
+    atanh:           n + nl = 1 + x,  D + dl = 1 - x                               as in log1p
+                     X = n/D,  T = (fma(-X, D, n) + fma(-X, dl, nl))·(1/D)
+
+`X + T` is within 2<sup>-99</sup> of its value, relatively, and `|T| ≤ 3.25·2^-53·X` (`Mathri.Asinh.FsArg`); as the logarithm is at least 2<sup>-27</sup>, the part `|h|·2^-70` of the test's width covers the first. The kernel does not divide by `X`, so `asinh` and `acosh` divide once and `atanh` twice, side by side. `x² - 1` as a product has no cancellation, and `atanh` keeps the sign of `x` through the quotient. The M4 timings above were taken before these fast paths; those of a cloud machine are in [log.md](log.md#the-fast-path-of-cr).
+
 ### `asinh`: correct rounding
 
 `mathri_asinh_cr` (`Mathri.Asinh.F64.CR.Inst`, the files `Mathri/Asinh/F64/CR/`) works on `a = |x|` and puts the sign back at the end. Below `2^-26`, `RN(asinh x) = x` (`asCR_tiny`). From there to `2^1022` it runs a fast path and Ziv's test, and on failure, as from `2^1022` up, an accurate path on integers.

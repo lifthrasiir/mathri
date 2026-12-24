@@ -64,9 +64,59 @@ Both functions run a kernel of the binary64 `log2` ([log2.md](log2.md)) up to it
 
 `p3` gains 11% in latency and 28–38% in throughput over the FMA-free `p1` at every width, so without FMA the scalar and the SPMD `p3` names run it, and the `p26` names the FMA-free `p26` (`Mathri.Registry.log`, `ladderNoFma`).
 
+## The fast path of `cr`
+
+With FMA, `mathri_log_cr` runs a kernel good to about 2<sup>-67</sup> with a rounding test of its own, and calls the program of the next section, whole, as a cold function (`mathri_log_slow`) where that test fails, and on every input that is not positive and normal. `log2_cr`, `log10_cr`, `log1p_cr`, `asinh_cr`, `acosh_cr` and `atanh_cr` do the same on the same kernel ([log2.md](log2.md), [log10.md](log10.md), [log1p.md](log1p.md), [asinh.md](asinh.md)). The theorem is `Mathri.Log.F64.CR.Gen.cr`; the program without the fast path stays as the work version `mathri_log_cr_base2`, and is what the FMA-free build and the directed modes are made from. The M4 timings above were taken before the fast path.
+
+The reduction is that of `log2` (`x = 2^k·z`, `j` the interval of `z`, 128 of them), with a table of its own (`Mathri/Log/F64/CR/FastTable.lean`, written by `tools/synth_log64_fast.py`):
+
+    v  = fma(z, R[j], -1)                                          exact
+    s  = fma(kk, CH, Lh[j]),  lo = fma(kk, CL, Ll[j])              s exact, kk = k + 1024
+    h  = s + v,  v2 = v·v
+    q  = fma(v2, fma(v2, fma(v, P5, P4), fma(v, P3, P2)), fma(v, P1, P0))
+    l  = fma(v2, q, ((s - h) + v) + lo)
+    e  = fma(v2, cE·2^-53, |h|·2^-70)                              cE = 4.125
+    h + (l - e) = h + (l + e)  →  h + l,  else the slow path
+
+* `R[j]` is a multiple of 2<sup>-7</sup> on an interval below `1` and of 2<sup>-8</sup> on one above, where `z` is a multiple of 2<sup>-53</sup> and 2<sup>-52</sup>: `z·R[j] - 1` is a multiple of 2<sup>-60</sup>, at most 23/4000, so it is a binary64 and the FMA is exact on every interval (`lfRed_spec`). Next to `1`, `R = 1`.
+* The tables hold `-log R[j] - 1024·CH` and `-1024·CL`'s share, so the biased exponent `kk` needs no subtraction. For `k = 0` next to `1` both sums are exactly `0`, and `h = v`.
+* `q` is `(log(1 + v) - v)/v²` within 1.35·2<sup>-53</sup> (`lfPoly_of`, `interval`).
+* So whatever is rounded coarsely is a multiple of `v²`, and `h + l` is within `(4.1·|P0| + 1.35)·2^-53·v² + 0.9·2^-70·|h|` of `log x` (`lf_sum`). The width `e` has the same shape: near `1` the test is as sharp as elsewhere, with no branch, and at `x = 1` everything is `0` (`lfOneOK`).
+* The test returns `h + l`, not an end: when both ends are the same number, `h + l` lies between them (`ziv_mid` in `FastEnd.lean`). The result is ready before the test, which only feeds a predicted branch.
+
+The test fails on about 3·10<sup>-4</sup> of the bench's inputs. The proof is generic in the base (`Mathri/Log/F64/CR/Fast*.lean`): `lfOut_spec` is the kernel's end, `lfLn_spec` base `e`, `lfLg_spec` another base, `lfDD_spec` a double-double argument:
+
+    log(X + T):  sc = 2^-k,  d = T·(sc·R[j]),  lo + fma(-v, d, d) in place of lo
+
+with no division, since `log(1 + v + d) = log(1 + v) + d·(1 - v) + O(d·v²)` and the term left out is again a multiple of `v²`: `cE` is 5.125 for `log1p` (`|T| ≤ 1.01·2^-53·X`) and 7.375 for the hyperbolic functions (`|T| ≤ 3.25·2^-53·X`).
+
+On a cloud machine (Intel Xeon, Sapphire Rapids class, 2.1 GHz TSC; not the M4 of the tables above), by `tests/bench_table.c`, latency / throughput in ns, the minimum of eight runs. Many throughput cells differ between runs by more than 15% (a shared machine; their minima come back in several runs), so differences below that are not settled:
+
+| | new `cr` | before (`cr_base2`) | CORE-MATH | system libm |
+|---|---|---|---|---|
+| `log` | 14.7 / 4.29 | 22.0 / 8.03 | 20.3 / 5.62 | 16.1 / 5.27 |
+| `log2` | 14.5 / 4.70 | 21.9 / 7.31 | 19.9 / 6.69 | 16.3 / 4.33 |
+| `log10` | 15.7 / 4.79 | 22.5 / 8.08 | 20.3 / 5.60 | 23.1 / 8.89 |
+| `log1p` | 15.1 / 5.72 | 26.8 / 11.67 | 21.8 / 6.56 | 29.6 / 12.88 |
+| `asinh` | 24.8 / 9.46 | 35.2 / 16.05 | 32.3 / 25.17 | 44.2 / 25.01 |
+| `acosh` | 23.0 / 8.82 | 33.2 / 16.43 | 29.1 / 24.88 | 37.6 / 16.71 |
+| `atanh` | 21.5 / 7.94 | 30.6 / 13.37 | 28.0 / 20.13 | 41.9 / 22.74 |
+
+| | new x2 | before x2 | new x4 | before x4 | new x8 | before x8 |
+|---|---|---|---|---|---|---|
+| `log` | 18.2 / 3.40 | 27.7 / 6.39 | 22.3 / 2.29 | 32.0 / 3.85 | 25.8 / 1.51 | 37.6 / 2.63 |
+| `log2` | 18.6 / 3.59 | 26.6 / 5.89 | 22.1 / 2.14 | 31.0 / 3.63 | 27.5 / 1.58 | 37.5 / 2.48 |
+| `log10` | 18.7 / 3.54 | 28.8 / 6.97 | 22.1 / 2.12 | 33.4 / 4.31 | 27.9 / 1.56 | 39.1 / 2.97 |
+| `log1p` | 19.7 / 4.29 | 29.7 / 7.31 | 23.0 / 2.55 | 33.9 / 4.43 | 26.4 / 1.87 | 40.7 / 3.19 |
+| `asinh` | 28.5 / 6.60 | 38.4 / 10.01 | 33.2 / 3.85 | 44.4 / 6.17 | 41.8 / 2.81 | 63.1 / 4.87 |
+| `acosh` | 27.5 / 6.02 | 36.5 / 9.77 | 31.2 / 3.85 | 42.9 / 6.08 | 41.6 / 2.70 | 60.1 / 4.78 |
+| `atanh` | 24.2 / 5.38 | 33.8 / 8.83 | 28.8 / 3.50 | 39.1 / 5.32 | 37.9 / 2.62 | 50.6 / 4.14 |
+
+`before` is the program without the fast path, for x2, x4 and x8 its SPMD versions. The new programs were measured from C printed one by one, outside the library that `mathri-emit` writes.
+
 ## Correct rounding
 
-`mathri_log_cr` runs Ziv's test on the same values, with `e = RN(rh·2^-63)`:
+The slow path of `mathri_log_cr` (`mathri_log_cr_base2`), and the whole program without FMA. It runs Ziv's test on the same values, with `e = RN(rh·2^-63)`:
 
     lb = rh + fma(l, LH, t - e),  ub = rh + fma(l, LH, t + e)
 
