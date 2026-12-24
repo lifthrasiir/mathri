@@ -142,9 +142,17 @@ With FMA, `mathri_erfc_cr` runs a variant (`Mathri.Erfc.F64.CR.GenFma`, `Mathri/
 
 ## The first stage of `_cr` with FMA
 
-With FMA, `mathri_erfc_cr` in round-to-nearest first tries the rows of `erf` ([erf.md](erf.md#the-first-stage-of-_cr-with-fma)) as `1 ∓ erf |x|`, for `|x| ≥ 2^-60` and `-95.5/16 < x < 32.5/16` (`Mathri.Erfc.F64.CR.Row.Gen`, written by [`tools/gen_erfc_row.py`](../tools/gen_erfc_row.py)). The reduced argument takes the sign of `-x`, a row holds `1 ∓ erf (j/16)` and the constant of the rounding test for either sign of `x`, and the sign picks them without a branch. Every other input, and the inputs that the test rejects, run the program with FMA above as a cold function (`erfc_cr_all`; the work version `mathri_erfc_cr_all`).
+With FMA, `mathri_erfc_cr` in round-to-nearest first tries the rows of `erf` ([erf.md](erf.md#the-first-stage-of-_cr-with-fma)) as `1 ∓ erf |x|`, for `|x| ≥ 2^-60` and `-95.5/16 < x < 32.5/16` (`Mathri.Erfc.F64.CR.Row.Gen`, written by [`tools/gen_erfc_row.py`](../tools/gen_erfc_row.py)). The reduced argument takes the sign of `-x`, a row holds `1 ∓ erf (j/16)` and the constant of the rounding test for either sign of `x`, and the sign picks them without a branch. Every other input, and the inputs that the test rejects, run the program with FMA above as a cold function (`erfc_cr_slow`; the work version `mathri_erfc_cr_all`).
 
 The certified constants reject 3.2% of the inputs on average over the cells of `x > 0`, more towards `2` as `erfc` gets small beside the error, and 0.04% below `0`. As for `erf`, what the test accepts is proved rounded without an axiom (`Mathri.Erfc.erfcRow_acc`); the checks of the polynomials are those of `erf`.
+
+Its effect, on a cloud virtual machine with an Intel Xeon at 2.1 GHz (AVX-512; clang 18.1.3, `-O3 -march=native`), not comparable with the M4 timings above. In ticks of the time stamp counter, as the machine gives no cycle counter; round-to-nearest, `|x| ≤ π/2`, latency / throughput. Each cell is the minimum of ten runs, five in each of two link orders. The latencies vary by up to 19% between runs; three to five of the ten throughputs of each program were between 1.15 and 2.03 times the minimum. The new program was timed as printed from Lean, before `c/` had it.
+
+| Function | CORE-MATH | `cr`, before (`cr_all`) | `cr` |
+| --- | ---: | ---: | ---: |
+| `erfc` | 83.4 / 37.9 | 87.2 / 33.2 | 41.4 / 17.4 |
+
+The SPMD versions run the program for every input alone: a lane that leaves the new path would run it by itself, and outside round-to-nearest every lane would.
 
 The printed C agrees with MPFR and CORE-MATH in round-to-nearest on `tests/random_cm64.c`'s inputs, 10<sup>8</sup> of each of its seven classes.
 

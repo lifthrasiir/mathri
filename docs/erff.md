@@ -61,11 +61,19 @@ With FMA, `mathri_erff_cr` in round-to-nearest is one table row and one polynomi
     h = x - (s - 1.5·2^19)                                      exact, |h| ≤ 1/32
     (float)(c0 + c1·h + … + c7·h^7)                             Estrin's scheme with FMA
 
-The table has 125 rows of 8 words. The one comparison `i < 125` also sends NaN, `±∞` and the large inputs away. They, and every input in the other rounding modes, run the program of the section above as a cold function (`erff_cr_all`; the work version `mathri_erff_cr_all`). The FMA-free build keeps that program alone.
+The table has 125 rows of 8 words. The one comparison `i < 125` also sends NaN, `±∞` and the large inputs away. They, and every input in the other rounding modes, run the program of the section above as a cold function (`erff_cr_slow`; the work version `mathri_erff_cr_all`). The FMA-free build keeps that program alone.
 
 There is no list of exceptions and no new axiom. The kernel is within `2^-50` of `erf x`, relative, inside the margin of `Mathri.TMD.erff_cell`; the inputs which that axiom lists are run one by one by the kernel of Lean, and give what the program above gives. Around `0` the row is odd but for terms of `2^-1000` that keep the sign of `-0`, and its bound is relative down to the least subnormal (`Row0`).
 
 The proof is in [`Mathri/Erf/F32/CR/Estrin/`](../Mathri/Erf/F32/CR/Estrin): `Fn` (the program), `Check` and `Spec` (a cell, and correct rounding from the checks), and the certificates `Cert/Cells<k>`. A certificate bounds the rounding errors of the scheme on the cell (`Mathri.Erf.Tr.bnd`, [`Mathri/Erf/Estrin.lean`](../Mathri/Erf/Estrin.lean)) and the distance of its polynomial to a Taylor polynomial of `erf` by the sum of the Chebyshev coefficients of the difference, in integers ([`Mathri/Erf/ChebBnd.lean`](../Mathri/Erf/ChebBnd.lean)). `erfcf` shares all of it ([erfcf.md](erfcf.md#the-cells-of-_cr-with-fma)).
+
+Its effect, on a cloud virtual machine with an Intel Xeon at 2.1 GHz (AVX-512; clang 18.1.3, `-O3 -march=native`), not comparable with the M4 timings above. In ticks of the time stamp counter, as the machine gives no cycle counter; round-to-nearest, `|x| ≤ π/2`, latency / throughput. Each cell is the minimum of ten runs, five in each of two link orders. The latencies vary by up to 19% between runs; three to five of the ten throughputs of each program were between 1.15 and 2.03 times the minimum. The new program was timed as printed from Lean, before `c/` had it.
+
+| Function | CORE-MATH | `cr`, before (`cr_all`) | `cr` |
+| --- | ---: | ---: | ---: |
+| `erff` | 41.0 / 12.7 | 54.6 / 15.0 | 29.2 / 7.4 |
+
+The SPMD versions run the program for every input alone: a lane that leaves the new path would run it by itself, and outside round-to-nearest every lane would.
 
 The printed C agrees with CORE-MATH on all 2<sup>32</sup> inputs in round-to-nearest.
 

@@ -121,7 +121,7 @@ With FMA, `mathri_erf_cr` in round-to-nearest first tries one table row and a ro
     l = z²·q(z) + (e + (pe + (z·c1l + h1)))                   q of degree 7
     y = s + l,  returned with the sign of x if fma(l - (y - s), C[j], y) = y
 
-A row has 16 words, `C[j]` among them. An input that the test rejects, every input outside the range and every input in the other modes run the program with FMA above as a cold function (`erf_cr_all`; the work version `mathri_erf_cr_all`). The certified constants reject 0.16% of the inputs on average over the 96 cells.
+A row has 16 words, `C[j]` among them. An input that the test rejects, every input outside the range and every input in the other modes run the program with FMA above as a cold function (`erf_cr_slow`; the work version `mathri_erf_cr_all`). The certified constants reject 0.16% of the inputs on average over the 96 cells.
 
 What the test accepts is proved to be `erf x` rounded without any axiom (`Mathri.Erf.erfRow_acc`); `Mathri.TMD.erf_tmd` stays necessary for the rejected inputs. For each row the kernel of Lean checks
 
@@ -130,6 +130,14 @@ What the test accepts is proved to be `erf x` rounded without any axiom (`Mathri
 - that `C[j]` is large enough for the sum of both (`Mathri.Erf.rowOK`, `Mathri.Erf.row_test`).
 
 The row at zero has `h0 = h1 = 0` and an odd polynomial, and the same three checks relative to `|z|` (`Mathri.Erf.zeroOK`).
+
+Its effect, on a cloud virtual machine with an Intel Xeon at 2.1 GHz (AVX-512; clang 18.1.3, `-O3 -march=native`), not comparable with the M4 timings above. In ticks of the time stamp counter, as the machine gives no cycle counter; round-to-nearest, `|x| ≤ π/2`, latency / throughput. Each cell is the minimum of ten runs, five in each of two link orders. The latencies vary by up to 19% between runs; three to five of the ten throughputs of each program were between 1.15 and 2.03 times the minimum. The new program was timed as printed from Lean, before `c/` had it.
+
+| Function | CORE-MATH | `cr`, before (`cr_all`) | `cr` |
+| --- | ---: | ---: | ---: |
+| `erf` | 69.8 / 25.8 | 68.2 / 23.2 | 40.1 / 15.1 |
+
+The SPMD versions run the program for every input alone: a lane that leaves the new path would run it by itself, and outside round-to-nearest every lane would.
 
 The printed C agrees with MPFR and CORE-MATH in round-to-nearest on `tests/random_cm64.c`'s inputs, 10<sup>8</sup> of each of its seven classes.
 
