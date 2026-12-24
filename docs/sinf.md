@@ -39,9 +39,31 @@ On an Apple M4, `|x| ≤ π/2`, measured as in [timings.md](timings.md), latency
 
 The axiom is also proved, in the optional target `MathriTMD` (`python tools/buildpar.py --root MathriTMD`): `Mathri.TMD.sinf_tmd_proved` in [`Mathri/Sin/F32/CR/TMDProof.lean`](../Mathri/Sin/F32/CR/TMDProof.lean) has the axiom's statement and rests on Lean's standard axioms alone, and `MathriTMD.sinf_cr` restates `mathri_sinf_cr` with it. A positive `x ≥ 2^-12` is `(2^23 + J)·2^(E-150)`, lane `J` of the binade `E` of its word (`F32.tmd_of_regions` in [`Mathri/F32/SinTMD.lean`](../Mathri/F32/SinTMD.lean)). [`tools/gen_sinf_cert.py`](../tools/gen_sinf_cert.py) writes a region per binade, `115 ≤ E ≤ 254` ([`Mathri/Sin/F32/CR/Cert/`](../Mathri/Sin/F32/CR/Cert)), of 2<sup>7</sup> blocks of 2<sup>16</sup> lanes, and needs no reduction by π: the enclosures of `cos 2^m` and `sin 2^m`, `-35 ≤ m ≤ 127`, are one chain of doublings at 400 bits from a Taylor sum at 2<sup>-35</sup>, checked once (`F32.SinChainData`), and a lane `μ + j·d` of a block is a rotation of its start `μ` by `j·d`. Each lane holds `2^96·(sin x + 16) = a·(cos jd + 2) + b·(sin jd + 2) + c`, with the scalars `a = sin μ`, `b = cos μ` of the block and the base rows `cos jd + 2`, `sin jd + 2`, so that every row stays unsigned (`Mathri.LaneGeo.checkSin` in [`Mathri/F32/LaneSin.lean`](../Mathri/F32/LaneSin.lean)). The block's start comes from the bits of its index, a rotation by `2^i·2^16·d` for each set bit: stepping from block to block would widen the enclosures by √2 at each step. `|sin x|` spans many binades within a block, so the block sorts its lanes into bands of 8 binades of `|sin x|`, by comparisons on the rows, and checks each band `2^q ≤ 2^96·|sin x| < 2^q'` against every multiple of `2^(q-25)`, which holds the midpoints of every binade from `2^(q-1)` up, with the margin of `b(x)` over the band (`F32.band_round`). A flagged lane is checked alone, with the margin of its own value, against the midpoints of its binade or, just below a power of two, against the midpoints around it (`Mathri.LaneGeo.laneSin`), or is a hard case, whose lane at 400 bits lies within half an ulp of the listed word (`Mathri.LaneGeo.hardSin`). The default build keeps the axiom, because the proof costs about 3½ hours of kernel time (36 minutes on 16 cores).
 
+### The row kernel
+
+With FMA, `mathri_sinf_cr` in scalar code and in round-to-nearest runs another program for 2<sup>-12</sup> ≤ |x| < 2<sup>10</sup> ([`Mathri/Sin/F32/CR/RowFn.lean`](../Mathri/Sin/F32/CR/RowFn.lean)), one straight line after one range test:
+
+    kf = fma(x, RN32(1/π), 1.5·2^17)                 binary32: x/π to a multiple of 1/64
+    r  = x/π - (kf - 1.5·2^17)                       two binary64 FMAs, 1/π in two parts
+    j  = the low 7 bits of kf
+    p(r) = c0 + c1·r + … + c7·r^7                    row j of the table, by Estrin's scheme
+    RN32(p(r))
+
+Row `j` holds the Taylor coefficients of `sin(π(j/64 + r))` at `r = 0` ([`tools/gen_sinrow.py`](../tools/gen_sinrow.py)). So the sine and the cosine share one kernel, and `j`, read in two's complement, covers the whole period: there is no `|x|`, quadrant or sign to put back. Everything else (small and large arguments, NaN, the infinities, the other rounding modes) calls the program above, out of line.
+
+The proof has three parts:
+
+* the reduction: within `2^-53` relative and `|x|·2^-84` of `x/π - j/64` ([`RowRed.lean`](../Mathri/Sin/F32/CR/RowRed.lean));
+* the kernel: within `7·2^-53` relative ([`RowKernel.lean`](../Mathri/Sin/F32/CR/RowKernel.lean)), the table being checked by Lean's kernel against integer enclosures of `sin(kπ/128)` and π ([`Row.lean`](../Mathri/Sin/F32/CR/Row.lean));
+* the last rounding: the sum of both stays inside the margin of `Mathri.TMD.sinf_tmd`, so the axioms are those of the former program. The program has no exception list: it is evaluated at the hard inputs in its range (`scHardOK`).
+
+The SPMD versions keep the former program, as a row would be eight gathers.
+
+The table of [Timings](#timings) predates this program. On an Intel Xeon at 2.1 GHz (a virtual machine, GCC, `|x| ≤ π/2`, time-stamp counter cycles, the best of several runs), latency / throughput, against the former `cr` program: 33.4 / 8.5 against 37.8 / 11.3.
+
 ## Without FMA
 
-The program of `mathri_sinf_cr` uses no FMA. Without its hard cases it is faithful with no axiom, because every binary32 value is at least 2<sup>-29</sup> from the nonzero multiples of π (`Mathri/Sin/F32/NoFma.lean`). Without FMA, `mathri_sinf_cr` keeps its own program, and the scalar `p0` and `p3` run that program without its hard cases (`mathri_sinf_p0_scalar`, `Mathri.NoFma.sinfP0`), faithful with no axiom and as fast there: the `p0` rung of the FMA-free ladder runs it in scalar code and the program below in the x4, x8 and x16 versions (`rungAt` in `Mathri.Registry.sinf`). The timings without FMA in parentheses in the table of [Timings](#timings) are those of the scalar program, and of the earlier FMA-free SPMD versions, which were not measured again.
+The former program of `mathri_sinf_cr` uses no FMA. Without its hard cases it is faithful with no axiom, because every binary32 value is at least 2<sup>-29</sup> from the nonzero multiples of π (`Mathri/Sin/F32/NoFma.lean`). Without FMA, `mathri_sinf_cr` keeps its own program, and the scalar `p0` and `p3` run that program without its hard cases (`mathri_sinf_p0_scalar`, `Mathri.NoFma.sinfP0`), faithful with no axiom and as fast there: the `p0` rung of the FMA-free ladder runs it in scalar code and the program below in the x4, x8 and x16 versions (`rungAt` in `Mathri.Registry.sinf`). The timings without FMA in parentheses in the table of [Timings](#timings) are those of the scalar program, and of the earlier FMA-free SPMD versions, which were not measured again.
 
 ### SPMD without tables
 

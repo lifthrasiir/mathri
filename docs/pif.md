@@ -241,6 +241,20 @@ Below `2^-26`, a normal `tan(πr)` scales by a power of two `τ ≤ 1/2` to a la
 
 The `p0` programs give the correctly rounded result on all 2^32 inputs too, as the exhaustive test shows. Only the bound of the proof cannot tell this at the hard cases.
 
+### The row kernels
+
+With FMA, the `cr` programs in scalar code and in round-to-nearest run the row kernels of [`mathri_sinf_cr`](sinf.md#the-row-kernel) and [`mathri_tanf_cr`](tanf.md#the-row-kernel), for `|x| < 2^16` (`sinpi`) and `2^15` (`cospi`, `tanpi`):
+
+    kf = x + C            C = 1.5·2^17 for sinpi, + 1/2 for cospi, 1.5·2^16 for tanpi
+    r  = x - (kf - C)     exact, |r| ≤ 2^-7 (tanpi: 2^-8)
+    j  = the low 7 bits of kf
+
+All three operations are in binary32, so the row is known one addition after `x`. `sinpi` and `tanpi` leave `r = 0` to the former program, which gives the signed zeros and the infinities; at the half-integers `cospi`'s kernel gives `+0` by itself (`rowZeroOK`). The former programs also run for every other input, in the other rounding modes and in the SPMD versions.
+
+The proofs are in [`Row.lean`](../Mathri/Pi/F32/CR/Row.lean) and [`TanRow.lean`](../Mathri/Pi/F32/CR/TanRow.lean). As the reduction is exact, the error is the kernel's: `7·2^-53` relative, and `22.1·2^-53` for `tanpi`, inside the margins of the same axioms.
+
+The table of [Timings](#timings) predates this program. On an Intel Xeon at 2.1 GHz (a virtual machine, GCC, `|x| ≤ π/2`, time-stamp counter cycles, the best of several runs), latency / throughput, against the former `cr` program: `sinpif` 29.0 / 8.2 against 39.7 / 11.7, `cospif` 28.6 / 7.5 against 38.3 / 11.0, `tanpif` 36.2 / 8.0 against 49.7 / 15.5.
+
 ## Interval versions
 
 `mathri_{sin,cos,tan}pif_in` return a strict enclosure `[lo, hi]` of `f(x)` off the zeros and poles (`Mathri.Pi.PiSpec32In`, theorem `Mathri.Pi.pfInFn_spec`, [`Mathri/Pi/F32/IN/Spec.lean`](../Mathri/Pi/F32/IN/Spec.lean); `F32.EnclX`: `lo = hi` exactly when `f(x)` is a binary32, so `lo` and `hi` are its directed roundings), and `[r, r]` at the zeros and poles, with `r` the IEEE word above. The program (`pfInF`, [`Mathri/Pi/F32/IN/Fn.lean`](../Mathri/Pi/F32/IN/Fn.lean)) runs the kernel of `mathri_{sin,cos,tan}pif_cr`:
