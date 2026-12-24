@@ -3129,6 +3129,8 @@ public import Mathri.Pi.F64.IN.Spec
 public import Mathri.Pi.F64.IN.TMD
 public import Mathri.Pi.F64.IN.Tiny
 public import Mathri.Pi.F64.Fast
+public import Mathri.Pi.F64.FastDD
+public import Mathri.Pi.F64.FastRed
 public import Mathri.Pi.F64.FastTan
 public import Mathri.Pi.F64.Fn
 public import Mathri.Pi.F64.Inst
