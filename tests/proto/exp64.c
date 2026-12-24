@@ -23,9 +23,9 @@ SLOW(exp) SLOW(exp2) SLOW(exp10) SLOW(expm1) SLOW(sinh) SLOW(cosh) SLOW(tanh)
     if (mathri_expect(mathri_fma(d, C, y) == y, 1)) return y; \
     return slow_##f(x); \
   }
-EXP_LIKE(exp, UINT64_C(0x4085900000000000), 0x1.02p0)    /* |x| < 690 */
-EXP_LIKE(exp2, UINT64_C(0x408f400000000000), 0x1.02p0)   /* |x| < 1000 */
-EXP_LIKE(exp10, UINT64_C(0x4072b00000000000), 0x1.028p0) /* |x| < 299 */
+EXP_LIKE(exp, UINT64_C(0x4083600000000000), 0x1.02p0)    /* |x| < 620 */
+EXP_LIKE(exp2, UINT64_C(0x408c200000000000), 0x1.02p0)   /* |x| < 900 */
+EXP_LIKE(exp10, UINT64_C(0x4070e00000000000), 0x1.02cp0) /* |x| < 270 */
 
 double proto_expm1(double x) {
   if (!IN_RANGE(x, UINT64_C(0x3fb0000000000000), UINT64_C(0x4020000000000000))) return slow_expm1(x);

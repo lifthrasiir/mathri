@@ -41,9 +41,9 @@ typedef struct {
   double lo, hi, allowed; /* the first stage's range; the error allowed, in units */
 } func;
 static const func funcs[] = {
-    {"exp", proto_exp, cr_exp, mpfr_exp, P_exp, 0x1p-54, 690, 3.968},
-    {"exp2", proto_exp2, cr_exp2, mpfr_exp2, P_exp2, 0x1p-54, 1000, 3.968},
-    {"exp10", proto_exp10, cr_exp10, mpfr_exp10, P_exp10, 0x1p-54, 299, 4.95},
+    {"exp", proto_exp, cr_exp, mpfr_exp, P_exp, 0x1p-54, 620, 3.968},
+    {"exp2", proto_exp2, cr_exp2, mpfr_exp2, P_exp2, 0x1p-54, 900, 3.968},
+    {"exp10", proto_exp10, cr_exp10, mpfr_exp10, P_exp10, 0x1p-54, 270, 5.436},
     {"expm1", proto_expm1, cr_expm1, mpfr_expm1, P_expm1, 0x1p-4, 8, 3.10},
     {"sinh", proto_sinh, cr_sinh, mpfr_sinh, P_sinh, 0x1p-4, 3.4, 4.12},
     {"cosh", proto_cosh, cr_cosh, mpfr_cosh, P_cosh, 0x1p-26, 3.4, 4.12},
