@@ -58,6 +58,8 @@ A cloud x86-64 machine (an Intel Xeon virtual machine at 2.1 GHz nominal, no cyc
 | `mathri_pown_cr` (`\|n\| ≤ 20`) | 52.7 / 36.5 | 24.9 / 12.3 | |
 | `mathri_pow_p0` | 29.2 / 12.2 | unchanged | |
 
+On this machine `mathri_pow_cr` is now faster than `mathri_pow_p0` (25.3 / 10.7 against 29.2 / 12.2 ns). The ladders are as before: `_p0` leaves one only when `_cr` is as fast on the M4 too, which has not been measured.
+
 ## What is proved
 
 `Mathri/Pow/Spec.lean`, as for binary32 ([`powf.md`](powf.md)). The real value is `powR x y`: `|x|^y`, negated for `x < 0` and `y` an odd integer. On its domain, `mathri_pow_cr` and `mathri_powr_cr` return `RN(powR x y)`, or `±∞` from the overflow threshold up (`RN64`, `PowSpec64CR` and `PowrSpec64CR`), and `mathri_pow_p0` and `mathri_powr_p0` are within an ulp of `powR x y` (`Close64` at `p = 0`, `PowSpec64` and `PowrSpec64`), or return `±∞` where a value within an ulp lies beyond the largest finite binary64. The domain is:

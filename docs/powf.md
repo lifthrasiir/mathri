@@ -57,6 +57,8 @@ A cloud x86-64 machine (an Intel Xeon virtual machine at 2.1 GHz nominal, no cyc
 | `mathri_powrf_cr` | not measured | 24.5 / 6.9 | |
 | `mathri_powf_p0` | 27.9 / 7.7 | unchanged | |
 
+On this machine `mathri_powf_cr` is now faster than `mathri_powf_p0` (24.5 / 6.9 against 27.9 / 7.6 ns). The ladders are as before: `_p0` leaves one only when `_cr` is as fast on the M4 too, which has not been measured.
+
 ## What is proved
 
 `Mathri/Pow/Spec.lean`. The real value is `powR x y`: `|x|^y` (`Real.rpow`), negated for `x < 0` and `y` an odd integer. On its domain, a `_pN` program is within `2^p` ulp of `powR x y` (`Close32`), or returns `±∞` where a value within `2^p` ulp lies beyond the largest finite binary32; a `_cr` program returns `RN(powR x y)`, or `±∞` from the overflow threshold up (`RN32`). The domain is:
