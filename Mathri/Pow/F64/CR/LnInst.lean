@@ -1,8 +1,9 @@
 /-
 `mathri_pow_cr`, `mathri_powr_cr` and `mathri_pown_cr` with FMA on the natural-logarithm fast path
 of `pow_p0` (`Mathri.Pow.F64.LnCR.pzFastIR`, `pznFastIR`): Ziv's test on `pfT` and `pzE`, and
-otherwise a cold call of the programs of `Mathri.Pow.F64.CR.Inst` without their own fast path
-(`pow_cr_slow`, `powr_cr_slow`, `pown_cr_slow`).
+otherwise a cold call (`pow_cr_slow`, `powr_cr_slow`, `pown_cr_slow`) of the double-double stage
+(`Mathri.Pow.F64.Dd.stage`), which in turn calls the programs of `Mathri.Pow.F64.CR.Inst` without their
+own fast path where it cannot decide (`pow_cr_acc`, `powr_cr_acc`, `pown_cr_acc`).
 
 As there, that a run that does not fail is correctly rounded rests on no axiom; that no run with
 `y` (`n`) an integer from `-180` to `13113` fails, on `Mathri.TMD.pow_tmd`.
@@ -13,6 +14,8 @@ public import Mathri.Pow.F64.CR.LnWrap
 public import Mathri.Pow.F64.CR.LnWrapN
 public import Mathri.Pow.F64.CR.Inst
 public import Mathri.Pow.F64.P0.LnOrd
+public import Mathri.Pow.F64.CR.DdStage
+public import Mathri.Pow.F64.CR.DdData
 
 @[expose] public section
 
@@ -20,6 +23,9 @@ namespace Mathri.Pow.F64.CR.LnInst
 
 open Mathri.IR Mathri.Pow FloatLib.Floats
 open Mathri.Pow.F64.CR.Inst (coreName coreNameN lin rn crAcc crAcc_ref crAcc_nf)
+
+/-- The double-double stage on its tables. -/
+def dd : Stage := Dd.stage DdData.ok Exp2.F64.P0.Data.tab256OK DdData.expOK
 
 /-- `mathri_pow_cr` without a fast path: the shell `powIR` around the core `pow_core_cr`. -/
 def powSlow : CertifiedPowCR where
@@ -70,12 +76,14 @@ def powrSlow : CertifiedPowrCR where
 /-- `mathri_pow_cr` with FMA: Ziv's test on `pow_p0`'s fast path, otherwise `pow_cr_slow`. -/
 def pow_cr : CertifiedPowCR :=
   LnCR.pzPowCR Log2.F64.Inst.inst Ln.pfOrdOK Exp2.F64.Inst.instP0 "pow_cr_slow"
-    "Mathri.Pow.F64.CR.LnInst.pow_cr" powSlow
+    "Mathri.Pow.F64.CR.LnInst.pow_cr"
+    (dd.pow "pow_cr_acc" "Mathri.Pow.F64.CR.LnInst.pow_cr" powSlow)
 
 /-- `mathri_powr_cr` with FMA: as `pow_cr`, otherwise `powr_cr_slow`. -/
 def powr_cr : CertifiedPowrCR :=
   LnCR.pzPowrCR Log2.F64.Inst.inst Ln.pfOrdOK Exp2.F64.Inst.instP0 "powr_cr_slow"
-    "Mathri.Pow.F64.CR.LnInst.powr_cr" powrSlow
+    "Mathri.Pow.F64.CR.LnInst.powr_cr"
+    (dd.powr "powr_cr_acc" "Mathri.Pow.F64.CR.LnInst.powr_cr" powrSlow)
 
 /-- `mathri_pown_cr` without a fast path: the shell `pownIR` around the core `pown_core_cr`. -/
 def pownSlow : CertifiedPownCR where
@@ -109,6 +117,7 @@ def pownSlow : CertifiedPownCR where
 `pown_cr_slow`. -/
 def pown_cr : CertifiedPownCR :=
   LnCR.pzPownCR Log2.F64.Inst.inst Ln.pfOrdOK Exp2.F64.Inst.instP0 "pown_cr_slow"
-    "Mathri.Pow.F64.CR.LnInst.pown_cr" pownSlow
+    "Mathri.Pow.F64.CR.LnInst.pown_cr"
+    (dd.pown "pown_cr_acc" "Mathri.Pow.F64.CR.LnInst.pown_cr" pownSlow)
 
 end Mathri.Pow.F64.CR.LnInst

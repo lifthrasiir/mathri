@@ -112,13 +112,13 @@ private theorem bv64_or_eq_zero {a b : BitVec 64} (h : (a ||| b) = 0#64) : a = 0
   constructor <;> (ext i; have hi := congrArg (fun v => v[i]) h; simp only [BitVec.getElem_or,
     BitVec.getElem_zero, Bool.or_eq_false_iff] at hi; simp [hi])
 
-private theorem fastN_spec {ux n : BitVec 64} (h : pq64FastNCRW ux n = true) :
+theorem fastN_spec {ux n : BitVec 64} (h : pq64FastNCRW ux n = true) :
     0x0010000000000000 ≤ ux.toNat ∧ ux.toNat < 0x7ff0000000000000 ∧ pncSmall n = true ∧
-      n ≠ 0#64 := by
+      ux ≠ 0x3ff0000000000000#64 ∧ n ≠ 0#64 := by
   unfold pq64FastNCRW at h
   rw [decide_eq_true_iff] at h
   obtain ⟨h123, h4⟩ := bv64_or_eq_zero h
-  obtain ⟨h12, -⟩ := bv64_or_eq_zero h123
+  obtain ⟨h12, h3⟩ := bv64_or_eq_zero h123
   obtain ⟨h1, h2⟩ := bv64_or_eq_zero h12
   have hx : (ux - 0x0010000000000000#64).toNat < (0x7fe0000000000000#64).toNat := by
     by_contra hc; simp only [hc, decide_false, Bool.false_eq_true, ↓reduceIte] at h1
@@ -132,7 +132,7 @@ private theorem fastN_spec {ux n : BitVec 64} (h : pq64FastNCRW ux n = true) :
   rw [BitVec.toNat_sub] at hx
   simp only [show (0x0010000000000000#64).toNat = 0x0010000000000000 from rfl,
     show (0x7fe0000000000000#64).toNat = 0x7fe0000000000000 from rfl] at hx
-  refine ⟨?_, ?_, hn, hne0⟩ <;> omega
+  refine ⟨?_, ?_, hn, fun heq => by simp [heq] at h3, hne0⟩ <;> omega
 
 set_option maxRecDepth 100000 in
 /-- **The fast path**: when Ziv's test passes, its result is `RN(x^n)`, normal; `x` is positive
@@ -150,7 +150,7 @@ theorem pzn_fast {L : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
         Model.roundAt fmt (val x ^ n.toInt) ∧
       2 ^ 52 ≤ ExecFloat.Binary.toNatBits (pzE T (pfT L x (cvt64F n)).1 (pfT L x (cvt64F n)).2).1 %
         2 ^ 63 := by
-  obtain ⟨hx1, hx2, hs, -⟩ := fastN_spec hf
+  obtain ⟨hx1, hx2, hs, -, -⟩ := fastN_spec hf
   obtain ⟨fx, hpos, hlo⟩ := pz_x hx1 hx2
   have hle : |n.toInt| ≤ 2 ^ 53 := (pncSmall_iff n).1 hs
   obtain ⟨fy, vy⟩ := cvt64_small hle
@@ -171,7 +171,7 @@ theorem pzn_off {L : L64Words} {T : List (BitVec 64)} {slow : Binary64 → BitVe
   unfold pznRun
   cases hf : pq64FastNCRW (word64 x) n
   · rfl
-  · obtain ⟨hx1, hx2, -, hn0⟩ := fastN_spec hf
+  · obtain ⟨hx1, hx2, -, -, hn0⟩ := fastN_spec hf
     obtain ⟨fx, hpos, -⟩ := pz_x hx1 hx2
     exact (h fx hpos hn0).elim
 

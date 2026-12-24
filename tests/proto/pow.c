@@ -58,16 +58,16 @@ static inline int mid(double x, double y, struct dd *o) {
   if (!(FABS(P) < 1012.0)) return 0;
   const double v = P + 0x1.8p44, rr = P - (v - 0x1.8p44);
   const uint64_t n = B(v), i = n & 255;
-  const double a = rr + Pe, bb = a - rr, b = (rr - (a - bb)) + (Pe - bb);
+  /* 2^(rr + Pe) = 2^rr (1 + Pe ln 2) to 2^-83 */
   const double Eh = D(PE[i][0] + (i << 44)), El = Eh * D(PE[i][1]);
-  const double g1 = a * LNh, g1e = FMA(a, LNh, -g1) + FMA(a, LNl, b * LNh);
-  const double a2 = a * a, a2e = FMA(a, a, -a2) + 2 * a * b;
+  const double g1 = rr * LNh, g1e = FMA(rr, LNl, FMA(rr, LNh, -g1));
+  const double a2 = rr * rr, a2e = FMA(rr, rr, -a2);
   const double g2 = a2 * E2h, g2e = FMA(a2, E2h, -g2) + FMA(a2, E2l, a2e * E2h);
-  const double g3 = (a2 * a) * FMA(FMA(FMA(FMA(ME7, a, ME6), a, ME5), a, ME4), a, ME3);
+  const double g3 = (a2 * rr) * FMA(FMA(FMA(FMA(ME7, rr, ME6), rr, ME5), rr, ME4), rr, ME3);
   const double u = g1 + g2, V = (g2 - (u - g1)) + (g3 + (g2e + g1e));
   const double m = Eh * u, me = FMA(Eh, u, -m);
   o->hi = Eh + m;
-  o->lo = (m - (o->hi - Eh)) + (me + FMA(Eh, V, FMA(El, u, El)));
+  o->lo = FMA(o->hi, Pe * LNh, (m - (o->hi - Eh)) + (me + FMA(Eh, V, FMA(El, u, El))));
   const double w1 = FABS(y) * 0x1p-75, w2 = FABS(P) * 0x1p-67;
   o->e = o->hi * ((w1 < w2 ? w1 : w2) + 0x1p-70);
   o->k = (int64_t)(n << 12) >> 20;
