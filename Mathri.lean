@@ -866,6 +866,7 @@ public import Mathri.Compoundn.Spec
 public import Mathri.Cos.F32.CR.CellPoly.Inst
 public import Mathri.Cos.F32.CR.Faithful
 public import Mathri.Cos.F32.CR.Fn
+public import Mathri.Cos.F32.CR.RowInst
 public import Mathri.Cos.F32.CR.TMD
 public import Mathri.Cos.F32.CW
 public import Mathri.Cos.F32.CWFn
@@ -2782,6 +2783,8 @@ public import Mathri.Pi.F32.CR.CellPoly.TMD
 public import Mathri.Pi.F32.CR.Row
 public import Mathri.Pi.F32.CR.RowInst
 public import Mathri.Pi.F32.CR.TMD
+public import Mathri.Pi.F32.CR.TanRow
+public import Mathri.Pi.F32.CR.TanRowInst
 public import Mathri.Pi.F32.Err
 public import Mathri.Pi.F32.Fn
 public import Mathri.Pi.F32.Inst
@@ -3139,7 +3142,11 @@ public import Mathri.Sin.F32.CR.Kernel
 public import Mathri.Sin.F32.CR.Poly
 public import Mathri.Sin.F32.CR.Row
 public import Mathri.Sin.F32.CR.RowData
+public import Mathri.Sin.F32.CR.RowEnt
+public import Mathri.Sin.F32.CR.RowFn
+public import Mathri.Sin.F32.CR.RowInst
 public import Mathri.Sin.F32.CR.RowKernel
+public import Mathri.Sin.F32.CR.RowRed
 public import Mathri.Sin.F32.CR.Slow
 public import Mathri.Sin.F32.CR.Spec
 public import Mathri.Sin.F32.CR.Table
@@ -3772,6 +3779,9 @@ public import Mathri.Sinh.Promise
 public import Mathri.Sinh.Spec
 public import Mathri.Tan.F32.Core
 public import Mathri.Tan.F32.CR.CellPoly.Inst
+public import Mathri.Tan.F32.CR.Row
+public import Mathri.Tan.F32.CR.RowData
+public import Mathri.Tan.F32.CR.RowKernel
 public import Mathri.Tan.F32.CR.TMD
 public import Mathri.Tan.F32.Err
 public import Mathri.Tan.F32.Fn
