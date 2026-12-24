@@ -1,6 +1,6 @@
 /-
 The bases of the kernel `LK`: `λ = 1 / log b` and `λ·log 2` in rational intervals, for base e
-(`λ = 1`), 2 (`λ·log 2 = 1`) and 10 (`λ·log 2 = log10 2`).
+(`λ = 1`), 2 (`λ·log 2 = 1`) and 10 (`λ·log 2 = log10 2`), and for `λ = 1/2` (`atanhf`, half a logarithm).
 -/
 module
 
@@ -21,6 +21,8 @@ structure Box where
 
 def boxE : Box := ⟨1, 1, Mathri.Real.ln2Lo, Mathri.Real.ln2Hi⟩
 
+def boxH : Box := ⟨1 / 2, 1 / 2, Mathri.Real.ln2Lo / 2, Mathri.Real.ln2Hi / 2⟩
+
 def box2 : Box :=
   ⟨1917670637729674084946755258930051709 / 2 ^ 120, 1917670637729674084946755258930051710 / 2 ^ 120,
     1, 1⟩
@@ -38,6 +40,16 @@ theorem enclE : Encl 1 boxE.a boxE.b boxE.c1 boxE.c2 := by
   · norm_num
   · exact h1
   · exact h2
+
+theorem enclH : Encl (1 / 2) boxH.a boxH.b boxH.c1 boxH.c2 := by
+  obtain ⟨h1, h2⟩ := Mathri.Real.ln2_mem
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> simp only [boxH]
+  · norm_num
+  · norm_num
+  · norm_num
+  · norm_num
+  · push_cast; linarith only [h1]
+  · push_cast; linarith only [h2]
 
 theorem encl2 : Encl (1 / Real.log 2) box2.a box2.b box2.c1 box2.c2 := by
   obtain ⟨h1, h2⟩ := Mathri.Real.ln2_mem

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Write `Mathri/<Log|Log2|Log10>/F32/CR/LK/Data.lean`: the words of the kernel `LK`
-(`Mathri.Log.F32.CR.LK.Fn`, docs/logf.md) in base e, 2 and 10, from `tools/log32_lk.py` (mpmath),
+"""Write `Mathri/<Log|Log2|Log10|Asinh>/F32/CR/LK/Data.lean`: the words of the kernel `LK`
+(`Mathri.Log.F32.CR.LK.Fn`, docs/logf.md) in base e, 2 and 10 and for `atanhf` (half a logarithm), from `tools/log32_lk.py` (mpmath),
 with the checks that the kernel of Lean evaluates (`Mathri.Log.F32.CR.LK.Check`). Nothing in them
 is trusted.
 
@@ -14,7 +14,7 @@ from log32_lk import kernel
 
 ROOT = Path(__file__).resolve().parent.parent
 FAM = {'e': ('Log', 'log', '1'), '2': ('Log2', 'log2', '1 / Real.log 2'),
-       '10': ('Log10', 'log10', '1 / Real.log 10')}
+       '10': ('Log10', 'log10', '1 / Real.log 10'), 'h': ('Asinh', 'atanh', '1 / 2')}
 
 
 def word(x):

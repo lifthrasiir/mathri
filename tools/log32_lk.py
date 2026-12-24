@@ -15,7 +15,8 @@ mp.mp.prec = 300
 RBITS = 28              # R[j] is a multiple of 2^-RBITS
 W = mp.mpf(1) / 509     # |z·R[j] - 1| <= W
 EPS = mp.mpf(2) ** -39  # the bias; the bracket is 2·EPS wide
-BASES = {'e': mp.mpf(1), '2': 1 / mp.log(2), '10': 1 / mp.log(10)}
+# `h`: half a natural logarithm, for atanhf
+BASES = {'e': mp.mpf(1), '2': 1 / mp.log(2), '10': 1 / mp.log(10), 'h': mp.mpf(1) / 2}
 
 
 def rn(x, bits=53):
