@@ -35,7 +35,7 @@ structure LFWords where
   Ll : List (BitVec 64)
 
 /-- The tail `l`. -/
-def lfL (P : LFWords) (v v2 l0 : Binary64) : Binary64 :=
+noncomputable def lfL (P : LFWords) (v v2 l0 : Binary64) : Binary64 :=
   ExecFloat.Binary.fma v2
     (ExecFloat.Binary.fma v2
       (ExecFloat.Binary.fma v2 (ExecFloat.Binary.fma v (d64 P.p5) (d64 P.p4))

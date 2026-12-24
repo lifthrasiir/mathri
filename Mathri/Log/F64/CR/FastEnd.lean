@@ -45,7 +45,7 @@ def lfE (P : LFWords) (v2 h : Binary64) : Binary64 :=
   ExecFloat.Binary.fma v2 (d64 P.cE) (lfAbs h * d64 wP70)
 
 /-- `h + l`, and the test: a word that is `0` when both ends round alike. -/
-def lfOut (P : LFWords) (v s t a : Binary64) : Binary64 × BitVec 64 :=
+noncomputable def lfOut (P : LFWords) (v s t a : Binary64) : Binary64 × BitVec 64 :=
   let h := s + t
   let v2 := v * v
   let l := lfL P v v2 (((s - h) + t) + a)
@@ -54,12 +54,12 @@ def lfOut (P : LFWords) (v s t a : Binary64) : Binary64 × BitVec 64 :=
     BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (h + (l + e))))
 
 /-- The result, `f` of `h + l`, or `slow` where the test fails. -/
-def lfEndF (P : LFWords) (v s t a : Binary64) (f : Binary64 → Binary64) (slow : Binary64) :
+noncomputable def lfEndF (P : LFWords) (v s t a : Binary64) (f : Binary64 → Binary64) (slow : Binary64) :
     Binary64 :=
   if 0 < (lfOut P v s t a).2.toNat then slow else f (lfOut P v s t a).1
 
 /-- The result, `h + l` or `slow`. -/
-abbrev lfEnd (P : LFWords) (v s t a slow : Binary64) : Binary64 := lfEndF P v s t a id slow
+noncomputable abbrev lfEnd (P : LFWords) (v s t a slow : Binary64) : Binary64 := lfEndF P v s t a id slow
 
 /-! ## The error -/
 

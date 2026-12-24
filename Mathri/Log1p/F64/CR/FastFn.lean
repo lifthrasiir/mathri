@@ -31,7 +31,7 @@ def lpFastDom (x : Binary64) : Prop :=
   (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)).toNat < (0xbff0000000000000#64).toNat
 
 /-- The fast path. -/
-def lpFast (P : LFWords) (x slow : Binary64) : Binary64 :=
+noncomputable def lpFast (P : LFWords) (x slow : Binary64) : Binary64 :=
   lfDD P (lfOnePlus x).1 (lfOnePlus x).2 id slow
 
 /-- The fast path as a program. -/

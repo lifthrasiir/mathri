@@ -41,7 +41,7 @@ def lfDA (P : LFWords) (X T : Binary64) : Binary64 :=
   lfLo P X + ExecFloat.Binary.fma (-(lfV P X)) (lfD P X T) (lfD P X T)
 
 /-- `f` of `log(X + T)`, or `slow`. -/
-def lfDD (P : LFWords) (X T : Binary64) (f : Binary64 → Binary64) (slow : Binary64) : Binary64 :=
+noncomputable def lfDD (P : LFWords) (X T : Binary64) (f : Binary64 → Binary64) (slow : Binary64) : Binary64 :=
   lfEndF P (lfV P X) (lfS P X) (lfV P X) (lfDA P X T) f slow
 
 /-! ## The error -/
