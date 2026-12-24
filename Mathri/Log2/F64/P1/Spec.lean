@@ -22,7 +22,7 @@ set_option exponentiation.threshold 2000
 
 set_option maxRecDepth 8000 in
 /-- The test of the fast path holds only on positive normal numbers. -/
-private theorem lq64_cond {x : Binary64}
+theorem lq64_cond {x : Binary64}
     (h : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) - wMinN).toNat < wNormW.toNat) :
     Fin64 x ∧ 2 ^ (-1022 : ℤ) ≤ val x := by
   have hw := toNatBits_lt64 x
@@ -47,6 +47,30 @@ def LQ64FastOK (b2 : Bool) (fast : Binary64 → Binary64) : Prop :=
   ∀ x : Binary64, Fin64 x → 2 ^ (-1022 : ℤ) ≤ val x → Fin64 (fast x) ∧
     |val (fast x) - Real.log (val x) / baseL b2| ≤ 2 * ulp (Real.log (val x) / baseL b2)
 
+/-- Off the positive normal numbers the function is the fallback. -/
+private theorem lq64G_slow (fast slow : Binary64 → Binary64) {x : Binary64}
+    (hx : ¬ (Fin64 x ∧ 2 ^ (-1022 : ℤ) ≤ val x)) : lq64G fast slow x = slow x := by
+  unfold lq64G
+  rw [ite_eq_right_iff.2 (fun h => absurd (lq64_cond h) hx)]
+
+set_option maxRecDepth 8000 in
+/-- The function keeps the ends that the fallback keeps. -/
+theorem lq64G_ends (fast : Binary64 → Binary64) {slow : Binary64 → Binary64}
+    (he : Log2SpecEnds64 slow) : Log2SpecEnds64 (lq64G fast slow) := by
+  obtain ⟨hz, hneg, hnan, hinf, hninf⟩ := he
+  have h0 : (0 : ℝ) < 2 ^ (-1022 : ℤ) := zpow_pos (by norm_num) _
+  refine ⟨fun x hx h => ?_, fun x hx h => ?_, fun x hx => ?_, ?_, ?_⟩
+  · rw [lq64G_slow fast slow (fun hc => by linarith only [hc.2, h, h0])]
+    exact hz x hx h
+  · rw [lq64G_slow fast slow (fun hc => by linarith only [hc.2, h, h0])]
+    exact hneg x hx h
+  · rw [lq64G_slow fast slow (fun hc => by
+      have := Model.isFinite_eq_false_of_isNaN (x := ExecFloat.Binary.toModel x) hx
+      exact Bool.false_ne_true (this.symm.trans hc.1))]
+    exact hnan x hx
+  · rw [lq64G_slow fast slow (fun hc => absurd hc.1 (by decide))]; exact hinf
+  · rw [lq64G_slow fast slow (fun hc => absurd hc.1 (by decide))]; exact hninf
+
 set_option maxRecDepth 8000 in
 /-- **Within 2 ulp** of `log_b x`, from a fast path within 2 ulp on positive normal `x` and a
 fallback within 1 ulp that keeps the ends. -/
@@ -57,12 +81,7 @@ theorem lq64G_spec {b2 : Bool} {fast slow : Binary64 → Binary64} (hf : LQ64Fas
     (∀ x : Binary64, Fin64 x → 0 < val x → Fin64 (lq64G fast slow x) ∧
       |val (lq64G fast slow x) - Real.log (val x) / baseL b2| ≤
         2 ^ (1 : ℤ) * ulp (Real.log (val x) / baseL b2)) ∧ Log2SpecEnds64 (lq64G fast slow) := by
-  have hslow : ∀ x : Binary64, ¬ (Fin64 x ∧ 2 ^ (-1022 : ℤ) ≤ val x) → lq64G fast slow x = slow x := by
-    intro x hx
-    unfold lq64G
-    rw [ite_eq_right_iff.2 (fun h => absurd (lq64_cond h) hx)]
-  obtain ⟨hz, hneg, hnan, hinf, hninf⟩ := he
-  refine ⟨fun x hx hpos => ?_, fun x hx h => ?_, fun x hx h => ?_, fun x hx => ?_, ?_, ?_⟩
+  refine ⟨fun x hx hpos => ?_, lq64G_ends fast he⟩
   · by_cases hc : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) - wMinN).toNat < wNormW.toNat
     · have hq : lq64G fast slow x = fast x := by unfold lq64G; rw [ite_eq_left hc]
       rw [hq, zpow_one]
@@ -75,20 +94,6 @@ theorem lq64G_spec {b2 : Bool} {fast slow : Binary64 → Binary64} (hf : LQ64Fas
         (ulp_ge (Real.log (val x) / baseL b2))
       have : (2 : ℝ) ^ (0 : ℤ) ≤ 2 ^ (1 : ℤ) := by norm_num
       exact mul_le_mul_of_nonneg_right this hu
-  · rw [hslow x (fun hc => by
-      have : (0 : ℝ) < 2 ^ (-1022 : ℤ) := zpow_pos (by norm_num) _
-      linarith only [hc.2, h, this])]
-    exact hz x hx h
-  · rw [hslow x (fun hc => by
-      have : (0 : ℝ) < 2 ^ (-1022 : ℤ) := zpow_pos (by norm_num) _
-      linarith only [hc.2, h, this])]
-    exact hneg x hx h
-  · rw [hslow x (fun hc => by
-      have := Model.isFinite_eq_false_of_isNaN (x := ExecFloat.Binary.toModel x) hx
-      exact Bool.false_ne_true (this.symm.trans hc.1))]
-    exact hnan x hx
-  · rw [hslow inf64 (fun hc => absurd hc.1 (by decide))]; exact hinf
-  · rw [hslow ninf64 (fun hc => absurd hc.1 (by decide))]; exact hninf
 
 /-- **Within 2 ulp** of `log_b x`, from a fallback within 1 ulp that keeps the ends. -/
 theorem lq64F_spec {b2 : Bool} {P : LQ64Words} {ch cl c0 c1 c2 c3 c4 c5 c6 c7 : ℚ}

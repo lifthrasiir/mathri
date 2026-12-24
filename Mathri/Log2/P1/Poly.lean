@@ -25,7 +25,7 @@ private theorem hornR_neg (w : ℝ) : ∀ bs : List ℝ, hornR (bs.map (fun b =>
   | [] => by simp [hornR]
   | b :: bs => by simp only [List.map_cons, hornR, hornR_neg w bs]; ring
 
-private theorem hornR_subCoefs (w : ℝ) : ∀ xs bs : List ℝ,
+theorem hornR_subCoefs (w : ℝ) : ∀ xs bs : List ℝ,
     hornR (subCoefs xs bs) w = hornR xs w - hornR bs w
   | [], bs => by simp only [subCoefs, hornR_neg, hornR]; ring
   | a :: xs, [] => by simp only [subCoefs, hornR]; ring

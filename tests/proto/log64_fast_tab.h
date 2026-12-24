@@ -7,10 +7,10 @@ typedef struct { double r, lh, ll, pad; } lrow;
 #define Le_C0L 0x0.0p+0
 #define Le_P0 -0x1.0000000000001p-1
 #define Le_P1 0x1.555555555555dp-2
-#define Le_P2 -0x1.fffffffd801a3p-3
-#define Le_P3 0x1.9999999601b30p-3
-#define Le_P4 -0x1.55588683d4834p-3
-#define Le_P5 0x1.2495a1ffe05adp-3
+#define Le_P2 -0x1.fffffffd7bff4p-3
+#define Le_P3 0x1.99999995fe5dfp-3
+#define Le_P4 -0x1.5558898d96cb9p-3
+#define Le_P5 0x1.2495a4338b650p-3
 static const lrow Le_T[128] __attribute__((aligned(64))) = {
   {0x1.6c00000000000p+0, -0x1.63113d7fe0b62p+9, -0x1.efcb51c4ce350p-35, 0},
   {0x1.6a00000000000p+0, -0x1.631088f588f38p+9, -0x1.f0281f2a62575p-35, 0},
@@ -147,10 +147,10 @@ static const lrow Le_T[128] __attribute__((aligned(64))) = {
 #define L2_C0L 0x1.777d0ffda0d24p-56
 #define L2_P0 -0x1.71547652b8300p-1
 #define L2_P1 0x1.ec709dc3a0409p-2
-#define L2_P2 -0x1.71547650cef85p-2
-#define L2_P3 0x1.2776c50c56b31p-2
-#define L2_P4 -0x1.ec754d332894bp-3
-#define L2_P5 0x1.a61c3e7109023p-3
+#define L2_P2 -0x1.71547650cc216p-2
+#define L2_P3 0x1.2776c50c5458bp-2
+#define L2_P4 -0x1.ec755167190a8p-3
+#define L2_P5 0x1.a61c418d1676fp-3
 static const lrow L2_T[128] __attribute__((aligned(64))) = {
   {0x1.6c00000000000p+0, -0x1.00207fb5172f3p+10, -0x1.7f33943464056p-45, 0},
   {0x1.6a00000000000p+0, -0x1.001ffd799a840p+10, 0x1.9518ce032f41dp-48, 0},
@@ -287,10 +287,10 @@ static const lrow L2_T[128] __attribute__((aligned(64))) = {
 #define L10_C0L 0x1.95355baaafad3p-57
 #define L10_P0 -0x1.bcb7b1526e510p-3
 #define L10_P1 0x1.287a7636f4366p-3
-#define L10_P2 -0x1.bcb7b1503ea73p-4
-#define L10_P3 0x1.63c62771ec4c2p-4
-#define L10_P4 -0x1.287d3d706c014p-4
-#define L10_P5 0x1.fc4587a3ed2bap-5
+#define L10_P2 -0x1.bcb7b1503b1abp-4
+#define L10_P3 0x1.63c62771e9844p-4
+#define L10_P4 -0x1.287d4010c3942p-4
+#define L10_P5 0x1.fc458b50afc8ep-5
 static const lrow L10_T[128] __attribute__((aligned(64))) = {
   {0x1.6c00000000000p+0, -0x1.346856f700940p+8, 0x1.7fe7236eca898p-34, 0},
   {0x1.6a00000000000p+0, -0x1.3467ba2642800p+8, 0x1.7ff7d1a89b428p-34, 0},
