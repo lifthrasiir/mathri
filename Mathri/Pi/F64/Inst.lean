@@ -3,8 +3,8 @@ The binary64 `sinpi`, `cospi` and `tanpi` on the table of the binary64 `sin`
 (`Mathri.Sin.F64.TableData`): the faithful ones (`mathri_{sin,cos,tan}pi_p0`) and those within
 `2^p` ulps on the other kernels of `sin` and `tan` (`p = 2, 9, 26` for `sinpi` and `cospi`,
 `p = 2, 10, 27` for `tanpi`), with no axiom; and the correctly rounded ones
-(`mathri_{sin,cos,tan}pi_cr`), under the axioms of `Mathri.Pi.F64.CR.TMD`; `sinpi_cr` and
-`cospi_cr` have a first stage with a plain binary64 tail over the programs `…_crDd`. Without FMA, `p0` and
+(`mathri_{sin,cos,tan}pi_cr`), under the axioms of `Mathri.Pi.F64.CR.TMD`; they have a
+first stage with a plain binary64 tail over the programs `…_crDd`. Without FMA, `p0` and
 `cr` have variants (`…NoFma`), which also serve the `p<p>` names.
 -/
 module
@@ -16,6 +16,7 @@ public import Mathri.Pi.F64.CR.NoFma
 public import Mathri.Pi.F64.NoFma
 public import Mathri.Pi.F64.Fast
 public import Mathri.Pi.F64.CR.Quick
+public import Mathri.Pi.F64.CR.QuickTan
 public import Mathri.Pi.F64.FastTan
 import Mathri.Sin.F64.CR.FastTable
 import Mathri.Sin.F64.TableData
@@ -100,13 +101,23 @@ def cospi_cr : CertifiedPi64 where
   sound := qpFn_spec T_ok d1TabCR_ok true _ cospi_crDd.sound _ _
   axiom_ := some crAxioms
 
-def tanpi_cr : CertifiedPi64 where
+/-- `tanpi` on the double-double kernel: the second stage of `tanpi_cr`. -/
+def tanpi_crDd : CertifiedPi64 where
   which := .tan
-  fn := fastTanCRFmaFn T.ws (ppTanCRFn T.ws "mathri_tanpi_cr") "mathri_tanpi_cr"
+  fn := fastTanCRFmaFn T.ws (ppTanCRFn T.ws "mathri_tanpi_cr_dd") "mathri_tanpi_cr_dd"
   p := none
-  theorem_ := "Mathri.Pi.F64.Inst.tanpi_cr"
+  theorem_ := "Mathri.Pi.F64.Inst.tanpi_crDd"
   sound := fastTanCRFmaFn_spec Mathri.Tan.T_rot ker_ok _
     (ppTanCRFn_spec Mathri.Tan.T_rot ker_ok _) _
+  axiom_ := some "Mathri.TMD.tanpi_tmd, Mathri.TMD.pix_tmd"
+
+/-- `tanpi` in two stages (`Mathri.Pi.F64.CR.QuickTan`). -/
+def tanpi_cr : CertifiedPi64 where
+  which := .tan
+  fn := tpFn T.ws tanpi_crDd.fn "mathri_tanpi_cr" "tanpi_cr_stage2"
+  p := none
+  theorem_ := "Mathri.Pi.F64.Inst.tanpi_cr"
+  sound := tpFn_spec T_ok d1TabCR_ok Mathri.Tan.T_rot _ tanpi_crDd.sound _ _
   axiom_ := some "Mathri.TMD.tanpi_tmd, Mathri.TMD.pix_tmd"
 
 /-! ## Without FMA

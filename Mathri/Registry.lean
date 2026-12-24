@@ -64,6 +64,7 @@ public import Mathri.Tan.F64.P2.Gen
 public import Mathri.Tan.F64.P10.Gen
 public import Mathri.Tan.F64.P27.Gen
 public import Mathri.Tan.F64.CR.Gen
+public import Mathri.Tan.F64.CR.GenDd
 public import Mathri.Tan.F64.CR.GenAcc
 public import Mathri.Tan.F32.Inst
 public import Mathri.Tan.F32.P0.Gen
@@ -1601,7 +1602,9 @@ def tan : Fam where
     prog Tan.ofTan Tan.F64.P2.NoFma.certified,
     prog Tan.ofTan Tan.F64.P0.NoFma.certified,
   ] ++ List.reduceOption [auto Tan.ofTanCR NoFma.forTan64CR Tan.F64.CR.Gen.certified]
-  work := [prog Tan.ofTanCR Tan.F64.CR.GenAcc.certified]
+  work := [
+    prog Tan.ofTanCR Tan.F64.CR.GenDd.certified,
+    prog Tan.ofTanCR Tan.F64.CR.GenAcc.certified]
   workNoFma := [prog Tan.ofTanCR Tan.F64.CR.GenAcc.certified]
 
 def sinpi : Fam where
@@ -1634,6 +1637,7 @@ def tanpi : Fam where
     pi64 .tan Pi.F64.Inst.tanpi_p0NoFma,
     pi64 .tan Pi.F64.Inst.tanpi_crNoFma]
   workNoFma := [pi64 .tan Pi.F64.NoFma.Inst.tanpi_p2]
+  work := [pi64 .tan Pi.F64.Inst.tanpi_crDd]
 
 def exp2 : Fam where
   F := Exp2.exp2

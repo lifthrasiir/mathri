@@ -2786,6 +2786,7 @@ public import Mathri.Pi.F64.CR.Fn
 public import Mathri.Pi.F64.CR.LinTiny
 public import Mathri.Pi.F64.CR.NoFma
 public import Mathri.Pi.F64.CR.Quick
+public import Mathri.Pi.F64.CR.QuickTan
 public import Mathri.Pi.F64.CR.Spec
 public import Mathri.Pi.F64.CR.Tiny
 public import Mathri.Pi.F64.CR.TMD
@@ -3476,6 +3477,11 @@ public import Mathri.Tan.F64.CR.AccDiv
 public import Mathri.Tan.F64.CR.Fn
 public import Mathri.Tan.F64.CR.LinAcc
 public import Mathri.Tan.F64.CR.NoFma
+public import Mathri.Tan.F64.CR.Quick
+public import Mathri.Tan.F64.CR.QuickFn
+public import Mathri.Tan.F64.CR.QuickKernel
+public import Mathri.Tan.F64.CR.QuickQuot
+public import Mathri.Tan.F64.CR.QuickReal
 public import Mathri.Tan.F64.CR.TMD
 public import Mathri.Tan.F64.Div
 public import Mathri.Tan.F64.Fn
