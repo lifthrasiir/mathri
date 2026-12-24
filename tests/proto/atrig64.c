@@ -133,7 +133,7 @@ static inline uint64_t lg(uint64_t w) { return (w >> 42) + atan2_corr[(w >> 45) 
   const int64_t d = (int64_t)(lg(wy) - lg(wx));                                                             \
   const uint64_t D = (uint64_t)(d < 0 ? -d : d);                                                            \
   if (__builtin_expect(D >= 54 * 1024, 0)) return slow(y, x);                                               \
-  uint64_t j = (D + 16) >> 5; j = j < 224 ? j : 224;                                                        \
+  uint64_t j = (D + 16) >> 5; j = j < 225 ? j : 225;                                                        \
   const double *R = ROWS[j];                                                                                \
   const double fx = dbl(wx), fy = dbl(wy), A = mathri_mind(fx, fy), B = mathri_maxd(fx, fy);                \
   const uint64_t gt = wy > wx, sg = (ux ^ uy ^ (gt << 63)) & SGNM;                                          \

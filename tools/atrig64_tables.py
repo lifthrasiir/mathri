@@ -10,7 +10,7 @@ C prototypes of tests/proto/ use.
   interpolated at Chebyshev nodes.
 * `atan_octaves(scale)`: arctan(t)*scale as double-doubles on the points of `Mathri.Atan.F64.XData`,
   t = 2^(k/64 - 8)*(1 + (k mod 64)/64), k < 1024 (slot 0: t = 1).
-* `atan2_rows(scale)`: t_j = RN(2^(-j/32)), j <= 223, with arctan(t_j)*scale as a double-double, and
+* `atan2_rows(scale)`: t_j = RN(2^(-j/32)), j <= 224, with arctan(t_j)*scale as a double-double, and
   a zero row; `atan2_corr()`: round(1024*(log2(1+f) - f)) at f = (m + 1/2)/128.
 """
 import os
@@ -76,7 +76,7 @@ def atan_octaves(scale=mp.mpf(1)):
 
 
 def atan2_rows(scale=mp.mpf(1)):
-    ts = [rn(mp.mpf(2) ** (mp.mpf(-j) / 32)) for j in range(224)]
+    ts = [rn(mp.mpf(2) ** (mp.mpf(-j) / 32)) for j in range(225)]
     return [(t, *dd(mp.atan(t) * scale)) for t in ts] + [(mp.mpf(0),) * 3]
 
 

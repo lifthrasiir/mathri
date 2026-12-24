@@ -83,20 +83,12 @@ theorem piWin_slot {Th Tl : List (BitVec 64)} {s n k : ℕ} (h : piWin Th Tl s n
   rw [getD_win h0 h1, getD_win h0 h1, getD_win h0 h1, getD_win h0 h1] at this
   exact this
 
-/-- **A slot** that passes the check: `arctan(t)/π` within `2^-100·arctan t`. -/
-theorem piSlot_spec {Th Tl : List (BitVec 64)} {k : ℕ} (hk : k < 1024)
-    (hS : piSlotAt Th Tl k = true) :
-    Fin64 (d64 (Th.getD k 0).toNat) ∧ Fin64 (d64 (Tl.getD k 0).toNat) ∧
-      0 < val (d64 (Th.getD k 0).toNat) ∧
-      |val (d64 (Tl.getD k 0).toNat)| ≤ val (d64 (Th.getD k 0).toNat) / 2 ^ 52 ∧
-      |val (d64 (Th.getD k 0).toNat) + val (d64 (Tl.getD k 0).toNat) -
-          Real.arctan (a64T2 k) * (1 / Real.pi)| ≤ Real.arctan (a64T2 k) / 2 ^ 100 := by
-  obtain ⟨-, -, hh0, -, hT⟩ := a64X_tab hk
-  unfold piSlotAt at hS
-  generalize Mathri.Atan.F64.XData.Th.getD k 0 = h at *
-  generalize Mathri.Atan.F64.XData.Tl.getD k 0 = l at *
-  generalize Th.getD k 0 = h' at *
-  generalize Tl.getD k 0 = l' at *
+/-- **A slot** that passes the check, on words `h`, `l` of any angle `θ`: `θ/π` within `2^-100·θ`. -/
+theorem piSlot_real {h l h' l' : BitVec 64} {θ : ℝ}
+    (hT : |val (d64 h.toNat) + val (d64 l.toNat) - θ| ≤ θ / 2 ^ 99) (hS : piSlot h l h' l' = true) :
+    Fin64 (d64 h'.toNat) ∧ Fin64 (d64 l'.toNat) ∧ 0 < val (d64 h'.toNat) ∧
+      |val (d64 l'.toNat)| ≤ val (d64 h'.toNat) / 2 ^ 52 ∧
+      |val (d64 h'.toNat) + val (d64 l'.toNat) - θ * (1 / Real.pi)| ≤ θ / 2 ^ 100 := by
   unfold piSlot at hS
   cases ha : ExecFloat.Binary.toRat? (ExecFloat.Binary.ofNatBits h.toNat : Binary64) with
   | none => rw [ha] at hS; exact absurd hS (by simp)
@@ -121,19 +113,18 @@ theorem piSlot_spec {Th Tl : List (BitVec 64)} {k : ℕ} (hk : k < 1024)
   refine ⟨fc, fd, by rw [vc]; exact_mod_cast h1, by rw [vc, vd]; exact_mod_cast h2, ?_⟩
   rw [vc, vd]
   have h3' : |(c : ℝ) + d - (a + b) * piQ| ≤ (a + b) / 2 ^ 102 := by exact_mod_cast h3
-  set θ := Real.arctan (a64T2 k)
   have hq := piQ_near
   have hp3 := Real.pi_gt_three
   have hi : 1 / Real.pi ≤ 1 / 3 := one_div_le_one_div_of_le (by norm_num) hp3.le
   have hi0 : 0 < 1 / Real.pi := by positivity
   have hθ0 : 0 ≤ θ := by
     have := abs_nonneg ((a : ℝ) + b - θ); linarith only [this, hT]
-  have k1 : |((a : ℝ) + b - θ) * (1 / Real.pi)| ≤ θ / 2 ^ 100 * (1 / 3) := by
+  have k1 : |((a : ℝ) + b - θ) * (1 / Real.pi)| ≤ θ / 2 ^ 99 * (1 / 3) := by
     rw [abs_mul, abs_of_pos hi0]; exact mul_le_mul hT hi hi0.le (by positivity)
-  have hab : |(a : ℝ) + b| ≤ θ * (1 + 1 / 2 ^ 100) := by
+  have hab : |(a : ℝ) + b| ≤ θ * (1 + 1 / 2 ^ 99) := by
     have := abs_add_le ((a : ℝ) + b - θ) θ
     rw [sub_add_cancel, abs_of_nonneg hθ0] at this; linarith only [this, hT]
-  have k2 : |((a : ℝ) + b) * (piQ - 1 / Real.pi)| ≤ θ * (1 + 1 / 2 ^ 100) * (1 / 2 ^ 120) := by
+  have k2 : |((a : ℝ) + b) * (piQ - 1 / Real.pi)| ≤ θ * (1 + 1 / 2 ^ 99) * (1 / 2 ^ 120) := by
     rw [abs_mul]; exact mul_le_mul hab hq (abs_nonneg _) (by positivity)
   rw [show (c : ℝ) + d - θ * (1 / Real.pi) = (c + d - (a + b) * piQ) +
     (a + b) * (piQ - 1 / Real.pi) + (a + b - θ) * (1 / Real.pi) by ring]
@@ -142,5 +133,18 @@ theorem piSlot_spec {Th Tl : List (BitVec 64)} {k : ℕ} (hk : k < 1024)
   have t2 := abs_add_le ((c : ℝ) + d - (a + b) * piQ) ((a + b) * (piQ - 1 / Real.pi))
   have t3 := le_abs_self ((a : ℝ) + b)
   linarith only [t1, t2, t3, h3', k1, k2, hab, hθ0]
+
+/-- **A slot** that passes the check: `arctan(t)/π` within `2^-100·arctan t`. -/
+theorem piSlot_spec {Th Tl : List (BitVec 64)} {k : ℕ} (hk : k < 1024)
+    (hS : piSlotAt Th Tl k = true) :
+    Fin64 (d64 (Th.getD k 0).toNat) ∧ Fin64 (d64 (Tl.getD k 0).toNat) ∧
+      0 < val (d64 (Th.getD k 0).toNat) ∧
+      |val (d64 (Tl.getD k 0).toNat)| ≤ val (d64 (Th.getD k 0).toNat) / 2 ^ 52 ∧
+      |val (d64 (Th.getD k 0).toNat) + val (d64 (Tl.getD k 0).toNat) -
+          Real.arctan (a64T2 k) * (1 / Real.pi)| ≤ Real.arctan (a64T2 k) / 2 ^ 100 := by
+  obtain ⟨-, -, -, -, hT⟩ := a64X_tab hk
+  have h0 : 0 ≤ Real.arctan (a64T2 k) := by
+    have := (abs_nonneg _).trans hT; linarith only [this]
+  exact piSlot_real (hT.trans (by linarith only [h0])) hS
 
 end Mathri.Atanpi

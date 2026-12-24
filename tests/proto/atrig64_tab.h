@@ -2127,7 +2127,7 @@ static const double atanpi_tab[1024][2] = {
   {0x1.feb77c6041ba3p-2, -0x1.e6a012d3e0a7cp-56},
 };
 
-static const double atan2_rows[225][3] = {
+static const double atan2_rows[226][3] = {
   {0x1.0000000000000p+0, 0x1.921fb54442d18p-1, 0x1.1a62633145c07p-55},
   {0x1.f50765b6e4540p-1, 0x1.8c9440eeb2acbp-1, -0x1.8ac4b7df7db9dp-55},
   {0x1.ea4afa2a490dap-1, 0x1.87097701c19bep-1, -0x1.3d10538a53a85p-56},
@@ -2352,10 +2352,11 @@ static const double atan2_rows[225][3] = {
   {0x1.11301d0125b51p-7, 0x1.112e7e37a414bp-7, 0x1.043cb934a9549p-61},
   {0x1.0b5586cf9890fp-7, 0x1.0b54021eb34f4p-7, -0x1.08d77bb5f5fa6p-61},
   {0x1.059b0d3158574p-7, 0x1.0599a0f4c2884p-7, 0x1.84f2d460c8083p-64},
+  {0x1.0000000000000p-7, 0x1.fffd555bbba97p-8, 0x1.68062351fbbe6p-63},
   {0x0.0p+0, 0x0.0p+0, 0x0.0p+0},
 };
 
-static const double atan2pi_rows[225][3] = {
+static const double atan2pi_rows[226][3] = {
   {0x1.0000000000000p+0, 0x1.0000000000000p-2, 0x0.0p+0},
   {0x1.f50765b6e4540p-1, 0x1.f8f0b1c9e6d38p-3, -0x1.51e19a759b7cbp-57},
   {0x1.ea4afa2a490dap-1, 0x1.f1e23c8c657bcp-3, -0x1.a4681ca1fca4fp-57},
@@ -2580,6 +2581,7 @@ static const double atan2pi_rows[225][3] = {
   {0x1.11301d0125b51p-7, 0x1.5bd35cb0f4127p-9, 0x1.643f8614df246p-66},
   {0x1.0b5586cf9890fp-7, 0x1.545f6e99547bbp-9, 0x1.fa8b48432b43ap-63},
   {0x1.059b0d3158574p-7, 0x1.4d14612d8d0c7p-9, 0x1.b333701c44df8p-64},
+  {0x1.0000000000000p-7, 0x1.45f15447510acp-9, -0x1.5d3cf93521556p-63},
   {0x0.0p+0, 0x0.0p+0, 0x0.0p+0},
 };
 
