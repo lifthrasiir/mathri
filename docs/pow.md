@@ -52,11 +52,11 @@ A cloud x86-64 machine (an Intel Xeon virtual machine at 2.1 GHz nominal, no cyc
 
 | Function | before | now | |
 |---|---|---|---|
-| `mathri_pow_cr` | 44.0 / 26.2 | 25.4 / 11.0 | CORE-MATH 44.5 / 29.8, glibc 34.8 / 13.8 |
-| `mathri_pow_cr_x4` | 97.2 / 20.7 | 39.7 / 7.7 | |
-| `mathri_powr_cr` | 44.4 / 26.4 | 25.4 / 10.9 | |
-| `mathri_pown_cr` (`\|n\| ≤ 20`) | 52.2 / 35.5 | 24.3 / 10.9 | |
-| `mathri_pow_p0` | 29.3 / 12.2 | unchanged | |
+| `mathri_pow_cr` | 44.0 / 26.0 | 25.3 / 10.7 | CORE-MATH 44.2 / 29.1, glibc 34.8 / 13.7 |
+| `mathri_pow_cr_x4` | 98.4 / 20.7 | 40.0 / 8.0 | |
+| `mathri_powr_cr` | 44.3 / 26.2 | 25.4 / 10.7 | |
+| `mathri_pown_cr` (`\|n\| ≤ 20`) | 52.7 / 36.5 | 24.9 / 12.3 | |
+| `mathri_pow_p0` | 29.2 / 12.2 | unchanged | |
 
 ## What is proved
 
@@ -143,7 +143,7 @@ With FMA, `mathri_pow_cr`, `mathri_powr_cr` and `mathri_pown_cr` run two stages 
     q ≈ (1 + Tt)·2^re - 1           T·(1 + Tt) ≈ 2^(n/256), the table of exp2_p0
     e = |tl|·2^-50 + 2^-61          the test: RN(T + T·(q - e)) = RN(T + T·(q + e))
 
-It returns `RN(T + T·q)`, computed beside the test rather than from it, so the test adds no latency. Its accuracy comes from two choices. The index `n` is taken from an approximation of `y·log2 x` that has the quadratic term, so `re` stays within `1/501` although `tl` may reach `2^-6` (`fsMul_spec`). And the errors of `lo` are relative to `r²`, so to `tl` (`fsLog_spec`: `2.75·2^-53·r² + 2^-80·|sh|`), which the first term of `e` covers. `q` is within `7.2·2^-53·|tl| + 1.48·2^-62` of the bracket of `x^y` (`fsq_spec`). `q ∓ e` round too, by up to `2^-63`, which is why the constant of `e` is `2·2^-62` (`fsRun_spec`).
+It returns `RN(T + T·q)`, computed beside the test rather than from it, so the test adds no latency. Its accuracy comes from two choices. The index `n` is taken from an approximation of `y·log2 x` that has the quadratic term, so `re` stays within `1/501` although `tl` may reach `2^-6` (`fsMul_spec`). And the errors of `lo` are relative to `r²`, so to `tl` (`fsLog_spec`: `2.75·2^-53·r² + 2^-80·|sh|`), which the first term of `e` covers. `q` is within `7.2·2^-53·|tl| + 1.48·2^-62` of the bracket of `x^y` (`fsq_spec`). `q ∓ e` round too, by up to `2^-63`, which is why the constant of `e` is `2·2^-62` (`fsRun_spec`). `|th| < 1012` and `|tl| < 2^-6` are tested before the exponential (`fsRange`): elsewhere the word of `T` could be that of an infinity or a NaN, and its operations would raise flags.
 
 **The double-double stage** (`Mathri.Pow.F64.Dd`, `CR/Dd*.lean`), a cold call (`pow_cr_slow`, `powr_cr_slow`, `pown_cr_slow`), takes the 0.57% of the inputs of `tests/bench_table.c` that the fast path leaves. It computes `log2 x`, the product and `2^X` in double-double on the same tables, and tests with the relative width `min(|y|·2^-75, |X|·2^-67) + 2^-70` (`ddRun_spec`). `Mathri.IR.SL` bounds its rounding errors by computation; `tools/gen_pow64_dd.py` writes the table (`CR/DdData.lean`). About 0.001% of those inputs pass on to the program above (`pow_cr_acc`, `powr_cr_acc`, `pown_cr_acc`), which can fail as before.
 
