@@ -2,7 +2,8 @@
  * of the 2^32 words, FN(x) called in round-to-nearest, round-down, round-up and round-toward-zero
  * (the hardware's modes, set by fesetround) against f(x) rounded in that mode, bit for bit, from the
  * reference table (tests/reftab.h); NaN must give NaN. The words outside the table (±inf, NaN)
- * take the values of -DINF_POS, -DINF_NEG (the results at +inf and -inf).
+ * take the values of -DINF_POS, -DINF_NEG (the results at +inf and -inf). The zeros and poles of
+ * sinpi, cospi and tanpi (-DMATHRI_TEST_TANPI, ...) are the IEEE words of tests/pif_ieee.h.
  *
  * Unlike the generator, which emulates the four modes in round-to-nearest, this runs the C as
  * compiled, so it also checks the printer and the compiler (-frounding-math -ffp-contract=off).
@@ -25,6 +26,7 @@
 #include <string.h>
 #include <time.h>
 
+#include "pif_ieee.h"
 #include "reftab.h"
 #include PROTO
 
@@ -44,6 +46,10 @@ static uint32_t u_of(float f) { uint32_t u; memcpy(&u, &f, 4); return u; }
 static float want_of(float x, int m) {
   if (isnan(x)) return x;
   if (isinf(x)) return x > 0 ? INF_POS : INF_NEG;
+#ifdef PIF_KIND
+  int64_t sw = pif_special(PIF_KIND, x);
+  if (sw >= 0) return f_of((uint32_t)sw);
+#endif
   float rn, rd, ru;
   int side;
   if (!reftab_get(&tab, x, &rn, &side)) {
