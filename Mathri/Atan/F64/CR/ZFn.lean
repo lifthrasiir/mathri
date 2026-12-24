@@ -31,6 +31,11 @@ open Mathri.IR Mathri.F64 FloatLib.Floats
 
 /-! ## The model -/
 
+/-- The polynomial of the first stage, on `S`. -/
+def a64ZP (W : A64CRWords) (S : Binary64) : Binary64 :=
+  ExecFloat.Binary.fma (S * S) (ExecFloat.Binary.fma S (d64 W.wC9) (d64 W.wC7))
+    (ExecFloat.Binary.fma S (d64 W.wC5) (d64 W.wC3))
+
 /-- The first stage on `a`, `2^-8·(1 + 2^-7) ≤ a < 255`: `s` and `L`. -/
 def a64KZ (W : A64CRWords) (Th Tl : List (BitVec 64)) (a : Binary64) : Binary64 × Binary64 :=
   let tw := a64TW a
@@ -41,8 +46,7 @@ def a64KZ (W : A64CRWords) (Th Tl : List (BitVec 64)) (a : Binary64) : Binary64 
   let dl := ExecFloat.Binary.fma a t (d64 wOne64 - dh)
   let zh := n / dh
   let S := zh * zh
-  let P := ExecFloat.Binary.fma (S * S) (ExecFloat.Binary.fma S (d64 W.wC9) (d64 W.wC7))
-    (ExecFloat.Binary.fma S (d64 W.wC5) (d64 W.wC3))
+  let P := a64ZP W S
   let res := ExecFloat.Binary.fma (-zh) dl (ExecFloat.Binary.fma (-zh) dh n)
   let s := a64F2S (a64Tab Th j) zh
   (s.1, ExecFloat.Binary.fma (zh * S) P (ExecFloat.Binary.fma (d64 wOne64 / dh) res (a64Tab Tl j))
@@ -51,8 +55,7 @@ def a64KZ (W : A64CRWords) (Th Tl : List (BitVec 64)) (a : Binary64) : Binary64 
 /-- The first stage on `a`, `2^-27 ≤ a < 2^-8·(1 + 2^-7)`: `s` and `L`. -/
 def a64KZ0 (W : A64CRWords) (a : Binary64) : Binary64 × Binary64 :=
   let S := a * a
-  (a, a * S * ExecFloat.Binary.fma (S * S) (ExecFloat.Binary.fma S (d64 W.wC9) (d64 W.wC7))
-    (ExecFloat.Binary.fma S (d64 W.wC5) (d64 W.wC3)))
+  (a, a * S * a64ZP W S)
 
 /-- The result of the first stage with the sign of `x` when the test with `c` accepts it, else
 `acc`. -/
@@ -73,6 +76,11 @@ def atan64ZF (W : A64CRWords) (acc : BitVec 64 → Binary64) (rest : Binary64 �
 section
 variable {Γ : List Ty}
 
+/-- The polynomial, on `[S, …]`. -/
+def a64ZPIR (W : A64CRWords) : Exp (.f64 :: Γ) .f64 :=
+  .fma64 (.mul64 (v# 0) (v# 0)) (.fma64 (v# 0) (.f64 W.wC9) (.f64 W.wC7))
+    (.fma64 (v# 0) (.f64 W.wC5) (.f64 W.wC3))
+
 /-- The first stage, on `[a, …]`. -/
 def a64KZIR (W : A64CRWords) (Th Tl : List (BitVec 64)) : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
   -- [tw, a, …]
@@ -92,8 +100,7 @@ def a64KZIR (W : A64CRWords) (Th Tl : List (BitVec 64)) : Exp (.f64 :: Γ) (.tup
   -- [S, zh, dl, dh, n, j, …]
   (.let_ (.mul64 (v# 0) (v# 0))
   -- [P, S, zh, dl, dh, n, j, …]
-  (.let_ (.fma64 (.mul64 (v# 0) (v# 0)) (.fma64 (v# 0) (.f64 W.wC9) (.f64 W.wC7))
-    (.fma64 (v# 0) (.f64 W.wC5) (.f64 W.wC3)))
+  (.let_ (a64ZPIR W)
   -- [res, P, S, zh, dl, dh, n, j, …]
   (.let_ (.fma64 (.neg64 (v# 2)) (v# 3) (.fma64 (.neg64 (v# 2)) (v# 4) (v# 5)))
   -- [th, res, P, S, zh, dl, dh, n, j, …]
@@ -107,11 +114,10 @@ def a64KZIR (W : A64CRWords) (Th Tl : List (BitVec 64)) : Exp (.f64 :: Γ) (.tup
 
 /-- The first stage below the table, on `[a, …]`. -/
 def a64KZ0IR (W : A64CRWords) : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
-  -- [S, a, …]
+  -- [S, a, …], then [P, S, a, …]
   .let_ (.mul64 (v# 0) (v# 0))
-  (.tcons (v# 1) (.tcons (.mul64 (.mul64 (v# 1) (v# 0))
-    (.fma64 (.mul64 (v# 0) (v# 0)) (.fma64 (v# 0) (.f64 W.wC9) (.f64 W.wC7))
-      (.fma64 (v# 0) (.f64 W.wC5) (.f64 W.wC3)))) .tnil))
+  (.let_ (a64ZPIR W)
+  (.tcons (v# 2) (.tcons (.mul64 (.mul64 (v# 2) (v# 1)) (v# 0)) .tnil)))
 
 /-- The test and the sign, on `[ux, …]`, from the first stage `k`. -/
 def a64ZSelIR (c : Nat) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64)

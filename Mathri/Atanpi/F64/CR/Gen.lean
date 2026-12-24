@@ -22,10 +22,10 @@ open Mathri.IR Mathri.Atan Mathri.Atanpi Mathri.F64 FloatLib.Floats FloatLib.Flo
 /-- The cold accurate path, built once and shared by the four programs. -/
 def body : Exp [.u64] .f64 := atanpiColdIR Mathri.Atan.F64.CR.AccData.D
 
-private theorem call_ir : ArcAccIR (apCall "atanpi_accurate" body) (atanpiColdF Mathri.Atan.F64.CR.AccData.D) :=
+theorem call_ir : ArcAccIR (apCall "atanpi_accurate" body) (atanpiColdF Mathri.Atan.F64.CR.AccData.D) :=
   apCall_ir Mathri.Atan.F64.CR.AccData.D "atanpi_accurate"
 
-private theorem acc_spec : ∀ x : Binary64, Fin64 x →
+theorem acc_spec : ∀ x : Binary64, Fin64 x →
     ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x4350000000000000 →
     Fin64 (atanpiColdF Mathri.Atan.F64.CR.AccData.D (bits64 x)) ∧
       val (atanpiColdF Mathri.Atan.F64.CR.AccData.D (bits64 x)) = Model.roundAt fmt (atanpiR (val x)) :=
