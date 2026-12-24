@@ -140,7 +140,7 @@ noncomputable def polyR (K : Tab) (s : ℝ) : ℝ :=
   val (f64w K.k0) + s * (val (f64w K.k1) + s * (val (f64w K.k2) + s * val (f64w K.k3)))
 
 /-- The rounding errors of `p`, on real numbers. -/
-private theorem poly_real {κ s k0 k1 k2 k3 z zz m n p e : ℝ} (hκ : 1 / 4 ≤ κ) (he0 : 0 ≤ e)
+private theorem poly_real {κ s k0 k1 k2 k3 z zz m n p e : ℝ} (hκ : 1 / 4 ≤ κ)
     (he : e ≤ 1 / 2 ^ 1070) (h0 : |k0| ≤ 1.001 * κ) (h1 : |k1| ≤ 0.34 * κ) (h2 : |k2| ≤ 0.21 * κ)
     (h3 : |k3| ≤ 0.15 * κ) (hs0 : 0 ≤ s) (hs1 : s ≤ 0.0016) (hz : |z - s| ≤ 1 / 2 ^ 53 * |s| + e)
     (hzz : |zz - z * z| ≤ 1 / 2 ^ 53 * |z * z| + e) (hm : |m - (z * k3 + k2)| ≤ 1 / 2 ^ 53 * |z * k3 + k2| + e)
@@ -238,7 +238,7 @@ private theorem poly_err {K : Tab} {κ : ℝ} (hK : PolyOK K κ) {h : Binary64} 
   have hs : val h * val h ≤ 0.0016 := by
     rw [← abs_mul_abs_self]
     exact (mul_le_mul hh hh (abs_nonneg _) (by norm_num)).trans (by norm_num)
-  exact poly_real hK.pos hη0 η_neg hK.k0 hK.k1 hK.k2 hK.k3 (mul_self_nonneg _) hs es ez em en ep
+  exact poly_real hK.pos η_neg hK.k0 hK.k1 hK.k2 hK.k3 (mul_self_nonneg _) hs es ez em en ep
 
 private theorem arctan_lip (x y : ℝ) : |arctan x - arctan y| ≤ |x - y| := by
   have := Convex.norm_image_sub_le_of_norm_deriv_le (f := arctan) (C := 1) (s := Set.univ) (x := y)
