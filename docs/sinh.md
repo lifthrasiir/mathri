@@ -116,9 +116,9 @@ The exp path runs the kernel at `-2a = -(a + a)` (exact): `(th, fl, sb)`, `th + 
 
 ### The first stages of `cr`
 
-`mathri_sinh_cr`, `mathri_cosh_cr` and `mathri_tanh_cr` with FMA have two stages. The first is a short kernel in plain binary64 with a rounding test. Where the test fails, and outside the first stage's range, the program calls the second stage out of line: the whole programs `mathri_sinh_cr_dd`, `mathri_cosh_cr_dd` and `mathri_tanh_cr_dd` (work versions), which the next sections describe as `cr`. No first stage needs an axiom.
+`mathri_sinh_cr`, `mathri_cosh_cr` and `mathri_tanh_cr` with FMA have three stages. The first is a short kernel in plain binary64 with a rounding test. Where the test fails, the program calls the [second](#the-second-stages-of-cr) out of line. Where that one's test fails too, and outside the first stage's range, the third runs: the whole programs `mathri_sinh_cr_dd`, `mathri_cosh_cr_dd` and `mathri_tanh_cr_dd` (work versions), which the later sections describe as `cr`. Only the third needs an axiom.
 
-| | Range of the first stage | Second stage on `\|x\| ≤ π/2` |
+| | Range of the first stage | Not decided by it, on `\|x\| ≤ π/2` |
 |---|---|---|
 | `sinh` | `1/16 ≤ \|x\| < 3.4` | 5.8%: 4% below `1/16`, 1.8% by the test |
 | `cosh` | `2^-26 ≤ \|x\| < 3.4` | 0.7% |
@@ -146,6 +146,18 @@ The bias of the shifter halves both exponentials, and the word of `e^-x` comes f
     y, if |y| - (|d| + 1.5·2^-53·|l| + 2^-100) = |y|
 
 (for `x > 0`; the program puts the sign of `x` on `T`, `Tl` and `r`). It is the addition formula `tanh(c + r) = T + (1 - T²)·τ/(1 + T·τ)`, `τ = tanh r`, written as `A·r·(1 + g)`: `g` stays below `1/30`, so the rounding of the quotient and of its two sides costs a quarter of a unit of `l`. `T + l` is within `1.45·2^-53·|l| + 2^-101` of `tanh x` (`tq_err`, [`TanhQuickErr.lean`](../Mathri/Sinh/F64/CR/TanhQuickErr.lean)); the largest error found is 0.78 of the test's width. The gap below `|y|` is at most the gap above, so one subtraction tests both sides (`rn_gap`, `tqEnd_spec`). The kernel checks the table ([`tools/synth_tanh64_quick.py`](../tools/synth_tanh64_quick.py)) against the 256th powers of an exponential series (`tqTabOK`).
+
+### The second stages of `cr`
+
+With `a = |x|` and the double-double kernel that [`expm1`](expm1.md#the-second-stage-of-cr) uses, at `a` and `-a` ([`MidFn.lean`](../Mathri/Sinh/F64/CR/MidFn.lean)):
+
+    P + p ≈ e^a/2;  M + m ≈ e^-a/2
+    D + d = (P - M) + (p - m)  ≈ sinh a;   C + c = (P + M) + (p + m)  ≈ cosh a      Fast2Sum
+    sinh:  S = D,  T = d;    cosh:  S = C,  T = c;    g = C·2^-69
+    tanh:  S = D/C,  T = (fma(-S, C, D) + fma(-S, c, d))/(C + c);    g = 2^-69
+    S + (T - g), if it equals S + (T + g);  then the sign of x for sinh and tanh
+
+`D + d` and `C + c` are within `0.65·2^-70·(P + M)` (`midPair_spec`), and tanh's `S + T` within `1.42·2^-70` (`midQ_real`). On a cloud x86 machine (Xeon at 2.1 GHz) a call that fails the first test takes 20–30 ns with this stage, against 100–250 ns when the third follows at once. No axiom (`midSinhFn_spec`, `midCoshFn_spec`, `midTanhFn_spec`).
 
 ### `cosh`: correct rounding
 

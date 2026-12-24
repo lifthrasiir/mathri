@@ -41,7 +41,7 @@ In an earlier scratch run in round-to-nearest, CORE-MATH's `cr_expm1` took 60.6 
     -∞                                 -1
     NaN                                NaN
 
-In the second stage of `cr`, and in `p0`, each fast path gives a pair `(s, l)`, `s + l` close to `e^x - 1` (in the scale `2^-ie` on the exp path), and a width `w`. `p0` returns `RN(s + l)` (scaled back on the exp path); `cr` returns `RN(s + (l - w))` when it equals `RN(s + (l + w))` (Ziv's test, `emZiv_spec`), and calls an accurate path otherwise.
+In the third stage of `cr`, and in `p0`, each fast path gives a pair `(s, l)`, `s + l` close to `e^x - 1` (in the scale `2^-ie` on the exp path), and a width `w`. `p0` returns `RN(s + l)` (scaled back on the exp path); `cr` returns `RN(s + (l - w))` when it equals `RN(s + (l + w))` (Ziv's test, `emZiv_spec`), and calls an accurate path otherwise.
 
 ### The polynomial path, `2^-54 ≤ |x| < 1/16`
 
@@ -65,7 +65,7 @@ In the second stage of `cr`, and in `p0`, each fast path gives a pair `(s, l)`, 
 
 ### The first stage of `cr`
 
-`mathri_expm1_cr` with FMA has two stages. The first, on `1/16 ≤ |x| < 8` ([`Mathri/Expm1/F64/CR/QuickFn.lean`](../Mathri/Expm1/F64/CR/QuickFn.lean), `Mathri.Expm1.quickMFn`), is a short kernel in plain binary64 with a rounding test. Where the test fails, and outside that range, the program calls the second stage out of line: the whole program `mathri_expm1_cr_dd` (a work version), which is what the rest of this page calls `cr`. That happens to 5.2% of the inputs with `|x| ≤ π/2`: 4% lie below `1/16`, and the test fails on 1.2%.
+`mathri_expm1_cr` with FMA has three stages. The first, on `1/16 ≤ |x| < 8` ([`Mathri/Expm1/F64/CR/QuickFn.lean`](../Mathri/Expm1/F64/CR/QuickFn.lean), `Mathri.Expm1.quickMFn`), is a short kernel in plain binary64 with a rounding test. Where the test fails (1.2% of the inputs with `|x| ≤ π/2`), the program calls the [second stage](#the-second-stage-of-cr) out of line. Where that one's test fails too, and outside the range (4% of those inputs lie below `1/16`), the third runs: the whole program `mathri_expm1_cr_dd` (a work version), which is what the rest of this page calls `cr`.
 
     k, r                                               exp's reduction by log 2/512 (exp.md)
     t, lam                                             2^(k/512) = t·(1 + lam), t with 42 bits
@@ -74,6 +74,19 @@ In the second stage of `cr`, and in `p0`, each fast path gives a pair `(s, l)`, 
     fma(t, q, A), if fma(t, q - δ, A) = fma(t, q + δ, A),  δ = 0x1.f8p-62
 
 `A + t·q` is within `3.43·2^-63·t` of `e^x - 1` (`quickMTQ_spec`; the largest error found is `3.04·2^-63·t`), and `δ` covers it and the rounding of `q ± δ`. The error is relative to `t`, not to the result, so the cancellation near 0 makes the test fail more often, never pass wrongly. No axiom (`quickMFn_spec`).
+
+### The second stage of `cr`
+
+A double-double kernel, shared with [`sinh`, `cosh` and `tanh`](sinh.md#the-second-stages-of-cr) ([`Mathri/Exp/F64/CR/MidFn.lean`](../Mathri/Exp/F64/CR/MidFn.lean), `Mathri.Exp.midExp`), so that few inputs reach the integer paths:
+
+    P = x·I1;  Pe = fma(x, I2, fma(x, I1, -P))         P + Pe ≈ x/log 2
+    a = P - n/256, n = round(256·P)                    exact
+    H + L ≈ 2^(n/256)·2^a·(1 + Pe·log 2)               pow_cr's kernel, on exp2_p0's table
+    A, B = H, -1  (x > 0)   or   -1, H  (x < 0)
+    S + e = A + B;  T = e + L                          Fast2Sum
+    S + (T - g), if it equals S + (T + g),  g = H·2^-69
+
+`H + L` is within `0.6·2^-70·H` of e<sup>x</sup> (`midExp_spec`, from `pow_cr`'s `ddExp_err`), and the test is about 250 times as narrow as the first stage's, so it fails that much less often. No axiom (`midMFn_spec`).
 
 ### The pN tiers
 
