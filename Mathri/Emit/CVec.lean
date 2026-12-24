@@ -484,7 +484,7 @@ partial def expr (L : Nat) (act : Option String) {Γ : List Ty} {t : Ty} :
       -- the scalar function, on the running lanes one by one: the arguments are stored to arrays
       -- of lanes, the results are read from arrays of lanes (`0` where a lane does not run)
       let fails := body.hasFail
-      let (cname, isTup) ← funDef ps t name hint fails body.hasFma
+      let (cname, isTup) ← funDef ps t name hint fails body.hasFma (callKey ps t hint body)
         (fun m ns' => Mathri.Emit.expr m body ns')
       let mut pre := s1
       let mut bufs := #[]
@@ -524,40 +524,47 @@ partial def expr (L : Nat) (act : Option String) {Γ : List Ty} {t : Ty} :
     let vname := s!"{name}_x{L}"
     let cname := s!"mathri_{vname}"
     let isTup := match t with | .tup _ => true | _ => false
-    let st ← get
-    set ({ funs := st.funs } : St)
-    let pnames := (List.range pts.length).map (s!"p{·}")
-    let (lines, r) ← expr L (some "act") body (split ps pnames).reverse
-    let st' ← get
-    set { st with funs := st'.funs }
+    let key := mixs [callKey ps t hint body, hash L]
     let rty ← if isTup then pure s!"struct {cname}_r" else vty L t
     let fails := body.hasFail
-    let mut params := if fails then #["const char *mathri_fn"] else #[]
-    let mut voids := #[]
-    for (ty, p) in pts.zip pnames do
-      params := params.push s!"{← vty L ty} {p}"
-      if !st'.used.contains p then voids := voids.push s!"(void){p};"
-    params := params.push s!"mv_mx{L} act"
-    if !st'.used.contains "act" then voids := voids.push "(void)act;"
-    let mut struct_ := ""
-    if isTup then
-      let mut fields := #[]
-      for (ty, j) in t.leaves.zip (List.range t.leaves.length) do
-        fields := fields.push s!"{← vty L ty} r{j};"
-      struct_ := s!"struct {cname}_r \{ {" ".intercalate fields.toList} };\n"
-    -- a mask result in 32-bit lanes (in the callee's state, where its widths are recorded)
-    let st'' ← get
-    set st'
-    let mut r' := #[]
-    for (ty, x) in t.leaves.zip r do
-      r' := r'.push (← if ty matches .bool then mconv L x 32 else pure x)
-    set st''
-    let ret ← if isTup then pure s!"return (struct {cname}_r)\{ {", ".intercalate r'.toList} };"
-      else pure s!"return {← one r'.toList};"
-    let body' := pool st'.vk ++ voids ++ lines.push ret
-    addFun { name := vname, hint, struct_, proto := s!"{rty} {cname}({", ".intercalate params.toList})",
-             body := " {\n" ++ "\n".intercalate (indent body').toList ++ "\n}\n", fma := body.hasFma,
-             refs := st'.refs }
+    -- printed already: the same body, by its key
+    let printed ← match (← get).funs.find? (·.name == vname) with
+      | some g => if g.key != key then throw s!"two functions named '{vname}'" else pure true
+      | none => pure false
+    unless printed do
+      let st ← get
+      set ({ funs := st.funs } : St)
+      let pnames := (List.range pts.length).map (s!"p{·}")
+      let (lines, r) ← expr L (some "act") body (split ps pnames).reverse
+      let st' ← get
+      set { st with funs := st'.funs }
+      let mut params := if fails then #["const char *mathri_fn"] else #[]
+      let mut voids := #[]
+      for (ty, p) in pts.zip pnames do
+        params := params.push s!"{← vty L ty} {p}"
+        if !st'.used.contains p then voids := voids.push s!"(void){p};"
+      params := params.push s!"mv_mx{L} act"
+      if !st'.used.contains "act" then voids := voids.push "(void)act;"
+      let mut struct_ := ""
+      if isTup then
+        let mut fields := #[]
+        for (ty, j) in t.leaves.zip (List.range t.leaves.length) do
+          fields := fields.push s!"{← vty L ty} r{j};"
+        struct_ := s!"struct {cname}_r \{ {" ".intercalate fields.toList} };\n"
+      -- a mask result in 32-bit lanes (in the callee's state, where its widths are recorded)
+      let st'' ← get
+      set st'
+      let mut r' := #[]
+      for (ty, x) in t.leaves.zip r do
+        r' := r'.push (← if ty matches .bool then mconv L x 32 else pure x)
+      set st''
+      let ret ← if isTup then pure s!"return (struct {cname}_r)\{ {", ".intercalate r'.toList} };"
+        else pure s!"return {← one r'.toList};"
+      let body' := pool st'.vk ++ voids ++ lines.push ret
+      addFun { name := vname, hint, struct_,
+               proto := s!"{rty} {cname}({", ".intercalate params.toList})",
+               body := " {\n" ++ "\n".intercalate (indent body').toList ++ "\n}\n",
+               fma := body.hasFma, refs := st'.refs, key }
     noteRef vname
     let v ← fresh
     let m ← match act with

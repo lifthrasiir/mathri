@@ -150,6 +150,73 @@ def f64Lit (w : Nat) : Except String String :=
   else if e = 0 then .ok s!"{sign}0x0{hexFrac f 13}p-1022"
   else .ok s!"{sign}0x1{hexFrac f 13}p{(e : Int) - 1023}"
 
+/-- Mix a list of hashes. -/
+def mixs (hs : List UInt64) : UInt64 := hs.foldl mixHash 7
+
+/-- A structural hash of an expression, called functions' bodies included. `funDef` compares it in
+place of the printed text when the file has a function of that name already, so that each body is
+printed once. It covers everything the C depends on: nodes, constants, word widths, shift
+amounts, variables, names, hints and flags. -/
+def _root_.Mathri.IR.Exp.fp {Γ : List Ty} {t : Ty} : Exp Γ t → UInt64
+  | .var i => mixs [1, hash (Var.idx i)]
+  | .f32 w => mixs [2, hash w]
+  | @Exp.word _ n w => mixs [3, hash n, hash w.toNat]
+  | .add a b => mixs [4, a.fp, b.fp]
+  | .sub a b => mixs [5, a.fp, b.fp]
+  | .mul a b => mixs [6, a.fp, b.fp]
+  | .div a b => mixs [7, a.fp, b.fp]
+  | .fma a b c => mixs [8, a.fp, b.fp, c.fp]
+  | .neg a => mixs [9, a.fp]
+  | .abs a => mixs [10, a.fp]
+  | .bits a => mixs [11, a.fp]
+  | .ofBits a => mixs [12, a.fp]
+  | .xor a b => mixs [13, a.fp, b.fp]
+  | .and a b => mixs [14, a.fp, b.fp]
+  | .or a b => mixs [15, a.fp, b.fp]
+  | .iadd a b => mixs [16, a.fp, b.fp]
+  | .isub a b => mixs [17, a.fp, b.fp]
+  | .imul a b => mixs [18, a.fp, b.fp]
+  | .umulhi a b => mixs [19, a.fp, b.fp]
+  | .shl a s => mixs [20, a.fp, hash s]
+  | .shr a s => mixs [21, a.fp, hash s]
+  | .shlv a b => mixs [22, a.fp, b.fp]
+  | .shrv a b => mixs [23, a.fp, b.fp]
+  | .ult a b => mixs [24, a.fp, b.fp]
+  | .eq a b => mixs [25, a.fp, b.fp]
+  | .bconst b => mixs [26, hash b]
+  | .isRn => mixs [27]
+  | .expect a v => mixs [28, a.fp, hash v]
+  | .zext a => mixs [29, a.fp]
+  | .trunc a => mixs [30, a.fp]
+  | @Exp.table _ n ws i => mixs [31, i.fp, hash n, hash (ws.map (·.toNat))]
+  | .cvt a => mixs [32, a.fp]
+  | .lt a b => mixs [33, a.fp, b.fp]
+  | .lt64 a b => mixs [34, a.fp, b.fp]
+  | .ite c a b => mixs [35, c.fp, a.fp, b.fp]
+  | .let_ a b => mixs [36, a.fp, b.fp]
+  | .f64 w => mixs [37, hash w]
+  | .add64 a b => mixs [38, a.fp, b.fp]
+  | .sub64 a b => mixs [39, a.fp, b.fp]
+  | .mul64 a b => mixs [40, a.fp, b.fp]
+  | .div64 a b => mixs [41, a.fp, b.fp]
+  | .ext a => mixs [42, a.fp]
+  | .rnd a => mixs [43, a.fp]
+  | .bits64 a => mixs [44, a.fp]
+  | .ofBits64 a => mixs [45, a.fp]
+  | .cvt64 a => mixs [46, a.fp]
+  | .fma64 a b c => mixs [47, a.fp, b.fp, c.fp]
+  | .neg64 a => mixs [48, a.fp]
+  | .sqrt a => mixs [49, a.fp]
+  | .sqrt64 a => mixs [50, a.fp]
+  | .opq64 a => mixs [51, a.fp]
+  | .flag k a e => mixs [52, a.fp, e.fp, hash (reprStr k)]
+  | .tnil => mixs [53]
+  | .tcons a b => mixs [54, a.fp, b.fp]
+  | .unpack a b => mixs [55, a.fp, b.fp]
+  | @Exp.call _ ps t name hint body args =>
+    mixs [56, body.fp, args.fp, hash name, hash (reprStr hint ++ reprStr ps ++ reprStr t)]
+  | .fail a => mixs [57, a.fp]
+
 /-- A function or table of the file, printed once. -/
 structure Fun where
   /-- The C name is `mathri_<name>`. -/
@@ -166,6 +233,9 @@ structure Fun where
   fma : Bool := false
   /-- The functions and tables it names, each once. -/
   refs : Array String := #[]
+  /-- For a function, the structural hash of its IR body (`Exp.fp`), its parameters and its hint:
+  the same name with another key is an error. -/
+  key : UInt64 := 0
 
 /-- The attributes of a function, after `static` (the empty string for a table). -/
 def Fun.attr (f : Fun) : String := match f.hint with
@@ -879,10 +949,14 @@ def finE (m : Mode) : Array String × List CE → M (Array String × List CE)
   | (s, r) => do
     if m.isSome && !r.isEmpty then return (s.push (← ret m (r.map (·.s))), []) else return (s, r)
 
+/-- The key of a called function (`Fun.key`): its body, parameters, result and hint. -/
+def callKey (ps : List Ty) (t : Ty) (hint : Inline) {Γ : List Ty} (body : Exp Γ t) : UInt64 :=
+  mixs [body.fp, hash (reprStr hint ++ reprStr ps ++ reprStr t)]
+
 /-- Print the function `name`, whose body `print` prints, once for the file (a `static` C function, a `struct`
 for a tuple result), and give its C name and whether it returns a tuple. `fma`: whether the body
 has an FMA node. -/
-def funDef (ps : List Ty) (t : Ty) (name : String) (hint : Inline) (fails fma : Bool)
+def funDef (ps : List Ty) (t : Ty) (name : String) (hint : Inline) (fails fma : Bool) (key : UInt64)
     (print : Mode → List (List String) → M (Array String × List String)) : M (String × Bool) := do
   if name.isEmpty || !name.all (fun c => c.isAlphanum || c == '_') then
     throw s!"function name '{name}' is not a C identifier"
@@ -890,6 +964,11 @@ def funDef (ps : List Ty) (t : Ty) (name : String) (hint : Inline) (fails fma : 
   if name.startsWith "mathri_" then throw s!"function name '{name}': the printer adds mathri_ itself"
   let cname := s!"mathri_{name}"
   let isTup := match t with | .tup _ => true | _ => false
+  -- printed already: the same body, by its key
+  if let some g := (← get).funs.find? (·.name == name) then
+    if g.key != key then throw s!"two functions named '{name}'"
+    noteRef name
+    return (cname, isTup)
   -- the definition, printed with a fresh state but the file's functions
   let st ← get
   set ({ funs := st.funs, cold := hint matches .cold } : St)
@@ -914,7 +993,8 @@ def funDef (ps : List Ty) (t : Ty) (name : String) (hint : Inline) (fails fma : 
   let ps' := if params.isEmpty then "void" else ", ".intercalate params.toList
   let body' := #["MATHRI_FP_EXCEPT"] ++ skPool st'.sk st'.dk lines ++ voids ++ lines
   addFun { name, hint, struct_, proto := s!"{rty} {cname}({ps'})",
-           body := " {\n" ++ "\n".intercalate (indent body').toList ++ "\n}\n", fma, refs := st'.refs }
+           body := " {\n" ++ "\n".intercalate (indent body').toList ++ "\n}\n", fma,
+           refs := st'.refs, key }
   noteRef name
   return (cname, isTup)
 
@@ -1407,9 +1487,10 @@ def exprE (mode : Mode) {Γ : List Ty} {t : Ty} : Exp Γ t → List (List CE) �
   | @Exp.call _ ps t name hint body args, ns => do
     let (s1, xs0) ← exprE none args ns
     let fails := body.hasFail
-    let (cname, isTup) ← funDef ps t name hint fails body.hasFma (fun m ns' => do
-      let (st, r) ← exprE m body (ns'.map (·.map ({ s := · })))
-      return (st, r.map (·.s)))
+    let (cname, isTup) ← funDef ps t name hint fails body.hasFma (callKey ps t hint body)
+      (fun m ns' => do
+        let (st, r) ← exprE m body (ns'.map (·.map ({ s := · })))
+        return (st, r.map (·.s)))
     let rty ← if isTup then pure s!"struct {cname}_r" else tyM t
     -- the call (a function that can fail is given the name of the public function)
     let v ← fresh
