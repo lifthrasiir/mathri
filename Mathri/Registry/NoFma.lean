@@ -44,7 +44,8 @@ def forCos64CR (c : Mathri.Cos.CertifiedCos64CR) : Option Mathri.Cos.CertifiedCo
 without FMA (Dekker's products), Ziv's test, then the accurate path. -/
 def forTan64CR (c : Mathri.Tan.CertifiedTan64CR) : Option Mathri.Tan.CertifiedTan64CR :=
   if c.fn.body.hasFma then
-    some ⟨Mathri.Tan.nfTanCRFn c.fn.name, "Mathri.Tan.nfTanCRFn_spec", Mathri.Tan.nfTanCRFn_spec c.fn.name⟩
+    some ⟨Mathri.Tan.nfTanCRFn c.fn.name, "Mathri.Tan.nfTanCRFn_spec", Mathri.Tan.nfTanCRFn_spec
+      c.fn.name⟩
   else none
 
 /-- The binary64 `log2_p0`'s variant: the same tables and coefficients, the body without FMA. -/
@@ -108,27 +109,33 @@ def forAcoshCR (_ : Mathri.Asinh.CertifiedAcoshCR) : Option Mathri.Asinh.Certifi
 def forAtanhCR (_ : Mathri.Asinh.CertifiedAtanhCR) : Option Mathri.Asinh.CertifiedAtanhCR :=
   some Mathri.Asinh.F64.CR.NoFma.atanh_crNoFma
 
-/-- The binary64 `sinh_p0`'s variant: exp's FMA-free kernel, and the big path's square by Dekker's product. -/
+/-- The binary64 `sinh_p0`'s variant: exp's FMA-free kernel, and the big path's square by Dekker's
+product. -/
 def forSinhP0 (_ : Mathri.Sinh.CertifiedSinh) : Option Mathri.Sinh.CertifiedSinh :=
   some Mathri.Sinh.F64.NoFma.sinh_p0NoFma
 
-/-- The binary64 `cosh_p0`'s variant: exp's FMA-free kernel, and the big path's square by Dekker's product. -/
+/-- The binary64 `cosh_p0`'s variant: exp's FMA-free kernel, and the big path's square by Dekker's
+product. -/
 def forCoshP0 (_ : Mathri.Sinh.CertifiedCosh) : Option Mathri.Sinh.CertifiedCosh :=
   some Mathri.Sinh.F64.NoFma.cosh_p0NoFma
 
-/-- The binary64 `tanh_p0`'s variant: exp's FMA-free kernel, Horner's scheme without FMA, and the quotient's remainder from split products. -/
+/-- The binary64 `tanh_p0`'s variant: exp's FMA-free kernel, Horner's scheme without FMA, and the
+quotient's remainder from split products. -/
 def forTanhP0 (_ : Mathri.Sinh.CertifiedTanh) : Option Mathri.Sinh.CertifiedTanh :=
   some Mathri.Sinh.F64.NoFma.tanh_p0NoFma
 
-/-- The binary64 `sinh_cr`'s variant: exp's FMA-free kernel, and the big path's square by Dekker's product. -/
+/-- The binary64 `sinh_cr`'s variant: exp's FMA-free kernel, and the big path's square by Dekker's
+product. -/
 def forSinhCR (_ : Mathri.Sinh.CertifiedSinhCR) : Option Mathri.Sinh.CertifiedSinhCR :=
   some Mathri.Sinh.F64.NoFma.sinh_crNoFma
 
-/-- The binary64 `cosh_cr`'s variant: exp's FMA-free kernel, and the big path's square by Dekker's product. -/
+/-- The binary64 `cosh_cr`'s variant: exp's FMA-free kernel, and the big path's square by Dekker's
+product. -/
 def forCoshCR (_ : Mathri.Sinh.CertifiedCoshCR) : Option Mathri.Sinh.CertifiedCoshCR :=
   some Mathri.Sinh.F64.NoFma.cosh_crNoFma
 
-/-- The binary64 `tanh_cr`'s variant: exp's FMA-free kernel, Horner's scheme without FMA, and the quotient's remainder from split products. -/
+/-- The binary64 `tanh_cr`'s variant: exp's FMA-free kernel, Horner's scheme without FMA, and the
+quotient's remainder from split products. -/
 def forTanhCR (_ : Mathri.Sinh.CertifiedTanhCR) : Option Mathri.Sinh.CertifiedTanhCR :=
   some Mathri.Sinh.F64.NoFma.tanh_crNoFma
 
