@@ -198,4 +198,37 @@ theorem z2_far {wa wb j : ℕ} (hab : wordAbs wa ≤ wordAbs wb) (hj : j = (z2D 
   have k2 := pow_le_pow_left₀ (by norm_num) k1 32
   exact absurd (k2.trans x2) (not_le.2 (by norm_num))
 
+/-- `Q ≥ 2^-60` where the distance is in the first stage's range. -/
+theorem z2_low {wa wb j : ℕ} (hab : wordAbs wa ≤ wordAbs wb) (hj : j = (z2D wa wb + 16) / 32)
+    (h : j ≤ 1728) : 1 / 2 ^ 60 ≤ wordAbs wa / wordAbs wb := by
+  obtain ⟨x1, -⟩ := z2_X hab hj
+  have hQ0 : 0 < wordAbs wa / wordAbs wb := div_pos (wordAbs_pos _) (wordAbs_pos _)
+  set Q := wordAbs wa / wordAbs wb
+  by_contra hc
+  have hc' : Q ≤ 1 / 2 ^ 60 := by linarith only [hc]
+  have k1 : Q ^ 32 * 2 ^ j ≤ 1 / 2 := by
+    calc Q ^ 32 * 2 ^ j ≤ (1 / 2 ^ 60) ^ 32 * 2 ^ 1728 :=
+          mul_le_mul (pow_le_pow_left₀ hQ0.le hc' _) (pow_le_pow_right₀ (by norm_num) h)
+            (by positivity) (by positivity)
+      _ ≤ 1 / 2 := by norm_num
+  have k2 := pow_le_pow_left₀ (by positivity) k1 32
+  exact absurd (x1.trans k2) (not_le.2 (by norm_num))
+
+theorem z2D_comm (wa wb : ℕ) : z2D wa wb = z2D wb wa := by unfold z2D; split_ifs <;> omega
+
+theorem z2Corr_le (k : ℕ) (hk : k < 128) : (z2Corr.getD k 0).toNat ≤ 100 := by
+  have := (z2_i (i := 8 * k) (by omega)).2.2
+  unfold z2C at this
+  rwa [Nat.mul_div_cancel_left _ (by norm_num)] at this
+
+/-- A table point is not small. -/
+theorem z2_t_lo {t : ℝ} {j : ℕ} (ht : 0 < t) (hj : j < 225) (h1 : 1 - 1 / 2 ^ 47 ≤ t ^ 32 * 2 ^ j) :
+    1 / 2 ^ 10 ≤ t := by
+  by_contra hc
+  have hc' : t ≤ 1 / 2 ^ 10 := by linarith only [hc]
+  have k1 : t ^ 32 * 2 ^ j ≤ (1 / 2 ^ 10) ^ 32 * 2 ^ 225 :=
+    mul_le_mul (pow_le_pow_left₀ ht.le hc' _) (pow_le_pow_right₀ (by norm_num) (by omega))
+      (by positivity) (by positivity)
+  exact absurd (h1.trans k1) (not_le.2 (by norm_num))
+
 end Mathri.Atan2
