@@ -24,6 +24,8 @@ On an Apple M4, measured as in [timings.md](timings.md) on `|x|` for the `|x| â‰
 | `mathri_log1pf_in_x8` | 112 / 8.9<br>(112 / 8.8) | 111 / 8.9<br>(111 / 8.9) | 112 / 8.9<br>(112 / 8.8) | 112 / 8.9<br>(112 / 8.9) |
 | `mathri_log1pf_in_x16` | 163 / 8.7<br>(163 / 8.7) | 164 / 8.8<br>(164 / 8.7) | 164 / 8.7<br>(164 / 8.7) | 164 / 8.7<br>(164 / 8.7) |
 
+With FMA the scalar `mathri_log1pf_cr` has a faster program since these timings were taken; [logf.md](logf.md#the-fast-path-with-fma) times it on another machine.
+
 ## Programs
 
 Every operation of the kernels below is binary64 and rounds in the caller's mode. `X` is `x` in

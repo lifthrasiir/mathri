@@ -32,6 +32,8 @@ On an Apple M4, measured as in [timings.md](timings.md) on `|x|` for the `|x| â‰
 
 `mathri_log2f_cr` is the one-polynomial program of [Correct rounding](#correct-rounding); the previous program, the kernel below, took 68.9 / 10.0 in round-to-nearest and 195â€“204 in the directed modes, through the interval version.
 
+With FMA the scalar `mathri_log2f_cr` has a faster program since these timings were taken; [logf.md](logf.md#the-fast-path-with-fma) times it on another machine.
+
 ## Programs
 
 `mathri_log2f_p0` evaluates `log2 x` in binary64 and rounds once to binary32 (`_p1` stays in binary32, [below](#within-2-ulp)) (`Mathri/Log2/F32/Fn.lean`), as the previous `mathri_log2f_in` did: `mathri_log2f_cr` keeps the reduction and the tables below with a polynomial of its own ([Correct rounding](#correct-rounding)), and `mathri_powf_*` runs the kernel below. On a positive finite `x`, with `ix` the word of `x` converted to binary64:

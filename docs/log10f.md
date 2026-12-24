@@ -26,6 +26,8 @@ On an Apple M4, measured as in [timings.md](timings.md) on `|x|` for the `|x| �
 | `mathri_log10f_in_x8` | 113 / 8.5<br>(134 / 9.3) | 112 / 8.5<br>(135 / 9.3) | 116 / 8.5<br>(135 / 9.3) | 114 / 8.5<br>(135 / 9.2) |
 | `mathri_log10f_in_x16` | 150 / 8.3<br>(172 / 9.1) | 150 / 8.4<br>(176 / 8.9) | 149 / 8.4<br>(175 / 9.0) | 149 / 8.2<br>(174 / 9.0) |
 
+With FMA the scalar `mathri_log10f_cr` has a faster program since these timings were taken; [logf.md](logf.md#the-fast-path-with-fma) times it on another machine.
+
 ## Programs
 
 `mathri_log10f_p0` is `mathri_logf_p0` ([logf.md](logf.md#programs)) with `log10 2` in place of `log 2`: the kernel of `mathri_log2f_p0` ([log2f.md](log2f.md#the-faithful-program)) times `LG2 = RN(log10 2) = 0x3fd34413509f79ff`, inside `log2f_p0`'s shell, with its last rounding (`Mathri/Log10/F32/P0/Spec.lean`). `LG2` is within 2<sup>-58</sup> of `log10 2` (`lg2S_err` in `Mathri/Log10/Err.lean`), and the product, rounded in the caller's mode, keeps the kernel within `2^-26·|log10 x| + 16η` of `log10 x` (`lgKerB_spec`): faithful in every rounding mode with no axiom and no mode switch (`Mathri.Log10.F32.P0.Gen.any`). Its FMA-free variant (`noFma`, `noFma_any`) runs the FMA-free kernel of `log2f_p0`, with the same bound. `x = 1` gives `+0` by a test of the word; the special inputs are `log2f`'s.

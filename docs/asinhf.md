@@ -322,6 +322,14 @@ With FMA the scalar `mathri_<f>_cr` first runs a shorter kernel and tests whethe
 | `atanhf` | `2^-5 ≤ |x| < 1` | `LK` at `(1 + x)/(1 - x)`, `λ = 1/2` | `r + 2^-38` |
 | | `2^-12 ≤ |x| < 2^-5` | the series to `x^9` | `r·(1 ± 2^-44)` |
 
+The M4 rows of `_cr` in [Timings](#timings) are of the previous program, which the SPMD versions still run. The scalar function was measured on a cloud x86 machine only (Intel Xeon at 2.1 GHz with AVX-512, clang 18, `-O3 -march=native`), latency / throughput in ns, round-to-nearest, on the inputs of [timings.md](timings.md), the minimum of three runs (* runs that differ by more than 15%). Round-up, the one other mode measured, takes about the same time.
+
+| | previous `_cr` | `_cr` | CORE-MATH |
+|---|---|---|---|
+| `asinhf` | 29.2 / 7.76 | 12.4 / 2.94 | 18.1 / 8.47 |
+| `acoshf` | 24.3 / 5.91 | 10.6 / 2.19* | 19.2 / 9.34 |
+| `atanhf` | 23.3 / 5.85 | 16.1 / 3.39* | 14.6 / 4.62 |
+
 - **Cells.** The centre `c` of the cell of `x` comes from the word of `|x|`: its leading bits, with the next one set. `d` is exact. The polynomials are fitted to `(1 - ε)` times the function, `ε` half the bracket, so that `r` stays below it. The tables take 112 rows of 8 words (`asinhf`, 6 used) and 192 rows of 4 (`acoshf`).
 - **The odd functions** compute with the sign of `x` and compare the words of the two ends (`bracketEqIR`), since the ends change sides with the sign.
 - **`atanhf`** uses the kernel of the logarithms with the factor `1/2` in its words, `atanh x = log((1 + x)/(1 - x))/2`. The three roundings of the argument move the result by less than `2^-48`.

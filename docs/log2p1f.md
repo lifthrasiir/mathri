@@ -20,6 +20,8 @@ On an Apple M4, measured as in [timings.md](timings.md) on `|x|` for the `|x| â‰
 | `mathri_log2p1f_in_x8` | 130 / 11.2<br>(152 / 13.1) | 131 / 11.1<br>(152 / 13.1) | 132 / 11.2<br>(152 / 13.1) | 131 / 11.2<br>(152 / 13.1) |
 | `mathri_log2p1f_in_x16` | 199 / 10.9<br>(221 / 11.6) | 199 / 11.0<br>(220 / 11.6) | 200 / 11.0<br>(220 / 11.6) | 200 / 11.0<br>(220 / 11.6) |
 
+With FMA the scalar `mathri_log2p1f_cr` has a faster program since these timings were taken; [logf.md](logf.md#the-fast-path-with-fma) times it on another machine.
+
 ## Programs
 
 ### `mathri_log2p1f_p16`, `mathri_log2p1f_p6` (FMA) and their FMA-free variants

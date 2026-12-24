@@ -126,6 +126,17 @@ The table has 256 rows `(P[j], L[j])`, next to each other, 4 KB a base. `L[j]` c
 
 in every rounding mode. The program returns `y = (float)r` unless `y < (float)(r + 2^-38)`. This needs no axiom and no list of inputs: rounding is monotone in each mode, so where both ends round to `y`, so does the value between them. Only the slow program rests on `Mathri.TMD.logf_cell`. The test on `x` is one comparison on the word, for the positive finite inputs, subnormals included (`v` is a normal binary64); every other input runs the slow program.
 
+The M4 rows of `_cr` in [Timings](#timings) are of the previous program, which the SPMD versions still run. The scalar function was measured on a cloud x86 machine only (Intel Xeon at 2.1 GHz with AVX-512, clang 18, `-O3 -march=native`), latency / throughput in ns, round-to-nearest, on the inputs of [timings.md](timings.md), the minimum of three runs. Round-up, the one other mode measured, takes about the same time.
+
+| | previous `_cr` | `_cr` | CORE-MATH |
+|---|---|---|---|
+| `logf` | 17.5 / 3.51 | 12.8 / 2.60 | 10.8 / 3.24 |
+| `log2f` | 16.9 / 3.15 | 12.1 / 2.49 | 10.8 / 2.94 |
+| `log10f` | 16.4 / 3.34 | 12.1 / 2.50 | 10.9 / 3.38 |
+| `log1pf` | 17.0 / 4.61 | 12.1 / 2.58 | 12.7 / 8.86 |
+| `log2p1f` | 19.1 / 4.77 | 13.0 / 2.79 | 12.9 / 3.34 |
+| `log10p1f` | 18.7 / 5.67 | 13.0 / 2.62 | 13.5 / 3.58 |
+
 A variant with a reciprocal-estimate instruction (AArch64's `FRECPE`) instead of `R[j]` would halve the table; MathriIR has no such operation.
 
 The proof is in [`Mathri/Log/F32/CR/LK/`](../Mathri/Log/F32/CR/LK):
