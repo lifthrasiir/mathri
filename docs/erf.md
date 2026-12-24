@@ -137,7 +137,7 @@ Its effect, on a cloud virtual machine with an Intel Xeon at 2.1 GHz (AVX-512; c
 | --- | ---: | ---: | ---: |
 | `erf` | 69.8 / 25.8 | 68.2 / 23.2 | 40.1 / 15.1 |
 
-The SPMD versions run the program for every input alone: a lane that leaves the new path would run it by itself, and outside round-to-nearest every lane would.
+The SPMD versions run the same program: outside round-to-nearest, and for a lane that leaves the first stage, each lane runs the program for every input by itself.
 
 The printed C agrees with MPFR and CORE-MATH in round-to-nearest on `tests/random_cm64.c`'s inputs, 10<sup>8</sup> of each of its seven classes.
 

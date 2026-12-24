@@ -6,7 +6,7 @@ rounding mode (`certified0`, `certified0Fma`, `any`, `anyFma`): the program the 
 module
 
 public import Mathri.Erf.F32.CR.Gen
-public import Mathri.Erf.F32.CR.GenFma
+public import Mathri.Erf.F32.CR.Estrin.Gen
 public import Mathri.Erf.Promise
 import Mathri.F32.RoundUlp
 import Mathri.F32.Grid
@@ -45,13 +45,13 @@ theorem any (m : Mathri.IR.Mode) : ErfSpec32 (certified0.fn.runM m) 0 :=
 
 /-- `mathri_erff_cr` with FMA, with the promise `p0` that it keeps in every mode. -/
 def certified0Fma : CertifiedErff where
-  fn := GenFma.fn
+  fn := Estrin.Gen.fn
   p := 0
-  theorem_ := "Mathri.Erf.F32.CR.GenFma.cr"
-  sound := erffPromise_weaken (a := .cr) (b := .p 0) GenFma.cr.sound (by decide)
+  theorem_ := "Mathri.Erf.F32.CR.Estrin.Gen.cr"
+  sound := erffPromise_weaken (a := .cr) (b := .p 0) Estrin.Gen.cr.sound (by decide)
 
 /-- **`mathri_erff_cr` with FMA is within one ulp of `erf x` in every mode.** -/
 theorem anyFma (m : Mathri.IR.Mode) : ErfSpec32 (certified0Fma.fn.runM m) 0 :=
-  close_of_rm (GenFma.spec m)
+  close_of_rm (Estrin.Gen.spec m)
 
 end Mathri.Erf.F32.CR.Any
