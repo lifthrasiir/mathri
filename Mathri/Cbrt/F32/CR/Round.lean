@@ -22,18 +22,19 @@ open Mathri.IR (Mode)
 
 set_option exponentiation.threshold 2000
 
-/-- **The word of `y` near `T`.** -/
-theorem yword {y : Binary64} (fy : Fin64 y) {T : ℝ} (hT1 : (2 : ℝ) ^ (-100 : ℤ) ≤ |T|)
-    (hT2 : |T| ≤ 2 ^ 100) (h : |val y - T| ≤ 1 / 2 ^ 49 * |T|) :
+/-- **The word of `y` near `T`**, within `δ·|T|`. -/
+theorem ywordE {y : Binary64} (fy : Fin64 y) {T δ : ℝ} (hδ : δ ≤ 1 / 2 ^ 38)
+    (hT1 : (2 : ℝ) ^ (-100 : ℤ) ≤ |T|) (hT2 : |T| ≤ 2 ^ 100) (h : |val y - T| ≤ δ * |T|) :
     2 ^ 52 ≤ ExecFloat.Binary.toNatBits y % 2 ^ 63 ∧
     922 ≤ ExecFloat.Binary.toNatBits y % 2 ^ 63 / 2 ^ 52 ∧
     ExecFloat.Binary.toNatBits y % 2 ^ 63 / 2 ^ 52 ≤ 1124 ∧
     |val y| = wordAbs (ExecFloat.Binary.toNatBits y % 2 ^ 63) ∧
     val y ≠ 0 ∧ (val y < 0 ↔ T < 0) ∧ (ExecFloat.Binary.toNatBits y < 2 ^ 63 ↔ 0 < T) ∧
-    |val y| ≤ 2 ^ 101 ∧ |(|T| - |val y|)| ≤ 1 / 2 ^ 49 * |T| := by
-  have hd : |(|T| - |val y|)| ≤ 1 / 2 ^ 49 * |T| := by
+    |val y| ≤ 2 ^ 101 ∧ |(|T| - |val y|)| ≤ δ * |T| := by
+  have hd : |(|T| - |val y|)| ≤ δ * |T| := by
     rw [abs_sub_comm]; exact (abs_abs_sub_abs_le_abs_sub _ _).trans h
-  obtain ⟨d1, d2⟩ := abs_le.1 hd
+  have hm : δ * |T| ≤ 1 / 2 ^ 38 * |T| := mul_le_mul_of_nonneg_right hδ (abs_nonneg _)
+  obtain ⟨d1, d2⟩ := abs_le.1 (hd.trans hm)
   have hp : (0 : ℝ) < 2 ^ (-100 : ℤ) := two_zpow_pos _
   have hy1 : 2 ^ (-101 : ℤ) ≤ |val y| := by
     have e : (2 : ℝ) ^ (-101 : ℤ) = 2 ^ (-100 : ℤ) / 2 := by
@@ -69,13 +70,13 @@ theorem yword {y : Binary64} (fy : Fin64 y) {T : ℝ} (hT1 : (2 : ℝ) ^ (-100 :
   have hT0 : T ≠ 0 := fun h0 => by
     rw [h0, abs_zero] at hT1; exact absurd hT1 (not_le.2 hp)
   have hsgn : val y < 0 ↔ T < 0 := by
-    obtain ⟨e1, e2⟩ := abs_le.1 h
+    obtain ⟨e1, e2⟩ := abs_le.1 (h.trans hm)
     constructor
     · intro hn
       by_contra hc
       have hT : 0 < T := lt_of_le_of_ne (not_lt.1 hc) (Ne.symm hT0)
       rw [abs_of_pos hT] at e1
-      have : (0 : ℝ) < 1 / 2 ^ 49 := by norm_num
+      have : (0 : ℝ) < 1 / 2 ^ 38 := by norm_num
       linarith only [e1, hn, hT]
     · intro hn
       rw [abs_of_neg hn] at e2
@@ -93,18 +94,31 @@ theorem yword {y : Binary64} (fy : Fin64 y) {T : ℝ} (hT1 : (2 : ℝ) ^ (-100 :
       exact absurd (hsgn.1 (s2 (not_lt.1 hc))) (not_lt.2 hT.le)
   exact ⟨h52, hE, hE', habs, hy0, hsgn, hww, hy2, hd⟩
 
+/-- The same within `2^-49·|T|`. -/
+theorem yword {y : Binary64} (fy : Fin64 y) {T : ℝ} (hT1 : (2 : ℝ) ^ (-100 : ℤ) ≤ |T|)
+    (hT2 : |T| ≤ 2 ^ 100) (h : |val y - T| ≤ 1 / 2 ^ 49 * |T|) :
+    2 ^ 52 ≤ ExecFloat.Binary.toNatBits y % 2 ^ 63 ∧
+    922 ≤ ExecFloat.Binary.toNatBits y % 2 ^ 63 / 2 ^ 52 ∧
+    ExecFloat.Binary.toNatBits y % 2 ^ 63 / 2 ^ 52 ≤ 1124 ∧
+    |val y| = wordAbs (ExecFloat.Binary.toNatBits y % 2 ^ 63) ∧
+    val y ≠ 0 ∧ (val y < 0 ↔ T < 0) ∧ (ExecFloat.Binary.toNatBits y < 2 ^ 63 ↔ 0 < T) ∧
+    |val y| ≤ 2 ^ 101 ∧ |(|T| - |val y|)| ≤ 1 / 2 ^ 49 * |T| :=
+  ywordE fy (by norm_num) hT1 hT2 h
+
 /-- The bounds of `∛x` (`2^-50 ≤ |T| ≤ 2^43`) are within those of `yword` and `fast_round`. -/
 theorem wide_bounds {T : ℝ} (hT1 : (2 : ℝ) ^ (-50 : ℤ) ≤ |T|) (hT2 : |T| ≤ 2 ^ 43) :
     (2 : ℝ) ^ (-100 : ℤ) ≤ |T| ∧ |T| ≤ 2 ^ 100 :=
   ⟨le_trans (zpow_le_zpow_right₀ (by norm_num) (by norm_num)) hT1, hT2.trans (by norm_num)⟩
 
-/-- **The fast path**: `y` and `T` lie strictly inside one cell of the 25-bit grid. -/
-theorem fast_cell {y : Binary64} (fy : Fin64 y) {T : ℝ}
-    (hT1 : (2 : ℝ) ^ (-100 : ℤ) ≤ |T|) (hT2 : |T| ≤ 2 ^ 100) (h : |val y - T| ≤ 1 / 2 ^ 49 * |T|)
-    (hL1 : 32 ≤ ExecFloat.Binary.toNatBits y % 2 ^ 63 % 2 ^ 28)
-    (hL2 : ExecFloat.Binary.toNatBits y % 2 ^ 63 % 2 ^ 28 ≤ 2 ^ 28 - 33) :
+/-- **The fast path**: `y` and `T` lie strictly inside one cell of the 25-bit grid, when the word of
+`y` is `W` words away from the grid and `δ·|T|` is below `W` words. -/
+theorem fast_cellE {y : Binary64} (fy : Fin64 y) {T δ : ℝ} {W : ℕ} (hδ0 : 0 < δ) (hδ : δ ≤ 1 / 2 ^ 38)
+    (hW : δ * (2 ^ 53 + 2 ^ 40) ≤ W) (hW1 : 1 ≤ W) (hW2 : W ≤ 2 ^ 15)
+    (hT1 : (2 : ℝ) ^ (-100 : ℤ) ≤ |T|) (hT2 : |T| ≤ 2 ^ 100) (h : |val y - T| ≤ δ * |T|)
+    (hL1 : W ≤ ExecFloat.Binary.toNatBits y % 2 ^ 63 % 2 ^ 28)
+    (hL2 : ExecFloat.Binary.toNatBits y % 2 ^ 63 % 2 ^ 28 + W + 1 ≤ 2 ^ 28) :
     CellOf T y := by
-  obtain ⟨h52, hE, -, habs, hy0, hsgn, -, hy2, hd⟩ := yword fy hT1 hT2 h
+  obtain ⟨h52, hE, -, habs, hy0, hsgn, -, hy2, hd⟩ := ywordE fy hδ hT1 hT2 h
   set a := ExecFloat.Binary.toNatBits y % 2 ^ 63
   set c := a / 2 ^ 28
   set L := a % 2 ^ 28
@@ -121,26 +135,44 @@ theorem fast_cell {y : Binary64} (fy : Fin64 y) {T : ℝ}
   rw [hU] at hlt
   rw [habs] at hd
   obtain ⟨d1, d2⟩ := abs_le.1 hd
-  have hL1' : (32 : ℝ) ≤ L := by exact_mod_cast hL1
-  have hL2' : (L : ℝ) ≤ 2 ^ 28 - 33 := by
-    have : ((L + 33 : ℕ) : ℝ) ≤ 2 ^ 28 := by exact_mod_cast (by omega : L + 33 ≤ 2 ^ 28)
+  have hL1' : (W : ℝ) ≤ L := by exact_mod_cast hL1
+  have hL2' : (L : ℝ) ≤ 2 ^ 28 - W - 1 := by
+    have : ((L + W + 1 : ℕ) : ℝ) ≤ 2 ^ 28 := by exact_mod_cast hL2
     push_cast at this; linarith only [this]
-  -- `2^-49·|T| < 17·U`
-  have hTU : 1 / 2 ^ 49 * |T| ≤ 17 * U := by
-    have h1 : |T| * (1 - 1 / 2 ^ 49) ≤ wordAbs a := by linarith only [d2]
-    nlinarith only [h1, hlt, hU0, abs_nonneg T]
+  have hW1' : (1 : ℝ) ≤ W := by exact_mod_cast hW1
+  -- `δ·|T| < W·U`
+  have hTU : δ * |T| < W * U := by
+    have h1 : |T| * (1 - 1 / 2 ^ 38) ≤ wordAbs a := by
+      have := mul_le_mul_of_nonneg_right hδ (abs_nonneg T)
+      linarith only [d2, this]
+    have h2 : |T| < (2 ^ 53 + 2 ^ 40) * U := by nlinarith only [h1, hlt, hU0, abs_nonneg T]
+    have h3 := mul_lt_mul_of_pos_left h2 hδ0
+    have h4 := mul_le_mul_of_nonneg_right hW hU0.le
+    linarith only [h3, h4]
   have hmax : |val y| ≤ Mathri.F32.maxR := by
     rw [Mathri.F32.maxR, Mathri.F32.posMax_eq]
     refine hy2.trans ?_
     rw [show (16777215 : ℝ) * 2 ^ (104 : ℤ) = 16777215 * 2 ^ 104 by norm_num]
     norm_num
-  have hLU1 : 32 * U ≤ L * U := mul_le_mul_of_nonneg_right hL1' hU0.le
-  have hLU2 : L * U ≤ (2 ^ 28 - 33) * U := mul_le_mul_of_nonneg_right hL2' hU0.le
+  have hLU1 : W * U ≤ L * U := mul_le_mul_of_nonneg_right hL1' hU0.le
+  have hLU2 : L * U ≤ (2 ^ 28 - W - 1) * U := mul_le_mul_of_nonneg_right hL2' hU0.le
   refine ⟨fy, hy0, hsgn, hmax, c - 896 * 2 ^ 24, ?_, ?_, ?_, ?_⟩
-  · rw [hlow, habs, hadd]; linarith only [hLU1, hU0]
-  · rw [hup, hnext, habs, hadd]; linarith only [hLU2, hU0]
+  · rw [hlow, habs, hadd]
+    have := mul_le_mul_of_nonneg_right hW1' hU0.le
+    linarith only [hLU1, hU0, this]
+  · rw [hup, hnext, habs, hadd]
+    have := mul_le_mul_of_nonneg_right hW1' hU0.le
+    linarith only [hLU2, hU0, this]
   · rw [hlow]; linarith only [hLU1, d1, hTU, hadd, hU0]
   · rw [hup, hnext]; linarith only [hLU2, d2, hTU, hadd, hU0]
+
+/-- The same within `2^-49·|T|` and 32 words. -/
+theorem fast_cell {y : Binary64} (fy : Fin64 y) {T : ℝ}
+    (hT1 : (2 : ℝ) ^ (-100 : ℤ) ≤ |T|) (hT2 : |T| ≤ 2 ^ 100) (h : |val y - T| ≤ 1 / 2 ^ 49 * |T|)
+    (hL1 : 32 ≤ ExecFloat.Binary.toNatBits y % 2 ^ 63 % 2 ^ 28)
+    (hL2 : ExecFloat.Binary.toNatBits y % 2 ^ 63 % 2 ^ 28 ≤ 2 ^ 28 - 33) : CellOf T y :=
+  fast_cellE (W := 32) fy (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) hT1 hT2 h
+    hL1 (by omega)
 
 /-- **The fast path rounds `T`.** -/
 theorem fast_round (m : Mode) {y : Binary64} (fy : Fin64 y) {T : ℝ}

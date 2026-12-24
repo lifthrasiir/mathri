@@ -68,12 +68,13 @@ private theorem even_of_cube {X s B : ℕ} (hX : X < 2 ^ 24) (hB : 2 ^ 24 ≤ B)
 
 /-- **The cold path**: the binary64 `z` that `cbHard` rounds is strictly inside the cell of `∛x`,
 or is `∛x`, a binary32 value. -/
-theorem hard_cell (m : Mode) {x : Binary32} (hx : Mathri.F32.Fin32 x) (h0 : Mathri.F32.val x ≠ 0)
+theorem hard_cellE (m : Mode) {δ : ℝ} {W : ℕ} (hδ0 : 0 ≤ δ) (hδ : δ ≤ 1 / 2 ^ 38)
+    (hW : δ * (2 ^ 53 + 2 ^ 40) ≤ W) (hW2 : W ≤ 2 ^ 15) {x : Binary32} (hx : Mathri.F32.Fin32 x) (h0 : Mathri.F32.val x ≠ 0)
     {y : Binary64} (fy : Fin64 y) (hT1 : (2 : ℝ) ^ (-50 : ℤ) ≤ |cbrt (Mathri.F32.val x)|)
     (hT2 : |cbrt (Mathri.F32.val x)| ≤ 2 ^ 43)
-    (h : |val y - cbrt (Mathri.F32.val x)| ≤ 1 / 2 ^ 49 * |cbrt (Mathri.F32.val x)|)
-    (hL : ExecFloat.Binary.toNatBits y % 2 ^ 63 % 2 ^ 28 ≤ 31 ∨
-      2 ^ 28 - 32 ≤ ExecFloat.Binary.toNatBits y % 2 ^ 63 % 2 ^ 28) :
+    (h : |val y - cbrt (Mathri.F32.val x)| ≤ δ * |cbrt (Mathri.F32.val x)|)
+    (hL : ExecFloat.Binary.toNatBits y % 2 ^ 63 % 2 ^ 28 < W ∨
+      2 ^ 28 ≤ ExecFloat.Binary.toNatBits y % 2 ^ 63 % 2 ^ 28 + W) :
     CellOf (cbrt (Mathri.F32.val x)) (cbHardZ (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits y))
         (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (extM m x)))) ∨
     ExactAt (cbrt (Mathri.F32.val x)) (cbHardZ (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits y))
@@ -81,12 +82,15 @@ theorem hard_cell (m : Mode) {x : Binary32} (hx : Mathri.F32.Fin32 x) (h0 : Math
   set T := cbrt (Mathri.F32.val x)
   obtain ⟨hw, hE1, hE2, h29, hv⟩ := dec m hx h0
   set wdn := ExecFloat.Binary.toNatBits (extM m x)
-  obtain ⟨hcb1, hcb2, hn⟩ := near_b fy (wide_bounds hT1 hT2).1 (wide_bounds hT1 hT2).2 h hL
+  obtain ⟨hcb1, hcb2, hn⟩ := near_bE fy hδ0 hδ hW2 (wide_bounds hT1 hT2).1 (wide_bounds hT1 hT2).2 h hL
   set cb := (ExecFloat.Binary.toNatBits y % 2 ^ 63 + 2 ^ 27) / 2 ^ 28
+  have hK : W + δ * (2 ^ 53 + 2 ^ 40) ≤ 2 ^ 16 := by
+    have : (W : ℝ) ≤ ((2 ^ 15 : ℕ) : ℝ) := by exact_mod_cast hW2
+    push_cast at this; linarith only [this, hW]
   have hW0 := wordAbs_pos (wdn % 2 ^ 63)
   have hTm3 : |T| ^ 3 = wordAbs (wdn % 2 ^ 63) := by
     rw [← abs_pow, cbrt_pow3, hv, abs_mul, abs_of_pos hW0]; split_ifs <;> simp
-  obtain ⟨s, hs, hs64, hδ1, hδ2, heq, hlt⟩ := int_rel h29 hTm3 (abs_nonneg T) hn
+  obtain ⟨s, hs, hs64, hδ1, hδ2, heq, hlt⟩ := int_rel hK h29 hTm3 (abs_nonneg T) hn
   rw [cbHardZ_eq (toNatBits_lt64 y) hw rfl rfl rfl hs hs64 (by omega) hcb2 hδ1 hδ2]
   -- the sign
   have hT : 0 < T ↔ (if wdn < 2 ^ 63 then 0 else 2 ^ 63) = 0 := by
@@ -104,7 +108,7 @@ theorem hard_cell (m : Mode) {x : Binary32} (hx : Mathri.F32.Fin32 x) (h0 : Math
     rw [h0', abs_zero] at hT1; exact absurd hT1 (not_le.2 (two_zpow_pos _))
   set sg := if wdn < 2 ^ 63 then 0 else 2 ^ 63
   have hV0 : 0 < ulpW (cb * 2 ^ 28) := ulpW_pos _
-  obtain ⟨n1, n2⟩ := abs_le.1 hn
+  obtain ⟨n1, n2⟩ := abs_le.1 (hn.trans (mul_le_mul_of_nonneg_right hK hV0.le))
   by_cases e0 : (2 ^ 52 + wdn % 2 ^ 52) / 2 ^ 29 * 2 ^ s =
       (2 ^ 24 + cb % 2 ^ 24) * (2 ^ 24 + cb % 2 ^ 24) * (2 ^ 24 + cb % 2 ^ 24)
   · -- `|x| = b³`: `z = ±b` is `∛x`
@@ -160,6 +164,20 @@ theorem hard_cell (m : Mode) {x : Binary32} (hx : Mathri.F32.Fin32 x) (h0 : Math
       · rw [hup, hza]; exact wordAbs_lt (by omega) (by omega)
       · rw [hlow]; nlinarith only [n1, hV0, hprev, hhalf]
       · rw [hup]; exact hTb
+
+/-- The same within `2^-49·|∛x|` and 32 words. -/
+theorem hard_cell (m : Mode) {x : Binary32} (hx : Mathri.F32.Fin32 x) (h0 : Mathri.F32.val x ≠ 0)
+    {y : Binary64} (fy : Fin64 y) (hT1 : (2 : ℝ) ^ (-50 : ℤ) ≤ |cbrt (Mathri.F32.val x)|)
+    (hT2 : |cbrt (Mathri.F32.val x)| ≤ 2 ^ 43)
+    (h : |val y - cbrt (Mathri.F32.val x)| ≤ 1 / 2 ^ 49 * |cbrt (Mathri.F32.val x)|)
+    (hL : ExecFloat.Binary.toNatBits y % 2 ^ 63 % 2 ^ 28 ≤ 31 ∨
+      2 ^ 28 - 32 ≤ ExecFloat.Binary.toNatBits y % 2 ^ 63 % 2 ^ 28) :
+    CellOf (cbrt (Mathri.F32.val x)) (cbHardZ (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits y))
+        (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (extM m x)))) ∨
+    ExactAt (cbrt (Mathri.F32.val x)) (cbHardZ (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits y))
+        (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (extM m x)))) :=
+  hard_cellE m (W := 32) (by norm_num) (by norm_num) (by norm_num) (by norm_num) hx h0 fy hT1 hT2 h
+    (hL.imp (by omega) (by omega))
 
 /-- **The cold path.** -/
 theorem hard_round (m : Mode) {x : Binary32} (hx : Mathri.F32.Fin32 x) (h0 : Mathri.F32.val x ≠ 0)

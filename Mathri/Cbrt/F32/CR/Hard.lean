@@ -1,7 +1,7 @@
 /-
 The cold path of `cbrtf_cr`: when the word of `y` is within 32 of a point `b` of the 25-bit grid,
 `|T| = ∛|x|` is within `49 ulp` of `b` (`near_b`), so `|x| - b³` is `(X·2^s - B³)·W` with
-`|X·2^s - B³| < 2^32` (`int_rel`): its sign, decided exactly in 64-bit integers, says on which side
+`|X·2^s - B³| < 2^50` (`int_rel`): its sign, decided exactly in 64-bit integers, says on which side
 of `b` the cube root lies, and `b` nudged by one word to that side rounds as `T` (`hard_round`).
 -/
 module
@@ -20,15 +20,16 @@ open Mathri.IR (Mode)
 set_option exponentiation.threshold 2000
 
 /-- **Near the grid point** `b` of the word `cb·2^28`, `cb` the nearest multiple of `2^28`. -/
-theorem near_b {y : Binary64} (fy : Fin64 y) {T : ℝ} (hT1 : (2 : ℝ) ^ (-100 : ℤ) ≤ |T|)
-    (hT2 : |T| ≤ 2 ^ 100) (h : |val y - T| ≤ 1 / 2 ^ 49 * |T|)
-    (hL : ExecFloat.Binary.toNatBits y % 2 ^ 63 % 2 ^ 28 ≤ 31 ∨
-      2 ^ 28 - 32 ≤ ExecFloat.Binary.toNatBits y % 2 ^ 63 % 2 ^ 28) :
+theorem near_bE {y : Binary64} (fy : Fin64 y) {T δ : ℝ} {W : ℕ} (hδ0 : 0 ≤ δ) (hδ : δ ≤ 1 / 2 ^ 38)
+    (hW2 : W ≤ 2 ^ 15) (hT1 : (2 : ℝ) ^ (-100 : ℤ) ≤ |T|)
+    (hT2 : |T| ≤ 2 ^ 100) (h : |val y - T| ≤ δ * |T|)
+    (hL : ExecFloat.Binary.toNatBits y % 2 ^ 63 % 2 ^ 28 < W ∨
+      2 ^ 28 ≤ ExecFloat.Binary.toNatBits y % 2 ^ 63 % 2 ^ 28 + W) :
     922 * 2 ^ 24 ≤ (ExecFloat.Binary.toNatBits y % 2 ^ 63 + 2 ^ 27) / 2 ^ 28 ∧
     (ExecFloat.Binary.toNatBits y % 2 ^ 63 + 2 ^ 27) / 2 ^ 28 < 2 ^ 35 ∧
     |(|T| - wordAbs ((ExecFloat.Binary.toNatBits y % 2 ^ 63 + 2 ^ 27) / 2 ^ 28 * 2 ^ 28))| ≤
-      49 * ulpW ((ExecFloat.Binary.toNatBits y % 2 ^ 63 + 2 ^ 27) / 2 ^ 28 * 2 ^ 28) := by
-  obtain ⟨h52, hE, hE', habs, -, -, -, -, hd⟩ := yword fy hT1 hT2 h
+      (W + δ * (2 ^ 53 + 2 ^ 40)) * ulpW ((ExecFloat.Binary.toNatBits y % 2 ^ 63 + 2 ^ 27) / 2 ^ 28 * 2 ^ 28) := by
+  obtain ⟨h52, hE, hE', habs, -, -, -, -, hd⟩ := ywordE fy hδ hT1 hT2 h
   set a := ExecFloat.Binary.toNatBits y % 2 ^ 63
   set cb := (a + 2 ^ 27) / 2 ^ 28
   set c := a / 2 ^ 28
@@ -37,14 +38,14 @@ theorem near_b {y : Binary64} (fy : Fin64 y) {T : ℝ} (hT1 : (2 : ℝ) ^ (-100 
   obtain ⟨hadd, hUa⟩ := wordAbs_add (c * 2 ^ 28) L (by omega)
   rw [← ha] at hadd hUa
   have hlt := wordAbs_lt_ulp a
-  -- `|wordAbs a - b| ≤ 32·V` and `ulp a ≤ V`
-  have key : |wordAbs a - wordAbs (cb * 2 ^ 28)| ≤ 32 * ulpW (cb * 2 ^ 28) ∧
+  -- `|wordAbs a - b| ≤ W·V` and `ulp a ≤ V`
+  have key : |wordAbs a - wordAbs (cb * 2 ^ 28)| ≤ W * ulpW (cb * 2 ^ 28) ∧
       ulpW a ≤ ulpW (cb * 2 ^ 28) := by
     rcases hL with hl | hl
     · have hc : cb = c := by omega
       rw [hc]
       rw [hadd, hUa]
-      have hl' : (L : ℝ) ≤ 31 := by exact_mod_cast hl
+      have hl' : (L : ℝ) ≤ W := by exact_mod_cast hl.le
       have hl0 : (0 : ℝ) ≤ L := Nat.cast_nonneg _
       have hU0 := ulpW_pos (c * 2 ^ 28)
       refine ⟨?_, le_rfl⟩
@@ -54,9 +55,9 @@ theorem near_b {y : Binary64} (fy : Fin64 y) {T : ℝ} (hT1 : (2 : ℝ) ^ (-100 
     · have hc : cb = c + 1 := by omega
       rw [hc]
       rw [hadd, hUa, wordAbs_next]
-      have hl' : (2 : ℝ) ^ 28 - 32 ≤ L := by
-        have : ((2 ^ 28 - 32 : ℕ) : ℝ) ≤ L := by exact_mod_cast hl
-        rw [show ((2 ^ 28 - 32 : ℕ) : ℝ) = 2 ^ 28 - 32 by norm_num] at this; exact this
+      have hl' : (2 : ℝ) ^ 28 - W ≤ L := by
+        have : ((2 ^ 28 : ℕ) : ℝ) ≤ ((L + W : ℕ) : ℝ) := by exact_mod_cast hl
+        push_cast at this; linarith only [this]
       have hl2 : (L : ℝ) ≤ 2 ^ 28 := by
         have : (L : ℝ) ≤ ((2 ^ 28 : ℕ) : ℝ) := by exact_mod_cast (by omega : L ≤ 2 ^ 28)
         rw [show ((2 ^ 28 : ℕ) : ℝ) = 2 ^ 28 by norm_num] at this; exact this
@@ -67,9 +68,10 @@ theorem near_b {y : Binary64} (fy : Fin64 y) {T : ℝ} (hT1 : (2 : ℝ) ^ (-100 
         (wordAbs (c * 2 ^ 28) + 2 ^ 28 * ulpW (c * 2 ^ 28)) =
         -((2 ^ 28 - L) * ulpW (c * 2 ^ 28)) by ring, abs_neg,
         abs_of_nonneg (mul_nonneg (by linarith only [hl2]) hU0.le)]
-      have : (2 ^ 28 - L) * ulpW (c * 2 ^ 28) ≤ 32 * ulpW (c * 2 ^ 28) :=
+      have : (2 ^ 28 - L) * ulpW (c * 2 ^ 28) ≤ W * ulpW (c * 2 ^ 28) :=
         mul_le_mul_of_nonneg_right (by linarith only [hl']) hU0.le
-      linarith only [this, hmono]
+      have h3 := mul_le_mul_of_nonneg_left hmono (Nat.cast_nonneg W : (0 : ℝ) ≤ W)
+      linarith only [this, h3]
   obtain ⟨hb, hU⟩ := key
   set V := ulpW (cb * 2 ^ 28)
   have hV0 : 0 < V := ulpW_pos _
@@ -77,15 +79,32 @@ theorem near_b {y : Binary64} (fy : Fin64 y) {T : ℝ} (hT1 : (2 : ℝ) ^ (-100 
   have hlt' : wordAbs a < 2 ^ 53 * V := by nlinarith only [hlt, hU]
   rw [habs] at hd
   obtain ⟨d1, d2⟩ := abs_le.1 hd
-  have hTU : 1 / 2 ^ 49 * |T| ≤ 17 * V := by
-    have h1 : |T| * (1 - 1 / 2 ^ 49) ≤ wordAbs a := by linarith only [d2]
-    nlinarith only [h1, hlt', hV0, abs_nonneg T]
+  have hTU : δ * |T| ≤ δ * (2 ^ 53 + 2 ^ 40) * V := by
+    have h1 : |T| * (1 - 1 / 2 ^ 38) ≤ wordAbs a := by
+      have := mul_le_mul_of_nonneg_right hδ (abs_nonneg T)
+      linarith only [d2, this]
+    have h2 : |T| ≤ (2 ^ 53 + 2 ^ 40) * V := by nlinarith only [h1, hlt', hV0, abs_nonneg T]
+    have h3 := mul_le_mul_of_nonneg_left h2 hδ0
+    linarith only [h3]
   calc |(|T| - wordAbs (cb * 2 ^ 28))| ≤ |(|T| - wordAbs a)| + |wordAbs a - wordAbs (cb * 2 ^ 28)| :=
         abs_sub_le _ _ _
-    _ ≤ 49 * V := by
-        have : |(|T| - wordAbs a)| ≤ 1 / 2 ^ 49 * |T| := by
+    _ ≤ (W + δ * (2 ^ 53 + 2 ^ 40)) * V := by
+        have : |(|T| - wordAbs a)| ≤ δ * |T| := by
           rw [abs_le]; constructor <;> linarith only [d1, d2]
         linarith only [this, hb, hTU]
+
+/-- The same within `2^-49·|T|` and 32 words. -/
+theorem near_b {y : Binary64} (fy : Fin64 y) {T : ℝ} (hT1 : (2 : ℝ) ^ (-100 : ℤ) ≤ |T|)
+    (hT2 : |T| ≤ 2 ^ 100) (h : |val y - T| ≤ 1 / 2 ^ 49 * |T|)
+    (hL : ExecFloat.Binary.toNatBits y % 2 ^ 63 % 2 ^ 28 ≤ 31 ∨
+      2 ^ 28 - 32 ≤ ExecFloat.Binary.toNatBits y % 2 ^ 63 % 2 ^ 28) :
+    922 * 2 ^ 24 ≤ (ExecFloat.Binary.toNatBits y % 2 ^ 63 + 2 ^ 27) / 2 ^ 28 ∧
+    (ExecFloat.Binary.toNatBits y % 2 ^ 63 + 2 ^ 27) / 2 ^ 28 < 2 ^ 35 ∧
+    |(|T| - wordAbs ((ExecFloat.Binary.toNatBits y % 2 ^ 63 + 2 ^ 27) / 2 ^ 28 * 2 ^ 28))| ≤
+      49 * ulpW ((ExecFloat.Binary.toNatBits y % 2 ^ 63 + 2 ^ 27) / 2 ^ 28 * 2 ^ 28) := by
+  obtain ⟨h1, h2, h3⟩ := near_bE (W := 32) fy (by norm_num) (by norm_num) (by norm_num) hT1 hT2 h
+    (hL.imp (by omega) (by omega))
+  exact ⟨h1, h2, h3.trans (mul_le_mul_of_nonneg_right (by norm_num) (ulpW_pos _).le)⟩
 
 /-- `2^28·ulp(cb·2^28) = 2^(Eb - 1047)`. -/
 private theorem v_eq (cb : ℕ) :
@@ -95,9 +114,9 @@ private theorem v_eq (cb : ℕ) :
   congr 1; push_cast; ring
 
 /-- **The integer relation** between `|x| = T³` and `b³`. -/
-theorem int_rel {wdn cb : ℕ} {Tm : ℝ} (h29 : wdn % 2 ^ 29 = 0)
+theorem int_rel {wdn cb : ℕ} {Tm K : ℝ} (hK : K ≤ 2 ^ 16) (h29 : wdn % 2 ^ 29 = 0)
     (hx : Tm ^ 3 = wordAbs (wdn % 2 ^ 63)) (hT0 : 0 ≤ Tm)
-    (hn : |Tm - wordAbs (cb * 2 ^ 28)| ≤ 49 * ulpW (cb * 2 ^ 28)) :
+    (hn : |Tm - wordAbs (cb * 2 ^ 28)| ≤ K * ulpW (cb * 2 ^ 28)) :
     ∃ s : ℕ, wdn % 2 ^ 63 / 2 ^ 52 + 2095 = 3 * (cb / 2 ^ 24) + s ∧ s < 64 ∧
       (2 ^ 52 + wdn % 2 ^ 52) / 2 ^ 29 * 2 ^ s <
         (2 ^ 24 + cb % 2 ^ 24) * (2 ^ 24 + cb % 2 ^ 24) * (2 ^ 24 + cb % 2 ^ 24) + 2 ^ 62 ∧
@@ -140,12 +159,13 @@ theorem int_rel {wdn cb : ℕ} {Tm : ℝ} (h29 : wdn % 2 ^ 29 = 0)
     congr 1; push_cast; ring
   have hx3 : Tm ^ 3 = X * 2 ^ sZ * Z ^ 3 := by rw [hx, hxv, hsc]; ring
   have hb3 : wordAbs (cb * 2 ^ 28) ^ 3 = (B : ℝ) * B * B * Z ^ 3 := by rw [hbv]; ring
-  -- `|X·2^s - B³| < 2^32`
+  -- `|X·2^s - B³| < 2^50`
   set bb := wordAbs (cb * 2 ^ 28)
   have hbV : bb < 2 ^ 53 * V := wordAbs_lt_ulp _
   have hb0 : 0 < bb := wordAbs_pos _
   obtain ⟨n1, n2⟩ := abs_le.1 hn
-  have hTm : Tm ≤ 2 ^ 54 * V := by linarith only [n2, hbV, hV0]
+  have hKV : K * V ≤ 2 ^ 16 * V := mul_le_mul_of_nonneg_right hK hV0.le
+  have hTm : Tm ≤ 2 ^ 54 * V := by linarith only [n2, hbV, hV0, hKV]
   have hK0 : (0 : ℝ) ≤ 2 ^ 54 * V := (mul_pos (by norm_num) hV0).le
   have hS0 : 0 ≤ Tm ^ 2 + Tm * bb + bb ^ 2 := by
     have := mul_nonneg hT0 hb0.le; nlinarith only [this, sq_nonneg Tm, sq_nonneg bb]
@@ -156,20 +176,20 @@ theorem int_rel {wdn cb : ℕ} {Tm : ℝ} (h29 : wdn % 2 ^ 29 = 0)
     have p3 := mul_le_mul h1 h1 hb0.le hK0
     rw [sq, sq, sq]
     linarith only [p1, p2, p3]
-  have hcube : |Tm ^ 3 - bb ^ 3| ≤ 49 * V * (3 * (2 ^ 54 * V) ^ 2) := by
+  have hcube : |Tm ^ 3 - bb ^ 3| ≤ K * V * (3 * (2 ^ 54 * V) ^ 2) := by
     rw [show Tm ^ 3 - bb ^ 3 = (Tm - bb) * (Tm ^ 2 + Tm * bb + bb ^ 2) by ring, abs_mul,
       abs_of_nonneg hS0]
-    exact mul_le_mul hn hS hS0 (by linarith only [hV0])
+    exact mul_le_mul hn hS hS0 ((abs_nonneg _).trans hn)
   have e3 : Tm ^ 3 - bb ^ 3 = ((X : ℝ) * 2 ^ sZ - B * B * B) * Z ^ 3 := by rw [hx3, hb3]; ring
   rw [e3, abs_mul, abs_of_pos (pow_pos hZ0 3)] at hcube
   have hZ3 : Z ^ 3 = 2 ^ 84 * V ^ 3 := by rw [show Z = 2 ^ 28 * V from rfl]; ring
   rw [hZ3] at hcube
-  have hd : |(X : ℝ) * 2 ^ sZ - B * B * B| < 2 ^ 32 := by
+  have hd : |(X : ℝ) * 2 ^ sZ - B * B * B| < 2 ^ 50 := by
     have hV3 : 0 < 2 ^ 84 * V ^ 3 := by have := pow_pos hV0 3; positivity
-    have : |(X : ℝ) * 2 ^ sZ - B * B * B| * (2 ^ 84 * V ^ 3) ≤ 147 * 2 ^ 24 * (2 ^ 84 * V ^ 3) := by
+    have : |(X : ℝ) * 2 ^ sZ - B * B * B| * (2 ^ 84 * V ^ 3) ≤ 3 * K * 2 ^ 24 * (2 ^ 84 * V ^ 3) := by
       refine hcube.trans (le_of_eq ?_); ring
     have := le_of_mul_le_mul_right this hV3
-    linarith only [this]
+    linarith only [this, hK]
   obtain ⟨d1, d2⟩ := abs_lt.1 hd
   -- `48 ≤ s ≤ 52`
   have hX1' : (2 : ℝ) ^ 23 ≤ X := by exact_mod_cast hX1
