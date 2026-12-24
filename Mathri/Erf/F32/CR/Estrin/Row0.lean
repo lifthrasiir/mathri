@@ -115,7 +115,7 @@ private theorem abs_lin {a p q a₀ p₀ q₀ : ℝ} (ha : |a| ≤ a₀) (hp : |
   rw [abs_mul]; exact mul_le_mul ha hp (abs_nonneg _) ((abs_nonneg _).trans ha)
 
 /-- `erf` near zero, of both signs. -/
-private theorem erf_quot {qs : List ℚ} {W : ℚ} {N n m : ℕ} (hm : 0 < m) {x : ℝ} (hx : x ≠ 0)
+theorem erf_quot {qs : List ℚ} {W : ℚ} {N n m : ℕ} (hm : 0 < m) {x : ℝ} (hx : x ≠ 0)
     (hW : x ^ 2 ≤ W) : |x * pv qs (x ^ 2) - erf x| ≤ erfSmallErr qs W N n m * |x| := by
   have h := abs_sub_erf_div_le (qs := qs) (N := N) (n := n) hm (abs_pos.2 hx) (by rwa [sq_abs])
   rw [sq_abs] at h
