@@ -13,8 +13,8 @@ extern _Thread_local uint64_t proto_slow; /* calls of a second stage */
 #define PROTO_COUNT() (void)0
 #endif
 
-#define EXPM1_DELTA 0x1.cdp-62
-#define HYP_G 0x1.28p-61
+#define EXPM1_DELTA 0x1.f8p-62
+#define HYP_G 0x1.64p-61
 #define TANH_E 0x1.66p-53
 
 /* e^x ~ t + t*q */
