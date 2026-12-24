@@ -1312,6 +1312,93 @@ theorem fastPiP_spec (cos : Bool) {p : ℤ} {ε : ℝ}
         omega
       simp only [hnf_fast, ↓reduceIte]; exact hslow.2.2 x hnf
 
+/-- **The main path on any rest.** A rest that is correctly rounded away from the exact results (`2x`
+an integer) gives, with the table of exact results and a correctly rounded `slow` outside
+`2^-60 ≤ |x| < 2^43`, a correctly rounded function. -/
+theorem fastPiRest_spec (cos : Bool)
+    {restIR : Exp [.u32, .f64, .f64, .u64, .u64, .f64] .f64}
+    {rest : BitVec 64 → BitVec 32 → Binary64 → Binary64} (hr : FastRestOK restIR rest)
+    (hrest : ∀ {x t128 : Binary64} {i : BitVec 32} {K : ℤ}, Fin64 x → (2 : ℝ) ^ (-60 : ℤ) ≤ |val x| →
+      |val x| < 2 ^ 43 → (∀ n : ℤ, 2 * val x ≠ n) → (i.toNat : ℤ) % 256 = K % 256 → Fin64 t128 →
+      val t128 = val x - (K : ℝ) / 128 → |val t128| ≤ 1 / 256 →
+      (∃ z : ℤ, 128 * val t128 = z * 2 ^ (-105 : ℤ)) →
+      Fin64 (rest (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)) i t128) ∧
+        val (rest (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)) i t128) =
+          Model.roundAt fmt (if cos then Real.cos (Real.pi * val x) else Real.sin (Real.pi * val x)))
+    (slow : Fn1D) (hslow : PiSpec64 (ppFnOf cos) slow.run none) (name slowName : String) :
+    PiSpec64 (ppFnOf cos) (Fn1D.mk name (fastPiIR cos restIR slowName slow.body)).run none := by
+  have hev := fun x => fastPiIR_eval cos hr name slowName slow.body x
+  have hslow_eq : (Fn1D.mk name slow.body).run = slow.run := rfl
+  cases cos
+  · refine ⟨fun x hx hni => ?_, fun x hx n hn => ?_, fun x hnf => ?_⟩
+    · rw [hev x, hslow_eq]; dsimp only
+      split_ifs with hfast hex
+      · obtain ⟨hlo, hhi⟩ := (ax_fast_iff hx).1 hfast
+        obtain ⟨K, -, hidx, ft, vt, htb, -⟩ := ppRed45_spec hx hlo hhi
+        obtain ⟨hf, -⟩ := (ppExactVal_spec false hx ft vt hidx htb hex).1 rfl
+        have ⟨f', v'⟩ := hf hni
+        exact ⟨f', by rw [← v', roundAt_of_onGrid (onGrid_val f')]⟩
+      · obtain ⟨hlo, hhi⟩ := (ax_fast_iff hx).1 hfast
+        obtain ⟨K, -, hidx, ft, vt, htb, hz⟩ := ppRed45_spec hx hlo hhi
+        have hn2 : ∀ n : ℤ, 2 * val x ≠ n := fun n h => hex ((ppExact45_iff ft vt hidx htb).2 ⟨n, h⟩)
+        have h := hrest hx hlo hhi hn2 hidx ft vt htb hz
+        simp only [Bool.false_eq_true, ↓reduceIte] at h; exact h
+      · exact hslow.1 x hx hni
+    · rw [hev x, hslow_eq]; dsimp only
+      by_cases hfast : ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64) - wLoPi).toNat < wSpanPi.toNat
+      · simp only [hfast, ↓reduceIte]
+        obtain ⟨hlo, hhi⟩ := (ax_fast_iff hx).1 hfast
+        obtain ⟨K, -, hidx, ft, vt, htb, -⟩ := ppRed45_spec hx hlo hhi
+        have hex : ppExact (ppRed45 x).1 (ppIdx (ppRed45 x).2) :=
+          (ppExact45_iff ft vt hidx htb).2 ⟨2 * n, by push_cast; linarith only [hn]⟩
+        simp only [hex, ↓reduceIte]
+        exact ((ppExactVal_spec false hx ft vt hidx htb hex).1 rfl).2 n hn
+      · simp only [hfast, ↓reduceIte]; exact hslow.2.1 x hx n hn
+    · rw [hev x, hslow_eq]; dsimp only
+      have hnf_fast : ¬ ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64) - wLoPi).toNat <
+          wSpanPi.toNat := by
+        have hw := (fin_iff_word64 x).not.1 hnf; push Not at hw
+        have hlt := toNatBits_lt64 x
+        rw [BitVec.toNat_sub, BitVec.toNat_and, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hlt,
+          show (0x7fffffffffffffff#64).toNat = 2 ^ 63 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod,
+          show wLoPi.toNat = 0x3c30000000000000 from rfl, show wSpanPi.toNat = 0x0670000000000000 from rfl]
+        omega
+      simp only [hnf_fast, ↓reduceIte]; exact hslow.2.2 x hnf
+  · refine ⟨fun x hx hnh => ?_, fun x hx n hn => ?_, fun x hnf => ?_⟩
+    · rw [hev x, hslow_eq]; dsimp only
+      split_ifs with hfast hex
+      · obtain ⟨hlo, hhi⟩ := (ax_fast_iff hx).1 hfast
+        obtain ⟨K, -, hidx, ft, vt, htb, -⟩ := ppRed45_spec hx hlo hhi
+        obtain ⟨hf, -⟩ := (ppExactVal_spec true hx ft vt hidx htb hex).2 rfl
+        have ⟨f', v'⟩ := hf hnh
+        exact ⟨f', by rw [← v', roundAt_of_onGrid (onGrid_val f')]⟩
+      · obtain ⟨hlo, hhi⟩ := (ax_fast_iff hx).1 hfast
+        obtain ⟨K, -, hidx, ft, vt, htb, hz⟩ := ppRed45_spec hx hlo hhi
+        have hn2 : ∀ n : ℤ, 2 * val x ≠ n := fun n h => hex ((ppExact45_iff ft vt hidx htb).2 ⟨n, h⟩)
+        have h := hrest hx hlo hhi hn2 hidx ft vt htb hz
+        simp only [↓reduceIte] at h; exact h
+      · exact hslow.1 x hx hnh
+    · rw [hev x, hslow_eq]; dsimp only
+      by_cases hfast : ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64) - wLoPi).toNat < wSpanPi.toNat
+      · simp only [hfast, ↓reduceIte]
+        obtain ⟨hlo, hhi⟩ := (ax_fast_iff hx).1 hfast
+        obtain ⟨K, -, hidx, ft, vt, htb, -⟩ := ppRed45_spec hx hlo hhi
+        have hex : ppExact (ppRed45 x).1 (ppIdx (ppRed45 x).2) :=
+          (ppExact45_iff ft vt hidx htb).2 ⟨2 * n + 1, by push_cast; linarith only [hn]⟩
+        simp only [hex, ↓reduceIte]
+        exact ((ppExactVal_spec true hx ft vt hidx htb hex).2 rfl).2 n hn
+      · simp only [hfast, ↓reduceIte]; exact hslow.2.1 x hx n hn
+    · rw [hev x, hslow_eq]; dsimp only
+      have hnf_fast : ¬ ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64) - wLoPi).toNat <
+          wSpanPi.toNat := by
+        have hw := (fin_iff_word64 x).not.1 hnf; push Not at hw
+        have hlt := toNatBits_lt64 x
+        rw [BitVec.toNat_sub, BitVec.toNat_and, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hlt,
+          show (0x7fffffffffffffff#64).toNat = 2 ^ 63 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod,
+          show wLoPi.toNat = 0x3c30000000000000 from rfl, show wSpanPi.toNat = 0x0670000000000000 from rfl]
+        omega
+      simp only [hnf_fast, ↓reduceIte]; exact hslow.2.2 x hnf
+
 /-- **Generic `cr` soundness** for fast `sinpi_cr` / `cospi_cr` (FMA or NoFma). -/
 theorem fastPiCR_spec (cos : Bool)
     {dd : Binary64 → Binary64 × Binary64} {ε δ : ℝ}
@@ -1336,8 +1423,6 @@ theorem fastPiCR_spec (cos : Bool)
           (0x7ff0000000000000#64).toNat then k else accF cos ux))
     (slow : Fn1D) (hslow : PiSpec64 (ppFnOf cos) slow.run none) (name slowName : String) :
     PiSpec64 (ppFnOf cos) (Fn1D.mk name (fastPiIR cos restIR slowName slow.body)).run none := by
-  have hev := fun x => fastPiIR_eval cos hr name slowName slow.body x
-  have hslow_eq : (Fn1D.mk name slow.body).run = slow.run := rfl
   have hfin_test : ∀ k : Binary64,
       (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits k) &&& 0x7fffffffffffffff#64).toNat <
         (0x7ff0000000000000#64).toNat ↔ Fin64 k := by
@@ -1346,105 +1431,41 @@ theorem fastPiCR_spec (cos : Bool)
       show (0x7fffffffffffffff#64).toNat = 2 ^ 63 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod,
       show (0x7ff0000000000000#64).toNat = 0x7ff0000000000000 from rfl]
     have := toNatBits_lt64 k; omega
+  refine fastPiRest_spec cos hr ?_ slow hslow name slowName
+  intro x t128 i K hx hlo hhi hn2 hidx ft vt htb hz
+  obtain ⟨frh, frl, hh, hl, hrh0, hred⟩ := hdd ft htb hz
+  have hrb : |val t128 * Real.pi| ≤ Real.pi / 256 * (1 + 1 / 2 ^ 10) := by
+    rw [abs_mul, abs_of_pos Real.pi_pos]; nlinarith only [htb, Real.pi_pos]
+  have hacc := accCallP_eval cos (fun w => ExecFloat.Binary.ofNatBits w)
+    (.cons (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)) .nil) rfl hx
+    (by rw [show (1 : ℝ) / 2 ^ 60 = 2 ^ (-60 : ℤ) by norm_num]; exact hlo)
+    (hhi.trans (by norm_num)) (not_special_of_not_half cos hn2)
   cases cos
-  · refine ⟨fun x hx hni => ?_, fun x hx n hn => ?_, fun x hnf => ?_⟩
-    · rw [hev x, hslow_eq]; dsimp only
-      simp only [Bool.false_eq_true, ↓reduceIte]
-      split_ifs with hfast hex hkf
-      · obtain ⟨hlo, hhi⟩ := (ax_fast_iff hx).1 hfast
-        obtain ⟨K, -, hidx, ft, vt, htb, -⟩ := ppRed45_spec hx hlo hhi
-        obtain ⟨hf, -⟩ := (ppExactVal_spec false hx ft vt hidx htb hex).1 rfl
-        have ⟨f', v'⟩ := hf hni
-        exact ⟨f', by rw [← v', roundAt_of_onGrid (onGrid_val f')]⟩
-      · obtain ⟨hlo, hhi⟩ := (ax_fast_iff hx).1 hfast
-        obtain ⟨K, -, hidx, ft, vt, htb, hz⟩ := ppRed45_spec hx hlo hhi
-        set t128 := (ppRed45 x).1
-        obtain ⟨frh, frl, hh, hl, hrh0, hred⟩ := hdd ft htb hz
-        have hX : Real.sin (Real.pi * val x) = Real.sin (K * Real.pi / 128 + val t128 * Real.pi) := by
-          congr 1; rw [vt]; ring
-        have hrb : |val t128 * Real.pi| ≤ Real.pi / 256 * (1 + 1 / 2 ^ 10) := by
-          rw [abs_mul, abs_of_pos Real.pi_pos]; nlinarith only [htb, Real.pi_pos]
-        have hlow := sin_pi_lower64_signed (onGrid_val hx) hlo hni
-        rcases hk hidx frh frl hh hl hrh0 hX hrb hred hlow with hnf | hok
-        · exact absurd ((hfin_test _).1 hkf) hnf
-        · exact hok
-      · obtain ⟨hlo, hhi⟩ := (ax_fast_iff hx).1 hfast
-        obtain ⟨K, -, hidx, ft, vt, htb, -⟩ := ppRed45_spec hx hlo hhi
-        have hn2 : ∀ n : ℤ, 2 * val x ≠ n := fun n h => hex ((ppExact45_iff ft vt hidx htb).2 ⟨n, h⟩)
-        exact accCallP_eval false _ (.cons _ .nil) rfl hx
-          (by rw [show (1 : ℝ) / 2 ^ 60 = 2 ^ (-60 : ℤ) by norm_num]; exact hlo)
-          (hhi.trans (by norm_num)) (not_special_of_not_half false hn2)
-      · exact hslow.1 x hx hni
-    · rw [hev x, hslow_eq]; dsimp only
-      by_cases hfast : ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64) - wLoPi).toNat < wSpanPi.toNat
-      · simp only [hfast, ↓reduceIte]
-        obtain ⟨hlo, hhi⟩ := (ax_fast_iff hx).1 hfast
-        obtain ⟨K, -, hidx, ft, vt, htb, -⟩ := ppRed45_spec hx hlo hhi
-        have hex : ppExact (ppRed45 x).1 (ppIdx (ppRed45 x).2) :=
-          (ppExact45_iff ft vt hidx htb).2 ⟨2 * n, by push_cast; linarith only [hn]⟩
-        simp only [hex, ↓reduceIte]
-        exact ((ppExactVal_spec false hx ft vt hidx htb hex).1 rfl).2 n hn
-      · simp only [hfast, ↓reduceIte]; exact hslow.2.1 x hx n hn
-    · rw [hev x, hslow_eq]; dsimp only
-      have hnf_fast : ¬ ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64) - wLoPi).toNat <
-          wSpanPi.toNat := by
-        have hw := (fin_iff_word64 x).not.1 hnf; push Not at hw
-        have hlt := toNatBits_lt64 x
-        rw [BitVec.toNat_sub, BitVec.toNat_and, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hlt,
-          show (0x7fffffffffffffff#64).toNat = 2 ^ 63 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod,
-          show wLoPi.toNat = 0x3c30000000000000 from rfl, show wSpanPi.toNat = 0x0670000000000000 from rfl]
-        omega
-      simp only [hnf_fast, ↓reduceIte]; exact hslow.2.2 x hnf
-  · refine ⟨fun x hx hnh => ?_, fun x hx n hn => ?_, fun x hnf => ?_⟩
-    · rw [hev x, hslow_eq]; dsimp only
-      simp only [↓reduceIte]
-      split_ifs with hfast hex hkf
-      · obtain ⟨hlo, hhi⟩ := (ax_fast_iff hx).1 hfast
-        obtain ⟨K, -, hidx, ft, vt, htb, -⟩ := ppRed45_spec hx hlo hhi
-        obtain ⟨hf, -⟩ := (ppExactVal_spec true hx ft vt hidx htb hex).2 rfl
-        have ⟨f', v'⟩ := hf hnh
-        exact ⟨f', by rw [← v', roundAt_of_onGrid (onGrid_val f')]⟩
-      · obtain ⟨hlo, hhi⟩ := (ax_fast_iff hx).1 hfast
-        obtain ⟨K, -, hidx, ft, vt, htb, hz⟩ := ppRed45_spec hx hlo hhi
-        set t128 := (ppRed45 x).1
-        obtain ⟨frh, frl, hh, hl, hrh0, hred⟩ := hdd ft htb hz
-        have hX : Real.sin (Real.pi * val x + Real.pi / 2) =
-            Real.sin (((K + 64 : ℤ) : ℝ) * Real.pi / 128 + val t128 * Real.pi) := by
-          congr 1; rw [vt]; push_cast; ring
-        have hrb : |val t128 * Real.pi| ≤ Real.pi / 256 * (1 + 1 / 2 ^ 10) := by
-          rw [abs_mul, abs_of_pos Real.pi_pos]; nlinarith only [htb, Real.pi_pos]
-        have hlow : 1 / 2 ^ 61 ≤ |Real.sin (Real.pi * val x + Real.pi / 2)| := by
-          rw [Real.sin_add_pi_div_two]; exact cos_pi_lower64_signed (onGrid_val hx) hnh
-        rcases hk (Mathri.Cos.idx_add64 hidx) frh frl hh hl hrh0 hX hrb hred hlow with hnf | hok
-        · exact absurd ((hfin_test _).1 hkf) hnf
-        · rwa [Real.sin_add_pi_div_two] at hok
-      · obtain ⟨hlo, hhi⟩ := (ax_fast_iff hx).1 hfast
-        obtain ⟨K, -, hidx, ft, vt, htb, -⟩ := ppRed45_spec hx hlo hhi
-        have hn2 : ∀ n : ℤ, 2 * val x ≠ n := fun n h => hex ((ppExact45_iff ft vt hidx htb).2 ⟨n, h⟩)
-        exact accCallP_eval true _ (.cons _ .nil) rfl hx
-          (by rw [show (1 : ℝ) / 2 ^ 60 = 2 ^ (-60 : ℤ) by norm_num]; exact hlo)
-          (hhi.trans (by norm_num)) (not_special_of_not_half true hn2)
-      · exact hslow.1 x hx hnh
-    · rw [hev x, hslow_eq]; dsimp only
-      by_cases hfast : ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64) - wLoPi).toNat < wSpanPi.toNat
-      · simp only [hfast, ↓reduceIte]
-        obtain ⟨hlo, hhi⟩ := (ax_fast_iff hx).1 hfast
-        obtain ⟨K, -, hidx, ft, vt, htb, -⟩ := ppRed45_spec hx hlo hhi
-        have hex : ppExact (ppRed45 x).1 (ppIdx (ppRed45 x).2) :=
-          (ppExact45_iff ft vt hidx htb).2 ⟨2 * n + 1, by push_cast; linarith only [hn]⟩
-        simp only [hex, ↓reduceIte]
-        exact ((ppExactVal_spec true hx ft vt hidx htb hex).2 rfl).2 n hn
-      · simp only [hfast, ↓reduceIte]; exact hslow.2.1 x hx n hn
-    · rw [hev x, hslow_eq]; dsimp only
-      have hnf_fast : ¬ ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64) - wLoPi).toNat <
-          wSpanPi.toNat := by
-        have hw := (fin_iff_word64 x).not.1 hnf; push Not at hw
-        have hlt := toNatBits_lt64 x
-        rw [BitVec.toNat_sub, BitVec.toNat_and, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hlt,
-          show (0x7fffffffffffffff#64).toNat = 2 ^ 63 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod,
-          show wLoPi.toNat = 0x3c30000000000000 from rfl, show wSpanPi.toNat = 0x0670000000000000 from rfl]
-        omega
-      simp only [hnf_fast, ↓reduceIte]; exact hslow.2.2 x hnf
+  · dsimp only
+    simp only [Bool.false_eq_true, ↓reduceIte]
+    split_ifs with hkf
+    · have hX : Real.sin (Real.pi * val x) = Real.sin (K * Real.pi / 128 + val t128 * Real.pi) := by
+        congr 1; rw [vt]; ring
+      have hlow := sin_pi_lower64_signed (onGrid_val hx) hlo
+        (fun n h => hn2 (2 * n) (by push_cast; linarith only [h]))
+      rcases hk hidx frh frl hh hl hrh0 hX hrb hred hlow with hnf | hok
+      · exact absurd ((hfin_test _).1 hkf) hnf
+      · exact hok
+    · exact hacc
+  · dsimp only
+    simp only [↓reduceIte]
+    split_ifs with hkf
+    · have hX : Real.sin (Real.pi * val x + Real.pi / 2) =
+          Real.sin (((K + 64 : ℤ) : ℝ) * Real.pi / 128 + val t128 * Real.pi) := by
+        congr 1; rw [vt]; push_cast; ring
+      have hlow : 1 / 2 ^ 61 ≤ |Real.sin (Real.pi * val x + Real.pi / 2)| := by
+        rw [Real.sin_add_pi_div_two]
+        exact cos_pi_lower64_signed (onGrid_val hx)
+          (fun n h => hn2 (2 * n + 1) (by push_cast; linarith only [h]))
+      rcases hk (Mathri.Cos.idx_add64 hidx) frh frl hh hl hrh0 hX hrb hred hlow with hnf | hok
+      · exact absurd ((hfin_test _).1 hkf) hnf
+      · rwa [Real.sin_add_pi_div_two] at hok
+    · exact hacc
 
 /-- **Generic `in` soundness** for fast `sinpi_in` / `cospi_in` (FMA or NoFma). -/
 theorem fastPiIn_spec (cos : Bool)
