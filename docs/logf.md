@@ -137,7 +137,7 @@ The M4 rows of `_cr` in [Timings](#timings) are of the previous program, which t
 | `log2p1f` | 19.1 / 4.77 | 13.0 / 2.79 | 12.9 / 3.34 |
 | `log10p1f` | 18.7 / 5.67 | 13.0 / 2.62 | 13.5 / 3.58 |
 
-A variant with a reciprocal-estimate instruction (AArch64's `FRECPE`) instead of `R[j]` would halve the table; MathriIR has no such operation.
+Not implemented: on AArch64 the reciprocal estimate `FRECPE` could give `R[j]` and leave only `L[j]` in the table, 2 KB a base in place of 4. By an estimate for the M4, not a measurement, it would save about 5 cycles of latency in the three logarithms and 8 at `1 + x` and in `atanhf`. It needs an operation of its own in MathriIR.
 
 The proof is in [`Mathri/Log/F32/CR/LK/`](../Mathri/Log/F32/CR/LK):
 
