@@ -62,9 +62,10 @@ All three share one shell (`hShell` in `Mathri/Hypot/F64/Fn.lean`), which sends 
 
 ### With FMA, in round-to-nearest
 
-`mathri_hypot_cr` with FMA (`Mathri/Hypot/F64/CR/FastN.lean`) squares the arguments in any order and makes one test, on the sum: no absolute values, no table, no division.
+`mathri_hypot_cr` with FMA (`Mathri/Hypot/F64/CR/FastN.lean`) squares the arguments in any order, with no table and no division.
 
-    x2 = x·x, y2 = y·y, r = x2 + y2              2^-900 ≤ r < 2^1000 (one comparison of words)
+    |x|, |y| < 2^499                             one comparison of words, so that no square overflows
+    x2 = x·x, y2 = y·y, r = x2 + y2              2^-900 ≤ r < 2^1000 (another)
     th = √r
     e  = (small - (r - big)) + ((x² - x2) + (y² - y2))      big ≥ small: the two squares
     w  = ofBits(0x5fe6ec85e0000000 - bits(r)/2)             r·w² ∈ [0.932, 1.07]

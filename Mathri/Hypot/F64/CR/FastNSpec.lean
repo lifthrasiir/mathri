@@ -256,6 +256,16 @@ theorem nCR_spec : HypotSpec64CR nCR := by
 
 /-- **`mathri_hypot_cr` with FMA is correctly rounded.** -/
 theorem nFastFn_spec : HypotSpec64CR nFastFn.run := by
-  rw [show nFastFn.run = nCR from funext₂ nFastFn_run]; exact nCR_spec
+  rw [show nFastFn.run = nCRg from funext₂ nFastFn_run]
+  have both : ∀ {P : Binary64 → Prop} {x y : Binary64}, P (nCR x y) → P (hypotCR false x y) →
+      P (nCRg x y) := fun h1 h2 => by unfold nCRg; split_ifs; exacts [h1, h2]
+  obtain ⟨a1, a2, a3, a4, a5⟩ := nCR_spec
+  obtain ⟨c1, c2, c3, c4, c5⟩ := hypotCR_spec false
+  exact ⟨fun x y fx fy hl => both (P := fun z => Fin64 z ∧ val z = _) (a1 x y fx fy hl)
+      (c1 x y fx fy hl),
+    fun x y fx fy hl => both (P := (· = _)) (a2 x y fx fy hl) (c2 x y fx fy hl),
+    fun x y h => both (P := (· = _)) (a3 x y h) (c3 x y h),
+    fun x y h h' => both (P := fun z => ExecFloat.Binary.isNaN z = true) (a4 x y h h') (c4 x y h h'),
+    fun x y fx fy hx hy => both (P := (· = _)) (a5 x y fx fy hx hy) (c5 x y fx fy hx hy)⟩
 
 end Mathri.Hypot.F64
