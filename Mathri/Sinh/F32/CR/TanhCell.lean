@@ -1,5 +1,5 @@
 /-
-The kernel on the cells of `mathri_tanhf_cr` (`Mathri.Sinh.Tanh.cellF`, docs/sinhf.md) in any rounding
+The kernel on the cells of `mathri_tanhf_cr` (`Mathri.Sinh.Tanh.cellF`, docs/exptab.md) in any rounding
 mode: the word of `|x|` names the row and the centre of the cell, `|x| - c` is exact in binary32
 (`cellR_spec`), and the row's polynomial, rounded, is within `15·2^-52` of `tanh`, relatively
 (`est8_spec`, `cellF_spec`).
@@ -7,7 +7,9 @@ mode: the word of `|x|` names the row and the centre of the cell, `|x| - c` is e
 module
 
 public import Mathri.Sinh.F32.CR.TanhKer
+public import Mathri.Sinh.F32.CR.TanhRow
 import Mathri.Exp2.F32.CR.RedM
+import Mathri.Sinh.F32.CR.TanhEst
 import Mathri.Exp2.F32.CR.Tail8
 import Mathri.F32.Bits
 import Mathri.F32.Class

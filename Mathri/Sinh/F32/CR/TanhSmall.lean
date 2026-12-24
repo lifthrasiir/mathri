@@ -1,5 +1,5 @@
 /-
-The kernel of `mathri_tanhf_cr` on `2^-12 ≤ |x| < 2^-5` (`Mathri.Sinh.Tanh.smallF`, docs/sinhf.md) in any
+The kernel of `mathri_tanhf_cr` on `2^-12 ≤ |x| < 2^-5` (`Mathri.Sinh.Tanh.smallF`, docs/exptab.md) in any
 rounding mode: `x + x·w·Q(w)`, `w = x²`, `Q` of degree 4, within `3·2^-52` of `tanh x`, relatively
 (`smallF_spec`). The polynomial is compared through `(1 + w·Q(w))·cosh x - sinh x / x`, with Taylor
 polynomials for the two functions.

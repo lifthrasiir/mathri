@@ -3530,6 +3530,7 @@ public import Mathri.Sinh.F32.CR.GenTanh
 public import Mathri.Sinh.F32.CR.Sym
 public import Mathri.Sinh.F32.CR.TanhCell
 public import Mathri.Sinh.F32.CR.TanhData
+public import Mathri.Sinh.F32.CR.TanhEst
 public import Mathri.Sinh.F32.CR.TanhKer
 public import Mathri.Sinh.F32.CR.TanhRow
 public import Mathri.Sinh.F32.CR.TanhSmall

@@ -1,5 +1,5 @@
 /-
-The certificate of a table of polynomials for `tanh` (docs/sinhf.md): over `2^-5 ≤ x < 8`, 16 cells to a
+The certificate of a table of polynomials for `tanh` (docs/exptab.md): over `2^-5 ≤ x < 8`, 16 cells to a
 binade, the cell `j = 16·(e + 5) + i` is `[(32 + 2i)·h, (34 + 2i)·h)`, `h = 2^(e-5)`, and its row of eight
 binary64 coefficients is a polynomial `P` in `x - c` about its centre `c = (33 + 2i)·h`.
 

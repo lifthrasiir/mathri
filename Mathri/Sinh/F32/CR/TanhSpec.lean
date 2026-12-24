@@ -1,5 +1,5 @@
 /-
-`mathri_tanhf_cr` on a table of polynomials (docs/sinhf.md) is correctly rounded in every rounding mode,
+`mathri_tanhf_cr` on a table of polynomials (docs/exptab.md) is correctly rounded in every rounding mode,
 in front of a program that is:
 
     2^-5 ≤ |x| < 8:        rnd of the row's polynomial      `Mathri.Sinh.Tanh.cellF`
@@ -14,6 +14,7 @@ module
 
 public import Mathri.Exp2.F32.CR.FastM
 public import Mathri.Sinh.F32.CR.TanhKer
+public import Mathri.Sinh.F32.CR.TanhRow
 public import Mathri.Sinh.F32.CR.Sym
 public import Mathri.Sinh.F32.CR.CellPoly.Spec
 import Mathri.Sinh.F32.CR.TanhCell
