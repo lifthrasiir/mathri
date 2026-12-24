@@ -119,6 +119,8 @@ public import Mathri.Exp2.F32.P0.NoFma
 public import Mathri.Exp2.F32.P6.NoFma
 public import Mathri.Exp2.F32.P16.NoFma
 public import Mathri.Exp2.F64.Inst
+public import Mathri.Exp2.F64.CR.Gen
+public import Mathri.Exp2.F64.CR.GenDd
 public import Mathri.Exp2.F64.P49.Gen
 public import Mathri.Exp2.F64.AnyMode.Inst
 public import Mathri.Exp.F64.AnyMode.Inst
@@ -132,6 +134,8 @@ public import Mathri.Asinh.F64.AnyMode.AcoshInst
 public import Mathri.Asinh.F64.AnyMode.AsinhInst
 public import Mathri.Asinh.F64.AnyMode.AtanhInst
 public import Mathri.Exp.F64.Inst
+public import Mathri.Exp.F64.CR.Gen
+public import Mathri.Exp.F64.CR.GenDd
 public import Mathri.Exp.F64.P9.Gen
 public import Mathri.Exp.F64.P49.Gen
 public import Mathri.Log2.F32.Inst
@@ -270,6 +274,12 @@ public import Mathri.Sinh.F64.P2.Inst
 public import Mathri.Sinh.F64.P2.NoFma
 public import Mathri.Sinh.F64.P0.GenTanh
 public import Mathri.Sinh.F64.CR.Inst
+public import Mathri.Sinh.F64.CR.GenSinh
+public import Mathri.Sinh.F64.CR.GenSinhDd
+public import Mathri.Sinh.F64.CR.GenCosh
+public import Mathri.Sinh.F64.CR.GenCoshDd
+public import Mathri.Sinh.F64.CR.GenTanh
+public import Mathri.Sinh.F64.CR.GenTanhDd
 public import Mathri.Sinh.Promise
 public import Mathri.Log.F64.P1.Gen
 public import Mathri.Log.F64.P3.Gen
@@ -458,6 +468,7 @@ public import Mathri.Exp10.F64.P1.Gen
 public import Mathri.Exp10.F64.P49.Gen
 public import Mathri.Exp10.F64.P1.NoFma
 public import Mathri.Exp10.F64.CR.Gen
+public import Mathri.Exp10.F64.CR.GenDd
 public import Mathri.Exp10.F64.IN.Gen
 public import Mathri.Exp2m1.Promise
 public import Mathri.Exp2m1.F32.CR.Gen
@@ -482,6 +493,7 @@ public import Mathri.Expm1.F64.P0.Gen
 public import Mathri.Expm1.F64.P9.Gen
 public import Mathri.Expm1.F64.P17.Gen
 public import Mathri.Expm1.F64.CR.Gen
+public import Mathri.Expm1.F64.CR.GenDd
 public import Mathri.Expm1.F64.IN.Gen
 public import Mathri.Exp10m1.Promise
 public import Mathri.Exp10m1.F32.CR.Gen
@@ -1613,7 +1625,7 @@ def exp2 : Fam where
   F := Exp2.exp2
   ladder := [prog Exp2.ofExp2 Exp2.F64.P49.Gen.p49, prog Exp2.ofExp2 Exp2.F64.Inst.p1,
     prog Exp2.ofExp2 Exp2.F64.Inst.p0,
-    prog Exp2.ofExp2CR Exp2.F64.Inst.cr]
+    prog Exp2.ofExp2CR Exp2.F64.CR.Gen.certified]
   ladderNoFma := List.reduceOption [some (prog Exp2.ofExp2 Exp2.F64.P49.Gen.p49NoFma),
     some (prog Exp2.ofExp2 Exp2.F64.Inst.p1NoFma),
     auto Exp2.ofExp2 NoFma.forExp2P0 Exp2.F64.Inst.p0,
@@ -1622,18 +1634,20 @@ def exp2 : Fam where
     prog Exp2.ofExp2 Exp2.F64.P49.Gen.p49,
     rungAt (.p 1) (prog Exp2.ofExp2 Exp2.F64.Inst.p0) (prog Exp2.ofExp2 Exp2.F64.Inst.p1),
     prog Exp2.ofExp2 Exp2.F64.Inst.p0,
-    prog Exp2.ofExp2CR Exp2.F64.Inst.cr]
+    prog Exp2.ofExp2CR Exp2.F64.CR.Gen.certified]
+  work := [prog Exp2.ofExp2CR Exp2.F64.CR.GenDd.certified]
 
 def exp : Fam where
   F := Exp.exp
   ladder := [prog Exp.ofExp Exp.F64.P49.Gen.p49, prog Exp.ofExp Exp.F64.P9.Gen.certified,
     prog Exp.ofExp Exp.F64.Inst.p1,
     prog Exp.ofExp Exp.F64.Inst.p0,
-    prog Exp.ofExpCR Exp.F64.Inst.cr]
+    prog Exp.ofExpCR Exp.F64.CR.Gen.certified]
   ladderNoFma := List.reduceOption [some (prog Exp.ofExp Exp.F64.P49.Gen.p49NoFma),
     some (prog Exp.ofExp Exp.F64.Inst.p1NoFma),
     auto Exp.ofExp NoFma.forExpP0 Exp.F64.Inst.p0,
     auto Exp.ofExpCR NoFma.forExpCR Exp.F64.Inst.cr]
+  work := [prog Exp.ofExpCR Exp.F64.CR.GenDd.certified]
 
 def exp10 : Fam where
   F := Exp10.exp10
@@ -1643,6 +1657,7 @@ def exp10 : Fam where
     prog Exp10.ofExp10 Exp10.F64.P1.NoFma.certified,
     prog Exp10.ofExp10 Exp10.F64.P0.Gen.noFma,
     prog Exp10.ofExp10CR Exp10.F64.CR.Gen.crNoFma]
+  work := [prog Exp10.ofExp10CR Exp10.F64.CR.GenDd.certified]
 
 def exp2m1 : Fam where
   F := Exp2m1.exp2m1
@@ -1661,6 +1676,7 @@ def expm1 : Fam where
   ladderNoFma := [prog Expm1.ofExpm1 Expm1.F64.P9.Gen.noFma,
     prog Expm1.ofExpm1 Expm1.F64.P0.Gen.noFma,
     prog Expm1.ofExpm1CR Expm1.F64.CR.Gen.noFma]
+  work := [prog Expm1.ofExpm1CR Expm1.F64.CR.GenDd.certified]
 
 def exp10m1 : Fam where
   F := Exp10m1.exp10m1
@@ -1857,31 +1873,34 @@ def sinh : Fam where
     rungAt (.p 2) (prog Sinh.ofSinh Sinh.F64.Inst.sinh_p0)
       (prog Sinh.ofSinh Sinh.F64.P2.Inst.sinh_p2),
     prog Sinh.ofSinh Sinh.F64.Inst.sinh_p0,
-    prog Sinh.ofSinhCR Sinh.F64.CR.Inst.sinh_cr]
+    prog Sinh.ofSinhCR Sinh.F64.CR.GenSinh.certified]
   ladderNoFma := List.reduceOption [some (prog Sinh.ofSinh Sinh.F64.P2.NoFma.sinh_p2NoFma),
     auto Sinh.ofSinh NoFma.forSinhP0 Sinh.F64.Inst.sinh_p0,
     auto Sinh.ofSinhCR NoFma.forSinhCR Sinh.F64.CR.Inst.sinh_cr]
   ladderX86 := [
     prog Sinh.ofSinh Sinh.F64.P2.Inst.sinh_p2,
     prog Sinh.ofSinh Sinh.F64.Inst.sinh_p0,
-    prog Sinh.ofSinhCR Sinh.F64.CR.Inst.sinh_cr]
+    prog Sinh.ofSinhCR Sinh.F64.CR.GenSinh.certified]
+  work := [prog Sinh.ofSinhCR Sinh.F64.CR.GenSinhDd.certified]
 
 def cosh : Fam where
   F := Sinh.cosh
   ladder := [prog Sinh.ofCosh Sinh.F64.P2.Inst.cosh_p2, prog Sinh.ofCosh Sinh.F64.Inst.cosh_p0,
-    prog Sinh.ofCoshCR Sinh.F64.CR.Inst.cosh_cr]
+    prog Sinh.ofCoshCR Sinh.F64.CR.GenCosh.certified]
   ladderNoFma := List.reduceOption [some (prog Sinh.ofCosh Sinh.F64.P2.NoFma.cosh_p2NoFma),
     auto Sinh.ofCosh NoFma.forCoshP0 Sinh.F64.Inst.cosh_p0,
     auto Sinh.ofCoshCR NoFma.forCoshCR Sinh.F64.CR.Inst.cosh_cr]
+  work := [prog Sinh.ofCoshCR Sinh.F64.CR.GenCoshDd.certified]
 
 def tanh : Fam where
   F := Sinh.tanh
   ladder := [prog Sinh.ofTanh Sinh.F64.P2.Inst.tanh_p2,
     prog Sinh.ofTanh Sinh.F64.P0.GenTanh.tanh_p0,
-    prog Sinh.ofTanhCR Sinh.F64.CR.Inst.tanh_cr]
+    prog Sinh.ofTanhCR Sinh.F64.CR.GenTanh.certified]
   ladderNoFma := List.reduceOption [some (prog Sinh.ofTanh Sinh.F64.P2.NoFma.tanh_p2NoFma),
     auto Sinh.ofTanh NoFma.forTanhP0 Sinh.F64.P0.GenTanh.tanh_p0,
     auto Sinh.ofTanhCR NoFma.forTanhCR Sinh.F64.CR.Inst.tanh_cr]
+  work := [prog Sinh.ofTanhCR Sinh.F64.CR.GenTanhDd.certified]
 
 def asinh : Fam where
   F := Asinh.asinh
