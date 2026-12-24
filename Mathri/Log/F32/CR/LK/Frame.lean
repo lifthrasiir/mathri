@@ -6,8 +6,10 @@ runs a slower program instead.
 * `isRound_of_bracket`: where the test holds, `y` is the rounding of `v` in the mode of the caller,
   since rounding is monotone. The two ends must not both round to a zero: one of them is at least
   `2^-149` in magnitude, on the side away from zero (`r ≤ -2^-149` or `2^-149 ≤ h`).
-* `bracketIR`: the test in MathriIR, with the slow program as a function that is never inlined;
-  `bracketIR_evalM` is its meaning.
+* `isRound_of_eq`: the same for ends in either order (a function of either sign) that round to the
+  same word.
+* `bracketIR`, `bracketEqIR`: the tests in MathriIR, with the slow program as a function that is never
+  inlined; `bracketIR_evalM`, `bracketEqIR_evalM` are their meanings.
 -/
 module
 
@@ -69,6 +71,29 @@ theorem isRound_of_bracket (m : Mode) {r h : Binary64} {v : ℝ} (fr : Fin64 r) 
   rw [ite_eq_left hb]
   exact ⟨f1, v1.trans e, fun h0 => absurd h0 hne⟩
 
+/-- **Equal roundings around `v`**, from two ends in either order. -/
+theorem isRound_of_eq (m : Mode) {a b : Binary64} {v : ℝ} (fa : Fin64 a) (fb : Fin64 b)
+    (h : (val a ≤ v ∧ v ≤ val b) ∨ (val b ≤ v ∧ v ≤ val a)) (ba : |val a| ≤ 2 ^ (127 : ℤ))
+    (bb : |val b| ≤ 2 ^ (127 : ℤ)) (hz : (2 : ℝ) ^ (-149 : ℤ) ≤ |val a|)
+    (he : rndM m a = rndM m b) : F32.IsRound m v (rndM m a) := by
+  have irr : ¬ rndM m a < rndM m a := by
+    have f := (rndM_val m fa ba).1
+    rw [F32.lt_iff f f]; exact lt_irrefl _
+  rcases le_or_gt 0 (val a) with hs | hs
+  · rw [abs_of_nonneg hs] at hz
+    rcases h with h | h
+    · exact isRound_of_bracket m fa fb h.1 h.2 ba bb (Or.inr (hz.trans (h.1.trans h.2)))
+        (by rw [← he]; exact irr)
+    · rw [he]
+      exact isRound_of_bracket m fb fa h.1 h.2 bb ba (Or.inr hz) (by rw [← he]; exact irr)
+  · rw [abs_of_neg hs] at hz
+    have hz' : val a ≤ -(2 : ℝ) ^ (-149 : ℤ) := le_neg_of_le_neg hz
+    rcases h with h | h
+    · exact isRound_of_bracket m fa fb h.1 h.2 ba bb (Or.inl hz') (by rw [← he]; exact irr)
+    · rw [he]
+      exact isRound_of_bracket m fb fa h.1 h.2 bb ba (Or.inl ((h.1.trans h.2).trans hz'))
+        (by rw [← he]; exact irr)
+
 /-! ## The program -/
 
 /-- The slow program `f` on `x`, a function that is never inlined. -/
@@ -96,6 +121,31 @@ theorem bracketIR_evalM (m : Mode) {Γ : List Ty} {r : Exp Γ .f64}
       if rndM m R < rndM m H then S else rndM m R := by
   subst hr hh hs
   simp only [bracketIR, Exp.evalM, Env.get, decide_eq_true_eq]
+  rfl
+
+/-- `y = rnd a` where `rnd b` is the same word, else the slow result; `b` and the slow program see
+`y` as `v# 0`. -/
+def bracketEqIR {Γ : List Ty} (a : Exp Γ .f64) (b : Exp (.f32 :: Γ) .f64)
+    (slow : Exp (.f32 :: Γ) .f32) : Exp Γ .f32 :=
+  .let_ (.rnd a) (.ite (.expect (.eq (.bits (v# 0)) (.bits (.rnd b))) true) (v# 0) slow)
+
+theorem bracketEqIR_evalM (m : Mode) {Γ : List Ty} {a : Exp Γ .f64} {b : Exp (.f32 :: Γ) .f64}
+    {slow : Exp (.f32 :: Γ) .f32} {ρ : Env Γ} {A B : Binary64} {S : Binary32}
+    (ha : a.evalM m (fun w => ExecFloat.Binary.ofNatBits w) ρ = A)
+    (hb : b.evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons (rndM m A) ρ) = B)
+    (hs : slow.evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons (rndM m A) ρ) = S) :
+    (bracketEqIR a b slow).evalM m (fun w => ExecFloat.Binary.ofNatBits w) ρ =
+      if rndM m A = rndM m B then rndM m A else S := by
+  subst ha hb hs
+  have e : ∀ y z : Binary32, (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits y) =
+      BitVec.ofNat 32 (ExecFloat.Binary.toNatBits z)) ↔ y = z := by
+    intro y z
+    refine ⟨fun h => ?_, fun h => by rw [h]⟩
+    have h' := congrArg BitVec.toNat h
+    rw [BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (F32.bits32_lt y),
+      Nat.mod_eq_of_lt (F32.bits32_lt z)] at h'
+    rw [← ExecFloat.Binary.ofNatBits_toNatBits y, h', ExecFloat.Binary.ofNatBits_toNatBits]
+  simp only [bracketEqIR, Exp.evalM, Env.get, decide_eq_true_eq, e]
   rfl
 
 end Mathri.Log.LK
