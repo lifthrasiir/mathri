@@ -104,6 +104,10 @@ public import Mathri.Asinh.F64.CR.AccVLog
 public import Mathri.Asinh.F64.CR.AccWord
 public import Mathri.Asinh.F64.CR.AtanhFastX
 public import Mathri.Asinh.F64.CR.AtanhFastXFn
+public import Mathri.Asinh.F64.CR.AtanhHalfEnd
+public import Mathri.Asinh.F64.CR.AtanhHalfDD
+public import Mathri.Asinh.F64.CR.AtanhHalfData
+public import Mathri.Asinh.F64.CR.AtanhHalfFn
 public import Mathri.Asinh.F64.CR.FastArg
 public import Mathri.Asinh.F64.CR.FastProg
 public import Mathri.Asinh.F64.CR.FastReal
