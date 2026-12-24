@@ -8,6 +8,8 @@ module
 public import Mathri.Atan.F32.CR.Row.Fn
 public import Mathri.IR.SL.Sound
 public import Mathri.Real.AtanCell
+import Mathri.F64.Bits
+import Mathlib.Tactic.IntervalCases
 
 @[expose] public section
 
@@ -21,12 +23,22 @@ def cellH (i : ℕ) : ℕ := 2 ^ (i / 16)
 /-- The centre of the cell `i`, times `2^10`. -/
 def cellC (i : ℕ) : ℕ := 2 ^ (i / 16) * (33 + 2 * (i % 16))
 
-def rowQ (T : List (BitVec 64)) (i k : ℕ) : ℚ :=
-  (ExecFloat.Binary.toRat? (SL.word (T.getD (8 * i + k) 0).toNat)).getD 0
+/-- The words of the row `i`. -/
+def rowW (T : List (BitVec 64)) (i : ℕ) : List ℕ :=
+  [0, 1, 2, 3, 4, 5, 6, 7].map fun k => (T.getD (8 * i + k) 0).toNat
 
-/-- `t_k·h^k` in units of `2^-256`. -/
-def rowP (T : List (BitVec 64)) (i : ℕ) : List ℤ :=
-  (List.range 8).map fun k => (rowQ T i k * cellH i ^ k * 2 ^ (256 - 10 * k)).num
+/-- `t_k·h^k` in units of `2^-256`, from the word of `t_k` (`h = H/2^10`). -/
+def coefP (H k w : ℕ) : ℤ :=
+  let n := (2 ^ 52 + w % 2 ^ 52) * 2 ^ (w / 2 ^ 52 % 2048 - (819 + 10 * k)) * H ^ k
+  if w < 2 ^ 63 then .ofNat n else -.ofNat n
+
+/-- What `coefP` needs: a normal number, not too small. -/
+def coefOK (k w : ℕ) : Bool :=
+  decide (w < 2 ^ 64) && decide (819 + 10 * k ≤ w / 2 ^ 52 % 2048) && decide (w / 2 ^ 52 % 2048 < 2047)
+
+/-- The polynomial of a row, in units of `2^-256`. -/
+def rowP (ws : List ℕ) (i : ℕ) : List ℤ :=
+  [0, 1, 2, 3, 4, 5, 6, 7].map fun k => coefP (cellH i) k (ws.getD k 0)
 
 /-- `κ = k0·2^-256` but for `ek·2^-256`; the reduced argument needs no power of `ρ`. -/
 def cfgK (k0 : ℤ) (ek : ℕ) : AtanCell.Cfg := { K := 256, S := 10, n := 18, d := 80, k0, ek }
@@ -36,19 +48,56 @@ def cfgS : SL.Cfg := { R := 2 ^ 256, L := 0 }
 /-- What the error of the approximation adds to its bound `E`: the remainders of the series. -/
 def slack (ek : ℕ) : ℕ := 2 ^ 180 + 2 ^ 180 + 2 * ek
 
-/-- The check of the row `i`: relative error at most `2^-M`. -/
-def rowOK (M : ℕ) (k0 : ℤ) (ek : ℕ) (T : List (BitVec 64)) (i : ℕ) : Bool :=
-  ((List.range 8).all fun k =>
-    (ExecFloat.Binary.toRat? (SL.word (T.getD (8 * i + k) 0).toNat)).isSome &&
-      (rowQ T i k * cellH i ^ k * 2 ^ (256 - 10 * k)).den == 1) &&
+/-! The kernel passes arguments unevaluated: as `Mathri.Poly.force` does for integers, `forceWs` and
+`forceAVs` evaluate the words of a row and the bounds of a step before they are used. -/
+
+def forceWs {α : Type} : List ℕ → (List ℕ → α) → α
+  | [], k => k []
+  | n :: l, k => Poly.forceN n fun n => forceWs l fun l => k (n :: l)
+
+def forceAV {α : Type} (a : SL.AV) (k : SL.AV → α) : α :=
+  match a with
+  | ⟨m, l, e, p, g⟩ => Poly.forceN m fun m => Poly.forceN l fun l => Poly.forceN e fun e =>
+      Poly.forceN p fun p => Poly.forceN g fun g => k ⟨m, l, e, p, g⟩
+
+def forceAVs {α : Type} : List SL.AV → (List SL.AV → α) → α
+  | [], k => k []
+  | a :: l, k => forceAV a fun a => forceAVs l fun l => k (a :: l)
+
+theorem forceWs_eq {α : Type} : ∀ (l : List ℕ) (k : List ℕ → α), forceWs l k = k l
+  | [], _ => rfl
+  | n :: l, k => by simp [forceWs, forceWs_eq l]
+
+theorem forceAVs_eq {α : Type} : ∀ (l : List SL.AV) (k : List SL.AV → α), forceAVs l k = k l
+  | [], _ => rfl
+  | a :: l, k => by simp [forceAVs, forceAV, forceAVs_eq l]
+
+/-- `SL.absRun`, each step evaluated before the next. -/
+def absRunF (c : SL.Cfg) : List SL.Op → List SL.AV → Option (List SL.AV)
+  | [], as => some as
+  | o :: os, as => (o.av c as).bind fun bs => forceAVs (bs ++ as) (absRunF c os)
+
+theorem absRunF_eq (c : SL.Cfg) : ∀ (os : List SL.Op) (as : List SL.AV),
+    absRunF c os as = SL.absRun c os as
+  | [], _ => rfl
+  | o :: os, as => by
+    simp only [absRunF, SL.absRun, forceAVs_eq, absRunF_eq c os, Option.bind_eq_bind]
+
+/-- The check of a row of the words `ws` in the cell `i`: relative error at most `2^-M`. -/
+def rowOKw (M : ℕ) (k0 : ℤ) (ek : ℕ) (i : ℕ) (ws : List ℕ) : Bool :=
+  ([0, 1, 2, 3, 4, 5, 6, 7].all fun k => coefOK k (ws.getD k 0)) &&
   match (do
-    let ts ← [7, 6, 5, 4, 3, 2, 1, 0].mapM fun k => SL.cst (T.getD (8 * i + k) 0).toNat
-    SL.absRun cfgS ops ({ m := cellH i * 2 ^ 246, l := 0, e := 0, p := 0, g := 28 } :: ts)) with
+    let ts ← [7, 6, 5, 4, 3, 2, 1, 0].mapM fun k => SL.cst (ws.getD k 0)
+    forceAVs ({ m := cellH i * 2 ^ 246, l := 0, e := 0, p := 0, g := 28 } :: ts) (absRunF cfgS ops)) with
   | some (y :: _) =>
     let B := (y.l - y.e * 2 ^ M) / (2 ^ M + 1)
     y.p == 0 && decide (slack ek < B) &&
-      AtanCell.ok (cfgK k0 ek) (cellC i) (cellH i) (rowP T i) (2 ^ 180) (2 ^ 180) (B - slack ek) 2
+      AtanCell.ok (cfgK k0 ek) (cellC i) (cellH i) (rowP ws i) (2 ^ 180) (2 ^ 180) (B - slack ek) 2
   | _ => false
+
+/-- The check of the row `i`. -/
+def rowOK (M : ℕ) (k0 : ℤ) (ek : ℕ) (T : List (BitVec 64)) (i : ℕ) : Bool :=
+  Poly.forceN i fun i => forceWs (rowW T i) (rowOKw M k0 ek i)
 
 /-- The ideal of the kernel: the exact polynomial. -/
 private theorem ideal_eq (t0 t1 t2 t3 t4 t5 t6 t7 r : Binary64) (R : ℝ) :
@@ -60,29 +109,49 @@ private theorem ideal_eq (t0 t1 t2 t3 t4 t5 t6 t7 r : Binary64) (R : ℝ) :
     List.getD_cons_zero, List.getD_cons_succ]
   ring
 
-private theorem rowQ_val {T : List (BitVec 64)} {i k : ℕ}
-    (h : (ExecFloat.Binary.toRat? (SL.word (T.getD (8 * i + k) 0).toNat)).isSome = true) :
-    ((rowQ T i k : ℚ) : ℝ) = val (SL.word (T.getD (8 * i + k) 0).toNat) := by
-  obtain ⟨q, hq⟩ := Option.isSome_iff_exists.1 h
-  rw [rowQ, hq, Option.getD_some]
-  exact (ExecFloat.Binary.toReal_of_toRat?_eq_some hq).symm
-
-private theorem num_of_den {q : ℚ} (h : (q.den == 1) = true) : ((q.num : ℤ) : ℝ) = q := by
-  have : q.den = 1 := by simpa using h
-  exact_mod_cast Rat.intCast_num_of_den_eq_one this
+private theorem coefP_val {H k w : ℕ} (hk : k < 8) (h : coefOK k w = true) :
+    ((coefP H k w : ℤ) : ℝ) = val (SL.word w) * H ^ k * 2 ^ (256 - 10 * k) := by
+  simp only [coefOK, Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨⟨h1, h2⟩, h3⟩ := h
+  obtain ⟨-, v⟩ := val_ofNatBits_normal (decide (2 ^ 63 ≤ w)) (w / 2 ^ 52 % 2048) (w % 2 ^ 52)
+    (by omega) h3 (Nat.mod_lt _ (by norm_num))
+  have e : (if decide (2 ^ 63 ≤ w) = true then 2 ^ 63 else 0) + w / 2 ^ 52 % 2048 * 2 ^ 52 +
+      w % 2 ^ 52 = w := by
+    by_cases hs : 2 ^ 63 ≤ w
+    · rw [ite_eq_left (by simpa using hs)]; omega
+    · rw [ite_eq_right (by simpa using hs)]; omega
+  rw [e] at v
+  have hp : (2 : ℝ) ^ (((w / 2 ^ 52 % 2048 : ℕ) : ℤ) - 1075) * 2 ^ (256 - 10 * k) =
+      2 ^ (w / 2 ^ 52 % 2048 - (819 + 10 * k)) := by
+    rw [← zpow_natCast, ← zpow_natCast, ← zpow_add₀ two_ne_zero]
+    congr 1; omega
+  unfold coefP SL.word
+  rw [v]
+  dsimp only
+  generalize w / 2 ^ 52 % 2048 - (819 + 10 * k) = q at hp
+  have hc : ∀ n : ℕ, ((Int.ofNat n : ℤ) : ℝ) = n := fun n => by
+    rw [Int.ofNat_eq_natCast]; exact Int.cast_natCast n
+  by_cases hs : w < 2 ^ 63
+  · rw [ite_eq_left hs, ite_eq_right (by simpa using hs), hc, Nat.cast_mul, Nat.cast_mul,
+      Nat.cast_pow, Nat.cast_pow, Nat.cast_ofNat, ← hp]
+    ring
+  · rw [ite_eq_right hs, ite_eq_left (by simpa using hs), Int.cast_neg, hc, Nat.cast_mul,
+      Nat.cast_mul, Nat.cast_pow, Nat.cast_pow, Nat.cast_ofNat, ← hp]
+    ring
 
 /-- **A row that passes**: for the reduced argument `r = h·x`, `|x| ≤ 1`, a multiple of `2^-28`, the
 kernel is within `2^-M·κ·arctan(c + r)` of `κ·arctan(c + r)`, which is positive. -/
-theorem rowOK_spec {M : ℕ} {k0 : ℤ} {ek : ℕ} {T : List (BitVec 64)} {i : ℕ}
-    (h : rowOK M k0 ek T i = true) {κ : ℝ} (hκ : |κ * 2 ^ 256 - k0| ≤ (ek : ℝ)) (h0 : 0 ≤ κ)
+theorem rowOKw_spec {M : ℕ} {k0 : ℤ} {ek : ℕ} {ws : List ℕ} {i : ℕ}
+    (h : rowOKw M k0 ek i ws = true) {κ : ℝ} (hκ : |κ * 2 ^ 256 - k0| ≤ (ek : ℝ)) (h0 : 0 ≤ κ)
     (h1 : κ ≤ 1) {r : Binary64} (hr : Fin64 r) {x : ℝ} (hx : |x| ≤ 1)
     (hv : val r = cellH i * x / 2 ^ 10) {n : ℤ} (hn : val r * 2 ^ 28 = n) :
-    let t := fun k => SL.word (T.getD (8 * i + k) 0).toNat
+    let t := fun k => SL.word (ws.getD k 0)
     let y := (SL.run ops [r, t 7, t 6, t 5, t 4, t 3, t 2, t 1, t 0]).getD 0 (SL.word 0)
     let A := κ * arctan ((cellC i + cellH i * x) / 2 ^ 10)
     Fin64 y ∧ 0 < A ∧ |val y - A| ≤ 1 / 2 ^ M * A := by
   intro t y A
-  unfold rowOK at h
+  unfold rowOKw at h
+  simp only [forceAVs_eq, absRunF_eq] at h
   rw [Bool.and_eq_true] at h
   obtain ⟨hden, h⟩ := h
   split at h
@@ -120,22 +189,15 @@ theorem rowOK_spec {M : ℕ} {k0 : ℤ} {ek : ℕ} {T : List (BitVec 64)} {i : �
   obtain ⟨-, hl, he, -⟩ := H
   rw [hp, pow_zero, mul_one] at hl he
   -- the polynomial
-  have hd : ∀ k < 8, _ := fun k hk =>
-    Bool.and_eq_true_iff.1 (List.all_eq_true.1 hden k (List.mem_range.2 hk))
-  have q : ∀ k < 8, (((rowQ T i k * cellH i ^ k * 2 ^ (256 - 10 * k)).num : ℤ) : ℝ) =
-      rowQ T i k * cellH i ^ k * 2 ^ (256 - 10 * k) := fun k hk => by
-    rw [num_of_den (hd k hk).2]; push_cast; rfl
-  have hP : Poly.ev (rowP T i) x = (val (t 0) + val r * (val (t 1) + val r * (val (t 2) + val r *
+  have q : ∀ k < 8, ((coefP (cellH i) k (ws.getD k 0) : ℤ) : ℝ) =
+      val (SL.word (ws.getD k 0)) * cellH i ^ k * 2 ^ (256 - 10 * k) := fun k hk =>
+    coefP_val hk (List.all_eq_true.1 hden k (by interval_cases k <;> decide))
+  have hP : Poly.ev (rowP ws i) x = (val (t 0) + val r * (val (t 1) + val r * (val (t 2) + val r *
       (val (t 3) + val r * (val (t 4) + val r * (val (t 5) + val r * (val (t 6) + val r *
         val (t 7)))))))) * SL.S := by
-    have e : rowP T i = [0, 1, 2, 3, 4, 5, 6, 7].map fun k =>
-        (rowQ T i k * cellH i ^ k * 2 ^ (256 - 10 * k)).num := rfl
-    rw [e]
-    simp only [List.map_cons, List.map_nil, Poly.ev]
+    simp only [rowP, List.map_cons, List.map_nil, Poly.ev]
     rw [q 0 (by norm_num), q 1 (by norm_num), q 2 (by norm_num), q 3 (by norm_num),
-      q 4 (by norm_num), q 5 (by norm_num), q 6 (by norm_num), q 7 (by norm_num),
-      rowQ_val (hd 0 (by norm_num)).1, rowQ_val (hd 1 (by norm_num)).1, rowQ_val (hd 2 (by norm_num)).1, rowQ_val (hd 3 (by norm_num)).1, rowQ_val (hd 4 (by norm_num)).1, rowQ_val (hd 5 (by norm_num)).1, rowQ_val (hd 6 (by norm_num)).1,
-      rowQ_val (hd 7 (by norm_num)).1, hv, hSe]
+      q 4 (by norm_num), q 5 (by norm_num), q 6 (by norm_num), q 7 (by norm_num), hv, hSe]
     simp only [t]
     generalize (cellH i : ℝ) = c
     norm_num
@@ -198,5 +260,17 @@ theorem rowOK_spec {M : ℕ} {k0 : ℤ} {ek : ℕ} {T : List (BitVec 64)} {i : �
       have := mul_le_mul_of_nonneg_right h2 hM.le
       linarith only [this, hAl]
     exact le_of_mul_le_mul_right h3 hS
+
+/-- **A row that passes**, on the table. -/
+theorem rowOK_spec {M : ℕ} {k0 : ℤ} {ek : ℕ} {T : List (BitVec 64)} {i : ℕ}
+    (h : rowOK M k0 ek T i = true) {κ : ℝ} (hκ : |κ * 2 ^ 256 - k0| ≤ (ek : ℝ)) (h0 : 0 ≤ κ)
+    (h1 : κ ≤ 1) {r : Binary64} (hr : Fin64 r) {x : ℝ} (hx : |x| ≤ 1)
+    (hv : val r = cellH i * x / 2 ^ 10) {n : ℤ} (hn : val r * 2 ^ 28 = n) :
+    let t := fun k => SL.word (T.getD (8 * i + k) 0).toNat
+    let y := (SL.run ops [r, t 7, t 6, t 5, t 4, t 3, t 2, t 1, t 0]).getD 0 (SL.word 0)
+    let A := κ * arctan ((cellC i + cellH i * x) / 2 ^ 10)
+    Fin64 y ∧ 0 < A ∧ |val y - A| ≤ 1 / 2 ^ M * A := by
+  rw [rowOK, Poly.forceN_eq, forceWs_eq] at h
+  exact rowOKw_spec h hκ h0 h1 hr hx hv hn
 
 end Mathri.Atan.Row

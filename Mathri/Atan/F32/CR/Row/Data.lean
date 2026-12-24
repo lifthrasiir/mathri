@@ -5,7 +5,7 @@ The coefficient rows of `arctan` (`Mathri.Atan.Row.ker`).
 -/
 module
 
-public import Mathlib.Data.List.Basic
+public import Mathlib.Data.Int.Notation
 
 @[expose] public section
 
