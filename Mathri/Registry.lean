@@ -365,6 +365,7 @@ public import Mathri.Rsqrt.F32.CR.Gen
 public import Mathri.Rsqrt.F32.CR.Any
 public import Mathri.Rsqrt.F32.P2.Gen
 public import Mathri.Rsqrt.F64.CR.Gen
+public import Mathri.Rsqrt.F64.CR.GenInt
 public import Mathri.Rsqrt.F64.P2.Gen
 public import Mathri.Rsqrt.F64.P43.Gen
 public import Mathri.Erf.Promise
@@ -1278,16 +1279,20 @@ def rsqrtf : Fam where
 
 /-- The ladder of `rsqrt` on x86, with FMA and without. `p43` (a bit-trick seed and one Newton step)
 is faster than `p2` only in the SPMD versions on x86: on the M4 it loses everywhere. -/
-def rsqrtX86 : List (Rung Rsqrt.rsqrt) := [
+def rsqrtX86 (cr : Rsqrt.CertifiedRsqrtCR) : List (Rung Rsqrt.rsqrt) := [
   rungAt (.p 43) (prog Rsqrt.ofRsqrt Rsqrt.F64.P2.Gen.p2) (prog Rsqrt.ofRsqrt Rsqrt.F64.P43.Gen.p43),
-  prog Rsqrt.ofRsqrt Rsqrt.F64.P2.Gen.p2, prog Rsqrt.ofRsqrtCR Rsqrt.F64.CR.Gen.cr]
+  prog Rsqrt.ofRsqrt Rsqrt.F64.P2.Gen.p2, prog Rsqrt.ofRsqrtCR cr]
 
+/-- `cr` with FMA tries residuals of the root and the reciprocal before the integer program, which is
+the FMA-free `cr` and the work version `cr_int`. -/
 def rsqrt : Fam where
   F := Rsqrt.rsqrt
   ladder := [prog Rsqrt.ofRsqrt Rsqrt.F64.P2.Gen.p2, prog Rsqrt.ofRsqrtCR Rsqrt.F64.CR.Gen.cr]
-  ladderNoFma := [prog Rsqrt.ofRsqrt Rsqrt.F64.P2.Gen.p2, prog Rsqrt.ofRsqrtCR Rsqrt.F64.CR.Gen.cr]
-  ladderX86 := rsqrtX86
-  ladderNoFmaX86 := rsqrtX86
+  ladderNoFma := [prog Rsqrt.ofRsqrt Rsqrt.F64.P2.Gen.p2,
+    prog Rsqrt.ofRsqrtCR Rsqrt.F64.CR.Gen.crNoFma]
+  ladderX86 := rsqrtX86 Rsqrt.F64.CR.Gen.cr
+  ladderNoFmaX86 := rsqrtX86 Rsqrt.F64.CR.Gen.crNoFma
+  work := [prog Rsqrt.ofRsqrtCR Rsqrt.F64.CR.GenInt.cr]
 
 /-- `cr` has a variant with FMA (`GenFma`: one `fma` per Horner step) and one without. `cr` is
 faster than the `p0` program (`Mathri.Erf.F32.P0.Gen`, no FMA) in every mode, so `mathri_erff_p0`
@@ -3879,7 +3884,11 @@ def crModes64 : List CRMode64 :=
 /-- The same for the FMA-free variants of the programs of `crModes64`: needed when the FMA-free
 ladder runs another program under the same name. -/
 def crModes64NoFma : List CRMode64 :=
-  [⟨Erf.erf64, .mk FloatLib.Numerics.erf, fun _ => True, Erf.ofErfCR Erf.F64.CR.Gen.cr, rfl,
+  [⟨Rsqrt.rsqrt, .mk Rsqrt.rsqrtR, fun v => 0 < v, Rsqrt.ofRsqrtCR Rsqrt.F64.CR.Gen.crNoFma, rfl,
+     fun {m} _ x hx hd _ => by
+       rw [Erased.out_mk]; exact (Rsqrt.F64.CR.Gen.specNoFma m).1 x hx hd,
+     "Mathri.Rsqrt.F64.CR.Gen.specNoFma"⟩,
+   ⟨Erf.erf64, .mk FloatLib.Numerics.erf, fun _ => True, Erf.ofErfCR Erf.F64.CR.Gen.cr, rfl,
      fun {m} _ x hx _ h0 => by
        rw [Erased.out_mk] at h0 ⊢
        exact Erf.F64.CR.Gen.isRound m hx h0,

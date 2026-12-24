@@ -395,20 +395,25 @@ theorem fn_spec (m : Mode) : RsqrtSpec64RM m (fn.runM m) := by
   rw [show fn.runM m = rsF m from funext (fn_runM m)]
   exact ⟨fun x hx hpos => (rsF_isRound m hx hpos).2, rsF_ends m⟩
 
+/-- A finite `IsRound .nearest` is the rounding to nearest. -/
+theorem rn_of_isRound {v : ℝ} {y : Binary64} (hf : Fin64 y) (hr : IsRound .nearest v y) :
+    val y = Model.roundAt fmt v .nearest := by
+  unfold IsRound at hr
+  by_cases h1 : |Model.roundAt fmt v .nearest| ≤ maxR
+  · rw [ite_eq_left h1] at hr; exact hr.2.1
+  · rw [ite_eq_right h1] at hr
+    by_cases h2 : 0 < Model.roundAt fmt v .nearest
+    · rw [ite_eq_left h2, ite_eq_right (by decide)] at hr
+      exact absurd (hr ▸ hf) pinf_not_fin
+    · rw [ite_eq_right h2, ite_eq_right (by decide)] at hr
+      exact absurd (hr ▸ hf) ninf_not_fin
+
 /-- **`mathri_rsqrt_cr` in round-to-nearest**, as the family promises. -/
 theorem fn_cr : RsqrtSpec64CR fn.run := by
   have e : fn.run = fn.runM .nearest := funext fun x => (Mathri.IR.Fn1D.runM_nearest _ x).symm
   rw [e, show fn.runM .nearest = rsF .nearest from funext (fn_runM .nearest)]
   refine ⟨fun x hx hpos => ?_, rsF_ends .nearest⟩
   obtain ⟨hf, hr⟩ := rsF_isRound .nearest hx hpos
-  unfold IsRound at hr
-  by_cases h1 : |Model.roundAt fmt (rsqrtR (val x)) .nearest| ≤ maxR
-  · rw [ite_eq_left h1] at hr; exact ⟨hf, hr.2.1⟩
-  · rw [ite_eq_right h1] at hr
-    by_cases h2 : 0 < Model.roundAt fmt (rsqrtR (val x)) .nearest
-    · rw [ite_eq_left h2, ite_eq_right (by decide)] at hr
-      exact absurd (hr ▸ hf) pinf_not_fin
-    · rw [ite_eq_right h2, ite_eq_right (by decide)] at hr
-      exact absurd (hr ▸ hf) ninf_not_fin
+  exact ⟨hf, rn_of_isRound hf hr⟩
 
 end Mathri.Rsqrt.F64

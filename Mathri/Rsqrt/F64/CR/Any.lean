@@ -1,14 +1,13 @@
 /-
-`mathri_rsqrt_cr` as a program within one ulp of `1/√x` in every rounding mode (`any`): what the
+The FMA-free `mathri_rsqrt_cr` as a program within one ulp of `1/√x` in every rounding mode (`any`): what the
 `_pN` tiers of `rsqrt` run outside round-to-nearest (`Mathri.AltMode64`), on every finite input
 (`finBound`, the word of `+∞`).
 -/
 module
 
-public import Mathri.Rsqrt.F64.CR.Gen
+public import Mathri.Rsqrt.F64.CR.Spec
 public import Mathri.Rsqrt.F64.Shell
 public import Mathri.Promise.Alt64
-import Mathri.Rsqrt.F64.CR.Spec
 import Mathri.F64.Bits
 import Mathri.F64.Word
 import Mathri.F64.Ovf
@@ -66,9 +65,9 @@ theorem isRound_close (m : Mode) {v : ℝ} {y : Binary64} (h : IsRound m v y)
   obtain ⟨hf, hy, -⟩ := h
   exact ⟨hf, by rw [hy]; exact roundAt_err_ulp m v⟩
 
-/-- **`mathri_rsqrt_cr` is within one ulp of `1/√x` in every mode.** -/
-theorem any (m : Mode) : RsqrtSpec64 (Gen.fn.runM m) 0 := by
-  obtain ⟨h1, h2⟩ := Gen.spec m
+/-- **The FMA-free `mathri_rsqrt_cr` is within one ulp of `1/√x` in every mode.** -/
+theorem any (m : Mode) : RsqrtSpec64 (Mathri.Rsqrt.F64.fn.runM m) 0 := by
+  obtain ⟨h1, h2⟩ := Mathri.Rsqrt.F64.fn_spec m
   refine ⟨fun x hx hpos => ?_, h2⟩
   obtain ⟨hr1, hr2⟩ := rsqrt_range hx hpos
   obtain ⟨hf, he⟩ := isRound_close m (h1 x hx hpos) hr1 hr2

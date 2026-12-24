@@ -21,8 +21,8 @@ def p43 : CertifiedRsqrt where
   theorem_ := "Mathri.Rsqrt.F64.P43.Gen.p43"
   sound := fn_spec
 
-/-- The program of the directed modes: `mathri_rsqrt_cr` under another C name. -/
-def anyFn : Mathri.IR.Fn1D := ⟨"mathri_rsqrt_p43_any", Mathri.Rsqrt.F64.CR.Gen.fn.body⟩
+/-- The program of the directed modes: the FMA-free `mathri_rsqrt_cr` under another C name. -/
+def anyFn : Mathri.IR.Fn1D := ⟨"mathri_rsqrt_p43_any", Mathri.Rsqrt.F64.fn.body⟩
 
 /-- `mathri_rsqrt_p43` outside round-to-nearest: `mathri_rsqrt_p43_any` on every finite input. -/
 def alt : Mathri.AltMode64 :=

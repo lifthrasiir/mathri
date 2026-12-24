@@ -3062,9 +3062,15 @@ public import Mathri.Rsqrt.F32.P2.Spec
 public import Mathri.Rsqrt.F32.Shell
 public import Mathri.Rsqrt.F64.CR.Any
 public import Mathri.Rsqrt.F64.CR.Dec
+public import Mathri.Rsqrt.F64.CR.Fast
+public import Mathri.Rsqrt.F64.CR.FastErr
+public import Mathri.Rsqrt.F64.CR.FastReal
+public import Mathri.Rsqrt.F64.CR.FastSpec
 public import Mathri.Rsqrt.F64.CR.Fn
 public import Mathri.Rsqrt.F64.CR.Gen
+public import Mathri.Rsqrt.F64.CR.GenInt
 public import Mathri.Rsqrt.F64.CR.Ker
+public import Mathri.Rsqrt.F64.CR.Mant
 public import Mathri.Rsqrt.F64.CR.Newton
 public import Mathri.Rsqrt.F64.CR.Spec
 public import Mathri.Rsqrt.F64.CR.Word
