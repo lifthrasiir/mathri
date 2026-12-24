@@ -8,6 +8,7 @@ public import Mathri.Promise
 import Mathri.Tgamma.F32.Close
 import Mathri.F32.Grid
 import Mathri.F64.EFT
+import Mathri.Pow.Promise
 
 @[expose] public section
 
@@ -84,8 +85,8 @@ def ofTgammafInCell (c n : CertifiedTgammafIn) : InImpl tgammafIn :=
 /-! ## binary64 -/
 
 /-- Within `2^m` ulp is within `2^n` ulp for `m ≤ n`, `±∞` included. -/
-theorem close64_mono {z : Binary64} {r : ℝ} {m n : ℤ} (h : Pow.Close64 z r m) (hmn : m ≤ n) :
-    Pow.Close64 z r n := by
+theorem close64_mono {z : Binary64} {r : ℝ} {m n : ℤ} (h : Mathri.F64.Close64 z r m) (hmn : m ≤ n) :
+    Mathri.F64.Close64 z r n := by
   have hu : 0 ≤ F64.ulp r := by
     obtain ⟨c, -, hc, -⟩ := F64.ulp_spec r
     exact hc ▸ (zpow_pos (by norm_num) c).le
@@ -95,14 +96,15 @@ theorem close64_mono {z : Binary64} {r : ℝ} {m n : ℤ} (h : Pow.Close64 z r m
   · exact Or.inl (F64.close_mono h hmn)
   · exact Or.inr ⟨hz, by linarith only [hb, hp]⟩
 
-/-- The promise of `mathri_tgamma_pN`; `_cr` is not written yet (`TgammaSpec64CR` once it is). -/
+/-- The promise of `mathri_tgamma_<acc>`. -/
 def tgammaPromise (f : IR.Fn1D) : Acc → Prop
-  | .cr => False
+  | .cr => TgammaSpec64CR f.run
   | .p n => TgammaSpec64 f.run n
 
 theorem tgammaPromise_weaken {f : IR.Fn1D} :
     ∀ {a b : Acc}, tgammaPromise f a → a.le b → tgammaPromise f b
-  | .cr, _, h, _ => h.elim
+  | .cr, .cr, h, _ => h
+  | .cr, .p _, h, hn => ⟨fun x hx hr => Mathri.F64.RN64.close (h.1 x hx hr) hn, h.2⟩
   | .p _, .p _, h, hmn => ⟨fun x hx hr => close64_mono (h.1 x hx hr) hmn, h.2⟩
   | .p _, .cr, _, h => h.elim
 
@@ -114,11 +116,30 @@ def tgamma64 : Family IR.Fn1D where
   weaken := tgammaPromise_weaken
   doc := "for every finite binary64 x other than 0 and the negative integers, mathri_tgamma_pN(x)
    is within 2^N ulp of Gamma(x), or +-inf where a value within 2^N ulp of it is beyond the largest
-   finite binary64; +-0 give +-inf, the negative integers and -inf give NaN, +inf gives +inf, NaN
-   gives NaN."
-  noCR := some "TEMPORARY (g3-gamma64b: tgamma_cr not yet written)"
+   finite binary64, and mathri_tgamma_cr(x) is Gamma(x) correctly rounded to nearest-even (+-inf
+   from the overflow threshold up); +-0 give +-inf, the negative integers and -inf give NaN, +inf
+   gives +inf, NaN gives NaN."
 
 def ofTgamma (c : CertifiedTgamma) : Impl tgamma64 :=
   ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
+
+def ofTgammaCR (c : CertifiedTgammaCR) : Impl tgamma64 :=
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.tgamma_tmd", c.sound, some ⟨c.noFail⟩⟩
+
+/-- The binary64 interval version of `tgamma`. -/
+def tgammaIn : InFamily IR.Fn1DI where
+  name := "tgamma"
+  progs := .f64
+  promise f := TgammaSpec64In f.run
+  doc := "for every finite binary64 x other than 0 and the negative integers, mathri_tgamma_in(x)
+   is [lo, hi] with lo <= Gamma(x) <= hi and no finite binary64 strictly between lo and hi (lo == hi
+   exactly where Gamma(x) is a binary64: x = 1 ... 23 give (x-1)!); where |Gamma(x)| exceeds the
+   largest finite binary64 M it is [M, +inf] or [-inf, -M]; +-0 give [+-inf, +-inf], +inf gives
+   [+inf, +inf], the negative integers and -inf give [NaN, NaN], NaN gives [NaN, NaN]."
+
+/-- The interval `tgamma` with FMA, and its FMA-free variant (both on the axiom
+`Mathri.TMD.tgamma_tmd`). -/
+def ofTgammaIn (c n : CertifiedTgammaIn) : InImpl tgammaIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.tgamma_tmd", c.sound, some ⟨n.fn, n.theorem_, n.sound⟩⟩
 
 end Mathri.Tgamma

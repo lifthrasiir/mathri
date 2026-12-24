@@ -20,10 +20,10 @@ On an Apple M4, `|x| ≤ π/2`, measured as in [timings.md](timings.md), latency
 | Apple `tgamma` | 158 / 61.6 | 158 / 61.5 | 158 / 61.4 | 158 / 61.6 |
 | glibc `tgamma` | 187 / 88.7 | 269 / 262 | 267 / 262 | 269 / 261 |
 | CORE-MATH `tgamma` | 130 / 70.4 | 130 / 70.1 | 130 / 70.0 | 130 / 70.1 |
-| `mathri_tgamma_p4` | 132 / 43.9<br>(132 / 43.8) | 213 / 213<br>(213 / 212) | 211 / 213<br>(212 / 212) | 210 / 213<br>(212 / 212) |
-| `mathri_tgamma_p4_x2` | 204 / 56.0<br>(205 / 56.2) | 292 / 148<br>(293 / 148) | 292 / 148<br>(292 / 147) | 292 / 147<br>(292 / 148) |
-| `mathri_tgamma_p4_x4` | 322 / 61.4<br>(325 / 61.8) | 415 / 101<br>(417 / 101) | 416 / 101<br>(417 / 102) | 416 / 101<br>(418 / 102) |
-| `mathri_tgamma_p4_x8` | 554 / 65.4<br>(555 / 65.4) | 657 / 80.9<br>(657 / 80.8) | 658 / 80.9<br>(658 / 80.8) | 658 / 80.9<br>(657 / 80.9) |
+| `mathri_tgamma_p4` | 132 / 43.9<br>(135 / 44.3) | 213 / 213<br>(211 / 213) | 212 / 213<br>(211 / 214) | 211 / 212<br>(213 / 213) |
+| `mathri_tgamma_p4_x2` | 203 / 56.4<br>(204 / 56.5) | 292 / 147<br>(293 / 148) | 292 / 147<br>(293 / 148) | 292 / 147<br>(292 / 148) |
+| `mathri_tgamma_p4_x4` | 325 / 61.6<br>(324 / 61.6) | 417 / 101<br>(416 / 102) | 417 / 101<br>(416 / 102) | 417 / 102<br>(417 / 101) |
+| `mathri_tgamma_p4_x8` | 554 / 65.2<br>(554 / 65.3) | 656 / 80.8<br>(659 / 80.9) | 658 / 80.8<br>(657 / 80.9) | 657 / 80.8<br>(658 / 80.9) |
 
 `mathri_tgammaf_cr` runs this program (`p0` to `p22` run the shorter one of [The `p0` program](#the-p0-program)) in the table above.
 
@@ -76,19 +76,27 @@ The axiom comes from [`tools/tmd_tgammaf_cell.c`](../tools/tmd_tgammaf_cell.c) `
 
 ## Timings
 
-On an Apple M4, `|x| ≤ π/2`, measured as in [timings.md](timings.md), latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing. Outside round-to-nearest the program runs behind the rounding-mode guard.
+On an Apple M4, `|x| ≤ π/2`, measured as in [timings.md](timings.md), latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing. Outside round-to-nearest the `p0` programs run behind the rounding-mode guard, and `_cr` takes the ends of `_in`.
 
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
 | Apple `tgamma` | 158 / 61.6 | 158 / 61.5 | 158 / 61.4 | 158 / 61.6 |
 | glibc `tgamma` | 187 / 88.7 | 269 / 262 | 267 / 262 | 269 / 261 |
 | CORE-MATH `tgamma` | 130 / 70.4 | 130 / 70.1 | 130 / 70.0 | 130 / 70.1 |
-| `mathri_tgamma_p0` | 172 / 53.4<br>(203 / 87.1) | 254 / 255<br>(285 / 284) | 256 / 256<br>(283 / 285) | 253 / 255<br>(283 / 285) |
-| `mathri_tgamma_p0_x2` | 214 / 58.5<br>(248 / 86.0) | 304 / 153<br>(338 / 170) | 304 / 153<br>(339 / 170) | 304 / 153<br>(338 / 170) |
-| `mathri_tgamma_p0_x4` | 324 / 61.5<br>(422 / 91.8) | 420 / 101<br>(516 / 126) | 419 / 101<br>(515 / 126) | 421 / 101<br>(516 / 126) |
-| `mathri_tgamma_p0_x8` | 549 / 63.5<br>(699 / 82.6) | 663 / 81.7<br>(815 / 100) | 663 / 81.7<br>(815 / 100) | 663 / 81.7<br>(814 / 100) |
+| `mathri_tgamma_cr` | 235 / 73.4<br>(330 / 146) | 360 / 360<br>(456 / 455) | 361 / 360<br>(458 / 456) | 365 / 365<br>(460 / 460) |
+| `mathri_tgamma_cr_x2` | 247 / 77.4<br>(308 / 121) | 368 / 185<br>(427 / 214) | 367 / 185<br>(427 / 213) | 370 / 185<br>(429 / 214) |
+| `mathri_tgamma_cr_x4` | 321 / 71.7<br>(481 / 106) | 470 / 114<br>(628 / 154) | 471 / 114<br>(630 / 155) | 480 / 117<br>(639 / 157) |
+| `mathri_tgamma_cr_x8` | 473 / 56.8<br>(738 / 89.6) | 625 / 77.3<br>(877 / 109) | 626 / 77.4<br>(878 / 109) | 639 / 78.7<br>(891 / 110) |
+| `mathri_tgamma_in` | 250 / 76.5<br>(342 / 149) | 334 / 336<br>(430 / 432) | 333 / 336<br>(430 / 432) | 334 / 336<br>(431 / 432) |
+| `mathri_tgamma_in_x2` | 262 / 81.9<br>(322 / 124) | 364 / 183<br>(426 / 213) | 364 / 183<br>(426 / 213) | 364 / 183<br>(426 / 213) |
+| `mathri_tgamma_in_x4` | 361 / 74.8<br>(520 / 110) | 453 / 113<br>(612 / 153) | 454 / 113<br>(613 / 153) | 454 / 113<br>(612 / 153) |
+| `mathri_tgamma_in_x8` | 505 / 59.8<br>(760 / 91.7) | 611 / 76.7<br>(862 / 108) | 613 / 76.8<br>(863 / 108) | 609 / 76.6<br>(863 / 108) |
+| `mathri_tgamma_p0` | 171 / 56.0<br>(203 / 87.2) | 257 / 255<br>(283 / 285) | 254 / 255<br>(281 / 285) | 255 / 256<br>(282 / 285) |
+| `mathri_tgamma_p0_x2` | 214 / 58.7<br>(248 / 86.2) | 304 / 153<br>(339 / 170) | 304 / 153<br>(339 / 170) | 304 / 153<br>(338 / 170) |
+| `mathri_tgamma_p0_x4` | 325 / 61.7<br>(422 / 91.7) | 420 / 101<br>(516 / 126) | 420 / 101<br>(515 / 126) | 420 / 101<br>(516 / 126) |
+| `mathri_tgamma_p0_x8` | 547 / 63.6<br>(699 / 82.7) | 664 / 82.0<br>(815 / 100) | 664 / 82.0<br>(814 / 100) | 663 / 81.8<br>(814 / 100) |
 
-`mathri_tgamma_cr` is not written yet (`Mathri.Tgamma.tgamma64.noCR`): every public name runs `p0`.
+`mathri_tgamma_cr` is [correctly rounded](#correct-rounding-binary64) and `mathri_tgamma_in` a [strict enclosure](#interval-version-binary64), both on the axiom `Mathri.TMD.tgamma_tmd`.
 
 ## The `p0` program
 
@@ -104,10 +112,47 @@ On an Apple M4, `|x| ≤ π/2`, measured as in [timings.md](timings.md), latency
 - **Stirling's series** (`8.5 ≤ x < 172`, `Mathri/Tgamma/F64/Stir*.lean`): `log2 Γ(x) ≈ (x - 1/2)·log2 x - x/ln 2 + log2(2π)/2 + S(4/x)/ln 2`, with `log2 x` from the kernel of `log2_cr` (`Mathri.Log2.l64KerN`) and `S(q)`, `q = 4/x`, the first 11 terms of the correction `Σ B_2k/(2k(2k-1)x^(2k-1))` (an odd polynomial of degree 21 in `q`, its coefficients rounded to binary64; `Mathri/Real/StirlingK.lean` bounds the remainder, and `stir_log2` puts the series within `2^-59` from `x = 8.5` on). The sum `th + tl` lies within `34·2^-60` of `log2 Γ(x)` (`tgStir_spec`), and the power of two of `rootn` (`Mathri.Pow.pdScale`, the kernel of `exp2`) is within an ulp of `2^(th + tl)` (`tgExp_spec`, from `Mathri.Pow.pd_main`). `Γ(172) = 171! > 2^1024` (`gamma_ge_172`): `+∞` with the overflow flag from `172` on.
 - **The reflection** (`-184 < x ≤ -8.5`, `Mathri/Tgamma/F64/Neg*.lean`): with `x = n + t`, `y = -x`, `Γ(x) = (-1)^n·Γ(1 + t)Γ(1 - t)/(t·y·Γ(y))` (`gamma_refl`). `Γ(1 + t)` and `Γ(1 - t)` come from the cells at `t` and `-t` (no second reduction), their product as a double-double, divided by `|t|·y`: `Q`, within `(2^-56 + 2^-82)·Q` (`tgQ_spec`). `log2 |Γ(x)| = log2 Q - log2 Γ(y)`, with `log2 Q` from the same logarithm kernel and `log2 Γ(y)` from the Stirling path, within `63·2^-60` (`tgX_spec`); then the same power of two, with the sign of `(-1)^n·t` (the last bit of `RN(x + 1.5·2^52)` is the parity of `n`). Below `-184` a non-integer binary64 is at least `2^-45` from an integer, so `|Γ(x)| ≤ π/(2^-44·Γ(1 - x)) < 2^-1074` (`Mathri.Real.abs_gamma_le_refl`, `184! > 2^1123`): `+0` with the underflow flag.
 
-`±0` give `±∞` (divide-by-zero), `+∞` gives `+∞`, NaN gives NaN, `-∞` and the negative integers give NaN (invalid) (ISO C Annex F, F.10.5.4; the integer test is `Mathri.Pow.yNotIntD` on the magnitude word). `Mathri.Tgamma.tgW_spec` (`Mathri/Tgamma/F64/P0/Spec.lean`) proves `TgammaSpec64 _ 0`: within an ulp of `Γ(x)` on every input without a pole, or `±∞` where a value within an ulp of it lies past the largest finite binary64 (`Mathri.Pow.Close64`), and the ends. `#print axioms` gives Lean's three.
+`±0` give `±∞` (divide-by-zero), `+∞` gives `+∞`, NaN gives NaN, `-∞` and the negative integers give NaN (invalid) (ISO C Annex F, F.10.5.4; the integer test is `Mathri.Pow.yNotIntD` on the magnitude word). `Mathri.Tgamma.tgW_spec` (`Mathri/Tgamma/F64/P0/Spec.lean`) proves `TgammaSpec64 _ 0`: within an ulp of `Γ(x)` on every input without a pole, or `±∞` where a value within an ulp of it lies past the largest finite binary64 (`Mathri.F64.Close64`), and the ends. `#print axioms` gives Lean's three.
 
 The C (`impl/tgamma_p0.c`) has the static functions `tgamma_mid`, `tgamma_pos` and `tgamma_neg` (`_nofma` without FMA), and the power of two `tgamma_exp2` inlined in the last two. The largest stack frame is 3408 bytes (`mathri_impl_tgamma_p0_x8`; 3680 without FMA), on an Apple M4.
 
 ## The `p4` program
 
 `mathri_tgamma_p4` (`Mathri.Tgamma.F64.P4.Gen`, FMA and FMA-free) is within `2^4` ulp in round-to-nearest, with no axiom. It is the shell of `p0` (`tgIRm` in `Mathri/Tgamma/F64/Fn.lean`, the same paths below `2^-56` and from `8.5` on) with another middle path (`Mathri/Tgamma/F64/P4/Fn.lean`, `tgMidD`): the double-double cell of `p0` (`tgGc`, `Γ(1 + t)` within `2^-57`) is rounded to a double `gh = RN(g₁ + g₂)` (within `2^-51·Γ(1 + t)`), the chain of at most eight factors is plain doubles (`dChain`: `gh·(x - 1)…(x - (n - 1))` for `n ≥ 1`, `t·x…(x + (-n - 1))` for `n ≤ 0`), and below `1/2` one division `RN(gh/den)`. No `fma`, no error-free transformation, so both ladders run the same middle path. Each rounding costs `2^-53` relative: the cell `4`, the chain up to `8`, the quotient `1`, so `13·2^-53·|Γ| ≤ 16 ulp` (`tgMidD_spec`, `Mathri/Tgamma/F64/P4/Spec.lean`, the chain by `dChain_spec`). The shell is generic over the middle path (`tgWm_spec`), so the other paths keep their proofs. In the other rounding modes the name keeps the default guard of `p0`.
+
+## Correct rounding (binary64)
+
+`mathri_tgamma_cr` is `Γ(x)` correctly rounded to nearest-even (`TgammaSpec64CR` in `Mathri/Tgamma/Spec.lean`), with the special values of `p0`, `±∞` from the overflow threshold on. The theorems are `Mathri.Tgamma.F64.CR.Gen.cr` and `crNoFma`, on the axiom `Mathri.TMD.tgamma_tmd`. Neither program has a `fail` node, so no run fails (`CertifiedTgammaCR.noFail`).
+
+The program (`Mathri/Tgamma/F64/CR/Fn.lean`), by the cases of `x`:
+
+    NaN, ±∞, ±0:                as p0
+    x ≥ 0x1.573fae561f648p+7:   +∞                                (gamma_overflow)
+    integers:                   NaN below 0; above, the cell of (n - 1)! from a table (tgInt_spec)
+    |x| < 2^-106:               the cell of |Γ(x)| from the quotient 1/|x| (tgTiny_spec)
+    x ≤ -184:                   the signed zero                    (gamma_underflow)
+    else:                       the fast path with Ziv's test, and the accurate path, cold
+
+Below `2^-106`, `Γ(x) = 1/x - γ + O(x)` and `1/x` is at least `2^-106·|1/x|` from every binary64 and midpoint unless `x = ±2^k`, where the sign of `x` says on which side of `2^-k` `Γ(x)` lies. None of these cases uses the axiom.
+
+**The fast path** (`Fast.lean`, `FastIR.lean`) computes `2^ie·(h + l) ≈ Γ(x)` in double-doubles, within `2^-66` relatively, and Ziv's test has the width `|h|·2^-65`:
+
+    |x| < 8.5:           n = round(x), t = x - n; a cell of Γ(1 + t), then p0's double-double
+                         chain and quotient
+    8.5 ≤ x:             e^L, L = Stirling's log Γ(x)
+    -184 < x ≤ -8.5:     e^L, L = log(G(t)·G(-t)/(|t|·y)) - log Γ(y), y = -x, G(t) ≈ Γ(1 + t)
+
+Results outside the normal range go to the accurate path, as does a failed test. The kernels are those of [`lgamma`](lgamma.md#correct-rounding-binary64): 33 cells of `Γ(1 + t)` of degree 12, the logarithm, `exp` on the double-double tables of `exp2`, and Stirling's series of 16 terms. On a C prototype the test fails on about 0.035% of the inputs.
+
+**The accurate path** (`tgamma_cell`; `Acc.lean`) is `lgamma`'s integer `L = log |Γ(x)|`, here within `2^-130` absolutely (`lgL_abs_spec`), then `|Γ(x)| = 2^(L/log 2)` by `pow`'s accurate exponential and the cell of the grid of binary64 values and midpoints (`Mathri.F64.g54`) holding it, with the sign of `Γ(x)`. `_cr` rounds that cell to nearest. It is one C function, shared by `_cr`, `_in` and both ladders (about 1.5 MB of C).
+
+**The axiom** `Mathri.TMD.tgamma_tmd` (`Mathri/Tgamma/F64/CR/TMD.lean`): for a non-integer finite binary64 `x` with `2^-106 ≤ |x|` and `-184 < x < 0x1.573fae561f648p+7`, no point of that grid lies within `2^-121·|Γ(x)|` of `|Γ(x)|`. It rests on CORE-MATH's list of hard-to-round cases (`tgamma.wc`), complete to about `2^-95`. `tools/tmd_gamma64.c` recomputes the 539,762 listed inputs of the domain with MPFR: the closest is at `2^-117.19`, 3.8 bits from the bound.
+
+**Without FMA** (`crNoFma`) the fast path takes its exact products by Dekker's algorithm; the accurate path is the same integer program.
+
+## Interval version (binary64)
+
+`mathri_tgamma_in` returns a strict enclosure `[lo, hi]` of `Γ(x)` (`TgammaSpec64In`; `Mathri.Tgamma.F64.IN.Gen.tgamma_in` and `tgamma_inNoFma`, on the same axiom, proved in `Mathri/Tgamma/F64/IN/Spec.lean`), with no `fail` node. It follows the cases of `_cr`: overflow gives `[max finite, +∞]` or `[-∞, -max finite]`, `x = 1 … 23` give `[(x - 1)!, (x - 1)!]`, the other cases give the ends of the cell of `|Γ(x)|`, and the fast path's test is replaced by one that the whole interval `h + l ± e` lies between two neighbouring binary64s. `±0` give `[±∞, ±∞]`, `+∞` gives `[+∞, +∞]`, the negative integers, `-∞` and NaN NaN.
+
+**Directed modes.** In round-down, round-up and round-toward-zero `mathri_tgamma_cr` returns the end of `mathri_tgamma_in` the mode selects (`Mathri.Dir64` in `Mathri.Registry.dirs64`). The overflow flag is raised above `0x1.573fae561f647p+7` and for `-2^-1024 ≤ x < 2^-1024` (`MathriEmit.dirOverflow`).
+

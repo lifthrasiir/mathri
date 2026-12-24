@@ -38,7 +38,8 @@ def TgammaEnds32 (f : Binary32 → Binary32) : Prop :=
   (∀ x : Binary32, ExecFloat.Binary.isNaN x = true → ExecFloat.Binary.isNaN (f x) = true) ∧
   f zero32 = inf32 ∧ f nzero32 = ninf32 ∧ f inf32 = inf32 ∧
   ExecFloat.Binary.isNaN (f ninf32) = true ∧
-  (∀ x : Binary32, Fin32 x → ∀ n : ℕ, 0 < n → val x = -(n : ℝ) → ExecFloat.Binary.isNaN (f x) = true)
+  (∀ x : Binary32, Fin32 x → ∀ n : ℕ, 0 < n → val x = -(n : ℝ) →
+      ExecFloat.Binary.isNaN (f x) = true)
 
 /-- Within `2^p` binary32 ulp of `Γ(x)` up to the largest finite binary32, an overflow past it,
 and the ends. -/
@@ -96,21 +97,25 @@ structure CertifiedTgammafIn where
 def TgammaEnds64 (f : Binary64 → Binary64) : Prop :=
   (∀ x : Binary64, ExecFloat.Binary.isNaN x = true → ExecFloat.Binary.isNaN (f x) = true) ∧
   f (ExecFloat.Binary.ofNatBits 0) = ExecFloat.Binary.ofNatBits 0x7ff0000000000000 ∧
-  f (ExecFloat.Binary.ofNatBits 0x8000000000000000) = ExecFloat.Binary.ofNatBits 0xfff0000000000000 ∧
-  f (ExecFloat.Binary.ofNatBits 0x7ff0000000000000) = ExecFloat.Binary.ofNatBits 0x7ff0000000000000 ∧
+  f (ExecFloat.Binary.ofNatBits 0x8000000000000000) =
+    ExecFloat.Binary.ofNatBits 0xfff0000000000000 ∧
+  f (ExecFloat.Binary.ofNatBits 0x7ff0000000000000) =
+    ExecFloat.Binary.ofNatBits 0x7ff0000000000000 ∧
   ExecFloat.Binary.isNaN (f (ExecFloat.Binary.ofNatBits 0xfff0000000000000)) = true ∧
   (∀ x : Binary64, F64.Fin64 x → ∀ n : ℕ, 0 < n → F64.val x = -(n : ℝ) →
     ExecFloat.Binary.isNaN (f x) = true)
 
 /-- Within `2^p` binary64 ulp of `Γ(x)` on every input without a pole, or `±∞` where a value within
-`2^p` ulp of it lies beyond the largest finite binary64 (`Pow.Close64`), and the ends. -/
+`2^p` ulp of it lies beyond the largest finite binary64 (`Mathri.F64.Close64`), and the ends. -/
 def TgammaSpec64 (f : Binary64 → Binary64) (p : ℤ) : Prop :=
-  (∀ x : Binary64, F64.Fin64 x → Reg (F64.val x) → Pow.Close64 (f x) (Real.Gamma (F64.val x)) p) ∧
+  (∀ x : Binary64, F64.Fin64 x → Reg (F64.val x) →
+      Mathri.F64.Close64 (f x) (Real.Gamma (F64.val x)) p) ∧
   TgammaEnds64 f
 
-/-- Correct rounding to nearest (`Pow.RN64`: `±∞` from the overflow threshold up), and the ends. -/
+/-- Correct rounding to nearest (`Mathri.F64.RN64`: `±∞` from the overflow threshold up), and the
+ends. -/
 def TgammaSpec64CR (f : Binary64 → Binary64) : Prop :=
-  (∀ x : Binary64, F64.Fin64 x → Reg (F64.val x) → Pow.RN64 (f x) (Real.Gamma (F64.val x))) ∧
+  (∀ x : Binary64, F64.Fin64 x → Reg (F64.val x) → Mathri.F64.RN64 (f x) (Real.Gamma (F64.val x))) ∧
   TgammaEnds64 f
 
 /-- A binary64 MathriIR function together with its `TgammaSpec64`. -/
@@ -119,5 +124,37 @@ structure CertifiedTgamma where
   p : ℤ
   theorem_ : String
   sound : TgammaSpec64 fn.run p
+
+/-- The interval version, binary64: on every finite input without a pole a strict enclosure of
+`Γ(x)` (`Mathri.F64.EnclX`), `[±∞, ±∞]` at `±0`, `[+∞, +∞]` at `+∞`, NaN ends at NaN, at the
+negative integers and at `-∞`. -/
+def TgammaSpec64In (f : Binary64 → Binary64 × Binary64) : Prop :=
+  (∀ x : Binary64, F64.Fin64 x → Reg (F64.val x) →
+    F64.EnclX (f x).1 (f x).2 (Real.Gamma (F64.val x))) ∧
+  f (ExecFloat.Binary.ofNatBits 0) =
+    (ExecFloat.Binary.ofNatBits 0x7ff0000000000000, ExecFloat.Binary.ofNatBits 0x7ff0000000000000) ∧
+  f (ExecFloat.Binary.ofNatBits 0x8000000000000000) =
+    (ExecFloat.Binary.ofNatBits 0xfff0000000000000, ExecFloat.Binary.ofNatBits 0xfff0000000000000) ∧
+  f (ExecFloat.Binary.ofNatBits 0x7ff0000000000000) =
+    (ExecFloat.Binary.ofNatBits 0x7ff0000000000000, ExecFloat.Binary.ofNatBits 0x7ff0000000000000) ∧
+  (∀ x : Binary64, ExecFloat.Binary.isNaN x = true →
+    ExecFloat.Binary.isNaN (f x).1 = true ∧ ExecFloat.Binary.isNaN (f x).2 = true) ∧
+  (ExecFloat.Binary.isNaN (f (ExecFloat.Binary.ofNatBits 0xfff0000000000000)).1 = true ∧
+    ExecFloat.Binary.isNaN (f (ExecFloat.Binary.ofNatBits 0xfff0000000000000)).2 = true) ∧
+  (∀ x : Binary64, F64.Fin64 x → ∀ n : ℕ, 0 < n → F64.val x = -(n : ℝ) →
+    ExecFloat.Binary.isNaN (f x).1 = true ∧ ExecFloat.Binary.isNaN (f x).2 = true)
+
+/-- A binary64 MathriIR function together with its `TgammaSpec64CR`, and that no run fails. -/
+structure CertifiedTgammaCR where
+  fn : Mathri.IR.Fn1D
+  theorem_ : String
+  sound : TgammaSpec64CR fn.run
+  noFail : ∀ x, fn.fails x = false
+
+/-- A binary64 MathriIR interval function together with its `TgammaSpec64In`. -/
+structure CertifiedTgammaIn where
+  fn : Mathri.IR.Fn1DI
+  theorem_ : String
+  sound : TgammaSpec64In fn.run
 
 end Mathri.Tgamma
