@@ -193,7 +193,7 @@ def rowOKw (φ : Fam) (H C : ℕ) (X : Cert) (ws : List ℕ) : Bool :=
         | none => false
     else
       let ds : ℤ := if D = φ.H then φ.hp else coefP 1 0 D
-      ws.getD 7 0 == 2 ^ 63 && match approx2 φ C H X ws ds with
+      (ws.getD 7 0 == 2 ^ 63 && decide (D < 2 ^ 63)) && match approx2 φ C H X ws ds with
         | some E => forceN E fun E => last2 φ H C X P E Lo Hi D ds
         | none => false
 

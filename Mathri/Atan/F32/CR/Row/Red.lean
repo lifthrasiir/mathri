@@ -24,7 +24,7 @@ open Mathri.IR Mathri.F64 FloatLib.Floats
 /-- The magnitude of the binary64 of a binary32 of the word `w` (normal). -/
 def mag64 (w : ℕ) : ℕ := (w / 2 ^ 23 + 896) * 2 ^ 52 + w % 2 ^ 23 * 2 ^ 29
 
-theorem eq_word_of_val {a : Binary64} (fa : Fin64 a) {c : ℕ} (hc : 2 ^ 52 ≤ c)
+private theorem eq_word_of_val {a : Binary64} (fa : Fin64 a) {c : ℕ} (hc : 2 ^ 52 ≤ c)
     (hv : |val a| = wordAbs c) : ExecFloat.Binary.toNatBits a % 2 ^ 63 = c := by
   have h := word_cmp fa hc
   rcases lt_trichotomy (ExecFloat.Binary.toNatBits a % 2 ^ 63) c with h1 | h1 | h1

@@ -96,7 +96,7 @@ theorem polyAV_good {C H : ℕ} {ws : List ℕ} {P : SL.AV} (h : polyAV C H ws =
     rw [ideal_eq] at this
     exact this
 
-private theorem cfg_ok {a : ℝ} (h0 : 0 ≤ a) (h1 : a ≤ 1 - 1 / 2 ^ 24) : cfg.Ok (√(1 - a)) where
+theorem cfg_ok {a : ℝ} (h0 : 0 ≤ a) (h1 : a ≤ 1 - 1 / 2 ^ 24) : cfg.Ok (√(1 - a)) where
   nonneg := Real.sqrt_nonneg _
   le_one := Real.sqrt_le_one.2 (by linarith only [h0])
   le := by
@@ -116,7 +116,7 @@ private theorem hp_bounds {φ : Fam} {κ : ℝ} (hφ : φ.OK κ) :
   constructor <;> linarith only [this.1, this.2]
 
 /-- The bounds that a row's check uses. -/
-private theorem range {φ : Fam} {κ : ℝ} (hφ : φ.OK κ) {H C θ v Hi : ℕ} (hHC : H ≤ C)
+theorem range {φ : Fam} {κ : ℝ} (hφ : φ.OK κ) {H C θ v Hi : ℕ} (hHC : H ≤ C)
     (hv : slopeOK C v = true)
     (hHi : Hi = if slopeOK (C + H) (2 * v) then asinHi φ H θ (2 * v) else φ.hp + φ.eh)
     (hA : ArcCell.anchorOK (((C : ℤ) : ℚ) / 2048) (θ / 2 ^ 110) ((θ + 1) / 2 ^ 110) 40 = true) {x : ℝ}
@@ -256,7 +256,7 @@ private theorem sm_ge {H C : ℕ} {sm : ℕ} (h : (2048 + H - C) * 2 ^ 512 ≤ s
   rwa [le_div_iff₀ hS] at h2
 
 /-- The checks of `last2`, one by one. -/
-private theorem last2_facts {φ : Fam} {H C E Lo Hi D : ℕ} {X : Cert} {ds : ℤ} {P : SL.AV}
+theorem last2_facts {φ : Fam} {H C E Lo Hi D : ℕ} {X : Cert} {ds : ℤ} {P : SL.AV}
     (h : last2 φ H C X P E Lo Hi D ds = true) : ∃ (sm : ℕ) (U0 U1 : SL.AV),
       (2048 + H - C) * 2 ^ 512 ≤ sm * sm * 2048 ∧ valOK (subW φ.H D) = true ∧
       valOK (subW φ.H (D + 2 ^ 63)) = true ∧ coefOK 0 D = true ∧
