@@ -308,10 +308,11 @@ class Check:
 
     def outside(self, lib):
         """The symbols the archive LIB needs from outside but those of `mathri_fail` (the report of
-        a program that cannot round, from the C library); it fails on a symbol defined twice."""
+        a program that cannot round, from the C library) and the stack protector, which some Linux
+        distributions' compilers insert by default; it fails on a symbol defined twice."""
         # `mathri_fail` alone, shared/fail.c, compiled as the reference
         self.compile('-c', self.src / 'shared' / 'fail.c', '-o', self.o('fail_ref.o'))
-        allowed = self.undefined(self.o('fail_ref.o'))
+        allowed = self.undefined(self.o('fail_ref.o')) | {'__stack_chk_fail'}
         nm = os.environ.get('NM') or 'nm'
         undef = self.symbols(run(nm, '-u', lib, capture=True))
         defined = [line.split()[-1] for line in
