@@ -130,10 +130,10 @@ private theorem tqAbs_spec {x : Binary64} (hx : Fin64 x) : Fin64 (tqAbs x) ∧ v
   have e : tqAbs x = ExecFloat.Binary.abs x := by unfold tqAbs; rw [sp64_absW, abs_eq_word]
   rw [e]; exact ⟨abs_fin hx, val_abs hx⟩
 
-private theorem wTE_spec : Fin64 (d64 wTE) ∧ val (d64 wTE) = 3 / 2 ^ 54 ∧ Fin64 (d64 wTF) ∧
-    val (d64 wTF) = 1 / 2 ^ 100 := by
-  have h2 := of_decodes (w := wTE) (q := 3 / 2 ^ 54) (by decide +kernel)
-  have h3 := of_decodes (w := wTF) (q := 1 / 2 ^ 100) (by decide +kernel)
+private theorem tqWE_spec : Fin64 (d64 tqWE) ∧ val (d64 tqWE) = 3 / 2 ^ 54 ∧ Fin64 (d64 tqWF) ∧
+    val (d64 tqWF) = 1 / 2 ^ 100 := by
+  have h2 := of_decodes (w := tqWE) (q := 3 / 2 ^ 54) (by decide +kernel)
+  have h3 := of_decodes (w := tqWF) (q := 1 / 2 ^ 100) (by decide +kernel)
   push_cast at h2 h3
   exact ⟨h2.1, h2.2, h3.1, h3.2⟩
 
@@ -143,7 +143,7 @@ theorem tqEnd_spec {Ts l z : Binary64} {Y : ℝ} (fT : Fin64 Ts) (fl : Fin64 l)
     (hV : |val Ts + val l - Y| ≤ 1 / 9007199254740992 * (145 / 100) * |val l| + 1 / 2 ^ 101)
     (hz : Fin64 z ∧ val z = Model.roundAt fmt Y) :
     Fin64 (tqEndF Ts l z) ∧ val (tqEndF Ts l z) = Model.roundAt fmt Y := by
-  obtain ⟨fE, vE, fF, vF⟩ := wTE_spec
+  obtain ⟨fE, vE, fF, vF⟩ := tqWE_spec
   -- the sum
   obtain ⟨fy, -, ay⟩ := rn_add fT fl hT2 hl (by norm_num)
   have vy := add_val fy
@@ -169,13 +169,13 @@ theorem tqEnd_spec {Ts l z : Binary64} {Y : ℝ} (fT : Fin64 Ts) (fl : Fin64 l)
   have hd : |val d| ≤ 1 / 2 ^ 52 := by
     rw [vd, abs_sub_comm]; refine hs.trans ?_; norm_num [η]
   have hal : |val (tqAbs l)| ≤ 34 / 1000 := by rw [val_al, abs_abs]; exact hl
-  have hTE : |val (d64 wTE)| ≤ 3 / 2 ^ 54 := by rw [vE, abs_of_pos (by positivity)]
-  have hTF : |val (d64 wTF)| ≤ 1 / 2 ^ 100 := by rw [vF, abs_of_pos (by positivity)]
+  have hTE : |val (d64 tqWE)| ≤ 3 / 2 ^ 54 := by rw [vE, abs_of_pos (by positivity)]
+  have hTF : |val (d64 tqWF)| ≤ 1 / 2 ^ 100 := by rw [vF, abs_of_pos (by positivity)]
   obtain ⟨fEE, -, -⟩ := rn_fma fal fE fF hal hTE hTF (by norm_num)
-  have eE := rnd_lt 57 (by norm_num) (show |val (tqAbs l) * val (d64 wTE) + val (d64 wTF)| ≤ 1 / 2 ^ 57 from
+  have eE := rnd_lt 57 (by norm_num) (show |val (tqAbs l) * val (d64 tqWE) + val (d64 tqWF)| ≤ 1 / 2 ^ 57 from
     (abs_add_le _ _).trans ((add_le_add (pm hal hTE) hTF).trans (by norm_num)))
   rw [← fma_val fEE, vE, vF, val_al] at eE
-  set EE := ExecFloat.Binary.fma (tqAbs l) (d64 wTE) (d64 wTF)
+  set EE := ExecFloat.Binary.fma (tqAbs l) (d64 tqWE) (d64 tqWF)
   have hEE : |val EE| ≤ 1 / 2 ^ 56 := by
     have h1 := abs_le_of_sub eE
     rw [abs_of_nonneg (by positivity : 0 ≤ |val l| * (3 / 2 ^ 54) + 1 / 2 ^ 100)] at h1

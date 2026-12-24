@@ -32,17 +32,17 @@ local notation "e₅₃" => (1 / 9007199254740992 : ℝ)
 
 /-! ## The constants -/
 
-private theorem wT_spec : (Fin64 (d64 wT1) ∧ |val (d64 wT1) - 2 / 21| ≤ 1 / 2 ^ 56) ∧
-    (Fin64 (d64 wT2) ∧ |val (d64 wT2) - 1 / 105| ≤ 1 / 2 ^ 58) ∧
-    (Fin64 (d64 wT3) ∧ |val (d64 wT3) - 3 / 7| ≤ 1 / 2 ^ 54) ∧
-    (Fin64 (d64 wT4) ∧ |val (d64 wT4) + 1 / 105| ≤ 1 / 2 ^ 58) ∧
-    (Fin64 (d64 wT5) ∧ |val (d64 wT5) + 1 / 3| ≤ 1 / 2 ^ 54) ∧
+private theorem tqW_spec : (Fin64 (d64 tqW1) ∧ |val (d64 tqW1) - 2 / 21| ≤ 1 / 2 ^ 56) ∧
+    (Fin64 (d64 tqW2) ∧ |val (d64 tqW2) - 1 / 105| ≤ 1 / 2 ^ 58) ∧
+    (Fin64 (d64 tqW3) ∧ |val (d64 tqW3) - 3 / 7| ≤ 1 / 2 ^ 54) ∧
+    (Fin64 (d64 tqW4) ∧ |val (d64 tqW4) + 1 / 105| ≤ 1 / 2 ^ 58) ∧
+    (Fin64 (d64 tqW5) ∧ |val (d64 tqW5) + 1 / 3| ≤ 1 / 2 ^ 54) ∧
     Fin64 (d64 wOne64) ∧ val (d64 wOne64) = 1 := by
-  have h1 := of_decodes (w := wT1) (q := 6862628003612184 / 2 ^ 56) (by decide +kernel)
-  have h2 := of_decodes (w := wT2) (q := 5490102402889748 / 2 ^ 59) (by decide +kernel)
-  have h3 := of_decodes (w := wT3) (q := 7720456504063707 / 2 ^ 54) (by decide +kernel)
-  have h4 := of_decodes (w := wT4) (q := -5490102402889748 / 2 ^ 59) (by decide +kernel)
-  have h5 := of_decodes (w := wT5) (q := -6004799503160661 / 2 ^ 54) (by decide +kernel)
+  have h1 := of_decodes (w := tqW1) (q := 6862628003612184 / 2 ^ 56) (by decide +kernel)
+  have h2 := of_decodes (w := tqW2) (q := 5490102402889748 / 2 ^ 59) (by decide +kernel)
+  have h3 := of_decodes (w := tqW3) (q := 7720456504063707 / 2 ^ 54) (by decide +kernel)
+  have h4 := of_decodes (w := tqW4) (q := -5490102402889748 / 2 ^ 59) (by decide +kernel)
+  have h5 := of_decodes (w := tqW5) (q := -6004799503160661 / 2 ^ 54) (by decide +kernel)
   have h6 := of_decodes (w := wOne64) (q := 1) (by decide +kernel)
   push_cast at h1 h2 h3 h4 h5 h6
   refine ⟨⟨h1.1, ?_⟩, ⟨h2.1, ?_⟩, ⟨h3.1, ?_⟩, ⟨h4.1, ?_⟩, ⟨h5.1, ?_⟩, h6⟩
@@ -69,7 +69,7 @@ private theorem tqGF_spec {w v : Binary64} {T R : ℝ} (hT0 : 0 ≤ T) (hT1 : T 
     (fw : Fin64 w) (fv : Fin64 v) (ew : |val w - R ^ 2| ≤ e₅₃ / 1000)
     (ev : |val v - T * R| ≤ e₅₃ / 31) :
     Fin64 (tqGF w v) ∧ |val (tqGF w v) - tqG T R| ≤ e₅₃ * (212 / 1000) := by
-  obtain ⟨⟨f1, k1⟩, ⟨f2, k2⟩, ⟨f3, k3⟩, ⟨f4, k4⟩, ⟨f5, k5⟩, fo, vo⟩ := wT_spec
+  obtain ⟨⟨f1, k1⟩, ⟨f2, k2⟩, ⟨f3, k3⟩, ⟨f4, k4⟩, ⟨f5, k5⟩, fo, vo⟩ := tqW_spec
   have hR2 : |R ^ 2| ≤ 1 / 1024 := by
     rw [abs_pow]; have := pow_le_pow_left₀ (abs_nonneg R) hR 2; norm_num at this ⊢; exact this
   have hw : |val w| ≤ 1 / 1023 := by have := abs_le_of_sub ew; linarith only [this, hR2]
@@ -77,30 +77,30 @@ private theorem tqGF_spec {w v : Binary64} {T R : ℝ} (hT0 : 0 ≤ T) (hT1 : T 
     have h1 := abs_le_of_sub ev
     have h2 : |T * R| ≤ 1 * (1 / 32) := pm (by rw [abs_of_nonneg hT0]; exact hT1) hR
     linarith only [h1, h2]
-  have b1 : |val (d64 wT1)| ≤ 1 / 10 := by
+  have b1 : |val (d64 tqW1)| ≤ 1 / 10 := by
     have := abs_le_of_sub k1; rw [abs_of_pos (by norm_num : (0 : ℝ) < 2 / 21)] at this
     exact this.trans (by norm_num)
-  have b2 : |val (d64 wT2)| ≤ 1 / 100 := by
+  have b2 : |val (d64 tqW2)| ≤ 1 / 100 := by
     have := abs_le_of_sub k2; rw [abs_of_pos (by norm_num : (0 : ℝ) < 1 / 105)] at this
     exact this.trans (by norm_num)
-  have b3 : |val (d64 wT3)| ≤ 43 / 100 := by
+  have b3 : |val (d64 tqW3)| ≤ 43 / 100 := by
     have := abs_le_of_sub k3; rw [abs_of_pos (by norm_num : (0 : ℝ) < 3 / 7)] at this
     exact this.trans (by norm_num)
-  have b4 : |val (d64 wT4)| ≤ 1 / 100 := by
-    have := abs_add_le (val (d64 wT4) + 1 / 105) (-(1 / 105))
+  have b4 : |val (d64 tqW4)| ≤ 1 / 100 := by
+    have := abs_add_le (val (d64 tqW4) + 1 / 105) (-(1 / 105))
     rw [add_neg_cancel_right, abs_neg, abs_of_pos (by norm_num : (0 : ℝ) < 1 / 105)] at this
     exact this.trans ((add_le_add_left k4 _).trans (by norm_num))
-  have b5 : |val (d64 wT5)| ≤ 34 / 100 := by
-    have := abs_add_le (val (d64 wT5) + 1 / 3) (-(1 / 3))
+  have b5 : |val (d64 tqW5)| ≤ 34 / 100 := by
+    have := abs_add_le (val (d64 tqW5) + 1 / 3) (-(1 / 3))
     rw [add_neg_cancel_right, abs_neg, abs_of_pos (by norm_num : (0 : ℝ) < 1 / 3)] at this
     exact this.trans ((add_le_add_left k5 _).trans (by norm_num))
   have bo : |val (d64 wOne64)| ≤ 1 := by rw [vo, abs_one]
   -- `P`
   obtain ⟨fP, -, -⟩ := rn_fma fw f1 fo hw b1 bo (by norm_num)
-  have eP := rnd_two (v := val w * val (d64 wT1) + val (d64 wOne64))
+  have eP := rnd_two (v := val w * val (d64 tqW1) + val (d64 wOne64))
     ((abs_add_le _ _).trans ((add_le_add (pm hw b1) bo).trans (by norm_num)))
   rw [← fma_val fP] at eP
-  have hP : |val (ExecFloat.Binary.fma w (d64 wT1) (d64 wOne64))| ≤ 1001 / 1000 := by
+  have hP : |val (ExecFloat.Binary.fma w (d64 tqW1) (d64 wOne64))| ≤ 1001 / 1000 := by
     have h1 := abs_le_of_sub eP
     have h2 := (abs_add_le _ _).trans (add_le_add (pm hw b1) bo)
     linarith only [h1, h2]
@@ -109,7 +109,7 @@ private theorem tqGF_spec {w v : Binary64} {T R : ℝ} (hT0 : 0 ≤ T) (hT1 : T 
   have hq0 := (abs_add_le _ _).trans (add_le_add (pm hw b2) b3)
   have eq := rnd_m 1 (by norm_num) (hq0.trans (by norm_num)) (B := e₅₃) (by norm_num)
   rw [← fma_val fq] at eq
-  have hq : |val (ExecFloat.Binary.fma w (d64 wT2) (d64 wT3))| ≤ 1 / 2 := by
+  have hq : |val (ExecFloat.Binary.fma w (d64 tqW2) (d64 tqW3))| ≤ 1 / 2 := by
     have := abs_le_of_sub eq; linarith only [this, hq0]
   obtain ⟨fQ, -, -⟩ := rn_fma fw fq fo hw hq bo (by norm_num)
   have hQ0 := (abs_add_le _ _).trans (add_le_add (pm hw hq) bo)
@@ -120,21 +120,21 @@ private theorem tqGF_spec {w v : Binary64} {T R : ℝ} (hT0 : 0 ≤ T) (hT1 : T 
   have hh0 := (abs_add_le _ _).trans (add_le_add (pm hw b4) b5)
   have e1 := rnd_m 1 (by norm_num) (hh0.trans (by norm_num)) (B := e₅₃) (by norm_num)
   rw [← fma_val fh1] at e1
-  have hh1 : |val (ExecFloat.Binary.fma w (d64 wT4) (d64 wT5))| ≤ 35 / 100 := by
+  have hh1 : |val (ExecFloat.Binary.fma w (d64 tqW4) (d64 tqW5))| ≤ 35 / 100 := by
     have := abs_le_of_sub e1; linarith only [this, hh0]
   obtain ⟨fh, -, -⟩ := rn_mul fw fh1 hw hh1 (by norm_num)
   have eh := rnd_m 11 (by norm_num) ((pm hw hh1).trans (by norm_num)) (B := e₅₃ / 1000) (by norm_num)
   rw [← mul_val fh] at eh
-  have hh : |val (w * ExecFloat.Binary.fma w (d64 wT4) (d64 wT5))| ≤ 36 / 100 / 1023 := by
+  have hh : |val (w * ExecFloat.Binary.fma w (d64 tqW4) (d64 tqW5))| ≤ 36 / 100 / 1023 := by
     have h1 := abs_le_of_sub eh
     have h2 := pm hw hh1
     linarith only [h1, h2]
   unfold tqGF
   dsimp only
-  set P := ExecFloat.Binary.fma w (d64 wT1) (d64 wOne64)
-  set q := ExecFloat.Binary.fma w (d64 wT2) (d64 wT3)
+  set P := ExecFloat.Binary.fma w (d64 tqW1) (d64 wOne64)
+  set q := ExecFloat.Binary.fma w (d64 tqW2) (d64 tqW3)
   set Q := ExecFloat.Binary.fma w q (d64 wOne64)
-  set h1 := ExecFloat.Binary.fma w (d64 wT4) (d64 wT5)
+  set h1 := ExecFloat.Binary.fma w (d64 tqW4) (d64 tqW5)
   set h := w * h1
   have hQ : |val Q| ≤ 1001 / 1000 := by
     have := abs_le_of_sub eQ; linarith only [this, hQ0]

@@ -36,14 +36,14 @@ open Mathri.F64 (d64 a64Sgn absW bits64 wSgn64 wOne64)
 def wQuickLoT : BitVec 64 := 0x3fb0000000000000#64
 def wQuickHiT : BitVec 64 := 0x4010000000000000#64
 /-- `2/21`, `1/105`, `3/7`, `-1/105` and `-1/3`. -/
-def wT1 : Nat := 0x3fb8618618618618
-def wT2 : Nat := 0x3f83813813813814
-def wT3 : Nat := 0x3fdb6db6db6db6db
-def wT4 : Nat := 0xbf83813813813814
-def wT5 : Nat := 0xbfd5555555555555
+def tqW1 : Nat := 0x3fb8618618618618
+def tqW2 : Nat := 0x3f83813813813814
+def tqW3 : Nat := 0x3fdb6db6db6db6db
+def tqW4 : Nat := 0xbf83813813813814
+def tqW5 : Nat := 0xbfd5555555555555
 /-- `1.5·2^-53` and `2^-100`, the half width of the rounding test. -/
-def wTE : Nat := 0x3ca8000000000000
-def wTF : Nat := 0x39b0000000000000
+def tqWE : Nat := 0x3ca8000000000000
+def tqWF : Nat := 0x39b0000000000000
 
 /-! ## The Lean model -/
 
@@ -58,9 +58,9 @@ def tqMid (x : Binary64) : Binary64 :=
 
 /-- `P`, `Q`, `h` and the quotient `g`, for `w = r²` and `v = T·|r|`. -/
 def tqGF (w v : Binary64) : Binary64 :=
-  let P := ExecFloat.Binary.fma w (d64 wT1) (d64 wOne64)
-  let Q := ExecFloat.Binary.fma w (ExecFloat.Binary.fma w (d64 wT2) (d64 wT3)) (d64 wOne64)
-  let h := w * ExecFloat.Binary.fma w (d64 wT4) (d64 wT5)
+  let P := ExecFloat.Binary.fma w (d64 tqW1) (d64 wOne64)
+  let Q := ExecFloat.Binary.fma w (ExecFloat.Binary.fma w (d64 tqW2) (d64 tqW3)) (d64 wOne64)
+  let h := w * ExecFloat.Binary.fma w (d64 tqW4) (d64 tqW5)
   ExecFloat.Binary.fma (-v) P h / ExecFloat.Binary.fma v P Q
 
 /-- The correction `l`. -/
@@ -78,7 +78,7 @@ def tqAbs (x : Binary64) : Binary64 := ExecFloat.Binary.ofNatBits (absW x).toNat
 def tqEndF (Ts l z : Binary64) : Binary64 :=
   let y := Ts + l
   let d := (Ts - y) + l
-  let E := ExecFloat.Binary.fma (tqAbs l) (d64 wTE) (d64 wTF)
+  let E := ExecFloat.Binary.fma (tqAbs l) (d64 tqWE) (d64 tqWF)
   if bits64 (tqAbs y - (tqAbs d + E)) = bits64 (tqAbs y) then y else z
 
 /-- The whole function. -/
@@ -120,11 +120,11 @@ def tqFn (T : List (BitVec 64)) (slow : Fn1D) (slowName name : String) : Fn1D :=
     -- v: [v, w, r, s, Al, A, Tl, T, i, x]
     (.let_ (.mul64 (v# 6) (tqSgnIR (v# 1) (v# 2)))
     -- P: [P, v, w, r, s, Al, A, Tl, T, i, x]
-    (.let_ (.fma64 (v# 1) (.f64 wT1) (.f64 wOne64))
+    (.let_ (.fma64 (v# 1) (.f64 tqW1) (.f64 wOne64))
     -- Q: [Q, P, v, w, r, s, Al, A, Tl, T, i, x]
-    (.let_ (.fma64 (v# 2) (.fma64 (v# 2) (.f64 wT2) (.f64 wT3)) (.f64 wOne64))
+    (.let_ (.fma64 (v# 2) (.fma64 (v# 2) (.f64 tqW2) (.f64 tqW3)) (.f64 wOne64))
     -- h: [h, Q, P, v, w, r, s, Al, A, Tl, T, i, x]
-    (.let_ (.mul64 (v# 3) (.fma64 (v# 3) (.f64 wT4) (.f64 wT5)))
+    (.let_ (.mul64 (v# 3) (.fma64 (v# 3) (.f64 tqW4) (.f64 tqW5)))
     -- g: [g, h, Q, P, v, w, r, s, Al, A, Tl, T, i, x]
     (.let_ (.div64 (.fma64 (.neg64 (v# 3)) (v# 2) (v# 0)) (.fma64 (v# 3) (v# 2) (v# 1)))
     -- l: [l, g, h, Q, P, v, w, r, s, Al, A, Tl, T, i, x]
@@ -137,7 +137,7 @@ def tqFn (T : List (BitVec 64)) (slow : Fn1D) (slowName name : String) : Fn1D :=
     -- d: [d, y, Ts, l, …, x]
     (.let_ (.add64 (.sub64 (v# 1) (v# 0)) (v# 2))
     -- E: [E, d, y, Ts, l, …, x]
-    (.let_ (.fma64 (tqAbsIR (v# 3)) (.f64 wTE) (.f64 wTF))
+    (.let_ (.fma64 (tqAbsIR (v# 3)) (.f64 tqWE) (.f64 tqWF))
     -- ay: [ay, E, d, y, Ts, l, …, x]
     (.let_ (tqAbsIR (v# 2))
       (.ite (.eq (.bits64 (.sub64 (v# 0) (.add64 (tqAbsIR (v# 2)) (v# 1)))) (.bits64 (v# 0)))
