@@ -362,7 +362,7 @@ private theorem tq_realG {S C δ sh sl ch cl inv q t w P t2 ql : ℝ}
 set_option maxHeartbeats 1000000 in
 /-- **The quotient's error**, for the binary64 program with FMA or without (`nf`), parameterized by
 the input pair relative error `δ ≤ 51·2^-69`. -/
-private theorem tq_specG (nf : Bool) {δ : ℝ} (hδ0 : 0 ≤ δ) (hδ1 : δ ≤ 51 / 2 ^ 69)
+theorem tq_specG (nf : Bool) {δ : ℝ} (hδ0 : 0 ≤ δ) (hδ1 : δ ≤ 51 / 2 ^ 69)
     {sh sl ch cl : Binary64} {S C : ℝ} (fsh : Fin64 sh) (fsl : Fin64 sl)
     (fch : Fin64 ch) (fcl : Fin64 cl)
     (hSlo : 1 / 2 ^ 61 ≤ |S|) (hS1 : |S| ≤ 1) (hClo : 1 / 2 ^ 61 ≤ |C|) (hC1 : |C| ≤ 1)

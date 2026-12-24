@@ -88,7 +88,7 @@ def c64FKerIR (ws : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: .f64 :: .u32
   (.let_ (.fma64 (v# 23) (.add64 (.add64 (v# 1) (.fma64 (.add64 (v# 11) (.mul64 (v# 28) (v# 20))) (.f64 wS1) (.fma64 (v# 12) (.f64 wS1l) (v# 9)))) (.mul64 (.mul64 (.f64 wNH) (v# 21)) (v# 27))) (.fma64 (v# 22) (v# 10) (v# 7)))
   (.let_ (.add64 (.add64 (.add64 (v# 25) (v# 17)) (.fma64 (v# 23) (v# 29) (v# 19))) (.mul64 (v# 24) (v# 28)))
   (.let_ (.add64 (.add64 (v# 7) (v# 5)) (.add64 (v# 0) (.add64 (v# 2) (v# 1))))
-  (.let_ (.mul64 (v# 7) (.f64 wE63))
+  (.let_ (.mul64 (v# 7) (.f64 wE69))
   (.let_ (.add64 (v# 8) (.sub64 (v# 1) (v# 0)))
   (.let_ (.add64 (v# 9) (.add64 (v# 2) (v# 1)))
     (.ite (.ult (.word (0x0#64)) (.xor (.bits64 (v# 1)) (.bits64 (v# 0)))) (.ofBits64 (.word (0x7ff8000000000000#64))) (v# 1))))))))))))))))))))))))))))))))))
@@ -96,7 +96,7 @@ def c64FKerIR (ws : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: .f64 :: .u32
 set_option maxRecDepth 100000 in
 theorem c64FKerIR_eval (ws : List (BitVec 64)) : D1KerIR (c64FKerIR ws) (c64FKer ws) := by
   intro Γ i rh rl ρ
-  simp only [c64FKerIR, Exp.evalP, Env.get, c64FKer, c64FKP, c64FKS, decide_eq_true_eq]
+  simp only [c64FKerIR, Exp.evalP, Env.get, c64FKer, zivG, c64FKP, c64FKS, decide_eq_true_eq]
   rfl
 
 end Mathri.Sin

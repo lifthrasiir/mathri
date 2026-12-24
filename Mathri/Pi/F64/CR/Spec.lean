@@ -2,7 +2,7 @@
 The promise of the correctly rounded binary64 `sinpi` and `cospi` (`Mathri.Pi.ppCRFn`): it meets
 `PiSpec64 _ _ none` on any table whose kernel `c64FKer` keeps its promise (`C64KerOK`), under the
 axioms `Mathri.TMD.sinpi_tmd`, `cospi_tmd` and `pix_tmd`. Likewise `tanpi` (`Mathri.Pi.ppTanCRFn`)
-on any table whose fast kernel keeps its promise (`C64KerPOK`), under `Mathri.TMD.tanpi_tmd` and
+on any table whose fast kernel keeps its promise (`C64KerPTOK`), under `Mathri.TMD.tanpi_tmd` and
 `pix_tmd`; and generically on a double-double and a kernel (`ppTanCRFD_spec`), for the variant
 without FMA.
 -/
@@ -77,11 +77,12 @@ private theorem fin_of_test {k : Binary64}
   rw [F64.word64_abs_toNat, show (0x7ff0000000000000#64).toNat = 2047 * 2 ^ 52 from rfl] at h
   exact (fin_iff_word64 k).2 (by omega)
 
-/-- **A correctly rounded `sin` kernel's promise** on a double-double within `ε·|r| + δ` of `r`:
-`C64KerOK` at `2^-102` and `2^-128`, `Mathri.NoFma.NfCRKerOK` at `2^-69` and `2^-126`. -/
-def SinCRKerOKe (ker : BitVec 32 → Binary64 → Binary64 → Binary64) (ε δ : ℝ) : Prop :=
+/-- **A correctly rounded `sin` kernel's promise** on a double-double within `ε·|r| + δ` of `r`,
+its low part at most `2^-51` of the high one and `lam`: `C64KerOK.of_abs` at `2^-84`, `2^-102` and
+`2^-135`, `Mathri.NoFma.NfCRKerOK` at `2^-76`, `2^-69` and `2^-126`. -/
+def SinCRKerOKe (ker : BitVec 32 → Binary64 → Binary64 → Binary64) (lam ε δ : ℝ) : Prop :=
   ∀ {i : BitVec 32} {K : ℤ} {rh rl : Binary64} {X r : ℝ}, (i.toNat : ℤ) % 256 = K % 256 →
-    Fin64 rh → Fin64 rl → |val rh| ≤ 1 / 80 → |val rl| ≤ 1 / 2 ^ 51 * |val rh| + 1 / 2 ^ 76 →
+    Fin64 rh → Fin64 rl → |val rh| ≤ 1 / 80 → |val rl| ≤ 1 / 2 ^ 51 * |val rh| + lam →
     (val rh = 0 ∨ 1 / 2 ^ 200 ≤ |val rh|) →
     Real.sin X = Real.sin (K * Real.pi / 128 + r) → |r| ≤ Real.pi / 256 * (1 + 1 / 2 ^ 10) →
     |val rh + val rl - r| ≤ ε * |r| + δ → 1 / 2 ^ 61 ≤ |Real.sin X| →
@@ -97,8 +98,8 @@ def ppCRFD (dd : Binary64 → Binary64 × Binary64) (ker : BitVec 32 → Binary6
 set_option maxHeartbeats 4000000 in
 /-- **The correctly rounded result off the zeros and poles**, on a double-double and a kernel that
 keep their promises at the same `ε` and `δ`. -/
-theorem ppCRFD_acc {dd : Binary64 → Binary64 × Binary64} {ε δ : ℝ} (hd : PPDDOK dd ε δ)
-    {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (hok : SinCRKerOKe ker ε δ) (cos : Bool)
+theorem ppCRFD_acc {dd : Binary64 → Binary64 × Binary64} {lam ε δ : ℝ} (hd : PPDDOKl dd lam ε δ)
+    {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (hok : SinCRKerOKe ker lam ε δ) (cos : Bool)
     {x : Binary64} (hx : Fin64 x) (hns : ¬ pifSpecial (ppFnOf cos) (val x)) :
     Acc64 none (ppCRFD dd ker cos x) (pifR (ppFnOf cos) (val x)) := by
   have hfw := (fin_iff_word64 x).1 hx
@@ -198,7 +199,7 @@ promise. -/
 private theorem ppCRF_acc {ws : List (BitVec 64)} (hok : C64KerOK (c64FKer ws)) (cos : Bool) {x : Binary64}
     (hx : Fin64 x) (hns : ¬ pifSpecial (ppFnOf cos) (val x)) :
     Acc64 none (ppCRF ws cos x) (pifR (ppFnOf cos) (val x)) :=
-  ppCRFD_acc ppDD_ok hok cos hx hns
+  ppCRFD_acc ppDDT_ok hok.of_abs cos hx hns
 
 /-! ## The promise -/
 
@@ -236,11 +237,16 @@ theorem tiny_tanpi_rn {x : Binary64} (hx : Fin64 x) (hs : |val x| < 1 / 2 ^ 60) 
     exact this
   · exact key x hx h (by rwa [abs_of_pos h] at hs)
 
-/-- **A correctly rounded `tan` kernel's promise** on a double-double within `ε·|r| + δ` of `r`:
-`Mathri.Tan.TanKerCROK` at `2^-102` and `2^-128`, `Mathri.Tan.TanNfKerCROK` at `2^-69` and
-`2^-126`. -/
-def TanCRKerOKe (ker : BitVec 32 → Binary64 → Binary64 → Binary64) (ε δ : ℝ) : Prop :=
-  TanKerOKe (fun y t => Fin64 y ∧ val y = Model.roundAt fmt t) ker ε δ
+/-- **A correctly rounded `tan` kernel's promise** on a double-double within `ε·|r| + δ` of `r`,
+its low part at most `2^-51` of the high one and `lam`: `Mathri.Tan.TanKerCROK.of_abs` at `2^-84`,
+`2^-102` and `2^-135`, `Mathri.Tan.TanNfKerCROK` at `2^-76`, `2^-69` and `2^-126`. -/
+def TanCRKerOKe (ker : BitVec 32 → Binary64 → Binary64 → Binary64) (lam ε δ : ℝ) : Prop :=
+  ∀ {i : BitVec 32} {K : ℤ} {rh rl : Binary64} {x : ℝ}, (i.toNat : ℤ) % 256 = K % 256 →
+    Fin64 rh → Fin64 rl → |val rh| ≤ 1 / 80 → |val rl| ≤ 1 / 2 ^ 51 * |val rh| + lam →
+    (val rh = 0 ∨ 1 / 2 ^ 200 ≤ |val rh|) → |x - K * Real.pi / 128| ≤ Real.pi / 256 * (1 + 1 / 2 ^ 10) →
+    |val rh + val rl - (x - K * Real.pi / 128)| ≤ ε * |x - K * Real.pi / 128| + δ →
+    1 / 2 ^ 61 ≤ |Real.sin x| → 1 / 2 ^ 61 ≤ |Real.cos x| →
+    ¬ Fin64 (ker i rh rl) ∨ (Fin64 (ker i rh rl) ∧ val (ker i rh rl) = Model.roundAt fmt (Real.tan x))
 
 /-- The correctly rounded `tanpi` on a double-double `dd` and a kernel `ker`. -/
 def ppTanCRFD (dd : Binary64 → Binary64 × Binary64) (ker : BitVec 32 → Binary64 → Binary64 → Binary64) :
@@ -250,8 +256,8 @@ def ppTanCRFD (dd : Binary64 → Binary64 × Binary64) (ker : BitVec 32 → Bina
 set_option maxHeartbeats 1000000 in
 /-- **The correctly rounded `tanpi` off the zeros and poles**, on a double-double and a kernel
 that keep their promises at the same `ε` and `δ`. -/
-theorem ppTanCRFD_acc {dd : Binary64 → Binary64 × Binary64} {ε δ : ℝ} (hd : PPDDOK dd ε δ)
-    {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (hok : TanCRKerOKe ker ε δ) {x : Binary64}
+theorem ppTanCRFD_acc {dd : Binary64 → Binary64 × Binary64} {lam ε δ : ℝ} (hd : PPDDOKl dd lam ε δ)
+    {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (hok : TanCRKerOKe ker lam ε δ) {x : Binary64}
     (hx : Fin64 x) (hns : ¬ pifSpecial .tan (val x)) :
     Acc64 none (ppTanCRFD dd ker x) (pifR .tan (val x)) := by
   have hfw := (fin_iff_word64 x).1 hx
@@ -314,8 +320,8 @@ theorem ppTanCRFD_acc {dd : Binary64 → Binary64 × Binary64} {ε δ : ℝ} (hd
 
 /-- **The correctly rounded binary64 `tanpi`** (axioms `Mathri.TMD.tanpi_tmd`, `pix_tmd`), for a
 program computing `ppTanCRFD` on a double-double and a kernel that keep their promises. -/
-theorem ppTanCRFD_spec {dd : Binary64 → Binary64 × Binary64} {ε δ : ℝ} (hd : PPDDOK dd ε δ)
-    {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (hok : TanCRKerOKe ker ε δ) {f : Fn1D}
+theorem ppTanCRFD_spec {dd : Binary64 → Binary64 × Binary64} {lam ε δ : ℝ} (hd : PPDDOKl dd lam ε δ)
+    {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (hok : TanCRKerOKe ker lam ε δ) {f : Fn1D}
     (hf : f.run = ppTanCRFD dd ker) : PiSpec64 .tan f.run none := by
   rw [hf]
   exact ⟨fun x hx hn => ppTanCRFD_acc hd hok hx (fun ⟨n, h⟩ => hn n h),
@@ -326,8 +332,8 @@ theorem ppTanCRFD_spec {dd : Binary64 → Binary64 × Binary64} {ε δ : ℝ} (h
 /-- **The correctly rounded binary64 `tanpi`** (axioms `Mathri.TMD.tanpi_tmd`, `pix_tmd`), on any
 table whose fast kernel keeps its promise. -/
 theorem ppTanCRFn_spec {ws : List (BitVec 64)} (hw : Mathri.Tan.tabRot ws = true)
-    (hk : C64KerPOK (c64FKP ws)) (name : String) :
+    (hk : C64KerPTOK (c64FKP ws)) (name : String) :
     PiSpec64 .tan (ppTanCRFn ws name).run none :=
-  ppTanCRFD_spec ppDD_ok (Mathri.Tan.tanKerZ_ok hk) (funext (ppTanCRFn_run hw name))
+  ppTanCRFD_spec ppDDT_ok (Mathri.Tan.TanKerCROK.of_abs (Mathri.Tan.tanKerZ_ok hk)) (funext (ppTanCRFn_run hw name))
 
 end Mathri.Pi

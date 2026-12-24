@@ -59,6 +59,9 @@ def tanpi_p0 : CertifiedPi64 where
   sound := fastTanFmaFn_spec (kerCall_eval _ (tanKerIR_eval T.ws)) (ppKerOK_tan (tanKer_ok ker_ok)) _
     (ppFn_spec ker_ok d1_ok .tan _) _
 
+/-- The kernel on a tight reduction, as `tanpi_cr` takes it. -/
+theorem kerT_ok : C64KerPTOK (c64FKP T.ws) := c64FKPT_ok T_ok d1TabCR_ok
+
 theorem cr_ok : C64KerOK (c64FKer T.ws) := c64FKer_ok T_ok d1TabCR_ok
 
 /-- The axioms the correctly rounded `sinpi` and `cospi` rest on, in either function: the accurate
@@ -107,8 +110,8 @@ def tanpi_crDd : CertifiedPi64 where
   fn := fastTanCRFmaFn T.ws (ppTanCRFn T.ws "mathri_tanpi_cr_dd") "mathri_tanpi_cr_dd"
   p := none
   theorem_ := "Mathri.Pi.F64.Inst.tanpi_crDd"
-  sound := fastTanCRFmaFn_spec Mathri.Tan.T_rot ker_ok _
-    (ppTanCRFn_spec Mathri.Tan.T_rot ker_ok _) _
+  sound := fastTanCRFmaFn_spec Mathri.Tan.T_rot kerT_ok _
+    (ppTanCRFn_spec Mathri.Tan.T_rot kerT_ok _) _
   axiom_ := some "Mathri.TMD.tanpi_tmd, Mathri.TMD.pix_tmd"
 
 /-- `tanpi` in two stages (`Mathri.Pi.F64.CR.QuickTan`). -/

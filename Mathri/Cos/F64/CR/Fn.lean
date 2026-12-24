@@ -131,17 +131,18 @@ theorem c64CosCRFnG_spec {fast : Exp [.u64, .u64, .f64] .f64} {F : Binary64 → 
 
 /-- **A correctly rounded `sin` kernel at `K + 64` is a correctly rounded `cos` kernel.** -/
 private theorem cosKerCR {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (hk : C64KerOK ker)
-    {i : BitVec 32} {K : ℤ} {rh rl : Binary64} {x : ℝ}
+    {i : BitVec 32} {K : ℤ} {rh rl : Binary64} {x t : ℝ}
     (hi : (i.toNat : ℤ) % 256 = K % 256) (frh : Fin64 rh) (frl : Fin64 rl) (hh : |val rh| ≤ 1 / 80)
-    (hl : |val rl| ≤ 1 / 2 ^ 51 * |val rh| + 1 / 2 ^ 76) (hrh0 : val rh = 0 ∨ 1 / 2 ^ 200 ≤ |val rh|)
+    (ht0 : 0 ≤ t) (ht1 : t ≤ 1 / 2 ^ 76) (htc : t ≤ 1 / 2 ^ 22 * |Real.cos x|)
+    (hl : |val rl| ≤ 1 / 2 ^ 51 * |val rh| + t) (hrh0 : val rh = 0 ∨ 1 / 2 ^ 200 ≤ |val rh|)
     (hr : |x - K * Real.pi / 128| ≤ Real.pi / 256 * (1 + 1 / 2 ^ 10))
     (hred : |val rh + val rl - (x - K * Real.pi / 128)| ≤
-      1 / 2 ^ 102 * |x - K * Real.pi / 128| + 1 / 2 ^ 128)
+      1 / 2 ^ 102 * |x - K * Real.pi / 128| + 1 / 2 ^ 51 * t)
     (hlow : 1 / 2 ^ 61 ≤ |Real.cos x|) :
     ¬ Fin64 (ker (i + 64#32) rh rl) ∨
       (Fin64 (ker (i + 64#32) rh rl) ∧ val (ker (i + 64#32) rh rl) = Model.roundAt fmt (Real.cos x)) := by
-  have h := hk (X := x + Real.pi / 2) (r := x - K * Real.pi / 128) (idx_add64 hi) frh frl hh hl hrh0
-    (by congr 1; push_cast; ring) hr hred (by rwa [Real.sin_add_pi_div_two])
+  have h := hk (X := x + Real.pi / 2) (r := x - K * Real.pi / 128) (idx_add64 hi) frh frl hh
+    ht0 ht1 (by rwa [Real.sin_add_pi_div_two]) hl hrh0 (by congr 1; push_cast; ring) hr hred (by rwa [Real.sin_add_pi_div_two])
   rwa [Real.sin_add_pi_div_two] at h
 
 /-- The fast path for `2^-27 ≤ |x| < 2^1024`: Cody–Waite below `2^30`, Payne–Hanek on `|x|`
@@ -156,7 +157,7 @@ def c64CosFast (cw : Binary64 → Binary64 × Binary64 × Binary64)
 set_option maxRecDepth 10000 in
 /-- **The fast path is correctly rounded or not finite.** -/
 private theorem c64CosFast_ok {cw : Binary64 → Binary64 × Binary64 × Binary64}
-    {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (hcw : C64CWOK cw) (hk : C64KerOK ker) :
+    {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (hcw : C64CWTOK cw) (hk : C64KerOK ker) :
     CosFastOK (c64CosFast cw ker) := by
   intro x hx hlo
   have c3 : (0x41d0000000000000#64).toNat = 1053 * 2 ^ 52 := rfl
@@ -171,8 +172,9 @@ private theorem c64CosFast_ok {cw : Binary64 → Binary64 × Binary64 × Binary6
     simp only [hc, ↓reduceIte]
     have hhi := abs_lt_of_word hx (T := 1053) (by norm_num) (by omega)
     rw [e30] at hhi
-    obtain ⟨K, hidx, frh, frl, hr, hh, hl, hrh0, hred⟩ := hcw hx hlo hhi
-    refine cosKerCR hk (K := K) ?_ frh frl hh hl hrh0 hr hred hlow
+    obtain ⟨K, t, hidx, frh, frl, hr, hh, ht0, ht1, hts, hl, hrh0, hred⟩ := hcw hx hlo hhi
+    refine cosKerCR hk (K := K) ?_ frh frl hh ht0 ht1 (hts.trans (mul_le_mul_of_nonneg_left
+      (mul_le_of_le_one_left (abs_nonneg _) (Real.abs_sin_le_one _)) (by norm_num))) hl hrh0 hr hred hlow
     rw [BitVec.toNat_setWidth, BitVec.toNat_ofNat]
     have := toNatBits_lt64 (cw x).1
     omega
@@ -180,9 +182,10 @@ private theorem c64CosFast_ok {cw : Binary64 → Binary64 × Binary64 × Binary6
   simp only [hc, ↓reduceIte]
   obtain ⟨hlo30, -, -⟩ := le_abs_of_word hx (T := 1053) (by norm_num) (by omega)
   rw [e30] at hlo30
-  obtain ⟨K, hidx, frh, frl, hr, hh, hl, hrh0, hred⟩ := d1PH_spec hx hlo30
+  obtain ⟨K, hidx, frh, frl, hr, hh, hl, hrh0, hred⟩ := d1PH_specT hx hlo30
   rw [← Real.cos_abs] at hlow ⊢
-  exact cosKerCR hk hidx frh frl hh hl hrh0 hr hred hlow
+  exact cosKerCR hk hidx frh frl hh (by norm_num) (by norm_num) (by linarith only [hlow]) hl hrh0 hr
+    (hred.trans (add_le_add le_rfl (by norm_num))) hlow
 
 /-- The fast path as a program on `[ax, ax, x]`, for a kernel program. -/
 def c64CosFastIR (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64) :
@@ -212,7 +215,7 @@ def c64CosCRFn (name : String) : Fn1D :=
 /-- **The correctly rounded binary64 `cos` with its fast path.** -/
 theorem c64CosCRFn_spec (name : String) : CosSpec64CR (c64CosCRFn name).run :=
   c64CosCRFnG_spec (c64CosFastIR_eval (kerCallAt_eval _ _ (c64FKerIR_eval _)))
-    (c64CosFast_ok c64CW_ok (c64FKer_ok Mathri.Sin.F64.TableData.T_ok d1TabCR_ok))
+    (c64CosFast_ok c64CWT_ok (c64FKer_ok Mathri.Sin.F64.TableData.T_ok d1TabCR_ok))
     (fun ρ _ hw hx hlo => accCallC_eval _ ρ hw hx hlo) name
 
 /-! ## The accurate path alone -/

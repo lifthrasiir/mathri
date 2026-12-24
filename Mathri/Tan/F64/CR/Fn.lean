@@ -104,12 +104,20 @@ theorem roundAt_tan_tiny64 {x : ℝ} (hg : OnGrid x) (hx0 : x ≠ 0) (hx : |x| <
 
 /-! ## Ziv's test -/
 
-/-- `5·2^-65 = 80·2^-69`, Ziv's test width with FMA. -/
+/-- `5·2^-65 = 80·2^-69`, the test width of `tan_in` with FMA. -/
 def wE80 : ℕ := 0x3c04000000000000
 
 theorem wE80_val :
     Fin64 (ExecFloat.Binary.ofNatBits wE80 : Binary64) ∧
       val (ExecFloat.Binary.ofNatBits wE80 : Binary64) = ((5 / 2 ^ 65 : ℚ) : ℝ) :=
+  of_decodes (by decide +kernel)
+
+/-- `3·2^-69`, Ziv's test width with FMA. -/
+def wE3 : ℕ := 0x3bb8000000000000
+
+theorem wE3_val :
+    Fin64 (ExecFloat.Binary.ofNatBits wE3 : Binary64) ∧
+      val (ExecFloat.Binary.ofNatBits wE3 : Binary64) = ((3 / 2 ^ 69 : ℚ) : ℝ) :=
   of_decodes (by decide +kernel)
 
 /-- `7·2^-65 = 112·2^-69`, Ziv's test width without FMA. -/
@@ -120,171 +128,60 @@ theorem wE112_val :
       val (ExecFloat.Binary.ofNatBits wE112 : Binary64) = ((7 / 2 ^ 65 : ℚ) : ℝ) :=
   of_decodes (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-/-- **Ziv's rounding test for `tan`.** If `h + l` is within `K·|y|` of `y`, `|l| ≤ 2^-48·|y|`,
-`2^-61 ≤ |y| ≤ 2^62`, and `K·(1 + 2^-46) + 2^-98 ≤ e·(1 - 2^-52)`, then `RN(h + RN(l - e'))` and
-`RN(h + RN(l + e'))`, `e' = RN(h·e)`, bracket `RN(y)`: when they agree, they are `RN(y)`. -/
-private theorem tan_ziv {h l E : Binary64} {y K e : ℝ} (fh : Fin64 h) (fl : Fin64 l) (fE : Fin64 E)
-    (hE : val E = e) (hK0 : 0 ≤ K) (hK1 : K ≤ 1 / 2 ^ 60) (he0 : 0 < e) (he1 : e ≤ 1 / 2 ^ 58)
-    (hKe : K * (1 + 1 / 2 ^ 46) + 1 / 2 ^ 98 ≤ e * (1 - 1 / 2 ^ 52))
-    (hy : |val h + val l - y| ≤ K * |y|) (hl : |val l| ≤ 1 / 2 ^ 48 * |y|)
-    (hlow : 1 / 2 ^ 61 ≤ |y|) (hy1 : |y| ≤ 2 ^ 62)
-    (heq : val (h + (l - h * E)) = val (h + (l + h * E))) :
-    Fin64 (h + (l - h * E)) ∧ val (h + (l - h * E)) = Model.roundAt fmt y := by
-  have hu := u_eq
-  have hη := η_le
-  have hη0 : (0 : ℝ) ≤ η := by positivity
-  have hy0 : 0 < |y| := lt_of_lt_of_le (by norm_num) hlow
-  have hKy1 : K * |y| ≤ 1 / 2 ^ 60 * |y| := mul_le_mul_of_nonneg_right hK1 hy0.le
-  -- `|h|` against `|y|`
-  have hHy : |y| ≤ (1 + 1 / 2 ^ 46) * |val h| := by
-    have h1 := abs_sub_abs_le_abs_sub y (val h + val l); rw [abs_sub_comm] at h1
-    have h2 := abs_add_le (val h) (val l)
-    linarith only [h1, h2, hy, hKy1, hl, hy0]
-  have hHy2 : |val h| ≤ (1 + 1 / 2 ^ 46) * |y| := by
-    have h1 := abs_sub_abs_le_abs_sub (val h + val l) y
-    have h2 := abs_sub_abs_le_abs_sub (val h) (-val l); rw [sub_neg_eq_add, abs_neg] at h2
-    linarith only [h1, h2, hy, hKy1, hl, hy0]
-  have hHl : 1 / 2 ^ 62 ≤ |val h| := by linarith only [hHy, hlow]
-  have hH0 : 0 < |val h| := lt_of_lt_of_le (by norm_num) hHl
-  have hH : |val h| ≤ 2 ^ 63 := by linarith only [hHy2, hy1]
-  have hL1 : |val l| ≤ 2 ^ 14 := by linarith only [hl, hy1]
-  have hHe1 : |val h| * e ≤ 2 ^ 5 := by
-    have := mul_le_mul hH he1 he0.le (by positivity); linarith only [this]
-  have fe : Fin64 (h * E) := mul_fin fh fE (fin_le (by
-    rw [hE, abs_mul, abs_of_pos he0]; linarith only [hHe1]))
-  have ee : |val (h * E) - val h * val E| ≤ u * |val h * val E| + η := by
-    rw [mul_val fe]; exact roundAt_err _
-  rw [hE, hu] at ee
-  set H := val h with hHd
-  set L := val l with hLd
-  set ev := val (h * E) with hev
-  have hhE : |H * e| = e * |H| := by rw [abs_mul, abs_of_pos he0, mul_comm]
-  rw [hhE] at ee
-  have heH1 : e * |H| ≤ 1 / 2 ^ 58 * |H| := mul_le_mul_of_nonneg_right he1 hH0.le
-  have be : |ev| ≤ (1 / 2 ^ 58 + 1 / 2 ^ 111) * |H| + η := by
-    have := abs_le_of_sub ee; rw [hhE] at this; linarith only [this, heH1]
-  have be1 : |ev| ≤ 2 ^ 6 := by linarith only [be, hH, hη]
-  have f1 : Fin64 (l - h * E) := sub_fin fl fe (fin_le (by
-    have := abs_sub L ev; linarith only [this, hL1, be1]))
-  have f2 : Fin64 (l + h * E) := add_fin fl fe (fin_le (by
-    have := abs_add_le L ev; linarith only [this, hL1, be1]))
-  have e1 : |val (l - h * E) - (L - ev)| ≤ u * |L - ev| + η := by
-    rw [sub_val f1]; exact roundAt_err _
-  have e2 : |val (l + h * E) - (L + ev)| ≤ u * |L + ev| + η := by
-    rw [add_val f2]; exact roundAt_err _
-  rw [hu] at e1 e2
-  have a1 := abs_sub L ev
-  have a2 := abs_add_le L ev
-  have b1 : |val (l - h * E)| ≤ 2 ^ 16 := by
-    have := abs_le_of_sub e1; linarith only [this, a1, hL1, be1, hη]
-  have b2 : |val (l + h * E)| ≤ 2 ^ 16 := by
-    have := abs_le_of_sub e2; linarith only [this, a2, hL1, be1, hη]
-  have g1 : Fin64 (h + (l - h * E)) := add_fin fh f1 (fin_le (by
-    have := abs_add_le H (val (l - h * E)); linarith only [this, hH, b1]))
-  have g2 : Fin64 (h + (l + h * E)) := add_fin fh f2 (fin_le (by
-    have := abs_add_le H (val (l + h * E)); linarith only [this, hH, b2]))
-  refine ⟨g1, ?_⟩
-  have hη' : η ≤ 1 / 2 ^ 138 * |H| := by linarith only [hη, hHl]
-  have hL_H : |L| ≤ 1 / 2 ^ 47 * |H| := by linarith only [hl, hHy, hH0]
-  have hK_H : K * |y| ≤ K * (1 + 1 / 2 ^ 46) * |H| := by
-    have := mul_le_mul_of_nonneg_left hHy hK0; linarith only [this]
-  have hKe_H : K * (1 + 1 / 2 ^ 46) * |H| + 1 / 2 ^ 98 * |H| ≤ (1 - 1 / 2 ^ 52) * (e * |H|) := by
-    have := mul_le_mul_of_nonneg_right hKe hH0.le
-    rw [show e * (1 - 1 / 2 ^ 52) * |H| = (1 - 1 / 2 ^ 52) * (e * |H|) by ring] at this
-    linarith only [this]
-  set d1 := val (l - h * E)
-  set d2 := val (l + h * E)
-  obtain ⟨hyb1, hyb2⟩ := abs_le.1 hy
-  obtain ⟨hey1, hey2⟩ := abs_le.1 ee
-  obtain ⟨h1b1, h1b2⟩ := abs_le.1 e1
-  obtain ⟨h2b1, h2b2⟩ := abs_le.1 e2
-  have v1 := add_val g1
-  have v2 := add_val g2
-  have hev_lo : e * |H| - (1 / 9007199254740992 * (e * |H|) + η) ≤ |ev| := by
-    have := abs_sub_abs_le_abs_sub (H * e) ev; rw [abs_sub_comm, hhE] at this
-    linarith only [this, ee]
-  rcases lt_trichotomy H 0 with hn | h0 | hp
-  · have hyn : y < 0 := by
-      by_contra hc; push Not at hc
-      have hHy' := hHy; rw [abs_of_neg hn, abs_of_nonneg hc] at hHy'
-      have h1 := hyb1; rw [abs_of_nonneg hc] at h1
-      have h2 := abs_le.1 hL_H; rw [abs_of_neg hn] at h2
-      have h3 := hKy1; rw [abs_of_nonneg hc] at h3
-      linarith only [hHy', h1, h2.2, h3, hn, hc]
-    have hH_neg : |H| = -H := abs_of_neg hn
-    have hy_neg : |y| = -y := abs_of_neg hyn
-    have heH_pos : 0 < e * (-H) := mul_pos he0 (by linarith only [hn])
-    have hev_neg : ev ≤ -(e * (-H)) + (1 / 9007199254740992 * (e * (-H)) + η) := by
-      rw [hH_neg] at hey2; linarith only [hey2]
-    have c1 : H + d2 ≤ y := by
-      rw [hH_neg] at hη' hL_H hK_H hKe_H be heH1
-      rw [hy_neg] at hyb2 hK_H
-      linarith only [hyb2, hK_H, hKe_H, h2b2, a2, hL_H, be, heH1, hη', hev_neg, heH_pos, hn]
-    have c2 : y ≤ H + d1 := by
-      rw [hH_neg] at hη' hL_H hK_H hKe_H be heH1
-      rw [hy_neg] at hyb1 hK_H
-      linarith only [hyb1, hK_H, hKe_H, h1b1, a1, hL_H, be, heH1, hη', hev_neg, heH_pos, hn]
-    have m1 := Model.roundAt_mono fmt c1
-    have m2 := Model.roundAt_mono fmt c2
-    rw [← v1] at m2; rw [← v2, ← heq] at m1
-    exact le_antisymm m1 m2
-  · exfalso; rw [h0, abs_zero] at hHl; norm_num at hHl
-  · have hyp : 0 < y := by
-      by_contra hc; push Not at hc
-      have hHy' := hHy; rw [abs_of_pos hp, abs_of_nonpos hc] at hHy'
-      have h1 := hyb2; rw [abs_of_nonpos hc] at h1
-      have h2 := abs_le.1 hL_H; rw [abs_of_pos hp] at h2
-      have h3 := hKy1; rw [abs_of_nonpos hc] at h3
-      linarith only [hHy', h1, h2.1, h3, hp, hc]
-    have hH_pos : |H| = H := abs_of_pos hp
-    have hy_pos : |y| = y := abs_of_pos hyp
-    have heH_pos : 0 < e * H := mul_pos he0 hp
-    have hev_pos : e * H - (1 / 9007199254740992 * (e * H) + η) ≤ ev := by
-      rw [hH_pos] at hey1; linarith only [hey1]
-    have c1 : H + d1 ≤ y := by
-      rw [hH_pos] at hη' hL_H hK_H hKe_H be heH1
-      rw [hy_pos] at hyb2 hK_H
-      linarith only [hyb2, hK_H, hKe_H, h1b2, a1, hL_H, be, heH1, hη', hev_pos, heH_pos, hp]
-    have c2 : y ≤ H + d2 := by
-      rw [hH_pos] at hη' hL_H hK_H hKe_H be heH1
-      rw [hy_pos] at hyb1 hK_H
-      linarith only [hyb1, hK_H, hKe_H, h2b1, a2, hL_H, be, heH1, hη', hev_pos, heH_pos, hp]
-    have m1 := Model.roundAt_mono fmt c1
-    have m2 := Model.roundAt_mono fmt c2
-    rw [← v1] at m1; rw [← v2, ← heq] at m2
-    exact le_antisymm m1 m2
-
 /-! ## The kernel with its test -/
 
-/-- Ziv's test on `q + ql` with width word `wE`: `RN(q + RN(ql - e))` if it agrees with
-`RN(q + RN(ql + e))`, `e = RN(q·E)`, else NaN. -/
-def tanZivG (wE : ℕ) (q ql : Binary64) : Binary64 :=
-  let E : Binary64 := ExecFloat.Binary.ofNatBits wE
-  let lb := q + (ql - q * E)
-  let ub := q + (ql + q * E)
-  if 0 < (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits lb) ^^^
-      BitVec.ofNat 64 (ExecFloat.Binary.toNatBits ub)).toNat then
-    ExecFloat.Binary.ofNatBits (0x7ff8000000000000#64).toNat
-  else lb
+/-- Ziv's test on `q + ql` with width word `wE` (`Mathri.Sin.zivG`). -/
+abbrev tanZivG (wE : ℕ) (q ql : Binary64) : Binary64 := zivG wE q ql
 
-/-- Ziv's test on `q + ql` for FMA (`wE80 = 5·2^-65 = 80·2^-69`). -/
-def tanZiv (q ql : Binary64) : Binary64 := tanZivG wE80 q ql
+/-- Ziv's test on `q + ql` for FMA (`wE3 = 3·2^-69`). -/
+def tanZiv (q ql : Binary64) : Binary64 := tanZivG wE3 q ql
 
 /-- The quotient kernel with Ziv's test. -/
 def tanKerZ (kp : BitVec 32 → Binary64 → Binary64 → Binary64 × Binary64) (i : BitVec 32)
     (rh rl : Binary64) : Binary64 :=
   tanZiv (tanPair kp i rh rl).1 (tanPair kp i rh rl).2
 
-/-- **A correctly rounded `tan` kernel's promise**: as `TanKerOK`, a non-finite value (the test
-failed) or `RN(tan x)`. -/
+/-- `2^-84` is a `t` the kernels take wherever `|sin x|` and `|cos x|` are at least `2^-61`. -/
+theorem sc_of_lower {x : ℝ} (hS : 1 / 2 ^ 61 ≤ |Real.sin x|) (hC : 1 / 2 ^ 61 ≤ |Real.cos x|) :
+    1 / 2 ^ 84 ≤ 1 / 2 ^ 22 * (|Real.sin x| * |Real.cos x|) := by
+  have h : 1 ≤ |Real.sin x| + |Real.cos x| := by
+    have h1 := Real.sin_sq_add_cos_sq x
+    rw [← sq_abs (Real.sin x), ← sq_abs (Real.cos x)] at h1
+    have h2 := mul_nonneg (abs_nonneg (Real.sin x)) (abs_nonneg (Real.cos x))
+    by_contra hc
+    push Not at hc
+    have h3 := mul_self_lt_mul_self (add_nonneg (abs_nonneg (Real.sin x)) (abs_nonneg (Real.cos x))) hc
+    linarith only [h1, h2, h3]
+  rcases le_total |Real.cos x| (1 / 2) with hc | hc
+  · have := mul_le_mul (show 1 / 2 ≤ |Real.sin x| by linarith only [h, hc]) hC (by norm_num) (abs_nonneg _)
+    linarith only [this]
+  · have := mul_le_mul hS hc (by norm_num) (abs_nonneg _)
+    linarith only [this]
+
+/-- **A correctly rounded `tan` kernel's promise**: on a reduction with `|rl| ≤ 2^-51·|rh| + t`, within
+`2^-102·|r| + 2^-51·t`, for a `t` up to `2^-22·|sin x·cos x|`, a non-finite value (the test failed) or
+`RN(tan x)`. -/
 def TanKerCROK (ker : BitVec 32 → Binary64 → Binary64 → Binary64) : Prop :=
-  ∀ {i : BitVec 32} {K : ℤ} {rh rl : Binary64} {x : ℝ}, (i.toNat : ℤ) % 256 = K % 256 →
-    Fin64 rh → Fin64 rl → |val rh| ≤ 1 / 80 → |val rl| ≤ 1 / 2 ^ 51 * |val rh| + 1 / 2 ^ 76 →
+  ∀ {i : BitVec 32} {K : ℤ} {rh rl : Binary64} {x t : ℝ}, (i.toNat : ℤ) % 256 = K % 256 →
+    Fin64 rh → Fin64 rl → |val rh| ≤ 1 / 80 → 0 ≤ t → t ≤ 1 / 2 ^ 76 →
+    t ≤ 1 / 2 ^ 22 * (|Real.sin x| * |Real.cos x|) → |val rl| ≤ 1 / 2 ^ 51 * |val rh| + t →
     (val rh = 0 ∨ 1 / 2 ^ 200 ≤ |val rh|) → |x - K * Real.pi / 128| ≤ Real.pi / 256 * (1 + 1 / 2 ^ 10) →
-    |val rh + val rl - (x - K * Real.pi / 128)| ≤ 1 / 2 ^ 102 * |x - K * Real.pi / 128| + 1 / 2 ^ 128 →
+    |val rh + val rl - (x - K * Real.pi / 128)| ≤ 1 / 2 ^ 102 * |x - K * Real.pi / 128| + 1 / 2 ^ 51 * t →
     1 / 2 ^ 61 ≤ |Real.sin x| → 1 / 2 ^ 61 ≤ |Real.cos x| →
     ¬ Fin64 (ker i rh rl) ∨ (Fin64 (ker i rh rl) ∧ val (ker i rh rl) = Model.roundAt fmt (Real.tan x))
+
+/-- The promise at `t = 2^-84`, which a reduction with no larger absolute error meets on every input. -/
+theorem TanKerCROK.of_abs {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (hk : TanKerCROK ker)
+    {i : BitVec 32} {K : ℤ} {rh rl : Binary64} {x : ℝ} (hi : (i.toNat : ℤ) % 256 = K % 256)
+    (frh : Fin64 rh) (frl : Fin64 rl) (hh : |val rh| ≤ 1 / 80)
+    (hl : |val rl| ≤ 1 / 2 ^ 51 * |val rh| + 1 / 2 ^ 84) (hrh0 : val rh = 0 ∨ 1 / 2 ^ 200 ≤ |val rh|)
+    (hr : |x - K * Real.pi / 128| ≤ Real.pi / 256 * (1 + 1 / 2 ^ 10))
+    (hred : |val rh + val rl - (x - K * Real.pi / 128)| ≤
+      1 / 2 ^ 102 * |x - K * Real.pi / 128| + 1 / 2 ^ 135)
+    (hS : 1 / 2 ^ 61 ≤ |Real.sin x|) (hC : 1 / 2 ^ 61 ≤ |Real.cos x|) :
+    ¬ Fin64 (ker i rh rl) ∨ (Fin64 (ker i rh rl) ∧ val (ker i rh rl) = Model.roundAt fmt (Real.tan x)) :=
+  hk hi frh frl hh (by norm_num) (by norm_num) (sc_of_lower hS hC) hl hrh0 hr
+    (hred.trans (add_le_add le_rfl (by norm_num))) hS hC
 
 set_option maxRecDepth 10000 in
 /-- **Ziv's test on a quotient within `K·|tan x|`** with width `wE` is correctly rounded or not finite. -/
@@ -292,7 +189,7 @@ theorem tanZivG_ok {wE : ℕ} {h l : Binary64} {x K e : ℝ} (fh : Fin64 h) (fl 
     (fE : Fin64 (ExecFloat.Binary.ofNatBits wE : Binary64))
     (vE : val (ExecFloat.Binary.ofNatBits wE : Binary64) = e)
     (hK0 : 0 ≤ K) (hK1 : K ≤ 1 / 2 ^ 60) (he0 : 0 < e) (he1 : e ≤ 1 / 2 ^ 58)
-    (hKe : K * (1 + 1 / 2 ^ 46) + 1 / 2 ^ 98 ≤ e * (1 - 1 / 2 ^ 52))
+    (hKe : K * (1 + 1 / 2 ^ 10) + 1 / 2 ^ 48 / 2 ^ 52 + 1 / 2 ^ 100 ≤ e * (1 - 1 / 2 ^ 52))
     (hrel : |val h + val l - Real.tan x| ≤ K * |Real.tan x|)
     (hlr : |val l| ≤ 1 / 2 ^ 48 * |Real.tan x|)
     (hS : 1 / 2 ^ 61 ≤ |Real.sin x|) (hC : 1 / 2 ^ 61 ≤ |Real.cos x|) :
@@ -307,50 +204,59 @@ theorem tanZivG_ok {wE : ℕ} {h l : Binary64} {x K e : ℝ} (fh : Fin64 h) (fl 
     rw [Real.tan_eq_sin_div_cos, abs_div, le_div_iff₀ (lt_of_lt_of_le (by norm_num) hC)]
     have := Real.abs_cos_le_one x
     nlinarith
-  unfold tanZivG
-  dsimp only
-  split_ifs with hb
-  · left; unfold Fin64; decide
-  · right
-    push Not at hb
-    have hbits : ExecFloat.Binary.toNatBits (h + (l - h * ExecFloat.Binary.ofNatBits wE)) =
-        ExecFloat.Binary.toNatBits (h + (l + h * ExecFloat.Binary.ofNatBits wE)) := by
-      have hx : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (h + (l - h * ExecFloat.Binary.ofNatBits wE))) ^^^
-          BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (h + (l + h * ExecFloat.Binary.ofNatBits wE)))) = 0 :=
-        BitVec.eq_of_toNat_eq (by rw [show (0 : BitVec 64).toNat = 0 from rfl]; omega)
-      have := BitVec.xor_eq_zero_iff.1 hx
-      have h1 := congrArg BitVec.toNat this
-      simp only [BitVec.toNat_ofNat] at h1
-      rwa [Nat.mod_eq_of_lt (toNatBits_lt64 _), Nat.mod_eq_of_lt (toNatBits_lt64 _)] at h1
-    have heq : h + (l - h * ExecFloat.Binary.ofNatBits wE) =
-        h + (l + h * ExecFloat.Binary.ofNatBits wE) := by
-      have h1 : (ExecFloat.Binary.ofNatBits (ExecFloat.Binary.toNatBits
-          (h + (l - h * ExecFloat.Binary.ofNatBits wE))) : Binary64) =
-          h + (l - h * ExecFloat.Binary.ofNatBits wE) := ExecFloat.Binary.ofNatBits_toNatBits _
-      have h2 : (ExecFloat.Binary.ofNatBits (ExecFloat.Binary.toNatBits
-          (h + (l + h * ExecFloat.Binary.ofNatBits wE))) : Binary64) =
-          h + (l + h * ExecFloat.Binary.ofNatBits wE) := ExecFloat.Binary.ofNatBits_toNatBits _
-      rw [← h1, ← h2, hbits]
-    exact tan_ziv fh fl fE vE hK0 hK1 he0 he1 hKe hrel hlr hTl (hT.trans (by norm_num))
-      (by rw [heq])
+  exact zivG_ok fh fl fE vE hK0 hK1 he0 he1 (by norm_num) (by norm_num) hKe hrel hlr hTl
+    (hT.trans (by norm_num))
 
 set_option maxRecDepth 10000 in
-/-- **Ziv's test on a quotient within `75·2^-69·|tan x|`** (`wE80`). -/
+/-- **The quotient of the pair kernel on a tight reduction** is within `(2^-69 + 2^-96)·|tan x|`, with
+`|ql| ≤ 2^-48·|tan x|`. -/
+theorem tanPairT_spec {kp : BitVec 32 → Binary64 → Binary64 → Binary64 × Binary64}
+    (hk : C64KerPTOK kp) {i : BitVec 32} {K : ℤ} {rh rl : Binary64} {x t : ℝ}
+    (hi : (i.toNat : ℤ) % 256 = K % 256) (frh : Fin64 rh) (frl : Fin64 rl) (hh : |val rh| ≤ 1 / 80)
+    (ht0 : 0 ≤ t) (ht1 : t ≤ 1 / 2 ^ 76) (hts : t ≤ 1 / 2 ^ 22 * (|Real.sin x| * |Real.cos x|))
+    (hl : |val rl| ≤ 1 / 2 ^ 51 * |val rh| + t) (hrh0 : val rh = 0 ∨ 1 / 2 ^ 200 ≤ |val rh|)
+    (hr : |x - K * Real.pi / 128| ≤ Real.pi / 256 * (1 + 1 / 2 ^ 10))
+    (hred : |val rh + val rl - (x - K * Real.pi / 128)| ≤
+      1 / 2 ^ 102 * |x - K * Real.pi / 128| + 1 / 2 ^ 51 * t)
+    (hS : 1 / 2 ^ 61 ≤ |Real.sin x|) (hC : 1 / 2 ^ 61 ≤ |Real.cos x|) :
+    Fin64 (tanPair kp i rh rl).1 ∧ Fin64 (tanPair kp i rh rl).2 ∧
+      |val (tanPair kp i rh rl).1 + val (tanPair kp i rh rl).2 - Real.tan x| ≤
+        (2 * (1 / 2 ^ 70) + 1 / 2 ^ 96) * |Real.tan x| ∧
+      |val (tanPair kp i rh rl).2| ≤ 1 / 2 ^ 48 * |Real.tan x| := by
+  obtain ⟨fs1, fs2, es, ls⟩ := hk (X := x) (r := x - K * Real.pi / 128) hi frh frl hh ht0 ht1
+    (hts.trans (mul_le_mul_of_nonneg_left (mul_le_of_le_one_right (abs_nonneg _)
+      (Real.abs_cos_le_one x)) (by norm_num))) hl hrh0 (by congr 1; ring) hr hred hS
+  have hS' : 1 / 2 ^ 61 ≤ |Real.sin (x + Real.pi / 2)| := by rwa [Real.sin_add_pi_div_two]
+  obtain ⟨fc1, fc2, ec, lc⟩ := hk (X := x + Real.pi / 2) (r := x - K * Real.pi / 128)
+    (idx_add64 hi) frh frl hh ht0 ht1
+    (by rw [Real.sin_add_pi_div_two]
+        exact hts.trans (mul_le_mul_of_nonneg_left (mul_le_of_le_one_left (abs_nonneg _)
+          (Real.abs_sin_le_one x)) (by norm_num)))
+    hl hrh0 (by congr 1; push_cast; ring) hr hred hS'
+  rw [Real.sin_add_pi_div_two] at ec lc
+  rw [Real.tan_eq_sin_div_cos]
+  have w : ∀ v : ℝ, 1 / 2 ^ 19 * |v| ≤ 1 / 2 ^ 12 * |v| := fun v =>
+    mul_le_mul_of_nonneg_right (by norm_num) (abs_nonneg v)
+  exact tq_specG false (by norm_num) (by norm_num) fs1 fs2 fc1 fc2 hS (Real.abs_sin_le_one x) hC
+    (Real.abs_cos_le_one x) es (ls.trans (w _)) ec (lc.trans (w _))
+
+set_option maxRecDepth 10000 in
+/-- **Ziv's test on a quotient within `(2^-69 + 2^-96)·|tan x|`** (`wE3`). -/
 theorem tanZiv_ok {h l : Binary64} {x : ℝ} (fh : Fin64 h) (fl : Fin64 l)
-    (hrel : |val h + val l - Real.tan x| ≤ 75 / 2 ^ 69 * |Real.tan x|)
+    (hrel : |val h + val l - Real.tan x| ≤ (2 * (1 / 2 ^ 70) + 1 / 2 ^ 96) * |Real.tan x|)
     (hlr : |val l| ≤ 1 / 2 ^ 48 * |Real.tan x|)
     (hS : 1 / 2 ^ 61 ≤ |Real.sin x|) (hC : 1 / 2 ^ 61 ≤ |Real.cos x|) :
     ¬ Fin64 (tanZiv h l) ∨ (Fin64 (tanZiv h l) ∧ val (tanZiv h l) = Model.roundAt fmt (Real.tan x)) := by
-  obtain ⟨fE, vE⟩ := wE80_val
-  exact tanZivG_ok (e := 5 / 2 ^ 65) fh fl fE (by rw [vE]; norm_num) (by norm_num) (by norm_num)
+  obtain ⟨fE, vE⟩ := wE3_val
+  exact tanZivG_ok (e := 3 / 2 ^ 69) fh fl fE (by rw [vE]; norm_num) (by norm_num) (by norm_num)
     (by norm_num) (by norm_num) (by norm_num) hrel hlr hS hC
 
 set_option maxRecDepth 10000 in
 /-- **The kernel with its test is correctly rounded or not finite.** -/
 theorem tanKerZ_ok {kp : BitVec 32 → Binary64 → Binary64 → Binary64 × Binary64}
-    (hk : C64KerPOK kp) : TanKerCROK (tanKerZ kp) := by
-  intro i K rh rl x hi frh frl hh hl hrh0 hr hred hS hC
-  obtain ⟨fh, fl, hrel, hlr⟩ := tanPair_spec hk hi frh frl hh hl hrh0 hr hred hS hC
+    (hk : C64KerPTOK kp) : TanKerCROK (tanKerZ kp) := by
+  intro i K rh rl x t hi frh frl hh ht0 ht1 hts hl hrh0 hr hred hS hC
+  obtain ⟨fh, fl, hrel, hlr⟩ := tanPairT_spec hk hi frh frl hh ht0 ht1 hts hl hrh0 hr hred hS hC
   exact tanZiv_ok fh fl hrel hlr hS hC
 
 /-! ## The fast path -/
@@ -364,7 +270,7 @@ set_option maxRecDepth 10000 in
 /-- **The fast path is correctly rounded or not finite**: the `sin` family's dispatch
 (`c64FastG`) with a correctly rounded `tan` kernel. -/
 private theorem tanFast_ok {cw : Binary64 → Binary64 × Binary64 × Binary64}
-    {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (hcw : C64CWOK cw) (hk : TanKerCROK ker) :
+    {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (hcw : C64CWTOK cw) (hk : TanKerCROK ker) :
     TanFastOK (c64FastG cw ker) := by
   intro x hx hlo
   have hux : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)).toNat = ExecFloat.Binary.toNatBits x := by
@@ -383,8 +289,8 @@ private theorem tanFast_ok {cw : Binary64 → Binary64 × Binary64 × Binary64}
     simp only [hc, ↓reduceIte]
     have hhi := abs_lt_of_word hx (T := 1053) (by norm_num) (by omega)
     rw [e30] at hhi
-    obtain ⟨K, hidx, frh, frl, hr, hh, hl, hrh0, hred⟩ := hcw hx hlo hhi
-    refine hk (K := K) ?_ frh frl hh hl hrh0 hr hred hS hC
+    obtain ⟨K, t, hidx, frh, frl, hr, hh, ht0, ht1, hts, hl, hrh0, hred⟩ := hcw hx hlo hhi
+    refine hk (K := K) ?_ frh frl hh ht0 ht1 hts hl hrh0 hr hred hS hC
     rw [BitVec.toNat_setWidth, BitVec.toNat_ofNat]
     have := toNatBits_lt64 (cw x).1
     omega
@@ -392,13 +298,13 @@ private theorem tanFast_ok {cw : Binary64 → Binary64 × Binary64 × Binary64}
   simp only [hc, ↓reduceIte]
   obtain ⟨hlo30, hpos, hneg⟩ := le_abs_of_word hx (T := 1053) (by norm_num) (by omega)
   rw [e30] at hlo30
-  obtain ⟨K, hidx, frh, frl, hr, hh, hl, hrh0, hred⟩ := d1PH_spec hx hlo30
+  obtain ⟨K, hidx, frh, frl, hr, hh, hl, hrh0, hred⟩ := d1PH_specT hx hlo30
   have hS' : 1 / 2 ^ 61 ≤ |Real.sin (|val x|)| := by
     rcases abs_choice (val x) with h | h <;> rw [h]
     · exact hS
     · rw [Real.sin_neg, abs_neg]; exact hS
   have hC' : 1 / 2 ^ 61 ≤ |Real.cos (|val x|)| := by rwa [Real.cos_abs]
-  have hres := hk hidx frh frl hh hl hrh0 (x := |val x|) hr hred hS' hC'
+  have hres := hk.of_abs hidx frh frl hh hl hrh0 (x := |val x|) hr hred hS' hC'
   by_cases hs : ExecFloat.Binary.toNatBits x < 2 ^ 63
   · simp only [hs, ↓reduceIte]
     rw [abs_of_nonneg (hpos hs)] at hres
@@ -429,7 +335,7 @@ def tanZivGIR (wE : ℕ) : Exp [.f64, .f64] .f64 :=
 theorem tanZivGIR_eval (wE : ℕ) (q ql : Binary64) :
     (tanZivGIR wE).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons ql (.cons q .nil)) =
       tanZivG wE q ql := by
-  simp only [tanZivGIR, Exp.evalP, Env.get, tanZivG, decide_eq_true_eq]
+  simp only [tanZivGIR, Exp.evalP, Env.get, tanZivG, zivG, decide_eq_true_eq]
   rfl
 
 theorem tanZivGIR_eval' (wE : ℕ) (e : Env [.f64, .f64]) :
@@ -439,16 +345,16 @@ theorem tanZivGIR_eval' (wE : ℕ) (e : Env [.f64, .f64]) :
   | cons a e => cases e with
     | cons b e => cases e; exact tanZivGIR_eval wE b a
 
-/-- Ziv's test as a program on `[ql, q]` (`wE80`), inlined. -/
-def tanZivIR : Exp [.f64, .f64] .f64 := tanZivGIR wE80
+/-- Ziv's test as a program on `[ql, q]` (`wE3`), inlined. -/
+def tanZivIR : Exp [.f64, .f64] .f64 := tanZivGIR wE3
 
 theorem tanZivIR_eval' (e : Env [.f64, .f64]) :
     tanZivIR.evalP (fun w => ExecFloat.Binary.ofNatBits w) e =
       tanZiv (e.get (.succ .zero)) (e.get .zero) :=
-  tanZivGIR_eval' wE80 e
+  tanZivGIR_eval' wE3 e
 
 /-- The kernel with its test as a program, in the context `[rl, rh, i, …]`: shared `(sin, cos)`
-pair and one-division quotient (`tanPairIR`), then Ziv's test (`wE80`). -/
+pair and one-division quotient (`tanPairIR`), then Ziv's test (`wE3`). -/
 def tanKerZIR (ws : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: .f64 :: .u32 :: Γ) .f64 :=
   .unpack (tanPairIR ws)
     (.call (ps := [.f64, .f64]) "tan_cr_ziv" .hot tanZivIR
@@ -600,7 +506,7 @@ def tanCRFn (name : String) : Fn1D :=
 /-- **The correctly rounded binary64 `tan` with its fast path** (axiom `Mathri.TMD.tan_tmd`). -/
 theorem tanCRFn_spec (name : String) : TanSpec64CR (tanCRFn name).run :=
   tanCRFnG_spec (tanFastIR_eval (kerCall_eval _ (tanKerZIR_eval T_rot)))
-    (tanFast_ok c64CW_ok (tanKerZ_ok (c64FKP_ok Mathri.Sin.F64.TableData.T_ok d1TabCR_ok)))
+    (tanFast_ok c64CWT_ok (tanKerZ_ok (c64FKPT_ok Mathri.Sin.F64.TableData.T_ok d1TabCR_ok)))
     (fun ρ _ hw hx hlo => accCallT_eval _ ρ hw hx hlo) name
 
 /-! ## The accurate path alone -/

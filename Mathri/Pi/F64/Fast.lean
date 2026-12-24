@@ -363,18 +363,18 @@ private theorem mul128_exact {t128 : Binary64} (ht : Fin64 t128) (hb : |val t128
   exact ⟨hf, hv⟩
 
 /-- **FMA double-double `ppDD128` equals `ppDD` on `128·t128`.** -/
-theorem ppDD128_spec {t128 : Binary64} (ht : Fin64 t128) (hb : |val t128| ≤ 1 / 256)
+theorem ppDD128_specT {t128 : Binary64} (ht : Fin64 t128) (hb : |val t128| ≤ 1 / 256)
     (hz : ∃ z : ℤ, 128 * val t128 = z * 2 ^ (-105 : ℤ)) :
     Fin64 (ppDD128 t128).1 ∧ Fin64 (ppDD128 t128).2 ∧ |val (ppDD128 t128).1| ≤ 1 / 80 ∧
-      |val (ppDD128 t128).2| ≤ 1 / 2 ^ 51 * |val (ppDD128 t128).1| + 1 / 2 ^ 76 ∧
+      |val (ppDD128 t128).2| ≤ 1 / 2 ^ 51 * |val (ppDD128 t128).1| + 1 / 2 ^ 84 ∧
       (val (ppDD128 t128).1 = 0 ∨ 1 / 2 ^ 200 ≤ |val (ppDD128 t128).1|) ∧
       |val (ppDD128 t128).1 + val (ppDD128 t128).2 - val t128 * Real.pi| ≤
-        1 / 2 ^ 102 * |val t128 * Real.pi| + 1 / 2 ^ 128 := by
+        1 / 2 ^ 102 * |val t128 * Real.pi| + 1 / 2 ^ 135 := by
   obtain ⟨ft, vt⟩ := mul128_exact ht hb
   set t := t128 * ExecFloat.Binary.ofNatBits w128d
   have htb : |val t| ≤ 1 / 2 := by rw [vt, abs_mul, abs_of_pos (by norm_num)]; linarith only [hb]
   have htz : ∃ z : ℤ, val t = z * 2 ^ (-105 : ℤ) := by rw [vt]; exact hz
-  obtain ⟨frh, frl, hh, hl, hrh0, hred⟩ := ppDD_spec ft htb htz
+  obtain ⟨frh, frl, hh, hl, hrh0, hred⟩ := ppDD_specT ft htb htz
   obtain ⟨-, -, -, ⟨fP1, vP1⟩, ⟨fP2, vP2⟩, ⟨fPI, vPI⟩⟩ := ppConsts
   obtain ⟨-, ⟨fPI2, vPI2⟩⟩ := ppFastConsts
   push_cast at vP1 vP2 vPI vPI2
@@ -434,11 +434,23 @@ theorem ppDD128_spec {t128 : Binary64} (ht : Fin64 t128) (hb : |val t128| ≤ 1 
   rw [hpi_eq] at hred
   refine ⟨hrh_fin, hrl_fin, ?_, ?_, ?_, ?_⟩
   · change |val (ppRH128 t128)| ≤ 1 / 80; rw [hrh_val]; exact hh
-  · change |val (ppRL128 t128)| ≤ 1 / 2 ^ 51 * |val (ppRH128 t128)| + 1 / 2 ^ 76
+  · change |val (ppRL128 t128)| ≤ 1 / 2 ^ 51 * |val (ppRH128 t128)| + 1 / 2 ^ 84
     rw [hrh_val, hrl_val]; exact hl
   · change val (ppRH128 t128) = 0 ∨ 1 / 2 ^ 200 ≤ |val (ppRH128 t128)|; rw [hrh_val]; exact hrh0
   · change |val (ppRH128 t128) + val (ppRL128 t128) - val t128 * Real.pi| ≤ _
     rw [hrh_val, hrl_val]; exact hred
+
+/-- `ppDD128_specT` with the absolute parts the other kernels take. -/
+theorem ppDD128_spec {t128 : Binary64} (ht : Fin64 t128) (hb : |val t128| ≤ 1 / 256)
+    (hz : ∃ z : ℤ, 128 * val t128 = z * 2 ^ (-105 : ℤ)) :
+    Fin64 (ppDD128 t128).1 ∧ Fin64 (ppDD128 t128).2 ∧ |val (ppDD128 t128).1| ≤ 1 / 80 ∧
+      |val (ppDD128 t128).2| ≤ 1 / 2 ^ 51 * |val (ppDD128 t128).1| + 1 / 2 ^ 76 ∧
+      (val (ppDD128 t128).1 = 0 ∨ 1 / 2 ^ 200 ≤ |val (ppDD128 t128).1|) ∧
+      |val (ppDD128 t128).1 + val (ppDD128 t128).2 - val t128 * Real.pi| ≤
+        1 / 2 ^ 102 * |val t128 * Real.pi| + 1 / 2 ^ 128 := by
+  obtain ⟨h1, h2, h3, h4, h5, h6⟩ := ppDD128_specT ht hb hz
+  exact ⟨h1, h2, h3, h4.trans (add_le_add le_rfl (by norm_num)), h5,
+    h6.trans (add_le_add le_rfl (by norm_num))⟩
 
 /-- **Short NoFma `ppn1DD128` equals `ppn1DD` on `128·t128`.** -/
 theorem ppn1DD128_spec {t128 : Binary64} (ht : Fin64 t128) (hb : |val t128| ≤ 1 / 256)
@@ -1401,17 +1413,17 @@ theorem fastPiRest_spec (cos : Bool)
 
 /-- **Generic `cr` soundness** for fast `sinpi_cr` / `cospi_cr` (FMA or NoFma). -/
 theorem fastPiCR_spec (cos : Bool)
-    {dd : Binary64 → Binary64 × Binary64} {ε δ : ℝ}
+    {dd : Binary64 → Binary64 × Binary64} {lam ε δ : ℝ}
     (hdd : ∀ {t128 : Binary64}, Fin64 t128 → |val t128| ≤ 1 / 256 →
       (∃ z : ℤ, 128 * val t128 = z * 2 ^ (-105 : ℤ)) →
       Fin64 (dd t128).1 ∧ Fin64 (dd t128).2 ∧ |val (dd t128).1| ≤ 1 / 80 ∧
-      |val (dd t128).2| ≤ 1 / 2 ^ 51 * |val (dd t128).1| + 1 / 2 ^ 76 ∧
+      |val (dd t128).2| ≤ 1 / 2 ^ 51 * |val (dd t128).1| + lam ∧
       (val (dd t128).1 = 0 ∨ 1 / 2 ^ 200 ≤ |val (dd t128).1|) ∧
       |val (dd t128).1 + val (dd t128).2 - val t128 * Real.pi| ≤
         ε * |val t128 * Real.pi| + δ)
     {ker : BitVec 32 → Binary64 → Binary64 → Binary64}
     (hk : ∀ {i : BitVec 32} {K : ℤ} {rh rl : Binary64} {X r : ℝ}, (i.toNat : ℤ) % 256 = K % 256 →
-      Fin64 rh → Fin64 rl → |val rh| ≤ 1 / 80 → |val rl| ≤ 1 / 2 ^ 51 * |val rh| + 1 / 2 ^ 76 →
+      Fin64 rh → Fin64 rl → |val rh| ≤ 1 / 80 → |val rl| ≤ 1 / 2 ^ 51 * |val rh| + lam →
       (val rh = 0 ∨ 1 / 2 ^ 200 ≤ |val rh|) → Real.sin X = Real.sin (K * Real.pi / 128 + r) →
       |r| ≤ Real.pi / 256 * (1 + 1 / 2 ^ 10) → |val rh + val rl - r| ≤ ε * |r| + δ →
       1 / 2 ^ 61 ≤ |Real.sin X| →
@@ -1795,7 +1807,7 @@ private theorem inNfKerIR_eval' (ws : List (BitVec 64)) (cos : Bool) :
 theorem fastPiCRFmaFn_spec {ws : List (BitVec 64)} (hk : C64KerOK (c64FKer ws)) (cos : Bool)
     (slow : Fn1D) (hslow : PiSpec64 (ppFnOf cos) slow.run none) (name : String) :
     PiSpec64 (ppFnOf cos) (fastPiCRFmaFn ws cos slow name).run none :=
-  fastPiCR_spec cos ppDD128_spec hk
+  fastPiCR_spec cos ppDD128_specT hk.of_abs
     (fastCRRestFma_ok (crKerIR_eval' ws cos) (fun w ρ => accCallP_top cos _ w ρ))
     slow hslow name (slowTag name "_slow")
 

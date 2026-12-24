@@ -126,13 +126,20 @@ def PPKerOK (fn : PiFn) (ker : BitVec 32 → Binary64 → Binary64 → Binary64)
   PPKerOKe fn ker p (1 / 2 ^ 102) (1 / 2 ^ 128)
 
 /-- **A double-double's promise**: on the reduced `t` of `pp_t_in`, `dd t` is `t·π/128` within
-`ε` relative and `δ` absolute, with the other bounds the kernels ask. -/
-def PPDDOK (dd : Binary64 → Binary64 × Binary64) (ε δ : ℝ) : Prop :=
+`ε` relative and `δ` absolute, its low part at most `2^-51` of the high one and `lam`, with the other
+bounds the kernels ask. -/
+def PPDDOKl (dd : Binary64 → Binary64 × Binary64) (lam ε δ : ℝ) : Prop :=
   ∀ {t : Binary64}, Fin64 t → |val t| ≤ 1 / 2 → (∃ z : ℤ, val t = z * 2 ^ (-105 : ℤ)) →
     Fin64 (dd t).1 ∧ Fin64 (dd t).2 ∧ |val (dd t).1| ≤ 1 / 80 ∧
-      |val (dd t).2| ≤ 1 / 2 ^ 51 * |val (dd t).1| + 1 / 2 ^ 76 ∧
+      |val (dd t).2| ≤ 1 / 2 ^ 51 * |val (dd t).1| + lam ∧
       (val (dd t).1 = 0 ∨ 1 / 2 ^ 200 ≤ |val (dd t).1|) ∧
       |val (dd t).1 + val (dd t).2 - val t * Real.pi / 128| ≤ ε * |val t * Real.pi / 128| + δ
+
+/-- `PPDDOKl` at the `lam = 2^-76` most kernels take. -/
+abbrev PPDDOK (dd : Binary64 → Binary64 × Binary64) (ε δ : ℝ) : Prop := PPDDOKl dd (1 / 2 ^ 76) ε δ
+
+theorem ppDDT_ok : PPDDOKl (fun t => (ppRH t, ppRL t)) (1 / 2 ^ 84) (1 / 2 ^ 102) (1 / 2 ^ 135) :=
+  fun ht htb hz => ppDD_specT ht htb hz
 
 theorem ppDD_ok : PPDDOK (fun t => (ppRH t, ppRL t)) (1 / 2 ^ 102) (1 / 2 ^ 128) :=
   fun ht htb hz => ppDD_spec ht htb hz

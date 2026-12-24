@@ -100,7 +100,7 @@ private theorem c64CRFnG_spec {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .
     simp only [ht, ↓reduceIte]
     have hlo := (le_abs_of_word hx (T := 997) (by norm_num) (by omega)).1
     rw [e26] at hlo
-    have hfast := c64FastG_spec c64CW_ok hok hx hlo
+    have hfast := c64FastG_spec c64CWT_ok hok hx hlo
     generalize c64FastG d1CWF ker x = y at hfast ⊢
     rw [hax]
     by_cases hy : ExecFloat.Binary.toNatBits y % 2 ^ 63 < 2047 * 2 ^ 52

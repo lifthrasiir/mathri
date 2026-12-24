@@ -306,13 +306,13 @@ theorem pp_pi_dd : |(7074237752028440 / 2 ^ 58 + 4967757600021511 / 2 ^ 112 : �
 set_option maxHeartbeats 1000000 in
 /-- **The double-double `rh + rl` is `t·π/128` to `2^-102` relative**, with the bounds the kernel
 asks, for `|t| ≤ 1/2` a multiple of `2^-105`. -/
-theorem ppDD_spec {t : Binary64} (ht : Fin64 t) (htb : |val t| ≤ 1 / 2)
+theorem ppDD_specT {t : Binary64} (ht : Fin64 t) (htb : |val t| ≤ 1 / 2)
     (hz : ∃ z : ℤ, val t = z * 2 ^ (-105 : ℤ)) :
     Fin64 (ppRH t) ∧ Fin64 (ppRL t) ∧ |val (ppRH t)| ≤ 1 / 80 ∧
-      |val (ppRL t)| ≤ 1 / 2 ^ 51 * |val (ppRH t)| + 1 / 2 ^ 76 ∧
+      |val (ppRL t)| ≤ 1 / 2 ^ 51 * |val (ppRH t)| + 1 / 2 ^ 84 ∧
       (val (ppRH t) = 0 ∨ 1 / 2 ^ 200 ≤ |val (ppRH t)|) ∧
       |val (ppRH t) + val (ppRL t) - val t * Real.pi / 128| ≤
-        1 / 2 ^ 102 * |val t * Real.pi / 128| + 1 / 2 ^ 128 := by
+        1 / 2 ^ 102 * |val t * Real.pi / 128| + 1 / 2 ^ 135 := by
   obtain ⟨-, -, -, ⟨hP1f, hP1v⟩, ⟨hP2f, hP2v⟩, -⟩ := ppConsts
   push_cast at hP1v hP2v
   set T := val t with hT
@@ -419,6 +419,18 @@ theorem ppDD_spec {t : Binary64} (ht : Fin64 t) (htb : |val t| ≤ 1 / 2)
     have := abs_add_le (T * ((7074237752028440 / 2 ^ 58 + 4967757600021511 / 2 ^ 112) - Real.pi / 128))
       (rl - sv)
     nlinarith
+
+/-- `ppDD_specT` with the absolute parts the other kernels take. -/
+theorem ppDD_spec {t : Binary64} (ht : Fin64 t) (htb : |val t| ≤ 1 / 2)
+    (hz : ∃ z : ℤ, val t = z * 2 ^ (-105 : ℤ)) :
+    Fin64 (ppRH t) ∧ Fin64 (ppRL t) ∧ |val (ppRH t)| ≤ 1 / 80 ∧
+      |val (ppRL t)| ≤ 1 / 2 ^ 51 * |val (ppRH t)| + 1 / 2 ^ 76 ∧
+      (val (ppRH t) = 0 ∨ 1 / 2 ^ 200 ≤ |val (ppRH t)|) ∧
+      |val (ppRH t) + val (ppRL t) - val t * Real.pi / 128| ≤
+        1 / 2 ^ 102 * |val t * Real.pi / 128| + 1 / 2 ^ 128 := by
+  obtain ⟨h1, h2, h3, h4, h5, h6⟩ := ppDD_specT ht htb hz
+  exact ⟨h1, h2, h3, h4.trans (add_le_add le_rfl (by norm_num)), h5,
+    h6.trans (add_le_add le_rfl (by norm_num))⟩
 
 /-! ## Lower bounds at binary64 points -/
 

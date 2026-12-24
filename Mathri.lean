@@ -3554,6 +3554,7 @@ public import Mathri.Sin.F64.P9.NoFma.Kernel
 public import Mathri.Sin.F64.PH
 public import Mathri.Sin.F64.PHF
 public import Mathri.Sin.F64.PHR
+public import Mathri.Sin.F64.RelLower
 public import Mathri.Sin.F64.Poly
 public import Mathri.Sin.F64.Table
 public import Mathri.F64.Word

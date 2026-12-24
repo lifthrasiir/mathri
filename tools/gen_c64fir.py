@@ -50,7 +50,7 @@ K.let('ts', 'fma64(ch, add64(add64(pss, fma64(add64(me, mul64(rh, ze)), f64(wS1)
             'fma64(m, f64(wS1l), ne))), mul64(mul64(f64(wNH), z), rl)), fma64(cl, n, ve))')
 K.let('t0', 'add64(add64(add64(sl, se), fma64(cl, rh, pe)), mul64(ch, rl))')
 K.let('l', 'add64(add64(l1, l2), add64(t0, add64(tc, ts)))')
-K.let('e', 'mul64(h2, f64(wE63))')
+K.let('e', 'mul64(h2, f64(wE69))')
 K.let('lb', 'add64(h2, sub64(l, e))')
 K.let('ub', 'add64(h2, add64(l, e))')
 PAIR = 'pair(h2, l)'
@@ -87,7 +87,7 @@ BODY
 set_option maxRecDepth 100000 in
 theorem c64FKerIR_eval (ws : List (BitVec 64)) : D1KerIR (c64FKerIR ws) (c64FKer ws) := by
   intro Γ i rh rl ρ
-  simp only [c64FKerIR, Exp.evalP, Env.get, c64FKer, c64FKP, c64FKS, decide_eq_true_eq]
+  simp only [c64FKerIR, Exp.evalP, Env.get, c64FKer, zivG, c64FKP, c64FKS, decide_eq_true_eq]
   rfl
 
 end Mathri.Sin

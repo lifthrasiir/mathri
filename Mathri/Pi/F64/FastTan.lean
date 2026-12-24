@@ -211,23 +211,23 @@ theorem fastTan_spec {p : Option ℤ} {restIR : Exp [.u32, .f64, .f64, .u64, .u6
       omega
     simp only [hnf_fast, ↓reduceIte]; exact hslow.2.2.2 x hnf
 
-/-- What a double-double of `t128·π` gives the `tan` kernels, at `ε` relative and `δ` absolute
-(`ppDD128_spec`, `ppnDD128_spec`). -/
-def DD128OK (dd : Binary64 → Binary64 × Binary64) (ε δ : ℝ) : Prop :=
+/-- What a double-double of `t128·π` gives the `tan` kernels, at `ε` relative and `δ` absolute,
+its low part at most `2^-51` of the high one and `lam` (`ppDD128_specT`, `ppnDD128_spec`). -/
+def DD128OK (dd : Binary64 → Binary64 × Binary64) (lam ε δ : ℝ) : Prop :=
   ∀ {t128 : Binary64}, Fin64 t128 → |val t128| ≤ 1 / 256 →
     (∃ z : ℤ, 128 * val t128 = z * 2 ^ (-105 : ℤ)) →
     Fin64 (dd t128).1 ∧ Fin64 (dd t128).2 ∧ |val (dd t128).1| ≤ 1 / 80 ∧
-      |val (dd t128).2| ≤ 1 / 2 ^ 51 * |val (dd t128).1| + 1 / 2 ^ 76 ∧
+      |val (dd t128).2| ≤ 1 / 2 ^ 51 * |val (dd t128).1| + lam ∧
       (val (dd t128).1 = 0 ∨ 1 / 2 ^ 200 ≤ |val (dd t128).1|) ∧
       |val (dd t128).1 + val (dd t128).2 - val t128 * Real.pi| ≤ ε * |val t128 * Real.pi| + δ
 
 /-- The facts on the fast path off the exact points that a `tan` kernel asks. -/
-private theorem fastTan_in {dd : Binary64 → Binary64 × Binary64} {ε δ : ℝ} (hd : DD128OK dd ε δ)
+private theorem fastTan_in {dd : Binary64 → Binary64 × Binary64} {lam ε δ : ℝ} (hd : DD128OK dd lam ε δ)
     {x : Binary64} (hx : Fin64 x) (hlo : (2 : ℝ) ^ (-60 : ℤ) ≤ |val x|) (hhi : |val x| < 2 ^ 43)
     (hn2 : ∀ n : ℤ, 2 * val x ≠ n) :
     ∃ K : ℤ, ((ppIdx (ppRed45 x).2).toNat : ℤ) % 256 = K % 256 ∧
       Fin64 (dd (ppRed45 x).1).1 ∧ Fin64 (dd (ppRed45 x).1).2 ∧ |val (dd (ppRed45 x).1).1| ≤ 1 / 80 ∧
-      |val (dd (ppRed45 x).1).2| ≤ 1 / 2 ^ 51 * |val (dd (ppRed45 x).1).1| + 1 / 2 ^ 76 ∧
+      |val (dd (ppRed45 x).1).2| ≤ 1 / 2 ^ 51 * |val (dd (ppRed45 x).1).1| + lam ∧
       (val (dd (ppRed45 x).1).1 = 0 ∨ 1 / 2 ^ 200 ≤ |val (dd (ppRed45 x).1).1|) ∧
       |Real.pi * val x - K * Real.pi / 128| ≤ Real.pi / 256 * (1 + 1 / 2 ^ 10) ∧
       |val (dd (ppRed45 x).1).1 + val (dd (ppRed45 x).1).2 - (Real.pi * val x - K * Real.pi / 128)| ≤
@@ -245,7 +245,7 @@ private theorem fastTan_in {dd : Binary64 → Binary64 × Binary64} {ε δ : ℝ
       (fun n h => hn2 (2 * n + 1) (by rw [h]; push_cast; ring))
 
 /-- **A kernel within `2^p` ulps** on the fast path. -/
-theorem fastTanP_rest {dd : Binary64 → Binary64 × Binary64} {ε δ : ℝ} (hd : DD128OK dd ε δ)
+theorem fastTanP_rest {dd : Binary64 → Binary64 × Binary64} {ε δ : ℝ} (hd : DD128OK dd (1 / 2 ^ 76) ε δ)
     {ker : BitVec 32 → Binary64 → Binary64 → Binary64} {p : ℤ} (hk : PPKerOKe .tan ker p ε δ)
     {x : Binary64} (hx : Fin64 x) (hlo : (2 : ℝ) ^ (-60 : ℤ) ≤ |val x|) (hhi : |val x| < 2 ^ 43)
     (hn2 : ∀ n : ℤ, 2 * val x ≠ n) :
@@ -255,8 +255,8 @@ theorem fastTanP_rest {dd : Binary64 → Binary64 × Binary64} {ε δ : ℝ} (hd
   exact hk (m := 0) (A := val x) hidx frh frl hh hl hrh0 hrb hred (by push_cast; ring) hS hC
 
 /-- **A correctly rounded kernel with its test, then the accurate path**, on the fast path. -/
-theorem fastTanCR_rest {dd : Binary64 → Binary64 × Binary64} {ε δ : ℝ} (hd : DD128OK dd ε δ)
-    {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (hk : TanCRKerOKe ker ε δ)
+theorem fastTanCR_rest {dd : Binary64 → Binary64 × Binary64} {lam ε δ : ℝ} (hd : DD128OK dd lam ε δ)
+    {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (hk : TanCRKerOKe ker lam ε δ)
     {x : Binary64} (hx : Fin64 x) (hlo : (2 : ℝ) ^ (-60 : ℤ) ≤ |val x|) (hhi : |val x| < 2 ^ 43)
     (hn2 : ∀ n : ℤ, 2 * val x ≠ n) :
     Acc64 none
@@ -333,13 +333,13 @@ theorem fastTanNfFn_spec {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :
     slow hslow name _
 
 theorem fastTanCRFmaFn_spec {ws : List (BitVec 64)} (hw : Mathri.Tan.tabRot ws = true)
-    (hk : C64KerPOK (c64FKP ws)) (slow : Fn1D)
+    (hk : C64KerPTOK (c64FKP ws)) (slow : Fn1D)
     (hslow : PiSpec64 .tan slow.run none) (name : String) :
     PiSpec64 .tan (fastTanCRFmaFn ws slow name).run none :=
   fastTan_spec
     (fastCRRestFma_ok (kerCall_eval _ (tanKerZIR_eval hw)) (fun w ρ => accCallTP_top _ w ρ))
     (fun _ hx hlo hhi hn2 =>
-      fastTanCR_rest (fun ht hb hz => ppDD128_spec ht hb hz) (tanKerZ_ok hk) hx hlo hhi hn2)
+      fastTanCR_rest (fun ht hb hz => ppDD128_specT ht hb hz) (TanKerCROK.of_abs (tanKerZ_ok hk)) hx hlo hhi hn2)
     slow hslow name _
 
 theorem fastTanCRNfFn_spec {ws : List (BitVec 64)} (hw : Mathri.Tan.tabRot ws = true)
