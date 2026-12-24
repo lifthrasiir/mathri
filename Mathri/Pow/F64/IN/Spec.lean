@@ -30,26 +30,27 @@ theorem paAccInIR_nf (D : PAccData) (ρ : Mathri.IR.Env [.u64, .u64, .u64]) :
   Mathri.IR.Exp.failsP_of_hasFail _ _ (Mathri.IR.Lin.compile_nf _ (fun _ _ h => h) _ _ _) ρ
 
 /-- The core of `pow_in`, `powr_in` (and of `pown_in` for `|n| ≤ 2^53`) as a model. -/
-abbrev pcMagInM (nf : Bool) (L : L64Words) (E : E64Words) (D : PAccData) :
+abbrev pcMagInM (nf : Bool) (L : L64Words) (E : E64Words) (acc : Exp [.u64, .u64, .u64] .u64) :
     BitVec 64 → Binary64 → BitVec 64 :=
-  pcMagInW nf L E (pcAcInW (fun w => ExecFloat.Binary.ofNatBits w) (paAccInIR D [.u64, .u64, .u64]))
+  pcMagInW nf L E (pcAcInW (fun w => ExecFloat.Binary.ofNatBits w) acc)
 
 /-- Where the core fails. -/
-abbrev pcMagInF (nf : Bool) (L : L64Words) (E : E64Words) (D : PAccData) :
+abbrev pcMagInF (nf : Bool) (L : L64Words) (E : E64Words) (acc : Exp [.u64, .u64, .u64] .u64) :
     BitVec 64 → Binary64 → Bool :=
-  pcMagInFails nf L E (pcAcInFails (fun w => ExecFloat.Binary.ofNatBits w)
-    (paAccInIR D [.u64, .u64, .u64]))
+  pcMagInFails nf L E (pcAcInFails (fun w => ExecFloat.Binary.ofNatBits w) acc)
 
 /-- **The core encloses `|x|^y`**, on finite `y ≠ 0` where it does not fail, with no axiom. -/
 theorem pcMagInM_in {L : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hL : L64Inst L c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9)
     {E : E64Words} {c1 c2 c3 c4 : ℚ} (hE : E64Inst E c1 c2 c3 c4) {DL : L64AccData}
     (hDL : L64AccOK L DL = true) {D : PAccData} (hD : PAccOK D) (hRn : D.Rn = DL.Rn)
-    (hLin : paLinOK D = true) :
+    (hLin : paLinOK D = true) {acc : Exp [.u64, .u64, .u64] .u64}
+    (href : PaInRef (fun w => ExecFloat.Binary.ofNatBits w) D acc) :
     ∀ ax (y : Binary64), Fin64 (ofW64 ax) → 0 < val (ofW64 ax) → Fin64 y → val y ≠ 0 →
-      pcMagInF nf L E D ax y = false →
-      InN64 (pcMagInM nf L E D ax y).toNat (val (ofW64 ax) ^ val y) :=
-  fun _ _ h1 h2 h3 h4 hf => pcMagInW_in hL hE (pcAcIn_in _ hL hDL hD hRn hLin) h1 h2 h3 h4 hf
+      pcMagInF nf L E acc ax y = false →
+      InN64 (pcMagInM nf L E acc ax y).toNat (val (ofW64 ax) ^ val y) :=
+  fun _ _ h1 h2 h3 h4 hf =>
+    pcMagInW_in hL hE (pcAcIn_in_ref _ hL hDL hD hRn hLin href) h1 h2 h3 h4 hf
 
 set_option maxRecDepth 100000 in
 /-- **The core does not fail** on finite `x > 0` and finite `y` in `PowNFy` (axiom
@@ -57,13 +58,14 @@ set_option maxRecDepth 100000 in
 theorem pcMagInM_nf {L : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hL : L64Inst L c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) (E : E64Words) {DL : L64AccData}
     (hDL : L64AccOK L DL = true) {D : PAccData} (hD : PAccOK D) (hRn : D.Rn = DL.Rn)
-    (hLin : paLinOK D = true) {ax : BitVec 64} {y : Binary64} (hx : Fin64 (ofW64 ax))
+    (hLin : paLinOK D = true) {acc : Exp [.u64, .u64, .u64] .u64}
+    (href : PaInRef (fun w => ExecFloat.Binary.ofNatBits w) D acc) {ax : BitVec 64} {y : Binary64}
+    (hx : Fin64 (ofW64 ax))
     (hpos : 0 < val (ofW64 ax)) (fy : Fin64 y) (hyN : PowNFy (val y)) :
-    pcMagInF nf L E D ax y = false := by
-  have hAc : PcAcNF (pcAcInFails (fun w => ExecFloat.Binary.ofNatBits w)
-      (paAccInIR D [.u64, .u64, .u64])) :=
+    pcMagInF nf L E acc ax y = false := by
+  have hAc : PcAcNF (pcAcInFails (fun w => ExecFloat.Binary.ofNatBits w) acc) :=
     fun ax y hx hpos fy hyN hbe1 hbe2 hyL =>
-      pcAcIn_nf _ hL hDL hD hRn hLin hx hpos fy hyN hbe1 hbe2 hyL
+      pcAcIn_nf_ref _ hL hDL hD hRn hLin href hx hpos fy hyN hbe1 hbe2 hyL
   unfold pcMagInF pcMagInFails
   split_ifs with h1 hs
   · rfl
@@ -87,8 +89,7 @@ theorem pcMagInM_nf {L : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     · rw [ite_eq_left ((lt_dec fth fa).2 (by rw [va]; exact c1))]
       by_cases c2 : -1076 < val (pdTh nf L ax y)
       · rw [ite_eq_left ((lt_dec fb fth).2 (by rw [vb]; exact c2))]
-        have hF : pcAcInFails (fun w => ExecFloat.Binary.ofNatBits w)
-            (paAccInIR D [.u64, .u64, .u64]) ax y = false := by
+        have hF : pcAcInFails (fun w => ExecFloat.Binary.ofNatBits w) acc ax y = false := by
           refine hAc ax y hx hpos fy hyN hbe1 hbe2 ?_
           have h3 : |val (pdTh nf L ax y)| ≤ 1076 :=
             abs_le.2 ⟨by linarith only [c2], by linarith only [c1]⟩
@@ -105,15 +106,17 @@ theorem powGI_in {L : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hL : L64Inst L c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9)
     {E : E64Words} {c1 c2 c3 c4 : ℚ} (hE : E64Inst E c1 c2 c3 c4) {DL : L64AccData}
     (hDL : L64AccOK L DL = true) {D : PAccData} (hD : PAccOK D) (hRn : D.Rn = DL.Rn)
-    (hLin : paLinOK D = true) :
-    PowSpec64In (fun x y => ((powGI (pcMagInM nf L E D) x y).1,
-      (powGI (pcMagInM nf L E D) x y).2.1))
-      (powGF (pcMagInF nf L E D)) := by
+    (hLin : paLinOK D = true) {acc : Exp [.u64, .u64, .u64] .u64}
+    (href : PaInRef (fun w => ExecFloat.Binary.ofNatBits w) D acc) :
+    PowSpec64In (fun x y => ((powGI (pcMagInM nf L E acc) x y).1,
+      (powGI (pcMagInM nf L E acc) x y).2.1))
+      (powGF (pcMagInF nf L E acc)) := by
   refine ⟨fun x y hd hf => ?_, (powGI_ends _).1, (powGI_ends _).2, fun x y hyN => ?_⟩
   · obtain ⟨hxf, hyf, hx0, hdom⟩ := hd
-    exact powGI_dom_at _ (fun h1 h2 h3 h4 h5 => pcMagInM_in hL hE hDL hD hRn hLin _ y h1 h2 h3 h4
+    exact powGI_dom_at _ (fun h1 h2 h3 h4 h5 => pcMagInM_in hL hE hDL hD hRn hLin href _ y h1 h2
+      h3 h4
       (powGF_mag hf hxf hx0 hyf h4 h5 hdom)) ⟨hxf, hyf, hx0, hdom⟩
-  · exact powGF_nf fun fy ax hx hpos => pcMagInM_nf hL E hDL hD hRn hLin hx hpos fy hyN
+  · exact powGF_nf fun fy ax hx hpos => pcMagInM_nf hL E hDL hD hRn hLin href hx hpos fy hyN
 
 /-- **`powr_in`'s model encloses `x^y` strictly** where it does not fail; no run with `y` in
 `PowNFy` fails. -/
@@ -121,15 +124,17 @@ theorem powrGI_in {L : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hL : L64Inst L c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9)
     {E : E64Words} {c1 c2 c3 c4 : ℚ} (hE : E64Inst E c1 c2 c3 c4) {DL : L64AccData}
     (hDL : L64AccOK L DL = true) {D : PAccData} (hD : PAccOK D) (hRn : D.Rn = DL.Rn)
-    (hLin : paLinOK D = true) :
-    PowrSpec64In (fun x y => ((powrGI (pcMagInM nf L E D) x y).1,
-      (powrGI (pcMagInM nf L E D) x y).2.1))
-      (powrGF (pcMagInF nf L E D)) := by
+    (hLin : paLinOK D = true) {acc : Exp [.u64, .u64, .u64] .u64}
+    (href : PaInRef (fun w => ExecFloat.Binary.ofNatBits w) D acc) :
+    PowrSpec64In (fun x y => ((powrGI (pcMagInM nf L E acc) x y).1,
+      (powrGI (pcMagInM nf L E acc) x y).2.1))
+      (powrGF (pcMagInF nf L E acc)) := by
   refine ⟨fun x y hd hf => ?_, (powrGI_ends _).1, (powrGI_ends _).2, fun x y hyN => ?_⟩
   · obtain ⟨hxf, hyf, hx0⟩ := hd
-    exact powrGI_dom_at _ (fun h1 h2 h3 h4 h5 => pcMagInM_in hL hE hDL hD hRn hLin _ y h1 h2 h3 h4
+    exact powrGI_dom_at _ (fun h1 h2 h3 h4 h5 => pcMagInM_in hL hE hDL hD hRn hLin href _ y h1 h2
+      h3 h4
       (powrGF_mag hf hxf hx0 hyf h4 h5)) ⟨hxf, hyf, hx0⟩
-  · exact powrGF_nf fun fy ax hx hpos => pcMagInM_nf hL E hDL hD hRn hLin hx hpos fy hyN
+  · exact powrGF_nf fun fy ax hx hpos => pcMagInM_nf hL E hDL hD hRn hLin href hx hpos fy hyN
 
 /-! ## The program -/
 

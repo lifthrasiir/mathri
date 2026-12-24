@@ -18,6 +18,7 @@ sign of a zero result on a finite input (`RN(x^y) = 0`) is not stated.
 -/
 module
 
+public import Mathri.F64.Result
 public import Mathri.F32.Ops
 public import Mathri.F32.Directed
 public import Mathri.F64.Directed
@@ -31,6 +32,7 @@ public import Mathri.IR.IntervalFails
 namespace Mathri.Pow
 
 open Mathri.F32 FloatLib.Floats
+open Mathri.F64 (RN64 Close64 infOf64 ovf64 max64)
 
 /-! ## The real functions -/
 
@@ -289,27 +291,6 @@ structure CertifiedPownfIn where
   sound : PownSpec32In fn.run
 
 /-! ## binary64 -/
-
-/-- The binary64 overflow threshold: from it up, `RN` gives `+∞`. -/
-irreducible_def ovf64 : ℝ := 2 ^ 1024 - 2 ^ 970
-
-/-- The largest finite binary64 value. -/
-irreducible_def max64 : ℝ := 2 ^ 1024 - 2 ^ 971
-
-/-- `±∞` in binary64, with the sign of `r`. -/
-noncomputable def infOf64 (r : ℝ) : Binary64 :=
-  ExecFloat.Binary.ofNatBits (if r < 0 then 0xfff0000000000000 else 0x7ff0000000000000)
-
-/-- Correct rounding of a real result: `RN(r)` below the overflow threshold, `±∞` from it up. -/
-def RN64 (z : Binary64) (r : ℝ) : Prop :=
-  (|r| < ovf64 → F64.Fin64 z ∧ F64.val z = Formats.BinaryInterchange.Model.roundAt F64.fmt r) ∧
-  (ovf64 ≤ |r| → z = infOf64 r)
-
-/-- Within `2^p` ulp of a real result, or `±∞` where a value within `2^p` ulp of it lies beyond
-the largest finite value. -/
-def Close64 (z : Binary64) (r : ℝ) (p : ℤ) : Prop :=
-  (F64.Fin64 z ∧ |F64.val z - r| ≤ 2 ^ p * F64.ulp r) ∨
-    (z = infOf64 r ∧ max64 < |r| + 2 ^ p * F64.ulp r)
 
 def PowEnds64 (f : Binary64 → Binary64 → Binary64) : Prop :=
   PowEnds ExecFloat.Binary.isNaN ExecFloat.Binary.isFinite F64.val ExecFloat.Binary.toNatBits

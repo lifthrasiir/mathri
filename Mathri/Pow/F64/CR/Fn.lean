@@ -12,7 +12,9 @@ program `acc` (on `W`, `wy`) and the exact path's program `ex` (on `ax`, `y`, wh
                                 test passes, else the accurate path
     otherwise                 → the accurate path
 
-The accurate path is the cold C function `pow_accurate(W, wy, ax, y)`: the word of `acc` on
+The accurate path is the cold C function `pow_accurate(W, wy, ax, y)` (`_nofma` without FMA, as
+`pow_accurate_word`: `acc` is the double-double mid path with the integer path behind it,
+`Mathri.Pow.paMidAccIR`): the word of `acc` on
 `W = l64AccW x` and `wy` (`pow_accurate_word`), or, when that word is `paUnd`, the word of the
 exact path `pow_exact(ax, y)`, which fails when it cannot decide.
 
@@ -21,6 +23,7 @@ computes them).
 -/
 module
 
+public import Mathri.F64.Word
 public import Mathri.Pow.F64.CR.Fast
 import Mathri.Pow.F64.CR.Acc
 import Mathri.Pow.F64.P0.Spec
@@ -40,21 +43,18 @@ variable {nf : Bool}
 
 def w1025 : Nat := 0x4090040000000000
 def wM1076 : Nat := 0xc090d00000000000
-def wM1021 : Nat := 0xc08fe80000000000
 def w1023 : Nat := 0x408ff80000000000
-
-/-- `paUnd` as a word. -/
-def wUnd : BitVec 64 := 0xffffffffffffffff#64
 
 /-! ## The program -/
 
 /-- The accurate path's function, on `[y, ax, wy, W]`: the word of `acc` on `W` and `y`'s
 significand `Y` and top bits `E` (`paYw`, `paEw`), or, when it is `paUnd`, the exact path's word on
 `ax`, `y`; with the exception flags of its result. -/
-def pcAccBodyIR (acc : Exp [.u64, .u64, .u64] .u64) (ex : Exp [.f64, .u64] .u64) :
+def pcAccBodyIR (nf : Bool) (acc : Exp [.u64, .u64, .u64] .u64) (ex : Exp [.f64, .u64] .u64) :
     Exp [.f64, .u64, .u64, .u64] .u64 :=
   -- aw: [y, ax, wy, W]
-  .let_ (.call (ps := [.u64, .u64, .u64]) "pow_accurate_word" .dontCare acc
+  .let_ (.call (ps := [.u64, .u64, .u64])
+    (if nf then "pow_accurate_word_nofma" else "pow_accurate_word") .dontCare acc
     (.tcons (.shr (v# 2) 52)
       (.tcons (.or (.and (v# 2) (.word 0xfffffffffffff#64)) (.word 0x10000000000000#64))
       (.tcons (v# 3) .tnil))))
@@ -69,9 +69,10 @@ def pcAccBodyIR (acc : Exp [.u64, .u64, .u64] .u64) (ex : Exp [.f64, .u64] .u64)
     (.ite (.ult (v# 0) (.word 0x0010000000000001#64)) (.flag .underflow (.f64 1) (v# 0)) (v# 0))))
 
 /-- The call of the accurate path on `W`, `wy`, `ax`, `y`. -/
-def pcAccIR (acc : Exp [.u64, .u64, .u64] .u64) (ex : Exp [.f64, .u64] .u64) {Γ : List Ty}
-    (W wy ax : Exp Γ .u64) (y : Exp Γ .f64) : Exp Γ .u64 :=
-  .call (ps := [.u64, .u64, .u64, .f64]) "pow_accurate" .cold (pcAccBodyIR acc ex)
+def pcAccIR (nf : Bool) (acc : Exp [.u64, .u64, .u64] .u64) (ex : Exp [.f64, .u64] .u64)
+    {Γ : List Ty} (W wy ax : Exp Γ .u64) (y : Exp Γ .f64) : Exp Γ .u64 :=
+  .call (ps := [.u64, .u64, .u64, .f64]) (if nf then "pow_accurate_nofma" else "pow_accurate")
+    .cold (pcAccBodyIR nf acc ex)
     (.tcons W (.tcons wy (.tcons ax (.tcons y .tnil))))
 
 /-- `W` from `x'` and `ax`: the word of `x'` with the top bit set when `x` is subnormal. -/
@@ -96,7 +97,7 @@ def pcFastIR (nf : Bool) (acc : Exp [.u64, .u64, .u64] .u64) (ex : Exp [.f64, .u
   -- [ub, lb, e, fl', sb, fl, th', th, tl, th, ln, hn, l, h, x', a, y, ax]
   (.ite (.eq (.bits64 (v# 1)) (.bits64 (v# 0)))
     (.iadd (.bits64 (v# 1)) (.shl (.shr (v# 4) 12) 52))
-    (pcAccIR acc ex (pcWIR (v# 14) (v# 17)) (.bits64 (v# 16)) (v# 17) (v# 16))))))))
+    (pcAccIR nf acc ex (pcWIR (v# 14) (v# 17)) (.bits64 (v# 16)) (v# 17) (v# 16))))))))
 
 /-- The core from `th`, `tl` on, context `[tl, th, ln, hn, l, h, x', a, y, ax]`. -/
 def pcBodyIR (nf : Bool) (acc : Exp [.u64, .u64, .u64] .u64) (ex : Exp [.f64, .u64] .u64) (E : E64Words) :
@@ -105,8 +106,8 @@ def pcBodyIR (nf : Bool) (acc : Exp [.u64, .u64, .u64] .u64) (ex : Exp [.f64, .u
     (.ite (.lt64 (.f64 wM1076) (v# 1))
       (.ite (.lt64 (.f64 wM1021) (v# 1))
         (.ite (.lt64 (v# 1) (.f64 w1023)) (pcFastIR nf acc ex E)
-          (pcAccIR acc ex (pcWIR (v# 6) (v# 9)) (.bits64 (v# 8)) (v# 9) (v# 8)))
-        (pcAccIR acc ex (pcWIR (v# 6) (v# 9)) (.bits64 (v# 8)) (v# 9) (v# 8)))
+          (pcAccIR nf acc ex (pcWIR (v# 6) (v# 9)) (.bits64 (v# 8)) (v# 9) (v# 8)))
+        (pcAccIR nf acc ex (pcWIR (v# 6) (v# 9)) (.bits64 (v# 8)) (v# 9) (v# 8)))
       (.flag .underflow (.f64 1) (.word 0#64)))
     (.flag .overflow (.f64 0x7fe0000000000000) (.word 0x7ff0000000000000#64))
 

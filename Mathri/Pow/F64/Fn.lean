@@ -15,6 +15,7 @@ the magnitude word `ax` of `x` (finite, nonzero) and the exponent `y` as a binar
 -/
 module
 
+public import Mathri.F64.Word
 public import Mathri.Pow.F64.Kernel
 public import Mathri.Pow.F64.Scale
 public import Mathri.Log2.F64.Fn
@@ -30,12 +31,6 @@ open Mathri.Exp2 (E64Words e64Ker wM64 e64KerIR e64KerIR_eval)
 open Mathri.Log2 (L64Words l64Ker l64Pre l64KerIR l64KerIR_eval wMinN w1076 w1024 w2p52)
 
 variable {nf : Bool}
-
-/-- The binary64 value of a word. -/
-abbrev ofW64 (w : BitVec 64) : Binary64 := ExecFloat.Binary.ofNatBits w.toNat
-
-/-- The word of a binary64 value. -/
-abbrev word64 (x : Binary64) : BitVec 64 := BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)
 
 /-- `1024 + 2^-41`, `-1075`, `-1020` and `1022`. -/
 def w1024p : Nat := 0x4090000000000002

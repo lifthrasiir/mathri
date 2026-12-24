@@ -19,51 +19,53 @@ public import Mathri.Pow.F64.P0.LnOrd
 namespace Mathri.Pow.F64.CR.LnInst
 
 open Mathri.IR Mathri.Pow FloatLib.Floats
-open Mathri.Pow.F64.CR.Inst (coreName coreNameN lin rn)
+open Mathri.Pow.F64.CR.Inst (coreName coreNameN lin rn crAcc crAcc_ref crAcc_nf)
 
 /-- `mathri_pow_cr` without a fast path: the shell `powIR` around the core `pow_core_cr`. -/
 def powSlow : CertifiedPowCR where
   fn := ⟨"mathri_pow_cr", powIR fun ax y => pcCallIR false (coreName false)
-    (paAccIR AccData.D [.u64, .u64, .u64]) pxIR Log2.F64.Data.W Exp2.F64.Data.W ax y⟩
+    (crAcc false) pxIR Log2.F64.Data.W Exp2.F64.Data.W ax y⟩
   theorem_ := "Mathri.Pow.F64.CR.LnInst.powSlow"
   sound :=
     ⟨fun x y hd hf =>
       powCR_exact Log2.F64.Inst.inst Exp2.F64.Inst.inst Log2.F64.Inst.accOK AccData.ok rn lin
-        (coreName false) hf hd,
+        (coreName false) (crAcc_ref false) (crAcc_nf false) hf hd,
       by
         have h : ∀ x y, Fn2D.run ⟨"mathri_pow_cr", powIR fun ax y => pcCallIR false (coreName false)
-              (paAccIR AccData.D [.u64, .u64, .u64]) pxIR Log2.F64.Data.W Exp2.F64.Data.W ax y⟩ x y =
+              (crAcc false) pxIR Log2.F64.Data.W Exp2.F64.Data.W ax y⟩ x y =
             powG (pcMagW false Log2.F64.Data.W Exp2.F64.Data.W
-              (pcAcW (fun w => ExecFloat.Binary.ofNatBits w) (paAccIR AccData.D [.u64, .u64, .u64]) pxIR)) x y :=
+              (pcAcW (fun w => ExecFloat.Binary.ofNatBits w) (crAcc false) pxIR)) x y :=
           fun x y => by
             unfold Fn2D.run Exp.eval
-            exact powIR_eval (pcCallIR_ok (coreName false) (paAccIR AccData.D [.u64, .u64, .u64]) pxIR
+            exact powIR_eval (pcCallIR_ok (coreName false) (crAcc false) pxIR
               Log2.F64.Data.W Exp2.F64.Data.W) x y
         rw [funext₂ h]
         exact powG_endsD _,
-      fun x y hy => powCR_noFail Log2.F64.Inst.inst _ Log2.F64.Inst.accOK AccData.ok rn lin _ x y hy⟩
+      fun x y hy => powCR_noFail Log2.F64.Inst.inst _ Log2.F64.Inst.accOK AccData.ok rn lin _
+        (crAcc_ref false) (crAcc_nf false) x y hy⟩
 
 /-- `mathri_powr_cr` without a fast path: the shell `powrIR` around the same core. -/
 def powrSlow : CertifiedPowrCR where
   fn := ⟨"mathri_powr_cr", powrIR fun ax y => pcCallIR false (coreName false)
-    (paAccIR AccData.D [.u64, .u64, .u64]) pxIR Log2.F64.Data.W Exp2.F64.Data.W ax y⟩
+    (crAcc false) pxIR Log2.F64.Data.W Exp2.F64.Data.W ax y⟩
   theorem_ := "Mathri.Pow.F64.CR.LnInst.powrSlow"
   sound :=
     ⟨fun x y hd hf =>
       powrCR_exact Log2.F64.Inst.inst Exp2.F64.Inst.inst Log2.F64.Inst.accOK AccData.ok rn lin
-        (coreName false) hf hd,
+        (coreName false) (crAcc_ref false) (crAcc_nf false) hf hd,
       by
         have h : ∀ x y, Fn2D.run ⟨"mathri_powr_cr", powrIR fun ax y => pcCallIR false (coreName false)
-              (paAccIR AccData.D [.u64, .u64, .u64]) pxIR Log2.F64.Data.W Exp2.F64.Data.W ax y⟩ x y =
+              (crAcc false) pxIR Log2.F64.Data.W Exp2.F64.Data.W ax y⟩ x y =
             powrG (pcMagW false Log2.F64.Data.W Exp2.F64.Data.W
-              (pcAcW (fun w => ExecFloat.Binary.ofNatBits w) (paAccIR AccData.D [.u64, .u64, .u64]) pxIR)) x y :=
+              (pcAcW (fun w => ExecFloat.Binary.ofNatBits w) (crAcc false) pxIR)) x y :=
           fun x y => by
             unfold Fn2D.run Exp.eval
-            exact powrIR_eval (pcCallIR_ok (coreName false) (paAccIR AccData.D [.u64, .u64, .u64]) pxIR
+            exact powrIR_eval (pcCallIR_ok (coreName false) (crAcc false) pxIR
               Log2.F64.Data.W Exp2.F64.Data.W) x y
         rw [funext₂ h]
         exact powrG_endsD _,
-      fun x y hy => powrCR_noFail Log2.F64.Inst.inst _ Log2.F64.Inst.accOK AccData.ok rn lin _ x y hy⟩
+      fun x y hy => powrCR_noFail Log2.F64.Inst.inst _ Log2.F64.Inst.accOK AccData.ok rn lin _
+        (crAcc_ref false) (crAcc_nf false) x y hy⟩
 
 /-- `mathri_pow_cr` with FMA: Ziv's test on `pow_p0`'s fast path, otherwise `pow_cr_slow`. -/
 def pow_cr : CertifiedPowCR :=
@@ -78,19 +80,19 @@ def powr_cr : CertifiedPowrCR :=
 /-- `mathri_pown_cr` without a fast path: the shell `pownIR` around the core `pown_core_cr`. -/
 def pownSlow : CertifiedPownCR where
   fn := ⟨"mathri_pown_cr", pownIR fun ax n => pncCallIR false (coreNameN false) (coreName false)
-    (paAccIR AccData.D [.u64, .u64, .u64]) pxIR (paAccIR AccData.D [.u64, .u64, .u64])
+    (crAcc false) pxIR (paAccIR AccData.D [.u64, .u64, .u64])
     Log2.F64.Data.W Exp2.F64.Data.W ax n⟩
   theorem_ := "Mathri.Pow.F64.CR.LnInst.pownSlow"
   sound :=
     ⟨fun x n hxf hx0 hf =>
       pownCR_exact Log2.F64.Inst.inst Exp2.F64.Inst.inst Log2.F64.Inst.accOK AccData.ok rn lin
-        (coreNameN false) (coreName false) hf hxf hx0,
+        (coreNameN false) (coreName false) (crAcc_ref false) (crAcc_nf false) hf hxf hx0,
       by
         have h : ∀ x n, Fn2ND.run ⟨"mathri_pown_cr", pownIR fun ax n => pncCallIR false (coreNameN false)
-              (coreName false) (paAccIR AccData.D [.u64, .u64, .u64]) pxIR
+              (coreName false) (crAcc false) pxIR
               (paAccIR AccData.D [.u64, .u64, .u64]) Log2.F64.Data.W Exp2.F64.Data.W ax n⟩ x n =
             pownG (pncMagW false Log2.F64.Data.W Exp2.F64.Data.W (pcMagW false Log2.F64.Data.W Exp2.F64.Data.W
-              (pcAcW (fun w => ExecFloat.Binary.ofNatBits w) (paAccIR AccData.D [.u64, .u64, .u64]) pxIR))
+              (pcAcW (fun w => ExecFloat.Binary.ofNatBits w) (crAcc false) pxIR))
               (pncAcW (fun w => ExecFloat.Binary.ofNatBits w) (paAccIR AccData.D [.u64, .u64, .u64])))
               x n :=
           fun x n => by
@@ -100,7 +102,8 @@ def pownSlow : CertifiedPownCR where
         rw [funext₂ h]
         exact pownG_ends _,
       fun x n h1 h2 =>
-        pownCR_noFail Log2.F64.Inst.inst _ Log2.F64.Inst.accOK AccData.ok rn lin _ _ x h1 h2⟩
+        pownCR_noFail Log2.F64.Inst.inst _ Log2.F64.Inst.accOK AccData.ok rn lin _ _
+        (crAcc_ref false) (crAcc_nf false) x h1 h2⟩
 
 /-- `mathri_pown_cr` with FMA: Ziv's test on `pow_p0`'s fast path with `y = n`, otherwise
 `pown_cr_slow`. -/

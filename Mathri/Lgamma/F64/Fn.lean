@@ -29,7 +29,7 @@ public import Mathri.Lgamma.F64.Tiny
 namespace Mathri.Lgamma
 
 open Mathri.IR Mathri.F64 Mathri.Tgamma FloatLib.Floats
-open Mathri.Pow (word64 ofW64 pdTP pdTPIR pdTPIR_eval pdMA pdMAIR pdMAIR_eval yNotIntD yNotIntDIR
+open Mathri.Pow (pdTP pdTPIR pdTPIR_eval pdMA pdMAIR pdMAIR_eval yNotIntD yNotIntDIR
   yNotIntDIR_eval)
 open Mathri.Log2 (L64Words l64KerN l64KerNIR l64KerNIR_eval l64Pre w1024 w1076 w2p52 wMinN)
 open Mathri.Pow.F64.Ln (wLN2H wLN2L)

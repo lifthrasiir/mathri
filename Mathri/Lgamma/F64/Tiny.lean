@@ -19,7 +19,6 @@ namespace Mathri.Lgamma
 
 open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 open Mathri.Log2 (L64Words L64Inst)
-open Mathri.Pow (ofW64 word64)
 
 set_option exponentiation.threshold 2000
 

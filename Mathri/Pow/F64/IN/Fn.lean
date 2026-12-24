@@ -3,7 +3,7 @@ The interval versions of the binary64 powers, `pow_in`, `powr_in` and `pown_in`,
 programs and their Lean models.
 
 The core (`pcMagInWIR`, on `ax = |x|` and `y`) is that of `pow_cr` (`Mathri.Pow.pcMagWIR`) with
-the ends of `X^y` as one word (`Mathri.Pow.InN64`) where `pow_cr` has a rounding:
+the ends of `X^y` as one word (`Mathri.F64.InN64`) where `pow_cr` has a rounding:
 
     y = 1 → [X, X] (exact; `pown(x, 1)` makes it common)
     |y| ≥ 2^64 → [1, 1] for X = 1, else [largest finite, +∞] or [0, 2^-1074]
@@ -23,7 +23,7 @@ module
 public import Mathri.Pow.F64.CR.Fn
 public import Mathri.Pow.F64.CR.FnEval
 public import Mathri.Pow.F64.FnN
-public import Mathri.Pow.F64.IN.Ends
+public import Mathri.F64.EndsW
 public import Mathri.Pow.F64.IN.LinAcc
 public import Mathri.Exp2.F64.IN.Fn
 public import Mathri.Pow.F64.IN.Exact
@@ -48,10 +48,12 @@ abbrev Ends64 := Binary64 × Binary64 × Unit
 the exact check `ex` (`pxvIR`, the C function `pow_exact_in`) on `aw`, `ax`, `y`, which returns `aw`
 or fails. The check is a parameter, as the exact path of `pow_cr`'s core is: proofs about the core
 see only what `pxvIR_eval` and `pxvIR_fails` say of it, and the kernel does not walk its program. -/
-def pcAccInBodyIR (acc : Exp [.u64, .u64, .u64] .u64) (ex : Exp [.f64, .u64, .u64] .u64) :
+def pcAccInBodyIR (nf : Bool) (acc : Exp [.u64, .u64, .u64] .u64)
+    (ex : Exp [.f64, .u64, .u64] .u64) :
     Exp [.f64, .u64, .u64, .u64] .u64 :=
   -- aw: [y, ax, wy, W]
-  .let_ (.call (ps := [.u64, .u64, .u64]) "pow_accurate_in_word" .cold acc
+  .let_ (.call (ps := [.u64, .u64, .u64])
+    (if nf then "pow_accurate_in_word_nofma" else "pow_accurate_in_word") .cold acc
     (.tcons (.shr (v# 2) 52)
       (.tcons (.or (.and (v# 2) (.word 0xfffffffffffff#64)) (.word 0x10000000000000#64))
       (.tcons (v# 3) .tnil))))
@@ -62,10 +64,11 @@ def pcAccInBodyIR (acc : Exp [.u64, .u64, .u64] .u64) (ex : Exp [.f64, .u64, .u6
     (v# 0))
 
 /-- The call of the accurate path on `W`, `wy`, `ax`, `y`, as the C function `pow_accurate_in`. -/
-def pcAccInIR (acc : Exp [.u64, .u64, .u64] .u64) (ex : Exp [.f64, .u64, .u64] .u64) {Γ : List Ty}
-    (W wy ax : Exp Γ .u64)
+def pcAccInIR (nf : Bool) (acc : Exp [.u64, .u64, .u64] .u64) (ex : Exp [.f64, .u64, .u64] .u64)
+    {Γ : List Ty} (W wy ax : Exp Γ .u64)
     (y : Exp Γ .f64) : Exp Γ .u64 :=
-  .call (ps := [.u64, .u64, .u64, .f64]) "pow_accurate_in" .cold (pcAccInBodyIR acc ex)
+  .call (ps := [.u64, .u64, .u64, .f64])
+    (if nf then "pow_accurate_in_nofma" else "pow_accurate_in") .cold (pcAccInBodyIR nf acc ex)
     (.tcons W (.tcons wy (.tcons ax (.tcons y .tnil))))
 
 /-- The fast path and its test, on `[tl, th, ln, hn, l, h, x', a, y, ax]`. -/
@@ -87,7 +90,7 @@ def pcFastInIR (nf : Bool) (acc : Exp [.u64, .u64, .u64] .u64) (ex : Exp [.f64, 
   -- [e, d, y', fl', sb, fl, th', th, tl, th, ln, hn, l, h, x', a, y, ax]
   (.ite (.lt64 (v# 0) (.ofBits64 (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64))))
     (.isub (.iadd (.bits64 (v# 2)) (.shl (.shr (v# 4) 12) 52)) (.shr (.bits64 (v# 1)) 63))
-    (pcAccInIR acc ex (pcWIR (v# 14) (v# 17)) (.bits64 (v# 16)) (v# 17) (v# 16))))))))
+    (pcAccInIR nf acc ex (pcWIR (v# 14) (v# 17)) (.bits64 (v# 16)) (v# 17) (v# 16))))))))
 
 /-- The core from `th`, `tl` on, context `[tl, th, ln, hn, l, h, x', a, y, ax]`. -/
 def pcBodyInIR (nf : Bool) (acc : Exp [.u64, .u64, .u64] .u64) (ex : Exp [.f64, .u64, .u64] .u64)
@@ -97,8 +100,8 @@ def pcBodyInIR (nf : Bool) (acc : Exp [.u64, .u64, .u64] .u64) (ex : Exp [.f64, 
     (.ite (.lt64 (.f64 wM1076) (v# 1))
       (.ite (.lt64 (.f64 wM1021) (v# 1))
         (.ite (.lt64 (v# 1) (.f64 w1023)) (pcFastInIR nf acc ex E)
-          (pcAccInIR acc ex (pcWIR (v# 6) (v# 9)) (.bits64 (v# 8)) (v# 9) (v# 8)))
-        (pcAccInIR acc ex (pcWIR (v# 6) (v# 9)) (.bits64 (v# 8)) (v# 9) (v# 8)))
+          (pcAccInIR nf acc ex (pcWIR (v# 6) (v# 9)) (.bits64 (v# 8)) (v# 9) (v# 8)))
+        (pcAccInIR nf acc ex (pcWIR (v# 6) (v# 9)) (.bits64 (v# 8)) (v# 9) (v# 8)))
       (.word 0#64))
     (.word 0x7ff0000000000000#64)
 

@@ -1,6 +1,6 @@
 /-
 The shells of `pow_in`, `pown_in` and `powr_in` keep their promises around any core whose word
-encloses `X^y` (`Mathri.Pow.InN64`).
+encloses `X^y` (`Mathri.F64.InN64`).
 
 Each program computes the two shells of the correctly rounded programs (`powG`, …) around the lower
 and the upper end of the core's word (`decLo64`, `decHi64`), swapped when the first is negative

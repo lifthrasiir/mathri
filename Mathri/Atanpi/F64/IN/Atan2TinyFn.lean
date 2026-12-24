@@ -4,14 +4,14 @@ The tiny branch of the binary64 `atan2pi_in` as a MathriIR program (`a2pTinyInIR
 `atan2pi_in_tiny(a, b)`, which takes `a1 = a·2^64` for a subnormal `a` (`a` otherwise) and runs the
 word program `w` on the words of `a1`, `b` and the flag `s` of the `2^64` (`a2pTinyW`, as in
 `atan2pi_cr`), then the ends of the word as the binary64 powers' interval versions decode them
-(`Mathri.Pow.decLo64`, `Mathri.Pow.decHi64`). With `pow`'s interval output (`gTOutIn`) the word is
+(`Mathri.F64.decLo64`, `Mathri.F64.decHi64`). With `pow`'s interval output (`gTOutIn`) the word is
 `paOutIn`; this branch never fails.
 -/
 module
 
 public import Mathri.Atanpi.F64.CR.Atan2TinyFn
 public import Mathri.Atan2.F64.IN.Tiny
-public import Mathri.Pow.F64.IN.Ends
+public import Mathri.F64.EndsW
 
 @[expose] public section
 
@@ -19,7 +19,6 @@ namespace Mathri.Atanpi
 
 open Mathri.IR Mathri.F64 FloatLib.Floats
 open Mathri.Atan2 (a2WordF Tiny64Ctx Tiny64InOK a2PairIR)
-open Mathri.Pow (decLo64 decHi64 ofW64)
 
 /-- The cold function on `[b, a]`: the word of the accurate tiny path. -/
 def a2pTinyInBodyIR (w : Exp [.u64, .u64, .u64] .u64) : Exp [.f64, .f64] .u64 :=

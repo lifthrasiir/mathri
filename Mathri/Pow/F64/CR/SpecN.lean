@@ -152,19 +152,20 @@ private theorem pncMagW_cr (pool : ℕ → Binary32) {L : L64Words} {c1h c1l c2h
     (hLin : paLinOK D = true) {ex : Exp [.f64, .u64] .u64}
     (hEx : ∀ ax y, Fin64 (ofW64 ax) → 0 < val (ofW64 ax) → Fin64 y →
       pcExFails pool ex ax y = false → RN64 (ofW64 (pcExF pool ex ax y)) (val (ofW64 ax) ^ val y))
-    {ax n : BitVec 64} (hx : Fin64 (ofW64 ax)) (hpos : 0 < val (ofW64 ax))
-    (hf : pncMagFails nf L E (pcMagFails nf L E (pcAcFails pool (paAccIR D [.u64, .u64, .u64]) ex))
+    {acc : Exp [.u64, .u64, .u64] .u64}
+    (href : PaRef pool D acc) {ax n : BitVec 64} (hx : Fin64 (ofW64 ax)) (hpos : 0 < val (ofW64 ax))
+    (hf : pncMagFails nf L E (pcMagFails nf L E (pcAcFails pool acc ex))
       (pncAcFails pool (paAccIR D [.u64, .u64, .u64])) ax n = false) :
-    (pncMagW nf L E (pcMagW nf L E (pcAcW pool (paAccIR D [.u64, .u64, .u64]) ex))
+    (pncMagW nf L E (pcMagW nf L E (pcAcW pool acc ex))
         (pncAcW pool (paAccIR D [.u64, .u64, .u64])) ax n).toNat < 2 ^ 63 ∧
-      RN64 (ofW64 (pncMagW nf L E (pcMagW nf L E (pcAcW pool (paAccIR D [.u64, .u64, .u64]) ex))
+      RN64 (ofW64 (pncMagW nf L E (pcMagW nf L E (pcAcW pool acc ex))
         (pncAcW pool (paAccIR D [.u64, .u64, .u64])) ax n)) (val (ofW64 ax) ^ n.toInt) := by
   unfold pncMagW
   unfold pncMagFails at hf
   by_cases hs : pncSmall n = true
   · rw [ite_eq_left hs] at hf ⊢
     obtain ⟨fy, vy⟩ := cvt64_small ((pncSmall_iff n).1 hs)
-    obtain ⟨h1, h2⟩ := pcMagW_cr hL hE (pcAc_ok pool hL hDL hD hRn hLin hEx) hx hpos fy hf
+    obtain ⟨h1, h2⟩ := pcMagW_cr hL hE (pcAc_ok_ref pool hL hDL hD hRn hLin hEx href) hx hpos fy hf
     rw [vy, Real.rpow_intCast] at h2
     exact ⟨h1, h2⟩
   rw [ite_eq_right hs] at hf ⊢
@@ -246,24 +247,28 @@ private theorem pncCallIR_fok (name powName : String) {accP : Exp [.u64, .u64, .
 
 /-- **A run of the program that does not fail rounds `x^n` correctly**, with no axiom: `pown`'s
 shell around the core's call, with `pow`'s core `powName` for `|n| ≤ 2^53`, the accurate path
-`paAccIR D` and the exact path `pxIR`. -/
+an accurate path of `PaRef` and the exact path `pxIR`. -/
 theorem pownCR_exact {L : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hI : L64Inst L c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9)
     {E : E64Words} {c1 c2 c3 c4 : ℚ} (hE : E64Inst E c1 c2 c3 c4) {DL : L64AccData}
     (hDL : L64AccOK L DL = true) {D : PAccData} (hD : PAccOK D) (hRn : D.Rn = DL.Rn)
-    (hLin : paLinOK D = true) (name powName : String) {x : Binary64} {n : BitVec 64}
-    (hf : (pownIR (fun ax n => pncCallIR nf name powName (paAccIR D [.u64, .u64, .u64]) pxIR
+    (hLin : paLinOK D = true) (name powName : String)
+    {acc : Exp [.u64, .u64, .u64] .u64}
+    (href : PaRef (fun w => ExecFloat.Binary.ofNatBits w) D acc)
+    (hacc : ∀ ρ, acc.failsP (fun w => ExecFloat.Binary.ofNatBits w) ρ = false)
+    {x : Binary64} {n : BitVec 64}
+    (hf : (pownIR (fun ax n => pncCallIR nf name powName acc pxIR
       (paAccIR D [.u64, .u64, .u64]) L E ax n)).failsP
       (fun w => ExecFloat.Binary.ofNatBits w) (.cons n (.cons x .nil)) = false)
     (hxf : Fin64 x) (hx0 : val x ≠ 0) :
-    RN64 ((pownIR (fun ax n => pncCallIR nf name powName (paAccIR D [.u64, .u64, .u64]) pxIR
+    RN64 ((pownIR (fun ax n => pncCallIR nf name powName acc pxIR
       (paAccIR D [.u64, .u64, .u64]) L E ax n)).evalP
       (fun w => ExecFloat.Binary.ofNatBits w) (.cons n (.cons x .nil))) (val x ^ n.toInt) := by
-  rw [pownIR_fails (pncCallIR_fok name powName (paAccIR_nf D) _ (paAccIR_nf D) L E)] at hf
+  rw [pownIR_fails (pncCallIR_fok name powName hacc _ (paAccIR_nf D) L E)] at hf
   rw [pownIR_eval (pncCallIR_ok name powName _ _ _ L E)]
   refine (pownG_dom_at _ (fun z r => r ≠ 0 ∧ RN64 z r) ⟨one_ne_zero, rn64_one⟩
     (fun m r hm h => ⟨neg_ne_zero.2 h.1, rn64_neg hm h.1 h.2⟩) (fun hn h1 h2 => ?_) hxf hx0).2
-  obtain ⟨hm, hc⟩ := pncMagW_cr _ hI hE hDL hD hRn hLin (fun ax y => px_ex _ ax y) h1 h2
+  obtain ⟨hm, hc⟩ := pncMagW_cr _ hI hE hDL hD hRn hLin (fun ax y => px_ex _ ax y) href h1 h2
     (pownGF_mag hf hxf hx0 hn)
   exact ⟨hm, (zpow_pos h2 _).ne', hc⟩
 
@@ -271,19 +276,24 @@ theorem pownCR_exact {L : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
 theorem pownCR_noFail {L : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hI : L64Inst L c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) (E : E64Words) {DL : L64AccData}
     (hDL : L64AccOK L DL = true) {D : PAccData} (hD : PAccOK D) (hRn : D.Rn = DL.Rn)
-    (hLin : paLinOK D = true) (name powName : String) (x : Binary64) {n : BitVec 64}
+    (hLin : paLinOK D = true) (name powName : String)
+    {acc : Exp [.u64, .u64, .u64] .u64}
+    (href : PaRef (fun w => ExecFloat.Binary.ofNatBits w) D acc)
+    (hacc : ∀ ρ, acc.failsP (fun w => ExecFloat.Binary.ofNatBits w) ρ = false)
+    (x : Binary64) {n : BitVec 64}
     (hn1 : -180 ≤ n.toInt) (hn2 : n.toInt ≤ 13113) :
-    (pownIR (fun ax n => pncCallIR nf name powName (paAccIR D [.u64, .u64, .u64]) pxIR
+    (pownIR (fun ax n => pncCallIR nf name powName acc pxIR
       (paAccIR D [.u64, .u64, .u64]) L E ax n)).failsP
       (fun w => ExecFloat.Binary.ofNatBits w) (.cons n (.cons x .nil)) = false := by
-  rw [pownIR_fails (pncCallIR_fok name powName (paAccIR_nf D) _ (paAccIR_nf D) L E)]
+  rw [pownIR_fails (pncCallIR_fok name powName hacc _ (paAccIR_nf D) L E)]
   refine pownGF_nf (fun ax hx hpos => ?_) x
   unfold pncMagFails
   have hn : |n.toInt| ≤ 2 ^ 53 := abs_le.2 ⟨by omega, by omega⟩
   rw [ite_eq_left ((pncSmall_iff n).2 hn)]
   obtain ⟨fy, vy⟩ := cvt64_small hn
   exact pcMag_nf hI E
-    (pcAc_nf _ hI hDL hD hRn hLin fun ax y hx hpos fy hy0 hm => pxIR_nf _ ax y hx hpos fy hy0 hm)
+    (pcAc_nf_ref _ hI hDL hD hRn hLin
+      (fun ax y hx hpos fy hy0 hm => pxIR_nf _ ax y hx hpos fy hy0 hm) href)
     hx hpos fy ⟨n.toInt, vy, hn1, hn2⟩
 
 end Mathri.Pow

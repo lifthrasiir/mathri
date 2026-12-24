@@ -9,7 +9,8 @@ nonzero `x` and the word of `n ≠ 0`:
                      on `Y = |n|`, `E = 1075` and the sign of `n` at `2048`
 
 The accurate path of the second case is the cold C function `pown_accurate_in(W, n, ax, nh, nl)`:
-the word of `acc` (`pow_accurate_in_word`, shared with `pow_in`) when it is an enclosure, or, when
+the word of `acc` (`pow_accurate_in_int`, the integer path, shared with `pow_in`)
+when it is an enclosure, or, when
 it names a binary64 near `x^n` (top bit set), a failure that reports `|x|`, `nh` and `nl`: no axiom
 reaches `|n| > 2^53`.
 
@@ -38,7 +39,7 @@ variable {nf : Bool}
 on `W`, `|n|` and `1075` (`+ 2048` for `n < 0`), or, when its top bit is set, a failure. -/
 def pncAccInBodyIR (acc : Exp [.u64, .u64, .u64] .u64) : Exp [.f64, .f64, .u64, .u64, .u64] .u64 :=
   -- aw: [nl, nh, ax, n, W]
-  .let_ (.call (ps := [.u64, .u64, .u64]) "pow_accurate_in_word" .cold acc
+  .let_ (.call (ps := [.u64, .u64, .u64]) "pow_accurate_in_int" .cold acc
     (.tcons (.ite (.ult (.word 0x7fffffffffffffff#64) (v# 3)) (.word 3123#64) (.word 1075#64))
       (.tcons (.ite (.ult (.word 0x7fffffffffffffff#64) (v# 3)) (.isub (.word 0#64) (v# 3)) (v# 3))
       (.tcons (v# 4) .tnil))))
@@ -126,18 +127,19 @@ def pncBigInIR (nf : Bool) (acc : Exp [.u64, .u64, .u64] .u64) (L : L64Words) (E
 
 /-- The whole core, context `[n, ax]`: `pow_in`'s core (the C function `powName`) for
 `|n| ≤ 2^53`, else `pncBigInIR`. -/
-def pncMagInWIR (nf : Bool) (powName : String) (acc : Exp [.u64, .u64, .u64] .u64) (L : L64Words)
-    (E : E64Words) : Exp [.u64, .u64] .u64 :=
+def pncMagInWIR (nf : Bool) (powName : String) (accP acc : Exp [.u64, .u64, .u64] .u64)
+    (L : L64Words) (E : E64Words) : Exp [.u64, .u64] .u64 :=
   .ite (.ult (.iadd (v# 0) (.word 0x20000000000000#64)) (.word 0x40000000000001#64))
-    (pcInCallIR nf powName acc L E (v# 1) (.cvt64 (v# 0)))
+    (pcInCallIR nf powName accP L E (v# 1) (.cvt64 (v# 0)))
     -- `|x| = 1`: `1^n = 1` exactly, the only binary64 value of `x^n` for `|n| > 2^53`
     (.ite (.eq (v# 1) (.word 0x3ff0000000000000#64)) (.word 0xbff0000000000000#64)
       (pncBigInIR nf acc L E))
 
 /-- The call of the core on `(ax, n)`, as the C function `name`. -/
-def pncInCallIR (nf : Bool) (name powName : String) (acc : Exp [.u64, .u64, .u64] .u64)
+def pncInCallIR (nf : Bool) (name powName : String) (accP acc : Exp [.u64, .u64, .u64] .u64)
     (L : L64Words) (E : E64Words) {Γ : List Ty} (ax : Exp Γ .u64) (n : Exp Γ .u64) : Exp Γ .u64 :=
-  .call (ps := [.u64, .u64]) name .hot (pncMagInWIR nf powName acc L E) (.tcons ax (.tcons n .tnil))
+  .call (ps := [.u64, .u64]) name .hot (pncMagInWIR nf powName accP acc L E)
+    (.tcons ax (.tcons n .tnil))
 
 /-! ## The models -/
 

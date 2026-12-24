@@ -4,7 +4,7 @@
 `f = arctan(Q)/π` (the strict `Mathri.TMD.atan2pi_in_tmd` on `x > 0`, `|y| < |x|`), the ends of the
 word are strict. As `atan2pi_cr`'s tiny branch (`a2pTiny_word`, `t_main`) with `pow`'s interval
 output: `ie' > 0` gives `InN64` by `Mathri.Pow.paOutIn_in`; `ie' = 0` gives the word `0` and
-`f < 2^-1100` (`Mathri.Pow.inN_zero`).
+`f < 2^-1100` (`Mathri.F64.inN_zero`).
 -/
 module
 
@@ -22,7 +22,7 @@ namespace Mathri.Atanpi
 
 open Mathri.IR Mathri.IR.Lin Mathri.F64 FloatLib.Floats
 open Mathri.Atan2 (A2AccData A2AccInst A2LinOK a2WordF)
-open Mathri.Pow (paOutIn InN64 decLo64 decHi64 ofW64)
+open Mathri.Pow (paOutIn)
 
 set_option exponentiation.threshold 2000
 
@@ -81,7 +81,7 @@ theorem a2pTinyIn_enclX {a b : Binary64} (fa : Fin64 a) (fb : Fin64 b) (ha : 0 <
       (Real.arctan (val a / val b) / Real.pi) := by
   obtain ⟨wa, wb, s, hd, hF, hW⟩ := a2pTiny_wordIn pool hL fa fb ha hb hQ
   obtain ⟨hR, hpos, hzero⟩ := t_main hD wa wb s hd
-  refine Mathri.Pow.dec_enclX64 ?_
+  refine Mathri.F64.dec_enclX64 ?_
   rw [hW, ← hF]
   by_cases hIE : 0 < a2tIE D wa wb s
   · have hs := hpos hIE
@@ -101,7 +101,7 @@ theorem a2pTinyIn_enclX {a b : Binary64} (fa : Fin64 a) (fb : Fin64 b) (ha : 0 <
   · have h0 : a2tIE D wa wb s = 0 := by omega
     obtain ⟨f0, f1⟩ := hzero h0
     rw [h0, show paOutIn (a2tRr D wa wb s) 0 = 0 by unfold paOutIn; simp]
-    exact Mathri.Pow.inN_zero f0 (lt_trans f1 (by norm_num))
+    exact Mathri.F64.inN_zero f0 (lt_trans f1 (by norm_num))
 
 end
 

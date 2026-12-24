@@ -8,7 +8,9 @@ the axiom `Mathri.TMD.pow_in_tmd`).
 * `pcAcIn_word`: `paOutIn_spec` and `paOutIn_near` on `paAcc_nearW`'s bound;
 * `pcAcIn_in`: a word with the top bit set passes the exact check only where `x^y` is its binary64
   (`pxv_sound`);
-* `pcAcIn_nf`: there the binary64 is `x^y` (`pow_in_mid`), which passes the check (`pxv_complete`).
+* `pcAcIn_nf`: there the binary64 is `x^y` (`pow_in_mid`), which passes the check (`pxv_complete`);
+* `PaInRef`, `pcAcIn_in_ref`, `pcAcIn_nf_ref`: the same for a word program that runs `paAccInIR`
+  unless it encloses `x^y` itself (the double-double mid path, `Mathri.Pow.paMidAccIR`).
 -/
 module
 
@@ -211,5 +213,63 @@ theorem pcAcIn_nf (pool : ℕ → Binary32) {W : L64Words}
   · rw [e63]
     simp only [Bool.and_eq_false_iff]
     exact .inl (decide_eq_false (by omega))
+
+/-- `acc` is the interval accurate path `paAccInIR D` unless it encloses `x^y` itself, below
+`2^63`. -/
+def PaInRef (pool : ℕ → Binary32) (D : PAccData) (acc : Exp [.u64, .u64, .u64] .u64) : Prop :=
+  ∀ ax y, Fin64 (ofW64 ax) → 0 < val (ofW64 ax) → Fin64 y →
+    pcAccF pool acc (pcWW ax) (word64 y) =
+        pcAccF pool (paAccInIR D [.u64, .u64, .u64]) (pcWW ax) (word64 y) ∨
+      ((pcAccF pool acc (pcWW ax) (word64 y)).toNat < 2 ^ 63 ∧
+        InN64 (pcAccF pool acc (pcWW ax) (word64 y)).toNat (val (ofW64 ax) ^ val y))
+
+/-- A word below `2^63` passes `pcAcInM` as it is. -/
+private theorem pcAcInM_low {aw ax : BitVec 64} {y : Binary64} (h : aw.toNat < 2 ^ 63) :
+    pcAcInM aw ax y = aw ∧ pcAcInMF aw ax y = false := by
+  have ht : decide ((0x7fffffffffffffff#64).toNat < aw.toNat) = false := by
+    rw [show (0x7fffffffffffffff#64).toNat = 2 ^ 63 - 1 from rfl]
+    exact decide_eq_false (by omega)
+  unfold pcAcInM pcAcInMF
+  simp only [ht, Bool.false_eq_true, ite_false, Bool.false_and, and_self]
+
+/-- `pcAcIn_in` for any accurate path of `PaInRef`. -/
+theorem pcAcIn_in_ref (pool : ℕ → Binary32) {W : L64Words}
+    {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+    (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) {DL : L64AccData}
+    (hDL : L64AccOK W DL = true) {D : PAccData} (hD : PAccOK D) (hRn : D.Rn = DL.Rn)
+    (hLin : paLinOK D = true) {acc : Exp [.u64, .u64, .u64] .u64} (href : PaInRef pool D acc) :
+    PcAcInOK (pcAcInW pool acc) (pcAcInFails pool acc) := by
+  intro ax y hx hpos fy hbe1 hbe2 hyL hf
+  rcases href ax y hx hpos fy with h | ⟨hlt, hin⟩
+  · have e1 : pcAcInW pool acc ax y = pcAcInW pool (paAccInIR D [.u64, .u64, .u64]) ax y := by
+      unfold pcAcInW; rw [h]
+    have e2 : pcAcInFails pool acc ax y =
+        pcAcInFails pool (paAccInIR D [.u64, .u64, .u64]) ax y := by
+      unfold pcAcInFails; rw [h]
+    rw [e1]; rw [e2] at hf
+    exact pcAcIn_in pool hI hDL hD hRn hLin ax y hx hpos fy hbe1 hbe2 hyL hf
+  · have e : pcAcInW pool acc ax y = pcAccF pool acc (pcWW ax) (word64 y) := by
+      unfold pcAcInW; exact (pcAcInM_low hlt).1
+    rw [e]; exact hin
+
+/-- `pcAcIn_nf` for any accurate path of `PaInRef`. -/
+theorem pcAcIn_nf_ref (pool : ℕ → Binary32) {W : L64Words}
+    {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+    (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) {DL : L64AccData}
+    (hDL : L64AccOK W DL = true) {D : PAccData} (hD : PAccOK D) (hRn : D.Rn = DL.Rn)
+    (hLin : paLinOK D = true) {acc : Exp [.u64, .u64, .u64] .u64} (href : PaInRef pool D acc)
+    {ax : BitVec 64} {y : Binary64} (hx : Fin64 (ofW64 ax)) (hpos : 0 < val (ofW64 ax))
+    (fy : Fin64 y) (hyN : PowNFy (val y))
+    (hbe1 : 953 ≤ ExecFloat.Binary.toNatBits y / 2 ^ 52 % 2048)
+    (hbe2 : ExecFloat.Binary.toNatBits y / 2 ^ 52 % 2048 ≤ 1086)
+    (hyL : |val y * Real.logb 2 (val (ofW64 ax))| ≤ 1100) :
+    pcAcInFails pool acc ax y = false := by
+  rcases href ax y hx hpos fy with h | ⟨hlt, -⟩
+  · have e : pcAcInFails pool acc ax y =
+        pcAcInFails pool (paAccInIR D [.u64, .u64, .u64]) ax y := by
+      unfold pcAcInFails; rw [h]
+    rw [e]
+    exact pcAcIn_nf pool hI hDL hD hRn hLin hx hpos fy hyN hbe1 hbe2 hyL
+  · exact (pcAcInM_low hlt).2
 
 end Mathri.Pow

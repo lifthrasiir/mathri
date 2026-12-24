@@ -9,6 +9,7 @@ Double-double steps of the binary64 `tgamma` kernel, for FMA (`nf = false`) and 
 -/
 module
 
+public import Mathri.F64.TwoSum
 public import Mathri.Pow.F64.Ops
 public import Mathri.F64.Err
 import Mathri.F64.EFT
@@ -23,16 +24,6 @@ namespace Mathri.Tgamma
 open Mathri.F64 Mathri.Pow FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
 set_option exponentiation.threshold 2000
-
-theorem η_le' : η ≤ 1 / 2 ^ 1000 := by
-  rw [show (1 : ℝ) / 2 ^ 1000 = 2 ^ (-1000 : ℤ) by norm_num]
-  exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
-
-/-- A rounding error with `u = 2^-53` and `η ≤ 2^-1000`. -/
-theorem rerr (z : ℝ) : |Model.roundAt fmt z - z| ≤ 1 / 2 ^ 53 * |z| + 1 / 2 ^ 1000 := by
-  have h := roundAt_err z
-  have := η_le'
-  rw [u_eq] at h; norm_num at h ⊢; linarith only [h, this]
 
 /-- **TwoProduct**, exact, for factors from `2^-400` to `2^64`. -/
 theorem tg_tp (nf : Bool) {a b : Binary64} (fa : Fin64 a) (fb : Fin64 b)

@@ -22,12 +22,11 @@ namespace Mathri.Lgamma
 
 open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 open Mathri.Log2 (L64Words L64Inst)
-open Mathri.Pow (Close64 infOf64 max64)
 
 set_option exponentiation.threshold 2000
 
 private theorem max64_eq : max64 = (Model.posMaxFinite fmt).toReal := by
-  rw [Mathri.Pow.max64_def, posMax_eq, show (971 : ℤ) = ((971 : ℕ) : ℤ) from rfl, zpow_natCast,
+  rw [Mathri.F64.max64_def, posMax_eq, show (971 : ℤ) = ((971 : ℕ) : ℤ) from rfl, zpow_natCast,
     show 1024 = 53 + 971 from rfl, pow_add]
   generalize (2 : ℝ) ^ 971 = c
   norm_num; ring

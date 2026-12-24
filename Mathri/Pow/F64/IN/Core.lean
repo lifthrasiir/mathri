@@ -1,6 +1,6 @@
 /-
 The core of the interval binary64 powers: for positive finite `x = |x|` and finite `y ≠ 0`, its word
-encloses `x^y` strictly (`pcMagInW_in`, `Mathri.Pow.InN64`), for an accurate path that encloses
+encloses `x^y` strictly (`pcMagInW_in`, `Mathri.F64.InN64`), for an accurate path that encloses
 `x^y` on its domain (`PcAcInOK`).
 
 * `|y| ≥ 2^64`: `[1, 1]` for `x = 1`, else `[largest finite, +∞]` or `[0, 2^-1074]` (`pd_big`);

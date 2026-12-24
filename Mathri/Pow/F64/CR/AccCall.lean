@@ -5,7 +5,9 @@ where it does not fail:
 
 * `pcWW_toNat`: the word the core passes is `l64AccW x`;
 * `pcAccF_eq`: the program's word is `paAcc`'s (`PPre` from `l64AccLin_pre` and `paToff_err`);
-* `pcAc_ok`: where that is `paUnd` the exact path decides.
+* `pcAc_ok`: where that is `paUnd` the exact path decides;
+* `PaRef`, `pcAc_ok_ref`: the same for a word program that runs `paAccIR` unless it decides
+  `RN(x^y)` itself (the double-double mid path, `Mathri.Pow.paMidAccIR`).
 -/
 module
 
@@ -106,5 +108,36 @@ theorem pcAc_ok (pool : ℕ → Binary32) {W : L64Words} {c1h c1l c2h c2l c3 c4 
   rw [ite_eq_right e]
   show RN64 (ExecFloat.Binary.ofNatBits (ow _).toNat) _
   rwa [ow_toNat hlt]
+
+/-- `acc` is the accurate path `paAccIR D` unless it decides `RN(x^y)` itself. -/
+def PaRef (pool : ℕ → Binary32) (D : PAccData) (acc : Exp [.u64, .u64, .u64] .u64) : Prop :=
+  ∀ ax y, Fin64 (ofW64 ax) → 0 < val (ofW64 ax) → Fin64 y →
+    pcAccF pool acc (pcWW ax) (word64 y) =
+        pcAccF pool (paAccIR D [.u64, .u64, .u64]) (pcWW ax) (word64 y) ∨
+      (pcAccF pool acc (pcWW ax) (word64 y) ≠ wUnd ∧
+        RN64 (ofW64 (pcAccF pool acc (pcWW ax) (word64 y))) (val (ofW64 ax) ^ val y))
+
+/-- `pcAc_ok` for any accurate path of `PaRef`. -/
+theorem pcAc_ok_ref (pool : ℕ → Binary32) {W : L64Words}
+    {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+    (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) {DL : L64AccData}
+    (hDL : L64AccOK W DL = true) {D : PAccData} (hD : PAccOK D) (hRn : D.Rn = DL.Rn)
+    (hLin : paLinOK D = true) {ex : Exp [.f64, .u64] .u64}
+    (hEx : ∀ ax y, Fin64 (ofW64 ax) → 0 < val (ofW64 ax) → Fin64 y →
+      pcExFails pool ex ax y = false → RN64 (ofW64 (pcExF pool ex ax y)) (val (ofW64 ax) ^ val y))
+    {acc : Exp [.u64, .u64, .u64] .u64} (href : PaRef pool D acc) :
+    PcAcOK (pcAcW pool acc ex) (pcAcFails pool acc ex) := by
+  intro ax y hx hpos fy hbe1 hbe2 hyL hf
+  rcases href ax y hx hpos fy with h | ⟨hne, hrn⟩
+  · have e1 : pcAcW pool acc ex ax y = pcAcW pool (paAccIR D [.u64, .u64, .u64]) ex ax y := by
+      unfold pcAcW pcAccM; rw [h]
+    have e2 : pcAcFails pool acc ex ax y =
+        pcAcFails pool (paAccIR D [.u64, .u64, .u64]) ex ax y := by
+      unfold pcAcFails pcAccFails; rw [h]
+    rw [e1]; rw [e2] at hf
+    exact pcAc_ok pool hI hDL hD hRn hLin hEx ax y hx hpos fy hbe1 hbe2 hyL hf
+  · have e : pcAcW pool acc ex ax y = pcAccF pool acc (pcWW ax) (word64 y) := by
+      unfold pcAcW pcAccM; rw [ite_eq_right (by simpa using hne)]
+    rw [e]; exact hrn
 
 end Mathri.Pow

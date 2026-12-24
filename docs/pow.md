@@ -11,42 +11,42 @@ On an Apple M4, measured as in [timings.md](timings.md), `0 < x ≤ π/2`, `|y| 
 | Apple `pow` | 91.1 / 31.6 | 91.1 / 31.1 | 91.1 / 31.0 | 91.0 / 31.1 |
 | glibc `pow` | 80.0 / 15.8 | 76.4 / 14.7 | 78.1 / 14.7 | 79.8 / 14.8 |
 | CORE-MATH `pow` | 109 / 60.1 | 109 / 58.9 | 109 / 58.7 | 109 / 58.7 |
-| `mathri_pow_cr` | 96.3 / 33.5<br>(162 / 59.1) | 238 / 243<br>(271 / 273) | 243 / 244<br>(273 / 274) | 243 / 244<br>(273 / 273) |
-| `mathri_pow_cr_x2` | 126 / 34.0<br>(174 / 51.2) | 245 / 124<br>(271 / 136) | 244 / 124<br>(269 / 136) | 249 / 125<br>(273 / 137) |
-| `mathri_pow_cr_x4` | 179 / 31.8<br>(244 / 47.7) | 321 / 79.1<br>(350 / 85.1) | 318 / 79.3<br>(348 / 85.4) | 331 / 79.2<br>(360 / 87.1) |
-| `mathri_pow_cr_x8` | 261 / 29.6<br>(366 / 42.2) | 428 / 53.0<br>(493 / 61.1) | 424 / 52.8<br>(488 / 61.1) | 440 / 53.9<br>(504 / 62.0) |
-| `mathri_pow_p0` | 75.6 / 17.6<br>(144 / 39.8) | 155 / 161<br>(221 / 223) | 156 / 161<br>(222 / 223) | 155 / 162<br>(222 / 223) |
-| `mathri_pow_p0_x2` | 92.2 / 18.8<br>(141 / 32.7) | 178 / 89.6<br>(225 / 114) | 178 / 89.7<br>(227 / 115) | 178 / 89.7<br>(227 / 114) |
-| `mathri_pow_p0_x4` | 122 / 17.0<br>(178 / 30.2) | 216 / 51.8<br>(271 / 65.9) | 216 / 51.9<br>(271 / 65.8) | 216 / 51.8<br>(271 / 66.2) |
-| `mathri_pow_p0_x8` | 156 / 15.4<br>(233 / 24.7) | 270 / 32.5<br>(345 / 42.6) | 270 / 32.5<br>(345 / 42.6) | 270 / 32.5<br>(346 / 42.6) |
-| `mathri_pow_in` | 131 / 39.8<br>(165 / 57.6) | 217 / 220<br>(248 / 250) | 217 / 220<br>(247 / 250) | 218 / 220<br>(248 / 249) |
-| `mathri_pow_in_x2` | 154 / 39.9<br>(175 / 50.2) | 242 / 122<br>(265 / 134) | 240 / 122<br>(263 / 134) | 242 / 122<br>(266 / 134) |
-| `mathri_pow_in_x4` | 210 / 39.0<br>(242 / 47.2) | 297 / 75.5<br>(328 / 82.5) | 294 / 75.7<br>(323 / 82.5) | 298 / 75.6<br>(329 / 82.5) |
-| `mathri_pow_in_x8` | 298 / 33.5<br>(354 / 41.5) | 404 / 49.9<br>(463 / 57.8) | 397 / 49.9<br>(454 / 57.7) | 405 / 49.9<br>(462 / 57.9) |
-| `mathri_pown_cr` | 69.5 / 31.3<br>(128 / 54.6) | 217 / 219<br>(244 / 244) | 217 / 219<br>(244 / 245) | 217 / 220<br>(244 / 246) |
-| `mathri_pown_cr_x2` | 125 / 35.6<br>(175 / 53.0) | 245 / 124<br>(269 / 135) | 247 / 124<br>(270 / 135) | 248 / 124<br>(272 / 136) |
-| `mathri_pown_cr_x4` | 180 / 34.7<br>(246 / 50.7) | 328 / 79.0<br>(357 / 86.8) | 332 / 79.2<br>(361 / 87.0) | 337 / 81.2<br>(368 / 88.9) |
-| `mathri_pown_cr_x8` | 286 / 34.6<br>(392 / 48.0) | 484 / 60.0<br>(548 / 68.1) | 490 / 60.0<br>(555 / 68.2) | 494 / 61.4<br>(558 / 69.0) |
-| `mathri_pown_p0` | 50.6 / 17.3<br>(114 / 39.5) | 152 / 151<br>(214 / 214) | 151 / 151<br>(214 / 214) | 153 / 151<br>(214 / 214) |
-| `mathri_pown_p0_x2` | 94.4 / 21.9<br>(164 / 40.5) | 178 / 89.7<br>(247 / 125) | 178 / 89.8<br>(246 / 125) | 178 / 90.2<br>(247 / 125) |
-| `mathri_pown_p0_x4` | 130 / 21.6<br>(209 / 38.4) | 223 / 52.9<br>(304 / 73.1) | 221 / 52.8<br>(304 / 73.0) | 221 / 52.8<br>(303 / 73.0) |
-| `mathri_pown_p0_x8` | 186 / 22.1<br>(292 / 35.0) | 304 / 37.1<br>(412 / 50.3) | 303 / 37.0<br>(411 / 50.2) | 301 / 36.7<br>(412 / 50.2) |
-| `mathri_pown_in` | 85.8 / 37.6<br>(116 / 50.6) | 191 / 193<br>(216 / 219) | 192 / 193<br>(217 / 219) | 191 / 193<br>(216 / 219) |
-| `mathri_pown_in_x2` | 154 / 44.7<br>(175 / 55.0) | 242 / 122<br>(262 / 133) | 243 / 122<br>(263 / 133) | 242 / 122<br>(262 / 133) |
-| `mathri_pown_in_x4` | 218 / 43.9<br>(247 / 52.8) | 307 / 76.3<br>(337 / 83.5) | 310 / 76.4<br>(339 / 83.4) | 308 / 76.4<br>(336 / 83.4) |
-| `mathri_pown_in_x8` | 355 / 44.2<br>(413 / 51.8) | 461 / 57.2<br>(516 / 64.6) | 465 / 57.2<br>(521 / 64.6) | 461 / 57.3<br>(515 / 64.7) |
-| `mathri_powr_cr` | 96.3 / 33.4<br>(162 / 59.0) | 241 / 243<br>(271 / 273) | 243 / 247<br>(273 / 274) | 242 / 244<br>(272 / 274) |
-| `mathri_powr_cr_x2` | 126 / 34.0<br>(174 / 51.0) | 245 / 124<br>(271 / 136) | 244 / 124<br>(269 / 135) | 249 / 124<br>(273 / 136) |
-| `mathri_powr_cr_x4` | 179 / 31.7<br>(244 / 47.5) | 321 / 77.8<br>(349 / 85.1) | 318 / 78.1<br>(347 / 85.6) | 331 / 79.3<br>(361 / 86.9) |
-| `mathri_powr_cr_x8` | 261 / 29.7<br>(365 / 42.1) | 429 / 53.1<br>(493 / 61.0) | 425 / 53.0<br>(486 / 61.1) | 441 / 54.1<br>(505 / 62.0) |
-| `mathri_powr_p0` | 75.6 / 17.6<br>(144 / 39.8) | 158 / 162<br>(219 / 223) | 158 / 161<br>(220 / 223) | 155 / 159<br>(225 / 223) |
-| `mathri_powr_p0_x2` | 92.2 / 18.7<br>(141 / 32.9) | 178 / 90.6<br>(226 / 114) | 178 / 90.6<br>(226 / 114) | 178 / 90.7<br>(224 / 114) |
-| `mathri_powr_p0_x4` | 122 / 17.0<br>(179 / 30.2) | 216 / 51.8<br>(272 / 65.9) | 217 / 51.8<br>(272 / 66.1) | 216 / 51.8<br>(272 / 66.3) |
-| `mathri_powr_p0_x8` | 155 / 15.5<br>(233 / 24.7) | 270 / 32.5<br>(345 / 42.6) | 270 / 32.4<br>(346 / 42.6) | 270 / 32.5<br>(345 / 42.5) |
-| `mathri_powr_in` | 131 / 39.7<br>(165 / 57.4) | 218 / 220<br>(248 / 250) | 217 / 220<br>(247 / 250) | 218 / 220<br>(248 / 250) |
-| `mathri_powr_in_x2` | 154 / 39.8<br>(175 / 50.1) | 242 / 122<br>(265 / 134) | 240 / 122<br>(264 / 134) | 242 / 122<br>(266 / 134) |
-| `mathri_powr_in_x4` | 210 / 39.0<br>(242 / 47.3) | 298 / 75.5<br>(329 / 82.7) | 294 / 75.5<br>(325 / 82.4) | 298 / 75.5<br>(329 / 82.5) |
-| `mathri_powr_in_x8` | 299 / 33.6<br>(354 / 41.4) | 406 / 50.0<br>(462 / 57.8) | 398 / 50.1<br>(455 / 57.8) | 406 / 50.0<br>(462 / 57.8) |
+| `mathri_pow_cr` | 85.2 / 22.0<br>(148 / 44.8) | 226 / 232<br>(259 / 261) | 232 / 236<br>(262 / 264) | 230 / 233<br>(261 / 263) |
+| `mathri_pow_cr_x2` | 103 / 22.6<br>(146 / 36.9) | 222 / 113<br>(247 / 125) | 222 / 112<br>(247 / 125) | 224 / 112<br>(249 / 125) |
+| `mathri_pow_cr_x4` | 134 / 20.5<br>(189 / 33.7) | 273 / 65.9<br>(305 / 73.7) | 272 / 66.1<br>(306 / 73.9) | 283 / 67.3<br>(318 / 75.8) |
+| `mathri_pow_cr_x8` | 171 / 18.4<br>(255 / 28.2) | 333 / 40.8<br>(400 / 49.5) | 336 / 40.7<br>(402 / 49.6) | 346 / 41.8<br>(413 / 50.5) |
+| `mathri_pow_p0` | 75.6 / 17.6<br>(144 / 39.8) | 158 / 162<br>(219 / 223) | 156 / 160<br>(222 / 224) | 158 / 164<br>(220 / 223) |
+| `mathri_pow_p0_x2` | 92.8 / 18.8<br>(139 / 32.6) | 178 / 90.9<br>(226 / 114) | 178 / 90.6<br>(227 / 114) | 179 / 90.6<br>(225 / 114) |
+| `mathri_pow_p0_x4` | 122 / 17.1<br>(178 / 30.2) | 217 / 52.1<br>(272 / 66.1) | 217 / 52.1<br>(272 / 66.3) | 217 / 52.0<br>(272 / 66.3) |
+| `mathri_pow_p0_x8` | 155 / 15.4<br>(234 / 24.7) | 270 / 32.7<br>(345 / 42.6) | 270 / 32.6<br>(346 / 42.7) | 270 / 32.5<br>(345 / 42.5) |
+| `mathri_pow_in` | 119 / 27.6<br>(154 / 45.8) | 207 / 209<br>(236 / 239) | 205 / 209<br>(237 / 239) | 207 / 209<br>(236 / 237) |
+| `mathri_pow_in_x2` | 131 / 27.9<br>(153 / 38.7) | 218 / 110<br>(241 / 124) | 218 / 110<br>(241 / 124) | 219 / 110<br>(241 / 123) |
+| `mathri_pow_in_x4` | 163 / 27.2<br>(197 / 35.9) | 253 / 63.2<br>(284 / 70.5) | 252 / 62.9<br>(284 / 70.5) | 252 / 63.0<br>(284 / 70.4) |
+| `mathri_pow_in_x8` | 204 / 21.8<br>(265 / 30.2) | 313 / 38.1<br>(373 / 46.4) | 312 / 38.1<br>(372 / 46.4) | 313 / 38.2<br>(373 / 46.4) |
+| `mathri_pown_cr` | 59.3 / 21.4<br>(115 / 41.1) | 206 / 209<br>(233 / 234) | 206 / 207<br>(234 / 235) | 207 / 210<br>(233 / 235) |
+| `mathri_pown_cr_x2` | 105 / 25.6<br>(149 / 39.5) | 225 / 113<br>(248 / 126) | 225 / 114<br>(248 / 126) | 227 / 114<br>(250 / 126) |
+| `mathri_pown_cr_x4` | 140 / 24.7<br>(194 / 37.4) | 286 / 68.5<br>(318 / 77.0) | 288 / 68.7<br>(320 / 77.3) | 296 / 70.8<br>(329 / 78.8) |
+| `mathri_pown_cr_x8` | 206 / 24.6<br>(285 / 34.5) | 400 / 49.3<br>(469 / 58.2) | 402 / 49.4<br>(472 / 58.2) | 410 / 50.9<br>(479 / 59.2) |
+| `mathri_pown_p0` | 50.6 / 17.6<br>(114 / 39.3) | 149 / 151<br>(214 / 214) | 149 / 151<br>(214 / 214) | 149 / 151<br>(214 / 214) |
+| `mathri_pown_p0_x2` | 94.5 / 21.9<br>(164 / 40.5) | 178 / 90.4<br>(246 / 125) | 178 / 90.0<br>(247 / 125) | 178 / 89.9<br>(247 / 125) |
+| `mathri_pown_p0_x4` | 130 / 21.6<br>(209 / 38.4) | 223 / 53.4<br>(304 / 73.1) | 223 / 53.2<br>(304 / 73.1) | 222 / 53.2<br>(304 / 73.1) |
+| `mathri_pown_p0_x8` | 187 / 22.2<br>(293 / 35.0) | 302 / 37.0<br>(411 / 50.5) | 302 / 36.7<br>(411 / 50.4) | 303 / 36.7<br>(411 / 50.4) |
+| `mathri_pown_in` | 75.4 / 27.1<br>(106 / 40.1) | 182 / 183<br>(207 / 209) | 182 / 183<br>(207 / 209) | 182 / 183<br>(207 / 209) |
+| `mathri_pown_in_x2` | 134 / 34.2<br>(156 / 45.0) | 221 / 111<br>(243 / 123) | 220 / 111<br>(243 / 123) | 221 / 111<br>(243 / 123) |
+| `mathri_pown_in_x4` | 176 / 33.4<br>(208 / 42.8) | 266 / 65.6<br>(299 / 73.5) | 267 / 65.8<br>(299 / 73.6) | 266 / 65.9<br>(299 / 73.5) |
+| `mathri_pown_in_x8` | 271 / 33.5<br>(332 / 41.8) | 382 / 47.1<br>(436 / 54.7) | 384 / 47.0<br>(437 / 54.6) | 382 / 47.1<br>(437 / 54.8) |
+| `mathri_powr_cr` | 85.2 / 22.0<br>(148 / 44.7) | 226 / 229<br>(259 / 261) | 232 / 233<br>(260 / 262) | 232 / 233<br>(261 / 263) |
+| `mathri_powr_cr_x2` | 103 / 22.6<br>(146 / 36.8) | 222 / 113<br>(248 / 125) | 222 / 113<br>(248 / 125) | 224 / 112<br>(250 / 125) |
+| `mathri_powr_cr_x4` | 133 / 20.4<br>(188 / 33.6) | 272 / 65.8<br>(306 / 73.7) | 273 / 66.1<br>(305 / 74.0) | 284 / 67.2<br>(317 / 75.6) |
+| `mathri_powr_cr_x8` | 171 / 18.4<br>(255 / 28.1) | 333 / 40.8<br>(400 / 49.5) | 335 / 40.7<br>(401 / 49.4) | 347 / 41.6<br>(414 / 50.4) |
+| `mathri_powr_p0` | 75.6 / 17.6<br>(144 / 39.7) | 158 / 162<br>(222 / 223) | 156 / 160<br>(222 / 223) | 158 / 162<br>(223 / 223) |
+| `mathri_powr_p0_x2` | 92.1 / 18.8<br>(142 / 32.8) | 178 / 90.7<br>(226 / 114) | 178 / 90.6<br>(226 / 114) | 179 / 90.7<br>(226 / 114) |
+| `mathri_powr_p0_x4` | 122 / 17.0<br>(178 / 30.1) | 217 / 52.0<br>(270 / 66.6) | 217 / 52.0<br>(270 / 66.3) | 217 / 52.0<br>(271 / 66.2) |
+| `mathri_powr_p0_x8` | 155 / 15.4<br>(233 / 24.7) | 270 / 32.6<br>(345 / 42.7) | 270 / 32.6<br>(345 / 42.6) | 269 / 32.6<br>(346 / 42.5) |
+| `mathri_powr_in` | 119 / 27.6<br>(154 / 45.9) | 204 / 207<br>(237 / 239) | 204 / 207<br>(237 / 239) | 204 / 207<br>(235 / 237) |
+| `mathri_powr_in_x2` | 131 / 27.8<br>(152 / 38.6) | 219 / 110<br>(243 / 123) | 218 / 110<br>(244 / 123) | 219 / 110<br>(243 / 123) |
+| `mathri_powr_in_x4` | 163 / 27.2<br>(197 / 36.0) | 252 / 62.9<br>(284 / 70.5) | 251 / 63.2<br>(283 / 70.3) | 252 / 63.0<br>(283 / 70.4) |
+| `mathri_powr_in_x8` | 204 / 21.8<br>(265 / 30.1) | 312 / 38.2<br>(371 / 46.3) | 311 / 38.0<br>(371 / 46.3) | 313 / 38.2<br>(373 / 46.3) |
 
 ## What is proved
 
@@ -118,15 +118,26 @@ The log2 kernel's body contract (`L64BodyOKS` in `Mathri/Log2/F64/Spec.lean`) ca
     th ≥ 1025                 → +∞
     th ≤ -1076                → +0
     -1021 < th < 1023         → the fast path: its word when Ziv's test passes
-    otherwise                 → pow_accurate(W, wy, ax, y)
+    otherwise                 → pow_accurate(W, wy, ax, y): the mid path, then the integer path
 
 The fast path (`Fast.lean`, `Ziv.lean`) is `p0`'s core up to `th' + fl'`, rounded twice, as `RN(th' + RN(fl' ∓ RN(th'·E)))`, with a width `E = RN(|th|·2^-63 + 2^-62)` that grows with `|th|`, since the exponent's error is relative to it. When the two agree, they are `RN(2^(y·log2 a - ie))` (`pc_ziv`), and the word plus `ie·2^52` is `RN(a^y)` (`pcFast_spec`).
 
 With FMA, `mathri_pow_cr`, `mathri_powr_cr` and `mathri_pown_cr` (for `0 < |n| ≤ 2^53`) first take `pow_p0`'s natural-logarithm fast path (`CR/Ln*.lean`) on the inputs where `pow_p0` does and `|th| < 1012`: `th + tl` within `1.11·2^-65·|X| + 2^-150` of `X = y·log2 x` (`pzT_spec`), then `2^(th + tl)` rounded twice, at the two ends of a width `E = fma(|th|, 1.125·2^-65, 1.625·2^-62)` (`pzE`). When the two words agree they are `RN(x^y)` (`pzE_spec`), with no axiom; otherwise, about 0.5% of the inputs, a cold call runs the program above (`pow_cr_slow`, `powr_cr_slow`, `pown_cr_slow`), which can fail as before. The special values carry over from it (`pz_ends`, `pz_endsR`, `pzn_ends`), since the fast path never meets them.
 
-### The accurate path
+### The mid path
 
-`pow_accurate` is cold. It runs the straight-line word program `pow_accurate_word` (`LinAcc.lean`, `LinLog.lean`, `LinT.lean`, `LinExp.lean`, `LinOut.lean`), modelled on naturals in `Acc.lean`:
+`pow_accurate` is cold. It runs `pow_accurate_word`, which first tries the double-double mid path `pow_mid` (`Mathri/Pow/F64/CR/AccMid.lean`, `AccMidSpec.lean`) and calls the integer path `pow_accurate_int` only where that does not decide. The mid path takes the integer path's words (`x`, scaled by `2^52` if subnormal, `y`'s significand, sign and exponent), and runs for `2^-60 ≤ |y| < 2^13` and `x ≠ 1`:
+
+    (Lh, Ll) = ddLog2(x)                  log2 x as a double-double, within |L|·2^-100 + 2^-94
+    (Xh, Xl) = y·(Lh, Ll)                 by FMA, renormalized
+    w = (|Xh|·2^-98 + 2^-94·|y|)·ln 2⁺ + 2^-93
+    2^(Xh + Xl) rounded with width w      for -1021 < Xh < 1022 (ddRoundW; _in: ddRoundInW)
+
+`ddExp2` is within `(127/128)·2^-93` relatively (`Mathri.Exp2.ddExp2_spec`), so where `ddRoundW` decides, its word is `RN(x^y)` (`paMid_spec`), and `ddRoundInW`'s is a cell that holds `x^y` (`paMidIn_spec`), with no axiom. It never decides an exact `x^y`: midpoints and, for `_in`, binary64 results go on to the integer path. Above `|y| = 2^13` the error of `y·L` would pass the `2^-80` that `ddRound_spec` allows; below `2^-60` the width would fall under what the proof of the last step needs. The kernels are shared with `rootn` and `compoundn`: `Mathri/Log2/F64/Dd` (`ddLog2`), `Mathri/Exp2/F64/Dd` (`ddExp2`, `ddRoundW`) and `Mathri/F64/Dd`, on the reductions and tables of the fast paths of `log2` and `exp2`, with the coefficients of `tools/gen_dd64.py`.
+
+### The integer path
+
+`pow_accurate_int` is the straight-line word program of `LinAcc.lean`, `LinLog.lean`, `LinT.lean`, `LinExp.lean` and `LinOut.lean`, modelled on naturals in `Acc.lean`:
 
 1. `log2`: the reduction of the binary64 `log2` (`Mathri.Log2.l64AccRed`) on the word `W` of `x` (scaled by `2^52` if subnormal), then a Horner scheme of 34 terms in fixed point `2^320`, give `S1`, `S2` with `(S1 - S2)/2^320 ≈ log2 x` (`paLog_err`).
 2. `T = ⌊Y·|S1 - S2|/2^(1139 - e)⌋ ≈ |y·log2 x|·2^256`, with `Y` the significand of `y` and `e` its exponent field; `Toff = 2048·2^256 ± T` is within 3 units of `(2048 + y·log2 x)·2^256` (`paToff_err`).
@@ -163,7 +174,7 @@ So no run with `y` an integer from `-180` to `13113` fails (`powCR_noFail`, `NoF
 `mathri_pown_cr` (`CR/FnN.lean`, the C function `pown_core_cr`):
 
 * `|n| ≤ 2^53`: `pow`'s core `pow_core_cr` on `(|x|, (double)n)`, exact, so the theorems of `pow` apply (`pcMagW_cr`), and `pow_tmd` for `-180 ≤ n ≤ 13113`;
-* otherwise: `th`, `tl` from the split as in `p0`, then `pow`'s steps from `th`, `tl` on (`pcBody_cr` in `CR/Core.lean`, which takes any `th`, `tl` within `pow`'s bounds), and the cold `pown_accurate(W, n, ax, nh, nl)`, which runs `pow_accurate_word` on `Y = |n|`, `E = 1075` (`+2048` for `n < 0`), so `y = ±Y·2^(E mod 2048 - 1075)` (`paAccYE_spec`).
+* otherwise: `th`, `tl` from the split as in `p0`, then `pow`'s steps from `th`, `tl` on (`pcBody_cr` in `CR/Core.lean`, which takes any `th`, `tl` within `pow`'s bounds), and the cold `pown_accurate(W, n, ax, nh, nl)`, which runs `pow_accurate_int`, with no mid path, on `Y = |n|`, `E = 1075` (`+2048` for `n < 0`), so `y = ±Y·2^(E mod 2048 - 1075)` (`paAccYE_spec`).
 
 For `|n| > 2^53` and `x ≠ ±1`, `|log2 |x|| > 2^-53`, so `x^n` is far out of range unless `|x|` is within about `2^11·2^-53` of 1. `pown_accurate` fails when the accurate path cannot decide, reporting `(|x|, nh, nl)`, so that `n = nh + nl` exactly. As for `pow`, no search covers any `n` outside `-180 ≤ n ≤ 13113`, where a run may fail too. `pownCR_exact` (`CR/SpecN.lean`): a run that does not fail returns `RN(x^n)`, with no axiom; `pownCR_noFail`: no run with `-180 ≤ n ≤ 13113` fails, by `pow_tmd`. The family's promise (`PownSpec64CR`, `PownSpec64F` in `Pow/Spec.lean`) states both, and `Family.mayFail` lets the printer accept a program that can fail without a proof that no run fails.
 
@@ -175,7 +186,7 @@ Without FMA (`-DMATHRI_NO_FMA`, or a target without the instruction), the six fu
 * exp2's kernel is its FMA-free one ([exp2.md](exp2.md#without-fma), `e64nKer`), which keeps `37·2^-69`;
 * `fl' = RN(RN(k·c) + fl)` and Ziv's width `E = RN(RN(|th|·2^-63) + 2^-62)` round twice (`pdMA_spec`: within `u·|ab + c| + 2u·|ab| + 2^-199`). The second rounding adds less than `2^-87` relatively to `fl'`, inside the margin of `pd_real` (`54·2^-69`, against `55·2^-69` taken), and lowers `E` by at most `2u·E`, inside the margin of the test (`pcFast_gen`).
 
-The proofs are the FMA programs', on `nf` (`pdLK_main`, `pdEK_spec`, `pdTP_spec`, `pdMA_spec` state each operation's bound for both). The accurate and exact paths are integer programs, shared.
+The proofs are the FMA programs', on `nf` (`pdLK_main`, `pdEK_spec`, `pdTP_spec`, `pdMA_spec` state each operation's bound for both). The mid path is a program of its own, `pow_mid_nofma` (`paMidNIR`): `ddLog2N`, `ddRoundWN` and Dekker's product, exact here since `|y| ≥ 2^-60` and `|log2 x| ≥ 2^-53` for `x ≠ 1`, within the bounds of the FMA one (`paMidN_spec`, `paMidInN_spec`). The integer and exact paths are integer programs, shared.
 
 The FMA-free programs passed the same tests as with FMA (`tests/random_pow64.c` with CORE-MATH's `pow.wc`, 13,466,190 pairs each for `pow` and `powr`, `p0` and `cr`; `tests/random_pown64.c`, 14,000,304 pairs each for `pown`), with 0 bad and no run failing. Their timings are in parentheses in the table of [Tests and timings](#tests-and-timings).
 
@@ -183,7 +194,7 @@ The FMA-free programs passed the same tests as with FMA (`tests/random_pow64.c` 
 
 `mathri_pow_in`, `mathri_powr_in` and `mathri_pown_in` (`Mathri/Pow/F64/IN/`, axiom `Mathri.TMD.pow_in_tmd`) return, where a run does not fail, `[lo, hi]` with `lo ≤ x^y ≤ hi`, `lo = hi` exactly when `x^y` is a binary64, and no finite binary64 strictly between (`PowSpec64In`, `PowrSpec64In`, `PownSpec64In` in `Pow/Spec.lean`, with `Mathri.F64.EnclX`). Above the largest finite value the ends are `[0x1.fffffffffffffp1023, +∞]`, below the least subnormal `[+0, 0x1p-1074]`, negated and swapped for a negative `x^y`. Every other input gives Annex F's value at both ends. In round-down, round-up and round-toward-zero, `mathri_pow_cr` and `mathri_powr_cr` (`Mathri.Dir64Of2F` in `Promise/Dir64F.lean`, `dirs64Of2F` in `Registry.lean`) return the end the mode selects, or abort where the interval version fails,, with the exception flags taken from the ends and the arguments, with no run of the round-to-nearest program (`MATHRI_RM_DIRN2` in `c/internal.h`: `pow_cr` holds a failing node).
 
-The core (`pcMagInWIR`, `IN/Fn.lean`) is that of `pow_cr` with the ends of `|x|^y` as one word `m` (`InN64`, `IN/Ends.lean`): `[m, m + 1]`, or `[L, L]` for `m = L + 2^63`, or `[largest finite, +∞]` for `m = 0x7ff0000000000000`:
+The core (`pcMagInWIR`, `IN/Fn.lean`) is that of `pow_cr` with the ends of `|x|^y` as one word `m` (`InN64`, `Mathri/F64/EndsW.lean`): `[m, m + 1]`, or `[L, L]` for `m = L + 2^63`, or `[largest finite, +∞]` for `m = 0x7ff0000000000000`:
 
     y = 1                     → [|x|, |x|]
     |y| ≥ 2^64                → [1, 1] for |x| = 1, else [largest finite, +∞] or [0, 2^-1074]
@@ -193,7 +204,7 @@ The core (`pcMagInWIR`, `IN/Fn.lean`) is that of `pow_cr` with the ends of `|x|^
     -1021 < th < 1023         → the fast path, when its test passes
     otherwise                 → pow_accurate_in_word(W, wy, ax, y)
 
-The fast path (`IN/Fast.lean`, `pcFastIn_spec`) computes `y' = th' + fl'` and the error `d = (th' - y') + fl'` of that sum as `pow_cr`'s; where `RN(th'·E) < |d|`, with `pow_cr`'s width `E`, no binary64 lies between `2^(y·log2 a - ie)` and `y'`, so the word of `y'` scaled by `2^ie` (less one for a negative `d`) gives the cell (`inFast_encl`). The test never passes on an exact `x^y`, which takes the accurate path (about 2 µs on a Zen 5); `y = 1`, which `pown(x, 1)` makes common, is answered first. The accurate path is `pow_cr`'s up to its 256-bit `R` (`IN/AccOut.lean`): `2^256 + R ± paEU` truncated to the output's bits; the same cell from both means `x^y` lies strictly inside it, two cells mean a binary64 `z` lies within `2^-248·x^y` (`paOutIn_near`). Then the exact check `pow_exact_in` (`IN/Exact.lean`, `pxvIR`) decides with integers whether `x^y = z`, as `pow_cr`'s exact path decides a midpoint ([The exact path](#the-exact-path), the same stripped forms of `x` and `y`, roots and power): if so the run returns `z` at both ends (`pxv_sound`, `IN/ExactSound.lean`), and otherwise it fails. A run that returns encloses `x^y` with no axiom (`pcAcIn_in`, `IN/AccCall.lean`).
+The fast path (`IN/Fast.lean`, `pcFastIn_spec`) computes `y' = th' + fl'` and the error `d = (th' - y') + fl'` of that sum as `pow_cr`'s; where `RN(th'·E) < |d|`, with `pow_cr`'s width `E`, no binary64 lies between `2^(y·log2 a - ie)` and `y'`, so the word of `y'` scaled by `2^ie` (less one for a negative `d`) gives the cell (`inFast_encl`). The test never passes on an exact `x^y`, which takes the accurate path (about 2 µs on a Zen 5); `y = 1`, which `pown(x, 1)` makes common, is answered first. The accurate path, `pow_accurate_in`, is `pow_cr`'s: the mid path (`ddRoundInW`), then the integer path up to its 256-bit `R` (`IN/AccOut.lean`): `2^256 + R ± paEU` truncated to the output's bits; the same cell from both means `x^y` lies strictly inside it, two cells mean a binary64 `z` lies within `2^-248·x^y` (`paOutIn_near`). Then the exact check `pow_exact_in` (`IN/Exact.lean`, `pxvIR`) decides with integers whether `x^y = z`, as `pow_cr`'s exact path decides a midpoint ([The exact path](#the-exact-path), the same stripped forms of `x` and `y`, roots and power): if so the run returns `z` at both ends (`pxv_sound`, `IN/ExactSound.lean`), and otherwise it fails. A run that returns encloses `x^y` with no axiom (`pcAcIn_in`, `IN/AccCall.lean`).
 
 `pow_in_tmd` (`IN/TMD.lean`) is `pow_tmd` with binary64 numbers in place of the midpoints, on the same exponents (the searches look for both): for an integer `n` with `-180 ≤ n ≤ -3` or `4 ≤ n ≤ 13113`, no finite binary64 lies within `2^-248·x^n` of `x^n` unless `x^n` is that binary64. It serves only to prove that no run with such a `y` fails (`pcAcIn_nf`): where `x^n` is a binary64, the exact check finds it (`pxv_complete`, `IN/ExactMid.lean`); elsewhere the axiom keeps the accurate path from two cells. The exponents `-3 ≤ n ≤ 4` need no search (`zpow_far54`). `tools/tmd_pow64.c in` checks the same 327,418 inputs as the audit of `pow_tmd`; 18,685 are binary64 numbers, and the closest of the others is `0x1.290eb7bcc6a0ep+0^3995`, at `2^-116.78·x^n`, 131 bits from the bound.
 

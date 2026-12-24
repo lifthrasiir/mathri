@@ -15,6 +15,18 @@ namespace Mathri.F64
 
 open FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
+/-- The binary64 value of a word. -/
+abbrev ofW64 (w : BitVec 64) : Binary64 := ExecFloat.Binary.ofNatBits w.toNat
+
+/-- The word of a binary64 value. -/
+abbrev word64 (x : Binary64) : BitVec 64 := BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)
+
+/-- The word of `-1021`. -/
+def wM1021 : Nat := 0xc08fe80000000000
+
+/-- The word of a result left undecided (`paUnd` of the accurate paths). -/
+def wUnd : BitVec 64 := 0xffffffffffffffff#64
+
 set_option maxRecDepth 10000 in
 /-- Below the binade `T` of the exponent field: `|x| < 2^(T-1023)`. -/
 theorem abs_lt_of_word {x : Binary64} (hx : Fin64 x) {T : ℕ} (hT : 1 ≤ T)

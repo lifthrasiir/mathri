@@ -33,7 +33,7 @@ theorem pcAccInBodyIR_eval (acc : Exp [.u64, .u64, .u64] .u64)
     (hexE : ∀ aw ax y, ex.evalP pool (.cons y (.cons ax (.cons aw .nil))) =
       if pxvOK ax y aw then aw else 0#64)
     (y : Binary64) (ax wy W : BitVec 64) :
-    (pcAccInBodyIR acc ex).evalP pool (.cons y (.cons ax (.cons wy (.cons W .nil)))) =
+    (pcAccInBodyIR nf acc ex).evalP pool (.cons y (.cons ax (.cons wy (.cons W .nil)))) =
       pcAcInM (pcAccF pool acc W wy) ax y := by
   simp only [pcAccInBodyIR, Exp.evalP, Env.get, Env.pushT, List.reverseAux, hexE]
   unfold pcAcInM pcAccF
@@ -44,7 +44,7 @@ theorem pcAccInBodyIR_fails {acc : Exp [.u64, .u64, .u64] .u64}
     (hacc : ∀ ρ, acc.failsP pool ρ = false)
     (hexF : ∀ aw ax y, ex.failsP pool (.cons y (.cons ax (.cons aw .nil))) = !pxvOK ax y aw)
     (y : Binary64) (ax wy W : BitVec 64) :
-    (pcAccInBodyIR acc ex).failsP pool (.cons y (.cons ax (.cons wy (.cons W .nil)))) =
+    (pcAccInBodyIR nf acc ex).failsP pool (.cons y (.cons ax (.cons wy (.cons W .nil)))) =
       pcAcInMF (pcAccF pool acc W wy) ax y := by
   simp only [pcAccInBodyIR, Exp.failsP, Exp.evalP, Env.get, Env.pushT, List.reverseAux, hacc,
     hexF, Bool.false_or, Bool.or_false]
@@ -56,7 +56,7 @@ private theorem pcAccInIR_eval (acc : Exp [.u64, .u64, .u64] .u64)
     (hexE : ∀ aw ax y, ex.evalP pool (.cons y (.cons ax (.cons aw .nil))) =
       if pxvOK ax y aw then aw else 0#64) {Γ : List Ty}
     (W wy ax : Exp Γ .u64) (y : Exp Γ .f64) (ρ : Env Γ) :
-    (pcAccInIR acc ex W wy ax y).evalP pool ρ =
+    (pcAccInIR nf acc ex W wy ax y).evalP pool ρ =
       pcAcInM (pcAccF pool acc (W.evalP pool ρ) (wy.evalP pool ρ)) (ax.evalP pool ρ)
         (y.evalP pool ρ) :=
   pcAccInBodyIR_eval pool acc hexE _ _ _ _
@@ -67,7 +67,7 @@ private theorem pcAccInIR_fails {acc : Exp [.u64, .u64, .u64] .u64}
     (hexF : ∀ aw ax y, ex.failsP pool (.cons y (.cons ax (.cons aw .nil))) = !pxvOK ax y aw)
     {Γ : List Ty}
     (W wy ax : Exp Γ .u64) (y : Exp Γ .f64) (ρ : Env Γ) :
-    (pcAccInIR acc ex W wy ax y).failsP pool ρ =
+    (pcAccInIR nf acc ex W wy ax y).failsP pool ρ =
       ((W.failsP pool ρ || (wy.failsP pool ρ || (ax.failsP pool ρ || y.failsP pool ρ))) ||
         pcAcInMF (pcAccF pool acc (W.evalP pool ρ) (wy.evalP pool ρ)) (ax.evalP pool ρ)
           (y.evalP pool ρ)) := by

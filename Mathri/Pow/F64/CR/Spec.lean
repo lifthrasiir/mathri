@@ -229,19 +229,22 @@ theorem paAccIR_nf (D : PAccData) (ρ : Mathri.IR.Env [.u64, .u64, .u64]) :
   Mathri.IR.Exp.failsP_of_hasFail _ _ (Mathri.IR.Lin.compile_nf _ (fun _ _ h => h) _ _ _) ρ
 
 /-- **A run of the program that does not fail rounds correctly**, with no axiom: `pow`'s shell
-around the core's call with the accurate path `paAccIR D` and the exact path `pxIR`. -/
+around the core's call with an accurate path of `PaRef` and the exact path `pxIR`. -/
 theorem powCR_exact {L : Mathri.Log2.L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hI : Mathri.Log2.L64Inst L c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9)
     {E : E64Words} {c1 c2 c3 c4 : ℚ} (hE : E64Inst E c1 c2 c3 c4) {DL : Mathri.Log2.L64AccData}
     (hDL : Mathri.Log2.L64AccOK L DL = true) {D : PAccData} (hD : PAccOK D) (hRn : D.Rn = DL.Rn)
-    (hLin : paLinOK D = true) (name : String) {x y : Binary64}
-    (hf : (powIR (fun ax y => pcCallIR nf name (paAccIR D [.u64, .u64, .u64]) pxIR L E ax y)).failsP
+    (hLin : paLinOK D = true) (name : String) {acc : Mathri.IR.Exp [.u64, .u64, .u64] .u64}
+    (href : PaRef (fun w => ExecFloat.Binary.ofNatBits w) D acc)
+    (hacc : ∀ ρ, acc.failsP (fun w => ExecFloat.Binary.ofNatBits w) ρ = false)
+    {x y : Binary64}
+    (hf : (powIR (fun ax y => pcCallIR nf name acc pxIR L E ax y)).failsP
       (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons x .nil)) = false)
     (hd : PowDom64 x y) :
-    RN64 ((powIR (fun ax y => pcCallIR nf name (paAccIR D [.u64, .u64, .u64]) pxIR L E ax y)).evalP
+    RN64 ((powIR (fun ax y => pcCallIR nf name acc pxIR L E ax y)).evalP
       (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons x .nil))) (powR (val x) (val y)) := by
-  rw [powIR_fails (pcCallIR_fok name (paAccIR_nf D) _ L E)] at hf
+  rw [powIR_fails (pcCallIR_fok name hacc _ L E)] at hf
   rw [powIR_eval (pcCallIR_ok name _ _ L E)]
-  exact pow_cr_exact hI hE (pcAc_ok _ hI hDL hD hRn hLin (fun ax y => px_ex _ ax y)) hf hd
+  exact pow_cr_exact hI hE (pcAc_ok_ref _ hI hDL hD hRn hLin (fun ax y => px_ex _ ax y) href) hf hd
 
 end Mathri.Pow

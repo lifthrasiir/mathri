@@ -8,7 +8,8 @@ magnitude word `ax` of a finite nonzero `x` and the word of `n ≠ 0`:
                      `Y = |n|`, `E = 1075` and the sign of `n` at `2048`
 
 The accurate path of the second case is the cold C function `pown_accurate(W, n, ax, nh, nl)`: the
-word of `acc` (`pow_accurate_word`, shared with `pow`), or, when that is `paUnd`, a failure that
+word of `acc` (`pow_accurate_int`, the integer path, shared with `pow`), or, when that is `paUnd`,
+a failure that
 reports `|x|`, `nh` and `nl` (`n = nh + nl`). There is no exact path: `x^n` is never a binary64 nor
 a midpoint there unless it overflows or underflows far below `2^-1075`.
 
@@ -38,7 +39,7 @@ variable {nf : Bool}
 `paUnd`, a failure. -/
 def pncAccBodyIR (acc : Exp [.u64, .u64, .u64] .u64) : Exp [.f64, .f64, .u64, .u64, .u64] .u64 :=
   -- aw: [nl, nh, ax, n, W]
-  .let_ (.call (ps := [.u64, .u64, .u64]) "pow_accurate_word" .dontCare acc
+  .let_ (.call (ps := [.u64, .u64, .u64]) "pow_accurate_int" .cold acc
     (.tcons (.ite (.ult (.word 0x7fffffffffffffff#64) (v# 3)) (.word 3123#64) (.word 1075#64))
       (.tcons (.ite (.ult (.word 0x7fffffffffffffff#64) (v# 3)) (.isub (.word 0#64) (v# 3)) (v# 3))
       (.tcons (v# 4) .tnil))))

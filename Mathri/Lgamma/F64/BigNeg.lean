@@ -22,8 +22,7 @@ namespace Mathri.Lgamma
 
 open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 open Mathri.Log2 (L64Words L64Inst)
-open Mathri.Pow (Close64 infOf64)
-open Mathri.Tgamma (wMagic wHalf64 tg_consts tg_rint sub_rint_exact gg_ge_one gamma_refl rerr)
+open Mathri.Tgamma (wMagic wHalf64 tg_consts tg_rint sub_rint_exact gg_ge_one gamma_refl)
 
 set_option exponentiation.threshold 2000
 

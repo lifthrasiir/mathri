@@ -11,6 +11,7 @@ public import Mathri.Promise
 namespace Mathri.Pow
 
 open FloatLib.Floats
+open Mathri.F64 (Close64)
 
 /-- Within `2^m` ulp is within `2^n` ulp for `m ≤ n`, `±∞` included. -/
 private theorem Close32.mono {z : Binary32} {r : ℝ} {m n : ℤ} (h : Close32 z r m) (hmn : m ≤ n) :
@@ -115,32 +116,6 @@ def ofPownf (c : CertifiedPownf) : Impl pownf := ⟨c.fn, .p c.p, c.theorem_, no
 
 def ofPownfCR (c : CertifiedPownfCR) : Impl pownf :=
   ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.powf_tmd, Mathri.TMD.pownf_tmd", c.sound, none⟩
-
-/-- Within `2^m` ulp is within `2^n` ulp for `m ≤ n`, `±∞` included. -/
-private theorem Close64.mono {z : Binary64} {r : ℝ} {m n : ℤ} (h : Close64 z r m) (hmn : m ≤ n) :
-    Close64 z r n := by
-  have hu : 0 ≤ F64.ulp r := by
-    obtain ⟨c, -, hc, -⟩ := F64.ulp_spec r
-    exact hc ▸ (zpow_pos (by norm_num) c).le
-  have hp : (2 : ℝ) ^ m * F64.ulp r ≤ 2 ^ n * F64.ulp r :=
-    mul_le_mul_of_nonneg_right (zpow_le_zpow_right₀ (by norm_num) hmn) hu
-  rcases h with h | ⟨hz, hb⟩
-  · exact Or.inl (F64.close_mono h hmn)
-  · exact Or.inr ⟨hz, by linarith⟩
-
-set_option maxRecDepth 10000 in
-/-- Correct rounding is within `2^n` ulp for `n ≥ 0`, `±∞` included. -/
-private theorem RN64.close {z : Binary64} {r : ℝ} (h : RN64 z r) {n : ℤ} (hn : 0 ≤ n) : Close64 z r n := by
-  by_cases hr : |r| < ovf64
-  · exact Or.inl (F64.close_of_rn (h.1 hr) hn)
-  · refine Or.inr ⟨h.2 (not_lt.1 hr), ?_⟩
-    have hu : 0 ≤ 2 ^ n * F64.ulp r := by
-      obtain ⟨c, -, hc, -⟩ := F64.ulp_spec r
-      exact mul_nonneg (by positivity) (hc ▸ (zpow_pos (by norm_num) c).le)
-    have : max64 < ovf64 := by
-      rw [max64_def, ovf64_def]
-      exact sub_lt_sub_left (pow_lt_pow_right₀ (by norm_num) (by norm_num)) _
-    linarith [not_lt.1 hr]
 
 /-- The interval version of `powf`. -/
 def powfIn : InFamily IR.Fn2I where

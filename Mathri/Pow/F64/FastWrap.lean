@@ -1267,10 +1267,11 @@ theorem powrInFast_fails (nf : Bool) (L : L64Words) (E : E64Words) (slowName : S
   exact powrGF_on_fast hf
 
 theorem pownInFast_eval (nf : Bool) (L : L64Words) (E : E64Words) (slowName : String)
-    (acc : Exp [.u64, .u64, .u64] .u64) (coreNameN coreName : String) (x : Binary64) (n : BitVec 64) :
-    (pownInFastIR nf L E slowName (pownIRI (pncInCallIR nf coreNameN coreName acc L E))).evalP
+    (accP acc : Exp [.u64, .u64, .u64] .u64)
+    (coreNameN coreName : String) (x : Binary64) (n : BitVec 64) :
+    (pownInFastIR nf L E slowName (pownIRI (pncInCallIR nf coreNameN coreName accP acc L E))).evalP
         (fun w => ExecFloat.Binary.ofNatBits w) (.cons n (.cons x .nil)) =
-      (pownIRI (pncInCallIR nf coreNameN coreName acc L E)).evalP
+      (pownIRI (pncInCallIR nf coreNameN coreName accP acc L E)).evalP
         (fun w => ExecFloat.Binary.ofNatBits w) (.cons n (.cons x .nil)) := by
   unfold pownInFastIR
   simp only [pq64FastNInIR, Exp.evalP, Env.get, Env.pushT, List.reverseAux, l64KerNIR_eval,
@@ -1283,7 +1284,7 @@ theorem pownInFast_eval (nf : Bool) (L : L64Words) (E : E64Words) (slowName : St
     · obtain ⟨hf0, hne1⟩ := pq64FastNInW_spec hf
       obtain ⟨hx1, hx2, _, hsm, hne0⟩ := pq64FastNCRW_spec hf0
       obtain ⟨hy_big, hy_nt, hy_ne1⟩ := cvt64_small_words hsm hne0
-      rw [pownIRI_eval (pncInCallIR_ok coreNameN coreName acc L E),
+      rw [pownIRI_eval (pncInCallIR_ok coreNameN coreName accP acc L E),
         pownGIW_on_fast (by omega) hx2 hne0]
       unfold pncMagInW
       simp only [hsm, ↓reduceIte]
@@ -1295,11 +1296,13 @@ theorem pownInFast_eval (nf : Bool) (L : L64Words) (E : E64Words) (slowName : St
   · simp only [hf, Bool.false_eq_true, ↓reduceIte]
 
 theorem pownInFast_fails (nf : Bool) (L : L64Words) (E : E64Words) (slowName : String)
-    (acc : Exp [.u64, .u64, .u64] .u64) (hacc : ∀ ρ, acc.failsP (fun w => ExecFloat.Binary.ofNatBits w) ρ = false)
+    (accP acc : Exp [.u64, .u64, .u64] .u64)
+    (haccP : ∀ ρ, accP.failsP (fun w => ExecFloat.Binary.ofNatBits w) ρ = false)
+    (hacc : ∀ ρ, acc.failsP (fun w => ExecFloat.Binary.ofNatBits w) ρ = false)
     (coreNameN coreName : String) (x : Binary64) (n : BitVec 64) :
-    (pownInFastIR nf L E slowName (pownIRI (pncInCallIR nf coreNameN coreName acc L E))).failsP
+    (pownInFastIR nf L E slowName (pownIRI (pncInCallIR nf coreNameN coreName accP acc L E))).failsP
         (fun w => ExecFloat.Binary.ofNatBits w) (.cons n (.cons x .nil)) =
-      (pownIRI (pncInCallIR nf coreNameN coreName acc L E)).failsP
+      (pownIRI (pncInCallIR nf coreNameN coreName accP acc L E)).failsP
         (fun w => ExecFloat.Binary.ofNatBits w) (.cons n (.cons x .nil)) := by
   unfold pownInFastIR
   simp only [pq64FastNInIR, magPosIR64, Exp.failsP, Exp.evalP, Env.get, Env.pushT, List.reverseAux,
@@ -1312,7 +1315,7 @@ theorem pownInFast_fails (nf : Bool) (L : L64Words) (E : E64Words) (slowName : S
     split_ifs with hth hlt
     · obtain ⟨hf0, _⟩ := pq64FastNInW_spec hf
       obtain ⟨hx1, hx2, _, hsm, hne0⟩ := pq64FastNCRW_spec hf0
-      rw [pownIRI_fails (pncInCallIR_fok coreNameN coreName hacc L E)]
+      rw [pownIRI_fails (pncInCallIR_fok coreNameN coreName haccP hacc L E)]
       have hax : (word64 x &&& 0x7fffffffffffffff#64) = word64 x := ax_eq_ux (by omega)
       unfold pownGF pncMagInFails
       simp only [hax, hne0, hsm,

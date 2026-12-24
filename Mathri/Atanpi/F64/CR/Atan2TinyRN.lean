@@ -17,7 +17,7 @@ namespace Mathri.Atanpi
 open Mathri.IR Mathri.IR.Lin Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 open Mathri.Atan (arcM arcE)
 open Mathri.Atan2 (A2AccData A2AccInst A2LinOK a2WordF)
-open Mathri.Pow (paOut paUnd IsMid64 RN64)
+open Mathri.Pow (paOut paUnd IsMid64)
 
 set_option exponentiation.threshold 2000
 

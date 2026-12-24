@@ -1,7 +1,7 @@
 /-
 The output of the accurate path of the interval binary64 powers (`paOutIn`): with `N = 2^256 + R`
 and `c = 2^(ie' - 2304)`, a real `s` with `|s - N·c| < 64·c` is enclosed by the word
-`paOutIn R ie'` (`Mathri.Pow.InN64`), unless that word has its top bit set: then the binary64 of
+`paOutIn R ie'` (`Mathri.F64.InN64`), unless that word has its top bit set: then the binary64 of
 the word without it is a finite binary64 within `128·c < s/2^248` of `s` (`paOutIn_near`), which
 the exact check then compares with `s`, or which is `s` under a table-maker's dilemma axiom
 (`paOutIn_in`).
@@ -14,7 +14,7 @@ the grid points `K = ⌊J₋/2⌋` and `K + 1`, the word `K` and the next. Other
 module
 
 public import Mathri.Pow.F64.CR.Acc
-public import Mathri.Pow.F64.IN.Ends
+public import Mathri.F64.EndsW
 import Mathri.F64.Bits
 
 @[expose] public section

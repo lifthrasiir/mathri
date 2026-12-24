@@ -12,11 +12,18 @@ on, with the accurate path on `Y = |n|`. A run that does not fail is correctly r
 axiom; that no run with `-180 ≤ n ≤ 13113` fails rests on `Mathri.TMD.pow_tmd`. For any other `n`
 a run may fail.
 
+The core's accurate path (`crAcc`) is the double-double mid path (`Mathri.Pow.paAccMid`, the C
+function `pow_mid`) and, where its Ziv test fails, the 320-bit integer path `pow_accurate_int`;
+`pown`'s second case runs the integer path alone.
+
 The FMA-free variants (`pow_crNoFma`, …) run the same steps with the operations of
 `Mathri.Pow.F64.Ops` without FMA, in the cores `pow_core_cr_nofma` and `pown_core_cr_nofma`.
 -/
 module
 
+public import Mathri.Pow.F64.CR.AccMidSpec
+import Mathri.Log2.F64.Dd.Cert
+public import Mathri.Log2.F64.Dd.Data
 public import Mathri.Pow.F64.CR.SpecR
 public import Mathri.Pow.F64.CR.SpecN
 public import Mathri.Pow.F64.CR.AccData
@@ -97,61 +104,76 @@ def wrapPownCR (nf : Bool) (L : L64Words) (E : E64Words) (slowName coreNameN cor
       funext fun x => funext fun n => pownCRFast_fails nf L E slowName accP haccP ex acc hacc coreNameN coreName x n
     rw [hev, hfl]; exact hspec
 
+/-- `pow`'s accurate path, on the data of `log2`, `exp2` and the mid path: the double-double mid
+path with the integer path behind it. -/
+def crAcc (nf : Bool) : Exp [.u64, .u64, .u64] .u64 :=
+  paAccMid nf Log2.F64.Data.W Exp2.F64.Data.W Mathri.Log2.F64.Dd.Data.Q AccData.D
+
+theorem crAcc_nf (nf : Bool) (ρ : Env [.u64, .u64, .u64]) :
+    (crAcc nf).failsP (fun w => ExecFloat.Binary.ofNatBits w) ρ = false :=
+  paAccMid_nf _ nf _ _ _ _ ρ
+
+theorem crAcc_ref (nf : Bool) :
+    PaRef (fun w => ExecFloat.Binary.ofNatBits w) AccData.D (crAcc nf) :=
+  paAccMid_ref _ nf Log2.F64.Inst.inst Mathri.Log2.ddTab_ok Exp2.F64.Inst.inst Mathri.Log2.ddQ_ok _
+
 /-- `mathri_pow_cr`, around the core as the C function `coreName nf`. -/
 def powCR (nf : Bool) (thm : String) : CertifiedPowCR :=
   wrapPowCR nf Log2.F64.Data.W Exp2.F64.Data.W (if nf then "pow_cr_nofma_slow" else "pow_cr_slow")
-    (coreName nf) thm (paAccIR AccData.D [.u64, .u64, .u64]) (paAccIR_nf AccData.D) pxIR
+    (coreName nf) thm (crAcc nf) (crAcc_nf nf) pxIR
     ⟨fun x y hd hf =>
       powCR_exact Log2.F64.Inst.inst Exp2.F64.Inst.inst Log2.F64.Inst.accOK AccData.ok rn lin
-        (coreName nf) hf hd,
+        (coreName nf) (crAcc_ref nf) (crAcc_nf nf) hf hd,
       by
         have h : ∀ x y, Fn2D.run ⟨"mathri_pow_cr", powIR fun ax y => pcCallIR nf (coreName nf)
-              (paAccIR AccData.D [.u64, .u64, .u64]) pxIR Log2.F64.Data.W Exp2.F64.Data.W ax y⟩ x y =
+              (crAcc nf) pxIR Log2.F64.Data.W Exp2.F64.Data.W ax y⟩ x y =
             powG (pcMagW nf Log2.F64.Data.W Exp2.F64.Data.W
-              (pcAcW (fun w => ExecFloat.Binary.ofNatBits w) (paAccIR AccData.D [.u64, .u64, .u64]) pxIR)) x y :=
+              (pcAcW (fun w => ExecFloat.Binary.ofNatBits w) (crAcc nf) pxIR)) x y :=
           fun x y => by
             unfold Fn2D.run Exp.eval
-            exact powIR_eval (pcCallIR_ok (coreName nf) (paAccIR AccData.D [.u64, .u64, .u64]) pxIR
+            exact powIR_eval (pcCallIR_ok (coreName nf) (crAcc nf) pxIR
               Log2.F64.Data.W Exp2.F64.Data.W) x y
         rw [funext₂ h]
         exact powG_endsD _,
-      fun x y hy => powCR_noFail Log2.F64.Inst.inst _ Log2.F64.Inst.accOK AccData.ok rn lin _ x y hy⟩
+      fun x y hy => powCR_noFail Log2.F64.Inst.inst _ Log2.F64.Inst.accOK AccData.ok rn lin _
+        (crAcc_ref nf) (crAcc_nf nf) x y hy⟩
 
 /-- `mathri_powr_cr`, around the same core as `mathri_pow_cr`. -/
 def powrCR (nf : Bool) (thm : String) : CertifiedPowrCR :=
   wrapPowrCR nf Log2.F64.Data.W Exp2.F64.Data.W (if nf then "powr_cr_nofma_slow" else "powr_cr_slow")
-    (coreName nf) thm (paAccIR AccData.D [.u64, .u64, .u64]) (paAccIR_nf AccData.D) pxIR
+    (coreName nf) thm (crAcc nf) (crAcc_nf nf) pxIR
     ⟨fun x y hd hf =>
       powrCR_exact Log2.F64.Inst.inst Exp2.F64.Inst.inst Log2.F64.Inst.accOK AccData.ok rn lin
-        (coreName nf) hf hd,
+        (coreName nf) (crAcc_ref nf) (crAcc_nf nf) hf hd,
       by
         have h : ∀ x y, Fn2D.run ⟨"mathri_powr_cr", powrIR fun ax y => pcCallIR nf (coreName nf)
-              (paAccIR AccData.D [.u64, .u64, .u64]) pxIR Log2.F64.Data.W Exp2.F64.Data.W ax y⟩ x y =
+              (crAcc nf) pxIR Log2.F64.Data.W Exp2.F64.Data.W ax y⟩ x y =
             powrG (pcMagW nf Log2.F64.Data.W Exp2.F64.Data.W
-              (pcAcW (fun w => ExecFloat.Binary.ofNatBits w) (paAccIR AccData.D [.u64, .u64, .u64]) pxIR)) x y :=
+              (pcAcW (fun w => ExecFloat.Binary.ofNatBits w) (crAcc nf) pxIR)) x y :=
           fun x y => by
             unfold Fn2D.run Exp.eval
-            exact powrIR_eval (pcCallIR_ok (coreName nf) (paAccIR AccData.D [.u64, .u64, .u64]) pxIR
+            exact powrIR_eval (pcCallIR_ok (coreName nf) (crAcc nf) pxIR
               Log2.F64.Data.W Exp2.F64.Data.W) x y
         rw [funext₂ h]
         exact powrG_endsD _,
-      fun x y hy => powrCR_noFail Log2.F64.Inst.inst _ Log2.F64.Inst.accOK AccData.ok rn lin _ x y hy⟩
+      fun x y hy => powrCR_noFail Log2.F64.Inst.inst _ Log2.F64.Inst.accOK AccData.ok rn lin _
+        (crAcc_ref nf) (crAcc_nf nf) x y hy⟩
 
 /-- `mathri_pown_cr`, around the core as the C function `coreNameN nf`, which calls `pow`'s core
 `coreName nf` for `|n| ≤ 2^53`. -/
 def pownCR (nf : Bool) (thm : String) : CertifiedPownCR :=
   wrapPownCR nf Log2.F64.Data.W Exp2.F64.Data.W (if nf then "pown_cr_nofma_slow" else "pown_cr_slow")
-    (coreNameN nf) (coreName nf) thm (paAccIR AccData.D [.u64, .u64, .u64]) (paAccIR_nf AccData.D) pxIR
+    (coreNameN nf) (coreName nf) thm (crAcc nf) (crAcc_nf nf) pxIR
     (paAccIR AccData.D [.u64, .u64, .u64]) (paAccIR_nf AccData.D)
     ⟨fun x n hxf hx0 hf =>
       pownCR_exact Log2.F64.Inst.inst Exp2.F64.Inst.inst Log2.F64.Inst.accOK AccData.ok rn lin
-        (coreNameN nf) (coreName nf) hf hxf hx0,
+        (coreNameN nf) (coreName nf) (crAcc_ref nf) (crAcc_nf nf) hf hxf hx0,
       by
         have h : ∀ x n, Fn2ND.run ⟨"mathri_pown_cr", pownIR fun ax n => pncCallIR nf (coreNameN nf)
-              (coreName nf) (paAccIR AccData.D [.u64, .u64, .u64]) pxIR
+              (coreName nf) (crAcc nf) pxIR
               (paAccIR AccData.D [.u64, .u64, .u64]) Log2.F64.Data.W Exp2.F64.Data.W ax n⟩ x n =
             pownG (pncMagW nf Log2.F64.Data.W Exp2.F64.Data.W (pcMagW nf Log2.F64.Data.W Exp2.F64.Data.W
-              (pcAcW (fun w => ExecFloat.Binary.ofNatBits w) (paAccIR AccData.D [.u64, .u64, .u64]) pxIR))
+              (pcAcW (fun w => ExecFloat.Binary.ofNatBits w) (crAcc nf) pxIR))
               (pncAcW (fun w => ExecFloat.Binary.ofNatBits w) (paAccIR AccData.D [.u64, .u64, .u64])))
               x n :=
           fun x n => by
@@ -160,7 +182,8 @@ def pownCR (nf : Bool) (thm : String) : CertifiedPownCR :=
               Log2.F64.Data.W Exp2.F64.Data.W) x n
         rw [funext₂ h]
         exact pownG_ends _,
-      fun x n h1 h2 => pownCR_noFail Log2.F64.Inst.inst _ Log2.F64.Inst.accOK AccData.ok rn lin _ _ x h1 h2⟩
+      fun x n h1 h2 => pownCR_noFail Log2.F64.Inst.inst _ Log2.F64.Inst.accOK AccData.ok rn lin _ _
+        (crAcc_ref nf) (crAcc_nf nf) x h1 h2⟩
 
 def pow_cr : CertifiedPowCR := powCR false "Mathri.Pow.F64.CR.Inst.pow_cr"
 def powr_cr : CertifiedPowrCR := powrCR false "Mathri.Pow.F64.CR.Inst.powr_cr"

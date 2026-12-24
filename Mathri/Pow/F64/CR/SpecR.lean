@@ -112,34 +112,41 @@ private theorem powr_cr_exact {L : Mathri.Log2.L64Words} {c1h c1l c2h c2l c3 c4 
     (pcMagW_cr hL hE hAc h1 h2 h3 (powrGF_mag hf hxf hx0 hyf h4 h5)).2) ⟨hxf, hyf, hx0⟩
 
 /-- **A run of the program that does not fail rounds correctly**, with no axiom: `powr`'s shell
-around the core's call with the accurate path `paAccIR D` and the exact path `pxIR`. -/
+around the core's call with an accurate path of `PaRef` and the exact path `pxIR`. -/
 theorem powrCR_exact {L : Mathri.Log2.L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hI : Mathri.Log2.L64Inst L c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9)
     {E : E64Words} {c1 c2 c3 c4 : ℚ} (hE : E64Inst E c1 c2 c3 c4) {DL : Mathri.Log2.L64AccData}
     (hDL : Mathri.Log2.L64AccOK L DL = true) {D : PAccData} (hD : PAccOK D) (hRn : D.Rn = DL.Rn)
-    (hLin : paLinOK D = true) (name : String) {x y : Binary64}
-    (hf : (powrIR (fun ax y => pcCallIR nf name (paAccIR D [.u64, .u64, .u64]) pxIR L E ax y)).failsP
+    (hLin : paLinOK D = true) (name : String) {acc : Mathri.IR.Exp [.u64, .u64, .u64] .u64}
+    (href : PaRef (fun w => ExecFloat.Binary.ofNatBits w) D acc)
+    (hacc : ∀ ρ, acc.failsP (fun w => ExecFloat.Binary.ofNatBits w) ρ = false)
+    {x y : Binary64}
+    (hf : (powrIR (fun ax y => pcCallIR nf name acc pxIR L E ax y)).failsP
       (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons x .nil)) = false)
     (hd : PowrDom64 x y) :
-    RN64 ((powrIR (fun ax y => pcCallIR nf name (paAccIR D [.u64, .u64, .u64]) pxIR L E ax y)).evalP
+    RN64 ((powrIR (fun ax y => pcCallIR nf name acc pxIR L E ax y)).evalP
       (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons x .nil))) (powR (val x) (val y)) := by
-  rw [powrIR_fails (pcCallIR_fok name (paAccIR_nf D) _ L E)] at hf
+  rw [powrIR_fails (pcCallIR_fok name hacc _ L E)] at hf
   rw [powrIR_eval (pcCallIR_ok name _ _ L E)]
-  exact powr_cr_exact hI hE (pcAc_ok _ hI hDL hD hRn hLin (fun ax y => px_ex _ ax y)) hf hd
+  exact powr_cr_exact hI hE (pcAc_ok_ref _ hI hDL hD hRn hLin (fun ax y => px_ex _ ax y) href) hf hd
 
 /-- **No run of the program with `y` in `PowNFy` fails**, by the axiom `Mathri.TMD.pow_tmd`:
-`powr`'s shell around the core's call with the accurate path `paAccIR D` and the exact path
+`powr`'s shell around the core's call with an accurate path of `PaRef` and the exact path
 `pxIR`. -/
 theorem powrCR_noFail {L : Mathri.Log2.L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hI : Mathri.Log2.L64Inst L c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) (E : E64Words)
     {DL : Mathri.Log2.L64AccData} (hDL : Mathri.Log2.L64AccOK L DL = true) {D : PAccData}
     (hD : PAccOK D) (hRn : D.Rn = DL.Rn) (hLin : paLinOK D = true) (name : String)
+    {acc : Mathri.IR.Exp [.u64, .u64, .u64] .u64}
+    (href : PaRef (fun w => ExecFloat.Binary.ofNatBits w) D acc)
+    (hacc : ∀ ρ, acc.failsP (fun w => ExecFloat.Binary.ofNatBits w) ρ = false)
     (x y : Binary64) (hyN : PowNFy (val y)) :
-    (powrIR (fun ax y => pcCallIR nf name (paAccIR D [.u64, .u64, .u64]) pxIR L E ax y)).failsP
+    (powrIR (fun ax y => pcCallIR nf name acc pxIR L E ax y)).failsP
       (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons x .nil)) = false := by
-  rw [powrIR_fails (pcCallIR_fok name (paAccIR_nf D) _ L E)]
+  rw [powrIR_fails (pcCallIR_fok name hacc _ L E)]
   exact powrGF_nf fun fy ax hx hpos => pcMag_nf hI E
-    (pcAc_nf _ hI hDL hD hRn hLin fun ax y hx hpos fy hy0 hm => pxIR_nf _ ax y hx hpos fy hy0 hm)
+    (pcAc_nf_ref _ hI hDL hD hRn hLin
+      (fun ax y hx hpos fy hy0 hm => pxIR_nf _ ax y hx hpos fy hy0 hm) href)
     hx hpos fy hyN
 
 end Mathri.Pow

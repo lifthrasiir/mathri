@@ -10,6 +10,7 @@ nearer to `th' + fl'` than `y'` is, and `Mathri.F64.enclX_near` gives the ends.
 -/
 module
 
+public import Mathri.F64.EndsW
 public import Mathri.Pow.F64.IN.Fn
 public import Mathri.F64.EndsX
 import Mathri.Pow.F64.CR.Ziv
@@ -240,55 +241,6 @@ theorem inFast_encl {th fl Wd : Binary64} {sb : BitVec 64} {X : ℝ} {ie : ℤ}
   · rw [vc, show (TH + FL) * 2 ^ ie - Y * 2 ^ ie = D * 2 ^ ie by rw [hDd]; ring]
     exact signW_bits fd (fun h => absurd h hd0) (fun h => mul_pos (sgn_p h) h2e)
       (fun h => mul_neg_of_neg_of_pos (sgn_n h) h2e)
-
-/-! ## The word -/
-
-set_option maxRecDepth 8000 in
-/-- **The ends as one word**: around a positive finite `c` and a nonzero sign word `e`, the ends of
-`endsF` are the word of `c` less the sign bit of `e`, and the next. -/
-theorem inN_of_endsF {c : Binary64} {e : BitVec 64} {v : ℝ} (fc : Fin64 c) (c0 : 0 < val c)
-    (he : e.toNat % 2 ^ 63 ≠ 0) (h : EnclX (endsF c e).1 (endsF c e).2 v) :
-    InN64 (word64 c - (e >>> 63)).toNat v := by
-  obtain ⟨w0, w1⟩ := word_pos fc c0
-  have hW : (word64 c).toNat = ExecFloat.Binary.toNatBits c := by
-    rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
-  have hlt : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits c)).toNat < (0x7ff0000000000000#64).toNat := by
-    rw [show BitVec.ofNat 64 (ExecFloat.Binary.toNatBits c) = word64 c from rfl, hW]; exact w1
-  unfold endsF at h
-  rw [ite_eq_left hlt] at h
-  obtain ⟨-, s2, s3⟩ := steps e (e &&& 0x7fffffffffffffff#64) (and_mask e)
-  have ha : (e &&& 0x7fffffffffffffff#64) ≠ 0 := by
-    intro h0; apply he; rw [← and_mask e, h0]; rfl
-  have hsh : (e >>> 63).toNat = e.toNat / 2 ^ 63 := by
-    rw [BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow]
-  have he64 := e.isLt
-  by_cases hs : e < 0x8000000000000000#64
-  · obtain ⟨d0, d1⟩ := s2 ha hs
-    rw [d1, d0] at h
-    have hs' : e.toNat < 2 ^ 63 := by rw [BitVec.lt_def] at hs; exact hs
-    have hw : (word64 c - (e >>> 63)).toNat = ExecFloat.Binary.toNatBits c := by
-      rw [BitVec.toNat_sub, hsh, hW]; omega
-    rw [hw]
-    have e1 : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits c) - (0 : BitVec 64)).toNat = ExecFloat.Binary.toNatBits c := by
-      rw [show (0 : BitVec 64) = 0#64 from rfl, BitVec.sub_zero, BitVec.toNat_ofNat]; omega
-    have e2 : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits c) + (1 : BitVec 64)).toNat = ExecFloat.Binary.toNatBits c + 1 :=
-      word_add_one (by omega)
-    rw [e1, e2] at h
-    exact ⟨_, _, by unfold wMaxF; omega, .inl ⟨rfl, .inl rfl⟩, h⟩
-  · obtain ⟨d0, d1⟩ := s3 ha hs
-    rw [d1, d0] at h
-    have hs' : 2 ^ 63 ≤ e.toNat := by rw [BitVec.lt_def] at hs; push Not at hs; exact hs
-    have hw : (word64 c - (e >>> 63)).toNat = ExecFloat.Binary.toNatBits c - 1 := by
-      rw [BitVec.toNat_sub, hsh, hW]
-      have : e.toNat / 2 ^ 63 = 1 := by omega
-      rw [this]; omega
-    rw [hw]
-    have e1 : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits c) - (1 : BitVec 64)).toNat = ExecFloat.Binary.toNatBits c - 1 :=
-      word_sub_one w0 (by omega)
-    have e2 : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits c) + (0 : BitVec 64)).toNat = ExecFloat.Binary.toNatBits c - 1 + 1 := by
-      rw [show (0 : BitVec 64) = 0#64 from rfl, BitVec.add_zero, BitVec.toNat_ofNat]; omega
-    rw [e1, e2] at h
-    exact ⟨_, _, by unfold wMaxF; omega, .inl ⟨rfl, .inl rfl⟩, h⟩
 
 /-! ## The fast path of `pow` -/
 

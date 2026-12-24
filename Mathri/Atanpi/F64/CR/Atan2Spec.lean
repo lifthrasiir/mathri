@@ -159,7 +159,7 @@ private theorem a2pGenCR {y x : Binary64} (hy : Fin64 y) (hx : Fin64 x) (hy0 : v
             linarith only [h4]
           · rw [div_le_one Real.pi_pos]
             exact (Real.arctan_lt_pi_div_two _).le.trans (by linarith only [Real.pi_pos])
-        exact lt_of_le_of_lt h3 (by rw [Mathri.Pow.ovf64_def]; norm_num))
+        exact lt_of_le_of_lt h3 (by rw [Mathri.F64.ovf64_def]; norm_num))
       exact ⟨h1, h2⟩
     · have hA0 : 0 ≤ Real.arctan (val a / val b) / Real.pi :=
         div_nonneg (Real.arctan_nonneg.2 hQ0) Real.pi_pos.le

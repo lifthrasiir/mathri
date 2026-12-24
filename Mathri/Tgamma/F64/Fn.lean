@@ -20,7 +20,7 @@ public import Mathri.F64.HornerDD
 namespace Mathri.Tgamma
 
 open Mathri.IR Mathri.F64 FloatLib.Floats
-open Mathri.Pow (word64 ofW64 pdTP pdTPIR pdTPIR_eval pdMA pdMAIR pdMAIR_eval yNotIntD yNotIntDIR
+open Mathri.Pow (pdTP pdTPIR pdTPIR_eval pdMA pdMAIR pdMAIR_eval yNotIntD yNotIntDIR
   yNotIntDIR_eval)
 open Mathri.Log2 (L64Words l64KerN l64KerNIR l64KerNIR_eval w1024)
 open Mathri.Exp2 (E64Words)
