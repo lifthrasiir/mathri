@@ -68,6 +68,8 @@ def emit_node(n, ctx):
         return f'{op} ({emit_node(a[0], ctx)}) ({emit_node(a[1], ctx)}) ({emit_node(a[2], ctx)})'
     if f == 'dk':  # Dekker's product `ab - p` (`Mathri.F64.dkPCall`)
         return f'dkPCall ({emit_node(a[0], ctx)}) ({emit_node(a[1], ctx)}) ({emit_node(a[2], ctx)})'
+    if f == 'retry':  # the second kernel without FMA (`Mathri.NoFma.nfRetryCall`)
+        return 'nfRetryCall ws ' + ' '.join(f'({emit_node(x, ctx)})' for x in a)
     if f in ('shl', 'shr'):
         return f'.{f} ({emit_node(a[0], ctx)}) {a[1].value}'
     if f == 'ite':

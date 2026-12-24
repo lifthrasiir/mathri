@@ -1,8 +1,8 @@
 /-
 The fast path of the correctly rounded binary64 `sin` without FMA: the faithful program's kernel
 `nfKS` on the Payne–Hanek reduction `nfPHR`, its two parts `s0 + t` kept apart for Ziv's rounding
-test, which is wider than the FMA kernel's (`2^-58` against `2^-63`) since this kernel is about
-`2^-61` accurate and not `2^-70`.
+test, which is wider than the FMA kernel's (`3·2^-60` against `2^-69`) since this kernel is about
+`2^-61` accurate and not `2^-70`. Where it fails, the more accurate kernel `nfRetry` runs.
 
 * `nfK_real_cr`: `d1K_real_of` with the bounds this path has (a table within `2^-100`, `rl` within
   `2^-51·|rh| + 2^-76`): `s0 + t` within `2^-61·(|S| + |rh|) + 2^-124`.
@@ -10,7 +10,7 @@ test, which is wider than the FMA kernel's (`2^-58` against `2^-63`) since this 
 module
 
 public import Mathri.Sin.F64.NoFma.Fn
-public import Mathri.Sin.F64.CR.Fast
+public import Mathri.Sin.F64.CR.NoFma.Retry
 
 @[expose] public section
 
@@ -284,7 +284,8 @@ def nfCRKP (ws : List (BitVec 64)) (i : BitVec 32) (rh rl : Binary64) : Binary64
     (ExecFloat.Binary.ofNatBits (ws.getD (((i <<< 2) + 3#32).toNat % ws.length) 0).toNat) rh rl
 
 /-- The kernel without FMA at the table entry `i mod 256` with Ziv's test: `RN(s0 + RN(t - e))` if
-it agrees with `RN(s0 + RN(t + e))`, `e = RN(s0·3·2^-60)`, else NaN. -/
+it agrees with `RN(s0 + RN(t + e))`, `e = RN(s0·3·2^-60)`, else the second kernel's value (`nfRetry`),
+NaN if its test fails too. -/
 def nfCRKer (ws : List (BitVec 64)) (i : BitVec 32) (rh rl : Binary64) : Binary64 :=
   let r := nfCRKP ws i rh rl
   let E : Binary64 := ExecFloat.Binary.ofNatBits wE60
@@ -292,7 +293,7 @@ def nfCRKer (ws : List (BitVec 64)) (i : BitVec 32) (rh rl : Binary64) : Binary6
   let ub := r.1 + (r.2 + r.1 * E)
   if 0 < (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits lb) ^^^
       BitVec.ofNat 64 (ExecFloat.Binary.toNatBits ub)).toNat then
-    ExecFloat.Binary.ofNatBits (0x7ff8000000000000#64).toNat
+    nfRetry ws i rh rl
   else lb
 
 /-- **The two parts' promise without FMA**: on the reduction `nfPH_spec` gives, `h + l` within
@@ -402,7 +403,7 @@ theorem nfCRKP_ok {T : D1Tab} (hok : T.ok = true)
   exact ⟨fh, fl, hrel, hlr⟩
 
 set_option maxRecDepth 20000 in
-/-- **The kernel is correctly rounded or NaN.** -/
+/-- **The kernel is correctly rounded or not finite.** -/
 theorem nfCRKer_ok {T : D1Tab} (hok : T.ok = true)
     (hcr : d1TabCR T.qs Mathri.Sin.F64.CR.AccTableData.c64T = true) : NfCRKerOK (nfCRKer T.ws) := by
   intro i K rh rl X r hi frh frl hh hl hrh0 hX hr hred hlow
@@ -413,7 +414,7 @@ theorem nfCRKer_ok {T : D1Tab} (hok : T.ok = true)
   obtain ⟨h, l⟩ := hl2
   dsimp only at fh fl hrel hlr ⊢
   split_ifs with hb
-  · left; unfold Fin64; decide
+  · exact nfRetry_ok (nfFKP_ok hok hcr) hi frh frl hh hl hrh0 hX hr hred hlow
   · right
     push Not at hb
     have hbits : ExecFloat.Binary.toNatBits (h + (l - h * ExecFloat.Binary.ofNatBits wE60)) =

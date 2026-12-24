@@ -3511,6 +3511,7 @@ public import Mathri.Sin.F64.CR.NoFma.Fn
 public import Mathri.Sin.F64.CR.NoFma.FastKernelIR
 public import Mathri.Sin.F64.CR.NoFma.Pair
 public import Mathri.Sin.F64.CR.NoFma.PairIR
+public import Mathri.Sin.F64.CR.NoFma.Retry
 public import Mathri.Sin.F64.CR.Quick
 public import Mathri.Sin.F64.CR.QuickFn
 public import Mathri.Sin.F64.CR.QuickKernel

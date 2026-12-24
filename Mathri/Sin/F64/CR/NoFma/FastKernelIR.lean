@@ -61,11 +61,12 @@ def nfCRKerIR (ws : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: .f64 :: .u32
   (.let_ (.mul64 (v# 2) (.f64 wE60))
   (.let_ (.add64 (v# 3) (.sub64 (v# 1) (v# 0)))
   (.let_ (.add64 (v# 4) (.add64 (v# 2) (v# 1)))
-    (.ite (.ult (.word (0x0#64)) (.xor (.bits64 (v# 1)) (.bits64 (v# 0)))) (.ofBits64 (.word (0x7ff8000000000000#64))) (v# 1)))))))))))))))))))
+    (.ite (.ult (.word (0x0#64)) (.xor (.bits64 (v# 1)) (.bits64 (v# 0)))) (nfRetryCall ws (v# 20) (v# 19) (v# 18)) (v# 1)))))))))))))))))))
 
 theorem nfCRKerIR_eval (ws : List (BitVec 64)) : D1KerIR (nfCRKerIR ws) (nfCRKer ws) := by
   intro Γ i rh rl ρ
-  simp only [nfCRKerIR, Exp.evalP, Env.get, nfCRKer, nfCRKP, nfKS, hi, hiWord, decide_eq_true_eq]
+  simp only [nfCRKerIR, Exp.evalP, Env.get, nfCRKer, nfCRKP, nfKS, hi, hiWord, nfRetryCall_eval,
+    decide_eq_true_eq]
   rfl
 
 end Mathri.NoFma

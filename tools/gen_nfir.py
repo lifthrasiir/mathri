@@ -52,7 +52,7 @@ KCR.let('e', 'mul64(s0, f64(wE60))')
 KCR.let('lb', 'add64(s0, sub64(t, e))')
 KCR.let('ub', 'add64(s0, add64(t, e))')
 KCR_PAIR = 'pair(s0, t)'
-KCR_FINAL = 'ite(ult(w64(0), xor(bits64(lb), bits64(ub))), ofBits64(w64(0x7ff8000000000000)), lb)'
+KCR_FINAL = 'ite(ult(w64(0), xor(bits64(lb), bits64(ub))), retry(i, rh, rl), lb)'
 
 # Payne–Hanek: the integer part of `gen_d1ir.PH`, then `nfPHF`.
 NPH = Prog(['ax', 'ux', 'x'])
@@ -164,7 +164,8 @@ KERBODY
 
 theorem nfCRKerIR_eval (ws : List (BitVec 64)) : D1KerIR (nfCRKerIR ws) (nfCRKer ws) := by
   intro Γ i rh rl ρ
-  simp only [nfCRKerIR, Exp.evalP, Env.get, nfCRKer, nfCRKP, nfKS, hi, hiWord, decide_eq_true_eq]
+  simp only [nfCRKerIR, Exp.evalP, Env.get, nfCRKer, nfCRKP, nfKS, hi, hiWord, nfRetryCall_eval,
+    decide_eq_true_eq]
   rfl
 
 end Mathri.NoFma
