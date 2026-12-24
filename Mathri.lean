@@ -2218,7 +2218,12 @@ public import Mathri.Hypot.F64.CR.Err
 public import Mathri.Hypot.F64.CR.Fast
 public import Mathri.Hypot.F64.CR.FastTab
 public import Mathri.Hypot.F64.CR.Fn
+public import Mathri.Hypot.F64.CR.FastN
+public import Mathri.Hypot.F64.CR.FastNErr
+public import Mathri.Hypot.F64.CR.FastNReal
+public import Mathri.Hypot.F64.CR.FastNSpec
 public import Mathri.Hypot.F64.CR.Gen
+public import Mathri.Hypot.F64.CR.GenTab
 public import Mathri.Hypot.F64.CR.Hard
 public import Mathri.Hypot.F64.CR.HardFn
 public import Mathri.Hypot.F64.CR.Kernel

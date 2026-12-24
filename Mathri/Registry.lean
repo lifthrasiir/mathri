@@ -443,6 +443,7 @@ public import Mathri.Tan.F32.IN.Gen
 public import Mathri.Tan.F32.IN.Inst
 public import Mathri.Hypot.F32.P20.Gen
 public import Mathri.Hypot.F64.CR.Gen
+public import Mathri.Hypot.F64.CR.GenTab
 public import Mathri.Hypot.F64.IN.Gen
 public import Mathri.Hypot.F64.P0.Gen
 public import Mathri.Exp2.F64.IN.Gen
@@ -1798,6 +1799,7 @@ def hypot : Fam where
       (prog Hypot.ofHypot Hypot.F64.P45.Gen.certified),
     prog Hypot.ofHypot Hypot.F64.P0.Gen.certified,
     prog Hypot.ofHypotCR Hypot.F64.CR.Gen.certified]
+  work := [prog Hypot.ofHypotCR Hypot.F64.CR.GenTab.certified]
 
 def atan : Fam where
   F := Atan.atan
