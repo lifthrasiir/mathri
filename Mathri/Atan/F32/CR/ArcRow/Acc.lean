@@ -5,7 +5,8 @@ A row that passes `Mathri.Atan.ArcRow.rowOK`, on the values of the program (`las
 module
 
 public import Mathri.Atan.F32.CR.ArcRow.Last
-import all Mathri.IR.SL.Sound
+import Mathri.IR.SL.Sound
+import Mathri.F64.Bits
 import Mathlib.Analysis.Real.Pi.Bounds
 
 @[expose] public section
@@ -43,13 +44,17 @@ theorem coef_val {w : ℕ} (h : coefOK 0 w = true) :
         simp only [ite_true]; omega] at this
   · rw [coefP_val (by norm_num) h, SL.S_eq]; norm_num
 
+private theorem word_zero : Fin64 (SL.word 0) ∧ val (SL.word 0) = 0 := by
+  obtain ⟨f, v⟩ := of_decodes (w := 0) (q := 0) (by decide +kernel)
+  exact ⟨f, by rw [show SL.word 0 = ExecFloat.Binary.ofNatBits 0 from rfl, v, Rat.cast_zero]⟩
+
 theorem valW_val {w : ℕ} (h : valOK w = true) :
     Fin64 (SL.word w) ∧ ((valW w : ℤ) : ℝ) = val (SL.word w) * SL.S := by
   unfold valOK at h
   unfold valW
   by_cases hw : w = 0
   · subst hw
-    obtain ⟨f, v⟩ := SL.word_zero
+    obtain ⟨f, v⟩ := word_zero
     exact ⟨f, by simp [v]⟩
   · rw [ite_eq_right hw]
     exact coef_val (by simpa [hw] using h)
