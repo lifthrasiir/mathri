@@ -15,6 +15,19 @@
 #include <stdlib.h>
 #include <time.h>
 #include "log64_fast.h"
+/* LOG64_VAR: the variants of log64_var.h, in place of the prototypes of log and atanh (LOG64_VAR=1:
+ * atanh 6b, 2: 6c, 3: 6d). */
+#ifdef LOG64_VAR
+#include "log64_var.h"
+#define proto_log proto_log_1b
+#if LOG64_VAR == 1
+#define proto_atanh proto_atanh_6b
+#elif LOG64_VAR == 2
+#define proto_atanh proto_atanh_6c
+#else
+#define proto_atanh proto_atanh_6d
+#endif
+#endif
 
 typedef double (*fn)(double);
 double cr_log(double), cr_log2(double), cr_log10(double), cr_log1p(double), cr_asinh(double),
