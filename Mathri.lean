@@ -1,6 +1,20 @@
 module
 
 public import Mathri.Asinh.F32.CR.CellPoly.FmaInst
+public import Mathri.Asinh.F32.CR.LK.Data
+public import Mathri.Asinh.F32.CR.Tab.Acosh
+public import Mathri.Asinh.F32.CR.Tab.AcoshData
+public import Mathri.Asinh.F32.CR.Tab.Asinh
+public import Mathri.Asinh.F32.CR.Tab.AsinhData
+public import Mathri.Asinh.F32.CR.Tab.Atanh
+public import Mathri.Asinh.F32.CR.Tab.Cell
+public import Mathri.Asinh.F32.CR.Tab.Chain
+public import Mathri.Asinh.F32.CR.Tab.Check
+public import Mathri.Asinh.F32.CR.Tab.Eval
+public import Mathri.Asinh.F32.CR.Tab.Gen
+public import Mathri.Asinh.F32.CR.Tab.Odd
+public import Mathri.Asinh.F32.CR.Tab.Row
+public import Mathri.Asinh.F32.CR.Tab.ZPoly
 public import Mathri.Asinh.F32.CR.CellPoly.Inst
 public import Mathri.Asinh.F32.CR.TMD
 public import Mathri.Asinh.F32.CR.Tab.Gen
@@ -2360,6 +2374,7 @@ public import Mathri.Log1p.F32.CR.Nearest
 public import Mathri.Log1p.F32.CR.Spec
 public import Mathri.Log1p.F32.CR.TMD
 public import Mathri.Log1p.F32.CR.Tiny
+public import Mathri.Log1p.F32.CR.LK.Gen
 public import Mathri.Log1p.F32.IN.Fn
 public import Mathri.Log1p.F32.IN.Gen
 public import Mathri.Log1p.F32.IN.Spec
@@ -2463,6 +2478,7 @@ public import Mathri.Log2p1.F32.CR.FnK
 public import Mathri.Log2p1.F32.CR.GenFma
 public import Mathri.Log2p1.F32.CR.Spec
 public import Mathri.Log2p1.F32.CR.TMD
+public import Mathri.Log2p1.F32.CR.LK.Gen
 public import Mathri.Log2p1.F32.Corr
 public import Mathri.Log2p1.F32.Fn
 public import Mathri.Log2p1.F32.IN.Fn
@@ -2527,6 +2543,7 @@ public import Mathri.Log10p1.F32.CR.Gen
 public import Mathri.Log10p1.F32.CR.Nearest
 public import Mathri.Log10p1.F32.CR.Spec
 public import Mathri.Log10p1.F32.CR.TMD
+public import Mathri.Log10p1.F32.CR.LK.Gen
 public import Mathri.Log10p1.F32.Fn
 public import Mathri.Log10p1.F32.FnPos
 public import Mathri.Log10p1.F32.IN.Fn
@@ -3188,9 +3205,23 @@ public import Mathri.Sin.F64.Table
 public import Mathri.F64.Word
 public import Mathri.IR.Mode64
 public import Mathri.Log.F32.CR.CellPoly.GenFma
+public import Mathri.Log.F32.CR.LK.Bases
+public import Mathri.Log.F32.CR.LK.Check
+public import Mathri.Log.F32.CR.LK.Data
+public import Mathri.Log.F32.CR.LK.Err
+public import Mathri.Log.F32.CR.LK.Fn
+public import Mathri.Log.F32.CR.LK.Frame
+public import Mathri.Log.F32.CR.LK.Gen
+public import Mathri.Log.F32.CR.LK.OnePlus
+public import Mathri.Log.F32.CR.LK.Real
+public import Mathri.Log.F32.CR.LK.Spec
 public import Mathri.Log10.F32.CR.GenFma
+public import Mathri.Log10.F32.CR.LK.Data
+public import Mathri.Log10.F32.CR.LK.Gen
 public import Mathri.Log1p.F64.P0.LnAddP
 public import Mathri.Log2.F32.CR.CellPoly.GenFma
+public import Mathri.Log2.F32.CR.LK.Data
+public import Mathri.Log2.F32.CR.LK.Gen
 public import Mathri.Promise.Alt64
 public import Mathri.Promise.CR64
 public import Mathri.Promise.Dir64F
