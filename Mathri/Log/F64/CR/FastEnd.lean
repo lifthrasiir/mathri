@@ -85,7 +85,7 @@ theorem lf_eq_of_xor {a b : Binary64}
   rw [← ExecFloat.Binary.ofNatBits_toNatBits a, ← ExecFloat.Binary.ofNatBits_toNatBits b, h1]
 
 /-- **The test, returning the middle**: `h + l` lies between the two ends. -/
-private theorem ziv_mid {h l e : Binary64} {y δ : ℝ} (fh : Fin64 h) (fl : Fin64 l) (fe : Fin64 e)
+theorem ziv_mid {h l e : Binary64} {y δ : ℝ} (fh : Fin64 h) (fl : Fin64 l) (fe : Fin64 e)
     (hy : |val h + val l - y| ≤ δ) (he0 : 0 ≤ val e) (he1 : val e ≤ 1) (hl : |val l| ≤ 2 ^ 34)
     (hH : |val h| ≤ 2 ^ 41) (hm : δ + (|val l| + val e) / 2 ^ 53 + 1 / 2 ^ 200 ≤ val e)
     (heq : h + (l - e) = h + (l + e)) :

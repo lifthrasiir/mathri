@@ -1,13 +1,14 @@
 /-
 `mathri_asinh_cr`, `mathri_acosh_cr` and `mathri_atanh_cr`, the correctly rounded binary64 functions: the
-fast paths of `Mathri.Asinh.F64.CR.FastXFn`, `AcoshFastXFn` and `AtanhFastXFn`, each in front of the
+fast paths of `Mathri.Asinh.F64.CR.FastXFn`, `AcoshFastXFn` and `AtanhHalfFn`, each in front of the
 program without one (`Mathri.Asinh.F64.CR.Inst`, kept as the work versions `mathri_<f>_cr_base2`), under
-the axiom of its accurate path. The FMA-free variants are those programs'.
+the axiom of its accurate path. `mathri_atanh_cr_ln`, a work version, is `atanh` on `log`'s own kernel
+(`AtanhFastXFn`). The FMA-free variants are those programs'.
 -/
 module
 
 public import Mathri.Asinh.F64.CR.AcoshFastXFn
-public import Mathri.Asinh.F64.CR.AtanhFastXFn
+public import Mathri.Asinh.F64.CR.AtanhHalfFn
 public import Mathri.Asinh.F64.CR.Inst
 
 @[expose] public section
@@ -30,8 +31,14 @@ def acosh_cr : CertifiedAcoshCR where
 
 /-- The correctly rounded `atanh`. -/
 def atanh_cr : CertifiedAtanhCR where
-  fn := atanhFastFn Inst.atanh_cr.fn "atanh_slow" "mathri_atanh_cr"
+  fn := atanhHalfFn Inst.atanh_cr.fn "atanh_slow" "mathri_atanh_cr"
   theorem_ := "Mathri.Asinh.F64.CR.Gen.atanh_cr"
+  sound := atanhHalfFn_spec Inst.atanh_cr.sound _ _
+
+/-- `atanh` with the fast path in base `e`. -/
+def atanh_ln : CertifiedAtanhCR where
+  fn := atanhFastFn Inst.atanh_cr.fn "atanh_slow" "mathri_atanh_cr_ln"
+  theorem_ := "Mathri.Asinh.F64.CR.Gen.atanh_ln"
   sound := atanhFastFn_spec Inst.atanh_cr.sound _ _
 
 /-- `asinh` without the fast path. -/

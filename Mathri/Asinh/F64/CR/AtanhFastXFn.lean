@@ -52,7 +52,7 @@ def atanhFastFn (g : Fn1D) (cold name : String) : Fn1D := fsFn atDomIR atXIR atF
 
 /-! ## Its meaning -/
 
-private theorem atXIR_eval {Γ : List Ty} (x : Binary64) (ρ : Env Γ) (pool : Nat → Binary32) :
+theorem atXIR_eval {Γ : List Ty} (x : Binary64) (ρ : Env Γ) (pool : Nat → Binary32) :
     atXIR.evalP pool (.cons x ρ) = ((atX x).2, (atX x).1, ()) := by
   unfold atXIR
   simp only [Exp.evalP, Env.get]
@@ -78,7 +78,7 @@ private theorem wa_lt1 : wordAbs 0x3fefffffffffffff = 1 - 1 / 2 ^ 53 := by unfol
 private theorem wa_m26 : wordAbs 0x3e50000000000000 = 1 / 2 ^ 26 := by unfold wordAbs; norm_num
 
 /-- What the test says. -/
-private theorem atDom_spec {x : Binary64} (h : atDom x = true) :
+theorem atDom_spec {x : Binary64} (h : atDom x = true) :
     Fin64 x ∧ 1 / 2 ^ 26 ≤ |val x| ∧ |val x| ≤ 1 - 1 / 2 ^ 53 := by
   have h1 := of_decide_eq_true h
   have hw := toNatBits_lt64 x
@@ -103,7 +103,7 @@ private theorem atDom_spec {x : Binary64} (h : atDom x = true) :
     · exact (c1.2.1 h).le
 
 /-- `|log((1 + x)/(1 - x))|` is at least `|x|`. -/
-private theorem at_log_ge {x : ℝ} (h1 : |x| < 1) : |x| ≤ |Real.log ((1 + x) / (1 - x))| := by
+theorem at_log_ge {x : ℝ} (h1 : |x| < 1) : |x| ≤ |Real.log ((1 + x) / (1 - x))| := by
   have side : ∀ {t : ℝ}, 0 ≤ t → t < 1 → t ≤ Real.log ((1 + t) / (1 - t)) := by
     intro t h0 ht
     have hT : 0 < (1 + t) / (1 - t) := div_pos (by linarith only [h0]) (by linarith only [ht])

@@ -47,7 +47,7 @@ noncomputable def lfDD (P : LFWords) (X T : Binary64) (f : Binary64 → Binary64
 /-! ## The error -/
 
 /-- The value of the word of an exponent alone. -/
-private theorem wordAbs_exp (n : ℕ) : wordAbs (n * 2 ^ 52) = 2 ^ ((n : ℤ) - 1023) := by
+theorem lf_wordAbs_exp (n : ℕ) : wordAbs (n * 2 ^ 52) = 2 ^ ((n : ℤ) - 1023) := by
   unfold wordAbs
   rw [show n * 2 ^ 52 % 2 ^ 52 = 0 by omega, show n * 2 ^ 52 / 2 ^ 52 = n by omega]
   push_cast
@@ -55,7 +55,7 @@ private theorem wordAbs_exp (n : ℕ) : wordAbs (n * 2 ^ 52) = 2 ^ ((n : ℤ) - 
   norm_num
 
 /-- A positive normal word: finite, of its value. -/
-private theorem word_fin {a : ℕ} (h1 : 2 ^ 52 ≤ a) (h2 : a < 2047 * 2 ^ 52) :
+theorem lf_word_fin {a : ℕ} (h1 : 2 ^ 52 ≤ a) (h2 : a < 2047 * 2 ^ 52) :
     Fin64 (ExecFloat.Binary.ofNatBits a : Binary64) ∧
       val (ExecFloat.Binary.ofNatBits a : Binary64) = wordAbs a := by
   have hw : ExecFloat.Binary.toNatBits (ExecFloat.Binary.ofNatBits a : Binary64) = a :=
@@ -77,8 +77,8 @@ private theorem lfSc_spec {X : Binary64} {k : ℤ} (hk : (lfK X).toNat = k + 102
     omega
   unfold lfSc
   rw [hw]
-  obtain ⟨f, v⟩ := word_fin (a := (2047 - q) * 2 ^ 52) (by omega) (by omega)
-  exact ⟨f, by rw [v, wordAbs_exp, show ((2047 - q : ℕ) : ℤ) - 1023 = -k by omega]⟩
+  obtain ⟨f, v⟩ := lf_word_fin (a := (2047 - q) * 2 ^ 52) (by omega) (by omega)
+  exact ⟨f, by rw [v, lf_wordAbs_exp, show ((2047 - q : ℕ) : ℤ) - 1023 = -k by omega]⟩
 
 set_option maxHeartbeats 1000000 in
 /-- **The kernel**: where the test passes, `h + l` is `RN(Y)`, for `Y` within `2^-71·|Y|` of
