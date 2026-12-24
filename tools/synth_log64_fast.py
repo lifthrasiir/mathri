@@ -247,7 +247,7 @@ theorem poly : LFPoly P (lfG 2) (13 / 8) {rat(bnd)} ({rat(phi1)} / 2) {rat(ce)}
   poly := ahPoly_half {n}.poly.poly (by norm_num) (by norm_num) (by norm_num) (by norm_num)
     (by norm_num) (by norm_num)
 
-theorem words : AhWords P {rat(ce)}
+theorem words : AtanhHalfWords P {rat(ce)}
     {ps} := by decide +kernel
 
 end Mathri.Asinh.F64.CR.AtanhHalfData

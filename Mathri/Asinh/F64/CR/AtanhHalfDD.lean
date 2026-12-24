@@ -292,7 +292,7 @@ private theorem ah_real {v s lo d1 a K g Λ : ℝ} (hv : |v| ≤ 23 / 4000) (hg 
 `log(X + T)`. -/
 theorem ahDD_spec {P : LFWords} {Llo Lhi ch cl c0h c0l B φ cE p0 p1 p2 p3 p4 p5 : ℚ}
     (hI : LFInst P 2 Llo Lhi ch cl c0h c0l) (hQ : LFPoly P (lfG 2) (13 / 8) B φ cE p0 p1 p2 p3 p4 p5)
-    (hH : AhWords P cE p0 p1 p2 p3 p4 p5) {X T : Binary64} {Λ : ℝ} (fX : Fin64 X) (fT : Fin64 T)
+    (hH : AtanhHalfWords P cE p0 p1 p2 p3 p4 p5) {X T : Binary64} {Λ : ℝ} (fX : Fin64 X) (fT : Fin64 T)
     (hX0 : 2 ^ (-1022 : ℤ) ≤ val X) (hX1 : val X ≤ 2 ^ (1020 : ℤ))
     (hT : |val T| ≤ 13 / 4 / 2 ^ 53 * val X) (h26 : 1 / 2 ^ 26 ≤ |Λ|)
     (hY : |Real.log (val X + val T) - Λ| ≤ |Λ| / 2 ^ 71)

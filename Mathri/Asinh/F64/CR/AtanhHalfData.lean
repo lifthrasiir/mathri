@@ -109,7 +109,7 @@ theorem poly : LFPoly P (lfG 2) (13 / 8) (250001 / 1000000 : ℚ) ((1363 / 1000 
   poly := ahPoly_half Mathri.Log.F64.CR.FastData.poly.poly (by norm_num) (by norm_num) (by norm_num) (by norm_num)
     (by norm_num) (by norm_num)
 
-theorem words : AhWords P (59 / 16 : ℚ)
+theorem words : AtanhHalfWords P (59 / 16 : ℚ)
     (-4503599627370497 / 18014398509481984 : ℚ) (6004799503160669 / 36028797018963968 : ℚ) (-2251799813025789 / 18014398509481984 : ℚ) (7205759400011231 / 72057594037927936 : ℚ) (-6005019679222969 / 72057594037927936 : ℚ) (321700100279141 / 4503599627370496 : ℚ) := by decide +kernel
 
 end Mathri.Asinh.F64.CR.AtanhHalfData

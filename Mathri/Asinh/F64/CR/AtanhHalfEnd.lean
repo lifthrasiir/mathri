@@ -72,7 +72,7 @@ theorem ahPoly_half {p0 p1 p2 p3 p4 p5 q0 q1 q2 q3 q4 q5 φ : ℚ}
   push_cast; linarith only [this]
 
 /-- The scaled words decode. -/
-abbrev AhWords (P : LFWords) (cE p0 p1 p2 p3 p4 p5 : ℚ) : Prop :=
+abbrev AtanhHalfWords (P : LFWords) (cE p0 p1 p2 p3 p4 p5 : ℚ) : Prop :=
   (decodes (ahWord 2 P.p0) (p0 * 4) && decodes (ahWord 3 P.p1) (p1 * 8) && decodes (ahWord 4 P.p2) (p2 * 16) &&
     decodes (ahWord 5 P.p3) (p3 * 32) && decodes (ahWord 6 P.p4) (p4 * 64) && decodes (ahWord 7 P.p5) (p5 * 128) &&
     decodes (ahWord 2 P.cE) (cE / 2 ^ 53 * 4)) = true
@@ -104,13 +104,13 @@ private theorem unscale {y c x N : ℝ} (h : Rnd (y * c) x) (hc0 : 0 < c) (hx : 
 
 /-- **The quintic** in `w = v/2`: `l = fma(w2, q, l0)` with `q/4` close to `Q(v)`. -/
 theorem ahL_quint {P : LFWords} {G : ℝ → ℝ} {κ B φ cE p0 p1 p2 p3 p4 p5 : ℚ}
-    (hP : LFPoly P G κ B φ cE p0 p1 p2 p3 p4 p5) (hH : AhWords P cE p0 p1 p2 p3 p4 p5) {v : ℝ}
+    (hP : LFPoly P G κ B φ cE p0 p1 p2 p3 p4 p5) (hH : AtanhHalfWords P cE p0 p1 p2 p3 p4 p5) {v : ℝ}
     {w w2 : Binary64} (fw : Fin64 w) (hvw : val w = v / 2) (hv : |v| ≤ 23 / 4000) (fw2 : Fin64 w2)
     (rw2 : Rnd (val w2 * 4) (v * v)) (l0 : Binary64) :
     ∃ q : Binary64, Fin64 q ∧
       |val q * (1 / 4) - quintR p0 p1 p2 p3 p4 p5 v| ≤ 205 / 100 * (B : ℝ) / 2 ^ 53 ∧
       |val q * (1 / 4)| ≤ 101 / 100 * (B : ℝ) ∧ ahL P w w2 l0 = ExecFloat.Binary.fma w2 q l0 := by
-  simp only [AhWords, Bool.and_eq_true] at hH
+  simp only [AtanhHalfWords, Bool.and_eq_true] at hH
   obtain ⟨⟨⟨⟨⟨⟨d0, d1⟩, d2⟩, d3⟩, d4⟩, d5⟩, -⟩ := hH
   obtain ⟨f0, w0⟩ := of_decodes d0
   obtain ⟨f1, w1⟩ := of_decodes d1
@@ -178,7 +178,7 @@ theorem ahL_quint {P : LFWords} {G : ℝ → ℝ} {κ B φ cE p0 p1 p2 p3 p4 p5 
 
 /-- **The end of the fast path**: where the test passes, `h + l` is `RN(Y)`. -/
 theorem ahOut_spec {P : LFWords} {G : ℝ → ℝ} {κ B φ cE p0 p1 p2 p3 p4 p5 : ℚ}
-    (hP : LFPoly P G κ B φ cE p0 p1 p2 p3 p4 p5) (hH : AhWords P cE p0 p1 p2 p3 p4 p5) {v : ℝ}
+    (hP : LFPoly P G κ B φ cE p0 p1 p2 p3 p4 p5) (hH : AtanhHalfWords P cE p0 p1 p2 p3 p4 p5) {v : ℝ}
     {w s a : Binary64} {Y : ℝ} (fw : Fin64 w) (hvw : val w = v / 2) (fs : Fin64 s) (fa : Fin64 a)
     (hv : |v| ≤ 23 / 4000) (hsg : ∃ n : ℤ, val s = n * 2 ^ (-42 : ℤ)) (hsb : |val s| ≤ 1100)
     (h0 : v = 0 ∨ 1 / 2 ^ 60 ≤ |v|) (hM0 : 1 / 2 ^ 60 ≤ |val s + val w|)
@@ -191,7 +191,7 @@ theorem ahOut_spec {P : LFWords} {G : ℝ → ℝ} {κ B φ cE p0 p1 p2 p3 p4 p5
   simp only [] at hx ⊢
   replace hx := lf_eq_of_xor hx
   have hd := hH
-  simp only [AhWords, Bool.and_eq_true] at hd
+  simp only [AtanhHalfWords, Bool.and_eq_true] at hd
   obtain ⟨fE, wE⟩ := of_decodes hd.2
   obtain ⟨f70, w70⟩ := of_decodes (w := wP70) (q := 1 / 2 ^ 70) (by decide +kernel)
   have hb := hP.bnd
