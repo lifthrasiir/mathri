@@ -6,7 +6,8 @@ A table holds rows of eight binary64 words `c₀ … c₇`; row `j ≤ 32` stand
 `asinpi`, `acospi`). The proved degree-17 polynomial `1 + w·P(w)` of `Mathri.Atan.F64.CR.SqApprox` is
 within `2^-68·1.01` of `S`, so a row needs only a comparison of polynomials with rational coefficients:
 their difference, times `2^456` in `u = 2^12·t`, is shifted to the centres of 16 boxes of half-width
-`1`, where the sum of the absolute values of its coefficients bounds it (`rowBox`). `rowOK` also bounds
+`1`, where the sum of the absolute values of its coefficients bounds it (`rowBox`; the coefficients
+from `u⁹` on are bounded once for the row). `rowOK` also bounds
 the coefficients, for the rounding errors. `row_spec`: what a row that passes gives.
 -/
 module
@@ -36,10 +37,17 @@ def rowDiff (k : ℤ) (j : ℕ) (C : List ℤ) : List ℤ :=
   zadd (zshift (32 * j : ℕ) (zscale 12 (rowT.map (k * ·))))
     ((zscale 12 (C ++ List.replicate 12 0)).map ((-1) * ·))
 
-/-- The sum of the absolute values of the coefficients around every centre `2i - 15` is at most
-`B`. -/
+/-- `|a₀| + 16·|a₁| + 16²·|a₂| + …`: a bound of the polynomial for `|u| ≤ 16`. -/
+def zabs16 : List ℤ → ℤ
+  | [] => 0
+  | a :: p => |a| + 16 * zabs16 p
+
+/-- The polynomial is at most `B` on the boxes around the centres `2i - 15`: the sum of the absolute
+values of its first nine coefficients, shifted there, and once the bound of the others. -/
 def rowBox (D : List ℤ) (B : ℤ) (lo n : ℕ) : Bool :=
-  (List.range' lo n).all fun i => decide (zabs (zshift (2 * (i : ℤ) - 15) D) ≤ B)
+  let D0 := D.take 9
+  let r := B - 16 ^ 9 * zabs16 (D.drop 9)
+  (List.range' lo n).all fun i => decide (zabs (zshift (2 * (i : ℤ) - 15) D0) ≤ r)
 
 /-- The values of a row's words. -/
 def rowVals (T : List (BitVec 64)) (j : ℕ) : List ℚ :=
@@ -116,9 +124,29 @@ private theorem rowInt_spec {c : ℚ} {n : ℤ} (h : rowInt c = some n) : (n : �
     have := congrArg (fun q : ℚ => (q : ℝ)) ha; push_cast at this; exact this
   rw [← Option.some.inj h, ha']; ring
 
+private theorem zabs16_le (p : List ℤ) {u : ℝ} (hu : |u| ≤ 16) : |zev p u| ≤ zabs16 p := by
+  induction p with
+  | nil => simp [zev, zabs16]
+  | cons a p ih =>
+    simp only [zev, zabs16]; push_cast
+    have h1 : |u * zev p u| ≤ 16 * zabs16 p := by
+      rw [abs_mul]; exact mul_le_mul hu ih (abs_nonneg _) (by norm_num)
+    exact (abs_add_le _ _).trans (by linarith only [h1])
+
+private theorem zev_split (n : ℕ) (p : List ℤ) (u : ℝ) :
+    zev p u = zev (p.take n) u + u ^ n * zev (p.drop n) u := by
+  induction n generalizing p with
+  | zero => simp [zev]
+  | succ n ih =>
+    cases p with
+    | nil => simp [zev]
+    | cons a p => simp only [List.take_succ_cons, List.drop_succ_cons, zev, ih p]; ring
+
 private theorem rowBox_spec {D : List ℤ} {B : ℤ} {lo n : ℕ} (h : rowBox D B lo n = true) (hn : 0 < n)
+    (hln : lo + n ≤ 16)
     {u : ℝ} (h0 : 2 * (lo : ℝ) - 16 ≤ u) (h1 : u ≤ 2 * ((lo : ℝ) + n) - 16) : |zev D u| ≤ B := by
   unfold rowBox at h
+  dsimp only at h
   rw [List.all_eq_true] at h
   have hv : 0 ≤ (u + 16) / 2 := by
     have : (0 : ℝ) ≤ lo := Nat.cast_nonneg _
@@ -138,9 +166,21 @@ private theorem rowBox_spec {D : List ℤ} {B : ℤ} {lo n : ℕ} (h : rowBox D 
       have hl : ((lo + n - 1 : ℕ) : ℝ) ≤ ⌊(u + 16) / 2⌋₊ := by exact_mod_cast hle
       rw [hc] at hl ⊢
       rw [abs_le]; constructor <;> linarith only [hf1, hl, h1]
-  have := zabs_le (zshift (2 * (i : ℤ) - 15) D) hs
-  rw [zev_shift, add_sub_cancel] at this
-  exact this.trans (by exact_mod_cast hb)
+  have k1 := zabs_le (zshift (2 * (i : ℤ) - 15) (D.take 9)) hs
+  rw [zev_shift, add_sub_cancel] at k1
+  have hu : |u| ≤ 16 := by
+    have h2 : (lo : ℝ) + n ≤ 16 := by exact_mod_cast hln
+    have h3 : (0 : ℝ) ≤ lo := Nat.cast_nonneg _
+    rw [abs_le]; constructor <;> linarith only [h0, h1, h2, h3]
+  have k2 := zabs16_le (D.drop 9) hu
+  have k3 : |u ^ 9 * zev (D.drop 9) u| ≤ 16 ^ 9 * zabs16 (D.drop 9) := by
+    rw [abs_mul, abs_pow]
+    exact mul_le_mul (pow_le_pow_left₀ (abs_nonneg _) hu 9) k2 (abs_nonneg _) (by positivity)
+  have hb' : (zabs (zshift (2 * (i : ℤ) - 15) (D.take 9)) : ℝ) ≤
+      B - 16 ^ 9 * zabs16 (D.drop 9) := by exact_mod_cast hb
+  rw [zev_split 9 D u]
+  have k4 := abs_add_le (zev (D.take 9) u) (u ^ 9 * zev (D.drop 9) u)
+  linarith only [k1, k3, k4, hb']
 
 private theorem rowDiff_ev (k : ℤ) (j : ℕ) {C : List ℤ} (hC : C.length = 7) (t : ℝ) :
     zev (rowDiff k j C) (2 ^ 12 * t) =
@@ -232,7 +272,7 @@ theorem row_spec {k B : ℤ} {q d : ℚ} {T : List (BitVec 64)} {j : ℕ} (hj : 
   dsimp only at h0
   obtain ⟨t1, t2⟩ := abs_le.1 ht
   have hbox : |zev (rowDiff k j [b0, b2, b3, b4, b5, b6, b7]) (2 ^ 12 * t)| ≤ B := by
-    refine rowBox_spec h0 (by split_ifs <;> norm_num) ?_ ?_
+    refine rowBox_spec h0 (by split_ifs <;> norm_num) (by split_ifs <;> omega) ?_ ?_
     · by_cases hj0 : j = 0
       · subst hj0; push_cast at hw0; simp only [↓reduceIte]; push_cast; linarith only [hw0]
       · simp only [hj0, ↓reduceIte]; push_cast; linarith only [t1]
