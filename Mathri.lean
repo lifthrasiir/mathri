@@ -2197,6 +2197,7 @@ public import Mathri.F32.Ops
 public import Mathri.F32.PiDist
 public import Mathri.F32.RndB
 public import Mathri.F32.Sign
+public import Mathri.F32.Step
 public import Mathri.F64.Abs
 public import Mathri.F64.Bits
 public import Mathri.F64.Cell
@@ -2778,6 +2779,8 @@ public import Mathri.Log2.Spec
 public import Mathri.Log2.Table
 public import Mathri.Pi.F32.CR.CellPoly.Inst
 public import Mathri.Pi.F32.CR.CellPoly.TMD
+public import Mathri.Pi.F32.CR.Row
+public import Mathri.Pi.F32.CR.RowInst
 public import Mathri.Pi.F32.CR.TMD
 public import Mathri.Pi.F32.Err
 public import Mathri.Pi.F32.Fn
@@ -3134,6 +3137,9 @@ public import Mathri.Sin.F32.CR.Fast
 public import Mathri.Sin.F32.CR.Fn
 public import Mathri.Sin.F32.CR.Kernel
 public import Mathri.Sin.F32.CR.Poly
+public import Mathri.Sin.F32.CR.Row
+public import Mathri.Sin.F32.CR.RowData
+public import Mathri.Sin.F32.CR.RowKernel
 public import Mathri.Sin.F32.CR.Slow
 public import Mathri.Sin.F32.CR.Spec
 public import Mathri.Sin.F32.CR.Table
