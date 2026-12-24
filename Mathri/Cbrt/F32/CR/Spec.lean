@@ -142,11 +142,8 @@ theorem fn_spec (m : Mode) : CbrtSpec32RM m (fn.runM m) := by
   exact ⟨fun x hx hx0 => cbF_isRound m hx hx0, i1, i2,
     fun x hx => cbF_nan m hx, fun x hx h0 => cbF_zero m hx h0⟩
 
-/-- **`mathri_cbrtf_cr` in round-to-nearest**, as the family promises. -/
-theorem fn_cr : CbrtSpec32CR fn.run := by
-  have e : fn.run = fn.runM .nearest := funext fun x => (Mathri.IR.Fn1.runM_nearest _ x).symm
-  rw [e]
-  have h := fn_spec .nearest
+/-- The promise in the mode `.nearest` is the family's correct rounding. -/
+theorem cr_of_nearest {f : Binary32 → Binary32} (h : CbrtSpec32RM .nearest f) : CbrtSpec32CR f := by
   refine ⟨fun x hx => ?_, h.2⟩
   by_cases h0 : Mathri.F32.val x = 0
   · rw [h.2.2.2.2 x hx h0, h0, show cbrt 0 = 0 from cbrt_zero,
@@ -157,5 +154,11 @@ theorem fn_cr : CbrtSpec32CR fn.run := by
       refine (cbrt_range hx h0).2.trans ?_
       rw [Mathri.F32.maxR, Mathri.F32.posMax_eq]; norm_num
     exact Mathri.F32.rn_of_isRound_nearest hM (h.1 x hx h0)
+
+/-- **`mathri_cbrtf_cr` in round-to-nearest**, as the family promises. -/
+theorem fn_cr : CbrtSpec32CR fn.run := by
+  have e : fn.run = fn.runM .nearest := funext fun x => (Mathri.IR.Fn1.runM_nearest _ x).symm
+  rw [e]
+  exact cr_of_nearest (fn_spec .nearest)
 
 end Mathri.Cbrt.F32

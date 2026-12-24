@@ -22,7 +22,7 @@ open Mathri.IR (Mode)
 set_option exponentiation.threshold 2000
 
 /-- `|M·r - 1| ≤ τ` on the whole interval of `j`. -/
-private theorem mr_near {r M : ℝ} {j : ℕ} (h : CbR r j) (h1 : 1 + (j : ℝ) / 128 ≤ M)
+theorem mr_near {r M : ℝ} {j : ℕ} (h : CbR r j) (h1 : 1 + (j : ℝ) / 128 ≤ M)
     (h2 : M ≤ 1 + ((j : ℝ) + 1) / 128) : |M * r - 1| ≤ 299 / 65536 := by
   have r0 : 0 < r := by linarith only [h.r1]
   obtain ⟨l1, l2⟩ := abs_le.1 h.rlo

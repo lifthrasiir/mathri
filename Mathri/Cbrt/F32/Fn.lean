@@ -174,7 +174,7 @@ theorem cbHardLets_evalM {τ : Ty} (body : Exp [.u64, .u64, .u64, .u64, .u64] τ
   simp only [cbHardLets, Exp.evalM, Env.get]
 
 /-- The same, at the type of a call's body (`ps.reverseAux []`). -/
-private theorem cbHardIR_evalM (m : Mode) (wy wd : BitVec 64) :
+theorem cbHardIR_evalM (m : Mode) (wy wd : BitVec 64) :
     @Exp.evalM m (fun w => ExecFloat.Binary.ofNatBits w) ([Ty.u64, Ty.u64].reverseAux []) .f32
       cbHardIR (.cons wd (.cons wy .nil)) = cbHard m wy wd :=
   cbHardIR_evalM' m wy wd

@@ -20,7 +20,7 @@ open Mathri.IR (Mode)
 set_option exponentiation.threshold 2000
 
 /-- `|x| = 2^i·M·2^(3k)`. -/
-private theorem wordAbs_split3 {w : ℕ} (hE1 : 874 ≤ w % 2 ^ 63 / 2 ^ 52) :
+theorem wordAbs_split3 {w : ℕ} (hE1 : 874 ≤ w % 2 ^ 63 / 2 ^ 52) :
     wordAbs (w % 2 ^ 63) = 2 ^ ((w % 2 ^ 63 / 2 ^ 52 - 573) % 3) *
       (((2 ^ 52 + w % 2 ^ 52 : ℕ) : ℝ) / 2 ^ 52) *
       2 ^ (3 * ((((w % 2 ^ 63 / 2 ^ 52 - 573) / 3 : ℕ) : ℤ) - 150)) := by
@@ -34,13 +34,13 @@ private theorem wordAbs_split3 {w : ℕ} (hE1 : 874 ≤ w % 2 ^ 63 / 2 ^ 52) :
   ring
 
 /-- The sign `±1` of a word. -/
-private theorem cbrt_sgn (b : Prop) [Decidable b] (v : ℝ) :
+theorem cbrt_sgn (b : Prop) [Decidable b] (v : ℝ) :
     cbrt ((if b then 1 else -1) * v) = (if b then 1 else -1) * cbrt v := by
   split_ifs
   · rw [one_mul, one_mul]
   · rw [neg_one_mul, neg_one_mul, cbrt_neg]
 
-private theorem abs_sgn (b : Prop) [Decidable b] : |(if b then (1 : ℝ) else -1)| = 1 := by
+theorem abs_sgn (b : Prop) [Decidable b] : |(if b then (1 : ℝ) else -1)| = 1 := by
   split_ifs <;> simp
 
 /-- The last product and the triangle. -/

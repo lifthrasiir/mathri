@@ -746,7 +746,13 @@ public import Mathri.Atanpi.Spec64
 public import Mathri.Cbrt.Data
 public import Mathri.Cbrt.Dec
 public import Mathri.Cbrt.Err
+public import Mathri.Cbrt.F32.CR.D3Data
+public import Mathri.Cbrt.F32.CR.D3Err
+public import Mathri.Cbrt.F32.CR.D3Spec
+public import Mathri.Cbrt.F32.CR.D3Word
+public import Mathri.Cbrt.F32.CR.FastD3
 public import Mathri.Cbrt.F32.CR.Gen
+public import Mathri.Cbrt.F32.CR.GenD5
 public import Mathri.Cbrt.F32.CR.Hard
 public import Mathri.Cbrt.F32.CR.HardRound
 public import Mathri.Cbrt.F32.CR.HardWord
