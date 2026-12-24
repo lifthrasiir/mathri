@@ -29,10 +29,12 @@ static inline double dbl(uint64_t u) { double x; memcpy(&x, &u, 8); return x; }
 #define ABSM UINT64_C(0x7fffffffffffffff)
 #define SGNM UINT64_C(0x8000000000000000)
 
-/* c = 1/(1 - 2^54 eps), rounded up a little */
-#define CZ_ASIN 0x1.0625p+0  /* eps = 1.5*2^-60 */
-#define CZ_ACOS 0x1.030ap+0  /* eps = 1.5*2^-61 */
-#define CZ_ATAN 0x1.004a7p+0 /* eps = 37*2^-69 */
+/* c = 1/(1 - 2^54 eps), rounded up a little. The arcsine kernel's error is below 1.35*2^-61*|m|, so eps
+ * depends on the bound of |m/f(x)| on each side of 1/2. */
+#define CZ_LO 0x1.02bb000000000p+0  /* |m/f| <= 1: asin below 1/2, acos from 1/2 up */
+#define CZ_HI 0x1.0544000000000p+0  /* 6/pi: asin from 1/2 up */
+#define CZ_AC 0x1.014c000000000p+0  /* 3/(2 pi): acos below 1/2 */
+#define CZ_ATAN 0x1.0008p+0 /* eps = 1.01*2^-68 */
 
 #define BLOCKZ(s, L, C, slow) do {                                         \
     const double y_ = (s) + (L), r_ = (L) - (y_ - (s));                    \
@@ -42,7 +44,7 @@ static inline double dbl(uint64_t u) { double x; memcpy(&x, &u, 8); return x; }
 /* asin, acos, asinpi, acospi: f(x) = C + m*S(w) (S over pi for the pi versions), w = x^2 below 1/2
  * and (1 - |x|)/2 from there on, S by rows around j/128. */
 static MATHRI_ALWAYS_INLINE double arc(double x, const double (*T)[8], int cosine, double c2h, double c2l,
-                                       double cz, uint64_t tiny, double (*slow)(double)) {
+                                       uint64_t tiny, double (*slow)(double)) {
   const uint64_t ax = bits(x) & ABSM;
   if (__builtin_expect(ax - tiny >= UINT64_C(0x3ff0000000000000) - tiny, 0)) return slow(x);
   const double a = dbl(ax);
@@ -53,15 +55,17 @@ static MATHRI_ALWAYS_INLINE double arc(double x, const double (*T)[8], int cosin
   const double t = fma(u, v, -jd);
   const double q = 2 * (1 - a), m0 = __builtin_sqrt(q), g = 0.5 / q;
   const double ml0 = fma(-m0, m0, q) * (m0 * g);
-  double m, ml, C, Cl;
+  double m, ml, C, Cl, cz;
   if (cosine) { /* lo: pi/2 - x S; hi: m0 S, or pi - m0 S for x < 0 */
     const double nm = sel(x, 0.0, -m0, m0), nl = sel(x, 0.0, -ml0, ml0);
     const double hC = sel(x, 0.0, 2 * c2h, 0.0), hCl = sel(x, 0.0, 2 * c2l, 0.0);
     m = sel(a, 0.5, -x, nm); ml = sel(a, 0.5, 0.0, nl);
     C = sel(a, 0.5, c2h, hC); Cl = sel(a, 0.5, c2l, hCl);
+    cz = sel(x, 0.5, CZ_AC, CZ_LO);
   } else { /* lo: x S; hi: sg (pi/2 - m0 S) */
     const uint64_t sg = bits(x) & SGNM;
     m = sel(a, 0.5, x, dbl(bits(-m0) ^ sg)); ml = sel(a, 0.5, 0.0, dbl(bits(-ml0) ^ sg));
+    cz = sel(a, 0.5, CZ_LO, CZ_HI);
     C = sel(a, 0.5, 0.0, dbl(bits(c2h) ^ sg)); Cl = sel(a, 0.5, 0.0, dbl(bits(c2l) ^ sg));
   }
   const double t2 = t * t;
@@ -72,10 +76,10 @@ static MATHRI_ALWAYS_INLINE double arc(double x, const double (*T)[8], int cosin
   const double L = fma(m, fl, (Cl + e) + fma(ml, R[0], pl));
   BLOCKZ(s, L, cz, slow(x));
 }
-double proto_asin(double x) { return arc(x, asin_rows, 0, PI2H, PI2L, CZ_ASIN, UINT64_C(0x3e50000000000000), slow_asin); }
-double proto_acos(double x) { return arc(x, asin_rows, 1, PI2H, PI2L, CZ_ACOS, UINT64_C(0x3c80000000000000), slow_acos); }
-double proto_asinpi(double x) { return arc(x, asinpi_rows, 0, 0.5, 0, CZ_ASIN, UINT64_C(0x3e50000000000000), slow_asinpi); }
-double proto_acospi(double x) { return arc(x, asinpi_rows, 1, 0.5, 0, CZ_ACOS, UINT64_C(0x3c80000000000000), slow_acospi); }
+double proto_asin(double x) { return arc(x, asin_rows, 0, PI2H, PI2L, UINT64_C(0x3e50000000000000), slow_asin); }
+double proto_acos(double x) { return arc(x, asin_rows, 1, PI2H, PI2L, UINT64_C(0x3c80000000000000), slow_acos); }
+double proto_asinpi(double x) { return arc(x, asinpi_rows, 0, 0.5, 0, UINT64_C(0x3e50000000000000), slow_asinpi); }
+double proto_acospi(double x) { return arc(x, asinpi_rows, 1, 0.5, 0, UINT64_C(0x3c80000000000000), slow_acospi); }
 
 /* atan, atanpi: arctan a = arctan t + arctan((a - t)/(1 + a t)), t = a to 7 bits. */
 double proto_atan(double x) {
