@@ -77,6 +77,17 @@ Its effect, on a cloud virtual machine with an Intel Xeon at 2.1 GHz (AVX-512; c
 | `tan` | 70.0 / 54.3 | 59.3 / 30.2 | 36.9 / 17.6 | 108.4 / 9.2 | 83.1 / 7.5 |
 | `tanpi` | 50.6 / 41.2 | 57.7 / 29.8 | 34.6 / 15.7 | 102.7 / 8.3 | 77.2 / 6.2 |
 
+### The test of the second stage
+
+The double-double kernel is about `2^-79` accurate, but `c64_fast_rel` proves only `37·2^-69`, and until now its test was `2^-63` wide. It failed on 0.15% of all inputs, and those are the inputs that also fail the first stage's test, so nearly every one of them reached the accurate path, hundreds of cycles each.
+
+The gap comes from one term. The reduction leaves `|rl|` below `2^-51·|rh|` and an absolute part `t`, and the kernel's roundings on `rl` err by about `2^-49·t` (`c64FKN_specT`). With `t = 2^-76` for every input, this is `2^-64` of the smallest `|sin x|`, `2^-61`. But `t` is far smaller where `|sin x|` is:
+
+* **Cody–Waite**: `t` is about `2^-112·|k|` (`d1CW_spec`), in proportion to `|x|`, and `|sin x·cos x| ≥ 19/32·2^-83·|x|` for `1 ≤ |x| < 2^30` (`sc_lower_rel`, [`Mathri/Sin/F64/RelLower.lean`](../Mathri/Sin/F64/RelLower.lean), from the rows of `Mathri/F64/PiDistHCert.lean`, one bound per binade). So `t ≤ 2^-22·|sin x·cos x|` (`c64CWT_ok`).
+* **Payne–Hanek** and the reduction of `sinpi`: `t = 2^-84` (`d1PH_specT`, `Mathri.Pi.ppDD_specT`).
+
+On such a reduction the kernel is within `2^-70·|sin x|` (`c64FKPT_ok`) and its test is `2^-69` wide (`c64FKer_ok`), for `sin`, `cos`, `sinpi` and `cospi`. About 0.002% of the inputs then reach the accurate path. `tan` and `tanpi` gain [the same way](tan.md#correct-rounding).
+
 ## Correct rounding
 
 `mathri_sin_cr` rests on `Mathri.TMD.sin_tmd` in [`Mathri/Sin/F64/CR/TMD.lean`](../Mathri/Sin/F64/CR/TMD.lean). It states that no `sin x`, for finite `|x| ≥ 2^-26`, is within `2^-120·|sin x|` of a rounding boundary. The statement is taken from CORE-MATH's list of hard-to-round inputs, with about 5 bits of margin.
@@ -116,7 +127,7 @@ Most of the cost is the mode switch, as in binary32 ([expf.md](expf.md#directed-
 
 * `mathri_sin_p0` reduces by Cody–Waite without FMA below 64 and by Payne–Hanek above ([below](#pn-without-fma)), and runs a kernel whose products are split by clearing bits (`nfKer`).
 * `mathri_sin_p2`, `p9` and `p26` take the same reductions with their own kernels.
-* `mathri_sin_cr` takes the same reductions (`nfCRFastC`) and a kernel with a wider Ziv test (`3·2^-60`), before the same integer accurate path. It is correctly rounded under the same axiom.
+* `mathri_sin_cr` takes the same reductions (`nfCRFastC`) and a kernel with a wider Ziv test (`3·2^-60`), which fails on 3.5% of the inputs. There a second kernel runs, out of line (`sin_nf_retry`, `Mathri.NoFma.nfRetry`, in [`Mathri/Sin/F64/CR/NoFma/Retry.lean`](../Mathri/Sin/F64/CR/NoFma/Retry.lean)): the more accurate pair kernel of `tan` without FMA, within `51·2^-69`, with a test `11·2^-66` wide. About 0.2% of the inputs reach the integer accurate path, instead of 3.5%; that path took half of the time. `cos`, `sinpi` and `cospi` without FMA share both kernels. It is correctly rounded under the same axiom.
 * `mathri_sin_in` uses Payne–Hanek on every `|x| ≥ 2^-26` and the kernel of `cr` with the test of `sin_in` at `e = 3·2^-60` (`Mathri.NoFma.nfKerZ`, `sin_in_nf_kernel`, in [`Mathri/Sin/F64/IN/NoFma.lean`](../Mathri/Sin/F64/IN/NoFma.lean)): the kernel's two parts are within 41·2<sup>-64</sup>·|sin x| of `sin x`, under the 2<sup>-58</sup> that `zStep_ok` asks. It used to run the accurate path alone, about 840 cycles a call, now about 180.
 
 The code is in [`Mathri/Sin/F64/NoFma/`](../Mathri/Sin/F64/NoFma/) and [`Mathri/Sin/F64/CR/NoFma/`](../Mathri/Sin/F64/CR/NoFma/). Their timings are in parentheses in the table of [Timings](#timings).
