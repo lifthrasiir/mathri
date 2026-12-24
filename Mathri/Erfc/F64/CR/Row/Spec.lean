@@ -8,6 +8,7 @@ module
 
 public import Mathri.Erfc.F64.CR.Row.Fn
 public import Mathri.Erf.F64.CR.Row.Cell
+public import Mathri.Erf.F64.CR.Row.Dir
 public import Mathri.Erfc.Spec
 public import Mathri.F64.Directed
 import Mathri.Erf.F64.CR.Row.Spec
@@ -160,14 +161,14 @@ theorem erfcRow_acc {T : List (BitVec 64)} (h : ErfcRowOK T) {x : Binary64}
       (by rw [va, erf_neg]; push_cast; unfold erfc; ring) hacc
 
 /-- The program: to nearest two stages, in the other modes `g`. -/
-def erfcRowFn (T : List (BitVec 64)) (cold : String) (g : Fn1D) (name : String) : Fn1D :=
-  Fn1D.fastRn name cold (erfcRowIR T g cold) g
+def erfcRowFn (T : List (BitVec 64)) (cold dir : String) (g : Fn1D) (name : String) : Fn1D :=
+  rowRn name dir (erfcRowIR T g cold) g
 
-theorem erfcRowFn_run (T : List (BitVec 64)) (cold : String) (g : Fn1D) (name : String) :
-    (erfcRowFn T cold g name).run = erfcRowF T g.run := by
+theorem erfcRowFn_run (T : List (BitVec 64)) (cold dir : String) (g : Fn1D) (name : String) :
+    (erfcRowFn T cold dir g name).run = erfcRowF T g.run := by
   funext x
   unfold erfcRowFn
-  rw [Fn1D.fastRn_run, erfcRowIR_eval]
+  rw [rowRn_run, erfcRowIR_eval]
 
 private theorem erfcRowF_cases {T : List (BitVec 64)} (h : ErfcRowOK T) (g : Binary64 → Binary64)
     (x : Binary64) : erfcRowF T g x = g x ∨ (Fin64 x ∧ val x ≠ 0 ∧ Fin64 (erfcRowF T g x) ∧
@@ -181,7 +182,7 @@ private theorem erfcRowF_cases {T : List (BitVec 64)} (h : ErfcRowOK T) (g : Bin
 
 /-- **`mathri_erfc_cr` in round-to-nearest.** -/
 theorem erfcRow_spec {T : List (BitVec 64)} (h : ErfcRowOK T) {g : Fn1D} (hg : ErfcSpec64CR g.run)
-    (cold name : String) : ErfcSpec64CR (erfcRowFn T cold g name).run := by
+    (cold dir name : String) : ErfcSpec64CR (erfcRowFn T cold dir g name).run := by
   rw [erfcRowFn_run]
   obtain ⟨g1, g2, g3, g4, g5⟩ := hg
   have off : ∀ x : Binary64, ¬ (Fin64 x ∧ val x ≠ 0) → erfcRowF T g.run x = g.run x := fun x hx => by
@@ -200,8 +201,8 @@ theorem erfcRow_spec {T : List (BitVec 64)} (h : ErfcRowOK T) {g : Fn1D} (hg : E
 /-- **`mathri_erfc_cr` in every mode.** -/
 theorem erfcRow_isRound {T : List (BitVec 64)} (h : ErfcRowOK T) {g : Fn1D}
     (hg : ∀ (m : Mode) {x : Binary64}, Fin64 x → IsRound m (erfc (val x)) (g.runM m x))
-    (cold name : String) (m : Mode) {x : Binary64} (hx : Fin64 x) :
-    IsRound m (erfc (val x)) ((erfcRowFn T cold g name).runM m x) := by
+    (cold dir name : String) (m : Mode) {x : Binary64} (hx : Fin64 x) :
+    IsRound m (erfc (val x)) ((erfcRowFn T cold dir g name).runM m x) := by
   by_cases hm : m = .nearest
   · subst hm
     rw [Fn1D.runM_nearest, erfcRowFn_run]
@@ -215,13 +216,13 @@ theorem erfcRow_isRound {T : List (BitVec 64)} (h : ErfcRowOK T) {g : Fn1D}
         rw [maxR, posMax_eq]; norm_num)]
       exact ⟨e1, e2, fun h => absurd (e2.trans h) e3⟩
   · unfold erfcRowFn
-    rw [Fn1D.fastRn_runM name cold hm]; exact hg m hx
+    rw [rowRn_runM name dir hm]; exact hg m hx
 
 /-- No run fails if none of `g` does. -/
-theorem erfcRowFn_noFail (T : List (BitVec 64)) (cold : String) {g : Fn1D} (name : String)
-    (hg : ∀ x, g.fails x = false) (x : Binary64) : (erfcRowFn T cold g name).fails x = false := by
-  unfold Fn1D.fails erfcRowFn Fn1D.fastRn erfcRowIR
-  refine noFail_ite rfl ?_ (noFail_cold hg _ rfl)
+theorem erfcRowFn_noFail (T : List (BitVec 64)) (cold dir : String) {g : Fn1D} (name : String)
+    (hg : ∀ x, g.fails x = false) (x : Binary64) : (erfcRowFn T cold dir g name).fails x = false := by
+  unfold Fn1D.fails erfcRowFn rowRn erfcRowIR
+  refine noFail_ite rfl ?_ (noFail_dir hg _ rfl)
   refine noFail_let rfl fun _ => noFail_let rfl fun _ => noFail_let rfl fun _ =>
     noFail_ite rfl ?_ (noFail_cold hg _ rfl)
   refine noFail_let rfl fun _ => noFail_let rfl fun _ => noFail_let rfl fun _ =>

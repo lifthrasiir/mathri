@@ -6,6 +6,7 @@ of every mode, correctly rounded on the axiom `Mathri.TMD.erf_tmd`.
 -/
 module
 
+public import Mathri.Erf.F64.CR.Row.Dir
 public import Mathri.Erf.F64.CR.Row.Fn
 public import Mathri.Erf.F64.CR.Row.Zero
 public import Mathri.Erf.Spec
@@ -129,14 +130,14 @@ theorem erfRow_acc {T : List (BitVec 64)} (h : ErfRowOK T) {x : Binary64}
       by rw [val_neg k1, abs_neg]; exact k4⟩
 
 /-- The program: to nearest two stages, in the other modes `g`. -/
-def erfRowFn (T : List (BitVec 64)) (cold : String) (g : Fn1D) (name : String) : Fn1D :=
-  Fn1D.fastRn name cold (erfRowIR T g cold) g
+def erfRowFn (T : List (BitVec 64)) (cold dir : String) (g : Fn1D) (name : String) : Fn1D :=
+  rowRn name dir (erfRowIR T g cold) g
 
-theorem erfRowFn_run (T : List (BitVec 64)) (cold : String) (g : Fn1D) (name : String) :
-    (erfRowFn T cold g name).run = erfRowF T g.run := by
+theorem erfRowFn_run (T : List (BitVec 64)) (cold dir : String) (g : Fn1D) (name : String) :
+    (erfRowFn T cold dir g name).run = erfRowF T g.run := by
   funext x
   unfold erfRowFn
-  rw [Fn1D.fastRn_run, erfRowIR_eval]
+  rw [rowRn_run, erfRowIR_eval]
 
 private theorem erfRowF_cases {T : List (BitVec 64)} (h : ErfRowOK T) (g : Binary64 → Binary64)
     (x : Binary64) : erfRowF T g x = g x ∨ (Fin64 x ∧ val x ≠ 0 ∧ Fin64 (erfRowF T g x) ∧
@@ -150,7 +151,7 @@ private theorem erfRowF_cases {T : List (BitVec 64)} (h : ErfRowOK T) (g : Binar
 
 /-- **`mathri_erf_cr` in round-to-nearest.** -/
 theorem erfRow_spec {T : List (BitVec 64)} (h : ErfRowOK T) {g : Fn1D} (hg : ErfSpec64CR g.run)
-    (cold name : String) : ErfSpec64CR (erfRowFn T cold g name).run := by
+    (cold dir name : String) : ErfSpec64CR (erfRowFn T cold dir g name).run := by
   rw [erfRowFn_run]
   obtain ⟨g1, g2, g3, g4, g5⟩ := hg
   have off : ∀ x : Binary64, ¬ (Fin64 x ∧ val x ≠ 0) → erfRowF T g.run x = g.run x := fun x hx => by
@@ -169,8 +170,8 @@ theorem erfRow_spec {T : List (BitVec 64)} (h : ErfRowOK T) {g : Fn1D} (hg : Erf
 /-- **`mathri_erf_cr` in every mode.** -/
 theorem erfRow_isRound {T : List (BitVec 64)} (h : ErfRowOK T) {g : Fn1D}
     (hg : ∀ (m : Mode) {x : Binary64}, Fin64 x → erf (val x) ≠ 0 → IsRound m (erf (val x)) (g.runM m x))
-    (cold name : String) (m : Mode) {x : Binary64} (hx : Fin64 x) (h0 : erf (val x) ≠ 0) :
-    IsRound m (erf (val x)) ((erfRowFn T cold g name).runM m x) := by
+    (cold dir name : String) (m : Mode) {x : Binary64} (hx : Fin64 x) (h0 : erf (val x) ≠ 0) :
+    IsRound m (erf (val x)) ((erfRowFn T cold dir g name).runM m x) := by
   by_cases hm : m = .nearest
   · subst hm
     rw [Fn1D.runM_nearest, erfRowFn_run]
@@ -184,7 +185,7 @@ theorem erfRow_isRound {T : List (BitVec 64)} (h : ErfRowOK T) {g : Fn1D}
         rw [maxR, posMax_eq]; norm_num)]
       exact ⟨e1, e2, fun h => absurd (e2.trans h) e3⟩
   · unfold erfRowFn
-    rw [Fn1D.fastRn_runM name cold hm]; exact hg m hx h0
+    rw [rowRn_runM name dir hm]; exact hg m hx h0
 
 /-! ## No run fails -/
 
@@ -213,13 +214,18 @@ theorem noFail_cold {g : Fn1D} (hg : ∀ x, g.fails x = false) (cold : String) {
   show ((x.failsP rwPool ρ || false) || g.fails (x.evalP rwPool ρ)) = false
   rw [Exp.failsP_of_hasFail rwPool x hx, hg]; rfl
 
+theorem noFail_dir {g : Fn1D} (hg : ∀ x, g.fails x = false) (dir : String) {x : Exp Γ .f64}
+    (hx : x.hasFail = false) : (dirCall g dir x).failsP rwPool ρ = false := by
+  show ((x.failsP rwPool ρ || false) || g.fails (x.evalP rwPool ρ)) = false
+  rw [Exp.failsP_of_hasFail rwPool x hx, hg]; rfl
+
 end
 
 /-- No run fails if none of `g` does. -/
-theorem erfRowFn_noFail (T : List (BitVec 64)) (cold : String) {g : Fn1D} (name : String)
-    (hg : ∀ x, g.fails x = false) (x : Binary64) : (erfRowFn T cold g name).fails x = false := by
-  unfold Fn1D.fails erfRowFn Fn1D.fastRn erfRowIR
-  refine noFail_ite rfl ?_ (noFail_cold hg _ rfl)
+theorem erfRowFn_noFail (T : List (BitVec 64)) (cold dir : String) {g : Fn1D} (name : String)
+    (hg : ∀ x, g.fails x = false) (x : Binary64) : (erfRowFn T cold dir g name).fails x = false := by
+  unfold Fn1D.fails erfRowFn rowRn erfRowIR
+  refine noFail_ite rfl ?_ (noFail_dir hg _ rfl)
   refine noFail_let rfl fun _ => noFail_let rfl fun _ => noFail_ite rfl ?_ (noFail_cold hg _ rfl)
   refine noFail_let rfl fun _ => noFail_let rfl fun _ => noFail_let rfl fun _ =>
     noFail_let rfl fun _ => noFail_let rfl fun _ => noFail_let rfl fun _ => ?_

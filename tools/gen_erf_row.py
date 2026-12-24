@@ -133,21 +133,21 @@ private theorem cells : ∀ j : ℕ, 1 ≤ j → j < 96 → ∃ C F,
 theorem ok : ErfRowOK Data.T := ⟨cells, ⟨_, _, _, _, _, Cert.z⟩⟩
 
 /-- `mathri_erf_cr`, with FMA. -/
-def fn : Mathri.IR.Fn1D := erfRowFn Data.T "erf_cr_slow" GenFma.fn "mathri_erf_cr"
+def fn : Mathri.IR.Fn1D := erfRowFn Data.T "erf_cr_slow" "erf_cr_dir" GenFma.fn "mathri_erf_cr"
 
 /-- **`mathri_erf_cr` with FMA rounds `erf x` in every rounding mode `m`**, on the axiom
 `Mathri.TMD.erf_tmd`. -/
 theorem isRound (m : Mathri.IR.Mode) {{x : FloatLib.Floats.Binary64}} (hx : Fin64 x)
     (h0 : FloatLib.Numerics.erf (val x) ≠ 0) :
     IsRound m (FloatLib.Numerics.erf (val x)) (fn.runM m x) :=
-  erfRow_isRound ok GenFma.isRound _ _ m hx h0
+  erfRow_isRound ok GenFma.isRound _ _ _ m hx h0
 
 /-- `mathri_erf_cr` with FMA in round-to-nearest, as the family promises; no run fails. -/
 def cr : CertifiedErfCR where
   fn := fn
   theorem_ := "{NS}.Gen.cr"
-  sound := erfRow_spec ok GenFma.cr.sound _ _
-  noFail := erfRowFn_noFail _ _ _ GenFma.cr.noFail
+  sound := erfRow_spec ok GenFma.cr.sound _ _ _
+  noFail := erfRowFn_noFail _ _ _ _ GenFma.cr.noFail
 
 end {NS}.Gen
 ''')
