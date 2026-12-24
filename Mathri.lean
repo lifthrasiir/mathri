@@ -1706,6 +1706,8 @@ public import Mathri.Exp.F64.CR.Gen
 public import Mathri.Exp.F64.CR.GenDd
 public import Mathri.Exp.F64.CR.LinAcc
 public import Mathri.Exp.F64.CR.LinRed
+public import Mathri.Exp.F64.CR.Mid
+public import Mathri.Exp.F64.CR.MidFn
 public import Mathri.Exp.F64.CR.Quick
 public import Mathri.Exp.F64.CR.QuickFn
 public import Mathri.Exp.F64.CR.QuickH
@@ -2081,6 +2083,8 @@ public import Mathri.Expm1.F64.CR.AccS
 public import Mathri.Expm1.F64.CR.Gen
 public import Mathri.Expm1.F64.CR.GenDd
 public import Mathri.Expm1.F64.CR.LinAcc
+public import Mathri.Expm1.F64.CR.Mid
+public import Mathri.Expm1.F64.CR.MidFn
 public import Mathri.Expm1.F64.CR.Quick
 public import Mathri.Expm1.F64.CR.QuickFn
 public import Mathri.Expm1.F64.CR.Spec
@@ -3016,6 +3020,7 @@ public import Mathri.Pow.F64.CR.LnTay
 public import Mathri.Pow.F64.CR.LnWrap
 public import Mathri.Pow.F64.CR.LnWrapN
 public import Mathri.Pow.F64.CR.LnZiv
+public import Mathri.Pow.F64.CR.Mid
 public import Mathri.Pow.F64.CR.MidArith
 public import Mathri.Pow.F64.CR.MidReal
 public import Mathri.Pow.F64.CR.MidWord
@@ -3467,6 +3472,9 @@ public import Mathri.Sinh.F64.CR.HypQuickFn
 public import Mathri.Sinh.F64.CR.Inst
 public import Mathri.Sinh.F64.CR.LinAcc
 public import Mathri.Sinh.F64.CR.LinCall
+public import Mathri.Sinh.F64.CR.Mid
+public import Mathri.Sinh.F64.CR.MidFn
+public import Mathri.Sinh.F64.CR.MidTanh
 public import Mathri.Sinh.F64.CR.NoFma.Fn
 public import Mathri.Sinh.F64.CR.SinhAccB
 public import Mathri.Sinh.F64.CR.SinhAccBSpec

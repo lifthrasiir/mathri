@@ -126,7 +126,7 @@ private theorem sub_sum_onGrid {a b : ℝ} (ha : OnGrid a) (hb : OnGrid b) (h1 :
     rwa [sub_neg_eq_add] at this
 
 /-- `tqAbs` is the absolute value. -/
-private theorem tqAbs_spec {x : Binary64} (hx : Fin64 x) : Fin64 (tqAbs x) ∧ val (tqAbs x) = |val x| := by
+theorem tqAbs_spec {x : Binary64} (hx : Fin64 x) : Fin64 (tqAbs x) ∧ val (tqAbs x) = |val x| := by
   have e : tqAbs x = ExecFloat.Binary.abs x := by unfold tqAbs; rw [sp64_absW, abs_eq_word]
   rw [e]; exact ⟨abs_fin hx, val_abs hx⟩
 

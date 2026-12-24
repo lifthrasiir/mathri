@@ -460,14 +460,14 @@ theorem quickCoshF_spec {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 42) T =
 
 /-! ## The whole functions -/
 
-private theorem wordAbs_hyp : wordAbs wQuickLoS.toNat = 1 / 16 ∧ wordAbs wQuickLoC.toNat = 1 / 2 ^ 26 ∧
+theorem wordAbs_hyp : wordAbs wQuickLoS.toNat = 1 / 16 ∧ wordAbs wQuickLoC.toNat = 1 / 2 ^ 26 ∧
     wordAbs wQuickHiH.toNat = 7656119366529843 / 2251799813685248 := by
   change wordAbs 0x3fb0000000000000 = 1 / 16 ∧ wordAbs 0x3e50000000000000 = 1 / 2 ^ 26 ∧
     wordAbs 0x400b333333333333 = 7656119366529843 / 2251799813685248
   unfold wordAbs; norm_num
 
 /-- Past the overflow threshold `|x|` is out of the first stages. -/
-private theorem hyp_big {X : ℝ} (h : (2 : ℝ) ^ 1024 ≤ Real.cosh X) :
+theorem hyp_big {X : ℝ} (h : (2 : ℝ) ^ 1024 ≤ Real.cosh X) :
     7656119366529843 / 2251799813685248 ≤ |X| := by
   by_contra hc
   rw [not_le] at hc

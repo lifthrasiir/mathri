@@ -231,7 +231,7 @@ private theorem quickMEnd_spec {t q z : Binary64} {Y : ℝ} (ft : Fin64 t) (fq :
       (by rw [vA]; linarith only [k1, V2, ht0]) (by rw [vA]; linarith only [k2, V1, ht0])
   · exact hz
 
-private theorem wordAbs_quickM : wordAbs wQuickLoM.toNat = 1 / 16 ∧ wordAbs wQuickHiM.toNat = 8 := by
+theorem wordAbs_quickM : wordAbs wQuickLoM.toNat = 1 / 16 ∧ wordAbs wQuickHiM.toNat = 8 := by
   change wordAbs 0x3fb0000000000000 = 1 / 16 ∧ wordAbs 0x4020000000000000 = 8
   unfold wordAbs; norm_num
 
