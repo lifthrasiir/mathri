@@ -819,6 +819,7 @@ public import Mathri.Compoundn.F32.P14.NoFma
 public import Mathri.Compoundn.F32.PnFn
 public import Mathri.Compoundn.F32.PnSpec
 public import Mathri.Compoundn.F32.Shell
+public import Mathri.Compoundn.F64.CR.TMD
 public import Mathri.Compoundn.F64.Core
 public import Mathri.Compoundn.F64.Fn
 public import Mathri.Compoundn.F64.Main
@@ -3147,6 +3148,7 @@ public import Mathri.Sin.F64.Poly
 public import Mathri.Sin.F64.Table
 public import Mathri.F64.Word
 public import Mathri.IR.Mode64
+public import Mathri.Lgamma.F64.CR.TMD
 public import Mathri.Log.F32.CR.CellPoly.GenFma
 public import Mathri.Log10.F32.CR.GenFma
 public import Mathri.Log1p.F64.P0.LnAddP
@@ -3459,5 +3461,6 @@ public import Mathri.Tan.F64.P27.NoFma
 public import Mathri.Tan.Promise
 public import Mathri.Tan.Quot
 public import Mathri.Tan.Spec
+public import Mathri.Tgamma.F64.CR.TMD
 
 @[expose] public section
