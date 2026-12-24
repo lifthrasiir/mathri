@@ -2,7 +2,8 @@
 
 `compoundn(x, n)` of C23 (7.12.7.2, F.10.4.2) computes `(1 + x)^n` for an `int64_t n`. mathri has
 it in binary32 (`compoundnf`) and in binary64 (`compoundn`), within an ulp (`_p0`, and so every
-`_pN`); `compoundnf` also correctly rounded (`_cr`, on the axiom `Mathri.TMD.compoundnf_tmd`).
+`_pN`), correctly rounded (`_cr`) and as a strict enclosure (`_in`). The binary64 `_cr` and `_in`
+may fail on some inputs ([binary64 `_cr` and `_in`](#binary64-_cr-and-_in)).
 
 ## Timings
 
@@ -10,14 +11,22 @@ On an Apple M4, measured as in [timings.md](timings.md), `0 < x ≤ π/2` and th
 
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
-| `mathri_compoundn_p0` | 103 / 32.5<br>(136 / 51.0) | 204 / 206<br>(235 / 236) | 204 / 207<br>(235 / 236) | 204 / 207<br>(235 / 237) |
-| `mathri_compoundn_p0_x2` | 163 / 37.6<br>(185 / 46.1) | 253 / 128<br>(274 / 138) | 252 / 128<br>(274 / 137) | 252 / 128<br>(274 / 138) |
-| `mathri_compoundn_p0_x4` | 199 / 33.1<br>(228 / 40.6) | 296 / 71.3<br>(329 / 79.4) | 296 / 71.0<br>(329 / 79.3) | 296 / 70.9<br>(329 / 79.3) |
-| `mathri_compoundn_p0_x8` | 256 / 28.0<br>(315 / 35.3) | 372 / 45.5<br>(425 / 52.1) | 372 / 45.6<br>(424 / 52.1) | 371 / 45.6<br>(424 / 52.1) |
-| `mathri_compoundn_p12` | 56.9 / 16.8<br>(—) | 166 / 168<br>(—) | 166 / 168<br>(—) | 166 / 168<br>(—) |
-| `mathri_compoundn_p12_x2` | 104 / 20.4<br>(—) | 190 / 97.5<br>(—) | 190 / 97.5<br>(—) | 191 / 97.3<br>(—) |
-| `mathri_compoundn_p12_x4` | 131 / 19.2<br>(—) | 231 / 55.3<br>(—) | 231 / 55.2<br>(—) | 231 / 55.2<br>(—) |
-| `mathri_compoundn_p12_x8` | 158 / 16.4<br>(—) | 273 / 33.1<br>(—) | 274 / 33.0<br>(—) | 273 / 32.9<br>(—) |
+| `mathri_compoundn_cr` | 93.5 / 33.5<br>(123 / 51.0) | 235 / 238<br>(262 / 264) | 235 / 238<br>(262 / 263) | 235 / 239<br>(262 / 263) |
+| `mathri_compoundn_cr_x2` | 157 / 39.5<br>(178 / 48.1) | 281 / 141<br>(303 / 154) | 279 / 142<br>(303 / 153) | 280 / 142<br>(303 / 154) |
+| `mathri_compoundn_cr_x4` | 223 / 37.5<br>(234 / 43.6) | 370 / 88.8<br>(403 / 97.3) | 371 / 89.2<br>(404 / 97.2) | 381 / 91.6<br>(414 / 98.9) |
+| `mathri_compoundn_cr_x8` | 302 / 36.6<br>(349 / 42.3) | 486 / 59.9<br>(552 / 68.2) | 486 / 59.9<br>(554 / 68.5) | 498 / 61.2<br>(564 / 69.5) |
+| `mathri_compoundn_in` | 103 / 37.0<br>(133 / 54.0) | 210 / 212<br>(239 / 242) | 211 / 212<br>(239 / 241) | 210 / 212<br>(239 / 242) |
+| `mathri_compoundn_in_x2` | 188 / 48.7<br>(209 / 58.5) | 276 / 140<br>(300 / 152) | 277 / 141<br>(300 / 152) | 276 / 140<br>(299 / 152) |
+| `mathri_compoundn_in_x4` | 258 / 46.8<br>(292 / 55.9) | 340 / 85.0<br>(377 / 94.3) | 342 / 84.9<br>(377 / 93.9) | 341 / 85.0<br>(376 / 93.9) |
+| `mathri_compoundn_in_x8` | 359 / 41.7<br>(424 / 49.4) | 455 / 56.5<br>(523 / 64.7) | 455 / 56.5<br>(524 / 64.7) | 456 / 56.8<br>(524 / 64.8) |
+| `mathri_compoundn_p0` | 103 / 32.5<br>(136 / 51.0) | 204 / 208<br>(235 / 237) | 204 / 207<br>(236 / 237) | 204 / 208<br>(235 / 237) |
+| `mathri_compoundn_p0_x2` | 163 / 37.5<br>(185 / 46.1) | 252 / 128<br>(274 / 138) | 253 / 128<br>(274 / 137) | 252 / 128<br>(274 / 138) |
+| `mathri_compoundn_p0_x4` | 199 / 33.3<br>(228 / 40.5) | 296 / 71.0<br>(329 / 79.5) | 296 / 71.3<br>(329 / 79.3) | 296 / 71.2<br>(327 / 78.6) |
+| `mathri_compoundn_p0_x8` | 257 / 28.1<br>(315 / 35.3) | 373 / 45.5<br>(424 / 52.0) | 373 / 45.7<br>(425 / 51.9) | 375 / 45.9<br>(424 / 52.0) |
+| `mathri_compoundn_p12` | 56.9 / 16.8<br>(—) | 167 / 167<br>(—) | 167 / 167<br>(—) | 167 / 167<br>(—) |
+| `mathri_compoundn_p12_x2` | 104 / 20.4<br>(—) | 190 / 97.5<br>(—) | 191 / 97.2<br>(—) | 190 / 97.5<br>(—) |
+| `mathri_compoundn_p12_x4` | 131 / 19.1<br>(—) | 232 / 55.1<br>(—) | 232 / 55.4<br>(—) | 230 / 55.1<br>(—) |
+| `mathri_compoundn_p12_x8` | 158 / 16.4<br>(—) | 274 / 33.2<br>(—) | 274 / 33.0<br>(—) | 273 / 33.1<br>(—) |
 | `mathri_compoundnf_cr` | 84.0 / 27.6<br>(84.2 / 27.5) | 218 / 220<br>(219 / 220) | 219 / 220<br>(220 / 221) | 219 / 222<br>(220 / 222) |
 | `mathri_compoundnf_cr_x4` | 160 / 25.6<br>(160 / 25.6) | 307 / 77.3<br>(305 / 77.2) | 305 / 77.3<br>(306 / 77.4) | 307 / 77.4<br>(307 / 77.4) |
 | `mathri_compoundnf_cr_x8` | 218 / 22.6<br>(217 / 22.5) | 393 / 47.4<br>(392 / 47.7) | 394 / 47.5<br>(394 / 47.6) | 401 / 48.6<br>(402 / 48.5) |
@@ -58,7 +67,7 @@ Every other input gets the value Annex F gives (`CompoundnEnds`), which is also 
 enclosure of `mathri_compoundnf_in` (`CompoundnSpec32In`, on the axiom
 `Mathri.TMD.compoundnf_in_tmd`; `Mathri.Registry.dirs32N`).
 
-## The axiom of `compoundnf_cr`, and no correctly rounded `compoundn`
+## The axiom of `compoundnf_cr`
 
 `Mathri.TMD.compoundnf_tmd` (`Mathri/Compoundn/F32/CR/TMD.lean`) comes from the search of
 `lifthrasiir/mathri-tmd` (release `compoundnf-wc-68`): for `n ≠ 1`, `|n·log(1 + x)| ≥ 2^-26` and
@@ -68,7 +77,8 @@ cases it leaves out are decided without it: `n = 1` (`1 + x` is one binary32 add
 `|n·log(1 + x)|` (strictly between the midpoints around `1`), and results out of range (closed
 form).
 
-The binary64 `compoundn` has no `_cr` (its `noCR` says so): no search of its hardest cases exists.
+No such search exists for the binary64 `compoundn`: its `_cr` uses the axioms of `pow`, and may fail
+where they do not apply.
 
 ## Programs: binary32
 
@@ -236,6 +246,84 @@ with `Lk + ck ≈ log2(1 + x)`:
   unchanged (`cqMagW_p12` in `Mathri/Compoundn/F64/P12/Spec.lean`).
 - The shell is `compoundn_p0`'s (`compoundnG`).
 - Without FMA the names run `p0`'s FMA-free program (`log2_p1` and `exp2_p1` need FMA).
+
+## binary64 `_cr` and `_in`
+
+`mathri_compoundn_cr` is `(1 + x)^n` correctly rounded to nearest-even on the domain, and
+`mathri_compoundn_in` a strict enclosure of it (`CompoundnSpec64CR`, `CompoundnSpec64In` in
+`Mathri/Compoundn/Spec.lean`), with the special values of `_p0`. Both may fail. A run that does not
+fail is correct, with no axiom, and no run fails on the inputs of `CompoundnNF64`:
+
+| inputs | decided by |
+|---|---|
+| `\|x\| < 2^-126`, any `n`; `n = 1` | exact rules |
+| `n = -1`, `n = 2` | Liouville's bound (`cn_far`) and the side rule |
+| `n = -2` with `\|x\| < 2^-58`, `2^-43 ≤ \|x\|` and `x ≤ 2^96`, or `x ≥ 2^165` | the same |
+| `1 + x` a binary64 and `-180 ≤ n ≤ 13113` | `Mathri.TMD.pow_tmd` (`_in`: `pow_in_tmd`) |
+
+Elsewhere a run fails only where `(1 + x)^n` is within `2^-248` of a midpoint (`_in`: of a
+binary64 that it is not) and the exact checks cannot settle it. No such input is known.
+
+The theorems are `Mathri.Compoundn.F64.CR.Inst.compoundn_cr`,
+`Mathri.Compoundn.F64.IN.Inst.compoundn_in`, and `compoundn_crNoFma`, `compoundn_inNoFma`
+(`compoundnCR_spec`, `compoundnIN_spec`).
+
+### Programs
+
+The programs are in `Mathri/Compoundn/F64/CR` and `IN`, in the shell of `compoundn_p0`. The core
+returns `1` for `|x| < 2^-126` (`_in`: `[1, 1⁺]` or `[1⁻, 1]`, by the sign of `n·x`) and `1 + x` for
+`n = 1` (`_in`: from the exact split `X + T = 1 + x`). Otherwise it has three tiers.
+
+**The fast path** takes `hn`, `ln`, `th`, `tl` as `compoundn_p0` does, then `pow_cr`'s steps from
+`th`, `tl` on ([pow.md](pow.md#correct-rounding)): the overflow and underflow tests, the power of
+two and Ziv's test (`_in`: `pow_in`'s test and cell).
+
+**The mid path** (`Mathri/Compoundn/F64/CR/AccMid.lean`, `compoundn_mid`, cold), for `|n| < 2^13`:
+`X + T = 1 + x` exactly (`log1pT`), `L ≈ log2(1 + x)` as a double-double from
+`Mathri.Log2.ddLog2(X, T)`, within `|L|·2^-100 + 2^-94`, the product by `n` as a double-double
+(by FMA), and `2^(n·L)` rounded with width `(|Xh|·2^-98 + 2^-94·|n|)·ln 2⁺ + 2^-93`
+(`Mathri.Exp2.ddRoundW`, `ddRoundInW`). Above `2^13` the error of `n·L` would pass the `2^-80` that
+`ddRound_spec` allows. The kernels and their bounds are those of
+[`rootn`](rootn.md#binary64-_cr-and-_in).
+
+**The integer path** (`Acc.lean`, `Log.lean`), where the mid path does not decide: `log2(1 + x)` in
+fixed point `2^-320` by three arms (`|x| < 2^-76`, the series; `|x| ≤ 2^-8`, `pow`'s series near 1;
+above, `pow`'s logarithm of `X` plus the series of `log2(1 + T/X)`), then `pow`'s exponential. The
+exponent is within 3 units of `2^-256`. An undecided word names a grid point `G` within `2^-248` of
+`(1 + x)^n`, and the exact checks, with integers (`pow_eq`):
+
+    T = 0 and X^n = G     → (1 + x)^n = G: _cr rounds to even, _in gives [G, G]
+    x > 0 and x^n = G     → (1 + x)^n is above G for n > 0, below for n < 0 (`cn_side`)
+    otherwise             → a failure reporting x and n
+
+**Without FMA** the mid path is a program of its own (`AccMidNF.lean`, `compoundn_mid_nofma`):
+Dekker's product for the exact products and a product and a sum for the other FMAs, within the same
+bounds. The fast path is that of the FMA-free `pow`, and the integer path is shared.
+
+On a C prototype the fast path leaves about 3.7% of the calls with `x < 0.2`, `n ≤ 360` to the mid
+path, and 11% of those with `x` in `(-1, 4)`, `|n| ≤ 100`; the mid path leaves about `2^-39` of all
+calls to the integer path.
+
+### Directed modes
+
+In round-down, round-up and round-toward-zero `mathri_compoundn_cr` returns the end of
+`mathri_compoundn_in` the mode selects (`Mathri.Dir64N`, `Mathri.Registry.dirs64N`), or aborts
+where that fails. When that enclosure is `[max finite, +∞]`, the overflow flag needs the side of
+`2^1024` on which `(1 + x)^n` lies, which a certified program of its own decides:
+`compoundn_over` (`Mathri.Compoundn.F64.CR.Inst.compoundn_over`, `Over.lean`). It takes, in turn,
+the cheap cases, the fast path's estimate of `n·log2(1 + x)`, the integer path's estimate of
+`(1 + x)^n` against `2^1024`, and the exact checks, else fails. It is right wherever it does not
+fail, with no axiom, and does not fail on `CompoundnNF64`: where `1 + x` is a binary64, by
+`pow_in_tmd`, and for an odd `n` above `2046` there by `Mathri.TMD.compoundn_over_tmd`
+(`Mathri/Compoundn/F64/CR/TMD.lean`):
+
+> For a finite binary64 `b > 0` and an odd `n` from 1 to 13113, `b^n` is farther than
+> `2^-60·2^1024` from `2^1024`.
+
+An even `n` and a small `n` reduce to `pow_in_tmd`; the others do not stay in the range of binary64
+there. `tools/tmd_over64.c` decides the axiom: for a fixed `n`, `b ↦ b^n` increases, so the two
+53-bit numbers around `2^(1024/n)` suffice. The closest case is at `2^-55.96·2^1024` (`n = 161`,
+`b = 0x1.489d15e9a9cdep+6`).
 
 ## Tests
 

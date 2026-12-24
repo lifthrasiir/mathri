@@ -1,19 +1,23 @@
 /-
 The `compoundnf` and `compoundn` families (`Mathri.Promise`). `mathri_compoundnf_cr` rests on the
-axiom `Mathri.TMD.compoundnf_tmd`; the binary64 `compoundn` has no correctly rounded program
-(`Family.noCR`).
+axiom `Mathri.TMD.compoundnf_tmd`; the binary64 `mathri_compoundn_cr` and `mathri_compoundn_in`
+rest on `pow_tmd` and `pow_in_tmd` and may fail where neither they nor Liouville's bound decide
+(`Mathri.Compoundn.CompoundnNF64`): no search of the hardest cases of `(1 + x)^n` exists. The
+overflow flag of the directed modes of `mathri_compoundn_cr` rests on `compoundn_over_tmd` too.
 -/
 module
 
 public import Mathri.Compoundn.Spec
 public import Mathri.Promise
+import Mathri.Pow.Promise
 
 @[expose] public section
 
 namespace Mathri.Compoundn
 
 open FloatLib.Floats
-open Mathri.Pow (Close32 Close64 RN32 ovf32 max32 ovf32_def max32_def)
+open Mathri.F64 (Close64)
+open Mathri.Pow (Close32 RN32 ovf32 max32 ovf32_def max32_def)
 
 /-- Within `2^m` ulp is within `2^n` ulp for `m ≤ n`, `±∞` included. -/
 private theorem close32_mono {z : Binary32} {r : ℝ} {m n : ℤ} (h : Close32 z r m) (hmn : m ≤ n) :
@@ -92,15 +96,17 @@ def compoundnfIn : InFamily IR.Fn2NI where
 def ofCompoundnfIn (c : CertifiedCompoundnfIn) : InImpl compoundnfIn :=
   ⟨c.fn, c.theorem_, some "Mathri.TMD.compoundnf_in_tmd", c.sound, none⟩
 
-/-- The promise of `mathri_compoundn_pN`; the family has no `_cr` (`False`). -/
+/-- The promise of `mathri_compoundn_<acc>`: where a run does not fail, and a run fails only
+outside `CompoundnNF64`. -/
 def compoundnPromise (f : IR.Fn2ND) : Acc → Prop
-  | .cr => False
-  | .p n => CompoundnSpec64 f.run n
+  | .cr => CompoundnSpec64CR f.run f.fails
+  | .p n => CompoundnSpec64F f.run f.fails n
 
 theorem compoundnPromise_weaken {f : IR.Fn2ND} :
     ∀ {a b : Acc}, compoundnPromise f a → a.le b → compoundnPromise f b
-  | .cr, _, h, _ => h.elim
-  | .p _, .p _, h, hmn => ⟨fun x n hd => close64_mono (h.1 x n hd) hmn, h.2⟩
+  | .cr, .cr, h, _ => h
+  | .cr, .p _, h, hn => ⟨fun x n hd hnf => Mathri.F64.RN64.close (h.1 x n hd hnf) hn, h.2⟩
+  | .p _, .p _, h, hmn => ⟨fun x n hd hnf => close64_mono (h.1 x n hd hnf) hmn, h.2⟩
   | .p _, .cr, _, h => h.elim
 
 def compoundn : Family IR.Fn2ND where
@@ -110,11 +116,37 @@ def compoundn : Family IR.Fn2ND where
   weaken := compoundnPromise_weaken
   doc := "for finite binary64 x > -1, x != 0, and any int64_t n != 0, mathri_compoundn_pN(x, n)
    is within 2^N ulp of (1 + x)^n, or +inf where a value within 2^N ulp of it is beyond the largest
-   finite binary64; n = 0, zeros, x = -1, infinities, NaN and x < -1 follow ISO C Annex F
-   (F.10.4.2)."
-  noCR := some "no search of the hardest cases of the binary64 (1 + x)^n exists"
+   finite binary64, and mathri_compoundn_cr(x, n) is (1 + x)^n correctly rounded to nearest-even;
+   n = 0, zeros, x = -1, infinities, NaN and x < -1 follow ISO C Annex F (F.10.4.2). No search of
+   the hardest cases exists: mathri_compoundn_cr may find that it cannot round (1 + x)^n, and then
+   reports the call on stderr and exits. It does not for n = -1, 1 or 2; for n = -2 unless
+   2^-58 <= |x| < 2^-43 or 2^96 < x < 2^165; for |x| < 2^-126; and where 1 + x is exactly a
+   binary64 number and -180 <= n <= 13113."
+  mayFail := some "n other than -2, -1, 1 and 2, or n = -2 with 2^-58 <= |x| < 2^-43 or \
+    2^96 < x < 2^165; but not |x| < 2^-126, nor 1 + x a binary64 with -180 <= n <= 13113"
 
 def ofCompoundn (c : CertifiedCompoundn) : Impl compoundn :=
-  ⟨c.fn, .p c.p, c.theorem_, none, c.sound, some ⟨fun x n => c.noFail x n⟩⟩
+  ⟨c.fn, .p c.p, c.theorem_, none,
+    ⟨fun x n hd _ => c.sound.1 x n hd, c.sound.2, fun x n _ => c.noFail x n⟩,
+    some ⟨fun x n => c.noFail x n⟩⟩
+
+def ofCompoundnCR (c : CertifiedCompoundnCR) : Impl compoundn :=
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.pow_tmd, Mathri.TMD.compoundn_over_tmd", c.sound,
+    none⟩
+
+/-- The interval version of `compoundn`. -/
+def compoundnIn : InFamily IR.Fn2NDI where
+  name := "compoundn"
+  progs := .f64n
+  promise f := CompoundnSpec64In f.run f.fails
+  doc := "for finite binary64 x > -1, x != 0, and any int64_t n != 0, mathri_compoundn_in(x, n) is
+   a strict enclosure [lo, hi] of (1 + x)^n, lo = hi exactly when it is a binary64, unless the run
+   fails, which it does not where mathri_compoundn_cr does not; n = 0, zeros, x = -1, infinities,
+   NaN and x < -1 give the value of ISO C Annex F (F.10.4.2) at both ends."
+  mayFail := some "n other than -2, -1, 1 and 2, or n = -2 with 2^-58 <= |x| < 2^-43 or \
+    2^96 < x < 2^165; but not |x| < 2^-126, nor 1 + x a binary64 with -180 <= n <= 13113"
+
+def ofCompoundnIn (c n : CertifiedCompoundnIn) : InImpl compoundnIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.pow_in_tmd", c.sound, some ⟨n.fn, n.theorem_, n.sound⟩⟩
 
 end Mathri.Compoundn

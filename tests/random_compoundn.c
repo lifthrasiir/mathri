@@ -1,9 +1,11 @@
 /* compoundn (FN(x, n), n an int64_t), binary32 or binary64 (-DF64), against MPFR's
    mpfr_compound_si on random and aimed pairs.
 
-   P < 0 (cr, binary32): bit for bit against RN((1 + x)^n) (Mathri.Compoundn.CompoundnSpec32CR).
-   With -DMATHRI_TEST_IN (binary32, an interval version, mathri_f32_in FN(float, int64_t)):
-   lo = RD((1 + x)^n) and hi = RU((1 + x)^n) bit for bit (Mathri.Compoundn.CompoundnSpec32In), the
+   P < 0 (cr): bit for bit against RN((1 + x)^n) (Mathri.Compoundn.CompoundnSpec32CR, 64CR).
+   With -DMATHRI_TEST_IN (an interval version, mathri_f32_in FN(float, int64_t) or with -DF64
+   mathri_f64_in FN(double, int64_t)):
+   lo = RD((1 + x)^n) and hi = RU((1 + x)^n) bit for bit
+   (Mathri.Compoundn.CompoundnSpec32In, 64In), the
    special values at both ends, any NaN for a NaN.
    With -DMATHRI_TEST_DIR (P < 0, a function correctly rounded in every mode; build with
    -frounding-math): also in RD, RU and RZ, bit for bit against (1 + x)^n rounded in that mode, and
@@ -20,7 +22,7 @@
    The pairs: random words with small n, with n of 32 and of 64 random bits; tiny x with large n
    (where n·x is moderate, the hard regime of the binary32 search); x = 2^k - 1 (exact powers of
    two) and x near -1; n = -1, 1, 2 over the whole range; subnormal x; the special words with the
-   special integers.
+   special integers; x around the overflow threshold.
 
    cc -O2 [-DF64] -DFN=mathri_compoundnf_p0 -DP=0 random_compoundn.c mathri.o -lmpfr -lgmp
    ./a.out [N] */
@@ -45,6 +47,7 @@ typedef uint64_t U;
 #define NAME "compoundn"
 #define mpfr_set_T mpfr_set_d
 #define mpfr_get_T mpfr_get_d
+#define IN_T mathri_f64_in
 #else
 typedef float T;
 typedef uint32_t U;
@@ -56,11 +59,12 @@ typedef uint32_t U;
 #define NAME "compoundnf"
 #define mpfr_set_T mpfr_set_flt
 #define mpfr_get_T mpfr_get_flt
+#define IN_T mathri_f32_in
 #endif
 
 #ifdef MATHRI_TEST_IN
-typedef struct mathri_f32_in { float lo, hi; } mathri_f32_in;
-mathri_f32_in FN(float, int64_t);
+typedef struct IN_T { T lo, hi; } IN_T;
+IN_T FN(T, int64_t);
 #else
 T FN(T, int64_t);
 #endif
@@ -144,12 +148,12 @@ static void check_dir(T x, long long n) {
 #endif
 
 #ifdef MATHRI_TEST_IN
-/* both ends against RD and RU of (1 + x)^n: lo == hi exactly when it is a binary32 */
-static void check(float x, long long n) {
-  mathri_f32_in got = FN(x, n);
+/* both ends against RD and RU of (1 + x)^n: lo == hi exactly when it is in the format */
+static void check(T x, long long n) {
+  IN_T got = FN(x, n);
   ntest++;
-  mpfr_set_flt(mx, x, MPFR_RNDN);
-  float lo = rnd_T(n, MPFR_RNDD), hi = rnd_T(n, MPFR_RNDU);
+  mpfr_set_T(mx, x, MPFR_RNDN);
+  T lo = rnd_T(n, MPFR_RNDD), hi = rnd_T(n, MPFR_RNDU);
   if (isnan(lo)) {
     if (!isnan(got.lo) || !isnan(got.hi))
       if (nbad++ < 20)
@@ -284,6 +288,16 @@ int main(int argc, char **argv) {
                                  0x20000000000001, 0x7fffffffffffffff, -0x7fffffffffffffff - 1};
   for (unsigned i = 0; i < sizeof sw / sizeof *sw; i++)
     for (unsigned j = 0; j < sizeof sn / sizeof *sn; j++) check(sw[i], sn[j]);
+  /* results around the overflow threshold 2^EMAX: x next to 2^(EMAX/n) - 1, and the exact ones */
+  static const long long on[] = {2, 4, 8, 3, -3, 5, -5, 21, -21, EMAX - 1, 1 - EMAX, EMAX + 1,
+                                 -EMAX - 1, 13113, 100001, -100001, 0x20000000000001,
+                                 -0x20000000000001};
+  for (unsigned i = 0; i < sizeof on / sizeof *on; i++) {
+    double e = (double)EMAX / (double)on[i];
+    T t = (T)(fabs(e) < 1 ? expm1(e * 0.69314718055994530942) : exp2(e) - 1);
+    for (int d = -4; d <= 4; d++) check(of_bits(bits(t) + (U)d), on[i]);
+  }
+  for (int k = 1; k <= 32; k *= 2) check((T)(ldexp(1.0, -k) - 1), -EMAX / k); /* = 2^EMAX */
   printf("%s: %ld pairs, %ld bad\n", NAME, ntest, nbad);
   return nbad != 0;
 }

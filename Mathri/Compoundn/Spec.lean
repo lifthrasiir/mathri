@@ -29,6 +29,7 @@ public import Mathri.F32.Directed
 namespace Mathri.Compoundn
 
 open Mathri.F32 FloatLib.Floats Mathri.Pow
+open Mathri.F64 (RN64 Close64)
 
 /-! ## The special values, for any binary interchange format -/
 
@@ -118,5 +119,60 @@ structure CertifiedCompoundn where
   theorem_ : String
   sound : CompoundnSpec64 fn.run p
   noFail : ∀ x n, fn.fails x n = false
+
+/-! ### Correctly rounded, and the interval version -/
+
+/-- Where Liouville's bound decides `(1 + x)^n` at `2^-248` (with the side rule). -/
+def CnFarN (x : ℝ) (n : ℤ) : Prop :=
+  n = -1 ∨ n = 2 ∨
+    (n = -2 ∧ ((1 / 2 ^ 43 ≤ |x| ∧ x ≤ 2 ^ 96) ∨ 2 ^ 165 ≤ x ∨ |x| < 1 / 2 ^ 58))
+
+/-- `1 + x` is a binary64. -/
+def CnExact (x : Binary64) : Prop := ∃ X : Binary64, F64.Fin64 X ∧ F64.val X = 1 + F64.val x
+
+/-- Where `pow_tmd` extends `compoundn`'s inputs that never fail: `1 + x` a binary64 and
+`-180 ≤ n ≤ 13113` (`n ≠ 0` by the domain). -/
+def CnTmdN (x : Binary64) (n : ℤ) : Prop := CnExact x ∧ -180 ≤ n ∧ n ≤ 13113
+
+/-- Where no run of a binary64 `compoundn` fails: `n = 1`, Liouville's ranges (`CnFarN`),
+`|x| < 2^-126`, and where `pow_tmd` decides (`CnTmdN`). -/
+def CompoundnNF64 (fails : Binary64 → BitVec 64 → Bool) : Prop :=
+  ∀ x n, (n.toInt = 1 ∨ CnFarN (F64.val x) n.toInt ∨ |F64.val x| < 1 / 2 ^ 126 ∨
+    CnTmdN x n.toInt) → fails x n = false
+
+/-- A correctly rounded binary64 `compoundn` that may fail outside `CompoundnNF64`. -/
+def CompoundnSpec64CR (f : Binary64 → BitVec 64 → Binary64) (fails : Binary64 → BitVec 64 → Bool) :
+    Prop :=
+  (∀ x n, CompoundnDom64 x n → fails x n = false → RN64 (f x n) ((1 + F64.val x) ^ n.toInt)) ∧
+    CompoundnEnds64 f ∧ CompoundnNF64 fails
+
+/-- A binary64 `compoundn` that may fail outside `CompoundnNF64`: within `2^p` ulp where a run
+does not fail. -/
+def CompoundnSpec64F (f : Binary64 → BitVec 64 → Binary64) (fails : Binary64 → BitVec 64 → Bool)
+    (p : ℤ) : Prop :=
+  (∀ x n, CompoundnDom64 x n → fails x n = false → Close64 (f x n) ((1 + F64.val x) ^ n.toInt) p) ∧
+    CompoundnEnds64 f ∧ CompoundnNF64 fails
+
+/-- A correctly rounded binary64 `compoundn`, as `Mathri.Rootn.CertifiedRootnCR`. -/
+structure CertifiedCompoundnCR where
+  fn : Mathri.IR.Fn2ND
+  theorem_ : String
+  sound : CompoundnSpec64CR fn.run fn.fails
+
+/-- The interval version of `compoundn`: where a run does not fail, on `CompoundnDom64` a strict
+enclosure of `(1 + x)^n`, the special values at both ends elsewhere, and no failure on
+`CompoundnNF64`'s inputs. -/
+def CompoundnSpec64In (f : Binary64 → BitVec 64 → Binary64 × Binary64)
+    (fails : Binary64 → BitVec 64 → Bool) : Prop :=
+  (∀ x n, CompoundnDom64 x n → fails x n = false →
+      F64.EnclX (f x n).1 (f x n).2 ((1 + F64.val x) ^ n.toInt)) ∧
+    CompoundnEnds64 (fun x n => (f x n).1) ∧ CompoundnEnds64 (fun x n => (f x n).2) ∧
+    CompoundnNF64 fails
+
+/-- An interval binary64 `compoundn`. -/
+structure CertifiedCompoundnIn where
+  fn : Mathri.IR.Fn2NDI
+  theorem_ : String
+  sound : CompoundnSpec64In fn.run fn.fails
 
 end Mathri.Compoundn

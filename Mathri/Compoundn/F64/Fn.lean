@@ -291,7 +291,7 @@ def compoundnIR (mag : ∀ {Γ : List Ty}, Exp Γ .f64 → Exp Γ .u64 → Exp �
 /-! ## The programs compute the models -/
 
 set_option maxRecDepth 100000 in
-private theorem cnHLIR_eval (L : L64Words) {Γ : List Ty} (x : Binary64) (ρ : Env Γ) :
+theorem cnHLIR_eval (L : L64Words) {Γ : List Ty} (x : Binary64) (ρ : Env Γ) :
     (cnHLIR nf L (Γ := Γ)).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons (absW x) (.cons x ρ)) =
       ((cnHLWord nf L x).1, (cnHLWord nf L x).2, ()) := by
   unfold cnHLIR cnHLWord
