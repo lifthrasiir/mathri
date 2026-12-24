@@ -41,7 +41,7 @@ def acXIR {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
       (.let_ (.add64 (v# 6) (v# 1))
       -- [X, rl, r, sl, sh, p, g, x, …]
       (.tcons (.add64 (.sub64 (v# 2) (.sub64 (v# 0) (v# 7))) (v# 1)) (.tcons (v# 0) .tnil))))))))
-    (.tcons (.neg64 (.div64 (.f64 wHalf64) (v# 0))) (.tcons (.add64 (v# 0) (v# 0)) .tnil))
+    (.tcons (.neg64 (.div64 (.f64 wHalfFs) (v# 0))) (.tcons (.add64 (v# 0) (v# 0)) .tnil))
 
 /-- `h + l`. -/
 def acFinIR : Exp FsCtx .f64 := .add64 (v# 3) (v# 1)

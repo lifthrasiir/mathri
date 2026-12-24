@@ -38,7 +38,7 @@ def acX (x : Binary64) : Binary64 × Binary64 :=
     let s := acSq x
     let r := fsR s.1
     (x + r, r - ((x + r) - x) + fsRl s.1 s.2)
-  else (x + x, -(d64 wHalf64 / x))
+  else (x + x, -(d64 wHalfFs / x))
 
 /-- `x - 1` is a binary64 for `1 ≤ x < 2^53`. -/
 private theorem sub_one_grid {v : ℝ} (hg : OnGrid v) (h1 : 1 ≤ v) (h2 : v < 2 ^ 53) :
@@ -232,7 +232,7 @@ theorem acX_spec {x : Binary64} (fx : Fin64 x) (h0 : 1 + 1 / 2 ^ 52 ≤ val x)
     have fX : Fin64 (x + x) := add_fin fx fx (ha2.trans (zpow_le_zpow_right₀ (by norm_num) (by norm_num)))
     have vX : val (x + x) = val x + val x :=
       add_exact fX (by rw [← two_mul]; exact onGrid_two_mul (onGrid_val fx))
-    obtain ⟨f5, v5⟩ := of_decodes (w := wHalf64) (q := 1 / 2) (by decide +kernel)
+    obtain ⟨f5, v5⟩ := of_decodes (w := wHalfFs) (q := 1 / 2) (by decide +kernel)
     push_cast at v5
     have hw := fs_inv h25
     have hw0 : 0 < 1 / 2 / val x := by positivity
@@ -245,7 +245,7 @@ theorem acX_spec {x : Binary64} (fx : Fin64 x) (h0 : 1 + 1 / 2 ^ 52 ≤ val x)
       rw [vX, val_neg fT]; exact ac_big h25 eT⟩
     · rw [vX]
       exact ((le_abs_self _).trans ha2).trans (zpow_le_zpow_right₀ (by norm_num) (by norm_num))
-    · have h2 := abs_sub_abs_le_abs_sub (val (d64 wHalf64 / x)) (1 / 2 / val x)
+    · have h2 := abs_sub_abs_le_abs_sub (val (d64 wHalfFs / x)) (1 / 2 / val x)
       rw [abs_of_pos hw0] at h2 eT
       rw [vX, val_neg fT, abs_neg]; linarith only [h2, eT, hw, h25]
 

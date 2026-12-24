@@ -33,7 +33,7 @@ def fsSqrtIR {Γ : List Ty} {t : Ty} (body : Exp (.f64 :: .f64 :: .f64 :: .f64 :
   -- r: [sl, sh, …]
   .let_ (.sqrt64 (v# 1))
   -- rl: [r, sl, sh, …]
-  (.let_ (.mul64 (.add64 (.fma64 (.neg64 (v# 0)) (v# 0) (v# 2)) (v# 1)) (.div64 (.f64 wHalf64) (v# 0)))
+  (.let_ (.mul64 (.add64 (.fma64 (.neg64 (v# 0)) (v# 0) (v# 2)) (v# 1)) (.div64 (.f64 wHalfFs) (v# 0)))
     body)
 
 /-- `(T, X)`, on `[a, …]`, `a = |x|`. -/
@@ -50,7 +50,7 @@ def asXIR {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
       (.let_ (.add64 (v# 1) (v# 5))
       -- [X, rl, r, sl, sh, p, a, …]
       (.tcons (.add64 (.sub64 (v# 6) (.sub64 (v# 0) (v# 2))) (v# 1)) (.tcons (v# 0) .tnil)))))))
-    (.tcons (.div64 (.f64 wHalf64) (v# 0)) (.tcons (.add64 (v# 0) (v# 0)) .tnil))
+    (.tcons (.div64 (.f64 wHalfFs) (v# 0)) (.tcons (.add64 (v# 0) (v# 0)) .tnil))
 
 /-- `(T, X)`, on `x`. -/
 def asArgIR : Exp [.f64] (.tup [.f64, .f64]) :=

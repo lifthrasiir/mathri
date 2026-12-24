@@ -24,7 +24,7 @@ set_option exponentiation.threshold 2000
 
 /-- At `x = 1` the fast path gives `+0`, whatever the slow path is. -/
 def lfOneOK (e : Bool) (P : LFWords) : Bool :=
-  ExecFloat.Binary.toNatBits (lfMain e P (d64 wOne64) (d64 0x7ff8000000000000)) == 0
+  ExecFloat.Binary.toNatBits (lf64Main e P (d64 wOne64) (d64 0x7ff8000000000000)) == 0
 
 private theorem lfEnd_one {P : LFWords} {v s t a slow : Binary64}
     (h : ExecFloat.Binary.toNatBits (lfEnd P v s t a (d64 0x7ff8000000000000)) = 0) :
@@ -35,20 +35,20 @@ private theorem lfEnd_one {P : LFWords} {v s t a slow : Binary64}
   · exact h
 
 private theorem lfMain_zero {e : Bool} {P : LFWords} {x : Binary64} (slow : Binary64)
-    (h : ExecFloat.Binary.toNatBits (lfMain e P x (d64 0x7ff8000000000000)) = 0) :
-    ExecFloat.Binary.toNatBits (lfMain e P x slow) = 0 := by
+    (h : ExecFloat.Binary.toNatBits (lf64Main e P x (d64 0x7ff8000000000000)) = 0) :
+    ExecFloat.Binary.toNatBits (lf64Main e P x slow) = 0 := by
   cases e
-  · unfold lfMain lfLg at h ⊢
+  · unfold lf64Main lfLg at h ⊢
     simp only [Bool.false_eq_true, ↓reduceIte] at h ⊢
     exact lfEnd_one h
-  · unfold lfMain lfLn at h ⊢
+  · unfold lf64Main lfLn at h ⊢
     simp only [↓reduceIte] at h ⊢
     exact lfEnd_one h
 
 private theorem lfMain_one {e : Bool} {P : LFWords} (h : lfOneOK e P = true) (slow : Binary64) :
-    Fin64 (lfMain e P (d64 wOne64) slow) ∧ val (lfMain e P (d64 wOne64) slow) = 0 := by
+    Fin64 (lf64Main e P (d64 wOne64) slow) ∧ val (lf64Main e P (d64 wOne64) slow) = 0 := by
   have h0 := lfMain_zero slow (beq_iff_eq.1 h)
-  generalize lfMain e P (d64 wOne64) slow = y at h0
+  generalize lf64Main e P (d64 wOne64) slow = y at h0
   have h1 : y = d64 0 := by rw [← ExecFloat.Binary.ofNatBits_toNatBits y, h0]
   rw [h1]
   obtain ⟨f, v⟩ := of_decodes (w := 0) (q := 0) (by decide +kernel)
@@ -69,7 +69,7 @@ private theorem eq_one {x : Binary64} (hx : Fin64 x) (h : val x = 1) : x = d64 w
 theorem lfMain_spec {e : Bool} {P : LFWords} {L : ℝ} (hP : LFAll P L) (he : e = true → L = 1)
     (h1 : lfOneOK e P = true) {x slow : Binary64} (hx : Fin64 x) (hn : 2 ^ (-1022 : ℤ) ≤ val x)
     (hs : Fin64 slow ∧ val slow = Model.roundAt fmt (Real.log (val x) / L)) :
-    Fin64 (lfMain e P x slow) ∧ val (lfMain e P x slow) = Model.roundAt fmt (Real.log (val x) / L) := by
+    Fin64 (lf64Main e P x slow) ∧ val (lf64Main e P x slow) = Model.roundAt fmt (Real.log (val x) / L) := by
   by_cases hx1 : val x = 1
   · have h2 := lfMain_one h1 slow
     generalize hy : d64 wOne64 = y at h2
@@ -79,10 +79,10 @@ theorem lfMain_spec {e : Bool} {P : LFWords} {L : ℝ} (hP : LFAll P L) (he : e 
     rw [h2.2, hx1, Real.log_one, zero_div]
     exact (roundAt_of_onGrid onGrid_zero).symm
   · cases e
-    · rw [show lfMain false P x slow = lfLg P x slow by
-        simp only [lfMain, Bool.false_eq_true, ↓reduceIte]]
+    · rw [show lf64Main false P x slow = lfLg P x slow by
+        simp only [lf64Main, Bool.false_eq_true, ↓reduceIte]]
       exact lfLg_spec hP hx hn hx1 hs
-    · rw [show lfMain true P x slow = lfLn P x slow by simp only [lfMain, ↓reduceIte]]
+    · rw [show lf64Main true P x slow = lfLn P x slow by simp only [lf64Main, ↓reduceIte]]
       have hL := he rfl
       subst hL
       rw [div_one] at hs ⊢
@@ -94,11 +94,11 @@ theorem lfF_spec {e : Bool} {P : LFWords} {L : ℝ} (hP : LFAll P L) (he : e = t
     (hs : ∀ x : Binary64, Fin64 x → 0 < val x →
       Fin64 (slow x) ∧ val (slow x) = Model.roundAt fmt (Real.log (val x) / L))
     (hends : Log2SpecEnds64 slow) :
-    (∀ x : Binary64, Fin64 x → 0 < val x → Fin64 (lfF e P slow x) ∧
-      val (lfF e P slow x) = Model.roundAt fmt (Real.log (val x) / L)) ∧
-      Log2SpecEnds64 (lfF e P slow) := by
+    (∀ x : Binary64, Fin64 x → 0 < val x → Fin64 (lf64F e P slow x) ∧
+      val (lf64F e P slow x) = Model.roundAt fmt (Real.log (val x) / L)) ∧
+      Log2SpecEnds64 (lf64F e P slow) := by
   refine ⟨fun x hx hpos => ?_, lq64G_ends _ hends⟩
-  unfold lfF lq64G
+  unfold lf64F lq64G
   split_ifs with hc
   · exact lfMain_spec hP he h1 hx (lq64_cond hc).2 (hs x hx hpos)
   · exact hs x hx hpos
@@ -109,15 +109,15 @@ theorem lfFn_cr {e : Bool} {P : LFWords} {L : ℝ} (hP : LFAll P L) (he : e = tr
     (hg : (∀ x : Binary64, Fin64 x → 0 < val x →
       Fin64 (g.run x) ∧ val (g.run x) = Model.roundAt fmt (Real.log (val x) / L)) ∧
       Log2SpecEnds64 g.run) (cold name : String) :
-    (∀ x : Binary64, Fin64 x → 0 < val x → Fin64 ((lfFn e P g cold name).run x) ∧
-      val ((lfFn e P g cold name).run x) = Model.roundAt fmt (Real.log (val x) / L)) ∧
-      Log2SpecEnds64 (lfFn e P g cold name).run := by
-  rw [show (lfFn e P g cold name).run = lfF e P g.run from funext (lfFn_run e P g cold name)]
+    (∀ x : Binary64, Fin64 x → 0 < val x → Fin64 ((lf64Fn e P g cold name).run x) ∧
+      val ((lf64Fn e P g cold name).run x) = Model.roundAt fmt (Real.log (val x) / L)) ∧
+      Log2SpecEnds64 (lf64Fn e P g cold name).run := by
+  rw [show (lf64Fn e P g cold name).run = lf64F e P g.run from funext (lf64Fn_run e P g cold name)]
   exact lfF_spec hP he h1 hg.1 hg.2
 
 /-- `lfFn_cr` in base `e`. -/
 theorem lfFn_log {P : LFWords} (hP : LFAll P 1) (h1 : lfOneOK true P = true) {g : Fn1D}
-    (hg : LogSpec64CR g.run) (cold name : String) : LogSpec64CR (lfFn true P g cold name).run := by
+    (hg : LogSpec64CR g.run) (cold name : String) : LogSpec64CR (lf64Fn true P g cold name).run := by
   unfold LogSpec64CR at hg ⊢
   have h := lfFn_cr hP (fun _ => rfl) h1 (g := g) (by simpa only [div_one] using hg) cold name
   simpa only [div_one] using h

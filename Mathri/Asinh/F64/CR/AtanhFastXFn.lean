@@ -45,7 +45,7 @@ def atXIR {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
     (.tcons (v# 0) .tnil))))))
 
 /-- `(h + l)/2`. -/
-def atFinIR : Exp FsCtx .f64 := .mul64 (.add64 (v# 3) (v# 1)) (.f64 wHalf64)
+def atFinIR : Exp FsCtx .f64 := .mul64 (.add64 (v# 3) (v# 1)) (.f64 wHalfFs)
 
 /-- The program, `g` its slow path, printed as the cold function `cold`. -/
 def atanhFastFn (g : Fn1D) (cold name : String) : Fn1D := fsFn atDomIR atXIR atFinIR g cold name
@@ -65,7 +65,7 @@ def atDom (x : Binary64) : Bool :=
 
 theorem atanhFastFn_run (g : Fn1D) (cold name : String) (x : Binary64) :
     (atanhFastFn g cold name).run x = if atDom x = true then
-      lfDD fsP (atX x).1 (atX x).2 (fun y => y * d64 wHalf64) (g.run x) else g.run x := by
+      lfDD fsP (atX x).1 (atX x).2 (fun y => y * d64 wHalfFs) (g.run x) else g.run x := by
   unfold atanhFastFn
   refine fsFn_run x g cold name ?_ (atXIR_eval x _ _) ?_
   · simp only [atDomIR, Exp.evalP, Env.get]; rfl
@@ -124,8 +124,8 @@ private theorem at_log_ge {x : ℝ} (h1 : |x| < 1) : |x| ≤ |Real.log ((1 + x) 
 /-- The fast path, from its slow path. -/
 private theorem atFast_spec {x slow : Binary64} (hd : atDom x = true)
     (hs : Fin64 slow ∧ val slow = Model.roundAt fmt (Real.artanh (val x))) :
-    Fin64 (lfDD fsP (atX x).1 (atX x).2 (fun y => y * d64 wHalf64) slow) ∧
-      val (lfDD fsP (atX x).1 (atX x).2 (fun y => y * d64 wHalf64) slow) =
+    Fin64 (lfDD fsP (atX x).1 (atX x).2 (fun y => y * d64 wHalfFs) slow) ∧
+      val (lfDD fsP (atX x).1 (atX x).2 (fun y => y * d64 wHalfFs) slow) =
         Model.roundAt fmt (Real.artanh (val x)) := by
   obtain ⟨hx, h26, h1⟩ := atDom_spec hd
   have hA := atX_spec hx h26 h1
@@ -143,11 +143,11 @@ private theorem atFast_spec {x slow : Binary64} (hd : atDom x = true)
   have hh := roundAt_mul_two_zpow (v := ℓ) (-1) (m1.trans (by linarith only [hY])) (by
     rw [abs_mul, show |(2 : ℝ) ^ (-1 : ℤ)| = 1 / 2 by norm_num]
     exact m1.trans (by linarith only [hY]))
-  obtain ⟨f5, v5⟩ := of_decodes (w := wHalf64) (q := 1 / 2) (by decide +kernel)
-  have v5' : val (d64 wHalf64) = 2 ^ (-1 : ℤ) := by rw [v5]; norm_num
-  have eq : val y * val (d64 wHalf64) = Model.roundAt fmt (Real.artanh (val x)) := by
+  obtain ⟨f5, v5⟩ := of_decodes (w := wHalfFs) (q := 1 / 2) (by decide +kernel)
+  have v5' : val (d64 wHalfFs) = 2 ^ (-1 : ℤ) := by rw [v5]; norm_num
+  have eq : val y * val (d64 wHalfFs) = Model.roundAt fmt (Real.artanh (val x)) := by
     rw [vy, v5', hR, hh]
-  have fz : Fin64 (y * d64 wHalf64) := mul_fin fy f5 (by
+  have fz : Fin64 (y * d64 wHalfFs) := mul_fin fy f5 (by
     rw [abs_mul, v5', show |(2 : ℝ) ^ (-1 : ℤ)| = 1 / 2 by norm_num, ← le_div_iff₀ (by norm_num)]
     refine le_of_lt ?_
     have hw := toNatBits_lt64 y

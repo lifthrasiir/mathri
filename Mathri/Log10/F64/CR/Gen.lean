@@ -17,7 +17,7 @@ open Mathri.Log Mathri.Log10 Mathri.Log10.F64.CR
 
 /-- The correctly rounded function. -/
 def cr : CertifiedLog10CR where
-  fn := lfFn false FastData.P F64.Inst.cr.fn "log10_slow" "mathri_log10_cr"
+  fn := lf64Fn false FastData.P F64.Inst.cr.fn "log10_slow" "mathri_log10_cr"
   theorem_ := "Mathri.Log10.F64.CR.Gen.cr"
   sound := lfFn_cr FastData.all (by simp) FastData.one F64.Inst.cr.sound _ _
 

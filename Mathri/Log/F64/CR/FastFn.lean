@@ -36,12 +36,12 @@ def lfLg (P : LFWords) (x slow : Binary64) : Binary64 :=
     (ExecFloat.Binary.fma v (d64 P.c0h) (-t) + ExecFloat.Binary.fma v (d64 P.c0l) (lfLo P x)) slow
 
 /-- The fast path of the base: `e` or another. -/
-def lfMain (e : Bool) (P : LFWords) (x slow : Binary64) : Binary64 :=
+def lf64Main (e : Bool) (P : LFWords) (x slow : Binary64) : Binary64 :=
   if e then lfLn P x slow else lfLg P x slow
 
 /-- The whole function: the fast path on positive normal `x`, `slow` elsewhere. -/
-def lfF (e : Bool) (P : LFWords) (slow : Binary64 → Binary64) : Binary64 → Binary64 :=
-  lq64G (fun x => lfMain e P x (slow x)) slow
+def lf64F (e : Bool) (P : LFWords) (slow : Binary64 → Binary64) : Binary64 → Binary64 :=
+  lq64G (fun x => lf64Main e P x (slow x)) slow
 
 /-! ## The program -/
 
@@ -129,7 +129,7 @@ def lfLgIR (P : LFWords) (g : Fn1D) (name : String) : Exp [.f64] .f64 :=
         (lfEndIR P (g.cold name (v# 16)) (.add64 (v# 3) (v# 1)))))))
 
 /-- The program, `g` its slow path, printed as the cold function `cold`. -/
-def lfFn (e : Bool) (P : LFWords) (g : Fn1D) (cold name : String) : Fn1D :=
+def lf64Fn (e : Bool) (P : LFWords) (g : Fn1D) (cold name : String) : Fn1D :=
   ⟨name, .ite (.expect (.ult (.isub (.bits64 (v# 0)) (.word wMinN)) (.word wNormW)) true)
     (if e then lfLnIR P g cold else lfLgIR P g cold) (g.cold cold (v# 0))⟩
 
@@ -155,16 +155,16 @@ private theorem lfLgIR_eval (P : LFWords) (g : Fn1D) (name : String) (x : Binary
     simp only [Exp.evalP, Env.get]
   · simp only [Exp.evalP, Env.get, id_eq]
 
-theorem lfFn_run (e : Bool) (P : LFWords) (g : Fn1D) (cold name : String) (x : Binary64) :
-    (lfFn e P g cold name).run x = lfF e P g.run x := by
+theorem lf64Fn_run (e : Bool) (P : LFWords) (g : Fn1D) (cold name : String) (x : Binary64) :
+    (lf64Fn e P g cold name).run x = lf64F e P g.run x := by
   have hc := Fn1D.cold_eval g cold (v# 0) (.cons x .nil)
   cases e
   · have h := lfLgIR_eval P g cold x
-    unfold lfFn Fn1D.run Exp.eval lfF lq64G lfMain
+    unfold lf64Fn Fn1D.run Exp.eval lf64F lq64G lf64Main
     simp only [Bool.false_eq_true, ↓reduceIte, Exp.evalP, h, hc, Env.get, decide_eq_true_eq]
     rfl
   · have h := lfLnIR_eval P g cold x
-    unfold lfFn Fn1D.run Exp.eval lfF lq64G lfMain
+    unfold lf64Fn Fn1D.run Exp.eval lf64F lq64G lf64Main
     simp only [↓reduceIte, Exp.evalP, h, hc, Env.get, decide_eq_true_eq]
     rfl
 

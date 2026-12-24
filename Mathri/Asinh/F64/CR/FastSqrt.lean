@@ -23,14 +23,14 @@ open Mathri.F64 Mathri.Log FloatLib.Floats FloatLib.Floats.Formats.BinaryInterch
 set_option exponentiation.threshold 2000
 
 /-- The word of `1/2`. -/
-def wHalf64 : Nat := 0x3fe0000000000000
+def wHalfFs : Nat := 0x3fe0000000000000
 
 /-- `r = √sh`. -/
 def fsR (sh : Binary64) : Binary64 := ExecFloat.Binary.sqrt sh
 
 /-- `rl`. -/
 def fsRl (sh sl : Binary64) : Binary64 :=
-  (ExecFloat.Binary.fma (-fsR sh) (fsR sh) sh + sl) * (d64 wHalf64 / fsR sh)
+  (ExecFloat.Binary.fma (-fsR sh) (fsR sh) sh + sl) * (d64 wHalfFs / fsR sh)
 
 /-- `r` against `q = √S`. -/
 private theorem root_real {q s s1 r : ℝ} (hq : 1 / 2 ^ 30 ≤ q) (hs1 : 0 ≤ s1) (hs : s1 * s1 = s)
@@ -188,24 +188,24 @@ theorem fsSqrt_spec {sh sl : Binary64} (fh : Fin64 sh) (fl : Fin64 sl) {q : ℝ}
     have := abs_add_le (val (ExecFloat.Binary.fma (-fsR sh) (fsR sh) sh)) (val sl)
     linarith only [this, be', bsl])).2
   -- `i`
-  obtain ⟨f5, v5⟩ := of_decodes (w := wHalf64) (q := 1 / 2) (by decide +kernel)
+  obtain ⟨f5, v5⟩ := of_decodes (w := wHalfFs) (q := 1 / 2) (by decide +kernel)
   push_cast at v5
   have bi : |1 / 2 / val (fsR sh)| ≤ 2 ^ 30 := by
     rw [abs_of_pos (by positivity), div_le_iff₀ hrp]
     linarith only [r2, hq]
   obtain ⟨fi, vi⟩ := div_ok f5 fr hrp.ne' (by rw [v5]; exact bi.trans (by norm_num))
-  have ri : Rnd (val (d64 wHalf64 / fsR sh)) (1 / 2 / val (fsR sh)) := by
+  have ri : Rnd (val (d64 wHalfFs / fsR sh)) (1 / 2 / val (fsR sh)) := by
     rw [Rnd, vi, v5]; exact rn_err _
   have bi' := (ri.abs_le bi).2
   -- `n` is small, so the product is
-  have hbig : |val (ExecFloat.Binary.fma (-fsR sh) (fsR sh) sh + sl) * val (d64 wHalf64 / fsR sh)| ≤
+  have hbig : |val (ExecFloat.Binary.fma (-fsR sh) (fsR sh) sh + sl) * val (d64 wHalfFs / fsR sh)| ≤
       2 ^ (1023 : ℤ) := by
     rw [abs_mul]
     refine (mul_le_mul bn bi' (abs_nonneg _) (by positivity)).trans ?_
     exact le_trans (by norm_num : _ ≤ (2 : ℝ) ^ (100 : ℤ)) (zpow_le_zpow_right₀ (by norm_num) (by norm_num))
   have frl : Fin64 (fsRl sh sl) := mul_fin fn fi hbig
   have rrl : Rnd (val (fsRl sh sl)) (val (ExecFloat.Binary.fma (-fsR sh) (fsR sh) sh + sl) *
-      val (d64 wHalf64 / fsR sh)) := by rw [Rnd, fsRl, mul_val frl]; exact rn_err _
+      val (d64 wHalfFs / fsR sh)) := by rw [Rnd, fsRl, mul_val frl]; exact rn_err _
   obtain ⟨k1, k2⟩ := step_real hq (hq'.trans (by norm_num)) h hl r1 r2 r3 re rn ri rrl
   exact ⟨fr, frl, vr, r1, k1, k2⟩
 
