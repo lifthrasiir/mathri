@@ -121,7 +121,7 @@ With FMA, `mathri_erf_cr` in round-to-nearest first tries one table row and a ro
     l = z²·q(z) + (e + (pe + (z·c1l + h1)))                   q of degree 7
     y = s + l,  returned with the sign of x if fma(l - (y - s), C[j], y) = y
 
-A row has 16 words, `C[j]` among them. An input that the test rejects, every input outside the range and every input in the other modes run the program with FMA above as a cold function (`erf_cr_slow`; the work version `mathri_erf_cr_all`). The certified constants reject 0.16% of the inputs on average over the 96 cells.
+A row has 16 words, `C[j]` among them. An input that the test rejects, every input outside the range and every input in the other modes run the program with FMA above, the first two as a cold function (`erf_cr_slow`), the last as `erf_cr_dir` (the work version `mathri_erf_cr_all`). The certified constants reject 0.16% of the inputs on average over the 96 cells.
 
 What the test accepts is proved to be `erf x` rounded without any axiom (`Mathri.Erf.erfRow_acc`); `Mathri.TMD.erf_tmd` stays necessary for the rejected inputs. For each row the kernel of Lean checks
 
@@ -137,13 +137,13 @@ Its effect, on a cloud virtual machine with an Intel Xeon at 2.1 GHz (AVX-512; c
 | --- | ---: | ---: | ---: |
 | `erf` | 69.8 / 25.8 | 68.2 / 23.2 | 40.1 / 15.1 |
 
-The SPMD versions run the same program: outside round-to-nearest, and for a lane that leaves the first stage, each lane runs the program for every input by itself. The first stage pays for this in round-to-nearest, and costs up to 1.8 times the latency and the cycles per element of the old SPMD versions (`cr_all`) at 8 lanes in the other modes. On the same cloud machine, latency of a call / throughput per element, the minimum of ten runs, five in each of two link orders; round-to-nearest (RN) and round-up (RU):
+The SPMD versions run the same program. A lane that leaves the first stage runs the program for every input by itself (`erf_cr_slow`, scalar); outside round-to-nearest, where every lane would, they run that program on all lanes at once (`erf_cr_dir`, `Mathri.Erf.rowRn`). On the same cloud machine, latency of a call / throughput per element, the minimum of six runs, three in each of two link orders; most cells had runs more than 15% above the minimum. Round-to-nearest (RN) and round-up (RU):
 
 | Lanes | RN, `cr_all` | RN, `cr` | RU, `cr_all` | RU, `cr` |
 | ---: | ---: | ---: | ---: | ---: |
-| 2 | 77.2 / 21.6 | 51.9 / 18.5 | 83.3 / 31.1 | 77.9 / 21.2 |
-| 4 | 101.9 / 17.7 | 69.7 / 12.3 | 111.1 / 21.6 | 111.2 / 21.9 |
-| 8 | 137.4 / 14.3 | 97.1 / 9.5 | 141.7 / 14.9 | 257.1 / 27.1 |
+| 2 | 82.6 / 22.7 | 55.4 / 19.9 | 88.9 / 33.2 | 82.8 / 23.3 |
+| 4 | 108.9 / 19.0 | 74.5 / 13.1 | 117.9 / 23.6 | 109.2 / 19.4 |
+| 8 | 146.4 / 15.0 | 104.3 / 10.1 | 156.6 / 16.0 | 145.6 / 15.1 |
 
 The printed C agrees with MPFR and CORE-MATH in round-to-nearest on `tests/random_cm64.c`'s inputs, 10<sup>8</sup> of each of its seven classes.
 
