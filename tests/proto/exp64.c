@@ -8,6 +8,12 @@
 
 #define SLOW(f) \
   __attribute__((noinline, cold)) static double slow_##f(double x) { PROTO_COUNT(); return mathri_##f##_cr(x); }
+#ifdef PROTO_E2
+#include "exp64_e2.h"
+#define SECOND(f, x) (PROTO_COUNT_E2(), e2_##f(x))
+#else
+#define SECOND(f, x) slow_##f(x)
+#endif
 SLOW(exp) SLOW(exp2) SLOW(exp10) SLOW(expm1) SLOW(sinh) SLOW(cosh) SLOW(tanh)
 
 /* lo <= |x| < hi (words of positive doubles), in round-to-nearest; false on NaN. */
@@ -33,7 +39,7 @@ double proto_expm1(double x) {
   double lo = mathri_fma(k.t, k.q - EXPM1_DELTA, k.A), hi = mathri_fma(k.t, k.q + EXPM1_DELTA, k.A);
   double y = mathri_fma(k.t, k.q, k.A);
   if (mathri_expect(lo == hi, 1)) return y;
-  return slow_expm1(x);
+  return SECOND(expm1, x);
 }
 
 double proto_sinh(double x) {
@@ -42,7 +48,7 @@ double proto_sinh(double x) {
   double l = mathri_fma(k.tp, k.qp, -(k.tm * k.qm)), g = k.S * HYP_G;
   double y = k.D + l;
   if (mathri_expect(k.D + (l - g) == k.D + (l + g), 1)) return y;
-  return slow_sinh(x);
+  return SECOND(sinh, x);
 }
 
 double proto_cosh(double x) {
@@ -51,7 +57,7 @@ double proto_cosh(double x) {
   double l = mathri_fma(k.tp, k.qp, k.tm * k.qm), g = k.S * HYP_G;
   double y = k.S + l;
   if (mathri_expect(k.S + (l - g) == k.S + (l + g), 1)) return y;
-  return slow_cosh(x);
+  return SECOND(cosh, x);
 }
 
 double proto_tanh(double x) {
@@ -61,5 +67,5 @@ double proto_tanh(double x) {
   double d = (k.T - y) + k.l, E = mathri_fma(mathri_fabs(k.l), TANH_E, 0x1p-100);
   double ay = mathri_fabs(y);
   if (mathri_expect(ay - (mathri_fabs(d) + E) == ay, 1)) return y;
-  return slow_tanh(x);
+  return SECOND(tanh, x);
 }

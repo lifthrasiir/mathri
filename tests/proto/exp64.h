@@ -9,8 +9,10 @@
 #ifdef PROTO_STATS
 extern _Thread_local uint64_t proto_slow; /* calls of a second stage */
 #define PROTO_COUNT() (proto_slow++)
+#define PROTO_COUNT_E2() (void)0
 #else
 #define PROTO_COUNT() (void)0
+#define PROTO_COUNT_E2() (void)0
 #endif
 
 #define EXPM1_DELTA 0x1.f8p-62
