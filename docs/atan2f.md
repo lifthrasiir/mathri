@@ -113,7 +113,7 @@ The difference of the two words bounds `log2(a/b)` closely enough to choose the 
 
 The fast path is proved with no axiom (`Mathri.Atan2.Row.model_cases` in [`Spec.lean`](../Mathri/Atan2/F32/CR/Row/Spec.lean)); `mathri_atan2f_cr` still rests on `Mathri.TMD.atan2f_tmd` through its slow path. Every error is relative to a term that the result bounds, so one analysis serves every row (`ker_spec` in [`Ker.lean`](../Mathri/Atan2/F32/CR/Row/Ker.lean)): `v` lies within `90·2^-53` of the result, relatively, of which the polynomial has up to `50·2^-53`. Lean's kernel checks for each row that the centre serves every quotient whose words differ by that much (`rowQ` in [`Check.lean`](../Mathri/Atan2/F32/CR/Row/Check.lean), `quot_range` in [`Red.lean`](../Mathri/Atan2/F32/CR/Row/Red.lean)) and that `t` is `arctan c`, and it bounds the polynomial's error by its Chebyshev coefficients. The rounding test covers `96·2^-53` ([`Gate.lean`](../Mathri/Atan2/F32/CR/Row/Gate.lean)). The tables are from [`tools/gen_atan2f_row.py`](../tools/gen_atan2f_row.py).
 
-Tested in round-to-nearest against CORE-MATH, with GCC and clang: 3·10<sup>9</sup> random pairs of several distributions, its list of hard cases, the special values and the edges of the rows: 0 wrong.
+Tested in round-to-nearest against CORE-MATH, with GCC and clang: 3·10<sup>9</sup> random pairs of several distributions, its list of hard cases, the special values and the edges of the rows: 0 wrong; and by `tools/check_c.py` against MPFR, in the directed modes too, on 4.3·10<sup>7</sup> tests: 0 bad.
 
 ## Interval version
 
