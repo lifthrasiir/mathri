@@ -102,7 +102,7 @@ private theorem den_spec {t₀ : ℚ} {h : ℝ} (hh : |h| ≤ 1 / 16) : ∀ {l :
 
 /-- The data of a check: the polynomial in multiples of `2^-160`, `log (Π|t₀ + a|/2)` in multiples of
 `2^-80`, and the parts of width `2/2^s`. -/
-structure LCell where
+structure PoleCell where
   s : ℕ
   k : ℤ
   A : List ℤ
@@ -112,7 +112,7 @@ def lcellP (W : TMod) (i : ℕ) (k : ℚ) : List ℚ :=
   padd (padd (pshift W.p (cellT i)) (psmul (-1) (denL (cellT i) (denA (cellQ i))).p)) [-k]
 
 /-- The check of the cell `i`. -/
-def lcellOK (W : TMod) (ws : List ℕ) (i : ℕ) (C : LCell) : Bool :=
+def lcellOK (W : TMod) (ws : List ℕ) (i : ℕ) (C : PoleCell) : Bool :=
   let K := denK (cellT i) (denA (cellQ i)) / 2
   ws.all isFinW && decide (ws.length = 12) && decide (4 ≤ C.s) &&
     denOK (cellT i) (denA (cellQ i)) && decide (0 < K) &&
@@ -127,7 +127,7 @@ def lcellOK (W : TMod) (ws : List ℕ) (i : ℕ) (C : LCell) : Bool :=
     decide ((est12.bnd (-1 / 16) (1 / 16) (ws.map dq)).e ≤ 1 / 2 ^ 50)
 
 /-- **A cell**: absolute accuracy `17/2^53`. -/
-theorem lcellOK_spec {W : TMod} (hW : LogGammaWTM W) {ws : List ℕ} {i : ℕ} {C : LCell}
+theorem lcellOK_spec {W : TMod} (hW : LogGammaWTM W) {ws : List ℕ} {i : ℕ} {C : PoleCell}
     (hok : lcellOK W ws i C = true) (hi : i < 44) {h : Binary64} (hf : Fin64 h)
     (hr : |val h| ≤ 1 / 16) {x : ℝ} (hx : x = (((i : ℤ) - 19 : ℤ) : ℝ) / 8 + val h)
     (ht : |x - cellQ i| ≤ 9 / 16) (h0 : x - cellQ i ≠ 0) :

@@ -81,7 +81,7 @@ def pshift(p, t):
 
 
 def cert(i, ws, gp):
-    """`Mathri.Tgamma.GCell`: the polynomial of the check, cut where it no longer counts, and the
+    """`Mathri.Tgamma.PoleCell`: the polynomial of the check, cut where it no longer counts, and the
     parts of the cell."""
     q = cell_q(i)
     t0 = Fraction(i - 19, 8) - q

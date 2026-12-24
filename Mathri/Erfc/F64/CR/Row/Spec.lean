@@ -40,32 +40,32 @@ structure ErfcRowOK (T : List (BitVec 64)) : Prop where
 
 /-- What depends on the sign of `x`. -/
 private theorem ec_sign (x : Binary64) :
-    (ExecFloat.Binary.toNatBits x < 2 ^ 63 ∧ ecM x = 0#64 ∧ (∀ r, ecR x r = r) ∧
-        ecSg x = f64w 0xbff0000000000000) ∨
-      (2 ^ 63 ≤ ExecFloat.Binary.toNatBits x ∧ ecM x = 0xffffffffffffffff#64 ∧
-        (∀ r, ecR x r = r + 3#32) ∧ ecSg x = f64w 0x3ff0000000000000) := by
+    (ExecFloat.Binary.toNatBits x < 2 ^ 63 ∧ rcM x = 0#64 ∧ (∀ r, rcR x r = r) ∧
+        rcSg x = f64w 0xbff0000000000000) ∨
+      (2 ^ 63 ≤ ExecFloat.Binary.toNatBits x ∧ rcM x = 0xffffffffffffffff#64 ∧
+        (∀ r, rcR x r = r + 3#32) ∧ rcSg x = f64w 0x3ff0000000000000) := by
   have hw := toNatBits_lt64 x
   have hs := sp64_sign_mask _ hw
   have hsh : (bits64 x >>> 63).toNat = ExecFloat.Binary.toNatBits x / 2 ^ 63 := by
     rw [BitVec.toNat_ushiftRight, sp64_bits, Nat.shiftRight_eq_div_pow]
   by_cases h : ExecFloat.Binary.toNatBits x < 2 ^ 63
   · rw [ite_eq_left h] at hs
-    have hm : ecM x = 0#64 := by
+    have hm : rcM x = 0#64 := by
       have : bits64 x >>> 63 = 0#64 := BitVec.eq_of_toNat_eq (by
         rw [hsh, BitVec.toNat_ofNat]; omega)
-      unfold ecM; rw [this]; rfl
+      unfold rcM; rw [this]; rfl
     refine .inl ⟨h, hm, fun r => ?_, ?_⟩
-    · unfold ecR; rw [hm]; exact BitVec.add_zero r
-    · unfold ecSg; change ExecFloat.Binary.ofNatBits ((BitVec.ofNat 64 _ &&& _) ^^^ _).toNat = _
+    · unfold rcR; rw [hm]; exact BitVec.add_zero r
+    · unfold rcSg; change ExecFloat.Binary.ofNatBits ((BitVec.ofNat 64 _ &&& _) ^^^ _).toNat = _
       rw [hs]; rfl
   · rw [ite_eq_right h] at hs
-    have hm : ecM x = 0xffffffffffffffff#64 := by
+    have hm : rcM x = 0xffffffffffffffff#64 := by
       have : bits64 x >>> 63 = 1#64 := BitVec.eq_of_toNat_eq (by
         rw [hsh, BitVec.toNat_ofNat]; omega)
-      unfold ecM; rw [this]; rfl
+      unfold rcM; rw [this]; rfl
     refine .inr ⟨not_lt.1 h, hm, fun r => ?_, ?_⟩
-    · unfold ecR; rw [hm]; rfl
-    · unfold ecSg; change ExecFloat.Binary.ofNatBits ((BitVec.ofNat 64 _ &&& _) ^^^ _).toNat = _
+    · unfold rcR; rw [hm]; rfl
+    · unfold rcSg; change ExecFloat.Binary.ofNatBits ((BitVec.ofNat 64 _ &&& _) ^^^ _).toNat = _
       rw [hs]; rfl
 
 /-- A row on the reduced argument. -/
@@ -102,25 +102,25 @@ private theorem ec_row {ws : List ℕ} {wc j : ℕ} {C : RowC} {F : RowF} {σ : 
 
 /-- **What the first stage accepts is `erfc x` rounded.** -/
 theorem erfcRow_acc {T : List (BitVec 64)} (h : ErfcRowOK T) {x : Binary64}
-    (hr : (absW x - BitVec.ofNat 64 ecLo).toNat <
-      (BitVec.ofNat 64 ecP + (ecM x &&& BitVec.ofNat 64 ecD)).toNat)
+    (hr : (absW x - BitVec.ofNat 64 rcLo).toNat <
+      (BitVec.ofNat 64 rcP + (rcM x &&& BitVec.ofNat 64 rcD)).toNat)
     (hacc : rowAcc (erfcRowK T x (f64w (absW x).toNat))
-      (rwAt T (ecR x (rwJ (f64w (absW x).toNat) <<< 4)) 12)) :
+      (rwAt T (rcR x (rwJ (f64w (absW x).toNat) <<< 4)) 12)) :
     Fin64 x ∧ val x ≠ 0 ∧
       Fin64 (ztY (erfcRowK T x (f64w (absW x).toNat)).1 (erfcRowK T x (f64w (absW x).toNat)).2) ∧
       val (ztY (erfcRowK T x (f64w (absW x).toNat)).1 (erfcRowK T x (f64w (absW x).toNat)).2) =
         Model.roundAt fmt (erfc (val x)) ∧
       val (ztY (erfcRowK T x (f64w (absW x).toNat)).1 (erfcRowK T x (f64w (absW x).toNat)).2) ≠ 0 ∧
       |val (ztY (erfcRowK T x (f64w (absW x).toNat)).1 (erfcRowK T x (f64w (absW x).toNat)).2)| ≤ 8 := by
-  have e0 : wordAbs ecLo = 1 / 2 ^ 60 := by unfold wordAbs ecLo; norm_num
+  have e0 : wordAbs rcLo = 1 / 2 ^ 60 := by unfold wordAbs rcLo; norm_num
   have eP : wordAbs 0x4000400000000000 = 65 / 32 := by unfold wordAbs; norm_num
   have eN : wordAbs 0x4017e00000000000 = 191 / 32 := by unfold wordAbs; norm_num
-  have lo : 2 ^ 52 ≤ ecLo := by unfold ecLo; norm_num
+  have lo : 2 ^ 52 ≤ rcLo := by unfold rcLo; norm_num
   unfold rowAcc erfcRowK at hacc
   unfold erfcRowK
   rcases ec_sign x with ⟨hs, hm, hR, hS⟩ | ⟨hs, hm, hR, hS⟩ <;> rw [hR, hS] at hacc ⊢ <;> rw [hm] at hr
-  · obtain ⟨hx, fa, va, a0, a1⟩ := row_range (hi := 0x4000400000000000) lo (by unfold ecLo; norm_num)
-      (by norm_num) (show _ < 0x4000400000000000 - ecLo from hr)
+  · obtain ⟨hx, fa, va, a0, a1⟩ := row_range (hi := 0x4000400000000000) lo (by unfold rcLo; norm_num)
+      (by norm_num) (show _ < 0x4000400000000000 - rcLo from hr)
     rw [e0] at a0
     rw [eP] at a1
     have hx0 : val x ≠ 0 := fun e => by rw [e, abs_zero] at a0; norm_num at a0
@@ -140,8 +140,8 @@ theorem erfcRow_acc {T : List (BitVec 64)} (h : ErfcRowOK T) {x : Binary64}
     obtain ⟨C, F, hp, hk⟩ := h.pos j hj33
     exact ec_row hp hk (Or.inr rfl) (by decide +kernel) fa a0 hd fz vz
       (by rw [va]; push_cast; unfold erfc; ring) hacc
-  · obtain ⟨hx, fa, va, a0, a1⟩ := row_range (hi := 0x4017e00000000000) lo (by unfold ecLo; norm_num)
-      (by norm_num) (show _ < 0x4017e00000000000 - ecLo from hr)
+  · obtain ⟨hx, fa, va, a0, a1⟩ := row_range (hi := 0x4017e00000000000) lo (by unfold rcLo; norm_num)
+      (by norm_num) (show _ < 0x4017e00000000000 - rcLo from hr)
     rw [e0] at a0
     rw [eN] at a1
     have hx0 : val x ≠ 0 := fun e => by rw [e, abs_zero] at a0; norm_num at a0

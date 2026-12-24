@@ -49,12 +49,12 @@ theorem pv_denP (t₀ : ℚ) (h : ℝ) : ∀ l : List ℤ,
 def cellT (i : ℕ) : ℚ := ((i : ℤ) - 19 : ℤ) / 8 - cellQ i
 
 /-- The data of a check: the polynomial in multiples of `2^-160`, and the parts of width `2/2^s`. -/
-structure GCell where
+structure PoleCell where
   s : ℕ
   A : List ℤ
 
 /-- The check of the cell `i`. -/
-def gcellOK (G : TMod) (ws : List ℕ) (i : ℕ) (C : GCell) : Bool :=
+def gcellOK (G : TMod) (ws : List ℕ) (i : ℕ) (C : PoleCell) : Bool :=
   ws.all isFinW && decide (ws.length = 14) && decide (4 ≤ C.s) &&
     decide (pabs (padd (padd (pmul (ws.map dq) (denP (cellT i) (denA (cellQ i))))
       (psmul (-1) (pshift G.p (cellT i)))) (psmul (-1) (C.A.map fun z : ℤ => (z : ℚ) / 2 ^ 160)))
@@ -108,7 +108,7 @@ private theorem headD_sub_le {p : List ℚ} {r : ℚ} {h : ℝ} (hh : |h| ≤ r)
     linarith only [(abs_le.1 h2).1]
 
 /-- **A cell**: relative accuracy `6/2^51`. -/
-theorem gcellOK_spec {G : TMod} (hG : GammaWTM G) {ws : List ℕ} {i : ℕ} {C : GCell}
+theorem gcellOK_spec {G : TMod} (hG : GammaWTM G) {ws : List ℕ} {i : ℕ} {C : PoleCell}
     (hok : gcellOK G ws i C = true) (hi : i < 44) {h : Binary64} (hf : Fin64 h)
     (hr : |val h| ≤ 1 / 16) {x : ℝ} (hx : x = (((i : ℤ) - 19 : ℤ) : ℝ) / 8 + val h)
     (ht : |x - cellQ i| ≤ 9 / 16) (h0 : x - cellQ i ≠ 0) :
