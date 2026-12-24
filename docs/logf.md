@@ -109,6 +109,33 @@ with `p16`'s reduction and its fallback to `mathri_logf_p0` off the positive nor
 
 With FMA the tail runs `fma(w, h, Ll[j])` with `h = fma(w², fma(w², fma(w, c6, c5), fma(w, c4, c3)), fma(w, c2, c1))` (Estrin's scheme, `Mathri.Log2.cpEstrinM` with `C.fma`), which shortens the dependency chain from six multiply-adds to three FMAs. `h` is within `2.9·2^-52` of `c1 + w·(c2 + …)` (`cpEstrin_real`), so `w·h` keeps Horner's bound `3·2^-52·|w|` on the polynomial (`cpTail_core`) and every theorem about the kernel holds for both tails. `Mathri.Log.F32.CR.CellPoly.GenFma` reuses the instance's coefficients, tables, exceptions and checks and evaluates only its hard inputs again with the FMA tail. `Mathri.Log.F32.CR.CellPoly.GenFma.cr` serves the targets with FMA; without FMA the program above stays (`Mathri.Registry.crModes32NoFma`).
 
+### The fast path with FMA
+
+With FMA the scalar `mathri_logf_cr` first runs a shorter kernel, `LK`, and tests whether its result decides the rounding. The program above follows only where it does not, as the cold function `logf_cr_slow`. `mathri_log2f_cr` and `mathri_log10f_cr` do the same with their own tables, `log1pf`, `log2p1f` and `log10p1f` at `1 + x`, and `atanhf` at `(1 + x)/(1 - x)`. The SPMD versions and the FMA-free build keep the program above alone.
+
+`LK` computes `λ·log v` for a positive binary64 `v` with `λ = 1/log b` (`Mathri/Log/F32/CR/LK/Fn.lean`):
+
+    iv = bits(v),  E = iv >> 52,  j = the top 8 bits of the fraction,  z = v's fraction in [1, 2)
+    w  = fma(z, P[j], -λ)                         = λ·(z·R[j] - 1),  P[j] = λ·R[j],  |z·R[j] - 1| ≤ 1/509
+    T  = fma(E, λ·log 2, L[j])                    L[j] = -λ·log R[j] - 1023·λ·log 2 - 2^-39
+    r  = T + fma(w·w, fma(w, q1, q0), w)
+
+The table has 256 rows `(P[j], L[j])`, next to each other, 4 KB a base. `L[j]` carries the bias `-2^-39`, larger than all the errors, so that
+
+    r ≤ λ·log v ≤ r + 2^-38
+
+in every rounding mode. The program returns `y = (float)r` unless `y < (float)(r + 2^-38)`. This needs no axiom and no list of inputs: rounding is monotone in each mode, so where both ends round to `y`, so does the value between them. Only the slow program rests on `Mathri.TMD.logf_cell`. The test on `x` is one comparison on the word, for the positive finite inputs, subnormals included (`v` is a normal binary64); every other input runs the slow program.
+
+A variant with a reciprocal-estimate instruction (AArch64's `FRECPE`) instead of `R[j]` would halve the table; MathriIR has no such operation.
+
+The proof is in [`Mathri/Log/F32/CR/LK/`](../Mathri/Log/F32/CR/LK):
+
+* `Frame`: the test (`isRound_of_bracket`, `bracketIR`) and the slow program as a function of the IR that is not inlined.
+* `Real`: the cubic against `log(1 + ω)`, `|ω| ≤ 1/509`. `Err`: the reduction and the rounding errors, `lkKerM_spec`, with `2^-42` to spare at both ends.
+* `Check`, `Bases`: what a table must satisfy, `OK λ W`, from a check in rational arithmetic (`ok_of_checks`) that the kernel of Lean evaluates row by row, with `log R[j]` enclosed by a series.
+* `Data`, written with those of the other bases by [`tools/gen_log32_lk.py`](../tools/gen_log32_lk.py). Nothing in it is trusted.
+* `Spec`: the program with any slow program `f` rounds correctly where `f` does and is `f` elsewhere (`logShell_pos`). `Gen.spec`: `LogSpec32RM m` in every mode.
+
 ### The proof
 
 The modules are in [`Mathri/Log/F32/CR/CellPoly/`](../Mathri/Log/F32/CR/CellPoly). They reuse those of `log2f` (`Mathri.Log2.F32.CR.CellPoly.*`):

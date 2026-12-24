@@ -80,6 +80,10 @@ promise `.cr` from it (`CR/Nearest.lean`).
 `Mathri.Log10p1.F32.Inst.log10p1f_p0_any m : Log10p1Spec32 (p0Fn.runM m) 0`, no axiom
 (`P0/Spec.lean`, `FnPos.lean`). The checks of the instance stay in `CR/Gen.lean`.
 
+### With FMA: `LK` at `1 + x`
+
+With FMA the scalar `mathri_log10p1f_cr` runs the kernel `LK` of [logf.md](logf.md#the-fast-path-with-fma), with the table of `log10f`, at `v = 1 + x` in binary64 for `|x| ≥ 2^-7`, `-1 < x < ∞`: `v` rounds once, which moves the logarithm by at most `2^-51` (`Mathri/Log/F32/CR/LK/OnePlus.lean`). Where its two ends round apart, and for every other input, it runs the program above as a cold function. Inputs below `2^-7` go there because the bracket `2^-38` is absolute and too wide for a small result. `Mathri.Log10p1.F32.CR.LK.Gen.spec` proves it correctly rounded in every mode, under the same axiom.
+
 ### `mathri_log10p1f_p17`, `mathri_log10p1f_p7` (FMA) and their FMA-free variants
 
 `Mathri/Log10p1/F32/PnFn.lean`: the fast path of `log1pf_p16` and `log1pf_p6` ([log1pf.md](log1pf.md),

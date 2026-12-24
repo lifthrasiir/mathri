@@ -309,3 +309,27 @@ With FMA, `mathri_<f>_cr` and its SPMD versions run the same program with FMA in
 `fma(k, L2H, LH[j])` is exact as `k·L2H + LH[j]` was (a multiple of 2<sup>-44</sup> below 2<sup>9</sup>); `fma(k, L2L, LL[j])` rounds once instead of twice. `s` is within `2.1·2^-52·|r|` of `log(1 + r)` as before (`cpSF_err` in `FmaEst.lean`), so `L(u)` keeps its bound `6.5·2^-52·log(1 + u)` (`cpLogF_spec` in `FmaKer.lean`) and the kernels theirs (`FmaKerSpec.lean`). The same listed inputs are exceptions (13, 12 and 0): every other listed input still has its six `y` inside its cell. `FmaFn.lean` holds the models and programs, `FmaAsinhSpec.lean`, `FmaAcoshSpec.lean` and `FmaAtanhSpec.lean` the promises (copies of the FMA-free ones), and `FmaInst.lean`, written by [`tools/gen_asinhf_cr_fma.py`](../tools/gen_asinhf_cr_fma.py), the instances: it reuses the words and their checks from `Inst.lean`, and computes the six `y` of each listed input by an exact emulation of the model (checked first against the C header's `y` of the FMA-free program).
 
 In a scratch bench on the M4 (round-to-nearest, scalar, latency / throughput in cycles, the C of both programs in one build) the FMA program takes `asinhf` from 98 / 14.3 to 92 / 11.2, `acoshf` from 83 / 11.9 to 78 / 9.6 and `atanhf` from 82 / 12.6 to 77 / 9.8. Tried and not kept: a division-free `u` for `asinhf` (`a + (√(1 + a²) - 1)`, 4 cycles less latency, but the residual of the square root is not exact outside round-to-nearest), the sum `fma(r2, P, r + lo)` (no faster), and a polynomial arm for small `asinhf` arguments (latency −13%, no throughput gain).
+
+### Fast paths with FMA
+
+With FMA the scalar `mathri_<f>_cr` first runs a shorter kernel and tests whether its result decides the rounding in the caller's mode, as `mathri_logf_cr` does ([logf.md](logf.md#the-fast-path-with-fma)). Where it does not, and for the inputs no fast path takes, the program of [With FMA](#with-fma) runs as a cold function (`<f>_cr_slow`). The SPMD versions run that program alone. The fast paths need no axiom.
+
+| | inputs | kernel | bracket |
+|---|---|---|---|
+| `asinhf` | `2^-4 ≤ |x| < 8` | degree 5 in `d = |x| - c`, 16 cells a binade | `r·(1 + 2^-37)` |
+| | `2^-12 ≤ |x| < 2^-4` | the series to `x^9` | `r·(1 ± 2^-39)` |
+| `acoshf` | `1 < x < 8` | `√(x - 1)` times degree 3 in `d = x - c`, 64 cells a binade | `r·(1 + 2^-35)` |
+| `atanhf` | `2^-5 ≤ |x| < 1` | `LK` at `(1 + x)/(1 - x)`, `λ = 1/2` | `r + 2^-38` |
+| | `2^-12 ≤ |x| < 2^-5` | the series to `x^9` | `r·(1 ± 2^-44)` |
+
+- **Cells.** The centre `c` of the cell of `x` comes from the word of `|x|`: its leading bits, with the next one set. `d` is exact. The polynomials are fitted to `(1 - ε)` times the function, `ε` half the bracket, so that `r` stays below it. The tables take 112 rows of 8 words (`asinhf`, 6 used) and 192 rows of 4 (`acoshf`).
+- **The odd functions** compute with the sign of `x` and compare the words of the two ends (`bracketEqIR`), since the ends change sides with the sign.
+- **`atanhf`** uses the kernel of the logarithms with the factor `1/2` in its words, `atanh x = log((1 + x)/(1 - x))/2`. The three roundings of the argument move the result by less than `2^-48`.
+
+The proofs are in [`Mathri/Asinh/F32/CR/Tab/`](../Mathri/Asinh/F32/CR/Tab):
+
+- `Chain`: a polynomial `T` near `arsinh` or `arcosh(1 + t)/√t` on a cell. The error is bounded through the derivative, an algebraic function of `x`, and carried from one cell to the next, so no value of the function is evaluated but the one at the start (`arsinh_cell`, `arcosh_cell`).
+- `ZPoly`, `Check`: the same on integer polynomials, and the row of the table against `(1 - ε)·T` by the sum of its Chebyshev coefficients. The kernel of Lean evaluates it (`AsinhData.ok`, `AcoshData.ok`; the two modules are written by [`tools/gen_log32_cells.py`](../tools/gen_log32_cells.py), and nothing in them is trusted).
+- `Row`, `Eval`, `Cell`: what the checks give for a row, the rounding errors of Estrin's scheme in any mode, and the cell of an input from its word.
+- `Odd`: the two series. `Asinh`, `Acosh`, `Atanh`: the programs, and that they round correctly where the slow program does (`asShell_isRound`, `acShell_isRound`, `atShell_isRound`).
+- `Gen`: `asinhf_spec`, `acoshf_spec` and `atanhf_spec` in every rounding mode.

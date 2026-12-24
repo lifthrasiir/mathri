@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Write `Mathri/<Log|Log2|Log10|Asinh>/F32/CR/LK/Data.lean`: the words of the kernel `LK`
-(`Mathri.Log.F32.CR.LK.Fn`, docs/logf.md) in base e, 2 and 10 and for `atanhf` (half a logarithm), from `tools/log32_lk.py` (mpmath),
-with the checks that the kernel of Lean evaluates (`Mathri.Log.F32.CR.LK.Check`). Nothing in them
+(`Mathri.Log.F32.CR.LK.Fn`, docs/logf.md) in base e, 2 and 10 and for `atanhf` (half a logarithm),
+from `tools/log32_lk.py` (mpmath), with the checks that the kernel of Lean evaluates (`Mathri.Log.F32.CR.LK.Check`). Nothing in them
 is trusted.
 
     python3 tools/gen_log32_lk.py
