@@ -50,7 +50,7 @@ theorem c64_fast_rel {k : ℤ} {X r sh sl ch cl rh rl h l : ℝ}
     have h1 := Real.abs_sin_sub_sin_le a (a + r)
     rw [show a - (a + r) = -r by ring, abs_neg] at h1
     have h2 := abs_sub_abs_le_abs_sub (Real.sin a) s
-    linarith
+    linarith only [hge, hs0, h1, h2]
   -- `|sh|`, `|ρ|`, `|rh|`
   have hsh : |sh| ≤ (1 + 1 / 2 ^ 51) * |Real.sin a| := by
     have h1 := abs_sub_abs_le_abs_sub (sh + sl) (Real.sin a)
@@ -59,7 +59,7 @@ theorem c64_fast_rel {k : ℤ} {X r sh sl ch cl rh rl h l : ℝ}
     have := abs_nonneg (Real.sin a)
     nlinarith
   have hρr : |ρ| ≤ (1 + 1 / 2 ^ 102) * |r| + 1 / 2 ^ 128 := by
-    have := abs_sub_abs_le_abs_sub ρ r; linarith
+    have := abs_sub_abs_le_abs_sub ρ r; linarith only [hred, this]
   have hrh : |rh| ≤ (1 + 1 / 2 ^ 50) * |ρ| + 1 / 2 ^ 75 := by
     have h2 := abs_sub_abs_le_abs_sub rh (-rl)
     rw [sub_neg_eq_add, abs_neg] at h2
@@ -87,13 +87,13 @@ theorem c64_fast_rel {k : ℤ} {X r sh sl ch cl rh rl h l : ℝ}
   constructor
   · rw [e]
     refine (abs_add_three _ _ _).trans ?_
-    linarith
-  · linarith
+    linarith only [hlow, hge, hk, hS, hsh, hρr, hrh, ht, hsr]
+  · linarith only [hl, hlow, hge, hS, hsh, hρr, hrh]
 
 /-- **The fast path's error against the reduction's** (`c64FKN_specT`): with `|rl| ≤ 2^-51·|rh| + t` and
 the reduction within `ε·|r| + 2^-51·t`, the kernel is within `(5·2^-74 + 2ε)·|sin X|` and `1.2·2^-49·t`.
 The part in `t` is all that depends on how small `|sin X|` can be. -/
-theorem c64_fast_relT {k : ℤ} {X r sh sl ch cl rh rl h l t ε : ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤ 1 / 2 ^ 76)
+theorem c64_fast_relT {k : ℤ} {X r sh sl ch cl rh rl h l t ε : ℝ} (ht0 : 0 ≤ t)
     (hε0 : 0 ≤ ε) (hε1 : ε ≤ 1 / 2 ^ 60)
     (hk : |h + l - ((sh + sl) * Real.cos (rh + rl) + (ch + cl) * Real.sin (rh + rl))| ≤
       1 / 2 ^ 74 * (|sh| + |rh|) + (9 / 10 / 2 ^ 49 * t + 1 / 2 ^ 170))
@@ -178,15 +178,15 @@ theorem c64_ziv {h l E : Binary64} {y : ℝ} (fh : Fin64 h) (fl : Fin64 l) (fE :
     rw [abs_sub_comm] at this
     have := abs_add_le (val h) (val l)
     linarith
-  have hHl : 1 / 2 ^ 62 ≤ |val h| := by linarith
+  have hHl : 1 / 2 ^ 62 ≤ |val h| := by linarith only [hlow, hHy]
   have hH : |val h| ≤ 4100 := by
     have := abs_le_of_sub hy; have := abs_add_le (val h) (val l)
     have := abs_sub_abs_le_abs_sub (val h) (-val l)
     rw [sub_neg_eq_add, abs_neg] at this
     linarith
-  have hL1 : |val l| ≤ 1 := by linarith
+  have hL1 : |val l| ≤ 1 := by linarith only [hl, hy1]
   have fe : Fin64 (h * E) := mul_fin fh fE (fin_le (by
-    rw [hE, abs_mul]; norm_num; linarith))
+    rw [hE, abs_mul]; norm_num; linarith only [hH]))
   have ee : |val (h * E) - val h * val E| ≤ u * |val h * val E| + η := by
     rw [mul_val fe]; exact roundAt_err _
   rw [hE, hu] at ee
@@ -197,11 +197,11 @@ theorem c64_ziv {h l E : Binary64} {y : ℝ} (fh : Fin64 h) (fl : Fin64 l) (fE :
     rw [abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 1 / 2 ^ 63), mul_comm]
   rw [hhE] at ee
   have be : |ev| ≤ (1 / 2 ^ 63 + 1 / 2 ^ 116) * |H| + η := by
-    have := abs_le_of_sub ee; rw [hhE] at this; linarith
+    have := abs_le_of_sub ee; rw [hhE] at this; linarith only [this]
   have f1 : Fin64 (l - h * E) := sub_fin fl fe (fin_le (by
-    have := abs_sub L ev; linarith))
+    have := abs_sub L ev; linarith only [hη, hH, hL1, be, this]))
   have f2 : Fin64 (l + h * E) := add_fin fl fe (fin_le (by
-    have := abs_add_le L ev; linarith))
+    have := abs_add_le L ev; linarith only [hη, hH, hL1, be, this]))
   have e1 : |val (l - h * E) - (L - ev)| ≤ u * |L - ev| + η := by
     rw [sub_val f1]; exact roundAt_err _
   have e2 : |val (l + h * E) - (L + ev)| ≤ u * |L + ev| + η := by
@@ -209,12 +209,12 @@ theorem c64_ziv {h l E : Binary64} {y : ℝ} (fh : Fin64 h) (fl : Fin64 l) (fE :
   rw [hu] at e1 e2
   have a1 := abs_sub L ev
   have a2 := abs_add_le L ev
-  have b1 : |val (l - h * E)| ≤ 3 := by have := abs_le_of_sub e1; linarith
-  have b2 : |val (l + h * E)| ≤ 3 := by have := abs_le_of_sub e2; linarith
+  have b1 : |val (l - h * E)| ≤ 3 := by have := abs_le_of_sub e1; linarith only [hη, hH, hL1, be, a1, this]
+  have b2 : |val (l + h * E)| ≤ 3 := by have := abs_le_of_sub e2; linarith only [hη, hH, hL1, be, a2, this]
   have g1 : Fin64 (h + (l - h * E)) := add_fin fh f1 (fin_le (by
-    have := abs_add_le H (val (l - h * E)); linarith))
+    have := abs_add_le H (val (l - h * E)); linarith only [hH, b1, this]))
   have g2 : Fin64 (h + (l + h * E)) := add_fin fh f2 (fin_le (by
-    have := abs_add_le H (val (l + h * E)); linarith))
+    have := abs_add_le H (val (l + h * E)); linarith only [hH, b2, this]))
   refine ⟨g1, ?_⟩
   have hη' : η ≤ 1 / 2 ^ 138 * |H| := by
     have := mul_le_mul_of_nonneg_left hHl (by norm_num : (0 : ℝ) ≤ 1 / 2 ^ 138)
@@ -233,10 +233,10 @@ theorem c64_ziv {h l E : Binary64} {y : ℝ} (fh : Fin64 h) (fl : Fin64 l) (fE :
   · rw [abs_of_neg hn] at hHy hη' hey1 hey2 be
     have hyn : y < 0 := by
       by_contra hc; push Not at hc
-      rw [abs_of_nonneg hc] at hHy hlow hyb1 hyb2 hlb1 hlb2; linarith
+      rw [abs_of_nonneg hc] at hHy hlow hyb1 hyb2 hlb1 hlb2; linarith only [hyb1, hlb2, hn, hc]
     rw [abs_of_neg hyn] at hyb1 hyb2 hHy hlb1 hlb2 hl
-    have c1 : H + d2 ≤ y := by linarith
-    have c2 : y ≤ H + d1 := by linarith
+    have c1 : H + d2 ≤ y := by linarith only [hl, be, a2, hη', hyb2, hey2, h2b2, hlb1, hyn]
+    have c2 : y ≤ H + d1 := by linarith only [hl, be, a1, hη', hyb1, hey2, h1b1, hlb1, hyn]
     have m1 := Model.roundAt_mono fmt c1
     have m2 := Model.roundAt_mono fmt c2
     rw [← v1] at m2; rw [← v2, ← heq] at m1
@@ -245,10 +245,10 @@ theorem c64_ziv {h l E : Binary64} {y : ℝ} (fh : Fin64 h) (fl : Fin64 l) (fE :
   · rw [abs_of_pos hp] at hHy hη' hey1 hey2 be
     have hyp : 0 < y := by
       by_contra hc; push Not at hc
-      rw [abs_of_nonpos hc] at hHy hlow hyb1 hyb2 hlb1 hlb2; linarith
+      rw [abs_of_nonpos hc] at hHy hlow hyb1 hyb2 hlb1 hlb2; linarith only [hyb2, hlb1, hp, hc]
     rw [abs_of_pos hyp] at hyb1 hyb2 hHy hlb1 hlb2 hl
-    have c1 : H + d1 ≤ y := by linarith
-    have c2 : y ≤ H + d2 := by linarith
+    have c1 : H + d1 ≤ y := by linarith only [hl, be, a1, hη', hyb2, hey1, h1b2, hlb2, hyp]
+    have c2 : y ≤ H + d2 := by linarith only [hl, be, a2, hη', hyb1, hey1, h2b1, hlb2, hyp]
     have m1 := Model.roundAt_mono fmt c1
     have m2 := Model.roundAt_mono fmt c2
     rw [← v1] at m1; rw [← v2, ← heq] at m2
@@ -693,7 +693,7 @@ theorem c64FKPT_ok {T : D1Tab} (hok : T.ok = true)
     have := abs_nonneg r; linarith only [hred, this, ht1]
   obtain ⟨sh, sl, ch, cl, fh, fl, hk, hlk, tS, tC, hSL⟩ :=
     c64FKPN_preT false ht0 ht1 hok hcr hi frh frl hh hl hrh0 hX hr hred' hlow
-  obtain ⟨hrel, hlr⟩ := c64_fast_relT (k := K) ht0 ht1 (by norm_num) (by norm_num) hk hlk tS tC hSL hl hX
+  obtain ⟨hrel, hlr⟩ := c64_fast_relT (k := K) ht0 (by norm_num) (by norm_num) hk hlk tS tC hSL hl hX
     hr hred hlow
   have := abs_nonneg (Real.sin X)
   exact ⟨fh, fl, hrel.trans (by linarith only [hts, this]), hlr.trans (by linarith only [hts, this])⟩
@@ -727,7 +727,7 @@ def C64CWOK (cw : Binary64 → Binary64 × Binary64 × Binary64) : Prop :=
 theorem c64CW_ok : C64CWOK d1CWF := fun {x} hx hlo hhi => by
   obtain ⟨K, h1, h2, h3, h4, h5, h6, h7, h8, -⟩ := d1CW_spec hx hlo hhi
   have := abs_nonneg (val x - K * Real.pi / 128)
-  exact ⟨K, h1, h2, h3, h4, h5, h6, h7, by linarith⟩
+  exact ⟨K, h1, h2, h3, h4, h5, h6, h7, by linarith only [h8, this]⟩
 
 /-- **A Cody–Waite reduction's tight promise**: the absolute parts of `|rl|` and of the error are at
 most `t` and `2^-51·t` for a `t` up to `2^-22·|sin x·cos x|`, as `C64KerOK` asks at `x` and at
