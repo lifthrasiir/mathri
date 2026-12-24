@@ -24,7 +24,7 @@ def qpHL (ws : List (BitVec 64)) (cos : Bool) (i : BitVec 32) (t : Binary64) : B
   qkKer ws (if cos then i + 64#32 else i) (ppRH128 t) (ppRL128 t) (ppRH128 t)
 
 /-- The low part of `t·π` is below `1.4·2^-53` of the high part. -/
-private theorem qp_rl {t : Binary64} (ht : Fin64 t) (hb : |val t| ≤ 1 / 256)
+theorem qp_rl {t : Binary64} (ht : Fin64 t) (hb : |val t| ≤ 1 / 256)
     (frh : Fin64 (ppRH128 t)) :
     |val (ppRL128 t)| ≤ 14 / 10 * (1 / 9007199254740992) * |val (ppRH128 t)| + 1 / 2 ^ 195 := by
   obtain ⟨-, -, -, -, -, ⟨fPI, vPI⟩⟩ := ppConsts

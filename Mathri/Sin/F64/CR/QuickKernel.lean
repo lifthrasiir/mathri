@@ -17,7 +17,7 @@ polynomials (`qkSide`, `qkPoly`) are apart because `tan` runs two rows on the sa
 module
 
 import Mathri.Sin.F64.Kernel
-import Mathri.Sin.F64.CR.QuickReal
+public import Mathri.Sin.F64.CR.QuickReal
 import Mathri.Sin.F64.Core
 public import Mathri.Sin.F64.CR.Fast
 public import Mathri.F64.Err
@@ -55,7 +55,7 @@ def qkSide (sh sl ch cl rh v c : Binary64) : Binary64 × Binary64 :=
     ((he + sl) + ExecFloat.Binary.fma cl rh pe)))
 
 set_option maxRecDepth 10000 in
-private theorem qk_coeffs :
+theorem qk_coeffs :
     (Fin64 (ExecFloat.Binary.ofNatBits wqC4 : Binary64) ∧
       val (ExecFloat.Binary.ofNatBits wqC4 : Binary64) = (qkC4 : ℝ)) ∧
     (Fin64 (ExecFloat.Binary.ofNatBits wqC6 : Binary64) ∧
@@ -171,13 +171,19 @@ theorem qkSide_spec {sh sl ch cl rh v c : Binary64} {S C ρ L : ℝ}
 
 /-! ## The error, relative -/
 
-/-- Within `π/256·(1 + 2^-10)` of `Kπ/128`, `|sin|` is at least `0.99·|r|`. -/
-theorem qk_sin_ge (k : ℤ) {r : ℝ} (hr : |r| ≤ Real.pi / 256 * (1 + 1 / 2 ^ 10)) :
-    99 / 100 * |r| ≤ |Real.sin (k * Real.pi / 128 + r)| := by
+/-- Within `π/(2N)·(1 + 2^-10)` of `kπ/N`, `|sin|` is at least `0.99·|r|`. -/
+theorem qk_sin_ge_of {N : ℤ} (hN : 64 ≤ N) (k : ℤ) {r : ℝ}
+    (hr : |r| ≤ Real.pi / N / 2 * (1 + 1 / 2 ^ 10)) :
+    99 / 100 * |r| ≤ |Real.sin (k * Real.pi / N + r)| := by
+  have hN' : (64 : ℝ) ≤ N := by exact_mod_cast hN
+  have hN0 : (0 : ℝ) < N := by linarith only [hN']
+  have hpN : Real.pi / N ≤ Real.pi / 64 :=
+    div_le_div_of_nonneg_left Real.pi_pos.le (by norm_num) hN'
+  have hpN0 : 0 < Real.pi / N := div_pos Real.pi_pos hN0
   have hpi := Real.pi_pos
   have hpi4 := Real.pi_le_four
   have hr0 := abs_nonneg r
-  set w := k * Real.pi / 128 + r with hw
+  set w := k * Real.pi / N + r with hw
   set m := round (w / Real.pi) with hm
   have hy : |w - m * Real.pi| ≤ Real.pi / 2 := by
     have h := abs_sub_round (w / Real.pi)
@@ -197,28 +203,28 @@ theorem qk_sin_ge (k : ℤ) {r : ℝ} (hr : |r| ≤ Real.pi / 256 * (1 + 1 / 2 ^
       rw [Real.sin_neg]
       exact abs_of_nonpos (Real.sin_nonpos_of_nonpos_of_neg_pi_le h0 (by linarith only [hy, hpi]))
   have hz : 997 / 1000 * |r| ≤ |w - m * Real.pi| := by
-    have e : w - m * Real.pi = ((k - 128 * m : ℤ) : ℝ) * (Real.pi / 128) + r := by
-      rw [hw]; push_cast; ring
+    have e : w - m * Real.pi = ((k - N * m : ℤ) : ℝ) * (Real.pi / N) + r := by
+      rw [hw]; push_cast; field_simp; ring
     rw [e]
-    by_cases hn : k - 128 * m = 0
+    by_cases hn : k - N * m = 0
     · rw [hn, Int.cast_zero, zero_mul, zero_add]; linarith only [hr0]
-    · have h1 : (1 : ℝ) ≤ |((k - 128 * m : ℤ) : ℝ)| := by
+    · have h1 : (1 : ℝ) ≤ |((k - N * m : ℤ) : ℝ)| := by
         rw [← Int.cast_abs]; exact_mod_cast Int.one_le_abs hn
-      have h2 : Real.pi / 128 ≤ |((k - 128 * m : ℤ) : ℝ) * (Real.pi / 128)| := by
-        rw [abs_mul, abs_of_pos (by positivity : (0 : ℝ) < Real.pi / 128)]
-        exact le_mul_of_one_le_left (by positivity) h1
-      have h3 := abs_sub_abs_le_abs_sub (((k - 128 * m : ℤ) : ℝ) * (Real.pi / 128)) (-r)
+      have h2 : Real.pi / N ≤ |((k - N * m : ℤ) : ℝ) * (Real.pi / N)| := by
+        rw [abs_mul, abs_of_pos hpN0]
+        exact le_mul_of_one_le_left hpN0.le h1
+      have h3 := abs_sub_abs_le_abs_sub (((k - N * m : ℤ) : ℝ) * (Real.pi / N)) (-r)
       rw [sub_neg_eq_add, abs_neg] at h3
-      generalize |((k - 128 * m : ℤ) : ℝ) * (Real.pi / 128)| = A at h2 h3
-      generalize |((k - 128 * m : ℤ) : ℝ) * (Real.pi / 128) + r| = B at h3 ⊢
-      linarith only [h2, h3, hr, hr0, hpi]
-  have hr1 : |r| ≤ 1 / 50 := by linarith only [hr, hpi4]
+      generalize |((k - N * m : ℤ) : ℝ) * (Real.pi / N)| = A at h2 h3
+      generalize |((k - N * m : ℤ) : ℝ) * (Real.pi / N) + r| = B at h3 ⊢
+      linarith only [h2, h3, hr, hr0, hpN0]
+  have hr1 : |r| ≤ 1 / 31 := by linarith only [hr, hpN, hpi4]
   have ht0 : 0 ≤ 997 / 1000 * |r| := by positivity
   have hmono : Real.sin (997 / 1000 * |r|) ≤ Real.sin |w - m * Real.pi| :=
     Real.sin_le_sin_of_le_of_le_pi_div_two (by linarith only [ht0, hpi]) hy hz
   have hlow := Real.sin_ge_sub_cube ht0
-  have hcube : (997 / 1000 * |r|) ^ 3 ≤ 1 / 2500 * |r| := by
-    have h2 : |r| * |r| ≤ 1 / 50 * (1 / 50) := mul_le_mul hr1 hr1 hr0 (by norm_num)
+  have hcube : (997 / 1000 * |r|) ^ 3 ≤ 1 / 961 * |r| := by
+    have h2 : |r| * |r| ≤ 1 / 31 * (1 / 31) := mul_le_mul hr1 hr1 hr0 (by norm_num)
     have h3 := mul_le_mul_of_nonneg_right h2 hr0
     have e : (997 / 1000 * |r|) ^ 3 = (997 / 1000) ^ 3 * (|r| * |r| * |r|) := by ring
     rw [e]
@@ -226,6 +232,13 @@ theorem qk_sin_ge (k : ℤ) {r : ℝ} (hr : |r| ≤ Real.pi / 256 * (1 + 1 / 2 ^
     linarith only [h3, h4]
   rw [hs]
   linarith only [hmono, hlow, hcube, hr0]
+
+/-- Within `π/256·(1 + 2^-10)` of `Kπ/128`, `|sin|` is at least `0.99·|r|`. -/
+theorem qk_sin_ge (k : ℤ) {r : ℝ} (hr : |r| ≤ Real.pi / 256 * (1 + 1 / 2 ^ 10)) :
+    99 / 100 * |r| ≤ |Real.sin (k * Real.pi / 128 + r)| := by
+  have h := qk_sin_ge_of (N := 128) (by norm_num) k (r := r)
+    (hr.trans (le_of_eq (by push_cast; ring)))
+  exact_mod_cast h
 
 /-- **The first stage's error, relative**: `h + l` within `168·2^-69` of `sin X`, for a reduction
 `ρ = rh + L` within `8·2^-69·|sin X|` of the exact one and `|L| ≤ 2^-15·|sin X|`. -/
@@ -281,13 +294,14 @@ def qkLo (E h l : Binary64) : Binary64 := h + ExecFloat.Binary.fma h (-E) l
 def qkHi (E h l : Binary64) : Binary64 := h + ExecFloat.Binary.fma h E l
 
 /-- **The test off the critical path.** If `h + l` is within `B·|y|` of `y`, `B` and the test's own
-rounding below its width `e`, and the two ends agree, then `RN(h + l)` is `RN(y)`. -/
-theorem qk_test {h l E : Binary64} {y e B : ℝ} (fh : Fin64 h) (fl : Fin64 l) (fE : Fin64 E)
+rounding below its width `e`, and the two ends agree, they are `RN(z)` for every `z` within `B·|y|`
+of `h + l`: `y` itself and `h + l`. -/
+theorem qk_ends {h l E : Binary64} {y e B : ℝ} (fh : Fin64 h) (fl : Fin64 l) (fE : Fin64 E)
     (hE : val E = e) (he1 : e ≤ 1 / 2 ^ 58) (hB0 : 0 ≤ B)
     (hBe : B + 18 / 2 ^ 69 ≤ 999 / 1000 * e)
     (hy : |val h + val l - y| ≤ B * |y|) (hl : |val l| ≤ 1 / 4000 * |y|)
-    (hlow : 1 / 2 ^ 70 ≤ |y|) (hy1 : |y| ≤ 2 ^ 50) (heq : val (qkLo E h l) = val (qkHi E h l)) :
-    Fin64 (h + l) ∧ val (h + l) = Model.roundAt fmt y := by
+    (hlow : 1 / 2 ^ 70 ≤ |y|) (hy1 : |y| ≤ 2 ^ 61) (heq : val (qkLo E h l) = val (qkHi E h l)) :
+    ∀ z : ℝ, |val h + val l - z| ≤ B * |y| → Model.roundAt fmt z = val (qkLo E h l) := by
   have he0 : 0 ≤ e := by linarith only [hB0, hBe]
   have hB1 : B ≤ 1 / 2 ^ 58 := by linarith only [hB0, hBe, he1, he0]
   have hy0 := abs_nonneg y
@@ -302,18 +316,18 @@ theorem qk_test {h l E : Binary64} {y e B : ℝ} (fh : Fin64 h) (fl : Fin64 l) (
     have b : |val h| ≤ |val h + val l| + |val l| := by
       have := abs_sub (val h + val l) (val l); rwa [add_sub_cancel_right] at this
     linarith only [a, b, hBy, hl, hy0]
-  have bh : |val h| ≤ 2 ^ 51 := by linarith only [hHhi, hy1]
-  have bl : |val l| ≤ 2 ^ 51 := by linarith only [hl, hy1]
+  have bh : |val h| ≤ 2 ^ 63 := by linarith only [hHhi, hy1]
+  have bl : |val l| ≤ 2 ^ 60 := by linarith only [hl, hy1]
   have bE : |val E| ≤ 1 := by rw [hE, abs_of_nonneg he0]; linarith only [he1]
   have fnE : Fin64 (-E) := neg_fin fE
   have bnE : |val (-E)| ≤ 1 := by rw [val_neg fE, abs_neg]; exact bE
   obtain ⟨f1, e1, b1⟩ := rn_fma fh fnE fl bh bnE bl (by norm_num)
   obtain ⟨f2, e2, b2⟩ := rn_fma fh fE fl bh bE bl (by norm_num)
-  obtain ⟨g0, -, -⟩ := rn_add fh fl bh bl (by norm_num)
-  obtain ⟨g1, -, -⟩ := rn_add fh f1 bh b1 (by norm_num)
-  obtain ⟨g2, -, -⟩ := rn_add fh f2 bh b2 (by norm_num)
-  refine ⟨g0, ?_⟩
-  have v0 := add_val g0
+  have hbig : (2 : ℝ) ^ 70 ≤ 2 ^ (1023 : ℤ) := by
+    rw [show (2 : ℝ) ^ 70 = 2 ^ (70 : ℤ) by norm_num]
+    exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
+  have g1 := add_fin fh f1 (((abs_add_le _ _).trans (by linarith only [bh, b1])).trans hbig)
+  have g2 := add_fin fh f2 (((abs_add_le _ _).trans (by linarith only [bh, b2])).trans hbig)
   have v1 : val (qkLo E h l) = _ := add_val g1
   have v2 : val (qkHi E h l) = _ := add_val g2
   replace e1 := weaken_η e1
@@ -339,32 +353,41 @@ theorem qk_test {h l E : Binary64} {y e B : ℝ} (fh : Fin64 h) (fl : Fin64 l) (
   have r2 : |d2 - (H * e + L)| ≤ (171 / 10 / 2 ^ 69) * |y| := by
     linarith only [e2, m2, hlow, hy0]
   rw [abs_le] at r1 r2
-  have hyB := abs_le.1 hy
   have hBy2 : (B + 18 / 2 ^ 69) * |y| ≤ 999 / 1000 * e * |y| := mul_le_mul_of_nonneg_right hBe hy0
   have heH : 999 / 1000 * e * |y| ≤ e * |H| := by
     have := mul_le_mul_of_nonneg_left hHlo he0
     have h0 : 0 ≤ e * |y| := mul_nonneg he0 hy0
     linarith only [this, h0]
-  have hBy0 : 0 ≤ B * |y| := mul_nonneg hB0 hy0
   have hy00 : 0 < |y| := lt_of_lt_of_le (by norm_num) hlow
   have squeeze : ∀ {a b z : ℝ}, Model.roundAt fmt a = Model.roundAt fmt b → a ≤ z → z ≤ b →
       Model.roundAt fmt z = Model.roundAt fmt a := fun hab h1 h2 =>
     le_antisymm ((Model.roundAt_mono fmt h2).trans hab.ge) (Model.roundAt_mono fmt h1)
   have hr : Model.roundAt fmt (H + d1) = Model.roundAt fmt (H + d2) := by rw [← v1, ← v2, heq]
-  rw [v0]
+  intro z hz
+  rw [v1]
+  have hzB := abs_le.1 hz
   rcases lt_trichotomy H 0 with hn | h0 | hp
   · rw [abs_of_neg hn] at heH
-    have c1 : H + d2 ≤ H + L := by linarith only [r2, heH, hBy2, hBy0, hy00]
-    have c2 : H + L ≤ H + d1 := by linarith only [r1, heH, hBy2, hBy0, hy00]
-    have c3 : H + d2 ≤ y := by linarith only [r2, heH, hBy2, hyB, hy00]
-    have c4 : y ≤ H + d1 := by linarith only [r1, heH, hBy2, hyB, hy00]
-    rw [squeeze hr.symm c1 c2, squeeze hr.symm c3 c4]
+    rw [squeeze hr.symm (z := z) (by linarith only [r2, heH, hBy2, hzB, hy00])
+      (by linarith only [r1, heH, hBy2, hzB, hy00]), hr]
   · rw [h0, abs_zero] at hHlo; linarith only [hHlo, hy00]
   · rw [abs_of_pos hp] at heH
-    have c1 : H + d1 ≤ H + L := by linarith only [r1, heH, hBy2, hBy0, hy00]
-    have c2 : H + L ≤ H + d2 := by linarith only [r2, heH, hBy2, hBy0, hy00]
-    have c3 : H + d1 ≤ y := by linarith only [r1, heH, hBy2, hyB, hy00]
-    have c4 : y ≤ H + d2 := by linarith only [r2, heH, hBy2, hyB, hy00]
-    rw [squeeze hr c1 c2, squeeze hr c3 c4]
+    exact squeeze hr (by linarith only [r1, heH, hBy2, hzB, hy00])
+      (by linarith only [r2, heH, hBy2, hzB, hy00])
+
+/-- **The rounded sum.** With the test, `RN(h + l)` is `RN(y)`. -/
+theorem qk_test {h l E : Binary64} {y e B : ℝ} (fh : Fin64 h) (fl : Fin64 l) (fE : Fin64 E)
+    (hE : val E = e) (he1 : e ≤ 1 / 2 ^ 58) (hB0 : 0 ≤ B)
+    (hBe : B + 18 / 2 ^ 69 ≤ 999 / 1000 * e)
+    (hy : |val h + val l - y| ≤ B * |y|) (hl : |val l| ≤ 1 / 4000 * |y|)
+    (hlow : 1 / 2 ^ 70 ≤ |y|) (hy1 : |y| ≤ 2 ^ 50) (heq : val (qkLo E h l) = val (qkHi E h l)) :
+    Fin64 (h + l) ∧ val (h + l) = Model.roundAt fmt y := by
+  have hy0 := abs_nonneg y
+  have key := qk_ends fh fl fE hE he1 hB0 hBe hy hl hlow (hy1.trans (by norm_num)) heq
+  have hB1 : B * |y| ≤ 1 * |y| := mul_le_mul_of_nonneg_right (by linarith only [hBe, he1, hB0]) hy0
+  have g0 : Fin64 (h + l) := add_fin fh fl (fin_le (by
+    have := abs_le_of_sub hy; linarith only [this, hB1, hy1]))
+  refine ⟨g0, ?_⟩
+  rw [add_val g0, key _ (by rw [sub_self, abs_zero]; exact mul_nonneg hB0 hy0), key y hy]
 
 end Mathri.Sin
