@@ -286,12 +286,18 @@ end
 private theorem z2SelIR_T {name : String} {rest : Exp [.f64, .f64] .f64} {s L x y : Binary64}
     {g j d wy wx uy ux : BitVec 64} (h : bits64 (ztT s L (d64 wCy)) = bits64 (ztY s L)) :
     (z2SelIR name rest).evalP a64XPool (.cons L (.cons s (.cons g (.cons j (.cons d (.cons wy
-      (.cons wx (.cons uy (.cons ux (.cons x (.cons y .nil))))))))))) = ztY s L := by
+        (.cons wx (.cons uy (.cons ux (.cons x (.cons y .nil))))))))))) = ztY s L ∧
+    (z2SelIR name rest).failsP a64XPool (.cons L (.cons s (.cons g (.cons j (.cons d (.cons wy
+        (.cons wx (.cons uy (.cons ux (.cons x (.cons y .nil))))))))))) = false := by
   unfold z2SelIR
-  rw [a64let_eval]
-  refine (a64ite_T _ ?_).trans ?_
-  · exact decide_eq_true h
-  · rfl
+  rw [a64let_eval, fl_let _ rfl]
+  constructor
+  · refine (a64ite_T _ ?_).trans ?_
+    · exact decide_eq_true h
+    · rfl
+  · refine (fl_ite_T _ rfl ?_).trans ?_
+    · exact decide_eq_true h
+    · rfl
 
 private theorem z2SelIR_F {name : String} {rest : Exp [.f64, .f64] .f64} {s L x y : Binary64}
     {g j d wy wx uy ux : BitVec 64} (h : ¬ bits64 (ztT s L (d64 wCy)) = bits64 (ztY s L)) :
@@ -333,12 +339,14 @@ theorem atan2ZIR_run (G : List (BitVec 64)) (W : Z2W)
     (hKf : ∀ Γ, (K (Γ := Γ)).hasFail = false) (cold : String) (rest : Exp [.f64, .f64] .f64)
     (name name' : String) (y x : Binary64) :
     (z2Acc G W k y x ∧
-      (⟨name, atan2ZIR G W K cold rest⟩ : Fn2D).run y x = ztY (z2SL G W k y x).1 (z2SL G W k y x).2) ∨
+      (⟨name, atan2ZIR G W K cold rest⟩ : Fn2D).run y x = ztY (z2SL G W k y x).1 (z2SL G W k y x).2 ∧
+      (⟨name, atan2ZIR G W K cold rest⟩ : Fn2D).fails y x = false) ∨
     ((⟨name, atan2ZIR G W K cold rest⟩ : Fn2D).run y x = (⟨name', rest⟩ : Fn2D).run y x ∧
       (⟨name, atan2ZIR G W K cold rest⟩ : Fn2D).fails y x = (⟨name', rest⟩ : Fn2D).fails y x) := by
   have hB : (z2BodyIR W K (Γ := [.f64, .f64])).hasFail = false := by
     simp only [z2BodyIR, Exp.hasFail, hKf, Bool.or_false]
-  show _ ∧ (atan2ZIR G W K cold rest).evalP a64XPool (.cons x (.cons y .nil)) = _ ∨
+  show _ ∧ (atan2ZIR G W K cold rest).evalP a64XPool (.cons x (.cons y .nil)) = _ ∧
+      (atan2ZIR G W K cold rest).failsP a64XPool (.cons x (.cons y .nil)) = _ ∨
     (atan2ZIR G W K cold rest).evalP a64XPool (.cons x (.cons y .nil)) =
         rest.evalP a64XPool (.cons x (.cons y .nil)) ∧
       (atan2ZIR G W K cold rest).failsP a64XPool (.cons x (.cons y .nil)) =
@@ -364,7 +372,8 @@ theorem atan2ZIR_run (G : List (BitVec 64)) (W : Z2W)
       change _ = ((z2SL G W k y x).1, (z2SL G W k y x).2, ()) at hE
       by_cases h3 : bits64 (ztT (z2SL G W k y x).1 (z2SL G W k y x).2 (d64 wCy)) =
           bits64 (ztY (z2SL G W k y x).1 (z2SL G W k y x).2)
-      · exact Or.inl ⟨⟨⟨h1, h2⟩, h3⟩, (z2_unpack_eval _ _ _ hE).trans (z2SelIR_T h3)⟩
+      · exact Or.inl ⟨⟨⟨h1, h2⟩, h3⟩, (z2_unpack_eval _ _ _ hE).trans (z2SelIR_T h3).1,
+          (z2_unpack_fails _ _ _ hE hB).trans (z2SelIR_T h3).2⟩
       · refine Or.inr ⟨(z2_unpack_eval _ _ _ hE).trans (z2SelIR_F h3).1, ?_⟩
         exact (z2_unpack_fails _ _ _ hE hB).trans (z2SelIR_F h3).2
     · right

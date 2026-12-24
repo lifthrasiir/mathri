@@ -343,4 +343,22 @@ theorem z2_arg {W : Z2W} {κ : ℝ} (hI : Z2Inst W κ) {y x : Binary64} (hy : Fi
     unfold z2At
     rw [hI.lenC, hI.lenCl, hqi]
 
+/-- The constant of the other sign, on words with the sign bit set. -/
+theorem Z2C.neg {κ Cs : ℝ} {w wl : ℕ} (h : Z2C κ (d64 w) (d64 wl) Cs) (hw : w < 2 ^ 63)
+    (hl : wl < 2 ^ 63) : Z2C κ (d64 (w + 2 ^ 63)) (d64 (wl + 2 ^ 63)) (-Cs) := by
+  have e : ∀ v : ℕ, v < 2 ^ 63 → d64 (v + 2 ^ 63) = -(d64 v) := fun v hv => by
+    rw [← sp64_xor_neg]
+    have := toNat_xor_sign64 (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (d64 v)))
+    rw [this, toNatBits_ofNatBits_lt v (by omega), BitVec.toNat_ofNat,
+      show (v % 2 ^ 64 + 2 ^ 63) % 2 ^ 64 = v + 2 ^ 63 by omega]
+  rw [e w hw, e wl hl]
+  obtain ⟨f, fl, h⟩ := h
+  refine ⟨neg_fin f, neg_fin fl, ?_⟩
+  rw [val_neg f, val_neg fl]
+  rcases h with ⟨h1, h2, h3⟩ | ⟨h1, h2, h3, h4⟩
+  · exact Or.inl ⟨by rw [h1, neg_zero], by rw [h2, neg_zero], by rw [h3, neg_zero]⟩
+  · refine Or.inr ⟨?_, by rwa [abs_neg], by rwa [abs_neg], by rwa [abs_neg]⟩
+    rw [show -val (d64 w) + -val (d64 wl) - -Cs = -(val (d64 w) + val (d64 wl) - Cs) by ring, abs_neg]
+    exact h1
+
 end Mathri.Atan2
