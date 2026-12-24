@@ -4,7 +4,7 @@
 
 ## Timings
 
-On an Apple M4, `|x|, |y| ≤ 1`, measured as in [timings.md](timings.md) with the latency chained through `x`, latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ).
+On an Apple M4, `|x|, |y| ≤ 1`, measured as in [timings.md](timings.md) with the latency chained through `x`, latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ). The `_cr` rows with FMA are of the program that `mathri_hypotf_cr_sq` runs now, before the present `mathri_hypotf_cr` (below), which has not been measured on the M4.
 
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
@@ -36,10 +36,10 @@ Two programs (`Mathri.Registry.hypotf`):
 
 | Names | Program | Theorem |
 |---|---|---|
-| `_cr`, `_p0` … `_p19` | `mathri_hypotf_cr` | `Mathri.Hypot.F32.hypotfCR_spec` |
+| `_cr`, `_p0` … `_p19` | `mathri_hypotf_cr` | `Mathri.Hypot.F32.hfFastFn_spec`; without FMA `Mathri.Hypot.F32.hypotfCR_spec` |
 | `_p20` … `_p22` | `mathri_hypotf_p20` | `Mathri.Hypot.F32.hypotfP20_spec` |
 
-Neither uses FMA, so each is its own FMA-free program and gives the same bits on every target.
+`mathri_hypotf_cr` has a variant with FMA (below) and one without, which give the same bits; `mathri_hypotf_p20` uses no FMA.
 
 Both share one shell (`hShell` in `Mathri/Hypot/F32/Fn.lean`), which sends the finite pairs to a kernel and decides the rest from the words:
 
@@ -50,7 +50,17 @@ Both share one shell (`hShell` in `Mathri/Hypot/F32/Fn.lean`), which sends the f
 
 ### Correctly rounded
 
-`mathri_hypotf_cr` (`Mathri/Hypot/F32/CR/`) works in binary64 on `X = |x|` and `Y = |y|`, which are exact there:
+With FMA, `mathri_hypotf_cr` (`Mathri/Hypot/F32/CR/Fast.lean`) is the kernel below without its shell and its absolute values:
+
+    s = X·X + RN(Y·Y)                one FMA, X = x and Y = y in binary64
+    r = √s, t = bits(r)
+    r < 2^-126 or r ≥ 2^128 - 2^103, or NaN      → the program without FMA, whole and called cold
+    t mod 2^29 ∈ 2^28 + [-2, 2]                  → the cold path `hkSlow` below
+    otherwise                                    → RN32(r)
+
+`Y²` is exact, so the FMA rounds `X² + Y²` once, as `P + Q` does, and `r` is the same binary64. One comparison of words on `r` replaces the tests on the arguments: an infinity or a NaN among them makes `r` one too. So the program returns the same bits as the one without FMA on every pair (`hfFast_eq`), and its theorem follows.
+
+Without FMA, `mathri_hypotf_cr` (`Mathri/Hypot/F32/CR/`; with FMA the work version `mathri_hypotf_cr_sq`) works in binary64 on `X = |x|` and `Y = |y|`, which are exact there:
 
     P = X·X, Q = Y·Y                 exact: 24-bit factors
     s = P + Q                        RN(X² + Y²)

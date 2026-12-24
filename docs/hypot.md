@@ -4,7 +4,7 @@
 
 ## Timings
 
-On an Apple M4, `|x|, |y| ≤ 1`, measured as in [timings.md](timings.md) with the latency chained through `x`, latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ).
+On an Apple M4, `|x|, |y| ≤ 1`, measured as in [timings.md](timings.md) with the latency chained through `x`, latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ). The `_cr` rows with FMA are, in round-to-nearest, of the program that `mathri_hypot_cr_tab` runs now, before the present `mathri_hypot_cr` (below), which has not been measured on the M4.
 
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
@@ -38,14 +38,14 @@ Four programs (`Mathri.Registry.hypot`), and the interval version `mathri_hypot_
 
 | Names | Program | Theorem |
 |---|---|---|
-| `_cr` | `mathri_hypot_cr` | `Mathri.Hypot.F64.crFastFn_spec` |
+| `_cr` | `mathri_hypot_cr` | `Mathri.Hypot.F64.nFastFn_spec`; without FMA `Mathri.Hypot.F64.crFastFn_spec` |
 | `_p0` … `_p44` | `mathri_hypot_p0` | `Mathri.Hypot.F64.hypotP0_spec` |
 | `_p45` … `_p48` | `mathri_hypot_p45` | `Mathri.Hypot.F64.hypotP45_spec` |
 | `_p49` … `_p51` | `mathri_hypot_p49` | `Mathri.Hypot.F64.hypotP49_spec` |
 
-`mathri_hypot_cr` and `mathri_hypot_p0` use FMA; their FMA-free variants (`crNoFma` in `Mathri/Hypot/F64/CR/Gen.lean`, `p0NoFma` in `Mathri/Hypot/F64/P0/Gen.lean`) have the same names and theorems, and `crNoFma` gives the same bits. The other two use no FMA.
+`mathri_hypot_cr` and `mathri_hypot_p0` use FMA; their FMA-free variants (`crNoFma` in `Mathri/Hypot/F64/CR/Gen.lean`, `p0NoFma` in `Mathri/Hypot/F64/P0/Gen.lean`) have the same names and promises. The other two use no FMA.
 
-`mathri_hypot_cr`, `mathri_hypot_p0` and `mathri_hypot_in` first try a fast path, in floating point only, on `2^-400 < Y ≤ X < 2^400` (`X`, `Y` the larger and smaller of `|x|`, `|y|`): `r = X² + Y²` and its error `e` exactly enough, then
+`mathri_hypot_cr` with FMA has a fast path of its own ([below](#with-fma-in-round-to-nearest)). `mathri_hypot_cr` without FMA (with FMA the work version `mathri_hypot_cr_tab`), `mathri_hypot_p0` and `mathri_hypot_in` first try a fast path, in floating point only, on `2^-400 < Y ≤ X < 2^400` (`X`, `Y` the larger and smaller of `|x|`, `|y|`): `r = X² + Y²` and its error `e` exactly enough, then
 
 * `p0` (`P0/Fn.lean`): `RN(√RN(r + e))`, within 1 ulp since `r + e` is within `S·2^-104` of `S = x² + y²` (`p0Ker_spec`);
 * `cr` (`CR/Fast.lean`): `th = √r` and a correction `tl = (e - RN(th² - r))·y0`, with `y0 ≈ 1/(2√r)` from a 512-entry table (no division); when `th + (tl ∓ th·2^-61)` round to the same binary64, that is `RN(h)` (`rootFast_spec`, `pick_eq`);
@@ -60,9 +60,25 @@ All three share one shell (`hShell` in `Mathri/Hypot/F64/Fn.lean`), which sends 
     x = ±∞ or y = ±∞    → +∞
     otherwise           → NaN
 
+### With FMA, in round-to-nearest
+
+`mathri_hypot_cr` with FMA (`Mathri/Hypot/F64/CR/FastN.lean`) squares the arguments in any order and makes one test, on the sum: no absolute values, no table, no division.
+
+    x2 = x·x, y2 = y·y, r = x2 + y2              2^-900 ≤ r < 2^1000 (one comparison of words)
+    th = √r
+    e  = (small - (r - big)) + ((x² - x2) + (y² - y2))      big ≥ small: the two squares
+    w  = ofBits(0x5fe6ec85e0000000 - bits(r)/2)             r·w² ∈ [0.932, 1.07]
+    y0 = (w·k2)·(3 - (r·w)·w), k2 = (1 - 2^-17)/4           one Newton step
+    d  = e - (th² - r)
+    lo = th + d·y0, hi = th + d·(y0·(1 + 119/65536))        one FMA each
+    lo = hi   → lo
+    otherwise → the program below, called cold
+
+The seed is that of `mathri_rsqrt_p43` ([rsqrt.md](rsqrt.md)). `h - th = (S - th²)/(h + th)` with `S = x² + y² = h²`, and `d` is within `2^-100·S` of `S - th²` (`nD_spec` in `CR/FastNErr.lean`). `y0` is below `1/(2√r)` by `7·10^-6` relatively at least, and `y0·(1 + 119/65536)` above it by as much (`nY_spec`). So `h` lies between the exact values of `lo` and `hi`, unless `|d| < 2^-82·S`, where `h`, `lo` and `hi` all round to `th` (`rn_real` in `CR/FastNSpec.lean`): where `lo = hi`, it is `RN(h)`. The width of the bracket is a constant part of the correction, not of `h`, so about one pair in 1100 with `|x|, |y| ≤ 1` takes the cold call.
+
 ### Correctly rounded
 
-`mathri_hypot_cr` (`Mathri/Hypot/F64/CR/`) orders the words `wM ≥ wm` of `|x|` and `|y|`, with values `X ≥ Y` and exponent fields `fx ≥ fy`, and splits the range (`CR/Spec.lean`):
+The program that `mathri_hypot_cr` calls cold, and runs without FMA after its fast path (`Mathri/Hypot/F64/CR/`), orders the words `wM ≥ wm` of `|x|` and `|y|`, with values `X ≥ Y` and exponent fields `fx ≥ fy`, and splits the range (`CR/Spec.lean`):
 
     wm = 0               → X
     wM < 2^52            → the subnormal path (both subnormal, `denK`, cold)

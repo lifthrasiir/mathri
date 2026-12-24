@@ -1207,7 +1207,8 @@ def compoundn : Fam where
 
 /-- `cr` serves every name below the `pN` tiers, which are proved in every mode and compute the
 core in binary64 (`Mathri.Cbrt.F32.mgFn`): `p16`, `p6` and `p3` with FMA, `p16`, `p11` and `p3`
-without. `p3` runs only in SPMD code, and with FMA the SPMD versions of `p6` run `p3` too. -/
+without. `p3` runs only in SPMD code, and with FMA the SPMD versions of `p6` run `p3` too. `cr` with FMA
+is a cubic with a wider window for the exact path; the FMA-free `cr` is also the work version `cr_d5`. -/
 def cbrtf : Fam where
   F := Cbrt.cbrtf
   -- `p3` only in SPMD code: its scalar latency is above `cr`'s; the SPMD `p6` gains little on `p3`
@@ -1225,7 +1226,8 @@ def cbrtf : Fam where
 
 /-- `cr` serves every name below the `pN` tiers (`Mathri.Cbrt.F64.mgDn`): `p40`, `p31`, `p21`,
 `p12` and `p5`, with and without FMA, proved in every mode: outside round-to-nearest they run
-themselves (`altModes64`). -/
+themselves (`altModes64`). `cr` with FMA tries a kernel in binary64 before the integer program, which is
+the FMA-free `cr` and the work version `cr_int`. -/
 def cbrt : Fam where
   F := Cbrt.cbrt
   ladder := [prog Cbrt.ofCbrt Cbrt.F64.P40.Gen.p40,
@@ -1735,6 +1737,8 @@ def log : Fam where
     auto Log.ofLog NoFma.forLogP0 Log.F64.Inst.p0,
     auto Log.ofLogCR NoFma.forLogCR Log.F64.Inst.cr]
 
+/-- `cr` with FMA fuses the sum and tests the root alone; the FMA-free `cr`, which gives the same bits,
+is also the work version `cr_sq`. -/
 def hypotf : Fam where
   F := Hypot.hypotf
   ladder := [prog Hypot.ofHypotf Hypot.F32.P20.Gen.certified,
@@ -1743,6 +1747,8 @@ def hypotf : Fam where
     prog Hypot.ofHypotfCR Hypot.F32.CR.Gen.crNoFma]
   work := [prog Hypot.ofHypotfCR Hypot.F32.CR.GenSq.certified]
 
+/-- `cr` with FMA has a fast path without a table or a division (`Mathri.Hypot.F64.nFastFn`); the work
+version `cr_tab` is the program with the table, which the FMA-free `cr` runs too. -/
 def hypot : Fam where
   F := Hypot.hypot
   ladder := [prog Hypot.ofHypot Hypot.F64.P49.Gen.certified,

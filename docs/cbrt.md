@@ -5,7 +5,7 @@ overflows or underflows: `2^-358 ≤ |∛x| < 2^342` on the finite nonzero binar
 
 ## Timings
 
-On an Apple M4, measured as in [timings.md](timings.md) on the `|x| ≤ π/2` inputs, latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ). Apple's `cbrt` promises no correct rounding. The program uses no FMA: the FMA-free build runs the same code.
+On an Apple M4, measured as in [timings.md](timings.md) on the `|x| ≤ π/2` inputs, latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ). Apple's `cbrt` promises no correct rounding. The `_cr` rows with FMA are of the program that `mathri_cbrt_cr_int` runs now, before the present `mathri_cbrt_cr` (below), which has not been measured on the M4.
 
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
@@ -41,9 +41,36 @@ On an Apple M4, measured as in [timings.md](timings.md) on the `|x| ≤ π/2` in
 | `mathri_cbrt_in_x4` | 194 / 29.6<br>(193 / 29.5) | 193 / 29.8<br>(193 / 29.5) | 194 / 29.7<br>(193 / 29.6) | 194 / 29.7<br>(193 / 29.6) |
 | `mathri_cbrt_in_x8` | 231 / 26.3<br>(234 / 26.9) | 234 / 26.8<br>(232 / 26.5) | 233 / 26.6<br>(233 / 26.8) | 232 / 26.5<br>(232 / 26.5) |
 
-## The program
+## `mathri_cbrt_cr` with FMA
 
-`mathri_cbrt_cr` (`Mathri/Cbrt/F64/CR/Fn.lean`) works on the word of `|x|`, a subnormal `|x|`
+With FMA and in round-to-nearest, `mathri_cbrt_cr` (`Mathri/Cbrt/F64/CR/FastD6.lean`) tries a kernel in
+binary64 first, on a normal `x = ±2^(E - 1023)·M`:
+
+    j = top 7 bits of M's fraction, k = ⌊E/3⌋ = (E·0x5556) >> 16, i = E - 3k, n = 128i + j
+    t  = M·R[j] - 1                                one FMA, |t| ≤ 299/65536
+    P  = (c1·t + lam[n]) + t²·((c2 + c3·t) + t²·((c4 + c5·t) + c6·t²))          ≈ ∛x/g - 1
+    g  = ±G[n]·2^(k - 341)                         through the word
+    lo = g + g·(P - ε), hi = g + g·(P + ε)         one FMA each, ε = 15·2^-64
+    lo = hi   → lo
+    otherwise → the integer program below, called cold
+
+`R` and `G` are the tables of `mathri_cbrtf_cr`. `lam[n]` is what `G[n]`, a binary64, leaves of
+`∛(2^i/R[j])`, relatively: `(G[n]·(1 + lam[n]))³·R[j]` is within `2^-100` of `2^i`, checked by
+`decide +kernel` (`CR/D6Tab.lean`; the pairs, in one table, in `CR/D6Data.lean`, written by
+[`tools/gen_cbrtf.py`](../tools/gen_cbrtf.py)). The sextic is checked on cubes by `interval`:
+`|(1 + p(t))³ - (1 + t)| ≤ 5·2^-64`.
+
+`P` is within `11.8·2^-64` of `∛x/g - 1` (`dP_err` in `CR/D6Err.lean`). In units of `2^-64`: `4.4`
+for the polynomial and the rounding of `t` (`d6_cube` in `CR/D6Real.lean`), `3.2` for the product
+`lam·p(t)` that the sum leaves out, and `2` for each of the last two roundings of `P`. The rounding of `P ± ε` takes `2` more, so
+`P - ε` and `P + ε` are on the two sides of `∛x/g - 1`, and where `lo = hi`, `∛x` rounds to it too
+(`d6_rn`). About one input in 95 takes the cold call, and so do subnormals, `±0`, `±∞`, NaN and the
+directed modes.
+
+## The integer program
+
+`Mathri.Cbrt.F64.fn` (`Mathri/Cbrt/F64/CR/Fn.lean`), which is `mathri_cbrt_cr` without FMA and the work
+version `mathri_cbrt_cr_int`, works on the word of `|x|`, a subnormal `|x|`
 scaled by `2^54` first (exactly), and puts the sign back in the output words. With
 `|x| = m·2^(3k)`, `m = M·2^-52 ∈ [1, 8)` and `f = ∛m ∈ [1, 2)`:
 
@@ -66,9 +93,10 @@ step `B - R0 ≈ -D/(3R0²)` has an error below `128·2^-30` (`Mathri.Cbrt.F64.w
 
 ## Correct rounding in every mode, with no axiom
 
-`Mathri.Cbrt.F64.fn_spec` (`CR/Spec.lean`) gives `IsRound m (∛x) (mathri_cbrt_cr x)` for every
-finite nonzero `x` in each of the six modes, and the ends; `fn_cr` the family's promise `cr` in
-round-to-nearest. The proof uses no table-maker's-dilemma axiom:
+`Mathri.Cbrt.F64.fn_spec` (`CR/Spec.lean`), for the integer program, and `d6Fn_spec` (`CR/D6Spec.lean`),
+for the one with FMA, give `IsRound m (∛x) (mathri_cbrt_cr x)` for every finite nonzero `x` in each of
+the six modes, and the ends; `fn_cr` and `d6Fn_cr` the family's promise `cr` in round-to-nearest. The
+proofs use no table-maker's-dilemma axiom. That of the integer program:
 
 - `CR/Ker.lean`: the error of `r0` (from `Mathri.Cbrt.core_err`, shared with `mathri_cbrtf_cr`) and of `qd`;
 - `CR/Newton.lean`: the Newton step on integers, its error, and the exact side from `b³ - M·2^107`;
@@ -76,10 +104,9 @@ round-to-nearest. The proof uses no table-maker's-dilemma axiom:
 - `CR/Dec.lean`: the decomposition of `x`'s word, `R0`, `Qs` and `sh`; `Mathri.F64.CellRound`: the
   last addition rounds in the cell, with the sign.
 
-`Mathri.Cbrt.F64.CR.Gen` is the certified function, listed in `Mathri.Registry.crModes64`, so the C
-runs without the rounding-mode guard in every mode. The program has no FMA: the same program serves
-the ladder with FMA and the FMA-free one, and every name (`mathri_cbrt_p0` … run `cr`,
-`Mathri.Registry.cbrt`).
+`Mathri.Cbrt.F64.CR.Gen` holds the certified functions, listed in `Mathri.Registry.crModes64` and
+`crModes64NoFma`, so the C runs without the rounding-mode guard in every mode. Names from
+`mathri_cbrt_p0` to `_p4` run `cr` (`Mathri.Registry.cbrt`).
 
 ## `mathri_cbrt_p40`, `_p31`, `_p21`, `_p12`, `_p5`
 

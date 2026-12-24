@@ -6,7 +6,7 @@ every `x < 0` (`-∞` included) and NaN give NaN (invalid). No input overflows o
 
 ## Timings
 
-On an Apple M4, measured as in [timings.md](timings.md) on `|x|` for the `|x| ≤ π/2` inputs of the other functions, latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ). The program uses no FMA: the FMA-free build runs the same code.
+On an Apple M4, measured as in [timings.md](timings.md) on `|x|` for the `|x| ≤ π/2` inputs of the other functions, latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ). The `_cr` rows with FMA are of the program that `mathri_rsqrt_cr_int` runs now, before the present `mathri_rsqrt_cr` (below), which has not been measured on the M4.
 
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
@@ -24,10 +24,31 @@ On an Apple M4, measured as in [timings.md](timings.md) on `|x|` for the `|x| �
 | `mathri_rsqrt_in_x4` | 170 / 22.7<br>(170 / 22.6) | 170 / 22.7<br>(170 / 22.7) | 170 / 22.7<br>(170 / 22.7) | 170 / 22.7<br>(170 / 22.7) |
 | `mathri_rsqrt_in_x8` | 193 / 18.3<br>(193 / 18.4) | 193 / 18.4<br>(193 / 18.4) | 193 / 18.3<br>(193 / 18.4) | 192 / 18.4<br>(193 / 18.3) |
 
-## The program
+## `mathri_rsqrt_cr` with FMA
 
-`mathri_rsqrt_cr` (`Mathri/Rsqrt/F64/CR/Fn.lean`) works on the word of `x`, a subnormal `x` scaled
-by `2^54` first (exactly). With `x = m·4^k`, `m = M·2^-52 ∈ [1, 4)` (`M` of 53 or 54 bits) and
+With FMA and in round-to-nearest, `mathri_rsqrt_cr` (`Mathri/Rsqrt/F64/CR/Fast.lean`) takes the
+reciprocal and the root separately on `2^-900 ≤ x < 2^1000` (one comparison of words), and the
+error of each exactly by one FMA:
+
+    t  = 1/x                 ta = t·x - 1       the division and the root run side by side
+    s  = √x                  sg = s² - x
+    p  = s·t                 pe = s·t - p
+    q  = sg·(t/2) + ta       tl = pe - p·q
+    (bits(tl) + 1024) mod 2^49 < 2048   → the integer program below, called cold
+    otherwise                           → p + tl
+
+`p + tl` is within `2^-101/√x` of `1/√x`, and `|tl| ≤ 3.2·2^-53/√x` (`fast_err` in
+`CR/FastErr.lean`). The test reads the word of `tl` alone (`CR/Mant.lean`): the binary64 values and
+midpoints near `p` lie at `p` plus multiples of a quarter ulp of `p`, and a `tl` that close to one of
+them has a word within 1024 of a multiple of `2^49` (`mant_round`). So away from those words `p + tl` and
+`1/√x` round alike, and the last addition gives `RN(1/√x)` (`fast_rn`). About one input in `2^38` takes the
+cold call, and so do the exact results (`x = 4^k`, `tl = 0`), the other `x`, and the directed modes.
+
+## The integer program
+
+`Mathri.Rsqrt.F64.fn` (`Mathri/Rsqrt/F64/CR/Fn.lean`), which is `mathri_rsqrt_cr` without FMA and the
+work version `mathri_rsqrt_cr_int`, works on the word of `x`, a subnormal `x` scaled by `2^54` first
+(exactly). With `x = m·4^k`, `m = M·2^-52 ∈ [1, 4)` (`M` of 53 or 54 bits) and
 `f = 1/√m ∈ (1/2, 1]`:
 
     r0 = (1/m)·√m                        three binary64 operations, within 13·2^-54·f of f
@@ -72,9 +93,10 @@ every version.
 
 ## Correct rounding in every mode, with no axiom
 
-`Mathri.Rsqrt.F64.fn_spec` (`CR/Spec.lean`) gives `IsRound m (1/√x) (mathri_rsqrt_cr x)` for every
-finite `x > 0` in each of the six modes, and the ends; `fn_cr` the family's promise `cr` in
-round-to-nearest. The proof uses no table-maker's-dilemma axiom:
+`Mathri.Rsqrt.F64.fn_spec` (`CR/Spec.lean`), for the integer program, and `fastFn_spec`
+(`CR/FastSpec.lean`), for the one with FMA, give `IsRound m (1/√x) (mathri_rsqrt_cr x)` for every finite
+`x > 0` in each of the six modes, and the ends; `fn_cr` and `fastFn_cr` the family's promise `cr` in
+round-to-nearest. The proofs use no table-maker's-dilemma axiom. That of the integer program:
 
 - `CR/Ker.lean`: the error of `r0`;
 - `CR/Newton.lean`: the Newton step on integers, its error, and the exact side from `M·b² - 2^160`;
@@ -83,10 +105,9 @@ round-to-nearest. The proof uses no table-maker's-dilemma axiom:
 - `CR/Dec.lean`: the decomposition of `x`'s word; `Mathri.F64.CellRound`: the last addition
   rounds in the cell.
 
-`Mathri.Rsqrt.F64.CR.Gen` is the certified function, listed in `Mathri.Registry.crModes64`, so the C
-runs without the rounding-mode guard in every mode. The program has no FMA: the same program serves
-the ladder with FMA and the FMA-free one, and every name (`mathri_rsqrt_p0` … run `cr`,
-`Mathri.Registry.rsqrt`).
+`Mathri.Rsqrt.F64.CR.Gen` holds the certified functions, listed in `Mathri.Registry.crModes64` and
+`crModes64NoFma`, so the C runs without the rounding-mode guard in every mode. Names from
+`mathri_rsqrt_p0` to `_p1` run `cr` (`Mathri.Registry.rsqrt`).
 
 ## `mathri_rsqrt_in`
 
