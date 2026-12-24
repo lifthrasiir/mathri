@@ -24,7 +24,7 @@ open Mathri.IR Mathri.Atan Mathri.Atanpi Mathri.F64 FloatLib.Floats
 set_option exponentiation.threshold 2000
 
 /-- The words of `asinpi` and `acospi`. -/
-def W : RkW := ⟨RowData.T, wHalf64, wZero64, wOne64, wZero64⟩
+def W : RkW := ⟨RowData.T, Atan.wHalf64, wZero64, wOne64, wZero64⟩
 
 private theorem ip : 318309 / 1000000 ≤ 1 / Real.pi ∧ 1 / Real.pi ≤ 1 := by
   have h1 := Real.pi_gt_d20
@@ -52,7 +52,7 @@ private theorem inst : RkInst W (1 / Real.pi) := by
   obtain ⟨fo, vo⟩ := wOne64_spec
   have hp := Real.pi_pos.ne'
   refine ⟨by linarith only [i0], i1, RowData.len, fun j hj => rows hj, fh, fz, fo, fz, ?_, ?_, ?_, ?_⟩
-  · change |val (d64 wHalf64) + val (d64 wZero64) - _| ≤ _
+  · change |val (d64 Atan.wHalf64) + val (d64 wZero64) - _| ≤ _
     rw [vh, vz, show (1 : ℝ) / 2 + 0 - 1 / Real.pi * (Real.pi / 2) = 0 by field_simp; ring, abs_zero]
     positivity
   · change |val (d64 wZero64)| ≤ _; rw [vz, abs_zero]; positivity
@@ -61,22 +61,36 @@ private theorem inst : RkInst W (1 / Real.pi) := by
     positivity
   · change |val (d64 wZero64)| ≤ _; rw [vz, abs_zero]; positivity
 
+private theorem asin_spec {rest : Binary64 → Binary64} (h : AsinpiSpec64CR rest) :
+    AsinpiSpec64CR (asinRkF W rest) := by
+  obtain ⟨h1, h2, h3, h4, h5⟩ := h
+  have e : ∀ t, asinpiR t = 1 / Real.pi * Real.arcsin t := fun t => by unfold asinpiR; ring
+  refine ⟨fun x hx hx1 => ?_, fun x hx => ?_, fun x hx h0 => ?_, ?_, ?_⟩
+  · have h := h1 x hx hx1
+    rw [e] at h ⊢
+    exact asinRkF_main inst hx h
+  · rw [asinRkF_out fun h => hx (sp64_dom (by unfold wOne64; omega))]; exact h2 x hx
+  · rw [asinRkF_out (by rw [sp64_zero hx h0]; omega)]; exact h3 x hx h0
+  · rw [asinRkF_out (by rw [toNatBits_ofNatBits_lt _ (by norm_num)]; norm_num)]; exact h4
+  · rw [asinRkF_out (by rw [toNatBits_ofNatBits_lt _ (by norm_num)]; norm_num)]; exact h5
+
+private theorem acos_spec {rest : Binary64 → Binary64} (h : AcospiSpec64CR rest) :
+    AcospiSpec64CR (acosRkF W rest) := by
+  obtain ⟨h1, h2⟩ := h
+  have e : ∀ t, acospiR t = 1 / Real.pi * Real.arccos t := fun t => by unfold acospiR; ring
+  refine ⟨fun x hx hx1 => ?_, fun x hx => ?_⟩
+  · have h := h1 x hx hx1
+    rw [e] at h ⊢
+    exact acosRkF_main inst hx h
+  · rw [acosRkF_out fun h => hx (sp64_dom (by unfold wOne64; omega))]; exact h2 x hx
+
 /-- `mathri_asinpi_cr` with FMA, in two stages. -/
 def asinpi_cr : CertifiedAsinpiCR where
   fn := ⟨"mathri_asinpi_cr", asinRkIR W "asinpi_rest" AsinGen.cr.fn.body⟩
   theorem_ := "Mathri.Atanpi.F64.CR.RowGen.asinpi_cr"
   sound := by
     rw [asinRkIR_run W "asinpi_rest" AsinGen.cr.fn.body _]
-    obtain ⟨h1, h2, h3, h4, h5⟩ := AsinGen.cr.sound
-    have e : ∀ t, asinpiR t = 1 / Real.pi * Real.arcsin t := fun t => by unfold asinpiR; ring
-    refine ⟨fun x hx hx1 => ?_, fun x hx => ?_, fun x hx h0 => ?_, ?_, ?_⟩
-    · have h := h1 x hx hx1
-      rw [e] at h ⊢
-      exact asinRkF_main inst hx h
-    · rw [asinRkF_out fun h => hx (sp64_dom (by unfold wOne64; omega))]; exact h2 x hx
-    · rw [asinRkF_out (by rw [sp64_zero hx h0]; omega)]; exact h3 x hx h0
-    · rw [asinRkF_out (by rw [toNatBits_ofNatBits_lt _ (by norm_num)]; norm_num)]; exact h4
-    · rw [asinRkF_out (by rw [toNatBits_ofNatBits_lt _ (by norm_num)]; norm_num)]; exact h5
+    exact asin_spec AsinGen.cr.sound
 
 /-- `mathri_acospi_cr` with FMA, in two stages. -/
 def acospi_cr : CertifiedAcospiCR where
@@ -84,12 +98,6 @@ def acospi_cr : CertifiedAcospiCR where
   theorem_ := "Mathri.Atanpi.F64.CR.RowGen.acospi_cr"
   sound := by
     rw [acosRkIR_run W "acospi_rest" AcosGen.cr.fn.body _]
-    obtain ⟨h1, h2⟩ := AcosGen.cr.sound
-    have e : ∀ t, acospiR t = 1 / Real.pi * Real.arccos t := fun t => by unfold acospiR; ring
-    refine ⟨fun x hx hx1 => ?_, fun x hx => ?_⟩
-    · have h := h1 x hx hx1
-      rw [e] at h ⊢
-      exact acosRkF_main inst hx h
-    · rw [acosRkF_out fun h => hx (sp64_dom (by unfold wOne64; omega))]; exact h2 x hx
+    exact acos_spec AcosGen.cr.sound
 
 end Mathri.Atanpi.F64.CR.RowGen

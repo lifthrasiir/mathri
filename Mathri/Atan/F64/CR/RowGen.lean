@@ -43,19 +43,32 @@ private theorem inst : RkInst W 1 := by
     rw [v3, v4, abs_le]; constructor <;> norm_num at p1 p2 ⊢ <;> linarith only [p1, p2]
   · change |val (d64 wPIl)| ≤ _; rw [v4, abs_of_pos (by norm_num)]; norm_num
 
+private theorem asin_spec {rest : Binary64 → Binary64} (h : AsinSpec64CR rest) :
+    AsinSpec64CR (asinRkF W rest) := by
+  obtain ⟨h1, h2, h3⟩ := h
+  refine ⟨fun x hx hx1 => ?_, fun x hx => ?_, fun x hx h0 => ?_⟩
+  · have h := h1 x hx hx1
+    rw [← one_mul (Real.arcsin (val x))] at h ⊢
+    exact asinRkF_main inst hx h
+  · rw [asinRkF_out fun h => hx (sp64_dom (by unfold wOne64; omega))]; exact h2 x hx
+  · rw [asinRkF_out (by rw [sp64_zero hx h0]; omega)]; exact h3 x hx h0
+
+private theorem acos_spec {rest : Binary64 → Binary64} (h : AcosSpec64CR rest) :
+    AcosSpec64CR (acosRkF W rest) := by
+  obtain ⟨h1, h2⟩ := h
+  refine ⟨fun x hx hx1 => ?_, fun x hx => ?_⟩
+  · have h := h1 x hx hx1
+    rw [← one_mul (Real.arccos (val x))] at h ⊢
+    exact acosRkF_main inst hx h
+  · rw [acosRkF_out fun h => hx (sp64_dom (by unfold wOne64; omega))]; exact h2 x hx
+
 /-- `mathri_asin_cr` with FMA, in two stages. -/
 def asin_cr : CertifiedAsinCR where
   fn := ⟨"mathri_asin_cr", asinRkIR W "asin_rest" Inst.asin_cr.fn.body⟩
   theorem_ := "Mathri.Atan.F64.CR.RowGen.asin_cr"
   sound := by
     rw [asinRkIR_run W "asin_rest" Inst.asin_cr.fn.body _]
-    obtain ⟨h1, h2, h3⟩ := Inst.asin_cr.sound
-    refine ⟨fun x hx hx1 => ?_, fun x hx => ?_, fun x hx h0 => ?_⟩
-    · have h := h1 x hx hx1
-      rw [← one_mul (Real.arcsin (val x))] at h ⊢
-      exact asinRkF_main inst hx h
-    · rw [asinRkF_out fun h => hx (sp64_dom (by unfold wOne64; omega))]; exact h2 x hx
-    · rw [asinRkF_out (by rw [sp64_zero hx h0]; omega)]; exact h3 x hx h0
+    exact asin_spec Inst.asin_cr.sound
 
 /-- `mathri_acos_cr` with FMA, in two stages. -/
 def acos_cr : CertifiedAcosCR where
@@ -63,11 +76,6 @@ def acos_cr : CertifiedAcosCR where
   theorem_ := "Mathri.Atan.F64.CR.RowGen.acos_cr"
   sound := by
     rw [acosRkIR_run W "acos_rest" Inst.acos_cr.fn.body _]
-    obtain ⟨h1, h2⟩ := Inst.acos_cr.sound
-    refine ⟨fun x hx hx1 => ?_, fun x hx => ?_⟩
-    · have h := h1 x hx hx1
-      rw [← one_mul (Real.arccos (val x))] at h ⊢
-      exact acosRkF_main inst hx h
-    · rw [acosRkF_out fun h => hx (sp64_dom (by unfold wOne64; omega))]; exact h2 x hx
+    exact acos_spec Inst.acos_cr.sound
 
 end Mathri.Atan.F64.CR.RowGen
