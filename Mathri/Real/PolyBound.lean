@@ -64,6 +64,10 @@ def smul (c : ℤ) (p : List ℤ) : List ℤ := p.map (c * ·)
 /-- `(b + a·x)·p`. -/
 def mulLin (b a : ℤ) (p : List ℤ) : List ℤ := add (smul b p) (0 :: smul a p)
 
+def mul : List ℤ → List ℤ → List ℤ
+  | [], _ => []
+  | a :: p, q => force (mul p q) fun r => add (smul a q) (0 :: r)
+
 /-- The sum of the magnitudes of the coefficients. -/
 def l1 : List ℤ → ℕ
   | [] => 0
@@ -81,6 +85,9 @@ def cheb : List ℤ → List ℤ
 
 /-- Whether `|p| ≤ E` on `[-1, 1]` by the coefficients in the Chebyshev basis. -/
 def supLe (p : List ℤ) (E : ℕ) : Bool := Nat.ble (l1 (cheb p)) (E * 2 ^ p.length)
+
+/-- A bound of `|p|` on `[-1, 1]`. -/
+def supB (p : List ℤ) : ℕ := l1 (cheb p) / 2 ^ p.length + 1
 
 /-- The derivative, with `k` the degree of the first coefficient plus one. -/
 def derivFrom : ℕ → List ℤ → List ℤ
@@ -106,6 +113,11 @@ theorem ev_mulLin (b a : ℤ) (p : List ℤ) (x : ℝ) :
     ev (mulLin b a p) x = (b + a * x) * ev p x := by
   simp only [mulLin, ev_add, ev_smul, ev]; push_cast; ring
 
+theorem ev_mul : ∀ (p q : List ℤ) (x : ℝ), ev (mul p q) x = ev p x * ev q x
+  | [], q, x => by simp [mul, ev]
+  | a :: p, q, x => by
+    simp only [mul, force_eq, ev_add, ev_smul, ev, ev_mul p q x]; push_cast; ring
+
 theorem ev_le_l1 : ∀ (p : List ℤ) {x : ℝ}, |x| ≤ 1 → |ev p x| ≤ l1 p
   | [], x, _ => by simp [ev, l1]
   | a :: p, x, hx => by
@@ -118,6 +130,23 @@ theorem ev_le_l1 : ∀ (p : List ℤ) {x : ℝ}, |x| ≤ 1 → |ev p x| ≤ l1 p
     simp only [ev, l1, Nat.add_eq]
     rw [Nat.cast_add, ← h2]
     exact (abs_add_le _ _).trans (by linarith only [h1])
+
+/-- A polynomial whose constant coefficient outweighs the others is positive. -/
+def posOK : List ℤ → Bool
+  | [] => false
+  | a :: p => decide ((l1 p : ℤ) ≤ a)
+
+theorem posOK_spec {p : List ℤ} (h : posOK p = true) {x : ℝ} (hx : |x| ≤ 1) : 0 ≤ ev p x := by
+  cases p with
+  | nil => simp [ev]
+  | cons a p =>
+    have h1 : (l1 p : ℝ) ≤ a := by exact_mod_cast of_decide_eq_true h
+    have h2 := ev_le_l1 p hx
+    have h3 : |x * ev p x| ≤ l1 p := by
+      rw [abs_mul]
+      exact (mul_le_of_le_one_left (abs_nonneg _) hx).trans h2
+    have h4 := (abs_le.1 h3).1
+    simp only [ev]; linarith only [h1, h4]
 
 /-- `Σ b_i·cos((k + i)·θ)`. -/
 noncomputable def cv (θ : ℝ) : ℕ → List ℤ → ℝ
@@ -178,6 +207,13 @@ theorem supLe_spec {p : List ℤ} {E : ℕ} (h : supLe p E = true) {x : ℝ} (hx
   rw [cv_cheb, Real.cos_arccos a b, abs_mul, abs_of_pos (by positivity : (0 : ℝ) < 2 ^ p.length),
     mul_comm] at h1
   exact le_of_mul_le_mul_right h1 (by positivity)
+
+theorem supB_spec (p : List ℤ) {x : ℝ} (hx : |x| ≤ 1) : |ev p x| ≤ supB p := by
+  refine supLe_spec ?_ hx
+  unfold supLe supB
+  refine Nat.ble_eq_true_of_le ?_
+  have := Nat.lt_div_mul_add (a := l1 (cheb p)) (Nat.two_pow_pos p.length)
+  rw [Nat.add_mul, one_mul]; exact this.le
 
 private theorem ev_derivFrom : ∀ (p : List ℤ) (k : ℕ) (x : ℝ),
     ev (derivFrom (k + 1) p) x = k * ev p x + ev (derivFrom 1 p) x
