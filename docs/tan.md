@@ -57,9 +57,22 @@ The proofs are in `Mathri/Tan/`, with the lower bounds on `|sin x|` and `|cos x|
 
 The `p = 2` kernel of `sin` (3.4·2<sup>-53</sup>) would give only 2<sup>3</sup> ulps. The relative bounds (`Mathri.Sin.D1KerRel`) come from the proofs of the `sin` kernels, whose ulp bounds now follow from them. On random inputs the largest errors are 1.9, 30 and 2<sup>22.4</sup> ulps. `mathri_tan_p27` uses the long Cody–Waite reduction, not the short one of `mathri_sin_p26`.
 
+### The first stage of `cr`
+
+`mathri_tan_cr` with FMA has two stages, as [`mathri_sin_cr`](sin.md#the-first-stage-of-cr) does. The first, on `2^-26 ≤ |x| < 2^30`, starts its quotient before the accurate `sin x` and `cos x` are ready ([`Mathri/Tan/F64/CR/QuickFn.lean`](../Mathri/Tan/F64/CR/QuickFn.lean), `Mathri.Tan.tqFn`). It takes the reduction and the polynomials of `sin`'s first stage, then:
+
+    (sh, sl), (ch, cl) = its kernel at the rows K and K + 64
+    v1  = fma(r3, A3, r)                                sin r, to 4·10^-11
+    sA  = fma( C, v1, fma(S·r2, q1, S));  cA = fma(-S, v1, fma(C·r2, q1, C))
+    q0  = sA/cA;  inv = 1/cA                            both start at the same time
+    rr  = fma(-q0, ch, sh) + fma(-q0, cl, sl)
+    y   = fma(rr, inv, q0)                              the result
+
+`q0` and `inv` are within `2^-33`, so correcting `q0` leaves an error of `2^-66` from them. The rest comes from the rows and from the remainder's roundings. Next to a zero or a pole only one of the two rows is small, so the errors are weighed together, relative to `|sin x·cos x|` (`tq_rows`, `tq_rem`): `q0 + rr·inv` is within `292·2^-69 ≈ 2^-60.8` of `tan x`, relatively (`tqQ_spec`); the largest error found is `2^-64.3`. The test is that of `sin` on `q0` and `rr·inv`, with `e = 1.25·2^-61` (`tq_test`). Two gates on `q0` keep the reduction precise: `|x|` below about `2^37·|q0|`, and `|q0| < 2^9` (`tq_gate`). About 0.8% of the inputs go to the second stage, the work version `mathri_tan_cr_dd`, described next.
+
 ## Correct rounding
 
-`mathri_tan_cr` fuses both table evaluations (`k` and `k + 64`) into `tanPairIR` so all `r`-only polynomials are computed once, renormalizes `(sh, sl)` and `(ch, cl)` with exact signed Fast2Sum (`f2s_signed`), and computes the quotient with one division (`inv = 1/ch'`, `q = sh'·inv`, `ql = fma(-q, cl', fma(-q, ch', sh') + sl')·inv`, `Mathri.Tan.tanQ`). This tightens the fast path's relative error from 2<sup>-61</sup> to `75·2^-69·|tan x|` with `|ql| ≤ 2^-48·|tan x|`, allowing Ziv's test with width `e = q·(5/2^65)`: it takes `q + (ql - e)` when that rounds as `q + (ql + e)` does. Otherwise it goes to the accurate path:
+`mathri_tan_cr_dd` fuses both table evaluations (`k` and `k + 64`) into `tanPairIR` so all `r`-only polynomials are computed once, renormalizes `(sh, sl)` and `(ch, cl)` with exact signed Fast2Sum (`f2s_signed`), and computes the quotient with one division (`inv = 1/ch'`, `q = sh'·inv`, `ql = fma(-q, cl', fma(-q, ch', sh') + sl')·inv`, `Mathri.Tan.tanQ`). This tightens the fast path's relative error from 2<sup>-61</sup> to `75·2^-69·|tan x|` with `|ql| ≤ 2^-48·|tan x|`, allowing Ziv's test with width `e = q·(5/2^65)`: it takes `q + (ql - e)` when that rounds as `q + (ql + e)` does. Otherwise it goes to the accurate path:
 
 * the 224-bit reduction and kernel of the accurate path of `mathri_sin_cr`, at `j` and `j + 64`, giving `sin` and `cos` as integers `N·2^-σ`;
 * both normalized to 161 bits;
@@ -77,7 +90,7 @@ The proofs are in `Mathri/Tan/F64/CR/AccDiv.lean` (the division and its error), 
 ## Interval version
 
 `mathri_tan_in` (`Mathri/Tan/F64/IN/`, theorem `Mathri.Tan.F64.IN.Gen.certified`) is `mathri_sin_in`'s program for `tan` ([sin.md](sin.md#interval-version), `TanSpec64In`):
-* The fast path computes the quotient `q + ql` of `mathri_tan_cr`, within `75·2^-69·|tan x|` of `tan x`. It is followed by `sin_in`'s test and step toward zero with `e = 5/2^65` (`Mathri.Sin.zStep`), in place of Ziv's test.
+* The fast path computes the quotient `q + ql` of `mathri_tan_cr_dd`, within `75·2^-69·|tan x|` of `tan x`. It is followed by `sin_in`'s test and step toward zero with `e = 5/2^65` (`Mathri.Sin.zStep`), in place of Ziv's test.
 * The accurate path truncates `cr`'s quotient instead of rounding it (`tanCoreG`, `Mathri/Tan/F64/IN/AccOut.lean`).
 * Below 2<sup>-27</sup>, `tan x` lies strictly between `x` and its neighbour away from zero, which are the ends; `±0` gives `[x, x]`.
 

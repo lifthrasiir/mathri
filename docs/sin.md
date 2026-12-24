@@ -36,13 +36,35 @@ On an Apple M4, `|x| ≤ π/2`, measured as in [timings.md](timings.md), latency
 
 ## Programs
 
-The faithful `p0`, `p2`, `p9` and `p26`, and the fast path of `cr`, share:
+The faithful `p0`, `p2`, `p9` and `p26`, and the second stage of `cr`, share:
 
 * the table;
 * a three-part Cody–Waite reduction below 2<sup>30</sup>;
 * a 1152-bit Payne–Hanek reduction above it.
 
-`mathri_sin_cr` takes its accurate path, an integer reduction and kernel, only on rare inputs. Its vector versions take it lane by lane.
+`mathri_sin_cr` with FMA has two stages. Its first stage, on `2^-26 ≤ |x| < 2^30`, is described [below](#the-first-stage-of-cr). On the 0.5% of the inputs where its tests fail, and outside that range, it calls the second stage out of line: the whole program `mathri_sin_cr_dd` (a work version), which runs a double-double kernel with Ziv's test, then an accurate path, an integer reduction and kernel, only on rare inputs. The vector versions run the second stage lane by lane.
+
+### The first stage of `cr`
+
+The program is `Mathri.Sin.qkFn` ([`Mathri/Sin/F64/CR/QuickFn.lean`](../Mathri/Sin/F64/CR/QuickFn.lean)). The same kernel (`trig64_quick`) serves `cos`, `sinpi` and `cospi`, and `tan` and `tanpi` run it at two rows. With the row `S + Sl ≈ sin(Kπ/128)`, `C + Cl ≈ cos(Kπ/128)` of the table:
+
+    k  = RN(x·128/π);  rh = fma(-k, P1, x)              exact
+    rl = -k·P2;  r = rh + rl                            no third part of π/128
+    r2 = r·r;  r3 = r·r2;  r4 = r2·r2
+    v  = fma(r3, fma(r2, fma(r2, S7, S5), S3), rl)      sin(rh + rl) - rh
+    c  = r2·fma(r4, C6, fma(r2, C4, -1/2))              cos(rh + rl) - 1
+    p  = C·rh;  pe = fma(C, rh, -p)                     exact
+    h  = S + p;  he = (S - h) + p                       exact
+    l  = fma(C, v, fma(S, c, (he + Sl) + fma(Cl, rh, pe)))
+    y  = h + l                                          the result
+
+Only `S + C·rh` is a double-double. All that follows is below `2^-13.6` of the result, so its roundings in binary64 stay near `2^-64`. `C4` and `C6` are moved from Taylor's coefficients to spread the missing `r⁸/40320` over the cell.
+
+* **The error**: `h + l` is within `168·2^-69 ≈ 2^-61.6` of `sin x`, relatively (`qk_rel`, from `qk_real` on real numbers). The largest error found on random and targeted inputs is `2^-63.8`.
+* **The test**: `RN(h + RN(l - e·h)) = RN(h + RN(l + e·h))` with `e = 1.5·2^-62`. Rounding is monotone, so then `y` is `RN(sin x)` (`qk_ends`, `qk_test`). It is not on the path of the result: it only feeds a predicted branch.
+* **The gate**: the reduction errs by up to `1.4·2^-106·|x|`, an absolute error, too much next to a multiple of π. The first stage returns only when the words of `|x|` and `|y|` differ by less than `37·2^52`, i.e. `|x|` is below about `2^37·|y|` (`qk_gate`). Among inputs with `|x| ≤ π/2` it practically never fails.
+
+Neither needs an axiom; `cr` rests on that of the second stage.
 
 ## Correct rounding
 
@@ -54,7 +76,7 @@ The faithful `p0`, `p2`, `p9` and `p26`, and the fast path of `cr`, share:
 
     |x| < 2^-26        → [x, the neighbour of x toward zero]     RN(sin x) = x; [x, x] at ±0
     otherwise:
-      (h, l) = the kernel of mathri_sin_cr before its test
+      (h, l) = the kernel of mathri_sin_cr_dd before its test
       y = h + l;  d = (h - y) + l                    h - y exact (Sterbenz), d = RN(h + l - y)
       |d| > |h·2^-62|, on magnitude words  →  z = y, or its neighbour toward zero when d and y differ in sign
     else z = the accurate path of mathri_sin_cr, truncated where it rounds
