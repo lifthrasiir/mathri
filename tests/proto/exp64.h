@@ -15,7 +15,7 @@ extern _Thread_local uint64_t proto_slow; /* calls of a second stage */
 
 #define EXPM1_DELTA 0x1.f8p-62
 #define HYP_G 0x1.64p-61
-#define TANH_E 0x1.66p-53
+#define TANH_E 0x1.8p-53
 
 /* e^x ~ t + t*q */
 typedef struct { double t, q; } ek;
