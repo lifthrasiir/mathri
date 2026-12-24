@@ -52,38 +52,67 @@ def fastF (R : Range) (K : Binary32 → Binary64) (slow : Binary32 → Binary32)
 def coldIR (slow : Fn1) : Exp [.u32, .f32] .f32 :=
   .call (ps := [.f32]) ((slow.name.drop 7).toString ++ "_slow") .cold slow.body (.tcons (v# 1) .tnil)
 
-/-- The MathriIR; the kernel `ker` in the context `[ux, x]`. -/
-def fastIR (R : Range) (ker : Exp [.u32, .f32] .f64) (slow : Fn1) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
-  (.ite (.expect (.ult (.isub (.and (v# 0) (.word 0x7fffffff#32)) (.word (BitVec.ofNat 32 R.lo)))
+/-- The test around the kernel `ker`, with `els` for the inputs outside; the context `[ux, x]`. -/
+def branchIR (R : Range) (ker : Exp [.u32, .f32] .f64) (els : Exp [.u32, .f32] .f32) :
+    Exp [.u32, .f32] .f32 :=
+  .ite (.expect (.ult (.isub (.and (v# 0) (.word 0x7fffffff#32)) (.word (BitVec.ofNat 32 R.lo)))
       (.word (BitVec.ofNat 32 (R.hi - R.lo)))) true)
     (if R.mask = 0 then .rnd ker
-      else .ite (.expect (.eq (.and (v# 0) (.word R.mask)) (.word 0#32)) false) (coldIR slow)
-        (.rnd ker))
-    (coldIR slow))
+      else .ite (.expect (.eq (.and (v# 0) (.word R.mask)) (.word 0#32)) false) els (.rnd ker))
+    els
+
+/-- The MathriIR; the kernel `ker` in the context `[ux, x]`. -/
+def fastIR (R : Range) (ker : Exp [.u32, .f32] .f64) (slow : Fn1) : Exp [.f32] .f32 :=
+  .let_ (.bits (v# 0)) (branchIR R ker (coldIR slow))
 
 /-- The program. -/
 def fastFn (R : Range) (ker : Exp [.u32, .f32] .f64) (slow : Fn1) (name : String) : Fn1 :=
   ⟨name, fastIR R ker slow⟩
 
+/-- The program with a second fast path, tested after the first. -/
+def fast2Fn (R : Range) (ker : Exp [.u32, .f32] .f64) (R' : Range) (ker' : Exp [.u32, .f32] .f64)
+    (slow : Fn1) (name : String) : Fn1 :=
+  ⟨name, .let_ (.bits (v# 0)) (branchIR R ker (branchIR R' ker' (coldIR slow)))⟩
+
 private theorem coldIR_evalM (m : Mode) (slow : Fn1) (ux : BitVec 32) (x : Binary32) :
     (coldIR slow).evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) =
       slow.runM m x := rfl
+
+private theorem branchIR_evalM (m : Mode) (R : Range) {ker : Exp [.u32, .f32] .f64}
+    {K : Binary32 → Binary64}
+    (hK : ∀ ux x, ker.evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) =
+      K x) (els : Exp [.u32, .f32] .f32) {g : Binary32 → Binary32} (x : Binary32)
+    (hg : els.evalM m (fun w => ExecFloat.Binary.ofNatBits w)
+      (.cons (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) (.cons x .nil)) = g x) :
+    (branchIR R ker els).evalM m (fun w => ExecFloat.Binary.ofNatBits w)
+      (.cons (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) (.cons x .nil)) =
+      fastF R K g m x := by
+  unfold branchIR fastF Range.mag
+  by_cases h0 : R.mask = 0
+  · simp only [h0, ite_true, Exp.evalM, Env.get, decide_eq_true_eq, hK, hg, ne_eq,
+      not_true_eq_false, and_false, ite_false]
+    rfl
+  · simp only [h0, ite_false, Exp.evalM, Env.get, decide_eq_true_eq, hK, hg, ne_eq,
+      not_false_eq_true, and_true]
+    rfl
 
 /-- **The program in the mode `m` is the model.** -/
 theorem fastFn_runM (m : Mode) (R : Range) {ker : Exp [.u32, .f32] .f64}
     {K : Binary32 → Binary64}
     (hK : ∀ ux x, ker.evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) =
       K x) (slow : Fn1) (name : String) (x : Binary32) :
-    (fastFn R ker slow name).runM m x = fastF R K (slow.runM m) m x := by
-  unfold fastFn Fn1.runM fastIR fastF Range.mag
-  by_cases h0 : R.mask = 0
-  · simp only [h0, ite_true, Exp.evalM, Env.get, decide_eq_true_eq, hK, coldIR_evalM, ne_eq,
-      not_true_eq_false, and_false, ite_false]
-    rfl
-  · simp only [h0, ite_false, Exp.evalM, Env.get, decide_eq_true_eq, hK, coldIR_evalM, ne_eq,
-      not_false_eq_true, and_true]
-    rfl
+    (fastFn R ker slow name).runM m x = fastF R K (slow.runM m) m x :=
+  branchIR_evalM m R hK _ x (coldIR_evalM m slow _ x)
+
+theorem fast2Fn_runM (m : Mode) (R R' : Range) {ker ker' : Exp [.u32, .f32] .f64}
+    {K K' : Binary32 → Binary64}
+    (hK : ∀ ux x, ker.evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) =
+      K x)
+    (hK' : ∀ ux x, ker'.evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) =
+      K' x) (slow : Fn1) (name : String) (x : Binary32) :
+    (fast2Fn R ker R' ker' slow name).runM m x =
+      fastF R K (fastF R' K' (slow.runM m) m) m x :=
+  branchIR_evalM m R hK _ x (branchIR_evalM m R' hK' _ x (coldIR_evalM m slow _ x))
 
 /-- Whether a word lies in the fast path. -/
 def Range.has (R : Range) (w : ℕ) : Bool :=
@@ -101,17 +130,13 @@ private theorem mag_iff {R : Range} (hR : R.ok) {w : ℕ} (hw : w < 2 ^ 32) :
   simp only [BitVec.toNat_ofNat]
   omega
 
-/-- **A property of the program**, from `slow`'s on every input and the kernel's on the fast path's
-inputs: finite, with `lo ≤ |x| < hi`. -/
-theorem fastFn_spec {m : Mode} {R : Range} (hR : R.ok) {ker : Exp [.u32, .f32] .f64}
-    {K : Binary32 → Binary64}
-    (hK : ∀ ux x, ker.evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) =
-      K x) {slow : Fn1} {name : String} {P : Binary32 → Binary32 → Prop}
-    (hslow : ∀ x, P x (slow.runM m x))
+/-- **A property of the model**, from that of `slow` on every input and the kernel's on the fast
+path's inputs: finite, with `lo ≤ |x| < hi`. -/
+theorem fastF_spec {m : Mode} {R : Range} (hR : R.ok) {K : Binary32 → Binary64}
+    {slow : Binary32 → Binary32} {P : Binary32 → Binary32 → Prop} (hslow : ∀ x, P x (slow x))
     (hfast : ∀ x : Binary32, F32.Fin32 x → R.has (ExecFloat.Binary.toNatBits x) = true →
       F32.wordAbs32 R.lo ≤ |F32.val x| → |F32.val x| < F32.wordAbs32 R.hi → P x (rndM m (K x)))
-    (x : Binary32) : P x ((fastFn R ker slow name).runM m x) := by
-  rw [fastFn_runM m R hK]
+    (x : Binary32) : P x (fastF R K slow m x) := by
   have hw := F32.bits32_lt x
   unfold fastF
   dsimp only
@@ -136,6 +161,33 @@ theorem fastFn_spec {m : Mode} {R : Range} (hR : R.ok) {ker : Exp [.u32, .f32] .
         · exact (c3 h).le
   · rw [ite_eq_right h1]; exact hslow x
 
+/-- Outside the fast path the model is `slow`. -/
+theorem fastF_off {m : Mode} {R : Range} (hR : R.ok) (K : Binary32 → Binary64)
+    (slow : Binary32 → Binary32) {x : Binary32}
+    (hx : ¬ (R.lo ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31 ∧
+      ExecFloat.Binary.toNatBits x % 2 ^ 31 < R.hi)) : fastF R K slow m x = slow x := by
+  unfold fastF
+  dsimp only
+  rw [ite_eq_right (fun h => hx ((mag_iff hR (F32.bits32_lt x)).1 h))]
+
+/-- A NaN runs `slow`. -/
+theorem fastF_nan {m : Mode} {R : Range} (hR : R.ok) (K : Binary32 → Binary64)
+    (slow : Binary32 → Binary32) {x : Binary32} (hx : ExecFloat.Binary.isNaN x = true) :
+    fastF R K slow m x = slow x := by
+  refine fastF_off hR K slow fun h => ?_
+  exact F32.nan_not_fin hx (F32.fin_of_magword (h.2.trans_le hR.2.2))
+
+/-- **A property of the program**, as `fastF_spec`. -/
+theorem fastFn_spec {m : Mode} {R : Range} (hR : R.ok) {ker : Exp [.u32, .f32] .f64}
+    {K : Binary32 → Binary64}
+    (hK : ∀ ux x, ker.evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) =
+      K x) {slow : Fn1} {name : String} {P : Binary32 → Binary32 → Prop}
+    (hslow : ∀ x, P x (slow.runM m x))
+    (hfast : ∀ x : Binary32, F32.Fin32 x → R.has (ExecFloat.Binary.toNatBits x) = true →
+      F32.wordAbs32 R.lo ≤ |F32.val x| → |F32.val x| < F32.wordAbs32 R.hi → P x (rndM m (K x)))
+    (x : Binary32) : P x ((fastFn R ker slow name).runM m x) := by
+  rw [fastFn_runM m R hK]; exact fastF_spec hR hslow hfast x
+
 /-- Outside the fast path the program is `slow`. -/
 theorem fastFn_off {m : Mode} {R : Range} (hR : R.ok) {ker : Exp [.u32, .f32] .f64}
     {K : Binary32 → Binary64}
@@ -144,10 +196,7 @@ theorem fastFn_off {m : Mode} {R : Range} (hR : R.ok) {ker : Exp [.u32, .f32] .f
     (hx : ¬ (R.lo ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31 ∧
       ExecFloat.Binary.toNatBits x % 2 ^ 31 < R.hi)) :
     (fastFn R ker slow name).runM m x = slow.runM m x := by
-  rw [fastFn_runM m R hK]
-  unfold fastF
-  dsimp only
-  rw [ite_eq_right (fun h => hx ((mag_iff hR (F32.bits32_lt x)).1 h))]
+  rw [fastFn_runM m R hK]; exact fastF_off hR K _ hx
 
 /-- A NaN runs `slow`. -/
 theorem fastFn_nan {m : Mode} {R : Range} (hR : R.ok) {ker : Exp [.u32, .f32] .f64}
@@ -155,8 +204,7 @@ theorem fastFn_nan {m : Mode} {R : Range} (hR : R.ok) {ker : Exp [.u32, .f32] .f
     (hK : ∀ ux x, ker.evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) =
       K x) (slow : Fn1) (name : String) {x : Binary32} (hx : ExecFloat.Binary.isNaN x = true) :
     (fastFn R ker slow name).runM m x = slow.runM m x := by
-  refine fastFn_off hR hK slow name fun h => ?_
-  exact F32.nan_not_fin hx (F32.fin_of_magword (h.2.trans_le hR.2.2))
+  rw [fastFn_runM m R hK]; exact fastF_nan hR K _ hx
 
 /-! ## The listed inputs -/
 

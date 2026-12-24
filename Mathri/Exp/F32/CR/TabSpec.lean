@@ -77,17 +77,18 @@ private theorem c64_ln2 :
     unfold Mathri.Real.ln2Hi; push_cast; norm_num
   rw [abs_le]; constructor <;> linarith only [a1, a2, n1, n2]
 
-/-- The reduction: `log 2·r` is within `2.1·2^-52` of `x - (k/256)·log 2`. -/
-private theorem red (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (hhi : |F32.val x| < 32) :
-    ∃ k : ℤ, |k| ≤ 12000 ∧ (ExecFloat.Binary.toNatBits (redFS m 8 wC32 x) : ℤ) = wBig 8 + k ∧
+/-- The reduction: `log 2·r` against `x - (k/256)·log 2`, for `|x| < 89`. -/
+private theorem red (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (hhi : |F32.val x| < 89) :
+    ∃ k : ℤ, |k| ≤ 33000 ∧ (ExecFloat.Binary.toNatBits (redFS m 8 wC32 x) : ℤ) = wBig 8 + k ∧
       Fin64 (rF m x (redFS m 8 wC32 x)) ∧ |val (rF m x (redFS m 8 wC32 x))| ≤ 1025 / 262144 ∧
       |Real.log 2 * val (rF m x (redFS m 8 wC32 x)) -
-        (F32.val x - k / (2 ^ 8 : ℕ) * Real.log 2)| ≤ 21 / 10 / 2 ^ 52 := by
+        (F32.val x - k / (2 ^ 8 : ℕ) * Real.log 2)| ≤
+          (3 / 1000 + 65 / 1000 * |F32.val x|) / 2 ^ 52 := by
   have e8 : (2 : ℝ) ^ (-((8 : ℕ) : ℤ)) = 1 / 256 := by norm_num
   obtain ⟨cf, cv⟩ := c32
   obtain ⟨df, dv⟩ := c64
   set X := F32.val x with hX
-  have hz : |X * (12102203 / 8388608)| ≤ 47 := by
+  have hz : |X * (12102203 / 8388608)| ≤ 129 := by
     rw [abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 12102203 / 8388608)]
     linarith only [hhi]
   obtain ⟨k, -, hb, hkf, hkv, hkx⟩ := redFma_spec m (b := 8) (by norm_num) hx cf
@@ -101,43 +102,41 @@ private theorem red (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (hhi : |F32.val
   have hnv : val (-(redKd m 8 s)) = -(k * (1 / 256)) := by rw [val_neg hkf, hkv]
   -- the exact argument
   have hd : |X * (3248660424278399 / 2251799813685248) - X * (12102203 / 8388608)| ≤
-      32 * (1 / 2 ^ 25) := by
+      89 * (1 / 2 ^ 25) := by
     rw [← mul_sub, abs_mul]
     refine mul_le_mul hhi.le ?_ (abs_nonneg _) (by norm_num)
     rw [abs_le]; constructor <;> norm_num
-  have hz' : |X * (3248660424278399 / 2251799813685248) + -(k * (1 / 256))| ≤ 10249 / 2621440 := by
+  have hz' : |X * (3248660424278399 / 2251799813685248) + -(k * (1 / 256))| ≤ 20019 / 5120000 := by
     have e : X * (3248660424278399 / 2251799813685248) + -(k * (1 / 256)) =
         (X * (3248660424278399 / 2251799813685248) - X * (12102203 / 8388608)) +
           (X * (12102203 / 8388608) - k * (1 / 256)) := by ring
     rw [e]
     refine (abs_add_le _ _).trans ?_
-    have n : (32 : ℝ) * (1 / 2 ^ 25) + 1 / 256 ≤ 10249 / 2621440 := by norm_num
+    have n : (89 : ℝ) * (1 / 2 ^ 25) + 1 / 256 ≤ 20019 / 5120000 := by norm_num
     linarith only [hd, hkx, n]
   obtain ⟨rf, re⟩ := fmaM_err' m xf df hnf (by
     rw [xv, dv, hnv]
-    exact hz'.trans ((by norm_num : (10249 / 2621440 : ℝ) ≤ 1).trans
+    exact hz'.trans ((by norm_num : (20019 / 5120000 : ℝ) ≤ 1).trans
       (one_le_zpow₀ (by norm_num) (by norm_num))))
   rw [xv, dv, hnv, two_u] at re
   have hη := two_η
   have re' : |val (rF m x s) - (X * (3248660424278399 / 2251799813685248) + -(k * (1 / 256)))| ≤
-      391 / 100000 / 2 ^ 52 := by
-    have n : (1 : ℝ) / 2 ^ 52 * (10249 / 2621440) + 1 / 2 ^ 1000 ≤ 391 / 100000 / 2 ^ 52 := by
+      392 / 100000 / 2 ^ 52 := by
+    have n : (1 : ℝ) / 2 ^ 52 * (20019 / 5120000) + 1 / 2 ^ 1000 ≤ 392 / 100000 / 2 ^ 52 := by
       norm_num
     have := mul_le_mul_of_nonneg_left hz' (by norm_num : (0 : ℝ) ≤ 1 / 2 ^ 52)
     exact re.trans (by linarith only [this, hη, n])
   refine ⟨k, ?_, hb, rf, ?_, ?_⟩
   · have h1 := abs_le.1 hz
     have h2 := abs_le.1 hkx
-    have a1 : (k : ℝ) < 12100 := by linarith only [h1.2, h2.1]
-    have a2 : (-12100 : ℝ) < k := by linarith only [h1.1, h2.2]
     have h3 := abs_lt.1 hhi
-    have a1' : (k : ℝ) < 12000 := by linarith only [h3.2, h2.1]
-    have a2' : (-12000 : ℝ) < k := by linarith only [h3.1, h2.2]
-    have b1 : k < 12000 := by exact_mod_cast a1'
-    have b2 : -12000 < k := by exact_mod_cast a2'
+    have a1' : (k : ℝ) < 33000 := by linarith only [h3.2, h2.1]
+    have a2' : (-33000 : ℝ) < k := by linarith only [h3.1, h2.2]
+    have b1 : k < 33000 := by exact_mod_cast a1'
+    have b2 : -33000 < k := by exact_mod_cast a2'
     rw [abs_le]; constructor <;> omega
   · have := abs_le_of_sub re'
-    have n : (391 : ℝ) / 100000 / 2 ^ 52 + 10249 / 2621440 ≤ 1025 / 262144 := by norm_num
+    have n : (391 : ℝ) / 100000 / 2 ^ 52 + 20019 / 5120000 ≤ 1025 / 262144 := by norm_num
     linarith only [this, hz', n]
   · obtain ⟨hL0, hL1⟩ := Mathri.Real.ln2_mem
     have hLp := Mathri.Real.log2_pos
@@ -152,28 +151,36 @@ private theorem red (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (hhi : |F32.val
     rw [e]
     have h1 : |Real.log 2 * (val (rF m x s) -
         (X * (3248660424278399 / 2251799813685248) + -(k * (1 / 256))))| ≤
-        7 / 10 * (391 / 100000 / 2 ^ 52) := pm (by rw [abs_of_pos hLp]; exact hL) re'
-    have h2 := pm hhi.le c64_ln2
+        7 / 10 * (392 / 100000 / 2 ^ 52) := pm (by rw [abs_of_pos hLp]; exact hL) re'
+    have h2 := pm (le_refl |X|) c64_ln2
     refine (abs_add_le _ _).trans ?_
-    have n : (7 : ℝ) / 10 * (391 / 100000 / 2 ^ 52) + 32 * (65 / 1000 / 2 ^ 52) ≤
-        21 / 10 / 2 ^ 52 := by norm_num
-    linarith only [h1, h2, n]
+    linarith only [h1, h2]
 
-/-- **The kernel**: within `5.2·2^-52·e^x` of `e^x`. -/
-theorem kF_spec (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (hhi : |F32.val x| < 32) :
+/-- **The kernel** for `|x| < 89`: within `(3.013 + 0.065·|x|)·2^-52·e^x` of `e^x`. -/
+theorem kF_err (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (hhi : |F32.val x| < 89) :
     Fin64 (kF m x) ∧ |val (kF m x) - Real.exp (F32.val x)| ≤
-      52 / 10 / 2 ^ 52 * Real.exp (F32.val x) := by
+      (3013 / 1000 + 65 / 1000 * |F32.val x|) / 2 ^ 52 * Real.exp (F32.val x) := by
   obtain ⟨k, hk, hb, hrf, hra, hrd⟩ := red m hx hhi
   have hk' := abs_le.1 hk
   obtain ⟨yf, ye⟩ := tail8_spec m T8_ok (by norm_num) C2_ok C2_poly (by norm_num) ln2_near
     (by norm_num) ln2_R hb (by omega) (by omega) hrf hra
   refine ⟨yf, ?_⟩
-  have h := exp_shift (Mathri.Real.two_rpow_pos _) (by norm_num) (by norm_num) (by norm_num) hrd ye
+  have h := exp_shift (Mathri.Real.two_rpow_pos _) (by linarith only [hhi]) (by norm_num)
+    (by norm_num) hrd ye
   have e : (2 : ℝ) ^ ((k : ℝ) / (2 ^ 8 : ℕ)) *
       Real.exp (F32.val x - k / (2 ^ 8 : ℕ) * Real.log 2) = Real.exp (F32.val x) := by
     rw [Mathri.Real.two_rpow_eq, ← Real.exp_add]; congr 1; ring
   rw [e] at h
-  exact h.trans (mul_le_mul_of_nonneg_right (by norm_num) (Real.exp_pos _).le)
+  refine h.trans (le_of_eq ?_)
+  ring
+
+/-- On the fast path: within `5.2·2^-52·e^x` of `e^x`. -/
+theorem kF_spec (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (hhi : |F32.val x| < 32) :
+    Fin64 (kF m x) ∧ |val (kF m x) - Real.exp (F32.val x)| ≤
+      52 / 10 / 2 ^ 52 * Real.exp (F32.val x) := by
+  obtain ⟨yf, ye⟩ := kF_err m hx (hhi.trans (by norm_num))
+  refine ⟨yf, ye.trans (mul_le_mul_of_nonneg_right ?_ (Real.exp_pos _).le)⟩
+  exact div_le_div_of_nonneg_right (by linarith only [hhi]) (by positivity)
 
 /-- **The fast path rounds correctly**, from the axiom and the checks of the listed inputs. -/
 theorem fast_spec (m : Mode) {near : List (ℕ × ℕ)} {hard : List (ℕ × List ℕ)}
