@@ -191,8 +191,8 @@ def printVec : {Fn : Type} → Kind Fn → Fn → Nat → Code
   | _, .f64n, f, L => fun fs => Vec.fn2nd L { f with name := implName f.name } fs
 
 /-- The SPMD versions of a ladder entry named `name`: their code, and their program's theorem and
-axiom when it is not the scalar one, checked to have the name, the promise and the FMA of the
-scalar one. -/
+axiom when it is not the scalar one, checked to have the name and the promise of the scalar one, and
+FMA only if that has it: the targets it is printed for are the scalar one's. -/
 def spmdOf {Fn : Type} (F : Family Fn) (name : String) (m : Registry.Rung F) :
     Except String ((Nat → Code) × Option String × Option String) := do
   let k := F.progs
@@ -201,7 +201,8 @@ def spmdOf {Fn : Type} (F : Family Fn) (name : String) (m : Registry.Rung F) :
   | some v =>
     if k.name v.fn != name then throw s!"{name}: its SPMD program is named {k.name v.fn}"
     if v.acc != m.impl.acc then throw s!"{name}: its SPMD program promises something else"
-    if k.hasFma v.fn != k.hasFma m.impl.fn then throw s!"{name}: its SPMD program differs in FMA"
+    if k.hasFma v.fn && !k.hasFma m.impl.fn then
+      throw s!"{name}: its SPMD program has FMA, the scalar one has not"
     pure (printVec k v.fn, some v.theorem_, v.axiom_)
 
 /-- Whether two codes print the same C, each from no functions printed yet. -/
