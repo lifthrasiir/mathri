@@ -224,6 +224,7 @@ public import Mathri.Atan.F32.CR.CellPoly.Gen
 public import Mathri.Atan.F32.CR.CellPoly.SqAcosGen
 public import Mathri.Atan.F32.CR.CellPoly.SqAsinGen
 public import Mathri.Atan.F32.CR.CellPoly.TMD
+public import Mathri.Atan.F32.CR.Row.Gen
 public import Mathri.Atan.F32.CrAlt
 public import Mathri.Atan.F32.Data
 public import Mathri.Atan.F32.Err
@@ -636,6 +637,7 @@ public import Mathri.Atanpi.F32.CR.Gen
 public import Mathri.Atanpi.F32.CR.Ker
 public import Mathri.Atanpi.F32.CR.Odd
 public import Mathri.Atanpi.F32.CR.Pos
+public import Mathri.Atanpi.F32.CR.Row.Gen
 public import Mathri.Atanpi.F32.CR.Run.Away
 public import Mathri.Atanpi.F32.CR.Run.Down
 public import Mathri.Atanpi.F32.CR.Run.Nearest
@@ -1629,6 +1631,7 @@ public import Mathri.Exp.F32.CR.FastSpec
 public import Mathri.Exp.F32.CR.Fn
 public import Mathri.Exp.F32.CR.Gen
 public import Mathri.Exp.F32.CR.GenFma
+public import Mathri.Exp.F32.CR.GenTab
 public import Mathri.Exp.F32.CR.NoFma
 public import Mathri.Exp.F32.CR.Poly
 public import Mathri.Exp.F32.CR.Spec
@@ -1725,6 +1728,7 @@ public import Mathri.Exp10.F32.CR.FastSpec
 public import Mathri.Exp10.F32.CR.Fn
 public import Mathri.Exp10.F32.CR.Gen
 public import Mathri.Exp10.F32.CR.GenFma
+public import Mathri.Exp10.F32.CR.GenTab
 public import Mathri.Exp10.F32.CR.NoFma
 public import Mathri.Exp10.F32.CR.Spec
 public import Mathri.Exp10.F32.CR.TMD
@@ -1809,6 +1813,7 @@ public import Mathri.Exp2.F32.AnyMode.CREnds
 public import Mathri.Exp2.F32.CR.Err
 public import Mathri.Exp2.F32.CR.Fn
 public import Mathri.Exp2.F32.CR.Gen
+public import Mathri.Exp2.F32.CR.GenTab
 public import Mathri.Exp2.F32.CR.Near
 public import Mathri.Exp2.F32.CR.Poly
 public import Mathri.Exp2.F32.CR.Spec
@@ -1913,6 +1918,7 @@ public import Mathri.Exp2.F64.Table
 public import Mathri.Exp2.Promise
 public import Mathri.Exp2.Spec
 public import Mathri.Exp2m1.F32.CR.Gen
+public import Mathri.Exp2m1.F32.CR.GenTab
 public import Mathri.Exp2m1.F32.CR.Ker
 public import Mathri.Exp2m1.F32.CR.Spec
 public import Mathri.Exp2m1.F32.CR.TMD
@@ -2003,6 +2009,7 @@ public import Mathri.Expm1.F32.CR.CertFma.Run6
 public import Mathri.Expm1.F32.CR.Fn
 public import Mathri.Expm1.F32.CR.Gen
 public import Mathri.Expm1.F32.CR.GenFma
+public import Mathri.Expm1.F32.CR.GenTab
 public import Mathri.Expm1.F32.CR.Main
 public import Mathri.Expm1.F32.CR.Nearest
 public import Mathri.Expm1.F32.CR.Parts
@@ -2071,6 +2078,7 @@ public import Mathri.Expm1.Promise
 public import Mathri.Expm1.Real
 public import Mathri.Expm1.Spec
 public import Mathri.Exp10m1.F32.CR.Gen
+public import Mathri.Exp10m1.F32.CR.GenTab
 public import Mathri.Exp10m1.F32.CR.Shell
 public import Mathri.Exp10m1.F32.CR.Spec
 public import Mathri.Exp10m1.F32.CR.TMD
@@ -2333,6 +2341,7 @@ public import Mathri.Log10.Err
 public import Mathri.Log10.F32.CR.Err
 public import Mathri.Log10.F32.CR.Fn
 public import Mathri.Log10.F32.CR.Gen
+public import Mathri.Log10.F32.CR.LK.Gen
 public import Mathri.Log10.F32.CR.Spec
 public import Mathri.Log10.F32.CR.TMD
 public import Mathri.Log10.F32.IN.CellSpec
@@ -2377,6 +2386,7 @@ public import Mathri.Log1p.F32.Arg
 public import Mathri.Log1p.F32.CR.Cell
 public import Mathri.Log1p.F32.CR.Fn
 public import Mathri.Log1p.F32.CR.Gen
+public import Mathri.Log1p.F32.CR.LK.Gen
 public import Mathri.Log1p.F32.CR.Nearest
 public import Mathri.Log1p.F32.CR.Spec
 public import Mathri.Log1p.F32.CR.TMD
@@ -2482,6 +2492,7 @@ public import Mathri.Log2p1.F32.CR.Fma.Data
 public import Mathri.Log2p1.F32.CR.Gen
 public import Mathri.Log2p1.F32.CR.FnK
 public import Mathri.Log2p1.F32.CR.GenFma
+public import Mathri.Log2p1.F32.CR.LK.Gen
 public import Mathri.Log2p1.F32.CR.Spec
 public import Mathri.Log2p1.F32.CR.TMD
 public import Mathri.Log2p1.F32.Corr
@@ -2545,6 +2556,7 @@ public import Mathri.Log2p1.Promise
 public import Mathri.Log2p1.Real
 public import Mathri.Log2p1.Spec
 public import Mathri.Log10p1.F32.CR.Gen
+public import Mathri.Log10p1.F32.CR.LK.Gen
 public import Mathri.Log10p1.F32.CR.Nearest
 public import Mathri.Log10p1.F32.CR.Spec
 public import Mathri.Log10p1.F32.CR.TMD
@@ -3234,9 +3246,11 @@ public import Mathri.Sin.F64.Table
 public import Mathri.F64.Word
 public import Mathri.IR.Mode64
 public import Mathri.Log.F32.CR.CellPoly.GenFma
+public import Mathri.Log.F32.CR.LK.Gen
 public import Mathri.Log10.F32.CR.GenFma
 public import Mathri.Log1p.F64.P0.LnAddP
 public import Mathri.Log2.F32.CR.CellPoly.GenFma
+public import Mathri.Log2.F32.CR.LK.Gen
 public import Mathri.Promise.Alt64
 public import Mathri.Promise.CR64
 public import Mathri.Promise.Dir64F
