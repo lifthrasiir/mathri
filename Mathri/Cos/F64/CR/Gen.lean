@@ -1,23 +1,27 @@
 /-
-`mathri_cos_cr`: the correctly rounded binary64 `cos` on every input, with the fast path (the
-`sin` one at the table entry `k + 64`) and the accurate path when its test fails.
-Axiom: `Mathri.TMD.cos_tmd`.
+`mathri_cos_cr`: the correctly rounded binary64 `cos` on every input, in two stages. For
+`2^-27 ≤ |x| < 2^30`, a kernel with a plain binary64 tail and a rounding test that is not on the path of
+the result; where the test fails, and on every other input, the program with a double-double kernel
+and the accurate path (`mathri_cos_cr_dd`). Axiom: `Mathri.TMD.cos_tmd`.
 -/
 module
 
-public import Mathri.Cos.F64.CR.Fn
+public import Mathri.Cos.F64.CR.GenDd
+public import Mathri.Cos.F64.CR.QuickFn
+import Mathri.Sin.F64.CR.FastTable
 
 @[expose] public section
 
 namespace Mathri.Cos.F64.CR.Gen
 
-open Mathri.Cos
+open Mathri.Cos Mathri.Sin
 
 set_option compiler.extract_closed false in
 /-- The certified function. -/
 def certified : CertifiedCos64CR where
-  fn := c64CosCRFn "mathri_cos_cr"
+  fn := qkFn "mathri_cos_cr" 0x3e40000000000000#64 64#32 Mathri.Sin.F64.TableData.T.ws "cos_cr_stage2"
+    GenDd.certified.fn
   theorem_ := "Mathri.Cos.F64.CR.Gen.certified"
-  sound := c64CosCRFn_spec "mathri_cos_cr"
+  sound := qkCos_spec _ _ GenDd.certified.sound Mathri.Sin.F64.TableData.T_ok d1TabCR_ok
 
 end Mathri.Cos.F64.CR.Gen

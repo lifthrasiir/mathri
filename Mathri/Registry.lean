@@ -50,11 +50,13 @@ public import Mathri.Sin.F64.P26.Gen
 public import Mathri.Sin.F64.P29.GenF32
 public import Mathri.Sin.F64.CR.GenAcc
 public import Mathri.Sin.F64.CR.Gen
+public import Mathri.Sin.F64.CR.GenDd
 public import Mathri.Cos.F64.P0.Gen
 public import Mathri.Cos.F64.P2.Gen
 public import Mathri.Cos.F64.P9.Gen
 public import Mathri.Cos.F64.P26.Gen
 public import Mathri.Cos.F64.CR.Gen
+public import Mathri.Cos.F64.CR.GenDd
 public import Mathri.Cos.F64.CR.GenAcc
 public import Mathri.Tan.F64.P0.Gen
 public import Mathri.Tan.F64.P0.XInst
@@ -1555,6 +1557,7 @@ def sin : Fam where
     prog Sin.ofSinCR Sin.F64.CR.Gen.certified]
   work := [
     prog Sin.ofSin Sin.F64.P29.GenF32.certified,
+    prog Sin.ofSinCR Sin.F64.CR.GenDd.certified,
     prog Sin.ofSinCR Sin.F64.CR.GenAcc.certified]
   workNoFma := [prog Sin.ofSinCR Sin.F64.CR.GenAcc.certified]
 
@@ -1579,7 +1582,9 @@ def cos : Fam where
       (prog Cos.ofCos Cos.F64.P2.Gen.certified),
     prog Cos.ofCos Cos.F64.P0.Gen.certified,
     prog Cos.ofCosCR Cos.F64.CR.Gen.certified]
-  work := [prog Cos.ofCosCR Cos.F64.CR.GenAcc.certified]
+  work := [
+    prog Cos.ofCosCR Cos.F64.CR.GenDd.certified,
+    prog Cos.ofCosCR Cos.F64.CR.GenAcc.certified]
   workNoFma := [prog Cos.ofCosCR Cos.F64.CR.GenAcc.certified]
 
 def tan : Fam where
@@ -1607,6 +1612,7 @@ def sinpi : Fam where
     pi64 .sin Pi.F64.NoFma.Inst.sinpi_p9,
     pi64 .sin Pi.F64.NoFma.Inst.sinpi_p2,
     pi64 .sin Pi.F64.Inst.sinpi_p0NoFma, pi64 .sin Pi.F64.Inst.sinpi_crNoFma]
+  work := [pi64 .sin Pi.F64.Inst.sinpi_crDd]
 
 def cospi : Fam where
   F := Pi.pi64 .cos
@@ -1616,6 +1622,7 @@ def cospi : Fam where
     pi64 .cos Pi.F64.NoFma.Inst.cospi_p9,
     pi64 .cos Pi.F64.NoFma.Inst.cospi_p2,
     pi64 .cos Pi.F64.Inst.cospi_p0NoFma, pi64 .cos Pi.F64.Inst.cospi_crNoFma]
+  work := [pi64 .cos Pi.F64.Inst.cospi_crDd]
 
 def tanpi : Fam where
   F := Pi.pi64 .tan

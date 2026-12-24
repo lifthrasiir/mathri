@@ -3,7 +3,8 @@ The binary64 `sinpi`, `cospi` and `tanpi` on the table of the binary64 `sin`
 (`Mathri.Sin.F64.TableData`): the faithful ones (`mathri_{sin,cos,tan}pi_p0`) and those within
 `2^p` ulps on the other kernels of `sin` and `tan` (`p = 2, 9, 26` for `sinpi` and `cospi`,
 `p = 2, 10, 27` for `tanpi`), with no axiom; and the correctly rounded ones
-(`mathri_{sin,cos,tan}pi_cr`), under the axioms of `Mathri.Pi.F64.CR.TMD`. Without FMA, `p0` and
+(`mathri_{sin,cos,tan}pi_cr`), under the axioms of `Mathri.Pi.F64.CR.TMD`; `sinpi_cr` and
+`cospi_cr` have a first stage with a plain binary64 tail over the programs `…_crDd`. Without FMA, `p0` and
 `cr` have variants (`…NoFma`), which also serve the `p<p>` names.
 -/
 module
@@ -14,6 +15,7 @@ public import Mathri.Pi.F64.CR.Spec
 public import Mathri.Pi.F64.CR.NoFma
 public import Mathri.Pi.F64.NoFma
 public import Mathri.Pi.F64.Fast
+public import Mathri.Pi.F64.CR.Quick
 public import Mathri.Pi.F64.FastTan
 import Mathri.Sin.F64.CR.FastTable
 import Mathri.Sin.F64.TableData
@@ -62,20 +64,40 @@ theorem cr_ok : C64KerOK (c64FKer T.ws) := c64FKer_ok T_ok d1TabCR_ok
 path is shared. -/
 def crAxioms : String := "Mathri.TMD.sinpi_tmd, Mathri.TMD.cospi_tmd, Mathri.TMD.pix_tmd"
 
-def sinpi_cr : CertifiedPi64 where
+/-- `sinpi` on the double-double kernel: the second stage of `sinpi_cr`. -/
+def sinpi_crDd : CertifiedPi64 where
   which := .sin
-  fn := fastPiCRFmaFn T.ws false (ppCRFn T.ws false "mathri_sinpi_cr") "mathri_sinpi_cr"
+  fn := fastPiCRFmaFn T.ws false (ppCRFn T.ws false "mathri_sinpi_cr_dd") "mathri_sinpi_cr_dd"
   p := none
-  theorem_ := "Mathri.Pi.F64.Inst.sinpi_cr"
+  theorem_ := "Mathri.Pi.F64.Inst.sinpi_crDd"
   sound := fastPiCRFmaFn_spec cr_ok false _ (ppCRFn_spec cr_ok false _) _
   axiom_ := some crAxioms
 
+/-- `sinpi` in two stages (`Mathri.Pi.F64.CR.Quick`). -/
+def sinpi_cr : CertifiedPi64 where
+  which := .sin
+  fn := qpFn T.ws false sinpi_crDd.fn "mathri_sinpi_cr" "sinpi_cr_stage2"
+  p := none
+  theorem_ := "Mathri.Pi.F64.Inst.sinpi_cr"
+  sound := qpFn_spec T_ok d1TabCR_ok false _ sinpi_crDd.sound _ _
+  axiom_ := some crAxioms
+
+/-- `cospi` on the double-double kernel: the second stage of `cospi_cr`. -/
+def cospi_crDd : CertifiedPi64 where
+  which := .cos
+  fn := fastPiCRFmaFn T.ws true (ppCRFn T.ws true "mathri_cospi_cr_dd") "mathri_cospi_cr_dd"
+  p := none
+  theorem_ := "Mathri.Pi.F64.Inst.cospi_crDd"
+  sound := fastPiCRFmaFn_spec cr_ok true _ (ppCRFn_spec cr_ok true _) _
+  axiom_ := some crAxioms
+
+/-- `cospi` in two stages (`Mathri.Pi.F64.CR.Quick`). -/
 def cospi_cr : CertifiedPi64 where
   which := .cos
-  fn := fastPiCRFmaFn T.ws true (ppCRFn T.ws true "mathri_cospi_cr") "mathri_cospi_cr"
+  fn := qpFn T.ws true cospi_crDd.fn "mathri_cospi_cr" "cospi_cr_stage2"
   p := none
   theorem_ := "Mathri.Pi.F64.Inst.cospi_cr"
-  sound := fastPiCRFmaFn_spec cr_ok true _ (ppCRFn_spec cr_ok true _) _
+  sound := qpFn_spec T_ok d1TabCR_ok true _ cospi_crDd.sound _ _
   axiom_ := some crAxioms
 
 def tanpi_cr : CertifiedPi64 where
