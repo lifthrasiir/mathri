@@ -17,7 +17,7 @@ open Mathri.Log Mathri.Log2 Mathri.F64
 /-- `log`'s words, with the test for an error of `101/100·2^-53·v²` more. -/
 def D1 : LFWords := { FastData.P with cE := 0x3cc4800000000000 }
 
-theorem tab1 : LFInst D1 1 1 1 _ _ _ _ :=
+theorem tab1 : LFInst D1 1 1 1 (3048493539143 / 4398046511104 : ℚ) (544487923021427 / 9903520314283042199192993792 : ℚ) (1 : ℚ) (0 : ℚ) :=
   ⟨FastData.tab.hL, FastData.tab.dec, FastData.tab.base, FastData.tab.tab⟩
 
 theorem poly1 : LFPoly D1 (lfG 1) (101 / 100 : ℚ) (500001 / 1000000 : ℚ) (1363 / 1000 : ℚ) (41 / 8 : ℚ)
@@ -29,7 +29,7 @@ theorem poly1 : LFPoly D1 (lfG 1) (101 / 100 : ℚ) (500001 / 1000000 : ℚ) (13
 /-- `log`'s words, with the test for an error of `13/4·2^-53·v²` more. -/
 def D3 : LFWords := { FastData.P with cE := 0x3ccd800000000000 }
 
-theorem tab3 : LFInst D3 1 1 1 _ _ _ _ :=
+theorem tab3 : LFInst D3 1 1 1 (3048493539143 / 4398046511104 : ℚ) (544487923021427 / 9903520314283042199192993792 : ℚ) (1 : ℚ) (0 : ℚ) :=
   ⟨FastData.tab.hL, FastData.tab.dec, FastData.tab.base, FastData.tab.tab⟩
 
 theorem poly3 : LFPoly D3 (lfG 1) (13 / 4 : ℚ) (500001 / 1000000 : ℚ) (1363 / 1000 : ℚ) (59 / 8 : ℚ)

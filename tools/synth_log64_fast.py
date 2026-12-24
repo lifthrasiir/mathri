@@ -157,6 +157,7 @@ KAPPA = {'D1': F(101, 100), 'D3': F(13, 4)}
 
 def main_dd():
     cs = coefficients('e')
+    ch, cl = consts('e')
     defs = []
     for n, k in KAPPA.items():
         bnd, phi, ce = width('e', cs, k)
@@ -164,7 +165,7 @@ def main_dd():
         defs.append(f"""/-- `log`'s words, with the test for an error of `{k}·2^-53·v²` more. -/
 def {n} : LFWords := {{ FastData.P with cE := 0x{word(float(ce / 2 ** 53)):016x} }}
 
-theorem tab{n[1:]} : LFInst {n} 1 1 1 _ _ _ _ :=
+theorem tab{n[1:]} : LFInst {n} 1 1 1 {rat(ch)} {rat(cl)} (1 : ℚ) (0 : ℚ) :=
   ⟨FastData.tab.hL, FastData.tab.dec, FastData.tab.base, FastData.tab.tab⟩
 
 theorem poly{n[1:]} : LFPoly {n} (lfG 1) {rat(k)} {rat(bnd)} {rat(phi)} {rat(ce)}

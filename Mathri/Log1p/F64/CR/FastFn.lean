@@ -34,25 +34,27 @@ def lpFastDom (x : Binary64) : Prop :=
 def lpFast (P : LFWords) (x slow : Binary64) : Binary64 :=
   lfDD P (lfOnePlus x).1 (lfOnePlus x).2 id slow
 
+/-- The fast path as a program. -/
+def lpFastIR (P : LFWords) (g : Fn1D) (cold : String) : Exp [.f64] .f64 :=
+  -- X, T, X on top of [x]
+  .let_ (.add64 (.f64 wOne64) (v# 0))
+  (.let_ (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wOne64)))
+  (.let_ (v# 1)
+    (lfDDIR P (g.cold cold (v# 20)) (.add64 (v# 3) (v# 1)))))
+
 /-- The program, `g` its slow path, printed as the cold function `cold`. -/
 def log1pFastFn (P : LFWords) (g : Fn1D) (cold name : String) : Fn1D :=
   ⟨name, .ite (.expect (.ult (.isub (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))
       (.word 0x3e50000000000000#64)) (.word 0x04f0000000000000#64)) true)
     (.ite (.expect (.ult (.bits64 (v# 0)) (.word 0xbff0000000000000#64)) true)
-      -- X, T, X on top of [x]
-      (.let_ (.add64 (.f64 wOne64) (v# 0))
-      (.let_ (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wOne64)))
-      (.let_ (v# 1)
-        (lfDDIR P (g.cold cold (v# 20)) (.add64 (v# 3) (v# 1))))))
+      (lpFastIR P g cold)
       (g.cold cold (v# 0)))
     (g.cold cold (v# 0))⟩
 
 private theorem fast_eval (P : LFWords) (g : Fn1D) (cold : String) (x : Binary64) :
-    (Exp.let_ (.add64 (.f64 wOne64) (v# 0))
-      (.let_ (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wOne64)))
-      (.let_ (v# 1)
-        (lfDDIR P (g.cold cold (v# 20)) (.add64 (v# 3) (v# 1))))) : Exp [.f64] .f64).evalP
-      (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) = lpFast P x (g.run x) := by
+    (lpFastIR P g cold).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) =
+      lpFast P x (g.run x) := by
+  unfold lpFastIR
   simp only [Exp.evalP, Env.get]
   refine lfDDIR_eval P _ _ _ _ (fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ => ?_)
     fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ => ?_
@@ -66,8 +68,7 @@ theorem log1pFastFn_run (P : LFWords) (g : Fn1D) (cold name : String) (x : Binar
   have hc := Fn1D.cold_eval g cold (v# 0) (.cons x .nil)
   have hf := fast_eval P g cold x
   unfold log1pFastFn Fn1D.run Exp.eval lpFastDom
-  rw [Exp.evalP, Exp.evalP, hf, hc]
-  simp only [Exp.evalP, Env.get, decide_eq_true_eq]
+  simp only [Exp.evalP, hf, hc, Env.get, decide_eq_true_eq]
   split_ifs <;> first | rfl | (exfalso; tauto)
 
 private theorem wa_53 : wordAbs 0x4340000000000000 = 2 ^ 53 := by unfold wordAbs; norm_num
@@ -117,18 +118,27 @@ private theorem lpFast_spec {P : LFWords} {Llo Lhi ch cl c0h c0l κ B φ cE p0 p
   have hκ' : (101 / 100 : ℝ) ≤ κ := by
     have := (Rat.cast_le (K := ℝ)).2 hκ1; push_cast at this; exact this
   have hXlo : 1 / 2 ^ 54 ≤ val (lfOnePlus x).1 := by linarith only [(abs_le.1 eX).1, hm1]
-  unfold lpFast
-  refine lfDD_of (Q := fun y => Fin64 y ∧ val y = _) (fun ht => ?_) hs
-  refine lfDD_spec hI hQ hκ fX fT ?_ ?_ ?_ hL ?_ ht
-  · exact le_trans (zpow_le_zpow_right₀ (by norm_num) (by norm_num : (-1022 : ℤ) ≤ -54))
-      (le_of_eq_of_le (by norm_num) hXlo)
-  · have : val (lfOnePlus x).1 ≤ 2 ^ (60 : ℤ) := by
-      norm_num; linarith only [(abs_le.1 eX).2, (abs_lt.1 h53).2]
-    exact this.trans (zpow_le_zpow_right₀ (by norm_num) (by norm_num))
-  · rw [show val (lfOnePlus x).2 = -(val (lfOnePlus x).1 - (1 + val x)) by linarith only [hXT], abs_neg]
+  have k1 : (2 : ℝ) ^ (-1022 : ℤ) ≤ val (lfOnePlus x).1 := by
+    have h2 := zpow_le_zpow_right₀ (by norm_num : (1 : ℝ) ≤ 2) (by norm_num : (-1022 : ℤ) ≤ -54)
+    rw [show (2 : ℝ) ^ (-54 : ℤ) = 1 / 2 ^ 54 by norm_num] at h2
+    exact h2.trans hXlo
+  have k2 : val (lfOnePlus x).1 ≤ 2 ^ (1020 : ℤ) := by
+    have h2 := zpow_le_zpow_right₀ (by norm_num : (1 : ℝ) ≤ 2) (by norm_num : (60 : ℤ) ≤ 1020)
+    rw [show (2 : ℝ) ^ (60 : ℤ) = 2 ^ 60 by norm_cast] at h2
+    refine le_trans ?_ h2
+    linarith only [(abs_le.1 eX).2, (abs_lt.1 h53).2]
+  have k3 : |val (lfOnePlus x).2| ≤ κ / 2 ^ 53 * val (lfOnePlus x).1 := by
+    rw [show val (lfOnePlus x).2 = -(val (lfOnePlus x).1 - (1 + val x)) by linarith only [hXT], abs_neg]
     have h2 := mul_le_mul_of_nonneg_right hκ' (by linarith only [hXlo] : 0 ≤ val (lfOnePlus x).1)
     linarith only [eX, h2, hXlo, (abs_le.1 eX).1]
-  · rw [hXT, sub_self, abs_zero]; positivity
+  have k4 : |Real.log (val (lfOnePlus x).1 + val (lfOnePlus x).2) - Real.log (1 + val x)| ≤
+      |Real.log (1 + val x)| / 2 ^ 71 := by
+    rw [hXT, sub_self, abs_zero]; positivity
+  have key := lfDD_spec hI hQ hκ fX fT k1 k2 k3 hL k4
+  unfold lpFast lfDD lfEndF
+  split_ifs with hx
+  · exact hs
+  · rw [id_eq]; exact key hx
 
 /-- **`log1p_cr` with its fast path is correctly rounded**, around a slow path that is. -/
 theorem log1pFastFn_spec {P : LFWords} {Llo Lhi ch cl c0h c0l κ B φ cE p0 p1 p2 p3 p4 p5 : ℚ}
