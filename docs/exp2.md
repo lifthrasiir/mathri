@@ -91,6 +91,22 @@ and the faithful `mathri_exp2_p0` elsewhere. The word is within a factor `15/16 
 
 The first stage needs no axiom (`quickFn_spec`), and `cr` rests on that of the second stage.
 
+### Its effect on x86
+
+These timings of the first stages of the seven binary64 exponentials and hyperbolic functions come from a cloud virtual machine with an Intel Xeon at 2.1 GHz (AVX-512; clang 18, `-O3 -march=native`) and do not compare with the M4 timings above. They are ns from `tests/bench_table.c` in round-to-nearest, `|x| ≤ π/2`, latency / throughput, the minimum of 16 runs; the machine gives no cycle counter. "Before" is the work version `_cr_dd`; `x8` is a call of the 8-lane version / its cost per element. `expm1`, `sinh`, `cosh` and `tanh` also have a [double-double stage](sinh.md#the-second-stages-of-cr) before the program with an integer path, and were timed separately from the other three, with it ("`cr`") and without.
+
+| Function | CORE-MATH | `cr`, before | `cr`, first stage only | `cr` | `cr_x8`, before | `cr_x8` |
+|---|---:|---:|---:|---:|---:|---:|
+| `exp` | 13.7 / 4.03 | 14.1 / 5.27 | | 10.1 / 3.09 | 25.4 / 1.82 | 20.4 / 1.42 |
+| `exp2` | 13.6 / 4.10 | 10.6 / 3.40 | | 7.9 / 2.86 | 24.1 / 1.59 | 19.5 / 1.33 |
+| `exp10` | 13.5 / 4.41 | 13.9 / 5.38 | | 10.7 / 3.23 | 26.6 / 1.83 | 19.2 / 1.65 |
+| `expm1` | 16.3 / 5.90 | 15.3 / 6.33 | 11.9 / 4.68 | 12.1 / 4.32 | 36.4 / 3.12 | 30.1 / 2.50 |
+| `sinh` | 16.5 / 8.62 | 17.9 / 8.99 | 14.7 / 7.21 | 13.3 / 5.59 | 55.4 / 5.38 | 34.9 / 3.06 |
+| `cosh` | 15.4 / 7.85 | 16.8 / 8.03 | 12.9 / 5.19 | 12.6 / 4.71 | 36.9 / 3.32 | 26.5 / 2.04 |
+| `tanh` | 27.2 / 11.93 | 25.5 / 9.40 | 17.5 / 6.54 | 16.9 / 5.92 | 60.2 / 4.87 | 33.8 / 2.88 |
+
+The machine is noisy: medians lie 10–60% above the minima. They agree on the gain of `cr` over the program before it. The double-double stage alone is a clear gain for `sinh` and for the 8-lane versions; for scalar `expm1`, `cosh` and `tanh` it is within the noise here (the median throughput of `tanh` was worse with it, 9.72 against 8.12), though in runs that alternate the two in one process (`tests/proto/bench_exp64_e2.c`) it saved 3–7% of the latency.
+
 ### The second stage
 
 `mathri_exp2_cr_dd`, which is also the FMA-free `mathri_exp2_cr` up to its kernel ([Without FMA](#without-fma)), runs the fast path on the 4096-entry shell with Ziv's test: with `e = th·2^-63`, if `th + (fl - e)` and `th + (fl + e)` round to the same binary64, that is the correctly rounded `2^(x - ie)`, and scaling is exact. Otherwise, and for every subnormal result, it calls the accurate path, a straight-line integer program (`Mathri/Exp2/F64/CR/Acc.lean`, `LinAcc.lean`):

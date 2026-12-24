@@ -73,7 +73,7 @@ In the third stage of `cr`, and in `p0`, each fast path gives a pair `(s, l)`, `
     A = t - 1                                          exact: t has 42 bits
     fma(t, q, A), if fma(t, q - δ, A) = fma(t, q + δ, A),  δ = 0x1.f8p-62
 
-`A + t·q` is within `3.43·2^-63·t` of `e^x - 1` (`quickMTQ_spec`; the largest error found is `3.04·2^-63·t`), and `δ` covers it and the rounding of `q ± δ`. The error is relative to `t`, not to the result, so the cancellation near 0 makes the test fail more often, never pass wrongly. No axiom (`quickMFn_spec`).
+`A + t·q` is within `3.43·2^-63·t` of `e^x - 1` (`quickMTQ_spec`; the largest error found is `3.04·2^-63·t`), and `δ` covers it and the rounding of `q ± δ`. The error is relative to `t`, not to the result, so the cancellation near 0 makes the test fail more often, never pass wrongly. No axiom (`quickMFn_spec`). Timings on an x86 machine: [exp2.md](exp2.md#its-effect-on-x86).
 
 ### The second stage of `cr`
 

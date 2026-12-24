@@ -77,7 +77,7 @@ and the faithful `mathri_exp10_p0` elsewhere. The word is within a factor `15/16
 
     q = fma(r, fma(r², fma(r, D4, D3), fma(r, D2, D1)), tr)    (10^r - 1) + tr
 
-The coefficients are above 2, so their roundings cost more: `t + t·q` is within `5.02·2^-63·t` of 10<sup>x</sup> (`quick10Q_round`; the largest error found is `3.81·2^-63`), and the test multiplies `d` by `1 + 21/2048`. The exact powers `10^n` pass it. No axiom (`quick10Fn_spec`).
+The coefficients are above 2, so their roundings cost more: `t + t·q` is within `5.02·2^-63·t` of 10<sup>x</sup> (`quick10Q_round`; the largest error found is `3.81·2^-63`), and the test multiplies `d` by `1 + 21/2048`. The exact powers `10^n` pass it. No axiom (`quick10Fn_spec`). Timings on an x86 machine: [exp2.md](exp2.md#its-effect-on-x86).
 
 ### The second stage
 

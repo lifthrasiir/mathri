@@ -97,7 +97,7 @@ and the faithful `mathri_exp_p0` elsewhere. The word is within a factor `15/16 �
     p = fma(r, fma(r, C4, C3), 1/2)
     q = fma(r², p, r + tr)                             (e^r - 1) + tr
 
-`C3` is moved from `1/6` to absorb most of the missing `r⁵/120`. `t + t·q` is within `3.64·2^-63·t` of e<sup>x</sup> (`quickEQ_round`); the largest error found is `3.28·2^-63`. No axiom (`quickEFn_spec`).
+`C3` is moved from `1/6` to absorb most of the missing `r⁵/120`. `t + t·q` is within `3.64·2^-63·t` of e<sup>x</sup> (`quickEQ_round`); the largest error found is `3.28·2^-63`. No axiom (`quickEFn_spec`). Timings on an x86 machine: [exp2.md](exp2.md#its-effect-on-x86).
 
 ### The second stage
 
