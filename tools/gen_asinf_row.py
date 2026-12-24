@@ -4,6 +4,10 @@
 
     .venv/bin/python tools/gen_asinf_row.py [--check]     (needs mpmath)
 
+writes `Data.lean` (the rows), `Consts.lean`, and `Rows0.lean` … `Rows3.lean`, `Rows.lean` (the
+checks) in `Mathri/Atan/F32/CR/ArcRow/` and `Mathri/Atanpi/F32/CR/ArcRow/`, and
+`Mathri/Atan/F32/CR/ArcRow/Certs.lean`.
+
 Row `i` covers `2^e·(1 + j/16) ≤ a < 2^e·(1 + (j+1)/16)`, `e = -6 + i/16`, `j = i mod 16`, and holds
 the coefficients `c_0 … c_5` of a polynomial `p` in `a`, a constant `D` and a mask `M`:
 
@@ -219,6 +223,175 @@ end Mathri.Atan.ArcRow
 ''')
 
 
+def checks(fam, kappa):
+    d = f'Mathri/{fam}/F32/CR/ArcRow/'
+    fn = 'arcsin' if fam == 'Atan' else 'arcsin/π'
+    pi = fam == 'Atanpi'
+    k0 = int(mp.floor(2**256 * kappa))
+    hp = int(mp.floor(2**255 * kappa * mp.pi + mp.mpf(2)**-20))
+    M, ek, eh = (48, '2 ^ 130', '0') if pi else (49, '0', '2 ^ 130')
+    H = word(float(kappa * mp.pi / 2))
+    hq = F(flt(H))
+    kap = '(1 / Real.pi)' if pi else '1'
+    put(d + 'Consts.lean', f'''/-
+{GEN}
+
+The constants of `Mathri.Atan.ArcRow` for `κ = {'1/π' if pi else '1'}`, and that they are what they stand for.
+-/
+module
+
+public import Mathri.Atan.F32.CR.ArcRow.Acc
+public import FloatLib.Numerics.Enclosure.Trigonometric.AtanProof
+
+@[expose] public section
+
+namespace Mathri.{fam}.F32.CR.ArcRow
+
+open Mathri.IR Mathri.F64 Mathri.Atan.ArcRow FloatLib.Numerics
+
+set_option exponentiation.threshold 2000
+
+def φ : Fam where
+  M := {M}
+  k0 := {'2 ^ 256' if not pi else k0}
+  ek := {ek}
+  hp := {hp if not pi else '2 ^ 255'}
+  eh := {eh}
+  H := 0x{H:016x}
+
+private theorem hH : Fin64 (SL.word φ.H) ∧ val (SL.word φ.H) = (({hq.numerator} / {hq.denominator} : ℚ) : ℝ) :=
+  of_decodes (by decide +kernel)
+
+private theorem bounds : {f"((φ.k0 : ℚ) - φ.ek) * (4 * (Enclosure.piQuarter 80).hi) ≤ 2 ^ 256 ∧ 2 ^ 256 ≤ ((φ.k0 : ℚ) + φ.ek) * (4 * (Enclosure.piQuarter 80).lo) ∧ 0 ≤ (φ.k0 : ℚ) - φ.ek" if pi else "(φ.hp : ℚ) - φ.eh ≤ 2 * (Enclosure.piQuarter 80).lo * 2 ^ 256 ∧ 2 * (Enclosure.piQuarter 80).hi * 2 ^ 256 ≤ (φ.hp : ℚ) + φ.eh"} := by
+  decide +kernel
+
+theorem φ_ok : φ.OK {kap} where
+''' + ('''  k0 := by
+    obtain ⟨h1, h2⟩ := Enclosure.contains_piQuarter 80
+    obtain ⟨c1, c2, c3⟩ := bounds
+    have c1' := (Rat.cast_le (K := ℝ)).2 c1
+    have c2' := (Rat.cast_le (K := ℝ)).2 c2
+    have c3' := (Rat.cast_le (K := ℝ)).2 c3
+    rw [Rat.cast_mul, Rat.cast_sub, Rat.cast_mul, Rat.cast_natCast, Rat.cast_natCast, Rat.cast_pow] at c1'
+    rw [Rat.cast_mul, Rat.cast_add, Rat.cast_mul, Rat.cast_natCast, Rat.cast_natCast, Rat.cast_pow] at c2'
+    rw [Rat.cast_sub, Rat.cast_natCast, Rat.cast_natCast, Rat.cast_zero] at c3'
+    rw [Rat.cast_ofNat, Rat.cast_ofNat] at c1' c2'
+    have hp := Real.pi_pos
+    have hek : (0 : ℝ) ≤ φ.ek := Nat.cast_nonneg _
+    have d1 := mul_le_mul_of_nonneg_left (by linarith only [h2] :
+      Real.pi ≤ 4 * (Enclosure.piQuarter 80).hi) c3'
+    have d2 := mul_le_mul_of_nonneg_left (by linarith only [h1] :
+      4 * (Enclosure.piQuarter 80).lo ≤ Real.pi) (by linarith only [c3', hek] : 0 ≤ (φ.k0 : ℝ) + φ.ek)
+    rw [one_div_mul_eq_div, abs_le, le_sub_iff_add_le, sub_le_iff_le_add, le_div_iff₀ hp, div_le_iff₀ hp]
+    constructor <;> linarith only [c1', c2', d1, d2]
+  k1 := by decide +kernel
+  nonneg := by positivity
+  le_one := (div_le_one Real.pi_pos).2 (by linarith only [Real.pi_gt_three])
+  hp := by
+    have hp := Real.pi_pos
+    have e : 1 / Real.pi * (Real.pi / 2) * 2 ^ 256 = ((2 ^ 255 : ℕ) : ℝ) := by
+      rw [Nat.cast_pow, Nat.cast_ofNat, show (2 : ℝ) ^ 256 = 2 ^ 255 * 2 by rw [← pow_succ]]; field_simp
+    rw [e]
+    change |((2 ^ 255 : ℕ) : ℝ) - ((2 ^ 255 : ℕ) : ℝ)| ≤ _
+    rw [sub_self, abs_zero]; exact Nat.cast_nonneg _
+''' if pi else '''  k0 := by
+    change |1 * 2 ^ 256 - ((2 ^ 256 : ℕ) : ℝ)| ≤ _
+    rw [Nat.cast_pow, Nat.cast_ofNat, one_mul, sub_self, abs_zero]; exact Nat.cast_nonneg _
+  k1 := le_rfl
+  nonneg := zero_le_one
+  le_one := le_rfl
+  hp := by
+    obtain ⟨h1, h2⟩ := Enclosure.contains_piQuarter 80
+    obtain ⟨c1, c2⟩ := bounds
+    have c1' := (Rat.cast_le (K := ℝ)).2 c1
+    have c2' := (Rat.cast_le (K := ℝ)).2 c2
+    rw [Rat.cast_sub, Rat.cast_natCast, Rat.cast_natCast, Rat.cast_mul, Rat.cast_mul, Rat.cast_pow,
+      Rat.cast_ofNat] at c1'
+    rw [Rat.cast_add, Rat.cast_natCast, Rat.cast_natCast, Rat.cast_mul, Rat.cast_mul, Rat.cast_pow,
+      Rat.cast_ofNat] at c2'
+    have d1 := mul_le_mul_of_nonneg_right h1 (by positivity : (0 : ℝ) ≤ 2 * 2 ^ 256)
+    have d2 := mul_le_mul_of_nonneg_right h2 (by positivity : (0 : ℝ) ≤ 2 * 2 ^ 256)
+    rw [abs_le]
+    constructor <;> linarith only [c1', c2', d1, d2]
+''') + f'''  H := by decide +kernel
+  H2 := by rw [hH.2]; norm_num [abs_le]
+
+end Mathri.{fam}.F32.CR.ArcRow
+''')
+    for p in range(4):
+        th = "\n".join(f'''set_option maxRecDepth 100000 in
+theorem rows{p}{'ab'[h]} : ∀ i < 12, rowOK φ T certs ({24 * p + 12 * h} + i) = true := by decide +kernel
+''' for h in range(2))
+        put(d + f'Rows{p}.lean', f'''/-
+{GEN}
+
+The rows {24 * p} to {24 * p + 23} of `{fn}` (`Mathri.{fam}.F32.CR.ArcRow.Data`), checked by the kernel:
+within `2^-{M}` relatively, for the arcsine and the arccosine.
+-/
+module
+
+public import Mathri.{fam}.F32.CR.ArcRow.Data
+public import Mathri.{fam}.F32.CR.ArcRow.Consts
+public import Mathri.Atan.F32.CR.ArcRow.Certs
+
+@[expose] public section
+
+namespace Mathri.{fam}.F32.CR.ArcRow
+
+open Mathri.Atan.ArcRow Data
+
+{th}
+end Mathri.{fam}.F32.CR.ArcRow
+''')
+    cases = "\n".join(f"  · exact rows{a // 2}{'ab'[a % 2]} b h'" for a in range(8))
+    imps = "\n".join(f'import Mathri.{fam}.F32.CR.ArcRow.Rows{p}' for p in range(4))
+    tmd = (['Mathri.Atanpi.F32.CR.AsinTMD', 'Mathri.Atanpi.F32.CR.AcosTMD'] if pi else
+           ['Mathri.Atan.F32.CR.CellPoly.TMD'])
+    n = 'pif' if pi else 'f'
+    put(d + 'Rows.lean', f'''/-
+{GEN}
+
+The checks of the rows of `{fn}` by the kernel (`rows`), and of the inputs that the axioms list: there
+the result before the last conversion lies in the listed cell (`near_asin`, `near_acos`).
+-/
+module
+
+public import Mathri.{fam}.F32.CR.ArcRow.Data
+public import Mathri.{fam}.F32.CR.ArcRow.Consts
+public import Mathri.Atan.F32.CR.ArcRow.Certs
+public import Mathri.Atan.F32.CR.ArcRow.Spec
+{chr(10).join('public import ' + t for t in tmd)}
+{imps}
+import Mathlib.Tactic.IntervalCases
+
+@[expose] public section
+
+namespace Mathri.{fam}.F32.CR.ArcRow
+
+open Mathri.Atan.ArcRow Data
+
+/-- Every row passes. -/
+theorem rows : ∀ i < 96, rowOK φ T certs i = true := by
+  intro i hi
+  have e : i = 12 * (i / 12) + i % 12 := by omega
+  have h : i / 12 < 8 := by omega
+  have h' : i % 12 < 12 := Nat.mod_lt _ (by norm_num)
+  generalize i / 12 = a at e h
+  generalize i % 12 = b at e h'
+  subst e
+  interval_cases a
+{cases}
+
+set_option maxRecDepth 100000 in
+theorem near_asin : nearAsin T Mathri.TMD.asin{n}CellNear = true := by decide +kernel
+
+set_option maxRecDepth 100000 in
+theorem near_acos : nearAcos T φ.H Mathri.TMD.acos{n}CellNear = true := by decide +kernel
+
+end Mathri.{fam}.F32.CR.ArcRow
+''')
+
+
 def main():
     A, P = 'Mathri/Atan/F32/CR/CellPoly/TMD.lean', 'Mathri/Atanpi/F32/CR/'
     for fam, kappa, asin, acos in (
@@ -228,6 +401,7 @@ def main():
         R, H = rows(kappa)
         moved, n = adjust(R, H, asin, acos)
         data(fam, R)
+        checks(fam, kappa)
         print(fam, n, 'listed inputs in range; c0 moved (row, ulp):', moved)
     cert_module()
 
