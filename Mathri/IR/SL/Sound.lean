@@ -165,7 +165,7 @@ private theorem delta_spec (ok : c.Ok ρ) (h : a.Holds ρ z Z) (hL : 256 + c.L *
       have h8 : |z| * S ≤ (q + 1) * 9007199254740992 * y := hv.trans h7
       linarith only [h0, h1, h2, h8]
 
-private theorem rnd_holds (ok : c.Ok ρ) (h : a.Holds ρ z Z) (hr : a.rnd c = some r) :
+theorem rnd_holds (ok : c.Ok ρ) (h : a.Holds ρ z Z) (hr : a.rnd c = some r) :
     |z| ≤ 2 ^ (944 : ℤ) ∧ r.Holds ρ (Model.roundAt fmt z) Z ∧
       r.p = a.p ∧ r.m = a.m ∧ r.l = a.l ∧ r.g = min a.g 1074 := by
   have hS := S_pos
@@ -525,7 +525,7 @@ private theorem sum2_cond (ok : c.Ok ρ) (ha : a.Holds ρ z Z) (hb : b.Holds ρ 
       exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
     linarith only [h0, h1, h', h4, h5]
 
-private theorem op_good (ok : c.Ok ρ) {as rs : List AV} {xs : List Binary64} {Xs : List ℝ}
+theorem op_good (ok : c.Ok ρ) {as rs : List AV} {xs : List Binary64} {Xs : List ℝ}
     (h : Goods ρ as xs Xs) (o : Op) (hr : o.av c as = some rs) :
     Goods ρ rs (o.eval xs) (o.ideal xs Xs) := by
   cases o <;> simp only [Op.av, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def,
