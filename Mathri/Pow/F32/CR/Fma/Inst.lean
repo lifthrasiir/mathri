@@ -90,4 +90,22 @@ def powrf_cr : CertifiedPowrfCR :=
   Fast.fkPowr Log2.F64.Inst.inst.tab Exp2.F64.P0.Data.tab256OK "powrf_cr_acc"
     "Mathri.Pow.F32.CR.Fma.Inst.powrf_cr" powrfSlow
 
+/-- `powfSlow` as a function of its own: the program before the fast path, a work version. -/
+def powf_cr_d : CertifiedPowfCR where
+  fn := ⟨"mathri_powf_cr_d", powfSlow.fn.body⟩
+  theorem_ := "Mathri.Pow.F32.CR.Fma.Inst.powf_cr_d"
+  sound := powfSlow.sound
+
+/-- `pownfSlow` as a function of its own: the program before the fast path, a work version. -/
+def pownf_cr_d : CertifiedPownfCR where
+  fn := ⟨"mathri_pownf_cr_d", pownfSlow.fn.body⟩
+  theorem_ := "Mathri.Pow.F32.CR.Fma.Inst.pownf_cr_d"
+  sound := pownfSlow.sound
+
+/-- `powrfSlow` as a function of its own: the program before the fast path, a work version. -/
+def powrf_cr_d : CertifiedPowrfCR where
+  fn := ⟨"mathri_powrf_cr_d", powrfSlow.fn.body⟩
+  theorem_ := "Mathri.Pow.F32.CR.Fma.Inst.powrf_cr_d"
+  sound := powrfSlow.sound
+
 end Mathri.Pow.F32.CR.Fma.Inst

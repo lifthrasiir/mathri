@@ -1,9 +1,14 @@
 /-
-`mathri_pow_cr`, `mathri_powr_cr` and `mathri_pown_cr` with FMA on the natural-logarithm fast path
-of `pow_p0` (`Mathri.Pow.F64.LnCR.pzFastIR`, `pznFastIR`): Ziv's test on `pfT` and `pzE`, and
-otherwise a cold call (`pow_cr_slow`, `powr_cr_slow`, `pown_cr_slow`) of the double-double stage
-(`Mathri.Pow.F64.Dd.stage`), which in turn calls the programs of `Mathri.Pow.F64.CR.Inst` without their
-own fast path where it cannot decide (`pow_cr_acc`, `powr_cr_acc`, `pown_cr_acc`).
+`mathri_pow_cr`, `mathri_powr_cr` and `mathri_pown_cr` with FMA, in three stages:
+
+* the fast path `Mathri.Pow.F64.Fs` and its rounding test (`Fs.stage`);
+* the double-double stage `Mathri.Pow.F64.Dd` (`Dd.stage`), in a cold call (`pow_cr_slow`,
+  `powr_cr_slow`, `pown_cr_slow`);
+* where that cannot decide either, and off the domain of the fast paths, the programs of
+  `Mathri.Pow.F64.CR.Inst` without their own fast path (`pow_cr_acc`, `powr_cr_acc`, `pown_cr_acc`).
+
+`pow_cr_ln`, `powr_cr_ln` and `pown_cr_ln` are work versions, the programs of before: Ziv's test on the
+natural-logarithm fast path of `pow_p0` (`Mathri.Pow.F64.LnCR.pzFastIR`, `pznFastIR`) and the last stage.
 
 As there, that a run that does not fail is correctly rounded rests on no axiom; that no run with
 `y` (`n`) an integer from `-180` to `13113` fails, on `Mathri.TMD.pow_tmd`.
@@ -16,6 +21,7 @@ public import Mathri.Pow.F64.CR.Inst
 public import Mathri.Pow.F64.P0.LnOrd
 public import Mathri.Pow.F64.CR.DdStage
 public import Mathri.Pow.F64.CR.DdData
+public import Mathri.Pow.F64.CR.FastStage
 
 @[expose] public section
 
@@ -26,6 +32,9 @@ open Mathri.Pow.F64.CR.Inst (coreName coreNameN lin rn crAcc crAcc_ref crAcc_nf)
 
 /-- The double-double stage on its tables. -/
 def dd : Stage := Dd.stage DdData.ok Exp2.F64.P0.Data.tab256OK DdData.expOK
+
+/-- The fast path on the same tables. -/
+def fs : Stage := Fs.stage DdData.ok Exp2.F64.P0.Data.tab256OK DdData.expOK
 
 /-- `mathri_pow_cr` without a fast path: the shell `powIR` around the core `pow_core_cr`. -/
 def powSlow : CertifiedPowCR where
@@ -73,17 +82,27 @@ def powrSlow : CertifiedPowrCR where
       fun x y hy => powrCR_noFail Log2.F64.Inst.inst _ Log2.F64.Inst.accOK AccData.ok rn lin _
         (crAcc_ref false) (crAcc_nf false) x y hy⟩
 
-/-- `mathri_pow_cr` with FMA: Ziv's test on `pow_p0`'s fast path, otherwise `pow_cr_slow`. -/
+/-- `mathri_pow_cr` with FMA: the fast path, otherwise `pow_cr_slow`. -/
 def pow_cr : CertifiedPowCR :=
-  LnCR.pzPowCR Log2.F64.Inst.inst Ln.pfOrdOK Exp2.F64.Inst.instP0 "pow_cr_slow"
-    "Mathri.Pow.F64.CR.LnInst.pow_cr"
+  fs.pow "pow_cr_slow" "Mathri.Pow.F64.CR.LnInst.pow_cr"
     (dd.pow "pow_cr_acc" "Mathri.Pow.F64.CR.LnInst.pow_cr" powSlow)
 
-/-- `mathri_powr_cr` with FMA: as `pow_cr`, otherwise `powr_cr_slow`. -/
+/-- The program before the present fast path and the double-double stage, a work version. -/
+def pow_cr_ln : CertifiedPowCR :=
+  let C := LnCR.pzPowCR Log2.F64.Inst.inst Ln.pfOrdOK Exp2.F64.Inst.instP0 "pow_cr_acc"
+    "Mathri.Pow.F64.CR.LnInst.pow_cr_ln" powSlow
+  { C with fn := ⟨"mathri_pow_cr_ln", C.fn.body⟩ }
+
+/-- `mathri_powr_cr` with FMA: the fast path, otherwise `powr_cr_slow`. -/
 def powr_cr : CertifiedPowrCR :=
-  LnCR.pzPowrCR Log2.F64.Inst.inst Ln.pfOrdOK Exp2.F64.Inst.instP0 "powr_cr_slow"
-    "Mathri.Pow.F64.CR.LnInst.powr_cr"
+  fs.powr "powr_cr_slow" "Mathri.Pow.F64.CR.LnInst.powr_cr"
     (dd.powr "powr_cr_acc" "Mathri.Pow.F64.CR.LnInst.powr_cr" powrSlow)
+
+/-- The program before the present fast path and the double-double stage, a work version. -/
+def powr_cr_ln : CertifiedPowrCR :=
+  let C := LnCR.pzPowrCR Log2.F64.Inst.inst Ln.pfOrdOK Exp2.F64.Inst.instP0 "powr_cr_acc"
+    "Mathri.Pow.F64.CR.LnInst.powr_cr_ln" powrSlow
+  { C with fn := ⟨"mathri_powr_cr_ln", C.fn.body⟩ }
 
 /-- `mathri_pown_cr` without a fast path: the shell `pownIR` around the core `pown_core_cr`. -/
 def pownSlow : CertifiedPownCR where
@@ -113,11 +132,15 @@ def pownSlow : CertifiedPownCR where
         pownCR_noFail Log2.F64.Inst.inst _ Log2.F64.Inst.accOK AccData.ok rn lin _ _
         (crAcc_ref false) (crAcc_nf false) x h1 h2⟩
 
-/-- `mathri_pown_cr` with FMA: Ziv's test on `pow_p0`'s fast path with `y = n`, otherwise
-`pown_cr_slow`. -/
+/-- `mathri_pown_cr` with FMA: the fast path, otherwise `pown_cr_slow`. -/
 def pown_cr : CertifiedPownCR :=
-  LnCR.pzPownCR Log2.F64.Inst.inst Ln.pfOrdOK Exp2.F64.Inst.instP0 "pown_cr_slow"
-    "Mathri.Pow.F64.CR.LnInst.pown_cr"
+  fs.pown "pown_cr_slow" "Mathri.Pow.F64.CR.LnInst.pown_cr"
     (dd.pown "pown_cr_acc" "Mathri.Pow.F64.CR.LnInst.pown_cr" pownSlow)
+
+/-- The program before the present fast path and the double-double stage, a work version. -/
+def pown_cr_ln : CertifiedPownCR :=
+  let C := LnCR.pzPownCR Log2.F64.Inst.inst Ln.pfOrdOK Exp2.F64.Inst.instP0 "pown_cr_acc"
+    "Mathri.Pow.F64.CR.LnInst.pown_cr_ln" pownSlow
+  { C with fn := ⟨"mathri_pown_cr_ln", C.fn.body⟩ }
 
 end Mathri.Pow.F64.CR.LnInst

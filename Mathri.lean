@@ -2910,6 +2910,12 @@ public import Mathri.Pow.F64.CR.ExactRound
 public import Mathri.Pow.F64.CR.ExactSound
 public import Mathri.Pow.F64.CR.ExactSpec
 public import Mathri.Pow.F64.CR.Fast
+public import Mathri.Pow.F64.CR.FastExp
+public import Mathri.Pow.F64.CR.FastFn
+public import Mathri.Pow.F64.CR.FastLog
+public import Mathri.Pow.F64.CR.FastMul
+public import Mathri.Pow.F64.CR.FastPoly
+public import Mathri.Pow.F64.CR.FastStage
 public import Mathri.Pow.F64.CR.Fn
 public import Mathri.Pow.F64.CR.FnN
 public import Mathri.Pow.F64.CR.FnEval

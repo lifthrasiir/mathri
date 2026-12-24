@@ -1154,6 +1154,7 @@ def powf : Fam where
   ladderNoFma := [prog Pow.ofPowf Pow.F32.P14.NoFma.powf_p14,
     prog Pow.ofPowf Pow.F32.P9.NoFma.powf_p9, prog Pow.ofPowf Pow.F32.Inst.powf_p0,
     prog Pow.ofPowfCR Pow.F32.Inst.powf_cr]
+  work := [prog Pow.ofPowfCR Pow.F32.CR.Fma.Inst.powf_cr_d]
   ladderX86 := [
     rungAt (.p 14) (prog Pow.ofPowf Pow.F32.P9.Inst.powf_p9)
       (prog Pow.ofPowf Pow.F32.P14.Inst.powf_p14),
@@ -1168,6 +1169,7 @@ def pownf : Fam where
   ladderNoFma := [prog Pow.ofPownf Pow.F32.P14.NoFma.pownf_p14,
     prog Pow.ofPownf Pow.F32.P9.NoFma.pownf_p9, prog Pow.ofPownf Pow.F32.Inst.pownf_p0,
     prog Pow.ofPownfCR Pow.F32.Inst.pownf_cr]
+  work := [prog Pow.ofPownfCR Pow.F32.CR.Fma.Inst.pownf_cr_d]
 
 def powrf : Fam where
   F := Pow.powrf
@@ -1176,6 +1178,7 @@ def powrf : Fam where
   ladderNoFma := [prog Pow.ofPowrf Pow.F32.P14.NoFma.powrf_p14,
     prog Pow.ofPowrf Pow.F32.P9.NoFma.powrf_p9, prog Pow.ofPowrf Pow.F32.Inst.powrf_p0,
     prog Pow.ofPowrfCR Pow.F32.Inst.powrf_cr]
+  work := [prog Pow.ofPowrfCR Pow.F32.CR.Fma.Inst.powrf_cr_d]
   ladderX86 := [
     rungAt (.p 14) (prog Pow.ofPowrf Pow.F32.P9.Inst.powrf_p9)
       (prog Pow.ofPowrf Pow.F32.P14.Inst.powrf_p14),
@@ -1848,7 +1851,7 @@ def pow : Fam where
     prog Pow.ofPowCR Pow.F64.CR.LnInst.pow_cr]
   ladderNoFma := [prog Pow.ofPow Pow.F64.P0.Inst.pow_p0NoFma,
     prog Pow.ofPowCR Pow.F64.CR.Inst.pow_crNoFma]
-  work := [prog Pow.ofPow Pow.F64.P12.Inst.pow_p12]
+  work := [prog Pow.ofPow Pow.F64.P12.Inst.pow_p12, prog Pow.ofPowCR Pow.F64.CR.LnInst.pow_cr_ln]
 
 def powr : Fam where
   F := Pow.powr
@@ -1859,6 +1862,7 @@ def powr : Fam where
     prog Pow.ofPowrCR Pow.F64.CR.LnInst.powr_cr]
   ladderNoFma := [prog Pow.ofPowr Pow.F64.P0.Inst.powr_p0NoFma,
     prog Pow.ofPowrCR Pow.F64.CR.Inst.powr_crNoFma]
+  work := [prog Pow.ofPowrCR Pow.F64.CR.LnInst.powr_cr_ln]
 
 def pown : Fam where
   F := Pow.pown
@@ -1866,6 +1870,7 @@ def pown : Fam where
     prog Pow.ofPown Pow.F64.P0.LnInstN.pown_p0, prog Pow.ofPownCR Pow.F64.CR.LnInst.pown_cr]
   ladderNoFma := [prog Pow.ofPown Pow.F64.P0.Inst.pown_p0NoFma,
     prog Pow.ofPownCR Pow.F64.CR.Inst.pown_crNoFma]
+  work := [prog Pow.ofPownCR Pow.F64.CR.LnInst.pown_cr_ln]
 
 def sinh : Fam where
   F := Sinh.sinh
