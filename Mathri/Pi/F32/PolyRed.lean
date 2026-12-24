@@ -15,6 +15,7 @@ compute `t` and `r` as a product and a sum, with the same values.
 module
 
 public import Mathri.Pi.F32.Spec
+import Mathri.F32.Step
 
 @[expose] public section
 
@@ -65,66 +66,14 @@ private theorem mhalf_dec : Fin32 mhalf ∧ val mhalf = ((-1 / 2 : ℚ) : ℝ) :
 /-- Rounding `y·2^e` with `y ∈ [2^23, 2^24]` gives `n·2^e`, `n` a nearest integer to `y`. -/
 theorem round_int {y : ℝ} (e : ℤ) (he : 0 ≤ e) (hylo : 2 ^ 23 ≤ y) (hyhi : y ≤ 2 ^ 24) :
     ∃ n : ℤ, Model.roundAt fmt (y * 2 ^ e) = n * 2 ^ e ∧ |(n : ℝ) - y| ≤ 1 / 2 ∧ 2 ^ 23 ≤ n ∧
-      n ≤ 2 ^ 24 := by
-  have hp : (0 : ℝ) < 2 ^ e := by positivity
-  obtain ⟨n0, hn0a, hn0b⟩ : ∃ n0 : ℤ, (n0 : ℝ) ≤ y + 1 / 2 ∧ y + 1 / 2 < n0 + 1 :=
-    ⟨⌊y + 1 / 2⌋, Int.floor_le _, Int.lt_floor_add_one _⟩
-  have hn0lo : (2 ^ 23 : ℝ) ≤ n0 := by
-    have : (2 ^ 23 - 1 : ℝ) < n0 := by linarith only [hylo, hn0b]
-    have h : (2 ^ 23 - 1 : ℤ) < n0 := by exact_mod_cast this
-    exact_mod_cast (by omega : (2 ^ 23 : ℤ) ≤ n0)
-  have hn0hi : (n0 : ℝ) ≤ 2 ^ 24 := by
-    have : (n0 : ℝ) < 2 ^ 24 + 1 := by linarith only [hyhi, hn0a]
-    have h : n0 < (2 ^ 24 + 1 : ℤ) := by exact_mod_cast this
-    exact_mod_cast (by omega : n0 ≤ (2 ^ 24 : ℤ))
-  have hn0g : OnGrid ((n0 : ℝ) * 2 ^ e) := by
-    refine onGrid_of_int_le n0 e ?_ (by omega)
-    rw [abs_le]; constructor
-    · have : (0 : ℤ) ≤ n0 := by exact_mod_cast (by linarith only [hn0lo] : (0 : ℝ) ≤ n0)
-      omega
-    · exact_mod_cast hn0hi
-  have hnear : |Model.roundAt fmt (y * 2 ^ e) - y * 2 ^ e| ≤ 1 / 2 * 2 ^ e := by
-    refine (round_nearest hn0g _).trans ?_
-    rw [← sub_mul, abs_mul, abs_of_pos hp]
-    exact mul_le_mul_of_nonneg_right
-      (by rw [abs_le]; constructor <;> linarith only [hn0b, hn0a]) hp.le
-  have hpow : ∀ k : ℤ, 0 ≤ k → k ≤ 24 →
-      Model.roundAt fmt ((2 : ℝ) ^ k * 2 ^ e) = 2 ^ k * 2 ^ e := by
-    intro k hk0 hk1
-    rw [← zpow_add₀ (by norm_num), show ((2 : ℝ) ^ (k + e)) = ((1 : ℤ) : ℝ) * 2 ^ (k + e) by simp,
-      roundAt_int_mul 1 (k + e) (by norm_num) (by omega)]
-  have hlo : (2 : ℝ) ^ (23 : ℤ) * 2 ^ e ≤ Model.roundAt fmt (y * 2 ^ e) := by
-    have h := Model.roundAt_mono fmt (mul_le_mul_of_nonneg_right
-      (show (2 : ℝ) ^ (23 : ℤ) ≤ y by norm_num; linarith only [hylo]) hp.le)
-    rwa [hpow 23 (by norm_num) (by norm_num)] at h
-  have hhi : Model.roundAt fmt (y * 2 ^ e) ≤ (2 : ℝ) ^ (24 : ℤ) * 2 ^ e := by
-    have h := Model.roundAt_mono fmt (mul_le_mul_of_nonneg_right
-      (show y ≤ (2 : ℝ) ^ (24 : ℤ) by norm_num; linarith only [hyhi]) hp.le)
-    rwa [hpow 24 (by norm_num) (by norm_num)] at h
-  have hge : (2 : ℝ) ^ (23 + e) ≤ |Model.roundAt fmt (y * 2 ^ e)| := by
-    rw [zpow_add₀ (by norm_num), abs_of_pos (lt_of_lt_of_le (by positivity) hlo)]; exact hlo
-  obtain ⟨n, hn⟩ := exists_int_of_le (onGrid_roundAt _) (23 + e) hge
-  rw [show 23 + e - 23 = e by ring] at hn
-  rw [hn] at hlo hhi hnear
-  have hlo' : (2 : ℝ) ^ (23 : ℤ) ≤ n := le_of_mul_le_mul_right hlo hp
-  have hhi' : (n : ℝ) ≤ 2 ^ (24 : ℤ) := le_of_mul_le_mul_right hhi hp
-  rw [← sub_mul, abs_mul, abs_of_pos hp] at hnear
-  refine ⟨n, hn, le_of_mul_le_mul_right hnear hp, ?_, ?_⟩
-  · have : ((2 ^ 23 : ℤ) : ℝ) ≤ n := by
-      rw [show ((2 ^ 23 : ℤ) : ℝ) = (2 : ℝ) ^ (23 : ℤ) by norm_num]; exact hlo'
-    exact_mod_cast this
-  · have : (n : ℝ) ≤ ((2 ^ 24 : ℤ) : ℝ) := by
-      rw [show ((2 ^ 24 : ℤ) : ℝ) = (2 : ℝ) ^ (24 : ℤ) by norm_num]; exact hhi'
-    exact_mod_cast this
+      n ≤ 2 ^ 24 := 
+  F32.round_int_ge e (by omega) hylo hyhi
 
 /-! ## Words -/
 
 theorem bits_eq_of_val {x y : Binary32} (hv : val x = val y) (h0 : val y ≠ 0) :
-    ExecFloat.Binary.toNatBits x = ExecFloat.Binary.toNatBits y := by
-  have := Model.eq_of_toReal_eq_of_nonzero (x := ExecFloat.Binary.toModel x)
-    (y := ExecFloat.Binary.toModel y) hv (fun h => h0 (by rw [← hv]; exact h))
-  show (ExecFloat.Binary.toModel x).bits.toNat = (ExecFloat.Binary.toModel y).bits.toNat
-  rw [this]
+    ExecFloat.Binary.toNatBits x = ExecFloat.Binary.toNatBits y :=
+  F32.bits_eq_of_val hv h0
 
 /-- The two low bits of `t`'s word, with `val t ∈ [2^23, 2^24]` an integer. -/
 private theorem bits_mod_four {t : Binary32} (ht : Fin32 t) {n : ℤ} (hv : val t = n) (hlo : 2 ^ 23 ≤ n)
