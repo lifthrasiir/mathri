@@ -3,6 +3,7 @@ module
 public import Mathri.Asinh.F32.CR.CellPoly.FmaInst
 public import Mathri.Asinh.F32.CR.CellPoly.Inst
 public import Mathri.Asinh.F32.CR.TMD
+public import Mathri.Asinh.F32.CR.Tab.Gen
 public import Mathri.Asinh.F32.Core
 public import Mathri.Asinh.F32.Err
 public import Mathri.Asinh.F32.Fn
@@ -881,6 +882,7 @@ public import Mathri.Cos.Promise
 public import Mathri.Cos.Spec
 public import Mathri.Emit.C
 public import Mathri.Emit.CVec
+public import Mathri.Erf.F32.CR.Estrin.Gen
 public import Mathri.Erf.F32.CR.Gen
 public import Mathri.Erf.F32.CR.GenFma
 public import Mathri.Erf.F32.IN.Gen
@@ -1479,6 +1481,7 @@ public import Mathri.Erfc.F32.P16.NoFma.Cert.Cells9
 public import Mathri.Erfc.F32.P16.NoFma.Cert.Cells10
 public import Mathri.Erfc.F32.P16.NoFma.Cert.Cells11
 public import Mathri.Erfc.F32.P16.NoFma.Cert.Cells12
+public import Mathri.Erfc.F32.CR.Estrin.Gen
 public import Mathri.Erfc.F32.CR.Gen
 public import Mathri.Erfc.F32.CR.GenFma
 public import Mathri.Erfc.F32.IN.Gen
@@ -3200,6 +3203,8 @@ public import Mathri.Sinh.F32.Cell
 public import Mathri.Sinh.F32.CellTanh
 public import Mathri.Sinh.F32.Clamp
 public import Mathri.Sinh.F32.CR.CellPoly.Inst
+public import Mathri.Sinh.F32.CR.GenCosh
+public import Mathri.Sinh.F32.CR.GenSinh
 public import Mathri.Sinh.F32.CR.TMD
 public import Mathri.Sinh.F32.Fn
 public import Mathri.Sinh.F32.Inst
