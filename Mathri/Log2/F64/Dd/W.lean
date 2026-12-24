@@ -8,6 +8,7 @@ module
 
 public import Mathri.Log2.F64.Dd.Fn
 import Mathri.F64.Dd.F2s
+import Mathri.F64.TwoSum
 import Mathri.Log2.F64.Kernel
 import Mathri.F64.EFT
 import Mathri.F64.Err

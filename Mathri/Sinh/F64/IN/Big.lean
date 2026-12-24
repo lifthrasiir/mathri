@@ -7,6 +7,7 @@ overflow word `sinh |x|` and `cosh x` exceed `2^1024`, so the largest finite bin
 module
 
 public import Mathri.F64.EndsZ
+public import Mathri.F64.EndsW
 import Mathri.F64.Abs
 import Mathri.F64.Bits
 import Mathri.F64.Interval
@@ -22,9 +23,6 @@ open Mathri.F64 FloatLib.Floats Formats.BinaryInterchange
 
 set_option exponentiation.threshold 2000
 
-/-- The largest finite binary64. -/
-def wMaxF : Nat := 0x7fefffffffffffff
-
 /-- **The largest finite binary64 truncates every `v ≥ 2^1024`.** -/
 theorem maxF_truncOK {v : ℝ} (hv : 2 ^ 1024 ≤ v) :
     TruncOK (ExecFloat.Binary.ofNatBits wMaxF : Binary64) v := by
@@ -33,10 +31,12 @@ theorem maxF_truncOK {v : ℝ} (hv : 2 ^ 1024 ≤ v) :
   have vc : val (ExecFloat.Binary.ofNatBits wMaxF : Binary64) = 9007199254740991 * 2 ^ 971 := by
     rw [o.2]; norm_num
   have hlt : (9007199254740991 : ℝ) * 2 ^ 971 < 2 ^ 1024 := by norm_num
-  have wc : ExecFloat.Binary.toNatBits (ExecFloat.Binary.ofNatBits wMaxF : Binary64) % 2 ^ 63 = wMaxF := by
+  have wc : ExecFloat.Binary.toNatBits (ExecFloat.Binary.ofNatBits wMaxF : Binary64) % 2 ^ 63 =
+    wMaxF := by
     rw [toNatBits_ofNatBits_lt _ (by unfold wMaxF; norm_num)]; unfold wMaxF; norm_num
   -- every finite binary64 is at most `|c|` and below `2^1024`
-  have hle : ∀ w : Binary64, Fin64 w → |val w| ≤ |val (ExecFloat.Binary.ofNatBits wMaxF : Binary64)| := by
+  have hle : ∀ w : Binary64, Fin64 w →
+      |val w| ≤ |val (ExecFloat.Binary.ofNatBits wMaxF : Binary64)| := by
     intro w hw
     have hfw := (fin_iff_word64 w).1 hw
     have hm : ExecFloat.Binary.toNatBits w % 2 ^ 63 ≤ wMaxF := by

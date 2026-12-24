@@ -4,8 +4,8 @@ The outputs of the binary64 `exp2m1_in`: strict truncations and the ends around 
 * `tOutZ_trunc`: `atan`'s truncating output on `V/2^190` in `[1/2, 2)`, less `(1023 - E)·2^52` on
   the word, truncates `y` strictly when `V/2^190·2^(E-1023)` is within `2^-118·|y|` of `|y|` and no
   binary64 lies that near `y` (the tiny paths `T1`, `T2`);
-* `truncOK_sub`: `±Q·2^-1074` truncates `Y` strictly when `Q·2^-1074 ≤ z < (Q + 1)·2^-1074` for a `z`
-  within `B` of `|Y|`, and no binary64 lies within `B` of `|Y|` (the tiny path `T0`);
+* `truncOK_sub`: `±Q·2^-1074` truncates `Y` strictly when `Q·2^-1074 ≤ z < (Q + 1)·2^-1074` for a
+  `z` within `B` of `|Y|`, and no binary64 lies within `B` of `|Y|` (the tiny path `T0`);
 * `enclX_zero_pos`, `enclX_zero_neg`: `[+0, 2^-1074]` and `[-2^-1074, -0]` around what lies strictly
   between their ends (`x = ±2^-1074`, where the truncation is a zero);
 * `endsSF_congr`: the ends depend on the sign word only through its sign and whether its magnitude
@@ -92,7 +92,8 @@ theorem tOutZ_pos {V E : ℕ} {y : ℝ} (hV1 : 2 ^ 189 ≤ V) (hV2 : V < 2 ^ 191
     (hfar : ∀ w : Binary64, Fin64 w → y / 2 ^ 118 < |val w - y|)
     (hv : |(V : ℝ) / 2 ^ 190 * 2 ^ ((E : ℤ) - 1023) - y| ≤ y / 2 ^ 118) :
     (1023 - E) * 2 ^ 52 ≤ arcOutZ V false ∧
-      TruncOK (ExecFloat.Binary.ofNatBits (arcOutZ V false - (1023 - E) * 2 ^ 52) : Binary64) y := by
+      TruncOK (ExecFloat.Binary.ofNatBits (arcOutZ V false - (1023 - E) * 2 ^ 52) :
+        Binary64) y := by
   set k : ℤ := (E : ℤ) - 1023 with hkd
   have hK0 : (0 : ℝ) < 2 ^ k := two_zpow_pos k
   have hKm : (0 : ℝ) < 2 ^ (-k) := two_zpow_pos (-k)
@@ -310,10 +311,12 @@ theorem enclX_zero_pos {v : ℝ} (h0 : 0 < v) (h1 : v < 2 ^ (-1074 : ℤ)) :
 set_option maxRecDepth 10000 in
 /-- **`[-2^-1074, -0]`** encloses strictly what lies strictly between its ends. -/
 theorem enclX_zero_neg {v : ℝ} (h0 : v < 0) (h1 : -2 ^ (-1074 : ℤ) < v) :
-    EnclX (ExecFloat.Binary.ofNatBits (1 + 2 ^ 63)) (ExecFloat.Binary.ofNatBits (0 + 2 ^ 63)) v := by
+    EnclX (ExecFloat.Binary.ofNatBits (1 + 2 ^ 63))
+      (ExecFloat.Binary.ofNatBits (0 + 2 ^ 63)) v := by
   have hE := (enclX_zero_pos (v := -v) (by linarith only [h0]) (by linarith only [h1])).1
   have h := encl_neg_word (a := 0) (b := 1) (by norm_num) (by norm_num) hE
-  refine enclX_of h (fun z hz e => ?_) (fun hv => absurd hv (not_lt.2 h0.le)) (fun _ _ _ => by decide)
+  refine enclX_of h (fun z hz e => ?_) (fun hv => absurd hv (not_lt.2 h0.le))
+    (fun _ _ _ => by decide)
   have := abs_ge_of_grid (onGrid_val hz) (by rw [e]; exact h0.ne)
   rw [e, abs_of_neg h0] at this
   linarith only [this, h1]
@@ -322,12 +325,13 @@ theorem enclX_zero_neg {v : ℝ} (h0 : v < 0) (h1 : -2 ^ (-1074 : ℤ) < v) :
 
 /-- **The largest finite binary64** truncates strictly what lies above it. -/
 theorem maxZ_truncOK {v : ℝ} (hv : 9007199254740991 * 2 ^ 971 < v) :
-    TruncOK (ExecFloat.Binary.ofNatBits Mathri.Sinh.wMaxF : Binary64) v := by
+    TruncOK (ExecFloat.Binary.ofNatBits Mathri.F64.wMaxF : Binary64) v := by
   rcases le_or_gt (2 ^ 1024) v with h | h
   · exact Mathri.Sinh.maxF_truncOK h
   · obtain ⟨fc, -, -, habove, -⟩ := Mathri.Sinh.maxF_truncOK (v := 2 ^ 1024) le_rfl
-    have o := of_decodes (w := Mathri.Sinh.wMaxF) (q := 9007199254740991 * 2 ^ 971) (by decide +kernel)
-    have vc : val (ExecFloat.Binary.ofNatBits Mathri.Sinh.wMaxF : Binary64) =
+    have o := of_decodes (w := Mathri.F64.wMaxF) (q := 9007199254740991 * 2 ^ 971)
+      (by decide +kernel)
+    have vc : val (ExecFloat.Binary.ofNatBits Mathri.F64.wMaxF : Binary64) =
         9007199254740991 * 2 ^ 971 := by rw [o.2]; norm_num
     have hv0 : 0 < v := lt_trans (by positivity) hv
     have h2 : (0 : ℝ) < 2 ^ 1024 := by positivity

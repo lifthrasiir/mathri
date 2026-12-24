@@ -10,6 +10,8 @@ public import Mathri.Promise
 
 namespace Mathri.Hypot
 
+open Mathri.F64 (ovf64 max64 ovf64_def max64_def)
+
 /-- `2^m ulp ≤ 2^n ulp` for `m ≤ n`, at a nonnegative ulp. -/
 private theorem pow_ulp_mono {w : ℝ} (hw : 0 ≤ w) {m n : ℤ} (h : m ≤ n) : 2 ^ m * w ≤ 2 ^ n * w :=
   mul_le_mul_of_nonneg_right (zpow_le_zpow_right₀ (by norm_num) h) hw
@@ -50,7 +52,8 @@ theorem hypotfPromise_weaken {f : IR.Fn2} :
       refine ⟨fun x y hx hy => ?_, h.2⟩
       rcases h.1 x y hx hy with h1 | h1
       · exact .inl (F32.close_mono h1 hmn)
-      · exact .inr ⟨h1.1, h1.2.trans_le ((add_le_add_iff_left _).2 (pow_ulp_mono (ulp32_nonneg _) hmn))⟩
+      · exact .inr ⟨h1.1, h1.2.trans_le ((add_le_add_iff_left _).2
+        (pow_ulp_mono (ulp32_nonneg _) hmn))⟩
   | .p _, .cr, _, h => h.elim
 
 def hypotf : Family IR.Fn2 where
@@ -88,7 +91,8 @@ theorem hypotPromise_weaken {f : IR.Fn2D} :
       refine ⟨fun x y hx hy => ?_, h.2⟩
       rcases h.1 x y hx hy with h1 | h1
       · exact .inl (F64.close_mono h1 hmn)
-      · exact .inr ⟨h1.1, h1.2.trans_le ((add_le_add_iff_left _).2 (pow_ulp_mono (ulp64_nonneg _) hmn))⟩
+      · exact .inr ⟨h1.1, h1.2.trans_le ((add_le_add_iff_left _).2
+        (pow_ulp_mono (ulp64_nonneg _) hmn))⟩
   | .p _, .cr, _, h => h.elim
 
 def hypot : Family IR.Fn2D where

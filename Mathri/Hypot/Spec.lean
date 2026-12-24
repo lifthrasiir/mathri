@@ -17,6 +17,7 @@ public import Mathri.F64.Special
 public import Mathri.F32.Directed
 public import Mathri.F64.Interval
 public import Mathri.F64.Directed
+public import Mathri.F64.Result
 public import Mathri.F64.EFT
 public import Mathri.IR
 
@@ -25,7 +26,7 @@ public import Mathri.IR
 namespace Mathri.Hypot
 
 open Mathri.F32 FloatLib.Floats
-open Mathri.F64 (inf64 ninf64 zero64)
+open Mathri.F64 (inf64 ninf64 zero64 ovf64 max64)
 
 /-- The norm of a pair of reals. -/
 noncomputable def norm (x y : ℝ) : ℝ := Real.sqrt (x ^ 2 + y ^ 2)
@@ -79,8 +80,8 @@ structure CertifiedHypotfCR where
 
 /-- The interval version: on every pair of finite inputs a strict enclosure of `√(x² + y²)`
 (`Mathri.F32.EnclX`: its ends differ only around a value that is no binary32, which the directed
-roundings of `mathri_hypotf_cr` rely on); at the special inputs both ends are the result of `HypotSpecEnds32`: `+∞` for
-an infinity, NaN for a NaN otherwise, `+0` for two zeros. -/
+roundings of `mathri_hypotf_cr` rely on); at the special inputs both ends are the result of
+`HypotSpecEnds32`: `+∞` for an infinity, NaN for a NaN otherwise, `+0` for two zeros. -/
 def HypotSpec32In (f : Binary32 → Binary32 → Binary32 × Binary32) : Prop :=
   (∀ x y : Binary32, Fin32 x → Fin32 y → EnclX (f x y).1 (f x y).2 (norm (val x) (val y))) ∧
   HypotSpecEnds32 (fun x y => (f x y).1) ∧ HypotSpecEnds32 (fun x y => (f x y).2)
@@ -95,12 +96,6 @@ structure CertifiedHypotfIn where
 
 /-- Whether a binary64 value is an infinity. -/
 def IsInf64 (x : Binary64) : Prop := x = inf64 ∨ x = ninf64
-
-/-- The binary64 overflow threshold: from it up, `RN` gives `+∞`. -/
-irreducible_def ovf64 : ℝ := 2 ^ 1024 - 2 ^ 970
-
-/-- The largest finite binary64 value. -/
-irreducible_def max64 : ℝ := 2 ^ 1024 - 2 ^ 971
 
 /-- The special inputs and the zeros, common to every binary64 promise. -/
 def HypotSpecEnds64 (f : Binary64 → Binary64 → Binary64) : Prop :=
@@ -148,7 +143,8 @@ structure CertifiedHypotCR where
 (`Mathri.F64.EnclX`: `[h, h]` when `h = √(x² + y²)` is a binary64); at the special inputs both ends
 are the result of `HypotSpecEnds64`. -/
 def HypotSpec64In (f : Binary64 → Binary64 → Binary64 × Binary64) : Prop :=
-  (∀ x y : Binary64, F64.Fin64 x → F64.Fin64 y → F64.EnclX (f x y).1 (f x y).2 (norm (F64.val x) (F64.val y))) ∧
+  (∀ x y : Binary64, F64.Fin64 x → F64.Fin64 y → F64.EnclX (f x y).1 (f x y).2
+    (norm (F64.val x) (F64.val y))) ∧
   HypotSpecEnds64 (fun x y => (f x y).1) ∧ HypotSpecEnds64 (fun x y => (f x y).2)
 
 /-- A binary64 MathriIR interval function together with its `HypotSpec64In`. -/

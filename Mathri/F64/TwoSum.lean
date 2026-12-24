@@ -1,6 +1,7 @@
 /-
 **2Sum** (`t2s`), exact at any magnitudes up to `2^900` (`twoSum_real` on grid points,
-`t2s_spec`), with the rounding bounds of one operation up to `2^1000` (`rerr`, `op_add`,
+`t2s_spec`), the first step of Fast2Sum (`ddl_first_exact`) and sums below `2^-1021`
+(`onGrid_add_small`), with the rounding bounds of one operation up to `2^1000` (`rerr`, `op_add`,
 `op_sub`, `op_mul`).
 -/
 module
@@ -59,7 +60,7 @@ theorem op_mul {a b : Binary64} (fa : Fin64 a) (fb : Fin64 b) (h : |val a * val 
   exact ⟨f, v, by rw [v]; exact rerr _⟩
 
 /-- A binary64 value of magnitude below `2^-1021` that is a sum of two is exact. -/
-private theorem tsOnGrid_add_small {A B : ℝ} (hA : OnGrid A) (hB : OnGrid B)
+theorem onGrid_add_small {A B : ℝ} (hA : OnGrid A) (hB : OnGrid B)
     (h : |A + B| < 2 ^ (-1021 : ℤ)) : OnGrid (A + B) := by
   have int : ∀ x : ℝ, OnGrid x → ∃ n : ℤ, x = n * 2 ^ (-1074 : ℤ) := by
     rintro x ⟨m, e, rfl, -, he⟩
@@ -99,7 +100,7 @@ private theorem tsOnGrid_half {A : ℝ} (hA : OnGrid A) (h : 2 ^ (-1021 : ℤ) �
     rw [zpow_sub_one₀ (by norm_num)]; ring
 
 /-- The first step of Fast2Sum is exact for `|B| ≤ |A|`, at any magnitude. -/
-private theorem tsFirst_exact {A B : ℝ} (hA : OnGrid A) (hB : OnGrid B) (h : |B| ≤ |A|) :
+theorem ddl_first_exact {A B : ℝ} (hA : OnGrid A) (hB : OnGrid B) (h : |B| ≤ |A|) :
     OnGrid (A - Model.roundAt fmt (A + B)) := by
   wlog hA0 : 0 ≤ A generalizing A B
   · have hA1 : 0 ≤ -A := by linarith only [hA0]
@@ -135,7 +136,7 @@ private theorem tsFirst_exact {A B : ℝ} (hA : OnGrid A) (hB : OnGrid B) (h : |
     exact exact_of (st ▸ onGrid_roundAt _)
   rw [not_le] at hbig
   by_cases hsm : |A + B| < 2 ^ (-1021 : ℤ)
-  · exact exact_of (tsOnGrid_add_small hA hB hsm)
+  · exact exact_of (onGrid_add_small hA hB hsm)
   have hA2 : 2 ^ (-1021 : ℤ) ≤ |A| := by
     rw [abs_of_nonneg hA0]
     rw [not_lt, abs_of_nonneg (by linarith only [hbig, hA0])] at hsm
@@ -158,7 +159,7 @@ theorem twoSum_real {A B : ℝ} (hA : OnGrid A) (hB : OnGrid B) :
   have fin : ∀ da db : ℝ, da + db = A + B - s → Model.roundAt fmt (da + db) = A + B - s := by
     intro da db h; rw [h, roundAt_of_onGrid gz]
   by_cases hcase : |B| ≤ |A|
-  · have g1 := tsFirst_exact hA hB hcase
+  · have g1 := ddl_first_exact hA hB hcase
     have gsa : OnGrid (s - A) := by rw [show s - A = -(A - s) by ring]; exact onGrid_neg g1
     have ebb : bb = s - A := roundAt_of_onGrid gsa
     rw [ebb, show s - (s - A) = A by ring, roundAt_of_onGrid hA, sub_self,
@@ -206,7 +207,7 @@ theorem twoSum_real {A B : ℝ} (hA : OnGrid A) (hB : OnGrid B) :
     show A + B - Model.roundAt fmt (A + B) = 0
     rw [roundAt_of_onGrid g, sub_self])
   have hbig : 2 ^ (-1021 : ℤ) ≤ |A + B| := by
-    by_contra h; exact hnex (tsOnGrid_add_small hA hB (not_le.1 h))
+    by_contra h; exact hnex (onGrid_add_small hA hB (not_le.1 h))
   rw [abs_of_pos (by linarith only [hA2])] at hbig
   have hmid : -B < 2 * A := by
     by_contra h
