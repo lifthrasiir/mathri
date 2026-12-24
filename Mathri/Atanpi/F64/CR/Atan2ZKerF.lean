@@ -9,9 +9,9 @@ public import Mathri.Atanpi.F64.CR.Atan2ZFn
 public import Mathri.Atan2.F64.CR.ZKerF
 import Mathri.Atanpi.F64.CR.ZKerF
 import Mathri.Atan2.F64.CR.ZKerR
+import Mathri.Atanpi.F64.CR.Atan2ZKerR
 import Mathri.F64.Err
 import Mathri.F64.Exact
-import Mathri.Real.Atan
 import Mathlib.Analysis.Real.Pi.Bounds
 
 @[expose] public section
@@ -77,11 +77,11 @@ theorem atan2piZK_spec {W : A64CRWords} (hI : Z2Coef W (1 / Real.pi)) {σ Cs f :
   unfold atan2piZK
   dsimp only
   generalize z2Res (z2Nh t as bs / z2Dh t a b) (z2Nh t as bs) (z2Nl t as bs) (z2Dh t a b)
-    (z2Dl t a b) = r at *
-  generalize z2Nh t as bs / z2Dh t a b = zh at *
-  generalize d64 wOne64 / z2Dh t a b = R at *
-  generalize (cl + l) + ((c - (c + h)) + h) = fl at *
-  generalize σ * (val a / val b - val t) / (1 + val t * (val a / val b)) = H at *
+    (z2Dl t a b) = r at gr ar hzz ⊢
+  generalize z2Nh t as bs / z2Dh t a b = zh at gzh hz hzz ⊢
+  generalize d64 wOne64 / z2Dh t a b = R at gR aR hzz ⊢
+  generalize (cl + l) + ((c - (c + h)) + h) = fl at ffl efl bfl ⊢
+  generalize σ * (val a / val b - val t) / (1 + val t * (val a / val b)) = H at hf hH hHF hh hz hzz
   have hF1 := hA.hF1
   have hQ0 := hA.q0
   generalize val a / val b = Q at *
@@ -94,53 +94,16 @@ theorem atan2piZK_spec {W : A64CRWords} (hI : Z2Coef W (1 / Real.pi)) {σ Cs f :
   -- `ph`, `pl`
   obtain ⟨fph, eph, -⟩ := rn_mul gzh fK hz1 bK (by norm_num)
   replace eph := weaken_η eph
-  have hzK : |val zh * val (d64 wIPh)| ≤ κ * |H| * (1001 / 1000) + 1 / 2 ^ 80 * |H| + 1 / 2 ^ 380 := by
-    have k1 : |val (d64 wIPh)| ≤ κ + 1 / 2 ^ 53 := by
-      have e : val (d64 wIPh) = (val (d64 wIPh) + val (d64 wIPl) - κ) + κ - val (d64 wIPl) := by ring
-      have h1 := abs_add_le (val (d64 wIPh) + val (d64 wIPl) - κ) κ
-      have h2 := abs_sub ((val (d64 wIPh) + val (d64 wIPl) - κ) + κ) (val (d64 wIPl))
-      rw [← e] at h2
-      rw [abs_of_pos (show 0 < κ by linarith only [κ0])] at h1
-      linarith only [h1, h2, hK, bKl]
-    have k2 := mul_le_mul k1 hzb (abs_nonneg _) (by linarith only [κ0])
-    rw [abs_mul, mul_comm]
-    refine k2.trans ?_
-    have k3 := mul_le_mul_of_nonneg_right κ1 hHa
-    nlinarith only [k3, hκH, hHa, κ0, κ1]
-  have hphb : |val (zh * d64 wIPh)| ≤ κ * |H| * (1002 / 1000) + 1 / 2 ^ 79 * |H| + 1 / 2 ^ 190 := by
-    have := abs_le_of_sub eph
-    linarith only [this, hzK, hκH, hHa]
-  have hph1 : |val (zh * d64 wIPh)| ≤ 1 / 127 := by
-    have := mul_le_mul_of_nonneg_right κ2 hHa
-    linarith only [hphb, this, hH]
-  have hphF : |val (zh * d64 wIPh)| ≤ 102 / 100 * |f| := by linarith only [hphb, hHF, hHF', hF0]
+  obtain ⟨hphb, hph1, hphF, hplb⟩ := kpi_ph κ0 κ1 κ2 hF0 hH hHF hHF' hzb hK bKl eph
   obtain ⟨fpl, epl, bpl⟩ := rn_fma gzh fK (neg_fin fph) hz1 bK (C := 1)
     (by rw [val_neg fph, abs_neg]; linarith only [hph1]) (by norm_num)
   rw [val_neg fph, ← sub_eq_add_neg] at epl
   replace epl := weaken_η epl
   -- Fast2Sum of `fh` and `ph`
-  have hord : val (c + h) = 0 ∨
-      (1 / 2 ^ 100 ≤ |val (c + h)| ∧ |val (zh * d64 wIPh)| ≤ |val (c + h)|) := by
-    rcases hfh with ⟨-, h1⟩ | h1
-    · rw [h1]
-      rcases hh with ⟨-, h2⟩ | ⟨h2, h3⟩
-      · exact Or.inl h2
-      · exact Or.inr ⟨le_trans (by norm_num) h2, by linarith only [hphb, h2, h3, hκH, hHa]⟩
-    · exact Or.inr ⟨le_trans (by norm_num) (le_trans (by linarith only [κ0] : (21 : ℝ) / 100 ≤ _) h1),
-        by linarith only [hph1, h1, κ0]⟩
+  have hord := kpi_ord κ0 hh hfh hphb hph1
   obtain ⟨fs, fe, hse, he, hz0⟩ := z2_f2s ffh fph (by linarith only [bfh]) (by linarith only [hph1]) hord
   -- the bound of `e`
-  have bfF : |val (c + h)| ≤ 10 * |f| := by
-    have k1 : |κ * Real.arctan H| ≤ κ * |H| := by
-      rw [abs_mul, abs_of_pos (show 0 < κ by linarith only [κ0])]
-      exact mul_le_mul_of_nonneg_left (Mathri.Real.abs_arctan_le H) (by linarith only [κ0])
-    have e : val (c + h) = f + -(κ * Real.arctan H) + -val fl +
-        (val fl - (Cs + σ * (κ * Real.arctan (val t)) - val (c + h))) := by
-      linear_combination -hf
-    have k2 := abs_add4 f (-(κ * Real.arctan H)) (-val fl)
-      (val fl - (Cs + σ * (κ * Real.arctan (val t)) - val (c + h)))
-    rw [← e, abs_neg, abs_neg] at k2
-    linarith only [k2, k1, hHF, bfl, efl, hF0]
+  have bfF := kpi_fh κ0 hF0 hf hHF bfl efl
   have he' : |val ((c + h) - ((c + h) + zh * d64 wIPh) + zh * d64 wIPh)| ≤ |f| / 2 ^ 40 := by
     have := abs_add_le (val (c + h)) (val (zh * d64 wIPh)); linarith only [this, he, bfF, hphF, hF0]
   -- the small terms
@@ -154,83 +117,28 @@ theorem atan2piZK_spec {W : A64CRWords} (hI : Z2Coef W (1 / Real.pi)) {σ Cs f :
     linarith only [h1, h2, bfl, hF1])
   have hzKl : |val zh * val (d64 wIPl)| ≤ |f| / 2 ^ 52 := by
     have := pm hzF bKl; linarith only [this, hF0]
-  have h0b := abs_add_le (val zh * val (d64 wIPl)) (val fl)
-  have h0c := abs_le_of_sub e0
-  have hplb : |val zh * val (d64 wIPh) - val (zh * d64 wIPh)| ≤ |f| / 2 ^ 52 := by
-    rw [abs_sub_comm]; linarith only [eph, hzK, hHF, hHF', hF0]
-  have hplc := abs_le_of_sub epl
-  obtain ⟨fl2, el2, -⟩ := rn_add f0 fpl (A := 1) (B := 1) (by linarith only [h0b, h0c, hzKl, bfl, hF1])
-    (by linarith only [hplc, hplb, hF1]) (by norm_num)
-  replace el2 := weaken_η el2
-  generalize ExecFloat.Binary.fma zh (d64 wIPl) fl = l0 at *
-  generalize ExecFloat.Binary.fma zh (d64 wIPh) (-(zh * d64 wIPh)) = pl at *
-  have hlb := abs_add_le (val l0) (val pl)
-  have hlc := abs_le_of_sub el2
+  have hl0 : |val (ExecFloat.Binary.fma zh (d64 wIPl) fl)| ≤ 1 := by
+    have h1 := abs_add_le (val zh * val (d64 wIPl)) (val fl)
+    have h2 := abs_le_of_sub e0
+    linarith only [h1, h2, hzKl, bfl, hF1]
+  have hpl1 : |val (ExecFloat.Binary.fma zh (d64 wIPh) (-(zh * d64 wIPh)))| ≤ 1 := by
+    have := abs_le_of_sub epl; linarith only [this, hplb, hF1]
+  obtain ⟨fl2, el2, -⟩ := rn_add f0 fpl hl0 hpl1 (by norm_num)
+  obtain ⟨hlow, hlowb⟩ := kpi_low hF0 hzKl hplb bfl e0 epl (weaken_η el2)
+  generalize ExecFloat.Binary.fma zh (d64 wIPl) fl + ExecFloat.Binary.fma zh (d64 wIPh) (-(zh * d64 wIPh)) =
+    low at fl2 hlow hlowb ⊢
   -- `R·K`
   obtain ⟨fk, ek⟩ := z2_mul_wide gR fK (r := r) aR bK ar
-  have hRK : |val R * val (d64 wIPh) * val r| ≤ |f| / 2 ^ 46 := by
-    rw [show val R * val (d64 wIPh) * val r = val R * val r * val (d64 wIPh) by ring]
-    have := pm hRr bK; linarith only [this, hF0]
-  have hkr : |val (R * d64 wIPh) * val r - val R * val (d64 wIPh) * val r| ≤ |f| / 2 ^ 90 := by
-    linarith only [ek, hRK, hF0]
-  have hkb := abs_le_of_sub hkr
-  have hx1 := abs_add_le (val (R * d64 wIPh) * val r) (val (l0 + pl))
+  have hkb : |val (R * d64 wIPh) * val r| ≤ |f| / 2 ^ 45 := kpi_Rr hF0 bK hRr ek
   obtain ⟨fx, ex⟩ := z2_fma_wide fk gr fl2 (by
-    linarith only [hx1, hkb, hRK, hlb, hlc, h0b, h0c, hzKl, hplc, hplb, bfl, hF1])
-  have hxb := abs_le_of_sub ex
-  have hxs : |val (ExecFloat.Binary.fma (R * d64 wIPh) r (l0 + pl))| ≤ |f| / 2 ^ 40 := by
-    linarith only [hxb, hx1, hkb, hRK, hlb, hlc, h0b, h0c, hzKl, hplc, hplb, bfl, hF0]
-  have hKR : |(val R * val r) * val (d64 wIPl)| ≤ |f| / 2 ^ 99 := by
-    have := pm hRr bKl; linarith only [this, hF0]
-  have hκz : |κ * (val zh + val R * val r - H)| ≤ |f| / 2 ^ 92 := by
-    have := pm (abs_of_pos (show 0 < κ by linarith only [κ0])).le hzz
-    have k := mul_le_mul_of_nonneg_right κ1 (show 0 ≤ |H| / 2 ^ 97 + Q / 2 ^ 102 + 1 / 2 ^ 379 from
-      (abs_nonneg _).trans hzz)
-    linarith only [this, k, hHF', hQF, hF0]
-  have hKz : |(val (d64 wIPh) + val (d64 wIPl) - κ) * (val zh + val R * val r)| ≤ |f| / 2 ^ 96 := by
-    have h1 := abs_add_le (val zh) (val R * val r)
-    have := pm hK (h1.trans (add_le_add hzF hRr)); linarith only [this, hF0]
-  have hx : |val (ExecFloat.Binary.fma (R * d64 wIPh) r (l0 + pl)) -
-      (Cs + σ * (κ * Real.arctan (val t)) - val (c + h) + κ * H - val (zh * d64 wIPh))| ≤ |f| / 2 ^ 80 := by
-    rw [show val (ExecFloat.Binary.fma (R * d64 wIPh) r (l0 + pl)) -
-        (Cs + σ * (κ * Real.arctan (val t)) - val (c + h) + κ * H - val (zh * d64 wIPh)) =
-      ((val (ExecFloat.Binary.fma (R * d64 wIPh) r (l0 + pl)) -
-          (val (R * d64 wIPh) * val r + val (l0 + pl))) +
-        (val (R * d64 wIPh) * val r - val R * val (d64 wIPh) * val r) +
-        (val (l0 + pl) - (val l0 + val pl)) +
-        (val l0 - (val zh * val (d64 wIPl) + val fl))) +
-      ((val pl - (val zh * val (d64 wIPh) - val (zh * d64 wIPh))) +
-        (val fl - (Cs + σ * (κ * Real.arctan (val t)) - val (c + h))) +
-        κ * (val zh + val R * val r - H) +
-        ((val (d64 wIPh) + val (d64 wIPl) - κ) * (val zh + val R * val r) -
-          (val R * val r) * val (d64 wIPl))) by ring]
-    refine (abs_add_le _ _).trans ?_
-    have k1 := abs_add4 (val (ExecFloat.Binary.fma (R * d64 wIPh) r (l0 + pl)) -
-          (val (R * d64 wIPh) * val r + val (l0 + pl)))
-        (val (R * d64 wIPh) * val r - val R * val (d64 wIPh) * val r)
-        (val (l0 + pl) - (val l0 + val pl)) (val l0 - (val zh * val (d64 wIPl) + val fl))
-    have k2 := abs_add4 (val pl - (val zh * val (d64 wIPh) - val (zh * d64 wIPh)))
-        (val fl - (Cs + σ * (κ * Real.arctan (val t)) - val (c + h)))
-        (κ * (val zh + val R * val r - H))
-        ((val (d64 wIPh) + val (d64 wIPl) - κ) * (val zh + val R * val r) -
-          (val R * val r) * val (d64 wIPl))
-    have k3 := abs_sub ((val (d64 wIPh) + val (d64 wIPl) - κ) * (val zh + val R * val r))
-      ((val R * val r) * val (d64 wIPl))
-    have m1 : |val (ExecFloat.Binary.fma (R * d64 wIPh) r (l0 + pl)) -
-          (val (R * d64 wIPh) * val r + val (l0 + pl))| ≤ |f| / 2 ^ 90 := by
-      linarith only [ex, hx1, hkb, hRK, hlb, hlc, h0b, h0c, hzKl, hplc, hplb, bfl, hF0]
-    have m2 : |val (l0 + pl) - (val l0 + val pl)| ≤ |f| / 2 ^ 90 := by
-      linarith only [el2, hlb, h0b, h0c, hzKl, hplc, hplb, bfl, hF0]
-    have m3 : |val l0 - (val zh * val (d64 wIPl) + val fl)| ≤ |f| / 2 ^ 90 := by
-      linarith only [e0, h0b, hzKl, bfl, hF0]
-    have m4 : |val pl - (val zh * val (d64 wIPh) - val (zh * d64 wIPh))| ≤ |f| / 2 ^ 90 := by
-      linarith only [epl, hplb, hF0]
-    linarith only [k1, k2, k3, m1, m2, m3, m4, hkr, efl, hκz, hKz, hKR, hF0]
-  generalize ExecFloat.Binary.fma (R * d64 wIPh) r (l0 + pl) = x1 at *
+    have := abs_add_le (val (R * d64 wIPh) * val r) (val low)
+    linarith only [this, hkb, hlowb, hF1])
+  obtain ⟨hx, hxs⟩ := kpi_x1 κ0 κ1 hF0 hHF' hQF hzF hRr hzz bK bKl hK efl hlow hlowb hkb ek ex
+  generalize ExecFloat.Binary.fma (R * d64 wIPh) r low = x1 at fx hx hxs ⊢
   -- the polynomial and the sum
   obtain ⟨fP, fT, bP, bT, hc, hcb⟩ := z2_poly hI κ0 κ1 gzh hz1
-  generalize a64ZP W (zh * zh) = P at *
-  generalize zh * (zh * zh) = T at *
+  generalize a64ZP W (zh * zh) = P at fP bP hc hcb ⊢
+  generalize zh * (zh * zh) = T at fT bT hc hcb ⊢
   obtain ⟨fr2, e2, br2⟩ := rn_fma fT fP fx bT bP (show |val x1| ≤ 1 by linarith only [hxs, hF1])
     (by norm_num)
   obtain ⟨fL, e3, -⟩ := rn_add fr2 fe br2 (show _ ≤ (1 : ℝ) by linarith only [he', hF1]) (by norm_num)

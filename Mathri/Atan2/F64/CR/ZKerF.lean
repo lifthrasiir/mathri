@@ -184,8 +184,8 @@ theorem atan2ZK_spec {W : A64CRWords} (hI : Z2Coef W 1) {σ Cs f : ℝ}
   generalize ExecFloat.Binary.fma R r fl = x1 at *
   -- the polynomial and the sum
   obtain ⟨fP, fT, bP, bT, hc, hcb⟩ := z2_poly hI (by norm_num) le_rfl gzh hz1
-  generalize a64ZP W (zh * zh) = P at *
-  generalize zh * (zh * zh) = T at *
+  generalize a64ZP W (zh * zh) = P at fP bP hc hcb ⊢
+  generalize zh * (zh * zh) = T at fT bT hc hcb ⊢
   obtain ⟨fr2, e2, br2⟩ := rn_fma fT fP fx bT bP (show |val x1| ≤ 1 by linarith only [hxs, hF1])
     (by norm_num)
   obtain ⟨fL, e3, -⟩ := rn_add fr2 fe br2 (show _ ≤ (1 : ℝ) by linarith only [he', hF1]) (by norm_num)

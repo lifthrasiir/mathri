@@ -157,8 +157,8 @@ theorem z2_front {κ F θ G Cs : ℝ} {C Cl h l : Binary64} (hκ0 : 3 / 10 ≤ �
   obtain ⟨fa, ea, ba⟩ := rn_add fCl fl hC1 hl1 (by norm_num)
   obtain ⟨fb, eb, -⟩ := rn_add fa fe ba he1 (by norm_num)
   replace ea := weaken_η ea; replace eb := weaken_η eb
-  generalize Cl + l = a at *
-  generalize (C - (C + h)) + h = e at *
+  generalize Cl + l = a at fa ea ba fb eb ⊢
+  generalize (C - (C + h)) + h = e at fe hse he hz he' he1 fb eb ⊢
   have h1 := abs_add_le (val Cl) (val l)
   have h2 := abs_add_le (val a) (val e)
   have h3 := abs_le_of_sub ea

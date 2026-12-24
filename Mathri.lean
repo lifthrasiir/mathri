@@ -755,6 +755,7 @@ public import Mathri.Atanpi.F64.CR.Atan2ZData
 public import Mathri.Atanpi.F64.CR.Atan2ZFn
 public import Mathri.Atanpi.F64.CR.Atan2ZGen
 public import Mathri.Atanpi.F64.CR.Atan2ZKerF
+public import Mathri.Atanpi.F64.CR.Atan2ZKerR
 public import Mathri.Atanpi.F64.CR.Atan2ZTab
 public import Mathri.Atanpi.F64.Fn
 public import Mathri.Atanpi.F64.IN.AcosGen
