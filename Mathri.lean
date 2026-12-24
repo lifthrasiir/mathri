@@ -2075,7 +2075,10 @@ public import Mathri.Expm1.F64.CR.AccP
 public import Mathri.Expm1.F64.CR.AccPath
 public import Mathri.Expm1.F64.CR.AccS
 public import Mathri.Expm1.F64.CR.Gen
+public import Mathri.Expm1.F64.CR.GenDd
 public import Mathri.Expm1.F64.CR.LinAcc
+public import Mathri.Expm1.F64.CR.Quick
+public import Mathri.Expm1.F64.CR.QuickFn
 public import Mathri.Expm1.F64.CR.Spec
 public import Mathri.Expm1.F64.CR.TMD
 public import Mathri.Expm1.F64.ExpCore
