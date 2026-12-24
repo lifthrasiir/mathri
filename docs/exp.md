@@ -88,7 +88,20 @@ and the faithful `mathri_exp_p0` elsewhere. The word is within a factor `15/16 �
 
 ## Correct rounding
 
-`mathri_exp_cr` runs the fast path with `exp2`'s Ziv test, and otherwise, and for every subnormal result, an accurate path: a straight-line integer program, `exp2`'s accurate path after a reduction of its own (`Mathri/Exp/F64/CR/AccRed.lean`, `LinRed.lean`):
+### The first stage
+
+`mathri_exp_cr` with FMA has two stages. The first, on `2^-54 ≤ |x| < 620`, is a short kernel in plain binary64 with a rounding test; on the 0.8% of the inputs where the test fails, and outside that range, the program calls the second stage out of line: the whole program `mathri_exp_cr_dd` (a work version), described [below](#the-second-stage). The first stage ([`Mathri/Exp/F64/CR/QuickFn.lean`](../Mathri/Exp/F64/CR/QuickFn.lean), `Mathri.Exp.quickEFn`) is [`exp2`'s](exp2.md#the-first-stage), with the same table and test, on another reduction and polynomial:
+
+    s = fma(x, INV, 1.5·2^52);  k = s - 1.5·2^52       k = round(512x/log 2)
+    r = fma(-k, L2L, fma(-k, L2H, x))                  x - k·log 2/512, |r| ≤ 2^-10.52
+    p = fma(r, fma(r, C4, C3), 1/2)
+    q = fma(r², p, r + tr)                             (e^r - 1) + tr
+
+`C3` is moved from `1/6` to absorb most of the missing `r⁵/120`. `t + t·q` is within `3.64·2^-63·t` of e<sup>x</sup> (`quickEQ_round`); the largest error found is `3.28·2^-63`. No axiom (`quickEFn_spec`).
+
+### The second stage
+
+`mathri_exp_cr_dd` runs the fast path of [Programs](#programs) with `exp2`'s Ziv test, and otherwise, and for every subnormal result, an accurate path: a straight-line integer program, `exp2`'s accurate path after a reduction of its own (`Mathri/Exp/F64/CR/AccRed.lean`, `LinRed.lean`):
 
     A  = m·2^(E-967)                                    the significand and exponent of |x|, A < 2^118
     P  = ⌊A·I/2^128⌋,  I = ⌊2^148/log 2⌋                 ≈ |x|/log 2·2^128, I from the 192-bit enclosure

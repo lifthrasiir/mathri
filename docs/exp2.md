@@ -72,7 +72,28 @@ and the faithful `mathri_exp2_p0` elsewhere. The word is within a factor `15/16 
 
 ## Correct rounding
 
-`mathri_exp2_cr` runs the fast path with Ziv's test: with `e = th·2^-63`, if `th + (fl - e)` and `th + (fl + e)` round to the same binary64, that is the correctly rounded `2^(x - ie)`, and scaling is exact. Otherwise, and for every subnormal result, it calls the accurate path, a straight-line integer program (`Mathri/Exp2/F64/CR/Acc.lean`, `LinAcc.lean`):
+### The first stage
+
+`mathri_exp2_cr` with FMA has two stages. The first, on `2^-54 ≤ |x| < 900`, is a short kernel in plain binary64 with a rounding test; on the 0.8% of the inputs where the test fails, and outside that range, the program calls the second stage out of line: the whole program `mathri_exp2_cr_dd` (a work version), described [below](#the-second-stage). The first stage ([`Mathri/Exp2/F64/CR/QuickFn.lean`](../Mathri/Exp2/F64/CR/QuickFn.lean), `Mathri.Exp2.quickFn`):
+
+    s  = x + 1.5·2^43;  r = x - (s - 1.5·2^43)         n = round(512x) in the word of s, r = x - n/512 exactly
+    t  = ofBits(T[n mod 512] + (bits(s) <<< 43))       2^⌊n/512⌋·RN(2^((n mod 512)/512))
+    tr                                                 the table's relative rest: 2^(j/512) = T[j]·(1 + tr)
+    q  = fma(r, fma(r², fma(r, C4, C3), fma(r, C2, C1)), tr)
+    y  = fma(t, q, t)                                  the result
+    d  = fma(t, q, t - y)                              t + t·q - y
+    y, if fma(d, 1 + 2^-7, y) = y
+
+* **One multiplication by the table.** An entry is one binary64 and a relative rest, 16 bytes, so `t + t·q` needs no product of double-doubles. The words of the table are stored with `j·2^43` taken off, so that adding the shifted word of `s` gives both the entry's exponent and its fraction with one addition.
+* **The test is off the result's path.** `y` is returned as it is computed; `d` and the comparison feed only a predicted branch.
+* **The error.** `t + t·q` is within `3.86·2^-63·t` of 2<sup>x</sup> (`quickQ_round`, `quickV_err`); the largest found is `3.42·2^-63`. When adding `(1 + 2^-7)·d` to `y` still rounds to `y`, everything within that error of `t + t·q` does (`resTest`): either `d/2^7` exceeds the error, or `|d|` is so small that 2<sup>x</sup> is closer to `y` than half the gap below it.
+* **The table** ([`tools/synth_exp2_quick.py`](../tools/synth_exp2_quick.py)) is checked by the kernel against 512th powers (`quickTabOK`), within `2^-74`. `exp` and `exp10` read the same one; `expm1`, `sinh` and `cosh` read its like with values of 42 bits.
+
+The first stage needs no axiom (`quickFn_spec`), and `cr` rests on that of the second stage.
+
+### The second stage
+
+`mathri_exp2_cr_dd`, which is also the FMA-free `mathri_exp2_cr` up to its kernel ([Without FMA](#without-fma)), runs the fast path on the 4096-entry shell with Ziv's test: with `e = th·2^-63`, if `th + (fl - e)` and `th + (fl + e)` round to the same binary64, that is the correctly rounded `2^(x - ie)`, and scaling is exact. Otherwise, and for every subnormal result, it calls the accurate path, a straight-line integer program (`Mathri/Exp2/F64/CR/Acc.lean`, `LinAcc.lean`):
 
     Y  = (x + 2048)·2^128                               exact, from the word of x
     x  = ie + i0/64 + u,  u < 2^-6                      the fields of Y

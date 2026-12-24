@@ -71,7 +71,17 @@ and the faithful `mathri_exp10_p0` elsewhere. The word is within a factor `15/16
 
 ## Correct rounding
 
-`mathri_exp10_cr` runs the fast path with `exp2`'s Ziv test, and otherwise, and for every subnormal result, an accurate path: `exp2`'s straight-line integer program after the binary64 `exp`'s reduction with the constant of base 10 (`Mathri/Exp10/F64/CR/`):
+### The first stage
+
+`mathri_exp10_cr` with FMA has two stages. The first, on `2^-54 ≤ |x| < 270`, is a short kernel in plain binary64 with a rounding test; on the 1% of the inputs where the test fails, and outside that range, the program calls the second stage out of line: the whole program `mathri_exp10_cr_dd` (a work version), described [below](#the-second-stage). The first stage ([`Mathri/Exp10/F64/CR/QuickFn.lean`](../Mathri/Exp10/F64/CR/QuickFn.lean), `Mathri.Exp10.quick10Fn`) is [`exp2`'s](exp2.md#the-first-stage), with the same table, on [`exp`'s reduction](exp.md#the-first-stage) with the constants of base 10 (`x - k·log10 2/512`):
+
+    q = fma(r, fma(r², fma(r, D4, D3), fma(r, D2, D1)), tr)    (10^r - 1) + tr
+
+The coefficients are above 2, so their roundings cost more: `t + t·q` is within `5.02·2^-63·t` of 10<sup>x</sup> (`quick10Q_round`; the largest error found is `3.81·2^-63`), and the test multiplies `d` by `1 + 21/2048`. The exact powers `10^n` pass it. No axiom (`quick10Fn_spec`).
+
+### The second stage
+
+`mathri_exp10_cr_dd` runs the fast path of [Programs](#programs) with `exp2`'s Ziv test, and otherwise, and for every subnormal result, an accurate path: `exp2`'s straight-line integer program after the binary64 `exp`'s reduction with the constant of base 10 (`Mathri/Exp10/F64/CR/`):
 
     A  = m·2^(E-967)                                    the significand and exponent of |x|, A < 2^117
     P  = ⌊A·I/2^128⌋,  I = ⌊2^148·log2 10⌋              ≈ |x·log2 10|·2^128

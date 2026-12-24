@@ -114,6 +114,39 @@ The exp path runs the kernel at `-2a = -(a + a)` (exact): `(th, fl, sb)`, `th + 
 
 `Ph + Pl` is within `60·2^-69·A + 2^-200` of `A` (`th_V`), so `nh + nl` and `dh + dl` are within `2^-64` of `1/2 - A` and `1/2 + A` and their quotient within `2^-61` of `tanh a` (`th_ratio`). The quotient takes one division: with `D = dh + dl`, `Q = (nh + nl)/D` and `|inv·D - 1| ≤ e`, the sum `s` of the two FMA remainders is `D·(Q - q0)` up to its rounding, and `s·inv + q0 - Q = (s - R)·inv + (Q - q0)·(inv·D - 1)`, so the result before the last rounding is within `|Q|·e·(e + 2^-52) + 2^-71` of `Q` (`thDiv1_real` in `P0/TanhDiv.lean`). `inv = RN(1/dh)` gives `e = 2^-49`, and the last FMA rounds faithfully (`thDiv1F_good`): `tanh a ≥ 1/9` there, so half an ulp is at least `2^-57.2`. From `a = 19` up, `tanh a` is within `2^-53` below 1 (`tanh_big`), so `1` is within an ulp. `0x40330fc1931f09ca` is the least word with `RN(tanh a) = 1`. `±∞` give `±1`, NaN gives NaN, `±0` give `±0`. `tanhP0Fn64_spec` in `P0/TanhSpec.lean`; the program is `Mathri.Sinh.F64.P0.GenTanh.tanh_p0`. The largest error measured is 0.5254 ulp.
 
+### The first stages of `cr`
+
+`mathri_sinh_cr`, `mathri_cosh_cr` and `mathri_tanh_cr` with FMA have two stages. The first is a short kernel in plain binary64 with a rounding test. Where the test fails, and outside the first stage's range, the program calls the second stage out of line: the whole programs `mathri_sinh_cr_dd`, `mathri_cosh_cr_dd` and `mathri_tanh_cr_dd` (work versions), which the next sections describe as `cr`. No first stage needs an axiom.
+
+| | Range of the first stage | Second stage on `\|x\| ≤ π/2` |
+|---|---|---|
+| `sinh` | `1/16 ≤ \|x\| < 3.4` | 5.8%: 4% below `1/16`, 1.8% by the test |
+| `cosh` | `2^-26 ≤ \|x\| < 3.4` | 0.7% |
+| `tanh` | `1/16 ≤ \|x\| < 4` | 4.8%: 4% below `1/16`, 0.8% by the test |
+
+**`sinh` and `cosh`** ([`HypQuickFn.lean`](../Mathri/Sinh/F64/CR/HypQuickFn.lean), `quickSinhFn`, `quickCoshFn`) take `e^x/2` and `e^-x/2` from one reduction of the signed `x`:
+
+    k, r                                               exp's reduction by log 2/512 (exp.md), with a biased shifter
+    tp, lp;  tm, lm                                    2^(±k/512)/2 = t·(1 + l), t with 42 bits (expm1's table)
+    e = fma(r², C4, 1/2);  o = C3·r                    the even and the odd part
+    qp = fma(r², e + o, r + fma(lp, r, lp))            e^r - 1, with lp
+    qm = fma(r², e - o, fma(-lm, r, lm) - r)           e^-r - 1, with lm
+    h = tp ∓ tm                                        exact
+    l = fma(tp, qp, ∓(tm·qm));  g = (tp + tm)·0x1.64p-61
+    h + l, if h + (l - g) = h + (l + g)
+
+The bias of the shifter halves both exponentials, and the word of `e^-x` comes from that of `e^x` by one subtraction. The error is at most `4.86·2^-63·(tp + tm)`, `3.66·2^-63` in the largest case found, and the width `g` is `5.56·2^-63` (`HypQuick.lean`).
+
+**`tanh`** ([`TanhQuickFn.lean`](../Mathri/Sinh/F64/CR/TanhQuickFn.lean), `tqFn`) takes 32 intervals to an octave, a row `T + Tl = tanh c`, `A + Al = 1 - tanh² c` at the midpoint `c` of each, and `r = x - c`, exact:
+
+    w = r²;  P = 1 + 2w/21;  Q = 1 + 3w/7 + w²/105;  h = -w·(1/3 + w/105)      tanh r ≈ r·P/Q, h = P - Q
+    v = T·r;  g = (h - v·P)/(Q + v·P)
+    l = fma(A, r, fma(A·r, g, fma(r, Al, Tl)))
+    y = T + l;  d = (T - y) + l                                                exact
+    y, if |y| - (|d| + 1.5·2^-53·|l| + 2^-100) = |y|
+
+(for `x > 0`; the program puts the sign of `x` on `T`, `Tl` and `r`). It is the addition formula `tanh(c + r) = T + (1 - T²)·τ/(1 + T·τ)`, `τ = tanh r`, written as `A·r·(1 + g)`: `g` stays below `1/30`, so the rounding of the quotient and of its two sides costs a quarter of a unit of `l`. `T + l` is within `1.45·2^-53·|l| + 2^-101` of `tanh x` (`tq_err`, [`TanhQuickErr.lean`](../Mathri/Sinh/F64/CR/TanhQuickErr.lean)); the largest error found is 0.78 of the test's width. The gap below `|y|` is at most the gap above, so one subtraction tests both sides (`rn_gap`, `tqEnd_spec`). The kernel checks the table ([`tools/synth_tanh64_quick.py`](../tools/synth_tanh64_quick.py)) against the 256th powers of an exponential series (`tqTabOK`).
+
 ### `cosh`: correct rounding
 
 `mathri_cosh_cr` (`Mathri.Sinh.F64.CR.Inst`) runs `p0`'s shell with one more branch, `|x| < 2^-26` giving `1` (`roundAt_cosh_tiny`), and on `a = |x|` a fast path, Ziv's test, and on failure an accurate path on integers (`Mathri/Sinh/F64/CR/`).
