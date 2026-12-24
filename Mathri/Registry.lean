@@ -170,6 +170,7 @@ public import Mathri.Atan.F32.P13.Inst
 public import Mathri.Atan.F64.CR.Inst
 public import Mathri.Atan.F64.IN.Inst
 public import Mathri.Atan2.F64.CR.Inst
+public import Mathri.Atan2.F64.CR.ZInst
 public import Mathri.Atan2.F64.IN.Inst
 public import Mathri.Atan2.F64.P0.Inst
 public import Mathri.Atan2.F64.P0.XInst
@@ -230,6 +231,7 @@ public import Mathri.Atanpi.F64.IN.AcosGen
 public import Mathri.Atanpi.F64.P0.AcosGen
 public import Mathri.Atanpi.F64.P0.Atan2Gen
 public import Mathri.Atanpi.F64.CR.Atan2Gen
+public import Mathri.Atanpi.F64.CR.Atan2ZGen
 public import Mathri.Atanpi.F64.IN.Atan2Gen
 public import Mathri.Asinh.F32.Inst
 public import Mathri.Asinh.F32.CR.CellPoly.Inst
@@ -1101,7 +1103,7 @@ def atan2pi : Fam where
   ladder := [prog Atanpi.ofAtan2pi Atanpi.F64.P13.Atan2Gen.p13,
     prog Atanpi.ofAtan2pi Atanpi.F64.P4.Atan2Gen.p4,
     prog Atanpi.ofAtan2pi Atanpi.F64.P0.Atan2Gen.p0,
-    prog Atanpi.ofAtan2piCR Atanpi.F64.CR.Atan2Gen.cr]
+    progV Atanpi.ofAtan2piCR Atanpi.F64.CR.Atan2ZGen.cr Atanpi.F64.CR.Atan2Gen.cr]
   ladderNoFma := [prog Atanpi.ofAtan2pi Atanpi.F64.P0.Atan2Gen.p0NoFma,
     prog Atanpi.ofAtan2piCR Atanpi.F64.CR.Atan2Gen.crNoFma]
 
@@ -1817,7 +1819,7 @@ def atan2 : Fam where
     prog Atan2.ofAtan2 Atan2.F64.P12.Inst.atan2_p12,
     prog Atan2.ofAtan2 Atan2.F64.P3.Inst.atan2_p3,
     prog Atan2.ofAtan2 Atan2.F64.P0.XInst.atan2_p0,
-    prog Atan2.ofAtan2CR Atan2.F64.CR.Inst.atan2_cr]
+    progV Atan2.ofAtan2CR Atan2.F64.CR.ZInst.atan2_cr Atan2.F64.CR.Inst.atan2_cr]
   ladderNoFma := [prog Atan2.ofAtan2 Atan2.F64.P0.Inst.atan2_p0NoFma,
     prog Atan2.ofAtan2CR Atan2.F64.CR.Inst.atan2_crNoFma]
 
