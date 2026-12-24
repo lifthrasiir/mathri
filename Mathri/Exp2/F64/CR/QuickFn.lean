@@ -1,0 +1,138 @@
+/-
+The correctly rounded binary64 `exp2` in two stages, as a MathriIR program and its Lean model:
+
+    if 2^-54 ≤ |x| < 900                      one comparison of the word; excludes NaN, ±∞
+      s = x + SH;  r = x - (s - SH)           SH = 1.5·2^43: r = x - n/512 exactly, |r| ≤ 2^-10
+      v = bits(s)                             ends in n = 512·k + j
+      t  = ofBits(T[2·j] + (v <<< 43))        2^k·RN(2^(j/512)) (`QuickTable`)
+      tr = ofBits(T[2·j + 1])                 the relative rest of the table
+      P = fma(r², fma(r, C4, C3), fma(r, C2, C1));  q = fma(r, P, tr)
+      y = fma(t, q, t)                        the result
+      d = fma(t, q, t - y)                    V - y for V = t + t·q, t - y exact
+      if fma(d, 1 + 2^-7, y) = y then y       the rounding test (`QuickTest`)
+      else slow(x)
+    else slow(x)
+
+`slow` is a whole correctly rounded `exp2`, called cold. The test feeds only the branch: `y` is
+returned as it is computed. It fails on about 0.8% of the inputs. Below 900, `d` is far enough from
+the subnormal numbers to raise no underflow.
+-/
+module
+
+public import Mathri.Exp2.F64.AnyMode.Fn
+public import Mathri.Exp2.F64.CR.QuickTable
+public import Mathri.IR.Cold
+
+@[expose] public section
+
+namespace Mathri.Exp2
+
+open Mathri.IR FloatLib.Floats
+open Mathri.F64 (d64)
+
+/-- The words of the coefficients of `(b^r - 1)/r`. -/
+structure QuickWords where
+  wC1 : Nat
+  wC2 : Nat
+  wC3 : Nat
+  wC4 : Nat
+
+/-- The word of `2^-54`. -/
+def wQuickLo : BitVec 64 := 0x3c90000000000000#64
+/-- The word of `900`. -/
+def wQuickHi : BitVec 64 := 0x408c200000000000#64
+/-- The word of `1 + 2^-7`, the factor of the rounding test. -/
+def wQuickC : Nat := 0x3ff0200000000000
+
+/-! ## The Lean model -/
+
+/-- `P ≈ (2^r - 1)/r`. -/
+def quickPF (W : QuickWords) (r : Binary64) : Binary64 :=
+  ExecFloat.Binary.fma (r * r) (ExecFloat.Binary.fma r (d64 W.wC4) (d64 W.wC3))
+    (ExecFloat.Binary.fma r (d64 W.wC2) (d64 W.wC1))
+
+/-- The kernel: `t` and `q` with `t + t·q ≈ 2^x`. -/
+def quickTQ (W : QuickWords) (T : List (BitVec 64)) (x : Binary64) : Binary64 × Binary64 :=
+  let s := x + d64 wSH43
+  let r := x - (s - d64 wSH43)
+  let v := BitVec.ofNat 64 (ExecFloat.Binary.toNatBits s)
+  (quickTF T v, ExecFloat.Binary.fma r (quickPF W r) (quickTrF T v))
+
+/-- `y = RN(t + t·q)` when it passes the rounding test with the factor `C`, else `z`. -/
+def quickEndF (C : Nat) (t q z : Binary64) : Binary64 :=
+  let y := ExecFloat.Binary.fma t q t
+  let d := ExecFloat.Binary.fma t q (t - y)
+  if BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (ExecFloat.Binary.fma d (d64 C) y)) =
+      BitVec.ofNat 64 (ExecFloat.Binary.toNatBits y) then y else z
+
+/-- `fast x` where the word of `|x|` is in `[lo, hi)`, `slow x` elsewhere. -/
+def quickShellF (lo hi : BitVec 64) (fast slow : Binary64 → Binary64) (x : Binary64) : Binary64 :=
+  if ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64) - lo).toNat <
+      (hi - lo).toNat then fast x
+  else slow x
+
+/-- The whole function. -/
+def quickF (W : QuickWords) (T : List (BitVec 64)) (slow : Binary64 → Binary64) :
+    Binary64 → Binary64 :=
+  quickShellF wQuickLo wQuickHi
+    (fun x => quickEndF wQuickC (quickTQ W T x).1 (quickTQ W T x).2 (slow x)) slow
+
+/-! ## The program -/
+
+/-- The end of the first stage on `q` (variable 0) and `t` (variable `it`), then `slow`. -/
+def quickEndIR (C : Nat) {Γ : List Ty} (t : Var (.f64 :: Γ) .f64)
+    (slow : Exp (.f64 :: .f64 :: .f64 :: Γ) .f64) : Exp (.f64 :: Γ) .f64 :=
+  -- y: [y, q, …]
+  .let_ (.fma64 (.var t) (v# 0) (.var t))
+  -- d: [d, y, q, …]
+  (.let_ (.fma64 (.var t.succ) (v# 1) (.sub64 (.var t.succ) (v# 0)))
+    (.ite (.eq (.bits64 (.fma64 (v# 0) (.f64 C) (v# 1))) (.bits64 (v# 1))) (v# 1) slow))
+
+/-- `fast` where the word of `|x|` is in `[lo, hi)`, `slow` elsewhere. -/
+def quickShellIR (lo hi : BitVec 64) (fast slow : Exp [.f64] .f64) : Exp [.f64] .f64 :=
+  .ite (.ult (.isub (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word lo))
+    (.word (hi - lo))) fast slow
+
+/-- The lookup of `t` and `tr` by the word `v` (variable 0), then `k` on `[tr, t, i, v, …]`. -/
+def quickTabIR (T : List (BitVec 64)) {Γ : List Ty} {τ : Ty}
+    (k : Exp (.f64 :: .f64 :: .u64 :: .u64 :: Γ) τ) : Exp (.u64 :: Γ) τ :=
+  -- i: [i, v, …]
+  .let_ (.shl (.and (v# 0) (.word 511#64)) 1)
+  -- t: [t, i, v, …]
+  (.let_ (.ofBits64 (.iadd (.table T (.trunc (v# 0))) (.shl (v# 1) 43)))
+  -- tr: [tr, t, i, v, …]
+  (.let_ (.ofBits64 (.table T (.trunc (.iadd (v# 1) (.word 1#64))))) k))
+
+/-- The end of the kernel on `[tr, t, i, v, r]`: the polynomial, `q` and the test. -/
+def quickPolyIR (W : QuickWords) (C : Nat) {Γ : List Ty}
+    (slow : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .u64 :: .u64 :: .f64 :: Γ) .f64) :
+    Exp (.f64 :: .f64 :: .u64 :: .u64 :: .f64 :: Γ) .f64 :=
+  -- r2: [r2, tr, t, i, v, r, …]
+  .let_ (.mul64 (v# 4) (v# 4))
+  -- P: [P, r2, tr, t, i, v, r, …]
+  (.let_ (.fma64 (v# 0) (.fma64 (v# 5) (.f64 W.wC4) (.f64 W.wC3))
+      (.fma64 (v# 5) (.f64 W.wC2) (.f64 W.wC1)))
+  -- q: [q, P, r2, tr, t, i, v, r, …]
+  (.let_ (.fma64 (v# 6) (v# 0) (v# 2))
+    (quickEndIR C (.succ (.succ (.succ (.succ .zero)))) slow)))
+
+/-- The program. -/
+def quickFn (W : QuickWords) (T : List (BitVec 64)) (slow : Fn1D) (slowName name : String) : Fn1D :=
+  ⟨name, quickShellIR wQuickLo wQuickHi
+    -- s: [s, x]
+    (.let_ (.add64 (v# 0) (.f64 wSH43))
+    -- r: [r, s, x]
+    (.let_ (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH43)))
+    -- v: [v, r, s, x]
+    (.let_ (.bits64 (v# 1))
+      (quickTabIR T (quickPolyIR W wQuickC (slow.cold slowName (v# 11)))))))
+    (slow.cold slowName (v# 0))⟩
+
+theorem quickFn_run (W : QuickWords) (T : List (BitVec 64)) (slow : Fn1D) (slowName name : String)
+    (x : Binary64) : (quickFn W T slow slowName name).run x = quickF W T slow.run x := by
+  unfold quickFn quickShellIR quickTabIR quickPolyIR quickEndIR quickF quickShellF Fn1D.cold
+    Fn1D.run Exp.eval
+  simp only [Exp.evalP, Env.get, Env.pushT, List.reverseAux, decide_eq_true_eq]
+  rfl
+
+end Mathri.Exp2

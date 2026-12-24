@@ -1,0 +1,23 @@
+/-
+`mathri_exp2_cr`: the correctly rounded binary64 `exp2` in two stages (`Mathri.Exp2.quickFn`), the
+second of which is the program before it (`Mathri.Exp2.F64.Inst.cr`, now a work version). Under
+`Mathri.TMD.exp2_tmd`, which only the second stage needs.
+-/
+module
+
+public import Mathri.Exp2.F64.CR.Quick
+public import Mathri.Exp2.F64.CR.QuickData
+public import Mathri.Exp2.F64.Inst
+
+@[expose] public section
+
+namespace Mathri.Exp2.F64.CR.Gen
+
+open Mathri.Exp2
+
+def certified : CertifiedExp2CR where
+  fn := quickFn QuickData.C QuickData.T512 Inst.cr.fn "exp2_cr_full" "mathri_exp2_cr"
+  theorem_ := "Mathri.Exp2.F64.CR.Gen.certified"
+  sound := quickFn_spec QuickData.inst Inst.cr.sound _ _
+
+end Mathri.Exp2.F64.CR.Gen

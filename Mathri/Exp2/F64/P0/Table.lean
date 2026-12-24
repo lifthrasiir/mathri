@@ -25,7 +25,8 @@ denominators small before taking high powers in `decide +kernel`. -/
 def truncQ (x : ℚ) (k : ℕ) : ℚ :=
   ((x.num * (2 : ℤ) ^ k) / (x.den : ℤ) : ℤ) / (2 : ℚ) ^ k
 
-private theorem truncQ_bounds {x : ℚ} {k : ℕ} :
+/-- `truncQ x k` is `x` rounded down to a multiple of `2^-k`. -/
+theorem truncQ_bounds {x : ℚ} {k : ℕ} :
     (truncQ x k : ℝ) ≤ (x : ℝ) ∧ (x : ℝ) ≤ (truncQ x k : ℝ) + 1 / 2 ^ k := by
   have hd : (0 : ℤ) < x.den := Int.natCast_pos.mpr x.pos
   have hdR : (0 : ℝ) < (x.den : ℝ) := by exact_mod_cast hd

@@ -19,31 +19,6 @@ open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
 set_option exponentiation.threshold 5000
 
-private theorem truncQ_bounds {x : ℚ} {k : ℕ} :
-    (truncQ x k : ℝ) ≤ (x : ℝ) ∧ (x : ℝ) ≤ (truncQ x k : ℝ) + 1 / 2 ^ k := by
-  have hd : (0 : ℤ) < x.den := Int.natCast_pos.mpr x.pos
-  have hdR : (0 : ℝ) < (x.den : ℝ) := by exact_mod_cast hd
-  have hkR : (0 : ℝ) < 2 ^ k := by positivity
-  set q : ℤ := (x.num * (2 : ℤ) ^ k) / (x.den : ℤ)
-  have h1 : q * (x.den : ℤ) ≤ x.num * (2 : ℤ) ^ k := Int.ediv_mul_le _ hd.ne'
-  have h2 : x.num * (2 : ℤ) ^ k < (q + 1) * (x.den : ℤ) := by
-    have := Int.emod_lt_of_pos (x.num * (2 : ℤ) ^ k) hd
-    have hdiv := Int.mul_ediv_add_emod (x.num * (2 : ℤ) ^ k) (x.den : ℤ)
-    linarith only [this, hdiv]
-  have h1R : (q : ℝ) * (x.den : ℝ) ≤ (x.num : ℝ) * 2 ^ k := by exact_mod_cast h1
-  have h2R : (x.num : ℝ) * 2 ^ k ≤ ((q : ℝ) + 1) * (x.den : ℝ) := by
-    have : (x.num : ℝ) * 2 ^ k < ((q : ℝ) + 1) * (x.den : ℝ) := by exact_mod_cast h2
-    linarith only [this]
-  have hxR : (x : ℝ) = (x.num : ℝ) / (x.den : ℝ) := by rw [Rat.cast_def]
-  have htR : (truncQ x k : ℝ) = (q : ℝ) / 2 ^ k := by
-    unfold truncQ; push_cast; rfl
-  rw [hxR, htR]
-  constructor
-  · rw [div_le_div_iff₀ hkR hdR]; linarith only [h1R]
-  · rw [show (q : ℝ) / 2 ^ k + 1 / 2 ^ k = ((q : ℝ) + 1) / 2 ^ k by ring,
-      div_le_div_iff₀ hdR hkR]
-    linarith only [h2R]
-
 /-- Interleaved 512-entry `(Th, Trel)` table check for the `exp2` program of every mode. -/
 def anyTabOK (T : List (BitVec 64)) : Bool :=
   T.length == 1024 && (List.range 512).all fun j =>
