@@ -1,0 +1,136 @@
+/-
+A binary32 function by cells of degree 7 centred on the multiples of `2^-k`, to nearest: the program
+shared by `mathri_erff_cr` and `mathri_erfcf_cr` (docs/erff.md, docs/erfcf.md).
+
+    round-to-nearest-even only (`Mathri.F32.dualFn`):
+    s = x + 1.5·2^(23-k),   i = word(s) - (word(1.5·2^(23-k)) - J)
+    i < N:      h = (double)(x - (s - 1.5·2^(23-k)))        exact
+                y = Σ T[8i + n]·hⁿ, n = 0 … 7               Estrin's scheme with FMA
+                (float)y
+    otherwise, and in the other modes: the program `g` of every mode, a cold call
+
+One table holds the rows, 8 words each. There is no exception list: the certificate of an instance
+checks the inputs next to a midpoint one by one.
+-/
+module
+
+public import Mathri.Erf.F32.MagicRed
+public import Mathri.Erf.Estrin
+public import Mathri.F32.Dual
+public import Mathri.IR.Mode
+
+@[expose] public section
+
+namespace Mathri.Erf
+
+open Mathri.IR Mathri.F64 FloatLib.Floats
+
+/-- The row `i` of a table of 8 words a row. -/
+def rowOf (T : List (BitVec 64)) (i : BitVec 32) : List ℕ :=
+  (List.range 8).map fun n => (T.getD ((i <<< 3 + BitVec.ofNat 32 n).toNat % T.length) 0).toNat
+
+/-- An instance: cells of width `2^-k`, the first centred on `-J·2^-k`, `N` of them, and the rows. -/
+structure EstW where
+  k : ℕ
+  J : ℕ
+  N : ℕ
+  T : List (BitVec 64)
+
+/-- The kernel. -/
+def estKer (W : EstW) (x : Binary32) : Binary64 :=
+  Tr.est8.flt (extF (x - magT W.k x)) (rowOf W.T (magI W.k W.J x))
+
+/-- The kernel's IR, in the context `[h, i, …]`. -/
+def estIR {Γ : List Ty} (T : List (BitVec 64)) : Exp (.f64 :: .u32 :: Γ) .f64 :=
+  .let_ (.shl (v# 1) 3) <|
+  .let_ (.mul64 (v# 1) (v# 1)) <|
+  .let_ (.mul64 (v# 0) (v# 0)) <|
+  -- [h4, h2, r, h, i, …]
+  let c (n : ℕ) : Exp (.f64 :: .f64 :: .u32 :: .f64 :: .u32 :: Γ) .f64 :=
+    .ofBits64 (.table T (.iadd (v# 2) (.word (BitVec.ofNat 32 n))))
+  let q (n : ℕ) : Exp (.f64 :: .f64 :: .u32 :: .f64 :: .u32 :: Γ) .f64 :=
+    .fma64 (v# 1) (.fma64 (v# 3) (c (n + 3)) (c (n + 2))) (.fma64 (v# 3) (c (n + 1)) (c n))
+  .fma64 (v# 0) (q 4) (q 0)
+
+theorem rowOf_getD (T : List (BitVec 64)) (i : BitVec 32) {n : ℕ} (hn : n < 8) :
+    (rowOf T i).getD n 0 = (T.getD ((i <<< 3 + BitVec.ofNat 32 n).toNat % T.length) 0).toNat := by
+  unfold rowOf
+  simp only [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hn,
+    Option.map_some, Option.getD_some]
+
+theorem estIR_evalP (T : List (BitVec 64)) (pool : Nat → Binary32) {Γ : List Ty} (h : Binary64)
+    (i : BitVec 32) (ρ : Env Γ) :
+    (estIR T).evalP pool (.cons h (.cons i ρ)) = Tr.est8.flt h (rowOf T i) := by
+  simp only [Tr.est8, Tr.quad, Tr.h4, Tr.h2, Tr.flt, Nat.reduceAdd,
+    rowOf_getD T i (show 0 < 8 by norm_num), rowOf_getD T i (show 1 < 8 by norm_num),
+    rowOf_getD T i (show 2 < 8 by norm_num), rowOf_getD T i (show 3 < 8 by norm_num),
+    rowOf_getD T i (show 4 < 8 by norm_num), rowOf_getD T i (show 5 < 8 by norm_num),
+    rowOf_getD T i (show 6 < 8 by norm_num), rowOf_getD T i (show 7 < 8 by norm_num)]
+  simp only [estIR, Exp.evalP, Env.get, Nat.reduceAdd, f64w]
+
+/-- The body to nearest, from the words `M` of the addend and `I` of the first cell. -/
+def estRnBody (M I N : ℕ) (T : List (BitVec 64)) (cold : String) (g : Exp [.f32] .f32) :
+    Exp [.f32] .f32 :=
+  .let_ (.add (v# 0) (.f32 M)) <|
+  .let_ (.isub (.bits (v# 0)) (.word (BitVec.ofNat 32 I))) <|
+  -- [i, s, x]
+  .ite (.expect (.ult (v# 0) (.word (BitVec.ofNat 32 N))) true)
+    (.rnd (.let_ (.ext (.sub (v# 2) (.sub (v# 1) (.f32 M)))) (estIR T)))
+    (.call (ps := [.f32]) cold .cold g (.tcons (v# 2) .tnil))
+
+theorem estRnBody_evalP (M I : ℕ) {N : ℕ} (T : List (BitVec 64)) (cold : String)
+    (g : Exp [.f32] .f32) (pool : Nat → Binary32) (x : Binary32) :
+    (estRnBody M I N T cold g).evalP pool (.cons x .nil) =
+      if (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits (x + pool M)) - BitVec.ofNat 32 I).toNat <
+          (BitVec.ofNat 32 N).toNat then
+        rndF (Tr.est8.flt (extF (x - (x + pool M - pool M)))
+          (rowOf T (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits (x + pool M)) - BitVec.ofNat 32 I)))
+      else g.evalP pool (.cons x .nil) := by
+  simp only [estRnBody, Exp.evalP, Env.get, decide_eq_true_eq, estIR_evalP, Env.pushT, rndF, extF]
+  rfl
+
+/-- The program to nearest: the cells, and elsewhere the function `g`, called `cold`. -/
+def estRnFn (W : EstW) (cold : String) (g : Fn1) (name : String) : Fn1 :=
+  ⟨name, estRnBody (magW W.k) (magW W.k - W.J) W.N W.T cold g.body⟩
+
+private theorem run_mk (name : String) (b : Exp [.f32] .f32) (x : Binary32) :
+    Fn1.run ⟨name, b⟩ x = b.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) := rfl
+
+/-- **The program to nearest is its model.** -/
+theorem estRnFn_run (W : EstW) (hN : W.N < 2 ^ 32) (cold : String) (g : Fn1) (name : String)
+    (x : Binary32) : (estRnFn W cold g name).run x =
+      if (magI W.k W.J x).toNat < W.N then rndF (estKer W x) else g.run x := by
+  have hg : g.run x = g.body.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) :=
+    run_mk g.name g.body x
+  rw [estRnFn, run_mk, estRnBody_evalP, hg]
+  simp only [estKer, magI, magT, magS, magM, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hN]
+  exact ite_congr rfl (fun _ => rfl) (fun _ => rfl)
+
+/-- The program: to nearest the cells, in the other modes `g`. -/
+def estFn (W : EstW) (cold : String) (g : Fn1) (name : String) : Fn1 :=
+  F32.dualFn name (estRnFn W cold g name) ⟨name, .call (ps := [.f32]) cold .cold g.body (.tcons (v# 0) .tnil)⟩
+
+theorem estFn_runM (W : EstW) (cold : String) (g : Fn1) (name : String) (m : Mode) :
+    (estFn W cold g name).runM m =
+      if m = .nearest then (estRnFn W cold g name).run else g.runM m := by
+  unfold estFn
+  rw [F32.dualFn_runM]
+  rfl
+
+/-- The check of an input: in a cell, the result is that of `g`. -/
+def estSameOK (W : EstW) (g : Fn1) (w : ℕ) : Bool :=
+  !decide ((magI W.k W.J (ExecFloat.Binary.ofNatBits w)).toNat < W.N) ||
+    decide (ExecFloat.Binary.toNatBits (rndF (estKer W (ExecFloat.Binary.ofNatBits w))) =
+      ExecFloat.Binary.toNatBits (g.run (ExecFloat.Binary.ofNatBits w)))
+
+/-- An input that passes the check. -/
+theorem estSameOK_run {W : EstW} {g : Fn1} {x : Binary32}
+    (h : estSameOK W g (ExecFloat.Binary.toNatBits x) = true)
+    (hi : (magI W.k W.J x).toNat < W.N) : rndF (estKer W x) = g.run x := by
+  unfold estSameOK at h
+  rw [ExecFloat.Binary.ofNatBits_toNatBits] at h
+  simp only [hi, decide_true, Bool.not_true, Bool.false_or, decide_eq_true_eq] at h
+  rw [← ExecFloat.Binary.ofNatBits_toNatBits (rndF (estKer W x)), h,
+    ExecFloat.Binary.ofNatBits_toNatBits]
+
+end Mathri.Erf
