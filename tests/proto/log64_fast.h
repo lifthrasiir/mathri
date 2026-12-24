@@ -71,7 +71,7 @@ __attribute__((noinline)) double proto_log(double x) {
   double s = FMA(f, Le_CH, r->lh), lo = FMA(f, Le_CL, r->ll);
   double h = s + v, l0 = ((s - h) + v) + lo;
   double l = FMA(v2, QUINT(e, v, v2), l0);
-  FINISH(5.5, slow_log(x), y)
+  FINISH(Le_CE, slow_log(x), y)
 }
 
 __attribute__((noinline)) double proto_log2(double x) {
@@ -82,7 +82,7 @@ __attribute__((noinline)) double proto_log2(double x) {
   double s = f + r->lh, lt = FMA(v, L2_C0L, r->ll);
   double h = s + th, l0 = ((s - h) + th) + (tl + lt);
   double l = FMA(v2, QUINT(2, v, v2), l0);
-  FINISH(7.0, slow_log2(x), y)
+  FINISH(L2_CE, slow_log2(x), y)
 }
 
 __attribute__((noinline)) double proto_log10(double x) {
@@ -93,7 +93,7 @@ __attribute__((noinline)) double proto_log10(double x) {
   double s = FMA(f, L10_CH, r->lh), lt = FMA(v, L10_C0L, FMA(f, L10_CL, r->ll));
   double h = s + th, l0 = ((s - h) + th) + (tl + lt);
   double l = FMA(v2, QUINT(10, v, v2), l0);
-  FINISH(2.0, slow_log10(x), y)
+  FINISH(L10_CE, slow_log10(x), y)
 }
 
 /* log(X + T), X in [2^-1022, 2^1022): with d = T·2^-k·R, log(1 + v + d) = log(1 + v) + d·(1 - v)
@@ -112,10 +112,11 @@ __attribute__((noinline)) double proto_log10(double x) {
 
 __attribute__((noinline)) double proto_log1p(double x) {
   uint64_t ux = bits(x), ax = ux & UINT64_C(0x7fffffffffffffff);
-  if (UNLIKELY(!MID(ax) || ux >= UINT64_C(0xbff0000000000000))) return slow_log1p(x);
-  double X = 1 + x, b = X - 1, T = (1 - (X - b)) + (x - b);
+  if (UNLIKELY(ax - UINT64_C(0x3e50000000000000) >= UINT64_C(0x04f0000000000000) || ux >= UINT64_C(0xbff0000000000000)))
+    return slow_log1p(x);
+  double X = 1 + x, T = x - (X - 1); /* exact below 2^53, where X - 1 is */
   LOGK(X, T)
-  FINISH(6.5, slow_log1p(x), y)
+  FINISH(Le_CE_D1, slow_log1p(x), y)
 }
 
 __attribute__((noinline)) double proto_asinh(double x) {
@@ -124,14 +125,14 @@ __attribute__((noinline)) double proto_asinh(double x) {
   double a = ABS(x), X, T;
   if (__builtin_expect(a < 0x1p25, 1)) {
     double p = a * a, pl = FMA(a, a, -p);
-    double sh = p + 1, b = sh - 1, sl = (1 - (sh - b)) + (p - b);
+    double sh = p + 1, sl = p - (sh - 1);
     double q = SQRT(sh), i = 0.5 / q, rl = (FMA(-q, q, sh) + (sl + pl)) * i;
     X = q + a, T = (a - (X - q)) + rl;
   } else {
     X = a + a, T = 0.5 / a;
   }
   LOGK(X, T)
-  FINISH(8.5, slow_asinh(x), dbl(bits(y) | SIGNOF(x)))
+  FINISH(Le_CE_D3, slow_asinh(x), dbl(bits(y) | SIGNOF(x)))
 }
 
 __attribute__((noinline)) double proto_acosh(double x) {
@@ -148,7 +149,7 @@ __attribute__((noinline)) double proto_acosh(double x) {
     X = x + x, T = -0.5 / x;
   }
   LOGK(X, T)
-  FINISH(8.5, slow_acosh(x), y)
+  FINISH(Le_CE_D3, slow_acosh(x), y)
 }
 
 __attribute__((noinline)) double proto_atanh(double x) {
@@ -159,6 +160,6 @@ __attribute__((noinline)) double proto_atanh(double x) {
   double q = n / D, i = 1 / D;
   double T = (FMA(-q, D, n) + FMA(-q, dl, nl)) * i;
   LOGK(q, T)
-  FINISH(8.5, slow_atanh(x), 0.5 * y)
+  FINISH(Le_CE_D3, slow_atanh(x), 0.5 * y)
 }
 #endif

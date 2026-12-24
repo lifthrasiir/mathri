@@ -35,10 +35,13 @@ def lfSc (X : Binary64) : Binary64 := ExecFloat.Binary.ofNatBits ((2047#64 - lfK
 /-- `d = T·(2^-k·R)`. -/
 def lfD (P : LFWords) (X T : Binary64) : Binary64 := T * (lfSc X * l64Tab P.R (lfI X))
 
-/-- `log(X + T)`, or `slow`. -/
-def lfDD (P : LFWords) (X T slow : Binary64) : Binary64 :=
-  lfEnd P (lfV P X) (lfS P X) (lfV P X)
-    (lfLo P X + ExecFloat.Binary.fma (-(lfV P X)) (lfD P X T) (lfD P X T)) slow
+/-- The rest `a`. -/
+def lfDA (P : LFWords) (X T : Binary64) : Binary64 :=
+  lfLo P X + ExecFloat.Binary.fma (-(lfV P X)) (lfD P X T) (lfD P X T)
+
+/-- `f` of `log(X + T)`, or `slow`. -/
+def lfDD (P : LFWords) (X T : Binary64) (f : Binary64 → Binary64) (slow : Binary64) : Binary64 :=
+  lfEndF P (lfV P X) (lfS P X) (lfV P X) (lfDA P X T) f slow
 
 /-! ## The error -/
 
@@ -154,14 +157,17 @@ private theorem lfSc_spec {X : Binary64} {k : ℤ} (hk : (lfK X).toNat = k + 102
   exact ⟨f, by rw [v, wordAbs_exp, show ((2047 - q : ℕ) : ℤ) - 1023 = -k by omega]⟩
 
 set_option maxHeartbeats 1000000 in
-/-- **The kernel**: where the test passes, `RN(Y)`, for `Y` within `2^-71·|Y|` of `log(X + T)`. -/
+/-- **The kernel**: where the test passes, `h + l` is `RN(Y)`, for `Y` within `2^-71·|Y|` of
+`log(X + T)`. -/
 theorem lfDD_spec {P : LFWords} {Llo Lhi ch cl c0h c0l κ B φ cE p0 p1 p2 p3 p4 p5 : ℚ}
     (hI : LFInst P 1 Llo Lhi ch cl c0h c0l) (hQ : LFPoly P (lfG 1) κ B φ cE p0 p1 p2 p3 p4 p5)
-    {X T slow : Binary64} {Y : ℝ} (hκ : κ ≤ 3) (fX : Fin64 X) (fT : Fin64 T) (hX0 : 2 ^ (-1022 : ℤ) ≤ val X)
+    {X T : Binary64} {Y : ℝ} (hκ : κ ≤ 3) (fX : Fin64 X) (fT : Fin64 T)
+    (hX0 : 2 ^ (-1022 : ℤ) ≤ val X)
     (hX1 : val X ≤ 2 ^ (1020 : ℤ)) (hT : |val T| ≤ κ / 2 ^ 53 * val X)
     (hY0 : 1 / 2 ^ 27 ≤ |Y|) (hY : |Real.log (val X + val T) - Y| ≤ |Y| / 2 ^ 71)
-    (hs : Fin64 slow ∧ val slow = Model.roundAt fmt Y) :
-    Fin64 (lfDD P X T slow) ∧ val (lfDD P X T slow) = Model.roundAt fmt Y := by
+    (hs : ¬ 0 < (lfOut P (lfV P X) (lfS P X) (lfV P X) (lfDA P X T)).2.toNat) :
+    Fin64 (lfOut P (lfV P X) (lfS P X) (lfV P X) (lfDA P X T)).1 ∧
+      val (lfOut P (lfV P X) (lfS P X) (lfV P X) (lfDA P X T)).1 = Model.roundAt fmt Y := by
   obtain ⟨k, r, h⟩ := lfRed_spec hI fX hX0
   have hv := h.hv
   have fv := h.fv
@@ -250,7 +256,7 @@ theorem lfDD_spec {P : LFWords} {Llo Lhi ch cl c0h c0l κ B φ cE p0 p1 p2 p3 p4
   obtain ⟨fa, va⟩ := add_ok h.flo fd1 (by
     have := abs_add_le (val (lfLo P X)) (val d1); linarith only [this, hlo1, b1])
   have ra : Rnd (val (lfLo P X + d1)) (val (lfLo P X) + val d1) := by rw [Rnd, va]; exact rn_err _
-  unfold lfDD
+  unfold lfDA at hs ⊢
   have hG : lfG 1 (val (lfV P X)) = Real.log (1 + val (lfV P X)) - val (lfV P X) := by
     rw [lfG, div_one]
   have hvv : val (lfV P X) = 0 ∨ 1 / 2 ^ 100 ≤ |val (lfV P X)| :=
@@ -312,7 +318,7 @@ theorem lfDD_spec {P : LFWords} {Llo Lhi ch cl c0h c0l κ B φ cE p0 p1 p2 p3 p4
   have hlod : |val (lfLo P X) + val d1| ≤ |val (lfS P X) + val (lfV P X)| / 2 ^ 28 + 8 / 10 / 2 ^ 51 :=
     (abs_add_le _ _).trans (add_le_add hlo b1)
   obtain ⟨ea, ba⟩ := ra.abs_le hlod
-  refine lfEnd_spec hQ fv h.fs fv fa hv h.hsg h.hsb hv1 hvv (by linarith only [hM, hY0])
+  refine lfOut_spec hQ fv h.fs fv fa hv h.hsg h.hsb hv1 hvv (by linarith only [hM, hY0])
     (by linarith only [hM, hY0, ba]) ?_ hs
   rw [hG]
   have e : val (lfS P X) + val (lfV P X) + val (lfLo P X + d1) +
@@ -327,5 +333,15 @@ theorem lfDD_spec {P : LFWords} {Llo Lhi ch cl c0h c0l κ B φ cE p0 p1 p2 p3 p4
   have a2 := abs_add_le (val (lfLo P X + d1) - (val (lfLo P X) + val d1))
       (val (lfS P X) + val (lfLo P X) - (k * Real.log 2 - Real.log r))
   linarith only [a1, a2, ea, hs4, hreal, hM, hY0]
+
+/-- `lfDD`, from its slow path. -/
+theorem lfDD_of {P : LFWords} {X T slow : Binary64} {f : Binary64 → Binary64} {Q : Binary64 → Prop}
+    (h : ¬ 0 < (lfOut P (lfV P X) (lfS P X) (lfV P X) (lfDA P X T)).2.toNat →
+      Q (f (lfOut P (lfV P X) (lfS P X) (lfV P X) (lfDA P X T)).1)) (hs : Q slow) :
+    Q (lfDD P X T f slow) := by
+  unfold lfDD lfEndF
+  split_ifs with hx
+  · exact hs
+  · exact h hx
 
 end Mathri.Log

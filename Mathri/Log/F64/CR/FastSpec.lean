@@ -9,7 +9,7 @@ module
 public import Mathri.Log.F64.CR.FastLg
 import Mathri.Log2.F64.P1.Spec
 import Mathri.F64.Bits
-public import Mathri.Log2.Spec
+public import Mathri.Log.Spec
 import Mathri.Log2.F64.Red
 
 @[expose] public section
@@ -29,8 +29,7 @@ def lfOneOK (e : Bool) (P : LFWords) : Bool :=
 private theorem lfEnd_one {P : LFWords} {v s t a slow : Binary64}
     (h : ExecFloat.Binary.toNatBits (lfEnd P v s t a (d64 0x7ff8000000000000)) = 0) :
     ExecFloat.Binary.toNatBits (lfEnd P v s t a slow) = 0 := by
-  unfold lfEnd at h ⊢
-  simp only [] at h ⊢
+  unfold lfEnd lfEndF at h ⊢
   split_ifs at h ⊢ with hc
   · exact absurd h (by decide +kernel)
   · exact h
@@ -103,5 +102,24 @@ theorem lfF_spec {e : Bool} {P : LFWords} {L : ℝ} (hP : LFAll P L) (he : e = t
   split_ifs with hc
   · exact lfMain_spec hP he h1 hx (lq64_cond hc).2 (hs x hx hpos)
   · exact hs x hx hpos
+
+/-- **The program is correctly rounded**, around a slow path `g` that is. -/
+theorem lfFn_cr {e : Bool} {P : LFWords} {L : ℝ} (hP : LFAll P L) (he : e = true → L = 1)
+    (h1 : lfOneOK e P = true) {g : Fn1D}
+    (hg : (∀ x : Binary64, Fin64 x → 0 < val x →
+      Fin64 (g.run x) ∧ val (g.run x) = Model.roundAt fmt (Real.log (val x) / L)) ∧
+      Log2SpecEnds64 g.run) (cold name : String) :
+    (∀ x : Binary64, Fin64 x → 0 < val x → Fin64 ((lfFn e P g cold name).run x) ∧
+      val ((lfFn e P g cold name).run x) = Model.roundAt fmt (Real.log (val x) / L)) ∧
+      Log2SpecEnds64 (lfFn e P g cold name).run := by
+  rw [show (lfFn e P g cold name).run = lfF e P g.run from funext (lfFn_run e P g cold name)]
+  exact lfF_spec hP he h1 hg.1 hg.2
+
+/-- `lfFn_cr` in base `e`. -/
+theorem lfFn_log {P : LFWords} (hP : LFAll P 1) (h1 : lfOneOK true P = true) {g : Fn1D}
+    (hg : LogSpec64CR g.run) (cold name : String) : LogSpec64CR (lfFn true P g cold name).run := by
+  unfold LogSpec64CR at hg ⊢
+  have h := lfFn_cr hP (fun _ => rfl) h1 (g := g) (by simpa only [div_one] using hg) cold name
+  simpa only [div_one] using h
 
 end Mathri.Log

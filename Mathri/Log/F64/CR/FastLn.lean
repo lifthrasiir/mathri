@@ -46,7 +46,7 @@ theorem lfLn_spec {P : LFWords} (hP : LFAll P 1) {x slow : Binary64} (hx : Fin64
       refine hv0.resolve_left fun h0 => h1 ?_
       have hl : Real.log (val x) = 0 := by rw [hlog, hk, h0]; simp
       exact Real.eq_one_of_pos_of_log_eq_zero (lt_of_lt_of_le (two_zpow_pos _) hn) hl
-    refine lfEnd_spec hQ h.fv h.fs h.fv h.flo hv h.hsg h.hsb (by linarith only [hv]) hvv ?_ ?_ ?_ hs
+    refine lfEnd_of (lfOut_spec hQ h.fv h.fs h.fv h.flo hv h.hsg h.hsb (by linarith only [hv]) hvv ?_ ?_ ?_) hs
     · rw [s0, zero_add]; exact le_trans (by norm_num) hv1
     · rw [l0, abs_zero]; positivity
     · refine no_kappa ?_
@@ -58,8 +58,8 @@ theorem lfLn_spec {P : LFWords} (hP : LFAll P 1) {x slow : Binary64} (hx : Fin64
       have := abs_sub_abs_le_abs_sub (val (lfS P x)) (-val (lfV P x))
       rw [abs_neg, sub_neg_eq_add] at this
       linarith only [this, s1, hv]
-    refine lfEnd_spec hQ h.fv h.fs h.fv h.flo hv h.hsg h.hsb (by linarith only [hv]) hvv
-      (by linarith only [hM, s1]) (by linarith only [hM, l1, s1]) ?_ hs
+    refine lfEnd_of (lfOut_spec hQ h.fv h.fs h.fv h.flo hv h.hsg h.hsb (by linarith only [hv]) hvv
+      (by linarith only [hM, s1]) (by linarith only [hM, l1, s1]) ?_) hs
     refine no_kappa ?_
     rw [hG, hlog, show ∀ s v l g K : ℝ, s + v + l + (g - v) - (K + g) = s + l - K from
       fun _ _ _ _ _ => by ring]

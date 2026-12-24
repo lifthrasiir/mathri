@@ -71,15 +71,22 @@ def lfL (P : LFWords) (v v2 l0 : Binary64) : Binary64 :=
 def lfE (P : LFWords) (v2 h : Binary64) : Binary64 :=
   ExecFloat.Binary.fma v2 (d64 P.cE) (lfAbs h * d64 wP70)
 
-/-- The result, `h + l` or `slow`. -/
-def lfEnd (P : LFWords) (v s t a slow : Binary64) : Binary64 :=
+/-- `h + l`, and the test: a word that is `0` when both ends round alike. -/
+def lfOut (P : LFWords) (v s t a : Binary64) : Binary64 × BitVec 64 :=
   let h := s + t
   let v2 := v * v
   let l := lfL P v v2 (((s - h) + t) + a)
   let e := lfE P v2 h
-  if 0 < (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (h + (l - e))) ^^^
-      BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (h + (l + e)))).toNat then slow
-  else h + l
+  (h + l, BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (h + (l - e))) ^^^
+    BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (h + (l + e))))
+
+/-- The result, `f` of `h + l`, or `slow` where the test fails. -/
+def lfEndF (P : LFWords) (v s t a : Binary64) (f : Binary64 → Binary64) (slow : Binary64) :
+    Binary64 :=
+  if 0 < (lfOut P v s t a).2.toNat then slow else f (lfOut P v s t a).1
+
+/-- The result, `h + l` or `slow`. -/
+abbrev lfEnd (P : LFWords) (v s t a slow : Binary64) : Binary64 := lfEndF P v s t a id slow
 
 /-! ## The error -/
 
@@ -167,21 +174,19 @@ private theorem ziv_mid {h l e : Binary64} {y δ : ℝ} (fh : Fin64 h) (fl : Fin
   rw [← v1]
   exact le_antisymm n2 n1
 
-/-- **The end of a fast path**: where the test passes, `RN(Y)`. -/
-theorem lfEnd_spec {P : LFWords} {G : ℝ → ℝ} {κ B φ cE p0 p1 p2 p3 p4 p5 : ℚ}
-    (hP : LFPoly P G κ B φ cE p0 p1 p2 p3 p4 p5) {v s t a slow : Binary64} {Y : ℝ}
+/-- **The end of a fast path**: where the test passes, `h + l` is `RN(Y)`. -/
+theorem lfOut_spec {P : LFWords} {G : ℝ → ℝ} {κ B φ cE p0 p1 p2 p3 p4 p5 : ℚ}
+    (hP : LFPoly P G κ B φ cE p0 p1 p2 p3 p4 p5) {v s t a : Binary64} {Y : ℝ}
     (fv : Fin64 v) (fs : Fin64 s) (ft : Fin64 t) (fa : Fin64 a) (hv : |val v| ≤ 23 / 4000)
     (hsg : ∃ n : ℤ, val s = n * 2 ^ (-42 : ℤ)) (hsb : |val s| ≤ 1100) (htb : |val t| ≤ 1)
     (ht : val t = 0 ∨ 1 / 2 ^ 100 ≤ |val t|) (hM0 : 1 / 2 ^ 60 ≤ |val s + val t|)
     (ha : |val a| ≤ |val s + val t| / 2 ^ 24)
     (hY : |val s + val t + val a + G (val v) - Y| ≤
       9 / 10 / 2 ^ 70 * |val s + val t| + κ / 2 ^ 53 * (val v * val v))
-    (hslow : Fin64 slow ∧ val slow = Model.roundAt fmt Y) :
-    Fin64 (lfEnd P v s t a slow) ∧ val (lfEnd P v s t a slow) = Model.roundAt fmt Y := by
-  unfold lfEnd
-  simp only []
-  split_ifs with hx
-  · exact hslow
+    (hx : ¬ 0 < (lfOut P v s t a).2.toNat) :
+    Fin64 (lfOut P v s t a).1 ∧ val (lfOut P v s t a).1 = Model.roundAt fmt Y := by
+  unfold lfOut at hx ⊢
+  simp only [] at hx ⊢
   replace hx := lf_eq_of_xor hx
   -- the words
   have hd := hP.dec
@@ -290,5 +295,16 @@ theorem lfEnd_spec {P : LFWords} {G : ℝ → ℝ} {κ B φ cE p0 p1 p2 p3 p4 p5
   · have hBW := mul_le_mul hB1 hW1 hW0 (by norm_num)
     exact c2.trans (by linarith only [hBW, hst])
   · linarith only [hh]
+
+/-- `lfEnd`, from what `lfOut_spec` says of the test. -/
+theorem lfEnd_of {P : LFWords} {v s t a slow : Binary64} {Y : ℝ}
+    (h : ¬ 0 < (lfOut P v s t a).2.toNat →
+      Fin64 (lfOut P v s t a).1 ∧ val (lfOut P v s t a).1 = Model.roundAt fmt Y)
+    (hslow : Fin64 slow ∧ val slow = Model.roundAt fmt Y) :
+    Fin64 (lfEnd P v s t a slow) ∧ val (lfEnd P v s t a slow) = Model.roundAt fmt Y := by
+  unfold lfEnd lfEndF
+  split_ifs with hx
+  · exact hslow
+  · exact h hx
 
 end Mathri.Log

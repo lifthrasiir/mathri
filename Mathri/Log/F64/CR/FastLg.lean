@@ -160,7 +160,7 @@ theorem lfLg_spec {P : LFWords} {L : ℝ} (hP : LFAll P L) {x slow : Binary64} (
       have hl : Real.log (val x) = 0 := by rw [hlog, hk, h0]; simp
       exact Real.eq_one_of_pos_of_log_eq_zero (lt_of_lt_of_le (two_zpow_pos _) hn) hl
     rw [l0, abs_zero] at c1 c2
-    refine lfEnd_spec hQ fv h.fs ft fa hv h.hsg h.hsb c5 ht0 ?_ ?_ ?_ hs
+    refine lfEnd_of (lfOut_spec hQ fv h.fs ft fa hv h.hsg h.hsb c5 ht0 ?_ ?_ ?_) hs
     · rw [s0, zero_add]; linarith only [c4, hv1]
     · rw [s0, zero_add]; linarith only [c4, hv1, c1]
     · refine no_kappa ?_
@@ -176,8 +176,8 @@ theorem lfLg_spec {P : LFWords} {L : ℝ} (hP : LFAll P L) {x slow : Binary64} (
       have := abs_sub_abs_le_abs_sub (val (lfS P x)) (-val t)
       rw [abs_neg, sub_neg_eq_add] at this
       linarith only [this, hts]
-    refine lfEnd_spec hQ fv h.fs ft fa hv h.hsg h.hsb c5 ht0
-      (by linarith only [hM, hs2]) (by linarith only [hM, l1, hs2, c1, hv]) ?_ hs
+    refine lfEnd_of (lfOut_spec hQ fv h.fs ft fa hv h.hsg h.hsb c5 ht0
+      (by linarith only [hM, hs2]) (by linarith only [hM, l1, hs2, c1, hv]) ?_) hs
     refine no_kappa ?_
     rw [hYe _ _ _ (val (lfLo P x))]
     have h2 : |((val (lfS P x) + val (lfLo P x)) * L - (k * Real.log 2 - Real.log r)) / L| ≤

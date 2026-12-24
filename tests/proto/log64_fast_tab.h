@@ -11,6 +11,9 @@ typedef struct { double r, lh, ll, pad; } lrow;
 #define Le_P3 0x1.99999995fe5dfp-3
 #define Le_P4 -0x1.5558898d96cb9p-3
 #define Le_P5 0x1.2495a4338b650p-3
+#define Le_CE 0x1.0800000000000p+2
+#define Le_CE_D1 0x1.4800000000000p+2
+#define Le_CE_D3 0x1.c800000000000p+2
 static const lrow Le_T[128] __attribute__((aligned(64))) = {
   {0x1.6c00000000000p+0, -0x1.63113d7fe0b62p+9, -0x1.efcb51c4ce350p-35, 0},
   {0x1.6a00000000000p+0, -0x1.631088f588f38p+9, -0x1.f0281f2a62575p-35, 0},
@@ -151,6 +154,7 @@ static const lrow Le_T[128] __attribute__((aligned(64))) = {
 #define L2_P3 0x1.2776c50c5458bp-2
 #define L2_P4 -0x1.ec755167190a8p-3
 #define L2_P5 0x1.a61c418d1676fp-3
+#define L2_CE 0x1.7800000000000p+2
 static const lrow L2_T[128] __attribute__((aligned(64))) = {
   {0x1.6c00000000000p+0, -0x1.00207fb5172f3p+10, -0x1.7f33943464056p-45, 0},
   {0x1.6a00000000000p+0, -0x1.001ffd799a840p+10, 0x1.9518ce032f41dp-48, 0},
@@ -291,6 +295,7 @@ static const lrow L2_T[128] __attribute__((aligned(64))) = {
 #define L10_P3 0x1.63c62771e9844p-4
 #define L10_P4 -0x1.287d4010c3942p-4
 #define L10_P5 0x1.fc458b50afc8ep-5
+#define L10_CE 0x1.c000000000000p+0
 static const lrow L10_T[128] __attribute__((aligned(64))) = {
   {0x1.6c00000000000p+0, -0x1.346856f700940p+8, 0x1.7fe7236eca898p-34, 0},
   {0x1.6a00000000000p+0, -0x1.3467ba2642800p+8, 0x1.7ff7d1a89b428p-34, 0},

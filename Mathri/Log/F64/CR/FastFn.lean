@@ -45,8 +45,9 @@ def lfF (e : Bool) (P : LFWords) (slow : Binary64 → Binary64) : Binary64 → B
 
 /-! ## The program -/
 
-/-- `lfEnd` on `[a, t, s, v]` on top of the context. -/
-def lfEndIR (P : LFWords) {Γ : List Ty} (slow : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 ::
+/-- `lfEndF` on `[a, t, s, v]` on top of the context: `slow`, and `fin` for `f` of `h + l`, see
+`[e, l, v2, h, a, t, s, v]`. -/
+def lfEndIR (P : LFWords) {Γ : List Ty} (slow fin : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 ::
     .f64 :: .f64 :: .f64 :: Γ) .f64) : Exp (.f64 :: .f64 :: .f64 :: .f64 :: Γ) .f64 :=
   -- h: [a, t, s, v]
   .let_ (.add64 (v# 2) (v# 1))
@@ -62,18 +63,20 @@ def lfEndIR (P : LFWords) {Γ : List Ty} (slow : Exp (.f64 :: .f64 :: .f64 :: .f
   (.let_ (.fma64 (v# 1) (.f64 P.cE) (.mul64 (.ofBits64 (.and (.bits64 (v# 2))
       (.word 0x7fffffffffffffff#64))) (.f64 wP70)))
   -- [e, l, v2, h, a, t, s, v]
-  (.ite (.ult (.word 0#64) (.xor (.bits64 (.add64 (v# 3) (.sub64 (v# 1) (v# 0))))
-      (.bits64 (.add64 (v# 3) (.add64 (v# 1) (v# 0))))))
-    slow
-    (.add64 (v# 3) (v# 1))))))
+  (.ite (.expect (.ult (.word 0#64) (.xor (.bits64 (.add64 (v# 3) (.sub64 (v# 1) (v# 0))))
+      (.bits64 (.add64 (v# 3) (.add64 (v# 1) (v# 0)))))) false)
+    slow fin))))
 
-theorem lfEndIR_eval (P : LFWords) {Γ : List Ty} {slow : Exp (.f64 :: .f64 :: .f64 :: .f64 ::
-    .f64 :: .f64 :: .f64 :: .f64 :: Γ) .f64} {w : Binary64} (v s t a : Binary64)
-    (ρ : Env Γ) (pool : Nat → Binary32)
+theorem lfEndIR_eval (P : LFWords) {Γ : List Ty} {slow fin : Exp (.f64 :: .f64 :: .f64 :: .f64 ::
+    .f64 :: .f64 :: .f64 :: .f64 :: Γ) .f64} {w : Binary64} {f : Binary64 → Binary64}
+    (v s t a : Binary64) (ρ : Env Γ) (pool : Nat → Binary32)
     (hs : ∀ e l v2 h, slow.evalP pool (.cons e (.cons l (.cons v2 (.cons h (.cons a (.cons t
-      (.cons s (.cons v ρ)))))))) = w) :
-    (lfEndIR P slow).evalP pool (.cons a (.cons t (.cons s (.cons v ρ)))) = lfEnd P v s t a w := by
-  simp only [lfEndIR, Exp.evalP, Env.get, hs, decide_eq_true_eq]
+      (.cons s (.cons v ρ)))))))) = w)
+    (hf : ∀ e l v2 h, fin.evalP pool (.cons e (.cons l (.cons v2 (.cons h (.cons a (.cons t
+      (.cons s (.cons v ρ)))))))) = f (h + l)) :
+    (lfEndIR P slow fin).evalP pool (.cons a (.cons t (.cons s (.cons v ρ)))) =
+      lfEndF P v s t a f w := by
+  simp only [lfEndIR, Exp.evalP, Env.get, hs, hf, decide_eq_true_eq]
   rfl
 
 /-- The front, on `x` on top of the context: `kf`, `v`, `s`, `lo` bound around `body`. -/
@@ -115,7 +118,7 @@ def lfLnIR (P : LFWords) (g : Fn1D) (name : String) : Exp [.f64] .f64 :=
   lfFrontIR P
     -- s, t = v, a = lo on top: [lo, s, kf, v, …, x]
     (.let_ (v# 3) (.let_ (v# 2) (.let_ (v# 1) (.let_ (v# 3)
-      (lfEndIR P (g.cold name (v# 16)))))))
+      (lfEndIR P (g.cold name (v# 16)) (.add64 (v# 3) (v# 1)))))))
 
 /-- The fast path in another base, on `x`. -/
 def lfLgIR (P : LFWords) (g : Fn1D) (name : String) : Exp [.f64] .f64 :=
@@ -123,7 +126,7 @@ def lfLgIR (P : LFWords) (g : Fn1D) (name : String) : Exp [.f64] .f64 :=
     -- [lo, s, kf, v, …, x]
     (.let_ (v# 3) (.let_ (v# 2) (.let_ (.mul64 (v# 1) (.f64 P.c0h))
       (.let_ (.add64 (.fma64 (v# 2) (.f64 P.c0h) (.neg64 (v# 0))) (.fma64 (v# 2) (.f64 P.c0l) (v# 3)))
-        (lfEndIR P (g.cold name (v# 16)))))))
+        (lfEndIR P (g.cold name (v# 16)) (.add64 (v# 3) (v# 1)))))))
 
 /-- The program, `g` its slow path, printed as the cold function `cold`. -/
 def lfFn (e : Bool) (P : LFWords) (g : Fn1D) (cold name : String) : Fn1D :=
@@ -136,9 +139,10 @@ private theorem lfLnIR_eval (P : LFWords) (g : Fn1D) (name : String) (x : Binary
   unfold lfLnIR
   rw [lfFrontIR_eval]
   simp only [Exp.evalP, Env.get]
-  refine lfEndIR_eval P _ _ _ _ _ _ fun e l v2 h => ?_
-  rw [Fn1D.cold_eval]
-  simp only [Exp.evalP, Env.get]
+  refine lfEndIR_eval P _ _ _ _ _ _ (fun e l v2 h => ?_) fun e l v2 h => ?_
+  · rw [Fn1D.cold_eval]
+    simp only [Exp.evalP, Env.get]
+  · simp only [Exp.evalP, Env.get, id_eq]
 
 private theorem lfLgIR_eval (P : LFWords) (g : Fn1D) (name : String) (x : Binary64) :
     (lfLgIR P g name).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) =
@@ -146,9 +150,10 @@ private theorem lfLgIR_eval (P : LFWords) (g : Fn1D) (name : String) (x : Binary
   unfold lfLgIR
   rw [lfFrontIR_eval]
   simp only [Exp.evalP, Env.get]
-  refine lfEndIR_eval P _ _ _ _ _ _ fun e l v2 h => ?_
-  rw [Fn1D.cold_eval]
-  simp only [Exp.evalP, Env.get]
+  refine lfEndIR_eval P _ _ _ _ _ _ (fun e l v2 h => ?_) fun e l v2 h => ?_
+  · rw [Fn1D.cold_eval]
+    simp only [Exp.evalP, Env.get]
+  · simp only [Exp.evalP, Env.get, id_eq]
 
 theorem lfFn_run (e : Bool) (P : LFWords) (g : Fn1D) (cold name : String) (x : Binary64) :
     (lfFn e P g cold name).run x = lfF e P g.run x := by
