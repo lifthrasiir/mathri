@@ -106,7 +106,7 @@ static inline int fast(double x, double y, double *T, double *q, double *E) {
   const double Qe = FMA(re2, FMA(re, FE5, FE4), FMA(re, FE3, FE2));
   const double X = FMA(Tt, FMA(rr, LNh, 1.0), tl * LNh);
   *q = FMA(rr, LNh, FMA(re2, Qe, X));
-  *E = FMA(FABS(tl), 0x1p-50, 0x1.6p-62);
+  *E = FMA(FABS(tl), 0x1p-50, 0x1p-61);
   return (FABS(th) < 1012.0) & (FABS(tl) < 0x1p-6);
 }
 

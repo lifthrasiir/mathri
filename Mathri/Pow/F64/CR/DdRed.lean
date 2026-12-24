@@ -12,13 +12,14 @@ import Mathri.Log2.F64.Red
 import Mathri.Real.Log2
 import Mathri.F64.Scale
 import Mathri.F64.Exact
+import Mathri.F64.Bits
 
 @[expose] public section
 
 namespace Mathri.Pow.F64.Dd
 
 open Mathri.F64 FloatLib.Floats
-open Mathri.Log2 (wOff wAdd w1024 l2_red_word l2_bits l64_word f64_word cvt_small l2_s0 l2_decomp
+open Mathri.Log2 (wOff wAdd l2_red_word l2_bits l64_word f64_word l2_s0 l2_decomp
   wordAbs_eq)
 open Mathri.Exp2 (tabW)
 
@@ -54,6 +55,16 @@ theorem tabAt_ofNat {T : List (BitVec 64)} {N n : ℕ} (hT : T.length = N) (hn :
     rw [BitVec.toNat_setWidth, BitVec.toNat_ofNat, hT, Nat.mod_eq_of_lt (a := n) (by omega),
       Nat.mod_eq_of_lt (a := n) (by omega), Nat.mod_eq_of_lt hn]
   rw [h]
+
+/-- `k` from its word: `3·2^51 + n`. -/
+private theorem k_word {n : ℕ} (h : n < 4096) :
+    Fin64 (ExecFloat.Binary.ofNatBits (4843621399236968448 + n) : Binary64) ∧
+      val (ExecFloat.Binary.ofNatBits (4843621399236968448 + n) : Binary64) = 6755399441055744 + n := by
+  have := val_ofNatBits_normal false 1075 (2251799813685248 + n) (by norm_num) (by norm_num) (by omega)
+  simp only [Bool.false_eq_true, ite_false, zero_add] at this
+  rw [show 1075 * 2 ^ 52 + (2251799813685248 + n) = 4843621399236968448 + n by ring] at this
+  refine ⟨this.1, this.2.trans ?_⟩
+  norm_num; ring
 
 /-- What `ddIn` gives. -/
 structure In (X : ℝ) (r s0 tl : Binary64) : Prop where
@@ -192,13 +203,15 @@ theorem ddIn_spec {T : List (BitVec 64)} (hT : ddTabOK T = true) {x : Binary64} 
     have := onGrid_of_int n (-61) hnb (by norm_num)
     rwa [show (2 : ℝ) ^ (-61 : ℤ) = 1 / 2 ^ 61 by norm_num, ← mul_div_assoc, mul_one] at this
   -- `k`
-  obtain ⟨fc, vc⟩ := cvt_small (a := (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) + wAdd) >>> 52)
-    (by rw [hq]; omega)
-  rw [hq] at vc
-  obtain ⟨fa, va⟩ := of_decodes (w := w1024) (q := 1024) (by decide +kernel)
+  have hkw : (0x4338000000000000#64 + ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) + wAdd) >>> 52)).toNat =
+      4843621399236968448 + q := by
+    rw [BitVec.toNat_add, hq, show (0x4338000000000000#64).toNat = 4843621399236968448 from rfl]; omega
+  rw [hkw]
+  obtain ⟨fc, vc⟩ := k_word (n := q) (by omega)
+  obtain ⟨fa, va⟩ := of_decodes (w := wK) (q := 6755399441056768) (by decide +kernel)
   push_cast at va
-  have eA : val (cvt64F ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) + wAdd) >>> 52)) -
-      val (d64 w1024) = (((q : ℤ) - 1024 : ℤ) : ℝ) := by rw [vc, va]; push_cast; ring
+  have eA : val (ExecFloat.Binary.ofNatBits (4843621399236968448 + q) : Binary64) - val (d64 wK) =
+      (((q : ℤ) - 1024 : ℤ) : ℝ) := by rw [vc, va]; push_cast; ring
   have hk : |((((q : ℤ) - 1024 : ℤ)) : ℝ)| ≤ 1024 := by
     rw [← Int.cast_abs]
     have : |(q : ℤ) - 1024| ≤ 1024 := by rw [abs_le]; constructor <;> omega

@@ -32,7 +32,7 @@ import Mathri.Pow.F64.CR.FnEval
 namespace Mathri.Pow.F64.Dd
 
 open Mathri.IR Mathri.F64 FloatLib.Floats
-open Mathri.Log2 (wAdd w1024)
+open Mathri.Log2 (wAdd)
 open Mathri.Exp2 (wSH44 wP1)
 
 /-! ## The straight-line parts -/
@@ -104,8 +104,9 @@ def ddOpsE : List SL.Op := sl% [w, b, a, h, t] {
 
 /-! ## The model -/
 
-/-- `-1`, `2^-75` and `2^-67`. -/
+/-- `-1`, `3·2^51 + 1024`, `2^-75` and `2^-67`. -/
 def wM1 : Nat := 0xbff0000000000000
+def wK : Nat := 0x4338000000000400
 def wW1 : Nat := 0x3b40000000000000
 def wW2 : Nat := 0x3bc0000000000000
 
@@ -119,7 +120,8 @@ def ddIn (T : List (BitVec 64)) (x : Binary64) : Binary64 × Binary64 × Binary6
   let u := ix + wAdd
   let i := ((u >>> 44) &&& 255#64) <<< 2
   let z : Binary64 := ExecFloat.Binary.ofNatBits (ix - ((u >>> 52) <<< 52) + 0x4000000000000000#64).toNat
-  (ExecFloat.Binary.fma z (tabAt T i) (d64 wM1), (cvt64F (u >>> 52) - d64 w1024) + tabAt T (i + 1#64),
+  (ExecFloat.Binary.fma z (tabAt T i) (d64 wM1), ((ExecFloat.Binary.ofNatBits
+    (0x4338000000000000#64 + (u >>> 52)).toNat : Binary64) - d64 wK) + tabAt T (i + 1#64),
     tabAt T (i + 2#64))
 
 /-- `(P, Pe)`. -/
@@ -164,7 +166,7 @@ def ddPIR (T : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: .f64 :: Γ) (.tup
   (.let_ (.fma64 (.ofBits64 (.iadd (.isub (v# 3) (.shl (.shr (v# 2) 52) 52)) (.word 0x4000000000000000#64)))
       (.ofBits64 (.table T (.trunc (v# 1)))) (.f64 wM1))
   -- s0: [r, y, i, u, ix, x, y]
-  (.let_ (.add64 (.sub64 (.cvt64 (.shr (v# 3) 52)) (.f64 w1024))
+  (.let_ (.add64 (.sub64 (.ofBits64 (.iadd (.word 0x4338000000000000#64) (.shr (v# 3) 52))) (.f64 wK))
       (.ofBits64 (.table T (.trunc (.iadd (v# 2) (.word 1#64))))))
   -- tl: [s0, r, y, i, u, ix, x, y]
   (.let_ (.ofBits64 (.table T (.trunc (.iadd (v# 3) (.word 2#64)))))
