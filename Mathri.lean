@@ -3679,6 +3679,12 @@ public import Mathri.Sinh.F64.CR.FastFn
 public import Mathri.Sinh.F64.CR.FastMid
 public import Mathri.Sinh.F64.CR.FastSpec
 public import Mathri.Sinh.F64.CR.Fn
+public import Mathri.Sinh.F64.CR.GenCosh
+public import Mathri.Sinh.F64.CR.GenCoshDd
+public import Mathri.Sinh.F64.CR.GenSinh
+public import Mathri.Sinh.F64.CR.GenSinhDd
+public import Mathri.Sinh.F64.CR.HypQuick
+public import Mathri.Sinh.F64.CR.HypQuickFn
 public import Mathri.Sinh.F64.CR.Inst
 public import Mathri.Sinh.F64.CR.LinAcc
 public import Mathri.Sinh.F64.CR.LinCall
