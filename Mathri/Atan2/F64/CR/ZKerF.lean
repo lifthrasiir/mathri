@@ -6,7 +6,7 @@ polynomial (`z2_poly`), the constant angles (`Mathri.Atan2.z2_front`), the reduc
 -/
 module
 
-public import Mathri.Atan2.F64.CR.ZFn
+public import Mathri.Atan2.F64.CR.ZKFn
 public import Mathri.Atan2.F64.CR.ZPre
 public import Mathri.Atan2.F64.CR.ZFront
 import Mathri.Atan2.F64.CR.ZKerR

@@ -68,6 +68,28 @@ private theorem kl : Fin64 (d64 wIPl) ∧ val (d64 wIPl) = -3193047846271019 / 2
   have := of_decodes (w := wIPl) (q := -3193047846271019 / 2 ^ 107) (by decide +kernel)
   exact ⟨this.1, by rw [this.2]; push_cast; ring⟩
 
+/-- The coefficients over `π`. -/
+theorem ap64_coef :
+    (Fin64 (d64 F64.CR.ZData.wC3) ∧ |val (d64 F64.CR.ZData.wC3) - 1 / Real.pi * (-1 / 3)| ≤ 1 / 2 ^ 55) ∧
+    (Fin64 (d64 F64.CR.ZData.wC5) ∧ |val (d64 F64.CR.ZData.wC5) - 1 / Real.pi * (1 / 5)| ≤ 1 / 2 ^ 55) ∧
+    (Fin64 (d64 F64.CR.ZData.wC7) ∧ |val (d64 F64.CR.ZData.wC7) - 1 / Real.pi * (-1 / 7)| ≤ 1 / 2 ^ 55) ∧
+    (Fin64 (d64 F64.CR.ZData.wC9) ∧ |val (d64 F64.CR.ZData.wC9) - 1 / Real.pi * (1 / 9)| ≤ 1 / 2 ^ 55) := by
+  obtain ⟨f3, h3, -⟩ := c3
+  obtain ⟨f5, h5, -⟩ := c5
+  obtain ⟨f7, h7, -⟩ := c7
+  obtain ⟨f9, h9, -⟩ := c9
+  push_cast at h3 h5 h7 h9
+  exact ⟨⟨f3, h3⟩, ⟨f5, h5⟩, ⟨f7, h7⟩, ⟨f9, h9⟩⟩
+
+/-- `1/π` as a double-double. -/
+theorem ap64_K : Fin64 (d64 wIPh) ∧ Fin64 (d64 wIPl) ∧ |val (d64 wIPh)| ≤ 1 / 3 ∧
+    |val (d64 wIPl)| ≤ 1 / 2 ^ 54 ∧ |val (d64 wIPh) + val (d64 wIPl) - 1 / Real.pi| ≤ 1 / 2 ^ 100 := by
+  obtain ⟨fK, vK⟩ := kh
+  obtain ⟨fKl, vKl⟩ := kl
+  refine ⟨fK, fKl, ?_, ?_, by rw [vK, vKl]; exact ipz_close⟩
+  · rw [vK]; norm_num [abs_of_pos]
+  · rw [vKl, abs_le]; constructor <;> norm_num
+
 /-- The polynomial on `S = RN(z·z)`, times `T = RN(z·S)`. -/
 private theorem poly_spec {z : Binary64} (fz : Fin64 z) (hz : |val z| ≤ 1 / 127) :
     Fin64 (ap64ZP (z * z)) ∧ Fin64 (z * (z * z)) ∧ |val (ap64ZP (z * z))| ≤ 64 ∧

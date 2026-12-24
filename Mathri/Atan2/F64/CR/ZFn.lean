@@ -1,6 +1,6 @@
 /-
-The two-stage correctly rounded binary64 `atan2` and `atan2pi` with FMA, as Lean models and MathriIR
-programs, and the proof that the programs compute the models and fail only where the
+The frame of the two-stage correctly rounded binary64 `atan2` and `atan2pi` with FMA around a kernel
+(`Z2Ker`: `Mathri.Atan2.atan2ZK`, `Mathri.Atanpi.atan2piZK`), as a Lean model and a MathriIR program, and the proof that the program computes the model and fails only where the
 function they fall back on does (`atan2ZIR_run`). For `|x|`, `|y|` with exponents in `[-511, 512]`:
 
     A = min(|x|, |y|),  B = max(|x|, |y|)
@@ -8,9 +8,7 @@ function they fall back on does (`atan2ZIR_run`). For `|x|`, `|y|` with exponent
     j = min((D + 16)/32, 225),  the row t ≈ 2^(-j/32), Th + Tl ≈ arctan t  (rows from 225 on are 0)
     σ = the sign of the angle in the result, sign(x)·sign(y)·(|y| > |x| ? -1 : 1)
     C + Cl = 0, ±π/2 or ±π by the quadrant and the octant
-    nh, nl, dh, dl, zh, R, res on t, σ·A, σ·B, A, B (`Mathri.Atan2.F64.CR.ZRed`),  S = zh·zh
-    fh = C + σ·Th,  fl = (Cl + σ·Tl) + ((C - fh) + σ·Th)
-    s = fh + zh,  e = (fh - s) + zh,  L = fma(zh·S, P(S), fma(R, res, fl)) + e
+    s, L from the kernel, on t, σ·Th, σ·Tl, C, Cl, σ·A, σ·B, A, B
 
 without a branch on the quadrant or the octant. `s + L` is accepted by the test of
 `Mathri.Atan.F64.CR.ZTest` with the constant `1 + 2^-9`; a rejected input, `A/B` below about `2^-54`
@@ -19,7 +17,6 @@ and every other operand take a cold call of the function the program is given.
 module
 
 public import Mathri.Atan.F64.CR.ZFn
-public import Mathri.Atan2.F64.CR.ZRed
 public import Mathri.Atan2.F64.CR.ZLog
 import Mathri.Atan.F64.FnEval
 
@@ -78,14 +75,6 @@ def z2Body (W : Z2W) (K : Z2Ker) (ux uy wx wy j g : BitVec 64) : Binary64 × Bin
     (d64 (z2At W.T (j + 2#64) ^^^ sg).toNat) (d64 (z2At W.wC q).toNat) (d64 (z2At W.wCl q).toNat)
     (d64 (bits64 a ^^^ sg).toNat) (d64 (bits64 b ^^^ sg).toNat) a b
 
-/-- The kernel of `atan2`. -/
-def atan2ZK (W : A64CRWords) : Z2Ker := fun t h l c cl as bs a b =>
-  let zh := z2Nh t as bs / z2Dh t a b
-  let r := z2Res zh (z2Nh t as bs) (z2Nl t as bs) (z2Dh t a b) (z2Dl t a b)
-  let fl := (cl + l) + ((c - (c + h)) + h)
-  ((c + h) + zh, ExecFloat.Binary.fma (zh * (zh * zh)) (a64ZP W (zh * zh))
-    (ExecFloat.Binary.fma (d64 wOne64 / z2Dh t a b) r fl) + (((c + h) - ((c + h) + zh)) + zh))
-
 /-- Whether the operands are in the first stage's range. -/
 def z2In (G : List (BitVec 64)) (wx wy : BitVec 64) : Prop :=
   ((wx - 0x2000000000000000#64) ||| (wy - 0x2000000000000000#64)).toNat < 0x4000000000000000 ∧
@@ -110,38 +99,6 @@ variable {Γ : List Ty}
 /-- The context of a kernel: `[cl, c, l, h, t, σ·B, σ·A, B, A, …]`. -/
 abbrev Z2Ctx (Γ : List Ty) : List Ty :=
   .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: Γ
-
-/-- The kernel of `atan2`. -/
-def atan2ZKIR (W : A64CRWords) : Exp (Z2Ctx Γ) (.tup [.f64, .f64]) :=
-  -- [cl, c, l, h, t, bs, as, b, a, …]
-  .let_ (.fma64 (.neg64 (v# 4)) (v# 5) (v# 6))
-  -- [nh, cl, c, l, h, t, bs, as, b, a]
-  (.let_ (.mul64 (v# 5) (v# 6))
-  -- [p, nh, cl, c, l, h, t, bs, as, b, a]
-  (.let_ (.sub64 (.sub64 (.sub64 (v# 8) (v# 0)) (v# 1)) (.fma64 (v# 6) (v# 7) (.neg64 (v# 0))))
-  -- [nl, p, nh, cl, c, l, h, t, bs, as, b, a]
-  (.let_ (.fma64 (v# 7) (v# 11) (v# 10))
-  -- [dh, nl, p, nh, cl, c, l, h, t, bs, as, b, a]
-  (.let_ (.fma64 (v# 8) (v# 12) (.sub64 (v# 11) (v# 0)))
-  -- [dl, dh, nl, p, nh, cl, c, l, h, t, bs, as, b, a]
-  (.let_ (.div64 (v# 4) (v# 1))
-  -- [zh, dl, dh, nl, p, nh, cl, c, l, h, t, bs, as, b, a]
-  (.let_ (.add64 (.fma64 (.neg64 (v# 0)) (v# 2) (v# 5)) (.fma64 (.neg64 (v# 0)) (v# 1) (v# 3)))
-  -- [r, zh, dl, dh, nl, p, nh, cl, c, l, h, t, bs, as, b, a]
-  (.let_ (.mul64 (v# 1) (v# 1))
-  -- [s2, r, zh, dl, dh, nl, p, nh, cl, c, l, h, t, bs, as, b, …]
-  (.let_ (.add64 (v# 9) (v# 11))
-  -- [fhi, s2, r, zh, dl, dh, nl, p, nh, cl, c, l, h, t, bs, as, …]
-  (.let_ (.add64 (.add64 (v# 9) (v# 11)) (.add64 (.sub64 (v# 10) (v# 0)) (v# 12)))
-  -- [flo, fhi, s2, r, zh, dl, dh, nl, p, nh, cl, c, l, h, t, bs, …]
-  (.let_ (.add64 (v# 1) (v# 4))
-  -- [s, flo, fhi, s2, r, zh, dl, dh, nl, p, nh, cl, c, l, h, t, …]
-  (.let_ (.fma64 (.mul64 (v# 3) (v# 3)) (.fma64 (v# 3) (.f64 W.wC9) (.f64 W.wC7))
-      (.fma64 (v# 3) (.f64 W.wC5) (.f64 W.wC3)))
-  -- [pp, s, flo, fhi, s2, r, zh, dl, dh, nl, p, nh, cl, c, l, h, …]
-  (.tcons (v# 1) (.tcons (.add64
-      (.fma64 (.mul64 (v# 6) (v# 4)) (v# 0) (.fma64 (.div64 (.f64 wOne64) (v# 8)) (v# 5) (v# 2)))
-      (.add64 (.sub64 (v# 3) (v# 1)) (v# 6))) .tnil)))))))))))))
 
 def z2LIR (G : List (BitVec 64)) (w : Exp Γ .u64) : Exp Γ .u64 :=
   .iadd (.shr w 42) (.table G (.trunc (.shr w 45)))
@@ -202,28 +159,32 @@ def z2SelIR (name : String) (rest : Exp [.f64, .f64] .f64) :
     (v# 0)
     (.call (ps := [.f64, .f64]) name .cold rest (.tcons (v# 11) (.tcons (v# 10) .tnil))))
 
+/-- The first stage from the distance `d` of the logarithms, on `[d, wy, wx, uy, ux, x, y]`. -/
+def z2MidIR (W : Z2W) (K : {Γ : List Ty} → Exp (Z2Ctx Γ) (.tup [.f64, .f64])) (name : String)
+    (rest : Exp [.f64, .f64] .f64) :
+    Exp [.u64, .u64, .u64, .u64, .u64, .f64, .f64] .f64 :=
+  -- [j, d, wy, wx, …], then [g, j, d, wy, wx, …], then [L, s, g, j, d, wy, wx, uy, ux, x, y]
+  .let_ z2JIR (.let_ (.shr (.isub (v# 3) (v# 2)) 63) (.unpack (z2BodyIR W K) (z2SelIR name rest)))
+
+/-- The two range tests, on `[wy, wx, uy, ux, x, y]`: `rest(y, x)` outside. -/
+def z2OutIR (G : List (BitVec 64)) (W : Z2W) (K : {Γ : List Ty} → Exp (Z2Ctx Γ) (.tup [.f64, .f64]))
+    (name : String) (rest : Exp [.f64, .f64] .f64) :
+    Exp [.u64, .u64, .u64, .u64, .f64, .f64] .f64 :=
+  .ite (.expect (.ult (.or (.isub (v# 1) (.word 0x2000000000000000#64))
+      (.isub (v# 0) (.word 0x2000000000000000#64))) (.word 0x4000000000000000#64)) true)
+    (.let_ (z2DIR G)
+    (.ite (.expect (.ult (v# 0) (.word 55296#64)) true) (z2MidIR W K name rest)
+      (.call (ps := [.f64, .f64]) name .cold rest (.tcons (v# 6) (.tcons (v# 5) .tnil)))))
+    (.call (ps := [.f64, .f64]) name .cold rest (.tcons (v# 5) (.tcons (v# 4) .tnil)))
+
 /-- The two-stage function on `[x, y]`: `rest(y, x)` outside the first stage's range and on a rejected
 input. -/
 def atan2ZIR (G : List (BitVec 64)) (W : Z2W) (K : {Γ : List Ty} → Exp (Z2Ctx Γ) (.tup [.f64, .f64]))
     (name : String) (rest : Exp [.f64, .f64] .f64) : Exp [.f64, .f64] .f64 :=
-  .let_ (.bits64 (v# 0))
-  -- [ux, x, y]
-  (.let_ (.bits64 (v# 2))
-  -- [uy, ux, x, y]
-  (.let_ (.and (v# 1) (.word 0x7fffffffffffffff#64))
-  -- [wx, uy, ux, x, y]
-  (.let_ (.and (v# 1) (.word 0x7fffffffffffffff#64))
-  -- [wy, wx, uy, ux, x, y]
-  (.ite (.expect (.ult (.or (.isub (v# 1) (.word 0x2000000000000000#64))
-      (.isub (v# 0) (.word 0x2000000000000000#64))) (.word 0x4000000000000000#64)) true)
-    -- [d, wy, wx, uy, ux, x, y]
-    (.let_ (z2DIR G)
-    (.ite (.expect (.ult (v# 0) (.word 55296#64)) true)
-      -- [j, d, wy, wx, …], then [g, j, d, wy, wx, …], then [L, s, g, j, d, wy, wx, uy, ux, x, y]
-      (.let_ z2JIR (.let_ (.shr (.isub (v# 3) (v# 2)) 63) (.unpack (z2BodyIR W K)
-        (z2SelIR name rest))))
-      (.call (ps := [.f64, .f64]) name .cold rest (.tcons (v# 6) (.tcons (v# 5) .tnil)))))
-    (.call (ps := [.f64, .f64]) name .cold rest (.tcons (v# 5) (.tcons (v# 4) .tnil)))))))
+  -- [ux, x, y], [uy, ux, x, y], [wx, uy, ux, x, y], [wy, wx, uy, ux, x, y]
+  .let_ (.bits64 (v# 0)) (.let_ (.bits64 (v# 2))
+  (.let_ (.and (v# 1) (.word 0x7fffffffffffffff#64)) (.let_ (.and (v# 1) (.word 0x7fffffffffffffff#64))
+  (z2OutIR G W K name rest))))
 
 /-! ## The programs compute the models -/
 
@@ -232,10 +193,6 @@ def Z2KOK (K : {Γ : List Ty} → Exp (Z2Ctx Γ) (.tup [.f64, .f64])) (k : Z2Ker
   ∀ (Γ : List Ty) (t h l c cl as bs a b : Binary64) (ρ : Env Γ),
     (K (Γ := Γ)).evalP a64XPool (.cons cl (.cons c (.cons l (.cons h (.cons t (.cons bs (.cons as
       (.cons b (.cons a ρ))))))))) = ((k t h l c cl as bs a b).1, (k t h l c cl as bs a b).2, ())
-
-theorem atan2ZKIR_ok (W : A64CRWords) : Z2KOK (atan2ZKIR W) (atan2ZK W) := by
-  intro Γ t h l c cl as bs a b ρ
-  unfold atan2ZKIR atan2ZK; rfl
 
 private theorem z2BodyIR_eval {Γ : List Ty} (W : Z2W)
     {K : {Γ : List Ty} → Exp (Z2Ctx Γ) (.tup [.f64, .f64])} {k : Z2Ker} (hK : Z2KOK K k)
@@ -332,7 +289,87 @@ private theorem z2_unpack_fails {Δ : List Ty} {t : Ty} (e : Exp Δ (.tup [.f64,
   show b.failsP a64XPool (Env.pushT (ts := [.f64, .f64]) (e.evalP a64XPool ρ) ρ) = _
   rw [h]; rfl
 
-set_option maxHeartbeats 2000000 in
+/-- A run of a sub-program on `x`, `y`: `ztY s L`, or `rest(y, x)`. -/
+private def Z2Run (acc : Prop) (k : Binary64 × Binary64) (rest : Exp [.f64, .f64] .f64) (x y v : Binary64)
+    (b : Bool) : Prop :=
+  (acc ∧ v = ztY k.1 k.2 ∧ b = false) ∨
+    (v = rest.evalP a64XPool (.cons x (.cons y .nil)) ∧
+      b = rest.failsP a64XPool (.cons x (.cons y .nil)))
+
+section
+variable (G : List (BitVec 64)) (W : Z2W) {K : {Γ : List Ty} → Exp (Z2Ctx Γ) (.tup [.f64, .f64])}
+  {k : Z2Ker} (hK : Z2KOK K k) (hKf : ∀ Γ, (K (Γ := Γ)).hasFail = false) (name : String)
+  (rest : Exp [.f64, .f64] .f64) (d wy wx uy ux : BitVec 64) (x y : Binary64)
+include hK hKf
+
+private theorem z2MidIR_run :
+    Z2Run (bits64 (ztT (z2Body W k ux uy wx wy (z2JW d) ((wx - wy) >>> 63)).1
+        (z2Body W k ux uy wx wy (z2JW d) ((wx - wy) >>> 63)).2 (d64 wCy)) =
+      bits64 (ztY (z2Body W k ux uy wx wy (z2JW d) ((wx - wy) >>> 63)).1
+        (z2Body W k ux uy wx wy (z2JW d) ((wx - wy) >>> 63)).2))
+      (z2Body W k ux uy wx wy (z2JW d) ((wx - wy) >>> 63)) rest x y
+      ((z2MidIR W K name rest).evalP a64XPool
+        (.cons d (.cons wy (.cons wx (.cons uy (.cons ux (.cons x (.cons y .nil))))))))
+      ((z2MidIR W K name rest).failsP a64XPool
+        (.cons d (.cons wy (.cons wx (.cons uy (.cons ux (.cons x (.cons y .nil)))))))) := by
+  have hB : (z2BodyIR W K (Γ := [.f64, .f64])).hasFail = false := by
+    simp only [z2BodyIR, Exp.hasFail, hKf, Bool.or_false]
+  have hE := z2BodyIR_eval (Γ := [.f64, .f64]) W hK ((wx - wy) >>> 63) (z2JW d) d wy wx uy ux
+    (.cons x (.cons y .nil))
+  generalize hkl : z2Body W k ux uy wx wy (z2JW d) ((wx - wy) >>> 63) = kl at *
+  have e1 : (z2MidIR W K name rest).evalP a64XPool
+      (.cons d (.cons wy (.cons wx (.cons uy (.cons ux (.cons x (.cons y .nil))))))) =
+    (z2SelIR name rest).evalP a64XPool (.cons kl.2 (.cons kl.1 (.cons ((wx - wy) >>> 63) (.cons (z2JW d)
+      (.cons d (.cons wy (.cons wx (.cons uy (.cons ux (.cons x (.cons y .nil))))))))))) :=
+    z2_unpack_eval _ _ _ hE
+  have e2 : (z2MidIR W K name rest).failsP a64XPool
+      (.cons d (.cons wy (.cons wx (.cons uy (.cons ux (.cons x (.cons y .nil))))))) =
+    (z2SelIR name rest).failsP a64XPool (.cons kl.2 (.cons kl.1 (.cons ((wx - wy) >>> 63) (.cons (z2JW d)
+      (.cons d (.cons wy (.cons wx (.cons uy (.cons ux (.cons x (.cons y .nil))))))))))) := by
+    unfold z2MidIR
+    rw [fl_let _ rfl, fl_let _ rfl]
+    exact z2_unpack_fails _ _ _ hE hB
+  rw [e1, e2]
+  by_cases h3 : bits64 (ztT kl.1 kl.2 (d64 wCy)) = bits64 (ztY kl.1 kl.2)
+  · exact Or.inl ⟨h3, z2SelIR_T h3⟩
+  · exact Or.inr (z2SelIR_F h3)
+
+private theorem z2OutIR_run :
+    Z2Run (z2In G wx wy ∧
+        bits64 (ztT (z2Body W k ux uy wx wy (z2JW (z2DW G wx wy)) ((wx - wy) >>> 63)).1
+        (z2Body W k ux uy wx wy (z2JW (z2DW G wx wy)) ((wx - wy) >>> 63)).2 (d64 wCy)) =
+      bits64 (ztY (z2Body W k ux uy wx wy (z2JW (z2DW G wx wy)) ((wx - wy) >>> 63)).1
+        (z2Body W k ux uy wx wy (z2JW (z2DW G wx wy)) ((wx - wy) >>> 63)).2))
+      (z2Body W k ux uy wx wy (z2JW (z2DW G wx wy)) ((wx - wy) >>> 63)) rest x y
+      ((z2OutIR G W K name rest).evalP a64XPool
+        (.cons wy (.cons wx (.cons uy (.cons ux (.cons x (.cons y .nil)))))))
+      ((z2OutIR G W K name rest).failsP a64XPool
+        (.cons wy (.cons wx (.cons uy (.cons ux (.cons x (.cons y .nil))))))) := by
+  unfold z2OutIR z2In
+  by_cases h1 : ((wx - 0x2000000000000000#64) ||| (wy - 0x2000000000000000#64)).toNat < 0x4000000000000000
+  · rw [a64ite_T a64XPool ?_, fl_ite_T a64XPool rfl ?_, a64let_eval, fl_let _ rfl, z2DIR_eval]
+    rotate_left
+    · exact decide_eq_true h1
+    · exact decide_eq_true h1
+    by_cases h2 : (z2DW G wx wy).toNat < 55296
+    · rw [a64ite_T a64XPool ?_, fl_ite_T a64XPool rfl ?_]
+      rotate_left
+      · exact decide_eq_true h2
+      · exact decide_eq_true h2
+      rcases z2MidIR_run W hK hKf name rest (z2DW G wx wy) wy wx uy ux x y with ⟨h3, h4⟩ | h3
+      · exact Or.inl ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩
+      · exact Or.inr h3
+    · rw [a64ite_F a64XPool ?_, fl_ite_F a64XPool rfl ?_]
+      · exact Or.inr ⟨rfl, rfl⟩
+      · exact decide_eq_false h2
+      · exact decide_eq_false h2
+  · rw [a64ite_F a64XPool ?_, fl_ite_F a64XPool rfl ?_]
+    · exact Or.inr ⟨rfl, rfl⟩
+    · exact decide_eq_false h1
+    · exact decide_eq_false h1
+
+end
+
 /-- **The program**: `ztY s L` where the first stage accepts, else `rest(y, x)`. -/
 theorem atan2ZIR_run (G : List (BitVec 64)) (W : Z2W)
     {K : {Γ : List Ty} → Exp (Z2Ctx Γ) (.tup [.f64, .f64])} {k : Z2Ker} (hK : Z2KOK K k)
@@ -343,48 +380,16 @@ theorem atan2ZIR_run (G : List (BitVec 64)) (W : Z2W)
       (⟨name, atan2ZIR G W K cold rest⟩ : Fn2D).fails y x = false) ∨
     ((⟨name, atan2ZIR G W K cold rest⟩ : Fn2D).run y x = (⟨name', rest⟩ : Fn2D).run y x ∧
       (⟨name, atan2ZIR G W K cold rest⟩ : Fn2D).fails y x = (⟨name', rest⟩ : Fn2D).fails y x) := by
-  have hB : (z2BodyIR W K (Γ := [.f64, .f64])).hasFail = false := by
-    simp only [z2BodyIR, Exp.hasFail, hKf, Bool.or_false]
-  show _ ∧ (atan2ZIR G W K cold rest).evalP a64XPool (.cons x (.cons y .nil)) = _ ∧
-      (atan2ZIR G W K cold rest).failsP a64XPool (.cons x (.cons y .nil)) = _ ∨
-    (atan2ZIR G W K cold rest).evalP a64XPool (.cons x (.cons y .nil)) =
-        rest.evalP a64XPool (.cons x (.cons y .nil)) ∧
-      (atan2ZIR G W K cold rest).failsP a64XPool (.cons x (.cons y .nil)) =
-        rest.failsP a64XPool (.cons x (.cons y .nil))
-  unfold z2Acc z2In atan2ZIR
-  rw [a64let_eval, a64let_eval, a64let_eval, a64let_eval, fl_let _ rfl, fl_let _ rfl, fl_let _ rfl,
-    fl_let _ rfl]
-  by_cases h1 : ((absW x - 0x2000000000000000#64) ||| (absW y - 0x2000000000000000#64)).toNat <
-      0x4000000000000000
-  · rw [a64ite_T a64XPool ?_, fl_ite_T a64XPool rfl ?_, a64let_eval, fl_let _ rfl]
-    rotate_left
-    · exact decide_eq_true h1
-    · exact decide_eq_true h1
-    by_cases h2 : (z2DW G (absW x) (absW y)).toNat < 55296
-    · rw [a64ite_T a64XPool ?_, fl_ite_T a64XPool rfl ?_, a64let_eval, a64let_eval,
-        fl_let _ rfl, fl_let _ rfl]
-      rotate_left
-      · exact decide_eq_true h2
-      · exact decide_eq_true h2
-      have hE := z2BodyIR_eval (Γ := [.f64, .f64]) W hK ((absW x - absW y) >>> 63)
-        (z2JW (z2DW G (absW x) (absW y))) (z2DW G (absW x) (absW y)) (absW y) (absW x) (bits64 y)
-        (bits64 x) (.cons x (.cons y .nil))
-      change _ = ((z2SL G W k y x).1, (z2SL G W k y x).2, ()) at hE
-      by_cases h3 : bits64 (ztT (z2SL G W k y x).1 (z2SL G W k y x).2 (d64 wCy)) =
-          bits64 (ztY (z2SL G W k y x).1 (z2SL G W k y x).2)
-      · exact Or.inl ⟨⟨⟨h1, h2⟩, h3⟩, (z2_unpack_eval _ _ _ hE).trans (z2SelIR_T h3).1,
-          (z2_unpack_fails _ _ _ hE hB).trans (z2SelIR_T h3).2⟩
-      · refine Or.inr ⟨(z2_unpack_eval _ _ _ hE).trans (z2SelIR_F h3).1, ?_⟩
-        exact (z2_unpack_fails _ _ _ hE hB).trans (z2SelIR_F h3).2
-    · right
-      rw [a64ite_F a64XPool ?_, fl_ite_F a64XPool rfl ?_]
-      · exact ⟨rfl, rfl⟩
-      · exact decide_eq_false h2
-      · exact decide_eq_false h2
-  · right
-    rw [a64ite_F a64XPool ?_, fl_ite_F a64XPool rfl ?_]
-    · exact ⟨rfl, rfl⟩
-    · exact decide_eq_false h1
-    · exact decide_eq_false h1
+  have e1 : (atan2ZIR G W K cold rest).evalP a64XPool (.cons x (.cons y .nil)) =
+      (z2OutIR G W K cold rest).evalP a64XPool (.cons (absW y) (.cons (absW x) (.cons (bits64 y)
+        (.cons (bits64 x) (.cons x (.cons y .nil)))))) := rfl
+  have e2 : (atan2ZIR G W K cold rest).failsP a64XPool (.cons x (.cons y .nil)) =
+      (z2OutIR G W K cold rest).failsP a64XPool (.cons (absW y) (.cons (absW x) (.cons (bits64 y)
+        (.cons (bits64 x) (.cons x (.cons y .nil)))))) := by
+    unfold atan2ZIR
+    rw [fl_let _ rfl, fl_let _ rfl, fl_let _ rfl, fl_let _ rfl]; rfl
+  have h := z2OutIR_run G W hK hKf cold rest (absW y) (absW x) (bits64 y) (bits64 x) x y
+  rw [← e1, ← e2] at h
+  exact h
 
 end Mathri.Atan2
