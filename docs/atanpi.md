@@ -34,6 +34,16 @@ On an Apple M4, `|x| ≤ π/2`, measured as in [timings.md](timings.md), latency
 | `mathri_atanpi_in_x4` | 213 / 38.7<br>(218 / 39.8) | 301 / 74.6<br>(307 / 76.4) | 299 / 74.3<br>(308 / 76.1) | 300 / 74.3<br>(308 / 76.3) |
 | `mathri_atanpi_in_x8` | 314 / 36.2<br>(316 / 36.8) | 422 / 52.5<br>(422 / 53.4) | 423 / 52.5<br>(420 / 53.4) | 424 / 52.8<br>(422 / 53.4) |
 
+### On a cloud x86 machine
+
+The present scalar `_cr` with FMA beside the program before it, in round-to-nearest, **nanoseconds** (not cycles), latency / throughput. These are of a shared virtual machine (Intel Xeon at 2.3 GHz, no cycle counter), not of the M4: compare them with each other only. The M4 table above still shows the program before. `tools/bench_table.sh` with its inputs, Clang 18.1, `-O3 -march=native`, the minimum of five runs, which on this machine differ by up to 2.2 times.
+
+| Function | CORE-MATH | `_cr`, before | `_cr` |
+|---|---|---|---|
+| `atanpi` | 35.6 / 32.7 | 35.7 / 16.3 | 17.0 / 5.7 |
+
+The SPMD versions run the program before, at its speed.
+
 ## `mathri_atanpi_p0`
 
 `mathri_atanpi_p0` (`Mathri/Atanpi/F64/Fn.lean`) runs the double-double kernel of `mathri_atan_p0` ([atan.md](atan.md)) on `a = |x|` and then multiplies by `1/π` as a double-double:

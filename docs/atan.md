@@ -52,6 +52,18 @@ On an Apple M4, measured as in [timings.md](timings.md): `atan` on `|x| ≤ π/2
 | `mathri_acos_in_x4` | 147 / 26.1<br>(192 / 38.0) | 231 / 57.9<br>(280 / 69.7) | 229 / 57.9<br>(278 / 69.7) | 229 / 57.8<br>(279 / 69.5) |
 | `mathri_acos_in_x8` | 229 / 25.8<br>(329 / 37.4) | 337 / 41.3<br>(437 / 53.9) | 334 / 41.3<br>(434 / 53.8) | 334 / 41.3<br>(435 / 53.9) |
 
+### On a cloud x86 machine
+
+The present scalar `_cr` with FMA beside the program before it, in round-to-nearest, **nanoseconds** (not cycles), latency / throughput. These are of a shared virtual machine (Intel Xeon at 2.3 GHz, no cycle counter), not of the M4: compare them with each other only. The M4 table above still shows the program before. `tools/bench_table.sh` with its inputs, Clang 18.1, `-O3 -march=native`, the minimum of five runs, which on this machine differ by up to 2.2 times.
+
+| Function | CORE-MATH | `_cr`, before | `_cr` |
+|---|---|---|---|
+| `atan` | 26.0 / 24.8 | 23.2 / 8.0 | 16.7 / 5.0 |
+| `asin` | 24.4 / 13.5 | 24.2 / 14.6 | 19.0 / 8.1 |
+| `acos` | 24.0 / 9.4 | 24.8 / 15.8 | 18.6 / 8.1 |
+
+The SPMD versions run the program before, at its speed.
+
 ## Programs
 
 The three functions share one core, `K(qh, ql) ≈ arctan(qh + ql)` for a double-double `q` in `[0, 1]`, and reduce to it as `atanf`, `asinf` and `acosf` do ([`atanf.md`](atanf.md)), here in double-double arithmetic. The exact products of the reductions, `p + e = a·b`, are `p = RN(a·b)` and `e = fma(a, b, -p)` with FMA; the FMA-free programs (`…NoFma` in the `Inst` modules) split the factors by clearing low bits of their words instead (`Mathri.NoFma.nf_prod2`). Both meet the same bounds (`prodF_spec`), so one proof, over `fm : Bool`, covers both. The core `K2` of the correctly rounded fast path keeps its two split products in both. With FMA, `atan`, with one product, is about 3% faster. With FMA, `asin_p0` and `acos_p0` run programs of their own ([below](#asin-and-acos-with-fma)); their FMA-free variants and the `cr` programs keep this reduction.

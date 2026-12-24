@@ -22,6 +22,16 @@ On an Apple M4, `|x|, |y| ≤ 1`, measured as in [timings.md](timings.md) with t
 | `mathri_atan2_in_x4` | 348 / 74.2<br>(342 / 74.3) | 436 / 108<br>(438 / 109) | 436 / 108<br>(436 / 109) | 435 / 108<br>(437 / 109) |
 | `mathri_atan2_in_x8` | 578 / 71.8<br>(590 / 73.1) | 688 / 85.9<br>(697 / 86.9) | 686 / 85.8<br>(698 / 86.9) | 687 / 86.0<br>(699 / 86.8) |
 
+### On a cloud x86 machine
+
+The present scalar `_cr` with FMA beside the program before it, in round-to-nearest, **nanoseconds** (not cycles), latency / throughput. These are of a shared virtual machine (Intel Xeon at 2.3 GHz, no cycle counter), not of the M4: compare them with each other only. The M4 table above still shows the program before. `tools/bench_table.sh` with its inputs, Clang 18.1, `-O3 -march=native`, the minimum of five runs, which on this machine differ by up to 2.2 times.
+
+| Function | CORE-MATH | `_cr`, before | `_cr` |
+|---|---|---|---|
+| `atan2` | 25.0 / 18.1 | 38.5 / 22.5 | 23.4 / 11.5 |
+
+The SPMD versions run the program before, at its speed.
+
 ## Programs
 
 `atan2(y, x)` (`Mathri/Atan2/F64/Fn.lean`) works on the magnitude and puts the sign of `y` back at the end, as a mask on the word. The special values follow C99 Annex F as for [`atan2f`](atan2f.md) (`Mathri.Atan2.Atan2Ends64` in `Mathri/Atan2/Spec.lean`, `atan2G_ends`).

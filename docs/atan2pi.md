@@ -30,6 +30,16 @@ On an Apple M4, `|x|, |y| ≤ 1`, measured as in [timings.md](timings.md) with t
 | `mathri_atan2pi_in_x4` | 257 / 46.2<br>(256 / 47.5) | 341 / 84.5<br>(342 / 86.3) | 340 / 84.4<br>(344 / 86.3) | 340 / 84.4<br>(342 / 86.3) |
 | `mathri_atan2pi_in_x8` | 357 / 43.0<br>(354 / 42.6) | 468 / 58.5<br>(460 / 57.4) | 472 / 58.5<br>(458 / 57.5) | 469 / 58.5<br>(460 / 57.4) |
 
+### On a cloud x86 machine
+
+The present scalar `_cr` with FMA beside the program before it, in round-to-nearest, **nanoseconds** (not cycles), latency / throughput. These are of a shared virtual machine (Intel Xeon at 2.3 GHz, no cycle counter), not of the M4: compare them with each other only. The M4 table above still shows the program before. `tools/bench_table.sh` with its inputs, Clang 18.1, `-O3 -march=native`, the minimum of five runs, which on this machine differ by up to 2.2 times.
+
+| Function | CORE-MATH | `_cr`, before | `_cr` |
+|---|---|---|---|
+| `atan2pi` | 40.8 / 28.8 | 44.9 / 25.9 | 25.1 / 13.1 |
+
+The SPMD versions run the program before, at its speed.
+
 ## `mathri_atan2pi_p0`
 
 `mathri_atan2pi_p0` (`Mathri/Atanpi/F64/Atan2Fn.lean`) runs the shell of the binary64 `atan2` ([atan2.md](atan2.md)) with the exact values `1`, `1/2`, `1/4`, `3/4` in the places of `RN(π)`, `RN(π/2)`, `RN(π/4)`, `RN(3π/4)` (`Mathri/Atanpi/F64/Atan2Shell.lean`): the special values, the sign of `y` on the magnitude, and the general case on `a ≤ b`, the smaller and the larger of `|x|` and `|y|` (prescaled by `2^968` below `2^-967`), `Q = a/b`:

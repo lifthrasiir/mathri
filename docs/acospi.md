@@ -30,6 +30,16 @@ On an Apple M4, `|x| ≤ 1`, measured as in [timings.md](timings.md), latency / 
 | `mathri_acospi_in_x4` | 163 / 30.0<br>(210 / 41.2) | 246 / 61.6<br>(297 / 74.2) | 244 / 61.6<br>(295 / 74.0) | 246 / 61.6<br>(297 / 74.0) |
 | `mathri_acospi_in_x8` | 243 / 26.8<br>(349 / 39.7) | 352 / 43.5<br>(457 / 56.9) | 349 / 43.5<br>(454 / 56.9) | 352 / 43.4<br>(457 / 56.9) |
 
+### On a cloud x86 machine
+
+The present scalar `_cr` with FMA beside the program before it, in round-to-nearest, **nanoseconds** (not cycles), latency / throughput. These are of a shared virtual machine (Intel Xeon at 2.3 GHz, no cycle counter), not of the M4: compare them with each other only. The M4 table above still shows the program before. `tools/bench_table.sh` with its inputs, Clang 18.1, `-O3 -march=native`, the minimum of five runs, which on this machine differ by up to 2.2 times.
+
+| Function | CORE-MATH | `_cr`, before | `_cr` |
+|---|---|---|---|
+| `acospi` | 22.7 / 11.0 | 30.5 / 20.4 | 20.3 / 9.9 |
+
+The SPMD versions run the program before, at its speed.
+
 ## `mathri_acospi_p0`
 
 `mathri_acospi_p0` (`Mathri/Atanpi/F64/AsinFn.lean`) runs the fast path of `mathri_acos_cr` on the square-root reduction ([atan.md](atan.md)) on `a = |x|` and the sign of `x`, which keeps `arccos x` as a double-double, and multiplies it by `1/π` as a double-double:
