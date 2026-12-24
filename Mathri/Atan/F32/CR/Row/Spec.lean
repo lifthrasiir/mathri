@@ -125,6 +125,15 @@ theorem abs32_ge {w : ℕ} (hw : 0x3d000000 ≤ w) : 1 / 2 ^ 5 ≤ abs32 w := by
   calc (1 : ℝ) / 2 ^ 5 = 2 ^ 23 * 2 ^ (-28 : ℤ) := by norm_num
     _ ≤ _ := mul_le_mul e3 e2 (by positivity) (by positivity)
 
+theorem abs32_lt {w : ℕ} (hw : w < 0x40800000) : abs32 w < 4 := by
+  unfold abs32
+  have e1 : ((w / 2 ^ 23 : ℕ) : ℤ) - 150 ≤ -22 := by omega
+  have e2 := zpow_le_zpow_right₀ (by norm_num : (1 : ℝ) ≤ 2) e1
+  have e3 : ((2 ^ 23 + w % 2 ^ 23 : ℕ) : ℝ) < 2 ^ 24 := by
+    exact_mod_cast (by omega : 2 ^ 23 + w % 2 ^ 23 < 2 ^ 24)
+  calc _ < (2 : ℝ) ^ 24 * 2 ^ (-22 : ℤ) := mul_lt_mul e3 e2 (by positivity) (by positivity)
+    _ = 4 := by norm_num
+
 private theorem size {M : ℕ} (hM : 1 ≤ M) {κ : ℝ} (h0 : 1 / 4 ≤ κ) (h1 : κ ≤ 1) {w : ℕ}
     (hw : 0x3d000000 ≤ w) {y : ℝ} (hy : |y - κ * arctan (abs32 w)| ≤ 1 / 2 ^ M * (κ * arctan (abs32 w))) :
     (2 : ℝ) ^ (-1022 : ℤ) ≤ y ∧ y ≤ F32.maxR := by
