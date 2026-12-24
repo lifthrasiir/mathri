@@ -244,7 +244,7 @@ theorem same : (Mathri.TMD.tgammafCellNear.all fun p => tgSameOK Data.T GenFma.f
 theorem ok : TgEstOK Data.T G.lit Mathri.TMD.tgammafCellNear GenFma.fn := ⟨G.tm, cells, same⟩
 
 /-- `mathri_tgammaf_cr`, with FMA. -/
-def fn : Mathri.IR.Fn1 := tgEstFn Data.T "tgammaf_cr_all" GenFma.fn "mathri_tgammaf_cr"
+def fn : Mathri.IR.Fn1 := tgEstFn Data.T "tgammaf_cr_slow" GenFma.fn "mathri_tgammaf_cr"
 
 /-- **`mathri_tgammaf_cr` with FMA is correctly rounded in every rounding mode**, under
 `Mathri.TMD.tgammaf_cell`. -/

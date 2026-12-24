@@ -140,7 +140,7 @@ theorem ok : EstErfOK Data.T Mathri.TMD.erffCellNear GenFma.fn :=
   ⟨cells, ⟨_, _, _, _, _, _, _, zero, row0⟩, same, zeros⟩
 
 /-- `mathri_erff_cr`, with FMA. -/
-def fn : Mathri.IR.Fn1 := estFn ⟨4, 62, 125, Data.T⟩ "erff_cr_all" GenFma.fn "mathri_erff_cr"
+def fn : Mathri.IR.Fn1 := estFn ⟨4, 62, 125, Data.T⟩ "erff_cr_slow" GenFma.fn "mathri_erff_cr"
 
 /-- **`mathri_erff_cr` with FMA is correctly rounded in every rounding mode**, under
 `Mathri.TMD.erff_cell`. -/

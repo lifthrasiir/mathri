@@ -122,7 +122,7 @@ theorem zeros : (estSameOK ⟨5, 125, 221, Data.T⟩ GenFma.fn 0 &&
 theorem ok : EstErfcOK Data.T Mathri.TMD.erfcfCellNear GenFma.fn := ⟨cells, same, zeros⟩
 
 /-- `mathri_erfcf_cr`, with FMA. -/
-def fn : Mathri.IR.Fn1 := estFn ⟨5, 125, 221, Data.T⟩ "erfcf_cr_all" GenFma.fn "mathri_erfcf_cr"
+def fn : Mathri.IR.Fn1 := estFn ⟨5, 125, 221, Data.T⟩ "erfcf_cr_slow" GenFma.fn "mathri_erfcf_cr"
 
 /-- **`mathri_erfcf_cr` with FMA is correctly rounded in every rounding mode**, under
 `Mathri.TMD.erfcf_cell`. -/

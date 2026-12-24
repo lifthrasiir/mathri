@@ -178,7 +178,7 @@ private theorem neg : ∀ j : ℕ, j < 96 → ∃ C F,
 theorem ok : ErfcRowOK Data.T := ⟨pos, neg⟩
 
 /-- `mathri_erfc_cr`, with FMA. -/
-def fn : Mathri.IR.Fn1D := erfcRowFn Data.T "erfc_cr_all" GenFma.fn "mathri_erfc_cr"
+def fn : Mathri.IR.Fn1D := erfcRowFn Data.T "erfc_cr_slow" GenFma.fn "mathri_erfc_cr"
 
 /-- **`mathri_erfc_cr` with FMA rounds `erfc x` in every rounding mode `m`**, on the axioms
 `Mathri.TMD.erfc_tmd` and `Mathri.TMD.erf_tmd`. -/

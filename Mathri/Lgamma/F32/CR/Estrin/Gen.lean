@@ -106,7 +106,7 @@ theorem ok : LgEstOK Data.T Data.U Data.Q W.lit Exc.X Mathri.TMD.lgammafCellNear
 
 /-- `mathri_lgammaf_cr`, with FMA. -/
 def fn : Mathri.IR.Fn1 :=
-  lgEstFn Data.T Data.U Data.Q "lgammaf_cr_all" CR.Gen.fn "mathri_lgammaf_cr"
+  lgEstFn Data.T Data.U Data.Q "lgammaf_cr_slow" CR.Gen.fn "mathri_lgammaf_cr"
 
 /-- **`mathri_lgammaf_cr` with FMA is correctly rounded in every rounding mode**, under
 `Mathri.TMD.lgammaf_cell`. -/

@@ -139,7 +139,7 @@ private theorem cells : ∀ j : ℕ, 1 ≤ j → j < 96 → ∃ C F,
 theorem ok : ErfRowOK Data.T := ⟨cells, ⟨_, _, _, _, _, Cert.z⟩⟩
 
 /-- `mathri_erf_cr`, with FMA. -/
-def fn : Mathri.IR.Fn1D := erfRowFn Data.T "erf_cr_all" GenFma.fn "mathri_erf_cr"
+def fn : Mathri.IR.Fn1D := erfRowFn Data.T "erf_cr_slow" GenFma.fn "mathri_erf_cr"
 
 /-- **`mathri_erf_cr` with FMA rounds `erf x` in every rounding mode `m`**, on the axiom
 `Mathri.TMD.erf_tmd`. -/
