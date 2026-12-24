@@ -91,23 +91,16 @@ private theorem n9 : SL.chk cfg fsOps [aT, aS, aR] 9 0 (1101 * 2 ^ 256) (2 ^ 246
 
 /-! ## The error -/
 
-/-- The real-number part, for both kinds of cells. -/
-private theorem real {L r s sh W r2 q w lo m : ℝ} (hr : |r| ≤ 3 / 1024) (h0 : 1 / 2 ^ 62 ≤ |sh|)
-    (hrs : |r| ≤ 4 * |sh|) (hrr : r ^ 2 ≤ |sh| / 100)
-    (I : sh + W = s + r * (3248660424278399 / 2251799813685248 +
-      1651415998432073 / 81129638414606681695789005144064))
-    (hL : |s + Real.logb 2 (1 + r) - L| ≤ |sh| / 2 ^ 84) (hW : |W| ≤ |sh| / 2 ^ 31)
-    (hw : |w - W| ≤ |sh| / 2 ^ 83) (h2 : |r2 - r ^ 2| ≤ (1 / 2 ^ 53 + 1 / 2 ^ 66) * r ^ 2)
-    (hq : |q - fQ r| ≤ 1 / 2 ^ 53 + 1 / 2 ^ 59)
-    (hlo : |lo - (r2 * q + w)| ≤ 1 / 9007199254740992 * |r2 * q + w| + 1 / 2 ^ 200)
-    (hm : |m - (r2 * (-3248660424278399 / 4503599627370496) + sh)| ≤
-      1 / 9007199254740992 * |r2 * (-3248660424278399 / 4503599627370496) + sh| + 1 / 2 ^ 200) :
-    |lo| ≤ |sh| / 2 ^ 7 ∧ |sh + lo - L| ≤ 275 / 100 / 2 ^ 53 * r ^ 2 + |sh| / 2 ^ 80 ∧
-      r ^ 2 ≤ 10 / 7 * |lo| + |sh| / 2 ^ 29 ∧ |m - (sh + lo)| ≤ 22 / 10000 * |lo| + |sh| / 2 ^ 28 := by
+/-- `lo` against `r²·fQ r + W`, and `r²` against `lo`. -/
+private theorem base {r sh W r2 q w lo : ℝ} (hr : |r| ≤ 3 / 1024) (h0 : 1 / 2 ^ 62 ≤ |sh|)
+    (hrr : r ^ 2 ≤ |sh| / 100) (hW : |W| ≤ |sh| / 2 ^ 31) (hw : |w - W| ≤ |sh| / 2 ^ 83)
+    (h2 : |r2 - r ^ 2| ≤ (1 / 2 ^ 53 + 1 / 2 ^ 66) * r ^ 2) (hq : |q - fQ r| ≤ 1 / 2 ^ 53 + 1 / 2 ^ 59)
+    (hlo : |lo - (r2 * q + w)| ≤ 1 / 9007199254740992 * |r2 * q + w| + 1 / 2 ^ 200) :
+    |lo - (r ^ 2 * fQ r + W)| ≤ 248 / 100 / 2 ^ 53 * r ^ 2 + |sh| / 2 ^ 81 ∧ |lo| ≤ |sh| / 2 ^ 7 ∧
+      r ^ 2 ≤ 10 / 7 * |lo| + |sh| / 2 ^ 29 := by
   have hs := abs_nonneg sh
   have sq0 := sq_nonneg r
   have hF := fQ_near hr
-  have hP := fQ_spec hr
   set c : ℝ := -3248660424278399 / 4503599627370496 with hc
   have c1 : |c| ≤ 7214 / 10000 := by rw [hc, abs_le]; constructor <;> norm_num
   have c2 : c ≤ -7213 / 10000 := by rw [hc]; norm_num
@@ -136,7 +129,30 @@ private theorem real {L r s sh W r2 q w lo m : ℝ} (hr : |r| ≤ 3 / 1024) (h0 
   rw [show lo - W - (lo - (r ^ 2 * fQ r + W)) = r ^ 2 * fQ r by ring] at G3
   have G4 := abs_sub lo W
   have R : r ^ 2 ≤ 10 / 7 * |lo| + |sh| / 2 ^ 29 := by linarith only [G2, G3, G4, E, hW, sq0, hs]
-  refine ⟨by linarith only [G, G1, N, hW, hrr, hs, sq0], ?_, R, ?_⟩
+  exact ⟨E, by linarith only [G, G1, N, hW, hrr, hs, sq0], R⟩
+
+/-- The real-number part, for both kinds of cells. -/
+private theorem real {L r s sh W r2 q w lo m : ℝ} (hr : |r| ≤ 3 / 1024) (h0 : 1 / 2 ^ 62 ≤ |sh|)
+    (hrs : |r| ≤ 4 * |sh|) (hrr : r ^ 2 ≤ |sh| / 100)
+    (I : sh + W = s + r * (3248660424278399 / 2251799813685248 +
+      1651415998432073 / 81129638414606681695789005144064))
+    (hL : |s + Real.logb 2 (1 + r) - L| ≤ |sh| / 2 ^ 84) (hW : |W| ≤ |sh| / 2 ^ 31)
+    (hw : |w - W| ≤ |sh| / 2 ^ 83) (h2 : |r2 - r ^ 2| ≤ (1 / 2 ^ 53 + 1 / 2 ^ 66) * r ^ 2)
+    (hq : |q - fQ r| ≤ 1 / 2 ^ 53 + 1 / 2 ^ 59)
+    (hlo : |lo - (r2 * q + w)| ≤ 1 / 9007199254740992 * |r2 * q + w| + 1 / 2 ^ 200)
+    (hm : |m - (r2 * (-3248660424278399 / 4503599627370496) + sh)| ≤
+      1 / 9007199254740992 * |r2 * (-3248660424278399 / 4503599627370496) + sh| + 1 / 2 ^ 200) :
+    |lo| ≤ |sh| / 2 ^ 7 ∧ |sh + lo - L| ≤ 275 / 100 / 2 ^ 53 * r ^ 2 + |sh| / 2 ^ 80 ∧
+      r ^ 2 ≤ 10 / 7 * |lo| + |sh| / 2 ^ 29 ∧ |m - (sh + lo)| ≤ 22 / 10000 * |lo| + |sh| / 2 ^ 28 := by
+  have hs := abs_nonneg sh
+  have sq0 := sq_nonneg r
+  have hF := fQ_near hr
+  have hP := fQ_spec hr
+  obtain ⟨E, lo1, R⟩ := base hr h0 hrr hW hw h2 hq hlo
+  set c : ℝ := -3248660424278399 / 4503599627370496 with hc
+  have c1 : |c| ≤ 7214 / 10000 := by rw [hc, abs_le]; constructor <;> norm_num
+  clear_value c
+  refine ⟨lo1, ?_, R, ?_⟩
   · have hC := pm (le_refl |r|) C1_spec
     have a := abs_add_le (lo - (r ^ 2 * fQ r + W)) ((r / Real.log 2 + r ^ 2 * fQ r - Real.logb 2 (1 + r)) +
       ((s + Real.logb 2 (1 + r) - L) + r * (3248660424278399 / 2251799813685248 +

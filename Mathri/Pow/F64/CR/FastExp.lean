@@ -118,38 +118,14 @@ private theorem poly {r : Binary64} (fr : Fin64 r) (hr : |val r| ≤ 1 / 500 - 1
 
 /-! ## The bracket -/
 
-/-- The real-number part: roundings and the exponential. -/
-private theorem real {d tl rr re Tt ts LN g o X M q P : ℝ} (hd : |rr - d| ≤ 1 / 9007199254740992 * |d| + 1 / 2 ^ 200)
-    (hρ : |d + tl| ≤ 1 / 501) (ht : |tl| ≤ 1 / 64) (hT : |Tt| ≤ 1 / 2 ^ 53)
-    (hts : |ts - (d + tl)| ≤ 495 / 100 / 2 ^ 53 * |tl| + 1 / 2 ^ 69)
-    (hLN : |LN - Real.log 2| ≤ 84 / 100 / 2 ^ 55) (hre : |re - (rr + tl)| ≤ 1 / 9007199254740992 * |rr + tl| + 1 / 2 ^ 200)
-    (hP : |P - re ^ 2 * fE re| ≤ 1 / 2 ^ 70) (hfE : |fE re| ≤ 241 / 1000)
-    (hg : |g - tl * LN| ≤ 1 / 9007199254740992 * |tl * LN| + 1 / 2 ^ 200)
-    (ho : |o - (rr * LN + 1)| ≤ 1 / 9007199254740992 * |rr * LN + 1| + 1 / 2 ^ 200)
-    (hX : |X - (Tt * o + g)| ≤ 1 / 9007199254740992 * |Tt * o + g| + 1 / 2 ^ 200)
-    (hM : |M - (P + X)| ≤ 1 / 9007199254740992 * |P + X| + 1 / 2 ^ 200)
-    (hq : |rr * LN + M| ≤ 1 / 2 ^ 9 → |q - (rr * LN + M)| ≤ 1 / 2 ^ 63) :
-    |q| ≤ 15 / 10000 ∧
-      |q - ((1 + Tt) * (2 : ℝ) ^ ts - 1)| ≤ 72 / 10 / 2 ^ 53 * |tl| + 148 / 100 / 2 ^ 62 := by
-  have t0 := abs_nonneg tl
-  have l1 := Mathri.Real.log2_lt
-  have l0 := Mathri.Real.log2_gt
+/-- `re²·fE re` against `2^ρ - 1 - ρ·log 2`, and `2^ts` against `2^ρ`, for `re` next to `ρ`. -/
+private theorem expo {re ρ ts t : ℝ} (t0 : 0 ≤ t) (ht : t ≤ 1 / 64) (hρ : |ρ| ≤ 1 / 501)
+    (δ1 : |re - ρ| ≤ 1 / 2 ^ 58) (re1 : |re| ≤ 1 / 500) (hfE : |fE re| ≤ 241 / 1000)
+    (hts : |ts - ρ| ≤ 495 / 100 / 2 ^ 53 * t + 1 / 2 ^ 69) :
+    |re ^ 2 * fE re - ((2 : ℝ) ^ ρ - 1 - ρ * Real.log 2)| ≤ 32 / 1000 / 2 ^ 62 ∧
+      |re ^ 2 * fE re| ≤ 1 / 1000000 ∧ |(2 : ℝ) ^ ts - (2 : ℝ) ^ ρ| ≤ 344 / 100 / 2 ^ 53 * t + 1 / 2 ^ 69 := by
   have hLl : |Real.log 2| ≤ 6932 / 10000 := by
-    rw [abs_of_pos (by linarith only [l0])]; exact l1.le
-  have hLN' : |LN| ≤ 69321 / 100000 := by have := abs_le_of_sub hLN; linarith only [this, hLl]
-  set ρ := d + tl with hρd
-  have d1 : |d| ≤ 1 / 501 + |tl| := by
-    have := abs_sub ρ tl; rw [hρd, add_sub_cancel_right] at this; linarith only [this, hρ]
-  -- `re` against `ρ`
-  have rt : |rr + tl| ≤ 1 / 500 := by
-    have := abs_add_le (rr - d) ρ
-    rw [show rr - d + ρ = rr + tl by rw [hρd]; ring] at this
-    linarith only [this, hd, d1, hρ, ht]
-  have δ1 : |re - ρ| ≤ 1 / 2 ^ 58 := by
-    have := abs_add_le (re - (rr + tl)) (rr - d)
-    rw [show re - (rr + tl) + (rr - d) = re - ρ by rw [hρd]; ring] at this
-    linarith only [this, hre, rt, hd, d1, ht]
-  have re1 : |re| ≤ 1 / 500 := by have := abs_le_of_sub δ1; linarith only [this, hρ]
+    rw [abs_of_pos (by linarith only [Mathri.Real.log2_gt])]; exact Mathri.Real.log2_lt.le
   have hE := fE_spec re1
   -- `G = 2^ρ - 1 - ρ·log 2`
   have eR : |(2 : ℝ) ^ re - 1| ≤ 14 / 10000 := by
@@ -190,11 +166,46 @@ private theorem real {d tl rr re Tt ts LN g o X M q P : ℝ} (hd : |rr - d| ≤ 
     rw [sub_add_cancel, abs_one] at a4
     linarith only [a1, a2, a3, a4, hG, P1]
   obtain ⟨-, n3⟩ := pow_near (δ := ts - ρ) (hts.trans (by linarith only [ht]))
-  have hS : |(2 : ℝ) ^ ts - (2 : ℝ) ^ ρ| ≤ 344 / 100 / 2 ^ 53 * |tl| + 1 / 2 ^ 69 := by
+  have hS : |(2 : ℝ) ^ ts - (2 : ℝ) ^ ρ| ≤ 344 / 100 / 2 ^ 53 * t + 1 / 2 ^ 69 := by
     rw [show (2 : ℝ) ^ ts - (2 : ℝ) ^ ρ = (2 : ℝ) ^ ρ * ((2 : ℝ) ^ (ts - ρ) - 1) by
       rw [mul_sub, ← Mathri.Real.two_rpow_add, add_sub_cancel, mul_one]]
     have := pm hR n3
     linarith only [this, hts, t0]
+  exact ⟨hG, P1, hS⟩
+
+/-- The real-number part: roundings and the exponential. -/
+private theorem real {d tl rr re Tt ts LN g o X M q P : ℝ} (hd : |rr - d| ≤ 1 / 9007199254740992 * |d| + 1 / 2 ^ 200)
+    (hρ : |d + tl| ≤ 1 / 501) (ht : |tl| ≤ 1 / 64) (hT : |Tt| ≤ 1 / 2 ^ 53)
+    (hts : |ts - (d + tl)| ≤ 495 / 100 / 2 ^ 53 * |tl| + 1 / 2 ^ 69)
+    (hLN : |LN - Real.log 2| ≤ 84 / 100 / 2 ^ 55) (hre : |re - (rr + tl)| ≤ 1 / 9007199254740992 * |rr + tl| + 1 / 2 ^ 200)
+    (hP : |P - re ^ 2 * fE re| ≤ 1 / 2 ^ 70) (hfE : |fE re| ≤ 241 / 1000)
+    (hg : |g - tl * LN| ≤ 1 / 9007199254740992 * |tl * LN| + 1 / 2 ^ 200)
+    (ho : |o - (rr * LN + 1)| ≤ 1 / 9007199254740992 * |rr * LN + 1| + 1 / 2 ^ 200)
+    (hX : |X - (Tt * o + g)| ≤ 1 / 9007199254740992 * |Tt * o + g| + 1 / 2 ^ 200)
+    (hM : |M - (P + X)| ≤ 1 / 9007199254740992 * |P + X| + 1 / 2 ^ 200)
+    (hq : |rr * LN + M| ≤ 1 / 2 ^ 9 → |q - (rr * LN + M)| ≤ 1 / 2 ^ 63) :
+    |q| ≤ 15 / 10000 ∧
+      |q - ((1 + Tt) * (2 : ℝ) ^ ts - 1)| ≤ 72 / 10 / 2 ^ 53 * |tl| + 148 / 100 / 2 ^ 62 := by
+  have t0 := abs_nonneg tl
+  have l1 := Mathri.Real.log2_lt
+  have l0 := Mathri.Real.log2_gt
+  have hLl : |Real.log 2| ≤ 6932 / 10000 := by
+    rw [abs_of_pos (by linarith only [l0])]; exact l1.le
+  have hLN' : |LN| ≤ 69321 / 100000 := by have := abs_le_of_sub hLN; linarith only [this, hLl]
+  set ρ := d + tl with hρd
+  have d1 : |d| ≤ 1 / 501 + |tl| := by
+    have := abs_sub ρ tl; rw [hρd, add_sub_cancel_right] at this; linarith only [this, hρ]
+  -- `re` against `ρ`
+  have rt : |rr + tl| ≤ 1 / 500 := by
+    have := abs_add_le (rr - d) ρ
+    rw [show rr - d + ρ = rr + tl by rw [hρd]; ring] at this
+    linarith only [this, hd, d1, hρ, ht]
+  have δ1 : |re - ρ| ≤ 1 / 2 ^ 58 := by
+    have := abs_add_le (re - (rr + tl)) (rr - d)
+    rw [show re - (rr + tl) + (rr - d) = re - ρ by rw [hρd]; ring] at this
+    linarith only [this, hre, rt, hd, d1, ht]
+  have re1 : |re| ≤ 1 / 500 := by have := abs_le_of_sub δ1; linarith only [this, hρ]
+  obtain ⟨hG, P1, hS⟩ := expo t0 ht hρ δ1 re1 hfE hts
   -- the products
   have c1 := pm (le_refl |tl|) hLN'
   have c2 := pm (abs_le_of_sub hd) hLN'
@@ -304,7 +315,7 @@ theorem fsq_spec {rr tl Tt : Binary64} {d ts : ℝ} (fr : Fin64 rr) (ft : Fin64 
   refine ⟨fq, ?_⟩
   refine real (LN := val (d64 wLN)) (re := val (rr + tl)) hd hρ ht hT hts (by rw [hLN.2]; exact LN_spec)
     ere eP bE (weaken_η eg) eo (weaken_η eX) (weaken_η eM) fun h => ?_
-  unfold fsq
+  unfold fsq fsX
   rw [fma_val fq]
   exact rn_small h
 

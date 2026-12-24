@@ -122,7 +122,22 @@ The log2 kernel's body contract (`L64BodyOKS` in `Mathri/Log2/F64/Spec.lean`) ca
 
 The fast path (`Fast.lean`, `Ziv.lean`) is `p0`'s core up to `th' + fl'`, rounded twice, as `RN(th' + RN(fl' ∓ RN(th'·E)))`, with a width `E = RN(|th|·2^-63 + 2^-62)` that grows with `|th|`, since the exponent's error is relative to it. When the two agree, they are `RN(2^(y·log2 a - ie))` (`pc_ziv`), and the word plus `ie·2^52` is `RN(a^y)` (`pcFast_spec`).
 
-With FMA, `mathri_pow_cr`, `mathri_powr_cr` and `mathri_pown_cr` (for `0 < |n| ≤ 2^53`) first take `pow_p0`'s natural-logarithm fast path (`CR/Ln*.lean`) on the inputs where `pow_p0` does and `|th| < 1012`: `th + tl` within `1.11·2^-65·|X| + 2^-150` of `X = y·log2 x` (`pzT_spec`), then `2^(th + tl)` rounded twice, at the two ends of a width `E = fma(|th|, 1.125·2^-65, 1.625·2^-62)` (`pzE`). When the two words agree they are `RN(x^y)` (`pzE_spec`), with no axiom; otherwise, about 0.5% of the inputs, a cold call runs the program above (`pow_cr_slow`, `powr_cr_slow`, `pown_cr_slow`), which can fail as before. The special values carry over from it (`pz_ends`, `pz_endsR`, `pzn_ends`), since the fast path never meets them.
+With FMA, `mathri_pow_cr`, `mathri_powr_cr` and `mathri_pown_cr` run two stages before that program (`CR/LnInst.lean`), each a `Mathri.Pow.F64.Stage` (`CR/Stage.lean`): a program that returns a value and a flag, `0` where the value is proved to be `RN(x^y)`. Both run on a positive normal `x ≠ 1` and `2^-70 ≤ |y| < 2^64` (`0 < |n| ≤ 2^53`), rest on no axiom, and never meet a special value, so those carry over from the program behind them (`Stage.ends`, `endsR`, `endsN`).
+
+**The fast path** (`Mathri.Pow.F64.Fs`, `CR/Fast{Fn,Poly,Log,Mul,Exp,Stage}.lean`):
+
+    x = 2^k·z, r = z·R[j] - 1       exact, |r| ≤ 3/1024: 256 cells, a table of R, Lh, Ll
+    sh = RN(k + Lh + C1·r)          lo = r²·Q(r) + (what sh lacks) + Ll,  Q of degree 5
+    th = RN(y·sh)                   tl = y·lo + (what th lacks)
+    n/256 ≈ y·(sh + c2·r²)          rr = th - n/256,  re = rr + tl
+    q ≈ (1 + Tt)·2^re - 1           T·(1 + Tt) ≈ 2^(n/256), the table of exp2_p0
+    e = |tl|·2^-50 + 2^-61          the test: RN(T + T·(q - e)) = RN(T + T·(q + e))
+
+It returns `RN(T + T·q)`, computed beside the test rather than from it, so the test adds no latency. Its accuracy comes from two choices. The index `n` is taken from an approximation of `y·log2 x` that has the quadratic term, so `re` stays within `1/501` although `tl` may reach `2^-6` (`fsMul_spec`). And the errors of `lo` are relative to `r²`, so to `tl` (`fsLog_spec`: `2.75·2^-53·r² + 2^-80·|sh|`), which the first term of `e` covers. `q` is within `7.2·2^-53·|tl| + 1.48·2^-62` of the bracket of `x^y` (`fsq_spec`). `q ∓ e` round too, by up to `2^-63`, which is why the constant of `e` is `2·2^-62` (`fsRun_spec`).
+
+**The double-double stage** (`Mathri.Pow.F64.Dd`, `CR/Dd*.lean`), a cold call (`pow_cr_slow`, `powr_cr_slow`, `pown_cr_slow`), takes the 0.57% of the inputs of `tests/bench_table.c` that the fast path leaves. It computes `log2 x`, the product and `2^X` in double-double on the same tables, and tests with the relative width `min(|y|·2^-75, |X|·2^-67) + 2^-70` (`ddRun_spec`). `Mathri.IR.SL` bounds its rounding errors by computation; `tools/gen_pow64_dd.py` writes the table (`CR/DdData.lean`). About 0.001% of those inputs pass on to the program above (`pow_cr_acc`, `powr_cr_acc`, `pown_cr_acc`), which can fail as before.
+
+The work versions `pow_cr_ln`, `powr_cr_ln` and `pown_cr_ln` are the programs before these stages: `pow_p0`'s natural-logarithm fast path (`CR/Ln*.lean`), rounded at the two ends of the width `fma(|th|, 1.125·2^-65, 1.625·2^-62)` (`pzE_spec`), and the program above.
 
 ### The mid path
 
