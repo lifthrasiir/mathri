@@ -2,7 +2,7 @@
 
 ## Timings
 
-On an Apple M4, `|x| ≤ π/2`, measured as in [timings.md](timings.md), latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ). The programs use no FMA: the FMA-free build runs the same code.
+On an Apple M4, `|x| ≤ π/2`, measured as in [timings.md](timings.md), latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ). The programs use no FMA: the FMA-free build runs the same code. The `_cr` cells with FMA are of the program that `mathri_tgammaf_cr_all` runs now, before the present `mathri_tgammaf_cr` ([below](#the-cells-of-_cr-with-fma)), which has not been measured on the M4.
 
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
@@ -59,6 +59,22 @@ Off the kernel's domain the result is a binary64 that rounds as `Γ(x)` does in 
 ## The `p0` program
 
 `mathri_tgammaf_p0` (`Mathri.Tgamma.F32.P0.Gen`; with FMA `Mathri.Tgamma.F32.P0.GenFma`, one `fma` per Horner step) is the kernel of `cr` with a shorter polynomial and the last rounding `Mathri.F32.rndBIR` (as in `mathri_erff_p0`, [erff.md](erff.md#the-p0-program)): `P(t) = 2 + t·Q(t)` with `Q` of 8 coefficients instead of 16 (`Mathri/Tgamma/F32/P0/Data.lean`, written by `tools/gen_tgammaf_q.py`), within `2^-26.7` of `Γ(3 + t)` on `|t| ≤ 1/2`. The kernel then lies within `2^-46 + 2·ep` of `Γ(x)`, with `ep = 2^-27` the relative error of the polynomial (`PolyOKe`, `ker_spec_gen` in `Mathri/Tgamma/F32/Core.lean`), which is below `2^-25`, so rounding it is within an ulp (`tgP0Fn_spec` in `Mathri/Tgamma/F32/P0/Spec.lean`). It is faithful in every rounding mode with no axiom and no rounding-mode guard (`Mathri.Tgamma.F32.P0.Gen.any`), and has no exceptions' hash lookup. Where `|Γ(x)|` exceeds the largest binary32 its promise is the overflow of the mode (`Mathri.Tgamma.Ovf`). The names `mathri_tgammaf_p0` to `p22` run it, with FMA and without; the longer polynomial stays in `cr`.
+
+## The cells of `_cr` with FMA
+
+With FMA, `mathri_tgammaf_cr` in round-to-nearest takes 44 cells of width `1/8` on `-2.4375 < x < 3.0625` (`Mathri.Tgamma.F32.CR.Estrin.Gen`, written by [`tools/gen_tgammaf_estrin.py`](../tools/gen_tgammaf_estrin.py)):
+
+    s = x + 1.5·2^20,  i = word(s) - (word(1.5·2^20) - 19)      the cell centred on (i - 19)/8, i < 44
+    n = (s + 1.5·2^23) - 13.5·2^20,  t = x - n                  the integer nearest to the centre
+    g = c0 + c1·h + … + c13·h^13                                Estrin's scheme with FMA, h = x - (s - 1.5·2^20)
+    d = i < 24 ? t : 1
+    (float)(g·(1/d))
+
+Next to a pole `n ≤ 0` the polynomial is that of `Γ(x)·(x - n)`, elsewhere that of `Γ(x)`. The choice of `d` is a select, and the reciprocal runs beside the polynomial. The inputs with `|t| ≤ 2^-18` (the integers, their neighbours and the tiny inputs), those outside the cells and the other modes run the program above as a cold function (`tgammaf_cr_all`).
+
+The result is within `2^-48` of `Γ(x)`, relative, the margin of `Mathri.TMD.tgammaf_cell` there, and the inputs which that axiom lists are checked one by one: no exceptions. The checks compare the coefficients, times the factors `t + a` of the recurrence, with one Taylor model of `Γ(3 + t)` on `|t| ≤ 9/16` (`Wide`, `Check`; the literal in `G`). `mathri_lgammaf_cr` shares the reduction (`Red`; [lgamma.md](lgamma.md#the-cells-of-_cr-with-fma)).
+
+The printed C agrees with CORE-MATH on all 2<sup>32</sup> inputs in round-to-nearest.
 
 ## Correct rounding
 

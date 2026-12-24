@@ -4,7 +4,7 @@ ISO C's `lgamma`: `log |Γ(x)|`, with no `signgam` (mathri keeps no global state
 
 ## Timings
 
-On an Apple M4, `|x| ≤ π/2`, measured as in [timings.md](timings.md), latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ). The programs use no FMA: the FMA-free build runs the same code.
+On an Apple M4, `|x| ≤ π/2`, measured as in [timings.md](timings.md), latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ). The programs use no FMA: the FMA-free build runs the same code. The `_cr` cells with FMA are of the program that `mathri_lgammaf_cr_all` runs now, before the present `mathri_lgammaf_cr` ([below](#the-cells-of-_cr-with-fma)), which has not been measured on the M4.
 
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
@@ -55,6 +55,20 @@ The absolute part `B` comes from the kernel's relative error, which the logarith
 ## The fast p0
 
 `mathri_lgammaf_p0` (`Mathri/Lgamma/F32/P0/FastFn.lean`, `FastSpec.lean`, `GenFast.lean`) keeps the kernel's path of `mathri_lgammaf_cr` but takes the logarithm of `|y|` from the binary64 `mathri_log_p26` ([log.md](log.md)) in place of the CellPoly one, which is most of the cost: no tables of cells, no stretching to `2^-190 ≤ v ≤ 2^191`. For `|x|` in the kernel's domain (`-42.5 ≤ x < 0x1.18522p5`, `Mathri.Lgamma.lgRegionB`) the result is `l' = log_p26(|y|)`. The error of `y` and `Mathri.Real.log_rel` put `l' ` within `2^-25·|log |Γ(x)||` of `log |Γ(x)|` once `|l'| ≥ 2^-16` (`fast_real`), and rounding `l'` on its words then lands within an ulp (`lgFastF_close`). Where `|l'| < 2^-16` (near `1` and `2`, whose relative error is absolute-sized) and outside the kernel's domain, the program is the slow `mathri_lgammaf_p0_any`: Stirling, the reflection, the overflow and the specials are its. The promise is `±2^0` ulp in round-to-nearest; the other modes run `mathri_lgammaf_p0_any` (`Mathri.Registry.altModes32`). The FMA-free ladder runs `mathri_log_p26`'s FMA-free variant.
+
+## The cells of `_cr` with FMA
+
+With FMA, `mathri_lgammaf_cr` in round-to-nearest takes the 44 cells and the reduction of `mathri_tgammaf_cr` ([tgamma.md](tgamma.md#the-cells-of-_cr-with-fma)) on `-2.4375 < x < 3.0625` (`Mathri.Lgamma.F32.CR.Estrin.Gen`, written by [`tools/gen_lgammaf_estrin.py`](../tools/gen_lgammaf_estrin.py)):
+
+    L = c0 + c1·h + … + c11·h^11        log |Γ(x)·(x - n)| next to a pole n, log Γ(x) elsewhere
+    v = i < 24 ? |x - n| : 1            a select
+    (float)(L - log v)
+
+`log v` comes from the word of `v` and a table of 32 pairs `(c, -log c)`: `v = 2^k·z`, `r = z·c - 1` exact with `|r| ≤ 1/63`, and `log v = k·log 2 - log c + r + r²·q(r)` with `q` of degree 5. It runs beside the polynomial. The interval around `1` has `c = 1`, so `v = 1` gives exactly `0` and one path serves both sides. The other inputs and the other modes run the program above as a cold function (`lgammaf_cr_all`), and so does the whole FMA-free build.
+
+The result is within `(5·|l| + 49)·2^-53` of `l = log |Γ(x)|`, less than the `(9·|l| + 33)·2^-52` of `Mathri.TMD.lgammaf_cell` there. The 991 inputs which that axiom lists are checked one by one against the binary64 that decides them in the program above, and need no exception here. The proof: `Log`, `LogErr` (the logarithm), `Check` (a cell, against one Taylor model of `log Γ(3 + t)` and the logarithms of the factors `t + a`), `Fn`, `Spec`.
+
+The printed C agrees with CORE-MATH on all 2<sup>32</sup> inputs in round-to-nearest.
 
 ## Correct rounding
 

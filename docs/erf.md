@@ -2,7 +2,7 @@
 
 ## Timings
 
-On an Apple M4, measured as in [timings.md](timings.md), latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ). The program uses no FMA: the FMA-free build runs the same code.
+On an Apple M4, measured as in [timings.md](timings.md), latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ). The program uses no FMA: the FMA-free build runs the same code. The `_cr` cells with FMA are of the program that `mathri_erf_cr_all` runs now, before the present `mathri_erf_cr` ([below](#the-first-stage-of-_cr-with-fma)), which has not been measured on the M4.
 
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
@@ -110,6 +110,28 @@ Data and certificates come from [`tools/gen_erf64cr.py`](../tools/gen_erf64cr.py
 ## With FMA
 
 With FMA, `mathri_erf_p0` and `mathri_erf_cr` run variants (`Mathri.Erf.F64.P0.GenFma`, `Mathri.Erf.F64.CR.GenFma`; the kernel in `Mathri/Erf/F64/Fma/`) with the same promises, the same certificates and the same axiom. The head of a cell computes `p1 = z·c1h` and its error `pe = fma(z, c1h, -p1)` exactly (`Mathri.Erf.hddF`, `twoProd400`) instead of splitting `z`, and the tail `c1l + z·Q_i(z)` takes one `fma` per Horner step (`Mathri.Exp10m1.hornerFM`), within the bound of the two-rounding scheme (`hornerFM_err`). The small path's head has `c0 = 0` (`hddF_spec0`). `mathri_erf_p0_any` (`Mathri.Erf.F64.P0.GenFma.alt`) runs the FMA kernel too. The accurate path, the tiny path and the rounding test are those of the FMA-free program; on the M4 the latency drops by 14–18% (scalar and `_x2`).
+
+## The first stage of `_cr` with FMA
+
+With FMA, `mathri_erf_cr` in round-to-nearest first tries one table row and a rounding test, for `2^-30 ≤ a = |x| < 95.5/16` (`Mathri.Erf.F64.CR.Row.Gen`, written by [`tools/gen_erf_row.py`](../tools/gen_erf_row.py)):
+
+    s = a + 1.5·2^48,  j = the low half of the word of s      the cell centred on j/16, j < 96
+    z = a - (s - 1.5·2^48)                                    exact, |z| ≤ 1/32
+    p + pe = z·c1h,  s + e = h0 + p                           exact (h0 + h1 ≈ erf (j/16), c1h + c1l ≈ its derivative)
+    l = z²·q(z) + (e + (pe + (z·c1l + h1)))                   q of degree 7
+    y = s + l,  returned with the sign of x if fma(l - (y - s), C[j], y) = y
+
+A row has 16 words, `C[j]` among them. An input that the test rejects, every input outside the range and every input in the other modes run the program with FMA above as a cold function (`erf_cr_all`; the work version `mathri_erf_cr_all`). The certified constants reject 0.16% of the inputs on average over the 96 cells.
+
+What the test accepts is proved to be `erf x` rounded without any axiom (`Mathri.Erf.erfRow_acc`); `Mathri.TMD.erf_tmd` stays necessary for the rejected inputs. For each row the kernel of Lean checks
+
+- the rounding errors of `l`, by the interval analysis of [`Mathri/IR/SL/`](../Mathri/IR/SL) (`Mathri.Erf.rowKerOK`);
+- the polynomial against a Taylor polynomial of `erf` around `j/16` (`Mathri.Erf.polyOK`), by Chebyshev coefficients;
+- that `C[j]` is large enough for the sum of both (`Mathri.Erf.rowOK`, `Mathri.Erf.row_test`).
+
+The row at zero has `h0 = h1 = 0` and an odd polynomial, and the same three checks relative to `|z|` (`Mathri.Erf.zeroOK`).
+
+The printed C agrees with MPFR and CORE-MATH in round-to-nearest on `tests/random_cm64.c`'s inputs, 10<sup>8</sup> of each of its seven classes.
 
 ## `mathri_erf_in`
 
