@@ -22,6 +22,7 @@ public import Mathri.F32.Cmp
 import Mathri.F32.CellNeg
 import Mathri.F32.Word
 import Mathri.F32.Class
+import Mathri.F32.Sign
 
 @[expose] public section
 
@@ -47,9 +48,9 @@ def fastF (R : Range) (K : Binary32 → Binary64) (slow : Binary32 → Binary32)
   let ux := BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)
   if R.mag ux then (if ux &&& R.mask = 0 ∧ R.mask ≠ 0 then slow x else rndM m (K x)) else slow x
 
-/-- The program `slow` as a cold call, `x` in `v# 1`. -/
+/-- The program `slow` (`mathri_f`) as a cold function `f_slow`, `x` in `v# 1`. -/
 def coldIR (slow : Fn1) : Exp [.u32, .f32] .f32 :=
-  .call (ps := [.f32]) slow.name .cold slow.body (.tcons (v# 1) .tnil)
+  .call (ps := [.f32]) ((slow.name.drop 7).toString ++ "_slow") .cold slow.body (.tcons (v# 1) .tnil)
 
 /-- The MathriIR; the kernel `ker` in the context `[ux, x]`. -/
 def fastIR (R : Range) (ker : Exp [.u32, .f32] .f64) (slow : Fn1) : Exp [.f32] .f32 :=
@@ -275,5 +276,18 @@ theorem fast_isRound {m : Mode} {R : Range} {sgn : Bool} {K : Mode → Binary32 
       refine isRound_of_val hyf ?_ (by rw [hyv]; exact_mod_cast ho'.2)
       rw [hyv, ho'.1]
       exact (roundAt_sel m hs hcell.1 hcell.2).symm
+
+/-- A function of the sign of its argument is negative where the word has its sign bit. -/
+theorem sgn_iff {x : Binary32} (hx : F32.Fin32 x) (h0 : F32.val x ≠ 0) {v : ℝ}
+    (hv : v < 0 ↔ F32.val x < 0) :
+    v < 0 ↔ (true && decide (2 ^ 31 ≤ ExecFloat.Binary.toNatBits x)) = true := by
+  rw [hv, Bool.true_and, decide_eq_true_eq]
+  obtain ⟨a, b, -, -⟩ := F32.val_word_sign x hx
+  constructor
+  · intro h
+    by_contra hc
+    exact absurd (a (by omega)) (not_le.2 h)
+  · intro h
+    exact lt_of_le_of_ne (b h) h0
 
 end Mathri.FastM

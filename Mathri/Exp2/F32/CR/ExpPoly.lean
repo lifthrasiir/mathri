@@ -8,6 +8,7 @@ each instance; the Taylor remainder and the error of `L` add less than `2^-80`
 module
 
 public import Mathri.IR
+public import Mathri.Real.Exp2
 import Mathri.F64.Err
 
 @[expose] public section
@@ -71,5 +72,12 @@ theorem expPoly_real {P : ℝ → ℝ} {L L0 R δ : ℝ} (hP : PolyOK P L0 R δ)
     rw [abs_sub_comm]; exact hdiff
   have : (1 : ℝ) / 2 ^ 82 + 3 * (2 * (1 / 2 ^ 120)) ≤ 1 / 2 ^ 80 := by norm_num
   linarith only [a1, a2, b2, b3, hE, this]
+
+/-- `log 2` against its rational bound `ln2Lo`. -/
+theorem ln2_near : |Real.log 2 - ((Mathri.Real.ln2Lo : ℚ) : ℝ)| ≤ 1 / 2 ^ 120 := by
+  obtain ⟨h1, h2⟩ := Mathri.Real.ln2_mem
+  have : ((Mathri.Real.ln2Hi : ℚ) : ℝ) - (Mathri.Real.ln2Lo : ℚ) ≤ 1 / 2 ^ 120 := by
+    unfold Mathri.Real.ln2Hi Mathri.Real.ln2Lo; push_cast; norm_num
+  rw [abs_le]; constructor <;> linarith only [h1, h2, this]
 
 end Mathri.FastM

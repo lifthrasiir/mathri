@@ -99,12 +99,6 @@ theorem C2_ok : C2.OK (3121657384082505 / 4503599627370496 : ℚ) (8655072057804
   dec := by decide +kernel
   bnd := by norm_num [abs_le]
 
-theorem ln2_near : |Real.log 2 - ((Mathri.Real.ln2Lo : ℚ) : ℝ)| ≤ 1 / 2 ^ 120 := by
-  obtain ⟨h1, h2⟩ := Mathri.Real.ln2_mem
-  have : ((Mathri.Real.ln2Hi : ℚ) : ℝ) - (Mathri.Real.ln2Lo : ℚ) ≤ 1 / 2 ^ 120 := by
-    unfold Mathri.Real.ln2Hi Mathri.Real.ln2Lo; push_cast; norm_num
-  rw [abs_le]; constructor <;> linarith only [h1, h2, this]
-
 /-- The reduced argument's range, a step and what `C` in binary32 adds. -/
 theorem ln2_R : (1025 / 262144 : ℝ) * |((Mathri.Real.ln2Lo : ℚ) : ℝ)| ≤ 1 / 302 := by
   unfold Mathri.Real.ln2Lo; push_cast; rw [abs_of_pos (by norm_num)]; norm_num
