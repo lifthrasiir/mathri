@@ -15,6 +15,7 @@ module
 
 public import Mathri.Log.F64.CR.FastRed
 public import Mathri.Log.F64.CR.FastPoly
+import Mathri.Log.F64.CR.FastDDErr
 import Mathri.F64.Exact
 import Mathri.F64.Bits
 import Mathri.Real.Log2
@@ -45,21 +46,6 @@ def lfDD (P : LFWords) (X T : Binary64) (f : Binary64 → Binary64) (slow : Bina
 
 /-! ## The error -/
 
-/-- `log(1 + δ)` within `1.001·δ²` of `δ`. -/
-private theorem log_one_add_sq {δ : ℝ} (h : |δ| ≤ 1 / 2 ^ 10) :
-    |Real.log (1 + δ) - δ| ≤ 1001 / 1000 * δ ^ 2 := by
-  obtain ⟨h1, h2⟩ := abs_le.1 h
-  have hp : 0 < 1 + δ := by linarith only [h1]
-  obtain ⟨lo, hi⟩ := Mathri.Real.log_bounds hp
-  have e : 1 - 1 / (1 + δ) = δ - δ ^ 2 / (1 + δ) := by field_simp; ring
-  have k : δ ^ 2 / (1 + δ) ≤ 1001 / 1000 * δ ^ 2 := by
-    rw [div_le_iff₀ hp]
-    have := mul_le_mul_of_nonneg_left (show 1 ≤ 1001 / 1000 * (1 + δ) by linarith only [h1])
-      (sq_nonneg δ)
-    linarith only [this]
-  have k0 : 0 ≤ δ ^ 2 / (1 + δ) := by positivity
-  rw [abs_le]; constructor <;> linarith only [lo, hi, e, k, k0]
-
 /-- The value of the word of an exponent alone. -/
 private theorem wordAbs_exp (n : ℕ) : wordAbs (n * 2 ^ 52) = 2 ^ ((n : ℤ) - 1023) := by
   unfold wordAbs
@@ -67,68 +53,6 @@ private theorem wordAbs_exp (n : ℕ) : wordAbs (n * 2 ^ 52) = 2 ^ ((n : ℤ) - 
   push_cast
   rw [show ((n : ℤ) - 1023) = 52 + ((n : ℤ) - 1075) by ring, zpow_add₀ (by norm_num)]
   norm_num
-
-/-- `log(X + T)` on real numbers: `K = k·log 2 - log r`, `D = T·2^-k·r`. -/
-private theorem dd_real {τ v D d d1 K Y ℓ δ : ℝ} (hτ : τ ≤ 3) (hv : |v| ≤ 23 / 4000)
-    (hδ : |δ| ≤ τ / 2 ^ 53) (hD : D = δ * (1 + v)) (hd : Rnd d D) (hd1 : Rnd d1 (-v * d + d))
-    (hℓ : ℓ = K + Real.log (1 + v) + Real.log (1 + δ)) (hY : |ℓ - Y| ≤ |Y| / 2 ^ 71) :
-    |d1| ≤ 8 / 10 / 2 ^ 51 ∧
-      |K + Real.log (1 + v) + d1 - Y| ≤ |Y| / 2 ^ 71 + 1 / 2 ^ 101 + τ / 2 ^ 53 * (v * v) := by
-  have hδ3 : |δ| ≤ 3 / 2 ^ 53 := hδ.trans (by linarith only [hτ])
-  have hlog := log_one_add_sq (hδ3.trans (by norm_num))
-  have hδ2 : δ ^ 2 ≤ 9 / 2 ^ 106 := by
-    rw [← sq_abs]
-    have := pow_le_pow_left₀ (abs_nonneg δ) hδ3 2
-    linarith only [this]
-  have h1v : |1 + v| ≤ 1006 / 1000 := by
-    have := abs_le.1 hv; rw [abs_le]; constructor <;> linarith only [this.1, this.2]
-  have bD : |D| ≤ 302 / 100 / 2 ^ 53 := by
-    rw [hD, abs_mul]
-    have := mul_le_mul hδ3 h1v (abs_nonneg _) (by norm_num); linarith only [this]
-  obtain ⟨ed, bd⟩ := hd.abs_le bD
-  have bd' : |d| ≤ 303 / 100 / 2 ^ 53 := by linarith only [bd]
-  have hvd : -v * d + d = d * (1 - v) := by ring
-  have h1v' : |1 - v| ≤ 1006 / 1000 := by
-    have := abs_le.1 hv; rw [abs_le]; constructor <;> linarith only [this.1, this.2]
-  have bm : |-v * d + d| ≤ 305 / 100 / 2 ^ 53 := by
-    rw [hvd, abs_mul]
-    have := mul_le_mul bd' h1v' (abs_nonneg _) (by norm_num); linarith only [this]
-  obtain ⟨e1, b1⟩ := hd1.abs_le bm
-  refine ⟨by linarith only [b1], ?_⟩
-  -- `d·(1 - v)` against `δ`
-  have k1 : |d * (1 - v) - δ| ≤ (302 / 100 / 2 ^ 53 / 2 ^ 53 + 1 / 2 ^ 200) * (1006 / 1000) +
-      τ / 2 ^ 53 * (v * v) := by
-    have e : d * (1 - v) - δ = (d - D) * (1 - v) + -(δ * (v * v)) := by rw [hD]; ring
-    rw [e]
-    have h2 := abs_add_le ((d - D) * (1 - v)) (-(δ * (v * v)))
-    rw [abs_neg, abs_mul, abs_mul, abs_of_nonneg (mul_self_nonneg v)] at h2
-    have h3 := mul_le_mul ed h1v' (abs_nonneg _) (by norm_num)
-    have h4 := mul_le_mul_of_nonneg_right hδ (mul_self_nonneg v)
-    linarith only [h2, h3, h4]
-  have e : K + Real.log (1 + v) + d1 - Y = (d1 - (-v * d + d)) + (d * (1 - v) - δ) +
-      -(Real.log (1 + δ) - δ) + (ℓ - Y) := by rw [hℓ]; ring
-  rw [e]
-  have a1 := abs_add_le ((d1 - (-v * d + d)) + (d * (1 - v) - δ) + -(Real.log (1 + δ) - δ)) (ℓ - Y)
-  have a2 := abs_add_le ((d1 - (-v * d + d)) + (d * (1 - v) - δ)) (-(Real.log (1 + δ) - δ))
-  have a3 := abs_add_le (d1 - (-v * d + d)) (d * (1 - v) - δ)
-  rw [abs_neg] at a2
-  linarith only [a1, a2, a3, e1, k1, hlog, hδ2, hY]
-
-/-- `log(1 + v)` is about `v`. -/
-private theorem log_rest {v : ℝ} (hv : |v| ≤ 23 / 4000) :
-    |Real.log (1 + v) - v| ≤ 58 / 10000 * |v| := by
-  obtain ⟨h1, h2⟩ := abs_le.1 hv
-  have hp : 0 < 1 + v := by linarith only [h1]
-  obtain ⟨lo, hi⟩ := Mathri.Real.log_bounds hp
-  have e : 1 - 1 / (1 + v) = v - v * v / (1 + v) := by field_simp; ring
-  have k : v * v / (1 + v) ≤ 58 / 10000 * |v| := by
-    rw [div_le_iff₀ hp, ← abs_mul_abs_self v]
-    have h3 := mul_le_mul_of_nonneg_right hv (abs_nonneg v)
-    have h4 := mul_le_mul_of_nonneg_left (show 1 - 23 / 4000 ≤ 1 + v by linarith only [h1])
-      (abs_nonneg v)
-    linarith only [h3, h4, abs_nonneg v]
-  rw [abs_le]
-  constructor <;> linarith only [lo, hi, e, k, abs_nonneg v]
 
 /-- A positive normal word: finite, of its value. -/
 private theorem word_fin {a : ℕ} (h1 : 2 ^ 52 ≤ a) (h2 : a < 2047 * 2 ^ 52) :
@@ -161,7 +85,7 @@ set_option maxHeartbeats 1000000 in
 `log(X + T)`. -/
 theorem lfDD_spec {P : LFWords} {Llo Lhi ch cl c0h c0l κ B φ cE p0 p1 p2 p3 p4 p5 : ℚ}
     (hI : LFInst P 1 Llo Lhi ch cl c0h c0l) (hQ : LFPoly P (lfG 1) κ B φ cE p0 p1 p2 p3 p4 p5)
-    {X T : Binary64} {Y : ℝ} (hκ : κ ≤ 3) (fX : Fin64 X) (fT : Fin64 T)
+    {X T : Binary64} {Y : ℝ} (hκ : κ ≤ 13 / 4) (fX : Fin64 X) (fT : Fin64 T)
     (hX0 : 2 ^ (-1022 : ℤ) ≤ val X)
     (hX1 : val X ≤ 2 ^ (1020 : ℤ)) (hT : |val T| ≤ κ / 2 ^ 53 * val X)
     (hY0 : 1 / 2 ^ 27 ≤ |Y|) (hY : |Real.log (val X + val T) - Y| ≤ |Y| / 2 ^ 71)
@@ -173,7 +97,8 @@ theorem lfDD_spec {P : LFWords} {Llo Lhi ch cl c0h c0l κ B φ cE p0 p1 p2 p3 p4
   have fv := h.fv
   have hr0 := h.hr0
   have hXp : 0 < val X := lt_of_lt_of_le (two_zpow_pos _) hX0
-  have hκ' : (κ : ℝ) ≤ 3 := by exact_mod_cast hκ
+  have hκ' : (κ : ℝ) ≤ 13 / 4 := by
+    have := (Rat.cast_le (K := ℝ)).2 hκ; push_cast at this; exact this
   have hκ0 : 0 ≤ (κ : ℝ) := by
     have hb := hQ.bnd
     simp only [Bool.and_eq_true, decide_eq_true_eq] at hb
@@ -315,7 +240,7 @@ theorem lfDD_spec {P : LFWords} {Llo Lhi ch cl c0h c0l κ B φ cE p0 p1 p2 p3 p4
       have a5 := abs_sub (val (lfLo P X))
           (val (lfS P X) + val (lfLo P X) - (k * Real.log 2 - Real.log r))
       linarith only [a1, a2, a3, a4, a5, hreal, b1, hℓv, hW, e1, l1, s1, hM, hv]
-  have hlod : |val (lfLo P X) + val d1| ≤ |val (lfS P X) + val (lfV P X)| / 2 ^ 28 + 8 / 10 / 2 ^ 51 :=
+  have hlod : |val (lfLo P X) + val d1| ≤ |val (lfS P X) + val (lfV P X)| / 2 ^ 28 + 83 / 100 / 2 ^ 51 :=
     (abs_add_le _ _).trans (add_le_add hlo b1)
   obtain ⟨ea, ba⟩ := ra.abs_le hlod
   refine lfOut_spec hQ fv h.fs fv fa hv h.hsg h.hsb hv1 hvv (by linarith only [hM, hY0])

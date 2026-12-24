@@ -13,7 +13,7 @@ typedef struct { double r, lh, ll, pad; } lrow;
 #define Le_P5 0x1.2495a4338b650p-3
 #define Le_CE 0x1.0800000000000p+2
 #define Le_CE_D1 0x1.4800000000000p+2
-#define Le_CE_D3 0x1.c800000000000p+2
+#define Le_CE_D3 0x1.d800000000000p+2
 static const lrow Le_T[128] __attribute__((aligned(64))) = {
   {0x1.6c00000000000p+0, -0x1.63113d7fe0b62p+9, -0x1.efcb51c4ce350p-35, 0},
   {0x1.6a00000000000p+0, -0x1.631088f588f38p+9, -0x1.f0281f2a62575p-35, 0},

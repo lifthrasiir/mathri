@@ -105,7 +105,7 @@ private theorem dom_spec {x : Binary64} (h : lpFastDom x) :
 /-- The fast path, from its slow path. -/
 private theorem lpFast_spec {P : LFWords} {Llo Lhi ch cl c0h c0l κ B φ cE p0 p1 p2 p3 p4 p5 : ℚ}
     (hI : LFInst P 1 Llo Lhi ch cl c0h c0l) (hQ : LFPoly P (lfG 1) κ B φ cE p0 p1 p2 p3 p4 p5)
-    (hκ : κ ≤ 3) (hκ1 : 101 / 100 ≤ κ) {x slow : Binary64} (hd : lpFastDom x)
+    (hκ : κ ≤ 13 / 4) (hκ1 : 101 / 100 ≤ κ) {x slow : Binary64} (hd : lpFastDom x)
     (hs : Fin64 slow ∧ val slow = Model.roundAt fmt (Real.log (1 + val x))) :
     Fin64 (lpFast P x slow) ∧ val (lpFast P x slow) = Model.roundAt fmt (Real.log (1 + val x)) := by
   obtain ⟨hf, h26, h53, h1⟩ := dom_spec hd
@@ -114,7 +114,8 @@ private theorem lpFast_spec {P : LFWords} {Llo Lhi ch cl c0h c0l κ B φ cE p0 p
   obtain ⟨hL, -⟩ := lp_ell hf hm1 h26
   have eX := rn_err (1 + val x)
   rw [← vX, abs_of_pos (by linarith only [h1] : 0 < 1 + val x)] at eX
-  have hκ' : (101 / 100 : ℝ) ≤ κ := by exact_mod_cast hκ1
+  have hκ' : (101 / 100 : ℝ) ≤ κ := by
+    have := (Rat.cast_le (K := ℝ)).2 hκ1; push_cast at this; exact this
   have hXlo : 1 / 2 ^ 54 ≤ val (lfOnePlus x).1 := by linarith only [(abs_le.1 eX).1, hm1]
   unfold lpFast
   refine lfDD_of (Q := fun y => Fin64 y ∧ val y = _) (fun ht => ?_) hs
@@ -132,7 +133,7 @@ private theorem lpFast_spec {P : LFWords} {Llo Lhi ch cl c0h c0l κ B φ cE p0 p
 /-- **`log1p_cr` with its fast path is correctly rounded**, around a slow path that is. -/
 theorem log1pFastFn_spec {P : LFWords} {Llo Lhi ch cl c0h c0l κ B φ cE p0 p1 p2 p3 p4 p5 : ℚ}
     (hI : LFInst P 1 Llo Lhi ch cl c0h c0l) (hQ : LFPoly P (lfG 1) κ B φ cE p0 p1 p2 p3 p4 p5)
-    (hκ : κ ≤ 3) (hκ1 : 101 / 100 ≤ κ) {g : Fn1D} (hg : Log1pSpec64CR g.run) (cold name : String) :
+    (hκ : κ ≤ 13 / 4) (hκ1 : 101 / 100 ≤ κ) {g : Fn1D} (hg : Log1pSpec64CR g.run) (cold name : String) :
     Log1pSpec64CR (log1pFastFn P g cold name).run := by
   have hr := log1pFastFn_run P g cold name
   obtain ⟨hs, e1, e2, e3, e4⟩ := hg
