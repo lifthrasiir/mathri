@@ -29,9 +29,11 @@ open Mathri.F64 Mathri.Atan FloatLib.Floats
 set_option exponentiation.threshold 2000
 
 /-- A coefficient word near `(1/π)·c`. -/
+private def Coef (w : ℕ) (c : ℚ) : Prop :=
+  Fin64 (d64 w) ∧ |val (d64 w) - 1 / Real.pi * c| ≤ 1 / 2 ^ 55 ∧ |val (d64 w)| ≤ 1
+
 private theorem coef {w : ℕ} {q c : ℚ} (h : decodes w q = true)
-    (hb : |q - piQ * c| ≤ 1 / 2 ^ 56) (hc : |c| ≤ 1) :
-    Fin64 (d64 w) ∧ |val (d64 w) - 1 / Real.pi * c| ≤ 1 / 2 ^ 55 ∧ |val (d64 w)| ≤ 1 := by
+    (hb : |q - piQ * c| ≤ 1 / 2 ^ 56) (hc : |c| ≤ 1) : Coef w c := by
   obtain ⟨f, v⟩ := of_decodes h
   have hb' : |(q : ℝ) - piQ * c| ≤ 1 / 2 ^ 56 := by
     have := (Rat.cast_le (K := ℝ)).2 hb; push_cast at this; exact this
@@ -49,13 +51,13 @@ private theorem coef {w : ℕ} {q c : ℚ} (h : decodes w q = true)
     pm (by rw [abs_of_pos (by positivity)]; exact i1) hc'
   have := abs_le_of_sub e; linarith only [this, k2]
 
-private theorem c3 := coef (w := F64.CR.ZData.wC3) (q := -1911387046407553 / 2 ^ 54) (c := -1 / 3)
+private theorem c3 : Coef F64.CR.ZData.wC3 (-1 / 3) := coef (q := -1911387046407553 / 2 ^ 54)
   (by decide +kernel) (by decide +kernel) (by decide +kernel)
-private theorem c5 := coef (w := F64.CR.ZData.wC5) (q := 4587328911378127 / 2 ^ 56) (c := 1 / 5)
+private theorem c5 : Coef F64.CR.ZData.wC5 (1 / 5) := coef (q := 4587328911378127 / 2 ^ 56)
   (by decide +kernel) (by decide +kernel) (by decide +kernel)
-private theorem c7 := coef (w := F64.CR.ZData.wC7) (q := -6553327016254467 / 2 ^ 57) (c := -1 / 7)
+private theorem c7 : Coef F64.CR.ZData.wC7 (-1 / 7) := coef (q := -6553327016254467 / 2 ^ 57)
   (by decide +kernel) (by decide +kernel) (by decide +kernel)
-private theorem c9 := coef (w := F64.CR.ZData.wC9) (q := 2548516061876737 / 2 ^ 56) (c := 1 / 9)
+private theorem c9 : Coef F64.CR.ZData.wC9 (1 / 9) := coef (q := 2548516061876737 / 2 ^ 56)
   (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private theorem kh : Fin64 (d64 wIPh) ∧ val (d64 wIPh) = 5734161139222659 / 2 ^ 54 := by
@@ -138,7 +140,7 @@ theorem ap64KZ_spec {a : Binary64} (fa : Fin64 a) (h0 : 1 / 2 ^ 56 ≤ val a)
     have k2 := pm hzT bK
     linarith only [k1, k2, hTh0]
   obtain ⟨fpl, epl, bpl⟩ := rn_fma gzh fK (neg_fin fph) hz1 bK
-    (by rw [val_neg fph, abs_neg]; exact bph) (by norm_num)
+    (C := 4) (by rw [val_neg fph, abs_neg]; exact bph.trans (by norm_num)) (by norm_num)
   rw [val_neg fph, ← sub_eq_add_neg] at epl
   -- Fast2Sum
   obtain ⟨fs1, fs2, vs1, vsum⟩ := f2s_spec fTh fph hTh0 (by linarith only [hTh1]) hphT
@@ -146,7 +148,7 @@ theorem ap64KZ_spec {a : Binary64} (fa : Fin64 a) (h0 : 1 / 2 ^ 56 ≤ val a)
   have hs2 : |val (a64F2S Th (zh * K)).2| ≤ 1 / 2 ^ 52 := by
     have h1 := rn_err (val Th + val (zh * K))
     have h2 := abs_le.1 hphT
-    rw [← vs1, abs_of_nonneg (by linarith only [h2.1, hTh0])] at h1
+    rw [← vs1, abs_of_nonneg (show 0 ≤ val Th + val (zh * K) by linarith only [h2.1, hTh0])] at h1
     rw [show val (a64F2S Th (zh * K)).2 =
       -(val (a64F2S Th (zh * K)).1 - (val Th + val (zh * K))) by linarith only [vsum], abs_neg]
     linarith only [h1, h2.2, hTh1]
@@ -195,7 +197,7 @@ theorem ap64KZ0_spec {a : Binary64} (fa : Fin64 a) (h0 : 1 / 2 ^ 28 ≤ val a)
     rw [vKl, abs_le]; constructor <;> norm_num
   obtain ⟨fs, es, bs⟩ := rn_mul fa fK hz1 bK (by norm_num)
   obtain ⟨ff, ef, bf⟩ := rn_fma fa fK (neg_fin fs) hz1 bK
-    (by rw [val_neg fs, abs_neg]; exact bs) (by norm_num)
+    (C := 4) (by rw [val_neg fs, abs_neg]; exact bs.trans (by norm_num)) (by norm_num)
   rw [val_neg fs, ← sub_eq_add_neg] at ef
   obtain ⟨fl, el, bl⟩ := rn_fma fa fKl ff hz1 bKl bf (by norm_num)
   obtain ⟨fL, e, -⟩ := rn_fma fT fP fl bT bP bl (by norm_num)
