@@ -141,7 +141,7 @@ theorem zt_real {y r c f eps : ℝ} (hy : OnGrid y) (h0 : 1 / 2 ^ 900 ≤ |y|) (
     nlinarith only [hnear', this, h]
 
 /-- Sterbenz for either sign. -/
-private theorem zt_sterb {u v : ℝ} (hu : OnGrid u) (hv : OnGrid v) (h : |v - u| ≤ |u| / 2) :
+theorem zt_sterb {u v : ℝ} (hu : OnGrid u) (hv : OnGrid v) (h : |v - u| ≤ |u| / 2) :
     OnGrid (v - u) := by
   have h' := abs_le.1 h
   rcases le_total 0 u with h0 | h0

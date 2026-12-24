@@ -135,4 +135,34 @@ theorem kq_quot {D n nh nl dh dl zh R r1 r2 r τ : ℝ} (hD1 : 1 ≤ D) (hD2 : D
     have k3 := abs_add_le (R * (r - (n - zh * D))) ((R * D - 1) * ((n - zh * D) / D))
     linarith only [k1, k2, k3, hHX, hX0, hτ0]
 
+/-- The head alone, closer. -/
+theorem kq_head {D n nh dh zh : ℝ} (hD1 : 1 ≤ D)
+    (en : |nh - n| ≤ 1 / 9007199254740992 * |n| + 1 / 2 ^ 400)
+    (ed : |dh - D| ≤ 1 / 9007199254740992 * |D| + 1 / 2 ^ 400)
+    (ez : |zh - nh / dh| ≤ 1 / 9007199254740992 * |nh / dh| + 1 / 2 ^ 400) :
+    |zh - n / D| ≤ |n / D| / 2 ^ 51 + 1 / 2 ^ 390 := by
+  have hD0 : 0 < D := by linarith only [hD1]
+  rw [abs_of_pos hD0] at ed
+  have hdh : D * (1 - 11 / 10 / 2 ^ 53) ≤ dh := by
+    have := (abs_le.1 ed).1; linarith only [this, hD1]
+  have hdh0 : 0 < dh := lt_of_lt_of_le (by positivity) hdh
+  set H := n / D
+  have hn : n = H * D := (div_mul_cancel₀ n hD0.ne').symm
+  have hna : |n| = |H| * D := by rw [hn, abs_mul, abs_of_pos hD0]
+  have hH := abs_nonneg H
+  have k : |nh / dh - H| ≤ |H| * (21 / 10 / 2 ^ 53) + 3 / 2 ^ 400 := by
+    rw [show nh / dh - H = ((nh - n) - H * (dh - D)) / dh by rw [hn]; field_simp; ring, abs_div,
+      abs_of_pos hdh0, div_le_iff₀ hdh0]
+    have k1 := abs_sub (nh - n) (H * (dh - D))
+    have k2 : |H * (dh - D)| ≤ |H| * (1 / 9007199254740992 * D + 1 / 2 ^ 400) := by
+      rw [abs_mul]; exact mul_le_mul_of_nonneg_left ed hH
+    have k3 := mul_le_mul_of_nonneg_left hdh hH
+    have k4 := mul_le_mul_of_nonneg_left hD1 hH
+    rw [hna] at en
+    linarith only [k1, k2, en, k3, k4, hdh, hD1, hH]
+  have k1 := abs_le_of_sub k
+  rw [show zh - H = (zh - nh / dh) + (nh / dh - H) by ring]
+  have k2 := abs_add_le (zh - nh / dh) (nh / dh - H)
+  linarith only [k1, k2, k, ez, hH]
+
 end Mathri.Atan2

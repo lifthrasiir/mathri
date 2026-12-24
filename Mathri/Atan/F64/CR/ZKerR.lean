@@ -62,7 +62,7 @@ private theorem kz_step {S s a a' b b' r E : ℝ} (hS : |S - s| ≤ 1 / 2 ^ 66) 
   linarith only [this, hr, k1, k2, k3, k4, hb', hE]
 
 /-- **The polynomial**: `T·P` against `κ·(arctan h - h)`, for coefficients near `κ·(-1)^k/(2k + 1)`. -/
-theorem kz_polyK {κ h S T S2 C3 C5 C7 C9 a9 a5 P : ℝ} (hκ0 : 0 ≤ κ) (hκ1 : κ ≤ 1)
+theorem kz_polyS {κ h S T S2 C3 C5 C7 C9 a9 a5 P : ℝ} (hκ0 : 0 ≤ κ) (hκ1 : κ ≤ 1)
     (hh : |h| ≤ 1 / 127)
     (hc3 : |C3 - κ * (-1 / 3)| ≤ 1 / 2 ^ 55) (hc5 : |C5 - κ * (1 / 5)| ≤ 1 / 2 ^ 55)
     (hc7 : |C7 - κ * (-1 / 7)| ≤ 1 / 2 ^ 55) (hc9 : |C9 - κ * (1 / 9)| ≤ 1 / 2 ^ 55)
@@ -71,7 +71,7 @@ theorem kz_polyK {κ h S T S2 C3 C5 C7 C9 a9 a5 P : ℝ} (hκ0 : 0 ≤ κ) (hκ1
     (e9 : |a9 - (S * C9 + C7)| ≤ u * |S * C9 + C7| + η)
     (e5 : |a5 - (S * C5 + C3)| ≤ u * |S * C5 + C3| + η)
     (eP : |P - (S2 * a9 + a5)| ≤ u * |S2 * a9 + a5| + η) :
-    |T * P - κ * (Real.arctan h - h)| ≤ |h| * (h * h) / 2 ^ 51 + 1 / 2 ^ 190 ∧
+    |T * P - κ * (Real.arctan h - h)| ≤ |h| * (h * h) / 2 ^ 52 + 1 / 2 ^ 190 ∧
       |T * P| ≤ |h| * (h * h) * (3335 / 10000) + 1 / 2 ^ 190 := by
   have hser := kz_ser hh
   have hκa : |κ| = κ := abs_of_nonneg hκ0
@@ -142,7 +142,7 @@ theorem kz_polyK {κ h S T S2 C3 C5 C7 C9 a9 a5 P : ℝ} (hκ0 : 0 ≤ κ) (hκ1
     rw [hhs] at k2
     linarith only [k1, k2, eT, t1, hA]
   have t3 := err_mul t2 kP (X := |h| * s) (hhs.le) bP
-  have t3' : |T * P - h * s * (κ * kzP9 s)| ≤ |h| * s * (3 / 2 ^ 53) + 1 / 2 ^ 198 := by
+  have t3' : |T * P - h * s * (κ * kzP9 s)| ≤ |h| * s * (168 / 100 / 2 ^ 53) + 1 / 2 ^ 198 := by
     linarith only [t3, hA]
   constructor
   · rw [show T * P - κ * (Real.arctan h - h) = (T * P - h * s * (κ * kzP9 s)) -
@@ -152,6 +152,21 @@ theorem kz_polyK {κ h S T S2 C3 C5 C7 C9 a9 a5 P : ℝ} (hκ0 : 0 ≤ κ) (hκ1
   · have k := abs_le_of_sub t3'
     have k2 : |h * s * (κ * kzP9 s)| ≤ |h| * s * (33334 / 100000) := pm hhs.le bP9
     linarith only [k, k2, hA]
+
+/-- `kz_polyS` with a rounder bound. -/
+theorem kz_polyK {κ h S T S2 C3 C5 C7 C9 a9 a5 P : ℝ} (hκ0 : 0 ≤ κ) (hκ1 : κ ≤ 1)
+    (hh : |h| ≤ 1 / 127)
+    (hc3 : |C3 - κ * (-1 / 3)| ≤ 1 / 2 ^ 55) (hc5 : |C5 - κ * (1 / 5)| ≤ 1 / 2 ^ 55)
+    (hc7 : |C7 - κ * (-1 / 7)| ≤ 1 / 2 ^ 55) (hc9 : |C9 - κ * (1 / 9)| ≤ 1 / 2 ^ 55)
+    (eS : |S - h * h| ≤ u * |h * h| + η) (eT : |T - h * S| ≤ u * |h * S| + η)
+    (eS2 : |S2 - S * S| ≤ u * |S * S| + η)
+    (e9 : |a9 - (S * C9 + C7)| ≤ u * |S * C9 + C7| + η)
+    (e5 : |a5 - (S * C5 + C3)| ≤ u * |S * C5 + C3| + η)
+    (eP : |P - (S2 * a9 + a5)| ≤ u * |S2 * a9 + a5| + η) :
+    |T * P - κ * (Real.arctan h - h)| ≤ |h| * (h * h) / 2 ^ 51 + 1 / 2 ^ 190 ∧
+      |T * P| ≤ |h| * (h * h) * (3335 / 10000) + 1 / 2 ^ 190 := by
+  obtain ⟨h1, h2⟩ := kz_polyS hκ0 hκ1 hh hc3 hc5 hc7 hc9 eS eT eS2 e9 e5 eP
+  exact ⟨h1.trans (by linarith only [mul_nonneg (abs_nonneg h) (mul_self_nonneg h)]), h2⟩
 
 /-- **The polynomial**: `T·P` against `arctan h - h`. -/
 theorem kz_poly {h S T S2 C3 C5 C7 C9 a9 a5 P : ℝ} (hh : |h| ≤ 1 / 127)
