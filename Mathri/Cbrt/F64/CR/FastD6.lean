@@ -9,8 +9,8 @@ of `|x|`, `E = a >> 52`, `x = ±2^(E - 1023)·M`:
     lo = fma(g, P - ε, g), hi = fma(g, P + ε, g), ε = 15·2^-64
 
 `G[n]` is `∛(2^i/R[j])` rounded, `lam` its rest, relative (`T`, in pairs). If `lo = hi`, both are
-`∛x` rounded; otherwise, on the other inputs and in the directed modes, the integer program
-`Mathri.Cbrt.F64.fn`, called cold. `cbD6F` is the model.
+`∛x` rounded; otherwise and on the other inputs, the integer program `Mathri.Cbrt.F64.fn`, called cold;
+in the directed modes, that program. `cbD6F` is the model.
 -/
 module
 
@@ -81,6 +81,11 @@ noncomputable def cbD6F (m : Mode) (x : Binary64) : Binary64 :=
 def cbSlowIR {Γ : List Ty} (x : Exp Γ .f64) : Exp Γ .f64 :=
   .call (ps := [.f64]) "cbrt_cr_slow" .cold cbIR (.tcons x .tnil)
 
+/-- The same in the directed modes, where every lane of an SPMD version takes it: not a cold call,
+which would run the lanes one by one. -/
+def cbDirIR {Γ : List Ty} (x : Exp Γ .f64) : Exp Γ .f64 :=
+  .call (ps := [.f64]) "cbrt_cr_dir" .dontCare cbIR (.tcons x .tnil)
+
 /-- The program. -/
 def cbD6IR : Exp [.f64] .f64 :=
   -- w: [w, x]
@@ -120,7 +125,7 @@ def cbD6IR : Exp [.f64] .f64 :=
             (.bits64 (.fma64 (v# 4) (.add64 (v# 1) (.f64 wEps)) (v# 4)))) true)
           (v# 0)
           (cbSlowIR (v# 11))))))))))))
-      (cbSlowIR (v# 2)))
+      (cbDirIR (v# 2)))
     (cbSlowIR (v# 2))))
 
 /-- The program. -/
@@ -131,7 +136,7 @@ private theorem slow_evalM (m : Mode) (x : Binary64) :
 
 /-- **The program in the mode `m` is its model.** -/
 theorem d6Fn_runM (m : Mode) (x : Binary64) : d6Fn.runM m x = cbD6F m x := by
-  unfold d6Fn Fn1D.runM cbD6IR cbSlowIR cbD6F
+  unfold d6Fn Fn1D.runM cbD6IR cbSlowIR cbDirIR cbD6F
   simp only [Exp.evalM, Env.get, Env.pushT, decide_eq_true_eq]
   by_cases hm : m = .nearest
   · subst hm

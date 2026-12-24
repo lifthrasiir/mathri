@@ -66,6 +66,11 @@ noncomputable def rsFastF (m : Mode) (x : Binary64) : Binary64 :=
 def slowIR {Γ : List Ty} (x : Exp Γ .f64) : Exp Γ .f64 :=
   .call (ps := [.f64]) "rsqrt_cr_slow" .cold rsIR (.tcons x .tnil)
 
+/-- The same in the directed modes, where every lane of an SPMD version takes it: not a cold call,
+which would run the lanes one by one. -/
+def dirIR {Γ : List Ty} (x : Exp Γ .f64) : Exp Γ .f64 :=
+  .call (ps := [.f64]) "rsqrt_cr_dir" .dontCare rsIR (.tcons x .tnil)
+
 /-- The program. -/
 def rsFastIR : Exp [.f64] .f64 :=
   -- w: [w, x]
@@ -87,7 +92,7 @@ def rsFastIR : Exp [.f64] .f64 :=
           (.word 2048#64)) false)
         (slowIR (v# 6))
         (.add64 (v# 2) (v# 0))))))))
-      (slowIR (v# 1)))
+      (dirIR (v# 1)))
     (slowIR (v# 1)))
 
 /-- The program. -/
@@ -98,7 +103,7 @@ private theorem slow_evalM (m : Mode) (x : Binary64) :
 
 /-- **The program in the mode `m` is its model.** -/
 theorem fastFn_runM (m : Mode) (x : Binary64) : fastFn.runM m x = rsFastF m x := by
-  unfold fastFn Fn1D.runM rsFastIR slowIR rsFastF
+  unfold fastFn Fn1D.runM rsFastIR slowIR dirIR rsFastF
   simp only [Exp.evalM, Env.get, Env.pushT, decide_eq_true_eq]
   by_cases hm : m = .nearest
   · subst hm
