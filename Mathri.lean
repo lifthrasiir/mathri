@@ -232,6 +232,9 @@ public import Mathri.Atan.F32.AsinKer
 public import Mathri.Atan.F32.AsinRed
 public import Mathri.Atan.F32.AtanKer
 public import Mathri.Atan.F32.Core
+public import Mathri.Atan.F32.CR.ArcRow.Acc
+public import Mathri.Atan.F32.CR.ArcRow.Certs
+public import Mathri.Atan.F32.CR.ArcRow.Data
 public import Mathri.Atan.F32.CR.CellPoly.AcosGen
 public import Mathri.Atan.F32.CR.CellPoly.AsinGen
 public import Mathri.Atan.F32.CR.CellPoly.Gen
@@ -396,6 +399,7 @@ public import Mathri.Atan.F64.CR.LinSqrt
 public import Mathri.Atan.F64.CR.LinSqrtFn
 public import Mathri.Atan.F64.CR.LinTheta
 public import Mathri.Atan.F64.CR.LinThetaFn
+public import Mathri.Atan.F64.CR.RowGen
 public import Mathri.Atan.F64.CR.SqApprox
 public import Mathri.Atan.F64.CR.SqCertA
 public import Mathri.Atan.F64.CR.SqCertB
@@ -623,6 +627,7 @@ public import Mathri.Atanpi.F32.CR.AcosRun.TowardZero
 public import Mathri.Atanpi.F32.CR.AcosRun.Up
 public import Mathri.Atanpi.F32.CR.AcosSpec
 public import Mathri.Atanpi.F32.CR.AcosTMD
+public import Mathri.Atanpi.F32.CR.ArcRow.Data
 public import Mathri.Atanpi.F32.CR.AsinData
 public import Mathri.Atanpi.F32.CR.AsinFn
 public import Mathri.Atanpi.F32.CR.AsinGen
@@ -695,6 +700,7 @@ public import Mathri.Atanpi.F64.CR.Atan2TinyRN
 public import Mathri.Atanpi.F64.CR.Atan2TinySpec
 public import Mathri.Atanpi.F64.CR.Fn
 public import Mathri.Atanpi.F64.CR.Gen
+public import Mathri.Atanpi.F64.CR.RowGen
 public import Mathri.Atanpi.F64.CR.ZGen
 public import Mathri.Atanpi.F64.CR.Spec
 public import Mathri.Atanpi.F64.CR.TMD
@@ -3346,6 +3352,7 @@ public import Mathri.Sinh.F32.Clamp
 public import Mathri.Sinh.F32.CR.CellPoly.Inst
 public import Mathri.Sinh.F32.CR.GenCosh
 public import Mathri.Sinh.F32.CR.GenSinh
+public import Mathri.Sinh.F32.CR.GenTanh
 public import Mathri.Sinh.F32.CR.TMD
 public import Mathri.Sinh.F32.Fn
 public import Mathri.Sinh.F32.Inst
