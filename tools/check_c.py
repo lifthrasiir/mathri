@@ -235,7 +235,7 @@ def main():
         # A function without its guard differs on most inexact results, so a few thousand words would show it.
         c.link(f'rmode_{name}', '-frounding-math', f'-DFN={c.impl(name)}', ival,
                ['-DMATHRI_TEST_DIR'] if dirm else [],
-               ['-DMATHRI_TEST_DIR', '-DMATHRI_TEST_ANY'] if anym else [], c.inc, 'tests/rmode.c', c.lib())
+               ['-DMATHRI_TEST_DIR', '-DMATHRI_TEST_ANY'] if anym else [], c.inc, 'tests/rmode.c', c.lib(), '-lm')
         c.run_exe(f'rmode_{name}', 65536)
         c.passed(name, *(('sample', ks) if sample else ('c', k)))
 

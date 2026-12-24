@@ -253,7 +253,7 @@ def main():
         ival += ['-DMATHRI_TEST_DIR'] if dirm(name, p) else []
         ival += ['-DMATHRI_TEST_DIR', '-DMATHRI_TEST_ANY'] if altm(name) else []
         c.link(f'rmode_{name}', '-frounding-math', '-DMATHRI_TEST_F64', ival, f'-DFN={c.impl(name)}', c.inc,
-               'tests/rmode.c', mathri_o)
+               'tests/rmode.c', mathri_o, '-lm')
         c.run_exe(f'rmode_{name}', 16384 if name.endswith('cr_acc') else 65536)
         # Exception flags (C's Annex F, all but inexact), on sampled inputs; an interval version
         # has none (it is not a C function).
