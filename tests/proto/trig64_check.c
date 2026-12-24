@@ -72,7 +72,7 @@ static void *run(void *a) {
       mpfr_set_d(x, xd, MPFR_RNDN); F[j->f].mp(y, x, MPFR_RNDN);
       if (mpfr_zero_p(y) || !mpfr_number_p(y)) continue;
       const double yd = mpfr_get_d(y, MPFR_RNDN);
-      if (!F[j->f].pi && (!p_gate(xd, yd) || (F[j->f].tan && fabs(yd) >= 0x1p10))) continue;
+      if (!F[j->f].pi && (!p_gate(xd, yd) || (F[j->f].tan && fabs(yd) >= 0x1p9))) continue;
       if (!isfinite(h)) continue;
       mpfr_set_d(t, b, MPFR_RNDN); mpfr_mul_d(t, t, c, MPFR_RNDN); mpfr_add_d(t, t, h, MPFR_RNDN);
       mpfr_sub(t, t, y, MPFR_RNDN); mpfr_div(t, t, y, MPFR_RNDN);

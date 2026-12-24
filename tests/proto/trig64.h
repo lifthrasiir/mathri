@@ -80,7 +80,7 @@ P_INL p_red p_redpi(double z, double t) {
 }
 
 #define P_E 0x1.8p-62
-#define P_ET 0x1p-61
+#define P_ET 0x1.4p-61
 
 double mathri_impl_sin_cr(double), mathri_impl_cos_cr(double), mathri_impl_tan_cr(double);
 double mathri_impl_sinpi_cr(double), mathri_impl_cospi_cr(double), mathri_impl_tanpi_cr(double);
@@ -145,6 +145,8 @@ PI_FN(cospi, 64)
 
 /* tan: the early quotient (3L). The result is q0 + w up to one rounding; `w` is rho * inv. */
 #define P_A3 (-1.0 / 6 + 0.828 * P_U / 120)
+/* |q0| < 2^9 */
+P_INL int p_nopole(double q0) { return (p_bits(q0) & INT64_MAX) < UINT64_C(0x4080000000000000); }
 typedef struct { double q0, rho, inv; } p_quot;
 P_INL p_quot p_tan_q(p_red a) {
   const uint64_t *t = p_row(a.K);
@@ -166,7 +168,7 @@ double proto_tan(double x) {
   if (P_LIKELY(p_in(x, 996))) {
     const p_quot q = p_tan_q(p_red2(x));
     const double y = p_fma(q.rho, q.inv, q.q0);
-    if (P_LIKELY(p_tok(q) & p_gate(x, y) & (fabs(y) < 0x1p10))) return y;
+    if (P_LIKELY(p_tok(q) & p_gate(x, q.q0) & p_nopole(q.q0))) return y;
   }
   return p_slow_tan(x);
 }
