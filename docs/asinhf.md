@@ -111,15 +111,7 @@ On the cloud machine of [log.md](log.md#the-fast-path-of-cr) (Intel Xeon, 2.1 GH
 | `p2` before | 42.2 / 10.9 | 53.7 / 4.2 | 56.4 / 2.3 | 77.0 / 1.9 |
 | `p6` | 40.9 / 11.3 | 46.2 / 2.5 | 45.9 / 1.3 | 54.9 / 1.0 |
 
-Over other inputs, the program before → the one now: `|x| ≤ 1000` (uniform), and inputs uniform in the exponent over the whole finite domain. For `p3` "before" is `p6`, whose place it takes for `asinhf`:
-
-| | scalar | x4 | x8 | x16 |
-|---|---|---|---|---|
-| `asinhf_p3`, `\|x\| ≤ 1000` | 53.7 / 11.9 → 46.5 / 10.1 | 49.7 / 2.8 → 46.9 / 2.6 | 49.8 / 1.4 → 46.3 / 1.3 | 60.6 / 1.1 → 64.3 / 1.2 |
-| `asinhf_p3`, exponent | 44.5 / 21.1 → 41.2 / 21.7 | 112.4 / 23.2 → 64.6 / 6.6 | 176.9 / 20.6 → 90.9 / 4.5 | 301.5 / 18.2 → 117.2 / 4.2 |
-| `acoshf_p3`, `\|x\| ≤ 1000` | 53.9 / 11.0 → 44.9 / 9.7 | 47.4 / 2.8 → 46.5 / 2.7 | 46.8 / 1.4 → 46.5 / 1.4 | 58.9 / 1.2 → 63.1 / 1.2 |
-| `acoshf_p3`, exponent | 53.9 / 11.0 → 36.6 / 8.2 | 47.4 / 2.8 → 44.7 / 3.8 | 46.8 / 1.4 → 50.9 / 2.1 | 59.0 / 1.2 → 64.8 / 1.3 |
-| `atanhf_p2`, exponent | 20.9 / 18.9 → 6.9 / 4.2 | 61.1 / 13.2 → 19.8 / 2.5 | 147.1 / 17.6 → 30.6 / 1.5 | 312.5 / 19.5 → 47.4 / 1.0 |
+On inputs uniform in the exponent over the whole domain the arms in line replace calls made lane by lane: `mathri_atanhf_p2_x16` takes 1.0 cycle an element where it took 19.5.
 
 `p6` of `asinhf` and `atanhf` and `asinhf_p2` are work versions with FMA since. The SPMD versions of `mathri_acoshf_p6` keep its program, which over the whole range is a little faster than `p3`, and those of `mathri_acoshf_p2` theirs, which has less latency than `p0`. In scalar code `mathri_asinhf_cr` and `mathri_acoshf_cr` are faster than `p3`, and the public names run them (on the M4, `asinhf_p0`). The scalar names from `atanhf_p2` to `p15` run `p2` on x86 and `mathri_atanhf_cr` elsewhere.
 
@@ -249,16 +241,6 @@ On the machine of [the half-angle kernel](#the-half-angle-kernel), TSC cycles, l
 | before | 66.0 / 23.2 | 81.2 / 7.9 | 116.4 / 5.5 | 142.2 / 5.5 |
 | `mathri_atanhf_in` | 45.6 / 15.0 | 63.6 / 6.0 | 84.3 / 4.3 | 104.6 / 4.0 |
 | before | 64.3 / 23.5 | 78.6 / 7.2 | 108.5 / 4.9 | 128.6 / 4.6 |
-
-Before → now on the wider inputs:
-
-| | scalar | x4 | x8 | x16 |
-|---|---|---|---|---|
-| `asinhf_in`, `\|x\| ≤ 1000` | 78.2 / 28.7 → 52.4 / 17.1 | 95.2 / 10.1 → 73.6 / 7.2 | 139.1 / 7.1 → 104.3 / 5.0 | 167.2 / 6.7 → 130.0 / 6.7 |
-| `asinhf_in`, exponent | 51.8 / 21.6 → 38.1 / 16.2 | 93.6 / 10.2 → 77.3 / 8.3 | 141.2 / 7.6 → 117.3 / 6.2 | 170.1 / 7.0 → 158.8 / 6.2 |
-| `acoshf_in`, `\|x\| ≤ 1000` | 65.3 / 23.2 → 50.6 / 16.0 | 81.2 / 7.9 → 68.5 / 5.9 | 116.4 / 5.5 → 93.0 / 4.2 | 142.1 / 5.5 → 120.0 / 4.0 |
-| `acoshf_in`, exponent | 65.3 / 23.2 → 50.6 / 16.0 | 81.1 / 7.9 → 70.2 / 6.3 | 116.4 / 5.5 → 97.5 / 4.7 | 142.2 / 5.5 → 132.6 / 4.7 |
-| `atanhf_in`, exponent | 15.6 / 5.3 → 12.3 / 5.5 | 36.2 / 3.6 → 27.9 / 3.9 | 71.4 / 3.4 → 53.0 / 2.8 | 107.5 / 3.9 → 73.7 / 2.6 |
 
 `mathri_asinhf_in`, `mathri_acoshf_in` and `mathri_atanhf_in` return strict enclosures `[lo, hi]` of their functions in every rounding mode (`AsinhSpec32In`, `AcoshSpec32In`, `AtanhSpec32In` in `Mathri/Asinh/Spec.lean`; theorems `Mathri.Asinh.cpAsInFn_spec`, `cpAcInFn_spec`, `cpAtInFn_spec`, instances in [`Mathri/Asinh/F32/IN/Inst.lean`](../Mathri/Asinh/F32/IN/Inst.lean)). They run the FMA-free [CellPoly](#cellpoly) kernels of `mathri_<f>_cr` (`Mathri.Asinh.F32.CR.CellPoly.Inst`), with no axiom beyond theirs (`Mathri.TMD.asinhf_cell`, `acoshf_cell`, `atanhf_cell`), and no rounding-mode guard (`Mathri.Registry.anyModesIn`): the kernel's binary64 `y`, or the binary64 listed for the word of `|x|` among the exceptions of the `cr` program, takes the sign of `x`, and its binary32 ends in the caller's mode come from `Mathri.F32.tail2IR` (one comparison and two selects). `y` lies strictly inside the rounding cell of `f(|x|)` by the `cr` axioms and the rational checks of the `cr` programs, so no input is listed beyond the `cr` exceptions (`cp_main_in` in `CellMain.lean`). The shells ([`Mathri/Asinh/F32/IN/CellFn.lean`](../Mathri/Asinh/F32/IN/CellFn.lean)) handle the rest. Below 2<sup>-12</sup> the ends need no kernel ([`Mathri/Real/HypTiny.lean`](../Mathri/Real/HypTiny.lean)):
 
