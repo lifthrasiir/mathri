@@ -1,7 +1,8 @@
 /-
 `mathri_log1pf_in` with FMA (docs/log1pf.md): in round-to-nearest the neighbour test on the kernel `LK` of
-`mathri_log1pf_cr` at `1 + x` for `|x| ≥ 2^-7`, and on a polynomial for `2^-120 ≤ |x| < 2^-7`
-(`Mathri.Log.LK.armInFn`); `Mathri.Log1p.F32.IN.Inst.certified`, which alone needs the axiom, for the other
+`mathri_log1pf_cr` at `1 + x` for `|x| ≥ 2^-7`, and on a polynomial for `2^-25 ≤ |x| < 2^-7`
+(`Mathri.Log.LK.armInRnFn`), and below `2^-25`, where the test would always fail, `x` and the binary32
+below it (`Mathri.Log1p.tinyNbFn`); `Mathri.Log1p.F32.IN.Inst.certified`, which alone needs the axiom, for the other
 inputs, where the test fails and in the other rounding modes. The FMA-free variant is in
 `Mathri.Log1p.F32.IN.Inst`.
 -/
@@ -11,17 +12,20 @@ public import Mathri.Log.F32.CR.LK.Data
 public import Mathri.Log1p.F32.CR.LK.ArmsFn
 public import Mathri.Log1p.F32.CR.LK.ArmsData
 public import Mathri.Log1p.F32.IN.Inst
+public import Mathri.Log1p.F32.IN.Tiny
 import Mathri.F32.Decode
 
 @[expose] public section
 
 namespace Mathri.Log1p.F32.IN.Gen
 
-open Mathri.Log.LK
+open Mathri.IR Mathri.Log.LK
 
 /-- `mathri_log1pf_in` with FMA. -/
-def fn : Mathri.IR.Fn1I :=
-  armInFn Mathri.Log.F32.CR.LK.Data.W smE Inst.fn "log1pf_in_full" "mathri_log1pf_in"
+def fn : Fn1I :=
+  Mathri.F32.dualInFn "mathri_log1pf_in"
+    (Mathri.Log1p.tinyNbFn (armInRnFn Mathri.Log.F32.CR.LK.Data.W smE Inst.fn "log1pf_in_full" "mathri_log1pf_in"))
+    ⟨"log1pf_in_full", Inst.fn.cold "log1pf_in_full" (v# 0)⟩
 
 private theorem fast_spec {g : FloatLib.Floats.Binary32 → FloatLib.Floats.Binary32 × FloatLib.Floats.Binary32}
     (hg : Log1pSpec32In g) : Log1pSpec32In (armInF Mathri.Log.F32.CR.LK.Data.W smE g) := by
@@ -45,8 +49,13 @@ private theorem fast_spec {g : FloatLib.Floats.Binary32 → FloatLib.Floats.Bina
   · rw [e x fun h => h.2.2 h0]; exact h5 x hx h0
 
 /-- **`mathri_log1pf_in` with FMA keeps its promise in every rounding mode.** -/
-theorem spec (m : Mathri.IR.Mode) : Log1pSpec32In (fn.runM m) :=
-  armInFn_spec Log1pSpec32In _ _ (fast_spec Inst.certified.sound) Inst.spec m
+theorem spec (m : Mode) : Log1pSpec32In (fn.runM m) := by
+  unfold fn
+  refine Mathri.F32.dualInFn_spec Log1pSpec32In _ (Mathri.Log1p.tinyNbFn_spec ?_) (fun m _ => ?_) m
+  · rw [show (armInRnFn Mathri.Log.F32.CR.LK.Data.W smE Inst.fn "log1pf_in_full" "mathri_log1pf_in").run =
+      armInF Mathri.Log.F32.CR.LK.Data.W smE Inst.fn.run from funext (armInRnFn_run _ _ _ _ _)]
+    exact fast_spec Inst.certified.sound
+  · exact Inst.spec m
 
 /-- The enclosure with FMA. -/
 def certified : CertifiedLog1pfIn where
