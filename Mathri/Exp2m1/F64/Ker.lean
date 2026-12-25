@@ -6,14 +6,14 @@ The kernel of the fast paths of the binary64 `exp2m1` (`Mathri.Expm1.M1Ker`):
     P = fma(r², fma(r, C4, C3), fma(r, C2, C1))            the polynomial of `exp2_cr`'s first stage
     q = fma(r, P, fma(lam, r·C1, lam))
 
-`t - 1` is exact and `t + t·q` within `3.66·2^-63·t` of `2^x`, with no axiom, for `|x| < 11`
+`t - 1` is exact and `t + t·q` within `3.66·2^-63·t` of `2^x`, with no axiom, for `|x| < 36`
 (`ker2_ok`).
 -/
 module
 
 public import Mathri.Exp2.F64.CR.Quick
 public import Mathri.Exp2.F64.CR.QuickTable
-public import Mathri.Expm1.F64.M1End
+public import Mathri.Expm1.F64.M1WideEnd
 import Mathri.Exp2.F64.CR.QuickRed
 import Mathri.Expm1.F64.Ker
 import Mathri.Expm1.F64.KerB
@@ -73,27 +73,27 @@ private theorem hz2 {r : ℝ} (hr : |r| ≤ 1 / 1024) : |r * Real.log 2| ≤ 676
     have := Real.log_two_lt_d9; linarith only [this]
   exact (pm hr hl1).trans (by norm_num)
 
-/-- **The kernel keeps `M1OK`** on `|x| < 11`. -/
+/-- **The kernel keeps `M1W`** on `|x| < 36`. -/
 theorem ker2_ok {W : QuickWords} {T0 T : List (BitVec 64)}
     (hI : QuickInst W T0 (6243314768165359 / 9007199254740992) (8655072057804175 / 36028797018963968)
       (7998985218462123 / 144115188075855872) (5544473941134967 / 576460752303423488))
     (hT : quickTabOK (1 / 2 ^ 42) T = true) (hs : quickShortOK T = true) {x : Binary64}
-    (hx : Fin64 x) (hxa : |val x| < 11) :
-    M1OK ((ker2 W T).T x) ((ker2 W T).Q x) ((2 : ℝ) ^ val x - 1) (366 / 100 / 2 ^ 63 : ℚ) := by
+    (hx : Fin64 x) (hxa : |val x| < 36) :
+    M1W ((ker2 W T).T x) ((ker2 W T).Q x) ((2 : ℝ) ^ val x - 1) (366 / 100 / 2 ^ 63 : ℚ) := by
   obtain ⟨n, -, -, hrf, hrv, hnX, hmod⟩ := quickRed hx (hxa.trans (by norm_num))
-  have hn : |n| ≤ 5632 := by
+  have hn : |n| ≤ 18432 := by
     have h1 := abs_sub_abs_le_abs_sub ((n : ℝ) / 512) (val x)
     rw [abs_sub_comm, abs_div, abs_of_pos (by norm_num : (0 : ℝ) < 512)] at h1
-    have h2 : |(n : ℝ)| < 5633 := by linarith only [h1, hnX, hxa]
+    have h2 : |(n : ℝ)| < 18433 := by linarith only [h1, hnX, hxa]
     rw [← Int.cast_abs] at h2
-    have : |n| < 5633 := by exact_mod_cast h2
+    have : |n| < 18433 := by exact_mod_cast h2
     omega
   obtain ⟨n1, n2⟩ := abs_le.1 hn
   obtain ⟨k, j, h, lam, m, hj, hnk, hm, ft, ftr, vt, vtr, h1, h2, hlam, hTj⟩ :=
     quickTH_spec hT hs _ n (by omega) (by omega) hmod
-  have hk1 : -12 ≤ k := by omega
-  have hk2 : k ≤ 11 := by omega
-  change M1OK (quickTF T (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (x + d64 wSH43))))
+  have hk1 : -60 ≤ k := by omega
+  have hk2 : k ≤ 59 := by omega
+  change M1W (quickTF T (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (x + d64 wSH43))))
     (ker2QF W (x - (x + d64 wSH43 - d64 wSH43))
       (quickTrF T (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (x + d64 wSH43))))) _ _
   set r := x - (x + d64 wSH43 - d64 wSH43)
@@ -128,14 +128,13 @@ theorem ker2_ok {W : QuickWords} {T0 T : List (BitVec 64)}
     rw [hxe, Mathri.Real.two_rpow_add, Mathri.Real.two_rpow_add, Mathri.Real.two_rpow_int,
       Mathri.Real.two_rpow_eq (val r)]
   have vt' : val (quickTF T v) = 2 ^ k * h := by rw [vt, mul_comm]
-  refine ⟨ft, fq, ?_, ?_, ?_, hqa, ?_⟩
+  refine ⟨ft, fq, ?_, ?_, hqa, ?_⟩
   · rw [vt']
-    have : (2 : ℝ) ^ (-12 : ℤ) ≤ 2 ^ k := zpow_le_zpow_right₀ (by norm_num) hk1
+    have : (2 : ℝ) ^ (-60 : ℤ) ≤ 2 ^ k := zpow_le_zpow_right₀ (by norm_num) hk1
     norm_num at this ⊢; nlinarith only [this, h1, hk]
   · rw [vt']
-    have : (2 : ℝ) ^ k ≤ 2 ^ (11 : ℤ) := zpow_le_zpow_right₀ (by norm_num) hk2
+    have : (2 : ℝ) ^ k ≤ 2 ^ (59 : ℤ) := zpow_le_zpow_right₀ (by norm_num) hk2
     norm_num at this ⊢; nlinarith only [this, h2, hk]
-  · rw [vt]; exact quickM_grid hm h1 h2 hk1 hk2
   · rw [vt', sub_add_cancel, hX]
     refine hV.trans (mul_le_mul_of_nonneg_right ?_ (mul_nonneg hk.le (by linarith only [h1])))
     push_cast; norm_num

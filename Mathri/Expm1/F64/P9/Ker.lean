@@ -267,9 +267,9 @@ private theorem rngP9 : M1Rng quickMLoP9 quickMHiP9 (1 / 2 ^ 54) 620 := by
 
 /-- **`expm1_p9`**, given a faithful slow path. -/
 theorem quickMP9_spec {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 53) T = true)
-    (hl : tailOK T = true) {slow : Fn1D} (hS : Expm1Spec64 slow.run 0) (slowName name : String) :
-    Expm1Spec64 (m1PFn (ker9E T) quickMLoP9 quickMHiP9 slow slowName name).run 9 := by
-  rw [funext (m1PFn_run (ker9E T) quickMLoP9 quickMHiP9 slowName name · slow)]
+    (hl : tailOK T = true) {slow : Fn1D} (hS : Expm1Spec64 slow.run 0) (name : String) :
+    Expm1Spec64 (m1PFn (ker9E T) quickMLoP9 quickMHiP9 slow name).run 9 := by
+  rw [funext (m1PFn_run (ker9E T) quickMLoP9 quickMHiP9 name · slow)]
   obtain ⟨hin, hhi, hnan, hinf, hninf, h0⟩ := hS
   have h : ∀ x : Binary64, (Fin64 x → |val x| < 1 / 2 ^ 54 ∨ 620 ≤ |val x|) →
       m1PF (ker9E T) quickMLoP9 quickMHiP9 slow.run x = slow.run x := fun x hx =>

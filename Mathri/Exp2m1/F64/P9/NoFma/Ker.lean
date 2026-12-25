@@ -8,6 +8,7 @@ module
 public import Mathri.Exp2m1.F64.NoFma.Ker
 public import Mathri.Exp2m1.F64.P9.Ker
 public import Mathri.Expm1.F64.P9.NoFma.Ker
+import Mathri.Expm1.F64.M1End
 import Mathri.Exp.F64.CR.Quick
 import Mathri.Exp2.F64.CR.Quick
 import Mathri.Exp2.F64.CR.QuickRed
@@ -127,9 +128,9 @@ private theorem rngP9 : M1Rng quick2LoP9 quick2HiP9 (1 / 2 ^ 54) 900 := by
 
 /-- **`exp2m1_p9`** without FMA, given a faithful slow path. -/
 theorem quick2NP9_spec {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 53) T = true)
-    (hl : tailOK T = true) {slow : Fn1D} (hS : Exp2m1Spec64 slow.run 0) (slowName name : String) :
-    Exp2m1Spec64 (m1PnFn (ker9N2 T) quick2LoP9 quick2HiP9 slow slowName name).run 9 := by
-  rw [funext (m1PnFn_run (ker9N2 T) quick2LoP9 quick2HiP9 slowName name · slow)]
+    (hl : tailOK T = true) {slow : Fn1D} (hS : Exp2m1Spec64 slow.run 0) (name : String) :
+    Exp2m1Spec64 (m1PnFn (ker9N2 T) quick2LoP9 quick2HiP9 slow name).run 9 := by
+  rw [funext (m1PnFn_run (ker9N2 T) quick2LoP9 quick2HiP9 name · slow)]
   obtain ⟨hin, hhi, hnan, hinf, hninf, h0, h0'⟩ := hS
   have h : ∀ x : Binary64, (Fin64 x → |val x| < 1 / 2 ^ 54 ∨ 900 ≤ |val x|) →
       m1PFN (ker9N2 T) quick2LoP9 quick2HiP9 slow.run x = slow.run x := fun x hx =>

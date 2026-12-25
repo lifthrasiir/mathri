@@ -6,14 +6,15 @@ The kernel of the fast paths of the binary64 `expm1` (`Mathri.Expm1.M1Ker`):
     t, lam                                  2^(k/512) = t·(1 + lam), t with 42 bits, from the word of s
     q = fma(r², fma(r, fma(r, C4, C3), 1/2), r + fma(lam, r, lam))
 
-`t - 1` is exact (`quickM_grid`) and `t + t·q` within `3.43·2^-63·t` of `e^x` (`quickMTQ_spec`), with no
-axiom, for `|x| < 8` (`kerE_ok`).
+`t + t·q` is within `3.43·2^-63·t` of `e^x` (`quickMTQ_core`), with no axiom, for `|x| < 25` (`kerE_okW`),
+and `t - 1` exact for `|x| < 8` (`quickM_grid`, `kerE_ok`).
 -/
 module
 
 public import Mathri.Exp.F64.CR.QuickFn
 public import Mathri.Exp2.F64.CR.QuickTable
 public import Mathri.Expm1.F64.M1End
+public import Mathri.Expm1.F64.M1WideEnd
 import Mathri.Exp.F64.CR.Quick
 import Mathri.Exp.F64.CR.QuickH
 import Mathri.Exp.F64.Red
@@ -196,23 +197,22 @@ theorem quickM_grid {h : ℝ} {m k : ℤ} (hm : h = m / 2 ^ 41) (h1 : 1 ≤ h)
     have c2' : -(2 ^ 53) < N := by exact_mod_cast c2
     rw [abs_lt]; constructor <;> omega
 
-/-- **The kernel**: `t - 1` is exact, and `t - 1 + t·q` within `3.43·2^-63·t` of `e^x - 1`. -/
-theorem quickMTQ_spec {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 42) T = true)
-    (hs : quickShortOK T = true) {x : Binary64} (hx : Fin64 x) (hxa : |val x| < 8) :
-    Fin64 (quickMTQ T x).1 ∧ Fin64 (quickMTQ T x).2 ∧
-      1 / 2 ^ 13 ≤ val (quickMTQ T x).1 ∧ val (quickMTQ T x).1 ≤ 2 ^ 12 ∧ OnGrid (val (quickMTQ T x).1 - 1) ∧
+/-- The kernel on `|x| < B`, for a bound `N` on `n = round(x·512/log 2)`: `t = 2^k·h`, `h` with 42 bits. -/
+private theorem quickMTQ_core {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 42) T = true)
+    (hs : quickShortOK T = true) {x : Binary64} (hx : Fin64 x) {B : ℝ} {N : ℤ} (hxa : |val x| < B)
+    (hB : B ≤ 620) (hN : B + 67691 / 10 ^ 8 < (N + 1) * (693147 / 10 ^ 6 / 512)) (hN2 : N ≤ 30719) :
+    ∃ (k m : ℤ) (h : ℝ), h = m / 2 ^ 41 ∧ 1 ≤ h ∧ h ≤ 1998 / 1000 ∧ -N ≤ 512 * k + 511 ∧ 512 * k ≤ N ∧
+      Fin64 (quickMTQ T x).1 ∧ Fin64 (quickMTQ T x).2 ∧ val (quickMTQ T x).1 = h * 2 ^ k ∧
       |val (quickMTQ T x).2| ≤ 679 / 10 ^ 6 ∧
       |val (quickMTQ T x).1 * val (quickMTQ T x).2 + val (quickMTQ T x).1 - Real.exp (val x)| ≤
         343 / 100 / 2 ^ 63 * val (quickMTQ T x).1 := by
   obtain ⟨fS, vS⟩ := wSH52_spec
-  obtain ⟨n, -, fr, hrz, hz, hmod⟩ := quickERed (b := 0) hx (hxa.le.trans (by norm_num)) fS
+  obtain ⟨n, -, fr, hrz, hz, hmod⟩ := quickERed (b := 0) hx (hxa.le.trans hB) fS
     (by rw [vS]; norm_num) (by norm_num)
   rw [add_zero] at hmod
-  obtain ⟨n1, n2⟩ := abs_le.1 (quickN (N := 5910) hxa.le hz (by norm_num))
+  obtain ⟨n1, n2⟩ := abs_le.1 (quickN (N := N) hxa.le hz hN)
   obtain ⟨k, j, h, lam, m, hj, hnk, hm, ft, ftr, vt, vtr, h1, h2, hlam, hTj⟩ :=
     quickTH_spec hT hs _ n (by omega) (by omega) hmod
-  have hk1 : -12 ≤ k := by omega
-  have hk2 : k ≤ 11 := by omega
   unfold quickMTQ
   dsimp only
   set s := ExecFloat.Binary.fma x (d64 wQInv) (d64 wSH52)
@@ -224,21 +224,45 @@ theorem quickMTQ_spec {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 42) T = t
   have hk := two_zpow_pos k
   obtain ⟨hqa, hV⟩ := quickHV_err hk h1 hlam hTj hz hq
   have vt' : val (quickTF T v) = 2 ^ k * h := by rw [vt, mul_comm]
-  refine ⟨ft, fq, ?_, ?_, ?_, hqa, ?_⟩
-  · rw [vt']
-    have : (2 : ℝ) ^ (-12 : ℤ) ≤ 2 ^ k := zpow_le_zpow_right₀ (by norm_num) hk1
-    norm_num at this ⊢; nlinarith only [this, h1, hk]
-  · rw [vt']
-    have : (2 : ℝ) ^ k ≤ 2 ^ (11 : ℤ) := zpow_le_zpow_right₀ (by norm_num) hk2
-    norm_num at this ⊢; nlinarith only [this, h2, hk]
-  · rw [vt]; exact quickM_grid hm h1 h2 hk1 hk2
-  · rw [vt', quickExp rfl hnk]; exact hV
+  refine ⟨k, m, h, hm, h1, h2, by omega, by omega, ft, fq, vt, hqa, ?_⟩
+  rw [vt', quickExp rfl hnk]; exact hV
 
 /-- **The kernel keeps `M1OK`** on `|x| < 8`. -/
 theorem kerE_ok {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 42) T = true)
     (hs : quickShortOK T = true) {x : Binary64} (hx : Fin64 x) (hxa : |val x| < 8) :
     M1OK ((kerE T).T x) ((kerE T).Q x) (Real.exp (val x) - 1) (343 / 100 / 2 ^ 63 : ℚ) := by
-  obtain ⟨ft, fq, t0, t1, hg, hq, hV⟩ := quickMTQ_spec hT hs hx hxa
-  exact ⟨ft, fq, t0, t1, hg, hq, by rw [sub_add_cancel]; push_cast; exact hV⟩
+  obtain ⟨k, m, h, hm, h1, h2, n1, n2, ft, fq, vt, hq, hV⟩ :=
+    quickMTQ_core hT hs hx (N := 5910) hxa (by norm_num) (by norm_num) (by norm_num)
+  have hk := two_zpow_pos k
+  have hk1 : -12 ≤ k := by omega
+  have hk2 : k ≤ 11 := by omega
+  refine ⟨ft, fq, ?_, ?_, ?_, hq, by rw [sub_add_cancel]; push_cast; exact hV⟩
+  · change _ ≤ val (quickMTQ T x).1
+    rw [vt]
+    have : (2 : ℝ) ^ (-12 : ℤ) ≤ 2 ^ k := zpow_le_zpow_right₀ (by norm_num) hk1
+    norm_num at this ⊢; nlinarith only [this, h1, hk]
+  · change val (quickMTQ T x).1 ≤ _
+    rw [vt]
+    have : (2 : ℝ) ^ k ≤ 2 ^ (11 : ℤ) := zpow_le_zpow_right₀ (by norm_num) hk2
+    norm_num at this ⊢; nlinarith only [this, h2, hk]
+  · change OnGrid (val (quickMTQ T x).1 - 1)
+    rw [vt]; exact quickM_grid hm h1 h2 hk1 hk2
+
+/-- **The kernel keeps `M1W`** on `|x| < 25`. -/
+theorem kerE_okW {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 42) T = true)
+    (hs : quickShortOK T = true) {x : Binary64} (hx : Fin64 x) (hxa : |val x| < 25) :
+    M1W ((kerE T).T x) ((kerE T).Q x) (Real.exp (val x) - 1) (343 / 100 / 2 ^ 63 : ℚ) := by
+  obtain ⟨k, m, h, -, h1, h2, n1, n2, ft, fq, vt, hq, hV⟩ :=
+    quickMTQ_core hT hs hx (N := 18467) hxa (by norm_num) (by norm_num) (by norm_num)
+  have hk := two_zpow_pos k
+  refine ⟨ft, fq, ?_, ?_, hq, by rw [sub_add_cancel]; push_cast; exact hV⟩
+  · change _ ≤ val (quickMTQ T x).1
+    rw [vt]
+    have : (2 : ℝ) ^ (-60 : ℤ) ≤ 2 ^ k := zpow_le_zpow_right₀ (by norm_num) (by omega)
+    norm_num at this ⊢; nlinarith only [this, h1, hk]
+  · change val (quickMTQ T x).1 ≤ _
+    rw [vt]
+    have : (2 : ℝ) ^ k ≤ 2 ^ (59 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by omega)
+    norm_num at this ⊢; nlinarith only [this, h2, hk]
 
 end Mathri.Expm1

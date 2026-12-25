@@ -20,19 +20,19 @@ open Mathri.Expm1
 /-- `mathri_expm1_p9`: within 2^9 ulp. -/
 def certified : CertifiedExpm1 where
   fn := m1PFn (ker9E Mathri.Exp2.F64.CR.QuickData.T512) quickMLoP9 quickMHiP9
-    Mathri.Expm1.F64.P0.Gen.full.fn "expm1_p0_full" "mathri_expm1_p9"
+    Mathri.Expm1.F64.P0.Gen.full.fn "mathri_expm1_p9"
   p := 9
   theorem_ := "Mathri.Expm1.F64.P9.Gen.certified"
   sound := quickMP9_spec Mathri.Exp2.F64.CR.QuickData.tabOK Mathri.Expm1.F64.P9.Tail.tail512
-    Mathri.Expm1.F64.P0.Gen.full.sound _ _
+    Mathri.Expm1.F64.P0.Gen.full.sound _
 
 /-- `mathri_expm1_p9` without FMA: within 2^9 ulp. -/
 def noFma : CertifiedExpm1 where
   fn := m1PnFn (ker9NE Mathri.Exp2.F64.CR.QuickData.T512) quickMLoP9 quickMNHiP9
-    Mathri.Expm1.F64.P0.Gen.fullNoFma.fn "expm1_p0_full" "mathri_expm1_p9"
+    Mathri.Expm1.F64.P0.Gen.fullNoFma.fn "mathri_expm1_p9"
   p := 9
   theorem_ := "Mathri.Expm1.F64.P9.Gen.noFma"
   sound := quickMNP9_spec Mathri.Exp2.F64.CR.QuickData.tabOK Mathri.Expm1.F64.P9.Tail.tail512
-    Mathri.Expm1.F64.P0.Gen.fullNoFma.sound _ _
+    Mathri.Expm1.F64.P0.Gen.fullNoFma.sound _
 
 end Mathri.Expm1.F64.P9.Gen
