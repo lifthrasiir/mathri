@@ -1,0 +1,27 @@
+# `mathri_cosm1f_*`: `cosm1(x) = cos(x) - 1`
+
+`cos x - 1 = -2·sin²(x/2)`, in `[-2, 0]`, accurate relatively however small `x` is (`-x²/2` near `0`), where the
+subtraction of a computed `cos x` would lose every bit. `±0` give `+0`, as `cos x - 1` does; `±∞` and NaN give NaN. A
+nonzero `x` whose `x²/2` is below the least subnormal may give a zero.
+
+No timings have been taken yet.
+
+## The binary32 program
+
+`mathri_cosm1f_p0` (`Mathri/Cosm1/F32/Fn.lean`) is within an ulp on every finite input, with no axiom
+(`Mathri.Cosm1.F32.cfFn_spec`):
+
+    |x| < 2^-75     +0                                      x²/2 is below 2^-151
+    otherwise       S = sin(X/2), X = x in binary64         X/2 is exact
+                    round((-2·S)·S)
+
+`sin` is the body of `mathri_sin_p9` (with FMA, or its FMA-free variant), called as a C function of its own: within
+`2^9` binary64 ulp on every finite input, however large. The product is then within `2^-38` relatively, and the
+one rounding to binary32 gives one of the two neighbours (`Mathri.F64.rnd_p0`), subnormal results included.
+
+There is no `mathri_cosm1f_cr`: it needs a search of the hardest cases, which has not been made.
+
+## Tests
+
+`tests/ext_cosm1.c` compares with MPFR (`cos x - 1` with the cancelled bits added to the precision) in the four
+rounding modes, scalar and SPMD, on random inputs of every magnitude (`tools/check_ext.py`).
