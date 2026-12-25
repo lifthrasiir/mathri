@@ -13,8 +13,8 @@ open _root_.Real
 
 namespace Mathri.Real
 
-/-- `t - t³/2 < arctan t < t` for `0 < t < 2^-12`. -/
-theorem arctan_tiny {t : ℝ} (h0 : 0 < t) (h1 : t < 1 / 4096) :
+/-- `t - t³/2 < arctan t < t` for `0 < t < 2^-7`. -/
+theorem arctan_small {t : ℝ} (h0 : 0 < t) (h1 : t < 1 / 128) :
     t - t ^ 3 / 2 < arctan t ∧ arctan t < t := by
   refine ⟨?_, arctan_lt_self h0⟩
   have ht1 : |t| < 1 := by rw [abs_of_pos h0]; linarith only [h1]
@@ -32,6 +32,9 @@ theorem arctan_tiny {t : ℝ} (h0 : 0 < t) (h1 : t < 1 / 4096) :
     nlinarith only [h3, this]
   have := (abs_le.1 e).1
   linarith only [this, hr]
+
+theorem arctan_tiny {t : ℝ} (h0 : 0 < t) (h1 : t < 1 / 4096) :
+    t - t ^ 3 / 2 < arctan t ∧ arctan t < t := arctan_small h0 (h1.trans (by norm_num))
 
 /-- `t < arcsin t < t + t³/2` for `0 < t < 2^-12`. -/
 theorem arcsin_tiny {t : ℝ} (h0 : 0 < t) (h1 : t < 1 / 4096) :
@@ -64,5 +67,29 @@ theorem arcsin_tiny {t : ℝ} (h0 : 0 < t) (h1 : t < 1 / 4096) :
     have := arcsin_lt_arcsin (by linarith only [h0]) hts (sin_le_one y)
     rw [arcsin_sin (by linarith only [hy0, hpi]) (by linarith only [hy1, hpi])] at this
     linarith only [this, hy, h3]
+
+/-- `|arctan t - t| ≤ |t|³/2` for `|t| < 2^-7`. -/
+theorem arctan_sub_le {t : ℝ} (h : |t| < 1 / 128) : |arctan t - t| ≤ |t| ^ 3 / 2 := by
+  have key : ∀ t : ℝ, 0 < t → t < 1 / 128 → |arctan t - t| ≤ t ^ 3 / 2 := fun t h0 h1 => by
+    obtain ⟨a, b⟩ := arctan_small h0 h1
+    rw [abs_le]; constructor <;> linarith only [a, b, pow_pos h0 3]
+  rcases lt_trichotomy t 0 with h0 | h0 | h0
+  · rw [abs_of_neg h0] at h ⊢
+    have := key (-t) (by linarith only [h0]) h
+    rwa [arctan_neg, show -arctan t - -t = -(arctan t - t) by ring, abs_neg] at this
+  · simp [h0]
+  · rw [abs_of_pos h0] at h ⊢; exact key t h0 h
+
+/-- `|arcsin t - t| ≤ |t|³/2` for `|t| < 2^-12`. -/
+theorem arcsin_sub_le {t : ℝ} (h : |t| < 1 / 4096) : |arcsin t - t| ≤ |t| ^ 3 / 2 := by
+  have key : ∀ t : ℝ, 0 < t → t < 1 / 4096 → |arcsin t - t| ≤ t ^ 3 / 2 := fun t h0 h1 => by
+    obtain ⟨a, b⟩ := arcsin_tiny h0 h1
+    rw [abs_le]; constructor <;> linarith only [a, b, pow_pos h0 3]
+  rcases lt_trichotomy t 0 with h0 | h0 | h0
+  · rw [abs_of_neg h0] at h ⊢
+    have := key (-t) (by linarith only [h0]) h
+    rwa [arcsin_neg, show -arcsin t - -t = -(arcsin t - t) by ring, abs_neg] at this
+  · simp [h0]
+  · rw [abs_of_pos h0] at h ⊢; exact key t h0 h
 
 end Mathri.Real

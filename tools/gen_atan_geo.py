@@ -63,8 +63,7 @@ class Anch:
         return self.C0(p) / d, self.H0(p) / d
 
 
-ANCHS = {a.name: a for a in (Anch('Atan4', False, 4, 8), Anch('Atan5', False, 5, 4),
-                             Anch('Asin4', True, 4, 8))}
+ANCHS = {a.name: a for a in (Anch('Atan4', False, 4, 16), Anch('Asin4', True, 4, 8))}
 
 
 def ints(name, xs, doc):
@@ -180,10 +179,11 @@ def row(asn, c, h, n, p, bits, tol):
 
 
 def table(name, rows, cols, conv, bits):
-    """128 rows, the columns `cols` of each (a power of two of them)."""
+    """The rows, the columns `cols` of each (a power of two of them)."""
     ws = [conv(r[c]) for r in rows for c in cols]
     d = bits // 4
-    s = f'/-- The columns {cols[0]} to {cols[-1]} of the rows. -/\ndef {name} : List (BitVec {bits}) := [\n'
+    s = 'set_option maxRecDepth 100000 in\n' if len(ws) > 1024 else ''
+    s += f'/-- The columns {cols[0]} to {cols[-1]} of the rows. -/\ndef {name} : List (BitVec {bits}) := [\n'
     per = 4 if bits == 64 else 8
     return s + ',\n'.join('  ' + ', '.join(f'0x{w:0{d}x}#{bits}' for w in ws[i:i + per])
                           for i in range(0, len(ws), per)) + ']\n'
@@ -199,15 +199,15 @@ class Tier64:
 
 
 TIERS64 = {
-    'AtanP0': Tier64('Mathri/Atan/F64/P0/GeoAtanData.lean', False, 8, '2 ^ 55', 4),
+    'AtanP0': Tier64('Mathri/Atan/F64/P0/GeoAtanData.lean', False, 8, '9 * 2 ^ 51', 8),
     'AsinP0': Tier64('Mathri/Atan/F64/P0/GeoAsinData.lean', True, 8, '2 ^ 55', 0, '2 ^ 54'),
-    'AtanP22': Tier64('Mathri/Atan/F64/P22/GeoAtanData.lean', False, 4, '5 * 2 ^ 29', 4),
+    'AtanP22': Tier64('Mathri/Atan/F64/P22/GeoAtanData.lean', False, 4, '9 * 2 ^ 28', 8),
     'AsinP18': Tier64('Mathri/Atan/F64/P18/GeoAsinData.lean', True, 4, '35 * 2 ^ 30', 0, '17 * 2 ^ 30'),
 }
 
 
 class Tier32:
-    """A binary32 table (`Mathri.Atan.F32.Geo.Tier`): the same, `c_3` in a table of its own; `Dc`
+    """A binary32 table (`Mathri.Atan.F32.Geo.Tier`): the same, `c_3` (and `c_4`) in a table of their own; `Dc`
     for `rowOKc` (degree 3) or `rowOKl` (degree 2)."""
 
     def __init__(self, path, asn, n, D, Dc=None):
@@ -215,9 +215,9 @@ class Tier32:
 
 
 TIERS32 = {
-    'AtanfP0': Tier32('Mathri/Atan/F32/P0/GeoAtanData.lean', False, 3, '5 * 2 ^ 23'),
+    'AtanfP0': Tier32('Mathri/Atan/F32/P0/GeoAtanData.lean', False, 4, '5 * 2 ^ 23'),
     'AsinfP0': Tier32('Mathri/Atan/F32/P0/GeoAsinData.lean', True, 3, '5 * 2 ^ 23', '2 ^ 25'),
-    'AtanfP3': Tier32('Mathri/Atan/F32/P3/GeoAtanData.lean', False, 2, '7 * 2 ^ 19'),
+    'AtanfP6': Tier32('Mathri/Atan/F32/P6/GeoAtanData.lean', False, 2, '5 * 2 ^ 16'),
     'AsinfP3': Tier32('Mathri/Atan/F32/P3/GeoAsinData.lean', True, 2, '7 * 2 ^ 19', '5 * 2 ^ 16'),
 }
 
@@ -227,13 +227,13 @@ def cell_of_row(a, r, bias=1023):
     n = 1 << a.b
     for p in range(a.N):
         q = ((bias - 1 - p // n) * n + n - 1 - p % n) if a.asn else (bias + p // n) * n + p % n
-        if q % 128 == r:
+        if q % a.N == r:
             return p
 
 
 def gen_tier64(name, t):
     a = ANCHS['Asin4' if t.asn else 'Atan4']
-    jobs = [(t.asn, *a.cell(cell_of_row(a, r)), t.n, 53, 26, mp.mpf(2) ** (-63 if t.n > 4 else -50)) for r in range(128)]
+    jobs = [(t.asn, *a.cell(cell_of_row(a, r)), t.n, 53, 26, mp.mpf(2) ** (-63 if t.n > 4 else -50)) for r in range(a.N)]
     with Pool() as pool:
         out = pool.starmap(row, jobs)
     rows = [r for r, _ in out]
@@ -247,11 +247,11 @@ def gen_tier64(name, t):
     txt += f'namespace {ns}\n\nopen Mathri.Atan.Geo\n\n'
     txt += table('T', rows, list(range(n0)), word64, 64) + '\n'
     txt += table('U', rows, [n0, n0 + 1], word64, 64) + '\n'
-    txt += f'theorem cols : colsOK (cols{t.n} T U) = true := by decide +kernel\n\n'
     f = str(t.asn).lower()
+    txt += f'theorem cols : colsOK {f} (cols{t.n} T U) = true := by decide +kernel\n\n'
 
     def check(thm, ok):
-        return pairs(thm, f'pair {t.n} (onCell {f} ({ok})) T U') + '\n'
+        return pairs(thm, f'pair {t.n} (onCell {f} ({ok})) T U', a.N // 2) + '\n'
     ok = f'rowOK {a.name}.A {t.k} mid{t.n} ({t.D})'
     txt += check('rows', ok)
     txt += f'theorem ok : TabOK {a.name}.A {t.k} mid{t.n} ({t.D}) (cols{t.n} T U) := tabOK{t.n} cols rows\n\n'
@@ -264,9 +264,9 @@ def gen_tier64(name, t):
 
 
 def gen_tier32(name, t):
-    a = ANCHS['Asin4' if t.asn else 'Atan5']
-    jobs = [(t.asn, *a.cell(cell_of_row(a, r, 127)), t.n, 24, 24, mp.mpf(2) ** (-38 if t.n > 2 else -30))
-            for r in range(128)]
+    a = ANCHS['Asin4' if t.asn else 'Atan4']
+    jobs = [(t.asn, *a.cell(cell_of_row(a, r, 127)), t.n, 24, 24, mp.mpf(2) ** (-36 if t.n > 2 else -30))
+            for r in range(a.N)]
     with Pool() as pool:
         out = pool.starmap(row, jobs)
     rows = [r for r, _ in out]
@@ -279,19 +279,19 @@ def gen_tier32(name, t):
     txt += 'import Mathlib.Tactic.IntervalCases\n\n'
     txt += f'namespace {ns}\n\nopen Mathri.Atan.Geo Mathri.Atan.Geo32\n\n'
     txt += table('T', rows, list(range(4)), word32, 32) + '\n'
-    u = 'none'
-    if t.n == 3:
-        txt += table('U', rows, [4], word32, 32) + '\n'
-        u = '(some U)'
-    txt += f'theorem len : lenOK T {u} = true := by decide +kernel\n\n'
+    u = '.c2'
+    if t.n > 2:
+        txt += table('U', rows, list(range(4, t.n + 2)), word32, 32) + '\n'
+        u = f'(.c{t.n} U)'
     asn = str(t.asn).lower()
+    txt += f'theorem len : lenOK {asn} T {u} = true := by decide +kernel\n\n'
 
     def check(thm, ok, okn):
-        s = pairs(thm, f'four {asn} ({ok}) T {u}', 32) + '\n'
+        s = pairs(thm, f'four {asn} ({ok}) T {u}', a.N // 4) + '\n'
         return s + f'theorem {okn} : TabOK {asn} ({ok}) T {u} := tabOK len {thm}\n\n'
     txt += check('rows', f'rowOK {a.name}.A ({t.D})', 'ok')
     if t.Dc:
-        txt += check('rowsc', f'{"rowOKc" if t.n == 3 else "rowOKl"} {a.name}.A ({t.Dc})', 'okc')
+        txt += check('rowsc', f'{"rowOKc" if t.n > 2 else "rowOKl"} {a.name}.A ({t.Dc})', 'okc')
     txt += f'end {ns}\n'
     write(t.path, txt, private_imports=r'Mathlib\.Tactic\.IntervalCases')
 

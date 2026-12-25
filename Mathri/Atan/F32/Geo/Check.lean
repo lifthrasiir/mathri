@@ -65,9 +65,9 @@ theorem num_val {Z w : ℕ} (h : numOK Z w = true) :
       Nat.cast_pow, Nat.cast_ofNat]; ring
 
 /-- The number of a coefficient. -/
-def qn (c : ℕ) : ℚ := num 160 c / 2 ^ 160
+def qn (c : ℕ) : ℚ := num 256 c / 2 ^ 256
 
-theorem qn_val {c : ℕ} (h : numOK 160 c = true) : Fin32 (word c) ∧ val (word c) = (qn c : ℝ) := by
+theorem qn_val {c : ℕ} (h : numOK 256 c = true) : Fin32 (word c) ∧ val (word c) = (qn c : ℝ) := by
   obtain ⟨h1, h2⟩ := num_val h
   exact ⟨h1, by rw [h2]; unfold qn; push_cast; rfl⟩
 
@@ -79,17 +79,19 @@ def avC (c : ℚ) : Ab := ⟨c, c, 0, none⟩
 
 /-- The bounds of `polyF`. -/
 def polyAb (T : ℚ) : List ℚ → Option Ab
+  | [c1, c2, c3, c4] => (fmaAb (avT T) (avC c2) (avC c1)).bind fun l =>
+      (fmaAb (avT T) (avC c4) (avC c3)).bind fun h => (mulAb (avT T) (avT T)).bind fun s => fmaAb s h l
   | [c1, c2, c3] => (fmaAb (avT T) (avC c2) (avC c1)).bind fun l =>
       (mulAb (avT T) (avT T)).bind fun s => fmaAb s (avC c3) l
   | [c1, c2] => fmaAb (avT T) (avC c2) (avC c1)
   | _ => none
 
-theorem avC_ok {c : ℕ} (h : numOK 160 c = true) : (avC (qn c)).ok (word c) (val (word c)) := by
+theorem avC_ok {c : ℕ} (h : numOK 256 c = true) : (avC (qn c)).ok (word c) (val (word c)) := by
   obtain ⟨f, v⟩ := qn_val h
   exact ⟨f, v.ge, v.le, by simp [avC], fun _ h => by simp [avC] at h⟩
 
 theorem polyAb_ok {T : ℚ} {cs : List ℕ} {Q : Ab} (h : polyAb T (cs.map qn) = some Q)
-    (hc : ∀ c ∈ cs, numOK 160 c = true) {t : Binary32} {τ : ℝ} (ft : Fin32 t) (hτ : |τ| ≤ T)
+    (hc : ∀ c ∈ cs, numOK 256 c = true) {t : Binary32} {τ : ℝ} (ft : Fin32 t) (hτ : |τ| ≤ T)
     (ht : |val t - τ| ≤ u * |τ| + η) :
     Q.ok (polyF (cs.map word) t) (pv (cs.map fun c => val (word c)) τ) := by
   have T0 : (avT T).ok t τ := by
@@ -100,6 +102,16 @@ theorem polyAb_ok {T : ℚ} {cs : List ℕ} {Q : Ab} (h : polyAb T (cs.map qn) =
       rw [show u = 1 / 2 ^ 24 by norm_num [u], show η = 1 / 2 ^ 150 by norm_num [η]]
       linarith only [mul_le_mul_of_nonneg_left hτ (by positivity : (0 : ℝ) ≤ 1 / 2 ^ 24)]
   match cs, h with
+  | [c1, c2, c3, c4], h =>
+    simp only [List.map_cons, List.map_nil, polyAb, Option.bind_eq_some_iff] at h
+    obtain ⟨l, hl, hh, hhe, s, hs, h⟩ := h
+    have a1 := fmaAb_ok hl T0 (avC_ok (hc c2 (by simp))) (avC_ok (hc c1 (by simp)))
+    have a3 := fmaAb_ok hhe T0 (avC_ok (hc c4 (by simp))) (avC_ok (hc c3 (by simp)))
+    have a2 := fmaAb_ok h (mulAb_ok hs T0 T0) a3 a1
+    have e : τ * τ * (τ * val (word c4) + val (word c3)) + (τ * val (word c2) + val (word c1)) =
+        pv ([c1, c2, c3, c4].map fun c => val (word c)) τ := by
+      simp only [List.map_cons, List.map_nil, pv]; ring
+    rw [← e]; exact a2
   | [c1, c2, c3], h =>
     simp only [List.map_cons, List.map_nil, polyAb, Option.bind_eq_some_iff] at h
     obtain ⟨l, hl, s, hs, h⟩ := h
@@ -115,7 +127,7 @@ theorem polyAb_ok {T : ℚ} {cs : List ℕ} {Q : Ab} (h : polyAb T (cs.map qn) =
     rw [← e]; exact a1
   | [], h => simp [polyAb] at h
   | [_], h => simp [polyAb] at h
-  | _ :: _ :: _ :: _ :: _, h => simp [polyAb] at h
+  | _ :: _ :: _ :: _ :: _ :: _, h => simp [polyAb] at h
 
 /-! ## The products with `x` -/
 
@@ -125,9 +137,9 @@ def eM (T : ℚ) : ℚ := (T / 2 ^ 24 + 1 / 2 ^ 150) + (T + (T / 2 ^ 24 + 1 / 2 
 /-- The bound of `|RN(x·t)·q - x·τ·Q|/|x|`, `|Q| ≤ M`, `|q - Q| ≤ e`. -/
 def eQ (T M e : ℚ) : ℚ := eM T * (M + e) + T * e
 
-/-- `RN(x·t)·q`, `|x| ≤ 4`. -/
-theorem mq_err {T M e : ℚ} {x t : Binary32} (fx : Fin32 x) (hx : |val x| ≤ 4) (ft : Fin32 t)
-    {τ Q q : ℝ} (hT : (T : ℝ) ≤ 32) (hτ : |τ| ≤ T) (ht : |val t - τ| ≤ u * |τ| + η) (hQ : |Q| ≤ M)
+/-- `RN(x·t)·q`, `|x| ≤ 256`. -/
+theorem mq_err {T M e : ℚ} {x t : Binary32} (fx : Fin32 x) (hx : |val x| ≤ 256) (ft : Fin32 t)
+    {τ Q q : ℝ} (hT : (T : ℝ) ≤ 2048) (hτ : |τ| ≤ T) (ht : |val t - τ| ≤ u * |τ| + η) (hQ : |Q| ≤ M)
     (hq : |q - Q| ≤ e) (hM : (M : ℝ) + e ≤ 64) :
     Fin32 (x * t) ∧ |val (x * t) * q - val x * τ * Q| ≤ |val x| * eQ T M e + 1 / 2 ^ 144 := by
   have hu : u = 1 / 2 ^ 24 := by norm_num [u]
@@ -145,9 +157,9 @@ theorem mq_err {T M e : ℚ} {x t : Binary32} (fx : Fin32 x) (hx : |val x| ≤ 4
   have hp : |val x * val t| ≤ |val x| * (T + (T / 2 ^ 24 + 1 / 2 ^ 150)) := by
     rw [abs_mul]; exact mul_le_mul_of_nonneg_left h2 hX
   have fm : Fin32 (x * t) := mul_fin fx ft (by
-    have h3 : |val x| * (T + (T / 2 ^ 24 + 1 / 2 ^ 150) : ℝ) ≤ 4 * 64 :=
+    have h3 : |val x| * (T + (T / 2 ^ 24 + 1 / 2 ^ 150) : ℝ) ≤ 256 * 4096 :=
       mul_le_mul hx (by linarith only [hT, hT0]) (by positivity) (by norm_num)
-    have h4 : (4 * 64 : ℝ) ≤ 2 ^ (127 : ℤ) := by norm_num
+    have h4 : (256 * 4096 : ℝ) ≤ 2 ^ (127 : ℤ) := by norm_num
     exact hp.trans (h3.trans h4))
   refine ⟨fm, ?_⟩
   have h3 := mul_err fm
@@ -179,28 +191,28 @@ theorem mq_err {T M e : ℚ} {x t : Binary32} (fx : Fin32 x) (hx : |val x| ≤ 4
 
 /-- What every check of a row asks of its words, and `w`. -/
 def wsOK (A : Anch) (w : ℕ) (cs : List ℕ) : Bool :=
-  decide (A.S ≤ 64) && numOK 64 w && decide (|num 64 w| ≤ 2 ^ 72) && cs.all (numOK 160)
+  decide (A.S ≤ 64) && numOK 64 w && decide (|num 64 w| ≤ 2 ^ 80) && cs.all (numOK 256)
 
 /-- The bounds of the reduced argument and of the polynomial of a row. -/
 def rowT (A : Anch) (p w : ℕ) : ℚ := tM A p (num 64 w) / 2 ^ 256
 def rowB (A : Anch) (p w : ℕ) (cs : List ℕ) : ℚ :=
-  apxB A p (num 64 w) (cs.map (num 160)) / 2 ^ 256 + 1 / 2 ^ 65
+  apxB A p (num 64 w) (cs.map (num 256)) / 2 ^ 256 + 1 / 2 ^ 65
 
 /-- What the words of a row give: `Σ c_k·t^k` against the function. -/
-theorem ws_spec {A : Anch} (hA : ∀ p < A.N, A.ok p = true) (hN : A.N = 128) {p : ℕ} (hp : p < 128)
+theorem ws_spec {A : Anch} (hA : ∀ p < A.N, A.ok p = true) (hN : A.N ≤ 256) {p : ℕ} (hp : p < A.N)
     {w : ℕ} {cs : List ℕ} (h : wsOK A w cs = true) {x : ℝ} (hW : A.In p (x ^ 2)) :
-    (Fin32 (word w) ∧ |val (word w)| ≤ 256) ∧ (∀ c ∈ cs, numOK 160 c = true) ∧
+    (Fin32 (word w) ∧ |val (word w)| ≤ 65536) ∧ (∀ c ∈ cs, numOK 256 c = true) ∧
     |x ^ 2 - val (word w)| ≤ rowT A p w ∧
     |x * pv (cs.map fun c => val (word c)) (x ^ 2 - val (word w)) - F A.asn x| ≤
       rowB A p w cs * |x| := by
   simp only [wsOK, Bool.and_eq_true, decide_eq_true_eq] at h
   obtain ⟨⟨⟨hS, hw⟩, hwb⟩, hcs⟩ := h
   obtain ⟨fw, vw⟩ := num_val hw
-  have hv : ∀ c ∈ cs, numOK 160 c = true := fun c hc => List.all_eq_true.1 hcs c hc
-  obtain ⟨a1, a2⟩ := apx_spec hA hN.le (hN ▸ hp) (m := num 64 w) (cs := cs.map (num 160)) hS hW
+  have hv : ∀ c ∈ cs, numOK 256 c = true := fun c hc => List.all_eq_true.1 hcs c hc
+  obtain ⟨a1, a2⟩ := apx_spec hA hN hp (m := num 64 w) (cs := cs.map (num 256)) hS hW
   refine ⟨⟨fw, ?_⟩, hv, ?_, ?_⟩
   · rw [vw, abs_div, abs_of_pos (by positivity : (0 : ℝ) < 2 ^ 64), div_le_iff₀ (by positivity)]
-    have : |(num 64 w : ℝ)| ≤ 2 ^ 72 := by exact_mod_cast hwb
+    have : |(num 64 w : ℝ)| ≤ 2 ^ 80 := by exact_mod_cast hwb
     norm_num at this ⊢; exact this
   · rw [vw]; unfold rowT; push_cast; rwa [le_div_iff₀ (by positivity)]
   · rw [vw]
@@ -216,17 +228,17 @@ def rowOK (A : Anch) (D : ℕ) (p : ℕ) (ws : List ℕ) : Bool :=
       | some Q =>
         let T := rowT A p w
         let E := eQ T Q.mag Q.e
-        decide (0 < qn c0) && decide (qn c0 ≤ 2) && decide (T ≤ 32) && decide (Q.mag + Q.e ≤ 64) &&
+        decide (0 < qn c0) && decide (qn c0 ≤ 2) && decide (T ≤ 2048) && decide (Q.mag + Q.e ≤ 64) &&
           decide ((T * Q.mag + E + (T * Q.mag + E) / 2 ^ 24 + 1 / 2 ^ 100) * 8 ≤ qn c0) &&
           decide ((E + (T * Q.mag + E) / 2 ^ 24 + 1 / 2 ^ 100 + rowB A p w (c0 :: cs)) * D ≤ qn c0)
       | none => false
   | _ => false
 
 /-- **A row that passes**: `x·c_0 + L` is close to the function. -/
-theorem rowOK_spec {A : Anch} (hA : ∀ p < A.N, A.ok p = true) (hN : A.N = 128) {D p : ℕ}
-    (hp : p < 128) {w c0 : ℕ} {cs : List ℕ} (hD : 0 < D)
+theorem rowOK_spec {A : Anch} (hA : ∀ p < A.N, A.ok p = true) (hN : A.N ≤ 256) {D p : ℕ}
+    (hp : p < A.N) {w c0 : ℕ} {cs : List ℕ} (hD : 0 < D)
     (h : rowOK A D p (w :: c0 :: cs) = true) {x t : Binary32} (fx : Fin32 x) (ft : Fin32 t)
-    (hx1 : |val x| ≤ 4) (hx0 : 1 / 2 ^ 20 ≤ |val x|) (hW : A.In p (val x ^ 2))
+    (hx1 : |val x| ≤ 256) (hx0 : 1 / 2 ^ 20 ≤ |val x|) (hW : A.In p (val x ^ 2))
     (ht : |val t - (val x ^ 2 - val (word w))| ≤ u * |val x ^ 2 - val (word w)| + η) :
     let L := x * t * polyF (cs.map word) t
     Fin32 (word c0) ∧ Fin32 L ∧ 0 < val (word c0) ∧ val (word c0) ≤ 2 ∧
@@ -253,7 +265,7 @@ theorem rowOK_spec {A : Anch} (hA : ∀ p < A.N, A.ok p = true) (hN : A.N = 128)
   have hqe := hQo.2.2.2.1
   generalize Q.mag = M at *
   generalize Q.e = e at *
-  have hT' : (T : ℝ) ≤ 32 := by exact_mod_cast hT
+  have hT' : (T : ℝ) ≤ 2048 := by exact_mod_cast hT
   have hM' : (M : ℝ) + e ≤ 64 := by exact_mod_cast hM
   obtain ⟨fm, k⟩ := mq_err fx hx1 ft hT' a1 ht hMg hqe hM'
   generalize eQ T M e = E at *
@@ -277,12 +289,12 @@ theorem rowOK_spec {A : Anch} (hA : ∀ p < A.N, A.ok p = true) (hN : A.N = 128)
   have j8 := mul_le_mul_of_nonneg_left h8' hX
   have jE := mul_le_mul_of_nonneg_left hE' hX
   have hTM : 0 ≤ (T : ℝ) * M := mul_nonneg ((abs_nonneg _).trans a1) ((abs_nonneg _).trans hMg)
-  have jc : |val x| * c ≤ 8 :=
+  have jc : |val x| * c ≤ 512 :=
     (mul_le_mul hx1 hc2 hc0.le (by norm_num)).trans (by norm_num)
   have hE0 : 0 ≤ |val x| * E + 1 / 2 ^ 144 := (abs_nonneg _).trans k
   have hTM0 := mul_nonneg hX hTM
   have fL : Fin32 L := mul_fin fm hQo.1 (by
-    have h4 : (8 : ℝ) ≤ 2 ^ (127 : ℤ) := by norm_num
+    have h4 : (512 : ℝ) ≤ 2 ^ (127 : ℤ) := by norm_num
     linarith only [i2, j8, jc, h4, hE0, hTM0, hX])
   have l1 := mul_err fL
   rw [show u = 1 / 2 ^ 24 by norm_num [u], show η = 1 / 2 ^ 150 by norm_num [η]] at l1

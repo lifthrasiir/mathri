@@ -83,105 +83,105 @@ def T : List (BitVec 32) := [
   0x3f7e3801#32, 0x3fbf09cb#32, 0x40a91db1#32, 0x43550443#32, 0x3f7e27fb#32, 0x3fbedfdd#32, 0x40a5dec3#32, 0x434a0756#32,
   0x3f7e17f0#32, 0x3fbeb6ad#32, 0x40a2c875#32, 0x4340149f#32, 0x3f7e084b#32, 0x3fbe8f3d#32, 0x409feab6#32, 0x43372c93#32]
 
-theorem len : lenOK T none = true := by decide +kernel
+theorem len : lenOK true T .c2 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rows0 : four true (rowOK Asin4.A (7 * 2 ^ 19)) T none 0 = true := by decide +kernel
+private theorem rows0 : four true (rowOK Asin4.A (7 * 2 ^ 19)) T .c2 0 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rows1 : four true (rowOK Asin4.A (7 * 2 ^ 19)) T none 1 = true := by decide +kernel
+private theorem rows1 : four true (rowOK Asin4.A (7 * 2 ^ 19)) T .c2 1 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rows2 : four true (rowOK Asin4.A (7 * 2 ^ 19)) T none 2 = true := by decide +kernel
+private theorem rows2 : four true (rowOK Asin4.A (7 * 2 ^ 19)) T .c2 2 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rows3 : four true (rowOK Asin4.A (7 * 2 ^ 19)) T none 3 = true := by decide +kernel
+private theorem rows3 : four true (rowOK Asin4.A (7 * 2 ^ 19)) T .c2 3 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rows4 : four true (rowOK Asin4.A (7 * 2 ^ 19)) T none 4 = true := by decide +kernel
+private theorem rows4 : four true (rowOK Asin4.A (7 * 2 ^ 19)) T .c2 4 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rows5 : four true (rowOK Asin4.A (7 * 2 ^ 19)) T none 5 = true := by decide +kernel
+private theorem rows5 : four true (rowOK Asin4.A (7 * 2 ^ 19)) T .c2 5 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rows6 : four true (rowOK Asin4.A (7 * 2 ^ 19)) T none 6 = true := by decide +kernel
+private theorem rows6 : four true (rowOK Asin4.A (7 * 2 ^ 19)) T .c2 6 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rows7 : four true (rowOK Asin4.A (7 * 2 ^ 19)) T none 7 = true := by decide +kernel
+private theorem rows7 : four true (rowOK Asin4.A (7 * 2 ^ 19)) T .c2 7 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rows8 : four true (rowOK Asin4.A (7 * 2 ^ 19)) T none 8 = true := by decide +kernel
+private theorem rows8 : four true (rowOK Asin4.A (7 * 2 ^ 19)) T .c2 8 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rows9 : four true (rowOK Asin4.A (7 * 2 ^ 19)) T none 9 = true := by decide +kernel
+private theorem rows9 : four true (rowOK Asin4.A (7 * 2 ^ 19)) T .c2 9 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rows10 : four true (rowOK Asin4.A (7 * 2 ^ 19)) T none 10 = true := by decide +kernel
+private theorem rows10 : four true (rowOK Asin4.A (7 * 2 ^ 19)) T .c2 10 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rows11 : four true (rowOK Asin4.A (7 * 2 ^ 19)) T none 11 = true := by decide +kernel
+private theorem rows11 : four true (rowOK Asin4.A (7 * 2 ^ 19)) T .c2 11 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rows12 : four true (rowOK Asin4.A (7 * 2 ^ 19)) T none 12 = true := by decide +kernel
+private theorem rows12 : four true (rowOK Asin4.A (7 * 2 ^ 19)) T .c2 12 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rows13 : four true (rowOK Asin4.A (7 * 2 ^ 19)) T none 13 = true := by decide +kernel
+private theorem rows13 : four true (rowOK Asin4.A (7 * 2 ^ 19)) T .c2 13 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rows14 : four true (rowOK Asin4.A (7 * 2 ^ 19)) T none 14 = true := by decide +kernel
+private theorem rows14 : four true (rowOK Asin4.A (7 * 2 ^ 19)) T .c2 14 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rows15 : four true (rowOK Asin4.A (7 * 2 ^ 19)) T none 15 = true := by decide +kernel
+private theorem rows15 : four true (rowOK Asin4.A (7 * 2 ^ 19)) T .c2 15 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rows16 : four true (rowOK Asin4.A (7 * 2 ^ 19)) T none 16 = true := by decide +kernel
+private theorem rows16 : four true (rowOK Asin4.A (7 * 2 ^ 19)) T .c2 16 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rows17 : four true (rowOK Asin4.A (7 * 2 ^ 19)) T none 17 = true := by decide +kernel
+private theorem rows17 : four true (rowOK Asin4.A (7 * 2 ^ 19)) T .c2 17 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rows18 : four true (rowOK Asin4.A (7 * 2 ^ 19)) T none 18 = true := by decide +kernel
+private theorem rows18 : four true (rowOK Asin4.A (7 * 2 ^ 19)) T .c2 18 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rows19 : four true (rowOK Asin4.A (7 * 2 ^ 19)) T none 19 = true := by decide +kernel
+private theorem rows19 : four true (rowOK Asin4.A (7 * 2 ^ 19)) T .c2 19 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rows20 : four true (rowOK Asin4.A (7 * 2 ^ 19)) T none 20 = true := by decide +kernel
+private theorem rows20 : four true (rowOK Asin4.A (7 * 2 ^ 19)) T .c2 20 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rows21 : four true (rowOK Asin4.A (7 * 2 ^ 19)) T none 21 = true := by decide +kernel
+private theorem rows21 : four true (rowOK Asin4.A (7 * 2 ^ 19)) T .c2 21 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rows22 : four true (rowOK Asin4.A (7 * 2 ^ 19)) T none 22 = true := by decide +kernel
+private theorem rows22 : four true (rowOK Asin4.A (7 * 2 ^ 19)) T .c2 22 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rows23 : four true (rowOK Asin4.A (7 * 2 ^ 19)) T none 23 = true := by decide +kernel
+private theorem rows23 : four true (rowOK Asin4.A (7 * 2 ^ 19)) T .c2 23 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rows24 : four true (rowOK Asin4.A (7 * 2 ^ 19)) T none 24 = true := by decide +kernel
+private theorem rows24 : four true (rowOK Asin4.A (7 * 2 ^ 19)) T .c2 24 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rows25 : four true (rowOK Asin4.A (7 * 2 ^ 19)) T none 25 = true := by decide +kernel
+private theorem rows25 : four true (rowOK Asin4.A (7 * 2 ^ 19)) T .c2 25 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rows26 : four true (rowOK Asin4.A (7 * 2 ^ 19)) T none 26 = true := by decide +kernel
+private theorem rows26 : four true (rowOK Asin4.A (7 * 2 ^ 19)) T .c2 26 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rows27 : four true (rowOK Asin4.A (7 * 2 ^ 19)) T none 27 = true := by decide +kernel
+private theorem rows27 : four true (rowOK Asin4.A (7 * 2 ^ 19)) T .c2 27 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rows28 : four true (rowOK Asin4.A (7 * 2 ^ 19)) T none 28 = true := by decide +kernel
+private theorem rows28 : four true (rowOK Asin4.A (7 * 2 ^ 19)) T .c2 28 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rows29 : four true (rowOK Asin4.A (7 * 2 ^ 19)) T none 29 = true := by decide +kernel
+private theorem rows29 : four true (rowOK Asin4.A (7 * 2 ^ 19)) T .c2 29 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rows30 : four true (rowOK Asin4.A (7 * 2 ^ 19)) T none 30 = true := by decide +kernel
+private theorem rows30 : four true (rowOK Asin4.A (7 * 2 ^ 19)) T .c2 30 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rows31 : four true (rowOK Asin4.A (7 * 2 ^ 19)) T none 31 = true := by decide +kernel
+private theorem rows31 : four true (rowOK Asin4.A (7 * 2 ^ 19)) T .c2 31 = true := by decide +kernel
 
-theorem rows : ∀ j < 32, four true (rowOK Asin4.A (7 * 2 ^ 19)) T none j = true := by
+theorem rows : ∀ j < 32, four true (rowOK Asin4.A (7 * 2 ^ 19)) T .c2 j = true := by
   intro j hj
   interval_cases j
   · exact rows0
@@ -217,105 +217,105 @@ theorem rows : ∀ j < 32, four true (rowOK Asin4.A (7 * 2 ^ 19)) T none j = tru
   · exact rows30
   · exact rows31
 
-theorem ok : TabOK true (rowOK Asin4.A (7 * 2 ^ 19)) T none := tabOK len rows
+theorem ok : TabOK true (rowOK Asin4.A (7 * 2 ^ 19)) T .c2 := tabOK len rows
 
 set_option maxRecDepth 100000 in
-private theorem rowsc0 : four true (rowOKl Asin4.A (5 * 2 ^ 16)) T none 0 = true := by decide +kernel
+private theorem rowsc0 : four true (rowOKl Asin4.A (5 * 2 ^ 16)) T .c2 0 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rowsc1 : four true (rowOKl Asin4.A (5 * 2 ^ 16)) T none 1 = true := by decide +kernel
+private theorem rowsc1 : four true (rowOKl Asin4.A (5 * 2 ^ 16)) T .c2 1 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rowsc2 : four true (rowOKl Asin4.A (5 * 2 ^ 16)) T none 2 = true := by decide +kernel
+private theorem rowsc2 : four true (rowOKl Asin4.A (5 * 2 ^ 16)) T .c2 2 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rowsc3 : four true (rowOKl Asin4.A (5 * 2 ^ 16)) T none 3 = true := by decide +kernel
+private theorem rowsc3 : four true (rowOKl Asin4.A (5 * 2 ^ 16)) T .c2 3 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rowsc4 : four true (rowOKl Asin4.A (5 * 2 ^ 16)) T none 4 = true := by decide +kernel
+private theorem rowsc4 : four true (rowOKl Asin4.A (5 * 2 ^ 16)) T .c2 4 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rowsc5 : four true (rowOKl Asin4.A (5 * 2 ^ 16)) T none 5 = true := by decide +kernel
+private theorem rowsc5 : four true (rowOKl Asin4.A (5 * 2 ^ 16)) T .c2 5 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rowsc6 : four true (rowOKl Asin4.A (5 * 2 ^ 16)) T none 6 = true := by decide +kernel
+private theorem rowsc6 : four true (rowOKl Asin4.A (5 * 2 ^ 16)) T .c2 6 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rowsc7 : four true (rowOKl Asin4.A (5 * 2 ^ 16)) T none 7 = true := by decide +kernel
+private theorem rowsc7 : four true (rowOKl Asin4.A (5 * 2 ^ 16)) T .c2 7 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rowsc8 : four true (rowOKl Asin4.A (5 * 2 ^ 16)) T none 8 = true := by decide +kernel
+private theorem rowsc8 : four true (rowOKl Asin4.A (5 * 2 ^ 16)) T .c2 8 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rowsc9 : four true (rowOKl Asin4.A (5 * 2 ^ 16)) T none 9 = true := by decide +kernel
+private theorem rowsc9 : four true (rowOKl Asin4.A (5 * 2 ^ 16)) T .c2 9 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rowsc10 : four true (rowOKl Asin4.A (5 * 2 ^ 16)) T none 10 = true := by decide +kernel
+private theorem rowsc10 : four true (rowOKl Asin4.A (5 * 2 ^ 16)) T .c2 10 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rowsc11 : four true (rowOKl Asin4.A (5 * 2 ^ 16)) T none 11 = true := by decide +kernel
+private theorem rowsc11 : four true (rowOKl Asin4.A (5 * 2 ^ 16)) T .c2 11 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rowsc12 : four true (rowOKl Asin4.A (5 * 2 ^ 16)) T none 12 = true := by decide +kernel
+private theorem rowsc12 : four true (rowOKl Asin4.A (5 * 2 ^ 16)) T .c2 12 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rowsc13 : four true (rowOKl Asin4.A (5 * 2 ^ 16)) T none 13 = true := by decide +kernel
+private theorem rowsc13 : four true (rowOKl Asin4.A (5 * 2 ^ 16)) T .c2 13 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rowsc14 : four true (rowOKl Asin4.A (5 * 2 ^ 16)) T none 14 = true := by decide +kernel
+private theorem rowsc14 : four true (rowOKl Asin4.A (5 * 2 ^ 16)) T .c2 14 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rowsc15 : four true (rowOKl Asin4.A (5 * 2 ^ 16)) T none 15 = true := by decide +kernel
+private theorem rowsc15 : four true (rowOKl Asin4.A (5 * 2 ^ 16)) T .c2 15 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rowsc16 : four true (rowOKl Asin4.A (5 * 2 ^ 16)) T none 16 = true := by decide +kernel
+private theorem rowsc16 : four true (rowOKl Asin4.A (5 * 2 ^ 16)) T .c2 16 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rowsc17 : four true (rowOKl Asin4.A (5 * 2 ^ 16)) T none 17 = true := by decide +kernel
+private theorem rowsc17 : four true (rowOKl Asin4.A (5 * 2 ^ 16)) T .c2 17 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rowsc18 : four true (rowOKl Asin4.A (5 * 2 ^ 16)) T none 18 = true := by decide +kernel
+private theorem rowsc18 : four true (rowOKl Asin4.A (5 * 2 ^ 16)) T .c2 18 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rowsc19 : four true (rowOKl Asin4.A (5 * 2 ^ 16)) T none 19 = true := by decide +kernel
+private theorem rowsc19 : four true (rowOKl Asin4.A (5 * 2 ^ 16)) T .c2 19 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rowsc20 : four true (rowOKl Asin4.A (5 * 2 ^ 16)) T none 20 = true := by decide +kernel
+private theorem rowsc20 : four true (rowOKl Asin4.A (5 * 2 ^ 16)) T .c2 20 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rowsc21 : four true (rowOKl Asin4.A (5 * 2 ^ 16)) T none 21 = true := by decide +kernel
+private theorem rowsc21 : four true (rowOKl Asin4.A (5 * 2 ^ 16)) T .c2 21 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rowsc22 : four true (rowOKl Asin4.A (5 * 2 ^ 16)) T none 22 = true := by decide +kernel
+private theorem rowsc22 : four true (rowOKl Asin4.A (5 * 2 ^ 16)) T .c2 22 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rowsc23 : four true (rowOKl Asin4.A (5 * 2 ^ 16)) T none 23 = true := by decide +kernel
+private theorem rowsc23 : four true (rowOKl Asin4.A (5 * 2 ^ 16)) T .c2 23 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rowsc24 : four true (rowOKl Asin4.A (5 * 2 ^ 16)) T none 24 = true := by decide +kernel
+private theorem rowsc24 : four true (rowOKl Asin4.A (5 * 2 ^ 16)) T .c2 24 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rowsc25 : four true (rowOKl Asin4.A (5 * 2 ^ 16)) T none 25 = true := by decide +kernel
+private theorem rowsc25 : four true (rowOKl Asin4.A (5 * 2 ^ 16)) T .c2 25 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rowsc26 : four true (rowOKl Asin4.A (5 * 2 ^ 16)) T none 26 = true := by decide +kernel
+private theorem rowsc26 : four true (rowOKl Asin4.A (5 * 2 ^ 16)) T .c2 26 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rowsc27 : four true (rowOKl Asin4.A (5 * 2 ^ 16)) T none 27 = true := by decide +kernel
+private theorem rowsc27 : four true (rowOKl Asin4.A (5 * 2 ^ 16)) T .c2 27 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rowsc28 : four true (rowOKl Asin4.A (5 * 2 ^ 16)) T none 28 = true := by decide +kernel
+private theorem rowsc28 : four true (rowOKl Asin4.A (5 * 2 ^ 16)) T .c2 28 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rowsc29 : four true (rowOKl Asin4.A (5 * 2 ^ 16)) T none 29 = true := by decide +kernel
+private theorem rowsc29 : four true (rowOKl Asin4.A (5 * 2 ^ 16)) T .c2 29 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rowsc30 : four true (rowOKl Asin4.A (5 * 2 ^ 16)) T none 30 = true := by decide +kernel
+private theorem rowsc30 : four true (rowOKl Asin4.A (5 * 2 ^ 16)) T .c2 30 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem rowsc31 : four true (rowOKl Asin4.A (5 * 2 ^ 16)) T none 31 = true := by decide +kernel
+private theorem rowsc31 : four true (rowOKl Asin4.A (5 * 2 ^ 16)) T .c2 31 = true := by decide +kernel
 
-theorem rowsc : ∀ j < 32, four true (rowOKl Asin4.A (5 * 2 ^ 16)) T none j = true := by
+theorem rowsc : ∀ j < 32, four true (rowOKl Asin4.A (5 * 2 ^ 16)) T .c2 j = true := by
   intro j hj
   interval_cases j
   · exact rowsc0
@@ -351,6 +351,6 @@ theorem rowsc : ∀ j < 32, four true (rowOKl Asin4.A (5 * 2 ^ 16)) T none j = t
   · exact rowsc30
   · exact rowsc31
 
-theorem okc : TabOK true (rowOKl Asin4.A (5 * 2 ^ 16)) T none := tabOK len rowsc
+theorem okc : TabOK true (rowOKl Asin4.A (5 * 2 ^ 16)) T .c2 := tabOK len rowsc
 
 end Mathri.Atan.F32.P3.GeoAsinData

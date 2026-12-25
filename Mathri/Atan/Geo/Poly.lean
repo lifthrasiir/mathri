@@ -2,7 +2,7 @@
 A row of coefficients against the certified polynomial of its cell (`Mathri.Atan.Geo.Anch`), by
 integer arithmetic: `apxB` computes a bound of the difference, `apx_spec`.
 
-The row is `w, c_0, …, c_n`: rationals `m/2^64` and `m_k/2^160`, given by their integers, for
+The row is `w, c_0, …, c_n`: rationals `m/2^64` and `m_k/2^256`, given by their integers, for
 `S(w + t) ≈ Σ c_k·t^k`. Nothing here depends on the format of the coefficients.
 -/
 module
@@ -15,24 +15,27 @@ namespace Mathri.Atan.Geo
 
 open Mathri.Poly Mathri.ArcGeo
 
+set_option exponentiation.threshold 2000
+
 /-- `Σ c_k·t^k`. -/
 def pv : List ℝ → ℝ → ℝ
   | [], _ => 0
   | c :: l, t => c + t * pv l t
 
-/-- `2^(160 + 64·n)·Σ c_k·t^k`, `n` coefficients, for `2^64·t = a + b·y`. -/
+/-- `2^(256 + 64·n)·Σ c_k·t^k`, `n` coefficients, for `2^64·t = a + b·y`. -/
 def comp (a b : ℤ) : List ℤ → List ℤ
   | [] => []
   | c :: l => force (comp a b l) fun q => add [c * (2 ^ (64 * (l.length + 1)) : ℕ)] (mulLin a b q)
 
 theorem comp_ev (a b : ℤ) (y t : ℝ) (ht : (a : ℝ) + b * y = 2 ^ 64 * t) : ∀ l : List ℤ,
-    ev (comp a b l) y = 2 ^ (160 + 64 * l.length) * pv (l.map fun m : ℤ => (m : ℝ) / 2 ^ 160) t
+    ev (comp a b l) y = 2 ^ (256 + 64 * l.length) * pv (l.map fun m : ℤ => (m : ℝ) / 2 ^ 256) t
   | [] => by simp [comp, ev, pv]
   | c :: l => by
     have h := comp_ev a b y t ht l
     simp only [comp, force_eq, ev_add, ev_mulLin, h, ht, ev, pv, List.map_cons, List.length_cons]
     push_cast
-    rw [show 160 + 64 * (l.length + 1) = 160 + (64 * l.length + 64) by ring, pow_add, pow_add, pow_add,
+    generalize pv (l.map fun m : ℤ => (m : ℝ) / 2 ^ 256) t = V
+    rw [show 256 + 64 * (l.length + 1) = 256 + (64 * l.length + 64) by ring, pow_add, pow_add, pow_add,
       show 64 * (l.length + 1) = 64 * l.length + 64 by ring, pow_add]
     field_simp
     ring
@@ -49,14 +52,14 @@ def tM (A : Anch) (p : ℕ) (m : ℤ) : ℕ := ((tA A p m).natAbs + (tB A p).nat
 /-- The row is within `apxB·2^-256` of the certified polynomial. -/
 def apxB (A : Anch) (p : ℕ) (m : ℤ) (cs : List ℤ) : ℕ :=
   forceZ (tA A p m) fun a => forceZ (tB A p) fun b => force (comp a b cs) fun P =>
-    force (A.pQ p) fun Q => force (add P (smul (-(2 ^ (50 + 64 * cs.length) : ℕ)) Q)) fun D =>
-      supB D * 2 ^ 96 / 2 ^ (64 * cs.length) + 1
+    force (A.pQ p) fun Q => force (add P (smul (-(2 ^ (146 + 64 * cs.length) : ℕ)) Q)) fun D =>
+      supB D / 2 ^ (64 * cs.length) + 1
 
 /-- **A row** follows the function: `t = x² - w`. -/
-theorem apx_spec (hA : ∀ p < A.N, A.ok p = true) (hN : A.N ≤ 128) {p : ℕ} (hp : p < A.N) {m : ℤ}
+theorem apx_spec (hA : ∀ p < A.N, A.ok p = true) (hN : A.N ≤ 256) {p : ℕ} (hp : p < A.N) {m : ℤ}
     {cs : List ℤ} (hS64 : A.S ≤ 64) {x : ℝ} (hW : A.In p (x ^ 2)) :
     |x ^ 2 - m / 2 ^ 64| * 2 ^ 256 ≤ (tM A p m : ℝ) ∧
-    |x * pv (cs.map fun m : ℤ => (m : ℝ) / 2 ^ 160) (x ^ 2 - m / 2 ^ 64) - F A.asn x| ≤
+    |x * pv (cs.map fun m : ℤ => (m : ℝ) / 2 ^ 256) (x ^ 2 - m / 2 ^ 64) - F A.asn x| ≤
       ((apxB A p m cs : ℝ) / 2 ^ 256 + 1 / 2 ^ 65) * |x| := by
   obtain ⟨B, hB⟩ : ∃ B, apxB A p m cs = B := ⟨_, rfl⟩
   rw [hB]
@@ -87,28 +90,28 @@ theorem apx_spec (hA : ∀ p < A.N, A.ok p = true) (hN : A.N ≤ 128) {p : ℕ} 
     rw [e]
     refine le_trans (le_of_eq ?_) this
     ring
-  · set P := pv (cs.map fun m : ℤ => (m : ℝ) / 2 ^ 160) (x ^ 2 - m / 2 ^ 64) with hP
+  · set P := pv (cs.map fun m : ℤ => (m : ℝ) / 2 ^ 256) (x ^ 2 - m / 2 ^ 64) with hP
     have h1 := supB_spec (add (comp (tA A p m) (tB A p) cs)
-      (smul (-(2 ^ (50 + 64 * cs.length) : ℕ)) (A.pQ p))) hy1
+      (smul (-(2 ^ (146 + 64 * cs.length) : ℕ)) (A.pQ p))) hy1
     rw [ev_add, ev_smul, comp_ev _ _ _ _ ht, ← hP] at h1
     set M := supB (add (comp (tA A p m) (tB A p) cs)
-      (smul (-(2 ^ (50 + 64 * cs.length) : ℕ)) (A.pQ p)))
-    have h2 : (M : ℝ) * 2 ^ 96 ≤ B * 2 ^ (64 * cs.length) := by
-      have := Nat.lt_div_mul_add (a := M * 2 ^ 96) (Nat.two_pow_pos (64 * cs.length))
+      (smul (-(2 ^ (146 + 64 * cs.length) : ℕ)) (A.pQ p)))
+    have h2 : (M : ℝ) ≤ B * 2 ^ (64 * cs.length) := by
+      have := Nat.lt_div_mul_add (a := M) (Nat.two_pow_pos (64 * cs.length))
       rw [← hB]
       exact_mod_cast (by rw [Nat.add_mul, one_mul]; exact this.le :
-        M * 2 ^ 96 ≤ (M * 2 ^ 96 / 2 ^ (64 * cs.length) + 1) * 2 ^ (64 * cs.length))
+        M ≤ (M / 2 ^ (64 * cs.length) + 1) * 2 ^ (64 * cs.length))
     have h3 : |P - A.Qv p (x ^ 2) / 2 ^ 110| ≤ (B : ℝ) / 2 ^ 256 := by
       have hL : (0 : ℝ) < 2 ^ (64 * cs.length) := by positivity
-      have e : 2 ^ (160 + 64 * cs.length) * P + ((-(2 ^ (50 + 64 * cs.length) : ℕ) : ℤ) : ℝ) *
-          ev (A.pQ p) y = (P - A.Qv p (x ^ 2) / 2 ^ 110) * (2 ^ 160 * 2 ^ (64 * cs.length)) := by
+      have e : 2 ^ (256 + 64 * cs.length) * P + ((-(2 ^ (146 + 64 * cs.length) : ℕ) : ℤ) : ℝ) *
+          ev (A.pQ p) y = (P - A.Qv p (x ^ 2) / 2 ^ 110) * (2 ^ 256 * 2 ^ (64 * cs.length)) := by
         unfold Anch.Qv; rw [← hy]; push_cast; rw [pow_add, pow_add]; field_simp; ring
-      rw [e, abs_mul, abs_of_pos (by positivity : (0 : ℝ) < 2 ^ 160 * 2 ^ (64 * cs.length))] at h1
+      rw [e, abs_mul, abs_of_pos (by positivity : (0 : ℝ) < 2 ^ 256 * 2 ^ (64 * cs.length))] at h1
       refine le_of_mul_le_mul_right (h1.trans ?_)
-        (by positivity : (0 : ℝ) < 2 ^ 160 * 2 ^ (64 * cs.length))
-      have e2 : (B : ℝ) / 2 ^ 256 * (2 ^ 160 * 2 ^ (64 * cs.length)) =
-          B * 2 ^ (64 * cs.length) / 2 ^ 96 := by field_simp
-      rw [e2, le_div_iff₀ (by positivity)]; exact h2
+        (by positivity : (0 : ℝ) < 2 ^ 256 * 2 ^ (64 * cs.length))
+      have e2 : (B : ℝ) / 2 ^ 256 * (2 ^ 256 * 2 ^ (64 * cs.length)) =
+          B * 2 ^ (64 * cs.length) := by field_simp
+      rw [e2]; exact h2
     have key : ∀ z : ℝ, 0 ≤ z → z ^ 2 = x ^ 2 → |z * P - F A.asn z| ≤ ((B : ℝ) / 2 ^ 256 + 1 / 2 ^ 65) * z := by
       intro z hz e
       have c := Anch.close hA hN hp hz (by rw [e]; exact hW)

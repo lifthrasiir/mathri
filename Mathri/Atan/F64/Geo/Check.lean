@@ -159,28 +159,28 @@ theorem runAV_good {R k T : ℕ} {mid : List SL.Op} {ws : List ℕ} {as : List S
 
 /-- What every check of a row asks of its words, and `w`. -/
 def wsOK (A : Anch) (w : ℕ) (cs : List ℕ) : Bool :=
-  decide (A.S ≤ 64) && numOK 64 w && decide (|num 64 w| ≤ 2 ^ 72) && cs.all (numOK 160)
+  decide (A.S ≤ 64) && numOK 64 w && decide (|num 64 w| ≤ 2 ^ 80) && cs.all (numOK 256)
 
 /-- The bound of the polynomial of a row. -/
-def rowB (A : Anch) (p w : ℕ) (cs : List ℕ) : ℕ := apxB A p (num 64 w) (cs.map (num 160)) + 2 ^ 191
+def rowB (A : Anch) (p w : ℕ) (cs : List ℕ) : ℕ := apxB A p (num 64 w) (cs.map (num 256)) + 2 ^ 191
 
 /-- What the words of a row give: `Σ c_k·t^k` against the function. -/
-theorem ws_spec {A : Anch} (hA : ∀ p < A.N, A.ok p = true) (hN : A.N ≤ 128) {p : ℕ} (hp : p < A.N)
+theorem ws_spec {A : Anch} (hA : ∀ p < A.N, A.ok p = true) (hN : A.N ≤ 256) {p : ℕ} (hp : p < A.N)
     {w : ℕ} {cs : List ℕ} (h : wsOK A w cs = true) {x : ℝ} (hW : A.In p (x ^ 2)) :
-    (Fin64 (SL.word w) ∧ |val (SL.word w)| ≤ 256) ∧
-    (∀ c ∈ cs, Fin64 (SL.word c) ∧ val (SL.word c) = (num 160 c : ℝ) / 2 ^ 160) ∧
+    (Fin64 (SL.word w) ∧ |val (SL.word w)| ≤ 65536) ∧
+    (∀ c ∈ cs, Fin64 (SL.word c) ∧ val (SL.word c) = (num 256 c : ℝ) / 2 ^ 256) ∧
     |x ^ 2 - val (SL.word w)| * 2 ^ 256 ≤ tM A p (num 64 w) ∧
     |x * pv (cs.map fun c => val (SL.word c)) (x ^ 2 - val (SL.word w)) - F A.asn x| * 2 ^ 256 ≤
       rowB A p w cs * |x| := by
   simp only [wsOK, Bool.and_eq_true, decide_eq_true_eq] at h
   obtain ⟨⟨⟨hS, hw⟩, hwb⟩, hcs⟩ := h
   obtain ⟨fw, vw⟩ := num_val hw
-  have hv : ∀ c ∈ cs, Fin64 (SL.word c) ∧ val (SL.word c) = (num 160 c : ℝ) / 2 ^ 160 :=
+  have hv : ∀ c ∈ cs, Fin64 (SL.word c) ∧ val (SL.word c) = (num 256 c : ℝ) / 2 ^ 256 :=
     fun c hc => num_val (List.all_eq_true.1 hcs c hc)
-  obtain ⟨a1, a2⟩ := apx_spec hA hN hp (m := num 64 w) (cs := cs.map (num 160)) hS hW
+  obtain ⟨a1, a2⟩ := apx_spec hA hN hp (m := num 64 w) (cs := cs.map (num 256)) hS hW
   refine ⟨⟨fw, ?_⟩, hv, by rw [vw]; exact a1, ?_⟩
   · rw [vw, abs_div, abs_of_pos (by positivity : (0 : ℝ) < 2 ^ 64), div_le_iff₀ (by positivity)]
-    have : |(num 64 w : ℝ)| ≤ 2 ^ 72 := by exact_mod_cast hwb
+    have : |(num 64 w : ℝ)| ≤ 2 ^ 80 := by exact_mod_cast hwb
     norm_num at this ⊢; exact this
   · rw [vw]
     rw [List.map_map] at a2
@@ -192,15 +192,15 @@ theorem ws_spec {A : Anch} (hA : ∀ p < A.N, A.ok p = true) (hN : A.N ≤ 128) 
 def rowOK (A : Anch) (k : ℕ) (mid : List SL.Op) (D : ℕ) (p : ℕ) (ws : List ℕ) : Bool :=
   match ws with
   | w :: c0 :: cs =>
-    wsOK A w (c0 :: cs) && decide (0 < num 160 c0) && decide (num 160 c0 ≤ 2 ^ 161) &&
+    wsOK A w (c0 :: cs) && decide (0 < num 256 c0) && decide (num 256 c0 ≤ 2 ^ 257) &&
     Poly.forceN (tM A p (num 64 w)) fun T => (match runAV (2 ^ 256) k T mid ws with
-      | some (L :: _) => decide (L.p = 1) && decide ((L.m : ℤ) * 16 ≤ num 160 c0 * 2 ^ (96 + k)) &&
-          decide (((L.e : ℤ) + rowB A p w (c0 :: cs) * 2 ^ k) * D ≤ num 160 c0 * 2 ^ (96 + k))
+      | some (L :: _) => decide (L.p = 1) && decide ((L.m : ℤ) * 16 ≤ num 256 c0 * 2 ^ k) &&
+          decide (((L.e : ℤ) + rowB A p w (c0 :: cs) * 2 ^ k) * D ≤ num 256 c0 * 2 ^ k)
       | _ => false)
   | _ => false
 
 /-- **A row that passes**: `x·c_0 + L` is close to the function. -/
-theorem rowOK_spec {A : Anch} (hA : ∀ p < A.N, A.ok p = true) (hN : A.N ≤ 128) {k : ℕ}
+theorem rowOK_spec {A : Anch} (hA : ∀ p < A.N, A.ok p = true) (hN : A.N ≤ 256) {k : ℕ}
     {mid : List SL.Op} {D p : ℕ} (hp : p < A.N) {w c0 : ℕ} {cs : List ℕ} (hD : 0 < D)
     (h : rowOK A k mid D p (w :: c0 :: cs) = true) {x t : Binary64} (fx : Fin64 x) (ft : Fin64 t)
     (hid : ∀ T : ℝ, (SL.irun mid (start (w :: c0 :: cs) t x) (startI (w :: c0 :: cs) T (val x))).getD 0 0 =
@@ -236,12 +236,12 @@ theorem rowOK_spec {A : Anch} (hA : ∀ p < A.N, A.ok p = true) (hN : A.N ≤ 12
   have hc0 : 0 < val (SL.word c0) := by rw [vc]; exact div_pos (by exact_mod_cast h0) (by positivity)
   have hc2 : val (SL.word c0) ≤ 2 := by
     rw [vc, div_le_iff₀ (by positivity)]
-    have : (num 160 c0 : ℝ) ≤ 2 ^ 161 := by exact_mod_cast h2
+    have : (num 256 c0 : ℝ) ≤ 2 ^ 257 := by exact_mod_cast h2
     linarith only [this]
   have hD' : (0 : ℝ) < D := by exact_mod_cast hD
   have hXn : 0 ≤ |val x| := abs_nonneg _
-  have e1 : ((num 160 c0 * 2 ^ (96 + k) : ℤ) : ℝ) = val (SL.word c0) * 2 ^ k * 2 ^ 256 := by
-    rw [vc]; push_cast; rw [pow_add]; field_simp
+  have e1 : ((num 256 c0 * 2 ^ k : ℤ) : ℝ) = val (SL.word c0) * 2 ^ k * 2 ^ 256 := by
+    rw [vc]; push_cast; field_simp
   have hm' : (Y.m : ℝ) * 16 ≤ val (SL.word c0) * 2 ^ k * 2 ^ 256 := by rw [← e1]; exact_mod_cast hm
   have he' : ((Y.e : ℝ) + B * 2 ^ k) * D ≤ val (SL.word c0) * 2 ^ k * 2 ^ 256 := by
     rw [← e1]; exact_mod_cast he

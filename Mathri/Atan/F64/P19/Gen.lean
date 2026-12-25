@@ -15,7 +15,7 @@ namespace Mathri.Atan.F64.P19.Gen
 open Mathri.Atan Mathri.Atan.Geo
 
 def certified : CertifiedAcos where
-  fn := fn wLoC wHiS true (cols4 P18.GeoAsinData.T P18.GeoAsinData.U) ops4c P0.SqInst.acos_p0.fn
+  fn := fn wLoC wHiS true (cols4 P18.GeoAsinData.T P18.GeoAsinData.U) ops4c (.f64 0x3ff921fb54442d18) P0.SqInst.acos_p0.fn
     "acos_p0_full" "mathri_acos_p19"
   p := 19
   theorem_ := "Mathri.Atan.F64.P19.Gen.certified"

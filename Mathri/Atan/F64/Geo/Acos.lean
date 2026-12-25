@@ -18,6 +18,7 @@ import Mathri.Exp.F64.CR.QuickH
 import Mathri.F64.EFT
 import Mathri.F64.Scale
 import Mathri.F64.Word
+import Mathri.Real.ArcTiny
 
 @[expose] public section
 
@@ -91,16 +92,16 @@ def rowOKr (A : Anch) (mid : List SL.Op) (D p : ℕ) (ws : List ℕ) : Bool :=
 
 /-- The table passes. -/
 def TabOKc (A : Anch) (ok : ℕ → List ℕ → Bool) (cs : List Col) : Prop :=
-  colsOK cs = true ∧ ∀ r < 128, ok (cellOf A.asn r) (rowWs cs r) = true
+  colsOK A.asn cs = true ∧ ∀ r < nR A.asn, ok (cellOf A.asn r) (rowWs cs r) = true
 
 /-- The two sizes, from their checks by pairs of rows. -/
 theorem tabOKc8 {A : Anch} {ok : ℕ → List ℕ → Bool} {T U : List (BitVec 64)}
-    (hc : colsOK (cols8 T U) = true) (h : ∀ j < 64, pair 8 (onCell A.asn ok) T U j = true) :
-    TabOKc A ok (cols8 T U) := ⟨hc, fun r hr => (onCell_eq _ _ _ _).symm.trans (pairs8 h r hr)⟩
+    (hc : colsOK A.asn (cols8 T U) = true) (h : ∀ j < nR A.asn / 2, pair 8 (onCell A.asn ok) T U j = true) :
+    TabOKc A ok (cols8 T U) := ⟨hc, fun r hr => (onCell_eq _ _ _ _).symm.trans (pairs8 h r (hr.trans_eq (nR_two _)))⟩
 
 theorem tabOKc4 {A : Anch} {ok : ℕ → List ℕ → Bool} {T U : List (BitVec 64)}
-    (hc : colsOK (cols4 T U) = true) (h : ∀ j < 64, pair 4 (onCell A.asn ok) T U j = true) :
-    TabOKc A ok (cols4 T U) := ⟨hc, fun r hr => (onCell_eq _ _ _ _).symm.trans (pairs4 h r hr)⟩
+    (hc : colsOK A.asn (cols4 T U) = true) (h : ∀ j < nR A.asn / 2, pair 4 (onCell A.asn ok) T U j = true) :
+    TabOKc A ok (cols4 T U) := ⟨hc, fun r hr => (onCell_eq _ _ _ _).symm.trans (pairs4 h r (hr.trans_eq (nR_two _)))⟩
 
 /-- What a cell gives of `x`. -/
 private theorem rowR_ge {A : Anch} (hS : A.S ≤ 64) {p : ℕ} {x : ℝ} (hW : A.In p (x ^ 2)) :
@@ -199,8 +200,8 @@ private theorem row_facts {A : Anch} (hS : Std A) (ha : A.asn = true) (hA : ∀ 
   | [], h, _, _ => simp at h; omega
   | w :: cw, hlen, hrow, hi =>
     have hws := hok _ _ _ hrow
-    obtain ⟨⟨fw, hwb⟩, -, a1, a2⟩ := ws_spec hA (by rw [hS.N]) hp hws hW
-    have hx1 : val x ^ 2 ≤ 256 := hx.trans (by simp only [xMax, ↓reduceIte]; norm_num)
+    obtain ⟨⟨fw, hwb⟩, -, a1, a2⟩ := ws_spec hA hS.le hp hws hW
+    have hx1 : val x ^ 2 ≤ 65536 := hx.trans (by simp only [xMax, ↓reduceIte]; norm_num)
     obtain ⟨ft, et⟩ := red_t fx hx1 fw hwb
     have hS64 : A.S ≤ 64 := by
       simp only [wsOK, Bool.and_eq_true, decide_eq_true_eq] at hws; exact hws.1.1.1
@@ -428,20 +429,60 @@ theorem NearF.within {D : ℕ} (hD : 0 < D) {p : ℕ} (hp : 2 ^ 53 / (D : ℝ) +
 /-- `2^-55`. -/
 def wLoC : BitVec 64 := 0x3c80000000000000#64
 
+/-- `arccos x` rounds to `RN(π/2)` for a small `x`. -/
+private theorem tiny_acos {slow : Fn1D} (hs : AcosSpec64 slow.run 0) :
+    AcosSpec64 (outF wLoC (.f64 0x3ff921fb54442d18) slow) 0 := by
+  obtain ⟨s1, s2⟩ := hs
+  have ho := fun x => outF_eq (lo := wLoC) (by decide) (by decide) (.f64 0x3ff921fb54442d18) slow x
+  have wa : wordAbs wLoC.toNat = 1 / 2 ^ 55 := by
+    change wordAbs 0x3c80000000000000 = _; unfold wordAbs; norm_num
+  refine ⟨fun x fx hx1 => ?_, fun x hx => ?_⟩
+  · rcases ho x with ⟨-, h, e⟩ | e
+    · rw [wa] at h
+      rw [e]
+      obtain ⟨fc, -, c1, -⟩ := c_spec
+      refine ⟨fc, ?_⟩
+      change |val (SL.word 0x3ff921fb54442d18) - _| ≤ _
+      have a := Mathri.Real.arcsin_sub_le (t := val x) (h.trans (by norm_num))
+      have hf := Real.arccos_eq_pi_div_two_sub_arcsin (val x)
+      have h4 : |val x| ^ 3 ≤ |val x| := by
+        calc |val x| ^ 3 ≤ |val x| ^ 1 := pow_le_pow_of_le_one (abs_nonneg _) hx1 (by norm_num)
+          _ = _ := pow_one _
+      have g := ulp_ge_pow (E := 0) (v := Real.arccos (val x)) (by
+        rw [zpow_zero, abs_of_nonneg (Real.arccos_nonneg _), hf]
+        have := (abs_le.1 a).2
+        have := Real.pi_gt_three
+        have := le_abs_self (val x)
+        norm_num at h
+        linarith only [‹Real.arcsin (val x) - val x ≤ _›, h4, ‹3 < Real.pi›, ‹val x ≤ |val x|›, h])
+      have t1 := abs_add_le (val (SL.word 0x3ff921fb54442d18) - Real.pi / 2)
+        (Real.arcsin (val x) - val x + val x)
+      have t2 := abs_add_le (Real.arcsin (val x) - val x) (val x)
+      rw [zpow_zero, one_mul, hf]
+      rw [hf] at g
+      rw [show val (SL.word 0x3ff921fb54442d18) - (Real.pi / 2 - Real.arcsin (val x)) =
+        val (SL.word 0x3ff921fb54442d18) - Real.pi / 2 + (Real.arcsin (val x) - val x + val x) by ring]
+      norm_num at g h c1
+      linarith only [t1, t2, a, h, h4, c1, g]
+    · rw [e]; exact s1 x fx hx1
+  · rw [(ho x).resolve_left fun h => hx ⟨h.1, by
+      have := h.2.1; rw [wa] at this; norm_num at this; linarith only [this]⟩]
+    exact s2 x hx
+
 /-- The whole function around a kernel. -/
 private theorem acos_shell {cs : List Col} {os : List SL.Op} {p : ℤ} (hp : 0 ≤ p)
     (hk : ∀ x : Binary64, Fin64 x → |val x| ≤ 1 → 1 / 2 ^ 60 ≤ |val x| → val x ^ 2 ≤ xMax true →
       Fin64 (ker true cs os x) ∧
         |val (ker true cs os x) - Real.arccos (val x)| ≤ 2 ^ p * ulp (Real.arccos (val x)))
     {slow : Fn1D} (hs : AcosSpec64 slow.run 0) (cold name : String) :
-    AcosSpec64 (fn wLoC wHiS true cs os slow cold name).run p := by
-  obtain ⟨s1, s2⟩ := hs
+    AcosSpec64 (fn wLoC wHiS true cs os (.f64 0x3ff921fb54442d18) slow cold name).run p := by
+  obtain ⟨s1, s2⟩ := tiny_acos hs
   have hHi : wordAbs wHiS.toNat = 16351 / 16384 := by
     change wordAbs 0x3fefef8000000000 = _; unfold wordAbs; norm_num
   have sh := fun x => quickShell_ge (lo := wLoC) (hi := wHiS) (Lo := 1 / 2 ^ 55) (Hi := 16351 / 16384)
     (by decide) (by decide) (by decide)
-    (by change wordAbs 0x3c80000000000000 = _; unfold wordAbs; norm_num) hHi (ker true cs os) slow.run x
-  have hr := fun x => fn_run wLoC wHiS true cs os slow cold name x
+    (by change wordAbs 0x3c80000000000000 = _; unfold wordAbs; norm_num) hHi (ker true cs os) (outF wLoC (.f64 0x3ff921fb54442d18) slow) x
+  have hr := fun x => fn_run wLoC wHiS true cs os (.f64 0x3ff921fb54442d18) slow cold name x
   refine ⟨fun x fx h1 => ?_, fun x hx => ?_⟩
   · rw [hr]
     rcases sh x with ⟨-, h1, h2, e⟩ | e
@@ -462,7 +503,7 @@ private theorem acos_shell {cs : List Col} {os : List SL.Op} {p : ℤ} (hp : 0 �
 theorem acos_spec8 {A : Anch} (hS : Std A) (ha : A.asn = true) (hA : ∀ p < A.N, A.ok p = true) {D : ℕ}
     (hD : 2 ^ 54 ≤ D) {cs : List Col} (hl : cs.length = 10) (hT : TabOKc A (rowOKc A mid8c D) cs)
     {slow : Fn1D} (hs : AcosSpec64 slow.run 0) (cold name : String) :
-    AcosSpec64 (fn wLoC wHiS true cs ops8c slow cold name).run 0 :=
+    AcosSpec64 (fn wLoC wHiS true cs ops8c (.f64 0x3ff921fb54442d18) slow cold name).run 0 :=
   acos_shell le_rfl (fun x fx h1 h0 hx => by
     rw [zpow_zero, one_mul]
     exact (ker8c hS ha hA (lt_of_lt_of_le (by norm_num) hD) hl hT fx h1 h0 hx).faithful hD (f_le _)) hs _ _
@@ -471,7 +512,7 @@ theorem acos_spec8 {A : Anch} (hS : Std A) (ha : A.asn = true) (hA : ∀ p < A.N
 theorem acos_spec4 {A : Anch} (hS : Std A) (ha : A.asn = true) (hA : ∀ p < A.N, A.ok p = true) {D p : ℕ}
     (hD : 0 < D) (hp : 2 ^ 53 / (D : ℝ) + 3 ≤ 2 ^ p) {cs : List Col} (hl : cs.length = 6)
     (hT : TabOKc A (rowOKr A mid4c D) cs) {slow : Fn1D} (hs : AcosSpec64 slow.run 0) (cold name : String) :
-    AcosSpec64 (fn wLoC wHiS true cs ops4c slow cold name).run p :=
+    AcosSpec64 (fn wLoC wHiS true cs ops4c (.f64 0x3ff921fb54442d18) slow cold name).run p :=
   acos_shell (by positivity) (fun x fx h1 h0 hx =>
     (ker4c hS ha hA hD hl hT fx h1 h0 hx).within hD hp fx (f_le _)) hs _ _
 

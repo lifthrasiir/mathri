@@ -87,7 +87,7 @@ noncomputable def Qv (A : Anch) (p : ℕ) (w : ℝ) : ℝ :=
   ev (A.pQ p) ((w - A.C p / 2 ^ A.S) / (A.H p / 2 ^ A.S))
 
 /-- **The certified polynomials are close to `S`.** -/
-theorem close {A : Anch} (h : ∀ p < A.N, A.ok p = true) (hN : A.N ≤ 128) {p : ℕ} (hp : p < A.N)
+theorem close {A : Anch} (h : ∀ p < A.N, A.ok p = true) (hN : A.N ≤ 256) {p : ℕ} (hp : p < A.N)
     {x : ℝ} (hx : 0 ≤ x) (hW : A.In p (x ^ 2)) :
     |x * (A.Qv p (x ^ 2) / 2 ^ 110) - F A.asn x| ≤ 1 / 2 ^ 65 * x := by
   have hS : (0 : ℝ) < 2 ^ A.S := by positivity
@@ -192,7 +192,7 @@ theorem close {A : Anch} (h : ∀ p < A.N, A.ok p = true) (hN : A.N ≤ 128) {p 
       have := edgeOK_spec (by norm_num) (hedge p hp).2
       unfold Qv; rw [hyu p hp]; exact this.trans (by unfold Eη; norm_num))
     hp hx hW
-  have hp' : (p : ℝ) ≤ 128 := by exact_mod_cast (by omega : p ≤ 128)
+  have hp' : (p : ℝ) ≤ 256 := by exact_mod_cast (by omega : p ≤ 256)
   have e : x * (A.Qv p (x ^ 2) / 2 ^ 110) - F A.asn x =
       (x * A.Qv p (x ^ 2) - 2 ^ 110 * F A.asn x) / 2 ^ 110 := by field_simp
   rw [e, abs_div, abs_of_pos (by positivity : (0 : ℝ) < 2 ^ 110), div_le_iff₀ (by positivity)]

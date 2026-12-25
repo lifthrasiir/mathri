@@ -4,9 +4,10 @@ The binary64 programs on `x·S(x²)` (docs/atan.md, "Cells of x²"), `S(w) = arc
 
     if lo ≤ |x| < hi
       u = fma(x, x, 1)   (`asin`, `acos`: fma(-x, x, 1 - 2^-53))
-      j = (bits(u) >> 48) & 127                      the cell: 16 for each binade of u
+      j = (bits(u) >> 48) & 127, or 255 for `atan`   the cell: 16 for each binade of u
       t_1, t_2, … = words of the row j of the tables
       the operations `os` on [x, t_1, t_2, …]         (`Mathri.IR.SL`), the last of which is the result
+    else if |x| < lo: x, or RN(π/2) for `acos`
     else slow(x)
 
 The operations start with `t = fma(x, x, -w_j)`: `w_j`, near the middle of the cell, is chosen so that
@@ -31,9 +32,12 @@ def uF (asn : Bool) (x : Binary64) : Binary64 :=
   if asn then ExecFloat.Binary.fma (-x) x (SL.word 0x3fefffffffffffff)
   else ExecFloat.Binary.fma x x (SL.word 0x3ff0000000000000)
 
+/-- 128 rows, or 256 for the arctangent, whose `u` has more binades. -/
+def mask (asn : Bool) : BitVec 64 := if asn then 127#64 else 255#64
+
 /-- The row, from the word of `u`. -/
-def rowJ (u : Binary64) : BitVec 32 :=
-  ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits u) >>> 48) &&& 127#64).setWidth 32
+def rowJ (asn : Bool) (u : Binary64) : BitVec 32 :=
+  ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits u) >>> 48) &&& mask asn).setWidth 32
 
 /-- A column of a table of rows of `2^k` words: the table, `k` and the column. -/
 abbrev Col := List (BitVec 64) × ℕ × ℕ
@@ -44,7 +48,7 @@ def Col.at (c : Col) (j : BitVec 32) : Binary64 :=
 
 /-- The values the operations start from, the latest first. -/
 def inputs (asn : Bool) (cs : List Col) (x : Binary64) : List Binary64 :=
-  (cs.map (·.at (rowJ (uF asn x)))).reverse ++ [x]
+  (cs.map (·.at (rowJ asn (uF asn x)))).reverse ++ [x]
 
 /-- The kernel. -/
 def ker (asn : Bool) (cs : List Col) (os : List SL.Op) (x : Binary64) : Binary64 :=
@@ -72,17 +76,25 @@ def kerIR (asn : Bool) (cs : List Col) (os : List SL.Op) {t : Ty}
     (k : Exp (SL.Ctx [.u32, .f64, .f64] (SL.after os (SL.bump cs.length 1))) t) : Exp [.f64] t :=
   .let_ (if asn then .fma64 (.neg64 (v# 0)) (v# 0) (.f64 0x3fefffffffffffff)
     else .fma64 (v# 0) (v# 0) (.f64 0x3ff0000000000000))
-  (.let_ (.trunc (.and (.shr (.bits64 (v# 0)) 48) (.word 127#64)))
+  (.let_ (.trunc (.and (.shr (.bits64 (v# 0)) 48) (.word (mask asn))))
   (.let_ (v# 2)
     (loadIR (Γ := [.f64, .f64]) cs 1 (SL.compile (Γ := [.u32, .f64, .f64]) os _ k))))
 
 end
 
-/-- `ker` where the word of `|x|` is in `[lo, hi)`, `slow` elsewhere. -/
-def fn (lo hi : BitVec 64) (asn : Bool) (cs : List Col) (os : List SL.Op) (slow : Fn1D)
-    (cold name : String) : Fn1D :=
+/-- `e` where the word of `|x|` is below `lo`, `slow` elsewhere. -/
+def outF (lo : BitVec 64) (e : Exp [.f64] .f64) (slow : Fn1D) (x : Binary64) : Binary64 :=
+  if (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64).toNat < lo.toNat then
+    e.eval (.cons x .nil)
+  else slow.run x
+
+/-- `ker` where the word of `|x|` is in `[lo, hi)`, `e` below, `slow` elsewhere. -/
+def fn (lo hi : BitVec 64) (asn : Bool) (cs : List Col) (os : List SL.Op) (e : Exp [.f64] .f64)
+    (slow : Fn1D) (cold name : String) : Fn1D :=
   ⟨name, .ite (.expect (.ult (.isub (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word lo))
-    (.word (hi - lo))) true) (kerIR asn cs os (SL.varIR _ 0)) (slow.cold cold (v# 0))⟩
+    (.word (hi - lo))) true) (kerIR asn cs os (SL.varIR _ 0))
+    (.ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word lo)) e
+      (slow.cold cold (v# 0)))⟩
 
 /-! ## The program computes the model -/
 
@@ -126,23 +138,25 @@ theorem kerIR_eval {asn : Bool} {cs : List Col} {os : List SL.Op} {t : Ty}
       else .fma64 (v# 0) (v# 0) (.f64 0x3ff0000000000000) : Exp [.f64] .f64).evalP
         (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) = uF asn x := by
     cases asn <;> rfl
-  obtain ⟨τ, h1, h2⟩ := loadIR_eval (fun w => ExecFloat.Binary.ofNatBits w) (rowJ (uF asn x))
+  obtain ⟨τ, h1, h2⟩ := loadIR_eval (fun w => ExecFloat.Binary.ofNatBits w) (rowJ asn (uF asn x))
     (.cons (uF asn x) (.cons x .nil)) cs 1 (SL.compile os _ k)
-    (Env.cons x (Env.cons (rowJ (uF asn x)) (.cons (uF asn x) (.cons x .nil)))) (ext_one _ _ _)
+    (Env.cons x (Env.cons (rowJ asn (uF asn x)) (.cons (uF asn x) (.cons x .nil)))) (ext_one _ _ _)
   refine ⟨τ, ?_, h2⟩
   rw [← SL.compile_eval, ← h1]
   simp only [kerIR, Exp.evalP, hu]
   rfl
 
-theorem fn_run (lo hi : BitVec 64) (asn : Bool) (cs : List Col) (os : List SL.Op) (slow : Fn1D)
-    (cold name : String) (x : Binary64) :
-    (fn lo hi asn cs os slow cold name).run x = quickShellF lo hi (ker asn cs os) slow.run x := by
+theorem fn_run (lo hi : BitVec 64) (asn : Bool) (cs : List Col) (os : List SL.Op) (e : Exp [.f64] .f64)
+    (slow : Fn1D) (cold name : String) (x : Binary64) :
+    (fn lo hi asn cs os e slow cold name).run x =
+      quickShellF lo hi (ker asn cs os) (outF lo e slow) x := by
   obtain ⟨τ, h1, h2⟩ := kerIR_eval (asn := asn) (cs := cs) (os := os) (SL.varIR _ 0) x
   rw [SL.varIR_run, h2] at h1
-  unfold fn Fn1D.run Exp.eval quickShellF
+  unfold fn Fn1D.run Exp.eval quickShellF outF
   simp only [Exp.evalP, Env.get, decide_eq_true_eq]
   split_ifs
   · exact h1
+  · rfl
   · exact slow.cold_eval cold (v# 0) _
 
 end Mathri.Atan.Geo

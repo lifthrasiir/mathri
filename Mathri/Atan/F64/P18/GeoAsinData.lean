@@ -214,7 +214,7 @@ def U : List (BitVec 64) := [
   0x40ce185940a7f06d#64, 0x4135288858b83110#64, 0x40cb9ac423145e36#64, 0x4132c0211ddadfe1#64,
   0x40c9649b2f352655#64, 0x4130af0adf6ea4d9#64, 0x40c76be9e278a205#64, 0x412dcd39c2fa13fa#64]
 
-theorem cols : colsOK (cols4 T U) = true := by decide +kernel
+theorem cols : colsOK true (cols4 T U) = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
 private theorem rows0 : pair 4 (onCell true (rowOK Asin4.A 0 mid4 (35 * 2 ^ 30))) T U 0 = true := by decide +kernel
