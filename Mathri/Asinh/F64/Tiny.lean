@@ -148,7 +148,7 @@ theorem tiny26_asinh {p : ℤ} (hp : 0 ≤ p) {g : Fn1D} (hg : AsinhSpec64 g.run
   tinyFn_asinh (by decide) (by decide) (fun v hv => of_rel (c := 1 / 2 ^ 53) (unit_le hp)
     ((asinh_tiny_real (hv.trans_eq wa26)).trans_eq (by ring))) hg name
 
-private theorem atanh_tiny_abs {v : ℝ} (hv : |v| ≤ 1 / 2 ^ 26) :
+theorem atanh_tiny_abs {v : ℝ} (hv : |v| ≤ 1 / 2 ^ 26) :
     |v - Real.artanh v| ≤ |Real.artanh v| / 2 ^ 53 := by
   rcases le_total 0 v with h | h
   · exact atanh_tiny_real h ((le_abs_self v).trans hv)

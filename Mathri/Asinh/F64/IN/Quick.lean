@@ -106,7 +106,7 @@ private theorem knInEnd_eval (cE : Nat) (g : Fn1DI) (cold : String)
 def TinyIn (w : BitVec 64) (e : Binary64 → BitVec 64) (g : Fn1DI) : Prop :=
   ∀ x, ExecFloat.Binary.toNatBits x % 2 ^ 63 < w.toNat → g.run x = endsSF x (e x)
 
-private theorem asInOff_eval {g : Fn1DI} (hg : TinyIn wT26 (fun x => F64.bits64 (-x)) g) (cold : String)
+theorem asInOff_eval {g : Fn1DI} (hg : TinyIn wT26 (fun x => F64.bits64 (-x)) g) (cold : String)
     (x : Binary64) : (asInOffIR g cold).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) =
       ((g.run x).1, (g.run x).2, ()) := by
   unfold asInOffIR
@@ -117,7 +117,7 @@ private theorem asInOff_eval {g : Fn1DI} (hg : TinyIn wT26 (fun x => F64.bits64 
     exact endsSIR_eval _ _ _
   · rw [ite_eq_right (by simpa using h)]
 
-private theorem atInOff_eval {g : Fn1DI} (hg : TinyIn wT27 F64.bits64 g) (cold : String) (x : Binary64) :
+theorem atInOff_eval {g : Fn1DI} (hg : TinyIn wT27 F64.bits64 g) (cold : String) (x : Binary64) :
     (atInOffIR g cold).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) =
       ((g.run x).1, (g.run x).2, ()) := by
   unfold atInOffIR
