@@ -36,11 +36,21 @@ On an Apple M4, `|x| ≤ π/2`, measured as in [timings.md](timings.md), latency
 
 ## Programs
 
-`mathri_cos_*` run the reduction and the kernel of the `mathri_sin_*` of the same accuracy, with the kernel at the table entry `k + 64` (`cos x = sin(x + π/2)`). They return 1 below 2<sup>-27</sup>. The C calls the same kernel function for both.
+`mathri_cos_*` run the reduction and the kernel of the `mathri_sin_*` of the same accuracy, with the kernel at the table entry `k + 64` (`cos x = sin(x + π/2)`). With FMA the `pN` run the short program of [`mathri_sin_pN`](sin.md#the-pn-programs) for `2^-27 ≤ |x| < 2^14`, and `mathri_cos_p0_full` elsewhere. They return 1 below 2<sup>-27</sup>. The C calls the same kernel function for both.
 
 `mathri_cos_cr` does the same with both stages of `mathri_sin_cr` ([sin.md](sin.md#the-first-stage-of-cr)): the first on `2^-27 ≤ |x| < 2^30`, the second in the work version `mathri_cos_cr_dd`. Its accurate path is that of `mathri_sin_cr` at the entry `j + 64`.
 
 On the M4 their timings are within 10% of those of `mathri_sin_*`. On a Zen 5 all are within a few percent.
+
+Against MPFR, on 1.12 million inputs in each of nine classes, the largest errors of the `pN` with FMA are 0.764, 1.71, 142 and 1.2·10<sup>7</sup> ulps. The times of the new programs of `pN` and `in` with FMA are on a cloud virtual machine with an Intel Xeon at 2.3 GHz (AVX-512; clang 18, `-O3 -march=native`), in ticks of the time stamp counter, `|x| ≤ π/2`, latency / throughput per element, before and now, the two alternating in one process, the minimum of their runs (the M4 cells above are those of the former programs):
+
+| Function | scalar | x2 | x4 | x8 |
+|---|---|---|---|---|
+| `mathri_cos_p0` | 30.7 / 9.18 → 29.1 / 6.89 | 38.6 / 8.15 → 33.1 / 6.56 | 47.1 / 4.91 → 40.3 / 3.64 | 59.8 / 3.32 → 48.4 / 2.76 |
+| `mathri_cos_p2` | 35.2 / 8.04 → 27.0 / 6.12 | 37.5 / 7.70 → 27.6 / 5.17 | 40.9 / 4.27 → 33.1 / 3.10 | 49.8 / 3.03 → 40.7 / 2.30 |
+| `mathri_cos_p9` | 30.6 / 6.85 → 22.7 / 5.78 | 31.9 / 5.92 → 23.4 / 4.34 | 37.0 / 3.35 → 29.4 / 2.68 | 46.9 / 2.33 → 36.1 / 1.95 |
+| `mathri_cos_p26` | 30.2 / 5.81 → 20.4 / 4.86 | 31.1 / 4.99 → 21.8 / 3.99 | 32.3 / 2.86 → 29.1 / 2.47 | 40.8 / 2.03 → 37.3 / 1.74 |
+| `mathri_cos_in` | 59.6 / 30.71 → 36.8 / 13.83 | 66.4 / 20.89 → 43.7 / 11.19 | 77.6 / 12.60 → 51.9 / 6.34 | 109.3 / 9.53 → 74.2 / 4.87 |
 
 The proofs (`Mathri/Cos/`) reuse those of the kernels. The new part is the bound `|cos x| ≥ 2^-61` for every finite double: no double is within 17·2<sup>-65</sup> (≈ 2<sup>-60.9</sup>) of an odd multiple of π/2 (`Mathri/F64/PiDistHCert.lean`).
 
@@ -50,7 +60,7 @@ The proofs (`Mathri/Cos/`) reuse those of the kernels. The new part is the bound
 
 ## Interval version
 
-`mathri_cos_in` (`Mathri/Cos/F64/IN/`, theorem `Mathri.Cos.F64.IN.Gen.certified`) is `mathri_sin_in`'s program for `cos` ([sin.md](sin.md#interval-version), `CosSpec64In`): the kernel of `sin_in` at the table entry `k + 64`, and the accurate path of `mathri_cos_cr` truncated. Below 2<sup>-27</sup>, `cos x` lies strictly between `1 - 2^-53` and `1`, which are the ends; `±0` gives `[1, 1]`.
+`mathri_cos_in` (`Mathri/Cos/F64/IN/`, theorem `Mathri.Cos.F64.IN.Gen.certified`) is `mathri_sin_in`'s program for `cos` ([sin.md](sin.md#interval-version), `CosSpec64In`): the kernel of `sin_in` at the table entry `k + 64`, and the accurate path of `mathri_cos_cr` truncated, behind [the same first stage](sin.md#the-first-stage-of-in) with FMA ([`Quick.lean`](../Mathri/Cos/F64/IN/Quick.lean)). Below 2<sup>-27</sup>, `cos x` lies strictly between `1 - 2^-53` and `1`, which are the ends; `±0` gives `[1, 1]`.
 
 Its axiom `Mathri.TMD.cos_in_tmd` ([`Mathri/Cos/F64/IN/TMD.lean`](../Mathri/Cos/F64/IN/TMD.lean), `tools/tmd_cos.c in`) holds for `|x| ≥ 2^-27` with the bound 2<sup>-124</sup>·|cos x| except at 9 inputs, which the cold accurate path (`c64_cos_in_accurate`) checks first. Off them the closest is `0x1.6ac5b262ca1ffp+851`, at 2<sup>-118.78</sup>·|cos x|.
 

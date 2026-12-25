@@ -61,6 +61,23 @@ The SPMD versions keep the former program, as a row would be eight gathers.
 
 On an Intel Xeon at 2.1 GHz (a virtual machine, GCC, `|x| ≤ π/2`, time-stamp counter cycles, the best of several runs), latency / throughput, against the former `cr` program: 33.4 / 8.5 against 37.8 / 11.3.
 
+### The scalar `pN`
+
+With FMA, the scalar `mathri_sinf_p0` and `mathri_sinf_p3` run one faithful program on the same rows, `mathri_sinf_p0_scalar` ([`Mathri/Sin/F32/P0/RowFn.lean`](../Mathri/Sin/F32/P0/RowFn.lean)), for 2<sup>-12</sup> ≤ |x| < 2<sup>7</sup>:
+
+    kf = fma(x, RN32(1/π), 1.5·2^17);  j = the low 7 bits of kf
+    r  = fma(x, RN64(1/π), (double)(1.5·2^17 - kf))        one FMA
+    RN32((c0 + c1·r) + r²·(c2 + c3·r))                     the first four coefficients of row j
+
+* The reduction errs by `1.97·10^-17·|x|`, which matters only next to a multiple of π. There a binary32 below 2<sup>7</sup> keeps a distance of `|x|/(1.25·10^9)`, in units of π (`half_pi_dist` in [`Mathri/F32/HalfPiDist.lean`](../Mathri/F32/HalfPiDist.lean)), so the error is at most 0.41 ulp of the result.
+* The truncation is up to 0.41 ulp in row 1, and next to nothing where the reduction's error counts ([`Row.lean`](../Mathri/Sin/F32/P0/Row.lean)).
+
+Each stays below half an ulp, so the result is faithful, with no axiom: over all 2<sup>32</sup> inputs the largest error is 0.858 ulp. From 2<sup>7</sup> to 2<sup>10</sup> the row kernel of `cr` runs, called cold, and elsewhere the binary32 program of `p0`.
+
+The scalar `mathri_sinf_p12` runs the same with the quadratic of the row, `c0 + r·(c1 + r·c2)` (`mathri_sinf_p12_scalar`, [`P12/RowFn.lean`](../Mathri/Sin/F32/P12/RowFn.lean)): at most 1324 ulp over all inputs. The SPMD versions keep the binary32 programs of [Programs](#programs). Outside round-to-nearest both return `mathri_sinf_p0_any`.
+
+On a cloud virtual machine with an Intel Xeon at 2.3 GHz (clang 18, `-O3 -march=native`, time-stamp counter ticks, `|x| ≤ π/2`, the minimum of 60 rounds in one process), latency / throughput: `mathri_sinf_p0` and `p3` 22.1 / 4.5 and `p12` 21.4 / 4.1, where the former scalar programs took 28.4 / 6.9 (`p0`, the program of `cr`), 29.2 / 4.9 (`p3`) and 24.8 / 4.2 (`p12`). The M4 cells above are those of the former programs. The cold call costs: with `|x|` up to 1000 the new programs take 29.9 / 8.8, more than the former ones, whose times do not change there.
+
 ## Without FMA
 
 The former program of `mathri_sinf_cr` uses no FMA. Without its hard cases it is faithful with no axiom, because every binary32 value is at least 2<sup>-29</sup> from the nonzero multiples of π (`Mathri/Sin/F32/NoFma.lean`). Without FMA, `mathri_sinf_cr` keeps its own program, and the scalar `p0` and `p3` run that program without its hard cases (`mathri_sinf_p0_scalar`, `Mathri.NoFma.sinfP0`), faithful with no axiom and as fast there: the `p0` rung of the FMA-free ladder runs it in scalar code and the program below in the x4, x8 and x16 versions (`rungAt` in `Mathri.Registry.sinf`). The timings without FMA in parentheses in the table of [Timings](#timings) are those of the scalar program, and of the earlier FMA-free SPMD versions, which were not measured again.
@@ -121,6 +138,8 @@ The arithmetic test alone costs 10 / 3; reading the mode by `fegetround` makes t
 Its strict axiom `Mathri.TMD.sinf_in_tmd` ([`Mathri/Sin/F32/IN/TMD.lean`](../Mathri/Sin/F32/IN/TMD.lean), `tools/tmd_sinf.c in`) says that no binary32 lies within the kernel's bound plus 2<sup>-150</sup> of `sin x`, for positive `x` except at 70 inputs, listed with their ends; a negative `x` follows by oddness (`Mathri.Sin.tmdIn_signed`). The program takes them as exceptions keyed by the word of `|x|`, negating and swapping the ends for a negative `x` (`absExF`); the shell runs every listed input of both signs and checks that no end is a zero (`absInHardOK`). The exception table is a perfect hash, checked through the distinct slots of its keys (`Mathri.IR.ExHash.ok_of_nodup`) rather than by building it in the kernel. The 2<sup>-150</sup> keeps `+0` out of reach, so the kernel's value never rounds to zero; `sin x ≠ 0` on a nonzero binary32 because π is irrational. 33 of the 70 have `sin x` within the bound of `±1`.
 
 That program runs in round-to-nearest-even. In the other modes `mathri_sinf_in` runs the CellPoly program of `mathri_sinf_cr` ([CellPoly](#cellpoly)) with ends in place of its rounding, so it keeps the interval promise in every mode with no rounding-mode guard (theorem `Mathri.Sin.F32.IN.Inst.spec`, listed in `Mathri.Registry.anyModesIn`; the mode is tested once, `Mathri.F32.dualInFn`; proofs in `Mathri/Sin/F32/IN/Cell*.lean`, under `Mathri.TMD.sinf_cell`). The ends of the kernel's binary64, strictly inside the cell of `sin x`, come from one comparison and two selects (`Mathri.F32.cpTail2IR`); below 2<sup>-12</sup> they are those above.
+
+A faster scalar program is proved but not registered (`Mathri.Sin.F32.IN.RowInst`): in round-to-nearest, the row kernel of `cr` up to its last rounding, and the neighbour test on its binary64 value `y` ([`Quick.lean`](../Mathri/Sin/F32/IN/Quick.lean), [`Mathri/F32/Nbr.lean`](../Mathri/F32/Nbr.lean)): with `w` a little less than half a binary32 unit of `y`, `(float)(y - w)` and `(float)(y + w)` are the ends when they are neighbours, with no axiom. On the machine of [the scalar `pN`](#the-scalar-pn) it takes 38.6 / 12.5 against 45.5 / 15.6, but its x8 and x16 versions, with eight gathers per lane, have throughputs of 5.0 and 4.3 per element against 4.0 and 3.1. An `in` cannot have an SPMD program of its own yet ([optimizing.md](optimizing.md)). On all 2<sup>32</sup> inputs it gives the ends of the registered program, in round-to-nearest.
 
 ## Directed rounding modes
 

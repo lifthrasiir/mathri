@@ -71,6 +71,12 @@ Each cubic is within `7·2^-53` relative of its multiple of the sine or the cosi
 
 On an Intel Xeon at 2.1 GHz (a virtual machine, GCC, `|x| ≤ π/2`, time-stamp counter cycles, the best of several runs), latency / throughput, against the former `cr` program: 40.9 / 8.8 against 48.8 / 14.7.
 
+### The scalar `pN`
+
+With FMA, the scalar `mathri_tanf_p0` and `p3` run the same kernel for 2<sup>-12</sup> ≤ |x| < 2<sup>7</sup> after the reduction with one FMA of [`mathri_sinf_p0`](sinf.md#the-scalar-pn) (`mathri_tanf_p0_scalar`, [`Mathri/Tan/F32/P0/RowFn.lean`](../Mathri/Tan/F32/P0/RowFn.lean)). It is faithful with no axiom: at most 0.655 ulp over all inputs, the reduction's error next to a multiple of π/2 included. From 2<sup>7</sup> to 2<sup>10</sup> the row kernel of `cr` runs, called cold, and elsewhere the program of [Programs](#programs), which also takes the other rounding modes and the SPMD versions of `p0`.
+
+Measured as [for `sinf`](sinf.md#the-scalar-pn), it takes 31.5 / 5.8, where the former scalar programs took 34.2 / 6.7 (`p0`, the program of `cr`) and 32.4 / 5.7 (`p3`). The M4 cells above are those of the former programs.
+
 ## CellPoly
 
 A second program, `mathri_cellpoly_tanf` in [`tools/cellpoly/generated/tanf.c`](../tools/cellpoly/generated/tanf.c) (the generator in `tools/cellpoly/src/funcs/trig.rs`, see [cellpoly.md](cellpoly.md)), is correctly rounded in all six rounding modes with no rounding-mode guard and no accurate path: one binary64 kernel, then the hardware's conversion to binary32 in the caller's mode.
@@ -111,6 +117,8 @@ These are the programs as printed from Lean, built without the rounding-mode gua
 `mathri_tanf_in` returns a strict enclosure `[lo, hi]` of `tan x` (`TanSpec32In`, theorem `Mathri.Tan.tanInFn_spec`, [`Mathri/Tan/F32/IN/Spec.lean`](../Mathri/Tan/F32/IN/Spec.lean)) (`Mathri.F32.EnclX`: `lo = hi` exactly when `tan x` is a binary32, only at `±0`, so `lo` and `hi` are its directed roundings, which `mathri_tanf_cr` returns in the directed rounding modes): the binary64 quotient of `mathri_tanf_cr` without its final rounding (`tfMainQ`), in the interval shell of `mathri_sinf_in` ([sinf.md](sinf.md#interval-version)). Below 2<sup>-12</sup>, `tan x` lies strictly between `x` and its neighbour away from zero, the ends; `±0` gives `[x, x]`. Its strict axiom `Mathri.TMD.tanf_in_tmd` ([`Mathri/Tan/F32/IN/TMD.lean`](../Mathri/Tan/F32/IN/TMD.lean), `tools/tmd_tanf.c in`) has the quotient's bound plus 2<sup>-150</sup> and lists 117 positive hard inputs, taken as exceptions for both signs since `tan` is odd. `tan x ≠ 0` on a nonzero binary32 because π is irrational.
 
 That program runs in round-to-nearest-even. In the other modes `mathri_tanf_in` runs the CellPoly program of `mathri_tanf_cr` ([CellPoly](#cellpoly)) with ends in place of its rounding, so it keeps the interval promise in every mode with no rounding-mode guard (theorem `Mathri.Tan.F32.IN.Inst.spec`, listed in `Mathri.Registry.anyModesIn`; the mode is tested once, `Mathri.F32.dualInFn`; proofs in `Mathri/Tan/F32/IN/Cell*.lean`, under `Mathri.TMD.tanf_cell`). The ends of the kernel's binary64, strictly inside the cell of `tan x`, come from one comparison and two selects (`Mathri.F32.tail2IR`); below 2<sup>-12</sup> they are those above.
+
+A faster scalar program is proved but not registered (`Mathri.Tan.F32.IN.RowInst`), as [for `sinf`](sinf.md#interval-version): 44.2 / 13.1 against 54.2 / 19.4, but slower at x16.
 
 ## Directed rounding modes
 

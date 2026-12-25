@@ -36,7 +36,7 @@ On an Apple M4, `|x| ≤ π/2`, measured as in [timings.md](timings.md), latency
 
 ## Programs
 
-The faithful `p0`, `p2`, `p9` and `p26`, and the second stage of `cr`, share:
+With FMA the `pN` run one short program each [below 2<sup>14</sup>](#the-pn-programs). That program's slow path (`mathri_sin_p0_full`, a work version), the `pN` without FMA and the second stage of `cr` share:
 
 * the table;
 * a three-part Cody–Waite reduction below 2<sup>30</sup>;
@@ -88,24 +88,61 @@ The gap comes from one term. The reduction leaves `|rl|` below `2^-51·|rh|` and
 
 On such a reduction the kernel is within `2^-70·|sin x|` (`c64FKPT_ok`) and its test is `2^-69` wide (`c64FKer_ok`), for `sin`, `cos`, `sinpi` and `cospi`. About 0.002% of the inputs then reach the accurate path. `tan` and `tanpi` gain [the same way](tan.md#correct-rounding).
 
+### The `pN` programs
+
+With FMA, `mathri_sin_p0`, `p2`, `p9` and `p26` run one shell for `2^-26 ≤ |x| < 2^14` ([`Mathri/Sin/F64/Short.lean`](../Mathri/Sin/F64/Short.lean)): one comparison, one table index, no quadrant and no sign to put back.
+
+    kf0 = fma(x, 128/π, 1.5·2^52);  k = kf0 - 1.5·2^52
+    rh  = fma(-k, P1, x)                             exact
+    y   = kernel(row k mod 256, k, rh)
+
+Each kernel finishes the reduction as far as its accuracy needs, on 256 rows of `sin(kπ/128)` and `cos(kπ/128)`:
+
+| | after `rh` | table | terms of `sin r`, `cos r` | largest error found (ulps) |
+|---|---|---|---|---|
+| `p0` | `r = rh - k·P2` and what it rounds off | the low parts too | r<sup>5</sup>, r<sup>6</sup> | 0.765 |
+| `p2` | two FMAs | high parts | r<sup>5</sup>, r<sup>4</sup> | 1.82 |
+| `p9` | two FMAs, for the linear term alone | high parts | r<sup>5</sup>, r<sup>4</sup> | 144 |
+| `p26` | one FMA, for the linear term alone | high parts | r<sup>3</sup>, r<sup>2</sup> | 1.2·10<sup>7</sup> |
+
+The errors are against MPFR, on 1.12 million inputs in each of nine classes. `p9` and `p26` take the higher terms from `rh`, before the reduction is finished, which hides the latency of the last FMAs ([`ShortLow.lean`](../Mathri/Sin/F64/ShortLow.lean)). Every other input goes to `mathri_sin_p0_full`, called cold; the vector versions run it lane by lane. No axiom is used.
+
+The times below are on a cloud virtual machine with an Intel Xeon at 2.3 GHz (AVX-512; clang 18, `-O3 -march=native`), in ticks of the time stamp counter, `|x| ≤ π/2`, latency / throughput per element, before and now, the two alternating in one process, the minimum of their runs (not comparable with the M4 cells above, which are those of the former programs for `pN` and `in` with FMA):
+
+| Function | scalar | x2 | x4 | x8 |
+|---|---|---|---|---|
+| `mathri_sin_p0` | 29.8 / 8.92 → 29.0 / 6.87 | 38.4 / 8.25 → 32.4 / 6.26 | 46.0 / 4.56 → 39.7 / 3.57 | 58.6 / 3.21 → 47.4 / 2.68 |
+| `mathri_sin_p2` | 34.6 / 7.50 → 27.0 / 6.12 | 36.8 / 7.25 → 27.0 / 4.91 | 40.3 / 4.16 → 31.9 / 3.00 | 50.5 / 2.93 → 38.8 / 2.22 |
+| `mathri_sin_p9` | 29.5 / 6.39 → 22.6 / 5.75 | 31.9 / 5.81 → 23.0 / 4.08 | 37.0 / 3.23 → 28.7 / 2.59 | 45.1 / 2.24 → 35.2 / 1.87 |
+| `mathri_sin_p26` | 29.2 / 5.28 → 20.3 / 4.93 | 32.1 / 4.97 → 21.0 / 3.74 | 32.3 / 2.79 → 29.1 / 2.38 | 40.0 / 1.91 → 36.0 / 1.68 |
+| `mathri_sin_in` | 57.6 / 30.00 → 36.8 / 14.19 | 65.8 / 20.54 → 42.6 / 10.84 | 76.7 / 12.45 → 51.4 / 6.21 | 107.6 / 9.33 → 73.4 / 4.74 |
+
 ## Correct rounding
 
 `mathri_sin_cr` rests on `Mathri.TMD.sin_tmd` in [`Mathri/Sin/F64/CR/TMD.lean`](../Mathri/Sin/F64/CR/TMD.lean). It states that no `sin x`, for finite `|x| ≥ 2^-26`, is within `2^-120·|sin x|` of a rounding boundary. The statement is taken from CORE-MATH's list of hard-to-round inputs, with about 5 bits of margin.
 
 ## Interval version
 
-`mathri_sin_in` (`Mathri/Sin/F64/IN/`, theorem `Mathri.Sin.F64.IN.Gen.certified`) returns a strict enclosure `[lo, hi]` of `sin x` (`SinSpec64In`, `Mathri.F64.EnclX`: `lo = hi` exactly when `sin x` is a binary64, only at `±0`), so that `lo` and `hi` are its directed roundings. Every path yields `z = RZ(sin x)`, a binary64 strictly closer to zero than `sin x` with none between them (`Mathri.F64.TruncOK`), and the ends are `z` and its neighbour away from zero (`endsSF(z, bits z)`, `Mathri/F64/EndsZ.lean`):
+`mathri_sin_in` (`Mathri/Sin/F64/IN/`, theorem `Mathri.Sin.F64.IN.Gen.certified`) returns a strict enclosure `[lo, hi]` of `sin x` (`SinSpec64In`, `Mathri.F64.EnclX`: `lo = hi` exactly when `sin x` is a binary64, only at `±0`), so that `lo` and `hi` are its directed roundings. With FMA it has [a first stage](#the-first-stage-of-in); its second stage, `Gen.full`, is the whole former program. There every path yields `z = RZ(sin x)`, a binary64 strictly closer to zero than `sin x` with none between them (`Mathri.F64.TruncOK`), and the ends are `z` and its neighbour away from zero (`endsSF(z, bits z)`, `Mathri/F64/EndsZ.lean`):
 
     |x| < 2^-26        → [x, the neighbour of x toward zero]     RN(sin x) = x; [x, x] at ±0
     otherwise:
       (h, l) = the kernel of mathri_sin_cr_dd before its test
       y = h + l;  d = (h - y) + l                    h - y exact (Sterbenz), d = RN(h + l - y)
-      |d| > |h·2^-62|, on magnitude words  →  z = y, or its neighbour toward zero when d and y differ in sign
+      |d| > |h·2^-69|, on magnitude words  →  z = y, or its neighbour toward zero when d and y differ in sign
     else z = the accurate path of mathri_sin_cr, truncated where it rounds
 
-The fast test needs no axiom: past it, `sin x` is nearer to `h + l` than `y` is (`Mathri.Sin.z_near`, `Mathri/Sin/F64/IN/Near.lean`), so `d` gives the side of `sin x` from `y`. The accurate path computes the same `±N/2^224` as `cr`'s and keeps its top 53 bits (`c64BitsZ`, `Mathri/Sin/F64/IN/AccOut.lean`), which is `RZ(sin x)` when no binary64 lies within 2<sup>-124</sup>·|sin x| of `sin x`.
+The test is as narrow as that of [the second stage of `cr`](#the-test-of-the-second-stage) ([`Tight.lean`](../Mathri/Sin/F64/IN/Tight.lean); it was `2^-62` wide), so about 0.004% of the inputs reach the accurate path. It needs no axiom: past it, `sin x` is nearer to `h + l` than `y` is (`Mathri.Sin.z_near`, `Mathri/Sin/F64/IN/Near.lean`), so `d` gives the side of `sin x` from `y`. The accurate path computes the same `±N/2^224` as `cr`'s and keeps its top 53 bits (`c64BitsZ`, `Mathri/Sin/F64/IN/AccOut.lean`), which is `RZ(sin x)` when no binary64 lies within 2<sup>-124</sup>·|sin x| of `sin x`.
 
 That is `Mathri.TMD.sin_in_tmd` in [`Mathri/Sin/F64/IN/TMD.lean`](../Mathri/Sin/F64/IN/TMD.lean): `sin_tmd` with binary64 numbers in place of midpoints, for `|x| ≥ 2^-26`, except at 6 inputs listed with the binary64 numbers on either side of `sin x`. The cold accurate path (`c64_sin_in_accurate`) checks them first, keyed by the word of `|x|`. CORE-MATH's list holds the cases of every rounding mode; off the exceptions the closest is `0x1.504cac51f1eafp+131`, at 2<sup>-118.86</sup>·|sin x|, and `tools/tmd_sin.c in` re-checks the list.
+
+### The first stage of `in`
+
+For `2^-26 ≤ |x| < 2^30`, `mathri_sin_in` with FMA runs [the first stage of `cr`](#the-first-stage-of-cr) up to its `h + l` and tests that value in another way ([`Quick.lean`](../Mathri/Sin/F64/IN/Quick.lean), [`Mathri/F64/NbrS.lean`](../Mathri/F64/NbrS.lean)). With `w` a little less than half a unit of `y = h + l`, taken from its exponent,
+
+    lo = h + (l - w);  hi = h + (l + w)
+
+are the ends when they are neighbours in one binade: `sin x` then lies strictly between them, with no axiom. About 1% of the inputs fail and go to the second stage. The gate of `cr` on `|x|` against `|y|` applies as there.
 
 ## Directed rounding modes
 
