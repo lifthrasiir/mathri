@@ -1,4 +1,4 @@
-/* cosm1f, cos(x) - 1, against MPFR (tests/ext.h). */
+/* cosm1f and cosm1, cos(x) - 1, against MPFR (tests/ext.h). */
 #include "ext.h"
 
 /* cos(x) - 1 from the definition, with the bits the subtraction cancels added. */
@@ -26,7 +26,21 @@ static void f32(void) {
   EXT_BITS(mathri_cosm1f_p0(NAN), NAN);
 }
 
+static void f64(void) {
+  EXT1V(64, mathri_cosm1_p0, ref, 0, -0x1.fffffffffffffp1023, 0x1.fffffffffffffp1023, 200000);
+  EXT1V(64, mathri_cosm1_p0, ref, 0, -10, 10, 300000);
+  EXT1V(64, mathri_cosm1_p0, ref, 0, -0x1p-520, 0x1p-520, 60000);
+  EXT1V(64, mathri_cosm1_p0, ref, 0, -0x1p-24, 0x1p-24, 100000);
+  EXT1(64, mathri_cosm1_p1, ref, 1, -20, 20, 20000);
+  EXT_BITS(mathri_cosm1_p0(0.0), 0.0);
+  EXT_BITS(mathri_cosm1_p0(-0.0), 0.0);
+  EXT_BITS(mathri_cosm1_p0(INFINITY), NAN);
+  EXT_BITS(mathri_cosm1_p0(-INFINITY), NAN);
+  EXT_BITS(mathri_cosm1_p0(NAN), NAN);
+}
+
 int main(void) {
   f32();
+  f64();
   return ext_done();
 }

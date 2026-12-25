@@ -1,4 +1,4 @@
-# `mathri_cosm1f_*`: `cosm1(x) = cos(x) - 1`
+# `mathri_cosm1f_*` and `mathri_cosm1_*`: `cosm1(x) = cos(x) - 1`
 
 `cos x - 1 = -2·sin²(x/2)`, in `[-2, 0]`, accurate relatively however small `x` is (`-x²/2` near `0`), where the
 subtraction of a computed `cos x` would lose every bit. `±0` give `+0`, as `cos x - 1` does; `±∞` and NaN give NaN. A
@@ -19,7 +19,23 @@ No timings have been taken yet.
 `2^9` binary64 ulp on every finite input, however large. The product is then within `2^-38` relatively, and the
 one rounding to binary32 gives one of the two neighbours (`Mathri.F64.rnd_p0`), subnormal results included.
 
-There is no `mathri_cosm1f_cr`: it needs a search of the hardest cases, which has not been made.
+## The binary64 program
+
+`mathri_cosm1_p0` (`Mathri/Cosm1/F64/Fn.lean`) is within an ulp on every finite input, with no axiom and no FMA
+(`Mathri.Cosm1.F64.cdFn_spec`), so that both ladders run it:
+
+    x = ±0          +0
+    |x| < 2^-26     (-x/2)·x                                -x/2 is exact, or everything underflows
+    otherwise       h + l ≈ sin(|x|/2)
+                    w = -2h, p = w·h, e = w·h - p           Dekker's product, exact
+                    p + (e + 2l·(w - l))
+
+* Below `2^-26`, `cos x - 1` is within `2^-55` relatively of `-x²/2` (`Mathri.Cosm1.cosm1_small`).
+* The pair `h + l` is `Mathri.NoFma.sinAP`, within `41·2^-64` relatively, as for `sinc` ([sinc.md](sinc.md)).
+* `-2(h + l)² = w·h + 2l·(w - l)`, so that the last sum is within `2^-55` relatively before it rounds, half of what a
+  result within an ulp allows (`Mathri.Cosm1.sqPair_spec`).
+
+There is no `_cr` and no `_in` in either format: they need a search of the hardest cases, which has not been made.
 
 ## Tests
 
