@@ -122,7 +122,7 @@ private theorem ker910Q_spec {r : Binary64} (fr : Fin64 r) (hr : |val r| ≤ 294
 /-! ## The reduction -/
 
 /-- `Λ = log10 2/512` against the program's constants. -/
-private theorem step9 : ∃ Λ : ℝ, Λ = Real.log 2 / (512 * Real.log 10) ∧
+theorem step9 : ∃ Λ : ℝ, Λ = Real.log 2 / (512 * Real.log 10) ∧
     58794920 / 10 ^ 11 ≤ Λ ∧ Λ ≤ 58794922 / 10 ^ 11 ∧
     |((5422874305198591 : ℕ) : ℝ) / 2 ^ (11 + 52) - Λ| ≤ 54763 / 10 ^ 25 ∧
     |7480317065143153 / 4398046511104 - 1 / Λ| ≤ 1 / 2 ^ 40 := by
