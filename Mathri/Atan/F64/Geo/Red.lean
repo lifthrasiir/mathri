@@ -85,6 +85,103 @@ theorem Std.le {A : Anch} (h : Std A) : A.N ≤ 256 := by rw [h.N]; unfold nR; s
 /-- The upper end of the range, on `x²`. -/
 noncomputable def xMax (asn : Bool) : ℝ := if asn then 1 - 1 / 2 ^ 8 - 1 / 2 ^ 20 else 65535 - 1 / 2
 
+/-- The cell of an `atan` input, from a `y` close to `1 + x²`. -/
+theorem cell_atan {A : Anch} (hA : Std A) (has : A.asn = false) {x : ℝ} (hx : x ^ 2 ≤ 65535 - 1 / 2)
+    {y : Binary64} (fy : Fin64 y) (hy1 : 1 ≤ val y) (e1 : -((1 + x ^ 2) / 2 ^ 50) ≤ val y - (1 + x ^ 2))
+    (e2 : val y - (1 + x ^ 2) ≤ (1 + x ^ 2) / 2 ^ 50) :
+    ∃ p < A.N, A.In p (x ^ 2) ∧ (rowJ A.asn y).toNat = rowOf A.asn p := by
+  have hsq := sq_nonneg x
+  have hy2 : val y < 65536 := by linarith only [e2, hx, hsq]
+  obtain ⟨e, he1, he2⟩ : ∃ e : ℤ, (2 : ℝ) ^ e ≤ val y ∧ val y < 2 ^ (e + 1) :=
+    exists_mem_Ico_zpow (by linarith only [hy1]) (by norm_num : (1 : ℝ) < 2)
+  have g1 : 0 < e + 1 := (zpow_lt_zpow_iff_right₀ (by norm_num : (1 : ℝ) < 2)).1
+    (by rw [zpow_zero]; exact hy1.trans_lt he2)
+  have g2 : e < 16 := (zpow_lt_zpow_iff_right₀ (by norm_num : (1 : ℝ) < 2)).1
+    (by refine he1.trans_lt (hy2.trans_le ?_); norm_num)
+  obtain ⟨k, rfl⟩ : ∃ k : ℕ, e = k := ⟨e.toNat, by omega⟩
+  obtain ⟨i, f, hi, f0, f1', hyv, hw⟩ := word_parts fy (by omega) (by omega) he1 he2
+  have hk : k < 16 := by omega
+  have hd : (16 * k + i) / 16 = k := by omega
+  have hm : (16 * k + i) % 16 = i := by omega
+  refine ⟨16 * k + i, by rw [hA.N, has]; simp only [nR, Bool.false_eq_true, ↓reduceIte]; omega, ?_, ?_⟩
+  · have hC : (A.C (16 * k + i) : ℝ) / 2 ^ A.S = (2 ^ k * (33 + 2 * i) - 32) / 32 := by
+      have h32 : 32 ≤ 2 ^ k * (33 + 2 * i) :=
+        le_trans (by omega) (Nat.le_mul_of_pos_left _ (Nat.two_pow_pos k))
+      unfold Anch.C Anch.C0 Anch.S Anch.s0 Anch.H0
+      simp only [has, hA.b, Bool.false_eq_true, ↓reduceIte]
+      norm_num only [hd, hm]
+      rw [Int.cast_natCast, Nat.cast_mul, Nat.cast_sub h32]
+      push_cast; ring
+    have hH : (A.H (16 * k + i) : ℝ) / 2 ^ A.S = 2 ^ k / 32 * (1 + 1 / 1024) := by
+      unfold Anch.H Anch.S Anch.s0 Anch.H0
+      simp only [has, hA.b, Bool.false_eq_true, ↓reduceIte]
+      norm_num only [hd, hm]
+      push_cast; ring
+    unfold Anch.In
+    rw [hC, hH]
+    rw [zpow_natCast] at hyv
+    have hk1 : (1 : ℝ) ≤ 2 ^ k := one_le_pow₀ (by norm_num)
+    have c1 := mul_le_mul_of_nonneg_left f1'.le (by positivity : (0 : ℝ) ≤ 2 ^ k)
+    have c2 := mul_nonneg (by positivity : (0 : ℝ) ≤ 2 ^ k) f0
+    have e' : (2 : ℝ) ^ k * (16 + i + f) / 16 = 2 ^ k + 2 ^ k * i / 16 + 2 ^ k * f / 16 := by ring
+    rw [e'] at hyv
+    rw [abs_le]
+    constructor <;> linarith only [e1, e2, hyv, c1, c2, hk1, hx]
+  · rw [rowJ_toNat]
+    simp only [rowOf, nR, has, Bool.false_eq_true, ↓reduceIte, hd, hm]
+    omega
+
+/-- The cell of an `asin` input, from a `y < 1` close to `1 - x²`. -/
+theorem cell_asin {A : Anch} (hA : Std A) (has : A.asn = true) {x : ℝ} (hx : x ^ 2 ≤ 1 - 1 / 2 ^ 8 - 1 / 2 ^ 20)
+    {y : Binary64} (fy : Fin64 y) (hy1 : val y < 1) (e1 : -(1 / 2 ^ 50) ≤ val y - (1 - x ^ 2))
+    (e2 : val y - (1 - x ^ 2) ≤ 1 / 2 ^ 50) :
+    ∃ p < A.N, A.In p (x ^ 2) ∧ (rowJ A.asn y).toNat = rowOf A.asn p := by
+  have hsq := sq_nonneg x
+  have hnb : A.nb = 8 := by have := hA.nb; rwa [has] at this
+  have hy2 : 1 / 2 ^ 8 ≤ val y := by linarith only [e1, hx, hsq]
+  obtain ⟨e, he1, he2⟩ : ∃ e : ℤ, (2 : ℝ) ^ e ≤ val y ∧ val y < 2 ^ (e + 1) :=
+    exists_mem_Ico_zpow (by linarith only [hy2]) (by norm_num : (1 : ℝ) < 2)
+  have g1 : -8 < e + 1 := (zpow_lt_zpow_iff_right₀ (by norm_num : (1 : ℝ) < 2)).1
+    (by refine lt_of_le_of_lt ?_ (hy2.trans_lt he2); norm_num)
+  have g2 : e < 0 := (zpow_lt_zpow_iff_right₀ (by norm_num : (1 : ℝ) < 2)).1
+    (by rw [zpow_zero]; exact he1.trans_lt hy1)
+  obtain ⟨k, hk, rfl⟩ : ∃ k : ℕ, k < 8 ∧ e = (k : ℤ) - 8 := ⟨(e + 8).toNat, by omega, by omega⟩
+  obtain ⟨i, f, hi, f0, f1', hyv, hw⟩ := word_parts fy (by omega) (by omega) he1 he2
+  have hd : (16 * (7 - k) + (15 - i)) / 16 = 7 - k := by omega
+  have hm : (16 * (7 - k) + (15 - i)) % 16 = 15 - i := by omega
+  have h7 : 7 - (7 - k) = k := by omega
+  refine ⟨16 * (7 - k) + (15 - i), by rw [hA.N, has]; simp only [nR, ↓reduceIte]; omega, ?_, ?_⟩
+  · have h63 : 63 - 2 * (15 - i) = 33 + 2 * i := by omega
+    have hk2 : 2 ^ k * (33 + 2 * i) ≤ 8192 := by
+      calc 2 ^ k * (33 + 2 * i) ≤ 2 ^ 7 * 64 :=
+            Nat.mul_le_mul (Nat.pow_le_pow_right (by norm_num) (by omega)) (by omega)
+        _ = 8192 := by norm_num
+    have hC : (A.C (16 * (7 - k) + (15 - i)) : ℝ) / 2 ^ A.S = 1 - 2 ^ k * (33 + 2 * i) / 8192 := by
+      unfold Anch.C Anch.C0 Anch.S Anch.s0 Anch.H0
+      simp only [has, hA.b, hnb, ↓reduceIte]
+      norm_num only [hd, hm, h7, h63]
+      rw [Int.cast_natCast, Nat.cast_mul, Nat.cast_sub hk2]
+      push_cast; ring
+    have hH : (A.H (16 * (7 - k) + (15 - i)) : ℝ) / 2 ^ A.S = 2 ^ k / 8192 * (1 + 1 / 1024) := by
+      unfold Anch.H Anch.S Anch.s0 Anch.H0
+      simp only [has, hA.b, hnb, ↓reduceIte]
+      norm_num only [hd, hm, h7]
+      push_cast; ring
+    unfold Anch.In
+    rw [hC, hH]
+    rw [zpow_sub₀ (by norm_num), zpow_natCast] at hyv
+    have hk1 : (1 : ℝ) ≤ 2 ^ k := one_le_pow₀ (by norm_num)
+    have c1 := mul_le_mul_of_nonneg_left f1'.le (by positivity : (0 : ℝ) ≤ 2 ^ k)
+    have c2 := mul_nonneg (by positivity : (0 : ℝ) ≤ 2 ^ k) f0
+    have e' : (2 : ℝ) ^ k / 2 ^ (8 : ℤ) * (16 + i + f) / 16 =
+        (16 * 2 ^ k + 2 ^ k * i + 2 ^ k * f) / 4096 := by norm_num; ring
+    rw [e'] at hyv
+    rw [abs_le]
+    constructor <;> linarith only [e1, e2, hyv, c1, c2, hk1, hx, hsq]
+  · rw [rowJ_toNat]
+    simp only [rowOf, nR, has, ↓reduceIte, hd, hm]
+    omega
+
 /-- **The reduction**: the row read is that of a cell of `x²`. -/
 theorem red_spec {A : Anch} (hA : Std A) {x : Binary64} (fx : Fin64 x) (hx : val x ^ 2 ≤ xMax A.asn) :
     ∃ p < A.N, A.In p (val x ^ 2) ∧ (rowJ A.asn (uF A.asn x)).toNat = rowOf A.asn p := by
@@ -94,7 +191,6 @@ theorem red_spec {A : Anch} (hA : Std A) {x : Binary64} (fx : Fin64 x) (hx : val
   have hbig : (65536 : ℝ) ≤ 2 ^ (1023 : ℤ) := by
     calc (65536 : ℝ) = 2 ^ (16 : ℤ) := by norm_num
       _ ≤ _ := zpow_le_zpow_right₀ (by norm_num) (by norm_num)
-  have pw : ∀ k : ℕ, (2 : ℝ) ^ (k : ℤ) = ((2 ^ k : ℕ) : ℝ) := fun k => by push_cast; exact zpow_natCast _ _
   cases has : A.asn with
   | false =>
     rw [has] at hx
@@ -117,49 +213,10 @@ theorem red_spec {A : Anch} (hA : Std A) {x : Binary64} (fx : Fin64 x) (hx : val
       by_contra hc
       rw [abs_of_neg (by linarith only [hc, hsq]), abs_of_nonpos (by linarith only [hsq])] at lu
       linarith only [lu, hc]
-    have hy2 : val y < 65536 := by linarith only [e2, hx, hη]
-    obtain ⟨e, he1, he2⟩ : ∃ e : ℤ, (2 : ℝ) ^ e ≤ val y ∧ val y < 2 ^ (e + 1) :=
-      exists_mem_Ico_zpow (by linarith only [hy1]) (by norm_num : (1 : ℝ) < 2)
-    have g1 : 0 < e + 1 := (zpow_lt_zpow_iff_right₀ (by norm_num : (1 : ℝ) < 2)).1
-      (by rw [zpow_zero]; exact hy1.trans_lt he2)
-    have g2 : e < 16 := (zpow_lt_zpow_iff_right₀ (by norm_num : (1 : ℝ) < 2)).1
-      (by refine he1.trans_lt (hy2.trans_le ?_); norm_num)
-    obtain ⟨k, rfl⟩ : ∃ k : ℕ, e = k := ⟨e.toNat, by omega⟩
-    obtain ⟨i, f, hi, f0, f1', hyv, hw⟩ := word_parts fu (by omega) (by omega) he1 he2
-    have hk : k < 16 := by omega
-    have hd : (16 * k + i) / 16 = k := by omega
-    have hm : (16 * k + i) % 16 = i := by omega
-    refine ⟨16 * k + i, by rw [hA.N, has]; simp only [nR, Bool.false_eq_true, ↓reduceIte]; omega, ?_, ?_⟩
-    · have hC : (A.C (16 * k + i) : ℝ) / 2 ^ A.S = (2 ^ k * (33 + 2 * i) - 32) / 32 := by
-        have h32 : 32 ≤ 2 ^ k * (33 + 2 * i) :=
-          le_trans (by omega) (Nat.le_mul_of_pos_left _ (Nat.two_pow_pos k))
-        unfold Anch.C Anch.C0 Anch.S Anch.s0 Anch.H0
-        simp only [has, hA.b, Bool.false_eq_true, ↓reduceIte]
-        norm_num only [hd, hm]
-        rw [Int.cast_natCast, Nat.cast_mul, Nat.cast_sub h32]
-        push_cast; ring
-      have hH : (A.H (16 * k + i) : ℝ) / 2 ^ A.S = 2 ^ k / 32 * (1 + 1 / 1024) := by
-        unfold Anch.H Anch.S Anch.s0 Anch.H0
-        simp only [has, hA.b, Bool.false_eq_true, ↓reduceIte]
-        norm_num only [hd, hm]
-        push_cast; ring
-      unfold Anch.In
-      rw [hC, hH]
-      rw [zpow_natCast] at hyv
-      have hk1 : (1 : ℝ) ≤ 2 ^ k := one_le_pow₀ (by norm_num)
-      have c1 := mul_le_mul_of_nonneg_left f1'.le (by positivity : (0 : ℝ) ≤ 2 ^ k)
-      have c2 := mul_nonneg (by positivity : (0 : ℝ) ≤ 2 ^ k) f0
-      have e' : (2 : ℝ) ^ k * (16 + i + f) / 16 = 2 ^ k + 2 ^ k * i / 16 + 2 ^ k * f / 16 := by ring
-      rw [e'] at hyv
-      rw [abs_le]
-      constructor <;> linarith only [e1, e2, hyv, c1, c2, hk1, hx, hη]
-    · rw [rowJ_toNat]
-      simp only [rowOf, nR, Bool.false_eq_true, ↓reduceIte, hd, hm]
-      omega
+    exact has ▸ cell_atan hA has hx fu hy1 (by linarith only [e1, hsq, hη]) (by linarith only [e2, hsq, hη])
   | true =>
     rw [has] at hx
     simp only [xMax, ↓reduceIte] at hx
-    have hnb : A.nb = 8 := by have := hA.nb; rwa [has] at this
     obtain ⟨f1, v1⟩ := w_pred
     have hR : val (-x) * val x + val (SL.word 0x3fefffffffffffff) = 1 - 1 / 2 ^ 53 - val x ^ 2 := by
       rw [v1, val_neg fx]; ring
@@ -181,49 +238,7 @@ theorem red_spec {A : Anch} (hA : Std A) {x : Binary64} (fx : Fin64 x) (hx : val
       by_contra hc
       rw [abs_of_nonneg (by linarith only [hc, hsq]), abs_of_nonneg (by linarith only [hsq])] at lu
       linarith only [lu, hc]
-    have hy2 : 1 / 2 ^ 8 ≤ val y := by linarith only [e1, hx, hη, hsq]
-    obtain ⟨e, he1, he2⟩ : ∃ e : ℤ, (2 : ℝ) ^ e ≤ val y ∧ val y < 2 ^ (e + 1) :=
-      exists_mem_Ico_zpow (by linarith only [hy2]) (by norm_num : (1 : ℝ) < 2)
-    have g1 : -8 < e + 1 := (zpow_lt_zpow_iff_right₀ (by norm_num : (1 : ℝ) < 2)).1
-      (by refine lt_of_le_of_lt ?_ (hy2.trans_lt he2); norm_num)
-    have g2 : e < 0 := (zpow_lt_zpow_iff_right₀ (by norm_num : (1 : ℝ) < 2)).1
-      (by rw [zpow_zero]; exact he1.trans_lt hy1)
-    obtain ⟨k, hk, rfl⟩ : ∃ k : ℕ, k < 8 ∧ e = (k : ℤ) - 8 := ⟨(e + 8).toNat, by omega, by omega⟩
-    obtain ⟨i, f, hi, f0, f1', hyv, hw⟩ := word_parts fu (by omega) (by omega) he1 he2
-    have hd : (16 * (7 - k) + (15 - i)) / 16 = 7 - k := by omega
-    have hm : (16 * (7 - k) + (15 - i)) % 16 = 15 - i := by omega
-    have h7 : 7 - (7 - k) = k := by omega
-    refine ⟨16 * (7 - k) + (15 - i), by rw [hA.N, has]; simp only [nR, ↓reduceIte]; omega, ?_, ?_⟩
-    · have h63 : 63 - 2 * (15 - i) = 33 + 2 * i := by omega
-      have hk2 : 2 ^ k * (33 + 2 * i) ≤ 8192 := by
-        calc 2 ^ k * (33 + 2 * i) ≤ 2 ^ 7 * 64 :=
-              Nat.mul_le_mul (Nat.pow_le_pow_right (by norm_num) (by omega)) (by omega)
-          _ = 8192 := by norm_num
-      have hC : (A.C (16 * (7 - k) + (15 - i)) : ℝ) / 2 ^ A.S = 1 - 2 ^ k * (33 + 2 * i) / 8192 := by
-        unfold Anch.C Anch.C0 Anch.S Anch.s0 Anch.H0
-        simp only [has, hA.b, hnb, ↓reduceIte]
-        norm_num only [hd, hm, h7, h63]
-        rw [Int.cast_natCast, Nat.cast_mul, Nat.cast_sub hk2]
-        push_cast; ring
-      have hH : (A.H (16 * (7 - k) + (15 - i)) : ℝ) / 2 ^ A.S = 2 ^ k / 8192 * (1 + 1 / 1024) := by
-        unfold Anch.H Anch.S Anch.s0 Anch.H0
-        simp only [has, hA.b, hnb, ↓reduceIte]
-        norm_num only [hd, hm, h7]
-        push_cast; ring
-      unfold Anch.In
-      rw [hC, hH]
-      rw [zpow_sub₀ (by norm_num), zpow_natCast] at hyv
-      have hk1 : (1 : ℝ) ≤ 2 ^ k := one_le_pow₀ (by norm_num)
-      have c1 := mul_le_mul_of_nonneg_left f1'.le (by positivity : (0 : ℝ) ≤ 2 ^ k)
-      have c2 := mul_nonneg (by positivity : (0 : ℝ) ≤ 2 ^ k) f0
-      have e' : (2 : ℝ) ^ k / 2 ^ (8 : ℤ) * (16 + i + f) / 16 =
-          (16 * 2 ^ k + 2 ^ k * i + 2 ^ k * f) / 4096 := by norm_num; ring
-      rw [e'] at hyv
-      rw [abs_le]
-      constructor <;> linarith only [e1, e2, hyv, c1, c2, hk1, hx, hη, hsq]
-    · rw [rowJ_toNat]
-      simp only [rowOf, nR, ↓reduceIte, hd, hm]
-      omega
+    exact has ▸ cell_asin hA has hx fu hy1 (by linarith only [e1, hsq, hη, hx]) (by linarith only [e2, hsq, hη, hx])
 
 /-- **The reduced argument** rounds once. -/
 theorem red_t {x : Binary64} (fx : Fin64 x) (hx : val x ^ 2 ≤ 65536) {w : Binary64} (fw : Fin64 w)

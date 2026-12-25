@@ -99,12 +99,12 @@ def fn (lo hi : BitVec 64) (asn : Bool) (cs : List Col) (os : List SL.Op) (e : E
 /-! ## The program computes the model -/
 
 /-- `σ` is `ρ` under `j` and `n` values. -/
-private def Ext {Γ : List Ty} (j : BitVec 32) (ρ : Env Γ) :
+def Ext {Γ : List Ty} (j : BitVec 32) (ρ : Env Γ) :
     (n : ℕ) → Env (SL.Ctx (.u32 :: Γ) n) → Prop
   | 0, σ => σ = Env.cons j ρ
   | n + 1, .cons _ σ => Ext j ρ n σ
 
-private theorem ext_one {Γ : List Ty} (j : BitVec 32) (ρ : Env Γ) (a : Binary64) :
+theorem ext_one {Γ : List Ty} (j : BitVec 32) (ρ : Env Γ) (a : Binary64) :
     Ext j ρ (0 + 1) (Env.cons a (Env.cons j ρ)) := rfl
 
 private theorem under_get {Γ : List Ty} (j : BitVec 32) (ρ : Env Γ) : ∀ (n : ℕ)
@@ -114,7 +114,7 @@ private theorem under_get {Γ : List Ty} (j : BitVec 32) (ρ : Env Γ) : ∀ (n 
     rw [h']; rfl
   | n + 1, .cons _ σ, h => under_get j ρ n σ h
 
-private theorem loadIR_eval {Γ : List Ty} {t : Ty} (pool : ℕ → Binary32) (j : BitVec 32) (ρ : Env Γ) :
+theorem loadIR_eval {Γ : List Ty} {t : Ty} (pool : ℕ → Binary32) (j : BitVec 32) (ρ : Env Γ) :
     ∀ (cs : List Col) (n : ℕ) (k : Exp (SL.Ctx (.u32 :: Γ) (SL.bump cs.length n)) t)
       (σ : Env (SL.Ctx (.u32 :: Γ) n)), Ext j ρ n σ →
       ∃ τ, (loadIR cs n k).evalP pool σ = k.evalP pool τ ∧

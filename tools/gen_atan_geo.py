@@ -11,6 +11,8 @@
   the least-squares polynomial of `(S(w + t) - c_0)/t` at Chebyshev nodes, weighted by `|t|`, each
   rounded before the next ones are fitted again.
 
+* `Mathri/Atan/F64/<P>/NoFma/Geo<Func>Cert.lean`: the checks of the same rows for the programs without FMA.
+
 Nothing here is trusted: the kernel checks everything.
 """
 import os
@@ -207,6 +209,18 @@ TIERS64 = {
 }
 
 
+# The same tables without FMA (`Mathri.Atan.F64.NoFma.GeoSpec`): the module with the checks, the table's
+# module, the function, the degree, and (theorem, check).
+CERTS64 = {
+    'AsinP0NoFma': ('Mathri/Atan/F64/P0/NoFma/GeoAsinCert.lean', 'Mathri.Atan.F64.P0.GeoAsinData', True, 8,
+                    (('ok', 'rowOK8n Asin4.A (9 * 2 ^ 51)'), ('okc', 'rowOK8nc Asin4.A (2 ^ 54)'))),
+    'AtanP22NoFma': ('Mathri/Atan/F64/P22/NoFma/GeoAtanCert.lean', 'Mathri.Atan.F64.P22.GeoAtanData', False, 4,
+                     (('ok', 'rowOK4n Atan4.A 8 (2 ^ 31)'),)),
+    'AsinP18NoFma': ('Mathri/Atan/F64/P18/NoFma/GeoAsinCert.lean', 'Mathri.Atan.F64.P18.GeoAsinData', True, 4,
+                     (('ok', 'rowOK4n Asin4.A 0 (2 ^ 35)'), ('okc', 'rowOK4nc Asin4.A (2 ^ 34)'))),
+}
+
+
 class Tier32:
     """A binary32 table (`Mathri.Atan.F32.Geo.Tier`): the same, `c_3` (and `c_4`) in a table of their own; `Dc`
     for `rowOKc` (degree 3) or `rowOKl` (degree 2)."""
@@ -273,6 +287,21 @@ def gen_tier64(name, t):
     write(t.path, txt, private_imports=r'Mathlib\.Tactic\.IntervalCases')
 
 
+def gen_cert64(path, data, asn, n, checks):
+    a = ANCHS['Asin4' if asn else 'Atan4']
+    ns = path[:-5].replace('/', '.')
+    f = str(asn).lower()
+    txt = HEAD % f'The checks of the rows of `{data}` for the programs without FMA\n(`Mathri.Atan.Geo.fnN`).'
+    txt += f'import {data}\nimport Mathri.Atan.F64.NoFma.GeoSpec\nimport Mathri.Atan.Geo.{a.name}\n'
+    txt += 'import Mathlib.Tactic.IntervalCases\n\n'
+    txt += f'namespace {ns}\n\nopen Mathri.Atan.Geo {data}\n\n'
+    for thm, ok in checks:
+        txt += pairs('rows' + thm[2:], f'pair {n} (onCell {f} ({ok})) T U', a.N // 2) + '\n'
+        txt += (f'theorem {thm} : TabOKc {a.name}.A ({ok}) (cols{n} T U) :=\n'
+                f'  tabOKc{n} {data}.cols rows{thm[2:]}\n\n')
+    write(path, txt + f'end {ns}\n', private_imports=r'Mathlib\.Tactic\.IntervalCases')
+
+
 def gen_tier32(name, t):
     a = ANCHS['Asin4' if t.asn else 'Atan4']
     jobs = [(t.asn, *a.cell(cell_of_row(a, r, 127)), t.n, 24, 24, mp.mpf(2) ** (-36 if t.n > 2 else -30))
@@ -323,6 +352,9 @@ def main():
     for name, t in TIERS64.items():
         if not want or name in want:
             gen_tier64(name, t)
+    for name, t in CERTS64.items():
+        if not want or name in want:
+            gen_cert64(*t)
     for name, t in TIERS32.items():
         if not want or name in want:
             gen_tier32(name, t)

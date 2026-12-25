@@ -505,20 +505,19 @@ private theorem tiny_asin {slow : Fn1D} (hs : AsinSpec64 slow.run 0) :
     · exact e
     · rw [e]; exact s3 x fx h0
 
-/-- **`atan`**: a table that passes, with a faithful slow path. -/
-theorem atan_spec {A : Anch} (hS : Std A) (ha : A.asn = false) (hA : ∀ p < A.N, A.ok p = true)
-    {D : ℕ} {p : ℤ} (hp : 0 ≤ p) (he : EndOK p D) (hD : 0 < D) {os mid : List SL.Op} {cs : List Col}
-    (ho : OpsOK os mid cs) (hl : 2 ≤ cs.length) (hT : TabOK A 8 mid D cs) {slow : Fn1D}
-    (hs : AtanSpec64 slow.run 0) (cold name : String) :
-    AtanSpec64 (fn wLoT wHiT false cs os (v# 0) slow cold name).run p := by
+/-- **`atan` around a kernel** within `2^p` ulp, with a faithful slow path. -/
+theorem atan_shell {K g : Binary64 → Binary64} {slow : Fn1D}
+    (hr : ∀ x, g x = quickShellF wLoT wHiT K (outF wLoT (v# 0) slow) x) {p : ℤ} (hp : 0 ≤ p)
+    (hk : ∀ x : Binary64, Fin64 x → |val x| ≤ 2 ^ 8 → 1 / 2 ^ 60 ≤ |val x| / 2 ^ 8 → val x ^ 2 ≤ xMax false →
+      1 / 2 ^ 100 ≤ |Real.arctan (val x)| →
+      Fin64 (K x) ∧ |val (K x) - Real.arctan (val x)| ≤ 2 ^ p * ulp (Real.arctan (val x)))
+    (hs : AtanSpec64 slow.run 0) : AtanSpec64 g p := by
   obtain ⟨s1, s2, s3, s4, s5⟩ := tiny_atan hs
   have sh := fun x => quickShell_ge (lo := wLoT) (hi := wHiT) (Lo := 1 / 2 ^ 27) (Hi := 255)
     (by decide) (by decide) (by decide)
     (by change wordAbs 0x3e40000000000000 = _; unfold wordAbs; norm_num)
-    (by change wordAbs 0x406fe00000000000 = _; unfold wordAbs; norm_num) (ker false cs os) (outF wLoT (v# 0) slow) x
-  have hr := fun x => fn_run wLoT wHiT false cs os (v# 0) slow cold name x
-  have hslow : ∀ x : Binary64, (Fin64 x → val x = 0) →
-      (fn wLoT wHiT false cs os (v# 0) slow cold name).run x = outF wLoT (v# 0) slow x := by
+    (by change wordAbs 0x406fe00000000000 = _; unfold wordAbs; norm_num) K (outF wLoT (v# 0) slow) x
+  have hslow : ∀ x : Binary64, (Fin64 x → val x = 0) → g x = outF wLoT (v# 0) slow x := by
     intro x hx
     rw [hr]
     refine (sh x).resolve_left fun h => ?_
@@ -529,50 +528,55 @@ theorem atan_spec {A : Anch} (hS : Std A) (ha : A.asn = false) (hA : ∀ p < A.N
   · rw [hr]
     rcases sh x with ⟨-, h1, h2, e⟩ | e
     · rw [e]
-      have k := ker_spec hS hA ho hl hT hD fx (by norm_num; linarith only [h2])
-        (by norm_num at h1 ⊢; linarith only [h1]) (by
-          rw [ha]; simp only [xMax, Bool.false_eq_true, ↓reduceIte]
+      exact hk x fx (by norm_num; linarith only [h2]) (by norm_num at h1 ⊢; linarith only [h1]) (by
+          simp only [xMax, Bool.false_eq_true, ↓reduceIte]
           rw [← sq_abs]
           have := mul_self_le_mul_self (abs_nonneg _) h2.le
-          rw [← sq] at this; norm_num at this ⊢; linarith only [this])
-      rw [ha] at k
-      simp only [F, Bool.false_eq_true, ↓reduceIte] at k
-      exact he k fx (by linarith only [h2]) (atan_big h1)
+          rw [← sq] at this; norm_num at this ⊢; linarith only [this]) (atan_big h1)
     · rw [e]; exact ⟨(s1 x fx).1, ulp_weaken hp (s1 x fx).2⟩
   · rw [hslow x fun f => absurd f (sp64_nan_not_fin hx)]; exact s2 x hx
   · rw [hslow _ fun f => absurd f (by decide)]; exact s3
   · rw [hslow _ fun f => absurd f (by decide)]; exact s4
   · rw [hslow x fun _ => h0]; exact s5 x fx h0
 
+/-- **`atan`**: a table that passes, with a faithful slow path. -/
+theorem atan_spec {A : Anch} (hS : Std A) (ha : A.asn = false) (hA : ∀ p < A.N, A.ok p = true)
+    {D : ℕ} {p : ℤ} (hp : 0 ≤ p) (he : EndOK p D) (hD : 0 < D) {os mid : List SL.Op} {cs : List Col}
+    (ho : OpsOK os mid cs) (hl : 2 ≤ cs.length) (hT : TabOK A 8 mid D cs) {slow : Fn1D}
+    (hs : AtanSpec64 slow.run 0) (cold name : String) :
+    AtanSpec64 (fn wLoT wHiT false cs os (v# 0) slow cold name).run p :=
+  atan_shell (fun x => fn_run wLoT wHiT false cs os (v# 0) slow cold name x) hp (fun x fx h1 h0 hx hf => by
+    have k := ker_spec hS hA ho hl hT hD fx h1 h0 (by rwa [ha])
+    rw [ha] at k
+    simp only [F, Bool.false_eq_true, ↓reduceIte] at k
+    exact he k fx (h1.trans (by norm_num)) hf) hs
+
 theorem asin_big {x : ℝ} (h : 1 / 2 ^ 26 ≤ |x|) (h1 : |x| ≤ 1) : 1 / 2 ^ 100 ≤ |Real.arcsin x| :=
   le_trans (le_trans (by norm_num) h) (abs_le_arcsin h1)
 
-/-- **`asin`**: a table that passes, with a faithful slow path. -/
-theorem asin_spec {A : Anch} (hS : Std A) (ha : A.asn = true) (hA : ∀ p < A.N, A.ok p = true)
-    {D : ℕ} {p : ℤ} (hp : 0 ≤ p) (he : EndOK p D) (hD : 0 < D) {os mid : List SL.Op} {cs : List Col}
-    (ho : OpsOK os mid cs) (hl : 2 ≤ cs.length) (hT : TabOK A 0 mid D cs) {slow : Fn1D}
-    (hs : AsinSpec64 slow.run 0) (cold name : String) :
-    AsinSpec64 (fn wLoS wHiS true cs os (v# 0) slow cold name).run p := by
+/-- **`asin` around a kernel** within `2^p` ulp, with a faithful slow path. -/
+theorem asin_shell {K g : Binary64 → Binary64} {slow : Fn1D}
+    (hr : ∀ x, g x = quickShellF wLoS wHiS K (outF wLoS (v# 0) slow) x) {p : ℤ} (hp : 0 ≤ p)
+    (hk : ∀ x : Binary64, Fin64 x → |val x| ≤ 1 → 1 / 2 ^ 60 ≤ |val x| → val x ^ 2 ≤ xMax true →
+      1 / 2 ^ 100 ≤ |Real.arcsin (val x)| →
+      Fin64 (K x) ∧ |val (K x) - Real.arcsin (val x)| ≤ 2 ^ p * ulp (Real.arcsin (val x)))
+    (hs : AsinSpec64 slow.run 0) : AsinSpec64 g p := by
   obtain ⟨s1, s2, s3⟩ := tiny_asin hs
   have hHi : wordAbs wHiS.toNat = 16351 / 16384 := by
     change wordAbs 0x3fefef8000000000 = _; unfold wordAbs; norm_num
   have sh := fun x => quickShell_ge (lo := wLoS) (hi := wHiS) (Lo := 1 / 2 ^ 26)
     (Hi := 16351 / 16384) (by decide) (by decide) (by decide)
-    (by change wordAbs 0x3e50000000000000 = _; unfold wordAbs; norm_num) hHi (ker true cs os) (outF wLoS (v# 0) slow) x
-  have hr := fun x => fn_run wLoS wHiS true cs os (v# 0) slow cold name x
+    (by change wordAbs 0x3e50000000000000 = _; unfold wordAbs; norm_num) hHi K (outF wLoS (v# 0) slow) x
   refine ⟨fun x fx h1 => ?_, fun x hx => ?_, fun x fx h0 => ?_⟩
   · rw [hr]
     rcases sh x with ⟨-, h1, h2, e⟩ | e
     · rw [e]
-      have k := ker_spec hS hA ho hl hT hD fx (by norm_num at h2 ⊢; linarith only [h2])
-        (by norm_num at h1 ⊢; linarith only [h1]) (by
-          rw [ha]; simp only [xMax, ↓reduceIte]
+      exact hk x fx (by norm_num at h2 ⊢; linarith only [h2]) (by norm_num at h1 ⊢; linarith only [h1]) (by
+          simp only [xMax, ↓reduceIte]
           rw [← sq_abs]
           have := mul_self_le_mul_self (abs_nonneg _) h2.le
           rw [← sq] at this; norm_num at this ⊢; linarith only [this])
-      rw [ha] at k
-      simp only [F, ↓reduceIte] at k
-      exact he k fx (by norm_num at h2; linarith only [h2]) (asin_big h1 (by linarith only [h2]))
+        (asin_big h1 (by linarith only [h2]))
     · rw [e]; exact ⟨(s1 x fx h1).1, ulp_weaken hp (s1 x fx h1).2⟩
   · rw [hr, (sh x).resolve_left fun h => hx ⟨h.1, by
       have := h.2.2.1; norm_num at this; linarith only [this]⟩]
@@ -580,5 +584,17 @@ theorem asin_spec {A : Anch} (hS : Std A) (ha : A.asn = true) (hA : ∀ p < A.N,
   · rw [hr, (sh x).resolve_left fun h => by
       have := h.2.1; rw [h0, abs_zero] at this; norm_num at this]
     exact s3 x fx h0
+
+/-- **`asin`**: a table that passes, with a faithful slow path. -/
+theorem asin_spec {A : Anch} (hS : Std A) (ha : A.asn = true) (hA : ∀ p < A.N, A.ok p = true)
+    {D : ℕ} {p : ℤ} (hp : 0 ≤ p) (he : EndOK p D) (hD : 0 < D) {os mid : List SL.Op} {cs : List Col}
+    (ho : OpsOK os mid cs) (hl : 2 ≤ cs.length) (hT : TabOK A 0 mid D cs) {slow : Fn1D}
+    (hs : AsinSpec64 slow.run 0) (cold name : String) :
+    AsinSpec64 (fn wLoS wHiS true cs os (v# 0) slow cold name).run p :=
+  asin_shell (fun x => fn_run wLoS wHiS true cs os (v# 0) slow cold name x) hp (fun x fx h1 h0 hx hf => by
+    have k := ker_spec hS hA ho hl hT hD fx (by simpa using h1) (by simpa using h0) (by rwa [ha])
+    rw [ha] at k
+    simp only [F, ↓reduceIte] at k
+    exact he k fx (h1.trans (by norm_num)) hf) hs
 
 end Mathri.Atan.Geo

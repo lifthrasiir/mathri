@@ -104,7 +104,7 @@ theorem tabOKc4 {A : Anch} {ok : ℕ → List ℕ → Bool} {T U : List (BitVec 
     TabOKc A ok (cols4 T U) := ⟨hc, fun r hr => (onCell_eq _ _ _ _).symm.trans (pairs4 h r (hr.trans_eq (nR_two _)))⟩
 
 /-- What a cell gives of `x`. -/
-private theorem rowR_ge {A : Anch} (hS : A.S ≤ 64) {p : ℕ} {x : ℝ} (hW : A.In p (x ^ 2)) :
+theorem rowR_ge {A : Anch} (hS : A.S ≤ 64) {p : ℕ} {x : ℝ} (hW : A.In p (x ^ 2)) :
     |x| * 2 ^ 256 ≤ rowR A p := by
   have hp : (0 : ℝ) < 2 ^ A.S := by positivity
   have h1 := (abs_le.1 hW).2
@@ -367,7 +367,7 @@ theorem ker4c {A : Anch} (hS : Std A) (ha : A.asn = true) (hA : ∀ p < A.N, A.o
 
 /-! ## The last rounding -/
 
-private theorem f_le (x : ℝ) : Real.arccos x ≤ 4 := (Real.arccos_le_pi _).trans Real.pi_le_four
+theorem f_le (x : ℝ) : Real.arccos x ≤ 4 := (Real.arccos_le_pi _).trans Real.pi_le_four
 
 private theorem big4 : (8 : ℝ) ≤ 2 ^ (1023 : ℤ) := by
   calc (8 : ℝ) = 2 ^ (3 : ℤ) := by norm_num
@@ -470,19 +470,18 @@ private theorem tiny_acos {slow : Fn1D} (hs : AcosSpec64 slow.run 0) :
     exact s2 x hx
 
 /-- The whole function around a kernel. -/
-private theorem acos_shell {cs : List Col} {os : List SL.Op} {p : ℤ} (hp : 0 ≤ p)
+theorem acos_shell {K g : Binary64 → Binary64} {slow : Fn1D}
+    (hr : ∀ x, g x = quickShellF wLoC wHiS K (outF wLoC (.f64 0x3ff921fb54442d18) slow) x) {p : ℤ} (hp : 0 ≤ p)
     (hk : ∀ x : Binary64, Fin64 x → |val x| ≤ 1 → 1 / 2 ^ 60 ≤ |val x| → val x ^ 2 ≤ xMax true →
-      Fin64 (ker true cs os x) ∧
-        |val (ker true cs os x) - Real.arccos (val x)| ≤ 2 ^ p * ulp (Real.arccos (val x)))
-    {slow : Fn1D} (hs : AcosSpec64 slow.run 0) (cold name : String) :
-    AcosSpec64 (fn wLoC wHiS true cs os (.f64 0x3ff921fb54442d18) slow cold name).run p := by
+      Fin64 (K x) ∧
+        |val (K x) - Real.arccos (val x)| ≤ 2 ^ p * ulp (Real.arccos (val x)))
+    (hs : AcosSpec64 slow.run 0) : AcosSpec64 g p := by
   obtain ⟨s1, s2⟩ := tiny_acos hs
   have hHi : wordAbs wHiS.toNat = 16351 / 16384 := by
     change wordAbs 0x3fefef8000000000 = _; unfold wordAbs; norm_num
   have sh := fun x => quickShell_ge (lo := wLoC) (hi := wHiS) (Lo := 1 / 2 ^ 55) (Hi := 16351 / 16384)
     (by decide) (by decide) (by decide)
-    (by change wordAbs 0x3c80000000000000 = _; unfold wordAbs; norm_num) hHi (ker true cs os) (outF wLoC (.f64 0x3ff921fb54442d18) slow) x
-  have hr := fun x => fn_run wLoC wHiS true cs os (.f64 0x3ff921fb54442d18) slow cold name x
+    (by change wordAbs 0x3c80000000000000 = _; unfold wordAbs; norm_num) hHi K (outF wLoC (.f64 0x3ff921fb54442d18) slow) x
   refine ⟨fun x fx h1 => ?_, fun x hx => ?_⟩
   · rw [hr]
     rcases sh x with ⟨-, h1, h2, e⟩ | e
@@ -504,16 +503,17 @@ theorem acos_spec8 {A : Anch} (hS : Std A) (ha : A.asn = true) (hA : ∀ p < A.N
     (hD : 2 ^ 54 ≤ D) {cs : List Col} (hl : cs.length = 10) (hT : TabOKc A (rowOKc A mid8c D) cs)
     {slow : Fn1D} (hs : AcosSpec64 slow.run 0) (cold name : String) :
     AcosSpec64 (fn wLoC wHiS true cs ops8c (.f64 0x3ff921fb54442d18) slow cold name).run 0 :=
-  acos_shell le_rfl (fun x fx h1 h0 hx => by
+  acos_shell (fun x => fn_run wLoC wHiS true cs ops8c (.f64 0x3ff921fb54442d18) slow cold name x) le_rfl (fun x fx h1 h0 hx => by
     rw [zpow_zero, one_mul]
-    exact (ker8c hS ha hA (lt_of_lt_of_le (by norm_num) hD) hl hT fx h1 h0 hx).faithful hD (f_le _)) hs _ _
+    exact (ker8c hS ha hA (lt_of_lt_of_le (by norm_num) hD) hl hT fx h1 h0 hx).faithful hD (f_le _)) hs
 
 /-- **The lower tiers of `acos`.** -/
 theorem acos_spec4 {A : Anch} (hS : Std A) (ha : A.asn = true) (hA : ∀ p < A.N, A.ok p = true) {D p : ℕ}
     (hD : 0 < D) (hp : 2 ^ 53 / (D : ℝ) + 3 ≤ 2 ^ p) {cs : List Col} (hl : cs.length = 6)
     (hT : TabOKc A (rowOKr A mid4c D) cs) {slow : Fn1D} (hs : AcosSpec64 slow.run 0) (cold name : String) :
     AcosSpec64 (fn wLoC wHiS true cs ops4c (.f64 0x3ff921fb54442d18) slow cold name).run p :=
-  acos_shell (by positivity) (fun x fx h1 h0 hx =>
-    (ker4c hS ha hA hD hl hT fx h1 h0 hx).within hD hp fx (f_le _)) hs _ _
+  acos_shell (fun x => fn_run wLoC wHiS true cs ops4c (.f64 0x3ff921fb54442d18) slow cold name x)
+    (by positivity) (fun x fx h1 h0 hx =>
+    (ker4c hS ha hA hD hl hT fx h1 h0 hx).within hD hp fx (f_le _)) hs
 
 end Mathri.Atan.Geo

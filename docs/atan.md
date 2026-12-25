@@ -171,6 +171,24 @@ The range is `2^-27 ≤ |x| < 255` for `atan`, `2^-26 ≤ |x| < 0x1.fef8p-1`, ju
 | `asin_p18` | 2<sup>18</sup> ulp | 1.8·10<sup>5</sup> ulp |
 | `acos_p19` | 2<sup>19</sup> ulp | 2.9·10<sup>5</sup> ulp |
 
+**Without FMA** the scalar `asin_p0`, `acos_p0` and the three lower tiers run on the same tables (`Mathri/Atan/F64/NoFma/Geo*.lean`, theorems `asin_spec8n`, `acos_spec8n`, `atan_spec4n`, `asin_spec4n`, `acos_spec4n`, instances in `P0/NoFma/GeoInst.lean` and `P{22,18,19}/NoFma/Gen.lean`, no axiom). The lower tiers take each `fma` as two operations. For `p0`, `xh` is `x` with its 27 low bits cleared and `xl = x - xh`:
+
+    t = (xh·xh - w) + xl·(x + xh)
+    asin:  xh·c0 + (xl·c0 + (x·t)·q)
+    acos:  p = xh·c0,  s + e = C - p,  s + ((e - xl·c0) + (Cl - (x·t)·q))
+
+`xh·xh` is exact, and so is `xh·c0`, since `c0` has 26 bits; that is what the 26 bits are for. The proof starts the same analysis of the rows from the larger errors of `t` and of the two halves of `x·c0` (`t_split`, `runN`). On an x86 virtual machine, built for `x86-64-v2` (time-stamp counter ticks, latency / throughput, the minimum of 50 interleaved rounds):
+
+| | before | on cells |
+|---|---|---|
+| `asin_p0` | 101 / 32.2 | 38.0 / 9.5 |
+| `acos_p0` | 102 / 35.7 | 39.3 / 11.1 |
+| `atan_p27` (now `_p22`) | 41.6 / 12.0 | 30.3 / 5.1 |
+| `asin_p26` (now `_p18`) | 34.7 / 9.3 | 31.0 / 5.5 |
+| `acos_p26` (now `_p19`) | 34.0 / 10.3 | 35.4 / 5.6 |
+
+`atan_p0` without FMA stays as it was: on its cells it gained 16% of latency and lost 11 to 29% of throughput. `asin_p2` and `asin_p10` run `asin_p0` (latency up 7 to 9%, throughput a fifth to a third less time); `acos_p2`, whose latency is 11% below that of `acos_p0`, stays.
+
 The lanes of an SPMD version would load a row each, so the SPMD versions keep the programs without tables: those of `p0` through `Rung.spmd`, and below it `rungAt` pairs a scalar program with the `p2`, `p10`, `p12`, `p26` or `p27` of the [next sections](#within-2n-ulp-atan_p3-_p12-_p27-asin_p2-acos_p2-_p10-_p26). A name between two of the new tiers, such as `asin_p10`, runs `p0` in scalar code.
 
 ### Faithful
@@ -206,7 +224,7 @@ The coefficients are fitted with rounding in the loop: each coefficient is round
 
 The generic part is in `Mathri/Atan/F64/Pn*.lean`. That part covers the shell of special inputs, which is that of `p0`, in `PnShell.lean`; the tail; and the three reductions (`pnAtanF_spec`, `pnAsinF_spec`, `pnAcosF_spec`). Each takes `AtanPolyOK` or `AsinPolyOK` and three numeric conditions on `N`.
 
-Without FMA, `atan_p27` (in its SPMD versions only) and `asin_p2`, `_p10`, `_p26` and `acos_p2`, `_p26` have programs of their own (`…NoFma`, `Mathri.Atan.pnAtanGIR true` …): the same coefficients, with each `fma(a, b, c)` computed as `RN(RN(a·b) + c)`, in the polynomial (`AtanPolyNf`, `AsinPolyNf`) and in the tail (`pnTailG true`). The tail bound `pnK EP MP` covers the extra rounding of `m·p` when the evaluation is within `pnEP0 true EP MP = EP − (MP + EP)·2^-53` of `P`, so the reductions' theorems (`pnAtanF_spec` …) hold for both forms; they are proved at the same steps as with FMA. The scalar `atan_p27` without FMA would have the lower throughput of the two, so the scalar name runs `p0` (`rungAt`). The other FMA-free `pN` names (`atan_p3`, `_p12`, and `atan2`'s) run the FMA-free `p0` program, and the FMA-free `acos_p10` … `_p25` run `acos_p2` (`Inst.acos_p10NoFma` is proved but not in the ladder: it gained 2–9% on `p2`).
+Without FMA, `atan_p27` (in its SPMD versions only) and `asin_p2`, `_p10`, `_p26` and `acos_p2`, `_p26` have programs of their own (`…NoFma`, `Mathri.Atan.pnAtanGIR true` …): the same coefficients, with each `fma(a, b, c)` computed as `RN(RN(a·b) + c)`, in the polynomial (`AtanPolyNf`, `AsinPolyNf`) and in the tail (`pnTailG true`). The tail bound `pnK EP MP` covers the extra rounding of `m·p` when the evaluation is within `pnEP0 true EP MP = EP − (MP + EP)·2^-53` of `P`, so the reductions' theorems (`pnAtanF_spec` …) hold for both forms; they are proved at the same steps as with FMA. The scalar names run the [cells of x²](#cells-of-x) without FMA from `atan_p22`, `asin_p18` and `acos_p19` on (`rungAt`). The other FMA-free `pN` names (`atan_p3`, `_p12`, and `atan2`'s) run the FMA-free `p0` program, and the FMA-free `acos_p10` … `_p25` run `acos_p2` (`Inst.acos_p10NoFma` is proved but not in the ladder: it gained 2–9% on `p2`).
 
 ## Correct rounding
 
