@@ -203,7 +203,7 @@ public import Mathri.Atan2.F64.IN.Inst
 public import Mathri.Atan2.F64.IN.Z
 public import Mathri.Atan2.F64.P0.Inst
 public import Mathri.Atan2.F64.P0.XInst
-public import Mathri.Atan2.F64.P0.Z
+public import Mathri.Atan2.F64.P0.Row
 public import Mathri.Atan2.F64.P3.Row
 public import Mathri.Atan2.F64.P4.NoFma.Row
 public import Mathri.Atan2.F64.P6.Row
@@ -271,7 +271,7 @@ public import Mathri.Atanpi.F64.IN.AsinGen
 public import Mathri.Atanpi.F64.IN.AcosGen
 public import Mathri.Atanpi.F64.P0.AcosGen
 public import Mathri.Atanpi.F64.P0.Atan2Gen
-public import Mathri.Atanpi.F64.P0.Atan2Z
+public import Mathri.Atanpi.F64.P0.Atan2Row
 public import Mathri.Atanpi.F64.CR.Atan2Gen
 public import Mathri.Atanpi.F64.CR.Atan2ZGen
 public import Mathri.Atanpi.F64.IN.Atan2Gen
@@ -1340,11 +1340,11 @@ def atan2pi : Fam where
   ladder := [
     prog Atanpi.ofAtan2pi Atanpi.F64.P6.Atan2Row.atan2pi_p6,
     prog Atanpi.ofAtan2pi Atanpi.F64.P4.Atan2Row.atan2pi_p4,
-    prog Atanpi.ofAtan2pi Atanpi.F64.P0.Atan2Z.p0,
+    prog Atanpi.ofAtan2pi Atanpi.F64.P0.Atan2Row.p0,
     progV Atanpi.ofAtan2piCR Atanpi.F64.CR.Atan2ZGen.cr Atanpi.F64.CR.Atan2Gen.cr]
   ladderNoFma := [prog Atanpi.ofAtan2pi Atanpi.F64.P6.NoFma.Atan2Row.atan2pi_p6,
     prog Atanpi.ofAtan2pi Atanpi.F64.P4.NoFma.Atan2Row.atan2pi_p4,
-    prog Atanpi.ofAtan2pi Atanpi.F64.P0.Atan2Gen.p0NoFma,
+    prog Atanpi.ofAtan2pi Atanpi.F64.P0.Atan2Row.p0NoFma,
     prog Atanpi.ofAtan2piCR Atanpi.F64.CR.Atan2ZGen.crNoFma]
   work := [prog Atanpi.ofAtan2pi Atanpi.F64.P13.Atan2Gen.p13]
 
@@ -2321,11 +2321,11 @@ def atan2 : Fam where
   F := Atan2.atan2
   ladder := [prog Atan2.ofAtan2 Atan2.F64.P6.Row.atan2_p6,
     prog Atan2.ofAtan2 Atan2.F64.P3.Row.atan2_p3,
-    progV Atan2.ofAtan2 Atan2.F64.P0.Z.atan2_p0 Atan2.F64.P0.XInst.atan2_p0,
+    prog Atan2.ofAtan2 Atan2.F64.P0.Row.atan2_p0,
     progV Atan2.ofAtan2CR Atan2.F64.CR.ZInst.atan2_cr Atan2.F64.CR.Inst.atan2_cr]
   ladderNoFma := [prog Atan2.ofAtan2 Atan2.F64.P6.NoFma.Row.atan2_p6,
     prog Atan2.ofAtan2 Atan2.F64.P4.NoFma.Row.atan2_p4,
-    prog Atan2.ofAtan2 Atan2.F64.P0.Inst.atan2_p0NoFma,
+    prog Atan2.ofAtan2 Atan2.F64.P0.Row.atan2_p0NoFma,
     prog Atan2.ofAtan2CR Atan2.F64.CR.ZInst.atan2_crNoFma]
   work := [prog Atan2.ofAtan2 Atan2.F64.P27.Inst.atan2_p27,
     prog Atan2.ofAtan2 Atan2.F64.P12.Inst.atan2_p12]
