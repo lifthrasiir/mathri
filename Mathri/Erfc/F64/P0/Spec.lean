@@ -30,9 +30,9 @@ open Mathri.Erfc.F64.Data (words)
 
 /-! ## The programs compute the models -/
 
-theorem c64BigIR_evalM (dir : Bool) (m : Mode) (pool : Nat → Binary32) (W : C64Words)
-    (ax ux : BitVec 64) (x : Binary64) :
-    (c64BigIR (Γ := []) dir W).evalM m pool (.cons ax (.cons ux (.cons x .nil))) =
+theorem c64BigIR_evalM {Γ : List Ty} (dir : Bool) (m : Mode) (pool : Nat → Binary32) (W : C64Words)
+    (ax ux : BitVec 64) (x : Binary64) (ρ : Env Γ) :
+    (c64BigIR dir W).evalM m pool (.cons ax (.cons ux (.cons x ρ))) =
       c64BigF dir m W x ax := by
   unfold c64BigIR c64BigF c64BigM c64BigFinIR c64BigFin c64Scale c64Comb c64U c64W c64Z c64Sh c64Sq
     c64J

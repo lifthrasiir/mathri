@@ -164,11 +164,18 @@ The printed C agrees with MPFR and CORE-MATH in round-to-nearest on `tests/rando
 
 ## `_p0`, `_p5` and `_in` with FMA
 
-As for `erf` ([erf.md](erf.md#_p0-_p4-and-_in-with-fma)), in round-to-nearest and with no axiom but in the cold function of `_in`; the older programs, as `mathri_erfc_p0_full`, `mathri_erfc_p5_full` and `mathri_erfc_in_full`, take the inputs outside the tables.
+As for `erf` ([erf.md](erf.md#_p0-_p4-and-_in-with-fma)), in round-to-nearest and with no axiom but in the program that `_in` keeps. Outside the tables, `_p0` and `_p5` share (`Mathri/Erfc/F64/Row/Tail.lean`):
 
-* **`mathri_erfc_p0`** (`Mathri.Erfc.F64.P0.Row.Gen`): the first stage of `_cr` without its rounding test, for `|x| ≥ 2^-60` and `-95.5/16 < x < 32.5/16`.
-* **`mathri_erfc_in`** (`Mathri.Erfc.F64.IN.Row.Gen`): the same kernel value and range with the neighbour test, its `w` from the constant of the row's rounding test for the sign of `x`.
-* **`mathri_erfc_p5`** (`Mathri.Erfc.F64.P5.Row.Gen`): the table of `mathri_erfcf_cr` ([erfcf.md](erfcf.md#the-cells-of-_cr-with-fma)) on the binary64 argument, within `2^-49·erfc x` for `|x| ≥ 2^-149` and `-251/64 < x < 191/64`.
+    27.25 ≤ x:       +0
+    x ≤ -95/16:      2
+    |x| < 2^-30:     1 - x·RN(2/√π), and NaN for NaN
+    the rest:        the big path of the program above, as the function `erfc_big`
+
+The SPMD versions choose among the first three without a branch and run the big path only for a lane that needs it.
+
+* **`mathri_erfc_p0`** (`Mathri.Erfc.F64.P0.Row.Gen`): the first stage of `_cr` without its rounding test, for `|x| ≥ 2^-30` and `-95.5/16 < x < 32.5/16`.
+* **`mathri_erfc_in`** (`Mathri.Erfc.F64.IN.Row.Gen`): the same kernel value and range with the neighbour test, its `w` from the constant of the row's rounding test for the sign of `x`, from `|x| = 2^-60` on. Where the ends are those next to `0`, `1` or `2` they are constants (`Mathri.Erfc.erfcInTail`); the other inputs, and those that fail the test, take the program below, `mathri_erfc_in_full`.
+* **`mathri_erfc_p5`** (`Mathri.Erfc.F64.P5.Row.Gen`): the table of `mathri_erfcf_cr` ([erfcf.md](erfcf.md#the-cells-of-_cr-with-fma)) on the binary64 argument, within `2^-49·erfc x` for `|x| ≥ 2^-30` and `-125/32 < x < 191/64`: the certificates of its cells hold for every real argument. For `-95/16 < x ≤ -125/32` the result is `2 - erfc |x|`, by the big path.
 
 Outside round-to-nearest `_p0` and `_p5` run `mathri_erfc_p0_any` and `mathri_erfc_p5_any` below `|x| = 26`, as before.
 

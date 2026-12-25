@@ -29,7 +29,7 @@ def erfcRowF (T : List (BitVec 64)) (g : Binary64 → Binary64) (x : Binary64) :
 
 /-- `erfc` to nearest. -/
 def erfcRowIR (T : List (BitVec 64)) (g : Fn1D) (cold : String) : Exp [.f64] .f64 :=
-  erfcHeadIR T
+  erfcHeadIR rcLo rcP T
     -- [l, s, …], then [c, y, l, s, zs, z, r', r, S, a, m, ax, ux, x]
     (.let_ (.add64 (v# 1) (v# 0)) <|
      .let_ (rwIR T (v# 5) 12) <|
@@ -40,7 +40,7 @@ def erfcRowIR (T : List (BitVec 64)) (g : Fn1D) (cold : String) : Exp [.f64] .f6
 theorem erfcRowIR_eval (T : List (BitVec 64)) (g : Fn1D) (cold : String) (x : Binary64) :
     (erfcRowIR T g cold).eval (.cons x .nil) = erfcRowF T g.run x := by
   unfold erfcRowF
-  refine erfcHeadIR_eval T ?_ rfl
+  refine erfcHeadIR_eval rcLo rcP T ?_ rfl
   rw [let_eval, let_eval]
   exact ite_eval rfl rfl rfl
 

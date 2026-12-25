@@ -1,7 +1,7 @@
 /-
-`mathri_erfc_p5` with FMA: the cells of `mathri_erfcf_cr` on a binary64 argument (`Mathri.Erf.est64Fn`), with
-the program of `Mathri.Erfc.F64.P5.GenFma` elsewhere. No axiom. Outside round-to-nearest that program's
-`mathri_erfc_p5_any` runs below `|x| = 26` (`alt`).
+`mathri_erfc_p5` with FMA: the cells of `mathri_erfcf_cr` on a binary64 argument (`Mathri.Erfc.erfcP5Fn`). No
+axiom. Outside round-to-nearest `mathri_erfc_p5_any` runs below `|x| = 26`, the program of
+`Mathri.Erfc.F64.P5.GenFma` (`alt`).
 -/
 module
 
@@ -19,10 +19,10 @@ open Mathri.Erfc Mathri.F64
 
 /-- `mathri_erfc_p5` with FMA. -/
 def p5 : CertifiedErfc where
-  fn := Mathri.Erf.est64Fn ⟨5, 125, 221, Mathri.Erfc.F32.CR.Estrin.Data.T⟩ GenFma.p5.fn "erfc_p5_full" "mathri_erfc_p5"
+  fn := erfcP5Fn Mathri.Erfc.F32.CR.Estrin.Data.T "mathri_erfc_p5"
   p := 5
   theorem_ := "Mathri.Erfc.F64.P5.Row.Gen.p5"
-  sound := est64ErfcFn_spec Mathri.Erfc.F32.CR.Estrin.Gen.ok GenFma.p5.sound _ _
+  sound := erfcP5Fn_spec Mathri.Erfc.F32.CR.Estrin.Gen.ok _
 
 /-- `mathri_erfc_p5` outside round-to-nearest: `mathri_erfc_p5_any` below `|x| = 26`. -/
 def alt : AltMode64 :=

@@ -12,10 +12,12 @@ nearest, as `Mathri.Erf.F32.MagicRed` for binary32:
 module
 
 public import Mathri.F64.Ops
+import Mathri.F64.Sign
 import Mathri.F64.Bits
 import Mathri.F64.EFT
 import Mathri.F64.Exact
 import Mathri.F64.FastSum
+import Mathri.F64.Scale
 import Mathri.F64.Word
 import FloatLib.Floats.Formats.BinaryInterchange.Configured.MixedError.Rounding
 
@@ -149,5 +151,69 @@ theorem magic_red64 {k J N : ℕ} (hk : k = 4 ∨ k = 5) (hJ : J ≤ 2 ^ 10) (hN
     exact this.trans (by norm_num))
   refine ⟨hxf, htf, by rw [htv, ek], hd, hf, ?_⟩
   rw [sub_exact hf hg, htv, ek]
+
+/-- `-125/32 < x < 191/64` lies in the cells `0 … 220`, of width `1/32`, the first centred on `-125/32`. -/
+theorem magic_lt64 {x : Binary64} (hx : Fin64 x) (h1 : -(125 / 32) < val x) (h2 : val x < 191 / 64) :
+    (mag64I 5 125 x).toNat < 221 := by
+  obtain ⟨fM, vM⟩ := F64.of_decodes (w := mag64W 5) (q := 211106232532992) (by decide +kernel)
+  change Fin64 (mag64M 5) at fM
+  change val (mag64M 5) = _ at vM
+  push_cast at vM
+  have g : ∀ i : ℤ, |i| < 2 ^ 53 → OnGrid ((i : ℝ) / 32) := fun i hi => by
+    have := onGrid_of_int i (-5) hi (by norm_num)
+    rwa [show (2 : ℝ) ^ (-5 : ℤ) = 1 / 32 by norm_num, ← div_eq_mul_one_div] at this
+  have fs : Fin64 (mag64S 5 x) := add_fin hx fM (by
+    rw [vM]
+    refine le_trans ?_ (zpow_le_zpow_right₀ (by norm_num) (show (60 : ℤ) ≤ 1023 by norm_num))
+    norm_num; rw [abs_le]; constructor <;> linarith only [h1, h2])
+  have vs : val (mag64S 5 x) = Model.roundAt fmt (val x + 211106232532992) := by
+    rw [← vM]; exact add_val fs
+  have r2 : 211106232532992 - 125 / 32 ≤ val (mag64S 5 x) := by
+    have := rn_ge (g 6755399441055619 (by norm_num)) (z := val x + 211106232532992)
+      (by push_cast; linarith only [h1])
+    rw [← vs] at this; push_cast at this; linarith only [this]
+  have r1 : val (mag64S 5 x) ≤ 211106232532992 + 95 / 32 := by
+    by_contra hc
+    push Not at hc
+    have n1 := round_nearest (g 6755399441055839 (by norm_num)) (val x + 211106232532992)
+    rw [← vs] at n1
+    push_cast at n1
+    rcases lt_or_ge (val x) (95 / 32) with k | k
+    · have := rn_le (g 6755399441055839 (by norm_num)) (z := val x + 211106232532992)
+        (by push_cast; linarith only [k])
+      rw [← vs] at this; push_cast at this; linarith only [this, hc]
+    · rw [abs_of_nonpos (by linarith only [k] : 6755399441055839 / 32 - (val x + 211106232532992) ≤ 0)] at n1
+      have hge : (211106232532992 : ℝ) + 96 / 32 ≤ val (mag64S 5 x) := by
+        obtain ⟨m, hm⟩ := exists_int_of_le (onGrid_val fs) 47 (by
+          rw [abs_of_pos (by linarith only [hc])]; norm_num; linarith only [hc])
+        norm_num at hm
+        rw [hm] at hc ⊢
+        have : (6755399441055839 : ℝ) < m := by linarith only [hc]
+        have : 6755399441055840 ≤ m := by exact_mod_cast this
+        have : (6755399441055840 : ℝ) ≤ m := by exact_mod_cast this
+        linarith only [this]
+      have := le_abs_self (val (mag64S 5 x) - (val x + 211106232532992))
+      linarith only [this, n1, hge, h2]
+  -- the word
+  have hw := toNatBits_lt64 (mag64S 5 x)
+  have hp : 0 < val (mag64S 5 x) := by linarith only [r2]
+  have hsg : ExecFloat.Binary.toNatBits (mag64S 5 x) < 2 ^ 63 := by
+    by_contra hc
+    exact absurd ((val_word_sign _ fs).2.1 (by omega)) (not_le.2 hp)
+  have e1 : wordAbs (mag64W 5 - 125) = 211106232532992 - 125 / 32 := by unfold wordAbs mag64W; norm_num
+  have e2 : wordAbs (mag64W 5 + 95) = 211106232532992 + 95 / 32 := by unfold wordAbs mag64W; norm_num
+  have c1 := word_cmp fs (c := mag64W 5 - 125) (by unfold mag64W; norm_num)
+  have c2 := word_cmp fs (c := mag64W 5 + 95) (by unfold mag64W; norm_num)
+  rw [Nat.mod_eq_of_lt hsg, abs_of_pos hp] at c1 c2
+  rw [e1] at c1
+  rw [e2] at c2
+  have w1 : mag64W 5 - 125 ≤ ExecFloat.Binary.toNatBits (mag64S 5 x) := by
+    by_contra hc; have := c1.1 (not_le.1 hc); linarith only [this, r2]
+  have w2 : ExecFloat.Binary.toNatBits (mag64S 5 x) ≤ mag64W 5 + 95 := by
+    by_contra hc; have := c2.2.2 (not_le.1 hc); linarith only [this, r1]
+  unfold mag64I
+  rw [BitVec.toNat_sub, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
+  unfold mag64W at w1 w2 ⊢
+  omega
 
 end Mathri.Erf

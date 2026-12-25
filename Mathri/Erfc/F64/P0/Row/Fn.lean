@@ -2,19 +2,18 @@
 The faithful binary64 `erfc` (`p0`) with FMA on the rows of `erfc_cr`'s first stage (docs/erfc.md),
 without its rounding test:
 
-    if 2^-60 ≤ |x| and -95.5/16 < x < 32.5/16:  s, l  with s + l within 2^-56·erfc x of erfc x;  s + l
-    else slow(x)
+    if 2^-30 ≤ |x| and -95.5/16 < x < 32.5/16:  s, l  with s + l within 2^-56·erfc x of erfc x;  s + l
+    else                                        `Mathri.Erfc.erfcTail0`
 
-`slow` is a whole faithful `erfc`, a function of its own: `x` from about `2.03`, the results `1` and `2`,
-the special inputs. No axiom.
+No axiom.
 -/
 module
 
 public import Mathri.Erfc.F64.Row.Head
 public import Mathri.Erfc.F64.Row.Spec
-public import Mathri.Erf.F64.CR.Row.Dir
+public import Mathri.Erfc.F64.Row.Tail
 public import Mathri.Erfc.Spec
-import Mathri.F64.Class
+import Mathri.F64.Word
 
 @[expose] public section
 
@@ -23,40 +22,55 @@ namespace Mathri.Erfc
 open Mathri.IR Mathri.F64 Mathri.Atan Mathri.Erf FloatLib.Floats
 open FloatLib.Numerics (erfc)
 
+/-- The word of `32.5/16` less that of `2^-30`. -/
+def rtP : ℕ := 0x4000400000000000 - 0x3e10000000000000
+
 /-- The Lean model. -/
-def erfcRowP0F (T : List (BitVec 64)) (g : Binary64 → Binary64) (x : Binary64) : Binary64 :=
-  if (absW x - BitVec.ofNat 64 rcLo).toNat < (BitVec.ofNat 64 rcP + (rcM x &&& BitVec.ofNat 64 rcD)).toNat then
+noncomputable def erfcRowP0F (T : List (BitVec 64)) (x : Binary64) : Binary64 :=
+  if (absW x - BitVec.ofNat 64 rtLo).toNat < (BitVec.ofNat 64 rtP + (rcM x &&& BitVec.ofNat 64 rcD)).toNat then
     ztY (erfcRowK T x (f64w (absW x).toNat)).1 (erfcRowK T x (f64w (absW x).toNat)).2
-  else g x
+  else erfcTail0 x
 
 /-- The program. -/
-def erfcRowP0Fn (T : List (BitVec 64)) (slow : Fn1D) (slowName name : String) : Fn1D :=
-  ⟨name, erfcHeadIR T (.add64 (v# 1) (v# 0)) (dirCall slow slowName (v# 3))⟩
+def erfcRowP0Fn (T : List (BitVec 64)) (name : String) : Fn1D :=
+  ⟨name, erfcHeadIR rtLo rtP T (.add64 (v# 1) (v# 0)) erfcTail0IR⟩
 
-theorem erfcRowP0Fn_run (T : List (BitVec 64)) (slow : Fn1D) (slowName name : String)
-    (x : Binary64) : (erfcRowP0Fn T slow slowName name).run x = erfcRowP0F T slow.run x :=
-  erfcHeadIR_eval T rfl rfl
+theorem erfcRowP0Fn_run (T : List (BitVec 64)) (name : String) (x : Binary64) :
+    (erfcRowP0Fn T name).run x = erfcRowP0F T x :=
+  erfcHeadIR_eval rtLo rtP T rfl (erfcTail0IR_eval x)
 
-/-- **The program is faithful**, given a faithful slow path. -/
-theorem erfcRowP0Fn_spec {T : List (BitVec 64)} (hT : ErfcRowOK T) {slow : Fn1D}
-    (hS : ErfcSpec64 slow.run 0) (slowName name : String) :
-    ErfcSpec64 (erfcRowP0Fn T slow slowName name).run 0 := by
-  rw [show (erfcRowP0Fn T slow slowName name).run = erfcRowP0F T slow.run from
-    funext (erfcRowP0Fn_run T slow slowName name)]
-  obtain ⟨g1, g2, g3, g4, g5⟩ := hS
-  have off : ∀ x : Binary64, ¬ (Fin64 x ∧ val x ≠ 0) → erfcRowP0F T slow.run x = slow.run x :=
-    fun x hx => ite_eq_right fun hr => hx ⟨(erfcRow_val hT hr).1, (erfcRow_val hT hr).2.1⟩
-  refine ⟨fun x hx => ?_, fun x hx => ?_, ?_, ?_, fun x hx h0 => ?_⟩
-  · unfold erfcRowP0F
+/-- The range, on the word: within that of the rows; and what is outside it. -/
+private theorem range0 (x : Binary64) :
+    ((absW x - BitVec.ofNat 64 rtLo).toNat < (BitVec.ofNat 64 rtP + (rcM x &&& BitVec.ofNat 64 rcD)).toNat →
+      (absW x - BitVec.ofNat 64 rcLo).toNat < (BitVec.ofNat 64 rcP + (rcM x &&& BitVec.ofNat 64 rcD)).toNat) ∧
+    (¬ (absW x - BitVec.ofNat 64 rtLo).toNat < (BitVec.ofNat 64 rtP + (rcM x &&& BitVec.ofNat 64 rcD)).toNat →
+      ExecFloat.Binary.toNatBits x % 2 ^ 63 < rtLo ∨
+      (ExecFloat.Binary.toNatBits x < 2 ^ 63 ∧ w716 ≤ ExecFloat.Binary.toNatBits x) ∨
+      (2 ^ 63 ≤ ExecFloat.Binary.toNatBits x ∧ wBig64 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63)) := by
+  have h3 := ExecFloat.Binary.toNatBits x |>.mod_lt (show 0 < 2 ^ 63 by norm_num)
+  rw [BitVec.toNat_sub, BitVec.toNat_sub, sp64_absW, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
+  rcases ec_sign x with ⟨hs, hm, -⟩ | ⟨hs, hm, -⟩ <;> rw [hm]
+  · rw [show (BitVec.ofNat 64 rtP + (0#64 &&& BitVec.ofNat 64 rcD)).toNat = rtP by decide,
+      show (BitVec.ofNat 64 rcP + (0#64 &&& BitVec.ofNat 64 rcD)).toNat = rcP by decide]
+    unfold rtLo rcLo rtP rcP w716; omega
+  · rw [show (BitVec.ofNat 64 rtP + (0xffffffffffffffff#64 &&& BitVec.ofNat 64 rcD)).toNat = rtP + rcD by decide,
+      show (BitVec.ofNat 64 rcP + (0xffffffffffffffff#64 &&& BitVec.ofNat 64 rcD)).toNat = rcP + rcD by decide]
+    unfold rtLo rcLo rtP rcP rcD wBig64; omega
+
+/-- **The program is faithful.** -/
+theorem erfcRowP0Fn_spec {T : List (BitVec 64)} (hT : ErfcRowOK T) (name : String) :
+    ErfcSpec64 (erfcRowP0Fn T name).run 0 := by
+  rw [show (erfcRowP0Fn T name).run = erfcRowP0F T from funext (erfcRowP0Fn_run T name)]
+  refine erfcSpec64_tail (p := 0) erfcTail0_ends (fun x => ?_) fun x hx => ?_
+  · by_cases hr : (absW x - BitVec.ofNat 64 rtLo).toNat <
+        (BitVec.ofNat 64 rtP + (rcM x &&& BitVec.ofNat 64 rcD)).toNat
+    · have := erfcRow_val hT ((range0 x).1 hr)
+      exact .inr ⟨this.1, this.2.1⟩
+    · exact .inl (ite_eq_right hr)
+  · rw [Nat.cast_zero, zpow_zero, one_mul]
+    unfold erfcRowP0F
     split_ifs with hr
-    swap
-    · exact g1 x hx
-    obtain ⟨k1, k2⟩ := (erfcRow_val hT hr).2.2.faithful
-    rw [zpow_zero, one_mul]
-    exact ⟨k1, k2⟩
-  · rw [off x fun h => nan_not_fin hx h.1]; exact g2 x hx
-  · rw [off _ fun h => absurd h.1 (by decide +kernel)]; exact g3
-  · rw [off _ fun h => absurd h.1 (by decide +kernel)]; exact g4
-  · rw [off x fun h => h.2 h0]; exact g5 x hx h0
+    · exact (erfcRow_val hT ((range0 x).1 hr)).2.2.faithful
+    · exact erfcTail0_fin hx ((range0 x).2 hr)
 
 end Mathri.Erfc
