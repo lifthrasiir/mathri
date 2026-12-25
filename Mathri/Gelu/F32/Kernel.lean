@@ -49,7 +49,7 @@ theorem gelu_eq (x : ℝ) : gelu x = x * ncdf x := rfl
 
 /-! ## The real function -/
 
-private theorem sqrt2_pos : (0 : ℝ) < √2 := Real.sqrt_pos.2 (by norm_num)
+theorem sqrt2_pos : (0 : ℝ) < √2 := Real.sqrt_pos.2 (by norm_num)
 
 private theorem sqrt2_sq : √2 * √2 = (2 : ℝ) := Real.mul_self_sqrt (by norm_num)
 
@@ -91,7 +91,7 @@ private theorem near_pos {x : ℝ} (h0 : 0 < x) (h1 : x < 1 / 2 ^ 26) :
   constructor <;> linarith only [h2, h3, h4, h1]
 
 /-- `Φ(-a) ≤ e^(-a²/2)/(2a)` for `a > 0` (in fact with `√(2π)` for `2`). -/
-private theorem tail_le {a : ℝ} (ha : 0 < a) : a * ncdf (-a) ≤ Real.exp (-(a * a / 2)) / 2 := by
+theorem tail_le {a : ℝ} (ha : 0 < a) : a * ncdf (-a) ≤ Real.exp (-(a * a / 2)) / 2 := by
   have hs := sqrt2_pos
   have h := mul_erfcx_le (div_pos ha hs).le
   rw [ncdf_neg_eq]
@@ -109,7 +109,7 @@ private theorem tail_le {a : ℝ} (ha : 0 < a) : a * ncdf (-a) ≤ Real.exp (-(a
   have h3 := mul_le_mul_of_nonneg_left h2 (Real.exp_pos (-(a * a / 2))).le
   linarith only [h3]
 
-private theorem exp_nat_ge (n : ℕ) : (2.718 : ℝ) ^ n ≤ Real.exp n := by
+theorem exp_nat_ge (n : ℕ) : (2.718 : ℝ) ^ n ≤ Real.exp n := by
   have h1 := Real.exp_one_gt_d9
   have e : Real.exp n = Real.exp 1 ^ n := by rw [← Real.exp_nat_mul]; simp
   rw [e]
@@ -175,7 +175,7 @@ theorem gelu_bounds : Bounds 6 (115 / 8) wB wE where
 
 /-! ## The argument and its cell -/
 
-private theorem consts : (Fin64 (f64w wOne) ∧ val (f64w wOne) = 1) ∧
+theorem consts : (Fin64 (f64w wOne) ∧ val (f64w wOne) = 1) ∧
     (Fin64 (f64w wHalf) ∧ val (f64w wHalf) = 1 / 2) ∧
     (Fin64 (f64w wSix) ∧ val (f64w wSix) = 16) ∧
     (Fin64 (f64w wRS2) ∧ val (f64w wRS2) = 6369051672525773 / 2 ^ 53) := by
@@ -187,7 +187,7 @@ private theorem consts : (Fin64 (f64w wOne) ∧ val (f64w wOne) = 1) ∧
     ⟨f3, by unfold f64w; rw [v3]; norm_num⟩, ⟨f4, by unfold f64w; rw [v4]; push_cast; ring⟩⟩
 
 /-- The rounded `1/√2` is within `2^-53·(1/√2)`. -/
-private theorem rs2_real : |(6369051672525773 / 2 ^ 53 : ℝ) - 1 / √2| ≤ 1 / 2 ^ 53 * (1 / √2) := by
+theorem rs2_real : |(6369051672525773 / 2 ^ 53 : ℝ) - 1 / √2| ≤ 1 / 2 ^ 53 * (1 / √2) := by
   have hs := sqrt2_pos
   have e : 1 / √2 = √2 / 2 := by rw [div_eq_div_iff hs.ne' (by norm_num), one_mul, sqrt2_sq]
   have l : (2 * 6369051672525772 / 2 ^ 53 : ℝ) ≤ √2 := by
@@ -200,12 +200,12 @@ private theorem rs2_real : |(6369051672525773 / 2 ^ 53 : ℝ) - 1 / √2| ≤ 1 
   constructor <;> linarith only [l, r, l2]
 
 /-- `t = a·(1/√2)` with one rounding, within `6·2^-54` relative. -/
-private theorem arg_real {a t : ℝ} (ha : 1 / 2 ^ 26 ≤ a)
+theorem arg_real {a t : ℝ} (ha : 1 / 2 ^ 60 ≤ a)
     (ht : |t - a * (6369051672525773 / 2 ^ 53)| ≤
       2 * u * |a * (6369051672525773 / 2 ^ 53)| + 2 * η) :
     |t - a / √2| ≤ 13 / 2 ^ 55 * (a / √2) := by
   have hu : u = 1 / 2 ^ 53 := by norm_num [u]
-  have hη : 2 * η ≤ 1 / 2 ^ 90 * (1 / 2 ^ 26) := by norm_num [η]
+  have hη : 2 * η ≤ 1 / 2 ^ 90 * (1 / 2 ^ 60) := by norm_num [η]
   rw [hu] at ht
   have ha0 : 0 < a := lt_of_lt_of_le (by positivity) ha
   have hs2 : √2 ≤ (2 : ℝ) := by rw [Real.sqrt_le_left (by norm_num)]; norm_num
@@ -302,13 +302,13 @@ private theorem cell_at {i : ℕ} (hi : i < 163) :
   simp only [Bool.and_eq_true, decide_eq_true_eq] at t l
   exact ⟨t.1, t.2, l, o⟩
 
-private theorem le_big {r : ℝ} (h : |r| ≤ 1024) : |r| ≤ 2 ^ (1023 : ℤ) := by
+theorem le_big {r : ℝ} (h : |r| ≤ 1024) : |r| ≤ 2 ^ (1023 : ℤ) := by
   refine h.trans ?_
   have : (2 : ℝ) ^ (10 : ℤ) ≤ 2 ^ (1023 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by norm_num)
   refine le_trans ?_ this; norm_num
 
 /-- **The polynomial**: for `0 < t < 163/16 - 2^-20`, within `17·2^-54·erfcx t` of `erfcx t ≥ 1/65`. -/
-private theorem poly_spec (m : Mode) {t : Binary64} (ht : Fin64 t) (h0 : 0 < val t)
+theorem poly_spec (m : Mode) {t : Binary64} (ht : Fin64 t) (h0 : 0 < val t)
     (h1 : val t < 163 / 16 - 1 / 2 ^ 20) :
     Fin64 (geluP m words t (cellIdx m t)) ∧
       |val (geluP m words t (cellIdx m t)) - erfcx (val t)| ≤ 17 / 2 ^ 54 * erfcx (val t) ∧
@@ -531,7 +531,7 @@ private theorem geluK_spec (m : Mode) {x : Binary32} (hx : F32.Fin32 x) {A : Bin
     rw [abs_of_pos (by positivity)]; linarith only [h1, ha0]
   obtain ⟨tf, te⟩ := mulM_err (m := m) zf rf (le_big (by rw [zv, rv]; exact hc1))
   rw [zv, rv] at te
-  have ht := arg_real h0 te
+  have ht := arg_real (le_trans (by norm_num) h0) te
   have hs := sqrt2_pos
   have hT0 : 0 < a / √2 := div_pos ha0 hs
   have hs14 : (1414 / 1000 : ℝ) < √2 := by rw [Real.lt_sqrt (by norm_num)]; norm_num

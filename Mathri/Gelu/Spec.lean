@@ -1,11 +1,13 @@
 /-
-What a binary32 `gelu` promises, as statements over the reals: `gelu x = x·Φ(x)`, the Gaussian
+What `gelu` promises, as statements over the reals: `gelu x = x·Φ(x)`, the Gaussian
 error linear unit in its exact form, `Φ` the distribution function of the standard normal law,
-`Φ(x) = erfc(-x/√2)/2`, with the special inputs of `Mathri.Silu.Act`.
+`Φ(x) = erfc(-x/√2)/2`, with the special inputs of `Mathri.Silu.Act`
+(`GeluEnds64` for binary64).
 -/
 module
 
 public import Mathri.Silu.Act
+public import Mathri.F64.EFT
 public import FloatLib.Numerics.SpecialFunctions.Erf
 
 @[expose] public section
@@ -45,5 +47,36 @@ structure CertifiedGelufIn where
   fn : Mathri.IR.Fn1I
   theorem_ : String
   sound : GeluSpec32In fn.run
+
+/-! ## binary64 -/
+
+/-- `gelu` on NaN, `±∞` and `±0`: `+∞ → +∞`, `-∞ → -0`, `±0 → ±0`. -/
+def GeluEnds64 (f : Binary64 → Binary64) : Prop :=
+  (∀ x : Binary64, ExecFloat.Binary.isNaN x = true → ExecFloat.Binary.isNaN (f x) = true) ∧
+  f (ExecFloat.Binary.ofNatBits 0x7ff0000000000000) =
+    ExecFloat.Binary.ofNatBits 0x7ff0000000000000 ∧
+  f (ExecFloat.Binary.ofNatBits 0xfff0000000000000) =
+    ExecFloat.Binary.ofNatBits 0x8000000000000000 ∧
+  (∀ x : Binary64, F64.Fin64 x → F64.val x = 0 → f x = x)
+
+/-- Within `2^p` binary64 ulp of `gelu x` on every finite input. -/
+def GeluSpec64 (f : Binary64 → Binary64) (p : ℤ) : Prop :=
+  (∀ x : Binary64, F64.Fin64 x →
+    F64.Fin64 (f x) ∧ |F64.val (f x) - gelu (F64.val x)| ≤ 2 ^ p * F64.ulp (gelu (F64.val x))) ∧
+  GeluEnds64 f
+
+/-- `gelu x` correctly rounded to nearest-even, on every finite input. -/
+def GeluSpec64CR (f : Binary64 → Binary64) : Prop :=
+  (∀ x : Binary64, F64.Fin64 x →
+    F64.Fin64 (f x) ∧
+      F64.val (f x) = Formats.BinaryInterchange.Model.roundAt F64.fmt (gelu (F64.val x))) ∧
+  GeluEnds64 f
+
+/-- A binary64 MathriIR function together with its `GeluSpec64`. -/
+structure CertifiedGelu where
+  fn : Mathri.IR.Fn1D
+  p : ℤ
+  theorem_ : String
+  sound : GeluSpec64 fn.run p
 
 end Mathri.Gelu

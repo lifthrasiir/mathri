@@ -1,12 +1,14 @@
 /-
-The registration of `geluf`, `gelu x = x·Φ(x)` (`Mathri.Registry.Base`): the correctly rounded program,
-which has no FMA and rounds in every mode by itself, and its interval version.
+The registration of `geluf` and `gelu`, `gelu x = x·Φ(x)` (`Mathri.Registry.Base`): the correctly
+rounded binary32 program, which has no FMA and rounds in every mode by itself, its interval version,
+and the binary64 program.
 -/
 module
 
 public import Mathri.Registry.Base
 public import Mathri.Gelu.F32.CR.Gen
 public import Mathri.Gelu.F32.IN.Gen
+public import Mathri.Gelu.F64.P5.Gen
 
 @[expose] public section
 
@@ -26,8 +28,15 @@ def gelufModes : CRMode32 :=
       rw [Erased.out_mk] at hf ⊢; exact Gelu.F32.CR.Gen.isRound m x hx hf,
     "Mathri.Gelu.F32.CR.Gen.spec"⟩
 
+/-- The binary64 `gelu`: one program, without FMA. -/
+def gelu : Fam where
+  F := Gelu.gelu64
+  ladder := [prog Gelu.ofGelu Gelu.F64.P5.Gen.p5]
+  ladderNoFma := [prog Gelu.ofGelu Gelu.F64.P5.Gen.p5]
+  minP := 5
+
 def geluEntries : Entries where
-  fams := [geluf]
+  fams := [geluf, gelu]
   inFams := [⟨Gelu.gelufIn, Gelu.ofGelufIn Gelu.F32.IN.Gen.certified⟩]
   crModes32 := [gelufModes]
   anyModesIn := [Gelu.F32.IN.Gen.any]
