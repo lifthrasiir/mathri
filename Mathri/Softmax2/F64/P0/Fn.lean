@@ -240,7 +240,7 @@ private theorem sm2KerIR_eval (E : E64Words) (Q : DdWords) (x y : Binary64) :
     intro pool Γ m M ρ
     simp only [diffIR, diff, Exp.evalP, Env.get, Env.pushT, List.reverseAux, t2sIR_eval, d64]
   simp only [sm2KerIR, sm2Ker, ker, Exp.eval, Exp.evalP, Env.get, Env.pushT, List.reverseAux, hd, d64]
-  split_ifs <;> simp only [Exp.evalP, Env.get, Env.pushT, List.reverseAux, hx, coreIR_eval]
+  split_ifs <;> simp only [hx, coreIR_eval]
 
 private theorem sm2IR_eval (kr : Exp [.f64, .f64] .f64) {krF : Binary64 → Binary64 → Binary64}
     (h : ∀ x y : Binary64, kr.eval (.cons y (.cons x .nil)) = krF x y) (x y : Binary64) :

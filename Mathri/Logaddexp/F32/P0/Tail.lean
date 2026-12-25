@@ -47,6 +47,40 @@ theorem sq_exact {M : Binary64} (fM : Fin64 M) (g : F32.OnGrid (val M)) (h : |va
         rw [zpow_add₀ (by norm_num), zpow_add₀ (by norm_num)]; push_cast; norm_num; ring]
     exact onGrid_of_int _ _ hnn (by omega)
 
+/-- One step `c + x·y` of Horner's rule. -/
+private theorem horner_step {M : Binary64} (fM : Fin64 M) (h : |val M| ≤ 1 / 2 ^ 13) (c y : Binary64)
+    (C Y e d : ℝ) (fc : Fin64 c) (fy : Fin64 y) (hc : |val c - C| ≤ d) (hd : d ≤ 1 / 2 ^ 56)
+    (hC : |C| ≤ 1 / 6) (hy : |val y - Y| ≤ e) (he : e ≤ 1 / 2 ^ 50) (hY : |Y| ≤ 1 / 5) :
+    Fin64 (c + M * y) ∧
+      |val (c + M * y) - (C + val M * Y)| ≤ 1 / 2 ^ 53 * |C| + d + 1 / 2 ^ 61 := by
+  have t60 : (1 : ℝ) / 2 ^ 1000 ≤ 1 / 2 ^ 120 :=
+    one_div_le_one_div_of_le (by positivity) (pow_le_pow_right₀ (by norm_num) (by norm_num))
+  set x := val M with hx
+  have b0 : |x * val y| ≤ 1 / 2 ^ 13 * (1 / 4) := by
+    rw [abs_mul]
+    have := abs_sub_abs_le_abs_sub (val y) Y
+    exact mul_le_mul h (by linarith only [this, hy, he, hY]) (abs_nonneg _) (by norm_num)
+  obtain ⟨fp, -, hp⟩ := op_mul fM fy (big1000 (b0.trans (by norm_num)))
+  rw [← hx] at hp
+  have b1 : |x * (val y - Y)| ≤ 1 / 2 ^ 13 * (1 / 2 ^ 50) := by
+    rw [abs_mul]; exact mul_le_mul h (hy.trans he) (abs_nonneg _) (by norm_num)
+  have b2 : |val (M * y) - x * Y| ≤ 1 / 2 ^ 62 + 1 / 2 ^ 64 := by
+    have := abs_sub_le (val (M * y)) (x * val y) (x * Y)
+    rw [← mul_sub] at this
+    linarith only [this, hp, b0, b1, t60]
+  have b3 : |x * Y| ≤ 1 / 2 ^ 13 * (1 / 5) := by
+    rw [abs_mul]; exact mul_le_mul h hY (abs_nonneg _) (by norm_num)
+  obtain ⟨g1, g2⟩ := abs_le.1 b2
+  obtain ⟨g3, g4⟩ := abs_le.1 hc
+  obtain ⟨g5, g6⟩ := abs_le.1 b3
+  obtain ⟨g7, g8⟩ := abs_le.1 (le_refl |C|)
+  have b4 : |val c + val (M * y)| ≤ |C| + 1 / 2 ^ 15 := by
+    rw [abs_le]; constructor <;> linarith only [g1, g2, g3, g4, g5, g6, g7, g8, hd]
+  obtain ⟨fr, -, hr⟩ := op_add fc fp (big1000 (by linarith only [b4, hC]))
+  refine ⟨fr, ?_⟩
+  obtain ⟨k1, k2⟩ := abs_le.1 hr
+  rw [abs_le]; constructor <;> linarith only [k1, k2, b4, g1, g2, g3, g4, t60]
+
 /-- The series of `e^M - 1` past `M + M²/2`: `M³·P`. -/
 theorem tail_spec {M : Binary64} (fM : Fin64 M) (h : |val M| ≤ 1 / 2 ^ 13)
     (hl : 1 / 2 ^ 149 ≤ |val M|) (fs : Fin64 (M * M)) (vs : val (M * M) = val M ^ 2) :
@@ -65,35 +99,8 @@ theorem tail_spec {M : Binary64} (fM : Fin64 M) (h : |val M| ≤ 1 / 2 ^ 13)
   have t60 : (1 : ℝ) / 2 ^ 1000 ≤ 1 / 2 ^ 120 :=
     one_div_le_one_div_of_le (by positivity) (pow_le_pow_right₀ (by norm_num) (by norm_num))
   set x := val M with hx
-  -- one step `c + x·y` of Horner's rule
-  have step : ∀ (c y : Binary64) (C Y e d : ℝ), Fin64 c → Fin64 y → |val c - C| ≤ d → d ≤ 1 / 2 ^ 56 →
-      |C| ≤ 1 / 6 → |val y - Y| ≤ e → e ≤ 1 / 2 ^ 50 → |Y| ≤ 1 / 5 →
-      Fin64 (c + M * y) ∧ |val (c + M * y) - (C + x * Y)| ≤ 1 / 2 ^ 53 * |C| + d + 1 / 2 ^ 61 := by
-    intro c y C Y e d fc fy hc hd hC hy he hY
-    have b0 : |x * val y| ≤ 1 / 2 ^ 13 * (1 / 4) := by
-      rw [abs_mul]
-      have := abs_sub_abs_le_abs_sub (val y) Y
-      exact mul_le_mul h (by linarith only [this, hy, he, hY]) (abs_nonneg _) (by norm_num)
-    obtain ⟨fp, -, hp⟩ := op_mul fM fy (big1000 (b0.trans (by norm_num)))
-    rw [← hx] at hp
-    have b1 : |x * (val y - Y)| ≤ 1 / 2 ^ 13 * (1 / 2 ^ 50) := by
-      rw [abs_mul]; exact mul_le_mul h (hy.trans he) (abs_nonneg _) (by norm_num)
-    have b2 : |val (M * y) - x * Y| ≤ 1 / 2 ^ 62 + 1 / 2 ^ 64 := by
-      have := abs_sub_le (val (M * y)) (x * val y) (x * Y)
-      rw [← mul_sub] at this
-      linarith only [this, hp, b0, b1, t60]
-    have b3 : |x * Y| ≤ 1 / 2 ^ 13 * (1 / 5) := by
-      rw [abs_mul]; exact mul_le_mul h hY (abs_nonneg _) (by norm_num)
-    obtain ⟨g1, g2⟩ := abs_le.1 b2
-    obtain ⟨g3, g4⟩ := abs_le.1 hc
-    obtain ⟨g5, g6⟩ := abs_le.1 b3
-    obtain ⟨g7, g8⟩ := abs_le.1 (le_refl |C|)
-    have b4 : |val c + val (M * y)| ≤ |C| + 1 / 2 ^ 15 := by
-      rw [abs_le]; constructor <;> linarith only [g1, g2, g3, g4, g5, g6, g7, g8, hd]
-    obtain ⟨fr, -, hr⟩ := op_add fc fp (big1000 (by linarith only [b4, hC]))
-    refine ⟨fr, ?_⟩
-    obtain ⟨k1, k2⟩ := abs_le.1 hr
-    rw [abs_le]; constructor <;> linarith only [k1, k2, b4, g1, g2, g3, g4, t60]
+  have step := horner_step fM h
+  rw [← hx] at step
   have w3 : |val (d64 wC3) - 1 / 6| ≤ 34 / 100 / 2 ^ 55 := by
     rw [show val (d64 wC3) = _ from v3]; norm_num [abs_le]
   have w4 : |val (d64 wC4) - 1 / 24| ≤ 1 / 2 ^ 57 := by

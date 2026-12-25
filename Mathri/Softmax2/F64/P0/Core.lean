@@ -8,7 +8,8 @@ the quotient is one rounding of a value within `2^-58` of `1/(1 + E)`, or of
 module
 
 public import Mathri.Softmax2.F64.P0.Fn
-import Mathri.Softmax2.F64.P0.Div
+import Mathri.Softmax2.F64.P0.Quo
+import Mathri.Softmax2.F64.P0.Scale
 import Mathri.Softmax2.F64.P0.Fin
 import Mathri.Exp2.F64.Dd.NoFma.Spec
 public import Mathri.Exp2.F64.Kernel
@@ -71,6 +72,90 @@ private theorem shift_spec {Xh : Binary64} (fX : Fin64 Xh) (h1 : -1090 ≤ val X
     rw [mul_assoc, p43, mul_one] at h3
     exact h3.trans_lt (by norm_num)
   exact_mod_cast this
+
+/-- `E/(1 + E)`: the quotient of `a + b = 2^(λ-K)·E` by `1 + E`, times `2^K` and `2^-λ`. -/
+private theorem scaled_spec {a b s sl sc c : Binary64} {K : ℤ} {lam : ℕ} {L v : ℝ} (fR : Fin64 a)
+    (fr : Fin64 b) (f1 : Fin64 s) (f2 : Fin64 sl) (hR1 : 1 / 2 ≤ val a) (hR2 : val a ≤ 2)
+    (hr : |val b| ≤ val a / 2 ^ 50) (s1 : 1 ≤ val s) (s2 : val s ≤ 21 / 10)
+    (s3 : |val sl| ≤ 1 / 2 ^ 46) (hS : |val s + val sl - (1 + v)| ≤ 1 / 2 ^ 62) (pE : 0 < v)
+    (E1 : v ≤ 1) (hL : L = 2 ^ lam) (hGK : |(val a + val b) * 2 ^ K - L * v| ≤ L * v / 2 ^ 67)
+    (k1 : 49 / 100 * (2 : ℝ) ^ K ≤ (val a + val b) * 2 ^ K)
+    (k2 : (val a + val b) * 2 ^ K ≤ 201 / 100 * (2 : ℝ) ^ K) (hK5 : (2 : ℝ) ^ K ≤ 5) (hKi : K ≤ 5)
+    (hKlo : (2 : ℝ) ^ (-1010 : ℤ) ≤ 2 ^ K) (fs : Fin64 sc) (vs : val sc = 2 ^ K) (fc : Fin64 c)
+    (vc : val c = 2 ^ (-(lam : ℤ))) :
+    Fin64 (quo a b s sl * sc * c) ∧
+      |val (quo a b s sl * sc * c) - v / (1 + v)| ≤ ulp (v / (1 + v)) := by
+  have p := two_zpow_pos K
+  have pLv : 0 < L * v := mul_pos (by rw [hL]; positivity) pE
+  have E0 : 0 < 1 + v := by linarith only [pE]
+  obtain ⟨g1, g2⟩ := abs_le.1 hGK
+  have n1 : (2 : ℝ) ^ (-1022 : ℤ) ≤ 1 / 8 := by
+    rw [show (1 : ℝ) / 8 = 2 ^ (-3 : ℤ) by norm_num]
+    exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
+  have n2 : (2 : ℝ) ^ (-1022 : ℤ) ≤ 2 ^ (-1010 : ℤ) / 8 := by
+    rw [show (2 : ℝ) ^ (-1010 : ℤ) / 8 = 2 ^ (-1013 : ℤ) by
+      rw [show (-1010 : ℤ) = 3 + -1013 by norm_num, zpow_add₀ (by norm_num)]; norm_num]
+    exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
+  have n3 : (2 : ℝ) ^ (-1010 : ℤ) / 8 ≤ 1 / 8 * 2 ^ K := by
+    generalize (2 : ℝ) ^ (-1010 : ℤ) = B at hKlo ⊢
+    linarith only [hKlo]
+  obtain ⟨f, z, hz, hzq⟩ := quo_spec fR fr f1 f2 hR1 hR2
+    (hr.trans (by linarith only [hR2])) s1 s2 s3
+  obtain ⟨g, hg⟩ : ∃ g : ℝ, g = L * v / 2 ^ K := ⟨_, rfl⟩
+  have hgK : g * 2 ^ K = L * v := by rw [hg]; field_simp
+  have hg1 : 48 / 100 ≤ g := by
+    rw [hg, le_div_iff₀ p]; linarith only [k1, g2, pLv]
+  have hg2 : g ≤ 21 / 10 := by
+    rw [hg, div_le_iff₀ p]; linarith only [k2, g1, pLv]
+  have hGg : |val a + val b - g| ≤ 1 / 2 ^ 61 := by
+    have e : |val a + val b - g| * 2 ^ K ≤ g / 2 ^ 67 * 2 ^ K := by
+      rw [← abs_of_pos p, ← abs_mul, abs_of_pos p, sub_mul, hgK, div_mul_eq_mul_div, hgK]
+      exact hGK
+    have := le_of_mul_le_mul_right e p
+    linarith only [this, hg2]
+  have q := quo_near hGg (by linarith only [hg1]) hg2 hS pE.le
+  have hσ : 1 / 5 ≤ g / (1 + v) := by
+    rw [le_div_iff₀ E0]; linarith only [hg1, E1]
+  have hσ2 : g / (1 + v) ≤ 21 / 10 := by
+    rw [div_le_iff₀ E0]; linarith only [hg2, pE]
+  have tri := abs_sub_le z ((val a + val b) / (val s + val sl)) (g / (1 + v))
+  have hzσ : |z - g / (1 + v)| ≤ 1 / 2 ^ 58 := by linarith only [tri, hzq, q]
+  obtain ⟨z1, z2⟩ := abs_le.1 hzσ
+  have R1 : 1 / 8 ≤ val (quo a b s sl) := by
+    rw [hz]
+    have g3 : OnGrid (1 / 8) := by have := onGrid_pow 3 (by norm_num); norm_num at this; exact this
+    exact rn_ge g3 (by linarith only [z1, hσ])
+  have R2 : val (quo a b s sl) ≤ 4 := by
+    rw [hz]
+    have g3 : OnGrid 4 := by simpa using onGrid_int 4 (by norm_num)
+    exact rn_le g3 (by linarith only [z2, hσ2])
+  have Rp : 0 < val (quo a b s sl) := by linarith only [R1]
+  have R3 : 1 / 8 * (2 : ℝ) ^ K ≤ val (quo a b s sl) * 2 ^ K :=
+    mul_le_mul_of_nonneg_right R1 p.le
+  have R4 : val (quo a b s sl) * 2 ^ K ≤ 4 * 2 ^ K := mul_le_mul_of_nonneg_right R2 p.le
+  have Rq := mul_pos Rp p
+  obtain ⟨f5, v5⟩ := mul_pow_exact f fs vs (by rw [abs_of_pos Rp]; exact n1.trans R1)
+    (by rw [abs_of_pos Rq]; exact (n2.trans n3).trans R3)
+    (by rw [abs_of_pos Rq]
+        exact (by linarith only [R4, hK5] : _ ≤ (32 : ℝ)).trans (by norm_num))
+  have hc1 : (2 : ℝ) ^ (-(lam : ℤ)) ≤ 1 := zpow_le_one_of_nonpos₀ (by norm_num) (by omega)
+  have hc0 := two_zpow_pos (-(lam : ℤ))
+  have f6 : Fin64 (quo a b s sl * sc * c) := by
+    refine mul_fin f5 fc (big64 ?_)
+    rw [v5, vc, abs_of_pos (mul_pos Rq hc0)]
+    have := mul_le_mul_of_nonneg_left hc1 Rq.le
+    exact (by linarith only [this, R4, hK5] : _ ≤ (32 : ℝ)).trans (by norm_num)
+  refine ⟨f6, ?_⟩
+  have ek : (2 : ℝ) ^ (K - lam) = 2 ^ K * 2 ^ (-(lam : ℤ)) := by
+    rw [sub_eq_add_neg, zpow_add₀ (by norm_num)]
+  have hL' : L * 2 ^ (-(lam : ℤ)) = 1 := by
+    rw [hL, zpow_neg, zpow_natCast]; exact mul_inv_cancel₀ (by positivity)
+  have hs : v / (1 + v) = g / (1 + v) * 2 ^ (K - lam) := by
+    have : g * 2 ^ K * 2 ^ (-(lam : ℤ)) = v := by
+      rw [hgK, mul_assoc, mul_comm v, ← mul_assoc, hL', one_mul]
+    rw [ek, div_mul_eq_mul_div, ← mul_assoc, this]
+  rw [hs, mul_val f6, v5, vc, mul_assoc, ← ek, hz]
+  exact scale_round (by omega) hσ hzσ
 
 /-- **The core**, from `X ≈ D/log 2`. -/
 theorem core_spec {E : E64Words} {c1 c2 c3 c4 : ℚ} (hE : E64Inst E c1 c2 c3 c4) {Q : DdWords}
@@ -225,45 +310,6 @@ theorem core_spec {E : E64Words} {c1 c2 c3 c4 : ℚ} (hE : E64Inst E c1 c2 c3 c4
     exact faithful (by linarith only [tri, hzq, q, hu, hσ])
   · -- `E/(1 + E)`, scaled
     simp only [ite_true]
-    obtain ⟨f, z, hz, hzq⟩ := quo_spec fR fr f1 f2 hR1 hR2
-      (hr.trans (by linarith only [hR2])) s1 s2 s3
-    obtain ⟨g, hg⟩ : ∃ g : ℝ, g = L * v / 2 ^ K := ⟨_, rfl⟩
-    have hgK : g * 2 ^ K = L * v := by rw [hg]; field_simp
-    have hg1 : 48 / 100 ≤ g := by
-      rw [hg, le_div_iff₀ p]; linarith only [k1, g2, pLv]
-    have hg2 : g ≤ 21 / 10 := by
-      rw [hg, div_le_iff₀ p]; linarith only [k2, g1, pLv]
-    have hGg : |val r.1 + val r.2.1 - g| ≤ 1 / 2 ^ 61 := by
-      have e : |val r.1 + val r.2.1 - g| * 2 ^ K ≤ g / 2 ^ 67 * 2 ^ K := by
-        rw [← abs_of_pos p, ← abs_mul, abs_of_pos p, sub_mul, hgK, div_mul_eq_mul_div, hgK]
-        exact hGK
-      have := le_of_mul_le_mul_right e p
-      linarith only [this, hg2]
-    have q := quo_near hGg (by linarith only [hg1]) hg2 hS pE.le
-    have hσ : 1 / 5 ≤ g / (1 + v) := by
-      rw [le_div_iff₀ E0]; linarith only [hg1, E1]
-    have hσ2 : g / (1 + v) ≤ 21 / 10 := by
-      rw [div_le_iff₀ E0]; linarith only [hg2, pE]
-    have tri := abs_sub_le z ((val r.1 + val r.2.1) / (val s + val sl)) (g / (1 + v))
-    have hzσ : |z - g / (1 + v)| ≤ 1 / 2 ^ 58 := by linarith only [tri, hzq, q]
-    obtain ⟨z1, z2⟩ := abs_le.1 hzσ
-    have R1 : 1 / 8 ≤ val (quo r.1 r.2.1 s sl) := by
-      rw [hz]
-      have g3 : OnGrid (1 / 8) := by have := onGrid_pow 3 (by norm_num); norm_num at this; exact this
-      exact rn_ge g3 (by linarith only [z1, hσ])
-    have R2 : val (quo r.1 r.2.1 s sl) ≤ 4 := by
-      rw [hz]
-      have g3 : OnGrid 4 := by simpa using onGrid_int 4 (by norm_num)
-      exact rn_le g3 (by linarith only [z2, hσ2])
-    have Rp : 0 < val (quo r.1 r.2.1 s sl) := by linarith only [R1]
-    have R3 : 1 / 8 * (2 : ℝ) ^ K ≤ val (quo r.1 r.2.1 s sl) * 2 ^ K :=
-      mul_le_mul_of_nonneg_right R1 p.le
-    have R4 : val (quo r.1 r.2.1 s sl) * 2 ^ K ≤ 4 * 2 ^ K := mul_le_mul_of_nonneg_right R2 p.le
-    have Rq := mul_pos Rp p
-    obtain ⟨f5, v5⟩ := mul_pow_exact f fs vs (by rw [abs_of_pos Rp]; exact n1.trans R1)
-      (by rw [abs_of_pos Rq]; exact (n2.trans n3).trans R3)
-      (by rw [abs_of_pos Rq]
-          exact (by linarith only [R4, hK5] : _ ≤ (32 : ℝ)).trans (by norm_num))
     -- the last factor, `2^-λ`
     obtain ⟨c, hc, fc, vc⟩ : ∃ c : Binary64,
         c = (if decide (Xh < d64 wm1000) then d64 wP128 else d64 wOne64) ∧ Fin64 c ∧
@@ -278,23 +324,6 @@ theorem core_spec {E : E64Words} {c1 c2 c3 c4 : ℚ} (hE : E64Inst E c1 c2 c3 c4
         push_cast at vp
         exact ⟨fp, by rw [show val (d64 wP128) = _ from vp]; norm_num⟩
     rw [← hc]
-    have hc1 : (2 : ℝ) ^ (-(lam : ℤ)) ≤ 1 := zpow_le_one_of_nonpos₀ (by norm_num) (by omega)
-    have hc0 := two_zpow_pos (-(lam : ℤ))
-    have f6 : Fin64 (quo r.1 r.2.1 s sl * sc * c) := by
-      refine mul_fin f5 fc (big64 ?_)
-      rw [v5, vc, abs_of_pos (mul_pos Rq hc0)]
-      have := mul_le_mul_of_nonneg_left hc1 Rq.le
-      exact (by linarith only [this, R4, hK5] : _ ≤ (32 : ℝ)).trans (by norm_num)
-    refine ⟨f6, ?_⟩
-    have ek : (2 : ℝ) ^ (K - lam) = 2 ^ K * 2 ^ (-(lam : ℤ)) := by
-      rw [sub_eq_add_neg, zpow_add₀ (by norm_num)]
-    have hL' : L * 2 ^ (-(lam : ℤ)) = 1 := by
-      rw [hL, zpow_neg, zpow_natCast]; exact mul_inv_cancel₀ (by positivity)
-    have hs : v / (1 + v) = g / (1 + v) * 2 ^ (K - lam) := by
-      have : g * 2 ^ K * 2 ^ (-(lam : ℤ)) = v := by
-        rw [hgK, mul_assoc, mul_comm v, ← mul_assoc, hL', one_mul]
-      rw [ek, div_mul_eq_mul_div, ← mul_assoc, this]
-    rw [hs, mul_val f6, v5, vc, mul_assoc, ← ek, hz]
-    exact scale_round (by omega) hσ hzσ
+    exact scaled_spec fR fr f1 f2 hR1 hR2 hr s1 s2 s3 hS pE E1 hL hGK k1 k2 hK5 hKi hKlo fs vs fc vc
 
 end Mathri.Softmax2.F64
