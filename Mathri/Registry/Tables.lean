@@ -364,7 +364,7 @@ def atanpiTables : List (String × List Nat) :=
 
 /-- Those of `Mathri.Cbrt`. -/
 def cbrtTables : List (String × List Nat) :=
-  -- R[j], 9-bit reciprocals of the significand, indexed by its top 7 fraction bits (binary64 wor
+  -- R[j], 9-bit reciprocals of the significand, indexed by its top 7 fraction bits (binary64 words)
   tab "cbrt_inv" Mathri.Cbrt.Data.R ++
   -- G[128i+j] = cbrt(2^i/R[j]) as binary64 words, i < 3
   tab "cbrt_scale" Mathri.Cbrt.Data.G ++
