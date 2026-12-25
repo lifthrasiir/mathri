@@ -123,13 +123,6 @@ With FMA each end is one operation before the conversion, as `fma(∓2^(i+24), 2
 | `exp10f_in`, before | 17.58 / 5.14 | 20.17 / 2.02 | 26.69 / 1.65 | 36.88 / 1.68 |
 | `exp10f_in`, now | 15.19 / 5.22 | 17.58 / 2.16 | 21.92 / 1.33 | 27.01 / 1.16 |
 
-The same on inputs of either sign with `log2 |x|` uniform from `-30` to the end of the range, where vectors mix large, small and tiny arguments:
-
-| | x1 | x4 | x8 | x16 |
-|---|---|---|---|---|
-| `exp10f_in`, before | 20.61 / 6.50 | 23.93 / 2.85 | 35.89 / 2.43 | 48.94 / 2.23 |
-| `exp10f_in`, now | 18.73 / 6.27 | 21.14 / 2.59 | 28.46 / 1.71 | 35.48 / 1.50 |
-
 `mathri_exp10f_in` returns a strict enclosure `[lo, hi]` of `10^x` (`Exp10Spec32In`, theorems `Mathri.Exp10.F32.IN.Gen.spec` and, for the FMA-free variant, `Gen.specNoFma`, in every rounding mode) (`Mathri.F32.EnclX`: `lo = hi` exactly when `10^x` is a binary32, so `lo` and `hi` are its directed roundings): the kernel of `mathri_exp10f_cr` ([Correct rounding](#correct-rounding); with FMA that of `Mathri.Exp10.F32.CR.GenFma`) inside its own interval shell `Mathri.Exp10.e10fInFn` ([`Mathri/Exp10/F32/IN/Fn.lean`](../Mathri/Exp10/F32/IN/Fn.lean)):
 
     2^-27 ≤ |x| < 0x1.344136p5:   the body       (the fast test of mathri_exp10f_cr)

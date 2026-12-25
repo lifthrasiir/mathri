@@ -154,15 +154,6 @@ With FMA each end is one operation before the conversion, as `fma(∓2^(i+24), 2
 | `expf_in` without FMA, before | 24.02 / 8.36 | 28.48 / 3.41 | 42.17 / 2.58 | 51.93 / 2.33 |
 | `expf_in` without FMA, now | 22.69 / 7.61 | 23.46 / 2.81 | 30.54 / 1.79 | 38.86 / 1.49 |
 
-The same on inputs of either sign with `log2 |x|` uniform from `-30` to the end of the range, where vectors mix large, small and tiny arguments:
-
-| | x1 | x4 | x8 | x16 |
-|---|---|---|---|---|
-| `expf_in`, before | 25.29 / 8.45 | 36.67 / 4.74 | 49.63 / 3.23 | 58.88 / 2.70 |
-| `expf_in`, now | 18.28 / 6.08 | 21.68 / 2.69 | 27.79 / 1.70 | 35.13 / 1.45 |
-| `expf_in` without FMA, before | 24.65 / 8.48 | 36.27 / 4.71 | 50.01 / 3.22 | 59.69 / 2.70 |
-| `expf_in` without FMA, now | 23.99 / 7.81 | 25.60 / 2.97 | 33.99 / 2.01 | 43.39 / 1.69 |
-
 `mathri_expf_in` returns a strict enclosure `[lo, hi]` of `e^x` (`ExpSpec32In`, theorem `Mathri.Exp.F32.IN.Gen.spec`, in every rounding mode) (`Mathri.F32.EnclX`: `lo = hi` exactly when `e^x` is a binary32, so `lo` and `hi` are its directed roundings): the kernel of `mathri_expf_cr` ([Correct rounding](#correct-rounding)) inside the interval shell of `mathri_exp2f_in` ([exp2f.md](exp2f.md#interval-version)), with the thresholds `x ≥ 0x1.62e43p6` (`[0x1.fffffep127, +∞]`) and `x ≤ -0x1.9d1da0p6` (the binary32 values at or below `-149·log 2`: `[+0, 2^-149]`). As there, the ends of the kernel's binary64 are those of `e^x` in every mode wherever it lies inside the cell of `e^x` on the 25-bit grid, which the axiom of `mathri_expf_cr`, `Mathri.TMD.expf_cell` ([The axiom](#the-axiom)), gives with its margin 2<sup>-49</sup>·e<sup>x</sup> on every input it does not list. `expf_cr` has no rational check near the grid, so all 77 inputs the axiom lists are listed, each with the midpoint of its cell (`efCPExcOK`), behind a perfect hash of 256 slots (`Mathri/Exp/F32/IN/Gen.lean`). The program has no rounding-mode guard (`Mathri.Registry.anyModesIn`) and rests on no axiom but `expf_cell`; `MathriTMD.expf_in` and `expf_in_noFma` restate the theorem for the programs with a fast path, with the proved `expf_cell`.
 
 The previous program ran the kernel of [Programs](#programs) behind the mode switch, under the strict axiom `Mathri.TMD.expf_in_tmd` ([`Mathri/Exp/F32/IN/TMD.lean`](../Mathri/Exp/F32/IN/TMD.lean), `tools/tmd_expf.c in`: 27 hard inputs, most of them just above `2^-24` in magnitude), proved in `MathriTMD` by `Mathri.TMD.expf_in_tmd_proved` ([`Mathri/Exp/F32/IN/TMDProof.lean`](../Mathri/Exp/F32/IN/TMDProof.lean), regions by `tools/gen_expf_cert.py in`). Neither serves a public name any more. On the Apple M4 (cycles, latency / throughput) the new program takes 75.0 / 9.7 in round-to-nearest (75.0 / 11.0 before) and 74.9 / 10.1 in round-down, where the mode switch cost 158 / 159.
