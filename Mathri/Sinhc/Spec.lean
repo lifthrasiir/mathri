@@ -12,6 +12,7 @@ public import Mathri.F32.Special
 public import Mathri.F64.Special
 public import Mathri.IR
 public import Mathri.F32.EFT
+public import Mathri.F32.Directed
 public import Mathri.F64.EFT
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 
@@ -47,6 +48,33 @@ structure CertifiedSinhc32 where
   p : ℤ
   theorem_ : String
   sound : SinhcSpec32 fn.run p
+
+/-- Correct rounding: `RN(sinhc x)` where `sinhc x < 2^128`, and the ends. -/
+def SinhcSpec32CR (f : Binary32 → Binary32) : Prop :=
+  (∀ x : Binary32, F32.Fin32 x → sinhcR (F32.val x) < 2 ^ 128 →
+    F32.Fin32 (f x) ∧
+      F32.val (f x) = Formats.BinaryInterchange.Model.roundAt F32.fmt (sinhcR (F32.val x))) ∧
+  SinhcEnds32 f
+
+/-- A binary32 MathriIR function together with its `SinhcSpec32CR`. -/
+structure CertifiedSinhc32CR where
+  fn : Mathri.IR.Fn1
+  theorem_ : String
+  sound : SinhcSpec32CR fn.run
+
+/-- The interval version of `sinhcf`: on every finite input a strict enclosure of `sinhc x`
+(`[largest finite, +∞]` where `sinhc x ≥ 2^128`), `[+∞, +∞]` at `±∞`, NaN for NaN. -/
+def SinhcSpec32In (f : Binary32 → Binary32 × Binary32) : Prop :=
+  (∀ x : Binary32, F32.Fin32 x → F32.EnclX (f x).1 (f x).2 (sinhcR (F32.val x))) ∧
+  f F32.inf32 = (F32.inf32, F32.inf32) ∧ f F32.ninf32 = (F32.inf32, F32.inf32) ∧
+  (∀ x : Binary32, ExecFloat.Binary.isNaN x = true →
+    ExecFloat.Binary.isNaN (f x).1 = true ∧ ExecFloat.Binary.isNaN (f x).2 = true)
+
+/-- A binary32 MathriIR interval function together with its `SinhcSpec32In`. -/
+structure CertifiedSinhc32In where
+  fn : Mathri.IR.Fn1I
+  theorem_ : String
+  sound : SinhcSpec32In fn.run
 
 /-- `1` in binary64. -/
 def one64 : Binary64 := ExecFloat.Binary.ofNatBits 0x3ff0000000000000

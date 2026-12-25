@@ -218,6 +218,19 @@ theorem shc_core {h : Binary64} (fh : Fin64 h) (hlo : 1 / 2 ^ 15 ≤ val h)
   rw [show (2 : ℝ) ^ (-24 : ℤ) = 1 / 2 ^ 24 by norm_num, abs_of_pos (by linarith only [hv1] : 0 < v)] at h7
   linarith only [h7, hv1]
 
+/-- From the overflow word on, `sinhc x ≥ 2^128`. -/
+theorem big_ge {x : Binary32} (hx : F32.Fin32 x)
+    (hw : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x42bbeaee) : 2 ^ 128 ≤ sinhcR (F32.val x) := by
+  have h : 12315374 / 131072 ≤ |F32.val x| := by
+    obtain ⟨-, h2, h3⟩ := F32.word_cmp32 hx (c := 0x42bbeaee) (by norm_num)
+    rw [ovf] at h2 h3
+    rcases Nat.lt_or_eq_of_le (not_lt.1 hw) with h' | h'
+    · exact (h3 h').le
+    · exact (h2 h'.symm).ge
+  have ha : 0 < |F32.val x| := lt_of_lt_of_le (by norm_num) h
+  rw [← sinhcR_abs, sinhcR_of_ne ha.ne']
+  exact ovf_hi32 h
+
 /-- **`sinhcf` within an ulp** on every finite input whose result is finite. -/
 theorem shcFn_spec (name : String) : SinhcSpec32 (shcFn name).run 0 := by
   have ht : 2 ^ 23 ≤ (0x38800000#32).toNat := by decide
@@ -268,17 +281,5 @@ theorem shcFn_spec (name : String) : SinhcSpec32 (shcFn name).run 0 := by
     rw [← sinhcR_of_ne ha.ne', sinhcR_abs] at h3
     norm_num at h3 hl
     linarith only [h3, hl]
-where
-  big_ge {x : Binary32} (hx : F32.Fin32 x)
-      (hw : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x42bbeaee) : 2 ^ 128 ≤ sinhcR (F32.val x) := by
-    have h : 12315374 / 131072 ≤ |F32.val x| := by
-      obtain ⟨-, h2, h3⟩ := F32.word_cmp32 hx (c := 0x42bbeaee) (by norm_num)
-      rw [ovf] at h2 h3
-      rcases Nat.lt_or_eq_of_le (not_lt.1 hw) with h' | h'
-      · exact (h3 h').le
-      · exact (h2 h'.symm).ge
-    have ha : 0 < |F32.val x| := lt_of_lt_of_le (by norm_num) h
-    rw [← sinhcR_abs, sinhcR_of_ne ha.ne']
-    exact ovf_hi32 h
 
 end Mathri.Sinhc.F32

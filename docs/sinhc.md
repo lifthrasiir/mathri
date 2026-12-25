@@ -24,8 +24,22 @@ no axiom (`Mathri.Sinhc.F32.shcFn_spec`):
 * The quotient is within `2^-26` relatively before the one rounding to binary32, which gives one of the two
   neighbours.
 
-It has no FMA, so that both ladders run it. There is no `mathri_sinhcf_cr`: it needs a search of the hardest
-cases, which has not been made.
+It has no FMA, so that both ladders run it.
+
+## `mathri_sinhcf_cr` and `mathri_sinhcf_in`
+
+Both run the binary64 `mathri_sinhc_p0` below on the exact binary64 `x` and round once
+(`Mathri/Sinhc/F32/CR/Fn.lean`, `Mathri/Sinhc/F32/IN/Fn.lean`). Its result is within `2^-52` relatively, so that it
+rounds as `sinh(x)/x` does unless that lies this close to a rounding boundary. `tools/tmd_sinhcf.c` has decided with
+MPFR, for each of the 171,698,926 binary32 `x` from `2^-14` to the overflow threshold, whether it does: the axioms
+`Mathri.TMD.sinhcf_tmd` and `sinhcf_in_tmd` (`Mathri/Sinhc/F32/CR/TMD.lean`) state the outcome, with the exceptions
+listed.
+
+* `_cr`: one input is listed, `|x| = 0x3d97540a`. There the binary64 value is exactly between two binary32 numbers,
+  just above `sinh(x)/x`; the program subtracts `2^-52` from it, on this word alone and without a branch. It has been
+  run in the kernel on this input, for both signs. Below `2^-14` it returns `RN(1 + x²) = 1`.
+* `_in`: two inputs are listed, which the program keeps as exceptions; `[1, 1⁺]` below `2^-12`, `[largest finite, +∞]` from the overflow
+  threshold on. The directed modes of `_cr` take their results from its ends.
 
 ## The binary64 program
 
