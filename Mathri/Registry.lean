@@ -59,7 +59,6 @@ public import Mathri.Cos.F64.CR.Gen
 public import Mathri.Cos.F64.CR.GenDd
 public import Mathri.Cos.F64.CR.GenAcc
 public import Mathri.Tan.F64.P0.Gen
-public import Mathri.Tan.F64.P0.XInst
 public import Mathri.Tan.F64.P2.Gen
 public import Mathri.Tan.F64.P10.Gen
 public import Mathri.Tan.F64.P27.Gen
@@ -1909,13 +1908,6 @@ def sin : Fam where
     prog Sin.ofSin Sin.F64.P2.NoFma.certified,
     prog Sin.ofSin Sin.F64.P0.NoFma.certified,
   ] ++ List.reduceOption [auto Sin.ofSinCR NoFma.forSin64CR Sin.F64.CR.Gen.certified]
-  ladderX86 := [
-    prog Sin.ofSin Sin.F64.P26.Gen.certified,
-    prog Sin.ofSin Sin.F64.P9.Gen.certified,
-    rungAt (.p 2) (prog Sin.ofSin Sin.F64.P0.Gen.certified)
-      (prog Sin.ofSin Sin.F64.P2.Gen.certified),
-    prog Sin.ofSin Sin.F64.P0.Gen.certified,
-    prog Sin.ofSinCR Sin.F64.CR.Gen.certified]
   work := [
     prog Sin.ofSin Sin.F64.P29.GenF32.certified,
     prog Sin.ofSinCR Sin.F64.CR.GenDd.certified,
@@ -1936,13 +1928,6 @@ def cos : Fam where
     prog Cos.ofCos Cos.F64.P2.NoFma.certified,
     prog Cos.ofCos Cos.F64.P0.NoFma.certified,
   ] ++ List.reduceOption [auto Cos.ofCosCR NoFma.forCos64CR Cos.F64.CR.Gen.certified]
-  ladderX86 := [
-    prog Cos.ofCos Cos.F64.P26.Gen.certified,
-    prog Cos.ofCos Cos.F64.P9.Gen.certified,
-    rungAt (.p 2) (prog Cos.ofCos Cos.F64.P0.Gen.certified)
-      (prog Cos.ofCos Cos.F64.P2.Gen.certified),
-    prog Cos.ofCos Cos.F64.P0.Gen.certified,
-    prog Cos.ofCosCR Cos.F64.CR.Gen.certified]
   work := [
     prog Cos.ofCosCR Cos.F64.CR.GenDd.certified,
     prog Cos.ofCosCR Cos.F64.CR.GenAcc.certified]
@@ -1954,13 +1939,7 @@ def tan : Fam where
     prog Tan.ofTan Tan.F64.P27.Gen.certified,
     prog Tan.ofTan Tan.F64.P10.Gen.certified,
     prog Tan.ofTan Tan.F64.P2.Gen.certified,
-    prog Tan.ofTanCR Tan.F64.CR.Gen.certified]
-  ladderX86 := [
-    prog Tan.ofTan Tan.F64.P27.Gen.certified,
-    prog Tan.ofTan Tan.F64.P10.Gen.certified,
-    prog Tan.ofTan Tan.F64.P2.Gen.certified,
-    rungAt (.p 0) (prog Tan.ofTanCR Tan.F64.CR.Gen.certified)
-      (prog Tan.ofTan Tan.F64.P0.XInst.certified),
+    prog Tan.ofTan Tan.F64.P0.Gen.certified,
     prog Tan.ofTanCR Tan.F64.CR.Gen.certified]
   ladderNoFma := [
     prog Tan.ofTan Tan.F64.P27.NoFma.certified,
