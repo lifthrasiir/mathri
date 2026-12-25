@@ -132,7 +132,7 @@ def sfCoreIR {Γ : List Ty} : Exp (.bool :: .u32 :: Γ) .f64 :=
   (.let_ "u" (.ite (v# 5) (v# 4) (v# 0))
   -- [p, u, zh, w, …]
   (.note (.rem "arcsin u = u + u*w*P(w).") <|
-   .let_ "p" (.let_ "" (v# 2) sfPolyIR)
+   .let_ "p" (.let_ "w" (v# 2) sfPolyIR)
   (.fma64 (.mul64 (v# 1) (v# 3)) (v# 0) (v# 1))))))))
 
 /-- `arcsin a`, on `[ax, …]`. -/

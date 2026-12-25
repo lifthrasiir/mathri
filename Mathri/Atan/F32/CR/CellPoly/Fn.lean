@@ -120,7 +120,7 @@ def acpKerIR (W : ACPWords) : Exp [.u32, .f32] .f64 :=
   -- a: [a, ax, ux, x]
   (.let_ "a" (.ext (.ofBits (v# 0)))
   -- i: [i, a, ax, ux, x]
-  (.let_ "i" (.let_ "" (v# 1) acpIdxIR)
+  (.let_ "i" (.let_ "ax" (v# 1) acpIdxIR)
   -- c: [c, i, a, ax, ux, x]
   (.let_ "c" (.ofBits64 (.table "" W.C (v# 0)))
   -- h: [h, c, i, a, ax, ux, x]

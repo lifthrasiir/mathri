@@ -340,7 +340,7 @@ def acos64IRk (K : (Γ : List Ty) → Exp (.f64 :: .u64 :: Γ) .f64) : Exp [.f64
   (.let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.ult (v# 0) (.word 0x3ff0000000000000#64))
     (.ite (.ult (v# 0) (.word 0x3c80000000000000#64)) (.f64 wPI2h)
-      (.let_ "a" (.ofBits64 (v# 0)) (.let_ "" (v# 2) (.let_ "" (v# 1) (K _)))))
+      (.let_ "a" (.ofBits64 (v# 0)) (.let_ "ux" (v# 2) (.let_ "a" (v# 1) (K _)))))
     (.ite (.ult (v# 0) (.word 0x3ff0000000000001#64))
       (.ite (.ult (v# 1) (.word 0x8000000000000000#64)) (.f64 wZero64) (.f64 wPIh))
       (.flag .invalid (v# 2) (.ofBits64 (.word 0x7ff8000000000000#64))))))

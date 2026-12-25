@@ -66,14 +66,16 @@ def acosLowF (slow : Binary32 → Binary32 × Binary32) (x : Binary32) : Binary3
 
 /-- `lowK`, on `[x, …]`. -/
 def lowKIR {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
-  .let_ "" (.mul64 (v# 0) (v# 0))
+  .note (.rem "asin(x) for small x: x + x*w*(1/6 + ...), w = x^2.") <|
+  .let_ "w" (.mul64 (v# 0) (v# 0))
     (.fma64 (.mul64 (v# 1) (v# 0)) (.fma64 (v# 0) (.fma64 (v# 0) (.f64 wL7) (.f64 wL5)) (.f64 wL3)) (v# 1))
 
 /-- `tinyAboveF`, on `[aw, x]`. -/
 def tinyLowIR : Exp [.u32, .f32] (.tup [.f32, .f32]) :=
   -- [ux, aw, x], then [ux', ux, aw, x]
+  .note (.rem "Tiny x: x and its neighbour away from 0 (x = +-0: both x).") <|
   .let_ "ux" (.bits (v# 1))
-  (.let_ "" (.ite (.ult (v# 1) (.word 1#32)) (v# 0) (.iadd (v# 0) (.word 1#32)))
+  (.let_ "up" (.ite (.ult (v# 1) (.word 1#32)) (v# 0) (.iadd (v# 0) (.word 1#32)))
     (.ite (.ult (v# 1) (.word 0x80000000#32))
       (.tcons (.ofBits (v# 1)) (.tcons (.ofBits (v# 0)) .tnil))
       (.tcons (.ofBits (v# 0)) (.tcons (.ofBits (v# 1)) .tnil))))
@@ -82,13 +84,13 @@ def tinyLowIR : Exp [.u32, .f32] (.tup [.f32, .f32]) :=
 def asinLowIR (slow : Fn1I) (cold : String) : Exp [.u32, .f32] (.tup [.f32, .f32]) :=
   .ite (.ult (.isub (v# 0) (.word 0x39800000#32)) (.word 0x03000000#32))
     -- [x64, aw, x], then [y, x64, aw, x]
-    (.let_ "x64" (.ext (v# 1)) (.let_ "" lowKIR (nbrF32IR wNbrA .zero (slow.cold cold (v# 6)))))
+    (.let_ "x64" (.ext (v# 1)) (.let_ "y" lowKIR (nbrF32IR wNbrA .zero (slow.cold cold (v# 6)))))
     (.ite (.expect (.ult (v# 0) (.word 0x39800000#32)) true) tinyLowIR (slow.cold cold (v# 1)))
 
 /-- `acosLowF`, on `[aw, x]`. -/
 def acosLowIR (slow : Fn1I) (cold : String) : Exp [.u32, .f32] (.tup [.f32, .f32]) :=
   .ite (.expect (.ult (v# 0) (.word 0x3c800000#32)) true)
-    (.let_ "" (.ext (v# 1)) (.let_ "" (.sub64 (.f64 wLPi2) lowKIR)
+    (.let_ "x64" (.ext (v# 1)) (.let_ "y" (.sub64 (.f64 wLPi2) lowKIR)
       (nbrF32IR wNbrA .zero (slow.cold cold (v# 6)))))
     (slow.cold cold (v# 1))
 

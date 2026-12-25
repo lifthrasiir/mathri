@@ -74,6 +74,8 @@ def atanFarF (W : A64CRWords) (slow : Binary64 → Binary64 × Binary64) (x : Bi
 /-- The kernel, on `[a, …]`. -/
 def atanFarKIR {Γ : List Ty} (W : A64CRWords) : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
   -- [z, a, …], [S, z, a, …], [P, S, z, a, …], [e, P, S, z, a, …]
+  .note (.rem "atan(a) = pi/2 + atan(z), z = -1/a: th + (z + z*S*P + z*e + the low part of pi/2),
+      e = a*z + 1 the residual of z.") <|
   .let_ "z" (.div64 (.f64 wNOne64) (v# 0))
   (.let_ "S" (.mul64 (v# 0) (v# 0))
   (.let_ "P" (a64ZPIR W)
@@ -88,16 +90,18 @@ def atanFarKIR {Γ : List Ty} (W : A64CRWords) : Exp (.f64 :: Γ) (.tup [.f64, .
 /-- `atanEdgeF`, on `[ax, ux, x]`. -/
 def atanEdgeIR : Exp [.u64, .u64, .f64] (.tup [.f64, .f64]) :=
   -- [c, ax, ux, x], then [e, c, ax, ux, x]
+  .note (.rem "Tiny or huge x: c = x or +-pi/2, and the sign of e says on which side of c the
+      value lies.") <|
   .let_ "c" (.ite (.ult (v# 0) (.word 0x3e40000000000000#64)) (v# 2)
     (.ite (.ult (v# 1) (.word 0x8000000000000000#64)) (.f64 wPI2h) (.f64 wNPI2h)))
-  (.let_ "" (.ite (.ult (v# 1) (.word 0x3e40000000000000#64)) (.bits64 (.neg64 (v# 3))) (.bits64 (v# 0)))
+  (.let_ "e" (.ite (.ult (v# 1) (.word 0x3e40000000000000#64)) (.bits64 (.neg64 (v# 3))) (.bits64 (v# 0)))
     endsSIR)
 
 /-- `atanFarF`, on `[ax, ux, x]`. -/
 def atanFarIR (W : A64CRWords) (slow : Fn1DI) (cold : String) :
     Exp [.u64, .u64, .f64] (.tup [.f64, .f64]) :=
   .ite (.ult (.isub (v# 0) (.word 0x406fe00000000000#64)) (.word 0x02e0200000000000#64))
-    (.let_ "" (.ofBits64 (v# 0)) (.unpack (atanFarKIR W) (znSgnIR wNbrAt slow cold)))
+    (.let_ "a" (.ofBits64 (v# 0)) (.unpack (names := ["s", "L"]) (atanFarKIR W) (znSgnIR wNbrAt slow cold)))
     (.ite (.expect (.ult (v# 0) (.word 0x7ff0000000000001#64)) true) atanEdgeIR (slow.cold cold (v# 2)))
 
 /-! ## The programs compute the models -/
@@ -116,7 +120,7 @@ private theorem atanEdgeIR_eval (x : Binary64) :
     unfold atanEdgeF
     split_ifs at hc he ⊢ <;> subst hc <;> subst he <;> rfl
   unfold atanEdgeIR
-  rw [a64let_eval, a64let_eval]
+  rw [a64note_eval, a64let_eval, a64let_eval]
   refine (endsSIR_eval _ _ _).trans ?_
   rw [key _ _ ?_ ?_]
   · simp only [Exp.evalP, Env.get, decide_eq_true_eq, atanInf64F]; rfl

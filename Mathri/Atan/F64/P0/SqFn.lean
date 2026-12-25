@@ -186,7 +186,7 @@ def sqTailB : Exp [.f64, .f64, .f64, .f64, .f64, .f64] .f64 :=
   (.note (.rem "Result: s + (c2 + m*P(w)), with m = ku*w.") <|
   .let_ "m" (.mul64 (v# 9) (v# 11))
   -- [p, m, c2, c1, d, h, e, s, kq, cl, ch, ku, zh, w]
-  (.let_ "p" (.call (ps := [.f64]) "sq_poly" .hot sqPolyB (.tcons (v# 12) .tnil))
+  (.let_ "p" (.call (ps := [.f64]) (params := ["w"]) "sq_poly" .hot sqPolyB (.tcons (v# 12) .tnil))
   -- [t, p, m, c2, c1, d, h, e, s, …]
   (.let_ "t" (.fma64 (v# 1) (v# 0) (v# 2))
   (.add64 (v# 8) (v# 0))))))))))

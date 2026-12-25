@@ -124,7 +124,7 @@ def polyIR {Γ : List Ty} (T : List (BitVec 32)) (U : Hi) :
 /-- The result in a context `[q, c_0, t, j, u, x]`. -/
 def outIR : Out → Exp [.f32, .f32, .f32, .u32, .f32, .f32] .f32
   | .odd => .fma (v# 5) (v# 1) (.mul (.mul (v# 5) (v# 2)) (v# 0))
-  | .acos => .let_ "" (.mul (v# 5) (v# 1)) (.let_ "" (.sub (.f32 0x3fc90fdb) (v# 0))
+  | .acos => .let_ "p" (.mul (v# 5) (v# 1)) (.let_ "s" (.sub (.f32 0x3fc90fdb) (v# 0))
       (.add (v# 0) (.fma (.neg (.mul (v# 7) (v# 4))) (v# 2)
         (.add (.sub (.sub (.sub (.f32 0x3fc90fdb) (v# 0)) (v# 1)) (.fma (v# 7) (v# 3) (.neg (v# 1))))
           (.f32 0xb33bbd2e)))))
@@ -132,12 +132,16 @@ def outIR : Out → Exp [.f32, .f32, .f32, .u32, .f32, .f32] .f32
 
 def kerIR (asn : Bool) (T : List (BitVec 32)) (U : Hi) (o : Out) :
     Exp [.f32] .f32 :=
-  .let_ "" (if asn then .fma (.neg (v# 0)) (v# 0) (.f32 0x3f7fffff)
+  .note (.rem "The cell of x^2: j is the exponent and the 4 leading bits of u = 1 + x^2 (atan) or 1 - x^2,
+      modulo the number of rows.") <|
+  .let_ "u" (if asn then .fma (.neg (v# 0)) (v# 0) (.f32 0x3f7fffff)
     else .fma (v# 0) (v# 0) (.f32 0x3f800000))
-  (.let_ "" (.and (.shr (.bits (v# 0)) 19) (.word (mask asn)))
-  (.let_ "" (.fma (v# 2) (v# 2) (.neg (at4IR T (v# 0) 0)))
-  (.let_ "" (at4IR T (v# 1) 1)
-  (.let_ "" (.let_ "" (v# 2) (.let_ "" (v# 2) (polyIR T U))) (outIR o)))))
+  (.let_ "j" (.and (.shr (.bits (v# 0)) 19) (.word (mask asn)))
+  (.note (.rem "\nThe row of the cell: w, c0, c1, .... With t = x^2 - w and q = c1 + c2*t + ...,
+      x*(c0 + t*q) is atanf or asinf of x; acosf(x) is pi/2 minus it.") <|
+   .let_ "t" (.fma (v# 2) (v# 2) (.neg (at4IR T (v# 0) 0)))
+  (.let_ "c0" (at4IR T (v# 1) 1)
+  (.let_ "q" (.let_ "j" (v# 2) (.let_ "t" (v# 2) (polyIR T U))) (outIR o)))))
 
 /-- `e` where the word of `|x|` is below `lo`, `slow` elsewhere. -/
 def restF (lo : BitVec 32) (e : Exp [.f32] .f32) (slow : Fn1) (x : Binary32) : Binary32 :=

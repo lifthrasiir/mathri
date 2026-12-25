@@ -77,7 +77,7 @@ def atNKIR (pIR : ∀ {Γ : List Ty}, Exp (.f64 :: Γ) .f64) {Γ : List Ty} : Ex
   (.note (.rem "\natan(q) = t = q + q^3 * P(q^2).") <|
    .let_ "s" (.mul64 (v# 0) (v# 0))
   -- [p, s, q, …]
-  (.let_ "p" (.let_ "" (v# 0) pIR)
+  (.let_ "p" (.let_ "s" (v# 0) pIR)
   -- [t, p, s, q, ia, lo, a, ax]
   (.let_ "t" (.add64 (v# 2) (.mul64 (.mul64 (v# 2) (v# 1)) (v# 0)))
   -- [th, t, p, s, q, ia, lo, a, ax]

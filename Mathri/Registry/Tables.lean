@@ -24,11 +24,20 @@ public import Mathri.Atan.F32.CR.Row.Data
 public import Mathri.Atan.F32.Data
 public import Mathri.Atan.F32.IN.Gen
 public import Mathri.Atan.F32.IN.Inst
+public import Mathri.Atan.F32.P0.GeoAsinData
+public import Mathri.Atan.F32.P0.GeoAtanData
+public import Mathri.Atan.F32.P3.GeoAsinData
+public import Mathri.Atan.F32.P6.GeoAtanData
 public import Mathri.Atan.F64.CR.AccData
 public import Mathri.Atan.F64.CR.FastData
+public import Mathri.Atan.F64.CR.GeoAsinData
+public import Mathri.Atan.F64.CR.GeoAtanData
 public import Mathri.Atan.F64.CR.LinBase
-public import Mathri.Atan.F64.CR.RowData
 public import Mathri.Atan.F64.P0.Data
+public import Mathri.Atan.F64.P0.GeoAsinData
+public import Mathri.Atan.F64.P0.GeoAtanData
+public import Mathri.Atan.F64.P18.GeoAsinData
+public import Mathri.Atan.F64.P22.GeoAtanData
 public import Mathri.Atan.F64.XData
 public import Mathri.Atan2.F32.CR.Row.Data
 public import Mathri.Atan2.F64.CR.AccData
@@ -317,8 +326,6 @@ def atanTables : List (String × List Nat) :=
   tab "atan_ext_hi" Mathri.Atan.F64.XData.Th ++
   -- low words of arctan t (same index)
   tab "atan_ext_lo" Mathri.Atan.F64.XData.Tl ++
-  -- rows of 8 coefficients of arcsin(sqrt w)/sqrt w around w = j/128
-  tab "asin_row" Mathri.Atan.F64.CR.RowData.T ++
   -- Newton seeds 2^12/sqrt z of the accurate square root
   tab "atan_rsqrt_seed" (Mathri.Atan.wTab Mathri.Atan.F64.CR.AccData.D.SD) ++
   -- Newton seeds 2^12/z of the accurate reciprocal
@@ -326,7 +333,27 @@ def atanTables : List (String × List Nat) :=
   -- floor(2^24/(t + 1025)), for the rotation index j
   tab "atan_rot_inv" (Mathri.Atan.wTab Mathri.Atan.F64.CR.AccData.D.Q) ++
   -- arctan(j/128)*2^190 as 6 limbs of 32 bits each
-  tab "atan_rot_angle" (limbTab Mathri.Atan.F64.CR.AccData.D.T 6 2048)
+  tab "atan_rot_angle" (limbTab Mathri.Atan.F64.CR.AccData.D.T 6 2048) ++
+  -- cells of x^2, 16 for each binade of 1 + x^2 (atan) or 1 - x^2 (asin, acos): a row is a point w
+  -- and the coefficients c0, c1, ... of f(x)/x in t = x^2 - w, the last ones in the table `_top`
+  tab "atan_cell_p0" Mathri.Atan.F64.P0.GeoAtanData.T ++
+  tab "atan_cell_p0_top" Mathri.Atan.F64.P0.GeoAtanData.U ++
+  tab "asin_cell_p0" Mathri.Atan.F64.P0.GeoAsinData.T ++
+  tab "asin_cell_p0_top" Mathri.Atan.F64.P0.GeoAsinData.U ++
+  tab "atan_cell_p22" Mathri.Atan.F64.P22.GeoAtanData.T ++
+  tab "atan_cell_p22_top" Mathri.Atan.F64.P22.GeoAtanData.U ++
+  tab "asin_cell_p18" Mathri.Atan.F64.P18.GeoAsinData.T ++
+  tab "asin_cell_p18_top" Mathri.Atan.F64.P18.GeoAsinData.U ++
+  tab "atan_cell_cr" Mathri.Atan.F64.CR.GeoAtanData.T ++
+  tab "atan_cell_cr_top" Mathri.Atan.F64.CR.GeoAtanData.U ++
+  tab "asin_cell_cr" Mathri.Atan.F64.CR.GeoAsinData.T ++
+  tab "asin_cell_cr_top" Mathri.Atan.F64.CR.GeoAsinData.U ++
+  tab "atanf_cell_p0" Mathri.Atan.F32.P0.GeoAtanData.T ++
+  tab "atanf_cell_p0_top" Mathri.Atan.F32.P0.GeoAtanData.U ++
+  tab "asinf_cell_p0" Mathri.Atan.F32.P0.GeoAsinData.T ++
+  tab "asinf_cell_p0_top" Mathri.Atan.F32.P0.GeoAsinData.U ++
+  tab "atanf_cell_p6" Mathri.Atan.F32.P6.GeoAtanData.T ++
+  tab "asinf_cell_p3" Mathri.Atan.F32.P3.GeoAsinData.T
 
 /-- Those of `Mathri.Atan2`. -/
 def atan2Tables : List (String × List Nat) :=
