@@ -40,7 +40,7 @@ def logFastCall {Γ : List Ty} (ln : String) (L : Exp [.f64] .f64) (a : Exp Γ .
 
 /-- A call of the slow program. -/
 def slowCall {Γ : List Ty} (slow : Exp [.f32] .f32) (a : Exp Γ .f32) : Exp Γ .f32 :=
-  .call (ps := [.f32]) (params := ["x"]) "lgammaf_slow" .dontCare slow (.tcons a .tnil)
+  .call (ps := [.f32]) (params := ["x"]) "lgammaf_slow_frame" .dontCare slow (.tcons a .tnil)
 
 /-- The kernel's path with the logarithm `L`, in the context `[z, ax, ux, …]`. -/
 def lkerFastIR {Γ : List Ty} (ln : String) (L : Exp [.f64] .f64) (TW : TgWords) :
