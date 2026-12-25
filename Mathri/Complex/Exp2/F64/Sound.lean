@@ -1,0 +1,362 @@
+/-
+`cexpBFn64` (`Mathri.Complex.Exp2.F64.Core`) keeps the promise `CexpBSpec64` at 8 ulp, for constants
+that satisfy `Par.OK`.
+-/
+module
+
+public import Mathri.Complex.Exp2.F64.Core
+import Mathri.Complex.Exp2.F32.Core
+import Mathri.Complex.Sinh.Rel
+import Mathri.Complex.Sinh.Special
+import Mathri.F64.Exact
+
+@[expose] public section
+
+namespace Mathri.Complex.Exp2
+
+open Mathri.IR FloatLib.Floats Run64
+open Mathri.F64 (Fin64 val)
+
+/-- What the program asks of `B^x` (`e`) and of the constants, `L = log B`: `B^x` correctly rounded up
+to `K`; `P`'s words hold `a₀`, `aD`, `aM`, `2·aH`, `aT` and roundings of the exponentials. -/
+structure Par.OK (P : Par) (e : Fn1D) (L a0 aD aM aH aT K : ℝ) : Prop where
+  l0 : 1 / 2 ≤ L
+  l1 : L ≤ 3
+  rn : ∀ x : Binary64, Fin64 x → val x ≤ K → Fin64 (e.run x) ∧
+    val (e.run x) = Formats.BinaryInterchange.Model.roundAt F64.fmt (Real.exp (val x * L))
+  x0 : Fin64 (F64.d64 P.x0) ∧ val (F64.d64 P.x0) = a0
+  dD : Fin64 (F64.d64 P.dD) ∧ val (F64.d64 P.dD) = aD
+  mD : Fin64 (F64.d64 P.mD) ∧ val (F64.d64 P.mD) = aM
+  dH : Fin64 (F64.d64 P.dH) ∧ val (F64.d64 P.dH) = 2 * aH
+  mH : Fin64 (F64.d64 P.mH) ∧ val (F64.d64 P.mH) = aT
+  bD : Rel (F64.d64 P.bD) (Real.exp (aD * L)) (1 / 10 * u)
+  bH : Rel (F64.d64 P.bH) (Real.exp (aH * L)) (1 / 10 * u)
+  lH : Rel (F64.d64 P.lH) (Real.exp (aH * L) * L) u
+  cL : Rel (F64.d64 P.cL) L u
+  /-- `x₀` is within the range, `x - D` and `x - 2H` are exact above it. -/
+  rg : 1 ≤ a0 ∧ a0 ≤ K ∧ a0 * L ≤ 1010 * 0.6931471803 ∧ a0 ≤ aM ∧ a0 ≤ aT
+  shD : aD ≤ 2 * a0 ∧ aD - 100 ≤ a0 ∧ aM ≤ 2 * aD ∧ aM - aD ≤ K ∧ aM ≤ 2 ^ 62
+  shH : aH ≤ a0 ∧ 2 * aH - 100 ≤ a0 ∧ aT ≤ 2 * (2 * aH) ∧ aT - 2 * aH ≤ K ∧ aT ≤ 2 ^ 62
+  /-- The products are within the range, the cuts beyond it. -/
+  rD : 0 ≤ aD * L ∧ aD * L ≤ 1015 * 0.6931471803 ∧ 1190 * 0.6931471808 ≤ aM * L
+  rH : 535 * 0.6931471808 ≤ aH * L ∧ 2 * (aH * L) ≤ 1101 * 0.6931471803 ∧
+    2102 * 0.6931471808 ≤ aT * L
+
+/-- A constant, from rational bounds of its value. -/
+theorem rel_const {w : ℕ} {q a b k : ℚ} {v : ℝ} (hd : Fin64 (F64.d64 w) ∧ val (F64.d64 w) = (q : ℝ))
+    (h1 : (a : ℝ) ≤ v) (h2 : v ≤ b) (hc : 0 ≤ a ∧ 0 ≤ k ∧ q - a ≤ k * a ∧ b - q ≤ k * a) :
+    Rel (F64.d64 w) v k := by
+  obtain ⟨c0, c1, c2, c3⟩ := hc
+  have d0 : (0 : ℝ) ≤ a := by exact_mod_cast c0
+  have d1 : (0 : ℝ) ≤ k := by exact_mod_cast c1
+  have d2 : (q : ℝ) - a ≤ k * a := by exact_mod_cast c2
+  have d3 : (b : ℝ) - q ≤ k * a := by exact_mod_cast c3
+  have h3 := mul_le_mul_of_nonneg_left h1 d1
+  refine ⟨hd.1, ?_⟩
+  rw [hd.2, abs_of_nonneg (d0.trans h1), abs_le]
+  exact ⟨by linarith only [h2, h3, d3], by linarith only [h1, h3, d2]⟩
+
+/-- `B^n` as an exponential. -/
+theorem exp_nat_log {B : ℝ} (hB : 0 < B) (n : ℕ) : Real.exp (n * Real.log B) = B ^ n := by
+  rw [← Real.log_pow, Real.exp_log (pow_pos hB n)]
+
+variable {e s c : Fn1D} {T : RedTab64} {P : Par} {L a0 aD aM aH aT K : ℝ}
+
+/-- A value of a small relative error has the sign of the exact one. -/
+private theorem neg_iff' {w : Binary64} {v k : ℝ} (hk : k ≤ 1 / 2) (h : Rel w v k) :
+    val w < 0 ↔ v < 0 := by
+  have h2 := h.2.trans (mul_le_mul_of_nonneg_right hk (abs_nonneg v))
+  rcases lt_trichotomy v 0 with h0 | h0 | h0
+  · rw [abs_of_neg h0] at h2
+    exact iff_of_true (by linarith only [(abs_le.1 h2).2, h0]) h0
+  · rw [h0, abs_zero, mul_zero, sub_zero] at h2
+    rw [h0, abs_nonpos_iff.1 h2]
+  · rw [abs_of_pos h0] at h2
+    exact iff_of_false (by linarith only [(abs_le.1 h2).1, h0]) (not_lt.2 h0.le)
+
+private theorem mul_neg_iff_of_pos {a b : ℝ} (ha : 0 < a) : a * b < 0 ↔ b < 0 :=
+  ⟨fun h => by by_contra h'; exact absurd h (not_lt.2 (mul_nonneg ha.le (not_lt.1 h'))),
+    fun h => mul_neg_of_pos_of_neg ha h⟩
+
+/-- The shifted exponential: of `X`, which is `x` or the cut `m`. -/
+private theorem shift_spec {m d : ℕ} {am ad : ℝ} (hP : P.OK e L a0 aD aM aH aT K)
+    (hm : Fin64 (F64.d64 m) ∧ val (F64.d64 m) = am) (hd : Fin64 (F64.d64 d) ∧ val (F64.d64 d) = ad)
+    (h1 : ad ≤ 2 * a0) (h2 : ad - 100 ≤ a0) (h3 : am ≤ 2 * ad) (h4 : am - ad ≤ K) (h5 : am ≤ 2 ^ 62)
+    (h6 : a0 ≤ am) {x : Binary64} (hx : Fin64 x) (h : a0 < val x) :
+    ∃ X, (X = val x ∨ (X = am ∧ am < val x)) ∧
+      Rel (shift e m d x) (Real.exp ((X - ad) * L)) u := by
+  have key : ∀ w : Binary64, Fin64 w → a0 ≤ val w → val w ≤ am →
+      Rel (e.run (w - F64.d64 d)) (Real.exp ((val w - ad) * L)) u := by
+    intro w fw w1 w2
+    obtain ⟨f, v⟩ := F64.sub_sterb fw hd.1 (by rw [hd.2]; linarith only [w2, h3])
+      (by rw [hd.2]; linarith only [w1, h1]) (w2.trans h5)
+    rw [hd.2] at v
+    have hr := hP.rn _ f (by rw [v]; linarith only [w2, h4])
+    rw [v] at hr
+    have := Rel.of_rn hr (.inr (by
+      rw [abs_of_pos (Real.exp_pos _)]
+      have b1 := hP.l0
+      have b2 := hP.l1
+      have b3 : -300 ≤ (val w - ad) * L := by
+        have := mul_le_mul_of_nonneg_right (show -100 ≤ val w - ad by linarith only [w1, h2])
+          (show 0 ≤ L by linarith only [b1])
+        linarith only [this, b2]
+      have b4 := exp_le_two_pow 1022 (a := -((val w - ad) * L)) (by norm_num; linarith only [b3])
+      rw [Real.exp_neg] at b4
+      rw [show (-1022 : ℤ) = -((1022 : ℕ) : ℤ) by norm_num, zpow_neg, zpow_natCast]
+      exact inv_le_of_inv_le₀ (Real.exp_pos _) b4))
+    rwa [show (2 : ℝ) ^ (-53 : ℤ) = u by unfold u; norm_num] at this
+  unfold shift cut64
+  by_cases hc : F64.d64 m < x
+  · rw [ite_eq_left (decide_eq_true hc)]
+    rw [F64.lt_iff hm.1 hx, hm.2] at hc
+    refine ⟨am, .inr ⟨rfl, hc⟩, ?_⟩
+    have := key _ hm.1 (by rw [hm.2]; exact h6) hm.2.le
+    rwa [hm.2] at this
+  · rw [ite_eq_right (fun h => hc (of_decide_eq_true h))]
+    rw [F64.lt_iff hm.1 hx, hm.2, not_lt] at hc
+    exact ⟨val x, .inl rfl, key _ hx h.le hc⟩
+
+/-- The last product above `x₀`. -/
+private theorem fin_close {A Q : Binary64} {p X x am ad G : ℝ} (hL : 0 < L)
+    (hA : Rel A p (545 / 100 * u)) (hQ : Rel Q (Real.exp ((X - ad) * L)) u)
+    (hX : X = x ∨ (X = am ∧ am < x)) (hpq : p * Real.exp ((X - ad) * L) = Real.exp (X * L) * G)
+    (hb : (2 : ℝ) ^ 1026 ≤ Real.exp (am * L) * |G|) : F64.Close64 (A * Q) (Real.exp (x * L) * G) 3 := by
+  refine big_close hA hQ ?_
+  rw [hpq]
+  rcases hX with rfl | ⟨rfl, h⟩
+  · exact .inl rfl
+  · refine .inr ⟨by rwa [abs_mul, abs_of_pos (Real.exp_pos _)], ?_, ?_⟩
+    · rw [abs_mul, abs_mul, abs_of_pos (Real.exp_pos _), abs_of_pos (Real.exp_pos _)]
+      exact mul_le_mul_of_nonneg_right
+        (Real.exp_le_exp.2 (mul_le_mul_of_nonneg_right h.le hL.le)) (abs_nonneg _)
+    · rw [mul_neg_iff_of_pos (Real.exp_pos _), mul_neg_iff_of_pos (Real.exp_pos _)]
+
+/-- A part above `x₀`: `G` is the sine or the cosine. -/
+private theorem big_part (hP : P.OK e L a0 aD aM aH aT K) {x g : Binary64} {G : ℝ} (hx : Fin64 x)
+    (h : a0 < val x) (hg : Rel g G κ64) (h1 : |G| ≤ 1) (h0 : 1 / 2 ^ 159 ≤ |G|) :
+    F64.Close64 (g * F64.d64 P.bD * shift e P.mD P.dD x) (Real.exp (val x * L) * G) 3 := by
+  obtain ⟨s1, s2, s3, s4, s5⟩ := hP.shD
+  obtain ⟨r1, r2, r3⟩ := hP.rD
+  have hL : 0 < L := by have := hP.l0; linarith only [this]
+  obtain ⟨X, hX, hQ⟩ := shift_spec hP hP.mD hP.dD s1 s2 s3 s4 s5 hP.rg.2.2.2.1 hx h
+  have hE := Real.exp_pos (aD * L)
+  have hE1 : 1 ≤ Real.exp (aD * L) := Real.one_le_exp r1
+  have hE2 := exp_le_two_pow 1015 (a := aD * L) (by exact_mod_cast r2)
+  have hA : Rel (g * F64.d64 P.bD) (G * Real.exp (aD * L)) (545 / 100 * u) := by
+    refine hg.mul hP.bD (by unfold κ64 u; positivity) (by unfold κ64; rw [u_eq]; norm_num)
+      (.inr ⟨?_, ?_⟩) (by unfold κ64; rw [u_eq]; norm_num)
+    · rw [abs_mul, abs_of_pos hE]
+      refine le_trans ?_ (le_mul_of_one_le_right (abs_nonneg _) hE1)
+      refine le_trans ?_ h0
+      rw [show (1 : ℝ) / 2 ^ 159 = 2 ^ (-159 : ℤ) by norm_num]
+      exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
+    · rw [abs_mul, abs_of_pos hE]
+      refine (mul_le_of_le_one_left hE.le h1).trans (hE2.trans ?_)
+      rw [← zpow_natCast]
+      exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
+  refine fin_close hL hA hQ hX ?_ ?_
+  · rw [mul_assoc, ← Real.exp_add, mul_comm]
+    congr 2; ring
+  · calc (2 : ℝ) ^ 1026 ≤ 2 ^ 1190 * (1 / 2 ^ 159) := by
+          rw [show 1190 = 1031 + 159 by norm_num, pow_add, mul_assoc,
+            mul_one_div_cancel (by positivity), mul_one]
+          exact pow_le_pow_right₀ (by norm_num) (by norm_num)
+      _ ≤ _ := mul_le_mul (two_pow_le_exp 1190 (by exact_mod_cast r3)) h0 (by positivity)
+          (Real.exp_pos _).le
+
+/-- The imaginary part above `x₀` for a tiny `y`. -/
+private theorem big_tiny (hP : P.OK e L a0 aD aM aH aT K) {x y : Binary64} (hx : Fin64 x)
+    (h : a0 < val x) (hy : Fin64 y) (h0 : val y ≠ 0) (h1 : |val y| ≤ 1 / 2 ^ 90) :
+    F64.Close64 (y * F64.d64 P.lH * F64.d64 P.bH * shift e P.mH P.dH x)
+      (Real.exp (val x * L) * Real.sin (val y * L)) 3 := by
+  obtain ⟨s1, s2, s3, s4, s5⟩ := hP.shH
+  obtain ⟨r1, r2, r3⟩ := hP.rH
+  have l0 := hP.l0
+  have l1 := hP.l1
+  have hL : 0 < L := by linarith only [l0]
+  obtain ⟨X, hX, hQ⟩ := shift_spec hP hP.mH hP.dH (by linarith only [s1]) s2 s3 s4 s5
+    hP.rg.2.2.2.2 hx h
+  obtain ⟨t1, t2, t3⟩ := tiny_sin hy l0 l1 h1
+  have t4 : (2 : ℝ) ^ (-1075 : ℤ) ≤ |Real.sin (val y * L) / L| := by
+    have := val_lower64 hy h0
+    rw [show (-1074 : ℤ) = -1075 + 1 by norm_num, zpow_add₀ (by norm_num), zpow_one] at this
+    linarith only [this, t3]
+  have eS : Real.sin (val y * L) = L * (Real.sin (val y * L) / L) := by field_simp
+  generalize Real.sin (val y * L) / L = G at *
+  rw [eS]
+  have hE := Real.exp_pos (aH * L)
+  have hE1 := two_pow_le_exp 535 (a := aH * L) (by exact_mod_cast r1)
+  have hE2 : Real.exp (aH * L) * Real.exp (aH * L) ≤ 2 ^ 1101 := by
+    rw [← Real.exp_add]; exact exp_le_two_pow 1101 (by norm_num at r2 ⊢; linarith only [r2])
+  have hE3 : (1 : ℝ) ≤ Real.exp (aH * L) := (one_le_pow₀ (by norm_num)).trans hE1
+  have hEL : 0 < Real.exp (aH * L) * L := mul_pos hE hL
+  set E := Real.exp (aH * L) with hEdef
+  have lo : (2 : ℝ) ^ (-1021 : ℤ) ≤ |G * (E * L)| := by
+    rw [abs_mul, abs_of_pos hEL]
+    calc (2 : ℝ) ^ (-1021 : ℤ) ≤ 2 ^ (-1075 : ℤ) * (2 ^ 535 * (1 / 2)) := by
+          rw [show (1 : ℝ) / 2 = 2 ^ (-1 : ℤ) by norm_num, ← zpow_natCast, ← zpow_add₀ (by norm_num),
+            ← zpow_add₀ (by norm_num)]
+          exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
+      _ ≤ _ := mul_le_mul t4 (mul_le_mul hE1 l0 (by norm_num) hE.le) (by positivity) (abs_nonneg _)
+  have hi : |G * (E * L)| * E ≤ 2 ^ (1022 : ℤ) := by
+    rw [abs_mul, abs_of_pos hEL]
+    calc |G| * (E * L) * E = |G| * (L * (E * E)) := by ring
+      _ ≤ 1 / 2 ^ 85 * (2 ^ 2 * 2 ^ 1101) :=
+          mul_le_mul t2 (mul_le_mul (l1.trans (by norm_num)) hE2 (by positivity) (by positivity))
+            (by positivity) (by positivity)
+      _ = 2 ^ 1018 := by
+          rw [show 1101 = 1016 + 85 by norm_num, show 1018 = 1016 + 2 by norm_num, pow_add, pow_add]
+          generalize (2 : ℝ) ^ 1016 = M
+          norm_num; ring
+      _ = 2 ^ (1018 : ℤ) := (zpow_natCast (2 : ℝ) 1018).symm
+      _ ≤ _ := zpow_le_zpow_right₀ (by norm_num) (by norm_num)
+  have hi1 : |G * (E * L)| ≤ 2 ^ (1022 : ℤ) := (le_mul_of_one_le_right (abs_nonneg _) hE3).trans hi
+  have hu : 1 / 2 ^ 100 ≤ 1 / 1000 * u := by rw [u_eq]; norm_num
+  have hA1 : Rel (y * F64.d64 P.lH) (G * (E * L)) (201 / 100 * u) :=
+    (t1.mono hu).mul hP.lH (by unfold u; positivity) (by rw [u_eq]; norm_num) (.inr ⟨lo, hi1⟩)
+      (by rw [u_eq]; norm_num)
+  have hA : Rel (y * F64.d64 P.lH * F64.d64 P.bH) (G * (E * L) * E) (545 / 100 * u) := by
+    refine hA1.mul hP.bH (by unfold u; positivity) (by rw [u_eq]; norm_num) (.inr ⟨?_, ?_⟩)
+      (by rw [u_eq]; norm_num) <;> rw [abs_mul, abs_of_pos hE]
+    · exact lo.trans (le_mul_of_one_le_right (abs_nonneg _) hE3)
+    · exact hi
+  refine fin_close hL hA hQ hX ?_ ?_
+  · rw [show X * L = aH * L + aH * L + (X - 2 * aH) * L by ring, Real.exp_add, Real.exp_add]
+    ring
+  · rw [abs_mul, abs_of_pos hL]
+    calc (2 : ℝ) ^ 1026 ≤ 2 ^ 2102 * (1 / 2 * 2 ^ (-1075 : ℤ)) := by
+          rw [show (1 : ℝ) / 2 = 2 ^ (-1 : ℤ) by norm_num, ← zpow_add₀ (by norm_num),
+            ← zpow_natCast, ← zpow_natCast, ← zpow_add₀ (by norm_num)]
+          exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
+      _ ≤ _ := mul_le_mul (two_pow_le_exp 2102 (by exact_mod_cast r3))
+          (mul_le_mul l0 t4 (by positivity) hL.le) (by positivity) (Real.exp_pos _).le
+
+private theorem exp_small (hP : P.OK e L a0 aD aM aH aT K) {x : Binary64} (hx : Fin64 x)
+    (h : val x ≤ a0) : 0 < Real.exp (val x * L) ∧ Real.exp (val x * L) ≤ 2 ^ (1010 : ℤ) ∧
+      Fin64 (e.run x) ∧ val (e.run x) =
+        Formats.BinaryInterchange.Model.roundAt F64.fmt (Real.exp (val x * L)) := by
+  obtain ⟨-, a1, a2, -⟩ := hP.rg
+  have hL : 0 ≤ L := by have := hP.l0; linarith only [this]
+  refine ⟨Real.exp_pos _, ?_, hP.rn x hx (h.trans a1)⟩
+  exact_mod_cast exp_le_two_pow 1010 ((mul_le_mul_of_nonneg_right h hL).trans (by exact_mod_cast a2))
+
+section
+
+variable (nm cn : String) (hP : P.OK e L a0 aD aM aH aT K) (hs : Mathri.Pi.SinPiSpec64 s.run none)
+  (hc : Mathri.Pi.CosPiSpec64 c.run none) (hT : T.OK (2 * L / Real.pi))
+
+include hP hs hc hT
+
+private theorem fin_parts {x y : Binary64} (hx : Fin64 x) (hy : Fin64 y) :
+    F64.Close64 ((cexpBFn64 nm cn e s c T P).run x y).1 (Real.exp (val x * L) * Real.cos (val y * L)) 3
+      ∧ F64.Close64 ((cexpBFn64 nm cn e s c T P).run x y).2
+        (Real.exp (val x * L) * Real.sin (val y * L)) 3 := by
+  obtain ⟨⟨c1, c2⟩, c3⟩ := cis64_spec hs hc hT hy
+  have hz : val y = 0 → F64.Close64 y (Real.exp (val x * L) * Real.sin (val y * L)) 3 := fun h => by
+    rw [h, zero_mul, Real.sin_zero, mul_zero]
+    refine .inl ⟨hy, ?_⟩
+    rw [h, sub_zero, abs_zero]
+    exact mul_nonneg (by positivity) (ulp64_nonneg _)
+  have l0 := hP.l0
+  have hL : 0 < L := by linarith only [l0]
+  by_cases hb : F64.d64 P.x0 < x
+  · obtain ⟨r1, r2, r3⟩ := big_run nm cn e s c T P hx hy hb
+    rw [F64.lt_iff hP.x0.1 hx, hP.x0.2] at hb
+    refine ⟨by rw [r1]; exact big_part hP hx hb c1 (Real.abs_cos_le_one _) c2, ?_⟩
+    by_cases h : val y = 0
+    · rw [r2 h]; exact hz h
+    · rcases r3 h with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> rw [h2]
+      · exact big_tiny hP hx hb hy h h1.le
+      · exact big_part hP hx hb (c3 h1).1 (Real.abs_sin_le_one _) (c3 h1).2
+  · obtain ⟨r1, r2, r3⟩ := small_run nm cn e s c T P hx hy hb
+    rw [F64.lt_iff hP.x0.1 hx, hP.x0.2, not_lt] at hb
+    obtain ⟨e0, e1, e2⟩ := exp_small hP hx hb
+    refine ⟨by rw [r1]; exact small_close e0 e2 c1 (Real.abs_cos_le_one _), ?_⟩
+    by_cases h : val y = 0
+    · rw [r2 h]; exact hz h
+    · rcases r3 h with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> rw [h2]
+      · obtain ⟨t1, t2, -⟩ := tiny_sin hy l0 hP.l1 h1.le
+        have := tiny_close e0 e1 e2 hP.cL l0 hP.l1 t1
+          (t2.trans (by norm_num))
+        rwa [mul_assoc, show L * (Real.sin (val y * L) / L) = Real.sin (val y * L) by
+          field_simp] at this
+      · exact small_close e0 e2 (c3 h1).1 (Real.abs_sin_le_one _)
+
+private theorem sgn_spec {x y : Binary64} (hy : Fin64 y) :
+    Fin64 (sgnE.eval (env s c T x y)) ∧
+      (val (sgnE.eval (env s c T x y)) < 0 ↔ Real.sin (val y * L) < 0) := by
+  have ht := tiny_iff (ρ := env s c T x y) (i := v# 2) hy
+  have hu : κ64 ≤ 1 / 2 := by unfold κ64; rw [u_eq]; norm_num
+  have l0 := hP.l0
+  have hL : 0 < L := by linarith only [l0]
+  by_cases h : (tinyE (v# 2)).eval (env s c T x y) = true
+  · have e1 : sgnE.eval (env s c T x y) = y := ite_t h
+    rw [e1]
+    have t := (tiny_sin hy l0 hP.l1 (ht.1 h).le).1
+    refine ⟨hy, (neg_iff' (by norm_num) t).trans ?_⟩
+    rw [div_lt_iff₀ hL, zero_mul]
+  · have e1 : sgnE.eval (env s c T x y) = (cis64 s c T y).2 := ite_f h
+    rw [e1]
+    have r := ((cis64_spec hs hc hT hy).2 (ht.2 h)).1
+    exact ⟨r.1, neg_iff' hu r⟩
+
+private theorem ends64 : CexpBEnds64 L (cexpBFn64 nm cn e s c T P).run := by
+  refine ⟨fun x y hx h0 hy h1 => ?_, fun x y hy h => ?_, fun y hy => ?_, fun y hy h => ?_,
+    fun y hy => ⟨fun x hx => ?_, ?_, ?_, run_ninf' nm cn e s c T P hy⟩, fun x y hx => ?_⟩
+  · have a1 := hP.rg.1
+    have hb : ¬ F64.d64 P.x0 < x := by
+      rw [F64.lt_iff hP.x0.1 hx, hP.x0.2, h0, not_lt]; linarith only [a1]
+    have c2 := cis64_one (s := s) hc hT.c.1 hy h1
+    rw [(small_run nm cn e s c T P hx hy hb).1]
+    obtain ⟨-, -, e1, e2⟩ := exp_small hP hx (by rw [h0]; linarith only [a1])
+    rw [h0, zero_mul, Real.exp_zero, F64.roundAt_of_onGrid F64.onGrid_one] at e2
+    have fm := F64.mul_fin e1 c2.1 (by
+      rw [e2, c2.2, mul_one, abs_one]; exact one_le_zpow₀ (by norm_num) (by norm_num))
+    have vm := F64.mul_val fm
+    rw [e2, c2.2, one_mul, F64.roundAt_of_onGrid F64.onGrid_one] at vm
+    exact ⟨fm, vm⟩
+  · by_cases hx : Fin64 x
+    · by_cases hb : F64.d64 P.x0 < x
+      · exact (big_run nm cn e s c T P hx hy hb).2.1 h
+      · exact (small_run nm cn e s c T P hx hy hb).2.1 h
+    · rcases Mathri.Complex.inf_or_nan64 hx with (rfl | rfl) | hx
+      · rw [run_pinf nm cn e s c T P hy]; exact orZ_zero s c T hy h
+      · rw [run_ninf nm cn e s c T P hy]; exact orZ_zero s c T hy h
+      · rw [run_nan nm cn e s c T P hx hy]; exact orZ_zero s c T hy h
+  · have hr := (cis64_spec hs hc hT hy).1.1
+    have hsg := neg_iff' (by unfold κ64; rw [u_eq]; norm_num) hr
+    rw [run_pinf nm cn e s c T P hy, run_ninf nm cn e s c T P hy]
+    exact ⟨infOf64E_eval (env s c T _ y) (v# 1) hr.1 hsg,
+      zeroOf64E_eval (env s c T _ y) (v# 1) hr.1 hsg⟩
+  · rw [run_pinf nm cn e s c T P hy, run_ninf nm cn e s c T P hy]
+    exact ⟨(orZ_ne s c T (fun h' => h h'.2)).trans
+        (infOf64E_eval _ sgnE (sgn_spec hP hs hc hT hy).1 (sgn_spec hP hs hc hT hy).2),
+      (orZ_ne s c T (fun h' => h h'.2)).trans
+        (zeroOf64E_eval _ sgnE (sgn_spec hP hs hc hT hy).1 (sgn_spec hP hs hc hT hy).2)⟩
+  · obtain ⟨h1, -, h2⟩ := run_ynan nm cn e s c T P (x := x) (by rintro rfl; revert hx; decide) hy
+    rw [h1 hx, h2]
+    exact ⟨nan_self_sub64 hy, nan_self_sub64 hy⟩
+  · exact (run_ynan nm cn e s c T P (x := F64.inf64) (by decide) hy).2.1 (by decide)
+  · rw [(run_ynan nm cn e s c T P (x := F64.inf64) (by decide) hy).2.2]; exact nan_self_sub64 hy
+  · by_cases hy : Fin64 y
+    · rw [run_nan nm cn e s c T P hx hy]
+      exact ⟨hx, fun h => by exact (orZ_ne s c T h).symm ▸ hx⟩
+    · obtain ⟨-, h1, h2⟩ := run_ynan nm cn e s c T P (nan_ne hx).2.1 hy
+      rw [h1 (nan_ne hx).1, h2]
+      exact ⟨hx, fun _ => nan_self_sub64 hy⟩
+
+/-- **The promise** of the binary64 complex `B^z`, at 8 ulp. -/
+theorem cexpB64_sound {B : ℝ} (hB : 0 < B) (hBL : Real.log B = L) :
+    CexpBSpec64 B (cexpBFn64 nm cn e s c T P).run 3 := by
+  subst hBL
+  refine ⟨fun x y hx hy => ?_, ends64 nm cn hP hs hc hT⟩
+  obtain ⟨p1, p2⟩ := cpow_parts hB (val x) (val y)
+  obtain ⟨h1, h2⟩ := fin_parts nm cn hP hs hc hT hx hy
+  unfold CClose64 c64
+  rw [p1, p2]
+  exact ⟨h1, h2⟩
+
+end
+
+end Mathri.Complex.Exp2
