@@ -36,7 +36,7 @@ set_option exponentiation.threshold 2000
 def wNbrC : BitVec 64 := 0x03507c0000000000#64
 
 /-- The Lean model. -/
-def d6InF (slow : Binary64 → Binary64 × Binary64) (x : Binary64) : Binary64 × Binary64 :=
+noncomputable def d6InF (slow : Binary64 → Binary64 × Binary64) (x : Binary64) : Binary64 × Binary64 :=
   if dNormal (bits64 x) then nbrSelS (nbrTQS wNbrC (dG (bits64 x)) (dP (bits64 x))) (slow x)
   else slow x
 

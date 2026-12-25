@@ -29,7 +29,7 @@ def wNeg1 : Nat := 0xbff0000000000000
 def wEps : Nat := 0x3c2e000000000000
 
 /-- `P` of `t` and `lam`. -/
-def d6P (t lam : Binary64) : Binary64 :=
+noncomputable def d6P (t lam : Binary64) : Binary64 :=
   ExecFloat.Binary.fma (t * t)
     (ExecFloat.Binary.fma
       (ExecFloat.Binary.fma (d64 D6Data.wC6) (t * t)
@@ -55,13 +55,13 @@ def dL (w : BitVec 64) : Binary64 :=
     (D6Data.T.getD (((dN w + 1#64).setWidth 32).toNat % D6Data.T.length) 0).toNat
 
 /-- `P` of the word `w`. -/
-def dP (w : BitVec 64) : Binary64 :=
+noncomputable def dP (w : BitVec 64) : Binary64 :=
   d6P (ExecFloat.Binary.fma (cbSig w) (cbR w) (d64 wNeg1)) (dL w)
 
 /-- `lo`, the result. -/
-def dLo (w : BitVec 64) : Binary64 := ExecFloat.Binary.fma (dG w) (dP w - d64 wEps) (dG w)
+noncomputable def dLo (w : BitVec 64) : Binary64 := ExecFloat.Binary.fma (dG w) (dP w - d64 wEps) (dG w)
 /-- `hi`, to compare with. -/
-def dHi (w : BitVec 64) : Binary64 := ExecFloat.Binary.fma (dG w) (dP w + d64 wEps) (dG w)
+noncomputable def dHi (w : BitVec 64) : Binary64 := ExecFloat.Binary.fma (dG w) (dP w + d64 wEps) (dG w)
 
 /-- The word test of the normal numbers. -/
 def dNormal (w : BitVec 64) : Prop :=
