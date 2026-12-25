@@ -101,15 +101,17 @@ def coreIR {Γ : List Ty} (W : CPWords) (TW : TgWords) : Exp (.u32 :: .u32 :: Γ
         (.ite (.eq (v# 1) (.word (BitVec.ofNat 32 wX0))) (.f64 wTop) (.f64 Tgamma.wHuge))))
     (.ite (.ult (.word (BitVec.ofNat 32 Tgamma.wNeg)) (v# 1)) (reflIR W TW) (lkerIR W TW))
 
-/-- `isOvf`, in the context `[ax, ux, …]`. -/
-def isOvfIR {Γ : List Ty} : Exp (.u32 :: .u32 :: Γ) .bool :=
-  .ite (.ult (v# 1) (.word 0x80000000#32))
-    (.ite (.ult (v# 0) (.word (BitVec.ofNat 32 wX0))) fIR tIR) fIR
+/-- `isOvf`, in the context `[t, ax, ux, …]`. -/
+def isOvfIR {Γ : List Ty} : Exp (.f64 :: .u32 :: .u32 :: Γ) .bool :=
+  .ite (.ult (v# 2) (.word 0x80000000#32))
+    (.ite (.ult (v# 1) (.word (BitVec.ofNat 32 wX0))) fIR tIR) fIR
 
-/-- `mathri_lgammaf_p0`'s rounded result, in the context `[ax, ux, …]`. -/
+/-- `mathri_lgammaf_p0`'s rounded result, in the context `[ax, ux, …]`. The two roundings share one
+`coreIR`: a copy in each arm took a stack frame of about a page on 16 lanes. -/
 def coreP0IR {Γ : List Ty} (W : CPWords) (TW : TgWords) : Exp (.u32 :: .u32 :: Γ) .f32 :=
+  .let_ "t" (coreIR W TW) <|
   .note (.rem "Round the binary64 result on its bits; the overflow constant converts normally.") <|
-  .ite isOvfIR (.rnd (coreIR W TW)) (F32.rndBIR (coreIR W TW))
+  .ite isOvfIR (.rnd (v# 0)) (F32.rndBIR (v# 0))
 
 /-- `endsF` around `body`, in the context `[ux, …]`, with Annex F's flag divide-by-zero at the
 poles (`±0` and the negative integers). The test for a pole precedes `body`, which would divide by
@@ -217,9 +219,10 @@ theorem coreIR_evalM (m : Mode) (W : CPWords) (TW : TgWords) {Γ : List Ty} (ux 
     decide_eq_true_eq]
   rfl
 
-theorem isOvfIR_evalM (m : Mode) (pool : Nat → Binary32) {Γ : List Ty} (ux : BitVec 32)
-    (ρ : Env Γ) :
-    (isOvfIR (Γ := Γ)).evalM m pool (.cons (ux &&& 0x7fffffff#32) (.cons ux ρ)) = isOvf ux := by
+theorem isOvfIR_evalM (m : Mode) (pool : Nat → Binary32) {Γ : List Ty} (t : Binary64)
+    (ux : BitVec 32) (ρ : Env Γ) :
+    (isOvfIR (Γ := Γ)).evalM m pool (.cons t (.cons (ux &&& 0x7fffffff#32) (.cons ux ρ))) =
+      isOvf ux := by
   have hf : ∀ {Δ : List Ty} (σ : Env Δ), (fIR (Γ := Δ)).evalM m pool σ = false :=
     fun _ => by simp [fIR, Exp.evalM]
   have ht : ∀ {Δ : List Ty} (σ : Env Δ), (tIR (Γ := Δ)).evalM m pool σ = true := fun _ => by
