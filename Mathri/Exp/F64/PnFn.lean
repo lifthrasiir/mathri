@@ -111,15 +111,34 @@ def pnEFn (hi : BitVec 64) (f e tl d4 : Bool) (V : PnWords) (T : List (BitVec 64
     (name : String) : Fn1D :=
   ⟨name, pnShellIR hi (pnEIR f e tl d4 V T (pnYIR f)) slow.body⟩
 
-theorem pnEFn_run (hi : BitVec 64) (f e tl d4 : Bool) (V : PnWords) {T : List (BitVec 64)} (hT : T.length = 1024)
+private theorem pnEFn_run_fma (hi : BitVec 64) (e tl d4 : Bool) (V : PnWords) {T : List (BitVec 64)} (hT : T.length = 1024)
     (slow : Fn1D) (name : String) (x : Binary64) :
-    (pnEFn hi f e tl d4 V T slow name).run x =
-      pnShellF hi (pnEF f e tl d4 V T) slow.run x := by
-  cases f <;> cases e <;> cases tl <;> cases d4 <;>
+    (pnEFn hi true e tl d4 V T slow name).run x =
+      pnShellF hi (pnEF true e tl d4 V T) slow.run x := by
+  cases e <;> cases tl <;> cases d4 <;>
   · unfold pnEFn pnShellIR pnEIR pnTailIR pnLIR pnTrIR pnEndIR pnYIR pnShellF Fn1D.run Exp.eval
     simp only [Exp.evalP, Env.get, decide_eq_true_eq]
     rw [pn_idx hT]
     try rw [pn_idx1 hT]
     rfl
+
+private theorem pnEFn_run_nf (hi : BitVec 64) (e tl d4 : Bool) (V : PnWords) {T : List (BitVec 64)} (hT : T.length = 1024)
+    (slow : Fn1D) (name : String) (x : Binary64) :
+    (pnEFn hi false e tl d4 V T slow name).run x =
+      pnShellF hi (pnEF false e tl d4 V T) slow.run x := by
+  cases e <;> cases tl <;> cases d4 <;>
+  · unfold pnEFn pnShellIR pnEIR pnTailIR pnLIR pnTrIR pnEndIR pnYIR pnShellF Fn1D.run Exp.eval
+    simp only [Exp.evalP, Env.get, decide_eq_true_eq]
+    rw [pn_idx hT]
+    try rw [pn_idx1 hT]
+    rfl
+
+theorem pnEFn_run (hi : BitVec 64) (f e tl d4 : Bool) (V : PnWords) {T : List (BitVec 64)} (hT : T.length = 1024)
+    (slow : Fn1D) (name : String) (x : Binary64) :
+    (pnEFn hi f e tl d4 V T slow name).run x =
+      pnShellF hi (pnEF f e tl d4 V T) slow.run x :=
+  match f with
+  | true => pnEFn_run_fma hi e tl d4 V hT slow name x
+  | false => pnEFn_run_nf hi e tl d4 V hT slow name x
 
 end Mathri.Exp

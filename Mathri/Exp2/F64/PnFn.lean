@@ -55,6 +55,31 @@ def pnShellF (hi : BitVec 64) (fast slow : Binary64 → Binary64) (x : Binary64)
   if (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64).toNat < hi.toNat
   then fast x else slow x
 
+/-- The word of `2^-54`, below which `p0` of `exp` and `exp10` leaves `x` to the slow path. -/
+def wPnLo : BitVec 64 := 0x3c90000000000000#64
+
+/-- The shell of a fast path that also leaves the tiny `x` to `slow`: the square of the reduced argument
+underflows there, at over a hundred cycles each on an x86 core. One comparison. -/
+def pnShellWF (hi : BitVec 64) (fast slow : Binary64 → Binary64) (x : Binary64) : Binary64 :=
+  if ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64) - wPnLo).toNat < (hi - wPnLo).toNat
+  then fast x else slow x
+
+/-- It is `pnShellF` of a fast path that is `slow` on the tiny `x`. -/
+theorem pnShellWF_eq {hi : BitVec 64} (h : wPnLo.toNat ≤ hi.toNat) (fast slow : Binary64 → Binary64) :
+    pnShellWF hi fast slow = pnShellF hi (fun x =>
+      if (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64).toNat < wPnLo.toNat
+      then slow x else fast x) slow := by
+  funext x
+  unfold pnShellWF pnShellF
+  beta_reduce
+  generalize BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64 = a
+  generalize wPnLo = lo at h ⊢
+  have ha := a.isLt
+  have hh := hi.isLt
+  have hl := lo.isLt
+  simp only [BitVec.toNat_sub, Nat.reducePow] at *
+  split_ifs <;> first | rfl | (exfalso; omega)
+
 /-- The kernel of `exp2`: `t` and `q`. -/
 def pn2TQ (f tl d4 : Bool) (W : QuickWords) (T : List (BitVec 64)) (x : Binary64) :
     Binary64 × Binary64 :=
@@ -136,6 +161,11 @@ def pnTailIR (f d4 : Bool) (W : QuickWords) (T : List (BitVec 64)) {Γ : List Ty
 /-- `fast` where the word of `|x|` is below `hi`, `slow` elsewhere. -/
 def pnShellIR (hi : BitVec 64) (fast slow : Exp [.f64] .f64) : Exp [.f64] .f64 :=
   .ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word hi)) fast slow
+
+/-- The program of `pnShellWF`. -/
+def pnShellWIR (hi : BitVec 64) (fast slow : Exp [.f64] .f64) : Exp [.f64] .f64 :=
+  .ite (.ult (.isub (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word wPnLo)) (.word (hi - wPnLo)))
+    fast slow
 
 /-- The context after `exp2`'s kernel: `[q, p, w, l, t, i, v, z, s, x]`. -/
 abbrev Pn2Ctx : List Ty := [.f64, .f64, .f64, .f64, .f64, .u64, .u64, .f64, .f64, .f64]
