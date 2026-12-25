@@ -57,8 +57,8 @@ theorem red_spec {x : Binary64} (fd : Fin64 x) (hxa : |val x| ≤ 90) :
     rw [vd, v1, v2]
     refine ((abs_add_le _ _).trans (add_le_add hp le_rfl)).trans (le_trans ?_ two64_le)
     norm_num [abs_of_pos])
-  obtain ⟨n, hn, hnp, fk, vk, hmod⟩ := Mathri.Exp.stepS_of (s := sF x) (N := 130) (b := 0) f2 v2 (by norm_num) fs
-    (by unfold sF; rw [fma_val fs, vd, v1, v2]) hp (by norm_num)
+  obtain ⟨n, hn, hnp, fk, vk, hmod⟩ := Mathri.Exp.stepS (s := sF x) (N := 130) (b := 0) fs
+    (by unfold sF; rw [fma_val fs, vd, v1]) f2 v2 (by norm_num) hp (by norm_num)
   have hn' : |n| ≤ 131 := by
     have : |(n : ℝ)| ≤ ((131 : ℤ) : ℝ) := hn.trans (by norm_num)
     rw [← Int.cast_abs] at this; exact_mod_cast this
