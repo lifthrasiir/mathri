@@ -1,33 +1,23 @@
 /-
-`mathri_log2p1_in`: an interval `[lo, hi]` around `log2(1 + x)` with no binary64 strictly between
-(`Mathri.Log2p1.lpInF_spec`), under the axiom `Mathri.TMD.log2p1_in_tmd`, on the kernel and accurate
-data of the binary64 `log2` (`Mathri.Log2.F64.Inst`, `Mathri.Log2.F64.Data`) and `cr`'s table check
-(`Mathri.Log2p1.F64.CR.Gen.tabOK`): with FMA (`certified`) and its FMA-free variant under the same
-name (`noFma`). It serves `log2p1_cr` in the directed rounding modes.
+`mathri_log2p1_in`, the strict enclosure of the binary64 `log2p1`: the kernel of `mathri_log2p1_cr`'s fast path with
+the neighbour test (`Mathri.Log1p.ddInFn`) for `2^-23 ≤ |x| < 2^53`, and `Mathri.Log2p1.F64.IN.Inst.certified`
+elsewhere and where the test fails, which alone needs the axioms.
 -/
 module
 
-public import Mathri.Log2p1.F64.IN.Spec
-public import Mathri.Log2p1.F64.CR.Gen
+public import Mathri.Log2p1.F64.DDProg
+public import Mathri.Log2p1.F64.DDData
+public import Mathri.Log2p1.F64.IN.Inst
 
 @[expose] public section
 
 namespace Mathri.Log2p1.F64.IN.Gen
 
-open Mathri.Log2p1 Mathri.Log2.F64.Data
+open Mathri.Log1p Mathri.Log2p1
 
-/-- The interval function, with FMA. -/
-def certified : CertifiedLog2p1In where
-  fn := lpInFn false W D "mathri_log2p1_in"
-  theorem_ := "Mathri.Log2p1.F64.IN.Gen.certified"
-  sound := lpInFn_spec false Mathri.Log2.F64.Inst.inst Mathri.Log2.F64.Inst.accOK
-    Mathri.Log2.F64.Inst.linOK Mathri.Log2p1.F64.CR.Gen.tabOK _
-
-/-- The FMA-free variant. -/
-def noFma : CertifiedLog2p1In where
-  fn := lpInFn true W D "mathri_log2p1_in"
-  theorem_ := "Mathri.Log2p1.F64.IN.Gen.noFma"
-  sound := lpInFn_spec true Mathri.Log2.F64.Inst.inst Mathri.Log2.F64.Inst.accOK
-    Mathri.Log2.F64.Inst.linOK Mathri.Log2p1.F64.CR.Gen.tabOK _
+def fast : CertifiedLog2p1In where
+  fn := ddInFn false DDData.D 0x3e80000000000000#64 Inst.certified.fn "log2p1_in_full" "mathri_log2p1_in"
+  theorem_ := "Mathri.Log2p1.F64.IN.Gen.fast"
+  sound := inProg_spec DDData.inst Inst.certified.sound _ _
 
 end Mathri.Log2p1.F64.IN.Gen

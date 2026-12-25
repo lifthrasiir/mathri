@@ -30,11 +30,12 @@ private theorem log_one_add_sq {δ : ℝ} (h : |δ| ≤ 1 / 2 ^ 10) :
   rw [abs_le]; constructor <;> linarith only [lo, hi, e, k, k0]
 
 /-- `log(X + T)` on real numbers: `K = k·log 2 - log r`, `D = T·2^-k·r`. -/
-theorem dd_real {τ v D d d1 K Y ℓ δ : ℝ} (hτ : τ ≤ 13 / 4) (hv : |v| ≤ 23 / 4000)
-    (hδ : |δ| ≤ τ / 2 ^ 53) (hD : D = δ * (1 + v)) (hd : Rnd d D) (hd1 : Rnd d1 (-v * d + d))
-    (hℓ : ℓ = K + Real.log (1 + v) + Real.log (1 + δ)) (hY : |ℓ - Y| ≤ |Y| / 2 ^ 71) :
+theorem dd_real0 {τ v D d d1 K ℓ δ : ℝ} (hτ : τ ≤ 13 / 4) (hv : |v| ≤ 23 / 4000)
+    (hδ : |δ| ≤ τ / 2 ^ 53) (hD : D = δ * (1 + v)) (hd : Rnd d D)
+    (hd1 : |d1 - (-v * d + d)| ≤ 203 / 100 * |-v * d + d| / 2 ^ 53 + 1 / 2 ^ 198)
+    (hℓ : ℓ = K + Real.log (1 + v) + Real.log (1 + δ)) :
     |d1| ≤ 83 / 100 / 2 ^ 51 ∧
-      |K + Real.log (1 + v) + d1 - Y| ≤ |Y| / 2 ^ 71 + 1 / 2 ^ 101 + τ / 2 ^ 53 * (v * v) := by
+      |K + Real.log (1 + v) + d1 - ℓ| ≤ 1 / 2 ^ 101 + τ / 2 ^ 53 * (v * v) := by
   have hδ3 : |δ| ≤ 13 / 4 / 2 ^ 53 := hδ.trans (by linarith only [hτ])
   have hlog := log_one_add_sq (hδ3.trans (by norm_num))
   have hδ2 : δ ^ 2 ≤ 11 / 2 ^ 106 := by
@@ -54,7 +55,10 @@ theorem dd_real {τ v D d d1 K Y ℓ δ : ℝ} (hτ : τ ≤ 13 / 4) (hv : |v| �
   have bm : |-v * d + d| ≤ 330 / 100 / 2 ^ 53 := by
     rw [hvd, abs_mul]
     have := mul_le_mul bd' h1v' (abs_nonneg _) (by norm_num); linarith only [this]
-  obtain ⟨e1, b1⟩ := hd1.abs_le bm
+  have e1 : |d1 - (-v * d + d)| ≤ 203 / 100 * (330 / 100 / 2 ^ 53) / 2 ^ 53 + 1 / 2 ^ 198 := by
+    linarith only [hd1, bm]
+  have b1 : |d1| ≤ 331 / 100 / 2 ^ 53 := by
+    have := abs_sub_abs_le_abs_sub d1 (-v * d + d); linarith only [this, e1, bm]
   refine ⟨by linarith only [b1], ?_⟩
   -- `d·(1 - v)` against `δ`
   have k1 : |d * (1 - v) - δ| ≤ (327 / 100 / 2 ^ 53 / 2 ^ 53 + 1 / 2 ^ 200) * (1006 / 1000) +
@@ -66,14 +70,24 @@ theorem dd_real {τ v D d d1 K Y ℓ δ : ℝ} (hτ : τ ≤ 13 / 4) (hv : |v| �
     have h3 := mul_le_mul ed h1v' (abs_nonneg _) (by norm_num)
     have h4 := mul_le_mul_of_nonneg_right hδ (mul_self_nonneg v)
     linarith only [h2, h3, h4]
-  have e : K + Real.log (1 + v) + d1 - Y = (d1 - (-v * d + d)) + (d * (1 - v) - δ) +
-      -(Real.log (1 + δ) - δ) + (ℓ - Y) := by rw [hℓ]; ring
+  have e : K + Real.log (1 + v) + d1 - ℓ = (d1 - (-v * d + d)) + (d * (1 - v) - δ) +
+      -(Real.log (1 + δ) - δ) := by rw [hℓ]; ring
   rw [e]
-  have a1 := abs_add_le ((d1 - (-v * d + d)) + (d * (1 - v) - δ) + -(Real.log (1 + δ) - δ)) (ℓ - Y)
   have a2 := abs_add_le ((d1 - (-v * d + d)) + (d * (1 - v) - δ)) (-(Real.log (1 + δ) - δ))
   have a3 := abs_add_le (d1 - (-v * d + d)) (d * (1 - v) - δ)
   rw [abs_neg] at a2
-  linarith only [a1, a2, a3, e1, k1, hlog, hδ2, hY]
+  linarith only [a2, a3, e1, k1, hlog, hδ2]
+
+/-- `dd_real0` against a `Y` near `ℓ`. -/
+theorem dd_real {τ v D d d1 K Y ℓ δ : ℝ} (hτ : τ ≤ 13 / 4) (hv : |v| ≤ 23 / 4000)
+    (hδ : |δ| ≤ τ / 2 ^ 53) (hD : D = δ * (1 + v)) (hd : Rnd d D) (hd1 : Rnd d1 (-v * d + d))
+    (hℓ : ℓ = K + Real.log (1 + v) + Real.log (1 + δ)) (hY : |ℓ - Y| ≤ |Y| / 2 ^ 71) :
+    |d1| ≤ 83 / 100 / 2 ^ 51 ∧
+      |K + Real.log (1 + v) + d1 - Y| ≤ |Y| / 2 ^ 71 + 1 / 2 ^ 101 + τ / 2 ^ 53 * (v * v) := by
+  obtain ⟨h1, h2⟩ := dd_real0 (d1 := d1) hτ hv hδ hD hd
+    (by rw [Rnd] at hd1; linarith only [hd1, abs_nonneg (-v * d + d)]) hℓ
+  have := abs_sub_le (K + Real.log (1 + v) + d1) ℓ Y
+  exact ⟨h1, by linarith only [this, h2, hY]⟩
 
 /-- `log(1 + v)` is about `v`. -/
 theorem log_rest {v : ℝ} (hv : |v| ≤ 23 / 4000) :

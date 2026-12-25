@@ -41,7 +41,46 @@ On an Apple M4, measured as in [timings.md](timings.md) on `|x|` for the `|x| �
   (`Mathri.Log1p.l1p64_fast`, `Mathri/Log1p/F64/PnSpec.lean`). No division: that and the shorter
   kernel are what `p0` pays for.
 
+### The kernel of `cr`, `p0`, `p4`, `p12` and `in`
+
+`log1p`, `log2p1` and `log10p1` share one kernel, that of the fast path of `log_cr`, `log2_cr` and `log10_cr` ([log.md](log.md#the-fast-path-of-cr)) with its tables, on the double-double argument `X + T = 1 + x` (`Mathri/Log1p/F64/DDFn.lean`). For `-1 < x < 2^1019` and `|x|` from `2^-26` (`log1p`, and the middle tiers of all three) or `2^-23` (the others), with no division and no comparison but the domain's:
+
+    X = 1 + x,  T from 2Sum                  X + T = 1 + x exactly, whichever term is larger
+    X = 2^k·z,  v = z·R[j] - 1               exact, |v| ≤ 23/4000
+    s = k·CH + Lh[j],  lo = k·CL + Ll[j]     s exact
+    d1 = d·(1 - v),  d = T·(2^-k·R[j])       log(1 + v + d) = log(1 + v) + d1 + O(d·v²)
+    base e:          t = v,        a = lo + d1
+    another base:    t = v·C0h,    a = (v·C0h - t) + (v·C0l + (d1·C0h + lo))        C0h + C0l = 1/log b
+    h = s + t,  l = v²·Q(v) + (((s - h) + t) + a)                                   Q a quintic
+
+Outside that domain (`Mathri/Log1p/F64/DDTiny.lean`), where a cold call would run lane by lane in the SPMD versions, on half of all binary64 numbers:
+
+* `log1p_cr` returns `x` below `2^-54` (and raises underflow for a subnormal one), `log1p_in` `x` and its neighbour towards `-∞`.
+* `p0` and the middle tiers return `x/log b` (`x`, or `x·C0h`) below `2^-58`, and `x/log b + x²·p0`, `p0` the first coefficient of `Q`, below `2^-30`: with one rounding it is faithful, as a product and a sum within 4 ulp (`lpTinyF_spec`). Without FMA `p0` has no second arm in bases 2 and 10, whose product would round first.
+
+On the inputs that are left, and where a test below fails, each program calls the one it replaced (the sections `Inst` below), whole, as a cold function. The ends (`Mathri.Log1p.F64.DDSpec`):
+
+* **`cr`**: the rounding test of `log_cr` with a larger constant `cE` (5.125, 7.25, 2.25 in bases e, 2, 10) for the part of the error that `T` adds (`lpCr_spec`).
+* **`p0`**: `h + l`, with no test, so no axiom (`lpP0_spec`).
+* **`in`**: `lo = h + (l - w)`, `hi = h + (l + w)`, accepted when they are neighbours (`Mathri/F64/NbrS.lean`). `w = 2^i(1 - 2^-10) - cE·2^-53·v²`, `2^i` from the exponent of `h`: near `x = 0` the error in `v²` is not small against the gap of the neighbours, and a constant `w` gives wrong ends there (`lpIn_spec`).
+* **`p4`, `p12`** (`Mathri/Log1p/F64/DDMid.lean`): `T = x - (X - 1)`, exact up to `x = 2^51` and nothing against the logarithm beyond (`lpArgQ`); no compensation, `h + (v²·q(v) + l0)` with `h = s + v` or `fma(v, C0h, s)`, `l0 = lo + d` or `fma(d, C0h, lo)`, and `q` a quartic or a cubic (`dmMain_spec`). `h` rounds once, half an ulp; the polynomial's own error is most of the rest.
+
+**Without FMA** (`Mathri/Log1p/F64/NoFma/`) the tables, the polynomial, the domain and the ends are the same:
+
+* `R[j]` has 9 bits, so with `zh` the significand `z` without its low 13 bits, `v = (zh·R[j] - 1) + (z - zh)·R[j]` is exact operation by operation; so is `k·CH + Lh[j]` (`lfRedN_spec`). `d1 = d·(1 - v)` as written: `v·d` as a term could underflow for `x` near `2^1019`.
+* In another base, `vh` is `v` without its low 27 bits and `Chh` is `1/log b` cut to 26 bits: `t = vh·Chh` and `(v - vh)·Chh` are exact, and `a = (v - vh)·Chh + (v·C2 + (d1·C0h + lo))`, `C2 = RN(1/log b - Chh)` (`lfDDgN_pre`).
+* The other FMAs are products and sums. `v²·Q(v)` rounds once more: `cE` is 5.625, 8.125 and 2.5, and `cr`'s test adds `2^-69·|h|` instead of `2^-70·|h|` (`lfOutN_spec`).
+* In bases 2 and 10 the head of the middle tiers is `s + v·C0h`, rounded twice, `v·C0h` up to three times the result: the quartic's tier is `p5` there, not `p4` (`dmMainN_spec`).
+
+The words and their checks are in `Mathri/{Log1p,Log2p1,Log10p1}/F64/DDData.lean`, written by `tools/synth_log1p64_mid.py`; `DDProg.lean` of each family joins the domain and the rest.
+
+### `mathri_log1p_p4`, `mathri_log1p_p12`
+
+The middle tiers of the kernel above, with FMA (`P4.Gen.p4`, `P12.Gen.p12`) and without (`P4.NoFma.p4`, `P12.NoFma.p12`), for `2^-26 ≤ |x| < 2^1019`, with the small arms above, and the older `p0` on what is left. In round-to-nearest (the C carries the rounding-mode guard).
+
 ### `mathri_log1p_p0` (FMA) and its FMA-free variant
+
+`Mathri.Log1p.F64.P0.Gen.p0` and `P0.NoFma.p0`: `h + l` of the kernel above for `2^-26 ≤ |x| < 2^1019`, with the small arms above. The rest of this section is the program it calls on what is left, `Mathri.Log1p.F64.P0.Inst`, the whole of `p0` before.
 
 `Mathri/Log1p/F64/P0/Fn.lean`, in round-to-nearest (the C carries the rounding-mode guard):
 
@@ -71,12 +110,7 @@ On an Apple M4, measured as in [timings.md](timings.md) on `|x|` for the `|x| �
 
 ### `mathri_log1p_cr` (FMA) and its FMA-free variant
 
-With FMA, for `2^-26 ≤ |x|`, `-1 < x < 2^53`, `mathri_log1p_cr` runs the fast path of `log_cr` ([log.md](log.md#the-fast-path-of-cr)) on a double-double argument, theorem `Mathri.Log1p.F64.CR.Gen.cr`:
-
-    X = 1 + x,  T = x - (X - 1)              X + T = 1 + x exactly
-    log(X + T)                               lfDD_spec, cE = 5.125
-
-`X - 1` is a binary64 for every `|x| < 2^53`, since `1` is a multiple of the unit of `x`: Fast2Sum works with `1` as the larger term even where `x` is larger, so no comparison is needed (`lfOnePlus_spec`). Where the test fails, and on the other inputs, it calls the program below, which is also the whole program without FMA (work version `mathri_log1p_cr_base2`).
+For `2^-26 ≤ |x|`, `-1 < x < 2^1019`, `mathri_log1p_cr` runs the kernel above with the rounding test, `cE = 5.125` (theorem `Mathri.Log1p.F64.CR.Gen.cr`), and returns `x` below `2^-54`. Where the test fails, and on the other inputs, it calls the program below (work version `mathri_log1p_cr_base2`). Without FMA, `Mathri.Log1p.F64.CR.NoFma.cr` does the same on the kernel without FMA, in front of the FMA-free program below.
 
 `Mathri.Log1p.F64.CR.Inst` (the files `Mathri/Log1p/F64/CR/`), in round-to-nearest:
 
@@ -125,6 +159,8 @@ Below `2^-54` no axiom is needed: `|log1p x - x| ≤ x²/2 + … ≤ (3/4)·|x|�
 
 ### `mathri_log1p_in` (FMA) and its FMA-free variant
 
+`Mathri.Log1p.F64.IN.Gen.fast` and `IN.NoFma.fast`: the neighbour test on the kernel above for `2^-26 ≤ |x| < 2^1019`, and the ends at `x` below `2^-54`. Where the test fails, and elsewhere, they call the program of the rest of this section, which was the whole of `in` before.
+
 `Mathri.Log1p.F64.IN.Inst` (the files `Mathri/Log1p/F64/IN/`): the interval version, `[lo, hi]`
 with `lo ≤ log1p x ≤ hi` and no binary64 strictly between, which `mathri_log1p_cr` uses for the
 directed modes (`dirs64`). It runs in round-to-nearest; every path gives a strict truncation `z`
@@ -161,14 +197,17 @@ in place of midpoints, checked by `tools/tmd_log1p64.c in` on the same inputs:
 
 ## Theorems
 
-`Mathri.Log1p.F64.P0.Inst.log1p_p0` and `log1p_p0NoFma`: `Log1pSpec64 fn.run 0`, with no axiom.
+`Mathri.Log1p.F64.P0.Gen.p0` and `P0.NoFma.p0`: `Log1pSpec64 fn.run 0`, with no axiom; so are their slow paths `P0.Inst.log1p_p0` and `log1p_p0NoFma`.
+
+`Mathri.Log1p.F64.P4.Gen.p4`, `P4.NoFma.p4`: `Log1pSpec64 fn.run 4`; `P12.Gen.p12`, `P12.NoFma.p12`: `Log1pSpec64 fn.run 12`; no axiom.
 
 `Mathri.Log1p.F64.P28.Gen.log1p_p28` and `log1p_p28NoFma`: `Log1pSpec64 fn.run 28`, with no axiom.
 
-`Mathri.Log1p.F64.CR.Inst.log1p_cr` and `log1p_crNoFma`: `Log1pSpec64CR fn.run`
-(`log1pCRFn_spec`), under `Mathri.TMD.log1p_tmd` and `Mathri.TMD.log1p_tmd_small`.
+`Mathri.Log1p.F64.CR.Gen.cr`, `CR.NoFma.cr`, and their slow paths `CR.Inst.log1p_cr` and
+`log1p_crNoFma`: `Log1pSpec64CR fn.run` (`log1pCRFn_spec`), under `Mathri.TMD.log1p_tmd` and `Mathri.TMD.log1p_tmd_small`.
 
-`Mathri.Log1p.F64.IN.Inst.log1p_in` and `log1p_inNoFma`: `Log1pSpec64In fn.run` (`log1pInFn_spec`),
+`Mathri.Log1p.F64.IN.Gen.fast`, `IN.NoFma.fast`, and their slow paths `IN.Inst.log1p_in` and
+`log1p_inNoFma`: `Log1pSpec64In fn.run` (`log1pInFn_spec`),
 under `Mathri.TMD.log1p_in_tmd` and `Mathri.TMD.log1p_in_tmd_small`.
 
 ## Not done
@@ -177,7 +216,9 @@ under `Mathri.TMD.log1p_in_tmd` and `Mathri.TMD.log1p_in_tmd_small`.
 
 ## Tests
 
-Run in `~/scratch/c23/log1p`, through the printed C (`Mathri.Emit`), FMA and FMA-free builds
+The programs on the kernel of `cr` (`cr`, `p0`, `p4`, `p12`, `in`) were tested on x86-64, through the printed C, against MPFR: 7.3 million inputs in the domain with FMA and as many without, over `[0, π/2]`, `(-1, 0)`, near `-1`, `±2^-32 … 2^57`, any word, the boundaries of the cells, the ends of the branches (from `2^-62` to `2^1023`) and `2^k - 1`, `10^k - 1` with their neighbours. No wrong result of `cr`, no wrong end of `in`, no lane of x2, x4 or x8 different from the scalar function, and `p0`, the middle tiers and `in` equal in RD, RU and RZ to RN (one input in 64). The scalar functions raise invalid, divide-by-zero, overflow and underflow on the same inputs as the programs they replace, on every input of the test. The largest errors seen are 4.55 ulp for the quartic and 964 for the cubic. The directed modes of `cr` have not been tested again.
+
+The other tests were run in `~/scratch/c23/log1p`, through the printed C (`Mathri.Emit`), FMA and FMA-free builds
 (`-DMATHRI_NO_FMA`):
 
 * every input of CORE-MATH's `log1p.wc` (347,771) in RN, RD, RU and RZ, against CORE-MATH's

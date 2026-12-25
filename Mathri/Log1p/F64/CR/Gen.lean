@@ -1,27 +1,26 @@
 /-
-`mathri_log1p_cr`, the correctly rounded binary64 `log1p`: the fast path of `Mathri.Log1p.F64.CR.FastFn`
-with the data checked in `Mathri.Log.F64.CR.FastDDData`, in front of the program without one
+`mathri_log1p_cr`, the correctly rounded binary64 `log1p`: the fast path of `Mathri.Log1p.F64.DDFn`
+with the data checked in `Mathri.Log1p.F64.DDData`, in front of the program without one
 (`Mathri.Log1p.F64.CR.Inst.log1p_cr`, kept as the work version `mathri_log1p_cr_base2`), under the axioms
 of its accurate paths. The FMA-free variant is that program's.
 -/
 module
 
-public import Mathri.Log1p.F64.CR.FastFn
-public import Mathri.Log.F64.CR.FastDDData
+public import Mathri.Log1p.F64.DDProg
+public import Mathri.Log1p.F64.DDData
 public import Mathri.Log1p.F64.CR.Inst
 
 @[expose] public section
 
 namespace Mathri.Log1p.F64.CR.Gen
 
-open Mathri.Log Mathri.Log1p Mathri.Log.F64.CR
+open Mathri.Log1p
 
 /-- The correctly rounded function. -/
 def cr : CertifiedLog1pCR where
-  fn := log1pFastFn FastDDData.D1 Inst.log1p_cr.fn "log1p_slow" "mathri_log1p_cr"
+  fn := ddCrFn true DDData.D 0x3e50000000000000#64 Inst.log1p_cr.fn "log1p_slow" "mathri_log1p_cr"
   theorem_ := "Mathri.Log1p.F64.CR.Gen.cr"
-  sound := log1pFastFn_spec FastDDData.tab1 FastDDData.poly1 (by norm_num) (by norm_num)
-    Inst.log1p_cr.sound _ _
+  sound := crProg_spec DDData.inst Inst.log1p_cr.sound _ _
 
 /-- The program without the fast path, its slow path. -/
 def base2 : CertifiedLog1pCR where

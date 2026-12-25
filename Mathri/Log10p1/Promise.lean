@@ -102,8 +102,9 @@ def log10p1fIn : InFamily IR.Fn1I where
 
 /-- The interval version on the kernel of `log10p1f_cr` (no FMA), under the axiom of
 `log10p1f_cr`. -/
-def ofLog10p1fInCell (c : CertifiedLog10p1fIn) : InImpl log10p1fIn :=
-  ⟨c.fn, c.theorem_, some "Mathri.TMD.log10p1f_cell", c.sound, none⟩
+def ofLog10p1fInCell (c n : CertifiedLog10p1fIn) : InImpl log10p1fIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.log10p1f_cell", c.sound,
+    some ⟨n.fn, n.theorem_, n.sound⟩⟩
 
 /-- The interval version of `log10p1`. -/
 def log10p1In : InFamily IR.Fn1DI where
