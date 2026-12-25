@@ -390,6 +390,7 @@ public import Mathri.Tan.F64.P10.NoFma
 public import Mathri.Tan.F64.P2.NoFma
 public import Mathri.Tan.F64.P0.NoFma
 public import Mathri.Pi.F64.NoFma.Inst
+public import Mathri.Pi.F64.NoFma.RowInst
 public import Mathri.Sin.Promise
 public import Mathri.Cos.Promise
 public import Mathri.Tan.Promise
@@ -2094,7 +2095,7 @@ def sinpi : Fam where
   ladderNoFma := [pi64 .sin Pi.F64.P26.Inst.sinpi_p26NoFma,
     pi64 .sin Pi.F64.P3.Inst.sinpi_p3NoFma,
     pi64 .sin Pi.F64.P2.Inst.sinpi_p2NoFma,
-    pi64 .sin Pi.F64.Inst.sinpi_p0NoFma, pi64 .sin Pi.F64.Inst.sinpi_crNoFma]
+    pi64 .sin Pi.F64.NoFma.RowInst.sinpi_p0, pi64 .sin Pi.F64.NoFma.RowInst.sinpi_cr]
   work := [pi64 .sin Pi.F64.Inst.sinpi_crDd]
 
 def cospi : Fam where
@@ -2110,14 +2111,14 @@ def cospi : Fam where
   ladderNoFma := [pi64 .cos Pi.F64.P26.Inst.cospi_p26NoFma,
     pi64 .cos Pi.F64.P3.Inst.cospi_p3NoFma,
     pi64 .cos Pi.F64.P2.Inst.cospi_p2NoFma,
-    pi64 .cos Pi.F64.Inst.cospi_p0NoFma, pi64 .cos Pi.F64.Inst.cospi_crNoFma]
+    pi64 .cos Pi.F64.NoFma.RowInst.cospi_p0, pi64 .cos Pi.F64.NoFma.RowInst.cospi_cr]
   -- on x86 without FMA the table programs in scalar code (docs/pi.md)
   ladderNoFmaX86 := [
     rungAt (.p 26) (pi64 .cos Pi.F64.NoFma.Inst.cospi_p26) (pi64 .cos Pi.F64.P26.Inst.cospi_p26NoFma),
     rungAt (.p 9) (pi64 .cos Pi.F64.NoFma.Inst.cospi_p9) (pi64 .cos Pi.F64.P3.Inst.cospi_p3NoFma),
     pi64 .cos Pi.F64.P3.Inst.cospi_p3NoFma,
     pi64 .cos Pi.F64.P2.Inst.cospi_p2NoFma,
-    pi64 .cos Pi.F64.Inst.cospi_p0NoFma, pi64 .cos Pi.F64.Inst.cospi_crNoFma]
+    pi64 .cos Pi.F64.NoFma.RowInst.cospi_p0, pi64 .cos Pi.F64.NoFma.RowInst.cospi_cr]
   work := [pi64 .cos Pi.F64.Inst.cospi_crDd]
 
 def tanpi : Fam where
@@ -2651,8 +2652,8 @@ def inFams : List InFam :=
    ⟨Sin.sinIn, Sin.ofSinIn Sin.F64.IN.Gen.certified Sin.F64.IN.Gen.inNoFma⟩,
    ⟨Cos.cosIn, Cos.ofCosIn Cos.F64.IN.Gen.certified Cos.F64.IN.Gen.inNoFma⟩,
    ⟨Tan.tanIn, Tan.ofTanIn Tan.F64.IN.Gen.certified Tan.F64.IN.Gen.inNoFma⟩,
-   ⟨Pi.pi64In .sin, Pi.ofPi64In Pi.F64.RowInst.sinpi_in Pi.F64.IN.Inst.sinpi_inNoFma⟩,
-   ⟨Pi.pi64In .cos, Pi.ofPi64In Pi.F64.RowInst.cospi_in Pi.F64.IN.Inst.cospi_inNoFma⟩,
+   ⟨Pi.pi64In .sin, Pi.ofPi64In Pi.F64.RowInst.sinpi_in Pi.F64.NoFma.RowInst.sinpi_in⟩,
+   ⟨Pi.pi64In .cos, Pi.ofPi64In Pi.F64.RowInst.cospi_in Pi.F64.NoFma.RowInst.cospi_in⟩,
    ⟨Pi.pi64In .tan, Pi.ofPi64In Pi.F64.RowInst.tanpi_in Pi.F64.IN.Inst.tanpi_inNoFma⟩,
    ⟨Hypot.hypotIn, Hypot.ofHypotIn Hypot.F64.IN.Gen.certified Hypot.F64.IN.Gen.inNoFma⟩,
    ⟨Asinh.asinhIn, Asinh.ofAsinhIn Asinh.F64.IN.Inst.asinh_in Asinh.F64.IN.Inst.asinh_inNoFma⟩,
@@ -2731,10 +2732,10 @@ def dirs64 : List Dir64 :=
      Tan.ofTanIn Tan.F64.IN.Gen.certified Tan.F64.IN.Gen.inNoFma,
      fun _ h x hx _ => by rw [Erased.out_mk]; exact h.1 x hx⟩,
    ⟨"sinpi", .mk fun x => Real.sin (Real.pi * x), (¬ TMD.pifSpecial .sin ·), Pi.pi64In .sin,
-     Pi.ofPi64In Pi.F64.RowInst.sinpi_in Pi.F64.IN.Inst.sinpi_inNoFma,
+     Pi.ofPi64In Pi.F64.RowInst.sinpi_in Pi.F64.NoFma.RowInst.sinpi_in,
      fun _ h x hx hd => by rw [Erased.out_mk]; exact h.1 x hx fun n e => hd ⟨n, e⟩⟩,
    ⟨"cospi", .mk fun x => Real.cos (Real.pi * x), (¬ TMD.pifSpecial .cos ·), Pi.pi64In .cos,
-     Pi.ofPi64In Pi.F64.RowInst.cospi_in Pi.F64.IN.Inst.cospi_inNoFma,
+     Pi.ofPi64In Pi.F64.RowInst.cospi_in Pi.F64.NoFma.RowInst.cospi_in,
      fun _ h x hx hd => by rw [Erased.out_mk]; exact h.1 x hx fun n e => hd ⟨n, e⟩⟩,
    ⟨"tanpi", .mk fun x => Real.tan (Real.pi * x), (¬ TMD.pifSpecial .tan ·), Pi.pi64In .tan,
      Pi.ofPi64In Pi.F64.RowInst.tanpi_in Pi.F64.IN.Inst.tanpi_inNoFma,
