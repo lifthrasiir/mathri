@@ -319,7 +319,7 @@ theorem gHStepC_spec (ρ₀ : Env Γ₀) {sz : ℕ} {az Hl al : List ℕ} {z h a
   have l3 := h3.1.2.1
   have hl : ([sz] ++ az ++ Hl ++ al).length = 25 := by simp [l1, l2, l3]
   have t1 : (([sz] ++ az ++ Hl ++ al).drop 1).take 8 = az := by
-    simp [List.take_append_of_le_length, l1, List.take_of_length_le]
+    simp [l1]
   have t2 : (([sz] ++ az ++ Hl ++ al).drop 9).take 8 = Hl := by
     rw [show [sz] ++ az ++ Hl ++ al = ([sz] ++ az) ++ (Hl ++ al) by simp,
       show 9 = ([sz] ++ az).length by simp [l1], List.drop_left,

@@ -134,7 +134,7 @@ On `-51/32 ≤ x < 77/32` `_cr`, `_in` and `_p0` run the reduction of [`tgamma`'
 - **The logarithm** (`Mathri/Lgamma/F64/QuickLn.lean`, `qLn`): the 256-entry table of the program for every input, `W = m·R - 1` exactly, a polynomial to `W^10` by Estrin's scheme, the high parts summed by two 2Sums: within `2^-66` absolutely on `2^-60 ≤ |D| ≤ 4` (`qLn_spec`).
 - **The kernel** (`Mathri/Lgamma/F64/Quick.lean`): the cell less the logarithm by a 2Sum: `q + o` within `E_i` of `log |Γ(x)|`, `E_i` from `2^-59.4` at `y = 13/32` to `2^-62.8` at the other end (`lgQK_spec`).
 - **`_cr`** (`lgQCr_spec` in `QuickFn.lean`): `q + (o - E_i)` and `q + (o + E_i)` have the same word; or cold. The bound is absolute, so the test fails oftener as `log |Γ(x)|` gets small, and always at `1` and `2`, whose `+0` the cold program returns.
-- **`_in`** (`lgQIn_spec`): for `|q| > t_i`, the ends `q + (o ∓ w)`, `w` half an ulp of `q` less `E_i`, when they are neighbours; or cold.
+- **`_in`** (`lgQIn_spec` in `IN/Quick.lean`): for `|q| > t_i`, the ends `q + (o ∓ w)`, `w` half an ulp of `q` less `E_i`, when they are neighbours; or cold.
 - **`_p0`** (`lgQP0_spec`): `q + o` for `|q| > t_i`; or cold.
 
 Out of the domain each program calls another one that is not cold, so that SPMD code runs it on its lanes together; the inputs of the domain that fail a test go to a cold copy, lane by lane. For `_p0` it is [`P0.GenFree`](#the-program-with-no-axiom), so that `_p0` rests on no axiom.

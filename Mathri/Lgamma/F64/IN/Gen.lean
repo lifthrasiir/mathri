@@ -6,6 +6,7 @@ quick kernel (`Mathri.Lgamma.lgQInFn`) in front of the program for every input (
 module
 
 public import Mathri.Lgamma.F64.IN.Spec
+public import Mathri.Lgamma.F64.IN.Quick
 public import Mathri.Lgamma.F64.QuickFn
 public import Mathri.Lgamma.F64.QuickOK
 

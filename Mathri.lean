@@ -1668,6 +1668,7 @@ public import Mathri.Lgamma.F64.QuickData
 public import Mathri.Lgamma.F64.QuickEnd
 public import Mathri.Lgamma.F64.QuickFn
 public import Mathri.Lgamma.F64.QuickLn
+public import Mathri.Lgamma.F64.QuickLnIR
 public import Mathri.Lgamma.F64.QuickOK
 public import Mathri.Lgamma.F64.QuickRed
 public import Mathri.Lgamma.F64.Tiny
@@ -4622,6 +4623,7 @@ public import Mathri.Lgamma.F64.CR.FastCert.Z7
 public import Mathri.Lgamma.F64.CR.FastCert.Z8
 public import Mathri.Lgamma.F64.CR.FastCert.Z9
 public import Mathri.Lgamma.F64.IN.Gen
+public import Mathri.Lgamma.F64.IN.Quick
 public import Mathri.Lgamma.F64.IN.Spec
 public import Mathri.Log.F32.CR.CellPoly.GenFma
 public import Mathri.Log.F32.CR.LK.Bases
