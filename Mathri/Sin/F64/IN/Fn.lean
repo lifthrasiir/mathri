@@ -63,7 +63,7 @@ def s64InIRG (fast : Exp [.u64, .u64, .f64] .f64)
       (.ite (.ult (v# 0) (.word (0x3e50000000000000#64)))
         (.note (.rem "|x| < 2^-26: sin x is between x and the next double toward zero (zeros: \
             both ends are x).")
-          (.let_ "" (v# 2) (.let_ "e" (.bits64 (.neg64 (v# 3))) endsSIR)))
+          (.let_ "x" (v# 2) (.let_ "e" (.bits64 (.neg64 (v# 3))) endsSIR)))
         (.note (.rem "\nFast path: sin x rounded toward zero, or NaN when its test fails.") <|
           .let_ "y0" fast
           -- [y, ax, ux, x]
@@ -71,7 +71,7 @@ def s64InIRG (fast : Exp [.u64, .u64, .f64] .f64)
             .let_ "y" (.ite (.ult (.and (.bits64 (v# 0)) (.word (0x7fffffffffffffff#64)))
               (.word (0x7ff0000000000000#64)))
             (v# 0)
-            (.let_ "" (v# 2) acc))
+            (.let_ "ux" (v# 2) acc))
           (.note (.rem "sin x lies strictly beyond y, away from zero: the ends are y and the next \
               double out.") <|
             .let_ "e" (.bits64 (v# 0)) endsSIR))))

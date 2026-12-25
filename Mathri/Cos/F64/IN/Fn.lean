@@ -40,7 +40,7 @@ def c64CosInIRG (fast : Exp [.u64, .u64, .f64] .f64) (acc : Exp [.u64, .f64, .u6
     Exp [.f64] (.tup [.f64, .f64]) :=
   .note (.rem "Enclosure of cos(x). cos is even; ax is the word of |x|.") <|
   .let_ "ax" (.and (.bits64 (v# 0)) (.word (0x7fffffffffffffff#64)))
-  (.let_ "" (v# 0)
+  (.let_ "a" (v# 0)
     -- [ax, ax, x]
     (.ite (.ult (v# 0) (.word (0x7ff0000000000000#64)))
       (.ite (.ult (v# 0) (.word (0x3e40000000000000#64)))

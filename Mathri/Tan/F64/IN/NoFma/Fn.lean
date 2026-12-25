@@ -61,10 +61,11 @@ theorem nfTanPairIR_ok {ws : List (BitVec 64)} (hw : tabRot ws = true) :
 
 /-- `tan_in` below `2^-27`, on NaN and on the infinities: what `t64InFnG` does there. -/
 def tanInTinyFn : Fn1DI :=
-  ⟨"tan_in_tiny", .let_ "" (.bits64 (v# 0))
-    (.let_ "" (.and (v# 0) (.word (0x7fffffffffffffff#64)))
+  ⟨"tan_in_tiny", .let_ "ux" (.bits64 (v# 0))
+    (.let_ "ax" (.and (v# 0) (.word (0x7fffffffffffffff#64)))
       (.ite (.ult (v# 0) (.word (0x7ff0000000000000#64)))
-        (.let_ "" (v# 2) (.let_ "" (.bits64 (v# 0)) endsSIR))
+        (.note (.rem "tan x lies strictly beyond x, away from zero.") <|
+         .let_ "x" (v# 2) (.let_ "e" (.bits64 (v# 0)) endsSIR))
         (.flag .invalid (v# 2)
           (.tcons (.ofBits64 (.word (0x7ff8000000000000#64)))
             (.tcons (.ofBits64 (.word (0x7ff8000000000000#64))) .tnil)))))⟩

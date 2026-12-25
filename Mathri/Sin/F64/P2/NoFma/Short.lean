@@ -46,12 +46,14 @@ def shn2Ker (ws : List (BitVec 64)) (i : BitVec 32) (kf r1 : Binary64) : Binary6
     (shn2P kf r1).2.2
 
 def shn2KerIR (ws : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: .f64 :: .u32 :: Γ) .f64 :=
+  .note (.rem "Row i mod 256: s + sl ~ sin a and c ~ cos a, a = i*pi/128.") <|
   .let_ "j" (.shl (v# 2) 2)
   (.let_ "s" (.ofBits64 (.table "" ws (v# 0)))
   (.let_ "sl" (.ofBits64 (.table "" ws (.iadd (v# 1) (.word (1#32)))))
   (.let_ "c" (.ofBits64 (.table "" ws (.iadd (v# 2) (.word (2#32)))))
   -- r: [c, sl, s, j, r1, kf, i]
-  (.let_ "r" (.sub64 (v# 4) (.mul64 (v# 5) (.f64 wM2)))
+  (.note (.rem "r = rh - kf*M2 for the higher terms; sn ~ sin r takes kf*M3 too, and q ~ (cos r - 1)/r^2.") <|
+   .let_ "r" (.sub64 (v# 4) (.mul64 (v# 5) (.f64 wM2)))
   (.let_ "z" (.mul64 (v# 0) (v# 0))
   -- sn: [z, r, c, sl, s, j, r1, kf, i]
   (.let_ "sn" (.add64 (.mul64 (.mul64 (v# 1) (v# 0)) (.add64 (.mul64 (v# 0) (.f64 wsS5)) (.f64 wsS3)))

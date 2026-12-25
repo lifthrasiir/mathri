@@ -54,7 +54,9 @@ def qkInF (lo : BitVec 64) (off : BitVec 32) (ws : List (BitVec 64))
 /-- `qkInSel`, in the context `[l, h, r, rl, rh, kf, kf0, ax, x]`. -/
 def qkInSelIR (sname : String) (slow : Fn1DI) :
     Exp [.f64, .f64, .f64, .f64, .f64, .f64, .f64, .u64, .f64] (.tup [.f64, .f64]) :=
-  .let_ "" (.add64 (v# 1) (v# 0))
+  .note (.rem "The doubles on both sides of h + l, if the error leaves only one pair, for |x| below about") <|
+  .note (.rem "2^37*|s|; else the slower program.") <|
+  .let_ "s" (.add64 (v# 1) (v# 0))
     (.ite (.expect (.ult (v# 8) (.iadd (.and (.bits64 (v# 0)) (.word (0x7fffffffffffffff#64)))
         (.word (0x0250000000000000#64)))) true)
       (nbrABIR wqNbr .zero (.succ (.succ .zero)) (.succ .zero) (retryDI slow sname (v# 12)))
@@ -87,13 +89,15 @@ theorem qkInSelIR_eval (sname : String) (slow : Fn1DI) (l h r rl rh kf kf0 : Bin
 /-- The program. -/
 def qkInIR (lo : BitVec 64) (off : BitVec 32) (ws : List (BitVec 64)) (sname : String) (slow : Fn1DI) :
     Exp [.f64] (.tup [.f64, .f64]) :=
-  .let_ "" (.and (.bits64 (v# 0)) (.word (0x7fffffffffffffff#64)))
+  .note (.rem "Strict enclosure on the first stage of the correctly rounded program.") <|
+  .let_ "ax" (.and (.bits64 (v# 0)) (.word (0x7fffffffffffffff#64)))
   (.ite (.expect (.ult (.isub (v# 0) (.word lo)) (.word (0x41d0000000000000#64 - lo))) true)
-    (.let_ "" (.fma64 (v# 1) (.f64 wMK) (.f64 wC))
-    (.let_ "" (.sub64 (v# 0) (.f64 wC))
-    (.let_ "" (.fma64 (v# 0) (.f64 wNP1) (v# 3))
-    (.let_ "" (.mul64 (v# 1) (.f64 wqNP2))
-    (.let_ "" (.add64 (v# 1) (v# 0))
+    (.note (.rem "Cody-Waite: kf = round(x*128/pi), its low bits in kf0; rh + rl = x - kf*pi/128.") <|
+     .let_ "kf0" (.fma64 (v# 1) (.f64 wMK) (.f64 wC))
+    (.let_ "kf" (.sub64 (v# 0) (.f64 wC))
+    (.let_ "rh" (.fma64 (v# 0) (.f64 wNP1) (v# 3))
+    (.let_ "rl" (.mul64 (v# 1) (.f64 wqNP2))
+    (.let_ "r" (.add64 (v# 1) (v# 0))
     (unpack2 (qkCall ws (qkIdx off (.trunc (.bits64 (v# 4)))) (v# 2) (v# 1) (v# 0))
       (qkInSelIR sname slow)))))))
     (warmDI slow sname (v# 1)))

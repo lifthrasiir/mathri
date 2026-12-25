@@ -40,7 +40,7 @@ def accInIRG (acc : Exp [.u64, .u64, .u64] .f64) : Exp [.u64] .f64 :=
     .let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
     (.note (.rem "Inputs whose sine is too close to a double for the integer path have their \
         results listed.") <|
-     excIR (.and (v# 1) (.word 0x8000000000000000#64)) sinInZ (.let_ "" (v# 1) acc))
+     excIR (.and (v# 1) (.word 0x8000000000000000#64)) sinInZ (.let_ "ux" (v# 1) acc))
 
 set_option maxRecDepth 10000 in
 /-- **The cold function is a strict truncation of `sin x`** (axiom `Mathri.TMD.sin_in_tmd`), for an

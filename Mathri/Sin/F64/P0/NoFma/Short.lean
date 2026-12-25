@@ -57,11 +57,13 @@ def shn0Ker (ws : List (BitVec 64)) (i : BitVec 32) (kf r1 : Binary64) : Binary6
 
 /-- The end, over `[q, v, z, r, w, cl, c, sl, s, j, r1, kf, i, …]`. -/
 def shn0RowE {Γ : List Ty} : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: Γ) .f64 :=
+  .note (.rem "c0 is c to the nearest integer, 0 or +-1, so p = c0*r is exact; h + ((s - h) + p) = s + p.") <|
   .let_ "c0" (.sub64 (.add64 (v# 6) (.f64 wC)) (.f64 wC))
   (.let_ "p" (.mul64 (v# 0) (v# 4))
   -- h: [h, p, c0, q, v, z, r, w, cl, c, sl, s, …]
   (.let_ "h" (.add64 (v# 10) (v# 0))
-    (.add64 (v# 0) (.add64 (.add64 (.mul64 (v# 9) (v# 4)) (.mul64 (.mul64 (v# 11) (v# 5)) (v# 3)))
+    (.note (.rem "Only this last sum rounds at the size of the result.") <|
+     .add64 (v# 0) (.add64 (.add64 (.mul64 (v# 9) (v# 4)) (.mul64 (.mul64 (v# 11) (v# 5)) (v# 3)))
       (.add64 (.mul64 (.add64 (.sub64 (v# 9) (v# 2)) (v# 8)) (v# 6))
         (.add64 (v# 10) (.add64 (.sub64 (v# 11) (v# 0)) (v# 1))))))))
 
@@ -69,19 +71,22 @@ def shn0RowE {Γ : List Ty} : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 
 def shn0IR (ws : List (BitVec 64)) {Γ : List Ty}
     (e : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .u32 :: .f64 :: .f64 ::
       .u32 :: Γ) .f64) : Exp (.f64 :: .f64 :: .u32 :: Γ) .f64 :=
+  .note (.rem "Row i mod 256: s + sl ~ sin a and c + cl ~ cos a, a = i*pi/128.") <|
   .let_ "j" (.shl (v# 2) 2)
   (.let_ "s" (.ofBits64 (.table "" ws (v# 0)))
   (.let_ "sl" (.ofBits64 (.table "" ws (.iadd (v# 1) (.word (1#32)))))
   (.let_ "c" (.ofBits64 (.table "" ws (.iadd (v# 2) (.word (2#32)))))
   (.let_ "cl" (.ofBits64 (.table "" ws (.iadd (v# 3) (.word (3#32)))))
   -- w: [cl, c, sl, s, j, r1, kf, i]
-  (.let_ "w" (.mul64 (v# 6) (.f64 wM2))
+  (.note (.rem "r = RN(rh - kf*M2); v holds its rounding error, kf*M3 and sin r - r.") <|
+   .let_ "w" (.mul64 (v# 6) (.f64 wM2))
   (.let_ "r" (.sub64 (v# 6) (v# 0))
   (.let_ "z" (.mul64 (v# 0) (v# 0))
   -- v: [z, r, w, cl, c, sl, s, j, r1, kf, i]
   (.let_ "v" (.add64 (.mul64 (.mul64 (v# 1) (v# 0)) (.add64 (.mul64 (v# 0) (.f64 wsS5)) (.f64 wsS3)))
     (.sub64 (.sub64 (.sub64 (v# 8) (v# 1)) (v# 2)) (.mul64 (v# 9) (.f64 wM3))))
-  (.let_ "" (.add64 (.mul64 (v# 1) (.add64 (.mul64 (v# 1) (.f64 wqC6)) (.f64 wqC4))) (.f64 wNH)) e)))))))))
+  (.note (.rem "q ~ (cos r - 1)/r^2.") <|
+   .let_ "q" (.add64 (.mul64 (v# 1) (.add64 (.mul64 (v# 1) (.f64 wqC6)) (.f64 wqC4))) (.f64 wNH)) e)))))))))
 
 theorem shn0KerIR_eval (ws : List (BitVec 64)) : D1KerIR (shn0IR ws shn0RowE) (shn0Ker ws) := by
   intro Γ i kf r1 ρ

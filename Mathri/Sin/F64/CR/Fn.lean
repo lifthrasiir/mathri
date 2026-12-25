@@ -35,7 +35,7 @@ def c64CRIRG (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64)
           (.ite (.ult (.and (.bits64 (v# 0)) (.word (0x7fffffffffffffff#64)))
               (.word (0x7ff0000000000000#64)))
             (v# 0)
-            (.let_ "" (v# 2) acc))))
+            (.let_ "x1" (v# 2) acc))))
       (.flag .invalid (v# 2) (.ofBits64 (.word (0x7ff8000000000000#64))))))
 
 /-- The function of a kernel program and an accurate path. -/

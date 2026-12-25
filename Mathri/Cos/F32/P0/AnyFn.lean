@@ -89,14 +89,14 @@ def anyCosIRG (k : KerImpl) (W : CRWords) : Exp [.f32] .f32 :=
        .ite (.lt (.abs (v# 2)) (.f32 0x39800000)) (.f32 0x3f800000)
         (.ite (.lt (.abs (v# 2)) (.f32 0x49800000))
           (anyRedIRG (.succ (.succ .zero))
-            (fun _ => .let_ "" (v# 1) (.let_ "ic" (.iadd (v# 1) (.word 64#32)) (k.IR W _))))
+            (fun _ => .let_ "i" (v# 1) (.let_ "ic" (.iadd (v# 1) (.word 64#32)) (k.IR W _))))
           (anyCosSlowIRG k W)))
       (.flag .invalid (v# 2) (.ofBits (.word 0x7fc00000#32)))))
 
 private theorem anyCosRedIRG_evalM (m : Mode) (k : KerImpl) (W : CRWords) (ax ux : BitVec 32)
     (x : Binary32) :
     (anyRedIRG (Γ := [.u32, .u32, .f32]) (.succ (.succ .zero))
-        (fun _ => .let_ "" (v# 1) (.let_ "ic" (.iadd (v# 1) (.word 64#32)) (k.IR W _)))).evalM m
+        (fun _ => .let_ "i" (v# 1) (.let_ "ic" (.iadd (v# 1) (.word 64#32)) (k.IR W _)))).evalM m
         (fun w => ExecFloat.Binary.ofNatBits w) (.cons ax (.cons ux (.cons x .nil))) =
       F32.rndBF m (kerAt (k.F m) W (crRedNM m x).1 ((crRedNM m x).2 + 64#32)) := by
   simp only [anyRedIRG, Exp.evalM, Env.get, k.evalM, F32.rnTestIR_evalM, F32.rndWIR_evalM,

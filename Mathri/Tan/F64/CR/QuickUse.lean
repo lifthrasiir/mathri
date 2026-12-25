@@ -56,16 +56,19 @@ abbrev TqCtx : List Ty :=
 out of the range (a call that is not cold: a vector runs it once, on its lanes there). -/
 def tqUseIR (ws : List (BitVec 64)) {t : Ty} (e : Exp TqCtx t)
     (s s0 : {Γ : List Ty} → Exp Γ .f64 → Exp Γ t) : Exp [.f64] t :=
-  .let_ "" (.and (.bits64 (v# 0)) (.word (0x7fffffffffffffff#64)))
+  .note (.rem "The first stage of the correctly rounded tan for 2^-26 <= |x| < 2^30, else the slow program.") <|
+  .let_ "ax" (.and (.bits64 (v# 0)) (.word (0x7fffffffffffffff#64)))
   (.ite (.expect (.ult (.isub (v# 0) (.word (0x3e50000000000000#64)))
       (.word (0x0380000000000000#64))) true)
-    (.let_ "" (.fma64 (v# 1) (.f64 wMK) (.f64 wC))
-    (.let_ "" (.sub64 (v# 0) (.f64 wC))
-    (.let_ "" (.fma64 (v# 0) (.f64 wNP1) (v# 3))
-    (.let_ "" (.mul64 (v# 1) (.f64 wqNP2))
-    (.let_ "" (.add64 (v# 1) (v# 0))
+    (.note (.rem "\nCody-Waite: kf = round(x*128/pi) (low bits of kf0), rh + rl = x - kf*pi/128.") <|
+     .let_ "kf0" (.fma64 (v# 1) (.f64 wMK) (.f64 wC))
+    (.let_ "kf" (.sub64 (v# 0) (.f64 wC))
+    (.let_ "rh" (.fma64 (v# 0) (.f64 wNP1) (v# 3))
+    (.let_ "rl" (.mul64 (v# 1) (.f64 wqNP2))
+    (.let_ "r" (.add64 (v# 1) (v# 0))
     (unpack3 (tqCall ws (.trunc (.bits64 (v# 4))) (v# 2) (v# 1) (v# 0))
-      (.let_ "" (.and (.bits64 (v# 2)) (.word (0x7fffffffffffffff#64)))
+      (.note (.rem "\ntan x ~ q0 + rr*inv is good enough for |x| < ~2^37*|q0| and |q0| < 2^9.") <|
+       .let_ "aq" (.and (.bits64 (v# 2)) (.word (0x7fffffffffffffff#64)))
       (.ite (.expect (.ult (v# 9) (.iadd (v# 0) (.word (0x0250000000000000#64)))) true)
         (.ite (.expect (.ult (v# 0) (.word (0x4080000000000000#64))) true) e (s (v# 10)))
         (s (v# 10))))))))))
@@ -123,9 +126,11 @@ def tqEnds (q : Binary64 × Binary64 × Binary64) : Binary64 × Binary64 :=
 /-- The ends in MathriIR, `slow` where the neighbour test fails. -/
 def tqInEndIR (s : {Γ : List Ty} → Exp Γ .f64 → Exp Γ (.tup [.f64, .f64])) :
     Exp TqCtx (.tup [.f64, .f64]) :=
-  .let_ "" (nbrHalfIR wtNbr (v# 3))
-  (.let_ "" (.add64 (v# 4) (.fma64 (v# 3) (v# 2) (.neg64 (v# 0))))
-  (.let_ "" (.add64 (v# 5) (.fma64 (v# 4) (v# 3) (v# 1)))
+  .note (.rem "lo and hi are the ends of q0 + rr*inv -+ w, w a little less than half a unit of q0: adjacent") <|
+  .note (.rem "doubles around tan x if the test passes.") <|
+  .let_ "w" (nbrHalfIR wtNbr (v# 3))
+  (.let_ "lo" (.add64 (v# 4) (.fma64 (v# 3) (v# 2) (.neg64 (v# 0))))
+  (.let_ "hi" (.add64 (v# 5) (.fma64 (v# 4) (v# 3) (v# 1)))
     (nbrEndSIR (s (v# 13)))))
 
 /-- The program. -/

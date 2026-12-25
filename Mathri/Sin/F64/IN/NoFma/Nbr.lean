@@ -57,17 +57,20 @@ def PairKerIR (kpIR : Exp [.f64, .f64, .u32] (.tup [.f64, .f64])) (kp : PairKer)
 def nfInIR (lo : BitVec 64) (off : BitVec 32) (kname : String)
     (kpIR : Exp [.f64, .f64, .u32] (.tup [.f64, .f64])) (K : BitVec 64) (oname : String)
     (oh : Inline) (out : Fn1DI) (sname : String) (slow : Fn1DI) : Exp [.f64] (.tup [.f64, .f64]) :=
-  .let_ "" (.bits64 (v# 0))
-  (.let_ "" (.and (v# 0) (.word (0x7fffffffffffffff#64)))
+  .note (.rem "Strict enclosure without FMA: h + l near the value, then the doubles on both sides if the") <|
+  .note (.rem "error leaves only one pair.") <|
+  .let_ "ux" (.bits64 (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word (0x7fffffffffffffff#64)))
   (.ite (.expect (.ult (.isub (v# 0) (.word lo)) (.word (0x7ff0000000000000#64 - lo))) true)
-    (.unpack (ts := [.u32, .f64, .f64]) nfRedIR
+    (.unpack (names := ["i", "rh", "rl"]) (ts := [.u32, .f64, .f64]) nfRedIR
     -- [rl, rh, i, ax, ux, x]
     (unpack2 (.call (ps := [.u32, .f64, .f64]) kname .hot kpIR
-        (.tcons (qkIdx off (v# 2)) (.tcons (v# 1) (.tcons (v# 0) .tnil))))
+        (.tcons (qkIdx off (v# 2)) (.tcons (v# 1) (.tcons (v# 0) .tnil))) (params := ["i", "rh", "rl"]))
       -- [l, h, rl, rh, i, ax, ux, x]
-      (.let_ "l" (.add64 (v# 1) (v# 0))
+      (.note (.rem "The neighbor test in the binade of s = RN(h + l), else the second kernel.") <|
+       .let_ "s" (.add64 (v# 1) (v# 0))
         (nbrABIR K .zero (.succ (.succ .zero)) (.succ .zero) (retryDI slow sname (v# 11))))))
-    (.call (ps := [.f64]) oname oh out.body (.tcons (v# 2) .tnil))))
+    (.call (ps := [.f64]) oname oh out.body (.tcons (v# 2) .tnil) (params := ["x"]))))
 
 /-- The function. -/
 def nfInFn (name : String) (lo : BitVec 64) (off : BitVec 32) (kname : String)

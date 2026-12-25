@@ -61,8 +61,9 @@ theorem tanKerZInIR_eval {ws : List (BitVec 64)} (hw : tabRot ws = true) :
 
 /-- The kernel with the tight test (`wE3`), in the context `[rl, rh, i, …]`. -/
 def tanKerZTIR (ws : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: .f64 :: .u32 :: Γ) .f64 :=
-  .unpack (tanPairIR ws)
-    (.call (ps := [.f64, .f64]) "tan_in_tight_step" .hot (zStepIR wE3)
+  .note (.rem "tan from the sine and cosine pair, then the truncation with a tighter bound.") <|
+  .unpack (names := ["h", "l"]) (tanPairIR ws)
+    (.call (ps := [.f64, .f64]) (params := ["h", "l"]) "tan_in_tight_step" .hot (zStepIR wE3)
       (.tcons (v# 1) (.tcons (v# 0) .tnil)))
 
 set_option maxRecDepth 100000 in

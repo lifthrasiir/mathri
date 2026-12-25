@@ -32,15 +32,18 @@ def shn2Tan (ws : List (BitVec 64)) (i : BitVec 32) (kf r1 : Binary64) : Binary6
 
 /-- The end, over `[q, v, z, r, w, cl, c, sl, s, j, r1, kf, i, …]`. -/
 def shn2TanE {Γ : List Ty} : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: Γ) .f64 :=
+  .note (.rem "n ~ sin x: c0 is c to the nearest integer, so p = c0*r is exact, and only the last sum") <|
+  .note (.rem "rounds at the size of n.") <|
   .let_ "c0" (.sub64 (.add64 (v# 6) (.f64 wC)) (.f64 wC))
   (.let_ "p" (.mul64 (v# 0) (v# 4))
   -- h: [h, p, c0, q, v, z, r, w, cl, c, sl, s, …]
   (.let_ "h" (.add64 (v# 10) (v# 0))
-  (.let_ "" (.add64 (v# 0) (.add64 (.add64 (.mul64 (v# 9) (v# 4)) (.mul64 (.mul64 (v# 11) (v# 5)) (v# 3)))
+  (.let_ "n" (.add64 (v# 0) (.add64 (.add64 (.mul64 (v# 9) (v# 4)) (.mul64 (.mul64 (v# 11) (v# 5)) (v# 3)))
       (.add64 (.mul64 (.add64 (.sub64 (v# 9) (v# 2)) (v# 8)) (v# 6))
         (.add64 (v# 10) (.add64 (.sub64 (v# 11) (v# 0)) (v# 1))))))
   -- the row of `cos`, on `-s`: [n, h, p, c0, q, v, z, r, w, cl, c, sl, s, …]
-  (.let_ "" (.neg64 (v# 12))
+  (.note (.rem "The same for cos x, on the row (c, cl, -s, -sl) of a + pi/2.") <|
+   .let_ "ms" (.neg64 (v# 12))
   (.let_ "s0" (.sub64 (.add64 (v# 0) (.f64 wC)) (.f64 wC))
   (.let_ "pp" (.mul64 (v# 0) (v# 9))
   -- h': [h', p', s0, -s, n, h, p, c0, q, v, z, r, w, cl, c, sl, s, …]

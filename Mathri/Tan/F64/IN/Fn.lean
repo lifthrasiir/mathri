@@ -49,7 +49,7 @@ def t64InIRG (fast : Exp [.u64, .u64, .f64] .f64) (acc : Exp [.u64, .f64, .u64, 
             (.ite (.ult (.and (.bits64 (v# 0)) (.word (0x7fffffffffffffff#64)))
                 (.word (0x7ff0000000000000#64)))
               (v# 0)
-              (.let_ "" (v# 2) acc))))
+              (.let_ "ux1" (v# 2) acc))))
         (.note (.rem "The two ends around tan x: z and the next binary64 away from zero; [x, x]") <|
          .note (.rem "at zero.") <|
         .let_ "uz" (.bits64 (v# 0)) endsSIR))
