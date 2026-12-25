@@ -1005,11 +1005,7 @@ public import Mathri.Compoundn.F64.LiteRed
 public import Mathri.Compoundn.F64.Main
 public import Mathri.Compoundn.F64.P0.Inst
 public import Mathri.Compoundn.F64.P0.Spec
-public import Mathri.Compoundn.F64.P12.Err
-public import Mathri.Compoundn.F64.P12.Fn
-public import Mathri.Compoundn.F64.P12.Inst
 public import Mathri.Compoundn.F64.P12.LiteInst
-public import Mathri.Compoundn.F64.P12.Spec
 public import Mathri.Compoundn.F64.P25.Inst
 public import Mathri.Compoundn.F64.Shell
 public import Mathri.Compoundn.F64.Small
@@ -3468,6 +3464,7 @@ public import Mathri.Pow.F64.IN.SpecN
 public import Mathri.Pow.F64.IN.TMD
 public import Mathri.Pow.F64.Core
 public import Mathri.Pow.F64.CoreN
+public import Mathri.Pow.F64.Down
 public import Mathri.Pow.F64.Err
 public import Mathri.Pow.F64.Far
 public import Mathri.Pow.F64.FastWrap
@@ -3479,6 +3476,7 @@ public import Mathri.Pow.F64.LiteFns
 public import Mathri.Pow.F64.LiteKer
 public import Mathri.Pow.F64.LitePoly
 public import Mathri.Pow.F64.LiteRed
+public import Mathri.Pow.F64.LiteTier
 public import Mathri.Pow.F64.Ops
 public import Mathri.Pow.F64.P0.FastWrap
 public import Mathri.Pow.F64.P0.FsInst
@@ -3497,9 +3495,7 @@ public import Mathri.Pow.F64.P0.LnWrap
 public import Mathri.Pow.F64.P0.LnWrapN
 public import Mathri.Pow.F64.P0.Spec
 public import Mathri.Pow.F64.P0.SpecN
-public import Mathri.Pow.F64.P12.Core
 public import Mathri.Pow.F64.P12.Fn
-public import Mathri.Pow.F64.P12.Inst
 public import Mathri.Pow.F64.P12.LiteInst
 public import Mathri.Pow.F64.P12.Spec
 public import Mathri.Pow.F64.P25.Inst
@@ -3508,6 +3504,7 @@ public import Mathri.Pow.F64.Shell
 public import Mathri.Pow.F64.ShellN
 public import Mathri.Pow.F64.ShellR
 public import Mathri.Pow.F64.Split
+public import Mathri.Pow.F64.TinyY
 public import Mathri.Pow.F64.Word
 public import Mathri.Pow.F64.ZpowFar
 public import Mathri.Pow.IN.Sel
@@ -3574,10 +3571,7 @@ public import Mathri.Rootn.F64.Err
 public import Mathri.Rootn.F64.Fn
 public import Mathri.Rootn.F64.P0.Inst
 public import Mathri.Rootn.F64.P0.Spec
-public import Mathri.Rootn.F64.P12.Fn
-public import Mathri.Rootn.F64.P12.Inst
 public import Mathri.Rootn.F64.P12.LiteInst
-public import Mathri.Rootn.F64.P12.Spec
 public import Mathri.Rootn.F64.Shell
 public import Mathri.Rootn.Promise
 public import Mathri.Rootn.Spec
