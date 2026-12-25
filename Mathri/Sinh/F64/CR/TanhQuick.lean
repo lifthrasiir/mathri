@@ -33,7 +33,7 @@ local notation "e₅₃" => (1 / 9007199254740992 : ℝ)
 
 /-! ## The constants -/
 
-private theorem tqW_spec : (Fin64 (d64 tqW1) ∧ |val (d64 tqW1) - 2 / 21| ≤ 1 / 2 ^ 56) ∧
+theorem tqW_spec : (Fin64 (d64 tqW1) ∧ |val (d64 tqW1) - 2 / 21| ≤ 1 / 2 ^ 56) ∧
     (Fin64 (d64 tqW2) ∧ |val (d64 tqW2) - 1 / 105| ≤ 1 / 2 ^ 58) ∧
     (Fin64 (d64 tqW3) ∧ |val (d64 tqW3) - 3 / 7| ≤ 1 / 2 ^ 54) ∧
     (Fin64 (d64 tqW4) ∧ |val (d64 tqW4) + 1 / 105| ≤ 1 / 2 ^ 58) ∧
@@ -173,8 +173,8 @@ private theorem tqGF_spec {w v : Binary64} {T R : ℝ} (hT0 : 0 ≤ T) (hT1 : T 
 
 /-! ## The table and the signs -/
 
-private theorem tqTabF_eq {T : List (BitVec 64)} (hl : T.length = 1024) {x : Binary64} {i : ℕ}
-    (hi : i < 192) (h : ((absW x >>> 47) - 0x7f60#64).toNat = i) (k : ℕ) (hk : k < 4) :
+theorem tqTabF_eq {T : List (BitVec 64)} (hl : T.length = 2048) {x : Binary64} {i : ℕ}
+    (hi : i < 264) (h : ((absW x >>> 47) - 0x7f60#64).toNat = i) (k : ℕ) (hk : k < 4) :
     tqTabF T x (BitVec.ofNat 64 k) = tqE T i k := by
   unfold tqTabF tqE
   generalize (absW x >>> 47) - 0x7f60#64 = b at h
@@ -184,7 +184,7 @@ private theorem tqTabF_eq {T : List (BitVec 64)} (hl : T.length = 1024) {x : Bin
     omega
   rw [this]
 
-private theorem sgn_spec {σ : ℝ} {x b : Binary64} (hb : Fin64 b)
+theorem sgn_spec {σ : ℝ} {x b : Binary64} (hb : Fin64 b)
     (hσ : σ = 1 ∧ ExecFloat.Binary.toNatBits x < 2 ^ 63 ∨
       σ = -1 ∧ ¬ ExecFloat.Binary.toNatBits x < 2 ^ 63) :
     Fin64 (a64Sgn b x) ∧ val (a64Sgn b x) = σ * val b := by
@@ -194,7 +194,7 @@ private theorem sgn_spec {σ : ℝ} {x b : Binary64} (hb : Fin64 b)
   · simp only [h, ite_false]; exact ⟨neg_fin hb, by rw [val_neg hb]; ring⟩
 
 /-- `|σ·a - b| = |a - σ·b|`. -/
-private theorem sgn_abs {σ a b : ℝ} (hσ : σ = 1 ∨ σ = -1) : |σ * a - b| = |a - σ * b| := by
+theorem sgn_abs {σ a b : ℝ} (hσ : σ = 1 ∨ σ = -1) : |σ * a - b| = |a - σ * b| := by
   rcases hσ with rfl | rfl
   · rw [one_mul, one_mul]
   · rw [show -1 * a - b = -(a - -1 * b) by ring, abs_neg]
@@ -252,8 +252,8 @@ theorem tqV {T : List (BitVec 64)} (hT : tqTabOK T = true) {x : Binary64} (hx : 
   dsimp only
   rw [show (0#64) = BitVec.ofNat 64 0 from rfl, show (1#64) = BitVec.ofNat 64 1 from rfl,
     show (2#64) = BitVec.ofNat 64 2 from rfl, show (3#64) = BitVec.ofNat 64 3 from rfl,
-    tqTabF_eq hlen hi hidx 0 (by norm_num), tqTabF_eq hlen hi hidx 1 (by norm_num),
-    tqTabF_eq hlen hi hidx 2 (by norm_num), tqTabF_eq hlen hi hidx 3 (by norm_num)]
+    tqTabF_eq hlen (hi.trans (by norm_num)) hidx 0 (by norm_num), tqTabF_eq hlen (hi.trans (by norm_num)) hidx 1 (by norm_num),
+    tqTabF_eq hlen (hi.trans (by norm_num)) hidx 2 (by norm_num), tqTabF_eq hlen (hi.trans (by norm_num)) hidx 3 (by norm_num)]
   set T0 := tqE T i 0
   set Tl := tqE T i 1
   set A := tqE T i 2

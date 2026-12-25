@@ -35,6 +35,8 @@ open Mathri.F64 (d64 a64Sgn absW bits64 wSgn64 wOne64)
 /-- The words of `1/16` and `4`. -/
 def wQuickLoT : BitVec 64 := 0x3fb0000000000000#64
 def wQuickHiT : BitVec 64 := 0x4010000000000000#64
+/-- The word of 20, where the table ends. -/
+def wWideHiT : BitVec 64 := 0x4034000000000000#64
 /-- `2/21`, `1/105`, `3/7`, `-1/105` and `-1/3`. -/
 def tqW1 : Nat := 0x3fb8618618618618
 def tqW2 : Nat := 0x3f83813813813814
