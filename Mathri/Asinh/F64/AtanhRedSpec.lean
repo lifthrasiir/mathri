@@ -4,7 +4,8 @@ The reduction of the binary64 `atanh` (`Mathri.Asinh.F64.AtanhRed`) against `(1 
 
 * `atr_one_sub_exact`: `1 - RN(1 - a)` is exact (Sterbenz, or `RN(1 - a) = 1 - a` from
   `a = 1/2` up);
-* `atanhT_spec`: `q + ql` within `t/2^98` of `t`, `q ≥ 1`, `|ql| ≤ q/2^48`.
+* `atanhT_spec`: `q + ql` within `t/2^98` of `t`, `q ≥ 1`, `|ql| ≤ q/2^48`,
+  and even `|ql| ≤ 13/4·2^-53·q` (`atanhT_tl`).
 -/
 module
 
@@ -172,5 +173,54 @@ theorem atanhT_spec (nf : Bool) {a : Binary64} (fa : Fin64 a) (ha0 : 1 / 2 ^ 26 
     have : DH ≤ 1 := by rw [vdh]; exact atr_rn_le_one (by linarith only [hA])
     linarith
   exact ⟨fq, fql, hQ1, hQ57, k2, k1⟩
+
+/-- `Q ≈ N/D` against `t` for `N` and `D` near those of `t`. -/
+private theorem atr_tl {A NH DH Q QL E : ℝ} (hA : 0 ≤ A) (h1 : A ≤ 1 - 1 / 2 ^ 53)
+    (eN : |NH - (1 + A)| ≤ 1 / 2 ^ 53 * |1 + A| + E) (eD : |DH - (1 - A)| ≤ 1 / 2 ^ 53 * |1 - A| + E)
+    (eQ : |Q - NH / DH| ≤ 1 / 2 ^ 53 * |NH / DH| + E) (hE : E ≤ 1 / 2 ^ 1000)
+    (hn : |Q + QL - (1 + A) / (1 - A)| ≤ (1 + A) / (1 - A) / 2 ^ 98) : |QL| ≤ 13 / 4 / 2 ^ 53 * Q := by
+  have hd0 : 0 < 1 - A := by linarith only [h1]
+  rw [abs_of_nonneg (by linarith only [hA] : (0 : ℝ) ≤ 1 + A)] at eN
+  rw [abs_of_pos hd0] at eD
+  obtain ⟨n1, n2⟩ := abs_le.1 eN
+  obtain ⟨d1, d2⟩ := abs_le.1 eD
+  have hD : 0 < DH := by linarith only [d1, h1, hE]
+  set t := (1 + A) / (1 - A) with ht
+  have t1 : 1 ≤ t := by rw [ht, one_le_div hd0]; linarith only [hA]
+  have et : t * (1 - A) = 1 + A := div_mul_cancel₀ _ hd0.ne'
+  have m1 := mul_le_mul_of_nonneg_left d1 (by linarith only [t1] : (0 : ℝ) ≤ t)
+  have m2 := mul_le_mul_of_nonneg_left d2 (by linarith only [t1] : (0 : ℝ) ≤ t)
+  have hE2 : E ≤ (1 - A) / 2 ^ 900 := by linarith only [hE, h1]
+  have m3 := mul_le_mul_of_nonneg_left hE2 (by linarith only [t1] : (0 : ℝ) ≤ t)
+  have k1 : NH / DH ≤ t + 2001 / 1000 * t / 2 ^ 53 := by
+    rw [div_le_iff₀ hD]
+    linarith only [m1, m2, m3, et, n2, hE, hA]
+  have k2 : t - 2001 / 1000 * t / 2 ^ 53 ≤ NH / DH := by
+    rw [le_div_iff₀ hD]
+    linarith only [m1, m2, m3, et, n1, hE, hA]
+  rw [abs_of_nonneg (by linarith only [k2, t1] : 0 ≤ NH / DH)] at eQ
+  obtain ⟨q1, q2⟩ := abs_le.1 eQ
+  obtain ⟨b1, b2⟩ := abs_le.1 hn
+  rw [abs_le]; constructor <;> linarith only [q1, q2, b1, b2, k1, k2, t1, hE]
+
+/-- **The tail** of `atanhT` is at most `13/4` half units of its head. -/
+theorem atanhT_tl (nf : Bool) {a : Binary64} (fa : Fin64 a) (ha0 : 1 / 2 ^ 26 ≤ val a)
+    (ha1 : val a ≤ 1 - 1 / 2 ^ 53) : |val (atanhT nf a).2| ≤ 13 / 4 / 2 ^ 53 * val (atanhT nf a).1 := by
+  obtain ⟨f1, v1⟩ := w1_spec
+  obtain ⟨fq, -, -, -, -, hn⟩ := atanhT_spec nf fa ha0 ha1
+  have hA : 0 ≤ val a := le_trans (by norm_num) ha0
+  have hu : u = 1 / 2 ^ 53 := by norm_num
+  have fnh : Fin64 (d64 wOne64 + a) := add_fin f1 fa (atr_big (by
+    rw [v1, abs_of_nonneg (by linarith only [hA])]; linarith only [ha1]))
+  have fdh : Fin64 (d64 wOne64 - a) := sub_fin f1 fa (atr_big (by
+    rw [v1, abs_of_nonneg (by linarith only [ha1])]; linarith only [hA]))
+  have eN := roundAt_err (1 + val a)
+  rw [show Model.roundAt fmt (1 + val a) = val (d64 wOne64 + a) by rw [add_val fnh, v1], hu] at eN
+  have eD := roundAt_err (1 - val a)
+  rw [show Model.roundAt fmt (1 - val a) = val (d64 wOne64 - a) by rw [sub_val fdh, v1], hu] at eD
+  have eQ := roundAt_err (val (d64 wOne64 + a) / val (d64 wOne64 - a))
+  replace fq : Fin64 ((d64 wOne64 + a) / (d64 wOne64 - a)) := fq
+  rw [← div_val fdh fq, hu] at eQ
+  exact atr_tl hA ha1 eN eD eQ (by norm_num) hn
 
 end Mathri.Asinh
