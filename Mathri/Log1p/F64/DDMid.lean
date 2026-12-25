@@ -205,19 +205,23 @@ theorem dmQ_spec {q4 : Bool} {P : LFWords} {G : ℝ → ℝ} {φ p0 p1 p2 p3 p4 
     convert k1 using 2
     unfold quintR; push_cast; ring
 
-/-- The error on real numbers, `M = |s + v·c|`, `c` near `1/L`: `z` near `h + l`. -/
-private theorem dm_real {L c Kk s lo v W v2 q Q φ Φ δ d D h l0 l r G ℓ M : ℝ}
+/-- The error on real numbers, `M = |s + v·c|`, `c` near `1/L`: `z` near `h + l`. The head is
+within `β·2^-53·M`, `β = 1` where one rounding makes it. -/
+private theorem dm_real {L c Kk s lo v W v2 q Q φ Φ β δ d D h l0 l r G ℓ M : ℝ}
     (hL1 : 69 / 100 ≤ L) (hL2 : L ≤ 24 / 10) (hc0 : 0 ≤ c) (hc1 : c ≤ 3 / 2)
     (hcL : |c * L - 1| ≤ 1 / 2 ^ 55 + 1 / 2 ^ 99) (hM : M = |s + v * c|) (hv : |v| ≤ 23 / 4000)
     (hW : W = v * v) (hvM : |v| ≤ 297 / 100 * (M * L)) (hWM : W ≤ 17 / 1000 * (M * L))
-    (hsM : |s| ≤ 4 * M) (hlo : |lo| ≤ |s| / 2 ^ 30) (hK : |(s + lo) * L - Kk| ≤ |s| / 2 ^ 76)
+    (hsM : |s| ≤ 4 * M) (hlo : |lo| ≤ |s| / 2 ^ 29) (hK : |(s + lo) * L - Kk| ≤ |s| / 2 ^ 72)
     (hδ : |δ| ≤ 101 / 100 / 2 ^ 53) (hD : D = δ * (1 + v)) (rd : Rnd d D)
-    (rh : Rnd h (s + v * c)) (r0 : Rnd l0 (lo + d * c)) (rv : Rnd v2 W) (hq : |q| ≤ 78 / 100)
-    (hqQ : |q - Q| ≤ 2 / 2 ^ 53) (rl : Rnd l (v2 * q + l0)) (rr : Rnd r (h + l))
+    (hβ : β ≤ 4) (rh : |h - (s + v * c)| ≤ β / 2 ^ 53 * M + 1 / 2 ^ 198)
+    (r0 : |l0 - (lo + d * c)| ≤ |lo + d * c| / 2 ^ 53 + 2 / 2 ^ 106)
+    (rv : Rnd v2 W) (hq : |q| ≤ 78 / 100) (hqQ : |q - Q| ≤ 4 / 2 ^ 53)
+    (rl : |l - (v2 * q + l0)| ≤ 101 / 100 * (|v2 * q| + |v2 * q + l0|) / 2 ^ 53 + 1 / 2 ^ 198)
+    (rr : Rnd r (h + l))
     (hG : G * L = Real.log (1 + v) - v) (hφ : |W * Q - G| ≤ φ / 2 ^ 53 * W) (hφ0 : 0 ≤ φ)
     (hΦ : φ * L * (17 / 1000) ≤ Φ)
     (hℓ : ℓ = Kk + Real.log (1 + v) + Real.log (1 + δ)) (hℓ0 : 1 / 2 ^ 27 ≤ |ℓ|) :
-    |r - ℓ / L| ≤ (Φ + 595 / 100) / 2 ^ 53 * M ∧ 96 / 100 * M ≤ |ℓ / L| ∧
+    |r - ℓ / L| ≤ (Φ + β + 51 / 10) / 2 ^ 53 * M ∧ 96 / 100 * M ≤ |ℓ / L| ∧
       |h| ≤ 2 * M ∧ |l| ≤ M := by
   have hL0 : 0 < L := by linarith only [hL1]
   have hM0 : 0 ≤ M := hM ▸ abs_nonneg _
@@ -279,7 +283,7 @@ private theorem dm_real {L c Kk s lo v W v2 q Q φ Φ δ d D h l0 l r G ℓ M : 
     have h1 := mul_le_mul hvM hcL (abs_nonneg _) (by positivity)
     have h2 : 0 ≤ M * L := mul_nonneg hM0 hL0.le
     linarith only [h1, h2]
-  have T3 : |((s + lo) * L - Kk) / L| ≤ 6 / 2 ^ 76 * M := by
+  have T3 : |((s + lo) * L - Kk) / L| ≤ 6 / 2 ^ 72 * M := by
     refine dv (hK.trans ?_)
     have := mul_le_mul_of_nonneg_left hL1 hM0
     linarith only [this, hsM, hM0]
@@ -332,12 +336,15 @@ private theorem dm_real {L c Kk s lo v W v2 q Q φ Φ δ d D h l0 l r G ℓ M : 
     rw [← hM] at h2
     linarith only [h1, h2, E2]
   -- the roundings
-  rw [Rnd, ← hM] at rh
+  have hβM : β / 2 ^ 53 * M ≤ 4 / 2 ^ 53 * M :=
+    mul_le_mul_of_nonneg_right (by linarith only [hβ]) hM0
   rw [Rnd, abs_of_nonneg hW0] at rv
   have hWM' : W ≤ 41 / 1000 * M := by linarith only [hWM, hML, hM0]
   have b0 : |lo + d * c| ≤ M / 2 ^ 20 := by
     have := abs_add_le lo (d * c); linarith only [this, hdc, hlo, hsM, hM1]
-  obtain ⟨x0, y0⟩ := r0.abs_le b0
+  have x0 : |l0 - (lo + d * c)| ≤ M / 2 ^ 72 := by linarith only [r0, b0, hM1]
+  have y0 : |l0| ≤ 101 / 100 * M / 2 ^ 20 := by
+    have := abs_sub_abs_le_abs_sub l0 (lo + d * c); linarith only [this, x0, b0, hM0]
   have hv2 : |v2| ≤ 42 / 1000 * M := by
     have := abs_sub_abs_le_abs_sub v2 W
     rw [abs_of_nonneg hW0] at this
@@ -347,14 +354,16 @@ private theorem dm_real {L c Kk s lo v W v2 q Q φ Φ δ d D h l0 l r G ℓ M : 
     have := mul_le_mul hv2 hq (abs_nonneg _) (by positivity); linarith only [this, hM0]
   have bl : |v2 * q + l0| ≤ 35 / 1000 * M := by
     have := abs_add_le (v2 * q) l0; linarith only [this, bq, y0, hM1]
-  obtain ⟨x1, y1⟩ := rl.abs_le bl
+  have x1 : |l - (v2 * q + l0)| ≤ 72 / 1000 / 2 ^ 53 * M := by linarith only [rl, bq, bl, hM1]
+  have y1 : |l| ≤ 36 / 1000 * M := by
+    have := abs_sub_abs_le_abs_sub l (v2 * q + l0); linarith only [this, x1, bl, hM0]
   have bh : |h| ≤ 1001 / 1000 * M := by
     have := abs_sub_abs_le_abs_sub h (s + v * c)
-    rw [← hM] at this; linarith only [this, rh, hM1]
+    rw [← hM] at this; linarith only [this, rh, hβM, hM1]
   have br : |h + l| ≤ 1038 / 1000 * M := by
     have := abs_add_le h l; linarith only [this, bh, y1, hM1]
   obtain ⟨x2, -⟩ := rr.abs_le br
-  have x3 : |v2 * q - W * Q| ≤ 12 / 100 / 2 ^ 53 * M := by
+  have x3 : |v2 * q - W * Q| ≤ 20 / 100 / 2 ^ 53 * M := by
     have e : v2 * q - W * Q = (v2 - W) * q + W * (q - Q) := by ring
     rw [e]
     have a1 := abs_add_le ((v2 - W) * q) (W * (q - Q))
@@ -379,19 +388,113 @@ private theorem dm_real {L c Kk s lo v W v2 q Q φ Φ δ d D h l0 l r G ℓ M : 
     rw [abs_sub_comm, ← hM] at this
     linarith only [this, E2, hM1]
 
-/-- An instance of a middle tier: base `L`, the words `P`, the domain from `lo` (as `LpInst`), and the
-bound `2^N` ulp. -/
-structure DmInst (e q4 : Bool) (P : LFWords) (L : ℝ) (lo : BitVec 64) (N : ℕ) : Prop where
+/-- An instance of a middle tier: base `L`, the words `P`, the domain from `lo` (as `LpInst`), the error
+`β·2^-53` of the head, and the bound `2^N` ulp. -/
+structure DmInst (e q4 : Bool) (P : LFWords) (L : ℝ) (lo : BitVec 64) (β : ℝ) (N : ℕ) : Prop where
   base : e = true → L = 1
   lo_le : 0x3e50000000000000 ≤ lo.toNat
   lo_lt : lo.toNat < 0x4340000000000000
   inst : ∃ Llo Lhi ch cl c0h c0l φ p0 p1 p2 p3 p4 : ℚ, ∃ Φ : ℝ,
     LFInst P L Llo Lhi ch cl c0h c0l ∧ DMPoly q4 P (lfG L) φ p0 p1 p2 p3 p4 ∧
-      |(c0l : ℝ)| * L ≤ 1 / 2 ^ 55 ∧ (φ : ℝ) * L * (17 / 1000) ≤ Φ ∧ Φ + 595 / 100 ≤ 96 / 100 * 2 ^ N
+      |(c0l : ℝ)| * L ≤ 1 / 2 ^ 55 ∧ (φ : ℝ) * L * (17 / 1000) ≤ Φ ∧ Φ + β + 51 / 10 ≤ 96 / 100 * 2 ^ N
+
+/-- The constant of the base. -/
+theorem dm_const {e : Bool} {L c0h c0l : ℝ} (hb : e = true → L = 1) (hL1 : 69 / 100 ≤ L)
+    (hc : |(c0h + c0l) * L - 1| ≤ 1 / 2 ^ 99) (hcl : |c0l| * L ≤ 1 / 2 ^ 55) (hc0 : 4 / 10 ≤ c0h)
+    (hc1 : c0h ≤ 3 / 2) : |(if e then 1 else c0h) * L - 1| ≤ 1 / 2 ^ 55 + 1 / 2 ^ 99 ∧
+      0 ≤ (if e then 1 else c0h) ∧ (if e then 1 else c0h) ≤ 3 / 2 := by
+  cases e
+  · simp only [Bool.false_eq_true, ↓reduceIte]
+    refine ⟨?_, by linarith only [hc0], hc1⟩
+    rw [show c0h * L - 1 = (c0h + c0l) * L - 1 - c0l * L by ring]
+    have := abs_sub ((c0h + c0l) * L - 1) (c0l * L)
+    rw [abs_mul c0l, abs_of_pos (by linarith only [hL1] : 0 < L)] at this
+    linarith only [this, hc, hcl]
+  · simp only [↓reduceIte]
+    rw [hb rfl]; norm_num
+
+/-- `|v|`, `|s|`, `|lo|` and the head's error against `|s + v·c|`. -/
+theorem dm_size {P : LFWords} {L c : ℝ} {X v s lo : Binary64} {k : ℤ} {r : ℝ}
+    (h : LFRedV P L X k r v s lo) (hL1 : 69 / 100 ≤ L) (hL2 : L ≤ 24 / 10)
+    (hcL : |c * L - 1| ≤ 1 / 2 ^ 55 + 1 / 2 ^ 99) (hc0 : 0 ≤ c) :
+    |val v| ≤ 297 / 100 * (|val s + val v * c| * L) ∧
+      val v * val v ≤ 17 / 1000 * (|val s + val v * c| * L) ∧
+      |val s| ≤ 4 * |val s + val v * c| ∧ |val v * c| ≤ 298 / 100 * |val s + val v * c| ∧
+      |val lo| ≤ |val s| / 2 ^ 29 ∧
+      |(val s + val lo) * L - (k * Real.log 2 - Real.log r)| ≤ |val s| / 2 ^ 72 := by
+  have hL0 : 0 < L := by linarith only [hL1]
+  have hv := h.hv
+  have hvv : val v * val v ≤ 23 / 4000 * |val v| := by
+    rw [← abs_mul_abs_self]; exact mul_le_mul_of_nonneg_right hv (abs_nonneg _)
+  have k1 : |val v * c| * L ≤ (1 + 1 / 2 ^ 54) * |val v| ∧
+      (1 - 1 / 2 ^ 54) * |val v| ≤ |val v * c| * L := by
+    rw [abs_mul, abs_of_nonneg hc0]
+    obtain ⟨j1, j2⟩ := abs_le.1 hcL
+    have h0 := abs_nonneg (val v)
+    have i1 := mul_le_mul_of_nonneg_left j1 h0
+    have i2 := mul_le_mul_of_nonneg_left j2 h0
+    constructor <;> linarith only [i1, i2, h0]
+  rcases h.hs with ⟨s0, l0, hk⟩ | ⟨s1, l1, l, e0, e1⟩
+  · rw [s0, l0, hk, zero_add]
+    refine ⟨by linarith only [k1.2, abs_nonneg (val v)],
+      by linarith only [k1.2, hvv, abs_nonneg (val v)], by rw [abs_zero]; positivity,
+      by linarith only [abs_nonneg (val v * c)], by norm_num, by norm_num⟩
+  · have hM0 := abs_sub_abs_le_abs_sub (val s) (-(val v * c))
+    rw [abs_neg, sub_neg_eq_add] at hM0
+    have hM1 := mul_le_mul_of_nonneg_right hM0 hL0.le
+    refine ⟨by linarith only [hM1, k1.1, s1, hv], by linarith only [hM1, k1.1, s1, hv, hvv], ?_, ?_, l1, ?_⟩
+    · refine le_of_mul_le_mul_right ?_ hL0
+      linarith only [hM1, k1.1, s1, hv]
+    · refine le_of_mul_le_mul_right ?_ hL0
+      linarith only [hM1, k1.1, s1, hv]
+    · have := abs_add_le ((val s + l) * L - (k * Real.log 2 - Real.log r)) ((val lo - l) * L)
+      rw [show (val s + l) * L - (k * Real.log 2 - Real.log r) + (val lo - l) * L =
+        (val s + val lo) * L - (k * Real.log 2 - Real.log r) by ring, abs_mul _ L, abs_of_pos hL0] at this
+      have m1 := mul_le_mul e0 hL2 hL0.le (by positivity)
+      linarith only [this, m1, e1, abs_nonneg (val s)]
+
+/-- **A middle tier**, from the operations of a program: the front's `v`, `s`, `lo` and `d`, then `v2`,
+the polynomial `q`, the head `h`, the small terms `l0` and the tail `l`. -/
+theorem dm_core {q4 : Bool} {P : LFWords} {L β : ℝ} {N : ℕ} {φ p0 p1 p2 p3 p4 : ℚ} {Φ c : ℝ}
+    {X T v s lo v2 q h l0 l : Binary64} {k : ℤ} {r : ℝ} (hR : LFRedV P L X k r v s lo)
+    (hL1 : 69 / 100 ≤ L) (hL2 : L ≤ 24 / 10) (hcL : |c * L - 1| ≤ 1 / 2 ^ 55 + 1 / 2 ^ 99)
+    (hc0 : 0 ≤ c) (hc1 : c ≤ 3 / 2) (hQ : DMPoly q4 P (lfG L) φ p0 p1 p2 p3 p4)
+    (hΦ : (φ : ℝ) * L * (17 / 1000) ≤ Φ) (hN : Φ + β + 51 / 10 ≤ 96 / 100 * 2 ^ N)
+    (hβ : β ≤ 4) (k1 : 2 ^ (-1022 : ℤ) ≤ val X) (k2 : val X ≤ 2 ^ (1020 : ℤ)) (fT : Fin64 T)
+    (k3 : |val T| ≤ (101 / 100 : ℝ) / 2 ^ 53 * val X) (h27 : 1 / 2 ^ 27 ≤ |Real.log (val X + val T)|)
+    (rv2 : Rnd (val v2) (val v * val v)) (hq : |val q| ≤ 78 / 100)
+    (hqQ : |val q - quintR p0 p1 p2 p3 p4 0 (val v)| ≤ 4 / 2 ^ 53) (fh : Fin64 h) (fl : Fin64 l)
+    (rh : |val h - (val s + val v * c)| ≤ β / 2 ^ 53 * |val s + val v * c| + 1 / 2 ^ 198)
+    (r0 : |val l0 - (val lo + val (lfD P X T) * c)| ≤
+      |val lo + val (lfD P X T) * c| / 2 ^ 53 + 2 / 2 ^ 106)
+    (rl : |val l - (val v2 * val q + val l0)| ≤
+      101 / 100 * (|val v2 * val q| + |val v2 * val q + val l0|) / 2 ^ 53 + 1 / 2 ^ 198)
+    (hb : |val h + val l| ≤ 2 ^ 13) :
+    Fin64 (h + l) ∧ |val (h + l) - Real.log (val X + val T) / L| ≤
+      2 ^ (N : ℤ) * ulp (Real.log (val X + val T) / L) := by
+  have hL0 : 0 < L := by linarith only [hL1]
+  obtain ⟨-, -, hδ, rd, hℓ⟩ := lfD_spec hR (by norm_num) k1 k2 fT k3
+  obtain ⟨m1, m2, m3, -, m4, m5⟩ := dm_size hR hL1 hL2 hcL hc0
+  obtain ⟨fr, rr⟩ := lf_add fh fl hb
+  have hφ0 : 0 ≤ (φ : ℝ) := by
+    have hb := hQ.bnd
+    simp only [Bool.and_eq_true, decide_eq_true_eq] at hb
+    exact_mod_cast hb.1.1.1.1.1
+  obtain ⟨g1, g2, -, -⟩ := dm_real hL1 hL2 hc0 hc1 hcL rfl hR.hv rfl m1 m2 m3 m4 m5 hδ rfl rd hβ rh
+    r0 rv2 hq hqQ rl rr (by rw [lfG, div_mul_cancel₀ _ hL0.ne']) (hQ.poly _ hR.hv) hφ0 hΦ hℓ h27
+  refine ⟨fr, g1.trans ?_⟩
+  have hu := ulp_ge (Real.log (val X + val T) / L)
+  rw [show (2 : ℝ) ^ (-53 : ℤ) = 1 / 2 ^ 53 by norm_num] at hu
+  rw [zpow_natCast]
+  have hN0 : (0 : ℝ) < 2 ^ N := by positivity
+  refine le_trans ?_ (mul_le_mul_of_nonneg_left hu hN0.le)
+  have j1 := mul_le_mul_of_nonneg_right hN (abs_nonneg (val s + val v * c))
+  have j2 := mul_le_mul_of_nonneg_left g2 hN0.le
+  linarith only [j1, j2]
 
 /-- **A middle tier on `x`** in its domain: within `2^N` ulp. -/
 theorem dmMain_spec {e q4 : Bool} {P : LFWords} {L : ℝ} {lo : BitVec 64} {N : ℕ}
-    (hI : DmInst e q4 P L lo N) {x : Binary64} (hd : lpDom lo x) :
+    (hI : DmInst e q4 P L lo 1 N) {x : Binary64} (hd : lpDom lo x) :
     Fin64 (dmMain e q4 P (lfOnePlus x).1 (lfOnePlus x).2) ∧
       |val (dmMain e q4 P (lfOnePlus x).1 (lfOnePlus x).2) - Real.log (1 + val x) / L| ≤
         2 ^ (N : ℤ) * ulp (Real.log (1 + val x) / L) := by
@@ -400,12 +503,11 @@ theorem dmMain_spec {e q4 : Bool} {P : LFWords} {L : ℝ} {lo : BitVec 64} {N : 
   obtain ⟨fX, fT, k1, k2, k3, hXT⟩ := lpArg hl hl2 hd
   obtain ⟨h27, -⟩ := lp_ell hf (lp_ge_m1 hf h1) h26
   obtain ⟨hL1, hL2, -, -, -, -, -, hc, -, hc0, hc1⟩ := lfBase_spec hT.base hT.hL
-  have hL0 : 0 < L := by linarith only [hL1]
   obtain ⟨k, r, h⟩ := lfRed_spec hT fX k1
-  obtain ⟨fd, bd, hδ, rd, hℓ⟩ := lfD_spec h (by norm_num) k1 k2 fT k3
-  rw [hXT] at hℓ
+  rw [← hXT] at h27 ⊢
   generalize (lfOnePlus x).1 = X at *
   generalize (lfOnePlus x).2 = T at *
+  obtain ⟨fd, bd, -⟩ := lfD_spec h.toV (by norm_num) k1 k2 fT k3
   have hv := h.hv
   have fv := h.fv
   have hW0 : 0 ≤ val (lfV P X) * val (lfV P X) := mul_self_nonneg _
@@ -423,24 +525,12 @@ theorem dmMain_spec {e q4 : Bool} {P : LFWords} {L : ℝ} {lo : BitVec 64} {N : 
     rcases h.hs with ⟨-, l0, -⟩ | ⟨-, l1, -⟩
     · rw [l0]; norm_num
     · linarith only [l1, h.hsb]
-  -- the constant of the base
+  obtain ⟨hcL, hc0', hc1'⟩ := dm_const hb hL1 hc hcl hc0 hc1
   obtain ⟨c, hcd⟩ : ∃ c : ℝ, c = if e then 1 else (c0h : ℝ) := ⟨_, rfl⟩
-  have hcL : |c * L - 1| ≤ 1 / 2 ^ 55 + 1 / 2 ^ 99 := by
-    cases e
-    · simp only [Bool.false_eq_true, ↓reduceIte] at hcd
-      rw [hcd, show (c0h : ℝ) * L - 1 = ((c0h : ℝ) + c0l) * L - 1 - c0l * L by ring]
-      have := abs_sub (((c0h : ℝ) + c0l) * L - 1) (c0l * L)
-      rw [abs_mul (c0l : ℝ), abs_of_pos hL0] at this
-      linarith only [this, hc, hcl]
-    · simp only [↓reduceIte] at hcd
-      rw [hcd, hb rfl]; norm_num
-  have hc0' : 0 ≤ c ∧ c ≤ 3 / 2 := by
-    rw [hcd]; split_ifs
-    · norm_num
-    · exact ⟨by linarith only [hc0], hc1⟩
+  rw [← hcd] at hcL hc0' hc1'
   have hvc : |val (lfV P X) * c| ≤ 1 := by
-    rw [abs_mul, abs_of_nonneg hc0'.1]
-    have := mul_le_mul hv hc0'.2 hc0'.1 (by norm_num); linarith only [this]
+    rw [abs_mul, abs_of_nonneg hc0']
+    have := mul_le_mul hv hc1' hc0' (by norm_num); linarith only [this]
   have big : ∀ {x : ℝ}, |x| ≤ 2 ^ 13 → |x| ≤ 2 ^ (1023 : ℤ) := fun h => big64 (h.trans (by norm_num))
   -- the head and the small terms
   have hh : Fin64 (dmH e P X) ∧ Rnd (val (dmH e P X)) (val (lfS P X) + val (lfV P X) * c) := by
@@ -459,8 +549,8 @@ theorem dmMain_spec {e q4 : Bool} {P : LFWords} {L : ℝ} {lo : BitVec 64} {N : 
   have hl0 : Fin64 (dmL0 e P X T) ∧ Rnd (val (dmL0 e P X T)) (val (lfLo P X) + val (lfD P X T) * c) := by
     have b := abs_add_le (val (lfLo P X)) (val (lfD P X T) * c)
     have b2 : |val (lfD P X T) * c| ≤ 3 := by
-      rw [abs_mul, abs_of_nonneg hc0'.1]
-      have := mul_le_mul bd hc0'.2 hc0'.1 (by norm_num); linarith only [this]
+      rw [abs_mul, abs_of_nonneg hc0']
+      have := mul_le_mul bd hc1' hc0' (by norm_num); linarith only [this]
     cases e
     · simp only [Bool.false_eq_true, ↓reduceIte] at hcd
       simp only [dmL0, Bool.false_eq_true, ↓reduceIte]
@@ -474,8 +564,8 @@ theorem dmMain_spec {e q4 : Bool} {P : LFWords} {L : ℝ} {lo : BitVec 64} {N : 
   have hl0b : |val (dmL0 e P X T)| ≤ 5 := by
     have b := abs_add_le (val (lfLo P X)) (val (lfD P X T) * c)
     have b2 : |val (lfD P X T) * c| ≤ 3 := by
-      rw [abs_mul, abs_of_nonneg hc0'.1]
-      have := mul_le_mul bd hc0'.2 hc0'.1 (by norm_num); linarith only [this]
+      rw [abs_mul, abs_of_nonneg hc0']
+      have := mul_le_mul bd hc1' hc0' (by norm_num); linarith only [this]
     have := (hl0.2.abs_le (X := 4) (by linarith only [b, b2, hlo1])).2
     linarith only [this]
   obtain ⟨fl, rl⟩ := lf_fma (A := 1) (B := 1) (C := 5) fv2 fq hl0.1 hv2 (by linarith only [hq]) hl0b
@@ -492,51 +582,11 @@ theorem dmMain_spec {e q4 : Bool} {P : LFWords} {L : ℝ} {lo : BitVec 64} {N : 
     have b := abs_add_le (val (lfS P X)) (val (lfV P X) * c)
     have := (hh.2.abs_le (X := 1101) (by linarith only [b, hvc, h.hsb])).2
     linarith only [this]
-  obtain ⟨fr, rr⟩ := lf_add hh.1 fl (by
-    have := abs_add_le (val (dmH e P X)) (val (ExecFloat.Binary.fma (lfV P X * lfV P X)
-      (dmQ q4 P (lfV P X) (lfV P X * lfV P X)) (dmL0 e P X T)))
-    linarith only [this, hlb, hhb])
-  -- `|v|` and `|s|` against `|s + v·c|`
-  have hM : |val (lfV P X)| ≤ 297 / 100 * (|val (lfS P X) + val (lfV P X) * c| * L) ∧
-      val (lfV P X) * val (lfV P X) ≤ 17 / 1000 * (|val (lfS P X) + val (lfV P X) * c| * L) ∧
-      |val (lfS P X)| ≤ 4 * |val (lfS P X) + val (lfV P X) * c| ∧
-      |val (lfLo P X)| ≤ |val (lfS P X)| / 2 ^ 30 ∧
-      |(val (lfS P X) + val (lfLo P X)) * L - (k * Real.log 2 - Real.log r)| ≤
-        |val (lfS P X)| / 2 ^ 76 := by
-    have k1 : |val (lfV P X) * c| * L ≤ (1 + 1 / 2 ^ 54) * |val (lfV P X)| ∧
-        (1 - 1 / 2 ^ 54) * |val (lfV P X)| ≤ |val (lfV P X) * c| * L := by
-      rw [abs_mul, abs_of_nonneg hc0'.1]
-      obtain ⟨j1, j2⟩ := abs_le.1 hcL
-      have h0 := abs_nonneg (val (lfV P X))
-      have i1 := mul_le_mul_of_nonneg_left j1 h0
-      have i2 := mul_le_mul_of_nonneg_left j2 h0
-      constructor <;> linarith only [i1, i2, h0]
-    rcases h.hs with ⟨s0, l0, hk, -⟩ | ⟨s1, l1, e1⟩
-    · rw [s0, l0, hk, zero_add]
-      refine ⟨by linarith only [k1.2, abs_nonneg (val (lfV P X))],
-        by linarith only [k1.2, hvv, abs_nonneg (val (lfV P X))], ?_, by norm_num, by norm_num⟩
-      rw [abs_zero]; positivity
-    · have hM0 := abs_sub_abs_le_abs_sub (val (lfS P X)) (-(val (lfV P X) * c))
-      rw [abs_neg, sub_neg_eq_add] at hM0
-      have hM1 := mul_le_mul_of_nonneg_right hM0 hL0.le
-      refine ⟨by linarith only [hM1, k1.1, s1, hv], by linarith only [hM1, k1.1, s1, hv, hvv], ?_, l1, e1⟩
-      refine le_of_mul_le_mul_right ?_ hL0
-      linarith only [hM1, k1.1, s1, hv]
-  obtain ⟨m1, m2, m3, m4, m5⟩ := hM
-  have hφ0 : 0 ≤ (φ : ℝ) := by
-    have hb := hQ.bnd
-    simp only [Bool.and_eq_true, decide_eq_true_eq] at hb
-    exact_mod_cast hb.1.1.1.1.1
-  obtain ⟨g1, g2, -, -⟩ := dm_real hL1 hL2 hc0'.1 hc0'.2 hcL rfl hv rfl m1 m2 m3 m4 m5 hδ rfl rd hh.2
-    hl0.2 rv2 hq hqQ rl rr (by rw [lfG, div_mul_cancel₀ _ hL0.ne']) (hQ.poly _ hv) hφ0 hΦ hℓ h27
-  refine ⟨fr, g1.trans ?_⟩
-  have hu := ulp_ge (Real.log (1 + val x) / L)
-  rw [show (2 : ℝ) ^ (-53 : ℤ) = 1 / 2 ^ 53 by norm_num] at hu
-  rw [zpow_natCast]
-  have hN0 : (0 : ℝ) < 2 ^ N := by positivity
-  refine le_trans ?_ (mul_le_mul_of_nonneg_left hu hN0.le)
-  have j1 := mul_le_mul_of_nonneg_right hN (abs_nonneg (val (lfS P X) + val (lfV P X) * c))
-  have j2 := mul_le_mul_of_nonneg_left g2 hN0.le
-  linarith only [j1, j2]
+  refine dm_core (β := 1) h.toV hL1 hL2 hcL hc0' hc1' hQ hΦ hN (by norm_num) k1 k2 fT k3 h27
+    rv2 hq (hqQ.trans (by norm_num)) hh.1 fl (hh.2.trans (by linarith only))
+    (hl0.2.trans (by linarith only)) (rl.trans ?_)
+    ((abs_add_le _ _).trans (by linarith only [hlb, hhb]))
+  linarith only [abs_nonneg (val (lfV P X * lfV P X) * val (dmQ q4 P (lfV P X) (lfV P X * lfV P X))),
+    abs_nonneg (val (lfV P X * lfV P X) * val (dmQ q4 P (lfV P X) (lfV P X * lfV P X)) + val (dmL0 e P X T))]
 
 end Mathri.Log1p
