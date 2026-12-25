@@ -91,7 +91,7 @@ The table has 125 rows of 4 binary32 words for both signs of `x`: no absolute va
 
 `mathri_erff_in` (`Mathri.Erf.F32.IN.Row.Gen`) takes the binary64 kernel value `y` of `_cr` in round-to-nearest, for `2^-124 ≤ |x| < 125/32`, and the neighbour test of binary32 ([optimizing.md](optimizing.md)): `lo = (float)(y - w)`, `hi = (float)(y + w)`. What passes is proved without an axiom. From `2009/512` on the ends are constants (`Mathri.Erf.erffInShellFn`); what fails the test (2^-22 of the inputs), the other inputs and the other modes take the interval program [below](#interval-version), `mathri_erff_in_full`.
 
-Horner's scheme needs no `h²` alone: for the tiny inputs `h²` is subnormal, which costs an x86 processor a microcode assist of some 150 cycles.
+Horner's scheme needs no `h²` alone: for the tiny inputs `h²` is subnormal, which costs an x86 processor a microcode assist.
 
 ## The `pN` programs without FMA
 
