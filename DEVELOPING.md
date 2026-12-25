@@ -63,6 +63,7 @@ A family that stands on its own adds only files, so that several can be written 
 4. **binary64.** No search of hard cases exists for most functions: then no `_cr` and no `_in` (`noCR := some "…"`), and `_p0` is the goal, from a double-double (`Mathri/F64/Dd`, the kernels behind `_cr` and `_p0`) whose last operation is the only rounding that matters. Where that is out of reach, the smallest `N` that is proved. The family's `Registry.Fam.minP` is then that `N`: its public names start at `_pN`.
 5. **Without FMA**: a program with no `fma` node serves both ladders, the simplest choice.
 6. **Test**: `tools/leanw.py python3 tools/mini_emit.py build/mini <Func> && tools/check_ext.py --c build/mini <func>`. The reference is written from the definition, independently of the program.
+7. **`c/`**: `mathri-emit` prints it whole, once every program is built. `tools/merge_emit.py --c c build/mini c` adds a family's C to it without that build, placed as `mathri-emit` places it; `tools/merge_emit.py --check` tells whether it reads the present `c/` right.
 
 ## Building the proofs
 

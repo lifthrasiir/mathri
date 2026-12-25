@@ -2649,7 +2649,6 @@ def atanh : Fam where
 
 /-- Every family, in the order of the C. -/
 def fams : List Fam :=
-  more.flatMap (·.fams) ++
   [sinf, cosf, tanf, sinpif, cospif, tanpif, exp2f, expf, log2f, logf, hypotf, atanf, asinf, acosf,
    atan2f, sinhf, coshf, tanhf, asinhf, acoshf, atanhf, powf, pownf, powrf,
    sin, cos, tan, sinpi, cospi, tanpi, exp2, exp, log2, log, hypot, atan, asin, acos,
@@ -2664,11 +2663,11 @@ def fams : List Fam :=
    atanpif, asinpif, acospif, atan2pif, atanpi, asinpi, acospi, atan2pi,
    rootnf, rootn, compoundnf, compoundn,
    cbrtf, cbrt, rsqrtf, rsqrt,
-   erff, erf, erfcf, erfc, tgammaf, tgamma, lgammaf, lgamma]
+   erff, erf, erfcf, erfc, tgammaf, tgamma, lgammaf, lgamma] ++
+  more.flatMap (·.fams)
 
 /-- Every interval version, in the order of the C. -/
 def inFams : List InFam :=
-  more.flatMap (·.inFams) ++
   [⟨Exp2.exp2fIn, Exp2.ofExp2fInCell Exp2.F32.IN.GenTab.certified Exp2.F32.IN.NoFma.certified⟩,
    ⟨Exp.expfIn, Exp.ofExpfInCell Exp.F32.IN.GenTab.certified Exp.F32.IN.NoFma.certified⟩,
    ⟨Exp10.exp10fIn, Exp10.ofExp10fInCell Exp10.F32.IN.Gen.certified Exp10.F32.IN.Gen.noFma⟩,
@@ -2771,7 +2770,8 @@ def inFams : List InFam :=
    ⟨Tgamma.tgammaIn,
      Tgamma.ofTgammaIn Tgamma.F64.IN.Gen.tgamma_in Tgamma.F64.IN.Gen.tgamma_inNoFma⟩,
    ⟨Lgamma.lgammaIn,
-     Lgamma.ofLgammaIn Lgamma.F64.IN.Gen.lgamma_in Lgamma.F64.IN.Gen.lgamma_inNoFma⟩]
+     Lgamma.ofLgammaIn Lgamma.F64.IN.Gen.lgamma_in Lgamma.F64.IN.Gen.lgamma_inNoFma⟩] ++
+  more.flatMap (·.inFams)
 
 /-- The families whose `mathri_<func>_cr` takes the directed rounding modes from a strict interval
 version (`Mathri.Dir32`), in the order of the C. -/
@@ -2781,7 +2781,6 @@ def dirs32 : List Dir32 :=
 /-- The families of two arguments whose `mathri_<func>_cr` takes the directed rounding modes from a
 strict interval version (`Mathri.Dir32Of2`), in the order of the C. -/
 def dirs32Of2 : List Dir32Of2 :=
-  more.flatMap (·.dirs32Of2) ++
   [⟨"hypotf", .mk Hypot.norm, fun _ _ => True, Hypot.hypotfIn,
      Hypot.ofHypotfIn Hypot.F32.IN.AnyGen.certified Hypot.F32.IN.AnyGen.certifiedNoFma,
      fun _ h x y hx hy _ => by rw [Erased.out_mk]; exact h.1 x y hx hy⟩,
@@ -2796,7 +2795,8 @@ def dirs32Of2 : List Dir32Of2 :=
      fun _ h x y hx hy hd => by rw [Erased.out_mk]; exact h.1 x y ⟨hx, hy, hd.1, hd.2⟩⟩,
    ⟨"powrf", .mk Pow.powR, fun vx _ => 0 < vx, Pow.powrfIn,
      Pow.ofPowrfIn Pow.F32.FastInst.powrf_in Pow.F32.NoFma.powrf_in,
-     fun _ h x y hx hy hd => by rw [Erased.out_mk]; exact h.1 x y ⟨hx, hy, hd⟩⟩]
+     fun _ h x y hx hy hd => by rw [Erased.out_mk]; exact h.1 x y ⟨hx, hy, hd⟩⟩] ++
+  more.flatMap (·.dirs32Of2)
 
 /-- The binary32 families of a float and an integer whose `mathri_<func>_cr` takes the directed
 rounding modes from a strict interval version (`Mathri.Dir32N`), in the order of the C. -/
@@ -2819,7 +2819,6 @@ def dirs32N : List Dir32N :=
 /-- The binary64 families whose `mathri_<func>_cr` takes the directed rounding modes from a strict
 interval version (`Mathri.Dir64`), in the order of the C. -/
 def dirs64 : List Dir64 :=
-  more.flatMap (·.dirs64) ++
   [⟨"sin", .mk Real.sin, fun _ => True, Sin.sinIn,
      Sin.ofSinIn Sin.F64.IN.Gen.certified Sin.F64.IN.Gen.inNoFma,
      fun _ h x hx _ => by rw [Erased.out_mk]; exact h.1 x hx⟩,
@@ -2915,7 +2914,8 @@ def dirs64 : List Dir64 :=
      fun _ h x hx hd => by rw [Erased.out_mk]; exact h.1 x hx hd⟩,
    ⟨"lgamma", .mk Lgamma.lgam, Tgamma.Reg, Lgamma.lgammaIn,
      Lgamma.ofLgammaIn Lgamma.F64.IN.Gen.lgamma_in Lgamma.F64.IN.Gen.lgamma_inNoFma,
-     fun _ h x hx hd => by rw [Erased.out_mk]; exact h.1 x hx hd⟩]
+     fun _ h x hx hd => by rw [Erased.out_mk]; exact h.1 x hx hd⟩] ++
+  more.flatMap (·.dirs64)
 
 /-- Fast paths of the directed roundings of `dirs64` entries, run in the caller's mode before the
 interval version (`Mathri.AltDir64`), in the order of the C. -/
@@ -2926,7 +2926,6 @@ def altDirs64 : List AltDir64 :=
 /-- The binary64 families of two arguments whose `mathri_<func>_cr` takes the directed rounding
 modes from a strict interval version (`Mathri.Dir64Of2`), in the order of the C. -/
 def dirs64Of2 : List Dir64Of2 :=
-  more.flatMap (·.dirs64Of2) ++
   [⟨"hypot", .mk Hypot.norm, fun _ _ => True, Hypot.hypotIn,
      Hypot.ofHypotIn Hypot.F64.IN.Gen.certified Hypot.F64.IN.Gen.inNoFma,
      fun _ h x y hx hy _ => by rw [Erased.out_mk]; exact h.1 x y hx hy⟩,
@@ -2935,7 +2934,8 @@ def dirs64Of2 : List Dir64Of2 :=
      fun _ h y x hy hx hd => by rw [Erased.out_mk]; exact h.1 y x hy hx hd.1 hd.2⟩,
    ⟨"atan2pi", .mk Atanpi.atan2piR, fun vy vx => vy ≠ 0 ∧ vx ≠ 0, Atanpi.atan2piIn,
      Atanpi.ofAtan2piIn Atanpi.F64.IN.Atan2Z.atan2pi_in Atanpi.F64.IN.Atan2Z.atan2pi_inNoFma,
-     fun _ h y x hy hx hd => by rw [Erased.out_mk]; exact h.1 y x hy hx hd.1 hd.2⟩]
+     fun _ h y x hy hx hd => by rw [Erased.out_mk]; exact h.1 y x hy hx hd.1 hd.2⟩] ++
+  more.flatMap (·.dirs64Of2)
 
 /-- The binary64 families of two arguments whose `mathri_<func>_cr` takes the directed rounding
 modes from a strict interval version that may fail (`Mathri.Dir64Of2F`), in the order of the C:
@@ -3005,7 +3005,6 @@ def acosfAny : AnyMode32 :=
 /-- The correctly rounded binary32 programs that round in every mode themselves
 (`Mathri.CRMode32`): printed without the rounding-mode guard and without a cold path. -/
 def crModes32 : List CRMode32 :=
-  more.flatMap (·.crModes32) ++
   [⟨Exp2.exp2f, .mk fun x => 2 ^ x, fun _ => True, Exp2.ofExp2fCR Exp2.F32.CR.GenTab.cr, rfl,
      fun {m} _ x hx _ _ => by rw [Erased.out_mk]; exact (Exp2.F32.CR.GenTab.spec m).1 x hx,
      "Mathri.Exp2.F32.CR.GenTab.spec"⟩,
@@ -3238,12 +3237,12 @@ def crModes32 : List CRMode32 :=
      rfl,
      fun {m} _ x hx hd _ => by
        rw [Erased.out_mk]; exact (Lgamma.F32.CR.Estrin.Gen.spec m).1 x hx hd,
-     "Mathri.Lgamma.F32.CR.Estrin.Gen.spec"⟩]
+     "Mathri.Lgamma.F32.CR.Estrin.Gen.spec"⟩] ++
+  more.flatMap (·.crModes32)
 
 /-- The FMA-free variants of entries of `crModes32` (their programs in `ladderNoFma`, under the same
 name) that round in every mode themselves (`Mathri.CRMode32`): printed without the guard as well. -/
 def crModes32NoFma : List CRMode32 :=
-  more.flatMap (·.crModes32NoFma) ++
   [⟨Atan.atanf, .mk Real.arctan, fun _ => True, Atan.ofAtanfCR Atan.F32.CR.CellPoly.Gen.cr, rfl,
      fun {m} _ x hx _ h0 => by
        rw [Erased.out_mk] at h0 ⊢
@@ -3447,7 +3446,8 @@ def crModes32NoFma : List CRMode32 :=
        rw [Erased.out_mk] at h0 ⊢
        exact (Log10p1.F32.CR.NoFma.spec m).1 x hx hd
          fun e => h0 (by rw [e, Log10p1.l10p1, add_zero, Real.logb_one]),
-     "Mathri.Log10p1.F32.CR.NoFma.spec"⟩]
+     "Mathri.Log10p1.F32.CR.NoFma.spec"⟩] ++
+  more.flatMap (·.crModes32NoFma)
 
 /-- The SPMD versions' programs (`Rung.spmd`) of entries of `crModes32` that round in every
 mode themselves (`Mathri.CRMode32`, with the SPMD program as `impl`): the SPMD versions are printed
@@ -3609,7 +3609,6 @@ def crModes32SpmdNoFma : List CRMode32 :=
 /-- The interval versions proved in every rounding mode (`Mathri.AnyModeIn`): `mathri-emit` prints
 them without the rounding-mode guard. -/
 def anyModesIn : List AnyModeIn :=
-  more.flatMap (·.anyModesIn) ++
   [Exp2.F32.IN.GenTab.any, Exp2.F32.IN.NoFma.any, Exp.F32.IN.GenTab.any, Exp.F32.IN.NoFma.any,
    Log2.F32.IN.Gen.any, Log2.F32.IN.Gen.anyNoFma, Log.F32.IN.Gen.any, Log.F32.IN.Gen.anyNoFma,
    Expm1.F32.IN.Gen.any, Expm1.F32.IN.Gen.anyNoFma,
@@ -3638,7 +3637,8 @@ def anyModesIn : List AnyModeIn :=
    Lgamma.F32.IN.Gen.any, Lgamma.F32.IN.Gen.anyNoFma,
    Cbrt.F32.IN.Gen.any, Cbrt.F32.IN.Gen.anyNoFma, Rsqrt.F32.IN.Gen.any,
    Cbrt.F64.IN.Gen.any, Cbrt.F64.IN.Gen.anyNoFma,
-   Rsqrt.F64.IN.Gen.any, Rsqrt.F64.IN.Gen.anyNoFma]
+   Rsqrt.F64.IN.Gen.any, Rsqrt.F64.IN.Gen.anyNoFma] ++
+  more.flatMap (·.anyModesIn)
 
 /-- The slow program of `mathri_lgammaf_p0`, in every rounding mode: run outside round-to-nearest
 by the fast `mathri_lgammaf_p0` (`altModes32`), and where `|log |Γ(x)||` is small. -/
@@ -3663,7 +3663,6 @@ theorem lgammaf_p0_nf_any (m : IR.Mode) :
 /-- The binary32 programs proved in every rounding mode (`Mathri.AnyMode32`): printed without the
 rounding-mode guard. -/
 def anyModes32 : List AnyMode32 :=
-  more.flatMap (·.anyModes32) ++
   [Cbrt.anyCbrtf Cbrt.F32.P16.Gen.p16 Cbrt.F32.P16.Gen.any
      "Mathri.Cbrt.F32.P16.Gen.any",
    Cbrt.anyCbrtf Cbrt.F32.P6.Gen.p6 Cbrt.F32.P6.Gen.any
@@ -3728,19 +3727,19 @@ def anyModes32 : List AnyMode32 :=
    Erf.anyErff Erf.F32.P0.Gen.certified Erf.F32.P0.Gen.any "Mathri.Erf.F32.P0.Gen.any",
    Tgamma.anyTgammaf Tgamma.F32.P0.GenFma.certified Tgamma.F32.P0.GenFma.any
      "Mathri.Tgamma.F32.P0.GenFma.any",
-   lgammafAny]
+   lgammafAny] ++
+  more.flatMap (·.anyModes32)
 
 /-- The binary32 programs of two arguments proved in every rounding mode (`Mathri.AnyMode32Of2`):
 printed without the rounding-mode guard. -/
 def anyModes32Of2 : List AnyMode32Of2 :=
-  more.flatMap (·.anyModes32Of2) ++
-  [Atan2.anyAtan2f Atan2.F32.P0.Gen.certified Atan2.F32.P0.Gen.any "Mathri.Atan2.F32.P0.Gen.any"]
+  [Atan2.anyAtan2f Atan2.F32.P0.Gen.certified Atan2.F32.P0.Gen.any "Mathri.Atan2.F32.P0.Gen.any"] ++
+  more.flatMap (·.anyModes32Of2)
 
 /-- The programs of FMA-free ladders (`Fam.ladderNoFma`, `Fam.workNoFma`) proved in every rounding
 mode, each as the program it is (`Mathri.AnyMode32`): printed without the rounding-mode guard too,
 where `anyModes32` covers only the program with FMA of the same name, if any. -/
 def anyModes32NoFma : List AnyMode32 :=
-  more.flatMap (·.anyModes32NoFma) ++
   [Tgamma.anyTgammaf Tgamma.F32.P0.Gen.certified Tgamma.F32.P0.Gen.any
      "Mathri.Tgamma.F32.P0.Gen.any",
    Cbrt.anyCbrtf Cbrt.F32.P16.Gen.p16NoFma Cbrt.F32.P16.Gen.noFma_any
@@ -3788,14 +3787,15 @@ def anyModes32NoFma : List AnyMode32 :=
    Log1p.anyLog1pf Log1p.F32.P0.Inst.log1pf_p0NoFma Log1p.F32.P0.Inst.log1pf_p0NoFma_any
      "Mathri.Log1p.F32.P0.Inst.log1pf_p0NoFma_any",
    Log2p1.anyLog2p1f Log2p1.F32.P0.Gen.noFma Log2p1.F32.P0.Gen.noFma_any
-     "Mathri.Log2p1.F32.P0.Gen.noFma_any"]
+     "Mathri.Log2p1.F32.P0.Gen.noFma_any"] ++
+  more.flatMap (·.anyModes32NoFma)
 
 /-- The FMA-free variants of programs of two arguments proved in every rounding mode
 (`Mathri.AnyMode32Of2`): printed without the rounding-mode guard, as `anyModes32NoFma`. -/
 def anyModes32Of2NoFma : List AnyMode32Of2 :=
-  more.flatMap (·.anyModes32Of2NoFma) ++
   [Atan2.anyAtan2f Atan2.F32.P0.Gen.noFma Atan2.F32.P0.Gen.noFma_any
-     "Mathri.Atan2.F32.P0.Gen.noFma_any"]
+     "Mathri.Atan2.F32.P0.Gen.noFma_any"] ++
+  more.flatMap (·.anyModes32Of2NoFma)
 
 /-- `mathri_exp2f_p0` keeps its promise in every rounding mode: `mathri_exp2f_p0_dir` outside
 round-to-nearest, on the axiom `Mathri.TMD.exp2f_cell`. -/

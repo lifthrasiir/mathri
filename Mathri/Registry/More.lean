@@ -1,6 +1,6 @@
 /-
 The families registered in modules of their own (`Mathri.Registry.<Func>`), which `Mathri.Registry`
-puts before those it lists itself.
+puts after those it lists itself.
 -/
 module
 
