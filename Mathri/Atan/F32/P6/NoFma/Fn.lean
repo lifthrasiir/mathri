@@ -99,11 +99,11 @@ def acosKIR : Exp [.u32, .u32, .f32] .f32 :=
   (.let_ "C" (.ite (v# 6) (.f32 wPI2h) (v# 2))
   (.let_ "D" (.ite (v# 7) (.f32 wPI2l) (v# 2))
   -- [D, C, k, lo, a, …] for the tail
-  (.let_ "" (v# 9)
-  (.let_ "" (v# 9)
-  (.let_ "" (v# 4)
-  (.let_ "" (v# 4)
-  (.let_ "" (v# 4)
+  (.let_ "a" (v# 9)
+  (.let_ "lo" (v# 9)
+  (.let_ "k" (v# 4)
+  (.let_ "C" (v# 4)
+  (.let_ "D" (v# 4)
     sqTailIR))))))))))))))
 
 def asinfFn (name : String) : Fn1 := ⟨name, P1.asinfIR asinKIR⟩

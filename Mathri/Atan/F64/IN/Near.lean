@@ -69,39 +69,45 @@ def acosRkInF (W : RkW) (slow : Binary64 → Binary64 × Binary64) (x : Binary64
 def znSgnIR (K : BitVec 64) (slow : Fn1DI) (cold : String) :
     Exp [.f64, .f64, .f64, .u64, .u64, .f64] (.tup [.f64, .f64]) :=
   -- [s', L, s, a, …], then [L', s', L, s, a, …]
+  .note (.rem "\nThe sign of x, then the two neighbours of s + L; where it is too close to one of them
+      to tell, the slow path.") <|
   .let_ "sp" (a64SgnIR (v# 1) (v# 4))
-  (.let_ "" (a64SgnIR (v# 1) (v# 5)) (nbrABIR K (.succ .zero) (.succ .zero) .zero (slow.cold cold (v# 10))))
+  (.let_ "Lp" (a64SgnIR (v# 1) (v# 5)) (nbrABIR K (.succ .zero) (.succ .zero) .zero (slow.cold cold (v# 10))))
 
 /-- `atan_in`, with `out` on `[ax, ux, x]` outside the first stage's range. -/
 def atanZInFn (W : A64CRWords) (slow : Fn1DI) (out : Exp [.u64, .u64, .f64] (.tup [.f64, .f64]))
     (cold name : String) : Fn1DI :=
   -- [ux, x], then [ax, ux, x], then [a, ax, ux, x]
-  ⟨name, .let_ "" (.bits64 (v# 0))
-  (.let_ "" (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  ⟨name, .note (.rem "2^-27 <= |x| < 255: the first stage of cr on a = |x|.") <|
+   .let_ "ux" (.bits64 (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.expect (.ult (.isub (v# 0) (.word 0x3e40000000000000#64))
       (.word 0x022fe00000000000#64)) true)
     (.ite (.expect (.ult (v# 0) (.word 0x3f70200000000000#64)) false)
-      (.let_ "" (.ofBits64 (v# 0)) (.unpack (a64KZ0IR W) (znSgnIR wNbrAt slow cold)))
-      (.let_ "" (.ofBits64 (v# 0)) (.unpack (a64KZIR W F64.XData.Th F64.XData.Tl) (znSgnIR wNbrAt slow cold))))
+      (.let_ "a" (.ofBits64 (v# 0)) (.unpack (names := ["s", "L"]) (a64KZ0IR W) (znSgnIR wNbrAt slow cold)))
+      (.let_ "a" (.ofBits64 (v# 0)) (.unpack (names := ["s", "L"]) (a64KZIR W F64.XData.Th F64.XData.Tl)
+        (znSgnIR wNbrAt slow cold))))
     out))⟩
 
 /-- `asin_in`. -/
 def asinRkInFn (W : RkW) (slow : Fn1DI) (cold name : String) : Fn1DI :=
-  ⟨name, .let_ "" (.bits64 (v# 0))
-  (.let_ "" (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  ⟨name, .note (.rem "2^-26 <= |x| < 1: the first stage of cr on a = |x|.") <|
+   .let_ "ux" (.bits64 (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.expect (.ult (.isub (v# 0) (.word 0x3e50000000000000#64))
       (.word 0x01a0000000000000#64)) true)
-    (.let_ "" (.ofBits64 (v# 0)) (.unpack (asinRkIRK W) (znSgnIR wNbrAs slow cold)))
+    (.let_ "a" (.ofBits64 (v# 0)) (.unpack (names := ["s", "L"]) (asinRkIRK W) (znSgnIR wNbrAs slow cold)))
     (slow.cold cold (v# 2))))⟩
 
 /-- `acos_in`. -/
 def acosRkInFn (W : RkW) (slow : Fn1DI) (cold name : String) : Fn1DI :=
-  ⟨name, .let_ "ux" (.bits64 (v# 0))
+  ⟨name, .note (.rem "2^-55 <= |x| < 1: the first stage of cr.") <|
+   .let_ "ux" (.bits64 (v# 0))
   (.let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.expect (.ult (.isub (v# 0) (.word 0x3c80000000000000#64))
       (.word 0x0370000000000000#64)) true)
     -- [x, ax, ux, x], then [a, x, ax, ux, x], then [L, s, a, x, ax, ux, x]
-    (.let_ "x" (v# 2) (.let_ "" (.ofBits64 (v# 1)) (.unpack (acosRkIRK W)
+    (.let_ "x" (v# 2) (.let_ "a" (.ofBits64 (v# 1)) (.unpack (names := ["s", "L"]) (acosRkIRK W)
       (nbrABIR wNbrAc (.succ .zero) (.succ .zero) .zero (slow.cold cold (v# 9))))))
     (slow.cold cold (v# 2))))⟩
 
@@ -119,9 +125,9 @@ theorem znSgnIR_eval (K : BitVec 64) (slow : Fn1DI) (cold : String) (L s a : Bin
       (.cons L (.cons s (.cons a (.cons ax (.cons (bits64 x) (.cons x .nil))))))))
     (fun a b c => rfl)
 
-theorem unpack2 {Γ : List Ty} {t : Ty} {c : Exp Γ (.tup [.f64, .f64])}
+theorem unpack2 {Γ : List Ty} {t : Ty} {nms : List String} {c : Exp Γ (.tup [.f64, .f64])}
     (b : Exp (.f64 :: .f64 :: Γ) t) {ρ : Env Γ} {s L : Binary64} (h : c.evalP a64XPool ρ = (s, L, ())) :
-    (Exp.unpack c b).evalP a64XPool ρ = b.evalP a64XPool (.cons L (.cons s ρ)) := by
+    (Exp.unpack c b nms).evalP a64XPool ρ = b.evalP a64XPool (.cons L (.cons s ρ)) := by
   exact congrArg (fun r : Binary64 × Binary64 × Unit => b.evalP a64XPool (.cons r.2.1 (.cons r.1 ρ))) h
 
 theorem atanZInFn_run (W : A64CRWords) (slow : Fn1DI) {out : Exp [.u64, .u64, .f64] (.tup [.f64, .f64])}
@@ -134,7 +140,7 @@ theorem atanZInFn_run (W : A64CRWords) (slow : Fn1DI) {out : Exp [.u64, .u64, .f
       ((atanZInF W slow.run outF x).1, (atanZInF W slow.run outF x).2, ()) := by
     unfold atanZInFn atanZInF
     dsimp only
-    rw [a64let_eval, a64let_eval]
+    rw [a64note_eval, a64let_eval, a64let_eval]
     by_cases h : (absW x - 0x3e40000000000000#64).toNat < 0x022fe00000000000
     · rw [ite_eq_left h]
       refine (a64ite_T _ (by exact decide_eq_true h)).trans ?_
@@ -158,7 +164,7 @@ theorem asinRkInFn_run (W : RkW) (slow : Fn1DI) (cold name : String) :
       ((asinRkInF W slow.run x).1, (asinRkInF W slow.run x).2, ()) := by
     unfold asinRkInFn asinRkInF
     dsimp only
-    rw [a64let_eval, a64let_eval]
+    rw [a64note_eval, a64let_eval, a64let_eval]
     by_cases h : (absW x - 0x3e50000000000000#64).toNat < 0x01a0000000000000
     · rw [ite_eq_left h]
       refine (a64ite_T _ (by exact decide_eq_true h)).trans ?_
@@ -175,7 +181,7 @@ theorem acosRkInFn_run (W : RkW) (slow : Fn1DI) (cold name : String) :
       ((acosRkInF W slow.run x).1, (acosRkInF W slow.run x).2, ()) := by
     unfold acosRkInFn acosRkInF
     dsimp only
-    rw [a64let_eval, a64let_eval]
+    rw [a64note_eval, a64let_eval, a64let_eval]
     by_cases h : (absW x - 0x3c80000000000000#64).toNat < 0x0370000000000000
     · rw [ite_eq_left h]
       refine (a64ite_T _ (by exact decide_eq_true h)).trans ?_

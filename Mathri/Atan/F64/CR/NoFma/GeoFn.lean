@@ -165,8 +165,10 @@ def crNF (co : Bool) (lo hi : BitVec 64) (cs : List Col) (slow : Binary64 → Bi
 /-- The test on `s` and `L`, around `x`. -/
 def tryNIR {Γ : List Ty} (co : Bool) (s L x : Var Γ .f64) (slow : Fn1D) (cold : String) : Exp Γ .f64 :=
   -- [y, …], then [e, y, …]
+  .note (.rem "\nRounding test: y = s + L if s + (L - e) and s + (L + e) are the same number, with e a
+      multiple of |L| and a small part of |s| (acos: a constant); else the slow path.") <|
   .let_ "y" (.add64 (.var s) (.var L))
-  (.let_ "" (.add64 (.mul64 (absIR (.var L.succ)) (.f64 wK1n))
+  (.let_ "e" (.add64 (.mul64 (absIR (.var L.succ)) (.f64 wK1n))
       (if co then .f64 wK0c else .mul64 (absIR (.var s.succ)) (.f64 wK0)))
   (.ite (.expect (.eq
       (.bits64 (.add64 (.var s.succ.succ) (.sub64 (.var L.succ.succ) (v# 0))))
@@ -184,7 +186,8 @@ def crKerNIR (asn co : Bool) (T U : List (BitVec 64)) (slow : Fn1D) (cold : Stri
 /-- `asin` or `acos`, or `atan`. -/
 def crFnN (co : Bool) (lo hi : BitVec 64) (T U : List (BitVec 64)) (slow : Fn1D) (cold name : String)
     (asn : Bool := true) : Fn1D :=
-  ⟨name, .ite (.expect (.ult (.isub (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word lo))
+  ⟨name, .note (.rem "The first stage in the range of its table; every other x takes the slow path.") <|
+   .ite (.expect (.ult (.isub (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word lo))
     (.word (hi - lo))) true) (crKerNIR asn co T U slow cold) (slow.cold cold (v# 0))⟩
 
 /-! ## The program computes the model -/

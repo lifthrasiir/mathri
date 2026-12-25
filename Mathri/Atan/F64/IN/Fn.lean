@@ -102,7 +102,7 @@ def arc64InSelIR (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) (k : Exp (.u64
           (.f64 Mathri.Exp2.wE62))
         (.ofBits64 (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))))
       (.tcons (v# 1) (.tcons (.bits64 (v# 0)) .tnil))
-      (Mathri.Log2.withBitsIR (.let_ "" (v# 4) (acc _))))))
+      (Mathri.Log2.withBitsIR (.let_ "ux" (v# 4) (acc _))))))
 
 theorem arc64InSelIR_eval {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
     {accF : BitVec 64 → Binary64} (hacc : ArcAccIR acc accF)

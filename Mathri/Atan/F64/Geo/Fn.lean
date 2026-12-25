@@ -64,21 +64,33 @@ def under : (n : ℕ) → Var (SL.Ctx (.u32 :: Γ) n) .u32
   | 0 => .zero
   | n + 1 => .succ (under n)
 
-/-- The columns `cs` of the row `j` as `let`s. -/
+/-- The names of the words of a row, by their columns. -/
+def rowName (i : ℕ) : String := if i = 0 then "w" else s!"c{i - 1}"
+
+/-- The columns `cs` of the row `j` as `let`s; `i` is the first one's place in the row, for its name. -/
 def loadIR {t : Ty} : (cs : List Col) → (n : ℕ) →
-    Exp (SL.Ctx (.u32 :: Γ) (SL.bump cs.length n)) t → Exp (SL.Ctx (.u32 :: Γ) n) t
-  | [], _, k => k
-  | c :: cs, n, k => .let_ "" (.ofBits64 (.table "" c.1
-      (.or (.shl (.var (under n)) c.2.1) (.word (BitVec.ofNat 32 c.2.2))))) (loadIR cs (n + 1) k)
+    Exp (SL.Ctx (.u32 :: Γ) (SL.bump cs.length n)) t → (i : ℕ := 0) → Exp (SL.Ctx (.u32 :: Γ) n) t
+  | [], _, k, _ => k
+  | c :: cs, n, k, i => .let_ (rowName i) (.ofBits64 (.table "" c.1
+      (.or (.shl (.var (under n)) c.2.1) (.word (BitVec.ofNat 32 c.2.2))))) (loadIR cs (n + 1) k (i + 1))
+
+/-- The remark above the polynomial. -/
+def polyNote : Note :=
+  .rem "\nWith t = x^2 - w and S(t) = c0 + c1*t + ... (Estrin), x*S(t) is atan or asin of x;
+      acos(x) is pi/2 minus it."
 
 /-- The kernel, on `[x]`: `k` on the values after the operations. -/
 def kerIR (asn : Bool) (cs : List Col) (os : List SL.Op) {t : Ty}
     (k : Exp (SL.Ctx [.u32, .f64, .f64] (SL.after os (SL.bump cs.length 1))) t) : Exp [.f64] t :=
-  .let_ "" (if asn then .fma64 (.neg64 (v# 0)) (v# 0) (.f64 0x3fefffffffffffff)
+  .note (.rem "The cell of x^2: j is the exponent and the 4 leading bits of u = 1 + x^2 (atan) or
+      1 - x^2, modulo the number of rows.") <|
+  .let_ "u" (if asn then .fma64 (.neg64 (v# 0)) (v# 0) (.f64 0x3fefffffffffffff)
     else .fma64 (v# 0) (v# 0) (.f64 0x3ff0000000000000))
-  (.let_ "" (.trunc (.and (.shr (.bits64 (v# 0)) 48) (.word (mask asn))))
-  (.let_ "" (v# 2)
-    (loadIR (Γ := [.f64, .f64]) cs 1 (SL.compile (Γ := [.u32, .f64, .f64]) os _ k))))
+  (.let_ "j" (.trunc (.and (.shr (.bits64 (v# 0)) 48) (.word (mask asn))))
+  (.note (.rem "\nThe row of the cell: a point w in it, and the coefficients of S near w.") <|
+   .let_ "x" (v# 2)
+    (loadIR (Γ := [.f64, .f64]) cs 1 (.note polyNote <|
+      SL.compile (Γ := [.u32, .f64, .f64]) os _ k))))
 
 end
 
@@ -91,7 +103,9 @@ def outF (lo : BitVec 64) (e : Exp [.f64] .f64) (slow : Fn1D) (x : Binary64) : B
 /-- `ker` where the word of `|x|` is in `[lo, hi)`, `e` below, `slow` elsewhere. -/
 def fn (lo hi : BitVec 64) (asn : Bool) (cs : List Col) (os : List SL.Op) (e : Exp [.f64] .f64)
     (slow : Fn1D) (cold name : String) : Fn1D :=
-  ⟨name, .ite (.expect (.ult (.isub (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word lo))
+  ⟨name, .note (.rem "Inside the range of the table the polynomial of the cell; below it the result is x
+      (pi/2 for acos), rounded; every other x takes the full program.") <|
+   .ite (.expect (.ult (.isub (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word lo))
     (.word (hi - lo))) true) (kerIR asn cs os (SL.varIR _ 0))
     (.ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word lo)) e
       (slow.cold cold (v# 0)))⟩
@@ -116,11 +130,11 @@ private theorem under_get {Γ : List Ty} (j : BitVec 32) (ρ : Env Γ) : ∀ (n 
 
 theorem loadIR_eval {Γ : List Ty} {t : Ty} (pool : ℕ → Binary32) (j : BitVec 32) (ρ : Env Γ) :
     ∀ (cs : List Col) (n : ℕ) (k : Exp (SL.Ctx (.u32 :: Γ) (SL.bump cs.length n)) t)
-      (σ : Env (SL.Ctx (.u32 :: Γ) n)), Ext j ρ n σ →
-      ∃ τ, (loadIR cs n k).evalP pool σ = k.evalP pool τ ∧
+      (σ : Env (SL.Ctx (.u32 :: Γ) n)) {i : ℕ}, Ext j ρ n σ →
+      ∃ τ, (loadIR cs n k i).evalP pool σ = k.evalP pool τ ∧
         SL.vals _ τ = (cs.map (·.at j)).reverse ++ SL.vals n σ
-  | [], n, k, σ, _ => ⟨σ, rfl, rfl⟩
-  | c :: cs, n, k, σ, h => by
+  | [], n, k, σ, _, _ => ⟨σ, rfl, rfl⟩
+  | c :: cs, n, k, σ, _, h => by
     obtain ⟨τ, h1, h2⟩ := loadIR_eval pool j ρ cs (n + 1) k (Env.cons (c.at j) σ) h
     refine ⟨τ, Eq.trans ?_ h1, h2.trans ?_⟩
     · simp only [loadIR, Exp.evalP, under_get j ρ n σ h]
@@ -139,10 +153,11 @@ theorem kerIR_eval {asn : Bool} {cs : List Col} {os : List SL.Op} {t : Ty}
         (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) = uF asn x := by
     cases asn <;> rfl
   obtain ⟨τ, h1, h2⟩ := loadIR_eval (fun w => ExecFloat.Binary.ofNatBits w) (rowJ asn (uF asn x))
-    (.cons (uF asn x) (.cons x .nil)) cs 1 (SL.compile os _ k)
-    (Env.cons x (Env.cons (rowJ asn (uF asn x)) (.cons (uF asn x) (.cons x .nil)))) (ext_one _ _ _)
+    (.cons (uF asn x) (.cons x .nil)) cs 1 (.note polyNote (SL.compile os _ k))
+    (Env.cons x (Env.cons (rowJ asn (uF asn x)) (.cons (uF asn x) (.cons x .nil)))) (i := 0) (ext_one _ _ _)
   refine ⟨τ, ?_, h2⟩
-  rw [← SL.compile_eval, ← h1]
+  rw [← SL.compile_eval]
+  refine Eq.trans ?_ h1
   simp only [kerIR, Exp.evalP, hu]
   rfl
 

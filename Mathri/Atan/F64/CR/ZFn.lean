@@ -135,7 +135,7 @@ def a64ZSelIR (c : Nat) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64)
   (.ite (.expect (.eq (.bits64 (.fma64 (.sub64 (v# 1) (.sub64 (v# 0) (v# 2))) (.f64 c) (v# 0)))
       (.bits64 (v# 0))) true)
     (a64SgnIR (v# 0) (v# 3))
-    (.let_ "" (v# 3) (acc _))))
+    (.let_ "ux" (v# 3) (acc _))))
 
 end
 
@@ -151,7 +151,7 @@ def atan64ZIR (W : A64CRWords) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64)
     (.ite (.expect (.ult (v# 0) (.word 0x3f70200000000000#64)) false)
       -- [ux, ax, ux, x], then [a, ux, ax, ux, x]
       (.let_ "ux" (v# 1) (a64ZSelIR wCy acc (.let_ "a" (.ofBits64 (v# 1)) (a64KZ0IR W))))
-      (.let_ "" (v# 1)
+      (.let_ "ux" (v# 1)
         (a64ZSelIR wCz acc (.let_ "a" (.ofBits64 (v# 1)) (a64KZIR W F64.XData.Th F64.XData.Tl)))))
     (.call (ps := [.f64]) (params := ["x"]) "atan_rest" .cold rest (.tcons (v# 2) .tnil))))
 
