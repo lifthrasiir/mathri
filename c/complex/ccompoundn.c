@@ -285,49 +285,25 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED struct mathri_cexp_special_r ma
   if (mathri_abits64(p1) < UINT64_C(0x7ff0000000000000)) {
     if (mathri_bits64(p0) == UINT64_C(0xfff0000000000000)) {
       const double v0 = mathri_cos_cr(p1);
-      double v1;
-      if (v0 < 0.0) {
-        v1 = kd0;
-      } else {
-        v1 = 0.0;
-      }
-      double v4;
+      double v2;
       if (mathri_abits64(p1) == 0) {
-        v4 = p1;
+        v2 = p1;
       } else {
-        const double v2 = mathri_sin_cr(p1);
-        double v3;
-        if (v2 < 0.0) {
-          v3 = kd0;
-        } else {
-          v3 = 0.0;
-        }
-        v4 = v3;
+        const double v1 = mathri_sin_cr(p1);
+        v2 = mathri_seld_ltd(v1, 0.0, kd0, 0.0);
       }
-      return (struct mathri_cexp_special_r){ v1, v4 };
+      return (struct mathri_cexp_special_r){ mathri_seld_ltd(v0, 0.0, kd0, 0.0), v2 };
     } else {
       if (mathri_bits64(p0) == UINT64_C(0x7ff0000000000000)) {
-        const double v5 = mathri_cos_cr(p1);
-        double v6;
-        if (v5 < 0.0) {
-          v6 = mathri_double(UINT64_C(0xfff0000000000000));
-        } else {
-          v6 = mathri_double(UINT64_C(0x7ff0000000000000));
-        }
-        double v9;
+        const double v3 = mathri_cos_cr(p1);
+        double v5;
         if (mathri_abits64(p1) == 0) {
-          v9 = p1;
+          v5 = p1;
         } else {
-          const double v7 = mathri_sin_cr(p1);
-          double v8;
-          if (v7 < 0.0) {
-            v8 = mathri_double(UINT64_C(0xfff0000000000000));
-          } else {
-            v8 = mathri_double(UINT64_C(0x7ff0000000000000));
-          }
-          v9 = v8;
+          const double v4 = mathri_sin_cr(p1);
+          v5 = mathri_seld_ltd(v4, 0.0, mathri_double(UINT64_C(0xfff0000000000000)), mathri_double(UINT64_C(0x7ff0000000000000)));
         }
-        return (struct mathri_cexp_special_r){ v6, v9 };
+        return (struct mathri_cexp_special_r){ mathri_seld_ltd(v3, 0.0, mathri_double(UINT64_C(0xfff0000000000000)), mathri_double(UINT64_C(0x7ff0000000000000))), v5 };
       } else {
         return (struct mathri_cexp_special_r){ p0, mathri_seld_eq64(mathri_abits64(p1), 0, p1, p0) };
       }
@@ -336,8 +312,8 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED struct mathri_cexp_special_r ma
     if (mathri_bits64(p0) == UINT64_C(0xfff0000000000000)) {
       return (struct mathri_cexp_special_r){ 0.0, 0.0 };
     } else {
-      const double v10 = p1 - p1;
-      return (struct mathri_cexp_special_r){ mathri_seld_lt64(mathri_abits64(p0), UINT64_C(0x7ff0000000000000), v10, p0), v10 };
+      const double v6 = p1 - p1;
+      return (struct mathri_cexp_special_r){ mathri_seld_lt64(mathri_abits64(p0), UINT64_C(0x7ff0000000000000), v6, p0), v6 };
     }
   }
 }
