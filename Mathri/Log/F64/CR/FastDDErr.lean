@@ -15,7 +15,7 @@ namespace Mathri.Log
 set_option exponentiation.threshold 2000
 
 /-- `log(1 + δ)` within `1.001·δ²` of `δ`. -/
-private theorem log_one_add_sq {δ : ℝ} (h : |δ| ≤ 1 / 2 ^ 10) :
+theorem log_one_add_sq {δ : ℝ} (h : |δ| ≤ 1 / 2 ^ 10) :
     |Real.log (1 + δ) - δ| ≤ 1001 / 1000 * δ ^ 2 := by
   obtain ⟨h1, h2⟩ := abs_le.1 h
   have hp : 0 < 1 + δ := by linarith only [h1]

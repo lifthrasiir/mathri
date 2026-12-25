@@ -294,26 +294,23 @@ theorem lfD1_fma {P : LFWords} {X T : Binary64} (fv : Fin64 (lfV P X)) (hv : |va
   rw [Rnd] at rd1
   linarith only [rd1, abs_nonneg (-val (lfV P X) * val (lfD P X T) + val (lfD P X T))]
 
-/-- **The kernel** in base `e`, on any `v`, `s`, `lo` and `d1` of the right values: what the end of the fast
-path asks, for `Y` within `2^-71·|Y|` of `log(X + T)`. -/
-theorem lfDD_preV {P : LFWords} {κ : ℚ} {X T v s lo d1 : Binary64} {k : ℤ} {r Y : ℝ}
-    (h : LFRedV P 1 X k r v s lo) (hκ : κ ≤ 13 / 4) (hκ0 : 0 ≤ κ) (fT : Fin64 T)
-    (hX0 : 2 ^ (-1022 : ℤ) ≤ val X)
-    (hX1 : val X ≤ 2 ^ (1020 : ℤ) ∨ val T = 0 ∧ val X ≤ 2 ^ (1023 : ℤ)) (hT : |val T| ≤ κ / 2 ^ 53 * val X) (fd1 : Fin64 d1)
-    (hd1 : |val d1 - (-val v * val (lfD P X T) + val (lfD P X T))| ≤
-      203 / 100 * |-val v * val (lfD P X T) + val (lfD P X T)| / 2 ^ 53 + 1 / 2 ^ 198)
-    (hY0 : 1 / 2 ^ 27 ≤ |Y|) (hY : |Real.log (val X + val T) - Y| ≤ |Y| / 2 ^ 71) :
-    LFPreF (lfG 1) κ v s v (lo + d1) Y := by
+/-- **The kernel** in base `e`, on any `v`, `s`, `lo` and `d1` near `ℓ`: what the end of the fast path asks, for
+`Y` within `2^-71·|Y|` of `ℓ`. -/
+theorem lfDD_preR {P : LFWords} {κ : ℚ} {X v s lo d1 : Binary64} {k : ℤ} {r ℓ Y : ℝ}
+    (h : LFRedV P 1 X k r v s lo) (hκ : κ ≤ 13 / 4) (hκ0 : 0 ≤ κ) (fd1 : Fin64 d1)
+    (b1 : |val d1| ≤ 83 / 100 / 2 ^ 51)
+    (hreal0 : |k * Real.log 2 - Real.log r + Real.log (1 + val v) + val d1 - ℓ| ≤
+      1 / 2 ^ 101 + κ / 2 ^ 53 * (val v * val v))
+    (hY0 : 1 / 2 ^ 27 ≤ |Y|) (hY : |ℓ - Y| ≤ |Y| / 2 ^ 71) : LFPreF (lfG 1) κ v s v (lo + d1) Y := by
   have hv := h.hv
   have fv := h.fv
   have hκ' : (κ : ℝ) ≤ 13 / 4 := by
     have := (Rat.cast_le (K := ℝ)).2 hκ; push_cast at this; exact this
   replace hκ0 : 0 ≤ (κ : ℝ) := by exact_mod_cast hκ0
-  obtain ⟨b1, hreal0⟩ := lfD1_spec2 h hκ' hX0 hX1 fT hT hd1
   have hreal : |k * Real.log 2 - Real.log r + Real.log (1 + val v) + val d1 - Y| ≤
       |Y| / 2 ^ 71 + 1 / 2 ^ 101 + κ / 2 ^ 53 * (val v * val v) := by
     have := abs_sub_le (k * Real.log 2 - Real.log r + Real.log (1 + val v) +
-      val d1) (Real.log (val X + val T)) Y
+      val d1) ℓ Y
     linarith only [this, hreal0, hY]
   have hlo1 : |val lo| ≤ 1 := by
     rcases h.hs with ⟨-, l0, -⟩ | ⟨-, l1, -⟩
@@ -403,6 +400,21 @@ theorem lfDD_preV {P : LFWords} {κ : ℚ} {X T v s lo d1 : Binary64} {k : ℤ} 
   have a2 := abs_add_le (val (lo + d1) - (val lo + val d1))
       (val s + val lo - (k * Real.log 2 - Real.log r))
   linarith only [a1, a2, ea, hs4, hreal, hM, hY0]
+
+/-- `lfDD_preR` on any `v`, `s`, `lo` and `d1` of the right values: what the end of the fast
+path asks, for `Y` within `2^-71·|Y|` of `log(X + T)`. -/
+theorem lfDD_preV {P : LFWords} {κ : ℚ} {X T v s lo d1 : Binary64} {k : ℤ} {r Y : ℝ}
+    (h : LFRedV P 1 X k r v s lo) (hκ : κ ≤ 13 / 4) (hκ0 : 0 ≤ κ) (fT : Fin64 T)
+    (hX0 : 2 ^ (-1022 : ℤ) ≤ val X)
+    (hX1 : val X ≤ 2 ^ (1020 : ℤ) ∨ val T = 0 ∧ val X ≤ 2 ^ (1023 : ℤ)) (hT : |val T| ≤ κ / 2 ^ 53 * val X) (fd1 : Fin64 d1)
+    (hd1 : |val d1 - (-val v * val (lfD P X T) + val (lfD P X T))| ≤
+      203 / 100 * |-val v * val (lfD P X T) + val (lfD P X T)| / 2 ^ 53 + 1 / 2 ^ 198)
+    (hY0 : 1 / 2 ^ 27 ≤ |Y|) (hY : |Real.log (val X + val T) - Y| ≤ |Y| / 2 ^ 71) :
+    LFPreF (lfG 1) κ v s v (lo + d1) Y := by
+  have hκ' : (κ : ℝ) ≤ 13 / 4 := by
+    have := (Rat.cast_le (K := ℝ)).2 hκ; push_cast at this; exact this
+  obtain ⟨b1, hreal0⟩ := lfD1_spec2 h hκ' hX0 hX1 fT hT hd1
+  exact lfDD_preR h hκ hκ0 fd1 b1 hreal0 hY0 hY
 
 /-- **The kernel** in base `e`: what the end of the fast path asks, for `Y` within `2^-71·|Y|` of
 `log(X + T)`. -/
