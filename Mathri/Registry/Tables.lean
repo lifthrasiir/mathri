@@ -31,6 +31,7 @@ public import Mathri.Atan.F64.CR.RowData
 public import Mathri.Atan.F64.P0.Data
 public import Mathri.Atan.F64.XData
 public import Mathri.Atan2.F32.CR.Row.Data
+public import Mathri.Atan2.F32.P12.Row
 public import Mathri.Atan2.F64.CR.AccData
 public import Mathri.Atan2.F64.CR.ZData
 public import Mathri.Atan2.F64.CR.ZInst
@@ -39,6 +40,7 @@ public import Mathri.Atanpi.F32.CR.AcosData
 public import Mathri.Atanpi.F32.CR.ArcRow.Data
 public import Mathri.Atanpi.F32.CR.AsinData
 public import Mathri.Atanpi.F32.CR.Atan2Row.Data
+public import Mathri.Atanpi.F32.P12.Atan2Row
 public import Mathri.Atanpi.F32.CR.Data
 public import Mathri.Atanpi.F32.CR.Row.Data
 public import Mathri.Atanpi.F32.IN.AcosGen
@@ -334,6 +336,9 @@ def atan2Tables : List (String × List Nat) :=
   tab "atan2f_row" Mathri.Atan2.F32.CR.Row.Data.K.T ++
   -- rows C, g by the signs of y, x and |y| > |x|
   tab "atan2f_quad" Mathri.Atan2.F32.CR.Row.Data.K.O ++
+  -- the rows of atan2f_row and atan2f_quad in binary32
+  tab "atan2f_row32" Mathri.Atan2.F32.P12.Row.T ++
+  tab "atan2f_quad32" Mathri.Atan2.F32.P12.Row.O ++
   -- arctan(j/128)*2^254, j <= 128, 8 limbs of 32 bits each
   tab "atan2_rot_atan" (limbTab Mathri.Atan2.F64.CR.AccData.D.T 8 2048) ++
   -- corrections G of the fast log2 used to pick the atan2 row
@@ -351,6 +356,9 @@ def atanpiTables : List (String × List Nat) :=
   tab "atan2pif_row" Mathri.Atanpi.F32.CR.Atan2Row.Data.K.T ++
   -- rows C, g of the quadrants, for atan2pif
   tab "atan2pif_quad" Mathri.Atanpi.F32.CR.Atan2Row.Data.K.O ++
+  -- the rows of atan2pif_row and atan2pif_quad in binary32
+  tab "atan2pif_row32" Mathri.Atanpi.F32.P12.Atan2Row.T ++
+  tab "atan2pif_quad32" Mathri.Atanpi.F32.P12.Atan2Row.O ++
   -- per row t = 2^(-j/32), atan(t)/pi as high and low words, and 0
   tab "atan2pi_rows" Mathri.Atanpi.F64.CR.Atan2ZData.T ++
   -- 0, +-1/2, +-1 by quadrant and octant
