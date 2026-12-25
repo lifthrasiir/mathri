@@ -21,7 +21,7 @@ open Mathri.Sin Mathri.F64 Mathri.Real FloatLib.Floats
 def rowsOK : List (BitVec 64) → List (BitVec 64) → List ℚ → List (ℚ × ℚ) → Bool
   | w0 :: w1 :: w2 :: w3 :: W, t0 :: t1 :: _ :: _ :: T, _ :: _ :: c :: c' :: q, (p, p') :: Q =>
     decide (w0 = t0) && decide (w1 = t1) && F64.decodes w2.toNat p && F64.decodes w3.toNat p' &&
-      decide (p = 0 ∨ 1 / 256 ≤ |p|) && decide (|p| ≤ 4) && decide (|p'| ≤ 1 / 2 ^ 51) &&
+      decide (p = 0 ∨ 1 / 256 ≤ |p|) && decide (|p| ≤ 4) && decide (|p'| ≤ 1 / 2 ^ 52) &&
       decide (|p + p' - piLo * (c + c')| ≤ 1 / 2 ^ 99) && rowsOK W T q Q
   | [], [], [], [] => true
   | _, _, _, _ => false
@@ -32,7 +32,7 @@ theorem rowsOK_row : ∀ {W T : List (BitVec 64)} {q : List ℚ} {Q : List (ℚ 
       W.getD (4 * i) 0 = T.getD (4 * i) 0 ∧ W.getD (4 * i + 1) 0 = T.getD (4 * i + 1) 0 ∧
       ∃ p p' : ℚ, F64.decodes (W.getD (4 * i + 2) 0).toNat p = true ∧
         F64.decodes (W.getD (4 * i + 3) 0).toNat p' = true ∧ (p = 0 ∨ 1 / 256 ≤ |p|) ∧ |p| ≤ 4 ∧
-        |p'| ≤ 1 / 2 ^ 51 ∧
+        |p'| ≤ 1 / 2 ^ 52 ∧
         |p + p' - piLo * (q.getD (4 * i + 2) 0 + q.getD (4 * i + 3) 0)| ≤ 1 / 2 ^ 99
   | [], [], [], [], _ => ⟨rfl, fun i h => by simp at h⟩
   | w0 :: w1 :: w2 :: w3 :: W, t0 :: t1 :: t2 :: t3 :: T, s :: s' :: c :: c' :: q, (p, p') :: Q, h => by
@@ -61,7 +61,7 @@ theorem row_spec {T : D1Tab} (hok : T.ok = true)
       |val (rowW W i 0#32) + val (rowW W i 1#32) - Real.sin (K * Real.pi / 128)| ≤
         1 / 2 ^ 100 * |Real.sin (K * Real.pi / 128)| ∧
       (val (rowW W i 2#32) = 0 ∨ 1 / 256 ≤ |val (rowW W i 2#32)|) ∧ |val (rowW W i 2#32)| ≤ 4 ∧
-      |val (rowW W i 3#32)| ≤ 1 / 2 ^ 51 ∧
+      |val (rowW W i 3#32)| ≤ 1 / 2 ^ 52 ∧
       |val (rowW W i 2#32) + val (rowW W i 3#32) - Real.pi * Real.cos (K * Real.pi / 128)| ≤
         1 / 2 ^ 97 := by
   have hlen : T.ws.length = 1024 := by
@@ -98,7 +98,7 @@ theorem row_spec {T : D1Tab} (hok : T.ok = true)
     · left; rw [h, Rat.cast_zero]
     · right; have := (Rat.cast_le (K := ℝ)).2 h; push_cast at this; exact this
   have a4 : |(p : ℝ)| ≤ 4 := by have := (Rat.cast_le (K := ℝ)).2 hp4; push_cast at this; exact this
-  have a' : |(p' : ℝ)| ≤ 1 / 2 ^ 51 := by
+  have a' : |(p' : ℝ)| ≤ 1 / 2 ^ 52 := by
     have := (Rat.cast_le (K := ℝ)).2 hp'; push_cast at this; exact this
   rw [r0, r1, r2, r3, v2, v3]
   refine ⟨⟨f0, f1, g2, g3⟩, hS, tS, a0, a4, a', ?_⟩
