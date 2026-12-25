@@ -1388,10 +1388,8 @@ def powf : Fam where
       (prog Pow.ofPowf Pow.F32.P14.Inst.powf_p14),
     rungAt (.p 9) (prog Pow.ofPowf Pow.F32.FastInst.powf_p7)
       (prog Pow.ofPowf Pow.F32.P9.Inst.powf_p9),
-    rungAt (.p 7) (prog Pow.ofPowf Pow.F32.FastInst.powf_p7)
-      (prog Pow.ofPowf Pow.F32.P0.Inst.powf_p0),
-    rungAt (.p 0) (prog Pow.ofPowf Pow.F32.FastInst.powf_p0_f64)
-      (prog Pow.ofPowf Pow.F32.P0.Inst.powf_p0),
+    prog Pow.ofPowf Pow.F32.FastInst.powf_p7,
+    prog Pow.ofPowf Pow.F32.FastInst.powf_p0_f64,
     prog Pow.ofPowfCR Pow.F32.CR.Fma.Inst.powf_cr]
   ladderNoFma := [prog Pow.ofPowf Pow.F32.P14.NoFma.powf_p14,
     prog Pow.ofPowf Pow.F32.P9.NoFma.powf_p9, prog Pow.ofPowf Pow.F32.Inst.powf_p0,
@@ -1405,10 +1403,8 @@ def pownf : Fam where
       (prog Pow.ofPownf Pow.F32.P14.Inst.pownf_p14),
     rungAt (.p 9) (prog Pow.ofPownf Pow.F32.FastInst.pownf_p7)
       (prog Pow.ofPownf Pow.F32.P9.Inst.pownf_p9),
-    rungAt (.p 7) (prog Pow.ofPownf Pow.F32.FastInst.pownf_p7)
-      (prog Pow.ofPownf Pow.F32.P0.Inst.pownf_p0),
-    rungAt (.p 0) (prog Pow.ofPownf Pow.F32.FastInst.pownf_p0_f64)
-      (prog Pow.ofPownf Pow.F32.P0.Inst.pownf_p0),
+    prog Pow.ofPownf Pow.F32.FastInst.pownf_p7,
+    prog Pow.ofPownf Pow.F32.FastInst.pownf_p0_f64,
     prog Pow.ofPownfCR Pow.F32.CR.Fma.Inst.pownf_cr]
   ladderNoFma := [prog Pow.ofPownf Pow.F32.P14.NoFma.pownf_p14,
     prog Pow.ofPownf Pow.F32.P9.NoFma.pownf_p9, prog Pow.ofPownf Pow.F32.Inst.pownf_p0,
@@ -1422,10 +1418,8 @@ def powrf : Fam where
       (prog Pow.ofPowrf Pow.F32.P14.Inst.powrf_p14),
     rungAt (.p 9) (prog Pow.ofPowrf Pow.F32.FastInst.powrf_p7)
       (prog Pow.ofPowrf Pow.F32.P9.Inst.powrf_p9),
-    rungAt (.p 7) (prog Pow.ofPowrf Pow.F32.FastInst.powrf_p7)
-      (prog Pow.ofPowrf Pow.F32.P0.Inst.powrf_p0),
-    rungAt (.p 0) (prog Pow.ofPowrf Pow.F32.FastInst.powrf_p0_f64)
-      (prog Pow.ofPowrf Pow.F32.P0.Inst.powrf_p0),
+    prog Pow.ofPowrf Pow.F32.FastInst.powrf_p7,
+    prog Pow.ofPowrf Pow.F32.FastInst.powrf_p0_f64,
     prog Pow.ofPowrfCR Pow.F32.CR.Fma.Inst.powrf_cr]
   ladderNoFma := [prog Pow.ofPowrf Pow.F32.P14.NoFma.powrf_p14,
     prog Pow.ofPowrf Pow.F32.P9.NoFma.powrf_p9, prog Pow.ofPowrf Pow.F32.Inst.powrf_p0,
@@ -1437,10 +1431,8 @@ def rootnf : Fam where
   ladder := [
     rungAt (.p 14) (prog Rootn.ofRootnf Rootn.F32.FastInst.rootnf_p14_f64)
       (prog Rootn.ofRootnf Rootn.F32.P14.Inst.rootnf_p14),
-    rungAt (.p 7) (prog Rootn.ofRootnf Rootn.F32.FastInst.rootnf_p7)
-      (prog Rootn.ofRootnf Rootn.F32.P0.Inst.rootnf_p0),
-    rungAt (.p 0) (prog Rootn.ofRootnf Rootn.F32.FastInst.rootnf_p0_f64)
-      (prog Rootn.ofRootnf Rootn.F32.P0.Inst.rootnf_p0),
+    prog Rootn.ofRootnf Rootn.F32.FastInst.rootnf_p7,
+    prog Rootn.ofRootnf Rootn.F32.FastInst.rootnf_p0_f64,
     prog Rootn.ofRootnfCR Rootn.F32.FastInst.rootnf_cr]
   ladderNoFma := [
     rungAt (.p 14) (prog Rootn.ofRootnf Rootn.F32.P0.NoFma.rootnf_p0)
@@ -2335,7 +2327,7 @@ def powr : Fam where
 def pown : Fam where
   F := Pow.pown
   ladder := [prog Pow.ofPown Pow.F64.P25.Inst.pown_p25, prog Pow.ofPown Pow.F64.P12.LiteInst.pown_p12,
-    prog Pow.ofPown Pow.F64.P0.FsInst.pown_p0, prog Pow.ofPownCR Pow.F64.CR.LnInst.pown_cr]
+    prog Pow.ofPown Pow.F64.P0.FsInst.pown_p0, progV Pow.ofPownCR Pow.F64.CR.LnInst.pown_cr Pow.F64.CR.LnInst.pown_cr_spmd]
   ladderNoFma := [prog Pow.ofPown Pow.F64.P0.Inst.pown_p0NoFma,
     prog Pow.ofPownCR Pow.F64.CR.Inst.pown_crNoFma]
   work := [prog Pow.ofPownCR Pow.F64.CR.LnInst.pown_cr_ln]
