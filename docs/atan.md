@@ -148,26 +148,26 @@ The result before its last rounding is within 2<sup>-56</sup>·arctan a of `arct
 
 ### Cells of x²
 
-With FMA, the scalar `mathri_atan_p0`, `asin_p0` and `acos_p0`, and all the lower tiers, evaluate `f(x) = x·S(x²)`, `S(w) = arctan(√w)/√w` or `arcsin(√w)/√w`, by one polynomial for each of 128 cells of `x²` (`Mathri/Atan/F64/Geo/`), with no division, no square root, no reduction and no step on the sign of `x`:
+With FMA, the scalar `mathri_atan_p0`, `asin_p0` and `acos_p0`, and all the lower tiers, evaluate `f(x) = x·S(x²)`, `S(w) = arctan(√w)/√w` or `arcsin(√w)/√w`, by one polynomial for each of 128 cells of `x²` (256 for `atan`) (`Mathri/Atan/F64/Geo/`), with no division, no square root, no reduction and no step on the sign of `x`:
 
     u = fma(x, x, 1)                 (asin, acos: fma(-x, x, 1 - 2^-53))
-    j = (word(u) >> 48) & 127        16 cells for each of 8 binades of u
+    j = (word(u) >> 48) & 127        16 cells for each of 8 binades of u; & 255, 16 binades, for atan
     w, c0, …, cn = the row j
     t = fma(x, x, -w),  q = c1 + c2·t + … + cn·t^(n-1)      Estrin's scheme
     atan, asin:  fma(x, c0, (x·t)·q)
     acos_p0:     p + pl = x·c0,  s + e = C - p  (exact),  s + fma(-(x·t), q, (e - pl) + Cl)
     acos_p19:    fma(-x, fma(t, q, c0), C)                  C + Cl ≈ π/2
 
-`S` is singular at `w = -1` (`atan`) or `w = 1` (`asin`, `acos`), so cells geometric in the distance `u` to the singularity need one degree for all: `n = 8` for `p0` and `n = 4` for `atan_p22`, `asin_p18` and `acos_p19`. The row index is the exponent and the leading bits of `u` as they stand, hence the rows are rotated. `w` is not the middle of the cell but a binary64 near it for which `S(w)` is a number of 26 bits up to about 2<sup>-63</sup> (as in Gal's accurate tables), so `c0` needs no second word and the last FMA rounds once. The rows take 10 KB for `p0` and 6 KB for a lower tier; `acos` uses those of `asin`.
+`S` is singular at `w = -1` (`atan`) or `w = 1` (`asin`, `acos`), so cells geometric in the distance `u` to the singularity need one degree for all: `n = 8` for `p0` and `n = 4` for `atan_p22`, `asin_p18` and `acos_p19`. The row index is the exponent and the leading bits of `u` as they stand, hence the rows are rotated. `w` is not the middle of the cell but a binary64 near it for which `S(w)` is a number of 26 bits up to about 2<sup>-63</sup> (as in Gal's accurate tables), so `c0` needs no second word and the last FMA rounds once. The rows take 10 KB for `p0` and 6 KB for a lower tier, twice that for `atan`; `acos` uses those of `asin`.
 
-The range is `2^-27 ≤ |x| < 15.875` for `atan`, `2^-26 ≤ |x| < 0x1.fef8p-1`, just below `1 - 2^-9`, for `asin`, and from 2<sup>-55</sup> for `acos`. Elsewhere the program before (`P0.XInst`, `P0.SqInst`) is called as a cold function.
+The range is `2^-27 ≤ |x| < 255` for `atan`, `2^-26 ≤ |x| < 0x1.fef8p-1`, just below `1 - 2^-9`, for `asin`, and from 2<sup>-55</sup> for `acos`. Below it the result is `x`, or `RN(π/2)` for `acos`, at once; elsewhere the program before (`P0.XInst`, `P0.SqInst`) is called as a cold function. With 8 binades for `atan`, as at first, the range ended at 15.875, and inputs on both sides of it cost a mispredicted branch and the call: on `|x| ≤ 20` the throughput was 12.3 against 8.0 now (and 8.8 of the program before).
 
 [`tools/gen_atan_geo.py`](../tools/gen_atan_geo.py) finds the rows and nothing of it is trusted. The proof needs no enclosure of the functions (`Mathri/Real/ArcGeo.lean`): `S` satisfies `S + 2w·S' = g(w)` with `g = 1/(1 + w)` or `1/√(1 - w)`, so a polynomial that satisfies it up to a small remainder on every cell, and agrees with its neighbour at the ends of the cells, is close to `S`, from `w = 0` on. The kernel checks such polynomials within 2<sup>-65</sup> (`Mathri/Atan/Geo/{Atan4,Asin4}.lean`; `Anch.close`). Each row is then compared with the polynomial of its cell in integers (`apxB`) and its rounding errors are bounded by `SL.absRun`, relatively to `x`, or to `arccos x` for `acos` (`rowOK`, `rowOKc`, `rowOKr`; two rows for each kernel check). Theorems `atan_spec`, `asin_spec`, `acos_spec8`, `acos_spec4`, with no axiom.
 
 | Tier | Error proved | Largest measured against binary128 |
 |------|--------------|---------------------------|
-| `atan_p0`, `asin_p0`, `acos_p0` | faithful | 0.591, 0.509, 0.522 ulp |
-| `atan_p22` | 2<sup>22</sup> ulp | 2.3·10<sup>6</sup> ulp |
+| `atan_p0`, `asin_p0`, `acos_p0` | faithful | 0.605, 0.509, 0.522 ulp |
+| `atan_p22` | 2<sup>22</sup> ulp | 2.8·10<sup>6</sup> ulp |
 | `asin_p18` | 2<sup>18</sup> ulp | 1.8·10<sup>5</sup> ulp |
 | `acos_p19` | 2<sup>19</sup> ulp | 2.9·10<sup>5</sup> ulp |
 

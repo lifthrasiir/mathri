@@ -72,7 +72,7 @@ The M4 rows of `_p0` in scalar code with FMA, and those of `mathri_asinf_in` and
 
 | Function | `_cr` | `_p0`, before | `_p0` | lower tiers, before | lower tier | `_in`, before | `_in` |
 |---|---|---|---|---|---|---|---|
-| `atanf` | 33.6 / 8.2 | 61.8 / 15.4 | 31.3 / 5.1 | 31.8 / 6.1 (`_p13`) | 28.3 / 4.4 (`_p3`) | 70.1 / 17.7 | — |
+| `atanf` | 33.6 / 8.2 | 61.8 / 15.4 | 32.0 / 5.8 | 31.8 / 6.1 (`_p13`) | 27.7 / 4.4 (`_p6`) | 70.1 / 17.7 | — |
 | `asinf` | 36.9 / 8.1 | 46.9 / 8.8 | 31.7 / 5.2 | 33.9 / 6.5 (`_p6`) | 28.6 / 4.4 (`_p3`) | 106 / 36.2 | 46.9 / 14.5 |
 | `acosf` | 37.5 / 8.2 | 46.0 / 10.1 | 33.0 / 6.8 | 34.6 / 9.3 (`_p1`) | 27.9 / 4.0 (`_p6`) | 105 / 37.1 | 48.1 / 14.9 |
 
@@ -165,24 +165,24 @@ The same shorter polynomial gives an `acosf_p6` (28.7 ulp), which the generated 
 With FMA, the scalar names `mathri_atanf_pN`, `asinf_pN` and `acosf_pN` run the kernel of the binary64 [cells of x²](atan.md#cells-of-x) in binary32 arithmetic (`Mathri/Atan/F32/Geo/`), with no division and no square root:
 
     u = fma(x, x, 1)                 (asinf, acosf: fma(-x, x, 1 - 2^-24))
-    j = (word(u) >> (23 - b)) & 127  2^b cells for each binade of u: b = 5 for atanf, 4 for the others
-    w, c0, c1, c2 = T[j],  c3 = U[j]
-    t = fma(x, x, -w),  q = fma(t·t, c3, fma(t, c2, c1))    without c3 below p0: fma(t, c2, c1)
+    j = (word(u) >> 19) & 127        16 cells for each binade of u; & 255 for atanf
+    w, c0, c1, c2 = T[j],  c3 = U[j]                        (atanf: c3, c4)
+    t = fma(x, x, -w),  q = fma(t·t, c3, fma(t, c2, c1))    atanf: fma(t, c4, c3) for c3; below p0: fma(t, c2, c1)
     atanf, asinf:  fma(x, c0, (x·t)·q)
     acosf_p0:      p = x·c0,  s = C - p,  s + fma(-(x·t), q, (((C - s) - p) - fma(x, c0, -p)) + Cl)
     acosf_p6:      fma(-x, fma(t, q, c0), C)
 
-`w` is a binary32 near the middle of the cell for which `S(w)` is the binary32 `c0` up to about 2<sup>-38</sup>. The range is `2^-12 ≤ |x| < 3.859375` for `atanf` and `|x| < 0x1.feep-1` for the others, from 2<sup>-12</sup> for `asinf` and from 0 for `acosf`; elsewhere the program calls the former `p0`, which needs no axiom, as a cold function. A table takes 2.5 KB for `p0` and 2 KB below it, and `acosf` uses those of `asinf`.
+`w` is a binary32 near the middle of the cell for which `S(w)` is the binary32 `c0` up to about 2<sup>-36</sup>. The range is `2^-12 ≤ |x| < 255` for `atanf` and `|x| < 0x1.feep-1` for the others, from 2<sup>-12</sup> for `asinf` and 2<sup>-26</sup> for `acosf`. Below it the result is `x`, or `RN(π/2)` for `acosf`. From 255 on `atanf` is `C + (Cl - 1/|x|)` with the sign of `x` (`Mathri/Atan/F32/Geo/Big.lean`), and near 1 `asinf` and `acosf` call the former `p0`, which needs no axiom, as a cold function. A table takes 2.5 KB for `p0` and 2 KB below it, 6 and 4 KB for `atanf`; `acosf` uses those of `asinf`.
 
 The rows come from [`tools/gen_atan_geo.py`](../tools/gen_atan_geo.py). The kernel compares each with the certified polynomial of its cell, and bounds the roundings of `q` by the analyzer of [`p1`](#p1) and those of the products with `x` relatively to `|x|` (`mq_err`; `rowOK`, `rowOKc`, `rowOKl` in `Check.lean` and `Acos.lean`, four rows for each kernel check). Theorems `atan_spec`, `asin_spec`, `acos_spec` and `acosLow_spec`, with no axiom.
 
 | Program | Error proved | Largest over all 2<sup>32</sup> words |
 |---|---|---|
-| `mathri_atanf_p0_cells`, `asinf_p0_cells`, `acosf_p0_cells` | faithful | 0.529, 0.547, 0.575 ulp |
-| `mathri_atanf_p3`, `asinf_p3` | 2<sup>3</sup> ulp | 2.71, 3.54 ulp |
-| `mathri_acosf_p6` | 2<sup>6</sup> ulp | 19.1 ulp |
+| `mathri_atanf_p0_cells`, `asinf_p0_cells`, `acosf_p0_cells` | faithful | 0.671, 0.547, 0.575 ulp |
+| `mathri_asinf_p3` | 2<sup>3</sup> ulp | 3.54 ulp |
+| `mathri_atanf_p6`, `acosf_p6` | 2<sup>6</sup> ulp | 29.1, 19.1 ulp (every second word) |
 
-The names `_p0_cells` tell the programs from `mathri_atanf_p0`, `asinf_p0` and `acosf_p0`, which stay as the SPMD programs (of `asinf` and `acosf`) and the slow paths. The SPMD versions of the lower tiers keep `p1`, `p4`, `p6` and `p13`; on x86, those of `atanf_p0` run the cells too, where the lanes gather a row each.
+The names `_p0_cells` tell the programs from `mathri_atanf_p0`, `asinf_p0` and `acosf_p0`, which stay as the SPMD programs (of `asinf` and `acosf`) and the slow paths. The SPMD versions keep the programs without tables: `cr` for `atanf_p0`, and `p1`, `p4`, `p6` and `p13`. On x86 the cells were faster for `atanf_p0` on `|x| ≤ π/2`, but every lane off the range is a call of its own: on inputs log-uniform over the finite range `x4` took 21.5 against 5.2.
 
 Outside round-to-nearest they run `mathri_asinf_cr`, `mathri_acosf_cr` or `mathri_atanf_p0_dir` (`Mathri/Atan/F32/Geo/Alt.lean`). The last is the program of `atanf_cr` that rounds in every mode, with the words of `±RN(π/2)` at `±∞` that the promise of `pN` asks for (`Mathri.Atan.F32.P0.DirInst.any`), so it rests on `Mathri.TMD.atanf_cell` as `atanf_cr` does.
 
