@@ -126,7 +126,7 @@ round-to-nearest. `Mathri.Log2p1.F32.P0.Gen.any m` and `noFma_any m` give
 
 With FMA the scalar `mathri_log2p1f_cr` runs the kernel `LK` of [logf.md](logf.md#the-fast-path-with-fma), with the table of `log2f`, at `v = 1 + x` in binary64 for `|x| ≥ 2^-7`, `-1 < x < ∞`: `v` rounds once, which moves the logarithm by at most `2^-51` (`Mathri/Log/F32/CR/LK/OnePlus.lean`). Where its two ends round apart, and for every other input, it runs the program above as a cold function. Inputs below `2^-7` go there because the bracket `2^-38` is absolute and too wide for a small result. `Mathri.Log2p1.F32.CR.LK.Gen.spec` proves it correctly rounded in every mode, under the same axiom.
 
-On x86 the SPMD versions of `mathri_log2p1f_cr` and `mathri_log2p1f_p0`, and without FMA the scalar ones too, run `mathri_log2p1f_cr_v` ([log1pf.md](log1pf.md#both-arms-of-the-kernel-cr_v)), `LK` with a second arm for `|x| < 2^-7`: correctly rounded in every mode, and faster there than the previous programs of both.
+With FMA the SPMD versions of `mathri_log2p1f_cr` and `mathri_log2p1f_p0`, and on x86 without FMA the scalar and the SPMD ones, run `mathri_log2p1f_cr_v` ([log1pf.md](log1pf.md#both-arms-of-the-kernel-cr_v)), `LK` with a second arm for `|x| < 2^-7`: correctly rounded in every mode, and faster there than the previous programs of both.
 
 ### `mathri_log2p1f_in`
 
