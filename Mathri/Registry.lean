@@ -2243,25 +2243,21 @@ def hypotf : Fam where
   work := [prog Hypot.ofHypotfCR Hypot.F32.CR.GenSq.certified]
 
 /-- `cr` with FMA has a fast path without a table or a division (`Mathri.Hypot.F64.nFastFn`); the work
-version `cr_tab` is the program with the table, which the FMA-free `cr` runs too. `p45` pays only on
-x86, whose square root is slow: in the wide SPMD versions, and on arguments of any size, where `p1` leaves
-its one range. -/
+version `cr_tab` is the program with the table, which the FMA-free `cr` runs too. `p1` is faster than `p45`
+on arguments near 1, but for eight square roots of AVX-512; `p45` is kept for arguments of any size, where
+`p1` leaves its one range. -/
 def hypot : Fam where
   F := Hypot.hypot
   ladder := [prog Hypot.ofHypot Hypot.F64.P49.Gen.certified,
-    prog Hypot.ofHypot Hypot.F64.P1.Gen.certified,
-    prog Hypot.ofHypot Hypot.F64.P0.Gen.certified,
-    prog Hypot.ofHypotCR Hypot.F64.CR.Gen.certified]
-  ladderNoFma := List.reduceOption [some (prog Hypot.ofHypot Hypot.F64.P49.Gen.certified),
-    some (prog Hypot.ofHypot Hypot.F64.P1.Gen.certified),
-    some (prog Hypot.ofHypot Hypot.F64.P0.Gen.p0NoFma),
-    auto Hypot.ofHypotCR NoFma.forHypotCR Hypot.F64.CR.Gen.certified]
-  ladderX86 := [
-    prog Hypot.ofHypot Hypot.F64.P49.Gen.certified,
     prog Hypot.ofHypot Hypot.F64.P45.Gen.certified,
     prog Hypot.ofHypot Hypot.F64.P1.Gen.certified,
     prog Hypot.ofHypot Hypot.F64.P0.Gen.certified,
     prog Hypot.ofHypotCR Hypot.F64.CR.Gen.certified]
+  ladderNoFma := List.reduceOption [some (prog Hypot.ofHypot Hypot.F64.P49.Gen.certified),
+    some (prog Hypot.ofHypot Hypot.F64.P45.Gen.certified),
+    some (prog Hypot.ofHypot Hypot.F64.P1.Gen.certified),
+    some (prog Hypot.ofHypot Hypot.F64.P0.Gen.p0NoFma),
+    auto Hypot.ofHypotCR NoFma.forHypotCR Hypot.F64.CR.Gen.certified]
   -- without AVX2, GCC compares the lanes of the two range tests of `p1` one by one
   ladderNoFmaX86 := List.reduceOption [some (prog Hypot.ofHypot Hypot.F64.P49.Gen.certified),
     some (prog Hypot.ofHypot Hypot.F64.P45.Gen.certified),
