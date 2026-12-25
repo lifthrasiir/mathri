@@ -26,7 +26,6 @@ import Mathri.F32.Class
 import Mathri.F32.Cmp
 import Mathri.F64.Err
 import Mathri.Pi.F32.Spec
-import Mathri.F32.EFT
 import Mathri.Tan.F32.Lower
 
 @[expose] public section
@@ -204,14 +203,6 @@ theorem scB_rel {c : Bool} {x : Binary32} (h : inRange x = true) :
   refine ⟨hl, ?_⟩
   unfold scB
   linarith only [hl, hhi]
-
-/-- **Faithful rounding** of the fast path, without the axioms. -/
-theorem scF_faithful {c : Bool} {x : Binary32} (h : inRange x = true) :
-    F32.Fin32 (scF c x) ∧
-      |F32.val (scF c x) - scR c (F32.val x)| ≤ F32.ulp (scR c (F32.val x)) := by
-  obtain ⟨v, hf, hv, he⟩ := scF_val (c := c) h
-  refine ⟨hf, F32.faithful_of_le (z := v) (by rw [hv]) (le_trans ?_ (F32.half_ulp_rel _))⟩
-  refine (he.trans (scB_rel h).2).trans (mul_le_mul_of_nonneg_right (by norm_num) (abs_nonneg _))
 
 /-! ## The hard cases -/
 

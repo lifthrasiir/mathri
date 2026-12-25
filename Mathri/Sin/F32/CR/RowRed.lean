@@ -8,9 +8,6 @@ with `C = c·2^-s`, `c ≈ 1.5·2^23`, `s = 6` (sine, cosine) or `7` (tangent). 
 `x/π = K·2^-s + ρ` with `K + c` the low bits of `kf`'s word, `|ρ| ≤ 2^-(s+1) + 1/70000`, and `r` is `ρ`
 within `u|ρ| + |x|·2^-84`. `C1` holds the first 28 bits of `1/π`, so the inner product and sum are
 exact, and `C1 + C2` is `1/π` within `2^-85`.
-
-`redR1` does it with one FMA, `r = fma(x, RN64(1/π), (double)(C - kf))`, within `u|ρ| + 1.97e-17·|x|`
-(`red1_err`): enough for a faithful result while `|x| < 2^7` (`Mathri.Sin.F32.P0.RowFn`).
 -/
 module
 
@@ -89,8 +86,8 @@ private theorem inner_grid {X : ℝ} (hX : F32.OnGrid X) (h2 : |X| < 1024) {K : 
     rw [← Int.cast_abs] at this
     exact_mod_cast this
 
-/-- The reduction, with what is left of `x/π` after the first step exact. -/
-private theorem red_err' {w s : ℕ} {c : ℤ} (hs : s = 6 ∨ s = 7)
+/-- **The reduction.** -/
+theorem red_err {w s : ℕ} {c : ℤ} (hs : s = 6 ∨ s = 7)
     (hw : F32.Fin32 (ExecFloat.Binary.ofNatBits w : Binary32))
     (vw : F32.val (ExecFloat.Binary.ofNatBits w : Binary32) = c * 2 ^ (-(s : ℤ)))
     (hc1 : 12582912 ≤ c) (hc2 : c ≤ 12582976) {x : Binary32} (hx : F32.Fin32 x)
@@ -98,9 +95,7 @@ private theorem red_err' {w s : ℕ} {c : ℤ} (hs : s = 6 ∨ s = 7)
     ∃ K : ℤ, (ExecFloat.Binary.toNatBits (redK w x) : ℤ) % 128 = (K + c) % 128 ∧ Fin64 (redR w x) ∧
       |F32.val x / Real.pi - K * 2 ^ (-(s : ℤ))| ≤ 1 / 2 * 2 ^ (-(s : ℤ)) + 1 / 70000 ∧
       |val (redR w x) - (F32.val x / Real.pi - K * 2 ^ (-(s : ℤ)))| ≤
-        1 / 2 ^ 53 * |F32.val x / Real.pi - K * 2 ^ (-(s : ℤ))| + |F32.val x| / 2 ^ 84 ∧
-      Fin64 (extF (ExecFloat.Binary.ofNatBits w - redK w x)) ∧
-      val (extF (ExecFloat.Binary.ofNatBits w - redK w x)) = -(K * 2 ^ (-(s : ℤ))) := by
+        1 / 2 ^ 53 * |F32.val x / Real.pi - K * 2 ^ (-(s : ℤ))| + |F32.val x| / 2 ^ 84 := by
   obtain ⟨cf, cv⟩ := F32.of_decodes (w := 0x3ea2f983) (q := 10680707 / 33554432) (by decide +kernel)
   obtain ⟨f1, v1⟩ := of_decodes (w := 0x3fd45f306e000000) (q := 170891319 / 536870912)
     (by decide +kernel)
@@ -210,80 +205,9 @@ private theorem red_err' {w s : ℕ} {c : ℤ} (hs : s = 6 ∨ s = 7)
   have hre := roundAt_err (val (extF x) *
     val (ExecFloat.Binary.ofNatBits 0xbdeb1bbead603d8b : Binary64) + val d)
   rw [show Model.roundAt fmt _ = val (redR w x) from (fma_val hrf).symm] at hre
-  refine ⟨K, hword, hrf, hρb, ?_, kf', kv'⟩
+  refine ⟨K, hword, hrf, hρb, ?_⟩
   have tri := abs_sub_le (val (redR w x)) (val (extF x) *
     val (ExecFloat.Binary.ofNatBits 0xbdeb1bbead603d8b : Binary64) + val d) ρ
-  have hη := η_le
-  rw [u_eq] at hre
-  linarith only [tri, hre, hT, hTb, hη, h1]
-
-/-- **The reduction.** -/
-theorem red_err {w s : ℕ} {c : ℤ} (hs : s = 6 ∨ s = 7)
-    (hw : F32.Fin32 (ExecFloat.Binary.ofNatBits w : Binary32))
-    (vw : F32.val (ExecFloat.Binary.ofNatBits w : Binary32) = c * 2 ^ (-(s : ℤ)))
-    (hc1 : 12582912 ≤ c) (hc2 : c ≤ 12582976) {x : Binary32} (hx : F32.Fin32 x)
-    (h1 : 1 / 4096 ≤ |F32.val x|) (h2 : |F32.val x| < 1024) :
-    ∃ K : ℤ, (ExecFloat.Binary.toNatBits (redK w x) : ℤ) % 128 = (K + c) % 128 ∧ Fin64 (redR w x) ∧
-      |F32.val x / Real.pi - K * 2 ^ (-(s : ℤ))| ≤ 1 / 2 * 2 ^ (-(s : ℤ)) + 1 / 70000 ∧
-      |val (redR w x) - (F32.val x / Real.pi - K * 2 ^ (-(s : ℤ)))| ≤
-        1 / 2 ^ 53 * |F32.val x / Real.pi - K * 2 ^ (-(s : ℤ))| + |F32.val x| / 2 ^ 84 := by
-  obtain ⟨K, a, b, c, d, -⟩ := red_err' hs hw vw hc1 hc2 hx h1 h2
-  exact ⟨K, a, b, c, d⟩
-
-/-! ## With one FMA in binary64 -/
-
-/-- The reduced argument, in units of `π`, by one FMA with `RN64(1/π)`. -/
-def redR1 (w : Nat) (x : Binary32) : Binary64 :=
-  ExecFloat.Binary.fma (extF x) (ExecFloat.Binary.ofNatBits 0x3fd45f306dc9c883)
-    (extF (ExecFloat.Binary.ofNatBits w - redK w x))
-
-private theorem q1_pi : |(5734161139222659 / 18014398509481984 : ℝ) - 1 / Real.pi| ≤
-    1.969e-17 := by
-  have h0 := Real.pi_pos
-  obtain ⟨h1, h2⟩ := Mathri.Real.pi_mem96
-  have e : (5734161139222659 / 18014398509481984 : ℝ) - 1 / Real.pi =
-      (5734161139222659 / 18014398509481984 * Real.pi - 1) / Real.pi := by field_simp
-  rw [e, abs_div, abs_of_pos h0, div_le_iff₀ h0, abs_le]
-  constructor <;> linarith only [h1, h2]
-
-/-- **The reduction with one FMA**, whose error is that of `RN64(1/π)`: for small `|x|`. -/
-theorem red1_err {w s : ℕ} {c : ℤ} (hs : s = 6 ∨ s = 7)
-    (hw : F32.Fin32 (ExecFloat.Binary.ofNatBits w : Binary32))
-    (vw : F32.val (ExecFloat.Binary.ofNatBits w : Binary32) = c * 2 ^ (-(s : ℤ)))
-    (hc1 : 12582912 ≤ c) (hc2 : c ≤ 12582976) {x : Binary32} (hx : F32.Fin32 x)
-    (h1 : 1 / 4096 ≤ |F32.val x|) (h2 : |F32.val x| < 1024) :
-    ∃ K : ℤ, (ExecFloat.Binary.toNatBits (redK w x) : ℤ) % 128 = (K + c) % 128 ∧ Fin64 (redR1 w x) ∧
-      |F32.val x / Real.pi - K * 2 ^ (-(s : ℤ))| ≤ 1 / 2 * 2 ^ (-(s : ℤ)) + 1 / 70000 ∧
-      |val (redR1 w x) - (F32.val x / Real.pi - K * 2 ^ (-(s : ℤ)))| ≤
-        1 / 2 ^ 53 * |F32.val x / Real.pi - K * 2 ^ (-(s : ℤ))| + 1.97e-17 * |F32.val x| := by
-  obtain ⟨K, a, -, c, -, f, v⟩ := red_err' hs hw vw hc1 hc2 hx h1 h2
-  obtain ⟨f1, v1⟩ := of_decodes (w := 0x3fd45f306dc9c883) (q := 5734161139222659 / 18014398509481984)
-    (by decide +kernel)
-  push_cast at v1
-  obtain ⟨xf, xv⟩ := ext_spec hx
-  have hp1 : (2 : ℝ) ^ (-(s : ℤ)) ≤ 1 / 64 := by rcases hs with rfl | rfl <;> norm_num
-  set X := F32.val x
-  set ρ := X / Real.pi - K * 2 ^ (-(s : ℤ)) with hρ
-  have hT : |val (extF x) * val (ExecFloat.Binary.ofNatBits 0x3fd45f306dc9c883 : Binary64) +
-      val (extF (ExecFloat.Binary.ofNatBits w - redK w x)) - ρ| ≤ 1.969e-17 * |X| := by
-    rw [xv, v1, v, hρ, show X * (5734161139222659 / 18014398509481984) + -(K * 2 ^ (-(s : ℤ))) -
-      (X / Real.pi - K * 2 ^ (-(s : ℤ))) = (5734161139222659 / 18014398509481984 - 1 / Real.pi) * X by
-        ring, abs_mul]
-    exact mul_le_mul_of_nonneg_right q1_pi (abs_nonneg _)
-  have hTb := abs_sub_abs_le_abs_sub (val (extF x) *
-    val (ExecFloat.Binary.ofNatBits 0x3fd45f306dc9c883 : Binary64) +
-      val (extF (ExecFloat.Binary.ofNatBits w - redK w x))) ρ
-  have hrf : Fin64 (redR1 w x) := fma_fin xf f1 f (by
-    refine le_trans ?_ (one_le_zpow₀ (by norm_num) (by norm_num) : (1 : ℝ) ≤ 2 ^ (1023 : ℤ))
-    linarith only [hTb, hT, c, hp1, h2, abs_nonneg X])
-  have hre := roundAt_err (val (extF x) *
-    val (ExecFloat.Binary.ofNatBits 0x3fd45f306dc9c883 : Binary64) +
-      val (extF (ExecFloat.Binary.ofNatBits w - redK w x)))
-  rw [show Model.roundAt fmt _ = val (redR1 w x) from (fma_val hrf).symm] at hre
-  refine ⟨K, a, hrf, c, ?_⟩
-  have tri := abs_sub_le (val (redR1 w x)) (val (extF x) *
-    val (ExecFloat.Binary.ofNatBits 0x3fd45f306dc9c883 : Binary64) +
-      val (extF (ExecFloat.Binary.ofNatBits w - redK w x))) ρ
   have hη := η_le
   rw [u_eq] at hre
   linarith only [tri, hre, hT, hTb, hη, h1]

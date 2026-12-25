@@ -26,7 +26,6 @@ import Mathri.F32.Cmp
 import Mathri.F64.Err
 import Mathri.Pi.F32.Spec
 import Mathri.Tan.F32.Lower
-import Mathri.F32.EFT
 
 @[expose] public section
 
@@ -271,15 +270,6 @@ private theorem tnF_val {x : Binary32} (h : inRange x = true) :
     linarith only [a, hb, hB, hT]
   obtain ⟨f, v⟩ := rnd_spec kf hv
   exact ⟨_, f, v, hb⟩
-
-/-- **Faithful rounding** of the fast path, without the axiom. -/
-theorem tnF_faithful {x : Binary32} (h : inRange x = true) :
-    F32.Fin32 (tnF x) ∧
-      |F32.val (tnF x) - Real.tan (F32.val x)| ≤ F32.ulp (Real.tan (F32.val x)) := by
-  obtain ⟨v, hf, hv, he⟩ := tnF_val h
-  refine ⟨hf, F32.faithful_of_le (z := v) (by rw [hv]) (le_trans ?_ (F32.half_ulp_rel _))⟩
-  exact (he.trans (tnB_rel h).2.2).trans
-    (mul_le_mul_of_nonneg_right (by norm_num) (abs_nonneg _))
 
 /-! ## The hard cases -/
 

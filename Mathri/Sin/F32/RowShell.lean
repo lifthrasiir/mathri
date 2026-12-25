@@ -1,0 +1,268 @@
+/-
+The shell of the scalar `sinf` and `cosf` at the `pN` tiers, around a kernel on the rows of `mathri_sinf_cr`
+(`Mathri.Sin.F32.CR.Row`), for `|x| < 2^20`:
+
+    r, k0 = the reduction in binary64 (`Mathri.Sin.Row.red20`)
+    y = (float)ker(bits(k0) mod 128, r)
+    sinf: x when |x| < 2^-12, by a select, else y
+
+and another whole program `g` beyond, by a call that is not cold. `RowKerOK` is what it asks of a kernel;
+`rwFn_sin` and `rwFn_cos` are the promises.
+-/
+module
+
+public import Mathri.IR
+public import Mathri.Sin.Spec
+public import Mathri.Cos.Spec
+public import Mathri.Sin.F32.Red20
+public import Mathri.Sin.F32.CR.RowFn
+import Mathri.Sin.F32.P0.Row
+import Mathri.Sin.F32.CR.Tiny
+import Mathri.F32.EFT
+import Mathri.F32.Decode
+import Mathri.F32.Class
+import Mathri.F32.Cmp
+import Mathri.F64.Err
+import Mathri.F64.Bits
+import Mathri.Real.PiBounds
+import Mathri.Sin.F32.CR.RowKernel
+import Mathri.Tan.F32.Lower
+
+@[expose] public section
+
+namespace Mathri.Sin.Row
+
+open Mathri.IR Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
+
+/-! ## The program (`c`: the cosine) -/
+
+/-- `1.5·2^46`, plus `1/2` for the cosine. -/
+def rwC (c : Bool) : Nat := if c then 0x42d8000000000020 else 0x42d8000000000000
+
+/-- The first entry of the row, `8j`. -/
+def rwI (c : Bool) (x : Binary32) : BitVec 32 :=
+  ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (r20K (rwC c) x))).setWidth 32 &&& 127#32) <<< 3
+
+/-- The word of `|x|`. -/
+def rwW (x : Binary32) : BitVec 32 :=
+  BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32
+
+/-- The fast path. -/
+def rwY (ker : BitVec 32 → Binary64 → Binary64) (c : Bool) (x : Binary32) : Binary32 :=
+  rndF (ker (rwI c x) (r20R (rwC c) x))
+
+/-- The whole function in round-to-nearest, with `g` beyond `2^20`. -/
+def rwFn (ker : BitVec 32 → Binary64 → Binary64) (c : Bool) (g : Binary32 → Binary32) (x : Binary32) :
+    Binary32 :=
+  if (rwW x).toNat < (0x49800000#32).toNat then
+    if c then rwY ker c x
+    else if (rwW x).toNat < (0x39800000#32).toNat then x else rwY ker c x
+  else g x
+
+/-- The end of the fast path, in the context `[y, i, r, k0, xd, x]`. -/
+def rwEnd (c : Bool) : Exp [.f32, .u32, .f64, .f64, .f64, .f32] .f32 :=
+  if c then v# 0
+  else .ite (.ult (.and (.bits (v# 5)) (.word 0x7fffffff#32)) (.word 0x39800000#32)) (v# 5) (v# 0)
+
+/-- The program in round-to-nearest, on a kernel with the row's first entry at variable 0 and `r` at 1. -/
+def rwIR (kerIR : {Γ : List Ty} → Exp (.u32 :: .f64 :: Γ) .f64) (c : Bool) (g : Fn1) (name : String) :
+    Exp [.f32] .f32 :=
+  .ite (.expect (.ult (.and (.bits (v# 0)) (.word 0x7fffffff#32)) (.word 0x49800000#32)) true)
+    (.let_ (.ext (v# 0))
+    (.let_ (.fma64 (v# 0) (.f64 0x3fd45f306dc9c883) (.f64 (rwC c)))
+    (.let_ (.fma64 (v# 1) (.f64 0xbc76b01ec5417056)
+      (.fma64 (v# 1) (.f64 0x3fd45f306dc9c883) (.sub64 (.f64 (rwC c)) (v# 0))))
+    (.let_ (.shl (.and (.trunc (.bits64 (v# 1))) (.word 127#32)) 3)
+    (.let_ (.rnd kerIR) (rwEnd c))))))
+    (.call (ps := [.f32]) name .dontCare g.body (.tcons (v# 0) .tnil))
+
+/-- A kernel's term against its model. -/
+def RowKerIR (kerIR : {Γ : List Ty} → Exp (.u32 :: .f64 :: Γ) .f64)
+    (ker : BitVec 32 → Binary64 → Binary64) : Prop :=
+  ∀ {Γ : List Ty} (pool : Nat → Binary32) (i : BitVec 32) (r : Binary64) (ρ : Env Γ),
+    kerIR.evalP pool (.cons i (.cons r ρ)) = ker i r
+
+theorem rwIR_eval {kerIR : {Γ : List Ty} → Exp (.u32 :: .f64 :: Γ) .f64}
+    {ker : BitVec 32 → Binary64 → Binary64} (hk : RowKerIR kerIR ker) (c : Bool) (g : Fn1) (name : String)
+    (x : Binary32) : (rwIR kerIR c g name).eval (.cons x .nil) = rwFn ker c g.run x := by
+  unfold Exp.eval rwIR rwFn rwEnd
+  cases c
+  · simp only [Exp.evalP, Env.get, hk _ _ _ _, decide_eq_true_eq, Bool.false_eq_true, ite_false]
+    rfl
+  · simp only [Exp.evalP, Env.get, hk _ _ _ _, decide_eq_true_eq, ite_true]
+    rfl
+
+/-! ## The value -/
+
+private theorem rwW_toNat (x : Binary32) : (rwW x).toNat = ExecFloat.Binary.toNatBits x % 2 ^ 31 := by
+  rw [rwW, BitVec.toNat_and, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (F32.bits32_lt x),
+    show (0x7fffffff#32).toNat = 2 ^ 31 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod]
+
+private theorem rwW_hi {x : Binary32} (h : (rwW x).toNat < (0x49800000#32).toNat) :
+    F32.Fin32 x ∧ |F32.val x| < 1048576 := by
+  rw [rwW_toNat, show (0x49800000#32).toNat = 0x49800000 from rfl] at h
+  have hx : F32.Fin32 x := F32.fin_of_magword (by omega)
+  have b := F32.word_cmp32 hx (c := 0x49800000) (by norm_num)
+  have e2 : F32.wordAbs32 0x49800000 = 1048576 := by norm_num [F32.wordAbs32]
+  rw [e2] at b
+  exact ⟨hx, b.1 h⟩
+
+private theorem rwW_lo {x : Binary32} (hx : F32.Fin32 x) :
+    ((rwW x).toNat < (0x39800000#32).toNat → |F32.val x| < 1 / 4096) ∧
+      (¬ (rwW x).toNat < (0x39800000#32).toNat → 1 / 4096 ≤ |F32.val x|) := by
+  rw [rwW_toNat, show (0x39800000#32).toNat = 0x39800000 from rfl]
+  have a := F32.word_cmp32 hx (c := 0x39800000) (by norm_num)
+  have e1 : F32.wordAbs32 0x39800000 = 1 / 4096 := by norm_num [F32.wordAbs32]
+  rw [e1] at a
+  refine ⟨a.1, fun h => ?_⟩
+  rcases (not_lt.1 h).lt_or_eq with h | h
+  · exact (a.2.2 h).le
+  · exact (a.2.1 h.symm).ge
+
+private theorem rwC_dec (c : Bool) : Fin64 (ExecFloat.Binary.ofNatBits (rwC c) : Binary64) ∧
+    val (ExecFloat.Binary.ofNatBits (rwC c) : Binary64) =
+      ((6755399441055744 + if c then 32 else 0 : ℤ) : ℝ) / 64 := by
+  cases c
+  · obtain ⟨a, b⟩ := of_decodes (w := 0x42d8000000000000) (q := 105553116266496) (by decide +kernel)
+    exact ⟨a, b.trans (by norm_num)⟩
+  · obtain ⟨a, b⟩ := of_decodes (w := 0x42d8000000000020) (q := 211106232532993 / 2) (by decide +kernel)
+    exact ⟨a, b.trans (by norm_num)⟩
+
+/-- **What the shell asks of a kernel**: for the function `V = sin(π(j/64 + ρ))` and `R` close to `ρ`, the
+rounded value within `2^p` ulp. -/
+def RowKerOK (ker : BitVec 32 → Binary64 → Binary64) (p : ℕ) : Prop :=
+  ∀ {i : BitVec 32} {j : ℕ} {R : Binary64} {ρ V : ℝ}, j < 128 → i.toNat = 8 * j → Fin64 R →
+    |val R| ≤ 1 / 2 ^ 7 + 1 / 2 ^ 16 → |ρ| ≤ 1 / 2 ^ 7 + 1 / 2 ^ 16 →
+    Real.sin (Real.pi * (j / 64 + ρ)) = V →
+    |Real.sin (Real.pi * (j / 64 + val R)) - V| ≤ 1 / 2 ^ 35 * |V| → 1 / 2 ^ 32 ≤ |V| → |V| ≤ 1 →
+    F32.Fin32 (rndF (ker i R)) ∧ |F32.val (rndF (ker i R)) - V| ≤ 2 ^ (p : ℤ) * F32.ulp V
+
+theorem RowKerOK.mono {ker : BitVec 32 → Binary64 → Binary64} {p q : ℕ} (h : RowKerOK ker p) (hq : p ≤ q) :
+    RowKerOK ker q := by
+  intro i j R ρ V h1 h2 h3 h4 h5 h6 h7 h8 h9
+  obtain ⟨a, b⟩ := h h1 h2 h3 h4 h5 h6 h7 h8 h9
+  refine ⟨a, b.trans (mul_le_mul_of_nonneg_right
+    (zpow_le_zpow_right₀ (by norm_num) (by exact_mod_cast hq)) ?_)⟩
+  exact (mul_nonneg (by positivity : (0 : ℝ) ≤ 2 ^ (-24 : ℤ)) (abs_nonneg _)).trans (F32.ulp_ge V)
+
+/-- `π|ρ|` against the result. -/
+theorem rho_le {j : ℕ} (hj : j < 128) {ρ V : ℝ} (hφ : |Real.pi * ρ| ≤ 0.02599)
+    (hV : Real.sin (Real.pi * (j / 64 + ρ)) = V) : |Real.pi * ρ| ≤ 60 * |V| := by
+  have hsq := Real.sin_sq_add_cos_sq (Real.pi * (j / 64))
+  have hS0 : Real.sin (Real.pi * (j / 64)) = 0 ∨ 0.04906 ≤ |Real.sin (Real.pi * (j / 64))| := by
+    rcases sin_rows hj with ⟨-, -, a⟩ | ⟨a, -⟩ | a
+    exacts [.inl a, .inr a, .inr (by linarith only [a])]
+  have q2 := parts_le15 hsq hS0 hφ
+  rw [← Real.sin_add, ← mul_add, hV] at q2
+  rcases hS0 with a | a
+  · have hC1 : |Real.cos (Real.pi * (j / 64))| = 1 := by
+      rw [a] at hsq; rw [← sq_eq_sq₀ (abs_nonneg _) zero_le_one, sq_abs]; linarith only [hsq]
+    have := q2.2
+    rw [abs_mul, hC1, one_mul] at this
+    linarith only [this, abs_nonneg V]
+  · linarith only [q2.1, a, hφ]
+
+/-- **The fast path**, where the result is not tiny. -/
+theorem rwY_spec {ker : BitVec 32 → Binary64 → Binary64} {p : ℕ} (hk : RowKerOK ker p) {c : Bool}
+    {x : Binary32} (h : (rwW x).toNat < (0x49800000#32).toNat)
+    (hl : 1 / 2 ^ 32 ≤ |scR c (F32.val x)|) :
+    F32.Fin32 (rwY ker c x) ∧
+      |F32.val (rwY ker c x) - scR c (F32.val x)| ≤ 2 ^ (p : ℤ) * F32.ulp (scR c (F32.val x)) := by
+  obtain ⟨hx, hhi⟩ := rwW_hi h
+  obtain ⟨hC, vC⟩ := rwC_dec c
+  obtain ⟨K, hw, hR, hρ, hRρ⟩ := red20 hC vC (by split_ifs <;> norm_num) (by split_ifs <;> norm_num) hx hhi
+  set X := F32.val x
+  set ρ := X / Real.pi - K / 64 with hρd
+  set j := ExecFloat.Binary.toNatBits (r20K (rwC c) x) % 128 with hj
+  have hp := Real.pi_pos
+  have hj128 : j < 128 := Nat.mod_lt _ (by norm_num)
+  have hi : (rwI c x).toNat = 8 * j := by
+    have hw64 := toNatBits_lt64 (r20K (rwC c) x)
+    rw [rwI, BitVec.toNat_shiftLeft, BitVec.toNat_and, BitVec.toNat_setWidth, BitVec.toNat_ofNat,
+      Nat.mod_eq_of_lt hw64, show (127#32).toNat = 2 ^ 7 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod,
+      Nat.shiftLeft_eq]
+    omega
+  obtain ⟨t, ht⟩ : ∃ t : ℤ, (j : ℤ) = K + (if c then 32 else 0) - 128 * t :=
+    ⟨(K + (if c then 32 else 0)) / 128, by
+      rw [hj]; push_cast; rw [hw]; cases c <;> simp <;> omega⟩
+  have hV : Real.sin (Real.pi * (j / 64 + ρ)) = scR c X := by
+    have hjr : (j : ℝ) = K + (if c then 32 else 0 : ℤ) - 128 * t := by exact_mod_cast ht
+    have e : Real.pi * (j / 64 + ρ) =
+        X + (if c then Real.pi / 2 else 0) - t * (2 * Real.pi) := by
+      rw [hjr, hρd]
+      cases c <;> norm_num <;> field_simp <;> ring
+    rw [e, Real.sin_sub_int_mul_two_pi, scR]
+    cases c
+    · simp
+    · simp [Real.sin_add_pi_div_two]
+  have hLip := Real.abs_sin_sub_sin_le (Real.pi * (j / 64 + val (r20R (rwC c) x)))
+    (Real.pi * (j / 64 + ρ))
+  rw [hV, ← mul_sub, add_sub_add_left_eq_sub, abs_mul, abs_of_pos hp] at hLip
+  have hρ' : |ρ| ≤ 1 / 2 ^ 7 + 1 / 2 ^ 16 := hρ.trans (by norm_num)
+  have hRb : |val (r20R (rwC c) x)| ≤ 1 / 2 ^ 7 + 1 / 2 ^ 16 := by
+    have a := abs_sub_abs_le_abs_sub (val (r20R (rwC c) x)) ρ
+    linarith only [a, hRρ, hρ, hhi]
+  have h1 : |scR c X| ≤ 1 := by
+    cases c
+    exacts [Real.abs_sin_le_one _, Real.abs_cos_le_one _]
+  refine hk hj128 hi hR hRb hρ' hV ?_ hl h1
+  have a := rho_le hj128 ((phi_le hρ').trans (by norm_num)) hV
+  rw [abs_mul, abs_of_pos hp] at a
+  have b := mul_le_mul_of_nonneg_left hRρ hp.le
+  have d := mul_le_mul_of_nonneg_right Real.pi_le_four (by positivity : 0 ≤ |X| / 2 ^ 100)
+  linarith only [hLip, a, b, d, hl, hhi]
+
+/-! ## The promises -/
+
+private theorem close_x {x : Binary32} (hx : F32.Fin32 x) (h : |F32.val x| < 1 / 4096) (p : ℕ) :
+    |F32.val x - Real.sin (F32.val x)| ≤ 2 ^ (p : ℤ) * F32.ulp (Real.sin (F32.val x)) := by
+  have h0 : |F32.val x - Real.sin (F32.val x)| ≤ F32.ulp (Real.sin (F32.val x)) := by
+    refine F32.faithful_of_le (z := Real.sin (F32.val x)) ?_ ?_
+    · by_cases h0 : F32.val x = 0
+      · rw [h0, Real.sin_zero, sub_self, abs_zero]; exact abs_nonneg _
+      · rw [roundAt_sin_tiny (F32.onGrid_val hx) h0 h]
+    · rw [sub_self, abs_zero]
+      linarith only [(mul_nonneg (by positivity : (0 : ℝ) ≤ 2 ^ (-24 : ℤ)) (abs_nonneg _)).trans
+        (F32.ulp_ge (Real.sin (F32.val x)))]
+  refine h0.trans (le_mul_of_one_le_left ((abs_nonneg _).trans h0) ?_)
+  rw [zpow_natCast]; exact one_le_pow₀ (by norm_num)
+
+private theorem big_not {x : Binary32} (hx : ¬ F32.Fin32 x) : ¬ (rwW x).toNat < (0x49800000#32).toNat :=
+  fun h => hx (rwW_hi h).1
+
+/-- **`sinf`**, over a slow path within `2^p` ulp. -/
+theorem rwFn_sin {ker : BitVec 32 → Binary64 → Binary64} {p : ℕ} (hk : RowKerOK ker p)
+    {g : Binary32 → Binary32} (hg : SinSpecFull g p) : SinSpecFull (rwFn ker false g) p := by
+  refine ⟨fun x hx => ?_, fun x hx => ?_, fun x hx h0 => ?_⟩ <;>
+    simp only [rwFn, Bool.false_eq_true, ite_false]
+  · split_ifs with h h'
+    · exact ⟨hx, close_x hx ((rwW_lo hx).1 h') p⟩
+    · exact rwY_spec (c := false) hk h (Mathri.Tan.f32_sincos_lower (F32.onGrid_val hx)
+        (by norm_num; exact (rwW_lo hx).2 h') ((rwW_hi h).2.trans_le (by norm_num))).1
+    · exact hg.1 x hx
+  · rw [ite_eq_right (big_not hx)]; exact hg.2.1 x hx
+  · split_ifs with h h'
+    · rfl
+    · have := (rwW_lo hx).2 h'; rw [h0, abs_zero] at this; norm_num at this
+    · exact hg.2.2 x hx h0
+
+/-- **`cosf`**, over a slow path within `2^p` ulp. -/
+theorem rwFn_cos {ker : BitVec 32 → Binary64 → Binary64} {p : ℕ} (hk : RowKerOK ker p)
+    {g : Binary32 → Binary32} (hg : Mathri.Cos.CosSpecFull g p) :
+    Mathri.Cos.CosSpecFull (rwFn ker true g) p := by
+  refine ⟨fun x hx => ?_, fun x hx => ?_⟩ <;> simp only [rwFn, ite_true]
+  · split_ifs with h
+    · refine rwY_spec (c := true) hk h ?_
+      change _ ≤ |Real.cos (F32.val x)|
+      by_cases h' : (rwW x).toNat < (0x39800000#32).toNat
+      · have a := (rwW_lo hx).1 h'
+        have b := Real.one_sub_sq_div_two_le_cos (x := F32.val x)
+        have d : F32.val x ^ 2 ≤ 1 := by
+          rw [← sq_abs]; exact pow_le_one₀ (abs_nonneg _) (by linarith only [a])
+        exact le_trans (by linarith only [b, d]) (le_abs_self _)
+      · exact (Mathri.Tan.f32_sincos_lower (F32.onGrid_val hx)
+          (by norm_num; exact (rwW_lo hx).2 h') ((rwW_hi h).2.trans_le (by norm_num))).2.1
+    · exact hg.1 x hx
+  · rw [ite_eq_right (big_not hx)]; exact hg.2 x hx
+
+end Mathri.Sin.Row
