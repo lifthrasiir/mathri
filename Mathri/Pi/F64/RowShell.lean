@@ -52,26 +52,21 @@ def rowShellIR {τ : Ty} (ex rest : Exp [.u32, .f64, .f64, .u64, .u64, .f64] τ)
          (.zext (.and (v# 0) (.word 63#32)))) (.word 1#64)) ex rest)
     (.call (ps := [.f64]) sname .cold slow (.tcons (v# 2) .tnil))
 
-/-- `ex` gives `E` of the exact value, `rest` gives `R x i t`. -/
-def RowParts {τ : Ty} (cos : Bool) (ex rest : Exp [.u32, .f64, .f64, .u64, .u64, .f64] τ)
-    (E : Binary64 → τ.denote) (R : Binary64 → BitVec 32 → Binary64 → τ.denote) : Prop :=
-  ∀ (i : BitVec 32) (t kf : Binary64) (ax ux : BitVec 64) (x : Binary64),
-    ex.evalP (fun w => ExecFloat.Binary.ofNatBits w)
-      (.cons i (.cons t (.cons kf (.cons ax (.cons ux (.cons x .nil)))))) = E (ppExactVal cos ux i) ∧
-    rest.evalP (fun w => ExecFloat.Binary.ofNatBits w)
-      (.cons i (.cons t (.cons kf (.cons ax (.cons ux (.cons x .nil)))))) = R x i t
-
-/-- **The three ways out.** -/
-theorem rowShell_cases {τ : Ty} {cos : Bool} {ex rest : Exp [.u32, .f64, .f64, .u64, .u64, .f64] τ}
-    {E : Binary64 → τ.denote} {R : Binary64 → BitVec 32 → Binary64 → τ.denote}
-    (h : RowParts cos ex rest E R) (sname : String) (slow : Exp [.f64] τ) (x : Binary64) :
+/-- **The three ways out**: `slow`; an exact result, `V` of the word of `x` and the index, where `2x` is
+an integer; the rest `R x i t`. -/
+theorem rowShell_out {τ : Ty} {ex rest : Exp [.u32, .f64, .f64, .u64, .u64, .f64] τ}
+    {V : BitVec 64 → BitVec 32 → τ.denote} {R : Binary64 → BitVec 32 → Binary64 → τ.denote}
+    (h : ∀ (i : BitVec 32) (t kf : Binary64) (ax ux : BitVec 64) (x : Binary64),
+      ex.evalP (fun w => ExecFloat.Binary.ofNatBits w)
+        (.cons i (.cons t (.cons kf (.cons ax (.cons ux (.cons x .nil)))))) = V ux i ∧
+      rest.evalP (fun w => ExecFloat.Binary.ofNatBits w)
+        (.cons i (.cons t (.cons kf (.cons ax (.cons ux (.cons x .nil)))))) = R x i t)
+    (sname : String) (slow : Exp [.f64] τ) (x : Binary64) :
     let y := (rowShellIR ex rest sname slow).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil)
     y = slow.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) ∨
-    (Fin64 x ∧ ∃ v, y = E v ∧
-      (cos = false → ((∀ n : ℤ, val x ≠ n) → Fin64 v ∧ val v = Real.sin (Real.pi * val x)) ∧
-        (∀ n : ℤ, val x = n → ExecFloat.Binary.toNatBits v = zeroOf64 x)) ∧
-      (cos = true → ((∀ n : ℤ, val x ≠ n + 1 / 2) → Fin64 v ∧ val v = Real.cos (Real.pi * val x)) ∧
-        (∀ n : ℤ, val x = n + 1 / 2 → ExecFloat.Binary.toNatBits v = 0))) ∨
+    (Fin64 x ∧ ∃ (i : BitVec 32) (K : ℤ) (t : Binary64), (i.toNat : ℤ) % 256 = K % 256 ∧ Fin64 t ∧
+      val t = val x - (K : ℝ) / 128 ∧ |val t| ≤ 1 / 256 ∧ ppExact t i ∧ (∃ n : ℤ, 2 * val x = n) ∧
+      y = V (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)) i) ∨
     (Fin64 x ∧ (2 : ℝ) ^ (-60 : ℤ) ≤ |val x| ∧ |val x| < 2 ^ 43 ∧ (∀ n : ℤ, 2 * val x ≠ n) ∧
       ∃ (i : BitVec 32) (K : ℤ) (t : Binary64), (i.toNat : ℤ) % 256 = K % 256 ∧ Fin64 t ∧
         val t = val x - (K : ℝ) / 128 ∧ |val t| ≤ 1 / 256 ∧
@@ -80,7 +75,7 @@ theorem rowShell_cases {τ : Ty} {cos : Bool} {ex rest : Exp [.u32, .f64, .f64, 
   have hy : y = if ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64) -
         wLoPi).toNat < wSpanPi.toNat then
       if ppExact (ppRed45 x).1 (ppIdx (ppRed45 x).2) then
-        E (ppExactVal cos (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)) (ppIdx (ppRed45 x).2))
+        V (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)) (ppIdx (ppRed45 x).2)
       else R x (ppIdx (ppRed45 x).2) (ppRed45 x).1
       else slow.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) := by
     simp only [y, rowShellIR, Exp.evalP, Env.get, Env.pushT, decide_eq_true_eq]
@@ -104,12 +99,38 @@ theorem rowShell_cases {τ : Ty} {cos : Bool} {ex rest : Exp [.u32, .f64, .f64, 
     by_cases hex : ppExact (ppRed45 x).1 (ppIdx (ppRed45 x).2)
     · left
       rw [ite_eq_left hex] at hy
-      exact ⟨hx, _, hy, ppExactVal_spec cos hx ft vt hidx htb hex⟩
+      exact ⟨hx, _, K, _, hidx, ft, vt, htb, hex, (ppExact45_iff ft vt hidx htb).1 hex, hy⟩
     · right
       rw [ite_eq_right hex] at hy
       exact ⟨hx, hlo, hhi, fun n h => hex ((ppExact45_iff ft vt hidx htb).2 ⟨n, h⟩), _, K, _, hidx, ft,
         vt, htb, hz, hy⟩
   · left; rw [hy, ite_eq_right hfast]
+
+/-- `rowShell_out` for `sinpi` and `cospi`: the exact result is `E` of a double that is it. -/
+theorem rowShell_cases {τ : Ty} {cos : Bool} {ex rest : Exp [.u32, .f64, .f64, .u64, .u64, .f64] τ}
+    {E : Binary64 → τ.denote} {R : Binary64 → BitVec 32 → Binary64 → τ.denote}
+    (h : ∀ (i : BitVec 32) (t kf : Binary64) (ax ux : BitVec 64) (x : Binary64),
+      ex.evalP (fun w => ExecFloat.Binary.ofNatBits w)
+        (.cons i (.cons t (.cons kf (.cons ax (.cons ux (.cons x .nil)))))) = E (ppExactVal cos ux i) ∧
+      rest.evalP (fun w => ExecFloat.Binary.ofNatBits w)
+        (.cons i (.cons t (.cons kf (.cons ax (.cons ux (.cons x .nil)))))) = R x i t)
+    (sname : String) (slow : Exp [.f64] τ) (x : Binary64) :
+    let y := (rowShellIR ex rest sname slow).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil)
+    y = slow.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) ∨
+    (Fin64 x ∧ ∃ v, y = E v ∧
+      (cos = false → ((∀ n : ℤ, val x ≠ n) → Fin64 v ∧ val v = Real.sin (Real.pi * val x)) ∧
+        (∀ n : ℤ, val x = n → ExecFloat.Binary.toNatBits v = zeroOf64 x)) ∧
+      (cos = true → ((∀ n : ℤ, val x ≠ n + 1 / 2) → Fin64 v ∧ val v = Real.cos (Real.pi * val x)) ∧
+        (∀ n : ℤ, val x = n + 1 / 2 → ExecFloat.Binary.toNatBits v = 0))) ∨
+    (Fin64 x ∧ (2 : ℝ) ^ (-60 : ℤ) ≤ |val x| ∧ |val x| < 2 ^ 43 ∧ (∀ n : ℤ, 2 * val x ≠ n) ∧
+      ∃ (i : BitVec 32) (K : ℤ) (t : Binary64), (i.toNat : ℤ) % 256 = K % 256 ∧ Fin64 t ∧
+        val t = val x - (K : ℝ) / 128 ∧ |val t| ≤ 1 / 256 ∧
+        (∃ z : ℤ, 128 * val t = z * 2 ^ (-105 : ℤ)) ∧ y = R x i t) := by
+  rcases rowShell_out (V := fun ux i => E (ppExactVal cos ux i)) h sname slow x with
+    h1 | ⟨hx, i, K, t, hidx, ft, vt, htb, hex, -, h1⟩ | h1
+  · exact .inl h1
+  · exact .inr (.inl ⟨hx, _, h1, ppExactVal_spec cos hx ft vt hidx htb hex⟩)
+  · exact .inr (.inr h1)
 
 /-- What a rest is asked: `P y v` of its result `y` at the value `v = sin(πx)` or `cos(πx)`, given
 `v = sin X`, `X` at the row `i` or `i + 64`. -/

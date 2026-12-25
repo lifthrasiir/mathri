@@ -19,12 +19,12 @@ set_option maxRecDepth 20000
 /-! ## The polynomials -/
 
 /-- `x ∈ [lo, hi]`, for powers of π through its enclosure. -/
-private theorem pi_pow_mem (k : ℕ) : (piLo : ℝ) ^ k ≤ Real.pi ^ k ∧ Real.pi ^ k ≤ (piHi : ℝ) ^ k := by
+theorem pi_pow_mem (k : ℕ) : (piLo : ℝ) ^ k ≤ Real.pi ^ k ∧ Real.pi ^ k ≤ (piHi : ℝ) ^ k := by
   have p0 : (0 : ℝ) ≤ piLo := by unfold piLo; push_cast; positivity
   exact ⟨pow_le_pow_left₀ p0 piLo_lt.le k, pow_le_pow_left₀ Real.pi_pos.le lt_piHi.le k⟩
 
 /-- A coefficient `c` against `π^k·q`, from the two ends of the enclosure. -/
-private theorem coef_near {c q e : ℚ} (k : ℕ) (h : |c - piLo ^ k * q| ≤ e) (h' : |c - piHi ^ k * q| ≤ e) :
+theorem coef_near {c q e : ℚ} (k : ℕ) (h : |c - piLo ^ k * q| ≤ e) (h' : |c - piHi ^ k * q| ≤ e) :
     |(c : ℝ) - Real.pi ^ k * q| ≤ e := by
   have h1 := (Rat.cast_le (K := ℝ)).2 h
   have h2 := (Rat.cast_le (K := ℝ)).2 h'
