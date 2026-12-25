@@ -137,7 +137,8 @@ theorem lf_width {B φ cE W v2 M h l e w st δ : ℝ} (hB0 : 0 ≤ B) (hφ : 0 �
     (hw : Rnd w (|h| * (1 / 2 ^ 70))) (he : Rnd e (v2 * (cE / 2 ^ 53) + w))
     (hδ : δ ≤ (41 / 10 * B + φ) / 2 ^ 53 * W + (9 / 10 / 2 ^ 70 + 1 / 2 ^ 75) * M)
     (hl : |l| ≤ 102 / 100 * B * W + M / 2 ^ 23) :
-    0 ≤ e ∧ e ≤ 1 ∧ δ + (|l| + e) / 2 ^ 53 + 1 / 2 ^ 200 ≤ e := by
+    0 ≤ e ∧ e ≤ 1 ∧ δ + (|l| + e) / 2 ^ 53 + 1 / 2 ^ 200 ≤ e ∧
+      e ≤ cE * W / 2 ^ 53 * (1 + 1 / 2 ^ 50) + M / 2 ^ 70 * (1 + 1 / 2 ^ 48) := by
   have hcE : 0 ≤ cE := by linarith only [hc, hB0, hφ]
   have hcW : 0 ≤ cE * W := mul_nonneg hcE hW0
   have hcW1 : cE * W ≤ 16 / 2 ^ 14 := by
@@ -174,7 +175,7 @@ theorem lf_width {B φ cE W v2 M h l e w st δ : ℝ} (hB0 : 0 ≤ B) (hφ : 0 �
   have hc' := mul_le_mul_of_nonneg_right hc hW0
   have hBW : 0 ≤ B * W := mul_nonneg hB0 hW0
   have hφW : 0 ≤ φ * W := mul_nonneg hφ hW0
-  refine ⟨by linarith only [r1, hcW, hM0], by linarith only [r2, hcW1, hM1], ?_⟩
+  refine ⟨by linarith only [r1, hcW, hM0], by linarith only [r2, hcW1, hM1], ?_, r2⟩
   linarith only [hδ, hl, r1, r2, hc', hM0, hcW, hBW, hW0, hφW]
 
 end Mathri.Log

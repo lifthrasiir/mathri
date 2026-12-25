@@ -40,6 +40,16 @@ def lfD (P : LFWords) (X T : Binary64) : Binary64 := T * (lfSc X * l64Tab P.R (l
 def lfDA (P : LFWords) (X T : Binary64) : Binary64 :=
   lfLo P X + ExecFloat.Binary.fma (-(lfV P X)) (lfD P X T) (lfD P X T)
 
+/-- The head `h` of the kernel. -/
+def lfH (P : LFWords) (X : Binary64) : Binary64 := lfS P X + lfV P X
+
+/-- The tail `l` of the kernel. -/
+noncomputable def lfT (P : LFWords) (X T : Binary64) : Binary64 :=
+  lfL P (lfV P X) (lfV P X * lfV P X) (((lfS P X - lfH P X) + lfV P X) + lfDA P X T)
+
+/-- The width `e` of the kernel. -/
+def lfW (P : LFWords) (X : Binary64) : Binary64 := lfE P (lfV P X * lfV P X) (lfH P X)
+
 /-- `f` of `log(X + T)`, or `slow`. -/
 noncomputable def lfDD (P : LFWords) (X T : Binary64) (f : Binary64 → Binary64) (slow : Binary64) : Binary64 :=
   lfEndF P (lfV P X) (lfS P X) (lfV P X) (lfDA P X T) f slow
@@ -81,17 +91,18 @@ private theorem lfSc_spec {X : Binary64} {k : ℤ} (hk : (lfK X).toNat = k + 102
   exact ⟨f, by rw [v, lf_wordAbs_exp, show ((2047 - q : ℕ) : ℤ) - 1023 = -k by omega]⟩
 
 set_option maxHeartbeats 1000000 in
-/-- **The kernel**: where the test passes, `h + l` is `RN(Y)`, for `Y` within `2^-71·|Y|` of
-`log(X + T)`. -/
-theorem lfDD_spec {P : LFWords} {Llo Lhi ch cl c0h c0l κ B φ cE p0 p1 p2 p3 p4 p5 : ℚ}
+/-- **The kernel** without its test: `h + l` near `Y`, for `Y` within `2^-71·|Y|` of `log(X + T)`,
+and `v²` against `|s + v|`. -/
+theorem lfDD_near {P : LFWords} {Llo Lhi ch cl c0h c0l κ B φ cE p0 p1 p2 p3 p4 p5 : ℚ}
     (hI : LFInst P 1 Llo Lhi ch cl c0h c0l) (hQ : LFPoly P (lfG 1) κ B φ cE p0 p1 p2 p3 p4 p5)
     {X T : Binary64} {Y : ℝ} (hκ : κ ≤ 13 / 4) (fX : Fin64 X) (fT : Fin64 T)
     (hX0 : 2 ^ (-1022 : ℤ) ≤ val X)
     (hX1 : val X ≤ 2 ^ (1020 : ℤ)) (hT : |val T| ≤ κ / 2 ^ 53 * val X)
-    (hY0 : 1 / 2 ^ 27 ≤ |Y|) (hY : |Real.log (val X + val T) - Y| ≤ |Y| / 2 ^ 71)
-    (hs : ¬ 0 < (lfOut P (lfV P X) (lfS P X) (lfV P X) (lfDA P X T)).2.toNat) :
-    Fin64 (lfOut P (lfV P X) (lfS P X) (lfV P X) (lfDA P X T)).1 ∧
-      val (lfOut P (lfV P X) (lfS P X) (lfV P X) (lfDA P X T)).1 = Model.roundAt fmt Y := by
+    (hY0 : 1 / 2 ^ 27 ≤ |Y|) (hY : |Real.log (val X + val T) - Y| ≤ |Y| / 2 ^ 71) :
+    LFNear (lfH P X) (lfT P X T) (lfW P X) cE B (val (lfV P X) * val (lfV P X))
+      |val (lfS P X) + val (lfV P X)| Y ∧
+      val (lfV P X) * val (lfV P X) ≤ 1696 / 100000 * |val (lfS P X) + val (lfV P X)| ∧
+      1 / 2 ^ 60 ≤ |val (lfS P X) + val (lfV P X)| := by
   obtain ⟨k, r, h⟩ := lfRed_spec hI fX hX0
   have hv := h.hv
   have fv := h.fv
@@ -181,7 +192,7 @@ theorem lfDD_spec {P : LFWords} {Llo Lhi ch cl c0h c0l κ B φ cE p0 p1 p2 p3 p4
   obtain ⟨fa, va⟩ := add_ok h.flo fd1 (by
     have := abs_add_le (val (lfLo P X)) (val d1); linarith only [this, hlo1, b1])
   have ra : Rnd (val (lfLo P X + d1)) (val (lfLo P X) + val d1) := by rw [Rnd, va]; exact rn_err _
-  unfold lfDA at hs ⊢
+  unfold lfT lfW lfH lfDA
   have hG : lfG 1 (val (lfV P X)) = Real.log (1 + val (lfV P X)) - val (lfV P X) := by
     rw [lfG, div_one]
   have hvv : val (lfV P X) = 0 ∨ 1 / 2 ^ 100 ≤ |val (lfV P X)| :=
@@ -243,8 +254,17 @@ theorem lfDD_spec {P : LFWords} {Llo Lhi ch cl c0h c0l κ B φ cE p0 p1 p2 p3 p4
   have hlod : |val (lfLo P X) + val d1| ≤ |val (lfS P X) + val (lfV P X)| / 2 ^ 28 + 83 / 100 / 2 ^ 51 :=
     (abs_add_le _ _).trans (add_le_add hlo b1)
   obtain ⟨ea, ba⟩ := ra.abs_le hlod
-  refine lfOut_spec hQ fv h.fs fv fa hv h.hsg h.hsb hv1 hvv (by linarith only [hM, hY0])
-    (by linarith only [hM, hY0, ba]) ?_ hs
+  refine ⟨lfOut_near hQ fv h.fs fv fa hv h.hsg h.hsb hv1 hvv (by linarith only [hM, hY0])
+    (by linarith only [hM, hY0, ba]) ?_, ?_, by linarith only [hM, hY0]⟩
+  swap
+  · have w1 := mul_le_mul_of_nonneg_right hv (abs_nonneg (val (lfV P X)))
+    rw [abs_mul_abs_self] at w1
+    rcases h.hs with ⟨s0, -, -, -⟩ | ⟨s1, -, -⟩
+    · rw [s0, zero_add]; linarith only [w1, abs_nonneg (val (lfV P X))]
+    · rw [mul_one] at s1
+      have := abs_sub_abs_le_abs_sub (val (lfS P X)) (-val (lfV P X))
+      rw [abs_neg, sub_neg_eq_add] at this
+      linarith only [this, s1, hv, w1]
   rw [hG]
   have e : val (lfS P X) + val (lfV P X) + val (lfLo P X + d1) +
       (Real.log (1 + val (lfV P X)) - val (lfV P X)) - Y =
@@ -258,6 +278,19 @@ theorem lfDD_spec {P : LFWords} {Llo Lhi ch cl c0h c0l κ B φ cE p0 p1 p2 p3 p4
   have a2 := abs_add_le (val (lfLo P X + d1) - (val (lfLo P X) + val d1))
       (val (lfS P X) + val (lfLo P X) - (k * Real.log 2 - Real.log r))
   linarith only [a1, a2, ea, hs4, hreal, hM, hY0]
+
+/-- **The kernel**: where the test passes, `h + l` is `RN(Y)`, for `Y` within `2^-71·|Y|` of
+`log(X + T)`. -/
+theorem lfDD_spec {P : LFWords} {Llo Lhi ch cl c0h c0l κ B φ cE p0 p1 p2 p3 p4 p5 : ℚ}
+    (hI : LFInst P 1 Llo Lhi ch cl c0h c0l) (hQ : LFPoly P (lfG 1) κ B φ cE p0 p1 p2 p3 p4 p5)
+    {X T : Binary64} {Y : ℝ} (hκ : κ ≤ 13 / 4) (fX : Fin64 X) (fT : Fin64 T)
+    (hX0 : 2 ^ (-1022 : ℤ) ≤ val X)
+    (hX1 : val X ≤ 2 ^ (1020 : ℤ)) (hT : |val T| ≤ κ / 2 ^ 53 * val X)
+    (hY0 : 1 / 2 ^ 27 ≤ |Y|) (hY : |Real.log (val X + val T) - Y| ≤ |Y| / 2 ^ 71)
+    (hs : ¬ 0 < (lfOut P (lfV P X) (lfS P X) (lfV P X) (lfDA P X T)).2.toNat) :
+    Fin64 (lfOut P (lfV P X) (lfS P X) (lfV P X) (lfDA P X T)).1 ∧
+      val (lfOut P (lfV P X) (lfS P X) (lfV P X) (lfDA P X T)).1 = Model.roundAt fmt Y :=
+  (lfDD_near hI hQ hκ fX fT hX0 hX1 hT hY0 hY).1.ziv (lf_eq_of_xor hs)
 
 /-- `lfDD`, from its slow path. -/
 theorem lfDD_of {P : LFWords} {X T slow : Binary64} {f : Binary64 → Binary64} {Q : Binary64 → Prop}
