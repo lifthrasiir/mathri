@@ -203,7 +203,7 @@ theorem getD_dq32 {ws : List ℕ} (h : ws.all isFinW32 = true) (i : ℕ) :
   | none => decide +kernel
   | some w => exact List.all_eq_true.1 h _ (List.mem_of_getElem? hi)
 
-/-! ## Degrees 3 and 1 -/
+/-! ## Degrees 3, 2 and 1 -/
 
 /-- `c₀ + c₁h`. -/
 def Tr.lin : Tr := .fma .h (.c 1) (.c 0)
@@ -216,6 +216,17 @@ theorem Tr.cub_real (h : ℝ) {cs : List ℚ} (hl : cs.length = 4) :
   match cs, hl with
   | [q0, q1, q2, q3], _ =>
     simp only [Tr.cub, Tr.real, Mathri.Real.pv_cons, Mathri.Real.pv_nil,
+      List.getD_cons_zero, List.getD_cons_succ]
+    ring
+
+/-- `c₀ + h(c₁ + c₂h)`. -/
+def Tr.sq : Tr := .fma .h (.fma .h (.c 2) (.c 1)) (.c 0)
+
+theorem Tr.sq_real (h : ℝ) {cs : List ℚ} (hl : cs.length = 3) :
+    Tr.sq.real h cs = Mathri.Real.pv cs h := by
+  match cs, hl with
+  | [q0, q1, q2], _ =>
+    simp only [Tr.sq, Tr.real, Mathri.Real.pv_cons, Mathri.Real.pv_nil,
       List.getD_cons_zero, List.getD_cons_succ]
     ring
 

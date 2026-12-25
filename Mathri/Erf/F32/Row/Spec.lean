@@ -42,7 +42,7 @@ def row32OK (W : Row32) (t : Tr) (n : ℕ) (κ σ ρ : ℚ) (low : ℚ → ℚ �
 /-- **A cell**, on the reduced argument. -/
 theorem row32_cell {W : Row32} {t : Tr} {n : ℕ} {κ σ ρ : ℚ} {low : ℚ → ℚ → ℚ → ℚ}
     (ht : ∀ (h : ℝ) (ws : List ℕ), ws.length = n → t.real h (ws.map dq32) = pv (ws.map dq32) h)
-    (hJ : W.J ≤ 2 ^ 10) (hN : W.N ≤ 2 ^ 11) {x : Binary32} (hi : (magI 4 W.J x).toNat < W.N) {C : CellC}
+    (hw : W.w = 4) (hJ : W.J ≤ 2 ^ 10) (hN : W.N ≤ 2 ^ 11) {x : Binary32} (hi : (magI 4 W.J x).toNat < W.N) {C : CellC}
     (hC : row32OK W t n κ σ ρ low (magI 4 W.J x).toNat C = true) :
     Fin32 (W.ker t n x) ∧ ∃ a b : ℚ, a ≤ val x - cen32 W.J (magI 4 W.J x).toNat ∧
       val x - cen32 W.J (magI 4 W.J x).toNat ≤ b ∧
@@ -56,6 +56,7 @@ theorem row32_cell {W : Row32} {t : Tr} {n : ℕ} {κ σ ρ : ℚ} {low : ℚ �
     unfold cen32; push_cast; norm_num
   rw [hc] at hd hv
   unfold Row32.ker
+  rw [hw]
   rw [← hib] at h2
   obtain ⟨yf, a, b, ha, hb, hy⟩ := cell32OK_spec (fun h => ht h _ (by simp [Row32.row])) h1 h2 hf
     (by rw [hv]; push_cast; exact hd.trans (by norm_num))

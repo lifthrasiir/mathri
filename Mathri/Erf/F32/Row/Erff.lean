@@ -33,7 +33,7 @@ def erffTailIR : Exp [.u32, .f32, .f32] .f32 :=
     (v# 2)
 
 /-- The rows of `erff`, 4 words each. -/
-def erffW (T : List (BitVec 32)) : Row32 := ⟨62, 125, 2, T⟩
+def erffW (T : List (BitVec 32)) : Row32 := ⟨62, 125, 2, T, 4⟩
 
 /-- The program of degree 3. -/
 def erffCubFn (T : List (BitVec 32)) (name : String) : Fn1 :=
@@ -168,6 +168,7 @@ theorem erffRow_spec {T : List (BitVec 32)} {t : Tr} {n : ℕ} {ρ : ℚ} {p : �
       intro w hw ⟨h1, h2⟩
       rw [← hw, ExecFloat.Binary.ofNatBits_toNatBits] at h1 h2
       unfold Row32.fn
+      rw [show (erffW T).w = 4 from rfl]
       rw [ite_eq_left h1, ← ExecFloat.Binary.ofNatBits_toNatBits ((erffW T).ker t n x), h2,
         ExecFloat.Binary.ofNatBits_toNatBits]
     rcases (by omega : ExecFloat.Binary.toNatBits x = 0 ∨
@@ -191,10 +192,11 @@ theorem erffRow_spec {T : List (BitVec 32)} {t : Tr} {n : ℕ} {ρ : ℚ} {p : �
           apply BitVec.eq_of_toNat_eq; rw [h62]; rfl
         have := h.zero _ hf (by rw [hv]; exact h0) (by rw [hv]; exact hd.trans (by norm_num))
         unfold Row32.ker
+        rw [show (erffW T).w = 4 from rfl]
         rw [hib]
         rwa [hv] at this
       · obtain ⟨C, hC⟩ := h.cells _ hi h62
-        obtain ⟨yf, a, b, ha, hb, hy⟩ := row32_cell h.real (by unfold erffW; norm_num)
+        obtain ⟨yf, a, b, ha, hb, hy⟩ := row32_cell h.real rfl (by unfold erffW; norm_num)
           (by unfold erffW; norm_num) hi hC
         push_cast at hy
         rw [zero_add, one_mul] at hy

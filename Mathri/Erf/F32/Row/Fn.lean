@@ -1,10 +1,10 @@
 /-
-A function evaluated in binary32 on cells of width `1/16` (docs/erff.md), to nearest: the programs of
-the `pN` tiers of `erff` and `erfcf` with FMA.
+A function evaluated in binary32 on cells of width `2^-w` (docs/erff.md), to nearest: the programs of
+the `pN` tiers of `erff` (`w = 4`) and `erfcf` (`w = 6`) with FMA.
 
-    s = x + 1.5·2^19,   i = word(s) - (word(1.5·2^19) - J)     the cell centred on (i - J)/16
-    i < N:      h = x - (s - 1.5·2^19)                         exact, |h| ≤ 1/32
-                a scheme of low degree in h on the row i       `Mathri.Erf.Tr.cub`, `Mathri.Erf.Tr.lin`
+    s = x + 1.5·2^(23-w),   i = word(s) - (word(1.5·2^(23-w)) - J)     the cell centred on (i - J)/2^w
+    i < N:      h = x - (s - 1.5·2^(23-w))                     exact, |h| ≤ 2^-(w+1)
+                a scheme of low degree in h on the row i       `Tr.cub`, `Tr.sq`, `Tr.lin`
     otherwise   `out`
 
 One table holds the rows, `2^k` binary32 words each, for both signs of `x`: there is no absolute value
@@ -22,12 +22,13 @@ namespace Mathri.Erf
 
 open Mathri.IR FloatLib.Floats
 
-/-- The rows: the first cell is centred on `-J/16`, there are `N`, of `2^k` words in the table `T`. -/
+/-- The rows: the first cell is centred on `-J/2^w`, there are `N`, of `2^k` words in the table `T`. -/
 structure Row32 where
   J : ℕ
   N : ℕ
   k : ℕ
   T : List (BitVec 32)
+  w : ℕ
 
 /-- The first `n` words of the row `i`. -/
 def Row32.row (W : Row32) (n : ℕ) (i : BitVec 32) : List ℕ :=
@@ -41,11 +42,11 @@ theorem Row32.row_getD (W : Row32) (i : BitVec 32) {n m : ℕ} (hm : m < n) :
 
 /-- The value of the scheme `t` on `n` words of the row of `x`. -/
 def Row32.ker (W : Row32) (t : Tr) (n : ℕ) (x : Binary32) : Binary32 :=
-  t.flt32 (x - magT 4 x) (W.row n (magI 4 W.J x))
+  t.flt32 (x - magT W.w x) (W.row n (magI W.w W.J x))
 
 /-- The model: the rows, elsewhere `g`. -/
 def Row32.fn (W : Row32) (t : Tr) (n : ℕ) (g : Binary32 → Binary32) (x : Binary32) : Binary32 :=
-  if (magI 4 W.J x).toNat < W.N then W.ker t n x else g x
+  if (magI W.w W.J x).toNat < W.N then W.ker t n x else g x
 
 section
 variable {Γ : List Ty}
@@ -59,6 +60,11 @@ def cubIR (k : ℕ) (T : List (BitVec 32)) : Exp (.f32 :: .u32 :: Γ) .f32 :=
   .let_ (.shl (v# 1) k) <|
   -- [r, h, i, …]
   .fma (v# 1) (.fma (v# 1) (.fma (v# 1) (r32IR T .zero 3) (r32IR T .zero 2)) (r32IR T .zero 1)) (r32IR T .zero 0)
+
+/-- The degree 2, on `[h, i, …]`. -/
+def sqIR (k : ℕ) (T : List (BitVec 32)) : Exp (.f32 :: .u32 :: Γ) .f32 :=
+  .let_ (.shl (v# 1) k) <|
+  .fma (v# 1) (.fma (v# 1) (r32IR T .zero 2) (r32IR T .zero 1)) (r32IR T .zero 0)
 
 /-- The degree 1, on `[h, i, …]`. -/
 def linIR (k : ℕ) (T : List (BitVec 32)) : Exp (.f32 :: .u32 :: Γ) .f32 :=
@@ -85,6 +91,12 @@ theorem cubIR_eval (W : Row32) {Γ : List Ty} (h : Binary32) (i : BitVec 32) (ρ
     W.row_getD i (show 3 < 4 by norm_num)]
   rfl
 
+theorem sqIR_eval (W : Row32) {Γ : List Ty} (h : Binary32) (i : BitVec 32) (ρ : Env Γ) :
+    (sqIR W.k W.T).evalP r32Pool (.cons h (.cons i ρ)) = Tr.sq.flt32 h (W.row 3 i) := by
+  simp only [Tr.sq, Tr.flt32, W.row_getD i (show 0 < 3 by norm_num),
+    W.row_getD i (show 1 < 3 by norm_num), W.row_getD i (show 2 < 3 by norm_num)]
+  rfl
+
 theorem linIR_eval (W : Row32) {Γ : List Ty} (h : Binary32) (i : BitVec 32) (ρ : Env Γ) :
     (linIR W.k W.T).evalP r32Pool (.cons h (.cons i ρ)) = Tr.lin.flt32 h (W.row 2 i) := by
   simp only [Tr.lin, Tr.flt32, W.row_getD i (show 0 < 2 by norm_num),
@@ -99,7 +111,7 @@ theorem row32IR_eval (W : Row32) (hN : W.N < 2 ^ 32) (t : Tr) (n : ℕ)
       body.evalP r32Pool (.cons h (.cons i ρ)) = t.flt32 h (W.row n i))
     (ho : ∀ (i : BitVec 32) (s : Binary32),
       out.evalP r32Pool (.cons i (.cons s (.cons x .nil))) = g x) :
-    (row32IR (magW 4) (magW 4 - W.J) W.N body out).evalP r32Pool (.cons x .nil) =
+    (row32IR (magW W.w) (magW W.w - W.J) W.N body out).evalP r32Pool (.cons x .nil) =
       W.fn t n g x := by
   simp only [row32IR, Exp.evalP, Env.get, decide_eq_true_eq, hb, ho]
   rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt hN]

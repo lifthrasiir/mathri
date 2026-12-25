@@ -59,7 +59,7 @@ private theorem onGrid_near {X T δ : ℝ} (hX : OnGrid X) (hT : OnGrid T) (hd :
     exact onGrid_neg (onGrid_roundAt _)
 
 /-- **The reduction.** -/
-theorem magic_red {k J N : ℕ} (hk : k = 3 ∨ k = 4 ∨ k = 5) (hJ : J ≤ 2 ^ 10) (hN : N ≤ 2 ^ 11)
+theorem magic_red' {k J N : ℕ} (hk : k = 3 ∨ k = 4 ∨ k = 5 ∨ k = 6) (hJ : J ≤ 2 ^ 10) (hN : N ≤ 2 ^ 11)
     {x : Binary32} (h : (magI k J x).toNat < N) :
     Fin32 x ∧ Fin32 (magT k x) ∧ val (magT k x) = (((magI k J x).toNat : ℤ) - J : ℤ) / 2 ^ k ∧
       |val x - (((magI k J x).toNat : ℤ) - J : ℤ) / 2 ^ k| ≤ 1 / 2 ^ (k + 1) ∧
@@ -69,28 +69,28 @@ theorem magic_red {k J N : ℕ} (hk : k = 3 ∨ k = 4 ∨ k = 5) (hJ : J ≤ 2 ^
   set j : ℤ := (n : ℤ) - J with hj
   have hw := bits32_lt (magS k x)
   have hW : magW k < 2 ^ 31 ∧ 2 ^ 30 ≤ magW k := by
-    unfold magW; rcases hk with rfl | rfl | rfl <;> norm_num
+    unfold magW; rcases hk with rfl | rfl | rfl | rfl <;> norm_num
   have hs : ExecFloat.Binary.toNatBits (magS k x) = magW k - J + n := by
     have : n = (ExecFloat.Binary.toNatBits (magS k x) + (2 ^ 32 - (magW k - J))) % 2 ^ 32 := by
       rw [hn, magI, BitVec.toNat_sub, BitVec.toNat_ofNat, BitVec.toNat_ofNat]; omega
     omega
   have hE : ExecFloat.Binary.toNatBits (magS k x) / 2 ^ 23 % 256 = 150 - k := by
-    rw [hs]; unfold magW; rcases hk with rfl | rfl | rfl <;> omega
+    rw [hs]; unfold magW; rcases hk with rfl | rfl | rfl | rfl <;> omega
   have hF : ExecFloat.Binary.toNatBits (magS k x) % 2 ^ 23 = 2 ^ 22 - J + n := by
-    rw [hs]; unfold magW; rcases hk with rfl | rfl | rfl <;> omega
+    rw [hs]; unfold magW; rcases hk with rfl | rfl | rfl | rfl <;> omega
   have hsf : Fin32 (magS k x) := (fin_iff_word _).2 (by rw [hE]; omega)
   have hsv : val (magS k x) = ((12582912 + j : ℤ) : ℝ) * 2 ^ (-(k : ℤ)) := by
     rw [val_of_word _ hsf (by rw [hE]; omega), hE, hF, ite_eq_right (by rw [hs]; omega), one_mul]
     congr 1
     · have : ((2 ^ 23 + (2 ^ 22 - J + n) : ℕ) : ℤ) = 12582912 + j := by omega
       exact_mod_cast this
-    · congr 1; rcases hk with rfl | rfl | rfl <;> norm_num
+    · congr 1; rcases hk with rfl | rfl | rfl | rfl <;> norm_num
   obtain ⟨hMf, hMv⟩ : Fin32 (magM k) ∧ val (magM k) = 12582912 * 2 ^ (-(k : ℤ)) := by
     have := val32_ofNatBits_normal false (150 - k) (2 ^ 22) (by omega) (by omega) (by norm_num)
     rw [show (if (false : Bool) = true then 2 ^ 31 else 0) + (150 - k) * 2 ^ 23 + 2 ^ 22 = magW k by
       unfold magW; simp] at this
     refine ⟨this.1, this.2.trans ?_⟩
-    rcases hk with rfl | rfl | rfl <;> norm_num
+    rcases hk with rfl | rfl | rfl | rfl <;> norm_num
   have hxf : Fin32 x := (ExecFloat.Binary.isFinite_of_isFinite_add hsf).1
   have hp : (0 : ℝ) < 2 ^ (-(k : ℤ)) := two_zpow_pos _
   have hpk : (2 : ℝ) ^ (-(k : ℤ)) = 1 / 2 ^ k := by rw [zpow_neg, zpow_natCast, one_div]
@@ -146,5 +146,14 @@ theorem magic_red {k J N : ℕ} (hk : k = 3 ∨ k = 4 ∨ k = 5) (hJ : J ≤ 2 ^
     exact this.trans (by norm_num))
   refine ⟨hxf, htf, by rw [htv, ek], hd, hf, ?_⟩
   rw [sub_exact hf hg, htv, ek]
+
+/-- The same for the widths `1/8`, `1/16` and `1/32`. -/
+theorem magic_red {k J N : ℕ} (hk : k = 3 ∨ k = 4 ∨ k = 5) (hJ : J ≤ 2 ^ 10) (hN : N ≤ 2 ^ 11)
+    {x : Binary32} (h : (magI k J x).toNat < N) :
+    Fin32 x ∧ Fin32 (magT k x) ∧ val (magT k x) = (((magI k J x).toNat : ℤ) - J : ℤ) / 2 ^ k ∧
+      |val x - (((magI k J x).toNat : ℤ) - J : ℤ) / 2 ^ k| ≤ 1 / 2 ^ (k + 1) ∧
+      Fin32 (x - magT k x) ∧
+      val (x - magT k x) = val x - (((magI k J x).toNat : ℤ) - J : ℤ) / 2 ^ k :=
+  magic_red' (hk.imp_right (Or.imp_right Or.inl)) hJ hN h
 
 end Mathri.Erf

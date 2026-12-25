@@ -30,11 +30,11 @@ def dq32(w):
     return Q(struct.unpack('<f', struct.pack('<I', w))[0])
 
 
-def fit32(f, powers, it=25):
+def fit32(f, powers, it=25, r=mp.mpf(1) / 32):
     """Words of the binary32 coefficients of `powers`, rounded one after the other, each before the
-    next fit, the error relative to |f| on [-1/32, 1/32]."""
+    next fit, the error relative to |f| on [-r, r]."""
     n = 32
-    xs = [mp.mpf(1) / 32 * mp.cos(mp.pi * (2 * k + 1) / (2 * n)) for k in range(n)]
+    xs = [r * mp.cos(mp.pi * (2 * k + 1) / (2 * n)) for k in range(n)]
     ys = [f(x) for x in xs]
     sc = [abs(y) for y in ys]
     out, todo = {}, list(powers)
