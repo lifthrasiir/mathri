@@ -1,6 +1,6 @@
 /-
-A cell of the first stage of `erf_cr` and `erfc_cr` with FMA (docs/erf.md): an accepted result is
-`κ + σ·erf (j/16 + z)` rounded, `|z| ≤ 1/32` (`rowOK_spec`), from two checks:
+A cell of the first stage of `erf_cr` and `erfc_cr` with FMA (docs/erf.md): the kernel's value is near
+`κ + σ·erf (j/16 + z)`, `|z| ≤ 1/32` (`rowOK_val`), from two checks:
 
 * `polyOK`: the row's polynomial is `erf (j/16 + z) - erf (j/16)` within `eP` (`Mathri.Erf.RowC.eP`,
   about `2^-65`). The two functions share it;
@@ -12,7 +12,7 @@ module
 public import Mathri.Erf.F64.Row.Ker
 public import Mathri.Erf.F32.CellEst
 public import Mathri.Atan.F64.CR.ZTest
-import Mathri.Erf.F64.Row.Test
+public import Mathri.Erf.F64.Row.Test
 import Mathri.IR.SL.Exact
 
 @[expose] public section
@@ -139,8 +139,10 @@ def rowOK (κ σ : ℚ) (ws : List ℕ) (wc : ℕ) (s0 eP : ℚ) (F : RowF) : Bo
     decide ((F.lo : ℚ) / 2 ^ 100 + pabs (rowPoly ws) (1 / 32) + eP ≤ |κ + σ * s0|) &&
     decide (0 < F.lo) && decide ((F.Lm : ℚ) / 2 ^ 256 ≤ F.lo / 2 ^ 100 / 8) &&
     decide ((F.E : ℚ) / 2 ^ 100 ≤ F.lo / 2 ^ 100 / 2 ^ 40) && decide (1 ≤ dq wc) &&
-    decide (dq wc ≤ 2) &&
-    decide (2 ^ 54 * (1001 / 1000 * (F.E / 2 ^ 100)) * dq wc < (dq wc - 1) * (F.lo / 2 ^ 100))
+    decide (dq wc ≤ 7 / 6) &&
+    decide (2 ^ 54 * (1001 / 1000 * (F.E / 2 ^ 100)) * dq wc < (dq wc - 1) * (F.lo / 2 ^ 100)) &&
+    decide ((F.E : ℚ) / 2 ^ 100 + F.Lm / 2 ^ 256 / 2 ^ 53 ≤ (3 / 2 * (dq wc - 1) / 2 ^ 54 - 1 / 2 ^ 100) *
+      (F.lo / 2 ^ 100 - F.Lm / 2 ^ 256 - F.E / 2 ^ 100))
 
 theorem rowCfg_ok : rowCfg.Ok 1 :=
   ⟨zero_le_one, le_rfl, by rw [SL.S_eq]; unfold rowCfg; push_cast; norm_num, .inr (by simp [rowCfg])⟩
@@ -154,20 +156,14 @@ theorem rowZ_good {z : Binary64} (fz : Fin64 z) (hz : |val z| ≤ 1 / 32)
   rw [pow_zero, mul_one]
   exact this.trans (le_of_eq (by norm_num))
 
-/-- **A cell**: what the rounding test accepts is `κ + σ·erf (j/16 + z)` rounded. -/
-theorem rowOK_spec {κ σ : ℚ} {ws : List ℕ} {wc j : ℕ} {C : RowC} {F : RowF}
+/-- **A cell**: the kernel's value against `κ + σ·erf (j/16 + z)`. -/
+theorem rowOK_val {κ σ : ℚ} {ws : List ℕ} {wc j : ℕ} {C : RowC} {F : RowF}
     (hp : polyOK j ws C = true) (h : rowOK κ σ ws wc C.s0 C.eP F = true) (hσ : σ = 1 ∨ σ = -1)
     {z zs : Binary64} (fz : Fin64 z) (hz : |val z| ≤ 1 / 32) (hg : ∃ k : ℤ, val z * 2 ^ 112 = k)
     (fzs : Fin64 zs) (hzs : val zs = σ * val z) {f : ℝ} (hf : f = κ + σ * erf (j / 16 + val z))
-    (hf4 : |f| ≤ 4)
-    (hacc : bits64 (ztT (rowKer ws z zs).1 (rowKer ws z zs).2 (f64w wc)) =
-      bits64 (ztY (rowKer ws z zs).1 (rowKer ws z zs).2)) :
-    Fin64 (ztY (rowKer ws z zs).1 (rowKer ws z zs).2) ∧
-      val (ztY (rowKer ws z zs).1 (rowKer ws z zs).2) = Model.roundAt fmt f ∧
-      val (ztY (rowKer ws z zs).1 (rowKer ws z zs).2) ≠ 0 ∧
-      |val (ztY (rowKer ws z zs).1 (rowKer ws z zs).2)| ≤ 8 := by
+    (hf4 : |f| ≤ 4) : RowVal (rowKer ws z zs) wc f := by
   simp only [rowOK, Bool.and_eq_true, decide_eq_true_eq] at h
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hl, f0⟩, f1⟩, fc⟩, hk⟩, hE⟩, hlo⟩, hlo0⟩, hL⟩, hE2⟩, hc1⟩, hc2⟩, he⟩ := h
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hl, f0⟩, f1⟩, fc⟩, hk⟩, hE⟩, hlo⟩, hlo0⟩, hL⟩, hE2⟩, hc1⟩, hc2⟩, he⟩, hn⟩ := h
   have hfin : rowFin ws = true := by
     simp only [polyOK, Bool.and_eq_true] at hp; exact hp.1.1.1
   have hσr : (σ : ℝ) = 1 ∨ (σ : ℝ) = -1 := by
@@ -190,21 +186,19 @@ theorem rowOK_spec {κ σ : ℚ} {ws : List ℕ} {wc j : ℕ} {C : RowC} {F : Ro
   have hL' := (Rat.cast_le (K := ℝ)).2 hL
   have hE2' := (Rat.cast_le (K := ℝ)).2 hE2
   have he' := (Rat.cast_lt (K := ℝ)).2 he
-  push_cast at hE' hlo' hL' hE2' he'
+  have hn' := (Rat.cast_le (K := ℝ)).2 hn
+  have hc1' := (Rat.cast_le (K := ℝ)).2 hc1
+  have hc2' := (Rat.cast_le (K := ℝ)).2 hc2
+  push_cast at hE' hlo' hL' hE2' he' hn' hc1' hc2'
   set P := pv (rowPoly ws) (val z)
   set H := (dq (ws.getD 10 0) : ℝ) + dq (ws.getD 11 0)
   set e := erf (j / 16 + val z)
   set s0 := (C.s0 : ℝ)
   have hPσ : |(σ : ℝ) * P - σ * (e - s0)| ≤ C.eP := by
     rw [← mul_sub, abs_mul, hσa, one_mul]; exact hP
-  have hlop : (0 : ℝ) < F.lo / 2 ^ 100 := by have : (0 : ℝ) < F.lo := by exact_mod_cast hlo0
-                                             positivity
-  have fin : ∀ {y r lo : ℝ} {b : Binary64}, 0 < lo → Fin64 b ∧ val b = r ∧ lo / 2 ≤ |val b| ∧ y ≤ 8 →
-      Fin64 b ∧ val b = r ∧ val b ≠ 0 ∧ y ≤ 8 := fun hl h => ⟨h.1, h.2.1, fun e => by
-    have := h.2.2.1; rw [e, abs_zero] at this; linarith only [this, hl], h.2.2.2⟩
-  refine fin hlop (row_test (E := F.E / 2 ^ 100) (lo := F.lo / 2 ^ 100) fs fl fw ?_ ?_ ?_ hf4 (k2.trans hL') hE2'
-    (by rw [vw]; exact_mod_cast hc1) (by rw [vw]; exact_mod_cast hc2)
-    (by rw [vw]; exact he') hacc)
+  have vw' : val (f64w wc) = dq wc := vw
+  refine ⟨F.E / 2 ^ 100, F.Lm / 2 ^ 256, F.lo / 2 ^ 100, fs, fl, fw, ?_, ?_, ?_, hf4, k2, hL', hE2',
+    by rw [vw']; exact hc1', by rw [vw']; exact hc2', by rw [vw']; exact he', by rw [vw']; exact hn'⟩
   · refine le_trans ?_ hE'
     have e1 : ∀ a b : ℝ, a + b - f = (a + b - (H + σ * P)) + (H - (κ + σ * s0)) +
         (σ * P - σ * (e - s0)) := fun a b => by rw [hf]; ring

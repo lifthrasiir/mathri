@@ -10,7 +10,7 @@ A rejected `x` (about 0.3%) and every other one take the program of every mode, 
 -/
 module
 
-public import Mathri.Erf.F64.Row.Fn
+public import Mathri.Erf.F64.Row.Head
 public import Mathri.Atan.F64.CR.ZTest
 
 @[expose] public section
@@ -50,38 +50,19 @@ end
 
 /-- `erf` to nearest. -/
 def erfRowIR (T : List (BitVec 64)) (g : Fn1D) (cold : String) : Exp [.f64] .f64 :=
-  .let_ (.bits64 (v# 0)) <|
-  .let_ (.and (v# 0) (.word 0x7fffffffffffffff#64)) <|
-  -- [ax, ux, x]
-  .ite (.expect (.ult (.isub (v# 0) (.word (BitVec.ofNat 64 erLo))) (.word (BitVec.ofNat 64 erN))) true)
-    (.let_ (.ofBits64 (v# 0)) <|
-     .let_ (.add64 (v# 0) (.f64 rwM)) <|
-     .let_ (.shl (.trunc (.bits64 (v# 0))) 4) <|
-     .let_ (v# 0) <|
-     -- [r', r, s, a, ax, ux, x]
-     .let_ (.sub64 (v# 3) (.sub64 (v# 2) (.f64 rwM))) <|
-     .let_ (v# 0) <|
-     .unpack (rowKerIR T) <|
-     -- [l, s, zs, z, r', r, …], then [c, y, l, s, zs, z, r', r, s, a, ax, ux, x]
-     .let_ (.add64 (v# 1) (v# 0)) <|
+  erfHeadIR T
+    -- [l, s, …], then [c, y, l, s, z, z, r, r, S, a, ax, ux, x]
+    (.let_ (.add64 (v# 1) (v# 0)) <|
      .let_ (rwIR T (v# 5) 12) <|
-     .ite rowAccIR (a64SgnIR (v# 1) (v# 11)) (g.cold cold (v# 12)))
+     .ite rowAccIR (rowSgnIR (.succ .zero) (v# 11)) (g.cold cold (v# 12)))
     (g.cold cold (v# 2))
 
 /-- **The program is the model.** -/
 theorem erfRowIR_eval (T : List (BitVec 64)) (g : Fn1D) (cold : String) (x : Binary64) :
     (erfRowIR T g cold).eval (.cons x .nil) = erfRowF T g.run x := by
-  unfold Exp.eval erfRowIR erfRowF
+  unfold erfRowF
+  refine erfHeadIR_eval T ?_ rfl
   rw [let_eval, let_eval]
-  refine ite_eval (P := (absW x - BitVec.ofNat 64 erLo).toNat < erN) rfl ?_ rfl
-  rw [let_eval, let_eval, let_eval, let_eval, let_eval, let_eval, unpack_eval]
-  refine (congrArg (fun k => Exp.evalP rwPool _ (Env.pushT k _))
-    (rowKerIR_eval T (rwZ (f64w (absW x).toNat)) (rwZ (f64w (absW x).toNat))
-      (rwJ (f64w (absW x).toNat) <<< 4) (rwJ (f64w (absW x).toNat) <<< 4) _)).trans ?_
-  change _ = if rowAcc (rowKer _ _ _) _ then a64Sgn (ztY (rowKer _ _ _).1 (rowKer _ _ _).2) x else _
-  generalize rowKer (rowW T (rwJ (f64w (absW x).toNat) <<< 4) (rwJ (f64w (absW x).toNat) <<< 4))
-    (rwZ (f64w (absW x).toNat)) (rwZ (f64w (absW x).toNat)) = k
-  rw [let_eval, let_eval]
-  exact ite_eval rfl rfl rfl
+  exact ite_eval rfl (rowSgnIR_eval _ rfl) rfl
 
 end Mathri.Erf

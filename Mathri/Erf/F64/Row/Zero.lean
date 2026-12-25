@@ -1,7 +1,7 @@
 /-
 The row at zero of the first stage of `erf_cr` with FMA (docs/erf.md): `h0 = h1 = 0` and `q` odd, so that
-`Mathri.IR.SL` bounds the rounding errors relative to `|z|` (`ρ = |z|`, `2^-30 ≤ |z| ≤ 1/32`), and an
-accepted result is `erf z` rounded (`zeroOK_spec`).
+`Mathri.IR.SL` bounds the rounding errors relative to `|z|` (`ρ = |z|`, `2^-30 ≤ |z| ≤ 1/32`), and the
+kernel's value is near `erf z` (`zeroOK_val`).
 -/
 module
 
@@ -42,25 +42,22 @@ def zeroOK (ws : List ℕ) (wc : ℕ) (F : RowF) (N n m : ℕ) (e₁ : ℚ) : Bo
       (zeroPoly ws).headD 0) &&
     decide (2 ^ 100 ≤ F.lo) && decide ((F.Lm : ℚ) / 2 ^ 256 ≤ F.lo / 2 ^ 100 / 8) &&
     decide ((F.E : ℚ) / 2 ^ 100 ≤ F.lo / 2 ^ 100 / 2 ^ 40) && decide (1 ≤ dq wc) &&
-    decide (dq wc ≤ 2) &&
-    decide (2 ^ 54 * (1001 / 1000 * (F.E / 2 ^ 100)) * dq wc < (dq wc - 1) * (F.lo / 2 ^ 100))
+    decide (dq wc ≤ 7 / 6) &&
+    decide (2 ^ 54 * (1001 / 1000 * (F.E / 2 ^ 100)) * dq wc < (dq wc - 1) * (F.lo / 2 ^ 100)) &&
+    decide ((F.E : ℚ) / 2 ^ 100 + F.Lm / 2 ^ 256 / 2 ^ 53 ≤ (3 / 2 * (dq wc - 1) / 2 ^ 54 - 1 / 2 ^ 100) *
+      (F.lo / 2 ^ 100 - F.Lm / 2 ^ 256 - F.E / 2 ^ 100))
 
 private theorem scale {a b c x : ℝ} (h : a ≤ b) (hx : 0 ≤ x) (e : a * x = c) : c ≤ b * x := by
   rw [← e]; exact mul_le_mul_of_nonneg_right h hx
 
 /-- **The row at zero.** -/
-theorem zeroOK_spec {ws : List ℕ} {wc N n m : ℕ} {F : RowF} {e₁ : ℚ}
+theorem zeroOK_val {ws : List ℕ} {wc N n m : ℕ} {F : RowF} {e₁ : ℚ}
     (h : zeroOK ws wc F N n m e₁ = true) {z : Binary64} (fz : Fin64 z) (hz0 : 1 / 2 ^ 30 ≤ |val z|)
-    (hz : |val z| ≤ 1 / 32) (hg : ∃ k : ℤ, val z * 2 ^ 112 = k)
-    (hacc : bits64 (ztT (rowKer ws z z).1 (rowKer ws z z).2 (f64w wc)) =
-      bits64 (ztY (rowKer ws z z).1 (rowKer ws z z).2)) :
-    Fin64 (ztY (rowKer ws z z).1 (rowKer ws z z).2) ∧
-      val (ztY (rowKer ws z z).1 (rowKer ws z z).2) = Model.roundAt fmt (erf (val z)) ∧
-      val (ztY (rowKer ws z z).1 (rowKer ws z z).2) ≠ 0 ∧
-      |val (ztY (rowKer ws z z).1 (rowKer ws z z).2)| ≤ 8 := by
+    (hz : |val z| ≤ 1 / 32) (hg : ∃ k : ℤ, val z * 2 ^ 112 = k) :
+    RowVal (rowKer ws z z) wc (erf (val z)) := by
   simp only [zeroOK, Bool.and_eq_true, decide_eq_true_eq] at h
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hl, hfin⟩, f0⟩, f1⟩, fc⟩, hm⟩, hev⟩, hk⟩, he1⟩, hE⟩, hlo⟩, hlo1⟩, hL⟩, hE2⟩,
-    hc1⟩, hc2⟩, he⟩ := h
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hl, hfin⟩, f0⟩, f1⟩, fc⟩, hm⟩, hev⟩, hk⟩, he1⟩, hE⟩, hlo⟩, hlo1⟩, hL⟩, hE2⟩,
+    hc1⟩, hc2⟩, he⟩, hn⟩ := h
   have x0 : 0 < |val z| := lt_of_lt_of_le (by positivity) hz0
   have hzn : val z ≠ 0 := abs_pos.1 x0
   have hS := SL.S_eq
@@ -98,7 +95,10 @@ theorem zeroOK_spec {ws : List ℕ} {wc N n m : ℕ} {F : RowF} {e₁ : ℚ}
   have hL' := (Rat.cast_le (K := ℝ)).2 hL
   have hE2' := (Rat.cast_le (K := ℝ)).2 hE2
   have he' := (Rat.cast_lt (K := ℝ)).2 he
-  push_cast at hE' hlo' hL' hE2' he'
+  have hn' := (Rat.cast_le (K := ℝ)).2 hn
+  have hc1' := (Rat.cast_le (K := ℝ)).2 hc1
+  have hc2' := (Rat.cast_le (K := ℝ)).2 hc2
+  push_cast at hE' hlo' hL' hE2' he' hn' hc1' hc2'
   set lo := (F.lo : ℝ) / 2 ^ 100
   have hlo1' : 1 ≤ lo := by
     rw [le_div_iff₀ (by positivity), one_mul]; exact_mod_cast hlo1
@@ -128,12 +128,9 @@ theorem zeroOK_spec {ws : List ℕ} {wc N n m : ℕ} {F : RowF} {e₁ : ℚ}
     have h2 := FloatLib.Numerics.erf_lt_one (-val z)
     rw [FloatLib.Numerics.erf_neg] at h2
     rw [abs_le]; constructor <;> linarith only [h1, h2]
-  have hlop := mul_pos (lt_of_lt_of_le one_pos hlo1') x0
-  have fin : ∀ {y r t : ℝ} {b : Binary64}, 0 < t → Fin64 b ∧ val b = r ∧ t / 2 ≤ |val b| ∧ y ≤ 8 →
-      Fin64 b ∧ val b = r ∧ val b ≠ 0 ∧ y ≤ 8 := fun hl h => ⟨h.1, h.2.1, fun e => by
-    have := h.2.2.1; rw [e, abs_zero] at this; linarith only [this, hl], h.2.2.2⟩
-  refine fin hlop (row_test (E := F.E / 2 ^ 100 * |val z|) (lo := lo * |val z|) fs fl fw
-    ?_ ?_ hlow hf4 ?_ ?_ (by rw [vw]; exact_mod_cast hc1) (by rw [vw]; exact_mod_cast hc2) ?_ hacc)
+  have vw' : val (f64w wc) = dq wc := vw
+  refine ⟨F.E / 2 ^ 100 * |val z|, F.Lm / 2 ^ 256 * |val z|, lo * |val z|, fs, fl, fw, ?_, ?_, hlow, hf4,
+    ?_, ?_, ?_, by rw [vw']; exact hc1', by rw [vw']; exact hc2', ?_, ?_⟩
   · have h1 := abs_sub_le (val (rowKer ws z z).1 + val (rowKer ws z z).2)
       (val z * pv (zeroPoly ws) (val z ^ 2)) (erf (val z))
     have h2 := mul_le_mul_of_nonneg_right hE' x0.le
@@ -141,12 +138,16 @@ theorem zeroOK_spec {ws : List ℕ} {wc N n m : ℕ} {F : RowF} {e₁ : ℚ}
   · have h1 := mul_le_mul_of_nonneg_right hlo1' x0.le
     have h2 : (1 : ℝ) / 2 ^ 180 ≤ 1 / 2 ^ 30 := by norm_num
     linarith only [h1, h2, hz0]
+  · linarith only [k2]
   · have h1 := mul_le_mul_of_nonneg_right hL' x0.le
-    linarith only [h1, k2]
+    linarith only [h1]
   · have h1 := mul_le_mul_of_nonneg_right hE2' x0.le
     linarith only [h1]
-  · rw [vw]
+  · rw [vw']
     have h1 := mul_lt_mul_of_pos_right he' x0
+    linarith only [h1]
+  · rw [vw']
+    have h1 := mul_le_mul_of_nonneg_right hn' x0.le
     linarith only [h1]
 
 end Mathri.Erf

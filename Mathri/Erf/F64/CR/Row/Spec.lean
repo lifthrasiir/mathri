@@ -43,58 +43,16 @@ theorem erfRow_acc {T : List (BitVec 64)} (h : ErfRowOK T) {x : Binary64}
       val (a64Sgn (ztY (erfRowK T (f64w (absW x).toNat)).1 (erfRowK T (f64w (absW x).toNat)).2) x) ≠ 0 ∧
       |val (a64Sgn (ztY (erfRowK T (f64w (absW x).toNat)).1 (erfRowK T (f64w (absW x).toNat)).2) x)| ≤
         8 := by
-  obtain ⟨hx, fa, va, a0, a1⟩ := row_range (lo := erLo) (hi := 0x4017e00000000000)
-    (by unfold erLo; norm_num) (by unfold erLo; norm_num) (by norm_num) hr
-  have e0 : wordAbs erLo = 1 / 2 ^ 30 := by unfold wordAbs erLo; norm_num
-  have e1 : wordAbs 0x4017e00000000000 = 191 / 32 := by unfold wordAbs; norm_num
-  rw [e0] at a0
-  rw [e1] at a1
-  generalize f64w (absW x).toNat = a at *
-  have hx0 : val x ≠ 0 := fun e => by rw [e, abs_zero] at a0; norm_num at a0
+  obtain ⟨hx, hx0, hv⟩ := erfRow_val h hr
   refine ⟨hx, hx0, ?_⟩
-  -- on `a`
-  have key : Fin64 (ztY (erfRowK T a).1 (erfRowK T a).2) ∧
-      val (ztY (erfRowK T a).1 (erfRowK T a).2) = Model.roundAt fmt (erf (val a)) ∧
-      val (ztY (erfRowK T a).1 (erfRowK T a).2) ≠ 0 ∧
-      |val (ztY (erfRowK T a).1 (erfRowK T a).2)| ≤ 8 := by
-    have a0' : 0 ≤ val a := by rw [va]; exact abs_nonneg _
-    obtain ⟨j, hj, hJ, hd, fz, vz⟩ := row_red fa a0' (by rw [va]; linarith only [a1])
-    have hg : ∃ k : ℤ, val (rwZ a) * 2 ^ 112 = k := by
-      rw [vz]
-      refine row_grid (onGrid_val fa) ?_ j
-      rw [abs_of_nonneg a0', va]
-      exact le_trans (by norm_num) a0
-    unfold rowAcc erfRowK at hacc
-    unfold erfRowK
-    rw [hJ] at hacc ⊢
-    have hj96 : j < 96 := by
-      have h1 := (abs_le.1 hd).1
-      rw [va] at h1
-      have : (j : ℝ) < 96 := by linarith only [h1, a1]
-      exact_mod_cast this
-    rcases Nat.eq_zero_or_pos j with rfl | hj1
-    · obtain ⟨F, N, n, m, e₁, h0⟩ := h.zero
-      have ez : val (rwZ a) = val a := by rw [vz]; simp
-      have := zeroOK_spec h0 fz (by rw [ez, abs_of_nonneg a0', va]; exact a0)
-        (by rw [vz]; exact hd) hg hacc
-      rwa [ez] at this
-    · obtain ⟨C, F, hp, hk⟩ := h.cells j hj1 hj96
-      refine rowOK_spec hp hk (Or.inl rfl) fz (by rw [vz]; exact hd) hg fz (by push_cast; ring)
-        (f := erf (val a)) (by rw [vz]; push_cast; rw [zero_add, one_mul]; congr 1; ring) ?_ hacc
-      have h1 := FloatLib.Numerics.erf_lt_one (val a)
-      have h2 := FloatLib.Numerics.erf_lt_one (-val a)
-      rw [erf_neg] at h2
-      rw [abs_le]; constructor <;> linarith only [h1, h2]
-  obtain ⟨k1, k2, k3, k4⟩ := key
-  generalize ztY (erfRowK T a).1 (erfRowK T a).2 = y at *
+  obtain ⟨k1, k2, k3, k4⟩ := hv.round hacc
+  generalize ztY (erfRowK T (f64w (absW x).toNat)).1 (erfRowK T (f64w (absW x).toNat)).2 = y at *
   obtain ⟨s1, s2, -, -⟩ := val_word_sign x hx
   rw [sp64_sgn]
   split_ifs with hs
-  · have : val a = val x := by rw [va, abs_of_nonneg (s1 hs)]
-    rw [this] at k2
+  · rw [abs_of_nonneg (s1 hs)] at k2
     exact ⟨k1, k2, k3, k4⟩
-  · have : val a = -val x := by rw [va, abs_of_nonpos (s2 (by omega))]
-    rw [this, erf_neg, rn_neg] at k2
+  · rw [abs_of_nonpos (s2 (by omega)), erf_neg, rn_neg] at k2
     exact ⟨neg_fin k1, by rw [val_neg k1, k2, neg_neg], by rw [val_neg k1]; exact neg_ne_zero.2 k3,
       by rw [val_neg k1, abs_neg]; exact k4⟩
 

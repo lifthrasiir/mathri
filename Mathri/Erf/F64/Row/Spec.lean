@@ -53,4 +53,45 @@ theorem row_grid {a : ℝ} (ha : OnGrid a) (h0 : 1 / 2 ^ 60 ≤ |a|) (j : ℕ) :
   rw [hn, show (2 : ℝ) ^ (-60 - 52 : ℤ) = 1 / 2 ^ 112 by norm_num]
   push_cast; ring
 
+/-- **The kernel's value** of `erf |x|` on the range of the rows. -/
+theorem erfRow_val {T : List (BitVec 64)} (h : ErfRowOK T) {x : Binary64}
+    (hr : (absW x - BitVec.ofNat 64 erLo).toNat < erN) :
+    Fin64 x ∧ val x ≠ 0 ∧ RowVal (erfRowK T (f64w (absW x).toNat))
+      (rwAt T (rwJ (f64w (absW x).toNat) <<< 4) 12) (erf |val x|) := by
+  obtain ⟨hx, fa, va, a0, a1⟩ := row_range (lo := erLo) (hi := 0x4017e00000000000)
+    (by unfold erLo; norm_num) (by unfold erLo; norm_num) (by norm_num) hr
+  have e0 : wordAbs erLo = 1 / 2 ^ 30 := by unfold wordAbs erLo; norm_num
+  have e1 : wordAbs 0x4017e00000000000 = 191 / 32 := by unfold wordAbs; norm_num
+  rw [e0] at a0
+  rw [e1] at a1
+  generalize f64w (absW x).toNat = a at *
+  have hx0 : val x ≠ 0 := fun e => by rw [e, abs_zero] at a0; norm_num at a0
+  refine ⟨hx, hx0, ?_⟩
+  rw [← va] at a0 a1 ⊢
+  have a0' : 0 ≤ val a := le_trans (by positivity) a0
+  obtain ⟨j, hj, hJ, hd, fz, vz⟩ := row_red fa a0' (by linarith only [a1])
+  have hg : ∃ k : ℤ, val (rwZ a) * 2 ^ 112 = k := by
+    rw [vz]
+    refine row_grid (onGrid_val fa) ?_ j
+    rw [abs_of_nonneg a0']
+    exact le_trans (by norm_num) a0
+  unfold erfRowK
+  rw [hJ]
+  have hj96 : j < 96 := by
+    have h1 := (abs_le.1 hd).1
+    have : (j : ℝ) < 96 := by linarith only [h1, a1]
+    exact_mod_cast this
+  rcases Nat.eq_zero_or_pos j with rfl | hj1
+  · obtain ⟨F, N, n, m, e₁, h0⟩ := h.zero
+    have ez : val (rwZ a) = val a := by rw [vz]; simp
+    have := zeroOK_val h0 fz (by rw [ez, abs_of_nonneg a0']; exact a0) (by rw [vz]; exact hd) hg
+    rwa [ez] at this
+  · obtain ⟨C, F, hp, hk⟩ := h.cells j hj1 hj96
+    refine rowOK_val hp hk (Or.inl rfl) fz (by rw [vz]; exact hd) hg fz (by push_cast; ring)
+      (f := erf (val a)) (by rw [vz]; push_cast; rw [zero_add, one_mul]; congr 1; ring) ?_
+    have h1 := FloatLib.Numerics.erf_lt_one (val a)
+    have h2 := FloatLib.Numerics.erf_lt_one (-val a)
+    rw [erf_neg] at h2
+    rw [abs_le]; constructor <;> linarith only [h1, h2]
+
 end Mathri.Erf
