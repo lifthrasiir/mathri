@@ -1,6 +1,6 @@
 /-
 `mathri_rsqrt_cr_int`: the correctly rounded binary64 `rsqrt` by the integer program alone, on every
-input: the FMA-free `mathri_rsqrt_cr` and the cold path of the one with FMA, for tests and
+input: the cold path of `mathri_rsqrt_cr` and what it runs in the directed modes, for tests and
 measurements.
 -/
 module

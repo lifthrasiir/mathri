@@ -23,7 +23,7 @@ def p2 : CertifiedRsqrt where
   theorem_ := "Mathri.Rsqrt.F64.P2.GenDiv.p2"
   sound := fn_spec
 
-/-- The program of the directed modes: the FMA-free `mathri_rsqrt_cr` under another C name. -/
+/-- The program of the directed modes: the integer program of `mathri_rsqrt_cr` under another C name. -/
 def anyFn : Mathri.IR.Fn1D := ⟨"mathri_rsqrt_p2_div_any", Mathri.Rsqrt.F64.fn.body⟩
 
 /-- `mathri_rsqrt_p2_div` outside round-to-nearest: `mathri_rsqrt_p2_div_any` on every finite input. -/

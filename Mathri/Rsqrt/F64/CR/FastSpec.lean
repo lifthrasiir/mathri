@@ -48,7 +48,7 @@ theorem rsFastF_eq (m : Mode) {x : Binary64} (h : ¬ fRange x) : rsFastF m x = r
   unfold rsFastF; rw [ite_eq_right h]
 
 /-- A finite correct rounding to nearest of `v > 2^-1074` is `IsRound .nearest`. -/
-private theorem isRound_of_rn {v : ℝ} {y : Binary64} (hy : Fin64 y)
+theorem isRound_of_rn {v : ℝ} {y : Binary64} (hy : Fin64 y)
     (he : val y = Model.roundAt fmt v) (hv : (2 : ℝ) ^ (-1000 : ℤ) ≤ v) : IsRound .nearest v y := by
   have hle : |Model.roundAt fmt v| ≤ maxR := he ▸ abs_val_le_max hy
   have h1 : (2 : ℝ) ^ (-1000 : ℤ) ≤ Model.roundAt fmt v :=
