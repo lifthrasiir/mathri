@@ -132,11 +132,11 @@ theorem lfHL_p0 {P : LFWords} {G : ℝ → ℝ} {κ B φ cE p0 p1 p2 p3 p4 p5 : 
 /-! ## The neighbour test -/
 
 /-- `53·2^52 + δ·2^53` for `δ = 2^-10`. -/
-def wNbrL : BitVec 64 := 0x0350080000000000#64
+def wNbrD : BitVec 64 := 0x0350080000000000#64
 
 /-- The width `w`. -/
 def lfNbrW (P : LFWords) (v h : Binary64) : Binary64 :=
-  ExecFloat.Binary.fma (-(v * v)) (d64 P.cE) (nbrHalf wNbrL h)
+  ExecFloat.Binary.fma (-(v * v)) (d64 P.cE) (nbrHalf wNbrD h)
 
 /-- The ends `h + (l - w)` and `h + (l + w)`. -/
 noncomputable def lfNbr (P : LFWords) (v s t a : Binary64) : Binary64 × Binary64 :=
@@ -176,13 +176,13 @@ theorem width_real {B C cE W v2 M h l q w0 w : ℝ}
 /-- `w0`, from `h`. -/
 theorem wNbrL_spec {h : Binary64} {M : ℝ} (fh : Fin64 h) (hM0 : 1 / 2 ^ 60 ≤ M) (hM1 : M ≤ 1101)
     (h1 : 99 / 100 * M ≤ |val h|) (h2 : |val h| ≤ 1001 / 1000 * M) :
-    Fin64 (nbrHalf wNbrL h) ∧ ∃ i : ℤ, val (nbrHalf wNbrL h) = 2 ^ i * (1 - 1 / 2 ^ 10) ∧
+    Fin64 (nbrHalf wNbrD h) ∧ ∃ i : ℤ, val (nbrHalf wNbrD h) = 2 ^ i * (1 - 1 / 2 ^ 10) ∧
       2 ^ i * 2 ^ 53 ≤ |val h| ∧ |val h| < 2 ^ i * 2 ^ 54 ∧ (2 : ℝ) ^ i ≤ 1 / 2 := by
   have h900 : (2 : ℝ) ^ (-900 : ℤ) ≤ |val h| := by
     have : (2 : ℝ) ^ (-900 : ℤ) ≤ 2 ^ (-61 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by norm_num)
     rw [show (2 : ℝ) ^ (-61 : ℤ) = 1 / 2 ^ 61 by norm_num] at this
     exact this.trans (by linarith only [h1, hM0])
-  obtain ⟨fw0, i, vw0, i1, i2⟩ := nbrHalf_spec (K := wNbrL) (D := 2 ^ 43) (by decide) (by norm_num)
+  obtain ⟨fw0, i, vw0, i1, i2⟩ := nbrHalf_spec (K := wNbrD) (D := 2 ^ 43) (by decide) (by norm_num)
     (by norm_num) fh h900
   exact ⟨fw0, i, by rw [vw0]; norm_num, i1, i2, by linarith only [i1, h2, hM1]⟩
 
@@ -268,9 +268,9 @@ theorem lfHL_in {P : LFWords} {G : ℝ → ℝ} {κ B φ cE p0 p1 p2 p3 p4 p5 : 
     (by rw [vw0, abs_of_nonneg (mul_nonneg hq.le (by norm_num))]; linarith only [hq9, hq])
     (by norm_num)
   rw [val_neg fv2, wE] at rw'
-  have hx : |-val (v * v) * ((cE : ℝ) / 2 ^ 53) + val (nbrHalf wNbrL (lfHL P v s t a).1)| ≤ 2 * 2 ^ i := by
-    have a1 := abs_add_le (-val (v * v) * ((cE : ℝ) / 2 ^ 53)) (val (nbrHalf wNbrL (lfHL P v s t a).1))
-    have a2 : |val (nbrHalf wNbrL (lfHL P v s t a).1)| ≤ 2 ^ i := by
+  have hx : |-val (v * v) * ((cE : ℝ) / 2 ^ 53) + val (nbrHalf wNbrD (lfHL P v s t a).1)| ≤ 2 * 2 ^ i := by
+    have a1 := abs_add_le (-val (v * v) * ((cE : ℝ) / 2 ^ 53)) (val (nbrHalf wNbrD (lfHL P v s t a).1))
+    have a2 : |val (nbrHalf wNbrD (lfHL P v s t a).1)| ≤ 2 ^ i := by
       rw [vw0, abs_of_nonneg (mul_nonneg hq.le (by norm_num))]; linarith only [hq]
     have a3 : |val (v * v)| * cE ≤ 1192 / 10000 * |val s + val t| := by
       have b1 := abs_sub_abs_le_abs_sub (val (v * v)) (val v * val v)

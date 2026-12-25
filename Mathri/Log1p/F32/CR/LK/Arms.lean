@@ -76,9 +76,9 @@ end
 /-- The ends of the interval. -/
 def armInEnds (nf : Bool) (W : Words) (S : SmWords) (x : Binary32) : Binary32 × Binary32 :=
   if armSmall x then
-    (rndF (armKer nf .nearest W S x - nbrHalf wNbrLK (armKer nf .nearest W S x)),
-      rndF (armKer nf .nearest W S x + nbrHalf wNbrLK (armKer nf .nearest W S x)))
-  else lkInEnds (armKer nf .nearest W S x)
+    (rndF (armKer nf .nearest W S x - nbrHalf wNbrLP (armKer nf .nearest W S x)),
+      rndF (armKer nf .nearest W S x + nbrHalf wNbrLP (armKer nf .nearest W S x)))
+  else lpInEnds (armKer nf .nearest W S x)
 
 /-- The interval in round-to-nearest, around `slow`. -/
 def armInF (nf : Bool) (W : Words) (S : SmWords) (slow : Binary32 → Binary32 × Binary32) (x : Binary32) :
@@ -311,18 +311,18 @@ theorem armShell_else (nf : Bool) (m : Mode) (W : Words) (S : SmWords) {f : Bina
 private theorem smallIn_spec {k : Binary64} {B Y : ℝ} (hB : 2 / 5 / 2 ^ 120 ≤ B) (hB1 : B ≤ 1 / 2 ^ 6)
     (fk : Fin64 k) (ek : |val k - Y| ≤ 6 / 10 / 2 ^ 41 * B) (k0 : 99 / 100 * B ≤ |val k|)
     (k1 : |val k| ≤ 101 / 100 * B)
-    (ht : F32.nbrOK32 (rndF (k - nbrHalf wNbrLK k)) (rndF (k + nbrHalf wNbrLK k))) :
-    F32.EnclX (rndF (k - nbrHalf wNbrLK k)) (rndF (k + nbrHalf wNbrLK k)) Y := by
+    (ht : F32.nbrOK32 (rndF (k - nbrHalf wNbrLP k)) (rndF (k + nbrHalf wNbrLP k))) :
+    F32.EnclX (rndF (k - nbrHalf wNbrLP k)) (rndF (k + nbrHalf wNbrLP k)) Y := by
   have h900 : (2 : ℝ) ^ (-900 : ℤ) ≤ |val k| := by
     have : (2 : ℝ) ^ (-900 : ℤ) ≤ 2 ^ (-125 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by norm_num)
     rw [show (2 : ℝ) ^ (-125 : ℤ) = 1 / 2 ^ 125 by norm_num] at this
     linarith only [this, k0, hB]
-  obtain ⟨fw, i, vw, i1, i2⟩ := nbrHalf_spec' (k := 24) (by norm_num) (K := wNbrLK) (D := 2 ^ 43)
+  obtain ⟨fw, i, vw, i1, i2⟩ := nbrHalf_spec' (k := 24) (by norm_num) (K := wNbrLP) (D := 2 ^ 43)
     (by decide) (by norm_num) (by norm_num) fk h900
-  have vw' : val (nbrHalf wNbrLK k) = 2 ^ i * (1 - 1 / 2 ^ 10) := by rw [vw]; norm_num
+  have vw' : val (nbrHalf wNbrLP k) = 2 ^ i * (1 - 1 / 2 ^ 10) := by rw [vw]; norm_num
   have hq := two_zpow_pos i
   norm_num at i2
-  set w := nbrHalf wNbrLK k
+  set w := nbrHalf wNbrLP k
   have w0 : 0 ≤ val w := by rw [vw']; exact mul_nonneg hq.le (by norm_num)
   have w1 : val w ≤ 2 ^ i := by rw [vw']; linarith only [hq]
   have a1 := abs_sub (val k) (val w)
@@ -402,7 +402,7 @@ theorem armInF_spec (nf : Bool) {W : Words} {S : SmWords} {lam : ℝ} (hW : OK l
       rw [e] at hn ⊢
       obtain ⟨fa, -, a1, a2, -⟩ := opArg_dom .nearest (hop hm)
       obtain ⟨fr, hb, k1, k2⟩ := kerM_spec nf .nearest hW fa a1 a2
-      exact lkInEnds_log hW (hop hm) fr hb k1 k2 hn
+      exact lpInEnds_log hW (hop hm) fr hb k1 k2 hn
   · rw [ite_eq_right ht, ite_eq_right (fun h => h0 (armZero_iff.1 h).2)]
     exact hs
 

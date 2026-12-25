@@ -408,16 +408,16 @@ theorem lpTnIn_spec (nf : Bool) {e : Bool} {P : LFWords} {L : ℝ} (hP : TinyOK 
     have h1001 : (4 : ℝ) ≤ 2 ^ (1001 : ℤ) := by
       have := zpow_le_zpow_right₀ (by norm_num : (1 : ℝ) ≤ 2) (by norm_num : (2 : ℤ) ≤ 1001)
       norm_num at this ⊢
-    have hE := nbr_ab (K := wNbrL) (D := 2 ^ 43) (by decide) (by norm_num) (by norm_num) (Y := Y * 2 ^ (K : ℤ))
+    have hE := nbr_ab (K := wNbrD) (D := 2 ^ 43) (by decide) (by norm_num) (by norm_num) (Y := Y * 2 ^ (K : ℤ))
       (ε := 1 / 2 ^ 65) (κ := 1 / 2 ^ 35) fh fh fl h900 (by linarith only [abs_nonneg (val h)])
       (by linarith only [h2, h1001]) (by norm_num) (by linarith only [hl, h1]) (by linarith only [he, h1])
       (by push_cast; linarith only [h1]) ht
     unfold nbrAB at hE
     dsimp only at hE ⊢
     -- the ends are near `h`
-    obtain ⟨fw, i, vw, i1, -⟩ := nbrHalf_spec (K := wNbrL) (D := 2 ^ 43) (by decide) (by norm_num) (by norm_num) fh h900
+    obtain ⟨fw, i, vw, i1, -⟩ := nbrHalf_spec (K := wNbrD) (D := 2 ^ 43) (by decide) (by norm_num) (by norm_num) fh h900
     have pi := two_zpow_pos i
-    have bw : |val (nbrHalf wNbrL h)| ≤ 1 / 100 := by
+    have bw : |val (nbrHalf wNbrD h)| ≤ 1 / 100 := by
       rw [vw, abs_of_nonneg (mul_nonneg pi.le (by norm_num))]; push_cast; linarith only [i1, h2, pi]
     have b4 : ∀ {z : ℝ}, |z| ≤ 4 → |z| ≤ 2 ^ 64 := fun h => h.trans (by norm_num)
     have near : ∀ {t : Binary64}, Fin64 t → |val t| ≤ 2 / 100 → Fin64 (h + t) ∧ 1 / 4 ≤ |val (h + t)| ∧
@@ -440,17 +440,17 @@ theorem lpTnIn_spec (nf : Bool) {e : Bool} {P : LFWords} {L : ℝ} (hP : TinyOK 
         exact mul_pos (by linarith only [h1]) (by linarith only [h1, a5])
       · rw [abs_of_nonpos s] at h1
         exact mul_pos_of_neg_of_neg (by linarith only [h1]) (by linarith only [h1, a6])
-    have c1 := abs_sub (val l) (val (nbrHalf wNbrL h))
-    have c2 := abs_add_le (val l) (val (nbrHalf wNbrL h))
+    have c1 := abs_sub (val l) (val (nbrHalf wNbrD h))
+    have c2 := abs_add_le (val l) (val (nbrHalf wNbrD h))
     obtain ⟨f1, v1⟩ := sub_ok fl fw (b4 (by linarith only [c1, hl, bw]))
     obtain ⟨f2, v2⟩ := add_ok fl fw (b4 (by linarith only [c2, hl, bw]))
-    have r1 := rn_abs (val l - val (nbrHalf wNbrL h))
-    have r2 := rn_abs (val l + val (nbrHalf wNbrL h))
+    have r1 := rn_abs (val l - val (nbrHalf wNbrD h))
+    have r2 := rn_abs (val l + val (nbrHalf wNbrD h))
     rw [← v1] at r1
     rw [← v2] at r2
     obtain ⟨g1, l1, l2, s1⟩ := near f1 (by linarith only [r1, c1, hl, bw])
     obtain ⟨g2, u1, u2, s2⟩ := near f2 (by linarith only [r2, c2, hl, bw])
-    have ss : 0 < val (h + (l - nbrHalf wNbrL h)) * val (h + (l + nbrHalf wNbrL h)) := by
+    have ss : 0 < val (h + (l - nbrHalf wNbrD h)) * val (h + (l + nbrHalf wNbrD h)) := by
       rcases pos_and_pos_or_neg_and_neg_of_mul_pos s1 with ⟨a, b⟩ | ⟨a, b⟩
       · exact mul_pos b (by
           by_contra hh

@@ -129,7 +129,7 @@ def dnInFn (e : Bool) (P : LFWords) (W : LNWords) (lo : BitVec 64) (g : Fn1DI) (
     Fn1DI :=
   ⟨name, lpShellIR false lo (lnKerIR e P W (lnHLIR P
       -- w: [l, v2, h, …]
-      (.let_ (.sub64 (nbrHalfIR wNbrL (v# 2)) (.mul64 (v# 1) (.f64 P.cE)))
+      (.let_ (.sub64 (nbrHalfIR wNbrD (v# 2)) (.mul64 (v# 1) (.f64 P.cE)))
       -- lo, hi: [w, l, v2, h, …]
       (.let_ (.add64 (v# 3) (.sub64 (v# 1) (v# 0)))
       (.let_ (.add64 (v# 4) (.add64 (v# 2) (v# 1)))

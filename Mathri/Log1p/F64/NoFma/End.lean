@@ -47,7 +47,7 @@ def lfOutN (P : LFWords) (v s t a : Binary64) : Binary64 × BitVec 64 :=
     BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (hl.1 + (hl.2 + e))))
 
 /-- The width of the neighbour test. -/
-def lfNbrWN (P : LFWords) (v h : Binary64) : Binary64 := nbrHalf wNbrL h - v * v * d64 P.cE
+def lfNbrWN (P : LFWords) (v h : Binary64) : Binary64 := nbrHalf wNbrD h - v * v * d64 P.cE
 
 /-- The ends of the neighbour test. -/
 def lfNbrN (P : LFWords) (v s t a : Binary64) : Binary64 × Binary64 :=
@@ -389,24 +389,24 @@ theorem lfHLN_in {P : LFWords} {G : ℝ → ℝ} {κ B φ cE p0 p1 p2 p3 p4 p5 :
   have hq := two_zpow_pos i
   obtain ⟨fp, rp, -, bp⟩ := v2cE fv2 fE wE rv2 hW0 hW1 hc0 hc1 k1 hM0
   obtain ⟨ep, up⟩ := rp.abs_le bp
-  have b0 : |val (nbrHalf wNbrL (lfHLN P v s t a).1)| ≤ 2 ^ i := by
+  have b0 : |val (nbrHalf wNbrD (lfHLN P v s t a).1)| ≤ 2 ^ i := by
     rw [vw0, abs_of_nonneg (mul_nonneg hq.le (by norm_num))]; linarith only [hq]
-  have h3 := abs_sub (val (nbrHalf wNbrL (lfHLN P v s t a).1)) (val (v * v * d64 P.cE))
-  have b1 : |val (nbrHalf wNbrL (lfHLN P v s t a).1) - val (v * v * d64 P.cE)| ≤ 13 / 10 * 2 ^ i := by
+  have h3 := abs_sub (val (nbrHalf wNbrD (lfHLN P v s t a).1)) (val (v * v * d64 P.cE))
+  have b1 : |val (nbrHalf wNbrD (lfHLN P v s t a).1) - val (v * v * d64 P.cE)| ≤ 13 / 10 * 2 ^ i := by
     linarith only [h3, b0, up, i2, h1, hM0]
   obtain ⟨fw, vw⟩ := sub_ok fw0 fp (by linarith only [b1, hq9])
-  have rw' := rn_err (val (nbrHalf wNbrL (lfHLN P v s t a).1) - val (v * v * d64 P.cE))
+  have rw' := rn_err (val (nbrHalf wNbrD (lfHLN P v s t a).1) - val (v * v * d64 P.cE))
   rw [← vw] at rw'
   obtain ⟨g1, g2, g3⟩ := width_real (w := val (lfNbrWN P v (lfHLN P v s t a).1)) hc0 hc1 hC hW0 hM0 k1 h1
     i2 rv2 vw0 (by
       have h4 := abs_sub (val (lfNbrWN P v (lfHLN P v s t a).1) -
-        (val (nbrHalf wNbrL (lfHLN P v s t a).1) - val (v * v * d64 P.cE)))
+        (val (nbrHalf wNbrD (lfHLN P v s t a).1) - val (v * v * d64 P.cE)))
         (val (v * v * d64 P.cE) - val (v * v) * (cE / 2 ^ 53))
       rw [show val (lfNbrWN P v (lfHLN P v s t a).1) -
-        (val (nbrHalf wNbrL (lfHLN P v s t a).1) - val (v * v * d64 P.cE)) -
+        (val (nbrHalf wNbrD (lfHLN P v s t a).1) - val (v * v * d64 P.cE)) -
         (val (v * v * d64 P.cE) - val (v * v) * (cE / 2 ^ 53)) =
         val (lfNbrWN P v (lfHLN P v s t a).1) - (-val (v * v) * (cE / 2 ^ 53) +
-          val (nbrHalf wNbrL (lfHLN P v s t a).1)) by ring] at h4
+          val (nbrHalf wNbrD (lfHLN P v s t a).1)) by ring] at h4
       unfold lfNbrWN at h4 ⊢
       linarith only [h4, rw', b1, ep, i2, h1, hM0, hq]) c2
   exact in_end fh fl fw hM0 hM1 h1 h2 hl i1

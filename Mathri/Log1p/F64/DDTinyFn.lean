@@ -63,8 +63,8 @@ def lpTnCr (nf : Bool) (P : LFWords) (x slow : Binary64) : Binary64 :=
 
 /-- The neighbour test on `h` and `l`. -/
 def lpTnInR (h l x : Binary64) (slow : Binary64 × Binary64) : Binary64 × Binary64 :=
-  if nbrOKS (h + (l - nbrHalf wNbrL h)) (h + (l + nbrHalf wNbrL h)) then
-    (lpTnS x (h + (l - nbrHalf wNbrL h)), lpTnS x (h + (l + nbrHalf wNbrL h))) else slow
+  if nbrOKS (h + (l - nbrHalf wNbrD h)) (h + (l + nbrHalf wNbrD h)) then
+    (lpTnS x (h + (l - nbrHalf wNbrD h)), lpTnS x (h + (l + nbrHalf wNbrD h))) else slow
 
 /-- The neighbour test. -/
 def lpTnIn (nf : Bool) (P : LFWords) (x : Binary64) (slow : Binary64 × Binary64) : Binary64 × Binary64 :=
@@ -105,7 +105,7 @@ def lpTnInIR (nf : Bool) (P : LFWords)
     (slow : Exp [.f64, .f64, .f64, .f64, .f64, .f64, .u64, .f64] (.tup [.f64, .f64])) :
     Exp [.f64] (.tup [.f64, .f64]) :=
   lpTnHLIR nf P
-    (.let_ (nbrHalfIR wNbrL (v# 1))
+    (.let_ (nbrHalfIR wNbrD (v# 1))
     (.let_ (.add64 (v# 2) (.sub64 (v# 1) (v# 0)))
     (.let_ (.add64 (v# 3) (.add64 (v# 2) (v# 1)))
     (.ite (.expect lpTnOKIR true)
@@ -147,7 +147,7 @@ theorem lpTnInIR_eval (nf : Bool) (P : LFWords)
     (lpTnInIR nf P slow).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) =
       ((lpTnIn nf P x z).1, (lpTnIn nf P x z).2, ()) := by
   have hw : ∀ a : Binary64, ExecFloat.Binary.ofNatBits ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits a) &&&
-      0x7ff0000000000000#64) - wNbrL).toNat = nbrHalf wNbrL a := fun _ => rfl
+      0x7ff0000000000000#64) - wNbrD).toNat = nbrHalf wNbrD a := fun _ => rfl
   have hS : ∀ y : Binary64, ExecFloat.Binary.ofNatBits (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits y) -
       lpTnD x).toNat = lpTnS x y := fun _ => rfl
   unfold lpTnInIR lpTnIn
@@ -156,8 +156,8 @@ theorem lpTnInIR_eval (nf : Bool) (P : LFWords)
   generalize (lpTnHL nf P x).2 = b
   simp only [nbrHalfIR, Exp.evalP, Env.get, lpTnOKIR_eval, decide_eq_true_eq, h, hw, hS]
   unfold lpTnInR
-  generalize a + (b - nbrHalf wNbrL a) = lo
-  generalize a + (b + nbrHalf wNbrL a) = hi
+  generalize a + (b - nbrHalf wNbrD a) = lo
+  generalize a + (b + nbrHalf wNbrD a) = hi
   by_cases hc : nbrOKS lo hi
   · rw [ite_eq_left hc, ite_eq_left hc]
   · rw [ite_eq_right hc, ite_eq_right hc]
