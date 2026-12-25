@@ -6,7 +6,7 @@ every `x < 0` (`-∞` included) and NaN give NaN (invalid). No input overflows o
 
 ## Timings
 
-On an Apple M4, measured as in [timings.md](timings.md) on `|x|` for the `|x| ≤ π/2` inputs of the other functions, latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ). The programs use no FMA: the FMA-free build runs the same code. **To be measured again**: `_in` and `_p2` with their SPMD versions, the latter in round-to-nearest only.
+On an Apple M4, measured as in [timings.md](timings.md) on `|x|` for the `|x| ≤ π/2` inputs of the other functions, latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ). The programs use no FMA: the FMA-free build runs the same code. **To be measured again**: `_in` and its SPMD versions.
 
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
@@ -24,16 +24,12 @@ On an Apple M4, measured as in [timings.md](timings.md) on `|x|` for the `|x| �
 | `mathri_rsqrtf_in_x8` | 77.6 / 3.7<br>(72.3 / 3.7) | 75.6 / 3.7<br>(76.3 / 3.7) | 75.6 / 3.7<br>(75.7 / 3.7) | 75.0 / 3.7<br>(72.5 / 3.7) |
 | `mathri_rsqrtf_in_x16` | 93.4 / 4.2<br>(93.9 / 4.2) | 93.7 / 4.2<br>(93.5 / 4.2) | 93.5 / 4.2<br>(92.8 / 4.2) | 93.8 / 4.2<br>(93.8 / 4.2) |
 
-### The tiers and `_in` on a cloud x86 machine
+### `_in` on a cloud x86 machine
 
 The present programs beside those they replaced under the same names, in round-to-nearest, **nanoseconds** (not cycles), latency / throughput, before → now: a shared virtual machine (Intel Xeon at 2.10 GHz with AVX-512, no cycle counter), `-O3 -march=native`, a loop like that of `tools/bench_table.sh` over `0 < x ≤ π/2`, the minimum of 21 runs. Compare them with each other only.
 
 | Function | Program before | GCC 13.3 | Clang 18.1 |
 |---|---|---|---|
-| `mathri_rsqrtf_p2` | `1/√x` | 7.44 / 1.50 → 6.22 / 1.50 | 7.50 / 1.50 → 6.08 / 1.50 |
-| `mathri_rsqrtf_p2_x4` | `1/√x` | 7.26 / 0.38 → 5.97 / 0.38 | 7.26 / 0.38 → 5.76 / 0.38 |
-| `mathri_rsqrtf_p2_x8` | `1/√x` | 7.27 / 0.35 → 6.67 / 0.35 | 7.27 / 0.35 → 6.52 / 0.35 |
-| `mathri_rsqrtf_p2_x16` | `1/√x` | 12.2 / 0.37 → 11.1 / 0.37 | 12.2 / 0.37 → 11.2 / 0.37 |
 | `mathri_rsqrtf_in` | the window test | 13.2 / 3.20 → 11.9 / 3.22 | 13.1 / 3.18 → 11.5 / 3.18 |
 | `mathri_rsqrtf_in_x4` | the window test | 17.9 / 1.88 → 14.5 / 1.88 | 18.0 / 1.29 → 14.6 / 1.31 |
 | `mathri_rsqrtf_in_x8` | the window test | 25.8 / 1.39 → 23.7 / 1.37 | 25.3 / 1.41 → 24.1 / 1.38 |
@@ -70,18 +66,16 @@ midpoint, and a grid point only when `x` is an even power of two.
 
 ## `mathri_rsqrtf_p2`: a square root and a division
 
-On `2^-125 ≤ x < 2^125`, `mathri_rsqrtf_p2` (`Mathri/Rsqrt/F32/P2/Quick.lean`) is `√x·(1/x)` in binary32: the root
-and the division run side by side, where in `1/√x` the division waits for the root. Its three roundings leave it within
-`3.5·2^-24/√x` (`Mathri.Rsqrt.side_err`), below 4 ulp; the exhaustive C test measures 1.95. On the other `x` it calls
-`1.0f/sqrtf(x)` cold.
-
-That program (`Mathri/Rsqrt/F32/P2/Fn.lean`, proof `Spec.lean`) is written for every
+`mathri_rsqrtf_p2` (`Mathri/Rsqrt/F32/P2/Fn.lean`, proof `Spec.lean`) is `1.0f/sqrtf(x)` on the
 finite positive `x`, inside the shell of `Mathri/Rsqrt/F32/Shell.lean` (the ends of `_cr`). The
 square root and the quotient each are within `u = 2^-24` relatively, so the result is within
 `4u/√x` of `1/√x` (`Mathri.Rsqrt.chain_err`; the true worst case is about `2.00001` ulp, the
 exhaustive C test measures 1.49), that is within `2^2` ulp. It uses no FMA, so one program serves
 both ladders. Outside round-to-nearest the name runs `mathri_rsqrtf_cr` (`altModes32`,
 `Mathri/Rsqrt/F32/CR/Any.lean`).
+
+`√x·(1/x)`, as in `mathri_rsqrt_p2` ([rsqrt.md](rsqrt.md)), gains nothing here: its SPMD versions raise undeserved
+flags out of the range, and an argument kept in the range for them costs more latency than the parallel division saves.
 
 ## `mathri_rsqrtf_p14`: a bit-trick seed and one Newton step
 

@@ -46,10 +46,10 @@ The present programs beside those they replaced under the same names, in round-t
 
 | Function | Program before | GCC 13.3 | Clang 18.1 |
 |---|---|---|---|
-| `mathri_rsqrt_p2` | `1/√x` | 10.0 / 2.50 → 7.37 / 2.66 | 10.2 / 2.50 → 7.52 / 2.59 |
-| `mathri_rsqrt_p2_x2` | `1/√x` | 9.50 / 1.25 → 7.50 / 1.32 | 9.50 / 1.25 → 6.89 / 1.38 |
-| `mathri_rsqrt_p2_x4` | `1/√x` | 11.1 / 1.25 → 8.80 / 1.25 | 11.4 / 1.25 → 8.82 / 1.25 |
-| `mathri_rsqrt_p2_x8` | `1/√x` | 18.8 / 1.35 → 16.4 / 1.35 | 18.8 / 1.35 → 16.4 / 1.35 |
+| `mathri_rsqrt_p2` | `1/√x` | 10.0 / 2.50 → 8.17 / 2.61 | 10.2 / 2.50 → 7.50 / 2.59 |
+| `mathri_rsqrt_p2_x2` | `1/√x` | 9.50 / 1.25 → 10.1 / 1.31 | 9.50 / 1.25 → 8.46 / 1.30 |
+| `mathri_rsqrt_p2_x4` | `1/√x` | 11.1 / 1.25 → 11.7 / 1.25 | 11.4 / 1.25 → 10.4 / 1.25 |
+| `mathri_rsqrt_p2_x8` | `1/√x` | 18.8 / 1.35 → 18.2 / 1.35 | 18.8 / 1.35 → 18.7 / 1.35 |
 | `mathri_rsqrt_in` | the integer program | 18.4 / 6.32 → 12.0 / 3.20 | 18.7 / 6.58 → 11.3 / 3.34 |
 | `mathri_rsqrt_in_x2` | the integer program | 33.4 / 9.28 → 12.3 / 3.58 | 34.9 / 9.72 → 12.5 / 1.79 |
 | `mathri_rsqrt_in_x4` | the integer program | 35.2 / 5.45 → 13.9 / 1.86 | 36.9 / 5.04 → 14.2 / 1.29 |
@@ -102,7 +102,8 @@ side wherever `|fr| ≥ 256`. No table, no FMA, no `__int128`.
 
 On `2^-900 ≤ x < 2^1000`, `mathri_rsqrt_p2` (`Mathri/Rsqrt/F64/P2/Quick.lean`) is `√x·(1/x)`: the root and
 the division run side by side, where in `1/√x` the division waits for the root. Its three roundings leave it within
-`3.2·2^-53/√x` (`fast_err`), below 4 ulp. On the other `x` it calls `1.0/sqrt(x)` cold.
+`3.2·2^-53/√x` (`fast_err`), below 4 ulp. On the other `x` it calls `1.0/sqrt(x)` cold; there
+an SPMD version computes on `1`, as `√x·(1/x)` would raise invalid at `±0` and overflow at a subnormal.
 
 That program (`Mathri/Rsqrt/F64/P2/Fn.lean`, proof `Spec.lean`) is written for every finite
 positive `x`, inside the shell of `Mathri/Rsqrt/F64/Shell.lean` (the ends of `_cr`). The square
