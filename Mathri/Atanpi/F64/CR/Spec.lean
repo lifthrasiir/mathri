@@ -129,9 +129,9 @@ theorem atanpiColdF_spec {D : ArcAccData} (hI : ArcAccInst D) (hL : ArcLinOK D =
     exact ⟨f, v⟩
 
 /-- `atanpi` on NaN, `±∞` and `±0`. -/
-private theorem atanpi64CRF_ends (W : A64CRWords) {acc : BitVec 64 → Binary64}
-    (h0 : ∀ x : Binary64, Fin64 x → val x = 0 → acc (bits64 x) = x) :
-    AtanpiEnds64 (atanpi64CRF fm W acc) := by
+private theorem atanpi64CRF_ends (W : A64CRWords) {acc accT : BitVec 64 → Binary64}
+    (h0 : ∀ x : Binary64, Fin64 x → val x = 0 → accT (bits64 x) = x) :
+    AtanpiEnds64 (atanpi64CRF fm W acc accT) := by
   refine ⟨fun x hx => ?_, ?_, ?_, fun x hx hz => ?_⟩
   · have h := sp64_nan_word hx
     unfold atanpi64CRF; rw [sp64_absW, ite_eq_right_of_eq_false _ _ (eq_false (by omega))]
@@ -147,17 +147,19 @@ private theorem atanpi64CRF_ends (W : A64CRWords) {acc : BitVec 64 → Binary64}
     exact h0 x hx hz
 
 /-- **`atanpi` `cr` is correctly rounded**, given its accurate path below `2^54`. -/
-theorem atanpi64CRF_spec {W : A64CRWords} (hI : A64CRInst W) {acc : BitVec 64 → Binary64}
+theorem atanpi64CRF_spec {W : A64CRWords} (hI : A64CRInst W) {acc accT : BitVec 64 → Binary64}
     (hacc : ∀ x : Binary64, Fin64 x → ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x4350000000000000 →
       Fin64 (acc (bits64 x)) ∧ val (acc (bits64 x)) = Model.roundAt fmt (atanpiR (val x)))
-    (h0 : ∀ x : Binary64, Fin64 x → val x = 0 → acc (bits64 x) = x) :
-    AtanpiSpec64CR (atanpi64CRF fm W acc) := by
+    (haccT : ∀ x : Binary64, Fin64 x → ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x4350000000000000 →
+      Fin64 (accT (bits64 x)) ∧ val (accT (bits64 x)) = Model.roundAt fmt (atanpiR (val x)))
+    (h0 : ∀ x : Binary64, Fin64 x → val x = 0 → accT (bits64 x) = x) :
+    AtanpiSpec64CR (atanpi64CRF fm W acc accT) := by
   refine ⟨fun x hx => ?_, atanpi64CRF_ends (fm := fm) W h0⟩
   have hfl := sp64_fin_lt hx
   unfold atanpi64CRF
   rw [sp64_absW, ite_eq_left_of_eq_true _ _ (eq_true (by omega))]
   split_ifs with h1 h2
-  · exact hacc x hx h1
+  · exact haccT x hx h1
   · -- main
     have hn : 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 := by omega
     obtain ⟨fa, ta, va, hxa⟩ := sp64_abs hx hn
