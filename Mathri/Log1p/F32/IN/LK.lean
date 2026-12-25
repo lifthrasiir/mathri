@@ -150,7 +150,7 @@ theorem lpInEnds_spec {r : Binary64} {Y : ℝ} (fr : Fin64 r) (hb : |val r| ≤ 
   · rw [sub_mul, one_mul, div_mul_cancel₀ _ hq.ne', vw']; linarith only [hq]
 
 /-- **The ends around `λ·log(1 + x)`**, from a bracket of the logarithm at `RN(1 + x)`. -/
-theorem lkInEnds_log {W : Words} {lam : ℝ} (h : OK lam W) {x : Binary32} {r : Binary64} (ht : opTest x = true)
+theorem lpInEnds_log {W : Words} {lam : ℝ} (h : OK lam W) {x : Binary32} {r : Binary64} (ht : opTest x = true)
     (fr : Fin64 r) (hb : |val r| ≤ 180)
     (k1 : val r + 3 / 2 ^ 44 ≤ lam * Real.log (val (opArg .nearest x)))
     (k2 : lam * Real.log (val (opArg .nearest x)) ≤ val r + 1 / 2 ^ 38 - 3 / 2 ^ 44)

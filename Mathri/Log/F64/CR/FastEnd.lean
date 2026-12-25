@@ -164,7 +164,7 @@ theorem ziv_mid_lt {h l e : Binary64} {y δ : ℝ} (fh : Fin64 h) (fl : Fin64 l)
 
 /-- What the end of a fast path asks of `v`, `s`, `t` and `a`, for a result `Y` that is
 `s + t + a + G(v)` but for a small part of `s + t` and `κ·2^-53·v²`. -/
-structure LFPre (G : ℝ → ℝ) (κ : ℝ) (v s t a : Binary64) (Y : ℝ) : Prop where
+structure LFPreF (G : ℝ → ℝ) (κ : ℝ) (v s t a : Binary64) (Y : ℝ) : Prop where
   fv : Fin64 v
   fs : Fin64 s
   ft : Fin64 t
@@ -179,7 +179,7 @@ structure LFPre (G : ℝ → ℝ) (κ : ℝ) (v s t a : Binary64) (Y : ℝ) : Pr
   hY : |val s + val t + val a + G (val v) - Y| ≤
     9 / 10 / 2 ^ 70 * |val s + val t| + κ / 2 ^ 53 * (val v * val v)
 
-/-- `LFPre` with a larger rest `a`, up to `2^-20·|s + t|`: for the ends without FMA. -/
+/-- `LFPreF` with a larger rest `a`, up to `2^-20·|s + t|`: for the ends without FMA. -/
 structure LFPreN (G : ℝ → ℝ) (κ : ℝ) (v s t a : Binary64) (Y : ℝ) : Prop where
   fv : Fin64 v
   fs : Fin64 s
@@ -195,7 +195,7 @@ structure LFPreN (G : ℝ → ℝ) (κ : ℝ) (v s t a : Binary64) (Y : ℝ) : P
   hY : |val s + val t + val a + G (val v) - Y| ≤
     9 / 10 / 2 ^ 70 * |val s + val t| + κ / 2 ^ 53 * (val v * val v)
 
-theorem LFPre.toN {G : ℝ → ℝ} {κ : ℝ} {v s t a : Binary64} {Y : ℝ} (h : LFPre G κ v s t a Y) :
+theorem LFPreF.toN {G : ℝ → ℝ} {κ : ℝ} {v s t a : Binary64} {Y : ℝ} (h : LFPreF G κ v s t a Y) :
     LFPreN G κ v s t a Y :=
   ⟨h.fv, h.fs, h.ft, h.fa, h.hv, h.hsg, h.hsb, h.htb, h.ht, h.hM0,
     h.ha.trans (by linarith only [abs_nonneg (val s + val t)]), h.hY⟩
@@ -207,7 +207,7 @@ noncomputable def lfHL (P : LFWords) (v s t a : Binary64) : Binary64 × Binary64
 /-- **The head and the tail** against the result. -/
 theorem lfHL_spec {P : LFWords} {G : ℝ → ℝ} {κ B φ cE p0 p1 p2 p3 p4 p5 : ℚ}
     (hP : LFPoly P G κ B φ cE p0 p1 p2 p3 p4 p5) {v s t a : Binary64} {Y : ℝ}
-    (H : LFPre G κ v s t a Y) :
+    (H : LFPreF G κ v s t a Y) :
     Fin64 (v * v) ∧ Rnd (val (v * v)) (val v * val v) ∧ val v * val v ≤ 1 / 2 ^ 14 ∧
       Fin64 (lfHL P v s t a).1 ∧ Rnd (val (lfHL P v s t a).1) (val s + val t) ∧
       Fin64 (lfHL P v s t a).2 ∧
@@ -262,6 +262,31 @@ theorem lfHL_spec {P : LFWords} {G : ℝ → ℝ} {κ B φ cE p0 p1 p2 p3 p4 p5 
     (by linarith only [hB0]) hB1 hW0 rfl hM0 rv2 hqQ hq hG rh he1 ha hY rl0 rl
   exact ⟨fv2, rv2, hW1, fh, rh, fl, c1, c2⟩
 
+/-- **The kernel value** `h + l` of `lfOut`, without the test: its error and the size of `l`, with
+`W = v²` and `M = |s + t|`. -/
+theorem lfCore_spec {P : LFWords} {G : ℝ → ℝ} {κ B φ cE p0 p1 p2 p3 p4 p5 : ℚ}
+    (hP : LFPoly P G κ B φ cE p0 p1 p2 p3 p4 p5) {v s t a : Binary64} {Y : ℝ}
+    (fv : Fin64 v) (fs : Fin64 s) (ft : Fin64 t) (fa : Fin64 a) (hv : |val v| ≤ 23 / 4000)
+    (hsg : ∃ n : ℤ, val s = n * 2 ^ (-42 : ℤ)) (hsb : |val s| ≤ 1100) (htb : |val t| ≤ 1)
+    (ht : val t = 0 ∨ 1 / 2 ^ 100 ≤ |val t|) (hM0 : 1 / 2 ^ 60 ≤ |val s + val t|)
+    (ha : |val a| ≤ |val s + val t| / 2 ^ 24)
+    (hY : |val s + val t + val a + G (val v) - Y| ≤
+      9 / 10 / 2 ^ 70 * |val s + val t| + κ / 2 ^ 53 * (val v * val v)) :
+    Fin64 (s + t) ∧ Fin64 (lfL P v (v * v) (((s - (s + t)) + t) + a)) ∧ Fin64 (v * v) ∧
+      Rnd (val (v * v)) (val v * val v) ∧ Rnd (val (s + t)) (val s + val t) ∧
+      |val (s + t)| ≤ 1102 ∧
+      |val (s + t) + val (lfL P v (v * v) (((s - (s + t)) + t) + a)) - Y| ≤
+        (41 / 10 * (B : ℝ) + (φ + κ)) / 2 ^ 53 * (val v * val v) +
+          (9 / 10 / 2 ^ 70 + 1 / 2 ^ 75) * |val s + val t| ∧
+      |val (lfL P v (v * v) (((s - (s + t)) + t) + a))| ≤
+        102 / 100 * B * (val v * val v) + |val s + val t| / 2 ^ 23 := by
+  obtain ⟨fv2, rv2, -, fh, rh, fl, c1, c2⟩ :=
+    lfHL_spec hP ⟨fv, fs, ft, fa, hv, hsg, hsb, htb, ht, hM0, ha, hY⟩
+  unfold lfHL at fh rh fl c1 c2
+  simp only [] at fh rh fl c1 c2
+  have hst : |val s + val t| ≤ 1101 := (abs_add_le _ _).trans (by linarith only [hsb, htb])
+  exact ⟨fh, fl, fv2, rv2, rh, (rh.abs_le hst).2.trans (by norm_num), by rw [← add_assoc]; exact c1, c2⟩
+
 /-- What a kernel `h + l` near `Y` gives before any test: `e` covers its error and the rounding of
 `l ∓ e`. `W` is `v²` and `M` the size of `h`. -/
 structure LFKNear (h l e : Binary64) (cE B W M Y : ℝ) : Prop where
@@ -282,9 +307,8 @@ theorem LFKNear.ziv {h l e : Binary64} {cE B W M Y : ℝ} (k : LFKNear h l e cE 
     (heq : h + (l - e) = h + (l + e)) : Fin64 (h + l) ∧ val (h + l) = Model.roundAt fmt Y :=
   ziv_mid k.fh k.fl k.fe le_rfl k.e0 k.e1 (k.hL.trans (by norm_num)) (k.hH.trans (by norm_num)) k.near heq
 
-/-- **The kernel value** `h + l` of `lfOut`, without the test: its error and the size of `l`, with
-`W = v²` and `M = |s + t|`. -/
-theorem lfCore_spec {P : LFWords} {G : ℝ → ℝ} {κ B φ cE p0 p1 p2 p3 p4 p5 : ℚ}
+/-- **The end of a fast path**, without its test. -/
+theorem lfOut_near {P : LFWords} {G : ℝ → ℝ} {κ B φ cE p0 p1 p2 p3 p4 p5 : ℚ}
     (hP : LFPoly P G κ B φ cE p0 p1 p2 p3 p4 p5) {v s t a : Binary64} {Y : ℝ}
     (fv : Fin64 v) (fs : Fin64 s) (ft : Fin64 t) (fa : Fin64 a) (hv : |val v| ≤ 23 / 4000)
     (hsg : ∃ n : ℤ, val s = n * 2 ^ (-42 : ℤ)) (hsb : |val s| ≤ 1100) (htb : |val t| ≤ 1)
@@ -292,38 +316,9 @@ theorem lfCore_spec {P : LFWords} {G : ℝ → ℝ} {κ B φ cE p0 p1 p2 p3 p4 p
     (ha : |val a| ≤ |val s + val t| / 2 ^ 24)
     (hY : |val s + val t + val a + G (val v) - Y| ≤
       9 / 10 / 2 ^ 70 * |val s + val t| + κ / 2 ^ 53 * (val v * val v)) :
-    Fin64 (s + t) ∧ Fin64 (lfL P v (v * v) (((s - (s + t)) + t) + a)) ∧ Fin64 (v * v) ∧
-      Rnd (val (v * v)) (val v * val v) ∧ Rnd (val (s + t)) (val s + val t) ∧
-      |val (s + t)| ≤ 1102 ∧
-      |val (s + t) + val (lfL P v (v * v) (((s - (s + t)) + t) + a)) - Y| ≤
-        (41 / 10 * (B : ℝ) + (φ + κ)) / 2 ^ 53 * (val v * val v) +
-          (9 / 10 / 2 ^ 70 + 1 / 2 ^ 75) * |val s + val t| ∧
-      |val (lfL P v (v * v) (((s - (s + t)) + t) + a))| ≤
-        102 / 100 * B * (val v * val v) + |val s + val t| / 2 ^ 23 := by
-  obtain ⟨fv2, rv2, -, fh, rh, fl, c1, c2⟩ := lfHL_spec hP ⟨fv, fs, ft, fa, hv, hsg, hsb, htb, ht, hM0, ha, hY⟩
-  have hst : |val s + val t| ≤ 1101 := (abs_add_le _ _).trans (by linarith only [hsb, htb])
-  have hh := (rh.abs_le hst).2
-  rw [add_assoc (41 / 10 * (B : ℝ))] at c1
-  exact ⟨fh, fl, fv2, rv2, rh, hh.trans (by norm_num), c1, c2⟩
-
-/-- **The end of a fast path**, without its test. -/
-theorem lfHL_near {P : LFWords} {G : ℝ → ℝ} {κ B φ cE p0 p1 p2 p3 p4 p5 : ℚ}
-    (hP : LFPoly P G κ B φ cE p0 p1 p2 p3 p4 p5) {v s t a : Binary64} {Y : ℝ}
-    (H : LFPre G κ v s t a Y) :
-    LFKNear (lfHL P v s t a).1 (lfHL P v s t a).2 (lfE P (v * v) (lfHL P v s t a).1) cE B
+    LFKNear (s + t) (lfL P v (v * v) (((s - (s + t)) + t) + a)) (lfE P (v * v) (s + t)) cE B
       (val v * val v) |val s + val t| Y := by
-  obtain ⟨fv2, rv2, hW1, fh, rh, fl, c1, c2⟩ := lfHL_spec hP H
-  have hM0 := H.hM0
-  have hst : |val s + val t| ≤ 1101 := (abs_add_le _ _).trans (by linarith only [H.hsb, H.htb])
-  have hW0 : 0 ≤ val v * val v := mul_self_nonneg _
-  unfold lfHL at fh rh fl c1 c2 ⊢
-  simp only [] at fh rh fl c1 c2 ⊢
-  have hh := (rh.abs_le hst).2
-  have hv2 : |val (v * v)| ≤ 1 := by
-    have := (rv2.abs_le (X := 1 / 2 ^ 14) (by rw [abs_of_nonneg hW0]; exact hW1)).2
-    linarith only [this]
-  set h := s + t
-  set l := lfL P v (v * v) (((s - h) + t) + a)
+  obtain ⟨fh, fl, fv2, rv2, rh, hh, c1, c2⟩ := lfCore_spec hP fv fs ft fa hv hsg hsb htb ht hM0 ha hY
   -- the words
   have hd := hP.dec
   simp only [Bool.and_eq_true] at hd
@@ -333,9 +328,19 @@ theorem lfHL_near {P : LFWords} {G : ℝ → ℝ} {κ B φ cE p0 p1 p2 p3 p4 p5 
   simp only [Bool.and_eq_true, decide_eq_true_eq] at hb
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hB0, hB1⟩, hφ⟩, hκ⟩, hc1⟩, hc⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩ := hb
   have cast : ∀ {x y : ℚ}, x ≤ y → (x : ℝ) ≤ y := fun h => by exact_mod_cast h
-  replace hB0 := cast hB0; replace hB1 := cast hB1; replace hφ := cast hφ; replace hκ := cast hκ; replace hc1 := cast hc1
-  replace hc := cast hc
+  replace hB0 := cast hB0; replace hB1 := cast hB1; replace hφ := cast hφ; replace hκ := cast hκ
+  replace hc1 := cast hc1; replace hc := cast hc
   push_cast at hB0 hB1 hφ hκ hc1 hc wE w70
+  have hv' : |val v| ≤ 3 / 512 := hv.trans (by norm_num)
+  have hW0 : 0 ≤ val v * val v := mul_self_nonneg _
+  have hW1 : val v * val v ≤ 1 / 2 ^ 14 := by
+    rw [← abs_mul_abs_self]
+    have := mul_le_mul hv' hv' (abs_nonneg _) (by norm_num); linarith only [this]
+  have hv2 : |val (v * v)| ≤ 1 := by
+    have := (rv2.abs_le (X := 1 / 2 ^ 14) (by rw [abs_of_nonneg hW0]; exact hW1)).2
+    linarith only [this]
+  have hst : |val s + val t| ≤ 1101 := (abs_add_le _ _).trans (by linarith only [hsb, htb])
+  set h := s + t with hhd
   -- the width
   obtain ⟨fab, vab⟩ := lfAbs_spec fh
   obtain ⟨fw, rw'⟩ := lf_mul fab f70 (by
@@ -353,7 +358,6 @@ theorem lfHL_near {P : LFWords} {G : ℝ → ℝ} {κ B φ cE p0 p1 p2 p3 p4 p5 
   obtain ⟨fe, re⟩ := lf_fma (A := 1) (B := 1) (C := 1) fv2 fE fw hv2 (by rw [wE]; exact hcE) bw
     (by norm_num)
   rw [wE] at re
-  rw [add_assoc (41 / 10 * (B : ℝ))] at c1
   obtain ⟨k0, k1, k2, k3⟩ := lf_width (φ := φ + κ) (by linarith only [hB0]) (add_nonneg hφ hκ) hc hc1
     hW0 hW1 rfl hM0 (hst.trans (by norm_num)) rv2 rh rw' re le_rfl c2
   refine ⟨fh, fl, fe, k0, k1, k3, c2, ?_, hh.trans (by norm_num), ?_,
@@ -363,27 +367,7 @@ theorem lfHL_near {P : LFWords} {G : ℝ → ℝ} {κ B φ cE p0 p1 p2 p3 p4 p5 
   · have hBW := mul_le_mul hB1 hW1 hW0 (by norm_num)
     exact c2.trans (by linarith only [hBW, hst])
 
-/-- `lfHL_near`, from the hypotheses of `LFPre` one by one. -/
-theorem lfOut_near {P : LFWords} {G : ℝ → ℝ} {κ B φ cE p0 p1 p2 p3 p4 p5 : ℚ}
-    (hP : LFPoly P G κ B φ cE p0 p1 p2 p3 p4 p5) {v s t a : Binary64} {Y : ℝ}
-    (fv : Fin64 v) (fs : Fin64 s) (ft : Fin64 t) (fa : Fin64 a) (hv : |val v| ≤ 23 / 4000)
-    (hsg : ∃ n : ℤ, val s = n * 2 ^ (-42 : ℤ)) (hsb : |val s| ≤ 1100) (htb : |val t| ≤ 1)
-    (ht : val t = 0 ∨ 1 / 2 ^ 100 ≤ |val t|) (hM0 : 1 / 2 ^ 60 ≤ |val s + val t|)
-    (ha : |val a| ≤ |val s + val t| / 2 ^ 24)
-    (hY : |val s + val t + val a + G (val v) - Y| ≤
-      9 / 10 / 2 ^ 70 * |val s + val t| + κ / 2 ^ 53 * (val v * val v)) :
-    LFKNear (s + t) (lfL P v (v * v) (((s - (s + t)) + t) + a)) (lfE P (v * v) (s + t)) cE B
-      (val v * val v) |val s + val t| Y :=
-  lfHL_near hP ⟨fv, fs, ft, fa, hv, hsg, hsb, htb, ht, hM0, ha, hY⟩
-
 /-- **The end of a fast path**: where the test passes, `h + l` is `RN(Y)`. -/
-theorem lfOut_pre {P : LFWords} {G : ℝ → ℝ} {κ B φ cE p0 p1 p2 p3 p4 p5 : ℚ}
-    (hP : LFPoly P G κ B φ cE p0 p1 p2 p3 p4 p5) {v s t a : Binary64} {Y : ℝ}
-    (H : LFPre G κ v s t a Y) (hx : ¬ 0 < (lfOut P v s t a).2.toNat) :
-    Fin64 (lfOut P v s t a).1 ∧ val (lfOut P v s t a).1 = Model.roundAt fmt Y :=
-  (lfHL_near hP H).ziv (lf_eq_of_xor hx)
-
-/-- `lfOut_pre`, from the hypotheses of `LFPre` one by one. -/
 theorem lfOut_spec {P : LFWords} {G : ℝ → ℝ} {κ B φ cE p0 p1 p2 p3 p4 p5 : ℚ}
     (hP : LFPoly P G κ B φ cE p0 p1 p2 p3 p4 p5) {v s t a : Binary64} {Y : ℝ}
     (fv : Fin64 v) (fs : Fin64 s) (ft : Fin64 t) (fa : Fin64 a) (hv : |val v| ≤ 23 / 4000)
@@ -394,7 +378,22 @@ theorem lfOut_spec {P : LFWords} {G : ℝ → ℝ} {κ B φ cE p0 p1 p2 p3 p4 p5
       9 / 10 / 2 ^ 70 * |val s + val t| + κ / 2 ^ 53 * (val v * val v))
     (hx : ¬ 0 < (lfOut P v s t a).2.toNat) :
     Fin64 (lfOut P v s t a).1 ∧ val (lfOut P v s t a).1 = Model.roundAt fmt Y :=
-  lfOut_pre hP ⟨fv, fs, ft, fa, hv, hsg, hsb, htb, ht, hM0, ha, hY⟩ hx
+  (lfOut_near hP fv fs ft fa hv hsg hsb htb ht hM0 ha hY).ziv (lf_eq_of_xor hx)
+
+/-- `lfOut_near`, from `LFPreF`. -/
+theorem lfHL_near {P : LFWords} {G : ℝ → ℝ} {κ B φ cE p0 p1 p2 p3 p4 p5 : ℚ}
+    (hP : LFPoly P G κ B φ cE p0 p1 p2 p3 p4 p5) {v s t a : Binary64} {Y : ℝ}
+    (H : LFPreF G κ v s t a Y) :
+    LFKNear (lfHL P v s t a).1 (lfHL P v s t a).2 (lfE P (v * v) (lfHL P v s t a).1) cE B
+      (val v * val v) |val s + val t| Y :=
+  lfOut_near hP H.fv H.fs H.ft H.fa H.hv H.hsg H.hsb H.htb H.ht H.hM0 H.ha H.hY
+
+/-- `lfOut_spec`, from `LFPreF`. -/
+theorem lfOut_pre {P : LFWords} {G : ℝ → ℝ} {κ B φ cE p0 p1 p2 p3 p4 p5 : ℚ}
+    (hP : LFPoly P G κ B φ cE p0 p1 p2 p3 p4 p5) {v s t a : Binary64} {Y : ℝ}
+    (H : LFPreF G κ v s t a Y) (hx : ¬ 0 < (lfOut P v s t a).2.toNat) :
+    Fin64 (lfOut P v s t a).1 ∧ val (lfOut P v s t a).1 = Model.roundAt fmt Y :=
+  lfOut_spec hP H.fv H.fs H.ft H.fa H.hv H.hsg H.hsb H.htb H.ht H.hM0 H.ha H.hY hx
 
 /-- `lfEnd`, from what `lfOut_spec` says of the test. -/
 theorem lfEnd_of {P : LFWords} {v s t a slow : Binary64} {Y : ℝ}

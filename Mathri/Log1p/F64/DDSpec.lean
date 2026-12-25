@@ -293,7 +293,7 @@ theorem lpArg {lo : BitVec 64} {x : Binary64} (hl0 : 0x3e50000000000000 ≤ lo.t
 theorem lpPre {e : Bool} {P : LFWords} {L : ℝ} {lo : BitVec 64} (hI : LpInst e P L lo) {x : Binary64}
     (hd : lpDom lo x) : ∃ κ B φ cE p0 p1 p2 p3 p4 p5 : ℚ,
       LFPoly P (lfG L) κ B φ cE p0 p1 p2 p3 p4 p5 ∧ L ≤ 24 / 10 ∧ (cE : ℝ) * L ≤ 7 ∧
-      LFPre (lfG L) κ (lfV P (lpOnePlus x).1) (lfS P (lpOnePlus x).1) (lpT e P (lpOnePlus x).1)
+      LFPreF (lfG L) κ (lfV P (lpOnePlus x).1) (lfS P (lpOnePlus x).1) (lpT e P (lpOnePlus x).1)
         (lpA e P (lpOnePlus x).1 (lpOnePlus x).2) (Real.log (1 + val x) / L) ∧
       val (lfV P (lpOnePlus x).1) * val (lfV P (lpOnePlus x).1) ≤
         17 / 1000 * (|val (lfS P (lpOnePlus x).1) + val (lpT e P (lpOnePlus x).1)| * L) := by

@@ -1266,8 +1266,6 @@ def logf : Fam where
     prog Log.ofLogf Log.F32.P5.Gen.p5,
     rungAt (.p 1) (prog Log.ofLogfCR Log.F32.CR.LK.Gen.cr)
       (prog Log.ofLogf Log.F32.P1.Gen.p1),
-    rungAt (.p 0) (prog Log.ofLogfCR Log.F32.CR.LK.Gen.cr)
-      (prog Log.ofLogf Log.F32.P0.Gen.certified),
     prog Log.ofLogfCR Log.F32.CR.LK.Gen.cr]
   ladderX86 := [
     prog Log.ofLogf Log.F32.P19.Gen.p19,

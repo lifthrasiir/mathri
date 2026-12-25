@@ -59,10 +59,10 @@ def armKer (x : Binary32) : Binary64 :=
 
 /-- The two ends. -/
 def armLo (x : Binary32) : Binary64 :=
-  if armSmall x then maM nf m (armKer nf m W S x) (f64w wSmN) (armKer nf m W S x) else armKer nf m W S x
+  if armSmall x then lpMaM nf m (armKer nf m W S x) (f64w wSmN) (armKer nf m W S x) else armKer nf m W S x
 
 def armHi (x : Binary32) : Binary64 :=
-  if armSmall x then maM nf m (armKer nf m W S x) (f64w wSmE) (armKer nf m W S x)
+  if armSmall x then lpMaM nf m (armKer nf m W S x) (f64w wSmE) (armKer nf m W S x)
   else lkHiM m (armKer nf m W S x)
 
 /-- The program. -/
@@ -179,14 +179,14 @@ private theorem p149 : (2 : ℝ) ^ (-149 : ℤ) ≤ 1 / 2 ^ 140 := by
 /-- One end of the small arm. -/
 private theorem small_end (nf : Bool) (m : Mode) {k : Binary64} {w : ℕ} {σ : ℚ} (hw : decodes w (σ / 2 ^ 41) = true)
     (hσ : |(σ : ℝ)| = 1) {B : ℝ} (hB : 2 / 5 / 2 ^ 120 ≤ B) (hB1 : B ≤ 1 / 2 ^ 6) (fk : Fin64 k)
-    (hk : |val k| ≤ 101 / 100 * B) : Fin64 (maM nf m k (f64w w) k) ∧
-      |val (maM nf m k (f64w w) k) - (val k + σ * val k / 2 ^ 41)| ≤ 1 / 2 ^ 50 * B := by
+    (hk : |val k| ≤ 101 / 100 * B) : Fin64 (lpMaM nf m k (f64w w) k) ∧
+      |val (lpMaM nf m k (f64w w) k) - (val k + σ * val k / 2 ^ 41)| ≤ 1 / 2 ^ 50 * B := by
   obtain ⟨fw, vw⟩ := of_decodes hw
   push_cast at vw
   have h1 : |val (f64w w)| ≤ 1 := by
     rw [show val (f64w w) = (σ : ℝ) / 2 ^ 41 from vw, abs_div, hσ]; norm_num
   have k1 : |val k| ≤ 1 := by linarith only [hk, hB1]
-  obtain ⟨f, e⟩ := rm_ma nf m fk fw fk k1 h1 k1 (by norm_num)
+  obtain ⟨f, e⟩ := rm_lpMa nf m fk fw fk k1 h1 k1 (by norm_num)
   refine ⟨f, ?_⟩
   rw [show val (f64w w) = (σ : ℝ) / 2 ^ 41 from vw] at e
   have p : |val k * ((σ : ℝ) / 2 ^ 41)| ≤ |val k| / 2 ^ 41 := by
@@ -218,8 +218,8 @@ private theorem arm_ends (nf : Bool) (m : Mode) {W : Words} {S : SmWords} {lam :
     rw [ite_eq_left hs, ite_eq_left hs]
     generalize armKer nf m W S x = k at *
     generalize lam * Real.log (1 + F32.val x) = Y at *
-    set a := val (maM nf m k (f64w wSmN) k)
-    set b := val (maM nf m k (f64w wSmE) k)
+    set a := val (lpMaM nf m k (f64w wSmN) k)
+    set b := val (lpMaM nf m k (f64w wSmE) k)
     push_cast at ea eb
     obtain ⟨a1, a2⟩ := abs_le.1 ea
     obtain ⟨b1, b2⟩ := abs_le.1 eb
@@ -402,7 +402,7 @@ theorem armInF_spec (nf : Bool) {W : Words} {S : SmWords} {lam : ℝ} (hW : OK l
       rw [e] at hn ⊢
       obtain ⟨fa, -, a1, a2, -⟩ := opArg_dom .nearest (hop hm)
       obtain ⟨fr, hb, k1, k2⟩ := kerM_spec nf .nearest hW fa a1 a2
-      exact lkInEnds_log hW (hop hm) fr hb k1 k2 hn
+      exact lpInEnds_log hW (hop hm) fr hb k1 k2 hn
   · rw [ite_eq_right ht, ite_eq_right (fun h => h0 (armZero_iff.1 h).2)]
     exact hs
 
