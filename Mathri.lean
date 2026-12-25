@@ -276,6 +276,7 @@ public import Mathri.Atan.F32.Err
 public import Mathri.Atan.F32.Fn
 public import Mathri.Atan.F32.Geo.Acos
 public import Mathri.Atan.F32.Geo.Alt
+public import Mathri.Atan.F32.Geo.Big
 public import Mathri.Atan.F32.Geo.Check
 public import Mathri.Atan.F32.Geo.Fn
 public import Mathri.Atan.F32.Geo.Red
@@ -343,9 +344,8 @@ public import Mathri.Atan.F32.P13.NoFma.AtCert
 public import Mathri.Atan.F32.P13.NoFma.AtData
 public import Mathri.Atan.F32.P13.NoFma.AtPoly
 public import Mathri.Atan.F32.P13.Pcs
+public import Mathri.Atan.F32.P3.AsinGen
 public import Mathri.Atan.F32.P3.GeoAsinData
-public import Mathri.Atan.F32.P3.GeoAtanData
-public import Mathri.Atan.F32.P3.Inst
 public import Mathri.Atan.F32.P4.Approx
 public import Mathri.Atan.F32.P4.Cert
 public import Mathri.Atan.F32.P4.Data
@@ -353,6 +353,8 @@ public import Mathri.Atan.F32.P4.Fn
 public import Mathri.Atan.F32.P4.Inst
 public import Mathri.Atan.F32.P4.Pcs
 public import Mathri.Atan.F32.P6.AcosGen
+public import Mathri.Atan.F32.P6.AtanGen
+public import Mathri.Atan.F32.P6.GeoAtanData
 public import Mathri.Atan.F32.P6.Approx
 public import Mathri.Atan.F32.P6.Cert
 public import Mathri.Atan.F32.P6.Data
@@ -582,7 +584,6 @@ public import Mathri.Atan.F64.SpecWord
 public import Mathri.Atan.F64.Table
 public import Mathri.Atan.Geo.Asin4
 public import Mathri.Atan.Geo.Atan4
-public import Mathri.Atan.Geo.Atan5
 public import Mathri.Atan.Geo.Cells
 public import Mathri.Atan.Geo.Poly
 public import Mathri.Atan.Promise
