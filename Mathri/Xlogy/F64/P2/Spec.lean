@@ -112,7 +112,7 @@ theorem isLog (nm : String) {l : Fn1D} (h : Log.LogSpec64 l.run 0) :
     refine ⟨f, ?_⟩
     rw [zpow_zero, one_mul] at e
     have h1 : val y ≠ 1 := fun j => k (eq_one fy j)
-    have := ulp_le_rel (norm_of (log_ge fy hy h1))
+    have := ulp_le_rel_mul (norm_of (log_ge fy hy h1))
     unfold lg
     linarith only [e, this, abs_nonneg (Real.log (val y))]
 

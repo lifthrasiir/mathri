@@ -82,7 +82,7 @@ private theorem isLog (nm : String) {l : Fn1D} (h : Log1p.Log1pSpec64 l.run 0) :
     obtain ⟨f, e⟩ := h.1 y fy hy
     refine ⟨f, ?_⟩
     rw [zpow_zero, one_mul] at e
-    have := ulp_le_rel (norm_of (log1p_ge hy k))
+    have := ulp_le_rel_mul (norm_of (log1p_ge hy k))
     unfold lg
     linarith only [e, this, abs_nonneg (Real.log (1 + val y))]
   by_cases h1 : y < d64 wP54
