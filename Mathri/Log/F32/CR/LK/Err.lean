@@ -200,7 +200,7 @@ theorem lk_w (m : Mode) {Z P N : Binary64} {lam r : ℝ} (l1 : lam ≤ 3 / 2) (l
     show (1 : ℝ) / 100 / 2 ^ 52 + 1 / 2 ^ 190 + 3 / 2 ^ 52 ≤ 1 / 2 ^ 50 by norm_num]
 
 /-- The exact polynomial at `w` against `λ` times the cubic at `ω`. -/
-private theorem poly_near {w lam o Q0 Q1 C2 C3 : ℝ} (l0 : 0 < lam) (l1 : lam ≤ 3 / 2)
+theorem poly_near {w lam o Q0 Q1 C2 C3 : ℝ} (l0 : 0 < lam) (l1 : lam ≤ 3 / 2)
     (ho : |o| ≤ 1 / 509) (hw : |w - lam * o| ≤ 1 / 2 ^ 50) (b0 : |Q0| ≤ 2) (b1 : |Q1| ≤ 3)
     (h0 : |lam * Q0 - C2| ≤ 1 / 2 ^ 50) (h1 : |lam ^ 2 * Q1 - C3| ≤ 1 / 2 ^ 50) :
     |w * w * (w * Q1 + Q0) + w - lam * (o + C2 * o ^ 2 + C3 * o ^ 3)| ≤ 3 / 2 ^ 50 := by
