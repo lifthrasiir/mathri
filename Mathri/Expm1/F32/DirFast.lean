@@ -7,7 +7,7 @@ rounding mode.
 module
 
 public import Mathri.Exp2.F32.AnyMode.CREnds
-public import Mathri.Expm1.F32.Wide
+public import Mathri.Expm1.F32.WideFn
 
 @[expose] public section
 

@@ -13,7 +13,7 @@ module
 
 public import Mathri.Exp.F64.CR.QuickFn
 public import Mathri.Expm1.F32.Ends
-public import Mathri.Expm1.F32.Wide
+public import Mathri.Expm1.F32.WideFn
 public import Mathri.Expm1.Spec
 import Mathri.Exp.F64.CR.Quick
 import Mathri.Exp.F64.CR.QuickH
@@ -21,6 +21,7 @@ import Mathri.Exp2.F64.CR.Quick
 import Mathri.Expm1.F64.M1End
 import Mathri.Expm1.F64.P9.Ker
 import Mathri.Expm1.F64.P9.Poly
+import Mathri.Expm1.F32.Word
 import Mathri.F32.Class
 import Mathri.F32.Special
 import Mathri.F32.Word
@@ -223,22 +224,18 @@ private theorem faithE_iff {f : Binary32 → Binary32} :
 
 /-- The program of the other inputs: the selects of `Mathri.Expm1.endsIR`. -/
 def wideEP0Fn (ker : Exp [.u32, .f32] .f64) (slow : Fn1) (slowName name : String) : Fn1 :=
-  wideP0Fn wideER ker (v# 3) 0x42b17218 slow slowName name
+  wideP0Fn wideER ker 0x3ff0000000000001 0x42b17218 slow slowName name
 
 private theorem offE_spec {slow : Fn1} (hS : Expm1Spec32 slow.run 0) (slowName : String) :
-    Expm1Spec32 (offFn wideER (v# 3) 0x42b17218 slow slowName).run 0 := by
+    Expm1Spec32 (offFn wideER 0x3ff0000000000001 0x42b17218 slow slowName).run 0 := by
   refine faithE_iff.2 ?_
-  refine offFn_spec rOK (by decide) (T := fun x => x) (fun _ _ _ _ => rfl) (faithE_iff.1 hS) (fun _ _ _ => rfl)
-    (fun x hx h0 hlt => ⟨hx, ?_⟩) (fun X h => ?_) (fun x h => ?_) (fun X h => ?_) slowName
+  refine offFn_spec rOK (by decide) (by decide +kernel) (faithE_iff.1 hS) (fun x hx h0 => ?_)
+    (fun x hx h0 hlt => ?_) (fun X h => ?_) (fun x h => ?_) (fun X h => ?_) slowName
+  · rcases zero_cases hx h0 with rfl | rfl <;> decide +kernel
   · rw [rLo] at hlt
-    have h1 := Real.abs_exp_sub_one_sub_id_le (x := F32.val x) (hlt.le.trans (by norm_num))
-    have h2 := F32.ulp_ge (Real.exp (F32.val x) - 1)
-    rw [show (2 : ℝ) ^ (-24 : ℤ) = 1 / 2 ^ 24 by norm_num] at h2
-    have h3 := abs_sub_abs_le_abs_sub (F32.val x) (Real.exp (F32.val x) - 1)
-    rw [abs_sub_comm] at h1
-    have h4 : F32.val x ^ 2 ≤ 1 / 2 ^ 120 * |F32.val x| := by
-      rw [← sq_abs, sq]; exact mul_le_mul_of_nonneg_right hlt.le (abs_nonneg _)
-    linarith only [h1, h2, h3, h4, abs_nonneg (F32.val x)]
+    have h1 := tiny_mul (w := 0x3ff0000000000001) (q := 1 + 1 / 2 ^ 52) (L := 1) (of_decodes (by decide +kernel))
+      (by push_cast; rw [abs_le]; constructor <;> norm_num) (by norm_num) hx h0 (hlt.trans (by norm_num))
+    rwa [one_mul] at h1
   · rw [rHi] at h
     refine neg_one_faithful rfl (Real.exp_pos X).le ?_
     have h1 := Mathri.Real.two_rpow_eq (-26)
