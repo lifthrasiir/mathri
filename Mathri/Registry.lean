@@ -2350,11 +2350,13 @@ def sinh : Fam where
     prog Sinh.ofSinh Sinh.F64.P5.GenSinh.certified,
     prog Sinh.ofSinh Sinh.F64.P0.GenSinh.certified,
     prog Sinh.ofSinhCR Sinh.F64.CR.GenSinh.certified]
-  ladderNoFma := [prog Sinh.ofSinh Sinh.F64.P0.NoFma.GenSinh.certified,
+  ladderNoFma := [
+    rungAt (.p 2) (prog Sinh.ofSinh Sinh.F64.P0.NoFma.GenSinh.certified)
+      (prog Sinh.ofSinh Sinh.F64.P2.NoFma.sinh_p2NoFma),
+    prog Sinh.ofSinh Sinh.F64.P0.NoFma.GenSinh.certified,
     prog Sinh.ofSinhCR Sinh.F64.CR.NoFma.GenSinh.certified]
   work := [prog Sinh.ofSinh Sinh.F64.P2.Inst.sinh_p2,
     prog Sinh.ofSinhCR Sinh.F64.CR.GenSinhDd.certified]
-  workNoFma := [prog Sinh.ofSinh Sinh.F64.P2.NoFma.sinh_p2NoFma]
 
 def cosh : Fam where
   F := Sinh.cosh
@@ -2376,11 +2378,13 @@ def tanh : Fam where
     prog Sinh.ofTanh Sinh.F64.P2.GenTanhTab.certified,
     prog Sinh.ofTanh Sinh.F64.P0.GenTanhTab.certified,
     prog Sinh.ofTanhCR Sinh.F64.CR.GenTanh.certified]
-  ladderNoFma := [prog Sinh.ofTanh Sinh.F64.P0.NoFma.GenTanh.certified,
+  ladderNoFma := [
+    rungAt (.p 2) (prog Sinh.ofTanh Sinh.F64.P0.NoFma.GenTanh.certified)
+      (prog Sinh.ofTanh Sinh.F64.P2.NoFma.tanh_p2NoFma),
+    prog Sinh.ofTanh Sinh.F64.P0.NoFma.GenTanh.certified,
     prog Sinh.ofTanhCR Sinh.F64.CR.NoFma.GenTanh.certified]
   work := [prog Sinh.ofTanh Sinh.F64.P2.Inst.tanh_p2,
     prog Sinh.ofTanhCR Sinh.F64.CR.GenTanhDd.certified]
-  workNoFma := [prog Sinh.ofTanh Sinh.F64.P2.NoFma.tanh_p2NoFma]
 
 def asinh : Fam where
   F := Asinh.asinh

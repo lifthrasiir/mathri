@@ -313,7 +313,7 @@ On an x86-64 desktop (Windows, gcc 15, `-O3 -march=native`), in ns, latency / th
 | `tanh_p2` | 15.6 / 6.35 | 14.7 / 6.49 | 24.8 / 7.84 | 21.3 / 9.53 |
 | `tanh_p2_x8` | 21.5 / 1.02 | 20.5 / 0.86 | 37.0 / 2.35 | |
 
-The FMA-free `p0` of this table is the earlier program. The one [on the tables](#on-the-tables-without-fma) is faster than `sinh_p2` and `tanh_p2` or level with them, so these two are work versions now (`workNoFma` in [`Mathri/Registry.lean`](../Mathri/Registry.lean)) and their names run `p0`; `cosh_p2` stays.
+The FMA-free `p0` of this table is the earlier program. The one [on the tables](#on-the-tables-without-fma) is faster than `sinh_p2` and `tanh_p2` in scalar code, where their names run it; the SPMD versions stay with `p2`, faster on four lanes (`rungAt` in [`Mathri/Registry.lean`](../Mathri/Registry.lean)). `cosh_p2` stays on both.
 
 ### Tests
 
