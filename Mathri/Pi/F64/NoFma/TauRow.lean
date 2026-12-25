@@ -225,7 +225,7 @@ def wNbrTanN : BitVec 64 := 0x0350380000000000#64
 
 /-- The program of strict enclosures. -/
 def tanInNFn (W : List (BitVec 64)) (slow : Fn1DI) (sname name : String) : Fn1DI :=
-  tauFnI (tanRestNIR W (nbrABIR wNbrTanN (.succ .zero) (.succ .zero) .zero (slow.cold sname (v# 10))))
+  tauFnI (tanRestNIR W (nbrABIR wNbrTanN (.succ .zero) (.succ .zero) .zero (rowSlowI slow sname (v# 10))))
     slow sname name
 
 theorem tanInNFn_spec (hok : T.ok = true)

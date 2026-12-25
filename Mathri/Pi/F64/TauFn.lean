@@ -374,7 +374,7 @@ def wNbrTau : BitVec 64 := 0x03500c8000000000#64
 /-- The program of strict enclosures. -/
 def tauInFn (ws : List (BitVec 64)) (slow : Fn1DI) (sname name : String) : Fn1DI :=
   tauFnI (tauRestIR ws (.let_ "p" (.mul64 (v# 1) (v# 0)) (nbrABIR wNbrTau (.succ (.succ (.succ .zero)))
-    (.succ (.succ (.succ .zero))) .zero (slow.cold sname (v# 12))))) slow sname name
+    (.succ (.succ (.succ .zero))) .zero (rowSlowI slow sname (v# 12))))) slow sname name
 
 theorem tauInFn_spec (hok : T.ok = true)
     (hcr : d1TabCR T.qs Mathri.Sin.F64.CR.AccTableData.c64T = true) (hw : tabRot T.ws = true)

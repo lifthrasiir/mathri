@@ -42,6 +42,10 @@ theorem rowExactIR_eval (cos : Bool) (i : BitVec 32) (t kf : Binary64) (ax ux : 
     simp only [rowExactIR, ppExactVal, Exp.evalP, Env.get, decide_eq_true_eq,
       Bool.false_eq_true, ↓reduceIte, ppTab, List.length_cons, List.length_nil]
 
+/-- The call of an enclosure's `slow` from its rest, with the names of `rowShellIR`'s. -/
+def rowSlowI {Γ : List Ty} (slow : Fn1DI) (sname : String) (x : Exp Γ .f64) : Exp Γ (.tup [.f64, .f64]) :=
+  .call (ps := [.f64]) (params := ["x"]) sname .cold slow.body (.tcons x .tnil)
+
 /-- The program: `ex` and `rest` in the context `[i, t, kf, ax, ux, x]`. -/
 def rowShellIR {τ : Ty} (ex rest : Exp [.u32, .f64, .f64, .u64, .u64, .f64] τ) (sname : String)
     (slow : Exp [.f64] τ) (hint : Inline := .cold) : Exp [.f64] τ :=

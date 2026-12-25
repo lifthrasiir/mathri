@@ -259,7 +259,7 @@ def wNbrPi : BitVec 64 := 0x0350300000000000#64
 def rowInFn (cname : String) (e : Exp [.f64, .u32] (.tup [.f64, .f64])) (cos : Bool)
     (slow : Fn1DI) (sname name : String) : Fn1DI :=
   rowFnI cos (rowRestIR cname e cos (nbrABIR wNbrPi (.succ .zero) (.succ .zero) .zero
-    (slow.cold sname (v# 10)))) slow sname name
+    (rowSlowI slow sname (v# 10)))) slow sname name
 
 theorem rowInFn_spec (he : RowIR e k) (hk : RowOK k 168) (cname : String)
     (cos : Bool) {slow : Fn1DI} (hs : PiSpec64In (ppFnOf cos) slow.run) (sname name : String) :
