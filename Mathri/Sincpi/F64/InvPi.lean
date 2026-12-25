@@ -1,5 +1,5 @@
 /-
-A pair `h + l ≈ S` times `1/π`, without FMA (`ipPair`), with `c1 + c2` within `2^-100` relatively of `1/π`:
+A pair `h + l ≈ S` times `1/π`, without FMA (`ipPair`), with `c1 + c2` within `2^-90` relatively of `1/π`:
 
     p = h·c1;  e = h·c1 - p (Dekker's product, exact);  t = e + (h·c2 + l·c1)
 
@@ -67,7 +67,7 @@ theorem ip_near : |((qIP1 : ℝ) + qIP2) * Real.pi - 1| ≤ 1 / 2 ^ 90 := by
   · refine le_trans (sub_le_sub_right h2 1) ?_; norm_num
 
 /-- The errors, on reals: `P ≈ H·C1`, `E = H·C1 - P`, `M1 ≈ H·C2`, `M2 ≈ L·C1`, `A ≈ M1 + M2`, `T ≈ E + A`. -/
-theorem ip_real {S H L C1 C2 P E M1 M2 A T β : ℝ} (hS : 1 / 2 ^ 61 ≤ |S|) (hβ0 : 0 ≤ β)
+theorem ip_real {S H L C1 C2 P E M1 M2 A T β : ℝ} (hS : 1 / 2 ^ 61 ≤ |S|)
     (hβ : β ≤ 1 / 2 ^ 1000) (h1 : |H + L - S| ≤ 41 / 2 ^ 64 * |S|) (h2 : |L| ≤ 1 / 2 ^ 10 * |S|)
     (hC1 : |C1| ≤ 319 / 1000) (hC2 : |C2| ≤ 1 / 2 ^ 54) (hC : |(C1 + C2) * Real.pi - 1| ≤ 1 / 2 ^ 90)
     (hP : |P - H * C1| ≤ 1 / 2 ^ 53 * |H * C1| + β) (hE : E = H * C1 - P)
@@ -254,7 +254,7 @@ theorem ipPair_spec {h l : Binary64} {S : ℝ} (fh : Fin64 h) (fl : Fin64 l) (hS
   rw [v2] at e2
   exact ip_real (β := 1 / 2 ^ 1000) (H := val h) (L := val l) (C1 := qIP1) (C2 := qIP2)
     (E := val (dkP h (d64 wIP1) (h * d64 wIP1))) (M1 := val (h * d64 wIP2)) (M2 := val (l * d64 wIP1))
-    (A := val (h * d64 wIP2 + l * d64 wIP1)) hS (by positivity) le_rfl h1 h2 c1 c2 ip_near
+    (A := val (h * d64 wIP2 + l * d64 wIP1)) hS le_rfl h1 h2 c1 c2 ip_near
     (by rw [ep]; exact rnI _) ee (by rw [e2]; exact rnI _) (by rw [e3]; exact rnI _)
     (by rw [e4]; exact rnI _) (by rw [e5]; exact rnI _)
 

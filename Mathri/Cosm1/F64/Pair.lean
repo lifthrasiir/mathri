@@ -53,7 +53,7 @@ theorem sqPairIR_eval {Γ : List Ty} (h l : Binary64) (ρ : Env Γ) :
 /-- The errors, on reals: `L2 ≈ 2L`, `D ≈ W - L`, `M ≈ L2·D`, `T ≈ E + M`, for `W = -2H`,
 `E = W·H - P`, `β` below everything. -/
 theorem sq_real {S H L P E L2 D M T u β : ℝ} (hS : 1 / 2 ^ 61 ≤ |S|) (hS1 : |S| ≤ 1)
-    (hu : u = 1 / 2 ^ 53) (hβ0 : 0 ≤ β) (hβ : β ≤ 1 / 2 ^ 300)
+    (hu : u = 1 / 2 ^ 53) (hβ : β ≤ 1 / 2 ^ 300)
     (h1 : |H + L - S| ≤ 41 / 2 ^ 64 * |S|) (h2 : |L| ≤ 1 / 2 ^ 10 * |S|)
     (hE : E = -2 * H * H - P) (hP : |P - -2 * H * H| ≤ u * |-2 * H * H| + β)
     (hL2 : |L2 - (L + L)| ≤ u * |L + L| + β) (hD : |D - (-2 * H - L)| ≤ u * |-2 * H - L| + β)
@@ -163,7 +163,6 @@ theorem sqPair_spec {h l : Binary64} {S : ℝ} (fh : Fin64 h) (fl : Fin64 l)
     Fin64 (sqPair h l) ∧ |val (sqPair h l) - -2 * S * S| ≤ ulp (-2 * S * S) := by
   have b1000 : (1 : ℝ) / 2 ^ 1000 ≤ 1 / 2 ^ 300 := by
     apply one_div_le_one_div_of_le (by positivity); exact pow_le_pow_right₀ (by norm_num) (by norm_num)
-  have b0 : (0 : ℝ) ≤ 1 / 2 ^ 1000 := by positivity
   have rb : ∀ z : ℝ, |z| ≤ 7 → |Model.roundAt fmt z| ≤ 8 := fun z hz => by
     have k1 := rnU z
     have k2 := abs_sub_abs_le_abs_sub (Model.roundAt fmt z) z
@@ -211,7 +210,8 @@ theorem sqPair_spec {h l : Binary64} {S : ℝ} (fh : Fin64 h) (fl : Fin64 l)
     rw [abs_mul, ew, a2H]
     calc 2 * |val h| * |val h| ≤ 2 * (5 / 4) * (5 / 4) := by gcongr
       _ ≤ 4 := by norm_num
-  obtain ⟨fp, fe, ee⟩ := dkP_spec fw fh (by rw [ew, a2H]; exact r1.trans (bH0.trans (by linarith only [abs_nonneg (val h)])))
+  obtain ⟨fp, fe, ee⟩ := dkP_spec fw fh
+    (by rw [ew, a2H]; exact r1.trans (bH0.trans (by linarith only [abs_nonneg (val h)])))
     (by rw [ew, a2H]; linarith only [r2, bH]) (r1.trans bH0)
     (by linarith only [r2, bH]) (by linarith only [bwh, r3])
   have ep := mul_val fp
@@ -227,7 +227,8 @@ theorem sqPair_spec {h l : Binary64} {S : ℝ} (fh : Fin64 h) (fl : Fin64 l)
   have f4 : Fin64 (w - l) := sub_fin fw fl (small_big (by linarith only [b4]))
   have e3 := add_val f3
   have e4 := sub_val f4
-  have rc : ∀ z B : ℝ, |z| ≤ B → 1 ≤ B → B ≤ 7 → |Model.roundAt fmt z| ≤ 9 / 8 * B := fun z B hz hB hB7 => by
+  have rc : ∀ z B : ℝ, |z| ≤ B → 1 ≤ B → B ≤ 7 → |Model.roundAt fmt z| ≤ 9 / 8 * B :=
+    fun z B hz hB hB7 => by
     have k1 := rnU z
     have k2 := abs_sub_abs_le_abs_sub (Model.roundAt fmt z) z
     have : (1 : ℝ) / 2 ^ 300 ≤ 1 / 16 := by norm_num
@@ -269,7 +270,7 @@ theorem sqPair_spec {h l : Binary64} {S : ℝ} (fh : Fin64 h) (fl : Fin64 l)
   have key := sq_real (S := S) (H := val h) (L := val l) (P := val (w * h))
     (E := val (dkP w h (w * h))) (L2 := val (l + l)) (D := val (w - l))
     (M := val ((l + l) * (w - l))) (T := val (dkP w h (w * h) + (l + l) * (w - l)))
-    hS hS1 rfl b0 b1000 h1 h2 (by rw [ee, ew]) (by rw [ep, ew]; exact rnU _)
+    hS hS1 rfl b1000 h1 h2 (by rw [ee, ew]) (by rw [ep, ew]; exact rnU _)
     (by rw [e3]; exact rnU _) (by rw [e4, ew]; exact rnU _) (by rw [e5]; exact rnU _)
     (by rw [e6]; exact rnU _)
   have bS : |-2 * S * S| ≤ 2 := by

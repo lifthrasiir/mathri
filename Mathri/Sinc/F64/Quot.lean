@@ -65,7 +65,7 @@ theorem rnQ (z : ℝ) : |Model.roundAt fmt z - z| ≤ 1 / 2 ^ 53 * |z| + 1 / 2 ^
 /-- The errors, on reals, `s = |S|`: `Q ≈ H/D`, `P ≈ Q·D`, `R1 ≈ H - P`, `R2 ≈ R1 - (Q·D - P)`,
 `R ≈ R2 + L`, `C ≈ R/D`. -/
 theorem dq_real {S H L D Q P R1 R2 R C β : ℝ} (hS : 1 / 2 ^ 64 ≤ |S|) (hD0 : 0 < D)
-    (hD1 : D ≤ 2 ^ 400) (hβ0 : 0 ≤ β) (hβ : β ≤ 1 / 2 ^ 1000)
+    (hD1 : D ≤ 2 ^ 400) (hβ : β ≤ 1 / 2 ^ 1000)
     (h1 : |H + L - S| ≤ 1 / 2 ^ 57 * |S|) (h2 : |L| ≤ 1 / 2 ^ 9 * |S|)
     (hQ : |Q - H / D| ≤ 1 / 2 ^ 53 * |H / D| + β) (hP : |P - Q * D| ≤ 1 / 2 ^ 53 * |Q * D| + β)
     (hR1 : |R1 - (H - P)| ≤ 1 / 2 ^ 53 * |H - P| + β)
@@ -171,7 +171,6 @@ theorem dqPair_spec {h l d : Binary64} {S : ℝ} (fh : Fin64 h) (fl : Fin64 l) (
       |z - S / val d| ≤ 1 / 2 ^ 55 * |S / val d| := by
   have d0 : 0 < val d := lt_of_lt_of_le (by positivity) hd0
   have ad : |val d| = val d := abs_of_pos d0
-  have b0 : (0 : ℝ) ≤ 1 / 2 ^ 1000 := by positivity
   have b1 : (1 : ℝ) / 2 ^ 1000 ≤ 1 := by
     rw [div_le_one (by positivity)]; exact one_le_pow₀ (by norm_num)
   have rb : ∀ z B : ℝ, |z| ≤ B → 1 ≤ B → |Model.roundAt fmt z| ≤ 4 * B := fun z B hz hB => by
@@ -290,7 +289,7 @@ theorem dqPair_spec {h l d : Binary64} {S : ℝ} (fh : Fin64 h) (fl : Fin64 l) (
   refine ⟨f6, _, add_val f6, ?_⟩
   exact dq_real (β := 1 / 2 ^ 1000) (P := val (q * d)) (R1 := val (h - q * d))
     (R2 := val (h - q * d - dkP q d (q * d))) (R := val (h - q * d - dkP q d (q * d) + l))
-    (C := val ((h - q * d - dkP q d (q * d) + l) / d)) hS d0 hd1 b0 le_rfl h1 h2 (by rw [eq]; exact rnQ _)
+    (C := val ((h - q * d - dkP q d (q * d) + l) / d)) hS d0 hd1 le_rfl h1 h2 (by rw [eq]; exact rnQ _)
     (by rw [ep]; exact rnQ _) (by rw [e2]; exact rnQ _) (by rw [e3, ee]; exact rnQ _)
     (by rw [e4]; exact rnQ _) (by rw [e5]; exact rnQ _)
 
@@ -416,7 +415,8 @@ theorem scale_spec {z V : ℝ} (hV0 : V ≠ 0) (h : |z - V| ≤ 1 / 2 ^ 55 * |V|
       linarith only [h3, h4]
     obtain ⟨c, hc, hu, hlt, -⟩ := ulp_spec (V * 2 ^ (-640 : ℤ))
     have hV : |V| < 2 ^ (c + 693) := by
-      rw [abs_mul, abs_of_pos hκ, show c + 53 = c + 693 + -640 by ring, zpow_add₀ (by norm_num) (c + 693)] at hlt
+      rw [abs_mul, abs_of_pos hκ, show c + 53 = c + 693 + -640 by ring,
+        zpow_add₀ (by norm_num) (c + 693)] at hlt
       exact lt_of_mul_lt_mul_right hlt hκ.le
     have hu2 := ulp_le_of_lt hV0 (by omega) hV
     rw [hu, show c = c + 693 - 53 + -640 by ring, zpow_add₀ (by norm_num) (c + 693 - 53)]
