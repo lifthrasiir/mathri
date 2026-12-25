@@ -37,6 +37,7 @@ def inputs(fam):
     """The ranges of tests/bench_table.c."""
     b = fam if fam == 'erf' else re.sub('f$', '', fam)
     if b in ('log', 'log2', 'log10', 'rsqrt'): return [(1e-9, HALF_PI)]
+    if b in ('log1p', 'log2p1', 'log10p1'): return [(0, HALF_PI)]
     if b in ('asin', 'acos', 'atanh', 'asinpi', 'acospi'): return [(-1, 1)]
     if b in ('hypot', 'atan2', 'atan2pi'): return [(-1, 1)] * 2
     if b == 'acosh': return [(1, 1 + HALF_PI)]
