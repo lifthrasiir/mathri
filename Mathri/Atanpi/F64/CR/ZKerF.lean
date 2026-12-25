@@ -91,7 +91,7 @@ theorem ap64_K : Fin64 (d64 wIPh) ∧ Fin64 (d64 wIPl) ∧ |val (d64 wIPh)| ≤ 
   · rw [vKl, abs_le]; constructor <;> norm_num
 
 /-- The polynomial on `S = RN(z·z)`, times `T = RN(z·S)`. -/
-private theorem poly_spec {z : Binary64} (fz : Fin64 z) (hz : |val z| ≤ 1 / 127) :
+theorem ap64ZP_spec {z : Binary64} (fz : Fin64 z) (hz : |val z| ≤ 1 / 127) :
     Fin64 (ap64ZP (z * z)) ∧ Fin64 (z * (z * z)) ∧ |val (ap64ZP (z * z))| ≤ 64 ∧
       |val (z * (z * z))| ≤ 4 ∧
       |val (z * (z * z)) * val (ap64ZP (z * z)) - 1 / Real.pi * (Real.arctan (val z) - val z)| ≤
@@ -143,7 +143,7 @@ theorem ap64KZ_spec {a : Binary64} (fa : Fin64 a) (h0 : 1 / 2 ^ 56 ≤ val a)
   generalize a64ZH a t = zh at *
   obtain ⟨-, i0, i1⟩ := ip_close
   obtain ⟨hTh0, hTh1, hzT, hz1, hA0, hA1⟩ := kp_pre i0 i1 hQ0 hQt hTab hTl hz
-  obtain ⟨fP, fT, bP, bT, hc, hcb⟩ := poly_spec gzh hz1
+  obtain ⟨fP, fT, bP, bT, hc, hcb⟩ := ap64ZP_spec gzh hz1
   generalize ap64ZP (zh * zh) = P at *
   generalize zh * (zh * zh) = T at *
   obtain ⟨fK, vK⟩ := kh
@@ -207,7 +207,7 @@ theorem ap64KZ0_spec {a : Binary64} (fa : Fin64 a) (h0 : 1 / 2 ^ 28 ≤ val a)
   have hq0 : 0 < val a := lt_of_lt_of_le (by positivity) h0
   have hz1 : |val a| ≤ 1 / 127 := by rw [abs_of_pos hq0]; linarith only [h1]
   obtain ⟨-, i0, i1⟩ := ip_close
-  obtain ⟨fP, fT, bP, bT, hc, hcb⟩ := poly_spec fa hz1
+  obtain ⟨fP, fT, bP, bT, hc, hcb⟩ := ap64ZP_spec fa hz1
   generalize ap64ZP (a * a) = P at *
   generalize a * (a * a) = T at *
   obtain ⟨fK, vK⟩ := kh
