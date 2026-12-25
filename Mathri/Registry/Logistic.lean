@@ -2,6 +2,9 @@
 The registrations of `logistic`, `log1pexp` (softplus) and `logit` (docs/logistic.md): the binary32
 functions are correctly rounded in every mode, the directed ones by the interval versions
 (`dirs32`). No program has an FMA, so each serves the ladders of both kinds of targets.
+
+`logistic64Fams` has the binary64 functions, within `2^2` ulp. They are not in `logisticEntries`:
+`mathri-emit` asks every family for a `_p0`, which these do not have.
 -/
 module
 
@@ -9,6 +12,7 @@ public import Mathri.Registry.Base
 public import Mathri.Logistic.Promise
 public import Mathri.Logistic.F32.CR.Inst
 public import Mathri.Logistic.F32.IN.Inst
+public import Mathri.Logistic.F64.P2.Inst
 
 @[expose] public section
 
@@ -42,5 +46,17 @@ def logisticEntries : Entries where
     ⟨"logitf", .mk Logistic.logit, fun v => 0 < v ∧ v < 1, Logistic.logitfIn,
       Logistic.ofLogitfIn Logistic.F32.IN.Inst.logitf_in,
       fun _ h x hx hd => by rw [Erased.out_mk]; exact h.1 x hx hd⟩]
+
+/-- The binary64 families, for a printer that takes a family without a `_p0`. -/
+def logistic64Fams : List Fam := [
+  { F := Logistic.logistic64
+    ladder := [prog Logistic.ofLogistic Logistic.F64.P2.Inst.logistic_p2]
+    ladderNoFma := [prog Logistic.ofLogistic Logistic.F64.P2.Inst.logistic_p2] },
+  { F := Logistic.log1pexp64
+    ladder := [prog Logistic.ofLog1pexp Logistic.F64.P2.Inst.log1pexp_p2]
+    ladderNoFma := [prog Logistic.ofLog1pexp Logistic.F64.P2.Inst.log1pexp_p2] },
+  { F := Logistic.logit64
+    ladder := [prog Logistic.ofLogit Logistic.F64.P2.Inst.logit_p2]
+    ladderNoFma := [prog Logistic.ofLogit Logistic.F64.P2.Inst.logit_p2] }]
 
 end Mathri.Registry

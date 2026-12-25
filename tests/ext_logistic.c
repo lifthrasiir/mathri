@@ -1,5 +1,7 @@
 /* logistic, log1pexp and logit against MPFR (tests/ext.h). The binary32 functions, correctly rounded:
- * random inputs, and the zones where the programs change paths. */
+ * random inputs, and the zones where the programs change paths. -DMATHRI_LOGISTIC64=1 (CFLAGS) also tests
+ * the binary64 functions, whose families (`Mathri.Registry.logistic64Fams`) the printer does not take
+ * yet. */
 #include "ext.h"
 
 /* Below 2^-10000 the modes ask only for a positive value: e^x itself would underflow MPFR's
@@ -66,6 +68,20 @@ int main(void) {
   CR(logitf, ref_logit, 0.4999, 0.5001, 100000);
   CR(logitf, ref_logit, 0x1p-149, 0x1p-126, 20000);
   CR(logitf, ref_logit, 0.999, 0x1.fffffep-1, 50000);
+#if MATHRI_LOGISTIC64
+  EXT1V(64, mathri_logistic_p2, ref_logistic, 2, -760, 50, 200000);
+  EXT1V(64, mathri_logistic_p2, ref_logistic, 2, -3, 3, 200000);
+  EXT1V(64, mathri_logistic_p2, ref_logistic, 2, -601, -599, 20000);
+  EXT1V(64, mathri_logistic_p2, ref_logistic, 2, -0x1.fffffffffffffp1023, 0x1.fffffffffffffp1023, 20000);
+  EXT1V(64, mathri_log1pexp_p2, ref_log1pexp, 2, -760, 60, 200000);
+  EXT1V(64, mathri_log1pexp_p2, ref_log1pexp, 2, -3, 3, 200000);
+  EXT1V(64, mathri_log1pexp_p2, ref_log1pexp, 2, 39.9, 40.1, 20000);
+  EXT1V(64, mathri_log1pexp_p2, ref_log1pexp, 2, -0x1.fffffffffffffp1023, 0x1.fffffffffffffp1023, 20000);
+  EXT1V(64, mathri_logit_p2, ref_logit, 2, 0x1p-1074, 0x1.fffffffffffffp-1, 200000);
+  EXT1V(64, mathri_logit_p2, ref_logit, 2, 0.499, 0.501, 200000);
+  EXT1V(64, mathri_logit_p2, ref_logit, 2, 0x1p-1001, 0x1p-999, 20000);
+  EXT1V(64, mathri_logit_p2, ref_logit, 2, 0x1.fffffffffff00p-2, 0x1.00000000000ffp-1, 1000);
+#endif
   EXT_BITS(mathri_logisticf_cr(NAN), NAN);
   EXT_BITS(mathri_logisticf_cr(INFINITY), 1);
   EXT_BITS(mathri_logisticf_cr(-INFINITY), 0.0);
@@ -79,10 +95,25 @@ int main(void) {
     EXT_BITS(mathri_logitf_cr(bad[i]), NAN);
     EXT_BITS(mathri_logitf_in(bad[i]).lo, NAN);
     EXT_BITS(mathri_logitf_in(bad[i]).hi, NAN);
+#if MATHRI_LOGISTIC64
+    EXT_BITS(mathri_logit_p2(bad[i]), NAN);
+#endif
   }
   EXT_BITS(mathri_logitf_cr(0.0f), -INFINITY);
   EXT_BITS(mathri_logitf_cr(-0.0f), -INFINITY);
   EXT_BITS(mathri_logitf_cr(1.0f), INFINITY);
   EXT_BITS(mathri_logitf_cr(0.5f), 0.0);
+#if MATHRI_LOGISTIC64
+  EXT_BITS(mathri_logistic_p2(NAN), NAN);
+  EXT_BITS(mathri_logistic_p2(INFINITY), 1);
+  EXT_BITS(mathri_logistic_p2(-INFINITY), 0.0);
+  EXT_BITS(mathri_log1pexp_p2(NAN), NAN);
+  EXT_BITS(mathri_log1pexp_p2(INFINITY), INFINITY);
+  EXT_BITS(mathri_log1pexp_p2(-INFINITY), 0.0);
+  EXT_BITS(mathri_logit_p2(0.0), -INFINITY);
+  EXT_BITS(mathri_logit_p2(-0.0), -INFINITY);
+  EXT_BITS(mathri_logit_p2(1.0), INFINITY);
+  EXT_BITS(mathri_logit_p2(0.5), 0.0);
+#endif
   return ext_done();
 }
