@@ -8,7 +8,7 @@ kernel (`z2Slot`, `z2Row_of`).
 module
 
 public import Mathri.Atan.F64.CR.FastTable
-public import Mathri.F64.Split
+public import Mathri.Atan2.Grid24
 import Mathri.Atan.F64.XTab
 
 @[expose] public section
@@ -39,7 +39,7 @@ def z2Slot (d j : ℕ) (wt wh wl : BitVec 64) : Bool :=
     decide (0 < t) && decide (t ≤ 1) && decide (1 - 1 / 2 ^ 13 ≤ t ^ 32 * 2 ^ j) &&
       decide (t ^ 32 * 2 ^ j ≤ 1 + 1 / 2 ^ 13) && decide (0 < h) && decide (|l| ≤ h / 2 ^ 52) &&
       decide (|h + l - E.lo| ≤ E.lo / 2 ^ 100) && decide (|h + l - E.hi| ≤ E.lo / 2 ^ 100) &&
-      decide (((t * 2 ^ 24).num : ℚ) = t * 2 ^ 24)
+      grid24 t
   | _, _, _ => false
 
 /-- The checks of rows `s, …, s + n - 1`. -/
@@ -61,13 +61,6 @@ theorem z2Win_slot {d s n j : ℕ} {T : List (BitVec 64)} (h : z2Win d T s n = t
   rw [e0, z2_getD_win (by omega) (by omega), z2_getD_win (by omega) (by omega),
     show s + (j - s) = j by omega] at this
   exact this
-
-private theorem z2_mul24 {t : ℚ} (h : ((t * 2 ^ 24).num : ℚ) = t * 2 ^ 24) :
-    Mathri.NoFma.IsMul (-24) (t : ℝ) := by
-  refine ⟨(t * 2 ^ 24).num, ?_⟩
-  have := congrArg (Rat.cast (K := ℝ)) h
-  push_cast at this
-  rw [this, show (2 : ℝ) ^ (-24 : ℤ) = 1 / 2 ^ 24 by norm_num]; ring
 
 /-- **A row** that passes the check. -/
 theorem z2Row_of {T : List (BitVec 64)} {d j : ℕ} (hj : j < 225)
@@ -93,7 +86,7 @@ theorem z2Row_of {T : List (BitVec 64)} {d j : ℕ} (hj : j < 225)
   obtain ⟨ft, vt⟩ := of_toRat? ha
   obtain ⟨fh, vh⟩ := of_toRat? hb
   obtain ⟨fl, vl⟩ := of_toRat? hc
-  refine ⟨ft, fh, fl, t, h, l, vt, vh, vl, z2_mul24 h9, Or.inl ⟨hj, by exact_mod_cast h1, by exact_mod_cast h2,
+  refine ⟨ft, fh, fl, t, h, l, vt, vh, vl, grid24_spec h9, Or.inl ⟨hj, by exact_mod_cast h1, by exact_mod_cast h2,
     by have := (Rat.cast_le (K := ℝ)).2 h3; push_cast at this; exact this,
     by have := (Rat.cast_le (K := ℝ)).2 h4; push_cast at this; exact this, by exact_mod_cast h5, by exact_mod_cast h6, ?_⟩⟩
   obtain ⟨c1, c2⟩ := FloatLib.Numerics.Enclosure.contains_atan t d

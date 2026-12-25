@@ -51,6 +51,10 @@ structure RowArg (κ F H A₀ C₀ : ℝ) (a b c t C g : Binary64) : Prop where
   F0 : 1 / 2 ^ 300 ≤ |F|
   F4 : |F| ≤ 7
   et : |val t - κ * A₀| ≤ val t / 2 ^ 52
+  et60 : |val t - κ * A₀| ≤ val t / 2 ^ 60
+  gc : Mathri.NoFma.IsMul (-24) (val c)
+  sp : val c = 0 ∨ |val a - val c * val b| ≤ 0.28 * val a
+  nC : ∃ n : ℤ, C₀ = n * (κ * (π / 2))
   eC : |val C - C₀| ≤ 1 / 2 ^ 53 * |C₀|
   cases : (val c = 0 ∧ val t = 0 ∧ C₀ = 0 ∧ |H| ≤ 1 / 32 ∧ κ * |H| ≤ 1.001 * |F|) ∨
     (κ * |H| ≤ 0.136 * |F| ∧ 2 * val t + |C₀| ≤ 4.02 * |F|)
@@ -93,6 +97,8 @@ private theorem rowArg_core {K : Tab} {κ : ℝ} (hK : TabOK K κ) {i uy ux : Bi
       (by have := mul_nonneg hQ0.le hc0; linarith only [this])
     rw [mul_comm (val a / val b)] at this; linarith only [this]
   have cl := hR.close
+  have cl60 := hR.close60
+  have hgc := hR.gc
   have hcA : val (at2 K.T i 0) ≤ 1 := hR.c1
   have hA00 : 0 ≤ arctan (val (at2 K.T i 0)) := arctan_nonneg.2 hc0
   have hA04 : arctan (val (at2 K.T i 0)) ≤ π / 4 := by
@@ -107,7 +113,7 @@ private theorem rowArg_core {K : Tab} {κ : ℝ} (hK : TabOK K κ) {i uy ux : Bi
   have hA4 : arctan (val a / val b) ≤ π / 4 := by
     rw [← arctan_one]; exact arctan_strictMono.monotone hQ1
   have hA0 : 0 ≤ arctan (val a / val b) := arctan_nonneg.2 hQ0.le
-  obtain ⟨C₀, o0, o1, o2, o3, o4, o5, o6, o7⟩ := oct_spec hK uy ux inv
+  obtain ⟨C₀, o0, o1, o2, o3, o4, o5, o6, o7, o8⟩ := oct_spec hK uy ux inv
   obtain ⟨g1, g2, g3⟩ := o6 _ hA4 hA0
   rw [← o7, ← eA]
   rw [← eA] at g1 g2 g3 hA2 hA4 hA0 n2 hSs
@@ -128,7 +134,7 @@ private theorem rowArg_core {K : Tab} {κ : ℝ} (hK : TabOK K κ) {i uy ux : Bi
       mul_le_mul hκ (by linarith only [hQl, hA2]) (by linarith only [hδ0]) hκ0.le
     linarith only [this]
   refine ⟨H, arctan (val c), C₀, ⟨fa, fb, fc, ft, o0, o1, ha.le, hab, hb0, hb1, hc0, hcA, t0', t1', o2,
-    o3, hκ, hκ1, hH.symm, n1, rfl, rfl, ?_, ?_, cl, o4, ?_⟩, hF8⟩
+    o3, hκ, hκ1, hH.symm, n1, rfl, rfl, ?_, ?_, cl, cl60, hgc, ?_, o8, o4, ?_⟩, hF8⟩
   · refine le_trans ?_ hF8
     have : (1 : ℝ) / 2 ^ 300 ≤ 1 / 2 ^ 290 / 8 := by norm_num
     linarith only [this, hδ]
@@ -137,6 +143,23 @@ private theorem rowArg_core {K : Tab} {κ : ℝ} (hK : TabOK K κ) {i uy ux : Bi
     refine (abs_add_le _ _).trans ?_
     rw [abs_mul, o2, one_mul, abs_of_nonneg (mul_nonneg hκ0.le hA0)]
     linarith only [h1, h2, o5, hp2]
+  · rcases hSs with ⟨s1, -⟩ | s
+    · exact .inl s1
+    · right
+      have hD : 0 < val c * val a + val b := by
+        have := mul_nonneg hc0 ha.le; linarith only [this, hbp]
+      have hD2 : val c * val a + val b ≤ 2 * val b := by
+        have := mul_le_mul hcA hab ha.le (by norm_num); linarith only [this]
+      have e1 : val a - val c * val b = H * (val c * val a + val b) := by
+        rw [← hH]; field_simp
+      have e2 : arctan (val c) + arctan H ≤ val a / val b := by
+        rw [eA]; have := Mathri.Real.abs_arctan_le (val a / val b)
+        rw [abs_of_pos hQ0] at this; exact (le_abs_self _).trans this
+      have e3 : |H| ≤ 0.135 * (val a / val b) := by linarith only [s, e2]
+      rw [e1, abs_mul, abs_of_pos hD]
+      refine (mul_le_mul e3 hD2 hD.le (by positivity)).trans (le_of_eq_of_le ?_
+        (by linarith only [ha] : 0.27 * val a ≤ 0.28 * val a))
+      field_simp; norm_num
   · have h1 : κ * (arctan (val c) + arctan H) ≤ |C₀ + val g * (κ * (arctan (val c) + arctan H))| := g2
     set F := C₀ + val g * (κ * (arctan (val c) + arctan H))
     obtain ⟨-, c2⟩ := abs_le.1 cl

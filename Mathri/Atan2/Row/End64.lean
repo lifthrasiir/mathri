@@ -36,7 +36,7 @@ theorem rowFn64_close {K : Tab} {κ : ℝ} (hK : TabOK K κ)
         |val ((rowFn64 K pe rest name fm).run y x) - κ * atan2R (val y) (val x)| ≤
           2 ^ (p : ℤ) * ulp (κ * atan2R (val y) (val x))) := by
   rcases rowNear_cases hK hz hT hO (kerPIR pe fm) rest y x with h | ⟨fy, fx, y0, x0, H, A₀, C₀, i, j, a, b,
-      ρ, A, e⟩
+      ρ, -, -, A, e⟩
   · exact .inl (h.trans (hr y x))
   · refine .inr ⟨fy, fx, y0, x0, ?_⟩
     have e2 := e.trans (kerPIR_eval he fm a b (at2 K.T i 0) (at2 K.T i 1) (at2 K.O j 0) (at2 K.O j 1) ρ)

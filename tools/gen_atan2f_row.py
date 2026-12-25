@@ -8,8 +8,10 @@ writes `Data.lean` (the tables) and `Rows.lean` (their checks) in `Mathri/Atan2/
 `Mathri/Atanpi/F32/CR/Atan2Row/`.
 
 Row `i = 400 + q` holds a centre `c` and `κ·arctan c`. It serves the pairs whose words differ by
-`q/16` to `(q + 1)/16` binades, so `c = 2^((q + 1/2)/16)` to 20 bits, `1` for `q = 0` (`|y| = |x|`),
-and `0` where the quotient is below `2^-5`. The polynomial is the interpolant of `κ·arctan h/h` in
+`q/16` to `(q + 1)/16` binades, so `c` is near `2^((q + 1/2)/16)`, or `1` for `q = 0` (`|y| = |x|`),
+and `0` where the quotient is below `2^-5`. Of the 24-bit values there it is the one whose angle is
+nearest to a binary64 value, within `2^-60`: `mathri_atan2_p0` and `mathri_atan2pi_p0`, on the same rows,
+take `t` for the angle. The polynomial is the interpolant of `κ·arctan h/h` in
 `h²` at 4 Chebyshev nodes of `[0, 0.0387²]`. Nothing here is trusted: the kernel checks it all.
 """
 import os
@@ -48,6 +50,24 @@ def interp(f, lo, hi, n):
     return p
 
 
+def fits(i, c):
+    """The conditions of `Mathri.Atan2.Row.rowQ` on the centre."""
+    lo, hi = mp.mpf(32) / (32 - i % 16) / 2**(25 - i // 16), mp.mpf(17 + i % 16) / 16 / 2**(25 - i // 16)
+    r = mp.mpf(387) / 10000
+    return c <= 1 and max(hi - c, c - lo) <= mp.mpf('0.12') * lo and \
+        hi - c <= r * (1 + c * hi) and c - lo <= r * (1 + c * lo)
+
+
+def near_double(kappa, i, m):
+    """The centre near `m/2^24` whose angle is nearest to a binary64 value: within `2^-62`, where the
+    rounding of another one is off by up to `2^-53`."""
+    def off(c):
+        t = kappa * mp.atan(c)
+        return abs(t - mp.mpf(float(t))) / t
+    cs = [mp.ldexp(mp.mpf(m + s * j), -24) for j in range(1001) for s in (1, -1)]
+    return min((c for c in cs if fits(i, c)), key=off)
+
+
 def rows(kappa):
     R = []
     for q in range(-400, 1):
@@ -55,7 +75,9 @@ def rows(kappa):
         if q == 0:
             c = mp.mpf(1)
         elif q >= -80:
-            c = mp.nint(mp.ldexp(mp.power(2, (q + mp.mpf(1) / 2) / 16), 20)) / 2**20
+            c = mp.power(2, (q + mp.mpf(1) / 2) / 16)
+        if c:
+            c = near_double(kappa, 400 + q, int(mp.nint(mp.ldexp(c, 24))))
         R += [float(c), float(kappa * mp.atan(c))]
     return R
 
@@ -142,7 +164,7 @@ def kh : ℚ := {kh}
 
 {klproof}
 set_option maxRecDepth 100000 in
-private theorem rows : rowsOK kl kh 30 401 0 K.T = true := by decide +kernel
+private theorem rows : rowsOK kl kh 40 401 0 K.T = true := by decide +kernel
 
 private theorem poly : polyChk K {P} {E} kl kh {k}
     ({a[0]}) ({a[1]})
@@ -152,7 +174,7 @@ private theorem poly : polyChk K {P} {E} kl kh {k}
 /-- `κ·π/2`, rounded. -/
 def h : ℚ := {F(half)}
 
-private theorem octs : octsOK K.O h = true := by decide +kernel
+theorem octs : octsOK K.O h = true := by decide +kernel
 
 {halfproof}
 /-- The tables pass their checks. -/

@@ -102,8 +102,9 @@ theorem oct_spec {K : Tab} {κ : ℝ} (hK : TabOK K κ) (uy ux : BitVec 32) (inv
       (∀ A : ℝ, A ≤ Real.pi / 4 → 0 ≤ A → |C₀| ≤ 2 * |C₀ + val (at2 K.O (octW uy ux inv) 1) * (κ * A)| ∧
         κ * A ≤ |C₀ + val (at2 K.O (octW uy ux inv) 1) * (κ * A)| ∧
         (C₀ = 0 ∨ κ * (Real.pi / 2) / 2 ≤ |C₀ + val (at2 K.O (octW uy ux inv) 1) * (κ * A)|)) ∧
-      ∀ Q : ℝ, C₀ + val (at2 K.O (octW uy ux inv) 1) * (κ * Real.arctan Q) =
-        (if uy.toNat < 2 ^ 31 then 1 else -1) * (κ * a2fG (decide (ux.toNat < 2 ^ 31)) inv Q) := by
+      (∀ Q : ℝ, C₀ + val (at2 K.O (octW uy ux inv) 1) * (κ * Real.arctan Q) =
+        (if uy.toNat < 2 ^ 31 then 1 else -1) * (κ * a2fG (decide (ux.toNat < 2 ^ 31)) inv Q)) ∧
+      ∃ n : ℤ, C₀ = n * (κ * (Real.pi / 2)) := by
   obtain ⟨h, ho, hh⟩ := hK.oct
   have hκ : 0 < κ := by linarith only [hK.poly.pos]
   have hκ1 := hK.poly.le
@@ -137,12 +138,20 @@ theorem oct_spec {K : Tab} {κ : ℝ} (hK : TabOK K κ) (uy ux : BitVec 32) (inv
       ∃ C₀ : ℝ, |g| = 1 ∧ |C| ≤ 4 ∧ |C - C₀| ≤ 1 / 2 ^ 53 * |C₀| ∧ |C₀| ≤ κ * Real.pi ∧
         (∀ A : ℝ, A ≤ Real.pi / 4 → 0 ≤ A → |C₀| ≤ 2 * |C₀ + g * (κ * A)| ∧
           κ * A ≤ |C₀ + g * (κ * A)| ∧ (C₀ = 0 ∨ κ * (Real.pi / 2) / 2 ≤ |C₀ + g * (κ * A)|)) ∧
-        ∀ Q : ℝ, C₀ + g * (κ * Real.arctan Q) = s * (κ * a2fG xp inv Q) :=
+        (∀ Q : ℝ, C₀ + g * (κ * Real.arctan Q) = s * (κ * a2fG xp inv Q)) ∧
+        ∃ n : ℤ, C₀ = n * (κ * (Real.pi / 2)) :=
     fun {C g n g' s xp} hs hn hC hg hG => by
       obtain ⟨r1, r2, r3, r4, r5⟩ := oct_real hκ hs hn h4 hh
       refine ⟨s * (n * (κ * (Real.pi / 2))), by rw [hg]; exact r1, by rw [hC]; exact r2,
-        by rw [hC]; exact r3, r4, by rw [hg]; exact r5, fun Q => ?_⟩
-      rw [hG, hg]; ring
+        by rw [hC]; exact r3, r4, by rw [hg]; exact r5, fun Q => ?_, ?_⟩
+      · rw [hG, hg]; ring
+      · rcases hs with h | h <;> rcases hn with ⟨h1, -⟩ | ⟨h1, -⟩ | ⟨h1, -⟩ <;> rw [h, h1]
+        · exact ⟨0, by push_cast; ring⟩
+        · exact ⟨1, by push_cast; ring⟩
+        · exact ⟨2, by push_cast; ring⟩
+        · exact ⟨0, by push_cast; ring⟩
+        · exact ⟨-1, by push_cast; ring⟩
+        · exact ⟨-2, by push_cast; ring⟩
   suffices H : ∃ n g' s : ℝ, (s = 1 ∨ s = -1) ∧
       ((n = 0 ∧ g' = 1) ∨ (n = 1 ∧ (g' = 1 ∨ g' = -1)) ∨ (n = 2 ∧ g' = -1)) ∧
       val (f64w (K.O.getD (2 * (octW uy ux inv).toNat) 0).toNat) = s * (n * h) ∧
@@ -150,9 +159,9 @@ theorem oct_spec {K : Tab} {κ : ℝ} (hK : TabOK K κ) (uy ux : BitVec 32) (inv
       (∀ Q, a2fG (decide (ux.toNat < 2 ^ 31)) inv Q = n * (Real.pi / 2) + g' * Real.arctan Q) ∧
       s = if uy.toNat < 2 ^ 31 then 1 else -1 by
     obtain ⟨n, g', s, hs, hn, hC, hg, hG, hy⟩ := H
-    obtain ⟨C₀, r1, r2, r3, r4, r5, r6⟩ := key hs hn hC hg hG
+    obtain ⟨C₀, r1, r2, r3, r4, r5, r6, r7⟩ := key hs hn hC hg hG
     rw [hy] at r6
-    exact ⟨C₀, f0, f1, r1, r2, r3, r4, r5, r6⟩
+    exact ⟨C₀, f0, f1, r1, r2, r3, r4, r5, r6, r7⟩
   clear key f0 f1
   change val (f64w (K.O.getD (2 * (octW uy ux inv).toNat) 0).toNat) = _ at v0
   change val (f64w (K.O.getD (2 * (octW uy ux inv).toNat + 1) 0).toNat) = _ at v1
@@ -246,7 +255,7 @@ private theorem fast_val {fm : Bool} {K : Tab} {κ : ℝ} (hK : TabOK K κ) {y x
     rw [← Real.arctan_one]; exact Real.arctan_strictMono.monotone hQ1
   have hA0 : 0 ≤ Real.arctan Q := Real.arctan_nonneg.2 hQ0.le
   -- the signs
-  obtain ⟨C₀, o0, o1, o2, o3, o4, -, o6, o7⟩ := oct_spec hK (wordOf y) (wordOf x) inv
+  obtain ⟨C₀, o0, o1, o2, o3, o4, -, o6, o7, -⟩ := oct_spec hK (wordOf y) (wordOf x) inv
   obtain ⟨g1, g2, -⟩ := o6 _ hA4 hA0
   have hc0 := hR.c0
   have eH : (Q - val (at2 K.T (((lo + 0x0c800000#32) - hi) >>> 19) 0)) /

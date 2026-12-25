@@ -174,13 +174,12 @@ private theorem word_facts64 {x : Binary64} (h0 : 0x2000000000000000 ≤ (absW x
 
 /-- A quotient below the rows. -/
 private theorem quot_far64 {L H : ℕ} (h1 : L + 25 * 2 ^ 52 < H) (h2 : H ≤ L + 56 * 2 ^ 52) :
-    1 / 2 ^ 290 ≤ wordAbs L / wordAbs H ∧ wordAbs L / wordAbs H ≤ 1 / 32 := by
+    1 / 2 ^ 58 ≤ wordAbs L / wordAbs H ∧ wordAbs L / wordAbs H ≤ 1 / 32 := by
   obtain ⟨l1, l2⟩ := wordAbs_bounds L
   obtain ⟨u1, u2⟩ := wordAbs_bounds H
   have hH : 0 < wordAbs H := lt_of_lt_of_le (two_zpow_pos _) u1
   constructor
-  · rw [le_div_iff₀ hH, show (1 : ℝ) / 2 ^ 290 = 2 ^ (-290 : ℤ) by
-      rw [show (-290 : ℤ) = -((290 : ℕ) : ℤ) from rfl, zpow_neg, zpow_natCast, one_div]]
+  · rw [le_div_iff₀ hH, show (1 : ℝ) / 2 ^ 58 = 2 ^ (-58 : ℤ) by norm_num]
     refine le_trans (mul_le_mul_of_nonneg_left u2.le (two_zpow_pos _).le) (le_trans ?_ l1)
     rw [← zpow_add₀ (by norm_num)]
     exact zpow_le_zpow_right₀ (by norm_num) (by omega)
@@ -199,7 +198,7 @@ theorem rowArg64 {K : Tab} {κ : ℝ} (hK : TabOK K κ)
     (wa : val (d64 lo.toNat) = wordAbs lo.toNat) (wb : val (d64 hi.toNat) = wordAbs hi.toNat)
     (h1 : lo.toNat ≤ hi.toNat) (h2 : 0x2000000000000000 ≤ lo.toNat) (h3 : hi.toNat < 0x6000000000000000)
     (h4 : hi.toNat ≤ lo.toNat + 56 * 2 ^ 52) :
-    (rowW64 lo hi).toNat < 2 ^ 9 ∧
+    (rowW64 lo hi).toNat < 2 ^ 9 ∧ 1 / 2 ^ 58 ≤ val (d64 lo.toNat) / val (d64 hi.toNat) ∧
     ∃ H A₀ C₀ : ℝ, RowArg κ (κ * atan2R (val y) (val x)) H A₀ C₀ (d64 lo.toNat) (d64 hi.toNat)
       (at2 K.T (rowW64 lo hi) 0) (at2 K.T (rowW64 lo hi) 1)
       (at2 K.O (octW (hi32 (bits64 y)) (hi32 (bits64 x)) inv) 0)
@@ -249,7 +248,14 @@ theorem rowArg64 {K : Tab} {κ : ℝ} (hK : TabOK K κ)
     obtain ⟨r1, r2⟩ := quot_range64 h1 hc
     rw [← wa, ← wb, ← hi'] at r1 r2
     rw [← hi'] at hilt
-    refine ⟨by omega, ?_⟩
+    refine ⟨by omega, ?_, ?_⟩
+    · obtain ⟨l1, -⟩ := wordAbs_bounds lo.toNat
+      obtain ⟨-, u2⟩ := wordAbs_bounds hi.toNat
+      have hH : 0 < wordAbs hi.toNat := wordAbs_pos _
+      rw [wa, wb, le_div_iff₀ hH, show (1 : ℝ) / 2 ^ 58 = 2 ^ (-58 : ℤ) by norm_num]
+      refine le_trans (mul_le_mul_of_nonneg_left u2.le (two_zpow_pos _).le) (le_trans ?_ l1)
+      rw [← zpow_add₀ (by norm_num)]
+      exact zpow_le_zpow_right₀ (by norm_num) (by omega)
     obtain ⟨H, A₀, C₀, R, -⟩ := rowArg hK (uy := hi32 (bits64 y)) (ux := hi32 (bits64 x)) (inv := inv)
       hilt fa fb hap hab (ha0.trans hab) hb1 r1 r2
     exact ⟨H, A₀, C₀, R⟩
@@ -260,7 +266,8 @@ theorem rowArg64 {K : Tab} {κ : ℝ} (hK : TabOK K κ)
     obtain ⟨r1, r2⟩ := quot_far64 (by omega) h4
     rw [← wa, ← wb] at r1 r2
     rw [hi']
-    exact ⟨by decide, rowArg0 hK hz fa fb hap hab (ha0.trans hab) hb1 r1 r2⟩
+    exact ⟨by decide, r1, rowArg0 hK hz fa fb hap hab (ha0.trans hab) hb1 ((one_div_le_one_div_of_le (by positivity)
+      (pow_le_pow_right₀ (by norm_num) (by norm_num))).trans r1) r2⟩
 
 private theorem octW_congr {u u' v v' : BitVec 64} (inv : Bool) (hu : u >>> 63 = u' >>> 63)
     (hv : v >>> 63 = v' >>> 63) : octW (hi32 u) (hi32 v) inv = octW (hi32 u') (hi32 v') inv := by
@@ -280,7 +287,8 @@ theorem rowNear_cases {K : Tab} {κ : ℝ} (hK : TabOK K κ)
     (hO : K.O.length = 2 ^ 4) {τ : Ty} (tail : Exp Ctx64 τ) (rest : Exp Flat τ) (y x : Binary64) :
     (flatIR (rowNearIR K tail) rest).eval (.cons x (.cons y .nil)) = rest.eval (flatEnv y x) ∨
       (Fin64 y ∧ Fin64 x ∧ val y ≠ 0 ∧ val x ≠ 0 ∧
-        ∃ (H A₀ C₀ : ℝ) (i j : BitVec 32) (a b : Binary64) (ρ : Env Rest64),
+        ∃ (H A₀ C₀ : ℝ) (i j : BitVec 32) (a b : Binary64) (ρ : Env Rest64), j.toNat < 2 ^ 3 ∧
+          1 / 2 ^ 58 ≤ val a / val b ∧
           RowArg κ (κ * atan2R (val y) (val x)) H A₀ C₀ a b (at2 K.T i 0) (at2 K.T i 1) (at2 K.O j 0)
             (at2 K.O j 1) ∧
           (flatIR (rowNearIR K tail) rest).eval (.cons x (.cons y .nil)) =
@@ -296,10 +304,11 @@ theorem rowNear_cases {K : Tab} {κ : ℝ} (hK : TabOK K κ)
   rw [rowNearIR_eval, ← octW_congr _ sy sx, ← eA]
   obtain ⟨-, -, ax, vx, ux⟩ := word_facts64 (x := x') (by omega) (by omega)
   obtain ⟨-, -, ay, vy, uy⟩ := word_facts64 (x := y') (by omega) (by omega)
-  obtain ⟨inv, lo, hi, e1, e2, e3, i9, H, A₀, C₀, R⟩ : ∃ (inv : Bool) (lo hi : BitVec 64),
+  obtain ⟨inv, lo, hi, e1, e2, e3, i9, q0, H, A₀, C₀, R⟩ : ∃ (inv : Bool) (lo hi : BitVec 64),
       decide ((absW x).toNat < (absW y).toNat) = inv ∧ flatLo y x - flatK (flatHi y x) = lo ∧
       flatHi y x - flatK (flatHi y x) = hi ∧
-      (rowW64 lo hi).toNat < 2 ^ 9 ∧ ∃ H A₀ C₀ : ℝ, RowArg κ (κ * atan2R (val y') (val x')) H A₀ C₀
+      (rowW64 lo hi).toNat < 2 ^ 9 ∧ 1 / 2 ^ 58 ≤ val (d64 lo.toNat) / val (d64 hi.toNat) ∧
+      ∃ H A₀ C₀ : ℝ, RowArg κ (κ * atan2R (val y') (val x')) H A₀ C₀
         (d64 lo.toNat) (d64 hi.toNat) (at2 K.T (rowW64 lo hi) 0) (at2 K.T (rowW64 lo hi) 1)
         (at2 K.O (octW (hi32 (bits64 y')) (hi32 (bits64 x')) inv) 0)
         (at2 K.O (octW (hi32 (bits64 y')) (hi32 (bits64 x')) inv) 1) := by
@@ -315,6 +324,6 @@ theorem rowNear_cases {K : Tab} {κ : ℝ} (hK : TabOK K κ)
         rowArg64 hK hz (inv := false) fy' fx' y0' x0' ay ax vy vx uy ux (not_lt.1 (hc.not.2 hi)) (by omega)
           (by omega) (by omega)⟩
   rw [e1, e2, e3, fetch64_eval hT hO tail i9 (octW_lt _ _ _)]
-  exact ⟨H, A₀, C₀, _, _, _, _, _, R, rfl⟩
+  exact ⟨H, A₀, C₀, _, _, _, _, _, octW_lt _ _ _, q0, R, rfl⟩
 
 end Mathri.Atan2.Row
