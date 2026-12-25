@@ -30,6 +30,8 @@ On an Apple M4, `|x|, |y| ≤ 1`, measured as in [timings.md](timings.md) with t
 | `mathri_atan2pi_in_x4` | 257 / 46.2<br>(256 / 47.5) | 341 / 84.5<br>(342 / 86.3) | 340 / 84.4<br>(344 / 86.3) | 340 / 84.4<br>(342 / 86.3) |
 | `mathri_atan2pi_in_x8` | 357 / 43.0<br>(354 / 42.6) | 468 / 58.5<br>(460 / 57.4) | 472 / 58.5<br>(458 / 57.5) | 469 / 58.5<br>(460 / 57.4) |
 
+**To be measured again on the M4**: with FMA, the rows of `_p0`, `_p4`, of `_in` and of `_cr` in the directed modes, scalar and SPMD, are of the programs before [the present ones](#with-fma), and `mathri_atan2pi_p13` runs `_p6` now, which has not been measured there.
+
 ### On a cloud x86 machine
 
 The present scalar `_cr` with FMA beside the program before it, in round-to-nearest, **nanoseconds** (not cycles), latency / throughput. These are of a shared virtual machine (Intel Xeon at 2.3 GHz, no cycle counter), not of the M4: compare them with each other only. `tools/bench_table.sh` with its inputs, Clang 18.1, `-O3 -march=native`, the minimum of five runs, which on this machine differ by up to 2.2 times.
@@ -39,6 +41,25 @@ The present scalar `_cr` with FMA beside the program before it, in round-to-near
 | `atan2pi` | 40.8 / 28.8 | 44.9 / 25.9 | 25.1 / 13.1 |
 
 The SPMD versions run the program before, at its speed.
+
+On x86-64 with AVX-512 (Xeon at 2.1 GHz, clang 18, `-O3 -march=native`; ticks of the 2.1 GHz time-stamp counter, latency/throughput, the public names, `|x|, |y| ≤ 1`), the programs before → the present ones:
+
+| | scalar | `_x2` | `_x4` | `_x8` |
+|---|---|---|---|---|
+| `_p0` | 57.8/27.7 → 47.8/19.0 | 92.8/26.1 → 56.8/15.1 | 93.7/13.2 → 75.8/9.7 | 136.1/10.3 → 93.2/6.4 |
+| `_p4` | 59.3/23.6 → 39.9/8.5 | 64.9/15.1 → 44.2/8.2 | 69.0/7.7 → 53.3/4.2 | 82.6/5.4 → 66.1/3.0 |
+| `_p6` | 61.3/23.0 → 36.7/8.1 | 67.3/15.1 → 41.6/7.9 | 66.8/7.7 → 51.3/4.2 | 82.4/5.4 → 64.6/3.0 |
+| `_p13` | 57.4/20.4 → 36.2/8.3 | 60.9/13.6 → 42.2/8.1 | 62.7/7.2 → 50.4/4.3 | 78.1/4.9 → 64.5/3.0 |
+| `_in` | 118.8/70.6 → 65.1/37.9 | 135.6/47.5 → 89.2/31.4 | 166.0/31.3 → 134.8/24.4 | 262.6/25.4 → 223.3/22.5 |
+| `_cr` | 57.7/27.7 → 58.1/27.6 | 126.0/41.0 → 129.0/42.1 | 152.8/27.2 → 145.6/25.8 | 255.6/24.4 → 254.0/24.3 |
+| `_cr` in RD | 131.8/86.9 → 80.0/65.0 | 137.7/53.3 → 88.9/38.7 | 153.1/33.3 → 124.9/28.2 | 296.9/28.4 → 253.4/24.6 |
+
+## With FMA
+
+`mathri_atan2pi_p0`, `_p4`, `_p6` and `_in` with FMA are those of [`atan2`](atan2.md#programs) with the tables and the coefficients over `π`, no axiom of their own, scalar and SPMD:
+
+* `_p0` is the first stage of `mathri_atan2pi_cr` without its rounding test (`Mathri/Atanpi/F64/P0/Atan2Z.lean`), faithful; `_in` is that stage with the neighbour test (`IN/Atan2Z.lean`), which fails on about 1% of the inputs. Outside the stage's range, and `_in` on those inputs, they call the programs of the sections below, cold. The exact `±1/4` and `±3/4` of `_in`, at `|y| = |x|`, come from there too: a binary64 is never strictly between the two neighbours.
+* `_p4` and `_p6` (`P4/Atan2Row.lean`, `P6/Atan2Row.lean`), within 2<sup>4</sup> and 2<sup>6</sup> ulp, run on the rows of `mathri_atan2pif_cr` as `atan2_p3` and `atan2_p6` on those of `mathri_atan2f_cr`: one division, polynomials of degree 4 and 3. `_p6` runs the names from `_p6` on, `_p13` included. Their slow path is the former `_p4`, below.
 
 ## `mathri_atan2pi_p0`
 
@@ -64,9 +85,9 @@ The first product is exact whenever `z·2^(e+1074)` is normal, and then `r = RN(
 
 The proof, with no axiom, is `Mathri.Atanpi.atan2piP0_faith` (`Mathri/Atanpi/F64/P0/Atan2Spec.lean`); the ends are `Mathri.Atanpi.atan2pG_ends` (`Atan2ShellSpec.lean`), and the tiny branch `Mathri.Atanpi.a2pTiny_faith` (`Atan2TinyWord.lean`). The programs with FMA and without are `Mathri.Atanpi.F64.P0.Atan2Gen.p0` and `p0NoFma`.
 
-## `mathri_atan2pi_p4`, `_p13`
+## The former `mathri_atan2pi_p4`, and `_p13`
 
-Within 2<sup>4</sup> and 2<sup>13</sup> ulp, with FMA: the tail of `atan2_p3` and `_p12` ([atan2.md](atan2.md): the polynomial of `atan_p3` and so on) times `RN(1/π)`, in the shell of `atan2pi_p0` (`Mathri/Atanpi/F64/PnAtan2.lean`; `Mathri.Atanpi.F64.P<N>.Atan2Gen`). The tiny branch (`|y/x| ≤ 2^-55`, `x > 0`) is `RN(RN(y/x)·RN(1/π))`, within `2^2` ulp of the target by `pn_mulpi`. The clamps `1/2` and `1`, the special values and the signs are those of `atan2pi_p0`. `atan2piG_close`: a tail within `2^p` ulp of `a2G` gives `atan2pi` within `2^(p+1)` ulp for `2 ≤ p ≤ 40`. Without FMA the ladder keeps `p0`. A `p28` tier on `atan2_p27` was built and dropped: it gained 2–9% on `p13` (M4 and Zen 5).
+The slow path of the present `_p4` and `_p6`, and a work version. Within 2<sup>4</sup> and 2<sup>13</sup> ulp, with FMA: the tail of `atan2_p3` and `_p12` ([atan2.md](atan2.md): the polynomial of `atan_p3` and so on) times `RN(1/π)`, in the shell of `atan2pi_p0` (`Mathri/Atanpi/F64/PnAtan2.lean`; `Mathri.Atanpi.F64.P<N>.Atan2Gen`). The tiny branch (`|y/x| ≤ 2^-55`, `x > 0`) is `RN(RN(y/x)·RN(1/π))`, within `2^2` ulp of the target by `pn_mulpi`. The clamps `1/2` and `1`, the special values and the signs are those of `atan2pi_p0`. `atan2piG_close`: a tail within `2^p` ulp of `a2G` gives `atan2pi` within `2^(p+1)` ulp for `2 ≤ p ≤ 40`. Without FMA the ladder keeps `p0`. A `p28` tier on `atan2_p27` was built and dropped: it gained 2–9% on `p13` (M4 and Zen 5).
 
 ## `mathri_atan2pi_cr`
 
