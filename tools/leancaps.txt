@@ -13,3 +13,6 @@ tests.DiffEval*     16
 # tools/buildpar.py within the cap.
 tools/check_c.py    16
 tools/check_c64.py  16
+
+# The kernel's check of one binade's cells: 12.8 GB (2026-12-25).
+Mathri.Log2.F32.CR.CellPoly.Cert.Neg6  15
