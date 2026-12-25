@@ -164,11 +164,9 @@ def tanhfIn : InFamily IR.Fn1I where
    finite binary32 strictly between lo and hi (lo == hi only at x = ±0, which gives [x, x]); ±inf
    give [±1, ±1]; NaN gives [NaN, NaN]."
 
-/-- The interval version with FMA, and its FMA-free variant, on the kernels of `tanhf_cr`, under the
-axiom of `tanhf_cr`. -/
-def ofTanhfInCell (c n : CertifiedTanhfIn) : InImpl tanhfIn :=
-  ⟨c.fn, c.theorem_, some "Mathri.TMD.tanhf_cell", c.sound,
-    some ⟨n.fn, n.theorem_, n.sound⟩⟩
+/-- The interval version on the kernel of `tanhf_cr`, under the axiom of `tanhf_cr`. -/
+def ofTanhfInCell (c : CertifiedTanhfIn) : InImpl tanhfIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.tanhf_cell", c.sound, none⟩
 
 /-- The promise of `mathri_cosh_<acc>`. -/
 def coshPromise (f : IR.Fn1D) : Acc → Prop
