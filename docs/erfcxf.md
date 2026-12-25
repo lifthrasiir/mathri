@@ -8,13 +8,13 @@ Not measured yet.
 
 ## What it promises
 
-`mathri_erfcxf_cr` is correctly rounded, in every rounding mode, for every finite binary32 (`Mathri.Erfcx.F32.CR.Gen.spec`), and `mathri_erfcxf_in` gives the strict enclosure (`Mathri.Erfcx.F32.IN.Gen.spec`). `±0` give `1`, `+∞` gives `+0`, `-∞` gives `+∞`, NaN gives NaN. From `x = -0x1.2c3cbep+3` (`-9.38245…`) down, `erfcx x ≥ 2^128`: the result overflows, to `+∞` in round-to-nearest. No result is below `2^-130`, but those from about `x = 2^125` on are subnormal. Every name `mathri_erfcxf_p0`, `_p1`, … runs `mathri_erfcxf_cr`.
+`mathri_erfcxf_cr` is correctly rounded, in every rounding mode, for every finite binary32 (`Mathri.Special.Erfcx.F32.CR.Gen.spec`), and `mathri_erfcxf_in` gives the strict enclosure (`Mathri.Special.Erfcx.F32.IN.Gen.spec`). `±0` give `1`, `+∞` gives `+0`, `-∞` gives `+∞`, NaN gives NaN. From `x = -0x1.2c3cbep+3` (`-9.38245…`) down, `erfcx x ≥ 2^128`: the result overflows, to `+∞` in round-to-nearest. No result is below `2^-130`, but those from about `x = 2^125` on are subnormal. Every name `mathri_erfcxf_p0`, `_p1`, … runs `mathri_erfcxf_cr`.
 
 Besides Lean's three axioms, the theorems use `Mathri.TMD.erfcxf_cell` ([below](#correct-rounding)).
 
 ## The program
 
-The program evaluates `erfcx x` in binary64 and rounds once to binary32 (`Mathri/Erfcx/F32/Fn.lean`), on `a = |x|`:
+The program evaluates `erfcx x` in binary64 and rounds once to binary32 (`Mathri/Special/Erfcx/F32/Fn.lean`), on `a = |x|`:
 
     a < 2^-26:                  y = 1 - 2^-40 (x > 0), 1 + 2^-40 (x < 0), 1 (±0)
     a < 7/16:                   y = E·(1 ∓ K(a))              K: erff's kernel (docs/erff.md)
@@ -27,7 +27,7 @@ The program evaluates `erfcx x` in binary64 and rounds once to binary32 (`Mathri
 
 `Q` is the first 13 terms of the asymptotic expansion `√π·x·erfcx x ~ Σ_k (-1)^k (2k-1)!!/(2x²)^k`, as a polynomial in `32/x²`: its coefficients are exact in binary64. The expansion errs by less than the first term left out (`FloatLib.Numerics.erfcx_asymptotic`), below `2^-56` from `x = 10.0625` on.
 
-Every binary64 operation rounds in the caller's mode, and the proof bounds it in any mode: for `2^-26 ≤ |x|` and `x > -0x1.2c3cbep+3`, `y` is within `2^-49·erfcx x` of `erfcx x` (`Mathri.Erfcx.val_spec`):
+Every binary64 operation rounds in the caller's mode, and the proof bounds it in any mode: for `2^-26 ≤ |x|` and `x > -0x1.2c3cbep+3`, `y` is within `2^-49·erfcx x` of `erfcx x` (`Mathri.Special.Erfcx.val_spec`):
 
 | Range | Error of `y`, in `2^-50·erfcx x` | |
 | --- | --- | --- |
@@ -44,7 +44,7 @@ The program has no FMA: the same code serves both ladders. It runs without the r
 
 ## Correct rounding
 
-The axiom `Mathri.TMD.erfcxf_cell` (`Mathri/Erfcx/F32/CR/TMD.lean`) says that `[erfcx x - 2^-49·erfcx x, erfcx x + 2^-49·erfcx x]` lies in one cell of the 25-bit grid (binary32's values and their midpoints), which rounds as `erfcx x` does in every mode, except at 66 listed inputs. These are exceptions returning a binary64 inside the cell, read through a perfect hash of the word ([`tools/gen_erfcxf.py`](../tools/gen_erfcxf.py)).
+The axiom `Mathri.TMD.erfcxf_cell` (`Mathri/Special/Erfcx/F32/CR/TMD.lean`) says that `[erfcx x - 2^-49·erfcx x, erfcx x + 2^-49·erfcx x]` lies in one cell of the 25-bit grid (binary32's values and their midpoints), which rounds as `erfcx x` does in every mode, except at 66 listed inputs. These are exceptions returning a binary64 inside the cell, read through a perfect hash of the word ([`tools/gen_erfcxf.py`](../tools/gen_erfcxf.py)).
 
 It comes from [`tools/tmd_erfcxf_cell.c`](../tools/tmd_erfcxf_cell.c) `49`, which decides every binary32 of that range with MPFR: 1536564831 inputs, 66 listed, in 465 s on a cloud virtual machine with 4 cores (shared with a build). An input is enclosed at 64 bits, by a Taylor polynomial of `erfcx` around the centre of its block of 512 neighbours (`x < 12`; the remainder is bounded by Cauchy's estimate) or by the asymptotic expansion, and at 400 bits where that enclosure, widened by the margin, meets the grid (67 inputs). The first input of every block is enclosed at 400 bits too, and compared.
 

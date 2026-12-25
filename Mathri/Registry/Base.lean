@@ -2,7 +2,7 @@
 What a registration of certified programs is made of: the rungs of a family's ladders, the family
 (`Fam`), its interval version (`InFam`), and what one module registers (`Entries`).
 `Mathri.Registry` lists the certified functions; a family registered in a module of its own
-(`Mathri.Registry.<Func>`) defines an `Entries` there, listed in `Mathri.Registry.More`.
+(`Mathri.Registry.Special.<Func>`) defines an `Entries` there, listed in `Mathri.Registry.Special`.
 -/
 module
 

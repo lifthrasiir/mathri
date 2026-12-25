@@ -6,14 +6,14 @@
 
 | Program | Accuracy | Theorem |
 |---|---|---|
-| `mathri_comp_ellint_1f_p0` | within 1 ulp | `Mathri.CompEllint1.F32.P0.Gen.certified` |
-| `mathri_comp_ellint_1_p5` | within 32 ulp | `Mathri.CompEllint1.F64.P5.Gen.certified` |
+| `mathri_comp_ellint_1f_p0` | within 1 ulp | `Mathri.Special.CompEllint1.F32.P0.Gen.certified` |
+| `mathri_comp_ellint_1_p5` | within 32 ulp | `Mathri.Special.CompEllint1.F64.P5.Gen.certified` |
 
 No axiom, no FMA: one program of each serves both ladders.
 
 ## Gauss's theorem
 
-Mathlib has the arithmetic-geometric mean but not its integral, so `Mathri/Real/AgmIntegral.lean` proves
+Mathlib has the arithmetic-geometric mean but not its integral, so `Mathri/Special/Real/AgmIntegral.lean` proves
 
     ∫₀^{π/2} dθ/√(a²cos²θ + b²sin²θ) = π/(2·agm(a, b))        (gaussI_eq)
 
@@ -27,7 +27,7 @@ the smaller of the two, which meet. With `(a, b) = (1, √(1 - k²))` that is `K
 
 ## The programs
 
-`Mathri/CompEllint1/F64/Fn.lean`:
+`Mathri/Special/CompEllint1/F64/Fn.lean`:
 
     b = √((1 - k)(1 + k))                      within 4.01·2^-53, relative (comp_near)
     m = agm(1, b)                              7 steps and an arithmetic mean ([agm.md](agm.md)), 21·2^-53 (itK_ok)

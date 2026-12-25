@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Write the data of the binary32 `dawson` kernel (docs/dawsonf.md) and its checks:
-`Mathri/Dawson/F32/Data.lean`, `Mathri/Dawson/F32/Cert/Cells<k>.lean` and `Mathri/Dawson/F32/Cert.lean`.
+`Mathri/Special/Dawson/F32/Data.lean`, `Mathri/Special/Dawson/F32/Cert/Cells<k>.lean` and `Mathri/Special/Dawson/F32/Cert.lean`.
 
     .venv/bin/python tools/gen_dawsonf.py
 
@@ -14,7 +14,7 @@ from pathlib import Path
 
 import mpmath as mp
 
-ROOT = Path(__file__).resolve().parent.parent / 'Mathri/Dawson/F32'
+ROOT = Path(__file__).resolve().parent.parent / 'Mathri/Special/Dawson/F32'
 mp.mp.prec = 400
 N, PARTS = 154, 8
 
@@ -61,10 +61,10 @@ def main():
         Q.append(w64(q))
         q *= mp.mpf(-2) / (2 * k + 3)
     h = lambda ws: ', '.join(f'0x{w:016x}' for w in ws)  # noqa: E731
-    s = HEAD.format(doc='''The data of the binary32 `dawson` kernel (`Mathri.Dawson.valM`): the values of `F` at the centres of
+    s = HEAD.format(doc='''The data of the binary32 `dawson` kernel (`Mathri.Special.Dawson.valM`): the values of `F` at the centres of
 the cells, the coefficients of the cells and those of the small path, and the program's tables (the
 centres are those of `erfcf`).''', imp='public import Mathri.Erfc.F32.Data')
-    s += 'namespace Mathri.Dawson.F32.Data\n\n'
+    s += 'namespace Mathri.Special.Dawson.F32.Data\n\n'
     s += '/-- `F((2i + 15)/32)·2^110`. -/\ndef V : List ℤ := [\n  ' + ',\n  '.join(map(str, V)) + ']\n\n'
     s += '/-- The coefficients of the cells. -/\ndef W : List (List ℕ) := [\n  ' + ',\n  '.join(f'[{h(w)}]' for w in W) + ']\n\n'
     s += '/-- The coefficients of `F(x)/x` in `x²`. -/\ndef Q : List ℕ :=\n  [' + ',\n   '.join(h(Q[i:i + 4]) for i in range(0, 13, 4)) + ']\n\n'
@@ -74,30 +74,30 @@ def words : Mathri.Erfc.ErfcWords :=
     (List.range 9).map fun k =>
       W.map (fun ws => BitVec.ofNat 64 (ws.getD k 0)) ++ List.replicate 102 0⟩
 
-end Mathri.Dawson.F32.Data
+end Mathri.Special.Dawson.F32.Data
 '''
     (ROOT / 'Data.lean').write_text(s, encoding='utf-8')
     b = [N * k // PARTS for k in range(PARTS + 1)]
     for k in range(PARTS):
         s = HEAD.format(doc=f'The checks of the cells {b[k]} to {b[k + 1] - 1} of the binary32 `dawson` kernel.',
-                        imp='public import Mathri.Dawson.F32.Data\npublic import Mathri.Dawson.F32.Poly')
-        s += f'''namespace Mathri.Dawson.F32.Cert.Cells{k}
+                        imp='public import Mathri.Special.Dawson.F32.Data\npublic import Mathri.Special.Dawson.F32.Poly')
+        s += f'''namespace Mathri.Special.Dawson.F32.Cert.Cells{k}
 
-open Mathri.Dawson Mathri.Dawson.F32.Data
+open Mathri.Special.Dawson Mathri.Special.Dawson.F32.Data
 
 set_option maxRecDepth 100000 in
 theorem ok : ((List.range' {b[k]} {b[k + 1] - b[k]}).all fun i => linkOK V i && polyOK V (W.getD i []) i) = true := by
   decide +kernel
 
-end Mathri.Dawson.F32.Cert.Cells{k}
+end Mathri.Special.Dawson.F32.Cert.Cells{k}
 '''
         (ROOT / f'Cert/Cells{k}.lean').write_text(s, encoding='utf-8')
-    s = HEAD.format(doc='''The checks of the binary32 `dawson` kernel's data: every cell (`Mathri.Dawson.linkOK`, `polyOK`, from
-`Cert/Cells<k>`), and the tables.''', imp='public import Mathri.Dawson.F32.Data\npublic import Mathri.Dawson.F32.Poly\n' + '\n'.join(
-        f'import Mathri.Dawson.F32.Cert.Cells{k}' for k in range(PARTS)))
-    s += f'''namespace Mathri.Dawson.F32.Cert
+    s = HEAD.format(doc='''The checks of the binary32 `dawson` kernel's data: every cell (`Mathri.Special.Dawson.linkOK`, `polyOK`, from
+`Cert/Cells<k>`), and the tables.''', imp='public import Mathri.Special.Dawson.F32.Data\npublic import Mathri.Special.Dawson.F32.Poly\n' + '\n'.join(
+        f'import Mathri.Special.Dawson.F32.Cert.Cells{k}' for k in range(PARTS)))
+    s += f'''namespace Mathri.Special.Dawson.F32.Cert
 
-open Mathri.Dawson Mathri.Dawson.F32.Data
+open Mathri.Special.Dawson Mathri.Special.Dawson.F32.Data
 open Mathri.Erf (dq isFinW erfTab)
 
 theorem cells_ok {{i : ℕ}} (hi : i < {N}) : linkOK V i = true ∧ polyOK V (W.getD i []) i = true := by
@@ -115,7 +115,7 @@ theorem tables : ((List.range {N}).all fun i =>
       decide (dq (erfTab words.C (BitVec.ofNat 32 i)) = ctr i)) = true := by
   decide +kernel
 
-end Mathri.Dawson.F32.Cert
+end Mathri.Special.Dawson.F32.Cert
 '''
     (ROOT / 'Cert.lean').write_text(s, encoding='utf-8')
 

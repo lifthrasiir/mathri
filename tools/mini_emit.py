@@ -3,7 +3,7 @@
 
     tools/leanw.py python3 tools/mini_emit.py DIR FUNC...
 
-FUNC names modules `Mathri.Registry.<FUNC>` (each defines `Mathri.Registry.<func>Entries : Entries`, FUNC
+FUNC names modules `Mathri.Registry.Special.<FUNC>` (each defines `Mathri.Registry.<func>Entries : Entries`, FUNC
 with its first letter in lower case). They are built, and `MathriEmit.lean` runs on them alone, in
 the interpreter: every check of the printer applies, but that of `abi/exports.txt`. DIR gets a whole
 library (the hand-written files are copied from `c/`): never `c/` itself.
@@ -25,7 +25,7 @@ def main():
         sys.exit('mini_emit: DIR must not be c/')
     subprocess.run(['lake', 'build', 'Mathri.Emit.C', 'Mathri.Emit.CVec', 'Mathri.Registry.Base',
                     'Mathri.Promise.Alt64', 'Mathri.Promise.AltDir64',
-                    *(f'Mathri.Registry.{f}' for f in funcs)], cwd=ROOT, check=True)
+                    *(f'Mathri.Registry.Special.{f}' for f in funcs)], cwd=ROOT, check=True)
     reg = (ROOT / 'Mathri/Registry.lean').read_text(encoding='utf-8')
     fields = re.findall(r'^  (\w+) : List \w+ := \[\]$',
                         (ROOT / 'Mathri/Registry/Base.lean').read_text(encoding='utf-8'), re.M)
@@ -34,14 +34,14 @@ def main():
     for n, t in re.findall(r'^def (\w+) : List (\S+) :=', reg, re.M):
         if n in ('sinfDomain', 'cosfDomain'):
             continue
-        defs.append(f'def {n} : List {t} := ' + (f'more.flatMap (·.{n})' if n in fields else '[]'))
+        defs.append(f'def {n} : List {t} := ' + (f'special.flatMap (·.{n})' if n in fields else '[]'))
     ents = ', '.join(f'{f[0].lower()}{f[1:]}Entries' for f in funcs)
     s = (ROOT / 'MathriEmit.lean').read_text(encoding='utf-8')
     s = s.replace('import Mathri.Registry\n', 'import Mathri.Registry.Base\n'
                   'import Mathri.Promise.Alt64\nimport Mathri.Promise.AltDir64\n' + ''.join(
-        f'import Mathri.Registry.{f}\n' for f in funcs), 1)
+        f'import Mathri.Registry.Special.{f}\n' for f in funcs), 1)
     s = s.replace('open Mathri Mathri.Emit\n', 'namespace Mathri.Registry\n'
-                  f'def more : List Entries := [{ents}]\n' + '\n'.join(defs) +
+                  f'def special : List Entries := [{ents}]\n' + '\n'.join(defs) +
                   '\nend Mathri.Registry\n\nopen Mathri Mathri.Emit\n', 1)
     # the work versions on a domain are of `sinf` and `cosf`
     s = re.sub(r'/-- [^/]*?-/\ndef prog(Sin|Cos)M .*?\n\n', '', s, flags=re.S)

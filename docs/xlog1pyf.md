@@ -10,8 +10,8 @@ pairs of inputs, which nobody has run.
 ## `mathri_xlog1pyf_p0`
 
 Within one ulp, with no axiom, or an infinity where the largest finite value is within one ulp or
-passed. `xlogyf` and `xlog1pyf` share their promise and their program (`Mathri/F32/XLog.lean`,
-`XLogFn.lean`, proof `XLogSpec.lean`; the logarithm in `Mathri/Xlog1py/F32/P0/Spec.lean`). In binary64,
+passed. `xlogyf` and `xlog1pyf` share their promise and their program (`Mathri/Special/F32/XLog.lean`,
+`XLogFn.lean`, proof `XLogSpec.lean`; the logarithm in `Mathri/Special/Xlog1py/F32/P0/Spec.lean`). In binary64,
 
     P = x·log1p(y)
 

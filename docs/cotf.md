@@ -8,7 +8,7 @@ Not measured yet.
 
 ## The program
 
-The three functions are one quotient `N/D` (`Mathri.Cot.Kind`), and share their programs and proofs (`Mathri/Cot/F32/CR`). Each computes a binary64 `y` in round-to-nearest without FMA (`coreIR`):
+The three functions are one quotient `N/D` (`Mathri.Special.Cot.Kind`), and share their programs and proofs (`Mathri/Special/Cot/F32/CR`). Each computes a binary64 `y` in round-to-nearest without FMA (`coreIR`):
 
     ax = bits(|x|)
     ax listed               the listed binary64, with the sign of x for cot and csc
@@ -27,7 +27,7 @@ The three functions are one quotient `N/D` (`Mathri.Cot.Kind`), and share their 
 Take the 25-bit grid: the binary32 values and their midpoints. When `y` and `f(x)` lie strictly inside the same cell of the grid, `y` rounds like `f(x)` in every mode, and has its ends (`Mathri.F32.Cell`). `coreF_out` proves that they do.
 
 * **From `2^-12` on**, `y` is within `b(x) = 2^-48·|f(x)| + 2·h(x)·(1 + |f(x)|)/|D(x)|` of `f(x)`, with `h` the error of the reductions (`ndMain_spec`, by the bound of a quotient behind `mathri_tanf_cr`). The axiom says that the cell of `f(x)` holds everything within `b(x)`, or lists `x`.
-* **Between `2^-128` and `2^-12`**, `1/x - x/3 - x³/8 ≤ cot x ≤ 1/x - x/3` and `1/x + x/6 ≤ csc x ≤ 1/x + x/6 + x³/8` (`Mathri.Cot.F32.CR.Small`). At a power of two `1/x` is itself a binary32, so an error to either side is not harmless: the term `2^-50·r` puts `y` on the side of `1/x` where the function is, within `2^-49` of it. The axiom's margin is one-sided there, `[cot x - 2^-49·cot x, cot x]` and `[csc x, csc x + 2^-49·csc x]`.
+* **Between `2^-128` and `2^-12`**, `1/x - x/3 - x³/8 ≤ cot x ≤ 1/x - x/3` and `1/x + x/6 ≤ csc x ≤ 1/x + x/6 + x³/8` (`Mathri.Special.Cot.F32.CR.Small`). At a power of two `1/x` is itself a binary32, so an error to either side is not harmless: the term `2^-50·r` puts `y` on the side of `1/x` where the function is, within `2^-49` of it. The axiom's margin is one-sided there, `[cot x - 2^-49·cot x, cot x]` and `[csc x, csc x + 2^-49·csc x]`.
 * **`sec` below `2^-12`** needs no axiom: `1 < sec x < 1 + 2^-24`, one cell.
 
 ## The axioms

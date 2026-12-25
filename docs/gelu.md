@@ -5,12 +5,12 @@ approximation by `tanh`): `±0` give `±0`, `+∞` gives `+∞`, `-∞` gives `-
 overflows; the left tail underflows from `x ≈ -37.6` down, and `-0` is returned from `-38.5` down.
 
 `mathri_gelu_p5` is within `2^5` ulp on every finite input, with no axiom
-(`Mathri.Gelu.F64.geluD_spec`). There is no more accurate program: that needs `x/√2` and the product
+(`Mathri.Special.Gelu.F64.geluD_spec`). There is no more accurate program: that needs `x/√2` and the product
 beyond binary64, and `_cr` and `_in` a search of the inputs hardest to round.
 
 ## The program
 
-`Mathri/Gelu/F64/P5/Fn.lean`, with `a = |x|`, `E(t) ≈ e^t` by `exp`'s table and polynomial of every
+`Mathri/Special/Gelu/F64/P5/Fn.lean`, with `a = |x|`, `E(t) ≈ e^t` by `exp`'s table and polynomial of every
 mode (`Mathri.Exp.expE`):
 
     a < 2^-55:            x/2
@@ -23,7 +23,7 @@ mode (`Mathri.Exp.expE`):
 
 `e^(-a²/2)` would lose up to `a²/2` ulp to the rounding of its argument; the split square avoids it,
 and the exponential in two halves keeps every product but the last away from the underflow. The
-rounded `a/√2` costs `erfcx` no more than its own relative error (`Mathri.Gelu.erfcx_rel`).
+rounded `a/√2` costs `erfcx` no more than its own relative error (`Mathri.Special.Gelu.erfcx_rel`).
 
 In units of `2^-54`, of which an ulp is at least 2, the big path loses 12 in `erfcx`, 6 and twice 5
 in the exponentials and 4.5 in each of the four products: 46. The complement and the last product

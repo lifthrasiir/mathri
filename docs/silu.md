@@ -4,13 +4,13 @@
 `+∞`, `-∞` gives `-0`, NaN gives NaN. No input overflows; the left tail underflows from `x ≈ -715`
 down, to `-0` from `x ≈ -752` down.
 
-`mathri_silu_p3` is within `2^3` ulp on every finite input, with no axiom (`Mathri.Silu.F64.siluD_spec`).
+`mathri_silu_p3` is within `2^3` ulp on every finite input, with no axiom (`Mathri.Special.Silu.F64.siluD_spec`).
 There is no more accurate program: `mathri_silu_p0` … `p2` need `e^-x` beyond binary64, and `_cr` and
 `_in` a search of the inputs hardest to round.
 
 ## The program
 
-`Mathri/Silu/F64/P3/Fn.lean`, with `E(t) ≈ e^t` by `exp`'s table and polynomial of every mode
+`Mathri/Special/Silu/F64/P3/Fn.lean`, with `E(t) ≈ e^t` by `exp`'s table and polynomial of every mode
 (`Mathri.Exp.expE`, within `5·2^-54` relatively for `|t| < 690`):
 
     |x| ≤ 689:            x/(1 + E(-x))

@@ -146,7 +146,7 @@ These functions, most of them not in ISO C, have no timings yet. The fourth colu
 | **[`agm`](docs/agm.md)** | the arithmetic–geometric mean of x and y | — | `_p6` | — |  |
 | **[`agmf`](docs/agm.md)** | the arithmetic–geometric mean of x and y | — | `_p0` | — |  |
 | **[`asec`](docs/asec.md)** | acos(1/x) | — | `_p0` | — |  |
-| **[`asecf`](docs/asec.md)** | acos(1/x) | ✓ | `_p0` | ✓ | [`asecf_cell`](Mathri/Asec/F32/CR/TMD.lean#L66) |
+| **[`asecf`](docs/asec.md)** | acos(1/x) | ✓ | `_p0` | ✓ | [`asecf_cell`](Mathri/Special/Asec/F32/CR/TMD.lean#L66) |
 | **[`asech`](docs/asech.md)** | acosh(1/x) | — | `_p0` | — |  |
 | **[`asechf`](docs/asech.md)** | acosh(1/x) | — | `_p0` | — |  |
 | **[`asindf`](docs/asindf.md)** | asin(x)·180/π | — | `_p0` | — |  |
@@ -157,90 +157,90 @@ These functions, most of them not in ISO C, have no timings yet. The fourth colu
 | **[`comp_ellint_2`](docs/comp_ellint_2.md)** | E(k), modulus k | — | `_p16` | — |  |
 | **[`comp_ellint_2f`](docs/comp_ellint_2.md)** | E(k), modulus k | — | `_p0` | — |  |
 | **[`cosd`](docs/sind.md)** | cos(πx/180) | — | `_p0` | — |  |
-| **[`cosdf`](docs/sindf.md)** | cos(πx/180) | ✓ | `_p0` | ✓ | [`cosdf_tmd`](Mathri/Deg/F32/CR/TMD.lean#L352), [`cosdf_in_tmd`](Mathri/Deg/F32/IN/TMD.lean#L94) |
+| **[`cosdf`](docs/sindf.md)** | cos(πx/180) | ✓ | `_p0` | ✓ | [`cosdf_tmd`](Mathri/Special/Deg/F32/CR/TMD.lean#L352), [`cosdf_in_tmd`](Mathri/Special/Deg/F32/IN/TMD.lean#L94) |
 | **[`cosm1`](docs/cosm1.md)** | cos(x)-1 | — | `_p0` | — |  |
 | **[`cosm1f`](docs/cosm1.md)** | cos(x)-1 | — | `_p0` | — |  |
 | **[`cot`](docs/cot.md)** | 1/tan(x) | — | `_p0` | — |  |
-| **[`cotf`](docs/cotf.md)** | 1/tan(x) | ✓ | `_p0` | ✓ | [`cotf_cell`](Mathri/Cot/F32/CR/TMD.lean#L259) |
+| **[`cotf`](docs/cotf.md)** | 1/tan(x) | ✓ | `_p0` | ✓ | [`cotf_cell`](Mathri/Special/Cot/F32/CR/TMD.lean#L259) |
 | **[`coth`](docs/sech.md)** | 1/tanh(x) | — | `_p0` | — |  |
-| **[`cothf`](docs/sech.md)** | 1/tanh(x) | ✓ | `_p0` | ✓ | [`cothf_cell`](Mathri/Sech/F32/CR/TMD.lean#L97) |
+| **[`cothf`](docs/sech.md)** | 1/tanh(x) | ✓ | `_p0` | ✓ | [`cothf_cell`](Mathri/Special/Sech/F32/CR/TMD.lean#L97) |
 | **[`csc`](docs/csc.md)** | 1/sin(x) | — | `_p0` | — |  |
-| **[`cscf`](docs/cscf.md)** | 1/sin(x) | ✓ | `_p0` | ✓ | [`cscf_cell`](Mathri/Csc/F32/CR/TMD.lean#L302) |
+| **[`cscf`](docs/cscf.md)** | 1/sin(x) | ✓ | `_p0` | ✓ | [`cscf_cell`](Mathri/Special/Csc/F32/CR/TMD.lean#L302) |
 | **[`csch`](docs/sech.md)** | 1/sinh(x) | — | `_p0` | — |  |
-| **[`cschf`](docs/sech.md)** | 1/sinh(x) | ✓ | `_p0` | ✓ | [`cschf_cell`](Mathri/Sech/F32/CR/TMD.lean#L94) |
+| **[`cschf`](docs/sech.md)** | 1/sinh(x) | ✓ | `_p0` | ✓ | [`cschf_cell`](Mathri/Special/Sech/F32/CR/TMD.lean#L94) |
 | **[`dawson`](docs/dawson.md)** | e<sup>-x²</sup>·∫₀ˣ e<sup>t²</sup> dt | — | `_p4` | — |  |
-| **[`dawsonf`](docs/dawsonf.md)** | e<sup>-x²</sup>·∫₀ˣ e<sup>t²</sup> dt | ✓ | `_p0` | ✓ | [`dawsonf_cell`](Mathri/Dawson/F32/CR/TMD.lean#L74) |
+| **[`dawsonf`](docs/dawsonf.md)** | e<sup>-x²</sup>·∫₀ˣ e<sup>t²</sup> dt | ✓ | `_p0` | ✓ | [`dawsonf_cell`](Mathri/Special/Dawson/F32/CR/TMD.lean#L74) |
 | **[`dilogf`](docs/dilogf.md)** | Re Li₂(x) | — | `_p0` | — |  |
 | **[`entr`](docs/entr.md)** | -x·log(x) | — | `_p0` | — |  |
 | **[`entrf`](docs/entrf.md)** | -x·log(x) | — | `_p0` | — |  |
 | **[`erfcinv`](docs/erfcinv.md)** | the inverse of erfc | — | `_p2` | — |  |
-| **[`erfcinvf`](docs/erfcinv.md)** | the inverse of erfc | ✓ | `_p0` | ✓ | [`erfcinvf_cell`](Mathri/Erfcinv/F32/CR/TMD.lean#L78) |
+| **[`erfcinvf`](docs/erfcinv.md)** | the inverse of erfc | ✓ | `_p0` | ✓ | [`erfcinvf_cell`](Mathri/Special/Erfcinv/F32/CR/TMD.lean#L78) |
 | **[`erfcx`](docs/erfcx.md)** | e<sup>x²</sup>·erfc(x) | — | `_p3` | — |  |
-| **[`erfcxf`](docs/erfcxf.md)** | e<sup>x²</sup>·erfc(x) | ✓ | `_p0` | ✓ | [`erfcxf_cell`](Mathri/Erfcx/F32/CR/TMD.lean#L112) |
+| **[`erfcxf`](docs/erfcxf.md)** | e<sup>x²</sup>·erfc(x) | ✓ | `_p0` | ✓ | [`erfcxf_cell`](Mathri/Special/Erfcx/F32/CR/TMD.lean#L112) |
 | **[`erfi`](docs/erfi.md)** | 2/√π·∫₀ˣ e<sup>t²</sup> dt | — | `_p5` | — |  |
-| **[`erfif`](docs/erfif.md)** | 2/√π·∫₀ˣ e<sup>t²</sup> dt | ✓ | `_p0` | ✓ | [`erfif_cell`](Mathri/Erfi/F32/CR/TMD.lean#L165) |
+| **[`erfif`](docs/erfif.md)** | 2/√π·∫₀ˣ e<sup>t²</sup> dt | ✓ | `_p0` | ✓ | [`erfif_cell`](Mathri/Special/Erfi/F32/CR/TMD.lean#L165) |
 | **[`erfinv`](docs/erfinv.md)** | the inverse of erf | — | `_p2` | — |  |
-| **[`erfinvf`](docs/erfinv.md)** | the inverse of erf | ✓ | `_p0` | ✓ | [`erfinvf_cell`](Mathri/Erfinv/F32/CR/TMD.lean#L42) |
+| **[`erfinvf`](docs/erfinv.md)** | the inverse of erf | ✓ | `_p0` | ✓ | [`erfinvf_cell`](Mathri/Special/Erfinv/F32/CR/TMD.lean#L42) |
 | **[`expintf`](docs/expintf.md)** | Ei(x) | — | `_p0` | — |  |
 | **[`expint_e1f`](docs/expint_e1f.md)** | E₁(x) | — | `_p0` | — |  |
 | **[`expmx2`](docs/expmx2.md)** | e<sup>-x²</sup> | — | `_p0` | — |  |
-| **[`expmx2f`](docs/expmx2.md)** | e<sup>-x²</sup> | ✓ | `_p0` | ✓ | [`expmx2f_cell`](Mathri/Expmx2/F32/CR/TMD.lean#L49) |
+| **[`expmx2f`](docs/expmx2.md)** | e<sup>-x²</sup> | ✓ | `_p0` | ✓ | [`expmx2f_cell`](Mathri/Special/Expmx2/F32/CR/TMD.lean#L49) |
 | **[`exprel`](docs/exprel.md)** | (e<sup>x</sup>-1)/x | — | `_p3` | — |  |
 | **[`exprelf`](docs/exprel.md)** | (e<sup>x</sup>-1)/x | — | `_p0` | — |  |
 | **[`expx2`](docs/expx2.md)** | e<sup>x²</sup> | — | `_p0` | — |  |
-| **[`expx2f`](docs/expx2.md)** | e<sup>x²</sup> | ✓ | `_p0` | ✓ | [`expx2f_cell`](Mathri/Expx2/F32/CR/TMD.lean#L43) |
+| **[`expx2f`](docs/expx2.md)** | e<sup>x²</sup> | ✓ | `_p0` | ✓ | [`expx2f_cell`](Mathri/Special/Expx2/F32/CR/TMD.lean#L43) |
 | **[`fresnel_cf`](docs/fresnelf.md)** | ∫₀ˣ cos(πt²/2) dt | — | `_p0` | — |  |
 | **[`fresnel_sf`](docs/fresnelf.md)** | ∫₀ˣ sin(πt²/2) dt | — | `_p0` | — |  |
 | **[`gdf`](docs/gd.md)** | atan(sinh(x)), the Gudermannian | — | `_p0` | — |  |
 | **[`gelu`](docs/gelu.md)** | x·Φ(x) | — | `_p5` | — |  |
-| **[`geluf`](docs/geluf.md)** | x·Φ(x) | ✓ | `_p0` | ✓ | [`geluf_cell`](Mathri/Gelu/F32/CR/TMD.lean#L128) |
-| **[`i0f`](docs/besseli.md)** | I₀(x) | ✓ | `_p0` | ✓ | [`i0f_cell`](Mathri/BesselI/F32/CR/TMD.lean#L213) |
-| **[`i1f`](docs/besseli.md)** | I₁(x) | ✓ | `_p0` | ✓ | [`i1f_cell`](Mathri/BesselI/F32/CR/TMD.lean#L216) |
+| **[`geluf`](docs/geluf.md)** | x·Φ(x) | ✓ | `_p0` | ✓ | [`geluf_cell`](Mathri/Special/Gelu/F32/CR/TMD.lean#L128) |
+| **[`i0f`](docs/besseli.md)** | I₀(x) | ✓ | `_p0` | ✓ | [`i0f_cell`](Mathri/Special/BesselI/F32/CR/TMD.lean#L213) |
+| **[`i1f`](docs/besseli.md)** | I₁(x) | ✓ | `_p0` | ✓ | [`i1f_cell`](Mathri/Special/BesselI/F32/CR/TMD.lean#L216) |
 | **[`invgdf`](docs/invgd.md)** | asinh(tan(x)), its inverse | — | `_p0` | — |  |
 | **[`lambertw0f`](docs/lambertw0f.md)** | W₀(x) | — | `_p0` | — |  |
 | **[`lambertwm1f`](docs/lambertwm1f.md)** | W<sub>-1</sub>(x) | — | `_p0` | — |  |
 | **[`log1mexp`](docs/exprel.md)** | log(1-e<sup>x</sup>) | — | `_p3` | — |  |
-| **[`log1mexpf`](docs/exprel.md)** | log(1-e<sup>x</sup>) | ✓ | `_p0` | ✓ | [`log1mexpf_cell`](Mathri/Exprel/F32/CR/TMD.lean#L152) |
+| **[`log1mexpf`](docs/exprel.md)** | log(1-e<sup>x</sup>) | ✓ | `_p0` | ✓ | [`log1mexpf_cell`](Mathri/Special/Exprel/F32/CR/TMD.lean#L152) |
 | **[`log1pexp`](docs/logistic.md)** | log(1+e<sup>x</sup>) | — | `_p2` | — |  |
-| **[`log1pexpf`](docs/logistic.md)** | log(1+e<sup>x</sup>) | ✓ | `_p0` | ✓ | [`log1pexpf_cell`](Mathri/Logistic/F32/CR/TMD.lean#L168) |
+| **[`log1pexpf`](docs/logistic.md)** | log(1+e<sup>x</sup>) | ✓ | `_p0` | ✓ | [`log1pexpf_cell`](Mathri/Special/Logistic/F32/CR/TMD.lean#L168) |
 | **[`log1pmxf`](docs/exprel.md)** | log(1+x)-x | — | `_p0` | — |  |
 | **[`log_ndtr`](docs/log_ndtr.md)** | log Φ(x) | — | `_p5` | — |  |
 | **[`log_ndtrf`](docs/log_ndtrf.md)** | log Φ(x) | — | `_p0` | — |  |
-| **[`logaddexpf`](docs/logaddexpf.md)** | log(e<sup>x</sup>+e<sup>y</sup>) | — | `_p0` | — | [`logaddexpf_zero`](Mathri/Logaddexp/F32/P0/TMD.lean#L27) (for `_p0`) |
+| **[`logaddexpf`](docs/logaddexpf.md)** | log(e<sup>x</sup>+e<sup>y</sup>) | — | `_p0` | — | [`logaddexpf_zero`](Mathri/Special/Logaddexp/F32/P0/TMD.lean#L27) (for `_p0`) |
 | **[`logcoshf`](docs/logcosh.md)** | log(cosh(x)) | — | `_p0` | — |  |
 | **[`logistic`](docs/logistic.md)** | 1/(1+e<sup>-x</sup>) | — | `_p2` | — |  |
-| **[`logisticf`](docs/logistic.md)** | 1/(1+e<sup>-x</sup>) | ✓ | `_p0` | ✓ | [`logisticf_cell`](Mathri/Logistic/F32/CR/TMD.lean#L165) |
+| **[`logisticf`](docs/logistic.md)** | 1/(1+e<sup>-x</sup>) | ✓ | `_p0` | ✓ | [`logisticf_cell`](Mathri/Special/Logistic/F32/CR/TMD.lean#L165) |
 | **[`logit`](docs/logistic.md)** | log(x/(1-x)) | — | `_p2` | — |  |
-| **[`logitf`](docs/logistic.md)** | log(x/(1-x)) | ✓ | `_p0` | ✓ | [`logitf_cell`](Mathri/Logistic/F32/CR/TMD.lean#L171) |
+| **[`logitf`](docs/logistic.md)** | log(x/(1-x)) | ✓ | `_p0` | ✓ | [`logitf_cell`](Mathri/Special/Logistic/F32/CR/TMD.lean#L171) |
 | **[`ndtr`](docs/ndtr.md)** | Φ(x), the normal distribution function | — | `_p5` | — |  |
-| **[`ndtrf`](docs/ndtr.md)** | Φ(x), the normal distribution function | ✓ | `_p0` | ✓ | [`ndtrf_cell`](Mathri/Ndtr/F32/CR/TMD.lean#L123) |
+| **[`ndtrf`](docs/ndtr.md)** | Φ(x), the normal distribution function | ✓ | `_p0` | ✓ | [`ndtrf_cell`](Mathri/Special/Ndtr/F32/CR/TMD.lean#L123) |
 | **[`ndtri`](docs/ndtri.md)** | the inverse of Φ | — | `_p3` | — |  |
-| **[`ndtrif`](docs/ndtri.md)** | the inverse of Φ | ✓ | `_p0` | ✓ | [`ndtrif_cell`](Mathri/Ndtri/F32/CR/TMD.lean#L77) |
+| **[`ndtrif`](docs/ndtri.md)** | the inverse of Φ | ✓ | `_p0` | ✓ | [`ndtrif_cell`](Mathri/Special/Ndtri/F32/CR/TMD.lean#L77) |
 | **[`npdf`](docs/npdf.md)** | e<sup>-x²/2</sup>/√(2π) | — | `_p0` | — |  |
-| **[`npdff`](docs/npdf.md)** | e<sup>-x²/2</sup>/√(2π) | ✓ | `_p0` | ✓ | [`npdff_cell`](Mathri/Npdf/F32/CR/TMD.lean#L47) |
+| **[`npdff`](docs/npdf.md)** | e<sup>-x²/2</sup>/√(2π) | ✓ | `_p0` | ✓ | [`npdff_cell`](Mathri/Special/Npdf/F32/CR/TMD.lean#L47) |
 | **[`rgamma`](docs/rgamma.md)** | 1/Γ(x) | — | `_p2` | — |  |
 | **[`rgammaf`](docs/rgamma.md)** | 1/Γ(x) | — | `_p0` | — |  |
 | **[`sec`](docs/sec.md)** | 1/cos(x) | — | `_p0` | — |  |
-| **[`secf`](docs/secf.md)** | 1/cos(x) | ✓ | `_p0` | ✓ | [`secf_cell`](Mathri/Sec/F32/CR/TMD.lean#L286) |
+| **[`secf`](docs/secf.md)** | 1/cos(x) | ✓ | `_p0` | ✓ | [`secf_cell`](Mathri/Special/Sec/F32/CR/TMD.lean#L286) |
 | **[`sech`](docs/sech.md)** | 1/cosh(x) | — | `_p0` | — |  |
-| **[`sechf`](docs/sech.md)** | 1/cosh(x) | ✓ | `_p0` | ✓ | [`sechf_cell`](Mathri/Sech/F32/CR/TMD.lean#L91) |
+| **[`sechf`](docs/sech.md)** | 1/cosh(x) | ✓ | `_p0` | ✓ | [`sechf_cell`](Mathri/Special/Sech/F32/CR/TMD.lean#L91) |
 | **[`shif`](docs/shif.md)** | ∫₀ˣ sinh(t)/t dt | — | `_p0` | — |  |
 | **[`silu`](docs/silu.md)** | x/(1+e<sup>-x</sup>) | — | `_p3` | — |  |
-| **[`siluf`](docs/siluf.md)** | x/(1+e<sup>-x</sup>) | ✓ | `_p0` | ✓ | [`siluf_cell`](Mathri/Silu/F32/CR/TMD.lean#L207) |
+| **[`siluf`](docs/siluf.md)** | x/(1+e<sup>-x</sup>) | ✓ | `_p0` | ✓ | [`siluf_cell`](Mathri/Special/Silu/F32/CR/TMD.lean#L207) |
 | **[`sinc`](docs/sinc.md)** | sin(x)/x | — | `_p0` | — |  |
 | **[`sincf`](docs/sinc.md)** | sin(x)/x | — | `_p0` | — |  |
 | **[`sincpi`](docs/sincpi.md)** | sin(πx)/(πx) | — | `_p0` | — |  |
-| **[`sincpif`](docs/sincpi.md)** | sin(πx)/(πx) | ✓ | `_p0` | ✓ | [`sincpif_tmd`](Mathri/Sincpi/F32/CR/TMD.lean#L45), [`sincpif_in_tmd`](Mathri/Sincpi/F32/CR/TMD.lean#L49) |
+| **[`sincpif`](docs/sincpi.md)** | sin(πx)/(πx) | ✓ | `_p0` | ✓ | [`sincpif_tmd`](Mathri/Special/Sincpi/F32/CR/TMD.lean#L45), [`sincpif_in_tmd`](Mathri/Special/Sincpi/F32/CR/TMD.lean#L49) |
 | **[`sind`](docs/sind.md)** | sin(πx/180) | — | `_p0` | — |  |
-| **[`sindf`](docs/sindf.md)** | sin(πx/180) | ✓ | `_p0` | ✓ | [`sindf_tmd`](Mathri/Deg/F32/CR/TMD.lean#L349), [`sindf_in_tmd`](Mathri/Deg/F32/IN/TMD.lean#L91) |
+| **[`sindf`](docs/sindf.md)** | sin(πx/180) | ✓ | `_p0` | ✓ | [`sindf_tmd`](Mathri/Special/Deg/F32/CR/TMD.lean#L349), [`sindf_in_tmd`](Mathri/Special/Deg/F32/IN/TMD.lean#L91) |
 | **[`sinhc`](docs/sinhc.md)** | sinh(x)/x | — | `_p0` | — |  |
-| **[`sinhcf`](docs/sinhc.md)** | sinh(x)/x | ✓ | `_p0` | ✓ | [`sinhcf_tmd`](Mathri/Sinhc/F32/CR/TMD.lean#L39), [`sinhcf_in_tmd`](Mathri/Sinhc/F32/CR/TMD.lean#L43) |
+| **[`sinhcf`](docs/sinhc.md)** | sinh(x)/x | ✓ | `_p0` | ✓ | [`sinhcf_tmd`](Mathri/Special/Sinhc/F32/CR/TMD.lean#L39), [`sinhcf_in_tmd`](Mathri/Special/Sinhc/F32/CR/TMD.lean#L43) |
 | **[`softmax2`](docs/softmax2.md)** | e<sup>x</sup>/(e<sup>x</sup>+e<sup>y</sup>) | — | `_p0` | — |  |
 | **[`softmax2f`](docs/softmax2f.md)** | e<sup>x</sup>/(e<sup>x</sup>+e<sup>y</sup>) | — | `_p0` | — |  |
 | **[`sqrt1pm1`](docs/exprel.md)** | √(1+x)-1 | — | `_p2` | — |  |
 | **[`sqrt1pm1f`](docs/exprel.md)** | √(1+x)-1 | — | `_p0` | — |  |
 | **[`tand`](docs/sind.md)** | tan(πx/180) | — | `_p0` | — |  |
-| **[`tandf`](docs/sindf.md)** | tan(πx/180) | ✓ | `_p0` | ✓ | [`tandf_tmd`](Mathri/Deg/F32/CR/TMD.lean#L355), [`tandf_in_tmd`](Mathri/Deg/F32/IN/TMD.lean#L97) |
+| **[`tandf`](docs/sindf.md)** | tan(πx/180) | ✓ | `_p0` | ✓ | [`tandf_tmd`](Mathri/Special/Deg/F32/CR/TMD.lean#L355), [`tandf_in_tmd`](Mathri/Special/Deg/F32/IN/TMD.lean#L97) |
 | **[`trigammaf`](docs/trigammaf.md)** | the derivative of digamma | — | `_p0` | — |  |
 | **[`xlog1py`](docs/xlog1py.md)** | x·log(1+y) | — | `_p0` | — |  |
 | **[`xlog1pyf`](docs/xlog1pyf.md)** | x·log(1+y) | — | `_p0` | — |  |

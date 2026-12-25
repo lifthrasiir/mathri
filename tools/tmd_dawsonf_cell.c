@@ -2,7 +2,7 @@
  * The table-maker's-dilemma fact behind `mathri_dawsonf_cr` (docs/dawsonf.md), decided with MPFR for
  * every finite binary32 x ≥ 2^-13 (F is odd; below, F(x) lies in the cell below x) but the
  * powers of two from 2^24 on: there F(x) = 1/(2x)·(1 + 1/(2x²) + …) lies above the grid point 1/(2x)
- * by less than any margin, which a proof settles (`Mathri.Dawson.cell_pow`).
+ * by less than any margin, which a proof settles (`Mathri.Special.Dawson.cell_pow`).
  *
  * On the grid of binary32 values and midpoints (the 25-bit grid, whose n-th point is
  * `Mathri.F32.g25 n`), x is listed with n exactly when some point of the grid lies within 2^-M·F(x)
@@ -25,7 +25,7 @@
  * two are compared.
  *
  *   cc -O2 -o tmd_dawsonf_cell tools/tmd_dawsonf_cell.c -lmpfr -lgmp -lpthread -lm
- *   ./tmd_dawsonf_cell 49 | diff - <(sed -n '/^-- BEGIN dawsonfCellNear/,/^-- END dawsonfCellNear/p' Mathri/Dawson/F32/CR/TMD.lean)
+ *   ./tmd_dawsonf_cell 49 | diff - <(sed -n '/^-- BEGIN dawsonfCellNear/,/^-- END dawsonfCellNear/p' Mathri/Special/Dawson/F32/CR/TMD.lean)
  *
  * NTHREADS sets the threads (default 4). Progress goes to stderr every 30 s.
  */

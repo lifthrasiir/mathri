@@ -1,6 +1,6 @@
 /*
  * The table-maker's-dilemma facts behind the binary32 sind, cosd and tand
- * (`Mathri.TMD.sindf_tmd`, `cosdf_tmd` and `tandf_tmd` in Mathri/Deg/F32/CR/TMD.lean).
+ * (`Mathri.TMD.sindf_tmd`, `cosdf_tmd` and `tandf_tmd` in Mathri/Special/Deg/F32/CR/TMD.lean).
  *
  * For every binary32 a with 0 < a < 2^39 where f(a) is finite and nonzero (a not a multiple of 180
  * for sind, not 90 more than one for cosd, not a multiple of 90 for tand), the axiom states one of:
@@ -26,7 +26,7 @@
  *   cc -O2 -o tmd_dif tools/tmd_dif.c -lmpfr -lgmp -lpthread -lm
  *   ./tmd_dif > tmd_dif.txt
  *   diff <(sed -n '/^-- BEGIN FNHard/,/^-- END FNHard/p' tmd_dif.txt) \
- *        <(sed -n '/^-- BEGIN FNHard/,/^-- END FNHard/p' Mathri/Deg/F32/CR/TMD.lean)
+ *        <(sed -n '/^-- BEGIN FNHard/,/^-- END FNHard/p' Mathri/Special/Deg/F32/CR/TMD.lean)
  *
  * for FN = sindf, cosdf and tandf. The same run also decides the strict fact behind `mathri_FN_in`
  * (tools/tmd_in.h): a is listed in `FNInHard` with the words of RD(f(a)) and RU(f(a)) exactly when

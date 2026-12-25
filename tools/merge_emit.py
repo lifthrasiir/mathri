@@ -9,7 +9,7 @@ functions, tables and programs of printed libraries back (DIR, then each MINI), 
 again by the rule of `place` in MathriEmit.lean: a function that one file names goes in that file,
 any other in its own. What a file says of a function comes from the C printed for it, unchanged; a
 function of two libraries must be the same in both. The new families follow those of DIR, as
-`Mathri.Registry.more` follows the rest of the registry. The next run of `mathri-emit` may order
+`Mathri.Registry.special` follows the rest of the registry. The next run of `mathri-emit` may order
 functions within a file, and declarations, otherwise.
 """
 import re

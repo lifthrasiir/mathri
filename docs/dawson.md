@@ -8,11 +8,11 @@ Not measured yet.
 
 ## What it promises
 
-`mathri_dawson_p4(x)` is within 16 ulp of `F(x)` for every finite binary64 `x`, subnormal results included (`Mathri.Dawson.F64.P4.Gen.p4`). `±0` give `±0`, `±∞` give `±0`, NaN gives NaN. There is no axiom. The public names start at `_p4`: no program is proved more accurate, and no search of the hardest cases was made for a `_cr`.
+`mathri_dawson_p4(x)` is within 16 ulp of `F(x)` for every finite binary64 `x`, subnormal results included (`Mathri.Special.Dawson.F64.P4.Gen.p4`). `±0` give `±0`, `±∞` give `±0`, NaN gives NaN. There is no axiom. The public names start at `_p4`: no program is proved more accurate, and no search of the hardest cases was made for a `_cr`.
 
 ## The program
 
-One program (`Mathri/Dawson/F64/Fn.lean`), without FMA, serves every target. It is proved in round-to-nearest, which the C sets for the call. It is the kernel of `dawsonf` with the same tables, on `a = |x|`:
+One program (`Mathri/Special/Dawson/F64/Fn.lean`), without FMA, serves every target. It is proved in round-to-nearest, which the C sets for the call. It is the kernel of `dawsonf` with the same tables, on `a = |x|`:
 
     a < 2^-27:              y = x
     2^-27 ≤ a < 7/16:       y = a·Q(a·a)               13 terms of the series

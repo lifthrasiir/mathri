@@ -19,7 +19,7 @@ Not measured yet.
 
 ## binary32: `_cr` and `_in`
 
-The programs (`Mathri/Sech/F32/Fn.lean`) call the body of a proved binary64 `cosh`, `sinh` or `tanh`
+The programs (`Mathri/Special/Sech/F32/Fn.lean`) call the body of a proved binary64 `cosh`, `sinh` or `tanh`
 (the `_p0` programs of [`docs/sinh.md`](sinh.md), within an ulp with no axiom) and divide:
 
     a = |x|     a < lo                           a < hi            otherwise
@@ -31,12 +31,12 @@ This binary64 `y` rounds as the function in every direction, because both lie st
 cell of the 25-bit grid (binary32's values and their midpoints, `Mathri.F32.g25`):
 
 * **On `[lo, hi)`** `y` is within `2^-50` of the function relatively (`main_err`). The axioms
-  `Mathri.TMD.sechf_cell`, `cschf_cell` and `cothf_cell` (`Mathri/Sech/F32/CR/TMD.lean`) say that the
+  `Mathri.TMD.sechf_cell`, `cschf_cell` and `cothf_cell` (`Mathri/Special/Sech/F32/CR/TMD.lean`) say that the
   function's cell holds everything that near it, but for 3, 21 and 10 inputs. These, with both signs,
   have a binary64 inside their cell in a table behind a perfect hash (`tools/gen_sechf.py`), checked
   by the kernel. `tools/tmd_sechf_cell.c` has decided every binary32 of the ranges with MPFR (about 6
   to 10 minutes per function on 4 busy cores).
-* **Next to the pole** no search is needed (`Mathri/Sech/F32/Tiny.lean`). A point `g ≠ 1/a` of the
+* **Next to the pole** no search is needed (`Mathri/Special/Sech/F32/Tiny.lean`). A point `g ≠ 1/a` of the
   grid is at least `2^-49/a` from `1/a`: `g·a` is a multiple of `2^-j` with `j ≤ 49` where it is near
   `1` (25 bits times 24). `csch a` lies below `1/a` and `coth a` above, both within `2^-50/a`, and the
   factor `1 ∓ 2^-51` puts `y` on the same side: so for a power of two, whose reciprocal is on the
@@ -50,7 +50,7 @@ modes from `_in` (`dirs32`). The `_pN` names run `_cr`.
 
 ## binary64: `_p0`
 
-Faithful with no axiom (`Mathri/Sech/F64/`), on the kernel of the binary64 `exp` with FMA and
+Faithful with no axiom (`Mathri/Special/Sech/F64/`), on the kernel of the binary64 `exp` with FMA and
 without. No search of the hardest cases of these functions exists, so there is no `_cr`.
 
 * **`a < 26`**: `cosh a` and `sinh a` are the unevaluated sums that `cosh_p0` and `sinh_p0` add last,

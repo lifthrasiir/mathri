@@ -22,7 +22,7 @@
  * The first word of every block is also enclosed this way, and the two are compared.
  *
  *   cc -O2 -o tmd_erfcxf_cell tools/tmd_erfcxf_cell.c -lmpfr -lgmp -lpthread -lm
- *   ./tmd_erfcxf_cell 49 | diff - <(sed -n '/^-- BEGIN erfcxfCellNear/,/^-- END erfcxfCellNear/p' Mathri/Erfcx/F32/CR/TMD.lean)
+ *   ./tmd_erfcxf_cell 49 | diff - <(sed -n '/^-- BEGIN erfcxfCellNear/,/^-- END erfcxfCellNear/p' Mathri/Special/Erfcx/F32/CR/TMD.lean)
  *
  * NTHREADS sets the threads (default 4). Progress goes to stderr every 30 s.
  */

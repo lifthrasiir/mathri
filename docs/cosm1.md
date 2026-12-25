@@ -8,8 +8,8 @@ No timings have been taken yet.
 
 ## The binary32 program
 
-`mathri_cosm1f_p0` (`Mathri/Cosm1/F32/Fn.lean`) is within an ulp on every finite input, with no axiom
-(`Mathri.Cosm1.F32.cfFn_spec`):
+`mathri_cosm1f_p0` (`Mathri/Special/Cosm1/F32/Fn.lean`) is within an ulp on every finite input, with no axiom
+(`Mathri.Special.Cosm1.F32.cfFn_spec`):
 
     |x| < 2^-75     +0                                      x²/2 is below 2^-151
     otherwise       S = sin(X/2), X = x in binary64         X/2 is exact
@@ -21,8 +21,8 @@ one rounding to binary32 gives one of the two neighbours (`Mathri.F64.rnd_p0`), 
 
 ## The binary64 program
 
-`mathri_cosm1_p0` (`Mathri/Cosm1/F64/Fn.lean`) is within an ulp on every finite input, with no axiom and no FMA
-(`Mathri.Cosm1.F64.cdFn_spec`), so that both ladders run it:
+`mathri_cosm1_p0` (`Mathri/Special/Cosm1/F64/Fn.lean`) is within an ulp on every finite input, with no axiom and no FMA
+(`Mathri.Special.Cosm1.F64.cdFn_spec`), so that both ladders run it:
 
     x = ±0          +0
     |x| < 2^-26     (-x/2)·x                                -x/2 is exact, or everything underflows
@@ -30,10 +30,10 @@ one rounding to binary32 gives one of the two neighbours (`Mathri.F64.rnd_p0`), 
                     w = -2h, p = w·h, e = w·h - p           Dekker's product, exact
                     p + (e + 2l·(w - l))
 
-* Below `2^-26`, `cos x - 1` is within `2^-55` relatively of `-x²/2` (`Mathri.Cosm1.cosm1_small`).
+* Below `2^-26`, `cos x - 1` is within `2^-55` relatively of `-x²/2` (`Mathri.Special.Cosm1.cosm1_small`).
 * The pair `h + l` is `Mathri.NoFma.sinAP`, within `41·2^-64` relatively, as for `sinc` ([sinc.md](sinc.md)).
 * `-2(h + l)² = w·h + 2l·(w - l)`, so that the last sum is within `2^-55` relatively before it rounds, half of what a
-  result within an ulp allows (`Mathri.Cosm1.sqPair_spec`).
+  result within an ulp allows (`Mathri.Special.Cosm1.sqPair_spec`).
 
 There is no `_cr` and no `_in` in either format: they need a search of the hardest cases, which has not been made.
 

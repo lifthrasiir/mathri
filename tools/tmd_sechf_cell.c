@@ -18,7 +18,7 @@
  * one and its margin is not smaller, so the output is that of the 160-bit test alone.
  *
  *   cc -O2 -o tmd_sechf_cell tools/tmd_sechf_cell.c -lmpfr -lgmp -lm -lpthread
- *   ./tmd_sechf_cell sech 50 | diff - <(sed -n '/^-- BEGIN sechfCellNear/,/^-- END sechfCellNear/p' Mathri/Sech/F32/CR/TMD.lean)
+ *   ./tmd_sechf_cell sech 50 | diff - <(sed -n '/^-- BEGIN sechfCellNear/,/^-- END sechfCellNear/p' Mathri/Special/Sech/F32/CR/TMD.lean)
  *
  * and likewise with csch and coth. NTHREADS sets the threads (default 10). Progress goes to stderr
  * every 30 s.

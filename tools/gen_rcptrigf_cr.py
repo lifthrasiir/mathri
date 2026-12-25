@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The exceptions of `mathri_{cot,csc,sec}f_cr` and `_in`: writes `Exc.lean`, `ExcCert.lean`
-and `ExcCert/{Keys,Vals,Slots}.lean` in `Mathri/{Cot,Csc,Sec}/F32/CR` from the lists of the axioms in `….CR.TMD` (the output of
+and `ExcCert/{Keys,Vals,Slots}.lean` in `Mathri/Special/{Cot,Csc,Sec}/F32/CR` from the lists of the axioms in `….CR.TMD` (the output of
 tools/tmd_rcptrigf_cell.c).
 
     tools/gen_rcptrigf_cr.py [--lists DIR]
@@ -38,8 +38,8 @@ def table(ws, digits, bits, per):
 
 def main():
     for f in ('cot', 'csc', 'sec'):
-        ns = f'Mathri.{f.capitalize()}.F32.CR'
-        d = ROOT / 'Mathri' / f.capitalize() / 'F32' / 'CR'
+        ns = f'Mathri.Special.{f.capitalize()}.F32.CR'
+        d = ROOT / 'Mathri/Special' / f.capitalize() / 'F32' / 'CR'
         s = (d / 'TMD.lean').read_text()
         pat = re.compile(rf'-- BEGIN {f}fCellNear\n(.*?)-- END {f}fCellNear\n', re.S)
         if sys.argv[1:2] == ['--lists']:
@@ -136,7 +136,7 @@ theorem hashSlots : (List.range H.size).all (fun i =>
 ''')
         part('ExcCert', f'''The checks of `{ns}.Exc`: the hash (`hashOK`), and that every exception lies in the cell that
 `Mathri.TMD.{f}f_cell` lists for its input, every listed input having one (`excOK`).''',
-             f'''public import Mathri.Cot.F32.CR.Spec
+             f'''public import Mathri.Special.Cot.F32.CR.Spec
 public import {ns}.Exc
 public import {ns}.TMD
 import {ns}.ExcCert.Keys
@@ -150,7 +150,7 @@ theorem hashOK : cpHashOK H X = true := by
   decide +kernel
 
 {rec}/-- The check of the exceptions against the axiom's list. -/
-theorem excOK : Mathri.Cot.excOK X Mathri.TMD.{f}fCellNear = true := by decide +kernel
+theorem excOK : Mathri.Special.Cot.excOK X Mathri.TMD.{f}fCellNear = true := by decide +kernel
 ''')
         print(f, len(near))
 

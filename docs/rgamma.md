@@ -9,8 +9,8 @@ No timings have been taken yet.
 
 ## The binary32 program
 
-`mathri_rgammaf_p0` (`Mathri/Rgamma/F32/Fn.lean`) is within an ulp on every finite input, with no axiom
-(`Mathri.Rgamma.F32.rgfFn_spec`). With `X = x` in binary64 and `y = tgamma(X)`:
+`mathri_rgammaf_p0` (`Mathri/Special/Rgamma/F32/Fn.lean`) is within an ulp on every finite input, with no axiom
+(`Mathri.Special.Rgamma.F32.rgfFn_spec`). With `X = x` in binary64 and `y = tgamma(X)`:
 
     y NaN        +0, a negative integer
     x < -64      ±∞
@@ -24,12 +24,12 @@ No timings have been taken yet.
   rounding to binary32 gives one of the two neighbours, subnormal results and `±∞` included (`Mathri.F64.rnd_close`).
   Where `tgamma` overflows, `1/Γ(x) < 2^-200` and the result is a zero.
 * Below `-64` a non-integer binary32 is `2^-17` or more from the integers and `|1/Γ(x)| ≥ 2^200`. The sign is that of
-  `x - 2M`, `M` the integer nearest to `x/2` (`Mathri/Rgamma/Parity.lean`, exact in binary64).
+  `x - 2M`, `M` the integer nearest to `x/2` (`Mathri/Special/Rgamma/Parity.lean`, exact in binary64).
 
 ## The binary64 program
 
-`mathri_rgamma_p2` (`Mathri/Rgamma/F64/Fn.lean`) is within 4 ulp on every finite input, with no axiom
-(`Mathri.Rgamma.F64.rgdFn_spec`), on the same `tgamma`; `y = tgamma(x)`, or `tgamma(x + 1)` for `-256 ≤ x < -128`:
+`mathri_rgamma_p2` (`Mathri/Special/Rgamma/F64/Fn.lean`) is within 4 ulp on every finite input, with no axiom
+(`Mathri.Special.Rgamma.F64.rgdFn_spec`), on the same `tgamma`; `y = tgamma(x)`, or `tgamma(x + 1)` for `-256 ≤ x < -128`:
 
     y NaN              +0, a negative integer
     x < -256           ±∞

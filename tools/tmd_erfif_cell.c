@@ -15,7 +15,7 @@
  * 2^-M ± 2^-220, which must decide.
  *
  *   cc -O2 -o tmd_erfif_cell tools/tmd_erfif_cell.c -lmpfr -lgmp -lpthread
- *   ./tmd_erfif_cell 49 | diff - <(sed -n '/^-- BEGIN erfifCellNear/,/^-- END erfifCellNear/p' Mathri/Erfi/F32/CR/TMD.lean)
+ *   ./tmd_erfif_cell 49 | diff - <(sed -n '/^-- BEGIN erfifCellNear/,/^-- END erfifCellNear/p' Mathri/Special/Erfi/F32/CR/TMD.lean)
  *
  * NTHREADS sets the threads (default 4). Progress goes to stderr every 30 s.
  */

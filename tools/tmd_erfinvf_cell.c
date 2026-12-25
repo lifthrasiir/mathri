@@ -13,7 +13,7 @@
  *
  * Every x is first approximated by y, the binary64 `mathri_erfinv_p2`, `mathri_erfcinv_p2` or
  * `mathri_ndtri_p3` in round-to-nearest, within 2^-49 f by a theorem without axiom
- * (`Mathri.Erfinv.F64.P2.Gen.p2`, ...). Where no grid point lies within 2^-47 y of y, none lies
+ * (`Mathri.Special.Erfinv.F64.P2.Gen.p2`, ...). Where no grid point lies within 2^-47 y of y, none lies
  * within b of f. Elsewhere MPFR decides, with no use of y but as a start: Newton's method on erf or
  * erfc at 200 bits gives Y, and f is enclosed in [Y (1 - 2^-100), Y (1 + 2^-100)] by the signs of
  * erf or erfc minus its argument at the two ends (MPFR's correct rounding at 400 bits; the program
@@ -23,7 +23,7 @@
  *   cc -O2 -march=native -ffp-contract=off -std=c99 -Ibuild/mini -o tmd_erfinvf_cell \
  *     tools/tmd_erfinvf_cell.c build/ext/mini/fma/libmathri.a -lmpfr -lgmp -lpthread -lm
  *   ./tmd_erfinvf_cell erfinvf | diff - <(sed -n '/^-- BEGIN erfinvfCellNear/,/^-- END erfinvfCellNear/p' \
- *     Mathri/Erfinv/F32/CR/TMD.lean)
+ *     Mathri/Special/Erfinv/F32/CR/TMD.lean)
  *
  * (the library is what tools/check_ext.py --c build/mini compiles). `./tmd_erfinvf_cell erfinvf N`
  * decides N random words with MPFR alone and compares. NTHREADS sets the threads (default 4); about

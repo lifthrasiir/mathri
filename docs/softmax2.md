@@ -5,7 +5,7 @@
 
 ## `mathri_softmax2_p0`
 
-Within one ulp, with no axiom (`Mathri/Softmax2/F64/P0/Fn.lean`, proof `Spec.lean`). It uses no FMA, so both
+Within one ulp, with no axiom (`Mathri/Special/Softmax2/F64/P0/Fn.lean`, proof `Spec.lean`). It uses no FMA, so both
 builds run the same program. With `M = max(x, y)`, `m = min(x, y)`, `D = m - M ≤ 0` and `E = e^D`, the
 result is `1/(1 + E)` for `x ≥ y` and `E/(1 + E)` for `x < y`:
 

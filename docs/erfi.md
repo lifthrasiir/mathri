@@ -4,14 +4,14 @@
 give `±0`, `±∞` give `±∞`, NaN gives NaN. It overflows from `|x| ≈ 26.71` on, where the result is `±∞`.
 
 `mathri_erfi_p5` is within `2^5` ulp on every finite input, with no axiom
-(`Mathri.Erfi.F64.erfiD_spec`); `±∞` is returned only where a value within `2^5` ulp of `erfi(x)` lies
+(`Mathri.Special.Erfi.F64.erfiD_spec`); `±∞` is returned only where a value within `2^5` ulp of `erfi(x)` lies
 beyond the largest finite one (`Mathri.F64.Close64`). There is no more accurate program: that needs
 the exponential and its products beyond binary64, and `_cr` and `_in` a search of the inputs hardest
 to round.
 
 ## The program
 
-`Mathri/Erfi/F64/P5/Fn.lean`, with `a = |x|`, `E(t) ≈ e^t` by `exp`'s table and polynomial of every
+`Mathri/Special/Erfi/F64/P5/Fn.lean`, with `a = |x|`, `E(t) ≈ e^t` by `exp`'s table and polynomial of every
 mode (`Mathri.Exp.expE`):
 
     a < 7/16:             x·Q(x²)                          erfif's series

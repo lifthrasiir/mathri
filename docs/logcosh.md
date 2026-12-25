@@ -11,14 +11,14 @@ Every finite input has a finite result. `±0` gives `+0`, `±∞` gives `+∞`, 
 
 ## The program
 
-`log(cosh a) = log(1 + sinh² a)/2`, on `a = |x|`, in binary64, rounded once to binary32 (`Mathri/Gd/F32/P0/Fn.lean`):
+`log(cosh a) = log(1 + sinh² a)/2`, on `a = |x|`, in binary64, rounded once to binary32 (`Mathri/Special/Gd/F32/P0/Fn.lean`):
 
     a < 32         s = sinh a, u = s·s                   the kernel of sinhf, relatively accurate for every a
                    u < 2^-13: u·(1/2 - u/4)              log(1 + u)/2 = u/2 - u²/4 + u³/6 - …
                    otherwise: log(1 + u)/2               the kernel of asinhf
     otherwise      a - log 2                             log(1 + e^(-2a)) < 2^-24
 
-`log(cosh a)` itself would cancel near `0`, where the result is about `a²/2`. Here every step is relatively accurate, down to `a = 2^-149`: the kernel is within `2^-25` relatively (`Mathri.Gd.lcK_spec`).
+`log(cosh a)` itself would cancel near `0`, where the result is about `a²/2`. Here every step is relatively accurate, down to `a = 2^-149`: the kernel is within `2^-25` relatively (`Mathri.Special.Gd.lcK_spec`).
 
 ## Tests
 

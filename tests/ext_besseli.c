@@ -60,7 +60,7 @@ static void ref_i1(mpfr_t y, const mpfr_t x) { ref_bessel(y, x, 1); }
     } \
   } while (0)
 
-/* the inputs i0f lists as hard (Mathri/BesselI/F32/CR/TMD.lean) */
+/* the inputs i0f lists as hard (Mathri/Special/BesselI/F32/CR/TMD.lean) */
 static const uint32_t hard_i0[] = {
   0x39ffffffu, 0x3a000000u, 0x3a3504f3u, 0x3a5db3d7u, 0x3addb3d6u, 0x3afffffeu, 0x3b2953fbu, 0x3b2f456cu,
   0x3b5908d4u, 0x3b68f6a3u, 0x3b6f774au, 0x3b7ffff8u, 0x3bce2534u, 0x3bea0f38u, 0x3bed5166u, 0x3bffffe0u,
@@ -72,7 +72,7 @@ static const uint32_t hard_i0[] = {
   0x41afaba3u, 0x41ba8ce4u, 0x41cef6c8u, 0x41d4154du, 0x41f01fc5u, 0x42069115u, 0x42120fb9u, 0x421a6790u,
   0x421c5ae6u, 0x421d941cu, 0x422bedcau, 0x423270c6u, 0x423f9debu, 0x4246b7f8u, 0x4255e5bau, 0x4269a01au,
   0x42767d62u, 0x427c91beu, 0x4289f34cu, 0x428db6e6u, 0x4290c116u, 0x42989d6eu, 0x42ae9b86u, 0x42b2adecu};
-/* the inputs i1f lists as hard (Mathri/BesselI/F32/CR/TMD.lean) */
+/* the inputs i1f lists as hard (Mathri/Special/BesselI/F32/CR/TMD.lean) */
 static const uint32_t hard_i1[] = {
   0x39ffffffu, 0x3a214518u, 0x3a4b2ff5u, 0x3a689768u, 0x3a800000u, 0x3a9285ffu, 0x3ab89ba2u, 0x3af4daedu,
   0x3b0e55b0u, 0x3b6d56e7u, 0x3bbffffau, 0x3c024abcu, 0x3c1bd6d7u, 0x3c337ff8u, 0x3c3d9972u, 0x3c3fffe8u,

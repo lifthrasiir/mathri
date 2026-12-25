@@ -8,7 +8,7 @@
  * On the grid of binary32 values and midpoints (the 25-bit grid, whose n-th point is
  * `Mathri.F32.g25 n`), x is listed with n exactly when some point of the grid lies within
  * 2^-M·|f(x)| of |f(x)|, and |f(x)| lies strictly between the points n and n + 1. Outside, theorems
- * give the cell (`Mathri.Silu.gate_tiny`, `gate_big`, `gate_end`).
+ * give the cell (`Mathri.Special.Silu.gate_tiny`, `gate_big`, `gate_end`).
  *
  * f(x) and f(-x) come from one K(a) = f(-a)/-a, as f(a) = a·(1 - K(a)). Each K is first computed at
  * 80 bits, where every operation rounds to nearest and the relative error stays below 2^-74 (counted
@@ -16,8 +16,8 @@
  * with its margin. Otherwise the same at 240 bits, with 2^-M ± 2^-220, which must decide.
  *
  *   cc -O2 -o tmd_gatef_cell tools/tmd_gatef_cell.c -lmpfr -lgmp -lpthread
- *   ./tmd_gatef_cell silu 48 | diff - <(sed -n '/^-- BEGIN silufCellNear/,/^-- END silufCellNear/p' Mathri/Silu/F32/CR/TMD.lean)
- *   ./tmd_gatef_cell gelu 48 | diff - <(sed -n '/^-- BEGIN gelufCellNear/,/^-- END gelufCellNear/p' Mathri/Gelu/F32/CR/TMD.lean)
+ *   ./tmd_gatef_cell silu 48 | diff - <(sed -n '/^-- BEGIN silufCellNear/,/^-- END silufCellNear/p' Mathri/Special/Silu/F32/CR/TMD.lean)
+ *   ./tmd_gatef_cell gelu 48 | diff - <(sed -n '/^-- BEGIN gelufCellNear/,/^-- END gelufCellNear/p' Mathri/Special/Gelu/F32/CR/TMD.lean)
  *
  * NTHREADS sets the threads (default 4). Progress goes to stderr every 30 s.
  */

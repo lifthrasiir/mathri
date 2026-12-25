@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write `Mathri/Sin/F64/NoFma/AbsPair.lean`: `sin` of a positive binary64 as an unevaluated sum of two,
+"""Write `Mathri/Special/Sin/F64/NoFma/AbsPair.lean`: `sin` of a positive binary64 as an unevaluated sum of two,
 without FMA, as a MathriIR program and its theorem.
 
 The Payne-Hanek program is `Mathri.NoFma.nfPHIR` (`Mathri/Sin/F64/NoFma/FnIR.lean`, itself generated) with
@@ -168,5 +168,5 @@ theorem sinAP_spec {{a : Binary64}} (ha : Fin64 a) (hlo : 1 / 2 ^ 27 ≤ val a) 
 
 end Mathri.NoFma
 '''
-(ROOT / 'Mathri/Sin/F64/NoFma/AbsPair.lean').write_text(as_module(OUT, private_imports=r'Mathri\.F64\.Word$|Core$'),
+(ROOT / 'Mathri/Special/Sin/F64/NoFma/AbsPair.lean').write_text(as_module(OUT, private_imports=r'Mathri\.F64\.Word$|Core$'),
                                                        encoding='utf-8')

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Generate the data and certificates of the binary64 kernel of `lambertw0f` and `lambertwm1f`
-(docs/lambertw0f.md): `Mathri/Lambertw0/F32/Data.lean` and `Mathri/Lambertw0/F32/Cert/*.lean`.
+(docs/lambertw0f.md): `Mathri/Special/Lambertw0/F32/Data.lean` and `Mathri/Special/Lambertw0/F32/Cert/*.lean`.
 
     .venv/bin/python tools/gen_lambertwf.py
 
@@ -26,7 +26,7 @@ sys.path.insert(0, str(ROOT / 'tools'))
 from leanmod import as_module  # noqa: E402
 
 mp.mp.prec = 300
-OUT = ROOT / 'Mathri/Lambertw0/F32'
+OUT = ROOT / 'Mathri/Special/Lambertw0/F32'
 DEG = 10
 RAD = Q(1, 8) + Q(1, 2**16)
 
@@ -154,19 +154,19 @@ theorem r{kind}{i} : rowOK Data.T{t} {at} {i} {nm} = true := by decide +kernel
     def tab(n, ws):
         return f'def {n} : List (BitVec 64) := [\n' + ',\n'.join(
             '  ' + ', '.join(f'0x{w:016x}#64' for w in ws[q:q + 4]) for q in range(0, len(ws), 4)) + ']\n'
-    s = head + 'The words of the binary64 kernel of `W₀` and `W₋₁` (`Mathri.Lambertw0.F32.Kernel`).\n-/\n'
-    s += '\nnamespace Mathri.Lambertw0.F32.Data\n\n/-- `W₀` in `log x + 3`. -/\n' + tab('TL', tabs['L'])
+    s = head + 'The words of the binary64 kernel of `W₀` and `W₋₁` (`Mathri.Special.Lambertw0.F32.Kernel`).\n-/\n'
+    s += '\nnamespace Mathri.Special.Lambertw0.F32.Data\n\n/-- `W₀` in `log x + 3`. -/\n' + tab('TL', tabs['L'])
     s += '\n/-- `-W₋₁` in `-log (-x)`. -/\n' + tab('TM', tabs['M'])
     s += '\n/-- `-W₀`, and from the row 16 on `-W₋₁`, in `√(2(e·x + 1))`. -/\n' + tab('TT', tabs['T'])
     lst = lambda ws: '[\n  ' + ',\n  '.join(f'0x{w:016x}' for w in ws) + ']\n'
     s += '\n/-- `-W` in `t = ±√(2(e·x + 1))`, `|t| ≤ 1/2`. -/\ndef S : List ℕ := ' + lst(sw)
     s += '\n/-- `W₀ x/x` in `4·x`, `|x| ≤ 1/8`. -/\ndef Z : List ℕ := ' + lst(qw)
-    write(OUT / 'Data.lean', s + '\nend Mathri.Lambertw0.F32.Data\n', ['Mathlib.Data.Nat.Notation'])
+    write(OUT / 'Data.lean', s + '\nend Mathri.Special.Lambertw0.F32.Data\n', ['Mathlib.Data.Nat.Notation'])
     for n, b in enumerate(files):
-        s = head + 'Rows of the kernel, checked.\n-/\n\nnamespace Mathri.Lambertw0.F32.Cert\n\nopen Mathri.Lambertw0\n' + b
-        write(OUT / 'Cert' / f'Rows{n}.lean', s + '\nend Mathri.Lambertw0.F32.Cert\n',
-              ['Mathri.Lambertw0.F32.Kernel', 'Mathri.Lambertw0.F32.Data'])
-    s = head + 'The polynomials around `-1/e` and `0`, and the list of the rows.\n-/\n\nnamespace Mathri.Lambertw0.F32.Cert\n\nopen Mathri.Lambertw0\n'
+        s = head + 'Rows of the kernel, checked.\n-/\n\nnamespace Mathri.Special.Lambertw0.F32.Cert\n\nopen Mathri.Special.Lambertw0\n' + b
+        write(OUT / 'Cert' / f'Rows{n}.lean', s + '\nend Mathri.Special.Lambertw0.F32.Cert\n',
+              ['Mathri.Special.Lambertw0.F32.Kernel', 'Mathri.Special.Lambertw0.F32.Data'])
+    s = head + 'The polynomials around `-1/e` and `0`, and the list of the rows.\n-/\n\nnamespace Mathri.Special.Lambertw0.F32.Cert\n\nopen Mathri.Special.Lambertw0\n'
     s += cell('cS', 'P', Q(1), Q(0), Q(1, 2), [d2q(struct.unpack('<d', struct.pack('<Q', w))[0]) for w in sw], '1/2^40')
     s = s.replace("  b := 1/2^44\n", "  b := 0\n").replace('  n := 60\n', '  n := 60\n')
     s += '''
@@ -186,8 +186,8 @@ theorem rows{kind} : ∀ i : ℕ, {a} ≤ i → i < {b} → ∃ e, rowOK Data.T{
         if a:
             s += '\n' + '\n'.join(f'  | {i}, h, _ => absurd h (by decide)' for i in range(a))
         s += f'\n  | n + {b}, _, h => absurd h (by omega)\n'
-    write(OUT / 'Cert.lean', s + '\nend Mathri.Lambertw0.F32.Cert\n',
-          [f'Mathri.Lambertw0.F32.Cert.Rows{n}' for n in range(len(files))])
+    write(OUT / 'Cert.lean', s + '\nend Mathri.Special.Lambertw0.F32.Cert\n',
+          [f'Mathri.Special.Lambertw0.F32.Cert.Rows{n}' for n in range(len(files))])
 
 
 def write(path, s, imports):

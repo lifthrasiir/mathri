@@ -8,11 +8,11 @@ Not measured yet.
 
 ## What it promises
 
-`mathri_log_ndtr_p5(x)` is within 32 ulp of `log Φ(x)` for every finite binary64 `x` with `log Φ(x) > -2^1024` (`x ≥ -0x1.6a09e667f3bccp+512`), subnormal results included (from `x ≈ 37.5` on), and `-∞` below (`Mathri.LogNdtr.F64.P5.Gen.p5`). `+∞` gives `+0`, `-∞` gives `-∞`, NaN gives NaN. There is no axiom. The public names start at `_p5`: no program is proved more accurate, and no search of the hardest cases was made for a `_cr`.
+`mathri_log_ndtr_p5(x)` is within 32 ulp of `log Φ(x)` for every finite binary64 `x` with `log Φ(x) > -2^1024` (`x ≥ -0x1.6a09e667f3bccp+512`), subnormal results included (from `x ≈ 37.5` on), and `-∞` below (`Mathri.Special.LogNdtr.F64.P5.Gen.p5`). `+∞` gives `+0`, `-∞` gives `-∞`, NaN gives NaN. There is no axiom. The public names start at `_p5`: no program is proved more accurate, and no search of the hardest cases was made for a `_cr`.
 
 ## The program
 
-One program (`Mathri/LogNdtr/F64/Fn.lean`), without FMA, serves every target. It is proved in round-to-nearest, which the C sets for the call. It calls the bodies of `mathri_erfcx_p3`, `mathri_exp_p0`, `mathri_log1p_p0` and `mathri_log_p1`, all without FMA. With `a = |x|` and `H = erfcx(C·a)/2`, `C ≈ 1/√2`:
+One program (`Mathri/Special/LogNdtr/F64/Fn.lean`), without FMA, serves every target. It is proved in round-to-nearest, which the C sets for the call. It calls the bodies of `mathri_erfcx_p3`, `mathri_exp_p0`, `mathri_log1p_p0` and `mathri_log_p1`, all without FMA. With `a = |x|` and `H = erfcx(C·a)/2`, `C ≈ 1/√2`:
 
     a < 2^-60:       y = -log 2
     0 < x < 7/8:     y = log1p(-exp(-(a·(a/2)))·H)

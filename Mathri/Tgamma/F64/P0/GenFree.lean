@@ -40,11 +40,6 @@ def p0 : CertifiedTgamma := mk false "" "Mathri.Tgamma.F64.P0.GenFree.p0"
 /-- `mathri_tgamma_p0_free` without FMA. -/
 def p0NoFma : CertifiedTgamma := mk true "_nofma" "Mathri.Tgamma.F64.P0.GenFree.p0NoFma"
 
-/-- `p0NoFma` for binary32 functions, which run it on 16 lanes: there the stack frame of the reflection
-exceeds a page unless its parts are functions of their own (`Mathri.Emit.Vec.isFramed`). -/
-def p0Wide : CertifiedTgamma :=
-  mk true "_nofma" "Mathri.Tgamma.F64.P0.GenFree.p0Wide" fun part => some (part ++ "_frame_nofma")
-
 /-- With FMA (`nf = false`) or without. -/
 def ofNf (nf : Bool) : CertifiedTgamma := mk nf (if nf then "_nofma" else "") ""
 

@@ -7,22 +7,22 @@ a NaN gives NaN.
 
 | Program | Accuracy | Theorem |
 |---|---|---|
-| `mathri_agmf_p0` | within 1 ulp | `Mathri.Agm.F32.P0.Gen.certified` |
-| `mathri_agm_p6` | within 64 ulp | `Mathri.Agm.F64.P6.Gen.certified` |
+| `mathri_agmf_p0` | within 1 ulp | `Mathri.Special.Agm.F32.P0.Gen.certified` |
+| `mathri_agm_p6` | within 64 ulp | `Mathri.Special.Agm.F64.P6.Gen.certified` |
 
 No axiom, no FMA: one program of each serves both ladders. A function of two arguments has no searched hardest cases, so
 there is no `_cr` or `_in`.
 
 ## `mathri_agmf_p0`
 
-In binary64 (`Mathri/Agm/F32/Fn.lean`), without a branch on the values:
+In binary64 (`Mathri/Special/Agm/F32/Fn.lean`), without a branch on the values:
 
     a, b = x, y
     9 times: a, b ← a/2 + b/2, √(ab)
     r = min(a/2 + b/2, max(x, y))      rounded once to binary32
 
 The number of steps is fixed, for the worst ratio of the arguments, `2^277`. The proof
-(`Mathri/Agm/Loop.lean`, `it_ok`) needs three facts of the mean (`Mathri/Real/Agm.lean`):
+(`Mathri/Special/Agm/Loop.lean`, `it_ok`) needs three facts of the mean (`Mathri/Special/Real/Agm.lean`):
 
 - it is monotone and homogeneous, so moving both arguments by a relative `δ` moves it by at most `δ`
   (`agmR_perturb`): a step rounded to within `4·2^-53` costs no more than that;
@@ -36,7 +36,7 @@ the result finite.
 
 ## `mathri_agm_p6`
 
-`Mathri/Agm/F64/Fn.lean`, on two selects of constants: `S = 2^580` where both arguments are below `2^-500`, else
+`Mathri/Special/Agm/F64/Fn.lean`, on two selects of constants: `S = 2^580` where both arguments are below `2^-500`, else
 `2^-20`, so that nothing overflows and only a negligible argument is rounded in the subnormal range:
 
     a, b = S/2·x + S/2·y, (√x·S)·√y

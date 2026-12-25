@@ -12,7 +12,7 @@ Not measured yet.
 
 ## The program
 
-One program (`Mathri.Erfcx.ecFn`), without FMA, serves every target. It is proved in round-to-nearest, which the C sets for the call. It calls the bodies of `mathri_exp_p0` and `mathri_erfc_p0`, both without FMA:
+One program (`Mathri.Special.Erfcx.ecFn`), without FMA, serves every target. It is proved in round-to-nearest, which the C sets for the call. It calls the bodies of `mathri_exp_p0` and `mathri_erfc_p0`, both without FMA:
 
 | x | result |
 |---|---|

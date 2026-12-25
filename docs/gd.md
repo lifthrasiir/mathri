@@ -1,6 +1,6 @@
 # `mathri_gdf_*`: the Gudermannian function
 
-`gd x = arctan(sinh x) = 2·arctan(tanh(x/2))` (`Mathri.Gd.gd`).
+`gd x = arctan(sinh x) = 2·arctan(tanh(x/2))` (`Mathri.Special.Gd.gd`).
 
 ## Accuracy
 
@@ -13,14 +13,14 @@
 
 ## The program
 
-On `a = |x|`, in binary64, rounded once to binary32 with the sign of `x` (`Mathri/Gd/F32/P0/Fn.lean`):
+On `a = |x|`, in binary64, rounded once to binary32 with the sign of `x` (`Mathri/Special/Gd/F32/P0/Fn.lean`):
 
     a ≤ 2^-12      a                                     gd a = a - a³/6 + …
     a < 32         s = sinh a                            the kernel of sinhf, relatively accurate for every a
                    s ≤ 1: atan s;  s > 1: π/2 - atan(1/s)     the core of atanf
     otherwise      π/2
 
-The kernel is within `2^-25·gd a` of `gd a` (`Mathri.Gd.gdK_spec`). `gd` could be taken from `2·arctan(tanh(x/2))` too, but that needs a second division for `tanh`. The shell (`Mathri/Gd/F32/P0/Shell.lean`) also serves [`logcoshf`](logcosh.md) and [`invgdf`](invgd.md).
+The kernel is within `2^-25·gd a` of `gd a` (`Mathri.Special.Gd.gdK_spec`). `gd` could be taken from `2·arctan(tanh(x/2))` too, but that needs a second division for `tanh`. The shell (`Mathri/Special/Gd/F32/P0/Shell.lean`) also serves [`logcoshf`](logcosh.md) and [`invgdf`](invgd.md).
 
 ## Tests
 

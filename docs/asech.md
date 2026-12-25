@@ -5,15 +5,15 @@ the zero, as `log` gives `-∞`; every other input gives NaN (invalid, but for a
 
 | Program | Accuracy | Theorem |
 |---|---|---|
-| `mathri_asechf_p0` | within 1 ulp | `Mathri.Asech.F32.P0.Gen.certified` |
-| `mathri_asech_p0` | within 1 ulp | `Mathri.Asech.F64.P0.Gen.certified` |
-| `mathri_asech_p3` (work version) | within 8 ulp | `Mathri.Asech.F64.P3.Gen.certified` |
+| `mathri_asechf_p0` | within 1 ulp | `Mathri.Special.Asech.F32.P0.Gen.certified` |
+| `mathri_asech_p0` | within 1 ulp | `Mathri.Special.Asech.F64.P0.Gen.certified` |
+| `mathri_asech_p3` (work version) | within 8 ulp | `Mathri.Special.Asech.F64.P3.Gen.certified` |
 
 No axiom, no FMA: one program serves both ladders.
 
 ## `mathri_asech_p0`
 
-`Mathri/Asech/F64/P0/Fn.lean` computes `asech x = log((1 + √(1 - x²))/x)` on the FMA-free double-double logarithm
+`Mathri/Special/Asech/F64/P0/Fn.lean` computes `asech x = log((1 + √(1 - x²))/x)` on the FMA-free double-double logarithm
 of `asinh_p0` (`log X + c`, rounded once). Below `2^-1000` it is `acsch_p0`'s first branch; else
 
     (A, B) = x < 1/2 ? (1, x) : (2(1 - x), 1 - x)     1 - x² = A - B², exactly
@@ -26,7 +26,7 @@ The products in the two residuals are exact (Dekker), and `log X + c` is right t
 
 ## `mathri_asech_p3` and `mathri_asechf_p0`
 
-The binary64 program (`Mathri/Asech/F64/Fn.lean`) is
+The binary64 program (`Mathri/Special/Asech/F64/Fn.lean`) is
 
     0 < x < 2^-1000:   asinh(1/(2^100·x)) + 100·log 2      (as acsch)
     2^-1000 ≤ x < 1:   asinh(√((1 - x)(1 + x))/x)

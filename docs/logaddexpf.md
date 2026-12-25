@@ -8,7 +8,7 @@ pairs of inputs, which nobody has run.
 
 ## `mathri_logaddexpf_p0`
 
-Within one ulp, under the axiom `Mathri.TMD.logaddexpf_zero` below (`Mathri/Logaddexp/F32/P0/Fn.lean`, proof
+Within one ulp, under the axiom `Mathri.TMD.logaddexpf_zero` below (`Mathri/Special/Logaddexp/F32/P0/Fn.lean`, proof
 `Spec.lean`). In binary64, with `M = max(x, y)` and `m = min(x, y)`,
 
     d = RN(m - M), at least -200

@@ -9,8 +9,8 @@ No timings have been taken yet.
 
 ## The binary32 program
 
-`mathri_betaf_p0` (`Mathri/Beta/F32/Fn.lean`) is within an ulp for all finite positive `a` and `b`, with no axiom
-(`Mathri.Beta.F32.btfFn_spec`). With `h ≥ l` the two arguments in binary64, `s = RN(h + l)` and
+`mathri_betaf_p0` (`Mathri/Special/Beta/F32/Fn.lean`) is within an ulp for all finite positive `a` and `b`, with no axiom
+(`Mathri.Special.Beta.F32.btfFn_spec`). With `h ≥ l` the two arguments in binary64, `s = RN(h + l)` and
 `c(y) = (1/12 - 1/(360·y²))/y`:
 
     h < 80       round((tgamma(h)/tgamma(s))·tgamma(l))
@@ -19,14 +19,14 @@ No timings have been taken yet.
 
 * `tgamma`, `exp`, `log` and `log1p` are the bodies of the FMA-free `_p0` programs of binary64, called as C functions of
   their own.
-* Below 80 the rounding of `h + l` moves `log Γ` by at most `2^-38` (`Mathri.Beta.lG_near`, from its convexity), and
+* Below 80 the rounding of `h + l` moves `log Γ` by at most `2^-38` (`Mathri.Special.Beta.lG_near`, from its convexity), and
   the product is within `2^-33` relatively. The quotient comes first: it is at most 4, so nothing overflows in
   binary64, though each `Γ` can be `2^149` and more.
 * From 80 on `L` is the difference of Stirling's series at `h + l` and `h`, in the form that does not cancel, with two
-  corrections; what they leave out is below `2^-38` (`Mathri.Beta.beta_stir`). `L` is at most about 7300, and the
+  corrections; what they leave out is below `2^-38` (`Mathri.Special.Beta.beta_stir`). `L` is at most about 7300, and the
   program's within `2^-33` absolutely, over the whole range of `h`.
 * With both arguments from 80 on `B(a, b) ≤ B(80, 80) < 2^-151`, less than half the least binary32
-  (`Mathri.Beta.beta_small`).
+  (`Mathri.Special.Beta.beta_small`).
 * The one rounding to binary32 gives one of the two neighbours, subnormal results and `+∞` included
   (`Mathri.F64.rnd_close`).
 

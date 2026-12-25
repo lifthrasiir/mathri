@@ -6,7 +6,7 @@ Not measured yet.
 
 ## What is promised
 
-The real dilogarithm `Re Li₂(x) = -∫₀ˣ log|1-t|/t dt`, which is `Σ xᵏ/k²` on `[-1, 1]`, for every finite `x`, faithful (`p0`: within 1 ulp), with no axiom. `±0` give `±0`, both infinities give `-∞` (the limits), and NaN gives NaN. The statement is `Mathri.Dilog.DilogSpec32` in [`Mathri/Dilog/Spec.lean`](../Mathri/Dilog/Spec.lean); the function is defined there by the integral.
+The real dilogarithm `Re Li₂(x) = -∫₀ˣ log|1-t|/t dt`, which is `Σ xᵏ/k²` on `[-1, 1]`, for every finite `x`, faithful (`p0`: within 1 ulp), with no axiom. `±0` give `±0`, both infinities give `-∞` (the limits), and NaN gives NaN. The statement is `Mathri.Special.Dilog.DilogSpec32` in [`Mathri/Special/Dilog/Spec.lean`](../Mathri/Special/Dilog/Spec.lean); the function is defined there by the integral.
 
 There is no `cr` and no `in` yet: they need a search of the hard cases, which has not been made.
 
@@ -27,9 +27,9 @@ In binary64, without FMA, so one program serves both kinds of targets. `S(z)` is
 
 ## Proof
 
-- [`Mathri/Dilog/Real.lean`](../Mathri/Dilog/Real.lean): the integral exists; its derivative and continuity; the error of the partial sums, from that of the series of `log(1-t)` by the mean value theorem; `Li₂(1) = π²/6`, from `Σ 1/k²`; and each functional equation, by a zero derivative and a limit or a value at a point.
-- `Li₂` has a zero at `12.5951703698…`. No binary32 number brings it below `2^-24` there ([`Mathri/Dilog/Bounds.lean`](../Mathri/Dilog/Bounds.lean): the values at the two nearest ones, `6.8·10^-8` and `-1.2·10^-7`, and monotonicity). The error of the program on `[8, 16]` is below `2^-48`, half an ulp of `2^-24`, so the zero needs no path of its own.
-- [`Mathri/Dilog/F32/P0/Fn.lean`](../Mathri/Dilog/F32/P0/Fn.lean) has the program and the error of `S` and `core`, [`Spec.lean`](../Mathri/Dilog/F32/P0/Spec.lean) that of each range against the size of `Li₂` there.
+- [`Mathri/Special/Dilog/Real.lean`](../Mathri/Special/Dilog/Real.lean): the integral exists; its derivative and continuity; the error of the partial sums, from that of the series of `log(1-t)` by the mean value theorem; `Li₂(1) = π²/6`, from `Σ 1/k²`; and each functional equation, by a zero derivative and a limit or a value at a point.
+- `Li₂` has a zero at `12.5951703698…`. No binary32 number brings it below `2^-24` there ([`Mathri/Special/Dilog/Bounds.lean`](../Mathri/Special/Dilog/Bounds.lean): the values at the two nearest ones, `6.8·10^-8` and `-1.2·10^-7`, and monotonicity). The error of the program on `[8, 16]` is below `2^-48`, half an ulp of `2^-24`, so the zero needs no path of its own.
+- [`Mathri/Special/Dilog/F32/P0/Fn.lean`](../Mathri/Special/Dilog/F32/P0/Fn.lean) has the program and the error of `S` and `core`, [`Spec.lean`](../Mathri/Special/Dilog/F32/P0/Spec.lean) that of each range against the size of `Li₂` there.
 
 ## Tests
 

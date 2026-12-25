@@ -6,7 +6,7 @@ of a search of the hard cases.
 ## `mathri_xlog1py_p0`
 
 Within one ulp, with no axiom, or an infinity where the largest finite value is within one ulp or passed
-(`Mathri/Xlog1py/F64/P0/Gen.lean`; the kernel is shared, `Mathri/F64/XLogDd.lean`, `XLogDdArg.lean`,
+(`Mathri/Special/Xlog1py/F64/P0/Gen.lean`; the kernel is shared, `Mathri/Special/F64/XLogDd.lean`, `XLogDdArg.lean`,
 `XLogDdFn.lean`, proofs there and in `XLogDdSpec.lean`, `XLogDdLog.lean`). It writes the logarithm as
 `log(1 + t)`, `t = y`:
 
@@ -27,7 +27,7 @@ There is no FMA in it (the exact products are Dekker's), so both builds run the 
 ## `mathri_xlog1py_p2`
 
 Within 4 ulp, with no axiom, or an infinity where the largest finite value is within 4 ulp or passed
-(`Mathri/Xlog1py/F64/P2/Spec.lean`; the program and its shell are shared, `Mathri/F64/XLogFn.lean`, proof
+(`Mathri/Special/Xlog1py/F64/P2/Spec.lean`; the program and its shell are shared, `Mathri/Special/F64/XLogFn.lean`, proof
 `XLogSpec.lean`):
 
     L = log1p(y)                             the body of `mathri_log1p_p0`, within one ulp

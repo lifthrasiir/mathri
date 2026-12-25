@@ -9,7 +9,7 @@ pairs of inputs, which nobody has run.
 
 ## `mathri_softmax2f_p0`
 
-Within one ulp, with no axiom (`Mathri/Softmax2/F32/Fn.lean`, proof `P0/Spec.lean`). In binary64,
+Within one ulp, with no axiom (`Mathri/Special/Softmax2/F32/Fn.lean`, proof `P0/Spec.lean`). In binary64,
 
     d = RN(y - x), clamped to [-200, 200]
     R = 1/(1 + exp(d))

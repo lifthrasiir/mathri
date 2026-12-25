@@ -17,7 +17,7 @@
  * one and its margin is not smaller, so the output is that of the 160-bit test alone.
  *
  *   cc -O2 -o tmd_besseli_cell tools/tmd_besseli_cell.c -lmpfr -lgmp -lm -lpthread
- *   ./tmd_besseli_cell i0 | diff - <(sed -n '/^-- BEGIN i0fCellNear/,/^-- END i0fCellNear/p' Mathri/BesselI/F32/CR/TMD.lean)
+ *   ./tmd_besseli_cell i0 | diff - <(sed -n '/^-- BEGIN i0fCellNear/,/^-- END i0fCellNear/p' Mathri/Special/BesselI/F32/CR/TMD.lean)
  *
  * and likewise with i1. NTHREADS sets the threads (default 10). Progress goes to stderr every 30 s.
  */

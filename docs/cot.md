@@ -8,7 +8,7 @@ Not measured yet.
 
 ## The program
 
-The three share one program without FMA (`Mathri/Cot/F64/P0`), for both ladders:
+The three share one program without FMA (`Mathri/Special/Cot/F64/P0`), for both ladders:
 
     |x| ≤ 2^-1024      ±∞                                       (cot, csc)
     |x| < 2^-27        1/x (cot, csc), 1 (sec)

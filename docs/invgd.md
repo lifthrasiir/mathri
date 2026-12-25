@@ -1,6 +1,6 @@
 # `mathri_invgdf_*`: the inverse Gudermannian function
 
-`gd⁻¹ x = arsinh(tan x)` for `|x| < π/2` (`Mathri.Invgd.invgd`), the inverse of [`gd`](gd.md).
+`gd⁻¹ x = arsinh(tan x)` for `|x| < π/2` (`Mathri.Special.Invgd.invgd`), the inverse of [`gd`](gd.md).
 
 ## Accuracy
 
@@ -13,13 +13,13 @@
 
 ## The program
 
-On `a = |x|`, in binary64, rounded once to binary32 with the sign of `x` (`Mathri/Invgd/F32/P0/Fn.lean`):
+On `a = |x|`, in binary64, rounded once to binary32 with the sign of `x` (`Mathri/Special/Invgd/F32/P0/Fn.lean`):
 
     a ≤ 2^-12      a                                     gd⁻¹ a = a + a³/6 + …
     otherwise      t = |tan x|                           the reduction and the table of tanf, without FMA
                    log(1 + (t + t²/(1 + √(1 + t²))))     arsinh t, the kernel of asinhf
 
-`t` is within `2^-35·tan a`: no binary32 is close enough to `π/2` for the error of the reduction to matter. A relative change `δ` of `t` changes `arsinh t` by a relative `3δ` at most, so that the kernel is within `2^-25` relatively (`Mathri.Invgd.igK_spec`).
+`t` is within `2^-35·tan a`: no binary32 is close enough to `π/2` for the error of the reduction to matter. A relative change `δ` of `t` changes `arsinh t` by a relative `3δ` at most, so that the kernel is within `2^-25` relatively (`Mathri.Special.Invgd.igK_spec`).
 
 ## Tests
 

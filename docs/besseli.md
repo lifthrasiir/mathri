@@ -29,7 +29,7 @@ then one rounding to binary32. The number of terms depends on `|x|`:
 | `i0f`, `_cr` | 12 | 21 | 30 | 45 | 71 | 92       |
 | `i1f`, `_cr` | 11 | 20 | 30 | 45 | 71 | 91       |
 
-One chain serves every row (`Mathri.BesselI.segIR`): a row enters it at the coefficient where its own polynomial
+One chain serves every row (`Mathri.Special.BesselI.segIR`): a row enters it at the coefficient where its own polynomial
 starts, and the tests are nested in it, the longest polynomial innermost. The value is that of a chain per row
 (`segIR_eval`). A chain per row evaluates several of them where the lanes of a vector disagree, and takes a stack
 frame past a page on 16 lanes.
@@ -47,19 +47,19 @@ The scheme is a chain, so the time grows with `|x|`. An asymptotic form for larg
 
 ## Proof
 
-- **Rounding** (`Mathri.BesselI.horn_err`). All the coefficients and `t` are positive, so nothing cancels:
+- **Rounding** (`Mathri.Special.BesselI.horn_err`). All the coefficients and `t` are positive, so nothing cancels:
   a step takes a relative error `ε` to at most `ε + 17/8·2^-53`, with an FMA or with a product and a sum. No
   interval certificate is needed.
-- **Truncation** (`Mathri.BesselI.ser_tail`). The first term left out, against a term `m` that is kept, grows with
+- **Truncation** (`Mathri.Special.BesselI.ser_tail`). The first term left out, against a term `m` that is kept, grows with
   `t`, so its bound is needed at the end of the range only, a comparison of integers (`tailOK`). The later
   terms at least halve. What is left out is below `2^-30` (`_p0`) or `2^-50` (`_cr`) of the sum.
 - **Overflow** (`BesOK.lo`, `BesOK.hi`). The functions are monotone on `x ≥ 0`. At the last finite input the
   polynomial, evaluated on rationals, stays below `2^128·(1 - 3·2^-24)`; at the next it is at least `2^128`.
-- **Correct rounding** (`Mathri.BesselI.bes_cell`). The kernel of `_cr` is within `2^-47` of the function,
+- **Correct rounding** (`Mathri.Special.BesselI.bes_cell`). The kernel of `_cr` is within `2^-47` of the function,
   relatively, for `|x| < 8` and within `2^-45` from there on (`besK_err`), the margins of the axioms.
 
-`tools/gen_besseli.py` writes the coefficients (`Mathri/BesselI/F32/Data.lean`) and the exceptions
-(`Mathri/BesselI/F32/CR/Data.lean`); the proofs check each one.
+`tools/gen_besseli.py` writes the coefficients (`Mathri/Special/BesselI/F32/Data.lean`) and the exceptions
+(`Mathri/Special/BesselI/F32/CR/Data.lean`); the proofs check each one.
 
 ## Axioms
 

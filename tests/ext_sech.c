@@ -59,17 +59,17 @@ int main(void) {
     NEAR32(T_COTH, e << 23, 1u);
     NEAR32(T_SECH, e << 23, 1u);
   }
-  /* the inputs sechf lists as hard (Mathri/Sech/F32/CR/TMD.lean) */
+  /* the inputs sechf lists as hard (Mathri/Special/Sech/F32/CR/TMD.lean) */
   static const uint32_t hard_sech[] = {
     0x39800000u, 0x40cbffb5u, 0x4236bd8cu};
   for (unsigned i = 0; i < sizeof hard_sech / sizeof *hard_sech; i++) NEAR32(T_SECH, hard_sech[i], 1u);
-  /* the inputs cschf lists as hard (Mathri/Sech/F32/CR/TMD.lean) */
+  /* the inputs cschf lists as hard (Mathri/Special/Sech/F32/CR/TMD.lean) */
   static const uint32_t hard_csch[] = {
     0x32800000u, 0x33000000u, 0x33800000u, 0x3407cc45u, 0x340efa43u, 0x34109909u, 0x34186799u, 0x341beaafu,
     0x3420ddd1u, 0x34224cf7u, 0x3426449fu, 0x342b8be1u, 0x342d1367u, 0x34e071f9u, 0x3781e176u, 0x37c80427u,
     0x3b3e7fb1u, 0x3dd578ccu, 0x3f1d3d28u, 0x3ffa1888u, 0x4236bd8cu};
   for (unsigned i = 0; i < sizeof hard_csch / sizeof *hard_csch; i++) NEAR32(T_CSCH, hard_csch[i], 1u);
-  /* the inputs cothf lists as hard (Mathri/Sech/F32/CR/TMD.lean) */
+  /* the inputs cothf lists as hard (Mathri/Special/Sech/F32/CR/TMD.lean) */
   static const uint32_t hard_coth[] = {
     0x32800000u, 0x33000000u, 0x33c100c1u, 0x350ae8f1u, 0x36fd778au, 0x3b0d62c4u, 0x3b3dbeceu, 0x3d47c9b6u,
     0x3e7b93ceu, 0x406dcbf9u};

@@ -6,14 +6,14 @@
 
 | Program | Accuracy | Theorem |
 |---|---|---|
-| `mathri_comp_ellint_2f_p0` | within 1 ulp | `Mathri.CompEllint2.F32.P0.Gen.certified` |
-| `mathri_comp_ellint_2_p16` | within 2^16 ulp | `Mathri.CompEllint2.F64.P16.Gen.certified` |
+| `mathri_comp_ellint_2f_p0` | within 1 ulp | `Mathri.Special.CompEllint2.F32.P0.Gen.certified` |
+| `mathri_comp_ellint_2_p16` | within 2^16 ulp | `Mathri.Special.CompEllint2.F64.P16.Gen.certified` |
 
 No axiom, no FMA: one program of each serves both ladders.
 
 ## The transformation
 
-`Mathri/Real/AgmIntegralE.lean`, with `J(a, b) = ∫₀^{π/2} √(a²cos²θ + b²sin²θ) dθ` and `I` the integral of the
+`Mathri/Special/Real/AgmIntegralE.lean`, with `J(a, b) = ∫₀^{π/2} √(a²cos²θ + b²sin²θ) dθ` and `I` the integral of the
 reciprocal ([comp_ellint_1.md](comp_ellint_1.md)): the same substitution gives
 
     2·J((a + b)/2, √(ab)) = J(a, b) + ab·I(a, b)        (gaussJ_step)
@@ -28,7 +28,7 @@ and `E(k) = K(k)·(1 - k²/2 - 2·v(1, √(1 - k²)))` (`ellE_eq`).
 
 ## The programs
 
-`Mathri/CompEllint2/F64/Fn.lean`: seven terms `(aⱼ - bⱼ)²/8`, summed from the last with a doubling at each
+`Mathri/Special/CompEllint2/F64/Fn.lean`: seven terms `(aⱼ - bⱼ)²/8`, summed from the last with a doubling at each
 (`itW`), times the `K` of `comp_ellint_1_p5`. The binary32 program (`Mathri.IR.via64`) runs it on the binary32
 argument and rounds once.
 

@@ -1,6 +1,6 @@
 /*
  * The table-maker's-dilemma facts behind the correctly rounded binary32 cot, csc and sec
- * (`Mathri.Cot.F32.CR.TMD`, `Mathri.Csc.F32.CR.TMD`, `Mathri.Sec.F32.CR.TMD`), on the 25-bit grid
+ * (`Mathri.Special.Cot.F32.CR.TMD`, `Mathri.Special.Csc.F32.CR.TMD`, `Mathri.Special.Sec.F32.CR.TMD`), on the 25-bit grid
  * (binary32's values and their midpoints, `Mathri.F32.g25`).
  *
  * Let f = N/D: cot = cos/sin, csc = 1/sin, sec = 1/cos. For every finite binary32 x >= 2^-12 the axiom

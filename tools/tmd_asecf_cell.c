@@ -14,7 +14,7 @@
  * the second and its margin is not smaller, so the output is that of the second test alone.
  *
  *   cc -O2 -o tmd_asecf_cell tools/tmd_asecf_cell.c -lmpfr -lgmp -lm -lpthread
- *   ./tmd_asecf_cell 50 | diff - <(sed -n '/^-- BEGIN asecfCellNear/,/^-- END asecfCellNear/p' Mathri/Asec/F32/CR/TMD.lean)
+ *   ./tmd_asecf_cell 50 | diff - <(sed -n '/^-- BEGIN asecfCellNear/,/^-- END asecfCellNear/p' Mathri/Special/Asec/F32/CR/TMD.lean)
  *
  * NTHREADS sets the threads (default 4). A second and third argument restrict the words of |x| (hex),
  * for timing only. Progress goes to stderr every 30 s.

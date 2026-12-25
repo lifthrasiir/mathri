@@ -1,0 +1,36 @@
+/-
+The registration of `cotf` and `cot` (`Mathri.Registry.Base`), each one program without FMA for both
+ladders. `cotf` is correctly rounded in round-to-nearest, and its directed modes take the interval
+version; `cot` is within one ulp.
+-/
+module
+
+public import Mathri.Registry.Base
+public import Mathri.Special.Cot.Promise
+public import Mathri.Special.Cot.F32.IN.Gen
+public import Mathri.Special.Cot.F64.P0.Gen
+
+@[expose] public section
+
+namespace Mathri.Registry
+
+open Mathri Mathri.Special
+
+def cotf : Fam where
+  F := Cot.cotf
+  ladder := [prog Cot.ofCotfCR Cot.F32.CR.Gen.certified]
+  ladderNoFma := [prog Cot.ofCotfCR Cot.F32.CR.Gen.certified]
+
+def cot : Fam where
+  F := Cot.cot
+  ladder := [prog Cot.ofCot Cot.F64.P0.Gen.certified]
+  ladderNoFma := [prog Cot.ofCot Cot.F64.P0.Gen.certified]
+
+/-- `cotf` and `cot`. -/
+def cotEntries : Entries where
+  fams := [cotf, cot]
+  inFams := [⟨Cot.cotfIn, Cot.ofCotfIn Cot.F32.IN.Gen.certified⟩]
+  dirs32 := [⟨"cotf", .mk Real.cot, fun v => v ≠ 0, Cot.cotfIn, Cot.ofCotfIn Cot.F32.IN.Gen.certified,
+    fun _ h x hx hd => by rw [Erased.out_mk]; exact h.1 x hx hd⟩]
+
+end Mathri.Registry

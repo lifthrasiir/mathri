@@ -11,7 +11,7 @@ versions.
 
 ## The program
 
-`mathri_geluf_cr` (`Mathri/Gelu/F32/Fn.lean`) is `siluf`'s shell (`Mathri/Silu/F32/Gate.lean`,
+`mathri_geluf_cr` (`Mathri/Special/Gelu/F32/Fn.lean`) is `siluf`'s shell (`Mathri/Special/Silu/F32/Gate.lean`,
 [siluf.md](siluf.md)) around `S(x) = Φ(x)`: `x·S(x)` in binary64, every operation in the caller's
 rounding mode, rounded once to binary32. With `a = |x|`:
 
@@ -26,19 +26,19 @@ rounding mode, rounded once to binary32. With `a = |x|`:
 
 `P_i` is a polynomial of degree 8 for the scaled function `erfcx(t) = e^(t²)·erfc(t)` on the cell
 `[i/16, (i + 1)/16)`, `i = 0 … 162` (`tools/gen_geluf.py`, after `tools/gen_erfcf.py`), certified
-within `2^-50` relatively by the kernel (`Mathri.Gelu.F32.Cert`). No FMA: the same program serves
+within `2^-50` relatively by the kernel (`Mathri.Special.Gelu.F32.Cert`). No FMA: the same program serves
 targets with and without it, correctly rounded in every mode without a guard.
 
 **The rounded argument.** `t` is within `6.5·2^-54` of `a/√2`, relatively. `erfcx(t)` decreases and
-`t·erfcx(t)` increases, so `erfcx` changes by no more than that (`Mathri.Gelu.erfcx_rel`); the factor
+`t·erfcx(t)` increases, so `erfcx` changes by no more than that (`Mathri.Special.Gelu.erfcx_rel`); the factor
 `e^(-t²)`, which would amplify it by `2t²`, is computed from `a` instead, exactly up to `E`.
 
-**The core** is within `5·2^-51` of `Φ(x)`, relatively (`Mathri.Gelu.geluC_err`), and `x·S` within
+**The core** is within `5·2^-51` of `Φ(x)`, relatively (`Mathri.Special.Gelu.geluC_err`), and `x·S` within
 `2^-48·|gelu(x)|`.
 
 ## The axiom
 
-`Mathri.TMD.geluf_cell` (`Mathri/Gelu/F32/CR/TMD.lean`) states, for every binary32 `x` with
+`Mathri.TMD.geluf_cell` (`Mathri/Special/Gelu/F32/CR/TMD.lean`) states, for every binary32 `x` with
 `2^-26 ≤ |x|` and `-14.375 < x < 6`, the cell of the grid of binary32 values and midpoints that holds
 `|gelu(x)|`, when some point of the grid lies within `2^-48·|gelu(x)|`, and that none does otherwise.
 `tools/tmd_gatef_cell.c` decided it with MPFR for all 489,029,632 inputs, of which 96 are listed (1395 s on

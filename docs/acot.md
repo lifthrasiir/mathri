@@ -5,17 +5,17 @@ NaN gives NaN.
 
 | Program | Accuracy | Theorem | Axiom |
 |---|---|---|---|
-| `mathri_acotf_cr` | correctly rounded, in every rounding mode | `Mathri.Acot.F32.CR.Gen.cr` | `Mathri.TMD.atan2f_tmd` |
-| `mathri_acotf_in` | strict enclosure | `Mathri.Acot.F32.IN.Gen.certified` | `Mathri.TMD.atan2f_in_tmd` |
-| `mathri_acot_p0` | within 1 ulp | `Mathri.Acot.F64.P0.Gen.certified` | none |
+| `mathri_acotf_cr` | correctly rounded, in every rounding mode | `Mathri.Special.Acot.F32.CR.Gen.cr` | `Mathri.TMD.atan2f_tmd` |
+| `mathri_acotf_in` | strict enclosure | `Mathri.Special.Acot.F32.IN.Gen.certified` | `Mathri.TMD.atan2f_in_tmd` |
+| `mathri_acot_p0` | within 1 ulp | `Mathri.Special.Acot.F64.P0.Gen.certified` | none |
 
 No FMA: one program serves both ladders. Every `mathri_acotf_pN` runs `mathri_acotf_cr`.
 
 ## The programs
 
 `acot x = atan2(±1, |x|)`, with the sign of `x` on the `1`: `atan2` never rounds the quotient `1/x`, so `acot`
-keeps its accuracy, and its special values are those of `acot`. The programs (`Mathri/Acot/F32/Fn.lean`,
-`Mathri/Acot/F64/Fn.lean`) call `atan2f_cr`, `atan2f_in` and `atan2_p0` without FMA
+keeps its accuracy, and its special values are those of `acot`. The programs (`Mathri/Special/Acot/F32/Fn.lean`,
+`Mathri/Special/Acot/F64/Fn.lean`) call `atan2f_cr`, `atan2f_in` and `atan2_p0` without FMA
 ([atan2f.md](atan2f.md), [atan2.md](atan2.md)).
 
 The binary32 programs add no axiom of their own: those of `atan2f` were decided for every pair of finite

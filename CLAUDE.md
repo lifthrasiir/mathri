@@ -34,6 +34,7 @@ A module's path says which function, format and accuracy need it:
     Mathri.<Func>[.F32|.F64][.<Prec>][.NoFma].<Leaf>
 
 - `<Func>` is the function family: `Sin`, `Cos`, `Tan`, and `Pi` for `sinpi`, `cospi` and `tanpi`, which share one program per format. A module stays in its own family when another family imports it: the binary64 `cos` and `tan` run kernels from `Sin`.
+- The special functions beyond the elementary ones (`gelu`, `erfcx`, `dawson`, `sinc`, …, those registered in `Mathri.Registry.Special`) are under `Mathri.Special`: `Mathri.Special.<Func>…`, by the same rules, in the namespace `Mathri.Special.<Func>`. What only they use is there too (`Mathri.Special.F64.XLog`, `Mathri.Special.Real.Agm`), in the namespace it extends (`Mathri.F64`). Nothing outside `Mathri.Special` and `Mathri.Registry` imports from it.
 - `F32` or `F64`: only that format needs it within the family (`sinf` or `sin`). Omit the segment when both do.
 - `<Prec>`: only that accuracy needs it within the family and format. Write the segment as the C suffix, upper-cased: `_cr` → `CR` (never `Cr`), `_p0` → `P0`, `_p26` → `P26`. Omit it when several accuracies do.
 - `NoFma`: the FMA-free variants. The module `….NoFma` holds the variants themselves; `….NoFma.<Leaf>` holds their parts.
@@ -44,7 +45,7 @@ A module's path says which function, format and accuracy need it:
   - `Mathri.IR`: the program language, with `IR.Lin…` for straight-line word programs;
   - `Mathri.Emit`: the C printers;
   - `Mathri.Promise`: accuracies, families, and the choice of the program behind each public name;
-  - `Mathri.Registry` lists every certified function by family (the ladders of programs its public names run, one with FMA and one without, and the work versions), and `Mathri.Registry.NoFma` their FMA-free variants.
+  - `Mathri.Registry` lists every certified function by family (the ladders of programs its public names run, one with FMA and one without, and the work versions), and `Mathri.Registry.NoFma` their FMA-free variants; `Mathri.Registry.Special` does it for `Mathri.Special`, a module `Mathri.Registry.Special.<Func>` for each family, and `Mathri.Registry.Base` holds what a registration is made of.
 - Leaf names do not repeat what the path already says (no `C64`, `D1`, `F32` or `CR` prefixes):
   - `Spec`: at the family level, what the function promises; deeper, the proof that a program keeps that promise.
   - `Promise`: at the family level, the family's promise at each accuracy (`Mathri.Family`) and how a stronger one implies a weaker.

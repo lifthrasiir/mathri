@@ -4,15 +4,15 @@
 
 | Program | Accuracy | Theorem |
 |---|---|---|
-| `mathri_acscf_p0` | within 1 ulp | `Mathri.Acsc.F32.P0.Gen.certified` |
-| `mathri_acsc_p0` | within 1 ulp | `Mathri.Acsc.F64.P0.Gen.certified` |
-| `mathri_acsc_p3` (work version) | within 8 ulp | `Mathri.Acsc.F64.P3.Gen.certified` |
+| `mathri_acscf_p0` | within 1 ulp | `Mathri.Special.Acsc.F32.P0.Gen.certified` |
+| `mathri_acsc_p0` | within 1 ulp | `Mathri.Special.Acsc.F64.P0.Gen.certified` |
+| `mathri_acsc_p3` (work version) | within 8 ulp | `Mathri.Special.Acsc.F64.P3.Gen.certified` |
 
 No axiom, no FMA: one program serves both ladders.
 
 ## `mathri_acsc_p0`
 
-`Mathri/Acsc/F64/P0/Fn.lean`, with `a = |x|`: `acsc a = arctan(1/S) = π/2 - arctan S`, `S = √(a² - 1)`, on the
+`Mathri/Special/Acsc/F64/P0/Fn.lean`, with `a = |x|`: `acsc a = arctan(1/S) = π/2 - arctan S`, `S = √(a² - 1)`, on the
 double-double `atan` core of `atan_p0`, below `2^27`; from there up `1/a`. The core's argument, `S` below `1` and
 `1/S` from `1` up, is a double-double right to about `2^-90`:
 
@@ -21,12 +21,12 @@ double-double `atan` core of `atan_p0`, below `2^27`; from there up `1/a`. The c
     s + sl ≈ S = √(a² - 1)                    one Newton step from s = √(U + V) rounded
     qh + ql ≈ 1/S                             where s ≥ 1
 
-(`Mathri/Acsc/F64/P0/Red.lean`), and the core is within `2^-55`, relative, of `arctan S` or `arctan(1/S)`.
+(`Mathri/Special/Acsc/F64/P0/Red.lean`), and the core is within `2^-55`, relative, of `arctan S` or `arctan(1/S)`.
 Only the last rounding counts.
 
 ## `mathri_acsc_p3` and `mathri_acscf_p0`
 
-With `a = |x|`, the binary64 program (`Mathri/Acsc/F64/Fn.lean`) is
+With `a = |x|`, the binary64 program (`Mathri/Special/Acsc/F64/Fn.lean`) is
 
     1 ≤ a < 2^27:   atan2(1, √((a - 1)(a + 1)))
     2^27 ≤ a:       1/a

@@ -1,7 +1,7 @@
 /*
  * The table-maker's-dilemma facts behind the correctly rounded binary32 sinh(x)/x and
- * sin(pi x)/(pi x) (`Mathri.TMD.sinhcf_tmd` in `Mathri/Sinhc/F32/CR/TMD.lean`, `sincpif_tmd` in
- * `Mathri/Sincpi/F32/CR/TMD.lean`).
+ * sin(pi x)/(pi x) (`Mathri.TMD.sinhcf_tmd` in `Mathri/Special/Sinhc/F32/CR/TMD.lean`, `sincpif_tmd` in
+ * `Mathri/Special/Sincpi/F32/CR/TMD.lean`).
  *
  * For every binary32 x of the enumerated set, with F the function at x, the axiom states one of:
  *   - x is listed with w, and RN(F) is the binary32 word w;

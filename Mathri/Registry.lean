@@ -14,7 +14,7 @@ up, `_acc` the accurate path alone, `_f32` with a binary32 kernel), or on a doma
 module
 
 public import Mathri.Registry.Base
-public import Mathri.Registry.More
+public import Mathri.Registry.Special
 public import Mathri.Promise.AnyModeIn
 public import Mathri.Promise.Alt2
 public import Mathri.Promise.CR64
@@ -2664,7 +2664,7 @@ def fams : List Fam :=
    rootnf, rootn, compoundnf, compoundn,
    cbrtf, cbrt, rsqrtf, rsqrt,
    erff, erf, erfcf, erfc, tgammaf, tgamma, lgammaf, lgamma] ++
-  more.flatMap (·.fams)
+  special.flatMap (·.fams)
 
 /-- Every interval version, in the order of the C. -/
 def inFams : List InFam :=
@@ -2771,12 +2771,12 @@ def inFams : List InFam :=
      Tgamma.ofTgammaIn Tgamma.F64.IN.Gen.tgamma_in Tgamma.F64.IN.Gen.tgamma_inNoFma⟩,
    ⟨Lgamma.lgammaIn,
      Lgamma.ofLgammaIn Lgamma.F64.IN.Gen.lgamma_in Lgamma.F64.IN.Gen.lgamma_inNoFma⟩] ++
-  more.flatMap (·.inFams)
+  special.flatMap (·.inFams)
 
 /-- The families whose `mathri_<func>_cr` takes the directed rounding modes from a strict interval
 version (`Mathri.Dir32`), in the order of the C. -/
 def dirs32 : List Dir32 :=
-  more.flatMap (·.dirs32)
+  special.flatMap (·.dirs32)
 
 /-- The families of two arguments whose `mathri_<func>_cr` takes the directed rounding modes from a
 strict interval version (`Mathri.Dir32Of2`), in the order of the C. -/
@@ -2796,7 +2796,7 @@ def dirs32Of2 : List Dir32Of2 :=
    ⟨"powrf", .mk Pow.powR, fun vx _ => 0 < vx, Pow.powrfIn,
      Pow.ofPowrfIn Pow.F32.FastInst.powrf_in Pow.F32.NoFma.powrf_in,
      fun _ h x y hx hy hd => by rw [Erased.out_mk]; exact h.1 x y ⟨hx, hy, hd⟩⟩] ++
-  more.flatMap (·.dirs32Of2)
+  special.flatMap (·.dirs32Of2)
 
 /-- The binary32 families of a float and an integer whose `mathri_<func>_cr` takes the directed
 rounding modes from a strict interval version (`Mathri.Dir32N`), in the order of the C. -/
@@ -2915,7 +2915,7 @@ def dirs64 : List Dir64 :=
    ⟨"lgamma", .mk Lgamma.lgam, Tgamma.Reg, Lgamma.lgammaIn,
      Lgamma.ofLgammaIn Lgamma.F64.IN.Gen.lgamma_in Lgamma.F64.IN.Gen.lgamma_inNoFma,
      fun _ h x hx hd => by rw [Erased.out_mk]; exact h.1 x hx hd⟩] ++
-  more.flatMap (·.dirs64)
+  special.flatMap (·.dirs64)
 
 /-- Fast paths of the directed roundings of `dirs64` entries, run in the caller's mode before the
 interval version (`Mathri.AltDir64`), in the order of the C. -/
@@ -2935,7 +2935,7 @@ def dirs64Of2 : List Dir64Of2 :=
    ⟨"atan2pi", .mk Atanpi.atan2piR, fun vy vx => vy ≠ 0 ∧ vx ≠ 0, Atanpi.atan2piIn,
      Atanpi.ofAtan2piIn Atanpi.F64.IN.Atan2Z.atan2pi_in Atanpi.F64.IN.Atan2Z.atan2pi_inNoFma,
      fun _ h y x hy hx hd => by rw [Erased.out_mk]; exact h.1 y x hy hx hd.1 hd.2⟩] ++
-  more.flatMap (·.dirs64Of2)
+  special.flatMap (·.dirs64Of2)
 
 /-- The binary64 families of two arguments whose `mathri_<func>_cr` takes the directed rounding
 modes from a strict interval version that may fail (`Mathri.Dir64Of2F`), in the order of the C:
@@ -3238,7 +3238,7 @@ def crModes32 : List CRMode32 :=
      fun {m} _ x hx hd _ => by
        rw [Erased.out_mk]; exact (Lgamma.F32.CR.Estrin.Gen.spec m).1 x hx hd,
      "Mathri.Lgamma.F32.CR.Estrin.Gen.spec"⟩] ++
-  more.flatMap (·.crModes32)
+  special.flatMap (·.crModes32)
 
 /-- The FMA-free variants of entries of `crModes32` (their programs in `ladderNoFma`, under the same
 name) that round in every mode themselves (`Mathri.CRMode32`): printed without the guard as well. -/
@@ -3447,7 +3447,7 @@ def crModes32NoFma : List CRMode32 :=
        exact (Log10p1.F32.CR.NoFma.spec m).1 x hx hd
          fun e => h0 (by rw [e, Log10p1.l10p1, add_zero, Real.logb_one]),
      "Mathri.Log10p1.F32.CR.NoFma.spec"⟩] ++
-  more.flatMap (·.crModes32NoFma)
+  special.flatMap (·.crModes32NoFma)
 
 /-- The SPMD versions' programs (`Rung.spmd`) of entries of `crModes32` that round in every
 mode themselves (`Mathri.CRMode32`, with the SPMD program as `impl`): the SPMD versions are printed
@@ -3638,7 +3638,7 @@ def anyModesIn : List AnyModeIn :=
    Cbrt.F32.IN.Gen.any, Cbrt.F32.IN.Gen.anyNoFma, Rsqrt.F32.IN.Gen.any,
    Cbrt.F64.IN.Gen.any, Cbrt.F64.IN.Gen.anyNoFma,
    Rsqrt.F64.IN.Gen.any, Rsqrt.F64.IN.Gen.anyNoFma] ++
-  more.flatMap (·.anyModesIn)
+  special.flatMap (·.anyModesIn)
 
 /-- The slow program of `mathri_lgammaf_p0`, in every rounding mode: run outside round-to-nearest
 by the fast `mathri_lgammaf_p0` (`altModes32`), and where `|log |Γ(x)||` is small. -/
@@ -3728,13 +3728,13 @@ def anyModes32 : List AnyMode32 :=
    Tgamma.anyTgammaf Tgamma.F32.P0.GenFma.certified Tgamma.F32.P0.GenFma.any
      "Mathri.Tgamma.F32.P0.GenFma.any",
    lgammafAny] ++
-  more.flatMap (·.anyModes32)
+  special.flatMap (·.anyModes32)
 
 /-- The binary32 programs of two arguments proved in every rounding mode (`Mathri.AnyMode32Of2`):
 printed without the rounding-mode guard. -/
 def anyModes32Of2 : List AnyMode32Of2 :=
   [Atan2.anyAtan2f Atan2.F32.P0.Gen.certified Atan2.F32.P0.Gen.any "Mathri.Atan2.F32.P0.Gen.any"] ++
-  more.flatMap (·.anyModes32Of2)
+  special.flatMap (·.anyModes32Of2)
 
 /-- The programs of FMA-free ladders (`Fam.ladderNoFma`, `Fam.workNoFma`) proved in every rounding
 mode, each as the program it is (`Mathri.AnyMode32`): printed without the rounding-mode guard too,
@@ -3788,14 +3788,14 @@ def anyModes32NoFma : List AnyMode32 :=
      "Mathri.Log1p.F32.P0.Inst.log1pf_p0NoFma_any",
    Log2p1.anyLog2p1f Log2p1.F32.P0.Gen.noFma Log2p1.F32.P0.Gen.noFma_any
      "Mathri.Log2p1.F32.P0.Gen.noFma_any"] ++
-  more.flatMap (·.anyModes32NoFma)
+  special.flatMap (·.anyModes32NoFma)
 
 /-- The FMA-free variants of programs of two arguments proved in every rounding mode
 (`Mathri.AnyMode32Of2`): printed without the rounding-mode guard, as `anyModes32NoFma`. -/
 def anyModes32Of2NoFma : List AnyMode32Of2 :=
   [Atan2.anyAtan2f Atan2.F32.P0.Gen.noFma Atan2.F32.P0.Gen.noFma_any
      "Mathri.Atan2.F32.P0.Gen.noFma_any"] ++
-  more.flatMap (·.anyModes32Of2NoFma)
+  special.flatMap (·.anyModes32Of2NoFma)
 
 /-- `mathri_exp2f_p0` keeps its promise in every rounding mode: `mathri_exp2f_p0_dir` outside
 round-to-nearest, on the axiom `Mathri.TMD.exp2f_cell`. -/
