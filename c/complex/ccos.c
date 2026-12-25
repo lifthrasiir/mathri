@@ -4,30 +4,33 @@
 /* mathri_impl_ccos_pe3: each part within 2^3 ulp.
    Lean: Mathri.Complex.Sin.ccos_sound */
 struct mathri_ccosh_special_r { double r0; double r1; };
-static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED struct mathri_ccosh_special_r mathri_ccosh_special(double p0, double p1) {
+static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED struct mathri_ccosh_special_r mathri_ccosh_special(double x, double y) {
   MATHRI_FP_EXCEPT
-  if (mathri_abits64(p1) < UINT64_C(0x7ff0000000000000)) {
-    if (mathri_abits64(p1) == 0) {
-      return (struct mathri_ccosh_special_r){ p0 * p0, mathri_negd_lt64(UINT64_C(0x7fffffffffffffff), mathri_bits64(p0), p1) };
+  if (mathri_abits64(y) < UINT64_C(0x7ff0000000000000)) {
+    if (mathri_abits64(y) == 0) {
+      // y = +-0, x infinite or NaN: x*x, and a zero with the sign of x times that of y.
+      return (struct mathri_ccosh_special_r){ x * x, mathri_negd_lt64(UINT64_C(0x7fffffffffffffff), mathri_bits64(x), y) };
     } else {
-      const double v0 = mathri_cos_cr(p1);
-      const double v1 = mathri_sin_cr(p1);
-      return (struct mathri_ccosh_special_r){ p0 * p0 * v0, p0 * v1 };
+      // y finite, x infinite or NaN: x*x*cos y and x*sin y, infinities or NaN.
+      const double v0 = mathri_cos_cr(y);
+      const double v1 = mathri_sin_cr(y);
+      return (struct mathri_ccosh_special_r){ x * x * v0, x * v1 };
     }
   } else {
-    const double v2 = p1 - p1;
-    double v3;
-    if (mathri_abits64(p0) < UINT64_C(0x7ff0000000000000)) {
-      v3 = v2;
+    // y infinite or NaN: y - y is NaN and raises invalid for an infinite y.
+    const double d = y - y;
+    double v2;
+    if (mathri_abits64(x) < UINT64_C(0x7ff0000000000000)) {
+      v2 = d;
     } else {
-      v3 = p0 * p0;
+      v2 = x * x;
     }
-    return (struct mathri_ccosh_special_r){ v3, mathri_seld_eq64(mathri_abits64(p0), 0, p0, v2) };
+    return (struct mathri_ccosh_special_r){ v2, mathri_seld_eq64(mathri_abits64(x), 0, x, d) };
   }
 }
 
 struct mathri_ccosh_pe3_parts_r { double r0; double r1; };
-static MATHRI_UNUSED struct mathri_ccosh_pe3_parts_r mathri_ccosh_pe3_parts(double p0, double p1) {
+static MATHRI_UNUSED struct mathri_ccosh_pe3_parts_r mathri_ccosh_pe3_parts(double x, double y) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[4] MATHRI_POOL_ALIGN(4 * sizeof(double)) = {0x1.5ep9, 0x1.77p10, 0x1.9p9, 0x1.9p8};
   const double *k_f64 = k_f64_tab;
@@ -37,27 +40,32 @@ static MATHRI_UNUSED struct mathri_ccosh_pe3_parts_r mathri_ccosh_pe3_parts(doub
   const double kd2 = k_f64[2];
   const double kd3 = k_f64[3];
   int v0;
-  if (mathri_abits64(p1) < UINT64_C(0x7ff0000000000000)) {
-    v0 = mathri_abits64(p0) < UINT64_C(0x7ff0000000000000);
+  if (mathri_abits64(y) < UINT64_C(0x7ff0000000000000)) {
+    v0 = mathri_abits64(x) < UINT64_C(0x7ff0000000000000);
   } else {
     v0 = 0;
   }
   if (mathri_expect(v0, 1)) {
-    const double v1 = mathri_negd_ltd(p0, 0.0, p0);
-    const double v2 = mathri_cos_cr(p1);
-    const double v3 = mathri_sin_cr(p1);
-    if (mathri_expect(kd0 < v1, 0)) {
-      const double v4 = mathri_exp_cr(kd3);
-      const double v5 = mathri_exp_cr(mathri_mind(kd1, v1) - kd2);
-      const double v6 = v4 * 0x1p-1;
-      return (struct mathri_ccosh_pe3_parts_r){ v2 * v4 * v5 * v6, mathri_negd_ltd(p0, 0.0, v3) * v4 * v5 * v6 };
+    const double ax = mathri_negd_ltd(x, 0.0, x);
+    const double gy = mathri_cos_cr(y);
+    const double ky = mathri_sin_cr(y);
+    if (mathri_expect(kd0 < ax, 0)) {
+      // |x| > 700: sinh and cosh are +-e^|x|/2, which overflows where a part need not. A part
+      // is ((g*e^400) * e^(|x|-800)) * (e^400/2), g = cos y or sin y with its sign.
+      const double e400 = mathri_exp_cr(kd3);
+      // |x| is cut at 1500, where every nonzero part overflows.
+      const double e = mathri_exp_cr(mathri_mind(kd1, ax) - kd2);
+      const double h400 = e400 * 0x1p-1;
+      return (struct mathri_ccosh_pe3_parts_r){ gy * e400 * e * h400, mathri_negd_ltd(x, 0.0, ky) * e400 * e * h400 };
     } else {
-      const double v9 = mathri_cosh_cr(p0);
-      const double v10 = mathri_sinh_cr(p0);
-      return (struct mathri_ccosh_pe3_parts_r){ v9 * v2, v10 * v3 };
+      // Up to 700: a product of the correctly rounded values for each part.
+      const double v3 = mathri_cosh_cr(x);
+      const double v4 = mathri_sinh_cr(x);
+      return (struct mathri_ccosh_pe3_parts_r){ v3 * gy, v4 * ky };
     }
   } else {
-    const struct mathri_ccosh_special_r res = mathri_ccosh_special(p0, p1);
+    // An infinite or NaN argument.
+    const struct mathri_ccosh_special_r res = mathri_ccosh_special(x, y);
     return (struct mathri_ccosh_pe3_parts_r){ res.r0, res.r1 };
   }
 }
@@ -66,6 +74,7 @@ MATHRI_RM_RETRYR2(static MATHRI_NOINLINE, struct mathri_c64, double, mathri_impl
 static MATHRI_NOINLINE struct mathri_c64 mathri_impl_ccos_pe3(double x, double y) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_ccos_pe3, x, y);
+  // cos(x + iy) is cosh(-y + ix).
   const struct mathri_ccosh_pe3_parts_r res = mathri_ccosh_pe3_parts(-y, x);
   return (struct mathri_c64){ res.r0, res.r1 };
 }

@@ -4,7 +4,7 @@
 /* mathri_impl_cacosh_pe4: each part within 2^4 ulp.
    Lean: Mathri.Complex.Asinh.F64.PE4.cacosh_spec */
 struct mathri_casin_core_r { double r0; double r1; };
-static MATHRI_UNUSED struct mathri_casin_core_r mathri_casin_core(double p0, double p1) {
+static MATHRI_UNUSED struct mathri_casin_core_r mathri_casin_core(double au, double v) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[3] MATHRI_POOL_ALIGN(3 * sizeof(double)) = {0x1p500, 0x1p-61, 0x1p30};
   const double *k_f64 = k_f64_tab;
@@ -12,50 +12,58 @@ static MATHRI_UNUSED struct mathri_casin_core_r mathri_casin_core(double p0, dou
   const double kd0 = k_f64[0];
   const double kd1 = k_f64[1];
   const double kd2 = k_f64[2];
+  // N = |Re sqrt(1 - z^2)| and I = |Im arcsin z|; from 2^500 up N = Y
   int v0;
-  if (p0 < kd0) {
-    v0 = p1 < kd0;
+  if (au < kd0) {
+    v0 = v < kd0;
   } else {
     v0 = 0;
   }
   if (mathri_expect(v0, 1)) {
-    const double v1 = mathri_fabs(0x1p0 - p0);
-    const double v2 = 0x1p0 + p0;
-    const double v11 = mathri_hypot_cr(v1, p1);
-    const double v3 = mathri_sqrt(v1 + v11);
-    const double v10 = mathri_hypot_cr(v2, p1);
-    const double v4 = mathri_sqrt(v2 + v10);
-    double v8;
-    double v9;
-    if (0.0 < v3) {
-      const double v7 = v3 * v4;
-      const double v5 = (v7 + p1 * (p1 / v7)) * 0x1p-1;
-      const double v6 = p1 * ((v3 / v4 + v4 / v3) * 0x1p-1);
-      v8 = mathri_seld_ltd(0x1p0, p0, v6, v5);
-      v9 = mathri_seld_ltd(0x1p0, p0, v5, v6);
+    // A = sqrt(|1 - X| + hypot(1 - X, Y)), C = sqrt(1 + X + hypot(1 + X, Y))
+    const double u = mathri_fabs(0x1p0 - au);
+    const double p = 0x1p0 + au;
+    const double v4 = mathri_hypot_cr(u, v);
+    const double A = mathri_sqrt(u + v4);
+    const double v3 = mathri_hypot_cr(p, v);
+    const double C = mathri_sqrt(p + v3);
+    double N;
+    double S;
+    if (0.0 < A) {
+      // M = (AC + Y (Y / AC)) / 2 and T = Y (A/C + C/A) / 2
+      const double AC = A * C;
+      const double M = (AC + v * (v / AC)) * 0x1p-1;
+      const double T = v * ((A / C + C / A) * 0x1p-1);
+      // N = M and S = T for X <= 1, the other way round beyond
+      N = mathri_seld_ltd(0x1p0, au, T, M);
+      S = mathri_seld_ltd(0x1p0, au, M, T);
     } else {
-      v8 = 0.0;
-      v9 = 0.0;
+      N = 0.0;
+      S = 0.0;
     }
-    const double v12 = mathri_asinh_cr(v9);
-    return (struct mathri_casin_core_r){ mathri_fabs(v8), v12 };
+    const double v5 = mathri_asinh_cr(S);
+    return (struct mathri_casin_core_r){ mathri_fabs(N), v5 };
   } else {
-    const double v14 = mathri_hypot_cr(p0 * kd1, p1 * kd1);
-    const double v13 = mathri_asinh_cr(mathri_sqrt(v14) * kd2);
-    return (struct mathri_casin_core_r){ mathri_fabs(p1), v13 + v13 };
+    // asinh of sqrt(|z| / 2), with |z| scaled by 2^-61 and the root by 2^30
+    const double v6 = mathri_hypot_cr(au * kd1, v * kd1);
+    const double arsh = mathri_asinh_cr(mathri_sqrt(v6) * kd2);
+    return (struct mathri_casin_core_r){ mathri_fabs(v), arsh + arsh };
   }
 }
 
 struct mathri_cacos_parts_parts_r { double r0; double r1; };
-static MATHRI_UNUSED struct mathri_cacos_parts_parts_r mathri_cacos_parts_parts(double p0, double p1) {
+static MATHRI_UNUSED struct mathri_cacos_parts_parts_r mathri_cacos_parts_parts(double u, double v) {
   MATHRI_FP_EXCEPT
-  const struct mathri_casin_core_r res = mathri_casin_core(mathri_fabs(p0), p1);
-  const double v0 = mathri_atan2_cr(res.r0, p0);
-  return (struct mathri_cacos_parts_parts_r){ mathri_fabs(v0), mathri_fabs(res.r1) };
+  const struct mathri_casin_core_r res = mathri_casin_core(mathri_fabs(u), v);
+  const double N = res.r0;
+  const double I_ = res.r1;
+  // the real part is atan2(N, u), with the sign of u
+  const double v0 = mathri_atan2_cr(N, u);
+  return (struct mathri_cacos_parts_parts_r){ mathri_fabs(v0), mathri_fabs(I_) };
 }
 
 struct mathri_cacosh_special_r { double r0; double r1; };
-static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED struct mathri_cacosh_special_r mathri_cacosh_special(double p0, double p1) {
+static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED struct mathri_cacosh_special_r mathri_cacosh_special(double x, double y) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[4] MATHRI_POOL_ALIGN(4 * sizeof(double)) = {0x1.921fb54442d18p1, 0x1.2d97c7f3321d2p1, 0x1.921fb54442d18p-1, 0x1.921fb54442d18p0};
   const double *k_f64 = k_f64_tab;
@@ -64,51 +72,52 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED struct mathri_cacosh_special_r 
   const double kd1 = k_f64[1];
   const double kd2 = k_f64[2];
   const double kd3 = k_f64[3];
+  // Annex G values where a part is infinite or NaN
   int v0;
-  if (mathri_abits64(p0) == UINT64_C(0x7ff0000000000000)) {
+  if (mathri_abits64(x) == UINT64_C(0x7ff0000000000000)) {
     v0 = 1;
   } else {
-    v0 = mathri_abits64(p1) == UINT64_C(0x7ff0000000000000);
+    v0 = mathri_abits64(y) == UINT64_C(0x7ff0000000000000);
   }
   double v1;
   if (v0) {
     v1 = mathri_double(UINT64_C(0x7ff0000000000000));
   } else {
-    v1 = p0 - p1;
+    v1 = x - y;
   }
   double v14;
-  if (UINT64_C(0x7fffffffffffffff) < mathri_bits64(p1)) {
+  if (UINT64_C(0x7fffffffffffffff) < mathri_bits64(y)) {
     double v7;
-    if (mathri_abits64(p0) == UINT64_C(0x7ff0000000000000)) {
+    if (mathri_abits64(x) == UINT64_C(0x7ff0000000000000)) {
       double v3;
-      if (mathri_abits64(p1) < UINT64_C(0x7ff0000000000000)) {
-        v3 = mathri_seld_lt64(UINT64_C(0x7fffffffffffffff), mathri_bits64(p0), kd0, 0.0);
+      if (mathri_abits64(y) < UINT64_C(0x7ff0000000000000)) {
+        v3 = mathri_seld_lt64(UINT64_C(0x7fffffffffffffff), mathri_bits64(x), kd0, 0.0);
       } else {
         double v2;
-        if (mathri_abits64(p1) == UINT64_C(0x7ff0000000000000)) {
-          v2 = mathri_seld_lt64(UINT64_C(0x7fffffffffffffff), mathri_bits64(p0), kd1, kd2);
+        if (mathri_abits64(y) == UINT64_C(0x7ff0000000000000)) {
+          v2 = mathri_seld_lt64(UINT64_C(0x7fffffffffffffff), mathri_bits64(x), kd1, kd2);
         } else {
-          v2 = p1 - p1;
+          v2 = y - y;
         }
         v3 = v2;
       }
       v7 = v3;
     } else {
       double v6;
-      if (mathri_abits64(p1) == UINT64_C(0x7ff0000000000000)) {
+      if (mathri_abits64(y) == UINT64_C(0x7ff0000000000000)) {
         double v4;
-        if (mathri_abits64(p0) < UINT64_C(0x7ff0000000000000)) {
+        if (mathri_abits64(x) < UINT64_C(0x7ff0000000000000)) {
           v4 = kd3;
         } else {
-          v4 = p0 - p0;
+          v4 = x - x;
         }
         v6 = v4;
       } else {
         double v5;
-        if (mathri_abits64(p0) == 0) {
+        if (mathri_abits64(x) == 0) {
           v5 = kd3;
         } else {
-          v5 = p0 - p1;
+          v5 = x - y;
         }
         v6 = v5;
       }
@@ -117,36 +126,36 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED struct mathri_cacosh_special_r 
     v14 = -v7;
   } else {
     double v13;
-    if (mathri_abits64(p0) == UINT64_C(0x7ff0000000000000)) {
+    if (mathri_abits64(x) == UINT64_C(0x7ff0000000000000)) {
       double v9;
-      if (mathri_abits64(p1) < UINT64_C(0x7ff0000000000000)) {
-        v9 = mathri_seld_lt64(UINT64_C(0x7fffffffffffffff), mathri_bits64(p0), kd0, 0.0);
+      if (mathri_abits64(y) < UINT64_C(0x7ff0000000000000)) {
+        v9 = mathri_seld_lt64(UINT64_C(0x7fffffffffffffff), mathri_bits64(x), kd0, 0.0);
       } else {
         double v8;
-        if (mathri_abits64(p1) == UINT64_C(0x7ff0000000000000)) {
-          v8 = mathri_seld_lt64(UINT64_C(0x7fffffffffffffff), mathri_bits64(p0), kd1, kd2);
+        if (mathri_abits64(y) == UINT64_C(0x7ff0000000000000)) {
+          v8 = mathri_seld_lt64(UINT64_C(0x7fffffffffffffff), mathri_bits64(x), kd1, kd2);
         } else {
-          v8 = p1 - p1;
+          v8 = y - y;
         }
         v9 = v8;
       }
       v13 = v9;
     } else {
       double v12;
-      if (mathri_abits64(p1) == UINT64_C(0x7ff0000000000000)) {
+      if (mathri_abits64(y) == UINT64_C(0x7ff0000000000000)) {
         double v10;
-        if (mathri_abits64(p0) < UINT64_C(0x7ff0000000000000)) {
+        if (mathri_abits64(x) < UINT64_C(0x7ff0000000000000)) {
           v10 = kd3;
         } else {
-          v10 = p0 - p0;
+          v10 = x - x;
         }
         v12 = v10;
       } else {
         double v11;
-        if (mathri_abits64(p0) == 0) {
+        if (mathri_abits64(x) == 0) {
           v11 = kd3;
         } else {
-          v11 = p0 - p1;
+          v11 = x - y;
         }
         v12 = v11;
       }
@@ -168,8 +177,11 @@ static MATHRI_NOINLINE struct mathri_c64 mathri_impl_cacosh_pe4(double x, double
     v0 = 0;
   }
   if (mathri_expect(v0, 1)) {
+    // acosh z has the parts of acos z exchanged, up to the signs
     const struct mathri_cacos_parts_parts_r res = mathri_cacos_parts_parts(x, mathri_fabs(y));
-    return (struct mathri_c64){ res.r1, mathri_negd_lt64(UINT64_C(0x7fffffffffffffff), mathri_bits64(y), res.r0) };
+    const double im = res.r0;
+    const double re = res.r1;
+    return (struct mathri_c64){ re, mathri_negd_lt64(UINT64_C(0x7fffffffffffffff), mathri_bits64(y), im) };
   } else {
     const struct mathri_cacosh_special_r res_1 = mathri_cacosh_special(x, y);
     return (struct mathri_c64){ res_1.r0, res_1.r1 };

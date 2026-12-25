@@ -4,53 +4,64 @@
 /* mathri_impl_cexpm1f_pn0: each part within 2^0 ulp of the modulus.
    Lean: Mathri.Complex.Expm1.F32.PN0.fn_spec */
 struct mathri_cexpm1f_d_r { double r0; double r1; };
-static MATHRI_UNUSED struct mathri_cexpm1f_d_r mathri_cexpm1f_d(double p0, double p1) {
+static MATHRI_UNUSED struct mathri_cexpm1f_d_r mathri_cexpm1f_d(double x, double y) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[2] MATHRI_POOL_ALIGN(2 * sizeof(double)) = {0x1.5ep9, -0.0};
   const double *k_f64 = k_f64_tab;
   MATHRI_OPAQUE(k_f64);
   const double kd0 = k_f64[0];
   const double kd1 = k_f64[1];
-  if (mathri_expect(mathri_abits64(p1) < UINT64_C(0x7ff0000000000000), 1)) {
-    if (mathri_expect(mathri_abits64(p1) == 0, 0)) {
-      const double v0 = mathri_expm1_cr(p0);
-      return (struct mathri_cexpm1f_d_r){ v0, p1 };
+  if (mathri_expect(mathri_abits64(y) < UINT64_C(0x7ff0000000000000), 1)) {
+    if (mathri_expect(mathri_abits64(y) == 0, 0)) {
+      // y = +-0: B^x - 1, correctly rounded, and y itself.
+      const double v0 = mathri_expm1_cr(x);
+      return (struct mathri_cexpm1f_d_r){ v0, y };
     } else {
-      const double v1 = mathri_cos_cr(p1);
-      const double v2 = mathri_sin_cr(p1);
-      if (mathri_expect(mathri_abits64(p0) < UINT64_C(0x7ff0000000000000), 1)) {
-        if (mathri_expect(kd0 < p0, 0)) {
-          const double v3 = mathri_exp_cr(p0 * 0x1p-1);
-          return (struct mathri_cexpm1f_d_r){ v3 * v1 * v3, v3 * v2 * v3 };
+      // y finite: (c, s) = (cos, sin)(y*log B), then the cases of x.
+      const double c = mathri_cos_cr(y);
+      const double s = mathri_sin_cr(y);
+      if (mathri_expect(mathri_abits64(x) < UINT64_C(0x7ff0000000000000), 1)) {
+        if (mathri_expect(kd0 < x, 0)) {
+          // B^x may overflow where a part does not: (B^(x/2) * cos) * B^(x/2), the -1 below an ulp.
+          const double e = mathri_exp_cr(x * 0x1p-1);
+          return (struct mathri_cexpm1f_d_r){ e * c * e, e * s * e };
         } else {
-          const double v5 = mathri_exp_cr(p0);
-          double v7;
-          if (v1 < 0.0) {
-            v7 = v5 * v1 - 0x1p0;
+          // e^x*cos y - 1 and e^x*sin y, written so that the real part does not cancel.
+          const double e_1 = mathri_exp_cr(x);
+          double v5;
+          if (c < 0.0) {
+            v5 = e_1 * c - 0x1p0;
           } else {
-            const double v6 = mathri_expm1_cr(p0);
-            v7 = v6 * v1 - v2 * v2 / (0x1p0 + v1);
+            const double v4 = mathri_expm1_cr(x);
+            v5 = v4 * c - s * s / (0x1p0 + c);
           }
-          return (struct mathri_cexpm1f_d_r){ v7, v5 * v2 };
+          return (struct mathri_cexpm1f_d_r){ v5, e_1 * s };
         }
       } else {
-        if (mathri_bits64(p0) == UINT64_C(0xfff0000000000000)) {
-          return (struct mathri_cexpm1f_d_r){ -0x1p0, mathri_seld_ltd(v2, 0.0, kd1, 0.0) };
+        // x infinite or NaN; signs from cos y and sin y.
+        if (mathri_bits64(x) == UINT64_C(0xfff0000000000000)) {
+          // x = -inf: -1 and a zero.
+          return (struct mathri_cexpm1f_d_r){ -0x1p0, mathri_seld_ltd(s, 0.0, kd1, 0.0) };
         } else {
-          if (mathri_bits64(p0) == UINT64_C(0x7ff0000000000000)) {
-            return (struct mathri_cexpm1f_d_r){ mathri_seld_ltd(v1, 0.0, mathri_double(UINT64_C(0xfff0000000000000)), mathri_double(UINT64_C(0x7ff0000000000000))), mathri_seld_ltd(v2, 0.0, mathri_double(UINT64_C(0xfff0000000000000)), mathri_double(UINT64_C(0x7ff0000000000000))) };
+          if (mathri_bits64(x) == UINT64_C(0x7ff0000000000000)) {
+            // x = +inf: infinities.
+            return (struct mathri_cexpm1f_d_r){ mathri_seld_ltd(c, 0.0, mathri_double(UINT64_C(0xfff0000000000000)), mathri_double(UINT64_C(0x7ff0000000000000))), mathri_seld_ltd(s, 0.0, mathri_double(UINT64_C(0xfff0000000000000)), mathri_double(UINT64_C(0x7ff0000000000000))) };
           } else {
-            return (struct mathri_cexpm1f_d_r){ p0, p0 };
+            // x NaN.
+            return (struct mathri_cexpm1f_d_r){ x, x };
           }
         }
       }
     }
   } else {
-    if (mathri_bits64(p0) == UINT64_C(0xfff0000000000000)) {
+    // y infinite or NaN.
+    if (mathri_bits64(x) == UINT64_C(0xfff0000000000000)) {
+      // x = -inf: -1 and +0.
       return (struct mathri_cexpm1f_d_r){ -0x1p0, 0.0 };
     } else {
-      const double v9 = p1 - p1;
-      return (struct mathri_cexpm1f_d_r){ mathri_seld_lt64(mathri_abits64(p0), UINT64_C(0x7ff0000000000000), v9, p0), v9 };
+      // y - y is NaN and raises invalid for an infinite y.
+      const double d = y - y;
+      return (struct mathri_cexpm1f_d_r){ mathri_seld_lt64(mathri_abits64(x), UINT64_C(0x7ff0000000000000), d, x), d };
     }
   }
 }
@@ -59,8 +70,11 @@ MATHRI_RM_RETRYR2(static MATHRI_NOINLINE, struct mathri_c32, float, mathri_impl_
 static MATHRI_NOINLINE struct mathri_c32 mathri_impl_cexpm1f_pn0(float x, float y) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_cexpm1f_pn0, x, y);
+  // The binary64 function, each part rounded once to binary32.
   const struct mathri_cexpm1f_d_r res = mathri_cexpm1f_d(mathri_f2d(x), mathri_f2d(y));
-  return (struct mathri_c32){ mathri_d2f(res.r0), mathri_d2f(res.r1) };
+  const double re = res.r0;
+  const double im = res.r1;
+  return (struct mathri_c32){ mathri_d2f(re), mathri_d2f(im) };
 }
 
 MATHRI_CGRID32_pn0(MATHRI_CDEF32, cexpm1f, mathri_impl_cexpm1f_pn0)

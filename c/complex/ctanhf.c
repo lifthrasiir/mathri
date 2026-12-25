@@ -17,69 +17,74 @@ static MATHRI_NOINLINE struct mathri_c32 mathri_impl_ctanhf_pe0(float x, float y
   const double kd0 = k_f64[0];
   if ((mathri_bits(x) & 0x7fffffff) < 0x7f800000) {
     if ((mathri_bits(y) & 0x7fffffff) < 0x7f800000) {
-      const double v0 = mathri_sin_cr(mathri_f2d(y));
-      const double v1 = mathri_cos_cr(mathri_f2d(y));
+      const double s = mathri_sin_cr(mathri_f2d(y));
+      const double c = mathri_cos_cr(mathri_f2d(y));
       if (mathri_fabsf(x) < kf0) {
-        const double v2 = mathri_sinh_cr(mathri_f2d(x));
-        const double v3 = mathri_cosh_cr(mathri_f2d(x));
-        const double v4 = v2 * v2 + v1 * v1;
-        float v5;
+        // D = sinh^2 x + cos^2 y, re = sinh x cosh x / D, im = sin y cos y / D.
+        const double sh = mathri_sinh_cr(mathri_f2d(x));
+        const double ch = mathri_cosh_cr(mathri_f2d(x));
+        const double D = sh * sh + c * c;
+        float v0;
         if ((mathri_bits(x) & 0x7fffffff) == 0) {
-          v5 = x;
+          v0 = x;
         } else {
-          v5 = mathri_d2f(v2 * v3 / v4);
+          v0 = mathri_d2f(sh * ch / D);
         }
-        float v6;
+        float v1;
         if ((mathri_bits(y) & 0x7fffffff) == 0) {
-          v6 = y;
+          v1 = y;
         } else {
-          v6 = mathri_d2f(v0 * v1 / v4);
+          v1 = mathri_d2f(s * c / D);
         }
-        return (struct mathri_c32){ v5, v6 };
+        return (struct mathri_c32){ v0, v1 };
       } else {
-        float v9;
+        // |x| >= 64: re = +-1, and im = sin y cos y 2^-200, below 2^-177, which keeps the sign.
+        float v4;
         if ((mathri_bits(y) & 0x7fffffff) == 0) {
-          v9 = y;
+          v4 = y;
         } else {
-          v9 = mathri_d2f(v0 * v1 * kd0);
+          v4 = mathri_d2f(s * c * kd0);
         }
-        return (struct mathri_c32){ mathri_self_ltf(x, 0.0f, -0x1p0f, 0x1p0f), v9 };
+        return (struct mathri_c32){ mathri_self_ltf(x, 0.0f, -0x1p0f, 0x1p0f), v4 };
       }
     } else {
-      float v12;
+      // y infinite or NaN, x finite: NaN, invalid for an infinite y; re = x where x = +-0.
+      float v7;
       if (mathri_expect((mathri_bits(x) & 0x7fffffff) == 0, 1)) {
-        v12 = x;
+        v7 = x;
       } else {
-        v12 = mathri_float(0x7fc00000);
+        v7 = mathri_float(0x7fc00000);
       }
       mathri_flag_invalid_f(y);
-      return (struct mathri_c32){ v12, mathri_float(0x7fc00000) };
+      return (struct mathri_c32){ v7, mathri_float(0x7fc00000) };
     }
   } else {
     if ((mathri_bits(x) & 0x7fffffff) == 0x7f800000) {
-      float v16;
+      // x = +-inf: re = +-1, im a zero with the sign of sin y cos y, +0 for y not finite.
+      float v11;
       if ((mathri_bits(y) & 0x7fffffff) == 0) {
-        v16 = y;
+        v11 = y;
       } else {
-        float v15;
+        float v10;
         if ((mathri_bits(y) & 0x7fffffff) < 0x7f800000) {
-          const double v13 = mathri_sin_cr(mathri_f2d(y));
-          const double v14 = mathri_cos_cr(mathri_f2d(y));
-          v15 = mathri_self_ltd(v13 * v14, 0.0, -0.0f, 0.0f);
+          const double v8 = mathri_sin_cr(mathri_f2d(y));
+          const double v9 = mathri_cos_cr(mathri_f2d(y));
+          v10 = mathri_self_ltd(v8 * v9, 0.0, -0.0f, 0.0f);
         } else {
-          v15 = 0.0f;
+          v10 = 0.0f;
         }
-        v16 = v15;
+        v11 = v10;
       }
-      return (struct mathri_c32){ mathri_self_eq32(mathri_bits(x), 0x7f800000, 0x1p0f, -0x1p0f), v16 };
+      return (struct mathri_c32){ mathri_self_eq32(mathri_bits(x), 0x7f800000, 0x1p0f, -0x1p0f), v11 };
     } else {
-      float v17;
+      // x NaN: NaN, but im = y where y = +-0.
+      float v12;
       if (mathri_expect((mathri_bits(y) & 0x7fffffff) == 0, 1)) {
-        v17 = y;
+        v12 = y;
       } else {
-        v17 = mathri_float(0x7fc00000);
+        v12 = mathri_float(0x7fc00000);
       }
-      return (struct mathri_c32){ mathri_float(0x7fc00000), v17 };
+      return (struct mathri_c32){ mathri_float(0x7fc00000), v12 };
     }
   }
 }

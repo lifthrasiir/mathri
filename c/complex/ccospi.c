@@ -4,42 +4,45 @@
 /* mathri_impl_ccospi_pe4: each part within 2^4 ulp.
    Lean: Mathri.Complex.Pi.ccospi_sound */
 struct mathri_ccoshpi_special_r { double r0; double r1; };
-static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED struct mathri_ccoshpi_special_r mathri_ccoshpi_special(double p0, double p1) {
+static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED struct mathri_ccoshpi_special_r mathri_ccoshpi_special(double x, double y) {
   MATHRI_FP_EXCEPT
-  if (mathri_abits64(p1) < UINT64_C(0x7ff0000000000000)) {
-    if (mathri_abits64(p1) == 0) {
-      return (struct mathri_ccoshpi_special_r){ p0 * p0, mathri_negd_lt64(UINT64_C(0x7fffffffffffffff), mathri_bits64(p0), p1) };
+  if (mathri_abits64(y) < UINT64_C(0x7ff0000000000000)) {
+    if (mathri_abits64(y) == 0) {
+      // y = +-0, x infinite or NaN: x*x, and a zero with the sign of x times that of y.
+      return (struct mathri_ccoshpi_special_r){ x * x, mathri_negd_lt64(UINT64_C(0x7fffffffffffffff), mathri_bits64(x), y) };
     } else {
-      const double v0 = mathri_cospi_cr(p1);
-      const double v1 = mathri_sinpi_cr(p1);
-      double v2;
-      if (mathri_abits64(v0) == 0) {
-        v2 = v0;
+      // y finite, x infinite or NaN: x*x*cos(pi*y) and x*sin(pi*y), a zero cos or sin kept.
+      const double c = mathri_cospi_cr(y);
+      const double s = mathri_sinpi_cr(y);
+      double v0;
+      if (mathri_abits64(c) == 0) {
+        v0 = c;
       } else {
-        v2 = p0 * p0 * v0;
+        v0 = x * x * c;
       }
-      double v3;
-      if (mathri_abits64(v1) == 0) {
-        v3 = v1;
+      double v1;
+      if (mathri_abits64(s) == 0) {
+        v1 = s;
       } else {
-        v3 = p0 * v1;
+        v1 = x * s;
       }
-      return (struct mathri_ccoshpi_special_r){ v2, v3 };
+      return (struct mathri_ccoshpi_special_r){ v0, v1 };
     }
   } else {
-    const double v6 = p1 - p1;
-    double v7;
-    if (mathri_abits64(p0) < UINT64_C(0x7ff0000000000000)) {
-      v7 = v6;
+    // y infinite or NaN: y - y is NaN and raises invalid for an infinite y.
+    const double d = y - y;
+    double v4;
+    if (mathri_abits64(x) < UINT64_C(0x7ff0000000000000)) {
+      v4 = d;
     } else {
-      v7 = p0 * p0;
+      v4 = x * x;
     }
-    return (struct mathri_ccoshpi_special_r){ v7, mathri_seld_eq64(mathri_abits64(p0), 0, p0, v6) };
+    return (struct mathri_ccoshpi_special_r){ v4, mathri_seld_eq64(mathri_abits64(x), 0, x, d) };
   }
 }
 
 struct mathri_ccoshpi_pe4_parts_r { double r0; double r1; };
-static MATHRI_UNUSED struct mathri_ccoshpi_pe4_parts_r mathri_ccoshpi_pe4_parts(double p0, double p1) {
+static MATHRI_UNUSED struct mathri_ccoshpi_pe4_parts_r mathri_ccoshpi_pe4_parts(double x, double y) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[11] MATHRI_POOL_ALIGN(11 * sizeof(double)) = {0x1.bcp7, 0x1.9p9, 0x1.9p8, 0x1p-4, 0x1p-900, 0x1p-100, 0x1p100, 0x1.921fb54442d18p1, 0x1.1a62633145c07p-53, 0x1.ep8, -0x1.ep8};
   const double *k_f64 = k_f64_tab;
@@ -56,61 +59,67 @@ static MATHRI_UNUSED struct mathri_ccoshpi_pe4_parts_r mathri_ccoshpi_pe4_parts(
   const double kd9 = k_f64[9];
   const double kd10 = k_f64[10];
   int v0;
-  if (mathri_abits64(p1) < UINT64_C(0x7ff0000000000000)) {
-    v0 = mathri_abits64(p0) < UINT64_C(0x7ff0000000000000);
+  if (mathri_abits64(y) < UINT64_C(0x7ff0000000000000)) {
+    v0 = mathri_abits64(x) < UINT64_C(0x7ff0000000000000);
   } else {
     v0 = 0;
   }
   if (mathri_expect(v0, 1)) {
-    const double v16 = p0;
-    double v1;
-    if (kd9 < v16) {
-      v1 = kd9;
+    // p + l = pi*a, a = x cut to +-480, as a double-double.
+    const double w = x;
+    double a;
+    if (kd9 < w) {
+      a = kd9;
     } else {
-      v1 = mathri_maxd(v16, kd10);
+      a = mathri_maxd(w, kd10);
     }
-    const double v2 = kd7 * v1;
+    const double p = kd7 * a;
     // Dekker's product without FMA: the error a*b - p of p = RN(a*b). a and b are split into
     // 26-bit heads (ah, bh) and tails (al, bl).
     const double ah = mathri_double(((mathri_bits64(kd7) + 0x4000000) >> 27) << 27);
-    const double bh = mathri_double(((mathri_bits64(v1) + 0x4000000) >> 27) << 27);
+    const double bh = mathri_double(((mathri_bits64(a) + 0x4000000) >> 27) << 27);
     const double al = kd7 - ah;
-    const double bl = v1 - bh;
-    const double v3 = ah * bh - v2 + (ah * bl + al * bh) + al * bl + kd8 * v1;
-    const double v4 = mathri_cospi_cr(p1);
-    double v13;
-    if (mathri_expect(mathri_negd_ltd(p1, 0.0, p1) < kd4, 0)) {
-      v13 = p1 * kd6;
+    const double bl = a - bh;
+    const double l = ah * bh - p + (ah * bl + al * bh) + al * bl + kd8 * a;
+    const double c = mathri_cospi_cr(y);
+    // Tiny y: sinpi at y*2^100, and k = 2^-100 undoes the scale in the product.
+    double v7;
+    if (mathri_expect(mathri_negd_ltd(y, 0.0, y) < kd4, 0)) {
+      v7 = y * kd6;
     } else {
-      v13 = p1;
+      v7 = y;
     }
-    const double v5 = mathri_sinpi_cr(v13);
-    double v6;
-    if (mathri_expect(mathri_negd_ltd(p1, 0.0, p1) < kd4, 0)) {
-      v6 = kd5;
+    const double s = mathri_sinpi_cr(v7);
+    double k;
+    if (mathri_expect(mathri_negd_ltd(y, 0.0, y) < kd4, 0)) {
+      k = kd5;
     } else {
-      v6 = 0x1p0;
+      k = 0x1p0;
     }
-    if (mathri_expect(kd0 < mathri_negd_ltd(v1, 0.0, v1), 0)) {
+    if (mathri_expect(kd0 < mathri_negd_ltd(a, 0.0, a), 0)) {
+      // sinh and cosh are +-e^|p+l|/2, which may overflow where a part does not. A part is
+      // ((g*e^400) * e^(|p+l|-800)) * (H*k), g = cos or sin of pi*y, H = e^400/2.
       const double A = mathri_exp_cr(kd2);
-      const double B0 = mathri_exp_cr(mathri_negd_ltd(v2, 0.0, v2) - kd1);
-      const double B = B0 + B0 * mathri_negd_ltd(v1, 0.0, v3);
+      const double B0 = mathri_exp_cr(mathri_negd_ltd(p, 0.0, p) - kd1);
+      const double B = B0 + B0 * mathri_negd_ltd(a, 0.0, l);
       const double H = A * 0x1p-1;
-      return (struct mathri_ccoshpi_pe4_parts_r){ v4 * A * B * H, mathri_negd_ltd(v1, 0.0, v5) * A * B * (H * v6) };
+      return (struct mathri_ccoshpi_pe4_parts_r){ c * A * B * H, mathri_negd_ltd(a, 0.0, s) * A * B * (H * k) };
     } else {
-      const double S0 = mathri_sinh_cr(v2);
-      const double C0 = mathri_cosh_cr(v2);
+      // sinh and cosh of p + l from those of p, corrected to first order in l.
+      const double S0 = mathri_sinh_cr(p);
+      const double C0 = mathri_cosh_cr(p);
       double S;
-      if (mathri_negd_ltd(v1, 0.0, v1) < kd3) {
+      if (mathri_negd_ltd(a, 0.0, a) < kd3) {
         S = S0;
       } else {
-        S = S0 + C0 * v3;
+        S = S0 + C0 * l;
       }
-      const double C = C0 + S0 * v3;
-      return (struct mathri_ccoshpi_pe4_parts_r){ C * v4, S * v5 * v6 };
+      const double C = C0 + S0 * l;
+      return (struct mathri_ccoshpi_pe4_parts_r){ C * c, S * s * k };
     }
   } else {
-    const struct mathri_ccoshpi_special_r res = mathri_ccoshpi_special(p0, p1);
+    // An infinite or NaN argument.
+    const struct mathri_ccoshpi_special_r res = mathri_ccoshpi_special(x, y);
     return (struct mathri_ccoshpi_pe4_parts_r){ res.r0, res.r1 };
   }
 }
@@ -119,6 +128,7 @@ MATHRI_RM_RETRYR2(static MATHRI_NOINLINE, struct mathri_c64, double, mathri_impl
 static MATHRI_NOINLINE struct mathri_c64 mathri_impl_ccospi_pe4(double x, double y) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_ccospi_pe4, x, y);
+  // g(-y, x).
   const struct mathri_ccoshpi_pe4_parts_r res = mathri_ccoshpi_pe4_parts(-y, x);
   return (struct mathri_c64){ res.r0, res.r1 };
 }

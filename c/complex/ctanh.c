@@ -17,94 +17,104 @@ static MATHRI_NOINLINE struct mathri_c64 mathri_impl_ctanh_pe4(double x, double 
   const double kd4 = k_f64[4];
   if (mathri_abits64(x) < UINT64_C(0x7ff0000000000000)) {
     if (mathri_abits64(y) < UINT64_C(0x7ff0000000000000)) {
-      const double v0 = mathri_cos_cr(y);
-      double v1;
+      // c = cos y and sc = sin y cos y, with sin y = y below 2^-30.
+      const double c = mathri_cos_cr(y);
+      double sc;
       if (mathri_negd_ltd(y, 0.0, y) < kd1) {
-        v1 = y;
+        sc = y;
       } else {
-        const double v12 = mathri_sin_cr(y);
-        v1 = v12 * v0;
+        const double v8 = mathri_sin_cr(y);
+        sc = v8 * c;
       }
       if (mathri_negd_ltd(x, 0.0, x) < kd0) {
-        const double v2 = mathri_sinh_cr(x);
-        const double D = v2 * v2 + v0 * v0;
-        double v5;
+        // D = sinh^2 x + cos^2 y, re = sinh x cosh x / D, im = sin y cos y / D. Below 2^-30 the
+        // product sinh x cosh x is x.
+        const double sh = mathri_sinh_cr(x);
+        const double D = sh * sh + c * c;
+        double v2;
         if (mathri_abits64(x) == 0) {
-          v5 = x;
+          v2 = x;
         } else {
-          double v4;
+          double v1;
           if (mathri_negd_ltd(x, 0.0, x) < kd1) {
-            v4 = x;
+            v1 = x;
           } else {
-            const double v3 = mathri_cosh_cr(x);
-            v4 = v2 * v3;
+            const double v0 = mathri_cosh_cr(x);
+            v1 = sh * v0;
           }
-          v5 = v4 / D;
+          v2 = v1 / D;
         }
-        double v6;
+        double v3;
         if (mathri_abits64(y) == 0) {
-          v6 = y;
+          v3 = y;
         } else {
-          v6 = v1 / D;
+          v3 = sc / D;
         }
-        return (struct mathri_c64){ v5, v6 };
+        return (struct mathri_c64){ v2, v3 };
       } else {
-        double v11;
+        // |x| >= 350: re = +-1. From 700 up im is below the least subnormal and keeps only the
+        // sign.
+        double v7;
         if (mathri_abits64(y) == 0) {
-          v11 = y;
+          v7 = y;
         } else {
-          double v10;
+          double v6;
           if (mathri_negd_ltd(x, 0.0, x) < kd2) {
-            const double v8 = mathri_sinh_cr(x);
-            v10 = v1 / v8 / v8;
+            // Here im = sin y cos y / sinh^2 x, divided twice.
+            const double sh_1 = mathri_sinh_cr(x);
+            v6 = sc / sh_1 / sh_1;
           } else {
-            v10 = v1 * kd3;
+            v6 = sc * kd3;
           }
-          v11 = v10;
+          v7 = v6;
         }
-        return (struct mathri_c64){ mathri_seld_ltd(x, 0.0, -0x1p0, 0x1p0), v11 };
+        return (struct mathri_c64){ mathri_seld_ltd(x, 0.0, -0x1p0, 0x1p0), v7 };
       }
     } else {
-      double v15;
+      // y infinite or NaN, x finite: NaN, invalid for an infinite y; re = x where x = +-0.
+      double v11;
       if (mathri_expect(mathri_abits64(x) == 0, 1)) {
-        v15 = x;
+        v11 = x;
       } else {
-        v15 = mathri_double(UINT64_C(0x7ff8000000000000));
+        v11 = mathri_double(UINT64_C(0x7ff8000000000000));
       }
       mathri_flag_invalid_d(y);
-      return (struct mathri_c64){ v15, mathri_double(UINT64_C(0x7ff8000000000000)) };
+      return (struct mathri_c64){ v11, mathri_double(UINT64_C(0x7ff8000000000000)) };
     }
   } else {
     if (mathri_abits64(x) == UINT64_C(0x7ff0000000000000)) {
-      double v20;
+      // x = +-inf: re = +-1, im a zero with the sign of sin y cos y, +0 for y not finite.
+      double v16;
       if (mathri_abits64(y) == 0) {
-        v20 = y;
+        v16 = y;
       } else {
-        double v19;
+        double v15;
         if (mathri_abits64(y) < UINT64_C(0x7ff0000000000000)) {
-          double v18;
+          // sin y cos y, which is y below 2^-30.
+          double v14;
           if (mathri_negd_ltd(y, 0.0, y) < kd1) {
-            v18 = y;
+            v14 = y;
           } else {
-            const double v16 = mathri_sin_cr(y);
-            const double v17 = mathri_cos_cr(y);
-            v18 = v16 * v17;
+            const double v12 = mathri_sin_cr(y);
+            const double v13 = mathri_cos_cr(y);
+            v14 = v12 * v13;
           }
-          v19 = mathri_seld_ltd(v18, 0.0, kd4, 0.0);
+          v15 = mathri_seld_ltd(v14, 0.0, kd4, 0.0);
         } else {
-          v19 = 0.0;
+          v15 = 0.0;
         }
-        v20 = v19;
+        v16 = v15;
       }
-      return (struct mathri_c64){ mathri_seld_eq64(mathri_bits64(x), UINT64_C(0x7ff0000000000000), 0x1p0, -0x1p0), v20 };
+      return (struct mathri_c64){ mathri_seld_eq64(mathri_bits64(x), UINT64_C(0x7ff0000000000000), 0x1p0, -0x1p0), v16 };
     } else {
-      double v21;
+      // x NaN: NaN, but im = y where y = +-0.
+      double v17;
       if (mathri_expect(mathri_abits64(y) == 0, 1)) {
-        v21 = y;
+        v17 = y;
       } else {
-        v21 = mathri_double(UINT64_C(0x7ff8000000000000));
+        v17 = mathri_double(UINT64_C(0x7ff8000000000000));
       }
-      return (struct mathri_c64){ mathri_double(UINT64_C(0x7ff8000000000000)), v21 };
+      return (struct mathri_c64){ mathri_double(UINT64_C(0x7ff8000000000000)), v17 };
     }
   }
 }

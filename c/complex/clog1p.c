@@ -3,142 +3,154 @@
 
 /* mathri_impl_clog1p_pe3: each part within 2^3 ulp.
    Lean: Mathri.Complex.Log1p.clog1pPE3 */
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_clog_norm(double p0, double p1) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_clog_norm(double a, double b) {
   MATHRI_FP_EXCEPT
-  return p0 * p0 + p1 * p1;
+  return a * a + b * b;
 }
 
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_clog_sum3(double p0, double p1, double p2) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_clog_sum3(double p, double q, double r) {
   MATHRI_FP_EXCEPT
-  const double v0 = p0 + p1;
-  const double v1 = v0 - p0;
-  const double v2 = p0 - (v0 - v1) + (p1 - v1);
-  const double v3 = v0 + p2;
-  const double v4 = v3 - v0;
-  const double v5 = v0 - (v3 - v4) + (p2 - v4);
-  return v3 + (v2 + v5);
+  // 2Sum of p and q: a and its error a_lo
+  const double a = p + q;
+  const double a_bb = a - p;
+  const double a_lo = p - (a - a_bb) + (q - a_bb);
+  // 2Sum of a and r: b and its error b_lo
+  const double b = a + r;
+  const double b_bb = b - a;
+  const double b_lo = a - (b - b_bb) + (r - b_bb);
+  // both error terms go into the last addition
+  return b + (a_lo + b_lo);
 }
 
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_clog_sum5_0(double p0, double p1, double p2, double p3, double p4) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_clog_sum5_0(double q1, double q2, double q3, double q4, double q5) {
   MATHRI_FP_EXCEPT
-  return p4 + (p0 + p1 + p2 + p3);
+  // after the passes, add from the smallest term up to the largest
+  return q5 + (q1 + q2 + q3 + q4);
 }
 
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_clog_sum5_1(double p0, double p1, double p2, double p3, double p4) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_clog_sum5_1(double q1, double q2, double q3, double q4, double q5) {
   MATHRI_FP_EXCEPT
-  const double v0 = p0 + p1;
-  const double v1 = v0 - p0;
-  const double v2 = p0 - (v0 - v1) + (p1 - v1);
-  const double v3 = v0 + p2;
-  const double v4 = v3 - v0;
-  const double v5 = v0 - (v3 - v4) + (p2 - v4);
-  const double v6 = v3 + p3;
-  const double v7 = v6 - v3;
-  const double v8 = v3 - (v6 - v7) + (p3 - v7);
-  const double v9 = v6 + p4;
-  const double v10 = v9 - v6;
-  const double v11 = v6 - (v9 - v10) + (p4 - v10);
-  return mathri_clog_sum5_0(v2, v5, v8, v11, v9);
+  // one pass of 2Sum over q1..q5: the sum d and the four errors, unchanged in total
+  const double a = q1 + q2;
+  const double a_bb = a - q1;
+  const double a_lo = q1 - (a - a_bb) + (q2 - a_bb);
+  const double b = a + q3;
+  const double b_bb = b - a;
+  const double b_lo = a - (b - b_bb) + (q3 - b_bb);
+  const double c = b + q4;
+  const double c_bb = c - b;
+  const double c_lo = b - (c - c_bb) + (q4 - c_bb);
+  const double d = c + q5;
+  const double d_bb = d - c;
+  const double d_lo = c - (d - d_bb) + (q5 - d_bb);
+  return mathri_clog_sum5_0(a_lo, b_lo, c_lo, d_lo, d);
 }
 
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_clog_sum5_2(double p0, double p1, double p2, double p3, double p4) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_clog_sum5_2(double q1, double q2, double q3, double q4, double q5) {
   MATHRI_FP_EXCEPT
-  const double v0 = p0 + p1;
-  const double v1 = v0 - p0;
-  const double v2 = p0 - (v0 - v1) + (p1 - v1);
-  const double v3 = v0 + p2;
-  const double v4 = v3 - v0;
-  const double v5 = v0 - (v3 - v4) + (p2 - v4);
-  const double v6 = v3 + p3;
-  const double v7 = v6 - v3;
-  const double v8 = v3 - (v6 - v7) + (p3 - v7);
-  const double v9 = v6 + p4;
-  const double v10 = v9 - v6;
-  const double v11 = v6 - (v9 - v10) + (p4 - v10);
-  return mathri_clog_sum5_1(v2, v5, v8, v11, v9);
+  // one pass of 2Sum over q1..q5: the sum d and the four errors, unchanged in total
+  const double a = q1 + q2;
+  const double a_bb = a - q1;
+  const double a_lo = q1 - (a - a_bb) + (q2 - a_bb);
+  const double b = a + q3;
+  const double b_bb = b - a;
+  const double b_lo = a - (b - b_bb) + (q3 - b_bb);
+  const double c = b + q4;
+  const double c_bb = c - b;
+  const double c_lo = b - (c - c_bb) + (q4 - c_bb);
+  const double d = c + q5;
+  const double d_bb = d - c;
+  const double d_lo = c - (d - d_bb) + (q5 - d_bb);
+  return mathri_clog_sum5_1(a_lo, b_lo, c_lo, d_lo, d);
 }
 
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_clog_sum5_3(double p0, double p1, double p2, double p3, double p4) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_clog_sum5_3(double q1, double q2, double q3, double q4, double q5) {
   MATHRI_FP_EXCEPT
-  const double v0 = p0 + p1;
-  const double v1 = v0 - p0;
-  const double v2 = p0 - (v0 - v1) + (p1 - v1);
-  const double v3 = v0 + p2;
-  const double v4 = v3 - v0;
-  const double v5 = v0 - (v3 - v4) + (p2 - v4);
-  const double v6 = v3 + p3;
-  const double v7 = v6 - v3;
-  const double v8 = v3 - (v6 - v7) + (p3 - v7);
-  const double v9 = v6 + p4;
-  const double v10 = v9 - v6;
-  const double v11 = v6 - (v9 - v10) + (p4 - v10);
-  return mathri_clog_sum5_2(v2, v5, v8, v11, v9);
+  // one pass of 2Sum over q1..q5: the sum d and the four errors, unchanged in total
+  const double a = q1 + q2;
+  const double a_bb = a - q1;
+  const double a_lo = q1 - (a - a_bb) + (q2 - a_bb);
+  const double b = a + q3;
+  const double b_bb = b - a;
+  const double b_lo = a - (b - b_bb) + (q3 - b_bb);
+  const double c = b + q4;
+  const double c_bb = c - b;
+  const double c_lo = b - (c - c_bb) + (q4 - c_bb);
+  const double d = c + q5;
+  const double d_bb = d - c;
+  const double d_lo = c - (d - d_bb) + (q5 - d_bb);
+  return mathri_clog_sum5_2(a_lo, b_lo, c_lo, d_lo, d);
 }
 
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_clog_sum5_4(double p0, double p1, double p2, double p3, double p4) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_clog_sum5_4(double q1, double q2, double q3, double q4, double q5) {
   MATHRI_FP_EXCEPT
-  const double v0 = p0 + p1;
-  const double v1 = v0 - p0;
-  const double v2 = p0 - (v0 - v1) + (p1 - v1);
-  const double v3 = v0 + p2;
-  const double v4 = v3 - v0;
-  const double v5 = v0 - (v3 - v4) + (p2 - v4);
-  const double v6 = v3 + p3;
-  const double v7 = v6 - v3;
-  const double v8 = v3 - (v6 - v7) + (p3 - v7);
-  const double v9 = v6 + p4;
-  const double v10 = v9 - v6;
-  const double v11 = v6 - (v9 - v10) + (p4 - v10);
-  return mathri_clog_sum5_3(v2, v5, v8, v11, v9);
+  // one pass of 2Sum over q1..q5: the sum d and the four errors, unchanged in total
+  const double a = q1 + q2;
+  const double a_bb = a - q1;
+  const double a_lo = q1 - (a - a_bb) + (q2 - a_bb);
+  const double b = a + q3;
+  const double b_bb = b - a;
+  const double b_lo = a - (b - b_bb) + (q3 - b_bb);
+  const double c = b + q4;
+  const double c_bb = c - b;
+  const double c_lo = b - (c - c_bb) + (q4 - c_bb);
+  const double d = c + q5;
+  const double d_bb = d - c;
+  const double d_lo = c - (d - d_bb) + (q5 - d_bb);
+  return mathri_clog_sum5_3(a_lo, b_lo, c_lo, d_lo, d);
 }
 
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_clog_sum5_5(double p0, double p1, double p2, double p3, double p4) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_clog_sum5_5(double q1, double q2, double q3, double q4, double q5) {
   MATHRI_FP_EXCEPT
-  const double v0 = p0 + p1;
-  const double v1 = v0 - p0;
-  const double v2 = p0 - (v0 - v1) + (p1 - v1);
-  const double v3 = v0 + p2;
-  const double v4 = v3 - v0;
-  const double v5 = v0 - (v3 - v4) + (p2 - v4);
-  const double v6 = v3 + p3;
-  const double v7 = v6 - v3;
-  const double v8 = v3 - (v6 - v7) + (p3 - v7);
-  const double v9 = v6 + p4;
-  const double v10 = v9 - v6;
-  const double v11 = v6 - (v9 - v10) + (p4 - v10);
-  return mathri_clog_sum5_4(v2, v5, v8, v11, v9);
+  // one pass of 2Sum over q1..q5: the sum d and the four errors, unchanged in total
+  const double a = q1 + q2;
+  const double a_bb = a - q1;
+  const double a_lo = q1 - (a - a_bb) + (q2 - a_bb);
+  const double b = a + q3;
+  const double b_bb = b - a;
+  const double b_lo = a - (b - b_bb) + (q3 - b_bb);
+  const double c = b + q4;
+  const double c_bb = c - b;
+  const double c_lo = b - (c - c_bb) + (q4 - c_bb);
+  const double d = c + q5;
+  const double d_bb = d - c;
+  const double d_lo = c - (d - d_bb) + (q5 - d_bb);
+  return mathri_clog_sum5_4(a_lo, b_lo, c_lo, d_lo, d);
 }
 
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_clog_dk(double p0, double p1, double p2) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_clog_dk(double a, double b, double p) {
   MATHRI_FP_EXCEPT
   // Dekker's product without FMA: the error a*b - p of p = RN(a*b). a and b are split into
   // 26-bit heads (ah, bh) and tails (al, bl).
-  const double ah = mathri_double(((mathri_bits64(p0) + 0x4000000) >> 27) << 27);
-  const double bh = mathri_double(((mathri_bits64(p1) + 0x4000000) >> 27) << 27);
-  const double al = p0 - ah;
-  const double bl = p1 - bh;
-  return ah * bh - p2 + (ah * bl + al * bh) + al * bl;
+  const double ah = mathri_double(((mathri_bits64(a) + 0x4000000) >> 27) << 27);
+  const double bh = mathri_double(((mathri_bits64(b) + 0x4000000) >> 27) << 27);
+  const double al = a - ah;
+  const double bl = b - bh;
+  return ah * bh - p + (ah * bl + al * bh) + al * bl;
 }
 
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_clog_near(double p0, double p1) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_clog_near(double d, double b) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[2] MATHRI_POOL_ALIGN(2 * sizeof(double)) = {0x1p-120, 0x1p-60};
   const double *k_f64 = k_f64_tab;
   MATHRI_OPAQUE(k_f64);
   const double kd0 = k_f64[0];
   const double kd1 = k_f64[1];
-  const double D = p0 + p0;
-  const double p2 = p1 * p1;
-  const double e2 = mathri_clog_dk(p1, p1, p2);
-  const double v0 = p0 * p0;
-  if (mathri_negd_ltd(p0, 0.0, p0) < kd0) {
-    const double v1 = mathri_clog_sum3(D, p2, e2);
-    return v1 + v0;
+  const double D = d + d;
+  const double p2 = b * b;
+  const double e2 = mathri_clog_dk(b, b, p2);
+  const double p1 = d * d;
+  // b^2 = p2 + e2 exactly; for tiny d, add d^2 to the rounded sum of D = 2d, p2 and e2
+  if (mathri_negd_ltd(d, 0.0, d) < kd0) {
+    const double v0 = mathri_clog_sum3(D, p2, e2);
+    return v0 + p1;
   } else {
-    const double v2 = mathri_clog_dk(p0, p0, v0);
-    const double r = mathri_clog_sum5_2(D, p2, v0, e2, v2);
+    // else d^2 is exact too, p1 + e1, and the five values are added by passes of 2Sum
+    const double e1 = mathri_clog_dk(d, d, p1);
+    const double r = mathri_clog_sum5_2(D, p2, p1, e2, e1);
+    // two passes are enough unless the result is below 2^-60: then five
     if (mathri_negd_ltd(r, 0.0, r) < kd1) {
-      return mathri_clog_sum5_5(D, p2, v0, e2, v2);
+      return mathri_clog_sum5_5(D, p2, p1, e2, e1);
     } else {
       return r;
     }
@@ -158,122 +170,130 @@ static MATHRI_NOINLINE struct mathri_c64 mathri_impl_clog1p_pe3(double x, double
   const double kd3 = k_f64[3];
   const double kd4 = k_f64[4];
   const double kd5 = k_f64[5];
-  double v0;
+  // u is the real part of w = z or 1 + z
+  double u;
   if (kd5 < mathri_negd_ltd(x, 0.0, x)) {
-    v0 = x;
+    u = x;
   } else {
-    v0 = 0x1p0 + x;
+    u = 0x1p0 + x;
   }
-  const double v1 = mathri_atan2_cr(y, v0);
-  double v41;
+  // the imaginary part is atan2(y, u), times 1/log(base), on every input
+  const double im = mathri_atan2_cr(y, u);
+  // the real part: +inf beside an infinity, the NaN of im for a NaN
+  double v31;
   if (mathri_abits64(x) < UINT64_C(0x7ff0000000000000)) {
-    double v40;
+    double v30;
     if (mathri_abits64(y) < UINT64_C(0x7ff0000000000000)) {
-      double v39;
+      double v29;
       if (mathri_abits64(x) == 0) {
-        double v20;
+        double v14;
         if (mathri_abits64(y) == 0) {
-          v20 = x;
+          // log1p of +-0 +- i0: the real part is x itself
+          v14 = x;
         } else {
-          const double v2 = mathri_negd_ltd(v0, 0.0, v0);
-          const double v3 = mathri_negd_ltd(y, 0.0, y);
-          const double v4 = mathri_maxd(v2, v3);
-          double v19;
-          if (kd0 < v4) {
-            const double v5 = mathri_clog_norm(v0 * kd1, y * kd1);
-            const double v6 = mathri_log_cr(v5);
-            v19 = 0x1p-1 * v6 + kd2;
+          const double au = mathri_negd_ltd(u, 0.0, u);
+          const double ay = mathri_negd_ltd(y, 0.0, y);
+          const double m = mathri_maxd(au, ay);
+          // scale by the larger magnitude so that the squares neither overflow nor underflow
+          double v13;
+          if (kd0 < m) {
+            const double v0 = mathri_clog_norm(u * kd1, y * kd1);
+            const double v1 = mathri_log_cr(v0);
+            v13 = 0x1p-1 * v1 + kd2;
           } else {
-            double v18;
-            if (v4 < kd3) {
-              const double v7 = mathri_clog_norm(v0 * kd4, y * kd4);
-              const double v8 = mathri_log_cr(v7);
-              v18 = 0x1p-1 * v8 + (-kd2);
+            double v12;
+            if (m < kd3) {
+              const double v2 = mathri_clog_norm(u * kd4, y * kd4);
+              const double v3 = mathri_log_cr(v2);
+              v12 = 0x1p-1 * v3 + (-kd2);
             } else {
-              const double v9 = mathri_clog_norm(v0, y);
-              double v16;
-              if (0x1p-1 < v9) {
-                double v14;
-                if (0x1p1 < v9) {
-                  const double v10 = mathri_log_cr(v9);
-                  v14 = 0x1p-1 * v10;
+              const double W = mathri_clog_norm(u, y);
+              // for W = u^2 + y^2 in (1/2, 2] the log cancels: log1p of W - 1, computed by clog_near
+              double v10;
+              if (0x1p-1 < W) {
+                double v8;
+                if (0x1p1 < W) {
+                  const double v4 = mathri_log_cr(W);
+                  v8 = 0x1p-1 * v4;
                 } else {
-                  double v11;
+                  double v5;
                   if (x < (-0x1p0)) {
-                    v11 = -0x1p1 - x;
+                    v5 = -0x1p1 - x;
                   } else {
-                    v11 = x;
+                    v5 = x;
                   }
-                  const double v12 = mathri_clog_near(v11, y);
-                  const double v13 = mathri_log1p_cr(v12);
-                  v14 = 0x1p-1 * v13;
+                  const double v6 = mathri_clog_near(v5, y);
+                  const double v7 = mathri_log1p_cr(v6);
+                  v8 = 0x1p-1 * v7;
                 }
-                v16 = v14;
+                v10 = v8;
               } else {
-                const double v15 = mathri_log_cr(v9);
-                v16 = 0x1p-1 * v15;
+                const double v9 = mathri_log_cr(W);
+                v10 = 0x1p-1 * v9;
               }
-              v18 = v16;
+              v12 = v10;
             }
-            v19 = v18;
+            v13 = v12;
           }
-          v20 = v19;
+          v14 = v13;
         }
-        v39 = v20;
+        v29 = v14;
       } else {
-        const double v21 = mathri_negd_ltd(v0, 0.0, v0);
-        const double v22 = mathri_negd_ltd(y, 0.0, y);
-        const double v23 = mathri_maxd(v21, v22);
-        double v38;
-        if (kd0 < v23) {
-          const double v24 = mathri_clog_norm(v0 * kd1, y * kd1);
-          const double v25 = mathri_log_cr(v24);
-          v38 = 0x1p-1 * v25 + kd2;
+        const double au_1 = mathri_negd_ltd(u, 0.0, u);
+        const double ay_1 = mathri_negd_ltd(y, 0.0, y);
+        const double m_1 = mathri_maxd(au_1, ay_1);
+        // scale by the larger magnitude so that the squares neither overflow nor underflow
+        double v28;
+        if (kd0 < m_1) {
+          const double v15 = mathri_clog_norm(u * kd1, y * kd1);
+          const double v16 = mathri_log_cr(v15);
+          v28 = 0x1p-1 * v16 + kd2;
         } else {
-          double v37;
-          if (v23 < kd3) {
-            const double v26 = mathri_clog_norm(v0 * kd4, y * kd4);
-            const double v27 = mathri_log_cr(v26);
-            v37 = 0x1p-1 * v27 + (-kd2);
+          double v27;
+          if (m_1 < kd3) {
+            const double v17 = mathri_clog_norm(u * kd4, y * kd4);
+            const double v18 = mathri_log_cr(v17);
+            v27 = 0x1p-1 * v18 + (-kd2);
           } else {
-            const double v28 = mathri_clog_norm(v0, y);
-            double v35;
-            if (0x1p-1 < v28) {
-              double v33;
-              if (0x1p1 < v28) {
-                const double v29 = mathri_log_cr(v28);
-                v33 = 0x1p-1 * v29;
+            const double W_1 = mathri_clog_norm(u, y);
+            // for W = u^2 + y^2 in (1/2, 2] the log cancels: log1p of W - 1, computed by clog_near
+            double v25;
+            if (0x1p-1 < W_1) {
+              double v23;
+              if (0x1p1 < W_1) {
+                const double v19 = mathri_log_cr(W_1);
+                v23 = 0x1p-1 * v19;
               } else {
-                double v30;
+                double v20;
                 if (x < (-0x1p0)) {
-                  v30 = -0x1p1 - x;
+                  v20 = -0x1p1 - x;
                 } else {
-                  v30 = x;
+                  v20 = x;
                 }
-                const double v31 = mathri_clog_near(v30, y);
-                const double v32 = mathri_log1p_cr(v31);
-                v33 = 0x1p-1 * v32;
+                const double v21 = mathri_clog_near(v20, y);
+                const double v22 = mathri_log1p_cr(v21);
+                v23 = 0x1p-1 * v22;
               }
-              v35 = v33;
+              v25 = v23;
             } else {
-              const double v34 = mathri_log_cr(v28);
-              v35 = 0x1p-1 * v34;
+              const double v24 = mathri_log_cr(W_1);
+              v25 = 0x1p-1 * v24;
             }
-            v37 = v35;
+            v27 = v25;
           }
-          v38 = v37;
+          v28 = v27;
         }
-        v39 = v38;
+        v29 = v28;
       }
-      v40 = v39;
+      v30 = v29;
     } else {
-      v40 = mathri_seld_eq64(mathri_abits64(y), UINT64_C(0x7ff0000000000000), mathri_double(UINT64_C(0x7ff0000000000000)), v1);
+      v30 = mathri_seld_eq64(mathri_abits64(y), UINT64_C(0x7ff0000000000000), mathri_double(UINT64_C(0x7ff0000000000000)), im);
     }
-    v41 = v40;
+    v31 = v30;
   } else {
-    v41 = mathri_seld_eq64(mathri_abits64(x), UINT64_C(0x7ff0000000000000), mathri_double(UINT64_C(0x7ff0000000000000)), mathri_seld_eq64(mathri_abits64(y), UINT64_C(0x7ff0000000000000), mathri_double(UINT64_C(0x7ff0000000000000)), v1));
+    v31 = mathri_seld_eq64(mathri_abits64(x), UINT64_C(0x7ff0000000000000), mathri_double(UINT64_C(0x7ff0000000000000)), mathri_seld_eq64(mathri_abits64(y), UINT64_C(0x7ff0000000000000), mathri_double(UINT64_C(0x7ff0000000000000)), im));
   }
-  return (struct mathri_c64){ v41, v1 };
+  return (struct mathri_c64){ v31, im };
 }
 
 MATHRI_CGRID64_pe3(MATHRI_CDEF64, clog1p, mathri_impl_clog1p_pe3)

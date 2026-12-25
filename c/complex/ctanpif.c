@@ -4,7 +4,7 @@
 /* mathri_impl_ctanpif_pe0: each part within 2^0 ulp.
    Lean: Mathri.Complex.Tanpi.F32.PE0.fn_spec */
 struct mathri_ctanhpif_pe0_parts_r { float r0; float r1; };
-static MATHRI_UNUSED struct mathri_ctanhpif_pe0_parts_r mathri_ctanhpif_pe0_parts(float p0, float p1) {
+static MATHRI_UNUSED struct mathri_ctanhpif_pe0_parts_r mathri_ctanhpif_pe0_parts(float x, float y) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[3] MATHRI_POOL_ALIGN(3 * sizeof(double)) = {0x1.921fb54442d18p1, 0x1p6, -0x1p6};
   const double *k_f64 = k_f64_tab;
@@ -12,80 +12,86 @@ static MATHRI_UNUSED struct mathri_ctanhpif_pe0_parts_r mathri_ctanhpif_pe0_part
   const double kd0 = k_f64[0];
   const double kd1 = k_f64[1];
   const double kd2 = k_f64[2];
-  if ((mathri_bits(p0) & 0x7fffffff) < 0x7f800000) {
-    if ((mathri_bits(p1) & 0x7fffffff) < 0x7f800000) {
-      const double v13 = mathri_f2d(p0);
-      double v14;
-      if (kd1 < v13) {
-        v14 = kd1;
+  if ((mathri_bits(x) & 0x7fffffff) < 0x7f800000) {
+    if ((mathri_bits(y) & 0x7fffffff) < 0x7f800000) {
+      // t = pi*x, x cut to +-64: the quotients serve beyond. s, c = sinpi y, cospi y.
+      const double w = mathri_f2d(x);
+      double v7;
+      if (kd1 < w) {
+        v7 = kd1;
       } else {
-        v14 = mathri_maxd(v13, kd2);
+        v7 = mathri_maxd(w, kd2);
       }
-      const double v0 = kd0 * v14;
-      const double v1 = mathri_sinpi_cr(mathri_f2d(p1));
-      const double v2 = mathri_cospi_cr(mathri_f2d(p1));
-      int v3;
-      if ((mathri_bits(p0) & 0x7fffffff) == 0) {
-        v3 = mathri_abits64(v2) == 0;
+      const double t = kd0 * v7;
+      const double s = mathri_sinpi_cr(mathri_f2d(y));
+      const double c = mathri_cospi_cr(mathri_f2d(y));
+      int v0;
+      if ((mathri_bits(x) & 0x7fffffff) == 0) {
+        v0 = mathri_abits64(c) == 0;
       } else {
-        v3 = 0;
+        v0 = 0;
       }
-      if (v3) {
-        mathri_flag_divbyzero_f(p0);
-        return (struct mathri_ctanhpif_pe0_parts_r){ p0, mathri_self_ltd(v1, 0.0, mathri_float(0xff800000), mathri_float(0x7f800000)) };
+      if (v0) {
+        // A pole, x = +-0 and cos pi*y = 0: the infinity of the sign of sin pi*y; divide-by-zero.
+        mathri_flag_divbyzero_f(x);
+        return (struct mathri_ctanhpif_pe0_parts_r){ x, mathri_self_ltd(s, 0.0, mathri_float(0xff800000), mathri_float(0x7f800000)) };
       } else {
-        const double v4 = mathri_sinh_cr(v0);
-        const double v5 = mathri_cosh_cr(v0);
-        const double v6 = v4 * v4 + v2 * v2;
-        float v7;
-        if ((mathri_bits(p0) & 0x7fffffff) == 0) {
-          v7 = p0;
+        // D = sinh^2 t + cos^2 pi*y, re = sinh t cosh t / D, im = sin pi*y cos pi*y / D.
+        const double sh = mathri_sinh_cr(t);
+        const double ch = mathri_cosh_cr(t);
+        const double D = sh * sh + c * c;
+        float v1;
+        if ((mathri_bits(x) & 0x7fffffff) == 0) {
+          v1 = x;
         } else {
-          v7 = mathri_d2f(v4 * v5 / v6);
+          v1 = mathri_d2f(sh * ch / D);
         }
-        float v8;
-        if ((mathri_bits(p1) & 0x7fffffff) == 0) {
-          v8 = p1;
+        float v2;
+        if ((mathri_bits(y) & 0x7fffffff) == 0) {
+          v2 = y;
         } else {
-          v8 = mathri_d2f(v1 * v2 / v6);
+          v2 = mathri_d2f(s * c / D);
         }
-        return (struct mathri_ctanhpif_pe0_parts_r){ v7, v8 };
+        return (struct mathri_ctanhpif_pe0_parts_r){ v1, v2 };
       }
     } else {
-      float v15;
-      if (mathri_expect((mathri_bits(p0) & 0x7fffffff) == 0, 1)) {
-        v15 = p0;
+      // y infinite or NaN, x finite: NaN, invalid for an infinite y; re = x where x = +-0.
+      float v8;
+      if (mathri_expect((mathri_bits(x) & 0x7fffffff) == 0, 1)) {
+        v8 = x;
       } else {
-        v15 = mathri_float(0x7fc00000);
+        v8 = mathri_float(0x7fc00000);
       }
-      mathri_flag_invalid_f(p1);
-      return (struct mathri_ctanhpif_pe0_parts_r){ v15, mathri_float(0x7fc00000) };
+      mathri_flag_invalid_f(y);
+      return (struct mathri_ctanhpif_pe0_parts_r){ v8, mathri_float(0x7fc00000) };
     }
   } else {
-    if ((mathri_bits(p0) & 0x7fffffff) == 0x7f800000) {
-      float v19;
-      if ((mathri_bits(p1) & 0x7fffffff) == 0) {
-        v19 = p1;
+    if ((mathri_bits(x) & 0x7fffffff) == 0x7f800000) {
+      // x = +-inf: re = +-1, im a zero with the sign of sin pi*y cos pi*y, +0 for y not finite.
+      float v12;
+      if ((mathri_bits(y) & 0x7fffffff) == 0) {
+        v12 = y;
       } else {
-        float v18;
-        if ((mathri_bits(p1) & 0x7fffffff) < 0x7f800000) {
-          const double v16 = mathri_sinpi_cr(mathri_f2d(p1));
-          const double v17 = mathri_cospi_cr(mathri_f2d(p1));
-          v18 = mathri_self_ltd(v16 * v17, 0.0, -0.0f, 0.0f);
+        float v11;
+        if ((mathri_bits(y) & 0x7fffffff) < 0x7f800000) {
+          const double v9 = mathri_sinpi_cr(mathri_f2d(y));
+          const double v10 = mathri_cospi_cr(mathri_f2d(y));
+          v11 = mathri_self_ltd(v9 * v10, 0.0, -0.0f, 0.0f);
         } else {
-          v18 = 0.0f;
+          v11 = 0.0f;
         }
-        v19 = v18;
+        v12 = v11;
       }
-      return (struct mathri_ctanhpif_pe0_parts_r){ mathri_self_eq32(mathri_bits(p0), 0x7f800000, 0x1p0f, -0x1p0f), v19 };
+      return (struct mathri_ctanhpif_pe0_parts_r){ mathri_self_eq32(mathri_bits(x), 0x7f800000, 0x1p0f, -0x1p0f), v12 };
     } else {
-      float v20;
-      if (mathri_expect((mathri_bits(p1) & 0x7fffffff) == 0, 1)) {
-        v20 = p1;
+      // x NaN: NaN, but im = y where y = +-0.
+      float v13;
+      if (mathri_expect((mathri_bits(y) & 0x7fffffff) == 0, 1)) {
+        v13 = y;
       } else {
-        v20 = mathri_float(0x7fc00000);
+        v13 = mathri_float(0x7fc00000);
       }
-      return (struct mathri_ctanhpif_pe0_parts_r){ mathri_float(0x7fc00000), v20 };
+      return (struct mathri_ctanhpif_pe0_parts_r){ mathri_float(0x7fc00000), v13 };
     }
   }
 }
@@ -94,8 +100,11 @@ MATHRI_RM_RETRYR2(static MATHRI_NOINLINE, struct mathri_c32, float, mathri_impl_
 static MATHRI_NOINLINE struct mathri_c32 mathri_impl_ctanpif_pe0(float x, float y) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_ctanpif_pe0, x, y);
+  // g(y, x) with its parts exchanged.
   const struct mathri_ctanhpif_pe0_parts_r res = mathri_ctanhpif_pe0_parts(y, x);
-  return (struct mathri_c32){ res.r1, res.r0 };
+  const float re = res.r0;
+  const float im = res.r1;
+  return (struct mathri_c32){ im, re };
 }
 
 MATHRI_CGRID32_pe0(MATHRI_CDEF32, ctanpif, mathri_impl_ctanpif_pe0)

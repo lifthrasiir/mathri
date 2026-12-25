@@ -4,7 +4,7 @@
 /* mathri_impl_crsqrt_pe3: each part within 2^3 ulp.
    Lean: Mathri.Complex.Rsqrt.F64.PE3.fn_spec */
 struct mathri_crsqrt_parts64_parts_r { double r0; double r1; };
-static MATHRI_UNUSED struct mathri_crsqrt_parts64_parts_r mathri_crsqrt_parts64_parts(double p0, double p1) {
+static MATHRI_UNUSED struct mathri_crsqrt_parts64_parts_r mathri_crsqrt_parts64_parts(double ax, double ay) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[4] MATHRI_POOL_ALIGN(4 * sizeof(double)) = {0x1p-60, 0x1p30, 0x1p119, 0x1p-61};
   const double *k_f64 = k_f64_tab;
@@ -13,70 +13,75 @@ static MATHRI_UNUSED struct mathri_crsqrt_parts64_parts_r mathri_crsqrt_parts64_
   const double kd1 = k_f64[1];
   const double kd2 = k_f64[2];
   const double kd3 = k_f64[3];
-  int v13;
-  if (p0 < 0x1p0) {
-    v13 = p1 < 0x1p0;
+  // scale by c, up for small arguments, else down: nothing overflows or underflows
+  int v7;
+  if (ax < 0x1p0) {
+    v7 = ay < 0x1p0;
   } else {
-    v13 = 0;
+    v7 = 0;
   }
-  const double v0 = mathri_seld(v13, kd2, kd3);
-  int v12;
-  if (p0 < 0x1p0) {
-    v12 = p1 < 0x1p0;
-  } else {
-    v12 = 0;
-  }
-  const double v1 = mathri_seld(v12, kd0, kd1);
-  const double v2 = p0 * v0;
-  const double v3 = mathri_hypot_cr(v2, p1 * v0);
-  const double v4 = mathri_fabs(mathri_sqrt(v3 + v2) * v1);
-  int v8;
-  if (p0 < 0x1p0) {
-    v8 = p1 < 0x1p0;
-  } else {
-    v8 = 0;
-  }
-  double v9;
-  if (v8) {
-    v9 = p1 * v0;
-  } else {
-    v9 = p1;
-  }
-  double v10;
-  if (0.0 < v4) {
-    v10 = v4 + v4;
-  } else {
-    v10 = 0x1p0;
-  }
-  const double v5 = v9 / v10 / v3;
+  const double c = mathri_seld(v7, kd2, kd3);
   int v6;
-  if (p0 < 0x1p0) {
-    v6 = p1 < 0x1p0;
+  if (ax < 0x1p0) {
+    v6 = ay < 0x1p0;
   } else {
     v6 = 0;
   }
-  double v7;
-  if (v6) {
-    v7 = v5;
+  const double d = mathri_seld(v6, kd0, kd1);
+  const double xc = ax * c;
+  const double h = mathri_hypot_cr(xc, ay * c);
+  // t = sqrt(h + xc) * d is the larger part of sqrt z, and h = |z| * c
+  const double t = mathri_fabs(mathri_sqrt(h + xc) * d);
+  // q = ay / (2 t |z|), the other part, with a scale still to apply
+  int v2;
+  if (ax < 0x1p0) {
+    v2 = ay < 0x1p0;
   } else {
-    v7 = v5 * v0;
+    v2 = 0;
   }
-  return (struct mathri_crsqrt_parts64_parts_r){ mathri_fabs(v4 / v3 * v0), mathri_fabs(v7) };
+  double v3;
+  if (v2) {
+    v3 = ay * c;
+  } else {
+    v3 = ay;
+  }
+  double v4;
+  if (0.0 < t) {
+    v4 = t + t;
+  } else {
+    v4 = 0x1p0;
+  }
+  const double q = v3 / v4 / h;
+  int v0;
+  if (ax < 0x1p0) {
+    v0 = ay < 0x1p0;
+  } else {
+    v0 = 0;
+  }
+  double v1;
+  if (v0) {
+    v1 = q;
+  } else {
+    v1 = q * c;
+  }
+  return (struct mathri_crsqrt_parts64_parts_r){ mathri_fabs(t / h * c), mathri_fabs(v1) };
 }
 
 struct mathri_crsqrt_special_r { double r0; double r1; };
-static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED struct mathri_crsqrt_special_r mathri_crsqrt_special(double p0, double p1) {
+static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED struct mathri_crsqrt_special_r mathri_crsqrt_special(double x, double y) {
   MATHRI_FP_EXCEPT
+  // an infinite part gives (+0, -0 with the sign of y)
   int v0;
-  if (mathri_abits64(p0) == UINT64_C(0x7ff0000000000000)) {
+  if (mathri_abits64(x) == UINT64_C(0x7ff0000000000000)) {
     v0 = 1;
   } else {
-    v0 = mathri_abits64(p1) == UINT64_C(0x7ff0000000000000);
+    v0 = mathri_abits64(y) == UINT64_C(0x7ff0000000000000);
   }
   if (v0) {
-    return (struct mathri_crsqrt_special_r){ 0.0, -mathri_seld_lt64(UINT64_C(0x7fffffffffffffff), mathri_bits64(p1), -0.0, 0.0) };
+    return (struct mathri_crsqrt_special_r){ 0.0, -mathri_seld_lt64(UINT64_C(0x7fffffffffffffff), mathri_bits64(y), -0.0, 0.0) };
   } else {
-    return (struct mathri_crsqrt_special_r){ p0 - p1, p0 - p1 };
+    // otherwise a part is a NaN: x - y makes both parts NaN
+    return (struct mathri_crsqrt_special_r){ x - y, x - y };
   }
 }
 
@@ -91,6 +96,7 @@ static MATHRI_NOINLINE struct mathri_c64 mathri_impl_crsqrt_pe3(double x, double
     v0 = 0;
   }
   if (mathri_expect(v0, 1)) {
+    // the pole at 0 gives (+inf, -y) and raises divide-by-zero
     int v1;
     if (mathri_abits64(x) == 0) {
       v1 = mathri_abits64(y) == 0;
@@ -101,14 +107,17 @@ static MATHRI_NOINLINE struct mathri_c64 mathri_impl_crsqrt_pe3(double x, double
       mathri_flag_divbyzero_d(x);
       return (struct mathri_c64){ mathri_double(UINT64_C(0x7ff0000000000000)), -y };
     } else {
+      // x < 0 exchanges the parts; the imaginary part takes the opposite sign of y
       const struct mathri_crsqrt_parts64_parts_r res = mathri_crsqrt_parts64_parts(mathri_fabs(x), mathri_fabs(y));
+      const double p = res.r0;
+      const double q = res.r1;
       double v2;
       if (UINT64_C(0x7fffffffffffffff) < mathri_bits64(y)) {
-        v2 = -mathri_seld_ltd(x, 0.0, res.r0, res.r1);
+        v2 = -mathri_seld_ltd(x, 0.0, p, q);
       } else {
-        v2 = mathri_seld_ltd(x, 0.0, res.r0, res.r1);
+        v2 = mathri_seld_ltd(x, 0.0, p, q);
       }
-      return (struct mathri_c64){ mathri_seld_ltd(x, 0.0, res.r1, res.r0), -v2 };
+      return (struct mathri_c64){ mathri_seld_ltd(x, 0.0, q, p), -v2 };
     }
   } else {
     const struct mathri_crsqrt_special_r res_1 = mathri_crsqrt_special(x, y);

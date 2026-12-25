@@ -57,33 +57,39 @@ static MATHRI_UNUSED const uint32_t mathri_tab_21af376f[256] = {
 };
 
 struct mathri_cexp2f_cis_r { double r0; double r1; };
-static MATHRI_UNUSED struct mathri_cexp2f_cis_r mathri_cexp2f_cis(float x) {
+static MATHRI_UNUSED struct mathri_cexp2f_cis_r mathri_cexp2f_cis(float y) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[2] MATHRI_POOL_ALIGN(2 * sizeof(double)) = {0x1.c3dc98f7e969cp-3, 0x1p-63};
   const double *k_f64 = k_f64_tab;
   MATHRI_OPAQUE(k_f64);
   const double kd0 = k_f64[0];
   const double kd1 = k_f64[1];
-  const uint32_t v0 = mathri_bits(x) & 0x7fffffff;
-  double v4;
-  uint64_t v5;
-  if (v0 < 0x3f000000) {
-    v4 = mathri_f2d(mathri_fabsf(x)) * kd0;
-    v5 = 0;
+  // |y|*g = k/2 + p half turns, g = 2 log(B)/pi; then cospi and sinpi of p.
+  const uint32_t w = mathri_bits(y) & 0x7fffffff;
+  double p;
+  uint64_t k;
+  if (w < 0x3f000000) {
+    // Below 1/2 the rest is |y|*g itself, in quadrant 0.
+    p = mathri_f2d(mathri_fabsf(y)) * kd0;
+    k = 0;
   } else {
-    const uint64_t v2 = (v0 & 0x7fffff) + 0x800000;
-    const uint32_t v3 = v0 >> 23;
-    const uint64_t v1 = v2 * mathri_tab_acdc3972[v3] + ((v2 * mathri_tab_21af376f[v3]) >> 32) + UINT64_C(0x2000000000000000);
-    v4 = mathri_i2d(mathri_low64(v1, 62) - UINT64_C(0x2000000000000000)) * kd1;
-    v5 = v1 >> 62;
+    // The rest, in units of 2^-63 half turns, and the quadrant, the top two bits of X.
+    // M*g in quarter turns from the words hi, lo of g at this exponent, plus half of one.
+    const uint64_t M = (w & 0x7fffff) + 0x800000;
+    const uint32_t i = w >> 23;
+    const uint64_t X = M * mathri_tab_acdc3972[i] + ((M * mathri_tab_21af376f[i]) >> 32) + UINT64_C(0x2000000000000000);
+    p = mathri_i2d(mathri_low64(X, 62) - UINT64_C(0x2000000000000000)) * kd1;
+    k = X >> 62;
   }
-  const double v6 = mathri_cospi_cr(v4);
-  const double v7 = mathri_sinpi_cr(v4);
-  const uint64_t v8 = v5 & 1;
-  const double v10 = mathri_seld_eq64(v8, 0, v6, v7);
-  const double v11 = mathri_seld_eq64(v8, 0, v7, v6);
-  const double v12 = mathri_negd_eq64(v5 & 2, 0, -v11);
-  return (struct mathri_cexp2f_cis_r){ mathri_negd_eq64((v5 + 1) & 2, 0, -v10), mathri_negd_lt32(0x7fffffff, mathri_bits(x), v12) };
+  const double c = mathri_cospi_cr(p);
+  const double s = mathri_sinpi_cr(p);
+  const uint64_t even_arg = k & 1;
+  // The quadrant k exchanges cosine and sine where it is odd, and sets the signs.
+  const double a = mathri_seld_eq64(even_arg, 0, c, s);
+  const double b = mathri_seld_eq64(even_arg, 0, s, c);
+  // The sine is odd in y; the reduction was of |y|.
+  const double sn = mathri_negd_eq64(k & 2, 0, -b);
+  return (struct mathri_cexp2f_cis_r){ mathri_negd_eq64((k + 1) & 2, 0, -a), mathri_negd_lt32(0x7fffffff, mathri_bits(y), sn) };
 }
 
 MATHRI_RM_RETRYR2(static MATHRI_NOINLINE, struct mathri_c32, float, mathri_impl_cexp2f_pe0)
@@ -95,46 +101,58 @@ static MATHRI_NOINLINE struct mathri_c32 mathri_impl_cexp2f_pe0(float x, float y
   MATHRI_OPAQUE(k_f64);
   const double kd0 = k_f64[0];
   if (mathri_expect((mathri_bits(y) & 0x7fffffff) < 0x7f800000, 1)) {
+    // y finite: (c, s) = (cos, sin)(y*log B), then the cases of x.
     const struct mathri_cexp2f_cis_r res = mathri_cexp2f_cis(y);
+    const double c = res.r0;
+    const double s = res.r1;
     if (mathri_expect((mathri_bits(x) & 0x7fffffff) < 0x7f800000, 1)) {
-      const double v0 = mathri_f2d(x);
-      const double v1 = mathri_exp2_cr(mathri_mind(kd0, v0));
-      float v2;
+      // B^x*cos and B^x*sin in binary64, rounded once; x is cut above, beyond binary32.
+      const double xd = mathri_f2d(x);
+      const double e = mathri_exp2_cr(mathri_mind(kd0, xd));
+      // Where y = +-0 the imaginary part is y itself.
+      float v0;
       if ((mathri_bits(y) & 0x7fffffff) == 0) {
-        v2 = y;
+        v0 = y;
       } else {
-        v2 = mathri_d2f(v1 * res.r1);
+        v0 = mathri_d2f(e * s);
       }
-      return (struct mathri_c32){ mathri_d2f(v1 * res.r0), v2 };
+      return (struct mathri_c32){ mathri_d2f(e * c), v0 };
     } else {
+      // x infinite or NaN; signs from cos and sin, and y = +-0 stays as it is.
       if (mathri_bits(x) == 0xff800000) {
-        float v4;
+        // x = -inf: zeros.
+        float v2;
         if ((mathri_bits(y) & 0x7fffffff) == 0) {
-          v4 = y;
+          v2 = y;
         } else {
-          v4 = mathri_self_ltd(res.r1, 0.0, -0.0f, 0.0f);
+          v2 = mathri_self_ltd(s, 0.0, -0.0f, 0.0f);
         }
-        return (struct mathri_c32){ mathri_self_ltd(res.r0, 0.0, -0.0f, 0.0f), v4 };
+        return (struct mathri_c32){ mathri_self_ltd(c, 0.0, -0.0f, 0.0f), v2 };
       } else {
         if (mathri_bits(x) == 0x7f800000) {
-          float v5;
+          // x = +inf: infinities.
+          float v3;
           if ((mathri_bits(y) & 0x7fffffff) == 0) {
-            v5 = y;
+            v3 = y;
           } else {
-            v5 = mathri_self_ltd(res.r1, 0.0, mathri_float(0xff800000), mathri_float(0x7f800000));
+            v3 = mathri_self_ltd(s, 0.0, mathri_float(0xff800000), mathri_float(0x7f800000));
           }
-          return (struct mathri_c32){ mathri_self_ltd(res.r0, 0.0, mathri_float(0xff800000), mathri_float(0x7f800000)), v5 };
+          return (struct mathri_c32){ mathri_self_ltd(c, 0.0, mathri_float(0xff800000), mathri_float(0x7f800000)), v3 };
         } else {
+          // x NaN.
           return (struct mathri_c32){ x, mathri_self_eq32(mathri_bits(y) & 0x7fffffff, 0, y, x) };
         }
       }
     }
   } else {
+    // y infinite or NaN.
     if (mathri_bits(x) == 0xff800000) {
+      // x = -inf: +0 and +0.
       return (struct mathri_c32){ 0.0f, 0.0f };
     } else {
-      const float v6 = y - y;
-      return (struct mathri_c32){ mathri_self_lt32(mathri_bits(x) & 0x7fffffff, 0x7f800000, v6, x), v6 };
+      // y - y is NaN and raises invalid for an infinite y.
+      const float d = y - y;
+      return (struct mathri_c32){ mathri_self_lt32(mathri_bits(x) & 0x7fffffff, 0x7f800000, d, x), d };
     }
   }
 }
