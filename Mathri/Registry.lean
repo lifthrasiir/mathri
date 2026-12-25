@@ -2292,8 +2292,7 @@ def atan2 : Fam where
   F := Atan2.atan2
   ladder := [prog Atan2.ofAtan2 Atan2.F64.P6.Row.atan2_p6,
     prog Atan2.ofAtan2 Atan2.F64.P3.Row.atan2_p3,
-    rungAt (.p 0) (prog Atan2.ofAtan2 Atan2.F64.P0.Z.atan2_p0)
-      (prog Atan2.ofAtan2 Atan2.F64.P0.XInst.atan2_p0),
+    progV Atan2.ofAtan2 Atan2.F64.P0.Z.atan2_p0 Atan2.F64.P0.XInst.atan2_p0,
     progV Atan2.ofAtan2CR Atan2.F64.CR.ZInst.atan2_cr Atan2.F64.CR.Inst.atan2_cr]
   ladderNoFma := [prog Atan2.ofAtan2 Atan2.F64.P0.Inst.atan2_p0NoFma,
     prog Atan2.ofAtan2CR Atan2.F64.CR.Inst.atan2_crNoFma]
