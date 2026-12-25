@@ -1845,6 +1845,10 @@ def acoshf : Fam where
       (progV Asinh.ofAcoshfCR Asinh.F32.CR.Tab.Gen.acoshf_cr
         Asinh.F32.CR.CellPoly.FmaInst.acoshf_cr)
       (prog Asinh.ofAcoshf Asinh.F32.P3.Inst.acoshf_p3),
+    rungAt (.p 2)
+      (progV Asinh.ofAcoshfCR Asinh.F32.CR.Tab.Gen.acoshf_cr
+        Asinh.F32.CR.CellPoly.FmaInst.acoshf_cr)
+      (prog Asinh.ofAcoshf Asinh.F32.P2.Inst.acoshf_p2),
     rungAt (.p 0)
       (progV Asinh.ofAcoshfCR Asinh.F32.CR.Tab.Gen.acoshf_cr
         Asinh.F32.CR.CellPoly.FmaInst.acoshf_cr)
@@ -1864,8 +1868,7 @@ def acoshf : Fam where
       (prog Asinh.ofAcoshf Asinh.F32.P6.NoFma.acoshf_p6NoFma),
     prog Asinh.ofAcoshf Asinh.F32.P0.Inst.acoshf_p0NoFma,
     prog Asinh.ofAcoshfCR Asinh.F32.CR.CellPoly.Inst.acoshf_cr]
-  work := [prog Asinh.ofAcoshf Asinh.F32.P2.Inst.acoshf_p2,
-    prog Asinh.ofAcoshf Asinh.F32.P6.Inst.acoshf_p6]
+  work := [prog Asinh.ofAcoshf Asinh.F32.P6.Inst.acoshf_p6]
   workNoFma := [prog Asinh.ofAcoshf Asinh.F32.P2.NoFma.acoshf_p2NoFma]
 
 def atanhf : Fam where
