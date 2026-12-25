@@ -151,7 +151,7 @@ def acHalfFn (H : HalfPoly) (g : Fn1) (name : String) : Fn1 :=
 
 @[inherit_doc asHalfFn]
 def atHalfFn (H : HalfPoly) (g : Fn1) (name : String) : Fn1 :=
-  ⟨name, .ite (.expect (tinyIR wT12) false) (.flag .underflow (v# 0) (v# 0))
+  ⟨name, .ite (.expect (tinyIR wT12) false) (v# 0)
     (.ite (.expect (tinyIR 0x3f800000#32) true) (atHalfIR H) g.body)⟩
 
 /-! ## Their meaning -/
@@ -199,7 +199,7 @@ private theorem abs_eval {x : Binary32} (h : 0x39800000 ≤ ExecFloat.Binary.toN
 private theorem tiny_run {K : Exp [.f32] .f32} {F : Binary32 → Binary32} {hi : BitVec 32} {g : Fn1}
     (hg : TinyId g) (x : Binary32)
     (hK : AxIn 0x39800000 hi.toNat x → K.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) = F x) :
-    (Exp.ite (.expect (tinyIR wT12) false) (.flag .underflow (v# 0) (v# 0))
+    (Exp.ite (.expect (tinyIR wT12) false) (v# 0)
       (.ite (.expect (tinyIR hi) true) K g.body)).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) =
       if AxIn 0x39800000 hi.toNat x then F x else g.run x := by
   refine (expect_evalP (tinyIR_eval wT12 x)).trans ?_

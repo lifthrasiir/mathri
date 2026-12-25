@@ -30,7 +30,7 @@ def asinhNearFn (g : Fn1D) (name : String) : Fn1D :=
 
 /-- `asinh` with `x` itself below `2^-26`: then the test of the fast path is that of its upper end. -/
 def asinhTinyNearFn (g : Fn1D) (name : String) : Fn1D :=
-  ⟨name, .ite (.expect (tinyIR wT26) false) (.flag .underflow (v# 0) (v# 0))
+  ⟨name, .ite (.expect (tinyIR wT26) false) (v# 0)
     (knIR (tinyIR 0x7fd0000000000000#64) asArgIR (lfNearIR knP (knSgnIR (.add64 (v# 2) (v# 0)) (v# 15))) g.body)⟩
 
 /-- `acosh`. -/

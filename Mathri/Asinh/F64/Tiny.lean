@@ -27,7 +27,7 @@ def tinyIR (w : BitVec 64) : Exp [.f64] .bool :=
 
 /-- `x` for `|x| < w`, else `g`. -/
 def tinyFn (w : BitVec 64) (g : Fn1D) (name : String) : Fn1D :=
-  ⟨name, .ite (.expect (tinyIR w) false) (.flag .underflow (v# 0) (v# 0)) g.body⟩
+  ⟨name, .ite (.expect (tinyIR w) false) (v# 0) g.body⟩
 
 /-- `g` as a cold function alone. -/
 def coldFn (g : Fn1D) (cold : String) : Fn1D := ⟨cold, g.cold cold (v# 0)⟩
