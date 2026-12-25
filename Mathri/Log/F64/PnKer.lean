@@ -54,13 +54,57 @@ def lnEntryOK (Llo Lhi : ℚ) (i : ℕ) (r t : ℚ) : Bool :=
     (decide (1 ≤ zLo9 i) && decide (m * zLo9 i ≤ 101 / 100 * (zLo9 i - 1)) &&
       decide (zLo9 i ≤ 2100 * (zLo9 i - 1))))
 
+/-- `lnEntryOK` on the rows of the two tables from the `i`-th on, in one pass: a look-up by index for
+each row costs the kernel twice the memory. -/
+def lnTabGo (Llo Lhi : ℚ) : ℕ → List (BitVec 64) → List (BitVec 64) → Bool
+  | i, r :: R, t :: T =>
+    (match ExecFloat.Binary.toRat? (ExecFloat.Binary.ofNatBits r.toNat : Binary64),
+      ExecFloat.Binary.toRat? (ExecFloat.Binary.ofNatBits t.toNat : Binary64) with
+    | some r, some t => lnEntryOK Llo Lhi i r t
+    | _, _ => false) && lnTabGo Llo Lhi (i + 1) R T
+  | _, [], [] => true
+  | _, _, _ => false
+
 /-- The two tables under `lnEntryOK`. -/
 def lnTabOK (Llo Lhi : ℚ) (R T : List (BitVec 64)) : Bool :=
-  R.length == 512 && T.length == 512 && (List.range 512).all fun i =>
-    match ExecFloat.Binary.toRat? (ExecFloat.Binary.ofNatBits (R.getD i 0).toNat : Binary64),
-      ExecFloat.Binary.toRat? (ExecFloat.Binary.ofNatBits (T.getD i 0).toNat : Binary64) with
-    | some r, some t => lnEntryOK Llo Lhi i r t
-    | _, _ => false
+  R.length == 512 && lnTabGo Llo Lhi 0 R T
+
+/-- What `lnEntryOK` says of the words of a row. -/
+private def RowOK (Llo Lhi : ℚ) (i : ℕ) (rw tw : BitVec 64) : Prop :=
+  ∃ r t : ℚ, Fin64 (ExecFloat.Binary.ofNatBits rw.toNat : Binary64) ∧
+    val (ExecFloat.Binary.ofNatBits rw.toNat : Binary64) = r ∧
+    Fin64 (ExecFloat.Binary.ofNatBits tw.toNat : Binary64) ∧
+    val (ExecFloat.Binary.ofNatBits tw.toNat : Binary64) = t ∧ lnEntryOK Llo Lhi i r t = true
+
+private theorem lnTabGo_spec {Llo Lhi : ℚ} : ∀ {i : ℕ} {R T : List (BitVec 64)},
+    lnTabGo Llo Lhi i R T = true → T.length = R.length ∧
+      ∀ k < R.length, RowOK Llo Lhi (i + k) (R.getD k 0) (T.getD k 0)
+  | _, [], [], _ => ⟨rfl, fun _ hk => absurd hk (Nat.not_lt_zero _)⟩
+  | _, [], _ :: _, h => by simp [lnTabGo] at h
+  | _, _ :: _, [], h => by simp [lnTabGo] at h
+  | i, rw :: R, tw :: T, h => by
+    unfold lnTabGo at h
+    rw [Bool.and_eq_true] at h
+    obtain ⟨h', hg⟩ := h
+    obtain ⟨hl, ih⟩ := lnTabGo_spec hg
+    refine ⟨by simp [hl], fun k hk => ?_⟩
+    cases k with
+    | zero =>
+      simp only [List.getD_cons_zero, Nat.add_zero]
+      cases ha : ExecFloat.Binary.toRat? (ExecFloat.Binary.ofNatBits rw.toNat : Binary64) with
+      | none => rw [ha] at h'; simp at h'
+      | some r =>
+        cases hb : ExecFloat.Binary.toRat? (ExecFloat.Binary.ofNatBits tw.toNat : Binary64) with
+        | none => rw [ha, hb] at h'; simp at h'
+        | some t =>
+          rw [ha, hb] at h'
+          obtain ⟨f1, v1⟩ := of_toRat? ha
+          obtain ⟨f2, v2⟩ := of_toRat? hb
+          exact ⟨r, t, f1, v1, f2, v2, h'⟩
+    | succ k =>
+      simp only [List.getD_cons_succ]
+      rw [show i + (k + 1) = i + 1 + k by omega]
+      exact ih k (by simpa using hk)
 
 private theorem lnTab_spec {Llo Lhi : ℚ} {R T : List (BitVec 64)} (h : lnTabOK Llo Lhi R T = true) :
     R.length = 512 ∧ T.length = 512 ∧ ∀ i < 512, ∃ r t : ℚ,
@@ -70,20 +114,12 @@ private theorem lnTab_spec {Llo Lhi : ℚ} {R T : List (BitVec 64)} (h : lnTabOK
       val (ExecFloat.Binary.ofNatBits (T.getD i 0).toNat : Binary64) = t ∧
       lnEntryOK Llo Lhi i r t = true := by
   unfold lnTabOK at h
-  simp only [Bool.and_eq_true, beq_iff_eq, List.all_eq_true, List.mem_range] at h
-  obtain ⟨⟨h1, h2⟩, h4⟩ := h
-  refine ⟨h1, h2, fun i hi => ?_⟩
-  have h' := h4 i hi
-  cases ha : ExecFloat.Binary.toRat? (ExecFloat.Binary.ofNatBits (R.getD i 0).toNat : Binary64) with
-  | none => rw [ha] at h'; simp at h'
-  | some r =>
-    cases hb : ExecFloat.Binary.toRat? (ExecFloat.Binary.ofNatBits (T.getD i 0).toNat : Binary64) with
-    | none => rw [ha, hb] at h'; simp at h'
-    | some t =>
-      rw [ha, hb] at h'
-      obtain ⟨f1, v1⟩ := of_toRat? ha
-      obtain ⟨f2, v2⟩ := of_toRat? hb
-      exact ⟨r, t, f1, v1, f2, v2, h'⟩
+  simp only [Bool.and_eq_true, beq_iff_eq] at h
+  obtain ⟨h1, h2⟩ := h
+  obtain ⟨h3, h4⟩ := lnTabGo_spec h2
+  refine ⟨h1, h3.trans h1, fun i hi => ?_⟩
+  have := h4 i (h1.symm ▸ hi)
+  rwa [Nat.zero_add] at this
 
 /-- **What an entry gives** on real numbers. -/
 private theorem lnEntry_spec {Llo Lhi : ℚ} {i : ℕ} {r t : ℚ} (h : lnEntryOK Llo Lhi i r t = true) {L : ℝ}
