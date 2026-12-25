@@ -124,6 +124,7 @@ theorem rowKer_spec {T : D1Tab} (hok : T.ok = true)
         101 / 100 * |(0 : ℝ)| +
         1 / 2 ^ 47 * (|Real.sin (K * Real.pi / 128)| + |val t * Real.pi|) + 1 / 2 ^ 170 := by
   obtain ⟨⟨f0, f1, f2, f3⟩, ⟨hSH, hSL, hsh0, -⟩, tS, hph0, hph, hpl, tP⟩ := row_spec hok hcr hW hi
+  have hpl : |val (rowW W i 3#32)| ≤ 1 / 2 ^ 51 := hpl.trans (by norm_num)
   obtain ⟨fc, fd, kc, kd, bc, bd⟩ := rowPoly_spec ft ht
   unfold rowKer
   generalize rowW W i 0#32 = sh at *
@@ -227,18 +228,5 @@ theorem rowKerIR_eval (W : List (BitVec 64)) (i : BitVec 32) (t : Binary64) :
     (rowKerIR W).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons t (.cons i .nil)) =
       ((rowKer W i t).1, (rowKer W i t).2, ()) := by
   simp only [rowKerIR, Exp.evalP, Env.get, rowKer, rowSide, rowPoly, rowW, BitVec.add_zero]
-
-/-- The kernel as a call of `pi64_row` on `i` and `t`. -/
-def rowCall {Γ : List Ty} (W : List (BitVec 64)) (i : Exp Γ .u32) (t : Exp Γ .f64) :
-    Exp Γ (.tup [.f64, .f64]) :=
-  .call (ps := [.u32, .f64]) "pi64_row" .hot (rowKerIR W) (.tcons i (.tcons t .tnil))
-
-theorem rowCall_eval {Γ : List Ty} (W : List (BitVec 64)) (i : Exp Γ .u32) (t : Exp Γ .f64)
-    (ρ : Env Γ) : (rowCall W i t).evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ =
-      ((rowKer W (i.evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ)
-          (t.evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ)).1,
-        (rowKer W (i.evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ)
-          (t.evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ)).2, ()) :=
-  rowKerIR_eval W _ _
 
 end Mathri.Pi

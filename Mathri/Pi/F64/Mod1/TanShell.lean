@@ -5,7 +5,7 @@ The table-free binary64 `tanpi` around a kernel on `t`, `|t| ≤ 1/4`, and the w
     2^-60 ≤ |x| < 2^43:  kf = x + 1.5·2^51;  t = x - (kf - 1.5·2^51) = x - K/2
       t ≠ 0:  k(t, kf) ≈ tan(πt) for even K, -1/tan(πt) for odd K          (`TanKer`)
       t = 0:  x = K/2, a zero (K even) or an infinity (K odd), with the signs of IEEE 754
-    otherwise: a whole program, called cold.
+    otherwise: another program for every argument (`Mathri.Pi.F64.Mod1.Far`), called, by all lanes at once.
 
 The kernels divide two values, `n ≈ λ·sin(πt)` and `d ≈ λ·cos(πt)`: `n/d` or `-d/n` (`quot_ok`).
 -/
@@ -48,7 +48,8 @@ def exactT (ux : BitVec 64) (kf : Binary64) : Binary64 :=
 
 /-- `tanpi` around the kernel `k`, off the range test, in the context `[ax, ux, x]`; the kernel's is
 `[t, kf, ax, ux, x]`. -/
-def tanMainIR (k : Exp [.f64, .f64, .u64, .u64, .f64] .f64) : Exp [.u64, .u64, .f64] .f64 :=
+def tanMainIR {Γ : List Ty} (k : Exp (.f64 :: .f64 :: .u64 :: .u64 :: .f64 :: Γ) .f64) :
+    Exp (.u64 :: .u64 :: .f64 :: Γ) .f64 :=
   .let_ (.add64 (v# 2) (.f64 (wShift true))) <|
   .let_ (.sub64 (v# 3) (.sub64 (v# 0) (.f64 (wShift true)))) <|
   .let_ k <|
@@ -60,29 +61,35 @@ def tanMainIR (k : Exp [.f64, .f64, .u64, .u64, .f64] .f64) : Exp [.u64, .u64, .
         (.ofBits64 (.iadd (.word 0x7ff0000000000000#64)
           (.shl (.and (.shr (.bits64 (v# 2)) 1) (.word 1#64)) 63)))))
 
-/-- What `tanMainIR` computes. -/
-def tanMainF (k : Binary64 → Binary64 → Binary64) (x : Binary64) : Binary64 :=
+/-- What `tanMainIR` computes; `ux` has the sign of a zero. -/
+def tanMainU (k : Binary64 → Binary64 → Binary64) (ux : BitVec 64) (x : Binary64) : Binary64 :=
   let kf := x + f64w (wShift true)
   let t := x - (kf - f64w (wShift true))
   if (0#64).toNat < (bits64 t &&& 0x7fffffffffffffff#64).toNat then k t kf
-  else exactT (bits64 x) kf
+  else exactT ux kf
+def tanMainF (k : Binary64 → Binary64 → Binary64) (x : Binary64) : Binary64 := tanMainU k (bits64 x) x
+
+theorem tanMainU_eval {Γ : List Ty} {e : Exp (.f64 :: .f64 :: .u64 :: .u64 :: .f64 :: Γ) .f64}
+    {k : Binary64 → Binary64 → Binary64} (hk : KerIR e k) (ax ux : BitVec 64) (x : Binary64) (ρ : Env Γ) :
+    (tanMainIR e).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons ax (.cons ux (.cons x ρ))) =
+      tanMainU k ux x := by
+  unfold tanMainIR
+  simp only [Exp.evalP, Env.get, decide_eq_true_eq]
+  rw [hk]; rfl
 
 theorem tanMainIR_eval {e : Exp [.f64, .f64, .u64, .u64, .f64] .f64} {k : Binary64 → Binary64 → Binary64}
     (hk : KerIR e k) (ax : BitVec 64) (x : Binary64) :
     (tanMainIR e).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons ax (.cons (bits64 x) (.cons x .nil))) =
-      tanMainF k x := by
-  unfold tanMainIR
-  simp only [Exp.evalP, Env.get, decide_eq_true_eq]
-  rw [hk]; rfl
+      tanMainF k x := tanMainU_eval hk ax _ x .nil
 
 /-- `tanpi` around the kernel `k`, in the context `[t, kf, ax, ux, x]`. -/
 def tanIR (k : Exp [.f64, .f64, .u64, .u64, .f64] .f64) (slowName : String) (slow : Exp [.f64] .f64) :
     Exp [.f64] .f64 :=
   .let_ (.bits64 (v# 0)) <|
   .let_ (.and (v# 0) (.word 0x7fffffffffffffff#64)) <|
-  .ite (.ult (.isub (v# 0) (.word wLoPi)) (.word wSpanPi))
+  .ite (.expect (.ult (.isub (v# 0) (.word wLoPi)) (.word wSpanPi)) true)
     (tanMainIR k)
-    (.call (ps := [.f64]) slowName .cold slow (.tcons (v# 2) .tnil))
+    (.call (ps := [.f64]) slowName .dontCare slow (.tcons (v# 2) .tnil))
 
 private theorem tanIR_run {e : Exp [.f64, .f64, .u64, .u64, .f64] .f64}
     {k : Binary64 → Binary64 → Binary64} (hk : KerIR e k) (name slowName : String) (slow : Fn1D)
@@ -96,13 +103,13 @@ private theorem tanIR_run {e : Exp [.f64, .f64, .u64, .u64, .f64] .f64}
 
 /-! ## The exact points -/
 
-private theorem exactT_spec {x kf : Binary64} {K : ℤ}
+private theorem exactT_spec {ux : BitVec 64} {kf : Binary64} {K : ℤ}
     (hw : (ExecFloat.Binary.toNatBits kf : ℤ) % 4 = K % 4) :
-    (∀ n : ℤ, K = 2 * n → ExecFloat.Binary.toNatBits (exactT (bits64 x) kf) =
-      (ExecFloat.Binary.toNatBits x / 2 ^ 63 + n.natAbs) % 2 * 2 ^ 63) ∧
-    (∀ n : ℤ, K = 2 * n + 1 → ExecFloat.Binary.toNatBits (exactT (bits64 x) kf) =
+    (∀ n : ℤ, K = 2 * n → ExecFloat.Binary.toNatBits (exactT ux kf) =
+      (ux.toNat / 2 ^ 63 + n.natAbs) % 2 * 2 ^ 63) ∧
+    (∀ n : ℤ, K = 2 * n + 1 → ExecFloat.Binary.toNatBits (exactT ux kf) =
       0x7ff0000000000000 + n.natAbs % 2 * 2 ^ 63) := by
-  have hx := toNatBits_lt64 x
+  have hx := ux.isLt
   have hk := toNatBits_lt64 kf
   have hb : (bits64 kf).toNat = ExecFloat.Binary.toNatBits kf := by
     rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt hk]
@@ -112,8 +119,8 @@ private theorem exactT_spec {x kf : Binary64} {K : ℤ}
     unfold bit1
     rw [BitVec.toNat_and, BitVec.toNat_ushiftRight, hb, Nat.shiftRight_eq_div_pow,
       show (1#64).toNat = 2 ^ 1 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod]
-  have hux : (bits64 x >>> 63).toNat = ExecFloat.Binary.toNatBits x / 2 ^ 63 := by
-    rw [BitVec.toNat_ushiftRight, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hx, Nat.shiftRight_eq_div_pow]
+  have hux : (ux >>> 63).toNat = ux.toNat / 2 ^ 63 := by
+    rw [BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow]
   have habs : ∀ n : ℤ, ((n.natAbs % 2 : ℕ) : ℤ) = n % 2 := by
     intro n; rcases Int.natAbs_eq n with h | h <;> omega
   constructor
@@ -151,16 +158,16 @@ theorem tan_shift (K : ℤ) (r : ℝ) :
       push_cast; ring, Real.tan_add_int_mul_pi]
 
 /-- **`tanpi`** around a kernel, off the range test. -/
-theorem tanMain_spec {k : Binary64 → Binary64 → Binary64} {ε : ℝ} (hk : TanKer k ε) {p : ℤ}
+theorem tanMainU_spec {k : Binary64 → Binary64 → Binary64} {ε : ℝ} (hk : TanKer k ε) {p : ℤ}
     (hp : ε * 2 ^ 53 ≤ 2 ^ p) {x : Binary64} (hx : Fin64 x) (hd : val x = 0 ∨ (2 : ℝ) ^ (-150 : ℤ) ≤ |val x|)
-    (hhi : |val x| < 2 ^ 43) :
-    ((∀ n : ℤ, 2 * val x ≠ n) → Acc64 (some p) (tanMainF k x) (Real.tan (Real.pi * val x))) ∧
-      (∀ n : ℤ, val x = n → ExecFloat.Binary.toNatBits (tanMainF k x) =
-        (ExecFloat.Binary.toNatBits x / 2 ^ 63 + n.natAbs) % 2 * 2 ^ 63) ∧
-      ∀ n : ℤ, val x = n + 1 / 2 → ExecFloat.Binary.toNatBits (tanMainF k x) =
+    (hhi : |val x| < 2 ^ 43) (ux : BitVec 64) :
+    ((∀ n : ℤ, 2 * val x ≠ n) → Acc64 (some p) (tanMainU k ux x) (Real.tan (Real.pi * val x))) ∧
+      (∀ n : ℤ, val x = n → ExecFloat.Binary.toNatBits (tanMainU k ux x) =
+        (ux.toNat / 2 ^ 63 + n.natAbs) % 2 * 2 ^ 63) ∧
+      ∀ n : ℤ, val x = n + 1 / 2 → ExecFloat.Binary.toNatBits (tanMainU k ux x) =
         0x7ff0000000000000 + n.natAbs % 2 * 2 ^ 63 := by
   -- at `2x = N`: `t = 0` and `K = N`
-  have hex : ∀ N : ℤ, 2 * val x = N → tanMainF k x = exactT (bits64 x) (x + f64w (wShift true)) ∧
+  have hex : ∀ N : ℤ, 2 * val x = N → tanMainU k ux x = exactT ux (x + f64w (wShift true)) ∧
       (ExecFloat.Binary.toNatBits (x + f64w (wShift true)) : ℤ) % 4 = N % 4 := by
     intro N hN
     obtain ⟨K, hw, ft, vt, htb, -⟩ := red_exact true hx hd hhi
@@ -173,14 +180,14 @@ theorem tanMain_spec {k : Binary64 → Binary64 → Binary64} {ε : ℝ} (hk : T
       have h2 : |N - K| < 1 := by rw [← Int.cast_abs] at h1; exact_mod_cast h1
       have := Int.abs_lt_one_iff.1 h2; omega
     refine ⟨?_, hKN ▸ hw⟩
-    unfold tanMainF; dsimp only
+    unfold tanMainU; dsimp only
     rw [ite_eq_right (by rw [mag_pos_iff ft, vt, ← hKN, ← hN]; ring_nf; simp)]
   refine ⟨fun hn2 => ?_, fun n hn => ?_, fun n hn => ?_⟩
   · obtain ⟨K, hw, ft, vt, htb, ht0⟩ := red_exact true hx hd hhi
     simp only [stepE, ↓reduceIte] at vt htb ht0
     rw [show (2 : ℝ) ^ (-1 : ℤ) = 1 / 2 by norm_num] at vt htb ht0
     have hne : val x - K * (1 / 2) ≠ 0 := fun h => hn2 K (by linarith only [h])
-    unfold tanMainF; dsimp only
+    unfold tanMainU; dsimp only
     rw [ite_eq_left ((mag_pos_iff ft).2 (by rw [vt]; exact hne))]
     obtain ⟨fy, hy⟩ := hk ft (by rw [vt]; exact htb.trans (by norm_num)) (vt ▸ ht0.resolve_left hne) hw
     have hv : Real.tan (Real.pi * val x) = tanV K (Real.tan (Real.pi * (val x - K * (1 / 2)))) := by
@@ -191,6 +198,17 @@ theorem tanMain_spec {k : Binary64 → Binary64 → Binary64} {ε : ℝ} (hk : T
     rw [e1]; exact (exactT_spec e2).1 n rfl
   · obtain ⟨e1, e2⟩ := hex (2 * n + 1) (by rw [hn]; push_cast; ring)
     rw [e1]; exact (exactT_spec e2).2 n rfl
+
+theorem tanMain_spec {k : Binary64 → Binary64 → Binary64} {ε : ℝ} (hk : TanKer k ε) {p : ℤ}
+    (hp : ε * 2 ^ 53 ≤ 2 ^ p) {x : Binary64} (hx : Fin64 x) (hd : val x = 0 ∨ (2 : ℝ) ^ (-150 : ℤ) ≤ |val x|)
+    (hhi : |val x| < 2 ^ 43) :
+    ((∀ n : ℤ, 2 * val x ≠ n) → Acc64 (some p) (tanMainF k x) (Real.tan (Real.pi * val x))) ∧
+      (∀ n : ℤ, val x = n → ExecFloat.Binary.toNatBits (tanMainF k x) =
+        (ExecFloat.Binary.toNatBits x / 2 ^ 63 + n.natAbs) % 2 * 2 ^ 63) ∧
+      ∀ n : ℤ, val x = n + 1 / 2 → ExecFloat.Binary.toNatBits (tanMainF k x) =
+        0x7ff0000000000000 + n.natAbs % 2 * 2 ^ 63 := by
+  have h := tanMainU_spec hk hp hx hd hhi (bits64 x)
+  rwa [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (toNatBits_lt64 x)] at h
 
 /-- **`tanpi`** around a kernel. -/
 theorem tanIR_spec {e : Exp [.f64, .f64, .u64, .u64, .f64] .f64} {k : Binary64 → Binary64 → Binary64}

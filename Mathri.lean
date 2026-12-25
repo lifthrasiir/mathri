@@ -3915,6 +3915,7 @@ public import Mathri.Pi.F64.FastRed
 public import Mathri.Pi.F64.FastTan
 public import Mathri.Pi.F64.Fn
 public import Mathri.Pi.F64.Inst
+public import Mathri.Pi.F64.Mod1.Far
 public import Mathri.Pi.F64.Mod1.Ker
 public import Mathri.Pi.F64.Mod1.Red
 public import Mathri.Pi.F64.Mod1.Shell
@@ -3922,7 +3923,11 @@ public import Mathri.Pi.F64.Mod1.TanShell
 public import Mathri.Pi.F64.NoFma
 public import Mathri.Pi.F64.NoFma.Inst
 public import Mathri.Pi.F64.NoFma.Red
+public import Mathri.Pi.F64.NoFma.RowInst
+public import Mathri.Pi.F64.NoFma.RowKerReal
+public import Mathri.Pi.F64.NoFma.RowKernel
 public import Mathri.Pi.F64.NoFma.Short
+public import Mathri.Pi.F64.NoFma.TauRow
 public import Mathri.Pi.F64.P19.Inst
 public import Mathri.Pi.F64.P19.TanKernel
 public import Mathri.Pi.F64.P2.Inst
@@ -3937,6 +3942,9 @@ public import Mathri.Pi.F64.RowFn
 public import Mathri.Pi.F64.RowInst
 public import Mathri.Pi.F64.RowKerReal
 public import Mathri.Pi.F64.RowKernel
+public import Mathri.Pi.F64.RowLow
+public import Mathri.Pi.F64.RowLowInst
+public import Mathri.Pi.F64.RowLowReal
 public import Mathri.Pi.F64.RowReal
 public import Mathri.Pi.F64.RowShell
 public import Mathri.Pi.F64.Rows

@@ -5,7 +5,7 @@ shifted sum `kf`, whose low bit is the parity of `k`:
     2^-60 ≤ |x| < 2^43:
       sinpi:  kf = x + C;  t = x - (kf - C);              t ≠ 0: kS(t, kf), else a zero with x's sign
       cospi:  kf = x + C;  r = x - (kf - C);  t = 1/2 - |r|;  kC(t, kf)
-    otherwise: a whole program, called cold.
+    otherwise: another program for every argument (`Mathri.Pi.F64.Mod1.Far`), called, by all lanes at once.
 
 `kS(t, kf)` and `kC(t, kf)` are `(-1)^k·sin(πt)` within `ε`, and `kC` is `+0` at a zero `t`
 (`SinKer`, `CosKer`). One branch, on the word of `|x|`.
@@ -45,7 +45,8 @@ def CosKer (k : Binary64 → Binary64 → Binary64) (ε : ℝ) : Prop :=
 /-- `sinpi` around the kernel `k`, off the range test, in the context `[ax, ux, x]`; the kernel's is
 `[t, kf, ax, ux, x]`. The kernel runs before the test of `t`, which is then a select in the SPMD
 versions. -/
-def sinMainIR (k : Exp [.f64, .f64, .u64, .u64, .f64] .f64) : Exp [.u64, .u64, .f64] .f64 :=
+def sinMainIR {Γ : List Ty} (k : Exp (.f64 :: .f64 :: .u64 :: .u64 :: .f64 :: Γ) .f64) :
+    Exp (.u64 :: .u64 :: .f64 :: Γ) .f64 :=
   .let_ (.add64 (v# 2) (.f64 (wShift false))) <|
   .let_ (.sub64 (v# 3) (.sub64 (v# 0) (.f64 (wShift false)))) <|
   .let_ k <|
@@ -53,7 +54,8 @@ def sinMainIR (k : Exp [.f64, .f64, .u64, .u64, .f64] .f64) : Exp [.u64, .u64, .
     (v# 0) (.ofBits64 (.and (v# 4) (.word 0x8000000000000000#64)))
 
 /-- `cospi`, the same. -/
-def cosMainIR (k : Exp [.f64, .f64, .u64, .u64, .f64] .f64) : Exp [.u64, .u64, .f64] .f64 :=
+def cosMainIR {Γ : List Ty} (k : Exp (.f64 :: .f64 :: .u64 :: .u64 :: .f64 :: Γ) .f64) :
+    Exp (.u64 :: .u64 :: .f64 :: Γ) .f64 :=
   .let_ (.add64 (v# 2) (.f64 (wShift false))) <|
   .let_ (.sub64 (.f64 0x3fe0000000000000) (.ofBits64
     (.and (.bits64 (.sub64 (v# 3) (.sub64 (v# 0) (.f64 (wShift false))))) (.word 0x7fffffffffffffff#64)))) k
@@ -63,18 +65,18 @@ def sinIR (k : Exp [.f64, .f64, .u64, .u64, .f64] .f64) (slowName : String) (slo
     Exp [.f64] .f64 :=
   .let_ (.bits64 (v# 0)) <|
   .let_ (.and (v# 0) (.word 0x7fffffffffffffff#64)) <|
-  .ite (.ult (.isub (v# 0) (.word wLoPi)) (.word wSpanPi))
+  .ite (.expect (.ult (.isub (v# 0) (.word wLoPi)) (.word wSpanPi)) true)
     (sinMainIR k)
-    (.call (ps := [.f64]) slowName .cold slow (.tcons (v# 2) .tnil))
+    (.call (ps := [.f64]) slowName .dontCare slow (.tcons (v# 2) .tnil))
 
 /-- `cospi` around the kernel `k`, in the context `[t, kf, ax, ux, x]`. -/
 def cosIR (k : Exp [.f64, .f64, .u64, .u64, .f64] .f64) (slowName : String)
     (slow : Exp [.f64] .f64) : Exp [.f64] .f64 :=
   .let_ (.bits64 (v# 0)) <|
   .let_ (.and (v# 0) (.word 0x7fffffffffffffff#64)) <|
-  .ite (.ult (.isub (v# 0) (.word wLoPi)) (.word wSpanPi))
+  .ite (.expect (.ult (.isub (v# 0) (.word wLoPi)) (.word wSpanPi)) true)
     (cosMainIR k)
-    (.call (ps := [.f64]) slowName .cold slow (.tcons (v# 2) .tnil))
+    (.call (ps := [.f64]) slowName .dontCare slow (.tcons (v# 2) .tnil))
 
 /-- The kernel's program. -/
 def KerIR {Γ : List Ty} (e : Exp (.f64 :: .f64 :: Γ) .f64) (k : Binary64 → Binary64 → Binary64) : Prop :=
@@ -85,31 +87,42 @@ def KerIR {Γ : List Ty} (e : Exp (.f64 :: .f64 :: Γ) .f64) (k : Binary64 → B
 def magF (x : Binary64) : Binary64 :=
   ExecFloat.Binary.ofNatBits (bits64 x &&& 0x7fffffffffffffff#64).toNat
 
-/-- What `sinMainIR` and `cosMainIR` compute. -/
-def sinMainF (k : Binary64 → Binary64 → Binary64) (x : Binary64) : Binary64 :=
+/-- What `sinMainIR` and `cosMainIR` compute; `ux` has the sign of a zero. -/
+def sinMainU (k : Binary64 → Binary64 → Binary64) (ux : BitVec 64) (x : Binary64) : Binary64 :=
   let kf := x + f64w (wShift false)
   let t := x - (kf - f64w (wShift false))
   if (0#64).toNat < (bits64 t &&& 0x7fffffffffffffff#64).toNat then k t kf
-  else ExecFloat.Binary.ofNatBits (bits64 x &&& 0x8000000000000000#64).toNat
+  else ExecFloat.Binary.ofNatBits (ux &&& 0x8000000000000000#64).toNat
+def sinMainF (k : Binary64 → Binary64 → Binary64) (x : Binary64) : Binary64 := sinMainU k (bits64 x) x
 def cosMainF (k : Binary64 → Binary64 → Binary64) (x : Binary64) : Binary64 :=
   let kf := x + f64w (wShift false)
   k (f64w 0x3fe0000000000000 - magF (x - (kf - f64w (wShift false)))) kf
 
+theorem sinMainU_eval {Γ : List Ty} {e : Exp (.f64 :: .f64 :: .u64 :: .u64 :: .f64 :: Γ) .f64}
+    {k : Binary64 → Binary64 → Binary64} (hk : KerIR e k) (ax ux : BitVec 64) (x : Binary64) (ρ : Env Γ) :
+    (sinMainIR e).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons ax (.cons ux (.cons x ρ))) =
+      sinMainU k ux x := by
+  unfold sinMainIR
+  simp only [Exp.evalP, Env.get, decide_eq_true_eq]
+  rw [hk]; rfl
+
 theorem sinMainIR_eval {e : Exp [.f64, .f64, .u64, .u64, .f64] .f64} {k : Binary64 → Binary64 → Binary64}
     (hk : KerIR e k) (ax : BitVec 64) (x : Binary64) :
     (sinMainIR e).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons ax (.cons (bits64 x) (.cons x .nil))) =
-      sinMainF k x := by
-  unfold sinMainIR
-  simp only [Exp.evalP, Env.get, decide_eq_true_eq]
+      sinMainF k x := sinMainU_eval hk ax _ x .nil
+
+theorem cosMainU_eval {Γ : List Ty} {e : Exp (.f64 :: .f64 :: .u64 :: .u64 :: .f64 :: Γ) .f64}
+    {k : Binary64 → Binary64 → Binary64} (hk : KerIR e k) (ax ux : BitVec 64) (x : Binary64) (ρ : Env Γ) :
+    (cosMainIR e).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons ax (.cons ux (.cons x ρ))) =
+      cosMainF k x := by
+  unfold cosMainIR
+  simp only [Exp.evalP, Env.get]
   rw [hk]; rfl
 
 theorem cosMainIR_eval {e : Exp [.f64, .f64, .u64, .u64, .f64] .f64} {k : Binary64 → Binary64 → Binary64}
     (hk : KerIR e k) (ax : BitVec 64) (x : Binary64) :
     (cosMainIR e).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons ax (.cons (bits64 x) (.cons x .nil))) =
-      cosMainF k x := by
-  unfold cosMainIR
-  simp only [Exp.evalP, Env.get]
-  rw [hk]; rfl
+      cosMainF k x := cosMainU_eval hk ax _ x .nil
 
 private theorem sinIR_run {e : Exp [.f64, .f64, .u64, .u64, .f64] .f64}
     {k : Binary64 → Binary64 → Binary64} (hk : KerIR e k) (name slowName : String) (slow : Fn1D)
@@ -171,16 +184,16 @@ theorem acc_rel {y : Binary64} {v ε : ℝ} {p : ℤ} (fy : Fin64 y) (h : |val y
   rw [e] at h2; exact h2.trans h1
 
 /-- **`sinpi`** around a kernel, off the range test. -/
-theorem sinMain_spec {k : Binary64 → Binary64 → Binary64} {ε : ℝ} (hk : SinKer k ε) {p : ℤ}
+theorem sinMainU_spec {k : Binary64 → Binary64 → Binary64} {ε : ℝ} (hk : SinKer k ε) {p : ℤ}
     (hp : ε * 2 ^ 53 ≤ 2 ^ p) {x : Binary64} (hx : Fin64 x) (hd : val x = 0 ∨ (2 : ℝ) ^ (-150 : ℤ) ≤ |val x|)
-    (hhi : |val x| < 2 ^ 43) :
-    ((∀ n : ℤ, val x ≠ n) → Acc64 (some p) (sinMainF k x) (Real.sin (Real.pi * val x))) ∧
-      ∀ n : ℤ, val x = n → ExecFloat.Binary.toNatBits (sinMainF k x) = zeroOf64 x := by
+    (hhi : |val x| < 2 ^ 43) (ux : BitVec 64) :
+    ((∀ n : ℤ, val x ≠ n) → Acc64 (some p) (sinMainU k ux x) (Real.sin (Real.pi * val x))) ∧
+      ∀ n : ℤ, val x = n → ExecFloat.Binary.toNatBits (sinMainU k ux x) = ux.toNat / 2 ^ 63 * 2 ^ 63 := by
   refine ⟨fun hni => ?_, fun n hn => ?_⟩
   · obtain ⟨K, hw, ft, vt, htb, ht0⟩ := red_exact false hx hd hhi
     simp only [stepE, Bool.false_eq_true, ↓reduceIte, zpow_zero, mul_one] at vt htb ht0
     have hne : val x - K ≠ 0 := fun h => hni K (by linarith only [h])
-    unfold sinMainF; dsimp only
+    unfold sinMainU; dsimp only
     rw [ite_eq_left ((mag_pos_iff ft).2 (by rw [vt]; exact hne))]
     obtain ⟨fy, hy⟩ := hk ft (vt ▸ htb) (vt ▸ ht0.resolve_left hne) hw
     have hv : Real.sin (Real.pi * val x) = sgn K * Real.sin (Real.pi * (val x - K)) := by
@@ -196,22 +209,27 @@ theorem sinMain_spec {k : Binary64 → Binary64 → Binary64} {ε : ℝ} (hk : S
       have h2 : |n - K| < 1 := by rw [← Int.cast_abs] at h1; exact_mod_cast h1
       have h3 : n - K = 0 := Int.abs_lt_one_iff.1 h2
       exact_mod_cast h3
-    unfold sinMainF; dsimp only
+    unfold sinMainU; dsimp only
     rw [ite_eq_right (by rw [mag_pos_iff ft, vt, h0]; simp)]
-    have hw := toNatBits_lt64 x
+    have hw := ux.isLt
     rw [toNatBits_ofNatBits64 _ (BitVec.isLt _)]
-    have hb : (bits64 x).toNat = ExecFloat.Binary.toNatBits x := by
-      rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt hw]
-    unfold zeroOf64
-    by_cases hs : bits64 x < 0x8000000000000000#64
+    by_cases hs : ux < 0x8000000000000000#64
     · rw [and_sign_lt _ hs]
-      rw [BitVec.lt_def, hb] at hs
+      rw [BitVec.lt_def] at hs
       change _ < 2 ^ 63 at hs
       show 0 = _; omega
     · rw [and_sign_ge _ hs]
-      rw [BitVec.lt_def, hb] at hs
+      rw [BitVec.lt_def] at hs
       change ¬ _ < 2 ^ 63 at hs
       show 2 ^ 63 = _; omega
+
+theorem sinMain_spec {k : Binary64 → Binary64 → Binary64} {ε : ℝ} (hk : SinKer k ε) {p : ℤ}
+    (hp : ε * 2 ^ 53 ≤ 2 ^ p) {x : Binary64} (hx : Fin64 x) (hd : val x = 0 ∨ (2 : ℝ) ^ (-150 : ℤ) ≤ |val x|)
+    (hhi : |val x| < 2 ^ 43) :
+    ((∀ n : ℤ, val x ≠ n) → Acc64 (some p) (sinMainF k x) (Real.sin (Real.pi * val x))) ∧
+      ∀ n : ℤ, val x = n → ExecFloat.Binary.toNatBits (sinMainF k x) = zeroOf64 x := by
+  have h := sinMainU_spec hk hp hx hd hhi (bits64 x)
+  rwa [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (toNatBits_lt64 x)] at h
 
 /-- **`sinpi`** around a kernel. -/
 theorem sinIR_spec {e : Exp [.f64, .f64, .u64, .u64, .f64] .f64} {k : Binary64 → Binary64 → Binary64}

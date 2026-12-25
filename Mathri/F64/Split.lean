@@ -351,12 +351,12 @@ theorem rnd200 (z : ℝ) :
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1000000 in
-/-- **The split product**, for any two factors `a`, `b` with `2^-64 ≤ |a| ≤ 2` and `|b| ≤ 2^64`,
+/-- **The split product**, for any two factors `a`, `b` with `2^-64 ≤ |a| ≤ 4` and `|b| ≤ 2^64`,
 `b` zero or at least `2^-200`: `p = hi(a, 27)·hi(b, 26)` is exact, within `2^-23·|a|·|b|` of `a·b`, and
 `pe = hi(a, 27)·(b - hi(b, 26)) + (a - hi(a, 27))·b` is within `2^-73·|a|·|b| + 2^-190` of
 `a·b - p`. -/
-theorem nf_prod2 {a b : Binary64} (fa : Fin64 a) (fb : Fin64 b) (ha0 : 1 / 2 ^ 64 ≤ |val a|)
-    (ha1 : |val a| ≤ 2) (hb0 : val b = 0 ∨ 1 / 2 ^ 200 ≤ |val b|) (hb1 : |val b| ≤ 2 ^ 64) :
+theorem nf_prod4 {a b : Binary64} (fa : Fin64 a) (fb : Fin64 b) (ha0 : 1 / 2 ^ 64 ≤ |val a|)
+    (ha1 : |val a| ≤ 4) (hb0 : val b = 0 ∨ 1 / 2 ^ 200 ≤ |val b|) (hb1 : |val b| ≤ 2 ^ 64) :
     Fin64 (hi a 27 * hi b 26) ∧ Fin64 (hi a 27 * (b - hi b 26) + (a - hi a 27) * b) ∧
       |val a * val b - val (hi a 27 * hi b 26)| ≤ 1 / 2 ^ 23 * (|val a| * |val b|) ∧
       |val (hi a 27 * (b - hi b 26) + (a - hi a 27) * b) -
@@ -379,9 +379,9 @@ theorem nf_prod2 {a b : Binary64} (fa : Fin64 a) (fb : Fin64 b) (ha0 : 1 / 2 ^ 6
   have hA0 := abs_nonneg (val a)
   have hB0 := abs_nonneg (val b)
   have hP0 : 0 ≤ P := mul_nonneg hA0 hB0
-  have hP1 : P ≤ 2 ^ 65 := by
-    calc P ≤ 2 * 2 ^ 64 := mul_le_mul ha1 hb1 hB0 (by norm_num)
-      _ = 2 ^ 65 := by norm_num
+  have hP1 : P ≤ 2 ^ 66 := by
+    calc P ≤ 4 * 2 ^ 64 := mul_le_mul ha1 hb1 hB0 (by norm_num)
+      _ = 2 ^ 66 := by norm_num
   -- `p = ah·bh`, exact
   have hpb : |val ah * val bh| ≤ P := by
     rw [abs_mul]; exact mul_le_mul hab hbb (abs_nonneg _) hA0
@@ -452,5 +452,15 @@ theorem nf_prod2 {a b : Binary64} (fa : Fin64 a) (fb : Fin64 b) (ha0 : 1 / 2 ^ 6
     refine (abs_add_le _ _).trans (add_le_add ((abs_add_le _ _).trans (add_le_add epe eq1)) eq2)
       |>.trans ?_
     linarith only [tq, t1, t2, hP0]
+
+/-- `nf_prod4` for `|a| ≤ 2`. -/
+theorem nf_prod2 {a b : Binary64} (fa : Fin64 a) (fb : Fin64 b) (ha0 : 1 / 2 ^ 64 ≤ |val a|)
+    (ha1 : |val a| ≤ 2) (hb0 : val b = 0 ∨ 1 / 2 ^ 200 ≤ |val b|) (hb1 : |val b| ≤ 2 ^ 64) :
+    Fin64 (hi a 27 * hi b 26) ∧ Fin64 (hi a 27 * (b - hi b 26) + (a - hi a 27) * b) ∧
+      |val a * val b - val (hi a 27 * hi b 26)| ≤ 1 / 2 ^ 23 * (|val a| * |val b|) ∧
+      |val (hi a 27 * (b - hi b 26) + (a - hi a 27) * b) -
+        (val a * val b - val (hi a 27 * hi b 26))| ≤
+        1 / 2 ^ 73 * (|val a| * |val b|) + 1 / 2 ^ 190 :=
+  nf_prod4 fa fb ha0 (ha1.trans (by norm_num)) hb0 hb1
 
 end Mathri.NoFma

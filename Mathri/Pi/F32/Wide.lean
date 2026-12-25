@@ -398,12 +398,26 @@ def wNbrWide : BitVec 64 := 0x0180000040000000#64
 def wWideLo : BitVec 64 := 0x3820000000000000#64
 def wWideSpan : BitVec 64 := 0x0c60000000000000#64
 
-/-- The ends of `y = g((double)x)`, or `slow` of `x`. -/
-def wideInFn (g : Fn1D) (gname : String) (slow : Fn1I) (sname name : String) : Fn1I :=
-  ⟨name, .let_ (.call (ps := [.f64]) gname .hot g.body (.tcons (.ext (v# 0)) .tnil))
-    (.ite (.expect (.ult (.isub (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word wWideLo)) (.word wWideSpan)) true)
-      (F32.nbrF32IR wNbrWide .zero (slow.cold sname (v# 4)))
-      (slow.cold sname (v# 1)))⟩
+/-- `slow` of `x`, called by all lanes at once in the SPMD versions. -/
+def wideSlow {Γ : List Ty} (slow : Fn1I) (sname : String) (x : Exp Γ .f32) : Exp Γ (.tup [.f32, .f32]) :=
+  .call (ps := [.f32]) sname .dontCare slow.body (.tcons x .tnil)
+
+/-- `|x|` in `[lo, 2^24)`, on the words. -/
+def wideInR (lo : BitVec 32) (x : Binary32) : Prop :=
+  ((BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32) - lo).toNat < (0x4b800000#32 - lo).toNat
+
+instance (lo : BitVec 32) (x : Binary32) : Decidable (wideInR lo x) := by unfold wideInR; infer_instance
+
+/-- The ends of `y = g((double)x)` for `|x|` in `[lo, 2^24)`, or `slow` of `x`. -/
+def wideInFn (g : Fn1D) (lo : BitVec 32) (gname : String) (slow : Fn1I)
+    (sname name : String) : Fn1I :=
+  ⟨name, .ite (.expect (.ult (.isub (.and (.bits (v# 0)) (.word 0x7fffffff#32)) (.word lo))
+      (.word (0x4b800000#32 - lo))) true)
+    (.let_ (.call (ps := [.f64]) gname .hot g.body (.tcons (.ext (v# 0)) .tnil))
+      (.ite (.expect (.ult (.isub (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word wWideLo)) (.word wWideSpan)) true)
+        (F32.nbrF32IR wNbrWide .zero (wideSlow slow sname (v# 4)))
+        (wideSlow slow sname (v# 1))))
+    (wideSlow slow sname (v# 0))⟩
 
 /-- The range test. -/
 def wideOK (y : Binary64) : Prop :=
@@ -411,17 +425,20 @@ def wideOK (y : Binary64) : Prop :=
 
 instance (y : Binary64) : Decidable (wideOK y) := by unfold wideOK; infer_instance
 
-theorem wideInFn_run (g : Fn1D) (gname : String) (slow : Fn1I) (sname name : String) (x : Binary32) :
-    (wideInFn g gname slow sname name).run x =
-      if wideOK (g.run (extF x)) then F32.nbrSel32 (F32.nbrF32 wNbrWide (g.run (extF x))) (slow.run x)
+theorem wideInFn_run (g : Fn1D) (lo : BitVec 32) (gname : String) (slow : Fn1I) (sname name : String) (x : Binary32) :
+    (wideInFn g lo gname slow sname name).run x =
+      if wideInR lo x then
+        if wideOK (g.run (extF x)) then F32.nbrSel32 (F32.nbrF32 wNbrWide (g.run (extF x))) (slow.run x)
+        else slow.run x
       else slow.run x := by
-  unfold Fn1I.run Exp.eval wideInFn wideOK
+  unfold Fn1I.run Exp.eval wideInFn wideOK wideInR wideSlow
   simp only [Exp.evalP, Env.get, decide_eq_true_eq]
   rw [F32.nbrF32IR_eval (z := slow.run x) wNbrWide _ _ (fun a b c => rfl)]
-  split_ifs with a b b
+  split_ifs with a b c c
   · rfl
-  · exact absurd a b
-  · exact absurd b a
+  · exact absurd b c
+  · exact absurd c b
+  · rfl
   · rfl
 
 private theorem wideOK_word {y : Binary64} (h : wideOK y) :
@@ -434,17 +451,18 @@ private theorem wideOK_word {y : Binary64} (h : wideOK y) :
   omega
 
 /-- **The ends enclose strictly**, on any binary64 program within 8 ulps. -/
-theorem wideInFn_spec {w : PiFn} {g : Fn1D} {p : ℤ} (hp : p ≤ 3) (h : PiSpec64 w g.run (some p))
+theorem wideInFn_spec {w : PiFn} {g : Fn1D} {p : ℤ} (hp : p ≤ 3) (h : PiOn w g.run p) {lo : BitVec 32} (hlo : lo.toNat ≤ 0x4b800000)
     {slow : Fn1I} (hs : PiSpec32In w slow.run) (gname sname name : String) :
-    PiSpec32In w (wideInFn g gname slow sname name).run := by
+    PiSpec32In w (wideInFn g lo gname slow sname name).run := by
   -- off the zeros and the poles
-  have main : ∀ {x : Binary32} {v : ℝ}, Acc64 (some p) (g.run (extF x)) v → 1 / 2 ^ 149 ≤ |v| → |v| ≤ 2 ^ 25 →
-      F32.EnclX (slow.run x).1 (slow.run x).2 v →
-      F32.EnclX ((wideInFn g gname slow sname name).run x).1 ((wideInFn g gname slow sname name).run x).2 v := by
+  have main : ∀ {x : Binary32} {v : ℝ}, (wideInR lo x → Acc64 (some p) (g.run (extF x)) v) → 1 / 2 ^ 149 ≤ |v| →
+      |v| ≤ 2 ^ 25 → F32.EnclX (slow.run x).1 (slow.run x).2 v →
+      F32.EnclX ((wideInFn g lo gname slow sname name).run x).1 ((wideInFn g lo gname slow sname name).run x).2 v := by
     intro x v ha hlo hhi hsl
     rw [wideInFn_run]
-    split_ifs with hw
-    · refine F32.nbrSel32_enclX (fun ht => ?_) hsl
+    split_ifs with hr hw
+    · replace ha := ha hr
+      refine F32.nbrSel32_enclX (fun ht => ?_) hsl
       obtain ⟨w1, w2⟩ := wideOK_word hw
       have e := acc_near ha hlo
       have h1 : (2 : ℝ) ^ p ≤ 2 ^ (3 : ℤ) := zpow_le_zpow_right₀ (by norm_num) hp
@@ -460,60 +478,88 @@ theorem wideInFn_spec {w : PiFn} {g : Fn1D} {p : ℤ} (hp : p ≤ 3) (h : PiSpec
         (le_trans (by norm_num) b1) (b2.le.trans (by norm_num)) ?_ (by norm_num) ht
       linarith only [e', hvy, abs_nonneg (val (g.run (extF x)))]
     · exact hsl
-  -- the test fails on the words of the zeros, the infinities and NaN
-  have off : ∀ {x : Binary32}, ¬ wideOK (g.run (extF x)) →
-      (wideInFn g gname slow sname name).run x = slow.run x := by
-    intro x hx; rw [wideInFn_run, ite_eq_right hx]
-  have offz : ∀ {x : Binary32} {s : ℕ}, s < 2 → ExecFloat.Binary.toNatBits (g.run (extF x)) = s * 2 ^ 63 →
-      (wideInFn g gname slow sname name).run x = slow.run x := fun hs e => off fun hw => by
+    · exact hsl
+  -- the argument of `f` in the range
+  have arg : ∀ {x : Binary32}, wideInR lo x → F32.Fin32 x ∧ Fin64 (extF x) ∧ val (extF x) = F32.val x ∧
+      (val (extF x) = 0 ∨ (2 : ℝ) ^ (-150 : ℤ) ≤ |val (extF x)|) ∧ |val (extF x)| < 2 ^ 43 := by
+    intro x hr
+    have hw := F32.bits32_lt x
+    unfold wideInR at hr
+    have e1 : (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32).toNat =
+        ExecFloat.Binary.toNatBits x % 2 ^ 31 := by
+      rw [BitVec.toNat_and, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hw, show (0x7fffffff#32).toNat = 2 ^ 31 - 1 from rfl,
+        Nat.and_two_pow_sub_one_eq_mod]
+    rw [BitVec.toNat_sub, BitVec.toNat_sub, e1, show (0x4b800000#32).toNat = 0x4b800000 from rfl] at hr
+    have hlt : ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x4b800000 := by omega
+    have hx : F32.Fin32 x := (F32.fin_iff_word x).2 (by omega)
+    obtain ⟨fX, vX⟩ := ext_spec hx
+    refine ⟨hx, fX, vX, ?_, ?_⟩
+    · rw [vX]
+      by_cases h0 : F32.val x = 0
+      · exact .inl h0
+      · exact .inr (le_trans (by norm_num) (val32_ge hx h0))
+    · have := (F32.word_cmp32 hx (c := 0x4b800000) (by norm_num)).1 hlt
+      rw [show F32.wordAbs32 0x4b800000 = 2 ^ 24 by unfold F32.wordAbs32; norm_num] at this
+      rw [vX]; exact this.trans (by norm_num)
+  -- the slow path: out of the range, and on the words of the zeros and the infinities
+  have off : ∀ {x : Binary32}, (wideInR lo x → ¬ wideOK (g.run (extF x))) →
+      (wideInFn g lo gname slow sname name).run x = slow.run x := by
+    intro x hx; rw [wideInFn_run]
+    split_ifs with hr hw
+    · exact absurd hw (hx hr)
+    · rfl
+    · rfl
+  have offz : ∀ {x : Binary32} {s : ℕ}, s < 2 →
+      (wideInR lo x → ExecFloat.Binary.toNatBits (g.run (extF x)) = s * 2 ^ 63) →
+      (wideInFn g lo gname slow sname name).run x = slow.run x := fun hs e => off fun hr hw => by
     obtain ⟨w1, -⟩ := wideOK_word hw
-    rw [e] at w1; omega
+    rw [e hr] at w1; omega
   have offi : ∀ {x : Binary32} {s : ℕ}, s < 2 →
-      ExecFloat.Binary.toNatBits (g.run (extF x)) = 0x7ff0000000000000 + s * 2 ^ 63 →
-      (wideInFn g gname slow sname name).run x = slow.run x := fun hs e => off fun hw => by
+      (wideInR lo x → ExecFloat.Binary.toNatBits (g.run (extF x)) = 0x7ff0000000000000 + s * 2 ^ 63) →
+      (wideInFn g lo gname slow sname name).run x = slow.run x := fun hs e => off fun hr hw => by
     obtain ⟨-, w2⟩ := wideOK_word hw
-    rw [e] at w2; omega
-  have offn : ∀ {x : Binary32}, ExecFloat.Binary.isNaN (g.run (extF x)) = true →
-      (wideInFn g gname slow sname name).run x = slow.run x := fun e => off fun hw => by
-    obtain ⟨-, w2⟩ := wideOK_word hw
-    exact sp64_nan_not_fin e ((fin_iff_word64 _).2 (by omega))
+    rw [e hr] at w2; omega
+  have offn : ∀ {x : Binary32}, ¬ F32.Fin32 x →
+      (wideInFn g lo gname slow sname name).run x = slow.run x := fun hx => off fun hr => absurd (arg hr).1 hx
   have one : ∀ {v : ℝ}, |v| ≤ 1 → |v| ≤ 2 ^ 25 := fun h => h.trans (by norm_num)
   cases w
-  · obtain ⟨h1, h2, h3⟩ := h
-    obtain ⟨s1, s2, s3⟩ := hs
+  · obtain ⟨s1, s2, s3⟩ := hs
     refine ⟨fun x hx hn => ?_, fun x hx n hn => ?_, fun x hx => ?_⟩
-    · obtain ⟨fX, vX⟩ := ext_spec hx
-      have := h1 _ fX (by rwa [vX])
-      rw [vX] at this
-      exact main this ((wide_bounds (F32.onGrid_val hx)).1 hn) (one (Real.abs_sin_le_one _)) (s1 x hx hn)
-    · obtain ⟨fX, vX⟩ := ext_spec hx
-      have := h2 _ fX n (by rw [vX, hn])
-      unfold zeroOf64 at this
-      rw [offz (by have := toNatBits_lt64 (extF x); omega) this]; exact s2 x hx n hn
-    · rw [offn (h3 _ fun h => hx (fin_of_ext h))]; exact s3 x hx
-  · obtain ⟨h1, h2, h3⟩ := h
-    obtain ⟨s1, s2, s3⟩ := hs
+    · refine main (fun hr => ?_) ((wide_bounds (F32.onGrid_val hx)).1 hn) (one (Real.abs_sin_le_one _)) (s1 x hx hn)
+      obtain ⟨-, fX, vX, hd, hh⟩ := arg hr
+      have := (h _ fX hd hh).1 (by rwa [vX])
+      rwa [vX] at this
+    · rw [offz (s := ExecFloat.Binary.toNatBits (extF x) / 2 ^ 63) (by have := toNatBits_lt64 (extF x); omega) fun hr => ?_]
+      · exact s2 x hx n hn
+      · obtain ⟨-, fX, vX, hd, hh⟩ := arg hr
+        exact (h _ fX hd hh).2 n (by rw [vX, hn])
+    · rw [offn hx]; exact s3 x hx
+  · obtain ⟨s1, s2, s3⟩ := hs
     refine ⟨fun x hx hn => ?_, fun x hx n hn => ?_, fun x hx => ?_⟩
-    · obtain ⟨fX, vX⟩ := ext_spec hx
-      have := h1 _ fX (by rwa [vX])
-      rw [vX] at this
-      exact main this ((wide_bounds (F32.onGrid_val hx)).2.1 hn) (one (Real.abs_cos_le_one _)) (s1 x hx hn)
-    · obtain ⟨fX, vX⟩ := ext_spec hx
-      have := h2 _ fX n (by rw [vX, hn])
-      rw [offz (s := 0) (by norm_num) (this.trans (by norm_num))]; exact s2 x hx n hn
-    · rw [offn (h3 _ fun h => hx (fin_of_ext h))]; exact s3 x hx
-  · obtain ⟨h1, h2, h3, h4⟩ := h
-    obtain ⟨s1, s2, s3, s4⟩ := hs
+    · refine main (fun hr => ?_) ((wide_bounds (F32.onGrid_val hx)).2.1 hn) (one (Real.abs_cos_le_one _)) (s1 x hx hn)
+      obtain ⟨-, fX, vX, hd, hh⟩ := arg hr
+      have := (h _ fX hd hh).1 (by rwa [vX])
+      rwa [vX] at this
+    · rw [offz (s := 0) (by norm_num) fun hr => ?_]
+      · exact s2 x hx n hn
+      · obtain ⟨-, fX, vX, hd, hh⟩ := arg hr
+        exact ((h _ fX hd hh).2 n (by rw [vX, hn])).trans (by norm_num)
+    · rw [offn hx]; exact s3 x hx
+  · obtain ⟨s1, s2, s3, s4⟩ := hs
     refine ⟨fun x hx hn => ?_, fun x hx n hn => ?_, fun x hx n hn => ?_, fun x hx => ?_⟩
-    · obtain ⟨fX, vX⟩ := ext_spec hx
-      have := h1 _ fX (by rwa [vX])
-      rw [vX] at this
-      obtain ⟨b1, b2⟩ := (wide_bounds (F32.onGrid_val hx)).2.2 hn
-      exact main this b1 b2 (s1 x hx hn)
-    · obtain ⟨fX, vX⟩ := ext_spec hx
-      rw [offz (Nat.mod_lt _ (by norm_num)) (h2 _ fX n (by rw [vX, hn]))]; exact s2 x hx n hn
-    · obtain ⟨fX, vX⟩ := ext_spec hx
-      rw [offi (Nat.mod_lt _ (by norm_num)) (h3 _ fX n (by rw [vX, hn]))]; exact s3 x hx n hn
-    · rw [offn (h4 _ fun h => hx (fin_of_ext h))]; exact s4 x hx
+    · obtain ⟨b1, b2⟩ := (wide_bounds (F32.onGrid_val hx)).2.2 hn
+      refine main (fun hr => ?_) b1 b2 (s1 x hx hn)
+      obtain ⟨-, fX, vX, hd, hh⟩ := arg hr
+      have := (h _ fX hd hh).1 (by rwa [vX])
+      rwa [vX] at this
+    · rw [offz (s := (ExecFloat.Binary.toNatBits (extF x) / 2 ^ 63 + n.natAbs) % 2) (Nat.mod_lt _ (by norm_num)) fun hr => ?_]
+      · exact s2 x hx n hn
+      · obtain ⟨-, fX, vX, hd, hh⟩ := arg hr
+        exact (h _ fX hd hh).2.1 n (by rw [vX, hn])
+    · rw [offi (s := n.natAbs % 2) (Nat.mod_lt _ (by norm_num)) fun hr => ?_]
+      · exact s3 x hx n hn
+      · obtain ⟨-, fX, vX, hd, hh⟩ := arg hr
+        exact (h _ fX hd hh).2.2 n (by rw [vX, hn])
+    · rw [offn hx]; exact s4 x hx
 
 end Mathri.Pi

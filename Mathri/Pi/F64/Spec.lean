@@ -382,7 +382,7 @@ private theorem pi_rn_err : |(7074237752028440 / 2 ^ 51 : ℝ) - Real.pi| ≤ 12
   rw [abs_le]; constructor <;> linarith
 
 /-- `RN(x·RN(π))` is within one ulp of a value within `2^-100` relative of `πx`. -/
-private theorem tiny_mulpi {x : Binary64} (hx : Fin64 x) (hs : |val x| < 1 / 2 ^ 60) {R : ℝ}
+theorem tiny_mulpi {x : Binary64} (hx : Fin64 x) (hs : |val x| < 1 / 2 ^ 60) {R : ℝ}
     (hR : |R - Real.pi * val x| ≤ 1 / 2 ^ 100 * |Real.pi * val x|) :
     Fin64 (x * ExecFloat.Binary.ofNatBits wPI) ∧
       |val (x * ExecFloat.Binary.ofNatBits wPI) - R| ≤ ulp R := by
@@ -415,7 +415,7 @@ private theorem tiny_mulpi {x : Binary64} (hx : Fin64 x) (hs : |val x| < 1 / 2 ^
   nlinarith
 
 /-- A bound of `2^-110` is one of `2^-100`. -/
-private theorem rel110_100 {a b : ℝ} (h : |a - b| ≤ 1 / 2 ^ 110 * |b|) : |a - b| ≤ 1 / 2 ^ 100 * |b| :=
+theorem rel110_100 {a b : ℝ} (h : |a - b| ≤ 1 / 2 ^ 110 * |b|) : |a - b| ≤ 1 / 2 ^ 100 * |b| :=
   h.trans (mul_le_mul_of_nonneg_right (by norm_num) (abs_nonneg _))
 
 theorem tiny_sin {X : ℝ} (hs : |X| < 1 / 2 ^ 60) :
@@ -452,7 +452,7 @@ theorem tiny_tan {X : ℝ} (hs : |X| < 1 / 2 ^ 60) :
     rw [e]; nlinarith
   linarith
 
-private theorem tiny_cos {X : ℝ} (hs : |X| < 1 / 2 ^ 60) : |1 - Real.cos (Real.pi * X)| ≤ ulp (Real.cos (Real.pi * X)) := by
+theorem tiny_cos {X : ℝ} (hs : |X| < 1 / 2 ^ 60) : |1 - Real.cos (Real.pi * X)| ≤ ulp (Real.cos (Real.pi * X)) := by
   set y := Real.pi * X
   have hy : |y| ≤ 1 / 2 ^ 58 := by
     rw [abs_mul, abs_of_pos Real.pi_pos]; nlinarith [Real.pi_lt_four, abs_nonneg X]
@@ -840,7 +840,7 @@ private theorem main_wordG (fn : PiFn) (rest : BitVec 64 → BitVec 32 → Binar
     · rw [show ExecFloat.Binary.toNatBits x / 2 ^ 63 = 0 by omega]; simp
     · rw [show ExecFloat.Binary.toNatBits x / 2 ^ 63 = 1 by omega]; rfl
 
-private theorem tiny_zero_word {x : Binary64} (hx : Fin64 x) (h0 : val x = 0) :
+theorem tiny_zero_word {x : Binary64} (hx : Fin64 x) (h0 : val x = 0) :
     ExecFloat.Binary.toNatBits (x * ExecFloat.Binary.ofNatBits wPI) =
       ExecFloat.Binary.toNatBits x / 2 ^ 63 * 2 ^ 63 := by
   rcases eq_zero_word hx h0 with e | e <;> rw [e]

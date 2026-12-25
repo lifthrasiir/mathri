@@ -102,8 +102,7 @@ public import Mathri.Pi.F32.P0.RowInst
 public import Mathri.Pi.F32.P0.WideInst
 public import Mathri.Pi.F32.P10.Inst
 public import Mathri.Pi.F32.P11.Inst
-public import Mathri.Pi.F32.IN.Inst
-public import Mathri.Pi.F32.IN.AnyInst
+public import Mathri.Pi.F32.IN.WideInst
 public import Mathri.Atan.F32.IN.Inst
 public import Mathri.Atan.F32.IN.RowInst
 public import Mathri.Sinh.F32.IN.Inst
@@ -113,6 +112,7 @@ public import Mathri.Asinh.F32.IN.Gen
 public import Mathri.Asinh.F32.IN.Inst
 public import Mathri.Pi.F64.Inst
 public import Mathri.Pi.F64.RowInst
+public import Mathri.Pi.F64.RowLowInst
 public import Mathri.Pi.F64.P2.Inst
 public import Mathri.Pi.F64.P3.Inst
 public import Mathri.Pi.F64.P19.Inst
@@ -448,6 +448,7 @@ public import Mathri.Tan.F64.P10.NoFma
 public import Mathri.Tan.F64.P2.NoFma
 public import Mathri.Tan.F64.P0.NoFma
 public import Mathri.Pi.F64.NoFma.Inst
+public import Mathri.Pi.F64.NoFma.RowInst
 public import Mathri.Sin.Promise
 public import Mathri.Cos.Promise
 public import Mathri.Tan.Promise
@@ -1020,8 +1021,7 @@ def sinpif : Fam where
   ladder := [
     rungAt (.p 12) (pi32 .sin Pi.F32.P11.Inst.sinpif_p11) (pi32 .sin Pi.F32.P12.Gen.sinpif_p12),
     rungAt (.p 2) (pi32 .sin Pi.F32.P0.RowInst.sinpif_p0) (pi32 .sin Pi.F32.P2.Gen.sinpif_p2),
-    rungAt (.p 1) (pi32 .sin Pi.F32.P0.RowInst.sinpif_p0) (pi32 .sin Pi.F32.Inst.sinpif_p1),
-    rungAt (.p 0) (pi32 .sin Pi.F32.P0.RowInst.sinpif_p0) sinpifRow,
+    rungAt (.p 0) (pi32 .sin Pi.F32.P0.RowInst.sinpif_p0) (pi32 .sin Pi.F32.P0.WideInst.sinpif_p0),
     sinpifRow]
   -- without FMA: the p2 program only in SPMD code, `p0` in scalar code (docs/pif.md)
   ladderNoFma := [
@@ -1029,6 +1029,7 @@ def sinpif : Fam where
     rungAt (.p 2) (pi32 .sin Pi.F32.P0.WideInst.sinpif_p0NoFma) (pi32 .sin Pi.F32.NoFma.sinpif_p2),
     pi32 .sin Pi.F32.P0.WideInst.sinpif_p0NoFma,
     pi32 .sin Pi.F32.CR.CellPoly.Inst.sinpif_cr]
+  -- the p1 program is faster at 8 lanes on x86 only
   ladderX86 := [
     rungAt (.p 12) (pi32 .sin Pi.F32.P11.Inst.sinpif_p11) (pi32 .sin Pi.F32.P12.Gen.sinpif_p12),
     rungAt (.p 2) (pi32 .sin Pi.F32.P0.RowInst.sinpif_p0) (pi32 .sin Pi.F32.P2.Gen.sinpif_p2),
@@ -1046,8 +1047,7 @@ def cospif : Fam where
   ladder := [
     rungAt (.p 12) (pi32 .cos Pi.F32.P11.Inst.cospif_p11) (pi32 .cos Pi.F32.P12.Gen.cospif_p12),
     rungAt (.p 2) (pi32 .cos Pi.F32.P0.RowInst.cospif_p0) (pi32 .cos Pi.F32.P2.Gen.cospif_p2),
-    rungAt (.p 1) (pi32 .cos Pi.F32.P0.RowInst.cospif_p0) (pi32 .cos Pi.F32.Inst.cospif_p1),
-    rungAt (.p 0) (pi32 .cos Pi.F32.P0.RowInst.cospif_p0) cospifRow,
+    rungAt (.p 0) (pi32 .cos Pi.F32.P0.RowInst.cospif_p0) (pi32 .cos Pi.F32.P0.WideInst.cospif_p0),
     cospifRow]
   -- without FMA: the p2 and p0 programs only in SPMD code, `cr` in scalar code (docs/pif.md)
   ladderNoFma := [
@@ -1056,6 +1056,7 @@ def cospif : Fam where
     rungAt (.p 0) (pi32 .cos Pi.F32.CR.CellPoly.Inst.cospif_cr)
       (pi32 .cos Pi.F32.P0.WideInst.cospif_p0NoFma),
     pi32 .cos Pi.F32.CR.CellPoly.Inst.cospif_cr]
+  -- the p1 program is faster at 8 lanes on x86 only
   ladderX86 := [
     rungAt (.p 12) (pi32 .cos Pi.F32.P11.Inst.cospif_p11) (pi32 .cos Pi.F32.P12.Gen.cospif_p12),
     rungAt (.p 2) (pi32 .cos Pi.F32.P0.RowInst.cospif_p0) (pi32 .cos Pi.F32.P2.Gen.cospif_p2),
@@ -1079,9 +1080,8 @@ def tanpif : Fam where
     rungAt (.p 10) (pi32 .tan Pi.F32.P10.Inst.tanpif_p10) (pi32 .tan Pi.F32.P4.Gen.tanpif_p4),
     rungAt (.p 4) (pi32 .tan Pi.F32.P0.RowInst.tanpif_p0)
       (pi32 .tan Pi.F32.P4.Gen.tanpif_p4),
-    rungAt (.p 3) (pi32 .tan Pi.F32.P0.RowInst.tanpif_p0)
-      (pi32 .tan Pi.F32.Inst.tanpif_p3),
-    rungAt (.p 0) (pi32 .tan Pi.F32.P0.RowInst.tanpif_p0) tanpifRow,
+    rungAt (.p 0) (pi32 .tan Pi.F32.P0.RowInst.tanpif_p0)
+      (pi32 .tan Pi.F32.P0.WideInst.tanpif_p0),
     tanpifRow]
   -- without FMA: the p13, p4 and p3 programs only in SPMD code, `p0` in scalar code (docs/pif.md)
   ladderNoFma := [
@@ -1090,6 +1090,7 @@ def tanpif : Fam where
     rungAt (.p 3) (pi32 .tan Pi.F32.P0.WideInst.tanpif_p0NoFma) (pi32 .tan Pi.F32.NoFma.tanpif_p3),
     pi32 .tan Pi.F32.P0.WideInst.tanpif_p0NoFma,
     pi32 .tan Pi.F32.CR.CellPoly.Inst.tanpif_cr]
+  -- the p3 program is faster at 8 lanes on x86 only
   ladderX86 := [
     rungAt (.p 13) (pi32 .tan Pi.F32.P10.Inst.tanpif_p10) (pi32 .tan Pi.F32.P13.Gen.tanpif_p13),
     rungAt (.p 10) (pi32 .tan Pi.F32.P10.Inst.tanpif_p10) (pi32 .tan Pi.F32.P4.Gen.tanpif_p4),
@@ -2216,29 +2217,41 @@ def tan : Fam where
 
 def sinpi : Fam where
   F := Pi.pi64 .sin
-  ladder := [pi64 .sin Pi.F64.P26.Inst.sinpi_p26, pi64 .sin Pi.F64.P3.Inst.sinpi_p3,
-    pi64 .sin Pi.F64.P2.Inst.sinpi_p2, pi64 .sin Pi.F64.RowInst.sinpi_p0, pi64 .sin Pi.F64.RowInst.sinpi_cr]
+  -- scalar code runs `cr`'s rows with short polynomials, SPMD code the table-free programs (docs/pi.md)
+  ladder := [
+    rungAt (.p 26) (pi64 .sin Pi.F64.RowLowInst.sinpi_p25) (pi64 .sin Pi.F64.P26.Inst.sinpi_p26),
+    rungAt (.p 25) (pi64 .sin Pi.F64.RowLowInst.sinpi_p25) (pi64 .sin Pi.F64.P3.Inst.sinpi_p3),
+    rungAt (.p 7) (pi64 .sin Pi.F64.RowLowInst.sinpi_p7) (pi64 .sin Pi.F64.P3.Inst.sinpi_p3),
+    rungAt (.p 3) (pi64 .sin Pi.F64.RowLowInst.sinpi_p2) (pi64 .sin Pi.F64.P3.Inst.sinpi_p3),
+    rungAt (.p 2) (pi64 .sin Pi.F64.RowLowInst.sinpi_p2) (pi64 .sin Pi.F64.P2.Inst.sinpi_p2),
+    pi64 .sin Pi.F64.RowInst.sinpi_p0, pi64 .sin Pi.F64.RowInst.sinpi_cr]
   ladderNoFma := [pi64 .sin Pi.F64.P26.Inst.sinpi_p26NoFma,
     pi64 .sin Pi.F64.P3.Inst.sinpi_p3NoFma,
     pi64 .sin Pi.F64.P2.Inst.sinpi_p2NoFma,
-    pi64 .sin Pi.F64.Inst.sinpi_p0NoFma, pi64 .sin Pi.F64.Inst.sinpi_crNoFma]
+    pi64 .sin Pi.F64.NoFma.RowInst.sinpi_p0, pi64 .sin Pi.F64.NoFma.RowInst.sinpi_cr]
   work := [pi64 .sin Pi.F64.Inst.sinpi_crDd]
 
 def cospi : Fam where
   F := Pi.pi64 .cos
-  ladder := [pi64 .cos Pi.F64.P26.Inst.cospi_p26, pi64 .cos Pi.F64.P3.Inst.cospi_p3,
-    pi64 .cos Pi.F64.P2.Inst.cospi_p2, pi64 .cos Pi.F64.RowInst.cospi_p0, pi64 .cos Pi.F64.RowInst.cospi_cr]
+  -- scalar code runs `cr`'s rows with short polynomials, SPMD code the table-free programs (docs/pi.md)
+  ladder := [
+    rungAt (.p 26) (pi64 .cos Pi.F64.RowLowInst.cospi_p25) (pi64 .cos Pi.F64.P26.Inst.cospi_p26),
+    rungAt (.p 25) (pi64 .cos Pi.F64.RowLowInst.cospi_p25) (pi64 .cos Pi.F64.P3.Inst.cospi_p3),
+    rungAt (.p 7) (pi64 .cos Pi.F64.RowLowInst.cospi_p7) (pi64 .cos Pi.F64.P3.Inst.cospi_p3),
+    rungAt (.p 3) (pi64 .cos Pi.F64.RowLowInst.cospi_p2) (pi64 .cos Pi.F64.P3.Inst.cospi_p3),
+    rungAt (.p 2) (pi64 .cos Pi.F64.RowLowInst.cospi_p2) (pi64 .cos Pi.F64.P2.Inst.cospi_p2),
+    pi64 .cos Pi.F64.RowInst.cospi_p0, pi64 .cos Pi.F64.RowInst.cospi_cr]
   ladderNoFma := [pi64 .cos Pi.F64.P26.Inst.cospi_p26NoFma,
     pi64 .cos Pi.F64.P3.Inst.cospi_p3NoFma,
     pi64 .cos Pi.F64.P2.Inst.cospi_p2NoFma,
-    pi64 .cos Pi.F64.Inst.cospi_p0NoFma, pi64 .cos Pi.F64.Inst.cospi_crNoFma]
+    pi64 .cos Pi.F64.NoFma.RowInst.cospi_p0, pi64 .cos Pi.F64.NoFma.RowInst.cospi_cr]
   -- on x86 without FMA the table programs in scalar code (docs/pi.md)
   ladderNoFmaX86 := [
     rungAt (.p 26) (pi64 .cos Pi.F64.NoFma.Inst.cospi_p26) (pi64 .cos Pi.F64.P26.Inst.cospi_p26NoFma),
     rungAt (.p 9) (pi64 .cos Pi.F64.NoFma.Inst.cospi_p9) (pi64 .cos Pi.F64.P3.Inst.cospi_p3NoFma),
     pi64 .cos Pi.F64.P3.Inst.cospi_p3NoFma,
     pi64 .cos Pi.F64.P2.Inst.cospi_p2NoFma,
-    pi64 .cos Pi.F64.Inst.cospi_p0NoFma, pi64 .cos Pi.F64.Inst.cospi_crNoFma]
+    pi64 .cos Pi.F64.NoFma.RowInst.cospi_p0, pi64 .cos Pi.F64.NoFma.RowInst.cospi_cr]
   work := [pi64 .cos Pi.F64.Inst.cospi_crDd]
 
 def tanpi : Fam where
@@ -2247,7 +2260,7 @@ def tanpi : Fam where
     pi64 .tan Pi.F64.RowInst.tanpi_p0, pi64 .tan Pi.F64.RowInst.tanpi_cr]
   ladderNoFma := [pi64 .tan Pi.F64.P19.Inst.tanpi_p19NoFma,
     pi64 .tan Pi.F64.P2.Inst.tanpi_p2NoFma,
-    pi64 .tan Pi.F64.Inst.tanpi_p0NoFma, pi64 .tan Pi.F64.Inst.tanpi_crNoFma]
+    pi64 .tan Pi.F64.Inst.tanpi_p0NoFma, pi64 .tan Pi.F64.NoFma.RowInst.tanpi_cr]
   work := [pi64 .tan Pi.F64.Inst.tanpi_crDd]
 
 /-- `p1` and `p4` are the kernel of `cr`'s first stage without the table's tails, `p4` with a cubic
@@ -2761,9 +2774,9 @@ def inFams : List InFam :=
    ⟨Sin.sinfIn, Sin.ofSinfInCell Sin.F32.IN.Inst.sinf_in⟩,
    ⟨Cos.cosfIn, Cos.ofCosfInCell Cos.F32.IN.Inst.cosf_in⟩,
    ⟨Tan.tanfIn, Tan.ofTanfInCell Tan.F32.IN.Inst.tanf_in⟩,
-   ⟨Pi.pi32In .sin, Pi.ofPi32In Pi.F32.IN.AnyInst.sinpif_in⟩,
-   ⟨Pi.pi32In .cos, Pi.ofPi32In Pi.F32.IN.AnyInst.cospif_in⟩,
-   ⟨Pi.pi32In .tan, Pi.ofPi32In Pi.F32.IN.AnyInst.tanpif_in⟩,
+   ⟨Pi.pi32In .sin, Pi.ofPi32In Pi.F32.IN.WideInst.sinpif_in Pi.F32.IN.WideInst.sinpif_inNoFma⟩,
+   ⟨Pi.pi32In .cos, Pi.ofPi32In Pi.F32.IN.WideInst.cospif_in Pi.F32.IN.WideInst.cospif_inNoFma⟩,
+   ⟨Pi.pi32In .tan, Pi.ofPi32In Pi.F32.IN.WideInst.tanpif_in Pi.F32.IN.WideInst.tanpif_inNoFma⟩,
    ⟨Hypot.hypotfIn, Hypot.ofHypotfIn Hypot.F32.IN.AnyGen.certified Hypot.F32.IN.AnyGen.certifiedNoFma⟩,
    ⟨Atan2.atan2fIn, Atan2.ofAtan2fIn Atan2.F32.IN.Row.certified Atan2.F32.IN.Gen.certified⟩,
    ⟨Atanpi.atan2pifIn,
@@ -2822,9 +2835,9 @@ def inFams : List InFam :=
    ⟨Sin.sinIn, Sin.ofSinIn Sin.F64.IN.Gen.certified Sin.F64.IN.Gen.inNoFma⟩,
    ⟨Cos.cosIn, Cos.ofCosIn Cos.F64.IN.Gen.certified Cos.F64.IN.Gen.inNoFma⟩,
    ⟨Tan.tanIn, Tan.ofTanIn Tan.F64.IN.Gen.certified Tan.F64.IN.Gen.inNoFma⟩,
-   ⟨Pi.pi64In .sin, Pi.ofPi64In Pi.F64.RowInst.sinpi_in Pi.F64.IN.Inst.sinpi_inNoFma⟩,
-   ⟨Pi.pi64In .cos, Pi.ofPi64In Pi.F64.RowInst.cospi_in Pi.F64.IN.Inst.cospi_inNoFma⟩,
-   ⟨Pi.pi64In .tan, Pi.ofPi64In Pi.F64.RowInst.tanpi_in Pi.F64.IN.Inst.tanpi_inNoFma⟩,
+   ⟨Pi.pi64In .sin, Pi.ofPi64In Pi.F64.RowInst.sinpi_in Pi.F64.NoFma.RowInst.sinpi_in⟩,
+   ⟨Pi.pi64In .cos, Pi.ofPi64In Pi.F64.RowInst.cospi_in Pi.F64.NoFma.RowInst.cospi_in⟩,
+   ⟨Pi.pi64In .tan, Pi.ofPi64In Pi.F64.RowInst.tanpi_in Pi.F64.NoFma.RowInst.tanpi_in⟩,
    ⟨Hypot.hypotIn, Hypot.ofHypotIn Hypot.F64.IN.Gen.certified Hypot.F64.IN.Gen.inNoFma⟩,
    ⟨Asinh.asinhIn, Asinh.ofAsinhIn Asinh.F64.IN.Gen.asinh_in Asinh.F64.IN.NoFma.asinh_in⟩,
    ⟨Asinh.acoshIn, Asinh.ofAcoshIn Asinh.F64.IN.Gen.acosh_in Asinh.F64.IN.NoFma.acosh_in⟩,
@@ -2904,13 +2917,13 @@ def dirs64 : List Dir64 :=
      Tan.ofTanIn Tan.F64.IN.Gen.certified Tan.F64.IN.Gen.inNoFma,
      fun _ h x hx _ => by rw [Erased.out_mk]; exact h.1 x hx⟩,
    ⟨"sinpi", .mk fun x => Real.sin (Real.pi * x), (¬ TMD.pifSpecial .sin ·), Pi.pi64In .sin,
-     Pi.ofPi64In Pi.F64.RowInst.sinpi_in Pi.F64.IN.Inst.sinpi_inNoFma,
+     Pi.ofPi64In Pi.F64.RowInst.sinpi_in Pi.F64.NoFma.RowInst.sinpi_in,
      fun _ h x hx hd => by rw [Erased.out_mk]; exact h.1 x hx fun n e => hd ⟨n, e⟩⟩,
    ⟨"cospi", .mk fun x => Real.cos (Real.pi * x), (¬ TMD.pifSpecial .cos ·), Pi.pi64In .cos,
-     Pi.ofPi64In Pi.F64.RowInst.cospi_in Pi.F64.IN.Inst.cospi_inNoFma,
+     Pi.ofPi64In Pi.F64.RowInst.cospi_in Pi.F64.NoFma.RowInst.cospi_in,
      fun _ h x hx hd => by rw [Erased.out_mk]; exact h.1 x hx fun n e => hd ⟨n, e⟩⟩,
    ⟨"tanpi", .mk fun x => Real.tan (Real.pi * x), (¬ TMD.pifSpecial .tan ·), Pi.pi64In .tan,
-     Pi.ofPi64In Pi.F64.RowInst.tanpi_in Pi.F64.IN.Inst.tanpi_inNoFma,
+     Pi.ofPi64In Pi.F64.RowInst.tanpi_in Pi.F64.NoFma.RowInst.tanpi_in,
      fun _ h x hx hd => by rw [Erased.out_mk]; exact h.1 x hx fun n e => hd ⟨n, e⟩⟩,
    ⟨"exp2", .mk fun x => (2 : ℝ) ^ x, fun _ => True, Exp2.exp2In,
      Exp2.ofExp2In Exp2.F64.IN.Gen.certified Exp2.F64.IN.NoFma.certified,
@@ -3696,8 +3709,9 @@ def anyModesIn : List AnyModeIn :=
    Sinh.F32.IN.Inst.sinhAny, Sinh.F32.IN.Inst.coshAny,
    Sinh.F32.IN.GenSinh.any, Sinh.F32.IN.GenCosh.any, Hypot.F32.IN.AnyGen.any,
    Hypot.F32.IN.AnyGen.anyNoFma,
-   Tan.F32.IN.Inst.any, Pi.F32.IN.AnyInst.sinAny, Pi.F32.IN.AnyInst.cosAny,
-   Pi.F32.IN.AnyInst.tanAny,
+   Tan.F32.IN.Inst.any, Pi.F32.IN.WideInst.sinAny, Pi.F32.IN.WideInst.sinAnyNoFma,
+   Pi.F32.IN.WideInst.cosAny, Pi.F32.IN.WideInst.cosAnyNoFma, Pi.F32.IN.WideInst.tanAny,
+   Pi.F32.IN.WideInst.tanAnyNoFma,
    Atanpi.F32.IN.RowInst.atanpifAny, Atanpi.F32.IN.RowInst.asinpifAny,
    Atanpi.F32.IN.RowInst.acospifAny, Atanpi.F32.IN.Gen.any, Atanpi.F32.IN.AsinGen.any,
    Atanpi.F32.IN.NoFma.acospifAny,

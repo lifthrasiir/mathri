@@ -31,7 +31,7 @@ private theorem abs_sum11 (a b c d e f g h i j k : ℝ) : |a + b + c + d + e + f
   exact le_rfl
 
 /-- The parts of the kernel, up to its last two sums. -/
-private theorem rowKer_parts {S P C ρ t X s c d sh sl ph pl u u' h h' g f : ℝ} (hP : P = Real.pi * C)
+theorem rowKer_parts {S P C ρ t X s c d sh sl ph pl u u' h h' g f : ℝ} (hP : P = Real.pi * C)
     (hρ : ρ = t * Real.pi) (hX : X = t * t) (ht : |t| ≤ 1 / 256) (hS : |S| ≤ 1) (hC : |C| ≤ 1)
     (hsl : |sl| ≤ 1 / 2 ^ 52 * |sh|) (tS : |sh + sl - S| ≤ 1 / 2 ^ 100 * |S|)
     (hpl : |pl| ≤ 1 / 2 ^ 51) (tP : |ph + pl - P| ≤ 1 / 2 ^ 97)
