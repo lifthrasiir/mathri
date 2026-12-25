@@ -6,6 +6,7 @@ module
 
 public import Mathri.Log2.F64.P20.Data
 public import Mathri.Log2.F64.Inst
+public import Mathri.Log2.F64.NoFma.PnData
 
 @[expose] public section
 
@@ -19,5 +20,12 @@ def certified : CertifiedLog2 where
   p := 20
   theorem_ := "Mathri.Log2.F64.P20.Gen.certified"
   sound := lnFn_spec Data.inst Data.one F64.Inst.p0.sound _
+
+/-- The FMA-free variant (`Mathri.Log.lnFnN`). -/
+def noFma : CertifiedLog2 where
+  fn := lnFnN F64.NoFma.PnData.P F64.NoFma.PnTab.C F64.NoFma.PnData.Q20 F64.Inst.p0NoFma.fn "mathri_log2_p20"
+  p := 20
+  theorem_ := "Mathri.Log2.F64.P20.Gen.noFma"
+  sound := lnFnN_spec F64.NoFma.PnData.inst20 F64.NoFma.PnData.one20 F64.Inst.p0NoFma.sound _
 
 end Mathri.Log2.F64.P20.Gen

@@ -122,7 +122,7 @@ private theorem lnTab_spec {Llo Lhi : ℚ} {R T : List (BitVec 64)} (h : lnTabOK
   rwa [Nat.zero_add] at this
 
 /-- **What an entry gives** on real numbers. -/
-private theorem lnEntry_spec {Llo Lhi : ℚ} {i : ℕ} {r t : ℚ} (h : lnEntryOK Llo Lhi i r t = true) {L : ℝ}
+theorem lnEntry_spec {Llo Lhi : ℚ} {i : ℕ} {r t : ℚ} (h : lnEntryOK Llo Lhi i r t = true) {L : ℝ}
     (hL : (Llo : ℝ) ≤ L ∧ L ≤ Lhi) :
     (7 / 10 : ℝ) ≤ zLo9 i ∧ (zHi9 i : ℝ) ≤ 141 / 100 ∧ (0 : ℝ) < r ∧ |(t : ℝ)| ≤ 1 ∧
       |(t : ℝ) * L + Real.log r| ≤ |(t : ℝ)| / 2 ^ 61 ∧
@@ -274,7 +274,7 @@ private theorem lnA_step {P : LR64Words} {c0 : ℚ} (hc0 : Fin64 (d64 P.c0)) (vc
     rw [← add_val f, add_comm (val s)] at this; exact this
 
 /-- The part `s` where `k ≠ 0`, on real numbers. -/
-private theorem lnS_far {L k c t lr s Y ws : ℝ} (hL1 : 69 / 100 ≤ L) (hk : 1 ≤ |k|)
+theorem lnS_far {L k c t lr s Y ws : ℝ} (hL1 : 69 / 100 ≤ L) (hk : 1 ≤ |k|)
     (hc : |c * L - Real.log 2| ≤ 27 / 100 / 2 ^ 53) (ht : |t| ≤ 1) (hln : |t * L + lr| ≤ |t| / 2 ^ 61)
     (hY : Y = (k * Real.log 2 - lr) / L + ws) (hG : 33 / 100 * |k| ≤ L * |Y|)
     (hws : |ws| * L ≤ 1 / 1000)
