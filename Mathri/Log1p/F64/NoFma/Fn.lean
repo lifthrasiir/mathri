@@ -116,7 +116,7 @@ def dnCrFn (e : Bool) (P : LFWords) (W : LNWords) (lo : BitVec 64) (g : Fn1D) (c
       (.ite (.expect (.ult (.word 0#64) (.xor (.bits64 (.add64 (v# 3) (.sub64 (v# 1) (v# 0))))
           (.bits64 (.add64 (v# 3) (.add64 (v# 1) (v# 0)))))) false)
         (g.cold cold (v# 27)) (.add64 (v# 3) (v# 1))))))
-    (lpRestCrIR e (g.cold cold (v# 0)))⟩
+    (lpRestCrIR e true P (g.cold cold))⟩
 
 /-- The faithful program. -/
 def dnP0Fn (e : Bool) (P : LFWords) (W : LNWords) (lo : BitVec 64) (g : Fn1D) (cold name : String) :
@@ -133,7 +133,7 @@ def dnInFn (e : Bool) (P : LFWords) (W : LNWords) (lo : BitVec 64) (g : Fn1DI) (
       -- lo, hi: [w, l, v2, h, …]
       (.let_ (.add64 (v# 3) (.sub64 (v# 1) (v# 0)))
       (.let_ (.add64 (v# 4) (.add64 (v# 2) (v# 1)))
-        (nbrEndSIR (g.cold cold (v# 29)))))))) (lpRestInIR e (g.cold cold (v# 0)))⟩
+        (nbrEndSIR (g.cold cold (v# 29)))))))) (lpRestInIR e true P (g.cold cold))⟩
 
 /-! ## Evaluation -/
 
@@ -178,7 +178,7 @@ theorem lnHLIR_eval (P : LFWords) {Γ : List Ty} {τ : Ty} (body : Exp (.f64 :: 
 theorem dnCrFn_run (e : Bool) (P : LFWords) (W : LNWords) (lo : BitVec 64) (g : Fn1D)
     (cold name : String) (x : Binary64) :
     (dnCrFn e P W lo g cold name).run x =
-      if lpDom lo x then lnCr e P W x (g.run x) else lpRestCr e x (g.run x) := by
+      if lpDom lo x then lnCr e P W x (g.run x) else lpRestCr e true P x (g.run x) := by
   unfold dnCrFn
   rw [fn1d_run, lpShellIR_eval, lpOnePlusB_false]
   refine if_congr Iff.rfl ?_ ?_
@@ -186,7 +186,7 @@ theorem dnCrFn_run (e : Bool) (P : LFWords) (W : LNWords) (lo : BitVec 64) (g : 
     simp only [Exp.evalP, Env.get, Fn1D.cold_eval, decide_eq_true_eq]
     simp only [lnCr, lfOutN, lfAbs, d64]
     rfl
-  · rw [lpRestCrIR_eval, Fn1D.cold_eval]; simp only [Exp.evalP, Env.get]
+  · exact lpRestCrIR_eval e true P fun y ρ h => by rw [Fn1D.cold_eval, h]
 
 theorem dnP0Fn_run (e : Bool) (P : LFWords) (W : LNWords) (lo : BitVec 64) (g : Fn1D)
     (cold name : String) (x : Binary64) : (dnP0Fn e P W lo g cold name).run x =
@@ -201,7 +201,7 @@ theorem dnP0Fn_run (e : Bool) (P : LFWords) (W : LNWords) (lo : BitVec 64) (g : 
 
 theorem dnInFn_run (e : Bool) (P : LFWords) (W : LNWords) (lo : BitVec 64) (g : Fn1DI)
     (cold name : String) (x : Binary64) : (dnInFn e P W lo g cold name).run x =
-      if lpDom lo x then lnIn e P W x (g.run x) else lpRestIn e x (g.run x) := by
+      if lpDom lo x then lnIn e P W x (g.run x) else lpRestIn e true P x (g.run x) := by
   have hc : ∀ {Γ : List Ty} (y : Exp Γ .f64) (ρ : Env Γ),
       y.evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ = x →
       (g.cold cold y).evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ =
@@ -215,6 +215,6 @@ theorem dnInFn_run (e : Bool) (P : LFWords) (W : LNWords) (lo : BitVec 64) (g : 
     rw [nbrEndSIR_eval (z := g.run x) _ _ _ (hc _ _ (by simp only [Exp.evalP, Env.get]))]
     simp only [lnIn, lfNbrN, lfNbrWN, nbrHalf, d64]
   · rw [ite_eq_right h, ite_eq_right h]
-    exact lpRestInIR_eval e _ x (hc _ _ (by simp only [Exp.evalP, Env.get]))
+    exact lpRestInIR_eval e true P hc
 
 end Mathri.Log1p

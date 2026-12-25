@@ -1,6 +1,6 @@
 /-
 The FMA-free variant of `mathri_log1p_cr`: the kernel and the rounding test of `Mathri.Log1p.F64.NoFma.Fn` for
-`2^-26 ≤ |x| < 2^53`, in front of `Mathri.Log1p.F64.CR.Inst.log1p_crNoFma`, under the axiom of its accurate paths.
+`2^-26 ≤ |x| < 2^1019`, in front of `Mathri.Log1p.F64.CR.Inst.log1p_crNoFma`, under the axiom of its accurate paths.
 -/
 module
 

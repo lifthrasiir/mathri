@@ -1,6 +1,6 @@
 /-
 The FMA-free `mathri_log2p1_p5`: within 2^5 ulp, the kernel of the FMA-free `mathri_log2p1_cr` without compensation
-and with a quartic (`Mathri.Log1p.F64.NoFma.Mid`) for `2^-26 ≤ |x| < 2^53`, with
+and with a quartic (`Mathri.Log1p.F64.NoFma.Mid`) for `2^-26 ≤ |x| < 2^1019`, with
 `Mathri.Log2p1.F64.P0.Inst.noFma` elsewhere. No axiom.
 -/
 module

@@ -1,5 +1,5 @@
 /-
-The FMA-free variant of `mathri_log1p_p0`: `h + l` of `Mathri.Log1p.F64.NoFma.Fn` for `2^-26 ≤ |x| < 2^53`,
+The FMA-free variant of `mathri_log1p_p0`: `h + l` of `Mathri.Log1p.F64.NoFma.Fn` for `2^-26 ≤ |x| < 2^1019`,
 faithful, with `Mathri.Log1p.F64.P0.Inst.log1p_p0NoFma` elsewhere. No axiom.
 -/
 module

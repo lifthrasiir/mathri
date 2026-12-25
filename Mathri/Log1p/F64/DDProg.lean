@@ -90,8 +90,8 @@ theorem rest_of {k : TinyK} {P : LFWords} (hP : TinyOK true P 1) {N : ℤ} (hN0 
   · exact h2
 
 /-- **`cr` outside the domain**: `x` itself below `2^-54`. -/
-theorem tiny_cr {g : Binary64 → Binary64} (hg : Log1pSpec64CR g) :
-    Log1pSpec64CR (fun x => lpRestCr true x (g x)) := by
+theorem tiny_cr (nf : Bool) (P : LFWords) {g : Binary64 → Binary64} (hg : Log1pSpec64CR g) :
+    Log1pSpec64CR (fun x => lpRestCr true nf P x (g x)) := by
   have hw : ∀ x, lpTiny 0x3c90000000000000#64 x → Fin64 x ∧ |val x| ≤ 1 / 2 ^ 54 := fun x h =>
     lpTiny_spec (by decide) (by decide) wa_t54 h
   have no : ∀ {α : Type} (x : Binary64) {a b : α}, ¬ (Fin64 x ∧ -1 < val x) →
@@ -114,8 +114,8 @@ theorem tiny_cr {g : Binary64 → Binary64} (hg : Log1pSpec64CR g) :
     · exact hz x hx h0
 
 /-- **`in` outside the domain**: `x` and its neighbour toward `-∞` below `2^-54`. -/
-theorem tiny_in {g : Binary64 → Binary64 × Binary64} (hg : Log1pSpec64In g) :
-    Log1pSpec64In (fun x => lpRestIn true x (g x)) := by
+theorem tiny_in (nf : Bool) (P : LFWords) {g : Binary64 → Binary64 × Binary64} (hg : Log1pSpec64In g) :
+    Log1pSpec64In (fun x => lpRestIn true nf P x (g x)) := by
   have hw : ∀ x, lpTiny 0x3c90000000000000#64 x → Fin64 x ∧ |val x| ≤ 1 / 2 ^ 54 := fun x h =>
     lpTiny_spec (by decide) (by decide) wa_t54 h
   have hb : ∀ x, lpTiny 0x3c90000000000000#64 x → ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x3c90000000000000 := by
@@ -195,17 +195,17 @@ theorem in_of {lo : BitVec 64} (h0 : 0x3e50000000000000 ≤ lo.toNat) (h1 : lo.t
 theorem crProg_spec {P : LFWords} {lo : BitVec 64} (hI : LpInst true P 1 lo) {g : Fn1D}
     (hg : Log1pSpec64CR g.run) (cold name : String) :
     Log1pSpec64CR (ddCrFn true P lo g cold name).run :=
-  cr_of hI.lo_le' hI.lo_lt (f := (ddCrFn true P lo g cold name).run) (g := g.run) (r := fun x => lpRestCr true x (g.run x))
+  cr_of hI.lo_le' hI.lo_lt (f := (ddCrFn true P lo g cold name).run) (g := g.run) (r := fun x => lpRestCr true false P x (g.run x))
     (main := fun x => lpCr true P x (g.run x))
-    (ddCrFn_run true P lo g cold name) (fun _ hd hs => lpCr_spec hI hd hs) hg (tiny_cr hg)
+    (ddCrFn_run true P lo g cold name) (fun _ hd hs => lpCr_spec hI hd hs) hg (tiny_cr false P hg)
 
 /-- **`cr`** without FMA. -/
 theorem crProgN_spec {P : LFWords} {W : LNWords} {lo : BitVec 64} (hI : LnInst true P W 1 lo) {g : Fn1D}
     (hg : Log1pSpec64CR g.run) (cold name : String) :
     Log1pSpec64CR (dnCrFn true P W lo g cold name).run :=
-  cr_of hI.lo_le' hI.lo_lt (f := (dnCrFn true P W lo g cold name).run) (g := g.run) (r := fun x => lpRestCr true x (g.run x))
+  cr_of hI.lo_le' hI.lo_lt (f := (dnCrFn true P W lo g cold name).run) (g := g.run) (r := fun x => lpRestCr true true P x (g.run x))
     (main := fun x => lnCr true P W x (g.run x))
-    (dnCrFn_run true P W lo g cold name) (fun _ hd hs => lnCr_spec hI hd hs) hg (tiny_cr hg)
+    (dnCrFn_run true P W lo g cold name) (fun _ hd hs => lnCr_spec hI hd hs) hg (tiny_cr true P hg)
 
 /-- **`p0`**: `h + l`, and a faithful program outside the domain. -/
 theorem p0Prog_spec {P : LFWords} {lo : BitVec 64} (hI : LpInst true P 1 lo) {g : Fn1D}
@@ -231,17 +231,17 @@ theorem p0ProgN_spec {P : LFWords} {W : LNWords} {lo : BitVec 64} (hI : LnInst t
 theorem inProg_spec {P : LFWords} {lo : BitVec 64} (hI : LpInst true P 1 lo) {g : Fn1DI}
     (hg : Log1pSpec64In g.run) (cold name : String) :
     Log1pSpec64In (ddInFn true P lo g cold name).run :=
-  in_of hI.lo_le' hI.lo_lt (f := (ddInFn true P lo g cold name).run) (g := g.run) (r := fun x => lpRestIn true x (g.run x))
+  in_of hI.lo_le' hI.lo_lt (f := (ddInFn true P lo g cold name).run) (g := g.run) (r := fun x => lpRestIn true false P x (g.run x))
     (main := lpIn true P)
-    (ddInFn_run true P lo g cold name) (fun _ hd hs => lpIn_spec hI hd hs) hg (tiny_in hg)
+    (ddInFn_run true P lo g cold name) (fun _ hd hs => lpIn_spec hI hd hs) hg (tiny_in false P hg)
 
 /-- **`in`** without FMA. -/
 theorem inProgN_spec {P : LFWords} {W : LNWords} {lo : BitVec 64} (hI : LnInst true P W 1 lo) {g : Fn1DI}
     (hg : Log1pSpec64In g.run) (cold name : String) :
     Log1pSpec64In (dnInFn true P W lo g cold name).run :=
-  in_of hI.lo_le' hI.lo_lt (f := (dnInFn true P W lo g cold name).run) (g := g.run) (r := fun x => lpRestIn true x (g.run x))
+  in_of hI.lo_le' hI.lo_lt (f := (dnInFn true P W lo g cold name).run) (g := g.run) (r := fun x => lpRestIn true true P x (g.run x))
     (main := lnIn true P W)
-    (dnInFn_run true P W lo g cold name) (fun _ hd hs => lnIn_spec hI hd hs) hg (tiny_in hg)
+    (dnInFn_run true P W lo g cold name) (fun _ hd hs => lnIn_spec hI hd hs) hg (tiny_in true P hg)
 
 /-- **A middle tier**, and a faithful program outside the domain. -/
 theorem midProg_spec {P : LFWords} {lo : BitVec 64} {q4 : Bool} {N : ℕ} (hI : DmInst true q4 P 1 lo 1 N)

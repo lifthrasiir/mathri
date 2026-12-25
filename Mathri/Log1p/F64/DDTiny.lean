@@ -35,6 +35,8 @@ structure TinyOK (e : Bool) (P : LFWords) (L : ℝ) : Prop where
   L2 : L ≤ 24 / 10
   c : e = false → ∃ c0h : ℝ, Fin64 (d64 P.c0h) ∧ val (d64 P.c0h) = c0h ∧ 0 ≤ c0h ∧ c0h ≤ 3 / 2 ∧
     |c0h * L - 1| ≤ 1 / 2 ^ 55 + 1 / 2 ^ 99
+  c2 : Fin64 (d64 P.c0h) ∧ Fin64 (d64 P.c0l) ∧ 4 / 10 ≤ val (d64 P.c0h) ∧ val (d64 P.c0h) ≤ 3 / 2 ∧
+    |val (d64 P.c0l)| ≤ 1 / 2 ^ 53 ∧ |(val (d64 P.c0h) + val (d64 P.c0l)) * L - 1| ≤ 1 / 2 ^ 99
   p : Fin64 (d64 P.p0) ∧ |val (d64 P.p0)| ≤ 1 ∧
     ∀ v : ℝ, |v| ≤ 1 / 2 ^ 30 → |v * v * val (d64 P.p0) - lfG L v| ≤ 1 / 2 ^ 29 * (v * v)
 
@@ -185,7 +187,7 @@ theorem lpTinyF_spec {e : Bool} {k : TinyK} {P : LFWords} {L : ℝ} (hP : TinyOK
     (fx : Fin64 x) (hx : |val x| ≤ if k = .prod then 1 / 2 ^ 58 else 1 / 2 ^ 30) :
     Fin64 (lpTinyF e k P x) ∧ |val (lpTinyF e k P x) - Real.log (1 + val x) / L| ≤
       (if e = false ∧ k = .sum then 4 else 1) * ulp (Real.log (1 + val x) / L) := by
-  obtain ⟨hb, hL1, hL2, hc, fp, hp, hG⟩ := hP
+  obtain ⟨hb, hL1, hL2, hc, -, fp, hp, hG⟩ := hP
   have hL0 : 0 < L := by linarith only [hL1]
   have a0 := abs_nonneg (val x)
   have hx30 : |val x| ≤ 1 / 2 ^ 30 := by

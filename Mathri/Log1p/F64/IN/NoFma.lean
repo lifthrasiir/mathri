@@ -1,6 +1,6 @@
 /-
 The FMA-free variant of `mathri_log1p_in`: the neighbour test of `Mathri.Log1p.F64.NoFma.Fn` for
-`2^-26 ≤ |x| < 2^53`, and `Mathri.Log1p.F64.IN.Inst.log1p_inNoFma` elsewhere and where the test fails, which alone
+`2^-26 ≤ |x| < 2^1019`, and `Mathri.Log1p.F64.IN.Inst.log1p_inNoFma` elsewhere and where the test fails, which alone
 needs the axioms.
 -/
 module

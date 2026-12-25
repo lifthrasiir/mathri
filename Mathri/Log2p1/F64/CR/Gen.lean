@@ -1,6 +1,7 @@
 /-
 `mathri_log2p1_cr`, the correctly rounded binary64 `log2p1`: the kernel of `Mathri.Log1p.F64.DDFn` with its
-rounding test for `2^-23 ≤ |x| < 2^53`, in front of the program without it
+rounding test for `2^-23 ≤ |x| < 2^1019`, and
+`lpTnCr` for `2^-1018 ≤ |x| < 2^-40`, in front of the program without it
 (`Mathri.Log2p1.F64.CR.Inst.certified`, kept as the work version `mathri_log2p1_cr_base2`), under the axiom of its
 accurate paths. The FMA-free variant is that program's.
 -/

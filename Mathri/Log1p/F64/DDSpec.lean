@@ -41,12 +41,16 @@ theorem tinyOK_of {e : Bool} {P : LFWords} {L : ℝ} (hb : e = true → L = 1) {
     (hT : LFInst P L Llo Lhi ch cl c0h c0l) (hcl : |(c0l : ℝ)| * L ≤ 1 / 2 ^ 55) {p0 : ℚ}
     (hd : decodes P.p0 p0 = true) (hp : |(p0 : ℝ)| ≤ 1)
     (hG : ∀ v : ℝ, |v| ≤ 1 / 2 ^ 30 → |v * v * p0 - lfG L v| ≤ 1 / 2 ^ 29 * (v * v)) : TinyOK e P L := by
-  obtain ⟨hL1, hL2, -, -, -, -, -, hc, -, hc0, hc1⟩ := lfBase_spec hT.base hT.hL
+  obtain ⟨hL1, hL2, -, -, -, -, -, hc, hcl2, hc0, hc1⟩ := lfBase_spec hT.base hT.hL
   have hdec := hT.dec
   simp only [Bool.and_eq_true] at hdec
   obtain ⟨fc, vc⟩ := of_decodes hdec.1.2
+  obtain ⟨fl, vl⟩ := of_decodes hdec.2
   obtain ⟨fp, vp⟩ := of_decodes hd
-  refine ⟨hb, hL1, hL2, fun _ => ⟨c0h, fc, vc, by linarith only [hc0], hc1, ?_⟩, fp, ?_, fun v hv => ?_⟩
+  refine ⟨hb, hL1, hL2, fun _ => ⟨c0h, fc, vc, by linarith only [hc0], hc1, ?_⟩,
+    ⟨fc, fl, by rw [show val (d64 P.c0h) = c0h from vc]; exact hc0,
+      by rw [show val (d64 P.c0h) = c0h from vc]; exact hc1, by rw [show val (d64 P.c0l) = c0l from vl]; exact hcl2,
+      by rw [show val (d64 P.c0h) = c0h from vc, show val (d64 P.c0l) = c0l from vl]; exact hc⟩, fp, ?_, fun v hv => ?_⟩
   · rw [show (c0h : ℝ) * L - 1 = ((c0h : ℝ) + c0l) * L - 1 - c0l * L by ring]
     have := abs_sub (((c0h : ℝ) + c0l) * L - 1) (c0l * L)
     rw [abs_mul (c0l : ℝ), abs_of_pos (by linarith only [hL1] : 0 < L)] at this

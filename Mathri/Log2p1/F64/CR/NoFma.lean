@@ -1,6 +1,7 @@
 /-
 The FMA-free variant of `mathri_log2p1_cr`: the kernel and the rounding test of `Mathri.Log1p.F64.NoFma.Fn` for
-`2^-23 ≤ |x| < 2^53`, in front of `Mathri.Log2p1.F64.CR.Inst.noFma`, under the axiom of its accurate paths.
+`2^-23 ≤ |x| < 2^1019`, and
+`lpTnCr` for `2^-1018 ≤ |x| < 2^-40`, in front of `Mathri.Log2p1.F64.CR.Inst.noFma`, under the axiom of its accurate paths.
 -/
 module
 
