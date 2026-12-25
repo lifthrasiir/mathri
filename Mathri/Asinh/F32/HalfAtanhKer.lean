@@ -1,6 +1,6 @@
 /-
 The half-angle kernel (`Mathri.Asinh.F32.Half`) of the binary32 `atanh` (`atHalf`), and its error
-(`atHalf_spec`), for `a = |x|`, `2^-12 ≤ a < 1 - 2^-17`:
+(`atHalf_spec`), for `a = |x|`, `2^-12 ≤ a ≤ 1 - 3·2^-24`:
 
     n = 1 + a,  D = 1 - a
     kk = (bits n - bits D + C) >> 23                    k = kk - 127 ≥ 0,  C = (127 + 1/4)·2^23
@@ -32,14 +32,14 @@ def atHalf (c : Nat) (Q : Binary32 → Binary32) (a : Binary32) : Binary32 :=
   haEnd c Q (haK (atKK (d32 wOne32 + a) (d32 wOne32 - a))) s s
 
 /-- `1 ± 2^k`, exactly. -/
-private theorem one_pm {P : Binary32} {k : ℕ} (fP : Fin32 P) (vP : val P = 2 ^ (k : ℤ)) (hk : k ≤ 20) :
+private theorem one_pm {P : Binary32} {k : ℕ} (fP : Fin32 P) (vP : val P = 2 ^ (k : ℤ)) (hk : k ≤ 23) :
     Fin32 (d32 wOne32 + P) ∧ val (d32 wOne32 + P) = 1 + 2 ^ k ∧
       Fin32 (d32 wOne32 - P) ∧ val (d32 wOne32 - P) = 1 - 2 ^ k := by
   obtain ⟨f1, v1⟩ := one_spec
-  have hp : (2 : ℤ) ^ k ≤ 2 ^ 20 := pow_le_pow_right₀ (by norm_num) hk
+  have hp : (2 : ℤ) ^ k ≤ 2 ^ 23 := pow_le_pow_right₀ (by norm_num) hk
   have hp0 : (0 : ℤ) < 2 ^ k := by positivity
   rw [zpow_natCast] at vP
-  have hpr : (2 : ℝ) ^ k ≤ 2 ^ 20 := by exact_mod_cast hp
+  have hpr : (2 : ℝ) ^ k ≤ 2 ^ 23 := by exact_mod_cast hp
   have hpr0 : (0 : ℝ) < 2 ^ k := by positivity
   have g1 : OnGrid (1 + 2 ^ k) := by
     have := onGrid_int (1 + 2 ^ k) (by rw [abs_lt]; constructor <;> linarith only [hp, hp0])
@@ -56,7 +56,7 @@ private theorem one_pm {P : Binary32} {k : ℕ} (fP : Fin32 P) (vP : val P = 2 ^
 /-- The constant `log 2/2`, good to `0.31·hU`. -/
 def wHalfLn2 : Nat := 0x3eb17218
 
-private theorem half_ln2 : ∃ C : ℚ, decodes wHalfLn2 C = true ∧ 0 ≤ C ∧ C ≤ 1 ∧
+theorem half_ln2 : ∃ C : ℚ, decodes wHalfLn2 C = true ∧ 0 ≤ C ∧ C ≤ 1 ∧
     |(C : ℝ) - Real.log 2 / 2| ≤ 31 / 100 * hU * (Real.log 2 / 2) := by
   refine ⟨11629080 / 2 ^ 25, by decide +kernel, by norm_num, by norm_num, ?_⟩
   obtain ⟨h1, h2⟩ := Mathri.Real.ln2_mem
@@ -69,31 +69,35 @@ private theorem half_ln2 : ∃ C : ℚ, decodes wHalfLn2 C = true ∧ 0 ≤ C �
   constructor <;> linarith only [h1, h2, h4]
 
 /-- `n` and `D` against `1 ± a`. -/
-private theorem at_nD {a : Binary32} (fa : Fin32 a) (h0 : 1 / 2 ^ 12 ≤ val a) (h1 : val a ≤ 1 - 1 / 2 ^ 17) :
-    ∃ k : ℕ, k ≤ 20 ∧ (atKK (d32 wOne32 + a) (d32 wOne32 - a)).toNat = k + 127 ∧
+private theorem at_nD {a : Binary32} (fa : Fin32 a) (h0 : 1 / 2 ^ 12 ≤ val a) (h1 : val a ≤ 1 - 3 / 2 ^ 24) :
+    ∃ k : ℕ, k ≤ 23 ∧ (atKK (d32 wOne32 + a) (d32 wOne32 - a)).toNat = k + 127 ∧
       799 / 1000 ≤ (1 + val a) / (2 ^ k * (1 - val a)) ∧
       (1 + val a) / (2 ^ k * (1 - val a)) ≤ 1751 / 1000 := by
   obtain ⟨f1, v1⟩ := one_spec
   have hU1 := hU_le
   have hU0 := hU_pos
   have hA0 : 0 < val a := lt_of_lt_of_le (by norm_num) h0
-  have hM : 1 / 2 ^ 17 ≤ 1 - val a := by linarith only [h1]
+  have hM : 3 / 2 ^ 24 ≤ 1 - val a := by linarith only [h1]
   obtain ⟨fn, vn⟩ := add_ok f1 fa (by rw [v1, abs_of_pos (by linarith only [hA0])]; linarith only [h1])
   obtain ⟨fD, vD⟩ := sub_ok f1 fa (by rw [v1, abs_of_pos (by linarith only [hM])]; linarith only [hA0])
   rw [v1] at vn vD
   have rn := rel_round (x := 1 + val a) (rel_of_small (n := 1) (by norm_num) (.inr (by
     rw [abs_of_pos (by linarith only [hA0])]; linarith only [hA0])))
-  have rD := rel_round (x := 1 - val a) (rel_of_small (n := 17) (by norm_num) (.inr (by
-    rw [abs_of_pos (by linarith only [hM])]; exact hM)))
+  have rD := rel_round (x := 1 - val a) (rel_of_small (n := 23) (by norm_num) (.inr (by
+    rw [abs_of_pos (by linarith only [hM])]; exact le_trans (by norm_num) hM)))
   rw [← vn, Rel, abs_of_pos (show 0 < 1 + val a by linarith only [hA0])] at rn
   rw [← vD, Rel, abs_of_pos (show 0 < 1 - val a by linarith only [hM])] at rD
   have n0 : 1 ≤ val (d32 wOne32 + a) := by rw [vn]; exact rn_ge onGrid_one (by linarith only [hA0])
   have n1 : val (d32 wOne32 + a) ≤ 2 := by
     rw [vn]; exact rn_le (by simpa using onGrid_int 2 (by norm_num)) (by linarith only [h1])
-  have D0 : 1 / 2 ^ 17 ≤ val (d32 wOne32 - a) := by rw [vD]; exact rn_ge (onGrid_pow 17 (by norm_num)) hM
+  have g3 : OnGrid (3 / 2 ^ 24) := by
+    obtain ⟨f3, v3⟩ := of_decodes (w := 0x34400000) (q := 3 / 2 ^ 24) (by decide +kernel)
+    push_cast at v3
+    exact v3 ▸ onGrid_val f3
+  have D0 : 3 / 2 ^ 24 ≤ val (d32 wOne32 - a) := by rw [vD]; exact rn_ge g3 hM
   have D1 : val (d32 wOne32 - a) ≤ 1 := by rw [vD]; exact rn_le onGrid_one (by linarith only [hA0])
-  obtain ⟨k, hk, hk20, z1, z2⟩ := atKK_spec fn fD n0 n1 D0 D1
-  refine ⟨k, hk20, hk, ?_⟩
+  obtain ⟨k, hk, hk23, z1, z2⟩ := atKK_spec fn fD n0 n1 D0 D1
+  refine ⟨k, hk23, hk, ?_⟩
   rw [zpow_natCast] at z1 z2
   have hP : (0 : ℝ) < 2 ^ k := by positivity
   have hDp : 0 < val (d32 wOne32 - a) := lt_of_lt_of_le (by norm_num) D0
@@ -111,8 +115,8 @@ private theorem at_nD {a : Binary32} (fa : Fin32 a) (h0 : 1 / 2 ^ 12 ≤ val a) 
   · rw [div_le_iff₀ hPM]; linarith only [z2, q2, q3, q4, r1, hPM, hA0]
 
 /-- The quotient: `s ≈ x1/x2`, from the numerator `x1` and the denominator `x2`. -/
-private theorem at_quot {a P : Binary32} (fa : Fin32 a) (h0 : 1 / 2 ^ 12 ≤ val a) (h1 : val a ≤ 1 - 1 / 2 ^ 17)
-    {k : ℕ} (hk20 : k ≤ 20) (hz1 : 2 ^ k * (1 - val a) ≤ 13 / 10 * (1 + val a)) (fP : Fin32 P)
+private theorem at_quot {a P : Binary32} (fa : Fin32 a) (h0 : 1 / 2 ^ 12 ≤ val a) (h1 : val a ≤ 1 - 3 / 2 ^ 24)
+    {k : ℕ} (hk23 : k ≤ 23) (hz1 : 2 ^ k * (1 - val a) ≤ 13 / 10 * (1 + val a)) (fP : Fin32 P)
     (vP : val P = 2 ^ (k : ℤ)) {x1 x2 : ℝ}
     (hx1 : x1 = val a * (1 + 2 ^ k) + (1 - 2 ^ k)) (hx2 : x2 = val a * (1 - 2 ^ k) + (1 + 2 ^ k))
     {s : Binary32} (es : s = ExecFloat.Binary.fma a (d32 wOne32 + P) (d32 wOne32 - P) /
@@ -124,11 +128,11 @@ private theorem at_quot {a P : Binary32} (fa : Fin32 a) (h0 : 1 / 2 ^ 12 ≤ val
   have hU0 := hU_pos
   have hU1 := hU_le
   have hA0 : 0 < val a := lt_of_lt_of_le (by norm_num) h0
-  have hM : 0 < 1 - val a := lt_of_lt_of_le (by norm_num) (by linarith only [h1] : 1 / 2 ^ 17 ≤ 1 - val a)
-  obtain ⟨fA, vA, fB, vB⟩ := one_pm fP vP hk20
+  have hM : 0 < 1 - val a := lt_of_lt_of_le (by norm_num) (by linarith only [h1] : 3 / 2 ^ 24 ≤ 1 - val a)
+  obtain ⟨fA, vA, fB, vB⟩ := one_pm fP vP hk23
   have hP : (0 : ℝ) < 2 ^ k := by positivity
   have hP1 : (1 : ℝ) ≤ 2 ^ k := one_le_pow₀ (by norm_num)
-  have hP2 : (2 : ℝ) ^ k ≤ 2 ^ 20 := pow_le_pow_right₀ (by norm_num) hk20
+  have hP2 : (2 : ℝ) ^ k ≤ 2 ^ 23 := pow_le_pow_right₀ (by norm_num) hk23
   have hPM : 0 < 2 ^ k * (1 - val a) := mul_pos hP hM
   have e1 : x1 = (1 + val a) - 2 ^ k * (1 - val a) := by rw [hx1]; ring
   have e2 : x2 = (1 + val a) + 2 ^ k * (1 - val a) := by rw [hx2]; ring
@@ -212,16 +216,16 @@ private theorem at_quot {a P : Binary32} (fa : Fin32 a) (h0 : 1 / 2 ^ 12 ≤ val
 
 /-- **`atanh`'s kernel**: within `(1.01·ε + 3.9·hU)` of `artanh a`, relatively. -/
 theorem atHalf_spec {Q : Binary32 → Binary32} {ε : ℝ} (hQ : HalfQ Q ε) (hε0 : 0 ≤ ε) (hε : ε ≤ 1 / 2 ^ 20)
-    {a : Binary32} (fa : Fin32 a) (h0 : 1 / 2 ^ 12 ≤ val a) (h1 : val a ≤ 1 - 1 / 2 ^ 17) :
+    {a : Binary32} (fa : Fin32 a) (h0 : 1 / 2 ^ 12 ≤ val a) (h1 : val a ≤ 1 - 3 / 2 ^ 24) :
     Fin32 (atHalf wHalfLn2 Q a) ∧ |val (atHalf wHalfLn2 Q a) - Real.artanh (val a)| ≤
       (101 / 100 * ε + 39 / 10 * hU) * Real.artanh (val a) := by
   have hU0 := hU_pos
   have hU1 := hU_le
   obtain ⟨C, hC, hC0, hC1, hCe⟩ := half_ln2
-  obtain ⟨k, hk20, hk, z1, z2⟩ := at_nD fa h0 h1
+  obtain ⟨k, hk23, hk, z1, z2⟩ := at_nD fa h0 h1
   have hA0 : 0 < val a := lt_of_lt_of_le (by norm_num) h0
-  have hM : 0 < 1 - val a := lt_of_lt_of_le (by norm_num) (by linarith only [h1] : 1 / 2 ^ 17 ≤ 1 - val a)
-  obtain ⟨fP, vP, fK, vK⟩ := haPK_spec hk (hk20.trans (by norm_num))
+  have hM : 0 < 1 - val a := lt_of_lt_of_le (by norm_num) (by linarith only [h1] : 3 / 2 ^ 24 ≤ 1 - val a)
+  obtain ⟨fP, vP, fK, vK⟩ := haPK_spec hk (hk23.trans (by norm_num))
   unfold atHalf
   simp only []
   set kk := atKK (d32 wOne32 + a) (d32 wOne32 - a)
@@ -236,7 +240,7 @@ theorem atHalf_spec {Q : Binary32 → Binary32} {ε : ℝ} (hQ : HalfQ Q ε) (h�
     linarith only [z1, hA0]
   obtain ⟨s, es⟩ : ∃ s : Binary32, s = ExecFloat.Binary.fma a (d32 wOne32 + haP kk) (d32 wOne32 - haP kk) /
     ExecFloat.Binary.fma a (d32 wOne32 - haP kk) (d32 wOne32 + haP kk) := ⟨_, rfl⟩
-  obtain ⟨fs, vs, hs, hq0⟩ := at_quot fa h0 h1 hk20 hz1 fP vP hx1 hx2 es
+  obtain ⟨fs, vs, hs, hq0⟩ := at_quot fa h0 h1 hk23 hz1 fP vP hx1 hx2 es
   rw [← es]
   clear es
   -- `z`
@@ -323,7 +327,7 @@ theorem atHalf_spec {Q : Binary32 → Binary32} {ε : ℝ} (hQ : HalfQ Q ε) (h�
         (by rw [one_mul]; exact abs_nonneg _) (by norm_num)
       have h7 : (1 : ℝ) / 2 ^ 100 ≤ 1 / 100 := by norm_num
       linarith only [c1, c2, a1, a2, hs3, (abs_le.1 ei).1, (abs_le.1 a1).1, h7]
-    obtain ⟨fy, ry⟩ := haEnd_spec hC hC0 hC1 fK vK (hk20.trans (by norm_num)) fi bi h5
+    obtain ⟨fy, ry⟩ := haEnd_spec hC hC0 hC1 fK vK (hk23.trans (by norm_num)) fi bi h5
     refine ⟨fy, ?_⟩
     have := half_atanh (k := (k : ℤ)) (z := z) (s0 := x1 / x2) hU0 hU1 hκ0 hκ1
       (by positivity : 0 ≤ 302 / 100 * hU) (by linarith only [hU1]) hkZ z1 z2 hs0 hF hCe hs

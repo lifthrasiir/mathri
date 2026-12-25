@@ -152,11 +152,23 @@ theorem haInner {Q : Binary32 → Binary32} {ε L : ℝ} (hQ : HalfQ Q ε) (hL :
 /-- `2^k`. -/
 def haP (kk : BitVec 32) : Binary32 := ExecFloat.Binary.ofNatBits (kk <<< 23).toNat
 
-/-- `k`. -/
-def haK (kk : BitVec 32) : Binary32 := cvtF ((kk - 127#32).setWidth 64)
+/-- `kk - c`: `k` for `c = 127`. -/
+def haKC (c kk : BitVec 32) : Binary32 := cvtF ((kk - c).setWidth 64)
 
-/-- The word of `2^k` and `k`, for `0 ≤ k ≤ 100`. -/
-theorem haPK_spec {kk : BitVec 32} {k : ℕ} (hk : kk.toNat = k + 127) (h1 : k ≤ 100) :
+/-- `k`. -/
+def haK (kk : BitVec 32) : Binary32 := haKC 127#32 kk
+
+theorem haKC_spec {c kk : BitVec 32} {k : ℕ} (hs : (kk - c).toNat = k) (h1 : k ≤ 140) :
+    Fin32 (haKC c kk) ∧ val (haKC c kk) = k := by
+  obtain ⟨f2, v2⟩ := cvt_spec ((kk - c).setWidth 64)
+  have hi : ((kk - c).setWidth 64).toInt = k := by
+    rw [BitVec.toInt_eq_toNat_of_lt (by rw [BitVec.toNat_setWidth, hs]; omega), BitVec.toNat_setWidth, hs,
+      Nat.mod_eq_of_lt (by omega)]
+  rw [hi, roundAt_of_onGrid (onGrid_int k (by rw [Nat.abs_cast]; exact_mod_cast (by omega : k < 2 ^ 24)))] at v2
+  exact ⟨f2, by exact_mod_cast v2⟩
+
+/-- The word of `2^k` and `k`, for `0 ≤ k ≤ 126`. -/
+theorem haPK_spec {kk : BitVec 32} {k : ℕ} (hk : kk.toNat = k + 127) (h1 : k ≤ 126) :
     Fin32 (haP kk) ∧ val (haP kk) = 2 ^ (k : ℤ) ∧ Fin32 (haK kk) ∧ val (haK kk) = k := by
   have hw : (kk <<< 23).toNat = (k + 127) * 2 ^ 23 := by
     rw [BitVec.toNat_shiftLeft, hk, Nat.shiftLeft_eq]; omega
@@ -164,20 +176,16 @@ theorem haPK_spec {kk : BitVec 32} {k : ℕ} (hk : kk.toNat = k + 127) (h1 : k �
     rw [BitVec.toNat_sub, hk]; simp only [BitVec.toNat_ofNat]; omega
   obtain ⟨f1, v1⟩ := val32_ofNatBits_normal false (k + 127) 0 (by omega) (by omega) (by norm_num)
   simp only [Bool.false_eq_true, ↓reduceIte, Nat.zero_add, Nat.add_zero, one_mul] at f1 v1
-  obtain ⟨f2, v2⟩ := cvt_spec ((kk - 127#32).setWidth 64)
-  have hi : ((kk - 127#32).setWidth 64).toInt = k := by
-    rw [BitVec.toInt_eq_toNat_of_lt (by rw [BitVec.toNat_setWidth, hs]; omega), BitVec.toNat_setWidth, hs,
-      Nat.mod_eq_of_lt (by omega)]
-  rw [hi, roundAt_of_onGrid (onGrid_int k (by rw [Nat.abs_cast]; exact_mod_cast (by omega : k < 2 ^ 24)))] at v2
+  obtain ⟨f2, v2⟩ := haKC_spec hs (h1.trans (by norm_num))
   unfold haP haK
   rw [hw]
-  refine ⟨f1, ?_, f2, by exact_mod_cast v2⟩
+  refine ⟨f1, ?_, f2, v2⟩
   rw [v1, show (((k + 127 : ℕ) : ℤ) - 150) = k + -23 by push_cast; ring, zpow_add₀ (by norm_num)]
   norm_num; ring
 
 /-- The last FMA. -/
 theorem haEnd_spec {c : Nat} {C : ℚ} (hc : decodes c C = true) (hC0 : 0 ≤ C) (hC1 : C ≤ 1)
-    {Q : Binary32 → Binary32} {k0 sL s : Binary32} {k : ℕ} (fk : Fin32 k0) (vk : val k0 = k) (hk : k ≤ 100)
+    {Q : Binary32 → Binary32} {k0 sL s : Binary32} {k : ℕ} (fk : Fin32 k0) (vk : val k0 = k) (hk : k ≤ 140)
     (fi : Fin32 (ExecFloat.Binary.fma (sL * (s * s)) (Q (s * s)) sL))
     (bi : |val (ExecFloat.Binary.fma (sL * (s * s)) (Q (s * s)) sL)| ≤ 1)
     (h0 : 1 / 2 ^ 60 ≤ |(k : ℝ) * C + val (ExecFloat.Binary.fma (sL * (s * s)) (Q (s * s)) sL)|) :
@@ -186,7 +194,7 @@ theorem haEnd_spec {c : Nat} {C : ℚ} (hc : decodes c C = true) (hC0 : 0 ≤ C)
   obtain ⟨fc, vc⟩ := of_decodes hc
   have hC0' : (0 : ℝ) ≤ C := by exact_mod_cast hC0
   have hC1' : (C : ℝ) ≤ 1 := by exact_mod_cast hC1
-  have hk' : (k : ℝ) ≤ 100 := by exact_mod_cast hk
+  have hk' : (k : ℝ) ≤ 140 := by exact_mod_cast hk
   unfold haEnd
   set i := ExecFloat.Binary.fma (sL * (s * s)) (Q (s * s)) sL
   have b : |val k0 * val (d32 c) + val i| ≤ 2 ^ 64 := by

@@ -1,11 +1,13 @@
 /-
 `asinhf`, `acoshf` and `atanhf` on the half-angle kernels (`Mathri.Asinh.F32.HalfFn`) against their
 promises: within `2^p` ulp, for a polynomial good enough, around a faithful program
-(`asHalfFn_spec`, `acHalfFn_spec`, `atHalfFn_spec`).
+(`asHalfFn_spec`, `acHalfFn_spec`, `atHalfFn_spec`), which for `atanhf` gives `x` on the tiny inputs
+(`fastAtanhf_tiny`).
 -/
 module
 
-public import Mathri.Asinh.F32.HalfFn
+public import Mathri.Asinh.F32.HalfLarge
+public import Mathri.Asinh.F32.P0.FastFn
 public import Mathri.Asinh.F32.Pn.Wrap
 
 @[expose] public section
@@ -15,10 +17,9 @@ namespace Mathri.Asinh.F32
 open Mathri.Log2 (d32)
 open Mathri.IR Mathri.F32 FloatLib.Floats
 
-private theorem wa_60 : wordAbs32 0x5d800000 = 2 ^ (60 : ℤ) := by unfold wordAbs32; norm_num
-private theorem wa_m17 : wordAbs32 0x3f7fff80 = 1 - 1 / 2 ^ 17 := by unfold wordAbs32; norm_num
-
 /-! ## The domains -/
+
+private theorem wa_60 : wordAbs32 0x5d800000 = 2 ^ (60 : ℤ) := by unfold wordAbs32; norm_num
 
 private theorem asHDom_spec {x : Binary32} (h : asHDom x = true) :
     ahAsinhCond x ∧ Fin32 x ∧ 1 / 2 ^ 12 ≤ |val x| ∧ |val x| ≤ 2 ^ (60 : ℤ) := by
@@ -35,36 +36,17 @@ private theorem asHDom_spec {x : Binary32} (h : asHDom x = true) :
     show (0x46000000#32).toNat = 0x46000000 from rfl]
   omega
 
-private theorem ahDom_spec {x : Binary32} (h : ahDom x = true) :
-    ahAtanhCond x ∧ Fin32 x ∧ 1 / 2 ^ 12 ≤ |val x| ∧ |val x| ≤ 1 - 1 / 2 ^ 17 := by
-  have h1 := of_decide_eq_true h
-  rw [BitVec.toNat_sub, ax_toNat, show (0x39800000#32).toNat = 0x39800000 from rfl,
-    show (0x05ffff80#32).toNat = 0x05ffff80 from rfl] at h1
+private theorem atHDom_iff (x : Binary32) : AxIn 0x39800000 0x3f800000 x ↔ ahAtanhCond x := by
   have hw := Nat.mod_lt (ExecFloat.Binary.toNatBits x) (show 0 < 2 ^ 31 by norm_num)
-  have h3 : 0x39800000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31 ∧
-      ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x3f7fff80 := by omega
-  have hf := ah_fin_of_word (x := x) (by omega)
-  refine ⟨?_, hf, ah_wa_tiny ▸ ah_word_ge hf (by norm_num) h3.1, (wa_m17 ▸ ah_word_lt hf (by norm_num) h3.2).le⟩
   unfold ahAtanhCond
   rw [BitVec.toNat_sub, ah_ax_eq, show (0x39800000#32).toNat = 0x39800000 from rfl,
     show (0x06000000#32).toNat = 0x06000000 from rfl]
-  omega
+  constructor
+  · intro h; have := h.1; have := h.2; omega
+  · intro h; constructor <;> omega
 
-private theorem acHDom_spec {x : Binary32} (h : acHDom x = true) :
-    ahAcoshCond x ∧ Fin32 x ∧ 1 + 1 / 2 ^ 23 ≤ val x ∧ val x ≤ 2 ^ (60 : ℤ) := by
-  have h1 := of_decide_eq_true h
-  rw [BitVec.toNat_sub, wordOf_toNat, show (0x3f800001#32).toNat = 0x3f800001 from rfl,
-    show (0x1dffffff#32).toNat = 0x1dffffff from rfl] at h1
-  have hw := bits32_lt x
-  have h3 : 0x3f800001 ≤ ExecFloat.Binary.toNatBits x ∧ ExecFloat.Binary.toNatBits x < 0x5d800000 := by omega
-  have hc : ahAcoshCond x := by
-    unfold ahAcoshCond
-    rw [BitVec.toNat_sub, wordOf_toNat, show (0x3f800001#32).toNat = 0x3f800001 from rfl,
-      show (0x3fffffff#32).toNat = 0x3fffffff from rfl]
-    omega
-  obtain ⟨hf, h0⟩ := ah_acosh_val hc
-  have := wa_60 ▸ ah_word_lt hf (c := 0x5d800000) (by norm_num) (by omega)
-  exact ⟨hc, hf, h0, ((le_abs_self _).trans_lt this).le⟩
+private theorem acHDom_iff (x : Binary32) : acHDom x = true ↔ ahAcoshCond x := by
+  unfold acHDom ahAcoshCond wordOf; exact decide_eq_true_iff
 
 /-! ## The errors -/
 
@@ -106,9 +88,9 @@ private theorem hAbs_spec {x : Binary32} (hx : Fin32 x) : Fin32 (hAbs x) ∧ val
 /-- **`asinhf` on the half-angle kernel.** -/
 theorem asHalfFn_spec {H : HalfPoly} {ε : ℝ} {p : ℤ} (hQ : HalfQ H.Q ε) (hε0 : 0 ≤ ε) (hε : ε ≤ 1 / 2 ^ 20)
     (h0 : 0 ≤ p) (hp : 101 / 100 * ε + 785 / 100 * hU ≤ 2 ^ p * 2 ^ (-24 : ℤ)) {g : Fn1}
-    (hg : AsinhSpec32 g.run 0) (cold name : String) : AsinhSpec32 (asHalfFn H g cold name).run p := by
-  have hr := asHalfFn_run H g cold name
-  have key := ah_asinh_wrap (fast := (asHalfFn H g cold name).run) h0 (fun x hx => ?_) hg
+    (hg : AsinhSpec32 g.run 0) (name : String) : AsinhSpec32 (asHalfFn H g name).run p := by
+  have hr := asHalfFn_run H g name
+  have key := ah_asinh_wrap (fast := (asHalfFn H g name).run) h0 (fun x hx => ?_) hg
   · convert key using 1
     funext x
     by_cases hc : ahAsinhCond x
@@ -131,49 +113,50 @@ theorem asHalfFn_spec {H : HalfPoly} {ε : ℝ} {p : ℤ} (hQ : HalfQ H.Q ε) (h
 /-- **`acoshf` on the half-angle kernel.** -/
 theorem acHalfFn_spec {H : HalfPoly} {ε : ℝ} {p : ℤ} (hQ : HalfQ H.Q ε) (hε0 : 0 ≤ ε) (hε : ε ≤ 1 / 2 ^ 20)
     (h0 : 0 ≤ p) (hp : 101 / 100 * ε + 785 / 100 * hU ≤ 2 ^ p * 2 ^ (-24 : ℤ)) {g : Fn1}
-    (hg : AcoshSpec32 g.run 0) (cold name : String) : AcoshSpec32 (acHalfFn H g cold name).run p := by
-  have hr := acHalfFn_run H g cold name
-  have key := ah_acosh_wrap (fast := (acHalfFn H g cold name).run) h0 (fun x hx => ?_) hg
+    (hg : AcoshSpec32 g.run 0) (name : String) : AcoshSpec32 (acHalfFn H g name).run p := by
+  have hr := acHalfFn_run H g name
+  have key := ah_acosh_wrap (fast := (acHalfFn H g name).run) h0 (fun x hx => ?_) hg
   · convert key using 1
     funext x
     by_cases hc : ahAcoshCond x
     · rw [ite_eq_left hc]
-    · rw [ite_eq_right hc, hr, ite_eq_right (fun h => hc (acHDom_spec h).1)]
+    · rw [ite_eq_right hc, hr, ite_eq_right (fun h => hc ((acHDom_iff x).1 h))]
   · obtain ⟨hf, h1⟩ := ah_acosh_val hx
-    have h1' : 1 ≤ val x := le_trans (by norm_num) h1
-    by_cases hd : acHDom x = true
-    · rw [hr, ite_eq_left hd]
-      obtain ⟨f, h⟩ := acHalf_spec hQ hε0 hε hf h1 (acHDom_spec hd).2.2.2
-      exact ⟨f, rel_ulp (by rwa [abs_of_nonneg (Real.arcosh_nonneg h1')]) hp⟩
-    · rw [hr, ite_eq_right hd]
-      obtain ⟨f, h⟩ := hg.1 x hf h1'
-      exact ⟨f, slow_le h0 h⟩
+    rw [hr, ite_eq_left ((acHDom_iff x).2 hx)]
+    obtain ⟨f, h⟩ := acHalfV_spec hQ hε0 hε hf h1
+    exact ⟨f, rel_ulp (by rwa [abs_of_nonneg (Real.arcosh_nonneg (le_trans (by norm_num) h1))]) hp⟩
 
 /-- **`atanhf` on the half-angle kernel.** -/
 theorem atHalfFn_spec {H : HalfPoly} {ε : ℝ} {p : ℤ} (hQ : HalfQ H.Q ε) (hε0 : 0 ≤ ε) (hε : ε ≤ 1 / 2 ^ 20)
     (h0 : 0 ≤ p) (hp : 101 / 100 * ε + 39 / 10 * hU ≤ 2 ^ p * 2 ^ (-24 : ℤ)) {g : Fn1}
-    (hg : AtanhSpec32 g.run 0) (cold name : String) : AtanhSpec32 (atHalfFn H g cold name).run p := by
-  have hr := atHalfFn_run H g cold name
-  have key := ah_atanh_wrap (fast := (atHalfFn H g cold name).run) h0 (fun x hx => ?_) hg
+    (hg : AtanhSpec32 g.run 0) (ht : TinyId g) (name : String) : AtanhSpec32 (atHalfFn H g name).run p := by
+  have hr := atHalfFn_run H ht name
+  have key := ah_atanh_wrap (fast := (atHalfFn H g name).run) h0 (fun x hx => ?_) hg
   · convert key using 1
     funext x
     by_cases hc : ahAtanhCond x
     · rw [ite_eq_left hc]
-    · rw [ite_eq_right hc, hr, ite_eq_right (fun h => hc (ahDom_spec h).1)]
+    · rw [ite_eq_right hc, hr, ite_eq_right (fun h => hc ((atHDom_iff x).1 h))]
   · obtain ⟨hf, h12, h24⟩ := ah_atanh_val hx
     have h1 : |val x| < 1 := lt_of_le_of_lt h24 (by norm_num)
-    by_cases hd : ahDom x = true
-    · rw [hr, ite_eq_left hd]
-      obtain ⟨fa, va⟩ := hAbs_spec hf
-      have hbig := (ahDom_spec hd).2.2.2
-      rw [← va] at h12 hbig h1
-      obtain ⟨f, h⟩ := atHalf_spec hQ hε0 hε fa h12 hbig
-      have h00 : 0 ≤ val (hAbs x) := le_trans (by norm_num) h12
-      have hF := h00.trans (le_artanh h00 h1)
-      rw [va] at h hF
-      exact odd_ulp artanh_odd hf hp hF f h
-    · rw [hr, ite_eq_right hd]
-      obtain ⟨f, h⟩ := hg.1 x hf h1
-      exact ⟨f, slow_le h0 h⟩
+    rw [hr, ite_eq_left ((atHDom_iff x).2 hx)]
+    obtain ⟨fa, va⟩ := hAbs_spec hf
+    rw [← va] at h12 h1
+    obtain ⟨f, h⟩ := atHalfT_spec hQ hε0 hε fa h12 h1
+    have h00 : 0 ≤ val (hAbs x) := le_trans (by norm_num) h12
+    have hF := h00.trans (le_artanh h00 h1)
+    rw [va] at h hF
+    exact odd_ulp artanh_odd hf hp hF f h
+
+/-! ## The tiny inputs -/
+
+/-- `atanhf_p0`'s program gives `x` on the tiny inputs. -/
+theorem fastAtanhf_tiny (T : List (BitVec 64)) (name cold : String) :
+    TinyId (coldFn (fastAtanhfFn true T name) cold) := fun x h => by
+  rw [coldFn_run, ← Fn1.runM_nearest, fastAtanhfFn_runM]
+  unfold atanhfGB
+  have ha := ax_toNat x
+  rw [ite_eq_left (by rw [ha, show (0x3f800000#32).toNat = 0x3f800000 from rfl]; omega),
+    ite_eq_left (by rw [ha, show (0x39800000#32).toNat = 0x39800000 from rfl]; exact h)]
 
 end Mathri.Asinh.F32

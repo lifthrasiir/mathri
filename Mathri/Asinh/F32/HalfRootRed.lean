@@ -97,7 +97,7 @@ private theorem hr_of {Q : Binary32 → Binary32} {ε : ℝ} (hQ : HalfQ Q ε) (
   have hU0 := hU_pos
   have hU1 := hU_le
   have e : n / m = (X - 1) / (X + 1) := by rw [div_eq_div_iff hm.ne' hX2.ne']; exact hnm
-  refine hrKer_spec hQ hε0 hε fN fM fX hX0 hX1 hN0 hM0 (two_artanh (by linarith only [hX]))
+  refine hrKer_spec hQ hε0 hε fN fM fX hX0 (hX1.trans (zpow_le_zpow_right₀ (by norm_num) (by norm_num))) hN0 hM0 (two_artanh (by linarith only [hX]))
     (div_pos (by linarith only [hX]) hX2) (fun h => ?_) hlog (fun s hs => ?_)
   · obtain ⟨h1, h2⟩ := quot_le hX.le rX h
     exact ⟨h2, hNM h1⟩

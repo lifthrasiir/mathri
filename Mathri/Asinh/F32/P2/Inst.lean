@@ -88,11 +88,15 @@ theorem acoshf_p2_any (m : IR.Mode) : AcoshSpec32 (acoshf_p2.fn.runAlt acoshf_p0
 theorem bound : 101 / 100 * (1 / 2 ^ 28) + 39 / 10 * hU ≤ 2 ^ (2 : ℤ) * 2 ^ (-24 : ℤ) := by
   unfold hU; norm_num
 
+/-- `atanhf_p0` gives `x` on the tiny inputs. -/
+theorem atanhf_tiny (cold : String) : TinyId (coldFn atanhf_p0.fn cold) := fastAtanhf_tiny _ _ _
+
 def atanhf_p2 : CertifiedAtanhf where
-  fn := atHalfFn hp4 atanhf_p0.fn "atanhf_p0_full" "mathri_atanhf_p2"
+  fn := atHalfFn hp4 (coldFn atanhf_p0.fn "atanhf_p0_full") "mathri_atanhf_p2"
   p := 2
   theorem_ := "Mathri.Asinh.F32.P2.Inst.atanhf_p2"
-  sound := atHalfFn_spec hq4_ok (by norm_num) (by norm_num) (by norm_num) bound atanhf_p0.sound _ _
+  sound := atHalfFn_spec hq4_ok (by norm_num) (by norm_num) (by norm_num) bound
+    (coldFn_atanh (p := 0) atanhf_p0.sound _) (atanhf_tiny _) _
 
 /-- `atanhf_p2` in every rounding mode: `atanhf_p0` outside round-to-nearest. -/
 theorem atanhf_p2_any (m : IR.Mode) : AtanhSpec32 (atanhf_p2.fn.runAlt atanhf_p0.fn m) 2 :=
