@@ -1,0 +1,30 @@
+/-
+The `sincpif` and `sincpi` families (`Mathri.Registry.Entries`).
+-/
+module
+
+public import Mathri.Registry.Base
+public import Mathri.Sincpi.Promise
+public import Mathri.Sincpi.F32.P0.Gen
+public import Mathri.Sincpi.F64.P0.Gen
+
+@[expose] public section
+
+namespace Mathri.Registry
+
+/-- `mathri_sincpif_*`. -/
+def sincpif : Fam where
+  F := Sincpi.sincpif
+  ladder := [prog Sincpi.ofSincpif Sincpi.F32.P0.Gen.certified]
+  ladderNoFma := [prog Sincpi.ofSincpif Sincpi.F32.P0.Gen.certified]
+
+/-- `mathri_sincpi_*`: one program, with no FMA. -/
+def sincpi : Fam where
+  F := Sincpi.sincpi
+  ladder := [prog Sincpi.ofSincpi Sincpi.F64.P0.Gen.certified]
+  ladderNoFma := [prog Sincpi.ofSincpi Sincpi.F64.P0.Gen.certified]
+
+def sincpiEntries : Entries where
+  fams := [sincpif, sincpi]
+
+end Mathri.Registry

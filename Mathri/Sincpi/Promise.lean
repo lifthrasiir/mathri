@@ -1,0 +1,57 @@
+/-
+The `sincpif` and `sincpi` families (`Mathri.Promise`).
+-/
+module
+
+public import Mathri.Sincpi.Spec
+public import Mathri.Promise
+
+@[expose] public section
+
+namespace Mathri.Sincpi
+
+/-- The promise of `mathri_sincpif_<acc>`. -/
+def sincpifPromise (f : IR.Fn1) : Acc → Prop
+  | .cr => False
+  | .p n => SincpiSpec32 f.run n
+
+theorem sincpifPromise_weaken {f : IR.Fn1} :
+    ∀ {a b : Acc}, sincpifPromise f a → a.le b → sincpifPromise f b
+  | .p _, .p _, h, hmn => ⟨fun x hx => F32.close_mono (h.1 x hx) hmn, h.2⟩
+  | .cr, _, h, _ => h.elim
+  | .p _, .cr, _, h => h.elim
+
+def sincpif : Family IR.Fn1 where
+  name := "sincpif"
+  progs := .f32
+  promise := sincpifPromise
+  weaken := sincpifPromise_weaken
+  doc := "for every finite binary32 x, mathri_sincpif_pN(x) is finite and within 2^N ulp of sin(pi
+   x)/(pi x) (1 at 0); +-0 give 1, the other integers a zero, +-inf give +0, NaN gives NaN."
+  noCR := some "no search of its hardest cases exists"
+
+def ofSincpif (c : CertifiedSincpi32) : Impl sincpif := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
+
+/-- The promise of `mathri_sincpi_<acc>`. -/
+def sincpiPromise (f : IR.Fn1D) : Acc → Prop
+  | .cr => False
+  | .p n => SincpiSpec64 f.run n
+
+theorem sincpiPromise_weaken {f : IR.Fn1D} :
+    ∀ {a b : Acc}, sincpiPromise f a → a.le b → sincpiPromise f b
+  | .p _, .p _, h, hmn => ⟨fun x hx => F64.close_mono (h.1 x hx) hmn, h.2⟩
+  | .cr, _, h, _ => h.elim
+  | .p _, .cr, _, h => h.elim
+
+def sincpi : Family IR.Fn1D where
+  name := "sincpi"
+  progs := .f64
+  promise := sincpiPromise
+  weaken := sincpiPromise_weaken
+  doc := "for every finite binary64 x, mathri_sincpi_pN(x) is finite and within 2^N ulp of sin(pi x)/(pi
+   x) (1 at 0); +-0 give 1, the other integers a zero, +-inf give +0, NaN gives NaN."
+  noCR := some "no search of its hardest cases exists"
+
+def ofSincpi (c : CertifiedSincpi64) : Impl sincpi := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
+
+end Mathri.Sincpi
