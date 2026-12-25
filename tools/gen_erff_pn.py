@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The cells of the binary32 `erff` tiers (`docs/erff.md`, `Mathri/Erf/F32/PnCell.lean`).
+"""The cells of the binary32 `erff` tiers without FMA (`docs/erff.md`, `Mathri/Erf/F32/PnCell.lean`).
 
 A tier is `erf a ≈ a·G_j(h)` on `a = |x|`, `j = ⌊8a + 1/2⌋`, `h = a - j/8` (exact, `|h| ≤ 1/16`),
 `G_j` of degree `d` in binary32 coefficients; cell 0 has only even terms. This file fits the cells,
@@ -253,7 +253,7 @@ end {nm}.Data
         cost += c
     chunks.append((cur, NCELL))
     nch = len(chunks)
-    for fm, sub, ns in ((True, 'Cert', f'{nm}.Cert'), (False, 'NoFma/Cert', f'{nm}.NoFma.Cert')):
+    for fm, sub, ns in ((False, 'NoFma/Cert', f'{nm}.NoFma.Cert'),):
         for k in range(nch):
             a, b = chunks[k]
             txt = f"""/-
@@ -277,8 +277,7 @@ end {ns}.Cells{k}
             open(os.path.join(d, sub, f'Cells{k}.lean'), 'w').write(as_module(txt))
     imps = lambda ns: '\n'.join(f'import {ns}.Cells{k}' for k in range(nch))
     oks = ' ++\n      '.join(f"List.range' {a} {b - a}" for a, b in chunks)
-    for fm, gn, cn, sub in ((True, f'{nm}.Gen', f'{nm}.Cert', ''),
-                            (False, f'{nm}.NoFma.Gen', f'{nm}.NoFma.Cert', 'NoFma/')):
+    for fm, gn, cn, sub in ((False, f'{nm}.NoFma.Gen', f'{nm}.NoFma.Cert', 'NoFma/'),):
         fms = str(fm).lower()
         simps = ',\n    '.join(', '.join(f'Cert.Cells{k}.ok' for k in range(r, min(nch, r + 3)))
                               for r in range(0, nch, 3))
