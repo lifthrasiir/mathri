@@ -284,4 +284,39 @@ theorem mul_hh (h : Split27 a E) (g : Split27 b F) (hEF : -1000 ≤ E + F) :
 
 end Split27
 
+theorem p900 : (2 : ℝ) ^ (-900 : ℤ) = 1 / 2 ^ 900 := by
+  rw [zpow_neg]; norm_cast; rw [one_div]
+
+theorem p600 : (2 : ℝ) ^ (-600 : ℤ) = 1 / 2 ^ 600 := by
+  rw [zpow_neg]; norm_cast; rw [one_div]
+
+/-- A value over `b`, from its scaled value. -/
+theorem of_sc {v b i M : ℝ} (S : Sc b i) (h : M ≤ |v * i|) : M * b ≤ |v| := by
+  have e : |v| = |v * i| * b := by
+    have h2 : v = v * i * b := by rw [mul_assoc, S.ib, mul_one]
+    calc |v| = |v * i * b| := by rw [← h2]
+      _ = _ := by rw [abs_mul, abs_of_pos S.b0]
+  rw [e]; exact mul_le_mul_of_nonneg_right h S.b0.le
+
+/-- Operands of ordinary size, for the split. -/
+theorem sc_split {a : Binary64} {b i : ℝ} (S : Sc b i) (hb0 : 1 / 2 ^ 600 ≤ b)
+    (fa : Fin64 a) (h1 : 1 / 2 ^ 200 ≤ |val a * i|) (h2 : |val a * i| ≤ 2 ^ 60) :
+    ∃ E, Split27 a E := by
+  refine split27 fa ?_ (unsc S.b0 S.ib S.b1 (pow_le_pow_right₀ (by norm_num) (by norm_num)) h2)
+  rw [p900]
+  refine le_trans ?_ (of_sc S h1)
+  calc (1 : ℝ) / 2 ^ 900 ≤ 1 / 2 ^ 200 * (1 / 2 ^ 600) := by
+        rw [one_div_mul_one_div, ← pow_add]
+        exact one_div_le_one_div_of_le (by positivity) (pow_le_pow_right₀ (by norm_num) (by norm_num))
+    _ ≤ _ := mul_le_mul_of_nonneg_left hb0 (by positivity)
+
+/-- The scaled parts of a split. -/
+theorem sc_parts {a : Binary64} {b i : ℝ} {E : ℤ} (S : Sc b i) (h : Split27 a E) :
+    val (a - Mathri.NoFma.hi a 27) * i = val a * i - val (Mathri.NoFma.hi a 27) * i ∧
+      |val a * i - val (Mathri.NoFma.hi a 27) * i| ≤ 1 / 2 ^ 25 * |val a * i| := by
+  refine ⟨by rw [h.vl, sub_mul], ?_⟩
+  rw [← sub_mul, abs_mul, abs_mul, abs_of_pos S.i0]
+  have := mul_le_mul_of_nonneg_right h.bl S.i0.le
+  linarith only [this]
+
 end Mathri.Atan2

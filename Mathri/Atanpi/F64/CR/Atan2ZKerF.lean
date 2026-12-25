@@ -10,7 +10,7 @@ public import Mathri.Atan2.F64.CR.ZKerF
 import Mathri.Atanpi.F64.CR.ZKerF
 import Mathri.Atan2.F64.CR.ZKerR
 import Mathri.Atanpi.F64.CR.Atan2ZKerR
-import Mathri.Atan2.F64.CR.ZRedN
+import Mathri.Atan2.F64.CR.ZRemN
 import Mathri.F64.Err
 import Mathri.F64.Exact
 import Mathlib.Analysis.Real.Pi.Bounds
