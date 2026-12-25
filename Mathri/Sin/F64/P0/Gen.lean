@@ -1,5 +1,5 @@
 /-
-`mathri_sin_p0`: the binary64 `sin`, faithful, on every input, with no axiom. Below `2^14` it runs the short
+`mathri_sin_p0`: the binary64 `sin`, faithful, on every input, with no axiom. Below `2^20` it runs the short
 reduction and the fast kernel of this accuracy (`Mathri.Sin.F64.Short`), and any other
 input goes to `mathri_sin_p0_full`.
 -/

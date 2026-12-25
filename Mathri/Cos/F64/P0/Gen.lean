@@ -1,5 +1,5 @@
 /-
-`mathri_cos_p0`: the binary64 `cos`, faithful, on every input, with no axiom. Below `2^14` it runs the short
+`mathri_cos_p0`: the binary64 `cos`, faithful, on every input, with no axiom. Below `2^20` it runs the short
 reduction and the fast kernel of this accuracy (`Mathri.Sin.F64.Short`), the `sin` kernel at the row `k + 64`, and any other
 input goes to `mathri_cos_p0_full`.
 -/
