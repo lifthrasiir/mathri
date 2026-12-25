@@ -26,7 +26,6 @@ public import Mathri.Tan.F64.TableRot
 public import Mathri.F64.Near
 public import Mathri.IR
 import Mathri.Pi.F64.RowReal
-import Mathri.Pi.F64.CR.Quick
 import Mathri.Sin.F64.Kernel
 import Mathri.Sin.F64.CR.Quick
 
