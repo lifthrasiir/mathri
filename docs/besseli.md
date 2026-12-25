@@ -29,6 +29,11 @@ then one rounding to binary32. The number of terms depends on `|x|`:
 | `i0f`, `_cr` | 12 | 21 | 30 | 45 | 71 | 92       |
 | `i1f`, `_cr` | 11 | 20 | 30 | 45 | 71 | 91       |
 
+One chain serves every row (`Mathri.BesselI.segIR`): a row enters it at the coefficient where its own polynomial
+starts, and the tests are nested in it, the longest polynomial innermost. The value is that of a chain per row
+(`segIR_eval`). A chain per row evaluates several of them where the lanes of a vector disagree, and takes a stack
+frame past a page on 16 lanes.
+
 The scheme is a chain, so the time grows with `|x|`. An asymptotic form for large `|x|`,
 `e^x·p(1/x)/√x`, would be faster there, but needs an enclosure of the function that the series does not give.
 

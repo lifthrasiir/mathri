@@ -45,10 +45,26 @@ def hornF (fm : Bool) (t : Binary64) (w : Nat) : List Nat → Binary64
   | [] => f64w w
   | v :: vs => maF fm (hornF fm t v vs) t (f64w w)
 
-/-- The number of terms by the size of `|x|`: `n + 1` for the first row `(w, n)` with `ax < w`, else all. -/
-def segIR (fm : Bool) (w : Nat) (ws : List Nat) : List (BitVec 32 × Nat) → Exp Ctx .f64
+/-- Horner's scheme from the value `a` of the terms above the coefficients `ws`, the lowest first. -/
+def hornToIR (fm : Bool) (a : Exp Ctx .f64) : List Nat → Exp Ctx .f64
+  | [] => a
+  | v :: vs => maIR fm (hornToIR fm a vs) (v# 0) (.f64 v)
+
+/-- The number of terms by the size of `|x|`: `n + 1` for the first row `(w, n)` with `ax < w`, else all;
+`w` is the coefficient `k`, and the rows are in ascending order. One chain serves every row: the row
+`(w, n)` enters it at the coefficient `n`. -/
+def segGoIR (fm : Bool) (S : List (BitVec 32 × Nat)) (w : Nat) (ws : List Nat) (k : Nat) :
+    Exp Ctx .f64 :=
+  match S with
   | [] => hornIR fm w ws
-  | r :: rs => .ite (.ult (v# 2) (.word r.1)) (hornIR fm w (ws.take r.2)) (segIR fm w ws rs)
+  | r :: rs => if k < r.2 ∧ r.2 - k - 1 < ws.length ∧ rs.all (fun r' => r.2 ≤ r'.2) then
+        hornToIR fm (.ite (.ult (v# 2) (.word r.1)) (.f64 (ws.getD (r.2 - k - 1) 0))
+          (segGoIR fm rs (ws.getD (r.2 - k - 1) 0) (ws.drop (r.2 - k)) r.2)) (w :: ws.take (r.2 - k - 1))
+      else .ite (.ult (v# 2) (.word r.1)) (hornIR fm w (ws.take (r.2 - k))) (segGoIR fm rs w ws k)
+
+/-- `segGoIR` from the coefficient 0. -/
+def segIR (fm : Bool) (w : Nat) (ws : List Nat) (S : List (BitVec 32 × Nat)) : Exp Ctx .f64 :=
+  segGoIR fm S w ws 0
 
 /-- The model of `segIR`. -/
 def segF (fm : Bool) (ax : BitVec 32) (t : Binary64) (w : Nat) (ws : List Nat) :
@@ -107,16 +123,103 @@ theorem hornIR_eval (fm : Bool) (t X : Binary64) (ax ux : BitVec 32) (x : Binary
     cases fm <;>
     · simp only [hornIR, hornF, maIR, maF, Exp.evalP, Env.get, h, ite_true, ite_false, Bool.false_eq_true]
 
+/-- The model of `hornToIR`. -/
+def hornToF (fm : Bool) (t a : Binary64) : List Nat → Binary64
+  | [] => a
+  | v :: vs => maF fm (hornToF fm t a vs) t (f64w v)
+
+private theorem hornF_append (fm : Bool) (t : Binary64) (v : Nat) (vs : List Nat) :
+    ∀ (as : List Nat) (w : Nat),
+      hornF fm t w (as ++ v :: vs) = hornToF fm t (hornF fm t v vs) (w :: as)
+  | [], _ => rfl
+  | a :: as, w => by
+    show maF fm (hornF fm t a (as ++ v :: vs)) t (f64w w) = _
+    rw [hornF_append fm t v vs as a]; rfl
+
+/-- The model of `segGoIR`, each row with a chain of its own. -/
+private def segGoF (fm : Bool) (ax : BitVec 32) (t : Binary64) (w : Nat) (ws : List Nat) (k : Nat) :
+    List (BitVec 32 × Nat) → Binary64
+  | [] => hornF fm t w ws
+  | r :: rs => if ax.toNat < r.1.toNat then hornF fm t w (ws.take (r.2 - k))
+      else segGoF fm ax t w ws k rs
+
+private theorem segGoF_zero (fm : Bool) (ax : BitVec 32) (t : Binary64) (w : Nat) (ws : List Nat) :
+    ∀ S, segGoF fm ax t w ws 0 S = segF fm ax t w ws S
+  | [] => rfl
+  | r :: rs => by simp only [segGoF, segF, segGoF_zero fm ax t w ws rs, Nat.sub_zero]
+
+/-- The rows from `n` on share the chain below the coefficient `n`. -/
+private theorem segGoF_append (fm : Bool) (ax : BitVec 32) (t : Binary64) (w v k : Nat)
+    (as vs : List Nat) : ∀ S : List (BitVec 32 × Nat), (∀ r ∈ S, k + as.length + 1 ≤ r.2) →
+      segGoF fm ax t w (as ++ v :: vs) k S =
+        hornToF fm t (segGoF fm ax t v vs (k + as.length + 1) S) (w :: as)
+  | [], _ => hornF_append fm t v vs as w
+  | r :: rs, h => by
+    have hr := h r List.mem_cons_self
+    have ih := segGoF_append fm ax t w v k as vs rs fun r' m => h r' (List.mem_cons_of_mem _ m)
+    have e : (as ++ v :: vs).take (r.2 - k) = as ++ v :: vs.take (r.2 - (k + as.length + 1)) := by
+      rw [List.take_append, List.take_of_length_le (by omega),
+        show r.2 - k - as.length = r.2 - (k + as.length + 1) + 1 by omega, List.take_succ_cons]
+    simp only [segGoF]
+    split
+    · rw [e, hornF_append]
+    · exact ih
+
+theorem hornToIR_eval (fm : Bool) (t X : Binary64) (ax ux : BitVec 32) (x : Binary32)
+    (a : Exp Ctx .f64) : ∀ vs, (hornToIR fm a vs).eval (.cons t (.cons X (.cons ax (.cons ux (.cons x .nil))))) =
+      hornToF fm t (a.eval (.cons t (.cons X (.cons ax (.cons ux (.cons x .nil)))))) vs
+  | [] => rfl
+  | v :: vs => by
+    have h := hornToIR_eval fm t X ax ux x a vs
+    unfold Exp.eval at h ⊢
+    cases fm <;>
+    · simp only [hornToIR, hornToF, maIR, maF, Exp.evalP, Env.get, h, ite_true, ite_false,
+        Bool.false_eq_true]
+
+private theorem segGoIR_eval (fm : Bool) (t X : Binary64) (ax ux : BitVec 32) (x : Binary32) :
+    ∀ (S : List (BitVec 32 × Nat)) (w : Nat) (ws : List Nat) (k : Nat),
+      (segGoIR fm S w ws k).eval (.cons t (.cons X (.cons ax (.cons ux (.cons x .nil))))) =
+        segGoF fm ax t w ws k S
+  | [], _, _, _ => hornIR_eval _ _ _ _ _ _ _ _
+  | r :: rs, w, ws, k => by
+    rw [segGoIR]
+    split
+    · rename_i hk
+      obtain ⟨h1, h2, h3⟩ := hk
+      generalize hv : ws.getD (r.2 - k - 1) 0 = v
+      generalize hvs : ws.drop (r.2 - k) = vs
+      have hg : ws.getD (r.2 - k - 1) 0 = ws[r.2 - k - 1] := by simp [List.getD, h2]
+      have hd : ws.drop (r.2 - k - 1) = v :: vs := by
+        rw [List.drop_eq_getElem_cons h2, ← hv, ← hvs, hg,
+          show r.2 - k - 1 + 1 = r.2 - k by omega]
+      have la : (ws.take (r.2 - k - 1)).length = r.2 - k - 1 := by
+        rw [List.length_take]; omega
+      have hn : k + (ws.take (r.2 - k - 1)).length + 1 = r.2 := by rw [la]; omega
+      have hs : ws = ws.take (r.2 - k - 1) ++ v :: vs := by rw [← hd, List.take_append_drop]
+      have hS : ∀ r' ∈ r :: rs, k + (ws.take (r.2 - k - 1)).length + 1 ≤ r'.2 := by
+        intro r' m
+        rw [hn]
+        rcases List.mem_cons.1 m with e | m
+        · rw [e]
+        · exact of_decide_eq_true (List.all_eq_true.1 h3 r' m)
+      have ih := segGoIR_eval fm t X ax ux x rs v vs r.2
+      have key := segGoF_append fm ax t w v k (ws.take (r.2 - k - 1)) vs (r :: rs) hS
+      rw [← hs, hn] at key
+      rw [key, hornToIR_eval]
+      congr 1
+      unfold Exp.eval at ih ⊢
+      simp only [segGoF, Exp.evalP, Env.get, ih, decide_eq_true_eq, Nat.sub_self, List.take_zero]
+      rfl
+    · have h := hornIR_eval fm t X ax ux x (ws.take (r.2 - k)) w
+      have ih := segGoIR_eval fm t X ax ux x rs w ws k
+      unfold Exp.eval at h ih ⊢
+      simp only [segGoF, Exp.evalP, Env.get, h, ih, decide_eq_true_eq]
+
 theorem segIR_eval (fm : Bool) (t X : Binary64) (ax ux : BitVec 32) (x : Binary32) (w : Nat)
     (ws : List Nat) (S : List (BitVec 32 × Nat)) :
     (segIR fm w ws S).eval (.cons t (.cons X (.cons ax (.cons ux (.cons x .nil))))) =
-      segF fm ax t w ws S := by
-  induction S with
-  | nil => exact hornIR_eval _ _ _ _ _ _ _ _
-  | cons r rs ih =>
-    have h := hornIR_eval fm t X ax ux x (ws.take r.2) w
-    unfold Exp.eval at h ih ⊢
-    simp only [segIR, segF, Exp.evalP, Env.get, h, ih, decide_eq_true_eq]
+      segF fm ax t w ws S :=
+  (segGoIR_eval fm t X ax ux x S w ws 0).trans (segGoF_zero fm ax t w ws S)
 
 theorem besIR_run (name : String) (fm odd : Bool) (T : BitVec 32) (w : Nat) (ws : List Nat)
     (S : List (BitVec 32 × Nat)) :
