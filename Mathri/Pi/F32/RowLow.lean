@@ -5,9 +5,11 @@ the tables of the `cr` row programs (`Mathri.Pi.F32.CR.Row`, `TanRow`) with the 
     p0, sinpi and cospi:    fma(fma(c3, r, c2), r·r, fma(c1, r, c0))
     p11, sinpi and cospi:   fma(fma(c2, r, c1), r, c0)
     p10, tanpi:             fma(c1, r, c0)/fma(d1, r, d0)
+    p0, tanpi:              the same at ρ = fma(r·π²/3, r·r, r) for r
 
 in binary64, rounded once. The cubic is within `2^-25` of the value, relatively, but in the rows next to
-a zero, where half an ulp is more than that (`k3_acc`). Outside the fast range another program `g` runs,
+a zero, where half an ulp is more than that (`k3_acc`); the quotient at `ρ`, `πρ ≈ tan(πr)`, is within
+`2^-26` (`k0T_acc`). Outside the fast range another program `g` runs,
 cold; so it does at `r = 0` for `sinpi` and `tanpi`, where a zero has a sign to keep.
 -/
 module
@@ -45,6 +47,11 @@ def k2 (i : BitVec 32) (r : Binary64) : Binary64 :=
 def k1T (i : BitVec 32) (r : Binary64) : Binary64 :=
   ExecFloat.Binary.fma (ct i 1#32) r (ct i 0#32) / ExecFloat.Binary.fma (ct i 257#32) r (ct i 256#32)
 
+/-- `r + r³·π²/3`, `tan(πr)/π` nearly. -/
+def rhoT (r : Binary64) : Binary64 :=
+  ExecFloat.Binary.fma (r * ExecFloat.Binary.ofNatBits 0x400a51a6625307d3) (r * r) r
+def k0T (i : BitVec 32) (r : Binary64) : Binary64 := k1T i (rhoT r)
+
 /-- As terms, with the row's first entry at variable 0 and `r` at variable 1. -/
 def k3IR {Γ : List Ty} : Exp (.u32 :: .f64 :: Γ) .f64 :=
   .fma64 (.fma64 (cfIR (v# 0) 3#32) (v# 1) (cfIR (v# 0) 2#32)) (.mul64 (v# 1) (v# 1))
@@ -54,6 +61,11 @@ def k2IR {Γ : List Ty} : Exp (.u32 :: .f64 :: Γ) .f64 :=
 def k1TIR {Γ : List Ty} : Exp (.u32 :: .f64 :: Γ) .f64 :=
   .div64 (.fma64 (ctIR (v# 0) 1#32) (v# 1) (ctIR (v# 0) 0#32))
     (.fma64 (ctIR (v# 0) 257#32) (v# 1) (ctIR (v# 0) 256#32))
+
+def k0TIR {Γ : List Ty} : Exp (.u32 :: .f64 :: Γ) .f64 :=
+  .let_ (.fma64 (.mul64 (v# 1) (.f64 0x400a51a6625307d3)) (.mul64 (v# 1) (v# 1)) (v# 1))
+    (.div64 (.fma64 (ctIR (v# 1) 1#32) (v# 0) (ctIR (v# 1) 0#32))
+      (.fma64 (ctIR (v# 1) 257#32) (v# 0) (ctIR (v# 1) 256#32)))
 
 /-- The program of the kernel `k`: `C`, `E` and `sh` are the shifter, the end of the range and the
 shift of the row's index. -/
@@ -83,6 +95,7 @@ def LowKer (e : Exp [.u32, .f64, .f32, .f32, .f32] .f64) (k : BitVec 32 → Bina
 theorem k3IR_ok : LowKer k3IR k3 := fun _ _ _ => rfl
 theorem k2IR_ok : LowKer k2IR k2 := fun _ _ _ => rfl
 theorem k1TIR_ok : LowKer k1TIR k1T := fun _ _ _ => rfl
+theorem k0TIR_ok : LowKer k0TIR k0T := fun _ _ _ => rfl
 
 theorem lowFn_run {fn : PiFn} (hfn : fn ≠ .tan) {e : Exp [.u32, .f64, .f32, .f32, .f32] .f64}
     {k : BitVec 32 → Binary64 → Binary64} (he : LowKer e k) (g : Fn1) (cold name : String) (x : Binary32) :
@@ -405,5 +418,119 @@ theorem k1T_acc {i : BitVec 32} {j : ℕ} (hi : i.toNat = 4 * j) (hj : j < 128) 
   have t := abs_sub_le (val (k1T i r)) (val (ExecFloat.Binary.fma (ct i 1#32) r (ct i 0#32)) /
     val (ExecFloat.Binary.fma (ct i 257#32) r (ct i 256#32))) v
   linarith only [t, e, hq, bq, hlo, hv0]
+
+/-- **The quotient at `ρ` is within `2^-26`**, relatively, off the zeros and the poles. -/
+theorem k0T_acc {i : BitVec 32} {j : ℕ} (hi : i.toNat = 4 * j) (hj : j < 128) {r : Binary64}
+    (fr : Fin64 r) (hr : |val r| ≤ 1 / 256) {A v : ℝ} (hA : A = Real.pi * (j / 128 + val r))
+    (hv : v = Real.tan A) (hs0 : 1 / 2 ^ 149 ≤ |Real.sin A|) (hc0 : 1 / 2 ^ 149 ≤ |Real.cos A|)
+    (hhi : |v| ≤ 2 ^ 25) (hlo : 1 / 2 ^ 149 ≤ |v|) :
+    Fin64 (k0T i r) ∧ |val (k0T i r) - v| ≤ 1 / 2 ^ 26 * |v| := by
+  obtain ⟨f0, m0, e0⟩ := colT hi hj 0#32 0 0 rfl (by norm_num) (by norm_num)
+  obtain ⟨f1, m1, e1⟩ := colT hi hj 1#32 0 1 rfl (by norm_num) (by norm_num)
+  obtain ⟨g0, n0, h0⟩ := colT hi hj 256#32 64 0 rfl (by norm_num) (by norm_num)
+  obtain ⟨g1, n1, h1⟩ := colT hi hj 257#32 64 1 rfl (by norm_num) (by norm_num)
+  simp only [Mathri.Tan.Row.coef, add_zero] at e0 e1 h0 h1
+  have hsn : Real.sin (Real.pi * (((j + 64 : ℕ) : ℝ) / 128)) = Real.cos (Real.pi * (j / 128)) := by
+    rw [← Real.sin_add_pi_div_two]; congr 1; push_cast; ring
+  have hcn : Real.cos (Real.pi * (((j + 64 : ℕ) : ℝ) / 128)) = -Real.sin (Real.pi * (j / 128)) := by
+    rw [← Real.cos_add_pi_div_two]; congr 1; push_cast; ring
+  rw [hsn] at h0; rw [hcn] at h1
+  obtain ⟨S, hS⟩ : ∃ S, S = Real.sin (Real.pi * ((j : ℝ) / 128)) := ⟨_, rfl⟩
+  obtain ⟨C, hC⟩ : ∃ C, C = Real.cos (Real.pi * ((j : ℝ) / 128)) := ⟨_, rfl⟩
+  have hSj := (Mathri.Tan.Row.row_spec (j := j) (by omega)).1
+  have hSk := (Mathri.Tan.Row.row_spec (j := j + 64) (by omega)).1
+  rw [hsn] at hSk
+  rw [← hS] at e0 h1 hSj; rw [← hC] at e1 h0 hSk
+  -- `ρ`
+  obtain ⟨fK, vK⟩ := of_decodes (w := 0x400a51a6625307d3) (q := 7408124450506707 / 2 ^ 51) (by decide +kernel)
+  have hK : |val (ExecFloat.Binary.ofNatBits 0x400a51a6625307d3 : Binary64) - Real.pi ^ 2 / 3| ≤ 1 / 10 ^ 13 := by
+    have p1 := pow_le_pow_left₀ (by norm_num) Real.pi_gt_d20.le 2
+    have p2 := pow_le_pow_left₀ Real.pi_pos.le Real.pi_lt_d20.le 2
+    rw [vK, abs_le]; norm_num at p1 p2 ⊢
+    constructor <;> linarith only [p1, p2]
+  have hK4 : |val (ExecFloat.Binary.ofNatBits 0x400a51a6625307d3 : Binary64)| ≤ 4 := by rw [vK]; norm_num
+  have hr1 : |val r| ≤ 1 := hr.trans (by norm_num)
+  obtain ⟨gk, ek, bk⟩ := rn_mul fr fK hr1 hK4 (by norm_num)
+  obtain ⟨g2, e2, b2⟩ := rn_mul fr fr hr1 hr1 (by norm_num)
+  obtain ⟨gy, ey, by'⟩ := rn_fma gk g2 fr bk b2 hr1 (by norm_num)
+  change Fin64 (rhoT r) at gy
+  change |val (rhoT r) - _| ≤ _ at ey
+  change |val (rhoT r)| ≤ _ at by'
+  obtain ⟨φ, hφd⟩ : ∃ φ, φ = Real.pi * val r := ⟨_, rfl⟩
+  obtain ⟨hW, hρ⟩ := RowLow.rho_real hr hφd hK (weaken_η ek) (weaken_η e2) (weaken_η ey)
+  obtain ⟨gn, en, bn⟩ := rn_fma f1 gy f0 m1 by' m0 (by norm_num)
+  obtain ⟨gd, ed, bd⟩ := rn_fma g1 gy g0 n1 by' n0 (by norm_num)
+  have h2 : S ^ 2 + C ^ 2 = 1 := by rw [hS, hC]; exact Real.sin_sq_add_cos_sq _
+  have hφ : |φ| ≤ 122719 / 10000000 := by
+    rw [hφd, abs_mul, abs_of_pos Real.pi_pos]
+    exact (mul_le_mul Real.pi_lt_d6.le hr (abs_nonneg _) (by norm_num)).trans (by norm_num)
+  have rn := RowLow.round1 (C := C) e0 e1 (weaken_η en)
+  have rd := RowLow.round1 (S := C) (C := -S) h0 h1 (weaken_η ed)
+  obtain ⟨w, hw⟩ : ∃ w, w = Real.pi * val (rhoT r) := ⟨_, rfl⟩
+  rw [← hw] at rn rd hW
+  have hwφ : |w| ≤ 1001 / 1000 * |φ| + 1 / 2 ^ 193 := by
+    rw [hw, hφd, abs_mul, abs_mul, abs_of_pos Real.pi_pos]
+    have := mul_le_mul_of_nonneg_left hρ Real.pi_pos.le; linarith only [this, Real.pi_lt_d6]
+  have part : ∀ {D : ℝ}, |D| ≤ 1 → |D * w| ≤ 1001 / 1000 * |D * φ| + 1 / 2 ^ 193 := by
+    intro D hD
+    rw [abs_mul, abs_mul]
+    have := mul_le_mul_of_nonneg_left hwφ (abs_nonneg D); linarith only [this, hD]
+  have hS1 : |S| ≤ 1 := hS ▸ Real.abs_sin_le_one _
+  have hC1 : |C| ≤ 1 := hC ▸ Real.abs_cos_le_one _
+  have es : Real.sin A = S * Real.cos φ + C * Real.sin φ := by
+    rw [hA, mul_add, Real.sin_add, hS, hC, hφd]
+  have ec : Real.cos A = C * Real.cos φ - S * Real.sin φ := by
+    rw [hA, mul_add, Real.cos_add, hS, hC, hφd]
+  obtain ⟨p1, p2⟩ := Mathri.Sin.Row.parts_le' h2 (hSj.imp_right fun h => by linarith only [h, hφ]) (hφ.trans (by norm_num))
+  obtain ⟨q1, q2⟩ := Mathri.Sin.Row.parts_le' (S := C) (C := -S) (by linarith only [h2])
+    (hSk.imp_right fun h => by linarith only [h, hφ]) (hφ.trans (by norm_num))
+  rw [← es] at p1 p2
+  rw [show C * Real.cos φ + -S * Real.sin φ = Real.cos A by rw [ec]; ring] at q1 q2
+  obtain ⟨hm, -, -, -, -⟩ := Mathri.Tan.tq_cell (j : ℤ) (X := A) (r := φ) (s := Real.sin A) (c := Real.cos A)
+    (by
+      rw [hφd, abs_mul, abs_of_pos Real.pi_pos]
+      have := mul_le_mul_of_nonneg_left hr Real.pi_pos.le; linarith only [this, Real.pi_pos]) rfl rfl
+    (by rw [hA, hφd]; congr 1; push_cast; ring) (by rw [hA, hφd]; congr 1; push_cast; ring) rfl rfl
+  have hcp : 0 < |Real.cos A| := lt_of_lt_of_le (by norm_num) hc0
+  -- one of the two is at least `1/2`
+  have hP : 1 / 2 ^ 150 ≤ |Real.sin A| * |Real.cos A| := by
+    have h3 := Real.sin_sq_add_cos_sq A
+    rw [← sq_abs (Real.sin A), ← sq_abs (Real.cos A)] at h3
+    have hh : 1 / 2 ≤ |Real.sin A| ∨ 1 / 2 ≤ |Real.cos A| := by
+      by_contra hc
+      push Not at hc
+      have a1 := mul_self_le_mul_self (abs_nonneg _) hc.1.le
+      have a2 := mul_self_le_mul_self (abs_nonneg _) hc.2.le
+      rw [sq, sq] at h3; linarith only [h3, a1, a2]
+    rcases hh with hh | hh
+    · have := mul_le_mul hh hc0 (by norm_num) (abs_nonneg _); norm_num at this ⊢; linarith only [this]
+    · have := mul_le_mul hs0 hh (by norm_num) (abs_nonneg _); norm_num at this ⊢; linarith only [this]
+  have pS := part hC1
+  have pC := part (D := -S) (by rwa [abs_neg])
+  obtain ⟨hd0, hq⟩ := RowLow.quotW (β := 5 / 10 ^ 9) h2 es ec (by norm_num)
+    (hW.trans (by linarith only [hm, hP])) (Real.abs_sin_le_one _) hcp
+    (rn.trans (by linarith only [p1, p2, pS, hs0]))
+    (by
+      rw [show C - S * w = C + -S * w by ring]
+      exact rd.trans (by linarith only [q1, q2, pC, hc0]))
+  rw [← Real.tan_eq_sin_div_cos, ← hv] at hq
+  have hv0 := abs_nonneg v
+  have hq' := hq.trans (mul_le_mul_of_nonneg_right
+    (by norm_num : (10002 / 10000 * (5 / 10 ^ 9 + 1 / 2 ^ 47) : ℝ) ≤ 6 / 10 ^ 9) hv0)
+  have bq : |val (ExecFloat.Binary.fma (ct i 1#32) (rhoT r) (ct i 0#32)) /
+      val (ExecFloat.Binary.fma (ct i 257#32) (rhoT r) (ct i 256#32))| ≤ 101 / 100 * |v| := by
+    have := abs_le_of_sub hq'; linarith only [this, hv0]
+  have fq : Fin64 (k0T i r) := div_fin gn gd hd0 (bq.trans (by
+    have : (101 / 100 : ℝ) * 2 ^ 25 ≤ 2 ^ (1023 : ℤ) := by
+      refine (by norm_num : (101 / 100 : ℝ) * 2 ^ 25 ≤ 2 ^ (30 : ℤ)).trans (zpow_le_zpow_right₀ (by norm_num) (by norm_num))
+    exact (mul_le_mul_of_nonneg_left hhi (by norm_num)).trans this))
+  refine ⟨fq, ?_⟩
+  have e := weaken_η (roundAt_err (val (ExecFloat.Binary.fma (ct i 1#32) (rhoT r) (ct i 0#32)) /
+    val (ExecFloat.Binary.fma (ct i 257#32) (rhoT r) (ct i 256#32))))
+  rw [← div_val gd fq] at e
+  change |val (k0T i r) - _| ≤ _ at e
+  have t := abs_sub_le (val (k0T i r)) (val (ExecFloat.Binary.fma (ct i 1#32) (rhoT r) (ct i 0#32)) /
+    val (ExecFloat.Binary.fma (ct i 257#32) (rhoT r) (ct i 256#32))) v
+  linarith only [t, e, hq', bq, hlo, hv0]
 
 end Mathri.Pi

@@ -31,23 +31,32 @@ def LowTOK (k : BitVec 32 → Binary64 → Binary64) (p : ℤ) : Prop :=
     ∀ {A v : ℝ}, A = Real.pi * (j / 128 + val r) → v = Real.tan A → 1 / 2 ^ 149 ≤ |Real.sin A| →
       1 / 2 ^ 149 ≤ |Real.cos A| → |v| ≤ 2 ^ 25 → 1 / 2 ^ 149 ≤ |v| → Acc32 (some p) (rndF (k i r)) v
 
+/-- A binary64 within half an ulp of binary32, rounded, is a faithful binary32. -/
+private theorem low_faithful {y : Binary64} {v : ℝ} (fy : Fin64 y) (e : |val y - v| ≤ F32.ulp v / 2)
+    (hy : |val y| ≤ 2 ^ 26) : Acc32 (some 0) (rndF y) v := by
+  obtain ⟨f, w⟩ := rnd_spec fy (hy.trans (by norm_num))
+  refine ⟨f, ?_⟩
+  change |F32.val (rndF y) - v| ≤ (2 : ℝ) ^ (0 : ℤ) * F32.ulp v
+  rw [w, zpow_zero, one_mul]
+  exact F32.faithful e
+
 theorem k3_low : LowOK k3 0 := by
   intro i j hi hj r fr hr v hv hlo
   obtain ⟨g, e⟩ := k3_acc hi hj fr hr hv hlo
   have h1 : |v| ≤ 1 := hv ▸ Real.abs_sin_le_one _
-  obtain ⟨c, hc, hu⟩ : ∃ c, c ≤ 1 ∧ F32.ulp v = c := by
-    refine ⟨_, (F32.ulp_le_of_le_four (fun h => ?_) (h1.trans (by norm_num))).trans (by norm_num), rfl⟩
-    rw [h, abs_zero] at hlo; norm_num at hlo
-  have hy : |val (k3 i r)| ≤ 2 ^ (127 : ℤ) := by
-    have a := abs_le_of_sub e
-    rw [hu] at a
-    rw [show (2 : ℝ) ^ (127 : ℤ) = 2 ^ (127 : ℕ) by norm_num]
-    linarith only [a, h1, hc]
-  obtain ⟨f, w⟩ := rnd_spec g hy
-  refine ⟨f, ?_⟩
-  change |F32.val (rndF (k3 i r)) - v| ≤ (2 : ℝ) ^ (0 : ℤ) * F32.ulp v
-  rw [w, zpow_zero, one_mul]
-  exact F32.faithful e
+  have hu : F32.ulp v ≤ 2 ^ (-21 : ℤ) := F32.ulp_le_of_le_four (fun h => by
+    rw [h, abs_zero] at hlo; norm_num at hlo) (h1.trans (by norm_num))
+  refine low_faithful g e ?_
+  have a := abs_le_of_sub e
+  norm_num at hu ⊢; linarith only [a, h1, hu]
+
+theorem k0T_low : LowTOK k0T 0 := by
+  intro i j hi hj r fr hr A v hA hv hs hc hhi hlo
+  obtain ⟨g, e⟩ := k0T_acc hi hj fr hr hA hv hs hc hhi hlo
+  refine low_faithful g (e.trans ?_) (by have a := abs_le_of_sub e; linarith only [a, hhi])
+  have := F32.ulp_ge v
+  rw [show (2 : ℝ) ^ (-24 : ℤ) = 1 / 2 ^ 24 by norm_num] at this
+  linarith only [this, abs_nonneg v]
 
 theorem k2_low : LowOK k2 11 := by
   intro i j hi hj r fr hr v hv hlo

@@ -98,20 +98,22 @@ A table row is cheap in scalar code and a gather in each lane, so the scalar fun
 | `{sin,cos}pif_p0` | `p0_row` | `cr`; x86: `p0_wide` | `p0_wide` (`cospif`: `cr`) | `p0_wide` |
 | `tanpif_p13`… | [`p10`](#the-first-columns-of-a-row) | `p13` | `p0_wide` | `p13` |
 | `tanpif_p10`…`_p12` | `p10` | `p4` | `p0_wide` | `p4` |
-| `tanpif_p4`…`_p9`, `_p3` | `cr` | `p4`, `p3` | `p0_wide` | `p4`, `p3` |
-| `tanpif_p0`…`_p2` | `cr` | `cr`; x86: `p0_wide` | `p0_wide` | `p0_wide` |
+| `tanpif_p4`…`_p9`, `_p3` | `p0_row` | `p4`, `p3` | `p0_wide` | `p4`, `p3` |
+| `tanpif_p0`…`_p2` | `p0_row` | `cr`; x86: `p0_wide` | `p0_wide` | `p0_wide` |
 
 All but `cr` and `mathri_{sin,cos,tan}pif_p0` are programs for round-to-nearest: in the other modes they run `mathri_{sin,cos,tan}pif_p0`.
 
 ### The first columns of a row
 
-With FMA, `mathri_{sin,cos}pif_p0_row`, `mathri_{sin,cos}pif_p11` and `mathri_tanpif_p10` have the reduction and the tables of [the row kernels of `cr`](#the-row-kernels), in binary64, and stop after the first columns:
+With FMA, `mathri_{sin,cos,tan}pif_p0_row`, `mathri_{sin,cos}pif_p11` and `mathri_tanpif_p10` have the reduction and the tables of [the row kernels of `cr`](#the-row-kernels), in binary64, and stop after the first columns:
 
-    p0_row:  fma(fma(c3, r, c2), r·r, fma(c1, r, c0))       |r| ≤ 2^-7
-    p11:     fma(fma(c2, r, c1), r, c0)
-    p10:     fma(c1, r, c0)/fma(d1, r, d0)                  |r| ≤ 2^-8
+    sin, cos  p0_row:  fma(fma(c3, r, c2), r·r, fma(c1, r, c0))      |r| ≤ 2^-7
+              p11:     fma(fma(c2, r, c1), r, c0)
+    tan       p0_row:  fma(c1, ρ, c0)/fma(d1, ρ, d0)                 |r| ≤ 2^-8
+                       ρ = fma(r·π²/3, r·r, r)
+              p10:     fma(c1, r, c0)/fma(d1, r, d0)
 
-The cubic is within half an ulp of binary32 before the last rounding, so its rounding is faithful (`Mathri.Pi.k3_acc`). Relatively it is within 2<sup>-25</sup> except in the rows next to a zero, whose values stay above 2<sup>-6</sup> with `|S|` below 0.05: there half an ulp is more than the error. The quadratic is within 1.0255·10<sup>-4</sup> and the quotient within 5.1·10<sup>-5</sup>, relatively (`k2_acc`, `k1T_acc`). As in `cr`, `r = 0` runs the slow path for `sinpi` and `tanpi`, and `cospi`'s kernels give `+0` at the zeros by themselves (`lowZeroOK`). The slow path is `p0_wide`. The proofs are in [`RowLow.lean`](../Mathri/Pi/F32/RowLow.lean) and [`RowLowFn.lean`](../Mathri/Pi/F32/RowLowFn.lean).
+The cubic is within half an ulp of binary32 before the last rounding, so its rounding is faithful (`Mathri.Pi.k3_acc`). Relatively it is within 2<sup>-25</sup> except in the rows next to a zero, whose values stay above 2<sup>-6</sup> with `|S|` below 0.05: there half an ulp is more than the error. The quadratic is within 1.0255·10<sup>-4</sup> and the quotient within 5.1·10<sup>-5</sup>, relatively (`k2_acc`, `k1T_acc`). With `S`, `C` of the row, that quotient is `(S + C·w)/(C - S·w) = tan(θ + atan w)` at `w = πr`; at `w = πρ`, which is `tan(πr)` to 4·10<sup>-9</sup>, it is within 2<sup>-26</sup> of the value (`k0T_acc`), and its rounding is faithful: half the loads of `cr` and two operations fewer. As in `cr`, `r = 0` runs the slow path for `sinpi` and `tanpi`, and `cospi`'s kernels give `+0` at the zeros by themselves (`lowZeroOK`). The slow path is `p0_wide`. The proofs are in [`RowLow.lean`](../Mathri/Pi/F32/RowLow.lean) and [`RowLowFn.lean`](../Mathri/Pi/F32/RowLowFn.lean).
 
 Over all inputs `p0_row` is within one binary32 of `cr`, and `p11` and `p10` differ from it by at most 1323 and 662 steps.
 
