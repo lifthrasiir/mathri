@@ -1,7 +1,8 @@
 /-
 `hypot` within 2 ulp: `√(x·x + y·y)`, three operations in any order of the arguments and without FMA, on
-`|x|, |y| < 2^499` and `2^-900 ≤ x² + y² < 2^1000` (`gateF`); elsewhere the program of `hypot_cr` without
-its fast path, called cold.
+`|x|, |y| < 2^499` and `2^-900 ≤ x² + y² < 2^1000` (`gateF`). Elsewhere `farFn`: the larger of `|x|` and
+`|y|` when it is above `2^27` times the other, else the program of `hypot_cr` without its fast path, called
+cold.
 
 The three roundings below the root give `r = S·(1 + e)²`, `|e| ≤ u`, so `√r` is within `u·h ≤ ulp(h)` of
 `h = √S`, and rounds to within `2·ulp(h)` (`Mathri.F64.rn_two`).
@@ -9,6 +10,7 @@ The three roundings below the root give `r = S·(1 + e)²`, `|e| ≤ u`, so `√
 module
 
 public import Mathri.Hypot.F64.Gate
+public import Mathri.Hypot.F64.Far
 import Mathri.Rsqrt.F64.CR.FastSpec
 import Mathri.Hypot.F64.CR.FastNErr
 import Mathri.Hypot.SumReal
@@ -26,29 +28,55 @@ open Mathri.Rsqrt.F64 (fRange fRange_spec)
 
 set_option exponentiation.threshold 2000
 
-/-- The kernel past the test of the arguments. -/
-def p1BodyIR : Exp [.f64, .f64] .f64 :=
+/-- The kernel past the test of the arguments, `far` off the range. -/
+def p1BodyIR (far : Fn2D) : Exp [.f64, .f64] .f64 :=
   -- r: [r, y, x]
   .let_ (.add64 (.mul64 (v# 1) (v# 1)) (.mul64 (v# 0) (v# 0)))
   (.ite (.expect (.ult (.isub (.bits64 (v# 0)) (.word 0x07b0000000000000#64))
       (.word 0x76c0000000000000#64)) true)
-    (.sqrt64 (v# 0)) (crSlowCall true (v# 2) (v# 1)))
+    (.sqrt64 (v# 0)) (far.plain "hypot_p1_far" (v# 2) (v# 1)))
+
+/-- The program around `far`. -/
+def p1FnOf (far : Fn2D) (name : String) : Fn2D := ⟨name,
+  .ite (.expect (.ult (.or (gateIR (v# 1)) (gateIR (v# 0))) (.word 0x8000000000000000#64)) true)
+    (p1BodyIR far) (far.plain "hypot_p1_far" (v# 1) (v# 0))⟩
+
+private theorem plain_eval {Γ : List Ty} (g : Fn2D) (name : String) (x y : Exp Γ .f64) (ρ : Env Γ) :
+    (g.plain name x y).evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ =
+      g.run (x.evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ)
+        (y.evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ) := by
+  unfold Fn2D.plain; simp only [Exp.evalP, Env.pushT]; rfl
+
+private theorem p1Body_eval (far : Fn2D) (x y : Binary64) :
+    (p1BodyIR far).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons x .nil)) =
+      if fRange (nR x y) then nTh x y else far.run x y := by
+  unfold p1BodyIR
+  simp only [Exp.evalP, Env.get, plain_eval, decide_eq_true_eq]
+  unfold nTh nR
+  generalize x * x + y * y = r
+  generalize far.run x y = z
+  unfold fRange bits64
+  exact if_congr Iff.rfl rfl rfl
+
+private theorem p1FnOf_run (far : Fn2D) (name : String) (x y : Binary64) :
+    (p1FnOf far name).run x y = gateF (fun x y => fRange (nR x y)) nTh far.run x y := by
+  have e : ∀ (b c : Exp [.f64, .f64] .f64),
+      (Exp.ite (.expect (.ult (.or (gateIR (v# 1)) (gateIR (v# 0))) (.word 0x8000000000000000#64))
+        true) b c).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons x .nil)) =
+      if nGate x y then b.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons x .nil))
+      else c.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons x .nil)) :=
+    fun _ _ => rfl
+  have b : (p1FnOf far name).body =
+      .ite (.expect (.ult (.or (gateIR (v# 1)) (gateIR (v# 0))) (.word 0x8000000000000000#64)) true)
+        (p1BodyIR far) (far.plain "hypot_p1_far" (v# 1) (v# 0)) := rfl
+  rw [Fn2D.run, b, Exp.eval, e, p1Body_eval, plain_eval]
+  simp only [Exp.evalP, Env.get]
+  unfold gateF
+  exact if_congr Iff.rfl rfl rfl
 
 /-- The program. -/
-def p1Fn (name : String) : Fn2D := ⟨name, gateBodyIR true p1BodyIR⟩
-
-private theorem p1Body_eval (x y : Binary64) :
-    p1BodyIR.eval (.cons y (.cons x .nil)) =
-      if fRange (nR x y) then nTh x y else hypotCR true x y := by
-  unfold Exp.eval p1BodyIR
-  simp only [Exp.evalP, Env.get, crSlowCall_eval, decide_eq_true_eq]
-  rfl
-
-theorem p1Fn_run (name : String) (x y : Binary64) :
-    (p1Fn name).run x y = gateF (fun x y => fRange (nR x y)) nTh (hypotCR true) x y := by
-  have e : (p1Fn name).body = gateBodyIR true p1BodyIR := rfl
-  rw [Fn2D.run, e]
-  exact gateBodyIR_eval true p1Body_eval x y
+def p1Fn (name : String) : Fn2D :=
+  p1FnOf (farFn (crFn true "mathri_hypot_cr_core") (crSlowName true) "mathri_hypot_p1_far") name
 
 /-- **The kernel** is within 2 ulp on the range. -/
 theorem p1_ker {x y : Binary64} (h : fRange (nR x y)) :
@@ -113,7 +141,8 @@ theorem p1_ker {x y : Binary64} (h : fRange (nR x y)) :
 
 /-- **`hypot` within 2 ulp**, with no axiom. -/
 theorem p1Fn_spec (name : String) : HypotSpec64 (p1Fn name).run 1 := by
-  rw [show (p1Fn name).run = _ from funext₂ (p1Fn_run name)]
-  exact gate_spec (fun x y h => p1_ker h) (hypotCR_p true (by norm_num))
+  rw [p1Fn, show (p1FnOf _ name).run = _ from funext₂ (p1FnOf_run _ name)]
+  refine gate_spec (fun x y h => p1_ker h) (farFn_spec (by norm_num) ?_ _ _)
+  rw [crFn_run]; exact hypotCR_p true (by norm_num)
 
 end Mathri.Hypot.F64

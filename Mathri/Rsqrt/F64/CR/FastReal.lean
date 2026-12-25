@@ -124,6 +124,93 @@ theorem fast_norm {α β γ q P T : ℝ} (hα : |α| ≤ U) (hβ : |β| ≤ U) (
     have h2 : 31 / 10 * U + 32 / 10 * (U * U) ≤ 32 / 10 / 2 ^ 53 := by norm_num [U]
     linarith only [this, hT, hr, hz, h2]
 
+/-- **The corrected reciprocal**, without FMA: with `s·a⁻¹ = 1 + α` and `P = p·a`, the residuals
+`G ≈ (s² - X)·t/2` and `D ≈ s·p - 1` give `T ≈ P·(G - D)`; `g`, `d`, `z`, `T` are the computed values. -/
+theorem resid_norm {α β γ P g d z T : ℝ} (hα : |α| ≤ U) (hβ : |β| ≤ U) (hγ : |γ| ≤ U)
+    (hP : P = (1 + α) * (1 + β) * (1 + γ))
+    (hg : |g - (α + α ^ 2 / 2) * (1 + β)| ≤ 21 / 10 * (U * U))
+    (hd : |d - ((1 + α) * P - 1)| ≤ 41 / 10 * (U * U))
+    (hz : |z - (g - d)| ≤ 1 / 2 ^ 53 * |g - d| + 1 / 2 ^ 200)
+    (hT : |T - P * z| ≤ 1 / 2 ^ 53 * |P * z| + 1 / 2 ^ 200) :
+    |P + T - 1| ≤ 1 / 2 ^ 101 ∧ |T| ≤ 32 / 10 / 2 ^ 53 ∧ |P - 1| ≤ 32 / 10 / 2 ^ 53 := by
+  have hU : (0 : ℝ) ≤ U := by norm_num [U]
+  have u1 : U * U ≤ 1 / 1000 * U := by norm_num [U]
+  have pm' : ∀ {a b A B : ℝ}, |a| ≤ A → |b| ≤ B → |a * b| ≤ A * B := fun h1 h2 => by
+    rw [abs_mul]; exact mul_le_mul h1 h2 (abs_nonneg _) ((abs_nonneg _).trans h1)
+  -- `P = 1 + π`
+  obtain ⟨π, hπ⟩ : ∃ π, P = 1 + π := ⟨P - 1, by ring⟩
+  have mαβ := pm' hα hβ
+  have hs : |α + β + α * β| ≤ 2001 / 1000 * U :=
+    (abs_add_three _ _ _).trans (by linarith only [hα, hβ, mαβ, u1, hU])
+  have hπb : |π| ≤ 3004 / 1000 * U := by
+    have e : π = (α + β + α * β) + γ + (α + β + α * β) * γ := by linear_combination hP - hπ
+    rw [e]
+    have := pm' hs hγ
+    refine (abs_add_three _ _ _).trans ?_
+    linarith only [hs, hγ, this, u1, hU]
+  have mαα := pm' hα hα
+  have mαπ := pm' hα hπb
+  have mππ := pm' hπb hπb
+  -- `κ = α²/2 + β(α + α²/2) - απ`
+  obtain ⟨κ, hκ⟩ : ∃ κ, κ = α * α / 2 + β * (α + α * α / 2) - α * π := ⟨_, rfl⟩
+  have hκb : |κ| ≤ 46 / 10 * (U * U) := by
+    have h1 : |α + α * α / 2| ≤ 1001 / 1000 * U := by
+      refine (abs_add_le _ _).trans ?_
+      rw [abs_div, abs_two]; linarith only [hα, mαα, u1, hU]
+    have h2 := pm' hβ h1
+    rw [hκ]
+    refine (abs_sub _ _).trans ((add_le_add_left (abs_add_le _ _) _).trans ?_)
+    rw [abs_div, abs_two]
+    have := mul_nonneg hU hU
+    linarith only [mαα, h2, mαπ, this, hU]
+  have e1 : (α + α ^ 2 / 2) * (1 + β) - ((1 + α) * P - 1) = -π + κ := by rw [hκ, hπ]; ring
+  -- `g - d` and `z`
+  have h1 : |(g - d) - (-π + κ)| ≤ 62 / 10 * (U * U) := by
+    rw [← e1, show g - d - ((α + α ^ 2 / 2) * (1 + β) - ((1 + α) * P - 1)) =
+      (g - (α + α ^ 2 / 2) * (1 + β)) - (d - ((1 + α) * P - 1)) by ring]
+    refine (abs_sub _ _).trans ?_; linarith only [hg, hd, hU]
+  have h2 : |g - d| ≤ 302 / 100 * U := by
+    have a := abs_add_le (g - d - (-π + κ)) (-π + κ)
+    rw [sub_add_cancel] at a
+    have b := abs_add_le (-π) κ
+    rw [abs_neg] at b
+    have := mul_nonneg hU hU
+    linarith only [a, b, h1, hκb, hπb, u1, hU]
+  have hzz : |z - (-π + κ)| ≤ 93 / 10 * (U * U) := by
+    have a := abs_sub_le z (g - d) (-π + κ)
+    have b := mul_le_mul_of_nonneg_left h2 (by norm_num : (0 : ℝ) ≤ 1 / 2 ^ 53)
+    have c : 1 / 2 ^ 53 * (302 / 100 * U) + 1 / 2 ^ 200 ≤ 31 / 10 * (U * U) := by norm_num [U]
+    linarith only [a, b, c, hz, h1, hU]
+  have hzb : |z| ≤ 303 / 100 * U := by
+    have a := abs_add_le (z - (-π + κ)) (-π + κ)
+    rw [sub_add_cancel] at a
+    have b := abs_add_le (-π) κ
+    rw [abs_neg] at b
+    have := mul_nonneg hU hU
+    linarith only [a, b, hzz, hκb, hπb, u1, hU]
+  -- `P·z` and `T`
+  have mπz := pm' hπb hzb
+  have hPz : |P * z| ≤ 304 / 100 * U := by
+    rw [hπ, show (1 + π) * z = z + π * z by ring]
+    refine (abs_add_le _ _).trans ?_
+    linarith only [hzb, mπz, u1, mul_nonneg hU hU, hU]
+  have hr : 1 / 2 ^ 53 * |P * z| + 1 / 2 ^ 200 ≤ 31 / 10 * (U * U) := by
+    have b := mul_le_mul_of_nonneg_left hPz (by norm_num : (0 : ℝ) ≤ 1 / 2 ^ 53)
+    have c : 1 / 2 ^ 53 * (304 / 100 * U) + 1 / 2 ^ 200 ≤ 31 / 10 * (U * U) := by norm_num [U]
+    linarith only [b, c, hU]
+  refine ⟨?_, ?_, ?_⟩
+  · have e : P + T - 1 = (T - P * z) + (z - (-π + κ)) + κ + π * z := by rw [hπ]; ring
+    rw [e]
+    refine (abs_add_le _ _).trans ((add_le_add_left ((abs_add_three _ _ _)) _).trans ?_)
+    have c : (31 / 10 + 93 / 10 + 46 / 10 + 911 / 100) * (U * U) ≤ 1 / 2 ^ 101 := by norm_num [U]
+    linarith only [hT, hr, hzz, hκb, mπz, c, mul_nonneg hU hU, hU]
+  · have a := abs_add_le (T - P * z) (P * z)
+    rw [sub_add_cancel] at a
+    have c : 304 / 100 * U + 31 / 10 * (U * U) ≤ 32 / 10 / 2 ^ 53 := by norm_num [U]
+    linarith only [a, hT, hr, hPz, c, hU]
+  · rw [hπ, add_sub_cancel_left]
+    exact hπb.trans (by norm_num [U])
+
 /-! ## Exact residuals -/
 
 /-- **The residual of a rounded root** `s = RN(√X)`: `s² - X` is a binary64 value. -/
