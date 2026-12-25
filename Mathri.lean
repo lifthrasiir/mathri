@@ -1006,6 +1006,7 @@ public import Mathri.Compoundn.F64.IN.NFTmd
 public import Mathri.Compoundn.F64.IN.Shell
 public import Mathri.Compoundn.F64.IN.Spec
 public import Mathri.Compoundn.F64.LiteRed
+public import Mathri.Compoundn.F64.NoFma
 public import Mathri.Compoundn.F64.Main
 public import Mathri.Compoundn.F64.One
 public import Mathri.Compoundn.F64.P0.Inst
@@ -3484,6 +3485,8 @@ public import Mathri.Pow.F64.LiteKer
 public import Mathri.Pow.F64.LitePoly
 public import Mathri.Pow.F64.LiteRed
 public import Mathri.Pow.F64.LiteTier
+public import Mathri.Pow.F64.Ma
+public import Mathri.Pow.F64.NoFma
 public import Mathri.Pow.F64.Ops
 public import Mathri.Pow.F64.P0.FastWrap
 public import Mathri.Pow.F64.P0.FsInst
@@ -4059,6 +4062,7 @@ public import Mathri.Rootn.F64.IN.PowEq
 public import Mathri.Rootn.F64.IN.Shell
 public import Mathri.Rootn.F64.IN.Spec
 public import Mathri.Rootn.F64.LiteRed
+public import Mathri.Rootn.F64.NoFma
 public import Mathri.Rootn.F64.P25.Inst
 public import Mathri.Rootn.Patch
 public import Mathri.Sin.OddPolyApprox
