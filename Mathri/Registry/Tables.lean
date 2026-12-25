@@ -55,21 +55,26 @@ public import Mathri.Cos.F32.IN.Gen
 public import Mathri.Erf.F32.CR.Estrin.Data
 public import Mathri.Erf.F32.CR.Gen
 public import Mathri.Erf.F32.Data
+public import Mathri.Erf.F32.Row.Data
 public import Mathri.Erf.F64.CR.AccData
 public import Mathri.Erf.F64.CR.FastData
 public import Mathri.Erf.F64.CR.LinCell
 public import Mathri.Erf.F64.Data
 public import Mathri.Erf.F64.P4.Data
+public import Mathri.Erf.F64.P4.Row.Data
+public import Mathri.Erf.F64.Row.Data
 public import Mathri.Erfc.F32.CR.Estrin.Data
 public import Mathri.Erfc.F32.CR.Gen
 public import Mathri.Erfc.F32.Data
 public import Mathri.Erfc.F32.P16.Data
 public import Mathri.Erfc.F32.P5.Data
+public import Mathri.Erfc.F32.Row.Data
 public import Mathri.Erfc.F64.CR.AccData
 public import Mathri.Erfc.F64.CR.FastData
 public import Mathri.Erfc.F64.CR.LinAcc
 public import Mathri.Erfc.F64.CR.SmallData
 public import Mathri.Erfc.F64.Data
+public import Mathri.Erfc.F64.Row.Data
 public import Mathri.Exp.F32.CR.Gen
 public import Mathri.Exp.F32.IN.Gen
 public import Mathri.Exp10.F32.CR.Gen
@@ -430,7 +435,13 @@ def erfTables : List (String × List Nat) :=
   -- cell polynomial coefficients, one table per degree
   tab "erf_coef" Mathri.Erf.F64.Data.words.T ++
   -- erf_p4 cell coefficients (T[0] is erf_coef0)
-  (tab "erf_p4_coef" Mathri.Erf.F64.P4.Data.words.T).drop 1
+  (tab "erf_p4_coef" Mathri.Erf.F64.P4.Data.words.T).drop 1 ++
+  -- rows of erf_cr, erf_p0 and erf_in, 16 words per cell
+  tab "erf_row" Mathri.Erf.F64.Row.Data.T ++
+  -- rows of erf_p4, 8 binary64 coefficients per cell
+  tab "erf_p4_row" Mathri.Erf.F64.P4.Row.Data.T ++
+  -- rows of erff_p2 and erff_p16, 4 binary32 coefficients per cell
+  tab "erff_pn_row" Mathri.Erf.F32.Row.Data.T
 
 /-- Those of `Mathri.Erfc`. -/
 def erfcTables : List (String × List Nat) :=
@@ -462,7 +473,11 @@ def erfcTables : List (String × List Nat) :=
   -- cell coefficients, one table per degree
   tab "erfcf_p5_coef" Mathri.Erfc.F32.P5.Data.W.T ++
   -- cell coefficients, one table per degree
-  (tab "erfcf_p16_coef" Mathri.Erfc.F32.P16.Data.W.T).drop 1
+  (tab "erfcf_p16_coef" Mathri.Erfc.F32.P16.Data.W.T).drop 1 ++
+  -- rows of erfc_cr, erfc_p0 and erfc_in, 16 words per cell
+  tab "erfc_row" Mathri.Erfc.F64.Row.Data.T ++
+  -- rows of erfcf_p5 and erfcf_p16, 4 binary32 coefficients per cell
+  tab "erfcf_pn_row" Mathri.Erfc.F32.Row.Data.T
 
 /-- Those of `Mathri.Exp2`. -/
 def exp2Tables : List (String × List Nat) :=
