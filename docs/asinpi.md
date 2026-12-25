@@ -44,16 +44,23 @@ The programs with FMA beside those before them, in round-to-nearest, **nanosecon
 
 | Function | scalar | `_x2` | `_x4` | `_x8` |
 |---|---|---|---|---|
-| `_p0`, before | 22.8 / 12.52 | 22.6 / 6.31 | 23.3 / 3.17 | 36.1 / 2.53 |
-| `_p3`, before | 15.8 / 4.28 | 16.0 / 2.44 | 15.9 / 1.31 | 25.3 / 1.42 |
-| `_p27`, before | 15.9 / 3.45 | 15.6 / 2.01 | 15.7 / 1.30 | 25.0 / 1.42 |
-| `_p0` | 16.7 / 5.33 | 16.1 / 2.83 | 16.4 / 1.47 | 25.4 / 1.45 |
-| `_p2` | 12.5 / 3.67 | 13.1 / 2.04 | 13.7 / 1.18 | 17.8 / 0.90 |
-| `_p26` | 11.3 / 2.60 | 10.9 / 1.41 | 12.0 / 0.84 | 16.6 / 0.85 |
-| `_in`, before | 30.5 / 17.75 | 32.2 / 10.00 | 36.3 / 5.98 | 58.7 / 5.17 |
-| `_in` | 19.2 / 9.29 | 26.9 / 8.16 | 34.0 / 5.60 | 54.8 / 5.17 |
+| `_p0`, before | 19.0 / 8.20 | 22.6 / 6.29 | 23.2 / 3.18 | 36.2 / 2.57 |
+| `_p0` | 17.6 / 5.57 | 17.4 / 2.91 | 17.8 / 1.52 | 26.4 / 1.45 |
+| `_p3`, before | 15.9 / 4.46 | 15.8 / 2.42 | 15.8 / 1.32 | 24.8 / 1.44 |
+| `_p2` | 13.6 / 3.98 | 13.4 / 2.09 | 14.6 / 1.18 | 18.7 / 0.88 |
+| `_p27`, before | 15.8 / 3.45 | 15.9 / 2.02 | 15.9 / 1.31 | 24.9 / 1.43 |
+| `_p26` | 12.4 / 2.72 | 11.9 / 1.55 | 11.8 / 0.85 | 17.6 / 0.86 |
+| `_in`, before | 30.7 / 18.28 | 32.4 / 10.31 | 36.3 / 6.20 | 59.4 / 5.28 |
+| `_in` | 19.4 / 9.56 | 27.4 / 8.06 | 34.7 / 5.74 | 55.2 / 5.43 |
 
-The M4 cells above with FMA of `_p0`, `_p3`, `_p27` and `_in` are of the programs before the present ones and wait to be measured again.
+The programs without FMA beside those before them, on the same machine, `-march=x86-64-v2` (SSE4.1, the minimum of 24 runs), nanoseconds, latency / throughput per element:
+
+| Function | scalar | `_x2` |
+|---|---|---|
+| `_p0`, before | 29.4 / 21.03 | 27.4 / 11.14 |
+| `_p0` | 21.2 / 8.02 | 20.7 / 5.01 |
+
+The M4 cells above of `_p0`, and those with FMA of `_p3`, `_p27` and `_in`, are of the programs before the present ones and wait to be measured again.
 
 ## `mathri_asinpi_p0`, `_p2`, `_p26`
 
@@ -65,25 +72,20 @@ With FMA `_p0`, `_p2` and `_p26` share one shape (`Mathri/Atanpi/F64/ArcFn.lean`
     _p2:   fma(m, g(w), fma(m, K, C))                 K = RN(1/π)
     _p0:   the same with the error of m·K + C and that of the square root added
 
-They are within 2<sup>26</sup>, 2<sup>2</sup> and 1 ulp, with no axiom (`Mathri.Atanpi.F64.P<N>.AsinGen`, `P0.AsinArcGen`). Elsewhere the double-double program runs, called cold. The `_p3` and `_p27` with FMA before them are work versions.
+They are within 2<sup>26</sup>, 2<sup>2</sup> and 1 ulp, with no axiom (`Mathri.Atanpi.F64.P<N>.AsinGen`, `P0.AsinArcGen`). Elsewhere the program gives `x/RN(π)`, `±1/2` or NaN itself (`asinpiOutIR`), without a call, which in SPMD code would run once per lane. The `_p3` and `_p27` with FMA before them are work versions.
 
-### The double-double `mathri_asinpi_p0`
+### Without FMA
 
-`mathri_asinpi_p0` (`Mathri/Atanpi/F64/AsinFn.lean`) runs the fast path of `mathri_asin_cr` on the square-root reduction ([atan.md](atan.md)) on `a = |x|`, which keeps `arcsin a` as a double-double, and multiplies it by `1/π` as a double-double:
+`mathri_asinpi_p0` without FMA (`Mathri/Atanpi/F64/P0/NoFma/ArcFn.lean`, `ArcKer.lean`) has the same reduction and shell, with exact products by bits: `Kn` the 27 leading bits of `1/π`, `mh` the 26 leading bits of `m`, `g(w) ≈ S(w) - Kn` for `S(w) = arcsin(√w)/(π·√w)`,
 
-    |x| < 2^-26:          x / RN(π)
-    2^-26 ≤ |x| < 1:      ±RN(p + s),  (p, s) = (H + L)·(IPh + IPl),  (H, L) = sqAsinCRF(a)
-    |x| = 1:              ±1/2
-    |x| > 1, NaN:         NaN (invalid raised for a finite |x| > 1)
+    p = mh·Kn,  s = C + p
+    s + (((C - s) + p) + ((m - mh) + ml)·Kn + m·g(w))
 
-`(H, L)` is within `37·2^-69` relative of `arcsin a`, with `|L| ≤ 2^-12·arcsin a` (`Mathri.Atan.sqAsinCRF_ziv`, the bound Ziv's test of `asin_cr` relies on). The product `ap64MulS` (`Mathri/Atanpi/F64/MulS.lean`) is `atanpi_p0`'s `ap64Mul` ([atanpi.md](atanpi.md)) with the factors of the exact head product swapped, `IPh·H` (an FMA, or Dekker's product without FMA, which splits its first factor and needs it below 2), so that `H` may reach `π` for `acospi`. It adds `30·2^-60` relative (`Mathri.Atanpi.ap64MulS_spec`), so `p + s` is within `2^-54` relative of `asinpi a` and its rounding is faithful (`Mathri.Atanpi.mulS_sum`).
+`ml` corrects the square root `m0` of `q = 2(1 - a)`: `((q - h·h) - (m0 - h)·(m0 + h))/(2·m0)`, `h` the 26 leading bits of `m0`, within `2^-73` relative (`sqOK_nofma`). All but the last sum is of terms below `|m|/60`, so the result is faithful (`akN_ok`, `p0n_gok`, no axiom).
 
-Below `2^-26`, `x/RN(π)` lies above `x/π` by at most `0.703·2^-54` relative, and `asinpi x` above `x/π` by at most `0.667·2^-54` (`x + x³/6 ≤ arcsin x ≤ x + x³/6 + x⁵/10`, `Mathri.Real.arcsin_taylor3`): both on the same side, so `x/RN(π)` is within `0.703·2^-54` relative of `asinpi x`, and the division, one IEEE operation, is faithful down to the subnormals.
-
-The proof, with no axiom, is `Mathri.Atanpi.asp64F_faithful` (`Mathri/Atanpi/F64/P0/AsinSpec.lean`); the programs with FMA and without are `Mathri.Atanpi.F64.P0.AsinGen.p0` and `p0NoFma`. 
 ## `mathri_asinpi_p3`, `_p27`
 
-Within 2<sup>3</sup> and 2<sup>27</sup> ulp, with FMA: the core of `asin_p2` and `_p26` ([atan.md](atan.md)) times `RN(1/π)` (`Mathri/Atanpi/F64/PnArcFn.lean`, `PnAsinShell.lean`). As for `atanpi_p4`, the product by `RN(1/π)` costs one power of two (`pn_mulpi`), and the shell is that of `asinpi_p0` (tiny arguments, `±1`, `|x| > 1` as NaN). Written by `tools/gen_atanpi64_pn.py` (`Mathri.Atanpi.F64.P<N>.AsinGen`). Without FMA (`p<N>NoFma`) the same tiers run on the FMA-free polynomial (`AsinPolyNf`) and tail ([atan.md](atan.md)), at the same proved bounds. A `p11` tier on `asin_p10` was built and dropped: it gained 1–8% on `p3` (M4 and Zen 5).
+Within 2<sup>3</sup> and 2<sup>27</sup> ulp, with FMA: the core of `asin_p2` and `_p26` ([atan.md](atan.md)) times `RN(1/π)` (`Mathri/Atanpi/F64/PnArcFn.lean`, `PnAsinShell.lean`). As for `atanpi_p4`, the product by `RN(1/π)` costs one power of two (`pn_mulpi`), and the shell is one of its own (tiny arguments, `±1`, `|x| > 1` as NaN). Written by `tools/gen_atanpi64_pn.py` (`Mathri.Atanpi.F64.P<N>.AsinGen`). Without FMA (`p<N>NoFma`) the same tiers run on the FMA-free polynomial (`AsinPolyNf`) and tail ([atan.md](atan.md)), at the same proved bounds. A `p11` tier on `asin_p10` was built and dropped: it gained 1–8% on `p3` (M4 and Zen 5).
 
 ## `mathri_asinpi_cr`
 

@@ -37,14 +37,22 @@ The programs with FMA beside those before them, in round-to-nearest, **nanosecon
 | Function | scalar | `_x4` | `_x8` | `_x16` |
 |---|---|---|---|---|
 | `_p7`, before | 12.3 / 2.43 | 14.1 / 0.83 | 14.2 / 0.44 | 19.4 / 0.37 |
-| `_p3`, before | 12.1 / 2.96 | 14.3 / 0.96 | 14.1 / 0.53 | 19.6 / 0.44 |
-| `_p3` | 9.9 / 2.23 | 10.0 / 0.64 | 10.5 / 0.41 | 13.5 / 0.30 |
-| `_p0`, before (`_cr`) | 13.3 / 2.90 | 38.9 / 2.93 | 55.2 / 2.77 | 73.5 / 2.64 |
-| `_p0` | as `_cr` | 14.2 / 0.93 | 20.7 / 0.86 | 28.8 / 0.86 |
-| `_in`, before | 35.3 / 10.04 | 43.2 / 3.60 | 59.2 / 3.01 | 79.2 / 2.87 |
-| `_in` | 16.5 / 5.18 | 24.3 / 2.93 | 33.8 / 2.47 | 49.9 / 2.20 |
+| `_p3`, before | 12.1 / 2.96 | 14.3 / 0.96 | 14.1 / 0.53 | 19.6 / 0.43 |
+| `_p3` | 10.0 / 2.32 | 10.5 / 0.66 | 10.6 / 0.39 | 13.6 / 0.30 |
+| `_p0`, before (`_cr`) | as `_cr` | 38.9 / 2.93 | 55.2 / 2.77 | 73.5 / 2.64 |
+| `_p0` | as `_cr` | 15.4 / 0.94 | 22.0 / 0.86 | 30.3 / 0.86 |
+| `_in`, before | 35.3 / 10.04 | 43.0 / 3.60 | 59.2 / 3.00 | 79.2 / 2.87 |
+| `_in` | 16.1 / 5.14 | 23.6 / 3.01 | 30.8 / 2.30 | 44.5 / 2.02 |
 
-The M4 cells above with FMA of `_p3` and `_p7`, and of `_in`, are of the programs before the present ones and wait to be measured again.
+The programs without FMA beside those before them, on the same machine, `-march=x86-64-v2` (SSE4.1, the minimum of 24 runs), nanoseconds, latency / throughput per element:
+
+| Function | scalar | `_x4` |
+|---|---|---|
+| `_p3` | 18.2 / 4.52 | 21.4 / 2.62 |
+| `_p0`, before (`_cr`) | 31.4 / 5.98 | 38.8 / 5.23 |
+| `_p0` | 16.9 / 4.77 | 20.0 / 2.71 |
+
+The M4 cells above with FMA of `_p3`, `_p7` and `_in` are of the programs before the present ones and wait to be measured again.
 
 ## The program
 
@@ -64,7 +72,7 @@ The program above has no FMA: it is the FMA-free `cr`, and with FMA the SPMD one
 
 ## The `_pN` programs
 
-With FMA `mathri_asinpif_p3` (`Mathri/Atanpi/F32/ArcFn.lean`) serves scalar and SPMD code from `_p3` on. It works in binary32 on `2^-27 ≤ a = |x| < 1`, chooses the two arcs by selects and has `1/π` in the coefficients:
+With FMA `mathri_asinpif_p3` (`Mathri/Atanpi/F32/ArcFn.lean`, `ArcInst.lean`) serves scalar and SPMD code from `_p3` on. It works in binary32 on every `a = |x| ≤ 1`, chooses the two arcs by selects and has `1/π` in the coefficients; scalar code has a branch for a tiny `x`, SPMD code (`…V`) a select:
 
     a < 1/2:  w = a·a,        m = a,  C = 0      (the sign of x at the end)
     a ≥ 1/2:  w = 1/2 - a/2,  m = -√(2 - 2a),  C = 1/2
@@ -72,13 +80,14 @@ With FMA `mathri_asinpif_p3` (`Mathri/Atanpi/F32/ArcFn.lean`) serves scalar and 
 
 `G ≈ arcsin(√w)/(π·√w)` has degree 4 ([`tools/gen_asinpif_poly.py`](../tools/gen_asinpif_poly.py) writes it with the check of its distance from the polynomial of `asin_p0`). In units of `2^-24` the value before the last rounding is within `1.7·|m|`, which is below 8 ulp of the result with that rounding (`Mathri/Atanpi/F32/ArcSpec.lean`). Over every input the largest difference from `_cr` is 5 ulp.
 
-`mathri_asinpif_p0` (`Mathri/Atanpi/F32/P0/Cast.lean`) is the binary64 `mathri_asinpi_p26` ([asinpi.md](asinpi.md)) at the binary32 input, rounded: 2<sup>26</sup> ulp of binary64 is less than half an ulp of binary32, so it is faithful. It serves the SPMD versions of `_p0` to `_p2`, and `_p3` outside its range; in scalar code `_cr` is as fast.
+`mathri_asinpif_p0` (`Mathri/Atanpi/F32/P0/Cast.lean`) is the binary64 `mathri_asinpi_p26` ([asinpi.md](asinpi.md)) at the binary32 input, rounded: 2<sup>26</sup> ulp of binary64 is less than half an ulp of binary32, so it is faithful. It serves the SPMD versions of `_p0` to `_p2`; in scalar code `_cr` is as fast.
 
-Neither uses an axiom. Outside round-to-nearest they run `mathri_asinpif_cr` (`MATHRI_RM_ALT`, `Mathri/Atanpi/F32/CrAlt.lean`), faithful in every mode, and so does the tier without FMA:
+Neither uses an axiom. Outside round-to-nearest they run `mathri_asinpif_cr` (`MATHRI_RM_ALT`, `Mathri/Atanpi/F32/CrAlt.lean`), faithful in every mode, and so do the tiers without FMA:
 
 | name | kernel | proved | FMA |
 |---|---|---|---|
 | `mathri_asinpif_p3` | the FMA-free `mathri_asinf_p0` kernel in binary64, rounded to binary32, times `RN(1/π)` (`Mathri/Atanpi/F32/P3/NoFma.lean`, `NoFmaShell.lean`) | 3 | no |
+| `mathri_asinpif_p0` | the FMA-free binary64 `mathri_asinpi_p27` ([asinpi.md](asinpi.md)), rounded to binary32; in scalar code with a branch for `|x| < 2^-12`, `x·RN(1/π)` (`Mathri/Atanpi/F32/P0/NoFma.lean`, `CastTiny.lean`) | 0 | no |
 
 ## Correct rounding in every mode
 
@@ -98,7 +107,7 @@ With FMA, `mathri_asinpif_cr` in scalar code and in round-to-nearest runs the ro
 
 ## Interval version
 
-In round-to-nearest `mathri_asinpif_in` (`Mathri/Atanpi/F32/IN/Row.lean`, `RowInst.lean`) takes `y`, the kernel of the rows ([Rows](#rows)), on `2^-6 ≤ |x| < 1`. With `w` a little less than half a binary32 unit of `y`, `[(float)(y - w), (float)(y + w)]` is the answer when its ends are neighbours in one binade (`Mathri/F32/Nbr.lean`), with no axiom. The program below is the slow path, called cold, and runs in the other rounding modes, so the promise holds in every mode. Checked against it over every input in the four modes of the hardware.
+With FMA, in round-to-nearest, `mathri_asinpif_in` (`Mathri/Atanpi/F32/IN/WideFn.lean`, `WideSpec.lean`, `RowInst.lean`) takes `y` in binary64 on `2^-122 ≤ |x| < 1`: from `2^-6` on the kernel of the rows ([Rows](#rows)), below it a polynomial of degree 3 in `x²`. With `w` a little less than half a binary32 unit of `y`, `[(float)(y - w), (float)(y + w)]` is the answer when its ends are neighbours in one binade (`Mathri/F32/Nbr.lean`), with no axiom. The program below is the slow path, called cold, and runs in the other rounding modes, so the promise holds in every mode, and it is the program without FMA. Checked against it over every input in the four modes of the hardware.
 
 The program before:
 
