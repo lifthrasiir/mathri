@@ -235,4 +235,49 @@ theorem fitRel {M : ℕ} {C Ts T4 : List ℤ} {b a : ℤ} {E V R : ℕ} {κ : �
   have := mul_le_mul_of_nonneg_left e3 hκ0
   linarith only [this, hκ]
 
+/-- **A quotient of polynomials against `tan`**: `P·cos - Q·sin` in the series, both in units of
+`2^-M`, from the check of the integer polynomial. -/
+theorem fit2 {M : ℕ} {P Q TS TC : List ℤ} {b a : ℤ} {E : ℕ} (hS : tayOK M 1 TS = true)
+    (hC : tayOK M 0 TC = true) (hD : onIv b a (sub (mul P (sig 1 TC)) (mul Q (sig 1 TS))) E = true)
+    (hp : sub (mul P (sig 1 TC)) (mul Q (sig 1 TS)) ≠ []) (ha : 0 < a) (hba : a ≤ b) (hb : b + a ≤ 256)
+    {S : ℝ} (h1 : ((b - a : ℤ) : ℝ) / 512 ≤ S) (h2 : S ≤ ((b + a : ℤ) : ℝ) / 512)
+    (hP : |ev P S / 2 ^ M| ≤ 8) (hQ : |ev Q S / 2 ^ M| ≤ 8) :
+    |ev P S / 2 ^ M * tay 1 0 TC.length S - ev Q S / 2 ^ M * tay 1 1 TS.length S| ≤
+      E / 2 ^ (2 * M) + 32 / 2 ^ M := by
+  have h0 : 0 ≤ S := le_trans (div_nonneg (by exact_mod_cast sub_nonneg.2 hba) (by norm_num)) h1
+  have h3 : S ≤ 1 / 2 := h2.trans (by
+    have : ((b + a : ℤ) : ℝ) ≤ 256 := by exact_mod_cast hb
+    linarith only [this])
+  have e1 := onIv_spec hp hD ha h1 h2
+  rw [ev_sub, ev_mul, ev_mul] at e1
+  have eC := tay_near hC (Or.inl rfl) h0 h3
+  have eS := tay_near hS (Or.inl rfl) h0 h3
+  have h2M : (0 : ℝ) < 2 ^ M := by positivity
+  set p := ev P S / 2 ^ M
+  set q := ev Q S / 2 ^ M
+  have hp' : ev P S = p * 2 ^ M := by simp only [p]; field_simp
+  have hq' : ev Q S = q * 2 ^ M := by simp only [q]; field_simp
+  rw [hp', hq'] at e1
+  set C := tay 1 0 TC.length S
+  set Z := tay 1 1 TS.length S
+  have k1 : |p * (2 ^ M * C - ev (sig 1 TC) S)| ≤ 16 := by
+    rw [abs_mul]; exact (mul_le_mul hP eC (abs_nonneg _) (by norm_num)).trans (by norm_num)
+  have k2 : |q * (2 ^ M * Z - ev (sig 1 TS) S)| ≤ 16 := by
+    rw [abs_mul]; exact (mul_le_mul hQ eS (abs_nonneg _) (by norm_num)).trans (by norm_num)
+  have k3 : |(p * C - q * Z) * 2 ^ (2 * M)| ≤ E + 32 * 2 ^ M := by
+    rw [show (p * C - q * Z) * 2 ^ (2 * M) =
+      (p * 2 ^ M * ev (sig 1 TC) S - q * 2 ^ M * ev (sig 1 TS) S) +
+        (p * (2 ^ M * C - ev (sig 1 TC) S) - q * (2 ^ M * Z - ev (sig 1 TS) S)) * 2 ^ M by
+      rw [two_mul, pow_add]; ring]
+    refine (abs_add_le _ _).trans (add_le_add e1 ?_)
+    rw [abs_mul, abs_of_pos h2M]
+    refine mul_le_mul_of_nonneg_right ?_ h2M.le
+    have := abs_sub (p * (2 ^ M * C - ev (sig 1 TC) S)) (q * (2 ^ M * Z - ev (sig 1 TS) S))
+    linarith only [this, k1, k2]
+  have h22 : (0 : ℝ) < 2 ^ (2 * M) := by positivity
+  rw [abs_mul, abs_of_pos h22] at k3
+  rw [show (E : ℝ) / 2 ^ (2 * M) + 32 / 2 ^ M = (E + 32 * 2 ^ M) / 2 ^ (2 * M) by
+    rw [two_mul, pow_add]; field_simp, le_div_iff₀ h22]
+  exact k3
+
 end Mathri.Real.PiSeries
