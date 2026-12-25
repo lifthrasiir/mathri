@@ -30,7 +30,7 @@ theorem fn_run (x : Binary32) : fn.run x = model Data.T CR.Gen.fn.run x := by
   rw [Fn1.fastRn_run]
   exact ir_eval (by decide +kernel) _ _ (fun _ _ => rfl) x
 
-private theorem k0_ok : |1 / Real.pi * 2 ^ 256 - Data.k0| ≤ ((2 ^ 130 : ℕ) : ℝ) := by
+theorem k0_ok : |1 / Real.pi * 2 ^ 256 - Data.k0| ≤ ((2 ^ 130 : ℕ) : ℝ) := by
   obtain ⟨h1, h2⟩ := FloatLib.Numerics.Enclosure.contains_piQuarter 80
   have c : ((Data.k0 : ℚ) - 2 ^ 130) * (4 * (FloatLib.Numerics.Enclosure.piQuarter 80).hi) ≤ 2 ^ 256 ∧
       2 ^ 256 ≤ ((Data.k0 : ℚ) + 2 ^ 130) * (4 * (FloatLib.Numerics.Enclosure.piQuarter 80).lo) ∧

@@ -32,6 +32,20 @@ The M4 rows of `_cr` with FMA in round-to-nearest are of the present program ([R
 |---|---|---|---|
 | `acospif` | 25.8 / 6.0 | 63.8 / 14.5 | 27.0 / 7.7 |
 
+The programs with FMA beside those before them, in round-to-nearest, **nanoseconds**, latency / throughput per element, on another such machine (Intel Xeon at 2.3 GHz, Clang, `-O3 -march=native`, the minimum of 30 to 40 runs, repeated once):
+
+| Function | scalar | `_x4` | `_x8` | `_x16` |
+|---|---|---|---|---|
+| `_p7`, before (scalar: `_cr`, but on x86) | 12.8 / 2.87 | 13.9 / 0.86 | 13.9 / 0.49 | 18.8 / 0.39 |
+| `_p3`, before (scalar: `_cr`) | 13.4 / 2.98 | 13.8 / 1.00 | 13.9 / 0.58 | 18.8 / 0.45 |
+| `_p3` | 9.5 / 2.45 | 9.2 / 0.66 | 9.4 / 0.42 | 12.8 / 0.31 |
+| `_p0`, before (`_cr`) | 13.4 / 2.98 | 37.9 / 2.86 | 55.2 / 2.68 | 72.2 / 2.62 |
+| `_p0` | as `_cr` | 14.3 / 0.91 | 20.5 / 0.87 | 28.5 / 0.86 |
+| `_in`, before | 35.2 / 10.47 | 42.0 / 3.50 | 60.3 / 3.02 | 78.8 / 2.88 |
+| `_in` | 16.7 / 5.27 | 24.1 / 2.96 | 31.6 / 2.30 | 48.9 / 2.14 |
+
+The M4 cells above with FMA of `_p3` and `_p7`, and of `_in`, are of the programs before the present ones and wait to be measured again.
+
 ## The program
 
 `mathri_acospif_cr` (`Mathri/Atanpi/F32/CR/AcosFn.lean`) works in binary64 and rounds once to binary32, every operation in the caller's rounding mode:
@@ -51,22 +65,21 @@ The program above has no FMA: it is the FMA-free `cr`, and with FMA the SPMD one
 
 ## The `_pN` programs
 
-The faster names run the kernel of the matching `acosf` tier ([atanf.md](atanf.md)) times `RN(1/π)`
-in binary32 (`Mathri/Atanpi/F32/TierShell.lean`): the program of the tier is wrapped by one more
-multiplication, `Mathri.Atanpi.Pn.acospifGK_spec` proves the result within `2^M` ulp of `acospi` when
-the kernel is within `2^N` ulp of `arccos`, `1.2734·2^N + 1.688 ≤ 2^M`
-(`Mathri.Atanpi.Pn.scale_close_pow`, `Mathri/Atanpi/F32/Scale.lean`: `|RN(1/π)·π - 1| < 4.1·10^-8`).
-The special values are the shell's: ``1/2` below `2^-26` (`RN(π/2)·RN(1/π) = 1/2`), NaN (invalid) beyond `1``.
+With FMA `mathri_acospif_p3` (`Mathri/Atanpi/F32/ArcFn.lean`) serves scalar and SPMD code from `_p3` on. It works in binary32 on `2^-27 ≤ a = |x| < 1`, chooses the two arcs by selects and has `1/π` in the coefficients:
+
+    a < 1/2:  w = a·a,        m = -x,  C = 1/2
+    a ≥ 1/2:  w = 1/2 - a/2,  m = ∓√(2 - 2a),  C = 1 for x < 0, 0 for x > 0
+    fma(m, G(w), C)
+
+`G ≈ arcsin(√w)/(π·√w)` has degree 4 ([`tools/gen_asinpif_poly.py`](../tools/gen_asinpif_poly.py) writes it with the check of its distance from the polynomial of `asin_p0`). In units of `2^-24` the value before the last rounding is within `1.7·|m|`, which is below 8 ulp of the result with that rounding (`Mathri/Atanpi/F32/ArcSpec.lean`). Over every input the largest difference from `_cr` is 4 ulp.
+
+`mathri_acospif_p0` (`Mathri/Atanpi/F32/P0/Cast.lean`) is the binary64 `mathri_acospi_p26` ([acospi.md](acospi.md)) at the binary32 input, rounded: 2<sup>26</sup> ulp of binary64 is less than half an ulp of binary32, so it is faithful. It serves the SPMD versions of `_p0` to `_p2`, and `_p3` outside its range; in scalar code `_cr` is as fast.
+
+Neither uses an axiom. Outside round-to-nearest they run `mathri_acospif_cr` (`MATHRI_RM_ALT`, `Mathri/Atanpi/F32/CrAlt.lean`), faithful in every mode, and so does the tier without FMA:
 
 | name | kernel | proved | FMA |
 |---|---|---|---|
-| `mathri_acospif_p7` | `mathri_acosf_p6` (`Mathri.Atan.F32.P6.Fn`) | 7 (`N = 6`) | yes |
-| `mathri_acospif_p3` | `mathri_acosf_p1` | 3 (`N = 1`) | yes |
-| `mathri_acospif_p3` | the FMA-free `mathri_acosf_p0` kernel in binary64, rounded to binary32 (`N = 0`) | 3 | no |
-
-(`Mathri/Atanpi/F32/P7/Inst.lean`, `P3/Inst.lean`, `P3/NoFma.lean`.)
-Outside round-to-nearest they run `mathri_acospif_cr` (`MATHRI_RM_ALT`, `Mathri/Atanpi/F32/CrAlt.lean`),
-faithful in every mode. They use no axiom.
+| `mathri_acospif_p3` | the FMA-free `mathri_acosf_p0` kernel in binary64, rounded to binary32, times `RN(1/π)` (`Mathri/Atanpi/F32/P3/NoFma.lean`, `NoFmaShell.lean`) | 3 | no |
 
 ## Correct rounding in every mode
 
@@ -85,5 +98,9 @@ The axiom was decided by [`tools/tmd_atanpif.c`](../tools/tmd_atanpif.c) over ev
 With FMA, `mathri_acospif_cr` in scalar code and in round-to-nearest runs the row program of `mathri_acosf_cr` ([atanf.md](atanf.md#rows)) on 2<sup>-6</sup> ≤ |x| < 1, with the 96 rows of `arcsin/π` (`Mathri/Atanpi/F32/CR/ArcRow/`): one square root and one polynomial of degree 5. The program above is its slow path, called for the other inputs and in the other rounding modes, and what the SPMD versions and the build without FMA run. The axiom is the same, `Mathri.TMD.acospif_cell`: the rows are within its margin of 2<sup>-48</sup>, relatively. Checked against CORE-MATH on all 2<sup>32</sup> words in the four rounding modes: 0 wrong.
 
 ## Interval version
+
+In round-to-nearest `mathri_acospif_in` (`Mathri/Atanpi/F32/IN/Row.lean`, `RowInst.lean`) takes `y`, the kernel of the rows ([Rows](#rows)), on `2^-6 ≤ |x| < 1`. With `w` a little less than half a binary32 unit of `y`, `[(float)(y - w), (float)(y + w)]` is the answer when its ends are neighbours in one binade (`Mathri/F32/Nbr.lean`), with no axiom. The program below is the slow path, called cold, and runs in the other rounding modes, so the promise holds in every mode. Checked against it over every input in the four modes of the hardware.
+
+The program before:
 
 `mathri_acospif_in` returns a strict enclosure `[lo, hi]` of `acospi x` in every rounding mode (`AcospiSpec32In` in `Mathri/Atanpi/Spec.lean`; theorem `Mathri.Atanpi.aqpInFn_spec` in [`Mathri/Atanpi/F32/IN/AcosSpec.lean`](../Mathri/Atanpi/F32/IN/AcosSpec.lean), instance in [`Mathri/Atanpi/F32/IN/AcosGen.lean`](../Mathri/Atanpi/F32/IN/AcosGen.lean)), with no axiom beyond that of `mathri_acospif_cr` (`Mathri.TMD.acospif_cell`) and no rounding-mode guard (`Mathri.Registry.anyModesIn`). It runs the kernel of `mathri_acospif_cr`, or the binary64 that `acospif_cr` lists for an exception, with the sign of `x`, and takes the binary32 ends of its binary64 in the caller's mode by `Mathri.F32.tail2IR` (one comparison and two selects): by the axiom, that binary64 lies strictly inside the cell of the 25-bit grid that holds the exact value, so its directed roundings are the exact value's. The rational checks of `acospif_cr` allow a kernel value on a cell end in some mode, which rounds right but is no strict enclosure: such hard inputs (`0x36fce5f1`, `0x3976b694` and `0xbad51373`) are extra exceptions of the interval version, with the centre of their cell. The shell ([`Mathri/Atanpi/F32/IN/Shell.lean`](../Mathri/Atanpi/F32/IN/Shell.lean)): `±0` give `[1/2, 1/2]`, `+1` `[+0, +0]` and `-1` `[1, 1]`; below 2<sup>-25</sup> the ends are those of `1/2 - 2^-28` or `1/2 + 2^-27` by the sign of `x`; NaN outside `[-1, 1]`.

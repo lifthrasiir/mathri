@@ -50,7 +50,7 @@ theorem atanpi64ZF_spec {acc : BitVec 64 → Binary64} {rest : Binary64 → Bina
       by_cases h5 : (absW x).toNat < 0x3f70200000000000
       · rw [ite_eq_left h5]
         rw [sp64_absW] at h5
-        have hk := ap64KZ0_spec fa (by rw [va]; linarith only [ha0]) (by
+        have ⟨hk, _⟩ := ap64KZ0_spec fa (by rw [va]; linarith only [ha0]) (by
           rw [va]
           refine (wordAbs_lt (c := 0x3f70200000000000) hn h5).le.trans ?_
           unfold wordAbs; norm_num)
@@ -62,7 +62,7 @@ theorem atanpi64ZF_spec {acc : BitVec 64 → Binary64} {rest : Binary64 → Bina
         · exact ha
       · rw [ite_eq_right h5]
         rw [sp64_absW] at h5
-        have hk := ap64KZ_spec fa (by rw [va]; linarith only [ha0])
+        have ⟨hk, _⟩ := ap64KZ_spec fa (by rw [va]; linarith only [ha0])
           (by rw [sp64_bits, ta]; exact h5) (by rw [sp64_bits, ta]; exact hhi)
         rw [va] at hk
         unfold a64ZSel

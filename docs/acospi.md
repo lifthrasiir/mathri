@@ -38,9 +38,36 @@ The present scalar `_cr` with FMA beside the program before it, in round-to-near
 |---|---|---|---|
 | `acospi` | 22.7 / 11.0 | 30.5 / 20.4 | 20.3 / 9.9 |
 
-The SPMD versions run the program before, at its speed.
+The SPMD versions of `_cr` run the program before, at its speed.
 
-## `mathri_acospi_p0`
+The programs with FMA beside those before them, in round-to-nearest, **nanoseconds**, latency / throughput per element, on another such machine (Intel Xeon at 2.3 GHz, Clang, `-O3 -march=native`, the minimum of 30 to 40 runs, repeated once):
+
+| Function | scalar | `_x2` | `_x4` | `_x8` |
+|---|---|---|---|---|
+| `_p0`, before | 23.2 / 13.22 | 22.9 / 6.55 | 23.1 / 3.27 | 35.5 / 2.55 |
+| `_p3`, before | 15.5 / 4.81 | 15.8 / 2.61 | 15.8 / 1.41 | 24.8 / 1.06 |
+| `_p27`, before | 15.5 / 3.77 | 15.9 / 2.15 | 15.9 / 1.13 | 24.7 / 0.92 |
+| `_p0` | 16.4 / 5.51 | 15.8 / 2.90 | 15.9 / 1.45 | 24.7 / 1.45 |
+| `_p2` | 12.3 / 3.74 | 12.2 / 1.97 | 12.9 / 1.19 | 17.0 / 0.90 |
+| `_p26` | 11.2 / 2.64 | 10.3 / 1.43 | 10.7 / 0.86 | 15.9 / 0.84 |
+| `_in`, before | 31.3 / 17.89 | 32.8 / 10.50 | 37.9 / 6.39 | 61.5 / 5.58 |
+| `_in` | 18.9 / 9.08 | 26.0 / 7.79 | 32.9 / 5.24 | 48.7 / 4.56 |
+
+The M4 cells above with FMA of `_p0`, `_p3`, `_p27` and `_in` are of the programs before the present ones and wait to be measured again.
+
+## `mathri_acospi_p0`, `_p2`, `_p26`
+
+With FMA `_p0`, `_p2` and `_p26` share one shape (`Mathri/Atanpi/F64/ArcFn.lean`, `ArcKer.lean`, `ArcSpec.lean`), for scalar and SPMD code alike, on `2^-55 ≤ |x| < 1`. The two arcs are chosen by selects, `1/π` is in the coefficients, and `g`, `F` are polynomials of `asin_p0` and `asin_p26` over `π` (`tools/gen_asinpi64_poly.py`):
+
+    a < 1/2:  w = a·a,        m = -x,  C = 1/2
+    a ≥ 1/2:  w = (1 - a)/2,  m = ∓√(2(1 - a)),  C = 1 for x < 0, 0 for x > 0
+    _p26:  fma(m, F(w), C)
+    _p2:   fma(m, g(w), fma(m, K, C))                 K = RN(1/π)
+    _p0:   the same with the error of m·K + C and that of the square root added
+
+They are within 2<sup>26</sup>, 2<sup>2</sup> and 1 ulp, with no axiom (`Mathri.Atanpi.F64.P<N>.AcosGen`, `P0.AcosArcGen`). Elsewhere the double-double program runs, called cold. The `_p3` and `_p27` with FMA before them are work versions.
+
+### The double-double `mathri_acospi_p0`
 
 `mathri_acospi_p0` (`Mathri/Atanpi/F64/AsinFn.lean`) runs the fast path of `mathri_acos_cr` on the square-root reduction ([atan.md](atan.md)) on `a = |x|` and the sign of `x`, which keeps `arccos x` as a double-double, and multiplies it by `1/π` as a double-double:
 
@@ -73,6 +100,9 @@ The scalar program with FMA runs the first stage of `acos_cr` ([atan.md](atan.md
 The proof is `Mathri.Atanpi.acospi64CRF_spec` (`Mathri/Atanpi/F64/CR/AcosSpec.lean`); the programs with FMA and without are `Mathri.Atanpi.F64.CR.AcosGen.cr` and `crNoFma`. The fast path has no branch, so the SPMD versions run the same program.
 
 ## `mathri_acospi_in`
+
+With FMA the fast path (`Mathri/Atanpi/F64/IN/RowKer.lean`, `RowNear.lean`, `AcosRowGen.lean`) is the first stage of `mathri_acospi_cr`, `s + L`, on `2^-55 ≤ |x| < 1`, and one test: with `w = h·(1 - 2^-12) - c·|m|`, `h` half an ulp of `s` and `m` the argument of the row (`|x|` below `1/2`, `√(2(1 - |x|))` from there), `lo = s + (L - w)` and `hi = s + (L + w)` enclose strictly when they are neighbours in one binade. The margin is a multiple of `|m|`, as the kernel's error is: a constant one sent 2 to 3% of the inputs to the slow path. That is the program below, called cold, which alone needs the axiom.
+
 
 `mathri_acospi_in` (`Mathri/Atanpi/F64/IN/AsinFn.lean`) gives a strict enclosure, under the axiom `Mathri.TMD.acospi_in_tmd` (`Mathri/Atanpi/F64/IN/TMD.lean`, no binary64 within `2^-119·acospi x` for `2^-60 ≤ |x| < 1`). In the directed modes `mathri_acospi_cr` returns the end the mode selects (the `dirs64` entry `"acospi"`).
 

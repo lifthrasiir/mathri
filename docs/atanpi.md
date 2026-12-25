@@ -42,9 +42,34 @@ The present scalar `_cr` with FMA beside the program before it, in round-to-near
 |---|---|---|---|
 | `atanpi` | 35.6 / 32.7 | 35.7 / 16.3 | 17.0 / 5.7 |
 
-The SPMD versions run the program before, at its speed.
+The SPMD versions of `_cr` run the program before, at its speed.
+
+The programs with FMA beside those before them, in round-to-nearest, **nanoseconds**, latency / throughput per element, on another such machine (Intel Xeon at 2.3 GHz, Clang, `-O3 -march=native`, the minimum of 30 to 40 runs, repeated once):
+
+| Function | scalar | `_x2` | `_x4` | `_x8` |
+|---|---|---|---|---|
+| `_p0`, before | 25.4 / 7.11 | 30.7 / 6.94 | 33.2 / 3.98 | 57.3 / 3.79 |
+| `_p4`, before | 19.3 / 5.80 | 20.0 / 3.85 | 21.4 / 1.98 | 29.1 / 1.49 |
+| `_p13`, before | 17.6 / 4.79 | 18.2 / 3.02 | 19.4 / 1.55 | 26.8 / 1.34 |
+| `_p28`, before | 17.1 / 3.85 | 17.5 / 2.70 | 18.5 / 1.37 | 25.6 / 1.23 |
+| `_p0` | 14.1 / 2.44 | 14.4 / 1.76 | 15.9 / 1.05 | 21.7 / 0.80 |
+| `_in`, before | 38.9 / 19.28 | 43.4 / 13.49 | 45.5 / 8.14 | 78.4 / 7.44 |
+| `_in` | 18.2 / 7.01 | 19.1 / 4.32 | 21.3 / 2.53 | 34.6 / 4.20 |
+
+The M4 cells above with FMA of `_p0`, `_p4`, `_p13`, `_p28` and `_in` are of the programs before the present ones and wait to be measured again.
 
 ## `mathri_atanpi_p0`
+
+With FMA, `mathri_atanpi_p0` (`Mathri/Atanpi/F64/P0/ZFn.lean`, `ZGen.lean`) is one table step in plain binary64 on `2^-27 ≤ |x| < 255`, on the table of `mathri_atanpi_cr`'s first stage (`Th + Tl ≈ arctan(t)/π`), with `K = RN(1/π)`:
+
+    z = (a - t)/fma(a, t, 1),  S = z·z,  Q = fma(S, fma(S, C5, C3), K)
+    Th[j] + fma(z, Q, Tl[j])
+    below the table, S = a·a:  fma(a, K, fma(a·S, P(S), a·Kl))
+
+`z` is at most `2^-6.9·arctan a`, so only the last rounding counts and the result is faithful (`Mathri.Atanpi.ap64Q_ok`, no axiom). The program below runs elsewhere, called cold, and in the build without FMA. It is faster than the `_p4`, `_p13` and `_p28` with FMA in every cell on x86, so with FMA their names run `_p0` too, and they are work versions (`Mathri.Registry.atanpi`).
+
+Without FMA:
+
 
 `mathri_atanpi_p0` (`Mathri/Atanpi/F64/Fn.lean`) runs the double-double kernel of `mathri_atan_p0` ([atan.md](atan.md)) on `a = |x|` and then multiplies by `1/π` as a double-double:
 
@@ -97,6 +122,9 @@ The accurate path (`Mathri/Atanpi/F64/LinAcc.lean`, a straight-line word program
 - Below `2^-60` (`Mathri/Atanpi/F64/LinTiny.lean`, `TinySpec.lean`): `atanpi x` is within `2^-121` relative of `x/π`. The program computes the index of the cell of the 54-bit grid (binary64 numbers and midpoints, `Mathri.F64.g54`) that holds `K·IP`, `K` the integer significand of `x`. `x/π` lies strictly inside that cell, and so, by the axiom, does `atanpi x`; the word of the cell's rounding is the result (`Mathri.Atanpi.tiny_rn`). This covers the subnormal results, and sets the underflow flag.
 
 ## `mathri_atanpi_in`
+
+With FMA the fast path (`Mathri/Atanpi/F64/IN/Quick.lean`, `ZGen.lean`) is the first stage of `mathri_atanpi_cr`, `s + L`, on `2^-27 ≤ |x| < 255`, and one test. With `w` a little less than half an ulp of `s`, `lo = s + (L - w)` and `hi = s + (L + w)`: when they are neighbours in one binade, `atanpi x` is strictly between them (`Mathri/F64/NbrS.lean`). About 0.1% of the inputs fail and take the program below, called cold, which alone needs the axiom.
+
 
 `mathri_atanpi_in` (`Mathri/Atanpi/F64/IN/Fn.lean`) gives a strict enclosure, under the axiom `Mathri.TMD.atanpi_in_tmd` (`Mathri/Atanpi/F64/IN/TMD.lean`, no binary64 within `2^-118·|atanpi x|`). In the directed modes `mathri_atanpi_cr` returns the end the mode selects (the `dirs64` entry `"atanpi"`).
 

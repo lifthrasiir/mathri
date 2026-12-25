@@ -262,13 +262,13 @@ def acosRkIR (W : RkW) (name : String) (rest : Exp [.f64] .f64) : Exp [.f64] .f6
 
 /-! ## The programs compute the models -/
 
-private theorem rkKerIR_eval {Γ : List Ty} (T : List (BitVec 64)) (u v m ml C Cl : Binary64)
+theorem rkKerIR_eval {Γ : List Ty} (T : List (BitVec 64)) (u v m ml C Cl : Binary64)
     (ρ : Env Γ) :
     (rkKerIR T).evalP a64XPool (.cons Cl (.cons C (.cons ml (.cons m (.cons v (.cons u ρ)))))) =
       ((rkKer T u v m ml C Cl).1, (rkKer T u v m ml C Cl).2, ()) := by
   unfold rkKerIR rkKer rkSum rkFl; rfl
 
-private theorem rkSqrtIR_eval {Γ : List Ty} {t : Ty}
+theorem rkSqrtIR_eval {Γ : List Ty} {t : Ty}
     (body : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: Γ) t) (a : Binary64) (ρ : Env Γ) :
     (rkSqrtIR body).evalP a64XPool (.cons a ρ) = body.evalP a64XPool
       (.cons (rkMl a) (.cons (rkM a) (.cons (rkQ a) (.cons (d64 wOne64 - a) (.cons a ρ))))) := rfl
