@@ -2017,6 +2017,7 @@ public import Mathri.Exp.F32.CR.Tiny
 public import Mathri.Exp.F32.Fn
 public import Mathri.Exp.F32.Inst
 public import Mathri.Exp.F32.Kernel
+public import Mathri.Exp.F32.NearTab
 public import Mathri.Exp.F32.NoFma.PnFn
 public import Mathri.Exp.F32.NoFma.PnRed
 public import Mathri.Exp.F32.P0.DirSpec
@@ -2138,6 +2139,7 @@ public import Mathri.Exp10.F32.IN.GenTab
 public import Mathri.Exp10.F32.IN.NoFma
 public import Mathri.Exp10.F32.IN.Spec
 public import Mathri.Exp10.F32.Inst
+public import Mathri.Exp10.F32.NearTab
 public import Mathri.Exp10.F32.NoFma.PnFn
 public import Mathri.Exp10.F32.NoFma.PnRed
 public import Mathri.Exp10.F32.P0.DirSpec
@@ -2237,6 +2239,7 @@ public import Mathri.Exp2.F32.NoFma.PnPoly
 public import Mathri.Exp2.F32.P0.Core
 public import Mathri.Exp2.F32.P0.DirSpec
 public import Mathri.Exp2.F32.P0.Err
+public import Mathri.Exp2.F32.P0.FastAll
 public import Mathri.Exp2.F32.P0.Fn
 public import Mathri.Exp2.F32.P0.Gen
 public import Mathri.Exp2.F32.P0.GenDir
@@ -2627,6 +2630,7 @@ public import Mathri.F32.InMin
 public import Mathri.F32.IntWord
 public import Mathri.F32.Nbr
 public import Mathri.F32.NbrIR
+public import Mathri.F32.NbrP
 public import Mathri.F32.NearClose
 public import Mathri.F32.Ops
 public import Mathri.F32.PiDist
