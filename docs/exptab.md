@@ -6,7 +6,7 @@ With FMA, the scalar `mathri_<f>_cr` of `expf`, `exp2f`, `exp10f`, `expm1f`, `ex
     lo ≤ ux & 0x7fffffff < hi:   (float)K(x)            one unsigned comparison
     otherwise:                   mathri_<f>_cr's previous program, `mathri_<f>_cr_slow`
 
-The previous program is also a certified function of its own, `mathri_<f>_cr_cp`. The SPMD versions `mathri_<f>_cr_x<N>` run it: they have a polynomial of higher degree and a smaller table, or none, which suits vector registers better than one or more gathers per lane.
+The previous program is also a certified function of its own, `mathri_<f>_cr_cp`. The SPMD versions `mathri_<f>_cr_x<N>` run it, but those of `sinhf` and `coshf`, which run the tables and have no such function: it has a polynomial of higher degree and a smaller table, or none, which suits vector registers better than one or more gathers per lane.
 
 ## Timings
 

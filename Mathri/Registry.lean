@@ -1872,9 +1872,7 @@ def sinhf : Fam where
   ladder := [
     rungAt (.p 2) (prog (Sinh.ofSinhfCR · "Mathri.TMD.sinhf_cell") Sinh.F32.CR.GenSinh.cr)
       (prog Sinh.ofSinhf Sinh.F32.P2.GenSinh.sinhf_p2),
-    -- the CellPoly program with FMA in the SPMD versions
-    rungAt .cr (prog (Sinh.ofSinhfCR · "Mathri.TMD.sinhf_cell") Sinh.F32.CR.GenSinh.cr)
-      (prog (Sinh.ofSinhfCR · "Mathri.TMD.sinhf_cell") Sinh.F32.CR.GenSinh.prev)]
+    prog (Sinh.ofSinhfCR · "Mathri.TMD.sinhf_cell") Sinh.F32.CR.GenSinh.cr]
   ladderX86 := [
     prog Sinh.ofSinhf Sinh.F32.P2.GenSinh.sinhf_p2,
     rungAt (.p 0) (prog (Sinh.ofSinhfCR · "Mathri.TMD.sinhf_cell") Sinh.F32.CR.GenSinh.cr)
@@ -1895,19 +1893,7 @@ def coshf : Fam where
     rungAt (.p 2) (prog Sinh.ofCoshf Sinh.F32.P0.GenCoshTab.certified)
       (prog Sinh.ofCoshf Sinh.F32.P2.GenCosh.coshf_p2),
     rungAt (.p 0) (prog Sinh.ofCoshf Sinh.F32.P0.GenCoshTab.certified)
-      { impl := Sinh.ofCoshfCR Sinh.F32.CR.GenCosh.prev
-          "Mathri.TMD.coshf_tmd, Mathri.TMD.coshf_cell"
-        spmd := some (Sinh.ofCoshfCR Sinh.F32.CR.GenCosh.prevV "Mathri.TMD.coshf_cell") },
-    rungAt .cr (prog (Sinh.ofCoshfCR · "Mathri.TMD.coshf_tmd, Mathri.TMD.coshf_cell")
-        Sinh.F32.CR.GenCosh.cr)
-      { impl := Sinh.ofCoshfCR Sinh.F32.CR.GenCosh.prev
-          "Mathri.TMD.coshf_tmd, Mathri.TMD.coshf_cell"
-        spmd := some (Sinh.ofCoshfCR Sinh.F32.CR.GenCosh.prevV "Mathri.TMD.coshf_cell") }]
-  ladderX86 := [
-    rungAt (.p 2) (prog Sinh.ofCoshf Sinh.F32.P0.GenCoshTab.certified)
-      (prog Sinh.ofCoshf Sinh.F32.P2.GenCosh.coshf_p2),
-    rungAt (.p 0) (prog Sinh.ofCoshf Sinh.F32.P0.GenCoshTab.certified)
-      (prog Sinh.ofCoshf Sinh.F32.P0.Inst.coshf_p0),
+      (prog (Sinh.ofCoshfCR · "Mathri.TMD.coshf_tmd, Mathri.TMD.coshf_cell") Sinh.F32.CR.GenCosh.cr),
     prog (Sinh.ofCoshfCR · "Mathri.TMD.coshf_tmd, Mathri.TMD.coshf_cell") Sinh.F32.CR.GenCosh.cr]
   ladderNoFma := [
     rungAt (.p 2) (prog Sinh.ofCoshf Sinh.F32.P0.NoFma.Inst.coshf_p0)
@@ -1924,7 +1910,8 @@ def coshf : Fam where
         "Mathri.TMD.coshf_tmd, Mathri.TMD.coshf_cell"
       spmd := some (Sinh.ofCoshfCR Sinh.F32.CR.CellPoly.GenCosh.cr
         "Mathri.TMD.coshf_cell") }]
-  -- what `p0` and `p2` with FMA run outside round-to-nearest (`altModes32`)
+  -- what the scalar `p0` and `p2` run outside round-to-nearest (`altModes32`)
+  work := [prog Sinh.ofCoshf Sinh.F32.P0.Inst.coshf_p0]
   workNoFma := [prog Sinh.ofCoshf Sinh.F32.P0.Inst.coshf_p0NoFma]
 
 def tanhf : Fam where
@@ -3086,22 +3073,11 @@ def crModes32 : List CRMode32 :=
        rw [Erased.out_mk] at h0 ⊢
        exact (Sinh.F32.CR.GenSinh.spec m).1 x hx fun e => h0 (by rw [e, Real.sinh_zero]),
      "Mathri.Sinh.F32.CR.GenSinh.spec"⟩,
-   ⟨Sinh.sinhf, .mk Real.sinh, fun _ => True,
-     Sinh.ofSinhfCR Sinh.F32.CR.GenSinh.prev "Mathri.TMD.sinhf_cell", rfl,
-     fun {m} _ x hx _ h0 => by
-       rw [Erased.out_mk] at h0 ⊢
-       exact (Sinh.F32.CR.GenSinh.prev_spec m).1 x hx fun e => h0 (by rw [e, Real.sinh_zero]),
-     "Mathri.Sinh.F32.CR.CellPoly.GenSinhFma.spec"⟩,
    ⟨Sinh.coshf, .mk Real.cosh, fun _ => True,
      Sinh.ofCoshfCR Sinh.F32.CR.GenCosh.cr "Mathri.TMD.coshf_tmd, Mathri.TMD.coshf_cell",
      rfl,
      fun {m} _ x hx _ _ => by rw [Erased.out_mk]; exact (Sinh.F32.CR.GenCosh.spec m).1 x hx,
      "Mathri.Sinh.F32.CR.GenCosh.spec"⟩,
-   ⟨Sinh.coshf, .mk Real.cosh, fun _ => True,
-     Sinh.ofCoshfCR Sinh.F32.CR.GenCosh.prev "Mathri.TMD.coshf_tmd, Mathri.TMD.coshf_cell",
-     rfl,
-     fun {m} _ x hx _ _ => by rw [Erased.out_mk]; exact (Sinh.F32.CR.GenCosh.prev_spec m).1 x hx,
-     "Mathri.Sinh.F32.CR.CellPoly.InstFma.coshf_spec"⟩,
    ⟨Sinh.tanhf, .mk Real.tanh, fun _ => True,
      Sinh.ofTanhfCR Sinh.F32.CR.GenTanh.cr "Mathri.TMD.tanhf_cell", rfl,
      fun {m} _ x hx _ h0 => by
@@ -3505,10 +3481,6 @@ def crModes32Spmd : List CRMode32 :=
      fun {m} _ x hx _ _ => by
        rw [Erased.out_mk]; exact (Cos.F32.CR.CellPoly.Inst.cosf_spec m).1 x hx,
      "Mathri.Cos.F32.CR.CellPoly.Inst.cosf_spec"⟩,
-   ⟨Sinh.coshf, .mk Real.cosh, fun _ => True,
-     Sinh.ofCoshfCR Sinh.F32.CR.GenCosh.prevV "Mathri.TMD.coshf_cell", rfl,
-     fun {m} _ x hx _ _ => by rw [Erased.out_mk]; exact (Sinh.F32.CR.GenCosh.prevV_spec m).1 x hx,
-     "Mathri.Sinh.F32.CR.CellPoly.GenCoshFma.spec"⟩,
    ⟨Tan.tanf, .mk Real.tan, fun _ => True,
      Tan.ofTanfCR Tan.F32.CR.CellPoly.Gen.cr "Mathri.TMD.tanf_cell", rfl,
      fun {m} _ x hx _ h0 => by
