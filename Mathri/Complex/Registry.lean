@@ -67,6 +67,8 @@ public import Mathri.Complex.Pown.F32.PN0K.Fn
 public import Mathri.Complex.Pown.F64.PN5K.Fn
 public import Mathri.Complex.Compoundn.F32.PN0K.Fn
 public import Mathri.Complex.Compoundn.F64.PN5K.Fn
+public import Mathri.Complex.Tgamma.F32.PN0K.Fn
+public import Mathri.Complex.Tgamma.F64.PN8K.Fn
 
 @[expose] public section
 
@@ -165,7 +167,11 @@ def entries (R : Reals) : List Entry := [
     ⟨.zn32, _, Pown.F32.PN0K.impl R.log R.log1p R.atan2 R.exp R.sin R.cos⟩,
     ⟨.zn64, _, Pown.F64.PN5K.impl R.log R.log1p R.atan2 R.exp R.sin R.cos⟩,
     ⟨.zn32, _, Compoundn.F32.PN0K.impl R.log R.log1p R.atan2 R.exp R.sin R.cos⟩,
-    ⟨.zn64, _, Compoundn.F64.PN5K.impl R.log R.log1p R.atan2 R.exp R.sin R.cos⟩
+    ⟨.zn64, _, Compoundn.F64.PN5K.impl R.log R.log1p R.atan2 R.exp R.sin R.cos⟩,
+    ⟨.z32, _, Tgamma.F32.PN0K.impl R.log R.log1p R.atan2 R.exp R.sin R.cos
+      R.sinpi R.cospi R.isSin R.isCos R.sinh R.cosh R.tgamma⟩,
+    ⟨.z64, _, Tgamma.F64.PN8K.impl R.log R.log1p R.atan2 R.exp R.sin R.cos
+      R.sinpi R.cospi R.isSin R.isCos R.sinh R.cosh R.tgamma⟩
   ]
 
 end Mathri.Complex

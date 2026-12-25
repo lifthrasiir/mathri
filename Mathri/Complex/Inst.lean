@@ -25,12 +25,27 @@ public import Mathri.Log10p1.F64.CR.Gen
 public import Mathri.Atan2.F64.CR.ZInst
 public import Mathri.Hypot.F64.CR.Gen
 public import Mathri.Asinh.F64.CR.Gen
+public import Mathri.Tgamma.F64.CR.Gen
 public import Mathri.Pi.F64.RowInst
 public import Mathri.Rootn.F64.FsInst
 
 @[expose] public section
 
 namespace Mathri.Complex
+
+open Mathri.IR
+
+/-- What runs for `tgammaFn`: its name, and a body without a `fail` node, as the program's has none
+(`Mathri.Emit.Lower` asks). -/
+def tgammaName : IR.Fn1D := ⟨"mathri_tgamma_cr", v# 0⟩
+
+/-- The program of `mathri_tgamma_cr`. The printer of the complex functions (`MathriEmitComplex`) calls it
+by its name (`Mathri.Emit.publicCR?`) and never looks into its body, which Lean's interpreter takes many
+minutes to build: `tgammaName` stands for it at run time. The theorems are about this definition. -/
+@[implemented_by tgammaName]
+def tgammaFn : IR.Fn1D := _root_.Mathri.Tgamma.F64.CR.Gen.cr.fn
+
+theorem tgammaFn_name : tgammaFn.name = tgammaName.name := rfl
 
 def reals : Reals where
   exp := Exp.F64.CR.Gen.certified
@@ -52,6 +67,11 @@ def reals : Reals where
   atan2 := Atan2.F64.CR.ZInst.atan2_cr
   hypot := Hypot.F64.CR.Gen.certified
   asinh := Asinh.F64.CR.Gen.asinh_cr
+  tgamma :=
+    { fn := tgammaFn
+      theorem_ := "Mathri.Tgamma.F64.CR.Gen.cr"
+      sound := _root_.Mathri.Tgamma.F64.CR.Gen.cr.sound
+      noFail := _root_.Mathri.Tgamma.F64.CR.Gen.cr.noFail }
   sinpi := _root_.Mathri.Pi.F64.RowInst.sinpi_cr
   cospi := _root_.Mathri.Pi.F64.RowInst.cospi_cr
   rootn := _root_.Mathri.Rootn.F64.FsInst.rootn_p0

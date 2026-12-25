@@ -18,6 +18,7 @@ public import Mathri.Log10.Promise
 public import Mathri.Log10p1.Promise
 public import Mathri.Atan2.Promise
 public import Mathri.Hypot.Promise
+public import Mathri.Tgamma.Promise
 public import Mathri.Expm1.Promise
 public import Mathri.Exp2m1.Promise
 public import Mathri.Exp10m1.Promise
@@ -52,6 +53,7 @@ structure Reals where
   atan2 : Atan2.CertifiedAtan2CR
   hypot : Hypot.CertifiedHypotCR
   asinh : Asinh.CertifiedAsinhCR
+  tgamma : _root_.Mathri.Tgamma.CertifiedTgammaCR
   /-- The one that is not correctly rounded: within an ulp. -/
   rootn : _root_.Mathri.Rootn.CertifiedRootn
   isSin : IsSin sinpi
