@@ -328,8 +328,8 @@ private theorem ten_bounds {X : ℝ} (h : |X| < 297) :
   exact ⟨Mathri.Exp.zpow_le_exp (by push_cast; linarith only [m2, h2, h4]),
     Mathri.Exp.exp_le_zpow (by push_cast; linarith only [m1, h2, h4])⟩
 
-private theorem wordAbs_quick10 : wordAbs wQuickHi10.toNat = 297 := by
-  change wordAbs 0x4072900000000000 = 297
+private theorem wordAbs_quick10 : wordAbs wQuickHi10.toNat = 276 := by
+  change wordAbs 0x4071400000000000 = 276
   unfold wordAbs; norm_num
 
 /-- **`exp10` in two stages is correctly rounded**, given a correctly rounded second stage. -/
@@ -341,7 +341,7 @@ theorem quick10Fn_spec {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 53) T = 
     funext (quick10Fn_run T slow slowName rest name)]
   have hcr := hS.1
   obtain ⟨hcr', hhi, hlo, hnan, hinf, hninf⟩ := hR
-  have hslow : ∀ x : Binary64, (Fin64 x → 297 ≤ |val x|) → quick10F T slow.run rest.run x = rest.run x :=
+  have hslow : ∀ x : Binary64, (Fin64 x → 276 ≤ |val x|) → quick10F T slow.run rest.run x = rest.run x :=
     fun x hx => quickShell_slow (by decide) (by decide) (by decide) wordAbs_quick10 _ _ hx
   obtain ⟨-, hA⟩ := log2_10_mem
   have hA0 : 0 < Real.log 10 / Real.log 2 := div_pos log10_pos Mathri.Real.log2_pos
@@ -353,7 +353,7 @@ theorem quick10Fn_spec {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 53) T = 
     · rw [he]
       obtain ⟨ft, fq, h1, -, hq, hV⟩ := quick10TQ_spec hT hx (hxa.trans (by norm_num))
       obtain ⟨h1, h2⟩ := quick_low (m := -990) (M := 1001) ((two_zpow_pos _).trans_le h1) hq hV
-        (by norm_num) (ten_bounds hxa).1 (ten_bounds hxa).2
+        (by norm_num) (ten_bounds (hxa.trans (by norm_num))).1 (ten_bounds (hxa.trans (by norm_num))).2
       exact quickEnd_spec (c := 21 / 2 ^ 11) (ε := 502 / 100 / 2 ^ 63) (by decide +kernel)
         (by norm_num) (by norm_num) (by norm_num) (by norm_num) ft fq h1 h2 hq
         (by push_cast; exact hV) (hcr x hx h1024)

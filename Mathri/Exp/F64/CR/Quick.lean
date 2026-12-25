@@ -313,8 +313,8 @@ theorem zpow_le_exp {n : ℤ} {X : ℝ} (h : n * Real.log 2 ≤ X) : (2 : ℝ) ^
 theorem exp_le_zpow {n : ℤ} {X : ℝ} (h : X ≤ n * Real.log 2) : Real.exp X ≤ (2 : ℝ) ^ n := by
   rw [← Real.exp_log (two_zpow_pos n), Real.log_zpow]; exact Real.exp_le_exp.2 h
 
-private theorem wordAbs_quickE : wordAbs wQuickHiE.toNat = 685 := by
-  change wordAbs 0x4085680000000000 = 685
+private theorem wordAbs_quickE : wordAbs wQuickHiE.toNat = 637 := by
+  change wordAbs 0x4083e80000000000 = 637
   unfold wordAbs; norm_num
 
 /-- **`exp` in two stages is correctly rounded**, given a correctly rounded second stage. -/
@@ -326,7 +326,7 @@ theorem quickEFn_spec {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 53) T = t
     funext (quickEFn_run T slow slowName rest name)]
   have hcr := hS.1
   obtain ⟨hcr', hhi, hlo, hnan, hinf, hninf⟩ := hR
-  have hslow : ∀ x : Binary64, (Fin64 x → 685 ≤ |val x|) → quickEF T slow.run rest.run x = rest.run x :=
+  have hslow : ∀ x : Binary64, (Fin64 x → 637 ≤ |val x|) → quickEF T slow.run rest.run x = rest.run x :=
     fun x hx => quickShell_slow (by decide) (by decide) (by decide) wordAbs_quickE _ _ hx
   have hL : 6931 / 10000 < Real.log 2 := by have := Real.log_two_gt_d9; linarith only [this]
   refine ⟨fun x hx h1024 => ?_, fun x hx h => ?_, fun x hx h => ?_, fun x hx => ?_, ?_, ?_⟩

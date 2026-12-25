@@ -1,7 +1,7 @@
 /-
 The correctly rounded binary64 `exp10` in two stages, as a MathriIR program and its Lean model:
 
-    if 2^-56 ≤ |x| < 297                      one comparison of the word; excludes NaN, ±∞
+    if 2^-56 ≤ |x| < 276                      one comparison of the word; excludes NaN, ±∞
       s = fma(x, INV, SH);  k = s - SH        INV ≈ 512·log2 10, SH = 1.5·2^52
       r = fma(-k, L2L, fma(-k, L2H, x))       x - k·log10 2/512, |r| ≤ 2^-11.73 (`Mathri.Exp.stepRed`)
       t, tr                                   2^(k/512) from the word of s (`Mathri.Exp2.quickTF`)
@@ -27,8 +27,9 @@ open Mathri.IR Mathri.Exp2 FloatLib.Floats
 open Mathri.F64 (d64)
 open Mathri.Exp (wSH52)
 
-/-- The word of `297`. -/
-def wQuickHi10 : BitVec 64 := 0x4072900000000000#64
+/-- The word of `276`: below, `t·q` has no bit under `2^-1074`, so that no operation of the first stage
+underflows, and with it the exception flags are right. -/
+def wQuickHi10 : BitVec 64 := 0x4071400000000000#64
 /-- The word of `304`, the limit of the fast paths of `pN`, of `in`, and of `cr` without FMA. -/
 def wPnHi10 : BitVec 64 := 0x4073000000000000#64
 /-- `2^-56`, the least `|x|` of the fast paths. -/

@@ -1,7 +1,7 @@
 /-
 The correctly rounded binary64 `exp` in two stages, as a MathriIR program and its Lean model:
 
-    if 2^-54 ≤ |x| < 685                      one comparison of the word; excludes NaN, ±∞
+    if 2^-54 ≤ |x| < 637                      one comparison of the word; excludes NaN, ±∞
       s = fma(x, INV, SH);  k = s - SH        INV ≈ 512/log 2, SH = 1.5·2^52
       r = fma(-k, L2L, fma(-k, L2H, x))       x - k·log 2/512, |r| ≤ 2^-10.52 (`stepRed`)
       t, tr                                   2^(k/512) from the word of s (`Mathri.Exp2.quickTF`)
@@ -25,8 +25,9 @@ namespace Mathri.Exp
 open Mathri.IR Mathri.Exp2 FloatLib.Floats
 open Mathri.F64 (d64)
 
-/-- The word of `685`. -/
-def wQuickHiE : BitVec 64 := 0x4085680000000000#64
+/-- The word of `637`: below, `t·q` has no bit under `2^-1074`, so that no operation of the first stage
+underflows, and with it the exception flags are right. -/
+def wQuickHiE : BitVec 64 := 0x4083e80000000000#64
 /-- The word of `700`, the limit of the fast paths of `pN`, of `in`, and of `cr` without FMA. -/
 def wPnHiE : BitVec 64 := 0x4085e00000000000#64
 /-- `RN(512/log 2)`. -/

@@ -385,8 +385,8 @@ private theorem two_rpow_ge {n : ℤ} {X : ℝ} (h : (n : ℝ) ≤ X) : (2 : ℝ
 private theorem two_rpow_le' {n : ℤ} {X : ℝ} (h : X ≤ n) : (2 : ℝ) ^ X ≤ (2 : ℝ) ^ n := by
   rw [← Mathri.Real.two_rpow_int]; exact Mathri.Real.two_rpow_le h
 
-private theorem wordAbs_quick : wordAbs wQuickHi.toNat = 989 := by
-  change wordAbs 0x408ee80000000000 = 989
+private theorem wordAbs_quick : wordAbs wQuickHi.toNat = 920 := by
+  change wordAbs 0x408cc00000000000 = 920
   unfold wordAbs; norm_num
 
 /-- What a two-stage function is outside the range of its first stage. -/
@@ -410,7 +410,7 @@ theorem quickFn_spec {W : QuickWords} {T : List (BitVec 64)} {c1 c2 c3 c4 : ℚ}
     funext (quickFn_run W T slow slowName rest name)]
   have hcr := hS.1
   obtain ⟨hcr', hhi, hlo, hnan, hinf, hninf⟩ := hR
-  have hslow : ∀ x : Binary64, (Fin64 x → 989 ≤ |val x|) → quickF W T slow.run rest.run x = rest.run x :=
+  have hslow : ∀ x : Binary64, (Fin64 x → 920 ≤ |val x|) → quickF W T slow.run rest.run x = rest.run x :=
     fun x hx => quickShell_slow (by decide) (by decide) (by decide) wordAbs_quick _ _ hx
   refine ⟨fun x hx h1024 => ?_, fun x hx h => ?_, fun x hx h => ?_, fun x hx => ?_, ?_, ?_⟩
   · unfold quickF

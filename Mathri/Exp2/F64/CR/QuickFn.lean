@@ -1,7 +1,7 @@
 /-
 The correctly rounded binary64 `exp2` in two stages, as a MathriIR program and its Lean model:
 
-    if 2^-54 ≤ |x| < 989                      one comparison of the word; excludes NaN, ±∞
+    if 2^-54 ≤ |x| < 920                      one comparison of the word; excludes NaN, ±∞
       s = x + SH;  r = x - (s - SH)           SH = 1.5·2^43: r = x - n/512 exactly, |r| ≤ 2^-10
       v = bits(s)                             ends in n = 512·k + j
       t  = ofBits(T[2·j] + (v <<< 43))        2^k·RN(2^(j/512)) (`QuickTable`)
@@ -14,7 +14,7 @@ The correctly rounded binary64 `exp2` in two stages, as a MathriIR program and i
     else slow(x)
 
 `slow` is a whole correctly rounded `exp2`, called cold. The test feeds only the branch: `y` is
-returned as it is computed. It fails on about 0.8% of the inputs. Below 989, `d` is far enough from
+returned as it is computed. It fails on about 0.8% of the inputs. Below 920, `d` is far enough from
 the subnormal numbers to raise no underflow.
 -/
 module
@@ -39,8 +39,9 @@ structure QuickWords where
 
 /-- The word of `2^-54`. -/
 def wQuickLo : BitVec 64 := 0x3c90000000000000#64
-/-- The word of `989`. -/
-def wQuickHi : BitVec 64 := 0x408ee80000000000#64
+/-- The word of `920`: below, `t·q` has no bit under `2^-1074`, so that no operation of the first stage
+underflows, and with it the exception flags are right. -/
+def wQuickHi : BitVec 64 := 0x408cc00000000000#64
 /-- The word of `1012`, the limit of the fast paths of `pN`, of `in`, and of `cr` without FMA. -/
 def wPnHi : BitVec 64 := 0x408fa00000000000#64
 /-- The word of `1 + 2^-7`, the factor of the rounding test. -/
