@@ -43,9 +43,9 @@
 #endif
 
 #ifdef MATHRI_TEST_RMODE
-static double call_fn(double x) {
+static __typeof__(FN(0.0)) call_fn(double x) {
   fesetround(MATHRI_TEST_RMODE);
-  double y = FN(x);
+  __typeof__(FN(0.0)) y = FN(x);
   fesetround(FE_TONEAREST);
   return y;
 }
@@ -208,7 +208,7 @@ static void *run(void *arg) {
     }
 #endif
 #ifdef MATHRI_TEST_IN
-    mathri_f64_in r = FN(xd);
+    mathri_f64_in r = call_fn(xd);
     j->count++;
     mpfr_set_d(x, xd, MPFR_RNDN); /* exact, +-inf and NaN included */
     int inex = MPFR_F(s, x, MPFR_RNDD);
