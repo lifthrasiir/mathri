@@ -17,7 +17,7 @@ import Mathri.Exp2.F64.CR.Quick
 import Mathri.F64.Err
 import Mathri.F64.Word
 import Mathri.Sinh.F64.CR.TanhQuick
-import Mathri.Sinh.F64.P0.Hyp
+import Mathri.Sinh.F64.Wide
 
 @[expose] public section
 
@@ -63,7 +63,9 @@ theorem tanhP0QFn_spec {T : List (BitVec 64)} (hT : tqTabOK T = true) {slow : Fn
     · rw [he]
       obtain ⟨fT, fl, t0, t1, l1, hV, l2⟩ := tqV hT hx hxl hxa
       rw [zpow_zero, one_mul]
-      refine add_faithful fT fl (t1.trans (by norm_num)) (l1.trans (by norm_num)) (hV.trans ?_)
+      refine add_faithful_big fT fl ((abs_add_le _ _).trans ((add_le_add t1 l1).trans
+        (le_trans (b := (2 : ℝ) ^ (5 : ℤ)) (by norm_num)
+          (zpow_le_zpow_right₀ (by norm_num) (by norm_num))))) (hV.trans ?_)
       have e1 := abs_sub_abs_le_abs_sub (val (a64Sgn (tqTabF T x 0#64) x)) (Real.tanh (val x))
       have e2 := abs_sub (val (a64Sgn (tqTabF T x 0#64) x) + val (tqLF T x) - Real.tanh (val x))
         (val (tqLF T x))

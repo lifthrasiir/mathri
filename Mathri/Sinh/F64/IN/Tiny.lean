@@ -65,7 +65,7 @@ theorem mag_zero {x : Binary64} (hx : Fin64 x) (h0 : val x = 0) :
 /-! ## `sinh` -/
 
 /-- `0 ≤ sinh a - a ≤ (3/4)·a·2^-54` for `0 ≤ a < 2^-26`. -/
-private theorem sinh_sub_small {a : ℝ} (h0 : 0 ≤ a) (h1 : a < 1 / 2 ^ 26) :
+theorem sinh_sub_small {a : ℝ} (h0 : 0 ≤ a) (h1 : a < 1 / 2 ^ 26) :
     |Real.sinh a - a| ≤ 3 / 4 * (a / 2 ^ 54) := by
   have e := abs_le.1 (Mathri.Real.sinh_taylor9 h0 (by linarith only [h1]))
   have ha2 : a ^ 2 ≤ 1 / 2 ^ 52 := by nlinarith only [h0, h1]
