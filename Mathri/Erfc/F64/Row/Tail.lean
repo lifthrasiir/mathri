@@ -42,11 +42,15 @@ def rtLo : ℕ := 0x3e10000000000000
 def rtM : ℕ := 0xc017c00000000000
 def rtD : ℕ := wZero - wBig64
 
+/-- `x`, but `0` from `2^-30` on in magnitude: a huge `x` would overflow in the product by `2/√π`. -/
+def tinyX (x : Binary64) : Binary64 :=
+  if (absW x - BitVec.ofNat 64 rtLo).toNat < 0x7ff0000000000001 - rtLo then f64w 0 else x
+
 /-- `0`, `2`, or `1 - x·RN(2/√π)`. -/
 def erfcEdge (x : Binary64) : Binary64 :=
   if (bits64 x - BitVec.ofNat 64 wZero).toNat < 0x7ff0000000000001 - wZero then f64w 0
   else if (bits64 x - BitVec.ofNat 64 rtM).toNat < 0xfff0000000000001 - rtM then f64w wTwo
-  else f64w wOne64 - x * f64w wC1H
+  else f64w wOne64 - tinyX x * f64w wC1H
 
 /-- `v`, an approximation of `erfc |x|`, or `2 - v` for `x < 0`. -/
 def reflS (v x : Binary64) : Binary64 :=
@@ -76,7 +80,9 @@ def bigCall (x : Exp Γ .f64) : Exp Γ .f64 :=
 
 /-- `erfcEdge` on `[m, ax, ux, x]`. -/
 def erfcEdgeIR : Exp (.u64 :: .u64 :: .u64 :: .f64 :: Γ) .f64 :=
-  .let_ (.sub64 (.f64 wOne64) (.mul64 (v# 3) (.f64 wC1H))) <|
+  .let_ (.sub64 (.f64 wOne64) (.mul64
+    (.ite (.ult (.isub (v# 1) (.word (BitVec.ofNat 64 rtLo))) (.word (BitVec.ofNat 64 (0x7ff0000000000001 - rtLo))))
+      (.f64 0) (v# 3)) (.f64 wC1H))) <|
   .ite (.ult (.isub (v# 3) (.word (BitVec.ofNat 64 wZero))) (.word (BitVec.ofNat 64 (0x7ff0000000000001 - wZero))))
     (.f64 0) <|
   .ite (.ult (.isub (v# 3) (.word (BitVec.ofNat 64 rtM))) (.word (BitVec.ofNat 64 (0xfff0000000000001 - rtM))))
@@ -115,7 +121,8 @@ theorem erfcEdgeIR_eval (x : Binary64) :
       erfcEdge x := by
   unfold erfcEdgeIR
   rw [let_eval]
-  exact ite_eval rfl rfl (ite_eval rfl rfl rfl)
+  exact ite_eval rfl rfl (ite_eval rfl rfl (congrArg (f64w wOne64 - · * f64w wC1H)
+    (ite_eval (P := (absW x - BitVec.ofNat 64 rtLo).toNat < 0x7ff0000000000001 - rtLo) rfl rfl rfl)))
 
 theorem erfcTail0IR_eval (x : Binary64) :
     erfcTail0IR.evalP rwPool (.cons (rcM x) (.cons (absW x) (.cons (bits64 x) (.cons x .nil)))) =
@@ -195,6 +202,13 @@ private theorem edge_tiny {x : Binary64} (hx : Fin64 x) (h : |val x| ≤ 1 / 2 ^
   rw [e2, abs_neg]
   linarith only [e1, hu, hl]
 
+theorem tinyX_eq {x : Binary64} (h : ¬ (rtLo ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 ∧
+    ExecFloat.Binary.toNatBits x % 2 ^ 63 ≤ 0x7ff0000000000000)) : tinyX x = x := by
+  have h3 := ExecFloat.Binary.toNatBits x |>.mod_lt (show 0 < 2 ^ 63 by norm_num)
+  refine ite_eq_right ?_
+  rw [BitVec.toNat_sub, sp64_absW, BitVec.toNat_ofNat]
+  unfold rtLo at h ⊢; omega
+
 /-- The constants, and `1 - x·RN(2/√π)`. -/
 theorem erfcEdge_fin {x : Binary64} (hx : Fin64 x)
     (h : ExecFloat.Binary.toNatBits x % 2 ^ 63 < rtLo ∨
@@ -211,11 +225,13 @@ theorem erfcEdge_fin {x : Binary64} (hx : Fin64 x)
     unfold rtM at h2
     exact c64_two (tail_two hx (by omega) (by unfold wBig64; omega))
   · rw [BitVec.toNat_sub, sp64_bits, BitVec.toNat_ofNat] at h2
-    refine edge_tiny hx (tail_tiny hx ?_)
-    unfold wZero at h1 h
-    unfold rtM at h2
-    unfold wBig64 at h
-    omega
+    have ht : ExecFloat.Binary.toNatBits x % 2 ^ 63 < rtLo := by
+      unfold wZero at h1 h
+      unfold rtM at h2
+      unfold wBig64 at h
+      omega
+    rw [tinyX_eq fun k => absurd ht (not_lt.2 k.1)]
+    exact edge_tiny hx (tail_tiny hx ht)
 
 theorem absW_eq (x : Binary64) :
     absW x = BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x % 2 ^ 63) :=
@@ -353,7 +369,8 @@ private theorem edge_nan {x : Binary64} (hx : ExecFloat.Binary.isNaN x = true) :
   have hw := toNatBits_lt64 x
   unfold erfcEdge
   rw [ite_eq_right (by rw [BitVec.toNat_sub, sp64_bits, BitVec.toNat_ofNat]; unfold wZero; omega),
-    ite_eq_right (by rw [BitVec.toNat_sub, sp64_bits, BitVec.toNat_ofNat]; unfold rtM; omega)]
+    ite_eq_right (by rw [BitVec.toNat_sub, sp64_bits, BitVec.toNat_ofNat]; unfold rtM; omega),
+    tinyX_eq fun k => by omega]
   have hn := nan_mul64 hx (f64w wC1H)
   unfold ExecFloat.Binary.isNaN at *
   rw [ExecFloat.Binary.toModel_hSub]

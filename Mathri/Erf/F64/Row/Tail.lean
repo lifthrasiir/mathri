@@ -4,7 +4,8 @@ The binary64 `erf` where its rows (`Mathri.Erf.erfHeadIR`) end, within an ulp (d
     95.5/16 ≤ |x|, and ±∞:      ±1
     |x| < 2^-30, and NaN:       x·RN(2/√π)
 
-The SPMD versions choose between the two without a branch.
+The SPMD versions choose between the two without a branch, and `x` is `0` in the product where it is not the
+result: a huge one would overflow.
 -/
 module
 
@@ -39,17 +40,22 @@ def erfTail (x : Binary64) : Binary64 :=
 
 /-- The program, on `[ax, ux, x]`. -/
 def erfTailIR : Exp [.u64, .u64, .f64] .f64 :=
-  .let_ (.mul64 (v# 2) (.f64 erC)) <|
-  .ite (.ult (.isub (v# 1) (.word (BitVec.ofNat 64 erLo))) (.word (BitVec.ofNat 64 (0x7ff0000000000001 - erLo))))
-    (.ite (.ult (v# 2) (.word 0x8000000000000000#64)) (.f64 eOne64) (.f64 eMOne64)) (v# 0)
+  .let_ (.ult (.isub (v# 0) (.word (BitVec.ofNat 64 erLo))) (.word (BitVec.ofNat 64 (0x7ff0000000000001 - erLo)))) <|
+  .let_ (.mul64 (.ite (v# 0) (.f64 0) (v# 3)) (.f64 erC)) <|
+  -- [y, large, ax, ux, x]
+  .ite (v# 1) (.ite (.ult (v# 3) (.word 0x8000000000000000#64)) (.f64 eOne64) (.f64 eMOne64)) (v# 0)
 
 theorem erfTailIR_eval (x : Binary64) :
     erfTailIR.evalP rwPool (.cons (absW x) (.cons (bits64 x) (.cons x .nil))) = erfTail x := by
   unfold erfTailIR erfTail
-  rw [let_eval]
-  refine ite_eval rfl (ite_eval ?_ rfl rfl) rfl
-  show decide ((bits64 x).toNat < _) = _
-  rw [sp64_bits]; rfl
+  rw [let_eval, let_eval]
+  refine (ite_eval (P := (absW x - BitVec.ofNat 64 erLo).toNat < 0x7ff0000000000001 - erLo) rfl
+    (ite_eval (P := ExecFloat.Binary.toNatBits x < 0x8000000000000000) ?_ rfl rfl)
+    (congrArg (· * f64w erC) (ite_eval (P := (absW x - BitVec.ofNat 64 erLo).toNat < 0x7ff0000000000001 - erLo)
+      rfl rfl rfl))).trans ?_
+  · show decide ((bits64 x).toNat < _) = _
+    rw [sp64_bits]; rfl
+  · split_ifs <;> rfl
 
 private theorem erC_near : Fin64 (f64w erC) ∧ val (f64w erC) ≤ 2 ∧ 1 ≤ val (f64w erC) ∧
     |val (f64w erC) - 2 / √Real.pi| ≤ 1 / 2 ^ 55 := by
