@@ -53,6 +53,17 @@ Each family in [`Mathri/Registry.lean`](Mathri/Registry.lean) (`Fam`) has two la
 
 A family may be registered in a module of its own, `Mathri/Registry/<Func>.lean`: it imports `Mathri.Registry.Base` and the family's modules and defines `<func>Entries : Entries`, which [`Mathri/Registry/More.lean`](Mathri/Registry/More.lean) lists. `tools/leanw.py python3 tools/mini_emit.py DIR <Func>` prints the C of such modules alone, without building the other programs, and `tools/check_ext.py --c DIR` tests it with `tests/ext_<func>.c` ([`tests/ext.h`](tests/ext.h)).
 
+## Adding a family
+
+A family that stands on its own adds only files, so that several can be written side by side: `Mathri/<Func>/…`, `Mathri/Registry/<Func>.lean`, `docs/<func>.md`, `tests/ext_<func>.c`, its generators and TMD searches in `tools/`; and then its line in `Mathri/Registry/More.lean` and its row in the README.
+
+1. **The promise** (`Mathri/<Func>/Spec.lean`, `Promise.lean`; `Mathri/Rsqrt` is a short model). State the function over `ℝ` by its textbook definition (Mathlib's if there is one), never by the way the program computes it, and every special input: NaN, ±∞, ±0, poles, where the result overflows or underflows. A theorem never says less in silence: an excluded input is named in `doc`.
+2. **binary32.** Compute in binary64 with a relative error around 2<sup>-45</sup> or less, and round once at the end. That is `_p0` with no axiom. The kernel may be `Exp.call` of the body of a proved binary64 program (its theorem gives the error: `exp`, `log`, `expm1`, `log1p`, `erfc`, …), or a table of polynomials with a certificate. A result near a zero of the function needs a relative bound there too: expand around the zero.
+3. **binary32 `_cr` and `_in`** rest on a cell axiom like `Mathri.TMD.erff_cell`: `Mathri/<Func>/F32/CR/TMD.lean`, its list the output of a `tools/tmd_<func>f_cell.c` that has decided *every* input with MPFR. An axiom no search has checked in full is not an option: leave `_cr` out (`Family.noCR`). With `_in` strict, `dirs32` gives `_cr` its directed modes.
+4. **binary64.** No search of hard cases exists for most functions: then no `_cr` and no `_in` (`noCR := some "…"`), and `_p0` is the goal, from a double-double (`Mathri/F64/Dd`, the kernels behind `_cr` and `_p0`) whose last operation is the only rounding that matters. Where that is out of reach, the smallest `N` that is proved.
+5. **Without FMA**: a program with no `fma` node serves both ladders, the simplest choice.
+6. **Test**: `tools/leanw.py python3 tools/mini_emit.py build/mini <Func> && tools/check_ext.py --c build/mini <func>`. The reference is written from the definition, independently of the program.
+
 ## Building the proofs
 
 `tools/setup_cloud.sh` sets up a fresh Linux machine (Lean, Mathlib's cache, MPFR, `.venv`).
