@@ -6,6 +6,8 @@ Each function has its public names: `mathri_<f>_p0` (faithful, no axiom) and `ma
 
 On an Apple M4, `|x| ≤ π/2`, measured as in [timings.md](timings.md). Latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ).
 
+The cells with FMA of `_p0` and `_in`, in every mode, and those of `_cr` in the directed modes, which come from `_in`, are of the programs before [those on tables](#on-the-tables-of-cr) and wait for a new measurement; `_p5` and `_p2` with FMA have none yet.
+
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
 | Apple `sinh` | 59.7 / 15.5 | 59.6 / 15.0 | 59.5 / 15.0 | 59.6 / 15.0 |
@@ -146,6 +148,26 @@ The bias of the shifter halves both exponentials, and the word of `e^-x` comes f
     y, if |y| - (|d| + 1.5·2^-53·|l| + 2^-100) = |y|
 
 (for `x > 0`; the program puts the sign of `x` on `T`, `Tl` and `r`). It is the addition formula `tanh(c + r) = T + (1 - T²)·τ/(1 + T·τ)`, `τ = tanh r`, written as `A·r·(1 + g)`: `g` stays below `1/30`, so the rounding of the quotient and of its two sides costs a quarter of a unit of `l`. `T + l` is within `1.45·2^-53·|l| + 2^-101` of `tanh x` (`tq_err`, [`TanhQuickErr.lean`](../Mathri/Sinh/F64/CR/TanhQuickErr.lean)); the largest error found is 0.78 of the test's width. The gap below `|y|` is at most the gap above, so one subtraction tests both sides (`rn_gap`, `tqEnd_spec`). The kernel checks the table ([`tools/synth_tanh64_quick.py`](../tools/synth_tanh64_quick.py)) against the 256th powers of an exponential series (`tqTabOK`). Timings on an x86 machine: [exp2.md](exp2.md#its-effect-on-x86).
+
+### On the tables of `cr`
+
+With FMA, `p0` and the tiers below it run on the tables and reductions of [the first stages of `cr`](#the-first-stages-of-cr), with no axiom. Each has one test of the word of `|x|`, no other branch, and the earlier `p0` program (above) as a cold call on the other inputs.
+
+* `mathri_sinh_p0`, `mathri_cosh_p0` (`Mathri/Sinh/F64/P0/Hyp.lean`) and `mathri_tanh_p0` (`P0/TanhQuick.lean`) are the first stages without their rounding tests, on the same ranges: `h + l` lies within `4.83·2^-63·cosh x` of `sinh x` or `cosh x` (`quickSinhV`, `quickCoshV`), and `Ts + l` within `1.45·2^-53·|l| + 2^-101` of `tanh x` (`tqV`), so the last addition is faithful (`add_faithful`). The largest errors against MPFR on 2·10^6 random inputs per range are 0.516, 0.503 and 0.508 ulp.
+* `mathri_sinh_p5` and `mathri_cosh_p5` (`Mathri/Sinh/F64/P5/`) are within 32 ulp, on `17/256 ≤ |x| < 40` and `2^-26 ≤ |x| < 40`. They read `2^(±n/512)/2` to nearest from the table of `exp_cr`, one word each, and apply the addition theorem in plain binary64:
+
+      a = tp - tm,  b = tp + tm        (sinh; exchanged for cosh)
+      y = fma(r, fma(r, fma(b·r, 1/6, a·C2), b), a)
+
+  `C2 = 1/2 + 17·2^-30` spreads the error of `cosh r ≈ 1 + C2·r²` evenly, at most 13.6 ulp; the rest is the rounding of the table and of `a`, up to 16 times as large for `sinh` near `17/256`, where `tp` and `tm` cancel (`h5Sinh_spec`, `h5Cosh_spec`). The largest errors found are 16.3 and 14.8 ulp.
+* `mathri_tanh_p2_tab` (`Mathri/Sinh/F64/P2/TanhTab.lean`) is within 4 ulp on `1/16 ≤ |x| < 4`: from the row of `x`, `T ≈ tanh c` and `A ≈ 1 - tanh² c`, and `r = x - c`,
+
+      n = r·(1 + P1·r²),  q = 1 + Q1·r²
+      y = T + A·n/(q + T·n)
+
+  with `P1` and `Q1`, near `1/15` and `2/5`, fitted to the rows' widths and units. It has the one division of `cr`. The largest error found is 1.59 ulp.
+
+`cosh_p2` stays under the `_p2` names of the SPMD versions, where no lookup beats two; `sinh_p2` and `tanh_p2` are work versions with FMA. In the directed modes the programs run `sha`, `cha` and `tha` as before (`Mathri/Sinh/F64/AnyMode/TabInst.lean`).
 
 ### The second stages of `cr`
 
@@ -307,7 +329,15 @@ In a directed mode `x·2^ie` by the word, `th2·D`, the scaling by `1/2` and the
 
 ## Interval versions
 
-`mathri_sinh_in`, `mathri_cosh_in` and `mathri_tanh_in` (`Mathri/Sinh/F64/IN/`, theorems `Mathri.Sinh.F64.IN.Inst.sinh_in`, `cosh_in`, `tanh_in`) return an enclosure `[lo, hi]` of f(x) with no finite binary64 strictly inside (`SinhSpec64In`, `CoshSpec64In`, `TanhSpec64In`). They share one shell on `a = |x|` (`Mathri.Sinh.hypInFnG`): a binary64 `z` that truncates f(a) strictly (`TruncOK`: RZ(f(a)), or f(a) itself), then `endsSF(±z, bits(±z))`, with the sign of `x` for `sinh` and `tanh`:
+With FMA, `mathri_sinh_in`, `mathri_cosh_in` and `mathri_tanh_in` (`Mathri.Sinh.F64.IN.GenSinh`, `GenCosh` and `GenTanh`) begin with the kernels of [the first stages of `cr`](#the-first-stages-of-cr) and the neighbour test ([optimizing.md](optimizing.md)), with no axiom: for the kernel value `h + l`, `lo = h + (l - w)` and `hi = h + (l + w)` are the ends when they are adjacent in one binade.
+
+    cosh:  w = half a unit of S, less 6/512 of it                        (`Mathri.F64.nbr_ab`)
+    sinh:  w = half a unit of h, less S·0x1.64p-61, S ≈ cosh x           (`Mathri.F64.nbr_abg`)
+    tanh:  w = half a unit of T, less |l|·2.5·2^-53 + 2^-99
+
+For `sinh` and `tanh` the error against the unit changes much over the range, so `w` takes the bound of each input (`Mathri/F64/NbrG.lean`). The inputs that the test rejects, and those outside the ranges of the first stages, run the programs described below, called cold; without FMA they are the whole function.
+
+`mathri_sinh_in`, `mathri_cosh_in` and `mathri_tanh_in` of `Mathri/Sinh/F64/IN/Inst.lean` (theorems `Mathri.Sinh.F64.IN.Inst.sinh_in`, `cosh_in`, `tanh_in`) return an enclosure `[lo, hi]` of f(x) with no finite binary64 strictly inside (`SinhSpec64In`, `CoshSpec64In`, `TanhSpec64In`). They share one shell on `a = |x|` (`Mathri.Sinh.hypInFnG`): a binary64 `z` that truncates f(a) strictly (`TruncOK`: RZ(f(a)), or f(a) itself), then `endsSF(±z, bits(±z))`, with the sign of `x` for `sinh` and `tanh`:
 
     |x| < 2^-26     sinh: endsSF(x, bits(x)) = [x, x⁺] for x > 0        (sinh x - x has the sign of x)
                     tanh: endsSF(x, bits(-x)) = [x⁻, x] for x > 0       (tanh x - x that of -x)

@@ -4,6 +4,8 @@
 
 On an Apple M4, `|x| ≤ π/2`, measured as in [timings.md](timings.md). Latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ).
 
+The round-to-nearest cells with FMA of `sinhf_in` and `coshf_in` are of the programs before [the table ones](#interval-version) and wait for a new measurement; `coshf_p0` and `sinhf_p5` with FMA have none yet in scalar code.
+
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
 | Apple `sinhf` | 42.1 / 11.8 | 42.1 / 11.9 | 42.1 / 12.0 | 42.2 / 12.0 |
@@ -114,6 +116,15 @@ The bounds hold with no axiom (`Mathri.Sinh.F32.P2.GenSinh.sinhf_p2`, `GenCosh.c
 
 Exhaustively (all 2<sup>32</sup> inputs, round-to-nearest) the largest errors are 1.48 ulp (`sinhf_p2`), 1.45 ulp (`coshf_p2`) and 3.47 ulp (`tanhf_p3`).
 
+### `mathri_coshf_p0_tab`, `mathri_sinhf_p5`
+
+With FMA the scalar `mathri_coshf_p0` and `mathri_sinhf_p5` (`mathri_coshf_p0_tab` is the program's name) take the reduction and the table of the `_cr` programs on `2^-7 ≤ |x| < 255/128`, `x = k/128 + r` with `|r| ≤ 2^-8` in round-to-nearest, and shorten the addition theorem to a quadratic in binary64 ([`Mathri/Sinh/F32/Quad.lean`](../Mathri/Sinh/F32/Quad.lean)):
+
+    A, B = cosh, sinh of k/128           (sinhf: exchanged)
+    y = fma(r, fma(A, r/2, B), A)        A·(1 + r²/2) + B·r
+
+The missing term `B·r³/6` is within `2^-26·cosh x` for `coshf`, which stays faithful, and within `24·2^-24·|sinh x|` for `sinhf`, which is within 32 ulp (`quadC_spec`, `quadS_spec`). Up to 88 they run the second path of `_cr`, whose error bound needs no axiom, and elsewhere and in the other rounding modes `mathri_coshf_p0` of [`Mathri/Sinh/F32/P0/Inst.lean`](../Mathri/Sinh/F32/P0/Inst.lean) and `mathri_sinhf_p0_any`. Exhaustively the largest errors are 0.647 ulp (`coshf`, at `0x1.fd0014p+0`) and 11.06 ulp (`sinhf`, at `0x1.806a1ap-7`).
+
 ### `mathri_tanhf_p6`, `mathri_tanhf_p17`
 
 No exponential: one approximation of `tanh` itself on `[0, Xc]`, clamped above, in binary32 arithmetic with FMA and no branch on finite inputs (`Mathri/Sinh/F32/P6`, `P17`). With `a = |x|` and `a' = min(a, Xc)`, `s = a'·a'`:
@@ -209,7 +220,9 @@ So without FMA `mathri_<f>_cr` runs the dual program, and its SPMD versions run 
 
 `mathri_sinhf_in`, `mathri_coshf_in` and `mathri_tanhf_in` return strict enclosures `[lo, hi]` of their functions in every rounding mode (`SinhSpec32In`, `CoshSpec32In`, `TanhSpec32In` in `Mathri/Sinh/Spec.lean`; theorems `Mathri.Sinh.F32.IN.Inst.{S,C,T}.spec` in [`Mathri/Sinh/F32/IN/Inst.lean`](../Mathri/Sinh/F32/IN/Inst.lean)), with no rounding-mode guard (`Mathri.Registry.anyModesIn`).
 
-`mathri_sinhf_in` and `mathri_coshf_in` test the mode once (`Mathri.F32.dualInFn`) and run one of two whole programs. In round-to-nearest-even they run the earlier programs of [`Mathri/Sinh/F32/IN/InstRN.lean`](../Mathri/Sinh/F32/IN/InstRN.lean), where they are faster (theorems `Mathri.Sinh.sinhInFn_spec`, `coshInFn_spec` in [`Mathri/Sinh/F32/IN/Spec.lean`](../Mathri/Sinh/F32/IN/Spec.lean)): the binary64 kernels of the table `mathri_<f>_cr` without the final rounding, run on `|x|` (and negated for a negative `x` in the odd `sinh`), inside the interval shell of [`mathri_sinf_in`](sinf.md#interval-version) (`absInShell`, [`Mathri/Sinh/F32/IN/Fn.lean`](../Mathri/Sinh/F32/IN/Fn.lean)). Below 2<sup>-12</sup> the ends need no kernel ([`Mathri/Real/HypTiny.lean`](../Mathri/Real/HypTiny.lean)):
+With FMA, `mathri_sinhf_in` and `mathri_coshf_in` ([`Mathri/Sinh/F32/IN/GenSinh.lean`](../Mathri/Sinh/F32/IN/GenSinh.lean), `GenCosh.lean`) run in round-to-nearest-even the two table kernels of the `_cr` programs ([Correct rounding](#correct-rounding)), whose errors, at most `13·2^-52` relatively, are proved with no axiom, and the binary32 neighbour test ([`Mathri/F32/NbrFast.lean`](../Mathri/F32/NbrFast.lean), [optimizing.md](optimizing.md)): with `w` half a binary32 unit of the kernel value `y`, less `17·2^-27` of it, the ends are the binary32 `y - w` and `y + w` when they are adjacent in one binade. The test rejects about one input in `2^23`; those, and the inputs outside `2^-7 ≤ |x| < 88`, run the FMA-free program below. The same program for `tanhf`, `GenTanh.lean`, is faster in scalar code and slower on 4 and 8 lanes than `mathri_tanhf_in`, which stays as it was.
+
+Without FMA, `mathri_sinhf_in` and `mathri_coshf_in` test the mode once (`Mathri.F32.dualInFn`) and run one of two whole programs. In round-to-nearest-even they run the earlier programs of [`Mathri/Sinh/F32/IN/InstRN.lean`](../Mathri/Sinh/F32/IN/InstRN.lean), where they are faster (theorems `Mathri.Sinh.sinhInFn_spec`, `coshInFn_spec` in [`Mathri/Sinh/F32/IN/Spec.lean`](../Mathri/Sinh/F32/IN/Spec.lean)): the binary64 kernels of the table `mathri_<f>_cr` without the final rounding, run on `|x|` (and negated for a negative `x` in the odd `sinh`), inside the interval shell of [`mathri_sinf_in`](sinf.md#interval-version) (`absInShell`, [`Mathri/Sinh/F32/IN/Fn.lean`](../Mathri/Sinh/F32/IN/Fn.lean)). Below 2<sup>-12</sup> the ends need no kernel ([`Mathri/Real/HypTiny.lean`](../Mathri/Real/HypTiny.lean)):
 
 - `sinh x` lies strictly between `x` and its neighbour away from zero (`x < sinh x ≤ x + x³/2` for `x > 0`);
 - `cosh x` lies strictly between `1` and its successor (`1 < cosh x < 1 + 2^-23` for `x ≠ 0`).
