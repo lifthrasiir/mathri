@@ -65,10 +65,10 @@ The present programs beside those they replaced under the same names, in round-t
 | `mathri_hypot_p1_x4` | `_p0` | 13.3 / 0.96 → 7.84 / 0.75 | 13.3 / 0.97 → 8.03 / 0.75 |
 | `mathri_hypot_p1_x8` | `_p0` | 19.7 / 0.81 → 13.7 / 0.81 | 19.1 / 0.81 → 14.3 / 0.81 |
 | `mathri_hypot_p45` | `_p45` | 10.2 / 3.42 → 7.77 / 1.50 | 10.0 / 3.36 → 8.00 / 1.50 |
-| `mathri_hypot_in` | the table and the exact cases | 19.2 / 7.21 → 13.0 / 4.96 | 19.2 / 7.25 → 12.4 / 4.67 |
-| `mathri_hypot_in_x2` | the table and the exact cases | 21.3 / 5.94 → 13.9 / 4.49 | 21.2 / 5.87 → 13.8 / 2.81 |
-| `mathri_hypot_in_x4` | the table and the exact cases | 23.8 / 4.22 → 14.9 / 2.49 | 23.8 / 3.66 → 14.7 / 1.60 |
-| `mathri_hypot_in_x8` | the table and the exact cases | 34.2 / 2.90 → 23.8 / 1.58 | 34.2 / 2.65 → 23.6 / 1.31 |
+| `mathri_hypot_in` | the table and the exact cases | 19.2 / 7.24 → 13.0 / 4.95 | 19.2 / 7.25 → 12.4 / 4.66 |
+| `mathri_hypot_in_x2` | the table and the exact cases | 21.4 / 5.96 → 13.9 / 4.62 | 21.2 / 5.88 → 13.8 / 2.82 |
+| `mathri_hypot_in_x4` | the table and the exact cases | 23.7 / 4.19 → 14.9 / 2.50 | 23.8 / 3.67 → 14.7 / 1.58 |
+| `mathri_hypot_in_x8` | the table and the exact cases | 34.4 / 2.89 → 23.8 / 1.56 | 34.6 / 2.67 → 23.4 / 1.30 |
 
 ## Programs
 
@@ -79,7 +79,7 @@ Five programs (`Mathri.Registry.hypot`), and the interval version `mathri_hypot_
 | `_cr` | `mathri_hypot_cr` | `Mathri.Hypot.F64.nFastFn_spec`; without FMA `Mathri.Hypot.F64.crFastFn_spec` |
 | `_p0` | `mathri_hypot_p0` | `Mathri.Hypot.F64.p0QFn_spec`; without FMA `Mathri.Hypot.F64.hypotP0_spec` |
 | `_p1` … `_p48` | `mathri_hypot_p1` | `Mathri.Hypot.F64.p1Fn_spec` |
-| `_p45` … `_p48`, SPMD on x86 or without FMA | `mathri_hypot_p45` | `Mathri.Hypot.F64.hypotP45_spec` |
+| `_p45` … `_p48`, SPMD on x86 | `mathri_hypot_p45` | `Mathri.Hypot.F64.hypotP45_spec` |
 | `_p49` … `_p51` | `mathri_hypot_p49` | `Mathri.Hypot.F64.hypotP49_spec` |
 
 `mathri_hypot_cr` and `mathri_hypot_p0` use FMA; their FMA-free variants (`crNoFma` in `Mathri/Hypot/F64/CR/Gen.lean`, `p0NoFma` in `Mathri/Hypot/F64/P0/Gen.lean`) have the same names and promises. The other three use no FMA.
@@ -177,8 +177,9 @@ without a fast path, cold.
 `mathri_hypot_p1` (`Mathri/Hypot/F64/P1/Fn.lean`) is `√(x·x + y·y)` in the same range (`gateF` in `F64/Gate.lean`, a
 test of words, so that no square overflows), without FMA. The three roundings below the root move it by at most one ulp
 (`Mathri.Hypot.sqrt_sum_real`), and a real within one ulp rounds to within two, also across a power of two
-(`Mathri.F64.rn_two`). It serves both ladders up to `_p48`, but for the SPMD versions of `_p45` on x86 and without FMA:
-eight square roots of AVX-512 are slower than the four lines of `mathri_hypot_p45`.
+(`Mathri.F64.rn_two`). It serves every name up to `_p48`, but for SPMD versions on x86: from `_p45` on, eight square
+roots of AVX-512 are slower than the four lines of `mathri_hypot_p45`; and without FMA `mathri_hypot_p0` serves `_p1` to
+`_p44`, since without AVX2 GCC compares the lanes of two range tests one by one.
 
 ### Interval version
 
@@ -194,7 +195,8 @@ With FMA and in round-to-nearest, `mathri_hypot_in` (`Mathri/Hypot/F64/IN/Quick.
 Neighbours on the two sides of `h` enclose it strictly (`Mathri.F64.NbrS`). About 0.8% of the pairs take the cold call,
 and so do those whose norm is a binary64 or as close to one.
 
-The other program, for these, for the other modes and without FMA:
+Out of the range it calls the part of that program without a fast path, which tells a NaN by its word: a comparison of
+floats would raise invalid. The program, for the rest, for the other modes and without FMA:
 
 `mathri_hypot_in` (`Mathri/Hypot/F64/IN/`) runs the cases of `mathri_hypot_cr`, each returning its result `c = RN(h)` together with a word `e` whose sign is that of `h - c` (`inCore` in `IN/Core.lean`), inside the same shell with both ends (`hShellI`):
 

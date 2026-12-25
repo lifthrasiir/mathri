@@ -6,10 +6,11 @@ no table, no division, the squares in any order) and the neighbour test (`Mathri
     th = √r, d, y0                      th + d·y0 within 2^-8.05 ulp of h = √(x² + y²) (`n_close`)
     w = half a unit of th, less a 2^-7th part
     lo = th + fma(d, y0, -w);  hi = th + fma(d, y0, w)
-    [lo, hi] if they are neighbours in one binade, else slow(x, y)
+    [lo, hi] if they are neighbours in one binade, else slow(x, y);  out(x, y) out of the range
 
-`slow` is a whole `hypot_in`, called cold: on about 0.8% of the pairs, on those whose norm is a binary64
-or as close to one (`y = 0`, `|y|` far below `|x|`), and out of the range.
+`slow` and `out` are whole `hypot_in`s, called cold: `slow` on about 0.8% of the pairs and on those whose
+norm is a binary64 or as close to one (`y = 0`, `|y|` far below `|x|`). `out`, which takes the NaN, must
+decide them by their words: a comparison of floats would raise invalid.
 -/
 module
 
@@ -45,13 +46,13 @@ def nEnds (x y : Binary64) : Binary64 × Binary64 :=
     nTh x y + ExecFloat.Binary.fma (nD x y) (nY (nR x y)) (nbrHalf wNbrH (nTh x y)))
 
 /-- The Lean model. -/
-def nInF (slow : Binary64 → Binary64 → Binary64 × Binary64) (x y : Binary64) : Binary64 × Binary64 :=
+def nInF (out slow : Binary64 → Binary64 → Binary64 × Binary64) (x y : Binary64) : Binary64 × Binary64 :=
   if nGate x y then
-    if fRange (nR x y) then nbrSelS (nEnds x y) (slow x y) else slow x y
-  else slow x y
+    if fRange (nR x y) then nbrSelS (nEnds x y) (slow x y) else out x y
+  else out x y
 
 /-- The program past the test of the arguments. -/
-def nInBodyIR (slow : Fn2DI) (slowName : String) : Exp [.f64, .f64] (.tup [.f64, .f64]) :=
+def nInBodyIR (out slow : Fn2DI) (outName slowName : String) : Exp [.f64, .f64] (.tup [.f64, .f64]) :=
   -- [y, x]; x2: [x2, y, x]
   .let_ (.mul64 (v# 1) (v# 1))
   -- y2: [y2, x2, y, x]
@@ -68,17 +69,17 @@ def nInBodyIR (slow : Fn2DI) (slowName : String) : Exp [.f64, .f64] (.tup [.f64,
     -- hi: [hi, lo, w, d, …]
     (.let_ (.add64 (v# 9) (.fma64 (v# 2) (v# 3) (v# 1)))
       (nbrEndSIR (slow.cold slowName (v# 15) (v# 14)))))))
-    (slow.cold slowName (v# 4) (v# 3)))))
+    (out.cold outName (v# 4) (v# 3)))))
 
 /-- The program. -/
-def nInFn (slow : Fn2DI) (slowName name : String) : Fn2DI := ⟨name,
+def nInFn (out slow : Fn2DI) (outName slowName name : String) : Fn2DI := ⟨name,
   .ite (.expect (.ult (.or (gateIR (v# 1)) (gateIR (v# 0))) (.word 0x8000000000000000#64)) true)
-    (nInBodyIR slow slowName) (slow.cold slowName (v# 1) (v# 0))⟩
+    (nInBodyIR out slow outName slowName) (out.cold outName (v# 1) (v# 0))⟩
 
-private theorem nInBody_eval (slow : Fn2DI) (slowName : String) (x y : Binary64) :
-    (nInBodyIR slow slowName).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons x .nil)) =
-      ((if fRange (nR x y) then nbrSelS (nEnds x y) (slow.run x y) else slow.run x y).1,
-        (if fRange (nR x y) then nbrSelS (nEnds x y) (slow.run x y) else slow.run x y).2, ()) := by
+private theorem nInBody_eval (out slow : Fn2DI) (outName slowName : String) (x y : Binary64) :
+    (nInBodyIR out slow outName slowName).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons x .nil)) =
+      ((if fRange (nR x y) then nbrSelS (nEnds x y) (slow.run x y) else out.run x y).1,
+        (if fRange (nR x y) then nbrSelS (nEnds x y) (slow.run x y) else out.run x y).2, ()) := by
   unfold nInBodyIR nLetsIR
   simp only [Exp.evalP, Env.get, decide_eq_true_eq]
   by_cases h : fRange (nR x y)
@@ -88,8 +89,8 @@ private theorem nInBody_eval (slow : Fn2DI) (slowName : String) (x y : Binary64)
   · rw [ite_eq_right h]
     exact ite_eq_right (show ¬ _ < _ from h)
 
-theorem nInFn_run (slow : Fn2DI) (slowName name : String) (x y : Binary64) :
-    (nInFn slow slowName name).run x y = nInF slow.run x y := by
+theorem nInFn_run (out slow : Fn2DI) (outName slowName name : String) (x y : Binary64) :
+    (nInFn out slow outName slowName name).run x y = nInF out.run slow.run x y := by
   have e : ∀ (b c : Exp [.f64, .f64] (.tup [.f64, .f64])),
       (Exp.ite (.expect (.ult (.or (gateIR (v# 1)) (gateIR (v# 0))) (.word 0x8000000000000000#64))
         true) b c).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons x .nil)) =
@@ -281,13 +282,14 @@ private theorem nEnds_encl {x y : Binary64} (h : fRange (nR x y))
   refine mul_le_mul_of_nonneg_right ?_ t0.le
   norm_num
 
-/-- **The program encloses strictly**, given a slow path that does. -/
-theorem nInFn_spec {slow : Fn2DI} (hS : HypotSpec64In slow.run) (slowName name : String) :
-    HypotSpec64In (nInFn slow slowName name).run := by
-  rw [show (nInFn slow slowName name).run = nInF slow.run from
-    funext₂ (nInFn_run slow slowName name)]
-  obtain ⟨hin, ⟨a1, a2, a3⟩, ⟨b1, b2, b3⟩⟩ := hS
-  have off : ∀ {x y : Binary64}, ¬ fRange (nR x y) → nInF slow.run x y = slow.run x y := fun h => by
+/-- **The program encloses strictly**, given slow paths that do. -/
+theorem nInFn_spec {out slow : Fn2DI} (hO : HypotSpec64In out.run) (hS : HypotSpec64In slow.run)
+    (outName slowName name : String) : HypotSpec64In (nInFn out slow outName slowName name).run := by
+  rw [show (nInFn out slow outName slowName name).run = nInF out.run slow.run from
+    funext₂ (nInFn_run out slow outName slowName name)]
+  have hsl := hS.1
+  obtain ⟨hin, ⟨a1, a2, a3⟩, ⟨b1, b2, b3⟩⟩ := hO
+  have off : ∀ {x y : Binary64}, ¬ fRange (nR x y) → nInF out.run slow.run x y = out.run x y := fun h => by
     unfold nInF; rw [ite_eq_right h, ite_self]
   have nan : ∀ {x : Binary64}, IsInf64 x → ¬ Fin64 x := by
     rintro x (h | h) <;> subst h <;> decide
@@ -308,7 +310,7 @@ theorem nInFn_spec {slow : Fn2DI} (hS : HypotSpec64In slow.run) (slowName name :
     ⟨fun x y h => ?_, fun x y h h' => ?_, fun x y fx fy hx hy => ?_⟩⟩
   · unfold nInF
     split_ifs with hg hr
-    · exact nbrSelS_enclX (nEnds_encl hr) (hin x y fx fy)
+    · exact nbrSelS_enclX (nEnds_encl hr) (hsl x y fx fy)
     · exact hin x y fx fy
     · exact hin x y fx fy
   · simp only [off (oInf h)]; exact a1 x y h

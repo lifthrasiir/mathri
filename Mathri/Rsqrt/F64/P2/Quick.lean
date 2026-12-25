@@ -27,18 +27,24 @@ set_option exponentiation.threshold 2000
 /-- The model. -/
 def sideF (slow : Binary64 → Binary64) (x : Binary64) : Binary64 := if fRange x then fP x else slow x
 
-/-- The program. -/
+/-- The program. The arm computes on `z = x` in the range and on `1` out of it, where an SPMD version
+runs it too: `√x·(1/x)` would raise invalid at `±0` and overflow at a subnormal `x`. -/
 def sideFn (slow : Fn1D) (slowName name : String) : Fn1D := ⟨name,
-  .ite (.expect (.ult (.isub (.bits64 (v# 0)) (.word 0x07b0000000000000#64))
-      (.word 0x76c0000000000000#64)) true)
-    (.mul64 (.sqrt64 (v# 0)) (.div64 (.f64 wOne64) (v# 0)))
-    (slow.cold slowName (v# 0))⟩
+  -- c: [c, x]
+  .let_ (.ult (.isub (.bits64 (v# 0)) (.word 0x07b0000000000000#64)) (.word 0x76c0000000000000#64))
+  (.ite (.expect (v# 0) true)
+    -- z: [z, c, x]
+    (.let_ (.ite (v# 0) (v# 1) (.f64 wOne64))
+      (.mul64 (.sqrt64 (v# 0)) (.div64 (.f64 wOne64) (v# 0))))
+    (slow.cold slowName (v# 1)))⟩
 
 theorem sideFn_run (slow : Fn1D) (slowName name : String) (x : Binary64) :
     (sideFn slow slowName name).run x = sideF slow.run x := by
   unfold sideFn sideF Fn1D.run Exp.eval
   simp only [Exp.evalP, Env.get, decide_eq_true_eq]
-  rfl
+  by_cases h : fRange x
+  · rw [ite_eq_left h, ite_eq_left (show _ < _ from h), ite_eq_left (show _ < _ from h)]; rfl
+  · rw [ite_eq_right h, ite_eq_right (show ¬ _ < _ from h)]; rfl
 
 /-- **The program is within 4 ulp**, given a slow path that is. -/
 theorem sideFn_spec {slow : Fn1D} (hS : RsqrtSpec64 slow.run 2) (slowName name : String) :
