@@ -170,8 +170,36 @@ theorem haInner {Q : Binary64 → Binary64} {ε L : ℝ} (hQ : HalfQ Q ε) (hL :
 /-- `2^k`. -/
 def haP (kk : BitVec 64) : Binary64 := ExecFloat.Binary.ofNatBits (kk <<< 52).toNat
 
-/-- `k`. -/
-def haK (kk : BitVec 64) : Binary64 := cvt64F (kk - 1023#64)
+/-- `2^52 + 1023`. -/
+def wMag : Nat := 0x43300000000003ff
+
+/-- `k`: `2^52 + kk`, whose low bits are `kk`, minus `2^52 + 1023`. The conversion of a word takes nine instructions
+in a vector with AVX2, and these are two on every target. -/
+def haK (kk : BitVec 64) : Binary64 := ExecFloat.Binary.ofNatBits (kk + 0x4330000000000000#64).toNat - d64 wMag
+
+private theorem haK_spec {kk : BitVec 64} {k : ℕ} (hk : kk.toNat = k + 1023) (h1 : k ≤ 1000) :
+    Fin64 (haK kk) ∧ val (haK kk) = k := by
+  have hw : (kk + 0x4330000000000000#64).toNat = 0x43300000000003ff + k := by
+    rw [BitVec.toNat_add, hk]; simp only [BitVec.toNat_ofNat]; omega
+  obtain ⟨fa, va⟩ := Mathri.Log.lf_word_fin (a := 0x43300000000003ff + k) (by omega) (by omega)
+  have hv : wordAbs (0x43300000000003ff + k) = 2 ^ 52 + 1023 + (k : ℝ) := by
+    unfold wordAbs
+    rw [show (0x43300000000003ff + k) % 2 ^ 52 = 1023 + k by omega,
+      show (0x43300000000003ff + k) / 2 ^ 52 = 1075 by omega]
+    push_cast; norm_num; ring
+  obtain ⟨fm, vm⟩ := of_decodes (w := wMag) (q := 2 ^ 52 + 1023) (by decide +kernel)
+  push_cast at vm
+  have e : val (ExecFloat.Binary.ofNatBits (0x43300000000003ff + k) : Binary64) - val (d64 wMag) = (k : ℤ) := by
+    rw [va, hv, show val (d64 wMag) = _ from vm]; push_cast; ring
+  have hk' : (k : ℝ) ≤ 1000 := by exact_mod_cast h1
+  unfold haK
+  rw [hw]
+  have f := sub_fin fa fm (by
+    refine (congrArg abs e).trans_le ?_
+    push_cast
+    rw [abs_of_nonneg (Nat.cast_nonneg k)]; exact hk'.trans (by norm_num))
+  refine ⟨f, (sub_exact f ?_).trans (e.trans (by push_cast; rfl))⟩
+  rw [e]; exact onGrid_int k (by rw [Nat.abs_cast]; exact_mod_cast (by omega : k < 2 ^ 53))
 
 /-- A positive normal binary64 in `[2^-1000, 2^1000]` as `2^e·(1 + f)`, and its word. -/
 theorem word_split {x : Binary64} (hx : Fin64 x) (h0 : (2 : ℝ) ^ (-1000 : ℤ) ≤ val x) :
@@ -205,13 +233,10 @@ theorem haPK_spec {kk : BitVec 64} {k : ℕ} (hk : kk.toNat = k + 1023) (h1 : k 
     Fin64 (haP kk) ∧ val (haP kk) = 2 ^ (k : ℤ) ∧ Fin64 (haK kk) ∧ val (haK kk) = k := by
   have hw : (kk <<< 52).toNat = (k + 1023) * 2 ^ 52 := by
     rw [BitVec.toNat_shiftLeft, hk, Nat.shiftLeft_eq]; omega
-  have hs : (kk - 1023#64).toNat = k := by
-    rw [BitVec.toNat_sub, hk]; simp only [BitVec.toNat_ofNat]; omega
   obtain ⟨f1, v1⟩ := Mathri.Log.lf_word_fin (a := (k + 1023) * 2 ^ 52) (by omega) (by omega)
-  obtain ⟨f2, v2⟩ := Mathri.Log2.cvt_small (a := kk - 1023#64) (by omega)
-  rw [hs] at v2
+  obtain ⟨f2, v2⟩ := haK_spec hk h1
   rw [Mathri.Log.lf_wordAbs_exp, show (((k + 1023 : ℕ) : ℤ) - 1023) = k by push_cast; ring] at v1
-  unfold haP haK
+  unfold haP
   rw [hw]
   exact ⟨f1, v1, f2, v2⟩
 

@@ -35,7 +35,7 @@ open Mathri.IR Mathri.F32 FloatLib.Floats
 def hSgnIR {Γ : List Ty} (y x : Exp Γ .f32) : Exp Γ .f32 :=
   .ofBits (.xor (.bits y) (.and (.bits x) (.word 0x80000000#32)))
 
-/-- `hrKerC` on `[c, X, M, N, …]`. -/
+/-- `hrKerC` on `[2^23 + 128 - c, X, M, N, …]`. -/
 def hrKerIR (H : HalfPoly) {Γ : List Ty} : Exp (.u32 :: .f32 :: .f32 :: .f32 :: Γ) .f32 :=
   -- kk: [c, X, M, N, …]
   .let_ (.shr (.iadd (.bits (v# 1)) (.word wHrSel)) 23)
@@ -60,7 +60,7 @@ def hrKerIR (H : HalfPoly) {Γ : List Ty} : Exp (.u32 :: .f32 :: .f32 :: .f32 ::
   -- q: [t, sL, t, s, d, n, d1, n1, P, kk, c, X, M, N, …]
   (.let_ (H.ir _)
   -- [q, t, sL, t, s, d, n, d1, n1, P, kk, c, X, M, N, …]
-  (.fma (.cvt (.zext (.isub (v# 10) (v# 11)))) (.f32 wLn2h)
+  (.fma (.sub (.ofBits (.iadd (v# 10) (v# 11))) (.f32 wMag)) (.f32 wLn2h)
     (.fma (.mul (v# 2) (v# 1)) (v# 0) (v# 2)))))))))))))
 
 /-- `2^-12 ≤ |x| < 2^60`, by the word. -/
@@ -84,17 +84,17 @@ def smallIR {Γ : List Ty} (a : Exp Γ .f32) : Exp Γ .bool := .ult (.bits a) (.
 /-- `1/8`. -/
 def wEighth : Nat := 0x3e000000
 
-/-- `(N, M, X, c)` for a large argument `a`. -/
+/-- `(N, M, X, 2^23 + 128 - c)` for a large argument `a`. -/
 def hrBigIR {Γ : List Ty} : Exp (.f32 :: Γ) (.tup [.f32, .f32, .f32, .u32]) :=
-  .tcons (v# 0) (.tcons (v# 0) (.tcons (.mul (v# 0) (.f32 wEighth)) (.tcons (.word 123#32) .tnil)))
+  .tcons (v# 0) (.tcons (v# 0) (.tcons (.mul (v# 0) (.f32 wEighth)) (.tcons (.word 0x4b000005#32) .tnil)))
 
-/-- `(N, M, X, c)` of `acosh x`, on `[x, …]`. -/
+/-- `(N, M, X, 2^23 + 128 - c)` of `acosh x`, on `[x, …]`. -/
 def acArgIR {Γ : List Ty} : Exp (.f32 :: Γ) (.tup [.f32, .f32, .f32, .u32]) :=
   .ite (.expect (smallIR (v# 0)) true)
     -- r: [x, …]
     (.let_ (.sqrt (.mul (.sub (v# 0) (.f32 wOne32)) (.add (v# 0) (.f32 wOne32))))
       -- [r, x, …]
-      (.tcons (v# 0) (.tcons (.add (v# 1) (.f32 wOne32)) (.tcons (.add (v# 0) (v# 1)) (.tcons (.word 127#32) .tnil)))))
+      (.tcons (v# 0) (.tcons (.add (v# 1) (.f32 wOne32)) (.tcons (.add (v# 0) (v# 1)) (.tcons (.word 0x4b000001#32) .tnil)))))
     hrBigIR
 
 /-- `asinh` of `|x|`, with the sign of `x`. -/
@@ -110,7 +110,7 @@ def asHalfIR (H : HalfPoly) : Exp [.f32] .f32 :=
   -- X: [M, N, r, a, x]
   (.let_ (.add (v# 2) (v# 3))
   -- c: [X, M, N, r, a, x]
-  (.let_ (.word 127#32)
+  (.let_ (.word 0x4b000001#32)
   -- y: [c, X, M, N, r, a, x]
   (.let_ (hrKerIR H)
   -- [y, c, X, M, N, r, a, x]
@@ -140,7 +140,7 @@ def atHalfIR (H : HalfPoly) : Exp [.f32] .f32 :=
   -- q: [t, s, B, A, P, kk, a, x]
   (.let_ (H.ir _)
   -- [q, t, s, B, A, P, kk, a, x]
-  (hSgnIR (.fma (.cvt (.zext (.isub (v# 6) (.word 127#32)))) (.f32 wHalfLn2)
+  (hSgnIR (.fma (.sub (.ofBits (.iadd (v# 6) (.word 0x4b000001#32))) (.f32 wMag)) (.f32 wHalfLn2)
     (.fma (.mul (v# 2) (v# 1)) (v# 0) (v# 2))) (v# 8)))))))))
 
 /-- The programs, `g` elsewhere. -/
@@ -161,12 +161,23 @@ def atHalfFn (H : HalfPoly) (g : Fn1) (name : String) : Fn1 :=
 /-- `|x|`. -/
 def hAbs (x : Binary32) : Binary32 := ExecFloat.Binary.ofNatBits (wordOf x &&& 0x7fffffff#32).toNat
 
-theorem hrKerIR_eval (H : HalfPoly) {Γ : List Ty} (c : BitVec 32) (X M N : Binary32) (ρ : Env Γ) :
-    (hrKerIR H).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons c (.cons X (.cons M (.cons N ρ)))) =
+private theorem hrKerIR_eval (H : HalfPoly) {Γ : List Ty} (c : BitVec 32) (X M N : Binary32) (ρ : Env Γ) :
+    (hrKerIR H).evalP (fun w => ExecFloat.Binary.ofNatBits w) 
+      (.cons (0x4b000080#32 - c) (.cons X (.cons M (.cons N ρ)))) =
       hrKerC c H.Q N M X := by
   unfold hrKerIR
   simp only [Exp.evalP, Env.get, H.eval, decide_eq_true_eq]
   rfl
+
+private theorem hrKerIR_eval_small (H : HalfPoly) {Γ : List Ty} (X M N : Binary32) (ρ : Env Γ) :
+    (hrKerIR H).evalP (fun w => ExecFloat.Binary.ofNatBits w)
+      (.cons 0x4b000001#32 (.cons X (.cons M (.cons N ρ)))) = hrKerC 127#32 H.Q N M X := by
+  rw [show 0x4b000001#32 = 0x4b000080#32 - 127#32 by decide]; exact hrKerIR_eval H _ X M N ρ
+
+private theorem hrKerIR_eval_big (H : HalfPoly) {Γ : List Ty} (X M N : Binary32) (ρ : Env Γ) :
+    (hrKerIR H).evalP (fun w => ExecFloat.Binary.ofNatBits w)
+      (.cons 0x4b000005#32 (.cons X (.cons M (.cons N ρ)))) = hrKerC 123#32 H.Q N M X := by
+  rw [show 0x4b000005#32 = 0x4b000080#32 - 123#32 by decide]; exact hrKerIR_eval H _ X M N ρ
 
 /-- `a < 2^12`. -/
 def hSmall (a : Binary32) : Bool := decide ((wordOf a).toNat < 0x45800000)
@@ -234,7 +245,7 @@ theorem asHalfFn_run (H : HalfPoly) (g : Fn1) (name : String) (x : Binary32) :
   · rw [ite_eq_left h, ite_eq_left h]
     unfold asHalfIR
     rw [Exp.evalP, abs_eval (asHDom_ge h)]
-    simp only [hSgnIR, Exp.evalP, Env.get, hrKerIR_eval]
+    simp only [hSgnIR, Exp.evalP, Env.get, hrKerIR_eval_small]
     rfl
   · rw [ite_eq_right h, ite_eq_right h]
 
@@ -248,9 +259,9 @@ theorem acHalfFn_run (H : HalfPoly) (g : Fn1) (name : String) (x : Binary32) :
   congr 1
   unfold acHalfIR acArgIR hrBigIR acHalfV
   by_cases hs : hSmall x = true
-  · simp only [Exp.evalP, Env.get, Env.pushT, List.reverseAux, hrKerIR_eval, smallIR_eval, hs, ↓reduceIte]
+  · simp only [Exp.evalP, Env.get, Env.pushT, List.reverseAux, hrKerIR_eval_small, smallIR_eval, hs, ↓reduceIte]
     rfl
-  · simp only [Exp.evalP, Env.get, Env.pushT, List.reverseAux, hrKerIR_eval, smallIR_eval, hs,
+  · simp only [Exp.evalP, Env.get, Env.pushT, List.reverseAux, hrKerIR_eval_big, smallIR_eval, hs,
       Bool.false_eq_true, ↓reduceIte]
 
 theorem atHalfFn_run (H : HalfPoly) {g : Fn1} (hg : TinyId g) (name : String) (x : Binary32) :

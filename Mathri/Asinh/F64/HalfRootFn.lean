@@ -52,7 +52,7 @@ def hrKerIR (H : HalfPoly) {Γ : List Ty} : Exp (.f64 :: .f64 :: .f64 :: Γ) .f6
   -- q: [t, sL, t, s, d, n, d1, n1, P, kk, X, M, N, …]
   (.let_ (H.ir _)
   -- [q, t, sL, t, s, d, n, d1, n1, P, kk, X, M, N, …]
-  (.fma64 (.cvt64 (.isub (v# 10) (.word 1023#64))) (.f64 wLn2h)
+  (.fma64 (.sub64 (.ofBits64 (.iadd (v# 10) (.word 0x4330000000000000#64))) (.f64 wMag)) (.f64 wLn2h)
     (.fma64 (.mul64 (v# 2) (v# 1)) (v# 0) (v# 2)))))))))))))
 
 /-- `2^-26 ≤ |x| < 2^28`, by the word. -/
@@ -67,7 +67,7 @@ def acHDomIR : Exp [.f64] .bool :=
 /-- `asinh` of `|x|`, with the sign of `x`; on `0` off the domain, as in `atHalfIR`. -/
 def asHalfIR (H : HalfPoly) : Exp [.f64] .f64 :=
   -- a: [x]
-  .let_ (.ite asHDomIR (.ofBits64 (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))) (.f64 0))
+  .let_ (.ite (.expect asHDomIR true) (.ofBits64 (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))) (.f64 0))
   -- r: [a, x]
   (.let_ (.sqrt64 (.fma64 (v# 0) (v# 0) (.f64 wOne64)))
   -- N: [r, a, x]
@@ -129,9 +129,9 @@ theorem asHalfFn_run (H : HalfPoly) (g : Fn1D) (name : String) (x : Binary64) :
   rw [body_eval]
   by_cases h : asHDom x = true
   · rw [ite_eq_left h, ite_eq_left h]
-    have ha : (Exp.ite asHDomIR (.ofBits64 (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))) (.f64 0)
+    have ha : (Exp.ite (.expect asHDomIR true) (.ofBits64 (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))) (.f64 0)
         : Exp [.f64] .f64).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) = asAbs x := by
-      rw [ite_evalP hd, ite_eq_left h]; rfl
+      rw [expect_evalP hd, ite_eq_left h]; rfl
     unfold asHalfIR
     rw [Exp.evalP, ha]
     simp only [knSgnIR, Exp.evalP, Env.get, hrKerIR_eval]

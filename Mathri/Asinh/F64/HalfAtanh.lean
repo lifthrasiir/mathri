@@ -22,16 +22,14 @@ open Mathri.IR Mathri.F64 FloatLib.Floats
 
 /-! ## The program -/
 
-/-- `lo ≤ |x| ≤ 1 - 3·2^-53`, by the word, `wd` the width of the domain. -/
-def ahDomIR (lo wd : BitVec 64) : Exp [.f64] .bool :=
-  .ult (.isub (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word lo))
-    (.word wd)
+/-- `1 - 2^-52`, the first number past the domain. -/
+def wAtHi : BitVec 64 := 0x3feffffffffffffe#64
 
-/-- `atHalf` of `|x|`, with the sign of `x`. Off the domain, in the other lanes of a vector, it runs on `0`:
+/-- `atHalf` of `|x|`, with the sign of `x`. In the lanes below `lo`, among others in a vector, it runs on `0`:
 the square of a tiny number would underflow, which is slow. -/
-def atHalfIR (H : HalfPoly) (lo wd : BitVec 64) : Exp [.f64] .f64 :=
+def atHalfIR (H : HalfPoly) (lo : BitVec 64) : Exp [.f64] .f64 :=
   -- a: [x]
-  .let_ (.ite (ahDomIR lo wd) (.ofBits64 (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))) (.f64 0))
+  .let_ (.ite (.expect (tinyIR lo) false) (.f64 0) (.ofBits64 (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))))
   -- kk: [a, x]
   (.let_ (.shr (.iadd (.isub (.bits64 (.add64 (.f64 wOne64) (v# 0))) (.bits64 (.sub64 (.f64 wOne64) (v# 0))))
     (.word wAtSel)) 52)
@@ -48,59 +46,57 @@ def atHalfIR (H : HalfPoly) (lo wd : BitVec 64) : Exp [.f64] .f64 :=
   -- q: [t, s, B, A, P, kk, a, x]
   (.let_ (H.ir _)
   -- [q, t, s, B, A, P, kk, a, x]
-  (knSgnIR (.fma64 (.cvt64 (.isub (v# 6) (.word 1023#64))) (.f64 wHalfLn2)
+  (knSgnIR (.fma64 (.sub64 (.ofBits64 (.iadd (v# 6) (.word 0x4330000000000000#64))) (.f64 wMag)) (.f64 wHalfLn2)
     (.fma64 (.mul64 (v# 2) (v# 1)) (v# 0) (v# 2))) (v# 8)))))))))
 
-/-- The program, `g` elsewhere. -/
-def atHalfFn (H : HalfPoly) (lo wd : BitVec 64) (g : Fn1D) (name : String) : Fn1D :=
-  ⟨name, .ite (.expect (ahDomIR lo wd) true) (atHalfIR H lo wd) g.body⟩
+/-- The program: `x` itself below `lo`, `g` past the domain. The two tests and the choice in the kernel
+compare one word, with one difference between them. -/
+def atHalfFn (H : HalfPoly) (lo : BitVec 64) (g : Fn1D) (name : String) : Fn1D :=
+  ⟨name, .ite (.expect (tinyIR lo) false) (v# 0) (.ite (.expect (tinyIR wAtHi) true) (atHalfIR H lo) g.body)⟩
 
 /-! ## Its meaning -/
 
-/-- The test on the word of `x`. -/
-def ahDom (lo wd : BitVec 64) (x : Binary64) : Bool :=
-  decide (((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64) - lo).toNat <
-    wd.toNat)
+/-- `lo ≤ |x| ≤ 1 - 3·2^-53`, by the word. -/
+def AhDom (lo : BitVec 64) (x : Binary64) : Prop :=
+  lo.toNat ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 ∧ ExecFloat.Binary.toNatBits x % 2 ^ 63 < wAtHi.toNat
 
-theorem atHalfFn_run (H : HalfPoly) (lo wd : BitVec 64) (g : Fn1D) (name : String) (x : Binary64) :
-    (atHalfFn H lo wd g name).run x =
-      if ahDom lo wd x = true then a64Sgn (atHalf wHalfLn2 H.Q (asAbs x)) x else g.run x := by
-  have hd : (ahDomIR lo wd).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) = ahDom lo wd x := by
-    simp only [ahDomIR, Exp.evalP, Env.get]; rfl
-  unfold atHalfFn Fn1D.run Exp.eval
-  refine (expect_evalP hd).trans ?_
-  rw [body_eval]
-  by_cases h : ahDom lo wd x = true
-  · rw [ite_eq_left h, ite_eq_left h]
-    have ha : (Exp.ite (ahDomIR lo wd) (.ofBits64 (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))) (.f64 0)
-        : Exp [.f64] .f64).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) = asAbs x := by
-      rw [ite_evalP hd, ite_eq_left h]; rfl
+theorem atHalfFn_run (H : HalfPoly) (lo : BitVec 64) (g : Fn1D) (name : String) (x : Binary64) :
+    (AhDom lo x → (atHalfFn H lo g name).run x = a64Sgn (atHalf wHalfLn2 H.Q (asAbs x)) x) ∧
+      (¬ AhDom lo x → (atHalfFn H lo g name).run x = (tinyFn lo g "").run x) := by
+  have e : (atHalfFn H lo g name).run x =
+      if ExecFloat.Binary.toNatBits x % 2 ^ 63 < lo.toNat then x
+      else if ExecFloat.Binary.toNatBits x % 2 ^ 63 < wAtHi.toNat then
+        (atHalfIR H lo).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) else g.run x := by
+    unfold atHalfFn Fn1D.run Exp.eval
+    refine (expect_evalP (tinyIR_eval lo x)).trans ?_
+    rw [expect_evalP (tinyIR_eval wAtHi x), body_eval]
+    simp only [Exp.evalP, Env.get, decide_eq_true_eq]
+  rw [e]
+  refine ⟨fun h => ?_, fun h => ?_⟩
+  · rw [ite_eq_right (Nat.not_lt.2 h.1), ite_eq_left h.2]
+    have ha : (Exp.ite (.expect (tinyIR lo) false) (.f64 0)
+        (.ofBits64 (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))) : Exp [.f64] .f64).evalP
+          (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) = asAbs x := by
+      rw [expect_evalP (tinyIR_eval lo x), ite_eq_right (by rw [decide_eq_true_eq]; exact Nat.not_lt.2 h.1)]; rfl
     unfold atHalfIR
     rw [Exp.evalP, ha]
     simp only [knSgnIR, Exp.evalP, Env.get, H.eval]
     rfl
-  · rw [ite_eq_right h, ite_eq_right h]
+  · rw [tinyFn_run]
+    by_cases h1 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < lo.toNat
+    · rw [ite_eq_left h1, ite_eq_left h1]
+    · rw [ite_eq_right h1, ite_eq_right h1, ite_eq_right (fun h2 => h ⟨Nat.not_lt.1 h1, h2⟩)]
 
 private theorem wa_lt1 : wordAbs 0x3feffffffffffffd = 1 - 3 / 2 ^ 53 := by unfold wordAbs; norm_num
 private theorem wa_m26 : wordAbs 0x3e50000000000000 = 1 / 2 ^ 26 := by unfold wordAbs; norm_num
 
-/-- The lower end of the domain and its width, in words. -/
-def AhLo (lo wd : BitVec 64) : Prop := 0x3e50000000000000 ≤ lo.toNat ∧ lo.toNat + wd.toNat = 0x3feffffffffffffe
-
 /-- What the test says. -/
-theorem ahDom_spec {lo wd : BitVec 64} (hl : AhLo lo wd) {x : Binary64} (h : ahDom lo wd x = true) :
+theorem AhDom.spec {lo : BitVec 64} (hl : 0x3e50000000000000 ≤ lo.toNat) {x : Binary64} (h : AhDom lo x) :
     Fin64 x ∧ 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 ∧ 1 / 2 ^ 26 ≤ |val x| ∧
       |val x| ≤ 1 - 3 / 2 ^ 53 := by
-  have h1 := of_decide_eq_true h
-  obtain ⟨l1, l2⟩ := hl
-  have hw := toNatBits_lt64 x
-  have ha : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64).toNat =
-      ExecFloat.Binary.toNatBits x % 2 ^ 63 := by
-    rw [BitVec.toNat_and, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hw,
-      show (0x7fffffffffffffff#64).toNat = 2 ^ 63 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod]
-  rw [BitVec.toNat_sub, ha] at h1
   have h3 : 0x3e50000000000000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 ∧
-      ExecFloat.Binary.toNatBits x % 2 ^ 63 ≤ 0x3feffffffffffffd := by omega
+      ExecFloat.Binary.toNatBits x % 2 ^ 63 ≤ 0x3feffffffffffffd :=
+    ⟨hl.trans h.1, Nat.le_of_lt_succ h.2⟩
   have hf : Fin64 x := (fin_iff_word64 x).2 (by omega)
   have c26 := word_cmp hf (c := 0x3e50000000000000) (by norm_num)
   have c1 := word_cmp hf (c := 0x3feffffffffffffd) (by norm_num)
@@ -129,18 +125,18 @@ theorem atanh_mono {f : Binary64 → Binary64} {p q : ℤ} (hpq : p ≤ q)
     (zpow_le_zpow_right₀ (by norm_num) hpq) (ulp_nonneg _))⟩, h.2⟩
 
 /-- **`atanh` on the half-angle kernel** is within `2^p` ulp, for a polynomial good enough, around a program
-that is. -/
+that is, with `x` itself below `lo`. -/
 theorem atHalfFn_spec {H : HalfPoly} {ε : ℝ} {p : ℤ} (hQ : HalfQ H.Q ε) (hε0 : 0 ≤ ε) (hε : ε ≤ 1 / 2 ^ 20)
-    (hp : 101 / 100 * ε + 39 / 10 * hU ≤ 2 ^ p * 2 ^ (-53 : ℤ)) {lo wd : BitVec 64} (hl : AhLo lo wd) {g : Fn1D} (hg : AtanhSpec64 g.run p)
-    (name : String) : AtanhSpec64 (atHalfFn H lo wd g name).run p := by
-  have hr := atHalfFn_run H lo wd g name
+    (hp : 101 / 100 * ε + 39 / 10 * hU ≤ 2 ^ p * 2 ^ (-53 : ℤ)) {lo : BitVec 64}
+    (hl : 0x3e50000000000000 ≤ lo.toNat) {g : Fn1D} (hg : AtanhSpec64 (tinyFn lo g "").run p)
+    (name : String) : AtanhSpec64 (atHalfFn H lo g name).run p := by
+  have hr := atHalfFn_run H lo g name
   obtain ⟨hs, e1, e2, e3, e4⟩ := hg
-  have off : ∀ x, ¬ ahDom lo wd x = true → (atHalfFn H lo wd g name).run x = g.run x := fun x h => by
-    rw [hr, ite_eq_right h]
+  have off := fun x => (hr x).2
   refine ⟨fun x hx h1 => ?_, ?_, ?_, fun x hx => ?_, fun x hx h0 => ?_⟩
-  · by_cases hd : ahDom lo wd x = true
-    · rw [hr, ite_eq_left hd]
-      obtain ⟨-, hn, h26, hlt⟩ := ahDom_spec hl hd
+  · by_cases hd : AhDom lo x
+    · rw [(hr x).1 hd]
+      obtain ⟨-, hn, h26, hlt⟩ := hd.spec hl
       obtain ⟨fa, va⟩ := Mathri.Log.lfAbs_spec hx
       replace va : val (asAbs x) = |val x| := va
       replace fa : Fin64 (asAbs x) := fa
@@ -154,19 +150,19 @@ theorem atHalfFn_spec {H : HalfPoly} {ε : ℝ} {p : ℤ} (hQ : HalfQ H.Q ε) (h
       exact sp64_oddP artanh_odd hx hn f h2
     · rw [off x hd]; exact hs x hx h1
   · rw [off _ (fun h => by
-      have h2 := (ahDom_spec hl h).2.2.2
-      have h3 := (word_cmp (ahDom_spec hl h).1 (c := 0x3ff0000000000000) (by norm_num)).2.1 (by decide +kernel)
+      have h2 := (h.spec hl).2.2.2
+      have h3 := (word_cmp (h.spec hl).1 (c := 0x3ff0000000000000) (by norm_num)).2.1 (by decide +kernel)
       rw [h3, show wordAbs 0x3ff0000000000000 = 1 by unfold wordAbs; norm_num] at h2; norm_num at h2)]
     exact e1
   · rw [off _ (fun h => by
-      have h2 := (ahDom_spec hl h).2.2.2
-      have h3 := (word_cmp (ahDom_spec hl h).1 (c := 0x3ff0000000000000) (by norm_num)).2.1 (by decide +kernel)
+      have h2 := (h.spec hl).2.2.2
+      have h3 := (word_cmp (h.spec hl).1 (c := 0x3ff0000000000000) (by norm_num)).2.1 (by decide +kernel)
       rw [h3, show wordAbs 0x3ff0000000000000 = 1 by unfold wordAbs; norm_num] at h2; norm_num at h2)]
     exact e2
-  · rw [off x (fun h => hx ⟨(ahDom_spec hl h).1, (ahDom_spec hl h).2.2.2.trans (by norm_num)⟩)]
+  · rw [off x (fun h => hx ⟨(h.spec hl).1, (h.spec hl).2.2.2.trans (by norm_num)⟩)]
     exact e3 x hx
   · rw [off x (fun h => by
-      have := (ahDom_spec hl h).2.2.1; rw [h0, abs_zero] at this; norm_num at this)]
+      have := (h.spec hl).2.2.1; rw [h0, abs_zero] at this; norm_num at this)]
     exact e4 x hx h0
 
 end Mathri.Asinh

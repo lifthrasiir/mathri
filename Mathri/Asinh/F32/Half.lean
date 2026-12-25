@@ -11,6 +11,8 @@ module
 public import Mathri.Asinh.HalfReal
 public import Mathri.Asinh.F32.HalfOps
 public import Mathri.F32.Cvt
+import Mathri.Log2.F32.P1.Red
+import Mathri.F32.Decode
 
 @[expose] public section
 
@@ -152,20 +154,42 @@ theorem haInner {Q : Binary32 → Binary32} {ε L : ℝ} (hQ : HalfQ Q ε) (hL :
 /-- `2^k`. -/
 def haP (kk : BitVec 32) : Binary32 := ExecFloat.Binary.ofNatBits (kk <<< 23).toNat
 
-/-- `kk - c`: `k` for `c = 127`. -/
-def haKC (c kk : BitVec 32) : Binary32 := cvtF ((kk - c).setWidth 64)
+/-- `2^23 + 128`. -/
+def wMag : Nat := 0x4b000080
+
+/-- `kk - c`, `k` for `c = 127`: `2^23 + 128 + (kk - c)`, whose low bits are the word's, minus `2^23 + 128`. The
+conversion of a word takes a dozen instructions in a vector with AVX2, and these are two on every target. -/
+def haKC (c kk : BitVec 32) : Binary32 :=
+  ExecFloat.Binary.ofNatBits (kk + (0x4b000080#32 - c)).toNat - d32 wMag
 
 /-- `k`. -/
 def haK (kk : BitVec 32) : Binary32 := haKC 127#32 kk
 
 theorem haKC_spec {c kk : BitVec 32} {k : ℕ} (hs : (kk - c).toNat = k) (h1 : k ≤ 140) :
     Fin32 (haKC c kk) ∧ val (haKC c kk) = k := by
-  obtain ⟨f2, v2⟩ := cvt_spec ((kk - c).setWidth 64)
-  have hi : ((kk - c).setWidth 64).toInt = k := by
-    rw [BitVec.toInt_eq_toNat_of_lt (by rw [BitVec.toNat_setWidth, hs]; omega), BitVec.toNat_setWidth, hs,
-      Nat.mod_eq_of_lt (by omega)]
-  rw [hi, roundAt_of_onGrid (onGrid_int k (by rw [Nat.abs_cast]; exact_mod_cast (by omega : k < 2 ^ 24)))] at v2
-  exact ⟨f2, by exact_mod_cast v2⟩
+  have hw : (kk + (0x4b000080#32 - c)).toNat = 0x4b000080 + k := by
+    have e : kk + (0x4b000080#32 - c) = (kk - c) + 0x4b000080#32 := by
+      generalize 0x4b000080#32 = m; ring
+    rw [e, BitVec.toNat_add, hs]
+    simp only [BitVec.toNat_ofNat]; omega
+  unfold haKC
+  generalize (kk + (0x4b000080#32 - c)).toNat = w at hw ⊢
+  obtain ⟨fa, va⟩ := Mathri.Log2.f32_word (a := w) (by omega) (by omega)
+  have hv : Mathri.Log2.wordAbs32 w = 2 ^ 23 + 128 + (k : ℝ) := by
+    unfold Mathri.Log2.wordAbs32
+    rw [show w % 2 ^ 23 = 128 + k by omega, show w / 2 ^ 23 = 150 by omega]
+    push_cast; norm_num; ring
+  obtain ⟨fm, vm⟩ := F32.of_decodes (w := wMag) (q := 2 ^ 23 + 128) (by decide +kernel)
+  push_cast at vm
+  have e : val (ExecFloat.Binary.ofNatBits w : Binary32) - val (d32 wMag) = (k : ℤ) := by
+    rw [va, hv, show val (d32 wMag) = _ from vm]; push_cast; ring
+  have hk : (k : ℝ) ≤ 140 := by exact_mod_cast h1
+  have f := sub_fin fa fm (by
+    refine (congrArg abs e).trans_le ?_
+    push_cast
+    rw [abs_of_nonneg (Nat.cast_nonneg k)]; exact hk.trans (by norm_num))
+  refine ⟨f, (sub_exact f ?_).trans (e.trans (by push_cast; rfl))⟩
+  rw [e]; exact onGrid_int k (by rw [Nat.abs_cast]; exact_mod_cast (by omega : k < 2 ^ 24))
 
 /-- The word of `2^k` and `k`, for `0 ≤ k ≤ 126`. -/
 theorem haPK_spec {kk : BitVec 32} {k : ℕ} (hk : kk.toNat = k + 127) (h1 : k ≤ 126) :
