@@ -20,7 +20,7 @@ Without FMA `mathri_exp10m1f_p0` runs this program: it was as fast as the `p0` p
 
 The round-to-nearest cells with FMA of `p0`, `in` and the scalar `p4`, and the directed cells with FMA of `p0`, `p4` and `p14`, were measured on the programs before the [binary64 kernel](#p0-with-fma) below: to be measured again.
 
-On x86-64 (a Xeon at 2.1 GHz, a shared virtual machine; clang 18, `-O3 -march=native`; ns, latency / throughput, in round-to-nearest), before and after the binary64 kernel: `p0` (it ran `cr`) → 12.7 / 2.3, `in` 25.6 / 7.8 → 16.0 / 5.6, with `cr` at 14.7 / 3.1 and `p4` before 14.8 / 2.7.
+On x86-64 (a Xeon at 2.1 GHz, a shared virtual machine; clang 18, `-O3 -march=native`; ns, latency / throughput, in round-to-nearest), before and after the binary64 kernel: `p0` (it ran `cr`) → 10.4 / 1.9, `in` 21.5 / 6.3 → 13.3 / 5.0, with `cr` at 11.6 / 2.4 and `p4` before at 11.7 / 2.1.
 
 ## Programs
 
@@ -136,4 +136,4 @@ It lists exactly the 33 exceptions of `mathri_exp10m1f_cr`, with their hash: the
 
 The modules, under [`Mathri/Exp10m1/F32/IN/`](../Mathri/Exp10m1/F32/IN): `Fn` (the program on the shell and `x1InFn_runM`), `Spec` (`x1In_body`, `x1InFn_spec`), `Gen` (the certified program).
 
-With FMA, in round-to-nearest and on `2^-50 ≤ |x| < 38`, the kernel of [`p0`](#p0-with-fma) comes first: its `y` in binary64, within `2^-36` of the function, gives both ends where the neighbour test of `Mathri.F32.Nbr` passes (`Mathri.Expm1.wideInFn`, `Mathri.Exp10m1.wide10In_spec`; no axiom). The program described above is its slow path, the program of the other rounding modes, and all of the FMA-free version. On every binary32 word in round-to-nearest, and on every 251st in the other modes, the ends are the same as before.
+With FMA, in round-to-nearest and on `2^-50 ≤ |x| < 38`, the kernel of [`p0`](#p0-with-fma) comes first: its `y` in binary64, within `2^-36` of the function, gives both ends where the neighbour test of `Mathri.F32.Nbr` passes (`Mathri.Expm1.wideInFn`, `Mathri.Exp10m1.wide10In_spec`; no axiom). The program described above is its slow path, the program of the other rounding modes, and all of the FMA-free version. On every binary32 word in round-to-nearest, and in the other modes on every 16th block of `2^16` words (SPMD versions included), the ends are the same as before.

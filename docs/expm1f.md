@@ -34,7 +34,7 @@ The SPMD versions of `cr` gain little over the scalar function, probably because
 
 The round-to-nearest cells with FMA of `p0`, `in` and the scalar `p3`, and the directed cells with FMA of `p0`, `p3` and `p14`, were measured on the programs before the [binary64 kernel](#p0-with-fma) below: to be measured again.
 
-On x86-64 (a Xeon at 2.1 GHz, a shared virtual machine; clang 18, `-O3 -march=native`; ns, latency / throughput, in round-to-nearest), before and after the binary64 kernel: `p0` 18.7 / 3.5 → 13.2 / 2.4, `in` 30.9 / 10.3 → 17.1 / 6.0, with `cr` at 14.4 / 2.7 and `p3` before 16.1 / 2.7.
+On x86-64 (a Xeon at 2.1 GHz, a shared virtual machine; clang 18, `-O3 -march=native`; ns, latency / throughput, in round-to-nearest), before and after the binary64 kernel: `p0` 14.7 / 2.7 → 10.3 / 2.0, `in` 24.3 / 8.2 → 13.5 / 4.7, with `cr` at 11.7 / 2.4 and `p3` before at 12.0 / 2.1.
 
 ## Programs
 
@@ -157,4 +157,4 @@ Below `2^-25`, `x < e^x - 1 ≤ x + x²`, and no binary32 but `x` lies within `x
 
 The modules, under [`Mathri/Expm1/F32/IN/`](../Mathri/Expm1/F32/IN): `Fn` (the program on the shell and `e1InFn_runM`), `Spec` (`e1Tiny_enclX`, `e1In_body`, `e1InFn_spec`), `Data` (generated: the table and its hash), `Gen` (the checks of the table and the two certified programs).
 
-With FMA, in round-to-nearest and on `2^-50 ≤ |x| < 88`, the kernel of [`p0`](#p0-with-fma) comes first: its `y` in binary64, within `2^-36` of the function, gives both ends where the neighbour test of `Mathri.F32.Nbr` passes (`Mathri.Expm1.wideInFn`, `Mathri.Expm1.wideEIn_spec`; no axiom). The program described above is its slow path, the program of the other rounding modes, and all of the FMA-free version. On every binary32 word in round-to-nearest, and on every 251st in the other modes, the ends are the same as before.
+With FMA, in round-to-nearest and on `2^-50 ≤ |x| < 88`, the kernel of [`p0`](#p0-with-fma) comes first: its `y` in binary64, within `2^-36` of the function, gives both ends where the neighbour test of `Mathri.F32.Nbr` passes (`Mathri.Expm1.wideInFn`, `Mathri.Expm1.wideEIn_spec`; no axiom). The program described above is its slow path, the program of the other rounding modes, and all of the FMA-free version. On every binary32 word in round-to-nearest, and in the other modes on every 16th block of `2^16` words (SPMD versions included), the ends are the same as before.

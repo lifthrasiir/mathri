@@ -89,14 +89,14 @@ With FMA, `cr`, `p0`, `in` and `p9` of `expm1`, `exp2m1` and `exp10m1` begin wit
 
 Where a test fails, and outside the range, the program calls a slow path out of line, itself a whole program: `mathri_expm1_cr` the [second stage](#the-second-stage-of-cr), and where that one's test fails too the third, the program `mathri_expm1_cr_dd` (a work version), which is what the rest of this page calls `cr`; `p0` and `in` the programs of the sections above and of [Directed rounding modes](#directed-rounding-modes). `cr` of `exp2m1` and `exp10m1` has no second stage.
 
-On x86-64 (a Xeon at 2.1 GHz, a shared virtual machine; clang 18, `-O3 -march=native`; ns, latency / throughput, on `|x| ≤ π/2` in round-to-nearest), before and after these paths:
+On x86-64 (a Xeon at 2.1 GHz, a shared virtual machine; clang 18, `-O3 -march=native`; ns, latency / throughput, on `|x| ≤ π/2` in round-to-nearest; the minimum of 14 runs with old and new in turn), before and after these paths:
 
 | | `expm1` | `exp2m1` | `exp10m1` |
 |---|---|---|---|
-| `cr` | 13.4 / 4.5 → 13.4 / 4.3 | 19.1 / 8.4 → 13.2 / 5.9 | 20.6 / 8.1 → 14.0 / 5.1 |
-| `p0` | 17.3 / 5.6 → 13.0 / 2.9 | 14.5 / 5.5 → 10.8 / 2.8 | 16.9 / 5.6 → 13.1 / 3.2 |
-| `in` | 24.3 / 12.4 → 15.8 / 7.7 | 26.3 / 15.4 → 16.6 / 8.4 | 27.5 / 14.0 → 15.1 / 7.2 |
-| `p9` (before: `p9`, `p10`, `p8`) | 11.4 / 2.3 → 8.5 / 2.0 | 9.3 / 2.6 → 7.6 / 2.0 | 11.6 / 2.4 → 8.7 / 2.1 |
+| `cr` | 10.9 / 3.7 → 10.8 / 3.8 | 15.0 / 6.7 → 10.4 / 4.7 | 16.1 / 6.4 → 10.9 / 4.1 |
+| `p0` | 13.6 / 4.4 → 10.2 / 2.4 | 11.3 / 4.3 → 8.6 / 2.4 | 13.3 / 4.4 → 10.4 / 2.4 |
+| `in` | 19.1 / 9.7 → 12.6 / 6.3 | 20.7 / 12.1 → 13.1 / 6.7 | 21.8 / 11.3 → 11.8 / 5.6 |
+| `p9` (before: `p9`, `p10`, `p8`) | 11.1 / 2.3 → 8.5 / 1.9 | 9.2 / 2.2 → 7.6 / 1.9 | 11.6 / 2.4 → 8.7 / 2.0 |
 
 `expm1_cr` had its first stage before, from `1/16` up. [Earlier timings](exp2.md#its-effect-on-x86) are on another x86 machine.
 
@@ -121,7 +121,7 @@ A double-double kernel, shared with [`sinh`, `cosh` and `tanh`](sinh.md#the-seco
     q = fma(r², fma(r, fma(r, C4, C3), 1/2), r)
     fma(t, q, t - 1)
 
-The reduction's error, `2^-54.7·|x|`, is relative to `x`, and `t`'s tail is 0 at `k = 0`, so the result is relatively accurate down to the least `x`: within 2<sup>9</sup> ulp (`ker9E_ok`), 226 ulp at most in 8 million inputs. It serves `p9` and every weaker accuracy.
+The reduction's error, `2^-54.7·|x|`, is relative to `x`, and `t`'s tail is 0 at `k = 0`, so the result is relatively accurate down to the least `x`: within 2<sup>9</sup> ulp (`ker9E_ok`), 226 ulp at most in 48 million inputs. It serves `p9` and every weaker accuracy.
 
 The FMA-free `p9`, and `mathri_expm1_p17` with FMA, which `p9` made a work version, reuse two whole programs (`Mathri.Expm1.em1PnFn`, `Mathri/Expm1/F64/PnFn.lean`):
 

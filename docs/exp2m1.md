@@ -45,7 +45,7 @@ With FMA each begins with one short kernel in plain binary64 (`Ker.lean`, `Quick
 
 The sections below describe the slow paths, whole programs that run where a test fails and outside the range, and the FMA-free programs. The slow path of `cr` is the program of [`cr`](#cr).
 
-`mathri_exp2m1_p9` (`P9/`) drops `lam` (`q = r·P`): within 2^9 ulp on `2^-54 ≤ |x| < 900` (`ker92_ok`), 225 ulp at most in 8 million inputs, with `mathri_exp2m1_p0` as its slow path.
+`mathri_exp2m1_p9` (`P9/`) drops `lam` (`q = r·P`): within 2^9 ulp on `2^-54 ≤ |x| < 900` (`ker92_ok`), 226 ulp at most in 48 million inputs, with `mathri_exp2m1_p0` as its slow path.
 
 ### `p0`
 

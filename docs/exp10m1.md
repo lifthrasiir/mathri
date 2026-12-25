@@ -35,7 +35,7 @@ With FMA each program begins with one short kernel in plain binary64 (`Mathri/Ex
 
 The sections below describe the slow paths, whole programs that run where a test fails and outside the range, and the FMA-free programs. The slow path of `cr` is the program of [Correct rounding](#correct-rounding).
 
-`mathri_exp10m1_p9` (`P9/`) takes one step of the reduction and drops `lam` (`q = r·P`): within 2<sup>9</sup> ulp on `2^-54 ≤ |x| < 270` (`ker910_ok`), 226 ulp at most in 8 million inputs, with `mathri_exp10m1_p0` as its slow path. It serves `p9` and every weaker accuracy; [`p8`](#the-pn-tier) is a program of its own.
+`mathri_exp10m1_p9` (`P9/`) takes one step of the reduction and drops `lam` (`q = r·P`): within 2<sup>9</sup> ulp on `2^-54 ≤ |x| < 270` (`ker910_ok`), 226 ulp at most in 48 million inputs, with `mathri_exp10m1_p0` as its slow path. It serves `p9` and every weaker accuracy; [`p8`](#the-pn-tier) is a program of its own.
 
 ## Programs
 
