@@ -62,21 +62,38 @@ On a cloud x86-64 machine (an Intel Xeon virtual machine at 2.1 GHz nominal, no 
 
 | Function | before | now | `_x4` before | `_x4` now |
 |---|---|---|---|---|
-| `mathri_pow_p25` | 17.8 / 7.19 | 14.4 / 3.72 | 37.1 / 6.09 | 27.7 / 3.72 |
-| `mathri_pow_p12` | 17.8 / 7.19 | 16.2 / 4.08 | 37.1 / 6.09 | 28.9 / 3.87 |
-| `mathri_pow_p0` | 17.8 / 7.19 | 17.3 / 5.79 | 37.1 / 6.09 | 32.8 / 5.79 |
-| `mathri_pow_in` | 31.7 / 14.0 | 18.8 / 8.41 | 51.9 / 9.53 | 40.8 / 7.46 |
-| `mathri_pow_cr` | 17.8 / 7.19 | unchanged | 34.3 / 6.56 | unchanged |
-| `mathri_powr_p25` | 19.9 / 5.50 | 14.2 / 3.67 | 30.1 / 5.34 | 21.8 / 2.96 |
-| `mathri_powr_p12` | 19.9 / 5.50 | 16.1 / 4.07 | 30.1 / 5.34 | 22.7 / 3.00 |
-| `mathri_powr_p0` | 17.8 / 7.24 | 17.4 / 5.76 | 30.1 / 5.34 | 26.6 / 4.68 |
-| `mathri_powr_in` | 31.7 / 13.9 | 18.8 / 8.36 | 51.2 / 9.37 | 40.1 / 7.33 |
-| `mathri_powr_cr` | 17.8 / 7.24 | unchanged | 34.3 / 6.59 | unchanged |
-| `mathri_pown_p25` | 21.2 / 6.13 | 14.0 / 4.13 | 40.5 / 6.85 | 28.2 / 3.99 |
-| `mathri_pown_p12` | 21.2 / 6.13 | 16.3 / 4.05 | 40.5 / 6.85 | 29.4 / 4.16 |
-| `mathri_pown_p0` | 17.9 / 7.23 | 17.4 / 5.72 | 37.8 / 6.23 | 34.2 / 6.13 |
-| `mathri_pown_in` | 27.3 / 13.1 | 16.6 / 8.01 | 52.5 / 11.4 | 41.8 / 8.62 |
-| `mathri_pown_cr` | 17.9 / 7.23 | unchanged | 36.2 / 6.87 | unchanged |
+| `mathri_pow_p25` | 18.0 / 7.19 | 14.1 / 3.74 | 31.0 / 5.10 | 20.4 / 2.76 |
+| `mathri_pow_p12` | 18.0 / 7.19 | 16.1 / 4.18 | 31.0 / 5.10 | 21.3 / 2.92 |
+| `mathri_pow_p0` | 18.0 / 7.19 | 17.1 / 5.73 | 31.0 / 5.10 | 24.9 / 4.51 |
+| `mathri_pow_in` | 31.6 / 14.0 | 19.4 / 8.63 | 40.1 / 7.46 | 30.9 / 5.90 |
+| `mathri_pow_cr` | 18.0 / 7.19 | unchanged | 27.7 / 5.45 | unchanged |
+| `mathri_powr_p25` | 20.0 / 5.49 | 14.1 / 3.68 | 31.1 / 5.21 | 20.4 / 2.77 |
+| `mathri_powr_p12` | 20.0 / 5.49 | 16.1 / 4.12 | 31.1 / 5.21 | 25.6 / 3.57 |
+| `mathri_powr_p0` | 18.0 / 7.14 | 17.1 / 5.67 | 31.1 / 5.21 | 31.6 / 5.74 |
+| `mathri_powr_in` | 31.6 / 14.1 | 19.3 / 8.58 | 51.0 / 9.49 | 31.0 / 5.91 |
+| `mathri_powr_cr` | 18.0 / 7.14 | unchanged | 27.7 / 5.45 | unchanged |
+| `mathri_pown_p25` | 21.3 / 6.12 | 13.9 / 4.07 | 32.5 / 5.64 | 23.4 / 3.45 |
+| `mathri_pown_p12` | 21.3 / 6.12 | 16.1 / 4.28 | 32.5 / 5.64 | 22.8 / 3.41 |
+| `mathri_pown_p0` | 17.7 / 7.20 | 17.4 / 5.79 | 35.0 / 5.89 | 27.4 / 4.99 |
+| `mathri_pown_in` | 28.0 / 12.9 | 17.4 / 8.33 | 41.0 / 8.85 | 31.3 / 6.59 |
+| `mathri_pown_cr` | 17.7 / 7.20 | unchanged | 31.7 / 6.14 | unchanged |
+
+On other inputs, before → now: `x` uniform in (0, 1000) with `|y| ≤ 100`, and `x` log-uniform over the normal numbers with `|y| ≤ 4`, where many results are beyond the range of the format. These are medians, of 2 runs (scalar) or 4 (SPMD), since the clock drifts; with old and new run in alternation, no median was above 1.09 times the old one (`mathri_compoundn_p0_x4`, log-uniform).
+
+| Function | uniform | uniform, `_x4` | log-uniform | log-uniform, `_x4` |
+|---|---|---|---|---|
+| `mathri_pow_p25` | 18 / 7.2 → 14 / 3.8 | 37 / 6.2 → 26 / 3.5 | 49 / 43 → 18 / 12.2 | 123 / 31 → 34 / 6.3 |
+| `mathri_pow_p12` | 18 / 7.2 → 16 / 4.1 | 37 / 6.2 → 27 / 3.7 | 49 / 43 → 19 / 12.5 | 123 / 31 → 36 / 6.9 |
+| `mathri_pow_p0` | 18 / 7.2 → 17 / 5.8 | 37 / 6.2 → 32 / 5.8 | 49 / 43 → 19 / 12.6 | 123 / 31 → 41 / 8.8 |
+| `mathri_pow_in` | 64 / 50 → 22 / 10.8 | 223 / 52 → 51 / 10.3 | 68 / 59 → 36 / 31 | 208 / 51 → 110 / 26 |
+| `mathri_powr_p25` | 20 / 5.5 → 14 / 3.7 | 33 / 5.6 → 23 / 3.1 | 28 / 20 → 17 / 12.1 | 115 / 29 → 26 / 4.9 |
+| `mathri_powr_p12` | 20 / 5.5 → 16 / 4.1 | 33 / 5.6 → 24 / 3.4 | 28 / 20 → 19 / 12.4 | 115 / 29 → 33 / 6.4 |
+| `mathri_powr_p0` | 18 / 7.2 → 17 / 5.7 | 33 / 5.6 → 29 / 5.3 | 48 / 43 → 18 / 12.2 | 115 / 29 → 38 / 8.3 |
+| `mathri_powr_in` | 63 / 50 → 22 / 10.7 | 221 / 51 → 50 / 10.0 | 68 / 59 → 36 / 31 | 260 / 64 → 110 / 26 |
+| `mathri_pown_p25` | 21 / 6.2 → 14 / 4.1 | 39 / 6.6 → 26 / 3.9 | 30 / 25 → 18 / 15.3 | 103 / 26 → 34 / 6.5 |
+| `mathri_pown_p12` | 21 / 6.2 → 16 / 4.3 | 39 / 6.6 → 28 / 4.1 | 30 / 25 → 18 / 14.5 | 103 / 26 → 35 / 6.9 |
+| `mathri_pown_p0` | 18 / 7.2 → 17 / 5.8 | 37 / 6.2 → 33 / 6.0 | 49 / 46 → 18 / 13.6 | 113 / 28 → 40 / 8.7 |
+| `mathri_pown_in` | 63 / 50 → 22 / 10.9 | 221 / 51 → 53 / 10.9 | 55 / 50 → 30 / 28 | 245 / 61 → 126 / 30 |
 
 ## What is proved
 
@@ -89,7 +106,7 @@ Every other input gets the value Annex F gives (`PowEnds64`, `PowrEnds64`). Only
 
 ## Programs with FMA
 
-Every tier is a fast path in front of a whole certified program, which it calls cold (`front1` and `front2` in `Mathri/Pow/F64/Front.lean`): on a positive normal `x ≠ 1` and `2^-70 ≤ |y| < 2^64` (`pown`: `n ≠ 0`, `|n| ≤ 2^53`) a short kernel runs, and where it cannot answer, or on any other input, the program behind it does. That program is described below ([The program behind them](#the-program-behind-them)), or is `_cr`'s or `_in`'s. The special values carry over from it, since the kernel meets none (`Mathri/Pow/Patch.lean`).
+Every tier is a fast path in front of a whole certified program, which it calls cold (`front1` and `front2` in `Mathri/Pow/F64/Front.lean`): on a positive normal `x ≠ 1` and `2^-70 ≤ |y| < 2^64` (`pown`: `n ≠ 0`, `|n| ≤ 2^53`) a short kernel runs, and where it cannot answer, or on any other input, the program behind it does. The kernels answer a result beyond the range of binary64 themselves: `+∞` for an exponent above 1033 and `+0` below -1085 (1025 and -1077 for `_p12` and `_p25`), with the enclosures `[2^1024 - 2^971, +∞]` and `[+0, 2^-1074]` for `_in` (`Mathri/Pow/F64/Far.lean`). The cold path costs an SPMD program a call per lane, so what is left to it matters there: exponents between the kernel's range (`|t| < 1012` for `_cr`'s, 1000 for `_pN`, 896 for `_in`) and those bounds, subnormal `x`, and the results `_in` cannot decide. That program is described below ([The program behind them](#the-program-behind-them)), or is `_cr`'s or `_in`'s. The special values carry over from it, since the kernel meets none (`Mathri/Pow/Patch.lean`).
 
 The kernels share their reduction and tables (`CR/DdData.lean`: 256 rows `R`, `Lh`, `Ll`, `RN(Lh + Ll)`; `Exp2/F64/P0/Data.lean`: `2^(j/256)`):
 
@@ -109,10 +126,10 @@ The kernels share their reduction and tables (`CR/DdData.lean`: 256 rows `R`, `L
 **`_p12` and `_p25`** (`LiteKer.lean`, `LiteRed.lean`, `LitePoly.lean`; instances in `P12/LiteInst.lean` and `P25/Inst.lean`) compute in plain binary64, in one pass with one test:
 
     s = k + RN(Lh + Ll),  g = fma(r², Q(r), fma(r, C1, s)),  t = y·g
-    |t| < 768 (p12), 896 (p25)    else the program behind
+    |t| < 1000                    else ±∞, 0 or the program behind
     n = RN(256·t),  2^t = fma(T, u·P(u), T),  T = 2^(n/256),  u = t - n/256
 
-`g` is within `4.7·2^-53` of `log2 x` relatively for `p12` and `2^-37.8` for `p25` (`ltL_spec`), and the result within `2^12` and `2^25` ulp (`tier12_ok`, `tier25_ok`): the error is that of `t`, so it grows with `|t|`. The range is tested before the exponential, whose scaled table word could otherwise be that of a signaling NaN and raise a flag. No axiom.
+`g` is within `4.7·2^-53` of `log2 x` relatively for `p12` and `2^-37.8` for `p25` (`ltL_spec`), and the result within `2^12` and `2^25` ulp (`tier12_ok`, `tier25_ok`): the error is that of `t`, so it grows with `|t|`. `RN(Lh + Ll)` and the sum with `k` lose at most `2^-53·(1.01·|log2 x| + 0.53)`, of which the constant is multiplied by `y`: `_p12` therefore takes `|t| < 1000` for `|y| < 2048` and `|t| < 768` beyond (`Lim` in `LiteKer.lean`). `rootn_p12`, whose exponents stay below 540 but for `n = ±1`, keeps 768. The range is tested before the exponential, whose scaled table word could otherwise be that of a signaling NaN and raise a flag. No axiom.
 
 ## The program behind them
 
@@ -283,4 +300,4 @@ With the fast path and the double-double stage above, on the C of the emitter co
 
 On the generated `c/` (clang, AVX-512), all three pass `tests/random_pow64.c` and `random_pown64.c` with `-DMATHRI_TEST_DIR` (round-down, round-up and round-toward-zero too), `tests/rmode.c`, `tests/flags_sample.c`, and `tests/vec2.c` at x2, x4 and x8.
 
-The programs of [Programs with FMA](#programs-with-fma), on the C of the emitter compiled for x86-64 with FMA: against MPFR, on 3,000,000 adversarial pairs each, `_p0` of `pow`, `powr` and `pown` stayed within 0.5285 ulp and `_in` gave the strict enclosure every time; on 600,000 pairs `_p12` stayed within `2^10.6` ulp and `_p25` within `2^23.8`. Their x2 and x4 versions return the scalar bits, special values included; they pass `tests/rmode.c`, and `_pN` pass `tests/flags_sample.c`; `_in` raises the flags of the program behind it on 1,000,000 inputs.
+The programs of [Programs with FMA](#programs-with-fma), on the C of the emitter compiled for x86-64 with FMA: against MPFR, on 3,000,000 adversarial pairs each, `_p0` of `pow`, `powr` and `pown` stayed within 0.5285 ulp and `_in` gave the strict enclosure every time; on 600,000 pairs `_p12` stayed within `2^10.7` ulp and `_p25` within `2^23.8`. Their x2 and x4 versions return the scalar bits, special values included; they pass `tests/rmode.c`. `_pN` and `_in` leave out the overflow or underflow flag of a result their kernel takes as beyond the range, which only `_cr` promises, so `tests/flags_sample.c` reports it.

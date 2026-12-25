@@ -61,24 +61,44 @@ On a cloud x86-64 machine (an Intel Xeon virtual machine at 2.1 GHz nominal, no 
 
 | Function | before | now | `_x8` before | `_x8` now |
 |---|---|---|---|---|
-| `mathri_powf_p14` | 18.7 / 4.01 | 14.5 / 3.76 | unchanged | |
-| `mathri_powf_p9` | 18.7 / 4.01 | 14.7 / 3.69 | unchanged | |
-| `mathri_powf_p7` | 17.1 / 4.79 | 14.7 / 3.69 | unchanged | |
-| `mathri_powf_p0` | 17.1 / 4.79 | 15.5 / 3.91 | unchanged | |
-| `mathri_powf_in` | 30.4 / 12.9 | 18.6 / 5.76 | 47.4 / 4.95 | 30.2 / 3.21 |
-| `mathri_powf_cr` | 17.1 / 4.79 | unchanged | 28.1 / 3.02 | unchanged |
-| `mathri_powrf_p14` | 18.8 / 4.01 | 14.4 / 3.59 | unchanged | |
-| `mathri_powrf_p9` | 18.8 / 4.01 | 14.7 / 3.69 | unchanged | |
-| `mathri_powrf_p7` | 17.1 / 4.78 | 14.7 / 3.69 | unchanged | |
-| `mathri_powrf_p0` | 17.1 / 4.78 | 15.5 / 3.91 | unchanged | |
-| `mathri_powrf_in` | 30.6 / 13.0 | 18.6 / 5.65 | 53.1 / 5.92 | 30.3 / 3.23 |
-| `mathri_powrf_cr` | 17.1 / 4.78 | unchanged | 28.2 / 3.04 | unchanged |
-| `mathri_pownf_p14` | 20.6 / 4.04 | 14.4 / 3.69 | unchanged | |
-| `mathri_pownf_p9` | 18.8 / 3.96 | 14.7 / 3.63 | unchanged | |
-| `mathri_pownf_p7` | 19.1 / 5.19 | 14.7 / 3.63 | unchanged | |
-| `mathri_pownf_p0` | 19.1 / 5.19 | 15.6 / 3.88 | unchanged | |
-| `mathri_pownf_in` | 27.6 / 12.7 | 16.6 / 5.62 | 53.2 / 6.35 | 46.2 / 5.42 |
-| `mathri_pownf_cr` | 17.0 / 4.75 | unchanged | 33.7 / 4.12 | unchanged |
+| `mathri_powf_p14` | 18.8 / 4.01 | 14.1 / 3.77 | unchanged | |
+| `mathri_powf_p9` | 18.8 / 4.01 | 14.4 / 3.70 | unchanged | |
+| `mathri_powf_p7` | 16.7 / 4.79 | 14.4 / 3.70 | unchanged | |
+| `mathri_powf_p0` | 16.7 / 4.79 | 15.4 / 3.90 | unchanged | |
+| `mathri_powf_in` | 30.4 / 13.0 | 18.4 / 5.93 | 46.8 / 4.96 | 30.1 / 3.35 |
+| `mathri_powf_cr` | 16.7 / 4.79 | unchanged | 28.1 / 3.03 | unchanged |
+| `mathri_powrf_p14` | 18.8 / 4.01 | 14.1 / 3.59 | unchanged | |
+| `mathri_powrf_p9` | 18.8 / 4.01 | 14.6 / 3.69 | unchanged | |
+| `mathri_powrf_p7` | 16.7 / 4.78 | 14.6 / 3.69 | unchanged | |
+| `mathri_powrf_p0` | 16.7 / 4.78 | 15.4 / 3.91 | unchanged | |
+| `mathri_powrf_in` | 30.4 / 13.0 | 18.4 / 5.83 | 46.5 / 4.94 | 29.7 / 3.28 |
+| `mathri_powrf_cr` | 16.7 / 4.78 | unchanged | 27.9 / 3.02 | unchanged |
+| `mathri_pownf_p14` | 20.5 / 4.03 | 14.2 / 3.74 | unchanged | |
+| `mathri_pownf_p9` | 18.5 / 3.93 | 14.3 / 3.62 | unchanged | |
+| `mathri_pownf_p7` | 18.7 / 5.10 | 14.3 / 3.62 | unchanged | |
+| `mathri_pownf_p0` | 18.7 / 5.10 | 15.3 / 3.92 | unchanged | |
+| `mathri_pownf_in` | 27.4 / 12.7 | 18.8 / 7.18 | 49.2 / 5.38 | 33.6 / 4.03 |
+| `mathri_pownf_cr` | 16.7 / 4.76 | unchanged | 30.2 / 3.37 | unchanged |
+
+On other inputs, before → now: `x` uniform in (0, 1000) with `|y| ≤ 100`, and `x` log-uniform over the normal numbers with `|y| ≤ 4`, where many results are beyond the range of the format. These are medians, of 2 runs (scalar) or 4 (SPMD), since the clock drifts; with old and new run in alternation, no median was above 1.09 times the old one (`mathri_compoundn_p0_x4`, log-uniform).
+
+| Function | uniform | uniform, `_x8` | log-uniform | log-uniform, `_x8` |
+|---|---|---|---|---|
+| `mathri_powf_p14` | 29 / 28 → 12 / 5.8 | unchanged | 28 / 19.6 → 15 / 8.6 | unchanged |
+| `mathri_powf_p9` | 29 / 28 → 13 / 5.5 | unchanged | 28 / 19.6 → 16 / 8.7 | unchanged |
+| `mathri_powf_p7` | 30 / 30 → 13 / 5.5 | unchanged | 27 / 20 → 16 / 8.7 | unchanged |
+| `mathri_powf_p0` | 30 / 30 → 14 / 5.7 | unchanged | 27 / 20 → 16 / 9.0 | unchanged |
+| `mathri_powf_in` | 31 / 29 → 14 / 7.4 | 55 / 5.8 → 43 / 5.2 | 33 / 21 → 19 / 11.5 | 58 / 6.1 → 45 / 5.2 |
+| `mathri_powrf_p14` | 29 / 28 → 12 / 5.4 | unchanged | 28 / 19.5 → 15 / 8.5 | unchanged |
+| `mathri_powrf_p9` | 29 / 28 → 13 / 5.7 | unchanged | 28 / 19.5 → 16 / 8.6 | unchanged |
+| `mathri_powrf_p7` | 30 / 30 → 13 / 5.7 | unchanged | 27 / 20 → 16 / 8.6 | unchanged |
+| `mathri_powrf_p0` | 30 / 30 → 13 / 5.7 | unchanged | 27 / 20 → 17 / 8.9 | unchanged |
+| `mathri_powrf_in` | 31 / 29 → 15 / 7.5 | 55 / 5.8 → 43 / 5.2 | 33 / 21 → 19 / 11.3 | 59 / 6.3 → 39 / 4.7 |
+| `mathri_pownf_p14` | 29 / 28 → 12 / 5.8 | unchanged | 31 / 24 → 16 / 9.9 | unchanged |
+| `mathri_pownf_p9` | 30 / 28 → 13 / 5.7 | unchanged | 29 / 23 → 16 / 10.0 | unchanged |
+| `mathri_pownf_p7` | 27 / 26 → 13 / 5.7 | unchanged | 25 / 18.1 → 16 / 10.0 | unchanged |
+| `mathri_pownf_p0` | 27 / 26 → 14 / 5.9 | unchanged | 25 / 18.1 → 17 / 10.2 | unchanged |
+| `mathri_pownf_in` | 31 / 29 → 15 / 8.3 | 43 / 4.8 → 46 / 5.7 | 31 / 24 → 20 / 13.2 | 57 / 6.2 → 52 / 6.3 |
 
 ## What is proved
 
@@ -116,7 +136,13 @@ In scalar code with FMA every accuracy runs the binary64 kernel of `_cr`'s fast 
 | `_p7` | 2 | 1 | `RN32(E)` |
 | `_p14_f64` | 1 | 1 | `RN32(E)` |
 
-`E` is within `100κ + 1.02ε + 2^-42` of `x^y` relatively, for a logarithm within `κ·|w|` and an exponential within `ε` (`fk_spec`); `endPN_spec` turns that into ulps. `_in` takes the ends from the word of `E`: its low 29 bits cleared, and that plus `2^29`, when they lie farther than `2^15` from both, more than the kernel's error (`ends_spec` in `CR/Fma/FastGate.lean`). An exact `x^y` never passes that test; `pownf_in` answers `n = 0` and `n = 1` first. The program behind `_in` is that of [The interval versions](#the-interval-versions-and-the-directed-modes), which FMA-free targets run alone; behind `_pN` it is the `_p0` below. None needs an axiom of its own.
+`E` is within `120κ + 1.02ε + 2^-42` of `x^y` relatively, for a logarithm within `κ·|w|` and an exponential within `ε` (`fk_spec`); `endPN_spec` turns that into ulps. `_in` takes the ends from the word of `E`: its low 29 bits cleared, and that plus `2^29`, when they lie farther than `2^15` from both, more than the kernel's error (`ends_spec` in `CR/Fma/FastGate.lean`). An exact `x^y` never passes that test; `pownf_in` answers `n = 0` and `n = 1` first. The program behind `_in` is that of [The interval versions](#the-interval-versions-and-the-directed-modes), which FMA-free targets run alone; behind `_pN` it is the `_p0` below. None needs an axiom of its own.
+
+The kernel answers every exponent `t` (`FastEnds.lean`, `FastEndsSpec.lean`), since the cold path costs an SPMD program a call per lane:
+
+- `_pN` computes `E` for `-153 ≤ t < 129` and rounds it once: the conversion to binary32 is right for a subnormal result and for an overflow too. Beyond, `+0` or `+∞`. Only an `x` or `y` outside the guard is left to the program behind.
+- `_cr` and `_in` test `E` against the grid of the normal numbers, for `-126 ≤ t < 127`. A subnormal result `V` is tested as `V + 2^-126`: it lies in the first binade of the normal numbers, whose spacing is that of the subnormal ones, so `RN(V + 2^-126) = RN(V) + 2^-126`, and the two words differ by `2^23` (`FastSub.lean`). `t < -151.5` and `t > 128.5` give `+0` and `+∞`, or their enclosures.
+- For `|t| < 2^-30`, `x^y` is next to `1`, which the test of `_in` rejects: the ends are `1` and its neighbour on the side of `t`.
 
 `rootnf` and `compoundnf` run the same kernel ([rootn.md](rootn.md), [compoundn.md](compoundn.md)).
 
@@ -284,4 +310,4 @@ With the fast path in front of `_cr`, on the C of the emitter compiled for x86-6
 
 On the generated `c/` (clang, AVX-512), all three pass `tests/random_powf.c` and `random_pownf.c` with `-DMATHRI_TEST_DIR` (round-down, round-up and round-toward-zero too), `tests/rmode.c`, `tests/flags_sample.c`, and `tests/vec2.c` at x4, x8 and x16.
 
-The programs of [Scalar code with FMA](#scalar-code-with-fma-one-kernel), on the C of the emitter compiled for x86-64 with FMA: `_in` of the three functions equal to the program behind it on 4,500,000 adversarial inputs each, special values included; against MPFR, on 225,000 each, `_p0_f64` within 0.514 ulp, `_p7` within 61.8 and `_p14_f64` within 8,774. The x4 and x8 versions return the scalar bits; all pass `tests/rmode.c`, and `_pN` pass `tests/flags_sample.c`; `_in` raises the flags of the program behind it on 1,000,000 inputs.
+The programs of [Scalar code with FMA](#scalar-code-with-fma-one-kernel), on the C of the emitter compiled for x86-64 with FMA: `_in` of the three functions equal to the program behind it on 4,500,000 adversarial inputs each, special values included; against MPFR, on 225,000 each, `_p0_f64` within 0.514 ulp, `_p7` within 62.1 and `_p14_f64` within 9,069. The x4 and x8 versions return the scalar bits; all pass `tests/rmode.c`. `_pN` and `_in` leave out the overflow or underflow flag of a result their kernel takes as beyond the range, which only `_cr` promises, so `tests/flags_sample.c` reports it.

@@ -48,19 +48,37 @@ On a cloud x86-64 machine (an Intel Xeon virtual machine at 2.1 GHz nominal, no 
 
 | Function | before | now | `_x4` before | `_x4` now |
 |---|---|---|---|---|
-| `mathri_rootn_p25` | 23.3 / 8.30 | 14.1 / 3.73 | 58.9 / 11.3 | 27.7 / 4.06 |
-| `mathri_rootn_p12` | 23.3 / 8.30 | 16.1 / 4.17 | 58.9 / 11.3 | 29.5 / 4.34 |
-| `mathri_rootn_p0` | 30.6 / 14.7 | 18.2 / 5.91 | 95.8 / 20.5 | 34.2 / 6.17 |
-| `mathri_rootn_cr` | 27.8 / 16.1 | 19.1 / 7.68 | 95.5 / 20.6 | 34.9 / 7.27 |
-| `mathri_rootn_in` | 31.1 / 18.4 | 18.9 / 8.84 | 106.1 / 22.9 | 41.1 / 7.97 |
+| `mathri_rootn_p25` | 22.9 / 8.26 | 14.3 / 3.91 | 45.4 / 8.91 | 20.4 / 3.07 |
+| `mathri_rootn_p12` | 22.9 / 8.26 | 16.2 / 4.13 | 45.4 / 8.91 | 22.5 / 3.33 |
+| `mathri_rootn_p0` | 31.1 / 14.9 | 18.4 / 5.95 | 74.6 / 16.1 | 26.2 / 4.97 |
+| `mathri_rootn_cr` | 27.6 / 16.0 | 19.3 / 7.70 | 74.3 / 16.2 | 27.0 / 5.80 |
+| `mathri_rootn_in` | 30.8 / 18.4 | 19.5 / 9.23 | 88.0 / 19.2 | 30.5 / 6.12 |
 
 | Function | before | now | `_x8` before | `_x8` now |
 |---|---|---|---|---|
-| `mathri_rootnf_p14` | 19.2 / 5.15 | 14.4 / 3.61 | unchanged | |
-| `mathri_rootnf_p7` | 19.2 / 5.15 | 14.5 / 3.71 | unchanged | |
-| `mathri_rootnf_p0` | 19.2 / 5.15 | 15.7 / 3.96 | unchanged | |
-| `mathri_rootnf_cr` | 26.6 / 10.1 | 17.1 / 4.92 | 41.0 / 5.05 | 35.9 / 4.28 |
-| `mathri_rootnf_in` | 29.4 / 20.4 | 16.7 / 5.68 | 52.7 / 6.22 | 38.2 / 4.96 |
+| `mathri_rootnf_p14` | 18.9 / 5.21 | 14.2 / 3.62 | unchanged | |
+| `mathri_rootnf_p7` | 18.9 / 5.21 | 14.5 / 3.71 | unchanged | |
+| `mathri_rootnf_p0` | 18.9 / 5.21 | 15.5 / 3.94 | unchanged | |
+| `mathri_rootnf_cr` | 26.4 / 10.1 | 16.9 / 4.85 | 40.6 / 4.42 | 35.7 / 4.16 |
+| `mathri_rootnf_in` | 29.3 / 20.3 | 16.3 / 5.99 | 60.5 / 6.66 | 33.1 / 3.96 |
+
+On other inputs, before → now: `x` uniform in (0, 1000) with `|y| ≤ 100`, and `x` log-uniform over the normal numbers with `|y| ≤ 4` (the integers `|n| ≤ 100` and `|n| ≤ 4`), where many results are beyond the range of the format. These are medians, of 2 runs (scalar) or 4 (SPMD), since the clock drifts; with old and new run in alternation, no median was above 1.09 times the old one (`mathri_compoundn_p0_x4`, log-uniform).
+
+| Function | uniform | uniform, `_x4` | log-uniform | log-uniform, `_x4` |
+|---|---|---|---|---|
+| `mathri_rootn_p25` | 23 / 8.3 → 14 / 3.9 | 58 / 11.3 → 26 / 3.9 | 23 / 8.2 → 14 / 4.1 | 58 / 11.0 → 27 / 4.1 |
+| `mathri_rootn_p12` | 23 / 8.3 → 16 / 4.2 | 58 / 11.3 → 27 / 4.0 | 23 / 8.2 → 18 / 5.6 | 58 / 11.0 → 36 / 6.2 |
+| `mathri_rootn_p0` | 31 / 14.9 → 18 / 5.9 | 95 / 21 → 32 / 6.0 | 31 / 14.7 → 19 / 6.1 | 89 / 19.3 → 33 / 6.3 |
+| `mathri_rootn_cr` | 31 / 16.8 → 19 / 7.8 | 98 / 22 → 33 / 7.2 | 47 / 33 → 20 / 8.4 | 182 / 42 → 32 / 7.0 |
+| `mathri_rootn_in` | 34 / 19.6 → 21 / 9.3 | 106 / 23 → 37 / 7.5 | 50 / 37 → 21 / 11.3 | 203 / 47 → 45 / 9.3 |
+
+| Function | uniform | uniform, `_x8` | log-uniform | log-uniform, `_x8` |
+|---|---|---|---|---|
+| `mathri_rootnf_p14` | 19 / 5.2 → 14 / 3.6 | unchanged | 19 / 5.2 → 14 / 3.6 | unchanged |
+| `mathri_rootnf_p7` | 19 / 5.2 → 14 / 3.7 | unchanged | 19 / 5.2 → 14 / 3.7 | unchanged |
+| `mathri_rootnf_p0` | 19 / 5.2 → 16 / 3.9 | unchanged | 19 / 5.2 → 16 / 3.9 | unchanged |
+| `mathri_rootnf_cr` | 26 / 10.1 → 17 / 4.8 | 45 / 4.8 → 35 / 4.1 | 26 / 10.1 → 17 / 4.9 | 47 / 5.1 → 36 / 4.2 |
+| `mathri_rootnf_in` | 33 / 22 → 18 / 5.9 | 61 / 6.7 → 42 / 5.0 | 30 / 21 → 17 / 6.0 | 60 / 6.7 → 43 / 5.1 |
 
 ## What is proved
 
@@ -282,5 +300,6 @@ that fails. The overflow flag is raised for `n = -1` and `|x| ≤ 2^-1024`
   `in` equal bit for bit to the programs behind them on 12,000,000 adversarial pairs each in binary64
   and 4,500,000 in binary32, special values included; against MPFR, `rootn_p0` within 0.501 ulp,
   `rootn_p12` within `2^9.5` and `rootn_p25` within `2^20`, `rootnf_p0_f64` within 0.513, `rootnf_p7` and
-  `rootnf_p14_f64` within 62. The SPMD versions return the scalar bits; all pass `tests/rmode.c`, all but
-  `in` `tests/flags_sample.c`, and `in` raises the flags of the program behind it.
+  `rootnf_p14_f64` within 62. The SPMD versions return the scalar bits; all pass `tests/rmode.c`. `cr` passes
+  `tests/flags_sample.c`; `_pN` and `_in` leave out the overflow or underflow flag of a result their kernel
+  takes as beyond the range, which only `cr` promises.
