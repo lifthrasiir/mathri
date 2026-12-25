@@ -25,11 +25,12 @@ def range : Range := ⟨0x33800000, 0x42ac0000, 0⟩
 /-- `mathri_expf_in` with FMA. -/
 def fn : Mathri.IR.Fn1I := fastInFn range Mathri.Exp.Tab.kIR Gen.fn "expf_in_full" "mathri_expf_in"
 
-/-- **`mathri_expf_in` keeps its promise in every rounding mode.** -/
-theorem spec (m : Mathri.IR.Mode) : ExpSpec32In (fn.runM m) := by
+/-- The promise in every rounding mode from that of the slow path (`MathriTMD` gives it without the
+axiom). -/
+theorem spec_of (hG : ∀ m, ExpSpec32In (Gen.fn.runM m)) (m : Mathri.IR.Mode) : ExpSpec32In (fn.runM m) := by
   have hR : range.ok := by unfold Range.ok range; norm_num
   obtain ⟨h1, h2⟩ := fastInFn_spec hR (fun ux x => Mathri.Exp.Tab.kIR_evalM .nearest ux x)
-    (Y := fun x => Real.exp (F32.val x)) (fun m x hx => (Gen.spec m).1 x hx) (fun x hx hlo hhi => by
+    (Y := fun x => Real.exp (F32.val x)) (fun m x hx => (hG m).1 x hx) (fun x hx hlo hhi => by
       rw [show F32.wordAbs32 range.lo = 1 / 2 ^ 24 by unfold range F32.wordAbs32; norm_num] at hlo
       rw [show F32.wordAbs32 range.hi = 86 by unfold range F32.wordAbs32; norm_num] at hhi
       obtain ⟨fy, hy⟩ := Mathri.Exp.Tab.kF_err .nearest hx (hhi.trans (by norm_num))
@@ -45,7 +46,7 @@ theorem spec (m : Mathri.IR.Mode) : ExpSpec32In (fn.runM m) := by
       · exact div_le_div_of_nonneg_right (by linarith only [hhi]) (by positivity)
       · rw [e]; exact low125 l1
       · rw [e, ← Mathri.Real.two_rpow_int]; exact Mathri.Real.two_rpow_le (by push_cast; exact l2)) "expf_in_full" "mathri_expf_in" m
-  obtain ⟨-, hnan, hinf, hninf⟩ := Gen.spec m
+  obtain ⟨-, hnan, hinf, hninf⟩ := hG m
   refine ⟨h1, fun x hx => ?_, ?_, ?_⟩
   · unfold fn
     rw [h2 x (fun h => by
@@ -55,6 +56,9 @@ theorem spec (m : Mathri.IR.Mode) : ExpSpec32In (fn.runM m) := by
     exact hnan x hx
   · unfold fn; rw [h2 _ (by decide)]; exact hinf
   · unfold fn; rw [h2 _ (by decide)]; exact hninf
+
+/-- **`mathri_expf_in` keeps its promise in every rounding mode.** -/
+theorem spec (m : Mathri.IR.Mode) : ExpSpec32In (fn.runM m) := spec_of Gen.spec m
 
 /-- The enclosure. -/
 def certified : CertifiedExpfIn where

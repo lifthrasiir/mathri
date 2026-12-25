@@ -58,6 +58,10 @@ They are those of `exp` ([exp.md](exp.md#p0-p1-and-p4)) with the constants of ba
 | `exp10_p0` without FMA, now | 13.08 / 3.57 | 13.48 / 2.27 | 14.82 / 1.74 | 21.97 / 1.49 |
 | `exp10_p4` without FMA | 11.09 / 3.14 | 11.12 / 1.80 | 12.06 / 1.32 | 16.06 / 0.97 |
 
+## `p30`
+
+The SPMD versions of `mathri_exp10_p30` … `_p48` run the table-free program of `exp` ([exp.md](exp.md#p30)) with the constants of base 10, on `|x| < 270` (`Mathri/Exp10/F64/P30/Gen.lean`), and scalar code [`p4`](#p0-p1-and-p4).
+
 ## `p1`
 
 With FMA this program is replaced by the one [above](#p0-p1-and-p4) and serves no name; its FMA-free variant is the public `p1` there.

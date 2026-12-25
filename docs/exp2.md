@@ -65,6 +65,10 @@ Both are the kernel of [`cr`'s first stage](#the-first-stage) without its roundi
 | `exp2_p4` | 9.20 / 3.72 | 10.70 / 2.13 | 14.16 / 1.39 | 21.27 / 1.14 |
 | `exp2_p4` without FMA | 8.80 / 3.06 | 9.65 / 1.75 | 11.16 / 1.20 | 16.95 / 0.92 |
 
+## `p30`
+
+With FMA the SPMD versions of `mathri_exp2_p30` … `_p48` run the table-free program of `exp` ([exp.md](exp.md#p30)) with the constants of base 2, on `|x| < 900` (`Mathri/Exp2/F64/P30/Gen.lean`). Scalar code, and every version without FMA, runs [`p4`](#p1-and-p4): there the program's two products by `1` are operations of their own, and it is no faster.
+
 ## `p1`
 
 With FMA this program is replaced by the one [above](#p1-and-p4) and serves no name; its FMA-free variant is the public `p1` there.

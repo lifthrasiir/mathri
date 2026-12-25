@@ -32,7 +32,7 @@ private theorem le_two1023 {a : ℝ} (h : a ≤ 2 ^ (64 : ℕ)) : a ≤ (2 : ℝ
   h.trans two64_le
 
 /-- The shifted argument: `s = S + n`, for `s = RN(p + S)`. -/
-private theorem stepS {s S : Binary64} {p N : ℝ} {b : ℤ} (hsf : Fin64 s)
+theorem stepS {s S : Binary64} {p N : ℝ} {b : ℤ} (hsf : Fin64 s)
     (hsv : val s = Model.roundAt fmt (p + val S))
     (fS : Fin64 S) (vS : val S = 6755399441055744 + b) (hb : |b| ≤ 2 ^ 20)
     (hpN : |p| ≤ N) (hN : N + 1 ≤ 2 ^ 20) :

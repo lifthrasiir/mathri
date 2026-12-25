@@ -8,8 +8,9 @@ error `2^-49` or less, as `_cr` has in front (`Mathri.FastM.fastFn`), and the bi
       [(float)(y - w), (float)(y + w)] if they are neighbours, else slow(x)
     else slow(x)
 
-`slow` is an interval program for every rounding mode, called cold (`fastInFn_spec`): where the test
-fails, about one input in `2^23` besides the exact values, and in the other modes.
+`slow` is an interval program for every rounding mode (`fastInFn_spec`). It is called cold where the
+test fails, about one input in `2^23` besides the exact values, and is in place in the other modes: a
+cold call there would run the SPMD versions lane by lane.
 -/
 module
 
@@ -44,14 +45,14 @@ def fastInF (R : Range) (K : Binary32 → Binary64) (slow : Binary32 → Binary3
 /-- The program; the kernel `ker` in the context `[ux, x]`. The mask of the range is not used. -/
 def fastInFn (R : Range) (ker : Exp [.u32, .f32] .f64) (slow : Fn1I) (slowName name : String) :
     Fn1I :=
-  ⟨name, .ite (.expect .isRn true)
+  ⟨name, .ite .isRn
     (.let_ (.bits (v# 0))
       (.ite (.expect (.ult (.isub (.and (v# 0) (.word 0x7fffffff#32)) (.word (BitVec.ofNat 32 R.lo)))
           (.word (BitVec.ofNat 32 (R.hi - R.lo)))) true)
         -- y: [y, ux, x]
         (.let_ ker (nbrF32IR wNbr32 .zero (slow.cold slowName (v# 5))))
         (slow.cold slowName (v# 1))))
-    (slow.cold slowName (v# 0))⟩
+    slow.body⟩
 
 -- The linter misses that `rfl` closes the goals `simp_all` leaves.
 set_option linter.unusedTactic false in

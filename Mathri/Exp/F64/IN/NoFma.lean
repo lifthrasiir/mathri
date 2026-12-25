@@ -16,7 +16,7 @@ namespace Mathri.Exp.F64.IN.NoFma
 open Mathri.Exp Mathri.Exp2
 
 def certified : CertifiedExpIn where
-  fn := pnEInnFn wQuickHiE true (pnEV false PnInst.W) Mathri.Exp2.F64.CR.QuickData.T512 0x0350780000000000#64 IN.Inst.inNoFma.fn "exp_in_full"
+  fn := pnEInnFn wQuickHiE true (pnEV false PnInst.W) Mathri.Exp2.F64.CR.QuickData.T512 0x0350780000000000#64 IN.Inst.inNoFma.fn "exp_in_nofma_full"
     "mathri_exp_in"
   theorem_ := "Mathri.Exp.F64.IN.NoFma.certified"
   sound := quickENInFn_spec PnInst.inst (by norm_num [abs_le]) (by norm_num [abs_le])

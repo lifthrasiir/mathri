@@ -17,7 +17,7 @@ open Mathri.Exp10 Mathri.Exp2
 open Mathri.Exp (pnECRnFn pnEInnFn)
 
 def certified : CertifiedExp10In where
-  fn := pnEInnFn wQuickHi10 false (pnTV false quickW10) Mathri.Exp2.F64.CR.QuickData.T512 0x0350800000000000#64 IN.Gen.inNoFma.fn "exp10_in_full"
+  fn := pnEInnFn wQuickHi10 false (pnTV false quickW10) Mathri.Exp2.F64.CR.QuickData.T512 0x0350800000000000#64 IN.Gen.inNoFma.fn "exp10_in_nofma_full"
     "mathri_exp10_in"
   theorem_ := "Mathri.Exp10.F64.IN.NoFma.certified"
   sound := quick10NInFn_spec PnInst.inst (by norm_num [abs_le]) (by norm_num [abs_le])

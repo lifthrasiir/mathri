@@ -15,11 +15,15 @@ import Mathri.Exp2.F32.CR.Gen
 import Mathri.Exp2.F32.Inst
 import Mathri.Exp2.F32.IN.TMDProof
 import Mathri.Exp2.F32.IN.Gen
+import Mathri.Exp2.F32.IN.GenTab
+import Mathri.Exp2.F32.IN.NoFma
 import Mathri.Exp.F32.CR.TMDProof
 import Mathri.Exp.F32.CR.Gen
 import Mathri.Exp.F32.Inst
 import Mathri.Exp.F32.IN.TMDProof
 import Mathri.Exp.F32.IN.Gen
+import Mathri.Exp.F32.IN.GenTab
+import Mathri.Exp.F32.IN.NoFma
 import Mathri.Log.F32.CR.CellPoly.TMDProof
 import Mathri.Log.F32.CR.CellPoly.Gen
 import Mathri.Log.F32.Inst
@@ -83,11 +87,22 @@ theorem exp2f_cr (m : Mathri.IR.Mode) :
 /-- `Mathri.TMD.exp2f_in_tmd`, proved (`Mathri.Exp2.F32.IN.TMDProof`). -/
 theorem exp2f_in_tmd : type_of% Mathri.TMD.exp2f_in_tmd := Mathri.TMD.exp2f_in_tmd_proved
 
-/-- `mathri_exp2f_in` encloses `2^x` strictly in every rounding mode, with no axiom beyond Lean's. -/
-theorem exp2f_in (m : Mathri.IR.Mode) :
+/-- The slow path of `mathri_exp2f_in` encloses `2^x` strictly in every rounding mode, with no axiom
+beyond Lean's. -/
+theorem exp2f_in_slow (m : Mathri.IR.Mode) :
     Mathri.Exp2.Exp2Spec32In (Mathri.Exp2.F32.IN.Gen.fn.runM m) :=
   Mathri.Exp2.e2InCPFn_spec Mathri.Exp2.F32.CR.Gen.ok exp2f_cell Mathri.Exp2.F32.IN.Gen.excOK
     Mathri.Exp2.F32.IN.Gen.cover Mathri.Exp2.F32.IN.Gen.hashOK _ m
+
+/-- `mathri_exp2f_in` encloses `2^x` strictly in every rounding mode, with no axiom beyond Lean's. -/
+theorem exp2f_in (m : Mathri.IR.Mode) :
+    Mathri.Exp2.Exp2Spec32In (Mathri.Exp2.F32.IN.GenTab.fn.runM m) :=
+  Mathri.Exp2.F32.IN.GenTab.spec_of exp2f_in_slow m
+
+/-- As `exp2f_in`, for the program without FMA. -/
+theorem exp2f_in_noFma (m : Mathri.IR.Mode) :
+    Mathri.Exp2.Exp2Spec32In (Mathri.Exp2.F32.IN.NoFma.fn.runM m) :=
+  Mathri.Exp2.F32.IN.NoFma.spec_of exp2f_in_slow m
 
 /-- `Mathri.TMD.expf_cell`, proved (`Mathri.Exp.F32.CR.TMDProof`). -/
 theorem expf_cell : type_of% Mathri.TMD.expf_cell := Mathri.TMD.expf_cell_proved
@@ -101,11 +116,22 @@ theorem expf_cr (m : Mathri.IR.Mode) :
 /-- `Mathri.TMD.expf_in_tmd`, proved (`Mathri.Exp.F32.IN.TMDProof`). -/
 theorem expf_in_tmd : type_of% Mathri.TMD.expf_in_tmd := Mathri.TMD.expf_in_tmd_proved
 
-/-- `mathri_expf_in` encloses `e^x` strictly in every rounding mode, with no axiom beyond Lean's. -/
-theorem expf_in (m : Mathri.IR.Mode) :
+/-- The slow path of `mathri_expf_in` encloses `e^x` strictly in every rounding mode, with no axiom
+beyond Lean's. -/
+theorem expf_in_slow (m : Mathri.IR.Mode) :
     Mathri.Exp.ExpSpec32In (Mathri.Exp.F32.IN.Gen.fn.runM m) :=
   Mathri.Exp.efInCPFn_spec Mathri.Exp.F32.CR.Gen.ok expf_cell Mathri.Exp.F32.IN.Gen.excOK
     Mathri.Exp.F32.IN.Gen.cover Mathri.Exp.F32.IN.Gen.hashOK _ m
+
+/-- `mathri_expf_in` encloses `e^x` strictly in every rounding mode, with no axiom beyond Lean's. -/
+theorem expf_in (m : Mathri.IR.Mode) :
+    Mathri.Exp.ExpSpec32In (Mathri.Exp.F32.IN.GenTab.fn.runM m) :=
+  Mathri.Exp.F32.IN.GenTab.spec_of expf_in_slow m
+
+/-- As `expf_in`, for the program without FMA. -/
+theorem expf_in_noFma (m : Mathri.IR.Mode) :
+    Mathri.Exp.ExpSpec32In (Mathri.Exp.F32.IN.NoFma.fn.runM m) :=
+  Mathri.Exp.F32.IN.NoFma.spec_of expf_in_slow m
 
 /-- `Mathri.TMD.logf_cell`, proved (`Mathri.Log.F32.CR.CellPoly.TMDProof`). -/
 theorem logf_cell : type_of% Mathri.TMD.logf_cell := Mathri.TMD.logf_cell_proved

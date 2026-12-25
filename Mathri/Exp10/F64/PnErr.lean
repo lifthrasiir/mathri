@@ -332,7 +332,7 @@ private theorem wordAbs_quick : wordAbs wQuickHi10.toNat = 270 := by
   unfold wordAbs; norm_num
 
 /-- A fast path within `2^p` ulp on `|x| < 270`, `p ≥ 0`, and a faithful slow path. -/
-private theorem pnT_shell {fast : Binary64 → Binary64} {slow : Binary64 → Binary64} {p : ℕ}
+theorem pnT_shell {fast : Binary64 → Binary64} {slow : Binary64 → Binary64} {p : ℕ}
     (hS : Exp10Spec64 slow 0)
     (hF : ∀ x : Binary64, Fin64 x → |val x| < 270 →
       Fin64 (fast x) ∧ |val (fast x) - (10 : ℝ) ^ val x| ≤ 2 ^ (p : ℤ) * ulp ((10 : ℝ) ^ val x)) :

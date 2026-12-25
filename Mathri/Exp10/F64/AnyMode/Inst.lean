@@ -9,6 +9,7 @@ module
 public import Mathri.Exp10.F64.AnyMode.Kernel
 public import Mathri.Exp10.F64.AnyMode.Spec
 public import Mathri.Exp10.F64.PnInst
+public import Mathri.Exp10.F64.P30.Gen
 public import Mathri.Exp10.F64.P49.Gen
 public import Mathri.Exp10.F64.P0.Gen
 public import Mathri.Exp10.F64.P1.Gen
@@ -70,6 +71,16 @@ def p4 : AltMode64 :=
 def p4NoFma : AltMode64 :=
   altExp10 F64.PnInst.p4NoFma (by decide) (anyNoFma "mathri_exp10_p4_any") (anyNoFma_spec _)
     "Mathri.Exp10.F64.AnyMode.Inst.p4NoFma"
+
+/-- `mathri_exp10_p30`, `any` (as `mathri_exp10_p30_any`) outside round-to-nearest. -/
+def p30 : AltMode64 :=
+  altExp10 F64.P30.Gen.p30 (by decide) (any "mathri_exp10_p30_any") (any_spec _)
+    "Mathri.Exp10.F64.AnyMode.Inst.p30"
+
+/-- `mathri_exp10_p30` without FMA, `anyNoFma` outside round-to-nearest. -/
+def p30NoFma : AltMode64 :=
+  altExp10 F64.P30.Gen.p30NoFma (by decide) (anyNoFma "mathri_exp10_p30_any") (anyNoFma_spec _)
+    "Mathri.Exp10.F64.AnyMode.Inst.p30NoFma"
 
 /-- `mathri_exp10_p49`, `any` (as `mathri_exp10_p49_any`) outside round-to-nearest. -/
 def p49 : AltMode64 :=

@@ -76,6 +76,24 @@ None needs an axiom. Outside round-to-nearest they run `p0`'s program of every m
 | `exp_p0` without FMA, now | 12.58 / 3.51 | 12.84 / 2.23 | 14.63 / 1.60 | 20.60 / 1.35 |
 | `exp_p4` without FMA | 11.13 / 3.14 | 10.92 / 1.79 | 12.19 / 1.39 | 16.07 / 0.92 |
 
+## `p30`
+
+`mathri_exp_p30` … `_p48` run a program without a table in their SPMD versions, where a table costs a gather, and `p4` in scalar code, where it is the faster of the two. The program ([`Mathri/Exp2/F64/P30/Fn.lean`](../Mathri/Exp2/F64/P30/Fn.lean), `Mathri.Exp2.p30Fn`; certified in `Mathri/Exp/F64/P30/Gen.lean`) is, on `|x| < 620`,
+
+    s = fma(x, 1/log 2, 1.5·2^52);  k = s - 1.5·2^52
+    z = fma(-k, log 2, x);  w = z²                      one constant for log 2
+    p = fma(w, fma(w, fma(z, C5, C4), fma(z, C3, C2)), fma(z, C1, 1))
+    y = p·2^k                                           through the exponent field
+
+and `mathri_exp_p0`, out of line, elsewhere. `1 + C1·z + … + C5·z^5` is the relative minimax fit of e<sup>z</sup> on `|z| ≤ 0.3466` with constant term `1`: within 9.4·10<sup>-8</sup> (`Mathri.Exp2.p30_cert`, by `interval`), which is 2<sup>29.7</sup> ulp, and the roundings and the reduction add less than 2<sup>-34</sup> (`p30F_spec`). The largest error found is 2<sup>29.4</sup> ulp. `exp2` and `exp10` run the same program with their own constants, `Cᵢ·(log b)^i`. No axiom. Without FMA every fused step is a product and a sum (`p30NoFma`, for `exp` and `exp10`). On a 2.1 GHz Xeon (AVX-512, FMA, `-O3 -march=native`), latency / throughput in ns per element, the minimum of two runs:
+
+| | x2 | x4 | x8 |
+|---|---|---|---|
+| `exp_p4`, GCC | 10.4 / 1.60 | 14.2 / 1.29 | 19.8 / 1.00 |
+| `exp_p30`, GCC | 10.5 / 1.37 | 12.1 / 1.06 | 15.0 / 0.73 |
+| `exp_p4`, Clang | 8.5 / 1.28 | 11.6 / 0.72 | 13.7 / 0.55 |
+| `exp_p30`, Clang | 9.9 / 1.18 | 9.9 / 0.77 | 12.8 / 0.55 |
+
 ## `p1`
 
 With FMA this program is replaced by the one [above](#p0-p1-and-p4) and serves no name; its FMA-free variant is the public `p1` there.
@@ -94,7 +112,7 @@ It uses FMA; without it, `mathri_exp_p1` runs the variant of [Without FMA](#with
 
 ## `p9`
 
-This program is a work version: [`p4`](#p0-p1-and-p4) is as fast and more accurate, so `mathri_exp_p4` … `_p48` run that.
+This program is a work version: [`p4`](#p0-p1-and-p4) is as fast and more accurate, so `mathri_exp_p9` runs that.
 
 `mathri_exp_p9` is the `p1` above with a one-step reduction and a cubic where `|x| < 700`, and `mathri_exp_p0` elsewhere (`Mathri/Exp/F64/P9/`):
 
