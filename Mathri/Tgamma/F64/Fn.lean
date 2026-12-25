@@ -2,7 +2,7 @@
 The binary64 `tgamma` as MathriIR programs, round-to-nearest, and the proofs that they compute
 their Lean models:
 
-* `tgCellIR`: the cell at `u` (`tgGc`), inline;
+* `tgCellIR`: the cell at `u` (`tgGc`), an inline C function;
 * `tgMidIR`: the middle path `2^-56 ≤ |x| < 8.5` (`tgMid`), a C function of its own;
 * `tgPosIR`: Stirling's series and the power of two from `8.5` to `172` (`tgPosW`);
 * `tgNegIR`: the reflection from `-184` to `-8.5` (`tgNegW`), `±0` below;
@@ -37,8 +37,8 @@ private theorem evalM_nearest (pool : Nat → Binary32) {Γ : List Ty} {t : Ty} 
 section
 variable {Γ : List Ty}
 
-/-- The cell at `u`, context `[u, …]`. -/
-def tgCellIR : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
+/-- The cell at `u`, context `[u]`. -/
+def tgCellB : Exp [.f64] (.tup [.f64, .f64]) :=
   -- y: [y, u, …]
   .let_ (.mul64 (v# 0) (.f64 w32)) <|
   -- s: [s, y, u, …]
@@ -58,10 +58,20 @@ def tgCellIR : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
     (.mul64 (v# 0) (hornerTIR (v# 0) (v# 4) (tgT.drop 4))))
   hddIR
 
+/-- The cell as a C function, context `[u, …]`. -/
+def tgCellIR : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
+  .call (ps := [.f64]) "gam64_g1" .hot tgCellB (.tcons (v# 0) .tnil)
+
+private theorem tgCellB_evalP (pool : Nat → Binary32) (u : Binary64) :
+    tgCellB.evalP pool (.cons u .nil) = ((tgGc u).1, (tgGc u).2, ()) := by
+  rw [← evalM_nearest]
+  simp only [tgCellB, Exp.evalM, Env.get, hornerTIR_evalM, hddIR_evalM]
+  rfl
+
 theorem tgCellIR_evalP (pool : Nat → Binary32) (u : Binary64) (ρ : Env Γ) :
     (tgCellIR (Γ := Γ)).evalP pool (.cons u ρ) = ((tgGc u).1, (tgGc u).2, ()) := by
-  rw [← evalM_nearest]
-  simp only [tgCellIR, Exp.evalM, Env.get, hornerTIR_evalM, hddIR_evalM]
+  rw [← tgCellB_evalP pool u]
+  simp only [tgCellIR, Exp.evalP, Env.pushT]
   rfl
 
 end
@@ -76,6 +86,20 @@ def tgFacIR {Γ : List Ty} (k : ℕ) : Exp (.f64 :: .f64 :: .bool :: .f64 :: .f6
     (.ite (.lt64 (v# 3) (.f64 (facNA.getD k 0))) (.sub64 (v# 4) (.f64 (facNC.getD k 0)))
       (.f64 wOne64))
 
+/-- `ddMD`, a step of the chain, as a C function, context `[f, l, h, …]`. -/
+def ddStepIR (nf : Bool) {Γ : List Ty} : Exp (.f64 :: .f64 :: .f64 :: Γ) (.tup [.f64, .f64]) :=
+  .call (ps := [.f64, .f64, .f64]) (if nf then "gam64_ddstep_nofma" else "gam64_ddstep") .hot
+    -- [f, l, h]; [h', f, l, h]
+    (.let_ (.mul64 (v# 2) (v# 0)) <|
+      .tcons (v# 0) (.tcons (pdMAIR nf (v# 2) (v# 1) (pdTPIR nf (v# 3) (v# 1) (v# 0))) .tnil))
+    (.tcons (v# 2) (.tcons (v# 1) (.tcons (v# 0) .tnil)))
+
+theorem ddStepIR_eval (nf : Bool) (pool : Nat → Binary32) {Γ : List Ty} (f l h : Binary64)
+    (ρ : Env Γ) : (ddStepIR nf).evalP pool (.cons f (.cons l (.cons h ρ))) =
+      ((ddMD nf h l f).1, (ddMD nf h l f).2, ()) := by
+  simp only [ddStepIR, Exp.evalP, Env.pushT, Env.get, List.reverseAux, pdMAIR_eval, pdTPIR_eval]
+  rfl
+
 /-- The chain of products, context `[l, h, pos, r, x, …]`. -/
 def tgChainIR (nf : Bool) : List ℕ → {Γ : List Ty} →
     Exp (.f64 :: .f64 :: .bool :: .f64 :: .f64 :: Γ) (.tup [.f64, .f64])
@@ -83,10 +107,8 @@ def tgChainIR (nf : Bool) : List ℕ → {Γ : List Ty} →
   | k :: ks, _ =>
     -- f: [f, l, h, pos, r, x, …]
     .let_ (tgFacIR k) <|
-    -- h': [h', f, l, h, pos, r, x, …]
-    .let_ (.mul64 (v# 2) (v# 0)) <|
-    -- l': [l', h', f, l, h, pos, r, x, …]
-    .let_ (pdMAIR nf (v# 2) (v# 1) (pdTPIR nf (v# 3) (v# 1) (v# 0))) <|
+    -- [l', h', f, l, h, pos, r, x, …]
+    .unpack (ddStepIR nf) <|
     -- [l', h', pos, r, x, l', h', f, l, h, pos, r, x, …]
     .let_ (v# 7) <| .let_ (v# 7) <| .let_ (v# 7) <| .let_ (v# 4) <| .let_ (v# 4) <|
     tgChainIR nf ks
@@ -98,13 +120,12 @@ theorem tgChainIR_evalP (nf : Bool) (pool : Nat → Binary32) :
           (ddChain nf (h, l) (ks.map fun k => tgFac pos x r k)).2, ())
   | [], _, _, _, _, _, _, _ => rfl
   | k :: ks, _, l, h, pos, r, x, ρ => by
-    simp only [tgChainIR, Exp.evalP, Env.get, pdMAIR_eval, pdTPIR_eval, tgChainIR_evalP nf pool ks,
-      List.map_cons, ddChain]
+    simp only [tgChainIR, Exp.evalP, Env.get, Env.pushT, List.reverseAux, ddStepIR_eval,
+      tgChainIR_evalP nf pool ks, List.map_cons, ddChain]
     have hf : (tgFacIR k).evalP pool (.cons l (.cons h (.cons pos (.cons r (.cons x ρ))))) =
         tgFac pos x r k := by
       cases pos <;> simp only [tgFacIR, tgFac, Exp.evalP, Env.get]
     rw [hf]
-    rfl
 
 /-- The middle path, context `[x]`. -/
 def tgMidIR (nf : Bool) : Exp [.f64] .f64 :=
@@ -254,7 +275,7 @@ def tgXIR (nf : Bool) (L : L64Words) : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
   -- [q2, q1, x]; the kernel at q1: [q1, 1024, q2, q1, x], [r2, r1, q1, 1024, q2, q1, x]
   .unpack (tgQIR nf) <|
   .let_ (.f64 w1024) <| .let_ (v# 2) <|
-  .unpack (l64KerNIR nf L) <|
+  .unpack (tgL2kIR nf L) <|
   -- hn: [hn, r2, r1, q1, 1024, q2, q1, x]; ln: [ln, hn, r2, r1, q1, 1024, q2, q1, x]
   .let_ (.add64 (v# 1) (v# 0)) <|
   .let_ (.add64 (.sub64 (v# 2) (v# 0)) (v# 1)) <|
@@ -276,7 +297,7 @@ set_option maxRecDepth 100000 in
 theorem tgXIR_evalP (nf : Bool) (L : L64Words) (x : Binary64) (ρ : Env Γ) :
     (tgXIR nf L).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x ρ) =
       ((tgX nf L x).1, (tgX nf L x).2, ()) := by
-  simp only [tgXIR, Exp.evalP, Env.get, Env.pushT, List.reverseAux, tgQIR_evalP, l64KerNIR_eval,
+  simp only [tgXIR, Exp.evalP, Env.get, Env.pushT, List.reverseAux, tgQIR_evalP, tgL2kIR_eval,
     tgStirIR_eval]
   unfold tgX tgLq
   generalize tgQ nf x = q

@@ -54,7 +54,7 @@ def absIR (a : Exp Γ .f64) : Exp Γ .f64 :=
   .ofBits64 (.and (.bits64 a) (.word 0x7fffffffffffffff#64))
 
 /-- The cell `L1` at `u` (`lgGc`), context `[u, …]`. -/
-def lgCellIR : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
+def lgL1B : Exp [.f64] (.tup [.f64, .f64]) :=
   -- y: [y, u, …]
   .let_ (.mul64 (v# 0) (.f64 w32)) <|
   -- s: [s, y, u, …]
@@ -74,32 +74,53 @@ def lgCellIR : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
     (.mul64 (v# 0) (hornerTIR (v# 0) (v# 4) (lgT.drop 4))))
   hddIR
 
-theorem lgCellIR_evalP (pool : Nat → Binary32) (u : Binary64) (ρ : Env Γ) :
-    (lgCellIR (Γ := Γ)).evalP pool (.cons u ρ) = ((lgGc u).1, (lgGc u).2, ()) := by
+/-- `lgGc` as a C function, context `[u, …]`. -/
+def lgCellIR : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
+  .call (ps := [.f64]) "gam64_l1" .hot lgL1B (.tcons (v# 0) .tnil)
+
+private theorem lgL1B_evalP (pool : Nat → Binary32) (u : Binary64) :
+    lgL1B.evalP pool (.cons u .nil) = ((lgGc u).1, (lgGc u).2, ()) := by
   rw [← evalM_nearest]
-  simp only [lgCellIR, Exp.evalM, Env.get, hornerTIR_evalM, hddIR_evalM]
+  simp only [lgL1B, Exp.evalM, Env.get, hornerTIR_evalM, hddIR_evalM]
   rfl
 
-/-- `lnK`, context `[q, …]`. -/
-def lnKIR (nf : Bool) (L : L64Words) : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
+theorem lgCellIR_evalP (pool : Nat → Binary32) (u : Binary64) (ρ : Env Γ) :
+    (lgCellIR (Γ := Γ)).evalP pool (.cons u ρ) = ((lgGc u).1, (lgGc u).2, ()) := by
+  rw [← lgL1B_evalP pool u]
+  simp only [lgCellIR, Exp.evalP, Env.pushT]
+  rfl
+
+/-- `lnK`, context `[q]`. -/
+def lnKB (nf : Bool) (L : L64Words) : Exp [.f64] (.tup [.f64, .f64]) :=
   -- c: [c, q]; a: [a, c, q]; x': [x', a, c, q]
   .let_ (.ult (.bits64 (v# 0)) (.word wMinN)) <|
   .let_ (.ite (v# 0) (.f64 w1076) (.f64 w1024)) <|
   .let_ (.ite (v# 1) (.mul64 (v# 2) (.f64 w2p52)) (v# 2)) <|
   -- [r2, r1, x', a, c, q]; H: [H, r2, r1, …]
-  .unpack (l64KerNIR nf L) <|
+  .unpack (tgL2kIR nf L) <|
   .let_ (.mul64 (v# 1) (.f64 wLN2H)) <|
   .tcons (v# 0) (.tcons (.add64 (pdTPIR nf (v# 2) (.f64 wLN2H) (v# 0))
     (.add64 (.mul64 (v# 2) (.f64 wLN2L)) (.mul64 (v# 1) (.f64 wLN2H)))) .tnil)
 
-theorem lnKIR_evalP (nf : Bool) (L : L64Words) (pool : Nat → Binary32) (q : Binary64)
-    (ρ : Env Γ) :
-    (lnKIR (Γ := Γ) nf L).evalP pool (.cons q ρ) = ((lnK nf L q).1, (lnK nf L q).2, ()) := by
-  simp only [lnKIR, Exp.evalP, Env.get, Env.pushT, List.reverseAux, l64KerNIR_eval, pdTPIR_eval]
+/-- `lnK` as a C function, context `[q, …]`. -/
+def lnKIR (nf : Bool) (L : L64Words) : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
+  .call (ps := [.f64]) (if nf then "gam64_lnk_nofma" else "gam64_lnk") .hot (lnKB nf L)
+    (.tcons (v# 0) .tnil)
+
+private theorem lnKB_evalP (nf : Bool) (L : L64Words) (pool : Nat → Binary32) (q : Binary64) :
+    (lnKB nf L).evalP pool (.cons q .nil) = ((lnK nf L q).1, (lnK nf L q).2, ()) := by
+  simp only [lnKB, Exp.evalP, Env.get, Env.pushT, List.reverseAux, tgL2kIR_eval, pdTPIR_eval]
   unfold lnK mulLn2 l64Pre
   by_cases h : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits q)).toNat < wMinN.toNat
   · simp only [h, decide_true, ↓reduceIte]
   · simp only [h, decide_false, ↓reduceIte, Bool.false_eq_true]
+
+theorem lnKIR_evalP (nf : Bool) (L : L64Words) (pool : Nat → Binary32) (q : Binary64)
+    (ρ : Env Γ) :
+    (lnKIR (Γ := Γ) nf L).evalP pool (.cons q ρ) = ((lnK nf L q).1, (lnK nf L q).2, ()) := by
+  rw [← lnKB_evalP nf L pool q]
+  simp only [lnKIR, Exp.evalP, Env.pushT]
+  rfl
 
 /-- `ln 2 × (h + l)`, then the sum, context `[l, h, …]`. -/
 def ln2AddIR (nf : Bool) : Exp (.f64 :: .f64 :: Γ) .f64 :=
@@ -166,11 +187,10 @@ def lgChainPIR (nf : Bool) : List ℕ → {Γ : List Ty} →
     Exp (.f64 :: .f64 :: .f64 :: .f64 :: Γ) (.tup [.f64, .f64])
   | [], _ => .tcons (v# 1) (.tcons (v# 0) .tnil)
   | k :: ks, _ =>
-    -- f: [f, l, h, r, x, …]; h': [h', f, l, h, r, x, …]; l': [l', h', f, l, h, r, x, …]
+    -- f: [f, l, h, r, x, …]; [l', h', f, l, h, r, x, …]
     .let_ (.ite (.lt64 (.f64 (mfPA.getD k 0)) (v# 2)) (.sub64 (v# 3) (.f64 (mfPC.getD k 0)))
       (.f64 Tgamma.wOne64)) <|
-    .let_ (.mul64 (v# 2) (v# 0)) <|
-    .let_ (pdMAIR nf (v# 2) (v# 1) (pdTPIR nf (v# 3) (v# 1) (v# 0))) <|
+    .unpack (Tgamma.ddStepIR nf) <|
     -- [l', h', r, x, l', h', f, l, h, r, x, …]
     .let_ (v# 6) <| .let_ (v# 6) <| .let_ (v# 3) <| .let_ (v# 3) <|
     lgChainPIR nf ks
@@ -182,7 +202,7 @@ theorem lgChainPIR_evalP (nf : Bool) (pool : Nat → Binary32) :
           (ddChain nf (h, l) (ks.map (lgFacP x r))).2, ())
   | [], _, _, _, _, _, _ => rfl
   | k :: ks, _, l, h, r, x, ρ => by
-    simp only [lgChainPIR, Exp.evalP, Env.get, pdMAIR_eval, pdTPIR_eval,
+    simp only [lgChainPIR, Exp.evalP, Env.get, Env.pushT, List.reverseAux, Tgamma.ddStepIR_eval,
       lgChainPIR_evalP nf pool ks, List.map_cons, ddChain]
     rfl
 
@@ -193,8 +213,7 @@ def lgChainNIR (nf : Bool) : List ℕ → {Γ : List Ty} →
   | k :: ks, _ =>
     .let_ (.ite (.lt64 (v# 2) (.f64 (mfNA.getD k 0))) (.sub64 (v# 3) (.f64 (mfNC.getD k 0)))
       (.f64 Tgamma.wOne64)) <|
-    .let_ (.mul64 (v# 2) (v# 0)) <|
-    .let_ (pdMAIR nf (v# 2) (v# 1) (pdTPIR nf (v# 3) (v# 1) (v# 0))) <|
+    .unpack (Tgamma.ddStepIR nf) <|
     .let_ (v# 6) <| .let_ (v# 6) <| .let_ (v# 3) <| .let_ (v# 3) <|
     lgChainNIR nf ks
 
@@ -205,7 +224,7 @@ theorem lgChainNIR_evalP (nf : Bool) (pool : Nat → Binary32) :
           (ddChain nf (h, l) (ks.map (lgFacN x r))).2, ())
   | [], _, _, _, _, _, _ => rfl
   | k :: ks, _, l, h, r, x, ρ => by
-    simp only [lgChainNIR, Exp.evalP, Env.get, pdMAIR_eval, pdTPIR_eval,
+    simp only [lgChainNIR, Exp.evalP, Env.get, Env.pushT, List.reverseAux, Tgamma.ddStepIR_eval,
       lgChainNIR_evalP nf pool ks, List.map_cons, ddChain]
     rfl
 
