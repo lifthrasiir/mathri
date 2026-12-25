@@ -146,11 +146,12 @@ These functions, most of them not in ISO C, have no timings yet. The fourth colu
 | **[`agm`](docs/agm.md)** | the arithmetic–geometric mean of x and y | — | `_p6` | — |  |
 | **[`agmf`](docs/agm.md)** | the arithmetic–geometric mean of x and y | — | `_p0` | — |  |
 | **[`asec`](docs/asec.md)** | acos(1/x) | — | `_p0` | — |  |
-| **[`asecf`](docs/asec.md)** | acos(1/x) | — | `_p0` | — |  |
+| **[`asecf`](docs/asec.md)** | acos(1/x) | ✓ | `_p0` | ✓ | [`asecf_cell`](Mathri/Asec/F32/CR/TMD.lean#L66) |
 | **[`asech`](docs/asech.md)** | acosh(1/x) | — | `_p0` | — |  |
 | **[`asechf`](docs/asech.md)** | acosh(1/x) | — | `_p0` | — |  |
 | **[`asindf`](docs/asindf.md)** | asin(x)·180/π | — | `_p0` | — |  |
 | **[`atandf`](docs/asindf.md)** | atan(x)·180/π | — | `_p0` | — |  |
+| **[`betaf`](docs/beta.md)** | Γ(a)Γ(b)/Γ(a+b) | — | `_p0` | — |  |
 | **[`comp_ellint_1`](docs/comp_ellint_1.md)** | K(k), modulus k | — | `_p5` | — |  |
 | **[`comp_ellint_1f`](docs/comp_ellint_1.md)** | K(k), modulus k | — | `_p0` | — |  |
 | **[`comp_ellint_2`](docs/comp_ellint_2.md)** | E(k), modulus k | — | `_p16` | — |  |
@@ -167,6 +168,7 @@ These functions, most of them not in ISO C, have no timings yet. The fourth colu
 | **[`cscf`](docs/cscf.md)** | 1/sin(x) | ✓ | `_p0` | ✓ | [`cscf_cell`](Mathri/Csc/F32/CR/TMD.lean#L302) |
 | **[`csch`](docs/sech.md)** | 1/sinh(x) | — | `_p0` | — |  |
 | **[`cschf`](docs/sech.md)** | 1/sinh(x) | ✓ | `_p0` | ✓ | [`cschf_cell`](Mathri/Sech/F32/CR/TMD.lean#L94) |
+| **[`dawson`](docs/dawson.md)** | e<sup>-x²</sup>·∫₀ˣ e<sup>t²</sup> dt | — | `_p4` | — |  |
 | **[`dawsonf`](docs/dawsonf.md)** | e<sup>-x²</sup>·∫₀ˣ e<sup>t²</sup> dt | ✓ | `_p0` | ✓ | [`dawsonf_cell`](Mathri/Dawson/F32/CR/TMD.lean#L74) |
 | **[`dilogf`](docs/dilogf.md)** | Re Li₂(x) | — | `_p0` | — |  |
 | **[`entr`](docs/entr.md)** | -x·log(x) | — | `_p0` | — |  |
@@ -179,6 +181,7 @@ These functions, most of them not in ISO C, have no timings yet. The fourth colu
 | **[`erfif`](docs/erfif.md)** | 2/√π·∫₀ˣ e<sup>t²</sup> dt | ✓ | `_p0` | ✓ | [`erfif_cell`](Mathri/Erfi/F32/CR/TMD.lean#L165) |
 | **[`erfinv`](docs/erfinv.md)** | the inverse of erf | — | `_p2` | — |  |
 | **[`erfinvf`](docs/erfinv.md)** | the inverse of erf | ✓ | `_p0` | ✓ | [`erfinvf_cell`](Mathri/Erfinv/F32/CR/TMD.lean#L42) |
+| **[`expintf`](docs/expintf.md)** | Ei(x) | — | `_p0` | — |  |
 | **[`expint_e1f`](docs/expint_e1f.md)** | E₁(x) | — | `_p0` | — |  |
 | **[`expmx2`](docs/expmx2.md)** | e<sup>-x²</sup> | — | `_p0` | — |  |
 | **[`expmx2f`](docs/expmx2.md)** | e<sup>-x²</sup> | ✓ | `_p0` | ✓ | [`expmx2f_cell`](Mathri/Expmx2/F32/CR/TMD.lean#L49) |
@@ -186,11 +189,13 @@ These functions, most of them not in ISO C, have no timings yet. The fourth colu
 | **[`exprelf`](docs/exprel.md)** | (e<sup>x</sup>-1)/x | — | `_p0` | — |  |
 | **[`expx2`](docs/expx2.md)** | e<sup>x²</sup> | — | `_p0` | — |  |
 | **[`expx2f`](docs/expx2.md)** | e<sup>x²</sup> | ✓ | `_p0` | ✓ | [`expx2f_cell`](Mathri/Expx2/F32/CR/TMD.lean#L43) |
+| **[`fresnel_cf`](docs/fresnelf.md)** | ∫₀ˣ cos(πt²/2) dt | — | `_p0` | — |  |
+| **[`fresnel_sf`](docs/fresnelf.md)** | ∫₀ˣ sin(πt²/2) dt | — | `_p0` | — |  |
 | **[`gdf`](docs/gd.md)** | atan(sinh(x)), the Gudermannian | — | `_p0` | — |  |
 | **[`gelu`](docs/gelu.md)** | x·Φ(x) | — | `_p5` | — |  |
 | **[`geluf`](docs/geluf.md)** | x·Φ(x) | ✓ | `_p0` | ✓ | [`geluf_cell`](Mathri/Gelu/F32/CR/TMD.lean#L128) |
-| **[`i0f`](docs/None.md)** | I₀(x) | ✓ | `_p0` | ✓ | [`i0f_cell`](Mathri/BesselI/F32/CR/TMD.lean#L213) |
-| **[`i1f`](docs/None.md)** | I₁(x) | ✓ | `_p0` | ✓ | [`i1f_cell`](Mathri/BesselI/F32/CR/TMD.lean#L216) |
+| **[`i0f`](docs/besseli.md)** | I₀(x) | ✓ | `_p0` | ✓ | [`i0f_cell`](Mathri/BesselI/F32/CR/TMD.lean#L213) |
+| **[`i1f`](docs/besseli.md)** | I₁(x) | ✓ | `_p0` | ✓ | [`i1f_cell`](Mathri/BesselI/F32/CR/TMD.lean#L216) |
 | **[`invgdf`](docs/invgd.md)** | asinh(tan(x)), its inverse | — | `_p0` | — |  |
 | **[`lambertw0f`](docs/lambertw0f.md)** | W₀(x) | — | `_p0` | — |  |
 | **[`lambertwm1f`](docs/lambertwm1f.md)** | W<sub>-1</sub>(x) | — | `_p0` | — |  |
@@ -213,6 +218,8 @@ These functions, most of them not in ISO C, have no timings yet. The fourth colu
 | **[`ndtrif`](docs/ndtri.md)** | the inverse of Φ | ✓ | `_p0` | ✓ | [`ndtrif_cell`](Mathri/Ndtri/F32/CR/TMD.lean#L77) |
 | **[`npdf`](docs/npdf.md)** | e<sup>-x²/2</sup>/√(2π) | — | `_p0` | — |  |
 | **[`npdff`](docs/npdf.md)** | e<sup>-x²/2</sup>/√(2π) | ✓ | `_p0` | ✓ | [`npdff_cell`](Mathri/Npdf/F32/CR/TMD.lean#L47) |
+| **[`rgamma`](docs/rgamma.md)** | 1/Γ(x) | — | `_p2` | — |  |
+| **[`rgammaf`](docs/rgamma.md)** | 1/Γ(x) | — | `_p0` | — |  |
 | **[`sec`](docs/sec.md)** | 1/cos(x) | — | `_p0` | — |  |
 | **[`secf`](docs/secf.md)** | 1/cos(x) | ✓ | `_p0` | ✓ | [`secf_cell`](Mathri/Sec/F32/CR/TMD.lean#L286) |
 | **[`sech`](docs/sech.md)** | 1/cosh(x) | — | `_p0` | — |  |
@@ -223,11 +230,11 @@ These functions, most of them not in ISO C, have no timings yet. The fourth colu
 | **[`sinc`](docs/sinc.md)** | sin(x)/x | — | `_p0` | — |  |
 | **[`sincf`](docs/sinc.md)** | sin(x)/x | — | `_p0` | — |  |
 | **[`sincpi`](docs/sincpi.md)** | sin(πx)/(πx) | — | `_p0` | — |  |
-| **[`sincpif`](docs/sincpi.md)** | sin(πx)/(πx) | — | `_p0` | — |  |
+| **[`sincpif`](docs/sincpi.md)** | sin(πx)/(πx) | ✓ | `_p0` | ✓ | [`sincpif_tmd`](Mathri/Sincpi/F32/CR/TMD.lean#L45), [`sincpif_in_tmd`](Mathri/Sincpi/F32/CR/TMD.lean#L49) |
 | **[`sind`](docs/sind.md)** | sin(πx/180) | — | `_p0` | — |  |
 | **[`sindf`](docs/sindf.md)** | sin(πx/180) | ✓ | `_p0` | ✓ | [`sindf_tmd`](Mathri/Deg/F32/CR/TMD.lean#L349), [`sindf_in_tmd`](Mathri/Deg/F32/IN/TMD.lean#L91) |
 | **[`sinhc`](docs/sinhc.md)** | sinh(x)/x | — | `_p0` | — |  |
-| **[`sinhcf`](docs/sinhc.md)** | sinh(x)/x | — | `_p0` | — |  |
+| **[`sinhcf`](docs/sinhc.md)** | sinh(x)/x | ✓ | `_p0` | ✓ | [`sinhcf_tmd`](Mathri/Sinhc/F32/CR/TMD.lean#L39), [`sinhcf_in_tmd`](Mathri/Sinhc/F32/CR/TMD.lean#L43) |
 | **[`softmax2`](docs/softmax2.md)** | e<sup>x</sup>/(e<sup>x</sup>+e<sup>y</sup>) | — | `_p0` | — |  |
 | **[`softmax2f`](docs/softmax2f.md)** | e<sup>x</sup>/(e<sup>x</sup>+e<sup>y</sup>) | — | `_p0` | — |  |
 | **[`sqrt1pm1`](docs/exprel.md)** | √(1+x)-1 | — | `_p2` | — |  |
