@@ -7,7 +7,8 @@ shared by `mathri_erff_cr` and `mathri_erfcf_cr` (docs/erff.md, docs/erfcf.md).
     i < N:      h = (double)(x - (s - 1.5·2^(23-k)))        exact
                 y = Σ T[8i + n]·hⁿ, n = 0 … 7               Estrin's scheme with FMA
                 (float)y
-    otherwise, and in the other modes: the program `g` of every mode, a cold call
+    otherwise, and in the other modes: the program `g` of every mode, a function of its own that the
+                SPMD versions run on all lanes
 
 One table holds the rows, 8 words each. There is no exception list: the certificate of an instance
 checks the inputs next to a midpoint one by one.
@@ -69,18 +70,18 @@ theorem estIR_evalP (T : List (BitVec 64)) (pool : Nat → Binary32) {Γ : List 
   simp only [estIR, Exp.evalP, Env.get, Nat.reduceAdd, f64w]
 
 /-- The body to nearest, from the words `M` of the addend and `I` of the first cell. -/
-def estRnBody (M I N : ℕ) (T : List (BitVec 64)) (cold : String) (g : Exp [.f32] .f32) :
+def estRnBody (M I N : ℕ) (T : List (BitVec 64)) (slow : String) (g : Exp [.f32] .f32) :
     Exp [.f32] .f32 :=
   .let_ (.add (v# 0) (.f32 M)) <|
   .let_ (.isub (.bits (v# 0)) (.word (BitVec.ofNat 32 I))) <|
   -- [i, s, x]
   .ite (.expect (.ult (v# 0) (.word (BitVec.ofNat 32 N))) true)
     (.rnd (.let_ (.ext (.sub (v# 2) (.sub (v# 1) (.f32 M)))) (estIR T)))
-    (.call (ps := [.f32]) cold .cold g (.tcons (v# 2) .tnil))
+    (.call (ps := [.f32]) slow .dontCare g (.tcons (v# 2) .tnil))
 
-theorem estRnBody_evalP (M I : ℕ) {N : ℕ} (T : List (BitVec 64)) (cold : String)
+theorem estRnBody_evalP (M I : ℕ) {N : ℕ} (T : List (BitVec 64)) (slow : String)
     (g : Exp [.f32] .f32) (pool : Nat → Binary32) (x : Binary32) :
-    (estRnBody M I N T cold g).evalP pool (.cons x .nil) =
+    (estRnBody M I N T slow g).evalP pool (.cons x .nil) =
       if (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits (x + pool M)) - BitVec.ofNat 32 I).toNat <
           (BitVec.ofNat 32 N).toNat then
         rndF (Tr.est8.flt (extF (x - (x + pool M - pool M)))
@@ -89,16 +90,16 @@ theorem estRnBody_evalP (M I : ℕ) {N : ℕ} (T : List (BitVec 64)) (cold : Str
   simp only [estRnBody, Exp.evalP, Env.get, decide_eq_true_eq, estIR_evalP, Env.pushT, rndF, extF]
   rfl
 
-/-- The program to nearest: the cells, and elsewhere the function `g`, called `cold`. -/
-def estRnFn (W : EstW) (cold : String) (g : Fn1) (name : String) : Fn1 :=
-  ⟨name, estRnBody (magW W.k) (magW W.k - W.J) W.N W.T cold g.body⟩
+/-- The program to nearest: the cells, and elsewhere the function `g`, called `slow`. -/
+def estRnFn (W : EstW) (slow : String) (g : Fn1) (name : String) : Fn1 :=
+  ⟨name, estRnBody (magW W.k) (magW W.k - W.J) W.N W.T slow g.body⟩
 
 private theorem run_mk (name : String) (b : Exp [.f32] .f32) (x : Binary32) :
     Fn1.run ⟨name, b⟩ x = b.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) := rfl
 
 /-- **The program to nearest is its model.** -/
-theorem estRnFn_run (W : EstW) (hN : W.N < 2 ^ 32) (cold : String) (g : Fn1) (name : String)
-    (x : Binary32) : (estRnFn W cold g name).run x =
+theorem estRnFn_run (W : EstW) (hN : W.N < 2 ^ 32) (slow : String) (g : Fn1) (name : String)
+    (x : Binary32) : (estRnFn W slow g name).run x =
       if (magI W.k W.J x).toNat < W.N then rndF (estKer W x) else g.run x := by
   have hg : g.run x = g.body.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) :=
     run_mk g.name g.body x
@@ -107,12 +108,12 @@ theorem estRnFn_run (W : EstW) (hN : W.N < 2 ^ 32) (cold : String) (g : Fn1) (na
   exact ite_congr rfl (fun _ => rfl) (fun _ => rfl)
 
 /-- The program: to nearest the cells, in the other modes `g`. -/
-def estFn (W : EstW) (cold : String) (g : Fn1) (name : String) : Fn1 :=
-  F32.dualFn name (estRnFn W cold g name) ⟨name, .call (ps := [.f32]) cold .cold g.body (.tcons (v# 0) .tnil)⟩
+def estFn (W : EstW) (slow : String) (g : Fn1) (name : String) : Fn1 :=
+  F32.dualFn name (estRnFn W slow g name) ⟨name, .call (ps := [.f32]) slow .dontCare g.body (.tcons (v# 0) .tnil)⟩
 
-theorem estFn_runM (W : EstW) (cold : String) (g : Fn1) (name : String) (m : Mode) :
-    (estFn W cold g name).runM m =
-      if m = .nearest then (estRnFn W cold g name).run else g.runM m := by
+theorem estFn_runM (W : EstW) (slow : String) (g : Fn1) (name : String) (m : Mode) :
+    (estFn W slow g name).runM m =
+      if m = .nearest then (estRnFn W slow g name).run else g.runM m := by
   unfold estFn
   rw [F32.dualFn_runM]
   rfl
