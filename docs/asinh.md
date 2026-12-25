@@ -6,7 +6,7 @@ Each function has its public names: `mathri_<f>_p0` (faithful, no axiom) and `ma
 
 On an Apple M4, measured as in [timings.md](timings.md): `asinh` on `|x| ≤ π/2`, `atanh` on `|x| ≤ 1`, `acosh` on `1 ≤ x ≤ 1 + π/2`. Latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ).
 
-The cells with FMA of every Mathri row below, but for those of `cr` in the directed modes and those of `in` there, are of earlier programs and are to be measured again: `p0` and `in` have [new ones](#the-same-kernels-without-the-test-p0-and-in), and `cr` a shorter argument.
+The cells with FMA of every Mathri row below, in every mode, are of earlier programs and are to be measured again, except those of `p0` in the directed modes, whose program is the same: `p0` and `in` have [new ones](#the-same-kernels-without-the-test-p0-and-in), and `cr`, which takes the directed modes from `in`, a shorter argument.
 
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
