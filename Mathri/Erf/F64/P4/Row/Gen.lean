@@ -1,13 +1,13 @@
 /-
-`mathri_erf_p4` with FMA: the cells of `mathri_erff_cr` on a binary64 argument (`Mathri.Erf.est64Fn`), with
-the program of `Mathri.Erf.F64.P4.GenFma` elsewhere. No axiom. Outside round-to-nearest that program's
-`mathri_erf_p4_any` runs (`alt`).
+`mathri_erf_p4` with FMA: 96 rows of degree 7 (`Mathri.Erf.erfP4Fn`). No axiom. Outside round-to-nearest
+`mathri_erf_p4_any` runs, the program of `Mathri.Erf.F64.P4.GenFma` (`alt`).
 -/
 module
 
-public import Mathri.Erf.F32.CR.Estrin.Gen
 public import Mathri.Erf.F64.P4.GenFma
 public import Mathri.Erf.F64.Alt
+public import Mathri.Erf.F64.P4.Row.Cert
+public import Mathri.Erf.F64.P4.Row.Data
 public import Mathri.Erf.F64.P4.Row.Fn
 public import Mathri.Erf.Promise
 
@@ -19,10 +19,10 @@ open Mathri.Erf Mathri.F64
 
 /-- `mathri_erf_p4` with FMA. -/
 def p4 : CertifiedErf where
-  fn := Mathri.Erf.est64Fn ⟨4, 62, 125, Mathri.Erf.F32.CR.Estrin.Data.T⟩ GenFma.p4.fn "erf_p4_full" "mathri_erf_p4"
+  fn := erfP4Fn Row.Data.T "mathri_erf_p4"
   p := 4
   theorem_ := "Mathri.Erf.F64.P4.Row.Gen.p4"
-  sound := est64ErfFn_spec Mathri.Erf.F32.CR.Estrin.Gen.ok GenFma.p4.sound _ _
+  sound := erfP4Fn_spec Cert.ok _
 
 /-- `mathri_erf_p4` outside round-to-nearest: `mathri_erf_p4_any` on every finite input. -/
 def alt : AltMode64 :=

@@ -150,4 +150,8 @@ def rowNwIR {Γ : List Ty} (s : Exp Γ .f64) (wc : Var Γ .u64) : Exp Γ .f64 :=
 theorem rowNwIR_eval {Γ : List Ty} (s : Exp Γ .f64) (wc : Var Γ .u64) (ρ : Env Γ) :
     (rowNwIR s wc).evalP rwPool ρ = nbrHalf (rowNK (ρ.get wc)) (s.evalP rwPool ρ) := rfl
 
+/-- The interval program `g` as a function `name`, not a cold one. -/
+def dirCallDI {Γ : List Ty} (g : Fn1DI) (name : String) (x : Exp Γ .f64) : Exp Γ (.tup [.f64, .f64]) :=
+  .call (ps := [.f64]) name .dontCare g.body (.tcons x .tnil)
+
 end Mathri.Erf

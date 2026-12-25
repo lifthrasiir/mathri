@@ -1,7 +1,7 @@
 /-
 `mathri_erf_p0` with FMA: the faithful binary64 `erf` on the rows of `mathri_erf_cr`'s first stage
-(`Mathri.Erf.erfRowP0Fn`), with the program of `Mathri.Erf.F64.P0.GenFma` elsewhere. No axiom. Outside
-round-to-nearest that program's `mathri_erf_p0_any` runs (`alt`).
+(`Mathri.Erf.erfRowP0Fn`). No axiom. Outside round-to-nearest `mathri_erf_p0_any` runs, the program of
+`Mathri.Erf.F64.P0.GenFma` (`alt`).
 -/
 module
 
@@ -18,10 +18,10 @@ open Mathri.Erf Mathri.F64 Mathri.Erf.F64.Row
 
 /-- `mathri_erf_p0` with FMA. -/
 def p0 : CertifiedErf where
-  fn := erfRowP0Fn Data.T GenFma.p0.fn "erf_p0_full" "mathri_erf_p0"
+  fn := erfRowP0Fn Data.T "mathri_erf_p0"
   p := 0
   theorem_ := "Mathri.Erf.F64.P0.Row.Gen.p0"
-  sound := erfRowP0Fn_spec Cert.ok GenFma.p0.sound _ _
+  sound := erfRowP0Fn_spec Cert.ok _
 
 /-- `mathri_erf_p0` outside round-to-nearest: `mathri_erf_p0_any` on every finite input. -/
 def alt : AltMode64 :=
