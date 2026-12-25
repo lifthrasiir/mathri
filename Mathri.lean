@@ -451,6 +451,11 @@ public import Mathri.Atan.F64.CR.LinSqrt
 public import Mathri.Atan.F64.CR.LinSqrtFn
 public import Mathri.Atan.F64.CR.LinTheta
 public import Mathri.Atan.F64.CR.LinThetaFn
+public import Mathri.Atan.F64.CR.NoFma.GeoAsinCert
+public import Mathri.Atan.F64.CR.NoFma.GeoErr
+public import Mathri.Atan.F64.CR.NoFma.GeoFn
+public import Mathri.Atan.F64.CR.NoFma.GeoGen
+public import Mathri.Atan.F64.CR.NoFma.GeoSpec
 public import Mathri.Atan.F64.CR.RowGen
 public import Mathri.Atan.F64.CR.SqApprox
 public import Mathri.Atan.F64.CR.SqCertA
