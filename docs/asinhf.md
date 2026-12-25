@@ -105,11 +105,11 @@ On the cloud machine of [log.md](log.md#the-fast-path-of-cr) (Intel Xeon, 2.1 GH
 | `p2` before | 43.7 / 11.8 | 55.9 / 4.2 | 56.2 / 2.3 | 78.1 / 1.9 |
 | `p6` | 42.7 / 11.7 | 46.7 / 2.6 | 46.8 / 1.4 | 55.5 / 1.0 |
 
-`p6` of all three, and `p2` of `asinhf` and `acoshf`, are work versions with FMA since. In scalar code `mathri_asinhf_cr` and `mathri_acoshf_cr` are faster than `p3`, and the public names run them (on the M4, `asinhf_p0`).
+`p6` of all three and `asinhf_p2` are work versions with FMA since; the SPMD versions of `mathri_acoshf_p2` keep its program, which has less latency than `p0`. In scalar code `mathri_asinhf_cr` and `mathri_acoshf_cr` are faster than `p3`, and the public names run them (on the M4, `asinhf_p0`).
 
 ### Within 4 ulp, on `logf`'s kernel
 
-`mathri_asinhf_p2` and `mathri_acoshf_p2`, work versions, and the FMA-free `mathri_atanhf_p2` compute in binary32 arithmetic with FMA (`Mathri/Asinh/F32/P2/Fn.lean`). Their kernel is `mathri_logf_p1`'s ([logf.md](logf.md), [log2f.md](log2f.md#within-2-ulp)), with its reduction, tables and coefficients (`PE` in `Mathri/Log2/F32/P1/Data.lean`), applied to `(vh + vl)·2^adj`, a sum of two binary32 values:
+`mathri_asinhf_p2`, a work version, `mathri_acoshf_p2` and the FMA-free `mathri_atanhf_p2` compute in binary32 arithmetic with FMA (`Mathri/Asinh/F32/P2/Fn.lean`). Their kernel is `mathri_logf_p1`'s ([logf.md](logf.md), [log2f.md](log2f.md#within-2-ulp)), with its reduction, tables and coefficients (`PE` in `Mathri/Log2/F32/P1/Data.lean`), applied to `(vh + vl)·2^adj`, a sum of two binary32 values:
 
     ix = bits(vh),  kk = (ix + 2^30 - OFF) >> 23,  j = ((ix + 2^30 - OFF) >> 16) mod 128
     z  = value of (ix - kk·2^23 + 2^30)                  vh = 2^(kk-128)·z
@@ -221,7 +221,7 @@ The axiom of `atanhf` is proved there as well (`Mathri.TMD.atanhf_tmd_proved`, r
 
 ## Interval version
 
-With FMA, `mathri_<f>_in` in round-to-nearest runs the kernels of the [fast paths of `cr`](#fast-paths-with-fma) and the neighbour test of [`Mathri/F32/Nbr.lean`](../Mathri/F32/Nbr.lean) (`Mathri/Asinh/F32/IN/Tab.lean`, `asInF_spec`, `acInF_spec`, `atInF_spec`; `IN/Gen.lean`): with the kernel's binary64 `y`, `w` half a binary32 unit of its binade less a share `δ`, the ends `(float)(y - w)` and `(float)(y + w)` are right when they are adjacent in one binade. `δ` covers the kernel's error, 2<sup>-12</sup> for `asinhf` and the small arguments, 2<sup>-10</sup> for `acoshf`, 2<sup>-9</sup> for `atanhf` from `2^-5` up (where `y` is the middle of the bracket of `LK`), and is the share of the inputs that fail. Those, the other inputs and the other modes go to the program below, cold; without FMA it is the whole function. The fast path needs no axiom.
+With FMA, `mathri_<f>_in` in round-to-nearest runs the kernels of the [fast paths of `cr`](#fast-paths-with-fma) and the neighbour test of [`Mathri/F32/Nbr.lean`](../Mathri/F32/Nbr.lean) (`Mathri/Asinh/F32/IN/Tab.lean`, `asInF_spec`, `acInF_spec`, `atInF_spec`; `IN/Gen.lean`): with the kernel's binary64 `y`, `w` half a binary32 unit of its binade less a share `δ`, the ends `(float)(y - w)` and `(float)(y + w)` are right when they are adjacent in one binade. `δ` covers the kernel's error, 2<sup>-12</sup> for `asinhf` and the small arguments, 2<sup>-10</sup> for `acoshf`, 2<sup>-9</sup> for `atanhf` from `2^-5` up (where `y` is the middle of the bracket of `LK`), and is the share of the inputs that fail. Those and the other inputs go to the program below, cold; it also runs in the other modes, behind a test of the mode, and without FMA it is the whole function. The fast path needs no axiom.
 
 On the machine of [the half-angle kernel](#the-half-angle-kernel), TSC cycles, latency / throughput per element:
 
