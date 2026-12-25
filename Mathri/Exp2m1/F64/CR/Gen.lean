@@ -3,12 +3,17 @@
 `Mathri.TMD.exp2m1_tmd`, with FMA (`certified`) and without (`noFma`), each proved on its own, around
 the kernel of `mathri_exp2_p0` and the accurate-path data of `exp2` (`Mathri.Exp2.F64.Inst`,
 `Mathri.Exp2.F64.Data`; docs/exp2m1.md).
+With FMA the kernel of `Mathri.Exp2m1.ker2` with a rounding test (`Mathri.Expm1.m1CRFn`) comes first, and
+`full` is the slow path, which alone needs the axiom.
 -/
 module
 
 public import Mathri.Exp2m1.F64.CR.Spec
 public import Mathri.Exp2m1.F64.CR.AccTiny
 public import Mathri.Exp2.F64.Inst
+public import Mathri.Exp2.F64.CR.QuickData
+public import Mathri.Exp2.F64.CR.QuickHData
+public import Mathri.Exp2m1.F64.Quick
 
 @[expose] public section
 
@@ -16,14 +21,23 @@ namespace Mathri.Exp2m1.F64.CR.Gen
 
 open Mathri.Exp2 Mathri.Exp2m1 Mathri.Expm1
 
-/-- The correctly rounded function with FMA. -/
-def certified : CertifiedExp2m1CR where
+/-- The correctly rounded function with FMA and an integer path: the slow path. -/
+def full : CertifiedExp2m1CR where
   fn := crFn64 (e64KerIR Mathri.Exp2.F64.Data.W) (fun {_} => emHorIR emCs) (fun {_} => fmaLoIR)
     accTCall accSCall (accPCall Mathri.Exp2.F64.Data.D) (accNCall Mathri.Exp2.F64.Data.D)
-    "mathri_exp2m1_cr"
-  theorem_ := "Mathri.Exp2m1.F64.CR.Gen.certified"
+    "mathri_exp2m1_cr_full"
+  theorem_ := "Mathri.Exp2m1.F64.CR.Gen.full"
   sound := crFn64_spec (e64KerIR_Eval _) (e64Ker_good Mathri.Exp2.F64.Inst.ker) accT_good
     Mathri.Exp2.F64.Inst.dataOK Mathri.Exp2.F64.Inst.linOK _
+
+/-- The correctly rounded function with FMA. -/
+def certified : CertifiedExp2m1CR where
+  fn := m1CRFn (ker2 Mathri.Exp2.F64.CR.QuickData.C
+    Mathri.Exp2.F64.CR.QuickHData.H512) quick2LoCR quick2Hi quick2DCR full.fn
+    "exp2m1_cr_full" "mathri_exp2m1_cr"
+  theorem_ := "Mathri.Exp2m1.F64.CR.Gen.certified"
+  sound := quick2CR_spec Mathri.Exp2.F64.CR.QuickData.inst
+    Mathri.Exp2.F64.CR.QuickHData.tabOK Mathri.Exp2.F64.CR.QuickHData.shortOK full.sound _ _
 
 /-- The FMA-free correctly rounded function. -/
 def noFma : CertifiedExp2m1CR where

@@ -1,5 +1,5 @@
 /-
-`mathri_log10_p0`, `p4` and `p27` outside round-to-nearest (`Mathri.AltMode64`): the program of every mode
+`mathri_log10_p0`, `p2`, `p4`, `p20` and `p27` outside round-to-nearest (`Mathri.AltMode64`): the program of every mode
 (`Mathri.Log10.lgmFn`, printed as `mathri_log10_p0_any`) runs on every input in the directed modes,
 the ends included, with no change of mode; round-to-nearest keeps `p0`'s program. No FMA-free
 variant: TwoProd without FMA is not exact in the directed modes.
@@ -8,6 +8,9 @@ module
 
 public import Mathri.Log10.F64.AnyMode.Fn
 public import Mathri.Log10.F64.Inst
+public import Mathri.Log10.F64.P0.Gen
+public import Mathri.Log10.F64.P2.Gen
+public import Mathri.Log10.F64.P20.Gen
 public import Mathri.Log10.Promise
 public import Mathri.Log2.F64.AnyMode.Inst
 public import Mathri.Log10.F64.P4.Gen
@@ -45,7 +48,7 @@ def altLog10 (c : CertifiedLog10) (hp : 0 ≤ c.p) (g : Fn1D)
 
 /-- `mathri_log10_p0`, `any` (as `mathri_log10_p0_any`) outside round-to-nearest. -/
 def p0 : AltMode64 :=
-  altLog10 F64.Inst.p0 le_rfl (any "mathri_log10_p0_any") (fun _ hm => any_spec _ hm)
+  altLog10 F64.P0.Gen.certified le_rfl (any "mathri_log10_p0_any") (fun _ hm => any_spec _ hm)
     "Mathri.Log10.F64.AnyMode.Inst.p0"
 
 /-- `mathri_log10_p4`, `any` (as `mathri_log10_p4_any`) outside round-to-nearest. -/
@@ -57,5 +60,15 @@ def p4 : AltMode64 :=
 def p27 : AltMode64 :=
   altLog10 F64.P27.Gen.p27 (by decide) (any "mathri_log10_p27_any") (fun _ hm => any_spec _ hm)
     "Mathri.Log10.F64.AnyMode.Inst.p27"
+
+/-- `mathri_log10_p2`, `any` (as `mathri_log10_p2_any`) outside round-to-nearest. -/
+def p2 : AltMode64 :=
+  altLog10 F64.P2.Gen.certified (by decide) (any "mathri_log10_p2_any") (fun _ hm => any_spec _ hm)
+    "Mathri.Log10.F64.AnyMode.Inst.p2"
+
+/-- `mathri_log10_p20`, `any` (as `mathri_log10_p20_any`) outside round-to-nearest. -/
+def p20 : AltMode64 :=
+  altLog10 F64.P20.Gen.certified (by decide) (any "mathri_log10_p20_any") (fun _ hm => any_spec _ hm)
+    "Mathri.Log10.F64.AnyMode.Inst.p20"
 
 end Mathri.Log10.F64.AnyMode.Inst

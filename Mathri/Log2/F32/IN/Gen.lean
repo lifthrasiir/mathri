@@ -1,52 +1,38 @@
 /-
-`mathri_log2f_in`, the strict enclosure of `log2 x` in every rounding mode under the axiom of
-`mathri_log2f_cr`, `Mathri.TMD.log2f_cell` (`Mathri.Log2.l2InCPFn_spec`): the kernel of
-`mathri_log2f_cr` (`Mathri.Log2.F32.CR.CellPoly.Gen`) inside the interval shell
-`Mathri.Log2.l2InMIR`. `mathri_log2f_cr` has no exceptions and evaluates no input, so none is
-listed. The C runs it without the rounding-mode guard (`Mathri.Registry.anyModesIn`).
+`mathri_log2f_in` with FMA, the strict enclosure of `log2 x` in every rounding mode: in round-to-nearest
+the kernel `LK` of `mathri_log2f_cr` with the neighbour test (`Mathri.Log.LK.lkInFn`), and as the slow
+path, and in the other modes, `Mathri.Log2.F32.IN.Inst.fn`, which alone needs the axiom
+`Mathri.TMD.log2f_cell`. The C runs it without the rounding-mode guard (`Mathri.Registry.anyModesIn`).
 -/
 module
 
-public import Mathri.Log2.F32.IN.CellSpec
-public import Mathri.Log2.F32.CR.CellPoly.Gen
-public import Mathri.Promise.AnyModeIn
-public import Mathri.Log2.Promise
+public import Mathri.Log.F32.IN.Quick
+public import Mathri.Log2.F32.CR.LK.Data
+public import Mathri.Log2.F32.IN.Inst
 
 @[expose] public section
 
 namespace Mathri.Log2.F32.IN.Gen
 
-open Mathri.Log2 Mathri.CellPoly
+open Mathri.Log.LK Mathri.Log2
 
-/-- The listed inputs: none. -/
-def E : List (ℕ × ℕ) := []
+/-- `mathri_log2f_in` with FMA. -/
+def fn : Mathri.IR.Fn1I := lkInFn CR.LK.Data.W Inst.fn "log2f_in_full" "mathri_log2f_in"
 
-/-- No hash. -/
-def H : Mathri.IR.ExHash := ⟨0x00000001#32, 1⟩
+/-- The program keeps the promise in a mode in which its slow path does. -/
+theorem spec_of {m : Mathri.IR.Mode} (h : Log2Spec32In (Inst.fn.runM m)) : Log2Spec32In (fn.runM m) :=
+  lkInFn_spec m CR.LK.Data.ok (fun X => by unfold Real.logb; ring) h _ _
 
-theorem hashOK : E = [] ∨ cpHashOK H E = true := Or.inl rfl
+/-- **`mathri_log2f_in` with FMA keeps its promise in every rounding mode.** -/
+theorem spec (m : Mathri.IR.Mode) : Log2Spec32In (fn.runM m) := spec_of (Inst.spec m)
 
-theorem excOK : lcpExcOK E Mathri.TMD.log2fCellNear = true := rfl
-
-theorem cover : (Mathri.Log2.F32.CR.CellPoly.Gen.hard.map Prod.fst ++
-    Mathri.Log2.F32.CR.CellPoly.Gen.E.map Prod.fst).all (fun w => (E.map Prod.fst).contains w) =
-      true := rfl
-
-/-- `mathri_log2f_in`. -/
-def fn : Mathri.IR.Fn1I :=
-  l2InCPFn Mathri.Log2.F32.CR.CellPoly.Gen.W Mathri.Log2.F32.CR.CellPoly.Gen.C E H "mathri_log2f_in"
-
-/-- **`mathri_log2f_in` keeps its promise in every rounding mode.** -/
-theorem spec (m : Mathri.IR.Mode) : Log2Spec32In (fn.runM m) :=
-  l2InCPFn_spec Mathri.Log2.F32.CR.CellPoly.Gen.ok Mathri.TMD.log2f_cell excOK cover hashOK _ m
-
-/-- The enclosure. -/
+/-- The enclosure with FMA. -/
 def certified : CertifiedLog2fIn where
   fn := fn
   theorem_ := "Mathri.Log2.F32.IN.Gen.certified"
   sound := fn.runM_nearest ▸ spec .nearest
 
-/-- `mathri_log2f_in` in every rounding mode. -/
+/-- `mathri_log2f_in` with FMA in every rounding mode. -/
 def any : AnyModeIn where
   F := log2fIn
   onRun f := Log2Spec32In f

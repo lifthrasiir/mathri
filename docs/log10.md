@@ -22,6 +22,23 @@ On an Apple M4, measured as in [timings.md](timings.md) on `|x|` for the `|x| �
 | `mathri_log10_in_x4` | 129 / 17.7<br>(149 / 24.1) | 211 / 53.5<br>(231 / 58.0) | 212 / 53.5<br>(232 / 57.8) | 212 / 53.6<br>(231 / 57.8) |
 | `mathri_log10_in_x8` | 162 / 17.2<br>(201 / 22.0) | 268 / 33.3<br>(305 / 38.3) | 269 / 33.5<br>(306 / 38.3) | 269 / 33.4<br>(305 / 38.2) |
 
+The M4 cells of `mathri_log10_p0`, the names above it and `_in`, and those of `_cr` in the directed modes, with FMA were taken before [the programs they now run](#with-fma-p20-p2-p0-and-in).
+
+## With FMA: `p20`, `p2`, `p0` and `in`
+
+With FMA the public names run `p20`, `p2` and `p0`, and `mathri_log10_in` a fast path, all of [log.md](log.md#the-tiers-and-in-on-the-fast-paths-kernel) with the constants of this base (theorems `Mathri.Log10.F64.P20.Gen.certified`, `P2.Gen.certified`, `P0.Gen.certified`, `IN.Gen.certified`). They replace `p4` and `p27`, now work versions with FMA. What follows in "Programs" is the slow paths, the FMA-free programs and the work versions.
+
+On a cloud machine (Intel Xeon, 2.1 GHz TSC, AVX-512, gcc 13.3 with `-O3 -march=native`; not the M4 of the tables above), by `tests/bench_table.c`, latency / throughput in ns of the public names before and after, in round-to-nearest, the minimum of ten rounds or more, half of them in another link order ([log.md](log.md#the-tiers-and-in-on-the-fast-paths-kernel)):
+
+| | scalar | x2 | x4 | x8 |
+|---|---|---|---|---|
+| `mathri_log10_p20` | 15.2 / 3.38 → 11.0 / 3.04 | 17.3 / 2.30 → 13.0 / 1.92 | 23.0 / 1.71 → 18.9 / 1.47 | 26.3 / 1.49 → 23.9 / 1.32 |
+| `mathri_log10_p4` | 15.3 / 3.37 → 12.5 / 3.04 | 17.4 / 2.31 → 14.5 / 2.07 | 23.4 / 1.74 → 20.6 / 1.56 | 26.1 / 1.49 → 23.6 / 1.40 |
+| `mathri_log10_p1` | 18.1 / 5.83 → 16.9 / 4.36 | 25.7 / 5.11 → 17.7 / 3.01 | 29.4 / 3.28 → 22.0 / 2.21 | 35.5 / 2.56 → 29.6 / 2.05 |
+| `mathri_log10_p0` | 18.1 / 5.89 → 16.9 / 4.30 | 25.9 / 5.22 → 17.7 / 3.04 | 29.7 / 3.29 → 22.4 / 2.18 | 34.4 / 2.51 → 29.7 / 2.04 |
+| `mathri_log10_cr` | 18.0 / 5.77 → 17.6 / 5.81 | 24.0 / 4.43 → 24.0 / 4.25 | 26.0 / 2.81 → 25.9 / 2.81 | 32.8 / 2.37 → 32.7 / 2.41 |
+| `mathri_log10_in` | 33.4 / 13.6 → 18.1 / 6.31 | 38.5 / 11.3 → 20.9 / 5.30 | 42.2 / 7.02 → 23.4 / 3.28 | 59.9 / 5.27 → 32.3 / 2.56 |
+
 ## Programs
 
 Both functions are those of the binary64 `log` ([log.md](log.md)) with `log10 2` in place of `log 2`: a kernel of the binary64 `log2` ([log2.md](log2.md)) up to its result `h + l ≈ log2 x`, times `log10 2` as a double-double `LH + LL` (`Mathri/Log10/F64/Fn.lean`):
@@ -66,7 +83,7 @@ It rests on `Mathri.TMD.log10_tmd` in [`Mathri/Log10/F64/CR/TMD.lean`](../Mathri
 
 ## Interval version
 
-`mathri_log10_in` (`Mathri/Log10/F64/IN/`, theorem `Mathri.Log10.F64.IN.Gen.certified`) returns a strict enclosure `[lo, hi]` of `log10 x` (`Log10Spec64In`), `log_in`'s program with `log10 2` ([log.md](log.md#interval-version)):
+`mathri_log10_in` (`Mathri/Log10/F64/IN/`, theorem `Mathri.Log10.F64.IN.Gen.certified`) returns a strict enclosure `[lo, hi]` of `log10 x` (`Log10Spec64In`). With FMA it first tries the fast path of [log.md](log.md#the-tiers-and-in-on-the-fast-paths-kernel); what follows is its slow path (`Mathri.Log10.F64.IN.Inst.full`), the whole program without FMA: `log_in`'s with `log10 2` ([log.md](log.md#interval-version)):
 
     x = 10^k (table above)                 → [k, k]
     l' = fma(l, LH, t);  y = rh + l';  d = (rh - y) + l'

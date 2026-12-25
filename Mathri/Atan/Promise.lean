@@ -41,10 +41,10 @@ def atanfOn (g : FloatLib.Floats.Binary32 → FloatLib.Floats.Binary32) : Acc �
   | .cr => AtanSpec32CR g
   | .p n => AtanSpec32 g n
 
-/-- A faithful program of `atanf` proved in every rounding mode. -/
+/-- A faithful program of `atanf` proved in every rounding mode, on the axiom `ax` if any. -/
 def anyAtanf (c : CertifiedAtanf) (h : ∀ m : IR.Mode, AtanSpec32 (c.fn.runM m) c.p)
-    (thm : String) : AnyMode32 :=
-  ⟨atanf, atanfOn, fun _ a => by cases a <;> exact Iff.rfl, ofAtanf c, h, thm⟩
+    (thm : String) (ax : Option String := none) : AnyMode32 :=
+  ⟨atanf, atanfOn, fun _ a => by cases a <;> exact Iff.rfl, { ofAtanf c with axiom_ := ax }, h, thm⟩
 
 /-- The promise of `mathri_asinf_<acc>`. -/
 def asinfPromise (f : IR.Fn1) : Acc → Prop
@@ -140,8 +140,8 @@ def asinfIn : InFamily IR.Fn1I where
    lo <= asin(x) <= hi and no finite binary32 strictly between lo and hi (lo == hi only at x = ±0,
    which gives [x, x]); every other input gives [NaN, NaN]."
 
-def ofAsinfIn (c : CertifiedAsinfIn) : InImpl asinfIn :=
-  ⟨c.fn, c.theorem_, some "Mathri.TMD.asinf_in_tmd", c.sound, none⟩
+def ofAsinfIn (c : CertifiedAsinfIn) (n : Option CertifiedAsinfIn := none) : InImpl asinfIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.asinf_in_tmd", c.sound, n.map fun n => ⟨n.fn, n.theorem_, n.sound⟩⟩
 
 /-- The interval version of `acosf`. -/
 def acosfIn : InFamily IR.Fn1I where
@@ -152,8 +152,8 @@ def acosfIn : InFamily IR.Fn1I where
    lo <= acos(x) <= hi and no finite binary32 strictly between lo and hi (lo == hi only at x = 1,
    which gives [+0, +0]); every other input gives [NaN, NaN]."
 
-def ofAcosfIn (c : CertifiedAcosfIn) : InImpl acosfIn :=
-  ⟨c.fn, c.theorem_, some "Mathri.TMD.acosf_in_tmd", c.sound, none⟩
+def ofAcosfIn (c : CertifiedAcosfIn) (n : Option CertifiedAcosfIn := none) : InImpl acosfIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.acosf_in_tmd", c.sound, n.map fun n => ⟨n.fn, n.theorem_, n.sound⟩⟩
 
 def acosIn : InFamily IR.Fn1DI where
   name := "acos"

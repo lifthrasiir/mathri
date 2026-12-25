@@ -58,7 +58,7 @@ theorem lkPos_iff {x : Binary32} : lkPos x = true ↔ F32.Fin32 x ∧ 0 < F32.va
 theorem logShell_pos (m : Mode) {W : Words} {lam : ℝ} (h : OK lam W) {f : Binary32 → Binary32}
     {x : Binary32} (hx : F32.Fin32 x) (hpos : 0 < F32.val x)
     (hf : F32.IsRound m (lam * Real.log (F32.val x)) (f x)) :
-    F32.IsRound m (lam * Real.log (F32.val x)) (lkShell m W lkPos (extM m) f f x) := by
+    F32.IsRound m (lam * Real.log (F32.val x)) (lkShell m W lkPos (extM m) f lkEnd x) := by
   obtain ⟨fv, vv⟩ := extM_spec m hx
   have lo := Mathri.Log2.f32_pos_ge hx hpos
   have hi := F32.abs_val_lt x hx
@@ -69,14 +69,22 @@ theorem logShell_pos (m : Mode) {W : Words} {lam : ℝ} (h : OK lam W) {f : Bina
     (hi.trans_le (zpow_le_zpow_right₀ (by norm_num) (by norm_num)))
     (by rw [vv, sub_self, abs_zero]; positivity) hf
 
-/-- **The special inputs** are those of `f`. -/
-theorem logShell_ends (m : Mode) (W : Words) {f : Binary32 → Binary32}
-    (h : Mathri.Log2.Log2SpecEnds32 f) :
-    Mathri.Log2.Log2SpecEnds32 (lkShell m W lkPos (extM m) f f) := by
-  obtain ⟨h1, h2, h3, h4, h5⟩ := h
+/-- `lkEnd` off the positive finite inputs is `log2`'s shell. -/
+private theorem lkEnd_eq {x : Binary32} (hx : ¬ (F32.Fin32 x ∧ 0 < F32.val x)) :
+    lkEnd x = Mathri.Log2.l2Shell (fun _ => d64 0) [] x := by
+  have h : ¬ (wordF x - 1#32).toNat < (0x7f7fffff#32).toNat := fun h =>
+    hx (lkPos_iff.1 (decide_eq_true h))
+  unfold Mathri.Log2.l2Shell
+  rw [show BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) = wordF x from rfl, ite_eq_right h]
+  rfl
+
+/-- **The special inputs**, for a `g` that is `lkEnd` off the positive finite inputs. -/
+theorem ends_of_lkEnd {g : Binary32 → Binary32}
+    (hg : ∀ x : Binary32, ¬ (F32.Fin32 x ∧ 0 < F32.val x) → g x = lkEnd x) :
+    Mathri.Log2.Log2SpecEnds32 g := by
+  obtain ⟨h1, h2, h3, h4, h5⟩ := Mathri.Log2.l2Shell_ends (fun _ => d64 0) []
   have he : ∀ x : Binary32, ¬ (F32.Fin32 x ∧ 0 < F32.val x) →
-      lkShell m W lkPos (extM m) f f x = f x := fun x hx =>
-    lkShell_rest m W _ f f (by rw [Bool.eq_false_iff]; exact fun h => hx (lkPos_iff.1 h))
+      g x = Mathri.Log2.l2Shell (fun _ => d64 0) [] x := fun x hx => (hg x hx).trans (lkEnd_eq hx)
   refine ⟨fun x hx h0 => ?_, fun x hx h0 => ?_, fun x hx => ?_, ?_, ?_⟩
   · rw [he x fun h => by rw [h0] at h; exact lt_irrefl _ h.2]; exact h1 x hx h0
   · rw [he x fun h => lt_asymm h0 h.2]; exact h2 x hx h0
@@ -87,5 +95,11 @@ theorem logShell_ends (m : Mode) (W : Words) {f : Binary32 → Binary32}
       exact Bool.false_ne_true (this.symm.trans hf.1)
   · rw [he _ fun h => absurd h.1 (by decide)]; exact h4
   · rw [he _ fun h => absurd h.1 (by decide)]; exact h5
+
+/-- The special inputs of the logarithms. -/
+theorem logShell_ends (m : Mode) (W : Words) (f : Binary32 → Binary32) :
+    Mathri.Log2.Log2SpecEnds32 (lkShell m W lkPos (extM m) f lkEnd) :=
+  ends_of_lkEnd fun _ hx =>
+    lkShell_rest m W _ f lkEnd (by rw [Bool.eq_false_iff]; exact fun h => hx (lkPos_iff.1 h))
 
 end Mathri.Log.LK

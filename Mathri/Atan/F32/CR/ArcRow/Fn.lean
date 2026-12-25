@@ -152,7 +152,7 @@ private theorem polyIR_eval {T : List (BitVec 64)} (hT : T.length = 1024) {Γ : 
     row_mod hT haw 3 (by norm_num), row_mod hT haw 4 (by norm_num), row_mod hT haw 5 (by norm_num)]
   exact ops_eval _ (Γ := .f64 :: .u64 :: .f64 :: .f64 :: .u32 :: Γ) _
 
-private theorem kerIR_eval {T : List (BitVec 64)} (hT : T.length = 1024) (H : Option Nat)
+theorem kerIR_eval {T : List (BitVec 64)} (hT : T.length = 1024) (H : Option Nat)
     {Γ : List Ty} (w : BitVec 64) (aw : BitVec 32) (ρ : Env Γ)
     (haw : ((aw >>> 19) - 1936#32).toNat < 96) :
     (kerIR T H).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons w (.cons aw ρ)) =

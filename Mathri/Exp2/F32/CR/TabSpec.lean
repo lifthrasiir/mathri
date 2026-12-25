@@ -44,7 +44,7 @@ theorem kIR_evalM (m : Mode) (ux : BitVec 32) (x : Binary32) :
     kIR.evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) = kF m x := (rfl)
 
 /-- The reduction: `x = k/256 + r`. -/
-private theorem red (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (hlo : 1 / 2 ^ 8 ≤ |F32.val x|)
+theorem red (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (hlo : 1 / 2 ^ 8 ≤ |F32.val x|)
     (hhi : |F32.val x| < 126) : ∃ k : ℤ, |k| ≤ 32512 ∧
       (ExecFloat.Binary.toNatBits (redS m 8 x) : ℤ) = wBig 8 + k ∧
       Fin64 (extM m (redR m 8 x)) ∧ val (extM m (redR m 8 x)) = F32.val x - k / (2 ^ 8 : ℕ) ∧

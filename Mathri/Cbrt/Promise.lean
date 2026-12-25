@@ -71,8 +71,9 @@ def cbrtfIn : InFamily IR.Fn1I where
    no finite binary32 strictly between lo and hi (lo == hi where cbrt(x) is a binary32, and at
    x = ±0, which gives [x, x]); ±inf give [x, x]; NaN gives [NaN, NaN]."
 
-/-- The interval version on the kernel of `cbrtf_cr`; no axiom. -/
-def ofCbrtfIn (c : CertifiedCbrtfIn) : InImpl cbrtfIn := ⟨c.fn, c.theorem_, none, c.sound, none⟩
+/-- The interval version on the kernel of `cbrtf_cr`; no axiom (`n` without FMA). -/
+def ofCbrtfIn (c n : CertifiedCbrtfIn) : InImpl cbrtfIn :=
+  ⟨c.fn, c.theorem_, none, c.sound, some ⟨n.fn, n.theorem_, n.sound⟩⟩
 
 /-- The promise of `mathri_cbrt_<acc>`. -/
 def cbrtPromise (f : IR.Fn1D) : Acc → Prop
@@ -108,7 +109,8 @@ def cbrtIn : InFamily IR.Fn1DI where
    finite binary64 strictly between lo and hi (lo == hi where cbrt(x) is a binary64, in particular
    x = ±0, which gives [x, x]); +-inf give [+-inf, +-inf]; NaN gives [NaN, NaN]."
 
-/-- The interval version on the kernel of `cbrt_cr`: no axiom. -/
-def ofCbrtIn (c : CertifiedCbrtIn) : InImpl cbrtIn := ⟨c.fn, c.theorem_, none, c.sound, none⟩
+/-- The interval version on the kernel of `cbrt_cr`: no axiom (`n` without FMA). -/
+def ofCbrtIn (c n : CertifiedCbrtIn) : InImpl cbrtIn :=
+  ⟨c.fn, c.theorem_, none, c.sound, some ⟨n.fn, n.theorem_, n.sound⟩⟩
 
 end Mathri.Cbrt
