@@ -62,6 +62,8 @@ It is within 2<sup>-26</sup> relatively, half of what a faithful rounding to bin
 
 ## `p1` in binary32
 
+This program serves the SPMD versions of `mathri_exp2f_p1`. In scalar code the [`p0`](#p0-with-fma) with FMA has less latency at about the same throughput, so the scalar `mathri_exp2f_p1` … `_p5` run that (`Mathri.Registry.rungAt`).
+
 `mathri_exp2f_p1` computes in binary32 with FMA where `|x| < 126`, and is `mathri_exp2f_p0` elsewhere (`Mathri/Exp2/F32/P1/Fn.lean`):
 
     t = x + 1.5·2^23;  r = x - (t - 1.5·2^23)       k = round(x) in the word of t, r = x - k exactly, |r| ≤ 1/2
@@ -128,7 +130,7 @@ Each of the 54 certificate modules takes about 8 s and 5 GB. A search with fewer
 
 ## Interval version
 
-With FMA, for `2^-8 ≤ |x| < 124` and in round-to-nearest, `mathri_exp2f_in` runs the kernel of the scalar `cr` ([exptab.md](exptab.md)) and the binary32 neighbour test ([`Mathri/F32/NbrIR.lean`](../Mathri/F32/NbrIR.lean)): with `w` half a binary32 unit of the kernel value `y`, less a margin for its error, `lo` and `hi` are the roundings to binary32 of `y - w` and `y + w`. Where the test cannot tell, for every other input and in the directed modes, it runs the program below, out of line (`Mathri.Exp2.F32.IN.GenTab`, theorem `spec` in every rounding mode, on the same axiom). Without FMA it does the same with the kernel of the FMA-free `cr`, for `2^-24 ≤ |x| < 124` (`Mathri.Exp2.F32.IN.NoFma`). On a 2.1 GHz Xeon (gcc `-O3 -march=native`, AVX-512), latency / throughput in ns per element, the minimum of 30 runs, before and after:
+With FMA, for `2^-8 ≤ |x| < 124` and in round-to-nearest, `mathri_exp2f_in` runs the kernel of the scalar `cr` ([exptab.md](exptab.md)) and the binary32 neighbour test ([`Mathri/F32/NbrIR.lean`](../Mathri/F32/NbrIR.lean)): with `w` half a binary32 unit of the kernel value `y`, less a margin for its error, `lo` and `hi` are the roundings to binary32 of `y - w` and `y + w`. Where the test cannot tell, and for every other input, it calls the program below, out of line; in the directed modes that program runs in place, so that the SPMD versions keep its vector code (`Mathri.Exp2.F32.IN.GenTab`, theorem `spec` in every rounding mode, on the same axiom). Without FMA it does the same with the kernel of the FMA-free `cr`, for `2^-24 ≤ |x| < 124` (`Mathri.Exp2.F32.IN.NoFma`). On a 2.1 GHz Xeon (gcc `-O3 -march=native`, AVX-512), latency / throughput in ns per element, the minimum of 30 runs, before and after:
 
 | | x1 | x4 | x8 | x16 |
 |---|---|---|---|---|

@@ -7,7 +7,9 @@ Usage: tools/emit1.py [-o OUT.c] [--prefix mathri_new_] [--lanes 2,4,8] MODULE D
 MODULE is built and imported; each DECL is a certified function (a structure with a field `fn`) or an
 `IR.Fn…` itself. `mathri_<name>` is printed as `<prefix><name>` (default `mathri_new_`; the library's
 programs are `mathri_impl_<name>` with -DMATHRI_IMPLS=1), and with --lanes the SPMD versions too, as
-`<prefix><name>_x<L>`. Without FMA pass a decl of an FMA-free program: nothing here chooses.
+`<prefix><name>_x<L>`. The guard is always the default one, which reruns the program in
+round-to-nearest: strip or replace it to test or time the directed modes of a program that the
+Registry prints another way (`anyModesIn`, `altModes64`, …). Without FMA pass a decl of an FMA-free program: nothing here chooses.
 Compile the output with the flags of c/Makefile and -Ic.
 """
 import argparse
