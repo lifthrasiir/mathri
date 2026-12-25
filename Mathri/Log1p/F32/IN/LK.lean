@@ -213,12 +213,12 @@ def lkInFn (W : Words) (g : Fn1I) (cold name : String) : Fn1I :=
   F32.dualInFn name (lkInRnFn W g cold name) ⟨cold, g.cold cold (v# 0)⟩
 
 set_option linter.unusedTactic false in
-private theorem evalM_rn (pool : Nat → Binary32) {Γ : List Ty} {t : Ty} (e : Exp Γ t) (ρ : Env Γ) :
+theorem evalM_rn (pool : Nat → Binary32) {Γ : List Ty} {t : Ty} (e : Exp Γ t) (ρ : Env Γ) :
     e.evalP pool ρ = e.evalM .nearest pool ρ := by
   induction e with
   | _ => simp_all [Exp.evalM, Exp.evalP] <;> rfl
 
-private theorem run_of {f : Fn1I} {x : Binary32} {r : Binary32 × Binary32}
+theorem in_run_of {f : Fn1I} {x : Binary32} {r : Binary32 × Binary32}
     (h : f.body.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) = (r.1, r.2, ())) :
     f.run x = r := by
   unfold Fn1I.run Exp.eval
@@ -231,7 +231,7 @@ theorem lkInRnFn_run (W : Words) (g : Fn1I) (cold name : String) (x : Binary32) 
       y.evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ = x →
       (g.cold cold y).evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ =
         ((g.run x).1, (g.run x).2, ()) := fun y ρ h => by rw [Fn1I.cold_eval, h]
-  refine run_of ?_
+  refine in_run_of ?_
   unfold lkInRnFn
   have ht : (opTestIR.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons (wordF x) (.cons x .nil) : Env [.u32, .f32])) =
       opTest x := by
