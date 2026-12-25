@@ -36,7 +36,7 @@ On an Apple M4, `|x| ≤ π/2`, measured as in [timings.md](timings.md), latency
 
 ## Programs
 
-With FMA the `pN` run one short program each [below 2<sup>20</sup>](#the-pn-programs). The programs behind it (`mathri_sin_pN_full`), the `pN` without FMA and the second stage of `cr` share:
+With FMA the `pN` run one short program each [below 2<sup>20</sup>](#the-pn-programs). Without FMA they do [below 2<sup>11</sup>](#pn-without-fma). The programs behind them (`mathri_sin_pN_full`, `mathri_sin_pN_nf_full`) and the second stage of `cr` share:
 
 * the table;
 * a three-part Cody–Waite reduction below 2<sup>30</sup>;
@@ -168,9 +168,8 @@ Most of the cost is the mode switch, as in binary32 ([expf.md](expf.md#directed-
 
 ## Without FMA
 
-* `mathri_sin_p0` reduces by Cody–Waite without FMA below 64 and by Payne–Hanek above ([below](#pn-without-fma)), and runs a kernel whose products are split by clearing bits (`nfKer`).
-* `mathri_sin_p2`, `p9` and `p26` take the same reductions with their own kernels.
-* `mathri_sin_cr` takes the same reductions (`nfCRFastC`) and a kernel with a wider Ziv test (`3·2^-60`), which fails on 3.5% of the inputs. There a second kernel runs, out of line (`sin_nf_retry`, `Mathri.NoFma.nfRetry`, in [`Mathri/Sin/F64/CR/NoFma/Retry.lean`](../Mathri/Sin/F64/CR/NoFma/Retry.lean)): the more accurate pair kernel of `tan` without FMA, within `51·2^-69`, with a test `11·2^-66` wide. About 0.2% of the inputs reach the integer accurate path, instead of 3.5%; that path took half of the time. `cos`, `sinpi` and `cospi` without FMA share both kernels. It is correctly rounded under the same axiom. On the cloud machine of [the first stage's timings](#the-first-stage-of-cr), before and now (the two alternating in one process, the minimum of four runs): `sin` 57.7 / 43.5 and 32.1 / 17.7, `cos` 58.8 / 44.9 and 31.9 / 18.0, `sinpi` 61.5 / 46.4 and 35.5 / 19.7, `cospi` 63.9 / 48.5 and 35.7 / 20.1.
+* `mathri_sin_p0`, `p2`, `p9` and `p26` run [short programs](#pn-without-fma) below 2<sup>11</sup>. Any other input goes to whole programs, which reduce by Cody–Waite without FMA below 64 and by Payne–Hanek above.
+* `mathri_sin_cr` takes the reductions of the latter (`nfCRFastC`) and a kernel with a wider Ziv test (`3·2^-60`), which fails on 3.5% of the inputs. There a second kernel runs, out of line (`sin_nf_retry`, `Mathri.NoFma.nfRetry`, in [`Mathri/Sin/F64/CR/NoFma/Retry.lean`](../Mathri/Sin/F64/CR/NoFma/Retry.lean)): the more accurate pair kernel of `tan` without FMA, within `51·2^-69`, with a test `11·2^-66` wide. About 0.2% of the inputs reach the integer accurate path, instead of 3.5%; that path took half of the time. `cos`, `sinpi` and `cospi` without FMA share both kernels. It is correctly rounded under the same axiom. On the cloud machine of [the first stage's timings](#the-first-stage-of-cr), before and now (the two alternating in one process, the minimum of four runs): `sin` 57.7 / 43.5 and 32.1 / 17.7, `cos` 58.8 / 44.9 and 31.9 / 18.0, `sinpi` 61.5 / 46.4 and 35.5 / 19.7, `cospi` 63.9 / 48.5 and 35.7 / 20.1.
 * `mathri_sin_in` runs, for `2^-26 ≤ |x|`, one signed reduction (`nfRed`, [`Mathri/Sin/F64/NoFma/Red.lean`](../Mathri/Sin/F64/NoFma/Red.lean): the same two, the index and the remainder of Payne–Hanek negated for a negative `x`), the first kernel of `cr` up to its two parts, within 41·2<sup>-64</sup>·|sin x|, and [the neighbour test](#the-first-stage-of-in), a comparison of words that needs no FMA ([`Mathri/Sin/F64/IN/NoFma/`](../Mathri/Sin/F64/IN/NoFma/)). The 4% of the inputs that fail it run a whole program on the second kernel of `cr`, with the test of `sin_in` at `e = 11·2^-66`, which leaves about 0.2% to the accurate path. `mathri_cos_in` and `mathri_tan_in` have the same stages. Before, Payne–Hanek and the first kernel ran on every input, and 3.5% of them reached the accurate path. In the setting of [the `pN`](#the-pn-programs), before and now (the M4 cells above are those of the former program):
 
 | Function | scalar | x2 | x4 | x8 |
@@ -181,7 +180,36 @@ The code is in [`Mathri/Sin/F64/NoFma/`](../Mathri/Sin/F64/NoFma/) and [`Mathri/
 
 ### `pN` without FMA
 
-`mathri_sin_p0`, `p2`, `p9` and `p26` without FMA (theorems `Mathri.Sin.F64.P0.NoFma.certified` and so on, [`Mathri/Sin/F64/NoFma/FnCW.lean`](../Mathri/Sin/F64/NoFma/FnCW.lean)) run a Cody–Waite reduction without FMA below 64 and Payne–Hanek without FMA above. `p0` runs the faithful kernel `nfKer`; `p2`, `p9` and `p26` the kernels of [`mathri_sinpi_pN` without FMA](pi.md#pn-without-fma): `d2nKer`, `d3nKer` and `d5nKer`. `mathri_cos_*` and `mathri_tan_*` share the reduction, `cr` included.
+Without FMA, `mathri_sin_p0`, `p2`, `p9` and `p26` (theorems `Mathri.Sin.F64.P0.NoFma.certified` and so on) run one shell for `2^-26 ≤ |x| < 2^11`, like [that with FMA](#the-pn-programs) ([`Mathri/Sin/F64/NoFma/Short.lean`](../Mathri/Sin/F64/NoFma/Short.lean)). `π/128` is `M1 + M2 + M3` within 2<sup>-136</sup>, with 36 bits in `M1` and `M2`, so that their products with `k`, of 17 bits, are exact:
+
+    kf0 = x·(128/π) + 1.5·2^52;  k = kf0 - 1.5·2^52
+    r1  = x - k·M1                                 exact
+    r   = r1 - k·M2                                one rounding
+    y   = kernel(row k mod 256, k, r)
+
+The kernels take the higher terms from `r`, and add `k·M3` to the linear term alone. The largest errors found are against MPFR, on 1.12 million inputs in each of nine classes:
+
+| | linear term | table | terms of `sin r`, `cos r` | largest error found (ulps) |
+|---|---|---|---|---|
+| `p0` | `r`, and `((r1 - r) - k·M2) - k·M3` beside it | the low parts too | r<sup>5</sup>, r<sup>6</sup> | 0.683 |
+| `p2` | `r - k·M3` | the low part of the sine too | r<sup>5</sup>, r<sup>6</sup> | 2.29 |
+| `p9` | `r - k·M3` | high parts | r<sup>5</sup>, r<sup>4</sup> | 64.8 |
+| `p26` | `r - k·M3` | high parts | r<sup>3</sup>, r<sup>2</sup> | 1.2·10<sup>7</sup> |
+
+`p0` must add `sin a + cos a·r` without FMA, `a = kπ/128`, and round only once at the size of the result ([`P0/NoFma/Short.lean`](../Mathri/Sin/F64/P0/NoFma/Short.lean)). It does not split a product: `c0`, the table's `c` rounded to an integer by adding and subtracting 1.5·2<sup>52</sup>, is 0 or ±1, so that `c0·r` is exact, and `h = s + c0·r` has an exact error. The rest, `(c - c0)·r`, is small against the result: `|c - c0|` is at most 1/2, and at most about `s^2` where `s` is small. The sum is within 4.8·10<sup>-17</sup>·|sin x| before its last rounding, below half an ulp. The errors in proportion to `k` are bounded by `|k| ≤ 2^78·|sin x·cos x|`, from the distance of `2x` to the multiples of π. No axiom is used.
+
+In the setting of [the `pN` with FMA](#the-pn-programs), built with `-DMATHRI_NO_FMA`, before and now, for `|x| ≤ π/2` (the M4 cells above are those of the former programs):
+
+| Function | scalar | x2 | x4 | x8 |
+|---|---|---|---|---|
+| `mathri_sin_p0` | 31.7 / 12.93 → 29.4 / 11.07 | 35.5 / 9.83 → 33.7 / 8.63 | 42.5 / 5.32 → 41.5 / 4.64 | 61.4 / 3.60 → 57.1 / 3.15 |
+| `mathri_sin_p2` | 33.2 / 9.98 → 28.7 / 7.89 | 35.6 / 8.51 → 30.3 / 6.27 | 38.8 / 4.59 → 33.2 / 3.43 | 56.6 / 3.27 → 45.8 / 2.49 |
+| `mathri_sin_p9` | 28.4 / 7.17 → 26.7 / 7.02 | 30.3 / 5.94 → 27.0 / 5.11 | 34.7 / 3.30 → 30.1 / 2.91 | 47.5 / 2.37 → 39.1 / 2.11 |
+| `mathri_sin_p26` | 25.7 / 5.79 → 24.5 / 5.95 | 28.0 / 5.42 → 24.7 / 4.61 | 31.5 / 3.02 → 29.6 / 2.68 | 44.1 / 2.14 → 40.4 / 1.88 |
+
+Up to `|x| = 2^11` the times are the same, where the former programs took Payne–Hanek above 64, at more than twice the time. Past 2<sup>11</sup>, and below 2<sup>-26</sup>, the call costs up to 10% of the throughput.
+
+Any other input goes to the former program of the same tier (`mathri_sin_p0_nf_full` and so on, theorems `Mathri.Sin.F64.P0.NoFma.full` …, [`Mathri/Sin/F64/NoFma/FnCW.lean`](../Mathri/Sin/F64/NoFma/FnCW.lean)): a Cody–Waite reduction without FMA below 64, Payne–Hanek without FMA above, and for `p0` the faithful kernel `nfKer`, whose products are split by clearing bits, for `p2`, `p9` and `p26` the kernels of [`mathri_sinpi_pN` without FMA](pi.md#pn-without-fma): `d2nKer`, `d3nKer` and `d5nKer`. The `cr` programs and `mathri_tan_p0` share the reduction.
 
 The reduction ([`Mathri/Sin/F64/NoFma/CW.lean`](../Mathri/Sin/F64/NoFma/CW.lean)) splits `π/128` into `C1 + C2 + C3`, within 2<sup>-147</sup>. `C1` and `C2` have 40 bits, so that for `|x| < 128`, where `|k| ≤ 5216`, the products `k·C1` and `k·C2` are exact:
 
@@ -192,25 +220,12 @@ The reduction ([`Mathri/Sin/F64/NoFma/CW.lean`](../Mathri/Sin/F64/NoFma/CW.lean)
 
 `rh + rl` is within 2<sup>-103</sup>·|r| + 2<sup>-126</sup> of `r = x - kπ/128` (`Mathri.NoFma.nfCW_ok`), which `p0` and `p2` take. `p9` and `p26` take `rl = -k·C3`, within 2<sup>-52</sup>·|r| + 2<sup>-126</sup> (`nfCW5_ok`). The correctly rounded kernels and the faithful `tan` kernel also ask `|rl| ≤ 2^-51·|rh| + 2^-76`, as Payne–Hanek gives. `C1 + C2` is the nearest multiple of 2<sup>-86</sup> to `π/128`, so `|C3|` is 2<sup>-88.1</sup> at best, and `|k·C3|` reaches 2<sup>-75.8</sup> below 128. Below 64, `|k| ≤ 2609` and `|k·C3| ≤ 0.6·2^-76` (`nfCW_oks`): hence the threshold 64 for every program. Before, without FMA, `p0` and `cr` ran Payne–Hanek on every input, the costlier part of their programs.
 
-On 3.2 million inputs per class against MPFR the largest errors are 0.5004, 0.999, 62.9 and 1.4·2<sup>23</sup> ulps (`p0`, `p2`, `p9`, `p26`), and `cr` is correctly rounded on each. Three classes of `tests/random_sin64.c` aim at the Cody–Waite reduction: `|x|` in [2<sup>-27</sup>, 64), [32, 128) and words up to 2<sup>44</sup> ulps either side of 64, and words as far from the double nearest `kπ/2`, `k` from 1 to 40. `mathri_sin_cr`, `mathri_cos_cr` and `mathri_tan_cr` give `RN(f(x))` on all 9.6 million of them, and the directed roundings in RD, RU and RZ, with and without FMA, and the same bits as the Lean semantics of their programs on the sample of `tests/DiffEval64.lean`.
+On 3.2 million inputs per class against MPFR `cr` is correctly rounded on each. Three classes of `tests/random_sin64.c` aim at the Cody–Waite reduction: `|x|` in [2<sup>-27</sup>, 64), [32, 128) and words up to 2<sup>44</sup> ulps either side of 64, and words as far from the double nearest `kπ/2`, `k` from 1 to 40. `mathri_sin_cr`, `mathri_cos_cr` and `mathri_tan_cr` give `RN(f(x))` on all 9.6 million of them, and the directed roundings in RD, RU and RZ, with and without FMA, and the same bits as the Lean semantics of their programs on the sample of `tests/DiffEval64.lean`.
 
-On an AMD Zen 5 (Windows, GCC 15, `-O2 -march=native`, `-DMATHRI_NO_FMA` for the FMA-free build), `|x| ≤ π/2`, in ns, latency / throughput, the minimum of three alternating runs on a shared machine. Without FMA every `pN` ran `p0` before:
-
-| Function | with FMA | without FMA |
-|---|---|---|
-| `mathri_sin_p26` | 8.4 / 2.04 | 7.7 / 2.02 |
-| `mathri_sin_p26_x8` | 16.2 / 0.95 | 16.6 / 1.01 |
-| `mathri_sin_p9` | 9.1 / 2.24 | 8.7 / 2.18 |
-| `mathri_sin_p9_x8` | 17.9 / 1.07 | 17.6 / 1.11 |
-| `mathri_sin_p2` | 10.1 / 2.60 | 10.0 / 2.85 |
-| `mathri_sin_p2_x8` | 20.7 / 1.59 | 21.6 / 1.70 |
-
-`p0` and `cr` without FMA, before (Payne–Hanek on every input) and now, in a later session on a busier machine (three alternating runs, the minimum; the cells marked * differ by more than 15% between runs). In that session, with FMA, `p0` ran at 10.5 / 5.02 and `cr` at 15.1 / 8.88:
+`cr` without FMA, before (Payne–Hanek on every input) and now, on an AMD Zen 5 (Windows, GCC 15, `-O2 -march=native -DMATHRI_NO_FMA`), `|x| ≤ π/2`, in ns, latency / throughput, the minimum of three alternating runs on a shared machine (the cells marked * differ by more than 15% between runs). In that session `cr` with FMA ran at 15.1 / 8.88:
 
 | Function | without FMA, before | without FMA, now |
 |---|---|---|
-| `mathri_sin_p0` | 22.4 / 12.8* | 11.6 / 5.50 |
-| `mathri_sin_p0_x8` | 53.1 / 5.08* | 23.5 / 1.92* |
 | `mathri_sin_cr` | 42.5 / 32.6* | 30.2 / 23.7 |
 | `mathri_sin_cr_x8` | 203.8 / 24.7* | 180.9 / 21.3 |
 
