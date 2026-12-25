@@ -24,6 +24,7 @@ public import Mathri.Sin.F32.P0.GenM32768
 public import Mathri.Sin.F32.P12.Gen
 public import Mathri.Sin.F32.P3.Gen
 public import Mathri.Sin.F32.P0.Gen
+public import Mathri.Sin.F32.P0.GenRow
 public import Mathri.Sin.F32.P0.GenScalar
 public import Mathri.Sin.F32.P3.GenScalar
 public import Mathri.Sin.F32.P12.GenScalar
@@ -39,6 +40,7 @@ public import Mathri.Tan.F32.CR.CellPoly.Inst
 public import Mathri.Tan.F32.CR.RowInst
 public import Mathri.Cos.F32.P0.GenM32768
 public import Mathri.Cos.F32.P0.Gen
+public import Mathri.Cos.F32.P0.GenRow
 public import Mathri.Cos.F32.P0.GenScalar
 public import Mathri.Cos.F32.P3.GenScalar
 public import Mathri.Cos.F32.P12.GenScalar
@@ -742,8 +744,8 @@ def sinf : Fam where
     rungAt (.p 0) (prog Sin.ofSinf Sin.F32.P0.GenScalar.certified) (prog Sin.ofSinf Sin.F32.P0.Gen.certified),
     sinfRow]
   ladderNoFma := [
-    rungAt (.p 3) (prog Sin.ofSinf NoFma.sinfP0) (prog Sin.ofSinf Sin.F32.P3.NoFma.Gen.certified),
-    prog Sin.ofSinf NoFma.sinfP0,
+    rungAt (.p 3) (prog Sin.ofSinf Sin.F32.P0.GenRow.certified) (prog Sin.ofSinf Sin.F32.P3.NoFma.Gen.certified),
+    rungAt (.p 0) (prog Sin.ofSinf Sin.F32.P0.GenRow.certified) (prog Sin.ofSinf NoFma.sinfP0),
     { impl := Sin.ofSinfCR Sin.F32.CR.CellPoly.Inst.sinf_cr
         "Mathri.TMD.sinf_tmd, Mathri.TMD.sinf_cell" }]
   work := [
@@ -768,8 +770,8 @@ def cosf : Fam where
     rungAt (.p 0) (prog Cos.ofCosf Cos.F32.P0.GenScalar.certified) (prog Cos.ofCosf Cos.F32.P0.Gen.certified),
     cosfRow]
   ladderNoFma := [
-    rungAt (.p 4) (prog Cos.ofCosf NoFma.cosfP0) (prog Cos.ofCosf Cos.F32.P4.NoFma.Gen.certified),
-    prog Cos.ofCosf NoFma.cosfP0,
+    rungAt (.p 4) (prog Cos.ofCosf Cos.F32.P0.GenRow.certified) (prog Cos.ofCosf Cos.F32.P4.NoFma.Gen.certified),
+    rungAt (.p 0) (prog Cos.ofCosf Cos.F32.P0.GenRow.certified) (prog Cos.ofCosf NoFma.cosfP0),
     { impl := Cos.ofCosfCR Cos.F32.CR.CellPoly.Inst.cosf_cr
         "Mathri.TMD.cosf_tmd, Mathri.TMD.cosf_cell" }]
   work := [prog Cos.ofCosf Cos.F32.P0.GenAny.certified]
@@ -3744,6 +3746,12 @@ theorem sinf_p0_nf_any (m : IR.Mode) :
     Sin.SinSpecFull (NoFma.sinfP0.fn.runAlt Sin.F32.P0.GenAny.noFma.fn m) 0 :=
   Sin.sinf_alt _ _ Sin.F32.P0.GenAny.noFma_any (by decide) m
 
+/-- The FMA-free `mathri_sinf_p0_row` keeps its promise in every rounding mode: the FMA-free
+`mathri_sinf_p0_any` outside round-to-nearest. -/
+theorem sinf_p0_row_any (m : IR.Mode) :
+    Sin.SinSpecFull (Sin.F32.P0.GenRow.certified.fn.runAlt Sin.F32.P0.GenAny.noFma.fn m) 0 :=
+  Sin.sinf_alt _ _ Sin.F32.P0.GenAny.noFma_any (by decide) m
+
 /-- The FMA-free `mathri_sinf_p3` keeps its promise in every rounding mode: the FMA-free
 `mathri_sinf_p0_any` outside round-to-nearest. -/
 theorem sinf_p3_nf_any (m : IR.Mode) :
@@ -3802,6 +3810,12 @@ theorem cosf_p0_any (m : IR.Mode) :
 `mathri_cosf_p0_any` outside round-to-nearest. -/
 theorem cosf_p0_nf_any (m : IR.Mode) :
     Cos.CosSpecFull (NoFma.cosfP0.fn.runAlt Cos.F32.P0.GenAny.noFma.fn m) 0 :=
+  Cos.cosf_alt _ _ Cos.F32.P0.GenAny.noFma_any (by decide) m
+
+/-- The FMA-free `mathri_cosf_p0_row` keeps its promise in every rounding mode: the FMA-free
+`mathri_cosf_p0_any` outside round-to-nearest. -/
+theorem cosf_p0_row_any (m : IR.Mode) :
+    Cos.CosSpecFull (Cos.F32.P0.GenRow.certified.fn.runAlt Cos.F32.P0.GenAny.noFma.fn m) 0 :=
   Cos.cosf_alt _ _ Cos.F32.P0.GenAny.noFma_any (by decide) m
 
 /-- The FMA-free `mathri_cosf_p4` keeps its promise in every rounding mode: the FMA-free
@@ -4438,12 +4452,16 @@ def altModes32NoFma : List AltMode32 :=
      "Mathri.Registry.lgammaf_p0_nf_any",
    Sin.altSinf NoFma.sinfP0 Sin.F32.P0.GenAny.noFma Sin.F32.P0.GenAny.noFma_any
      "Mathri.Sin.F32.P0.GenAny.noFma_any" sinf_p0_nf_any "Mathri.Registry.sinf_p0_nf_any",
+   Sin.altSinf Sin.F32.P0.GenRow.certified Sin.F32.P0.GenAny.noFma Sin.F32.P0.GenAny.noFma_any
+     "Mathri.Sin.F32.P0.GenAny.noFma_any" sinf_p0_row_any "Mathri.Registry.sinf_p0_row_any",
    Sin.altSinf Sin.F32.P3.NoFma.Gen.certified Sin.F32.P0.GenAny.noFma Sin.F32.P0.GenAny.noFma_any
      "Mathri.Sin.F32.P0.GenAny.noFma_any" sinf_p3_nf_any "Mathri.Registry.sinf_p3_nf_any",
    Tan.altTanf Tan.F32.P3.NoFma.Gen.certified Tan.F32.P0.NoFma.certified Tan.F32.P0.NoFma.any
      "Mathri.Tan.F32.P0.NoFma.any" tanf_p3_nf_any "Mathri.Registry.tanf_p3_nf_any",
    Cos.altCosf NoFma.cosfP0 Cos.F32.P0.GenAny.noFma Cos.F32.P0.GenAny.noFma_any
      "Mathri.Cos.F32.P0.GenAny.noFma_any" cosf_p0_nf_any "Mathri.Registry.cosf_p0_nf_any",
+   Cos.altCosf Cos.F32.P0.GenRow.certified Cos.F32.P0.GenAny.noFma Cos.F32.P0.GenAny.noFma_any
+     "Mathri.Cos.F32.P0.GenAny.noFma_any" cosf_p0_row_any "Mathri.Registry.cosf_p0_row_any",
    Cos.altCosf Cos.F32.P4.NoFma.Gen.certified Cos.F32.P0.GenAny.noFma Cos.F32.P0.GenAny.noFma_any
      "Mathri.Cos.F32.P0.GenAny.noFma_any" cosf_p4_nf_any "Mathri.Registry.cosf_p4_nf_any",
    Log.altLogf Log.F32.P6.Gen.p6NoFma Log.F32.P0.Gen.noFma Log.F32.P0.Gen.noFma_any
