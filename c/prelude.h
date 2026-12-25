@@ -433,6 +433,16 @@ static inline int mathri_rm_dir(mathri_rm_t c) { return (int)(c >> 13) & 3; }
   static MATHRI_NOINLINE MATHRI_COLD R f##__rn(const char *mathri_fn, T x, I n) { \
     MATHRI_RM_RUN(R, f(mathri_fn, x, n), MATHRI_SPILL(x); MATHRI_SPILL(n);) \
   }
+/* As MATHRI_RM_RETRYR2 for the complex functions of two complex arguments, or of one and an integer. */
+#define MATHRI_RM_RETRYR4(S, R, T, f) S R f(T x, T y, T u, T v); \
+  static MATHRI_NOINLINE MATHRI_COLD R f##__rn(T x, T y, T u, T v) { \
+    MATHRI_RM_RUN(R, f(x, y, u, v), \
+      MATHRI_SPILL(x); MATHRI_SPILL(y); MATHRI_SPILL(u); MATHRI_SPILL(v);) \
+  }
+#define MATHRI_RM_RETRYRI3(S, R, T, I, f) S R f(T x, T y, I n); \
+  static MATHRI_NOINLINE MATHRI_COLD R f##__rn(T x, T y, I n) { \
+    MATHRI_RM_RUN(R, f(x, y, n), MATHRI_SPILL(x); MATHRI_SPILL(y); MATHRI_SPILL(n);) \
+  }
 #define MATHRI_RM_DIR_RUN(g, R, args, O, ...) \
   mathri_rm_t c = mathri_rm_set_rn(); \
   __VA_ARGS__ \
@@ -598,6 +608,8 @@ static inline int mathri_rm_dir(mathri_rm_t c) { return (int)(c >> 13) & 3; }
 #define MATHRI_RM_RETRYRN2(S, R, T, f)
 #define MATHRI_RM_RETRYRI2(S, R, T, I, f)
 #define MATHRI_RM_RETRYRNI2(S, R, T, I, f)
+#define MATHRI_RM_RETRYR4(S, R, T, f)
+#define MATHRI_RM_RETRYRI3(S, R, T, I, f)
 #define MATHRI_RM_DIR(S, T, f, g, R, O)
 #define MATHRI_RM_DIRA(S, T, f, g, R, O)
 #define MATHRI_RM_DIRV(S, T, I, f, g, R)

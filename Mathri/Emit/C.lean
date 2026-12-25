@@ -535,6 +535,9 @@ def f32Cheap (w : Nat) : Bool :=
 /-- A binary32 constant: its literal where that is cheap (`f32Cheap`), and otherwise an entry of
 the function's pool, `kf<i>`, which holds the same literal (see `skPool`). -/
 def f32K (w : Nat) : M String := do
+  -- an infinity or a NaN has no literal in C: its word, cast
+  if (w >>> 23) % 256 == 255 then
+    return s!"mathri_float({(← liftM (m := Except String) (wordLit 32 (BitVec.ofNat 32 w)))})"
   let x ← liftM (m := Except String) (f32Lit w)
   if f32Cheap w then return x
   let st ← get
@@ -553,6 +556,8 @@ def f64Cheap (w : Nat) : Bool :=
 /-- A binary64 constant: its literal where that is cheap (`f64Cheap`), and otherwise an entry of
 the function's pool, `kd<i>`, which holds the same literal (see `skPool`). -/
 def f64K (w : Nat) : M String := do
+  if (w >>> 52) % 2048 == 2047 then
+    return s!"mathri_double({(← liftM (m := Except String) (wordLit 64 (BitVec.ofNat 64 w)))})"
   let x ← liftM (m := Except String) (f64Lit w)
   if f64Cheap w then return x
   let st ← get
@@ -883,6 +888,14 @@ def funDef (ps : List Ty) (t : Ty) (name : String) (hint : Inline) (fails fma : 
            refs := st'.refs, key }
   noteRef name
   return (cname, isTup)
+
+/-- The public name `mathri_<func>_cr` of a correctly rounded program `mathri_<func>_cr[_<suffix>]`:
+which program it runs depends on the target, and the theorem of the caller holds of each, since it
+uses only the promise. -/
+def publicCR? (name : String) : Option String :=
+  match name.splitOn "_" with
+  | "mathri" :: f :: "cr" :: _ => some s!"mathri_{f}_cr"
+  | _ => none
 
 /-- An expression: the statements to run first, and the C expressions of its scalar components
 (one for a scalar). In tail position (`mode ≠ none`) the statements end in `return` and no
@@ -1216,6 +1229,19 @@ def exprE (mode : Mode) {Γ : List Ty} {t : Ty} : Exp Γ t → List (List CE) �
     return (s1 ++ s2, a ++ b)
   | @Exp.call _ ps t name hint body args params, ns => do
     let (s1, xs0) ← exprE none args ns
+    if let some f := publicCR? name then
+      -- a correctly rounded real program (`Mathri.Complex.call1`): a call of its public name
+      let v ← fresh
+      let stmts := s1.push s!"const {← tyM t} {v} = {f}({", ".intercalate (xs0.map (·.s))});"
+      if mode.isSome then return (stmts.push (← ret mode [v]), [])
+      return (stmts, [{ s := v }])
+    -- any other helper: the prefix is the printer's (`funDef`), written or not; a whole program
+    -- called by another is a function on the parts, apart from its public name
+    let name := if name.startsWith "mathri_" then
+        let n := (name.drop 7).toString
+        if ((n.splitOn "_").getLast?.getD "").startsWith "p" && (n.splitOn "_").length == 2
+        then n ++ "_parts" else n
+      else name
     let fails := body.hasFail
     let (cname, isTup) ← funDef ps t name hint fails body.hasFma (callKey ps t hint params body)
       (fun m ns' => do
