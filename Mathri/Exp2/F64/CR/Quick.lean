@@ -79,10 +79,10 @@ theorem rnd_lt {v : ℝ} (m : ℕ) (hm : m ≤ 1000) (h : |v| ≤ 1 / 2 ^ m) :
   rw [h2] at h1
   linarith only [h1, η_le]
 
-/-- `q` against `(2^r - 1) + tr`. -/
-private theorem quickQ_round {W : QuickWords} {T : List (BitVec 64)} {c1 c2 c3 c4 : ℚ}
+/-- `q` against `(2^r - 1) + tr`, for a tail `tr` as large as `2^-41` (`exp2m1`). -/
+theorem quickQ_round {W : QuickWords} {T : List (BitVec 64)} {c1 c2 c3 c4 : ℚ}
     (hI : QuickInst W T c1 c2 c3 c4) {r tr : Binary64} (hrf : Fin64 r) (hr : |val r| ≤ 1 / 1024)
-    (htrf : Fin64 tr) (htr : |val tr| ≤ 1 / 2 ^ 53) :
+    (htrf : Fin64 tr) (htr : |val tr| ≤ 1 / 2 ^ 41) :
     Fin64 (ExecFloat.Binary.fma r (quickPF W r) tr) ∧
       |val (ExecFloat.Binary.fma r (quickPF W r) tr) - (((2 : ℝ) ^ val r - 1) + val tr)| ≤
         316 / 100 / 2 ^ 63 := by
@@ -225,7 +225,7 @@ theorem quickTQ_spec {W : QuickWords} {T : List (BitVec 64)} {c1 c2 c3 c4 : ℚ}
   set r := x - (x + d64 wSH43 - d64 wSH43)
   set v := BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (x + d64 wSH43))
   have hr : |val r| ≤ 1 / 1024 := by rw [hrv]; exact hnX
-  obtain ⟨fq, hq⟩ := quickQ_round hI hrf hr ftr (by rw [vtr]; exact htr)
+  obtain ⟨fq, hq⟩ := quickQ_round hI hrf hr ftr (by rw [vtr]; exact htr.trans (by norm_num))
   rw [vtr] at hq
   have hk := two_zpow_pos k
   obtain ⟨hqa, hV⟩ := quickV_err hk h1 htr hTj (quickE hr) hq (by norm_num)
