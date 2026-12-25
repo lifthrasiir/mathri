@@ -31,13 +31,16 @@ set_option exponentiation.threshold 2000
 /-- The kernel past the test of the arguments, `far` off the range. -/
 def p1BodyIR (far : Fn2D) : Exp [.f64, .f64] .f64 :=
   -- r: [r, y, x]
+  .note (.rem "hypot within 2 ulp: the root of the sum of the squares.") <|
   .let_ "r" (.add64 (.mul64 (v# 1) (v# 1)) (.mul64 (v# 0) (v# 0)))
-  (.ite (.expect (.ult (.isub (.bits64 (v# 0)) (.word 0x07b0000000000000#64))
+  (.note (.rem "In range for 2^-900 <= r < 2^1000 (one comparison of words).") <|
+   .ite (.expect (.ult (.isub (.bits64 (v# 0)) (.word 0x07b0000000000000#64))
       (.word 0x76c0000000000000#64)) true)
     (.sqrt64 (v# 0)) (far.plain "hypot_p1_far" (v# 2) (v# 1)))
 
 /-- The program around `far`. -/
 def p1FnOf (far : Fn2D) (name : String) : Fn2D := ⟨name,
+  .note (.rem "One test on both words for |x|, |y| < 2^499, so that no square overflows.") <|
   .ite (.expect (.ult (.or (gateIR (v# 1)) (gateIR (v# 0))) (.word 0x8000000000000000#64)) true)
     (p1BodyIR far) (far.plain "hypot_p1_far" (v# 1) (v# 0))⟩
 
@@ -60,15 +63,15 @@ private theorem p1Body_eval (far : Fn2D) (x y : Binary64) :
 
 private theorem p1FnOf_run (far : Fn2D) (name : String) (x y : Binary64) :
     (p1FnOf far name).run x y = gateF (fun x y => fRange (nR x y)) nTh far.run x y := by
-  have e : ∀ (b c : Exp [.f64, .f64] .f64),
-      (Exp.ite (.expect (.ult (.or (gateIR (v# 1)) (gateIR (v# 0))) (.word 0x8000000000000000#64))
-        true) b c).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons x .nil)) =
+  have e : ∀ (n : Note) (b c : Exp [.f64, .f64] .f64),
+      (Exp.note n (.ite (.expect (.ult (.or (gateIR (v# 1)) (gateIR (v# 0)))
+        (.word 0x8000000000000000#64)) true) b c)).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons x .nil)) =
       if nGate x y then b.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons x .nil))
       else c.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons x .nil)) :=
-    fun _ _ => rfl
+    fun _ _ _ => rfl
   have b : (p1FnOf far name).body =
-      .ite (.expect (.ult (.or (gateIR (v# 1)) (gateIR (v# 0))) (.word 0x8000000000000000#64)) true)
-        (p1BodyIR far) (far.plain "hypot_p1_far" (v# 1) (v# 0)) := rfl
+      .note _ (.ite (.expect (.ult (.or (gateIR (v# 1)) (gateIR (v# 0))) (.word 0x8000000000000000#64)) true)
+        (p1BodyIR far) (far.plain "hypot_p1_far" (v# 1) (v# 0))) := rfl
   rw [Fn2D.run, b, Exp.eval, e, p1Body_eval, plain_eval]
   simp only [Exp.evalP, Env.get]
   unfold gateF

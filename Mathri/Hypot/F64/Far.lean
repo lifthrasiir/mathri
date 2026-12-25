@@ -58,12 +58,13 @@ abbrev SCtx : List Ty := [.u64, .u64, .bool, .u64, .u64, .f64, .f64]
 
 /-- `yes` on the far pairs, else `no`. -/
 def farIR {τ : Ty} (yes no : Exp SCtx τ) : Exp [.f64, .f64] τ :=
-  .let_ "" (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64))
-  (.let_ "" (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64))
-  (.let_ "" (.ult (v# 1) (v# 0))
-  (.let_ "" (.ite (v# 0) (v# 1) (v# 2))
-  (.let_ "" (.ite (v# 1) (v# 3) (v# 2))
-  (.ite (.ult (.word 0x7fffffffffffffff#64)
+  .let_ "wx" (.note (.rem "h >= l: the words of |x| and |y|.") (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64)))
+  (.let_ "wy" (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64))
+  (.let_ "c" (.ult (v# 1) (v# 0))
+  (.let_ "h" (.ite (v# 0) (v# 1) (v# 2))
+  (.let_ "l" (.ite (v# 1) (v# 3) (v# 2))
+  (.ite (.note (.rem "h finite and above 2^27*l: h decides the result.") <|
+      .ult (.word 0x7fffffffffffffff#64)
       (.and (.isub (.iadd (v# 0) (.word 0x01b0000000000000#64)) (v# 1))
         (.isub (v# 1) (.word 0x7ff0000000000000#64))))
     yes no)))))
@@ -92,15 +93,21 @@ theorem farIR_eval {τ : Ty} (yes no : Exp SCtx τ) (x y : Binary64) :
     simp only [Exp.evalP, Env.get, decide_eq_true_eq]
     exact ite_eq_right h
 
+/-- The cold call in the context of `farIR`, with the names of the arguments that the programs of `hypot`
+give the same functions. -/
+def farSlowIR {τ : Ty} (body : Exp [.f64, .f64] τ) (slowName : String) : Exp SCtx τ :=
+  .call (ps := [.f64, .f64]) (params := ["x", "y"]) slowName .cold body
+    (.tcons (v# 6) (.tcons (v# 5) .tnil))
+
 /-- `X`, else `slow`. -/
 def farFn (slow : Fn2D) (slowName name : String) : Fn2D :=
-  ⟨name, farIR (.ofBits64 (v# 1)) (slow.cold slowName (v# 6) (v# 5))⟩
+  ⟨name, farIR (.ofBits64 (v# 1)) (farSlowIR slow.body slowName)⟩
 
 /-- `[X, X⁺]`, else `slow`. -/
 def farInFn (slow : Fn2DI) (slowName name : String) : Fn2DI :=
   ⟨name, farIR (.tcons (.ofBits64 (v# 1)) (.tcons (.ofBits64 (.iadd (v# 1)
       (.shr (.iadd (v# 0) (.word 0x7fffffffffffffff#64)) 63))) .tnil))
-    (slow.cold slowName (v# 6) (v# 5))⟩
+    (farSlowIR slow.body slowName)⟩
 
 theorem farFn_run (slow : Fn2D) (slowName name : String) (x y : Binary64) :
     (farFn slow slowName name).run x y =
@@ -121,11 +128,11 @@ theorem farInFn_run (slow : Fn2DI) (slowName name : String) (x y : Binary64) :
 /-- The call from the rare arm of a fast path, a plain function. -/
 def _root_.Mathri.IR.Fn2DI.plain {Γ : List Ty} (g : Fn2DI) (name : String) (x y : Exp Γ .f64) :
     Exp Γ (.tup [.f64, .f64]) :=
-  .call (ps := [.f64, .f64]) name .dontCare g.body (.tcons x (.tcons y .tnil))
+  .call (ps := [.f64, .f64]) (params := ["x", "y"]) name .dontCare g.body (.tcons x (.tcons y .tnil))
 
 def _root_.Mathri.IR.Fn2D.plain {Γ : List Ty} (g : Fn2D) (name : String) (x y : Exp Γ .f64) :
     Exp Γ .f64 :=
-  .call (ps := [.f64, .f64]) name .dontCare g.body (.tcons x (.tcons y .tnil))
+  .call (ps := [.f64, .f64]) (params := ["x", "y"]) name .dontCare g.body (.tcons x (.tcons y .tnil))
 
 /-! ## Words -/
 

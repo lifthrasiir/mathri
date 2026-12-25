@@ -16,6 +16,7 @@ open Mathri.IR Mathri.Hypot.F32 Mathri.F64 FloatLib.Floats
 /-- The kernel in the context `[wy, wx, y, x]`. -/
 def kerIR : Exp KCtx .f32 :=
   -- c: [c, wy, wx, y, x]
+  .note (.rem "hypot within 2^20 ulp: alpha*max(|x|, |y|) + beta*min(|x|, |y|).") <|
   .let_ "c" (.ult (v# 1) (v# 0))
   -- h: [h, c, wy, wx, …]
   (.let_ "h" (.ite (v# 0) (v# 1) (v# 2))
