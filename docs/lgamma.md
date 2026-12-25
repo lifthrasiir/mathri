@@ -131,13 +131,13 @@ The cells of `mathri_lgamma_*` are of the programs before [the quick kernel](#th
 On `-51/32 ≤ x < 77/32` `_cr`, `_in` and `_p0` run the reduction of [`tgamma`'s](tgamma.md#the-quick-kernel), `log |Γ(x)| = log Γ(y) - log |D + Dl|`, and out of it one cold C function, the program for every input of [Correct rounding](#correct-rounding-binary64) (`_in`: of [Interval version](#interval-version-binary64)).
 
 - **The table** (`lgT` in `Mathri/Lgamma/F64/QuickData.lean`, [`tools/gen_gammaq.py`](../tools/gen_gammaq.py)): 64 rows of 16 words, a cell of `log Γ(y)` of width `1/32` and degree 10 as in `tgT`, a bound `E_i` of the kernel's error, here absolute, and a threshold `t_i ≥ 2^56·E_i`; certified as `tgT` is (`Mathri.Lgamma.F64.QuickOK.ok`).
-- **The logarithm** (`Mathri/Lgamma/F64/QuickLn.lean`, `qLn`): the 256-entry table of the program for every input, `W = m·R - 1` exactly, a polynomial to `W^10` by Estrin's scheme, the high parts summed by two 2Sums: within `2^-66` absolutely on `2^-60 ≤ |D| ≤ 4` (`qLn_spec`).
+- **The logarithm** (`Mathri/Lgamma/F64/QuickLn.lean`, `qLn`): the 256-entry table of the program for every input, `W = m·R - 1` exactly, a polynomial to `W^10` by Estrin's scheme, the high parts summed by two 2Sums: within `2^-66` absolutely on `2^-60 ≤ |D| ≤ 4` (`qLn_spec`), and for every normal argument below `2^1023` (`qLn_normal`).
 - **The kernel** (`Mathri/Lgamma/F64/Quick.lean`): the cell less the logarithm by a 2Sum: `q + o` within `E_i` of `log |Γ(x)|`, `E_i` from `2^-59.4` at `y = 13/32` to `2^-62.8` at the other end (`lgQK_spec`).
 - **`_cr`** (`lgQCr_spec` in `QuickFn.lean`): `q + (o - E_i)` and `q + (o + E_i)` have the same word; or cold. The bound is absolute, so the test fails oftener as `log |Γ(x)|` gets small, and always at `1` and `2`, whose `+0` the cold program returns.
 - **`_in`** (`lgQIn_spec`): for `|q| > t_i`, the ends `q + (o ∓ w)`, `w` half an ulp of `q` less `E_i`, when they are neighbours; or cold.
 - **`_p0`** (`lgQP0_spec`): `q + o` for `|q| > t_i`; or cold.
 
-The cold function is `_cr`'s for `_p0` too, so that it rests on its axiom; [`P0.GenFree`](#the-program-with-no-axiom) has none.
+Out of the domain `_p0` runs `lgFarFn` (`Mathri/Lgamma/F64/QuickFar.lean`), with `L = log |x|` by `qLn`: `-L` for `2^-1022 ≤ |x| < 2^-56`, `x·(L - 1)` for `2^57 ≤ x < 2^1013`, computed as `2^k·(m·(L - 1))` for `x = 2^k·m` (`lgFar_spec`), else the cold function. It is not cold itself: SPMD code runs it on its lanes together. The cold function is `_cr`'s, so that `_p0` rests on its axiom; [`P0.GenFree`](#the-program-with-no-axiom) has none.
 
 ## The program with no axiom
 

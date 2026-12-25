@@ -142,7 +142,7 @@ On `-51/32 ≤ x < 77/32` (`|x| ≤ π/2` included) `_cr`, `_in`, `_p0` and `_p3
 - **`_p0`** (`tgQP0_spec`): `q + o`, within an ulp.
 - **`_p3`** (`Mathri/Tgamma/F64/P3/Fn.lean`): the high parts of the same coefficients in plain binary64, one division by `D`: within `4·2^-53` for the cell and `7.1·2^-53` in all, `2^3` ulp (`tgP3K_spec`).
 
-Without FMA the exact products are Dekker's and the proofs are the same (`nf`). The cold function is `_cr`'s for `_p0` and `_p3` too, so that they rest on its axiom and add no C for the other inputs, where they are no faster than `_cr` (on x86-64 the programs they replace had up to twice its throughput there); [`P0.GenFree`](#the-program-with-no-axiom) has none.
+Without FMA the exact products are Dekker's and the proofs are the same (`nf`). Out of the domain `_p0` and `_p3` run `tgFarFn` (`Mathri/Tgamma/F64/QuickFar.lean`): `1/x` for `2^-1024 < |x| < 2^-56`, else the cold function of `_cr`, so that they rest on its axiom. `tgFarFn` itself is not cold: SPMD code runs it on its lanes together. [`P0.GenFree`](#the-program-with-no-axiom) has none.
 
 ## The program with no axiom
 
