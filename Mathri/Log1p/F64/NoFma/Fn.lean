@@ -49,6 +49,7 @@ abbrev LnFront (Γ : List Ty) : List Ty :=
 def lnFrontIR (P : LFWords) {Γ : List Ty} {τ : Ty} (body : Exp (LnFront Γ) τ) :
     Exp (.f64 :: .f64 :: Γ) τ :=
   -- ix: [X, T, …];  u;  kk;  iw: [kk, u, ix, X, T, …]
+  .note (.rem "\nX = 2^kk * z, z near 1, zh its head; r = R[iw] ~ 1/z, v = z*r - 1 exactly") <|
   .let_ "ix" (.bits64 (v# 0))
   (.let_ "u" (.iadd (v# 0) (.word wAdd))
   (.let_ "kk" (.shr (v# 0) 52)
@@ -62,13 +63,15 @@ def lnFrontIR (P : LFWords) {Γ : List Ty} {τ : Ty} (body : Exp (LnFront Γ) τ
   -- v: [zh, z, r, zw, iw, kk, …]
   (.let_ "v" (.add64 (.add64 (.mul64 (v# 0) (v# 2)) (.f64 wMOne64)) (.mul64 (.sub64 (v# 1) (v# 0)) (v# 2)))
   -- kf: [v, zh, z, r, zw, iw, kk, …]
-  (.let_ "kf" (.cvt64 (v# 6))
+  (.note (.rem "s + lo = kk * log(2) - log(R[iw]), from the tables, in the result's base") <|
+   .let_ "kf" (.cvt64 (v# 6))
   -- s: [kf, v, zh, z, r, zw, iw, kk, …]
   (.let_ "s" (.add64 (.mul64 (v# 0) (.f64 P.wCH)) (l64TabIR P.Lh (v# 6)))
   -- lo: [s, kf, v, zh, z, r, zw, iw, kk, …]
   (.let_ "lo" (.add64 (.mul64 (v# 1) (.f64 P.wCL)) (l64TabIR P.Ll (v# 7)))
   -- d: [lo, s, kf, v, zh, z, r, zw, iw, kk, u, ix, X, T, …]
-  (.let_ "d" (.mul64 (v# 13) (.mul64 (.ofBits64 (.shl (.isub (.word 2047#64) (v# 9)) 52)) (v# 6)))
+  (.note (.rem "d = T/X, the rest of the sum") <|
+   .let_ "d" (.mul64 (v# 13) (.mul64 (.ofBits64 (.shl (.isub (.word 2047#64) (v# 9)) 52)) (v# 6)))
     body))))))))))))
 
 /-- The context of the kernel's results: `[a, t, s, v, vh, d1]` on the front's. -/
@@ -80,7 +83,9 @@ def lnKerIR (e : Bool) (P : LFWords) (W : LNWords) {Γ : List Ty} {τ : Ty} (bod
     Exp (.f64 :: .f64 :: Γ) τ :=
   lnFrontIR P
     -- d1: [d, lo, s, kf, v, …]
-    (.let_ "d1" (.mul64 (v# 0) (.sub64 (.f64 wOne64) (v# 4)))
+    (.note (.rem "\nd1 = d*(1 - v) of log(1 + v + d) = log(1 + v) + d1; vh: v without its low bits;") <|
+     .note (.rem "t + a ~ v/ln b + lo + d1/ln b, t the head.") <|
+     .let_ "d1" (.mul64 (v# 0) (.sub64 (.f64 wOne64) (v# 4)))
     -- vh: [d1, d, lo, s, kf, v, …]
     (.let_ "vh" (if e then v# 5 else .ofBits64 (.and (.bits64 (v# 5)) (.word 0xfffffffff8000000#64)))
     -- v, s: [vh, d1, d, lo, s, kf, v, …]
@@ -96,9 +101,10 @@ def lnKerIR (e : Bool) (P : LFWords) (W : LNWords) {Γ : List Ty} {τ : Ty} (bod
 /-- `h`, `v2` and `l` on `[a, t, s, v, …]`, bound around `body`: `[l, v2, h, a, t, s, v, …]`. -/
 def lnHLIR (P : LFWords) {Γ : List Ty} {τ : Ty} (body : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 ::
     .f64 :: .f64 :: Γ) τ) : Exp (.f64 :: .f64 :: .f64 :: .f64 :: Γ) τ :=
-  .let_ "" (.add64 (v# 2) (v# 1))
-  (.let_ "" (.mul64 (v# 4) (v# 4))
-  (.let_ "" (.add64 (.mul64 (v# 0)
+  .note (.rem "\nh + l ~ log from s (table, exponent), t, a (low part) and a polynomial in v") <|
+  .let_ "h" (.add64 (v# 2) (v# 1))
+  (.let_ "v2" (.mul64 (v# 4) (v# 4))
+  (.let_ "l" (.add64 (.mul64 (v# 0)
       (.add64 (.mul64 (v# 0)
         (.add64 (.mul64 (v# 0) (.add64 (.mul64 (v# 5) (.f64 P.p5)) (.f64 P.p4)))
           (.add64 (.mul64 (v# 5) (.f64 P.p3)) (.f64 P.p2))))
@@ -111,7 +117,8 @@ def dnCrFn (e : Bool) (P : LFWords) (W : LNWords) (lo : BitVec 64) (g : Fn1D) (c
     Fn1D :=
   ⟨name, lpShellIR false lo (lnKerIR e P W (lnHLIR P
       -- e: [l, v2, h, …]
-      (.let_ "e" (.add64 (.mul64 (v# 1) (.f64 P.cE)) (.mul64 (.ofBits64 (.and (.bits64 (v# 2))
+      (.note (.rem "Ziv's test: if h + (l - e) and h + (l + e) round apart, the slow path") <|
+       .let_ "e" (.add64 (.mul64 (v# 1) (.f64 P.cE)) (.mul64 (.ofBits64 (.and (.bits64 (v# 2))
         (.word 0x7fffffffffffffff#64))) (.f64 wP69)))
       -- [e, l, v2, h, …]
       (.ite (.expect (.ult (.word 0#64) (.xor (.bits64 (.add64 (v# 3) (.sub64 (v# 1) (v# 0))))
@@ -130,10 +137,12 @@ def dnInFn (e : Bool) (P : LFWords) (W : LNWords) (lo : BitVec 64) (g : Fn1DI) (
     Fn1DI :=
   ⟨name, lpShellIR false lo (lnKerIR e P W (lnHLIR P
       -- w: [l, v2, h, …]
-      (.let_ "w" (.sub64 (nbrHalfIR wNbrD (v# 2)) (.mul64 (v# 1) (.f64 P.cE)))
+      (.note (.rem "\nThe ends h + (l -+ w), w about half a unit of h less the error: when they are") <|
+       .note (.rem "neighbours, they enclose the result.") <|
+       .let_ "w" (.sub64 (nbrHalfIR wNbrD (v# 2)) (.mul64 (v# 1) (.f64 P.cE)))
       -- lo, hi: [w, l, v2, h, …]
-      (.let_ "" (.add64 (v# 3) (.sub64 (v# 1) (v# 0)))
-      (.let_ "" (.add64 (v# 4) (.add64 (v# 2) (v# 1)))
+      (.let_ "lo" (.add64 (v# 3) (.sub64 (v# 1) (v# 0)))
+      (.let_ "hi" (.add64 (v# 4) (.add64 (v# 2) (v# 1)))
         (nbrEndSIR (g.cold cold (v# 29)))))))) (lpRestInIR e true P (g.cold cold))⟩
 
 /-! ## Evaluation -/

@@ -34,9 +34,10 @@ end
 
 /-- The kernel at `v`. -/
 def kerIR (nf : Bool) (W : Words) {Γ : List Ty} (v : Exp Γ .f64) : Exp Γ .f64 :=
-  .let_ "" (.bits64 v)
-  (.let_ "" (.and (.trunc (.shr (v# 0) 43)) (.word 510#32))
-  (.let_ "" (lpMaIR nf
+  .note (.rem "v = 2^e*z, R ~ 1/z from the table: k = e*log(2) - log(R) + log(1 + (z*R - 1)).") <|
+  .let_ "iv" (.bits64 v)
+  (.let_ "ix" (.and (.trunc (.shr (v# 0) 43)) (.word 510#32))
+  (.let_ "w" (lpMaIR nf
       (.ofBits64 (.or (.and (v# 1) (.word 0x000fffffffffffff#64)) (.word 0x3ff0000000000000#64)))
       (.ofBits64 (.table "" W.tab (v# 0))) (.f64 W.nlam))
     (.add64

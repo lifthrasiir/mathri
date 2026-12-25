@@ -58,12 +58,16 @@ theorem armKerIR_evalM (nf : Bool) (m : Mode) (W : Words) (S : SmWords) (x : Bin
 /-- The program around the slow `f`, printed as the cold function `slow`. -/
 def armFn (nf : Bool) (W : Words) (S : SmWords) (f : Fn1) (slow name : String) : Fn1 where
   name := name
-  body := .let_ "ux" (.bits (v# 0)) (.ite (.expect armTestIR true)
+  body := .note (.rem "Both arms around one test, and the slow function where it cannot decide.") <|
+    .let_ "ux" (.bits (v# 0)) (.ite (.expect armTestIR true)
     -- X: [ux, x];  k: [X, ux, x]
-    (.let_ "X" (.ext (v# 1))
+    (.note (.rem "k ~ log(1 + x) in the base: from 2^-7 on by the table, below it by a polynomial.") <|
+     .let_ "X" (.ext (v# 1))
     (.let_ "k" (armKerIR nf W S)
     -- a, b, b' : [k, X, ux, x]
-    (.let_ "a" (lpMaIR nf (v# 0) (.f64 wSmN) (v# 0))
+    (.note (.rem "\nThe result lies in [k, k + 2^-38], or in k*(1 -+ 2^-41) below 2^-7. If both ends") <|
+     .note (.rem "round to the same number, it is the result.") <|
+     .let_ "a" (lpMaIR nf (v# 0) (.f64 wSmN) (v# 0))
     (.let_ "b" (lpMaIR nf (v# 1) (.f64 wSmE) (v# 1))
     (.let_ "bp" (.add64 (v# 2) (.f64 wBr))
     -- A, B: [b', b, a, k, X, ux, x]
@@ -130,14 +134,16 @@ theorem nbr32IR_evalM (m : Mode) {Γ : List Ty} {slow : Exp (.f32 :: .f32 :: Γ)
 def armInRnFn (nf : Bool) (W : Words) (S : SmWords) (g : Fn1I) (cold name : String) : Fn1I :=
   ⟨name, .let_ "ux" (.bits (v# 0)) (.ite (.expect armTestIR true)
     -- X: [ux, x];  k: [X, ux, x]
-    (.let_ "X" (.ext (v# 1))
+    (.note (.rem "k ~ log(1 + x) in the base: from 2^-7 on by the table, below it by a polynomial.") <|
+     .let_ "X" (.ext (v# 1))
     (.let_ "k" (armKerIR nf W S)
     -- w0: [k, X, ux, x];  w1: [w0, k, X, ux, x]
-    (.let_ "w0" (nbrHalfIR wNbrLP (v# 0))
+    (.note (.rem "\nThe ends k -+ about half a unit: when they are neighbours, they enclose the result.") <|
+     .let_ "w0" (nbrHalfIR wNbrLP (v# 0))
     (.let_ "w1" (.sub64 (v# 0) (.f64 wBr))
     -- lo: [w1, w0, k, X, ux, x], hi: [lo, w1, w0, k, X, ux, x]
     (.let_ "lo" (.rnd (.sub64 (v# 2) (.ite (armSmallIR (v# 4)) (v# 1) (v# 0))))
-    (.let_ "" (.rnd (.add64 (v# 3) (v# 2)))
+    (.let_ "hi" (.rnd (.add64 (v# 3) (v# 2)))
     (nbr32IR (g.cold cold (v# 7)))))))))
     (.ite armZeroIR (.tcons (v# 1) (.tcons (v# 1) .tnil)) (g.cold cold (v# 1))))⟩
 

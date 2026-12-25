@@ -60,7 +60,8 @@ def horn2IR (nf : Bool) {Γ : List Ty} : List Nat → Exp (.f32 :: Γ) .f32
 def l1p32H2FastIR (nf : Bool) (P : LP32Words) {Γ : List Ty} : Exp (.f32 :: Γ) .f32 :=
   l1p32RedIR P
     -- f: [kc, t, s, kk, u, x];  [f, kc, …]
-    (.let_ "f" (ma32IR nf (v# 5) (v# 2) (v# 1)) (ma32IR nf (v# 0) (horn2IR nf P.cs) (v# 1)))
+    (.note (.rem "f ~ (1 + x)*2^-k - 1; the result is f*P(f) + kc, P by Horner's scheme in g = f^2.") <|
+     .let_ "f" (ma32IR nf (v# 5) (v# 2) (v# 1)) (ma32IR nf (v# 0) (horn2IR nf P.cs) (v# 1)))
 
 private theorem hornIR_eval {Γ : List Ty} (f : Binary32) (ρ : Env Γ) :
     ∀ cs : List Nat, (lp32HornIR cs).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons f ρ) =
@@ -96,7 +97,8 @@ theorem l1p32H2FastIR_eval (nf : Bool) (P : LP32Words) {Γ : List Ty} (x : Binar
 
 /-- `mathri_log1pf_pN_h2`, around the program `slow` of the other inputs. -/
 def l1p32H2Fn (nf : Bool) (P : LP32Words) (slow : Exp [.f32] .f32) (name : String) : Fn1 :=
-  ⟨name, .ite l1p32TestIR (l1p32H2FastIR nf P) slow⟩
+  ⟨name, .note (.rem "Fast path for 2^-24 <= |x| < 2^23 and x > -1, else log1pf_p0.") <|
+    .ite l1p32TestIR (l1p32H2FastIR nf P) slow⟩
 
 theorem l1p32H2Fn_run (nf : Bool) (P : LP32Words) {slow : Exp [.f32] .f32} {slowF : Binary32 → Binary32}
     (hs : ∀ x, slow.eval (.cons x .nil) = slowF x) (name : String) (x : Binary32) :

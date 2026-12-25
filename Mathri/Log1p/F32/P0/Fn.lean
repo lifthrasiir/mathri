@@ -136,7 +136,7 @@ def log1pfP0IR (ker : ∀ {Γ : List Ty}, Exp (.f32 :: Γ) .f64) : Exp [.f32] .f
       (.ite (.ult (.isub (v# 0) (.word 0x33000000#32)) (.word 0x4c800000#32)) (.word 1#32) (.word 0#32))
       (.ite (.ult (v# 1) (.word 0xbf800000#32)) (.word 1#32) (.word 0#32)))
   (.ite (.eq (v# 0) (.word 1#32))
-    (F32.rndBIR (.let_ "" (v# 3) ker))
+    (F32.rndBIR (.let_ "x" (v# 3) ker))
     (.note (.rem "\n|x| < 2^-25: x itself.") <|
      .ite (.ult (v# 1) (.word 0x33000000#32))
       (v# 3)

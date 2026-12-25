@@ -41,7 +41,8 @@ def smKerM (nf : Bool) (m : Mode) (S : SmWords) (X : Binary64) : Binary64 :=
 
 /-- The polynomial at `X`, variable 0. -/
 def smKerIR (nf : Bool) (S : SmWords) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
-  .let_ "" (.mul64 (v# 0) (v# 0))
+  .note (.rem "Taylor's polynomial of degree 6 of log(1 + X), in the base.") <|
+  .let_ "X2" (.mul64 (v# 0) (v# 0))
   (lpMaIR nf (v# 0)
     (lpMaIR nf (v# 0) (lpMaIR nf (v# 0) (.f64 S.c6) (lpMaIR nf (v# 1) (.f64 S.c5) (.f64 S.c4)))
       (lpMaIR nf (v# 1) (.f64 S.c3) (.f64 S.c2))) (.mul64 (v# 1) (.f64 S.lam)))

@@ -79,19 +79,22 @@ def lpTnDomIR : Exp [.f64] .bool :=
 
 /-- `[l, h, X, K, x]` from `[x]`. -/
 def lpTnHLIR (nf : Bool) (P : LFWords) {τ : Ty} (body : Exp [.f64, .f64, .f64, .u64, .f64] τ) : Exp [.f64] τ :=
-  .let_ "" (.isub (.word 0x3ff0000000000000#64) (.and (.bits64 (v# 0)) (.word 0x7ff0000000000000#64)))
-  (.let_ "" (.ofBits64 (.iadd (.bits64 (v# 1)) (v# 0)))
-  (.let_ "" (.mul64 (v# 0) (.f64 P.c0h))
-  (.let_ "" (fmaNIR nf (v# 1) (fmaNIR nf (v# 3) (.f64 P.p0) (.f64 P.c0l)) (fmsNIR nf (v# 1) (.f64 P.c0h) (v# 0)))
+  .note (.rem "2^-1018 <= |x| < 2^-40: X = x*2^k in [1, 2), kw = k*2^52;") <|
+  .note (.rem "h + l ~ X*(1/ln b - x/(2*ln b)).") <|
+  .let_ "kw" (.isub (.word 0x3ff0000000000000#64) (.and (.bits64 (v# 0)) (.word 0x7ff0000000000000#64)))
+  (.let_ "X" (.ofBits64 (.iadd (.bits64 (v# 1)) (v# 0)))
+  (.let_ "h" (.mul64 (v# 0) (.f64 P.c0h))
+  (.let_ "l" (fmaNIR nf (v# 1) (fmaNIR nf (v# 3) (.f64 P.p0) (.f64 P.c0l)) (fmsNIR nf (v# 1) (.f64 P.c0h) (v# 0)))
     body)))
 
 /-- `lpTnCr`, `slow` on `[ub, lb, E, l, h, X, K, x]`. -/
 def lpTnCrIR (nf : Bool) (P : LFWords)
     (slow : Exp [.f64, .f64, .f64, .f64, .f64, .f64, .u64, .f64] .f64) : Exp [.f64] .f64 :=
   lpTnHLIR nf P
-    (.let_ "" (.mul64 (v# 1) (.f64 Log2p1.wE62))
-    (.let_ "" (.add64 (v# 2) (.sub64 (v# 1) (v# 0)))
-    (.let_ "" (.add64 (v# 3) (.add64 (v# 2) (v# 1)))
+    (.note (.rem "Ziv's test: if both ends round alike, that is the result, times 2^-k by the word.") <|
+     .let_ "e" (.mul64 (v# 1) (.f64 Log2p1.wE62))
+    (.let_ "lb" (.add64 (v# 2) (.sub64 (v# 1) (v# 0)))
+    (.let_ "ub" (.add64 (v# 3) (.add64 (v# 2) (v# 1)))
     (.ite (.expect (.ult (.word 0#64) (.xor (.bits64 (v# 1)) (.bits64 (v# 0)))) false) slow
       (.ofBits64 (.isub (.bits64 (v# 1)) (v# 6)))))))
 
@@ -105,9 +108,11 @@ def lpTnInIR (nf : Bool) (P : LFWords)
     (slow : Exp [.f64, .f64, .f64, .f64, .f64, .f64, .u64, .f64] (.tup [.f64, .f64])) :
     Exp [.f64] (.tup [.f64, .f64]) :=
   lpTnHLIR nf P
-    (.let_ "" (nbrHalfIR wNbrD (v# 1))
-    (.let_ "" (.add64 (v# 2) (.sub64 (v# 1) (v# 0)))
-    (.let_ "" (.add64 (v# 3) (.add64 (v# 2) (v# 1)))
+    (.note (.rem "The ends h + (l -+ w): when they are neighbours, they enclose the result, times 2^-k") <|
+     .note (.rem "by the word.") <|
+     .let_ "w" (nbrHalfIR wNbrD (v# 1))
+    (.let_ "lo" (.add64 (v# 2) (.sub64 (v# 1) (v# 0)))
+    (.let_ "hi" (.add64 (v# 3) (.add64 (v# 2) (v# 1)))
     (.ite (.expect lpTnOKIR true)
       (.tcons (.ofBits64 (.isub (.bits64 (v# 1)) (v# 6)))
         (.tcons (.ofBits64 (.isub (.bits64 (v# 0)) (v# 6))) .tnil)) slow))))
