@@ -221,7 +221,7 @@ theorem enc_spec (hR : R.OK X) (hE : p0TabOK E = true) (hE' : ddExpOK E = true) 
   have tl0 := abs_nonneg (val tl)
   have m := K.mid (by linarith only [t1]) (by linarith only [xb])
   obtain ⟨fe, e2, e3⟩ := fseIn_spec ft t1
-  obtain ⟨fw, i, i1, w1, w2⟩ := nbrW_spec K.fT fe m.1 m.2 (le_trans (by positivity) e2) e3
+  obtain ⟨fw, i, i1, w1, w2⟩ := nbrWE_spec K.fT fe m.1 m.2 (le_trans (by positivity) e2) e3
   refine nbr_tqw (κ := 15 / 10000) (ε := 78 / 10 / 2 ^ 53 * |val tl| + 149 / 100 / 2 ^ 62 + 1 / 2 ^ 88)
     K.fT K.fq fw m.1 m.2 (by norm_num) K.q1 i1 w1 ?_ ?_ h
   · have := K.hV

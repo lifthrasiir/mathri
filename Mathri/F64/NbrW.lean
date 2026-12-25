@@ -3,7 +3,7 @@ The neighbour test (`Mathri.F64.Nbr`) with a width of its own for each value: th
 `V = t + t·q` are `t + (t·q - w)` and `t + (t·q + w)`, with `w = h - e·t` for `h` half a unit of `t`'s
 binade and `e` the bound of the relative error of `V` that the kernel computed.
 
-* `nbrW K t e`: `w`, by FMA; `nbrW_spec`: `e·t` below `h`, but for `2^-100·t`;
+* `nbrWE K t e`: `w`, by FMA; `nbrWE_spec`: `e·t` below `h`, but for `2^-100·t`;
 * `nbr_tqw`: the test (`nbrOK`) proves the ends.
 -/
 module
@@ -23,17 +23,17 @@ open FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 set_option exponentiation.threshold 2000
 
 /-- `w = RN(h - e·t)`, `h` half a unit of `t`'s binade (less `2^-53` of itself). -/
-def nbrW (t e : Binary64) : Binary64 :=
+def nbrWE (t e : Binary64) : Binary64 :=
   ExecFloat.Binary.fma t (-e) (nbrHalf 0x0350000000000001#64 t)
 
 /-- The ends. -/
 def nbrTQW (t q w : Binary64) : Binary64 × Binary64 :=
   (t + ExecFloat.Binary.fma t q (-w), t + ExecFloat.Binary.fma t q w)
 
-theorem nbrW_spec {t e : Binary64} (ft : Fin64 t) (fe : Fin64 e) (ht : (2 : ℝ) ^ (-900 : ℤ) ≤ val t)
+theorem nbrWE_spec {t e : Binary64} (ft : Fin64 t) (fe : Fin64 e) (ht : (2 : ℝ) ^ (-900 : ℤ) ≤ val t)
     (ht2 : val t ≤ 2 ^ (1001 : ℤ)) (e0 : 0 ≤ val e) (e1 : val e ≤ 1 / 2 ^ 56 - 1 / 2 ^ 90) :
-    Fin64 (nbrW t e) ∧ ∃ i : ℤ, 2 ^ i * 2 ^ 53 ≤ val t ∧ 3 / 4 * 2 ^ i ≤ val (nbrW t e) ∧
-      val (nbrW t e) + (val e - 1 / 2 ^ 100) * val t ≤ 2 ^ i := by
+    Fin64 (nbrWE t e) ∧ ∃ i : ℤ, 2 ^ i * 2 ^ 53 ≤ val t ∧ 3 / 4 * 2 ^ i ≤ val (nbrWE t e) ∧
+      val (nbrWE t e) + (val e - 1 / 2 ^ 100) * val t ≤ 2 ^ i := by
   have t0 : 0 < val t := (two_zpow_pos _).trans_le ht
   obtain ⟨fh, i, vh, i1, i2⟩ := nbrHalf_spec (K := 0x0350000000000001#64) (D := 1) (by decide)
     (by norm_num) (by norm_num) ft (by rwa [abs_of_pos t0])
@@ -52,7 +52,7 @@ theorem nbrW_spec {t e : Binary64} (ft : Fin64 t) (fe : Fin64 e) (ht : (2 : ℝ)
   have hb : (2 : ℝ) ^ i ≤ 2 ^ (1023 : ℤ) := by
     have h1 : (2 : ℝ) ^ (1001 : ℤ) ≤ 2 ^ (1023 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by norm_num)
     linarith only [h1, ht2, i1, hi]
-  have ff : Fin64 (nbrW t e) := fma_fin ft (neg_fin fe) fh (by
+  have ff : Fin64 (nbrWE t e) := fma_fin ft (neg_fin fe) fh (by
     rw [val_neg fe, vh, abs_of_nonneg z1]; exact z2.trans hb)
   have vf := fma_val ff
   have ef := roundAt_err (val t * val (-e) + val (nbrHalf 0x0350000000000001#64 t))

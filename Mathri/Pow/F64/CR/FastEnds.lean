@@ -62,7 +62,7 @@ def fseIn (tl : Binary64) : Binary64 :=
   ExecFloat.Binary.fma (ExecFloat.Binary.abs tl) (d64 wW1) (d64 wW3)
 
 def inLast (T q tl : Binary64) : Binary64 × Binary64 × BitVec 64 :=
-  let p := nbrTQW T q (nbrW T (fseIn tl))
+  let p := nbrTQW T q (nbrWE T (fseIn tl))
   (p.1, p.2, (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits p.2) -
       BitVec.ofNat 64 (ExecFloat.Binary.toNatBits p.1) - 1#64) |||
     ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits p.1) ^^^
