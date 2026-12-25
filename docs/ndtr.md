@@ -9,10 +9,11 @@
 | `mathri_ndtrf_cr` | correctly rounded in every rounding mode | `Mathri.TMD.ndtrf_cell` |
 | `mathri_ndtrf_pN` | run `mathri_ndtrf_cr` | the same |
 | `mathri_ndtrf_in` | the strict enclosure in every rounding mode | the same |
+| `mathri_ndtr_p5` (not exported yet) | within `2^5` ulp | no axiom |
 
-Every finite input has a finite result, `1/2` at `±0`; `+∞` gives `1`, `-∞` gives `+0`, NaN gives NaN. The program has no FMA: the same code serves both ladders. No timings have been measured.
+Every finite input has a finite result, `1/2` at `±0`; `+∞` gives `1`, `-∞` gives `+0`, NaN gives NaN. The programs have no FMA: the same code serves both ladders. No timings have been measured.
 
-## The program
+## The binary32 program
 
 `mathri_ndtrf_cr` evaluates `Φ` in binary64 and rounds once to binary32 (`Mathri/Ndtr/F32/Fn.lean`), on `a = |x|` and `t = a·K`, `K` the binary64 nearest `1/√2`:
 
@@ -31,6 +32,17 @@ Every finite input has a finite result, `1/2` at `±0`; `+∞` gives `1`, `-∞`
 The thresholds `0x1.3cc8aap-1` and `0x1.c76074p3` are the least binary32 above `7/16·√2` and `161/16·√2`: no binary32 is near enough to either for the rounding of `t` to carry it across.
 
 For `2^-26 ≤ |x|`, `-0x1.c76074p3 < x < 0x1.64p2`, `y` is within `2^-48·Φ(x)` of `Φ(x)` in every rounding mode (`Mathri.Ndtr.ndtrK_spec`, `Mathri/Ndtr/F32/Kernel.lean`).
+
+## The binary64 program
+
+`mathri_ndtr_p5` (`Mathri/Ndtr/F64/P5/Fn.lean`) is proved but not registered: a family exports every accuracy from `p0` on (`Family.accs`), and the printer refuses one whose most accurate program is a `p5`. It uses the same split in binary64, on `a = |x|` and `z = a·K` rounded:
+
+    a < 2^-60:              1/2
+    z < 7/16:               1/2 ± erfSmall(z)/2            erff's polynomial, within 2^-50
+    a < 38.5:               r ≈ Φ(-a), then r (x < 0) or 1 - r (x > 0)
+    otherwise:              0 (x < 0) or 1 (x > 0)         Φ(-38.5) < 2^-1074
+
+`r = E·C/2·E`: `a² = p + e` exactly (`Mathri/Ndtr/F64/Square.lean`), `E ≈ e^(-p/4)` stays far from the subnormal range, and `C` is `erfcx z` from the binary64 cells of `erfc`, times `1 - e/2`. The error of `r` is at most `26·2^-53·Φ(-a)` and half the least subnormal (`Mathri.Ndtr.big64_spec`), so that `2^5` ulp holds with room but no smaller power of two follows from this proof. The theorem is for round-to-nearest.
 
 ## The axiom
 
