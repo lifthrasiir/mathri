@@ -43,7 +43,8 @@ class Fun:
         head, _, _ = text.partition('\n')
         for pre, hint in (('static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED ', 'hot'),
                           ('static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED ', 'cold'),
-                          ('static MATHRI_UNUSED ', ''), ('MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD ', 'cold'),
+                          ('static MATHRI_NOINLINE MATHRI_UNUSED ', ''), ('static MATHRI_UNUSED ', ''),
+                          ('MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD ', 'cold'),
                           ('MATHRI_HIDDEN ', '')):
             if head.startswith(pre):
                 break
@@ -69,6 +70,8 @@ class Fun:
 
     def static(self):
         a = {'hot': 'inline MATHRI_ALWAYS_INLINE ', 'cold': 'MATHRI_NOINLINE MATHRI_COLD '}.get(self.hint, '')
+        if self.hint == '' and re.search(r'_frame\w*_x\d+$', self.name):  # `Mathri.Emit.Vec.isFramed`
+            a = 'MATHRI_NOINLINE '
         return self.wrap(f'{self.struct}static {a}MATHRI_UNUSED {self.proto}{self.body}')
 
     def hidden(self):

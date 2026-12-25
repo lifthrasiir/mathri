@@ -224,6 +224,8 @@ structure Fun where
   name : String
   /-- `none` for a table, else how the function is to be inlined. -/
   hint : Option Inline := none
+  /-- Whether a `dontCare` function is never to be inlined (`Mathri.Emit.Vec.isWide`). -/
+  noinline : Bool := false
   /-- The `struct` of a tuple result (`struct mathri_<name>_r { … };`), or empty. -/
   struct_ : String := ""
   /-- The declarator with its type: `double mathri_f(double p0)`, `const uint64_t mathri_t[128]`. -/
@@ -242,7 +244,7 @@ structure Fun where
 def Fun.attr (f : Fun) : String := match f.hint with
   | some .hot => "inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED "
   | some .cold => "MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED "
-  | some .dontCare => "MATHRI_UNUSED "
+  | some .dontCare => if f.noinline then "MATHRI_NOINLINE MATHRI_UNUSED " else "MATHRI_UNUSED "
   | none => "MATHRI_UNUSED "
 
 /-- Its definition, `static` (a table of a function of the FMA-free variant only goes unread where
