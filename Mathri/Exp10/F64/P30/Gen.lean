@@ -1,6 +1,6 @@
 /-
 `mathri_exp10_p30`, within `2^30` ulp with no axiom: a degree-5 polynomial and no table
-(`Mathri.Exp2.F64.P30.Fn`) on `|x| < 270`, `mathri_exp10_p0` elsewhere. For vectors: scalar code
+(`Mathri.Exp2.F64.P30.Fn`) on `|x| < 297`, `mathri_exp10_p0` elsewhere. For vectors: scalar code
 runs `mathri_exp10_p4`, as fast there. `p30NoFma` without FMA.
 -/
 module
@@ -23,7 +23,7 @@ def V : P30Words :=
   ⟨0x400a934f0979a371, 0x3fd34413509f79ff, 0x40026bb1612cb2ea, 0x4005350d2164a31c, 0x40004743a4cdd2d0,
     0x3ff2d817adb1f14f, 0x3fe12bcfbfa4bf59⟩
 
-theorem inst : P30Inst V (Real.log 2 / Real.log 10) (Real.log 10) 270 (7480317065143153/2251799813685248) (5422874305198591/18014398509481984)
+theorem inst : P30Inst V (Real.log 2 / Real.log 10) (Real.log 10) 297 (7480317065143153/2251799813685248) (5422874305198591/18014398509481984)
     (2592479582247285/1125899906842624) (1492326255503559/562949953421312)
     (286372217543981/140737488355328) (5304145790759247/4503599627370496)
     (4833245877550937/9007199254740992) := by

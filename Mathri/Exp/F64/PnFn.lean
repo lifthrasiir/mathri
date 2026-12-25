@@ -109,14 +109,14 @@ def pnEIR (f e tl d4 : Bool) (V : PnWords) (T : List (BitVec 64)) {τ : Ty} (c :
 /-- The program, where the word of `|x|` is below `hi`. -/
 def pnEFn (hi : BitVec 64) (f e tl d4 : Bool) (V : PnWords) (T : List (BitVec 64)) (slow : Fn1D)
     (slowName name : String) : Fn1D :=
-  ⟨name, pnShellIR hi (pnEIR f e tl d4 V T (pnYIR f)) (slow.cold slowName (v# 0))⟩
+  ⟨name, pnShellIR hi (pnEIR f e tl d4 V T (pnYIR f)) (restD slow slowName (v# 0))⟩
 
 theorem pnEFn_run (hi : BitVec 64) (f e tl d4 : Bool) (V : PnWords) (T : List (BitVec 64))
     (slow : Fn1D) (slowName name : String) (x : Binary64) :
     (pnEFn hi f e tl d4 V T slow slowName name).run x =
       pnShellF hi (pnEF f e tl d4 V T) slow.run x := by
   cases f <;> cases e <;> cases tl <;> cases d4 <;>
-  · unfold pnEFn pnShellIR pnEIR pnTailIR pnLIR pnTrIR pnEndIR pnYIR pnShellF Fn1D.cold Fn1D.run Exp.eval
+  · unfold pnEFn pnShellIR pnEIR pnTailIR pnLIR pnTrIR pnEndIR pnYIR pnShellF restD Fn1D.run Exp.eval
     simp only [Exp.evalP, Env.get, Env.pushT, List.reverseAux, decide_eq_true_eq]
     rfl
 

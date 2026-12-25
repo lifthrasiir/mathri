@@ -91,8 +91,8 @@ structure P30Inst (V : P30Words) (Λ L H : ℝ) (inv l c1 c2 c3 c4 c5 : ℚ) : P
   prod : Λ * L = Real.log 2
   hl : |(l : ℝ) - Λ| ≤ 1 / 2 ^ 53
   hinv : |(inv : ℝ) - 1 / Λ| ≤ 1 / 2 ^ 42
-  hH : H ≤ 900
-  hN : H * |(inv : ℝ)| ≤ 900
+  hH : H ≤ 990
+  hN : H * |(inv : ℝ)| ≤ 990
   h1 : |(c1 : ℝ) - p30b1 * L| ≤ 1 / 2 ^ 46
   h2 : |(c2 : ℝ) - p30b2 * L ^ 2| ≤ 1 / 2 ^ 46
   h3 : |(c3 : ℝ) - p30b3 * L ^ 3| ≤ 1 / 2 ^ 46
@@ -207,7 +207,7 @@ private theorem p30P_near (f : Bool) {V : P30Words} {Λ L H : ℝ} {inv l c1 c2 
 /-- **The reduction**: `n` off the word of `s`, and `z` within `2^-39` of `x - n·Λ`. -/
 private theorem p30_red (f : Bool) {V : P30Words} {Λ L H : ℝ} {inv l c1 c2 c3 c4 c5 : ℚ}
     (hI : P30Inst V Λ L H inv l c1 c2 c3 c4 c5) {x : Binary64} (hx : Fin64 x) (hxa : |val x| ≤ H) :
-    ∃ n : ℤ, |(n : ℝ)| ≤ 902 ∧ Fin64 (p30Z f V x) ∧ |val (p30Z f V x) - (val x - n * Λ)| ≤ 1 / 2 ^ 39 ∧
+    ∃ n : ℤ, |(n : ℝ)| ≤ 992 ∧ Fin64 (p30Z f V x) ∧ |val (p30Z f V x) - (val x - n * Λ)| ≤ 1 / 2 ^ 39 ∧
       |val x - n * Λ| ≤ Λ * (1 / 2 + 1 / 2 ^ 29) ∧
       (ExecFloat.Binary.toNatBits (p30S f V x) : ℤ) % 4503599627370496 = 2251799813685248 + n := by
   have hdec := hI.dec
@@ -219,8 +219,8 @@ private theorem p30_red (f : Bool) {V : P30Words} {Λ L H : ℝ} {inv l c1 c2 c3
   have hΛ0 := hI.Λ0
   have hη : η ≤ 1 / 2 ^ 60 := η_le.trans (by norm_num)
   have hH0 : 0 ≤ H := (abs_nonneg _).trans hxa
-  have hX : |val x| ≤ 900 := hxa.trans hI.hH
-  have hp : |val x * val (d64 V.wInv)| ≤ 900 := by
+  have hX : |val x| ≤ 990 := hxa.trans hI.hH
+  have hp : |val x * val (d64 V.wInv)| ≤ 990 := by
     rw [show val (d64 V.wInv) = _ from vi]
     exact (pm hxa (le_refl _)).trans hI.hN
   have hq : |val x * val (d64 V.wInv) - val x / Λ| ≤ 1 / 2 ^ 31 := by
@@ -229,9 +229,9 @@ private theorem p30_red (f : Bool) {V : P30Words} {Λ L H : ℝ} {inv l c1 c2 c3
     exact (pm hX hI.hinv).trans (by norm_num)
   -- the product before the shift, rounded without FMA
   obtain ⟨p, fs, hs, hpa, hpq⟩ : ∃ p : ℝ, Fin64 (p30S f V x) ∧
-      val (p30S f V x) = Model.roundAt fmt (p + val (d64 wSchS)) ∧ |p| ≤ 901 ∧
+      val (p30S f V x) = Model.roundAt fmt (p + val (d64 wSchS)) ∧ |p| ≤ 991 ∧
       |p - val x / Λ| ≤ 1 / 2 ^ 29 := by
-    have big : ∀ p : ℝ, |p| ≤ 901 → |p + val (d64 wSchS)| ≤ 2 ^ (1023 : ℤ) := fun p h => by
+    have big : ∀ p : ℝ, |p| ≤ 991 → |p + val (d64 wSchS)| ≤ 2 ^ (1023 : ℤ) := fun p h => by
       rw [vS]
       refine (abs_add_le _ _).trans ?_
       rw [abs_of_pos (by norm_num : (0 : ℝ) < 6755399441055744),
@@ -244,7 +244,7 @@ private theorem p30_red (f : Bool) {V : P30Words} {Λ L H : ℝ} {inv l c1 c2 c3
       rw [← mul_val fm, u_val] at em
       have em' : |val (x * d64 V.wInv) - val x * val (d64 V.wInv)| ≤ 1 / 2 ^ 42 := by
         linarith only [em, hη, hp]
-      have ha : |val (x * d64 V.wInv)| ≤ 901 := by
+      have ha : |val (x * d64 V.wInv)| ≤ 991 := by
         have := abs_le_of_sub em'; linarith only [this, hp]
       have fs : Fin64 (x * d64 V.wInv + d64 wSchS) := add_fin fm fS (big _ ha)
       refine ⟨_, fs, add_val fs, ha, ?_⟩
@@ -255,7 +255,7 @@ private theorem p30_red (f : Bool) {V : P30Words} {Λ L H : ℝ} {inv l c1 c2 c3
       exact ⟨_, fs, fma_val fs, hp.trans (by norm_num), hq.trans (by norm_num)⟩
   obtain ⟨n, hn, hnp, fk, vk, hm⟩ := Mathri.Exp.stepS (b := 0) fs hs fS (by rw [vS]; norm_num)
     (by norm_num) hpa (by norm_num)
-  have hn' : |(n : ℝ)| ≤ 902 := hn.trans (by norm_num)
+  have hn' : |(n : ℝ)| ≤ 992 := hn.trans (by norm_num)
   have fk' : Fin64 (-(p30S f V x - d64 wSchS)) := neg_fin fk
   have vk' : val (-(p30S f V x - d64 wSchS)) = -n := by rw [val_neg fk, vk]
   have hla : |val (d64 V.wL)| ≤ 101 / 100 := by
@@ -263,7 +263,7 @@ private theorem p30_red (f : Bool) {V : P30Words} {Λ L H : ℝ} {inv l c1 c2 c3
     have h := abs_le_of_sub hI.hl
     rw [abs_of_pos hΛ0] at h
     linarith only [h, hI.Λ1]
-  obtain ⟨fz, ez⟩ := madF_err f fk' fl hx (A := 902) (by rw [vk', abs_neg]; exact hn') hla hX (by norm_num)
+  obtain ⟨fz, ez⟩ := madF_err f fk' fl hx (A := 992) (by rw [vk', abs_neg]; exact hn') hla hX (by norm_num)
   refine ⟨n, hn', fz, ?_, ?_, by rw [hm]; ring⟩
   · rw [vk', show val (d64 V.wL) = _ from vl] at ez
     have h1 := pm hn' hI.hl
@@ -322,7 +322,7 @@ theorem p30F_spec (f : Bool) {V : P30Words} {Λ L H : ℝ} {inv l c1 c2 c3 c4 c5
   obtain ⟨p1, p2⟩ := abs_le.1 hPG
   have hP1 : 1 / 2 ≤ P := by linarith only [p1, hG1]
   have hP2 : P ≤ 3 := by linarith only [p2, hG2]
-  have hnZ : |n| ≤ 902 := by rw [← Int.cast_abs] at hn; exact_mod_cast hn
+  have hnZ : |n| ≤ 992 := by rw [← Int.cast_abs] at hn; exact_mod_cast hn
   obtain ⟨n1, n2⟩ := abs_le.1 hnZ
   have hk0 := two_zpow_pos n
   have hy : Fin64 (p30F f V x) ∧ val (p30F f V x) = P * 2 ^ n := by

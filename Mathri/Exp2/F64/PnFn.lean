@@ -18,6 +18,7 @@ module
 
 public import Mathri.Exp2.F64.PnPoly
 public import Mathri.Exp2.F64.CR.QuickFn
+public import Mathri.Exp2.F64.Rest
 
 @[expose] public section
 
@@ -135,13 +136,13 @@ def pn2IR (f tl d4 : Bool) (W : QuickWords) (T : List (BitVec 64)) {τ : Ty} (k 
 /-- The program of `exp2`. -/
 def pn2Fn (f tl d4 : Bool) (W : QuickWords) (T : List (BitVec 64)) (slow : Fn1D)
     (slowName name : String) : Fn1D :=
-  ⟨name, pnShellIR wQuickHi (pn2IR f tl d4 W T (pnYIR f)) (slow.cold slowName (v# 0))⟩
+  ⟨name, pnShellIR wQuickHi (pn2IR f tl d4 W T (pnYIR f)) (restD slow slowName (v# 0))⟩
 
 theorem pn2Fn_run (f tl d4 : Bool) (W : QuickWords) (T : List (BitVec 64)) (slow : Fn1D)
     (slowName name : String) (x : Binary64) :
     (pn2Fn f tl d4 W T slow slowName name).run x = pnShellF wQuickHi (pn2F f tl d4 W T) slow.run x := by
   cases f <;> cases tl <;> cases d4 <;>
-  · unfold pn2Fn pnShellIR pn2IR pnTailIR pnLinIR pnTrIR pnEndIR pnYIR pnShellF Fn1D.cold Fn1D.run Exp.eval
+  · unfold pn2Fn pnShellIR pn2IR pnTailIR pnLinIR pnTrIR pnEndIR pnYIR pnShellF restD Fn1D.run Exp.eval
     simp only [Exp.evalP, Env.get, Env.pushT, List.reverseAux, decide_eq_true_eq]
     rfl
 

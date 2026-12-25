@@ -1,6 +1,6 @@
 /-
 `mathri_exp2_p30`, within `2^30` ulp with no axiom: a degree-5 polynomial and no table
-(`Mathri.Exp2.F64.P30.Fn`) on `|x| < 900`, `mathri_exp2_p0` elsewhere. For vectors: scalar code
+(`Mathri.Exp2.F64.P30.Fn`) on `|x| < 989`, `mathri_exp2_p0` elsewhere. For vectors: scalar code
 runs `mathri_exp2_p4`, as fast there. Without FMA `p4` is as good in vectors too: here `x·INV` and
 `k·Λ` are products by `1`, which only an FMA hides.
 -/
@@ -23,7 +23,7 @@ def V : P30Words :=
   ⟨0x3ff0000000000000, 0x3ff0000000000000, 0x3fe62e4291f6c760, 0x3fcebf9bb602e6db, 0x3fac6b75365c23b9,
     0x3f83cea98a48416e, 0x3f55bba01db5c98f⟩
 
-theorem inst : P30Inst V 1 (Real.log 2) 900 (1) (1)
+theorem inst : P30Inst V 1 (Real.log 2) 989 (1) (1)
     (195103529350715/281474976710656) (8654924795799259/36028797018963968)
     (7999450515252153/144115188075855872) (2787626061144247/288230376151711744)
     (6117270878538127/4611686018427387904) := by

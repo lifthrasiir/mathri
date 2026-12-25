@@ -19,18 +19,18 @@ set_option exponentiation.threshold 2000
 
 /-! ## The whole functions -/
 
-private theorem wordAbs_quick : wordAbs wQuickHi.toNat = 900 := by
-  change wordAbs 0x408c200000000000 = 900
+private theorem wordAbs_quick : wordAbs wQuickHi.toNat = 989 := by
+  change wordAbs 0x408ee80000000000 = 989
   unfold wordAbs; norm_num
 
-/-- A fast path within `2^p` ulp on `|x| < 900`, `p ≥ 0`, and a faithful slow path. -/
+/-- A fast path within `2^p` ulp on `|x| < 989`, `p ≥ 0`, and a faithful slow path. -/
 theorem pn2_shell {fast : Binary64 → Binary64} {slow : Binary64 → Binary64} {p : ℕ}
     (hS : Exp2Spec64 slow 0)
-    (hF : ∀ x : Binary64, Fin64 x → |val x| < 900 →
+    (hF : ∀ x : Binary64, Fin64 x → |val x| < 989 →
       Fin64 (fast x) ∧ |val (fast x) - (2 : ℝ) ^ val x| ≤ 2 ^ (p : ℤ) * ulp ((2 : ℝ) ^ val x)) :
     Exp2Spec64 (pnShellF wQuickHi fast slow) p := by
   obtain ⟨hp0, hhi, hlo, hnan, hinf, hninf⟩ := hS
-  have hslow : ∀ x : Binary64, (Fin64 x → 900 ≤ |val x|) → pnShellF wQuickHi fast slow x = slow x :=
+  have hslow : ∀ x : Binary64, (Fin64 x → 989 ≤ |val x|) → pnShellF wQuickHi fast slow x = slow x :=
     fun x hx => pnShell_slow (by decide) (by decide) wordAbs_quick _ _ hx
   refine ⟨fun x hx h1024 => ?_, fun x hx h => ?_, fun x hx h => ?_, fun x hx => ?_, ?_, ?_⟩
   · rcases pnShell_or (by decide) (by decide) wordAbs_quick fast slow x with ⟨-, hxa, he⟩ | he

@@ -1,6 +1,6 @@
 /-
 The `pN` tiers of the binary64 `exp10` (`Mathri.Exp.pnEFn` with `e` off): their reductions with FMA
-(`pnT_lin`) and without (`pnTn_lin`), the fast path on `|x| < 270` (`pnTF_V`), and the promises, given a
+(`pnT_lin`) and without (`pnTn_lin`), the fast path on `|x| < 297` (`pnTF_V`), and the promises, given a
 faithful slow path (`pnT_p0`, `pnT_p1`, `pnT_p4`), as `exp`'s in `Mathri.Exp.F64.PnErr`. No axiom.
 -/
 module
@@ -57,14 +57,14 @@ private theorem wQLp_val : Fin64 (d64 wQLp10) ∧
 
 /-- The low part of the linear term: `RN(-n·L' + b·tr)`. -/
 private theorem pnT_low (tl : Bool) {m tr : Binary64} {n : ℤ} (fm : Fin64 m) (vm : val m = -n)
-    (hn : |(n : ℝ)| ≤ 459301) (ftr : Fin64 tr) (htr : |val tr| ≤ 1 / 2 ^ 53) :
+    (hn : |(n : ℝ)| ≤ 505201) (ftr : Fin64 tr) (htr : |val tr| ≤ 1 / 2 ^ 53) :
     let a := if tl then ExecFloat.Binary.fma m (d64 wQLp10) tr else m * d64 wQLp10
     Fin64 a ∧ |val a| ≤ 1 / 2 ^ 46 ∧
       |val a - (n * (2095034210181337 / 166153499473114484112975882535043072) +
         (if tl then 1 else 0) * val tr)| ≤ 1 / 2 ^ 100 := by
   intro a
   obtain ⟨fp, vp⟩ := wQLp_val
-  have h1 : |(n : ℝ) * (2095034210181337 / 166153499473114484112975882535043072)| ≤ 6 / 10 ^ 15 :=
+  have h1 : |(n : ℝ) * (2095034210181337 / 166153499473114484112975882535043072)| ≤ 64 / 10 ^ 16 :=
     (pm hn (le_refl _)).trans (by norm_num [abs_of_pos])
   have e : val m * val (d64 wQLp10) =
       n * (2095034210181337 / 166153499473114484112975882535043072) := by rw [vm, vp]; ring
@@ -95,24 +95,24 @@ private theorem pnT_low (tl : Bool) {m tr : Binary64} {n : ℤ} (fm : Fin64 m) (
 /-- **The reduction with FMA.** -/
 theorem pnT_lin (tl : Bool) {W : QuickWords} {T : List (BitVec 64)} {c2 c3 c4 : ℚ}
     (hW : PnCoef W c1T c2 c3 c4)
-    (hT : quickTabOK (1 / 2 ^ 53) T = true) {x : Binary64} (hx : Fin64 x) (hxa : |val x| < 270) :
+    (hT : quickTabOK (1 / 2 ^ 53) T = true) {x : Binary64} (hx : Fin64 x) (hxa : |val x| < 297) :
     let s := pnSF true (pnTV true W) x
     let k := s - d64 wSH52
     let z := pnZF true (pnTV true W) x k
     let tr := quickTrF T (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits s))
     Fin64 tr ∧ |val tr| ≤ 1 / 2 ^ 53 ∧
     PnLin (val x) (Real.log 2 / (512 * Real.log 10)) (ExecFloat.Binary.toNatBits s) z
-      (pnLF true false tl (pnTV true W) k z tr) (c1T : ℝ) ρpT (26 / 10 ^ 16) (1 / 2 ^ 64 + 1 / 2 ^ 90)
+      (pnLF true false tl (pnTV true W) k z tr) (c1T : ℝ) ρpT (28 / 10 ^ 16) (1 / 2 ^ 64 + 1 / 2 ^ 90)
       ((if tl then 1 else 0) * val tr) := by
   intro s k z tr
   obtain ⟨n, hn, ⟨fk, vk, fz, ez⟩, -, -, hz, hmod⟩ := quick10RedH hx hxa.le
-  have hn' : |(n : ℝ)| ≤ 500000 := hn.trans (by norm_num)
+  have hn' : |(n : ℝ)| ≤ 512000 := hn.trans (by norm_num)
   obtain ⟨ftr, htr⟩ := pnTr_le hT _ n hn' hmod
   obtain ⟨⟨f1, v1, -⟩, -⟩ := hW.vals
   obtain ⟨fa, ha, ea⟩ := pnT_low tl fk vk hn ftr htr
   set ζ := val x - n * (Real.log 2 / (512 * Real.log 10))
-  have hze : |val z - ζ| ≤ 26 / 10 ^ 16 := by
-    have h1 : |(n : ℝ) * -(7278894375042337 / 2 ^ 120)| ≤ 252 / 10 ^ 17 :=
+  have hze : |val z - ζ| ≤ 28 / 10 ^ 16 := by
+    have h1 : |(n : ℝ) * -(7278894375042337 / 2 ^ 120)| ≤ 278 / 10 ^ 17 :=
       (pm hn (le_refl _)).trans (by rw [abs_neg]; norm_num [abs_of_pos])
     have h2 := abs_add_le (val z - ζ - (n : ℝ) * -(7278894375042337 / 2 ^ 120))
       ((n : ℝ) * -(7278894375042337 / 2 ^ 120))
@@ -164,7 +164,7 @@ private theorem wNL_red : Fin64 (d64 wPnL2H10) ∧ val (d64 wPnL2H10) = ((646456
 /-- **The reduction without FMA.** -/
 theorem pnTn_lin (tl : Bool) {W : QuickWords} {T : List (BitVec 64)} {c2 c3 c4 : ℚ}
     (hW : PnCoef W c1T c2 c3 c4)
-    (hT : quickTabOK (1 / 2 ^ 53) T = true) {x : Binary64} (hx : Fin64 x) (hxa : |val x| < 270) :
+    (hT : quickTabOK (1 / 2 ^ 53) T = true) {x : Binary64} (hx : Fin64 x) (hxa : |val x| < 297) :
     let s := pnSF false (pnTV false W) x
     let k := s - d64 wSH52
     let z := pnZF false (pnTV false W) x k
@@ -184,7 +184,7 @@ theorem pnTn_lin (tl : Bool) {W : QuickWords} {T : List (BitVec 64)} {c2 c3 c4 :
   have hΛ1 : 58794920 / 10 ^ 11 ≤ Λ := by norm_num at e1 e2 ⊢; linarith only [e2]
   have hΛ2 : Λ ≤ 58794922 / 10 ^ 11 := by norm_num at e1 e2 ⊢; linarith only [e1]
   have hC : |val (d64 wQInv10)| ≤ 17009 / 10 := by rw [v1]; norm_num [abs_le]
-  obtain ⟨n, hn, fr, hrz, hz, hmod⟩ := stepRedN (Λ := Λ) (N := 459301) (g := 11) hx f1 fS f2 f3 vS v2 v3
+  obtain ⟨n, hn, fr, hrz, hz, hmod⟩ := stepRedN (Λ := Λ) (N := 505201) (g := 11) hx f1 fS f2 f3 vS v2 v3
     (by norm_num) (by norm_num) (by norm_num) hΛ0
     (by norm_num at hΛ1 ⊢; linarith only [hΛ1]) (by norm_num at hΛ2 ⊢; linarith only [hΛ2])
     ((pm hxa.le hC).trans (by norm_num)) (by norm_num)
@@ -198,7 +198,7 @@ theorem pnTn_lin (tl : Bool) {W : QuickWords} {T : List (BitVec 64)} {c2 c3 c4 :
           8859860184723755 / 39614081257132168796771975168 - Λ| ≤ 1 / 2 ^ 118 + 53 / 10 ^ 31 := by
         rw [abs_le]; norm_num at e1 e2 ⊢; constructor <;> linarith only [e1, e2]
       refine (mul_le_mul_of_nonneg_left this (by norm_num)).trans (by norm_num))
-  have hn' : |(n : ℝ)| ≤ 500000 := hn.trans (by norm_num)
+  have hn' : |(n : ℝ)| ≤ 512000 := hn.trans (by norm_num)
   have hz' : |val x - n * Λ| ≤ 293976 / 10 ^ 9 := by
     refine hz.trans ?_
     norm_num at hΛ2 ⊢; linarith only [hΛ2]
@@ -223,8 +223,8 @@ theorem pnTn_lin (tl : Bool) {W : QuickWords} {T : List (BitVec 64)} {c2 c3 c4 :
 /-- **The kernel**, `B` the error of its polynomial. -/
 theorem pnTTQ_ker (f tl : Bool) {d4 : Bool} {W : QuickWords} {T : List (BitVec 64)} {B c2 c3 c4 : ℚ}
     (hI : PnInst d4 W T ln10Lo ln10Hi ρpT B c1T c2 c3 c4) (h2 : |c2| ≤ 266 / 100) (h3 : |c3| ≤ 21 / 10)
-    (h4 : |c4| ≤ 13 / 10) {δ : ℝ} (hδ : 45 / 2 ^ 63 + (B : ℝ) ≤ δ / 2 ^ 63)
-    {x : Binary64} (hx : Fin64 x) (hxa : |val x| < 270) :
+    (h4 : |c4| ≤ 13 / 10) {δ : ℝ} (hδ : 48 / 2 ^ 63 + (B : ℝ) ≤ δ / 2 ^ 63)
+    {x : Binary64} (hx : Fin64 x) (hxa : |val x| < 297) :
     PnKer (pnETQ f false tl d4 (pnTV f W) T x).1 (pnETQ f false tl d4 (pnTV f W) T x).2 ((10 : ℝ) ^ val x) δ
       (if tl then 1 else 0) := by
   have hb : (if tl then (1 : ℝ) else 0) = 0 ∨ (if tl then (1 : ℝ) else 0) = 1 := by cases tl <;> simp
@@ -237,7 +237,7 @@ theorem pnTTQ_ker (f tl : Bool) {d4 : Bool} {W : QuickWords} {T : List (BitVec 6
     split_ifs
     · have := (Rat.cast_le (K := ℝ)).2 h4; push_cast at this; exact this
     · simp; norm_num
-  have hK : ∀ e : ℝ, 0 ≤ e → e ≤ 26 / 10 ^ 16 → 2 * ((ρpT : ℝ) + e) * |(c2 : ℝ)| +
+  have hK : ∀ e : ℝ, 0 ≤ e → e ≤ 28 / 10 ^ 16 → 2 * ((ρpT : ℝ) + e) * |(c2 : ℝ)| +
       3 * ((ρpT : ℝ) + e) ^ 2 * |(c3 : ℝ)| + 4 * ((ρpT : ℝ) + e) ^ 3 * |((pnC4 d4 c4 : ℚ) : ℝ)| ≤
         157 / 100000 := by
     intro e he0 he
@@ -276,7 +276,7 @@ theorem pnTTQ_ker (f tl : Bool) {d4 : Bool} {W : QuickWords} {T : List (BitVec 6
 theorem pnTTQ_kerN (tl : Bool) {d4 : Bool} {W : QuickWords} {T : List (BitVec 64)} {B c2 c3 c4 : ℚ}
     (hI : PnInst d4 W T ln10Lo ln10Hi ρpT B c1T c2 c3 c4) (h2 : |c2| ≤ 266 / 100) (h3 : |c3| ≤ 21 / 10)
     (h4 : |c4| ≤ 13 / 10) {δ : ℝ} (hδ : 255 / 100 / 2 ^ 63 + (B : ℝ) ≤ δ / 2 ^ 63)
-    {x : Binary64} (hx : Fin64 x) (hxa : |val x| < 270) :
+    {x : Binary64} (hx : Fin64 x) (hxa : |val x| < 297) :
     PnKer (pnETQ false false tl d4 (pnTV false W) T x).1 (pnETQ false false tl d4 (pnTV false W) T x).2 ((10 : ℝ) ^ val x) δ
       (if tl then 1 else 0) := by
   have hb : (if tl then (1 : ℝ) else 0) = 0 ∨ (if tl then (1 : ℝ) else 0) = 1 := by cases tl <;> simp
@@ -289,7 +289,7 @@ theorem pnTTQ_kerN (tl : Bool) {d4 : Bool} {W : QuickWords} {T : List (BitVec 64
     split_ifs
     · have := (Rat.cast_le (K := ℝ)).2 h4; push_cast at this; exact this
     · simp; norm_num
-  have hK : ∀ e : ℝ, 0 ≤ e → e ≤ 26 / 10 ^ 16 → 2 * ((ρpT : ℝ) + e) * |(c2 : ℝ)| +
+  have hK : ∀ e : ℝ, 0 ≤ e → e ≤ 28 / 10 ^ 16 → 2 * ((ρpT : ℝ) + e) * |(c2 : ℝ)| +
       3 * ((ρpT : ℝ) + e) ^ 2 * |(c3 : ℝ)| + 4 * ((ρpT : ℝ) + e) ^ 3 * |((pnC4 d4 c4 : ℚ) : ℝ)| ≤
         157 / 100000 := by
     intro e he0 he
@@ -320,25 +320,25 @@ theorem pnTTQ_kerN (tl : Bool) {d4 : Bool} {W : QuickWords} {T : List (BitVec 64
 /-- **The fast path**. -/
 theorem pnTF_V (f tl : Bool) {d4 : Bool} {W : QuickWords} {T : List (BitVec 64)} {B c2 c3 c4 : ℚ}
     (hI : PnInst d4 W T ln10Lo ln10Hi ρpT B c1T c2 c3 c4) (h2 : |c2| ≤ 266 / 100) (h3 : |c3| ≤ 21 / 10)
-    (h4 : |c4| ≤ 13 / 10) {δ : ℝ} (hδ : 45 / 2 ^ 63 + (B : ℝ) ≤ δ / 2 ^ 63) (hδ' : δ ≤ 1000000)
-    {x : Binary64} (hx : Fin64 x) (hxa : |val x| < 270) :
+    (h4 : |c4| ≤ 13 / 10) {δ : ℝ} (hδ : 48 / 2 ^ 63 + (B : ℝ) ≤ δ / 2 ^ 63) (hδ' : δ ≤ 1000000)
+    {x : Binary64} (hx : Fin64 x) (hxa : |val x| < 297) :
     PnV (pnEF f false tl d4 (pnTV f W) T x) ((10 : ℝ) ^ val x) δ (if tl then 1 else 0) :=
   pnYF_V f (pnTTQ_ker f tl hI h2 h3 h4 hδ hx hxa) (by cases tl <;> simp) hδ'
 
 /-! ## The whole functions -/
 
-private theorem wordAbs_quick : wordAbs wQuickHi10.toNat = 270 := by
-  change wordAbs 0x4070e00000000000 = 270
+private theorem wordAbs_quick : wordAbs wQuickHi10.toNat = 297 := by
+  change wordAbs 0x4072900000000000 = 297
   unfold wordAbs; norm_num
 
-/-- A fast path within `2^p` ulp on `|x| < 270`, `p ≥ 0`, and a faithful slow path. -/
+/-- A fast path within `2^p` ulp on `|x| < 297`, `p ≥ 0`, and a faithful slow path. -/
 theorem pnT_shell {fast : Binary64 → Binary64} {slow : Binary64 → Binary64} {p : ℕ}
     (hS : Exp10Spec64 slow 0)
-    (hF : ∀ x : Binary64, Fin64 x → |val x| < 270 →
+    (hF : ∀ x : Binary64, Fin64 x → |val x| < 297 →
       Fin64 (fast x) ∧ |val (fast x) - (10 : ℝ) ^ val x| ≤ 2 ^ (p : ℤ) * ulp ((10 : ℝ) ^ val x)) :
     Exp10Spec64 (pnShellF wQuickHi10 fast slow) p := by
   obtain ⟨hp0, hhi, hlo, hnan, hinf, hninf⟩ := hS
-  have hslow : ∀ x : Binary64, (Fin64 x → 270 ≤ |val x|) → pnShellF wQuickHi10 fast slow x = slow x :=
+  have hslow : ∀ x : Binary64, (Fin64 x → 297 ≤ |val x|) → pnShellF wQuickHi10 fast slow x = slow x :=
     fun x hx => pnShell_slow (by decide) (by decide) wordAbs_quick _ _ hx
   obtain ⟨-, hA⟩ := log2_10_mem
   have hA0 : 0 < Real.log 10 / Real.log 2 := div_pos log10_pos Mathri.Real.log2_pos

@@ -210,11 +210,11 @@ theorem step10 {L T : ℝ} (hL : L ∈ Set.Icc (Mathri.Real.ln2Lo : ℝ) Mathri.
       linarith only [this]
 
 /-- The reduction, with the exact `x - n·H` before its last step (`Mathri.Exp.stepRedH`). -/
-theorem quick10RedH {x : Binary64} (hx : Fin64 x) (hxa : |val x| ≤ 270) :
+theorem quick10RedH {x : Binary64} (hx : Fin64 x) (hxa : |val x| ≤ 297) :
     let s := ExecFloat.Binary.fma x (d64 wQInv10) (d64 wSH52)
     let r := ExecFloat.Binary.fma (-(s - d64 wSH52)) (d64 wQL2L10)
       (ExecFloat.Binary.fma (-(s - d64 wSH52)) (d64 wQL2H10) x)
-    ∃ n : ℤ, |(n : ℝ)| ≤ 459301 ∧ (Fin64 (-(s - d64 wSH52)) ∧ val (-(s - d64 wSH52)) = -n ∧
+    ∃ n : ℤ, |(n : ℝ)| ≤ 505201 ∧ (Fin64 (-(s - d64 wSH52)) ∧ val (-(s - d64 wSH52)) = -n ∧
         Fin64 (ExecFloat.Binary.fma (-(s - d64 wSH52)) (d64 wQL2H10) x) ∧
         |val (ExecFloat.Binary.fma (-(s - d64 wSH52)) (d64 wQL2H10) x) -
           (val x - n * (Real.log 2 / (512 * Real.log 10))) - n * -(7278894375042337 / 2 ^ 120)| ≤
@@ -232,7 +232,7 @@ theorem quick10RedH {x : Binary64} (hx : Fin64 x) (hxa : |val x| ≤ 270) :
   have hΛ1 : 58794920 / 10 ^ 11 ≤ Λ := by norm_num at e1 e2 ⊢; linarith only [e2]
   have hΛ2 : Λ ≤ 58794922 / 10 ^ 11 := by norm_num at e1 e2 ⊢; linarith only [e1]
   have hC : |val (d64 wQInv10)| ≤ 17009 / 10 := by rw [v1]; norm_num [abs_le]
-  obtain ⟨n, hn, hH, fr, hrz, hz, hm⟩ := stepRedH (Λ := Λ) (N := 459300) (g := 11) (b := 0) hx f1 fS f2 f3
+  obtain ⟨n, hn, hH, fr, hrz, hz, hm⟩ := stepRedH (Λ := Λ) (N := 505200) (g := 11) (b := 0) hx f1 fS f2 f3
     (by rw [vS]; norm_num) v2 v3 (by norm_num) (by norm_num) hΛ0
     (by norm_num at hΛ1 ⊢; linarith only [hΛ1]) (by norm_num at hΛ2 ⊢; linarith only [hΛ2])
     ((pm hxa hC).trans (by norm_num)) (by norm_num)
@@ -246,11 +246,11 @@ theorem quick10RedH {x : Binary64} (hx : Fin64 x) (hxa : |val x| ≤ 270) :
   refine ⟨n, hn.trans (by norm_num), hH, fr, hrz, hz.trans ?_, hm⟩
   norm_num at hΛ2 ⊢; linarith only [hΛ2]
 
-private theorem quick10Red {x : Binary64} (hx : Fin64 x) (hxa : |val x| ≤ 270) :
+private theorem quick10Red {x : Binary64} (hx : Fin64 x) (hxa : |val x| ≤ 297) :
     let s := ExecFloat.Binary.fma x (d64 wQInv10) (d64 wSH52)
     let r := ExecFloat.Binary.fma (-(s - d64 wSH52)) (d64 wQL2L10)
       (ExecFloat.Binary.fma (-(s - d64 wSH52)) (d64 wQL2H10) x)
-    ∃ n : ℤ, |(n : ℝ)| ≤ 459301 ∧ Fin64 r ∧
+    ∃ n : ℤ, |(n : ℝ)| ≤ 505201 ∧ Fin64 r ∧
       |val r - (val x - n * (Real.log 2 / (512 * Real.log 10)))| ≤ 1 / 2 ^ 65 + 1 / 2 ^ 97 ∧
       |val x - n * (Real.log 2 / (512 * Real.log 10))| ≤ 293976 / 10 ^ 9 ∧
       (ExecFloat.Binary.toNatBits s : ℤ) % 4503599627370496 = 2251799813685248 + n := by
@@ -262,18 +262,18 @@ private theorem quick10Red {x : Binary64} (hx : Fin64 x) (hxa : |val x| ≤ 270)
 
 /-- **The kernel**: `V = t + t·q` is within `5.02·2^-63·t` of `10^x`. -/
 theorem quick10TQ_spec {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 53) T = true) {x : Binary64}
-    (hx : Fin64 x) (hxa : |val x| < 270) :
+    (hx : Fin64 x) (hxa : |val x| < 297) :
     Fin64 (quick10TQ T x).1 ∧ Fin64 (quick10TQ T x).2 ∧
-      (2 : ℝ) ^ (-900 : ℤ) ≤ val (quick10TQ T x).1 ∧ val (quick10TQ T x).1 ≤ 2 ^ (1001 : ℤ) ∧
+      (2 : ℝ) ^ (-990 : ℤ) ≤ val (quick10TQ T x).1 ∧ val (quick10TQ T x).1 ≤ 2 ^ (1001 : ℤ) ∧
       |val (quick10TQ T x).2| ≤ 1 / 1000 ∧
       |val (quick10TQ T x).1 * val (quick10TQ T x).2 + val (quick10TQ T x).1 - (10 : ℝ) ^ val x| ≤
         502 / 100 / 2 ^ 63 * val (quick10TQ T x).1 := by
   obtain ⟨n, hn, fr, hrz, hz, hmod⟩ := quick10Red hx hxa.le
-  have hnZ : |n| ≤ 459301 := by rw [← Int.cast_abs] at hn; exact_mod_cast hn
+  have hnZ : |n| ≤ 505201 := by rw [← Int.cast_abs] at hn; exact_mod_cast hn
   obtain ⟨n1, n2⟩ := abs_le.1 hnZ
   obtain ⟨k, j, h, tr, hj, hnk, -, hk2, ft, ftr, vt, vtr, h1, h2, htr, hTj⟩ :=
     quickT_spec hT _ n (by omega) (by omega) hmod
-  have hk1 : -900 ≤ k := by omega
+  have hk1 : -990 ≤ k := by omega
   unfold quick10TQ
   dsimp only
   set s := ExecFloat.Binary.fma x (d64 wQInv10) (d64 wSH52)
@@ -302,7 +302,7 @@ theorem quick10TQ_spec {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 53) T = 
   have vt' : val (quickTF T v) = 2 ^ k * h := by rw [vt, mul_comm]
   refine ⟨ft, fq, ?_, ?_, hqa, ?_⟩
   · rw [vt']
-    have : (2 : ℝ) ^ (-900 : ℤ) ≤ 2 ^ k := zpow_le_zpow_right₀ (by norm_num) hk1
+    have : (2 : ℝ) ^ (-990 : ℤ) ≤ 2 ^ k := zpow_le_zpow_right₀ (by norm_num) hk1
     nlinarith only [this, h1, hk]
   · rw [vt']
     have h3 : (2 : ℝ) ^ (k + 1) ≤ 2 ^ (1001 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by omega)
@@ -314,32 +314,34 @@ theorem quick10TQ_spec {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 53) T = 
 
 /-! ## The whole function -/
 
-private theorem wordAbs_quick10 : wordAbs wQuickHi10.toNat = 270 := by
-  change wordAbs 0x4070e00000000000 = 270
+private theorem wordAbs_quick10 : wordAbs wQuickHi10.toNat = 297 := by
+  change wordAbs 0x4072900000000000 = 297
   unfold wordAbs; norm_num
 
 /-- **`exp10` in two stages is correctly rounded**, given a correctly rounded second stage. -/
 theorem quick10Fn_spec {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 53) T = true) {slow : Fn1D}
-    (hS : Exp10Spec64CR slow.run) (slowName name : String) :
-    Exp10Spec64CR (quick10Fn T slow slowName name).run := by
-  rw [show (quick10Fn T slow slowName name).run = quick10F T slow.run from
-    funext (quick10Fn_run T slow slowName name)]
-  obtain ⟨hcr, hhi, hlo, hnan, hinf, hninf⟩ := hS
-  have hslow : ∀ x : Binary64, (Fin64 x → 270 ≤ |val x|) → quick10F T slow.run x = slow.run x :=
+    {rest : Fn1D} (hS : Exp10Spec64CR slow.run)
+    (hR : Exp10Spec64CR rest.run) (slowName name : String) :
+    Exp10Spec64CR (quick10Fn T slow slowName rest name).run := by
+  rw [show (quick10Fn T slow slowName rest name).run = quick10F T slow.run rest.run from
+    funext (quick10Fn_run T slow slowName rest name)]
+  have hcr := hS.1
+  obtain ⟨hcr', hhi, hlo, hnan, hinf, hninf⟩ := hR
+  have hslow : ∀ x : Binary64, (Fin64 x → 297 ≤ |val x|) → quick10F T slow.run rest.run x = rest.run x :=
     fun x hx => quickShell_slow (by decide) (by decide) (by decide) wordAbs_quick10 _ _ hx
   obtain ⟨-, hA⟩ := log2_10_mem
   have hA0 : 0 < Real.log 10 / Real.log 2 := div_pos log10_pos Mathri.Real.log2_pos
   refine ⟨fun x hx h1024 => ?_, fun x hx h => ?_, fun x hx h => ?_, fun x hx => ?_, ?_, ?_⟩
   · unfold quick10F
-    rcases quickShell_or (lo := wQuickLo) (by decide) (by decide) (by decide) wordAbs_quick10
-      (fun x => quickEndF wQuickC10 (quick10TQ T x).1 (quick10TQ T x).2 (slow.run x)) slow.run x with
+    rcases quickShell_or (lo := wQuickLo10) (by decide) (by decide) (by decide) wordAbs_quick10
+      (fun x => quickEndF wQuickC10 (quick10TQ T x).1 (quick10TQ T x).2 (slow.run x)) rest.run x with
       ⟨-, hxa, he⟩ | he
     · rw [he]
       obtain ⟨ft, fq, h1, h2, hq, hV⟩ := quick10TQ_spec hT hx hxa
       exact quickEnd_spec (c := 21 / 2 ^ 11) (ε := 502 / 100 / 2 ^ 63) (by decide +kernel)
         (by norm_num) (by norm_num) (by norm_num) (by norm_num) ft fq h1 h2 hq
         (by push_cast; exact hV) (hcr x hx h1024)
-    · rw [he]; exact hcr x hx h1024
+    · rw [he]; exact hcr' x hx h1024
   · rw [hslow x (fun _ => le_abs.2 (.inl (by
       have := le_mul_log10_iff.1 h
       by_contra hc

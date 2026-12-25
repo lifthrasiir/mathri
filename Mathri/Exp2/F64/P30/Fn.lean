@@ -83,13 +83,13 @@ def p30IR (f : Bool) (V : P30Words) : Exp [.f64] .f64 :=
 
 /-- The program, where the word of `|x|` is below `hi`. -/
 def p30Fn (hi : BitVec 64) (f : Bool) (V : P30Words) (slow : Fn1D) (slowName name : String) : Fn1D :=
-  ⟨name, pnShellIR hi (p30IR f V) (slow.cold slowName (v# 0))⟩
+  ⟨name, pnShellIR hi (p30IR f V) (restD slow slowName (v# 0))⟩
 
 theorem p30Fn_run (hi : BitVec 64) (f : Bool) (V : P30Words) (slow : Fn1D) (slowName name : String)
     (x : Binary64) :
     (p30Fn hi f V slow slowName name).run x = pnShellF hi (p30F f V) slow.run x := by
   cases f <;>
-  · unfold p30Fn pnShellIR p30IR madIR pnShellF Fn1D.cold Fn1D.run Exp.eval
+  · unfold p30Fn pnShellIR p30IR madIR pnShellF restD Fn1D.run Exp.eval
     simp only [Exp.evalP, Env.get, Env.pushT, List.reverseAux, decide_eq_true_eq]
     rfl
 

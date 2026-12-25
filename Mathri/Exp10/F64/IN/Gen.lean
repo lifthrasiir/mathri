@@ -8,6 +8,7 @@ the truncating output (`exp10_accurate_in`, `Mathri.Exp10.accInE10`). Without FM
 -/
 module
 
+public import Mathri.Exp10.F64.TinyRest
 public import Mathri.Exp10.F64.Inst
 public import Mathri.Exp10.F64.IN.AccIn
 public import Mathri.Exp10.F64.IN.Quick
@@ -33,9 +34,11 @@ def full : CertifiedExp10In where
 
 /-- `mathri_exp10_in`. -/
 def certified : CertifiedExp10In where
-  fn := quick10InFn Mathri.Exp2.F64.CR.QuickData.T512 full.fn "exp10_in_full" "mathri_exp10_in"
+  fn := quick10InFn Mathri.Exp2.F64.CR.QuickData.T512 full.fn "exp10_in_full"
+    (Mathri.Exp2.tinyIn Mathri.Exp10.wTiny10 full.fn "exp10_in_rest") "mathri_exp10_in"
   theorem_ := "Mathri.Exp10.F64.IN.Gen.certified"
-  sound := quick10InFn_spec Mathri.Exp2.F64.CR.QuickData.tabOK full.sound _ _
+  sound := quick10InFn_spec Mathri.Exp2.F64.CR.QuickData.tabOK full.sound
+    (Mathri.Exp10.tinyIn_spec full.sound _) _ _
 
 /-- `mathri_exp10_in` without FMA. -/
 def inNoFma : CertifiedExp10In where

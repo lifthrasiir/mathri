@@ -82,8 +82,8 @@ theorem nbrNIR_eval (K : BitVec 64) {Γ : List Ty} (t q : Var Γ .f64)
 
 /-- `t + RN(t·q)` against `Y`. -/
 private theorem pnKer_mul {t q : Binary64} {Y δ : ℝ} (h : PnKer t q Y δ 1) (hδ : δ ≤ 1000)
-    (hY : (2 : ℝ) ^ (-899 : ℤ) ≤ Y) :
-    Fin64 t ∧ Fin64 (t * q) ∧ (2 : ℝ) ^ (-900 : ℤ) ≤ val t ∧ val t ≤ 2 ^ (1001 : ℤ) ∧
+    (hY : (2 : ℝ) ^ (-959 : ℤ) ≤ Y) :
+    Fin64 t ∧ Fin64 (t * q) ∧ (2 : ℝ) ^ (-960 : ℤ) ≤ val t ∧ val t ≤ 2 ^ (1001 : ℤ) ∧
       |val (t * q)| ≤ 11 / 10000 * val t ∧
       |val t + val (t * q) - Y| ≤ (δ + 2) / 2 ^ 63 * val t := by
   obtain ⟨V, T, ρ, k, fq, ft, fm, vT, hk1, hk2, t1, t2, hYl, hm, hV⟩ :
@@ -101,10 +101,10 @@ private theorem pnKer_mul {t q : Binary64} {Y δ : ℝ} (h : PnKer t q Y δ 1) (
     linarith only [(abs_le.1 hV).1, (abs_le.1 hm).2, h1, hT]
   subst vT
   refine ⟨ft, fm, ?_, ?_, hm, hV⟩
-  · have e : (2 : ℝ) ^ (-899 : ℤ) = 2 ^ (-900 : ℤ) * 2 := by
-      rw [show (-899 : ℤ) = -900 + 1 by norm_num, zpow_add₀ (by norm_num), zpow_one]
+  · have e : (2 : ℝ) ^ (-959 : ℤ) = 2 ^ (-960 : ℤ) * 2 := by
+      rw [show (-959 : ℤ) = -960 + 1 by norm_num, zpow_add₀ (by norm_num), zpow_one]
     rw [e] at hY
-    linarith only [hY, hYl, two_zpow_pos (-900)]
+    linarith only [hY, hYl, two_zpow_pos (-960)]
   · refine t2.trans ?_
     have h1 : (2 : ℝ) ^ k ≤ 2 ^ (1000 : ℤ) := zpow_le_zpow_right₀ (by norm_num) hk2
     have e : (2 : ℝ) ^ (1001 : ℤ) = 2 * 2 ^ (1000 : ℤ) := by
@@ -122,7 +122,7 @@ private theorem big1001 : (2 : ℝ) ^ (1001 : ℤ) * 3 ≤ 2 ^ (1023 : ℤ) := b
 theorem quickEndN_spec {C : ℕ} {c δ : ℚ} (hC : decodes C (1 + c) = true) (hc1 : 1 / 2 ^ 8 ≤ c)
     (hc2 : c ≤ 1) (hδ0 : 0 ≤ δ) (hδ1 : δ ≤ 1000)
     (hδ : (δ + 2) / 2 ^ 63 * (1002 / 1000) * (1 + c) ≤ c * ((1 - 1 / 1000) / 2 ^ 54))
-    {t q z : Binary64} {Y : ℝ} (h : PnKer t q Y δ 1) (hY : (2 : ℝ) ^ (-899 : ℤ) ≤ Y)
+    {t q z : Binary64} {Y : ℝ} (h : PnKer t q Y δ 1) (hY : (2 : ℝ) ^ (-959 : ℤ) ≤ Y)
     (hz : Fin64 z ∧ val z = Model.roundAt fmt Y) :
     Fin64 (quickEndNF C t q z) ∧ val (quickEndNF C t q z) = Model.roundAt fmt Y := by
   have hbig := big1001
@@ -143,7 +143,7 @@ theorem quickEndN_spec {C : ℕ} {c δ : ℚ} (hC : decodes C (1 + c) = true) (h
   obtain ⟨p1, p2⟩ := abs_le.1 hp
   have hη : η ≤ val t / 2 ^ 75 := by
     have h1 : η = 2 ^ (-1000 : ℤ) / 2 ^ 75 := by unfold η; norm_num
-    have h2 : (2 : ℝ) ^ (-1000 : ℤ) ≤ 2 ^ (-900 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by norm_num)
+    have h2 : (2 : ℝ) ^ (-1000 : ℤ) ≤ 2 ^ (-960 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by norm_num)
     rw [h1]; exact div_le_div_of_nonneg_right (h2.trans ht1) (by norm_num)
   -- y
   have fy : Fin64 (t + p) := add_fin ft fp (by
@@ -191,8 +191,8 @@ theorem quickEndN_spec {C : ℕ} {c δ : ℚ} (hC : decodes C (1 + c) = true) (h
     obtain ⟨fw, vw⟩ := val_of_word_eq fy hb
     rw [add_val fw] at vw
     have hy900 : (2 : ℝ) ^ (-1000 : ℤ) ≤ val y := by
-      have h2 : (2 : ℝ) ^ (-1000 : ℤ) * 2 ≤ 2 ^ (-900 : ℤ) := by
-        rw [show (2 : ℝ) ^ (-900 : ℤ) = 2 ^ (-1000 : ℤ) * 2 ^ (100 : ℤ) by
+      have h2 : (2 : ℝ) ^ (-1000 : ℤ) * 2 ≤ 2 ^ (-960 : ℤ) := by
+        rw [show (2 : ℝ) ^ (-960 : ℤ) = 2 ^ (-1000 : ℤ) * 2 ^ (40 : ℤ) by
           rw [← zpow_add₀ (by norm_num)]; norm_num]
         exact mul_le_mul_of_nonneg_left (by norm_num) (two_zpow_pos _).le
       linarith only [h2, ht1, hy1, ht0]
@@ -219,14 +219,14 @@ theorem quickEndN_spec {C : ℕ} {c δ : ℚ} (hC : decodes C (1 + c) = true) (h
 /-- **The neighbour test without FMA.** -/
 theorem nbrN_spec {K : BitVec 64} {D : ℕ} (hK : K.toNat = 53 * 2 ^ 52 + D) (hD0 : 0 < D)
     (hD : D ≤ 2 ^ 51) {t q : Binary64} {Y δ : ℝ} (h : PnKer t q Y δ 1) (hδ1 : δ ≤ 1000)
-    (hY : (2 : ℝ) ^ (-899 : ℤ) ≤ Y) (hδ : (δ + 2) / 2 ^ 63 + 115 / 100 / 2 ^ 63 ≤ (D : ℝ) / 2 ^ 107)
+    (hY : (2 : ℝ) ^ (-959 : ℤ) ≤ Y) (hδ : (δ + 2) / 2 ^ 63 + 115 / 100 / 2 ^ 63 ≤ (D : ℝ) / 2 ^ 107)
     (ho : nbrOKS (nbrNF K t q).1 (nbrNF K t q).2) :
     EnclX (nbrNF K t q).1 (nbrNF K t q).2 Y := by
   obtain ⟨ft, fp, ht1, ht2, hp, hV⟩ := pnKer_mul h hδ1 hY
   have ht0 : 0 < val t := (two_zpow_pos _).trans_le ht1
   have ha : |val t| = val t := abs_of_pos ht0
   unfold nbrNF at ho ⊢
-  refine nbr_ab (ε := (δ + 2) / 2 ^ 63) (κ := 11 / 10000) hK hD0 hD ft ft fp (by rwa [ha])
+  refine nbr_abW (ε := (δ + 2) / 2 ^ 63) (κ := 11 / 10000) hK hD0 hD ft ft fp (by rwa [ha])
     (by rw [ha]; linarith only [ht0]) (by rwa [ha]) (by norm_num) (by rwa [ha]) (by rwa [ha]) ?_ ho
   rw [ha]
   refine mul_le_mul_of_nonneg_right (le_trans ?_ hδ) ht0.le
