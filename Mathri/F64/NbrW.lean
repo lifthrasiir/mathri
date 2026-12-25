@@ -73,6 +73,7 @@ theorem nbr_tqw {t q w : Binary64} {Y ε κ : ℝ} {i : ℤ} (ft : Fin64 t) (fq 
     (h : nbrOK (nbrTQW t q w).1 (nbrTQW t q w).2) :
     EnclX (nbrTQW t q w).1 (nbrTQW t q w).2 Y := by
   have ht0 : 0 < val t := (two_zpow_pos _).trans_le ht1
+  have ht9 : (2 : ℝ) ^ (-960 : ℤ) ≤ val t := (zpow_le_zpow_right₀ (by norm_num) (by norm_num)).trans ht1
   have hi := two_zpow_pos i
   have hκ0 : 0 ≤ κ := (abs_nonneg _).trans hq
   have hε0 : 0 ≤ ε * val t := (abs_nonneg _).trans hV
@@ -80,9 +81,9 @@ theorem nbr_tqw {t q w : Binary64} {Y ε κ : ℝ} {i : ℤ} (ft : Fin64 t) (fq 
   have hw2 : val w ≤ 2 ^ i := by linarith only [w2, hε0, s0]
   have hwa : |val w| ≤ val t / 2 ^ 53 := by
     rw [abs_of_nonneg (by linarith only [w1, hi])]; linarith only [hw2, i1]
-  obtain ⟨fl, A, vl, hA, hl⟩ := nbr_end ft fq (neg_fin fw) ht1 ht2 hκ hq
+  obtain ⟨fl, A, vl, hA, hl⟩ := nbr_end ft fq (neg_fin fw) ht9 ht2 hκ hq
     (by rw [val_neg fw, abs_neg]; exact hwa)
-  obtain ⟨fh, B, vh, hB, -⟩ := nbr_end ft fq fw ht1 ht2 hκ hq hwa
+  obtain ⟨fh, B, vh, hB, -⟩ := nbr_end ft fq fw ht9 ht2 hκ hq hwa
   rw [val_neg fw] at hA
   unfold nbrTQW at h ⊢
   dsimp only at h ⊢
