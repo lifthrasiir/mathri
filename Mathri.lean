@@ -2803,12 +2803,15 @@ public import Mathri.Log1p.F32.CR.Cell
 public import Mathri.Log1p.F32.CR.Fn
 public import Mathri.Log1p.F32.CR.Gen
 public import Mathri.Log1p.F32.CR.LK.Gen
+public import Mathri.Log1p.F32.CR.LK.Ker
+public import Mathri.Log1p.F32.CR.LK.Ma
 public import Mathri.Log1p.F32.CR.LK.Arms
 public import Mathri.Log1p.F32.CR.LK.ArmsData
 public import Mathri.Log1p.F32.CR.LK.ArmsFn
 public import Mathri.Log1p.F32.CR.LK.Small
 public import Mathri.Log1p.F32.CR.LK.SmallCheck
 public import Mathri.Log1p.F32.CR.GenV
+public import Mathri.Log1p.F32.CR.NoFma
 public import Mathri.Log1p.F32.CR.Nearest
 public import Mathri.Log1p.F32.CR.Spec
 public import Mathri.Log1p.F32.CR.TMD
@@ -2816,6 +2819,7 @@ public import Mathri.Log1p.F32.CR.Tiny
 public import Mathri.Log1p.F32.IN.Fn
 public import Mathri.Log1p.F32.IN.Gen
 public import Mathri.Log1p.F32.IN.Inst
+public import Mathri.Log1p.F32.IN.NoFma
 public import Mathri.Log1p.F32.IN.LK
 public import Mathri.Log1p.F32.IN.Spec
 public import Mathri.Log1p.F32.IN.Tiny
@@ -2827,8 +2831,10 @@ public import Mathri.Log1p.F32.P16.Data
 public import Mathri.Log1p.F32.P16.Gen
 public import Mathri.Log1p.F32.P6.Data
 public import Mathri.Log1p.F32.P6.Gen
+public import Mathri.Log1p.F32.P6.GenH2
 public import Mathri.Log1p.F32.PnCore
 public import Mathri.Log1p.F32.PnFn
+public import Mathri.Log1p.F32.PnHorn2
 public import Mathri.Log1p.F32.PnKernel
 public import Mathri.Log1p.F32.PnSpec
 public import Mathri.Log1p.F32.Word
@@ -2944,6 +2950,7 @@ public import Mathri.Log2p1.F32.CR.FnK
 public import Mathri.Log2p1.F32.CR.GenFma
 public import Mathri.Log2p1.F32.CR.LK.Gen
 public import Mathri.Log2p1.F32.CR.GenV
+public import Mathri.Log2p1.F32.CR.NoFma
 public import Mathri.Log2p1.F32.CR.Spec
 public import Mathri.Log2p1.F32.CR.TMD
 public import Mathri.Log2p1.F32.Corr
@@ -2951,6 +2958,7 @@ public import Mathri.Log2p1.F32.Fn
 public import Mathri.Log2p1.F32.IN.Fn
 public import Mathri.Log2p1.F32.IN.Gen
 public import Mathri.Log2p1.F32.IN.Inst
+public import Mathri.Log2p1.F32.IN.NoFma
 public import Mathri.Log2p1.F32.IN.Spec
 public import Mathri.Log2p1.F32.Main
 public import Mathri.Log2p1.F32.Ops
@@ -2960,6 +2968,7 @@ public import Mathri.Log2p1.F32.P16.Data
 public import Mathri.Log2p1.F32.P16.Gen
 public import Mathri.Log2p1.F32.P6.Data
 public import Mathri.Log2p1.F32.P6.Gen
+public import Mathri.Log2p1.F32.P6.GenH2
 public import Mathri.Log2p1.F32.PnSpec
 public import Mathri.Log2p1.F32.Shell
 public import Mathri.Log2p1.F32.Small
@@ -3022,6 +3031,7 @@ public import Mathri.Log2p1.Spec
 public import Mathri.Log10p1.F32.CR.Gen
 public import Mathri.Log10p1.F32.CR.LK.Gen
 public import Mathri.Log10p1.F32.CR.GenV
+public import Mathri.Log10p1.F32.CR.NoFma
 public import Mathri.Log10p1.F32.CR.Nearest
 public import Mathri.Log10p1.F32.CR.Spec
 public import Mathri.Log10p1.F32.CR.TMD
@@ -3030,6 +3040,7 @@ public import Mathri.Log10p1.F32.FnPos
 public import Mathri.Log10p1.F32.IN.Fn
 public import Mathri.Log10p1.F32.IN.Gen
 public import Mathri.Log10p1.F32.IN.Inst
+public import Mathri.Log10p1.F32.IN.NoFma
 public import Mathri.Log10p1.F32.IN.Spec
 public import Mathri.Log10p1.F32.Inst
 public import Mathri.Log10p1.F32.KerMain
@@ -3039,6 +3050,7 @@ public import Mathri.Log10p1.F32.P0.Gen
 public import Mathri.Log10p1.F32.P0.Spec
 public import Mathri.Log10p1.F32.P17.Gen
 public import Mathri.Log10p1.F32.P7.Gen
+public import Mathri.Log10p1.F32.P7.GenH2
 public import Mathri.Log10p1.F32.PnFn
 public import Mathri.Log10p1.F32.PnSpec
 public import Mathri.Log10p1.F64.CR.Acc

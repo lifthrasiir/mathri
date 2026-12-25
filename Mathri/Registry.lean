@@ -583,9 +583,12 @@ public import Mathri.Log1p.F32.P0.Inst
 public import Mathri.Log1p.F32.CR.Gen
 public import Mathri.Log1p.F32.CR.LK.Gen
 public import Mathri.Log1p.F32.CR.GenV
+public import Mathri.Log1p.F32.CR.NoFma
 public import Mathri.Log1p.F32.IN.Gen
 public import Mathri.Log1p.F32.IN.Inst
+public import Mathri.Log1p.F32.IN.NoFma
 public import Mathri.Log1p.F32.P6.Gen
+public import Mathri.Log1p.F32.P6.GenH2
 public import Mathri.Log1p.F32.P16.Gen
 public import Mathri.Log1p.F64.P0.Inst
 public import Mathri.Log1p.F64.P0.Gen
@@ -605,13 +608,16 @@ public import Mathri.Log2p1.Promise
 public import Mathri.Log2p1.F32.CrAlt
 public import Mathri.Log2p1.F32.P0.Gen
 public import Mathri.Log2p1.F32.P6.Gen
+public import Mathri.Log2p1.F32.P6.GenH2
 public import Mathri.Log2p1.F32.P16.Gen
 public import Mathri.Log2p1.F32.CR.Gen
 public import Mathri.Log2p1.F32.CR.GenFma
 public import Mathri.Log2p1.F32.CR.LK.Gen
 public import Mathri.Log2p1.F32.CR.GenV
+public import Mathri.Log2p1.F32.CR.NoFma
 public import Mathri.Log2p1.F32.IN.Gen
 public import Mathri.Log2p1.F32.IN.Inst
+public import Mathri.Log2p1.F32.IN.NoFma
 public import Mathri.Log2p1.F64.P0.Inst
 public import Mathri.Log2p1.F64.P0.Gen
 public import Mathri.Log2p1.F64.P0.NoFma
@@ -632,9 +638,12 @@ public import Mathri.Log10p1.F32.CrAlt
 public import Mathri.Log10p1.F32.Inst
 public import Mathri.Log10p1.F32.CR.LK.Gen
 public import Mathri.Log10p1.F32.CR.GenV
+public import Mathri.Log10p1.F32.CR.NoFma
 public import Mathri.Log10p1.F32.IN.Gen
 public import Mathri.Log10p1.F32.IN.Inst
+public import Mathri.Log10p1.F32.IN.NoFma
 public import Mathri.Log10p1.F32.P7.Gen
+public import Mathri.Log10p1.F32.P7.GenH2
 public import Mathri.Log10p1.F32.P17.Gen
 public import Mathri.Log10p1.F64.P0.Inst
 public import Mathri.Log10p1.F64.P0.Gen
@@ -1072,10 +1081,18 @@ def log1pf : Fam where
       (prog Log1p.ofLog1pf Log1p.F32.P6.Gen.log1pf_p6NoFma),
     prog Log1p.ofLog1pf Log1p.F32.P0.Inst.log1pf_p0NoFma,
     prog Log1p.ofLog1pfCR Log1p.F32.CR.Gen.log1pf_cr]
-  -- `cr` in SPMD code on x86: both arms of the kernel (docs/log1pf.md)
+  -- on x86 the scalar p6 by Horner's scheme in f², and both arms of the kernel (docs/log1pf.md)
+  ladderNoFmaX86 := [prog Log1p.ofLog1pf Log1p.F32.P16.Gen.log1pf_p16NoFma,
+    rungAt (.p 6) (prog Log1p.ofLog1pf Log1p.F32.P6.GenH2.p6NoFma)
+      (prog Log1p.ofLog1pf Log1p.F32.P6.Gen.log1pf_p6NoFma),
+    prog Log1p.ofLog1pf Log1p.F32.P0.Inst.log1pf_p0NoFma,
+    rungAt .cr (prog Log1p.ofLog1pfCR Log1p.F32.CR.Gen.log1pf_cr)
+      (prog Log1p.ofLog1pfCR Log1p.F32.CR.NoFma.cr)]
+  -- on x86 the scalar p6 by Horner's scheme in f², and `cr` in SPMD code: both arms of the kernel
+  -- (docs/log1pf.md)
   ladderX86 := [
     prog Log1p.ofLog1pf Log1p.F32.P16.Gen.log1pf_p16,
-    rungAt (.p 6) (progV Log1p.ofLog1pfCR Log1p.F32.CR.LK.Gen.cr Log1p.F32.CR.Gen.log1pf_cr)
+    rungAt (.p 6) (prog Log1p.ofLog1pf Log1p.F32.P6.GenH2.p6)
       (prog Log1p.ofLog1pf Log1p.F32.P6.Gen.log1pf_p6),
     rungAt (.p 0) (progV Log1p.ofLog1pfCR Log1p.F32.CR.LK.Gen.cr Log1p.F32.CR.Gen.log1pf_cr)
       (prog Log1p.ofLog1pf Log1p.F32.P0.Inst.log1pf_p0),
@@ -1094,14 +1111,17 @@ def log2p1f : Fam where
   -- `p0` and `cr` in SPMD code on x86: both arms of the kernel (docs/log2p1f.md)
   ladderX86 := [
     prog Log2p1.ofLog2p1f Log2p1.F32.P16.Gen.p16,
-    rungAt (.p 6) (progV Log2p1.ofLog2p1fCR Log2p1.F32.CR.LK.Gen.cr Log2p1.F32.CR.GenFma.cr)
-      (prog Log2p1.ofLog2p1f Log2p1.F32.P6.Gen.p6),
+    rungAt (.p 6) (prog Log2p1.ofLog2p1f Log2p1.F32.P6.GenH2.p6) (prog Log2p1.ofLog2p1f Log2p1.F32.P6.Gen.p6),
     rungAt .cr (progV Log2p1.ofLog2p1fCR Log2p1.F32.CR.LK.Gen.cr Log2p1.F32.CR.GenFma.cr)
       (prog Log2p1.ofLog2p1fCR Log2p1.F32.CR.GenV.cr)]
   ladderNoFma := [prog Log2p1.ofLog2p1f Log2p1.F32.P16.Gen.p16NoFma,
     prog Log2p1.ofLog2p1f Log2p1.F32.P6.Gen.p6NoFma,
     prog Log2p1.ofLog2p1f Log2p1.F32.P0.Gen.noFma,
     prog Log2p1.ofLog2p1fCR Log2p1.F32.CR.Gen.cr]
+  ladderNoFmaX86 := [prog Log2p1.ofLog2p1f Log2p1.F32.P16.Gen.p16NoFma,
+    rungAt (.p 6) (prog Log2p1.ofLog2p1f Log2p1.F32.P6.GenH2.p6NoFma)
+      (prog Log2p1.ofLog2p1f Log2p1.F32.P6.Gen.p6NoFma),
+    prog Log2p1.ofLog2p1fCR Log2p1.F32.CR.NoFma.cr]
 
 /-- `p0` and `cr` use no FMA: the same programs serve both kinds of target. -/
 def log10p1f : Fam where
@@ -1124,6 +1144,10 @@ def log10p1f : Fam where
     prog Log10p1.ofLog10p1f Log10p1.F32.P7.Gen.p7NoFma,
     prog Log10p1.ofLog10p1f Log10p1.F32.Inst.log10p1f_p0,
     prog Log10p1.ofLog10p1fCR Log10p1.F32.Inst.log10p1f_cr]
+  ladderNoFmaX86 := [prog Log10p1.ofLog10p1f Log10p1.F32.P17.Gen.p17NoFma,
+    rungAt (.p 7) (prog Log10p1.ofLog10p1f Log10p1.F32.P7.GenH2.p7NoFma)
+      (prog Log10p1.ofLog10p1f Log10p1.F32.P7.Gen.p7NoFma),
+    prog Log10p1.ofLog10p1fCR Log10p1.F32.CR.NoFma.cr]
 
 def log2f : Fam where
   F := Log2.log2f
@@ -2514,9 +2538,9 @@ def inFams : List InFam :=
    ⟨Log2.log2fIn, Log2.ofLog2fInCell Log2.F32.IN.Gen.certified⟩,
    ⟨Log.logfIn, Log.ofLogfInCell Log.F32.IN.Gen.certified⟩,
    ⟨Log10.log10fIn, Log10.ofLog10fInCell Log10.F32.IN.Gen.certified Log10.F32.IN.Gen.inNoFma⟩,
-   ⟨Log10p1.log10p1fIn, Log10p1.ofLog10p1fInCell Log10p1.F32.IN.Gen.certified Log10p1.F32.IN.Inst.certified⟩,
-   ⟨Log1p.log1pfIn, Log1p.ofLog1pfInCell Log1p.F32.IN.Gen.certified Log1p.F32.IN.Inst.certified⟩,
-   ⟨Log2p1.log2p1fIn, Log2p1.ofLog2p1fInCell Log2p1.F32.IN.Gen.certified Log2p1.F32.IN.Inst.inNoFma⟩,
+   ⟨Log10p1.log10p1fIn, Log10p1.ofLog10p1fInCell Log10p1.F32.IN.Gen.certified Log10p1.F32.IN.NoFma.certified⟩,
+   ⟨Log1p.log1pfIn, Log1p.ofLog1pfInCell Log1p.F32.IN.Gen.certified Log1p.F32.IN.NoFma.certified⟩,
+   ⟨Log2p1.log2p1fIn, Log2p1.ofLog2p1fInCell Log2p1.F32.IN.Gen.certified Log2p1.F32.IN.NoFma.certified⟩,
    ⟨Sin.sinfIn, Sin.ofSinfInCell Sin.F32.IN.Inst.sinf_in⟩,
    ⟨Cos.cosfIn, Cos.ofCosfInCell Cos.F32.IN.Inst.cosf_in⟩,
    ⟨Tan.tanfIn, Tan.ofTanfInCell Tan.F32.IN.Inst.tanf_in⟩,
@@ -3263,7 +3287,25 @@ def crModes32NoFma : List CRMode32 :=
        rw [Erased.out_mk] at h0 ⊢
        exact (Log10p1.F32.Inst.log10p1f_spec m).1 x hx hd
          fun e => h0 (by rw [e, Log10p1.l10p1, add_zero, Real.logb_one]),
-     "Mathri.Log10p1.F32.Inst.log10p1f_spec"⟩]
+     "Mathri.Log10p1.F32.Inst.log10p1f_spec"⟩,
+   ⟨Log1p.log1pf, .mk fun v => Real.log (1 + v), (-1 < ·),
+     Log1p.ofLog1pfCR Log1p.F32.CR.NoFma.cr, rfl, fun {m} _ x hx hd h0 => by
+       rw [Erased.out_mk] at h0 ⊢
+       exact (Log1p.F32.CR.NoFma.spec m).1 x hx hd
+         fun e => h0 (by rw [e, add_zero, Real.log_one]),
+     "Mathri.Log1p.F32.CR.NoFma.spec"⟩,
+   ⟨Log2p1.log2p1f, .mk Log2p1.log2p1R, (-1 < ·),
+     Log2p1.ofLog2p1fCR Log2p1.F32.CR.NoFma.cr, rfl, fun {m} _ x hx hd h0 => by
+       rw [Erased.out_mk] at h0 ⊢
+       exact (Log2p1.F32.CR.NoFma.spec m).1 x hx hd
+         fun e => h0 (by rw [e, Log2p1.log2p1R, add_zero, Real.logb_one]),
+     "Mathri.Log2p1.F32.CR.NoFma.spec"⟩,
+   ⟨Log10p1.log10p1f, .mk Log10p1.l10p1, (-1 < ·),
+     Log10p1.ofLog10p1fCR Log10p1.F32.CR.NoFma.cr, rfl, fun {m} _ x hx hd h0 => by
+       rw [Erased.out_mk] at h0 ⊢
+       exact (Log10p1.F32.CR.NoFma.spec m).1 x hx hd
+         fun e => h0 (by rw [e, Log10p1.l10p1, add_zero, Real.logb_one]),
+     "Mathri.Log10p1.F32.CR.NoFma.spec"⟩]
 
 /-- The SPMD versions' programs (`Rung.spmd`) of entries of `crModes32` that round in every
 mode themselves (`Mathri.CRMode32`, with the SPMD program as `impl`): the SPMD versions are printed
@@ -3442,9 +3484,9 @@ def anyModesIn : List AnyModeIn :=
    Exp2m1.F32.IN.Gen.any,
    Exp10.F32.IN.Gen.any, Exp10.F32.IN.Gen.anyNoFma,
    Log10.F32.IN.Gen.any, Log10.F32.IN.Gen.anyNoFma,
-   Log10p1.F32.IN.Gen.any, Log10p1.F32.IN.Inst.any,
-   Log1p.F32.IN.Gen.any, Log1p.F32.IN.Inst.any,
-   Log2p1.F32.IN.Gen.any, Log2p1.F32.IN.Inst.anyNoFma,
+   Log10p1.F32.IN.Gen.any, Log10p1.F32.IN.NoFma.any,
+   Log1p.F32.IN.Gen.any, Log1p.F32.IN.NoFma.any,
+   Log2p1.F32.IN.Gen.any, Log2p1.F32.IN.NoFma.any,
    Atan.F32.IN.Gen.any, Asinh.F32.IN.Inst.asinhAny, Asinh.F32.IN.Inst.acoshAny,
    Asinh.F32.IN.Inst.atanhAny, Sinh.F32.IN.Inst.tanhAny, Sin.F32.IN.Inst.any, Cos.F32.IN.Inst.any,
    Sinh.F32.IN.Inst.sinhAny, Sinh.F32.IN.Inst.coshAny, Hypot.F32.IN.AnyGen.any,
@@ -4262,6 +4304,9 @@ def altModes32 : List AltMode32 :=
    Log1p.altLog1pf Log1p.F32.P6.Gen.log1pf_p6 Log1p.F32.P0.Inst.log1pf_p0
      Log1p.F32.P0.Inst.log1pf_p0_any "Mathri.Log1p.F32.P0.Inst.log1pf_p0_any"
      Log1p.F32.P6.Gen.log1pf_p6_any "Mathri.Log1p.F32.P6.Gen.log1pf_p6_any",
+   Log1p.altLog1pf Log1p.F32.P6.GenH2.p6 Log1p.F32.P0.Inst.log1pf_p0
+     Log1p.F32.P0.Inst.log1pf_p0_any "Mathri.Log1p.F32.P0.Inst.log1pf_p0_any"
+     Log1p.F32.P6.GenH2.p6_any "Mathri.Log1p.F32.P6.GenH2.p6_any",
    Log1p.altLog1pf Log1p.F32.P16.Gen.log1pf_p16 Log1p.F32.P0.Inst.log1pf_p0
      Log1p.F32.P0.Inst.log1pf_p0_any "Mathri.Log1p.F32.P0.Inst.log1pf_p0_any"
      Log1p.F32.P16.Gen.log1pf_p16_any "Mathri.Log1p.F32.P16.Gen.log1pf_p16_any",
@@ -4270,6 +4315,10 @@ def altModes32 : List AltMode32 :=
      Log2p1.F32.CrAlt.log2p1fFma_any
      "Mathri.Log2p1.F32.CrAlt.log2p1fFma_any" Log2p1.F32.CrAlt.log2p1f_p6_any
        "Mathri.Log2p1.F32.CrAlt.log2p1f_p6_any",
+   Log2p1.altLog2p1f Log2p1.F32.P6.GenH2.p6 Log2p1.F32.CrAlt.log2p1fFma
+     Log2p1.F32.CrAlt.log2p1fFma_any
+     "Mathri.Log2p1.F32.CrAlt.log2p1fFma_any" Log2p1.F32.P6.GenH2.p6_any
+       "Mathri.Log2p1.F32.P6.GenH2.p6_any",
    Log2p1.altLog2p1f Log2p1.F32.P16.Gen.p16 Log2p1.F32.CrAlt.log2p1fFma
      Log2p1.F32.CrAlt.log2p1fFma_any
      "Mathri.Log2p1.F32.CrAlt.log2p1fFma_any" Log2p1.F32.CrAlt.log2p1f_p16_any
@@ -4492,18 +4541,27 @@ def altModes32NoFma : List AltMode32 :=
    Log1p.altLog1pf Log1p.F32.P6.Gen.log1pf_p6NoFma Log1p.F32.P0.Inst.log1pf_p0NoFma
      Log1p.F32.P0.Inst.log1pf_p0NoFma_any "Mathri.Log1p.F32.P0.Inst.log1pf_p0NoFma_any"
      Log1p.F32.P6.Gen.log1pf_p6NoFma_any "Mathri.Log1p.F32.P6.Gen.log1pf_p6NoFma_any",
+   Log1p.altLog1pf Log1p.F32.P6.GenH2.p6NoFma Log1p.F32.P0.Inst.log1pf_p0NoFma
+     Log1p.F32.P0.Inst.log1pf_p0NoFma_any "Mathri.Log1p.F32.P0.Inst.log1pf_p0NoFma_any"
+     Log1p.F32.P6.GenH2.p6NoFma_any "Mathri.Log1p.F32.P6.GenH2.p6NoFma_any",
    Log1p.altLog1pf Log1p.F32.P16.Gen.log1pf_p16NoFma Log1p.F32.P0.Inst.log1pf_p0NoFma
      Log1p.F32.P0.Inst.log1pf_p0NoFma_any "Mathri.Log1p.F32.P0.Inst.log1pf_p0NoFma_any"
      Log1p.F32.P16.Gen.log1pf_p16NoFma_any "Mathri.Log1p.F32.P16.Gen.log1pf_p16NoFma_any",
    Log2p1.altLog2p1f Log2p1.F32.P6.Gen.p6NoFma Log2p1.F32.P0.Gen.noFma
      Log2p1.F32.P0.Gen.noFma_any "Mathri.Log2p1.F32.P0.Gen.noFma_any"
      Log2p1.F32.P6.Gen.p6NoFma_any "Mathri.Log2p1.F32.P6.Gen.p6NoFma_any",
+   Log2p1.altLog2p1f Log2p1.F32.P6.GenH2.p6NoFma Log2p1.F32.P0.Gen.noFma
+     Log2p1.F32.P0.Gen.noFma_any "Mathri.Log2p1.F32.P0.Gen.noFma_any"
+     Log2p1.F32.P6.GenH2.p6NoFma_any "Mathri.Log2p1.F32.P6.GenH2.p6NoFma_any",
    Log2p1.altLog2p1f Log2p1.F32.P16.Gen.p16NoFma Log2p1.F32.P0.Gen.noFma
      Log2p1.F32.P0.Gen.noFma_any "Mathri.Log2p1.F32.P0.Gen.noFma_any"
      Log2p1.F32.P16.Gen.p16NoFma_any "Mathri.Log2p1.F32.P16.Gen.p16NoFma_any",
    Log10p1.altLog10p1f Log10p1.F32.P7.Gen.p7NoFma Log10p1.F32.Inst.log10p1f_p0
      Log10p1.F32.Inst.log10p1f_p0_any "Mathri.Log10p1.F32.Inst.log10p1f_p0_any"
      Log10p1.F32.P7.Gen.p7NoFma_any "Mathri.Log10p1.F32.P7.Gen.p7NoFma_any",
+   Log10p1.altLog10p1f Log10p1.F32.P7.GenH2.p7NoFma Log10p1.F32.Inst.log10p1f_p0
+     Log10p1.F32.Inst.log10p1f_p0_any "Mathri.Log10p1.F32.Inst.log10p1f_p0_any"
+     Log10p1.F32.P7.GenH2.p7NoFma_any "Mathri.Log10p1.F32.P7.GenH2.p7NoFma_any",
    Log10p1.altLog10p1f Log10p1.F32.P17.Gen.p17NoFma Log10p1.F32.Inst.log10p1f_p0
      Log10p1.F32.Inst.log10p1f_p0_any "Mathri.Log10p1.F32.Inst.log10p1f_p0_any"
      Log10p1.F32.P17.Gen.p17NoFma_any "Mathri.Log10p1.F32.P17.Gen.p17NoFma_any",
