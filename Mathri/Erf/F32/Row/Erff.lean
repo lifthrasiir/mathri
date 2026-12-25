@@ -19,25 +19,25 @@ namespace Mathri.Erf
 
 open Mathri.IR Mathri.F32 FloatLib.Floats FloatLib.Numerics
 
-/-- `±1` for the sign of `x`, or NaN. -/
+/-- `±1` for the sign of `x`, or the NaN `x`. -/
 def erffTail (x : Binary32) : Binary32 :=
   if (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32).toNat < 0x7f800001 then
     ExecFloat.Binary.ofNatBits ((BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x80000000#32) |||
       0x3f800000#32).toNat
-  else ExecFloat.Binary.ofNatBits (0x7fc00000#32).toNat
+  else x
 
 /-- `erffTail` on `[i, s, x]`. -/
 def erffTailIR : Exp [.u32, .f32, .f32] .f32 :=
   .ite (.ult (.and (.bits (v# 2)) (.word 0x7fffffff#32)) (.word 0x7f800001#32))
     (.ofBits (.or (.and (.bits (v# 2)) (.word 0x80000000#32)) (.word 0x3f800000#32)))
-    (.ofBits (.word 0x7fc00000#32))
+    (v# 2)
 
 /-- The rows of `erff`, 4 words each. -/
 def erffW (T : List (BitVec 32)) : Row32 := ⟨62, 125, 2, T⟩
 
 /-- The program of degree 3. -/
-def erffQuadFn (T : List (BitVec 32)) (name : String) : Fn1 :=
-  ⟨name, row32IR (magW 4) (magW 4 - 62) 125 (quadIR 2 T) erffTailIR⟩
+def erffCubFn (T : List (BitVec 32)) (name : String) : Fn1 :=
+  ⟨name, row32IR (magW 4) (magW 4 - 62) 125 (cubIR 2 T) erffTailIR⟩
 
 /-- The program of degree 1, on the first two words of the same rows. -/
 def erffLinFn (T : List (BitVec 32)) (name : String) : Fn1 :=
@@ -48,10 +48,10 @@ private theorem tail_eval (i : BitVec 32) (s x : Binary32) :
   simp only [erffTailIR, Exp.evalP, Env.get, decide_eq_true_eq]
   rfl
 
-theorem erffQuadFn_run (T : List (BitVec 32)) (name : String) (x : Binary32) :
-    (erffQuadFn T name).run x = (erffW T).fn (Tr.quad 0) 4 erffTail x :=
-  row32IR_eval (erffW T) (by unfold erffW; norm_num) (Tr.quad 0) 4
-    (fun h i ρ => quadIR_eval (erffW T) h i ρ) (fun i s => tail_eval i s x)
+theorem erffCubFn_run (T : List (BitVec 32)) (name : String) (x : Binary32) :
+    (erffCubFn T name).run x = (erffW T).fn Tr.cub 4 erffTail x :=
+  row32IR_eval (erffW T) (by unfold erffW; norm_num) Tr.cub 4
+    (fun h i ρ => cubIR_eval (erffW T) h i ρ) (fun i s => tail_eval i s x)
 
 theorem erffLinFn_run (T : List (BitVec 32)) (name : String) (x : Binary32) :
     (erffLinFn T name).run x = (erffW T).fn Tr.lin 2 erffTail x :=
@@ -219,7 +219,7 @@ theorem erffRow_spec {T : List (BitVec 32)} {t : Tr} {n : ℕ} {ρ : ℚ} {p : �
           rw [← ExecFloat.Binary.ofNatBits_toNatBits x] at hx
           rcases hd with d | d <;> rw [d] at hx <;> revert hx <;> decide
       exact h1)]
-    decide
+    exact hx
   · rw [off _ (by decide)]; decide
   · rw [off _ (by decide)]; decide
 

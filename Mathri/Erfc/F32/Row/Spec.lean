@@ -23,18 +23,18 @@ def dirCall32 {Γ : List Ty} (g : Fn1) (name : String) (x : Exp Γ .f32) : Exp �
   .call (ps := [.f32]) name .dontCare g.body (.tcons x .tnil)
 
 /-- The program of degree 3, on rows of 4 words. -/
-def erfcfQuadFn (T : List (BitVec 32)) (N : ℕ) (g : Fn1) (slowName name : String) : Fn1 :=
-  ⟨name, row32IR (magW 4) (magW 4 - 62) N (quadIR 2 T) (dirCall32 g slowName (v# 2))⟩
+def erfcfCubFn (T : List (BitVec 32)) (N : ℕ) (g : Fn1) (slowName name : String) : Fn1 :=
+  ⟨name, row32IR (magW 4) (magW 4 - 62) N (cubIR 2 T) (dirCall32 g slowName (v# 2))⟩
 
 /-- The program of degree 1, on rows of 2 words. -/
 def erfcfLinFn (T : List (BitVec 32)) (N : ℕ) (g : Fn1) (slowName name : String) : Fn1 :=
   ⟨name, row32IR (magW 4) (magW 4 - 62) N (linIR 1 T) (dirCall32 g slowName (v# 2))⟩
 
-theorem erfcfQuadFn_run (T : List (BitVec 32)) {N : ℕ} (hN : N < 2 ^ 32) (g : Fn1)
+theorem erfcfCubFn_run (T : List (BitVec 32)) {N : ℕ} (hN : N < 2 ^ 32) (g : Fn1)
     (slowName name : String) (x : Binary32) :
-    (erfcfQuadFn T N g slowName name).run x = Row32.fn ⟨62, N, 2, T⟩ (Tr.quad 0) 4 g.run x :=
-  row32IR_eval ⟨62, N, 2, T⟩ hN (Tr.quad 0) 4
-    (fun h i ρ => quadIR_eval ⟨62, N, 2, T⟩ h i ρ) (fun _ _ => rfl)
+    (erfcfCubFn T N g slowName name).run x = Row32.fn ⟨62, N, 2, T⟩ Tr.cub 4 g.run x :=
+  row32IR_eval ⟨62, N, 2, T⟩ hN Tr.cub 4
+    (fun h i ρ => cubIR_eval ⟨62, N, 2, T⟩ h i ρ) (fun _ _ => rfl)
 
 theorem erfcfLinFn_run (T : List (BitVec 32)) {N : ℕ} (hN : N < 2 ^ 32) (g : Fn1)
     (slowName name : String) (x : Binary32) :

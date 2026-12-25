@@ -11,6 +11,7 @@ module
 public import Mathri.Erfc.F32.Row.Spec
 public import Mathri.Erfc.F32.P16.Row.Data
 public import Mathri.Erfc.F32.P16.Gen
+public import Mathri.Erfc.F32.Row.Shell
 public import Mathri.Erfc.F32.Alt
 public import Mathri.Erfc.F32.CR.Any
 public import Mathri.Erfc.F32.P16.Row.Cert.Cells0
@@ -137,15 +138,18 @@ theorem ok : ErfcfRowOK ⟨62, 93, 1, Data.T⟩ Tr.lin 2 (1 / 256) 16 where
   nonneg := by norm_num
   bound := by norm_num
 
+/-- What runs outside the cells: `0`, `1` and `2` where they are the results, else the older program. -/
+def slow : Mathri.IR.Fn1 := erfcfShellFn P16.Gen.fn "erfcf_p16_full" "erfcf_p16_shell"
+
 /-- `mathri_erfcf_p16`, `2^16` ulp in round-to-nearest. -/
 def p16 : CertifiedErfcf where
-  fn := erfcfLinFn Data.T 93 P16.Gen.fn "erfcf_p16_full" "mathri_erfcf_p16"
+  fn := erfcfLinFn Data.T 93 slow "erfcf_p16_shell" "mathri_erfcf_p16"
   p := 16
   theorem_ := "Mathri.Erfc.F32.P16.Row.Gen.p16"
   sound := by
-    rw [show (erfcfLinFn Data.T 93 P16.Gen.fn "erfcf_p16_full" "mathri_erfcf_p16").run = _ from
+    rw [show (erfcfLinFn Data.T 93 slow "erfcf_p16_shell" "mathri_erfcf_p16").run = _ from
       funext (erfcfLinFn_run Data.T (by norm_num) _ _ _)]
-    exact erfcfRow_spec ok P16.Gen.p16.sound
+    exact erfcfRow_spec ok (erfcfShellFn_ulp (p := 16) P16.Gen.p16.sound _ _)
 
 /-- `p16`, with `mathri_erfcf_cr` outside round-to-nearest, keeps its promise in every mode. -/
 theorem p16_any (m : Mathri.IR.Mode) :

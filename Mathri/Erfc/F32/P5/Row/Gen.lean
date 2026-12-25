@@ -11,6 +11,7 @@ module
 public import Mathri.Erfc.F32.Row.Spec
 public import Mathri.Erfc.F32.P5.Row.Data
 public import Mathri.Erfc.F32.P5.Gen
+public import Mathri.Erfc.F32.Row.Shell
 public import Mathri.Erfc.F32.Alt
 public import Mathri.Erfc.F32.CR.Any
 public import Mathri.Erfc.F32.P5.Row.Cert.Cells0
@@ -30,7 +31,7 @@ namespace Mathri.Erfc.F32.P5.Row.Gen
 open Mathri.Erf Mathri.Erfc FloatLib.Floats
 
 theorem cells : ∀ i < 99,
-    ∃ C, row32OK ⟨62, 99, 2, Data.T⟩ (Tr.quad 0) 4 1 (-1) (1 / 524288) erfcLow32 i C = true := by
+    ∃ C, row32OK ⟨62, 99, 2, Data.T⟩ Tr.cub 4 1 (-1) (1 / 524288) erfcLow32 i C = true := by
   intro i hi
   match i, hi with
   | 0, _ => exact Cert.c0
@@ -135,8 +136,8 @@ theorem cells : ∀ i < 99,
   | n + 99, h => exact absurd h (by omega)
 
 set_option maxRecDepth 100000 in
-theorem ok : ErfcfRowOK ⟨62, 99, 2, Data.T⟩ (Tr.quad 0) 4 (1 / 524288) 5 where
-  real := fun h _ hl => Tr.quad_real h (by simpa using hl)
+theorem ok : ErfcfRowOK ⟨62, 99, 2, Data.T⟩ Tr.cub 4 (1 / 524288) 5 where
+  real := fun h _ hl => Tr.cub_real h (by simpa using hl)
   J := by norm_num
   N := by norm_num
   cells := cells
@@ -144,15 +145,18 @@ theorem ok : ErfcfRowOK ⟨62, 99, 2, Data.T⟩ (Tr.quad 0) 4 (1 / 524288) 5 whe
   nonneg := by norm_num
   bound := by norm_num
 
+/-- What runs outside the cells: `0`, `1` and `2` where they are the results, else the older program. -/
+def slow : Mathri.IR.Fn1 := erfcfShellFn P5.Gen.fn "erfcf_p5_full" "erfcf_p5_shell"
+
 /-- `mathri_erfcf_p5`, `2^5` ulp in round-to-nearest. -/
 def p5 : CertifiedErfcf where
-  fn := erfcfQuadFn Data.T 99 P5.Gen.fn "erfcf_p5_full" "mathri_erfcf_p5"
+  fn := erfcfCubFn Data.T 99 slow "erfcf_p5_shell" "mathri_erfcf_p5"
   p := 5
   theorem_ := "Mathri.Erfc.F32.P5.Row.Gen.p5"
   sound := by
-    rw [show (erfcfQuadFn Data.T 99 P5.Gen.fn "erfcf_p5_full" "mathri_erfcf_p5").run = _ from
-      funext (erfcfQuadFn_run Data.T (by norm_num) _ _ _)]
-    exact erfcfRow_spec ok P5.Gen.p5.sound
+    rw [show (erfcfCubFn Data.T 99 slow "erfcf_p5_shell" "mathri_erfcf_p5").run = _ from
+      funext (erfcfCubFn_run Data.T (by norm_num) _ _ _)]
+    exact erfcfRow_spec ok (erfcfShellFn_ulp (p := 5) P5.Gen.p5.sound _ _)
 
 /-- `p5`, with `mathri_erfcf_cr` outside round-to-nearest, keeps its promise in every mode. -/
 theorem p5_any (m : Mathri.IR.Mode) :

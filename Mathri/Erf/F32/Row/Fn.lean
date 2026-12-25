@@ -4,7 +4,7 @@ the `pN` tiers of `erff` and `erfcf` with FMA.
 
     s = x + 1.5·2^19,   i = word(s) - (word(1.5·2^19) - J)     the cell centred on (i - J)/16
     i < N:      h = x - (s - 1.5·2^19)                         exact, |h| ≤ 1/32
-                a scheme of low degree in h on the row i       `Mathri.Erf.Tr.quad 0`, `Mathri.Erf.Tr.lin`
+                a scheme of low degree in h on the row i       `Mathri.Erf.Tr.cub`, `Mathri.Erf.Tr.lin`
     otherwise   `out`
 
 One table holds the rows, `2^k` binary32 words each, for both signs of `x`: there is no absolute value
@@ -55,12 +55,10 @@ def r32IR (T : List (BitVec 32)) (r : Var Γ .u32) (m : ℕ) : Exp Γ .f32 :=
   .ofBits (.table T (.iadd (.var r) (.word (BitVec.ofNat 32 m))))
 
 /-- The degree 3, on `[h, i, …]`. -/
-def quadIR (k : ℕ) (T : List (BitVec 32)) : Exp (.f32 :: .u32 :: Γ) .f32 :=
+def cubIR (k : ℕ) (T : List (BitVec 32)) : Exp (.f32 :: .u32 :: Γ) .f32 :=
   .let_ (.shl (v# 1) k) <|
-  .let_ (.mul (v# 1) (v# 1)) <|
-  -- [h2, r, h, i, …]
-  .fma (v# 0) (.fma (v# 2) (r32IR T (.succ .zero) 3) (r32IR T (.succ .zero) 2))
-    (.fma (v# 2) (r32IR T (.succ .zero) 1) (r32IR T (.succ .zero) 0))
+  -- [r, h, i, …]
+  .fma (v# 1) (.fma (v# 1) (.fma (v# 1) (r32IR T .zero 3) (r32IR T .zero 2)) (r32IR T .zero 1)) (r32IR T .zero 0)
 
 /-- The degree 1, on `[h, i, …]`. -/
 def linIR (k : ℕ) (T : List (BitVec 32)) : Exp (.f32 :: .u32 :: Γ) .f32 :=
@@ -80,9 +78,9 @@ end
 /-- The pool of constants. -/
 abbrev r32Pool : ℕ → Binary32 := fun w => ExecFloat.Binary.ofNatBits w
 
-theorem quadIR_eval (W : Row32) {Γ : List Ty} (h : Binary32) (i : BitVec 32) (ρ : Env Γ) :
-    (quadIR W.k W.T).evalP r32Pool (.cons h (.cons i ρ)) = (Tr.quad 0).flt32 h (W.row 4 i) := by
-  simp only [Tr.quad, Tr.h2, Tr.flt32, Nat.reduceAdd, W.row_getD i (show 0 < 4 by norm_num),
+theorem cubIR_eval (W : Row32) {Γ : List Ty} (h : Binary32) (i : BitVec 32) (ρ : Env Γ) :
+    (cubIR W.k W.T).evalP r32Pool (.cons h (.cons i ρ)) = Tr.cub.flt32 h (W.row 4 i) := by
+  simp only [Tr.cub, Tr.flt32, W.row_getD i (show 0 < 4 by norm_num),
     W.row_getD i (show 1 < 4 by norm_num), W.row_getD i (show 2 < 4 by norm_num),
     W.row_getD i (show 3 < 4 by norm_num)]
   rfl

@@ -30,7 +30,7 @@ namespace Mathri.Erf.F32.P2.Row.Gen
 open Mathri.Erf Mathri.Erf.F32.Row Mathri.F32 FloatLib.Floats
 
 theorem cells : ∀ i < 125, i ≠ 62 →
-    ∃ C, row32OK (erffW Data.T) (Tr.quad 0) 4 0 1 (1 / 4194304) erfLow32 i C = true := by
+    ∃ C, row32OK (erffW Data.T) Tr.cub 4 0 1 (1 / 4194304) erfLow32 i C = true := by
   intro i hi h
   match i, hi, h with
   | 0, _, _ => exact Cert.c0
@@ -167,12 +167,12 @@ set_option maxRecDepth 100000 in
 theorem zero : zero32OK 0x3f906eba 0xbec0753f 5 60 16 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem ok : ErffRowOK Data.T (Tr.quad 0) 4 (1 / 4194304) 2 where
-  real := fun h _ hl => Tr.quad_real h (by simpa using hl)
+theorem ok : ErffRowOK Data.T Tr.cub 4 (1 / 4194304) 2 where
+  real := fun h _ hl => Tr.cub_real h (by simpa using hl)
   cells := cells
   zero := fun h hf h0 h1 => by
     rw [row0]
-    obtain ⟨k1, k2⟩ := quad0_spec zero hf h0 h1
+    obtain ⟨k1, k2⟩ := cub0_spec zero hf h0 h1
     exact ⟨k1, k2.trans (le_of_eq (by norm_num))⟩
   zeros := by decide +kernel
   nonneg := by norm_num
@@ -181,11 +181,11 @@ theorem ok : ErffRowOK Data.T (Tr.quad 0) 4 (1 / 4194304) 2 where
 
 /-- `mathri_erff_p2`, `2^2` ulp in round-to-nearest. -/
 def p2 : CertifiedErff where
-  fn := erffQuadFn Data.T "mathri_erff_p2"
+  fn := erffCubFn Data.T "mathri_erff_p2"
   p := 2
   theorem_ := "Mathri.Erf.F32.P2.Row.Gen.p2"
   sound := by
-    rw [show (erffQuadFn Data.T "mathri_erff_p2").run = _ from funext (erffQuadFn_run Data.T _)]
+    rw [show (erffCubFn Data.T "mathri_erff_p2").run = _ from funext (erffCubFn_run Data.T _)]
     exact erffRow_spec ok
 
 /-- `p2`, with `mathri_erff_cr` outside round-to-nearest, keeps its promise in every mode. -/

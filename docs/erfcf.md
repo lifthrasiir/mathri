@@ -61,7 +61,7 @@ With FMA, `mathri_erfcf_cr` runs `Mathri.Erfc.F32.CR.GenFma`: `1 ∓ K` takes th
 
 ## The cells of `_cr` with FMA
 
-With FMA, `mathri_erfcf_cr` in round-to-nearest runs the scheme of `mathri_erff_cr` ([erff.md](erff.md#the-cells-of-_cr-with-fma)) on 221 cells of width `1/32`, for `-3.921875 < x < 2.984375` (`Mathri.Erfc.F32.CR.Estrin.Gen`, written by [`tools/gen_erfcf_estrin.py`](../tools/gen_erfcf_estrin.py)): `s = x + 1.5·2^18`, and one polynomial of degree 7 of `erfc` around the centre. The other inputs and the other modes run the program above as a cold function (`erfcf_cr_slow`).
+With FMA, `mathri_erfcf_cr` in round-to-nearest runs the scheme of `mathri_erff_cr` ([erff.md](erff.md#the-cells-of-_cr-with-fma)) on 221 cells of width `1/32`, for `-3.921875 < x < 2.984375` (`Mathri.Erfc.F32.CR.Estrin.Gen`, written by [`tools/gen_erfcf_estrin.py`](../tools/gen_erfcf_estrin.py)): `s = x + 1.5·2^18`, and one polynomial of degree 7 of `erfc` around the centre. The other inputs and the other modes go to the function `erfcf_cr_shell` (`Mathri.Erfc.erfcfShellFn`), which rounds a constant where the result is next to `0`, `1` or `2` and runs the program above (`erfcf_cr_slow`) elsewhere.
 
 The kernel is within `2^-49` of `erfc x`, relative, for `|x| ≥ 2^-26`, inside the margin of `Mathri.TMD.erfcf_cell`, and the inputs which that axiom lists are checked one by one. The constant term of the cell around `0` is `1 - 2^-53`: the tiny inputs, whose results are `1` or the binary32 below it, then round the right way.
 
@@ -77,9 +77,9 @@ The printed C agrees with CORE-MATH on all 2<sup>32</sup> inputs in round-to-nea
 
 ## `_p5`, `_p16` and `_in` with FMA
 
-With FMA, `mathri_erfcf_p5` and `mathri_erfcf_p16` (`Mathri.Erfc.F32.P5.Row.Gen`, `P16.Row.Gen`, written by [`tools/gen_erf_row32.py`](../tools/gen_erf_row32.py)) are rows of binary32 coefficients, as those of `mathri_erff_p2` ([erff.md](erff.md#_p2-_p16-and-_in-with-fma)): degree 3 on the 99 cells for `-125/32 < x < 73/32`, and degree 1 on the 93 cells for `-125/32 < x < 61/32`. The polynomials of so low a degree lose their relative accuracy as `erfc` falls faster: from there on the programs [below](#the-pn-programs) run, as `mathri_erfcf_p5_full` and `mathri_erfcf_p16_full`. No axiom.
+With FMA, `mathri_erfcf_p5` and `mathri_erfcf_p16` (`Mathri.Erfc.F32.P5.Row.Gen`, `P16.Row.Gen`, written by [`tools/gen_erf_row32.py`](../tools/gen_erf_row32.py)) are rows of binary32 coefficients, as those of `mathri_erff_p2` ([erff.md](erff.md#_p2-_p16-and-_in-with-fma)): degree 3 on the 99 cells for `-125/32 < x < 73/32`, and degree 1 on the 93 cells for `-125/32 < x < 61/32`. The polynomials of so low a degree lose their relative accuracy as `erfc` falls faster: from there on the programs [below](#the-pn-programs) run, as `mathri_erfcf_p5_full` and `mathri_erfcf_p16_full`, but for `0`, `1` and `2` where they are the results (`Mathri.Erfc.erfcfShellFn`). No axiom.
 
-`mathri_erfcf_in` (`Mathri.Erfc.F32.IN.Row.Gen`) takes the kernel value of `_cr` in round-to-nearest and the neighbour test, as `mathri_erff_in`; the inputs near `0`, whose results are next to `1`, always fail it and take the interval program [below](#interval-version), `mathri_erfcf_in_full`, as do the other modes.
+`mathri_erfcf_in` (`Mathri.Erfc.F32.IN.Row.Gen`) takes the kernel value of `_cr` in round-to-nearest and the neighbour test, as `mathri_erff_in`, for `|x| ≥ 2^-26`. Where the ends are those next to `0`, `1` or `2` they are constants (`Mathri.Erfc.erfcfInShellFn`); the other inputs and the other modes take the interval program [below](#interval-version), `mathri_erfcf_in_full`.
 
 ## The pN programs
 

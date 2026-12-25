@@ -1,6 +1,6 @@
 /-
 A cell of a function `κ + σ·erf` (`erf` itself, or `erfc = 1 - erf`) evaluated in binary32 by a
-scheme `t` of low degree (`Mathri.Erf.Tr.quad`, `Mathri.Erf.Tr.lin`), to nearest: `cell32OK` decides that on
+scheme `t` of low degree (`Mathri.Erf.Tr.cub`, `Mathri.Erf.Tr.lin`), to nearest: `cell32OK` decides that on
 each of `m` pieces of the cell the computed value lies within `ρ·low a b` of the function, `low a b` a
 lower bound of the function's magnitude on the piece. As `Mathri.Erf.cellOK` for binary64, but the
 rounding errors (`Mathri.Erf.Tr.bnd32`) and the distance of the coefficients to `erf` share the bound as

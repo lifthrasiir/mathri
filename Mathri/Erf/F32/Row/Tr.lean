@@ -208,11 +208,14 @@ theorem getD_dq32 {ws : List ℕ} (h : ws.all isFinW32 = true) (i : ℕ) :
 /-- `c₀ + c₁h`. -/
 def Tr.lin : Tr := .fma .h (.c 1) (.c 0)
 
-theorem Tr.quad_real (h : ℝ) {cs : List ℚ} (hl : cs.length = 4) :
-    (Tr.quad 0).real h cs = Mathri.Real.pv cs h := by
+/-- `c₀ + h(c₁ + h(c₂ + c₃h))`: no `h²` alone, whose underflow costs x86 a microcode assist. -/
+def Tr.cub : Tr := .fma .h (.fma .h (.fma .h (.c 3) (.c 2)) (.c 1)) (.c 0)
+
+theorem Tr.cub_real (h : ℝ) {cs : List ℚ} (hl : cs.length = 4) :
+    Tr.cub.real h cs = Mathri.Real.pv cs h := by
   match cs, hl with
   | [q0, q1, q2, q3], _ =>
-    simp only [Tr.quad, Tr.h2, Tr.real, Mathri.Real.pv_cons, Mathri.Real.pv_nil,
+    simp only [Tr.cub, Tr.real, Mathri.Real.pv_cons, Mathri.Real.pv_nil,
       List.getD_cons_zero, List.getD_cons_succ]
     ring
 

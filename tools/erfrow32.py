@@ -56,12 +56,11 @@ def _fma(x, y, z):
 
 
 def bnd(a, b, cs):
-    """The rounding error of `Tr.quad 0` (four coefficients) or `Tr.lin` (two) on [a, b]."""
+    """The rounding error of `Tr.cub` (four coefficients) or `Tr.lin` (two) on [a, b]."""
     h, c = (a, b, Q(0)), [(x, x, Q(0)) for x in cs]
     if len(cs) == 2:
         return _fma(h, c[1], c[0])[2]
-    z = (Q(0), Q(0), Q(0))
-    return _fma(_fma(h, h, z), _fma(h, c[3], c[2]), _fma(h, c[1], c[0]))[2]
+    return _fma(h, _fma(h, _fma(h, c[3], c[2]), c[1]), c[0])[2]
 
 
 def cert32(ws, c, k0, sg, rho, low):
