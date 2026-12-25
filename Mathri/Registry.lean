@@ -104,6 +104,9 @@ public import Mathri.Sinh.F64.IN.Inst
 public import Mathri.Sinh.F64.IN.GenSinh
 public import Mathri.Sinh.F64.IN.GenCosh
 public import Mathri.Sinh.F64.IN.GenTanh
+public import Mathri.Sinh.F64.IN.NoFma.GenSinh
+public import Mathri.Sinh.F64.IN.NoFma.GenCosh
+public import Mathri.Sinh.F64.IN.NoFma.GenTanh
 public import Mathri.Exp.F32.Inst
 public import Mathri.Exp.F32.CR.Gen
 public import Mathri.Exp.F32.CR.GenFma
@@ -319,6 +322,9 @@ public import Mathri.Sinh.F64.P0.GenTanhTab
 public import Mathri.Sinh.F64.P2.GenTanhTab
 public import Mathri.Sinh.F64.P5.GenSinh
 public import Mathri.Sinh.F64.P5.GenCosh
+public import Mathri.Sinh.F64.P0.NoFma.GenSinh
+public import Mathri.Sinh.F64.P0.NoFma.GenCosh
+public import Mathri.Sinh.F64.P0.NoFma.GenTanh
 public import Mathri.Sinh.F64.CR.Inst
 public import Mathri.Sinh.F64.CR.GenSinh
 public import Mathri.Sinh.F64.CR.GenSinhDd
@@ -326,6 +332,9 @@ public import Mathri.Sinh.F64.CR.GenCosh
 public import Mathri.Sinh.F64.CR.GenCoshDd
 public import Mathri.Sinh.F64.CR.GenTanh
 public import Mathri.Sinh.F64.CR.GenTanhDd
+public import Mathri.Sinh.F64.CR.NoFma.GenSinh
+public import Mathri.Sinh.F64.CR.NoFma.GenCosh
+public import Mathri.Sinh.F64.CR.NoFma.GenTanh
 public import Mathri.Sinh.Promise
 public import Mathri.Log.F64.P1.Gen
 public import Mathri.Log.F64.P3.Gen
@@ -2341,11 +2350,11 @@ def sinh : Fam where
     prog Sinh.ofSinh Sinh.F64.P5.GenSinh.certified,
     prog Sinh.ofSinh Sinh.F64.P0.GenSinh.certified,
     prog Sinh.ofSinhCR Sinh.F64.CR.GenSinh.certified]
-  ladderNoFma := List.reduceOption [some (prog Sinh.ofSinh Sinh.F64.P2.NoFma.sinh_p2NoFma),
-    auto Sinh.ofSinh NoFma.forSinhP0 Sinh.F64.Inst.sinh_p0,
-    auto Sinh.ofSinhCR NoFma.forSinhCR Sinh.F64.CR.Inst.sinh_cr]
+  ladderNoFma := [prog Sinh.ofSinh Sinh.F64.P0.NoFma.GenSinh.certified,
+    prog Sinh.ofSinhCR Sinh.F64.CR.NoFma.GenSinh.certified]
   work := [prog Sinh.ofSinh Sinh.F64.P2.Inst.sinh_p2,
     prog Sinh.ofSinhCR Sinh.F64.CR.GenSinhDd.certified]
+  workNoFma := [prog Sinh.ofSinh Sinh.F64.P2.NoFma.sinh_p2NoFma]
 
 def cosh : Fam where
   F := Sinh.cosh
@@ -2356,9 +2365,9 @@ def cosh : Fam where
       (prog Sinh.ofCosh Sinh.F64.P2.Inst.cosh_p2),
     prog Sinh.ofCosh Sinh.F64.P0.GenCosh.certified,
     prog Sinh.ofCoshCR Sinh.F64.CR.GenCosh.certified]
-  ladderNoFma := List.reduceOption [some (prog Sinh.ofCosh Sinh.F64.P2.NoFma.cosh_p2NoFma),
-    auto Sinh.ofCosh NoFma.forCoshP0 Sinh.F64.Inst.cosh_p0,
-    auto Sinh.ofCoshCR NoFma.forCoshCR Sinh.F64.CR.Inst.cosh_cr]
+  ladderNoFma := [prog Sinh.ofCosh Sinh.F64.P2.NoFma.cosh_p2NoFma,
+    prog Sinh.ofCosh Sinh.F64.P0.NoFma.GenCosh.certified,
+    prog Sinh.ofCoshCR Sinh.F64.CR.NoFma.GenCosh.certified]
   work := [prog Sinh.ofCoshCR Sinh.F64.CR.GenCoshDd.certified]
 
 def tanh : Fam where
@@ -2367,11 +2376,11 @@ def tanh : Fam where
     prog Sinh.ofTanh Sinh.F64.P2.GenTanhTab.certified,
     prog Sinh.ofTanh Sinh.F64.P0.GenTanhTab.certified,
     prog Sinh.ofTanhCR Sinh.F64.CR.GenTanh.certified]
-  ladderNoFma := List.reduceOption [some (prog Sinh.ofTanh Sinh.F64.P2.NoFma.tanh_p2NoFma),
-    auto Sinh.ofTanh NoFma.forTanhP0 Sinh.F64.P0.GenTanh.tanh_p0,
-    auto Sinh.ofTanhCR NoFma.forTanhCR Sinh.F64.CR.Inst.tanh_cr]
+  ladderNoFma := [prog Sinh.ofTanh Sinh.F64.P0.NoFma.GenTanh.certified,
+    prog Sinh.ofTanhCR Sinh.F64.CR.NoFma.GenTanh.certified]
   work := [prog Sinh.ofTanh Sinh.F64.P2.Inst.tanh_p2,
     prog Sinh.ofTanhCR Sinh.F64.CR.GenTanhDd.certified]
+  workNoFma := [prog Sinh.ofTanh Sinh.F64.P2.NoFma.tanh_p2NoFma]
 
 def asinh : Fam where
   F := Asinh.asinh
@@ -2505,9 +2514,9 @@ def inFams : List InFam :=
    ⟨Exp.expIn, Exp.ofExpIn Exp.F64.IN.Gen.certified Exp.F64.IN.Inst.inNoFma⟩,
    ⟨Log2.log2In, Log2.ofLog2In Log2.F64.IN.Gen.certified Log2.F64.IN.Gen.inNoFma⟩,
    ⟨Log.logIn, Log.ofLogIn Log.F64.IN.Gen.certified Log.F64.IN.Gen.inNoFma⟩,
-   ⟨Sinh.coshIn, Sinh.ofCoshIn Sinh.F64.IN.GenCosh.certified Sinh.F64.IN.Inst.cosh_inNoFma⟩,
-   ⟨Sinh.sinhIn, Sinh.ofSinhIn Sinh.F64.IN.GenSinh.certified Sinh.F64.IN.Inst.sinh_inNoFma⟩,
-   ⟨Sinh.tanhIn, Sinh.ofTanhIn Sinh.F64.IN.GenTanh.certified Sinh.F64.IN.Inst.tanh_inNoFma⟩,
+   ⟨Sinh.coshIn, Sinh.ofCoshIn Sinh.F64.IN.GenCosh.certified Sinh.F64.IN.NoFma.GenCosh.certified⟩,
+   ⟨Sinh.sinhIn, Sinh.ofSinhIn Sinh.F64.IN.GenSinh.certified Sinh.F64.IN.NoFma.GenSinh.certified⟩,
+   ⟨Sinh.tanhIn, Sinh.ofTanhIn Sinh.F64.IN.GenTanh.certified Sinh.F64.IN.NoFma.GenTanh.certified⟩,
    ⟨Atan.acosIn, Atan.ofAcosIn Atan.F64.IN.Inst.acos_in Atan.F64.IN.Inst.acos_inNoFma⟩,
    ⟨Atan.atanIn, Atan.ofAtanIn Atan.F64.IN.Inst.atan_in Atan.F64.IN.Inst.atan_inNoFma⟩,
    ⟨Atan.asinIn, Atan.ofAsinIn Atan.F64.IN.Inst.asin_in Atan.F64.IN.Inst.asin_inNoFma⟩,
@@ -2641,13 +2650,13 @@ def dirs64 : List Dir64 :=
      Atanpi.ofAcospiIn Atanpi.F64.IN.AcosGen.acospi_in Atanpi.F64.IN.AcosGen.acospi_inNoFma,
      fun _ h x hx hd => by rw [Erased.out_mk]; exact h.1 x hx hd⟩,
    ⟨"sinh", .mk Real.sinh, (|Real.sinh ·| < 2 ^ 1024), Sinh.sinhIn,
-     Sinh.ofSinhIn Sinh.F64.IN.GenSinh.certified Sinh.F64.IN.Inst.sinh_inNoFma,
+     Sinh.ofSinhIn Sinh.F64.IN.GenSinh.certified Sinh.F64.IN.NoFma.GenSinh.certified,
      fun _ h x hx _ => by rw [Erased.out_mk]; exact h.1 x hx⟩,
    ⟨"cosh", .mk Real.cosh, (Real.cosh · < 2 ^ 1024), Sinh.coshIn,
-     Sinh.ofCoshIn Sinh.F64.IN.GenCosh.certified Sinh.F64.IN.Inst.cosh_inNoFma,
+     Sinh.ofCoshIn Sinh.F64.IN.GenCosh.certified Sinh.F64.IN.NoFma.GenCosh.certified,
      fun _ h x hx _ => by rw [Erased.out_mk]; exact h.1 x hx⟩,
    ⟨"tanh", .mk Real.tanh, fun _ => True, Sinh.tanhIn,
-     Sinh.ofTanhIn Sinh.F64.IN.GenTanh.certified Sinh.F64.IN.Inst.tanh_inNoFma,
+     Sinh.ofTanhIn Sinh.F64.IN.GenTanh.certified Sinh.F64.IN.NoFma.GenTanh.certified,
      fun _ h x hx _ => by rw [Erased.out_mk]; exact h.1 x hx⟩,
    ⟨"asinh", .mk Real.arsinh, fun _ => True, Asinh.asinhIn,
      Asinh.ofAsinhIn Asinh.F64.IN.Inst.asinh_in Asinh.F64.IN.Inst.asinh_inNoFma,
