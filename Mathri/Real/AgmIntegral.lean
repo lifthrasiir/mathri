@@ -35,7 +35,7 @@ theorem gD_pos {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (θ : ℝ) : 0 < gD a b θ 
     rw [h1]; positivity
   · positivity
 
-private theorem gN_pos {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (θ : ℝ) :
+theorem gN_pos {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (θ : ℝ) :
     0 < a * cos θ ^ 2 + b * sin θ ^ 2 := by
   have := gD_pos (Real.sqrt_pos.2 ha) (Real.sqrt_pos.2 hb) θ
   unfold gD at this

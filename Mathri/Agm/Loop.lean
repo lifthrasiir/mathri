@@ -135,7 +135,7 @@ private theorem near_pos_bounds {k y z : ℝ} (hk : k ≤ 4) (hz : 0 < z) (h : N
   constructor <;> linarith only [h1, h2, this, hz]
 
 /-- The square root of the product lies in the range. -/
-private theorem gm_bounds {e e' : ℤ} {a b : ℝ} (ha : (2 : ℝ) ^ (-e) ≤ a ∧ a ≤ 2 ^ e')
+theorem gm_bounds {e e' : ℤ} {a b : ℝ} (ha : (2 : ℝ) ^ (-e) ≤ a ∧ a ≤ 2 ^ e')
     (hb : (2 : ℝ) ^ (-e) ≤ b ∧ b ≤ 2 ^ e') :
     (2 : ℝ) ^ (-e) ≤ Real.sqrt (a * b) ∧ Real.sqrt (a * b) ≤ 2 ^ e' := by
   have p : (0 : ℝ) < 2 ^ (-e) := by positivity
@@ -227,7 +227,7 @@ theorem gm_ok {s : Bool} {e e' : ℤ} {a b : Binary64} (hl : Lim s e e') (ha : R
     exact (n.trans (by norm_num) (by norm_num) (by norm_num) (by norm_num) n3).mono (by norm_num [stepErr])
 
 /-- A step stays in the range, one exponent wider. -/
-private theorem step_rng {e e' : ℤ} {r : Binary64} {z k : ℝ} (hk : k ≤ 4) (f : Fin64 r)
+theorem step_rng {e e' : ℤ} {r : Binary64} {z k : ℝ} (hk : k ≤ 4) (f : Fin64 r)
     (h : NearU k (val r) z) (h1 : (2 : ℝ) ^ (-e) ≤ z) (h2 : z ≤ 2 ^ e') : Rng (e + 1) (e' + 1) r := by
   obtain ⟨b1, b2⟩ := near_pos_bounds hk (lt_of_lt_of_le (by positivity) h1) h
   refine ⟨f, ?_, ?_⟩
