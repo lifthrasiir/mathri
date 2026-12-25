@@ -44,13 +44,14 @@ def znSel (K : BitVec 64) (k z : Binary64 × Binary64) : Binary64 × Binary64 :=
 /-- `s` and `L` with the sign of `x`. -/
 def znSgn (k : Binary64 × Binary64) (x : Binary64) : Binary64 × Binary64 := (a64Sgn k.1 x, a64Sgn k.2 x)
 
-def atanZInF (W : A64CRWords) (slow : Binary64 → Binary64 × Binary64) (x : Binary64) :
+/-- `atan_in`: `slow` for the inputs the test rejects, `out` for those outside the first stage's range. -/
+def atanZInF (W : A64CRWords) (slow out : Binary64 → Binary64 × Binary64) (x : Binary64) :
     Binary64 × Binary64 :=
   if (absW x - 0x3e40000000000000#64).toNat < 0x022fe00000000000 then
     if (absW x).toNat < 0x3f70200000000000 then
       znSel wNbrAt (znSgn (a64KZ0 W (d64 (absW x).toNat)) x) (slow x)
     else znSel wNbrAt (znSgn (a64KZ W F64.XData.Th F64.XData.Tl (d64 (absW x).toNat)) x) (slow x)
-  else slow x
+  else out x
 
 def asinRkInF (W : RkW) (slow : Binary64 → Binary64 × Binary64) (x : Binary64) : Binary64 × Binary64 :=
   if (absW x - 0x3e50000000000000#64).toNat < 0x01a0000000000000 then
@@ -71,8 +72,9 @@ def znSgnIR (K : BitVec 64) (slow : Fn1DI) (cold : String) :
   .let_ (a64SgnIR (v# 1) (v# 4))
   (.let_ (a64SgnIR (v# 1) (v# 5)) (nbrABIR K (.succ .zero) (.succ .zero) .zero (slow.cold cold (v# 10))))
 
-/-- `atan_in`. -/
-def atanZInFn (W : A64CRWords) (slow : Fn1DI) (cold name : String) : Fn1DI :=
+/-- `atan_in`, with `out` on `[ax, ux, x]` outside the first stage's range. -/
+def atanZInFn (W : A64CRWords) (slow : Fn1DI) (out : Exp [.u64, .u64, .f64] (.tup [.f64, .f64]))
+    (cold name : String) : Fn1DI :=
   -- [ux, x], then [ax, ux, x], then [a, ax, ux, x]
   ⟨name, .let_ (.bits64 (v# 0))
   (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
@@ -81,7 +83,7 @@ def atanZInFn (W : A64CRWords) (slow : Fn1DI) (cold name : String) : Fn1DI :=
     (.ite (.expect (.ult (v# 0) (.word 0x3f70200000000000#64)) false)
       (.let_ (.ofBits64 (v# 0)) (.unpack (a64KZ0IR W) (znSgnIR wNbrAt slow cold)))
       (.let_ (.ofBits64 (v# 0)) (.unpack (a64KZIR W F64.XData.Th F64.XData.Tl) (znSgnIR wNbrAt slow cold))))
-    (slow.cold cold (v# 2))))⟩
+    out))⟩
 
 /-- `asin_in`. -/
 def asinRkInFn (W : RkW) (slow : Fn1DI) (cold name : String) : Fn1DI :=
@@ -105,7 +107,7 @@ def acosRkInFn (W : RkW) (slow : Fn1DI) (cold name : String) : Fn1DI :=
 
 /-! ## The programs compute the models -/
 
-private theorem znSgnIR_eval (K : BitVec 64) (slow : Fn1DI) (cold : String) (L s a : Binary64)
+theorem znSgnIR_eval (K : BitVec 64) (slow : Fn1DI) (cold : String) (L s a : Binary64)
     (ax : BitVec 64) (x : Binary64) :
     (znSgnIR K slow cold).evalP a64XPool
       (.cons L (.cons s (.cons a (.cons ax (.cons (bits64 x) (.cons x .nil)))))) =
@@ -117,16 +119,19 @@ private theorem znSgnIR_eval (K : BitVec 64) (slow : Fn1DI) (cold : String) (L s
       (.cons L (.cons s (.cons a (.cons ax (.cons (bits64 x) (.cons x .nil))))))))
     (fun a b c => rfl)
 
-private theorem unpack2 {Γ : List Ty} {t : Ty} {c : Exp Γ (.tup [.f64, .f64])}
+theorem unpack2 {Γ : List Ty} {t : Ty} {c : Exp Γ (.tup [.f64, .f64])}
     (b : Exp (.f64 :: .f64 :: Γ) t) {ρ : Env Γ} {s L : Binary64} (h : c.evalP a64XPool ρ = (s, L, ())) :
     (Exp.unpack c b).evalP a64XPool ρ = b.evalP a64XPool (.cons L (.cons s ρ)) := by
   exact congrArg (fun r : Binary64 × Binary64 × Unit => b.evalP a64XPool (.cons r.2.1 (.cons r.1 ρ))) h
 
-theorem atanZInFn_run (W : A64CRWords) (slow : Fn1DI) (cold name : String) :
-    (atanZInFn W slow cold name).run = atanZInF W slow.run := by
+theorem atanZInFn_run (W : A64CRWords) (slow : Fn1DI) {out : Exp [.u64, .u64, .f64] (.tup [.f64, .f64])}
+    {outF : Binary64 → Binary64 × Binary64} (cold name : String)
+    (ho : ∀ x, out.evalP a64XPool (.cons (absW x) (.cons (bits64 x) (.cons x .nil))) =
+      ((outF x).1, (outF x).2, ())) :
+    (atanZInFn W slow out cold name).run = atanZInF W slow.run outF := by
   funext x
-  have e : (atanZInFn W slow cold name).body.evalP a64XPool (.cons x .nil) =
-      ((atanZInF W slow.run x).1, (atanZInF W slow.run x).2, ()) := by
+  have e : (atanZInFn W slow out cold name).body.evalP a64XPool (.cons x .nil) =
+      ((atanZInF W slow.run outF x).1, (atanZInF W slow.run outF x).2, ()) := by
     unfold atanZInFn atanZInF
     dsimp only
     rw [a64let_eval, a64let_eval]
@@ -143,7 +148,7 @@ theorem atanZInFn_run (W : A64CRWords) (slow : Fn1DI) (cold name : String) :
         rw [a64let_eval]
         exact (unpack2 _ (a64KZIR_eval _ W _ _ _ _)).trans (znSgnIR_eval _ _ _ _ _ _ _ x)
     · rw [ite_eq_right h]
-      exact (a64ite_F _ (by exact decide_eq_false h)).trans rfl
+      exact (a64ite_F _ (by exact decide_eq_false h)).trans (ho x)
   exact congrArg (fun r : Binary64 × Binary64 × Unit => (r.1, r.2.1)) e
 
 theorem asinRkInFn_run (W : RkW) (slow : Fn1DI) (cold name : String) :
@@ -237,12 +242,14 @@ theorem zn_sgn {g : ℝ → ℝ} (hg : ∀ t, g (-t) = -g t) {eps : ℝ} {k : Bi
     · exact hf0
     · exact hf1
 
-/-- **`atan_in` with the fast path**, given a slow path that encloses. -/
-theorem atanZIn_spec {W : A64CRWords} (hI : A64CRInst W) {slow : Binary64 → Binary64 × Binary64}
-    (hS : AtanSpec64In slow) : AtanSpec64In (atanZInF W slow) := by
-  obtain ⟨hr, h1, h2, h3, h4⟩ := hS
-  have out : ∀ x : Binary64, ¬ (0x3e40000000000000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 ∧
-      ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x406fe00000000000) → atanZInF W slow x = slow x :=
+/-- **`atan_in` with the fast path**, given a slow path and a program outside the range
+that enclose. -/
+theorem atanZIn_spec {W : A64CRWords} (hI : A64CRInst W) {slow out : Binary64 → Binary64 × Binary64}
+    (hS : AtanSpec64In slow) (hO : AtanSpec64In out) : AtanSpec64In (atanZInF W slow out) := by
+  have hr := hS.1
+  obtain ⟨ho, h1, h2, h3, h4⟩ := hO
+  have off : ∀ x : Binary64, ¬ (0x3e40000000000000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 ∧
+      ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x406fe00000000000) → atanZInF W slow out x = out x :=
     fun x hx => ite_eq_right_of_eq_false _ _ (eq_false (fun h => hx (z_range h)))
   have hK : wNbrAt.toNat = 53 * 2 ^ 52 + 74 * 2 ^ 40 := by decide
   refine ⟨fun x hx => ?_, ?_, ?_, fun x hx => ?_, fun x hx h0 => ?_⟩
@@ -271,11 +278,11 @@ theorem atanZIn_spec {W : A64CRWords} (hI : A64CRInst W) {slow : Binary64 → Bi
         rw [va] at hk
         exact zn_encl hK (by norm_num) (by norm_num) (zn_sgn Real.arctan_neg hx hn hk) (by norm_num)
           (by norm_num) (by norm_num) (hr x hx)
-    · rw [ite_eq_right h]; exact hr x hx
-  · rw [out _ (by rw [sp64_inf_val]; omega)]; exact h1
-  · rw [out _ (by rw [sp64_ninf_val]; omega)]; exact h2
-  · rw [out x (by have := sp64_nan_word hx; omega)]; exact h3 x hx
-  · rw [out x (by rw [sp64_zero hx h0]; omega)]; exact h4 x hx h0
+    · rw [ite_eq_right h]; exact ho x hx
+  · rw [off _ (by rw [sp64_inf_val]; omega)]; exact h1
+  · rw [off _ (by rw [sp64_ninf_val]; omega)]; exact h2
+  · rw [off x (by have := sp64_nan_word hx; omega)]; exact h3 x hx
+  · rw [off x (by rw [sp64_zero hx h0]; omega)]; exact h4 x hx h0
 
 /-- **`asin_in` with the fast path**, given a slow path that encloses. -/
 theorem asinRkIn_spec {W : RkW} (hI : RkInst W 1) {slow : Binary64 → Binary64 × Binary64}

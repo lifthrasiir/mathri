@@ -1,12 +1,13 @@
 /-
 `mathri_atan_in`, `mathri_asin_in` and `mathri_acos_in` with FMA: the first stages of the `cr` programs with
-the neighbour test (`Mathri.Atan.F64.IN.Near`), and the programs of `Mathri.Atan.F64.IN.Inst` as the slow
+the neighbour test (`Mathri.Atan.F64.IN.Near`), `atan` with its own programs outside the first stage's range
+(`Mathri.Atan.F64.IN.Far`), and the programs of `Mathri.Atan.F64.IN.Inst` as the slow
 path, which alone need the axioms `Mathri.TMD.atan_in_tmd`, `asin_in_tmd` and `acos_in_tmd`.
 -/
 module
 
 public import Mathri.Atan.F64.IN.Inst
-public import Mathri.Atan.F64.IN.Near
+public import Mathri.Atan.F64.IN.Far
 public import Mathri.Atan.F64.CR.RowGen
 
 @[expose] public section
@@ -17,9 +18,9 @@ open Mathri.Atan
 
 /-- `mathri_atan_in`. -/
 def atan_in : CertifiedAtanIn where
-  fn := atanZInFn CR.FastData.W Inst.atan_in.fn "atan_in_full" "mathri_atan_in"
+  fn := atanInFn CR.FastData.W Inst.atan_in.fn "atan_in_full" "mathri_atan_in"
   theorem_ := "Mathri.Atan.F64.IN.NearInst.atan_in"
-  sound := by rw [atanZInFn_run]; exact atanZIn_spec CR.FastData.inst Inst.atan_in.sound
+  sound := atanInFn_spec CR.FastData.inst Inst.atan_in.sound _ _
 
 /-- `mathri_asin_in`. -/
 def asin_in : CertifiedAsinIn where
