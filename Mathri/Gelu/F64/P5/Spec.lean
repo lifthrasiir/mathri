@@ -45,7 +45,7 @@ set_option exponentiation.threshold 2000
 /-! ## Products -/
 
 /-- A product of `a ≈ A` and `b ≈ B` with one rounding, on reals. -/
-private theorem mul_real {a b y A B k1 k2 : ℝ} (hk1 : 0 ≤ k1) (hk1' : k1 ≤ 100) (hk2 : 0 ≤ k2)
+theorem mul_real {a b y A B k1 k2 : ℝ} (hk1 : 0 ≤ k1) (hk1' : k1 ≤ 100) (hk2 : 0 ≤ k2)
     (hk2' : k2 ≤ 100) (h1 : |a - A| ≤ k1 / 2 ^ 54 * |A|) (h2 : |b - B| ≤ k2 / 2 ^ 54 * |B|)
     (hy : |y - a * b| ≤ 2 * u * |a * b| + 2 * η) :
     |y - A * B| ≤ (k1 + k2 + 17 / 4) / 2 ^ 54 * |A * B| + 2 * η := by
@@ -161,7 +161,7 @@ private theorem ncdf_near (x : ℝ) : |ncdf x - 1 / 2| ≤ |x| / 2 := by
   linarith only [h3, h4, abs_nonneg x]
 
 /-- From a relative error and an underflow term to ulps. -/
-private theorem to_ulp {y v : ℝ} (h : |y - v| ≤ 62 / 2 ^ 54 * |v| + 2 * η) :
+theorem to_ulp {y v : ℝ} (h : |y - v| ≤ 62 / 2 ^ 54 * |v| + 2 * η) :
     |y - v| ≤ 2 ^ (5 : ℤ) * ulp v := by
   have h1 := ulp_ge v
   have h2 := ulp64_ge_min v

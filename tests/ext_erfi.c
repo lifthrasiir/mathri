@@ -1,13 +1,14 @@
-/* erfif against MPFR (tests/ext.h): erfi(x) = 2/sqrt(pi) * sum x^(2n+1)/(n!(2n+1)), all of whose
- * terms have the sign of x, so nothing cancels. For |x| > 10 the value is above 2^140: 2^200. */
+/* erfif and erfi against MPFR (tests/ext.h): erfi(x) = 2/sqrt(pi) * sum x^(2n+1)/(n!(2n+1)), all of whose
+ * terms have the sign of x, so nothing cancels. For |x| > 27 the value is above 2^1040: 2^1100. */
 #include "ext.h"
 
 static void ref_erfi(mpfr_t y, const mpfr_t x) {
-  if (mpfr_cmp_si(x, 10) > 0 || mpfr_cmp_si(x, -10) < 0) {
-    mpfr_set_si_2exp(y, mpfr_sgn(x), 200, MPFR_RNDN);
+  if (mpfr_cmp_si(x, 27) > 0 || mpfr_cmp_si(x, -27) < 0) {
+    mpfr_set_si_2exp(y, mpfr_sgn(x), 1100, MPFR_RNDN);
     return;
   }
-  mpfr_prec_t p = mpfr_get_prec(y) + 40;
+  /* binary64 has error bounds only: 480 bits, 80 past y for binary32 */
+  mpfr_prec_t p = 480;
   mpfr_t z, t, u;
   mpfr_inits2(p, z, t, u, (mpfr_ptr)0);
   mpfr_sqr(z, x, MPFR_RNDN);
@@ -18,9 +19,8 @@ static void ref_erfi(mpfr_t y, const mpfr_t x) {
     mpfr_div_ui(t, t, n, MPFR_RNDN);
     mpfr_div_ui(u, t, 2 * n + 1, MPFR_RNDN);
     mpfr_add(y, y, u, MPFR_RNDN);
-    /* from n = 200 >= 2x^2 on the terms halve at least: the rest is below u */
-    if (mpfr_zero_p(u) || (mpfr_get_exp(u) < mpfr_get_exp(y) - (mpfr_exp_t)p &&
-                           (n >= 200 || mpfr_cmp_ui(z, 1) < 0))) break;
+    /* from n = 2x^2 on the terms halve at least: the rest is below u */
+    if (mpfr_zero_p(u) || (mpfr_get_exp(u) < mpfr_get_exp(y) - p && mpfr_cmp_ui(z, n / 2) <= 0)) break;
   }
   mpfr_const_pi(t, MPFR_RNDN);
   mpfr_sqrt(t, t, MPFR_RNDN);
@@ -57,5 +57,19 @@ int main(void) {
   EXT_BITS(mathri_erfif_in(-zero).hi, -0.0);
   EXT_BITS(mathri_erfif_in(NAN).lo, NAN);
   EXT_BITS(mathri_erfif_in(NAN).hi, NAN);
+  /* binary64: the paths, next to the overflow (none of it within 2^5 ulp: adjacent inputs there are
+   * about 2^10 ulp of the result apart), and every exponent */
+  EXT1V(64, mathri_erfi_p5, ref_erfi, 5, -26.7, 26.7, 6000);
+  EXT1V(64, mathri_erfi_p5, ref_erfi, 5, -0.5, 0.5, 4000);
+  EXT1(64, mathri_erfi_p5, ref_erfi, 5, 26.71, 26.76, 4000);
+  EXT1(64, mathri_erfi_p5, ref_erfi, 5, -26.76, -26.71, 4000);
+  EXT1(64, mathri_erfi_p5, ref_erfi, 5, -0x1p-1021, 0x1p-1021, 2000);
+  EXT1(64, mathri_erfi_p5, ref_erfi, 5, -0x1.fffffffffffffp1023, 0x1.fffffffffffffp1023, 4000);
+  EXT1(64, mathri_erfi_p7, ref_erfi, 7, -26.7, 26.7, 1000);
+  EXT_BITS(mathri_erfi_p5((double)inf), INFINITY);
+  EXT_BITS(mathri_erfi_p5(-(double)inf), -INFINITY);
+  EXT_BITS(mathri_erfi_p5((double)zero), 0.0);
+  EXT_BITS(mathri_erfi_p5(-(double)zero), -0.0);
+  EXT_BITS(mathri_erfi_p5((double)NAN), NAN);
   return ext_done();
 }

@@ -1,12 +1,14 @@
 /-
-The registration of `erfif`, `erfi x = 2/√π·∫₀ˣ e^(t²) dt` (`Mathri.Registry.Base`): the correctly
-rounded program, which has no FMA and rounds in every mode by itself, and its interval version.
+The registration of `erfif` and `erfi`, `erfi x = 2/√π·∫₀ˣ e^(t²) dt` (`Mathri.Registry.Base`): the
+correctly rounded binary32 program, which has no FMA and rounds in every mode by itself, its interval
+version, and the binary64 program.
 -/
 module
 
 public import Mathri.Registry.Base
 public import Mathri.Erfi.F32.CR.Gen
 public import Mathri.Erfi.F32.IN.Gen
+public import Mathri.Erfi.F64.P5.Gen
 
 @[expose] public section
 
@@ -27,8 +29,15 @@ def erfifModes : CRMode32 :=
       exact (Erfi.F32.CR.Gen.spec m).1 x hx fun h => hf (by rw [h, Erfi.erfi_zero]),
     "Mathri.Erfi.F32.CR.Gen.spec"⟩
 
+/-- The binary64 `erfi`: one program, without FMA. -/
+def erfi : Fam where
+  F := Erfi.erfi64
+  ladder := [prog Erfi.ofErfi Erfi.F64.P5.Gen.p5]
+  ladderNoFma := [prog Erfi.ofErfi Erfi.F64.P5.Gen.p5]
+  minP := 5
+
 def erfiEntries : Entries where
-  fams := [erfif]
+  fams := [erfif, erfi]
   inFams := [⟨Erfi.erfifIn, Erfi.ofErfifIn Erfi.F32.IN.Gen.certified⟩]
   crModes32 := [erfifModes]
   anyModesIn := [Erfi.F32.IN.Gen.any]

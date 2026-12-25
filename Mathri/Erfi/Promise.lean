@@ -1,5 +1,5 @@
 /-
-The `erfif` family (`Mathri.Promise`).
+The `erfif` and `erfi` families (`Mathri.Promise`).
 -/
 module
 
@@ -54,5 +54,33 @@ def erfifIn : InFamily IR.Fn1I where
 
 def ofErfifIn (c : CertifiedErfifIn) : InImpl erfifIn :=
   ⟨c.fn, c.theorem_, some "Mathri.TMD.erfif_cell", c.sound, none⟩
+
+/-! ## binary64 -/
+
+/-- The promise of `mathri_erfi_<acc>`. -/
+def erfiPromise (f : IR.Fn1D) : Acc → Prop
+  | .cr => ErfiSpec64CR f.run
+  | .p n => ErfiSpec64 f.run n
+
+theorem erfiPromise_weaken {f : IR.Fn1D} :
+    ∀ {a b : Acc}, erfiPromise f a → a.le b → erfiPromise f b
+  | .cr, .cr, h, _ => h
+  | .cr, .p _, h, hn => ⟨fun x hx h0 => (h.1 x hx h0).close hn, h.2⟩
+  | .p _, .p _, h, hmn => ⟨fun x hx h0 => (h.1 x hx h0).mono hmn, h.2⟩
+  | .p _, .cr, _, h => h.elim
+
+/-- The `erfi` family (`erfi64`: `erfi` names the function). -/
+def erfi64 : Family IR.Fn1D where
+  name := "erfi"
+  progs := .f64
+  promise := erfiPromise
+  weaken := erfiPromise_weaken
+  doc := "erfi(x) = 2/sqrt(pi) * integral of e^(t^2) from 0 to x, the imaginary error function: for every
+   finite binary64 x, mathri_erfi_pN(x) is within 2^N ulp of erfi(x), or +-inf of its sign where a
+   value within 2^N ulp of erfi(x) lies beyond the largest finite one (from |x| = 26.71 on); +-0
+   give +-0, +-inf give +-inf, NaN gives NaN."
+  noCR := some "no search of the hardest cases of erfi to round exists"
+
+def ofErfi (c : CertifiedErfi) : Impl erfi64 := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
 
 end Mathri.Erfi
