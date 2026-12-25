@@ -757,12 +757,13 @@ public import Mathri.Atanpi.F32.IN.AcosFn
 public import Mathri.Atanpi.F32.IN.AcosSpec
 public import Mathri.Atanpi.F32.IN.AsinFn
 public import Mathri.Atanpi.F32.IN.AsinSpec
-public import Mathri.Atanpi.F32.IN.Core
 public import Mathri.Atanpi.F32.IN.Fn
 public import Mathri.Atanpi.F32.IN.Odd
 public import Mathri.Atanpi.F32.IN.Pos
 public import Mathri.Atanpi.F32.IN.Row
 public import Mathri.Atanpi.F32.IN.RowInst
+public import Mathri.Atanpi.F32.IN.WideFn
+public import Mathri.Atanpi.F32.IN.WideSpec
 public import Mathri.Atanpi.F32.IN.Shell
 public import Mathri.Atanpi.F32.IN.Spec
 public import Mathri.Atanpi.F32.P0.Atan2Gen
@@ -847,6 +848,11 @@ public import Mathri.Atanpi.F64.IN.AsinRowGen
 public import Mathri.Atanpi.F64.IN.Quick
 public import Mathri.Atanpi.F64.IN.RowKer
 public import Mathri.Atanpi.F64.IN.RowNear
+public import Mathri.Atanpi.F64.IN.Const
+public import Mathri.Atanpi.F64.IN.ConstSpec
+public import Mathri.Atanpi.F64.IN.RowShell
+public import Mathri.Atanpi.F64.IN.ZWideFn
+public import Mathri.Atanpi.F64.IN.ZWideSpec
 public import Mathri.Atanpi.F64.IN.ZGen
 public import Mathri.Atanpi.F64.Ker
 public import Mathri.Atanpi.F64.LinAcc
