@@ -20,10 +20,10 @@ On an Apple M4, `|x| ≤ π/2`, measured as in [timings.md](timings.md), latency
 | Apple `tgamma` | 158 / 61.6 | 158 / 61.5 | 158 / 61.4 | 158 / 61.6 |
 | glibc `tgamma` | 187 / 88.7 | 269 / 262 | 267 / 262 | 269 / 261 |
 | CORE-MATH `tgamma` | 130 / 70.4 | 130 / 70.1 | 130 / 70.0 | 130 / 70.1 |
-| `mathri_tgamma_p4` | 132 / 43.8<br>(135 / 44.4) | 211 / 212<br>(211 / 214) | 209 / 212<br>(211 / 214) | 213 / 212<br>(211 / 214) |
-| `mathri_tgamma_p4_x2` | 203 / 56.5<br>(204 / 56.2) | 294 / 148<br>(292 / 148) | 294 / 149<br>(294 / 148) | 293 / 148<br>(293 / 148) |
-| `mathri_tgamma_p4_x4` | 324 / 61.4<br>(323 / 61.3) | 416 / 101<br>(417 / 102) | 416 / 101<br>(418 / 101) | 417 / 101<br>(416 / 101) |
-| `mathri_tgamma_p4_x8` | 554 / 65.3<br>(554 / 65.3) | 657 / 81.0<br>(658 / 81.0) | 657 / 80.8<br>(658 / 81.0) | 658 / 81.0<br>(659 / 81.0) |
+| `mathri_tgamma_p4` | 132 / 43.8<br>(132 / 44.0) | 212 / 213<br>(215 / 214) | 211 / 212<br>(212 / 214) | 211 / 212<br>(213 / 214) |
+| `mathri_tgamma_p4_x2` | 203 / 56.0<br>(204 / 56.3) | 294 / 149<br>(293 / 148) | 294 / 148<br>(293 / 148) | 294 / 148<br>(293 / 148) |
+| `mathri_tgamma_p4_x4` | 324 / 61.4<br>(324 / 61.5) | 419 / 102<br>(417 / 101) | 419 / 102<br>(417 / 101) | 419 / 102<br>(417 / 101) |
+| `mathri_tgamma_p4_x8` | 555 / 66.0<br>(555 / 65.4) | 658 / 80.8<br>(659 / 81.2) | 658 / 80.8<br>(659 / 81.0) | 659 / 80.9<br>(659 / 80.9) |
 
 `mathri_tgammaf_cr` runs this program (`p0` to `p22` run the shorter one of [The `p0` program](#the-p0-program)) in the table above.
 
@@ -83,24 +83,24 @@ On an Apple M4, `|x| ≤ π/2`, measured as in [timings.md](timings.md), latency
 | Apple `tgamma` | 158 / 61.6 | 158 / 61.5 | 158 / 61.4 | 158 / 61.6 |
 | glibc `tgamma` | 187 / 88.7 | 269 / 262 | 267 / 262 | 269 / 261 |
 | CORE-MATH `tgamma` | 130 / 70.4 | 130 / 70.1 | 130 / 70.0 | 130 / 70.1 |
-| `mathri_tgamma_cr` | 148 / 56.1<br>(171 / 71.5) | 275 / 273<br>(299 / 298) | 276 / 274<br>(299 / 298) | 280 / 278<br>(303 / 303) |
-| `mathri_tgamma_cr_x2` | 159 / 57.0<br>(174 / 64.0) | 273 / 138<br>(291 / 147) | 274 / 138<br>(291 / 147) | 276 / 138<br>(293 / 147) |
-| `mathri_tgamma_cr_x4` | 237 / 46.7<br>(276 / 57.5) | 386 / 93.5<br>(423 / 104) | 387 / 93.9<br>(423 / 104) | 396 / 96.2<br>(432 / 106) |
-| `mathri_tgamma_cr_x8` | 360 / 42.4<br>(454 / 53.9) | 504 / 62.3<br>(605 / 74.6) | 506 / 62.5<br>(607 / 74.5) | 520 / 64.0<br>(619 / 76.2) |
-| `mathri_tgamma_in` | 162 / 58.9<br>(186 / 74.2) | 247 / 249<br>(273 / 274) | 247 / 249<br>(271 / 274) | 248 / 249<br>(272 / 274) |
-| `mathri_tgamma_in_x2` | 173 / 59.8<br>(189 / 67.1) | 270 / 136<br>(287 / 145) | 271 / 136<br>(287 / 145) | 270 / 136<br>(287 / 145) |
-| `mathri_tgamma_in_x4` | 278 / 51.2<br>(318 / 62.8) | 368 / 92.2<br>(407 / 102) | 370 / 92.2<br>(407 / 102) | 369 / 92.2<br>(406 / 102) |
-| `mathri_tgamma_in_x8` | 383 / 44.6<br>(473 / 55.6) | 484 / 60.4<br>(577 / 72.1) | 484 / 60.5<br>(578 / 72.0) | 484 / 60.5<br>(577 / 71.9) |
-| `mathri_tgamma_p0` | 172 / 54.8<br>(203 / 87.2) | 253 / 255<br>(284 / 283) | 255 / 256<br>(284 / 285) | 253 / 255<br>(285 / 284) |
-| `mathri_tgamma_p0_x2` | 214 / 58.6<br>(248 / 86.0) | 305 / 153<br>(339 / 170) | 305 / 154<br>(339 / 170) | 304 / 154<br>(338 / 170) |
-| `mathri_tgamma_p0_x4` | 324 / 61.8<br>(422 / 91.6) | 419 / 101<br>(515 / 125) | 420 / 101<br>(515 / 126) | 420 / 101<br>(515 / 126) |
-| `mathri_tgamma_p0_x8` | 547 / 63.5<br>(698 / 82.9) | 663 / 81.9<br>(814 / 100) | 664 / 81.9<br>(815 / 100) | 664 / 81.9<br>(813 / 100) |
+| `mathri_tgamma_cr` | 149 / 56.5<br>(171 / 71.7) | 276 / 274<br>(300 / 299) | 276 / 274<br>(301 / 299) | 281 / 279<br>(305 / 304) |
+| `mathri_tgamma_cr_x2` | 159 / 57.0<br>(174 / 64.1) | 274 / 138<br>(292 / 147) | 274 / 138<br>(292 / 147) | 276 / 138<br>(294 / 147) |
+| `mathri_tgamma_cr_x4` | 237 / 46.8<br>(277 / 57.7) | 386 / 93.8<br>(422 / 104) | 388 / 93.9<br>(425 / 104) | 397 / 96.3<br>(434 / 106) |
+| `mathri_tgamma_cr_x8` | 360 / 42.5<br>(454 / 54.1) | 508 / 62.8<br>(603 / 74.2) | 508 / 63.0<br>(601 / 74.3) | 522 / 64.2<br>(613 / 75.5) |
+| `mathri_tgamma_in` | 163 / 59.3<br>(186 / 74.1) | 248 / 249<br>(273 / 275) | 249 / 249<br>(273 / 275) | 249 / 249<br>(273 / 275) |
+| `mathri_tgamma_in_x2` | 172 / 59.7<br>(189 / 67.2) | 270 / 136<br>(287 / 145) | 271 / 136<br>(287 / 145) | 271 / 136<br>(288 / 145) |
+| `mathri_tgamma_in_x4` | 278 / 51.2<br>(318 / 62.8) | 369 / 92.2<br>(407 / 102) | 370 / 92.4<br>(408 / 102) | 369 / 92.3<br>(407 / 102) |
+| `mathri_tgamma_in_x8` | 384 / 44.8<br>(475 / 56.0) | 486 / 60.8<br>(581 / 72.4) | 486 / 60.9<br>(580 / 72.6) | 485 / 60.7<br>(580 / 72.8) |
+| `mathri_tgamma_p0` | 171 / 55.2<br>(203 / 87.0) | 259 / 257<br>(284 / 285) | 258 / 257<br>(283 / 286) | 254 / 257<br>(285 / 286) |
+| `mathri_tgamma_p0_x2` | 214 / 58.6<br>(248 / 85.9) | 305 / 154<br>(339 / 170) | 305 / 154<br>(339 / 170) | 304 / 154<br>(340 / 170) |
+| `mathri_tgamma_p0_x4` | 324 / 61.7<br>(421 / 91.8) | 419 / 101<br>(516 / 126) | 419 / 101<br>(515 / 126) | 419 / 101<br>(515 / 126) |
+| `mathri_tgamma_p0_x8` | 548 / 63.5<br>(698 / 82.7) | 665 / 82.0<br>(813 / 100) | 665 / 82.0<br>(814 / 100) | 666 / 82.1<br>(815 / 100) |
 
 `mathri_tgamma_cr` is [correctly rounded](#correct-rounding-binary64) and `mathri_tgamma_in` a [strict enclosure](#interval-version-binary64), both on the axiom `Mathri.TMD.tgamma_tmd`.
 
 ## The `p0` program
 
-`mathri_tgamma_p0` (`Mathri.Tgamma.F64.P0.Gen`, the shell `tgIR` in `Mathri/Tgamma/F64/Fn.lean`) is faithful in round-to-nearest with no axiom, with FMA and without (the same program with the products of `Mathri.Pow.pdTP` and `pdMA` in their FMA-free forms); outside round-to-nearest it runs behind the rounding-mode guard. It has four paths, by `|x|`:
+`mathri_tgamma_p0` runs `mathri_tgamma_cr`, which is faster, except in scalar code on x86, where the `p0` program has the better throughput (Zen 5: 75 cycles against 91; `ladderX86` in `Mathri.Registry.tgamma`). The `p0` program (`Mathri.Tgamma.F64.P0.Gen`, the shell `tgIR` in `Mathri/Tgamma/F64/Fn.lean`) is faithful in round-to-nearest with no axiom, with FMA and without (the same program with the products of `Mathri.Pow.pdTP` and `pdMA` in their FMA-free forms); outside round-to-nearest it runs behind the rounding-mode guard. It has four paths, by `|x|`:
 
     |x| < 2^-56:          RN(1/x)                                       (±∞ for |x| ≤ 2^-1024)
     2^-56 ≤ |x| < 8.5:    n = round(x), t = x - n;  Γ(1 + t) from a cell, then the chain to Γ(x)
@@ -118,7 +118,7 @@ The C (`impl/tgamma_p0.c`) has the static functions `tgamma_mid`, `tgamma_pos` a
 
 ## The `p4` program
 
-`mathri_tgamma_p4` (`Mathri.Tgamma.F64.P4.Gen`, FMA and FMA-free) is within `2^4` ulp in round-to-nearest, with no axiom. It is the shell of `p0` (`tgIRm` in `Mathri/Tgamma/F64/Fn.lean`, the same paths below `2^-56` and from `8.5` on) with another middle path (`Mathri/Tgamma/F64/P4/Fn.lean`, `tgMidD`): the double-double cell of `p0` (`tgGc`, `Γ(1 + t)` within `2^-57`) is rounded to a double `gh = RN(g₁ + g₂)` (within `2^-51·Γ(1 + t)`), the chain of at most eight factors is plain doubles (`dChain`: `gh·(x - 1)…(x - (n - 1))` for `n ≥ 1`, `t·x…(x + (-n - 1))` for `n ≤ 0`), and below `1/2` one division `RN(gh/den)`. No `fma`, no error-free transformation, so both ladders run the same middle path. Each rounding costs `2^-53` relative: the cell `4`, the chain up to `8`, the quotient `1`, so `13·2^-53·|Γ| ≤ 16 ulp` (`tgMidD_spec`, `Mathri/Tgamma/F64/P4/Spec.lean`, the chain by `dChain_spec`). The shell is generic over the middle path (`tgWm_spec`), so the other paths keep their proofs. In the other rounding modes the name keeps the default guard of `p0`.
+`mathri_tgamma_p4` (`Mathri.Tgamma.F64.P4.Gen`, FMA and FMA-free) is within `2^4` ulp in round-to-nearest, with no axiom. It is the shell of `p0` (`tgIRm` in `Mathri/Tgamma/F64/Fn.lean`, the same paths below `2^-56` and from `8.5` on) with another middle path (`Mathri/Tgamma/F64/P4/Fn.lean`, `tgMidD`): the double-double cell of `p0` (`tgGc`, `Γ(1 + t)` within `2^-57`) is rounded to a double `gh = RN(g₁ + g₂)` (within `2^-51·Γ(1 + t)`), the chain of at most eight factors is plain doubles (`dChain`: `gh·(x - 1)…(x - (n - 1))` for `n ≥ 1`, `t·x…(x + (-n - 1))` for `n ≤ 0`), and below `1/2` one division `RN(gh/den)`. No `fma`, no error-free transformation, so both ladders run the same middle path. Each rounding costs `2^-53` relative: the cell `4`, the chain up to `8`, the quotient `1`, so `13·2^-53·|Γ| ≤ 16 ulp` (`tgMidD_spec`, `Mathri/Tgamma/F64/P4/Spec.lean`, the chain by `dChain_spec`). The shell is generic over the middle path (`tgWm_spec`), so the other paths keep their proofs. In the other rounding modes the name keeps the default guard of `p0`. Its SPMD versions run `mathri_tgamma_cr`, which is faster there.
 
 ## Correct rounding (binary64)
 

@@ -85,24 +85,24 @@ On an Apple M4, `|x| ≤ π/2`, measured as in [timings.md](timings.md), latency
 | Apple `lgamma` | 132 / 68.9 | 132 / 67.0 | 132 / 66.8 | 132 / 66.8 |
 | glibc `lgamma` | 126 / 67.7 | 160 / 125 | 160 / 125 | 160 / 125 |
 | CORE-MATH `lgamma` | 139 / 52.4 | 138 / 53.1 | 138 / 52.9 | 138 / 53.0 |
-| `mathri_lgamma_cr` | 139 / 65.7<br>(171 / 89.8) | 268 / 271<br>(305 / 306) | 269 / 270<br>(304 / 305) | 276 / 274<br>(309 / 309) |
-| `mathri_lgamma_cr_x2` | 236 / 89.6<br>(269 / 109) | 353 / 178<br>(388 / 195) | 352 / 178<br>(387 / 196) | 357 / 178<br>(391 / 195) |
-| `mathri_lgamma_cr_x4` | 426 / 95.6<br>(523 / 121) | 568 / 140<br>(665 / 164) | 567 / 140<br>(665 / 164) | 578 / 142<br>(673 / 166) |
-| `mathri_lgamma_cr_x8` | 810 / 97.6<br>(1013 / 123) | 1038 / 129<br>(1258 / 156) | 1039 / 129<br>(1260 / 156) | 1047 / 130<br>(1268 / 157) |
-| `mathri_lgamma_in` | 157 / 68.1<br>(189 / 91.6) | 243 / 244<br>(277 / 278) | 243 / 243<br>(277 / 278) | 242 / 243<br>(278 / 278) |
-| `mathri_lgamma_in_x2` | 252 / 98.1<br>(285 / 116) | 349 / 177<br>(383 / 194) | 350 / 177<br>(384 / 194) | 350 / 177<br>(384 / 194) |
-| `mathri_lgamma_in_x4` | 455 / 104<br>(550 / 128) | 549 / 137<br>(642 / 161) | 549 / 137<br>(643 / 160) | 549 / 137<br>(643 / 160) |
-| `mathri_lgamma_in_x8` | 901 / 112<br>(1124 / 140) | 1013 / 127<br>(1235 / 154) | 1010 / 127<br>(1234 / 154) | 1011 / 127<br>(1236 / 154) |
-| `mathri_lgamma_p0` | 170 / 77.2<br>(205 / 128) | 259 / 260<br>(293 / 295) | 259 / 260<br>(293 / 295) | 260 / 260<br>(294 / 295) |
-| `mathri_lgamma_p0_x2` | 224 / 74.5<br>(274 / 108) | 321 / 161<br>(368 / 186) | 321 / 161<br>(368 / 186) | 321 / 161<br>(368 / 186) |
-| `mathri_lgamma_p0_x4` | 317 / 64.5<br>(471 / 105) | 415 / 101<br>(570 / 140) | 415 / 102<br>(570 / 140) | 415 / 101<br>(570 / 140) |
-| `mathri_lgamma_p0_x8` | 493 / 59.7<br>(854 / 103) | 595 / 73.0<br>(957 / 118) | 597 / 73.2<br>(957 / 118) | 595 / 73.0<br>(958 / 118) |
+| `mathri_lgamma_cr` | 139 / 65.9<br>(172 / 90.0) | 266 / 270<br>(304 / 307) | 268 / 270<br>(305 / 306) | 276 / 274<br>(312 / 311) |
+| `mathri_lgamma_cr_x2` | 236 / 89.8<br>(269 / 109) | 353 / 178<br>(388 / 195) | 353 / 178<br>(387 / 195) | 355 / 178<br>(390 / 195) |
+| `mathri_lgamma_cr_x4` | 426 / 95.7<br>(524 / 121) | 568 / 140<br>(664 / 164) | 568 / 140<br>(665 / 164) | 577 / 142<br>(675 / 166) |
+| `mathri_lgamma_cr_x8` | 809 / 97.8<br>(1014 / 123) | 1035 / 128<br>(1256 / 156) | 1037 / 129<br>(1261 / 156) | 1046 / 130<br>(1268 / 157) |
+| `mathri_lgamma_in` | 157 / 68.1<br>(189 / 91.6) | 242 / 243<br>(279 / 278) | 242 / 243<br>(279 / 279) | 242 / 243<br>(280 / 279) |
+| `mathri_lgamma_in_x2` | 252 / 98.1<br>(286 / 116) | 349 / 176<br>(383 / 194) | 349 / 177<br>(383 / 194) | 349 / 177<br>(383 / 193) |
+| `mathri_lgamma_in_x4` | 456 / 104<br>(551 / 129) | 547 / 137<br>(643 / 161) | 549 / 137<br>(645 / 161) | 550 / 137<br>(644 / 160) |
+| `mathri_lgamma_in_x8` | 903 / 112<br>(1125 / 140) | 1015 / 127<br>(1239 / 155) | 1012 / 127<br>(1236 / 155) | 1015 / 127<br>(1238 / 154) |
+| `mathri_lgamma_p0` | 170 / 77.2<br>(205 / 128) | 260 / 261<br>(292 / 296) | 260 / 261<br>(294 / 295) | 260 / 261<br>(295 / 295) |
+| `mathri_lgamma_p0_x2` | 224 / 74.6<br>(275 / 108) | 321 / 161<br>(369 / 186) | 321 / 161<br>(368 / 186) | 321 / 161<br>(368 / 186) |
+| `mathri_lgamma_p0_x4` | 317 / 64.5<br>(474 / 107) | 414 / 101<br>(569 / 139) | 414 / 101<br>(569 / 139) | 414 / 101<br>(570 / 139) |
+| `mathri_lgamma_p0_x8` | 492 / 59.4<br>(853 / 103) | 595 / 72.9<br>(957 / 118) | 595 / 72.9<br>(958 / 118) | 595 / 72.8<br>(959 / 118) |
 
 `mathri_lgamma_cr` is [correctly rounded](#correct-rounding-binary64) and `mathri_lgamma_in` a [strict enclosure](#interval-version-binary64), both on the axiom `Mathri.TMD.lgamma_tmd`.
 
 ## The `p0` program
 
-`mathri_lgamma_p0` (`Mathri.Lgamma.F64.P0.Gen`, the shell `lgIR` in `Mathri/Lgamma/F64/Fn.lean`) is faithful in round-to-nearest with no axiom, with FMA and without (the products of `Mathri.Pow.pdTP` and `pdMA` in their FMA-free forms); outside round-to-nearest it runs behind the rounding-mode guard. It shares the cells, the products and Stirling's series of the binary64 `tgamma` and the logarithm kernel of `log2_cr` (`Mathri.Log2.l64KerN`, times `log 2` in double-double: `Mathri.Lgamma.lnK`). Its paths, by `x`:
+The scalar `mathri_lgamma_p0` runs `mathri_lgamma_cr`, which is faster in scalar code on the M4 and on Zen 5; its SPMD versions run the `p0` program, which is faster there (`rungAt` in `Mathri.Registry.lgamma`). The `p0` program (`Mathri.Lgamma.F64.P0.Gen`, the shell `lgIR` in `Mathri/Lgamma/F64/Fn.lean`) is faithful in round-to-nearest with no axiom, with FMA and without (the products of `Mathri.Pow.pdTP` and `pdMA` in their FMA-free forms); outside round-to-nearest it runs behind the rounding-mode guard. It shares the cells, the products and Stirling's series of the binary64 `tgamma` and the logarithm kernel of `log2_cr` (`Mathri.Log2.l64KerN`, times `log 2` in double-double: `Mathri.Lgamma.lnK`). Its paths, by `x`:
 
     |x| < 2^-56:            -log |x|
     -17.5 < x < 8.5:        n = round(x), t = x - n; a zero cell near a zero of log |Γ|, else

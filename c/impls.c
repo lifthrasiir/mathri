@@ -7836,30 +7836,6 @@ const mathri_impl mathri_impls[] = {
 #endif
 #endif
 #if MATHRI_FMA
-  {"mathri_tgamma_p0", "tgamma", 64, 0, 0.0, 1, 1, 0u, "Mathri.Tgamma.F64.P0.Gen.p0", 0, (mathri_fnptr)mathri_impl_tgamma_p0},
-#else
-  {"mathri_tgamma_p0", "tgamma", 64, 0, 0.0, 1, 1, MATHRI_IMPL_NOFMA, "Mathri.Tgamma.F64.P0.Gen.p0NoFma", 0, (mathri_fnptr)mathri_impl_tgamma_p0},
-#endif
-#if MATHRI_FMA
-  {"mathri_tgamma_p0", "tgamma", 64, 0, 0.0, 2, 1, 0u, "Mathri.Tgamma.F64.P0.Gen.p0", 0, (mathri_fnptr)mathri_impl_tgamma_p0_x2},
-#else
-  {"mathri_tgamma_p0", "tgamma", 64, 0, 0.0, 2, 1, MATHRI_IMPL_NOFMA, "Mathri.Tgamma.F64.P0.Gen.p0NoFma", 0, (mathri_fnptr)mathri_impl_tgamma_p0_x2},
-#endif
-#ifdef MATHRI_VEC256
-#if MATHRI_FMA
-  {"mathri_tgamma_p0", "tgamma", 64, 0, 0.0, 4, 1, 0u, "Mathri.Tgamma.F64.P0.Gen.p0", 0, (mathri_fnptr)mathri_impl_tgamma_p0_x4},
-#else
-  {"mathri_tgamma_p0", "tgamma", 64, 0, 0.0, 4, 1, MATHRI_IMPL_NOFMA, "Mathri.Tgamma.F64.P0.Gen.p0NoFma", 0, (mathri_fnptr)mathri_impl_tgamma_p0_x4},
-#endif
-#endif
-#ifdef MATHRI_VEC512
-#if MATHRI_FMA
-  {"mathri_tgamma_p0", "tgamma", 64, 0, 0.0, 8, 1, 0u, "Mathri.Tgamma.F64.P0.Gen.p0", 0, (mathri_fnptr)mathri_impl_tgamma_p0_x8},
-#else
-  {"mathri_tgamma_p0", "tgamma", 64, 0, 0.0, 8, 1, MATHRI_IMPL_NOFMA, "Mathri.Tgamma.F64.P0.Gen.p0NoFma", 0, (mathri_fnptr)mathri_impl_tgamma_p0_x8},
-#endif
-#endif
-#if MATHRI_FMA
   {"mathri_tgamma_cr", "tgamma", 64, -1, 0.0, 1, 1, 0u, "Mathri.Tgamma.F64.CR.Gen.cr", "Mathri.TMD.tgamma_tmd", (mathri_fnptr)mathri_impl_tgamma_cr},
 #else
   {"mathri_tgamma_cr", "tgamma", 64, -1, 0.0, 1, 1, MATHRI_IMPL_NOFMA, "Mathri.Tgamma.F64.CR.Gen.crNoFma", "Mathri.TMD.tgamma_tmd", (mathri_fnptr)mathri_impl_tgamma_cr},
@@ -7881,6 +7857,30 @@ const mathri_impl mathri_impls[] = {
   {"mathri_tgamma_cr", "tgamma", 64, -1, 0.0, 8, 1, 0u, "Mathri.Tgamma.F64.CR.Gen.cr", "Mathri.TMD.tgamma_tmd", (mathri_fnptr)mathri_impl_tgamma_cr_x8},
 #else
   {"mathri_tgamma_cr", "tgamma", 64, -1, 0.0, 8, 1, MATHRI_IMPL_NOFMA, "Mathri.Tgamma.F64.CR.Gen.crNoFma", "Mathri.TMD.tgamma_tmd", (mathri_fnptr)mathri_impl_tgamma_cr_x8},
+#endif
+#endif
+#if MATHRI_FMA
+  {"mathri_tgamma_p0", "tgamma", 64, 0, 0.0, 1, 1, (MATHRI_X86 ? 0u : MATHRI_IMPL_OFF), "Mathri.Tgamma.F64.P0.Gen.p0", 0, (mathri_fnptr)mathri_impl_tgamma_p0},
+#else
+  {"mathri_tgamma_p0", "tgamma", 64, 0, 0.0, 1, 1, MATHRI_IMPL_NOFMA | (MATHRI_X86 ? 0u : MATHRI_IMPL_OFF), "Mathri.Tgamma.F64.P0.Gen.p0NoFma", 0, (mathri_fnptr)mathri_impl_tgamma_p0},
+#endif
+#if MATHRI_FMA
+  {"mathri_tgamma_p0", "tgamma", 64, 0, 0.0, 2, 1, (MATHRI_X86 ? 0u : MATHRI_IMPL_OFF), "Mathri.Tgamma.F64.P0.Gen.p0", 0, (mathri_fnptr)mathri_impl_tgamma_p0_x2},
+#else
+  {"mathri_tgamma_p0", "tgamma", 64, 0, 0.0, 2, 1, MATHRI_IMPL_NOFMA | (MATHRI_X86 ? 0u : MATHRI_IMPL_OFF), "Mathri.Tgamma.F64.P0.Gen.p0NoFma", 0, (mathri_fnptr)mathri_impl_tgamma_p0_x2},
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+  {"mathri_tgamma_p0", "tgamma", 64, 0, 0.0, 4, 1, (MATHRI_X86 ? 0u : MATHRI_IMPL_OFF), "Mathri.Tgamma.F64.P0.Gen.p0", 0, (mathri_fnptr)mathri_impl_tgamma_p0_x4},
+#else
+  {"mathri_tgamma_p0", "tgamma", 64, 0, 0.0, 4, 1, MATHRI_IMPL_NOFMA | (MATHRI_X86 ? 0u : MATHRI_IMPL_OFF), "Mathri.Tgamma.F64.P0.Gen.p0NoFma", 0, (mathri_fnptr)mathri_impl_tgamma_p0_x4},
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+  {"mathri_tgamma_p0", "tgamma", 64, 0, 0.0, 8, 1, (MATHRI_X86 ? 0u : MATHRI_IMPL_OFF), "Mathri.Tgamma.F64.P0.Gen.p0", 0, (mathri_fnptr)mathri_impl_tgamma_p0_x8},
+#else
+  {"mathri_tgamma_p0", "tgamma", 64, 0, 0.0, 8, 1, MATHRI_IMPL_NOFMA | (MATHRI_X86 ? 0u : MATHRI_IMPL_OFF), "Mathri.Tgamma.F64.P0.Gen.p0NoFma", 0, (mathri_fnptr)mathri_impl_tgamma_p0_x8},
 #endif
 #endif
 #if MATHRI_FMA
@@ -7924,30 +7924,6 @@ const mathri_impl mathri_impls[] = {
   {"mathri_lgammaf_p0_any", "lgammaf", 32, 0, 0.0, 16, 1, MATHRI_IMPL_WORK, "Mathri.Lgamma.F32.P0.Gen.certified", 0, (mathri_fnptr)mathri_impl_lgammaf_p0_any_x16},
 #endif
 #if MATHRI_FMA
-  {"mathri_lgamma_p0", "lgamma", 64, 0, 0.0, 1, 1, 0u, "Mathri.Lgamma.F64.P0.Gen.p0", 0, (mathri_fnptr)mathri_impl_lgamma_p0},
-#else
-  {"mathri_lgamma_p0", "lgamma", 64, 0, 0.0, 1, 1, MATHRI_IMPL_NOFMA, "Mathri.Lgamma.F64.P0.Gen.p0NoFma", 0, (mathri_fnptr)mathri_impl_lgamma_p0},
-#endif
-#if MATHRI_FMA
-  {"mathri_lgamma_p0", "lgamma", 64, 0, 0.0, 2, 1, 0u, "Mathri.Lgamma.F64.P0.Gen.p0", 0, (mathri_fnptr)mathri_impl_lgamma_p0_x2},
-#else
-  {"mathri_lgamma_p0", "lgamma", 64, 0, 0.0, 2, 1, MATHRI_IMPL_NOFMA, "Mathri.Lgamma.F64.P0.Gen.p0NoFma", 0, (mathri_fnptr)mathri_impl_lgamma_p0_x2},
-#endif
-#ifdef MATHRI_VEC256
-#if MATHRI_FMA
-  {"mathri_lgamma_p0", "lgamma", 64, 0, 0.0, 4, 1, 0u, "Mathri.Lgamma.F64.P0.Gen.p0", 0, (mathri_fnptr)mathri_impl_lgamma_p0_x4},
-#else
-  {"mathri_lgamma_p0", "lgamma", 64, 0, 0.0, 4, 1, MATHRI_IMPL_NOFMA, "Mathri.Lgamma.F64.P0.Gen.p0NoFma", 0, (mathri_fnptr)mathri_impl_lgamma_p0_x4},
-#endif
-#endif
-#ifdef MATHRI_VEC512
-#if MATHRI_FMA
-  {"mathri_lgamma_p0", "lgamma", 64, 0, 0.0, 8, 1, 0u, "Mathri.Lgamma.F64.P0.Gen.p0", 0, (mathri_fnptr)mathri_impl_lgamma_p0_x8},
-#else
-  {"mathri_lgamma_p0", "lgamma", 64, 0, 0.0, 8, 1, MATHRI_IMPL_NOFMA, "Mathri.Lgamma.F64.P0.Gen.p0NoFma", 0, (mathri_fnptr)mathri_impl_lgamma_p0_x8},
-#endif
-#endif
-#if MATHRI_FMA
   {"mathri_lgamma_cr", "lgamma", 64, -1, 0.0, 1, 1, 0u, "Mathri.Lgamma.F64.CR.Gen.cr", "Mathri.TMD.lgamma_tmd", (mathri_fnptr)mathri_impl_lgamma_cr},
 #else
   {"mathri_lgamma_cr", "lgamma", 64, -1, 0.0, 1, 1, MATHRI_IMPL_NOFMA, "Mathri.Lgamma.F64.CR.Gen.crNoFma", "Mathri.TMD.lgamma_tmd", (mathri_fnptr)mathri_impl_lgamma_cr},
@@ -7969,6 +7945,30 @@ const mathri_impl mathri_impls[] = {
   {"mathri_lgamma_cr", "lgamma", 64, -1, 0.0, 8, 1, 0u, "Mathri.Lgamma.F64.CR.Gen.cr", "Mathri.TMD.lgamma_tmd", (mathri_fnptr)mathri_impl_lgamma_cr_x8},
 #else
   {"mathri_lgamma_cr", "lgamma", 64, -1, 0.0, 8, 1, MATHRI_IMPL_NOFMA, "Mathri.Lgamma.F64.CR.Gen.crNoFma", "Mathri.TMD.lgamma_tmd", (mathri_fnptr)mathri_impl_lgamma_cr_x8},
+#endif
+#endif
+#if MATHRI_FMA
+  {"mathri_lgamma_p0", "lgamma", 64, 0, 0.0, 1, 1, 0u, "Mathri.Lgamma.F64.P0.Gen.p0", 0, (mathri_fnptr)mathri_impl_lgamma_p0},
+#else
+  {"mathri_lgamma_p0", "lgamma", 64, 0, 0.0, 1, 1, MATHRI_IMPL_NOFMA, "Mathri.Lgamma.F64.P0.Gen.p0NoFma", 0, (mathri_fnptr)mathri_impl_lgamma_p0},
+#endif
+#if MATHRI_FMA
+  {"mathri_lgamma_p0", "lgamma", 64, 0, 0.0, 2, 1, 0u, "Mathri.Lgamma.F64.P0.Gen.p0", 0, (mathri_fnptr)mathri_impl_lgamma_p0_x2},
+#else
+  {"mathri_lgamma_p0", "lgamma", 64, 0, 0.0, 2, 1, MATHRI_IMPL_NOFMA, "Mathri.Lgamma.F64.P0.Gen.p0NoFma", 0, (mathri_fnptr)mathri_impl_lgamma_p0_x2},
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+  {"mathri_lgamma_p0", "lgamma", 64, 0, 0.0, 4, 1, 0u, "Mathri.Lgamma.F64.P0.Gen.p0", 0, (mathri_fnptr)mathri_impl_lgamma_p0_x4},
+#else
+  {"mathri_lgamma_p0", "lgamma", 64, 0, 0.0, 4, 1, MATHRI_IMPL_NOFMA, "Mathri.Lgamma.F64.P0.Gen.p0NoFma", 0, (mathri_fnptr)mathri_impl_lgamma_p0_x4},
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+  {"mathri_lgamma_p0", "lgamma", 64, 0, 0.0, 8, 1, 0u, "Mathri.Lgamma.F64.P0.Gen.p0", 0, (mathri_fnptr)mathri_impl_lgamma_p0_x8},
+#else
+  {"mathri_lgamma_p0", "lgamma", 64, 0, 0.0, 8, 1, MATHRI_IMPL_NOFMA, "Mathri.Lgamma.F64.P0.Gen.p0NoFma", 0, (mathri_fnptr)mathri_impl_lgamma_p0_x8},
 #endif
 #endif
 #if MATHRI_FMA
@@ -18797,58 +18797,126 @@ MATHRI_EXPORT32(tgammaf, p20, tgammaf_p0)
 MATHRI_EXPORT32(tgammaf, p21, tgammaf_p0)
 MATHRI_EXPORT32(tgammaf, p22, tgammaf_p0)
 MATHRI_EXPORT64(tgamma, cr, tgamma_cr)
-MATHRI_EXPORT64(tgamma, p0, tgamma_p0)
-MATHRI_EXPORT64(tgamma, p1, tgamma_p0)
-MATHRI_EXPORT64(tgamma, p2, tgamma_p0)
-MATHRI_EXPORT64(tgamma, p3, tgamma_p0)
-MATHRI_EXPORT64(tgamma, p4, tgamma_p4)
-MATHRI_EXPORT64(tgamma, p5, tgamma_p4)
-MATHRI_EXPORT64(tgamma, p6, tgamma_p4)
-MATHRI_EXPORT64(tgamma, p7, tgamma_p4)
-MATHRI_EXPORT64(tgamma, p8, tgamma_p4)
-MATHRI_EXPORT64(tgamma, p9, tgamma_p4)
-MATHRI_EXPORT64(tgamma, p10, tgamma_p4)
-MATHRI_EXPORT64(tgamma, p11, tgamma_p4)
-MATHRI_EXPORT64(tgamma, p12, tgamma_p4)
-MATHRI_EXPORT64(tgamma, p13, tgamma_p4)
-MATHRI_EXPORT64(tgamma, p14, tgamma_p4)
-MATHRI_EXPORT64(tgamma, p15, tgamma_p4)
-MATHRI_EXPORT64(tgamma, p16, tgamma_p4)
-MATHRI_EXPORT64(tgamma, p17, tgamma_p4)
-MATHRI_EXPORT64(tgamma, p18, tgamma_p4)
-MATHRI_EXPORT64(tgamma, p19, tgamma_p4)
-MATHRI_EXPORT64(tgamma, p20, tgamma_p4)
-MATHRI_EXPORT64(tgamma, p21, tgamma_p4)
-MATHRI_EXPORT64(tgamma, p22, tgamma_p4)
-MATHRI_EXPORT64(tgamma, p23, tgamma_p4)
-MATHRI_EXPORT64(tgamma, p24, tgamma_p4)
-MATHRI_EXPORT64(tgamma, p25, tgamma_p4)
-MATHRI_EXPORT64(tgamma, p26, tgamma_p4)
-MATHRI_EXPORT64(tgamma, p27, tgamma_p4)
-MATHRI_EXPORT64(tgamma, p28, tgamma_p4)
-MATHRI_EXPORT64(tgamma, p29, tgamma_p4)
-MATHRI_EXPORT64(tgamma, p30, tgamma_p4)
-MATHRI_EXPORT64(tgamma, p31, tgamma_p4)
-MATHRI_EXPORT64(tgamma, p32, tgamma_p4)
-MATHRI_EXPORT64(tgamma, p33, tgamma_p4)
-MATHRI_EXPORT64(tgamma, p34, tgamma_p4)
-MATHRI_EXPORT64(tgamma, p35, tgamma_p4)
-MATHRI_EXPORT64(tgamma, p36, tgamma_p4)
-MATHRI_EXPORT64(tgamma, p37, tgamma_p4)
-MATHRI_EXPORT64(tgamma, p38, tgamma_p4)
-MATHRI_EXPORT64(tgamma, p39, tgamma_p4)
-MATHRI_EXPORT64(tgamma, p40, tgamma_p4)
-MATHRI_EXPORT64(tgamma, p41, tgamma_p4)
-MATHRI_EXPORT64(tgamma, p42, tgamma_p4)
-MATHRI_EXPORT64(tgamma, p43, tgamma_p4)
-MATHRI_EXPORT64(tgamma, p44, tgamma_p4)
-MATHRI_EXPORT64(tgamma, p45, tgamma_p4)
-MATHRI_EXPORT64(tgamma, p46, tgamma_p4)
-MATHRI_EXPORT64(tgamma, p47, tgamma_p4)
-MATHRI_EXPORT64(tgamma, p48, tgamma_p4)
-MATHRI_EXPORT64(tgamma, p49, tgamma_p4)
-MATHRI_EXPORT64(tgamma, p50, tgamma_p4)
-MATHRI_EXPORT64(tgamma, p51, tgamma_p4)
+#if MATHRI_X86
+MATHRI_EXPORTS64(tgamma, p0, tgamma_p0)
+MATHRI_EXPORTV64(tgamma, p0, tgamma_cr)
+#else
+MATHRI_EXPORT64(tgamma, p0, tgamma_cr)
+#endif
+#if MATHRI_X86
+MATHRI_EXPORTS64(tgamma, p1, tgamma_p0)
+MATHRI_EXPORTV64(tgamma, p1, tgamma_cr)
+#else
+MATHRI_EXPORT64(tgamma, p1, tgamma_cr)
+#endif
+#if MATHRI_X86
+MATHRI_EXPORTS64(tgamma, p2, tgamma_p0)
+MATHRI_EXPORTV64(tgamma, p2, tgamma_cr)
+#else
+MATHRI_EXPORT64(tgamma, p2, tgamma_cr)
+#endif
+#if MATHRI_X86
+MATHRI_EXPORTS64(tgamma, p3, tgamma_p0)
+MATHRI_EXPORTV64(tgamma, p3, tgamma_cr)
+#else
+MATHRI_EXPORT64(tgamma, p3, tgamma_cr)
+#endif
+MATHRI_EXPORTS64(tgamma, p4, tgamma_p4)
+MATHRI_EXPORTV64(tgamma, p4, tgamma_cr)
+MATHRI_EXPORTS64(tgamma, p5, tgamma_p4)
+MATHRI_EXPORTV64(tgamma, p5, tgamma_cr)
+MATHRI_EXPORTS64(tgamma, p6, tgamma_p4)
+MATHRI_EXPORTV64(tgamma, p6, tgamma_cr)
+MATHRI_EXPORTS64(tgamma, p7, tgamma_p4)
+MATHRI_EXPORTV64(tgamma, p7, tgamma_cr)
+MATHRI_EXPORTS64(tgamma, p8, tgamma_p4)
+MATHRI_EXPORTV64(tgamma, p8, tgamma_cr)
+MATHRI_EXPORTS64(tgamma, p9, tgamma_p4)
+MATHRI_EXPORTV64(tgamma, p9, tgamma_cr)
+MATHRI_EXPORTS64(tgamma, p10, tgamma_p4)
+MATHRI_EXPORTV64(tgamma, p10, tgamma_cr)
+MATHRI_EXPORTS64(tgamma, p11, tgamma_p4)
+MATHRI_EXPORTV64(tgamma, p11, tgamma_cr)
+MATHRI_EXPORTS64(tgamma, p12, tgamma_p4)
+MATHRI_EXPORTV64(tgamma, p12, tgamma_cr)
+MATHRI_EXPORTS64(tgamma, p13, tgamma_p4)
+MATHRI_EXPORTV64(tgamma, p13, tgamma_cr)
+MATHRI_EXPORTS64(tgamma, p14, tgamma_p4)
+MATHRI_EXPORTV64(tgamma, p14, tgamma_cr)
+MATHRI_EXPORTS64(tgamma, p15, tgamma_p4)
+MATHRI_EXPORTV64(tgamma, p15, tgamma_cr)
+MATHRI_EXPORTS64(tgamma, p16, tgamma_p4)
+MATHRI_EXPORTV64(tgamma, p16, tgamma_cr)
+MATHRI_EXPORTS64(tgamma, p17, tgamma_p4)
+MATHRI_EXPORTV64(tgamma, p17, tgamma_cr)
+MATHRI_EXPORTS64(tgamma, p18, tgamma_p4)
+MATHRI_EXPORTV64(tgamma, p18, tgamma_cr)
+MATHRI_EXPORTS64(tgamma, p19, tgamma_p4)
+MATHRI_EXPORTV64(tgamma, p19, tgamma_cr)
+MATHRI_EXPORTS64(tgamma, p20, tgamma_p4)
+MATHRI_EXPORTV64(tgamma, p20, tgamma_cr)
+MATHRI_EXPORTS64(tgamma, p21, tgamma_p4)
+MATHRI_EXPORTV64(tgamma, p21, tgamma_cr)
+MATHRI_EXPORTS64(tgamma, p22, tgamma_p4)
+MATHRI_EXPORTV64(tgamma, p22, tgamma_cr)
+MATHRI_EXPORTS64(tgamma, p23, tgamma_p4)
+MATHRI_EXPORTV64(tgamma, p23, tgamma_cr)
+MATHRI_EXPORTS64(tgamma, p24, tgamma_p4)
+MATHRI_EXPORTV64(tgamma, p24, tgamma_cr)
+MATHRI_EXPORTS64(tgamma, p25, tgamma_p4)
+MATHRI_EXPORTV64(tgamma, p25, tgamma_cr)
+MATHRI_EXPORTS64(tgamma, p26, tgamma_p4)
+MATHRI_EXPORTV64(tgamma, p26, tgamma_cr)
+MATHRI_EXPORTS64(tgamma, p27, tgamma_p4)
+MATHRI_EXPORTV64(tgamma, p27, tgamma_cr)
+MATHRI_EXPORTS64(tgamma, p28, tgamma_p4)
+MATHRI_EXPORTV64(tgamma, p28, tgamma_cr)
+MATHRI_EXPORTS64(tgamma, p29, tgamma_p4)
+MATHRI_EXPORTV64(tgamma, p29, tgamma_cr)
+MATHRI_EXPORTS64(tgamma, p30, tgamma_p4)
+MATHRI_EXPORTV64(tgamma, p30, tgamma_cr)
+MATHRI_EXPORTS64(tgamma, p31, tgamma_p4)
+MATHRI_EXPORTV64(tgamma, p31, tgamma_cr)
+MATHRI_EXPORTS64(tgamma, p32, tgamma_p4)
+MATHRI_EXPORTV64(tgamma, p32, tgamma_cr)
+MATHRI_EXPORTS64(tgamma, p33, tgamma_p4)
+MATHRI_EXPORTV64(tgamma, p33, tgamma_cr)
+MATHRI_EXPORTS64(tgamma, p34, tgamma_p4)
+MATHRI_EXPORTV64(tgamma, p34, tgamma_cr)
+MATHRI_EXPORTS64(tgamma, p35, tgamma_p4)
+MATHRI_EXPORTV64(tgamma, p35, tgamma_cr)
+MATHRI_EXPORTS64(tgamma, p36, tgamma_p4)
+MATHRI_EXPORTV64(tgamma, p36, tgamma_cr)
+MATHRI_EXPORTS64(tgamma, p37, tgamma_p4)
+MATHRI_EXPORTV64(tgamma, p37, tgamma_cr)
+MATHRI_EXPORTS64(tgamma, p38, tgamma_p4)
+MATHRI_EXPORTV64(tgamma, p38, tgamma_cr)
+MATHRI_EXPORTS64(tgamma, p39, tgamma_p4)
+MATHRI_EXPORTV64(tgamma, p39, tgamma_cr)
+MATHRI_EXPORTS64(tgamma, p40, tgamma_p4)
+MATHRI_EXPORTV64(tgamma, p40, tgamma_cr)
+MATHRI_EXPORTS64(tgamma, p41, tgamma_p4)
+MATHRI_EXPORTV64(tgamma, p41, tgamma_cr)
+MATHRI_EXPORTS64(tgamma, p42, tgamma_p4)
+MATHRI_EXPORTV64(tgamma, p42, tgamma_cr)
+MATHRI_EXPORTS64(tgamma, p43, tgamma_p4)
+MATHRI_EXPORTV64(tgamma, p43, tgamma_cr)
+MATHRI_EXPORTS64(tgamma, p44, tgamma_p4)
+MATHRI_EXPORTV64(tgamma, p44, tgamma_cr)
+MATHRI_EXPORTS64(tgamma, p45, tgamma_p4)
+MATHRI_EXPORTV64(tgamma, p45, tgamma_cr)
+MATHRI_EXPORTS64(tgamma, p46, tgamma_p4)
+MATHRI_EXPORTV64(tgamma, p46, tgamma_cr)
+MATHRI_EXPORTS64(tgamma, p47, tgamma_p4)
+MATHRI_EXPORTV64(tgamma, p47, tgamma_cr)
+MATHRI_EXPORTS64(tgamma, p48, tgamma_p4)
+MATHRI_EXPORTV64(tgamma, p48, tgamma_cr)
+MATHRI_EXPORTS64(tgamma, p49, tgamma_p4)
+MATHRI_EXPORTV64(tgamma, p49, tgamma_cr)
+MATHRI_EXPORTS64(tgamma, p50, tgamma_p4)
+MATHRI_EXPORTV64(tgamma, p50, tgamma_cr)
+MATHRI_EXPORTS64(tgamma, p51, tgamma_p4)
+MATHRI_EXPORTV64(tgamma, p51, tgamma_cr)
 MATHRI_EXPORT32(lgammaf, cr, lgammaf_cr)
 MATHRI_EXPORT32(lgammaf, p0, lgammaf_p0)
 MATHRI_EXPORT32(lgammaf, p1, lgammaf_p0)
@@ -18874,58 +18942,110 @@ MATHRI_EXPORT32(lgammaf, p20, lgammaf_p0)
 MATHRI_EXPORT32(lgammaf, p21, lgammaf_p0)
 MATHRI_EXPORT32(lgammaf, p22, lgammaf_p0)
 MATHRI_EXPORT64(lgamma, cr, lgamma_cr)
-MATHRI_EXPORT64(lgamma, p0, lgamma_p0)
-MATHRI_EXPORT64(lgamma, p1, lgamma_p0)
-MATHRI_EXPORT64(lgamma, p2, lgamma_p0)
-MATHRI_EXPORT64(lgamma, p3, lgamma_p0)
-MATHRI_EXPORT64(lgamma, p4, lgamma_p0)
-MATHRI_EXPORT64(lgamma, p5, lgamma_p0)
-MATHRI_EXPORT64(lgamma, p6, lgamma_p0)
-MATHRI_EXPORT64(lgamma, p7, lgamma_p0)
-MATHRI_EXPORT64(lgamma, p8, lgamma_p0)
-MATHRI_EXPORT64(lgamma, p9, lgamma_p0)
-MATHRI_EXPORT64(lgamma, p10, lgamma_p0)
-MATHRI_EXPORT64(lgamma, p11, lgamma_p0)
-MATHRI_EXPORT64(lgamma, p12, lgamma_p0)
-MATHRI_EXPORT64(lgamma, p13, lgamma_p0)
-MATHRI_EXPORT64(lgamma, p14, lgamma_p0)
-MATHRI_EXPORT64(lgamma, p15, lgamma_p0)
-MATHRI_EXPORT64(lgamma, p16, lgamma_p0)
-MATHRI_EXPORT64(lgamma, p17, lgamma_p0)
-MATHRI_EXPORT64(lgamma, p18, lgamma_p0)
-MATHRI_EXPORT64(lgamma, p19, lgamma_p0)
-MATHRI_EXPORT64(lgamma, p20, lgamma_p0)
-MATHRI_EXPORT64(lgamma, p21, lgamma_p0)
-MATHRI_EXPORT64(lgamma, p22, lgamma_p0)
-MATHRI_EXPORT64(lgamma, p23, lgamma_p0)
-MATHRI_EXPORT64(lgamma, p24, lgamma_p0)
-MATHRI_EXPORT64(lgamma, p25, lgamma_p0)
-MATHRI_EXPORT64(lgamma, p26, lgamma_p0)
-MATHRI_EXPORT64(lgamma, p27, lgamma_p0)
-MATHRI_EXPORT64(lgamma, p28, lgamma_p0)
-MATHRI_EXPORT64(lgamma, p29, lgamma_p0)
-MATHRI_EXPORT64(lgamma, p30, lgamma_p0)
-MATHRI_EXPORT64(lgamma, p31, lgamma_p0)
-MATHRI_EXPORT64(lgamma, p32, lgamma_p0)
-MATHRI_EXPORT64(lgamma, p33, lgamma_p0)
-MATHRI_EXPORT64(lgamma, p34, lgamma_p0)
-MATHRI_EXPORT64(lgamma, p35, lgamma_p0)
-MATHRI_EXPORT64(lgamma, p36, lgamma_p0)
-MATHRI_EXPORT64(lgamma, p37, lgamma_p0)
-MATHRI_EXPORT64(lgamma, p38, lgamma_p0)
-MATHRI_EXPORT64(lgamma, p39, lgamma_p0)
-MATHRI_EXPORT64(lgamma, p40, lgamma_p0)
-MATHRI_EXPORT64(lgamma, p41, lgamma_p0)
-MATHRI_EXPORT64(lgamma, p42, lgamma_p0)
-MATHRI_EXPORT64(lgamma, p43, lgamma_p0)
-MATHRI_EXPORT64(lgamma, p44, lgamma_p0)
-MATHRI_EXPORT64(lgamma, p45, lgamma_p0)
-MATHRI_EXPORT64(lgamma, p46, lgamma_p0)
-MATHRI_EXPORT64(lgamma, p47, lgamma_p0)
-MATHRI_EXPORT64(lgamma, p48, lgamma_p0)
-MATHRI_EXPORT64(lgamma, p49, lgamma_p0)
-MATHRI_EXPORT64(lgamma, p50, lgamma_p0)
-MATHRI_EXPORT64(lgamma, p51, lgamma_p0)
+MATHRI_EXPORTS64(lgamma, p0, lgamma_cr)
+MATHRI_EXPORTV64(lgamma, p0, lgamma_p0)
+MATHRI_EXPORTS64(lgamma, p1, lgamma_cr)
+MATHRI_EXPORTV64(lgamma, p1, lgamma_p0)
+MATHRI_EXPORTS64(lgamma, p2, lgamma_cr)
+MATHRI_EXPORTV64(lgamma, p2, lgamma_p0)
+MATHRI_EXPORTS64(lgamma, p3, lgamma_cr)
+MATHRI_EXPORTV64(lgamma, p3, lgamma_p0)
+MATHRI_EXPORTS64(lgamma, p4, lgamma_cr)
+MATHRI_EXPORTV64(lgamma, p4, lgamma_p0)
+MATHRI_EXPORTS64(lgamma, p5, lgamma_cr)
+MATHRI_EXPORTV64(lgamma, p5, lgamma_p0)
+MATHRI_EXPORTS64(lgamma, p6, lgamma_cr)
+MATHRI_EXPORTV64(lgamma, p6, lgamma_p0)
+MATHRI_EXPORTS64(lgamma, p7, lgamma_cr)
+MATHRI_EXPORTV64(lgamma, p7, lgamma_p0)
+MATHRI_EXPORTS64(lgamma, p8, lgamma_cr)
+MATHRI_EXPORTV64(lgamma, p8, lgamma_p0)
+MATHRI_EXPORTS64(lgamma, p9, lgamma_cr)
+MATHRI_EXPORTV64(lgamma, p9, lgamma_p0)
+MATHRI_EXPORTS64(lgamma, p10, lgamma_cr)
+MATHRI_EXPORTV64(lgamma, p10, lgamma_p0)
+MATHRI_EXPORTS64(lgamma, p11, lgamma_cr)
+MATHRI_EXPORTV64(lgamma, p11, lgamma_p0)
+MATHRI_EXPORTS64(lgamma, p12, lgamma_cr)
+MATHRI_EXPORTV64(lgamma, p12, lgamma_p0)
+MATHRI_EXPORTS64(lgamma, p13, lgamma_cr)
+MATHRI_EXPORTV64(lgamma, p13, lgamma_p0)
+MATHRI_EXPORTS64(lgamma, p14, lgamma_cr)
+MATHRI_EXPORTV64(lgamma, p14, lgamma_p0)
+MATHRI_EXPORTS64(lgamma, p15, lgamma_cr)
+MATHRI_EXPORTV64(lgamma, p15, lgamma_p0)
+MATHRI_EXPORTS64(lgamma, p16, lgamma_cr)
+MATHRI_EXPORTV64(lgamma, p16, lgamma_p0)
+MATHRI_EXPORTS64(lgamma, p17, lgamma_cr)
+MATHRI_EXPORTV64(lgamma, p17, lgamma_p0)
+MATHRI_EXPORTS64(lgamma, p18, lgamma_cr)
+MATHRI_EXPORTV64(lgamma, p18, lgamma_p0)
+MATHRI_EXPORTS64(lgamma, p19, lgamma_cr)
+MATHRI_EXPORTV64(lgamma, p19, lgamma_p0)
+MATHRI_EXPORTS64(lgamma, p20, lgamma_cr)
+MATHRI_EXPORTV64(lgamma, p20, lgamma_p0)
+MATHRI_EXPORTS64(lgamma, p21, lgamma_cr)
+MATHRI_EXPORTV64(lgamma, p21, lgamma_p0)
+MATHRI_EXPORTS64(lgamma, p22, lgamma_cr)
+MATHRI_EXPORTV64(lgamma, p22, lgamma_p0)
+MATHRI_EXPORTS64(lgamma, p23, lgamma_cr)
+MATHRI_EXPORTV64(lgamma, p23, lgamma_p0)
+MATHRI_EXPORTS64(lgamma, p24, lgamma_cr)
+MATHRI_EXPORTV64(lgamma, p24, lgamma_p0)
+MATHRI_EXPORTS64(lgamma, p25, lgamma_cr)
+MATHRI_EXPORTV64(lgamma, p25, lgamma_p0)
+MATHRI_EXPORTS64(lgamma, p26, lgamma_cr)
+MATHRI_EXPORTV64(lgamma, p26, lgamma_p0)
+MATHRI_EXPORTS64(lgamma, p27, lgamma_cr)
+MATHRI_EXPORTV64(lgamma, p27, lgamma_p0)
+MATHRI_EXPORTS64(lgamma, p28, lgamma_cr)
+MATHRI_EXPORTV64(lgamma, p28, lgamma_p0)
+MATHRI_EXPORTS64(lgamma, p29, lgamma_cr)
+MATHRI_EXPORTV64(lgamma, p29, lgamma_p0)
+MATHRI_EXPORTS64(lgamma, p30, lgamma_cr)
+MATHRI_EXPORTV64(lgamma, p30, lgamma_p0)
+MATHRI_EXPORTS64(lgamma, p31, lgamma_cr)
+MATHRI_EXPORTV64(lgamma, p31, lgamma_p0)
+MATHRI_EXPORTS64(lgamma, p32, lgamma_cr)
+MATHRI_EXPORTV64(lgamma, p32, lgamma_p0)
+MATHRI_EXPORTS64(lgamma, p33, lgamma_cr)
+MATHRI_EXPORTV64(lgamma, p33, lgamma_p0)
+MATHRI_EXPORTS64(lgamma, p34, lgamma_cr)
+MATHRI_EXPORTV64(lgamma, p34, lgamma_p0)
+MATHRI_EXPORTS64(lgamma, p35, lgamma_cr)
+MATHRI_EXPORTV64(lgamma, p35, lgamma_p0)
+MATHRI_EXPORTS64(lgamma, p36, lgamma_cr)
+MATHRI_EXPORTV64(lgamma, p36, lgamma_p0)
+MATHRI_EXPORTS64(lgamma, p37, lgamma_cr)
+MATHRI_EXPORTV64(lgamma, p37, lgamma_p0)
+MATHRI_EXPORTS64(lgamma, p38, lgamma_cr)
+MATHRI_EXPORTV64(lgamma, p38, lgamma_p0)
+MATHRI_EXPORTS64(lgamma, p39, lgamma_cr)
+MATHRI_EXPORTV64(lgamma, p39, lgamma_p0)
+MATHRI_EXPORTS64(lgamma, p40, lgamma_cr)
+MATHRI_EXPORTV64(lgamma, p40, lgamma_p0)
+MATHRI_EXPORTS64(lgamma, p41, lgamma_cr)
+MATHRI_EXPORTV64(lgamma, p41, lgamma_p0)
+MATHRI_EXPORTS64(lgamma, p42, lgamma_cr)
+MATHRI_EXPORTV64(lgamma, p42, lgamma_p0)
+MATHRI_EXPORTS64(lgamma, p43, lgamma_cr)
+MATHRI_EXPORTV64(lgamma, p43, lgamma_p0)
+MATHRI_EXPORTS64(lgamma, p44, lgamma_cr)
+MATHRI_EXPORTV64(lgamma, p44, lgamma_p0)
+MATHRI_EXPORTS64(lgamma, p45, lgamma_cr)
+MATHRI_EXPORTV64(lgamma, p45, lgamma_p0)
+MATHRI_EXPORTS64(lgamma, p46, lgamma_cr)
+MATHRI_EXPORTV64(lgamma, p46, lgamma_p0)
+MATHRI_EXPORTS64(lgamma, p47, lgamma_cr)
+MATHRI_EXPORTV64(lgamma, p47, lgamma_p0)
+MATHRI_EXPORTS64(lgamma, p48, lgamma_cr)
+MATHRI_EXPORTV64(lgamma, p48, lgamma_p0)
+MATHRI_EXPORTS64(lgamma, p49, lgamma_cr)
+MATHRI_EXPORTV64(lgamma, p49, lgamma_p0)
+MATHRI_EXPORTS64(lgamma, p50, lgamma_cr)
+MATHRI_EXPORTV64(lgamma, p50, lgamma_p0)
+MATHRI_EXPORTS64(lgamma, p51, lgamma_cr)
+MATHRI_EXPORTV64(lgamma, p51, lgamma_p0)
   {"mathri_exp2f_in", "mathri_exp2f_in", 1, (mathri_fnptr)mathri_exp2f_in},
   {"mathri_exp2f_in", "mathri_exp2f_in", 4, (mathri_fnptr)mathri_exp2f_in_x4},
 #ifdef MATHRI_VEC256
