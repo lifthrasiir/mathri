@@ -32,7 +32,7 @@ On an Apple M4, `|x|, |y| ≤ 1`, measured as in [timings.md](timings.md) with t
 | `mathri_hypot_p49_x4` | 39.8 / 2.5<br>(39.8 / 2.5) | 141 / 31.6<br>(139 / 31.1) | 141 / 31.6<br>(139 / 31.1) | 141 / 31.5<br>(139 / 31.1) |
 | `mathri_hypot_p49_x8` | 41.3 / 2.8<br>(41.2 / 2.8) | 152 / 17.8<br>(150 / 17.7) | 151 / 17.7<br>(153 / 17.7) | 151 / 17.8<br>(153 / 17.7) |
 
-**To be measured again**: with FMA, `_in` and its SPMD versions, and `_p0`; with and without FMA, `_p45` and its SPMD versions, whose names run `mathri_hypot_p1` on the M4 now. `_p1` has no row yet.
+**To be measured again**: with FMA, `_in` and its SPMD versions, and `_p0`. `_p1` has no row yet.
 
 ### On a cloud x86 machine
 
@@ -77,8 +77,8 @@ Five programs (`Mathri.Registry.hypot`), and the interval version `mathri_hypot_
 |---|---|---|
 | `_cr` | `mathri_hypot_cr` | `Mathri.Hypot.F64.nFastFn_spec`; without FMA `Mathri.Hypot.F64.crFastFn_spec` |
 | `_p0` | `mathri_hypot_p0` | `Mathri.Hypot.F64.p0QFn_spec`; without FMA `Mathri.Hypot.F64.hypotP0_spec` |
-| `_p1` … `_p48` | `mathri_hypot_p1` | `Mathri.Hypot.F64.p1Fn_spec` |
-| `_p45` … `_p48` on x86 | `mathri_hypot_p45` | `Mathri.Hypot.F64.hypotP45_spec` |
+| `_p1` … `_p44` | `mathri_hypot_p1` | `Mathri.Hypot.F64.p1Fn_spec` |
+| `_p45` … `_p48` | `mathri_hypot_p45` | `Mathri.Hypot.F64.hypotP45_spec` |
 | `_p49` … `_p51` | `mathri_hypot_p49` | `Mathri.Hypot.F64.hypotP49_spec` |
 
 `mathri_hypot_cr` and `mathri_hypot_p0` use FMA; their FMA-free variants (`crNoFma` in `Mathri/Hypot/F64/CR/Gen.lean`, `p0NoFma` in `Mathri/Hypot/F64/P0/Gen.lean`) have the same names and promises. The other three use no FMA.
@@ -180,9 +180,9 @@ test of words, so that no square overflows), without FMA. The three roundings be
 one is the norm rounded, known from the words alone; the rest go to the program of `mathri_hypot_cr` without a fast path,
 called cold.
 
-It serves every name up to `_p48`, but for two on x86: the names from `_p45` on run `mathri_hypot_p45`, faster than eight
-square roots of AVX-512, and faster than `mathri_hypot_p1` on log-uniform arguments (on arguments near 1 its
-scalar and narrow versions are slower than `mathri_hypot_p1`); and without FMA `mathri_hypot_p0` serves the SPMD versions
+It serves every name up to `_p44`. The names from `_p45` on run `mathri_hypot_p45`, which has one path for finite arguments of any
+size: faster than `mathri_hypot_p1` on log-uniform arguments. On arguments near 1 it is slower, except in the
+eight lanes of AVX-512, whose square roots are slow. On x86 without FMA `mathri_hypot_p0` serves the SPMD versions
 of `_p1` to `_p44`, since without AVX2 GCC compares the lanes of two range tests one by one.
 
 ### Interval version
