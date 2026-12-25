@@ -319,7 +319,7 @@ theorem cnfG_dom {x : Binary32} {n : BitVec 64} (h : cnfG.evalP P0 (.cons n (.co
       exact (abs_lt.1 this).1
 
 /-- `RN(1 + x)`. -/
-private theorem add_one {x : Binary32} (fx : Mathri.F32.Fin32 x) (h : -1 < Mathri.F32.val x) :
+theorem add_one {x : Binary32} (fx : Mathri.F32.Fin32 x) (h : -1 < Mathri.F32.val x) :
     Fin64 (d64 0x3ff0000000000000 + extF x) ∧ |Mathri.F32.val x| ≤ 2 ^ (128 : ℤ) ∧
       |val (d64 0x3ff0000000000000 + extF x) - (1 + Mathri.F32.val x)| ≤ 1 / 2 ^ 53 * (1 + Mathri.F32.val x) + 1 / 2 ^ 200 ∧
       val (d64 0x3ff0000000000000 + extF x) = Model.roundAt fmt (1 + Mathri.F32.val x) ∧
