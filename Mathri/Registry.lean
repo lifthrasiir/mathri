@@ -202,6 +202,7 @@ public import Mathri.Atan2.F64.CR.ZInst
 public import Mathri.Atan2.F64.IN.Inst
 public import Mathri.Atan2.F64.IN.Z
 public import Mathri.Atan2.F64.P0.Inst
+public import Mathri.Atan2.F64.P0.XInst
 public import Mathri.Atan2.F64.P0.Z
 public import Mathri.Atan2.F64.P3.Row
 public import Mathri.Atan2.F64.P6.Row
@@ -2285,13 +2286,14 @@ def acos : Fam where
       (progV Atan.ofAcosCR Atan.F64.CR.Inst.acos_crNoFma Atan.F64.CR.Inst.acos_crNoFma_spmd),
     progV Atan.ofAcosCR Atan.F64.CR.Inst.acos_crNoFma Atan.F64.CR.Inst.acos_crNoFma_spmd]
 
-/-- `p6` and `p3` run on the rows of `atan2f_cr`, `p0` is the first stage of `cr`
-(docs/atan2.md). -/
+/-- `p6` and `p3` run on the rows of `atan2f_cr`, the scalar `p0` is the first stage of `cr`
+(docs/atan2.md); the SPMD `p0` is a program of its own. -/
 def atan2 : Fam where
   F := Atan2.atan2
   ladder := [prog Atan2.ofAtan2 Atan2.F64.P6.Row.atan2_p6,
     prog Atan2.ofAtan2 Atan2.F64.P3.Row.atan2_p3,
-    prog Atan2.ofAtan2 Atan2.F64.P0.Z.atan2_p0,
+    rungAt (.p 0) (prog Atan2.ofAtan2 Atan2.F64.P0.Z.atan2_p0)
+      (prog Atan2.ofAtan2 Atan2.F64.P0.XInst.atan2_p0),
     progV Atan2.ofAtan2CR Atan2.F64.CR.ZInst.atan2_cr Atan2.F64.CR.Inst.atan2_cr]
   ladderNoFma := [prog Atan2.ofAtan2 Atan2.F64.P0.Inst.atan2_p0NoFma,
     prog Atan2.ofAtan2CR Atan2.F64.CR.Inst.atan2_crNoFma]
