@@ -11,6 +11,7 @@ programs run the second path of `_cr`, `±(E/2 ∓ 1/(2E))`; elsewhere `slow`. N
 -/
 module
 
+public import Mathri.IR.Far
 public import Mathri.Sinh.F32.CR.TabSpec
 public import Mathri.Sinh.Spec
 import Mathri.F32.Class
@@ -55,7 +56,8 @@ theorem quadIR_evalM (T : List (BitVec 64)) (cosh : Bool) (m : Mode) (ux : BitVe
 
 /-- The function. -/
 def quadFn (T : List (BitVec 64)) (cosh : Bool) (slow : Fn1) (name : String) : Fn1 :=
-  fast2Fn range (quadIR T cosh) rangeB (bigIR cosh) slow name
+  ⟨name, .let_ (.bits (v# 0)) (branchIR range (quadIR T cosh) (branchIR rangeB (bigIR cosh)
+    (slow.far (slow.name.drop 7).toString (v# 1))))⟩
 
 /-! ## The kernel's error -/
 

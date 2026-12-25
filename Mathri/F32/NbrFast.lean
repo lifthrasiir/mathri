@@ -13,6 +13,7 @@ The kernels are those of the programs `Mathri.FastM.fast2Fn`, with a relative er
 -/
 module
 
+public import Mathri.IR.Far
 public import Mathri.Exp2.F32.CR.FastM
 public import Mathri.F32.NbrIR
 public import Mathri.IR.Cold
@@ -66,7 +67,7 @@ def nbrBranchIR (R : Range) (ker : Exp [.u32, .f32] .f64) (slow : Fn1I) (slowNam
 def nbrFast2Fn (R : Range) (ker : Exp [.u32, .f32] .f64) (R' : Range) (ker' : Exp [.u32, .f32] .f64)
     (slow : Fn1I) (slowName name : String) : Fn1I :=
   ⟨name, .let_ (.bits (v# 0)) (nbrBranchIR R ker slow slowName
-    (nbrBranchIR R' ker' slow slowName (slow.cold slowName (v# 1))))⟩
+    (nbrBranchIR R' ker' slow slowName (slow.far slowName (v# 1))))⟩
 
 /-- The model of one fast path. -/
 def nbrBranchF (R : Range) (K : Binary32 → Binary64) (slow els : Binary32 → Binary32 × Binary32)
@@ -99,7 +100,7 @@ theorem nbrFast2Fn_run {R R' : Range} {ker ker' : Exp [.u32, .f32] .f64} {K K' :
     (nbrFast2Fn R ker R' ker' slow slowName name).run x =
       nbrBranchF R K slow.run (nbrBranchF R' K' slow.run slow.run) x := by
   have h := nbrBranchIR_eval R hK slow slowName x (nbrBranchIR_eval R' hK' slow slowName x
-    (els := slow.cold slowName (v# 1)) (elsF := slow.run) rfl)
+    (els := slow.far slowName (v# 1)) (elsF := slow.run) rfl)
   exact Prod.ext (congrArg (fun p => p.1) h) (congrArg (fun p => p.2.1) h)
 
 /-! ## The proof -/
