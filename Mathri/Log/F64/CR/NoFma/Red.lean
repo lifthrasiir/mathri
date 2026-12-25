@@ -7,7 +7,7 @@ The front of `Mathri.Log.F64.CR.FastRed` without FMA, on the same tables:
     lo = kk·CL + Ll[j]
 
 `lfRedN_spec`: `v` and `s` have the values of the front with FMA, and `lo` is as close, within
-`3·2^-75·|s|` (`Mathri.Log.LFPre`).
+`3·2^-75·|s|` (`Mathri.Log.LFN.LFPre`).
 -/
 module
 
@@ -18,7 +18,7 @@ import Mathri.F64.Exact
 
 @[expose] public section
 
-namespace Mathri.Log
+namespace Mathri.Log.LFN
 
 open Mathri.IR Mathri.F64 Mathri.Log2 Mathri.NoFma FloatLib.Floats
 open FloatLib.Floats.Formats.BinaryInterchange
@@ -311,4 +311,4 @@ theorem lfRedN_spec {P : LFWords} {L : ℝ} (hL1 : 69 / 100 ≤ L) (hL2 : L ≤ 
   · exact ⟨s1, lo_real hL1 hL2 hx hm (by rw [Rnd, vlo]; exact rn_err _)
       (by rw [Rnd, vlo']; exact rn_err _) s1 s2 s3⟩
 
-end Mathri.Log
+end Mathri.Log.LFN

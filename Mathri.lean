@@ -2891,6 +2891,7 @@ public import Mathri.Log.F64.P26.NoFma
 public import Mathri.Log.F64.P3.Gen
 public import Mathri.Log.F64.P3.NoFma
 public import Mathri.Log.F64.P3.GenNoFma
+public import Mathri.Log.F64.PnFn
 public import Mathri.Log.F64.PnKer
 public import Mathri.Log.F64.PnPoly
 public import Mathri.Log.F64.PnReal
@@ -4230,6 +4231,7 @@ public import Mathri.Log.F32.P5.Gen
 public import Mathri.Log.F32.PnFn
 public import Mathri.Log.F32.PnKer
 public import Mathri.Log.F32.PnReal
+public import Mathri.Log.F32.PnStep
 public import Mathri.Log.F32.PnRed
 public import Mathri.Log10.F32.CR.GenFma
 public import Mathri.Log10.F32.CR.LK.Data

@@ -11,7 +11,7 @@ public import Mathri.Log.F64.CR.FastKer
 
 @[expose] public section
 
-namespace Mathri.Log
+namespace Mathri.Log.LFN
 
 open Mathri.IR Mathri.F64 Mathri.Log2 Mathri.NoFma FloatLib.Floats
 open FloatLib.Floats.Formats.BinaryInterchange
@@ -123,7 +123,7 @@ structure LFAllN (P : LFWords) (N : LFWordsN) (L : ℝ) : Prop where
   width : LFWidth { P with cE := N.cE } L
 
 /-- The polynomial of an instance with FMA, for the constant `E` of the test without. -/
-theorem LFPoly.noFma {P : LFWords} {G : ℝ → ℝ} {κ B φ cE p0 p1 p2 p3 p4 p5 : ℚ}
+theorem _root_.Mathri.Log.LFPoly.noFma {P : LFWords} {G : ℝ → ℝ} {κ B φ cE p0 p1 p2 p3 p4 p5 : ℚ}
     (h : LFPoly P G κ B φ cE p0 p1 p2 p3 p4 p5) {E : Nat} (κ' cE' : ℚ)
     (hE : (decodes E (cE' / 2 ^ 53) && decide (0 ≤ κ') && decide (cE' ≤ 16) &&
       decide (52 / 10 * B + (φ + κ') + 1 / 100 ≤ 99 / 100 * cE')) = true) :
@@ -173,4 +173,4 @@ theorem lfCoreN_near {e : Bool} {P : LFWords} {N : LFWordsN} {L : ℝ} (hP : LFA
   exact ⟨_, _, _, lfNear_of fh fl fv2 fE wE hL2 hB0 hB1 hφ hc1 hc (hP.width.le wE) (lf_vv h.hv).1
     (lf_vv h.hv).2 h.hvM h.hM0 hM1 (mul_self_nn fv2) rv2 rh c1 c2⟩
 
-end Mathri.Log
+end Mathri.Log.LFN

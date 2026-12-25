@@ -46,6 +46,87 @@ structure LNInstN (P : LR64Words) (C : List (BitVec 64)) (Q : LRQ) (L : ℝ) (Ll
 def lnOneOKN (P : LR64Words) (C : List (BitVec 64)) (Q : LRQ) : Bool :=
   ExecFloat.Binary.toNatBits (lnFastN P C Q (d64 wOne64)) == 0
 
+/-- **The bound**, on real numbers, from the roundings: `y` against `Y = log X/L`, by the cases of `k`. -/
+private theorem ln_boundN {L Lhi φ B z r t c c0 ws w w2 q Q s a y X Y : ℝ} {k : ℤ} (hL1 : 69 / 100 ≤ L)
+    (hL2 : L ≤ 24 / 10) (hLhi : L ≤ Lhi) (hφ0 : 0 ≤ φ) (hφ1 : φ ≤ 1 / 2 ^ 20)
+    (hac1 : 54 / 10 / 2 ^ 53 + 102 / 100 * φ * Lhi ≤ B) (hac2 : 61 / 10 / 2 ^ 53 + φ * Lhi / 100 ≤ B)
+    (hcL : |c * L - Real.log 2| ≤ 27 / 100 / 2 ^ 53) (htb : |t| ≤ 1)
+    (hln : |t * L + Real.log r| ≤ |t| / 2 ^ 61) (hz7 : 7 / 10 ≤ z) (hz141 : z ≤ 141 / 100)
+    (hzx : z * 2 ^ k = X) (hwsd : ws = z * r - 1) (hwsb : |ws| ≤ 1 / 1010)
+    (hcase : (r = 1 ∧ t = 0) ∨ (|ws| ≤ 101 / 100 * |Real.log z| ∧ 1 / 2100 ≤ |Real.log z|))
+    (hs0 : (k : ℝ) = 0 → s = t) (es : |s - (k * c + t)| ≤ 101 / 100 / 2 ^ 53 * |(k : ℝ) * c| + 1 / 2 ^ 53 * |(k : ℝ) * c + t| + 3 * (1 / 2 ^ 1075))
+    (ew : |w - ws| ≤ 21 / 10 / 2 ^ 53 * |ws| + 1 / 2 ^ 1075) (hwb : |w| ≤ 1 / 1000)
+    (ew2 : |w2 - w * w| ≤ 1 / 2 ^ 53 * |w * w| + 1 / 2 ^ 1075) (eq : |q - Q| ≤ 4 / 2 ^ 53) (hQ : |Q| ≤ 1)
+    (eA : |a - (w * c0 + s)| ≤ 101 / 100 / 2 ^ 53 * |w * c0| + 1 / 2 ^ 53 * |w * c0 + s| + 3 * (1 / 2 ^ 1075))
+    (ey : |y - (w2 * q + a)| ≤ 101 / 100 / 2 ^ 53 * |w2 * q| + 1 / 2 ^ 53 * |w2 * q + a| + 3 / 2 ^ 1075)
+    (hP : |w * (c0 + w * Q) - Real.log (1 + w) / L| ≤ φ * |w|)
+    (hYS : Y = (k * Real.log 2 - Real.log r) / L + Real.log (1 + ws) / L)
+    (hlY : L * |Y| = |Real.log X|) (hY54 : 1 / 2 ^ 54 ≤ L * |Y|) : |y - Y| ≤ B * |Y| := by
+  have hL0 : 0 < L := by linarith only [hL1]
+  have hwlog := ln_abs_le_log hwsb
+  have hη : (1 : ℝ) / 2 ^ 1075 ≤ 1 / 2 ^ 1000 := by norm_num
+  have hη0 : (0 : ℝ) ≤ 1 / 2 ^ 1075 := by norm_num
+  have hG0 := abs_nonneg Y
+  have hLY : L * |Y| ≤ 24 / 10 * |Y| := mul_le_mul_of_nonneg_right hL2 hG0
+  have hww : |w| ≤ 1001 / 1000 * |ws| + 1 / 2 ^ 1075 := by
+    have := abs_sub_abs_le_abs_sub w ws; linarith only [this, ew, abs_nonneg ws]
+  have hpY : ∀ {β : ℝ}, β ≤ B → β * |Y| ≤ B * |Y| := fun h =>
+    mul_le_mul_of_nonneg_right h hG0
+  have hφL : (φ : ℝ) * (L * |Y|) ≤ φ * Lhi * |Y| := by
+    have := mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hLhi hG0) hφ0
+    linarith only [this]
+  by_cases hk0 : k = 0
+  · -- `k = 0`: `|ws| ≤ 1.012·L·|Y|`, `s` within `2^-60·|Y|`
+    have hk0' : (k : ℝ) = 0 := by rw [hk0]; norm_num
+    have hxz : X = z := by rw [← hzx, hk0]; simp
+    have hvs : s = t := hs0 hk0'
+    have hw1 : |ws| ≤ 1011 / 1000 * (L * |Y|) := by
+      rcases hcase with ⟨r1, -⟩ | ⟨h, -⟩
+      · have : 1 + ws = X := by rw [hwsd, hxz, r1]; ring
+        rw [this, ← hlY] at hwlog
+        linarith only [hwlog, hY54]
+      · rw [← hxz, ← hlY] at h; linarith only [h, hY54]
+    have hσ : |s - (k * Real.log 2 - Real.log r) / L| ≤ 2 / 2 ^ 60 * |Y| := by
+      rcases hcase with ⟨r1, t0⟩ | -
+      · rw [hvs, hk0', t0, r1]; simp
+      · have e : s - (k * Real.log 2 - Real.log r) / L = (t * L + Real.log r) / L := by
+          rw [hvs, hk0']; field_simp; ring
+        rw [e]
+        exact ln_t_zero hL1 hln (by rw [hYS, hk0']; field_simp; ring) hwsb hw1 hY54
+    have hwX : |ws| / L ≤ 1011 / 1000 * |Y| := by
+      rw [div_le_iff₀ hL0]; linarith only [hw1]
+    have hsum := ln_sumNF hη0 hL1 hL2 hYS hσ ew hwb (hwsb.trans (by norm_num)) ew2 eq hQ eA (by rw [show 3 / 2 ^ 1075 = 3 * (1 / 2 ^ 1075 : ℝ) by ring] at ey; exact ey) hφ1 hP
+    have hφw : (φ : ℝ) * |w| ≤ 1013 / 1000 * (φ * Lhi * |Y|) + 1 / 2 ^ 1075 := by
+      have h2 := mul_le_mul_of_nonneg_left hww hφ0
+      have h3 := mul_le_mul_of_nonneg_left hw1 hφ0
+      have h4 := mul_le_mul_of_nonneg_right hφ1 hη0
+      have h5 : 0 ≤ (φ : ℝ) * (L * |Y|) := mul_nonneg hφ0 (mul_nonneg hL0.le hG0)
+      linarith only [h2, h3, h4, h5, hφL, hη0]
+    have h0 : 0 ≤ (φ : ℝ) * Lhi * |Y| :=
+      mul_nonneg (mul_nonneg hφ0 (hL0.le.trans hLhi)) hG0
+    refine le_trans ?_ (hpY hac1)
+    linarith only [hsum, hwX, hφw, h0, hY54, hLY, hη]
+  · -- `k ≠ 0`: `L·|Y| ≥ 0.33·|k|`
+    have hk1 : (1 : ℝ) ≤ |(k : ℝ)| := by
+      rw [← Int.cast_abs]; exact_mod_cast Int.one_le_abs hk0
+    have hG : 33 / 100 * |(k : ℝ)| ≤ L * |Y| := by
+      rw [hlY]; exact ln_log_size hz7 hz141 hzx hk1
+    have hlw := ln_ws_small hL0 hwsb
+    have hσ := lnS_farN hL1 hk1 hcL htb hln hYS hG hlw es
+    have hsum := ln_sumNF hη0 hL1 hL2 hYS hσ ew hwb (hwsb.trans (by norm_num)) ew2 eq hQ eA (by rw [show 3 / 2 ^ 1075 = 3 * (1 / 2 ^ 1075 : ℝ) by ring] at ey; exact ey) hφ1 hP
+    have hw1 : |ws| ≤ 31 / 10000 * (L * |Y|) := by linarith only [hwsb, hG, hk1]
+    have hwX : |ws| / L ≤ 31 / 10000 * |Y| := by rw [div_le_iff₀ hL0]; linarith only [hw1]
+    have hφw : (φ : ℝ) * |w| ≤ 32 / 10000 * (φ * Lhi * |Y|) + 1 / 2 ^ 1075 := by
+      have h2 := mul_le_mul_of_nonneg_left hww hφ0
+      have h3 := mul_le_mul_of_nonneg_left hw1 hφ0
+      have h4 := mul_le_mul_of_nonneg_right hφ1 hη0
+      have h5 : 0 ≤ (φ : ℝ) * (L * |Y|) := mul_nonneg hφ0 (mul_nonneg hL0.le hG0)
+      linarith only [h2, h3, h4, h5, hφL, hη0]
+    have h0 : 0 ≤ (φ : ℝ) * Lhi * |Y| :=
+      mul_nonneg (mul_nonneg hφ0 (hL0.le.trans hLhi)) hG0
+    refine le_trans ?_ (hpY hac2)
+    linarith only [hsum, hwX, hφw, h0, hY54, hLY, hη]
+
 set_option maxHeartbeats 1000000 in
 set_option maxRecDepth 8000 in
 /-- **The fast path**: within `2^p` ulp of `log_b x` on every positive normal `x`. -/
@@ -197,109 +278,14 @@ theorem lnFastN_spec {P : LR64Words} {C : List (BitVec 64)} {Q : LRQ} {L : ℝ} 
   simp only [List.map_cons, hornR] at hP
   have hlY : L * |Y| = |Real.log (val x)| := by
     rw [hYd, abs_div, abs_of_pos hL0]; field_simp
-  have hwlog := ln_abs_le_log hwsb
-  have hη : (1 : ℝ) / 2 ^ 1075 ≤ 1 / 2 ^ 1000 := by norm_num
-  have hη0 : (0 : ℝ) ≤ 1 / 2 ^ 1075 := by norm_num
-  have hG0 := abs_nonneg Y
   -- the size of `log x`
   have hY54 : 1 / 2 ^ 54 ≤ L * |Y| := by
     rw [hlY]; exact abs_log_ge hx (lt_of_lt_of_le (two_zpow_pos _) hn) hx1
-  have hLY : L * |Y| ≤ 24 / 10 * |Y| := mul_le_mul_of_nonneg_right hL2 hG0
-  -- `w` against `ws`, relative
-  have hww : |val w| ≤ 1001 / 1000 * |ws| + 1 / 2 ^ 1075 := by
-    have := abs_sub_abs_le_abs_sub (val w) ws; linarith only [this, ew, abs_nonneg ws]
   -- the bound
-  have hR : |val y - Y| ≤ 2 ^ p / 2 ^ 53 * |Y| := by
-    have hpY : ∀ {β : ℝ}, β ≤ 2 ^ p / 2 ^ 53 → β * |Y| ≤ 2 ^ p / 2 ^ 53 * |Y| := fun h =>
-      mul_le_mul_of_nonneg_right h hG0
-    have hφL : (φ : ℝ) * (L * |Y|) ≤ φ * Lhi * |Y| := by
-      have := mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hI.hL.2 hG0) hφ0
-      linarith only [this]
-    by_cases hk0 : k = 0
-    · -- `k = 0`: `|ws| ≤ 1.012·L·|Y|`, `s` within `2^-60·|Y|`
-      have hk0' : (k : ℝ) = 0 := by rw [hk0]; norm_num
-      have hxz : val x = z := by rw [← hzx, hk0]; simp
-      have hvs : val s = t := by
-        exact hs0 hk0'
-      have hw1 : |ws| ≤ 1011 / 1000 * (L * |Y|) := by
-        rcases hcase with ⟨r1, -⟩ | ⟨h, -⟩
-        · have : 1 + ws = val x := by rw [hwsd, hxz, r1]; push_cast; ring
-          rw [this, ← hlY] at hwlog
-          linarith only [hwlog, hY54]
-        · rw [← hxz, ← hlY] at h; linarith only [h, hY54]
-      have hσ : |val s - (k * Real.log 2 - Real.log r) / L| ≤ 2 / 2 ^ 60 * |Y| := by
-        rcases hcase with ⟨r1, t0⟩ | -
-        · rw [hvs, hk0', t0, r1]; simp
-        · have e : val s - (k * Real.log 2 - Real.log r) / L = (t * L + Real.log r) / L := by
-            rw [hvs, hk0']; field_simp; ring
-          rw [e, abs_div, abs_of_pos hL0, div_le_iff₀ hL0]
-          have ht2 : |(t : ℝ)| * L ≤ 21 / 10 * (L * |Y|) + |(t : ℝ)| / 2 ^ 61 := by
-            have e2 : (t : ℝ) * L = (t * L + Real.log r) + (Y * L - Real.log (1 + ws)) := by
-              rw [hYS, hk0']; field_simp; ring
-            have a1 := abs_add_le ((t : ℝ) * L + Real.log r) (Y * L - Real.log (1 + ws))
-            rw [← e2, abs_mul, abs_of_pos hL0] at a1
-            have a2 := abs_sub (Y * L) (Real.log (1 + ws))
-            rw [abs_mul, abs_of_pos hL0] at a2
-            have a3 := log_one_add_sub (a := ws) (b := 0) (W := 1 / 1000)
-              (hwsb.trans (by norm_num)) (by simp) (by norm_num)
-            rw [add_zero, Real.log_one, sub_zero, sub_zero, le_div_iff₀ (by norm_num)] at a3
-            linarith only [a1, a2, a3, hln, hw1, hY54]
-          have ht3 : |(t : ℝ)| ≤ 31 / 10 * (L * |Y|) := by
-            have := mul_le_mul_of_nonneg_left hL1 (abs_nonneg (t : ℝ)); linarith only [ht2, this, hY54]
-          linarith only [hln, ht3, hY54]
-      have hwX : |ws| / L ≤ 1011 / 1000 * |Y| := by
-        rw [div_le_iff₀ hL0]; linarith only [hw1]
-      have hsum := ln_sumNF hη0 hL1 hL2 hYS hσ ew hwb (hwsb.trans (by norm_num)) ew2 eq hQ eA (by rw [show 3 / 2 ^ 1075 = 3 * (1 / 2 ^ 1075 : ℝ) by ring] at ey; exact ey) hφ1 hP
-      have hφw : (φ : ℝ) * |val w| ≤ 1013 / 1000 * (φ * Lhi * |Y|) + 1 / 2 ^ 1075 := by
-        have h2 := mul_le_mul_of_nonneg_left hww hφ0
-        have h3 := mul_le_mul_of_nonneg_left hw1 hφ0
-        have h4 := mul_le_mul_of_nonneg_right hφ1 hη0
-        have h5 : 0 ≤ (φ : ℝ) * (L * |Y|) := mul_nonneg hφ0 (mul_nonneg hL0.le hG0)
-        linarith only [h2, h3, h4, h5, hφL, hη0]
-      have h0 : 0 ≤ (φ : ℝ) * Lhi * |Y| :=
-        mul_nonneg (mul_nonneg hφ0 (hL0.le.trans hI.hL.2)) hG0
-      refine le_trans ?_ (hpY hac1)
-      linarith only [hsum, hwX, hφw, h0, hY54, hLY, hη]
-    · -- `k ≠ 0`: `L·|Y| ≥ 0.33·|k|`
-      have hk1 : (1 : ℝ) ≤ |(k : ℝ)| := by
-        rw [← Int.cast_abs]; exact_mod_cast Int.one_le_abs hk0
-      have hG : 33 / 100 * |(k : ℝ)| ≤ L * |Y| := by
-        rw [hlY, ← hzx, Real.log_mul hz0.ne' (zpow_ne_zero _ (by norm_num)), Real.log_zpow, add_comm]
-        have h := abs_sub_abs_le_abs_sub ((k : ℝ) * Real.log 2) (-Real.log z)
-        rw [abs_neg, sub_neg_eq_add, abs_mul,
-          abs_of_pos (by linarith only [Real.log_two_gt_d9] : (0 : ℝ) < Real.log 2)] at h
-        have hlz : |Real.log z| ≤ 3570 / 10000 := by
-          have l07 : Real.log (7 / 10) ≤ Real.log z := Real.log_le_log (by norm_num) hz7
-          have l14 : Real.log z ≤ Real.log (141 / 100) := Real.log_le_log hz0 hz141
-          have b1 := (Mathri.Real.log_mem_logSeries (7 / 10) (by norm_num) 41).1
-          have b2 := (Mathri.Real.log_mem_logSeries (141 / 100) (by norm_num) 41).2
-          have c1 : (-3570 / 10000 : ℚ) ≤ (logE 41 (7 / 10)).lo := by decide +kernel
-          have c2 : (logE 41 (141 / 100)).hi ≤ (3570 / 10000 : ℚ) := by decide +kernel
-          replace c1 := cast c1; replace c2 := cast c2
-          unfold logE at c1 c2
-          push_cast at b1 b2 c1 c2
-          rw [abs_le]; constructor <;> linarith only [l07, l14, b1, b2, c1, c2]
-        have := mul_le_mul_of_nonneg_left Real.log_two_gt_d9.le (abs_nonneg (k : ℝ))
-        linarith only [h, hlz, this, hk1]
-      have hlw : |Real.log (1 + ws) / L| * L ≤ 1 / 1000 := by
-        rw [abs_div, abs_of_pos hL0, div_mul_cancel₀ _ hL0.ne']
-        have a3 := log_one_add_sub (a := ws) (b := 0) (W := 1 / 1010) hwsb (by simp) (by norm_num)
-        rw [add_zero, Real.log_one, sub_zero, sub_zero, le_div_iff₀ (by norm_num)] at a3
-        linarith only [a3, hwsb]
-      have hσ := lnS_farN hL1 hk1 hcL htb hln hYS hG hlw es
-      have hsum := ln_sumNF hη0 hL1 hL2 hYS hσ ew hwb (hwsb.trans (by norm_num)) ew2 eq hQ eA (by rw [show 3 / 2 ^ 1075 = 3 * (1 / 2 ^ 1075 : ℝ) by ring] at ey; exact ey) hφ1 hP
-      have hw1 : |ws| ≤ 31 / 10000 * (L * |Y|) := by linarith only [hwsb, hG, hk1]
-      have hwX : |ws| / L ≤ 31 / 10000 * |Y| := by rw [div_le_iff₀ hL0]; linarith only [hw1]
-      have hφw : (φ : ℝ) * |val w| ≤ 32 / 10000 * (φ * Lhi * |Y|) + 1 / 2 ^ 1075 := by
-        have h2 := mul_le_mul_of_nonneg_left hww hφ0
-        have h3 := mul_le_mul_of_nonneg_left hw1 hφ0
-        have h4 := mul_le_mul_of_nonneg_right hφ1 hη0
-        have h5 : 0 ≤ (φ : ℝ) * (L * |Y|) := mul_nonneg hφ0 (mul_nonneg hL0.le hG0)
-        linarith only [h2, h3, h4, h5, hφL, hη0]
-      have h0 : 0 ≤ (φ : ℝ) * Lhi * |Y| :=
-        mul_nonneg (mul_nonneg hφ0 (hL0.le.trans hI.hL.2)) hG0
-      refine le_trans ?_ (hpY hac2)
-      linarith only [hsum, hwX, hφw, h0, hY54, hLY, hη]
+  have hR : |val y - Y| ≤ 2 ^ p / 2 ^ 53 * |Y| :=
+    ln_boundN hL1 hL2 hI.hL.2 hφ0 hφ1 hac1 hac2 hcL htb hln hz7 hz141 hzx hwsd hwsb
+      (hcase.imp_left fun h => ⟨by rw [h.1]; norm_num, by rw [h.2]; norm_num⟩) hs0 es ew hwb ew2 eq hQ
+      eA ey hP hYS hlY hY54
   rw [zpow_natCast]
   have hul := ulp_ge Y
   rw [show (2 : ℝ) ^ (-53 : ℤ) = 1 / 2 ^ 53 by norm_num] at hul

@@ -17,6 +17,7 @@ public import Mathri.Log1p.F64.NoFma.End
 namespace Mathri.Log1p
 
 open Mathri.IR Mathri.F64 Mathri.Log Mathri.Log2 FloatLib.Floats
+open Mathri.Log.LFN (lfHLN)
 
 /-! ## The Lean model -/
 

@@ -15,7 +15,7 @@ public import Mathri.Log.F64.CR.NoFma.Data
 
 namespace Mathri.Log.F64.CR.Gen
 
-open Mathri.Log Mathri.Log.F64.CR
+open Mathri.Log Mathri.Log.LFN Mathri.Log.F64.CR
 
 /-- The correctly rounded function. -/
 def cr : CertifiedLogCR where

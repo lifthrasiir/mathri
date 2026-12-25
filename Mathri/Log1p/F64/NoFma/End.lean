@@ -24,6 +24,7 @@ import Mathri.Log2.F64.Kernel
 namespace Mathri.Log
 
 open Mathri.F64 Mathri.Log2 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
+open Mathri.Log.LFN (lfQN lfHLN)
 
 set_option exponentiation.threshold 2000
 

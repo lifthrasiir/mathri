@@ -12,7 +12,7 @@ import Mathri.Real.Log2
 
 namespace Mathri.Log10.F64.CR.NoFma.Data
 
-open Mathri.Log Mathri.F64 Mathri.Log10.F64.CR
+open Mathri.Log Mathri.Log.LFN Mathri.F64 Mathri.Log10.F64.CR
 
 def N : LFWordsN where
   c0h := 0x3fdbcb7b18000000
