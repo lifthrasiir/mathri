@@ -24,13 +24,23 @@ On an Apple M4, `|x| ≤ π/2`, measured as in [timings.md](timings.md), latency
 | `mathri_exp2m1f_p14_x8` | 45.1 / 1.8<br>(52.6 / 1.8) | 134 / 9.5<br>(139 / 9.4) | 134 / 9.6<br>(139 / 9.4) | 134 / 9.5<br>(139 / 9.4) |
 | `mathri_exp2m1f_p14_x16` | 48.0 / 1.6<br>(57.1 / 1.6) | 184 / 9.7<br>(184 / 9.7) | 184 / 9.7<br>(184 / 9.8) | 184 / 9.7<br>(183 / 9.7) |
 
-The round-to-nearest cells with FMA of `p0`, `in` and the scalar `p3`, and the directed cells with FMA of `p0`, `p3` and `p14`, were measured on the programs before the [binary64 kernel](#p0-with-fma) below: to be measured again.
+The round-to-nearest cells of `p0`, `in` and the scalar `p3`, with FMA and without, those of `cr` without FMA, and the directed cells of `p0`, `p3` and `p14` were measured on the programs before the [binary64 kernel](#p0) below: to be measured again.
 
 On x86-64 (a Xeon at 2.1 GHz, a shared virtual machine; clang 18, `-O3 -march=native`; ns, latency / throughput, in round-to-nearest), before and after the binary64 kernel: `p0` (it ran `cr`) → 10.0 / 1.8, `in` 21.7 / 6.4 → 13.4 / 4.7, with `cr` at 10.1 / 2.2 and `p3` before at 10.4 / 1.8.
 
+Built for plain x86-64 (SSE2, `MATHRI_FMA=0`), in round-to-nearest, before and after (`p3` before at 11.7 / 2.4):
+
+| | scalar | `_x4` |
+|---|---|---|
+| `cr` | 17.6 / 3.8 → 12.0 / 3.5 | 24.5 / 3.9 → 15.4 / 2.2 |
+| `p0` (it ran `cr`) | 17.6 / 3.8 → 10.4 / 2.2 | 24.5 / 3.9 → 13.4 / 1.6 |
+| `in` | 21.3 / 6.4 → 13.6 / 4.9 | 31.5 / 5.4 → 18.5 / 3.4 |
+
+In the directed modes `p0` pays for a test of the rounding mode that it did not have: with FMA its latency is the same and throughput about 10% worse (2.2 → 2.5), `_x4`, `_x8` and `_x16` 28% to 46% better; without FMA latency is within 5% and throughput up to 11% worse.
+
 ## Programs
 
-`mathri_exp2m1f_cr` and the `p0` program run one binary64 kernel, with no FMA, every operation in the caller's mode, and differ only in the last rounding and the exceptions (`Mathri/Exp2m1/F32/`). Neither uses FMA: each program is the same in the FMA-free build and serves both ladders. `mathri_exp2m1f_p3` and `mathri_exp2m1f_p14` compute in binary32 ([below](#p3-and-p14)). With `d = x` in binary64:
+`mathri_exp2m1f_cr` and the `p0` program run one binary64 kernel, with no FMA, every operation in the caller's mode, and differ only in the last rounding and the exceptions (`Mathri/Exp2m1/F32/`). Neither uses FMA. (This is the `p0` program of [below](#the-older-p0), the slow path of the public `p0`; `cr` runs a kernel of its own first, [with FMA and without](#correct-rounding).) `mathri_exp2m1f_p3` and `mathri_exp2m1f_p14` compute in binary32 ([below](#p3-and-p14)). With `d = x` in binary64:
 
     |x| < 2^-7:   y = d·C1H + d·(C1L + d·P2(d))        C1H + C1L ≈ log 2, d·C1H exact
     otherwise:    s = d + 1.5·2^46,  r = d - (s - 1.5·2^46)   (s - 1.5·2^46 = k/64, r exact)
@@ -53,9 +63,9 @@ The kernel's error, in any mode (`Mathri.Exp2m1.kerM_err`):
 - `|x| < 2^-7`: `d·C1H` is exact (`C1H` has 28 bits, `d` 24), and the polynomial, checked against Taylor's of degree 7 on `|z| ≤ 1/64` (`Poly7OK`, `poly_tiny`), with its roundings is within `2^-56·|2^x - 1|` (`tiny_core`): `y` within `2^-51·|2^x - 1|` (`tinyM_spec`).
 - `2^-7 ≤ |x|`, `-25 ≤ x < 128`: `r` is exact and at most `1/128` (`red_exact`), `q` within `2·2^-52·|r|` of `2^r - 1` (`qM_spec`), the table within `2^-100` relatively, and `th - 1` exact for `x < 0` (Sterbenz) or the larger of the two terms: `y` within `2^-47·|2^x - 1|` (`mainM_spec`, `main_real`). At an integer `x` from `-25` to `53`, `r = 0` and `y = 2^x - 1` exactly (`mainM_int`).
 
-### `p0` with FMA
+### `p0`
 
-`mathri_exp2m1f_p0_tab` (`Mathri.Exp2m1.F32.P0.GenTab`; the public `p0` with FMA, and the scalar `p3`) computes in binary64 on the reduction and the table of the binary64 `p9` ([exp2m1.md](exp2m1.md#the-fast-paths)), with a polynomial of degree 3, and rounds once (`Mathri/Exp2m1/F32/WideKer.lean`, `Mathri/Expm1/F32/Wide.lean`):
+`mathri_exp2m1f_p0_tab` (`Mathri.Exp2m1.F32.P0.GenTab`; the public `p0`, and the scalar `p3`) computes in binary64 on the reduction and the table of the binary64 `p9` ([exp2m1.md](exp2m1.md#the-fast-paths)), with a polynomial of degree 3, and rounds once; with FMA (`Mathri/Exp2m1/F32/WideKer.lean`, `Mathri/Expm1/F32/Wide.lean`):
 
     X = x;  k, r = X - k/512               exact
     t = RN(2^(k/512))
@@ -63,11 +73,19 @@ The kernel's error, in any mode (`Mathri.Exp2m1.kerM_err`):
 
 On `2^-50 ≤ |x| < 126` `y` is within `2^-36·|2^x - 1|` of `2^x - 1` (`wide_fin`), so its rounding is faithful (`wide_faithful`). Its slow path is the older `p0` (the next section). No axiom. In the other rounding modes it, `p3` and `p14` run `mathri_exp2m1f_p0_tab_dir` (`GenTab.dir`): `mathri_exp2m1f_cr` with the family's `+∞` (`Mathri.Registry.exp2m1f_p0_tab_any` and the like, in `altModes32`), on `cr`'s axiom.
 
-On every binary32 word in round-to-nearest it is one of the ends of the interval program of [Interval version](#interval-version) before its fast path; so is `mathri_exp2m1f_p0_tab_dir` in each of the four modes, and it is the end the mode selects but from the overflow up in round-down and toward zero, where it is the family's `+∞`. The `_x4`, `_x8` and `_x16` of both agree with the scalar functions on every 16th block of `2^16` words.
+At `±0`, where it runs the older `p0`, it raises underflow and inexact, which are not due.
+
+Without FMA (`GenTab.noFma`, on `Mathri.Exp2m1.wide2N`, [`NoFma/WideKer.lean`](../Mathri/Exp2m1/F32/NoFma/WideKer.lean)) it is the same reduction and products and sums,
+
+    y = (t - 1) + (t·r)·(C1 + r·(C2 + r·C3))
+
+on the same range within the same bound; in the other rounding modes it runs `mathri_exp2m1f_p0_dir` ([below](#p3-and-p14)). On every binary32 word in round-to-nearest its result is one of the ends of the FMA-free interval program before its fast path.
+
+With FMA, on every binary32 word in round-to-nearest it is one of the ends of the interval program of [Interval version](#interval-version) before its fast path; so is `mathri_exp2m1f_p0_tab_dir` in each of the four modes, and it is the end the mode selects but from the overflow up in round-down and toward zero, where it is the family's `+∞`. The `_x4`, `_x8` and `_x16` of both agree with the scalar functions on every 16th block of `2^16` words.
 
 ### The older `p0`
 
-The `p0` program rounds the kernel's `y` on its words (`Mathri.F32.rndWF`, round-to-nearest in every mode), returns `-1` below `-25` and `+∞` from `128` up: a result within `2^-25` relatively rounds to one of the two neighbours (`Mathri.F32.rndWF_faithful`), so it is faithful in every rounding mode with no axiom and no guard (`Mathri.Exp2m1.F32.P0.Gen.any`). It serves no public name: without FMA `mathri_exp2m1f_cr` is faster, so `mathri_exp2m1f_p0` … `_p2` and their SPMD versions run `cr` (`Mathri.Registry.exp2m1f`); `p3` … `p13` run `p3`, `p14` … `p22` run `p14`. It was what `p3` and `p14` ran outside round-to-nearest, before `mathri_exp2m1f_p0_dir` ([below](#p3-and-p14)).
+The `p0` program rounds the kernel's `y` on its words (`Mathri.F32.rndWF`, round-to-nearest in every mode), returns `-1` below `-25` and `+∞` from `128` up: a result within `2^-25` relatively rounds to one of the two neighbours (`Mathri.F32.rndWF_faithful`), so it is faithful in every rounding mode with no axiom and no guard (`Mathri.Exp2m1.F32.P0.Gen.any`). It is the slow path of `p0`, `p3` and `p14`, and serves no public name. It was what `p3` and `p14` ran outside round-to-nearest, before `mathri_exp2m1f_p0_dir` ([below](#p3-and-p14)).
 
 ### `p3` and `p14`
 
@@ -88,19 +106,19 @@ The `p0` program rounds the kernel's `y` on its words (`Mathri.F32.rndWF`, round
 
 [`tools/synth_exp2m1f_pn.py`](../tools/synth_exp2m1f_pn.py) fits `P` and writes the certificates (`Mathri/Exp2m1/F32/P3/Cert.lean`, `P14/Cert.lean`, and `NoFma/Cert.lean` under each): `ε·2^24` is 3.1 for degree 4 (2.78 on a grid) and 9185.8 for degree 1 (7654.8), within 2^3 and 2^14 ulp (`Mathri.Exp2m1.F32.P3.Gen.p3`, `Mathri.Exp2m1.F32.P14.Gen.p14`). Without FMA the same coefficients' fits give 3.1 (2.96) and 9186.0 (`Mathri.Exp2m1.F32.P3.NoFma.certified`, `P14.NoFma.certified`), with `r·r·P(r) + r·C1` and `q·s + (s - 1)` (`hornerNF`, `em1FinN`).
 
-Both are round-to-nearest programs that run `mathri_exp2m1f_p0_dir` in the other modes without FMA, and with FMA `mathri_exp2m1f_p0_tab_dir`, the same around the `cr` with FMA (`MATHRI_RM_ALT`; `Mathri.Registry.exp2m1f_p3_any`, `exp2m1f_p14_any`, `exp2m1f_p3nf_any`, `exp2m1f_p14nf_any` in `altModes32` and `altModes32NoFma`, `Mathri.Exp2m1.F32.P0.GenDir` in `anyModes32`). `cr` alone cannot be that fallback: it rounds `2^x - 1` downward to the largest finite binary32 from `128` up, where the family promises `+∞`. `mathri_exp2m1f_p0_dir` is `cr` with that end (`Mathri.Exp2.e2FnGM` in `Mathri/Exp2/F32/AnyMode/CREnds.lean`):
+They and [`p0`](#p0) are round-to-nearest programs that run `mathri_exp2m1f_p0_dir` in the other modes without FMA, and with FMA `mathri_exp2m1f_p0_tab_dir`, the same around the `cr` with FMA (`MATHRI_RM_ALT`; `Mathri.Registry.exp2m1f_p3_any`, `exp2m1f_p14_any`, `exp2m1f_p3nf_any`, `exp2m1f_p14nf_any` in `altModes32` and `altModes32NoFma`, `Mathri.Exp2m1.F32.P0.GenDir` in `anyModes32`). `cr` alone cannot be that fallback: it rounds `2^x - 1` downward to the largest finite binary32 from `128` up, where the family promises `+∞`. `mathri_exp2m1f_p0_dir` is `cr` with that end (`Mathri.Exp2.e2FnGM` in `Mathri/Exp2/F32/AnyMode/CREnds.lean`):
 
-    |x| < 128:     cr(x) in the caller's mode
-    x finite:      x ≥ 128 → +∞,  otherwise cr(x)
-    x non-finite:  cr(x)
+    y = cr(x) in the caller's mode;  y = MAX → +∞,  otherwise y
 
-Below `128`, `2^x - 1` lies between `-1` and `MAX`, so its rounding in any direction is finite and within one ulp (`Mathri.Exp2.m1Dir_main`); `cr`'s ends at `-∞`, NaN and `±0` are the family's. So it is faithful in every mode (`Mathri.Exp2m1.e2m1FnGM_spec`, theorem `Mathri.Exp2m1.F32.P0.GenDir.any`), on `cr`'s axiom `Mathri.TMD.exp2m1f_cell`; `cr` has no FMA, so the same program serves both ladders. In round-down, -up and toward zero the scalar functions take about 62 cycles per call (latency) and 10.2–11.1 per element (by build and layout), against 74 / 10.2 with the `p0` program as the fallback; `_x4` 79 / 9.3 against 89 / 10.2, `_x16` 184 / 9.7 against 190 / 9.7.
+Below `128`, `2^x - 1` lies between `-1` and `2^128·(1 - 2^-21)`, so its rounding in any direction is finite, not `MAX` (`Mathri.Exp2.e2FnGM_main`), and within one ulp (`m1Dir_main`); from `128` up it is `MAX` or `+∞` (`e2FnGM_top`); `cr`'s ends at `-∞`, NaN and `±0` are the family's. So it is faithful in every mode (`Mathri.Exp2m1.e2m1FnGM_spec`, theorem `Mathri.Exp2m1.F32.P0.GenDir.any`), on `cr`'s axiom `Mathri.TMD.exp2m1f_cell`; this `cr` is the program without FMA and without its table or rounding test. On an M4, with an earlier form of the program that tested `x` instead, in round-down, -up and toward zero the scalar functions took about 62 cycles per call (latency) and 10.2–11.1 per element (by build and layout), against 74 / 10.2 with the `p0` program as the fallback; `_x4` 79 / 9.3 against 89 / 10.2, `_x16` 184 / 9.7 against 190 / 9.7.
 
 On all 2<sup>32</sup> words in round-to-nearest they are within 2.5 and 8967 ulp of `2^x - 1` with FMA, 3.0 and 8967 without.
 
 ### Correct rounding
 
-With FMA, the scalar `mathri_exp2m1f_cr` runs a kernel on a larger table for `2^-7 ≤ |x| < 24`, in every rounding mode: [exptab.md](exptab.md), `Mathri.Exp2m1.F32.CR.GenTab`. For every other input, and in the SPMD versions, it runs the program of this section, which is also the certified `mathri_exp2m1f_cr_cp`. The [timings](#timings) above are older than the table.
+With FMA, the scalar `mathri_exp2m1f_cr` runs a kernel on a larger table for `2^-7 ≤ |x| < 24`, in every rounding mode: [exptab.md](exptab.md), `Mathri.Exp2m1.F32.CR.GenTab`. For every other input, and in the SPMD versions, it runs the program of this section, which is also the certified `mathri_exp2m1f_cr_cp`.
+
+Without FMA, in round-to-nearest and on `2^-50 ≤ |x| < 126`, `cr` first rounds the kernel of [`p0`](#p0) twice, `RN(y - y·2^-35)` and `RN(y + y·2^-35)` (`Mathri.Expm1.wideCRFn`, `Mathri.Exp2m1.F32.CR.NoFma`). `y` is within `2^-36` of the function, so where the two agree they are the result (`wide_test`; no axiom). Where they differ, on every other input and in the other modes it runs the FMA-free program of this section. On every binary32 word in round-to-nearest, and in the other modes on every 16th block of `2^16` words (SPMD versions included), the results are the same as before. The [timings](#timings) above are older than the table.
 
 `mathri_exp2m1f_cr` is one program for every rounding mode, with no guard, in the scheme of [cellpoly.md](cellpoly.md): it rounds `y` in the caller's mode, behind a perfect hash of the listed exceptions (`Mathri.CellPoly.cpExc`). A binary64 `y` of the sign of `2^x - 1` in the cell of the 25-bit grid that holds `|2^x - 1|` rounds as `2^x - 1` in every mode (`Mathri.F32.isRound_of_cell_signed`).
 
@@ -119,7 +137,7 @@ The modules, under [`Mathri/Exp2m1/F32/`](../Mathri/Exp2m1/F32):
 
 ## Tests
 
-Every binary32 input (2^32), in round-to-nearest, downward, upward and toward zero, against `2^x - 1` (binary64 `exp2`/`expm1`, and MPFR's `mpfr_exp2m1` wherever that is within `2^-40` of the 25-bit grid): `mathri_exp2m1f_cr` bit-exact everywhere, `mathri_exp2m1f_p0` faithful everywhere; the `x4`, `x8`, `x16` SPMD versions equal to the scalar on every input; the flags of `cr` (overflow, underflow with tininess before rounding as on AArch64, invalid) as Annex F asks, except that a signalling NaN returns the default NaN without invalid, as the other mathri programs do. `cr` and `p0` use no FMA, so the FMA-free build is the same code for them. `mathri_exp2m1f_p3` and `p14`, with FMA and without, within their bounds on every input in each of the four modes (in the directed modes they run `p0`), their SPMD versions equal to the scalar ones.
+Every binary32 input (2^32), in round-to-nearest, downward, upward and toward zero, against `2^x - 1` (binary64 `exp2`/`expm1`, and MPFR's `mpfr_exp2m1` wherever that is within `2^-40` of the 25-bit grid): `mathri_exp2m1f_cr` bit-exact everywhere, `mathri_exp2m1f_p0` faithful everywhere; the `x4`, `x8`, `x16` SPMD versions equal to the scalar on every input; the flags of `cr` (overflow, underflow with tininess before rounding as on AArch64, invalid) as Annex F asks, except that a signalling NaN returns the default NaN without invalid, as the other mathri programs do. These are the program of `cr` without its first stages and the [older `p0`](#the-older-p0). Without FMA the test of the rounding mode in `cr` may also raise inexact where the result is exact (`±0`, `±∞`, NaN), as `in` may; the other flags are the same. `mathri_exp2m1f_p3` and `p14`, with FMA and without, within their bounds on every input in each of the four modes (in the directed modes they run `p0`), their SPMD versions equal to the scalar ones.
 
 ## Interval version
 
@@ -135,4 +153,4 @@ The ends of a binary64 `v` are its rounding `c` to binary32 in the caller's mode
 
 The modules, under [`Mathri/Exp2m1/F32/IN/`](../Mathri/Exp2m1/F32/IN): `Fn` (the program on the shell, its model and `e2m1fInFn_runM`), `Spec` (`e2m1fIn_body`, `e2m1fInFn_spec`), `Gen` (the certified program).
 
-With FMA, in round-to-nearest and on `2^-50 ≤ |x| < 126`, the kernel of [`p0`](#p0-with-fma) comes first: its `y` in binary64, within `2^-36` of the function, gives both ends where the neighbour test of `Mathri.F32.Nbr` passes (`Mathri.Expm1.wideInFn`, `Mathri.Exp2m1.wide2In_spec`; no axiom). The program described above is its slow path, the program of the other rounding modes, and all of the FMA-free version. On every binary32 word in round-to-nearest, and in the other modes on every 16th block of `2^16` words (SPMD versions included), the ends are the same as before.
+In round-to-nearest and on `2^-50 ≤ |x| < 126`, the kernel of [`p0`](#p0) comes first: its `y` in binary64, within `2^-36` of the function, gives both ends where the neighbour test of `Mathri.F32.Nbr` passes (`Mathri.Expm1.wideInFn`, `Mathri.Exp2m1.wide2In_spec`; no axiom). The program described above is its slow path, and the program of the other rounding modes. The FMA-free version is the same on the FMA-free kernel. On every binary32 word in round-to-nearest, and in the other modes on every 16th block of `2^16` words (SPMD versions included), the ends are the same as before, with FMA and without.

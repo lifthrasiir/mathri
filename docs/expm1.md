@@ -26,7 +26,7 @@ On an Apple M4, `|x| ≤ π/2`, measured as in [timings.md](timings.md), latency
 
 In an earlier scratch run in round-to-nearest, CORE-MATH's `cr_expm1` took 60.6 / 14.9 where `mathri_expm1_cr` took 76.1 / 24.5 (88.0 / 26.5).
 
-The round-to-nearest cells with FMA of every Mathri program were measured on the programs before the [fast paths](#the-fast-paths) below: to be measured again.
+Every cell of a Mathri program, with FMA and without, in round-to-nearest and in the directed modes (which `cr` takes from `in`), was measured on the programs before the [fast paths](#the-fast-paths) below: to be measured again.
 
 ## Programs
 
@@ -67,7 +67,7 @@ In the third stage of `cr`, and in the slow path of `p0`, each path gives a pair
 
 ### The fast paths
 
-With FMA, `cr`, `p0`, `in` and `p9` of `expm1`, `exp2m1` and `exp10m1` begin with one short kernel in plain binary64 behind one comparison of the word of `x`, and differ in how they end ([`M1Fn.lean`](../Mathri/Expm1/F64/M1Fn.lean), proofs in `M1End.lean`). For `expm1` ([`Ker.lean`](../Mathri/Expm1/F64/Ker.lean), `Mathri.Expm1.kerE`):
+`cr`, `p0`, `in` and `p9` of `expm1`, `exp2m1` and `exp10m1` begin with one short kernel in plain binary64 behind one comparison of the word of `x`, and differ in how they end ([`M1Fn.lean`](../Mathri/Expm1/F64/M1Fn.lean), proofs in `M1End.lean`). This section is about the programs with FMA; those without differ in the kernel and in the roundings of the ends ([below](#the-fast-paths-without-fma)). For `expm1` ([`Ker.lean`](../Mathri/Expm1/F64/Ker.lean), `Mathri.Expm1.kerE`):
 
     k, r                                               exp's reduction by log 2/512 (exp.md)
     t, lam                                             2^(k/512) = t·(1 + lam), t with 42 bits
@@ -98,7 +98,55 @@ On x86-64 (a Xeon at 2.1 GHz, a shared virtual machine; clang 18, `-O3 -march=na
 | `in` | 19.1 / 9.7 → 12.6 / 6.3 | 20.7 / 12.1 → 13.1 / 6.7 | 21.8 / 11.3 → 11.8 / 5.6 |
 | `p9` (before: `p9`, `p10`, `p8`) | 11.1 / 2.3 → 8.5 / 1.9 | 9.2 / 2.2 → 7.6 / 1.9 | 11.6 / 2.4 → 8.7 / 2.0 |
 
+In round-down, on the same machine and inputs (the minimum of 8 runs; the other two modes run the same code), where `cr` takes the end of `in` that the mode selects and `p0` and `p9` run behind the mode guard:
+
+| | `expm1` | `exp2m1` | `exp10m1` |
+|---|---|---|---|
+| `cr` | 29.1 / 28.7 → 25.0 / 24.8 | 29.8 / 29.7 → 24.9 / 24.7 | 28.8 / 27.4 → 23.0 / 22.7 |
+| `p0` | 19.8 / 14.4 → 15.6 / 10.9 | 16.7 / 15.6 → 13.4 / 10.9 | 18.5 / 14.2 → 14.5 / 10.6 |
+| `in` | 27.4 / 19.9 → 18.8 / 15.8 | 26.4 / 19.4 → 18.3 / 15.4 | 27.4 / 19.0 → 16.5 / 14.2 |
+| `p9` (before: `p9`, `p10`, `p8`) | 16.5 / 10.4 → 13.7 / 10.1 | 14.6 / 10.4 → 12.7 / 10.3 | 15.5 / 10.1 → 13.2 / 9.8 |
+
 `expm1_cr` had its first stage before, from `1/16` up. [Earlier timings](exp2.md#its-effect-on-x86) are on another x86 machine.
+
+### The fast paths without FMA
+
+The FMA-free programs have the same paths, on kernels and ends of their own ([`NoFma/`](../Mathri/Expm1/F64/NoFma): `Ker.lean`, `M1End.lean`, `Quick.lean`, and the same names under `Exp2m1` and `Exp10m1`). The reductions are the FMA-free ones of `exp`, `exp2` and `exp10`; they give `y ≈ x·log b - k·log 2/512`, and one polynomial, of `e^y - 1`, serves the three functions (`Mathri.Expm1.kerNQF`):
+
+    t, lam                                             2^(k/512) = t·(1 + lam), t with 42 bits
+    q = y + (y²·(1/2 + y·(C3 + y·C4)) + (lam + lam·y))
+    A = t - 1                                          exact
+    p = t·q
+
+    p0:  A + p
+    cr:  d = t·D;  A + (p - d), if A + (p - d) = A + (p + d)
+    in:  w = u - t·D,  u half a unit of the last place of A
+         [A + (p - w), A + (p + w)], if they are neighbours
+
+Only the first addition of `q` rounds at the scale of the error, so FMA would gain nothing in the polynomial; the product `t·q` costs `0.7·2^-63·t`, since `|q|` is below `2^-10.5`, and the widths `D` cover it. No axiom (`quickMNCR_spec`, `quickMNP0_spec`, `quickMNIn_spec` and the like).
+
+| | kernel's error | `D` of `cr` and `in` | ranges |
+|---|---|---|---|
+| `expm1` | `2.96·2^-63·t` (`kerNE_ok`) | `0x1.17p-61` | as with FMA |
+| `exp2m1` | `3.17·2^-63·t` (`kerN2_ok`) | `0x1.25p-61` | as with FMA, but `in` from `15/256` |
+| `exp10m1` | `4.13·2^-63·t` (`kerN10_ok`) | `0x1.62p-61` | as with FMA |
+
+The slow paths are the FMA-free programs of the other sections, whole (`fullNoFma`); `cr` has no second stage. `p9` ([below](#the-pn-tiers)) has a kernel of the same shape.
+
+On the same machine as above, built for plain x86-64 (SSE2, `MATHRI_FMA=0`), in round-to-nearest, the scalar functions and the `_x2` versions, before and after:
+
+| | `expm1` | `exp2m1` | `exp10m1` |
+|---|---|---|---|
+| `cr` | 17.9 / 8.9 → 15.1 / 5.5 | 17.9 / 8.6 → 13.1 / 5.3 | 18.0 / 8.4 → 14.4 / 4.9 |
+| `cr_x2` | 25.6 / 9.0 → 17.3 / 5.3 | 27.9 / 11.5 → 16.9 / 5.3 | 28.1 / 11.2 → 16.2 / 4.4 |
+| `p0` | 15.7 / 6.8 → 12.6 / 3.0 | 14.0 / 5.9 → 10.8 / 2.7 | 15.7 / 6.6 → 12.8 / 3.0 |
+| `p0_x2` | 19.9 / 6.8 → 13.8 / 2.9 | 19.3 / 6.9 → 11.9 / 2.8 | 21.9 / 7.5 → 13.3 / 2.8 |
+| `in` | 22.4 / 12.1 → 14.5 / 7.0 | 23.6 / 12.8 → 14.5 / 7.5 | 24.3 / 12.3 → 15.4 / 6.7 |
+| `in_x2` | 31.0 / 13.1 → 19.6 / 6.3 | 45.1 / 19.8 → 19.9 / 6.8 | 43.7 / 19.6 → 19.0 / 5.7 |
+| `p9` (before: `p9`, `p10`, `p8`) | 11.4 / 2.6 → 11.7 / 2.8 | 8.8 / 2.4 → 9.8 / 2.4 | 12.0 / 3.0 → 12.2 / 2.7 |
+| `p9_x2` | 14.3 / 3.4 → 12.2 / 2.5 | 11.4 / 3.0 → 10.1 / 2.2 | 14.0 / 3.4 → 13.0 / 2.5 |
+
+The scalar `exp2m1` keeps `p10` from that accuracy on, for its latency.
 
 ### The second stage of `cr`
 
@@ -123,12 +171,14 @@ A double-double kernel, shared with [`sinh`, `cosh` and `tanh`](sinh.md#the-seco
 
 The reduction's error, `2^-54.7·|x|`, is relative to `x`, and `t`'s tail is 0 at `k = 0`, so the result is relatively accurate down to the least `x`: within 2<sup>9</sup> ulp (`ker9E_ok`), 226 ulp at most in 48 million inputs. It serves `p9` and every weaker accuracy.
 
-The FMA-free `p9`, and `mathri_expm1_p17` with FMA, which `p9` made a work version, reuse two whole programs (`Mathri.Expm1.em1PnFn`, `Mathri/Expm1/F64/PnFn.lean`):
+The FMA-free `p9` (`noFma`) is the same on `2^-54 ≤ |x| < 512`, with the reduction in two steps (`Mathri.Exp.stepRedNk`) and the polynomial of the [fast paths without FMA](#the-fast-paths-without-fma), `q = y + y²·(1/2 + y·(C3 + y·C4))`: `(t - 1) + t·q` within 2<sup>9</sup> ulp (`ker9NE_ok`), 226 ulp at most in 16 million inputs.
+
+`mathri_expm1_p17` with FMA, which `p9` made a work version, reuses two whole programs (`Mathri.Expm1.em1PnFn`, `Mathri/Expm1/F64/PnFn.lean`):
 
     |x| < 17·2^-11      mathri_expm1_p0(x)
-    otherwise           e(x) - 1,  e = mathri_exp_p1 (p9) or mathri_exp_p9 (p17)
+    otherwise           e(x) - 1,  e = mathri_exp_p9
 
-From `17·2^-11` up in magnitude `e^x ≤ 121·|e^x - 1|` (`exp_le_121`), so `e` within `2^p` ulp of `e^x` and the rounding of the subtraction give `e^x - 1` within `242·2^p + 2` ulp (`subOne_real`, `subOne_fin`): 486 ulp for `exp_p1`'s 2, `123906` for `exp_p9`'s `2^9`. The threshold is `17·2^-11`, not `2^-7`, because at `2^-7` the ratio is above `128` and `p1` would give `p10`. The ends come from the two programs: `±0` from `p0`, overflow, `+∞`, `-∞` (`0 - 1 = -1`) and NaN from `exp` through the subtraction. The subtraction costs one operation after `exp`'s fast path, and the branch is taken one way on all but the small inputs, so the tiers run at about `exp`'s speed. `subOneFn` and the finite case `subOne_fin` take any base function and threshold; `exp10m1`'s tier uses them ([exp10m1.md](exp10m1.md#the-pn-tier)), and `exp2m1`'s is the same shape (`Mathri.Exp2m1.m1DFn`).
+From `17·2^-11` up in magnitude `e^x ≤ 121·|e^x - 1|` (`exp_le_121`), so `e` within `2^p` ulp of `e^x` and the rounding of the subtraction give `e^x - 1` within `242·2^p + 2` ulp (`subOne_real`, `subOne_fin`): `123906` for `exp_p9`'s `2^9`. The ends come from the two programs: `±0` from `p0`, overflow, `+∞`, `-∞` (`0 - 1 = -1`) and NaN from `exp` through the subtraction. The subtraction costs one operation after `exp`'s fast path, and the branch is taken one way on all but the small inputs, so the tiers run at about `exp`'s speed. `subOneFn` and the finite case `subOne_fin` take any base function and threshold; `exp10m1`'s tier uses them ([exp10m1.md](exp10m1.md#the-pn-tier)), and `exp2m1`'s is the same shape (`Mathri.Exp2m1.m1DFn`).
 
 In the directed modes the tiers run behind the mode guard, as `p0`.
 
@@ -167,9 +217,12 @@ The axiom `Mathri.TMD.expm1_in_tmd` ([`Mathri/Expm1/F64/IN/TMD.lean`](../Mathri/
 
 ## Without FMA
 
-The FMA-free `p9` (`Mathri.Expm1.F64.P9.Gen.noFma`) composes the FMA-free `p0` and `mathri_exp_p1`'s FMA-free program, by the same theorem. The FMA-free programs of `p0` and `cr` (`noFma` in `P0/Gen.lean` and `CR/Gen.lean`) replace the kernel by `efnKer64` (`mathri_exp_p0`'s FMA-free kernel), Estrin's scheme by plain products (`emEstNIR`, the same `3·2^-55`), and `x·hx - x2h` by Dekker's product (`dkLoIR`); the accurate paths are integer programs and are the same. They are proved by the same theorems with these parts (`em64nFn_spec`, `em64nCRFn_spec`).
+The FMA-free programs begin with the [fast paths without FMA](#the-fast-paths-without-fma). Their slow paths, the whole programs `fullNoFma` in `P0/Gen.lean` and `CR/Gen.lean`, replace the kernel by `efnKer64` (`mathri_exp_p0`'s FMA-free kernel), Estrin's scheme by plain products (`emEstNIR`, the same `3·2^-55`), and `x·hx - x2h` by Dekker's product (`dkLoIR`); the accurate paths are integer programs and are the same. They are proved by the same theorems with these parts (`em64nFn_spec`, `em64nCRFn_spec`).
 
 ## Tests
+
+The programs with the FMA-free fast paths, in the C the printer writes for plain x86-64, against the FMA-free programs they replace (whose tests follow): on 16 million inputs in round-to-nearest `cr` and `in` give the same results, `p0` one of the two neighbours and `p9` at most 226 ulp; `cr` in each directed mode the same on a million inputs, with the same flags; every `_x2`, `_x4` and `_x8` agrees with the scalar function. The flags of `cr` and `p0` in round-to-nearest are the same on 2 million inputs; `p9` no longer raises an undeserved underflow. The same holds for `exp2m1` and `exp10m1`. They have not been compared with MPFR or CORE-MATH directly, nor run on AArch64.
+
 
 Against CORE-MATH's `cr_expm1` in the same mode, with MPFR on any disagreement, on the C the printer writes (a scratch harness): every input of `expm1.wc` and its negation (247182) and `10^8` random inputs (log-uniform magnitudes from `2^-60` to `2^9`, and the words around each threshold), in round-to-nearest, down, up and toward zero.
 
