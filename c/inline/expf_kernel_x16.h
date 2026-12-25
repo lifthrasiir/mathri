@@ -4,20 +4,24 @@
 #include "../internal.h"
 
 #if MATHRI_FMA
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x16 mathri_expf_kernel_x16(mv_f32x16 p0, mv_u32x16 p1, mv_mx16 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x16 mathri_expf_kernel_x16(mv_f32x16 a, mv_u32x16 ux, mv_mx16 act) {
   static const mv_f64x16 mv_f64x16_k[5] MATHRI_POOL_ALIGN(5 * sizeof(mv_f64x16)) = {MV_K_f64x16(0x1.3b2abc07c93dp-7), MV_K_f64x16(0x1.c6b0985c8a1bcp-5), MV_K_f64x16(0x1.ebfbdff82c4edp-3), MV_K_f64x16(0x1.62e42fefa3892p-1), MV_K_f64x16(0x1.71547652b82fep0)};
   const mv_f64x16 *k_f64x16 = mv_f64x16_k;
   MATHRI_OPAQUE(k_f64x16);
   static const mv_f32x16 mv_f32x16_k[2] MATHRI_POOL_ALIGN(2 * sizeof(mv_f32x16)) = {MV_K_f32x16(0x1.8p15f), MV_K_f32x16(0x1.715476p0f)};
   const mv_f32x16 *k_f32x16 = mv_f32x16_k;
   MATHRI_OPAQUE(k_f32x16);
-  (void)p1;
+  (void)ux;
   (void)act;
-  const mv_f32x16 v0 = mv_fma_f32x16(p0, k_f32x16[1], k_f32x16[0]);
-  const mv_f64x16 v1 = mv_fma_f64x16(mv_ext_f32x16(p0), k_f64x16[4], mv_neg_f64x16(mv_ext_f32x16(mv_sub_f32x16(v0, k_f32x16[0]))));
-  const mv_f64x16 v2 = mv_ofbits_u64x16(mv_add_u64x16(mv_gather_u64x16(mathri_tab_8be61c6f, mv_bits_f32x16(v0), 255u), mv_shl_u64x16(mv_zext_u32x16(mv_bits_f32x16(v0)), 44)));
-  const mv_f64x16 v3 = mv_mul_f64x16(v1, v1);
-  return mv_fma_f64x16(mv_mul_f64x16(v2, v1), mv_fma_f64x16(v3, mv_fma_f64x16(v1, k_f64x16[0], k_f64x16[1]), mv_fma_f64x16(v1, k_f64x16[2], k_f64x16[3])), v2);
+  // Kernel: k/256 = x/log 2 rounded, by adding 1.5*2^15 in binary32.
+  const mv_f32x16 s = mv_fma_f32x16(a, k_f32x16[1], k_f32x16[0]);
+  // r = x/log 2 - k/256 by one FMA in binary64.
+  const mv_f64x16 r = mv_fma_f64x16(mv_ext_f32x16(a), k_f64x16[4], mv_neg_f64x16(mv_ext_f32x16(mv_sub_f32x16(s, k_f32x16[0]))));
+  // te = 2^(k/256) by table and exponent; the result is te*(1 + r*q(r)).
+  const mv_f64x16 te = mv_ofbits_u64x16(mv_add_u64x16(mv_gather_u64x16(mathri_tab_exp2f_pow256_idx, mv_bits_f32x16(s), 255u), mv_shl_u64x16(mv_zext_u32x16(mv_bits_f32x16(s)), 44)));
+  // y = te + te*r*q(r), q of degree 3 by Estrin: te = 2^(k/256) times e^(r*ln 2).
+  const mv_f64x16 r2 = mv_mul_f64x16(r, r);
+  return mv_fma_f64x16(mv_mul_f64x16(te, r), mv_fma_f64x16(r2, mv_fma_f64x16(r, k_f64x16[0], k_f64x16[1]), mv_fma_f64x16(r, k_f64x16[2], k_f64x16[3])), te);
 }
 #endif
 

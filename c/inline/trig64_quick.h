@@ -5,7 +5,7 @@
 
 #if MATHRI_FMA
 struct mathri_trig64_quick_r { double r0; double r1; };
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_trig64_quick_r mathri_trig64_quick(uint32_t p0, double p1, double p2, double p3) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_trig64_quick_r mathri_trig64_quick(uint32_t i, double rh, double rl, double r) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[5] MATHRI_POOL_ALIGN(5 * sizeof(double)) = {-0x1.6c165cada5f64p-10, 0x1.5555555549ad3p-5, -0x1.a01a01a01a01ap-13, 0x1.1111111111111p-7, -0x1.5555555555555p-3};
   const double *k_f64 = k_f64_tab;
@@ -15,21 +15,29 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_trig64_quick_r ma
   const double kd2 = k_f64[2];
   const double kd3 = k_f64[3];
   const double kd4 = k_f64[4];
-  const uint32_t v0 = p0 << 2;
-  const double v1 = mathri_double(mathri_tab_3c8af90d[v0 & 0x3ff]);
-  const double v2 = mathri_double(mathri_tab_3c8af90d[(v0 + 1) & 0x3ff]);
-  const double v3 = mathri_double(mathri_tab_3c8af90d[(v0 + 2) & 0x3ff]);
-  const double v4 = mathri_double(mathri_tab_3c8af90d[(v0 + 3) & 0x3ff]);
-  const double v5 = p3 * p3;
-  const double v6 = p3 * v5;
-  const double v7 = v5 * v5;
-  const double v8 = mathri_fma(v6, mathri_fma(v5, mathri_fma(v5, kd2, kd3), kd4), p2);
-  const double v9 = v5 * mathri_fma(v7, kd0, mathri_fma(v5, kd1, -0x1p-1));
-  const double v10 = v3 * p1;
-  const double v11 = mathri_fma(v3, p1, -v10);
-  const double v12 = v1 + v10;
-  const double v13 = v1 - v12 + v10;
-  return (struct mathri_trig64_quick_r){ v12, mathri_fma(v3, v8, mathri_fma(v1, v9, v13 + v2 + mathri_fma(v4, p1, v11))) };
+  // First stage kernel: h + l ~ sin(i*pi/128 + rh + rl), with r = rh + rl. The table row i
+  // mod 256 holds sin and cos of i*pi/128 as sh + sl and ch + cl.
+  const uint32_t j = i << 2;
+  const double sh = mathri_double(mathri_tab_sin_sincos[j & 0x3ff]);
+  const double sl = mathri_double(mathri_tab_sin_sincos[(j + 1) & 0x3ff]);
+  const double ch = mathri_double(mathri_tab_sin_sincos[(j + 2) & 0x3ff]);
+  const double cl = mathri_double(mathri_tab_sin_sincos[(j + 3) & 0x3ff]);
+
+  // Polynomials: v ~ sin r - r + rl and c ~ cos r - 1.
+  const double z = r * r;
+  const double r3 = r * z;
+  const double z4 = z * z;
+  const double v = mathri_fma(r3, mathri_fma(z, mathri_fma(z, kd2, kd3), kd4), rl);
+  const double c = z * mathri_fma(z4, kd0, mathri_fma(z, kd1, -0x1p-1));
+
+  // h + he = sh + ch*rh, the head of the result and its rounding error; pe is the error of
+  // the product ch*rh.
+  const double p = ch * rh;
+  const double pe = mathri_fma(ch, rh, -p);
+  const double h = sh + p;
+  const double he = sh - h + p;
+  // l collects all below h: he, sl, cl*rh, sh*(cos r - 1) and ch*(sin r - r + rl).
+  return (struct mathri_trig64_quick_r){ h, mathri_fma(ch, v, mathri_fma(sh, c, he + sl + mathri_fma(cl, rh, pe))) };
 }
 #endif
 

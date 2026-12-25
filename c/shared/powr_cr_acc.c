@@ -3,30 +3,35 @@
 #include "../inline/pow_core_cr.h"
 
 #if MATHRI_FMA
-MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD double mathri_powr_cr_acc(const char *mathri_fn, double p0, double p1) {
+MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD double mathri_powr_cr_acc(const char *mathri_fn, double x, double y) {
   MATHRI_FP_EXCEPT
-  const uint64_t v0 = mathri_bits64(p0);
-  const uint64_t v1 = mathri_bits64(p1);
-  const uint64_t v2 = mathri_low64(v0, 63);
-  const uint64_t v3 = mathri_low64(v1, 63);
-  if (UINT64_C(0x7ff0000000000000) < v2) {
+  // powr(x, y) = exp(y log x), defined for x >= 0. ax = |x|, ay = |y| as words
+  const uint64_t ux = mathri_bits64(x);
+  const uint64_t uy = mathri_bits64(y);
+  const uint64_t ax = mathri_low64(ux, 63);
+  const uint64_t ay = mathri_low64(uy, 63);
+  // NaN arguments give NaN; x < 0 is invalid
+  if (UINT64_C(0x7ff0000000000000) < ax) {
     return mathri_double(UINT64_C(0x7ff8000000000000));
   } else {
-    if (UINT64_C(0x7ff0000000000000) < v3) {
+    if (UINT64_C(0x7ff0000000000000) < ay) {
       return mathri_double(UINT64_C(0x7ff8000000000000));
     } else {
-      if (UINT64_C(0x8000000000000000) < v0) {
-        mathri_flag_invalid_d(p0);
+      if (UINT64_C(0x8000000000000000) < ux) {
+        mathri_flag_invalid_d(x);
         return mathri_double(UINT64_C(0x7ff8000000000000));
       } else {
-        if (v2 == 0) {
-          if (v3 == 0) {
-            mathri_flag_invalid_d(p0);
+        // yneg: sign of y. yz: y = +-0
+
+        // x = +-0: invalid for y = 0, +inf for y < 0, else +0
+        if (ax == 0) {
+          if (ay == 0) {
+            mathri_flag_invalid_d(x);
             return mathri_double(UINT64_C(0x7ff8000000000000));
           } else {
-            if (UINT64_C(0x7fffffffffffffff) < v1) {
-              if (v3 < UINT64_C(0x7ff0000000000000)) {
-                mathri_flag_divbyzero_d(p0);
+            if (UINT64_C(0x7fffffffffffffff) < uy) {
+              if (ay < UINT64_C(0x7ff0000000000000)) {
+                mathri_flag_divbyzero_d(x);
                 return mathri_double(UINT64_C(0x7ff0000000000000));
               } else {
                 return mathri_double(UINT64_C(0x7ff0000000000000));
@@ -36,32 +41,34 @@ MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD double mathri_powr_cr_acc(const char *
             }
           }
         } else {
-          if (v2 == UINT64_C(0x7ff0000000000000)) {
-            if (v3 == 0) {
-              mathri_flag_invalid_d(p0);
+          // x = +inf: invalid for y = 0, +0 for y < 0, else +inf
+          if (ax == UINT64_C(0x7ff0000000000000)) {
+            if (ay == 0) {
+              mathri_flag_invalid_d(x);
               return mathri_double(UINT64_C(0x7ff8000000000000));
             } else {
-              const double v4 = mathri_seld_lt64(UINT64_C(0x7fffffffffffffff), v1, mathri_double(0), mathri_double(UINT64_C(0x7ff0000000000000)));
-              return v4;
+              return mathri_seld_lt64(UINT64_C(0x7fffffffffffffff), uy, mathri_double(0), mathri_double(UINT64_C(0x7ff0000000000000)));
             }
           } else {
-            if (v3 == 0) {
+            // y = +-0: 1
+            if (ay == 0) {
               return mathri_double(UINT64_C(0x3ff0000000000000));
             } else {
-              if (v3 < UINT64_C(0x7ff0000000000000)) {
-                if (v2 == UINT64_C(0x3ff0000000000000)) {
+              // Finite y: the core computes x^y
+              if (ay < UINT64_C(0x7ff0000000000000)) {
+                if (ax == UINT64_C(0x3ff0000000000000)) {
                   return mathri_double(UINT64_C(0x3ff0000000000000));
                 } else {
-                  const uint64_t v5 = mathri_pow_core_cr(mathri_fn, v2, p1);
-                  return mathri_double(v5);
+                  const uint64_t v0 = mathri_pow_core_cr(mathri_fn, ax, y);
+                  return mathri_double(v0);
                 }
               } else {
-                if (v2 == UINT64_C(0x3ff0000000000000)) {
-                  mathri_flag_invalid_d(p0);
+                // y = +-inf: invalid for x = 1, else +inf or +0 by x < 1 and the sign of y
+                if (ax == UINT64_C(0x3ff0000000000000)) {
+                  mathri_flag_invalid_d(x);
                   return mathri_double(UINT64_C(0x7ff8000000000000));
                 } else {
-                  const double v6 = mathri_seld_eq64((uint64_t)(v2 < UINT64_C(0x3ff0000000000000)), (uint64_t)(UINT64_C(0x7fffffffffffffff) < v1), mathri_double(UINT64_C(0x7ff0000000000000)), mathri_double(0));
-                  return v6;
+                  return mathri_seld_eq64(mathri_bit64(ax < UINT64_C(0x3ff0000000000000)), mathri_bit64(UINT64_C(0x7fffffffffffffff) < uy), mathri_double(UINT64_C(0x7ff0000000000000)), mathri_double(0));
                 }
               }
             }

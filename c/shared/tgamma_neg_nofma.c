@@ -2,7 +2,7 @@
 #include "../internal.h"
 #include "../inline/tgamma_exp2_nofma.h"
 
-MATHRI_HIDDEN uint64_t mathri_tgamma_neg_nofma(double p0) {
+MATHRI_HIDDEN uint64_t mathri_tgamma_neg_nofma(double x) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[36] MATHRI_POOL_ALIGN(36 * sizeof(double)) = {0x1.8p52, 0x1p5, 0x1.777d0ffda0d24p-56, -0x1.777d0ffda0d24p-57, -0x1.71547652b82fep-1, 0x1.ec709dc3a03fdp-2, -0x1.71547652b82fep-2, 0x1.2776c50ef9bfep-2, -0x1.ec709dc3a03fdp-3, 0x1.a61762a7aded9p-3, -0x1.71547652b82fep-3, 0x1.484b13d7c02a9p-3, 0x1.71547652b82fep0, -0x1.49e49a361efebp-54, 0x1.536439a4c6efcp0, 0x1.ec709dc3a03fdp-6, -0x1.06a2764633554p-14, 0x1.2c2762995f3cep-20, -0x1.c23b13e60edb5p-25, 0x1.3e58514d557eap-28, -0x1.6a9933880c8fdp-31, 0x1.2f0a39b3764ebp-33, -0x1.5d3f00dae7763p-35, 0x1.09646587a833fp-36, -0x1.01222993e40f4p-37, 0x1.356142f37f7efp-38, -0x1.71547652b82fep0, -0x1.777d0ffda0d24p-56, 0x1p10, 0x1p-4, 0x1p6, 0x1p-5, 0x1p7, 0x1p-6, 0x1p-7, 0x0.0000000000001p-1022};
   const double *k_f64 = k_f64_tab;
@@ -43,222 +43,282 @@ MATHRI_HIDDEN uint64_t mathri_tgamma_neg_nofma(double p0) {
   const double kd33 = k_f64[33];
   const double kd34 = k_f64[34];
   const double kd35 = k_f64[35];
-  if (mathri_bits64(mathri_fabs(p0)) < UINT64_C(0x4067000000000000)) {
-    const double v0 = p0 - (p0 + kd0 - kd0);
-    const double v1 = v0 * kd1;
-    const double v2 = v1 + kd0;
-    const double v3 = v1 - (v2 - kd0);
-    const uint32_t v4 = (uint32_t)mathri_bits64(v2) + 16;
-    const double v5 = mathri_double(mathri_tab_7ca666a1[v4 & 63]);
-    const double v6 = mathri_double(mathri_tab_d48e83bb[v4 & 63]);
-    const double v7 = mathri_double(mathri_tab_7d12585b[v4 & 63]);
-    const double v8 = v3;
-    const double v9 = mathri_double(mathri_tab_6c5c1679[v4 & 63]) + v8 * (mathri_double(mathri_tab_0b256bfa[v4 & 63]) + v8 * (mathri_double(mathri_tab_aee5e52f[v4 & 63]) + v8 * (mathri_double(mathri_tab_6a84bcf6[v4 & 63]) + v8 * (mathri_double(mathri_tab_8fda39db[v4 & 63]) + v8 * (mathri_double(mathri_tab_d98cad96[v4 & 63]) + v8 * (mathri_double(mathri_tab_970b4c62[v4 & 63]) + v8 * (mathri_double(mathri_tab_a8724866[v4 & 63]) + v8 * (mathri_double(mathri_tab_2ad57b51[v4 & 63]) + v8 * (mathri_double(mathri_tab_8c50d124[v4 & 63]) + v8 * mathri_double(mathri_tab_d22045c2[v4 & 63]))))))))));
-    const double v10 = mathri_double((mathri_bits64(v8) >> 26) << 26);
-    const double v11 = v10 * v7;
-    const double v12 = v5 + v11;
-    const double v13 = v5 - v12 + v11 + v6 + (v8 - v10) * v7 + v8 * v9;
-    const double v14 = v12 + v13;
-    const double v15 = v12 - v14 + v13;
-    const double v16 = -v0 * kd1;
-    const double v17 = v16 + kd0;
-    const double v18 = v16 - (v17 - kd0);
-    const uint32_t v19 = (uint32_t)mathri_bits64(v17) + 16;
-    const double v20 = mathri_double(mathri_tab_7ca666a1[v19 & 63]);
-    const double v21 = mathri_double(mathri_tab_d48e83bb[v19 & 63]);
-    const double v22 = mathri_double(mathri_tab_7d12585b[v19 & 63]);
-    const double v23 = v18;
-    const double v24 = mathri_double(mathri_tab_6c5c1679[v19 & 63]) + v23 * (mathri_double(mathri_tab_0b256bfa[v19 & 63]) + v23 * (mathri_double(mathri_tab_aee5e52f[v19 & 63]) + v23 * (mathri_double(mathri_tab_6a84bcf6[v19 & 63]) + v23 * (mathri_double(mathri_tab_8fda39db[v19 & 63]) + v23 * (mathri_double(mathri_tab_d98cad96[v19 & 63]) + v23 * (mathri_double(mathri_tab_970b4c62[v19 & 63]) + v23 * (mathri_double(mathri_tab_a8724866[v19 & 63]) + v23 * (mathri_double(mathri_tab_2ad57b51[v19 & 63]) + v23 * (mathri_double(mathri_tab_8c50d124[v19 & 63]) + v23 * mathri_double(mathri_tab_d22045c2[v19 & 63]))))))))));
-    const double v25 = mathri_double((mathri_bits64(v23) >> 26) << 26);
-    const double v26 = v25 * v22;
-    const double v27 = v20 + v26;
-    const double v28 = v20 - v27 + v26 + v21 + (v23 - v25) * v22 + v23 * v24;
-    const double v29 = v27 + v28;
-    const double v30 = v27 - v29 + v28;
-    const double v31 = v14 * v29;
-    const double v32 = mathri_double(((mathri_bits64(v14) + 0x4000000) >> 27) << 27);
-    const double v33 = mathri_double(((mathri_bits64(v29) + 0x4000000) >> 27) << 27);
-    const double v34 = v14 - v32;
-    const double v35 = v29 - v33;
-    const double v36 = v32 * v33 - v31 + (v32 * v35 + v34 * v33) + v34 * v35 + (v14 * v30 + v15 * v29);
-    const double v37 = mathri_negd_ltd(v0, 0.0, v0);
-    const double v38 = v37 * (-p0);
-    const double v53 = -p0;
-    const double v54 = mathri_double(((mathri_bits64(v37) + 0x4000000) >> 27) << 27);
-    const double v55 = mathri_double(((mathri_bits64(v53) + 0x4000000) >> 27) << 27);
-    const double v56 = v37 - v54;
-    const double v57 = v53 - v55;
-    const double v39 = v54 * v55 - v38 + (v54 * v57 + v56 * v55) + v56 * v57;
-    const double v40 = v31;
-    const double v41 = v36;
-    const double v42 = v38;
-    const double v43 = v39;
-    const double v44 = v40 / v42;
-    const double v45 = v44 * v42;
-    const double v49 = mathri_double(((mathri_bits64(v44) + 0x4000000) >> 27) << 27);
-    const double v50 = mathri_double(((mathri_bits64(v42) + 0x4000000) >> 27) << 27);
-    const double v51 = v44 - v49;
-    const double v52 = v42 - v50;
-    const double v46 = v49 * v50 - v45 + (v49 * v52 + v51 * v50) + v51 * v52;
-    const double v47 = v40 - v45 - v46;
-    const double v48 = v47 + v41 - v44 * v43;
-    const double v58 = v48 / v42;
-    const double v59 = kd28;
-    const double v60 = v44;
-    const uint64_t v61 = mathri_bits64(v60);
-    const uint64_t v62 = v61 + UINT64_C(0x19955555555555);
-    const uint64_t v63 = v62 >> 52;
-    const uint64_t v64 = v62 >> 45;
-    const double v65 = mathri_double(v61 - (v63 << 52) + UINT64_C(0x4000000000000000));
-    const double v66 = mathri_double(mathri_tab_7f37d3e7[v64 & 127]);
-    const double v67 = v65 * v66;
-    const double v91 = mathri_double(((mathri_bits64(v65) + 0x4000000) >> 27) << 27);
-    const double v92 = mathri_double(((mathri_bits64(v66) + 0x4000000) >> 27) << 27);
-    const double v93 = v65 - v91;
-    const double v94 = v66 - v92;
-    const double v68 = v91 * v92 - v67 + (v91 * v94 + v93 * v92) + v93 * v94;
-    const double v69 = v67 - 0x1p0;
-    const double v70 = mathri_i2d(v63) - v59 + mathri_double(mathri_tab_da1f9fba[v64 & 127]);
-    const double v71 = kd4 * v69;
-    const double v87 = mathri_double(((mathri_bits64(kd4) + 0x4000000) >> 27) << 27);
-    const double v88 = mathri_double(((mathri_bits64(v69) + 0x4000000) >> 27) << 27);
-    const double v89 = kd4 - v87;
-    const double v90 = v69 - v88;
-    const double v72 = v87 * v88 - v71 + (v87 * v90 + v89 * v88) + v89 * v90;
-    const double v73 = kd12 + v71;
-    const double v74 = kd12 - v73 + v71;
-    const double v85 = v69 * v69;
-    const double v86 = v85 * v85;
-    const double v75 = kd5 + (v69 * kd6 + (v85 * (kd7 + v69 * kd8) + v86 * (kd9 + v69 * kd10 + v85 * kd11)));
-    const double v76 = v74 + v72 + kd2 + (kd3 * v69 + kd4 * v68) + v69 * (v69 + (v68 + v68)) * v75;
-    const double v77 = v69 * v73;
-    const double v81 = mathri_double(((mathri_bits64(v69) + 0x4000000) >> 27) << 27);
-    const double v82 = mathri_double(((mathri_bits64(v73) + 0x4000000) >> 27) << 27);
-    const double v83 = v69 - v81;
-    const double v84 = v73 - v82;
-    const double v78 = v81 * v82 - v77 + (v81 * v84 + v83 * v82) + v83 * v84 + ((v69 + v68) * v76 + v68 * v73);
-    const double v79 = v70 + v77;
-    const double v80 = v70 - v79 + v77;
-    const double v95 = v80 + v78 + mathri_double(mathri_tab_dab3b037[v64 & 127]);
-    const double v96 = v79 + v95;
-    const double v97 = v79 - v96 + v95;
-    const double v98 = v58 / v44 * kd26;
-    double v170;
-    if (-p0 < 0x1p4) {
-      v170 = 0x1.8p1;
+  // x > -184: the magnitude 2^(Xh + Xl), then the sign of Gamma(x). Below, +0.
+  if (mathri_abits64(x) < UINT64_C(0x4067000000000000)) {
+    // log2|Gamma(x)| = log2(Q) - log2 Gamma(-x), x <= -8.5; log2(Q) from q1 and q2/q1.
+    // Reflection: Q = Gamma(1+t) Gamma(1-t) / (|t| * -x), t = x - round(x).
+    const double t = x - (x + kd0 - kd0);
+    // Gamma(1 + t) * Gamma(1 - t) as a double-double, from the two cells.
+    // Gamma(1 + u), |u| <= 1/2, as a double-double: y = 32*u, k = round(y), z = y - k, cell
+    // index k + 16; the two leading coefficients are double-doubles.
+    const double y = t * kd1;
+    const double s = y + kd0;
+    const double z = y - (s - kd0);
+    const uint32_t i = (uint32_t)mathri_bits64(s) + 16;
+    const double c0h = mathri_double(mathri_tab_tgamma_cell_c0_hi[i & 63]);
+    const double c0l = mathri_double(mathri_tab_tgamma_cell_c0_lo[i & 63]);
+    const double c1h = mathri_double(mathri_tab_tgamma_cell_c1_hi[i & 63]);
+    const double z_1 = z;
+    const double r = mathri_double(mathri_tab_tgamma_cell_c1_lo[i & 63]) + z_1 * (mathri_double(mathri_tab_tgamma_cell_c0[i & 63]) + z_1 * (mathri_double(mathri_tab_tgamma_cell_c1[i & 63]) + z_1 * (mathri_double(mathri_tab_tgamma_cell_c2[i & 63]) + z_1 * (mathri_double(mathri_tab_tgamma_cell_c3[i & 63]) + z_1 * (mathri_double(mathri_tab_tgamma_cell_c4[i & 63]) + z_1 * (mathri_double(mathri_tab_tgamma_cell_c5[i & 63]) + z_1 * (mathri_double(mathri_tab_tgamma_cell_c6[i & 63]) + z_1 * (mathri_double(mathri_tab_tgamma_cell_c7[i & 63]) + z_1 * (mathri_double(mathri_tab_tgamma_cell_c8[i & 63]) + z_1 * mathri_double(mathri_tab_tgamma_cell_c9[i & 63]))))))))));
+    // Head of the polynomial as a double-double (s, l) ~ c0h + c0l + z*(c1h + r). zh is the
+    // top 27 bits of z, so that p1 = zh*c1h is exact.
+    const double zh = mathri_double((mathri_bits64(z_1) >> 26) << 26);
+    const double p1 = zh * c1h;
+    const double s_1 = c0h + p1;
+    const double g2 = c0h - s_1 + p1 + c0l + (z_1 - zh) * c1h + z_1 * r;
+    const double gh = s_1 + g2;
+    const double gl = s_1 - gh + g2;
+    // Gamma(1 + u), |u| <= 1/2, as a double-double: y = 32*u, k = round(y), z = y - k, cell
+    // index k + 16; the two leading coefficients are double-doubles.
+    const double y_1 = -t * kd1;
+    const double s_2 = y_1 + kd0;
+    const double z_2 = y_1 - (s_2 - kd0);
+    const uint32_t i_1 = (uint32_t)mathri_bits64(s_2) + 16;
+    const double c0h_1 = mathri_double(mathri_tab_tgamma_cell_c0_hi[i_1 & 63]);
+    const double c0l_1 = mathri_double(mathri_tab_tgamma_cell_c0_lo[i_1 & 63]);
+    const double c1h_1 = mathri_double(mathri_tab_tgamma_cell_c1_hi[i_1 & 63]);
+    const double z_3 = z_2;
+    const double r_1 = mathri_double(mathri_tab_tgamma_cell_c1_lo[i_1 & 63]) + z_3 * (mathri_double(mathri_tab_tgamma_cell_c0[i_1 & 63]) + z_3 * (mathri_double(mathri_tab_tgamma_cell_c1[i_1 & 63]) + z_3 * (mathri_double(mathri_tab_tgamma_cell_c2[i_1 & 63]) + z_3 * (mathri_double(mathri_tab_tgamma_cell_c3[i_1 & 63]) + z_3 * (mathri_double(mathri_tab_tgamma_cell_c4[i_1 & 63]) + z_3 * (mathri_double(mathri_tab_tgamma_cell_c5[i_1 & 63]) + z_3 * (mathri_double(mathri_tab_tgamma_cell_c6[i_1 & 63]) + z_3 * (mathri_double(mathri_tab_tgamma_cell_c7[i_1 & 63]) + z_3 * (mathri_double(mathri_tab_tgamma_cell_c8[i_1 & 63]) + z_3 * mathri_double(mathri_tab_tgamma_cell_c9[i_1 & 63]))))))))));
+    // Head of the polynomial as a double-double (s, l) ~ c0h + c0l + z*(c1h + r). zh is the
+    // top 27 bits of z, so that p1 = zh*c1h is exact.
+    const double zh_1 = mathri_double((mathri_bits64(z_3) >> 26) << 26);
+    const double p1_1 = zh_1 * c1h_1;
+    const double s_3 = c0h_1 + p1_1;
+    const double g2p = c0h_1 - s_3 + p1_1 + c0l_1 + (z_3 - zh_1) * c1h_1 + z_3 * r_1;
+    const double ghp = s_3 + g2p;
+    const double glp = s_3 - ghp + g2p;
+    const double ph = gh * ghp;
+    // Dekker's product without FMA: the error a*b - p of p = RN(a*b). a and b are split into
+    // 26-bit heads (ah, bh) and tails (al, bl).
+    const double ah = mathri_double(((mathri_bits64(gh) + 0x4000000) >> 27) << 27);
+    const double bh = mathri_double(((mathri_bits64(ghp) + 0x4000000) >> 27) << 27);
+    const double al = gh - ah;
+    const double bl = ghp - bh;
+    const double p2 = ah * bh - ph + (ah * bl + al * bh) + al * bl + (gh * glp + gl * ghp);
+    const double at = mathri_negd_ltd(t, 0.0, t);
+    const double dh = at * (-x);
+    const double b = -x;
+    // Dekker's product without FMA: the error a*b - p of p = RN(a*b). a and b are split into
+    // 26-bit heads (ah, bh) and tails (al, bl).
+    const double ah_2 = mathri_double(((mathri_bits64(at) + 0x4000000) >> 27) << 27);
+    const double bh_2 = mathri_double(((mathri_bits64(b) + 0x4000000) >> 27) << 27);
+    const double al_2 = at - ah_2;
+    const double bl_2 = b - bh_2;
+    const double dl = ah_2 * bh_2 - dh + (ah_2 * bl_2 + al_2 * bh_2) + al_2 * bl_2;
+    const double v0 = ph;
+    const double v1 = p2;
+    const double v2 = dh;
+    const double v3 = dl;
+    // (nh + nl)/(dh + dl) as a double-double: q1 = nh/dh, then its residual by dh.
+    const double q1 = v0 / v2;
+    const double p = q1 * v2;
+    // Dekker's product without FMA: the error a*b - p of p = RN(a*b). a and b are split into
+    // 26-bit heads (ah, bh) and tails (al, bl).
+    const double ah_1 = mathri_double(((mathri_bits64(q1) + 0x4000000) >> 27) << 27);
+    const double bh_1 = mathri_double(((mathri_bits64(v2) + 0x4000000) >> 27) << 27);
+    const double al_1 = q1 - ah_1;
+    const double bl_1 = v2 - bh_1;
+    const double e = ah_1 * bh_1 - p + (ah_1 * bl_1 + al_1 * bh_1) + al_1 * bl_1;
+    const double r_2 = v0 - p - e;
+    const double s_4 = r_2 + v1 - q1 * v3;
+    const double q2 = s_4 / v2;
+    const double off = kd28;
+    const double v4 = q1;
+    // (h, l) ~ log2(x) + 1024 - a on x = 2^(kk - 1024) * z,
+    // z in [0.7, 1.4), j = table index.
+    const uint64_t ix = mathri_bits64(v4);
+    const uint64_t u = ix + UINT64_C(0x19955555555555);
+    const uint64_t kk = u >> 52;
+    const uint64_t iw = u >> 45;
+    const double z_4 = mathri_double(ix - (kk << 52) + UINT64_C(0x4000000000000000));
+    const double r_3 = mathri_double(mathri_tab_log2_inv[iw & 127]);
+
+    // w = z * R[j] - 1 = wh + zl, exactly.
+    const double zr = z_4 * r_3;
+    // Dekker's product without FMA: the error a*b - p of p = RN(a*b). a and b are split into
+    // 26-bit heads (ah, bh) and tails (al, bl).
+    const double ah_5 = mathri_double(((mathri_bits64(z_4) + 0x4000000) >> 27) << 27);
+    const double bh_5 = mathri_double(((mathri_bits64(r_3) + 0x4000000) >> 27) << 27);
+    const double al_5 = z_4 - ah_5;
+    const double bl_5 = r_3 - bh_5;
+    const double zl = ah_5 * bh_5 - zr + (ah_5 * bl_5 + al_5 * bh_5) + al_5 * bl_5;
+    const double wh = zr - 0x1p0;
+    // s0 = k + Lh[j] is exact; Lh[j] + Ll[j] ~ -log2(R[j]).
+    const double s0 = mathri_i2d(kk) - off + mathri_double(mathri_tab_log2_log_hi[iw & 127]);
+
+    // P1 ~ log2(1 + w) / w = C1 + C2 * w + w^2 * (C3 + ... + C9 * w^6), as p1h + lo, with p1h
+    // the head of C1 + C2 * wh.
+    const double uu = kd4 * wh;
+    // Dekker's product without FMA: the error a*b - p of p = RN(a*b). a and b are split into
+    // 26-bit heads (ah, bh) and tails (al, bl).
+    const double ah_4 = mathri_double(((mathri_bits64(kd4) + 0x4000000) >> 27) << 27);
+    const double bh_4 = mathri_double(((mathri_bits64(wh) + 0x4000000) >> 27) << 27);
+    const double al_4 = kd4 - ah_4;
+    const double bl_4 = wh - bh_4;
+    const double ul = ah_4 * bh_4 - uu + (ah_4 * bl_4 + al_4 * bh_4) + al_4 * bl_4;
+    const double p1h = kd12 + uu;
+    const double p1e = kd12 - p1h + uu;
+    const double w2 = wh * wh;
+    const double w4 = w2 * w2;
+    const double q = kd5 + (wh * kd6 + (w2 * (kd7 + wh * kd8) + w4 * (kd9 + wh * kd10 + w2 * kd11)));
+    const double lo = p1e + ul + kd2 + (kd3 * wh + kd4 * zl) + wh * (wh + (zl + zl)) * q;
+
+    // th + tl ~ w * P1; then h = s0 + th and l = its error + tl + Ll[j].
+    const double th = wh * p1h;
+    // Dekker's product without FMA: the error a*b - p of p = RN(a*b). a and b are split into
+    // 26-bit heads (ah, bh) and tails (al, bl).
+    const double ah_3 = mathri_double(((mathri_bits64(wh) + 0x4000000) >> 27) << 27);
+    const double bh_3 = mathri_double(((mathri_bits64(p1h) + 0x4000000) >> 27) << 27);
+    const double al_3 = wh - ah_3;
+    const double bl_3 = p1h - bh_3;
+    const double tl = ah_3 * bh_3 - th + (ah_3 * bl_3 + al_3 * bh_3) + al_3 * bl_3 + ((wh + zl) * lo + zl * p1h);
+    const double h = s0 + th;
+    const double e_1 = s0 - h + th;
+    const double r2 = e_1 + tl + mathri_double(mathri_tab_log2_log_lo[iw & 127]);
+    const double hn = h + r2;
+    const double ln = h - hn + r2;
+    const double c = q2 / q1 * kd26;
+    // Stirling's series for log2 Gamma(y) = (y-1/2) log2 y - y/ln 2 + C0 + T. E and P split
+    // log2 y = E + log2(y * P) with P a power of 2 chosen by the range of y.
+    double E;
+    if (-x < 0x1p4) {
+      E = 0x1.8p1;
     } else {
-      double v169;
-      if (-p0 < kd1) {
-        v169 = 0x1p2;
+      double v9;
+      if (-x < kd1) {
+        v9 = 0x1p2;
       } else {
-        double v168;
-        if (-p0 < kd30) {
-          v168 = 0x1.4p2;
+        double v8;
+        if (-x < kd30) {
+          v8 = 0x1.4p2;
         } else {
-          v168 = mathri_seld_ltd(-p0, kd32, 0x1.8p2, 0x1.cp2);
+          v8 = mathri_seld_ltd(-x, kd32, 0x1.8p2, 0x1.cp2);
         }
-        v169 = v168;
+        v9 = v8;
       }
-      v170 = v169;
+      E = v9;
     }
-    const double v99 = v170;
-    double v167;
-    if (-p0 < 0x1p4) {
-      v167 = 0x1p-3;
+    double P;
+    if (-x < 0x1p4) {
+      P = 0x1p-3;
     } else {
-      double v166;
-      if (-p0 < kd1) {
-        v166 = kd29;
+      double v6;
+      if (-x < kd1) {
+        v6 = kd29;
       } else {
-        double v165;
-        if (-p0 < kd30) {
-          v165 = kd31;
+        double v5;
+        if (-x < kd30) {
+          v5 = kd31;
         } else {
-          v165 = mathri_seld_ltd(-p0, kd32, kd33, kd34);
+          v5 = mathri_seld_ltd(-x, kd32, kd33, kd34);
         }
-        v166 = v165;
+        v6 = v5;
       }
-      v167 = v166;
+      P = v6;
     }
-    const double v100 = v167;
-    const double v101 = kd28;
-    const double v102 = -p0 * v100;
-    const uint64_t v103 = mathri_bits64(v102);
-    const uint64_t v104 = v103 + UINT64_C(0x19955555555555);
-    const uint64_t v105 = v104 >> 52;
-    const uint64_t v106 = v104 >> 45;
-    const double v107 = mathri_double(v103 - (v105 << 52) + UINT64_C(0x4000000000000000));
-    const double v108 = mathri_double(mathri_tab_7f37d3e7[v106 & 127]);
-    const double v109 = v107 * v108;
-    const double v133 = mathri_double(((mathri_bits64(v107) + 0x4000000) >> 27) << 27);
-    const double v134 = mathri_double(((mathri_bits64(v108) + 0x4000000) >> 27) << 27);
-    const double v135 = v107 - v133;
-    const double v136 = v108 - v134;
-    const double v110 = v133 * v134 - v109 + (v133 * v136 + v135 * v134) + v135 * v136;
-    const double v111 = v109 - 0x1p0;
-    const double v112 = mathri_i2d(v105) - v101 + mathri_double(mathri_tab_da1f9fba[v106 & 127]);
-    const double v113 = kd4 * v111;
-    const double v129 = mathri_double(((mathri_bits64(kd4) + 0x4000000) >> 27) << 27);
-    const double v130 = mathri_double(((mathri_bits64(v111) + 0x4000000) >> 27) << 27);
-    const double v131 = kd4 - v129;
-    const double v132 = v111 - v130;
-    const double v114 = v129 * v130 - v113 + (v129 * v132 + v131 * v130) + v131 * v132;
-    const double v115 = kd12 + v113;
-    const double v116 = kd12 - v115 + v113;
-    const double v127 = v111 * v111;
-    const double v128 = v127 * v127;
-    const double v117 = kd5 + (v111 * kd6 + (v127 * (kd7 + v111 * kd8) + v128 * (kd9 + v111 * kd10 + v127 * kd11)));
-    const double v118 = v116 + v114 + kd2 + (kd3 * v111 + kd4 * v110) + v111 * (v111 + (v110 + v110)) * v117;
-    const double v119 = v111 * v115;
-    const double v123 = mathri_double(((mathri_bits64(v111) + 0x4000000) >> 27) << 27);
-    const double v124 = mathri_double(((mathri_bits64(v115) + 0x4000000) >> 27) << 27);
-    const double v125 = v111 - v123;
-    const double v126 = v115 - v124;
-    const double v120 = v123 * v124 - v119 + (v123 * v126 + v125 * v124) + v125 * v126 + ((v111 + v110) * v118 + v110 * v115);
-    const double v121 = v112 + v119;
-    const double v122 = v112 - v121 + v119;
-    const double v137 = v122 + v120 + mathri_double(mathri_tab_dab3b037[v106 & 127]);
-    const double v138 = v121 + v137;
-    const double v139 = v121 - v138 + v137;
-    const double v140 = v99 + v138;
-    const double v141 = v99 - v140 + v138 + v139;
-    const double v142 = -p0 - 0x1p-1;
-    const double v143 = v142 * v140;
-    const double v161 = mathri_double(((mathri_bits64(v142) + 0x4000000) >> 27) << 27);
-    const double v162 = mathri_double(((mathri_bits64(v140) + 0x4000000) >> 27) << 27);
-    const double v163 = v142 - v161;
-    const double v164 = v140 - v162;
-    const double v144 = v161 * v162 - v143 + (v161 * v164 + v163 * v162) + v163 * v164 + v142 * v141;
-    const double v145 = -p0 * kd26;
-    const double v156 = -p0;
-    const double v157 = mathri_double(((mathri_bits64(v156) + 0x4000000) >> 27) << 27);
-    const double v158 = mathri_double(((mathri_bits64(kd26) + 0x4000000) >> 27) << 27);
-    const double v159 = v156 - v157;
-    const double v160 = kd26 - v158;
-    const double v146 = v157 * v158 - v145 + (v157 * v160 + v159 * v158) + v159 * v160 + -p0 * kd27;
-    const double v147 = 0x1p2 / (-p0);
-    const double v148 = v147 * v147;
-    const double v149 = v147 * (kd15 + v148 * (kd16 + v148 * (kd17 + v148 * (kd18 + v148 * (kd19 + v148 * (kd20 + v148 * (kd21 + v148 * (kd22 + v148 * (kd23 + v148 * (kd24 + v148 * kd25))))))))));
-    const double v150 = kd14 + v149;
-    const double v151 = kd14 - v150 + v149;
-    const double v152 = v143 + v145;
-    const double v153 = v143 - v152 + v145;
-    const double v154 = v152 + v150;
-    const double v155 = v152 - v154 + v150;
-    const double v171 = v153 + v155 + (v144 + v146 + (v151 + kd13));
-    const double v172 = mathri_seld_ltd(v96, v154, -v154, v96);
-    const double v173 = mathri_seld_ltd(v96, v154, v96, -v154);
-    const double v174 = v172 + v173;
-    const double v175 = v172 - v174 + v173 + (v97 - v98 - v171);
-    const uint64_t v176 = mathri_tgamma_exp2_nofma(v174, v175);
-    const double v177 = p0 - (p0 + kd0 - kd0);
-    uint64_t v178;
-    if ((mathri_bits64(p0 + kd0) & 1) == 1) {
-      v178 = mathri_sel64_ltd(v177, 0.0, 0, UINT64_C(0x8000000000000000));
+    const double off_1 = kd28;
+    const double yp = -x * P;
+    // (h, l) ~ log2(x) + 1024 - a on x = 2^(kk - 1024) * z,
+    // z in [0.7, 1.4), j = table index.
+    const uint64_t ix_1 = mathri_bits64(yp);
+    const uint64_t u_1 = ix_1 + UINT64_C(0x19955555555555);
+    const uint64_t kk_1 = u_1 >> 52;
+    const uint64_t iw_1 = u_1 >> 45;
+    const double z_5 = mathri_double(ix_1 - (kk_1 << 52) + UINT64_C(0x4000000000000000));
+    const double r_4 = mathri_double(mathri_tab_log2_inv[iw_1 & 127]);
+
+    // w = z * R[j] - 1 = wh + zl, exactly.
+    const double zr_1 = z_5 * r_4;
+    // Dekker's product without FMA: the error a*b - p of p = RN(a*b). a and b are split into
+    // 26-bit heads (ah, bh) and tails (al, bl).
+    const double ah_8 = mathri_double(((mathri_bits64(z_5) + 0x4000000) >> 27) << 27);
+    const double bh_8 = mathri_double(((mathri_bits64(r_4) + 0x4000000) >> 27) << 27);
+    const double al_8 = z_5 - ah_8;
+    const double bl_8 = r_4 - bh_8;
+    const double zl_1 = ah_8 * bh_8 - zr_1 + (ah_8 * bl_8 + al_8 * bh_8) + al_8 * bl_8;
+    const double wh_1 = zr_1 - 0x1p0;
+    // s0 = k + Lh[j] is exact; Lh[j] + Ll[j] ~ -log2(R[j]).
+    const double s0_1 = mathri_i2d(kk_1) - off_1 + mathri_double(mathri_tab_log2_log_hi[iw_1 & 127]);
+
+    // P1 ~ log2(1 + w) / w = C1 + C2 * w + w^2 * (C3 + ... + C9 * w^6), as p1h + lo, with p1h
+    // the head of C1 + C2 * wh.
+    const double uu_1 = kd4 * wh_1;
+    // Dekker's product without FMA: the error a*b - p of p = RN(a*b). a and b are split into
+    // 26-bit heads (ah, bh) and tails (al, bl).
+    const double ah_7 = mathri_double(((mathri_bits64(kd4) + 0x4000000) >> 27) << 27);
+    const double bh_7 = mathri_double(((mathri_bits64(wh_1) + 0x4000000) >> 27) << 27);
+    const double al_7 = kd4 - ah_7;
+    const double bl_7 = wh_1 - bh_7;
+    const double ul_1 = ah_7 * bh_7 - uu_1 + (ah_7 * bl_7 + al_7 * bh_7) + al_7 * bl_7;
+    const double p1h_1 = kd12 + uu_1;
+    const double p1e_1 = kd12 - p1h_1 + uu_1;
+    const double w2_1 = wh_1 * wh_1;
+    const double w4_1 = w2_1 * w2_1;
+    const double q_1 = kd5 + (wh_1 * kd6 + (w2_1 * (kd7 + wh_1 * kd8) + w4_1 * (kd9 + wh_1 * kd10 + w2_1 * kd11)));
+    const double lo_1 = p1e_1 + ul_1 + kd2 + (kd3 * wh_1 + kd4 * zl_1) + wh_1 * (wh_1 + (zl_1 + zl_1)) * q_1;
+
+    // th + tl ~ w * P1; then h = s0 + th and l = its error + tl + Ll[j].
+    const double th_1 = wh_1 * p1h_1;
+    // Dekker's product without FMA: the error a*b - p of p = RN(a*b). a and b are split into
+    // 26-bit heads (ah, bh) and tails (al, bl).
+    const double ah_6 = mathri_double(((mathri_bits64(wh_1) + 0x4000000) >> 27) << 27);
+    const double bh_6 = mathri_double(((mathri_bits64(p1h_1) + 0x4000000) >> 27) << 27);
+    const double al_6 = wh_1 - ah_6;
+    const double bl_6 = p1h_1 - bh_6;
+    const double tl_1 = ah_6 * bh_6 - th_1 + (ah_6 * bl_6 + al_6 * bh_6) + al_6 * bl_6 + ((wh_1 + zl_1) * lo_1 + zl_1 * p1h_1);
+    const double h_1 = s0_1 + th_1;
+    const double e_2 = s0_1 - h_1 + th_1;
+    const double r2_1 = e_2 + tl_1 + mathri_double(mathri_tab_log2_log_lo[iw_1 & 127]);
+    const double hn_1 = h_1 + r2_1;
+    const double ln_1 = h_1 - hn_1 + r2_1;
+    const double Lh = E + hn_1;
+    const double Ll = E - Lh + hn_1 + ln_1;
+    // Ah + Al = (y - 1/2) log2 y, Bh + Bl = -y/ln 2.
+    const double a = -x - 0x1p-1;
+    const double Ah = a * Lh;
+    // Dekker's product without FMA: the error a*b - p of p = RN(a*b). a and b are split into
+    // 26-bit heads (ah, bh) and tails (al, bl).
+    const double ah_10 = mathri_double(((mathri_bits64(a) + 0x4000000) >> 27) << 27);
+    const double bh_10 = mathri_double(((mathri_bits64(Lh) + 0x4000000) >> 27) << 27);
+    const double al_10 = a - ah_10;
+    const double bl_10 = Lh - bh_10;
+    const double Al = ah_10 * bh_10 - Ah + (ah_10 * bl_10 + al_10 * bh_10) + al_10 * bl_10 + a * Ll;
+    const double Bh = -x * kd26;
+    const double a_1 = -x;
+    // Dekker's product without FMA: the error a*b - p of p = RN(a*b). a and b are split into
+    // 26-bit heads (ah, bh) and tails (al, bl).
+    const double ah_9 = mathri_double(((mathri_bits64(a_1) + 0x4000000) >> 27) << 27);
+    const double bh_9 = mathri_double(((mathri_bits64(kd26) + 0x4000000) >> 27) << 27);
+    const double al_9 = a_1 - ah_9;
+    const double bl_9 = kd26 - bh_9;
+    const double Bl = ah_9 * bh_9 - Bh + (ah_9 * bl_9 + al_9 * bh_9) + al_9 * bl_9 + -x * kd27;
+    // T = corrections, q * poly(q^2) with q = 4/y.
+    const double q_2 = 0x1p2 / (-x);
+    const double s_5 = q_2 * q_2;
+    const double T = q_2 * (kd15 + s_5 * (kd16 + s_5 * (kd17 + s_5 * (kd18 + s_5 * (kd19 + s_5 * (kd20 + s_5 * (kd21 + s_5 * (kd22 + s_5 * (kd23 + s_5 * (kd24 + s_5 * kd25))))))))));
+    const double D = kd14 + T;
+    const double Dl = kd14 - D + T;
+    // th + tl = A + B + C0 + T, summed with the error terms e1, e2.
+    const double S1 = Ah + Bh;
+    const double e1 = Ah - S1 + Bh;
+    const double th_2 = S1 + D;
+    const double e2 = S1 - th_2 + D;
+    const double sl = e1 + e2 + (Al + Bl + (Dl + kd13));
+    // Exact sum of the two exponents: add the larger first (two-sum).
+    const double big = mathri_seld_ltd(hn, th_2, -th_2, hn);
+    const double sm = mathri_seld_ltd(hn, th_2, hn, -th_2);
+    const double Xh = big + sm;
+    const double Xl = big - Xh + sm + (ln - c - sl);
+    const uint64_t v11 = mathri_tgamma_exp2_nofma(Xh, Xl);
+    // Sign from the parity of round(x) and the sign of t = x - round(x).
+    const double t_1 = x - (x + kd0 - kd0);
+    uint64_t v12;
+    if ((mathri_bits64(x + kd0) & 1) == 1) {
+      v12 = mathri_sel64_ltd(t_1, 0.0, 0, UINT64_C(0x8000000000000000));
     } else {
-      v178 = mathri_sel64_ltd(v177, 0.0, UINT64_C(0x8000000000000000), 0);
+      v12 = mathri_sel64_ltd(t_1, 0.0, UINT64_C(0x8000000000000000), 0);
     }
-    return mathri_low64(v176, 63) | v178;
+    return mathri_low64(v11, 63) | v12;
   } else {
     mathri_flag_underflow_d(kd35);
     return 0;

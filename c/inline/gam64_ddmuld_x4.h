@@ -6,11 +6,12 @@
 
 #if MATHRI_FMA
 struct mathri_gam64_ddmuld_x4_r { mv_f64x4 r0; mv_f64x4 r1; };
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_gam64_ddmuld_x4_r mathri_gam64_ddmuld_x4(mv_f64x4 p0, mv_f64x4 p1, mv_f64x4 p2, mv_mx4 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_gam64_ddmuld_x4_r mathri_gam64_ddmuld_x4(mv_f64x4 h, mv_f64x4 l, mv_f64x4 b, mv_mx4 act) {
   (void)act;
-  const mv_f64x4 v0 = mv_mul_f64x4(p0, p2);
-  const struct mathri_gam64_f2s_x4_r v1 = mathri_gam64_f2s_x4(v0, mv_fma_f64x4(p1, p2, mv_fma_f64x4(p0, p2, mv_neg_f64x4(v0))), act);
-  return (struct mathri_gam64_ddmuld_x4_r){ v1.r0, v1.r1 };
+  // Double-double (h, l) times the double b.
+  const mv_f64x4 p = mv_mul_f64x4(h, b);
+  const struct mathri_gam64_f2s_x4_r res = mathri_gam64_f2s_x4(p, mv_fma_f64x4(l, b, mv_fma_f64x4(h, b, mv_neg_f64x4(p))), act);
+  return (struct mathri_gam64_ddmuld_x4_r){ res.r0, res.r1 };
 }
 #endif
 

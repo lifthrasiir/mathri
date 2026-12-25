@@ -6,11 +6,12 @@
 
 #if MATHRI_FMA
 struct mathri_gam64_ddmul_x4_r { mv_f64x4 r0; mv_f64x4 r1; };
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_gam64_ddmul_x4_r mathri_gam64_ddmul_x4(mv_f64x4 p0, mv_f64x4 p1, mv_f64x4 p2, mv_f64x4 p3, mv_mx4 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_gam64_ddmul_x4_r mathri_gam64_ddmul_x4(mv_f64x4 ah, mv_f64x4 al, mv_f64x4 bh, mv_f64x4 bl, mv_mx4 act) {
   (void)act;
-  const mv_f64x4 v0 = mv_mul_f64x4(p0, p2);
-  const struct mathri_gam64_f2s_x4_r v1 = mathri_gam64_f2s_x4(v0, mv_add_f64x4(mv_fma_f64x4(p0, p2, mv_neg_f64x4(v0)), mv_fma_f64x4(p0, p3, mv_mul_f64x4(p1, p2))), act);
-  return (struct mathri_gam64_ddmul_x4_r){ v1.r0, v1.r1 };
+  // Product of the double-doubles (ah, al) and (bh, bl).
+  const mv_f64x4 p = mv_mul_f64x4(ah, bh);
+  const struct mathri_gam64_f2s_x4_r res = mathri_gam64_f2s_x4(p, mv_add_f64x4(mv_fma_f64x4(ah, bh, mv_neg_f64x4(p)), mv_fma_f64x4(ah, bl, mv_mul_f64x4(al, bh))), act);
+  return (struct mathri_gam64_ddmul_x4_r){ res.r0, res.r1 };
 }
 #endif
 

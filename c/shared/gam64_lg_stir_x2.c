@@ -4,7 +4,7 @@
 #include "../inline/gam64_stir_x2.h"
 
 #if MATHRI_FMA
-MATHRI_HIDDEN struct mathri_gam64_lg_stir_x2_r mathri_gam64_lg_stir_x2(mv_f64x2 p0, mv_mx2 act) {
+MATHRI_HIDDEN struct mathri_gam64_lg_stir_x2_r mathri_gam64_lg_stir_x2(mv_f64x2 x, mv_mx2 act) {
   static const mv_f64x2 mv_f64x2_k[1] MATHRI_POOL_ALIGN(1 * sizeof(mv_f64x2)) = {MV_K_f64x2(0.0)};
   const mv_f64x2 *k_f64x2 = mv_f64x2_k;
   MATHRI_OPAQUE(k_f64x2);
@@ -12,41 +12,44 @@ MATHRI_HIDDEN struct mathri_gam64_lg_stir_x2_r mathri_gam64_lg_stir_x2(mv_f64x2 
   const mv_u64x2 *k_u64x2 = mv_u64x2_k;
   MATHRI_OPAQUE(k_u64x2);
   (void)act;
-  const struct mathri_gam64_lndd_x2_r v0 = mathri_gam64_lndd_x2(p0, k_f64x2[0], act);
-  const mv_mdx2 v1 = mv_ult_u64x2(mv_bits_f64x2(p0), k_u64x2[0]);
-  const mv_mdx2 v2 = mv_and_mdx2(mv_widen_mx2(act), v1);
-  const mv_mdx2 v3 = mv_andn_mdx2(mv_widen_mx2(act), v1);
-  mv_f64x2 v15 = mv_zero_f64x2();
-  mv_f64x2 v16 = mv_zero_f64x2();
-  if (mv_any_mdx2(v2)) {
-    const struct mathri_gam64_stir_x2_r v4 = mathri_gam64_stir_x2(p0, v0.r0, v0.r1, mv_narrow_mdx2(v2));
-    v15 = v4.r0;
-    v16 = v4.r1;
+  // x >= 8.5: Stirling's series; another form from 2^52 on.
+  const struct mathri_gam64_lndd_x2_r res = mathri_gam64_lndd_x2(x, k_f64x2[0], act);
+  const mv_f64x2 lh = res.r0;
+  const mv_f64x2 ll = res.r1;
+  const mv_mdx2 v0 = mv_ult_u64x2(mv_bits_f64x2(x), k_u64x2[0]);
+  const mv_mdx2 v1 = mv_and_mdx2(mv_widen_mx2(act), v0);
+  const mv_mdx2 v2 = mv_andn_mdx2(mv_widen_mx2(act), v0);
+  mv_f64x2 v13 = mv_zero_f64x2();
+  mv_f64x2 v14 = mv_zero_f64x2();
+  if (mv_any_mdx2(v1)) {
+    const struct mathri_gam64_stir_x2_r res_1 = mathri_gam64_stir_x2(x, lh, ll, mv_narrow_mdx2(v1));
+    v13 = res_1.r0;
+    v14 = res_1.r1;
   }
-  if (mv_any_mdx2(v3)) {
+  if (mv_any_mdx2(v2)) {
+    double v3[2];
+    mv_store_f64x2(v3, x);
+    double v4[2];
+    mv_store_f64x2(v4, lh);
     double v5[2];
-    mv_store_f64x2(v5, p0);
-    double v6[2];
-    mv_store_f64x2(v6, v0.r0);
-    double v7[2];
-    mv_store_f64x2(v7, v0.r1);
-    double v9[2] = {0};
-    double v10[2] = {0};
-    int32_t v12[2];
-    mv_store_mdx2(v12, v3);
+    mv_store_f64x2(v5, ll);
+    double v7[2] = {0};
+    double v8[2] = {0};
+    int32_t v10[2];
+    mv_store_mdx2(v10, v2);
     MV_UNROLL
-    for (int v8 = 0; v8 < 2; v8++) {
-      if (v12[v8]) {
-        const struct mathri_gam64_lg_big_r v11 = mathri_gam64_lg_big(v5[v8], v6[v8], v7[v8]);
-        v9[v8] = v11.r0;
-        v10[v8] = v11.r1;
+    for (int v6 = 0; v6 < 2; v6++) {
+      if (v10[v6]) {
+        const struct mathri_gam64_lg_big_r v9 = mathri_gam64_lg_big(v3[v6], v4[v6], v5[v6]);
+        v7[v6] = v9.r0;
+        v8[v6] = v9.r1;
       }
     }
-    const mv_f64x2 v13 = mv_load_f64x2(v9);
-    const mv_f64x2 v14 = mv_load_f64x2(v10);
-    v15 = mv_seld_f64x2(v1, v15, v13);
-    v16 = mv_seld_f64x2(v1, v16, v14);
+    const mv_f64x2 v11 = mv_load_f64x2(v7);
+    const mv_f64x2 v12 = mv_load_f64x2(v8);
+    v13 = mv_seld_f64x2(v0, v13, v11);
+    v14 = mv_seld_f64x2(v0, v14, v12);
   }
-  return (struct mathri_gam64_lg_stir_x2_r){ v15, v16 };
+  return (struct mathri_gam64_lg_stir_x2_r){ v13, v14 };
 }
 #endif

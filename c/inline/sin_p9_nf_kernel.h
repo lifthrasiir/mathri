@@ -3,7 +3,7 @@
 #define MATHRI_INLINE_SIN_P9_NF_KERNEL_H
 #include "../internal.h"
 
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_sin_p9_nf_kernel(uint32_t p0, double p1, double p2) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_sin_p9_nf_kernel(uint32_t i, double rh, double rl) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[3] MATHRI_POOL_ALIGN(3 * sizeof(double)) = {0x1.5555555555555p-5, 0x1.1111111111111p-7, -0x1.5555555555555p-3};
   const double *k_f64 = k_f64_tab;
@@ -11,13 +11,17 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_sin_p9_nf_kernel(
   const double kd0 = k_f64[0];
   const double kd1 = k_f64[1];
   const double kd2 = k_f64[2];
-  const uint32_t v0 = p0 << 2;
-  const double v1 = mathri_double(mathri_tab_3c8af90d[v0 & 0x3ff]);
-  const double v2 = mathri_double(mathri_tab_3c8af90d[(v0 + 2) & 0x3ff]);
-  const double v3 = p1 * p1;
-  const double v4 = p1 * v3 * (v3 * kd1 + kd2);
-  const double v5 = v3 * (v3 * kd0 + (-0x1p-1));
-  return v1 + (v2 * p1 + (v1 * v5 + v2 * (p2 + v4)));
+  // Kernel without FMA, leading table words only: sh, ch are sin and cos of i*pi/128 for
+  // the row i mod 256.
+  const uint32_t j = i << 2;
+  const double sh = mathri_double(mathri_tab_sin_sincos[j & 0x3ff]);
+  const double ch = mathri_double(mathri_tab_sin_sincos[(j + 2) & 0x3ff]);
+
+  // ps ~ sin rh - rh and pc ~ cos rh - 1; the result is sh + ch*rh plus the small terms.
+  const double z = rh * rh;
+  const double ps = rh * z * (z * kd1 + kd2);
+  const double pc = z * (z * kd0 + (-0x1p-1));
+  return sh + (ch * rh + (sh * pc + ch * (rl + ps)));
 }
 
 #endif

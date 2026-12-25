@@ -4,7 +4,7 @@
 #include "../internal.h"
 
 struct mathri_sq_cr_poly_r { double r0; double r1; };
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_sq_cr_poly_r mathri_sq_cr_poly(double p0) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_sq_cr_poly_r mathri_sq_cr_poly(double w) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[21] MATHRI_POOL_ALIGN(21 * sizeof(double)) = {0x1.5555555555555p-57, 0x1.5555555555555p-3, 0x1.6db6db6db6d49p-5, 0x1.34cp-63, 0x1.f1c71c71cc6fap-6, 0x1.3333333333333p-4, 0x1.c412cp-58, 0x1.6e8ba2e787ed4p-6, 0x1.762cdbc386dc7p-5, -0x1.084d10f8c5024p-4, 0x1.f62c142e1d269p-5, -0x1.a6d216c3ff1b3p-6, 0x1.0f37c68037fa3p-6, 0x1.55ccc29fa7c04p-9, 0x1.d104544c54fdbp-8, 0x1.d88463121d649p-8, 0x1.13578270a92d7p-7, 0x1.3fd4a21b8f32p-7, 0x1.7a88362c90f8ap-7, 0x1.c999906af8c17p-7, 0x1.1c4ec51935e87p-6};
   const double *k_f64 = k_f64_tab;
@@ -30,59 +30,70 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_sq_cr_poly_r math
   const double kd18 = k_f64[18];
   const double kd19 = k_f64[19];
   const double kd20 = k_f64[20];
-  const double v0 = p0 * p0;
-  const double v44 = mathri_double(((mathri_bits64(p0) + 0x4000000) >> 27) << 27);
-  const double v45 = mathri_double(((mathri_bits64(p0) + 0x4000000) >> 27) << 27);
-  const double v46 = p0 - v44;
-  const double v47 = p0 - v45;
-  const double v1 = v44 * v45 - v0 + (v44 * v47 + v46 * v45) + v46 * v47;
-  const double v2 = v0 * v0;
-  const double v3 = v2 * v2;
-  const double v4 = p0 * kd19 + kd20;
-  const double v5 = p0 * kd17 + kd18;
-  const double v6 = p0 * kd15 + kd16;
-  const double v7 = p0 * kd13 + kd14;
-  const double v8 = p0 * kd11 + kd12;
-  const double v9 = p0 * kd9 + kd10;
-  const double v10 = v0 * v5 + v4;
-  const double v11 = v0 * v7 + v6;
-  const double v12 = v0 * v9 + v8;
-  const double v13 = v2 * v11 + v10;
-  const double v14 = v2 * kd8 + v12;
-  const double v15 = v3 * v14 + v13;
-  const double v16 = p0 * v15 + kd7;
-  const double v17 = p0 * kd5;
-  const double v40 = mathri_double(((mathri_bits64(p0) + 0x4000000) >> 27) << 27);
-  const double v41 = mathri_double(((mathri_bits64(kd5) + 0x4000000) >> 27) << 27);
-  const double v42 = p0 - v40;
-  const double v43 = kd5 - v41;
-  const double v18 = v40 * v41 - v17 + (v40 * v43 + v42 * v41) + v42 * v43 + p0 * kd6;
-  const double v19 = p0 * kd4;
-  const double v36 = mathri_double(((mathri_bits64(p0) + 0x4000000) >> 27) << 27);
-  const double v37 = mathri_double(((mathri_bits64(kd4) + 0x4000000) >> 27) << 27);
-  const double v38 = p0 - v36;
-  const double v39 = kd4 - v37;
-  const double v20 = v36 * v37 - v19 + (v36 * v39 + v38 * v37) + v38 * v39;
-  const double v21 = kd2 + v19;
-  const double v22 = kd2 - v21 + v19 + (kd3 + v20);
-  const double v23 = v0 * v21;
-  const double v32 = mathri_double(((mathri_bits64(v0) + 0x4000000) >> 27) << 27);
-  const double v33 = mathri_double(((mathri_bits64(v21) + 0x4000000) >> 27) << 27);
-  const double v34 = v0 - v32;
-  const double v35 = v21 - v33;
-  const double v24 = v32 * v33 - v23 + (v32 * v35 + v34 * v33) + v34 * v35 + v0 * v22 + v1 * v21;
-  const double v25 = kd1 + v17;
-  const double v26 = kd1 - v25 + v17;
-  const double v27 = v25 + v23;
-  const double v28 = v25 - v27 + v23;
-  const double v29 = v2 * v16;
-  const double v30 = v27 + v29;
-  const double v31 = v27 - v30 + v29;
-  return (struct mathri_sq_cr_poly_r){ v30, v31 + (kd0 + v18 + v26 + (v24 + v28)) };
+  // P(w), minimax polynomial of arcsin(sqrt w)/sqrt w, as ph + pl; w^2 = w2h + w2l.
+  const double w2h = w * w;
+  // Dekker's product without FMA: the error a*b - p of p = RN(a*b). a and b are split into
+  // 26-bit heads (ah, bh) and tails (al, bl).
+  const double ah_3 = mathri_double(((mathri_bits64(w) + 0x4000000) >> 27) << 27);
+  const double bh_3 = mathri_double(((mathri_bits64(w) + 0x4000000) >> 27) << 27);
+  const double al_3 = w - ah_3;
+  const double bl_3 = w - bh_3;
+  const double w2l = ah_3 * bh_3 - w2h + (ah_3 * bl_3 + al_3 * bh_3) + al_3 * bl_3;
+  const double w4 = w2h * w2h;
+  const double w8 = w4 * w4;
+  // tail4 = c4 + w*(c5 + c6 w + ... + c17 w^12) in binary64, by Estrin's scheme.
+  const double p0 = w * kd19 + kd20;
+  const double p1 = w * kd17 + kd18;
+  const double p2 = w * kd15 + kd16;
+  const double p3 = w * kd13 + kd14;
+  const double p4 = w * kd11 + kd12;
+  const double p5 = w * kd9 + kd10;
+  const double q0 = w2h * p1 + p0;
+  const double q1 = w2h * p3 + p2;
+  const double q2 = w2h * p5 + p4;
+  const double r0 = w4 * q1 + q0;
+  const double r1 = w4 * kd8 + q2;
+  const double tail5 = w8 * r1 + r0;
+  const double tail4 = w * tail5 + kd7;
+  // Leading terms c0 + c1 w + c2 w^2 + c3 w^3 in double-double, then add w^4*tail4.
+  const double t1h = w * kd5;
+  // Dekker's product without FMA: the error a*b - p of p = RN(a*b). a and b are split into
+  // 26-bit heads (ah, bh) and tails (al, bl).
+  const double ah_2 = mathri_double(((mathri_bits64(w) + 0x4000000) >> 27) << 27);
+  const double bh_2 = mathri_double(((mathri_bits64(kd5) + 0x4000000) >> 27) << 27);
+  const double al_2 = w - ah_2;
+  const double bl_2 = kd5 - bh_2;
+  const double t1l = ah_2 * bh_2 - t1h + (ah_2 * bl_2 + al_2 * bh_2) + al_2 * bl_2 + w * kd6;
+  const double wc3 = w * kd4;
+  // Dekker's product without FMA: the error a*b - p of p = RN(a*b). a and b are split into
+  // 26-bit heads (ah, bh) and tails (al, bl).
+  const double ah_1 = mathri_double(((mathri_bits64(w) + 0x4000000) >> 27) << 27);
+  const double bh_1 = mathri_double(((mathri_bits64(kd4) + 0x4000000) >> 27) << 27);
+  const double al_1 = w - ah_1;
+  const double bl_1 = kd4 - bh_1;
+  const double wc3l = ah_1 * bh_1 - wc3 + (ah_1 * bl_1 + al_1 * bh_1) + al_1 * bl_1;
+  const double u2h = kd2 + wc3;
+  const double u2l = kd2 - u2h + wc3 + (kd3 + wc3l);
+  const double t2h = w2h * u2h;
+  // Dekker's product without FMA: the error a*b - p of p = RN(a*b). a and b are split into
+  // 26-bit heads (ah, bh) and tails (al, bl).
+  const double ah = mathri_double(((mathri_bits64(w2h) + 0x4000000) >> 27) << 27);
+  const double bh = mathri_double(((mathri_bits64(u2h) + 0x4000000) >> 27) << 27);
+  const double al = w2h - ah;
+  const double bl = u2h - bh;
+  const double t2l = ah * bh - t2h + (ah * bl + al * bh) + al * bl + w2h * u2l + w2l * u2h;
+  const double p01h = kd1 + t1h;
+  const double p01e = kd1 - p01h + t1h;
+  const double p012h = p01h + t2h;
+  const double p012e = p01h - p012h + t2h;
+  const double w4t4 = w4 * tail4;
+  const double ph = p012h + w4t4;
+  const double pe = p012h - ph + w4t4;
+  return (struct mathri_sq_cr_poly_r){ ph, pe + (kd0 + t1l + p01e + (t2l + p012e)) };
 }
 
 struct mathri_sq_cr_tail_r { double r0; double r1; };
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_sq_cr_tail_r mathri_sq_cr_tail(double p0, double p1, double p2, double p3, double p4, double p5) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_sq_cr_tail_r mathri_sq_cr_tail(double w, double wl, double ku, double kl, double ch, double cl) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[6] MATHRI_POOL_ALIGN(6 * sizeof(double)) = {0x1.aa7627a5d0dcap-4, 0x1.ca2e8ba169e89p-4, 0x1.f1c71c71cc6fap-4, 0x1.12492492491f7p-3, 0x1.3333333333333p-3, 0x1.5555555555555p-3};
   const double *k_f64 = k_f64_tab;
@@ -93,27 +104,37 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_sq_cr_tail_r math
   const double kd3 = k_f64[3];
   const double kd4 = k_f64[4];
   const double kd5 = k_f64[5];
-  const double v0 = p0 * p0;
-  const double v1 = v0 * v0;
-  const struct mathri_sq_cr_poly_r v2 = mathri_sq_cr_poly(p0);
-  const double v3 = v1 * (p0 * kd0 + kd1) + (v0 * (p0 * kd2 + kd3) + (p0 * kd4 + kd5));
-  const double v4 = p2 * p0;
-  const double v16 = mathri_double(((mathri_bits64(p2) + 0x4000000) >> 27) << 27);
-  const double v17 = mathri_double(((mathri_bits64(p0) + 0x4000000) >> 27) << 27);
-  const double v18 = p2 - v16;
-  const double v19 = p0 - v17;
-  const double v5 = v16 * v17 - v4 + (v16 * v19 + v18 * v17) + v18 * v19 + p3 * p0;
-  const double v6 = v4 * v2.r0;
-  const double v12 = mathri_double(((mathri_bits64(v4) + 0x4000000) >> 27) << 27);
-  const double v13 = mathri_double(((mathri_bits64(v2.r0) + 0x4000000) >> 27) << 27);
-  const double v14 = v4 - v12;
-  const double v15 = v2.r0 - v13;
-  const double v7 = v12 * v13 - v6 + (v12 * v15 + v14 * v13) + v14 * v15 + (v4 * v2.r1 + v5 * v2.r0);
-  const double v8 = p4 + p2;
-  const double v9 = p4 - v8 + p2;
-  const double v10 = v8 + v6;
-  const double v11 = v8 - v10 + v6;
-  return (struct mathri_sq_cr_tail_r){ v10, v11 + (v7 + (p5 + p3 + (v9 + p2 * p1 * v3))) };
+  // H + L = C + K*arcsin z, K z = (ku + kl)*(1 + w*P(w)), w = z^2, C = ch + cl.
+  const double w2h = w * w;
+  const double w4 = w2h * w2h;
+  const struct mathri_sq_cr_poly_r res = mathri_sq_cr_poly(w);
+  const double ph = res.r0;
+  const double pl = res.r1;
+  // qd: degree-5 polynomial for the first-order effect of the low part wl of w.
+  const double qd = w4 * (w * kd0 + kd1) + (w2h * (w * kd2 + kd3) + (w * kd4 + kd5));
+  // mw + mwl = ku*w + kl*w; prodh + prodl is that times P.
+  const double mw = ku * w;
+  // Dekker's product without FMA: the error a*b - p of p = RN(a*b). a and b are split into
+  // 26-bit heads (ah, bh) and tails (al, bl).
+  const double ah_1 = mathri_double(((mathri_bits64(ku) + 0x4000000) >> 27) << 27);
+  const double bh_1 = mathri_double(((mathri_bits64(w) + 0x4000000) >> 27) << 27);
+  const double al_1 = ku - ah_1;
+  const double bl_1 = w - bh_1;
+  const double mwl = ah_1 * bh_1 - mw + (ah_1 * bl_1 + al_1 * bh_1) + al_1 * bl_1 + kl * w;
+  const double prodh = mw * ph;
+  // Dekker's product without FMA: the error a*b - p of p = RN(a*b). a and b are split into
+  // 26-bit heads (ah, bh) and tails (al, bl).
+  const double ah = mathri_double(((mathri_bits64(mw) + 0x4000000) >> 27) << 27);
+  const double bh = mathri_double(((mathri_bits64(ph) + 0x4000000) >> 27) << 27);
+  const double al = mw - ah;
+  const double bl = ph - bh;
+  const double prodl = ah * bh - prodh + (ah * bl + al * bh) + al * bl + (mw * pl + mwl * ph);
+  // Add C + K to the product: H = s0 + prodh, errors collected into L.
+  const double s0 = ch + ku;
+  const double e0 = ch - s0 + ku;
+  const double H = s0 + prodh;
+  const double e1 = s0 - H + prodh;
+  return (struct mathri_sq_cr_tail_r){ H, e1 + (prodl + (cl + kl + (e0 + ku * wl * qd))) };
 }
 
 #endif

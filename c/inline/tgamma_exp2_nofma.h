@@ -3,7 +3,7 @@
 #define MATHRI_INLINE_TGAMMA_EXP2_NOFMA_H
 #include "../internal.h"
 
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED uint64_t mathri_tgamma_exp2_nofma(double p0, double p1) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED uint64_t mathri_tgamma_exp2_nofma(double th, double tl) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[12] MATHRI_POOL_ALIGN(12 * sizeof(double)) = {0x1.0000000000004p10, -0x1.0ccp10, 0x1.62e42fefa39efp-1, 0x1.ebfbdff82c58fp-3, 0x1.c6b08d704a0cp-5, 0x1.3b2ab6fba4e77p-7, 0x1.8p40, -0x1.fep9, 0x0.0000000000001p-1022, 0x1p-64, 0x1.ffp9, 0x1p1023};
   const double *k_f64 = k_f64_tab;
@@ -20,39 +20,52 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED uint64_t mathri_tgamma_exp2_nof
   const double kd9 = k_f64[9];
   const double kd10 = k_f64[10];
   const double kd11 = k_f64[11];
-  if (p0 < kd0) {
-    if (kd1 < p0) {
-      const double v0 = p0;
-      const double v1 = v0 + kd6;
-      const double v2 = v0 - (v1 - kd6);
-      const uint64_t v3 = mathri_bits64(v1);
-      const double v4 = mathri_double(mathri_tab_15f6866a[(v3 >> 6) & 63]);
-      const double v5 = mathri_double(mathri_tab_c5a0945a[(v3 >> 6) & 63]);
-      const double v6 = mathri_double(mathri_tab_70f67dfb[v3 & 63]);
-      const double v7 = mathri_double(mathri_tab_0ede6b24[v3 & 63]);
-      const double v8 = mathri_double((mathri_bits64(v4) >> 27) << 27);
-      const double v9 = mathri_double((mathri_bits64(v6) >> 26) << 26);
-      const double v10 = v8 * v9;
-      const double v11 = v8 * (v6 - v9) + (v4 - v8) * v6 + (v4 * v7 + v5 * v6);
-      const double v12 = v10 + v11;
-      const double v13 = v10 - v12 + v11;
-      const double v14 = kd2 + (v2 * kd3 + v2 * v2 * (kd4 + v2 * kd5));
-      const double v15 = v12 * v2 * v14 + v13;
-      const double v16 = (v12 + v15) * (p1 * kd2) + v15;
-      const uint64_t v17 = mathri_bits64(v12 + v16) + ((v3 >> 12) << 52);
-      if (v0 < kd7) {
-        const double v18 = mathri_double(v17 + UINT64_C(0x400000000000000)) * kd9;
-        if (mathri_expect(mathri_bits64(mathri_fabs(v18)) < UINT64_C(0x10000000000000), 0)) {
+  // 2^(th + tl) as a magnitude word: +inf from th >= 1024 + 2^-40, +0 from th <= -1075.
+  if (th < kd0) {
+    if (kd1 < th) {
+      const double th_1 = th;
+      // exp2 kernel without FMA: 2^x = 2^ie * (th + fl). SH = 1.5 * 2^40, so s - SH is x
+      // rounded to a multiple of 2^-12
+      const double s = th_1 + kd6;
+      // z = x - (s - SH), the rest, |z| <= 2^-13, exact
+      const double z = th_1 - (s - kd6);
+      const uint64_t sb = mathri_bits64(s);
+
+      // Double-double table entries of 2^(j/64) and of 2^(j/4096), j from the low bits of s
+      const double t0h = mathri_double(mathri_tab_exp2_pow64_hi[(sb >> 6) & 63]);
+      const double t0l = mathri_double(mathri_tab_exp2_pow64_lo[(sb >> 6) & 63]);
+      const double t1h = mathri_double(mathri_tab_exp2_pow4096_hi[sb & 63]);
+      const double t1l = mathri_double(mathri_tab_exp2_pow4096_lo[sb & 63]);
+
+      // Table product without FMA: split each high word; p = a0 * b0 is exact
+      const double a0 = mathri_double((mathri_bits64(t0h) >> 27) << 27);
+      const double b0 = mathri_double((mathri_bits64(t1h) >> 26) << 26);
+      const double p = a0 * b0;
+      // u = the rest of (t0h + t0l) * (t1h + t1l) - p
+      const double u = a0 * (t1h - b0) + (t0h - a0) * t1h + (t0h * t1l + t0l * t1h);
+      // th + tl = p + u (Fast2Sum)
+      const double th_2 = p + u;
+      const double tl_1 = p - th_2 + u;
+
+      // P ~ (2^z - 1) / z; the result is (th, th * z * P + tl, sb)
+      const double P = kd2 + (z * kd3 + z * z * (kd4 + z * kd5));
+      const double fl = th_2 * z * P + tl_1;
+      const double flp = (th_2 + fl) * (tl * kd2) + fl;
+      const uint64_t W = mathri_bits64(th_2 + flp) + ((sb >> 12) << 52);
+      if (th_1 < kd7) {
+        // Subnormal result: scale the exponent up, then multiply down.
+        const double y = mathri_double(W + UINT64_C(0x400000000000000)) * kd9;
+        if (mathri_expect(mathri_abits64(y) < UINT64_C(0x10000000000000), 0)) {
           mathri_flag_underflow_d(kd8);
-          return mathri_bits64(v18);
+          return mathri_bits64(y);
         } else {
-          return mathri_bits64(v18);
+          return mathri_bits64(y);
         }
       } else {
-        if (v0 < kd10) {
-          return v17;
+        if (th_1 < kd10) {
+          return W;
         } else {
-          return mathri_bits64(mathri_double(v17 + UINT64_C(0xfff0000000000000)) * 0x1p1);
+          return mathri_bits64(mathri_double(W + UINT64_C(0xfff0000000000000)) * 0x1p1);
         }
       }
     } else {

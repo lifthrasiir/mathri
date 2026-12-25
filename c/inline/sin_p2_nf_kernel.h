@@ -3,7 +3,7 @@
 #define MATHRI_INLINE_SIN_P2_NF_KERNEL_H
 #include "../internal.h"
 
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_sin_p2_nf_kernel(uint32_t p0, double p1, double p2) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_sin_p2_nf_kernel(uint32_t i, double rh, double rl) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[5] MATHRI_POOL_ALIGN(5 * sizeof(double)) = {-0x1.6c16c16c16c17p-10, 0x1.5555555555555p-5, -0x1.a01a01a01a01ap-13, 0x1.1111111111111p-7, -0x1.5555555555555p-3};
   const double *k_f64 = k_f64_tab;
@@ -13,15 +13,19 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_sin_p2_nf_kernel(
   const double kd2 = k_f64[2];
   const double kd3 = k_f64[3];
   const double kd4 = k_f64[4];
-  const uint32_t v0 = p0 << 2;
-  const double v1 = mathri_double(mathri_tab_3c8af90d[v0 & 0x3ff]);
-  const double v2 = mathri_double(mathri_tab_3c8af90d[(v0 + 1) & 0x3ff]);
-  const double v3 = mathri_double(mathri_tab_3c8af90d[(v0 + 2) & 0x3ff]);
-  const double v4 = mathri_double(mathri_tab_3c8af90d[(v0 + 3) & 0x3ff]);
-  const double v5 = p1 * p1;
-  const double v6 = p1 * v5 * (v5 * (v5 * kd2 + kd3) + kd4);
-  const double v7 = v5 * (v5 * (v5 * kd0 + kd1) + (-0x1p-1));
-  return v1 + (v3 * p1 + (v3 * (p2 + v6) + (v4 * p1 + (v1 * v7 + v2))));
+  // Kernel without FMA: sin(i*pi/128 + rh + rl) from the table row i mod 256, sin and cos
+  // of i*pi/128 as sh + sl and ch + cl.
+  const uint32_t j = i << 2;
+  const double sh = mathri_double(mathri_tab_sin_sincos[j & 0x3ff]);
+  const double sl = mathri_double(mathri_tab_sin_sincos[(j + 1) & 0x3ff]);
+  const double ch = mathri_double(mathri_tab_sin_sincos[(j + 2) & 0x3ff]);
+  const double cl = mathri_double(mathri_tab_sin_sincos[(j + 3) & 0x3ff]);
+
+  // ps ~ sin rh - rh and pc ~ cos rh - 1; the result is sh + ch*rh plus the small terms.
+  const double z = rh * rh;
+  const double ps = rh * z * (z * (z * kd2 + kd3) + kd4);
+  const double pc = z * (z * (z * kd0 + kd1) + (-0x1p-1));
+  return sh + (ch * rh + (ch * (rl + ps) + (cl * rh + (sh * pc + sl))));
 }
 
 #endif

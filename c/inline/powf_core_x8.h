@@ -4,7 +4,7 @@
 #include "../internal.h"
 #include "../inline/powf_log2_x8.h"
 
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_u32x8 mathri_powf_core_x8(mv_u32x8 p0, mv_f64x8 p1, mv_mx8 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_u32x8 mathri_powf_core_x8(mv_u32x8 ax, mv_f64x8 yd, mv_mx8 act) {
   static const mv_f64x8 mv_f64x8_k[8] MATHRI_POOL_ALIGN(8 * sizeof(mv_f64x8)) = {MV_K_f64x8(-0x1.2ep7), MV_K_f64x8(0x1p7), MV_K_f64x8(0x1.62e42fefa39efp-1), MV_K_f64x8(0x1.ebfbdff82c58fp-3), MV_K_f64x8(0x1.c6b08d704a0cp-5), MV_K_f64x8(0x1.3b2ab6fba4e77p-7), MV_K_f64x8(0x1.5d87fe78a6731p-10), MV_K_f64x8(0x1.8p46)};
   const mv_f64x8 *k_f64x8 = mv_f64x8_k;
   MATHRI_OPAQUE(k_f64x8);
@@ -15,33 +15,39 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_u32x8 mathri_powf_core_x8(mv
   const mv_u64x8 *k_u64x8 = mv_u64x8_k;
   MATHRI_OPAQUE(k_u64x8);
   (void)act;
-  const mv_f64x8 v21 = mathri_powf_log2_x8(mv_ofbits_u32x8(p0), p0, act);
-  const mv_f64x8 v0 = v21;
-  const mv_f64x8 v1 = mv_mul_f64x8(p1, v0);
-  const mv_mdx8 v2 = mv_lt_f64x8(v1, k_f64x8[0]);
-  const mv_mx8 v19 = mv_narrow_mdx8(v2);
-  const mv_mdx8 v4 = mv_andn_mdx8(mv_widen_mx8(act), v2);
-  mv_u32x8 v20 = mv_zero_u32x8();
-  v20 = k_u32x8[0];
-  if (mv_any_mdx8(v4)) {
-    const mv_mdx8 v5 = mv_lt_f64x8(v1, k_f64x8[1]);
-    const mv_mx8 v17 = mv_narrow_mdx8(v5);
-    const mv_mdx8 v6 = mv_and_mdx8(v4, v5);
-    mv_u32x8 v18 = mv_zero_u32x8();
-    if (mv_any_mdx8(v6)) {
-      const mv_f64x8 v8 = mv_add_f64x8(v1, k_f64x8[7]);
-      const mv_f64x8 v9 = mv_sub_f64x8(v1, mv_sub_f64x8(v8, k_f64x8[7]));
-      const mv_u64x8 v10 = mv_bits_f64x8(v8);
-      const mv_f64x8 v15 = mv_mul_f64x8(mv_ofbits_u64x8(mv_gather_u64x8(mathri_tab_15f6866a, mv_trunc_u64x8(v10), 63u)), mv_ofbits_u64x8(mv_add_u64x8(mv_shl_u64x8(mv_shr_u64x8(v10, 6), 52), k_u64x8[0])));
-      const mv_f64x8 v16 = mv_mul_f64x8(v9, v9);
-      const mv_f64x8 v11 = mv_add_f64x8(v15, mv_mul_f64x8(v15, mv_add_f64x8(mv_mul_f64x8(v9, k_f64x8[2]), mv_mul_f64x8(v16, mv_add_f64x8(mv_add_f64x8(k_f64x8[3], mv_mul_f64x8(v9, k_f64x8[4])), mv_mul_f64x8(v16, mv_add_f64x8(k_f64x8[5], mv_mul_f64x8(v9, k_f64x8[6]))))))));
-      const mv_f64x8 v14 = v11;
-      v18 = mv_bits_f32x8(mv_rnd_f64x8(v14));
+  // Magnitude of |x|^y, as binary32 bits: 2^(yd*log2|x|) with its special ranges.
+  const mv_f64x8 L = mathri_powf_log2_x8(mv_ofbits_u32x8(ax), ax, act);
+  // t = yd*log2|x|, the binary exponent of the result.
+  const mv_f64x8 t = mv_mul_f64x8(yd, L);
+  // t < -151: |x|^y < 2^-150 rounds to zero.
+  const mv_mdx8 v0 = mv_lt_f64x8(t, k_f64x8[0]);
+  const mv_mx8 v11 = mv_narrow_mdx8(v0);
+  const mv_mdx8 v2 = mv_andn_mdx8(mv_widen_mx8(act), v0);
+  mv_u32x8 v12 = mv_zero_u32x8();
+  v12 = k_u32x8[0];
+  if (mv_any_mdx8(v2)) {
+    const mv_mdx8 v3 = mv_lt_f64x8(t, k_f64x8[1]);
+    const mv_mx8 v9 = mv_narrow_mdx8(v3);
+    const mv_mdx8 v4 = mv_and_mdx8(v2, v3);
+    mv_u32x8 v10 = mv_zero_u32x8();
+    if (mv_any_mdx8(v4)) {
+      // s = t + SH rounds t for the exp2 core; r = t - (s - SH) is what remains.
+      const mv_f64x8 s = mv_add_f64x8(t, k_f64x8[7]);
+      const mv_f64x8 r = mv_sub_f64x8(t, mv_sub_f64x8(s, k_f64x8[7]));
+      const mv_u64x8 sb = mv_bits_f64x8(s);
+      // E = 2^t by the exp2f core; the tail turns it into the result.
+      // 2^t = te*(1 + P(r)): te = table value of 2^(j/N) times 2^k from the word sb, P(r) about
+      // 2^r - 1 by Estrin's scheme.
+      const mv_f64x8 te = mv_mul_f64x8(mv_ofbits_u64x8(mv_gather_u64x8(mathri_tab_exp2_pow64_hi, mv_trunc_u64x8(sb), 63u)), mv_ofbits_u64x8(mv_add_u64x8(mv_shl_u64x8(mv_shr_u64x8(sb, 6), 52), k_u64x8[0])));
+      const mv_f64x8 r2 = mv_mul_f64x8(r, r);
+      const mv_f64x8 E = mv_add_f64x8(te, mv_mul_f64x8(te, mv_add_f64x8(mv_mul_f64x8(r, k_f64x8[2]), mv_mul_f64x8(r2, mv_add_f64x8(mv_add_f64x8(k_f64x8[3], mv_mul_f64x8(r, k_f64x8[4])), mv_mul_f64x8(r2, mv_add_f64x8(k_f64x8[5], mv_mul_f64x8(r, k_f64x8[6]))))))));
+      const mv_f64x8 v8 = E;
+      v10 = mv_bits_f32x8(mv_rnd_f64x8(v8));
     }
-    v18 = mv_sel_u32x8(v17, v18, k_u32x8[1]);
-    v20 = mv_sel_u32x8(v19, v20, v18);
+    v10 = mv_sel_u32x8(v9, v10, k_u32x8[1]);
+    v12 = mv_sel_u32x8(v11, v12, v10);
   }
-  return v20;
+  return v12;
 }
 
 #endif

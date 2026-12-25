@@ -3,7 +3,7 @@
 #define MATHRI_INLINE_SIN_P2_NF_KERNEL_X8_H
 #include "../internal.h"
 
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x8 mathri_sin_p2_nf_kernel_x8(mv_u32x8 p0, mv_f64x8 p1, mv_f64x8 p2, mv_mx8 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x8 mathri_sin_p2_nf_kernel_x8(mv_u32x8 i, mv_f64x8 rh, mv_f64x8 rl, mv_mx8 act) {
   static const mv_f64x8 mv_f64x8_k[6] MATHRI_POOL_ALIGN(6 * sizeof(mv_f64x8)) = {MV_K_f64x8(-0x1.6c16c16c16c17p-10), MV_K_f64x8(0x1.5555555555555p-5), MV_K_f64x8(-0x1p-1), MV_K_f64x8(-0x1.a01a01a01a01ap-13), MV_K_f64x8(0x1.1111111111111p-7), MV_K_f64x8(-0x1.5555555555555p-3)};
   const mv_f64x8 *k_f64x8 = mv_f64x8_k;
   MATHRI_OPAQUE(k_f64x8);
@@ -11,15 +11,19 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x8 mathri_sin_p2_nf_kerne
   const mv_u32x8 *k_u32x8 = mv_u32x8_k;
   MATHRI_OPAQUE(k_u32x8);
   (void)act;
-  const mv_u32x8 v0 = mv_shl_u32x8(p0, 2);
-  const mv_f64x8 v1 = mv_ofbits_u64x8(mv_gather_u64x8(mathri_tab_3c8af90d, v0, 1023u));
-  const mv_f64x8 v2 = mv_ofbits_u64x8(mv_gather_u64x8(mathri_tab_3c8af90d, mv_add_u32x8(v0, k_u32x8[2]), 1023u));
-  const mv_f64x8 v3 = mv_ofbits_u64x8(mv_gather_u64x8(mathri_tab_3c8af90d, mv_add_u32x8(v0, k_u32x8[1]), 1023u));
-  const mv_f64x8 v4 = mv_ofbits_u64x8(mv_gather_u64x8(mathri_tab_3c8af90d, mv_add_u32x8(v0, k_u32x8[0]), 1023u));
-  const mv_f64x8 v5 = mv_mul_f64x8(p1, p1);
-  const mv_f64x8 v6 = mv_mul_f64x8(mv_mul_f64x8(p1, v5), mv_add_f64x8(mv_mul_f64x8(v5, mv_add_f64x8(mv_mul_f64x8(v5, k_f64x8[3]), k_f64x8[4])), k_f64x8[5]));
-  const mv_f64x8 v7 = mv_mul_f64x8(v5, mv_add_f64x8(mv_mul_f64x8(v5, mv_add_f64x8(mv_mul_f64x8(v5, k_f64x8[0]), k_f64x8[1])), k_f64x8[2]));
-  return mv_add_f64x8(v1, mv_add_f64x8(mv_mul_f64x8(v3, p1), mv_add_f64x8(mv_mul_f64x8(v3, mv_add_f64x8(p2, v6)), mv_add_f64x8(mv_mul_f64x8(v4, p1), mv_add_f64x8(mv_mul_f64x8(v1, v7), v2)))));
+  // Kernel without FMA: sin(i*pi/128 + rh + rl) from the table row i mod 256, sin and cos
+  // of i*pi/128 as sh + sl and ch + cl.
+  const mv_u32x8 j = mv_shl_u32x8(i, 2);
+  const mv_f64x8 sh = mv_ofbits_u64x8(mv_gather_u64x8(mathri_tab_sin_sincos, j, 1023u));
+  const mv_f64x8 sl = mv_ofbits_u64x8(mv_gather_u64x8(mathri_tab_sin_sincos, mv_add_u32x8(j, k_u32x8[2]), 1023u));
+  const mv_f64x8 ch = mv_ofbits_u64x8(mv_gather_u64x8(mathri_tab_sin_sincos, mv_add_u32x8(j, k_u32x8[1]), 1023u));
+  const mv_f64x8 cl = mv_ofbits_u64x8(mv_gather_u64x8(mathri_tab_sin_sincos, mv_add_u32x8(j, k_u32x8[0]), 1023u));
+
+  // ps ~ sin rh - rh and pc ~ cos rh - 1; the result is sh + ch*rh plus the small terms.
+  const mv_f64x8 z = mv_mul_f64x8(rh, rh);
+  const mv_f64x8 ps = mv_mul_f64x8(mv_mul_f64x8(rh, z), mv_add_f64x8(mv_mul_f64x8(z, mv_add_f64x8(mv_mul_f64x8(z, k_f64x8[3]), k_f64x8[4])), k_f64x8[5]));
+  const mv_f64x8 pc = mv_mul_f64x8(z, mv_add_f64x8(mv_mul_f64x8(z, mv_add_f64x8(mv_mul_f64x8(z, k_f64x8[0]), k_f64x8[1])), k_f64x8[2]));
+  return mv_add_f64x8(sh, mv_add_f64x8(mv_mul_f64x8(ch, rh), mv_add_f64x8(mv_mul_f64x8(ch, mv_add_f64x8(rl, ps)), mv_add_f64x8(mv_mul_f64x8(cl, rh), mv_add_f64x8(mv_mul_f64x8(sh, pc), sl)))));
 }
 
 #endif

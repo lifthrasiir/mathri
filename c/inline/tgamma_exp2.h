@@ -4,7 +4,7 @@
 #include "../internal.h"
 
 #if MATHRI_FMA
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED uint64_t mathri_tgamma_exp2(double p0, double p1) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED uint64_t mathri_tgamma_exp2(double th, double tl) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[12] MATHRI_POOL_ALIGN(12 * sizeof(double)) = {0x1.0000000000004p10, -0x1.0ccp10, 0x1.62e42fefa39efp-1, 0x1.ebfbdff82c58fp-3, 0x1.c6b08d704a0cp-5, 0x1.3b2ab6fba4e77p-7, 0x1.8p40, -0x1.fep9, 0x0.0000000000001p-1022, 0x1p-64, 0x1.ffp9, 0x1p1023};
   const double *k_f64 = k_f64_tab;
@@ -21,35 +21,42 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED uint64_t mathri_tgamma_exp2(dou
   const double kd9 = k_f64[9];
   const double kd10 = k_f64[10];
   const double kd11 = k_f64[11];
-  if (p0 < kd0) {
-    if (kd1 < p0) {
-      const double v0 = p0;
-      const double v1 = v0 + kd6;
-      const double v2 = v0 - (v1 - kd6);
-      const uint64_t v3 = mathri_bits64(v1);
-      const double v4 = mathri_double(mathri_tab_15f6866a[(v3 >> 6) & 63]);
-      const double v5 = mathri_double(mathri_tab_c5a0945a[(v3 >> 6) & 63]);
-      const double v6 = mathri_double(mathri_tab_70f67dfb[v3 & 63]);
-      const double v7 = mathri_double(mathri_tab_0ede6b24[v3 & 63]);
-      const double v8 = v4 * v6;
-      const double v9 = mathri_fma(v4, v6, -v8) + (v4 * v7 + v5 * v6);
-      const double v10 = kd2 + (v2 * kd3 + v2 * v2 * (kd4 + v2 * kd5));
-      const double v11 = v8 * v2 * v10 + v9;
-      const double v12 = mathri_fma(v8 + v11, p1 * kd2, v11);
-      const uint64_t v13 = mathri_bits64(v8 + v12) + ((v3 >> 12) << 52);
-      if (v0 < kd7) {
-        const double v14 = mathri_double(v13 + UINT64_C(0x400000000000000)) * kd9;
-        if (mathri_expect(mathri_bits64(mathri_fabs(v14)) < UINT64_C(0x10000000000000), 0)) {
+  // 2^(th + tl) as a magnitude word: +inf from th >= 1024 + 2^-40, +0 from th <= -1075.
+  if (th < kd0) {
+    if (kd1 < th) {
+      const double th_1 = th;
+      // Kernel: 2^x = 2^floor(k/4096) * (th + fl), with k = about
+      // 4096*x in the low bits of s = x + big constant; z = x - k/4096.
+      const double s = th_1 + kd6;
+      const double z = th_1 - (s - kd6);
+      const uint64_t sb = mathri_bits64(s);
+      // th + tl = 2^(j/4096), j = k mod 4096, as the product of
+      // two double-double table entries (high and low 6 bits).
+      const double t0h = mathri_double(mathri_tab_exp2_pow64_hi[(sb >> 6) & 63]);
+      const double t0l = mathri_double(mathri_tab_exp2_pow64_lo[(sb >> 6) & 63]);
+      const double t1h = mathri_double(mathri_tab_exp2_pow4096_hi[sb & 63]);
+      const double t1l = mathri_double(mathri_tab_exp2_pow4096_lo[sb & 63]);
+      const double th_2 = t0h * t1h;
+      const double tl_1 = mathri_fma(t0h, t1h, -th_2) + (t0h * t1l + t0l * t1h);
+      // P = (2^z - 1)/z; fl = th*z*P + tl.
+      const double P = kd2 + (z * kd3 + z * z * (kd4 + z * kd5));
+      const double fl = th_2 * z * P + tl_1;
+      const double flp = mathri_fma(th_2 + fl, tl * kd2, fl);
+      const uint64_t W = mathri_bits64(th_2 + flp) + ((sb >> 12) << 52);
+      if (th_1 < kd7) {
+        // Subnormal result: scale the exponent up, then multiply down.
+        const double y = mathri_double(W + UINT64_C(0x400000000000000)) * kd9;
+        if (mathri_expect(mathri_abits64(y) < UINT64_C(0x10000000000000), 0)) {
           mathri_flag_underflow_d(kd8);
-          return mathri_bits64(v14);
+          return mathri_bits64(y);
         } else {
-          return mathri_bits64(v14);
+          return mathri_bits64(y);
         }
       } else {
-        if (v0 < kd10) {
-          return v13;
+        if (th_1 < kd10) {
+          return W;
         } else {
-          return mathri_bits64(mathri_double(v13 + UINT64_C(0xfff0000000000000)) * 0x1p1);
+          return mathri_bits64(mathri_double(W + UINT64_C(0xfff0000000000000)) * 0x1p1);
         }
       }
     } else {

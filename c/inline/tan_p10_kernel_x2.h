@@ -5,13 +5,13 @@
 #include "../inline/sin_p9_kernel_x2.h"
 
 #if MATHRI_FMA
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x2 mathri_tan_p10_kernel_x2(mv_u32x2 p0, mv_f64x2 p1, mv_f64x2 p2, mv_mx2 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x2 mathri_tan_p10_kernel_x2(mv_u32x2 i, mv_f64x2 rh, mv_f64x2 rl, mv_mx2 act) {
   static const mv_u32x2 mv_u32x2_k[1] MATHRI_POOL_ALIGN(1 * sizeof(mv_u32x2)) = {MV_K_u32x2(64)};
   const mv_u32x2 *k_u32x2 = mv_u32x2_k;
   MATHRI_OPAQUE(k_u32x2);
   (void)act;
-  const mv_f64x2 v0 = mathri_sin_p9_kernel_x2(p0, p1, p2, act);
-  const mv_f64x2 v1 = mathri_sin_p9_kernel_x2(mv_add_u32x2(p0, k_u32x2[0]), p1, p2, act);
+  const mv_f64x2 v0 = mathri_sin_p9_kernel_x2(i, rh, rl, act);
+  const mv_f64x2 v1 = mathri_sin_p9_kernel_x2(mv_add_u32x2(i, k_u32x2[0]), rh, rl, act);
   return mv_div_f64x2(v0, v1);
 }
 #endif

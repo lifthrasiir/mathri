@@ -5,12 +5,13 @@
 
 #if MATHRI_FMA
 struct mathri_a64_divs_fma_x8_r { mv_f64x8 r0; mv_f64x8 r1; };
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_a64_divs_fma_x8_r mathri_a64_divs_fma_x8(mv_f64x8 p0, mv_f64x8 p1, mv_f64x8 p2, mv_mx8 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_a64_divs_fma_x8_r mathri_a64_divs_fma_x8(mv_f64x8 sh, mv_f64x8 sl, mv_f64x8 a, mv_mx8 act) {
   (void)act;
-  const mv_f64x8 v0 = mv_div_f64x8(p0, p2);
-  const mv_f64x8 v1 = mv_mul_f64x8(v0, p2);
-  const mv_f64x8 v2 = mv_fma_f64x8(v0, p2, mv_neg_f64x8(mv_mul_f64x8(v0, p2)));
-  return (struct mathri_a64_divs_fma_x8_r){ v0, mv_div_f64x8(mv_add_f64x8(mv_sub_f64x8(mv_sub_f64x8(p0, v1), v2), p1), p2) };
+  // Double-double (sh + sl)/a: qh = sh/a, then ql from the residual sh - qh*a + sl.
+  const mv_f64x8 qh = mv_div_f64x8(sh, a);
+  const mv_f64x8 p = mv_mul_f64x8(qh, a);
+  const mv_f64x8 e = mv_fma_f64x8(qh, a, mv_neg_f64x8(mv_mul_f64x8(qh, a)));
+  return (struct mathri_a64_divs_fma_x8_r){ qh, mv_div_f64x8(mv_add_f64x8(mv_sub_f64x8(mv_sub_f64x8(sh, p), e), sl), a) };
 }
 #endif
 

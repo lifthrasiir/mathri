@@ -11,7 +11,7 @@
 #include <stdint.h>
 #include <string.h>
 
-extern const uint64_t mathri_tab_3c8af90d[1024]; /* {S, Sl, C, Cl} of K pi/128, K < 256 */
+extern const uint64_t mathri_tab_sin_sincos[1024]; /* {S, Sl, C, Cl} of K pi/128, K < 256 */
 
 #define P_LIKELY(c) __builtin_expect(!!(c), 1)
 #define P_COLD __attribute__((noinline, cold))
@@ -20,7 +20,7 @@ extern const uint64_t mathri_tab_3c8af90d[1024]; /* {S, Sl, C, Cl} of K pi/128, 
 P_INL uint64_t p_bits(double x) { uint64_t u; memcpy(&u, &x, 8); return u; }
 P_INL double p_dbl(uint64_t u) { double x; memcpy(&x, &u, 8); return x; }
 P_INL double p_fma(double a, double b, double c) { return __builtin_fma(a, b, c); }
-P_INL const uint64_t *p_row(uint32_t K) { return mathri_tab_3c8af90d + 4 * (K & 255); }
+P_INL const uint64_t *p_row(uint32_t K) { return mathri_tab_sin_sincos + 4 * (K & 255); }
 
 typedef struct { double h, l; } p_dd;
 

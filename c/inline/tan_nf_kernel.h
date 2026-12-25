@@ -4,18 +4,27 @@
 #include "../internal.h"
 #include "../inline/sin_nf_pair.h"
 
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_tan_nf_kernel(uint32_t p0, double p1, double p2) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_tan_nf_kernel(uint32_t i, double rh, double rl) {
   MATHRI_FP_EXCEPT
-  const struct mathri_sin_nf_pair_r v0 = mathri_sin_nf_pair(p0, p1, p2);
-  const struct mathri_sin_nf_pair_r v1 = mathri_sin_nf_pair(p0 + 64, p1, p2);
-  const double v2 = v0.r0 / v1.r0;
-  const double v3 = mathri_double((mathri_bits64(v1.r0) >> 27) << 27);
-  const double v4 = mathri_double((mathri_bits64(v2) >> 26) << 26);
-  const double v5 = v3 * v4;
-  const double v6 = v3 * (v2 - v4) + (v1.r0 - v3) * v2;
-  const double v7 = v0.r0 - v5 - v6;
-  const double v8 = v7 + v0.r1 - v2 * v1.r1;
-  return v2 + v8 / (v1.r0 + v1.r1);
+  // Faithful tan without FMA: q = sh/ch from the sine and cosine pairs, corrected by the
+  // residual sh - q*ch, computed exactly from split halves. The cosine is the pair at index
+  // i + 64.
+  const struct mathri_sin_nf_pair_r res = mathri_sin_nf_pair(i, rh, rl);
+  const double sh = res.r0;
+  const double sl = res.r1;
+  const struct mathri_sin_nf_pair_r res_1 = mathri_sin_nf_pair(i + 64, rh, rl);
+  const double ch = res_1.r0;
+  const double cl = res_1.r1;
+  // q = sh/ch; chh and qh keep the high bits of ch and q, so p = chh*qh is exact.
+  const double q = sh / ch;
+  const double chh = mathri_double((mathri_bits64(ch) >> 27) << 27);
+  const double qh = mathri_double((mathri_bits64(q) >> 26) << 26);
+  const double p = chh * qh;
+  // Residual t2 = (sh - p - pe) + sl - q*cl, where pe = q*ch - p.
+  const double pe = chh * (q - qh) + (ch - chh) * q;
+  const double t = sh - p - pe;
+  const double t2 = t + sl - q * cl;
+  return q + t2 / (ch + cl);
 }
 
 #endif

@@ -4,7 +4,7 @@
 #include "../internal.h"
 
 #if MATHRI_FMA
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_asin_p2_poly(double p0) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_asin_p2_poly(double x) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[13] MATHRI_POOL_ALIGN(13 * sizeof(double)) = {0x1.323c87172e232p-5, -0x1.db4a55e4741eep-6, 0x1.c5e5c78237aaep-6, 0x1.1af15e09350c2p-10, 0x1.79b9b4b6b65aep-7, 0x1.70c8fa2b78729p-7, 0x1.cac21a14a2cap-7, 0x1.1c42638eb36f5p-6, 0x1.6e8c5930339dcp-6, 0x1.f1c7157fe987bp-6, 0x1.6db6db82af296p-5, 0x1.333333331084fp-4, 0x1.55555555556d3p-3};
   const double *k_f64 = k_f64_tab;
@@ -22,22 +22,23 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_asin_p2_poly(doub
   const double kd10 = k_f64[10];
   const double kd11 = k_f64[11];
   const double kd12 = k_f64[12];
-  const double v0 = mathri_fma(p0, kd11, kd12);
-  const double v1 = mathri_fma(p0, kd9, kd10);
-  const double v2 = mathri_fma(p0, kd7, kd8);
-  const double v3 = mathri_fma(p0, kd5, kd6);
-  const double v4 = mathri_fma(p0, kd3, kd4);
-  const double v5 = mathri_fma(p0, kd1, kd2);
-  const double v6 = p0 * p0;
-  const double v7 = mathri_fma(v6, v1, v0);
-  const double v8 = mathri_fma(v6, v3, v2);
-  const double v9 = mathri_fma(v6, v5, v4);
-  const double v10 = v6 * v6;
-  const double v11 = mathri_fma(v10, v8, v7);
-  const double v12 = mathri_fma(v10, kd0, v9);
-  const double v13 = v10 * v10;
-  const double v14 = mathri_fma(v13, v12, v11);
-  return v14;
+  // arcsin(z) = z + z^3*P(z^2): P(w) by Estrin's scheme.
+  const double p0_0 = mathri_fma(x, kd11, kd12);
+  const double p0_1 = mathri_fma(x, kd9, kd10);
+  const double p0_2 = mathri_fma(x, kd7, kd8);
+  const double p0_3 = mathri_fma(x, kd5, kd6);
+  const double p0_4 = mathri_fma(x, kd3, kd4);
+  const double p0_5 = mathri_fma(x, kd1, kd2);
+  const double y2 = x * x;
+  const double p1_0 = mathri_fma(y2, p0_1, p0_0);
+  const double p1_1 = mathri_fma(y2, p0_3, p0_2);
+  const double p1_2 = mathri_fma(y2, p0_5, p0_4);
+  const double y4 = y2 * y2;
+  const double p2_0 = mathri_fma(y4, p1_1, p1_0);
+  const double p2_1 = mathri_fma(y4, kd0, p1_2);
+  const double y8 = y4 * y4;
+  const double p3_0 = mathri_fma(y8, p2_1, p2_0);
+  return p3_0;
 }
 #endif
 

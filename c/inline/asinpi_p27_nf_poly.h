@@ -3,7 +3,7 @@
 #define MATHRI_INLINE_ASINPI_P27_NF_POLY_H
 #include "../internal.h"
 
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_asinpi_p27_nf_poly(double p0) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_asinpi_p27_nf_poly(double x) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[6] MATHRI_POOL_ALIGN(6 * sizeof(double)) = {0x1.54c9acde946c6p-7, 0x1.5c95f7df7facap-5, 0x1.6b36d0b404ce9p-5, 0x1.0eb39aed1959ap-5, 0x1.555521c408f9fp-3, 0x1.33454bf4bd891p-4};
   const double *k_f64 = k_f64_tab;
@@ -14,19 +14,21 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_asinpi_p27_nf_pol
   const double kd3 = k_f64[3];
   const double kd4 = k_f64[4];
   const double kd5 = k_f64[5];
-  const double v0 = p0 * kd5;
-  const double v1 = v0 + kd4;
-  const double v2 = p0 * kd3;
-  const double v3 = v2 + kd2;
-  const double v4 = p0 * kd1;
-  const double v5 = v4 + kd0;
-  const double v6 = p0 * p0;
-  const double v7 = v6 * v3;
-  const double v8 = v7 + v1;
-  const double v9 = v6 * v6;
-  const double v10 = v9 * v5;
-  const double v11 = v10 + v8;
-  return v11;
+  // arcsin(z) = z + z^3*P(z^2): P(w) by Estrin's scheme, without FMA (q: the product of the
+  // multiply-add).
+  const double p0_0q = x * kd5;
+  const double p0_0 = p0_0q + kd4;
+  const double p0_1q = x * kd3;
+  const double p0_1 = p0_1q + kd2;
+  const double p0_2q = x * kd1;
+  const double p0_2 = p0_2q + kd0;
+  const double y2 = x * x;
+  const double p1_0q = y2 * p0_1;
+  const double p1_0 = p1_0q + p0_0;
+  const double y4 = y2 * y2;
+  const double p2_0q = y4 * p0_2;
+  const double p2_0 = p2_0q + p1_0;
+  return p2_0;
 }
 
 #endif

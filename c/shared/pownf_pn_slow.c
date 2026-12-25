@@ -3,20 +3,20 @@
 #include "../inline/powf_q_core.h"
 
 #if MATHRI_FMA
-MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD float mathri_pownf_pn_slow(float p0, uint64_t p1) {
+MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD float mathri_pownf_pn_slow(float x, uint64_t n) {
   MATHRI_FP_EXCEPT
-  if (mathri_bits(p0) - 1 < 0x7f7fffff) {
+  if (mathri_bits(x) - 1 < 0x7f7fffff) {
+    // Fast path: x positive and finite; n = 0 gives 1 by a select.
     uint32_t v1;
-    if (p1 == 0) {
+    if (n == 0) {
       v1 = 0x3f800000;
     } else {
-      const uint32_t v0 = mathri_powf_q_core(mathri_bits(p0), mathri_i2d(p1));
+      const uint32_t v0 = mathri_powf_q_core(mathri_bits(x), mathri_i2d(n));
       v1 = v0;
     }
     return mathri_float(v1);
   } else {
-    const float v2 = mathri_pownf_q_slow(p0, p1);
-    return v2;
+    return mathri_pownf_q_slow(x, n);
   }
 }
 #endif

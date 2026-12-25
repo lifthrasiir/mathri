@@ -6,7 +6,7 @@
    In every rounding mode, without the rounding-mode guard, Lean: Mathri.Sinh.F32.IN.Inst.T.spec */
 MATHRI_IMPL mathri_f32_in mathri_impl_tanhf_in(float x) {
   MATHRI_FP_EXCEPT
-  static const double k_f64_tab[10] MATHRI_POOL_ALIGN(10 * sizeof(double)) = {0x1p-6, 0x1.62e42fefa39efp-1, 0x1.ebfbdff82c569p-3, 0x1.c6b08d7090dedp-5, 0x1.3b2ab46705e2cp-7, 0x1.5d981896cb1d6p-10, 0x1.2b87492046885p-13, 0x1.5c17f0bbbe88p-30, 0x1.8p46, 0x1.7154765p1};
+  static const double k_f64_tab[10] MATHRI_POOL_ALIGN(10 * sizeof(double)) = {0x1.62e42fefa39efp-1, 0x1.ebfbdff82c569p-3, 0x1.c6b08d7090dedp-5, 0x1.3b2ab46705e2cp-7, 0x1.5d981896cb1d6p-10, 0x1.2b87492046885p-13, 0x1.5c17f0bbbe88p-30, 0x1p-6, 0x1.8p46, 0x1.7154765p1};
   const double *k_f64 = k_f64_tab;
   MATHRI_OPAQUE(k_f64);
   const double kd0 = k_f64[0];
@@ -19,51 +19,72 @@ MATHRI_IMPL mathri_f32_in mathri_impl_tanhf_in(float x) {
   const double kd7 = k_f64[7];
   const double kd8 = k_f64[8];
   const double kd9 = k_f64[9];
-  const uint32_t v0 = mathri_bits(x);
-  if ((v0 & 0x7fffffff) < 0x39800000) {
-    const uint32_t v1 = v0 & 0x7fffffff;
-    if (v1 == 0) {
-      return (struct mathri_f32_in){ mathri_float(v0), mathri_float(v0) };
+  // Interval version: the two floats (lower, upper) around the exact value.
+  const uint32_t ux = mathri_bits(x);
+  if ((ux & 0x7fffffff) < 0x39800000) {
+    // |x| < 2^-12: the ends follow from x alone.
+    const uint32_t ax = ux & 0x7fffffff;
+    if (ax == 0) {
+      return (struct mathri_f32_in){ mathri_float(ux), mathri_float(ux) };
     } else {
-      return (struct mathri_f32_in){ mathri_self_pos32(v0, mathri_float(v0 - 1), mathri_float(v0)), mathri_self_pos32(v0, mathri_float(v0), mathri_float(v0 - 1)) };
+      return (struct mathri_f32_in){ mathri_self_pos32(ux, mathri_float(ux - 1), mathri_float(ux)), mathri_self_pos32(ux, mathri_float(ux), mathri_float(ux - 1)) };
     }
   } else {
-    if ((v0 & 0x7fffffff) < 0x41200000) {
-      const double v9 = mathri_f2d(mathri_float(v0 & 0x7fffffff));
-      const double v10 = v9 * kd9;
-      const double v11 = v10 + kd8;
-      const double v12 = v10 - (v11 - kd8);
-      const uint64_t v13 = mathri_low64(mathri_bits64(v11), 52) - UINT64_C(0x8000000000000);
-      const double v28 = v12 + kd0;
-      const double v14 = mathri_seld_ltd(v12, 0.0, v28, v12);
-      const uint64_t v27 = v13 - 1;
-      const uint64_t v15 = mathri_sel64_ltd(v12, 0.0, v27, v13);
-      const double v16 = mathri_seld_ltd(v10, kd0, v10, v14);
-      const uint64_t v17 = mathri_sel64_ltd(v10, kd0, 0, v15);
-      const int v18 = 0x7fffffff < v0;
-      const uint64_t v19 = v17;
-      const double v20 = v16 + v9 * kd7;
-      const double v21 = v20 * (kd1 + v20 * (kd2 + v20 * (kd3 + v20 * (kd4 + v20 * (kd5 + v20 * kd6)))));
-      const double v22 = mathri_double(((v19 >> 6) << 52) + UINT64_C(0x3ff0000000000000));
-      const double v23 = mathri_double(mathri_tab_1d94ef9b[(uint32_t)(v19 & 63)]) * v22;
-      const double v24 = v23 + v22;
-      const double v25 = v24 * v21;
-      const double v26 = v23 + (v22 - 0x1p0) + v25;
-      const double v2 = mathri_seld(v18, -v26, v26) / (v26 + 0x1p1);
-      const float v3 = mathri_d2f(v2);
-      const uint32_t v4 = mathri_bits(v3);
-      const uint32_t v5 = (0 - (v4 >> 31)) | 1;
-      const uint32_t v6 = v4 - v5;
-      const uint32_t v7 = v4 + v5;
-      const double v8 = mathri_f2d(v3);
-      return (struct mathri_f32_in){ mathri_float(mathri_sel32_ltd(v2, v8, v6, v4)), mathri_float(mathri_sel32_ltd(v2, v8, v4, v7)) };
+    if ((ux & 0x7fffffff) < 0x41200000) {
+      // Kernel in binary64, then both ends from its value; listed inputs are handled apart.
+      // Reduction. z = |x| (2|x| for tanh, through the constant), and e^z = 2^(k/64 + r).
+      const double ad = mathri_f2d(mathri_float(ux & 0x7fffffff));
+      // t = z/log 2, the product exact with the leading bits of 1/log 2.
+      const double t_1 = ad * kd9;
+      // Adding 1.5*2^46 rounds t to a multiple of 1/64: r0 = t - k/64 exactly, k from the bits
+      // of sx.
+      const double sx = t_1 + kd8;
+      const double r0a = t_1 - (sx - kd8);
+      const uint64_t k1 = mathri_low64(mathri_bits64(sx), 52) - UINT64_C(0x8000000000000);
+
+      // Make k = floor(64*t): if the rounding went up (r0 < 0), step back one cell.
+      const double r0up = r0a + kd7;
+      const double r0b = mathri_seld_ltd(r0a, 0.0, r0up, r0a);
+      const uint64_t km = k1 - 1;
+      const uint64_t k2 = mathri_sel64_ltd(r0a, 0.0, km, k1);
+      // Below t = 2^-6 take r0 = t and k = 0.
+      const double r0 = mathri_seld_ltd(t_1, kd7, t_1, r0b);
+      const uint64_t k = mathri_sel64_ltd(t_1, kd7, 0, k2);
+      const uint64_t v1 = k;
+      // Add |x| times the rest of 1/log 2 (doubled for tanh).
+      const double r = r0 + ad * kd6;
+
+      // q ~ 2^r - 1, a polynomial on 0 <= r <= 1/64 (slightly more).
+      const double q = r * (kd0 + r * (kd1 + r * (kd2 + r * (kd3 + r * (kd4 + r * kd5)))));
+
+      // sc = 2^floor(k/64); tm = sc*(2^((k mod 64)/64) - 1) from the table; te = sc*2^((k mod
+      // 64)/64); tq = te*q.
+      const double sc = mathri_double(((v1 >> 6) << 52) + UINT64_C(0x3ff0000000000000));
+      const double tm = mathri_double(mathri_tab_sinhf_exp2m1[(uint32_t)(v1 & 63)]) * sc;
+      const double te = tm + sc;
+      const double tq = te * q;
+      // em = e^(2|x|) - 1; tanh |x| = em/(em + 2), with the sign of x.
+      const double em = tm + (sc - 0x1p0) + tq;
+      const double v = mathri_negd_lt32(0x7fffffff, ux, em) / (em + 0x1p1);
+      // Ends around the double v, which is no float: c = v rounded to float; the ends are [c -
+      // ulp, c] if v < c, else [c, c + ulp], by stepping its bits.
+      const float c = mathri_d2f(v);
+      const uint32_t wc = mathri_bits(c);
+      const uint32_t d = (0 - (wc >> 31)) | 1;
+      const uint32_t lo = wc - d;
+      const uint32_t hi = wc + d;
+      const double t_arg = mathri_f2d(c);
+      return (struct mathri_f32_in){ mathri_float(mathri_sel32_ltd(v, t_arg, lo, wc)), mathri_float(mathri_sel32_ltd(v, t_arg, wc, hi)) };
     } else {
-      if ((v0 & 0x7fffffff) < 0x7f800000) {
-        return (struct mathri_f32_in){ mathri_self_pos32(v0, mathri_float(0x3f7fffff), mathri_float(0xbf800000)), mathri_self_pos32(v0, mathri_float(0x3f800000), mathri_float(0xbf7fffff)) };
+      // From the limit up, infinity and NaN.
+      // The ends (lo, hi) for finite x, mirrored for negative x; an infinity is exact, NaN
+      // gives NaN.
+      if ((ux & 0x7fffffff) < 0x7f800000) {
+        return (struct mathri_f32_in){ mathri_self_pos32(ux, mathri_float(0x3f7fffff), mathri_float(0xbf800000)), mathri_self_pos32(ux, mathri_float(0x3f800000), mathri_float(0xbf7fffff)) };
       } else {
-        if (mathri_expect((v0 & 0x7fffffff) == 0x7f800000, 1)) {
-          const uint32_t v29 = 0x3f800000 ^ (v0 & 0x80000000);
-          return (struct mathri_f32_in){ mathri_float(v29), mathri_float(v29) };
+        if (mathri_expect((ux & 0x7fffffff) == 0x7f800000, 1)) {
+          const uint32_t inf = 0x3f800000 ^ (ux & 0x80000000);
+          return (struct mathri_f32_in){ mathri_float(inf), mathri_float(inf) };
         } else {
           return (struct mathri_f32_in){ mathri_float(0x7fc00000), mathri_float(0x7fc00000) };
         }
@@ -84,103 +105,125 @@ MATHRI_IMPL mathri_f32x4_in mathri_impl_tanhf_in_x4(mathri_f32x4 x) {
   static const mv_u64x4 mv_u64x4_k[6] MATHRI_POOL_ALIGN(6 * sizeof(mv_u64x4)) = {MV_K_u64x4(63), MV_K_u64x4(UINT64_C(0x3ff0000000000000)), MV_K_u64x4(0), MV_K_u64x4(1), MV_K_u64x4(UINT64_C(0xfffffffffffff)), MV_K_u64x4(UINT64_C(0x8000000000000))};
   const mv_u64x4 *k_u64x4 = mv_u64x4_k;
   MATHRI_OPAQUE(k_u64x4);
-  const mv_u32x4 v0 = mv_bits_f32x4(xv);
-  const mv_mx4 v1 = mv_ult_u32x4(mv_and_u32x4(v0, k_u32x4[0]), k_u32x4[1]);
-  const mv_mx4 v2 = v1;
-  const mv_mx4 v3 = mv_not_mx4(v1);
-  mv_f32x4 v78 = mv_zero_f32x4();
-  mv_f32x4 v79 = mv_zero_f32x4();
+  // Interval version: the two floats (lower, upper) around the exact value.
+  const mv_u32x4 ux = mv_bits_f32x4(xv);
+  const mv_mx4 v0 = mv_ult_u32x4(mv_and_u32x4(ux, k_u32x4[0]), k_u32x4[1]);
+  const mv_mx4 v1 = v0;
+  const mv_mx4 v2 = mv_not_mx4(v0);
+  mv_f32x4 v47 = mv_zero_f32x4();
+  mv_f32x4 v48 = mv_zero_f32x4();
+  if (mv_any_mx4(v1)) {
+    // |x| < 2^-12: the ends follow from x alone.
+    const mv_u32x4 ax = mv_and_u32x4(ux, k_u32x4[0]);
+    const mv_mx4 v3 = mv_ult_u32x4(ax, k_u32x4[2]);
+    const mv_mx4 v5 = mv_andn_mx4(v1, v3);
+    mv_f32x4 v9 = mv_zero_f32x4();
+    mv_f32x4 v10 = mv_zero_f32x4();
+    v9 = mv_ofbits_u32x4(ux);
+    v10 = mv_ofbits_u32x4(ux);
+    if (mv_any_mx4(v5)) {
+      const mv_mx4 v6 = mv_ult_u32x4(ux, k_u32x4[3]);
+      v9 = mv_sel_f32x4(v3, v9, mv_sel_f32x4(v6, mv_ofbits_u32x4(mv_sub_u32x4(ux, k_u32x4[2])), mv_ofbits_u32x4(ux)));
+      v10 = mv_sel_f32x4(v3, v10, mv_sel_f32x4(v6, mv_ofbits_u32x4(ux), mv_ofbits_u32x4(mv_sub_u32x4(ux, k_u32x4[2]))));
+    }
+    v47 = v9;
+    v48 = v10;
+  }
   if (mv_any_mx4(v2)) {
-    const mv_u32x4 v4 = mv_and_u32x4(v0, k_u32x4[0]);
-    const mv_mx4 v5 = mv_ult_u32x4(v4, k_u32x4[2]);
-    const mv_mx4 v7 = mv_andn_mx4(v2, v5);
-    mv_f32x4 v11 = mv_zero_f32x4();
-    mv_f32x4 v12 = mv_zero_f32x4();
-    v11 = mv_ofbits_u32x4(v0);
-    v12 = mv_ofbits_u32x4(v0);
-    if (mv_any_mx4(v7)) {
-      const mv_mx4 v8 = mv_ult_u32x4(v0, k_u32x4[3]);
-      v11 = mv_sel_f32x4(v5, v11, mv_sel_f32x4(v8, mv_ofbits_u32x4(mv_sub_u32x4(v0, k_u32x4[2])), mv_ofbits_u32x4(v0)));
-      v12 = mv_sel_f32x4(v5, v12, mv_sel_f32x4(v8, mv_ofbits_u32x4(v0), mv_ofbits_u32x4(mv_sub_u32x4(v0, k_u32x4[2]))));
+    const mv_mx4 v11 = mv_ult_u32x4(mv_and_u32x4(ux, k_u32x4[0]), k_u32x4[4]);
+    const mv_mx4 v12 = mv_and_mx4(v2, v11);
+    const mv_mx4 v13 = mv_andn_mx4(v2, v11);
+    mv_f32x4 v45 = mv_zero_f32x4();
+    mv_f32x4 v46 = mv_zero_f32x4();
+    if (mv_any_mx4(v12)) {
+      // Kernel in binary64, then both ends from its value; listed inputs are handled apart.
+      // Reduction. z = |x| (2|x| for tanh, through the constant), and e^z = 2^(k/64 + r).
+      const mv_mx4 neg = mv_ult_u32x4(k_u32x4[0], ux);
+      const mv_f64x4 ad = mv_ext_f32x4(mv_ofbits_u32x4(mv_and_u32x4(ux, k_u32x4[0])));
+      // t = z/log 2, the product exact with the leading bits of 1/log 2.
+      const mv_f64x4 t_1 = mv_mul_f64x4(ad, k_f64x4[12]);
+      // Adding 1.5*2^46 rounds t to a multiple of 1/64: r0 = t - k/64 exactly, k from the bits
+      // of sx.
+      const mv_f64x4 sx = mv_add_f64x4(t_1, k_f64x4[11]);
+      const mv_f64x4 r0a = mv_sub_f64x4(t_1, mv_sub_f64x4(sx, k_f64x4[11]));
+      const mv_u64x4 k1 = mv_sub_u64x4(mv_and_u64x4(mv_bits_f64x4(sx), k_u64x4[4]), k_u64x4[5]);
+
+      // Make k = floor(64*t): if the rounding went up (r0 < 0), step back one cell.
+      const mv_mdx4 back = mv_lt_f64x4(r0a, k_f64x4[10]);
+      const mv_f64x4 r0up = mv_add_f64x4(r0a, k_f64x4[9]);
+      const mv_f64x4 r0b = mv_seld_f64x4(back, r0up, r0a);
+      const mv_u64x4 km = mv_sub_u64x4(k1, k_u64x4[3]);
+      const mv_u64x4 k2 = mv_seld_u64x4(back, km, k1);
+      // Below t = 2^-6 take r0 = t and k = 0.
+      const mv_mdx4 small = mv_lt_f64x4(t_1, k_f64x4[9]);
+      const mv_f64x4 r0 = mv_seld_f64x4(small, t_1, r0b);
+      const mv_u64x4 k = mv_seld_u64x4(small, k_u64x4[2], k2);
+      const mv_mx4 v20 = neg;
+      const mv_u64x4 v21 = k;
+      // Add |x| times the rest of 1/log 2 (doubled for tanh).
+      const mv_f64x4 r = mv_add_f64x4(r0, mv_mul_f64x4(ad, k_f64x4[8]));
+
+      // q ~ 2^r - 1, a polynomial on 0 <= r <= 1/64 (slightly more).
+      const mv_f64x4 q = mv_mul_f64x4(r, mv_add_f64x4(k_f64x4[2], mv_mul_f64x4(r, mv_add_f64x4(k_f64x4[3], mv_mul_f64x4(r, mv_add_f64x4(k_f64x4[4], mv_mul_f64x4(r, mv_add_f64x4(k_f64x4[5], mv_mul_f64x4(r, mv_add_f64x4(k_f64x4[6], mv_mul_f64x4(r, k_f64x4[7])))))))))));
+
+      // sc = 2^floor(k/64); tm = sc*(2^((k mod 64)/64) - 1) from the table; te = sc*2^((k mod
+      // 64)/64); tq = te*q.
+      const mv_f64x4 sc = mv_ofbits_u64x4(mv_add_u64x4(mv_shl_u64x4(mv_shr_u64x4(v21, 6), 52), k_u64x4[1]));
+      const mv_f64x4 tm = mv_mul_f64x4(mv_ofbits_u64x4(mv_gather_u64x4(mathri_tab_sinhf_exp2m1, mv_trunc_u64x4(mv_and_u64x4(v21, k_u64x4[0])), 63u)), sc);
+      const mv_f64x4 te = mv_add_f64x4(tm, sc);
+      const mv_f64x4 tq = mv_mul_f64x4(te, q);
+      // em = e^(2|x|) - 1; tanh |x| = em/(em + 2), with the sign of x.
+      const mv_f64x4 em = mv_add_f64x4(mv_add_f64x4(tm, mv_sub_f64x4(sc, k_f64x4[1])), tq);
+      const mv_f64x4 v = mv_div_f64x4(mv_sel_f64x4(v20, mv_neg_f64x4(em), em), mv_add_f64x4(em, k_f64x4[0]));
+      // Ends around the double v, which is no float: c = v rounded to float; the ends are [c -
+      // ulp, c] if v < c, else [c, c + ulp], by stepping its bits.
+      const mv_f32x4 c = mv_rnd_f64x4(v);
+      const mv_u32x4 wc = mv_bits_f32x4(c);
+      const mv_u32x4 d = mv_or_u32x4(mv_sub_u32x4(k_u32x4[5], mv_shr_u32x4(wc, 31)), k_u32x4[2]);
+      const mv_u32x4 lo = mv_sub_u32x4(wc, d);
+      const mv_u32x4 hi = mv_add_u32x4(wc, d);
+      const mv_mdx4 t = mv_lt_f64x4(v, mv_ext_f32x4(c));
+      const mv_mx4 v16 = mv_narrow_mdx4(t);
+      const mv_mx4 v19 = mv_narrow_mdx4(t);
+      v45 = mv_ofbits_u32x4(mv_sel_u32x4(v16, lo, wc));
+      v46 = mv_ofbits_u32x4(mv_sel_u32x4(v19, wc, hi));
     }
-    v78 = v11;
-    v79 = v12;
-  }
-  if (mv_any_mx4(v3)) {
-    const mv_mx4 v13 = mv_ult_u32x4(mv_and_u32x4(v0, k_u32x4[0]), k_u32x4[4]);
-    const mv_mx4 v14 = mv_and_mx4(v3, v13);
-    const mv_mx4 v15 = mv_andn_mx4(v3, v13);
-    mv_f32x4 v76 = mv_zero_f32x4();
-    mv_f32x4 v77 = mv_zero_f32x4();
-    if (mv_any_mx4(v14)) {
-      const mv_mx4 v29 = mv_ult_u32x4(k_u32x4[0], v0);
-      const mv_f64x4 v30 = mv_ext_f32x4(mv_ofbits_u32x4(mv_and_u32x4(v0, k_u32x4[0])));
-      const mv_f64x4 v31 = mv_mul_f64x4(v30, k_f64x4[12]);
-      const mv_f64x4 v32 = mv_add_f64x4(v31, k_f64x4[11]);
-      const mv_f64x4 v33 = mv_sub_f64x4(v31, mv_sub_f64x4(v32, k_f64x4[11]));
-      const mv_u64x4 v34 = mv_sub_u64x4(mv_and_u64x4(mv_bits_f64x4(v32), k_u64x4[4]), k_u64x4[5]);
-      const mv_mdx4 v35 = mv_lt_f64x4(v33, k_f64x4[10]);
-      const mv_f64x4 v59 = mv_add_f64x4(v33, k_f64x4[9]);
-      const mv_f64x4 v36 = mv_seld_f64x4(v35, v59, v33);
-      const mv_u64x4 v56 = mv_sub_u64x4(v34, k_u64x4[3]);
-      const mv_u64x4 v37 = mv_seld_u64x4(v35, v56, v34);
-      const mv_mdx4 v38 = mv_lt_f64x4(v31, k_f64x4[9]);
-      const mv_f64x4 v39 = mv_seld_f64x4(v38, v31, v36);
-      const mv_u64x4 v40 = mv_seld_u64x4(v38, k_u64x4[2], v37);
-      const mv_mx4 v41 = v29;
-      const mv_u64x4 v42 = v40;
-      const mv_f64x4 v43 = mv_add_f64x4(v39, mv_mul_f64x4(v30, k_f64x4[8]));
-      const mv_f64x4 v44 = mv_mul_f64x4(v43, mv_add_f64x4(k_f64x4[2], mv_mul_f64x4(v43, mv_add_f64x4(k_f64x4[3], mv_mul_f64x4(v43, mv_add_f64x4(k_f64x4[4], mv_mul_f64x4(v43, mv_add_f64x4(k_f64x4[5], mv_mul_f64x4(v43, mv_add_f64x4(k_f64x4[6], mv_mul_f64x4(v43, k_f64x4[7])))))))))));
-      const mv_f64x4 v45 = mv_ofbits_u64x4(mv_add_u64x4(mv_shl_u64x4(mv_shr_u64x4(v42, 6), 52), k_u64x4[1]));
-      const mv_f64x4 v46 = mv_mul_f64x4(mv_ofbits_u64x4(mv_gather_u64x4(mathri_tab_1d94ef9b, mv_trunc_u64x4(mv_and_u64x4(v42, k_u64x4[0])), 63u)), v45);
-      const mv_f64x4 v47 = mv_add_f64x4(v46, v45);
-      const mv_f64x4 v48 = mv_mul_f64x4(v47, v44);
-      const mv_f64x4 v49 = mv_add_f64x4(mv_add_f64x4(v46, mv_sub_f64x4(v45, k_f64x4[1])), v48);
-      const mv_f64x4 v16 = mv_div_f64x4(mv_sel_f64x4(v41, mv_neg_f64x4(v49), v49), mv_add_f64x4(v49, k_f64x4[0]));
-      const mv_f32x4 v17 = mv_rnd_f64x4(v16);
-      const mv_u32x4 v18 = mv_bits_f32x4(v17);
-      const mv_u32x4 v19 = mv_or_u32x4(mv_sub_u32x4(k_u32x4[5], mv_shr_u32x4(v18, 31)), k_u32x4[2]);
-      const mv_u32x4 v20 = mv_sub_u32x4(v18, v19);
-      const mv_u32x4 v21 = mv_add_u32x4(v18, v19);
-      const mv_mdx4 v22 = mv_lt_f64x4(v16, mv_ext_f32x4(v17));
-      const mv_mx4 v25 = mv_narrow_mdx4(v22);
-      const mv_mx4 v28 = mv_narrow_mdx4(v22);
-      v76 = mv_ofbits_u32x4(mv_sel_u32x4(v25, v20, v18));
-      v77 = mv_ofbits_u32x4(mv_sel_u32x4(v28, v18, v21));
-    }
-    if (mv_any_mx4(v15)) {
-      const mv_mx4 v62 = mv_ult_u32x4(mv_and_u32x4(v0, k_u32x4[0]), k_u32x4[6]);
-      const mv_mx4 v63 = mv_and_mx4(v15, v62);
-      const mv_mx4 v64 = mv_andn_mx4(v15, v62);
-      mv_f32x4 v74 = mv_zero_f32x4();
-      mv_f32x4 v75 = mv_zero_f32x4();
-      if (mv_any_mx4(v63)) {
-        const mv_mx4 v65 = mv_ult_u32x4(v0, k_u32x4[3]);
-        v74 = mv_sel_f32x4(v65, mv_ofbits_u32x4(k_u32x4[7]), mv_ofbits_u32x4(k_u32x4[9]));
-        v75 = mv_sel_f32x4(v65, mv_ofbits_u32x4(k_u32x4[8]), mv_ofbits_u32x4(k_u32x4[10]));
+    if (mv_any_mx4(v13)) {
+      // From the limit up, infinity and NaN.
+      // The ends (lo, hi) for finite x, mirrored for negative x; an infinity is exact, NaN
+      // gives NaN.
+      const mv_mx4 v32 = mv_ult_u32x4(mv_and_u32x4(ux, k_u32x4[0]), k_u32x4[6]);
+      const mv_mx4 v33 = mv_and_mx4(v13, v32);
+      const mv_mx4 v34 = mv_andn_mx4(v13, v32);
+      mv_f32x4 v43 = mv_zero_f32x4();
+      mv_f32x4 v44 = mv_zero_f32x4();
+      if (mv_any_mx4(v33)) {
+        const mv_mx4 v35 = mv_ult_u32x4(ux, k_u32x4[3]);
+        v43 = mv_sel_f32x4(v35, mv_ofbits_u32x4(k_u32x4[7]), mv_ofbits_u32x4(k_u32x4[9]));
+        v44 = mv_sel_f32x4(v35, mv_ofbits_u32x4(k_u32x4[8]), mv_ofbits_u32x4(k_u32x4[10]));
       }
-      if (mv_any_mx4(v64)) {
-        const mv_mx4 v68 = mv_eq_u32x4(mv_and_u32x4(v0, k_u32x4[0]), k_u32x4[6]);
-        const mv_mx4 v69 = mv_and_mx4(v64, v68);
-        mv_f32x4 v72 = mv_zero_f32x4();
-        mv_f32x4 v73 = mv_zero_f32x4();
-        if (mv_any_mx4(v69)) {
-          const mv_u32x4 v71 = mv_xor_u32x4(k_u32x4[8], mv_and_u32x4(v0, k_u32x4[3]));
-          v72 = mv_ofbits_u32x4(v71);
-          v73 = mv_ofbits_u32x4(v71);
+      if (mv_any_mx4(v34)) {
+        const mv_mx4 v38 = mv_eq_u32x4(mv_and_u32x4(ux, k_u32x4[0]), k_u32x4[6]);
+        const mv_mx4 v39 = mv_and_mx4(v34, v38);
+        mv_f32x4 v41 = mv_zero_f32x4();
+        mv_f32x4 v42 = mv_zero_f32x4();
+        if (mv_any_mx4(v39)) {
+          const mv_u32x4 inf = mv_xor_u32x4(k_u32x4[8], mv_and_u32x4(ux, k_u32x4[3]));
+          v41 = mv_ofbits_u32x4(inf);
+          v42 = mv_ofbits_u32x4(inf);
         }
-        v72 = mv_sel_f32x4(v68, v72, mv_ofbits_u32x4(k_u32x4[11]));
-        v73 = mv_sel_f32x4(v68, v73, mv_ofbits_u32x4(k_u32x4[11]));
-        v74 = mv_sel_f32x4(v62, v74, v72);
-        v75 = mv_sel_f32x4(v62, v75, v73);
+        v41 = mv_sel_f32x4(v38, v41, mv_ofbits_u32x4(k_u32x4[11]));
+        v42 = mv_sel_f32x4(v38, v42, mv_ofbits_u32x4(k_u32x4[11]));
+        v43 = mv_sel_f32x4(v32, v43, v41);
+        v44 = mv_sel_f32x4(v32, v44, v42);
       }
-      v76 = mv_sel_f32x4(v13, v76, v74);
-      v77 = mv_sel_f32x4(v13, v77, v75);
+      v45 = mv_sel_f32x4(v11, v45, v43);
+      v46 = mv_sel_f32x4(v11, v46, v44);
     }
-    v78 = mv_sel_f32x4(v1, v78, v76);
-    v79 = mv_sel_f32x4(v1, v79, v77);
+    v47 = mv_sel_f32x4(v0, v47, v45);
+    v48 = mv_sel_f32x4(v0, v48, v46);
   }
-  return (mathri_f32x4_in){ mv_out_f32x4(v78), mv_out_f32x4(v79) };
+  return (mathri_f32x4_in){ mv_out_f32x4(v47), mv_out_f32x4(v48) };
 }
 
 /* mathri_impl_tanhf_in, lane by lane on 8 lanes. */
@@ -196,103 +239,125 @@ MATHRI_IMPL mathri_f32x8_in mathri_impl_tanhf_in_x8(mathri_f32x8 x) {
   static const mv_u64x8 mv_u64x8_k[6] MATHRI_POOL_ALIGN(6 * sizeof(mv_u64x8)) = {MV_K_u64x8(63), MV_K_u64x8(UINT64_C(0x3ff0000000000000)), MV_K_u64x8(0), MV_K_u64x8(1), MV_K_u64x8(UINT64_C(0xfffffffffffff)), MV_K_u64x8(UINT64_C(0x8000000000000))};
   const mv_u64x8 *k_u64x8 = mv_u64x8_k;
   MATHRI_OPAQUE(k_u64x8);
-  const mv_u32x8 v0 = mv_bits_f32x8(xv);
-  const mv_mx8 v1 = mv_ult_u32x8(mv_and_u32x8(v0, k_u32x8[0]), k_u32x8[1]);
-  const mv_mx8 v2 = v1;
-  const mv_mx8 v3 = mv_not_mx8(v1);
-  mv_f32x8 v78 = mv_zero_f32x8();
-  mv_f32x8 v79 = mv_zero_f32x8();
+  // Interval version: the two floats (lower, upper) around the exact value.
+  const mv_u32x8 ux = mv_bits_f32x8(xv);
+  const mv_mx8 v0 = mv_ult_u32x8(mv_and_u32x8(ux, k_u32x8[0]), k_u32x8[1]);
+  const mv_mx8 v1 = v0;
+  const mv_mx8 v2 = mv_not_mx8(v0);
+  mv_f32x8 v47 = mv_zero_f32x8();
+  mv_f32x8 v48 = mv_zero_f32x8();
+  if (mv_any_mx8(v1)) {
+    // |x| < 2^-12: the ends follow from x alone.
+    const mv_u32x8 ax = mv_and_u32x8(ux, k_u32x8[0]);
+    const mv_mx8 v3 = mv_ult_u32x8(ax, k_u32x8[2]);
+    const mv_mx8 v5 = mv_andn_mx8(v1, v3);
+    mv_f32x8 v9 = mv_zero_f32x8();
+    mv_f32x8 v10 = mv_zero_f32x8();
+    v9 = mv_ofbits_u32x8(ux);
+    v10 = mv_ofbits_u32x8(ux);
+    if (mv_any_mx8(v5)) {
+      const mv_mx8 v6 = mv_ult_u32x8(ux, k_u32x8[3]);
+      v9 = mv_sel_f32x8(v3, v9, mv_sel_f32x8(v6, mv_ofbits_u32x8(mv_sub_u32x8(ux, k_u32x8[2])), mv_ofbits_u32x8(ux)));
+      v10 = mv_sel_f32x8(v3, v10, mv_sel_f32x8(v6, mv_ofbits_u32x8(ux), mv_ofbits_u32x8(mv_sub_u32x8(ux, k_u32x8[2]))));
+    }
+    v47 = v9;
+    v48 = v10;
+  }
   if (mv_any_mx8(v2)) {
-    const mv_u32x8 v4 = mv_and_u32x8(v0, k_u32x8[0]);
-    const mv_mx8 v5 = mv_ult_u32x8(v4, k_u32x8[2]);
-    const mv_mx8 v7 = mv_andn_mx8(v2, v5);
-    mv_f32x8 v11 = mv_zero_f32x8();
-    mv_f32x8 v12 = mv_zero_f32x8();
-    v11 = mv_ofbits_u32x8(v0);
-    v12 = mv_ofbits_u32x8(v0);
-    if (mv_any_mx8(v7)) {
-      const mv_mx8 v8 = mv_ult_u32x8(v0, k_u32x8[3]);
-      v11 = mv_sel_f32x8(v5, v11, mv_sel_f32x8(v8, mv_ofbits_u32x8(mv_sub_u32x8(v0, k_u32x8[2])), mv_ofbits_u32x8(v0)));
-      v12 = mv_sel_f32x8(v5, v12, mv_sel_f32x8(v8, mv_ofbits_u32x8(v0), mv_ofbits_u32x8(mv_sub_u32x8(v0, k_u32x8[2]))));
+    const mv_mx8 v11 = mv_ult_u32x8(mv_and_u32x8(ux, k_u32x8[0]), k_u32x8[4]);
+    const mv_mx8 v12 = mv_and_mx8(v2, v11);
+    const mv_mx8 v13 = mv_andn_mx8(v2, v11);
+    mv_f32x8 v45 = mv_zero_f32x8();
+    mv_f32x8 v46 = mv_zero_f32x8();
+    if (mv_any_mx8(v12)) {
+      // Kernel in binary64, then both ends from its value; listed inputs are handled apart.
+      // Reduction. z = |x| (2|x| for tanh, through the constant), and e^z = 2^(k/64 + r).
+      const mv_mx8 neg = mv_ult_u32x8(k_u32x8[0], ux);
+      const mv_f64x8 ad = mv_ext_f32x8(mv_ofbits_u32x8(mv_and_u32x8(ux, k_u32x8[0])));
+      // t = z/log 2, the product exact with the leading bits of 1/log 2.
+      const mv_f64x8 t_1 = mv_mul_f64x8(ad, k_f64x8[12]);
+      // Adding 1.5*2^46 rounds t to a multiple of 1/64: r0 = t - k/64 exactly, k from the bits
+      // of sx.
+      const mv_f64x8 sx = mv_add_f64x8(t_1, k_f64x8[11]);
+      const mv_f64x8 r0a = mv_sub_f64x8(t_1, mv_sub_f64x8(sx, k_f64x8[11]));
+      const mv_u64x8 k1 = mv_sub_u64x8(mv_and_u64x8(mv_bits_f64x8(sx), k_u64x8[4]), k_u64x8[5]);
+
+      // Make k = floor(64*t): if the rounding went up (r0 < 0), step back one cell.
+      const mv_mdx8 back = mv_lt_f64x8(r0a, k_f64x8[10]);
+      const mv_f64x8 r0up = mv_add_f64x8(r0a, k_f64x8[9]);
+      const mv_f64x8 r0b = mv_seld_f64x8(back, r0up, r0a);
+      const mv_u64x8 km = mv_sub_u64x8(k1, k_u64x8[3]);
+      const mv_u64x8 k2 = mv_seld_u64x8(back, km, k1);
+      // Below t = 2^-6 take r0 = t and k = 0.
+      const mv_mdx8 small = mv_lt_f64x8(t_1, k_f64x8[9]);
+      const mv_f64x8 r0 = mv_seld_f64x8(small, t_1, r0b);
+      const mv_u64x8 k = mv_seld_u64x8(small, k_u64x8[2], k2);
+      const mv_mx8 v20 = neg;
+      const mv_u64x8 v21 = k;
+      // Add |x| times the rest of 1/log 2 (doubled for tanh).
+      const mv_f64x8 r = mv_add_f64x8(r0, mv_mul_f64x8(ad, k_f64x8[8]));
+
+      // q ~ 2^r - 1, a polynomial on 0 <= r <= 1/64 (slightly more).
+      const mv_f64x8 q = mv_mul_f64x8(r, mv_add_f64x8(k_f64x8[2], mv_mul_f64x8(r, mv_add_f64x8(k_f64x8[3], mv_mul_f64x8(r, mv_add_f64x8(k_f64x8[4], mv_mul_f64x8(r, mv_add_f64x8(k_f64x8[5], mv_mul_f64x8(r, mv_add_f64x8(k_f64x8[6], mv_mul_f64x8(r, k_f64x8[7])))))))))));
+
+      // sc = 2^floor(k/64); tm = sc*(2^((k mod 64)/64) - 1) from the table; te = sc*2^((k mod
+      // 64)/64); tq = te*q.
+      const mv_f64x8 sc = mv_ofbits_u64x8(mv_add_u64x8(mv_shl_u64x8(mv_shr_u64x8(v21, 6), 52), k_u64x8[1]));
+      const mv_f64x8 tm = mv_mul_f64x8(mv_ofbits_u64x8(mv_gather_u64x8(mathri_tab_sinhf_exp2m1, mv_trunc_u64x8(mv_and_u64x8(v21, k_u64x8[0])), 63u)), sc);
+      const mv_f64x8 te = mv_add_f64x8(tm, sc);
+      const mv_f64x8 tq = mv_mul_f64x8(te, q);
+      // em = e^(2|x|) - 1; tanh |x| = em/(em + 2), with the sign of x.
+      const mv_f64x8 em = mv_add_f64x8(mv_add_f64x8(tm, mv_sub_f64x8(sc, k_f64x8[1])), tq);
+      const mv_f64x8 v = mv_div_f64x8(mv_sel_f64x8(v20, mv_neg_f64x8(em), em), mv_add_f64x8(em, k_f64x8[0]));
+      // Ends around the double v, which is no float: c = v rounded to float; the ends are [c -
+      // ulp, c] if v < c, else [c, c + ulp], by stepping its bits.
+      const mv_f32x8 c = mv_rnd_f64x8(v);
+      const mv_u32x8 wc = mv_bits_f32x8(c);
+      const mv_u32x8 d = mv_or_u32x8(mv_sub_u32x8(k_u32x8[5], mv_shr_u32x8(wc, 31)), k_u32x8[2]);
+      const mv_u32x8 lo = mv_sub_u32x8(wc, d);
+      const mv_u32x8 hi = mv_add_u32x8(wc, d);
+      const mv_mdx8 t = mv_lt_f64x8(v, mv_ext_f32x8(c));
+      const mv_mx8 v16 = mv_narrow_mdx8(t);
+      const mv_mx8 v19 = mv_narrow_mdx8(t);
+      v45 = mv_ofbits_u32x8(mv_sel_u32x8(v16, lo, wc));
+      v46 = mv_ofbits_u32x8(mv_sel_u32x8(v19, wc, hi));
     }
-    v78 = v11;
-    v79 = v12;
-  }
-  if (mv_any_mx8(v3)) {
-    const mv_mx8 v13 = mv_ult_u32x8(mv_and_u32x8(v0, k_u32x8[0]), k_u32x8[4]);
-    const mv_mx8 v14 = mv_and_mx8(v3, v13);
-    const mv_mx8 v15 = mv_andn_mx8(v3, v13);
-    mv_f32x8 v76 = mv_zero_f32x8();
-    mv_f32x8 v77 = mv_zero_f32x8();
-    if (mv_any_mx8(v14)) {
-      const mv_mx8 v29 = mv_ult_u32x8(k_u32x8[0], v0);
-      const mv_f64x8 v30 = mv_ext_f32x8(mv_ofbits_u32x8(mv_and_u32x8(v0, k_u32x8[0])));
-      const mv_f64x8 v31 = mv_mul_f64x8(v30, k_f64x8[12]);
-      const mv_f64x8 v32 = mv_add_f64x8(v31, k_f64x8[11]);
-      const mv_f64x8 v33 = mv_sub_f64x8(v31, mv_sub_f64x8(v32, k_f64x8[11]));
-      const mv_u64x8 v34 = mv_sub_u64x8(mv_and_u64x8(mv_bits_f64x8(v32), k_u64x8[4]), k_u64x8[5]);
-      const mv_mdx8 v35 = mv_lt_f64x8(v33, k_f64x8[10]);
-      const mv_f64x8 v59 = mv_add_f64x8(v33, k_f64x8[9]);
-      const mv_f64x8 v36 = mv_seld_f64x8(v35, v59, v33);
-      const mv_u64x8 v56 = mv_sub_u64x8(v34, k_u64x8[3]);
-      const mv_u64x8 v37 = mv_seld_u64x8(v35, v56, v34);
-      const mv_mdx8 v38 = mv_lt_f64x8(v31, k_f64x8[9]);
-      const mv_f64x8 v39 = mv_seld_f64x8(v38, v31, v36);
-      const mv_u64x8 v40 = mv_seld_u64x8(v38, k_u64x8[2], v37);
-      const mv_mx8 v41 = v29;
-      const mv_u64x8 v42 = v40;
-      const mv_f64x8 v43 = mv_add_f64x8(v39, mv_mul_f64x8(v30, k_f64x8[8]));
-      const mv_f64x8 v44 = mv_mul_f64x8(v43, mv_add_f64x8(k_f64x8[2], mv_mul_f64x8(v43, mv_add_f64x8(k_f64x8[3], mv_mul_f64x8(v43, mv_add_f64x8(k_f64x8[4], mv_mul_f64x8(v43, mv_add_f64x8(k_f64x8[5], mv_mul_f64x8(v43, mv_add_f64x8(k_f64x8[6], mv_mul_f64x8(v43, k_f64x8[7])))))))))));
-      const mv_f64x8 v45 = mv_ofbits_u64x8(mv_add_u64x8(mv_shl_u64x8(mv_shr_u64x8(v42, 6), 52), k_u64x8[1]));
-      const mv_f64x8 v46 = mv_mul_f64x8(mv_ofbits_u64x8(mv_gather_u64x8(mathri_tab_1d94ef9b, mv_trunc_u64x8(mv_and_u64x8(v42, k_u64x8[0])), 63u)), v45);
-      const mv_f64x8 v47 = mv_add_f64x8(v46, v45);
-      const mv_f64x8 v48 = mv_mul_f64x8(v47, v44);
-      const mv_f64x8 v49 = mv_add_f64x8(mv_add_f64x8(v46, mv_sub_f64x8(v45, k_f64x8[1])), v48);
-      const mv_f64x8 v16 = mv_div_f64x8(mv_sel_f64x8(v41, mv_neg_f64x8(v49), v49), mv_add_f64x8(v49, k_f64x8[0]));
-      const mv_f32x8 v17 = mv_rnd_f64x8(v16);
-      const mv_u32x8 v18 = mv_bits_f32x8(v17);
-      const mv_u32x8 v19 = mv_or_u32x8(mv_sub_u32x8(k_u32x8[5], mv_shr_u32x8(v18, 31)), k_u32x8[2]);
-      const mv_u32x8 v20 = mv_sub_u32x8(v18, v19);
-      const mv_u32x8 v21 = mv_add_u32x8(v18, v19);
-      const mv_mdx8 v22 = mv_lt_f64x8(v16, mv_ext_f32x8(v17));
-      const mv_mx8 v25 = mv_narrow_mdx8(v22);
-      const mv_mx8 v28 = mv_narrow_mdx8(v22);
-      v76 = mv_ofbits_u32x8(mv_sel_u32x8(v25, v20, v18));
-      v77 = mv_ofbits_u32x8(mv_sel_u32x8(v28, v18, v21));
-    }
-    if (mv_any_mx8(v15)) {
-      const mv_mx8 v62 = mv_ult_u32x8(mv_and_u32x8(v0, k_u32x8[0]), k_u32x8[6]);
-      const mv_mx8 v63 = mv_and_mx8(v15, v62);
-      const mv_mx8 v64 = mv_andn_mx8(v15, v62);
-      mv_f32x8 v74 = mv_zero_f32x8();
-      mv_f32x8 v75 = mv_zero_f32x8();
-      if (mv_any_mx8(v63)) {
-        const mv_mx8 v65 = mv_ult_u32x8(v0, k_u32x8[3]);
-        v74 = mv_sel_f32x8(v65, mv_ofbits_u32x8(k_u32x8[7]), mv_ofbits_u32x8(k_u32x8[9]));
-        v75 = mv_sel_f32x8(v65, mv_ofbits_u32x8(k_u32x8[8]), mv_ofbits_u32x8(k_u32x8[10]));
+    if (mv_any_mx8(v13)) {
+      // From the limit up, infinity and NaN.
+      // The ends (lo, hi) for finite x, mirrored for negative x; an infinity is exact, NaN
+      // gives NaN.
+      const mv_mx8 v32 = mv_ult_u32x8(mv_and_u32x8(ux, k_u32x8[0]), k_u32x8[6]);
+      const mv_mx8 v33 = mv_and_mx8(v13, v32);
+      const mv_mx8 v34 = mv_andn_mx8(v13, v32);
+      mv_f32x8 v43 = mv_zero_f32x8();
+      mv_f32x8 v44 = mv_zero_f32x8();
+      if (mv_any_mx8(v33)) {
+        const mv_mx8 v35 = mv_ult_u32x8(ux, k_u32x8[3]);
+        v43 = mv_sel_f32x8(v35, mv_ofbits_u32x8(k_u32x8[7]), mv_ofbits_u32x8(k_u32x8[9]));
+        v44 = mv_sel_f32x8(v35, mv_ofbits_u32x8(k_u32x8[8]), mv_ofbits_u32x8(k_u32x8[10]));
       }
-      if (mv_any_mx8(v64)) {
-        const mv_mx8 v68 = mv_eq_u32x8(mv_and_u32x8(v0, k_u32x8[0]), k_u32x8[6]);
-        const mv_mx8 v69 = mv_and_mx8(v64, v68);
-        mv_f32x8 v72 = mv_zero_f32x8();
-        mv_f32x8 v73 = mv_zero_f32x8();
-        if (mv_any_mx8(v69)) {
-          const mv_u32x8 v71 = mv_xor_u32x8(k_u32x8[8], mv_and_u32x8(v0, k_u32x8[3]));
-          v72 = mv_ofbits_u32x8(v71);
-          v73 = mv_ofbits_u32x8(v71);
+      if (mv_any_mx8(v34)) {
+        const mv_mx8 v38 = mv_eq_u32x8(mv_and_u32x8(ux, k_u32x8[0]), k_u32x8[6]);
+        const mv_mx8 v39 = mv_and_mx8(v34, v38);
+        mv_f32x8 v41 = mv_zero_f32x8();
+        mv_f32x8 v42 = mv_zero_f32x8();
+        if (mv_any_mx8(v39)) {
+          const mv_u32x8 inf = mv_xor_u32x8(k_u32x8[8], mv_and_u32x8(ux, k_u32x8[3]));
+          v41 = mv_ofbits_u32x8(inf);
+          v42 = mv_ofbits_u32x8(inf);
         }
-        v72 = mv_sel_f32x8(v68, v72, mv_ofbits_u32x8(k_u32x8[11]));
-        v73 = mv_sel_f32x8(v68, v73, mv_ofbits_u32x8(k_u32x8[11]));
-        v74 = mv_sel_f32x8(v62, v74, v72);
-        v75 = mv_sel_f32x8(v62, v75, v73);
+        v41 = mv_sel_f32x8(v38, v41, mv_ofbits_u32x8(k_u32x8[11]));
+        v42 = mv_sel_f32x8(v38, v42, mv_ofbits_u32x8(k_u32x8[11]));
+        v43 = mv_sel_f32x8(v32, v43, v41);
+        v44 = mv_sel_f32x8(v32, v44, v42);
       }
-      v76 = mv_sel_f32x8(v13, v76, v74);
-      v77 = mv_sel_f32x8(v13, v77, v75);
+      v45 = mv_sel_f32x8(v11, v45, v43);
+      v46 = mv_sel_f32x8(v11, v46, v44);
     }
-    v78 = mv_sel_f32x8(v1, v78, v76);
-    v79 = mv_sel_f32x8(v1, v79, v77);
+    v47 = mv_sel_f32x8(v0, v47, v45);
+    v48 = mv_sel_f32x8(v0, v48, v46);
   }
-  return (mathri_f32x8_in){ mv_out_f32x8(v78), mv_out_f32x8(v79) };
+  return (mathri_f32x8_in){ mv_out_f32x8(v47), mv_out_f32x8(v48) };
 }
 #endif
 
@@ -309,103 +374,125 @@ MATHRI_IMPL mathri_f32x16_in mathri_impl_tanhf_in_x16(mathri_f32x16 x) {
   static const mv_u64x16 mv_u64x16_k[6] MATHRI_POOL_ALIGN(6 * sizeof(mv_u64x16)) = {MV_K_u64x16(63), MV_K_u64x16(UINT64_C(0x3ff0000000000000)), MV_K_u64x16(0), MV_K_u64x16(1), MV_K_u64x16(UINT64_C(0xfffffffffffff)), MV_K_u64x16(UINT64_C(0x8000000000000))};
   const mv_u64x16 *k_u64x16 = mv_u64x16_k;
   MATHRI_OPAQUE(k_u64x16);
-  const mv_u32x16 v0 = mv_bits_f32x16(xv);
-  const mv_mx16 v1 = mv_ult_u32x16(mv_and_u32x16(v0, k_u32x16[0]), k_u32x16[1]);
-  const mv_mx16 v2 = v1;
-  const mv_mx16 v3 = mv_not_mx16(v1);
-  mv_f32x16 v78 = mv_zero_f32x16();
-  mv_f32x16 v79 = mv_zero_f32x16();
+  // Interval version: the two floats (lower, upper) around the exact value.
+  const mv_u32x16 ux = mv_bits_f32x16(xv);
+  const mv_mx16 v0 = mv_ult_u32x16(mv_and_u32x16(ux, k_u32x16[0]), k_u32x16[1]);
+  const mv_mx16 v1 = v0;
+  const mv_mx16 v2 = mv_not_mx16(v0);
+  mv_f32x16 v47 = mv_zero_f32x16();
+  mv_f32x16 v48 = mv_zero_f32x16();
+  if (mv_any_mx16(v1)) {
+    // |x| < 2^-12: the ends follow from x alone.
+    const mv_u32x16 ax = mv_and_u32x16(ux, k_u32x16[0]);
+    const mv_mx16 v3 = mv_ult_u32x16(ax, k_u32x16[2]);
+    const mv_mx16 v5 = mv_andn_mx16(v1, v3);
+    mv_f32x16 v9 = mv_zero_f32x16();
+    mv_f32x16 v10 = mv_zero_f32x16();
+    v9 = mv_ofbits_u32x16(ux);
+    v10 = mv_ofbits_u32x16(ux);
+    if (mv_any_mx16(v5)) {
+      const mv_mx16 v6 = mv_ult_u32x16(ux, k_u32x16[3]);
+      v9 = mv_sel_f32x16(v3, v9, mv_sel_f32x16(v6, mv_ofbits_u32x16(mv_sub_u32x16(ux, k_u32x16[2])), mv_ofbits_u32x16(ux)));
+      v10 = mv_sel_f32x16(v3, v10, mv_sel_f32x16(v6, mv_ofbits_u32x16(ux), mv_ofbits_u32x16(mv_sub_u32x16(ux, k_u32x16[2]))));
+    }
+    v47 = v9;
+    v48 = v10;
+  }
   if (mv_any_mx16(v2)) {
-    const mv_u32x16 v4 = mv_and_u32x16(v0, k_u32x16[0]);
-    const mv_mx16 v5 = mv_ult_u32x16(v4, k_u32x16[2]);
-    const mv_mx16 v7 = mv_andn_mx16(v2, v5);
-    mv_f32x16 v11 = mv_zero_f32x16();
-    mv_f32x16 v12 = mv_zero_f32x16();
-    v11 = mv_ofbits_u32x16(v0);
-    v12 = mv_ofbits_u32x16(v0);
-    if (mv_any_mx16(v7)) {
-      const mv_mx16 v8 = mv_ult_u32x16(v0, k_u32x16[3]);
-      v11 = mv_sel_f32x16(v5, v11, mv_sel_f32x16(v8, mv_ofbits_u32x16(mv_sub_u32x16(v0, k_u32x16[2])), mv_ofbits_u32x16(v0)));
-      v12 = mv_sel_f32x16(v5, v12, mv_sel_f32x16(v8, mv_ofbits_u32x16(v0), mv_ofbits_u32x16(mv_sub_u32x16(v0, k_u32x16[2]))));
+    const mv_mx16 v11 = mv_ult_u32x16(mv_and_u32x16(ux, k_u32x16[0]), k_u32x16[4]);
+    const mv_mx16 v12 = mv_and_mx16(v2, v11);
+    const mv_mx16 v13 = mv_andn_mx16(v2, v11);
+    mv_f32x16 v45 = mv_zero_f32x16();
+    mv_f32x16 v46 = mv_zero_f32x16();
+    if (mv_any_mx16(v12)) {
+      // Kernel in binary64, then both ends from its value; listed inputs are handled apart.
+      // Reduction. z = |x| (2|x| for tanh, through the constant), and e^z = 2^(k/64 + r).
+      const mv_mx16 neg = mv_ult_u32x16(k_u32x16[0], ux);
+      const mv_f64x16 ad = mv_ext_f32x16(mv_ofbits_u32x16(mv_and_u32x16(ux, k_u32x16[0])));
+      // t = z/log 2, the product exact with the leading bits of 1/log 2.
+      const mv_f64x16 t_1 = mv_mul_f64x16(ad, k_f64x16[12]);
+      // Adding 1.5*2^46 rounds t to a multiple of 1/64: r0 = t - k/64 exactly, k from the bits
+      // of sx.
+      const mv_f64x16 sx = mv_add_f64x16(t_1, k_f64x16[11]);
+      const mv_f64x16 r0a = mv_sub_f64x16(t_1, mv_sub_f64x16(sx, k_f64x16[11]));
+      const mv_u64x16 k1 = mv_sub_u64x16(mv_and_u64x16(mv_bits_f64x16(sx), k_u64x16[4]), k_u64x16[5]);
+
+      // Make k = floor(64*t): if the rounding went up (r0 < 0), step back one cell.
+      const mv_mdx16 back = mv_lt_f64x16(r0a, k_f64x16[10]);
+      const mv_f64x16 r0up = mv_add_f64x16(r0a, k_f64x16[9]);
+      const mv_f64x16 r0b = mv_seld_f64x16(back, r0up, r0a);
+      const mv_u64x16 km = mv_sub_u64x16(k1, k_u64x16[3]);
+      const mv_u64x16 k2 = mv_seld_u64x16(back, km, k1);
+      // Below t = 2^-6 take r0 = t and k = 0.
+      const mv_mdx16 small = mv_lt_f64x16(t_1, k_f64x16[9]);
+      const mv_f64x16 r0 = mv_seld_f64x16(small, t_1, r0b);
+      const mv_u64x16 k = mv_seld_u64x16(small, k_u64x16[2], k2);
+      const mv_mx16 v20 = neg;
+      const mv_u64x16 v21 = k;
+      // Add |x| times the rest of 1/log 2 (doubled for tanh).
+      const mv_f64x16 r = mv_add_f64x16(r0, mv_mul_f64x16(ad, k_f64x16[8]));
+
+      // q ~ 2^r - 1, a polynomial on 0 <= r <= 1/64 (slightly more).
+      const mv_f64x16 q = mv_mul_f64x16(r, mv_add_f64x16(k_f64x16[2], mv_mul_f64x16(r, mv_add_f64x16(k_f64x16[3], mv_mul_f64x16(r, mv_add_f64x16(k_f64x16[4], mv_mul_f64x16(r, mv_add_f64x16(k_f64x16[5], mv_mul_f64x16(r, mv_add_f64x16(k_f64x16[6], mv_mul_f64x16(r, k_f64x16[7])))))))))));
+
+      // sc = 2^floor(k/64); tm = sc*(2^((k mod 64)/64) - 1) from the table; te = sc*2^((k mod
+      // 64)/64); tq = te*q.
+      const mv_f64x16 sc = mv_ofbits_u64x16(mv_add_u64x16(mv_shl_u64x16(mv_shr_u64x16(v21, 6), 52), k_u64x16[1]));
+      const mv_f64x16 tm = mv_mul_f64x16(mv_ofbits_u64x16(mv_gather_u64x16(mathri_tab_sinhf_exp2m1, mv_trunc_u64x16(mv_and_u64x16(v21, k_u64x16[0])), 63u)), sc);
+      const mv_f64x16 te = mv_add_f64x16(tm, sc);
+      const mv_f64x16 tq = mv_mul_f64x16(te, q);
+      // em = e^(2|x|) - 1; tanh |x| = em/(em + 2), with the sign of x.
+      const mv_f64x16 em = mv_add_f64x16(mv_add_f64x16(tm, mv_sub_f64x16(sc, k_f64x16[1])), tq);
+      const mv_f64x16 v = mv_div_f64x16(mv_sel_f64x16(v20, mv_neg_f64x16(em), em), mv_add_f64x16(em, k_f64x16[0]));
+      // Ends around the double v, which is no float: c = v rounded to float; the ends are [c -
+      // ulp, c] if v < c, else [c, c + ulp], by stepping its bits.
+      const mv_f32x16 c = mv_rnd_f64x16(v);
+      const mv_u32x16 wc = mv_bits_f32x16(c);
+      const mv_u32x16 d = mv_or_u32x16(mv_sub_u32x16(k_u32x16[5], mv_shr_u32x16(wc, 31)), k_u32x16[2]);
+      const mv_u32x16 lo = mv_sub_u32x16(wc, d);
+      const mv_u32x16 hi = mv_add_u32x16(wc, d);
+      const mv_mdx16 t = mv_lt_f64x16(v, mv_ext_f32x16(c));
+      const mv_mx16 v16 = mv_narrow_mdx16(t);
+      const mv_mx16 v19 = mv_narrow_mdx16(t);
+      v45 = mv_ofbits_u32x16(mv_sel_u32x16(v16, lo, wc));
+      v46 = mv_ofbits_u32x16(mv_sel_u32x16(v19, wc, hi));
     }
-    v78 = v11;
-    v79 = v12;
-  }
-  if (mv_any_mx16(v3)) {
-    const mv_mx16 v13 = mv_ult_u32x16(mv_and_u32x16(v0, k_u32x16[0]), k_u32x16[4]);
-    const mv_mx16 v14 = mv_and_mx16(v3, v13);
-    const mv_mx16 v15 = mv_andn_mx16(v3, v13);
-    mv_f32x16 v76 = mv_zero_f32x16();
-    mv_f32x16 v77 = mv_zero_f32x16();
-    if (mv_any_mx16(v14)) {
-      const mv_mx16 v29 = mv_ult_u32x16(k_u32x16[0], v0);
-      const mv_f64x16 v30 = mv_ext_f32x16(mv_ofbits_u32x16(mv_and_u32x16(v0, k_u32x16[0])));
-      const mv_f64x16 v31 = mv_mul_f64x16(v30, k_f64x16[12]);
-      const mv_f64x16 v32 = mv_add_f64x16(v31, k_f64x16[11]);
-      const mv_f64x16 v33 = mv_sub_f64x16(v31, mv_sub_f64x16(v32, k_f64x16[11]));
-      const mv_u64x16 v34 = mv_sub_u64x16(mv_and_u64x16(mv_bits_f64x16(v32), k_u64x16[4]), k_u64x16[5]);
-      const mv_mdx16 v35 = mv_lt_f64x16(v33, k_f64x16[10]);
-      const mv_f64x16 v59 = mv_add_f64x16(v33, k_f64x16[9]);
-      const mv_f64x16 v36 = mv_seld_f64x16(v35, v59, v33);
-      const mv_u64x16 v56 = mv_sub_u64x16(v34, k_u64x16[3]);
-      const mv_u64x16 v37 = mv_seld_u64x16(v35, v56, v34);
-      const mv_mdx16 v38 = mv_lt_f64x16(v31, k_f64x16[9]);
-      const mv_f64x16 v39 = mv_seld_f64x16(v38, v31, v36);
-      const mv_u64x16 v40 = mv_seld_u64x16(v38, k_u64x16[2], v37);
-      const mv_mx16 v41 = v29;
-      const mv_u64x16 v42 = v40;
-      const mv_f64x16 v43 = mv_add_f64x16(v39, mv_mul_f64x16(v30, k_f64x16[8]));
-      const mv_f64x16 v44 = mv_mul_f64x16(v43, mv_add_f64x16(k_f64x16[2], mv_mul_f64x16(v43, mv_add_f64x16(k_f64x16[3], mv_mul_f64x16(v43, mv_add_f64x16(k_f64x16[4], mv_mul_f64x16(v43, mv_add_f64x16(k_f64x16[5], mv_mul_f64x16(v43, mv_add_f64x16(k_f64x16[6], mv_mul_f64x16(v43, k_f64x16[7])))))))))));
-      const mv_f64x16 v45 = mv_ofbits_u64x16(mv_add_u64x16(mv_shl_u64x16(mv_shr_u64x16(v42, 6), 52), k_u64x16[1]));
-      const mv_f64x16 v46 = mv_mul_f64x16(mv_ofbits_u64x16(mv_gather_u64x16(mathri_tab_1d94ef9b, mv_trunc_u64x16(mv_and_u64x16(v42, k_u64x16[0])), 63u)), v45);
-      const mv_f64x16 v47 = mv_add_f64x16(v46, v45);
-      const mv_f64x16 v48 = mv_mul_f64x16(v47, v44);
-      const mv_f64x16 v49 = mv_add_f64x16(mv_add_f64x16(v46, mv_sub_f64x16(v45, k_f64x16[1])), v48);
-      const mv_f64x16 v16 = mv_div_f64x16(mv_sel_f64x16(v41, mv_neg_f64x16(v49), v49), mv_add_f64x16(v49, k_f64x16[0]));
-      const mv_f32x16 v17 = mv_rnd_f64x16(v16);
-      const mv_u32x16 v18 = mv_bits_f32x16(v17);
-      const mv_u32x16 v19 = mv_or_u32x16(mv_sub_u32x16(k_u32x16[5], mv_shr_u32x16(v18, 31)), k_u32x16[2]);
-      const mv_u32x16 v20 = mv_sub_u32x16(v18, v19);
-      const mv_u32x16 v21 = mv_add_u32x16(v18, v19);
-      const mv_mdx16 v22 = mv_lt_f64x16(v16, mv_ext_f32x16(v17));
-      const mv_mx16 v25 = mv_narrow_mdx16(v22);
-      const mv_mx16 v28 = mv_narrow_mdx16(v22);
-      v76 = mv_ofbits_u32x16(mv_sel_u32x16(v25, v20, v18));
-      v77 = mv_ofbits_u32x16(mv_sel_u32x16(v28, v18, v21));
-    }
-    if (mv_any_mx16(v15)) {
-      const mv_mx16 v62 = mv_ult_u32x16(mv_and_u32x16(v0, k_u32x16[0]), k_u32x16[6]);
-      const mv_mx16 v63 = mv_and_mx16(v15, v62);
-      const mv_mx16 v64 = mv_andn_mx16(v15, v62);
-      mv_f32x16 v74 = mv_zero_f32x16();
-      mv_f32x16 v75 = mv_zero_f32x16();
-      if (mv_any_mx16(v63)) {
-        const mv_mx16 v65 = mv_ult_u32x16(v0, k_u32x16[3]);
-        v74 = mv_sel_f32x16(v65, mv_ofbits_u32x16(k_u32x16[7]), mv_ofbits_u32x16(k_u32x16[9]));
-        v75 = mv_sel_f32x16(v65, mv_ofbits_u32x16(k_u32x16[8]), mv_ofbits_u32x16(k_u32x16[10]));
+    if (mv_any_mx16(v13)) {
+      // From the limit up, infinity and NaN.
+      // The ends (lo, hi) for finite x, mirrored for negative x; an infinity is exact, NaN
+      // gives NaN.
+      const mv_mx16 v32 = mv_ult_u32x16(mv_and_u32x16(ux, k_u32x16[0]), k_u32x16[6]);
+      const mv_mx16 v33 = mv_and_mx16(v13, v32);
+      const mv_mx16 v34 = mv_andn_mx16(v13, v32);
+      mv_f32x16 v43 = mv_zero_f32x16();
+      mv_f32x16 v44 = mv_zero_f32x16();
+      if (mv_any_mx16(v33)) {
+        const mv_mx16 v35 = mv_ult_u32x16(ux, k_u32x16[3]);
+        v43 = mv_sel_f32x16(v35, mv_ofbits_u32x16(k_u32x16[7]), mv_ofbits_u32x16(k_u32x16[9]));
+        v44 = mv_sel_f32x16(v35, mv_ofbits_u32x16(k_u32x16[8]), mv_ofbits_u32x16(k_u32x16[10]));
       }
-      if (mv_any_mx16(v64)) {
-        const mv_mx16 v68 = mv_eq_u32x16(mv_and_u32x16(v0, k_u32x16[0]), k_u32x16[6]);
-        const mv_mx16 v69 = mv_and_mx16(v64, v68);
-        mv_f32x16 v72 = mv_zero_f32x16();
-        mv_f32x16 v73 = mv_zero_f32x16();
-        if (mv_any_mx16(v69)) {
-          const mv_u32x16 v71 = mv_xor_u32x16(k_u32x16[8], mv_and_u32x16(v0, k_u32x16[3]));
-          v72 = mv_ofbits_u32x16(v71);
-          v73 = mv_ofbits_u32x16(v71);
+      if (mv_any_mx16(v34)) {
+        const mv_mx16 v38 = mv_eq_u32x16(mv_and_u32x16(ux, k_u32x16[0]), k_u32x16[6]);
+        const mv_mx16 v39 = mv_and_mx16(v34, v38);
+        mv_f32x16 v41 = mv_zero_f32x16();
+        mv_f32x16 v42 = mv_zero_f32x16();
+        if (mv_any_mx16(v39)) {
+          const mv_u32x16 inf = mv_xor_u32x16(k_u32x16[8], mv_and_u32x16(ux, k_u32x16[3]));
+          v41 = mv_ofbits_u32x16(inf);
+          v42 = mv_ofbits_u32x16(inf);
         }
-        v72 = mv_sel_f32x16(v68, v72, mv_ofbits_u32x16(k_u32x16[11]));
-        v73 = mv_sel_f32x16(v68, v73, mv_ofbits_u32x16(k_u32x16[11]));
-        v74 = mv_sel_f32x16(v62, v74, v72);
-        v75 = mv_sel_f32x16(v62, v75, v73);
+        v41 = mv_sel_f32x16(v38, v41, mv_ofbits_u32x16(k_u32x16[11]));
+        v42 = mv_sel_f32x16(v38, v42, mv_ofbits_u32x16(k_u32x16[11]));
+        v43 = mv_sel_f32x16(v32, v43, v41);
+        v44 = mv_sel_f32x16(v32, v44, v42);
       }
-      v76 = mv_sel_f32x16(v13, v76, v74);
-      v77 = mv_sel_f32x16(v13, v77, v75);
+      v45 = mv_sel_f32x16(v11, v45, v43);
+      v46 = mv_sel_f32x16(v11, v46, v44);
     }
-    v78 = mv_sel_f32x16(v1, v78, v76);
-    v79 = mv_sel_f32x16(v1, v79, v77);
+    v47 = mv_sel_f32x16(v0, v47, v45);
+    v48 = mv_sel_f32x16(v0, v48, v46);
   }
-  return (mathri_f32x16_in){ mv_out_f32x16(v78), mv_out_f32x16(v79) };
+  return (mathri_f32x16_in){ mv_out_f32x16(v47), mv_out_f32x16(v48) };
 }
 #endif
 

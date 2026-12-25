@@ -28,29 +28,39 @@ MATHRI_IMPL float mathri_impl_cosf_p0_m32768(float x) {
   const float kf8 = k_f32[8];
   const float kf9 = k_f32[9];
   const float kf10 = k_f32[10];
-  const float v0 = mathri_fmaf(x, kf10, kf9);
-  const float v1 = v0 - kf9;
-  const float v2 = mathri_fmaf(v1, kf8, x);
-  const float v3 = v1 * kf7;
-  const float v4 = mathri_fmaf(v1, kf6, mathri_fmaf(v1, kf7, -v3));
-  const float v5 = v2 - v3;
-  const float v6 = v2 - v5 - v3 - v4;
-  const uint32_t v7 = mathri_bits(v0);
-  const float v8 = v5 * v5;
-  const float v9 = v5 + mathri_fmaf(v5 * v8, mathri_fmaf(v8, mathri_fmaf(v8, kf3, kf4), kf5), mathri_fmaf(-0x1p-1f * v6, v8, v6));
-  const float v12 = mathri_fmaf(v8, -0x1p-1f, 0x1p0f);
-  const float v13 = v8;
-  const float v10 = v12 + mathri_fmaf(v8 * v8, mathri_fmaf(v13, mathri_fmaf(v13, kf0, kf1), kf2), mathri_fmaf(-v5, v6, mathri_fmaf(v8, -0x1p-1f, 0x1p0f - v12)));
-  const float v11 = mathri_self_even32(v7, v9, v10);
-  return mathri_xorf(v11, (v7 >> 1) << 31);
+  // cos x = sin(x + pi/2). j = x*2/pi rounded to an integer; with SH = 1.5*2^23 + 1 the low
+  // bits of t hold j + 1, the quadrant of the cosine.
+  const float t = mathri_fmaf(x, kf10, kf9);
+  const float j = t - kf9;
+
+  // Cody-Waite reduction: hi + lo = x - j*pi/2, with pi/2 split into three parts
+  const float r1 = mathri_fmaf(j, kf8, x);
+  const float ph = j * kf7;
+  // m = j*P3 plus the rounding error of ph = j*P2
+  const float m = mathri_fmaf(j, kf6, mathri_fmaf(j, kf7, -ph));
+  const float hi = r1 - ph;
+  const float lo = r1 - hi - ph - m;
+
+  // Kernel: the sine or cosine of hi + lo, as the quadrant word q says
+  const uint32_t q = mathri_bits(t);
+
+  // Both sin and cos of hi + lo; q picks one and its sign.
+  const float z = hi * hi;
+  const float s = hi + mathri_fmaf(hi * z, mathri_fmaf(z, mathri_fmaf(z, kf3, kf4), kf5), mathri_fmaf(-0x1p-1f * lo, z, lo));
+  // cos: H = 1 - z/2, then z^2*Q(z) - hi*lo and the rounding error of H.
+  const float H = mathri_fmaf(z, -0x1p-1f, 0x1p0f);
+  const float v0 = z;
+  const float c = H + mathri_fmaf(z * z, mathri_fmaf(v0, mathri_fmaf(v0, kf0, kf1), kf2), mathri_fmaf(-hi, lo, mathri_fmaf(z, -0x1p-1f, 0x1p0f - H)));
+  // Quadrant: bit 0 of q takes sin or cos (a select), bit 1 flips the sign.
+  const float y = mathri_self_even32(q, s, c);
+  return mathri_xorf(y, (q >> 1) << 31);
 }
 #else
 MATHRI_RM_RETRY(MATHRI_IMPL, float, mathri_impl_cosf_p0_m32768)
 MATHRI_IMPL float mathri_impl_cosf_p0_m32768(float x) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_cosf_p0_m32768, x);
-  const float v0 = mathri_cosf_nofma(x);
-  return v0;
+  return mathri_cosf_nofma(x);
 }
 #endif
 
@@ -66,22 +76,33 @@ MATHRI_IMPL mathri_f32x4 mathri_impl_cosf_p0_m32768_x4(mathri_f32x4 x) {
   static const mv_f32x4 mv_f32x4_k[13] MATHRI_POOL_ALIGN(13 * sizeof(mv_f32x4)) = {MV_K_f32x4(0x1.99fd22p-16f), MV_K_f32x4(-0x1.6c0c7ap-10f), MV_K_f32x4(0x1.55554ap-5f), MV_K_f32x4(-0x1p-1f), MV_K_f32x4(0x1p0f), MV_K_f32x4(-0x1.98d434p-13f), MV_K_f32x4(0x1.1105ap-7f), MV_K_f32x4(-0x1.55554p-3f), MV_K_f32x4(-0x1.ee59dap-50f), MV_K_f32x4(-0x1.777a5cp-25f), MV_K_f32x4(-0x1.921fb6p0f), MV_K_f32x4(0x1.800002p23f), MV_K_f32x4(0x1.45f306p-1f)};
   const mv_f32x4 *k_f32x4 = mv_f32x4_k;
   MATHRI_OPAQUE(k_f32x4);
-  const mv_f32x4 v0 = mv_fma_f32x4(xv, k_f32x4[12], k_f32x4[11]);
-  const mv_f32x4 v1 = mv_sub_f32x4(v0, k_f32x4[11]);
-  const mv_f32x4 v2 = mv_fma_f32x4(v1, k_f32x4[10], xv);
-  const mv_f32x4 v3 = mv_mul_f32x4(v1, k_f32x4[9]);
-  const mv_f32x4 v4 = mv_fma_f32x4(v1, k_f32x4[8], mv_fma_f32x4(v1, k_f32x4[9], mv_neg_f32x4(v3)));
-  const mv_f32x4 v5 = mv_sub_f32x4(v2, v3);
-  const mv_f32x4 v6 = mv_sub_f32x4(mv_sub_f32x4(mv_sub_f32x4(v2, v5), v3), v4);
-  const mv_u32x4 v7 = mv_bits_f32x4(v0);
-  const mv_f32x4 v8 = mv_mul_f32x4(v5, v5);
-  const mv_f32x4 v9 = mv_add_f32x4(v5, mv_fma_f32x4(mv_mul_f32x4(v5, v8), mv_fma_f32x4(v8, mv_fma_f32x4(v8, k_f32x4[5], k_f32x4[6]), k_f32x4[7]), mv_fma_f32x4(mv_mul_f32x4(k_f32x4[3], v6), v8, v6)));
-  const mv_f32x4 v15 = mv_fma_f32x4(v8, k_f32x4[3], k_f32x4[4]);
-  const mv_f32x4 v16 = v8;
-  const mv_f32x4 v10 = mv_add_f32x4(v15, mv_fma_f32x4(mv_mul_f32x4(v8, v8), mv_fma_f32x4(v16, mv_fma_f32x4(v16, k_f32x4[0], k_f32x4[1]), k_f32x4[2]), mv_fma_f32x4(mv_neg_f32x4(v5), v6, mv_fma_f32x4(v8, k_f32x4[3], mv_sub_f32x4(k_f32x4[4], v15)))));
-  const mv_mx4 v12 = mv_ult_u32x4(mv_and_u32x4(v7, k_u32x4[0]), k_u32x4[0]);
-  const mv_f32x4 v11 = mv_sel_f32x4(v12, v9, v10);
-  return mv_out_f32x4(mv_ofbits_u32x4(mv_xor_u32x4(mv_bits_f32x4(v11), mv_shl_u32x4(mv_shr_u32x4(v7, 1), 31))));
+  // cos x = sin(x + pi/2). j = x*2/pi rounded to an integer; with SH = 1.5*2^23 + 1 the low
+  // bits of t hold j + 1, the quadrant of the cosine.
+  const mv_f32x4 t = mv_fma_f32x4(xv, k_f32x4[12], k_f32x4[11]);
+  const mv_f32x4 j = mv_sub_f32x4(t, k_f32x4[11]);
+
+  // Cody-Waite reduction: hi + lo = x - j*pi/2, with pi/2 split into three parts
+  const mv_f32x4 r1 = mv_fma_f32x4(j, k_f32x4[10], xv);
+  const mv_f32x4 ph = mv_mul_f32x4(j, k_f32x4[9]);
+  // m = j*P3 plus the rounding error of ph = j*P2
+  const mv_f32x4 m = mv_fma_f32x4(j, k_f32x4[8], mv_fma_f32x4(j, k_f32x4[9], mv_neg_f32x4(ph)));
+  const mv_f32x4 hi = mv_sub_f32x4(r1, ph);
+  const mv_f32x4 lo = mv_sub_f32x4(mv_sub_f32x4(mv_sub_f32x4(r1, hi), ph), m);
+
+  // Kernel: the sine or cosine of hi + lo, as the quadrant word q says
+  const mv_u32x4 q = mv_bits_f32x4(t);
+
+  // Both sin and cos of hi + lo; q picks one and its sign.
+  const mv_f32x4 z = mv_mul_f32x4(hi, hi);
+  const mv_f32x4 s = mv_add_f32x4(hi, mv_fma_f32x4(mv_mul_f32x4(hi, z), mv_fma_f32x4(z, mv_fma_f32x4(z, k_f32x4[5], k_f32x4[6]), k_f32x4[7]), mv_fma_f32x4(mv_mul_f32x4(k_f32x4[3], lo), z, lo)));
+  // cos: H = 1 - z/2, then z^2*Q(z) - hi*lo and the rounding error of H.
+  const mv_f32x4 H = mv_fma_f32x4(z, k_f32x4[3], k_f32x4[4]);
+  const mv_f32x4 v3 = z;
+  const mv_f32x4 c = mv_add_f32x4(H, mv_fma_f32x4(mv_mul_f32x4(z, z), mv_fma_f32x4(v3, mv_fma_f32x4(v3, k_f32x4[0], k_f32x4[1]), k_f32x4[2]), mv_fma_f32x4(mv_neg_f32x4(hi), lo, mv_fma_f32x4(z, k_f32x4[3], mv_sub_f32x4(k_f32x4[4], H)))));
+  // Quadrant: bit 0 of q takes sin or cos (a select), bit 1 flips the sign.
+  const mv_mx4 v0 = mv_ult_u32x4(mv_and_u32x4(q, k_u32x4[0]), k_u32x4[0]);
+  const mv_f32x4 y = mv_sel_f32x4(v0, s, c);
+  return mv_out_f32x4(mv_ofbits_u32x4(mv_xor_u32x4(mv_bits_f32x4(y), mv_shl_u32x4(mv_shr_u32x4(q, 1), 31))));
 }
 #else
 MATHRI_RM_RETRY(MATHRI_IMPL, mathri_f32x4, mathri_impl_cosf_p0_m32768_x4)
@@ -106,22 +127,33 @@ MATHRI_IMPL mathri_f32x8 mathri_impl_cosf_p0_m32768_x8(mathri_f32x8 x) {
   static const mv_f32x8 mv_f32x8_k[13] MATHRI_POOL_ALIGN(13 * sizeof(mv_f32x8)) = {MV_K_f32x8(0x1.99fd22p-16f), MV_K_f32x8(-0x1.6c0c7ap-10f), MV_K_f32x8(0x1.55554ap-5f), MV_K_f32x8(-0x1p-1f), MV_K_f32x8(0x1p0f), MV_K_f32x8(-0x1.98d434p-13f), MV_K_f32x8(0x1.1105ap-7f), MV_K_f32x8(-0x1.55554p-3f), MV_K_f32x8(-0x1.ee59dap-50f), MV_K_f32x8(-0x1.777a5cp-25f), MV_K_f32x8(-0x1.921fb6p0f), MV_K_f32x8(0x1.800002p23f), MV_K_f32x8(0x1.45f306p-1f)};
   const mv_f32x8 *k_f32x8 = mv_f32x8_k;
   MATHRI_OPAQUE(k_f32x8);
-  const mv_f32x8 v0 = mv_fma_f32x8(xv, k_f32x8[12], k_f32x8[11]);
-  const mv_f32x8 v1 = mv_sub_f32x8(v0, k_f32x8[11]);
-  const mv_f32x8 v2 = mv_fma_f32x8(v1, k_f32x8[10], xv);
-  const mv_f32x8 v3 = mv_mul_f32x8(v1, k_f32x8[9]);
-  const mv_f32x8 v4 = mv_fma_f32x8(v1, k_f32x8[8], mv_fma_f32x8(v1, k_f32x8[9], mv_neg_f32x8(v3)));
-  const mv_f32x8 v5 = mv_sub_f32x8(v2, v3);
-  const mv_f32x8 v6 = mv_sub_f32x8(mv_sub_f32x8(mv_sub_f32x8(v2, v5), v3), v4);
-  const mv_u32x8 v7 = mv_bits_f32x8(v0);
-  const mv_f32x8 v8 = mv_mul_f32x8(v5, v5);
-  const mv_f32x8 v9 = mv_add_f32x8(v5, mv_fma_f32x8(mv_mul_f32x8(v5, v8), mv_fma_f32x8(v8, mv_fma_f32x8(v8, k_f32x8[5], k_f32x8[6]), k_f32x8[7]), mv_fma_f32x8(mv_mul_f32x8(k_f32x8[3], v6), v8, v6)));
-  const mv_f32x8 v15 = mv_fma_f32x8(v8, k_f32x8[3], k_f32x8[4]);
-  const mv_f32x8 v16 = v8;
-  const mv_f32x8 v10 = mv_add_f32x8(v15, mv_fma_f32x8(mv_mul_f32x8(v8, v8), mv_fma_f32x8(v16, mv_fma_f32x8(v16, k_f32x8[0], k_f32x8[1]), k_f32x8[2]), mv_fma_f32x8(mv_neg_f32x8(v5), v6, mv_fma_f32x8(v8, k_f32x8[3], mv_sub_f32x8(k_f32x8[4], v15)))));
-  const mv_mx8 v12 = mv_ult_u32x8(mv_and_u32x8(v7, k_u32x8[0]), k_u32x8[0]);
-  const mv_f32x8 v11 = mv_sel_f32x8(v12, v9, v10);
-  return mv_out_f32x8(mv_ofbits_u32x8(mv_xor_u32x8(mv_bits_f32x8(v11), mv_shl_u32x8(mv_shr_u32x8(v7, 1), 31))));
+  // cos x = sin(x + pi/2). j = x*2/pi rounded to an integer; with SH = 1.5*2^23 + 1 the low
+  // bits of t hold j + 1, the quadrant of the cosine.
+  const mv_f32x8 t = mv_fma_f32x8(xv, k_f32x8[12], k_f32x8[11]);
+  const mv_f32x8 j = mv_sub_f32x8(t, k_f32x8[11]);
+
+  // Cody-Waite reduction: hi + lo = x - j*pi/2, with pi/2 split into three parts
+  const mv_f32x8 r1 = mv_fma_f32x8(j, k_f32x8[10], xv);
+  const mv_f32x8 ph = mv_mul_f32x8(j, k_f32x8[9]);
+  // m = j*P3 plus the rounding error of ph = j*P2
+  const mv_f32x8 m = mv_fma_f32x8(j, k_f32x8[8], mv_fma_f32x8(j, k_f32x8[9], mv_neg_f32x8(ph)));
+  const mv_f32x8 hi = mv_sub_f32x8(r1, ph);
+  const mv_f32x8 lo = mv_sub_f32x8(mv_sub_f32x8(mv_sub_f32x8(r1, hi), ph), m);
+
+  // Kernel: the sine or cosine of hi + lo, as the quadrant word q says
+  const mv_u32x8 q = mv_bits_f32x8(t);
+
+  // Both sin and cos of hi + lo; q picks one and its sign.
+  const mv_f32x8 z = mv_mul_f32x8(hi, hi);
+  const mv_f32x8 s = mv_add_f32x8(hi, mv_fma_f32x8(mv_mul_f32x8(hi, z), mv_fma_f32x8(z, mv_fma_f32x8(z, k_f32x8[5], k_f32x8[6]), k_f32x8[7]), mv_fma_f32x8(mv_mul_f32x8(k_f32x8[3], lo), z, lo)));
+  // cos: H = 1 - z/2, then z^2*Q(z) - hi*lo and the rounding error of H.
+  const mv_f32x8 H = mv_fma_f32x8(z, k_f32x8[3], k_f32x8[4]);
+  const mv_f32x8 v3 = z;
+  const mv_f32x8 c = mv_add_f32x8(H, mv_fma_f32x8(mv_mul_f32x8(z, z), mv_fma_f32x8(v3, mv_fma_f32x8(v3, k_f32x8[0], k_f32x8[1]), k_f32x8[2]), mv_fma_f32x8(mv_neg_f32x8(hi), lo, mv_fma_f32x8(z, k_f32x8[3], mv_sub_f32x8(k_f32x8[4], H)))));
+  // Quadrant: bit 0 of q takes sin or cos (a select), bit 1 flips the sign.
+  const mv_mx8 v0 = mv_ult_u32x8(mv_and_u32x8(q, k_u32x8[0]), k_u32x8[0]);
+  const mv_f32x8 y = mv_sel_f32x8(v0, s, c);
+  return mv_out_f32x8(mv_ofbits_u32x8(mv_xor_u32x8(mv_bits_f32x8(y), mv_shl_u32x8(mv_shr_u32x8(q, 1), 31))));
 }
 #else
 MATHRI_RM_RETRY(MATHRI_IMPL, mathri_f32x8, mathri_impl_cosf_p0_m32768_x8)
@@ -147,22 +179,33 @@ MATHRI_IMPL mathri_f32x16 mathri_impl_cosf_p0_m32768_x16(mathri_f32x16 x) {
   static const mv_f32x16 mv_f32x16_k[13] MATHRI_POOL_ALIGN(13 * sizeof(mv_f32x16)) = {MV_K_f32x16(0x1.99fd22p-16f), MV_K_f32x16(-0x1.6c0c7ap-10f), MV_K_f32x16(0x1.55554ap-5f), MV_K_f32x16(-0x1p-1f), MV_K_f32x16(0x1p0f), MV_K_f32x16(-0x1.98d434p-13f), MV_K_f32x16(0x1.1105ap-7f), MV_K_f32x16(-0x1.55554p-3f), MV_K_f32x16(-0x1.ee59dap-50f), MV_K_f32x16(-0x1.777a5cp-25f), MV_K_f32x16(-0x1.921fb6p0f), MV_K_f32x16(0x1.800002p23f), MV_K_f32x16(0x1.45f306p-1f)};
   const mv_f32x16 *k_f32x16 = mv_f32x16_k;
   MATHRI_OPAQUE(k_f32x16);
-  const mv_f32x16 v0 = mv_fma_f32x16(xv, k_f32x16[12], k_f32x16[11]);
-  const mv_f32x16 v1 = mv_sub_f32x16(v0, k_f32x16[11]);
-  const mv_f32x16 v2 = mv_fma_f32x16(v1, k_f32x16[10], xv);
-  const mv_f32x16 v3 = mv_mul_f32x16(v1, k_f32x16[9]);
-  const mv_f32x16 v4 = mv_fma_f32x16(v1, k_f32x16[8], mv_fma_f32x16(v1, k_f32x16[9], mv_neg_f32x16(v3)));
-  const mv_f32x16 v5 = mv_sub_f32x16(v2, v3);
-  const mv_f32x16 v6 = mv_sub_f32x16(mv_sub_f32x16(mv_sub_f32x16(v2, v5), v3), v4);
-  const mv_u32x16 v7 = mv_bits_f32x16(v0);
-  const mv_f32x16 v8 = mv_mul_f32x16(v5, v5);
-  const mv_f32x16 v9 = mv_add_f32x16(v5, mv_fma_f32x16(mv_mul_f32x16(v5, v8), mv_fma_f32x16(v8, mv_fma_f32x16(v8, k_f32x16[5], k_f32x16[6]), k_f32x16[7]), mv_fma_f32x16(mv_mul_f32x16(k_f32x16[3], v6), v8, v6)));
-  const mv_f32x16 v15 = mv_fma_f32x16(v8, k_f32x16[3], k_f32x16[4]);
-  const mv_f32x16 v16 = v8;
-  const mv_f32x16 v10 = mv_add_f32x16(v15, mv_fma_f32x16(mv_mul_f32x16(v8, v8), mv_fma_f32x16(v16, mv_fma_f32x16(v16, k_f32x16[0], k_f32x16[1]), k_f32x16[2]), mv_fma_f32x16(mv_neg_f32x16(v5), v6, mv_fma_f32x16(v8, k_f32x16[3], mv_sub_f32x16(k_f32x16[4], v15)))));
-  const mv_mx16 v12 = mv_ult_u32x16(mv_and_u32x16(v7, k_u32x16[0]), k_u32x16[0]);
-  const mv_f32x16 v11 = mv_sel_f32x16(v12, v9, v10);
-  return mv_out_f32x16(mv_ofbits_u32x16(mv_xor_u32x16(mv_bits_f32x16(v11), mv_shl_u32x16(mv_shr_u32x16(v7, 1), 31))));
+  // cos x = sin(x + pi/2). j = x*2/pi rounded to an integer; with SH = 1.5*2^23 + 1 the low
+  // bits of t hold j + 1, the quadrant of the cosine.
+  const mv_f32x16 t = mv_fma_f32x16(xv, k_f32x16[12], k_f32x16[11]);
+  const mv_f32x16 j = mv_sub_f32x16(t, k_f32x16[11]);
+
+  // Cody-Waite reduction: hi + lo = x - j*pi/2, with pi/2 split into three parts
+  const mv_f32x16 r1 = mv_fma_f32x16(j, k_f32x16[10], xv);
+  const mv_f32x16 ph = mv_mul_f32x16(j, k_f32x16[9]);
+  // m = j*P3 plus the rounding error of ph = j*P2
+  const mv_f32x16 m = mv_fma_f32x16(j, k_f32x16[8], mv_fma_f32x16(j, k_f32x16[9], mv_neg_f32x16(ph)));
+  const mv_f32x16 hi = mv_sub_f32x16(r1, ph);
+  const mv_f32x16 lo = mv_sub_f32x16(mv_sub_f32x16(mv_sub_f32x16(r1, hi), ph), m);
+
+  // Kernel: the sine or cosine of hi + lo, as the quadrant word q says
+  const mv_u32x16 q = mv_bits_f32x16(t);
+
+  // Both sin and cos of hi + lo; q picks one and its sign.
+  const mv_f32x16 z = mv_mul_f32x16(hi, hi);
+  const mv_f32x16 s = mv_add_f32x16(hi, mv_fma_f32x16(mv_mul_f32x16(hi, z), mv_fma_f32x16(z, mv_fma_f32x16(z, k_f32x16[5], k_f32x16[6]), k_f32x16[7]), mv_fma_f32x16(mv_mul_f32x16(k_f32x16[3], lo), z, lo)));
+  // cos: H = 1 - z/2, then z^2*Q(z) - hi*lo and the rounding error of H.
+  const mv_f32x16 H = mv_fma_f32x16(z, k_f32x16[3], k_f32x16[4]);
+  const mv_f32x16 v3 = z;
+  const mv_f32x16 c = mv_add_f32x16(H, mv_fma_f32x16(mv_mul_f32x16(z, z), mv_fma_f32x16(v3, mv_fma_f32x16(v3, k_f32x16[0], k_f32x16[1]), k_f32x16[2]), mv_fma_f32x16(mv_neg_f32x16(hi), lo, mv_fma_f32x16(z, k_f32x16[3], mv_sub_f32x16(k_f32x16[4], H)))));
+  // Quadrant: bit 0 of q takes sin or cos (a select), bit 1 flips the sign.
+  const mv_mx16 v0 = mv_ult_u32x16(mv_and_u32x16(q, k_u32x16[0]), k_u32x16[0]);
+  const mv_f32x16 y = mv_sel_f32x16(v0, s, c);
+  return mv_out_f32x16(mv_ofbits_u32x16(mv_xor_u32x16(mv_bits_f32x16(y), mv_shl_u32x16(mv_shr_u32x16(q, 1), 31))));
 }
 #else
 MATHRI_RM_RETRY(MATHRI_IMPL, mathri_f32x16, mathri_impl_cosf_p0_m32768_x16)

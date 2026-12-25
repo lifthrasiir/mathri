@@ -2,10 +2,12 @@
 #include "../internal.h"
 #include "../inline/mul128_mrr.h"
 
-MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD uint64_t mathri_rsqrt_side(uint64_t p0, uint64_t p1) {
+MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD uint64_t mathri_rsqrt_side(uint64_t M, uint64_t b) {
   MATHRI_FP_EXCEPT
-  const struct mathri_mul128_mrr_r v0 = mathri_mul128_mrr(p0, p1);
-  const uint64_t v1 = mathri_sel64_pos64(v0.r0, UINT64_C(0xffffffffffffffff), 1);
-  const uint64_t v2 = mathri_sel64_eq64(v0.r0 | v0.r1, 0, 0, v1);
-  return v2;
+  // Sign of 1/sqrt(m) - b exactly: M*B^2 - 2^160 mod 2^128 (M = m*2^52, B = b*2^54).
+  const struct mathri_mul128_mrr_r res = mathri_mul128_mrr(M, b);
+  const uint64_t hi = res.r0;
+  const uint64_t lo = res.r1;
+  // 0: b is exact; -1: the root is below b; 1: the root is above b.
+  return mathri_sel64_eq64(hi | lo, 0, 0, mathri_sel64_pos64(hi, UINT64_C(0xffffffffffffffff), 1));
 }

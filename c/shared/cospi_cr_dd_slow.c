@@ -3,7 +3,7 @@
 #include "../inline/sin_cr_kernel.h"
 
 #if MATHRI_FMA
-MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD double mathri_cospi_cr_dd_slow(double p0) {
+MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD double mathri_cospi_cr_dd_slow(double x) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[4] MATHRI_POOL_ALIGN(4 * sizeof(double)) = {0x1.1a62633145c07p-60, 0x1.921fb54442d18p-6, 0x1.8p52, 0x1p7};
   const double *k_f64 = k_f64_tab;
@@ -12,45 +12,53 @@ MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD double mathri_cospi_cr_dd_slow(double 
   const double kd1 = k_f64[1];
   const double kd2 = k_f64[2];
   const double kd3 = k_f64[3];
-  const uint64_t v0 = mathri_bits64(p0);
-  const uint64_t v1 = mathri_low64(v0, 63);
-  if (v1 < UINT64_C(0x7ff0000000000000)) {
-    if (v1 < UINT64_C(0x4330000000000000)) {
-      if (v1 < UINT64_C(0x3c30000000000000)) {
-        const double v2 = 0x1p0;
-        mathri_flag_underflow_d(v2);
-        return v2;
+  const uint64_t ux = mathri_bits64(x);
+  const uint64_t ax = mathri_low64(ux, 63);
+  if (ax < UINT64_C(0x7ff0000000000000)) {
+    if (ax < UINT64_C(0x4330000000000000)) {
+      if (ax < UINT64_C(0x3c30000000000000)) {
+        // |x| < 2^-60: cospi(x) = 1.
+        const double r = 0x1p0;
+        mathri_flag_underflow_d(r);
+        return r;
       } else {
-        const double v3 = mathri_double(v1);
-        const double v4 = v3 * 0x1p-1;
-        const double v5 = v4 + kd2 - kd2;
-        const double v6 = v3 - (v5 + v5);
-        const double v7 = v6 * kd3;
-        const double v8 = v7 + kd2;
-        const double v9 = v7 - (v8 - kd2);
-        const uint32_t v10 = (uint32_t)mathri_bits64(v8);
-        if ((mathri_bits64(mathri_fabs(v9)) | (v10 & 63)) == 0) {
-          return mathri_double(mathri_tab_500f41cc[(v10 >> 6) & 3] ^ 0);
+        // Reduction of a = |x|: a2 = a - 2*round(a/2) in [-1, 1], exact.
+        const double a = mathri_double(ax);
+        const double h = a * 0x1p-1;
+        const double n2 = h + kd2 - kd2;
+        const double a2 = a - (n2 + n2);
+        // y = 128*a2 = K + t with K an integer and |t| <= 1/2; i = K mod 2^32 is read from the
+        // bits of kf = y + 1.5*2^52.
+        const double y = a2 * kd3;
+        const double kf_ = y + kd2;
+        const double t = y - (kf_ - kd2);
+        const uint32_t i = (uint32_t)mathri_bits64(kf_);
+        if ((mathri_abits64(t) | (i & 63)) == 0) {
+          // 2*a is an integer (t = 0, i a multiple of 64): the exact value from a table of four
+          // words, with the sign of x for the odd functions.
+          return mathri_double(mathri_tab_cospi_exact[(i >> 6) & 3] ^ 0);
         } else {
-          const double v11 = v9 * kd1;
-          const double v12 = mathri_fma(v9, kd0, mathri_fma(v9, kd1, -v11));
-          const double v16 = mathri_sin_cr_kernel(v10 + 64, v11, v12);
-          const double v13 = v16;
-          if (mathri_bits64(mathri_fabs(v13)) < UINT64_C(0x7ff0000000000000)) {
-            return mathri_double(mathri_bits64(v13) ^ 0);
+          // t*pi/128 as a double-double rh + rl, then the correctly rounded kernel.
+          const double rh = t * kd1;
+          const double rl = mathri_fma(t, kd0, mathri_fma(t, kd1, -rh));
+          const double k = mathri_sin_cr_kernel(i + 64, rh, rl);
+          // A finite k is decided: add the sign. Otherwise the kernel could not decide the
+          // rounding: take the accurate path.
+          if (mathri_abits64(k) < UINT64_C(0x7ff0000000000000)) {
+            return mathri_double(mathri_bits64(k) ^ 0);
           } else {
-            const uint64_t v14 = v0;
-            const double v15 = mathri_c64_cospi_accurate(v14);
-            return v15;
+            const uint64_t v0 = ux;
+            return mathri_c64_cospi_accurate(v0);
           }
         }
       }
     } else {
-      const uint64_t v17 = mathri_sel64_lt64(v1, UINT64_C(0x4340000000000000), v0 & 1, 0);
-      return mathri_double(UINT64_C(0x3ff0000000000000) | (v17 << 63));
+      // |x| >= 2^52 is an integer: cospi = +-1 by its parity (below 2^53 the last bit).
+      return mathri_double(UINT64_C(0x3ff0000000000000) | (mathri_sel64_lt64(ax, UINT64_C(0x4340000000000000), ux & 1, 0) << 63));
     }
   } else {
-    mathri_flag_invalid_d(p0);
+    // x is infinity or NaN: the result is NaN.
+    mathri_flag_invalid_d(x);
     return mathri_double(UINT64_C(0x7ff8000000000000));
   }
 }

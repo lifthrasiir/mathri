@@ -3,24 +3,31 @@
 #define MATHRI_INLINE_COMPOUNDNF_LOG2P1_NOFMA_X16_H
 #include "../internal.h"
 
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x16 mathri_compoundnf_ker_nofma_x16(mv_f32x16 p0, mv_u32x16 p1, mv_mx16 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x16 mathri_compoundnf_ker_nofma_x16(mv_f32x16 v, mv_u32x16 uv, mv_mx16 act) {
   static const mv_f64x16 mv_f64x16_k[8] MATHRI_POOL_ALIGN(8 * sizeof(mv_f64x16)) = {MV_K_f64x16(0x1p10), MV_K_f64x16(0x1.71547652b82fep0), MV_K_f64x16(-0x1.71547652b91d4p-1), MV_K_f64x16(0x1.ec709dc3f5fcfp-2), MV_K_f64x16(-0x1.71546efc46fabp-2), MV_K_f64x16(0x1.2776df5022a88p-2), MV_K_f64x16(-0x1.f7b675eb030d8p-3), MV_K_f64x16(0x1p0)};
   const mv_f64x16 *k_f64x16 = mv_f64x16_k;
   MATHRI_OPAQUE(k_f64x16);
   static const mv_u64x16 mv_u64x16_k[2] MATHRI_POOL_ALIGN(2 * sizeof(mv_u64x16)) = {MV_K_u64x16(UINT64_C(0x4000000000000000)), MV_K_u64x16(UINT64_C(0x19955555555555))};
   const mv_u64x16 *k_u64x16 = mv_u64x16_k;
   MATHRI_OPAQUE(k_u64x16);
-  (void)p1;
+  (void)uv;
   (void)act;
-  const mv_u64x16 v0 = mv_bits_f64x16(mv_ext_f32x16(p0));
-  const mv_u64x16 v1 = mv_add_u64x16(v0, k_u64x16[1]);
-  const mv_u64x16 v2 = mv_shr_u64x16(v1, 52);
-  const mv_u64x16 v3 = mv_shr_u64x16(v1, 45);
-  const mv_f64x16 v4 = mv_sub_f64x16(mv_mul_f64x16(mv_ofbits_u64x16(mv_add_u64x16(mv_sub_u64x16(v0, mv_shl_u64x16(v2, 52)), k_u64x16[0])), mv_ofbits_u64x16(mv_gather_u64x16(mathri_tab_7f37d3e7, mv_trunc_u64x16(v3), 127u))), k_f64x16[7]);
-  return mv_add_f64x16(mv_add_f64x16(mv_sub_f64x16(mv_cvtd_u64x16(v2), k_f64x16[0]), mv_ofbits_u64x16(mv_gather_u64x16(mathri_tab_a3766973, mv_trunc_u64x16(v3), 127u))), mv_add_f64x16(mv_mul_f64x16(v4, mv_add_f64x16(k_f64x16[1], mv_mul_f64x16(v4, mv_add_f64x16(k_f64x16[2], mv_mul_f64x16(v4, mv_add_f64x16(k_f64x16[3], mv_mul_f64x16(v4, mv_add_f64x16(k_f64x16[4], mv_mul_f64x16(v4, mv_add_f64x16(k_f64x16[5], mv_mul_f64x16(v4, k_f64x16[6]))))))))))), mv_ofbits_u64x16(mv_gather_u64x16(mathri_tab_e94b3e09, mv_trunc_u64x16(v3), 127u))));
+  // log(x) in binary64, in the base of the tables:
+  // x = 2^k * z with z in [0.70, 1.40), and j the
+  // index of the interval of z.
+  const mv_u64x16 ix = mv_bits_f64x16(mv_ext_f32x16(v));
+  const mv_u64x16 u = mv_add_u64x16(ix, k_u64x16[1]);
+  const mv_u64x16 kk = mv_shr_u64x16(u, 52);
+  const mv_u64x16 iw = mv_shr_u64x16(u, 45);
+
+  // w = z * R[j] - 1, exactly. Result: (k + Lh[j])
+  // + (poly(w) + Ll[j]), where k + Lh[j] is exact
+  // and Lh[j] + Ll[j] ~ -log(R[j]).
+  const mv_f64x16 w = mv_sub_f64x16(mv_mul_f64x16(mv_ofbits_u64x16(mv_add_u64x16(mv_sub_u64x16(ix, mv_shl_u64x16(kk, 52)), k_u64x16[0])), mv_ofbits_u64x16(mv_gather_u64x16(mathri_tab_log2_inv, mv_trunc_u64x16(iw), 127u))), k_f64x16[7]);
+  return mv_add_f64x16(mv_add_f64x16(mv_sub_f64x16(mv_cvtd_u64x16(kk), k_f64x16[0]), mv_ofbits_u64x16(mv_gather_u64x16(mathri_tab_log2f_log_hi, mv_trunc_u64x16(iw), 127u))), mv_add_f64x16(mv_mul_f64x16(w, mv_add_f64x16(k_f64x16[1], mv_mul_f64x16(w, mv_add_f64x16(k_f64x16[2], mv_mul_f64x16(w, mv_add_f64x16(k_f64x16[3], mv_mul_f64x16(w, mv_add_f64x16(k_f64x16[4], mv_mul_f64x16(w, mv_add_f64x16(k_f64x16[5], mv_mul_f64x16(w, k_f64x16[6]))))))))))), mv_ofbits_u64x16(mv_gather_u64x16(mathri_tab_log2f_log_lo, mv_trunc_u64x16(iw), 127u))));
 }
 
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x16 mathri_compoundnf_log2p1_nofma_x16(mv_f32x16 p0, mv_u32x16 p1, mv_mx16 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x16 mathri_compoundnf_log2p1_nofma_x16(mv_f32x16 x, mv_u32x16 ux, mv_mx16 act) {
   static const mv_u32x16 mv_u32x16_k[4] MATHRI_POOL_ALIGN(4 * sizeof(mv_u32x16)) = {MV_K_u32x16(0x7fffffff), MV_K_u32x16(0x39000000), MV_K_u32x16(0x4b800000), MV_K_u32x16(0x34000000)};
   const mv_u32x16 *k_u32x16 = mv_u32x16_k;
   MATHRI_OPAQUE(k_u32x16);
@@ -28,25 +35,31 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x16 mathri_compoundnf_log
   const mv_f64x16 *k_f64x16 = mv_f64x16_k;
   MATHRI_OPAQUE(k_f64x16);
   (void)act;
-  const mv_mx16 v0 = mv_ult_u32x16(mv_and_u32x16(p1, k_u32x16[0]), k_u32x16[1]);
+  // log2(1 + x): a short arm for |x| < 2^-13, otherwise the main arm on the log2f kernel.
+  const mv_mx16 v0 = mv_ult_u32x16(mv_and_u32x16(ux, k_u32x16[0]), k_u32x16[1]);
   const mv_mx16 v1 = mv_and_mx16(act, v0);
   const mv_mx16 v2 = mv_andn_mx16(act, v0);
-  mv_f64x16 v13 = mv_zero_f64x16();
+  mv_f64x16 v7 = mv_zero_f64x16();
   if (mv_any_mx16(v1)) {
-    const mv_f64x16 v3 = mv_ext_f32x16(p0);
-    v13 = mv_mul_f64x16(v3, mv_add_f64x16(k_f64x16[0], mv_mul_f64x16(v3, mv_add_f64x16(k_f64x16[1], mv_mul_f64x16(v3, mv_add_f64x16(k_f64x16[2], mv_mul_f64x16(v3, k_f64x16[3])))))));
+    // |x| < 2^-13: X * (s1 + X*(s2 + X*(s3 + X*s4))) ~ log2(1 + x), in binary64.
+    const mv_f64x16 X = mv_ext_f32x16(x);
+    v7 = mv_mul_f64x16(X, mv_add_f64x16(k_f64x16[0], mv_mul_f64x16(X, mv_add_f64x16(k_f64x16[1], mv_mul_f64x16(X, mv_add_f64x16(k_f64x16[2], mv_mul_f64x16(X, k_f64x16[3])))))));
   }
   if (mv_any_mx16(v2)) {
-    const mv_f64x16 v4 = mv_ext_f32x16(p0);
-    const mv_f64x16 v5 = mv_add_f64x16(k_f64x16[4], v4);
-    const mv_mx16 v10 = mv_ult_u32x16(mv_sub_u32x16(p1, k_u32x16[2]), k_u32x16[3]);
-    const mv_f32x16 v6 = mv_rnd_f64x16(mv_sel_f64x16(v10, v4, v5));
-    const mv_f64x16 v7 = mv_ext_f32x16(v6);
-    const mv_f64x16 v8 = mv_div_f64x16(mv_sub_f64x16(v5, v7), v7);
-    const mv_f64x16 v9 = mathri_compoundnf_ker_nofma_x16(v6, mv_bits_f32x16(v6), v2);
-    v13 = mv_sel_f64x16(v0, v13, mv_add_f64x16(v9, mv_mul_f64x16(v8, mv_add_f64x16(k_f64x16[0], mv_mul_f64x16(v8, k_f64x16[1])))));
+    // v = 1 + x; vh = v in binary32 (x itself from 2^24); c = (v - vh)/vh. Then log2(1 + x) =
+    // log2(vh) + log2(1 + c).
+    const mv_f64x16 X_1 = mv_ext_f32x16(x);
+    const mv_f64x16 v = mv_add_f64x16(k_f64x16[4], X_1);
+    const mv_mx16 v4 = mv_ult_u32x16(mv_sub_u32x16(ux, k_u32x16[2]), k_u32x16[3]);
+    const mv_f32x16 vh = mv_rnd_f64x16(mv_sel_f64x16(v4, X_1, v));
+    const mv_f64x16 vd = mv_ext_f32x16(vh);
+    const mv_f64x16 c = mv_div_f64x16(mv_sub_f64x16(v, vd), vd);
+
+    // log2(vh) from the binary32 log2 kernel, plus c*(t1 + c*t2).
+    const mv_f64x16 v3 = mathri_compoundnf_ker_nofma_x16(vh, mv_bits_f32x16(vh), v2);
+    v7 = mv_sel_f64x16(v0, v7, mv_add_f64x16(v3, mv_mul_f64x16(c, mv_add_f64x16(k_f64x16[0], mv_mul_f64x16(c, k_f64x16[1])))));
   }
-  return v13;
+  return v7;
 }
 
 #endif

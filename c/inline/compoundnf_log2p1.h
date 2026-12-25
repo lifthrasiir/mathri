@@ -3,7 +3,7 @@
 #define MATHRI_INLINE_COMPOUNDNF_LOG2P1_H
 #include "../internal.h"
 
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_compoundnf_ker(float p0, uint32_t p1) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_compoundnf_ker(float v, uint32_t uv) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[7] MATHRI_POOL_ALIGN(7 * sizeof(double)) = {0x1p10, 0x1.71547652b82fep0, -0x1.71547652b91d4p-1, 0x1.ec709dc3f5fcfp-2, -0x1.71546efc46fabp-2, 0x1.2776df5022a88p-2, -0x1.f7b675eb030d8p-3};
   const double *k_f64 = k_f64_tab;
@@ -15,16 +15,23 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_compoundnf_ker(fl
   const double kd4 = k_f64[4];
   const double kd5 = k_f64[5];
   const double kd6 = k_f64[6];
-  (void)p1;
-  const uint64_t v0 = mathri_bits64(mathri_f2d(p0));
-  const uint64_t v1 = v0 + UINT64_C(0x19955555555555);
-  const uint64_t v2 = v1 >> 52;
-  const uint64_t v3 = v1 >> 45;
-  const double v4 = mathri_double(v0 - (v2 << 52) + UINT64_C(0x4000000000000000)) * mathri_double(mathri_tab_7f37d3e7[v3 & 127]) - 0x1p0;
-  return mathri_i2d(v2) - kd0 + mathri_double(mathri_tab_a3766973[v3 & 127]) + (v4 * (kd1 + v4 * (kd2 + v4 * (kd3 + v4 * (kd4 + v4 * (kd5 + v4 * kd6))))) + mathri_double(mathri_tab_e94b3e09[v3 & 127]));
+  (void)uv;
+  // log(x) in binary64, in the base of the tables:
+  // x = 2^k * z with z in [0.70, 1.40), and j the
+  // index of the interval of z.
+  const uint64_t ix = mathri_bits64(mathri_f2d(v));
+  const uint64_t u = ix + UINT64_C(0x19955555555555);
+  const uint64_t kk = u >> 52;
+  const uint64_t iw = u >> 45;
+
+  // w = z * R[j] - 1, exactly. Result: (k + Lh[j])
+  // + (poly(w) + Ll[j]), where k + Lh[j] is exact
+  // and Lh[j] + Ll[j] ~ -log(R[j]).
+  const double w = mathri_double(ix - (kk << 52) + UINT64_C(0x4000000000000000)) * mathri_double(mathri_tab_log2_inv[iw & 127]) - 0x1p0;
+  return mathri_i2d(kk) - kd0 + mathri_double(mathri_tab_log2f_log_hi[iw & 127]) + (w * (kd1 + w * (kd2 + w * (kd3 + w * (kd4 + w * (kd5 + w * kd6))))) + mathri_double(mathri_tab_log2f_log_lo[iw & 127]));
 }
 
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_compoundnf_log2p1(float p0, uint32_t p1) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_compoundnf_log2p1(float x, uint32_t ux) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[4] MATHRI_POOL_ALIGN(4 * sizeof(double)) = {0x1.71547652b82fep0, -0x1.71547652b82fep-1, 0x1.ec709dc3a03fdp-2, -0x1.71547652b82fep-2};
   const double *k_f64 = k_f64_tab;
@@ -33,23 +40,29 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_compoundnf_log2p1
   const double kd1 = k_f64[1];
   const double kd2 = k_f64[2];
   const double kd3 = k_f64[3];
-  if ((p1 & 0x7fffffff) < 0x39000000) {
-    const double v0 = mathri_f2d(p0);
-    return v0 * (kd0 + v0 * (kd1 + v0 * (kd2 + v0 * kd3)));
+  // log2(1 + x): a short arm for |x| < 2^-13, otherwise the main arm on the log2f kernel.
+  if ((ux & 0x7fffffff) < 0x39000000) {
+    // |x| < 2^-13: X * (s1 + X*(s2 + X*(s3 + X*s4))) ~ log2(1 + x), in binary64.
+    const double X = mathri_f2d(x);
+    return X * (kd0 + X * (kd1 + X * (kd2 + X * kd3)));
   } else {
-    const double v1 = mathri_f2d(p0);
-    const double v2 = 0x1p0 + v1;
-    double v7;
-    if (mathri_expect(p1 - 0x4b800000 < 0x34000000, 0)) {
-      v7 = v1;
+    // v = 1 + x; vh = v in binary32 (x itself from 2^24); c = (v - vh)/vh. Then log2(1 + x) =
+    // log2(vh) + log2(1 + c).
+    const double X_1 = mathri_f2d(x);
+    const double v = 0x1p0 + X_1;
+    double v1;
+    if (mathri_expect(ux - 0x4b800000 < 0x34000000, 0)) {
+      v1 = X_1;
     } else {
-      v7 = v2;
+      v1 = v;
     }
-    const float v3 = mathri_d2f(v7);
-    const double v4 = mathri_f2d(v3);
-    const double v5 = (v2 - v4) / v4;
-    const double v6 = mathri_compoundnf_ker(v3, mathri_bits(v3));
-    return v6 + v5 * (kd0 + v5 * kd1);
+    const float vh = mathri_d2f(v1);
+    const double vd = mathri_f2d(vh);
+    const double c = (v - vd) / vd;
+
+    // log2(vh) from the binary32 log2 kernel, plus c*(t1 + c*t2).
+    const double v0 = mathri_compoundnf_ker(vh, mathri_bits(vh));
+    return v0 + c * (kd0 + c * kd1);
   }
 }
 

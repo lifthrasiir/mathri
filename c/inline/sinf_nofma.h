@@ -3,7 +3,7 @@
 #define MATHRI_INLINE_SINF_NOFMA_H
 #include "../internal.h"
 
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED float mathri_sinf_nofma(float p0) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED float mathri_sinf_nofma(float x) {
   MATHRI_FP_EXCEPT
   static const float k_f32_tab[2] MATHRI_POOL_ALIGN(2 * sizeof(float)) = {0x1p-12f, 0x1p20f};
   const float *k_f32 = k_f32_tab;
@@ -23,51 +23,68 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED float mathri_sinf_nofma(float p
   const double kd7 = k_f64[7];
   const double kd8 = k_f64[8];
   const double kd9 = k_f64[9];
-  const uint32_t v0 = mathri_bits(p0);
-  const uint32_t v1 = v0 & 0x7fffffff;
-  if (v1 < 0x7f800000) {
-    if (mathri_fabsf(p0) < kf0) {
-      mathri_flag_underflow_f(p0);
-      return p0;
+  // Correctly rounded sine, in round-to-nearest.
+  const uint32_t ux = mathri_bits(x);
+  const uint32_t ax = ux & 0x7fffffff;
+  if (ax < 0x7f800000) {
+    // |x| < 2^-12 gives x. Else a few inputs have listed results.
+    if (mathri_fabsf(x) < kf0) {
+      mathri_flag_underflow_f(x);
+      return x;
     } else {
-      if (mathri_fabsf(p0) < kf1) {
-        const double v2 = mathri_f2d(p0);
-        const double v3 = v2 * kd7 + kd5;
-        const double v4 = v2 * kd4 - (v3 - kd5) + v2 * kd6;
-        const uint32_t v5 = (uint32_t)mathri_bits64(v3);
-        const double v6 = mathri_double(mathri_tab_25606f28[v5 & 0xff]);
-        const double v7 = mathri_double(mathri_tab_b18a7adc[v5 & 0xff]);
-        const double v8 = v4 * v4;
-        const double v9 = v7 * v4;
-        const double v10 = kd2 + kd3 * v8;
-        const double v11 = kd0 + kd1 * v8;
-        return mathri_d2f(v6 + v6 * v8 * v10 + (v9 + v9 * v8 * v11));
+      if (mathri_fabsf(x) < kf1) {
+        // Fast reduction (|x| < 2^20): x*128/pi = K + t; kf = x*128/pi + 1.5*2^52.
+        const double xd = mathri_f2d(x);
+        const double kf_ = xd * kd7 + kd5;
+        const double t = xd * kd4 - (kf_ - kd5) + xd * kd6;
+        // The low bits of kf hold K; the table index is K mod 256.
+        const uint32_t i = (uint32_t)mathri_bits64(kf_);
+
+        // Kernel: sin(2*pi*(i + t)/256) from tables, s = sin, c = cos * 2*pi/256 at i.
+        const double s = mathri_double(mathri_tab_sinf_cr_sin[i & 0xff]);
+        const double c = mathri_double(mathri_tab_sinf_cr_cos[i & 0xff]);
+        const double t2 = t * t;
+        const double ct = c * t;
+        // cos(step*t) = 1 + t^2*pc, sin(step*t) = step*t*(1 + t^2*ps), step = 2*pi/256.
+        const double pc = kd2 + kd3 * t2;
+        const double ps = kd0 + kd1 * t2;
+        return mathri_d2f(s + s * t2 * pc + (ct + ct * t2 * ps));
       } else {
-        const uint64_t v12 = (v0 & 0x7fffff) + 0x800000;
-        const uint32_t v13 = (v0 >> 23) & 0xff;
-        const uint64_t v14 = v12 * mathri_tab_f31c0cf6[v13];
-        const uint64_t v15 = v12 * mathri_tab_7c582cbd[v13] + (v14 >> 32);
-        const uint64_t v16 = v12 * mathri_tab_dc9f77ea[v13] + (v15 >> 32);
-        const uint64_t v17 = v12 * mathri_tab_0731cafd[v13] + (v16 >> 32);
-        const uint64_t v18 = (v17 << 32) + (v16 & 0xffffffff);
-        const uint64_t v19 = ((v15 & 0xffffffff) << 32) + (v14 & 0xffffffff);
-        const uint64_t v20 = v18 + UINT64_C(0x80000000000000);
-        const uint64_t v21 = mathri_low64(v20, 56) - UINT64_C(0x80000000000000);
-        const uint64_t v22 = v18 & 0xff;
-        const double v23 = mathri_i2d(v21 - v22) * kd8 + mathri_i2d((v22 << 45) + (v19 >> 19)) * kd9;
-        const uint32_t v24 = (uint32_t)(v20 >> 56);
-        const double v26 = mathri_double(mathri_tab_25606f28[v24]);
-        const double v27 = mathri_double(mathri_tab_b18a7adc[v24]);
-        const double v28 = v23 * v23;
-        const double v29 = v27 * v23;
-        const double v30 = kd2 + kd3 * v28;
-        const double v31 = kd0 + kd1 * v28;
-        const float v25 = mathri_d2f(v26 + v26 * v28 * v30 + (v29 + v29 * v28 * v31));
-        return mathri_negf_ltf(p0, 0.0f, v25);
+        // Payne-Hanek reduction (|x| >= 2^20): mantissa m and biased exponent b of |x|.
+        const uint64_t m = (ux & 0x7fffff) + 0x800000;
+        const uint32_t b = (ux >> 23) & 0xff;
+        // Multiply m by 128 bits of the table of 2^(b-23)/pi, from 32-bit limbs.
+        const uint64_t P3 = m * mathri_tab_sinf_inv_pi_w3[b];
+        const uint64_t P2 = m * mathri_tab_sinf_inv_pi_w2[b] + (P3 >> 32);
+        const uint64_t P1 = m * mathri_tab_sinf_inv_pi_w1[b] + (P2 >> 32);
+        const uint64_t P0 = m * mathri_tab_sinf_inv_pi_w0[b] + (P1 >> 32);
+        // fhi, flo: the high and low 64 bits of the product.
+        const uint64_t fhi = (P0 << 32) + (P1 & 0xffffffff);
+        const uint64_t flo = ((P2 & 0xffffffff) << 32) + (P3 & 0xffffffff);
+
+        // Split: the top byte of r is the index i, rounded; rem is the signed rest.
+        const uint64_t r = fhi + UINT64_C(0x80000000000000);
+        const uint64_t rem = mathri_low64(r, 56) - UINT64_C(0x80000000000000);
+        const uint64_t lb = fhi & 0xff;
+        // The rest t of the fraction as a double, in two parts to keep its precision.
+        const double t_1 = mathri_i2d(rem - lb) * kd8 + mathri_i2d((lb << 45) + (flo >> 19)) * kd9;
+        const uint32_t i_1 = (uint32_t)(r >> 56);
+
+        // Kernel: sin(2*pi*(i + t)/256) from tables, s = sin, c = cos * 2*pi/256 at i.
+        const double s_1 = mathri_double(mathri_tab_sinf_cr_sin[i_1]);
+        const double c_1 = mathri_double(mathri_tab_sinf_cr_cos[i_1]);
+        const double t2_1 = t_1 * t_1;
+        const double ct_1 = c_1 * t_1;
+        // cos(step*t) = 1 + t^2*pc, sin(step*t) = step*t*(1 + t^2*ps), step = 2*pi/256.
+        const double pc_1 = kd2 + kd3 * t2_1;
+        const double ps_1 = kd0 + kd1 * t2_1;
+        const float y = mathri_d2f(s_1 + s_1 * t2_1 * pc_1 + (ct_1 + ct_1 * t2_1 * ps_1));
+        // The reduction used |x|; sine is odd.
+        return mathri_negf_ltf(x, 0.0f, y);
       }
     }
   } else {
-    mathri_flag_invalid_f(p0);
+    mathri_flag_invalid_f(x);
     return mathri_float(0x7fc00000);
   }
 }

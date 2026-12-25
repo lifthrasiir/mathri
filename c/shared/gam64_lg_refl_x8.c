@@ -6,7 +6,7 @@
 #include "../inline/gam64_lg_cell_x8.h"
 
 #if MATHRI_FMA
-MATHRI_HIDDEN struct mathri_gam64_lg_refl_x8_r mathri_gam64_lg_refl_x8(mv_f64x8 p0, mv_mx8 act) {
+MATHRI_HIDDEN struct mathri_gam64_lg_refl_x8_r mathri_gam64_lg_refl_x8(mv_f64x8 x, mv_mx8 act) {
   static const mv_f64x8 mv_f64x8_k[2] MATHRI_POOL_ALIGN(2 * sizeof(mv_f64x8)) = {MV_K_f64x8(0.0), MV_K_f64x8(0x1p52)};
   const mv_f64x8 *k_f64x8 = mv_f64x8_k;
   MATHRI_OPAQUE(k_f64x8);
@@ -14,17 +14,36 @@ MATHRI_HIDDEN struct mathri_gam64_lg_refl_x8_r mathri_gam64_lg_refl_x8(mv_f64x8 
   const mv_u64x8 *k_u64x8 = mv_u64x8_k;
   MATHRI_OPAQUE(k_u64x8);
   (void)act;
-  const mv_f64x8 v0 = mv_neg_f64x8(p0);
-  const mv_f64x8 v1 = mv_sub_f64x8(mv_sub_f64x8(mv_add_f64x8(v0, k_f64x8[1]), k_f64x8[1]), v0);
-  const struct mathri_gam64_lndd_x8_r v2 = mathri_gam64_lndd_x8(v0, k_f64x8[0], act);
-  const struct mathri_gam64_lg_cell_x8_r v3 = mathri_gam64_lg_cell_x8(v1, act);
-  const struct mathri_gam64_lg_cell_x8_r v4 = mathri_gam64_lg_cell_x8(mv_neg_f64x8(v1), act);
-  const struct mathri_gam64_ddadd_x8_r v5 = mathri_gam64_ddadd_x8(v3.r0, v3.r1, v4.r0, v4.r1, act);
-  const struct mathri_gam64_lndd_x8_r v6 = mathri_gam64_lndd_x8(mv_ofbits_u64x8(mv_and_u64x8(mv_bits_f64x8(v1), k_u64x8[0])), k_f64x8[0], act);
-  const struct mathri_gam64_ddadd_x8_r v7 = mathri_gam64_ddadd_x8(v5.r0, v5.r1, mv_neg_f64x8(v6.r0), mv_neg_f64x8(v6.r1), act);
-  const struct mathri_gam64_ddadd_x8_r v8 = mathri_gam64_ddadd_x8(v7.r0, v7.r1, mv_neg_f64x8(v2.r0), mv_neg_f64x8(v2.r1), act);
-  const struct mathri_gam64_stir_x8_r v9 = mathri_gam64_stir_x8(v0, v2.r0, v2.r1, act);
-  const struct mathri_gam64_ddadd_x8_r v10 = mathri_gam64_ddadd_x8(v8.r0, v8.r1, mv_neg_f64x8(v9.r0), mv_neg_f64x8(v9.r1), act);
-  return (struct mathri_gam64_lg_refl_x8_r){ v10.r0, v10.r1 };
+  // Reflection for x <= -17.5: y = -x, t = round(y) - y.
+  const mv_f64x8 y = mv_neg_f64x8(x);
+  const mv_f64x8 t = mv_sub_f64x8(mv_sub_f64x8(mv_add_f64x8(y, k_f64x8[1]), k_f64x8[1]), y);
+  const struct mathri_gam64_lndd_x8_r res = mathri_gam64_lndd_x8(y, k_f64x8[0], act);
+  const mv_f64x8 yh = res.r0;
+  const mv_f64x8 yl = res.r1;
+
+  // log |Gamma(x)| = log Gamma(1 + t) + log Gamma(1 - t) - log |t| - log y - log Gamma(y).
+  const struct mathri_gam64_lg_cell_x8_r res_1 = mathri_gam64_lg_cell_x8(t, act);
+  const mv_f64x8 g1h = res_1.r0;
+  const mv_f64x8 g1l = res_1.r1;
+  const struct mathri_gam64_lg_cell_x8_r res_2 = mathri_gam64_lg_cell_x8(mv_neg_f64x8(t), act);
+  const mv_f64x8 g2h = res_2.r0;
+  const mv_f64x8 g2l = res_2.r1;
+  const struct mathri_gam64_ddadd_x8_r res_3 = mathri_gam64_ddadd_x8(g1h, g1l, g2h, g2l, act);
+  const mv_f64x8 gh = res_3.r0;
+  const mv_f64x8 gl = res_3.r1;
+  const struct mathri_gam64_lndd_x8_r res_4 = mathri_gam64_lndd_x8(mv_ofbits_u64x8(mv_and_u64x8(mv_bits_f64x8(t), k_u64x8[0])), k_f64x8[0], act);
+  const mv_f64x8 th = res_4.r0;
+  const mv_f64x8 tl = res_4.r1;
+  const struct mathri_gam64_ddadd_x8_r res_5 = mathri_gam64_ddadd_x8(gh, gl, mv_neg_f64x8(th), mv_neg_f64x8(tl), act);
+  const mv_f64x8 rh = res_5.r0;
+  const mv_f64x8 rl = res_5.r1;
+  const struct mathri_gam64_ddadd_x8_r res_6 = mathri_gam64_ddadd_x8(rh, rl, mv_neg_f64x8(yh), mv_neg_f64x8(yl), act);
+  const mv_f64x8 uh = res_6.r0;
+  const mv_f64x8 ul = res_6.r1;
+  const struct mathri_gam64_stir_x8_r res_7 = mathri_gam64_stir_x8(y, yh, yl, act);
+  const mv_f64x8 sh = res_7.r0;
+  const mv_f64x8 sl = res_7.r1;
+  const struct mathri_gam64_ddadd_x8_r res_8 = mathri_gam64_ddadd_x8(uh, ul, mv_neg_f64x8(sh), mv_neg_f64x8(sl), act);
+  return (struct mathri_gam64_lg_refl_x8_r){ res_8.r0, res_8.r1 };
 }
 #endif

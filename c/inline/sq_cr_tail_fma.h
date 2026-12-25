@@ -5,7 +5,7 @@
 
 #if MATHRI_FMA
 struct mathri_sq_cr_poly_fma_r { double r0; double r1; };
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_sq_cr_poly_fma_r mathri_sq_cr_poly_fma(double p0) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_sq_cr_poly_fma_r mathri_sq_cr_poly_fma(double w) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[21] MATHRI_POOL_ALIGN(21 * sizeof(double)) = {0x1.5555555555555p-57, 0x1.5555555555555p-3, 0x1.6db6db6db6d49p-5, 0x1.34cp-63, 0x1.f1c71c71cc6fap-6, 0x1.3333333333333p-4, 0x1.c412cp-58, 0x1.6e8ba2e787ed4p-6, 0x1.762cdbc386dc7p-5, -0x1.084d10f8c5024p-4, 0x1.f62c142e1d269p-5, -0x1.a6d216c3ff1b3p-6, 0x1.0f37c68037fa3p-6, 0x1.55ccc29fa7c04p-9, 0x1.d104544c54fdbp-8, 0x1.d88463121d649p-8, 0x1.13578270a92d7p-7, 0x1.3fd4a21b8f32p-7, 0x1.7a88362c90f8ap-7, 0x1.c999906af8c17p-7, 0x1.1c4ec51935e87p-6};
   const double *k_f64 = k_f64_tab;
@@ -31,45 +31,48 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_sq_cr_poly_fma_r 
   const double kd18 = k_f64[18];
   const double kd19 = k_f64[19];
   const double kd20 = k_f64[20];
-  const double v0 = p0 * p0;
-  const double v1 = mathri_fma(p0, p0, -v0);
-  const double v2 = v0 * v0;
-  const double v3 = v2 * v2;
-  const double v4 = mathri_fma(p0, kd19, kd20);
-  const double v5 = mathri_fma(p0, kd17, kd18);
-  const double v6 = mathri_fma(p0, kd15, kd16);
-  const double v7 = mathri_fma(p0, kd13, kd14);
-  const double v8 = mathri_fma(p0, kd11, kd12);
-  const double v9 = mathri_fma(p0, kd9, kd10);
-  const double v10 = mathri_fma(v0, v5, v4);
-  const double v11 = mathri_fma(v0, v7, v6);
-  const double v12 = mathri_fma(v0, v9, v8);
-  const double v13 = mathri_fma(v2, v11, v10);
-  const double v14 = mathri_fma(v2, kd8, v12);
-  const double v15 = mathri_fma(v3, v14, v13);
-  const double v16 = mathri_fma(p0, v15, kd7);
-  const double v17 = p0 * kd5;
-  const double v18 = mathri_fma(p0, kd5, -v17) + p0 * kd6;
-  const double v19 = p0 * kd4;
-  const double v20 = mathri_fma(p0, kd4, -v19);
-  const double v21 = kd2 + v19;
-  const double v22 = kd2 - v21 + v19 + (kd3 + v20);
-  const double v23 = v0 * v21;
-  const double v24 = mathri_fma(v0, v21, -v23) + v0 * v22 + v1 * v21;
-  const double v25 = kd1 + v17;
-  const double v26 = kd1 - v25 + v17;
-  const double v27 = v25 + v23;
-  const double v28 = v25 - v27 + v23;
-  const double v29 = v2 * v16;
-  const double v30 = v27 + v29;
-  const double v31 = v27 - v30 + v29;
-  return (struct mathri_sq_cr_poly_fma_r){ v30, v31 + (kd0 + v18 + v26 + (v24 + v28)) };
+  // P(w), minimax polynomial of arcsin(sqrt w)/sqrt w, as ph + pl; w^2 = w2h + w2l.
+  const double w2h = w * w;
+  const double w2l = mathri_fma(w, w, -w2h);
+  const double w4 = w2h * w2h;
+  const double w8 = w4 * w4;
+  // tail4 = c4 + w*(c5 + c6 w + ... + c17 w^12) in binary64, by Estrin's scheme.
+  const double p0 = mathri_fma(w, kd19, kd20);
+  const double p1 = mathri_fma(w, kd17, kd18);
+  const double p2 = mathri_fma(w, kd15, kd16);
+  const double p3 = mathri_fma(w, kd13, kd14);
+  const double p4 = mathri_fma(w, kd11, kd12);
+  const double p5 = mathri_fma(w, kd9, kd10);
+  const double q0 = mathri_fma(w2h, p1, p0);
+  const double q1 = mathri_fma(w2h, p3, p2);
+  const double q2 = mathri_fma(w2h, p5, p4);
+  const double r0 = mathri_fma(w4, q1, q0);
+  const double r1 = mathri_fma(w4, kd8, q2);
+  const double tail5 = mathri_fma(w8, r1, r0);
+  const double tail4 = mathri_fma(w, tail5, kd7);
+  // Leading terms c0 + c1 w + c2 w^2 + c3 w^3 in double-double, then add w^4*tail4.
+  const double t1h = w * kd5;
+  const double t1l = mathri_fma(w, kd5, -t1h) + w * kd6;
+  const double wc3 = w * kd4;
+  const double wc3l = mathri_fma(w, kd4, -wc3);
+  const double u2h = kd2 + wc3;
+  const double u2l = kd2 - u2h + wc3 + (kd3 + wc3l);
+  const double t2h = w2h * u2h;
+  const double t2l = mathri_fma(w2h, u2h, -t2h) + w2h * u2l + w2l * u2h;
+  const double p01h = kd1 + t1h;
+  const double p01e = kd1 - p01h + t1h;
+  const double p012h = p01h + t2h;
+  const double p012e = p01h - p012h + t2h;
+  const double w4t4 = w4 * tail4;
+  const double ph = p012h + w4t4;
+  const double pe = p012h - ph + w4t4;
+  return (struct mathri_sq_cr_poly_fma_r){ ph, pe + (kd0 + t1l + p01e + (t2l + p012e)) };
 }
 #endif
 
 #if MATHRI_FMA
 struct mathri_sq_cr_tail_fma_r { double r0; double r1; };
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_sq_cr_tail_fma_r mathri_sq_cr_tail_fma(double p0, double p1, double p2, double p3, double p4, double p5) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_sq_cr_tail_fma_r mathri_sq_cr_tail_fma(double w, double wl, double ku, double kl, double ch, double cl) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[6] MATHRI_POOL_ALIGN(6 * sizeof(double)) = {0x1.aa7627a5d0dcap-4, 0x1.ca2e8ba169e89p-4, 0x1.f1c71c71cc6fap-4, 0x1.12492492491f7p-3, 0x1.3333333333333p-3, 0x1.5555555555555p-3};
   const double *k_f64 = k_f64_tab;
@@ -80,19 +83,25 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_sq_cr_tail_fma_r 
   const double kd3 = k_f64[3];
   const double kd4 = k_f64[4];
   const double kd5 = k_f64[5];
-  const double v0 = p0 * p0;
-  const double v1 = v0 * v0;
-  const struct mathri_sq_cr_poly_fma_r v2 = mathri_sq_cr_poly_fma(p0);
-  const double v3 = mathri_fma(v1, mathri_fma(p0, kd0, kd1), mathri_fma(v0, mathri_fma(p0, kd2, kd3), mathri_fma(p0, kd4, kd5)));
-  const double v4 = p2 * p0;
-  const double v5 = mathri_fma(p2, p0, -v4) + p3 * p0;
-  const double v6 = v4 * v2.r0;
-  const double v7 = mathri_fma(v4, v2.r0, -v6) + mathri_fma(v4, v2.r1, v5 * v2.r0);
-  const double v8 = p4 + p2;
-  const double v9 = p4 - v8 + p2;
-  const double v10 = v8 + v6;
-  const double v11 = v8 - v10 + v6;
-  return (struct mathri_sq_cr_tail_fma_r){ v10, v11 + (v7 + (p5 + p3 + (v9 + p2 * p1 * v3))) };
+  // H + L = C + K*arcsin z, K z = (ku + kl)*(1 + w*P(w)), w = z^2, C = ch + cl.
+  const double w2h = w * w;
+  const double w4 = w2h * w2h;
+  const struct mathri_sq_cr_poly_fma_r res = mathri_sq_cr_poly_fma(w);
+  const double ph = res.r0;
+  const double pl = res.r1;
+  // qd: degree-5 polynomial for the first-order effect of the low part wl of w.
+  const double qd = mathri_fma(w4, mathri_fma(w, kd0, kd1), mathri_fma(w2h, mathri_fma(w, kd2, kd3), mathri_fma(w, kd4, kd5)));
+  // mw + mwl = ku*w + kl*w; prodh + prodl is that times P.
+  const double mw = ku * w;
+  const double mwl = mathri_fma(ku, w, -mw) + kl * w;
+  const double prodh = mw * ph;
+  const double prodl = mathri_fma(mw, ph, -prodh) + mathri_fma(mw, pl, mwl * ph);
+  // Add C + K to the product: H = s0 + prodh, errors collected into L.
+  const double s0 = ch + ku;
+  const double e0 = ch - s0 + ku;
+  const double H = s0 + prodh;
+  const double e1 = s0 - H + prodh;
+  return (struct mathri_sq_cr_tail_fma_r){ H, e1 + (prodl + (cl + kl + (e0 + ku * wl * qd))) };
 }
 #endif
 
