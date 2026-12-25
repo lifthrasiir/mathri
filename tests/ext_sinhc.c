@@ -24,7 +24,6 @@ static void f32(void) {
   EXT_BITS(mathri_sinhcf_p0(-0x1.fffffep127f), INFINITY);
 }
 
-#ifdef SINHC64 /* sinhc is not registered: docs/sinhc.md */
 static void f64(void) {
   EXT1V(64, mathri_sinhc_p3, ref, 3, -720, 720, 300000);
   EXT1V(64, mathri_sinhc_p3, ref, 3, 717, 718, 60000);
@@ -40,12 +39,9 @@ static void f64(void) {
   EXT_BITS(mathri_sinhc_p3(-0x1.fffffffffffffp1023), INFINITY);
   EXT1(64, mathri_sinhc_p3, ref, 3, 0x1.668687662925bp9, 0x1.668687662925bp9, 1);
 }
-#endif
 
 int main(void) {
   f32();
-#ifdef SINHC64
   f64();
-#endif
   return ext_done();
 }

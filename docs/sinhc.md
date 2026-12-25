@@ -44,12 +44,10 @@ no axiom and no FMA (`Mathri.Sinhc.F64.P3.Gen.certified`):
 * The binary64 just below the threshold gives at most `2^1024·(1 - 2^-44)`, the next one `2^1024` or more
   (`Mathri.Sinhc.ovf_lo64`, `ovf_hi64`).
 
-**It is not registered** (`Mathri/Registry/Sinhc.lean` lists `sinhcf` alone): `mathri-emit` wants a program for every `_pN` of
-a family from `_p0` on. `_p0` needs `sinh` as a pair, as `sinc` has `sin`: from the kernel of `exp` past `|x| = 1`, from a
-polynomial of `sinh(x)/x` below.
+The public names start at `mathri_sinhc_p3` (`Fam.minP`). `_p0` needs `sinh` as a pair, as `sinc` has `sin`: from the
+kernel of `exp` past `|x| = 1`, from a polynomial of `sinh(x)/x` below.
 
 ## Tests
 
 `tests/ext_sinhc.c` compares with MPFR in the four rounding modes, scalar and SPMD, on random inputs of every
-magnitude, more of them around the overflow threshold (`tools/check_ext.py`). Its binary64 half is compiled with `-DSINHC64`, for a
-library that has `mathri_sinhc_p3`.
+magnitude, more of them around the overflow threshold (`tools/check_ext.py`).
