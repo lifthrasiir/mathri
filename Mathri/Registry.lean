@@ -408,43 +408,41 @@ public import Mathri.Rsqrt.F64.CR.GenInt
 public import Mathri.Rsqrt.F64.P2.Gen
 public import Mathri.Rsqrt.F64.P43.Gen
 public import Mathri.Erf.Promise
-public import Mathri.Erf.F32.CR.Gen
 public import Mathri.Erf.F32.CR.Estrin.Gen
+public import Mathri.Erf.F32.CR.Estrin.NoFma
 public import Mathri.Erf.F32.CR.GenAll
-public import Mathri.Erf.F32.IN.Gen
 public import Mathri.Erf.F32.IN.Row.Gen
 public import Mathri.Erf.F32.P0.Gen
 public import Mathri.Erf.F32.CR.Any
 public import Mathri.Erf.F32.P2.Row.Gen
-public import Mathri.Erf.F32.P2.NoFma.Gen
+public import Mathri.Erf.F32.P2.Row.NoFma
 public import Mathri.Erf.F32.P16.Row.Gen
-public import Mathri.Erf.F32.P16.NoFma.Gen
-public import Mathri.Erf.F64.P0.Gen
-public import Mathri.Erf.F64.P4.Gen
-public import Mathri.Erf.F64.CR.Gen
+public import Mathri.Erf.F32.P16.Row.NoFma
 public import Mathri.Erfc.Promise
-public import Mathri.Erfc.F32.CR.Gen
 public import Mathri.Erfc.F32.CR.Estrin.Gen
+public import Mathri.Erfc.F32.CR.Estrin.NoFma
 public import Mathri.Erfc.F32.CR.Estrin.GenSpmd
 public import Mathri.Erfc.F32.CR.GenAll
 public import Mathri.Erfc.F32.CR.Any
 public import Mathri.Erfc.F32.P5.Row.Gen
-public import Mathri.Erfc.F32.P5.NoFma.Gen
+public import Mathri.Erfc.F32.P5.Row.NoFma
 public import Mathri.Erfc.F32.P16.Row.Gen
-public import Mathri.Erfc.F32.P16.NoFma.Gen
-public import Mathri.Erfc.F32.IN.Gen
+public import Mathri.Erfc.F32.P16.Row.NoFma
 public import Mathri.Erfc.F32.IN.Row.Gen
-public import Mathri.Erfc.F64.P0.Gen
 public import Mathri.Erfc.F64.P0.Row.Gen
-public import Mathri.Erfc.F64.P5.Gen
+public import Mathri.Erfc.F64.P0.Row.NoFma
 public import Mathri.Erfc.F64.P5.Row.Gen
-public import Mathri.Erfc.F64.CR.Gen
+public import Mathri.Erfc.F64.P5.Row.NoFma
 public import Mathri.Erfc.F64.CR.Row.Gen
+public import Mathri.Erfc.F64.CR.Row.NoFma
 public import Mathri.Erfc.F64.CR.GenAll
 public import Mathri.Erf.F64.CR.Row.Gen
+public import Mathri.Erf.F64.CR.Row.NoFma
 public import Mathri.Erf.F64.CR.GenAll
 public import Mathri.Erf.F64.P0.Row.Gen
+public import Mathri.Erf.F64.P0.Row.NoFma
 public import Mathri.Erf.F64.P4.Row.Gen
+public import Mathri.Erf.F64.P4.Row.NoFma
 public import Mathri.Tgamma.Promise
 public import Mathri.Tgamma.F32.CR.Gen
 public import Mathri.Tgamma.F32.CR.Estrin.Gen
@@ -465,10 +463,10 @@ public import Mathri.Cbrt.F32.IN.Gen
 public import Mathri.Rsqrt.F32.IN.Gen
 public import Mathri.Cbrt.F64.IN.Gen
 public import Mathri.Rsqrt.F64.IN.Gen
-public import Mathri.Erf.F64.IN.Gen
 public import Mathri.Erf.F64.IN.Row.Gen
-public import Mathri.Erfc.F64.IN.Gen
+public import Mathri.Erf.F64.IN.Row.NoFma
 public import Mathri.Erfc.F64.IN.Row.Gen
+public import Mathri.Erfc.F64.IN.Row.NoFma
 public import Mathri.Lgamma.F32.P0.Gen
 public import Mathri.Lgamma.F32.P0.GenFast
 public import Mathri.Lgamma.F64.P0.Gen
@@ -1529,61 +1527,60 @@ def rsqrt : Fam where
   ladderNoFmaX86 := rsqrtX86 Rsqrt.F64.CR.Gen.crNoFma
   work := [prog Rsqrt.ofRsqrtCR Rsqrt.F64.CR.GenInt.cr]
 
-/-- `cr` with FMA is a table of cells (`Estrin.Gen`) in round-to-nearest, before the program for
-every input (`GenFma`: one `fma` per Horner step). That one is the work version `cr_all` and what
-the SPMD versions run; it has a variant without FMA. `cr` is faster than the `p0` program
+/-- `cr` is a table of cells (`Estrin.Gen`, without FMA `Estrin.NoFma`) in round-to-nearest, before the program
+for every input (`GenFma`: one `fma` per Horner step; `Gen`). That one with FMA is the work version `cr_all` and
+what the SPMD versions run. `cr` is faster than the `p0` program
 (`Mathri.Erf.F32.P0.Gen`, no FMA) in every mode, so `mathri_erff_p0` runs `cr`, and the `p0` program
-is a work version. `p2` and `p16` with FMA are rows of binary32 coefficients (`Mathri.Erf.erffW`), of
+is a work version. `p2` and `p16` are rows of binary32 coefficients (`Mathri.Erf.erffW`), of
 degree 3 and 1, in one table; outside round-to-nearest they run `cr` (`altModes32`). -/
 def erff : Fam where
   F := Erf.erff
   ladder := [prog Erf.ofErff Erf.F32.P16.Row.Gen.p16, prog Erf.ofErff Erf.F32.P2.Row.Gen.p2,
     progV Erf.ofErffCR Erf.F32.CR.Estrin.Gen.cr Erf.F32.CR.GenFma.cr]
-  ladderNoFma := [prog Erf.ofErff Erf.F32.P16.NoFma.Gen.p16,
-    prog Erf.ofErff Erf.F32.P2.NoFma.Gen.p2, prog Erf.ofErffCR Erf.F32.CR.Gen.cr]
+  ladderNoFma := [prog Erf.ofErff Erf.F32.P16.Row.NoFma.p16,
+    prog Erf.ofErff Erf.F32.P2.Row.NoFma.p2, prog Erf.ofErffCR Erf.F32.CR.Estrin.NoFma.cr]
   work := [prog Erf.ofErffCR Erf.F32.CR.GenAll.cr, prog Erf.ofErff Erf.F32.P0.Gen.certified]
   workNoFma := [prog Erf.ofErff Erf.F32.P0.Gen.certified]
 
-/-- `cr` with FMA tries a table of 96 rows and a rounding test (`Row.Gen`) in round-to-nearest,
-before the program for every input (`GenFma`: exact products by `fma`, one `fma` per Horner step).
-That one is the work version `cr_all`; it has a variant without FMA. `p0` with FMA is that table
-without the test, and `p4` with FMA 96 rows of degree 7 (`P4.Row`). Outside round-to-nearest `p0` runs its `alt` (`altModes64`, `altModes64NoFma`), and `cr`
-rounds in every mode itself (`crModes64`, `crModes64NoFma`). -/
+/-- `cr` tries a table of 96 rows and a rounding test (`Row.Gen`, without FMA `Row.NoFma`) in
+round-to-nearest, before the program for every input (`GenFma`: exact products by `fma`, one `fma` per
+Horner step; `Gen`). That one with FMA is the work version `cr_all`. `p0` is that table without the test,
+and `p4` 96 rows of degree 7 (`P4.Row`). Outside round-to-nearest `p0` and `p4` run their `alt`
+(`altModes64`, `altModes64NoFma`), and `cr` rounds in every mode itself (`crModes64`, `crModes64NoFma`). -/
 def erf : Fam where
   F := Erf.erf64
   ladder := [prog Erf.ofErf Erf.F64.P4.Row.Gen.p4, prog Erf.ofErf Erf.F64.P0.Row.Gen.p0,
     prog Erf.ofErfCR Erf.F64.CR.Row.Gen.cr]
-  ladderNoFma := [prog Erf.ofErf Erf.F64.P4.Gen.p4, prog Erf.ofErf Erf.F64.P0.Gen.p0,
-    prog Erf.ofErfCR Erf.F64.CR.Gen.cr]
+  ladderNoFma := [prog Erf.ofErf Erf.F64.P4.Row.NoFma.p4, prog Erf.ofErf Erf.F64.P0.Row.NoFma.p0,
+    prog Erf.ofErfCR Erf.F64.CR.Row.NoFma.cr]
   work := [prog Erf.ofErfCR Erf.F64.CR.GenAll.cr]
 
-/-- `cr` with FMA is a table of cells (`Estrin.Gen`) in round-to-nearest, before the program for
-every input (`GenFma`: one `fma` per Horner step). That one is the work version `cr_all`; it has a
-variant without FMA. The SPMD versions run the cells inside the constant results (`Estrin.GenSpmd`).
-`p5` and `p16` are binary32 cells of `erfc`, of
-degree 6 and 3 (`Mathri.Erfc.pnFn`), each with a variant with FMA and one without. With FMA, rows of
-degree 3 and 2 (`Mathri.Erf.Row32`) come before them below `x = 8.2`; outside round-to-nearest they run
-`cr` (`altModes32`). -/
+/-- `cr` is a table of cells (`Estrin.Gen`, without FMA `Estrin.NoFma`) in round-to-nearest, before the
+program for every input (`GenFma`: one `fma` per Horner step; `Gen`). That one with FMA is the work version
+`cr_all`. The SPMD versions with FMA run the cells inside the constant results (`Estrin.GenSpmd`).
+`p5` and `p16` are rows of binary32 coefficients (`Mathri.Erf.Row32`), of degree 3 and 2, below `x = 8.2`,
+before cells of degree 6 and 3 (`Mathri.Erfc.pnFn`); outside round-to-nearest they run `cr` (`altModes32`,
+`altModes32NoFma`). -/
 def erfcf : Fam where
   F := Erfc.erfcf
   ladder := [prog Erfc.ofErfcf Erfc.F32.P16.Row.Gen.p16, prog Erfc.ofErfcf Erfc.F32.P5.Row.Gen.p5,
     progV Erfc.ofErfcfCR Erfc.F32.CR.Estrin.Gen.cr Erfc.F32.CR.Estrin.GenSpmd.cr]
-  ladderNoFma := [prog Erfc.ofErfcf Erfc.F32.P16.NoFma.Gen.p16,
-    prog Erfc.ofErfcf Erfc.F32.P5.NoFma.Gen.p5, prog Erfc.ofErfcfCR Erfc.F32.CR.Gen.cr]
+  ladderNoFma := [prog Erfc.ofErfcf Erfc.F32.P16.Row.NoFma.p16,
+    prog Erfc.ofErfcf Erfc.F32.P5.Row.NoFma.p5, prog Erfc.ofErfcfCR Erfc.F32.CR.Estrin.NoFma.cr]
   work := [prog Erfc.ofErfcfCR Erfc.F32.CR.GenAll.cr]
 
-/-- `cr` with FMA tries a table of 96 rows and a rounding test (`Row.Gen`) in round-to-nearest, before
-the program for every input (`GenFma`: exact products by `fma`, one `fma` per Horner step). That one
-is the work version `cr_all`; it has a variant without FMA. `p0` with FMA is that table without the
-test, and `p5` with FMA the table of `erfcf_cr`; both run the big path of `Erfc.F64.P0.Gen` past
+/-- `cr` tries a table of 96 rows and a rounding test (`Row.Gen`, without FMA `Row.NoFma`) in
+round-to-nearest, before the program for every input (`GenFma`: exact products by `fma`, one `fma` per
+Horner step; `Gen`). That one with FMA is the work version `cr_all`. `p0` is that table without the
+test, and `p5` the table of `erfcf_cr`; both run the big path of `Erfc.F64.P0.Gen` past
 their tables. Outside round-to-nearest `p0` and `p5` run their `alt` below `|x| = 26` (`altModes64`,
 `altModes64NoFma`), and `cr` rounds in every mode itself (`crModes64`, `crModes64NoFma`). -/
 def erfc : Fam where
   F := Erfc.erfc64
   ladder := [prog Erfc.ofErfc Erfc.F64.P5.Row.Gen.p5, prog Erfc.ofErfc Erfc.F64.P0.Row.Gen.p0,
     prog Erfc.ofErfcCR Erfc.F64.CR.Row.Gen.cr]
-  ladderNoFma := [prog Erfc.ofErfc Erfc.F64.P5.Gen.p5, prog Erfc.ofErfc Erfc.F64.P0.Gen.p0,
-    prog Erfc.ofErfcCR Erfc.F64.CR.Gen.cr]
+  ladderNoFma := [prog Erfc.ofErfc Erfc.F64.P5.Row.NoFma.p5, prog Erfc.ofErfc Erfc.F64.P0.Row.NoFma.p0,
+    prog Erfc.ofErfcCR Erfc.F64.CR.Row.NoFma.cr]
   work := [prog Erfc.ofErfcCR Erfc.F64.CR.GenAll.cr]
 
 /-- `cr` with FMA is a table of cells (`Estrin.Gen`) in round-to-nearest, before the program for
@@ -2491,8 +2488,8 @@ def inFams : List InFam :=
    ⟨Atanpi.atanpifIn, Atanpi.ofAtanpifInCell Atanpi.F32.IN.Gen.certified⟩,
    ⟨Atanpi.asinpifIn, Atanpi.ofAsinpifInCell Atanpi.F32.IN.AsinGen.certified⟩,
    ⟨Atanpi.acospifIn, Atanpi.ofAcospifInCell Atanpi.F32.IN.AcosGen.certified⟩,
-   ⟨Erf.erffIn, Erf.ofErffInCell Erf.F32.IN.Row.Gen.certified Erf.F32.IN.Gen.noFma⟩,
-   ⟨Erfc.erfcfIn, Erfc.ofErfcfInCell Erfc.F32.IN.Row.Gen.certified Erfc.F32.IN.Gen.noFma⟩,
+   ⟨Erf.erffIn, Erf.ofErffInCell Erf.F32.IN.Row.Gen.certified Erf.F32.IN.Row.Gen.noFma⟩,
+   ⟨Erfc.erfcfIn, Erfc.ofErfcfInCell Erfc.F32.IN.Row.Gen.certified Erfc.F32.IN.Row.Gen.noFma⟩,
    ⟨Tgamma.tgammafIn, Tgamma.ofTgammafInCell Tgamma.F32.IN.Gen.certified Tgamma.F32.IN.Gen.noFma⟩,
    ⟨Lgamma.lgammafIn, Lgamma.ofLgammafInCell Lgamma.F32.IN.Gen.certified⟩,
    ⟨Cbrt.cbrtfIn, Cbrt.ofCbrtfIn Cbrt.F32.IN.Gen.certified⟩,
@@ -2538,8 +2535,8 @@ def inFams : List InFam :=
      Log10p1.ofLog10p1In Log10p1.F64.IN.Inst.log10p1_in Log10p1.F64.IN.Inst.log10p1_inNoFma⟩,
    ⟨Cbrt.cbrtIn, Cbrt.ofCbrtIn Cbrt.F64.IN.Gen.cbrt_in⟩,
    ⟨Rsqrt.rsqrtIn, Rsqrt.ofRsqrtIn Rsqrt.F64.IN.Gen.rsqrt_in⟩,
-   ⟨Erf.erfIn, Erf.ofErfIn Erf.F64.IN.Row.Gen.erf_in Erf.F64.IN.Gen.erf_inNoFma⟩,
-   ⟨Erfc.erfcIn, Erfc.ofErfcIn Erfc.F64.IN.Row.Gen.erfc_in Erfc.F64.IN.Gen.erfc_inNoFma⟩,
+   ⟨Erf.erfIn, Erf.ofErfIn Erf.F64.IN.Row.Gen.erf_in Erf.F64.IN.Row.NoFma.erf_inNoFma⟩,
+   ⟨Erfc.erfcIn, Erfc.ofErfcIn Erfc.F64.IN.Row.Gen.erfc_in Erfc.F64.IN.Row.NoFma.erfc_inNoFma⟩,
    ⟨Tgamma.tgammaIn,
      Tgamma.ofTgammaIn Tgamma.F64.IN.Gen.tgamma_in Tgamma.F64.IN.Gen.tgamma_inNoFma⟩,
    ⟨Lgamma.lgammaIn,
@@ -3072,14 +3069,14 @@ def crModes32NoFma : List CRMode32 :=
        rw [Erased.out_mk] at h0 ⊢
        exact (Cbrt.F32.CR.Gen.specNoFma m).1 x hx fun e => h0 (by rw [e, Real.cbrt_zero]),
      "Mathri.Cbrt.F32.CR.Gen.specNoFma"⟩,
-   ⟨Erf.erff, .mk FloatLib.Numerics.erf, fun _ => True, Erf.ofErffCR Erf.F32.CR.Gen.cr, rfl,
+   ⟨Erf.erff, .mk FloatLib.Numerics.erf, fun _ => True, Erf.ofErffCR Erf.F32.CR.Estrin.NoFma.cr, rfl,
      fun {m} _ x hx _ h0 => by
-       rw [Erased.out_mk] at h0 ⊢; exact Erf.F32.CR.Gen.isRound m x hx h0,
-     "Mathri.Erf.F32.CR.Gen.spec"⟩,
-   ⟨Erfc.erfcf, .mk FloatLib.Numerics.erfc, fun _ => True, Erfc.ofErfcfCR Erfc.F32.CR.Gen.cr, rfl,
+       rw [Erased.out_mk] at h0 ⊢; exact Erf.F32.CR.Estrin.NoFma.isRound m x hx h0,
+     "Mathri.Erf.F32.CR.Estrin.NoFma.spec"⟩,
+   ⟨Erfc.erfcf, .mk FloatLib.Numerics.erfc, fun _ => True, Erfc.ofErfcfCR Erfc.F32.CR.Estrin.NoFma.cr, rfl,
      fun {m} _ x hx _ _ => by
-       rw [Erased.out_mk]; exact Erfc.F32.CR.Gen.isRound m x hx,
-     "Mathri.Erfc.F32.CR.Gen.spec"⟩,
+       rw [Erased.out_mk]; exact Erfc.F32.CR.Estrin.NoFma.isRound m x hx,
+     "Mathri.Erfc.F32.CR.Estrin.NoFma.spec"⟩,
    ⟨Tgamma.tgammaf, .mk Real.Gamma, Tgamma.Reg, Tgamma.ofTgammafCR Tgamma.F32.CR.Gen.cr, rfl,
      fun {m} _ x hx hd _ => by
        rw [Erased.out_mk]; exact (Tgamma.F32.CR.Gen.spec m).1 x hx hd,
@@ -3375,8 +3372,8 @@ def anyModesIn : List AnyModeIn :=
    Tan.F32.IN.Inst.any, Pi.F32.IN.AnyInst.sinAny, Pi.F32.IN.AnyInst.cosAny,
    Pi.F32.IN.AnyInst.tanAny,
    Atanpi.F32.IN.Gen.any, Atanpi.F32.IN.AsinGen.any, Atanpi.F32.IN.AcosGen.any,
-   Erf.F32.IN.Row.Gen.any, Erf.F32.IN.Gen.anyNoFma,
-   Erfc.F32.IN.Row.Gen.any, Erfc.F32.IN.Gen.anyNoFma,
+   Erf.F32.IN.Row.Gen.any, Erf.F32.IN.Row.Gen.anyNoFma,
+   Erfc.F32.IN.Row.Gen.any, Erfc.F32.IN.Row.Gen.anyNoFma,
    Tgamma.F32.IN.Gen.any, Tgamma.F32.IN.Gen.anyNoFma,
    Lgamma.F32.IN.Gen.any,
    Cbrt.F32.IN.Gen.any, Rsqrt.F32.IN.Gen.any,
@@ -4384,18 +4381,18 @@ instead. -/
 def altModes32NoFma : List AltMode32 :=
   -- not the FMA-free `logf_p1`, `log2f_p1`: their SPMD versions, a program of their own, keep the
   -- guard, and outside round-to-nearest the scalar function would disagree with them
-  [Erfc.altErfcf Erfc.F32.P5.NoFma.Gen.p5 Erfc.F32.CR.Any.certified0 Erfc.F32.CR.Any.any
-     "Mathri.Erfc.F32.CR.Any.any" Erfc.F32.P5.NoFma.Gen.p5_any
-     "Mathri.Erfc.F32.P5.NoFma.Gen.p5_any",
-   Erfc.altErfcf Erfc.F32.P16.NoFma.Gen.p16 Erfc.F32.CR.Any.certified0 Erfc.F32.CR.Any.any
-     "Mathri.Erfc.F32.CR.Any.any" Erfc.F32.P16.NoFma.Gen.p16_any
-     "Mathri.Erfc.F32.P16.NoFma.Gen.p16_any",
-   Erf.altErff Erf.F32.P2.NoFma.Gen.p2 Erf.F32.CR.Any.certified0 Erf.F32.CR.Any.any
-     "Mathri.Erf.F32.CR.Any.any" Erf.F32.P2.NoFma.Gen.p2_any
-     "Mathri.Erf.F32.P2.NoFma.Gen.p2_any",
-   Erf.altErff Erf.F32.P16.NoFma.Gen.p16 Erf.F32.CR.Any.certified0 Erf.F32.CR.Any.any
-     "Mathri.Erf.F32.CR.Any.any" Erf.F32.P16.NoFma.Gen.p16_any
-     "Mathri.Erf.F32.P16.NoFma.Gen.p16_any",
+  [Erfc.altErfcf Erfc.F32.P5.Row.NoFma.p5 Erfc.F32.CR.Any.certified0 Erfc.F32.CR.Any.any
+     "Mathri.Erfc.F32.CR.Any.any" Erfc.F32.P5.Row.NoFma.p5_any
+     "Mathri.Erfc.F32.P5.Row.NoFma.p5_any",
+   Erfc.altErfcf Erfc.F32.P16.Row.NoFma.p16 Erfc.F32.CR.Any.certified0 Erfc.F32.CR.Any.any
+     "Mathri.Erfc.F32.CR.Any.any" Erfc.F32.P16.Row.NoFma.p16_any
+     "Mathri.Erfc.F32.P16.Row.NoFma.p16_any",
+   Erf.altErff Erf.F32.P2.Row.NoFma.p2 Erf.F32.CR.Any.certified0 Erf.F32.CR.Any.any
+     "Mathri.Erf.F32.CR.Any.any" Erf.F32.P2.Row.NoFma.p2_any
+     "Mathri.Erf.F32.P2.Row.NoFma.p2_any",
+   Erf.altErff Erf.F32.P16.Row.NoFma.p16 Erf.F32.CR.Any.certified0 Erf.F32.CR.Any.any
+     "Mathri.Erf.F32.CR.Any.any" Erf.F32.P16.Row.NoFma.p16_any
+     "Mathri.Erf.F32.P16.Row.NoFma.p16_any",
    lgammafAny.alt (Lgamma.ofLgammaf Lgamma.F32.P0.GenFast.fastNoFma) rfl
      "Mathri.Registry.lgammaf_p0_nf_any",
    Sin.altSinf NoFma.sinfP0 Sin.F32.P0.GenAny.noFma Sin.F32.P0.GenAny.noFma_any
@@ -4649,15 +4646,15 @@ def crModes64NoFma : List CRMode64 :=
        rw [Erased.out_mk] at h0 ⊢
        exact (Cbrt.F64.CR.Gen.specNoFma m).1 x hx fun e => h0 (by rw [e, Real.cbrt_zero]),
      "Mathri.Cbrt.F64.CR.Gen.specNoFma"⟩,
-   ⟨Erf.erf64, .mk FloatLib.Numerics.erf, fun _ => True, Erf.ofErfCR Erf.F64.CR.Gen.cr, rfl,
+   ⟨Erf.erf64, .mk FloatLib.Numerics.erf, fun _ => True, Erf.ofErfCR Erf.F64.CR.Row.NoFma.cr, rfl,
      fun {m} _ x hx _ h0 => by
        rw [Erased.out_mk] at h0 ⊢
-       exact Erf.F64.CR.Gen.isRound m hx h0,
-     "Mathri.Erf.F64.CR.Gen.isRound"⟩,
-   ⟨Erfc.erfc64, .mk FloatLib.Numerics.erfc, fun _ => True, Erfc.ofErfcCR Erfc.F64.CR.Gen.cr, rfl,
+       exact Erf.F64.CR.Row.NoFma.isRound m hx h0,
+     "Mathri.Erf.F64.CR.Row.NoFma.isRound"⟩,
+   ⟨Erfc.erfc64, .mk FloatLib.Numerics.erfc, fun _ => True, Erfc.ofErfcCR Erfc.F64.CR.Row.NoFma.cr, rfl,
      fun {m} _ x hx _ _ => by
-       rw [Erased.out_mk]; exact Erfc.F64.CR.Gen.isRound m hx,
-     "Mathri.Erfc.F64.CR.Gen.isRound"⟩]
+       rw [Erased.out_mk]; exact Erfc.F64.CR.Row.NoFma.isRound m hx,
+     "Mathri.Erfc.F64.CR.Row.NoFma.isRound"⟩]
 
 /-- The binary64 programs that run, outside round-to-nearest, a program proved in the caller's
 mode on part of the domain (`Mathri.AltMode64`): printed with `MATHRI_RM_ALT64` in place of the
@@ -4688,8 +4685,8 @@ def altModes64NoFma : List AltMode64 :=
   [Exp2.F64.AnyMode.Inst.p0NoFma, Exp2.F64.AnyMode.Inst.p1NoFma, Exp2.F64.AnyMode.Inst.p49NoFma,
     Exp.F64.AnyMode.Inst.p49NoFma, Exp10.F64.AnyMode.Inst.p49NoFma, Exp.F64.AnyMode.Inst.p0NoFma,
     Exp.F64.AnyMode.Inst.p1NoFma, Exp10.F64.AnyMode.Inst.p0NoFma,
-    Exp10.F64.AnyMode.Inst.p1NoFma, Erf.F64.P0.Gen.alt,
-    Erf.F64.P4.Gen.alt, Erfc.F64.P0.Gen.alt, Erfc.F64.P5.Gen.alt,
+    Exp10.F64.AnyMode.Inst.p1NoFma, Erf.F64.P0.Row.NoFma.alt,
+    Erf.F64.P4.Row.NoFma.alt, Erfc.F64.P0.Row.NoFma.alt, Erfc.F64.P5.Row.NoFma.alt,
     Cbrt.F64.P40.Gen.altNoFma, Cbrt.F64.P31.Gen.altNoFma, Cbrt.F64.P21.Gen.altNoFma,
     Cbrt.F64.P12.Gen.altNoFma, Cbrt.F64.P5.Gen.altNoFma]
 
