@@ -12,6 +12,7 @@ fallback `hypot_in_slow` / `hypot_in_nf_slow`.
 -/
 module
 
+import Mathri.Hypot.F64.EvalStep
 public import Mathri.Hypot.F64.CR.Fast
 public import Mathri.Hypot.F64.IN.Fn
 import Mathri.F64.FastSum
@@ -337,9 +338,7 @@ private theorem inSlowCall_eval (nf : Bool) {Γ : List Ty} (x y : Exp Γ .f64) (
     (inSlowCall nf x y).evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ =
       hypotIn nf (x.evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ)
         (y.evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ) := by
-  unfold inSlowCall
-  simp only [Exp.evalP, Env.pushT]
-  exact hShellIRI_run (inKerIR_eval nf) _ _
+  exact (call2_step x y).trans (hShellIRI_run (inKerIR_eval nf) _ _)
 
 private theorem inFastTail_eval (nf : Bool)
     (hi lo eps tl y0 e th r Q P Y X : Binary64) (c : Bool) (ay ax y x : Binary64) :
@@ -353,9 +352,19 @@ private theorem inFastTail_eval (nf : Bool)
         ((endsF lo (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits δ))).1,
           (endsF lo (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits δ))).2, ())
       else hypotIn nf x y := by
-  simp only [inFastTail, Exp.evalP, Env.get, decide_eq_true_eq, inSlowCall_eval, endsIR_eval,
-    tWFast, absW, wAbs]
-  rfl
+  show _ = if lo < hi then hypotIn nf x y
+    else if lo * tWFast < absW ((th - lo) + tl) then
+      ((endsF lo (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits ((th - lo) + tl)))).1,
+        (endsF lo (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits ((th - lo) + tl)))).2, ())
+    else hypotIn nf x y
+  unfold inFastTail
+  refine note_step (ite_step rfl (inSlowCall_eval nf _ _ _) ?_)
+  refine note_step (note_step (let_step (v := (th - lo) + tl) rfl ?_))
+  refine ite_step rfl ?_ (inSlowCall_eval nf _ _ _)
+  refine let_step (v := lo) rfl ?_
+  refine let_step (v := BitVec.ofNat 64 (ExecFloat.Binary.toNatBits ((th - lo) + tl)))
+    (by simp only [Exp.evalP, Env.get]) ?_
+  exact endsIR_eval _ _ _
 
 private theorem inFastBody_eval (nf : Bool) (X Y : Binary64) (c : Bool) (ay ax y x : Binary64) :
     (inFastBody nf).evalP (fun w => ExecFloat.Binary.ofNatBits w)
@@ -369,55 +378,62 @@ private theorem inFastBody_eval (nf : Bool) (X Y : Binary64) (c : Bool) (ay ax y
           (endsF lo (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits δ))).2, ())
       else hypotIn nf x y := by
   unfold inFastBody
-  simp only [Exp.evalP, Env.get]
+  refine note_step (let_step (v := X * X) rfl (let_step (v := Y * Y) rfl ?_))
+  refine let_step (v := sqR X Y) rfl (let_step (v := rTh X Y) rfl ?_)
+  refine let_step (v := sqE nf X Y) (sqE_eval nf rfl rfl rfl rfl rfl) ?_
+  refine note_step (let_step (v := rsqrt512 (sqR X Y)) (rsqrt512IR_eval _ _) ?_)
+  refine let_step (v := rTlFast nf X Y) (by simp only [Exp.evalP, rhoIR_eval nf _ _ rfl rfl]; rfl) ?_
+  refine note_step (let_step (v := rEpsFast X Y) rfl (let_step (v := rLoFast nf X Y) rfl ?_))
+  refine let_step (v := rHiFast nf X Y) rfl ?_
   rw [inFastTail_eval]
-  cases nf
-  · simp only [rsqrt512IR_eval, sqErrIR, rhoIR, Exp.evalP, Env.get]
-    rfl
-  · simp only [rsqrt512IR_eval, sqErrIR, rhoIR, Exp.evalP, Env.get]
-    rw [dkCall_eval (ρ := _) _ _ rfl, dkCall_eval (ρ := _) _ _ rfl, dkCall_eval (ρ := _) _ _ rfl]
-    simp only [Exp.evalP, Env.get]
-    rfl
+  simp only [inDelFast]
+  rfl
+
+private theorem cases_triple {p q r s : Prop} [Decidable p] [Decidable q] [Decidable r] [Decidable s]
+    {A B : Type} (T : A × B × Unit) (E : A × B) :
+    (if p then if q then if r then T else if s then (E.1, E.2, ()) else T else T else T) =
+      ((if p then if q then if r then (T.1, T.2.1) else if s then E else (T.1, T.2.1) else (T.1, T.2.1)
+          else (T.1, T.2.1)).1,
+        (if p then if q then if r then (T.1, T.2.1) else if s then E else (T.1, T.2.1) else (T.1, T.2.1)
+          else (T.1, T.2.1)).2, ()) := by
+  split_ifs <;> rfl
+
+/-- The cases of `hypotInFastXY` as triples. -/
+private theorem inFastXY_triple (nf : Bool) (X Y x y : Binary64) :
+    (if X < ExecFloat.Binary.ofNatBits w2p400 then
+      if ExecFloat.Binary.ofNatBits w2m400 < Y then
+        if rLoFast nf X Y < rHiFast nf X Y then hypotIn nf x y
+        else if rLoFast nf X Y * tWFast < absW (inDelFast nf X Y (rLoFast nf X Y)) then
+          ((endsF (rLoFast nf X Y)
+              (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (inDelFast nf X Y (rLoFast nf X Y))))).1,
+            (endsF (rLoFast nf X Y)
+              (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (inDelFast nf X Y (rLoFast nf X Y))))).2, ())
+        else hypotIn nf x y
+      else hypotIn nf x y
+    else hypotIn nf x y) =
+      ((hypotInFastXY nf X Y x y).1, (hypotInFastXY nf X Y x y).2, ()) := by
+  unfold hypotInFastXY
+  exact cases_triple _ _
+
+/-- The program before the ends are taken apart. -/
+private theorem inFastIR_eval (nf : Bool) (x y : Binary64) :
+    (inFastIR nf).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons x .nil)) =
+      ((hypotInFast nf x y).1, (hypotInFast nf x y).2, ()) := by
+  refine Eq.trans ?_ (inFastXY_triple nf (if absW x < absW y then absW y else absW x)
+    (if absW x < absW y then absW x else absW y) x y)
+  unfold inFastIR
+  refine note_step (let_step (v := absW x) rfl (let_step (v := absW y) rfl ?_))
+  refine let_step (v := decide (absW x < absW y)) rfl ?_
+  refine let_step (v := if absW x < absW y then absW y else absW x) (ite_step rfl rfl rfl) ?_
+  refine let_step (v := if absW x < absW y then absW x else absW y) (ite_step rfl rfl rfl) ?_
+  exact note_step (ite_step rfl (ite_step rfl (inFastBody_eval nf _ _ _ _ _ _ _)
+    (inSlowCall_eval nf _ _ _)) (inSlowCall_eval nf _ _ _))
 
 private theorem inFastFn_run (nf : Bool) (name : String) :
     (inFastFn nf name).run = hypotInFast nf := by
   funext x y
-  unfold Fn2DI.run inFastFn inFastIR hypotInFast hypotInFastXY Exp.eval
-  simp only [Exp.evalP, Env.get]
-  let ρ : Env [.f64, .f64, .bool, .f64, .f64, .f64, .f64] :=
-    .cons (if decide (absW x < absW y) = true then absW x else absW y)
-      (.cons (if decide (absW x < absW y) = true then absW y else absW x)
-        (.cons (decide (absW x < absW y))
-          (.cons (absW y) (.cons (absW x) (.cons y (.cons x .nil))))))
-  have hbody := inFastBody_eval nf
-    (if decide (absW x < absW y) = true then absW y else absW x)
-    (if decide (absW x < absW y) = true then absW x else absW y)
-    (decide (absW x < absW y)) (absW y) (absW x) y x
-  change (let p := (if decide ((if decide (absW x < absW y) = true then absW y else absW x) <
-        ExecFloat.Binary.ofNatBits w2p400) = true then
-      if decide (ExecFloat.Binary.ofNatBits w2m400 <
-          (if decide (absW x < absW y) = true then absW x else absW y)) = true then
-        (inFastBody nf).evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ
-      else (inSlowCall nf (v# 6) (v# 5)).evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ
-    else (inSlowCall nf (v# 6) (v# 5)).evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ);
-    (p.1, p.2.1)) = _
-  rw [show (inFastBody nf).evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ = _ from hbody,
-    inSlowCall_eval]
-  simp only [ρ, Exp.evalP, Env.get, decide_eq_true_eq]
-  set X := if absW x < absW y then absW y else absW x
-  set Y := if absW x < absW y then absW x else absW y
-  by_cases hX : X < ExecFloat.Binary.ofNatBits w2p400
-  · simp only [hX, ↓reduceIte]
-    by_cases hY : ExecFloat.Binary.ofNatBits w2m400 < Y
-    · simp only [hY, ↓reduceIte]
-      by_cases hlt : rLoFast nf X Y < rHiFast nf X Y
-      · simp only [hlt, ↓reduceIte]
-      · simp only [hlt, ↓reduceIte]
-        by_cases hcmp : rLoFast nf X Y * tWFast < absW (inDelFast nf X Y (rLoFast nf X Y))
-        · simp only [hcmp, ↓reduceIte]
-        · simp only [hcmp, ↓reduceIte]
-    · simp only [hY, ↓reduceIte]
-  · simp only [hX, ↓reduceIte]
+  have h := inFastIR_eval nf x y
+  exact Prod.ext (congrArg (fun p => p.1) h) (congrArg (fun p => p.2.1) h)
 
 theorem inFastFn_spec (nf : Bool) (name : String) : HypotSpec64In (inFastFn nf name).run := by
   rw [inFastFn_run]; exact hypotInFast_spec nf

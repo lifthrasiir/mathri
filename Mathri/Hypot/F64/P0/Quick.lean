@@ -282,71 +282,69 @@ private theorem p0_d {a b g ρ d t e : ℝ} (ht : 0 < t) (he : e ≤ 1 / 1000 * 
   rw [abs_neg]
   linarith only [h1, h2, h3, b1, ha, hb, he, ht]
 
-/-- **The kernel** is faithful on the range. -/
-theorem qK_spec {x y : Binary64} (hR : fRange (qR x y)) :
-    Fin64 x ∧ Fin64 y ∧ 0 < norm (val x) (val y) ∧ Fin64 (qK x y) ∧
-      |val (qK x y) - norm (val x) (val y)| ≤ 2 ^ (0 : ℤ) * ulp (norm (val x) (val y)) := by
-  obtain ⟨fr, r1, r2⟩ := fRange_spec hR
-  obtain ⟨fw, w0, hw⟩ := qW_spec hR
-  have hfin : Fin64 x ∧ Fin64 y ∧ Fin64 (y * y) := by
-    have fr' := fr
-    unfold qR Fin64 ExecFloat.Binary.isFinite at fr'
-    rw [ExecFloat.Binary.toModel_fma] at fr'
-    have h1 := Model.isFinite_of_isFinite_fma fmt_ieee fr'
-    have h2 := h1.2.2
-    rw [ExecFloat.Binary.toModel_hMul] at h2
-    exact ⟨h1.1, (Model.isFinite_of_isFinite_mul fmt_ieee h2).1, h1.2.2⟩
-  obtain ⟨fx, fy, f2⟩ := hfin
-  have hA : 0 ≤ val x ^ 2 := sq_nonneg _
-  have hB : 0 ≤ val y ^ 2 := sq_nonneg _
-  have vq : val (y * y) = Model.roundAt fmt (val y ^ 2) := by rw [mul_val f2, sq]
-  have vr : val (qR x y) = Model.roundAt fmt (val x ^ 2 + val (y * y)) := by
-    rw [qR, fma_val fr, sq]
-  have hR0 : 0 < val (qR x y) := (two_zpow_pos _).trans_le r1
-  have fT : Fin64 (qTh x y) := sqrt_fin fr hR0.le
-  have vT : val (qTh x y) = Model.roundAt fmt (Real.sqrt (val (qR x y))) := sqrt_val fr hR0.le
-  have q0 : 0 ≤ val (y * y) := vq ▸ rn_ge onGrid_zero hB
+/-- The operands of a finite `r`. -/
+private theorem qR_fin {x y : Binary64} (fr : Fin64 (qR x y)) : Fin64 x ∧ Fin64 y ∧ Fin64 (y * y) := by
+  have fr' := fr
+  unfold qR Fin64 ExecFloat.Binary.isFinite at fr'
+  rw [ExecFloat.Binary.toModel_fma] at fr'
+  have h1 := Model.isFinite_of_isFinite_fma fmt_ieee fr'
+  have h2 := h1.2.2
+  rw [ExecFloat.Binary.toModel_hMul] at h2
+  exact ⟨h1.1, (Model.isFinite_of_isFinite_mul fmt_ieee h2).1, h1.2.2⟩
+
+/-- The size of the norm `h`, from that of the computed sum `r`. -/
+private theorem p0_range {A B q r h : ℝ} (hA : 0 ≤ A) (hB : 0 ≤ B) (hq : h = Real.sqrt (A + B))
+    (vq : q = Model.roundAt fmt B) (vr : r = Model.roundAt fmt (A + q))
+    (r1 : (2 : ℝ) ^ (-900 : ℤ) ≤ r) (r2 : r ≤ 2 ^ (1000 : ℤ)) :
+    0 < h ∧ h * h = A + B ∧ (2 : ℝ) ^ (-451 : ℤ) ≤ h ∧ h ≤ 2 ^ (501 : ℤ) := by
+  have hR0 : 0 < r := (two_zpow_pos _).trans_le r1
+  have q0 : 0 ≤ q := vq ▸ rn_ge onGrid_zero hB
   have hη0 : 0 < η := two_zpow_pos _
   have hηr : η * 2 ^ 170 ≤ 2 ^ (-900 : ℤ) := by norm_num [η]
   -- `S` is of the size of `r`
-  have e1 := roundAt_err (val y ^ 2)
-  have e2 := roundAt_err (val x ^ 2 + val (y * y))
+  have e1 := roundAt_err (B)
+  have e2 := roundAt_err (A + q)
   rw [← vq, abs_of_nonneg hB, u_val] at e1
   rw [← vr, abs_of_nonneg (add_nonneg hA q0), u_val] at e2
-  have hS1 : val (qR x y) ≤ 2 * (val x ^ 2 + val y ^ 2) := by
+  have hS1 : r ≤ 2 * (A + B) := by
     have e1' := (abs_le.1 e1).2
     have e2' := (abs_le.1 e2).2
     generalize (2 : ℝ) ^ (-900 : ℤ) = q at r1 hηr
     generalize η = e at *
     linarith only [r1, hηr, e1', e2', hη0, hA, hB, hR0]
-  have hS2 : val x ^ 2 + val y ^ 2 ≤ 2 * val (qR x y) := by
+  have hS2 : A + B ≤ 2 * r := by
     have e1' := (abs_le.1 e1).1
     have e2' := (abs_le.1 e2).1
     generalize (2 : ℝ) ^ (-900 : ℤ) = q at r1 hηr
     generalize η = e at *
     linarith only [r1, hηr, e1', e2', hη0, hA, hB, hR0, q0]
-  have hS0 : 0 < val x ^ 2 + val y ^ 2 := by linarith only [hS1, hR0]
-  have hh : 0 < norm (val x) (val y) := Real.sqrt_pos.2 hS0
-  have hhS : norm (val x) (val y) * norm (val x) (val y) = val x ^ 2 + val y ^ 2 :=
+  have hS0 : 0 < A + B := by linarith only [hS1, hR0]
+  subst hq
+  have hh : 0 < Real.sqrt (A + B) := Real.sqrt_pos.2 hS0
+  have hhS : Real.sqrt (A + B) * Real.sqrt (A + B) = A + B :=
     Real.mul_self_sqrt hS0.le
-  have h451 : (2 : ℝ) ^ (-451 : ℤ) ≤ norm (val x) (val y) := by
+  have h451 : (2 : ℝ) ^ (-451 : ℤ) ≤ Real.sqrt (A + B) := by
     refine Real.le_sqrt_of_sq_le ?_
     have e3 : ((2 : ℝ) ^ (-451 : ℤ)) ^ 2 = 1 / 4 * 2 ^ (-900 : ℤ) := by norm_num
     rw [e3]
     generalize (2 : ℝ) ^ (-900 : ℤ) = q at r1
     linarith only [r1, hS1, hR0]
-  have h501 : norm (val x) (val y) ≤ 2 ^ (501 : ℤ) := by
-    unfold norm
+  have h501 : Real.sqrt (A + B) ≤ 2 ^ (501 : ℤ) := by
     rw [Real.sqrt_le_left (two_zpow_pos _).le]
     have e3 : ((2 : ℝ) ^ (501 : ℤ)) ^ 2 = 4 * 2 ^ (1000 : ℤ) := by norm_num
     rw [e3]
     generalize (2 : ℝ) ^ (1000 : ℤ) = q at r2
     linarith only [r2, hS2, hR0]
-  refine ⟨fx, fy, hh, ?_⟩
+  exact ⟨hh, hhS, h451, h501⟩
+
+/-- The unit `2^c` of `h`, and what is small beside it. -/
+private theorem p0_unitQ {h : ℝ} (hh : 0 < h) (h451 : (2 : ℝ) ^ (-451 : ℤ) ≤ h) (h501 : h ≤ 2 ^ (501 : ℤ)) :
+    ∃ c : ℤ, -510 ≤ c ∧ ulp h = 2 ^ c ∧ 2 ^ 52 * (2 : ℝ) ^ c ≤ h ∧ h < 2 ^ 53 * (2 : ℝ) ^ c ∧
+      η ≤ 1 / 2 ^ 20 * 2 ^ c ∧ η ≤ 1 / 1000 * (h * 2 ^ c) ∧ h * 2 ^ c * 100 ≤ 2 ^ (1023 : ℤ) := by
   -- the unit of `h`
-  obtain ⟨c, -, hu, hlt, -⟩ := ulp_spec (norm (val x) (val y))
+  obtain ⟨c, -, hu, hlt, -⟩ := ulp_spec (h)
   rw [abs_of_pos hh] at hlt
-  have hlo : (2 : ℝ) ^ (c + 52) ≤ norm (val x) (val y) := by
+  have hlo : (2 : ℝ) ^ (c + 52) ≤ h := by
     obtain ⟨E, E1, E2⟩ := exists_binade hh.ne'
     have hE : -1021 ≤ E + 1 := by
       rw [abs_of_pos hh] at E2
@@ -362,47 +360,38 @@ theorem qK_spec {x y : Binary64} (hR : fRange (qR x y)) :
     omega
   rw [zpow_add₀ (by norm_num), mul_comm, show (2 : ℝ) ^ (52 : ℤ) = 2 ^ 52 by norm_cast] at hlo
   rw [zpow_add₀ (by norm_num), mul_comm, show (2 : ℝ) ^ (53 : ℤ) = 2 ^ 53 by norm_cast] at hlt
-  obtain ⟨k1, k2⟩ := p0_sum hA hB hh hhS hlo hlt hc vq vr
-  rw [hu, zpow_zero, one_mul]
   have hH := two_zpow_pos c
   have hηH : η ≤ 1 / 2 ^ 20 * 2 ^ c := by
     have a1 : (2 : ℝ) ^ (-510 : ℤ) ≤ 2 ^ c := zpow_le_zpow_right₀ (by norm_num) hc
     have a2 : η ≤ 1 / 2 ^ 20 * 2 ^ (-510 : ℤ) := by norm_num [η]
     exact a2.trans (mul_le_mul_of_nonneg_left a1 (by norm_num))
-  have hηt : η ≤ 1 / 1000 * (norm (val x) (val y) * 2 ^ c) := by
+  have hηt : η ≤ 1 / 1000 * (h * 2 ^ c) := by
     have a1 : (2 : ℝ) ^ (-510 : ℤ) ≤ 2 ^ c := zpow_le_zpow_right₀ (by norm_num) hc
     have a2 := mul_le_mul h451 a1 (two_zpow_pos _).le hh.le
     have a3 : η ≤ 1 / 1000 * (2 ^ (-451 : ℤ) * 2 ^ (-510 : ℤ)) := by norm_num [η]
     exact a3.trans (mul_le_mul_of_nonneg_left a2 (by norm_num))
-  have hbig : norm (val x) (val y) * 2 ^ c ≤ 2 ^ (1002 : ℤ) := by
-    have a1 : (2 : ℝ) ^ c ≤ norm (val x) (val y) := by linarith only [hlo, hH]
+  have hbig : h * 2 ^ c ≤ 2 ^ (1002 : ℤ) := by
+    have a1 : (2 : ℝ) ^ c ≤ h := by linarith only [hlo, hH]
     have := mul_le_mul h501 (a1.trans h501) hH.le (two_zpow_pos _).le
     refine this.trans (le_of_eq ?_)
     rw [← zpow_add₀ (by norm_num)]; norm_num
   have hbig2 : (2 : ℝ) ^ (1002 : ℤ) * 100 ≤ 2 ^ (1023 : ℤ) := by norm_num
-  have hs0 := Real.sqrt_nonneg (val (qR x y))
-  have hss : Real.sqrt (val (qR x y)) * Real.sqrt (val (qR x y)) = val (qR x y) :=
-    Real.mul_self_sqrt hR0.le
-  have e8 := roundAt_err (Real.sqrt (val (qR x y)))
-  rw [← vT, abs_of_nonneg hs0, u_val] at e8
-  have hrS : |val (qR x y) - (val x ^ 2 + val y ^ 2)| ≤ 171 / 100 * (norm (val x) (val y) * 2 ^ c) := by
-    have e3 : val (qR x y) - (val x ^ 2 + val y ^ 2) =
-        -(val x ^ 2 + val (y * y) - val (qR x y)) + -(val y ^ 2 - val (y * y)) := by ring
-    rw [e3]
-    refine (abs_add_le _ _).trans ?_
-    rw [abs_neg, abs_neg]
-    have := mul_pos hh hH
-    linarith only [k1, k2, this]
-  obtain ⟨t1, t2, t3⟩ := p0_root hH hh hhS hs0 hss hlo hlt hrS hηH e8
-  -- the operations of `d`
-  have hhH := mul_pos hh hH
+  exact ⟨c, hc, hu, hlo, hlt, hηH, hηt, (mul_le_mul_of_nonneg_right hbig (by norm_num)).trans hbig2⟩
+
+/-- The operations of `d`. -/
+private theorem qD_ops {x y : Binary64} {t : ℝ} (fy : Fin64 y) (f2 : Fin64 (y * y)) (fT : Fin64 (qTh x y))
+    (fr : Fin64 (qR x y)) (hhH : 0 < t) (hηt : η ≤ 1 / 1000 * t) (hbig : t * 100 ≤ 2 ^ (1023 : ℤ))
+    (k1 : |val y ^ 2 - val (y * y)| ≤ t)
+    (t3 : |val (qR x y) - val (qTh x y) * val (qTh x y)| ≤ 201 / 100 * t) :
+    Fin64 (qD x y) ∧ |val (qD x y) -
+      ((val y ^ 2 - val (y * y)) + (val (qR x y) - val (qTh x y) * val (qTh x y)))| ≤ 1 / 100 * t := by
   have g1 : Fin64 (ExecFloat.Binary.fma y y (-(y * y))) := fma_fin fy fy (neg_fin f2) (by
     rw [val_neg f2, ← sub_eq_add_neg, ← sq]
-    linarith only [k1, hbig, hbig2, hhH])
+    linarith only [k1, hbig, hhH])
   have g2 : Fin64 (ExecFloat.Binary.fma (qTh x y) (qTh x y) (-qR x y)) :=
     fma_fin fT fT (neg_fin fr) (by
       rw [val_neg fr, ← sub_eq_add_neg, abs_sub_comm]
-      linarith only [t3, hbig, hbig2, hhH])
+      linarith only [t3, hbig, hhH])
   have u1 := roundAt_err (val y * val y + val (-(y * y)))
   have u2 := roundAt_err (val (qTh x y) * val (qTh x y) + val (-qR x y))
   rw [← fma_val g1, val_neg f2, u_val, ← sub_eq_add_neg, ← sq] at u1
@@ -415,39 +404,80 @@ theorem qK_spec {x y : Binary64} (hR : fRange (qR x y)) :
     rw [abs_neg] at a2
     refine (abs_sub _ _).trans ?_
     generalize η = e at *
-    linarith only [a1, a2, k1, t3, hηt, hbig, hbig2, hhH])
+    linarith only [a1, a2, k1, t3, hηt, hbig, hhH])
   have u3 := roundAt_err (val (ExecFloat.Binary.fma y y (-(y * y))) -
     val (ExecFloat.Binary.fma (qTh x y) (qTh x y) (-qR x y)))
   rw [← sub_val g3, u_val] at u3
   have hd := p0_d hhH hηt k1 t3 u1 u2 u3
-  change |val (qD x y) - _| ≤ _ at hd
-  -- the slope
+  exact ⟨g3, hd⟩
+
+/-- The slope `w` against `1/(h + T)`. -/
+private theorem qW_near {h T w r H : ℝ} (w0 : 0 < w) (hw : |w * (2 * Real.sqrt r) - 1| ≤ 39 / 1000)
+    (hlo : 2 ^ 52 * H ≤ h) (t1 : |T - Real.sqrt r| ≤ 1001 / 1000 * H)
+    (t2 : |h - Real.sqrt r| ≤ 171 / 100 * H) : |w * (h + T) - 1| ≤ 4 / 100 := by
   have t1' := abs_le.1 t1
   have t2' := abs_le.1 t2
-  have hTh : |val (qTh x y) - norm (val x) (val y)| ≤ norm (val x) (val y) / 1000 := by
-    rw [abs_le]; constructor <;> linarith only [t1'.1, t1'.2, t2'.1, t2'.2, hlo, hH]
-  have hw' : |val (qW (qR x y)) * (norm (val x) (val y) + val (qTh x y)) - 1| ≤ 4 / 100 := by
-    have a1 : |norm (val x) (val y) + val (qTh x y) - 2 * Real.sqrt (val (qR x y))| ≤
-        1 / 2000 * (2 * Real.sqrt (val (qR x y))) := by
-      rw [abs_le]; constructor <;> linarith only [t1'.1, t1'.2, t2'.1, t2'.2, hlo, hH]
-    have a2 := mul_le_mul_of_nonneg_left a1 w0.le
-    rw [← abs_of_pos w0, ← abs_mul, abs_of_pos w0] at a2
-    have a3 := (abs_le.1 hw).2
-    have e4 : val (qW (qR x y)) * (norm (val x) (val y) + val (qTh x y)) - 1 =
-        val (qW (qR x y)) * (norm (val x) (val y) + val (qTh x y) - 2 * Real.sqrt (val (qR x y))) +
-          (val (qW (qR x y)) * (2 * Real.sqrt (val (qR x y))) - 1) := by ring
-    rw [e4]
+  have a1 : |h + T - 2 * Real.sqrt (r)| ≤
+      1 / 2000 * (2 * Real.sqrt (r)) := by
+    rw [abs_le]; constructor <;> linarith only [t1'.1, t1'.2, t2'.1, t2'.2, hlo]
+  have a2 := mul_le_mul_of_nonneg_left a1 w0.le
+  rw [← abs_of_pos w0, ← abs_mul, abs_of_pos w0] at a2
+  have a3 := (abs_le.1 hw).2
+  have e4 : w * (h + T) - 1 =
+      w * (h + T - 2 * Real.sqrt (r)) +
+        (w * (2 * Real.sqrt (r)) - 1) := by ring
+  rw [e4]
+  refine (abs_add_le _ _).trans ?_
+  linarith only [a2, a3, hw]
+
+/-- **The kernel** is faithful on the range. -/
+theorem qK_spec {x y : Binary64} (hR : fRange (qR x y)) :
+    Fin64 x ∧ Fin64 y ∧ 0 < norm (val x) (val y) ∧ Fin64 (qK x y) ∧
+      |val (qK x y) - norm (val x) (val y)| ≤ 2 ^ (0 : ℤ) * ulp (norm (val x) (val y)) := by
+  obtain ⟨fr, r1, r2⟩ := fRange_spec hR
+  obtain ⟨fw, w0, hw⟩ := qW_spec hR
+  obtain ⟨fx, fy, f2⟩ := qR_fin fr
+  have hA : 0 ≤ val x ^ 2 := sq_nonneg _
+  have hB : 0 ≤ val y ^ 2 := sq_nonneg _
+  have vq : val (y * y) = Model.roundAt fmt (val y ^ 2) := by rw [mul_val f2, sq]
+  have vr : val (qR x y) = Model.roundAt fmt (val x ^ 2 + val (y * y)) := by
+    rw [qR, fma_val fr, sq]
+  have hR0 : 0 < val (qR x y) := (two_zpow_pos _).trans_le r1
+  have fT : Fin64 (qTh x y) := sqrt_fin fr hR0.le
+  have vT : val (qTh x y) = Model.roundAt fmt (Real.sqrt (val (qR x y))) := sqrt_val fr hR0.le
+  obtain ⟨hh, hhS, h451, h501⟩ := p0_range hA hB (h := norm (val x) (val y)) rfl vq vr r1 r2
+  refine ⟨fx, fy, hh, ?_⟩
+  generalize norm (val x) (val y) = h at *
+  obtain ⟨c, hc, hu, hlo, hlt, hηH, hηt, hbig⟩ := p0_unitQ hh h451 h501
+  obtain ⟨k1, k2⟩ := p0_sum hA hB hh hhS hlo hlt hc vq vr
+  rw [hu, zpow_zero, one_mul]
+  have hH := two_zpow_pos c
+  have hhH := mul_pos hh hH
+  have hs0 := Real.sqrt_nonneg (val (qR x y))
+  have e8 := roundAt_err (Real.sqrt (val (qR x y)))
+  rw [← vT, abs_of_nonneg hs0, u_val] at e8
+  have hrS : |val (qR x y) - (val x ^ 2 + val y ^ 2)| ≤ 171 / 100 * (h * 2 ^ c) := by
+    have e3 : val (qR x y) - (val x ^ 2 + val y ^ 2) =
+        -(val x ^ 2 + val (y * y) - val (qR x y)) + -(val y ^ 2 - val (y * y)) := by ring
+    rw [e3]
     refine (abs_add_le _ _).trans ?_
-    linarith only [a2, a3, hw]
-  have key := p0_real hH hh hhS k1 k2 t3 hd hTh hw'
-  have hT2 := (abs_le.1 hTh).2
-  have key' := abs_le.1 key
-  have fK : Fin64 (qK x y) := fma_fin g3 fw fT (by
-    rw [add_comm]
+    rw [abs_neg, abs_neg]
+    linarith only [k1, k2, hhH]
+  obtain ⟨t1, t2, t3⟩ := p0_root hH hh hhS hs0 (Real.mul_self_sqrt hR0.le) hlo hlt hrS hηH e8
+  obtain ⟨g3, hd⟩ := qD_ops fy f2 fT fr hhH hηt hbig k1 t3
+  have hTh : |val (qTh x y) - h| ≤ h / 1000 := by
+    have := abs_sub_le (val (qTh x y)) (Real.sqrt (val (qR x y))) h
+    rw [abs_sub_comm (Real.sqrt _) h] at this
+    linarith only [this, t1, t2, hlo, hH]
+  have key := p0_real hH hh hhS k1 k2 t3 hd hTh (qW_near w0 hw hlo t1 t2)
+  have hsum : |val (qTh x y) + val (qD x y) * val (qW (qR x y))| ≤ 2 ^ (1023 : ℤ) := by
+    have a1 := abs_le_of_sub key
+    rw [abs_of_pos hh] at a1
     have : (2 : ℝ) ^ (501 : ℤ) * 2 ≤ 2 ^ (1023 : ℤ) := by norm_num
     generalize (2 : ℝ) ^ (501 : ℤ) = p at h501 this
     generalize (2 : ℝ) ^ (1023 : ℤ) = Q at this ⊢
-    rw [abs_le]; constructor <;> linarith only [key'.1, key'.2, hlo, hH, h501, this, hh])
+    linarith only [a1, hlo, hH, h501, this]
+  have fK : Fin64 (qK x y) := fma_fin g3 fw fT (by rw [add_comm]; exact hsum)
   refine ⟨fK, ?_⟩
   rw [qK, fma_val fK, ← hu]
   refine faithful ?_
