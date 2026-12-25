@@ -72,8 +72,9 @@ def rsqrtfIn : InFamily IR.Fn1I where
    1/sqrt(x) is a binary32); +0 gives [+inf, +inf], -0 gives [-inf, -inf], +inf gives [+0, +0],
    x < 0 and -inf give [NaN, NaN], NaN gives [NaN, NaN]."
 
-/-- The interval version on the kernel of `rsqrtf_cr`; no axiom. -/
-def ofRsqrtfIn (c : CertifiedRsqrtfIn) : InImpl rsqrtfIn := ⟨c.fn, c.theorem_, none, c.sound, none⟩
+/-- The interval version on the kernel of `rsqrtf_cr`; no axiom (`n` without FMA). -/
+def ofRsqrtfIn (c n : CertifiedRsqrtfIn) : InImpl rsqrtfIn :=
+  ⟨c.fn, c.theorem_, none, c.sound, some ⟨n.fn, n.theorem_, n.sound⟩⟩
 
 /-- The promise of `mathri_rsqrt_<acc>`. -/
 def rsqrtPromise (f : IR.Fn1D) : Acc → Prop
@@ -115,7 +116,8 @@ def rsqrtIn : InFamily IR.Fn1DI where
    gives [+inf, +inf], -0 gives [-inf, -inf], +inf gives [+0, +0], x < 0 and -inf give [NaN, NaN],
    NaN gives [NaN, NaN]."
 
-/-- The interval version on the kernel of `rsqrt_cr`: no axiom. -/
-def ofRsqrtIn (c : CertifiedRsqrtIn) : InImpl rsqrtIn := ⟨c.fn, c.theorem_, none, c.sound, none⟩
+/-- The interval version on the kernel of `rsqrt_cr`: no axiom (`n` without FMA). -/
+def ofRsqrtIn (c n : CertifiedRsqrtIn) : InImpl rsqrtIn :=
+  ⟨c.fn, c.theorem_, none, c.sound, some ⟨n.fn, n.theorem_, n.sound⟩⟩
 
 end Mathri.Rsqrt
