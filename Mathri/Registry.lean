@@ -392,13 +392,17 @@ public import Mathri.Cbrt.F32.P16.Gen
 public import Mathri.Cbrt.F32.P11.Gen
 public import Mathri.Cbrt.F32.P6.Gen
 public import Mathri.Cbrt.F32.P3.Gen
+public import Mathri.Cbrt.F32.P2.Gen
 public import Mathri.Cbrt.F64.CR.Gen
 public import Mathri.Cbrt.F64.CR.GenInt
 public import Mathri.Cbrt.F64.P40.Gen
 public import Mathri.Cbrt.F64.P31.Gen
+public import Mathri.Cbrt.F64.P24.Gen
 public import Mathri.Cbrt.F64.P21.Gen
+public import Mathri.Cbrt.F64.P15.Gen
 public import Mathri.Cbrt.F64.P12.Gen
 public import Mathri.Cbrt.F64.P5.Gen
+public import Mathri.Cbrt.F64.P0.Gen
 public import Mathri.Rsqrt.Promise
 public import Mathri.Rsqrt.F32.CR.Gen
 public import Mathri.Rsqrt.F32.CR.Any
@@ -492,10 +496,12 @@ public import Mathri.Cos.F32.IN.Inst
 public import Mathri.Tan.F32.IN.Gen
 public import Mathri.Tan.F32.IN.Inst
 public import Mathri.Hypot.F32.P20.Gen
+public import Mathri.Hypot.F32.P1.Gen
 public import Mathri.Hypot.F64.CR.Gen
 public import Mathri.Hypot.F64.CR.GenTab
 public import Mathri.Hypot.F64.IN.Gen
 public import Mathri.Hypot.F64.P0.Gen
+public import Mathri.Hypot.F64.P1.Gen
 public import Mathri.Exp2.F64.IN.Gen
 public import Mathri.Exp.F64.IN.Gen
 public import Mathri.Log2.F64.IN.Gen
@@ -1454,46 +1460,63 @@ def compoundn : Fam where
   ladderNoFma := [prog Compoundn.ofCompoundn Compoundn.F64.P0.Inst.compoundn_p0NoFma,
     prog Compoundn.ofCompoundnCR Compoundn.F64.CR.Inst.compoundn_crNoFma]
 
-/-- `cr` serves every name below the `pN` tiers, which are proved in every mode and compute the
-core in binary64 (`Mathri.Cbrt.F32.mgFn`): `p16`, `p6` and `p3` with FMA, `p16`, `p11` and `p3`
-without. `p3` runs only in SPMD code, and with FMA the SPMD versions of `p6` run `p3` too. `cr` with
-FMA
-is a cubic with a wider window for the exact path; the FMA-free `cr` is also the work version
-`cr_d5`. -/
+/-- `p2` has the table reduction of `cr` and a shorter polynomial (`Mathri.Cbrt.F32.q2Fn`), in scalar
+code and, without FMA, in the SPMD versions. `p16`, `p11`, `p6` and `p3` compute from a bit-trick seed
+without a table (`Mathri.Cbrt.F32.mgFn`): they are for the SPMD versions, which gather the tables' entries
+one by one, and for the scalar throughput on x86. All are proved in every mode. The FMA-free `cr` is also
+the work version `cr_d5`. -/
 def cbrtf : Fam where
   F := Cbrt.cbrtf
-  -- `p3` only in SPMD code: its scalar latency is above `cr`'s; the SPMD `p6` gains little on `p3`
-  ladder := [prog Cbrt.ofCbrtf Cbrt.F32.P16.Gen.p16,
-    rungAt (.p 6) (prog Cbrt.ofCbrtf Cbrt.F32.P6.Gen.p6) (prog Cbrt.ofCbrtf Cbrt.F32.P3.Gen.p3),
-    rungAt (.p 3) (prog Cbrt.ofCbrtfCR Cbrt.F32.CR.Gen.cr)
-      (prog Cbrt.ofCbrtf Cbrt.F32.P3.Gen.p3),
+  ladder := [
+    rungAt (.p 16) (prog Cbrt.ofCbrtf Cbrt.F32.P2.Gen.p2) (prog Cbrt.ofCbrtf Cbrt.F32.P16.Gen.p16),
+    rungAt (.p 3) (prog Cbrt.ofCbrtf Cbrt.F32.P2.Gen.p2) (prog Cbrt.ofCbrtf Cbrt.F32.P3.Gen.p3),
+    prog Cbrt.ofCbrtf Cbrt.F32.P2.Gen.p2,
     prog Cbrt.ofCbrtfCR Cbrt.F32.CR.Gen.cr]
-  ladderNoFma := [prog Cbrt.ofCbrtf Cbrt.F32.P16.Gen.p16NoFma,
-    prog Cbrt.ofCbrtf Cbrt.F32.P11.Gen.p11NoFma,
-    rungAt (.p 3) (prog Cbrt.ofCbrtfCR Cbrt.F32.CR.Gen.crNoFma)
-      (prog Cbrt.ofCbrtf Cbrt.F32.P3.Gen.p3NoFma),
+  ladderNoFma := [
+    rungAt (.p 16) (prog Cbrt.ofCbrtf Cbrt.F32.P16.Gen.p16NoFma)
+      (prog Cbrt.ofCbrtf Cbrt.F32.P2.Gen.p2NoFma),
+    rungAt (.p 11) (prog Cbrt.ofCbrtf Cbrt.F32.P11.Gen.p11NoFma)
+      (prog Cbrt.ofCbrtf Cbrt.F32.P2.Gen.p2NoFma),
+    prog Cbrt.ofCbrtf Cbrt.F32.P2.Gen.p2NoFma,
     prog Cbrt.ofCbrtfCR Cbrt.F32.CR.Gen.crNoFma]
+  ladderX86 := [prog Cbrt.ofCbrtf Cbrt.F32.P16.Gen.p16,
+    rungAt (.p 6) (prog Cbrt.ofCbrtf Cbrt.F32.P6.Gen.p6) (prog Cbrt.ofCbrtf Cbrt.F32.P3.Gen.p3),
+    rungAt (.p 3) (prog Cbrt.ofCbrtf Cbrt.F32.P2.Gen.p2) (prog Cbrt.ofCbrtf Cbrt.F32.P3.Gen.p3),
+    prog Cbrt.ofCbrtf Cbrt.F32.P2.Gen.p2,
+    prog Cbrt.ofCbrtfCR Cbrt.F32.CR.Gen.cr]
   work := [prog Cbrt.ofCbrtfCR Cbrt.F32.CR.GenD5.cr]
 
-/-- `cr` serves every name below the `pN` tiers (`Mathri.Cbrt.F64.mgDn`): `p40`, `p31`, `p21`,
-`p12` and `p5`, with and without FMA, proved in every mode: outside round-to-nearest they run
-themselves (`altModes64`). `cr` with FMA tries a kernel in binary64 before the integer program,
-which is
-the FMA-free `cr` and the work version `cr_int`. -/
+/-- `p24`, `p15` and `p0` have the table reduction of `cr` and shorter polynomials
+(`Mathri.Cbrt.F64.tabFn`). `p40`, `p31`, `p21`, `p12` and `p5` compute from a bit-trick seed without a
+table (`Mathri.Cbrt.F64.mgDn`): with FMA they are for the SPMD versions, which gather the table's entries
+one by one, and for the scalar throughput on x86; without, `p40` for the latter alone. `cr` with FMA tries
+a kernel in binary64 before the integer program, which is the FMA-free `cr`, the work version `cr_int`,
+and what the table tiers run outside round-to-nearest (`altModes64`). -/
 def cbrt : Fam where
   F := Cbrt.cbrt
-  ladder := [prog Cbrt.ofCbrt Cbrt.F64.P40.Gen.p40,
-    prog Cbrt.ofCbrt Cbrt.F64.P31.Gen.p31,
-    prog Cbrt.ofCbrt Cbrt.F64.P21.Gen.p21,
-    prog Cbrt.ofCbrt Cbrt.F64.P12.Gen.p12,
-    prog Cbrt.ofCbrt Cbrt.F64.P5.Gen.p5,
+  ladder := [
+    rungAt (.p 40) (prog Cbrt.ofCbrt Cbrt.F64.P24.Gen.p24) (prog Cbrt.ofCbrt Cbrt.F64.P40.Gen.p40),
+    rungAt (.p 24) (prog Cbrt.ofCbrt Cbrt.F64.P24.Gen.p24) (prog Cbrt.ofCbrt Cbrt.F64.P21.Gen.p21),
+    rungAt (.p 15) (prog Cbrt.ofCbrt Cbrt.F64.P15.Gen.p15) (prog Cbrt.ofCbrt Cbrt.F64.P12.Gen.p12),
+    rungAt (.p 5) (prog Cbrt.ofCbrt Cbrt.F64.P0.Gen.p0) (prog Cbrt.ofCbrt Cbrt.F64.P5.Gen.p5),
+    prog Cbrt.ofCbrt Cbrt.F64.P0.Gen.p0,
     prog Cbrt.ofCbrtCR Cbrt.F64.CR.Gen.cr]
-  ladderNoFma := [prog Cbrt.ofCbrt Cbrt.F64.P40.Gen.p40NoFma,
-    prog Cbrt.ofCbrt Cbrt.F64.P31.Gen.p31NoFma,
-    prog Cbrt.ofCbrt Cbrt.F64.P21.Gen.p21NoFma,
-    prog Cbrt.ofCbrt Cbrt.F64.P12.Gen.p12NoFma,
-    prog Cbrt.ofCbrt Cbrt.F64.P5.Gen.p5NoFma,
+  ladderNoFma := [
+    rungAt (.p 40) (prog Cbrt.ofCbrt Cbrt.F64.P40.Gen.p40NoFma)
+      (prog Cbrt.ofCbrt Cbrt.F64.P24.Gen.p24NoFma),
+    prog Cbrt.ofCbrt Cbrt.F64.P24.Gen.p24NoFma,
+    prog Cbrt.ofCbrt Cbrt.F64.P15.Gen.p15NoFma,
+    prog Cbrt.ofCbrt Cbrt.F64.P0.Gen.p0NoFma,
     prog Cbrt.ofCbrtCR Cbrt.F64.CR.Gen.crNoFma]
+  ladderX86 := [prog Cbrt.ofCbrt Cbrt.F64.P40.Gen.p40,
+    prog Cbrt.ofCbrt Cbrt.F64.P31.Gen.p31,
+    rungAt (.p 24) (prog Cbrt.ofCbrt Cbrt.F64.P24.Gen.p24) (prog Cbrt.ofCbrt Cbrt.F64.P21.Gen.p21),
+    prog Cbrt.ofCbrt Cbrt.F64.P21.Gen.p21,
+    rungAt (.p 15) (prog Cbrt.ofCbrt Cbrt.F64.P15.Gen.p15) (prog Cbrt.ofCbrt Cbrt.F64.P12.Gen.p12),
+    rungAt (.p 12) (prog Cbrt.ofCbrt Cbrt.F64.P0.Gen.p0) (prog Cbrt.ofCbrt Cbrt.F64.P12.Gen.p12),
+    rungAt (.p 5) (prog Cbrt.ofCbrt Cbrt.F64.P0.Gen.p0) (prog Cbrt.ofCbrt Cbrt.F64.P5.Gen.p5),
+    prog Cbrt.ofCbrt Cbrt.F64.P0.Gen.p0,
+    prog Cbrt.ofCbrtCR Cbrt.F64.CR.Gen.cr]
   work := [prog Cbrt.ofCbrtCR Cbrt.F64.CR.GenInt.cr]
 
 /-- `cr` serves every name: it has no FMA, and rounds in every mode with no axiom. -/
@@ -2197,28 +2220,33 @@ is also the work version `cr_sq`. -/
 def hypotf : Fam where
   F := Hypot.hypotf
   ladder := [prog Hypot.ofHypotf Hypot.F32.P20.Gen.certified,
+    prog Hypot.ofHypotf Hypot.F32.P1.Gen.certified,
     prog Hypot.ofHypotfCR Hypot.F32.CR.Gen.certified]
   ladderNoFma := [prog Hypot.ofHypotf Hypot.F32.P20.Gen.certified,
+    prog Hypot.ofHypotf Hypot.F32.P1.Gen.certified,
     prog Hypot.ofHypotfCR Hypot.F32.CR.Gen.crNoFma]
   work := [prog Hypot.ofHypotfCR Hypot.F32.CR.GenSq.certified]
 
-/-- `cr` with FMA has a fast path without a table or a division (`Mathri.Hypot.F64.nFastFn`); the
-work
-version `cr_tab` is the program with the table, which the FMA-free `cr` runs too. -/
+/-- `cr` with FMA has a fast path without a table or a division (`Mathri.Hypot.F64.nFastFn`); the work
+version `cr_tab` is the program with the table, which the FMA-free `cr` runs too. `p45` pays only in the
+wide SPMD versions on x86, whose square root is slow. -/
 def hypot : Fam where
   F := Hypot.hypot
   ladder := [prog Hypot.ofHypot Hypot.F64.P49.Gen.certified,
-    prog Hypot.ofHypot Hypot.F64.P45.Gen.certified,
+    prog Hypot.ofHypot Hypot.F64.P1.Gen.certified,
     prog Hypot.ofHypot Hypot.F64.P0.Gen.certified,
     prog Hypot.ofHypotCR Hypot.F64.CR.Gen.certified]
   ladderNoFma := List.reduceOption [some (prog Hypot.ofHypot Hypot.F64.P49.Gen.certified),
-    some (prog Hypot.ofHypot Hypot.F64.P45.Gen.certified),
+    some (rungAt (.p 45) (prog Hypot.ofHypot Hypot.F64.P1.Gen.certified)
+      (prog Hypot.ofHypot Hypot.F64.P45.Gen.certified)),
+    some (prog Hypot.ofHypot Hypot.F64.P1.Gen.certified),
     some (prog Hypot.ofHypot Hypot.F64.P0.Gen.p0NoFma),
     auto Hypot.ofHypotCR NoFma.forHypotCR Hypot.F64.CR.Gen.certified]
   ladderX86 := [
     prog Hypot.ofHypot Hypot.F64.P49.Gen.certified,
-    rungAt (.p 45) (prog Hypot.ofHypot Hypot.F64.P0.Gen.certified)
+    rungAt (.p 45) (prog Hypot.ofHypot Hypot.F64.P1.Gen.certified)
       (prog Hypot.ofHypot Hypot.F64.P45.Gen.certified),
+    prog Hypot.ofHypot Hypot.F64.P1.Gen.certified,
     prog Hypot.ofHypot Hypot.F64.P0.Gen.certified,
     prog Hypot.ofHypotCR Hypot.F64.CR.Gen.certified]
   work := [prog Hypot.ofHypotCR Hypot.F64.CR.GenTab.certified]
@@ -2501,7 +2529,7 @@ def inFams : List InFam :=
    ⟨Erfc.erfcfIn, Erfc.ofErfcfInCell Erfc.F32.IN.Gen.certified Erfc.F32.IN.Gen.noFma⟩,
    ⟨Tgamma.tgammafIn, Tgamma.ofTgammafInCell Tgamma.F32.IN.Gen.certified Tgamma.F32.IN.Gen.noFma⟩,
    ⟨Lgamma.lgammafIn, Lgamma.ofLgammafInCell Lgamma.F32.IN.Gen.certified⟩,
-   ⟨Cbrt.cbrtfIn, Cbrt.ofCbrtfIn Cbrt.F32.IN.Gen.certified⟩,
+   ⟨Cbrt.cbrtfIn, Cbrt.ofCbrtfIn Cbrt.F32.IN.Gen.certified Cbrt.F32.IN.Gen.noFma⟩,
    ⟨Rsqrt.rsqrtfIn, Rsqrt.ofRsqrtfIn Rsqrt.F32.IN.Gen.certified⟩,
    ⟨Exp2.exp2In, Exp2.ofExp2In Exp2.F64.IN.Gen.certified Exp2.F64.IN.Gen.inNoFma⟩,
    ⟨Exp.expIn, Exp.ofExpIn Exp.F64.IN.Gen.certified Exp.F64.IN.Inst.inNoFma⟩,
@@ -2542,8 +2570,8 @@ def inFams : List InFam :=
    ⟨Log2p1.log2p1In, Log2p1.ofLog2p1In Log2p1.F64.IN.Gen.certified Log2p1.F64.IN.Gen.noFma⟩,
    ⟨Log10p1.log10p1In,
      Log10p1.ofLog10p1In Log10p1.F64.IN.Inst.log10p1_in Log10p1.F64.IN.Inst.log10p1_inNoFma⟩,
-   ⟨Cbrt.cbrtIn, Cbrt.ofCbrtIn Cbrt.F64.IN.Gen.cbrt_in⟩,
-   ⟨Rsqrt.rsqrtIn, Rsqrt.ofRsqrtIn Rsqrt.F64.IN.Gen.rsqrt_in⟩,
+   ⟨Cbrt.cbrtIn, Cbrt.ofCbrtIn Cbrt.F64.IN.Gen.cbrt_in Cbrt.F64.IN.Gen.cbrt_inNoFma⟩,
+   ⟨Rsqrt.rsqrtIn, Rsqrt.ofRsqrtIn Rsqrt.F64.IN.Gen.rsqrt_in Rsqrt.F64.IN.Gen.rsqrt_inNoFma⟩,
    ⟨Erf.erfIn, Erf.ofErfIn Erf.F64.IN.GenFma.erf_in Erf.F64.IN.Gen.erf_inNoFma⟩,
    ⟨Erfc.erfcIn, Erfc.ofErfcIn Erfc.F64.IN.GenFma.erfc_in Erfc.F64.IN.Gen.erfc_inNoFma⟩,
    ⟨Tgamma.tgammaIn,
@@ -3384,8 +3412,9 @@ def anyModesIn : List AnyModeIn :=
    Erf.F32.IN.Gen.any, Erf.F32.IN.Gen.anyNoFma, Erfc.F32.IN.Gen.any, Erfc.F32.IN.Gen.anyNoFma,
    Tgamma.F32.IN.Gen.any, Tgamma.F32.IN.Gen.anyNoFma,
    Lgamma.F32.IN.Gen.any,
-   Cbrt.F32.IN.Gen.any, Rsqrt.F32.IN.Gen.any,
-   Cbrt.F64.IN.Gen.any, Rsqrt.F64.IN.Gen.any]
+   Cbrt.F32.IN.Gen.any, Cbrt.F32.IN.Gen.anyNoFma, Rsqrt.F32.IN.Gen.any,
+   Cbrt.F64.IN.Gen.any, Cbrt.F64.IN.Gen.anyNoFma,
+   Rsqrt.F64.IN.Gen.any, Rsqrt.F64.IN.Gen.anyNoFma]
 
 /-- The slow program of `mathri_lgammaf_p0`, in every rounding mode: run outside round-to-nearest
 by the fast `mathri_lgammaf_p0` (`altModes32`), and where `|log |Γ(x)||` is small. -/
@@ -3416,6 +3445,8 @@ def anyModes32 : List AnyMode32 :=
      "Mathri.Cbrt.F32.P6.Gen.any",
    Cbrt.anyCbrtf Cbrt.F32.P3.Gen.p3 Cbrt.F32.P3.Gen.any
      "Mathri.Cbrt.F32.P3.Gen.any",
+   Cbrt.anyCbrtf Cbrt.F32.P2.Gen.p2 Cbrt.F32.P2.Gen.any
+     "Mathri.Cbrt.F32.P2.Gen.any",
    Exp2.anyExp2f Exp2.F32.P0.Gen.certified Exp2.F32.P0.Gen.any "Mathri.Exp2.F32.P0.Gen.any",
    Exp.anyExpf Exp.F32.P0.Gen.certified Exp.F32.P0.Gen.any "Mathri.Exp.F32.P0.Gen.any",
    Exp2.anyExp2f Exp2.F32.P0.GenDir.certified Exp2.F32.P0.GenDir.any
@@ -3483,8 +3514,8 @@ def anyModes32NoFma : List AnyMode32 :=
      "Mathri.Cbrt.F32.P16.Gen.noFma_any",
    Cbrt.anyCbrtf Cbrt.F32.P11.Gen.p11NoFma Cbrt.F32.P11.Gen.noFma_any
      "Mathri.Cbrt.F32.P11.Gen.noFma_any",
-   Cbrt.anyCbrtf Cbrt.F32.P3.Gen.p3NoFma Cbrt.F32.P3.Gen.noFma_any
-     "Mathri.Cbrt.F32.P3.Gen.noFma_any",
+   Cbrt.anyCbrtf Cbrt.F32.P2.Gen.p2NoFma Cbrt.F32.P2.Gen.noFma_any
+     "Mathri.Cbrt.F32.P2.Gen.noFma_any",
    Exp2.anyExp2f Exp2.F32.P0.NoFma.certified Exp2.F32.P0.NoFma.any
      "Mathri.Exp2.F32.P0.NoFma.any",
    Exp.anyExpf Exp.F32.P0.NoFma.certified Exp.F32.P0.NoFma.any "Mathri.Exp.F32.P0.NoFma.any",
@@ -4686,7 +4717,8 @@ def altModes64 : List AltMode64 :=
     Erf.F64.P4.GenFma.alt, Erfc.F64.P0.Gen.alt, Erfc.F64.P5.Gen.alt, Rsqrt.F64.P2.Gen.alt,
     Rsqrt.F64.P43.Gen.alt,
     Cbrt.F64.P40.Gen.alt, Cbrt.F64.P31.Gen.alt, Cbrt.F64.P21.Gen.alt,
-    Cbrt.F64.P12.Gen.alt, Cbrt.F64.P5.Gen.alt]
+    Cbrt.F64.P12.Gen.alt, Cbrt.F64.P5.Gen.alt,
+    Cbrt.F64.P24.Gen.alt, Cbrt.F64.P15.Gen.alt, Cbrt.F64.P0.Gen.alt]
 
 /-- The same for the programs of FMA-free ladders. -/
 def altModes64NoFma : List AltMode64 :=
@@ -4695,8 +4727,8 @@ def altModes64NoFma : List AltMode64 :=
     Exp.F64.AnyMode.Inst.p1NoFma, Exp10.F64.AnyMode.Inst.p0NoFma,
     Exp10.F64.AnyMode.Inst.p1NoFma, Erf.F64.P0.Gen.alt,
     Erf.F64.P4.Gen.alt,
-    Cbrt.F64.P40.Gen.altNoFma, Cbrt.F64.P31.Gen.altNoFma, Cbrt.F64.P21.Gen.altNoFma,
-    Cbrt.F64.P12.Gen.altNoFma, Cbrt.F64.P5.Gen.altNoFma]
+    Cbrt.F64.P40.Gen.altNoFma, Cbrt.F64.P24.Gen.altNoFma, Cbrt.F64.P15.Gen.altNoFma,
+    Cbrt.F64.P0.Gen.altNoFma]
 
 /-- The binary32 `sin` programs on a domain `|x| ≤ M`: work versions. -/
 def sinfDomain : List Sin.CertifiedSin := [
