@@ -147,7 +147,7 @@ theorem fsBig_spec {a n i : Binary64} (fa : Fin64 a) (h0 : 0 ≤ val a) (h1 : va
   exact ⟨fX, vX, ff, by rw [fma_exact ff (by rw [e3]; exact hg), e3]⟩
 
 /-- `2A + 1/(2A)` against `A + √(1 + A²)`, for a large `A`. -/
-private theorem as_big {A t : ℝ} (hA : 2 ^ 25 ≤ A)
+theorem fs_big_as {A t : ℝ} (hA : 2 ^ 25 ≤ A)
     (ht : |t - 1 / 2 / A| ≤ |1 / 2 / A| / 2 ^ 53 + 1 / 2 ^ 200) :
     |A + A + t - (A + √(1 + A * A))| ≤ (A + √(1 + A * A)) / 2 ^ 99 := by
   have hA0 : 0 < A := lt_of_lt_of_le (by norm_num) hA
@@ -229,7 +229,7 @@ private theorem asXM_spec {a : Binary64} (fa : Fin64 a) (h0 : 1 / 2 ^ 26 ≤ val
       rw [abs_of_pos hw0] at h2 eT
       linarith only [h2, eT, hw])
     rw [wOne64_spec.2, one_mul] at vT
-    refine ⟨fX, fT, by rw [vX]; linarith only [h25], ?_, ?_, by rw [vX, vT]; exact as_big h25 eT⟩
+    refine ⟨fX, fT, by rw [vX]; linarith only [h25], ?_, ?_, by rw [vX, vT]; exact fs_big_as h25 eT⟩
     · rw [vX]
       have m : (2 : ℝ) ^ (1000 : ℤ) * 2 = 2 ^ (1001 : ℤ) := by
         rw [← zpow_add_one₀ (by norm_num)]; norm_num

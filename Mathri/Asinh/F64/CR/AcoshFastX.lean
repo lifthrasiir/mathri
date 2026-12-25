@@ -128,7 +128,7 @@ private theorem acSq_spec {x : Binary64} (fx : Fin64 x) (h0 : 1 + 1 / 2 ^ 52 ≤
   linarith only [el, hd, hS0]
 
 /-- `2A - 1/(2A)` against `A + √(A² - 1)`, for a large `A`. -/
-private theorem ac_big {A t : ℝ} (hA : 2 ^ 25 ≤ A)
+theorem fs_big_ac {A t : ℝ} (hA : 2 ^ 25 ≤ A)
     (ht : |t - 1 / 2 / A| ≤ |1 / 2 / A| / 2 ^ 53 + 1 / 2 ^ 200) :
     |A + A + -t - (A + √(A * A - 1))| ≤ (A + √(A * A - 1)) / 2 ^ 99 := by
   have hA0 : 0 < A := lt_of_lt_of_le (by norm_num) hA
@@ -217,7 +217,7 @@ private theorem acXM_spec {x : Binary64} (fx : Fin64 x) (h0 : 1 + 1 / 2 ^ 52 ≤
     push_cast at vm
     obtain ⟨fX, vX, fT, vT⟩ := fsBig_spec fx hA0.le h1 fm (.inr vm) fi (by linarith only [h2, eT', hw])
     rw [vm, neg_one_mul] at vT
-    refine ⟨fX, fT, by rw [vX]; linarith only [h25], ?_, ?_, by rw [vX, vT]; exact ac_big h25 eT⟩
+    refine ⟨fX, fT, by rw [vX]; linarith only [h25], ?_, ?_, by rw [vX, vT]; exact fs_big_ac h25 eT⟩
     · rw [vX]
       have m : (2 : ℝ) ^ (1000 : ℤ) * 2 = 2 ^ (1001 : ℤ) := by
         rw [← zpow_add_one₀ (by norm_num)]; norm_num
