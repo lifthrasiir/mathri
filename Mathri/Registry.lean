@@ -102,8 +102,7 @@ public import Mathri.Pi.F32.P0.RowInst
 public import Mathri.Pi.F32.P0.WideInst
 public import Mathri.Pi.F32.P10.Inst
 public import Mathri.Pi.F32.P11.Inst
-public import Mathri.Pi.F32.IN.Inst
-public import Mathri.Pi.F32.IN.AnyInst
+public import Mathri.Pi.F32.IN.WideInst
 public import Mathri.Atan.F32.IN.Inst
 public import Mathri.Atan.F32.IN.RowInst
 public import Mathri.Sinh.F32.IN.Inst
@@ -2596,9 +2595,9 @@ def inFams : List InFam :=
    ⟨Sin.sinfIn, Sin.ofSinfInCell Sin.F32.IN.Inst.sinf_in⟩,
    ⟨Cos.cosfIn, Cos.ofCosfInCell Cos.F32.IN.Inst.cosf_in⟩,
    ⟨Tan.tanfIn, Tan.ofTanfInCell Tan.F32.IN.Inst.tanf_in⟩,
-   ⟨Pi.pi32In .sin, Pi.ofPi32In Pi.F32.IN.AnyInst.sinpif_in⟩,
-   ⟨Pi.pi32In .cos, Pi.ofPi32In Pi.F32.IN.AnyInst.cospif_in⟩,
-   ⟨Pi.pi32In .tan, Pi.ofPi32In Pi.F32.IN.AnyInst.tanpif_in⟩,
+   ⟨Pi.pi32In .sin, Pi.ofPi32In Pi.F32.IN.WideInst.sinpif_in Pi.F32.IN.WideInst.sinpif_inNoFma⟩,
+   ⟨Pi.pi32In .cos, Pi.ofPi32In Pi.F32.IN.WideInst.cospif_in Pi.F32.IN.WideInst.cospif_inNoFma⟩,
+   ⟨Pi.pi32In .tan, Pi.ofPi32In Pi.F32.IN.WideInst.tanpif_in Pi.F32.IN.WideInst.tanpif_inNoFma⟩,
    ⟨Hypot.hypotfIn, Hypot.ofHypotfIn Hypot.F32.IN.AnyGen.certified⟩,
    ⟨Atan2.atan2fIn, Atan2.ofAtan2fIn Atan2.F32.IN.Gen.certified⟩,
    ⟨Atanpi.atan2pifIn, Atanpi.ofAtan2pifIn Atanpi.F32.IN.Atan2Gen.certified⟩,
@@ -3501,8 +3500,9 @@ def anyModesIn : List AnyModeIn :=
    Asinh.F32.IN.Inst.atanhAny, Sinh.F32.IN.Inst.tanhAny, Sin.F32.IN.Inst.any, Cos.F32.IN.Inst.any,
    Sinh.F32.IN.Inst.sinhAny, Sinh.F32.IN.Inst.coshAny,
    Hypot.F32.IN.AnyGen.any,
-   Tan.F32.IN.Inst.any, Pi.F32.IN.AnyInst.sinAny, Pi.F32.IN.AnyInst.cosAny,
-   Pi.F32.IN.AnyInst.tanAny,
+   Tan.F32.IN.Inst.any, Pi.F32.IN.WideInst.sinAny, Pi.F32.IN.WideInst.sinAnyNoFma,
+   Pi.F32.IN.WideInst.cosAny, Pi.F32.IN.WideInst.cosAnyNoFma, Pi.F32.IN.WideInst.tanAny,
+   Pi.F32.IN.WideInst.tanAnyNoFma,
    Atanpi.F32.IN.Gen.any, Atanpi.F32.IN.AsinGen.any, Atanpi.F32.IN.AcosGen.any,
    Erf.F32.IN.Gen.any, Erf.F32.IN.Gen.anyNoFma, Erfc.F32.IN.Gen.any, Erfc.F32.IN.Gen.anyNoFma,
    Tgamma.F32.IN.Gen.any, Tgamma.F32.IN.Gen.anyNoFma,
