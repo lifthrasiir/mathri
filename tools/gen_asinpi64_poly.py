@@ -75,7 +75,7 @@ def nofma_bounds(ds, My):
     return ops, res, B
 
 
-def emit(mod, what, orig_mod, orig, orig_unfold, head, cs, opens, bmax=F(1, 4), nf=False):
+def emit(mod, rem, what, orig_mod, orig, orig_unfold, head, cs, opens, bmax=F(1, 4), nf=False):
     b = str(bmax).replace('/', ' / ')
     ds = [float(head)] + [float(c * PIQ) for c in cs]
     dq = [F(d) for d in ds]
@@ -143,7 +143,7 @@ def emit(mod, what, orig_mod, orig, orig_unfold, head, cs, opens, bmax=F(1, 4), 
     w('')
     w('/-- The program, on `[w]`. -/')
     w('def peB : Exp [.f64] .f64 :=')
-    w(ir_ops(ops, res, 0, lambda k: f'wD{k}'))
+    w(ir_ops(ops, res, 0, lambda k: f'wD{k}', [rem]))
     w('')
     w('set_option maxRecDepth 20000 in')
     w('theorem peB_eval (pool : Nat → Binary32) (w : Binary64) : peB.evalP pool (.cons w .nil) = pe w := by')
@@ -203,26 +203,27 @@ def emit(mod, what, orig_mod, orig, orig_unfold, head, cs, opens, bmax=F(1, 4), 
 
 def main():
     sq = [F(6004799503160661, 2 ** 55)] + coefs('Mathri/Atan/F64/P0/SqData.lean', 'sqT')
-    emit('P0.AsinPoly',
+    emit('P0.AsinPoly', 'arcsin(z)/pi = z*(K + g(z^2)), K = RN(1/pi): g(w) by Estrin\'s scheme.',
          ['The polynomial `g(w) ≈ Kl + w·P(w)/π` of the binary64 `asinpi` and `acospi`, `_p0` and `_p2`, `P`',
           'that of `asin_p0` (`Mathri.Atan.F64.P0.SqData.sqP`: `arcsin z ≈ z + z³·P(z²)`), each coefficient',
           'times `1/π` and rounded, `Kl = RN(1/π - RN(1/π))`: `arcsin(z)/π ≈ z·(RN(1/π) + g(z²))`.'],
          'Mathri.Atan.F64.P0.SqData', 'sqP', 'sqP, sqT', IPL, sq, 'Mathri.Atan.F64.P0.SqData')
     emit('P0.NoFma.AsinPoly',
+         'arcsin(z)/pi = z*(Kn + g(z^2)), Kn the 27 leading bits of 1/pi: g(w) without FMA (q: the products).',
          ['The polynomial `g(w) ≈ 1/π - Kn + w·P(w)/π` of the FMA-free binary64 `asinpi_p0` and `acospi_p0`, `Kn`',
           'the 27 leading bits of `1/π` (`Mathri.Atanpi.wIPn`) and `P` that of `asin_p0`',
           '(`Mathri.Atan.F64.P0.SqData.sqP`: `arcsin z ≈ z + z³·P(z²)`), each coefficient times `1/π` and',
           'rounded: `arcsin(z)/π ≈ z·(Kn + g(z²))`.'],
          'Mathri.Atan.F64.P0.SqData', 'sqP', 'sqP, sqT', PIQ - KN, sq, 'Mathri.Atan.F64.P0.SqData', nf=True)
     p26 = coefs('Mathri/Atan/F64/P26/AsinData.lean', 'csL')
-    emit('P26.AsinPoly',
+    emit('P26.AsinPoly', 'arcsin(z)/pi = z*F(z^2): F(w) by Estrin\'s scheme.',
          ['The polynomial `F(w) ≈ RN(1/π) + w·P(w)/π` of the binary64 `asinpi` and `acospi` `_p26`, `P` that of',
           '`asin_p26` (`Mathri.Atan.F64.P26.AsinData.csL`: `arcsin z ≈ z + z³·P(z²)`), each coefficient times',
           '`1/π` and rounded: `arcsin(z)/π ≈ z·F(z²)`.'],
          'Mathri.Atan.F64.P26.AsinData', 'Mathri.Atan.F64.P26.AsinData.csL',
          'Mathri.Atan.F64.P26.AsinData.csL', IPH, p26, '')
     p27 = coefs('Mathri/Atan/F64/P27/AtanData.lean', 'csL')
-    emit('P27.AtanPoly',
+    emit('P27.AtanPoly', 'arctan(z)/pi = z*F(z^2): F(w) by Estrin\'s scheme.',
          ['The polynomial `F(w) ≈ RN(1/π) + w·P(w)/π` of the binary64 `atanpi_p27`, `P` that of `atan_p27`',
           '(`Mathri.Atan.F64.P27.AtanData.csL`: `arctan z ≈ z + z³·P(z²)`), each coefficient times `1/π` and',
           'rounded: `arctan(z)/π ≈ z·F(z²)`.'],
