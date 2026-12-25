@@ -2326,6 +2326,8 @@ public import Mathri.Exp2.F64.P30.Gen
 public import Mathri.Exp2.F64.P49.Gen
 public import Mathri.Exp2.F64.Rest
 public import Mathri.Exp2.F64.Scaled
+public import Mathri.Exp2.F64.ScaledCR
+public import Mathri.Exp2.F64.ScaledFn
 public import Mathri.Exp2.F64.SchRed
 public import Mathri.Exp2.F64.SchWord
 public import Mathri.Exp2.F64.Kernel
