@@ -68,13 +68,17 @@ abbrev QuickECtx : List Ty := [.f64, .f64, .f64, .f64, .u64, .u64, .f64, .f64, .
 /-- The kernel on `x`, then `k` on `q` (variable 0) and `t` (variable 3); `x` is variable 9. -/
 def quickEKerIR (T : List (BitVec 64)) {τ : Ty} (k : Exp QuickECtx τ) : Exp [.f64] τ :=
   -- s: [s, x]
+  .note (.rem "Fast stage for e^x: s = 1.5*2^52 + k, k = x*512/log(2) rounded.") <|
   .let_ "s" (.fma64 (v# 0) (.f64 wQInv) (.f64 wSH52))
   -- k: [k, s, x]
   (.let_ "k" (.sub64 (v# 0) (.f64 wSH52))
   -- r: [r, k, s, x]
-  (.let_ "r" (.fma64 (.neg64 (v# 0)) (.f64 wQL2L) (.fma64 (.neg64 (v# 0)) (.f64 wQL2H) (v# 2)))
+  (.note (.rem "r = x - k*log(2)/512 by two FMAs.") <|
+    .let_ "r" (.fma64 (.neg64 (v# 0)) (.f64 wQL2L) (.fma64 (.neg64 (v# 0)) (.f64 wQL2H) (v# 2)))
   -- v: [v, r, k, s, x]
-  (.let_ "v" (.bits64 (v# 2))
+  (.note (.rem "2^(k/512) from a table by the bits of s, polynomial, rounding test,") <|
+    .note (.rem "and the slow path when the test fails.") <|
+    .let_ "v" (.bits64 (v# 2))
     (quickTabIR T
       -- r2: [r2, tr, t, i, v, r, k, s, x]
       (.let_ "r2" (.mul64 (v# 4) (v# 4))

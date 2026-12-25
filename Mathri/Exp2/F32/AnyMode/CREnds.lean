@@ -50,7 +50,7 @@ def e2IRGC (hi lo : Nat) (body : Exp [.f32] .f32) : Exp [.f32] .f32 :=
 `|x|` below the word `fw`, where the caller knows it keeps the family's ends, and inside the
 shell elsewhere. -/
 def e2FnGC (fw hi lo : Nat) (f : Fn1) (fname name : String) : Fn1 :=
-  let c : Exp [.f32] .f32 := .call (ps := [.f32]) fname .hot f.body (.tcons (v# 0) .tnil)
+  let c : Exp [.f32] .f32 := .call (ps := [.f32]) (params := ["x"]) fname .hot f.body (.tcons (v# 0) .tnil)
   ⟨name, .note (.rem "|x| below the bound keeps off the overflow and") <|
     .note (.rem "underflow ends: call the program directly.") <|
     .ite (.ult (.and (.bits (v# 0)) (.word 0x7fffffff#32)) (.word (BitVec.ofNat 32 fw))) c
@@ -149,7 +149,9 @@ of the result tells:
 
 /-- The program `f` with `+∞` in place of the largest finite binary32. -/
 def e2FnGM (f : Fn1) (name : String) : Fn1 :=
-  ⟨name, .let_ "" f.body
+  ⟨name, .note (.rem "Overflow in every rounding mode: the largest finite value") <|
+    .note (.rem "is a result only in its place, so return +inf instead.") <|
+    .let_ "y" f.body
     (.ite (.expect (.eq (.bits (v# 0)) (.word 0x7f7fffff#32)) false) (.ofBits (.word 0x7f800000#32)) (v# 0))⟩
 
 theorem e2FnGM_runM (m : Mode) (f : Fn1) (name : String) (x : Binary32) :

@@ -24,9 +24,11 @@ noncomputable def sN (x : Binary32) : Binary32 := redFS .nearest 8 wC32 (shiftF 
 
 /-- The reduction around the rest of a kernel, in the context `[ux, x]`. -/
 def redNIR (tail : Exp [.f64, .f64, .f32, .u32, .f32] .f64) : Exp [.u32, .f32] .f64 :=
-  .let_ "" (.fma (.add (v# 1) (.f32 wShift)) (.f32 wC32) (.f32 (wBig 8)))
-  (.let_ "" (.fma64 (.ext (v# 2)) (.f64 wC64) (.neg64 (.ext (.sub (v# 0) (.f32 (wBig 8))))))
-  (.let_ "" (teIR T8 44 (v# 1)) tail))
+  .note (.rem "s = 1.5*2^15 + k/256, k = x*256/log(2) rounded; r = x/log(2) - k/256;") <|
+  .note (.rem "te = 2^(k/256) from a table by the bits of s.") <|
+  .let_ "s" (.fma (.add (v# 1) (.f32 wShift)) (.f32 wC32) (.f32 (wBig 8)))
+  (.let_ "r" (.fma64 (.ext (v# 2)) (.f64 wC64) (.neg64 (.ext (.sub (v# 0) (.f32 (wBig 8))))))
+  (.let_ "te" (teIR T8 44 (v# 1)) tail))
 
 /-- The kernel. -/
 noncomputable def kNF (x : Binary32) : Binary64 :=
