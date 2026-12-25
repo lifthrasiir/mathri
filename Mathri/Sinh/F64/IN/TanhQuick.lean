@@ -77,7 +77,7 @@ def tanhInQFn (f : Bool) (T : List (BitVec 64)) (slow : Fn1DI) (slowName name : 
           (slow.cold slowName (v# 19)))))
     (slow.far slowName (v# 0))⟩
 
-private theorem tqHIR_eval (f : Bool) {Γ : List Ty} (x : Exp Γ .f64) (pool) (ρ : Env Γ) :
+theorem tqHIR_eval (f : Bool) {Γ : List Ty} (x : Exp Γ .f64) (pool) (ρ : Env Γ) :
     (tqHIR f x).evalP pool ρ = tqHF f (x.evalP pool ρ) := by
   unfold tqHIR tqHF
   simp only [Exp.evalP]
@@ -118,7 +118,7 @@ theorem tanhInQFn_run (f : Bool) (T : List (BitVec 64)) (slow : Fn1DI) (slowName
   · exact tanhInQFn_run_true T slow slowName name x
 
 /-- The kernel on both ranges, with the constant `H` of the bound and the error `ε` past `|l|`. -/
-private theorem tanhIn_ker (f : Bool) {T : List (BitVec 64)} (hT : tqTabOK T = true) (hTB : tqTabBOK T = true)
+theorem tanhIn_ker (f : Bool) {T : List (BitVec 64)} (hT : tqTabOK T = true) (hTB : tqTabBOK T = true)
     {x : Binary64} (hx : Fin64 x) (hxl : 1 / 16 ≤ |val x|) (hxa : |val x| < 20) : ∃ H ε : ℝ,
     Fin64 (tqHF f x) ∧ val (tqHF f x) = H ∧
     Fin64 (a64Sgn (tqTabF T x 0#64) x) ∧ Fin64 (tqL f T x) ∧
