@@ -16,7 +16,7 @@ public import Mathri.Exp2.F64.PnTab
 namespace Mathri.Exp10.F64.PnInst
 
 open Mathri.Exp10 Mathri.Exp2
-open Mathri.Exp (pnEFn)
+open Mathri.Exp (pnEFn pnEWFn)
 
 /-- The coefficients of `p4`: `log(10)²·(1/2 + 0.828·h²/24)` for `h = 0.0006769`, and `log(10)³/6`. -/
 def W4 : QuickWords := ⟨0x40026bb1bbb55516, 0x40053524d27cab89, 0x4000470591de2ca4, 0x3ff2bd7609fd98c4⟩
@@ -39,7 +39,7 @@ theorem inst4 : PnInst false W4 Mathri.Exp2.F64.CR.QuickData.T512 ln10Lo ln10Hi 
 
 /-- Faithful. -/
 def p0 : CertifiedExp10 where
-  fn := pnEFn wPnHi10 true false true true (pnTV true quickW10)
+  fn := pnEWFn wPnHi10 true false (pnTV true quickW10)
     Mathri.Exp2.F64.CR.QuickData.T512 P0.Gen.certified.fn
     "mathri_exp10_p0"
   p := 0
@@ -69,7 +69,7 @@ def p4 : CertifiedExp10 where
 
 /-- Faithful, without FMA. -/
 def p0NoFma : CertifiedExp10 where
-  fn := pnEFn wPnHi10 false false true true (pnTV false quickW10)
+  fn := pnEWFn wPnHi10 false false (pnTV false quickW10)
     Mathri.Exp2.F64.CR.QuickData.T512 P0.Gen.noFma.fn
     "mathri_exp10_p0"
   p := 0

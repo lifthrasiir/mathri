@@ -9,6 +9,7 @@ where `p0` allows `250`. The linear term has it.
 -/
 module
 
+public import Mathri.Exp.F64.P0.WindowFn
 public import Mathri.Exp.F64.PnFn
 public import Mathri.Exp.F64.CR.QuickFn
 public import Mathri.Exp.Spec
@@ -297,17 +298,21 @@ theorem pnE_shell {fast : Binary64 → Binary64} {slow : Binary64 → Binary64} 
 
 variable {W : QuickWords} {T : List (BitVec 64)} {B c2 c3 c4 : ℚ} {slow : Fn1D}
 
-/-- **`p0`**: the table's tail and degree 4. -/
+/-- **`p0`**: the table's tail and degree 4, and `slow` for the tiny `x`. -/
 theorem pnE_p0 (f : Bool) (hI : PnInst true W T 1 1 ρpE B 1 c2 c3 c4) (h2 : |c2| ≤ 51 / 100)
     (h3 : |c3| ≤ 1 / 5) (h4 : |c4| ≤ 1 / 5) (hB : B ≤ 80 / 2 ^ 63) (hS : ExpSpec64 slow.run 0)
     (name : String) :
-    ExpSpec64 (pnEFn wPnHiE f true true true (pnEV f W) T slow name).run 0 := by
-  rw [show (pnEFn wPnHiE f true true true (pnEV f W) T slow name).run = _ from
-    funext (pnEFn_run _ f true true true _ (quickTab_spec hI.tab).1 slow name)]
+    ExpSpec64 (pnEWFn wPnHiE f true (pnEV f W) T slow name).run 0 := by
+  rw [show (pnEWFn wPnHiE f true (pnEV f W) T slow name).run = _ from
+    funext (pnEWFn_run _ f true _ (quickTab_spec hI.tab).1 slow name), pnShellWF_eq (by decide)]
   have hB' : (B : ℝ) ≤ 80 / 2 ^ 63 := by
     have := (Rat.cast_le (K := ℝ)).2 hB; push_cast at this; exact this
-  exact pnE_shell (p := 0) hS fun x hx hxa => pnEnd_p0 (δ := 240)
-    (pnEF_V f true hI h2 h3 h4 (by linarith only [hB']) (by norm_num) hx hxa) (by norm_num)
+  refine pnE_shell (p := 0) hS fun x hx hxa => ?_
+  split_ifs
+  · exact hS.1 x hx (by
+        have := Real.log_two_gt_d9; linarith only [(abs_lt.1 hxa).2, this])
+  · exact pnEnd_p0 (δ := 240)
+      (pnEF_V f true hI h2 h3 h4 (by linarith only [hB']) (by norm_num) hx hxa) (by norm_num)
 
 /-- **`p1`**: degree 4 without the tail. -/
 theorem pnE_p1 (f : Bool) (hI : PnInst true W T 1 1 ρpE B 1 c2 c3 c4) (h2 : |c2| ≤ 51 / 100)

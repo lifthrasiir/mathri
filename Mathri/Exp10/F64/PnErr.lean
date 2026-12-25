@@ -5,6 +5,7 @@ faithful slow path (`pnT_p0`, `pnT_p1`, `pnT_p4`), as `exp`'s in `Mathri.Exp.F64
 -/
 module
 
+public import Mathri.Exp.F64.P0.WindowFn
 public import Mathri.Exp.F64.PnFn
 public import Mathri.Exp10.F64.CR.QuickFn
 public import Mathri.Exp10.Real
@@ -23,7 +24,7 @@ import Mathri.Real.Exp
 namespace Mathri.Exp10
 
 open Mathri.IR Mathri.F64 Mathri.Exp2 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
-open Mathri.Exp (PnWords pnSF pnZF pnLF pnETQ pnEF pnEFn pnEFn_run wSH52 wSH52_spec stepRedN)
+open Mathri.Exp (PnWords pnSF pnZF pnLF pnETQ pnEF pnEFn pnEFn_run pnEWFn pnEWFn_run wSH52 wSH52_spec stepRedN)
 
 set_option exponentiation.threshold 2000
 
@@ -365,17 +366,26 @@ theorem pnT_shell {fast : Binary64 → Binary64} {slow : Binary64 → Binary64} 
 
 variable {W : QuickWords} {T : List (BitVec 64)} {B c2 c3 c4 : ℚ} {slow : Fn1D}
 
-/-- **`p0`**: the table's tail and degree 4. -/
+/-- **`p0`**: the table's tail and degree 4, and `slow` for the tiny `x`. -/
 theorem pnT_p0 (f : Bool) (hI : PnInst true W T ln10Lo ln10Hi ρpT B c1T c2 c3 c4) (h2 : |c2| ≤ 266 / 100)
     (h3 : |c3| ≤ 21 / 10) (h4 : |c4| ≤ 13 / 10) (hB : B ≤ 100 / 2 ^ 63) (hS : Exp10Spec64 slow.run 0)
     (name : String) :
-    Exp10Spec64 (pnEFn wPnHi10 f false true true (pnTV f W) T slow name).run 0 := by
-  rw [show (pnEFn wPnHi10 f false true true (pnTV f W) T slow name).run = _ from
-    funext (pnEFn_run _ f false true true _ (quickTab_spec hI.tab).1 slow name)]
+    Exp10Spec64 (pnEWFn wPnHi10 f false (pnTV f W) T slow name).run 0 := by
+  rw [show (pnEWFn wPnHi10 f false (pnTV f W) T slow name).run = _ from
+    funext (pnEWFn_run _ f false _ (quickTab_spec hI.tab).1 slow name), pnShellWF_eq (by decide)]
   have hB' : (B : ℝ) ≤ 100 / 2 ^ 63 := by
     have := (Rat.cast_le (K := ℝ)).2 hB; push_cast at this; exact this
-  exact pnT_shell (p := 0) hS fun x hx hxa => pnEnd_p0 (δ := 240)
-    (pnTF_V f true hI h2 h3 h4 (by linarith only [hB']) (by norm_num) hx hxa) (by norm_num)
+  refine pnT_shell (p := 0) hS fun x hx hxa => ?_
+  split_ifs
+  · exact hS.1 x hx (by
+        have hL : Real.log 10 ≤ 2303 / 1000 := by
+          refine ln10_mem.2.trans ?_
+          unfold ln10Hi; push_cast; norm_num
+        have h2 := Real.log_two_gt_d9
+        have h := mul_le_mul_of_nonneg_right (abs_lt.1 hxa).2.le log10_pos.le
+        linarith only [h, hL, h2])
+  · exact pnEnd_p0 (δ := 240)
+      (pnTF_V f true hI h2 h3 h4 (by linarith only [hB']) (by norm_num) hx hxa) (by norm_num)
 
 /-- **`p1`**: degree 4 without the tail. -/
 theorem pnT_p1 (f : Bool) (hI : PnInst true W T ln10Lo ln10Hi ρpT B c1T c2 c3 c4) (h2 : |c2| ≤ 266 / 100)

@@ -145,15 +145,6 @@ With FMA each end is one operation before the conversion, as `fma(∓2^(i+24), 2
 | `exp2f_in` without FMA, before | 23.10 / 7.54 | 28.37 / 3.27 | 38.42 / 2.47 | 49.80 / 2.26 |
 | `exp2f_in` without FMA, now | 20.22 / 6.86 | 22.26 / 2.62 | 29.38 / 1.69 | 35.84 / 1.45 |
 
-The same on inputs of either sign with `log2 |x|` uniform from `-30` to the end of the range, where vectors mix large, small and tiny arguments:
-
-| | x1 | x4 | x8 | x16 |
-|---|---|---|---|---|
-| `exp2f_in`, before | 24.43 / 8.27 | 35.85 / 4.67 | 47.76 / 3.11 | 56.62 / 2.62 |
-| `exp2f_in`, now | 16.46 / 5.64 | 20.89 / 2.50 | 26.67 / 1.58 | 32.83 / 1.31 |
-| `exp2f_in` without FMA, before | 24.45 / 7.96 | 34.79 / 4.57 | 47.64 / 3.09 | 57.78 / 2.62 |
-| `exp2f_in` without FMA, now | 21.19 / 7.11 | 28.91 / 3.60 | 38.18 / 2.39 | 43.06 / 1.78 |
-
 `mathri_exp2f_in` returns a strict enclosure `[lo, hi]` of `2^x` (`Exp2Spec32In`, theorem `Mathri.Exp2.F32.IN.Gen.spec`, in every rounding mode): `lo = hi` exactly when `2^x` is a binary32, so `lo` and `hi` are `RD(2^x)` and `RU(2^x)` (`Mathri.F32.EnclX` in [`Mathri/F32/Directed.lean`](../Mathri/F32/Directed.lean)), the directed roundings of `2^x`. It runs the kernel of `mathri_exp2f_cr` ([Correct rounding](#correct-rounding)) inside a shell with both ends (`e2InMIR` in `Mathri/Exp2/F32/IN/CellFn.lean`, shared with `mathri_expf_in`):
 
     x ≥ 128                  [0x1.fffffep127, +∞]

@@ -61,6 +61,7 @@ These three are the kernel of [`cr`'s first stage](#the-first-stage) without its
 
 * **The reduction in parallel.** The low part `k·L2L` goes only into the linear term `l`. The polynomial takes the exact `z`, one FMA earlier, so the terms of degree 2 and above miss `k·L2L·(e^z - 1)`, at most `2^-56`.
 * **What each leaves out.** `p0` reads the tail `tr` of the table (each `T[j]` is within half a unit without it) and has degree 4: it is faithful. `p1` drops the tail. `p4` has a cubic besides, whose `C2 = 1/2 + 0.828·h²/24` absorbs most of the missing `z⁴/24` (the device of [`p9`](#p9)). `Mathri/Exp2/F64/PnEnd.lean` turns the error of `t + t·q` into the promise (`pnEnd_p0`, `pnEnd_p1`, `pnEnd_pN`).
+* **Tiny `x`.** `p0` also leaves `|x| < 2^-54` to the program for the rest (`Mathri/Exp/F64/P0/WindowFn.lean`), by the same one comparison: there `z²` underflows, which costs an x86 core over 100 cycles, and the program returns early.
 * **Without FMA** `p0` and `p4` are the same programs with products and sums and a 30-bit `L2H` (`PnInst.p0NoFma`, `.p4NoFma`). `p1` without FMA stays [the one on 256 entries](#without-fma), which is no slower.
 
 None needs an axiom. Outside round-to-nearest they run `p0`'s program of every mode ([Directed rounding modes](#directed-rounding-modes)). On a 2.1 GHz Xeon (gcc `-O3 -march=native`, AVX-512), latency / throughput in ns per element, the minimum of 25 runs, before and after:

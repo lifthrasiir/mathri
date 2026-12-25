@@ -38,7 +38,7 @@ theorem inst4 : PnInst false W4 Mathri.Exp2.F64.CR.QuickData.T512 1 1 ρpE (1389
 
 /-- Faithful. -/
 def p0 : CertifiedExp where
-  fn := pnEFn wPnHiE true true true true (pnEV true W) Mathri.Exp2.F64.CR.QuickData.T512 Inst.p0.fn
+  fn := pnEWFn wPnHiE true true (pnEV true W) Mathri.Exp2.F64.CR.QuickData.T512 Inst.p0.fn
     "mathri_exp_p0"
   p := 0
   theorem_ := "Mathri.Exp.F64.PnInst.p0"
@@ -65,7 +65,7 @@ def p4 : CertifiedExp where
 
 /-- Faithful, without FMA. -/
 def p0NoFma : CertifiedExp where
-  fn := pnEFn wPnHiE false true true true (pnEV false W) Mathri.Exp2.F64.CR.QuickData.T512 Inst.p0NoFma.fn
+  fn := pnEWFn wPnHiE false true (pnEV false W) Mathri.Exp2.F64.CR.QuickData.T512 Inst.p0NoFma.fn
     "mathri_exp_p0"
   p := 0
   theorem_ := "Mathri.Exp.F64.PnInst.p0NoFma"
