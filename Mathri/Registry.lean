@@ -537,7 +537,7 @@ public import Mathri.Tgamma.F32.P0.GenFma
 public import Mathri.Tgamma.F64.P0.Gen
 public import Mathri.Tgamma.F64.CR.Gen
 public import Mathri.Tgamma.F64.IN.Gen
-public import Mathri.Tgamma.F64.P4.Gen
+public import Mathri.Tgamma.F64.P3.Gen
 public import Mathri.Lgamma.Promise
 public import Mathri.Lgamma.F32.CR.Gen
 public import Mathri.Lgamma.F32.CR.Estrin.Gen
@@ -1795,30 +1795,16 @@ def tgammaf : Fam where
     prog Tgamma.ofTgammafCR Tgamma.F32.CR.Gen.cr]
   work := [prog Tgamma.ofTgammafCR Tgamma.F32.CR.GenAll.cr]
 
-/-- `p4`, `p0` and `cr`, each with a variant with FMA and one without. `cr` is faster than `p0`, and
-in the SPMD versions than `p4`, so `p0` runs only the scalar `p0` names of x86, where its
-throughput is better (Zen 5: 75 against 91 cycles); their SPMD versions run `cr` there too. -/
+/-- `p3`, `p0` and `cr`, each with a variant with FMA and one without: one table of cells
+(`Mathri.Tgamma.F64.Quick`) on `-1.59 < x < 2.4`, in plain binary64 (`p3`), in double-double (`p0`)
+and with a rounding test (`cr`), in front of a program for every input: `cr`'s own, and for `p3` and
+`p0` one with no axiom (`P0.GenFree`). -/
 def tgamma : Fam where
   F := Tgamma.tgamma64
-  ladder := [
-    rungAt (.p 4) (prog Tgamma.ofTgamma Tgamma.F64.P4.Gen.p4)
-      (prog Tgamma.ofTgammaCR Tgamma.F64.CR.Gen.cr),
+  ladder := [prog Tgamma.ofTgamma Tgamma.F64.P3.Gen.p3, prog Tgamma.ofTgamma Tgamma.F64.P0.Gen.p0,
     prog Tgamma.ofTgammaCR Tgamma.F64.CR.Gen.cr]
-  ladderNoFma := [
-    rungAt (.p 4) (prog Tgamma.ofTgamma Tgamma.F64.P4.Gen.p4NoFma)
-      (prog Tgamma.ofTgammaCR Tgamma.F64.CR.Gen.crNoFma),
-    prog Tgamma.ofTgammaCR Tgamma.F64.CR.Gen.crNoFma]
-  ladderX86 := [
-    rungAt (.p 4) (prog Tgamma.ofTgamma Tgamma.F64.P4.Gen.p4)
-      (prog Tgamma.ofTgammaCR Tgamma.F64.CR.Gen.cr),
-    rungAt (.p 0) (prog Tgamma.ofTgamma Tgamma.F64.P0.Gen.p0)
-      (prog Tgamma.ofTgammaCR Tgamma.F64.CR.Gen.cr),
-    prog Tgamma.ofTgammaCR Tgamma.F64.CR.Gen.cr]
-  ladderNoFmaX86 := [
-    rungAt (.p 4) (prog Tgamma.ofTgamma Tgamma.F64.P4.Gen.p4NoFma)
-      (prog Tgamma.ofTgammaCR Tgamma.F64.CR.Gen.crNoFma),
-    rungAt (.p 0) (prog Tgamma.ofTgamma Tgamma.F64.P0.Gen.p0NoFma)
-      (prog Tgamma.ofTgammaCR Tgamma.F64.CR.Gen.crNoFma),
+  ladderNoFma := [prog Tgamma.ofTgamma Tgamma.F64.P3.Gen.p3NoFma,
+    prog Tgamma.ofTgamma Tgamma.F64.P0.Gen.p0NoFma,
     prog Tgamma.ofTgammaCR Tgamma.F64.CR.Gen.crNoFma]
 
 /-- `cr` with FMA is a table of cells (`Estrin.Gen`) in round-to-nearest, before the program for
@@ -1837,18 +1823,13 @@ def lgammaf : Fam where
     prog Lgamma.ofLgammaf Lgamma.F32.P0.Gen.certified]
   workNoFma := [prog Lgamma.ofLgammaf Lgamma.F32.P0.Gen.certified]
 
-/-- `p0` and `cr`, each with a variant with FMA and one without. The scalar `p0` names run `cr`,
-which is faster in scalar code; their SPMD versions keep `p0`, which is faster there (M4 and
-Zen 5). -/
+/-- `p0` and `cr`, each with a variant with FMA and one without: a table of cells
+(`Mathri.Lgamma.F64.Quick`) on `-1.59 < x < 2.4`, with a rounding test (`cr`) or, away from the
+zeros, without (`p0`), in front of the same cold program for every input. -/
 def lgamma : Fam where
   F := Lgamma.lgamma64
-  ladder := [
-    rungAt (.p 0) (prog Lgamma.ofLgammaCR Lgamma.F64.CR.Gen.cr)
-      (prog Lgamma.ofLgamma Lgamma.F64.P0.Gen.p0),
-    prog Lgamma.ofLgammaCR Lgamma.F64.CR.Gen.cr]
-  ladderNoFma := [
-    rungAt (.p 0) (prog Lgamma.ofLgammaCR Lgamma.F64.CR.Gen.crNoFma)
-      (prog Lgamma.ofLgamma Lgamma.F64.P0.Gen.p0NoFma),
+  ladder := [prog Lgamma.ofLgamma Lgamma.F64.P0.Gen.p0, prog Lgamma.ofLgammaCR Lgamma.F64.CR.Gen.cr]
+  ladderNoFma := [prog Lgamma.ofLgamma Lgamma.F64.P0.Gen.p0NoFma,
     prog Lgamma.ofLgammaCR Lgamma.F64.CR.Gen.crNoFma]
 
 /-- `mathri_atan2f_cr` with FMA: a table of centres and one division in scalar code, the program it
@@ -2719,8 +2700,8 @@ def inFams : List InFam :=
    ⟨Atanpi.acospifIn, Atanpi.ofAcospifInCell Atanpi.F32.IN.RowInst.acospif_in⟩,
    ⟨Erf.erffIn, Erf.ofErffInCell Erf.F32.IN.Row.Gen.certified Erf.F32.IN.Gen.noFma⟩,
    ⟨Erfc.erfcfIn, Erfc.ofErfcfInCell Erfc.F32.IN.Row.Gen.certified Erfc.F32.IN.Gen.noFma⟩,
-   ⟨Tgamma.tgammafIn, Tgamma.ofTgammafInCell Tgamma.F32.IN.Gen.certified Tgamma.F32.IN.Gen.noFma⟩,
-   ⟨Lgamma.lgammafIn, Lgamma.ofLgammafInCell Lgamma.F32.IN.Gen.certified⟩,
+   ⟨Tgamma.tgammafIn, Tgamma.ofTgammafInCell Tgamma.F32.IN.Gen.certifiedFull Tgamma.F32.IN.Gen.noFma⟩,
+   ⟨Lgamma.lgammafIn, Lgamma.ofLgammafInCell Lgamma.F32.IN.Gen.certified Lgamma.F32.IN.Gen.noFma⟩,
    ⟨Cbrt.cbrtfIn, Cbrt.ofCbrtfIn Cbrt.F32.IN.Gen.certified Cbrt.F32.IN.Gen.noFma⟩,
    ⟨Rsqrt.rsqrtfIn, Rsqrt.ofRsqrtfIn Rsqrt.F32.IN.Gen.certified⟩,
    ⟨Exp2.exp2In, Exp2.ofExp2In Exp2.F64.IN.Gen.certified Exp2.F64.IN.NoFma.certified⟩,
@@ -3636,8 +3617,8 @@ def anyModesIn : List AnyModeIn :=
    Atanpi.F32.IN.RowInst.acospifAny,
    Erf.F32.IN.Row.Gen.any, Erf.F32.IN.Gen.anyNoFma,
    Erfc.F32.IN.Row.Gen.any, Erfc.F32.IN.Gen.anyNoFma,
-   Tgamma.F32.IN.Gen.any, Tgamma.F32.IN.Gen.anyNoFma,
-   Lgamma.F32.IN.Gen.any,
+   Tgamma.F32.IN.Gen.anyFull, Tgamma.F32.IN.Gen.anyNoFma,
+   Lgamma.F32.IN.Gen.any, Lgamma.F32.IN.Gen.anyNoFma,
    Cbrt.F32.IN.Gen.any, Cbrt.F32.IN.Gen.anyNoFma, Rsqrt.F32.IN.Gen.any,
    Cbrt.F64.IN.Gen.any, Cbrt.F64.IN.Gen.anyNoFma,
    Rsqrt.F64.IN.Gen.any, Rsqrt.F64.IN.Gen.anyNoFma]

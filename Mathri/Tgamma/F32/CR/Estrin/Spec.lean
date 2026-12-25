@@ -82,11 +82,12 @@ theorem poleIn_dom {x : Binary32} (h : poleIn x) :
     have b2 : n - cellQ i < 1 := by exact_mod_cast a2
     exact hne (by exact_mod_cast (by omega : n = cellQ i))
 
-/-- **The kernel** in a cell: relative accuracy `2^-48`. -/
+/-- **The kernel** in a cell: relative accuracy `2^-48`; `|Γ(x)| ≥ 2^-9` there. -/
 theorem tgKer_spec {T : List (BitVec 64)} {G : TMod} {near : List (ℕ × ℕ)} {g : Fn1}
     (h : TgEstOK T G near g) {x : Binary32} (hin : poleIn x) :
     Fin64 (tgKer T x) ∧ |val (tgKer T x)| ≤ 2 ^ 41 ∧
-      |val (tgKer T x) - Real.Gamma (F32.val x)| ≤ 1 / 2 ^ 48 * |Real.Gamma (F32.val x)| := by
+      |val (tgKer T x) - Real.Gamma (F32.val x)| ≤ 1 / 2 ^ 48 * |Real.Gamma (F32.val x)| ∧
+      1 / 2 ^ 9 ≤ |Real.Gamma (F32.val x)| := by
   obtain ⟨hx, hd, hrf, hrv, hq, hne, hp⟩ := pole_red hin
   have hi := hin.1
   have hside := side_iff hi
@@ -193,7 +194,7 @@ theorem tgKer_spec {T : List (BitVec 64)} {G : TMod} {near : List (ℕ × ℕ)} 
       _ ≤ _ := mul_le_mul_of_nonneg_left hΓlo (by norm_num)
   have h5 : (7 / 2 ^ 51 + 2 / 2 ^ 53 + 1 / 2 ^ 100 : ℝ) * |Γx| ≤ 1 / 2 ^ 48 * |Γx| :=
     mul_le_mul_of_nonneg_right (by norm_num) (abs_nonneg _)
-  linarith only [h1, hgq, ye, h3, h4, h5]
+  exact ⟨by linarith only [h1, hgq, ye, h3, h4, h5], hΓlo⟩
 
 /-- **`mathri_tgammaf_cr` in every mode**, from the checks, the axiom's statement and the program
 `g` of every mode. -/
@@ -221,7 +222,7 @@ theorem tgEst_spec {T : List (BitVec 64)} {G : TMod} {near : List (ℕ × ℕ)} 
     swap
     · exact g1 x hx hreg
     obtain ⟨-, x18, x1, x2, xint⟩ := poleIn_dom hi
-    obtain ⟨yf, y40, ye⟩ := tgKer_spec h hi
+    obtain ⟨yf, y40, ye, -⟩ := tgKer_spec h hi
     have hB : Mathri.TMD.tgB (F32.val x) = 1 / 2 ^ 48 := by
       unfold Mathri.TMD.tgB
       rw [ite_eq_right (not_lt.2 x18.le), ite_eq_left ⟨x1, x2⟩]

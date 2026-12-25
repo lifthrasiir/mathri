@@ -57,9 +57,9 @@ def gStir (c : ℕ × ℕ × ℕ) (a r plus : ℕ) (ly : List ℕ) : Gen (List �
   let lt ← Gen.emit (.ltu s2 k256)
   let m ← Gen.emit (.sel lt s2 k256)
   let rl ← gShrVar c ρ2 m 8
-  let u ← gFmul c c.2.2 rl rl
+  let u ← gFmulC c c.2.2 rl rl
   let H ← gFhor c stirTab c.2.2 c.2.2 u 0 18
-  let S ← gFmul c c.2.2 rl H
+  let S ← gFmulC c c.2.2 rl H
   let half ← gShr c ly 0 1 8
   let K0 ← constLimbs hl2piW.toNat 8
   let K ← gSAdd c K0 S
@@ -292,7 +292,7 @@ theorem gStir_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {a r plus : ℕ} 
     rw [hud, fmul_sign, hrabs]
     simp only [hrpos, decide_false, Bool.xor_self, Bool.false_eq_true, ↓reduceIte]
     exact Int.natCast_nonneg _
-  refine Spec.gen_step (gFmul_spec ρ₀ (c := c) (sz := c.2.2) (az := rl) (H := rl) (z := rz)
+  refine Spec.gen_step (gFmulC_spec ρ₀ (c := c) (sz := c.2.2) (az := rl) (H := rl) (z := rz)
       (h := rz)
       (by
         rw [hrabs]
@@ -319,7 +319,7 @@ theorem gStir_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {a r plus : ℕ} 
   set H := fhor u F64.CR.AccData.stir with hHd
   have hHb : H.natAbs < 2 ^ 250 := by rw [hHd]; exact lt_of_le_of_lt (fhor_abs_le hu192 _) hsb
   clear_value H
-  refine Spec.gen_step (gFmul_spec ρ₀ (c := c) (sz := c.2.2) (az := rl) (H := Hl) (z := rz) (h := H)
+  refine Spec.gen_step (gFmulC_spec ρ₀ (c := c) (sz := c.2.2) (az := rl) (H := Hl) (z := rz) (h := H)
       (by
         rw [hrabs]
         refine lt_of_lt_of_le (Nat.mul_lt_mul_of_lt_of_lt hrN188 hHb) ?_

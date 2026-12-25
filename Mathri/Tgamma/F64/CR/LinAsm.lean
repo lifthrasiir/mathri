@@ -3,7 +3,7 @@
 which leaves `V` (`log |Γ(x)|·2^192`) as a signed value in 8 limbs, then `tgCellA` on its sign and
 magnitude (`gTgCell`); `tgAccWordIR` is that program in MathriIR.
 
-`tgAccIR D` is the accurate path, the engine `Mathri.Lgamma.lgEngineIR` continued by it: it
+`tgAccIR D` is the accurate path, the engine `Mathri.Lgamma.lgEngineC` continued by it: it
 computes `tg_accurate_word D w r wt` (`tgAccIR_eval`) and has no `fail` node (`tgAccIR_fails`).
 -/
 module
@@ -96,20 +96,20 @@ def tg_accurate_word (D : Pow.PAccData) (w r wt : ℕ) : ℕ := tgCellA D (lgV D
 
 /-- `tg_accurate_word` in MathriIR, on the input words of the engine (`Mathri.Lgamma.LgEnv`). -/
 def tgAccIR (D : Pow.PAccData) (Γ : List Ty) : Exp Γ .u64 :=
-  lgEngineIR D fun P => tgAccWordIR D (P >>= fun o => pure o.1) Γ
+  lgEngineC D (tgAccWordIR D (gEngIn >>= fun o => pure o.1) _)
 
 theorem tgAccIR_fails (pool : ℕ → FloatLib.Floats.Binary32) (D : Pow.PAccData) {Γ : List Ty}
     (ρ : Env Γ) : (tgAccIR D Γ).failsP pool ρ = false :=
   Exp.failsP_of_hasFail pool _
-    (lgEngineIR_hasFail D _ fun _ => Lin.compile_nf _ (fun _ _ h => h) _ _ _) ρ
+    (lgEngineC_hasFail D _ (Lin.compile_nf _ (fun _ _ h => h) _ _ _)) ρ
 
 /-- `hV` follows from `lgL_spec` in `tgamma`'s range: `tgV_lt`. -/
 theorem tgAccIR_eval (pool : ℕ → FloatLib.Floats.Binary32) {D : Pow.PAccData} (hD : LgData D)
     {Γ : List Ty} (ρ : Env Γ) {w r wt lx lt : ℕ} (hρ : LgEnv ρ w r wt lx lt)
     (hin : LgIn w r wt lx lt) (hV : |(lgV D w r wt).1| < 2 ^ 202) :
     (tgAccIR D Γ).evalP pool ρ = ow (tg_accurate_word D w r wt) := by
-  refine lgEngineIR_eval pool hD _ ρ hρ hin _ fun P hP => ?_
-  refine tgAccWordIR_eval pool hD.lin ρ hV (Spec.bind hP fun o => ?_)
+  refine lgEngineC_eval pool hD _ ρ hρ hin _ fun ρ' hP => ?_
+  refine tgAccWordIR_eval pool hD.lin ρ' hV (Spec.bind hP fun o => ?_)
   exact Spec.pure fun _ h => h.1
 
 /-- Below `2^53` in magnitude the engine's exponent is `0`. -/

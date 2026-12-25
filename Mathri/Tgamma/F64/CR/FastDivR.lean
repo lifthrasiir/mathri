@@ -27,7 +27,7 @@ def ddDivR (nf : Bool) (nh nl dh dl : Binary64) : Binary64 × Binary64 :=
   let e := pdTP nf q dh p
   (q, (((nh - p) - e) + nl - q * dl) * r)
 
-private theorem fd_one :
+theorem fd_one :
     Fin64 (fw 0x3ff0000000000000) ∧ val (fw 0x3ff0000000000000) = 1 := by
   have d : decodes 0x3ff0000000000000 1 = true := by decide +kernel
   obtain ⟨f, v⟩ := of_decodes d
@@ -35,7 +35,7 @@ private theorem fd_one :
   exact ⟨f, v⟩
 
 /-- A product by the reciprocal `r` of `B`, rounded: within `2^-52·(1 + 1/100)` of `z/B`. -/
-private theorem fd_qr {z r B m : ℝ} (hr : |r - 1 / B| ≤ 1 / 2 ^ 53 * (1 + 1 / 2 ^ 500) * |1 / B|)
+theorem fd_qr {z r B m : ℝ} (hr : |r - 1 / B| ≤ 1 / 2 ^ 53 * (1 + 1 / 2 ^ 500) * |1 / B|)
     (hm : |m - z * r| ≤ 1 / 2 ^ 53 * |z * r| + 1 / 2 ^ 1000)
     (hz : 1 / 2 ^ 500 ≤ |z / B|) : |m - z / B| ≤ 201 / 100 / 2 ^ 53 * |z / B| := by
   have h0 := abs_nonneg (z / B)

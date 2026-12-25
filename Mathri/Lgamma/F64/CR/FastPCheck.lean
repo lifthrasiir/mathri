@@ -67,7 +67,7 @@ theorem cast_qS (Z : ℚ) : ∀ l : List ℚ,
   | [] => by simp [hornSum, qS]
   | b :: bs => by simp only [List.map_cons, hornSum, qS, cast_qS Z bs]; push_cast; ring
 
-private theorem cast_qW (Z : ℚ) : ∀ l : List ℚ,
+theorem cast_qW (Z : ℚ) : ∀ l : List ℚ,
     hornW (Z : ℝ) (l.map fun a : ℚ => (a : ℝ)) = (qW Z l : ℝ)
   | [] => by simp [hornW, qW]
   | b :: bs => by

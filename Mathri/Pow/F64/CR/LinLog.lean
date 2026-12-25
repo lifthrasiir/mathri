@@ -164,12 +164,14 @@ private theorem bnd_S2P {M : ℕ} (hM : M < 2 ^ 344) : 2049 * 2 ^ 320 + M < 2 ^ 
   calc 2049 * 2 ^ 320 + M < 2049 * 2 ^ 320 + 2 ^ 344 := Nat.add_lt_add_left hM _
     _ ≤ 2 ^ (32 * 11) := by norm_num
 
-/-- `S1` and `S2` of `paLog` from the words of `k + 2048`, `j` and `Z`, each in 11 limbs. -/
-def gPLog (D : PAccData) (Kw j Z : ℕ) : Gen (List ℕ × List ℕ × ℕ × ℕ) := do
+/-- `S1` and `S2` of `paLog` from the words of `k + 2048`, `j` and `Z`, each in 11 limbs, with
+`hor mask one neg a` a program of Horner's scheme on `D.C` (`gHorN`, or one that calls a C function
+per step). -/
+def gPLogG (hor : ℕ → ℕ → ℕ → List ℕ → Gen (List ℕ)) (D : PAccData) (Kw j Z : ℕ) : Gen (List ℕ × List ℕ × ℕ × ℕ) := do
   let mask ← Gen.emit (.const 0xffffffff)
   let one ← Gen.emit (.const 1)
   let w ← gW mask one D.Rn j Z
-  let H ← gHorN mask one w.2 w.1 D.C
+  let H ← hor mask one w.2 w.1
   let aq ← mulLimbs mask w.1 H
   let c11 ← Gen.emit (.const (ow 11))
   let b ← Gen.emit (.mul j c11)
@@ -183,17 +185,22 @@ def gPLog (D : PAccData) (Kw j Z : ℕ) : Gen (List ℕ × List ℕ × ℕ × �
   let S2 ← addRow mask none C Mn
   return (S1.take 11, S2.take 11, mask, one)
 
-/-- **The logarithm as a word program.** -/
-theorem gPLog_spec (ρ₀ : Env Γ₀) {D : PAccData} (hRn : ∀ i < 128, D.Rn.getD i 0 < 2 ^ 64)
-    (hLam : ∀ i < 128, D.Lam.getD i 0 < 2 ^ 340) (hH : l64HorOK D.C = true) (hHL : paHorLinOK D.C = true)
+/-- **The logarithm as a word program**, for any program of Horner's scheme. -/
+theorem gPLogG_spec (ρ₀ : Env Γ₀) {hor : ℕ → ℕ → ℕ → List ℕ → Gen (List ℕ)} {D : PAccData}
+    (hhor : ∀ (mask one neg : ℕ) (nb : Bool) (a : List ℕ), a.length = 4 →
+      Spec ρ₀ (hor mask one neg a)
+        (fun vs => Has vs mask 0xffffffff ∧ Has vs one 1 ∧ Has vs neg (ow (if nb then 1 else 0)) ∧
+          Limbs vs a ∧ lval vs a ≤ 2 ^ 120)
+        (fun r vs => Limbs vs r ∧ r.length = 10 ∧ lval vs r = l64Hor nb (lval vs a) D.C))
+    (hRn : ∀ i < 128, D.Rn.getD i 0 < 2 ^ 64) (hLam : ∀ i < 128, D.Lam.getD i 0 < 2 ^ 340)
     {Kw j Z Kv J Zv : ℕ} (hK : Kv < 2 ^ 13) (hJ : J < 128) (hZv : Zv < 2 ^ 54)
     (ha : (l64W (Zv * D.Rn.getD J 0)).1 ≤ 2 ^ 120) :
-    Spec ρ₀ (gPLog D Kw j Z) (fun vs => Has vs Kw (ow Kv) ∧ Has vs j (ow J) ∧ Has vs Z (ow Zv))
+    Spec ρ₀ (gPLogG hor D Kw j Z) (fun vs => Has vs Kw (ow Kv) ∧ Has vs j (ow J) ∧ Has vs Z (ow Zv))
       (fun o vs => Limbs vs o.1 ∧ o.1.length = 11 ∧ lval vs o.1 = (paS D Kv J Zv).1 ∧
         Limbs vs o.2.1 ∧ o.2.1.length = 11 ∧ lval vs o.2.1 = (paS D Kv J Zv).2 ∧
         Has vs o.2.2.1 0xffffffff ∧ Has vs o.2.2.2 1) := by
   have hLamJ := hLam J hJ
-  unfold gPLog
+  unfold gPLogG
   refine Spec.start fun vs0 ⟨hKw, hj, hZ⟩ => ?_
   refine Spec.emit_step (w := 0xffffffff) (fun _ _ => rfl) fun mask vs1 e1 hmask => ?_
   refine Spec.emit_step (w := 1) (fun _ _ => rfl) fun one vs2 e2 hone => ?_
@@ -201,7 +208,7 @@ theorem gPLog_spec (ρ₀ : Env Γ₀) {D : PAccData} (hRn : ∀ i < 128, D.Rn.g
     (fun vs hv => ⟨hmask.mono (by ext_tac), hone.mono hv, hj.mono (by ext_tac), hZ.mono (by ext_tac)⟩)
     fun w vs3 e3 ⟨ha1, ha2, ha3, hneg⟩ => ?_
   set aw := l64W (Zv * D.Rn.getD J 0) with haw
-  refine Spec.gen_step (gHorN_spec ρ₀ (mask := mask) (one := one) (neg := w.2) (nb := aw.2) w.1 ha2 D.C hH hHL)
+  refine Spec.gen_step (hhor mask one w.2 aw.2 w.1 ha2)
     (fun vs hv => ⟨hmask.mono (by ext_tac), hone.mono (by ext_tac), hneg.mono hv, Limbs.mono ha1 hv,
       by rw [lval_mono ha1 hv, ha3]; exact ha⟩)
     fun H vs4 e4 ⟨hH1, hH2, hH3⟩ => ?_
@@ -290,5 +297,20 @@ theorem gPLog_spec (ρ₀ : Env Γ₀) {D : PAccData} (hRn : ∀ i < 128, D.Rn.g
     split_ifs <;> ring
   · rw [lval_mono (Limbs.take hS21 11) hv, lval_take hS21, Nat.mod_eq_of_lt hS2lt, hS23]
     simp only [paS, ← haw, ← hHV, ← hMV]
+
+/-- `S1` and `S2` of `paLog` from the words of `k + 2048`, `j` and `Z`, each in 11 limbs. -/
+def gPLog (D : PAccData) (Kw j Z : ℕ) : Gen (List ℕ × List ℕ × ℕ × ℕ) :=
+  gPLogG (fun mask one neg a => gHorN mask one neg a D.C) D Kw j Z
+
+/-- **The logarithm as a word program.** -/
+theorem gPLog_spec (ρ₀ : Env Γ₀) {D : PAccData} (hRn : ∀ i < 128, D.Rn.getD i 0 < 2 ^ 64)
+    (hLam : ∀ i < 128, D.Lam.getD i 0 < 2 ^ 340) (hH : l64HorOK D.C = true) (hHL : paHorLinOK D.C = true)
+    {Kw j Z Kv J Zv : ℕ} (hK : Kv < 2 ^ 13) (hJ : J < 128) (hZv : Zv < 2 ^ 54)
+    (ha : (l64W (Zv * D.Rn.getD J 0)).1 ≤ 2 ^ 120) :
+    Spec ρ₀ (gPLog D Kw j Z) (fun vs => Has vs Kw (ow Kv) ∧ Has vs j (ow J) ∧ Has vs Z (ow Zv))
+      (fun o vs => Limbs vs o.1 ∧ o.1.length = 11 ∧ lval vs o.1 = (paS D Kv J Zv).1 ∧
+        Limbs vs o.2.1 ∧ o.2.1.length = 11 ∧ lval vs o.2.1 = (paS D Kv J Zv).2 ∧
+        Has vs o.2.2.1 0xffffffff ∧ Has vs o.2.2.2 1) :=
+  gPLogG_spec ρ₀ (fun _ _ _ _ a ha4 => gHorN_spec ρ₀ a ha4 D.C hH hHL) hRn hLam hK hJ hZv ha
 
 end Mathri.Pow

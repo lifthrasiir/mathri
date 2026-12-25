@@ -113,8 +113,22 @@ def tgStir (nf : Bool) (L : L64Words) (y : Binary64) : Binary64 × Binary64 :=
 
 /-! ## The program -/
 
-/-- `tgStir`, in the context `[y, …]`. -/
-def tgStirIR (nf : Bool) (L : L64Words) {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
+/-- The kernel of the logarithm, `l64KerNIR` on `[x, a, …]`, as a C function: several paths use it. -/
+def tgL2kIR (nf : Bool) (L : L64Words) {Γ : List Ty} :
+    Exp (.f64 :: .f64 :: Γ) (.tup [.f64, .f64]) :=
+  .call (ps := [.f64, .f64]) (if nf then "gam64_l2k_nofma" else "gam64_l2k") .hot (l64KerNIR nf L)
+    (.tcons (v# 1) (.tcons (v# 0) .tnil))
+
+theorem tgL2kIR_eval (nf : Bool) (L : L64Words) (pool : Nat → Binary32) {Γ : List Ty}
+    (x a : Binary64) (ρ : Env Γ) :
+    (tgL2kIR nf L).evalP pool (.cons x (.cons a ρ)) =
+      ((l64KerN nf L x a).1, (l64KerN nf L x a).2, ()) := by
+  rw [← l64KerNIR_eval nf L pool x a .nil]
+  simp only [tgL2kIR, Exp.evalP, Env.pushT]
+  rfl
+
+/-- `tgStir`, in the context `[y]`. -/
+def tgStirB (nf : Bool) (L : L64Words) : Exp [.f64] (.tup [.f64, .f64]) :=
   -- E: [E, y]
   .let_ (.ite (.lt64 (v# 0) (.f64 w16)) (.f64 w3) (.ite (.lt64 (v# 0) (.f64 w32')) (.f64 w4)
     (.ite (.lt64 (v# 0) (.f64 w64)) (.f64 w5) (.ite (.lt64 (v# 0) (.f64 w128)) (.f64 w6) (.f64 w7)))))
@@ -124,7 +138,7 @@ def tgStirIR (nf : Bool) (L : L64Words) {Γ : List Ty} : Exp (.f64 :: Γ) (.tup 
   -- a: [a, P, E, y], m: [m, a, P, E, y]
   (.let_ (.f64 w1024) (.let_ (.mul64 (v# 3) (v# 1))
   -- [r2, r1, m, a, P, E, y]
-  (.unpack (l64KerNIR nf L)
+  (.unpack (tgL2kIR nf L)
   -- hn: [hn, r2, r1, m, a, P, E, y]
   (.let_ (.add64 (v# 1) (v# 0))
   -- ln: [ln, hn, r2, r1, m, a, P, E, y]
@@ -164,12 +178,23 @@ def tgStirIR (nf : Bool) (L : L64Words) {Γ : List Ty} : Exp (.f64 :: Γ) (.tup 
   (.tcons (v# 1) (.tcons (.add64 (.add64 (v# 2) (v# 0))
     (.add64 (.add64 (v# 11) (v# 9)) (.add64 (v# 4) (.f64 wC0l)))) .tnil))))))))))))))))))))))))
 
+/-- `tgStir` as a C function, in the context `[y, …]`. -/
+def tgStirIR (nf : Bool) (L : L64Words) {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
+  .call (ps := [.f64]) (if nf then "gam64_stirling_nofma" else "gam64_stirling") .hot (tgStirB nf L)
+    (.tcons (v# 0) .tnil)
+
 set_option maxRecDepth 100000 in
+private theorem tgStirB_eval (nf : Bool) (L : L64Words) (pool : Nat → Binary32) (y : Binary64) :
+    (tgStirB nf L).evalP pool (.cons y .nil) = ((tgStir nf L y).1, (tgStir nf L y).2, ()) := by
+  simp only [tgStirB, Exp.evalP, Env.get, tgL2kIR_eval, hornerIR_evalP, pdTPIR_eval]
+  unfold tgStir stA2 stB stT stL stE stP
+  split_ifs <;> rfl
+
 theorem tgStirIR_eval (nf : Bool) (L : L64Words) (pool : Nat → Binary32) {Γ : List Ty}
     (y : Binary64) (ρ : Env Γ) :
     (tgStirIR nf L).evalP pool (.cons y ρ) = ((tgStir nf L y).1, (tgStir nf L y).2, ()) := by
-  simp only [tgStirIR, Exp.evalP, Env.get, l64KerNIR_eval, hornerIR_evalP, pdTPIR_eval]
-  unfold tgStir stA2 stB stT stL stE stP
-  split_ifs <;> rfl
+  rw [← tgStirB_eval nf L pool y]
+  simp only [tgStirIR, Exp.evalP, Env.pushT]
+  rfl
 
 end Mathri.Tgamma
