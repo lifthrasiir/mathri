@@ -61,7 +61,7 @@ With FMA, `mathri_erff_cr` in round-to-nearest is one table row and one polynomi
     h = x - (s - 1.5·2^19)                                      exact, |h| ≤ 1/32
     (float)(c0 + c1·h + … + c7·h^7)                             Estrin's scheme with FMA
 
-The table has 125 rows of 8 words. The one comparison `i < 125` also sends NaN, `±∞` and the large inputs away. They, and every input in the other rounding modes, run the program of the section above as a cold function (`erff_cr_slow`; the work version `mathri_erff_cr_all`). The FMA-free build keeps that program alone.
+The table has 125 rows of 8 words. The one comparison `i < 125` also sends NaN, `±∞` and the large inputs away. They, and every input in the other rounding modes, go to the function `erff_cr_shell`: `±(1 - 2^-40)` rounded for `|x| ≥ 2009/512` (`Mathri.Erf.erffShellFn`), and elsewhere the program of the section above (`erff_cr_slow`; the work version `mathri_erff_cr_all`). The FMA-free build keeps that program alone.
 
 There is no list of exceptions and no new axiom. The kernel is within `2^-50` of `erf x`, relative, inside the margin of `Mathri.TMD.erff_cell`; the inputs which that axiom lists are run one by one by the kernel of Lean, and give what the program above gives. Around `0` the row is odd but for terms of `2^-1000` that keep the sign of `-0`, and its bound is relative down to the least subnormal (`Row0`).
 
@@ -73,13 +73,29 @@ Its effect, on a cloud virtual machine with an Intel Xeon at 2.1 GHz (AVX-512; c
 | --- | ---: | ---: | ---: |
 | `erff` | 41.0 / 12.7 | 54.6 / 15.0 | 29.2 / 7.4 |
 
-The SPMD versions run the program for every input alone: a lane that leaves the new path would run it by itself, and outside round-to-nearest every lane would.
+The SPMD versions run the program for every input alone: near `0`, where half the binary32 numbers lie, its polynomial costs less than a table row in every lane.
 
 The printed C agrees with CORE-MATH on all 2<sup>32</sup> inputs in round-to-nearest.
 
-## The `pN` programs
+## `_p2`, `_p16` and `_in` with FMA
 
-`mathri_erff_p2` and `mathri_erff_p16` evaluate `erf |x|` in binary32 arithmetic (`Mathri/Erf/F32/PnFn.lean`), each with an FMA program (one `fma` per Horner step) and an FMA-free one, on `a = |x|`:
+With FMA, `mathri_erff_p2` and `mathri_erff_p16` (`Mathri.Erf.F32.P2.Row.Gen`, `P16.Row.Gen`, written by [`tools/gen_erf_row32.py`](../tools/gen_erf_row32.py)) read the cell as `_cr` does, but compute in binary32:
+
+    s = x + 1.5·2^19,  i = word(s) - (word(1.5·2^19) - 62)      the cell centred on (i - 62)/16, i < 125
+    h = x - (s - 1.5·2^19)                                      exact, |h| ≤ 1/32
+    p2:   ((c3·h + c2)·h + c1)·h + c0                           three FMAs
+    p16:  c1·h + c0                                             on the same table
+    otherwise ±1, or x for NaN
+
+The table has 125 rows of 4 binary32 words for both signs of `x`: no absolute value, no sign to put back. The row at zero is `-0, c1, -2^-100, c3`: its signs give `±0` at `±0`, and it is accurate relative to `x` down to the least subnormal (`Mathri.Erf.cub0_spec`). A certificate (`Mathri.Erf.cell32OK`) adds the rounding errors of the scheme in binary32 (`Mathri.Erf.Tr.bnd32`) to the distance of its polynomial to a Taylor polynomial of `erf`, on 1 to 64 pieces of the cell. There is no axiom. Outside round-to-nearest both run `mathri_erff_cr`, as before.
+
+`mathri_erff_in` (`Mathri.Erf.F32.IN.Row.Gen`) takes the binary64 kernel value `y` of `_cr` in round-to-nearest, for `2^-124 ≤ |x| < 125/32`, and the neighbour test of binary32 ([optimizing.md](optimizing.md)): `lo = (float)(y - w)`, `hi = (float)(y + w)`. What passes is proved without an axiom. From `2009/512` on the ends are constants (`Mathri.Erf.erffInShellFn`); what fails the test (2^-22 of the inputs), the other inputs and the other modes take the interval program [below](#interval-version), `mathri_erff_in_full`.
+
+Horner's scheme needs no `h²` alone: for the tiny inputs `h²` is subnormal, which costs an x86 processor a microcode assist.
+
+## The `pN` programs without FMA
+
+Without FMA, `mathri_erff_p2` and `mathri_erff_p16` evaluate `erf |x|` in binary32 arithmetic (`Mathri/Erf/F32/PnFn.lean`), on `a = |x|`:
 
     a < 0x1.f64p1:  j = ⌊8a + 1/2⌋            0 below 1/16, else from the word: ((mantissa + 2^23) >> (146 - exponent) + 1) >> 1
                     h = a - j/8               exact, |h| ≤ 1/16
