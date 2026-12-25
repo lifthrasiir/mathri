@@ -1,0 +1,42 @@
+# `mathri_erfinv_*` and `mathri_erfinvf_*`: the inverse of `erf`
+
+`erfinv(x) = erf⁻¹(x)` for `|x| < 1` (`Mathri/Erfinv/Spec.lean`): `±0` give `±0`, `±1` give `±∞` (division by zero), `|x| > 1`, `±∞` and NaN give NaN (invalid, but for NaN). No input overflows: `|erf⁻¹ x|` is below 4 on binary32 and below 6 on binary64.
+
+| Name | Promise | Theorem | Axioms |
+|---|---|---|---|
+| `mathri_erfinvf_pN`, `N ≥ 0` | within 2<sup>N</sup> ulp | `Mathri.Erfinv.F32.P0.Gen.p0` | none |
+| `mathri_erfinv_pN`, `N ≥ 2` | within 2<sup>N</sup> ulp | `Mathri.Erfinv.F64.P2.Gen.p2` | none |
+
+There is no `_cr` and no `_in`: no search has decided the hard cases. The binary64 names start at `_p2` because no more accurate program is proved. Not timed yet.
+
+`erfcinv` ([erfcinv.md](erfcinv.md)) and `ndtri` ([ndtri.md](ndtri.md)) run the same two kernels.
+
+## The program
+
+The binary64 program (`Mathri/Erfinv/F64/Fn.lean`) has no FMA and serves both ladders:
+
+    |x| < 1/2:         z = x·x - 1/8,  y = x·(c₀ + z·(c₁ + … + z·c₂₀))
+    1/2 ≤ |x| < 1:     u = 1 - |x|                         exact
+                       s = -log u                          log_p0 without FMA
+                       v = s·2^(2-e) - C                   the product exact
+                       y = c₀ + v·(c₁ + … + v·c₁₂),        with the sign of x
+
+In the tail `y = erfc⁻¹(e^(-s))` grows like `√s`, so that a few cells cover every `u` down to `2^-1074`, which `erfcinv` needs: 8 a binade of `s`, 88 from `1/2` to `1024`, a row of 16 words each. The top bits of the word of `s` are the index. `C` is close to the middle of its cell, moved until `erfc⁻¹(e^(-κC))` is all but a binary64: `c₀` then has almost no error of its own.
+
+The binary32 function is the binary64 one between two conversions, so that one rounding matters.
+
+## The proof
+
+Nothing here needs a bound of `erf⁻¹` itself: `erf⁻¹` is the solution of a differential equation (`Mathri/Erfinv/Ode.lean`). For a polynomial `p` for `erfc⁻¹(e^(-κ(C + v)))` on `|v| ≤ r` put
+
+    W(v) = 2/(κ√π) · p'(v) · e^(κ(C + v) - p(v)²),        W' = W · D/p',   D = p'' + κp' - 2pp'²
+
+`W = 1` for the exact solution. `D` is a polynomial with rational coefficients, whose size on the cell a sum of absolute values bounds: `W` stays near its value at one point. And `erfc(p(v)) - e^(-κ(C + v))` has the derivative `κe^(-κ(C + v))·(1 - W)`; integrated from the right end of the cell, where it is known, its relative error does not grow, however wide the cell. So a cell needs two numbers at one point, `erfcx(p(r))` and `e^(κ(C + r) - p(r)²)`, from the enclosures of `Mathri.Real.erfcxChk` and FloatLib. FloatLib's Lipschitz bound of `erf⁻¹` turns the error of `erfc(p(v))` into one of `p(v)`. The center is the case `κ = 0`, from the value at 0.
+
+These polynomials (degree 20, coefficients of 110 bits; the center has 44 odd terms) are within 2<sup>-59</sup>; they are only in the certificates. `Mathri/Erfinv/F64/Kernel.lean` compares the program's words with them coefficient by coefficient and adds the roundings and the logarithm's ulp: 3.4 · 2<sup>-53</sup> relatively in the center, 3.95 · 2<sup>-53</sup> in the tail, hence 4 ulp.
+
+`tools/gen_erfinv.py` writes `Mathri/Erfinv/F64/Data.lean` and the certificates `Mathri/Erfinv/F64/Cert/*.lean`, about 20 s each for the kernel.
+
+## Tests
+
+`tests/ext_erfinv.c` compares every name, scalar and SPMD, in the four rounding modes with Newton's method on MPFR's `erf` and `erfc` (`tests/ext_erfinv.h`), on random inputs, at the cuts of the domain and on the special inputs.
