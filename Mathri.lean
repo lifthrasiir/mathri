@@ -2694,6 +2694,7 @@ public import Mathri.Hypot.Promise
 public import Mathri.Hypot.Spec
 public import Mathri.IR
 public import Mathri.IR.Cold
+public import Mathri.IR.Far
 public import Mathri.IR.IntervalN
 public import Mathri.IR.IntervalFails
 public import Mathri.IR.Lin
