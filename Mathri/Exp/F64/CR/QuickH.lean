@@ -135,9 +135,9 @@ theorem quickSqueeze {a b : Binary64} {α β V Y : ℝ} (fb : Fin64 b)
   linarith only [e, a1, a2, b1, b2]
 
 /-- The inputs of a first stage, `Lo ≤ |x| < Hi`; `slow` on the others. -/
-theorem quickShell_ge {lo hi : BitVec 64} {Lo Hi : ℝ} (h1 : 2 ^ 52 ≤ lo.toNat)
+theorem quickShell_ge {α : Type} {lo hi : BitVec 64} {Lo Hi : ℝ} (h1 : 2 ^ 52 ≤ lo.toNat)
     (h2 : lo.toNat ≤ hi.toNat) (h3 : hi.toNat < 2047 * 2 ^ 52) (hLo : wordAbs lo.toNat = Lo)
-    (hHi : wordAbs hi.toNat = Hi) (fast slow : Binary64 → Binary64) (x : Binary64) :
+    (hHi : wordAbs hi.toNat = Hi) (fast slow : Binary64 → α) (x : Binary64) :
     Fin64 x ∧ Lo ≤ |val x| ∧ |val x| < Hi ∧ quickShellF lo hi fast slow x = fast x ∨
       quickShellF lo hi fast slow x = slow x := by
   unfold quickShellF
@@ -156,9 +156,9 @@ theorem quickShell_ge {lo hi : BitVec 64} {Lo Hi : ℝ} (h1 : 2 ^ 52 ≤ lo.toNa
   · exact .inr rfl
 
 /-- `slow` outside a first stage's range. -/
-theorem quickShell_out {lo hi : BitVec 64} {Lo Hi : ℝ} (h1 : 2 ^ 52 ≤ lo.toNat)
+theorem quickShell_out {α : Type} {lo hi : BitVec 64} {Lo Hi : ℝ} (h1 : 2 ^ 52 ≤ lo.toNat)
     (h2 : lo.toNat ≤ hi.toNat) (h3 : hi.toNat < 2047 * 2 ^ 52) (hLo : wordAbs lo.toNat = Lo)
-    (hHi : wordAbs hi.toNat = Hi) (fast slow : Binary64 → Binary64) {x : Binary64}
+    (hHi : wordAbs hi.toNat = Hi) (fast slow : Binary64 → α) {x : Binary64}
     (hx : Fin64 x → |val x| < Lo ∨ Hi ≤ |val x|) : quickShellF lo hi fast slow x = slow x :=
   (quickShell_ge h1 h2 h3 hLo hHi fast slow x).resolve_left fun h =>
     (hx h.1).elim (fun a => absurd h.2.1 (not_le.2 a)) (fun a => absurd h.2.2.1 (not_lt.2 a))

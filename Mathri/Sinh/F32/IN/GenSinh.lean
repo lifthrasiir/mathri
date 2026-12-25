@@ -1,0 +1,51 @@
+/-
+`mathri_sinhf_in` with FMA, the strict enclosure of `sinh x` in every rounding mode: in round-to-nearest-even
+the kernels of `mathri_sinhf_cr` with the binary32 neighbour test (`Mathri.Sinh.F32.IN.Tab`), in front of
+the earlier program (`InstRN.sinhf_in`), and in the other modes the CellPoly program of
+`Mathri.Sinh.F32.IN.Inst`, whose `sinhf_in` is the variant without FMA.
+-/
+module
+
+public import Mathri.F32.DualIn
+public import Mathri.Promise.AnyModeIn
+public import Mathri.Sinh.F32.CR.HypData
+public import Mathri.Sinh.F32.IN.Inst
+public import Mathri.Sinh.F32.IN.Tab
+public import Mathri.Sinh.Promise
+
+@[expose] public section
+
+namespace Mathri.Sinh.F32.IN.GenSinh
+
+open Mathri.Sinh
+
+/-- The program in round-to-nearest-even. -/
+def tab : Mathri.IR.Fn1I := Tab.hypInFn Tab.SC false InstRN.sinhf_in.fn "sinhf_in_full" "mathri_sinhf_in"
+
+theorem tabSpec : SinhSpec32In tab.run :=
+  Tab.sinhInTab_spec Tab.SC_ok InstRN.sinhf_in.sound _ _
+
+/-- The program. -/
+def fn : Mathri.IR.Fn1I := F32.dualInFn "mathri_sinhf_in" tab Inst.S.cell
+
+theorem spec (m : Mathri.IR.Mode) : SinhSpec32In (fn.runM m) :=
+  F32.dualInFn_spec _ _ tabSpec (fun m _ => Inst.S.cellSpec m) m
+
+def certified : CertifiedSinhfIn where
+  fn := fn
+  theorem_ := "Mathri.Sinh.F32.IN.GenSinh.certified"
+  sound := fn.runM_nearest ▸ spec .nearest
+
+/-- `mathri_sinhf_in` with FMA in every rounding mode. -/
+def any : AnyModeIn where
+  F := sinhfIn
+  onRun f := SinhSpec32In f
+  promise_iff f := by
+    show SinhSpec32In f.run ↔ SinhSpec32In (f.runM .nearest)
+    rw [f.runM_nearest]
+  fn := fn
+  implThm := "Mathri.Sinh.F32.IN.GenSinh.certified"
+  anyMode := spec
+  theorem_ := "Mathri.Sinh.F32.IN.GenSinh.spec"
+
+end Mathri.Sinh.F32.IN.GenSinh

@@ -1,35 +1,28 @@
 /-
-`mathri_log_in`, the enclosure of the binary64 `log` under the axiom `Mathri.TMD.log_in_tmd`
-(`Mathri.Log.lnInFn_spec`): the kernel and the data of `mathri_log_cr` (`Mathri.Log2.F64.Inst`),
-the accurate path with the truncating output (`log_accurate_in`), with FMA, and without (`inNoFma`:
-log2's kernel and the product by `log 2` without FMA, as in `cr`'s FMA-free variant).
+`mathri_log_in`, the strict enclosure of the binary64 `log`: the kernel of `mathri_log_cr`'s first stage
+with the neighbour test (`Mathri.Log.lfInQFn`), and `Mathri.Log.F64.IN.Inst.full` as the slow path, which
+alone needs the axiom `Mathri.TMD.log_in_tmd`.
 -/
 module
 
-public import Mathri.Log.F64.Inst
-public import Mathri.Log.F64.IN.Spec
-public import Mathri.Log.F64.IN.LinAcc
+public import Mathri.Log.F64.IN.Quick
+public import Mathri.Log.F64.KerData
+public import Mathri.Log.F64.IN.Inst
 
 @[expose] public section
 
 namespace Mathri.Log.F64.IN.Gen
 
-open Mathri.Log Mathri.Log2 Mathri.F64 Mathri.Log2.F64.Data Mathri.Log2.F64.Inst
+open Mathri.Log Mathri.Log Mathri.Log.F64.CR
 
 set_option maxRecDepth 100000 in
-theorem accIn : LnInAccSpec (lnAccInF D) := fun _ hx hpos h1 =>
-  lnAccInCall_spec inst accOK linOK Mathri.TMD.log_in_tmd hx hpos h1
+/-- At `x = 1`, whose result is exact, the neighbour test fails. -/
+theorem one : lfInOneOK true FastData.P = true := by decide +kernel
 
 /-- The enclosure. -/
 def certified : CertifiedLogIn where
-  fn := lnInFn false W (lnAccInCall D) "mathri_log_in"
+  fn := lfInQFn true FastData.P Inst.full.fn "log_in_full" "mathri_log_in"
   theorem_ := "Mathri.Log.F64.IN.Gen.certified"
-  sound := lnInFn_spec false inst (lnAccInCall_ir D) accIn _
-
-/-- The FMA-free variant: the kernel and the product by `log 2` without FMA. -/
-def inNoFma : CertifiedLogIn where
-  fn := lnInFn true W (lnAccInCall D) "mathri_log_in"
-  theorem_ := "Mathri.Log.F64.IN.Gen.inNoFma"
-  sound := lnInFn_spec true inst (lnAccInCall_ir D) accIn _
+  sound := lfInQFn_log FastData.all KerData.width one Inst.full.sound _ _
 
 end Mathri.Log.F64.IN.Gen

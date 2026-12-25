@@ -26,9 +26,13 @@ On an Apple M4, measured as in [timings.md](timings.md) on `|x|` for the `|x| �
 | `mathri_log_in_x4` | 128 / 17.1<br>(149 / 23.3) | 210 / 52.9<br>(233 / 58.4) | 209 / 52.8<br>(232 / 58.4) | 209 / 52.7<br>(233 / 58.4) |
 | `mathri_log_in_x8` | 160 / 16.0<br>(195 / 20.7) | 261 / 33.0<br>(294 / 37.3) | 261 / 32.8<br>(296 / 37.4) | 261 / 33.0<br>(295 / 37.4) |
 
-Against `mathri_log2_p0` and `_cr` the product by `log 2` costs about 2–3 cycles of latency; `mathri_log_p1` runs the same program as `mathri_log2_p1`, with other constants.
+The M4 cells of `mathri_log_p0`, `_p1` (and the names above it) and `_in`, and those of `_cr` in the directed modes, with FMA were taken before [the programs they now run](#the-tiers-and-in-on-the-fast-paths-kernel).
+
+In the FMA-free programs the product by `log 2` costs about 2–3 cycles of latency against `mathri_log2_p0` and `_cr`; `mathri_log_p1` runs the same program as `mathri_log2_p1`, with other constants.
 
 ## Programs
+
+With FMA the public names run [`p20`, `p2`, `p0`](#the-tiers-and-in-on-the-fast-paths-kernel) and [`cr`](#the-fast-path-of-cr). This section is on the programs behind them: the slow paths, the FMA-free programs, and the work versions.
 
 Both functions run a kernel of the binary64 `log2` ([log2.md](log2.md)) up to its result `h + l ≈ log2 x`, and multiply it by `log 2` as a double-double `LH + LL` (`Mathri/Log/F64/Fn.lean`):
 
@@ -63,6 +67,50 @@ Both functions run a kernel of the binary64 `log2` ([log2.md](log2.md)) up to it
 | libm `log` | 49.8 / 35.6 | | | |
 
 `p3` gains 11% in latency and 28–38% in throughput over the FMA-free `p1` at every width, so without FMA the scalar and the SPMD `p3` names run it, and the `p26` names the FMA-free `p26` (`Mathri.Registry.log`, `ladderNoFma`).
+
+## The tiers and `in` on the fast path's kernel
+
+With FMA, `mathri_log_p0`, `mathri_log2_p0`, `mathri_log10_p0` and the three `_in` run the kernel of the next section, on its own in [`FastKer.lean`](../Mathri/Log/F64/CR/FastKer.lean): `h + l` within `cE·2^-53·v² + 2^-70·|h|` of the logarithm on every normal `x ≠ 1` (`lfCore_near`). None of these fast paths needs an axiom.
+
+* **`p0`** returns `h + l`. The special inputs are in line, and a positive subnormal `x` goes to the previous whole program, a cold function (`Mathri.Log.lfP0Fn_spec`, [`P0/Quick.lean`](../Mathri/Log/F64/P0/Quick.lean)). That leaves an error of half an ulp and at most a few hundredths; the largest one measured prints as 0.5000 ulp.
+* **`in`** adds a neighbour test ([`F64/NbrS.lean`](../Mathri/F64/NbrS.lean)) in place of the rounding test (`Mathri.Log.lfInQFn_spec`, [`IN/Quick.lean`](../Mathri/Log/F64/IN/Quick.lean)):
+
+        w  = 2^i·(1 - 2^-13) - cE·2^-53·v²                 2^i half a unit of h
+        lo = h + (l - w),  hi = h + (l + w)
+        [lo, hi] if they are adjacent, with one sign and exponent, else the whole program
+
+  The logarithm lies in `[lo, hi]`, and two adjacent binary64 numbers around it are its directed roundings. The test fails on about 2<sup>-12</sup> of the inputs and where `cr`'s would, `x = 1` and the powers of the base included. The previous `_in`, which rests on the `_in_tmd` axiom, is the slow path. In the directed modes `_cr` takes its result from `_in`, and gains with it.
+
+`p2` and `p20` are one program with two polynomials (`Mathri.Log.lnFn`, [`PnKer.lean`](../Mathri/Log/F64/PnKer.lean)), on 512 intervals of `z` and one table a base of 8 KB:
+
+    w  = fma(z, R[j], -1),  w2 = w·w                   |w| ≤ 1/1010
+    s  = fma(k, C, T[j])                               C = RN(log_b 2)
+    a  = fma(w, C0, s)                                 s + w in base e
+    p2:  q = fma(w2, fma(w, C4, C3), fma(w, C2, C1))
+    p20: q = fma(w, C2, C1)
+    fma(w2, q, a)
+
+* `R[j]` is searched among the multiples of 2<sup>-27</sup> near the middle of `1/z` for one whose `-log_b R[j]` is within 2<sup>-61</sup> of itself of a binary64, `T[j]`: with no second word the table still costs no error, which leaves the roundings of `s`, `C`, `w`, `a` and the result, under 3.9u·|log_b x| (`lnFast_spec`).
+* On the interval of `1`, `R = 1` and `T = 0`: `w = z - 1` exactly. On every other, `|w| ≤ 1.01·|log z|`, which keeps the bound relative for `k = 0` (`lnEntryOK`, checked by the kernel for the 512 rows).
+* The polynomials are within 2<sup>-54.8</sup> and 2<sup>-33.3</sup> of `log(1 + w)/(L·w)` (`lnPoly`, `interval`). `p2` is within 4 ulp and `p20` within 2<sup>20</sup> ulp, with no axiom; the largest errors measured over the three bases are 2.69 ulp (just below 10 in `log10`, where the ulp halves; 1.92 ulp in `log`) and 2<sup>19.1</sup> ulp.
+* The slow path is in line and its branch carries no hint: with one, gcc keeps the loads of the constants ahead of the branch instead of folding them into the FMAs, which cost 10% of the scalar throughput.
+
+[`tools/synth_log64_pn.py`](../tools/synth_log64_pn.py) writes the data of the three bases (`PnTab.lean`, `P2/Data.lean`, `P20/Data.lean` of each family). They replace `p3` and `p26` (`p4` and `p27` in `log10`), which stay as work versions and in the FMA-free ladder; so does `mathri_log_p1`, no faster than the new `p0`. `mathri_log2_p1` stays on x86 (`ladderX86`).
+
+On a cloud machine (Intel Xeon, 2.1 GHz TSC, AVX-512, gcc 13.3 with `-O3 -march=native`; not the M4 of the tables above), by `tests/bench_table.c`, latency / throughput in ns of the public names before and after, in round-to-nearest, the minimum of ten rounds or more, half of them in another link order. Cells of a program that did not change (`_cr`, `mathri_log2_p1`) move by up to 9%, so smaller differences are not settled. clang 18 gives the same picture:
+
+| | scalar | x2 | x4 | x8 |
+|---|---|---|---|---|
+| `mathri_log_p20` | 14.6 / 3.20 → 11.2 / 2.98 | 15.7 / 2.12 → 12.9 / 1.89 | 21.4 / 1.63 → 18.9 / 1.44 | 24.5 / 1.42 → 23.3 / 1.24 |
+| `mathri_log_p3` | 14.3 / 3.16 → 12.8 / 3.07 | 16.1 / 2.20 → 14.7 / 2.07 | 21.7 / 1.58 → 20.0 / 1.40 | 24.7 / 1.40 → 23.6 / 1.33 |
+| `mathri_log_p1` | 17.1 / 3.67 → 16.4 / 3.92 | 18.5 / 2.68 → 17.1 / 2.70 | 24.4 / 2.02 → 21.2 / 1.97 | 29.4 / 1.89 → 28.4 / 1.85 |
+| `mathri_log_p0` | 16.3 / 5.01 → 16.5 / 3.81 | 25.8 / 5.20 → 17.0 / 2.66 | 29.2 / 3.23 → 21.3 / 1.97 | 31.4 / 2.30 → 28.4 / 1.93 |
+| `mathri_log_cr` | 15.9 / 5.04 → 17.4 / 5.25 | 22.1 / 3.90 → 22.9 / 3.93 | 23.3 / 2.46 → 24.7 / 2.51 | 30.5 / 2.23 → 30.7 / 2.29 |
+| `mathri_log_in` | 33.1 / 13.7 → 18.1 / 5.88 | 38.1 / 11.2 → 19.9 / 4.69 | 44.1 / 6.69 → 22.2 / 3.18 | 54.9 / 4.40 → 30.8 / 2.44 |
+
+The cold functions run lane by lane in SPMD code, so a vector must seldom need one. That is why the special inputs are in line: with them in the cold function, inputs of random sign took up to four times as long as before at x8. As it is, `_p0` and `_in` take no more time per input than the programs they replace on inputs uniform on `[0, 10^6]`, log-uniform over the finite positive range, and log-uniform with random signs (the same machine). Only `_in` on NaN results alone is slower, by 5 ns in scalar code.
+
+In round-up, the one directed mode measured (scalar): `mathri_log_in` 37.6 / 24.0 → 21.5 / 16.8, `mathri_log_cr` 39.6 / 29.2 → 22.8 / 22.4; `log2` and `log10` gain about the same. Over the three bases the SPMD versions gain 27–48% in latency and 14–42% in throughput. `p2`, `p20` and the SPMD versions of `p0` run there the program they ran before.
 
 ## The fast path of `cr`
 
@@ -159,7 +207,7 @@ It rests on `Mathri.TMD.log_tmd` in [`Mathri/Log/F64/CR/TMD.lean`](../Mathri/Log
 
 ## Interval version
 
-`mathri_log_in` (`Mathri/Log/F64/IN/`, theorem `Mathri.Log.F64.IN.Gen.certified`) returns an enclosure `[lo, hi]` of log x with no finite binary64 strictly inside (`LogSpec64In`). It runs the main path and the accurate path of `mathri_log_cr` without their last rounding, in the shell of `mathri_log2_in` ([log2.md](log2.md#interval-version)): each returns a binary64 `c` and a word `e` whose sign is that of log x - `c`, and the ends are `endsSF(c, e)`.
+`mathri_log_in` (`Mathri/Log/F64/IN/`, theorem `Mathri.Log.F64.IN.Gen.certified`) returns an enclosure `[lo, hi]` of log x with no finite binary64 strictly inside (`LogSpec64In`). With FMA it first tries [the fast path's kernel](#the-tiers-and-in-on-the-fast-paths-kernel). The rest of this section is on its slow path (`Mathri.Log.F64.IN.Inst.full`), the whole program without FMA. That runs the main path and the accurate path of `mathri_log_cr` without their last rounding, in the shell of `mathri_log2_in` ([log2.md](log2.md#interval-version)): each returns a binary64 `c` and a word `e` whose sign is that of log x - `c`, and the ends are `endsSF(c, e)`.
 
     x = 1                                  → [+0, +0]
     l' = fma(l, LH, t);  y = rh + l';  d = (rh - y) + l'

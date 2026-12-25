@@ -115,32 +115,30 @@ theorem ziv_mid {h l e : Binary64} {y δ : ℝ} (fh : Fin64 h) (fl : Fin64 l) (f
   rw [← v1]
   exact le_antisymm n2 n1
 
-/-- **The end of a fast path**: where the test passes, `h + l` is `RN(Y)`. -/
-theorem lfOut_spec {P : LFWords} {G : ℝ → ℝ} {κ B φ cE p0 p1 p2 p3 p4 p5 : ℚ}
+/-- **The kernel value** `h + l` of `lfOut`, without the test: its error and the size of `l`, with
+`W = v²` and `M = |s + t|`. -/
+theorem lfCore_spec {P : LFWords} {G : ℝ → ℝ} {κ B φ cE p0 p1 p2 p3 p4 p5 : ℚ}
     (hP : LFPoly P G κ B φ cE p0 p1 p2 p3 p4 p5) {v s t a : Binary64} {Y : ℝ}
     (fv : Fin64 v) (fs : Fin64 s) (ft : Fin64 t) (fa : Fin64 a) (hv : |val v| ≤ 23 / 4000)
     (hsg : ∃ n : ℤ, val s = n * 2 ^ (-42 : ℤ)) (hsb : |val s| ≤ 1100) (htb : |val t| ≤ 1)
     (ht : val t = 0 ∨ 1 / 2 ^ 100 ≤ |val t|) (hM0 : 1 / 2 ^ 60 ≤ |val s + val t|)
     (ha : |val a| ≤ |val s + val t| / 2 ^ 24)
     (hY : |val s + val t + val a + G (val v) - Y| ≤
-      9 / 10 / 2 ^ 70 * |val s + val t| + κ / 2 ^ 53 * (val v * val v))
-    (hx : ¬ 0 < (lfOut P v s t a).2.toNat) :
-    Fin64 (lfOut P v s t a).1 ∧ val (lfOut P v s t a).1 = Model.roundAt fmt Y := by
-  unfold lfOut at hx ⊢
-  simp only [] at hx ⊢
-  replace hx := lf_eq_of_xor hx
-  -- the words
-  have hd := hP.dec
-  simp only [Bool.and_eq_true] at hd
-  obtain ⟨fE, wE⟩ := of_decodes hd.2
-  obtain ⟨f70, w70⟩ := of_decodes (w := wP70) (q := 1 / 2 ^ 70) (by decide +kernel)
+      9 / 10 / 2 ^ 70 * |val s + val t| + κ / 2 ^ 53 * (val v * val v)) :
+    Fin64 (s + t) ∧ Fin64 (lfL P v (v * v) (((s - (s + t)) + t) + a)) ∧ Fin64 (v * v) ∧
+      Rnd (val (v * v)) (val v * val v) ∧ Rnd (val (s + t)) (val s + val t) ∧
+      |val (s + t)| ≤ 1102 ∧
+      |val (s + t) + val (lfL P v (v * v) (((s - (s + t)) + t) + a)) - Y| ≤
+        (41 / 10 * (B : ℝ) + (φ + κ)) / 2 ^ 53 * (val v * val v) +
+          (9 / 10 / 2 ^ 70 + 1 / 2 ^ 75) * |val s + val t| ∧
+      |val (lfL P v (v * v) (((s - (s + t)) + t) + a))| ≤
+        102 / 100 * B * (val v * val v) + |val s + val t| / 2 ^ 23 := by
   have hb := hP.bnd
   simp only [Bool.and_eq_true, decide_eq_true_eq] at hb
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hB0, hB1⟩, hφ⟩, hκ⟩, hc1⟩, hc⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩ := hb
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hB0, hB1⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩ := hb
   have cast : ∀ {x y : ℚ}, x ≤ y → (x : ℝ) ≤ y := fun h => by exact_mod_cast h
-  replace hB0 := cast hB0; replace hB1 := cast hB1; replace hφ := cast hφ; replace hκ := cast hκ; replace hc1 := cast hc1
-  replace hc := cast hc
-  push_cast at hB0 hB1 hφ hκ hc1 hc wE w70
+  replace hB0 := cast hB0; replace hB1 := cast hB1
+  push_cast at hB0 hB1
   have hv' : |val v| ≤ 3 / 512 := hv.trans (by norm_num)
   -- `v²`
   have hW0 : 0 ≤ val v * val v := mul_self_nonneg _
@@ -177,6 +175,46 @@ theorem lfOut_spec {P : LFWords} {G : ℝ → ℝ} {κ B φ cE p0 p1 p2 p3 p4 p5
   have hG := hP.poly (val v) hv
   obtain ⟨c1, c2, -⟩ := lf_sum (M := |val s + val t|) (ka := 9 / 10 / 2 ^ 70)
     (by linarith only [hB0]) hB1 hW0 rfl hM0 rv2 hqQ hq hG rh he1 ha hY rl0 rl
+  rw [add_assoc (41 / 10 * (B : ℝ))] at c1
+  exact ⟨fh, fl, fv2, rv2, rh, by linarith only [hh], c1, c2⟩
+
+/-- **The end of a fast path**: where the test passes, `h + l` is `RN(Y)`. -/
+theorem lfOut_spec {P : LFWords} {G : ℝ → ℝ} {κ B φ cE p0 p1 p2 p3 p4 p5 : ℚ}
+    (hP : LFPoly P G κ B φ cE p0 p1 p2 p3 p4 p5) {v s t a : Binary64} {Y : ℝ}
+    (fv : Fin64 v) (fs : Fin64 s) (ft : Fin64 t) (fa : Fin64 a) (hv : |val v| ≤ 23 / 4000)
+    (hsg : ∃ n : ℤ, val s = n * 2 ^ (-42 : ℤ)) (hsb : |val s| ≤ 1100) (htb : |val t| ≤ 1)
+    (ht : val t = 0 ∨ 1 / 2 ^ 100 ≤ |val t|) (hM0 : 1 / 2 ^ 60 ≤ |val s + val t|)
+    (ha : |val a| ≤ |val s + val t| / 2 ^ 24)
+    (hY : |val s + val t + val a + G (val v) - Y| ≤
+      9 / 10 / 2 ^ 70 * |val s + val t| + κ / 2 ^ 53 * (val v * val v))
+    (hx : ¬ 0 < (lfOut P v s t a).2.toNat) :
+    Fin64 (lfOut P v s t a).1 ∧ val (lfOut P v s t a).1 = Model.roundAt fmt Y := by
+  unfold lfOut at hx ⊢
+  simp only [] at hx ⊢
+  replace hx := lf_eq_of_xor hx
+  obtain ⟨fh, fl, fv2, rv2, rh, hh, c1, c2⟩ := lfCore_spec hP fv fs ft fa hv hsg hsb htb ht hM0 ha hY
+  -- the words
+  have hd := hP.dec
+  simp only [Bool.and_eq_true] at hd
+  obtain ⟨fE, wE⟩ := of_decodes hd.2
+  obtain ⟨f70, w70⟩ := of_decodes (w := wP70) (q := 1 / 2 ^ 70) (by decide +kernel)
+  have hb := hP.bnd
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at hb
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hB0, hB1⟩, hφ⟩, hκ⟩, hc1⟩, hc⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩ := hb
+  have cast : ∀ {x y : ℚ}, x ≤ y → (x : ℝ) ≤ y := fun h => by exact_mod_cast h
+  replace hB0 := cast hB0; replace hB1 := cast hB1; replace hφ := cast hφ; replace hκ := cast hκ
+  replace hc1 := cast hc1; replace hc := cast hc
+  push_cast at hB0 hB1 hφ hκ hc1 hc wE w70
+  have hv' : |val v| ≤ 3 / 512 := hv.trans (by norm_num)
+  have hW0 : 0 ≤ val v * val v := mul_self_nonneg _
+  have hW1 : val v * val v ≤ 1 / 2 ^ 14 := by
+    rw [← abs_mul_abs_self]
+    have := mul_le_mul hv' hv' (abs_nonneg _) (by norm_num); linarith only [this]
+  have hv2 : |val (v * v)| ≤ 1 := by
+    have := (rv2.abs_le (X := 1 / 2 ^ 14) (by rw [abs_of_nonneg hW0]; exact hW1)).2
+    linarith only [this]
+  have hst : |val s + val t| ≤ 1101 := (abs_add_le _ _).trans (by linarith only [hsb, htb])
+  set h := s + t with hhd
   -- the width
   obtain ⟨fab, vab⟩ := lfAbs_spec fh
   obtain ⟨fw, rw'⟩ := lf_mul fab f70 (by
@@ -194,7 +232,6 @@ theorem lfOut_spec {P : LFWords} {G : ℝ → ℝ} {κ B φ cE p0 p1 p2 p3 p4 p5
   obtain ⟨fe, re⟩ := lf_fma (A := 1) (B := 1) (C := 1) fv2 fE fw hv2 (by rw [wE]; exact hcE) bw
     (by norm_num)
   rw [wE] at re
-  rw [add_assoc (41 / 10 * (B : ℝ))] at c1
   obtain ⟨k0, k1, k2⟩ := lf_width (φ := φ + κ) (by linarith only [hB0]) (add_nonneg hφ hκ) hc hc1
     hW0 hW1 rfl hM0 (hst.trans (by norm_num)) rv2 rh rw' re le_rfl c2
   refine ziv_mid fh fl fe c1 k0 k1 ?_ ?_ k2 hx

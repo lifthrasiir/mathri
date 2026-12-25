@@ -78,7 +78,7 @@ private theorem c64_ln2 :
   rw [abs_le]; constructor <;> linarith only [a1, a2, n1, n2]
 
 /-- The reduction: `log 2·r` against `x - (k/256)·log 2`, for `|x| < 89`. -/
-private theorem red (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (hhi : |F32.val x| < 89) :
+theorem red (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (hhi : |F32.val x| < 89) :
     ∃ k : ℤ, |k| ≤ 33000 ∧ (ExecFloat.Binary.toNatBits (redFS m 8 wC32 x) : ℤ) = wBig 8 + k ∧
       Fin64 (rF m x (redFS m 8 wC32 x)) ∧ |val (rF m x (redFS m 8 wC32 x))| ≤ 1025 / 262144 ∧
       |Real.log 2 * val (rF m x (redFS m 8 wC32 x)) -

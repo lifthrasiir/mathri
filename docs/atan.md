@@ -64,6 +64,14 @@ The present scalar `_cr` with FMA beside the program before it, in round-to-near
 
 The SPMD versions run the program before, at its speed.
 
+The M4 rows of `_p0` and of `atan_in` with FMA above are of the programs before those on [cells of x²](#cells-of-x) and with the [neighbour test](#interval-versions); the SPMD versions of `_p0` still run them. The scalar programs beside the ones they replace, on another shared virtual machine (time-stamp counter ticks, not core cycles; Clang 18, `-O3 -march=native`; all of them in one interleaved run, the minimum of 40 rounds), in round-to-nearest, latency / throughput:
+
+| Function | `_cr` | `_p0`, before | `_p0` | lower tiers, before | lower tier | `_in`, before | `_in` |
+|---|---|---|---|---|---|---|---|
+| `atan` | 44.7 / 12.6 | 50.5 / 9.5 | 36.3 / 7.5 | 45.8 / 10.7 (`_p27`) | 32.5 / 5.7 (`_p22`) | 103 / 47.2 | 51.7 / 19.5 |
+| `asin` | 52.0 / 20.6 | 46.8 / 14.6 | 37.3 / 8.1 | 44.0 / 9.4 (`_p26`) | 32.5 / 6.1 (`_p18`) | 78.3 / 46.0 | — |
+| `acos` | 51.0 / 20.7 | 44.6 / 15.5 | 36.4 / 9.4 | 43.3 / 10.5 (`_p26`) | 32.6 / 5.9 (`_p19`) | 77.3 / 45.3 | — |
+
 ## Programs
 
 The three functions share one core, `K(qh, ql) ≈ arctan(qh + ql)` for a double-double `q` in `[0, 1]`, and reduce to it as `atanf`, `asinf` and `acosf` do ([`atanf.md`](atanf.md)), here in double-double arithmetic. The exact products of the reductions, `p + e = a·b`, are `p = RN(a·b)` and `e = fma(a, b, -p)` with FMA; the FMA-free programs (`…NoFma` in the `Inst` modules) split the factors by clearing low bits of their words instead (`Mathri.NoFma.nf_prod2`). Both meet the same bounds (`prodF_spec`), so one proof, over `fm : Bool`, covers both. The core `K2` of the correctly rounded fast path keeps its two split products in both. With FMA, `atan`, with one product, is about 3% faster. With FMA, `asin_p0` and `acos_p0` run programs of their own ([below](#asin-and-acos-with-fma)); their FMA-free variants and the `cr` programs keep this reduction.
@@ -137,6 +145,33 @@ The result before its last rounding is within 2<sup>-56</sup>·arctan a of `arct
     (H, e) = Fast2Sum(Th[j], zh),  L = e + (Tl[j] + (zl + c))
 
 `H + L` is within 2<sup>-68</sup>·arctan a of `arctan a`, and `|L| ≤ 2^-12·arctan a` (`kx_real` in `CR/XKerR.lean`, the quotient `zh + zl` within 2<sup>-97</sup> in `CR/XKerQ.lean`, `a64KX_spec` in `CR/XKerF.lean`). That is inside the 37·2<sup>-69</sup> that Ziv's test of the fast path allows (`ZivIn`), so the test and the accurate path are unchanged (`atan64CRXF_spec` in `CR/XSpec.lean`). Above 255 the fast path is `π/2 − K2(1/a)`, as before. The program is `Mathri.Atan.F64.CR.XInst.atan_cr`. Its SPMD versions run it too, and the accurate path is `atan_accurate` of `Mathri.Atan.F64.CR.Inst`. Without FMA, `mathri_atan_cr` keeps the program of `CR.Inst` (`atan_crNoFma`).
+
+### Cells of x²
+
+With FMA, the scalar `mathri_atan_p0`, `asin_p0` and `acos_p0`, and all the lower tiers, evaluate `f(x) = x·S(x²)`, `S(w) = arctan(√w)/√w` or `arcsin(√w)/√w`, by one polynomial for each of 128 cells of `x²` (`Mathri/Atan/F64/Geo/`), with no division, no square root, no reduction and no step on the sign of `x`:
+
+    u = fma(x, x, 1)                 (asin, acos: fma(-x, x, 1 - 2^-53))
+    j = (word(u) >> 48) & 127        16 cells for each of 8 binades of u
+    w, c0, …, cn = the row j
+    t = fma(x, x, -w),  q = c1 + c2·t + … + cn·t^(n-1)      Estrin's scheme
+    atan, asin:  fma(x, c0, (x·t)·q)
+    acos_p0:     p + pl = x·c0,  s + e = C - p  (exact),  s + fma(-(x·t), q, (e - pl) + Cl)
+    acos_p19:    fma(-x, fma(t, q, c0), C)                  C + Cl ≈ π/2
+
+`S` is singular at `w = -1` (`atan`) or `w = 1` (`asin`, `acos`), so cells geometric in the distance `u` to the singularity need one degree for all: `n = 8` for `p0` and `n = 4` for `atan_p22`, `asin_p18` and `acos_p19`. The row index is the exponent and the leading bits of `u` as they stand, hence the rows are rotated. `w` is not the middle of the cell but a binary64 near it for which `S(w)` is a number of 26 bits up to about 2<sup>-63</sup> (as in Gal's accurate tables), so `c0` needs no second word and the last FMA rounds once. The rows take 10 KB for `p0` and 6 KB for a lower tier; `acos` uses those of `asin`.
+
+The range is `2^-27 ≤ |x| < 15.875` for `atan`, `2^-26 ≤ |x| < 0x1.fef8p-1`, just below `1 - 2^-9`, for `asin`, and from 2<sup>-55</sup> for `acos`. Elsewhere the program before (`P0.XInst`, `P0.SqInst`) is called as a cold function.
+
+[`tools/gen_atan_geo.py`](../tools/gen_atan_geo.py) finds the rows and nothing of it is trusted. The proof needs no enclosure of the functions (`Mathri/Real/ArcGeo.lean`): `S` satisfies `S + 2w·S' = g(w)` with `g = 1/(1 + w)` or `1/√(1 - w)`, so a polynomial that satisfies it up to a small remainder on every cell, and agrees with its neighbour at the ends of the cells, is close to `S`, from `w = 0` on. The kernel checks such polynomials within 2<sup>-65</sup> (`Mathri/Atan/Geo/{Atan4,Asin4}.lean`; `Anch.close`). Each row is then compared with the polynomial of its cell in integers (`apxB`) and its rounding errors are bounded by `SL.absRun`, relatively to `x`, or to `arccos x` for `acos` (`rowOK`, `rowOKc`, `rowOKr`; two rows for each kernel check). Theorems `atan_spec`, `asin_spec`, `acos_spec8`, `acos_spec4`, with no axiom.
+
+| Tier | Error proved | Largest measured against binary128 |
+|------|--------------|---------------------------|
+| `atan_p0`, `asin_p0`, `acos_p0` | faithful | 0.591, 0.509, 0.522 ulp |
+| `atan_p22` | 2<sup>22</sup> ulp | 2.3·10<sup>6</sup> ulp |
+| `asin_p18` | 2<sup>18</sup> ulp | 1.8·10<sup>5</sup> ulp |
+| `acos_p19` | 2<sup>19</sup> ulp | 2.9·10<sup>5</sup> ulp |
+
+The lanes of an SPMD version would load a row each, so the SPMD versions keep the programs without tables: those of `p0` through `Rung.spmd`, and below it `rungAt` pairs a scalar program with the `p2`, `p10`, `p12`, `p26` or `p27` of the [next sections](#within-2n-ulp-atan_p3-_p12-_p27-asin_p2-acos_p2-_p10-_p26). A name between two of the new tiers, such as `asin_p10`, runs `p0` in scalar code.
 
 ### Faithful
 
@@ -253,6 +288,8 @@ The accurate path (`Mathri/Atan/F64/CR/Acc.lean`) is a model on natural numbers 
                 y = h + l,  d = (h - y) + l
            |d| > |y|·2^-62      → endsSF(y, d)
            else the accurate path, truncated: c = RZ(f(x)), e = bits(c)
+
+With FMA, the scalar and SPMD versions of `mathri_atan_in` run the first stage of [`atan_cr`](#the-two-stage-programs-with-fma) and the neighbour test instead (`Mathri/Atan/F64/IN/Near.lean`, `Mathri.Atan.F64.IN.NearInst.atan_in`). The test (`Mathri/F64/Nbr*.lean`) takes the binary64 `y` nearest to the kernel's `a + b` and the sign of the rest, and one step of `y` in that direction gives the other end, when the rest is not too small to tell the side of `y` on which f(x) lies; that fails for 0.9% of the inputs, which call the program above as a cold function, and it alone needs the axiom. `asin_in` and `acos_in` have the same programs (`NearInst.asin_in`, `acos_in`, whose test fails for 2 to 3%), faster in scalar code but slower at `x4` and `x8`, so they are proved and not registered.
 
 The tiny branches need no axiom: there `RN(f(x)) = x` (as in `cr`), so no binary64 lies between `x` and f(x), and atan x - x has the sign of -x, asin x - x that of x (`atan_tiny_encl`, `asin_tiny_encl`). Neither does the fast test: it asks of `(h, l)` what Ziv's test of `cr` asks (`ZivIn`, `Mathri.Log2.l64InFast_encl`). The accurate paths compute the same `V` as `cr`'s and truncate `V/F` toward zero (`arcOutZ` and `gArcOutZ` in `AccOut.lean` and `LinAcc.lean`: `Mathri.Log2.c64BitsZ` where `arcOut` has `c64Bits`); they are the cold functions `atan_accurate_in`, `asin_accurate_in` and `acos_accurate_in`. `V` is within 2<sup>-133</sup>·|f|·F of |f|·F (`θ` is within 2<sup>-139</sup>; the 2<sup>-130</sup> of `cr` is a loose bound), so the truncation is RZ(f(x)) when no binary64 lies within 2<sup>-133</sup>·|f(x)| of f(x).
 
