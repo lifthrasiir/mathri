@@ -2632,8 +2632,11 @@ def atanh : Fam where
       (prog Asinh.ofAtanh Asinh.F64.P2.Gen.atanh_p2),
     prog Asinh.ofAtanh Asinh.F64.P0.Gen.atanh_p0,
     prog Asinh.ofAtanhCR Asinh.F64.CR.Gen.atanh_cr]
-  -- vectors of AVX without FMA are faster on the base-2 kernel (docs/asinh.md)
   ladderNoFma := List.reduceOption [some (prog Asinh.ofAtanh Asinh.F64.P26.NoFma.atanh_p26NoFma),
+    some (prog Asinh.ofAtanh Asinh.F64.P0.NoFma.atanh_p0NoFma),
+    auto Asinh.ofAtanhCR NoFma.forAtanhCR Asinh.F64.CR.Inst.atanh_cr]
+  -- vectors of AVX without FMA are faster on the base-2 kernel (docs/asinh.md)
+  ladderNoFmaX86 := List.reduceOption [some (prog Asinh.ofAtanh Asinh.F64.P26.NoFma.atanh_p26NoFma),
     some (rungAt (.p 1) (prog Asinh.ofAtanh Asinh.F64.P0.NoFma.atanh_p0NoFma)
       (prog Asinh.ofAtanh Asinh.F64.P1.NoFma.atanh_p1NoFma)),
     some (rungAt (.p 0) (prog Asinh.ofAtanh Asinh.F64.P0.NoFma.atanh_p0NoFma)
