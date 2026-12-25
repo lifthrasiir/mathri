@@ -272,12 +272,16 @@ private theorem l1p32_frange {f M : ℝ} (hM1 : 359 / 512 - 1 / 2 ^ 22 ≤ M)
   rw [abs_le]; constructor <;> linarith only [this.1, this.2, h3, hM1, hM2]
 
 set_option maxHeartbeats 1000000 in
-/-- **The fast path with FMA**: within `2^N` ulp of `log_b(1 + x)`. -/
-theorem l1p32Fast_spec {b2 : Bool} {P : LP32Words} {ch : ℚ} {cs : List ℚ} {φ : ℚ} {N : ℕ}
-    (hI : L1P32Inst b2 P ch cs φ N) {x : Binary32} (hx : Fin32 x) (hlo : 1 / 2 ^ 24 ≤ |val x|)
-    (hhi : |val x| < 2 ^ 23) (h1 : -1 < val x) :
-    Fin32 (l1p32Fast P x) ∧
-      |val (l1p32Fast P x) - Real.log (1 + val x) / baseL b2| ≤
+/-- **The fast path with FMA**: within `2^N` ulp of `log_b(1 + x)`, for any
+evaluation `H` of the polynomial as accurate as Horner's scheme. -/
+theorem l1p32FastH_spec {b2 : Bool} {P : LP32Words} {ch : ℚ} {cs : List ℚ} {φ : ℚ} {N : ℕ}
+    (hI : L1P32Inst b2 P ch cs φ N) {H : Binary32 → Binary32}
+    (hH : ∀ f : Binary32, Fin32 f → |val f| ≤ 41 / 100 → Fin32 (H f) ∧
+      |val (H f) - hornR (cs.map (fun q : ℚ => (q : ℝ))) (val f)| ≤ 1 / 2 ^ 21 ∧
+        |hornR (cs.map (fun q : ℚ => (q : ℝ))) (val f)| ≤ 3) {x : Binary32} (hx : Fin32 x)
+    (hlo : 1 / 2 ^ 24 ≤ |val x|) (hhi : |val x| < 2 ^ 23) (h1 : -1 < val x) :
+    Fin32 (l1p32FastH H P x) ∧
+      |val (l1p32FastH H P x) - Real.log (1 + val x) / baseL b2| ≤
         2 ^ (N : ℤ) * ulp (Real.log (1 + val x) / baseL b2) := by
   obtain ⟨q, hq1, hq2, -, fS, vS, fT, vT, hM1, hM2, hM, fkc, vkc0, ekc, hkb⟩ :=
     l1p32_common hI hx hhi h1
@@ -292,8 +296,8 @@ theorem l1p32Fast_spec {b2 : Bool} {P : LP32Words} {ch : ℚ} {cs : List ℚ} {�
   obtain ⟨fF, eF, hF0⟩ := l1p32_f hx fS vS fT vT hM1 hM2
   set f := ExecFloat.Binary.fma x (l1p32S x) (l1p32S x - d32 wOne32)
   obtain ⟨hfr, hfb⟩ := l1p32_frange hM1 hM2 eF
-  obtain ⟨fp, ep, bp⟩ := Log2.lp32Horn_spec fF (hfb.trans (by norm_num)) P.cs cs hI.ne hdec.2
-  set p := lp32Horn f P.cs
+  obtain ⟨fp, ep, bp⟩ := hH f fF hfb
+  set p := H f
   have happ := l1p32Approx hL1' hL2' hφ0 (by linarith only [hφ1])
     (cs := cs.map (fun q : ℚ => (q : ℝ))) hI.poly (w := val f) hfr
   set ρ : ℝ := φ + 1 / 2 ^ 21
@@ -357,12 +361,16 @@ theorem l1p32Fast_spec {b2 : Bool} {P : LP32Words} {ch : ℚ} {cs : List ℚ} {�
   exact hfin.trans h2
 
 set_option maxHeartbeats 1000000 in
-/-- **The fast path without FMA**: within `2^N` ulp of `log_b(1 + x)`. -/
-theorem l1pn32Fast_spec {b2 : Bool} {P : LP32Words} {ch : ℚ} {cs : List ℚ} {φ : ℚ} {N : ℕ}
-    (hI : L1P32Inst b2 P ch cs φ N) {x : Binary32} (hx : Fin32 x) (hlo : 1 / 2 ^ 24 ≤ |val x|)
-    (hhi : |val x| < 2 ^ 23) (h1 : -1 < val x) :
-    Fin32 (l1pn32Fast P x) ∧
-      |val (l1pn32Fast P x) - Real.log (1 + val x) / baseL b2| ≤
+/-- **The fast path without FMA**: within `2^N` ulp of `log_b(1 + x)`, for any
+evaluation `H` of the polynomial as accurate as Horner's scheme. -/
+theorem l1pn32FastH_spec {b2 : Bool} {P : LP32Words} {ch : ℚ} {cs : List ℚ} {φ : ℚ} {N : ℕ}
+    (hI : L1P32Inst b2 P ch cs φ N) {H : Binary32 → Binary32}
+    (hH : ∀ f : Binary32, Fin32 f → |val f| ≤ 41 / 100 → Fin32 (H f) ∧
+      |val (H f) - hornR (cs.map (fun q : ℚ => (q : ℝ))) (val f)| ≤ 7 / 2 ^ 24 ∧
+        |hornR (cs.map (fun q : ℚ => (q : ℝ))) (val f)| ≤ 3) {x : Binary32} (hx : Fin32 x)
+    (hlo : 1 / 2 ^ 24 ≤ |val x|) (hhi : |val x| < 2 ^ 23) (h1 : -1 < val x) :
+    Fin32 (l1pn32FastH H P x) ∧
+      |val (l1pn32FastH H P x) - Real.log (1 + val x) / baseL b2| ≤
         2 ^ (N : ℤ) * ulp (Real.log (1 + val x) / baseL b2) := by
   obtain ⟨q, hq1, hq2, -, fS, vS, fT, vT, hM1, hM2, hM, fkc, vkc0, ekc, hkb⟩ :=
     l1p32_common hI hx hhi h1
@@ -377,8 +385,8 @@ theorem l1pn32Fast_spec {b2 : Bool} {P : LP32Words} {ch : ℚ} {cs : List ℚ} {
   obtain ⟨fF, eF, hF0⟩ := l1pn32_f hx hlo hq1 hq2 fS vS fT vT hM1 hM2
   set f := x * l1p32S x + (l1p32S x - d32 wOne32)
   obtain ⟨hfr, hfb⟩ := l1p32_frange hM1 hM2 eF
-  obtain ⟨fp, ep, bp⟩ := Log2.lpn32Horn_spec fF hfb P.cs cs hI.ne hdec.2
-  set p := lpn32Horn f P.cs
+  obtain ⟨fp, ep, bp⟩ := hH f fF hfb
+  set p := H f
   have happ := l1p32Approx hL1' hL2' hφ0 (by linarith only [hφ1])
     (cs := cs.map (fun q : ℚ => (q : ℝ))) hI.poly (w := val f) hfr
   set ρ : ℝ := φ + 1 / 2 ^ 21
@@ -437,6 +445,28 @@ theorem l1pn32Fast_spec {b2 : Bool} {P : LP32Words} {ch : ℚ} {cs : List ℚ} {
       exact Log2.lpn32_k_real hK hlam1 hgl rfl
         (by rw [abs_mul, abs_of_pos (by linarith only [hlam1] : (0 : ℝ) < Real.log 2 / baseL b2)])
         hfb ep happ hρ0 (by linarith only [hφ1]) ekc et ey)
+
+/-- **The fast path without FMA**: within `2^N` ulp of `log_b(1 + x)`. -/
+theorem l1pn32Fast_spec {b2 : Bool} {P : LP32Words} {ch : ℚ} {cs : List ℚ} {φ : ℚ} {N : ℕ}
+    (hI : L1P32Inst b2 P ch cs φ N) {x : Binary32} (hx : Fin32 x)
+    (hlo : 1 / 2 ^ 24 ≤ |val x|) (hhi : |val x| < 2 ^ 23) (h1 : -1 < val x) :
+    Fin32 (l1pn32Fast P x) ∧
+      |val (l1pn32Fast P x) - Real.log (1 + val x) / baseL b2| ≤
+        2 ^ (N : ℤ) * ulp (Real.log (1 + val x) / baseL b2) := by
+  have hdec := hI.dec
+  simp only [Bool.and_eq_true] at hdec
+  exact l1pn32FastH_spec hI (fun f ff hf => Log2.lpn32Horn_spec ff hf P.cs cs hI.ne hdec.2) hx hlo hhi h1
+
+/-- **The fast path with FMA**: within `2^N` ulp of `log_b(1 + x)`. -/
+theorem l1p32Fast_spec {b2 : Bool} {P : LP32Words} {ch : ℚ} {cs : List ℚ} {φ : ℚ} {N : ℕ}
+    (hI : L1P32Inst b2 P ch cs φ N) {x : Binary32} (hx : Fin32 x)
+    (hlo : 1 / 2 ^ 24 ≤ |val x|) (hhi : |val x| < 2 ^ 23) (h1 : -1 < val x) :
+    Fin32 (l1p32Fast P x) ∧
+      |val (l1p32Fast P x) - Real.log (1 + val x) / baseL b2| ≤
+        2 ^ (N : ℤ) * ulp (Real.log (1 + val x) / baseL b2) := by
+  have hdec := hI.dec
+  simp only [Bool.and_eq_true] at hdec
+  exact l1p32FastH_spec hI (fun f ff hf => Log2.lp32Horn_spec ff (hf.trans (by norm_num)) P.cs cs hI.ne hdec.2) hx hlo hhi h1
 
 /-! ## The whole function -/
 
