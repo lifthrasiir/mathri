@@ -1,81 +1,57 @@
 /-
-`mathri_log2p1f_in` (docs/log2p1f.md): the strict binary32 ends of `log2 (1 + x)` in every rounding
-mode, on the arms, exceptions and checks of `mathri_log2p1f_cr` with FMA
-(`Mathri.Log2p1.F32.CR.GenFma`) and without (`Mathri.Log2p1.F32.CR.Gen`), under their axiom
-`Mathri.TMD.log2p1f_cell` and no other.
+`mathri_log2p1f_in` with FMA (docs/log2p1f.md): the kernel `LK` of `mathri_log2p1f_cr` at `1 + x` with the
+neighbour test (`Mathri.Log.LK.lkInFn`) for `|x| ≥ 2^-7` in round-to-nearest, and
+`Mathri.Log2p1.F32.IN.Inst.certified`, which alone needs the axiom, for the other inputs, where the test
+fails and in the other rounding modes. The FMA-free variant is in `Mathri.Log2p1.F32.IN.Inst`.
 -/
 module
 
-public import Mathri.Log2p1.F32.IN.Spec
-public import Mathri.Log2p1.F32.CR.Gen
-public import Mathri.Log2p1.F32.CR.GenFma
-public import Mathri.Log2p1.Promise
-public import Mathri.Promise.AnyModeIn
-import Mathri.Log2.F32.CR.CellPoly.Poly
+public import Mathri.Log2.F32.CR.LK.Data
+public import Mathri.Log1p.F32.IN.LK
+public import Mathri.Log2p1.F32.IN.Inst
+import Mathri.F32.Decode
 
 @[expose] public section
 
 namespace Mathri.Log2p1.F32.IN.Gen
 
-open Mathri.Log2p1
+open Mathri.Log.LK
 
 /-- `mathri_log2p1f_in` with FMA. -/
 def fn : Mathri.IR.Fn1I :=
-  lpfInFn "log2p1f_inf_ker" Log2.F32.CR.CellPoly.Gen.W Log2.F32.CR.CellPoly.GenFma.C
-    Mathri.Log2p1.F32.CR.Fma.Data.E Mathri.Log2p1.F32.CR.Fma.Data.H "mathri_log2p1f_in"
+  lkInFn Mathri.Log2.F32.CR.LK.Data.W Inst.fn "log2p1f_in_full" "mathri_log2p1f_in"
 
-/-- `mathri_log2p1f_in` without FMA. -/
-def fnNoFma : Mathri.IR.Fn1I :=
-  lpfInFn "log2p1f_in_ker" Log2.F32.CR.CellPoly.Gen.W Log2.F32.CR.CellPoly.Gen.C
-    Mathri.Log2p1.F32.CR.Data.E Mathri.Log2p1.F32.CR.Data.H "mathri_log2p1f_in"
+private theorem fast_spec {g : FloatLib.Floats.Binary32 → FloatLib.Floats.Binary32 × FloatLib.Floats.Binary32}
+    (hg : Log2p1Spec32In g) : Log2p1Spec32In (lkInF Mathri.Log2.F32.CR.LK.Data.W g) := by
+  have e := fun x h => lkInF_else Mathri.Log2.F32.CR.LK.Data.W g (x := x) h
+  have eg : ∀ X : ℝ, log2p1R X = 1 / Real.log 2 * Real.log (1 + X) := fun X => by
+    unfold log2p1R Real.logb; ring
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7⟩ := hg
+  refine ⟨fun x hx hd h0 => ?_, fun x hx h0 => ?_, fun x hx h0 => ?_, fun x hx h0 => ?_, fun x hx => ?_,
+    ?_, ?_⟩
+  · have h := h1 x hx hd h0
+    rw [eg] at h ⊢
+    exact lkInF_spec Mathri.Log2.F32.CR.LK.Data.ok hd h
+  · rw [e x fun h => h.2.2 h0]; exact h2 x hx h0
+  · rw [e x fun h => (ne_of_gt h.2.1) h0]; exact h3 x hx h0
+  · rw [e x fun h => lt_asymm h0 h.2.1]; exact h4 x hx h0
+  · rw [e x fun h => ?_]
+    · exact h5 x hx
+    · have := FloatLib.Floats.Formats.BinaryInterchange.Model.isFinite_eq_false_of_isNaN
+        (x := FloatLib.Floats.ExecFloat.Binary.toModel x) hx
+      exact Bool.false_ne_true (this.symm.trans h.1)
+  · rw [e _ fun h => absurd h.1 (by decide)]; exact h6
+  · rw [e _ fun h => absurd h.1 (by decide)]; exact h7
 
-set_option maxRecDepth 100000 in
 /-- **`mathri_log2p1f_in` with FMA keeps its promise in every rounding mode.** -/
 theorem spec (m : Mathri.IR.Mode) : Log2p1Spec32In (fn.runM m) :=
-  lpfInFn_spec "log2p1f_inf_ker" Log2.F32.CR.CellPoly.Gen.tab Log2.F32.CR.CellPoly.GenFma.ok.inst
-    (Log2.cpAcc_of_ok Log2.F32.CR.CellPoly.Gen.poly) Mathri.Log2p1.F32.CR.Fma.CertHash.ok
-    Mathri.TMD.log2p1f_cell Mathri.Log2p1.F32.CR.Fma.CertExc.excOK
-    Mathri.Log2p1.F32.CR.Fma.CertExc.nearExc Mathri.Log2p1.F32.CR.Fma.CertExc.evalOK
-    (fun m => by
-      rw [show Mathri.Log2p1.F32.CR.Fma.Data.ev = Mathri.Log2p1.F32.CR.Fma.Data.ev0 ++
-        Mathri.Log2p1.F32.CR.Fma.Data.ev1 ++ Mathri.Log2p1.F32.CR.Fma.Data.ev2 from rfl]
-      cases m with
-      | nearest => exact (lpEvalRun_append (lpEvalRun_append Mathri.Log2p1.F32.CR.Fma.CertRun00.run Mathri.Log2p1.F32.CR.Fma.CertRun01.run) Mathri.Log2p1.F32.CR.Fma.CertRun02.run)
-      | nearestAway => exact (lpEvalRun_append (lpEvalRun_append Mathri.Log2p1.F32.CR.Fma.CertRun10.run Mathri.Log2p1.F32.CR.Fma.CertRun11.run) Mathri.Log2p1.F32.CR.Fma.CertRun12.run)
-      | down => exact (lpEvalRun_append (lpEvalRun_append Mathri.Log2p1.F32.CR.Fma.CertRun20.run Mathri.Log2p1.F32.CR.Fma.CertRun21.run) Mathri.Log2p1.F32.CR.Fma.CertRun22.run)
-      | up => exact (lpEvalRun_append (lpEvalRun_append Mathri.Log2p1.F32.CR.Fma.CertRun30.run Mathri.Log2p1.F32.CR.Fma.CertRun31.run) Mathri.Log2p1.F32.CR.Fma.CertRun32.run)
-      | towardZero => exact (lpEvalRun_append (lpEvalRun_append Mathri.Log2p1.F32.CR.Fma.CertRun40.run Mathri.Log2p1.F32.CR.Fma.CertRun41.run) Mathri.Log2p1.F32.CR.Fma.CertRun42.run)
-      | away => exact (lpEvalRun_append (lpEvalRun_append Mathri.Log2p1.F32.CR.Fma.CertRun50.run Mathri.Log2p1.F32.CR.Fma.CertRun51.run) Mathri.Log2p1.F32.CR.Fma.CertRun52.run)) _ m
-
-set_option maxRecDepth 100000 in
-/-- **`mathri_log2p1f_in` without FMA keeps its promise in every rounding mode.** -/
-theorem specNoFma (m : Mathri.IR.Mode) : Log2p1Spec32In (fnNoFma.runM m) :=
-  lpfInFn_spec "log2p1f_in_ker" Log2.F32.CR.CellPoly.Gen.tab Log2.F32.CR.CellPoly.Gen.inst
-    (Log2.cpAcc_of_ok Log2.F32.CR.CellPoly.Gen.poly) Mathri.Log2p1.F32.CR.CertHash.ok
-    Mathri.TMD.log2p1f_cell Mathri.Log2p1.F32.CR.CertExc.excOK
-    Mathri.Log2p1.F32.CR.CertExc.nearExc Mathri.Log2p1.F32.CR.CertExc.evalOK
-    (fun m => by
-      rw [show Mathri.Log2p1.F32.CR.Data.ev = Mathri.Log2p1.F32.CR.Data.ev0 ++
-        Mathri.Log2p1.F32.CR.Data.ev1 ++ Mathri.Log2p1.F32.CR.Data.ev2 from rfl]
-      cases m with
-      | nearest => exact (lpEvalRun_append (lpEvalRun_append Mathri.Log2p1.F32.CR.CertRun00.run Mathri.Log2p1.F32.CR.CertRun01.run) Mathri.Log2p1.F32.CR.CertRun02.run)
-      | nearestAway => exact (lpEvalRun_append (lpEvalRun_append Mathri.Log2p1.F32.CR.CertRun10.run Mathri.Log2p1.F32.CR.CertRun11.run) Mathri.Log2p1.F32.CR.CertRun12.run)
-      | down => exact (lpEvalRun_append (lpEvalRun_append Mathri.Log2p1.F32.CR.CertRun20.run Mathri.Log2p1.F32.CR.CertRun21.run) Mathri.Log2p1.F32.CR.CertRun22.run)
-      | up => exact (lpEvalRun_append (lpEvalRun_append Mathri.Log2p1.F32.CR.CertRun30.run Mathri.Log2p1.F32.CR.CertRun31.run) Mathri.Log2p1.F32.CR.CertRun32.run)
-      | towardZero => exact (lpEvalRun_append (lpEvalRun_append Mathri.Log2p1.F32.CR.CertRun40.run Mathri.Log2p1.F32.CR.CertRun41.run) Mathri.Log2p1.F32.CR.CertRun42.run)
-      | away => exact (lpEvalRun_append (lpEvalRun_append Mathri.Log2p1.F32.CR.CertRun50.run Mathri.Log2p1.F32.CR.CertRun51.run) Mathri.Log2p1.F32.CR.CertRun52.run)) _ m
+  lkInFn_spec Log2p1Spec32In _ _ (fast_spec Inst.certified.sound) Inst.spec m
 
 /-- The enclosure with FMA. -/
 def certified : CertifiedLog2p1fIn where
   fn := fn
   theorem_ := "Mathri.Log2p1.F32.IN.Gen.certified"
   sound := fn.runM_nearest ▸ spec .nearest
-
-/-- The enclosure without FMA. -/
-def inNoFma : CertifiedLog2p1fIn where
-  fn := fnNoFma
-  theorem_ := "Mathri.Log2p1.F32.IN.Gen.inNoFma"
-  sound := fnNoFma.runM_nearest ▸ specNoFma .nearest
 
 /-- `mathri_log2p1f_in` with FMA in every rounding mode. -/
 def any : AnyModeIn where
@@ -88,17 +64,5 @@ def any : AnyModeIn where
   implThm := "Mathri.Log2p1.F32.IN.Gen.certified"
   anyMode := spec
   theorem_ := "Mathri.Log2p1.F32.IN.Gen.spec"
-
-/-- `mathri_log2p1f_in` without FMA in every rounding mode. -/
-def anyNoFma : AnyModeIn where
-  F := log2p1fIn
-  onRun f := Log2p1Spec32In f
-  promise_iff f := by
-    show Log2p1Spec32In f.run ↔ Log2p1Spec32In (f.runM .nearest)
-    rw [f.runM_nearest]
-  fn := fnNoFma
-  implThm := "Mathri.Log2p1.F32.IN.Gen.inNoFma"
-  anyMode := specNoFma
-  theorem_ := "Mathri.Log2p1.F32.IN.Gen.specNoFma"
 
 end Mathri.Log2p1.F32.IN.Gen

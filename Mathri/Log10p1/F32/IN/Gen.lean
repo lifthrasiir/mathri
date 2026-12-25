@@ -1,36 +1,57 @@
 /-
-`mathri_log10p1f_in` (docs/log10p1f.md): the strict binary32 ends of `log10(1 + x)` in every
-rounding mode, on the kernel, exceptions and checks of `mathri_log10p1f_cr`
-(`Mathri.Log10p1.F32.CR.Gen`), under its axiom `Mathri.TMD.log10p1f_cell` and no other.
+`mathri_log10p1f_in` with FMA (docs/log10p1f.md): the kernel `LK` of `mathri_log10p1f_cr` at `1 + x` with the
+neighbour test (`Mathri.Log.LK.lkInFn`) for `|x| ≥ 2^-7` in round-to-nearest, and
+`Mathri.Log10p1.F32.IN.Inst.certified`, which alone needs the axiom, for the other inputs, where the test
+fails and in the other rounding modes. The FMA-free variant is in `Mathri.Log10p1.F32.IN.Inst`.
 -/
 module
 
-public import Mathri.Log10p1.F32.IN.Spec
-public import Mathri.Log10p1.F32.CR.Gen
-public import Mathri.Log10p1.Promise
-public import Mathri.Promise.AnyModeIn
+public import Mathri.Log10.F32.CR.LK.Data
+public import Mathri.Log1p.F32.IN.LK
+public import Mathri.Log10p1.F32.IN.Inst
+import Mathri.F32.Decode
 
 @[expose] public section
 
 namespace Mathri.Log10p1.F32.IN.Gen
 
-open Mathri.Log10p1 Mathri.Log10p1.F32.CR.Gen
-open Mathri.Asinh.F32.CR.CellPoly.Inst (atanhfW)
+open Mathri.Log.LK
 
-/-- `mathri_log10p1f_in`. -/
-def fn : Mathri.IR.Fn1I := l1InFn atanhfW log10p1fE log10p1fH "mathri_log10p1f_in"
+/-- `mathri_log10p1f_in` with FMA. -/
+def fn : Mathri.IR.Fn1I :=
+  lkInFn Mathri.Log10.F32.CR.LK.Data.W Inst.fn "log10p1f_in_full" "mathri_log10p1f_in"
 
-/-- **`mathri_log10p1f_in` keeps its promise in every rounding mode.** -/
+private theorem fast_spec {g : FloatLib.Floats.Binary32 → FloatLib.Floats.Binary32 × FloatLib.Floats.Binary32}
+    (hg : Log10p1Spec32In g) : Log10p1Spec32In (lkInF Mathri.Log10.F32.CR.LK.Data.W g) := by
+  have e := fun x h => lkInF_else Mathri.Log10.F32.CR.LK.Data.W g (x := x) h
+  have eg : ∀ X : ℝ, l10p1 X = 1 / Real.log 10 * Real.log (1 + X) := fun X => by
+    unfold l10p1 Real.logb; ring
+  obtain ⟨h1, h2, h3, h4, h5⟩ := hg
+  have hm : ¬ (F32.Fin32 (FloatLib.Floats.ExecFloat.Binary.ofNatBits 0xbf800000) ∧
+      -1 < F32.val (FloatLib.Floats.ExecFloat.Binary.ofNatBits 0xbf800000) ∧
+      F32.val (FloatLib.Floats.ExecFloat.Binary.ofNatBits 0xbf800000) ≠ 0) := fun h => by
+    have := (Mathri.F32.of_decodes (w := 0xbf800000) (q := -1) (by decide +kernel)).2
+    rw [this] at h
+    norm_num at h
+  refine ⟨fun x hx hd => ?_, (e _ fun h => absurd h.1 (by decide)).trans h2, (e _ hm).trans h3,
+    fun x hx hi => ?_, fun x hx h0 => ?_⟩
+  · have h := h1 x hx hd
+    rw [eg] at h ⊢
+    exact lkInF_spec Mathri.Log10.F32.CR.LK.Data.ok hd h
+  · rw [e x fun h => hx ⟨h.1, h.2.1.le⟩]; exact h4 x hx hi
+  · rw [e x fun h => h.2.2 h0]; exact h5 x hx h0
+
+/-- **`mathri_log10p1f_in` with FMA keeps its promise in every rounding mode.** -/
 theorem spec (m : Mathri.IR.Mode) : Log10p1Spec32In (fn.runM m) :=
-  l1InFn_spec log10p1f_ok Mathri.TMD.log10p1f_cell log10p1f_hashOK _ m
+  lkInFn_spec Log10p1Spec32In _ _ (fast_spec Inst.certified.sound) Inst.spec m
 
-/-- The enclosure, with and without FMA. -/
+/-- The enclosure with FMA. -/
 def certified : CertifiedLog10p1fIn where
   fn := fn
   theorem_ := "Mathri.Log10p1.F32.IN.Gen.certified"
   sound := fn.runM_nearest ▸ spec .nearest
 
-/-- `mathri_log10p1f_in` in every rounding mode. -/
+/-- `mathri_log10p1f_in` with FMA in every rounding mode. -/
 def any : AnyModeIn where
   F := log10p1fIn
   onRun f := Log10p1Spec32In f
