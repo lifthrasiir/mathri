@@ -209,18 +209,13 @@ theorem nD_spec {x y : Binary64} (h : fRange (nR x y)) :
 private theorem const_spec {w : ℕ} {q : ℚ} (h : decodes w q = true) :
     Fin64 (d64 w) ∧ val (d64 w) = (q : ℝ) := of_decodes h
 
-/-- **The two slopes**: `2·√r·y0` just below `1` and `2·√r·y1` just above it. -/
-theorem nY_spec {r : Binary64} (h : fRange r) :
-    Fin64 (nY r) ∧ Fin64 (nY r * d64 wC) ∧
-      0 ≤ val (nY r) ∧ val (nY r) * (2 * Real.sqrt (val r)) ≤ 1 - 7 / 1000000 ∧
-      1 + 7 / 1000000 ≤ val (nY r * d64 wC) * (2 * Real.sqrt (val r)) ∧
-      val (nY r * d64 wC) * (2 * Real.sqrt (val r)) ≤ 2 := by
+/-- The seed `w`, near `1/√r`: `v = √r·w`. -/
+private theorem nW_spec {r : Binary64} (h : fRange r) :
+    Fin64 (nW r) ∧ 0 < val (nW r) ∧
+      233 / 250 ≤ Real.sqrt (val r) * val (nW r) * (Real.sqrt (val r) * val (nW r)) ∧
+      Real.sqrt (val r) * val (nW r) * (Real.sqrt (val r) * val (nW r)) ≤ 107 / 100 := by
   obtain ⟨fr, r1, r2⟩ := fRange_spec h
   have hr0 : 0 < val r := (two_zpow_pos _).trans_le r1
-  obtain ⟨fk, vk⟩ := const_spec (w := wK2) (q := 131071 / 524288) (by decide +kernel)
-  obtain ⟨f3, v3⟩ := const_spec (w := wThree) (q := 3) (by decide +kernel)
-  obtain ⟨fC, vC⟩ := const_spec (w := wC) (q := 65655 / 65536) (by decide +kernel)
-  push_cast at vk v3 vC
   -- the seed
   obtain ⟨-, w2, w3⟩ := pos_word fr ((zpow_le_zpow_right₀ (by norm_num) (by norm_num)).trans r1)
   have hE := (wordAbs_bounds (ExecFloat.Binary.toNatBits r))
@@ -237,48 +232,72 @@ theorem nY_spec {r : Binary64} (h : fRange r) :
   rw [← hW] at fw s1 s2 s3
   rw [← w3] at s1 s2
   clear hW hE hE1 hE2 w2 w3
-  -- `v = √r·w`
-  have ha0 : 0 < Real.sqrt (val r) := Real.sqrt_pos.2 hr0
-  have haa : Real.sqrt (val r) * Real.sqrt (val r) = val r := Real.mul_self_sqrt hr0.le
-  have ha1 : (2 : ℝ) ^ (-450 : ℤ) ≤ Real.sqrt (val r) := by
+  have hvv : Real.sqrt (val r) * val (nW r) * (Real.sqrt (val r) * val (nW r)) = val r * val (nW r) ^ 2 := by
+    have := Real.mul_self_sqrt hr0.le
+    linear_combination val (nW r) ^ 2 * this
+  rw [hvv]
+  exact ⟨fw, s3, s1, s2⟩
+
+/-- `√r` and its reciprocal are far from the ends of the format. -/
+private theorem root_ranges {R : ℝ} (r1 : (2 : ℝ) ^ (-900 : ℤ) ≤ R) (r2 : R ≤ 2 ^ (1000 : ℤ)) :
+    0 < Real.sqrt R ∧ (2 : ℝ) ^ (-450 : ℤ) ≤ Real.sqrt R ∧ Real.sqrt R ≤ 2 ^ (500 : ℤ) ∧
+      (2 : ℝ) ^ (-500 : ℤ) ≤ 1 / Real.sqrt R ∧ 1 / Real.sqrt R ≤ 2 ^ (450 : ℤ) := by
+  have hr0 : 0 < R := (two_zpow_pos _).trans_le r1
+  have ha0 : 0 < Real.sqrt R := Real.sqrt_pos.2 hr0
+  have ha1 : (2 : ℝ) ^ (-450 : ℤ) ≤ Real.sqrt (R) := by
     rw [Real.le_sqrt (two_zpow_pos _).le hr0.le, sq, ← zpow_add₀ (by norm_num)]; exact r1
-  have ha2 : Real.sqrt (val r) ≤ 2 ^ (500 : ℤ) := by
+  have ha2 : Real.sqrt (R) ≤ 2 ^ (500 : ℤ) := by
     rw [Real.sqrt_le_left (two_zpow_pos _).le, sq, ← zpow_add₀ (by norm_num)]; exact r2
-  generalize Real.sqrt (val r) = a at *
-  generalize hw : val (nW r) = w at *
-  obtain ⟨v, hv⟩ : ∃ v, v = a * w := ⟨_, rfl⟩
-  have hv0 : 0 < v := hv ▸ mul_pos ha0 s3
-  have hvv : v * v = val r * w ^ 2 := by rw [hv, ← haa]; ring
-  rw [← hvv] at s1 s2
-  have hvl : 1 / 2 ≤ v := by nlinarith only [s1, hv0]
-  have hvh : v ≤ 2 := by nlinarith only [s2, hv0]
-  have hwv : w = v / a := by rw [hv]; field_simp
-  have ia1 : (2 : ℝ) ^ (-500 : ℤ) ≤ 1 / a := by
+  have ia1 : (2 : ℝ) ^ (-500 : ℤ) ≤ 1 / Real.sqrt R := by
     rw [zpow_neg, ← one_div]; exact one_div_le_one_div_of_le ha0 ha2
-  have ia2 : 1 / a ≤ 2 ^ (450 : ℤ) := by
+  have ia2 : 1 / Real.sqrt R ≤ 2 ^ (450 : ℤ) := by
     rw [show (450 : ℤ) = - -450 by norm_num, zpow_neg _ (-450), ← one_div]
     exact one_div_le_one_div_of_le (two_zpow_pos _) ha1
-  have hia : 0 < 1 / a := by positivity
-  have lo : ∀ {z c : ℝ}, 1 / 2 ^ 10 ≤ c → z = c * (1 / a) → (2 : ℝ) ^ (-1000 : ℤ) ≤ z := by
-    intro z c hc hz
-    rw [hz]
-    refine le_trans ?_ (mul_le_mul hc ia1 (two_zpow_pos _).le (le_trans (by norm_num) hc))
-    norm_num
-  have hi : ∀ {z c : ℝ}, |c| ≤ 2 ^ 10 → z = c * (1 / a) → |z| ≤ 2 ^ (1023 : ℤ) := by
-    intro z c hc hz
-    rw [hz, abs_mul, abs_of_pos hia]
-    refine (mul_le_mul hc ia2 hia.le (by norm_num)).trans ?_
-    norm_num
-  have hU : Mathri.Rsqrt.F64.U ≤ 1 / 2 ^ 50 := by norm_num [Mathri.Rsqrt.F64.U]
-  -- `w·k2`
-  have z1 : val (nW r) * val (d64 wK2) = v * (131071 / 524288) * (1 / a) := by
-    rw [hw, vk, hwv]; ring
-  have g1 : Fin64 (nW r * d64 wK2) := mul_fin fw fk (hi (by
-    rw [abs_le]; constructor <;> linarith only [hv0, hvh]) z1)
-  obtain ⟨e1, u1, d1⟩ := Mathri.Rsqrt.F64.rn_rel (lo (by linarith only [hvl]) z1)
-  rw [← mul_val g1, hw, vk] at u1
-  -- `r·w`
-  have z2 : val r * val (nW r) = v * a := by rw [hw, ← haa, hv]; ring
+  exact ⟨ha0, ha1, ha2, ia1, ia2⟩
+
+private theorem unit_lo {ia z c : ℝ} (ia1 : (2 : ℝ) ^ (-500 : ℤ) ≤ ia) (hc : 1 / 2 ^ 10 ≤ c)
+    (hz : z = c * ia) : (2 : ℝ) ^ (-1000 : ℤ) ≤ z := by
+  rw [hz]
+  refine le_trans ?_ (mul_le_mul hc ia1 (two_zpow_pos _).le (le_trans (by norm_num) hc))
+  norm_num
+
+private theorem unit_hi {ia z c : ℝ} (hia : 0 < ia) (ia2 : ia ≤ 2 ^ (450 : ℤ)) (hc : |c| ≤ 2 ^ 10)
+    (hz : z = c * ia) : |z| ≤ 2 ^ (1023 : ℤ) := by
+  rw [hz, abs_mul, abs_of_pos hia]
+  refine (mul_le_mul hc ia2 hia.le (by norm_num)).trans ?_
+  norm_num
+
+private theorem rel50 {δ : ℝ} (h : |δ| ≤ Mathri.Rsqrt.F64.U) : |δ| ≤ 1 / 2 ^ 50 :=
+  h.trans (by norm_num [Mathri.Rsqrt.F64.U])
+
+/-- The first factor `w·k2` of `y0`. -/
+private theorem nY_a {r : Binary64} {v ia : ℝ} (fw : Fin64 (nW r)) (hw : val (nW r) = v * ia)
+    (hvl : 1 / 2 ≤ v) (hvh : v ≤ 2) (hia : 0 < ia) (ia1 : (2 : ℝ) ^ (-500 : ℤ) ≤ ia)
+    (ia2 : ia ≤ 2 ^ (450 : ℤ)) :
+    ∃ e : ℝ, |e| ≤ 1 / 2 ^ 50 ∧ Fin64 (nW r * d64 wK2) ∧
+      val (nW r * d64 wK2) = v * (131071 / 524288) * ia * (1 + e) := by
+  obtain ⟨fk, vk⟩ := const_spec (w := wK2) (q := 131071 / 524288) (by decide +kernel)
+  push_cast at vk
+  have z1 : val (nW r) * val (d64 wK2) = v * (131071 / 524288) * ia := by rw [hw, vk]; ring
+  have g1 : Fin64 (nW r * d64 wK2) := mul_fin fw fk (unit_hi hia ia2 (by
+    rw [abs_le]; constructor <;> linarith only [hvl, hvh]) z1)
+  obtain ⟨e1, u1, d1⟩ := Mathri.Rsqrt.F64.rn_rel (unit_lo ia1 (by linarith only [hvl]) z1)
+  exact ⟨e1, rel50 d1, g1, by rw [mul_val g1, u1, z1]⟩
+
+/-- The second factor `3 - (r·w)·w` of `y0`. -/
+private theorem nY_b {r : Binary64} {v a : ℝ} (fr : Fin64 r) (fw : Fin64 (nW r)) (ha0 : 0 < a)
+    (hr : val r = a * a) (hw : val (nW r) = v * (1 / a)) (hvl : 1 / 2 ≤ v) (hvh : v ≤ 2)
+    (s1 : 233 / 250 ≤ v * v) (s2 : v * v ≤ 107 / 100)
+    (ha1 : (2 : ℝ) ^ (-450 : ℤ) ≤ a) (ha2 : a ≤ 2 ^ (500 : ℤ)) :
+    ∃ e2 e3 : ℝ, |e2| ≤ 1 / 2 ^ 50 ∧ |e3| ≤ 1 / 2 ^ 50 ∧
+      1 ≤ 3 - v * v * (1 + e2) ∧ 3 - v * v * (1 + e2) ≤ 3 ∧
+      Fin64 (ExecFloat.Binary.fma (-(r * nW r)) (nW r) (d64 wThree)) ∧
+      val (ExecFloat.Binary.fma (-(r * nW r)) (nW r) (d64 wThree)) =
+        (3 - v * v * (1 + e2)) * (1 + e3) := by
+  obtain ⟨f3, v3⟩ := const_spec (w := wThree) (q := 3) (by decide +kernel)
+  push_cast at v3
+  have hv0 : 0 < v := by linarith only [hvl]
+  have z2 : val r * val (nW r) = v * a := by rw [hw, hr]; field_simp
   have g2 : Fin64 (r * nW r) := mul_fin fr fw (by
     rw [z2, abs_of_nonneg (mul_nonneg hv0.le ha0.le)]
     refine (mul_le_mul hvh ha2 ha0.le (by norm_num)).trans ?_; norm_num)
@@ -286,54 +305,93 @@ theorem nY_spec {r : Binary64} (h : fRange r) :
     rw [z2]
     refine le_trans ?_ (mul_le_mul hvl ha1 (two_zpow_pos _).le hv0.le); norm_num)
   rw [← mul_val g2, z2] at u2
-  -- `3 - (r·w)·w`
   have z3 : val (-(r * nW r)) * val (nW r) + val (d64 wThree) = 3 - v * v * (1 + e2) := by
-    rw [val_neg g2, u2, hw, v3, hwv]; field_simp; ring
+    rw [val_neg g2, u2, hw, v3]; field_simp; ring
   have d2' := abs_le.1 (pm (abs_le.2 ⟨by linarith only [mul_self_nonneg v], s2⟩ :
-    |v * v| ≤ 107 / 100) (d2.trans hU))
+    |v * v| ≤ 107 / 100) (rel50 d2))
+  have k1 : 1 ≤ 3 - v * v * (1 + e2) := by linarith only [d2'.2, s2]
+  have k2 : 3 - v * v * (1 + e2) ≤ 3 := by linarith only [d2'.1, s1]
   have g3 : Fin64 (ExecFloat.Binary.fma (-(r * nW r)) (nW r) (d64 wThree)) :=
     fma_fin (neg_fin g2) fw f3 (by
       rw [z3]; apply le_2_1023
-      rw [abs_le]; constructor <;> linarith only [d2'.1, d2'.2, s1, s2])
+      rw [abs_le]; constructor <;> linarith only [k1, k2])
   obtain ⟨e3, u3, d3⟩ := Mathri.Rsqrt.F64.rn_rel (z := 3 - v * v * (1 + e2)) (by
     have : (2 : ℝ) ^ (-1000 : ℤ) ≤ 1 := zpow_le_one_of_nonpos₀ (by norm_num) (by norm_num)
-    linarith only [this, d2'.2, s2])
-  rw [← z3, ← fma_val g3, z3] at u3
-  have d1' := abs_le.1 (d1.trans hU)
-  have d3' := abs_le.1 (d3.trans hU)
+    linarith only [this, k1])
+  exact ⟨e2, e3, rel50 d2, rel50 d3, k1, k2, g3, by rw [fma_val g3, z3, u3]⟩
+
+/-- The size of the coefficient `c` of `y0 = c/√r`. -/
+private theorem nY_c {v e1 e3 K : ℝ} (hvl : 1 / 2 ≤ v) (hvh : v ≤ 2) (d1 : |e1| ≤ 1 / 2 ^ 50)
+    (d3 : |e3| ≤ 1 / 2 ^ 50) (k1 : 1 ≤ K) (k2 : K ≤ 3) :
+    1 / 32 ≤ v * (131071 / 524288) * (1 + e1) * (K * (1 + e3)) ∧
+      v * (131071 / 524288) * (1 + e1) * (K * (1 + e3)) ≤ 4 := by
+  have d1' := abs_le.1 d1
+  have d3' := abs_le.1 d3
+  have p1 : 9 / 10 ≤ 1 + e1 := by linarith only [d1'.1]
+  have p2 : 1 + e1 ≤ 9 / 8 := by linarith only [d1'.2]
+  have p3 : 1 / 2 ≤ 1 + e3 := by linarith only [d3'.1]
+  have p4 : 1 + e3 ≤ 9 / 8 := by linarith only [d3'.2]
+  have q1 := mul_le_mul hvl p1 (by norm_num) (by linarith only [hvl])
+  have q2 := mul_le_mul hvh p2 (by linarith only [p1]) (by norm_num)
+  have q3 := mul_le_mul k1 p3 (by norm_num) (by linarith only [k1])
+  have q4 := mul_le_mul k2 p4 (by linarith only [p3]) (by norm_num)
+  have m1 : 1 / 16 ≤ v * (131071 / 524288) * (1 + e1) := by linarith only [q1]
+  have m2 : v * (131071 / 524288) * (1 + e1) ≤ 1 := by linarith only [q2]
+  have n1 := mul_le_mul m1 (show 1 / 2 ≤ K * (1 + e3) by linarith only [q3]) (by norm_num)
+    (by linarith only [m1])
+  have n2 := mul_le_mul m2 (show K * (1 + e3) ≤ 4 by linarith only [q4]) (by linarith only [q3])
+    (by norm_num)
+  exact ⟨by linarith only [n1], by linarith only [n2]⟩
+
+/-- **The two slopes**: `2·√r·y0` just below `1` and `2·√r·y1` just above it. -/
+theorem nY_spec {r : Binary64} (h : fRange r) :
+    Fin64 (nY r) ∧ Fin64 (nY r * d64 wC) ∧
+      0 ≤ val (nY r) ∧ val (nY r) * (2 * Real.sqrt (val r)) ≤ 1 - 7 / 1000000 ∧
+      1 + 7 / 1000000 ≤ val (nY r * d64 wC) * (2 * Real.sqrt (val r)) ∧
+      val (nY r * d64 wC) * (2 * Real.sqrt (val r)) ≤ 2 := by
+  obtain ⟨fr, r1, r2⟩ := fRange_spec h
+  have hr0 : 0 < val r := (two_zpow_pos _).trans_le r1
+  obtain ⟨fw, w0, s1, s2⟩ := nW_spec h
+  obtain ⟨ha0, ha1, ha2, ia1, ia2⟩ := root_ranges r1 r2
+  have haa : val r = Real.sqrt (val r) * Real.sqrt (val r) := (Real.mul_self_sqrt hr0.le).symm
+  generalize Real.sqrt (val r) = a at *
+  obtain ⟨v, hv⟩ : ∃ v, v = a * val (nW r) := ⟨_, rfl⟩
+  have hv0 : 0 < v := hv ▸ mul_pos ha0 w0
+  rw [← hv] at s1 s2
+  have hwv : val (nW r) = v * (1 / a) := by rw [hv]; field_simp
+  have hvl : 1 / 2 ≤ v := by nlinarith only [s1, hv0]
+  have hvh : v ≤ 2 := by nlinarith only [s2, hv0]
+  have hia : 0 < 1 / a := by positivity
+  obtain ⟨e1, d1, g1, u1⟩ := nY_a fw hwv hvl hvh hia ia1 ia2
+  obtain ⟨e2, e3, d2, d3, k1, k2, g3, u3⟩ := nY_b fr fw ha0 haa hwv hvl hvh s1 s2 ha1 ha2
+  obtain ⟨c1, c2⟩ := nY_c hvl hvh d1 d3 k1 k2
   -- `y0`
   obtain ⟨c, hc⟩ : ∃ c, c = v * (131071 / 524288) * (1 + e1) * ((3 - v * v * (1 + e2)) * (1 + e3)) :=
     ⟨_, rfl⟩
+  rw [← hc] at c1 c2
   have z4 : val (nW r * d64 wK2) * val (ExecFloat.Binary.fma (-(r * nW r)) (nW r) (d64 wThree)) =
-      c * (1 / a) := by rw [u1, u3, hc, hwv]; ring
-  have m1 : 1 / 16 ≤ v * (131071 / 524288) * (1 + e1) := by nlinarith only [hvl, d1'.1]
-  have m2 : v * (131071 / 524288) * (1 + e1) ≤ 1 := by nlinarith only [hvl, hvh, d1'.2]
-  have k1 : 1 ≤ 3 - v * v * (1 + e2) := by linarith only [d2'.2, s2]
-  have k2 : 3 - v * v * (1 + e2) ≤ 3 := by linarith only [d2'.1, s1]
-  have m3 : 1 / 2 ≤ (3 - v * v * (1 + e2)) * (1 + e3) := by nlinarith only [k1, d3'.1]
-  have m4 : (3 - v * v * (1 + e2)) * (1 + e3) ≤ 4 := by nlinarith only [k1, k2, d3'.2]
-  have c1 : 1 / 32 ≤ c := by
-    rw [hc]; have := mul_le_mul m1 m3 (by norm_num) (by linarith only [m1]); linarith only [this]
-  have c2 : c ≤ 4 := by
-    rw [hc]; have := mul_le_mul m2 m4 (by linarith only [m3]) (by norm_num); linarith only [this]
-  have g4 : Fin64 (nY r) := mul_fin g1 g3 (hi (by
+      c * (1 / a) := by rw [u1, u3, hc]; ring
+  have g4 : Fin64 (nY r) := mul_fin g1 g3 (unit_hi hia ia2 (by
     rw [abs_le]; constructor <;> linarith only [c1, c2]) z4)
-  obtain ⟨e4, u4, d4⟩ := Mathri.Rsqrt.F64.rn_rel (lo (by linarith only [c1]) z4)
+  obtain ⟨e4, u4, d4⟩ := Mathri.Rsqrt.F64.rn_rel (unit_lo ia1 (by linarith only [c1]) z4)
   have u4' : val (nY r) = c * (1 / a) * (1 + e4) := by
     rw [nY, mul_val g4, u4, z4]
-  have d4' := abs_le.1 (d4.trans hU)
+  have d4' := abs_le.1 (rel50 d4)
   -- `y1`
+  obtain ⟨fC, vC⟩ := const_spec (w := wC) (q := 65655 / 65536) (by decide +kernel)
+  push_cast at vC
   have z5 : val (nY r) * val (d64 wC) = c * (1 + e4) * (65655 / 65536) * (1 / a) := by
     rw [u4', vC]; ring
-  have c3 : 1 / 64 ≤ c * (1 + e4) := by nlinarith only [c1, d4'.1]
-  have c4 : c * (1 + e4) ≤ 8 := by nlinarith only [c1, c2, d4'.2]
-  have g5 : Fin64 (nY r * d64 wC) := mul_fin g4 fC (hi (by
+  have c3 := mul_le_mul c1 (show 1 / 2 ≤ 1 + e4 by linarith only [d4'.1]) (by norm_num)
+    (by linarith only [c1])
+  have c4 := mul_le_mul c2 (show 1 + e4 ≤ 2 by linarith only [d4'.2]) (by linarith only [d4'.1])
+    (by norm_num)
+  have g5 : Fin64 (nY r * d64 wC) := mul_fin g4 fC (unit_hi hia ia2 (by
     rw [abs_le]; constructor <;> linarith only [c3, c4]) z5)
-  obtain ⟨e5, u5, d5⟩ := Mathri.Rsqrt.F64.rn_rel (lo (by linarith only [c3]) z5)
+  obtain ⟨e5, u5, d5⟩ := Mathri.Rsqrt.F64.rn_rel (unit_lo ia1 (by linarith only [c3]) z5)
   rw [← mul_val g5, z5] at u5
   -- the two slopes
-  obtain ⟨t0, t1, t2, t3⟩ := slope_near hv0 s1 s2 (d1.trans hU) (d2.trans hU) (d3.trans hU)
-    (d4.trans hU) (d5.trans hU) rfl
+  obtain ⟨-, t1, t2, t3⟩ := slope_near hv0 s1 s2 d1 d2 d3 (rel50 d4) (rel50 d5) rfl
   have x0 : val (nY r) * (2 * a) = 131071 / 131072 * ((v * (3 - v * v) / 2 - v * (v * v) / 2 * e2) *
       (1 + e1) * (1 + e3) * (1 + e4)) := by rw [u4', hc]; field_simp; ring
   have x1 : val (nY r * d64 wC) * (2 * a) = val (nY r) * (2 * a) * (65655 / 65536) * (1 + e5) := by

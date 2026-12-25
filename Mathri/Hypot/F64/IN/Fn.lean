@@ -8,6 +8,7 @@ is the cold function `hypot_sgn`, beside `hypot_hard` and the subnormal path `hy
 -/
 module
 
+import Mathri.Hypot.F64.EvalStep
 public import Mathri.Hypot.F64.IN.Spec
 public import Mathri.Hypot.F64.CR.Fn
 
@@ -207,15 +208,15 @@ private theorem pathsIR_eval (nf : Bool) {Γ : List Ty} (wM wm : BitVec 64) (ρ 
       (.cons (wM >>> 52) (.cons (ExecFloat.Binary.ofNatBits wm.toNat) (.cons (ExecFloat.Binary.ofNatBits wM.toNat)
         (.cons wm (.cons wM ρ))))) = ((inCore nf wM wm).1, (inCore nf wM wm).2, ()) := by
   rw [inCore_triple]
-  simp only [pathsIR, pairIR, denEIR, denE, up, dn, Exp.evalP, Env.get, Env.pushT, decide_eq_true_eq,
-    hkSCall_eval, denCall_eval]
-  -- the scaled field test reads its words through the environment: its `if` stays on the right
-  split_ifs <;> first
-    | rfl
-    | (rename_i h1 h2; exact absurd h1 h2)
-    | (rename_i h1 h2; exact absurd h2 h1)
-    | (rename_i h; simp only [h, ↓reduceIte]; rfl)
-    | (rename_i h; simp only [h, ↓reduceIte])
+  unfold pathsIR
+  refine note_step (ite_step rfl rfl (note_step (ite_step rfl ?_ (note_step (ite_step rfl ?_ rfl)))))
+  · exact let_step (v := denK wM wm) (denCall_eval _ _ _) rfl
+  · refine note_step (ite_step rfl ?_ (note_step (ite_step rfl ?_ (hkSCall_eval nf _ _ _))))
+    · simp only [Exp.evalP, Env.pushT, hkSCall_eval]; rfl
+    · refine let_step (v := ExecFloat.Binary.ofNatBits wM.toNat * up) rfl ?_
+      refine let_step (v := ExecFloat.Binary.ofNatBits wm.toNat * up) rfl ?_
+      refine note_step (ite_step rfl ?_ rfl)
+      simp only [Exp.evalP, Env.pushT, hkSCall_eval]; rfl
 
 /-- The kernel in the context `[wy, wx, y, x]`. -/
 def inKerIR (nf : Bool) : Exp KCtx (.tup [.f64, .f64]) :=
