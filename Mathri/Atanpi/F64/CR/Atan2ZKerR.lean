@@ -74,10 +74,11 @@ theorem kpi_fh {κ f H G0 fh fl : ℝ} (κ0 : 3 / 10 ≤ κ) (hF0 : 1 / 2 ^ 63 �
 
 theorem kpi_low {F zh K Kl fl ph l0 pl low : ℝ} (hF0 : 1 / 2 ^ 63 ≤ F) (hzKl : |zh * Kl| ≤ F / 2 ^ 52)
     (hplb : |zh * K - ph| ≤ F / 2 ^ 52) (bfl : |fl| ≤ F / 2 ^ 44)
-    (e0 : |l0 - (zh * Kl + fl)| ≤ 1 / 9007199254740992 * |zh * Kl + fl| + 1 / 2 ^ 200)
-    (epl : |pl - (zh * K - ph)| ≤ 1 / 9007199254740992 * |zh * K - ph| + 1 / 2 ^ 200)
+    (e0 : |l0 - (zh * Kl + fl)| ≤ 1 / 9007199254740992 * |zh * Kl + fl| +
+      1.001 / 2 ^ 53 * |zh * Kl| + 1 / 2 ^ 200)
+    (epl : |pl - (zh * K - ph)| ≤ F / 2 ^ 72)
     (el : |low - (l0 + pl)| ≤ 1 / 9007199254740992 * |l0 + pl| + 1 / 2 ^ 200) :
-    |low - (zh * Kl + fl + (zh * K - ph))| ≤ F / 2 ^ 88 ∧ |low| ≤ F / 2 ^ 42 := by
+    |low - (zh * Kl + fl + (zh * K - ph))| ≤ F / 2 ^ 71 ∧ |low| ≤ F / 2 ^ 42 := by
   have h1 := abs_add_le (zh * Kl) fl
   have h2 := abs_le_of_sub e0
   have h3 := abs_le_of_sub epl
@@ -97,16 +98,17 @@ theorem kpi_Rr {F K R r k : ℝ} (hF0 : 1 / 2 ^ 63 ≤ F) (bK : |K| ≤ 1 / 3) (
   have h2 := abs_le_of_sub ek
   linarith only [h1, h2, hF0]
 
-theorem kpi_x1 {κ F H Q zh K Kl R r k ph fl low x1 G0 : ℝ} (κ0 : 3 / 10 ≤ κ) (κ1 : κ ≤ 1)
+theorem kpi_x1 {κ F H Q zh K Kl R r k ph fl low x1 G0 : ℝ} (κ0 : 3 / 10 ≤ κ) (κ3 : κ ≤ 334 / 1000)
     (hF0 : 1 / 2 ^ 63 ≤ F) (hHF : |H| ≤ 34 / 10 * F) (hQF : Q ≤ 7 * F) (hzF : |zh| ≤ 35 / 10 * F)
     (hRr : |R * r| ≤ F / 2 ^ 46)
-    (hzz : |zh + R * r - H| ≤ |H| / 2 ^ 97 + Q / 2 ^ 102 + 1 / 2 ^ 379) (bK : |K| ≤ 1 / 3)
+    (hzz : |zh + R * r - H| ≤ |H| / 2 ^ 70 + Q / 2 ^ 76 + 1 / 2 ^ 379) (bK : |K| ≤ 1 / 3)
     (bKl : |Kl| ≤ 1 / 2 ^ 54) (hK : |K + Kl - κ| ≤ 1 / 2 ^ 100) (efl : |fl - G0| ≤ F / 2 ^ 84)
-    (hlow : |low - (zh * Kl + fl + (zh * K - ph))| ≤ F / 2 ^ 88) (hlowb : |low| ≤ F / 2 ^ 42)
+    (hlow : |low - (zh * Kl + fl + (zh * K - ph))| ≤ F / 2 ^ 71) (hlowb : |low| ≤ F / 2 ^ 42)
     (hkb : |k * r| ≤ F / 2 ^ 45)
     (ek : |k * r - R * K * r| ≤ 1 / 9007199254740992 * |R * K * r| + 1 / 2 ^ 400)
-    (ex : |x1 - (k * r + low)| ≤ 1 / 9007199254740992 * |k * r + low| + 1 / 2 ^ 200) :
-    |x1 - (G0 + κ * H - ph)| ≤ F / 2 ^ 80 ∧ |x1| ≤ F / 2 ^ 40 := by
+    (ex : |x1 - (k * r + low)| ≤ 1 / 9007199254740992 * |k * r + low| +
+      1.001 / 2 ^ 53 * |k * r| + 1 / 2 ^ 200) :
+    |x1 - (G0 + κ * H - ph)| ≤ F / 2 ^ 69 ∧ |x1| ≤ F / 2 ^ 40 := by
   have hx := abs_add_le (k * r) low
   have hxb := abs_le_of_sub ex
   refine ⟨?_, by linarith only [hx, hxb, hkb, hlowb, hF0]⟩
@@ -116,9 +118,9 @@ theorem kpi_x1 {κ F H Q zh K Kl R r k ph fl low x1 G0 : ℝ} (κ0 : 3 / 10 ≤ 
     have h1 := pm hRr bK
     rw [show R * r * K = R * K * r by ring] at h1
     linarith only [ek, h1, hF0]
-  have m3 : |κ * (zh + R * r - H)| ≤ F / 2 ^ 90 := by
+  have m3 : |κ * (zh + R * r - H)| ≤ 6 / 5 * F / 2 ^ 70 := by
     have h1 := pm (abs_of_pos κp).le hzz
-    have h2 := mul_le_mul_of_nonneg_right κ1 ((abs_nonneg _).trans hzz)
+    have h2 := mul_le_mul_of_nonneg_right κ3 ((abs_nonneg _).trans hzz)
     linarith only [h1, h2, hHF, hQF, hF0]
   have m4 : |(K + Kl - κ) * (zh + R * r)| ≤ F / 2 ^ 90 := by
     have h1 := abs_add_le zh (R * r)

@@ -1,5 +1,5 @@
 /-
-The correctly rounded binary64 `atan2pi` with FMA in two stages: `mathri_atan2pi_cr`, the first stage
+The correctly rounded binary64 `atan2pi` in two stages, with FMA and without (`…NoFma`): `mathri_atan2pi_cr`, the first stage
 `Mathri.Atanpi.atan2piZK` on the rows of `Mathri.Atanpi.F64.CR.Atan2ZData` with its test after the
 result, and the program of `Mathri.Atanpi.F64.CR.Atan2Gen` (axiom `Mathri.TMD.atan2pi_tmd`), a cold
 call, on a rejected input and outside the first stage's range. As that program, it can fail: `exact`
@@ -92,32 +92,40 @@ private theorem coef : Z2Coef cW (1 / Real.pi) :=
 
 private theorem real (y x : ℝ) : 1 / Real.pi * atan2R y x = atan2piR y x := by unfold atan2piR; ring
 
-theorem ker : Z2KerOK (1 / Real.pi) (atan2piZK cW) :=
-  fun _ _ _ _ _ _ _ _ _ _ _ _ hA => atan2piZK_spec coef hA
+theorem ker (fm : Bool) : Z2KerOK (1 / Real.pi) (atan2piZK cW fm) :=
+  fun _ _ _ _ _ _ _ _ _ _ _ _ hA => atan2piZK_spec coef fm hA
 
-theorem exact_ {c : CertifiedAtan2piCR} {name cold : String} {y x : Binary64}
-    (hf : (⟨name, atan2ZIR z2Corr W (atan2piZKIR cW) cold c.fn.body⟩ :
+theorem kfail (fm : Bool) (Γ : List Ty) :
+    (atan2piZKIR cW fm (Γ := Γ)).hasFail = false := by
+  cases fm <;> rfl
+
+theorem exact_ {c : CertifiedAtan2piCR} {fm : Bool} {name cold : String} {y x : Binary64}
+    (hf : (⟨name, atan2ZIR z2Corr W (atan2piZKIR cW fm) cold c.fn.body fm⟩ :
       Fn2D).fails y x = false) (hy : Fin64 y) (hx : Fin64 x) (hy0 : val y ≠ 0) (hx0 : val x ≠ 0) :
-    Fin64 ((⟨name, atan2ZIR z2Corr W (atan2piZKIR cW) cold c.fn.body⟩ :
+    Fin64 ((⟨name, atan2ZIR z2Corr W (atan2piZKIR cW fm) cold c.fn.body fm⟩ :
         Fn2D).run y x) ∧
-      val ((⟨name, atan2ZIR z2Corr W (atan2piZKIR cW) cold c.fn.body⟩ :
+      val ((⟨name, atan2ZIR z2Corr W (atan2piZKIR cW fm) cold c.fn.body fm⟩ :
         Fn2D).run y x) = Formats.BinaryInterchange.Model.roundAt fmt (atan2piR (val y) (val x)) := by
-  have := z2_exact (name' := c.fn.name) (rest := c.fn.body) inst (atan2piZKIR_ok _) (fun _ => rfl) ker
+  have := z2_exact (fm := fm) (name' := c.fn.name) (rest := c.fn.body) inst (atan2piZKIR_ok _ fm) (kfail fm) (ker fm)
     hy hx hy0 hx0 (fun h => by rw [real]; exact c.exact y x h hy hx hy0 hx0) hf
   rwa [real] at this
 
 /-- The two-stage function around a correctly rounded one. -/
-def cert (c : CertifiedAtan2piCR) (theorem_ : String) : CertifiedAtan2piCR where
-  fn := ⟨"mathri_atan2pi_cr", atan2ZIR z2Corr W (atan2piZKIR cW) "atan2pi_rest"
-    c.fn.body⟩
+def cert (fm : Bool) (c : CertifiedAtan2piCR) (theorem_ : String) : CertifiedAtan2piCR where
+  fn := ⟨"mathri_atan2pi_cr", atan2ZIR z2Corr W (atan2piZKIR cW fm)
+    (if fm then "atan2pi_rest" else "atan2pi_rest_nf") c.fn.body fm⟩
   theorem_ := theorem_
-  sound := ⟨fun _ _ hy hx hy0 hx0 => exact_ (z2_nofail (name' := c.fn.name) (atan2piZKIR_ok _)
-      (fun _ => rfl) c.noFail _ _) hy hx hy0 hx0,
-    z2_ends (name' := c.fn.name) (atan2piZKIR_ok _) (fun _ => rfl) c.sound.2⟩
-  noFail := z2_nofail (name' := c.fn.name) (atan2piZKIR_ok _) (fun _ => rfl) c.noFail
+  sound := ⟨fun _ _ hy hx hy0 hx0 => exact_ (z2_nofail (fm := fm) (name' := c.fn.name) (atan2piZKIR_ok _ fm)
+      (kfail fm) c.noFail _ _) hy hx hy0 hx0,
+    z2_ends (fm := fm) (name' := c.fn.name) (atan2piZKIR_ok _ fm) (kfail fm) c.sound.2⟩
+  noFail := z2_nofail (fm := fm) (name' := c.fn.name) (atan2piZKIR_ok _ fm) (kfail fm) c.noFail
   exact := fun _ _ hf hy hx hy0 hx0 => exact_ hf hy hx hy0 hx0
 
 /-- `mathri_atan2pi_cr` with FMA, in two stages. -/
-def cr : CertifiedAtan2piCR := cert Atan2Gen.cr "Mathri.Atanpi.F64.CR.Atan2ZGen.cr"
+def cr : CertifiedAtan2piCR := cert true Atan2Gen.cr "Mathri.Atanpi.F64.CR.Atan2ZGen.cr"
+
+/-- `mathri_atan2pi_cr` without FMA, in two stages. -/
+def crNoFma : CertifiedAtan2piCR :=
+  cert false Atan2Gen.crNoFma "Mathri.Atanpi.F64.CR.Atan2ZGen.crNoFma"
 
 end Mathri.Atanpi.F64.CR.Atan2ZGen

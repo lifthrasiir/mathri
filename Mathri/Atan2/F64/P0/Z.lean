@@ -30,7 +30,7 @@ def atan2_p0 : CertifiedAtan2 where
   p := 0
   theorem_ := "Mathri.Atan2.F64.P0.Z.atan2_p0"
   sound := by
-    have h := z2P0Fn_spec CR.ZInst.inst (atan2ZKIR_ok _) CR.ZInst.ker XInst.atan2_p0.fn rest_ok
+    have h := z2P0Fn_spec CR.ZInst.inst (atan2ZKIR_ok _) (CR.ZInst.ker true) XInst.atan2_p0.fn rest_ok
       "atan2_p0_slow" "mathri_atan2_p0"
     obtain ⟨s1, s2⟩ := XInst.atan2_p0.sound
     refine ⟨fun y x hy hx hy0 hx0 => ?_, A2Ends.congr (fun x hx => by

@@ -152,8 +152,8 @@ private theorem z2_X {wa wb j : ℕ} (hab : wordAbs wa ≤ wordAbs wb) (hj : j =
 
 /-- **The table point**: `t` close to `2^(-j/32)`. -/
 theorem z2_near {wa wb j : ℕ} {t : ℝ} (hab : wordAbs wa ≤ wordAbs wb)
-    (hj : j = (z2D wa wb + 16) / 32) (ht : 0 < t) (h1 : 1 - 1 / 2 ^ 47 ≤ t ^ 32 * 2 ^ j)
-    (h2 : t ^ 32 * 2 ^ j ≤ 1 + 1 / 2 ^ 47) :
+    (hj : j = (z2D wa wb + 16) / 32) (ht : 0 < t) (h1 : 1 - 1 / 2 ^ 13 ≤ t ^ 32 * 2 ^ j)
+    (h2 : t ^ 32 * 2 ^ j ≤ 1 + 1 / 2 ^ 13) :
     |wordAbs wa / wordAbs wb - t| ≤ t / 65 := by
   obtain ⟨x1, x2⟩ := z2_X hab hj
   have hQ0 : 0 < wordAbs wa / wordAbs wb := div_pos (wordAbs_pos _) (wordAbs_pos _)
@@ -163,23 +163,23 @@ theorem z2_near {wa wb j : ℕ} {t : ℝ} (hab : wordAbs wa ≤ wordAbs wb)
   constructor
   · by_contra hc
     have hc' : Q ≤ 64 / 65 * t := by linarith only [hc]
-    have k1 : Q ^ 32 * 2 ^ j ≤ (64 / 65) ^ 32 * (1 + 1 / 2 ^ 47) := by
+    have k1 : Q ^ 32 * 2 ^ j ≤ (64 / 65) ^ 32 * (1 + 1 / 2 ^ 13) := by
       calc Q ^ 32 * 2 ^ j ≤ (64 / 65 * t) ^ 32 * 2 ^ j :=
             mul_le_mul_of_nonneg_right (pow_le_pow_left₀ hQ0.le hc' _) h2j.le
         _ = (64 / 65) ^ 32 * (t ^ 32 * 2 ^ j) := by rw [mul_pow]; ring
         _ ≤ _ := mul_le_mul_of_nonneg_left h2 (by positivity)
     have k2 := pow_le_pow_left₀ (by positivity) k1 32
-    have k3 : ((64 / 65 : ℝ) ^ 32 * (1 + 1 / 2 ^ 47)) ^ 32 < 1 / 2 ^ 21 := by
+    have k3 : ((64 / 65 : ℝ) ^ 32 * (1 + 1 / 2 ^ 13)) ^ 32 < 1 / 2 ^ 21 := by
       norm_num
     exact absurd (x1.trans k2) (not_le.2 k3)
   · by_contra hc
     have hc' : 66 / 65 * t ≤ Q := by linarith only [hc]
-    have k1 : (66 / 65) ^ 32 * (1 - 1 / 2 ^ 47) ≤ Q ^ 32 * 2 ^ j := by
+    have k1 : (66 / 65) ^ 32 * (1 - 1 / 2 ^ 13) ≤ Q ^ 32 * 2 ^ j := by
       calc _ ≤ (66 / 65) ^ 32 * (t ^ 32 * 2 ^ j) := mul_le_mul_of_nonneg_left h1 (by positivity)
         _ = (66 / 65 * t) ^ 32 * 2 ^ j := by rw [mul_pow]; ring
         _ ≤ _ := mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (by positivity) hc' _) h2j.le
     have k2 := pow_le_pow_left₀ (by norm_num) k1 32
-    have k3 : (2 : ℝ) ^ 22 < ((66 / 65 : ℝ) ^ 32 * (1 - 1 / 2 ^ 47)) ^ 32 := by
+    have k3 : (2 : ℝ) ^ 22 < ((66 / 65 : ℝ) ^ 32 * (1 - 1 / 2 ^ 13)) ^ 32 := by
       norm_num
     exact absurd (k2.trans x2) (not_le.2 k3)
 
@@ -222,7 +222,7 @@ theorem z2Corr_le (k : ℕ) (hk : k < 128) : (z2Corr.getD k 0).toNat ≤ 100 := 
   rwa [Nat.mul_div_cancel_left _ (by norm_num)] at this
 
 /-- A table point is not small. -/
-theorem z2_t_lo {t : ℝ} {j : ℕ} (ht : 0 < t) (hj : j < 225) (h1 : 1 - 1 / 2 ^ 47 ≤ t ^ 32 * 2 ^ j) :
+theorem z2_t_lo {t : ℝ} {j : ℕ} (ht : 0 < t) (hj : j < 225) (h1 : 1 - 1 / 2 ^ 13 ≤ t ^ 32 * 2 ^ j) :
     1 / 2 ^ 10 ≤ t := by
   by_contra hc
   have hc' : t ≤ 1 / 2 ^ 10 := by linarith only [hc]
