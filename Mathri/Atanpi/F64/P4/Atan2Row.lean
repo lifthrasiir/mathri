@@ -35,7 +35,7 @@ private theorem c1 : polyG 1571 100 26700000000 Mathri.Atanpi.F32.CR.Atan2Row.kl
   decide +kernel
 
 /-- The polynomial, near `κ·arctan h/h`. -/
-theorem poly : PolyP (1 / Real.pi) (fun h => rp4 0x3fd45f306dc9c883 0xbfbb2995e7b7b392 0x3fb04c26be01e168 0xbfa74833a2f8ec5f 0x3fa20f1e65e6d39d (h * h))
+theorem poly (fm : Bool := true) : PolyP (1 / Real.pi) (fun h => rp4 0x3fd45f306dc9c883 0xbfbb2995e7b7b392 0x3fb04c26be01e168 0xbfa74833a2f8ec5f 0x3fa20f1e65e6d39d (h * h) fm)
     (131 / 50 / 2 ^ 53) (133 / 50 / 2 ^ 53) :=
   polyP_of (κ := 1 / Real.pi) (kl := Mathri.Atanpi.F32.CR.Atan2Row.kl) (kh := Mathri.Atanpi.F32.CR.Atan2Row.kh)
     (r := 643 / 1000 / 2 ^ 53) Mathri.Atanpi.F32.CR.Atan2Row.kl_le Mathri.Atanpi.F32.CR.Atan2Row.le_kh
@@ -67,7 +67,7 @@ def atan2pi_p4 : CertifiedAtan2pi where
   sound := by
     have h := rowFn64_close Mathri.Atanpi.F32.CR.Atan2Row.tab (by decide +kernel) (by decide +kernel) (by decide +kernel)
       (rp4_ok 0x3fd45f306dc9c883 0xbfbb2995e7b7b392 0x3fb04c26be01e168 0xbfa74833a2f8ec5f 0x3fa20f1e65e6d39d) poly 4 (by norm_num) (by norm_num)
-      (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      (by norm_num) (by norm_num) true (by norm_num) (by norm_num)
       rest_ok "mathri_atan2pi_p4"
     obtain ⟨s1, s2⟩ := Mathri.Atanpi.F64.P4.Atan2Gen.p4.sound
     refine ⟨fun y x hy hx hy0 hx0 => ?_, ends_of_slow64 (fun y x => (h y x).imp id

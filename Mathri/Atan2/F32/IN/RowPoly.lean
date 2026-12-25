@@ -29,7 +29,7 @@ private theorem c1 : polyG 1571 100 27900000000000 1 1
   decide +kernel
 
 /-- The polynomial, near `κ·arctan h/h`. -/
-theorem poly : PolyP (1) (fun h => rp3 0x3fefffffffffffe4 0xbfd555555542a3c4 0x3fc99997865ccaf0 0xbfc23f7744691e65 (h * h))
+theorem poly (fm : Bool := true) : PolyP (1) (fun h => rp3 0x3fefffffffffffe4 0xbfd555555542a3c4 0x3fc99997865ccaf0 0xbfc23f7744691e65 (h * h) fm)
     (3003 / 100 / 2 ^ 53) (10251 / 50 / 2 ^ 53) :=
   polyP_of (r := 2007 / 1000 / 2 ^ 53) (by norm_num) (by norm_num)
     c0 c1 le_rfl

@@ -35,7 +35,7 @@ private theorem c1 : polyG 1571 100 7260000000 1 1
   decide +kernel
 
 /-- The polynomial, near `κ·arctan h/h`. -/
-theorem poly : PolyP (1) (fun h => rp4 0x3ff0000000000000 0xbfd555555555536a 0x3fc99999993fd5c9 0xbfc24921a836b177 0x3fbc5dfa5a34080e (h * h))
+theorem poly (fm : Bool := true) : PolyP (1) (fun h => rp4 0x3ff0000000000000 0xbfd555555555536a 0x3fc99999993fd5c9 0xbfc24921a836b177 0x3fbc5dfa5a34080e (h * h) fm)
     (203 / 100 / 2 ^ 53) (207 / 100 / 2 ^ 53) :=
   polyP_of (r := 2007 / 1000 / 2 ^ 53) (by norm_num) (by norm_num)
     c0 c1 le_rfl
@@ -63,7 +63,7 @@ def atan2_p3 : CertifiedAtan2 where
   sound := by
     have h := rowFn64_close Mathri.Atan2.F32.CR.Row.tab (by decide +kernel) (by decide +kernel) (by decide +kernel)
       (rp4_ok 0x3ff0000000000000 0xbfd555555555536a 0x3fc99999993fd5c9 0xbfc24921a836b177 0x3fbc5dfa5a34080e) poly 3 (by norm_num) (by norm_num)
-      (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      (by norm_num) (by norm_num) true (by norm_num) (by norm_num)
       rest_ok "mathri_atan2_p3"
     obtain ⟨s1, s2⟩ := Mathri.Atan2.F64.P3.Inst.atan2_p3.sound
     refine ⟨fun y x hy hx hy0 hx0 => ?_, ends_of_slow64 (fun y x => (h y x).imp id

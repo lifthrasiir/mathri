@@ -5,7 +5,8 @@
     .venv/bin/python tools/gen_atan2_row_pn.py [--check]     (needs mpmath, scipy)
 
 writes one module for each program (`PROGS`): the coefficients of its polynomial, their checks and the
-certificate; and one with the polynomial alone for the interval versions (`POLYS`). The polynomial of `κ·arctan h/h` in `s = h²` minimizes the bound that Lean checks: weight 1 for
+certificate; one with the polynomial alone for the interval versions (`POLYS`); and one for each program
+without FMA (`NOFMA`), on the tables and the polynomial of one with FMA. The polynomial of `κ·arctan h/h` in `s = h²` minimizes the bound that Lean checks: weight 1 for
 `|h| ≤ 1/32`, where `h` can be the whole result (the row of the centre 0), and 0.137 above it, where it
 is at most that part of it (`Mathri.Atan2.Row.RowArg.cases`). Nothing here is trusted: Lean's kernel
 checks it all.
@@ -38,9 +39,24 @@ PROGS = [
 POLYS = [(A2 + '.F32.IN.RowPoly', False, 3), (API + '.F32.IN.Atan2RowPoly', True, 3)]
 # the binary32 programs in binary32 arithmetic: module, function, the slow path (module, declaration, cold name)
 SINGLE = [
-    (A2 + '.F32.P12.Row', 'atan2f', (A2 + '.F32.P5.Gen', 'Mathri.Atan2.F32.P5.Gen.certified', 5, 'atan2f_p12_slow')),
-    (API + '.F32.P12.Atan2Row', 'atan2pif', (API + '.F32.P6.Atan2Gen', 'Mathri.Atanpi.F32.P6.Atan2Gen.atan2pif_p6', 6,
+    (A2 + '.F32.P12.Row', 'atan2f', (A2 + '.F32.P0.Row', 'Mathri.Atan2.F32.P0.Row.atan2f_p0', 0, 'atan2f_p12_slow')),
+    (API + '.F32.P12.Atan2Row', 'atan2pif', (API + '.F32.P0.Atan2Row', 'Mathri.Atanpi.F32.P0.Atan2Row.atan2pif_p0', 0,
                                              'atan2pif_p12_slow')),
+]
+# the programs without FMA: module, the module of the tables or the polynomial, bits (0: binary32 arithmetic),
+# function, step, degree, the slow path (module, declaration, its step)
+NOFMA = [
+    (A2 + '.F32.P0.NoFma.Row', A2 + '.F32.P0.Row', 32, 'atan2f', 0, 1, (A2 + '.F32.P0.NoFma', 'atan2f_p0', 0)),
+    (A2 + '.F32.P12.NoFma.Row', A2 + '.F32.P12.Row', 0, 'atan2f', 12, 0, (A2 + '.F32.P0.NoFma.Row', 'atan2f_p0', 0)),
+    (API + '.F32.P0.NoFma.Atan2Row', API + '.F32.P0.Atan2Row', 32, 'atan2pif', 0, 1, (API + '.F32.P0.Atan2Gen', 'p0', 0)),
+    (API + '.F32.P12.NoFma.Atan2Row', API + '.F32.P12.Atan2Row', 0, 'atan2pif', 12, 0,
+     (API + '.F32.P0.NoFma.Atan2Row', 'atan2pif_p0', 0)),
+    (A2 + '.F64.P4.NoFma.Row', A2 + '.F64.P3.Row', 64, 'atan2', 4, 4, (A2 + '.F64.P0.Inst', 'atan2_p0NoFma', 0)),
+    (A2 + '.F64.P6.NoFma.Row', A2 + '.F64.P6.Row', 64, 'atan2', 6, 3, (A2 + '.F64.P0.Inst', 'atan2_p0NoFma', 0)),
+    (API + '.F64.P4.NoFma.Atan2Row', API + '.F64.P4.Atan2Row', 64, 'atan2pi', 4, 4,
+     (API + '.F64.P0.Atan2Gen', 'p0NoFma', 0)),
+    (API + '.F64.P6.NoFma.Atan2Row', API + '.F64.P6.Atan2Row', 64, 'atan2pi', 6, 3,
+     (API + '.F64.P0.Atan2Gen', 'p0NoFma', 0)),
 ]
 CERT = {'atan2f': 'CertifiedAtan2f', 'atan2pif': 'CertifiedAtan2pif', 'atan2': 'CertifiedAtan2',
         'atan2pi': 'CertifiedAtan2pi'}
@@ -183,6 +199,7 @@ public import {rows}.Rows
 public import {smod}
 public import Mathri.Atan2.Row.EndF32
 import Mathri.Atan2.F32.CR.Row.Spec
+import Mathri.Promise
 
 @[expose] public section
 
@@ -199,9 +216,9 @@ def O : List (BitVec 32) := [
 {table32(octs(float(kap * mp.pi / 2)))}]
 
 set_option maxRecDepth 100000 in
-private theorem tabs : tab32OK {rows}.Data.K T O = true := by decide +kernel
+theorem tabs : tab32OK {rows}.Data.K T O = true := by decide +kernel
 
-private theorem coef : F32.Fin32 (w32 0x{k:08x}) ∧
+theorem coef : F32.Fin32 (w32 0x{k:08x}) ∧
     |F32.val (w32 0x{k:08x}) - {kappa} * (1 - 1 / 6144)| ≤ {kappa} / 2 ^ 20 := by
   have h := F32.of_decodes (w := 0x{k:08x}) (q := {q.numerator} / {q.denominator}) (by decide +kernel)
   refine ⟨h.1, ?_⟩
@@ -228,6 +245,98 @@ def {name} : {CERT[func]} where
 {extra}
 end {mod}
 ''')
+
+
+def nofma(mod, base, bits, func, step, deg, slow, c):
+    """A program without FMA: the kernel of one with it, `Mathri.Atan2.Row.ma false`."""
+    smod, sdecl, sp = slow
+    sfull = f'{smod}.{sdecl}'
+    pi = 'pi' in func
+    rows = 'Mathri.Atanpi.F32.CR.Atan2Row' if pi else 'Mathri.Atan2.F32.CR.Row'
+    name = f'{func}_p{step}'
+    fam = 'atan2pif' if pi else 'atan2f'
+    eq = 'rw [one_div_mul_eq_div] at h2' if pi else 'rw [one_mul] at h2'
+    acc = 'Faithful' if step == 0 else f'Within `2^{step}` ulp'
+    dec = '(by decide +kernel)'
+    if bits == 0:
+        k = word32(float((1 / mp.pi if pi else mp.mpf(1)) * (1 - mp.mpf(1) / 6144)))
+        what, end = 'in binary32\narithmetic, with one coefficient', 'EndF32'
+        fn = f'rowFnF32 {rows}.Data.K {base}.T {base}.O 0x{k:08x} {sfull}.fn'
+        thm = (f'rowFnF32_close {rows}.tab {dec} {dec} {base}.tabs\n      {dec} {dec} {base}.coef.1 {base}.coef.2 {sfull}.fn')
+    else:
+        args = ' '.join(f'0x{word(x):016x}' for x in c)
+        what, end = f'with a\npolynomial of degree {deg} in `h²` and no rounding test', f'End{bits}'
+        slowarg = 'rest' if bits == 64 else f'{sfull}.fn'
+        fn = f'rowFn{bits} {rows}.Data.K (rp{deg}IR {args} false)\n    {slowarg}'
+        thm = (f'rowFn{bits}_close {rows}.tab {dec} {dec} {dec}\n      (rp{deg}_ok {args} false)\n      '
+               f'({base}.poly false)' + (f' {step}' if bits == 64 else '') + ' (by norm_num) (by norm_num) (by norm_num)\n'
+               '      (by norm_num)' + (' false' if bits == 64 else '') + ' (by norm_num) (by norm_num)\n      '
+               + ('rest_ok' if bits == 64 else f'{sfull}.fn'))
+    cold = '' if bits == 64 else f' "{name}_slow_nf"'
+    rest = ''
+    if bits == 64:
+        k = 'wHalf64 wOne64' if pi else 'Mathri.Atan.wPI2h Mathri.Atan.wPIh'
+        tn, ok = (('(a2pTinyIR false)', '(a2pTinyIR_ok false) (a2pTailIR_ok _ false _)') if pi else
+                  ('a2DivIR', '(a2DivIR_ok _) (a2TailP0_ok _ false _)'))
+        rest = f"""/-- The far quotients: those of `{sfull}`. -/
+def rest : Exp Flat .f64 := farIR {k} {tn} {sfull}.fn.body "{name}_rest_nf"
+
+private theorem rest_ok (y x : Binary64) : rest.eval (flatEnv y x) = {sfull}.fn.run y x :=
+  farIR_atan2{'pi' if pi else ''} {ok} _ _ y x
+
+"""
+    if step == sp:
+        weak, use = f'{sfull}.sound', 's1 y x hy hx hy0 hx0'
+    elif bits == 64:
+        w = 'atan2piPromise_weaken' if pi else 'atan2Promise_weaken'
+        weak, use = (f'{w} (f := {sfull}.fn) (a := .p {sp}) (b := .p {step}) {sfull}.sound (by decide)',
+                     's1 y x hy hx hy0 hx0')
+    else:
+        weak, use = f'{sfull}.sound', f'F32.close_mono (s1 y x hy hx hy0 hx0) (by decide : ({sp} : ℤ) ≤ {step})'
+    any_ = '' if func != 'atan2f' else f"""
+/-- `{name}`, with `mathri_atan2f_p0_any` outside round-to-nearest, keeps its promise in every
+mode. -/
+theorem {name}_any (m : Mathri.IR.Mode) :
+    Atan2Spec32 ({name}.fn.runAlt Mathri.Atan2.F32.P0.Gen.noFma.fn m) {step} :=
+  atan2f_alt {name} Mathri.Atan2.F32.P0.Gen.noFma Mathri.Atan2.F32.P0.Gen.noFma_any (by decide) m
+"""
+    mono = 'import Mathri.Promise\n' if bits < 64 and step > sp else ''
+    far = f"public import Mathri.{'Atanpi.F64.Atan2Far' if pi else 'Atan2.F64.Far'}\n" if bits == 64 else ''
+    put(mod, f"""/-
+Generated by `tools/gen_atan2_row_pn.py`; do not edit.
+
+`mathri_{name}` without FMA (docs/{func}.md): the rows of `mathri_{fam}_cr` {what}
+(`{base}`); `{sfull}`, {'inlined, for the far quotients' if bits == 64 else 'called as a cold function, outside their range'}.
+{acc}, with no axiom.
+-/
+module
+
+public import {base}
+public import {smod}
+{far}import Mathri.Atan2.F32.CR.Row.Spec
+{mono}
+@[expose] public section
+
+namespace {mod}
+
+open Mathri.IR Mathri.Atan2 Mathri.Atan2.Row Mathri.F64{' Mathri.Atanpi' if pi else ''} FloatLib.Floats
+
+{rest}/-- `mathri_{name}` without FMA. -/
+def {name} : {CERT[func]} where
+  fn := {fn}{cold} "mathri_{name}"{' false'}
+  p := {step}
+  theorem_ := "{mod}.{name}"
+  sound := by
+    have h := fun y x => {thm}{cold} "mathri_{name}" y x{'' if bits == 64 else ' false'}
+    obtain ⟨s1, s2⟩ := {weak}
+    refine ⟨fun y x hy hx hy0 hx0 => ?_, ends_of_slow{'64' if bits == 64 else ''} (fun y x => (h y x).imp id
+      fun h => ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1⟩) s2⟩
+    rcases h y x with h | ⟨-, -, -, -, h1, h2⟩
+    · rw [h]; exact {use}
+    · {eq}; {'rw [zpow_zero, one_mul]; ' if step == 0 else ''}exact ⟨h1, h2⟩
+{any_}
+end {mod}
+""")
 
 
 def main():
@@ -323,7 +432,7 @@ private theorem c1 : polyG 1571 {P} {e1} {klkh}
   decide +kernel
 
 /-- The polynomial, near `κ·arctan h/h`. -/
-theorem poly : PolyP ({kappa}) (fun h => rp{deg} {args} (h * h))
+theorem poly (fm : Bool := true) : PolyP ({kappa}) (fun h => rp{deg} {args} (h * h) fm)
     ({num(E[0])} / 2 ^ 53) ({num(E[1])} / 2 ^ 53) :=
   polyP_of {klle}
     c0 c1 le_rfl
@@ -341,7 +450,7 @@ def {name} : {CERT[func]} where
   sound := by
     have h := {fnname}_close {rows}.tab (by decide +kernel) (by decide +kernel) (by decide +kernel)
       (rp{deg}_ok {args}) poly{stp} (by norm_num) (by norm_num)
-      (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      (by norm_num) (by norm_num){' true' if bits == 64 else ''} (by norm_num) (by norm_num)
       {'rest_ok' if bits == 64 else slowarg} "mathri_{name}"
     obtain ⟨s1, s2⟩ := SLOW
     refine ⟨fun y x hy hx hy0 hx0 => ?_, {slow_ends} (fun y x => (h y x).imp id
@@ -402,6 +511,8 @@ end {mod}
             slow = f'{full}.sound'
         text = text.replace('SLOW', slow)
         put(mod, text)
+    for p in NOFMA:
+        nofma(*p, fits.get(('pi' in p[3], p[5])))
 
 
 if __name__ == '__main__':
