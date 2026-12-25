@@ -26,7 +26,7 @@ An earlier scratch run in round-to-nearest, in ns on `x` uniform in `[-0.75, 4)`
 
 ### The kernel of `cr`, `p0`, `p4` (`p5`), `p12` and `in`
 
-`mathri_log2p1_cr`, `_p0` and `_in` for `2^-23 ≤ |x| < 2^53`, `x > -1`, and `_p4`, `_p12` from `2^-26` on, run the kernel described in [log1p.md](log1p.md#the-kernel-of-cr-p0-p4-p12-and-in), on the tables of the fast path of `log2_cr`. Where a test fails, and on the other inputs, they call the older programs of the sections below (`…Inst`), whole, as cold functions; the middle tiers call the older `p0`.
+`mathri_log2p1_cr`, `_p0` and `_in` for `2^-23 ≤ |x| < 2^1019`, `x > -1`, and `_p4`, `_p12` from `2^-26` on, run the kernel described in [log1p.md](log1p.md#the-kernel-of-cr-p0-p4-p12-and-in), on the tables of the fast path of `log2_cr`. Where a test fails, and on the other inputs, but for the small arms of `p0` and the middle tiers described there, they call the older programs of the sections below (`…Inst`), whole, as cold functions; the middle tiers call the older `p0`.
 
 | | with FMA | without FMA | |
 |---|---|---|---|
@@ -39,7 +39,7 @@ An earlier scratch run in round-to-nearest, in ns on `x` uniform in `[-0.75, 4)`
 
 The program of `cr` with FMA before this kernel is the work version `mathri_log2p1_cr_base2`.
 
-The programs on the kernel of `cr` (`cr`, `p0`, `p4` or `p5`, `p12`, `in`) were tested on x86-64, through the printed C, against MPFR: 9.5 million inputs in the domain with FMA and 3.7 million without, over `[0, π/2]`, `(-1, 0)`, near `-1`, `±2^-32 … 2^57`, any word, the boundaries of the cells, and the ends of the branches and `2^k - 1`, `10^k - 1` with their neighbours. No wrong result of `cr`, no wrong end of `in`, no lane of x2, x4 or x8 different from the scalar function, and `p0`, the middle tiers and `in` equal in RD, RU and RZ to RN (one input in 64). The largest errors seen are 5.83 ulp for the quartic and 704 for the cubic. The directed modes of `cr` and the flags have not been tested again.
+The programs on the kernel of `cr` (`cr`, `p0`, `p4` or `p5`, `p12`, `in`) were tested on x86-64, through the printed C, against MPFR: 7.3 million inputs in the domain with FMA and as many without, over `[0, π/2]`, `(-1, 0)`, near `-1`, `±2^-32 … 2^57`, any word, the boundaries of the cells, the ends of the branches (from `2^-62` to `2^1023`) and `2^k - 1`, `10^k - 1` with their neighbours. No wrong result of `cr`, no wrong end of `in`, no lane of x2, x4 or x8 different from the scalar function, and `p0`, the middle tiers and `in` equal in RD, RU and RZ to RN (one input in 64). The scalar functions raise invalid, divide-by-zero, overflow and underflow on the same inputs as the programs they replace, on every input of the test. The largest errors seen are 5.89 ulp for the quartic and 703 for the cubic. The directed modes of `cr` have not been tested again.
 
 ### `mathri_log2p1_p28` (FMA) and its FMA-free variant
 
