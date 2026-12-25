@@ -1,5 +1,5 @@
 /-
-`mathri_log2_p0`, `p1`, `p3` and `p26` outside round-to-nearest (`Mathri.AltMode64`): the
+`mathri_log2_p0`, `p1`, `p2`, `p3`, `p20` and `p26` outside round-to-nearest (`Mathri.AltMode64`): the
 faithful program of every mode (`Mathri.Log2.l2mFn`, printed as `mathri_log2_<acc>_any`) runs on
 every input in the directed modes, the ends included, with no change of mode; round-to-nearest
 keeps each name's program. The kernel checks the extra obligation of the tables
@@ -11,6 +11,8 @@ module
 public import Mathri.Log2.F64.AnyMode.Fn
 public import Mathri.Log2.F64.Inst
 public import Mathri.Log2.F64.P0.Gen
+public import Mathri.Log2.F64.P2.Gen
+public import Mathri.Log2.F64.P20.Gen
 public import Mathri.Log2.F64.P1.Gen
 public import Mathri.Log2.F64.P3.Gen
 public import Mathri.Log2.F64.P26.Gen
@@ -94,5 +96,15 @@ def p3 : AltMode64 :=
 def p26 : AltMode64 :=
   altLog2 F64.P26.Gen.p26 (by decide) (any "mathri_log2_p26_any") (fun _ hm => any_spec _ hm)
     "Mathri.Log2.F64.AnyMode.Inst.p26"
+
+/-- `mathri_log2_p2`, `any` (as `mathri_log2_p2_any`) outside round-to-nearest. -/
+def p2 : AltMode64 :=
+  altLog2 F64.P2.Gen.certified (by decide) (any "mathri_log2_p2_any") (fun _ hm => any_spec _ hm)
+    "Mathri.Log2.F64.AnyMode.Inst.p2"
+
+/-- `mathri_log2_p20`, `any` (as `mathri_log2_p20_any`) outside round-to-nearest. -/
+def p20 : AltMode64 :=
+  altLog2 F64.P20.Gen.certified (by decide) (any "mathri_log2_p20_any") (fun _ hm => any_spec _ hm)
+    "Mathri.Log2.F64.AnyMode.Inst.p20"
 
 end Mathri.Log2.F64.AnyMode.Inst
