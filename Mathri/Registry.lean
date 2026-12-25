@@ -1544,10 +1544,9 @@ def erff : Fam where
   workNoFma := [prog Erf.ofErff Erf.F32.P0.Gen.certified]
 
 /-- `cr` with FMA tries a table of 96 rows and a rounding test (`Row.Gen`) in round-to-nearest,
-before the program for every input (`GenFma`). That one is the work version `cr_all`. `p0` with FMA
-is that table without the test, and `p4` with FMA the table of `erff_cr`; both call the program for
-every input (`GenFma`) outside its range. Those programs have a variant with FMA (`GenFma`: exact products by `fma`, one `fma` per Horner step) and one
-without. Outside round-to-nearest `p0` runs its `alt` (`altModes64`, `altModes64NoFma`), and `cr`
+before the program for every input (`GenFma`: exact products by `fma`, one `fma` per Horner step).
+That one is the work version `cr_all`; it has a variant without FMA. `p0` with FMA is that table
+without the test, and `p4` with FMA 96 rows of degree 7 (`P4.Row`). Outside round-to-nearest `p0` runs its `alt` (`altModes64`, `altModes64NoFma`), and `cr`
 rounds in every mode itself (`crModes64`, `crModes64NoFma`). -/
 def erf : Fam where
   F := Erf.erf64
@@ -1574,8 +1573,8 @@ def erfcf : Fam where
 /-- `cr` with FMA tries a table of 96 rows and a rounding test (`Row.Gen`) in round-to-nearest, before
 the program for every input (`GenFma`: exact products by `fma`, one `fma` per Horner step). That one
 is the work version `cr_all`; it has a variant without FMA. `p0` with FMA is that table without the
-test, and `p5` with FMA the table of `erfcf_cr`; both call an older program of their accuracy outside
-its range. Outside round-to-nearest `p0` and `p5` run their `alt` below `|x| = 26` (`altModes64`,
+test, and `p5` with FMA the table of `erfcf_cr`; both run the big path of `Erfc.F64.P0.Gen` past
+their tables. Outside round-to-nearest `p0` and `p5` run their `alt` below `|x| = 26` (`altModes64`,
 `altModes64NoFma`), and `cr` rounds in every mode itself (`crModes64`, `crModes64NoFma`). -/
 def erfc : Fam where
   F := Erfc.erfc64
