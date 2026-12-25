@@ -246,7 +246,7 @@ theorem sin_pi_ge {r : ℝ} (h : |r| ≤ 1 / 2) : 2 * |r| ≤ |Real.sin (Real.pi
     exact this.trans (neg_le_abs _)
 
 /-- A binary32 point is an integer multiple of `2^-149`. -/
-private theorem grid149 {A : ℝ} (h : F32.OnGrid A) : ∃ z : ℤ, A = z * 2 ^ (-149 : ℤ) := by
+theorem grid149 {A : ℝ} (h : F32.OnGrid A) : ∃ z : ℤ, A = z * 2 ^ (-149 : ℤ) := by
   obtain ⟨n, e, rfl, -, he⟩ := h
   refine ⟨n * 2 ^ (e + 149).toNat, ?_⟩
   push_cast
