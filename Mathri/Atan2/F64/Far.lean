@@ -115,7 +115,7 @@ theorem a2GenK_far {α : Type} (k : Binary64 → α) (tnF : Binary64 → Binary6
     simp only [hc, decide_true, ite_true, hs, ht, not_lt.2 h2, decide_false, Bool.false_eq_true, ite_false,
       bits_d64, h4, decide_eq_true_eq]
   · simp only [hc, ite_false] at h2 h4
-    simp only [hc, decide_true, ite_true, hs, ht, not_lt.2 h2, decide_false, Bool.false_eq_true, ite_false,
+    simp only [hc, hs, ht, not_lt.2 h2, decide_false, Bool.false_eq_true, ite_false,
       bits_d64, h4, decide_eq_true_eq]
 
 /-- Both operands of a far quotient are finite and nonzero, as the shells test them. -/
