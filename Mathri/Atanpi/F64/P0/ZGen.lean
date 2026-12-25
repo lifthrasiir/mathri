@@ -5,7 +5,9 @@ No axiom.
 -/
 module
 
-public import Mathri.Atanpi.F64.P0.Gen
+public import Mathri.Atan.F64.P0.Data
+public import Mathri.Atan.F64.P0.Inst
+public import Mathri.Atanpi.F64.P0.Spec
 public import Mathri.Atanpi.F64.P0.ZKerF
 import Mathri.Atanpi.F64.P0.Spec
 

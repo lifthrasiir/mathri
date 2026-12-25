@@ -45,7 +45,7 @@ private theorem hi26_eq (m : Binary64) : hi26 m = NoFma.hi m 27 := by
   rw [mask27]
 
 /-- `hi26 m` for an `m` that is not tiny. -/
-private theorem hi26_spec {m : Binary64} (fm : Fin64 m) (h0 : 1 / 2 ^ 60 ≤ |val m|) :
+theorem hi26_spec {m : Binary64} (fm : Fin64 m) (h0 : 1 / 2 ^ 60 ≤ |val m|) :
     Fin64 (hi26 m) ∧ (∃ M e : ℤ, val (hi26 m) = M * 2 ^ e ∧ |M| < 2 ^ 26) ∧
       OnGrid (val m - val (hi26 m)) ∧ |val m - val (hi26 m)| ≤ 1 / 2 ^ 25 * |val m| ∧
       |val (hi26 m)| ≤ |val m| ∧ 1 / 2 ^ 61 ≤ |val (hi26 m)| := by
@@ -233,9 +233,33 @@ theorem sqOK_nofma : SqOK rkMlN (1 / 2 ^ 73) := by
 /-! ## The kernel -/
 
 /-- `Kn`, the 27 leading bits of `1/π`. -/
-private theorem kn : Fin64 (d64 wIPn) ∧ val (d64 wIPn) = ((85445659 : ℤ) : ℝ) * 2 ^ (-28 : ℤ) := by
+theorem kn : Fin64 (d64 wIPn) ∧ val (d64 wIPn) = ((85445659 : ℤ) : ℝ) * 2 ^ (-28 : ℤ) := by
   obtain ⟨f, v⟩ := of_decodes (w := wIPn) (q := 85445659 / 2 ^ 28) (by decide +kernel)
   exact ⟨f, by rw [show val (d64 wIPn) = _ from v]; norm_num⟩
+
+/-- `mh·Kn` is exact for an `mh` of 26 bits. -/
+theorem head_exact {x K : ℝ} {M e : ℤ} (hK : K = ((85445659 : ℤ) : ℝ) * 2 ^ (-28 : ℤ)) (hx : x = M * 2 ^ e)
+    (hM : |M| < 2 ^ 26) (h0 : 1 / 2 ^ 61 ≤ |x|) : OnGrid (x * K) := by
+  rw [mul_comm]
+  refine NoFma.onGrid_mul_split hK hx (by norm_num) hM ?_ ?_
+  · refine (zpow_le_zpow_right₀ (by norm_num) (by norm_num : (-500 : ℤ) ≤ -2)).trans ?_
+    rw [hK]; norm_num [abs_of_pos]
+  · refine le_trans ?_ h0
+    refine (zpow_le_zpow_right₀ (by norm_num) (by norm_num : (-500 : ℤ) ≤ -61)).trans ?_
+    norm_num
+
+/-- `Kn` and the rest of `1/π`, the first coefficient of `Mathri.Atanpi.F64.P0.NoFma.AsinPoly`. -/
+theorem kn_split : Fin64 (d64 wIPn) ∧ val (d64 wIPn) = ((85445659 : ℤ) : ℝ) * 2 ^ (-28 : ℤ) ∧
+    |val (d64 wIPn) + val (d64 F64.P0.NoFma.AsinPoly.wD0) - 1 / Real.pi| ≤ 1 / 2 ^ 80 ∧
+      |val (d64 F64.P0.NoFma.AsinPoly.wD0)| ≤ 1 / 2 ^ 28 := by
+  refine ⟨kn.1, kn.2, ?_, by rw [F64.P0.NoFma.AsinPoly.d0_spec.2, abs_le]; constructor <;> norm_num⟩
+  have k := piQ_near
+  have k2 : |val (d64 wIPn) + val (d64 F64.P0.NoFma.AsinPoly.wD0) - (piQ : ℝ)| ≤ 1 / 2 ^ 81 := by
+    rw [kn.2, F64.P0.NoFma.AsinPoly.d0_spec.2]
+    unfold piQ
+    rw [abs_le]; constructor <;> norm_num
+  have := abs_sub_le (val (d64 wIPn) + val (d64 F64.P0.NoFma.AsinPoly.wD0)) (piQ : ℝ) (1 / Real.pi)
+  linarith only [this, k, k2]
 
 /-- `Kn + ge w` is within `d₀ + ω·d₁` of `S(z)`. -/
 def ArcNOK (ge : Binary64 → Binary64) (d0 d1 : ℝ) : Prop :=
@@ -321,15 +345,7 @@ theorem akN_ok {ge : Binary64 → Binary64} {d0 d1 : ℝ} (hG : ArcNOK ge d0 d1)
   have bh : |val mh| ≤ 10002 / 10000 := hb.trans b1
   -- `p`, exact
   obtain ⟨fp, -, -⟩ := rn_mul fh fK bh bK' (by norm_num)
-  have vp : val (mh * d64 wIPn) = val mh * val (d64 wIPn) := by
-    refine mul_exact fp ?_
-    rw [mul_comm]
-    refine NoFma.onGrid_mul_split vK hH (by norm_num) hHb ?_ ?_
-    · refine (zpow_le_zpow_right₀ (by norm_num) (by norm_num : (-500 : ℤ) ≤ -2)).trans ?_
-      rw [vK]; norm_num [abs_of_pos]
-    · refine le_trans ?_ hl
-      refine (zpow_le_zpow_right₀ (by norm_num) (by norm_num : (-500 : ℤ) ≤ -61)).trans ?_
-      norm_num
+  have vp : val (mh * d64 wIPn) = val mh * val (d64 wIPn) := mul_exact fp (head_exact vK hH hHb hl)
   have hp2 : |val (mh * d64 wIPn)| ≤ 1 / 2 := by
     rw [vp]; exact (pm bh bK').trans (by norm_num)
   -- Fast2Sum
@@ -378,14 +394,7 @@ theorem p0n_gok : ArcNOK AsinPoly.pe (617 / 1000 / 2 ^ 56) (1 / 2 ^ 58) := by
   have eL : hb AsinPoly.csL (val w) = val (d64 AsinPoly.wD0) + val w * hb AsinPoly.csT (val w) := by
     rw [AsinPoly.d0_spec.2]; rfl
   rw [eL] at eg
-  have hK : |val (d64 wIPn) + val (d64 AsinPoly.wD0) - 1 / Real.pi| ≤ 1 / 2 ^ 80 := by
-    have k := piQ_near
-    have k2 : |val (d64 wIPn) + val (d64 AsinPoly.wD0) - (piQ : ℝ)| ≤ 1 / 2 ^ 81 := by
-      rw [kn.2, AsinPoly.d0_spec.2]
-      unfold piQ
-      rw [abs_le]; constructor <;> norm_num
-    have := abs_sub_le (val (d64 wIPn) + val (d64 AsinPoly.wD0)) (piQ : ℝ) (1 / Real.pi)
-    linarith only [this, k, k2]
+  obtain ⟨-, -, hK, k6⟩ := kn_split
   refine ⟨fg, ?_, ?_⟩
   · have hT : |hb AsinPoly.csT (val w)| ≤ 614 / 10000 := by
       have h := hb_abs_le AsinPoly.csT (b := 1 / 4) hw.w0 (by norm_num; exact hw.w1)
@@ -394,7 +403,6 @@ theorem p0n_gok : ArcNOK AsinPoly.pe (617 / 1000 / 2 ^ 56) (1 / 2 ^ 58) := by
     have k3 := pm (show |val w| ≤ 1 / 4 by rw [abs_of_nonneg hw.w0]; exact hw.w1) hT
     have k4 := abs_add_le (val (d64 AsinPoly.wD0)) (val w * hb AsinPoly.csT (val w))
     have k5 := abs_le_of_sub eg
-    have k6 : |val (d64 AsinPoly.wD0)| ≤ 1 / 2 ^ 28 := by rw [AsinPoly.d0_spec.2, abs_le]; constructor <;> norm_num
     linarith only [k3, k4, k5, k6]
   · refine (arc_poly (EH := 1 / 2 ^ 80) hw.z0 hw.z1 hw.w0 hw.w1 hw.ω0 hw.hw eg hn
       (sq_lip4 hw.w0 hw.w1 hzz0 (by linarith only [hzz])) (hPZ.trans (by norm_num)) hK hap).trans ?_
