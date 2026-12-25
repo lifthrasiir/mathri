@@ -1,5 +1,5 @@
 /-
-The `npdff` family (`Mathri.Promise`).
+The `npdff` and `npdf` families (`Mathri.Promise`).
 -/
 module
 
@@ -47,5 +47,32 @@ def npdffIn : InFamily IR.Fn1I where
 /-- An interval version, under the same axiom. It has no FMA. -/
 def of32In (c : Certified32In) : InImpl npdffIn :=
   ⟨c.fn, c.theorem_, some "Mathri.TMD.npdff_cell", c.sound, none⟩
+
+/-! ## binary64 -/
+
+/-- The promise of `mathri_npdf_<acc>`. -/
+def promise64 (f : IR.Fn1D) : Acc → Prop
+  | .cr => Spec64CR f.run
+  | .p n => Spec64 f.run n
+
+theorem promise64_weaken {f : IR.Fn1D} :
+    ∀ {a b : Acc}, promise64 f a → a.le b → promise64 f b
+  | .cr, .cr, h, _ => h
+  | .cr, .p _, h, hn => ⟨fun x hx => F64.close_of_rn (h.1 x hx) hn, h.2⟩
+  | .p _, .p _, h, hmn => ⟨fun x hx => F64.close_mono (h.1 x hx) hmn, h.2⟩
+  | .p _, .cr, _, h => h.elim
+
+/-- The `npdf` family (`npdf64`: `npdf` names the function). -/
+def npdf64 : Family IR.Fn1D where
+  name := "npdf"
+  progs := .f64
+  promise := promise64
+  weaken := promise64_weaken
+  doc := "for every finite binary64 x, mathri_npdf_pN(x) is within 2^N ulp of the density of the
+   normal distribution, e^(-x^2/2)/sqrt(2 pi); +-inf gives +0, NaN gives NaN."
+  noCR := some "no search of the hardest cases exists for binary64"
+
+/-- A certified binary64 `npdf`, without axioms. -/
+def of64 (c : Certified64) : Impl npdf64 := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
 
 end Mathri.Npdf

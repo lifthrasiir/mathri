@@ -44,5 +44,13 @@ int main(void) {
   EXT_BITS(mathri_npdff_in(INFINITY).hi, 0.0f);
   EXT_BITS(mathri_npdff_in(-INFINITY).hi, 0.0f);
   EXT_BITS(mathri_npdff_in(NAN).hi, NAN);
+  EXT1V(64, mathri_npdf_p0, ref_npdf, 0, -39, 39, N);
+  EXT1V(64, mathri_npdf_p0, ref_npdf, 0, 37.5, 38.6, N);
+  EXT1V(64, mathri_npdf_p0, ref_npdf, 0, -0x1p-20, 0x1p-20, N);
+  EXT1(64, mathri_npdf_p0, ref_npdf, 0, -0x1p1023, 0x1p1023, N);
+  EXT1(64, mathri_npdf_p5, ref_npdf, 5, -39, 39, N);
+  EXT_BITS(mathri_npdf_p0(INFINITY), 0.0);
+  EXT_BITS(mathri_npdf_p0(-INFINITY), 0.0);
+  EXT_BITS(mathri_npdf_p0(NAN), NAN);
   return ext_done();
 }
