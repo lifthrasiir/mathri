@@ -1475,6 +1475,8 @@ public import Mathri.Tgamma.F64.Div
 public import Mathri.Tgamma.F64.DivAlg
 public import Mathri.Tgamma.F64.ExpFn
 public import Mathri.Tgamma.F64.Fn
+public import Mathri.Tgamma.F64.FnEnds
+public import Mathri.Tgamma.F64.FnMid
 public import Mathri.Tgamma.F64.Mid
 public import Mathri.Tgamma.F64.MidFn
 public import Mathri.Tgamma.F64.MidNeg
@@ -1636,6 +1638,10 @@ public import Mathri.Lgamma.F64.Chain
 public import Mathri.Lgamma.F64.Convex
 public import Mathri.Lgamma.F64.Data
 public import Mathri.Lgamma.F64.Fn
+public import Mathri.Lgamma.F64.FnBig
+public import Mathri.Lgamma.F64.FnMid
+public import Mathri.Lgamma.F64.FnPiece
+public import Mathri.Lgamma.F64.FnZero
 public import Mathri.Lgamma.F64.L1
 public import Mathri.Lgamma.F64.LCell
 public import Mathri.Lgamma.F64.LnK

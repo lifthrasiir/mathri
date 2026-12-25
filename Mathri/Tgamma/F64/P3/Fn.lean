@@ -351,7 +351,9 @@ theorem tgP3_run (nf : Bool) (T : List (BitVec 64)) (g : Fn1D) (cold name : Stri
   unfold pCellB pCell
   rw [hd]
   simp only [rowIR, ev_let, ev_mul, ev_var, get0, getS, ev_ofBits, ev_table, ev_iadd, ev_word,
-    pdMAIR_eval, tailD, r 0 (by norm_num), r 1 (by norm_num), r 2 (by norm_num), r 3 (by norm_num), r 4 (by norm_num), r 5 (by norm_num), r 6 (by norm_num), r 7 (by norm_num), r 8 (by norm_num), r 9 (by norm_num), r 10 (by norm_num), r 11 (by norm_num), r 12 (by norm_num)]
+    pdMAIR_eval, tailD, r 0 (by norm_num), r 2 (by norm_num), r 4 (by norm_num),
+    r 5 (by norm_num), r 6 (by norm_num), r 7 (by norm_num), r 8 (by norm_num), r 9 (by norm_num),
+    r 10 (by norm_num), r 11 (by norm_num), r 12 (by norm_num)]
 
 /-- **`tgamma_p3`**: within `8` ulp of `Γ(x)`, for a `g` that is. -/
 theorem tgP3_spec (nf : Bool) {T : List (BitVec 64)} (hT : TgP3OK T) {g : Fn1D}

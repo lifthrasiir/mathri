@@ -146,7 +146,7 @@ Without FMA the exact products are Dekker's and the proofs are the same (`nf`). 
 
 ## The program with no axiom
 
-`Mathri.Tgamma.F64.P0.GenFree` (the shell `tgIR` in `Mathri/Tgamma/F64/Fn.lean`) is faithful in round-to-nearest with no axiom, with FMA and without. `mathri_tgamma_p0` and `mathri_tgamma_p3` run it behind [the quick kernel](#the-quick-kernel). Its cell, logarithm, series and chain step are C functions (`tgCellIR`, `tgL2kIR`, `tgStirIR`, `ddStepIR`), each printed once. It has four paths, by `|x|`:
+`Mathri.Tgamma.F64.P0.GenFree` (the shell `tgIR` in `Mathri/Tgamma/F64/Fn.lean`) is faithful in round-to-nearest with no axiom, with FMA and without. `mathri_tgamma_p0` and `mathri_tgamma_p3` run it behind [the quick kernel](#the-quick-kernel). Its programs are in `FnMid.lean` (the middle path) and `FnEnds.lean` beside the shell; the cell, the logarithm, the series and the chain step are C functions (`tgCellIR`, `tgL2kIR`, `tgStirIR`, `ddStepIR`), each printed once. It has four paths, by `|x|`:
 
     |x| < 2^-56:          RN(1/x)                                       (±∞ for |x| ≤ 2^-1024)
     2^-56 ≤ |x| < 8.5:    n = round(x), t = x - n;  Γ(1 + t) from a cell, then the chain to Γ(x)

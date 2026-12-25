@@ -141,7 +141,7 @@ Out of the domain each program calls another one that is not cold, so that SPMD 
 
 ## The program with no axiom
 
-`Mathri.Lgamma.F64.P0.GenFree` (the shell `lgIR` in `Mathri/Lgamma/F64/Fn.lean`) is faithful in round-to-nearest with no axiom, with FMA and without. `mathri_lgamma_p0` runs it behind [the quick kernel](#the-quick-kernel). It shares the cells, the products and Stirling's series of the binary64 `tgamma` and the logarithm kernel of `log2_cr` (`Mathri.Log2.l64KerN`, times `log 2` in double-double: `Mathri.Lgamma.lnK`). Its paths, by `x`:
+`Mathri.Lgamma.F64.P0.GenFree` (the shell `lgIR` in `Mathri/Lgamma/F64/Fn.lean`) is faithful in round-to-nearest with no axiom, with FMA and without. `mathri_lgamma_p0` runs it behind [the quick kernel](#the-quick-kernel). Its programs are in `FnMid.lean` (the middle path), `FnZero.lean` (the zero cells) and `FnBig.lean` beside the shell, on the C functions of `FnPiece.lean`. It shares the cells, the products and Stirling's series of the binary64 `tgamma` and the logarithm kernel of `log2_cr` (`Mathri.Log2.l64KerN`, times `log 2` in double-double: `Mathri.Lgamma.lnK`). Its paths, by `x`:
 
     |x| < 2^-56:            -log |x|
     -17.5 < x < 8.5:        n = round(x), t = x - n; a zero cell near a zero of log |Γ|, else

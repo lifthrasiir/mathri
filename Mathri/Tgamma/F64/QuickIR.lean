@@ -65,7 +65,7 @@ theorem qCellIR_eval (nf : Bool) (name : String) (T : List (BitVec 64)) {Γ : Li
       fw ((row16 T 13 i).getD 11 0), fw ((row16 T 13 i).getD 12 0)] := rfl
   unfold qCellB qCell
   rw [hd]
-  try dsimp only [List.reverseAux]
+  dsimp only [List.reverseAux]
   simp only [rowIR, ev_let, ev_un2, ev_tcons, ev_tnil, ev_mul, ev_add, ev_var, get0, getS, ev_ofBits,
     ev_table, ev_iadd, ev_word, pdMAIR_eval, pdTPIR_eval, f2sIR_eval, pr, tailD, r 0 (by norm_num), r 1 (by norm_num), r 2 (by norm_num), r 3 (by norm_num), r 4 (by norm_num), r 5 (by norm_num), r 6 (by norm_num), r 7 (by norm_num), r 8 (by norm_num), r 9 (by norm_num), r 10 (by norm_num), r 11 (by norm_num), r 12 (by norm_num)]
 
@@ -113,8 +113,7 @@ theorem qDivIR_eval (nf : Bool) {Γ : List Ty} (h l D Dl : Exp Γ .f64) (pool : 
   generalize Dl.evalP pool ρ = vDl
   unfold qDivB qDiv qRes
   cases nf
-  · simp only [ev_mul, ev_add, ev_div, ev_neg, ev_var, ev_f64, pdMAIR_eval, pr,
-      Bool.false_eq_true, ite_false, Exp.evalP, Env.get]
+  · simp only [pdMAIR_eval, pr, Bool.false_eq_true, ite_false, Exp.evalP, Env.get]
     rfl
   · simp only [ev_let, ev_tcons, ev_tnil, ev_mul, ev_add, ev_sub, ev_div, ev_neg, ev_var, get0,
       getS, ev_f64, pdMAIR_eval, pdTPIR_eval, pr, ite_true]
@@ -182,7 +181,7 @@ theorem qDomIR_eval {τ : Ty} (e : Exp TgDCtx τ) (slow : (Γ : List Ty) → Exp
     refine propext ⟨fun h => ?_, fun h => ?_⟩
     · split_ifs at h with h1
       exact ⟨by simpa using h1, by simpa using h⟩
-    · rw [if_pos (by simpa using h.1)]; simpa using h.2
+    · rw [ite_eq_left (by simpa using h.1)]; simpa using h.2
   by_cases h2 : tgQDom x
   swap
   · rw [ite_eq_right (by rw [hc]; exact h2), ite_eq_right h2]

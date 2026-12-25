@@ -1,0 +1,179 @@
+/-
+The binary64 `tgamma` from `8.5` up and from `-8.5` down as MathriIR programs (`Mathri.Tgamma.F64.Fn`):
+
+* `tgPosIR`: Stirling's series and the power of two from `8.5` to `172` (`tgPosW`);
+* `tgNegIR`: the reflection from `-184` to `-8.5` (`tgNegW`), `±0` below.
+-/
+module
+
+public import Mathri.Tgamma.F64.FnMid
+
+@[expose] public section
+
+namespace Mathri.Tgamma
+
+open Mathri.IR Mathri.F64 FloatLib.Floats
+open Mathri.Pow (pdTP pdTPIR pdTPIR_eval pdMA pdMAIR pdMAIR_eval yNotIntD yNotIntDIR
+  yNotIntDIR_eval)
+open Mathri.Log2 (L64Words l64KerN l64KerNIR l64KerNIR_eval w1024)
+open Mathri.Exp2 (E64Words)
+open Mathri.Erf (erfTab hornerTIR hornerTIR_evalM)
+
+/-! ## Stirling's series and the reflection -/
+
+/-- `2^-56`, `8.5`, `172`, `184`, as words. -/
+def wTiny64 : Nat := 0x3c70000000000000
+def w85 : Nat := 0x4021000000000000
+def w172 : Nat := 0x4065800000000000
+def w184 : Nat := 0x4067000000000000
+
+/-- The positive path: `2^(log2 Γ(x))`, as a magnitude word. -/
+def tgPosW (nf : Bool) (L : L64Words) (E : E64Words) (x : Binary64) : BitVec 64 :=
+  tgExpW nf E (tgStir nf L x).1 (tgStir nf L x).2
+
+/-- The positive path, context `[x]`, the power of two as the C function `ename`. -/
+def tgPosIR (nf : Bool) (L : L64Words) (E : E64Words) (ename : String) : Exp [.f64] .u64 :=
+  .unpack (tgStirIR nf L) (tgExpCall nf ename E (v# 1) (v# 0))
+
+theorem tgPosIR_evalP (nf : Bool) (L : L64Words) (E : E64Words) (ename : String) (x : Binary64) :
+    (tgPosIR nf L E ename).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) =
+      tgPosW nf L E x := by
+  simp only [tgPosIR, Exp.evalP, tgStirIR_eval, tgExpCall_eval]
+  rfl
+
+/-- The sign of `Γ(x)`, `x = n + t` non-integer below `-8.5`, from the parity of `n` (the last bit of
+`x + 1.5·2^52`) and the sign of `t`. -/
+noncomputable def tgSign (x : Binary64) : BitVec 64 :=
+  if decide (word64 (x + f64w wMagic) &&& 1#64 = 1#64) then
+    (if decide (tgTt x < f64w wZero64) then 0#64 else 0x8000000000000000#64)
+  else (if decide (tgTt x < f64w wZero64) then 0x8000000000000000#64 else 0#64)
+
+/-- The negative path: `±2^(log2 |Γ(x)|)` from `-184` on (the magnitude, then the sign), `+0`
+below. -/
+noncomputable def tgNegW (nf : Bool) (L : L64Words) (E : E64Words) (x : Binary64) : BitVec 64 :=
+  if decide ((word64 x &&& 0x7fffffffffffffff#64).toNat < (BitVec.ofNat 64 w184).toNat) then
+    (tgExpW nf E (tgX nf L x).1 (tgX nf L x).2 &&& 0x7fffffffffffffff#64) ||| tgSign x
+  else 0#64
+
+section
+variable {Γ : List Ty}
+
+/-- `ddDiv`, context `[dl, dh, nl, nh, …]`. -/
+def ddDivIR (nf : Bool) : Exp (.f64 :: .f64 :: .f64 :: .f64 :: Γ) (.tup [.f64, .f64]) :=
+  -- q1: [q1, dl, dh, nl, nh]; p: [p, q1, dl, dh, nl, nh]; e: [e, p, q1, dl, dh, nl, nh]
+  .let_ (.div64 (v# 3) (v# 1)) <|
+  .let_ (.mul64 (v# 0) (v# 2)) <|
+  .let_ (pdTPIR nf (v# 1) (v# 3) (v# 0)) <|
+  -- r: [r, e, p, q1, dl, dh, nl, nh]
+  .let_ (.sub64 (.sub64 (v# 6) (v# 1)) (v# 0)) <|
+  -- s: [s, r, e, p, q1, dl, dh, nl, nh]
+  .let_ (.sub64 (.add64 (v# 0) (v# 6)) (.mul64 (v# 3) (v# 4))) <|
+  .tcons (v# 4) (.tcons (.div64 (v# 0) (v# 6)) .tnil)
+
+theorem ddDivIR_evalP (nf : Bool) (pool : Nat → Binary32) (nh nl dh dl : Binary64) (ρ : Env Γ) :
+    (ddDivIR nf).evalP pool (.cons dl (.cons dh (.cons nl (.cons nh ρ)))) =
+      ((ddDiv nf nh nl dh dl).1, (ddDiv nf nh nl dh dl).2, ()) := by
+  simp only [ddDivIR, Exp.evalP, Env.get, pdTPIR_eval]
+  rfl
+
+/-- `tgP`, context `[t, …]`. -/
+def tgPIR (nf : Bool) : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
+  -- [g2, g1, t]; gh: [gh, g2, g1, t]; gl: [gl, gh, g2, g1, t]
+  .unpack tgCellIR <|
+  .let_ (.add64 (v# 1) (v# 0)) <|
+  .let_ (.add64 (.sub64 (v# 2) (v# 0)) (v# 1)) <|
+  -- [-t, gl, gh, g2, g1, t]; [g2', g1', -t, gl, gh, …]
+  .let_ (.neg64 (v# 4)) <|
+  .unpack tgCellIR <|
+  -- gh': [gh', g2', g1', -t, gl, gh]; gl': [gl', gh', g2', g1', -t, gl, gh]
+  .let_ (.add64 (v# 1) (v# 0)) <|
+  .let_ (.add64 (.sub64 (v# 2) (v# 0)) (v# 1)) <|
+  -- ph: [ph, gl', gh', g2', g1', -t, gl, gh]
+  .let_ (.mul64 (v# 6) (v# 1)) <|
+  .tcons (v# 0) (.tcons (.add64 (pdTPIR nf (v# 7) (v# 2) (v# 0))
+    (.add64 (.mul64 (v# 7) (v# 1)) (.mul64 (v# 6) (v# 2)))) .tnil)
+
+theorem tgPIR_evalP (nf : Bool) (pool : Nat → Binary32) (t : Binary64) (ρ : Env Γ) :
+    (tgPIR nf).evalP pool (.cons t ρ) = ((tgP nf t).1, (tgP nf t).2, ()) := by
+  simp only [tgPIR, Exp.evalP, Env.get, Env.pushT, List.reverseAux, tgCellIR_evalP, pdTPIR_eval]
+  rfl
+
+/-- `tgQ`, context `[x, …]`. -/
+def tgQIR (nf : Bool) : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
+  -- t: [t, x]; [p2, p1, t, x]
+  .let_ (.sub64 (v# 0) (.sub64 (.add64 (v# 0) (.f64 wMagic)) (.f64 wMagic))) <|
+  .unpack (tgPIR nf) <|
+  -- at: [at, p2, p1, t, x]; dh: [dh, at, p2, p1, t, x]; dl: [dl, dh, at, p2, p1, t, x]
+  .let_ (.ite (.lt64 (v# 2) (.f64 wZero64)) (.neg64 (v# 2)) (v# 2)) <|
+  .let_ (.mul64 (v# 0) (.neg64 (v# 4))) <|
+  .let_ (pdTPIR nf (v# 1) (.neg64 (v# 5)) (v# 0)) <|
+  -- [dl, dh, p2, p1, …]
+  .let_ (v# 4) <| .let_ (v# 4) <| .let_ (v# 3) <| .let_ (v# 3) <|
+  ddDivIR nf
+
+theorem tgQIR_evalP (nf : Bool) (pool : Nat → Binary32) (x : Binary64) (ρ : Env Γ) :
+    (tgQIR nf).evalP pool (.cons x ρ) = ((tgQ nf x).1, (tgQ nf x).2, ()) := by
+  simp only [tgQIR, Exp.evalP, Env.get, Env.pushT, List.reverseAux, tgPIR_evalP, pdTPIR_eval,
+    ddDivIR_evalP]
+  unfold tgQ tgAbs tgTt tgR
+  generalize tgP nf (x - ((x + f64w wMagic) - f64w wMagic)) = p
+  rfl
+
+/-- `tgX`, context `[x, …]`. -/
+def tgXIR (nf : Bool) (L : L64Words) : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
+  -- [q2, q1, x]; the kernel at q1: [q1, 1024, q2, q1, x], [r2, r1, q1, 1024, q2, q1, x]
+  .unpack (tgQIR nf) <|
+  .let_ (.f64 w1024) <| .let_ (v# 2) <|
+  .unpack (tgL2kIR nf L) <|
+  -- hn: [hn, r2, r1, q1, 1024, q2, q1, x]; ln: [ln, hn, r2, r1, q1, 1024, q2, q1, x]
+  .let_ (.add64 (v# 1) (v# 0)) <|
+  .let_ (.add64 (.sub64 (v# 2) (v# 0)) (v# 1)) <|
+  -- c: [c, ln, hn, r2, r1, q1, 1024, q2, q1, x]
+  .let_ (.mul64 (.div64 (v# 6) (v# 7)) (.f64 wN1h)) <|
+  -- [-x, c, ln, hn, …]; [sl, sh, -x, c, ln, hn, …]
+  .let_ (.neg64 (v# 9)) <|
+  .unpack (tgStirIR nf L) <|
+  -- cb: [cb, sl, sh, -x, c, ln, hn]; big: [big, cb, sl, sh, -x, c, ln, hn]
+  .let_ (.lt64 (v# 5) (v# 1)) <|
+  .let_ (.ite (v# 0) (.neg64 (v# 2)) (v# 6)) <|
+  -- sm: [sm, big, cb, sl, sh, -x, c, ln, hn]; Xh: [Xh, sm, big, cb, sl, sh, -x, c, ln, hn]
+  .let_ (.ite (v# 1) (v# 7) (.neg64 (v# 3))) <|
+  .let_ (.add64 (v# 1) (v# 0)) <|
+  .tcons (v# 0) (.tcons (.add64 (.add64 (.sub64 (v# 2) (v# 0)) (v# 1))
+    (.sub64 (.sub64 (v# 8) (v# 7)) (v# 4))) .tnil)
+
+set_option maxRecDepth 100000 in
+theorem tgXIR_evalP (nf : Bool) (L : L64Words) (x : Binary64) (ρ : Env Γ) :
+    (tgXIR nf L).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x ρ) =
+      ((tgX nf L x).1, (tgX nf L x).2, ()) := by
+  simp only [tgXIR, Exp.evalP, Env.get, Env.pushT, List.reverseAux, tgQIR_evalP, tgL2kIR_eval,
+    tgStirIR_eval]
+  unfold tgX tgLq
+  generalize tgQ nf x = q
+  generalize tgStir nf L (-x) = st
+  rfl
+
+end
+
+/-- The negative path, context `[x]`, the power of two as the C function `ename`. -/
+def tgNegIR (nf : Bool) (L : L64Words) (E : E64Words) (ename : String) : Exp [.f64] .u64 :=
+  .ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word (BitVec.ofNat 64 w184)))
+    (-- [Xl, Xh, x]
+    .unpack (tgXIR nf L) <|
+    .or (.and (tgExpCall nf ename E (v# 1) (v# 0)) (.word 0x7fffffffffffffff#64))
+      (.let_ (.sub64 (v# 2) (.sub64 (.add64 (v# 2) (.f64 wMagic)) (.f64 wMagic))) <|
+      -- [t, Xl, Xh, x]
+      .ite (.eq (.and (.bits64 (.add64 (v# 3) (.f64 wMagic))) (.word 1#64)) (.word 1#64))
+        (.ite (.lt64 (v# 0) (.f64 wZero64)) (.word 0#64) (.word 0x8000000000000000#64))
+        (.ite (.lt64 (v# 0) (.f64 wZero64)) (.word 0x8000000000000000#64) (.word 0#64))))
+    (.flag .underflow (.f64 1) (.word 0#64))
+
+set_option maxRecDepth 100000 in
+theorem tgNegIR_evalP (nf : Bool) (L : L64Words) (E : E64Words) (ename : String) (x : Binary64) :
+    (tgNegIR nf L E ename).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) =
+      tgNegW nf L E x := by
+  simp only [tgNegIR, Exp.evalP, Env.get, tgXIR_evalP, tgExpCall_eval]
+  unfold tgNegW tgSign tgTt tgR
+  rfl
+
+end Mathri.Tgamma
