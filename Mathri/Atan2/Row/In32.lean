@@ -41,18 +41,20 @@ private theorem lo32_spec {v : Binary64} (fv : Fin64 v) (h : wLo32.toNat < (absW
   exact le_trans (le_trans (zpow_le_zpow_right₀ (by norm_num) (by omega))
     (wordAbs_bounds _).1) (le_abs_self _)
 
-/-- Where the neighbour test fails, on `[hi, lo, w, v, …]`: `slow`, after the ends next below `1/2` and
-`1` with `cl`. -/
+/-- Where the neighbour test fails, on `[hi, lo, w, v, …]`: `slow`, after the ends next to `1/2` and next
+below `1` with `cl`. -/
 def altIR (cl : Bool) (slow : Exp (.f32 :: .f32 :: .f64 :: .f64 :: Ctx32) (.tup [.f32, .f32])) :
     Exp (.f32 :: .f32 :: .f64 :: .f64 :: Ctx32) (.tup [.f32, .f32]) :=
   if cl then nearIR wNear1 0x3f800000#32 (.succ (.succ (.succ .zero)))
-    (nearIR wNear2 0x3f000000#32 (.succ (.succ (.succ .zero))) slow)
+    (nearIR wNear2 0x3f000000#32 (.succ (.succ (.succ .zero)))
+      (nearIR wNear3 0x3f000001#32 (.succ (.succ (.succ .zero))) slow))
   else slow
 
 /-- What it gives. -/
 def altF (cl : Bool) (v : Binary64) (z : Binary32 × Binary32) : Binary32 × Binary32 :=
   if cl then (if NearW wNear1 v then nearEnds 0x3f800000#32 v
-    else if NearW wNear2 v then nearEnds 0x3f000000#32 v else z)
+    else if NearW wNear2 v then nearEnds 0x3f000000#32 v
+    else if NearW wNear3 v then nearEnds 0x3f000001#32 v else z)
   else z
 
 private theorem altIR_eval (cl : Bool)
@@ -65,7 +67,8 @@ private theorem altIR_eval (cl : Bool)
   cases cl
   · exact hz
   · let ρ' : Env (.f32 :: .f32 :: .f64 :: .f64 :: Ctx32) := .cons a (.cons b (.cons c (.cons v ρ)))
-    have h2 := nearIR_eval wNear2 0x3f000000#32 (.succ (.succ (.succ .zero))) ρ' hz
+    have h2 := nearIR_eval wNear2 0x3f000000#32 (.succ (.succ (.succ .zero))) ρ'
+      (nearIR_eval wNear3 0x3f000001#32 (.succ (.succ (.succ .zero))) ρ' hz)
     have h1 := nearIR_eval wNear1 0x3f800000#32 (.succ (.succ (.succ .zero))) ρ' h2
     unfold altIR altF
     simp only [↓reduceIte]
@@ -180,9 +183,10 @@ theorem rowInFn32_moved {K : Tab} {κ : ℝ} (hK : TabOK K κ)
       have near : |val v - κ * atan2R (F32.val y') (F32.val x')| ≤ 1 / 2 ^ 42 := by
         have : (64 : ℝ) / 2 ^ 53 * 7 ≤ 1 / 2 ^ 42 := by norm_num
         refine (ev.trans (mul_le_mul_of_nonneg_left hF4 (by positivity))).trans this
-      split_ifs with n1 n2
+      split_ifs with n1 n2 n3
       · exact .inr ⟨fy, fx, y0, x0, y', x', hm, near1_enclX fv n1 near⟩
       · exact .inr ⟨fy, fx, y0, x0, y', x', hm, near2_enclX fv n2 near⟩
+      · exact .inr ⟨fy, fx, y0, x0, y', x', hm, near3_enclX fv n3 near⟩
       · exact .inl rfl
 
 /-- **The program** without the clamp runs the slow path or gives a strict enclosure of

@@ -1,7 +1,7 @@
 /-
-The ends next below `1/2` and `1` for the interval programs on the rows: a kernel's value within
+The ends next to `1/2` and next below `1` for the interval programs on the rows: a kernel's value within
 `2^-26` (`2^-25`) below them, but not within `2^-40`, encloses to `[pred C, C]` (`nearIR`,
-`near1_enclX`, `near2_enclX`). The neighbour test of `Mathri.F32.NbrIR` leaves them to its slow path, as it does
+`near1_enclX`, `near2_enclX`), and one next above `1/2` to `[1/2, succ(1/2)]` (`near3_enclX`). The neighbour test of `Mathri.F32.NbrIR` leaves them to its slow path, as it does
 every pair on both sides of a power of two; the interval `atan2pif` has them for all the quotients next
 to its values `1/2` and `1`.
 -/
@@ -195,6 +195,31 @@ theorem near2_enclX {v : Binary64} {F : ℝ} (fv : Fin64 v) (h : NearW wNear2 v)
   have l2 := wordAbs_ge k2 (by omega)
   have e1 : wordAbs 0x3fdfffffefffc000 = 1 / 2 - 1 / 2 ^ 26 - 1 / 2 ^ 40 := by unfold wordAbs; norm_num
   have e2 : wordAbs 0x3fdfffffffffc000 = 1 / 2 - 1 / 2 ^ 40 := by unfold wordAbs; norm_num
+  rw [e1] at l1
+  rw [e2] at l2
+  constructor
+  · push_cast; norm_num at l1 ⊢; linarith only [l1]
+  · push_cast; norm_num at l2 ⊢; linarith only [l2]
+
+/-- The word `2^28 + 2^13` binary64 values above that of `1/2`. -/
+def wNear3 : BitVec 64 := 0x3fe0000010002000#64
+
+/-- Next above `1/2`: the pair next below its successor. -/
+theorem near3_enclX {v : Binary64} {F : ℝ} (fv : Fin64 v) (h : NearW wNear3 v)
+    (hv : |val v - F| ≤ 1 / 2 ^ 42) : F32.EnclX (nearEnds 0x3f000001#32 v).1 (nearEnds 0x3f000001#32 v).2 F := by
+  refine near_enclosed (n := 2 ^ 23) (E := -1) (by decide) (by decide)
+    (dec (q := 1 / 2) (by decide +kernel) (by push_cast; norm_num))
+    (dec (q := 1 / 2 + 1 / 2 ^ 24) (by decide +kernel) (by push_cast; norm_num))
+    (dec (q := -(1 / 2 + 1 / 2 ^ 24)) (by decide +kernel) (by push_cast; norm_num))
+    (dec (q := -(1 / 2)) (by decide +kernel) (by push_cast; norm_num)) (by push_cast; norm_num)
+    fv h hv ?_
+  intro m m1 m2
+  have k1 : 0x3fe0000000002000 ≤ m := by unfold wNear3 at m1; exact m1.le
+  have k2 : m ≤ 0x3fe0000010002000 := m2
+  have l1 := wordAbs_ge k1 (by omega)
+  have l2 := wordAbs_ge k2 (by omega)
+  have e1 : wordAbs 0x3fe0000000002000 = 1 / 2 + 1 / 2 ^ 40 := by unfold wordAbs; norm_num
+  have e2 : wordAbs 0x3fe0000010002000 = 1 / 2 + 1 / 2 ^ 25 + 1 / 2 ^ 40 := by unfold wordAbs; norm_num
   rw [e1] at l1
   rw [e2] at l2
   constructor
