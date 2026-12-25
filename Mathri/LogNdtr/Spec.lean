@@ -4,7 +4,8 @@ The promises of `log_ndtr`, the logarithm of the standard normal distribution fu
 
 `log Φ` is negative and increasing, about `-x²/2` for `x → -∞` and about `-(1 - Φ(x))` for `x → +∞`.
 Every finite binary32 above `-2^64.5` has a finite result. Below, `log Φ(x) ≤ -2^128` and the
-functions return `-∞` in round-to-nearest; in binary64 the bounds are `-2^512.5` and `-2^1024`. NaN gives NaN, `+∞` gives `+0` and `-∞` gives `-∞`.
+functions return `-∞` in round-to-nearest; in binary64 the bounds are `-2^512.5` and `-2^1024`. NaN
+gives NaN, `+∞` gives `+0` and `-∞` gives `-∞`.
 -/
 module
 
