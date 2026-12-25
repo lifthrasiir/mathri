@@ -15,7 +15,7 @@ namespace Mathri.Atan.F64.P18.NoFma.Gen
 open Mathri.Atan Mathri.Atan.Geo Mathri.Atan.F64.P18.GeoAsinData
 
 def certified : CertifiedAsin where
-  fn := fnN wLoS wHiS true (cols4 T U) ops4n (.var .zero) Mathri.Atan.F64.P0.Inst.asin_p0NoFma.fn "asin_p0_full" "mathri_asin_p18"
+  fn := fnN wLoS wHiS true (cols4 T U) ops4n (.var .zero) Mathri.Atan.F64.P0.Inst.asin_p0NoFma.fn "asin_p0_full_nf" "mathri_asin_p18"
   p := 18
   theorem_ := "Mathri.Atan.F64.P18.NoFma.Gen.certified"
   sound := asin_spec4n (A := Asin4.A) ⟨rfl, rfl⟩ rfl Asin4.ok (D := 2 ^ 35) (p := 18) (by norm_num) rfl
