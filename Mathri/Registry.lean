@@ -876,10 +876,11 @@ def tanpif : Fam where
   ladder := [
     rungAt (.p 13) (pi32 .tan Pi.F32.P10.Inst.tanpif_p10) (pi32 .tan Pi.F32.P13.Gen.tanpif_p13),
     rungAt (.p 10) (pi32 .tan Pi.F32.P10.Inst.tanpif_p10) (pi32 .tan Pi.F32.P4.Gen.tanpif_p4),
-    rungAt (.p 4) tanpifRow
+    rungAt (.p 4) (pi32 .tan Pi.F32.P0.RowInst.tanpif_p0)
       (pi32 .tan Pi.F32.P4.Gen.tanpif_p4),
-    rungAt (.p 3) tanpifRow
+    rungAt (.p 3) (pi32 .tan Pi.F32.P0.RowInst.tanpif_p0)
       (pi32 .tan Pi.F32.Inst.tanpif_p3),
+    rungAt (.p 0) (pi32 .tan Pi.F32.P0.RowInst.tanpif_p0) tanpifRow,
     tanpifRow]
   -- without FMA: the p13, p4 and p3 programs only in SPMD code, `p0` in scalar code (docs/pif.md)
   ladderNoFma := [
@@ -891,11 +892,11 @@ def tanpif : Fam where
   ladderX86 := [
     rungAt (.p 13) (pi32 .tan Pi.F32.P10.Inst.tanpif_p10) (pi32 .tan Pi.F32.P13.Gen.tanpif_p13),
     rungAt (.p 10) (pi32 .tan Pi.F32.P10.Inst.tanpif_p10) (pi32 .tan Pi.F32.P4.Gen.tanpif_p4),
-    rungAt (.p 4) tanpifRow
+    rungAt (.p 4) (pi32 .tan Pi.F32.P0.RowInst.tanpif_p0)
       (pi32 .tan Pi.F32.P4.Gen.tanpif_p4),
-    rungAt (.p 3) tanpifRow
+    rungAt (.p 3) (pi32 .tan Pi.F32.P0.RowInst.tanpif_p0)
       (pi32 .tan Pi.F32.Inst.tanpif_p3),
-    rungAt (.p 0) tanpifRow
+    rungAt (.p 0) (pi32 .tan Pi.F32.P0.RowInst.tanpif_p0)
       (pi32 .tan Pi.F32.P0.WideInst.tanpif_p0),
     tanpifRow]
   -- what the others run outside round-to-nearest (`altModes32`, `altModes32NoFma`)
@@ -3896,6 +3897,17 @@ theorem cospif_p11_any (m : IR.Mode) :
       simp only [Pi.F32.P0.Inst.cospif_p0, Pi.F32.P11.Inst.cospif_p11, Acc.ofOpt, Acc.le]
       norm_num) m
 
+/-- `mathri_tanpif_p0_row` keeps its promise in every rounding mode: `mathri_tanpif_p0` outside
+round-to-nearest. -/
+theorem tanpif_p0_row_any (m : IR.Mode) :
+    Pi.PiSpec32 .tan (Pi.F32.P0.RowInst.tanpif_p0.fn.runAlt Pi.F32.P0.Inst.tanpif_p0.fn m) (some 0) :=
+  Pi.pi32_alt Pi.F32.P0.RowInst.tanpif_p0 _
+    (by simp only [Pi.F32.P0.Inst.tanpif_p0, Pi.F32.P0.RowInst.tanpif_p0])
+    Pi.F32.P0.Inst.tanpif_p0_any
+    (by
+      simp only [Pi.F32.P0.Inst.tanpif_p0, Pi.F32.P0.RowInst.tanpif_p0, Acc.ofOpt, Acc.le]
+      norm_num) m
+
 /-- `mathri_tanpif_p0_wide` keeps its promise in every rounding mode: `mathri_tanpif_p0` outside
 round-to-nearest. -/
 theorem tanpif_p0_wide_any (m : IR.Mode) :
@@ -4406,6 +4418,10 @@ def altModes32 : List AltMode32 :=
      Pi.F32.P0.Inst.cospif_p0_any
      "Mathri.Pi.F32.P0.Inst.cospif_p0_any" cospif_p11_any
        "Mathri.Registry.cospif_p11_any",
+   Pi.altPi32 Pi.F32.P0.RowInst.tanpif_p0 Pi.F32.P0.Inst.tanpif_p0
+     Pi.F32.P0.Inst.tanpif_p0_any
+     "Mathri.Pi.F32.P0.Inst.tanpif_p0_any" tanpif_p0_row_any
+       "Mathri.Registry.tanpif_p0_row_any",
    Pi.altPi32 Pi.F32.P0.WideInst.tanpif_p0 Pi.F32.P0.Inst.tanpif_p0
      Pi.F32.P0.Inst.tanpif_p0_any
      "Mathri.Pi.F32.P0.Inst.tanpif_p0_any" tanpif_p0_wide_any
