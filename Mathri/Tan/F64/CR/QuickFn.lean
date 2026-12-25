@@ -31,7 +31,7 @@ def tqKerIR (ws : List (BitVec 64)) : Exp [.f64, .f64, .f64, .u32] (.tup [.f64, 
   (.let_ (.fma64 (v# 5) (v# 0) (.fma64 (.mul64 (v# 7) (v# 3)) (v# 1) (v# 7)))
   (.let_ (.fma64 (.neg64 (v# 8)) (v# 1) (.fma64 (.mul64 (v# 6) (v# 4)) (v# 2) (v# 6)))
   (.let_ (.div64 (v# 1) (v# 0))
-  (.let_ (.div64 (.f64 wt1) (v# 1))
+  (.let_ (.fma64 (v# 0) (v# 2) (v# 1))
   (.let_ (.mul64 (v# 7) (v# 7))
   (.let_ (.fma64 (v# 7) (.fma64 (v# 8) (.fma64 (v# 8) (.f64 wS3) (.f64 wS2)) (.f64 wS1)) (v# 15))
   (.let_ (.mul64 (v# 9) (.fma64 (v# 1) (.f64 wqC6) (v# 7)))

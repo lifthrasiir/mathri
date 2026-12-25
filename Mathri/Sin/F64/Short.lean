@@ -258,6 +258,9 @@ private theorem np_vals : (Fin64 (ExecFloat.Binary.ofNatBits wNP2 : Binary64) �
   have h3 := of_decodes (w := wNP3) (q := -qP3) (by decide +kernel)
   push_cast at h2 h3; exact ⟨h2, h3⟩
 
+theorem wNP3_val : Fin64 (ExecFloat.Binary.ofNatBits wNP3 : Binary64) ∧
+    val (ExecFloat.Binary.ofNatBits wNP3 : Binary64) = -qP3 := np_vals.2
+
 /-- `fma(k, -P2, rh)`. -/
 def shR1 (kf rh : Binary64) : Binary64 := ExecFloat.Binary.fma kf (ExecFloat.Binary.ofNatBits wNP2) rh
 /-- `fma(k, -P3, r1)`. -/
