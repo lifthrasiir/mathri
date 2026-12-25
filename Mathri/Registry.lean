@@ -427,9 +427,11 @@ public import Mathri.Erfc.F32.CR.Gen
 public import Mathri.Erfc.F32.CR.Estrin.Gen
 public import Mathri.Erfc.F32.CR.GenAll
 public import Mathri.Erfc.F32.CR.Any
-public import Mathri.Erfc.F32.P5.Row.Gen
+public import Mathri.Erfc.F32.P5.Gen
+public import Mathri.Erfc.F32.P5.GenRow
 public import Mathri.Erfc.F32.P5.NoFma.Gen
-public import Mathri.Erfc.F32.P16.Row.Gen
+public import Mathri.Erfc.F32.P16.Gen
+public import Mathri.Erfc.F32.P16.GenRow
 public import Mathri.Erfc.F32.P16.NoFma.Gen
 public import Mathri.Erfc.F32.IN.Gen
 public import Mathri.Erfc.F32.IN.Row.Gen
@@ -1560,11 +1562,13 @@ def erf : Fam where
 every input (`GenFma`: one `fma` per Horner step). That one is the work version `cr_all` and what
 the SPMD versions run; it has a variant without FMA. `p5` and `p16` are binary32 cells of `erfc`, of
 degree 6 and 3 (`Mathri.Erfc.pnFn`), each with a variant with FMA and one without. With FMA, rows of
-degree 3 and 1 (`Mathri.Erf.Row32`) come before them below `x = 2`; outside round-to-nearest they run
-`cr` (`altModes32`). -/
+degree 3 and 1 (`Mathri.Erf.Row32`, `GenRow`) come before them below `x = 2` in the scalar code: a vector
+with lanes on both sides would run both. Outside round-to-nearest they run `cr` (`altModes32`). -/
 def erfcf : Fam where
   F := Erfc.erfcf
-  ladder := [prog Erfc.ofErfcf Erfc.F32.P16.Row.Gen.p16, prog Erfc.ofErfcf Erfc.F32.P5.Row.Gen.p5,
+  ladder := [rungAt (.p 16) (prog Erfc.ofErfcf Erfc.F32.P16.GenRow.p16)
+      (prog Erfc.ofErfcf Erfc.F32.P16.Gen.p16), rungAt (.p 5) (prog Erfc.ofErfcf Erfc.F32.P5.GenRow.p5)
+      (prog Erfc.ofErfcf Erfc.F32.P5.Gen.p5),
     progV Erfc.ofErfcfCR Erfc.F32.CR.Estrin.Gen.cr Erfc.F32.CR.GenFma.cr]
   ladderNoFma := [prog Erfc.ofErfcf Erfc.F32.P16.NoFma.Gen.p16,
     prog Erfc.ofErfcf Erfc.F32.P5.NoFma.Gen.p5, prog Erfc.ofErfcfCR Erfc.F32.CR.Gen.cr]
@@ -4106,12 +4110,18 @@ theorem tanhf_p0_rn_any (m : IR.Mode) :
 /-- The binary32 programs that run, outside round-to-nearest, a program of `anyModes32`
 (`Mathri.AltMode32`): printed with `MATHRI_RM_ALT` in place of the guard. -/
 def altModes32 : List AltMode32 :=
-  [Erfc.altErfcf Erfc.F32.P5.Row.Gen.p5 Erfc.F32.CR.Any.certified0Fma Erfc.F32.CR.Any.anyFma
-     "Mathri.Erfc.F32.CR.Any.anyFma" Erfc.F32.P5.Row.Gen.p5_any
-     "Mathri.Erfc.F32.P5.Row.Gen.p5_any",
-   Erfc.altErfcf Erfc.F32.P16.Row.Gen.p16 Erfc.F32.CR.Any.certified0Fma Erfc.F32.CR.Any.anyFma
-     "Mathri.Erfc.F32.CR.Any.anyFma" Erfc.F32.P16.Row.Gen.p16_any
-     "Mathri.Erfc.F32.P16.Row.Gen.p16_any",
+  [Erfc.altErfcf Erfc.F32.P5.GenRow.p5 Erfc.F32.CR.Any.certified0Fma Erfc.F32.CR.Any.anyFma
+     "Mathri.Erfc.F32.CR.Any.anyFma" Erfc.F32.P5.GenRow.p5_any
+     "Mathri.Erfc.F32.P5.GenRow.p5_any",
+   Erfc.altErfcf Erfc.F32.P5.Gen.p5 Erfc.F32.CR.Any.certified0Fma Erfc.F32.CR.Any.anyFma
+     "Mathri.Erfc.F32.CR.Any.anyFma" Erfc.F32.P5.Gen.p5_any
+     "Mathri.Erfc.F32.P5.Gen.p5_any",
+   Erfc.altErfcf Erfc.F32.P16.GenRow.p16 Erfc.F32.CR.Any.certified0Fma Erfc.F32.CR.Any.anyFma
+     "Mathri.Erfc.F32.CR.Any.anyFma" Erfc.F32.P16.GenRow.p16_any
+     "Mathri.Erfc.F32.P16.GenRow.p16_any",
+   Erfc.altErfcf Erfc.F32.P16.Gen.p16 Erfc.F32.CR.Any.certified0Fma Erfc.F32.CR.Any.anyFma
+     "Mathri.Erfc.F32.CR.Any.anyFma" Erfc.F32.P16.Gen.p16_any
+     "Mathri.Erfc.F32.P16.Gen.p16_any",
    Erf.altErff Erf.F32.P2.Row.Gen.p2 Erf.F32.CR.Any.certified0Fma Erf.F32.CR.Any.anyFma
      "Mathri.Erf.F32.CR.Any.anyFma" Erf.F32.P2.Row.Gen.p2_any "Mathri.Erf.F32.P2.Row.Gen.p2_any",
    Erf.altErff Erf.F32.P16.Row.Gen.p16 Erf.F32.CR.Any.certified0Fma Erf.F32.CR.Any.anyFma
