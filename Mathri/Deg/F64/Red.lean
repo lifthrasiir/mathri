@@ -287,7 +287,7 @@ theorem dhRed_spec {a : Binary64} (h : DhIn a) :
 
 /-! ## `y·π/5760` as a double-double -/
 
-private theorem q_dd : |(5030569068109113 / 2 ^ 63 + 6124111169180305 / 2 ^ 119 : ℝ) - Real.pi / 5760| ≤
+theorem q_dd : |(5030569068109113 / 2 ^ 63 + 6124111169180305 / 2 ^ 119 : ℝ) - Real.pi / 5760| ≤
     1 / 2 ^ 118 := by
   have h1 := Mathri.Real.piLo_lt
   have h2 := Mathri.Real.lt_piHi

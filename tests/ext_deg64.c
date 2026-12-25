@@ -2,8 +2,6 @@
  * (mpfr_sinu and so on), tests/ext.h. */
 #include "ext.h"
 
-#if MATHRI_FMA
-
 static void ref_sind(mpfr_t y, const mpfr_t x) { mpfr_sinu(y, x, 360, MPFR_RNDN); }
 static void ref_cosd(mpfr_t y, const mpfr_t x) { mpfr_cosu(y, x, 360, MPFR_RNDN); }
 static void ref_tand(mpfr_t y, const mpfr_t x) { mpfr_tanu(y, x, 360, MPFR_RNDN); }
@@ -68,6 +66,3 @@ int main(void) {
   }
   return ext_done();
 }
-#else
-int main(void) { return 0; } /* these functions exist with FMA only */
-#endif

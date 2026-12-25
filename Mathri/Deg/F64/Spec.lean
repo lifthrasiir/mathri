@@ -1,6 +1,6 @@
 /-
 The promises of the binary64 `sind`, `cosd` and `tand` programs (`Mathri.Deg.dhFn`), on a kernel of
-`sinpi`, `cospi` or `tanpi` (`Mathri.Pi.PPKerOK`): within `2^p` ulps, with the values of
+`sinpi`, `cospi` or `tanpi` (`Mathri.Pi.PPKerOKe`) and a double-double of `y·π/5760`: within `2^p` ulps, with the values of
 `Mathri.Deg.Spec` at the zeros and poles (`dhFn_spec`).
 -/
 module
@@ -41,37 +41,65 @@ private theorem word_zero_iff {t : Binary64} (ht : Fin64 t) :
   obtain ⟨-, -, s3, s4⟩ := F64.val_word_sign t ht
   exact ⟨s4, fun h => by by_contra h'; exact s3 h' h⟩
 
+/-- **A kernel's promise on the numerator `y`** for `fn`, from the facts `dhRed_spec` gives off the
+multiples of 90: a finite result within `2^p` ulps. -/
+def DhKtOK (fn : PiFn) (kt : BitVec 32 → Binary64 → Binary64) (p : ℤ) : Prop :=
+  ∀ {i : BitVec 32} {K m : ℤ} {y : Binary64} {A : ℝ}, (i.toNat : ℤ) % 256 = K % 256 →
+    Fin64 y → |val y| ≤ 45 * (1 / 2 + 1 / 2 ^ 20) → (∃ z : ℤ, val y = z / 2 ^ 107) →
+    Real.pi * A = K * Real.pi / 128 + val y * (Real.pi / 5760) + m * (2 * Real.pi) →
+    1 / 2 ^ 61 ≤ |Real.sin (Real.pi * A)| → 1 / 2 ^ 61 ≤ |Real.cos (Real.pi * A)| →
+    Fin64 (kt i y) ∧ |val (kt i y) - pifR fn A| ≤ 2 ^ p * ulp (pifR fn A)
+
+/-- **A double-double's promise**: `dd y` is `y·π/5760` within `ε` relative and `δ` absolute, with
+the bounds the kernels ask. -/
+def DhDDOK (dd : Binary64 → Binary64 × Binary64) (ε δ : ℝ) : Prop :=
+  ∀ {y : Binary64}, Fin64 y → |val y| ≤ 45 * (1 / 2 + 1 / 2 ^ 20) → (∃ z : ℤ, val y = z / 2 ^ 107) →
+    Fin64 (dd y).1 ∧ Fin64 (dd y).2 ∧ |val (dd y).1| ≤ 1 / 80 ∧
+      |val (dd y).2| ≤ 1 / 2 ^ 51 * |val (dd y).1| + 1 / 2 ^ 76 ∧
+      (val (dd y).1 = 0 ∨ 1 / 2 ^ 200 ≤ |val (dd y).1|) ∧
+      |val (dd y).1 + val (dd y).2 - val y * (Real.pi / 5760)| ≤
+        ε * |val y * (Real.pi / 5760)| + δ
+
+theorem dhDD_ok : DhDDOK dhDD (1 / 2 ^ 102) (1 / 2 ^ 128) := fun hy hyb hz => dhDD_spec hy hyb hz
+
+/-- A kernel of `sinpi`, `cospi` or `tanpi` on a double-double keeps its promise on `y`. -/
+theorem dhKt_ok {fn : PiFn} {dd : Binary64 → Binary64 × Binary64}
+    {ker : BitVec 32 → Binary64 → Binary64 → Binary64} {p : ℤ} {ε δ : ℝ} (hd : DhDDOK dd ε δ)
+    (hk : PPKerOKe fn ker p ε δ) : DhKtOK fn (dhKt dd ker) p := by
+  intro i K m y A hidx yf yb yz hX hS hC
+  obtain ⟨frh, frl, hh, hl, hrh0, hred⟩ := hd yf yb yz
+  have hrb : |val y * (Real.pi / 5760)| ≤ Real.pi / 256 * (1 + 1 / 2 ^ 10) := by
+    rw [abs_mul, abs_of_pos (by positivity : (0 : ℝ) < Real.pi / 5760)]
+    have := mul_le_mul_of_nonneg_right yb (by positivity : 0 ≤ Real.pi / 5760)
+    linarith only [this, Real.pi_pos]
+  exact hk hidx frh frl hh hl hrh0 hrb hred hX hS hC
+
 /-- **The positive path off the multiples of 90** is within `2^p` ulps. -/
-private theorem dhPos_acc (fn : PiFn) {ker : BitVec 32 → Binary64 → Binary64 → Binary64} {p : ℤ}
-    (hk : PPKerOK fn ker p) {a : Binary64} (h : DhIn a) (hn : ∀ n : ℤ, val a ≠ 90 * n) :
-    Fin64 (dhPos ker fn a) ∧
-      |val (dhPos ker fn a) - pifR fn (val a / 180)| ≤ 2 ^ p * ulp (pifR fn (val a / 180)) := by
+private theorem dhPos_acc (fn : PiFn) {kt : BitVec 32 → Binary64 → Binary64} {p : ℤ}
+    (hk : DhKtOK fn kt p) {a : Binary64} (h : DhIn a) (hn : ∀ n : ℤ, val a ≠ 90 * n) :
+    Fin64 (dhPos kt fn a) ∧
+      |val (dhPos kt fn a) - pifR fn (val a / 180)| ≤ 2 ^ p * ulp (pifR fn (val a / 180)) := by
   obtain ⟨K, m, hidx, yf, yb, yz, hX⟩ := dhRed_spec h
-  obtain ⟨frh, frl, hh, hl, hrh0, hred⟩ := dhDD_spec yf yb yz
   have hidx' : ((pfIdx (dgY (dhR a)).2).toNat : ℤ) % 256 = K % 256 := by omega
   have hne : ¬ ppExact (dgY (dhR a)).1 (pfIdx (dgY (dhR a)).2) := by
     rw [ppExact_iff, word_zero_iff yf]; rintro ⟨h0, h64⟩
     obtain ⟨j, hj⟩ : ∃ j, K = 64 * j := ⟨K / 64, by omega⟩
     apply hn (j + 4 * m)
     rw [h0, hj] at hX; push_cast at hX ⊢; linarith only [hX]
-  have ep : dhPos ker fn a = ker (pfIdx (dgY (dhR a)).2) (dhRH (dgY (dhR a)).1) (dhRL (dgY (dhR a)).1) := by
+  have ep : dhPos kt fn a = kt (pfIdx (dgY (dhR a)).2) (dgY (dhR a)).1 := by
     unfold dhPos; exact ite_eq_right_of_eq_false _ _ (eq_false hne)
   rw [ep]
   have hg := onGrid_val h.fin
-  have hrb : |val (dgY (dhR a)).1 * (Real.pi / 5760)| ≤ Real.pi / 256 * (1 + 1 / 2 ^ 10) := by
-    rw [abs_mul, abs_of_pos (by positivity : (0 : ℝ) < Real.pi / 5760)]
-    have := mul_le_mul_of_nonneg_right yb (by positivity : 0 ≤ Real.pi / 5760)
-    linarith only [this, Real.pi_pos]
-  refine hk (m := m) hidx' frh frl hh hl hrh0 hrb hred ?_
+  refine hk (m := m) hidx' yf yb yz ?_
     (sin_deg_lower64 hg h.lo (fun n e => hn (2 * n) (by rw [e]; push_cast; ring)))
     (cos_deg_lower64 hg (le_trans (by norm_num) h.lo)
       (fun n e => hn (2 * n + 1) (by rw [e]; push_cast; ring)))
   linear_combination (Real.pi / 5760) * hX
 
 /-- **At `a = 90n`** the positive path reads the table at `n mod 4`. -/
-private theorem dhPos_exact (ker : BitVec 32 → Binary64 → Binary64 → Binary64) (fn : PiFn)
+private theorem dhPos_exact (kt : BitVec 32 → Binary64 → Binary64) (fn : PiFn)
     {a : Binary64} (h : DhIn a) {n : ℤ} (hn : val a = 90 * n) :
-    dhPos ker fn a = ExecFloat.Binary.ofNatBits ((ppTab fn).getD (n % 4).toNat 0).toNat := by
+    dhPos kt fn a = ExecFloat.Binary.ofNatBits ((ppTab fn).getD (n % 4).toNat 0).toNat := by
   obtain ⟨K, m, hidx, yf, yb, -, hX⟩ := dhRed_spec h
   have hy : val (dgY (dhR a)).1 = 45 * ((64 * (n - 4 * m) - K : ℤ) : ℝ) := by
     rw [hn] at hX; push_cast; linarith only [hX]
@@ -112,10 +140,10 @@ private theorem trig90 (n : ℤ) :
     simp
 
 /-- **At `a = 90n` off the zeros and poles** the positive path is the exact value. -/
-private theorem dhPos_exact_val (ker : BitVec 32 → Binary64 → Binary64 → Binary64) (fn : PiFn)
+private theorem dhPos_exact_val (kt : BitVec 32 → Binary64 → Binary64) (fn : PiFn)
     {a : Binary64} (h : DhIn a) {n : ℤ} (hn : val a = 90 * n) (hns : ¬ difSpecial fn (val a)) :
-    Fin64 (dhPos ker fn a) ∧ val (dhPos ker fn a) = pifR fn (val a / 180) := by
-  rw [dhPos_exact ker fn h hn]
+    Fin64 (dhPos kt fn a) ∧ val (dhPos kt fn a) = pifR fn (val a / 180) := by
+  rw [dhPos_exact kt fn h hn]
   obtain ⟨h0, h1, h2, h3⟩ := trig90 n
   have hr : n % 4 = 0 ∨ n % 4 = 1 ∨ n % 4 = 2 ∨ n % 4 = 3 := by omega
   have hevn : ∀ k : ℤ, n = 2 * k → val a = 180 * k := fun k hk => by rw [hn, hk]; push_cast; ring
@@ -202,8 +230,8 @@ private theorem tiny_cos {Y : ℝ} (hs : |Y| < 1 / 2 ^ 60) :
 
 /-! ## The branches -/
 
-theorem dhF_nan (ker : BitVec 32 → Binary64 → Binary64 → Binary64) (fn : PiFn) {x : Binary64}
-    (hx : ¬ Fin64 x) : ExecFloat.Binary.isNaN (dhF ker fn x) = true := by
+theorem dhF_nan (kt : BitVec 32 → Binary64 → Binary64) (fn : PiFn) {x : Binary64}
+    (hx : ¬ Fin64 x) : ExecFloat.Binary.isNaN (dhF kt fn x) = true := by
   have hfw : ExecFloat.Binary.toNatBits x / 2 ^ 52 % 2048 = 2047 := by
     by_contra h; exact hx ((fin_iff_word64 x).2 h)
   have hf1 : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < 2047 * 2 ^ 52 := by
@@ -213,9 +241,9 @@ theorem dhF_nan (ker : BitVec 32 → Binary64 → Binary64 → Binary64) (fn : P
   simp only [hf1, ↓reduceIte]
   decide
 
-private theorem dhF_tiny (ker : BitVec 32 → Binary64 → Binary64 → Binary64) (fn : PiFn) {x : Binary64}
+private theorem dhF_tiny (kt : BitVec 32 → Binary64 → Binary64) (fn : PiFn) {x : Binary64}
     (hx : Fin64 x) (h : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 969 * 2 ^ 52) :
-    dhF ker fn x = dhTiny fn x ∧ |val x| < 1 / 2 ^ 54 := by
+    dhF kt fn x = dhTiny fn x ∧ |val x| < 1 / 2 ^ 54 := by
   have hfw := (fin_iff_word64 x).1 hx
   have hf1 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 2047 * 2 ^ 52 := by omega
   refine ⟨?_, ?_⟩
@@ -235,10 +263,10 @@ structure Wrapped64 (x b : Binary64) : Prop where
 def dhB (x : Binary64) : Binary64 := ExecFloat.Binary.ofNatBits
   (dhW (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64)).toNat
 
-private theorem dhF_main (ker : BitVec 32 → Binary64 → Binary64 → Binary64) (fn : PiFn) {x : Binary64}
+private theorem dhF_main (kt : BitVec 32 → Binary64 → Binary64) (fn : PiFn) {x : Binary64}
     (hx : Fin64 x) (h : 969 * 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63) :
-    dhF ker fn x = ExecFloat.Binary.ofNatBits
-      (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (dhPos ker fn (dhB x))) ^^^
+    dhF kt fn x = ExecFloat.Binary.ofNatBits
+      (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (dhPos kt fn (dhB x))) ^^^
         ppSgn fn (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x))).toNat ∧ Wrapped64 x (dhB x) := by
   have hfw := (fin_iff_word64 x).1 hx
   have hf1 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 2047 * 2 ^ 52 := by omega
@@ -303,11 +331,11 @@ private theorem sgn_odd {fn : PiFn} (hc : fn ≠ .cos) (ux : BitVec 64) :
   · rfl
 
 /-- **The accuracy off the special points.** -/
-theorem dhF_acc {fn : PiFn} {ker : BitVec 32 → Binary64 → Binary64 → Binary64} {p : ℤ}
-    (hk : PPKerOK fn ker p) (hp : 0 ≤ p) {x : Binary64} (hx : Fin64 x)
-    (hns : ¬ difSpecial fn (val x)) : Acc64 (some p) (dhF ker fn x) (pifR fn (val x / 180)) := by
+theorem dhF_acc {fn : PiFn} {kt : BitVec 32 → Binary64 → Binary64} {p : ℤ}
+    (hk : DhKtOK fn kt p) (hp : 0 ≤ p) {x : Binary64} (hx : Fin64 x)
+    (hns : ¬ difSpecial fn (val x)) : Acc64 (some p) (dhF kt fn x) (pifR fn (val x / 180)) := by
   rcases Nat.lt_or_ge (ExecFloat.Binary.toNatBits x % 2 ^ 63) (969 * 2 ^ 52) with ht | ht
-  · obtain ⟨e, hs⟩ := dhF_tiny ker fn hx ht
+  · obtain ⟨e, hs⟩ := dhF_tiny kt fn hx ht
     rw [e]
     have hs' : |val x / 180| < 1 / 2 ^ 60 := by
       rw [abs_div, abs_of_pos (by norm_num : (0 : ℝ) < 180)]; linarith only [hs]
@@ -323,18 +351,18 @@ theorem dhF_acc {fn : PiFn} {ker : BitVec 32 → Binary64 → Binary64 → Binar
       refine acc_of1 hp f ?_
       change |val (ExecFloat.Binary.ofNatBits 0x3ff0000000000000 : Binary64) - _| ≤ _
       rw [h1]; exact tiny_cos hs'
-  · obtain ⟨e, hb⟩ := dhF_main ker fn hx ht
+  · obtain ⟨e, hb⟩ := dhF_main kt fn hx ht
     rw [e]
     set b := dhB x
     obtain ⟨q, hq⟩ := hb.per
     have hR : pifR fn (|val x| / 180) = pifR fn (val b / 180) := by rw [hq, pifR_period]
     have hnsb : ¬ difSpecial fn (val b) := fun hs =>
       difSpecial_abs hns (by rw [hq]; exact difSpecial_period q hs)
-    have hacc : Acc64 (some p) (dhPos ker fn b) (pifR fn (|val x| / 180)) := by
+    have hacc : Acc64 (some p) (dhPos kt fn b) (pifR fn (|val x| / 180)) := by
       rw [hR]
       by_cases h2 : ∃ n : ℤ, val b = 90 * n
       · obtain ⟨n, hn⟩ := h2
-        obtain ⟨hf, hv⟩ := dhPos_exact_val ker fn hb.inp hn hnsb
+        obtain ⟨hf, hv⟩ := dhPos_exact_val kt fn hb.inp hn hnsb
         exact acc_exact hf hv
       · exact dhPos_acc fn hk hb.inp (fun n h => h2 ⟨n, h⟩)
     rw [pifR_sign]
@@ -359,14 +387,14 @@ theorem dhF_acc {fn : PiFn} {ker : BitVec 32 → Binary64 → Binary64 → Binar
 /-! ## The zeros and poles -/
 
 /-- The word at `|x| = 90n`, `n ≠ 0`. -/
-private theorem dhF_word (ker : BitVec 32 → Binary64 → Binary64 → Binary64) (fn : PiFn) {x : Binary64}
+private theorem dhF_word (kt : BitVec 32 → Binary64 → Binary64) (fn : PiFn) {x : Binary64}
     (hx : Fin64 x) {n : ℤ} (hn : |val x| = 90 * n) (h0 : val x ≠ 0) :
-    ExecFloat.Binary.toNatBits (dhF ker fn x) =
+    ExecFloat.Binary.toNatBits (dhF kt fn x) =
       ((ppTab fn).getD (n % 4).toNat 0 ^^^
         ppSgn fn (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x))).toNat := by
   have ht : 969 * 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 := by
     by_contra h
-    obtain ⟨-, hs⟩ := dhF_tiny ker fn hx (not_le.1 h)
+    obtain ⟨-, hs⟩ := dhF_tiny kt fn hx (not_le.1 h)
     have hp := abs_pos.2 h0
     rw [hn] at hs hp
     have h1 : (0 : ℝ) < n := by linarith only [hp]
@@ -374,9 +402,9 @@ private theorem dhF_word (ker : BitVec 32 → Binary64 → Binary64 → Binary64
     have : 0 < n := by exact_mod_cast h1
     have : n < 1 := by exact_mod_cast h2
     omega
-  obtain ⟨e, hb⟩ := dhF_main ker fn hx ht
+  obtain ⟨e, hb⟩ := dhF_main kt fn hx ht
   obtain ⟨q, hq⟩ := hb.per
-  rw [e, dhPos_exact ker fn hb.inp (n := n - 4 * q) (by push_cast; linarith only [hq, hn]),
+  rw [e, dhPos_exact kt fn hb.inp (n := n - 4 * q) (by push_cast; linarith only [hq, hn]),
     ExecFloat.Binary.toNatBits_ofNatBits_of_lt _ (by exact BitVec.isLt _),
     ExecFloat.Binary.toNatBits_ofNatBits_of_lt _ (by exact BitVec.isLt _), BitVec.ofNat_toNat,
     BitVec.setWidth_eq, show (n - 4 * q) % 4 = n % 4 by omega]
@@ -397,12 +425,12 @@ private theorem sgn_mask (x : Binary64) :
   F64.sp64_sign_mask _ (toNatBits_lt64 x)
 
 /-- `±0` at `x = ±0`. -/
-private theorem dhF_at_zero (ker : BitVec 32 → Binary64 → Binary64 → Binary64) {fn : PiFn}
+private theorem dhF_at_zero (kt : BitVec 32 → Binary64 → Binary64) {fn : PiFn}
     (hc : fn ≠ .cos) {x : Binary64} (hx : Fin64 x) (h0 : val x = 0) :
-    ExecFloat.Binary.toNatBits (dhF ker fn x) = zeroOf64 x := by
+    ExecFloat.Binary.toNatBits (dhF kt fn x) = zeroOf64 x := by
   have hw := toNatBits_lt64 x
   have hz := (word_zero_iff hx).2 h0
-  obtain ⟨e, -⟩ := dhF_tiny ker fn hx (by omega)
+  obtain ⟨e, -⟩ := dhF_tiny kt fn hx (by omega)
   have ex : x = ExecFloat.Binary.ofNatBits 0 ∨ x = ExecFloat.Binary.ofNatBits (2 ^ 63) :=
     eq_zero_word hx h0
   have et : dhTiny fn x = x * ExecFloat.Binary.ofNatBits wRad := by
@@ -413,12 +441,12 @@ private theorem dhF_at_zero (ker : BitVec 32 → Binary64 → Binary64 → Binar
   rw [e, et, zeroOf64]
   rcases ex with rfl | rfl <;> decide +kernel
 
-theorem dhF_sin_zero (ker : BitVec 32 → Binary64 → Binary64 → Binary64) {x : Binary64} (hx : Fin64 x)
-    {n : ℤ} (hn : val x = 180 * n) : ExecFloat.Binary.toNatBits (dhF ker .sin x) = zeroOf64 x := by
+theorem dhF_sin_zero (kt : BitVec 32 → Binary64 → Binary64) {x : Binary64} (hx : Fin64 x)
+    {n : ℤ} (hn : val x = 180 * n) : ExecFloat.Binary.toNatBits (dhF kt .sin x) = zeroOf64 x := by
   by_cases h0 : val x = 0
-  · exact dhF_at_zero ker (by decide) hx h0
+  · exact dhF_at_zero kt (by decide) hx h0
   have hw := toNatBits_lt64 x
-  rw [dhF_word ker .sin hx (abs_even hn) h0, sgn_odd (by decide), sgn_mask, zeroOf64]
+  rw [dhF_word kt .sin hx (abs_even hn) h0, sgn_odd (by decide), sgn_mask, zeroOf64]
   rcases (by omega : (2 * (n.natAbs : ℤ) % 4).toNat = 0 ∨ (2 * (n.natAbs : ℤ) % 4).toNat = 2) with e | e <;>
     rw [e] <;> split_ifs with hs
   · rw [Nat.div_eq_of_lt hs]; rfl
@@ -433,19 +461,19 @@ private theorem ne_zero_of_odd {X : ℝ} {n : ℤ} (hn : X = 180 * n + 90) : X �
   have := Int.cast_injective this
   omega
 
-theorem dhF_cos_zero (ker : BitVec 32 → Binary64 → Binary64 → Binary64) {x : Binary64} (hx : Fin64 x)
-    {n : ℤ} (hn : val x = 180 * n + 90) : ExecFloat.Binary.toNatBits (dhF ker .cos x) = 0 := by
-  rw [dhF_word ker .cos hx (abs_odd hn) (ne_zero_of_odd hn)]
+theorem dhF_cos_zero (kt : BitVec 32 → Binary64 → Binary64) {x : Binary64} (hx : Fin64 x)
+    {n : ℤ} (hn : val x = 180 * n + 90) : ExecFloat.Binary.toNatBits (dhF kt .cos x) = 0 := by
+  rw [dhF_word kt .cos hx (abs_odd hn) (ne_zero_of_odd hn)]
   generalize (if 0 ≤ n then n else -n - 1) = k
   rcases (by omega : ((2 * k + 1) % 4).toNat = 1 ∨ ((2 * k + 1) % 4).toNat = 3) with e | e <;>
     rw [e] <;> simp [ppTab, ppSgn]
 
-theorem dhF_tan_zero (ker : BitVec 32 → Binary64 → Binary64 → Binary64) {x : Binary64} (hx : Fin64 x)
-    {n : ℤ} (hn : val x = 180 * n) : ExecFloat.Binary.toNatBits (dhF ker .tan x) =
+theorem dhF_tan_zero (kt : BitVec 32 → Binary64 → Binary64) {x : Binary64} (hx : Fin64 x)
+    {n : ℤ} (hn : val x = 180 * n) : ExecFloat.Binary.toNatBits (dhF kt .tan x) =
       (ExecFloat.Binary.toNatBits x / 2 ^ 63 + n.natAbs) % 2 * 2 ^ 63 := by
   have hw := toNatBits_lt64 x
   by_cases h0 : val x = 0
-  · rw [dhF_at_zero ker (by decide) hx h0, zeroOf64]
+  · rw [dhF_at_zero kt (by decide) hx h0, zeroOf64]
     have : n = 0 := by
       rw [h0] at hn
       have : (n : ℝ) = 0 := by linarith only [hn]
@@ -454,7 +482,7 @@ theorem dhF_tan_zero (ker : BitVec 32 → Binary64 → Binary64 → Binary64) {x
     have : ExecFloat.Binary.toNatBits x / 2 ^ 63 < 2 := by omega
     simp only [Int.natAbs_zero, add_zero]
     rw [Nat.mod_eq_of_lt this]
-  rw [dhF_word ker .tan hx (abs_even hn) h0, sgn_odd (by decide), sgn_mask]
+  rw [dhF_word kt .tan hx (abs_even hn) h0, sgn_odd (by decide), sgn_mask]
   rcases (by omega : ((2 * (n.natAbs : ℤ) % 4).toNat = 0 ∧ n.natAbs % 2 = 0) ∨
     ((2 * (n.natAbs : ℤ) % 4).toNat = 2 ∧ n.natAbs % 2 = 1)) with ⟨e, e'⟩ | ⟨e, e'⟩ <;>
     rw [e, Nat.add_mod, e'] <;> split_ifs with hs
@@ -463,11 +491,11 @@ theorem dhF_tan_zero (ker : BitVec 32 → Binary64 → Binary64 → Binary64) {x
   · rw [Nat.div_eq_of_lt hs]; rfl
   · rw [show ExecFloat.Binary.toNatBits x / 2 ^ 63 = 1 by omega]; rfl
 
-theorem dhF_tan_pole (ker : BitVec 32 → Binary64 → Binary64 → Binary64) {x : Binary64} (hx : Fin64 x)
-    {n : ℤ} (hn : val x = 180 * n + 90) : ExecFloat.Binary.toNatBits (dhF ker .tan x) =
+theorem dhF_tan_pole (kt : BitVec 32 → Binary64 → Binary64) {x : Binary64} (hx : Fin64 x)
+    {n : ℤ} (hn : val x = 180 * n + 90) : ExecFloat.Binary.toNatBits (dhF kt .tan x) =
       0x7ff0000000000000 + n.natAbs % 2 * 2 ^ 63 := by
   have h0 := ne_zero_of_odd hn
-  rw [dhF_word ker .tan hx (abs_odd hn) h0, sgn_odd (by decide), sgn_mask]
+  rw [dhF_word kt .tan hx (abs_odd hn) h0, sgn_odd (by decide), sgn_mask]
   have hsgn : ExecFloat.Binary.toNatBits x < 2 ^ 63 ↔ 0 ≤ n := by
     obtain ⟨s1, s2, -, -⟩ := F64.val_word_sign x hx
     constructor
@@ -491,29 +519,29 @@ theorem dhF_tan_pole (ker : BitVec 32 → Binary64 → Binary64 → Binary64) {x
       (((2 * (-n - 1) + 1) % 4).toNat = 3 ∧ n.natAbs % 2 = 0)) with ⟨e, e'⟩ | ⟨e, e'⟩ <;>
       rw [e, e'] <;> rfl
 
-/-- **The promise of the binary64 `sind`, `cosd`, `tand`** (`DegSpec64`), on a kernel of `sinpi`,
-`cospi` or `tanpi`. -/
-theorem dhFn_spec {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64}
-    {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (hir : D1KerIR kerIR ker) {fn : PiFn} {p : ℤ}
-    (hk : PPKerOK fn ker p) (hp : 0 ≤ p) (name : String) :
-    DegSpec64 fn (dhFn kerIR fn name).run (some p) := by
+/-- **The promise of the binary64 `sind`, `cosd`, `tand`** (`DegSpec64`), on a kernel of the
+numerator. -/
+theorem dhFn_spec {ktIR : {Γ : List Ty} → Exp (.u32 :: .f64 :: Γ) .f64}
+    {kt : BitVec 32 → Binary64 → Binary64} (hir : KtIR ktIR kt) {fn : PiFn} {p : ℤ}
+    (hk : DhKtOK fn kt p) (hp : 0 ≤ p) (name : String) :
+    DegSpec64 fn (dhFn ktIR fn name).run (some p) := by
   have hrun := dhFn_run hir fn name
   have hnan : ∀ x : Binary64, ¬ Fin64 x →
-      ExecFloat.Binary.isNaN ((dhFn kerIR fn name).run x) = true := fun x hx => by
-    rw [hrun]; exact dhF_nan ker fn hx
+      ExecFloat.Binary.isNaN ((dhFn ktIR fn name).run x) = true := fun x hx => by
+    rw [hrun]; exact dhF_nan kt fn hx
   cases fn with
   | sin =>
     refine ⟨fun x hx hn => ?_, fun x hx n hn => ?_, hnan⟩
     · rw [hrun]; exact dhF_acc hk hp hx (fun ⟨m, hm⟩ => hn m hm)
-    · rw [hrun]; exact dhF_sin_zero ker hx hn
+    · rw [hrun]; exact dhF_sin_zero kt hx hn
   | cos =>
     refine ⟨fun x hx hn => ?_, fun x hx n hn => ?_, hnan⟩
     · rw [hrun]; exact dhF_acc hk hp hx (fun ⟨m, hm⟩ => hn m hm)
-    · rw [hrun]; exact dhF_cos_zero ker hx hn
+    · rw [hrun]; exact dhF_cos_zero kt hx hn
   | tan =>
     refine ⟨fun x hx hn => ?_, fun x hx n hn => ?_, fun x hx n hn => ?_, hnan⟩
     · rw [hrun]; exact dhF_acc hk hp hx (fun ⟨m, hm⟩ => hn m hm)
-    · rw [hrun]; exact dhF_tan_zero ker hx hn
-    · rw [hrun]; exact dhF_tan_pole ker hx hn
+    · rw [hrun]; exact dhF_tan_zero kt hx hn
+    · rw [hrun]; exact dhF_tan_pole kt hx hn
 
 end Mathri.Deg

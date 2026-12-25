@@ -26,26 +26,27 @@ theorem ker_ok : (fn : PiFn) → PPKerOK fn (ppKer T.ws fn) 0
   | .tan => ppKerOK_tan (tanKer_ok (c64FKP_ok T_ok d1TabCR_ok))
 
 theorem spec (fn : PiFn) (name : String) :
-    DegSpec64 fn (dhFn (fun {_} => ppKerIR T.ws fn) fn name).run (some 0) :=
-  dhFn_spec (fun i rh rl ρ => ppKerIR_eval T.ws fn i rh rl ρ) (ker_ok fn) le_rfl name
+    DegSpec64 fn (dhFn (fun {_} => dhKtIR (fun {_} => ppKerIR T.ws fn)) fn name).run (some 0) :=
+  dhFn_spec (dhKtIR_eval (fun i rh rl ρ => ppKerIR_eval T.ws fn i rh rl ρ))
+    (dhKt_ok dhDD_ok (ker_ok fn)) le_rfl name
 
 def sind_p0 : CertifiedDeg64 where
   which := .sin
-  fn := dhFn (fun {_} => ppKerIR T.ws .sin) .sin "mathri_sind_p0"
+  fn := dhFn (fun {_} => dhKtIR (fun {_} => ppKerIR T.ws .sin)) .sin "mathri_sind_p0"
   p := some 0
   theorem_ := "Mathri.Deg.F64.P0.Inst.sind_p0"
   sound := spec .sin _
 
 def cosd_p0 : CertifiedDeg64 where
   which := .cos
-  fn := dhFn (fun {_} => ppKerIR T.ws .cos) .cos "mathri_cosd_p0"
+  fn := dhFn (fun {_} => dhKtIR (fun {_} => ppKerIR T.ws .cos)) .cos "mathri_cosd_p0"
   p := some 0
   theorem_ := "Mathri.Deg.F64.P0.Inst.cosd_p0"
   sound := spec .cos _
 
 def tand_p0 : CertifiedDeg64 where
   which := .tan
-  fn := dhFn (fun {_} => ppKerIR T.ws .tan) .tan "mathri_tand_p0"
+  fn := dhFn (fun {_} => dhKtIR (fun {_} => ppKerIR T.ws .tan)) .tan "mathri_tand_p0"
   p := some 0
   theorem_ := "Mathri.Deg.F64.P0.Inst.tand_p0"
   sound := spec .tan _
