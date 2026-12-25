@@ -96,13 +96,13 @@ set_option compiler.extract_closed false in
 /-- The binary64 `tan_in` without FMA, in stages. -/
 def t64InNfFn (name : String) : Fn1DI :=
   nfInFn name 0x3e40000000000000#64 0#32 "tan_in_nf_hl" (nfTanPairIR Mathri.Sin.F64.TableData.T.ws)
-    wNbrT "tan_in_tiny" tanInTinyFn "tan_in_nf_full" (nfT64InFn "tan_in_nf_full")
+    wNbrT "tan_in_tiny" .hot tanInTinyFn "tan_in_nf_full" (nfT64InFn "tan_in_nf_full")
 
 /-- **The binary64 `tan_in` without FMA** (axiom `Mathri.TMD.tan_in_tmd`). -/
 theorem t64InNfFn_spec (name : String) : TanSpec64In (t64InNfFn name).run := by
   have hs := nfT64InFn_spec "tan_in_nf_full"
   rw [show (t64InNfFn name).run = _ from
-    funext (nfInFn_run (nfTanPairIR_ok T_rot) name _ _ _ _ _ _ _ _)]
+    funext (nfInFn_run (nfTanPairIR_ok T_rot) name _ _ _ _ _ _ _ _ _)]
   have key := nfInF_cases (lo := 0x3e40000000000000#64) (T0 := 996) rfl (by norm_num) (by norm_num)
     wNbrT_ok (nfIn_tan (nfFKP_ok Mathri.Sin.F64.TableData.T_ok d1TabCR_ok))
     tanInTinyFn.run (nfT64InFn "tan_in_nf_full").run

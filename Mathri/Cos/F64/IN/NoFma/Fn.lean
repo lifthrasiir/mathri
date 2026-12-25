@@ -43,13 +43,13 @@ set_option compiler.extract_closed false in
 /-- The binary64 `cos_in` without FMA, in stages. -/
 def c64CosInNfFn (name : String) : Fn1DI :=
   nfInFn name 0x3e40000000000000#64 64#32 "sin_in_nf_hl" (nfCRKPIR Mathri.Sin.F64.TableData.T.ws)
-    wNbrS "cos_in_nf_pair" c64CosInNfPairFn "cos_in_nf_pair" c64CosInNfPairFn
+    wNbrS "cos_in_nf_pair" .dontCare c64CosInNfPairFn "cos_in_nf_pair" c64CosInNfPairFn
 
 /-- **The binary64 `cos_in` without FMA** (axiom `Mathri.TMD.cos_in_tmd`). -/
 theorem c64CosInNfFn_spec (name : String) : CosSpec64In (c64CosInNfFn name).run := by
   have hs := c64CosInNfPairFn_spec
   rw [show (c64CosInNfFn name).run = _ from
-    funext (nfInFn_run (nfCRKPIR_ok _) name _ _ _ _ _ _ _ _)]
+    funext (nfInFn_run (nfCRKPIR_ok _) name _ _ _ _ _ _ _ _ _)]
   have key := nfInF_cases (lo := 0x3e40000000000000#64) (T0 := 996) rfl (by norm_num) (by norm_num)
     wNbrS_ok (nfIn_cos (nfCRKP_ok Mathri.Sin.F64.TableData.T_ok d1TabCR_ok))
     c64CosInNfPairFn.run c64CosInNfPairFn.run

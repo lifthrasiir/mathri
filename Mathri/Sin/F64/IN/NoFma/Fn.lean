@@ -108,12 +108,12 @@ set_option compiler.extract_closed false in
 /-- The binary64 `sin_in` without FMA, in stages. -/
 def s64InNfFn (name : String) : Fn1DI :=
   nfInFn name 0x3e50000000000000#64 0#32 "sin_in_nf_hl" (nfCRKPIR Mathri.Sin.F64.TableData.T.ws)
-    wNbrS "sin_in_nf_pair" s64InNfPairFn "sin_in_nf_pair" s64InNfPairFn
+    wNbrS "sin_in_nf_pair" .dontCare s64InNfPairFn "sin_in_nf_pair" s64InNfPairFn
 
 /-- **The binary64 `sin_in` without FMA** (axiom `Mathri.TMD.sin_in_tmd`). -/
 theorem s64InNfFn_spec (name : String) : SinSpec64In (s64InNfFn name).run := by
   have hs := s64InNfPairFn_spec
-  rw [show (s64InNfFn name).run = _ from funext (nfInFn_run (nfCRKPIR_ok _) name _ _ _ _ _ _ _ _)]
+  rw [show (s64InNfFn name).run = _ from funext (nfInFn_run (nfCRKPIR_ok _) name _ _ _ _ _ _ _ _ _)]
   have key := nfInF_cases (lo := 0x3e50000000000000#64) (T0 := 997) rfl (by norm_num) (by norm_num)
     wNbrS_ok (nfIn_sin (nfCRKP_ok Mathri.Sin.F64.TableData.T_ok d1TabCR_ok))
     s64InNfPairFn.run s64InNfPairFn.run

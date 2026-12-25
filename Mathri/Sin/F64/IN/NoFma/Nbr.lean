@@ -53,10 +53,10 @@ def PairKerIR (kpIR : Exp [.f64, .f64, .u32] (.tup [.f64, .f64])) (kp : PairKer)
   ∀ (i : BitVec 32) (rh rl : Binary64), kpIR.evalP (fun w => ExecFloat.Binary.ofNatBits w)
     (.cons rl (.cons rh (.cons i .nil))) = ((kp i rh rl).1, (kp i rh rl).2, ())
 
-/-- The program. -/
+/-- The program (`oh`: the hint of the call of `out`). -/
 def nfInIR (lo : BitVec 64) (off : BitVec 32) (kname : String)
     (kpIR : Exp [.f64, .f64, .u32] (.tup [.f64, .f64])) (K : BitVec 64) (oname : String)
-    (out : Fn1DI) (sname : String) (slow : Fn1DI) : Exp [.f64] (.tup [.f64, .f64]) :=
+    (oh : Inline) (out : Fn1DI) (sname : String) (slow : Fn1DI) : Exp [.f64] (.tup [.f64, .f64]) :=
   .let_ (.bits64 (v# 0))
   (.let_ (.and (v# 0) (.word (0x7fffffffffffffff#64)))
   (.ite (.expect (.ult (.isub (v# 0) (.word lo)) (.word (0x7ff0000000000000#64 - lo))) true)
@@ -67,13 +67,13 @@ def nfInIR (lo : BitVec 64) (off : BitVec 32) (kname : String)
       -- [l, h, rl, rh, i, ax, ux, x]
       (.let_ (.add64 (v# 1) (v# 0))
         (nbrABIR K .zero (.succ (.succ .zero)) (.succ .zero) (retryDI slow sname (v# 11))))))
-    (warmDI out oname (v# 2))))
+    (.call (ps := [.f64]) oname oh out.body (.tcons (v# 2) .tnil))))
 
 /-- The function. -/
 def nfInFn (name : String) (lo : BitVec 64) (off : BitVec 32) (kname : String)
     (kpIR : Exp [.f64, .f64, .u32] (.tup [.f64, .f64])) (K : BitVec 64) (oname : String)
-    (out : Fn1DI) (sname : String) (slow : Fn1DI) : Fn1DI :=
-  ⟨name, nfInIR lo off kname kpIR K oname out sname slow⟩
+    (oh : Inline) (out : Fn1DI) (sname : String) (slow : Fn1DI) : Fn1DI :=
+  ⟨name, nfInIR lo off kname kpIR K oname oh out sname slow⟩
 
 private theorem run_of_eval (f : Fn1DI) (x : Binary64) (p : Binary64 × Binary64)
     (h : f.body.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) = (p.1, p.2, ())) :
@@ -88,12 +88,12 @@ private theorem ite_ends {c : Prop} [Decidable c] (p q : Binary64 × Binary64) :
 
 private theorem nfInIR_eval {kpIR : Exp [.f64, .f64, .u32] (.tup [.f64, .f64])} {kp : PairKer}
     (hk : PairKerIR kpIR kp) (lo : BitVec 64) (off : BitVec 32) (kname : String) (K : BitVec 64)
-    (oname : String) (out : Fn1DI) (sname : String) (slow : Fn1DI) (x : Binary64) :
-    (nfInIR lo off kname kpIR K oname out sname slow).evalP
+    (oname : String) (oh : Inline) (out : Fn1DI) (sname : String) (slow : Fn1DI) (x : Binary64) :
+    (nfInIR lo off kname kpIR K oname oh out sname slow).evalP
         (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) =
       ((nfInF lo off kp K out.run slow.run x).1, (nfInF lo off kp K out.run slow.run x).2, ()) := by
   rw [nfInF, ← ite_ends, nfInIR]
-  simp only [Exp.evalP, Env.get, nfRedIR_eval, unpack2_eval, qkIdx_eval, warmDI_eval,
+  simp only [Exp.evalP, Env.get, nfRedIR_eval, unpack2_eval, qkIdx_eval,
     decide_eq_true_eq, Env.pushT, List.reverseAux]
   rw [hk]
   dsimp only
@@ -103,10 +103,10 @@ private theorem nfInIR_eval {kpIR : Exp [.f64, .f64, .u32] (.tup [.f64, .f64])} 
 theorem nfInFn_run {kpIR : Exp [.f64, .f64, .u32] (.tup [.f64, .f64])} {kp : PairKer}
     (hk : PairKerIR kpIR kp) (name : String) (lo : BitVec 64) (off : BitVec 32) (kname : String)
     (K : BitVec 64)
-    (oname : String) (out : Fn1DI) (sname : String) (slow : Fn1DI) (x : Binary64) :
-    (nfInFn name lo off kname kpIR K oname out sname slow).run x =
+    (oname : String) (oh : Inline) (out : Fn1DI) (sname : String) (slow : Fn1DI) (x : Binary64) :
+    (nfInFn name lo off kname kpIR K oname oh out sname slow).run x =
       nfInF lo off kp K out.run slow.run x := by
-  exact run_of_eval _ _ _ (nfInIR_eval hk lo off kname K oname out sname slow x)
+  exact run_of_eval _ _ _ (nfInIR_eval hk lo off kname K oname oh out sname slow x)
 
 /-! ## The enclosure -/
 
