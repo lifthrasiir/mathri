@@ -16,10 +16,10 @@ open Mathri.Exp10 Mathri.Exp2
 
 /-- Within 2^49 ulp, below `304` in magnitude by Schraudolph's trick. -/
 def p49 : CertifiedExp10 where
-  fn := e10sFn Mathri.Exp10.F64.P0.Gen.full.fn wSchAT "mathri_exp10_p49"
+  fn := e10sFn Mathri.Exp10.F64.P0.Gen.certified.fn wSchAT "mathri_exp10_p49"
   p := 49
   theorem_ := "Mathri.Exp10.F64.P49.Gen.p49"
-  sound := e10sFn_spec Mathri.Exp10.F64.P0.Gen.full.sound _
+  sound := e10sFn_spec Mathri.Exp10.F64.P0.Gen.certified.sound _
 
 /-- Within 2^49 ulp without FMA: the same fast path, and the FMA-free `p0` on the other inputs. -/
 def p49NoFma : CertifiedExp10 where
