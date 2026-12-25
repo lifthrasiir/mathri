@@ -6,6 +6,7 @@ module
 public import Mathri.Registry.Base
 public import Mathri.Xlogy.Promise
 public import Mathri.Xlogy.F32.P0.Gen
+public import Mathri.Xlogy.F64.P0.Gen
 public import Mathri.Xlogy.F64.P2.Gen
 
 @[expose] public section
@@ -19,9 +20,10 @@ def xlogyf : Fam where
 
 def xlogy : Fam where
   F := Xlogy.xlogy
-  ladder := [prog Xlogy.ofXlogy Xlogy.F64.P2.Gen.certified]
-  ladderNoFma := [prog Xlogy.ofXlogy Xlogy.F64.P2.Gen.noFma]
-  minP := 2
+  ladder := [prog Xlogy.ofXlogy Xlogy.F64.P2.Gen.certified,
+    prog Xlogy.ofXlogy Xlogy.F64.P0.Gen.certified]
+  ladderNoFma := [prog Xlogy.ofXlogy Xlogy.F64.P2.Gen.noFma,
+    prog Xlogy.ofXlogy Xlogy.F64.P0.Gen.certified]
 
 def xlogyEntries : Entries where
   fams := [xlogyf, xlogy]

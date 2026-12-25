@@ -34,13 +34,25 @@ int main(void) {
   LANES(32, 4, mathri_xlogyf_p0, ref_xlogy, 0, -100, 100, 0x1p-149, 0x1.fffffep127, 40000);
   LANES(32, 8, mathri_xlogyf_p0, ref_xlogy, 0, -100, 100, 0x1p-149, 0x1.fffffep127, 40000);
   LANES(32, 16, mathri_xlogyf_p0, ref_xlogy, 0, -100, 100, 0x1p-149, 0x1.fffffep127, 40000);
+  EXT2(64, mathri_xlogy_p0, ref_xlogy, 0, -0x1.fffffffffffffp1023, 0x1.fffffffffffffp1023, 0x1p-1074, 0x1.fffffffffffffp1023, 100000);
   EXT2(64, mathri_xlogy_p2, ref_xlogy, 2, -0x1.fffffffffffffp1023, 0x1.fffffffffffffp1023, 0x1p-1074, 0x1.fffffffffffffp1023, 100000);
+  EXT2(64, mathri_xlogy_p0, ref_xlogy, 0, -10, 10, 0.5, 2, 100000);
   EXT2(64, mathri_xlogy_p2, ref_xlogy, 2, -10, 10, 0.5, 2, 100000);
+  EXT2(64, mathri_xlogy_p0, ref_xlogy, 0, -0x1.fffffffffffffp1023, 0x1.fffffffffffffp1023, 0x1.ffffffffff0p-1, 0x1.0000000001p0, 100000); /* y near 1 */
   EXT2(64, mathri_xlogy_p2, ref_xlogy, 2, -0x1.fffffffffffffp1023, 0x1.fffffffffffffp1023, 0x1.ffffffffff0p-1, 0x1.0000000001p0, 100000); /* y near 1 */
+  EXT2(64, mathri_xlogy_p0, ref_xlogy, 0, -0x1p-1000, 0x1p-1000, 0x1.ffp-1, 0x1.01p0, 100000); /* subnormal results */
   EXT2(64, mathri_xlogy_p2, ref_xlogy, 2, -0x1p-1000, 0x1p-1000, 0x1.ffp-1, 0x1.01p0, 100000); /* subnormal results */
+  EXT2(64, mathri_xlogy_p0, ref_xlogy, 0, 0x1p1015, 0x1.fffffffffffffp1023, 0x1p-1074, 0x1.fffffffffffffp1023, 100000); /* overflow */
   EXT2(64, mathri_xlogy_p2, ref_xlogy, 2, 0x1p1015, 0x1.fffffffffffffp1023, 0x1p-1074, 0x1.fffffffffffffp1023, 100000); /* overflow */
+  EXT2(64, mathri_xlogy_p0, ref_xlogy, 0, -10, 10, 0x1.fffffffp-1, 0x1.0000001p0, 100000); /* around |y - 1| = 2^-30 */
+  EXT2(64, mathri_xlogy_p0, ref_xlogy, 0, 0x1p399, 0x1p401, 0.25, 4, 100000); /* the scalings of x */
+  EXT2(64, mathri_xlogy_p0, ref_xlogy, 0, -0x1p-399, -0x1p-401, 0.25, 4, 100000);
+  EXT2(64, mathri_xlogy_p0, ref_xlogy, 0, -10, 10, 0x1p-1074, 0x1p-1021, 100000); /* subnormal y */
+  LANES(64, 2, mathri_xlogy_p0, ref_xlogy, 0, -100, 100, 0x1p-1074, 0x1.fffffffffffffp1023, 40000);
   LANES(64, 2, mathri_xlogy_p2, ref_xlogy, 2, -100, 100, 0x1p-1074, 0x1.fffffffffffffp1023, 40000);
+  LANES(64, 4, mathri_xlogy_p0, ref_xlogy, 0, -100, 100, 0x1p-1074, 0x1.fffffffffffffp1023, 40000);
   LANES(64, 4, mathri_xlogy_p2, ref_xlogy, 2, -100, 100, 0x1p-1074, 0x1.fffffffffffffp1023, 40000);
+  LANES(64, 8, mathri_xlogy_p0, ref_xlogy, 0, -100, 100, 0x1p-1074, 0x1.fffffffffffffp1023, 40000);
   LANES(64, 8, mathri_xlogy_p2, ref_xlogy, 2, -100, 100, 0x1p-1074, 0x1.fffffffffffffp1023, 40000);
   {
   /* the special inputs */
@@ -74,27 +86,45 @@ int main(void) {
   static const double inf = INFINITY, pos[] = {0x1p-1074, 1.0, 0x1.fffffffffffffp1023, INFINITY},
     y0[] = {0.0, 1.0, 0.5, 2.0, -0x1p-1074, -0.0, INFINITY, -INFINITY};
   for (size_t i = 0; i < sizeof y0 / sizeof *y0; i++) {
+    EXT_BITS(mathri_xlogy_p0(0.0, y0[i]), 0.0);
     EXT_BITS(mathri_xlogy_p2(0.0, y0[i]), 0.0);
+    EXT_BITS(mathri_xlogy_p0(-0.0, y0[i]), 0.0);
     EXT_BITS(mathri_xlogy_p2(-0.0, y0[i]), 0.0);
+    EXT_BITS(mathri_xlogy_p0(NAN, y0[i]), NAN);
     EXT_BITS(mathri_xlogy_p2(NAN, y0[i]), NAN);
   }
+  EXT_BITS(mathri_xlogy_p0(0.0, NAN), NAN);
   EXT_BITS(mathri_xlogy_p2(0.0, NAN), NAN);
+  EXT_BITS(mathri_xlogy_p0(NAN, NAN), NAN);
   EXT_BITS(mathri_xlogy_p2(NAN, NAN), NAN);
   for (size_t i = 0; i < sizeof pos / sizeof *pos; i++) {
     double x = pos[i];
+    EXT_BITS(mathri_xlogy_p0(x, inf), inf);
     EXT_BITS(mathri_xlogy_p2(x, inf), inf);
+    EXT_BITS(mathri_xlogy_p0(-x, inf), -inf);
     EXT_BITS(mathri_xlogy_p2(-x, inf), -inf);
+    EXT_BITS(mathri_xlogy_p0(x, 0.0), -inf);
     EXT_BITS(mathri_xlogy_p2(x, 0.0), -inf);
+    EXT_BITS(mathri_xlogy_p0(-x, 0.0), inf);
     EXT_BITS(mathri_xlogy_p2(-x, 0.0), inf);
+    EXT_BITS(mathri_xlogy_p0(x, -0x1p-1074), NAN);
     EXT_BITS(mathri_xlogy_p2(x, -0x1p-1074), NAN);
+    EXT_BITS(mathri_xlogy_p0(-x, -inf), NAN);
     EXT_BITS(mathri_xlogy_p2(-x, -inf), NAN);
+    EXT_BITS(mathri_xlogy_p0(x, NAN), NAN);
     EXT_BITS(mathri_xlogy_p2(x, NAN), NAN);
   }
+  EXT_BITS(mathri_xlogy_p0(inf, 1.0), NAN);
   EXT_BITS(mathri_xlogy_p2(inf, 1.0), NAN);
+  EXT_BITS(mathri_xlogy_p0(-inf, 1.0), NAN);
   EXT_BITS(mathri_xlogy_p2(-inf, 1.0), NAN);
+  EXT_BITS(mathri_xlogy_p0(inf, 0.5), -inf);
   EXT_BITS(mathri_xlogy_p2(inf, 0.5), -inf);
+  EXT_BITS(mathri_xlogy_p0(-inf, 0.5), inf);
   EXT_BITS(mathri_xlogy_p2(-inf, 0.5), inf);
+  EXT_BITS(mathri_xlogy_p0(inf, 2.0), inf);
   EXT_BITS(mathri_xlogy_p2(inf, 2.0), inf);
+  EXT_BITS(mathri_xlogy_p0(-inf, 2.0), -inf);
   EXT_BITS(mathri_xlogy_p2(-inf, 2.0), -inf);
   }
   return ext_done();
