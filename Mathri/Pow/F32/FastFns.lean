@@ -49,7 +49,7 @@ theorem powfG'_ends {x y : Binary32} (h : powfG'.evalP P0 (.cons y (.cons x .nil
 
 theorem pownfG'_ends {x : Binary32} {n : BitVec 64} (h : pownfG'.evalP P0 (.cons n (.cons x .nil)) = true) :
     F32.Fin32 x ∧ 0 < F32.val x ∧ n ≠ 0#64 := by
-  obtain ⟨x1, x2, -, -, h0⟩ := pownfG'_dom h
+  obtain ⟨x1, x2, -, h0⟩ := pownfG'_dom h
   obtain ⟨fx, px, -⟩ := word_pos x1 x2
   exact ⟨fx, px, h0⟩
 

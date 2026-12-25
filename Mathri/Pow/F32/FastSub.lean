@@ -117,25 +117,20 @@ private theorem sub32_spec {z : Binary32} (fz : F32.Fin32 z) (h1 : (2 : ℝ) ^ (
 
 private theorem pow_split : (2 : ℝ) ^ (-125 : ℤ) = 2 ^ (-126 : ℤ) + 2 ^ (-126 : ℤ) := by norm_num
 
-/-- **The rounding of a subnormal `V`** from a binary64 `e` next to `V + 2^-126`. -/
-theorem subRN {V : ℝ} (V0 : 0 < V) (V1 : V < 2 ^ (-126 : ℤ)) {e : Binary64} (fe : Fin64 e)
-    (h1 : (2 : ℝ) ^ (-126 : ℤ) ≤ val e) (h2 : val e ≤ 2 ^ (127 : ℤ))
+/-- **The rounding of a subnormal `V`** from a binary64 `g` next to it, by the test on an `e` next to `V + 2^-126`: its conversion to binary32 raises the exceptions of the result. -/
+theorem subRN {V : ℝ} (V0 : 0 < V) (V1 : V < 2 ^ (-126 : ℤ)) {g e : Binary64} (fg : Fin64 g) (g0 : 0 < val g)
+    (g1 : val g < 2 ^ (-126 : ℤ)) (h1 : (2 : ℝ) ^ (-126 : ℤ) ≤ val e) (fe : Fin64 e)
+    (he : |val e - (val g + 2 ^ (-126 : ℤ))| ≤ 1 / 2 ^ 38 * val e)
     (hR : |val e - (V + 2 ^ (-126 : ℤ))| ≤ 1 / 2 ^ 38 * val e)
     (hg : (65536#64).toNat < ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits e) + 0x10008000#64) &&&
       0x1fffffff#64).toNat) :
-    F32.Fin32 (sub32 (rndF e)) ∧ F32.val (sub32 (rndF e)) = Model.roundAt F32.fmt V := by
-  have e0 := (two_zpow_pos (-126)).trans_le h1
-  obtain ⟨fz, vz⟩ := rnd_spec fe (by rw [abs_of_pos e0]; exact h2)
-  rw [← gate_spec fe h1 hR hg, roundAt_add_min V0 V1] at vz
-  have g0 := Model.roundAt_mono F32.fmt V0.le
-  have g1 := Model.roundAt_mono F32.fmt V1.le
-  rw [F32.roundAt_of_onGrid F32.onGrid_zero] at g0
-  have o := F32.onGrid_of_int 1 (-126) (by norm_num) (by norm_num)
-  rw [Int.cast_one, one_mul] at o
-  rw [F32.roundAt_of_onGrid o] at g1
-  obtain ⟨-, f, v⟩ := sub32_spec fz (by rw [vz]; exact le_add_of_nonneg_left g0)
-    (by rw [vz, pow_split]; exact add_le_add g1 le_rfl)
-  exact ⟨f, by rw [v, vz, add_sub_cancel_right]⟩
+    F32.Fin32 (rndF g) ∧ F32.val (rndF g) = Model.roundAt F32.fmt V := by
+  obtain ⟨fz, vz⟩ := rnd_spec fg (by
+    rw [abs_of_pos g0]; exact g1.le.trans (zpow_le_zpow_right₀ (by norm_num) (by norm_num)))
+  refine ⟨fz, vz.trans ?_⟩
+  have a := (gate_spec fe h1 he hg).trans (gate_spec fe h1 hR hg).symm
+  rw [roundAt_add_min g0 g1, roundAt_add_min V0 V1] at a
+  exact add_right_cancel a
 
 set_option maxRecDepth 8000 in
 /-- **The neighbours of a subnormal `V`** from a binary64 `e` next to `V + 2^-126`. -/
