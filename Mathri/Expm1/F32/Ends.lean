@@ -43,11 +43,13 @@ def wOvf : ℕ := 0x4c70000000000000
 negative `x` and `+∞` for a positive one. All but `slow` are selects, before the product, so that it
 overflows only for the `+∞` of a finite `x` and is tiny only next to `0` (the flags). -/
 def endsIR (R : Range) (c p : ℕ) (slow : Fn1) (slowName : String) : Exp [.f32] .f32 :=
+  .note (.rem "Next to the overflow: the older program (cold).") <|
   .ite (.expect (.ult (.isub (.and (.bits (v# 0)) (.word 0x7fffffff#32)) (.word (BitVec.ofNat 32 R.hi)))
       (.word (BitVec.ofNat 32 (p - R.hi)))) false)
     (slow.cold slowName (v# 0))
   -- a: [a, x]
-  (.let_ "a" (.and (.bits (v# 0)) (.word 0x7fffffff#32))
+  (.note (.rem "\nThe rest by selects: x*c next to 0, +inf from the overflow of 2^200*c.") <|
+    .let_ "a" (.and (.bits (v# 0)) (.word 0x7fffffff#32))
   -- b: [b, a, x]
   (.let_ "b" (.ite (.ult (.bits (v# 1)) (.word 0x7f800000#32)) (.f64 wOvf) (.f64 wOne64))
   -- X: [X, b, a, x]
@@ -57,14 +59,15 @@ def endsIR (R : Range) (c p : ℕ) (slow : Fn1) (slowName : String) : Exp [.f32]
   -- y: [y, m, X, b, a, x]
   (.let_ "y" (.rnd (.mul64 (v# 0) (.f64 c)))
   -- z: [z, y, m, X, b, a, x]
-  (.let_ "z" (.ite (.ult (.word 0x7f7fffff#32) (v# 4)) (v# 5) (v# 0))
+  (.note (.rem "\nInfinities and NaN as they are, -1 for a negative x far from 0.") <|
+    .let_ "z" (.ite (.ult (.word 0x7f7fffff#32) (v# 4)) (v# 5) (v# 0))
     (.ite (.ult (.isub (.bits (v# 6)) (.word (BitVec.ofNat 32 (2 ^ 31 + R.lo)))) (.word (BitVec.ofNat 32 (0x7f800001 - R.lo))))
       (.ofBits (.word 0xbf800000#32)) (v# 0))))))))
 
 /-- The kernel `ker` (on `[ux, x]`), rounded once, on the inputs of `R`; `endsIR` elsewhere. -/
 def wideP0Fn (R : Range) (ker : Exp [.u32, .f32] .f64) (c p : ℕ)
     (slow : Fn1) (slowName name : String) : Fn1 :=
-  ⟨name, .ite (.expect (inIR R.lo R.hi) true) (.let_ "" (.bits (v# 0)) (.rnd ker))
+  ⟨name, .ite (.expect (inIR R.lo R.hi) true) (.let_ "ux" (.bits (v# 0)) (.rnd ker))
     (endsIR R c p slow slowName)⟩
 
 /-- `endsIR` with `slow` on the inputs of `R` too. -/

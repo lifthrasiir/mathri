@@ -51,9 +51,9 @@ def accBodyG (sp sn pp nn : Exp [.u64, .u64, .u64] .f64) : Exp [.u64] .f64 :=
     (.ite (.ult (v# 1) (.word 0x8000000000000000#64))
       (.note (.rem "\nx >= 1/32: integer exp path. x = 16 apart: 10^16 - 1 is a midpoint") <|
         .note (.rem "between two doubles, so it is left to the rounding of 10^16 + (-1).") <|
-        .ite (.eq (v# 1) (.word w16)) acc16 (.let_ "" (v# 1) pp))
+        .ite (.eq (v# 1) (.word w16)) acc16 (.let_ "u" (v# 1) pp))
       (.note (.rem "\nx <= -1/32.") <|
-        .let_ "" (v# 1) nn)))
+        .let_ "u" (v# 1) nn)))
 
 /-- The body of `exp10m1_accurate`. -/
 abbrev accBody (I : ℕ) (D : A64Data) : Exp [.u64] .f64 :=

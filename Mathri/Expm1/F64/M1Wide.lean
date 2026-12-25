@@ -86,6 +86,7 @@ def m1MacIR (fma : Bool) {Γ : List Ty} (t q c : Exp Γ .f64) : Exp Γ .f64 :=
 /-- `A`, `b = A - t` and `e`, then `c` on `[e, b, A, …]`. -/
 def m1EIR {Γ : List Ty} {τ : Ty} (t : Var Γ .f64) (c : Exp (.f64 :: .f64 :: .f64 :: Γ) τ) : Exp Γ τ :=
   -- A: [A, …]
+  .note (.rem "\nA + e = t - 1 exactly (two-sum).") <|
   .let_ "A" (.add64 (.var t) (.f64 wM1))
   -- b: [b, A, …]
   (.let_ "b" (.sub64 (v# 0) (.var t.succ))
@@ -96,7 +97,9 @@ def m1EIR {Γ : List Ty} {τ : Ty} (t : Var Γ .f64) (c : Exp (.f64 :: .f64 :: .
 def m1WCRIR (fma : Bool) (K : M1Ker) (D : Nat) (slow : Fn1D) (slowName : String) : Exp [.f64] .f64 :=
   (K.ir (m1EIR K.t
     -- d: [d, e, b, A, …]
-    (.let_ "d" (.mul64 (.var K.t.succ.succ.succ) (.f64 D))
+    (.note (.rem "\nRounding test: the result if e - d and e + d give the same double") <|
+      .note (.rem "A + (t*q + e -+ d), d a bound of the error; else the slower program (cold).") <|
+      .let_ "d" (.mul64 (.var K.t.succ.succ.succ) (.f64 D))
     -- y: [y, d, e, b, A, …]
     (.let_ "y" (.add64 (v# 3) (m1MacIR fma (.var K.t.succ.succ.succ.succ) (.var K.q.succ.succ.succ.succ)
         (.sub64 (v# 1) (v# 0))))
@@ -114,7 +117,8 @@ def m1WCRFn (fma : Bool) (K : M1Ker) (lo hi hn : BitVec 64) (D : Nat) (slow : Fn
 def m1WPFn (fma : Bool) (K : M1Ker) (lo hi hn : BitVec 64) (slow : Fn1D) (name : String) : Fn1D :=
   ⟨name, m1Shell2IR lo hi hn
     (K.ir (m1EIR K.t
-      (.add64 (v# 2) (m1MacIR fma (.var K.t.succ.succ.succ) (.var K.q.succ.succ.succ) (v# 0)))))
+      (.note (.rem "\nA + (t*q + e); no test.") <|
+        .add64 (v# 2) (m1MacIR fma (.var K.t.succ.succ.succ) (.var K.q.succ.succ.succ) (v# 0)))))
     slow.body⟩
 
 /-- The two ends, with the neighbour test. -/
@@ -123,7 +127,9 @@ def m1WInFn (fma : Bool) (K : M1Ker) (lo hi hn : BitVec 64) (D : Nat) (slow : Fn
   ⟨name, m1Shell2IR lo hi hn
     (K.ir (m1EIR K.t
       -- w: [w, e, b, A, …]
-      (.let_ "w" (.sub64 (Mathri.F64.nbrHalfIR wNbrMW (v# 2)) (.mul64 (.var K.t.succ.succ.succ) (.f64 D)))
+      (.note (.rem "\nThe ends A + (t*q + e -+ w), w = just below half an ulp of A, less a bound") <|
+        .note (.rem "of the error. Where they are not neighbours: the slower program (cold).") <|
+        .let_ "w" (.sub64 (Mathri.F64.nbrHalfIR wNbrMW (v# 2)) (.mul64 (.var K.t.succ.succ.succ) (.f64 D)))
       -- lo: [lo, w, e, b, A, …]
       (.let_ "lo" (.add64 (v# 3) (m1MacIR fma (.var K.t.succ.succ.succ.succ) (.var K.q.succ.succ.succ.succ)
           (.sub64 (v# 1) (v# 0))))
@@ -143,7 +149,8 @@ theorem m1MacIR_eval (fma : Bool) {Γ : List Ty} (t q c : Exp Γ .f64) (ρ : Env
 /-- `-1`, inexact, below `-Hn` (its word `wn`), where `-1` is faithful, and at `-∞`; `slow` elsewhere. By the
 word of `x`: a floating-point comparison would raise invalid on NaN. -/
 def m1NegFn (wn : Nat) (slow : Fn1D) : Fn1D :=
-  ⟨slow.name, .ite (.ult (.isub (.bits64 (v# 0)) (.word (BitVec.ofNat 64 (wn + 1))))
+  ⟨slow.name, .note (.rem "Far below 0 the result is -1 (inexact).") <|
+  .ite (.ult (.isub (.bits64 (v# 0)) (.word (BitVec.ofNat 64 (wn + 1))))
     (.word (BitVec.ofNat 64 (0xfff0000000000000 - wn)))) (.add64 (.f64 wM1) (.f64 wM60)) slow.body⟩
 
 section run

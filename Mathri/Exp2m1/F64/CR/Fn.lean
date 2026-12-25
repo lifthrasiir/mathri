@@ -178,7 +178,7 @@ def exIIR (ex : Exp CrCtx .f64) : Exp CrCtx .f64 :=
   .note (.rem "Exact and tie cases: integer x, where 2^x - 1 is taken from the bits (cheap") <|
   .note (.rem "filter first)") <|
   .ite (.eq (.shl (v# 2) 17) (.word 0#64))
-    (.ite (.let_ "" (v# 2) intRestIR) (.let_ "" (v# 2) intVIR) ex)
+    (.ite (.let_ "ux" (v# 2) intRestIR) (.let_ "ux" (v# 2) intVIR) ex)
     ex
 
 /-- The whole program around the paths, as `crG`; `tiny` runs on the word on top of `[ax, ux, x]`. -/
@@ -191,15 +191,15 @@ def crIRG (tiny : Exp [.u64, .u64, .u64, .f64] .f64) (small ex : Exp CrCtx .f64)
   .note (.rem "if the result is subnormal)") <|
     .ite (.ult (v# 0) (.word wT53))
     (.ite (.ult (v# 0) (.word 1#64)) (v# 2)
-      (.let_ "y" (.let_ "" (v# 1) tiny)
+      (.let_ "y" (.let_ "ux" (v# 1) tiny)
         (.ite (.ult (v# 1) (.word wUf)) (.flag .underflow (v# 0) (v# 0))
           (.flag .underflow (.f64 0x3ff8000000000000) (v# 0)))))
     (.note (.rem "\n|x| < 23/256: the small path") <|
-      .ite (.ult (v# 0) (.word wSm)) (.let_ "" (v# 2) small)
+      .ite (.ult (v# 0) (.word wSm)) (.let_ "x" (v# 2) small)
       -- `|x| < 54` first, so that the branch does not depend on the sign
       (.note (.rem "\n23/256 <= |x|: the exp path (or an integer)") <|
-        .ite (.ult (v# 0) (.word wA54)) (.let_ "" (v# 2) (exIIR ex))
-      (.ite (.ult (v# 1) (.word Exp2.wHi64)) (.let_ "" (v# 2) (exIIR ex))
+        .ite (.ult (v# 0) (.word wA54)) (.let_ "x" (v# 2) (exIIR ex))
+      (.ite (.ult (v# 1) (.word Exp2.wHi64)) (.let_ "x" (v# 2) (exIIR ex))
         (.note (.rem "\nx >= 1024: overflow; +inf and NaN") <|
           .ite (.ult (v# 1) (.word 0x8000000000000000#64))
           (.ite (.ult (v# 1) (.word 0x7ff0000000000000#64))
@@ -208,7 +208,7 @@ def crIRG (tiny : Exp [.u64, .u64, .u64, .f64] .f64) (small ex : Exp CrCtx .f64)
               (.ofBits64 (.word 0x7ff8000000000000#64))))
           (.note (.rem "Negative x: x > -54 takes the exp path; x <= -54 gives -1 + 2^-60") <|
           .note (.rem "(inexact); -inf gives -1") <|
-            .ite (.ult (v# 1) (.word wN54)) (.let_ "" (v# 2) (exIIR ex))
+            .ite (.ult (v# 1) (.word wN54)) (.let_ "x" (v# 2) (exIIR ex))
             (.ite (.ult (v# 1) (.word 0xfff0000000000000#64))
               (.add64 (.f64 0xbff0000000000000) (.opq64 (.f64 0x3c30000000000000)))
               (.ite (.ult (v# 1) (.word 0xfff0000000000001#64))
@@ -275,7 +275,7 @@ def smCRIR (horIR : {Γ : List Ty} → Exp (.f64 :: Γ) .f64)
   (.let_ "zl" (.add64 (.mul64 (v# 2) (.f64 wL2L)) loIR)
   -- [w0, l0, s, zl, zh, c, x]
   (.note (.rem "\n(s + l0) ~ e^zh - 1 by the polynomial of expm1, w0 its error bound") <|
-    .unpack (names := ["s", "l0", "w0"]) (.let_ "" (v# 1) (emPolyIR horIR loIR))
+    .unpack (names := ["s", "l0", "w0"]) (.let_ "zh" (v# 1) (emPolyIR horIR loIR))
   -- q: [q, w0, l0, s, zl, zh, c, x]
   (.note (.rem "\ne^(zh + zl) - 1 ~ (e^zh - 1) + zl*(1 + (e^zh - 1))") <|
     .let_ "q" (.add64 (v# 2) (v# 1))

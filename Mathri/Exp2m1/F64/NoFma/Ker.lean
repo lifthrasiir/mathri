@@ -34,6 +34,8 @@ def kerN2 (T : List (BitVec 64)) : M1Ker where
   x := .succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))
   ir := fun c =>
     -- s: [s, x]
+    .note (.rem "Reduction: x = k/512 + r, k an integer.") <|
+    .note (.rem "k is in the low bits of s = x + 1.5*2^43. y = r*log 2.") <|
     .let_ "s" (.add64 (v# 0) (.f64 wSH43))
     -- y: [y, s, x]
     (.let_ "y" (.mul64 (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH43))) (.f64 wLn2))

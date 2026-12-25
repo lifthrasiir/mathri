@@ -44,7 +44,8 @@ def wideF (T : List (BitVec 64)) (c1 c2 c3 : Nat) (s r : Binary64) : Binary64 :=
 /-- The same as a program, on `[v, r, …]`, `v` the word of `s`. -/
 def wideIR (T : List (BitVec 64)) (c1 c2 c3 : Nat) {Γ : List Ty} : Exp (.u64 :: .f64 :: Γ) .f64 :=
   -- [t, i, v, r, …]
-  tab1IR T (.fma64 (.mul64 (v# 0) (v# 3))
+  tab1IR T (.note (.rem "\n(t - 1) + t*r*P(r), P(r) = (b^r - 1)/r of degree 2") <|
+    .fma64 (.mul64 (v# 0) (v# 3))
     (.fma64 (v# 3) (.fma64 (v# 3) (.f64 c3) (.f64 c2)) (.f64 c1)) (.sub64 (v# 0) (.f64 wOne64)))
 
 /-- `fma(r, fma(r, c3, c2), c1)` with its roundings. -/

@@ -46,7 +46,8 @@ def kerNIR (T : List (BitVec 64)) {Γ : List Ty} {τ : Ty}
     Exp (.u64 :: .f64 :: Γ) τ :=
   quickTabIR T
     -- w: [w, lam, t, i, v, y, …]
-    (.let_ "w" (.mul64 (v# 4) (v# 4))
+    (.note (.rem "\nq = e^y - 1 + tr*e^y, so that b^x - 1 = (t - 1) + t*q.") <|
+      .let_ "w" (.mul64 (v# 4) (v# 4))
     -- q: [q, w, lam, t, i, v, y, …]
     (.let_ "q" (.add64 (v# 5) (.add64
         (.mul64 (v# 0) (.add64 (.f64 wQC2) (.mul64 (v# 5) (.add64 (.f64 wQC3) (.mul64 (v# 5) (.f64 wQC4))))))
@@ -278,6 +279,8 @@ def kerNE (T : List (BitVec 64)) : M1Ker where
   x := .succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))
   ir := fun c =>
     -- s: [s, x]
+    .note (.rem "Reduction: x = k*log(2)/512 + y, k an integer (log(2)/512 in two parts).") <|
+    .note (.rem "k is in the low bits of s = x*512/log 2 + 1.5*2^52.") <|
     .let_ "s" (.add64 (.mul64 (v# 0) (.f64 wQInv)) (.f64 wSH52))
     -- k: [k, s, x]
     (.let_ "k" (.sub64 (v# 0) (.f64 wSH52))

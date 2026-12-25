@@ -227,7 +227,7 @@ def smStepIR (t : Exp SmCtx (.tup [.f64, .f64, .f64])) (acc : (Γ : List Ty) →
     .ite (.ult (.and (.bits64 (v# 2)) (.word 0x7fffffffffffffff#64))
       (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)))
     (.ofBits64 (.isub (.bits64 (v# 1)) (.shr (.xor (.bits64 (v# 0)) (.bits64 (v# 1))) 63)))
-    (.let_ "" (v# 8) (acc _)))))
+    (.let_ "ux" (v# 8) (acc _)))))
 
 /-- The small paths, in the context `[ax, ux, x]`, with `zloIR` on `[zh, x, …]`. -/
 def smallInIR (zloIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: Γ) .f64)
@@ -238,7 +238,7 @@ def smallInIR (zloIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: Γ) .f64)
   .note (.rem "Small arguments: z = x*log(10) as zh + zl, zh = x*C1H rounded.") <|
   .let_ "zh" (.mul64 (v# 2) (.f64 wL10H))
   -- zl: [zl, zh, ax, ux, x]
-  (.let_ "zl" (.add64 (.let_ "" (v# 3) (.let_ "" (v# 1) zloIR)) (.mul64 (v# 3) (.f64 wL10L)))
+  (.let_ "zl" (.add64 (.let_ "x" (v# 3) (.let_ "zh" (v# 1) zloIR)) (.mul64 (v# 3) (.f64 wL10L)))
   (.note (.rem "Tiny path below 2^-55, else the polynomial path; then the step toward zero.") <|
     .let_ "z" (.ite (.ult (v# 2) (.word wT55)) (smStepIR tinyTupIR acc) (smStepIR (polyTupIR horIR loIR) acc))
     tagIR))
@@ -278,14 +278,14 @@ def inIRG (small : Exp [.u64, .u64, .f64] (.tup [.f64, .u64]))
       (.note (.rem "\nFinite x. |x| < 2^-480: x = +-0 is exact, else the accurate path.") <|
         .ite (.ult (v# 0) (.word wT0))
         (.ite (.eq (v# 0) (.word 0#64)) (.tcons (v# 2) (.tcons (.word 0#64) .tnil))
-          (.let_ "z" (.let_ "" (v# 1) (acc _)) tagIR))
+          (.let_ "z" (.let_ "ux" (v# 1) (acc _)) tagIR))
         (.note (.rem "\n|x| < 27/1024: small paths. Beyond: the exp path,") <|
           .note (.rem "the largest finite double above the overflow") <|
           .note (.rem "threshold, or -1 + 2^-53 below the lower end.") <|
           .ite (.ult (v# 0) (.word wXT)) small
-          (.ite (.ult (v# 1) (.word Exp10.wHiT64)) (.let_ "" (v# 2) ex)
+          (.ite (.ult (v# 1) (.word Exp10.wHiT64)) (.let_ "x" (v# 2) ex)
             (.ite (.ult (v# 1) (.word 0x8000000000000000#64)) (.let_ "z" (.f64 wMaxZ) tagIR)
-              (.ite (.ult (v# 1) (.word wLoN)) (.let_ "" (v# 2) ex) (.let_ "z" (.f64 wM1Z) tagIR))))))
+              (.ite (.ult (v# 1) (.word wLoN)) (.let_ "x" (v# 2) ex) (.let_ "z" (.f64 wM1Z) tagIR))))))
       endsSIR)
     (.note (.rem "\n-inf gives [-1, -1]; +inf and NaN give [x, x].") <|
       .ite (.eq (v# 1) (.word 0xfff0000000000000#64))

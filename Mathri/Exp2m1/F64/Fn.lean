@@ -103,7 +103,7 @@ def tinyDIR : Exp [.f64, .u64, .u64, .f64] .f64 :=
   -- [xh, x, ax, ux, x]
   (.add64 (.mul64 (v# 0) (.f64 wC1H))
     (.add64 (.mul64 (.sub64 (v# 1) (v# 0)) (.f64 wC1H))
-      (.mul64 (v# 1) (.add64 (.f64 wC1L) (.mul64 (v# 1) (.let_ "" (v# 1) p2IR))))))
+      (.mul64 (v# 1) (.add64 (.f64 wC1L) (.mul64 (v# 1) (.let_ "x" (v# 1) p2IR))))))
 
 /-- The main and the large paths, in the context `[sb, fl, th, x, ax, ux, x]`: both, selected. -/
 def mainDIR : Exp [.u64, .f64, .f64, .f64, .u64, .u64, .f64] .f64 :=
@@ -142,12 +142,12 @@ def shellDIR (kerIR : Ker64IR) : Exp [.f64] .f64 :=
   -- [ax, ux, x]
   (.note (.rem "|x| < 2^-7: x*log 2 below 2^-60, else the polynomial") <|
     .ite (.ult (v# 0) (.word wT7))
-    (.ite (.ult (v# 0) (.word wT60)) (.mul64 (v# 2) (.f64 wC1)) (.let_ "" (v# 2) tinyDIR))
+    (.ite (.ult (v# 0) (.word wT60)) (.mul64 (v# 2) (.f64 wC1)) (.let_ "x" (v# 2) tinyDIR))
     (.note (.rem "\nx finite with -54 <= x < 1024: kernel") <|
       .ite (.ult (v# 0) (.word 0x7ff0000000000000#64))
       (.ite (.ite (.ult (v# 1) (.word 0x8000000000000000#64)) (.ult (v# 1) (.word Exp2.wHi64))
           (.ult (v# 0) (.word w54)))
-        (.let_ "" (v# 2) (.unpack (names := ["th", "fl", "sb"]) kerIR mainDIR))
+        (.let_ "x" (v# 2) (.unpack (names := ["th", "fl", "sb"]) kerIR mainDIR))
         (.note (.rem "x >= 1024: overflow to +inf; x < -54: -1") <|
           .ite (.ult (v# 1) (.word 0x8000000000000000#64))
           (.flag .overflow (.f64 0x7fe0000000000000) (.ofBits64 (.word 0x7ff0000000000000#64)))

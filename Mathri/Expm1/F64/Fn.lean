@@ -321,11 +321,11 @@ def em64IRG (poly ex : {Γ : List Ty} → Exp (.f64 :: Γ) .f64) : Exp [.f64] .f
     (.note (.rem "|x| < 1/16: below 2^-54 the result is x itself, else the polynomial path.") <|
      .ite (.ult (v# 0) (.word wTinyE))
       (.flag .underflow (v# 2) (v# 2))
-      (.let_ "" (v# 2) poly))
+      (.let_ "x" (v# 2) poly))
     -- `|x|` below `0x1.2b708872320e2p5` first, so that the branch does not depend on the sign
     (.note (.rem "Exp path: 1/16 <= |x| < 0x1.2b708872320e2p5, or x below 1024*log(2).") <|
-     .ite (.ult (v# 0) (.word wLoAbsE)) (.let_ "" (v# 2) ex)
-    (.ite (.ult (v# 1) (.word wHiE)) (.let_ "" (v# 2) ex)
+     .ite (.ult (v# 0) (.word wLoAbsE)) (.let_ "x" (v# 2) ex)
+    (.ite (.ult (v# 1) (.word wHiE)) (.let_ "x" (v# 2) ex)
       (.note (.rem "x >= 1024*log(2), +inf or NaN; else x <= -0x1.2b708872320e2p5 or NaN.") <|
        .ite (.ult (v# 1) (.word 0x8000000000000000#64))
         (.ite (.ult (v# 1) (.word 0x7ff0000000000001#64))
@@ -370,7 +370,7 @@ def emPolyIR (horIR : {Γ : List Ty} → Exp (.f64 :: Γ) .f64)
   (.let_ "e" (.sub64 (v# 2) (.sub64 (v# 0) (v# 4)))
   -- q: [q, e, s, x2l, x2h, hx, x]
   (.note (.rem "n = x^3/2 * Q(x), the rest of the series.") <|
-   .let_ "q" (.let_ "" (v# 5) horIR)
+   .let_ "q" (.let_ "x" (v# 5) horIR)
   -- n: [n, q, e, s, x2l, x2h, hx, x]
   (.let_ "n" (.mul64 (.mul64 (v# 6) (v# 4)) (v# 0))
   (.note (.rem "l = e + x2l + n. Width w = |x|*(x2h*2^-51 + 2^-104).") <|

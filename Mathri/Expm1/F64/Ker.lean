@@ -56,6 +56,8 @@ def kerE (T : List (BitVec 64)) : M1Ker where
   x := .succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))
   ir := fun c =>
     -- s: [s, x]
+    .note (.rem "Reduction: x = k*log(2)/512 + r, k an integer (log(2)/512 in two parts).") <|
+    .note (.rem "k is in the low bits of s = x*512/log 2 + 1.5*2^52.") <|
     .let_ "s" (.fma64 (v# 0) (.f64 wQInv) (.f64 wSH52))
     -- k: [k, s, x]
     (.let_ "k" (.sub64 (v# 0) (.f64 wSH52))
@@ -65,7 +67,8 @@ def kerE (T : List (BitVec 64)) : M1Ker where
     (.let_ "v" (.bits64 (v# 2))
       (quickTabIR T
         -- r2: [r2, lam, t, i, v, r, k, s, x]
-        (.let_ "r2" (.mul64 (v# 4) (v# 4))
+        (.note (.rem "\nq = e^r - 1 + tr*e^r, so that e^x - 1 = (t - 1) + t*q.") <|
+          .let_ "r2" (.mul64 (v# 4) (v# 4))
         -- q: [q, r2, lam, t, i, v, r, k, s, x]
         (.let_ "q" (.fma64 (v# 0) (.fma64 (v# 5) (.fma64 (v# 5) (.f64 wQC4) (.f64 wQC3)) (.f64 wQC2))
             (.add64 (v# 5) (.fma64 (v# 1) (v# 5) (v# 1)))) c))))))

@@ -26,7 +26,7 @@ def wT0 : BitVec 64 := 0x0020000000000000#64
 def wT1 : BitVec 64 := 0x37f0000000000000#64
 
 /-- A tiny branch: the program `g` on the word `x` (under `|x|`). -/
-def accTBr (g : ℕ → Gen ℕ) : Exp [.u64, .u64] .f64 := .let_ "" (v# 1) (emLinIR g [.u64, .u64, .u64])
+def accTBr (g : ℕ → Gen ℕ) : Exp [.u64, .u64] .f64 := .let_ "ux" (v# 1) (emLinIR g [.u64, .u64, .u64])
 
 /-- The body of `exp2m1_accurate_tiny`. -/
 def accTIR : Exp [.u64] .f64 :=

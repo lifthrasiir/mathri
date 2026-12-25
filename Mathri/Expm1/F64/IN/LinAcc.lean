@@ -339,7 +339,7 @@ def emAccSZ0IR : Exp [.u64, .u64] .f64 :=
 
 /-- The body of `expm1_accurate_small_in`: the listed inputs, then the series. -/
 def emAccSZIR : Exp [.u64] .f64 :=
-  .let_ "" (.var .zero) (Mathri.F64.excIR (.word 0#64) emHardZ emAccSZ0IR)
+  .let_ "ux" (.var .zero) (Mathri.F64.excIR (.word 0#64) emHardZ emAccSZ0IR)
 
 set_option compiler.extract_closed false in
 /-- `expm1_accurate_in`, on the word on top of the context. -/

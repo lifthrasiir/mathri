@@ -49,7 +49,8 @@ def ker9NIR (T : List (BitVec 64)) {Γ : List Ty} {τ : Ty}
     (c : Exp (.f64 :: .f64 :: .f64 :: .u64 :: .u64 :: .f64 :: Γ) τ) : Exp (.u64 :: .f64 :: Γ) τ :=
   tab1IR T
     -- w: [w, t, i, v, y, …]
-    (.let_ "w" (.mul64 (v# 3) (v# 3))
+    (.note (.rem "\nq = e^y - 1, so that b^x - 1 = (t - 1) + t*q.") <|
+      .let_ "w" (.mul64 (v# 3) (v# 3))
     -- q: [q, w, t, i, v, y, …]
     (.let_ "q" (.add64 (v# 4) (.mul64 (v# 0) (.add64 (.f64 wQC2) (.mul64 (v# 4)
         (.add64 (.f64 wQC3) (.mul64 (v# 4) (.f64 wQC4))))))) c))
@@ -199,6 +200,8 @@ def ker9NE (T : List (BitVec 64)) : M1Ker where
   x := .succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))
   ir := fun c =>
     -- s: [s, x]
+    .note (.rem "Reduction: x = k*log(2)/512 + y, k an integer (log(2)/512 in two parts).") <|
+    .note (.rem "k is in the low bits of s = x*512/log 2 + 1.5*2^52.") <|
     .let_ "s" (.add64 (.mul64 (v# 0) (.f64 wQInv)) (.f64 wSH52))
     -- k: [k, s, x]
     (.let_ "k" (.sub64 (v# 0) (.f64 wSH52))
