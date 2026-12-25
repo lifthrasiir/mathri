@@ -171,7 +171,7 @@ private theorem scale_pos {R C : Binary64} {σ z : ℝ} {k : ℤ} (fR : Fin64 R)
     have hs : (2 : ℝ) ^ (-1022 : ℤ) ≤ σ * 2 ^ k := by
       have h3 : val R ≤ 4 * σ := by
         have h4 := (abs_le.1 a).2
-        have h5 := ulp_le_rel (v := σ) (by
+        have h5 := ulp_le_rel_mul (v := σ) (by
           rw [abs_of_pos hσ]; exact (zl (by norm_num)).trans h1)
         rw [abs_of_pos hσ] at h5
         rw [vR]; linarith only [h4, h5, hσ]
