@@ -75,7 +75,7 @@ def main():
     assert M.denominator == 1 and (int(M) & (int(M) - 1)) == 0
     m = (args.deg - 1) // 2
     N = args.N if args.N is not None else max(m, 7)
-    mod = args.module or instance_module(args.name)
+    mod = args.module or instance_module(args.name).replace('.Gen', '.NoFma.Gen')
     eps = pow2(p - 24)
     lo, hi = PI_LO, PI_HI
     log = lambda *a: print(*a, file=sys.stderr)
