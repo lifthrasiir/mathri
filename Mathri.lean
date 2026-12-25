@@ -4084,7 +4084,6 @@ public import Mathri.Sinh.F32.P3.Fn
 public import Mathri.Sinh.F32.P3.GenTanh
 public import Mathri.Sinh.F32.P3.Kernel
 public import Mathri.Sinh.F32.P3.Spec
-public import Mathri.Sinh.F32.P5.GenSinh
 public import Mathri.Sinh.F32.P6.Coef
 public import Mathri.Sinh.F32.P6.GenTanh
 public import Mathri.Sinh.F32.P6.NoFma.GenTanh
