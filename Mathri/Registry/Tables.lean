@@ -519,8 +519,8 @@ def sinhTables : List (String × List Nat) :=
   tab "sinh_sinhcosh" Mathri.Sinh.Tab.SC ++
   -- 1/2 and -1/2, indexed by the sign bit
   tab "sinh_half_sign" Mathri.Sinh.Tab.halfT ++
-  -- tanh c = T + Tl, 1 - tanh^2 c = A + Al at interval midpoints c in [1/16, 4)
-  tab "tanh_rows" Mathri.Sinh.F64.CR.TanhQuickData.T192
+  -- tanh c = T + Tl, 1 - tanh^2 c = A + Al at interval midpoints c in [1/16, 20)
+  tab "tanh_rows" Mathri.Sinh.F64.CR.TanhQuickData.T264
 
 /-- Those of `Mathri.Hypot`. -/
 def hypotTables : List (String × List Nat) :=
