@@ -300,7 +300,7 @@ theorem kerNE_ok {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 42) T = true)
     (hs : quickShortOK T = true) {x : Binary64} (hx : Fin64 x) (hxa : |val x| < 620) :
     M1W ((kerNE T).T x) ((kerNE T).Q x) (Real.exp (val x) - 1) (296 / 100 / 2 ^ 63 : ℚ) := by
   obtain ⟨-, -, n, -, hz, fy, hyz, -, -, hmod⟩ := pnEn_lin false (W := Mathri.Exp2.F64.CR.QuickData.C)
-    Mathri.Exp2.F64.CR.QuickData.tabOK hx hxa
+    Mathri.Exp2.F64.CR.QuickData.tabOK hx (hxa.trans (by norm_num))
   have hz : |val x - n * (Real.log 2 / 512)| ≤ 67691 / 10 ^ 8 := by
     unfold ρpE at hz; push_cast at hz; exact hz
   obtain ⟨n1, n2⟩ := abs_le.1 (quickN (N := 457970) hxa.le hz (by norm_num))
