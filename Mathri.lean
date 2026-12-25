@@ -3169,11 +3169,13 @@ public import Mathri.Hypot.F64.CR.Clamp
 public import Mathri.Hypot.F64.CR.Err
 public import Mathri.Hypot.F64.CR.Fast
 public import Mathri.Hypot.F64.CR.FastTab
+public import Mathri.Hypot.F64.CR.FastTabSpec
 public import Mathri.Hypot.F64.CR.Fn
 public import Mathri.Hypot.F64.CR.FastN
 public import Mathri.Hypot.F64.CR.FastNErr
 public import Mathri.Hypot.F64.CR.FastNReal
 public import Mathri.Hypot.F64.CR.FastNSpec
+public import Mathri.Hypot.F64.CR.FastReal
 public import Mathri.Hypot.F64.CR.Gen
 public import Mathri.Hypot.F64.CR.GenTab
 public import Mathri.Hypot.F64.CR.Hard
@@ -3191,6 +3193,7 @@ public import Mathri.Hypot.F64.CR.Tiny
 public import Mathri.Hypot.F64.CR.TinyRoot
 public import Mathri.Hypot.F64.Coarse
 public import Mathri.Hypot.F64.Dot
+public import Mathri.Hypot.F64.EvalStep
 public import Mathri.Hypot.F64.Far
 public import Mathri.Hypot.F64.Fn
 public import Mathri.Hypot.F64.Gate
