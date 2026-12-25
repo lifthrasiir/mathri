@@ -891,11 +891,41 @@ def funDef (ps : List Ty) (t : Ty) (name : String) (hint : Inline) (fails fma : 
 
 /-- The public name `mathri_<func>_cr` of a correctly rounded program `mathri_<func>_cr[_<suffix>]`:
 which program it runs depends on the target, and the theorem of the caller holds of each, since it
-uses only the promise. -/
+uses only the promise. The complex `crootn` calls `rootn_p0` in the same way. -/
 def publicCR? (name : String) : Option String :=
   match name.splitOn "_" with
   | "mathri" :: f :: "cr" :: _ => some s!"mathri_{f}_cr"
+  | ["mathri", "rootn", "p0"] => some "mathri_rootn_p0"
   | _ => none
+
+/-- `Exp.hasFma`, but for the bodies of the public functions it calls: they are not printed with it. -/
+def ownFma {Γ : List Ty} {t : Ty} : Exp Γ t → Bool
+  | .fma _ _ _ | .fma64 _ _ _ => true
+  | .call n _ a b _ => (publicCR? n).isNone && ownFma a || ownFma b
+  | .var _ | .f32 _ | .word _ | .f64 _ | .tnil | .bconst _ | .isRn => false
+  | .add a b | .sub a b | .mul a b | .div a b | .xor a b | .and a b | .or a b | .iadd a b | .isub a b
+  | .imul a b | .umulhi a b | .shlv a b | .shrv a b | .ult a b | .eq a b | .lt a b | .lt64 a b
+  | .add64 a b | .sub64 a b | .mul64 a b | .div64 a b | .tcons a b | .let_ _ a b | .unpack a b _
+  | .flag _ a b => ownFma a || ownFma b
+  | .ite c a b => ownFma c || ownFma a || ownFma b
+  | .neg a | .abs a | .bits a | .ofBits a | .shl a _ | .shr a _ | .zext a | .trunc a | .table _ _ a
+  | .cvt a | .ext a | .rnd a | .bits64 a | .ofBits64 a | .cvt64 a | .neg64 a | .sqrt a
+  | .sqrt64 a | .opq64 a | .expect a _ | .prim _ a | .note _ a | .fail a => ownFma a
+
+/-- `Exp.hasFail`, but for the bodies of the public functions it calls. No run of one fails: `mathri-emit`
+prints a correctly rounded function that can fail only with the proof. -/
+def ownFail {Γ : List Ty} {t : Ty} : Exp Γ t → Bool
+  | .fail _ => true
+  | .call n _ a b _ => (publicCR? n).isNone && ownFail a || ownFail b
+  | .var _ | .f32 _ | .word _ | .f64 _ | .tnil | .bconst _ | .isRn => false
+  | .add a b | .sub a b | .mul a b | .div a b | .xor a b | .and a b | .or a b | .iadd a b | .isub a b
+  | .imul a b | .umulhi a b | .shlv a b | .shrv a b | .ult a b | .eq a b | .lt a b | .lt64 a b
+  | .add64 a b | .sub64 a b | .mul64 a b | .div64 a b | .tcons a b | .let_ _ a b | .unpack a b _
+  | .flag _ a b => ownFail a || ownFail b
+  | .fma a b c | .fma64 a b c | .ite a b c => ownFail a || ownFail b || ownFail c
+  | .neg a | .abs a | .bits a | .ofBits a | .shl a _ | .shr a _ | .zext a | .trunc a | .table _ _ a
+  | .cvt a | .ext a | .rnd a | .bits64 a | .ofBits64 a | .cvt64 a | .neg64 a | .sqrt a
+  | .sqrt64 a | .opq64 a | .expect a _ | .prim _ a | .note _ a => ownFail a
 
 /-- An expression: the statements to run first, and the C expressions of its scalar components
 (one for a scalar). In tail position (`mode ≠ none`) the statements end in `return` and no
@@ -1242,8 +1272,8 @@ def exprE (mode : Mode) {Γ : List Ty} {t : Ty} : Exp Γ t → List (List CE) �
         if ((n.splitOn "_").getLast?.getD "").startsWith "p" && (n.splitOn "_").length == 2
         then n ++ "_parts" else n
       else name
-    let fails := body.hasFail
-    let (cname, isTup) ← funDef ps t name hint fails body.hasFma (callKey ps t hint params body)
+    let fails := ownFail body
+    let (cname, isTup) ← funDef ps t name hint fails (ownFma body) (callKey ps t hint params body)
       (fun m ns' => do
         let (st, r) ← exprE m body (ns'.map (·.map ({ s := · })))
         return (st, r.map (·.s))) params
