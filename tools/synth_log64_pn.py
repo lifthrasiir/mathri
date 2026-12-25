@@ -8,7 +8,7 @@
 * `Mathri/<F>/F64/P2/Data.lean` and `…/P20/Data.lean`: `C = RN(log_b 2)`, `C0 = RN(1/L)` (`1` in base
   `e`, where `a = s + w`), and `C1 …` fit to `log(1 + w)/(L·w)` on `[-1/1000, 1/1000]`: four
   coefficients for `p2`, two for `p20`;
-* `Mathri/<F>/F64/NoFma/PnTab.lean`, for the variants without FMA (`Mathri.Log.F64.NoFma.PnKer`), on the
+* `Mathri/<F>/F64/NoFma/PnTab.lean`, for the variants without FMA (`Mathri.Log.F64.NoFma.PnFn`), on the
   same intervals: `C[i]`, a multiple of `2^-27` near the middle for which `log_b C[i]` is within `2^-61`
   of itself of a binary64, `T[i]`, and `R[i] = RN(1/C[i])`;
 * `Mathri/<F>/F64/NoFma/PnData.lean`: the instances `inst3` and `inst20` without FMA, with the

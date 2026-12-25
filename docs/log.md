@@ -122,7 +122,7 @@ The same tiers run without FMA, on the same data where they can. The kernel ([`C
 
 `v` and `s` have the values they have with FMA, so what changes is the rounding of `lo`, `a`, the polynomial and the last product. The last three are multiples of `v²·2^-53`: the constant of the test grows from 4.125 to 4.625 (base 2: 5.875 to 6.625; base 10: 1.75 to 2). The bound has the form of the kernel's with FMA (`Mathri.Log.LFNearP`), so `p0` and `in` are proved once for both. `cr`'s test is `h + (l - e) < h + (l + e)` between binary64 numbers, and `kk` becomes a binary64 by a magic number: SSE2 has neither an unsigned 64-bit comparison nor the conversion. The slow paths are the FMA-free programs of the last section.
 
-The lower tiers (`lnFnN` in [`NoFma/PnKer.lean`](../Mathri/Log/F64/NoFma/PnKer.lean)) take a third table, `C[i]`:
+The lower tiers (`lnFnN` in [`NoFma/PnFn.lean`](../Mathri/Log/F64/NoFma/PnFn.lean), `lnFnN_spec` in `PnKer.lean`) take a third table, `C[i]`:
 
     w = (z - C[i])·R[i]                                   the difference is exact, R[i] = RN(1/C[i])
     s = (kk - 1024)·C + T[i]                              T[i] within 2^-61 of itself of log_b C[i]
