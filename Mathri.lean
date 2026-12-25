@@ -433,6 +433,8 @@ public import Mathri.Atan.F64.CR.FnK2
 public import Mathri.Atan.F64.CR.FnK2D
 public import Mathri.Atan.F64.CR.FnRun
 public import Mathri.Atan.F64.CR.GeoAsinData
+public import Mathri.Atan.F64.CR.GeoAtanData
+public import Mathri.Atan.F64.CR.GeoAtanSpec
 public import Mathri.Atan.F64.CR.GeoErr
 public import Mathri.Atan.F64.CR.GeoFn
 public import Mathri.Atan.F64.CR.GeoGen
@@ -452,6 +454,8 @@ public import Mathri.Atan.F64.CR.LinSqrtFn
 public import Mathri.Atan.F64.CR.LinTheta
 public import Mathri.Atan.F64.CR.LinThetaFn
 public import Mathri.Atan.F64.CR.NoFma.GeoAsinCert
+public import Mathri.Atan.F64.CR.NoFma.GeoAtanCert
+public import Mathri.Atan.F64.CR.NoFma.GeoAtanSpec
 public import Mathri.Atan.F64.CR.NoFma.GeoErr
 public import Mathri.Atan.F64.CR.NoFma.GeoFn
 public import Mathri.Atan.F64.CR.NoFma.GeoGen
@@ -606,6 +610,7 @@ public import Mathri.Atan.F64.SpecWord
 public import Mathri.Atan.F64.Table
 public import Mathri.Atan.Geo.Asin4
 public import Mathri.Atan.Geo.Atan4
+public import Mathri.Atan.Geo.Atan4Fine
 public import Mathri.Atan.Geo.Cells
 public import Mathri.Atan.Geo.Poly
 public import Mathri.Atan.Promise

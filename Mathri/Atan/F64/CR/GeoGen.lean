@@ -3,11 +3,17 @@
 for each cell of `x²` and a rounding test (`Mathri.Atan.Geo.crFn`) where `2^-26 ≤ |x| < 0.998` (`asin`) and
 `2^-55 ≤ |x| < 0.998` (`acos`). The programs of `Mathri.Atan.F64.CR.Inst` are the slow path, and they alone
 need the axioms `Mathri.TMD.asin_tmd` and `acos_tmd`.
+
+`atan_cr` is the same for `2^-27 ≤ |x| < 255`, with the program `mathri_atan_cr` runs (`ZInst.atan_cr`) as the
+slow path. It is not registered: on x86 it has less latency than that one and less throughput.
 -/
 module
 
 public import Mathri.Atan.F64.CR.GeoAsinData
+public import Mathri.Atan.F64.CR.GeoAtanData
 public import Mathri.Atan.F64.CR.Inst
+public import Mathri.Atan.F64.CR.ZInst
+public import Mathri.Atan.Geo.Atan4Fine
 
 @[expose] public section
 
@@ -26,5 +32,11 @@ def acos_cr : CertifiedAcosCR where
   fn := crFn true wLoC wHiS GeoAsinData.T GeoAsinData.U Inst.acos_cr.fn "acos_rest" "mathri_acos_cr"
   theorem_ := "Mathri.Atan.F64.CR.GeoGen.acos_cr"
   sound := crAcos_spec (A := Asin4.A) ⟨rfl, rfl⟩ rfl Asin4.ok GeoAsinData.okc Inst.acos_cr.sound _ _
+
+/-- `mathri_atan_cr`, on a table of its own. -/
+def atan_cr : CertifiedAtanCR where
+  fn := crFn false wLoT wHiT GeoAtanData.T GeoAtanData.U ZInst.atan_cr.fn "atan_z" "mathri_atan_cr" false
+  theorem_ := "Mathri.Atan.F64.CR.GeoGen.atan_cr"
+  sound := crAtan_spec (A := Atan4.A) ⟨rfl, rfl⟩ rfl Atan4Fine.ok GeoAtanData.ok ZInst.atan_cr.sound _ _
 
 end Mathri.Atan.F64.CR.GeoGen

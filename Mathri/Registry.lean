@@ -2413,7 +2413,7 @@ def atan : Fam where
     rungAt (.p 22) (prog Atan.ofAtan Atan.F64.P22.NoFma.Gen.certified)
       (prog Atan.ofAtan Atan.F64.P0.XInst.atan_p0NoFma),
     prog Atan.ofAtan Atan.F64.P0.XInst.atan_p0NoFma,
-    progV Atan.ofAtanCR Atan.F64.CR.Inst.atan_crNoFma Atan.F64.CR.Inst.atan_crNoFma_spmd]
+    progV Atan.ofAtanCR Atan.F64.CR.NoFma.GeoGen.atan_cr Atan.F64.CR.Inst.atan_crNoFma_spmd]
 
 /-- `mathri_asin_p0` with FMA: one polynomial for each cell of `x²` in scalar code, the program it
 replaces in SPMD code (whose lanes would read a row of coefficients each). -/

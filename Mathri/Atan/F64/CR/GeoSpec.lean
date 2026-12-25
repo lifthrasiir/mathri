@@ -108,7 +108,7 @@ def rowOK9c (A : Anch) (p : ℕ) (ws : List ℕ) : Bool :=
 /-! ## What the operations are -/
 
 set_option maxRecDepth 8000 in
-private theorem run9 (w c0 : ℕ) (cs : List ℕ) (x : Binary64) (h : cs.length = 9) :
+theorem run9 (w c0 : ℕ) (cs : List ℕ) (x : Binary64) (h : cs.length = 9) :
     let t := ExecFloat.Binary.fma x x (-SL.word w)
     let vs := SL.run ops9 ((w :: c0 :: cs).reverse.map SL.word ++ [x])
     let l := SL.run mid9 (start (w :: c0 :: cs) t x)
@@ -133,7 +133,7 @@ private theorem run9c (w c0 : ℕ) (cs : List ℕ) (x : Binary64) (h : cs.length
       simp only [mid9c, ops9c, start, List.drop, SL.run, SL.Op.eval, SL.Arg.get, List.reverse_cons, List.reverse_nil,
         List.nil_append, List.cons_append, List.map_cons, List.map_nil, List.getD_cons_zero, List.getD_cons_succ]
 
-private theorem ideal9 (w c0 : ℕ) (cs : List ℕ) (x t : Binary64) (T : ℝ) (h : cs.length = 9) :
+theorem ideal9 (w c0 : ℕ) (cs : List ℕ) (x t : Binary64) (T : ℝ) (h : cs.length = 9) :
     let Is := SL.irun mid9 (start (w :: c0 :: cs) t x) (startI (w :: c0 :: cs) T (val x))
     let l := SL.run mid9 (start (w :: c0 :: cs) t x)
     Is.getD 4 0 = pv (cs.map fun c => val (SL.word c)) T ∧ Is.getD 2 0 = val (l.getD 2 (SL.word 0)) ∧
@@ -169,7 +169,7 @@ private theorem ideal9c (w c0 : ℕ) (cs : List ℕ) (x t : Binary64) (T : ℝ) 
 private theorem S256 : SL.S = 2 ^ 256 := SL.S_eq
 
 /-- `q`, from its bounds. -/
-private theorem q_spec {ρ : ℝ} {a : SL.AV} {q : Binary64} {Q : ℝ} (h : qOK a = true) (H : a.Good ρ q Q) :
+theorem q_spec {ρ : ℝ} {a : SL.AV} {q : Binary64} {Q : ℝ} (h : qOK a = true) (H : a.Good ρ q Q) :
     Fin64 q ∧ |val q - Q| ≤ 31 / 10 / 9007199254740992 * |Q| ∧ |Q| ≤ 2 ^ 20 := by
   simp only [qOK, Bool.and_eq_true, decide_eq_true_eq] at h
   obtain ⟨⟨hp, he⟩, hm⟩ := h
@@ -228,7 +228,7 @@ theorem ker9 {A : Anch} (hS : Std A) (ha : A.asn = true) (hA : ∀ p < A.N, A.ok
     let L := vs.getD 0 (SL.word 0)
     Fin64 s ∧ Fin64 L ∧ |val s| ≤ 8 ∧ |val L| ≤ 1 ∧ 1 / 2 ^ 70 ≤ |val s| ∧
       |val s + val L - Real.arcsin (val x)| ≤
-        611 / 100 / 9007199254740992 * |val L| + 6 / 10 / 2 ^ 60 * |val s| := by
+        611 / 100 / 9007199254740992 * |val L| + 9 / 10 / 2 ^ 60 * |val s| := by
   obtain ⟨p, w, ws, hlen, hrow, hi, -, ft, et, a1, a2⟩ := row_facts hS ha hA hT
     (fun p w ws h => by
       match ws with
@@ -316,7 +316,7 @@ theorem ker9 {A : Anch} (hS : Std A) (ha : A.asn = true) (hA : ∀ p < A.N, A.ok
     rw [fma_val fL]; exact roundAt_err _
   have em : |val (x * t) - val x * val t| ≤ u * |val x * val t| + η := by
     rw [mul_val G3]; exact roundAt_err _
-  have E := geo_real h1 bQ (weak300 et) (weak300 em) eq (weak300 eL)
+  have E := geo_real (h1.trans (by norm_num)) bQ (weak300 et) (weak300 em) eq (weak300 eL)
   refine ⟨fs, fL, ?_, ?_, ?_, ?_⟩
   · refine le_of_mul_le_mul_right (bs.trans ?_) (by positivity : (0 : ℝ) < 2 ^ 256); norm_num
   · exact le_of_mul_le_mul_right (bL.trans_eq (one_mul _).symm) (by positivity : (0 : ℝ) < 2 ^ 256)
@@ -408,7 +408,7 @@ theorem ker9c {A : Anch} (hS : Std A) (ha : A.asn = true) (hA : ∀ p < A.N, A.o
     rw [hm, show -val (x * t) - -val x * val t = -(val (x * t) - val x * val t) by ring,
       show -val x * val t = -(val x * val t) by ring, abs_neg, abs_neg, mul_val G7]
     exact roundAt_err _
-  have E := geo_real (by rwa [abs_neg]) bQ (weak300 et) (weak300 em) eq (weak300 eL)
+  have E := geo_real (by rw [abs_neg]; exact h1.trans (by norm_num)) bQ (weak300 et) (weak300 em) eq (weak300 eL)
   have hpi := c_spec.2.2.2
   refine ⟨fs, fL, ?_, ?_, ?_⟩
   · refine le_of_mul_le_mul_right (bs.trans ?_) (by positivity : (0 : ℝ) < 2 ^ 256); norm_num
@@ -486,10 +486,10 @@ private theorem tol_spec (co : Bool) {s L : Binary64} (fs : Fin64 s) (fL : Fin64
     rw [abs_le]; constructor <;> linarith only [g1, g2, l0]
 
 /-- **An accepted result is the rounding of `f`**, given one for the others. -/
-private theorem try_spec (co : Bool) {s L z : Binary64} {f : ℝ} (fs : Fin64 s) (fL : Fin64 L)
+theorem try_spec (co : Bool) {s L z : Binary64} {f : ℝ} (fs : Fin64 s) (fL : Fin64 L)
     (hs : |val s| ≤ 8) (hL : |val L| ≤ 1) (hs0 : co = true ∨ 1 / 2 ^ 70 ≤ |val s|)
     (hE : |val s + val L - f| ≤ 611 / 100 / 9007199254740992 * |val L| +
-      if co then 9 / 10 / 2 ^ 61 else 6 / 10 / 2 ^ 60 * |val s|)
+      if co then 9 / 10 / 2 ^ 61 else 9 / 10 / 2 ^ 60 * |val s|)
     (hz : Fin64 z ∧ val z = Model.roundAt fmt f) :
     Fin64 (tryF co s L z) ∧ val (tryF co s L z) = Model.roundAt fmt f := by
   obtain ⟨fe, ee⟩ := tol_spec co fs fL hs hL

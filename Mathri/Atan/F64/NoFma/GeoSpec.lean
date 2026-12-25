@@ -421,7 +421,7 @@ theorem row_factsN {A : Anch} (hS : Std A) (hA : ∀ p < A.N, A.ok p = true)
 private theorem sq_big {A : Anch} {x : ℝ} (hx : x ^ 2 ≤ xMax A.asn) : x ^ 2 ≤ 65536 :=
   hx.trans (by unfold xMax; split_ifs <;> norm_num)
 
-private theorem shr_ge (a n : ℕ) : (a : ℝ) / 2 ^ n - 1 ≤ ((a >>> n : ℕ) : ℝ) := by
+theorem shr_ge (a n : ℕ) : (a : ℝ) / 2 ^ n - 1 ≤ ((a >>> n : ℕ) : ℝ) := by
   have h := Nat.lt_div_mul_add (a := a) (Nat.two_pow_pos n)
   rw [Nat.shiftRight_eq_div_pow, sub_le_iff_le_add, div_le_iff₀ (by positivity)]
   have : (a : ℝ) ≤ ((a / 2 ^ n * 2 ^ n + 2 ^ n : ℕ) : ℝ) := by exact_mod_cast h.le

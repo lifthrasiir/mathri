@@ -1,5 +1,5 @@
 /-
-The correctly rounded binary64 `asin` and `acos` on cells of `x²` without FMA: the first stage and the test of
+The correctly rounded binary64 `asin`, `acos` and `atan` on cells of `x²` without FMA: the first stage and the test of
 `Mathri.Atan.F64.CR.GeoFn` on the same table, with `t` and `x·c_0` from the halves `xh`, `xl` of `x`, as in
 `Mathri.Atan.F64.NoFma.GeoSpec`:
 
@@ -7,6 +7,8 @@ The correctly rounded binary64 `asin` and `acos` on cells of `x²` without FMA: 
     asin   s = xh·c_0,  L = xl·c_0 + r                          e = |L|·K1 + |s|·K0
     acos   s + se = C - xh·c_0,  L = (se - xl·c_0) + (Cl - r)   e = |L|·K1 + K0
     s + L, if s + (L - e) = s + (L + e), else slow(x)
+
+`atan` is as `asin`.
 -/
 module
 
@@ -152,9 +154,10 @@ def tryN (co : Bool) (s L z : Binary64) : Binary64 :=
 /-- The place of `s` among the values of the kernel. -/
 def iSn (co : Bool) : ℕ := if co then 4 else 22
 
-/-- `asin` (`co = false`) or `acos`. -/
-def crNF (co : Bool) (lo hi : BitVec 64) (cs : List Col) (slow : Binary64 → Binary64) (x : Binary64) : Binary64 :=
-  let vs := SL.run (if co then ops9nc else ops9n) (inputsN true cs x)
+/-- `asin` (`co = false`) or `acos`; `atan` with `co` and `asn` false. -/
+def crNF (co : Bool) (lo hi : BitVec 64) (cs : List Col) (slow : Binary64 → Binary64) (x : Binary64)
+    (asn : Bool := true) : Binary64 :=
+  let vs := SL.run (if co then ops9nc else ops9n) (inputsN asn cs x)
   quickShellF lo hi (fun _ => tryN co (vs.getD (iSn co) (SL.word 0)) (vs.getD 0 (SL.word 0)) (slow x)) slow x
 
 /-! ## The program -/
@@ -171,17 +174,18 @@ def tryNIR {Γ : List Ty} (co : Bool) (s L x : Var Γ .f64) (slow : Fn1D) (cold 
     (v# 1) (slow.cold cold (.var x.succ.succ))))
 
 /-- The kernel and its test. -/
-def crKerNIR (co : Bool) (T U : List (BitVec 64)) (slow : Fn1D) (cold : String) : Exp [.f64] .f64 :=
+def crKerNIR (asn co : Bool) (T U : List (BitVec 64)) (slow : Fn1D) (cold : String) : Exp [.f64] .f64 :=
   match co with
-  | false => kerNIR true (cols9 T U) ops9n
+  | false => kerNIR asn (cols9 T U) ops9n
     (tryNIR (Γ := SL.Ctx [.u32, .f64, .f64] 42) false (nth 19 22) (nth 41 0) (nth 0 41) slow cold)
-  | true => kerNIR true (cols9 T U) ops9nc
+  | true => kerNIR asn (cols9 T U) ops9nc
     (tryNIR (Γ := SL.Ctx [.u32, .f64, .f64] 46) true (nth 41 4) (nth 45 0) (nth 0 45) slow cold)
 
-/-- `asin` or `acos`. -/
-def crFnN (co : Bool) (lo hi : BitVec 64) (T U : List (BitVec 64)) (slow : Fn1D) (cold name : String) : Fn1D :=
+/-- `asin` or `acos`, or `atan`. -/
+def crFnN (co : Bool) (lo hi : BitVec 64) (T U : List (BitVec 64)) (slow : Fn1D) (cold name : String)
+    (asn : Bool := true) : Fn1D :=
   ⟨name, .ite (.expect (.ult (.isub (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word lo))
-    (.word (hi - lo))) true) (crKerNIR co T U slow cold) (slow.cold cold (v# 0))⟩
+    (.word (hi - lo))) true) (crKerNIR asn co T U slow cold) (slow.cold cold (v# 0))⟩
 
 /-! ## The program computes the model -/
 
@@ -209,22 +213,23 @@ private theorem try46 {Γ : List Ty} (co : Bool) (slow : Fn1D) (cold : String)
   rw [tryNIR_eval, ← h]
   exact congr (congrArg₂ (tryN co) (nth_get 41 4 σ) (nth_get 45 0 σ)) (congrArg slow.run (nth_get 0 45 σ))
 
-private theorem crKerNIR_eval (co : Bool) (T U : List (BitVec 64)) (slow : Fn1D) (cold : String) (x : Binary64) :
-    (crKerNIR co T U slow cold).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) =
-      (let vs := SL.run (if co then ops9nc else ops9n) (inputsN true (cols9 T U) x)
+private theorem crKerNIR_eval (asn co : Bool) (T U : List (BitVec 64)) (slow : Fn1D) (cold : String) (x : Binary64) :
+    (crKerNIR asn co T U slow cold).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) =
+      (let vs := SL.run (if co then ops9nc else ops9n) (inputsN asn (cols9 T U) x)
        tryN co (vs.getD (iSn co) (SL.word 0)) (vs.getD 0 (SL.word 0)) (slow.run x)) := by
   cases co
-  · obtain ⟨τ, h1, h2⟩ := kerNIR_eval (asn := true) (cs := cols9 T U) (os := ops9n)
+  · obtain ⟨τ, h1, h2⟩ := kerNIR_eval (asn := asn) (cs := cols9 T U) (os := ops9n)
       (tryNIR (Γ := SL.Ctx [.u32, .f64, .f64] 42) false (nth 19 22) (nth 41 0) (nth 0 41) slow cold) x
     exact h1.trans (try42 _ slow cold _ ((SL.vals_runEnv ops9n _ τ).trans (congrArg (SL.run ops9n) h2)))
-  · obtain ⟨τ, h1, h2⟩ := kerNIR_eval (asn := true) (cs := cols9 T U) (os := ops9nc)
+  · obtain ⟨τ, h1, h2⟩ := kerNIR_eval (asn := asn) (cs := cols9 T U) (os := ops9nc)
       (tryNIR (Γ := SL.Ctx [.u32, .f64, .f64] 46) true (nth 41 4) (nth 45 0) (nth 0 45) slow cold) x
     exact h1.trans (try46 _ slow cold _ ((SL.vals_runEnv ops9nc _ τ).trans (congrArg (SL.run ops9nc) h2)))
 
 /-- **The program computes the model.** -/
 theorem crFnN_run (co : Bool) (lo hi : BitVec 64) (T U : List (BitVec 64)) (slow : Fn1D) (cold name : String)
-    (x : Binary64) : (crFnN co lo hi T U slow cold name).run x = crNF co lo hi (cols9 T U) slow.run x := by
-  have h := crKerNIR_eval co T U slow cold x
+    (x : Binary64) (asn : Bool := true) :
+    (crFnN co lo hi T U slow cold name asn).run x = crNF co lo hi (cols9 T U) slow.run x asn := by
+  have h := crKerNIR_eval asn co T U slow cold x
   have h' := slow.cold_eval cold (v# 0) (Env.cons x .nil)
   unfold crFnN crNF quickShellF
   rw [Fn1D.run, Exp.eval]

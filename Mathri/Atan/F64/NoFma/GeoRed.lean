@@ -2,8 +2,8 @@
 The reduction of the binary64 programs on `x·S(x²)` without FMA (`Mathri.Atan.Geo.fnN`): the row read is that
 of a cell of `x²` (`red_specN`), and the reduced argument `t` near `T = x² - w`:
 
-* `t_split`: from the halves of `x`, `t = (xh·xh - w) + xl·(x + xh)`, within `2.1·2^-53·|T| + 2^-74·x²`, for
-  `p0`, and the two exact or nearly exact halves of `x·c_0`;
+* `t_split8`, `t_split`: from the halves of `x`, `t = (xh·xh - w) + xl·(x + xh)`, within
+  `2.1·2^-53·|T| + 2^-74·x²`, for `p0` and `cr`, and the two exact or nearly exact halves of `x·c_0`;
 * `t_plain`: `t = x·x - w`, within `2^-53·(x² + 1.1·|T|)`, for the lower tiers.
 -/
 module
@@ -116,13 +116,13 @@ theorem t_plain {x w : Binary64} (fx : Fin64 x) (hx : val x ^ 2 ≤ 65536) (fw :
   linarith only [t, e, em, k, hx, hsq, abs_nonneg (val x ^ 2 - val w)]
 
 /-- **The reduced argument**, from the halves of `x`, and the halves of `x·c`, for a `c` of 26 bits. -/
-theorem t_split {x w c : Binary64} (fx : Fin64 x) (hx1 : |val x| ≤ 1) (hx0 : 1 / 2 ^ 60 ≤ |val x|)
-    (fw : Fin64 w) (hw : |val w| ≤ 65536) (fc : Fin64 c) (hc : hi c 27 = c) (hc0 : 1 / 2 ≤ val c)
+theorem t_split8 {x w c : Binary64} (fx : Fin64 x) (hx1 : |val x| ≤ 2 ^ 8) (hx0 : 1 / 2 ^ 60 ≤ |val x|)
+    (fw : Fin64 w) (hw : |val w| ≤ 65536) (fc : Fin64 c) (hc : hi c 27 = c) (hc0 : 1 / 2 ^ 8 ≤ val c)
     (hc1 : val c ≤ 2) :
     let xh := hi x 27
     let t := (xh * xh - w) + (x - xh) * (x + xh)
     (Fin64 t ∧ |val t - (val x ^ 2 - val w)| ≤
-      21 / 10 / 9007199254740992 * |val x ^ 2 - val w| + 1 / 2 ^ 74) ∧
+      21 / 10 / 9007199254740992 * |val x ^ 2 - val w| + 1 / 2 ^ 74 * val x ^ 2) ∧
     (Fin64 (xh * c) ∧ |val (xh * c)| ≤ val c * |val x|) ∧
     (Fin64 ((x - xh) * c) ∧ |val x * val c - val (xh * c)| ≤ 1 / 2 ^ 25 * (val c * |val x|) ∧
       |val ((x - xh) * c) - (val x * val c - val (xh * c))| ≤ 1 / 2 ^ 77 * (val c * |val x|)) := by
@@ -153,14 +153,15 @@ theorem t_split {x w c : Binary64} (fx : Fin64 x) (hx1 : |val x| ≤ 1) (hx0 : 1
   have M27 : ∀ {M : ℤ}, |M| < 2 ^ (53 - 27) → |M| < 2 ^ 27 := fun h => h.trans (by norm_num)
   -- the products
   have hsq : val x ^ 2 = |val x| * |val x| := by rw [← sq_abs]; ring
-  have hsq1 : |val x| * |val x| ≤ 1 * |val x| := mul_le_mul_of_nonneg_right hx1 ha
+  have hsq1 : |val x| * |val x| ≤ 2 ^ 8 * |val x| := mul_le_mul_of_nonneg_right hx1 ha
+  have hsq0 : 1 / 2 ^ 60 * (1 / 2 ^ 60) ≤ |val x| * |val x| := mul_le_mul hx0 hx0 (by norm_num) ha
   have bhh : |val xh * val xh| ≤ |val x| * |val x| := by rw [abs_mul]; exact mul_le_mul hh hh (abs_nonneg _) ha
   have fhh : Fin64 (xh * xh) := mul_fin fh fh (big (by linarith only [bhh, hsq1, hx1]))
   have vhh : val (xh * xh) = val xh * val xh :=
     mul_exact fhh (onGrid_mul_split hM1e hM1e (M27 hM1) (by simpa using hM1) (p500 hh0) (p500 hh0))
   have bhc : |val xh * val c| ≤ val c * |val x| := by
     rw [abs_mul, hca, mul_comm]; exact mul_le_mul_of_nonneg_left hh (by linarith only [hc0])
-  have hcx : val c * |val x| ≤ 2 * 1 := mul_le_mul hc1 hx1 ha (by norm_num)
+  have hcx : val c * |val x| ≤ 2 * 2 ^ 8 := mul_le_mul hc1 hx1 ha (by norm_num)
   have fhc : Fin64 (xh * c) := mul_fin fh fc (big (by linarith only [bhc, hcx]))
   have vhc : val (xh * c) = val xh * val c :=
     mul_exact fhc (onGrid_mul_split hM1e hM2e (M27 hM1) (by simpa using hM2) (p500 hh0)
@@ -168,7 +169,7 @@ theorem t_split {x w c : Binary64} (fx : Fin64 x) (hx1 : |val x| ≤ 1) (hx0 : 1
   -- the low half
   have fl : Fin64 (x - xh) := sub_fin fx fh (big (by linarith only [hl, hx1]))
   have vl : val (x - xh) = val x - val xh := sub_exact fl gl
-  have hcx0 : 1 / 2 * (1 / 2 ^ 60) ≤ val c * |val x| :=
+  have hcx0 : 1 / 2 ^ 8 * (1 / 2 ^ 60) ≤ val c * |val x| :=
     mul_le_mul hc0 hx0 (by norm_num) (by linarith only [hc0])
   have blc : |val (x - xh) * val c| ≤ 1 / 2 ^ 25 * (val c * |val x|) := by
     rw [vl, abs_mul, hca]
@@ -201,36 +202,37 @@ theorem t_split {x w c : Binary64} (fx : Fin64 x) (hx1 : |val x| ≤ 1) (hx0 : 1
   have ep2 : |val (x - xh) * (val (x + xh) - (val x + val xh))| ≤
       1 / 2 ^ 25 * |val x| * (3 / 9007199254740992 * |val x| + 1 / 2 ^ 200) :=
     pm (by rw [vl]; exact hl) (es.trans (by linarith only [bs, hh, ha]))
-  have ec : |val ((x - xh) * (x + xh)) - (val x ^ 2 - val xh * val xh)| ≤ 1 / 2 ^ 75 := by
+  have ec : |val ((x - xh) * (x + xh)) - (val x ^ 2 - val xh * val xh)| ≤ 1 / 2 ^ 75 * (|val x| * |val x|) := by
     have e : val ((x - xh) * (x + xh)) - (val x ^ 2 - val xh * val xh) =
         (val ((x - xh) * (x + xh)) - val (x - xh) * val (x + xh)) +
           val (x - xh) * (val (x + xh) - (val x + val xh)) := by rw [vl]; ring
     rw [e]
     have := abs_add_le (val ((x - xh) * (x + xh)) - val (x - xh) * val (x + xh))
       (val (x - xh) * (val (x + xh) - (val x + val xh)))
-    linarith only [this, ep, ep2, bp, hsq1, hx1, ha]
+    linarith only [this, ep, ep2, bp, hsq0, hx0, hsq1, hx1, ha]
   have hT0 := abs_nonneg (val x ^ 2 - val w)
-  have bhw : |val xh * val xh - val w| ≤ |val x ^ 2 - val w| + 1 / 2 ^ 23 := by
+  have bhw : |val xh * val xh - val w| ≤ |val x ^ 2 - val w| + 1 / 2 ^ 23 * (|val x| * |val x|) := by
     have k := abs_sub (val x ^ 2 - val w) (val x ^ 2 - val xh * val xh)
     rw [show val x ^ 2 - val w - (val x ^ 2 - val xh * val xh) = val xh * val xh - val w by ring] at k
     have k2 : |val x ^ 2 - val xh * val xh| ≤ 1 / 2 ^ 25 * |val x| * (2 * |val x|) := by
       rw [show val x ^ 2 - val xh * val xh = (val x - val xh) * (val x + val xh) by ring]
       exact pm hl (by linarith only [bs, hh])
-    linarith only [k, k2, hsq1, hx1]
+    linarith only [k, k2, hsq0]
   have es2 : |val (xh * xh - w) + val ((x - xh) * (x + xh)) - (val x ^ 2 - val w)| ≤
-      1 / 9007199254740992 * |val x ^ 2 - val w| + 1 / 2 ^ 75 + 1 / 2 ^ 76 + 1 / 2 ^ 200 := by
+      1 / 9007199254740992 * |val x ^ 2 - val w| + (1 / 2 ^ 75 + 1 / 2 ^ 76) * (|val x| * |val x|) +
+        1 / 2 ^ 200 := by
     have k := abs_add_le (val (xh * xh - w) - (val xh * val xh - val w))
       (val ((x - xh) * (x + xh)) - (val x ^ 2 - val xh * val xh))
     rw [show val (xh * xh - w) - (val xh * val xh - val w) +
       (val ((x - xh) * (x + xh)) - (val x ^ 2 - val xh * val xh)) =
         val (xh * xh - w) + val ((x - xh) * (x + xh)) - (val x ^ 2 - val w) by ring] at k
     linarith only [k, eb, ec, bhw]
-  have bT : |val x ^ 2 - val w| ≤ 65537 := by
+  have bT : |val x ^ 2 - val w| ≤ 131072 := by
     have := abs_sub (val x ^ 2) (val w)
     rw [abs_of_nonneg (sq_nonneg (val x)), hsq] at this
     rw [hsq]; linarith only [this, hsq1, hx1, hw]
   have bt := abs_le_of_sub es2
-  have ft : Fin64 t := add_fin fb fp (big (by linarith only [bt, bT]))
+  have ft : Fin64 t := add_fin fb fp (big (by linarith only [bt, bT, hsq1, hx1]))
   have et := rnd200 (val (xh * xh - w) + val ((x - xh) * (x + xh)))
   rw [← add_val ft] at et
   refine ⟨ft, ?_⟩
@@ -238,6 +240,24 @@ theorem t_split {x w c : Binary64} (fx : Fin64 x) (hx1 : |val x| ≤ 1) (hx0 : 1
     (val (xh * xh - w) + val ((x - xh) * (x + xh)) - (val x ^ 2 - val w))
   rw [sub_add_sub_cancel] at k
   change |val t - _| ≤ _ at et
-  linarith only [k, et, es2, bt, hT0]
+  rw [hsq] at *
+  linarith only [k, et, es2, bt, hT0, hsq0]
+
+/-- The same for `|x| ≤ 1`, the error of `t` absolute. -/
+theorem t_split {x w c : Binary64} (fx : Fin64 x) (hx1 : |val x| ≤ 1) (hx0 : 1 / 2 ^ 60 ≤ |val x|)
+    (fw : Fin64 w) (hw : |val w| ≤ 65536) (fc : Fin64 c) (hc : hi c 27 = c) (hc0 : 1 / 2 ≤ val c)
+    (hc1 : val c ≤ 2) :
+    let xh := hi x 27
+    let t := (xh * xh - w) + (x - xh) * (x + xh)
+    (Fin64 t ∧ |val t - (val x ^ 2 - val w)| ≤
+      21 / 10 / 9007199254740992 * |val x ^ 2 - val w| + 1 / 2 ^ 74) ∧
+    (Fin64 (xh * c) ∧ |val (xh * c)| ≤ val c * |val x|) ∧
+    (Fin64 ((x - xh) * c) ∧ |val x * val c - val (xh * c)| ≤ 1 / 2 ^ 25 * (val c * |val x|) ∧
+      |val ((x - xh) * c) - (val x * val c - val (xh * c))| ≤ 1 / 2 ^ 77 * (val c * |val x|)) := by
+  obtain ⟨⟨ft, et⟩, h2, h3⟩ := t_split8 fx (hx1.trans (by norm_num)) hx0 fw hw fc hc
+    (le_trans (by norm_num) hc0) hc1
+  refine ⟨⟨ft, et.trans ?_⟩, h2, h3⟩
+  have : val x ^ 2 ≤ 1 := by rw [← sq_abs]; exact pow_le_one₀ (abs_nonneg _) hx1
+  linarith only [this]
 
 end Mathri.Atan.Geo

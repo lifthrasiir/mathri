@@ -25,9 +25,9 @@ set_option exponentiation.threshold 2000
 
 /-! ## The rows -/
 
-/-- `q` is within `3.1·2^-53` of what it stands for, relatively, and at most `16`. -/
+/-- `q` is within `3.2·2^-53` of what it stands for, relatively, and at most `16`. -/
 def qOKn (q : SL.AV) : Bool :=
-  decide (q.p = 0) && decide (q.e * (10 * 2 ^ 53) ≤ 31 * q.l) && decide (q.m ≤ 2 ^ 260)
+  decide (q.p = 0) && decide (q.e * (10 * 2 ^ 53) ≤ 32 * q.l) && decide (q.m ≤ 2 ^ 260)
 
 /-- What `asin` asks of a row. -/
 def rowOK9n (A : Anch) (p : ℕ) (ws : List ℕ) : Bool :=
@@ -56,7 +56,7 @@ local macro "opsN " m:ident ", " o:ident : tactic => `(tactic| (
   simp only [$m:ident, $o:ident, startN, SL.run, SL.Op.eval, SL.Arg.get, List.reverse_cons, List.reverse_nil,
     List.nil_append, List.cons_append, List.map_cons, List.map_nil, List.getD_cons_zero, List.getD_cons_succ]))
 
-private theorem run9n (w c0 : ℕ) (cs : List ℕ) (x xh : Binary64) (h : cs.length = 9) :
+theorem run9n (w c0 : ℕ) (cs : List ℕ) (x xh : Binary64) (h : cs.length = 9) :
     let c := SL.word c0
     let t := (xh * xh - SL.word w) + (x - xh) * (x + xh)
     let vs := SL.run ops9n ((w :: c0 :: cs).reverse.map SL.word ++ [xh, x])
@@ -72,13 +72,18 @@ private theorem run9nc (w c0 : ℕ) (cs : List ℕ) (x xh : Binary64) (h : cs.le
     let t := (xh * xh - SL.word w) + (x - xh) * (x + xh)
     let vs := SL.run ops9nc ((w :: c0 :: cs).reverse.map SL.word ++ [xh, x])
     let l := SL.run mid9nc (startN (w :: c0 :: cs) t [(x - xh) * c, xh * c] x)
-    vs.getD 4 (SL.word 0) = l.getD 4 (SL.word 0) ∧ vs.getD 0 (SL.word 0) = l.getD 0 (SL.word 0) ∧
-      l.getD 0 (SL.word 0) = l.getD 1 (SL.word 0) + l.getD 2 (SL.word 0) ∧
-      l.getD 1 (SL.word 0) = l.getD 3 (SL.word 0) - (x - xh) * c ∧
+    vs.getD 4 (SL.word 0) = l.getD 4 (SL.word 0) ∧ vs.getD 0 (SL.word 0) = l.getD 0 (SL.word 0) := by
+  match cs, h with
+  | [_, _, _, _, _, _, _, _, _], _ => refine ⟨?_, ?_⟩ <;> opsN ops9nc, mid9nc
+
+private theorem last9nc (w c0 : ℕ) (cs : List ℕ) (x t pl p : Binary64) (h : cs.length = 9) :
+    let l := SL.run mid9nc (startN (w :: c0 :: cs) t [pl, p] x)
+    l.getD 0 (SL.word 0) = l.getD 1 (SL.word 0) + l.getD 2 (SL.word 0) ∧
+      l.getD 1 (SL.word 0) = l.getD 3 (SL.word 0) - pl ∧
       l.getD 2 (SL.word 0) = SL.word 0x3c91a62633145c07 - l.getD 5 (SL.word 0) ∧
       l.getD 5 (SL.word 0) = x * t * l.getD 7 (SL.word 0) ∧ l.getD 6 (SL.word 0) = x * t := by
   match cs, h with
-  | [_, _, _, _, _, _, _, _, _], _ => refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> opsN ops9nc, mid9nc
+  | [_, _, _, _, _, _, _, _, _], _ => refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> opsN ops9nc, mid9nc
 
 /-- The ideals, as polynomials. -/
 local macro "idealN " m:ident : tactic => `(tactic| (
@@ -87,7 +92,7 @@ local macro "idealN " m:ident : tactic => `(tactic| (
     List.getD_cons_succ, pv]
   ring))
 
-private theorem ideal9n (w c0 : ℕ) (cs : List ℕ) (x t p pl : Binary64) (T Pl : ℝ) (h : cs.length = 9) :
+theorem ideal9n (w c0 : ℕ) (cs : List ℕ) (x t p pl : Binary64) (T Pl : ℝ) (h : cs.length = 9) :
     (SL.irun mid9n (startN (w :: c0 :: cs) t [pl, p] x) (startNI (w :: c0 :: cs) T [Pl, val p] (val x))).getD 3 0 =
       pv (cs.map fun c => val (SL.word c)) T := by
   match cs, h with
@@ -105,14 +110,14 @@ private theorem ideal9nc (w c0 : ℕ) (cs : List ℕ) (x t p pl : Binary64) (T P
 /-! ## The kernels -/
 
 /-- `q`, from its bounds. -/
-private theorem q_specN {ρ : ℝ} {a : SL.AV} {q : Binary64} {Q : ℝ} (h : qOKn a = true) (H : a.Good ρ q Q) :
-    Fin64 q ∧ |val q - Q| ≤ 31 / 10 / 9007199254740992 * |Q| ∧ |Q| ≤ 2 ^ 4 := by
+theorem q_specN {ρ : ℝ} {a : SL.AV} {q : Binary64} {Q : ℝ} (h : qOKn a = true) (H : a.Good ρ q Q) :
+    Fin64 q ∧ |val q - Q| ≤ 32 / 10 / 9007199254740992 * |Q| ∧ |Q| ≤ 2 ^ 4 := by
   simp only [qOKn, Bool.and_eq_true, decide_eq_true_eq] at h
   obtain ⟨⟨hp, he⟩, hm⟩ := h
   obtain ⟨f, H⟩ := H
   have h1 := H.e; have h2 := H.l; have h3 := H.m
   rw [hp, pow_zero, mul_one, SL.S_eq] at h1 h2 h3
-  have he' : (a.e : ℝ) * (10 * 2 ^ 53) ≤ 31 * a.l := by exact_mod_cast he
+  have he' : (a.e : ℝ) * (10 * 2 ^ 53) ≤ 32 * a.l := by exact_mod_cast he
   have hm' : (a.m : ℝ) ≤ 2 ^ 4 * 2 ^ 256 := by
     have : a.m ≤ 2 ^ 4 * 2 ^ 256 := hm.trans (by norm_num)
     exact_mod_cast this
@@ -131,7 +136,7 @@ theorem ker9n {A : Anch} (hS : Std A) (ha : A.asn = true) (hA : ∀ p < A.N, A.o
     let L := vs.getD 0 (SL.word 0)
     Fin64 s ∧ Fin64 L ∧ |val s| ≤ 8 ∧ |val L| ≤ 1 ∧ 1 / 2 ^ 70 ≤ |val s| ∧
       |val s + val L - Real.arcsin (val x)| ≤
-        84 / 10 / 9007199254740992 * |val L| + 6 / 10 / 2 ^ 60 * |val s| := by
+        85 / 10 / 9007199254740992 * |val L| + 9 / 10 / 2 ^ 60 * |val s| := by
   obtain ⟨p, w, ws, hlen, hrow, hi, hws, -, fw, hwb, a1, a2⟩ := row_factsN hS hA hT
     (fun p w ws h => by
       match ws with
@@ -196,15 +201,6 @@ theorem ker9n {A : Anch} (hS : Std A) (ha : A.asn = true) (hA : ∀ p < A.N, A.o
   replace eL := weak300 eL
   set Q := pv (cs.map fun c => val (SL.word c)) (val x ^ 2 - val (SL.word w))
   set Tv := val x ^ 2 - val (SL.word w)
-  have l0 := abs_nonneg (val L)
-  have k0 : |val pl| ≤ 11 / 10 / 2 ^ 25 * (c * |val x|) := by
-    have := abs_le_of_sub el; linarith only [this, bl, hcx, hx0]
-  have k1 : |val pl + val r| ≤ 1000001 / 1000000 * |val L| + 1 / 2 ^ 299 := by
-    have := abs_sub_abs_le_abs_sub (val pl + val r) (val L)
-    rw [abs_sub_comm] at this
-    linarith only [this, eL, l0]
-  have k2 : |val r| ≤ |val pl + val r| + |val pl| := by
-    have := abs_sub (val pl + val r) (val pl); rwa [add_sub_cancel_left] at this
   have hs1 : (1 - 1 / 2 ^ 25) * (c * |val x|) ≤ |val P| := hpl
   refine ⟨fp, fL, ?_, ?_, ?_, ?_⟩
   · have hc2 : c ≤ 2 := by
@@ -216,12 +212,8 @@ theorem ker9n {A : Anch} (hS : Std A) (ha : A.asn = true) (hA : ∀ p < A.N, A.o
     linarith only [this, bp]
   · exact le_of_mul_le_mul_right (bL.trans_eq (one_mul _).symm) (by positivity : (0 : ℝ) < 2 ^ 256)
   · linarith only [hs1, hcx, h0]
-  · have e : val P + val L - Real.arcsin (val x) = (val L - (val pl + val r)) + (val r - val x * (Tv * Q)) +
-        (val pl - (val x * c - val P)) + (val x * (c + Tv * Q) - Real.arcsin (val x)) := by ring
-    have k := abs_add4 (val L - (val pl + val r)) (val r - val x * (Tv * Q)) (val pl - (val x * c - val P))
-      (val x * (c + Tv * Q) - Real.arcsin (val x))
-    rw [e]
-    linarith only [k, eL, E, el, hB', k0, k1, k2, hs1, hcx, h0, l0]
+  · exact sum_realN (B := c * |val x| / 2 ^ 61) eL E bl el (by rwa [← mul_add]) hs1 (by linarith only [hcx, h0])
+      (by linarith only [hcx, h0]) (by linarith only [hcx, h0])
 
 /-- **The kernel of `acos`.** -/
 theorem ker9nc {A : Anch} (hS : Std A) (ha : A.asn = true) (hA : ∀ p < A.N, A.ok p = true)
@@ -232,7 +224,7 @@ theorem ker9nc {A : Anch} (hS : Std A) (ha : A.asn = true) (hA : ∀ p < A.N, A.
     let L := vs.getD 0 (SL.word 0)
     Fin64 s ∧ Fin64 L ∧ |val s| ≤ 8 ∧ |val L| ≤ 1 ∧
       |val s + val L - Real.arccos (val x)| ≤
-        94 / 10 / 9007199254740992 * |val L| + 9 / 10 / 2 ^ 61 := by
+        95 / 10 / 9007199254740992 * |val L| + 9 / 10 / 2 ^ 61 := by
   obtain ⟨p, w, ws, hlen, hrow, hi, hws, -, fw, hwb, a1, a2⟩ := row_factsN hS hA hT
     (fun p w ws h => by
       match ws with
@@ -251,7 +243,9 @@ theorem ker9nc {A : Anch} (hS : Std A) (ha : A.asn = true) (hA : ∀ p < A.N, A.
     simp only [wsOK, Bool.and_eq_true] at hws; exact List.all_eq_true.1 hws.2 c0 (by simp)
   obtain ⟨⟨ft, et⟩, fp, ⟨hc0, hcn⟩, hpl, hz⟩ := t8 fx h1 h0 fw hwb hn hc a1
   obtain ⟨⟨-, et'⟩, ⟨-, bp⟩, ⟨fl, bl, el⟩⟩ := t_c0 fx h1 h0 fw hwb hn hc
-  obtain ⟨r1, r2, r3, r4, r5, r6, r7⟩ := run9nc w c0 cs x (NoFma.hi x 27) hl9
+  obtain ⟨r1, r2⟩ := run9nc w c0 cs x (NoFma.hi x 27) hl9
+  obtain ⟨r3, r4, r5, r6, r7⟩ := last9nc w c0 cs x (NoFma.hi x 27 * NoFma.hi x 27 - SL.word w +
+    (x - NoFma.hi x 27) * (x + NoFma.hi x 27)) ((x - NoFma.hi x 27) * SL.word c0) (NoFma.hi x 27 * SL.word c0) hl9
   dsimp only
   rw [hi, r1, r2]
   split at hrow
@@ -341,46 +335,11 @@ theorem ker9nc {A : Anch} (hS : Std A) (ha : A.asn = true) (hA : ∀ p < A.N, A.
   set Q := pv (cs.map fun c => val (SL.word c)) (val x ^ 2 - val (SL.word w))
   set Tv := val x ^ 2 - val (SL.word w)
   set Cl := val (SL.word 0x3c91a62633145c07)
-  have l0 := abs_nonneg (val L)
-  have k0 : |val pl| ≤ 1 / 2 ^ 23 := by
-    have := abs_le_of_sub el; linarith only [this, bl, hcx]
-  have k1 := abs_sub (val se) (val pl)
-  have k2 : |val y1| ≤ 1 / 2 ^ 22 := by have := abs_le_of_sub e1; linarith only [this, k1, k0, hse']
-  have k3 : |val y1 + val y2| ≤ 1000001 / 1000000 * |val L| + 1 / 2 ^ 299 := by
-    have := abs_sub_abs_le_abs_sub (val y1 + val y2) (val L)
-    rw [abs_sub_comm] at this
-    linarith only [this, eL, l0]
-  have k4 : |val y2| ≤ |val y1 + val y2| + |val y1| := by
-    have := abs_sub (val y1 + val y2) (val y1); rwa [add_sub_cancel_left] at this
-  have k5 : |Cl - val r| ≤ 1000001 / 1000000 * |val y2| + 1 / 2 ^ 299 := by
-    have := abs_sub_abs_le_abs_sub (Cl - val r) (val y2)
-    rw [abs_sub_comm (Cl - val r) (val y2)] at this
-    linarith only [this, e2, abs_nonneg (val y2)]
-  have k6 : |val r| ≤ |Cl - val r| + |Cl| := by
-    have := abs_sub (Cl - val r) Cl; rwa [sub_sub_cancel_left, abs_neg] at this
   refine ⟨fs, fL, ?_, ?_, ?_⟩
   · refine le_of_mul_le_mul_right (bs.trans ?_) (by positivity : (0 : ℝ) < 2 ^ 256); norm_num
   · exact le_of_mul_le_mul_right (bL.trans_eq (one_mul _).symm) (by positivity : (0 : ℝ) < 2 ^ 256)
   · rw [Real.arccos_eq_pi_div_two_sub_arcsin]
-    have e : val s + val L - (Real.pi / 2 - Real.arcsin (val x)) =
-        ((val L - (val y1 + val y2)) + (val y1 - (val se - val pl)) + (val y2 - (Cl - val r)) -
-          (val r - val x * (Tv * Q))) + (-(val pl - (val x * c - val P)) +
-          (val (SL.word 0x3ff921fb54442d18) + Cl - Real.pi / 2) -
-          (val x * (c + Tv * Q) - Real.arcsin (val x))) := by
-      rw [vse]; ring
-    have z1 := abs_add_le ((val L - (val y1 + val y2)) + (val y1 - (val se - val pl)) + (val y2 - (Cl - val r)) -
-          (val r - val x * (Tv * Q))) (-(val pl - (val x * c - val P)) +
-          (val (SL.word 0x3ff921fb54442d18) + Cl - Real.pi / 2) - (val x * (c + Tv * Q) - Real.arcsin (val x)))
-    have z2 := abs_sub ((val L - (val y1 + val y2)) + (val y1 - (val se - val pl)) + (val y2 - (Cl - val r)))
-          (val r - val x * (Tv * Q))
-    have z3 := abs_add_three (val L - (val y1 + val y2)) (val y1 - (val se - val pl)) (val y2 - (Cl - val r))
-    have z4 := abs_sub (-(val pl - (val x * c - val P)) +
-          (val (SL.word 0x3ff921fb54442d18) + Cl - Real.pi / 2)) (val x * (c + Tv * Q) - Real.arcsin (val x))
-    have z5 := abs_add_le (-(val pl - (val x * c - val P))) (val (SL.word 0x3ff921fb54442d18) + Cl - Real.pi / 2)
-    rw [abs_neg] at z5
-    rw [e]
-    linarith only [z1, z2, z3, z4, z5, eL, e1, e2, E, el, hB', hpi, hcx, h1, hse', hCl, k0, k1, k2, k3, k4, k5,
-      k6, l0]
+    exact acos_realN eL e1 e2 E h1 bl el hcx (by rwa [← mul_add]) vse hse' hCl hpi
 
 /-! ## The test -/
 
@@ -437,10 +396,10 @@ private theorem tolN_spec (co : Bool) {s L : Binary64} (fs : Fin64 s) (fL : Fin6
     rw [abs_le]; constructor <;> linarith only [g1, g2, n1, n2, k, kn, l0]
 
 /-- **An accepted result is the rounding of `f`**, given one for the others. -/
-private theorem tryN_spec (co : Bool) {s L z : Binary64} {f : ℝ} (fs : Fin64 s) (fL : Fin64 L)
+theorem tryN_spec (co : Bool) {s L z : Binary64} {f : ℝ} (fs : Fin64 s) (fL : Fin64 L)
     (hs : |val s| ≤ 8) (hL : |val L| ≤ 1) (hs0 : co = true ∨ 1 / 2 ^ 70 ≤ |val s|)
-    (hE : |val s + val L - f| ≤ 94 / 10 / 9007199254740992 * |val L| +
-      if co then 9 / 10 / 2 ^ 61 else 6 / 10 / 2 ^ 60 * |val s|)
+    (hE : |val s + val L - f| ≤ 95 / 10 / 9007199254740992 * |val L| +
+      if co then 9 / 10 / 2 ^ 61 else 9 / 10 / 2 ^ 60 * |val s|)
     (hz : Fin64 z ∧ val z = Model.roundAt fmt f) :
     Fin64 (tryN co s L z) ∧ val (tryN co s L z) = Model.roundAt fmt f := by
   obtain ⟨fe, ee⟩ := tolN_spec co fs fL hs hL
