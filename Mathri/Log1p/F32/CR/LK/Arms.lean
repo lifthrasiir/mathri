@@ -59,10 +59,10 @@ def armKer (x : Binary32) : Binary64 :=
 
 /-- The two ends. -/
 def armLo (x : Binary32) : Binary64 :=
-  if armSmall x then maM nf m (armKer nf m W S x) (f64w wSmN) (armKer nf m W S x) else armKer nf m W S x
+  if armSmall x then lpMaM nf m (armKer nf m W S x) (f64w wSmN) (armKer nf m W S x) else armKer nf m W S x
 
 def armHi (x : Binary32) : Binary64 :=
-  if armSmall x then maM nf m (armKer nf m W S x) (f64w wSmE) (armKer nf m W S x)
+  if armSmall x then lpMaM nf m (armKer nf m W S x) (f64w wSmE) (armKer nf m W S x)
   else lkHiM m (armKer nf m W S x)
 
 /-- The program. -/
@@ -76,9 +76,9 @@ end
 /-- The ends of the interval. -/
 def armInEnds (nf : Bool) (W : Words) (S : SmWords) (x : Binary32) : Binary32 × Binary32 :=
   if armSmall x then
-    (rndF (armKer nf .nearest W S x - nbrHalf wNbrLK (armKer nf .nearest W S x)),
-      rndF (armKer nf .nearest W S x + nbrHalf wNbrLK (armKer nf .nearest W S x)))
-  else lkInEnds (armKer nf .nearest W S x)
+    (rndF (armKer nf .nearest W S x - nbrHalf wNbrLP (armKer nf .nearest W S x)),
+      rndF (armKer nf .nearest W S x + nbrHalf wNbrLP (armKer nf .nearest W S x)))
+  else lpInEnds (armKer nf .nearest W S x)
 
 /-- The interval in round-to-nearest, around `slow`. -/
 def armInF (nf : Bool) (W : Words) (S : SmWords) (slow : Binary32 → Binary32 × Binary32) (x : Binary32) :
@@ -179,14 +179,14 @@ private theorem p149 : (2 : ℝ) ^ (-149 : ℤ) ≤ 1 / 2 ^ 140 := by
 /-- One end of the small arm. -/
 private theorem small_end (nf : Bool) (m : Mode) {k : Binary64} {w : ℕ} {σ : ℚ} (hw : decodes w (σ / 2 ^ 41) = true)
     (hσ : |(σ : ℝ)| = 1) {B : ℝ} (hB : 2 / 5 / 2 ^ 120 ≤ B) (hB1 : B ≤ 1 / 2 ^ 6) (fk : Fin64 k)
-    (hk : |val k| ≤ 101 / 100 * B) : Fin64 (maM nf m k (f64w w) k) ∧
-      |val (maM nf m k (f64w w) k) - (val k + σ * val k / 2 ^ 41)| ≤ 1 / 2 ^ 50 * B := by
+    (hk : |val k| ≤ 101 / 100 * B) : Fin64 (lpMaM nf m k (f64w w) k) ∧
+      |val (lpMaM nf m k (f64w w) k) - (val k + σ * val k / 2 ^ 41)| ≤ 1 / 2 ^ 50 * B := by
   obtain ⟨fw, vw⟩ := of_decodes hw
   push_cast at vw
   have h1 : |val (f64w w)| ≤ 1 := by
     rw [show val (f64w w) = (σ : ℝ) / 2 ^ 41 from vw, abs_div, hσ]; norm_num
   have k1 : |val k| ≤ 1 := by linarith only [hk, hB1]
-  obtain ⟨f, e⟩ := rm_ma nf m fk fw fk k1 h1 k1 (by norm_num)
+  obtain ⟨f, e⟩ := rm_lpMa nf m fk fw fk k1 h1 k1 (by norm_num)
   refine ⟨f, ?_⟩
   rw [show val (f64w w) = (σ : ℝ) / 2 ^ 41 from vw] at e
   have p : |val k * ((σ : ℝ) / 2 ^ 41)| ≤ |val k| / 2 ^ 41 := by
@@ -218,8 +218,8 @@ private theorem arm_ends (nf : Bool) (m : Mode) {W : Words} {S : SmWords} {lam :
     rw [ite_eq_left hs, ite_eq_left hs]
     generalize armKer nf m W S x = k at *
     generalize lam * Real.log (1 + F32.val x) = Y at *
-    set a := val (maM nf m k (f64w wSmN) k)
-    set b := val (maM nf m k (f64w wSmE) k)
+    set a := val (lpMaM nf m k (f64w wSmN) k)
+    set b := val (lpMaM nf m k (f64w wSmE) k)
     push_cast at ea eb
     obtain ⟨a1, a2⟩ := abs_le.1 ea
     obtain ⟨b1, b2⟩ := abs_le.1 eb
@@ -311,18 +311,18 @@ theorem armShell_else (nf : Bool) (m : Mode) (W : Words) (S : SmWords) {f : Bina
 private theorem smallIn_spec {k : Binary64} {B Y : ℝ} (hB : 2 / 5 / 2 ^ 120 ≤ B) (hB1 : B ≤ 1 / 2 ^ 6)
     (fk : Fin64 k) (ek : |val k - Y| ≤ 6 / 10 / 2 ^ 41 * B) (k0 : 99 / 100 * B ≤ |val k|)
     (k1 : |val k| ≤ 101 / 100 * B)
-    (ht : F32.nbrOK32 (rndF (k - nbrHalf wNbrLK k)) (rndF (k + nbrHalf wNbrLK k))) :
-    F32.EnclX (rndF (k - nbrHalf wNbrLK k)) (rndF (k + nbrHalf wNbrLK k)) Y := by
+    (ht : F32.nbrOK32 (rndF (k - nbrHalf wNbrLP k)) (rndF (k + nbrHalf wNbrLP k))) :
+    F32.EnclX (rndF (k - nbrHalf wNbrLP k)) (rndF (k + nbrHalf wNbrLP k)) Y := by
   have h900 : (2 : ℝ) ^ (-900 : ℤ) ≤ |val k| := by
     have : (2 : ℝ) ^ (-900 : ℤ) ≤ 2 ^ (-125 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by norm_num)
     rw [show (2 : ℝ) ^ (-125 : ℤ) = 1 / 2 ^ 125 by norm_num] at this
     linarith only [this, k0, hB]
-  obtain ⟨fw, i, vw, i1, i2⟩ := nbrHalf_spec' (k := 24) (by norm_num) (K := wNbrLK) (D := 2 ^ 43)
+  obtain ⟨fw, i, vw, i1, i2⟩ := nbrHalf_spec' (k := 24) (by norm_num) (K := wNbrLP) (D := 2 ^ 43)
     (by decide) (by norm_num) (by norm_num) fk h900
-  have vw' : val (nbrHalf wNbrLK k) = 2 ^ i * (1 - 1 / 2 ^ 10) := by rw [vw]; norm_num
+  have vw' : val (nbrHalf wNbrLP k) = 2 ^ i * (1 - 1 / 2 ^ 10) := by rw [vw]; norm_num
   have hq := two_zpow_pos i
   norm_num at i2
-  set w := nbrHalf wNbrLK k
+  set w := nbrHalf wNbrLP k
   have w0 : 0 ≤ val w := by rw [vw']; exact mul_nonneg hq.le (by norm_num)
   have w1 : val w ≤ 2 ^ i := by rw [vw']; linarith only [hq]
   have a1 := abs_sub (val k) (val w)
@@ -402,7 +402,7 @@ theorem armInF_spec (nf : Bool) {W : Words} {S : SmWords} {lam : ℝ} (hW : OK l
       rw [e] at hn ⊢
       obtain ⟨fa, -, a1, a2, -⟩ := opArg_dom .nearest (hop hm)
       obtain ⟨fr, hb, k1, k2⟩ := kerM_spec nf .nearest hW fa a1 a2
-      exact lkInEnds_log hW (hop hm) fr hb k1 k2 hn
+      exact lpInEnds_log hW (hop hm) fr hb k1 k2 hn
   · rw [ite_eq_right ht, ite_eq_right (fun h => h0 (armZero_iff.1 h).2)]
     exact hs
 

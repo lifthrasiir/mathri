@@ -22,19 +22,19 @@ open Mathri.IR Mathri.F64 Mathri.Log Mathri.Log2 FloatLib.Floats
 
 /-- `h` and `l` for `x`. -/
 def lnHL (e : Bool) (P : LFWords) (W : LNWords) (x : Binary64) : Binary64 × Binary64 :=
-  lfHLN P (lfVN P (lpOnePlus x).1) (lfSN P (lpOnePlus x).1) (lfTN e P W (lpOnePlus x).1)
+  lfHLN P (lpnV P (lpOnePlus x).1) (lpnS P (lpOnePlus x).1) (lpnT e P W (lpOnePlus x).1)
     (lfAN e P W (lpOnePlus x).1 (lpOnePlus x).2)
 
 /-- The rounding test's program on `x`. -/
 def lnCr (e : Bool) (P : LFWords) (W : LNWords) (x slow : Binary64) : Binary64 :=
-  let r := lfOutN P (lfVN P (lpOnePlus x).1) (lfSN P (lpOnePlus x).1) (lfTN e P W (lpOnePlus x).1)
+  let r := lfOutN P (lpnV P (lpOnePlus x).1) (lpnS P (lpOnePlus x).1) (lpnT e P W (lpOnePlus x).1)
     (lfAN e P W (lpOnePlus x).1 (lpOnePlus x).2)
   if 0 < r.2.toNat then slow else r.1
 
 /-- The neighbour test's program on `x`. -/
 def lnIn (e : Bool) (P : LFWords) (W : LNWords) (x : Binary64) (slow : Binary64 × Binary64) :
     Binary64 × Binary64 :=
-  nbrSelS (lfNbrN P (lfVN P (lpOnePlus x).1) (lfSN P (lpOnePlus x).1) (lfTN e P W (lpOnePlus x).1)
+  nbrSelS (lfNbrN P (lpnV P (lpOnePlus x).1) (lpnS P (lpOnePlus x).1) (lpnT e P W (lpOnePlus x).1)
     (lfAN e P W (lpOnePlus x).1 (lpOnePlus x).2)) slow
 
 /-! ## The program -/
@@ -129,7 +129,7 @@ def dnInFn (e : Bool) (P : LFWords) (W : LNWords) (lo : BitVec 64) (g : Fn1DI) (
     Fn1DI :=
   ⟨name, lpShellIR false lo (lnKerIR e P W (lnHLIR P
       -- w: [l, v2, h, …]
-      (.let_ (.sub64 (nbrHalfIR wNbrL (v# 2)) (.mul64 (v# 1) (.f64 P.cE)))
+      (.let_ (.sub64 (nbrHalfIR wNbrD (v# 2)) (.mul64 (v# 1) (.f64 P.cE)))
       -- lo, hi: [w, l, v2, h, …]
       (.let_ (.add64 (v# 3) (.sub64 (v# 1) (v# 0)))
       (.let_ (.add64 (v# 4) (.add64 (v# 2) (v# 1)))
@@ -144,8 +144,8 @@ def lnZw (X : Binary64) : BitVec 64 :=
 theorem lnFrontIR_eval (P : LFWords) {Γ : List Ty} {τ : Ty} (body : Exp (LnFront Γ) τ)
     (pool : Nat → Binary32) (X T : Binary64) (ρ : Env Γ) :
     (lnFrontIR P body).evalP pool (.cons X (.cons T ρ)) = body.evalP pool
-      (.cons (lfD P X T) (.cons (lfLoN P X) (.cons (lfSN P X) (.cons (cvt64F (lfK X))
-        (.cons (lfVN P X) (.cons (lfZh X) (.cons (lfZ X) (.cons (l64Tab P.R (lfI X))
+      (.cons (lfD P X T) (.cons (lpnLo P X) (.cons (lpnS P X) (.cons (cvt64F (lfK X))
+        (.cons (lpnV P X) (.cons (lfZh X) (.cons (lfZ X) (.cons (l64Tab P.R (lfI X))
         (.cons (lnZw X) (.cons (lfI X) (.cons (lfK X)
         (.cons (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits X) + wAdd)
         (.cons (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits X)) (.cons X (.cons T ρ))))))))))))))) := by
@@ -155,10 +155,10 @@ theorem lnFrontIR_eval (P : LFWords) {Γ : List Ty} {τ : Ty} (body : Exp (LnFro
 theorem lnKerIR_eval (e : Bool) (P : LFWords) (W : LNWords) {Γ : List Ty} {τ : Ty} (body : Exp (LnCtx Γ) τ)
     (pool : Nat → Binary32) (X T : Binary64) (ρ : Env Γ) :
     (lnKerIR e P W body).evalP pool (.cons X (.cons T ρ)) = body.evalP pool
-      (.cons (lfAN e P W X T) (.cons (lfTN e P W X) (.cons (lfSN P X) (.cons (lfVN P X)
-        (.cons (if e then lfVN P X else lfVh (lfVN P X)) (.cons (lfD1N P X T)
-        (.cons (lfD P X T) (.cons (lfLoN P X) (.cons (lfSN P X) (.cons (cvt64F (lfK X))
-        (.cons (lfVN P X) (.cons (lfZh X) (.cons (lfZ X) (.cons (l64Tab P.R (lfI X))
+      (.cons (lfAN e P W X T) (.cons (lpnT e P W X) (.cons (lpnS P X) (.cons (lpnV P X)
+        (.cons (if e then lpnV P X else lfVh (lpnV P X)) (.cons (lfD1N P X T)
+        (.cons (lfD P X T) (.cons (lpnLo P X) (.cons (lpnS P X) (.cons (cvt64F (lfK X))
+        (.cons (lpnV P X) (.cons (lfZh X) (.cons (lfZ X) (.cons (l64Tab P.R (lfI X))
         (.cons (lnZw X) (.cons (lfI X) (.cons (lfK X)
         (.cons (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits X) + wAdd)
         (.cons (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits X))

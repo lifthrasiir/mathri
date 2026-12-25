@@ -47,10 +47,10 @@ theorem lnPre {e : Bool} {P : LFWords} {W : LNWords} {L : ℝ} {lo : BitVec 64} 
     {x : Binary64} (hd : lpDom lo x) : ∃ κ B φ cE p0 p1 p2 p3 p4 p5 : ℚ,
       LFPoly P (lfG L) κ B φ cE p0 p1 p2 p3 p4 p5 ∧ 63 / 10 * B + (φ + κ) + 1 / 100 ≤ 99 / 100 * cE ∧
       L ≤ 24 / 10 ∧ (cE : ℝ) * L ≤ 7 ∧
-      LFPreN (lfG L) κ (lfVN P (lpOnePlus x).1) (lfSN P (lpOnePlus x).1) (lfTN e P W (lpOnePlus x).1)
+      LFPreN (lfG L) κ (lpnV P (lpOnePlus x).1) (lpnS P (lpOnePlus x).1) (lpnT e P W (lpOnePlus x).1)
         (lfAN e P W (lpOnePlus x).1 (lpOnePlus x).2) (Real.log (1 + val x) / L) ∧
-      val (lfVN P (lpOnePlus x).1) * val (lfVN P (lpOnePlus x).1) ≤
-        17 / 1000 * (|val (lfSN P (lpOnePlus x).1) + val (lfTN e P W (lpOnePlus x).1)| * L) := by
+      val (lpnV P (lpOnePlus x).1) * val (lpnV P (lpOnePlus x).1) ≤
+        17 / 1000 * (|val (lpnS P (lpOnePlus x).1) + val (lpnT e P W (lpOnePlus x).1)| * L) := by
   have hl' := hI.lo_le'
   obtain ⟨hb, hl, hl2, Llo, Lhi, ch, cl, c0h, c0l, κ, B, φ, cE, p0, p1, p2, p3, p4, p5, hT, hQ, hκ,
     hκL, hcL, -, hcN, m, g, chh, c2, hW⟩ := hI

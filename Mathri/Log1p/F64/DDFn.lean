@@ -11,7 +11,7 @@ the answer, and otherwise `Mathri.Log1p.F64.DDTinyFn` (`lpRestCr`, `lpRestP`, `l
 SPMD code a cold call runs lane by lane, and nearly half of the binary64 numbers are tiny; elsewhere, another
 program for the same function, called cold. The middle tiers take `T = x - (X - 1)` (`lpOnePlusQ`).
 
-* `lpShellIR`: the domain and `X`, `T`;  `lpKerIR`: the kernel;  `lpHLIR`: `h` and `l`.
+* `lpShellIR`: the domain and `X`, `T`;  `lpDDKerIR`: the kernel;  `lpHLIR`: `h` and `l`.
 * `ddCrFn`: the rounding test (`Mathri.Log.lfEndF`).
 * `ddP0Fn`: `h + l`.
 * `ddInFn`: the neighbour test (`Mathri.Log.lfNbr`).
@@ -155,7 +155,7 @@ def lpShellIR (q : Bool) (lo : BitVec 64) {τ : Ty} (fast : Exp [.f64, .f64, .f6
     slow
 
 /-- The kernel on `[X, T, …]`, its results bound around `body`. -/
-def lpKerIR (e : Bool) (P : LFWords) {Γ : List Ty} {τ : Ty} (body : Exp (LpCtx Γ) τ) :
+def lpDDKerIR (e : Bool) (P : LFWords) {Γ : List Ty} {τ : Ty} (body : Exp (LpCtx Γ) τ) :
     Exp (.f64 :: .f64 :: Γ) τ :=
   lfFrontIR P
     -- d: [lo, s, kf, v, iw, kk, u, ix, X, T, …]
@@ -225,19 +225,19 @@ def lpRestInIR (e nf : Bool) (P : LFWords)
 
 /-- The correctly rounded program, `g` its slow path, printed as the cold function `cold`. -/
 def ddCrFn (e : Bool) (P : LFWords) (lo : BitVec 64) (g : Fn1D) (cold name : String) : Fn1D :=
-  ⟨name, lpShellIR false lo (lpKerIR e P (lfEndIR P (g.cold cold (v# 22)) (.add64 (v# 3) (v# 1))))
+  ⟨name, lpShellIR false lo (lpDDKerIR e P (lfEndIR P (g.cold cold (v# 22)) (.add64 (v# 3) (v# 1))))
     (lpRestCrIR e false P (g.cold cold))⟩
 
 /-- The faithful program. -/
 def ddP0Fn (e : Bool) (P : LFWords) (lo : BitVec 64) (g : Fn1D) (cold name : String) : Fn1D :=
-  ⟨name, lpShellIR false lo (lpKerIR e P (lpHLIR P (.add64 (v# 2) (v# 0))))
+  ⟨name, lpShellIR false lo (lpDDKerIR e P (lpHLIR P (.add64 (v# 2) (v# 0))))
     (lpRestPIR e .fma P (g.cold cold (v# 0)))⟩
 
 /-- The interval program. -/
 def ddInFn (e : Bool) (P : LFWords) (lo : BitVec 64) (g : Fn1DI) (cold name : String) : Fn1DI :=
-  ⟨name, lpShellIR false lo (lpKerIR e P (lpHLIR P
+  ⟨name, lpShellIR false lo (lpDDKerIR e P (lpHLIR P
       -- w: [l, v2, h, …]
-      (.let_ (.fma64 (.neg64 (v# 1)) (.f64 P.cE) (nbrHalfIR wNbrL (v# 2)))
+      (.let_ (.fma64 (.neg64 (v# 1)) (.f64 P.cE) (nbrHalfIR wNbrD (v# 2)))
       -- lo, hi: [w, l, v2, h, …]
       (.let_ (.add64 (v# 3) (.sub64 (v# 1) (v# 0)))
       (.let_ (.add64 (v# 4) (.add64 (v# 2) (v# 1)))
@@ -316,15 +316,15 @@ theorem lpShellIR_eval (q : Bool) (lo : BitVec 64) {τ : Ty} (fast : Exp [.f64, 
     · simp only [h1, h2, and_false, ↓reduceIte]
   · simp only [h1, false_and, ↓reduceIte]
 
-theorem lpKerIR_eval (e : Bool) (P : LFWords) {Γ : List Ty} {τ : Ty} (body : Exp (LpCtx Γ) τ)
+theorem lpDDKerIR_eval (e : Bool) (P : LFWords) {Γ : List Ty} {τ : Ty} (body : Exp (LpCtx Γ) τ)
     (pool : Nat → Binary32) (X T : Binary64) (ρ : Env Γ) :
-    (lpKerIR e P body).evalP pool (.cons X (.cons T ρ)) = body.evalP pool
+    (lpDDKerIR e P body).evalP pool (.cons X (.cons T ρ)) = body.evalP pool
       (.cons (lpA e P X T) (.cons (lpT e P X) (.cons (lfS P X) (.cons (lfV P X) (.cons (lfD1 P X T)
         (.cons (lfD P X T) (.cons (lfLo P X) (.cons (lfS P X) (.cons (cvt64F (lfK X))
         (.cons (lfV P X) (.cons (lfI X) (.cons (lfK X)
         (.cons (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits X) + wAdd)
         (.cons (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits X)) (.cons X (.cons T ρ)))))))))))))))) := by
-  unfold lpKerIR
+  unfold lpDDKerIR
   rw [lfFrontIR_eval]
   cases e <;> simp only [l64TabIR, Bool.false_eq_true, ↓reduceIte, Exp.evalP, Env.get] <;> rfl
 
@@ -342,7 +342,7 @@ theorem ddCrFn_run (e : Bool) (P : LFWords) (lo : BitVec 64) (g : Fn1D) (cold na
   unfold ddCrFn
   rw [fn1d_run, lpShellIR_eval, lpOnePlusB_false]
   refine if_congr Iff.rfl ?_ ?_
-  · rw [lpKerIR_eval]
+  · rw [lpDDKerIR_eval]
     refine lfEndIR_eval P _ _ _ _ _ _ (fun e l v2 h => ?_) fun e l v2 h => ?_
     · rw [Fn1D.cold_eval]
       simp only [Exp.evalP, Env.get]
@@ -355,7 +355,7 @@ theorem ddP0Fn_run (e : Bool) (P : LFWords) (lo : BitVec 64) (g : Fn1D) (cold na
   unfold ddP0Fn
   rw [fn1d_run, lpShellIR_eval, lpOnePlusB_false]
   refine if_congr Iff.rfl ?_ ?_
-  · rw [lpKerIR_eval, lpHLIR_eval]
+  · rw [lpDDKerIR_eval, lpHLIR_eval]
     simp only [Exp.evalP, Env.get, lpHL]
   · rw [lpRestPIR_eval, Fn1D.cold_eval]; simp only [Exp.evalP, Env.get]
 
@@ -370,7 +370,7 @@ theorem ddInFn_run (e : Bool) (P : LFWords) (lo : BitVec 64) (g : Fn1DI) (cold n
   refine fn1di_run _ _ _ ?_
   rw [lpShellIR_eval, lpOnePlusB_false]
   by_cases h : lpDom lo x
-  · rw [ite_eq_left h, ite_eq_left h, lpKerIR_eval, lpHLIR_eval]
+  · rw [ite_eq_left h, ite_eq_left h, lpDDKerIR_eval, lpHLIR_eval]
     simp only [nbrHalfIR, Exp.evalP, Env.get]
     rw [nbrEndSIR_eval (z := g.run x) _ _ _ (hc _ _ (by simp only [Exp.evalP, Env.get]))]
     simp only [lpIn, lfNbr, lfNbrW, nbrHalf, d64]

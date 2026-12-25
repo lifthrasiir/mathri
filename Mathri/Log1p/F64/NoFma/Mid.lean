@@ -36,15 +36,15 @@ def dmQN (q4 : Bool) (P : LFWords) (v v2 : Binary64) : Binary64 :=
 
 /-- The head. -/
 def dmHN (e : Bool) (P : LFWords) (X : Binary64) : Binary64 :=
-  lfSN P X + (if e then lfVN P X else lfVN P X * d64 P.c0h)
+  lpnS P X + (if e then lpnV P X else lpnV P X * d64 P.c0h)
 
 /-- The small terms. -/
 def dmL0N (e : Bool) (P : LFWords) (X T : Binary64) : Binary64 :=
-  lfLoN P X + (if e then lfD P X T else lfD P X T * d64 P.c0h)
+  lpnLo P X + (if e then lfD P X T else lfD P X T * d64 P.c0h)
 
 /-- `log(X + T)/L`. -/
 def dmMainN (e q4 : Bool) (P : LFWords) (X T : Binary64) : Binary64 :=
-  dmHN e P X + (lfVN P X * lfVN P X * dmQN q4 P (lfVN P X) (lfVN P X * lfVN P X) + dmL0N e P X T)
+  dmHN e P X + (lpnV P X * lpnV P X * dmQN q4 P (lpnV P X) (lpnV P X * lpnV P X) + dmL0N e P X T)
 
 /-! ## The program -/
 
@@ -229,26 +229,26 @@ theorem dmMainN_spec {e q4 : Bool} {P : LFWords} {L : ℝ} {lo : BitVec 64} {N :
   obtain ⟨hb, hl, hl2, Llo, Lhi, ch, cl, c0h, c0l, φ, p0, p1, p2, p3, p4, Φ, hT, hQ, hcl, hΦ, hN⟩ := hI
   obtain ⟨fX, fT, k1, k2, k3, h27, hT'⟩ := lpArgQ hl hl2 hd
   obtain ⟨hL1, hL2, -, -, -, -, -, hc, -, hc0, hc1⟩ := lfBase_spec hT.base hT.hL
-  obtain ⟨k, r, h⟩ := lfRedN_spec hT fX k1
+  obtain ⟨k, r, h⟩ := lpnRed_spec hT fX k1
   generalize Real.log (1 + val x) = ℓ' at *
   generalize (lpOnePlusQ x).1 = X at *
   generalize (lpOnePlusQ x).2 = T at *
   obtain ⟨fd, bd, -⟩ := lfD_spec h (by norm_num) k1 k2 fT k3
   have hv := h.hv
   have fv := h.fv
-  have hW0 : 0 ≤ val (lfVN P X) * val (lfVN P X) := mul_self_nonneg _
-  have hvv : val (lfVN P X) * val (lfVN P X) ≤ 1 / 2 ^ 14 := by
+  have hW0 : 0 ≤ val (lpnV P X) * val (lpnV P X) := mul_self_nonneg _
+  have hvv : val (lpnV P X) * val (lpnV P X) ≤ 1 / 2 ^ 14 := by
     rw [← abs_mul_abs_self]
     have := mul_le_mul hv hv (abs_nonneg _) (by norm_num); linarith only [this]
   obtain ⟨fv2, rv2⟩ := lf_mul fv fv (by rw [abs_of_nonneg hW0]; linarith only [hvv])
-  have hv2 : |val (lfVN P X * lfVN P X)| ≤ 1 := by
+  have hv2 : |val (lpnV P X * lpnV P X)| ≤ 1 := by
     have := (rv2.abs_le (X := 1 / 2 ^ 14) (by rw [abs_of_nonneg hW0]; exact hvv)).2
     linarith only [this]
   obtain ⟨fq, hqQ, hq⟩ := dmQN_spec hQ fv hv fv2 rv2
   have hdec := hT.dec
   simp only [Bool.and_eq_true] at hdec
   obtain ⟨fc, vc⟩ := of_decodes hdec.1.2
-  have hlo1 : |val (lfLoN P X)| ≤ 1 := by
+  have hlo1 : |val (lpnLo P X)| ≤ 1 := by
     rcases h.hs with ⟨-, l0, -⟩ | ⟨-, l1, -⟩
     · rw [l0]; norm_num
     · linarith only [l1, h.hsb]
@@ -256,15 +256,15 @@ theorem dmMainN_spec {e q4 : Bool} {P : LFWords} {L : ℝ} {lo : BitVec 64} {N :
   obtain ⟨c, hcd⟩ : ∃ c : ℝ, c = if e then 1 else (c0h : ℝ) := ⟨_, rfl⟩
   rw [← hcd] at hcL hc0' hc1'
   obtain ⟨-, -, -, hvM, -⟩ := dm_size h hL1 hL2 hcL hc0'
-  have hvc : |val (lfVN P X) * c| ≤ 1 := by
+  have hvc : |val (lpnV P X) * c| ≤ 1 := by
     rw [abs_mul, abs_of_nonneg hc0']
     have := mul_le_mul hv hc1' hc0' (by norm_num); linarith only [this]
   -- `d` is of order `2^-53`
   obtain ⟨-, -, hδ, rd, -⟩ := lfD_spec h (by norm_num) k1 k2 fT k3
   have bd2 : |val (lfD P X T)| ≤ 21 / 10 / 2 ^ 53 := by
-    have b : |val T / val X * (1 + val (lfVN P X))| ≤ 205 / 100 / 2 ^ 53 := by
+    have b : |val T / val X * (1 + val (lpnV P X))| ≤ 205 / 100 / 2 ^ 53 := by
       rw [abs_mul]
-      have h1 : |1 + val (lfVN P X)| ≤ 1006 / 1000 := by
+      have h1 : |1 + val (lpnV P X)| ≤ 1006 / 1000 := by
         obtain ⟨i1, i2⟩ := abs_le.1 hv
         rw [abs_le]; constructor <;> linarith only [i1, i2]
       have := mul_le_mul hδ h1 (abs_nonneg _) (by norm_num); linarith only [this]
@@ -279,40 +279,40 @@ theorem dmMainN_spec {e q4 : Bool} {P : LFWords} {L : ℝ} {lo : BitVec 64} {N :
     prod_add (e := e) h.flo fd fc vc hcd hlo1 hdc (by norm_num) (by norm_num)
   have ite0 : ∀ {y b : ℝ}, 0 ≤ y → y ≤ b → (if e then 0 else 1001 / 1000 * y) ≤ 1001 / 1000 * b := by
     intro y b h0 h1; split_ifs <;> linarith only [h0, h1]
-  have rh' : |val (dmHN e P X) - (val (lfSN P X) + val (lfVN P X) * c)| ≤
-      (if e then 1 else 4) / 2 ^ 53 * |val (lfSN P X) + val (lfVN P X) * c| + 1 / 2 ^ 198 := by
+  have rh' : |val (dmHN e P X) - (val (lpnS P X) + val (lpnV P X) * c)| ≤
+      (if e then 1 else 4) / 2 ^ 53 * |val (lpnS P X) + val (lpnV P X) * c| + 1 / 2 ^ 198 := by
     refine rh.trans ?_
     cases e
-    · simp only [Bool.false_eq_true, ↓reduceIte]; linarith only [hvM, abs_nonneg (val (lfSN P X) + val (lfVN P X) * c)]
+    · simp only [Bool.false_eq_true, ↓reduceIte]; linarith only [hvM, abs_nonneg (val (lpnS P X) + val (lpnV P X) * c)]
     · simp only [↓reduceIte]; linarith only
-  have r0' : |val (dmL0N e P X T) - (val (lfLoN P X) + val (lfD P X T) * c)| ≤
-      |val (lfLoN P X) + val (lfD P X T) * c| / 2 ^ 53 + 4 / 2 ^ 106 :=
+  have r0' : |val (dmL0N e P X T) - (val (lpnLo P X) + val (lfD P X T) * c)| ≤
+      |val (lpnLo P X) + val (lfD P X T) * c| / 2 ^ 53 + 4 / 2 ^ 106 :=
     by
     have := ite0 (abs_nonneg _) hdc
     linarith only [this, rl0]
   have hl0b : |val (dmL0N e P X T)| ≤ 3 := by
-    have b := abs_add_le (val (lfLoN P X)) (val (lfD P X T) * c)
-    have b2 := abs_sub_abs_le_abs_sub (val (dmL0N e P X T)) (val (lfLoN P X) + val (lfD P X T) * c)
+    have b := abs_add_le (val (lpnLo P X)) (val (lfD P X T) * c)
+    have b2 := abs_sub_abs_le_abs_sub (val (dmL0N e P X T)) (val (lpnLo P X) + val (lfD P X T) * c)
     linarith only [b, b2, r0', hlo1, hdc]
   have hhb : |val (dmHN e P X)| ≤ 1102 := by
-    have b := abs_add_le (val (lfSN P X)) (val (lfVN P X) * c)
-    have b2 := abs_sub_abs_le_abs_sub (val (dmHN e P X)) (val (lfSN P X) + val (lfVN P X) * c)
+    have b := abs_add_le (val (lpnS P X)) (val (lpnV P X) * c)
+    have b2 := abs_sub_abs_le_abs_sub (val (dmHN e P X)) (val (lpnS P X) + val (lpnV P X) * c)
     have b3 := ite0 (abs_nonneg _) hvc
     linarith only [b, b2, b3, rh, h.hsb, hvc]
   -- the tail
-  have bq : |val (lfVN P X * lfVN P X) * val (dmQN q4 P (lfVN P X) (lfVN P X * lfVN P X))| ≤ 78 / 100 := by
+  have bq : |val (lpnV P X * lpnV P X) * val (dmQN q4 P (lpnV P X) (lpnV P X * lpnV P X))| ≤ 78 / 100 := by
     rw [abs_mul]; have := mul_le_mul hv2 hq (abs_nonneg _) (by norm_num); linarith only [this]
   obtain ⟨fp, rp⟩ := lf_mul fv2 fq (by linarith only [bq])
   obtain ⟨ep, up⟩ := rp.abs_le le_rfl
-  have b5 := abs_add_le (val (lfVN P X * lfVN P X * dmQN q4 P (lfVN P X) (lfVN P X * lfVN P X)))
+  have b5 := abs_add_le (val (lpnV P X * lpnV P X * dmQN q4 P (lpnV P X) (lpnV P X * lpnV P X)))
     (val (dmL0N e P X T))
   obtain ⟨fl, rl⟩ := lf_add fp fl0 (by linarith only [b5, up, bq, hl0b])
   have hlb := (rl.abs_le (X := 4) (by linarith only [b5, up, bq, hl0b])).2
   refine dm_core h hL1 hL2 hcL hc0' hc1' hQ hΦ hN (by split_ifs <;> norm_num) k1 k2 fT k3 hT' h27
     rv2 hq hqQ fh fl rh' r0' ?_ ((abs_add_le _ _).trans (by linarith only [hlb, hhb]))
-  set p := val (lfVN P X * lfVN P X) * val (dmQN q4 P (lfVN P X) (lfVN P X * lfVN P X))
-  set y := val (lfVN P X * lfVN P X * dmQN q4 P (lfVN P X) (lfVN P X * lfVN P X))
-  set l := val (lfVN P X * lfVN P X * dmQN q4 P (lfVN P X) (lfVN P X * lfVN P X) + dmL0N e P X T)
+  set p := val (lpnV P X * lpnV P X) * val (dmQN q4 P (lpnV P X) (lpnV P X * lpnV P X))
+  set y := val (lpnV P X * lpnV P X * dmQN q4 P (lpnV P X) (lpnV P X * lpnV P X))
+  set l := val (lpnV P X * lpnV P X * dmQN q4 P (lpnV P X) (lpnV P X * lpnV P X) + dmL0N e P X T)
   rw [Rnd] at rl
   have a1 := abs_add_le (l - (y + val (dmL0N e P X T))) (y - p)
   rw [show l - (y + val (dmL0N e P X T)) + (y - p) = l - (p + val (dmL0N e P X T)) by ring] at a1

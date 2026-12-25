@@ -239,7 +239,7 @@ theorem lfDD_preV {P : LFWords} {κ : ℚ} {X T v s lo d1 : Binary64} {k : ℤ} 
     (hd1 : |val d1 - (-val v * val (lfD P X T) + val (lfD P X T))| ≤
       203 / 100 * |-val v * val (lfD P X T) + val (lfD P X T)| / 2 ^ 53 + 1 / 2 ^ 198)
     (hY0 : 1 / 2 ^ 27 ≤ |Y|) (hY : |Real.log (val X + val T) - Y| ≤ |Y| / 2 ^ 71) :
-    LFPre (lfG 1) κ v s v (lo + d1) Y := by
+    LFPreF (lfG 1) κ v s v (lo + d1) Y := by
   have hv := h.hv
   have fv := h.fv
   have hκ' : (κ : ℝ) ≤ 13 / 4 := by
@@ -348,7 +348,7 @@ theorem lfDD_pre {P : LFWords} {Llo Lhi ch cl c0h c0l κ : ℚ}
     (hX0 : 2 ^ (-1022 : ℤ) ≤ val X)
     (hX1 : val X ≤ 2 ^ (1020 : ℤ)) (hT : |val T| ≤ κ / 2 ^ 53 * val X)
     (hY0 : 1 / 2 ^ 27 ≤ |Y|) (hY : |Real.log (val X + val T) - Y| ≤ |Y| / 2 ^ 71) :
-    LFPre (lfG 1) κ (lfV P X) (lfS P X) (lfV P X) (lfDA P X T) Y := by
+    LFPreF (lfG 1) κ (lfV P X) (lfS P X) (lfV P X) (lfDA P X T) Y := by
   obtain ⟨k, r, h⟩ := lfRed_spec hI fX hX0
   have hκ' : (κ : ℝ) ≤ 13 / 4 := by
     have := (Rat.cast_le (K := ℝ)).2 hκ; push_cast at this; exact this

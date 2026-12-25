@@ -1,5 +1,5 @@
 /-
-The kernel `LK` (`Mathri.Log.F32.CR.LK.Fn`) with FMA or without (`Mathri.Log.LK.maM`), in any rounding mode:
+The kernel `LK` (`Mathri.Log.F32.CR.LK.Fn`) with FMA or without (`Mathri.Log.LK.lpMaM`), in any rounding mode:
 `kerM false` is `lkKerM`. `w = z·P[j] - λ` cancels, so without FMA its error is `2^-51` instead of a rounding
 of `w` itself, which is nothing against the bracket `2^-38`; the largest part is `E·(λ·log 2)`, near `2^10`,
 whose product rounds by up to `2^-42`. Proved for both: `r ≤ λ·log v ≤ r + 2^-38` with `3/2^44` to spare
@@ -23,12 +23,12 @@ section
 variable (nf : Bool) (m : Mode) (W : Words)
 
 /-- The polynomial `w + w²·(q0 + w·q1)`. -/
-def kerPM (w : Binary64) : Binary64 := maM nf m (mul64M m w w) (maM nf m w (f64w W.q1) (f64w W.q0)) w
+def kerPM (w : Binary64) : Binary64 := lpMaM nf m (mul64M m w w) (lpMaM nf m w (f64w W.q1) (f64w W.q0)) w
 
 /-- **The kernel.** -/
 def kerM (v : Binary64) : Binary64 :=
-  add64M m (maM nf m (cvt64M m (bits64 v >>> 52)) (f64w W.k) (tabAt W.tab (rowIx (bits64 v) ||| 1#32)))
-    (kerPM nf m W (maM nf m (sigF (bits64 v)) (tabAt W.tab (rowIx (bits64 v))) (f64w W.nlam)))
+  add64M m (lpMaM nf m (cvt64M m (bits64 v >>> 52)) (f64w W.k) (tabAt W.tab (rowIx (bits64 v) ||| 1#32)))
+    (kerPM nf m W (lpMaM nf m (sigF (bits64 v)) (tabAt W.tab (rowIx (bits64 v))) (f64w W.nlam)))
 
 end
 
@@ -36,22 +36,22 @@ end
 def kerIR (nf : Bool) (W : Words) {Γ : List Ty} (v : Exp Γ .f64) : Exp Γ .f64 :=
   .let_ (.bits64 v)
   (.let_ (.and (.trunc (.shr (v# 0) 43)) (.word 510#32))
-  (.let_ (maIR nf
+  (.let_ (lpMaIR nf
       (.ofBits64 (.or (.and (v# 1) (.word 0x000fffffffffffff#64)) (.word 0x3ff0000000000000#64)))
       (.ofBits64 (.table W.tab (v# 0))) (.f64 W.nlam))
     (.add64
-      (maIR nf (.cvt64 (.shr (v# 2) 52)) (.f64 W.k) (.ofBits64 (.table W.tab (.or (v# 1) (.word 1#32)))))
-      (maIR nf (.mul64 (v# 0) (v# 0)) (maIR nf (v# 0) (.f64 W.q1) (.f64 W.q0)) (v# 0)))))
+      (lpMaIR nf (.cvt64 (.shr (v# 2) 52)) (.f64 W.k) (.ofBits64 (.table W.tab (.or (v# 1) (.word 1#32)))))
+      (lpMaIR nf (.mul64 (v# 0) (v# 0)) (lpMaIR nf (v# 0) (.f64 W.q1) (.f64 W.q0)) (v# 0)))))
 
 theorem kerIR_evalM (nf : Bool) (m : Mode) (W : Words) {Γ : List Ty} (v : Exp Γ .f64) (ρ : Env Γ) :
     (kerIR nf W v).evalM m (fun w => ExecFloat.Binary.ofNatBits w) ρ =
       kerM nf m W (v.evalM m (fun w => ExecFloat.Binary.ofNatBits w) ρ) := by
-  simp only [kerIR, Exp.evalM, maIR_evalM, Env.get]
+  simp only [kerIR, Exp.evalM, lpMaIR_evalM, Env.get]
   rfl
 
 /-! ## The error -/
 
-/-- `rm_ma` with bounds on the sum and on the product. -/
+/-- `rm_lpMa` with bounds on the sum and on the product. -/
 private theorem ma_le {r z p B A : ℝ} (h : |r - z| ≤ (|z| + 101 / 100 * |p|) / 2 ^ 52 + 5 * η)
     (hz : |z| ≤ B) (hp : |p| ≤ A) : |r - z| ≤ (B + 101 / 100 * A) / 2 ^ 52 + 1 / 2 ^ 190 := by
   have hη := η_le
@@ -69,7 +69,7 @@ private theorem ker_w (nf : Bool) (m : Mode) {Z P N : Binary64} {lam r : ℝ} (l
     (hω : |val Z * r - 1| ≤ 1 / 509)
     (fP : Fin64 P) (hP : |val P - lam * r| ≤ 1 / 2 ^ 52)
     (fN : Fin64 N) (hN : |val N + lam| ≤ 1 / 2 ^ 52) :
-    Fin64 (maM nf m Z P N) ∧ |val (maM nf m Z P N) - lam * (val Z * r - 1)| ≤ 1 / 2 ^ 49 := by
+    Fin64 (lpMaM nf m Z P N) ∧ |val (lpMaM nf m Z P N) - lam * (val Z * r - 1)| ≤ 1 / 2 ^ 49 := by
   have hlr : lam * r ≤ 3 / 2 := by
     have := mul_le_mul_of_nonneg_left r1 l0.le; linarith only [this, l1]
   have hlr0 : 0 < lam * r := mul_pos l0 r0
@@ -78,7 +78,7 @@ private theorem ker_w (nf : Bool) (m : Mode) {Z P N : Binary64} {lam r : ℝ} (l
     rw [abs_le] at hP ⊢; constructor <;> linarith only [hP.1, hP.2, hlr, hlr0]
   have aN : |val N| ≤ 2 := by
     rw [abs_le] at hN ⊢; constructor <;> linarith only [hN.1, hN.2, l0, l1]
-  obtain ⟨f, e⟩ := rm_ma nf m fZ fP fN aZ aP aN (by norm_num)
+  obtain ⟨f, e⟩ := rm_lpMa nf m fZ fP fN aZ aP aN (by norm_num)
   refine ⟨f, ?_⟩
   have hd : |val Z * (val P - lam * r)| ≤ 2 * (1 / 2 ^ 52) := pm aZ hP
   have hl : |lam * (val Z * r - 1)| ≤ 3 / 2 * (1 / 509) :=
@@ -95,7 +95,7 @@ private theorem ker_w (nf : Bool) (m : Mode) {Z P N : Binary64} {lam r : ℝ} (l
       rw [abs_le] at hN ⊢; constructor <;> linarith only [hN.1, hN.2, l0, l1]
     linarith only [t, hzb, n]
   have h1 := ma_le e hzb hp
-  have t := abs_add_le (val (maM nf m Z P N) - (val Z * val P + val N))
+  have t := abs_add_le (val (lpMaM nf m Z P N) - (val Z * val P + val N))
     (val Z * val P + val N - lam * (val Z * r - 1))
   rw [sub_add_sub_cancel] at t
   linarith only [t, h1, hz]
@@ -160,7 +160,7 @@ private theorem ker_poly (nf : Bool) (m : Mode) {W : Words} {lam : ℝ} (h : OK 
     linarith only [this, k]
   have aw : |val w| ≤ 1 / 338 := (abs_le_of_sub hw).trans (by linarith only [pm al ho])
   obtain ⟨fs, es, -⟩ := rm_mul m fw fw aw aw (by norm_num)
-  obtain ⟨fq, eq⟩ := rm_ma nf m fw f1 f0 aw b1 b0 (by norm_num)
+  obtain ⟨fq, eq⟩ := rm_lpMa nf m fw f1 f0 aw b1 b0 (by norm_num)
   have pw := pm aw aw
   have pq := pm aw b1
   have es' := mul_le' es pw
@@ -168,10 +168,10 @@ private theorem ker_poly (nf : Bool) (m : Mode) {W : Words} {lam : ℝ} (h : OK 
     (abs_add_le _ _).trans (by linarith only [pq, b0])
   have eq' := ma_le eq zq pq
   set s := val (mul64M m w w)
-  set q := val (maM nf m w (f64w W.q1) (f64w W.q0))
+  set q := val (lpMaM nf m w (f64w W.q1) (f64w W.q0))
   have as' : |s| ≤ 1 / 50000 := (abs_le_of_sub es').trans (by linarith only [pw])
   have aq : |q| ≤ 4 := (abs_le_of_sub eq').trans (by linarith only [zq])
-  obtain ⟨fp, ep⟩ := rm_ma nf m fs fq fw as' aq aw (by norm_num)
+  obtain ⟨fp, ep⟩ := rm_lpMa nf m fs fq fw as' aq aw (by norm_num)
   have psq := pm as' aq
   have zp : |s * q + val w| ≤ 1 / 200 := (abs_add_le _ _).trans (by linarith only [psq, aw])
   have ep' := ma_le ep zp psq
@@ -182,7 +182,7 @@ private theorem ker_poly (nf : Bool) (m : Mode) {W : Words} {lam : ℝ} (h : OK 
   have hc := pm al (cubic_err ho)
   rw [mul_sub] at hc
   refine ⟨fp, ?_, (abs_le_of_sub ep').trans (by linarith only [zp])⟩
-  have hp : kerPM nf m W w = maM nf m (mul64M m w w) (maM nf m w (f64w W.q1) (f64w W.q0)) w := rfl
+  have hp : kerPM nf m W w = lpMaM nf m (mul64M m w w) (lpMaM nf m w (f64w W.q1) (f64w W.q0)) w := rfl
   rw [hp]
   rw [abs_le] at ep' hsq hn hc ⊢
   constructor <;> linarith only [ep'.1, ep'.2, hsq.1, hsq.2, hn.1, hn.2, hc.1, hc.2]
@@ -193,10 +193,10 @@ private theorem ker_T (nf : Bool) (m : Mode) {W : Words} {lam : ℝ} (h : OK lam
     (fL : Fin64 L)
     (hL : |val L - (-(lam * Real.log r) - 1023 * (lam * Real.log 2) - 1 / 2 ^ 39)| ≤ 1 / 2 ^ 43)
     (hr : |lam * Real.log r| ≤ 2) :
-    Fin64 (maM nf m A (f64w W.k) L) ∧
-      |val (maM nf m A (f64w W.k) L) -
+    Fin64 (lpMaM nf m A (f64w W.k) L) ∧
+      |val (lpMaM nf m A (f64w W.k) L) -
         (((E : ℝ) - 1023) * (lam * Real.log 2) - lam * Real.log r - 1 / 2 ^ 39)| ≤ 59 / 10 ^ 14 ∧
-      |val (maM nf m A (f64w W.k) L)| ≤ 170 := by
+      |val (lpMaM nf m A (f64w W.k) L)| ≤ 170 := by
   obtain ⟨l0, l1, -, ⟨fk, hk⟩, -, -, -, -⟩ := h
   have hln := Mathri.Real.log2_lt
   have hln0 := Mathri.Real.log2_pos
@@ -213,7 +213,7 @@ private theorem ker_T (nf : Bool) (m : Mode) {W : Words} {lam : ℝ} (h : OK lam
   have aL : |val L| ≤ 1100 := by
     rw [abs_le] at hL hr ⊢
     constructor <;> linarith only [hL.1, hL.2, hr.1, hr.2, c0, c1]
-  obtain ⟨f, e⟩ := rm_ma nf m fA fk fL aA aK aL (by norm_num)
+  obtain ⟨f, e⟩ := rm_lpMa nf m fA fk fL aA aK aL (by norm_num)
   have d1 : |(E : ℝ) * (val (f64w W.k) - c)| ≤ 1151 * (1 / 2 ^ 53) := pm (vA ▸ aA) hk
   have e0 : val A * val (f64w W.k) + val L - (((E : ℝ) - 1023) * c - lam * Real.log r - 1 / 2 ^ 39) =
       (E : ℝ) * (val (f64w W.k) - c) + (val L - (-(lam * Real.log r) - 1023 * c - 1 / 2 ^ 39)) := by
@@ -230,7 +230,7 @@ private theorem ker_T (nf : Bool) (m : Mode) {W : Words} {lam : ℝ} (h : OK lam
   have d4 : |val A * val (f64w W.k) + val L| ≤ 166 := (abs_le_of_sub d2).trans (by linarith only [d3])
   have h1 := ma_le e d4 (pm aA aK)
   refine ⟨f, ?_, (abs_le_of_sub h1).trans (by linarith only [d4])⟩
-  have t := abs_add_le (val (maM nf m A (f64w W.k) L) - (val A * val (f64w W.k) + val L))
+  have t := abs_add_le (val (lpMaM nf m A (f64w W.k) L) - (val A * val (f64w W.k) + val L))
     (val A * val (f64w W.k) + val L - (((E : ℝ) - 1023) * c - lam * Real.log r - 1 / 2 ^ 39))
   rw [sub_add_sub_cancel] at t
   linarith only [t, h1, d2]

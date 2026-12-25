@@ -6,7 +6,7 @@
     t = v·C0h
     a = fma(v, C0h, -t) + fma(v, C0l, fma(d1, C0h, lo))
 
-`lfDDg_pre`: these are what the end of the fast path (`Mathri.Log.LFPre`) asks for, when
+`lfDDg_pre`: these are what the end of the fast path (`Mathri.Log.LFPreF`) asks for, when
 `|log(X + T)| ≥ 2^-24`. `lfVV`, `lfVVg`: `v²` is at most `0.017·|s + t|·L`.
 -/
 module
@@ -212,7 +212,7 @@ theorem lfDDg_pre {P : LFWords} {L κ τ : ℝ} {Llo Lhi ch cl c0h c0l : ℚ}
     (hI : LFInst P L Llo Lhi ch cl c0h c0l) {X T : Binary64} (hτ : τ ≤ 13 / 4) (hτκ : τ ≤ κ * L)
     (fX : Fin64 X) (fT : Fin64 T) (hX0 : 2 ^ (-1022 : ℤ) ≤ val X) (hX1 : val X ≤ 2 ^ (1020 : ℤ))
     (hT : |val T| ≤ τ / 2 ^ 53 * val X) (hY0 : 1 / 2 ^ 24 ≤ |Real.log (val X + val T)|) :
-    LFPre (lfG L) κ (lfV P X) (lfS P X) (lfDT P X) (lfDAg P X T) (Real.log (val X + val T) / L) ∧
+    LFPreF (lfG L) κ (lfV P X) (lfS P X) (lfDT P X) (lfDAg P X T) (Real.log (val X + val T) / L) ∧
       val (lfV P X) * val (lfV P X) ≤ 17 / 1000 * (|val (lfS P X) + val (lfDT P X)| * L) := by
   obtain ⟨k, r, h⟩ := lfRed_spec hI fX hX0
   obtain ⟨hL1, hL2, -, -, -, -, -, hc, hcl, hc0, hc1⟩ := lfBase_spec hI.base hI.hL

@@ -8,7 +8,7 @@ round-to-nearest:
     lo = (float)(r - (w0 - 2^-38));  hi = (float)(r + w0)
 
 The ends are those of the middle `r + 2^-39` of the bracket and the half width `w0 - 2^-39`, so the
-test gives away the width of the bracket and `2^-10` of a unit, no more (`lkInEnds_spec`).
+test gives away the width of the bracket and `2^-10` of a unit, no more (`lpInEnds_spec`).
 -/
 module
 
@@ -30,21 +30,21 @@ namespace Mathri.Log.LK
 open Mathri.IR Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
 /-- `24·2^52 + δ·2^53` for `δ = 2^-10`. -/
-def wNbrLK : BitVec 64 := 0x0180080000000000#64
+def wNbrLP : BitVec 64 := 0x0180080000000000#64
 
 /-! ## The Lean model -/
 
 /-- The ends from the lower end `r` of the bracket. -/
-def lkInEnds (r : Binary64) : Binary32 × Binary32 :=
-  (rndF (r - (nbrHalf wNbrLK r - f64w wBr)), rndF (r + nbrHalf wNbrLK r))
+def lpInEnds (r : Binary64) : Binary32 × Binary32 :=
+  (rndF (r - (nbrHalf wNbrLP r - f64w wBr)), rndF (r + nbrHalf wNbrLP r))
 
 /-! ## The ends -/
 
 /-- **The ends of the bracket** enclose strictly when they pass the neighbour test. -/
-theorem lkInEnds_spec {r : Binary64} {Y : ℝ} (fr : Fin64 r) (hb : |val r| ≤ 180)
+theorem lpInEnds_spec {r : Binary64} {Y : ℝ} (fr : Fin64 r) (hb : |val r| ≤ 180)
     (h1 : val r + 1 / 2 ^ 43 ≤ Y) (h2 : Y ≤ val r + 1 / 2 ^ 38 - 1 / 2 ^ 43) (hY : 1 / 2 ^ 10 ≤ |Y|)
-    (ht : F32.nbrOK32 (lkInEnds r).1 (lkInEnds r).2) :
-    F32.EnclX (lkInEnds r).1 (lkInEnds r).2 Y := by
+    (ht : F32.nbrOK32 (lpInEnds r).1 (lpInEnds r).2) :
+    F32.EnclX (lpInEnds r).1 (lpInEnds r).2 Y := by
   have hr : 1 / 2 ^ 11 ≤ |val r| := by
     have := abs_sub_abs_le_abs_sub Y (val r)
     have h3 : |Y - val r| ≤ 1 / 2 ^ 38 := by rw [abs_le]; constructor <;> linarith only [h1, h2]
@@ -53,18 +53,18 @@ theorem lkInEnds_spec {r : Binary64} {Y : ℝ} (fr : Fin64 r) (hb : |val r| ≤ 
     have : (2 : ℝ) ^ (-900 : ℤ) ≤ 2 ^ (-11 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by norm_num)
     rw [show (2 : ℝ) ^ (-11 : ℤ) = 1 / 2 ^ 11 by norm_num] at this
     exact this.trans hr
-  obtain ⟨fw, i, vw, i1, i2⟩ := nbrHalf_spec' (k := 24) (by norm_num) (K := wNbrLK) (D := 2 ^ 43)
+  obtain ⟨fw, i, vw, i1, i2⟩ := nbrHalf_spec' (k := 24) (by norm_num) (K := wNbrLP) (D := 2 ^ 43)
     (by decide) (by norm_num) (by norm_num) fr h900
-  have vw' : val (nbrHalf wNbrLK r) = 2 ^ i * (1 - 1 / 2 ^ 10) := by rw [vw]; norm_num
+  have vw' : val (nbrHalf wNbrLP r) = 2 ^ i * (1 - 1 / 2 ^ 10) := by rw [vw]; norm_num
   have hq := two_zpow_pos i
   norm_num at i2
   have hq1 : 1 / 2 ^ 36 ≤ (2 : ℝ) ^ i := by linarith only [i2, hr]
   have hq2 : (2 : ℝ) ^ i ≤ 1 / 2 ^ 16 := by linarith only [i1, hb]
   obtain ⟨fB, vB⟩ := of_decodes (w := wBr) (q := 1 / 2 ^ 38) (by decide +kernel)
   push_cast at vB
-  unfold lkInEnds at ht ⊢
+  unfold lpInEnds at ht ⊢
   dsimp only at ht ⊢
-  set w := nbrHalf wNbrLK r
+  set w := nbrHalf wNbrLP r
   have bw : 0 ≤ val w ∧ val w ≤ 1 / 2 ^ 16 := by
     rw [vw']; constructor <;> linarith only [hq, hq2]
   have bB : val (f64w wBr) = 1 / 2 ^ 38 := vB
@@ -150,12 +150,12 @@ theorem lkInEnds_spec {r : Binary64} {Y : ℝ} (fr : Fin64 r) (hb : |val r| ≤ 
   · rw [sub_mul, one_mul, div_mul_cancel₀ _ hq.ne', vw']; linarith only [hq]
 
 /-- **The ends around `λ·log(1 + x)`**, from a bracket of the logarithm at `RN(1 + x)`. -/
-theorem lkInEnds_log {W : Words} {lam : ℝ} (h : OK lam W) {x : Binary32} {r : Binary64} (ht : opTest x = true)
+theorem lpInEnds_log {W : Words} {lam : ℝ} (h : OK lam W) {x : Binary32} {r : Binary64} (ht : opTest x = true)
     (fr : Fin64 r) (hb : |val r| ≤ 180)
     (k1 : val r + 3 / 2 ^ 44 ≤ lam * Real.log (val (opArg .nearest x)))
     (k2 : lam * Real.log (val (opArg .nearest x)) ≤ val r + 1 / 2 ^ 38 - 3 / 2 ^ 44)
-    (hn : F32.nbrOK32 (lkInEnds r).1 (lkInEnds r).2) :
-    F32.EnclX (lkInEnds r).1 (lkInEnds r).2 (lam * Real.log (1 + F32.val x)) := by
+    (hn : F32.nbrOK32 (lpInEnds r).1 (lpInEnds r).2) :
+    F32.EnclX (lpInEnds r).1 (lpInEnds r).2 (lam * Real.log (1 + F32.val x)) := by
   obtain ⟨fa, ea, a1, a2, h7⟩ := opArg_dom .nearest ht
   have h1 := (opTest_spec ht).2.1
   have hV : 0 < 1 + F32.val x := by linarith only [h1]
@@ -166,7 +166,7 @@ theorem lkInEnds_log {W : Words} {lam : ℝ} (h : OK lam W) {x : Binary32} {r : 
     have := mul_le_mul hl hn' (abs_nonneg _) (by norm_num)
     exact this.trans (by norm_num)
   obtain ⟨d1, d2⟩ := abs_le.1 hd
-  refine lkInEnds_spec fr hb (by linarith only [k1, d2]) (by linarith only [k2, d1]) ?_ hn
+  refine lpInEnds_spec fr hb (by linarith only [k1, d2]) (by linarith only [k2, d1]) ?_ hn
   have h8 := Mathri.Log1p.log1p_abs_ge h1 (by norm_num) h7 (by norm_num)
   rw [abs_mul, abs_of_pos (by linarith only [h.lam0] : 0 < lam)]
   have := mul_le_mul h.lam0 h8 (by norm_num) (by linarith only [h.lam0])

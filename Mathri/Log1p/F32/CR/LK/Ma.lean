@@ -2,7 +2,7 @@
 `a·b + c` in binary64, in any rounding mode, with one rounding (an FMA) or with two (a product and a sum,
 `nf`): what the arms of `log1pf`, `log2p1f` and `log10p1f` (`Mathri.Log1p.F32.CR.LK.Arms`) are written in, so
 that one proof covers the programs with FMA and without. Their brackets, `2^-38` and relative `2^-41`, leave
-room for the second rounding (`rm_ma`).
+room for the second rounding (`rm_lpMa`).
 -/
 module
 
@@ -17,21 +17,21 @@ namespace Mathri.Log.LK
 open Mathri.IR Mathri.F64 FloatLib.Floats
 
 /-- `a·b + c`. -/
-def maM (nf : Bool) (m : Mode) (a b c : Binary64) : Binary64 :=
+def lpMaM (nf : Bool) (m : Mode) (a b c : Binary64) : Binary64 :=
   if nf then add64M m (mul64M m a b) c else fma64M m a b c
 
-def maIR (nf : Bool) {Γ : List Ty} (a b c : Exp Γ .f64) : Exp Γ .f64 :=
+def lpMaIR (nf : Bool) {Γ : List Ty} (a b c : Exp Γ .f64) : Exp Γ .f64 :=
   if nf then .add64 (.mul64 a b) c else .fma64 a b c
 
-theorem maIR_evalM (nf : Bool) (m : Mode) (pool : Nat → Binary32) {Γ : List Ty} (a b c : Exp Γ .f64)
-    (ρ : Env Γ) : (maIR nf a b c).evalM m pool ρ =
-      maM nf m (a.evalM m pool ρ) (b.evalM m pool ρ) (c.evalM m pool ρ) := by
+theorem lpMaIR_evalM (nf : Bool) (m : Mode) (pool : Nat → Binary32) {Γ : List Ty} (a b c : Exp Γ .f64)
+    (ρ : Env Γ) : (lpMaIR nf a b c).evalM m pool ρ =
+      lpMaM nf m (a.evalM m pool ρ) (b.evalM m pool ρ) (c.evalM m pool ρ) := by
   cases nf <;> rfl
 
 /-- **The error**, of both. -/
-theorem rm_ma (nf : Bool) (m : Mode) {a b c : Binary64} {A B C : ℝ} (ha : Fin64 a) (hb : Fin64 b)
+theorem rm_lpMa (nf : Bool) (m : Mode) {a b c : Binary64} {A B C : ℝ} (ha : Fin64 a) (hb : Fin64 b)
     (hc : Fin64 c) (hA : |val a| ≤ A) (hB : |val b| ≤ B) (hC : |val c| ≤ C) (hAB : A * B + C ≤ 2 ^ 60) :
-    Fin64 (maM nf m a b c) ∧ |val (maM nf m a b c) - (val a * val b + val c)| ≤
+    Fin64 (lpMaM nf m a b c) ∧ |val (lpMaM nf m a b c) - (val a * val b + val c)| ≤
       (|val a * val b + val c| + 101 / 100 * |val a * val b|) / 2 ^ 52 + 5 * η := by
   have hC0 := (abs_nonneg _).trans hC
   have hη : 0 ≤ η := (zpow_pos (by norm_num) _).le
