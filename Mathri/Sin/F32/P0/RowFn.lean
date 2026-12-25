@@ -70,10 +70,10 @@ private theorem budget1 {y W V S C ρ R e : ℝ} (hC : |C| ≤ 1) (hV : V = S * 
     rw [show (2 : ℝ) ^ (-25 : ℤ) = 1 / 2 ^ 25 by norm_num]
     linarith only [h1, h2, hCR, t, w, hS, hρ, hV1, he]
 
-/-- **The cubic is faithful.** -/
-theorem kcub_ok : RowKerOK kcub 0 := by
+/-- **The cubic is faithful**, on operations with or without FMA. -/
+theorem cub_ok {k : BitVec 32 → Binary64 → Binary64} (hk : CubErr k) : RowKerOK k 0 := by
   intro i j R ρ V hj hi hR hRb hρ hV hWV hl h1
-  obtain ⟨kf, ke⟩ := kcub_err hi hj hR (hRb.trans (by norm_num))
+  obtain ⟨kf, ke⟩ := hk hi hj hR (hRb.trans (by norm_num))
   have hη : 20 * η ≤ 1 / 2 ^ 190 := by have := η_le; linarith only [this]
   have hφρ := phi_le14 (hρ.trans (by norm_num))
   have hφR := phi_le14 (hRb.trans (by norm_num))
@@ -86,13 +86,17 @@ theorem kcub_ok : RowKerOK kcub 0 := by
   rw [← Real.sin_add, ← mul_add] at q1
   have hb := budget1 (Real.abs_cos_le_one _) (by rw [← hV, mul_add, Real.sin_add]) ke hWV hφR q1 hφρ hη hl
     (hcl.imp_left fun ⟨_, _, a⟩ => a)
-  have hv : |val (kcub i R)| ≤ 2 ^ (127 : ℤ) := by
-    have a := abs_sub_abs_le_abs_sub (val (kcub i R)) (Real.sin (Real.pi * (j / 64 + val R)))
+  have hv : |val (k i R)| ≤ 2 ^ (127 : ℤ) := by
+    have a := abs_sub_abs_le_abs_sub (val (k i R)) (Real.sin (Real.pi * (j / 64 + val R)))
     have b := Real.abs_sin_le_one (Real.pi * (j / 64 + val R))
     have d := Real.abs_sin_le_one (Real.pi * (j / 64))
     refine le_trans ?_ (by norm_num : (3 : ℝ) ≤ 2 ^ (127 : ℤ))
     linarith only [a, b, d, q1, ke, hη]
   obtain ⟨f, v⟩ := rnd_spec kf hv
   exact ⟨f, by rw [Nat.cast_zero, zpow_zero, one_mul]; exact F32.faithful_of_le (by rw [v]) hb⟩
+
+theorem kcub_ok : RowKerOK kcub 0 := cub_ok kcub_err
+
+theorem kcubN_ok : RowKerOK kcubN 0 := cub_ok kcubN_err
 
 end Mathri.Sin.Row

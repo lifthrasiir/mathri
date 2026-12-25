@@ -16,13 +16,13 @@ namespace Mathri.Sin.F32.P0.GenScalar
 open Mathri.IR Mathri.Sin.Row
 
 /-- The program. -/
-def fn : Fn1 := ⟨"mathri_sinf_p0_scalar", rwIR kcubIR false false Mathri.NoFma.sinfP0.fn "sinf_p0_far"⟩
+def fn : Fn1 := ⟨"mathri_sinf_p0_scalar", rwIR false kcubIR false false Mathri.NoFma.sinfP0.fn "sinf_p0_far"⟩
 
 theorem sin_spec : SinSpecFull fn.run 0 := by
-  have e : fn.run = rwFn kcub false false Mathri.NoFma.sinfP0.fn.run :=
-    funext fun x => rwIR_eval (fun p i r ρ => kcubIR_eval p i r ρ) _ _ _ _ x
+  have e : fn.run = rwFn (rwRed false) kcub false false Mathri.NoFma.sinfP0.fn.run :=
+    funext fun x => rwIR_eval (fun p i r ρ => kcubIR_eval p i r ρ) _ _ _ _ _ x
   rw [e]
-  exact rwFn_sin (p := 0) kcub_ok Mathri.NoFma.sinfP0.sound (by norm_num)
+  exact rwFn_sin (rwRed_ok false) (p := 0) kcub_ok Mathri.NoFma.sinfP0.sound (by norm_num)
 
 def certified : CertifiedSinFull := ⟨fn, 0, "Mathri.Sin.F32.P0.GenScalar.sin_spec", sin_spec⟩
 

@@ -12,6 +12,7 @@ module
 public import Mathri.Sin.F32.CR.Row
 import Mathri.Sin.F32.CR.RowEnt
 import Mathri.Sin.F32.CR.RowKernel
+import Mathri.F64.Err
 import Mathri.Sin.F32.CR.Table
 import Mathri.Real.SinTaylor
 import Mathri.Real.CosTaylor
@@ -37,6 +38,23 @@ def kcubIR {Γ : List Ty} : Exp (.u32 :: .f64 :: Γ) .f64 :=
   (.let_ (.fma64 (cfIR (v# 1) 1#32) (v# 2) (cfIR (v# 1) 0#32))
   (.let_ (.fma64 (cfIR (v# 2) 3#32) (v# 3) (cfIR (v# 2) 2#32))
     (.fma64 (v# 0) (v# 2) (v# 1))))
+
+/-- The kernel without FMA. -/
+def kcubN (i8 : BitVec 32) (r : Binary64) : Binary64 :=
+  let r2 := r * r
+  let p01 := cf i8 1#32 * r + cf i8 0#32
+  let p23 := cf i8 3#32 * r + cf i8 2#32
+  p23 * r2 + p01
+
+/-- The kernel without FMA, in the same context. -/
+def kcubNIR {Γ : List Ty} : Exp (.u32 :: .f64 :: Γ) .f64 :=
+  .let_ (.mul64 (v# 1) (v# 1))
+  (.let_ (.add64 (.mul64 (cfIR (v# 1) 1#32) (v# 2)) (cfIR (v# 1) 0#32))
+  (.let_ (.add64 (.mul64 (cfIR (v# 2) 3#32) (v# 3)) (cfIR (v# 2) 2#32))
+    (.add64 (.mul64 (v# 0) (v# 2)) (v# 1))))
+
+theorem kcubNIR_eval {Γ : List Ty} (pool : Nat → Binary32) (i8 : BitVec 32) (r : Binary64)
+    (ρ : Env Γ) : kcubNIR.evalP pool (.cons i8 (.cons r ρ)) = kcubN i8 r := rfl
 
 theorem kcubIR_eval {Γ : List Ty} (pool : Nat → Binary32) (i8 : BitVec 32) (r : Binary64)
     (ρ : Env Γ) : kcubIR.evalP pool (.cons i8 (.cons r ρ)) = kcub i8 r := rfl
@@ -115,17 +133,42 @@ private theorem trunc_cub {S C φ : ℝ} (hφ : |φ| ≤ 0.02527) :
   refine le_trans (le_of_eq_of_le ?_ e3) (by linarith only [e1, e2])
   congr 1; ring
 
+/-- What `b·r + a` errs by, in one rounding or in two. -/
+def FmaErr (w b r a : ℝ) : Prop :=
+  |w - (b * r + a)| ≤ 1 / 2 ^ 53 * |b * r + a| + 1 / 2 ^ 52 * |b * r| + 3 * η
+
+/-- `b·r + a` of two rounded coefficients, by the bound `m·f`. -/
+private theorem pairW {a b A B r w f m : ℝ} (ha : |a - A| ≤ εc * |A|) (hb : |b - B| ≤ εc * |B|)
+    (hm : |A| + |B * r| ≤ m * f) (hw : FmaErr w b r a) :
+    |B * r + A| ≤ m * f ∧ |w - (B * r + A)| ≤ (4.01 / 2 ^ 53 * m) * f + 3 * η := by
+  have hεc : ((εc : ℚ) : ℝ) = 1001 / 1000 / 2 ^ 53 := by norm_num [εc]
+  rw [hεc] at ha hb
+  unfold FmaErr at hw
+  have h1 : |(b - B) * r| ≤ 1001 / 1000 / 2 ^ 53 * |B * r| := by
+    rw [abs_mul, abs_mul, ← mul_assoc]; exact mul_le_mul_of_nonneg_right hb (abs_nonneg _)
+  have h2 := abs_add_le ((b - B) * r) (a - A)
+  rw [show (b - B) * r + (a - A) = b * r + a - (B * r + A) by ring] at h2
+  have h3 := abs_add_le ((b - B) * r) (B * r)
+  rw [show (b - B) * r + B * r = b * r by ring] at h3
+  have g1 := abs_add_le (w - (b * r + a)) (b * r + a - (B * r + A))
+  have g2 := abs_add_le (b * r + a - (B * r + A)) (B * r + A)
+  rw [show w - (b * r + a) + (b * r + a - (B * r + A)) = w - (B * r + A) by ring] at g1
+  rw [show b * r + a - (B * r + A) + (B * r + A) = b * r + a by ring] at g2
+  have h4 := abs_add_le (B * r) A
+  exact ⟨by linarith only [h4, hm],
+    by linarith only [g1, g2, h1, h2, h3, h4, ha, hm, hw, abs_nonneg A, abs_nonneg (B * r)]⟩
+
 /-- **The error of the four operations** on real numbers (`row_err`). -/
-private theorem cub_err {S C r η : ℝ} (h1 : S ^ 2 + C ^ 2 = 1) (hS : S = 0 ∨ 0.04906 ≤ |S|)
-    (hr : |r| ≤ 1 / 2 ^ 7 + 1 / 4350) (hη0 : 0 ≤ η) (hη1 : η ≤ 1) {c : ℕ → ℝ}
+private theorem cub_err {S C r : ℝ} (h1 : S ^ 2 + C ^ 2 = 1) (hS : S = 0 ∨ 0.04906 ≤ |S|)
+    (hr : |r| ≤ 1 / 2 ^ 7 + 1 / 4350) {c : ℕ → ℝ}
     (hc : ∀ i < 8, |c i - coef S C i| ≤ εc * |coef S C i|) {r2 p01 p23 y : ℝ}
-    (k2 : |r2 - r * r| ≤ 1 / 2 ^ 53 * |r * r| + η)
-    (k01 : |p01 - (c 1 * r + c 0)| ≤ 1 / 2 ^ 53 * |c 1 * r + c 0| + η)
-    (k23 : |p23 - (c 3 * r + c 2)| ≤ 1 / 2 ^ 53 * |c 3 * r + c 2| + η)
-    (ky : |y - (p23 * r2 + p01)| ≤ 1 / 2 ^ 53 * |p23 * r2 + p01| + η) :
+    (k2 : |r2 - r * r| ≤ 1 / 2 ^ 53 * |r * r| + η) (k01 : FmaErr p01 (c 1) r (c 0))
+    (k23 : FmaErr p23 (c 3) r (c 2)) (ky : FmaErr y p23 r2 p01) :
     |y - (S * Real.cos (Real.pi * r) + C * Real.sin (Real.pi * r))| ≤
       1 / 2 ^ 48 * |S * Real.cos (Real.pi * r) + C * Real.sin (Real.pi * r)| + 20 * η +
         1.7e-8 * |S| + 3.4e-9 * |C * (Real.pi * r)| := by
+  have hη0 : 0 ≤ η := by positivity
+  have hη1 : η ≤ 1 / 2 ^ 60 := by have := η_le; linarith only [this]
   have hφ := phi_le14 hr
   obtain ⟨hSf, hCf⟩ := parts_le15 h1 hS (hφ.trans (by norm_num))
   have hf1 : |S * Real.cos (Real.pi * r) + C * Real.sin (Real.pi * r)| ≤ 1 := by
@@ -150,56 +193,98 @@ private theorem cub_err {S C r η : ℝ} (h1 : S ^ 2 + C ^ 2 = 1) (hS : S = 0 �
       abs_neg, abs_neg]
     linarith only [mul_f (by positivity) (by linarith only [hp2] : Real.pi ^ 2 / 2 ≤ 4.935) hSf,
       mul_f (by positivity) (by linarith only [hp2] : Real.pi ^ 2 / 6 ≤ 1.645) hCf, hf0]
-  obtain ⟨M01, g01⟩ := pair' (hc 0 (by norm_num)) (hc 1 (by norm_num)) m01 k01
-  obtain ⟨M23, g23⟩ := pair' (hc 2 (by norm_num)) (hc 3 (by norm_num)) m23 k23
+  obtain ⟨M01, g01⟩ := pairW (hc 0 (by norm_num)) (hc 1 (by norm_num)) m01 k01
+  obtain ⟨M23, g23⟩ := pairW (hc 2 (by norm_num)) (hc 3 (by norm_num)) m23 k23
   clear hc k01 k23 m01 m23 mul_f
   have R2 : |r * r| ≤ 6.5e-5 := by
     rw [abs_mul]
     calc |r| * |r| ≤ (1 / 2 ^ 7 + 1 / 4350) * (1 / 2 ^ 7 + 1 / 4350) :=
           mul_le_mul hr hr (abs_nonneg _) (by norm_num)
       _ ≤ _ := by norm_num
-  have e2 : |r2 - r * r| ≤ 1 / 2 ^ 66 + 1 * η := by linarith only [k2, R2]
+  have e2 : |r2 - r * r| ≤ 1 / 2 ^ 66 + η := by linarith only [k2, R2]
+  have a2 := abs_sub_abs_le_abs_sub r2 (r * r)
+  have A2 : |r2| ≤ 6.6e-5 := by linarith only [a2, e2, R2, hη1]
   have hF : (coef S C 3 * r + coef S C 2) * (r * r) + (coef S C 1 * r + coef S C 0) =
       S * (1 - (Real.pi * r) ^ 2 / 2) + C * (Real.pi * r) * (1 - (Real.pi * r) ^ 2 / 6) := by
     simp only [coef]; ring
-  have ML : |(coef S C 3 * r + coef S C 2) * (r * r) + (coef S C 1 * r + coef S C 0)| ≤ 4 * f := by
-    refine (abs_add_le _ _).trans ?_
+  set Q01 := coef S C 1 * r + coef S C 0
+  set Q23 := coef S C 3 * r + coef S C 2
+  -- the products
+  have d1 : |(p23 - Q23) * r2| ≤ (4.01 / 2 ^ 53 * 13 * f + 3 * η) * 6.6e-5 := by
+    rw [abs_mul]; exact mul_le_mul g23 A2 (abs_nonneg _) (by positivity)
+  have d2 : |Q23 * (r2 - r * r)| ≤ 13 / 2 ^ 66 * f + 13 * η := by
     rw [abs_mul]
-    linarith only [mul_le_mul M23 R2 (abs_nonneg _) (by positivity), M01, hf0]
-  have gy := step hf0 hf1 hη0 hη1 (by norm_num) M23 g23 R2 e2 g01 ML ky
-  have gy' := gy.trans (add_le_add (mul_le_mul_of_nonneg_right
-    (by norm_num : _ ≤ (1 / 2 ^ 48 : ℝ)) hf0)
-      (mul_le_mul_of_nonneg_right (by norm_num : _ ≤ (20 : ℝ)) hη0))
-  have b := abs_sub_le y ((coef S C 3 * r + coef S C 2) * (r * r) + (coef S C 1 * r + coef S C 0)) F
+    refine (mul_le_mul M23 e2 (abs_nonneg _) (by positivity)).trans ?_
+    linarith only [mul_le_mul_of_nonneg_right hf1 hη0]
+  have d3 : |Q23 * (r * r)| ≤ 13 * f * 6.5e-5 := by
+    rw [abs_mul]; exact mul_le_mul M23 R2 (abs_nonneg _) (by positivity)
+  have s1 := abs_add_three ((p23 - Q23) * r2) (Q23 * (r2 - r * r)) (Q23 * (r * r))
+  rw [show (p23 - Q23) * r2 + Q23 * (r2 - r * r) + Q23 * (r * r) = p23 * r2 by ring] at s1
+  have s2 := abs_add_le (p23 * r2) p01
+  have s3 := abs_sub_abs_le_abs_sub p01 Q01
+  have s4 := abs_add_three ((p23 - Q23) * r2) (Q23 * (r2 - r * r)) (p01 - Q01)
+  have s5 := abs_add_le (y - (p23 * r2 + p01)) ((p23 - Q23) * r2 + Q23 * (r2 - r * r) + (p01 - Q01))
+  rw [show y - (p23 * r2 + p01) + ((p23 - Q23) * r2 + Q23 * (r2 - r * r) + (p01 - Q01)) =
+    y - (Q23 * (r * r) + Q01) by ring] at s5
+  have b := abs_sub_le y (Q23 * (r * r) + Q01) F
   rw [← hF] at hT
-  linarith only [b, gy', hT]
+  unfold FmaErr at ky
+  linarith only [b, hT, ky, s1, s2, s3, s4, s5, d1, d2, d3, g01, M01, hf0, hη0]
 
-/-- **The kernel**: finite, its error against `sin(π(j/64 + r))`. -/
-theorem kcub_err {i8 : BitVec 32} {j : ℕ} (hi8 : i8.toNat = 8 * j) (hj : j < 128) {r : Binary64}
-    (hr : Fin64 r) (hrb : |val r| ≤ 1 / 2 ^ 7 + 1 / 4350) :
-    Fin64 (kcub i8 r) ∧ |val (kcub i8 r) - Real.sin (Real.pi * (j / 64 + val r))| ≤
+/-- What the kernel's error is: `sin(π(j/64 + r))` to `2^-48`, and the truncation. -/
+def CubErr (k : BitVec 32 → Binary64 → Binary64) : Prop :=
+  ∀ {i8 : BitVec 32} {j : ℕ}, i8.toNat = 8 * j → j < 128 → ∀ {r : Binary64}, Fin64 r →
+    |val r| ≤ 1 / 2 ^ 7 + 1 / 4350 →
+    Fin64 (k i8 r) ∧ |val (k i8 r) - Real.sin (Real.pi * (j / 64 + val r))| ≤
       1 / 2 ^ 48 * |Real.sin (Real.pi * (j / 64 + val r))| + 20 * η +
         1.7e-8 * |Real.sin (Real.pi * (j / 64))| +
-        3.4e-9 * |Real.cos (Real.pi * (j / 64)) * (Real.pi * val r)| := by
-  obtain ⟨hS, hT⟩ := row_spec hj
-  have hc : ∀ (b : BitVec 32) (i : ℕ), b.toNat = i → i < 8 → Fin64 (cf i8 b) ∧
+        3.4e-9 * |Real.cos (Real.pi * (j / 64)) * (Real.pi * val r)|
+
+/-- The coefficients of a row: finite, below `2^10`, and the words of `TS`. -/
+private theorem cf_facts {i8 : BitVec 32} {j : ℕ} (hi8 : i8.toNat = 8 * j) (hj : j < 128)
+    (b : BitVec 32) (i : ℕ) (hb : b.toNat = i) (hi : i < 8) : Fin64 (cf i8 b) ∧
       |val (cf i8 b)| ≤ 2 ^ 10 ∧ val (cf i8 b) =
         val (ExecFloat.Binary.ofNatBits (TS.getD (8 * j + i) 0).toNat : Binary64) := by
-    intro b i hb hi
-    obtain ⟨f, e⟩ := hT i hi
-    rw [cf_eq hi8 hb hj hi]
-    refine ⟨f, ?_, rfl⟩
-    have m := coef_le (Real.pi * (j / 64)) hi
-    have hε : ((εc : ℚ) : ℝ) ≤ 1 / 10 := by norm_num [εc]
-    have a := abs_sub_abs_le_abs_sub (val (ExecFloat.Binary.ofNatBits
-      (TS.getD (8 * j + i) 0).toNat : Binary64)) (coef (Real.sin (Real.pi * (j / 64)))
-        (Real.cos (Real.pi * (j / 64))) i)
-    have b := mul_le_mul hε m (abs_nonneg _) (by norm_num)
-    linarith only [a, b, e, m]
-  obtain ⟨f0, m0, v0⟩ := hc 0#32 0 rfl (by norm_num)
-  obtain ⟨f1, m1, v1⟩ := hc 1#32 1 rfl (by norm_num)
-  obtain ⟨f2, m2, v2⟩ := hc 2#32 2 rfl (by norm_num)
-  obtain ⟨f3, m3, v3⟩ := hc 3#32 3 rfl (by norm_num)
+  obtain ⟨f, e⟩ := (row_spec hj).2 i hi
+  rw [cf_eq hi8 hb hj hi]
+  refine ⟨f, ?_, rfl⟩
+  have m := coef_le (Real.pi * (j / 64)) hi
+  have hε : ((εc : ℚ) : ℝ) ≤ 1 / 10 := by norm_num [εc]
+  have a := abs_sub_abs_le_abs_sub (val (ExecFloat.Binary.ofNatBits
+    (TS.getD (8 * j + i) 0).toNat : Binary64)) (coef (Real.sin (Real.pi * (j / 64)))
+      (Real.cos (Real.pi * (j / 64))) i)
+  have b := mul_le_mul hε m (abs_nonneg _) (by norm_num)
+  linarith only [a, b, e, m]
+
+/-- The error of a kernel from those of its operations. -/
+private theorem cub_of {i8 : BitVec 32} {j : ℕ} (hi8 : i8.toNat = 8 * j) (hj : j < 128)
+    {r r2 p01 p23 y : ℝ} (hrb : |r| ≤ 1 / 2 ^ 7 + 1 / 4350)
+    (k2 : |r2 - r * r| ≤ 1 / 2 ^ 53 * |r * r| + η)
+    (k01 : FmaErr p01 (val (cf i8 1#32)) r (val (cf i8 0#32)))
+    (k23 : FmaErr p23 (val (cf i8 3#32)) r (val (cf i8 2#32))) (ky : FmaErr y p23 r2 p01) :
+    |y - Real.sin (Real.pi * (j / 64 + r))| ≤ 1 / 2 ^ 48 * |Real.sin (Real.pi * (j / 64 + r))| +
+      20 * η + 1.7e-8 * |Real.sin (Real.pi * (j / 64))| +
+        3.4e-9 * |Real.cos (Real.pi * (j / 64)) * (Real.pi * r)| := by
+  obtain ⟨hS, hT⟩ := row_spec hj
+  rw [(cf_facts hi8 hj 0#32 0 rfl (by norm_num)).2.2, (cf_facts hi8 hj 1#32 1 rfl (by norm_num)).2.2] at k01
+  rw [(cf_facts hi8 hj 2#32 2 rfl (by norm_num)).2.2, (cf_facts hi8 hj 3#32 3 rfl (by norm_num)).2.2] at k23
+  rw [mul_add, Real.sin_add]
+  exact cub_err (Real.sin_sq_add_cos_sq _) hS hrb
+    (c := fun i => val (ExecFloat.Binary.ofNatBits (TS.getD (8 * j + i) 0).toNat : Binary64))
+    (fun i hi => (hT i hi).2) k2 k01 k23 ky
+
+private theorem fmaErr_one {w b r a : ℝ} (h : |w - (b * r + a)| ≤ 1 / 2 ^ 53 * |b * r + a| + η) :
+    FmaErr w b r a := by
+  have hη0 : 0 ≤ η := by positivity
+  unfold FmaErr; linarith only [h, hη0, abs_nonneg (b * r)]
+
+/-- **The kernel**: finite, its error against `sin(π(j/64 + r))`. -/
+theorem kcub_err : CubErr kcub := by
+  intro i8 j hi8 hj r hr hrb
+  obtain ⟨f0, m0, -⟩ := cf_facts hi8 hj 0#32 0 rfl (by norm_num)
+  obtain ⟨f1, m1, -⟩ := cf_facts hi8 hj 1#32 1 rfl (by norm_num)
+  obtain ⟨f2, m2, -⟩ := cf_facts hi8 hj 2#32 2 rfl (by norm_num)
+  obtain ⟨f3, m3, -⟩ := cf_facts hi8 hj 3#32 3 rfl (by norm_num)
   have hr1 : |val r| ≤ 1 / 100 := hrb.trans (by norm_num)
   have hr1' : |val r| ≤ 1 := hr1.trans (by norm_num)
   obtain ⟨fr2, mr2, er2⟩ := mul_step hr hr hr1 hr1
@@ -207,14 +292,57 @@ theorem kcub_err {i8 : BitVec 32} {j : ℕ} (hi8 : i8.toNat = 8 * j) (hj : j < 1
   obtain ⟨g23, n23, e23⟩ := fma_step f3 hr f2 (k := 10) (by norm_num) m3 hr1' m2
   obtain ⟨gy, -, ey⟩ := fma_step g23 fr2 g01 (k := 12) (by norm_num) n23
     (mr2.trans (by norm_num)) n01
-  refine ⟨gy, ?_⟩
-  rw [mul_add, Real.sin_add]
-  rw [v0, v1] at e01
-  rw [v2, v3] at e23
-  exact cub_err (Real.sin_sq_add_cos_sq _) hS hrb (by positivity)
-    (zpow_le_one_of_nonpos₀ (by norm_num) (by norm_num))
-    (c := fun i => val (ExecFloat.Binary.ofNatBits (TS.getD (8 * j + i) 0).toNat : Binary64))
-    (fun i hi => (hT i hi).2) er2 e01 e23 ey
+  exact ⟨gy, cub_of hi8 hj hrb er2 (fmaErr_one e01) (fmaErr_one e23) (fmaErr_one ey)⟩
+
+/-- `b·r + a` in two roundings. -/
+private theorem mulAdd_step {b r a : Binary64} (fb : Fin64 b) (fr : Fin64 r) (fa : Fin64 a) {k : ℕ}
+    (hk : k ≤ 12) (hb : |val b| ≤ 2 ^ k) (hr : |val r| ≤ 1) (ha : |val a| ≤ 2 ^ k) :
+    Fin64 (b * r + a) ∧ |val (b * r + a)| ≤ 2 ^ (k + 2) ∧
+      FmaErr (val (b * r + a)) (val b) (val r) (val a) := by
+  have hη := η_le
+  have hη0 : 0 ≤ η := by positivity
+  have hu : u = 1 / 2 ^ 53 := by norm_num
+  have h1023 : (2 : ℝ) ^ 60 ≤ 2 ^ (1023 : ℤ) := by
+    rw [← zpow_natCast]; exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
+  have h2k : (2 : ℝ) ^ k ≤ 2 ^ 12 := pow_le_pow_right₀ (by norm_num) hk
+  have h2k1 : (1 : ℝ) ≤ 2 ^ k := one_le_pow₀ (by norm_num)
+  have hp : |val b * val r| ≤ 2 ^ k := by
+    rw [abs_mul]; exact (mul_le_mul hb hr (abs_nonneg _) (by positivity)).trans (mul_one _).le
+  have fp : Fin64 (b * r) := mul_fin fb fr (le_trans (by linarith only [hp, h2k]) h1023)
+  have ep := roundAt_err (val b * val r)
+  rw [← mul_val fp, hu] at ep
+  have p1 := abs_sub_abs_le_abs_sub (val (b * r)) (val b * val r)
+  have s1 := abs_add_le (val (b * r)) (val a)
+  have fs : Fin64 (b * r + a) := add_fin fp fa
+    (le_trans (by linarith only [s1, p1, ep, hp, ha, h2k, hη]) h1023)
+  have es := roundAt_err (val (b * r) + val a)
+  rw [← add_val fs, hu] at es
+  have s2 := abs_sub_abs_le_abs_sub (val (b * r + a)) (val (b * r) + val a)
+  have t1 := abs_add_le (val (b * r + a) - (val (b * r) + val a)) (val (b * r) - val b * val r)
+  rw [show val (b * r + a) - (val (b * r) + val a) + (val (b * r) - val b * val r) =
+    val (b * r + a) - (val b * val r + val a) by ring] at t1
+  have t2 := abs_add_le (val (b * r) - val b * val r) (val b * val r + val a)
+  rw [show val (b * r) - val b * val r + (val b * val r + val a) = val (b * r) + val a by ring] at t2
+  refine ⟨fs, ?_, ?_⟩
+  · rw [pow_add]; linarith only [s1, s2, p1, ep, es, hp, ha, h2k1, hη]
+  · unfold FmaErr
+    linarith only [t1, t2, ep, es, hη0, abs_nonneg (val b * val r)]
+
+/-- **The kernel without FMA** has the same bound. -/
+theorem kcubN_err : CubErr kcubN := by
+  intro i8 j hi8 hj r hr hrb
+  obtain ⟨f0, m0, -⟩ := cf_facts hi8 hj 0#32 0 rfl (by norm_num)
+  obtain ⟨f1, m1, -⟩ := cf_facts hi8 hj 1#32 1 rfl (by norm_num)
+  obtain ⟨f2, m2, -⟩ := cf_facts hi8 hj 2#32 2 rfl (by norm_num)
+  obtain ⟨f3, m3, -⟩ := cf_facts hi8 hj 3#32 3 rfl (by norm_num)
+  have hr1 : |val r| ≤ 1 / 100 := hrb.trans (by norm_num)
+  have hr1' : |val r| ≤ 1 := hr1.trans (by norm_num)
+  obtain ⟨fr2, mr2, er2⟩ := mul_step hr hr hr1 hr1
+  obtain ⟨g01, n01, e01⟩ := mulAdd_step f1 hr f0 (k := 10) (by norm_num) m1 hr1' m0
+  obtain ⟨g23, n23, e23⟩ := mulAdd_step f3 hr f2 (k := 10) (by norm_num) m3 hr1' m2
+  obtain ⟨gy, -, ey⟩ := mulAdd_step g23 fr2 g01 (k := 12) (by norm_num) n23
+    (mr2.trans (by norm_num)) n01
+  exact ⟨gy, cub_of hi8 hj hrb er2 e01 e23 ey⟩
 
 /-- The sines of the rows: 0 at `j = 0 mod 64`, `sin(π/64)`, or at least `sin(π/32)`. -/
 theorem sin_rows {j : ℕ} (hj : j < 128) :

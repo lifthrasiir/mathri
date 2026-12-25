@@ -15,13 +15,13 @@ namespace Mathri.Cos.F32.P3.GenScalar
 open Mathri.IR Mathri.Sin.Row
 
 /-- The program. -/
-def fn : Fn1 := ⟨"mathri_cosf_p3_scalar", rwIR kcubIR true true Gen.certified.fn "cosf_p3_full"⟩
+def fn : Fn1 := ⟨"mathri_cosf_p3_scalar", rwIR false kcubIR true true Gen.certified.fn "cosf_p3_full"⟩
 
 theorem cos_spec : CosSpecFull fn.run 3 := by
-  have e : fn.run = rwFn kcub true true Gen.certified.fn.run :=
-    funext fun x => rwIR_eval (fun p i r ρ => kcubIR_eval p i r ρ) _ _ _ _ x
+  have e : fn.run = rwFn (rwRed false) kcub true true Gen.certified.fn.run :=
+    funext fun x => rwIR_eval (fun p i r ρ => kcubIR_eval p i r ρ) _ _ _ _ _ x
   rw [e]
-  exact rwFn_cos (p := 3) (kcub_ok.mono (by norm_num)) true Gen.certified.sound (by norm_num)
+  exact rwFn_cos (rwRed_ok false) (p := 3) (kcub_ok.mono (by norm_num)) true Gen.certified.sound (by norm_num)
 
 def certified : CertifiedCosFull := ⟨fn, 3, "Mathri.Cos.F32.P3.GenScalar.cos_spec", cos_spec⟩
 

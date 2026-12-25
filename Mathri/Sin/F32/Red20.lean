@@ -49,6 +49,17 @@ private theorem pq_pi : |(qP : ℝ) + qQ - 1 / Real.pi| ≤ 1 / 2 ^ 109 ∧ |(qQ
     constructor <;> linarith only [h1, h2]
   · unfold qQ; push_cast; norm_num [abs_le]
 
+/-- What a reduction `R w x = (k0, r)` promises, `w` the word of `C = c/64`: `x/π = K/64 + ρ` with `K + c` the
+low bits of `k0`'s word, and `r` close to `ρ`. -/
+def RedOK (R : Nat → Binary32 → Binary64 × Binary64) : Prop :=
+  ∀ {w : ℕ} {c : ℤ}, Fin64 (ExecFloat.Binary.ofNatBits w : Binary64) →
+    val (ExecFloat.Binary.ofNatBits w : Binary64) = c / 64 → 6755399441055744 ≤ c → c ≤ 6755399441055776 →
+    ∀ {x : Binary32}, F32.Fin32 x → |F32.val x| < 1048576 →
+    ∃ K : ℤ, (ExecFloat.Binary.toNatBits (R w x).1 : ℤ) % 128 = (K + c) % 128 ∧ Fin64 (R w x).2 ∧
+      |F32.val x / Real.pi - K / 64| ≤ 1 / 2 ^ 7 + 1 / 2 ^ 30 ∧
+      |val (R w x).2 - (F32.val x / Real.pi - K / 64)| ≤
+        1 / 2 ^ 51 * |F32.val x / Real.pi - K / 64| + |F32.val x| / 2 ^ 100
+
 /-- **The reduction.** -/
 theorem red20 {w : ℕ} {c : ℤ} (hw : Fin64 (ExecFloat.Binary.ofNatBits w : Binary64))
     (vw : val (ExecFloat.Binary.ofNatBits w : Binary64) = c / 64)
@@ -205,5 +216,10 @@ theorem red20 {w : ℕ} {c : ℤ} (hw : Fin64 (ExecFloat.Binary.ofNatBits w : Bi
       rw [fma_exact fr (by rw [eb, h0, a0]; simpa using gz), eb, h0, a0]; simp
     have r0 : ρ = 0 := by rw [hρ, h0, hK0]; simp
     rw [b0, r0, h0]; simp
+
+/-- The reduction with FMA. -/
+def r20 (w : Nat) (x : Binary32) : Binary64 × Binary64 := (r20K w x, r20R w x)
+
+theorem r20_ok : RedOK r20 := fun hw vw h1 h2 _ hx hb => red20 hw vw h1 h2 hx hb
 
 end Mathri.Sin.Row
