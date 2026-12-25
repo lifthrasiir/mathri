@@ -156,7 +156,7 @@ def SameCell (z : Binary64) (F : ℝ) : Prop :=
     ∃ n, F32.g25 n < |val z| ∧ |val z| < F32.g25 (n + 1) ∧ F32.g25 n < |F| ∧ |F| < F32.g25 (n + 1)
 
 /-- A binary64 within `e·|F|` of `F`, `e < 1`, with a cell that holds `F` and `F ± e·|F|`. -/
-private theorem sameCell_of {z : Binary64} (hz : Fin64 z) {F e : ℝ} (hF : F ≠ 0) (he : e < 1)
+theorem sameCell_of {z : Binary64} (hz : Fin64 z) {F e : ℝ} (hF : F ≠ 0) (he : e < 1)
     (h : |val z - F| ≤ e * |F|) (hmax : |F| + e * |F| ≤ F32.maxR) {n : ℕ}
     (h1 : F32.g25 n < |F| - e * |F|) (h2 : |F| + e * |F| < F32.g25 (n + 1))
     (h3 : F32.g25 n < |F|) (h4 : |F| < F32.g25 (n + 1)) : SameCell z F := by
@@ -343,11 +343,11 @@ theorem gate_side {S : ℝ → ℝ} {B E : ℝ} (hR : ActReal S B E) (m : Mode) 
     · rw [g2, nF]; exact hF
 
 /-- A word below another: its magnitude below that word's value. -/
-private theorem abs_lt_word {x : Binary32} (hx : F32.Fin32 x) {c : ℕ} (hc : 2 ^ 23 ≤ c) {v : ℝ}
+theorem abs_lt_word {x : Binary32} (hx : F32.Fin32 x) {c : ℕ} (hc : 2 ^ 23 ≤ c) {v : ℝ}
     (hv : F32.wordAbs32 c = v) (h : ExecFloat.Binary.toNatBits x % 2 ^ 31 < c) : |F32.val x| < v :=
   hv ▸ (F32.word_cmp32 hx hc).1 h
 
-private theorem le_abs_word {x : Binary32} (hx : F32.Fin32 x) {c : ℕ} (hc : 2 ^ 23 ≤ c) {v : ℝ}
+theorem le_abs_word {x : Binary32} (hx : F32.Fin32 x) {c : ℕ} (hc : 2 ^ 23 ≤ c) {v : ℝ}
     (hv : F32.wordAbs32 c = v) (h : c ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31) :
     v ≤ |F32.val x| := by
   have hcmp := F32.word_cmp32 hx hc
@@ -532,13 +532,13 @@ theorem gate_cell {F S : ℝ → ℝ} (hF : ∀ x, F x = x * S x) {B E : ℝ} (h
 /-! ## The programs -/
 
 /-- `SameCell` gives the rounding in every mode. -/
-private theorem SameCell.isRound {z : Binary64} {F : ℝ} (h : SameCell z F) (m : Mode) :
+theorem SameCell.isRound {z : Binary64} {F : ℝ} (h : SameCell z F) (m : Mode) :
     F32.IsRound m F (rndM m z) := by
   obtain ⟨zf, z0, zs, zm, n, h1, h2, h3, h4⟩ := h
   exact F32.isRound_of_cell_signed m n zf z0 zs zm h1 h2 h3 h4
 
 /-- The zeros of a finite binary32. -/
-private theorem zero_cases {x : Binary32} (hx : F32.Fin32 x) (h0 : F32.val x = 0) :
+theorem zero_cases {x : Binary32} (hx : F32.Fin32 x) (h0 : F32.val x = 0) :
     x = ExecFloat.Binary.ofNatBits 0 ∨ x = ExecFloat.Binary.ofNatBits 0x80000000 := by
   have hw := F32.word_zero hx h0
   have hb := F32.bits32_lt x
@@ -674,7 +674,7 @@ private theorem w149_spec : (Fin64 (f64w w149) ∧ val (f64w w149) = 2 ^ (-149 :
     ⟨f2, by unfold f64w; rw [v2]; push_cast; norm_num⟩, ⟨f3, by unfold f64w; rw [v3]; norm_num⟩⟩
 
 /-- **The ends of a binary64 in the cell of `F`.** -/
-private theorem SameCell.ends {z : Binary64} {F : ℝ} (h : SameCell z F) (m : Mode) :
+theorem SameCell.ends {z : Binary64} {F : ℝ} (h : SameCell z F) (m : Mode) :
     F32.EnclX (gateEnds m z).1 (gateEnds m z).2.1 F := by
   obtain ⟨zf, z0, zs, zm, n, h1, h2, h3, h4⟩ := h
   obtain ⟨⟨f1, v1⟩, ⟨f2, v2⟩, ⟨f3, v3⟩⟩ := w149_spec
