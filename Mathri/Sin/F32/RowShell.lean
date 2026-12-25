@@ -1,12 +1,11 @@
 /-
 The shell of the scalar `sinf` and `cosf` at the `pN` tiers, around a kernel on the rows of `mathri_sinf_cr`
-(`Mathri.Sin.F32.CR.Row`), for `|x| < 2^20`:
+(`Mathri.Sin.F32.CR.Row`), for `2^-12 ≤ |x| < 2^20`:
 
     r, k0 = the reduction in binary64 (`Mathri.Sin.Row.red20`)
     y = (float)ker(bits(k0) mod 128, r)
-    sinf: x when |x| < 2^-12, by a select, else y
 
-and another whole program `g` beyond, by a call that is not cold. `RowKerOK` is what it asks of a kernel;
+and another whole program `g` elsewhere, by a call that is not cold: the tiny inputs return sooner there. `RowKerOK` is what it asks of a kernel;
 `rwFn_sin` and `rwFn_cos` are the promises.
 -/
 module
@@ -17,7 +16,6 @@ public import Mathri.Cos.Spec
 public import Mathri.Sin.F32.Red20
 public import Mathri.Sin.F32.CR.RowFn
 import Mathri.Sin.F32.P0.Row
-import Mathri.Sin.F32.CR.Tiny
 import Mathri.F32.EFT
 import Mathri.F32.Decode
 import Mathri.F32.Class
@@ -51,29 +49,31 @@ def rwW (x : Binary32) : BitVec 32 :=
 def rwY (ker : BitVec 32 → Binary64 → Binary64) (c : Bool) (x : Binary32) : Binary32 :=
   rndF (ker (rwI c x) (r20R (rwC c) x))
 
-/-- The whole function in round-to-nearest, with `g` beyond `2^20`. -/
-def rwFn (ker : BitVec 32 → Binary64 → Binary64) (c : Bool) (g : Binary32 → Binary32) (x : Binary32) :
-    Binary32 :=
-  if (rwW x).toNat < (0x49800000#32).toNat then
-    if c then rwY ker c x
-    else if (rwW x).toNat < (0x39800000#32).toNat then x else rwY ker c x
-  else g x
+/-- `2^-12`, or 0 where the fast path takes the tiny inputs too (`z`, for the cosine). -/
+def rwLo (z : Bool) : BitVec 32 := if z then 0#32 else 0x39800000#32
 
-/-- The end of the fast path, in the context `[y, i, r, k0, xd, x]`. -/
-def rwEnd (c : Bool) : Exp [.f32, .u32, .f64, .f64, .f64, .f32] .f32 :=
-  if c then v# 0
-  else .ite (.ult (.and (.bits (v# 5)) (.word 0x7fffffff#32)) (.word 0x39800000#32)) (v# 5) (v# 0)
+/-- `|x| < 2^20`, and `2^-12 ≤ |x|` without `z`, on the word. -/
+def rwIn (z : Bool) (x : Binary32) : Prop := (rwW x - rwLo z).toNat < (0x49800000#32 - rwLo z).toNat
+
+instance (z : Bool) (x : Binary32) : Decidable (rwIn z x) := by unfold rwIn; infer_instance
+
+/-- The whole function in round-to-nearest, with `g` out of that range. -/
+def rwFn (ker : BitVec 32 → Binary64 → Binary64) (c z : Bool) (g : Binary32 → Binary32) (x : Binary32) :
+    Binary32 :=
+  if rwIn z x then rwY ker c x else g x
 
 /-- The program in round-to-nearest, on a kernel with the row's first entry at variable 0 and `r` at 1. -/
-def rwIR (kerIR : {Γ : List Ty} → Exp (.u32 :: .f64 :: Γ) .f64) (c : Bool) (g : Fn1) (name : String) :
+def rwIR (kerIR : {Γ : List Ty} → Exp (.u32 :: .f64 :: Γ) .f64) (c z : Bool) (g : Fn1) (name : String) :
     Exp [.f32] .f32 :=
-  .ite (.expect (.ult (.and (.bits (v# 0)) (.word 0x7fffffff#32)) (.word 0x49800000#32)) true)
+  .ite (.expect (.ult (if z then .and (.bits (v# 0)) (.word 0x7fffffff#32)
+      else .isub (.and (.bits (v# 0)) (.word 0x7fffffff#32)) (.word (rwLo z)))
+      (.word (0x49800000#32 - rwLo z))) true)
     (.let_ (.ext (v# 0))
     (.let_ (.fma64 (v# 0) (.f64 0x3fd45f306dc9c883) (.f64 (rwC c)))
     (.let_ (.fma64 (v# 1) (.f64 0xbc76b01ec5417056)
       (.fma64 (v# 1) (.f64 0x3fd45f306dc9c883) (.sub64 (.f64 (rwC c)) (v# 0))))
     (.let_ (.shl (.and (.trunc (.bits64 (v# 1))) (.word 127#32)) 3)
-    (.let_ (.rnd kerIR) (rwEnd c))))))
+    (.rnd kerIR)))))
     (.call (ps := [.f32]) name .dontCare g.body (.tcons (v# 0) .tnil))
 
 /-- A kernel's term against its model. -/
@@ -83,13 +83,13 @@ def RowKerIR (kerIR : {Γ : List Ty} → Exp (.u32 :: .f64 :: Γ) .f64)
     kerIR.evalP pool (.cons i (.cons r ρ)) = ker i r
 
 theorem rwIR_eval {kerIR : {Γ : List Ty} → Exp (.u32 :: .f64 :: Γ) .f64}
-    {ker : BitVec 32 → Binary64 → Binary64} (hk : RowKerIR kerIR ker) (c : Bool) (g : Fn1) (name : String)
-    (x : Binary32) : (rwIR kerIR c g name).eval (.cons x .nil) = rwFn ker c g.run x := by
-  unfold Exp.eval rwIR rwFn rwEnd
-  cases c
+    {ker : BitVec 32 → Binary64 → Binary64} (hk : RowKerIR kerIR ker) (c z : Bool) (g : Fn1) (name : String)
+    (x : Binary32) : (rwIR kerIR c z g name).eval (.cons x .nil) = rwFn ker c z g.run x := by
+  unfold Exp.eval rwIR rwFn rwIn
+  cases z
   · simp only [Exp.evalP, Env.get, hk _ _ _ _, decide_eq_true_eq, Bool.false_eq_true, ite_false]
     rfl
-  · simp only [Exp.evalP, Env.get, hk _ _ _ _, decide_eq_true_eq, ite_true]
+  · simp only [Exp.evalP, Env.get, hk _ _ _ _, decide_eq_true_eq, ite_true, rwLo, BitVec.sub_zero]
     rfl
 
 /-! ## The value -/
@@ -98,19 +98,9 @@ private theorem rwW_toNat (x : Binary32) : (rwW x).toNat = ExecFloat.Binary.toNa
   rw [rwW, BitVec.toNat_and, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (F32.bits32_lt x),
     show (0x7fffffff#32).toNat = 2 ^ 31 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod]
 
-private theorem rwW_hi {x : Binary32} (h : (rwW x).toNat < (0x49800000#32).toNat) :
-    F32.Fin32 x ∧ |F32.val x| < 1048576 := by
-  rw [rwW_toNat, show (0x49800000#32).toNat = 0x49800000 from rfl] at h
-  have hx : F32.Fin32 x := F32.fin_of_magword (by omega)
-  have b := F32.word_cmp32 hx (c := 0x49800000) (by norm_num)
-  have e2 : F32.wordAbs32 0x49800000 = 1048576 := by norm_num [F32.wordAbs32]
-  rw [e2] at b
-  exact ⟨hx, b.1 h⟩
-
 private theorem rwW_lo {x : Binary32} (hx : F32.Fin32 x) :
-    ((rwW x).toNat < (0x39800000#32).toNat → |F32.val x| < 1 / 4096) ∧
-      (¬ (rwW x).toNat < (0x39800000#32).toNat → 1 / 4096 ≤ |F32.val x|) := by
-  rw [rwW_toNat, show (0x39800000#32).toNat = 0x39800000 from rfl]
+    (ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x39800000 → |F32.val x| < 1 / 4096) ∧
+      (¬ ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x39800000 → 1 / 4096 ≤ |F32.val x|) := by
   have a := F32.word_cmp32 hx (c := 0x39800000) (by norm_num)
   have e1 : F32.wordAbs32 0x39800000 = 1 / 4096 := by norm_num [F32.wordAbs32]
   rw [e1] at a
@@ -118,6 +108,25 @@ private theorem rwW_lo {x : Binary32} (hx : F32.Fin32 x) :
   rcases (not_lt.1 h).lt_or_eq with h | h
   · exact (a.2.2 h).le
   · exact (a.2.1 h.symm).ge
+
+private theorem rwW_in {z : Bool} {x : Binary32} (h : rwIn z x) :
+    F32.Fin32 x ∧ (z = false → 1 / 4096 ≤ |F32.val x|) ∧ |F32.val x| < 1048576 := by
+  have h' : ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x49800000 ∧
+      (z = false → 0x39800000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31) := by
+    unfold rwIn rwLo at h
+    cases z
+    · have h : (rwW x - 0x39800000#32).toNat < (0x10000000#32).toNat := h
+      rw [BitVec.toNat_sub, rwW_toNat, show (0x39800000#32).toNat = 0x39800000 from rfl,
+        show (0x10000000#32).toNat = 0x10000000 from rfl] at h
+      omega
+    · have h : (rwW x - 0#32).toNat < (0x49800000#32).toNat := h
+      rw [BitVec.sub_zero, rwW_toNat, show (0x49800000#32).toNat = 0x49800000 from rfl] at h
+      exact ⟨h, fun h => absurd h (by decide)⟩
+  have hx : F32.Fin32 x := F32.fin_of_magword (by omega)
+  have b := F32.word_cmp32 hx (c := 0x49800000) (by norm_num)
+  have e2 : F32.wordAbs32 0x49800000 = 1048576 := by norm_num [F32.wordAbs32]
+  rw [e2] at b
+  exact ⟨hx, fun hz => (rwW_lo hx).2 (not_lt.2 (h'.2 hz)), b.1 h'.1⟩
 
 private theorem rwC_dec (c : Bool) : Fin64 (ExecFloat.Binary.ofNatBits (rwC c) : Binary64) ∧
     val (ExecFloat.Binary.ofNatBits (rwC c) : Binary64) =
@@ -163,12 +172,12 @@ theorem rho_le {j : ℕ} (hj : j < 128) {ρ V : ℝ} (hφ : |Real.pi * ρ| ≤ 0
   · linarith only [q2.1, a, hφ]
 
 /-- **The fast path**, where the result is not tiny. -/
-theorem rwY_spec {ker : BitVec 32 → Binary64 → Binary64} {p : ℕ} (hk : RowKerOK ker p) {c : Bool}
-    {x : Binary32} (h : (rwW x).toNat < (0x49800000#32).toNat)
+theorem rwY_spec {ker : BitVec 32 → Binary64 → Binary64} {p : ℕ} (hk : RowKerOK ker p) {c z : Bool}
+    {x : Binary32} (h : rwIn z x)
     (hl : 1 / 2 ^ 32 ≤ |scR c (F32.val x)|) :
     F32.Fin32 (rwY ker c x) ∧
       |F32.val (rwY ker c x) - scR c (F32.val x)| ≤ 2 ^ (p : ℤ) * F32.ulp (scR c (F32.val x)) := by
-  obtain ⟨hx, hhi⟩ := rwW_hi h
+  obtain ⟨hx, -, hhi⟩ := rwW_in h
   obtain ⟨hC, vC⟩ := rwC_dec c
   obtain ⟨K, hw, hR, hρ, hRρ⟩ := red20 hC vC (by split_ifs <;> norm_num) (by split_ifs <;> norm_num) hx hhi
   set X := F32.val x
@@ -214,55 +223,47 @@ theorem rwY_spec {ker : BitVec 32 → Binary64 → Binary64} {p : ℕ} (hk : Row
 
 /-! ## The promises -/
 
-private theorem close_x {x : Binary32} (hx : F32.Fin32 x) (h : |F32.val x| < 1 / 4096) (p : ℕ) :
-    |F32.val x - Real.sin (F32.val x)| ≤ 2 ^ (p : ℤ) * F32.ulp (Real.sin (F32.val x)) := by
-  have h0 : |F32.val x - Real.sin (F32.val x)| ≤ F32.ulp (Real.sin (F32.val x)) := by
-    refine F32.faithful_of_le (z := Real.sin (F32.val x)) ?_ ?_
-    · by_cases h0 : F32.val x = 0
-      · rw [h0, Real.sin_zero, sub_self, abs_zero]; exact abs_nonneg _
-      · rw [roundAt_sin_tiny (F32.onGrid_val hx) h0 h]
-    · rw [sub_self, abs_zero]
-      linarith only [(mul_nonneg (by positivity : (0 : ℝ) ≤ 2 ^ (-24 : ℤ)) (abs_nonneg _)).trans
-        (F32.ulp_ge (Real.sin (F32.val x)))]
-  refine h0.trans (le_mul_of_one_le_left ((abs_nonneg _).trans h0) ?_)
-  rw [zpow_natCast]; exact one_le_pow₀ (by norm_num)
+private theorem rw_lower {z : Bool} {x : Binary32} (h : rwIn z x) :
+    (z = false → 1 / 2 ^ 32 ≤ |Real.sin (F32.val x)|) ∧ 1 / 2 ^ 32 ≤ |Real.cos (F32.val x)| := by
+  obtain ⟨hx, h1, h2⟩ := rwW_in h
+  have key : 1 / 4096 ≤ |F32.val x| →
+      1 / 2 ^ 32 ≤ |Real.sin (F32.val x)| ∧ 1 / 2 ^ 32 ≤ |Real.cos (F32.val x)| := fun h1 => by
+    have := Mathri.Tan.f32_sincos_lower (F32.onGrid_val hx) (by norm_num; exact h1)
+      (h2.trans_le (by norm_num))
+    exact ⟨this.1, this.2.1⟩
+  refine ⟨fun hz => (key (h1 hz)).1, ?_⟩
+  by_cases h' : ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x39800000
+  · have a := (rwW_lo hx).1 h'
+    have b := Real.one_sub_sq_div_two_le_cos (x := F32.val x)
+    have d : F32.val x ^ 2 ≤ 1 := by
+      rw [← sq_abs]; exact pow_le_one₀ (abs_nonneg _) (by linarith only [a])
+    exact le_trans (by linarith only [b, d]) (le_abs_self _)
+  · exact (key ((rwW_lo hx).2 h')).2
 
-private theorem big_not {x : Binary32} (hx : ¬ F32.Fin32 x) : ¬ (rwW x).toNat < (0x49800000#32).toNat :=
-  fun h => hx (rwW_hi h).1
+private theorem ulp_mono {p q : ℕ} (hq : q ≤ p) (y V : ℝ) (h : |y - V| ≤ 2 ^ (q : ℤ) * F32.ulp V) :
+    |y - V| ≤ 2 ^ (p : ℤ) * F32.ulp V :=
+  h.trans (mul_le_mul_of_nonneg_right (zpow_le_zpow_right₀ (by norm_num) (by exact_mod_cast hq))
+    ((mul_nonneg (by positivity : (0 : ℝ) ≤ 2 ^ (-24 : ℤ)) (abs_nonneg _)).trans (F32.ulp_ge V)))
 
-/-- **`sinf`**, over a slow path within `2^p` ulp. -/
-theorem rwFn_sin {ker : BitVec 32 → Binary64 → Binary64} {p : ℕ} (hk : RowKerOK ker p)
-    {g : Binary32 → Binary32} (hg : SinSpecFull g p) : SinSpecFull (rwFn ker false g) p := by
-  refine ⟨fun x hx => ?_, fun x hx => ?_, fun x hx h0 => ?_⟩ <;>
-    simp only [rwFn, Bool.false_eq_true, ite_false]
-  · split_ifs with h h'
-    · exact ⟨hx, close_x hx ((rwW_lo hx).1 h') p⟩
-    · exact rwY_spec (c := false) hk h (Mathri.Tan.f32_sincos_lower (F32.onGrid_val hx)
-        (by norm_num; exact (rwW_lo hx).2 h') ((rwW_hi h).2.trans_le (by norm_num))).1
-    · exact hg.1 x hx
-  · rw [ite_eq_right (big_not hx)]; exact hg.2.1 x hx
-  · split_ifs with h h'
-    · rfl
-    · have := (rwW_lo hx).2 h'; rw [h0, abs_zero] at this; norm_num at this
-    · exact hg.2.2 x hx h0
+/-- **`sinf`**, over another program within `2^p` ulp. -/
+theorem rwFn_sin {ker : BitVec 32 → Binary64 → Binary64} {p q : ℕ} (hk : RowKerOK ker p)
+    {g : Binary32 → Binary32} (hg : SinSpecFull g q) (hq : q ≤ p) : SinSpecFull (rwFn ker false false g) p := by
+  refine ⟨fun x hx => ?_, fun x hx => ?_, fun x hx h0 => ?_⟩ <;> unfold rwFn <;> split_ifs with h
+  · exact rwY_spec (c := false) hk h ((rw_lower h).1 rfl)
+  · exact ⟨(hg.1 x hx).1, ulp_mono hq _ _ (hg.1 x hx).2⟩
+  · exact absurd (rwW_in h).1 hx
+  · exact hg.2.1 x hx
+  · have := (rwW_in h).2.1 rfl; rw [h0, abs_zero] at this; norm_num at this
+  · exact hg.2.2 x hx h0
 
-/-- **`cosf`**, over a slow path within `2^p` ulp. -/
-theorem rwFn_cos {ker : BitVec 32 → Binary64 → Binary64} {p : ℕ} (hk : RowKerOK ker p)
-    {g : Binary32 → Binary32} (hg : Mathri.Cos.CosSpecFull g p) :
-    Mathri.Cos.CosSpecFull (rwFn ker true g) p := by
-  refine ⟨fun x hx => ?_, fun x hx => ?_⟩ <;> simp only [rwFn, ite_true]
-  · split_ifs with h
-    · refine rwY_spec (c := true) hk h ?_
-      change _ ≤ |Real.cos (F32.val x)|
-      by_cases h' : (rwW x).toNat < (0x39800000#32).toNat
-      · have a := (rwW_lo hx).1 h'
-        have b := Real.one_sub_sq_div_two_le_cos (x := F32.val x)
-        have d : F32.val x ^ 2 ≤ 1 := by
-          rw [← sq_abs]; exact pow_le_one₀ (abs_nonneg _) (by linarith only [a])
-        exact le_trans (by linarith only [b, d]) (le_abs_self _)
-      · exact (Mathri.Tan.f32_sincos_lower (F32.onGrid_val hx)
-          (by norm_num; exact (rwW_lo hx).2 h') ((rwW_hi h).2.trans_le (by norm_num))).2.1
-    · exact hg.1 x hx
-  · rw [ite_eq_right (big_not hx)]; exact hg.2 x hx
+/-- **`cosf`**, over another program within `2^p` ulp. -/
+theorem rwFn_cos {ker : BitVec 32 → Binary64 → Binary64} {p q : ℕ} (hk : RowKerOK ker p) (z : Bool)
+    {g : Binary32 → Binary32} (hg : Mathri.Cos.CosSpecFull g q) (hq : q ≤ p) :
+    Mathri.Cos.CosSpecFull (rwFn ker true z g) p := by
+  refine ⟨fun x hx => ?_, fun x hx => ?_⟩ <;> unfold rwFn <;> split_ifs with h
+  · exact rwY_spec (c := true) hk h (rw_lower h).2
+  · exact ⟨(hg.1 x hx).1, ulp_mono hq _ _ (hg.1 x hx).2⟩
+  · exact absurd (rwW_in h).1 hx
+  · exact hg.2 x hx
 
 end Mathri.Sin.Row
