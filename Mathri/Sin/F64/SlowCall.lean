@@ -19,16 +19,16 @@ open Mathri.IR FloatLib.Floats
 variable {Γ : List Ty}
 
 def warmD (f : Fn1D) (name : String) (x : Exp Γ .f64) : Exp Γ .f64 :=
-  .call (ps := [.f64]) name .dontCare f.body (.tcons x .tnil)
+  .call (ps := [.f64]) name .dontCare f.body (.tcons x .tnil) (params := ["x"])
 
 def retryD (f : Fn1D) (name : String) (x : Exp Γ .f64) : Exp Γ .f64 :=
-  .call (ps := [.f64]) (name ++ "_retry") .cold (warmD f name (v# 0)) (.tcons x .tnil)
+  .call (ps := [.f64]) (name ++ "_retry") .cold (warmD f name (v# 0)) (.tcons x .tnil) (params := ["x"])
 
 def warmDI (f : Fn1DI) (name : String) (x : Exp Γ .f64) : Exp Γ (.tup [.f64, .f64]) :=
-  .call (ps := [.f64]) name .dontCare f.body (.tcons x .tnil)
+  .call (ps := [.f64]) name .dontCare f.body (.tcons x .tnil) (params := ["x"])
 
 def retryDI (f : Fn1DI) (name : String) (x : Exp Γ .f64) : Exp Γ (.tup [.f64, .f64]) :=
-  .call (ps := [.f64]) (name ++ "_retry") .cold (warmDI f name (v# 0)) (.tcons x .tnil)
+  .call (ps := [.f64]) (name ++ "_retry") .cold (warmDI f name (v# 0)) (.tcons x .tnil) (params := ["x"])
 
 theorem warmD_eval (f : Fn1D) (n : String) (x : Exp Γ .f64) (ρ : Env Γ) :
     (warmD f n x).evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ =

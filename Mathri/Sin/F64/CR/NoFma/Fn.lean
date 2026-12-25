@@ -67,7 +67,7 @@ def nfCRIRG (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64)
               (.word (0x7ff0000000000000#64)))
             (v# 0)
             (.note (.rem "The test failed: the accurate path, in integer arithmetic.")
-              (.let_ "" (v# 2) acc)))))
+              (.let_ "x1" (v# 2) acc)))))
       (.note (.rem "\nInfinity or NaN: the result is NaN.")
         (.flag .invalid (v# 2) (.ofBits64 (.word (0x7ff8000000000000#64)))))))
 

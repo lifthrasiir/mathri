@@ -36,10 +36,12 @@ def scInFn (c : Bool) (g : Binary32 → Binary32 × Binary32) (x : Binary32) : B
 /-- The program in round-to-nearest. -/
 def scInIR (c : Bool) (g : Fn1I) (cold : String) : Exp [.f32] (.tup [.f32, .f32]) :=
   .ite (.expect (inRangeIR (v# 0)) true)
-    (.let_ "" (.fma (v# 0) (.f32 0x3ea2f983) (.f32 (scC c)))
-    (.let_ "" (redIR (scC c))
-    (.let_ "" (.shl (.and (.bits (v# 1)) (.word 127#32)) 3)
-    (.let_ "" ksinIR
+    (.note (.rem "x/pi (+ 1/2 for cos) = kf - C + r; the low bits of kf hold it in steps of 1/64.") <|
+     .let_ "kf" (.fma (v# 0) (.f32 0x3ea2f983) (.f32 (scC c)))
+    (.let_ "r" (redIR (scC c))
+    (.let_ "i8" (.shl (.and (.bits (v# 1)) (.word 127#32)) 3)
+    (.note (.rem "sin(pi*(j/64 + r)) from row j, then the floats on both sides of y, or the cold call.") <|
+     .let_ "y" ksinIR
     (nbrF32IR nbrK .zero (g.cold cold (v# 7)))))))
     (g.cold cold (v# 0))
 

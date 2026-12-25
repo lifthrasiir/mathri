@@ -33,7 +33,7 @@ def sinQKIR {Γ : List Ty} (wMH wONE sc : Nat) (scs : List Nat) (cc : Nat) (ccs 
       (.fma (.mul (.f32 wMH) (v# 2)) (v# 0) (v# 2))))
   (.note (.rem "cos: H = 1 - z/2, then z^2*Q(z) - hi*lo and the rounding error of H.") <|
   .let_ "c" (.let_ "H" (.fma (v# 1) (.f32 wMH) (.f32 wONE))
-      (.add (v# 0) (.fma (.mul (v# 2) (v# 2)) (.let_ "" (v# 2) (hornerIR cc ccs))
+      (.add (v# 0) (.fma (.mul (v# 2) (v# 2)) (.let_ "z1" (v# 2) (hornerIR cc ccs))
         (.fma (.neg (v# 5)) (v# 4) (.fma (v# 2) (.f32 wMH) (.sub (.f32 wONE) (v# 0)))))))
   (.note (.rem "Quadrant: bit 0 of q takes sin or cos (a select), bit 1 flips the sign.") <|
   .let_ "y" (.ite (.ult (.and (v# 3) (.word 1#32)) (.word 1#32)) (v# 1) (v# 0))

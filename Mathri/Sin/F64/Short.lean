@@ -99,7 +99,7 @@ def shCall {Γ : List Ty} (kname : String)
     (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64) (i : Exp Γ .u32)
     (kf rh : Exp Γ .f64) : Exp Γ .f64 :=
   .call (ps := [.u32, .f64, .f64]) kname .hot (kerIR (Γ := []))
-    (.tcons i (.tcons kf (.tcons rh .tnil)))
+    (.tcons i (.tcons kf (.tcons rh .tnil))) (params := ["i", "kf", "rh"])
 
 theorem shCall_eval {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64}
     {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (hk : D1KerIR kerIR ker) {Γ : List Ty}
@@ -116,13 +116,15 @@ theorem shCall_eval {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ)
 def shIR (lo : BitVec 64) (off : BitVec 32) (kname : String)
     (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64) (sname : String)
     (slow : Exp [.f64] .f64) : Exp [.f64] .f64 :=
-  .let_ "" (.and (.bits64 (v# 0)) (.word (0x7fffffffffffffff#64)))
+  .note (.rem "One short path for |x| from the first bound to 2^20, the whole program for any other x.") <|
+  .let_ "ax" (.and (.bits64 (v# 0)) (.word (0x7fffffffffffffff#64)))
   (.ite (.expect (.ult (.isub (v# 0) (.word lo)) (.word (wShHi - lo))) true)
-    (.let_ "" (.fma64 (v# 1) (.f64 wMK) (.f64 wC))
-    (.let_ "" (.sub64 (v# 0) (.f64 wC))
-    (.let_ "" (.fma64 (v# 0) (.f64 wNP1) (v# 3))
+    (.note (.rem "kf = round(x*128/pi), its low bits in kf0; rh = x - kf*P1, exactly, P1 the head of pi/128.") <|
+     .let_ "kf0" (.fma64 (v# 1) (.f64 wMK) (.f64 wC))
+    (.let_ "kf" (.sub64 (v# 0) (.f64 wC))
+    (.let_ "rh" (.fma64 (v# 0) (.f64 wNP1) (v# 3))
       (shCall kname kerIR (shIdx off (.trunc (.bits64 (v# 2)))) (v# 1) (v# 0)))))
-    (.call (ps := [.f64]) sname .dontCare slow (.tcons (v# 1) .tnil)))
+    (.call (ps := [.f64]) sname .dontCare slow (.tcons (v# 1) .tnil) (params := ["x"])))
 
 /-- The function. -/
 def shFn (name : String) (lo : BitVec 64) (off : BitVec 32) (kname : String)

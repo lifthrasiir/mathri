@@ -116,12 +116,16 @@ theorem c64FastZT_spec {cw : Binary64 → Binary64 × Binary64 × Binary64}
 
 /-- The kernel as a program, in the context `[rl, rh, i, …]`. -/
 def c64FKerZTIR (ws : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: .f64 :: .u32 :: Γ) .f64 :=
-  .unpack (c64FKPIR ws)
-  (.let_ "" (.add64 (v# 1) (v# 0))
-  (.let_ "" (.add64 (.sub64 (v# 2) (v# 0)) (v# 1))
-  (.let_ "" (.bits64 (v# 0))
-  (.let_ "" (.bits64 (v# 2))
-    (.ite (.ult (.and (.bits64 (.mul64 (v# 5) (.f64 wZ69))) (.word 0x7fffffffffffffff#64))
+  .note (.rem "h + l ~ sin x, then the truncation with a tighter bound than the first kernel.") <|
+  .unpack (names := ["h", "l"]) (c64FKPIR ws)
+  (.note (.rem "y = RN(h + l), and d = (h - y) + l is the rest.") <|
+   .let_ "y" (.add64 (v# 1) (v# 0))
+  (.let_ "d" (.add64 (.sub64 (v# 2) (v# 0)) (v# 1))
+  (.let_ "wd" (.bits64 (v# 0))
+  (.let_ "wy" (.bits64 (v# 2))
+    (.note (.rem "|d| above the error bound: y, or its neighbor toward zero if d points there, is the") <|
+     .note (.rem "truncated result. Else NaN: the test failed.") <|
+     .ite (.ult (.and (.bits64 (.mul64 (v# 5) (.f64 wZ69))) (.word 0x7fffffffffffffff#64))
         (.and (v# 1) (.word 0x7fffffffffffffff#64)))
       (.ofBits64 (.isub (v# 0) (.shr (.xor (v# 1) (v# 0)) 63)))
       (.ofBits64 (.word 0x7ff8000000000000#64)))))))

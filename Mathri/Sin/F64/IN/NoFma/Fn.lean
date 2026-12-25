@@ -46,12 +46,16 @@ theorem nfKerZP_ok {ws : List (BitVec 64)} (hk : C64NfKerPOK (c64FKPN true ws)) 
 
 /-- The pair kernel of `sin_in`. In the context `[rl, rh, i, …]`. -/
 def nfKerZPIR (ws : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: .f64 :: .u32 :: Γ) .f64 :=
-  .unpack (nfFKPIR ws)
-  (.let_ "" (.add64 (v# 1) (v# 0))
-  (.let_ "" (.add64 (.sub64 (v# 2) (v# 0)) (v# 1))
-  (.let_ "" (.bits64 (v# 0))
-  (.let_ "" (.bits64 (v# 2))
-    (.ite (.ult (.and (.bits64 (.mul64 (v# 5) (.f64 wE88))) (.word 0x7fffffffffffffff#64))
+  .note (.rem "h + l ~ sin x without FMA.") <|
+  .unpack (names := ["h", "l"]) (nfFKPIR ws)
+  (.note (.rem "y = RN(h + l), and d = (h - y) + l is the rest.") <|
+   .let_ "y" (.add64 (v# 1) (v# 0))
+  (.let_ "d" (.add64 (.sub64 (v# 2) (v# 0)) (v# 1))
+  (.let_ "wd" (.bits64 (v# 0))
+  (.let_ "wy" (.bits64 (v# 2))
+    (.note (.rem "|d| above the error bound: y, or its neighbor toward zero if d points there, is the") <|
+     .note (.rem "truncated result. Else NaN: the test failed.") <|
+     .ite (.ult (.and (.bits64 (.mul64 (v# 5) (.f64 wE88))) (.word 0x7fffffffffffffff#64))
         (.and (v# 1) (.word 0x7fffffffffffffff#64)))
       (.ofBits64 (.isub (v# 0) (.shr (.xor (v# 1) (v# 0)) 63)))
       (.ofBits64 (.word 0x7ff8000000000000#64)))))))
