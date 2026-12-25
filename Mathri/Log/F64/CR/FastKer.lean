@@ -21,10 +21,6 @@ set_option exponentiation.threshold 2000
 
 /-! ## The Lean model -/
 
-/-- `h` and `l` from `v`, `s`, `t` and `a`. -/
-noncomputable def lfHL (P : LFWords) (v s t a : Binary64) : Binary64 × Binary64 :=
-  (s + t, lfL P v (v * v) (((s - (s + t)) + t) + a))
-
 /-- `t`: `v`, or its product by the head of `1/log b`. -/
 def lfT (e : Bool) (P : LFWords) (x : Binary64) : Binary64 :=
   if e then lfV P x else lfV P x * d64 P.c0h
