@@ -85,7 +85,8 @@ def sinhInQFn (f : Bool) (T : List (BitVec 64)) (slow : Fn1DI) (slowName name : 
   ⟨name, quickShellIR wQuickLoS wWideHi
     (.let_ "l" (absIR64 (v# 0)) (wKerIR f true T
       -- h': [h', l, h, S, …, x]
-      (.let_ "hp" (.ofBits64 (.xor (.bits64 (v# 1)) (.and (.bits64 (v# 20)) (.word wSgn64))))
+      (.note (.rem "the sign of x to h and l; then the ends, unless h + l is too near a double") <|
+      .let_ "hp" (.ofBits64 (.xor (.bits64 (v# 1)) (.and (.bits64 (v# 20)) (.word wSgn64))))
       -- l': [l', h', l, h, S, …, x]
       (.let_ "lp" (.ofBits64 (.xor (.bits64 (v# 1)) (.and (.bits64 (v# 21)) (.word wSgn64))))
       -- g: [g, l', h', l, h, S, …, x]
@@ -97,11 +98,11 @@ def sinhInQFn (f : Bool) (T : List (BitVec 64)) (slow : Fn1DI) (slowName name : 
 /-- `cosh_in`. -/
 def coshInQFn (f : Bool) (T : List (BitVec 64)) (slow : Fn1DI) (slowName name : String) : Fn1DI :=
   ⟨name, quickShellIR wQuickLoC wWideHi
-    (.let_ "" (absIR64 (v# 0)) (wKerIR f false T
+    (.note (.rem "the ends of h + l, unless it is too near a double") <| .let_ "a" (absIR64 (v# 0)) (wKerIR f false T
       (nbrABIR (wNbrC f) (.succ .zero) (.succ .zero) .zero (slow.cold slowName (v# 23)))))
     (.ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word wQuickLoC))
-      (.let_ "" (.ofBits64 (.word 0x3ff0000000000000#64))
-        (.let_ "" (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64)) endsSIR))
+      (.note (.rem "tiny |x|: cosh x lies just above 1") <| .let_ "one" (.ofBits64 (.word 0x3ff0000000000000#64))
+        (.let_ "ax" (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64)) endsSIR))
       (slow.far slowName (v# 0)))⟩
 
 theorem sinhInQFn_run (f : Bool) (T : List (BitVec 64)) (slow : Fn1DI) (slowName name : String) (x : Binary64) :

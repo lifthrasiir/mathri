@@ -107,7 +107,7 @@ def thaIR (E : E64eWords) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
       (.fma64 (v# 0) (.f64 wTC15) (.f64 wTC13)) (.f64 wTC11)) (.f64 wTC9)) (.f64 wTC7))
       (.f64 wTC5)) (.f64 wTC3))
     -- [l, a', h, z, a, …]: fixDD(a, a·(z·h))
-    (.let_ "" (v# 2) (.let_ "l" (.mul64 (v# 3) (.mul64 (v# 2) (v# 1))) fixIR))))
+    (.let_ "hh" (v# 2) (.let_ "l" (.mul64 (v# 3) (.mul64 (v# 2) (v# 1))) fixIR))))
     -- [na, a, …], then [sb, fl, th, na, a, …]: the kernel on -(a + a)
     (.note (.rem "a >= 1/8: tanh a = (1/2 - e^-2a / 2) / (1/2 + e^-2a / 2); exp kernel on -2a") <|
     .let_ "na" (.neg64 (.add64 (v# 0) (v# 0)))
@@ -139,7 +139,7 @@ def thaIR (E : E64eWords) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
     -- r: [r, q0, dl, dh, nl, nh, …]
     (.let_ "r" (.fma64 (.neg64 (v# 0)) (v# 2) (v# 4))
     -- [ql, q0', r, q0, dl, dh, nl, …]: fixDD(q0, ql)
-    (.let_ "" (v# 1) (.let_ "ql" (.div64 (.add64 (v# 1) (.sub64 (v# 5) (.mul64 (v# 2) (v# 3))))
+    (.let_ "hh" (v# 1) (.let_ "ql" (.div64 (.add64 (v# 1) (.sub64 (v# 5) (.mul64 (v# 2) (v# 3))))
       (v# 4)) fixIR))))))))))))))))
   -- the sign of x: [r, a, ax, ux, x]
     (.note (.rem "restore the sign of x") <|

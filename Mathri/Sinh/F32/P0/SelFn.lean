@@ -100,6 +100,7 @@ abbrev Ctx : List Ty := [.f64, .f64, .f64, .f64, .f64, .f64, .f64, .u64, .f64, .
 /-- The kernel where `ok` (on `[ax, x]`), then `k`. -/
 def kerIR {τ : Ty} (ok : Exp [.u32, .f32] .bool) (k : Exp Ctx τ) : Exp [.f32] τ :=
   -- ax: [ax, x], d: [d, ax, x], s: [s, d, ax, x], r: [r, s, d, ax, x]
+  .note (.rem "|x| = d where the kernel applies, else 1: d = k log2 + r, tp = 2^k/2, tm = 2^-k/2") <|
   .let_ "ax" (.and (.bits (v# 0)) (.word 0x7fffffff#32))
   (.let_ "d" (.ite ok (.ext (v# 1)) (.f64 wOne))
   (.let_ "s" (.fma64 (v# 0) (.f64 wInv) (.f64 wSH))
@@ -109,29 +110,32 @@ def kerIR {τ : Ty} (ok : Exp [.u32, .f32] .bool) (k : Exp Ctx τ) : Exp [.f32] 
   (.let_ "tp" (.ofBits64 (.iadd (.word 0x3fe0000000000000#64) (v# 0)))
   (.let_ "tm" (.ofBits64 (.isub (.word 0x3fe0000000000000#64) (v# 1)))
   -- A: [A, tm, tp, u, r, s, d, ax, x], B: [B, A, tm, tp, u, r, s, d, ax, x]
-  (.let_ "A" (.add64 (v# 1) (v# 0))
+  (.note (.rem "A = tp + tm and B = tp - tm; S = sinh r and C = cosh r - 1 by polynomials in w = r^2") <|
+  .let_ "A" (.add64 (v# 1) (v# 0))
   (.let_ "B" (.sub64 (v# 2) (v# 1))
   -- w: [w, B, A, …, r, s, d, ax, x], S: [S, w, B, A, …], C: [C, S, w, B, A, tm, tp, u, r, s, d, ax, x]
   (.let_ "w" (.mul64 (v# 5) (v# 5))
-  (.let_ "" (.fma64 (.mul64 (v# 6) (v# 0)) (.fma64 (v# 0) (.f64 wS5) (.f64 wS3)) (v# 6))
-  (.let_ "" (.mul64 (v# 1) (.fma64 (v# 1) (.fma64 (v# 1) (.f64 wC6) (.f64 wC4)) (.f64 wC2)))
+  (.let_ "S" (.fma64 (.mul64 (v# 6) (v# 0)) (.fma64 (v# 0) (.f64 wS5) (.f64 wS3)) (v# 6))
+  (.let_ "C" (.mul64 (v# 1) (.fma64 (v# 1) (.fma64 (v# 1) (.f64 wC6) (.f64 wC4)) (.f64 wC2)))
     k)))))))))))
 
 /-- `sinhf`. -/
 def sinhFn (name : String) : Fn1 :=
   ⟨name, kerIR (.ult (.isub (v# 0) (.word wLo)) (.word (wOv - wLo)))
     -- y: [y, C, …], b: [b, y, …], o: [o, b, y, C, …, ax, x]
-    (.let_ "y" (.rnd (.fma64 (v# 4) (v# 1) (.fma64 (v# 3) (v# 0) (v# 3))))
-    (.let_ "" (.mul (.ite (.ult (v# 12) (.word wOv)) (.f32 wSm) (v# 13)) (.f32 wUp))
-    (.let_ "" (.ite (.ult (v# 13) (.word wLo)) (v# 14) (v# 0))
+    (.note (.rem "y = B + B C + A S; o: x itself if tiny, else overflow, infinity or NaN") <|
+    .let_ "y" (.rnd (.fma64 (v# 4) (v# 1) (.fma64 (v# 3) (v# 0) (v# 3))))
+    (.let_ "b" (.mul (.ite (.ult (v# 12) (.word wOv)) (.f32 wSm) (v# 13)) (.f32 wUp))
+    (.let_ "o" (.ite (.ult (v# 13) (.word wLo)) (v# 14) (v# 0))
       (.ite (.ult (.isub (v# 14) (.word wLo)) (.word (wOv - wLo))) (v# 2) (v# 0)))))⟩
 
 /-- `coshf`. -/
 def coshFn (name : String) : Fn1 :=
   ⟨name, kerIR (.ult (v# 0) (.word wOv))
     -- y: [y, C, …], b: [b, y, C, …, ax, x]
-    (.let_ "y" (.rnd (.fma64 (v# 3) (v# 1) (.fma64 (v# 4) (v# 0) (v# 4))))
-    (.let_ "" (.ofBits (.and (.bits (.mul (.ite (.ult (.isub (v# 12) (.word 1#32)) (.word (wOv - 1#32)))
+    (.note (.rem "y = A + A C + B S; b: overflow, infinity or NaN") <|
+    .let_ "y" (.rnd (.fma64 (v# 3) (v# 1) (.fma64 (v# 4) (v# 0) (v# 4))))
+    (.let_ "b" (.ofBits (.and (.bits (.mul (.ite (.ult (.isub (v# 12) (.word 1#32)) (.word (wOv - 1#32)))
         (.f32 wSm) (v# 13)) (.f32 wUp))) (.word 0x7fffffff#32)))
       (.ite (.ult (v# 13) (.word wOv)) (v# 1) (v# 0))))⟩
 

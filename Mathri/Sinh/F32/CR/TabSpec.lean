@@ -126,7 +126,7 @@ def maskIR (R : Range) : Exp [.u32, .f32] .f32 := .ite (rangeIR R) (v# 1) (.f32 
 /-- One kernel, on the `x` of `maskIR` in variable 0, and `els` outside its range. -/
 def maskBranchIR (R : Range) (ker : Exp [.f32, .u32, .f32] .f64) (els : Exp [.u32, .f32] .f32) :
     Exp [.u32, .f32] .f32 :=
-  .ite (.expect (rangeIR R) true) (.rnd (.let_ "" (maskIR R) ker)) els
+  .ite (.expect (rangeIR R) true) (.rnd (.let_ "xm" (maskIR R) ker)) els
 
 private theorem maskBranchIR_evalM (m : Mode) {R : Range} (hR : R.mask = 0)
     {ker : Exp [.f32, .u32, .f32] .f64} {K : Binary32 → Binary64}
@@ -144,22 +144,24 @@ private theorem maskBranchIR_evalM (m : Mode) {R : Range} (hR : R.mask = 0)
 
 /-- `bigIR` on the `x` of variable 0. -/
 def bigMIR (cosh : Bool) : Exp [.f32, .u32, .f32] .f64 :=
-  .let_ "" (.call (ps := [.f32, .u32]) "expf_kernel" .hot Mathri.Exp.Tab.kIR
+  .note (.rem "E = e^|x|, scaled; the result is E/2 -+ 1/(2 E)") <|
+  .let_ "E" (.call (ps := [.f32, .u32]) (params := ["a", "ux"]) "expf_kernel" .hot Mathri.Exp.Tab.kIR
     (.tcons (.abs (v# 0)) (.tcons (v# 1) .tnil)))
   (if cosh then .add64 (.mul64 (.f64 wHalf) (v# 0)) (.div64 (.f64 wHalf) (v# 0))
-  else .let_ "" (.ofBits64 (.table "" halfT (.shr (.bits (v# 1)) 31)))
+  else .let_ "h" (.ofBits64 (.table "" halfT (.shr (.bits (v# 1)) 31)))
     (.sub64 (.mul64 (v# 0) (v# 1)) (.div64 (v# 0) (v# 1))))
 
 private theorem bigMIR_evalM (cosh : Bool) (m : Mode) (y : Binary32) (ux : BitVec 32) (x : Binary32) :
     (bigMIR cosh).evalM m (fun w => ExecFloat.Binary.ofNatBits w)
       (.cons y (.cons ux (.cons x .nil))) = bigF cosh m y := by
-  have h : (Exp.call (Γ := [.f32, .u32, .f32]) (ps := [.f32, .u32]) "expf_kernel" .hot
+  have h : (Exp.call (Γ := [.f32, .u32, .f32]) (ps := [.f32, .u32])
+      (params := ["a", "ux"]) "expf_kernel" .hot
       Mathri.Exp.Tab.kIR (.tcons (.abs (v# 0)) (.tcons (v# 1) .tnil))).evalM m
         (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons ux (.cons x .nil))) =
       Mathri.Exp.Tab.kF m (ExecFloat.Binary.abs y) :=
     Mathri.Exp.Tab.kIR_evalM m ux (ExecFloat.Binary.abs y)
   unfold bigMIR bigF
-  rw [Exp.evalM, h]
+  rw [Exp.evalM, Exp.evalM, h]
   generalize Mathri.Exp.Tab.kF m (ExecFloat.Binary.abs y) = e
   cases cosh <;> rfl
 
@@ -190,7 +192,8 @@ noncomputable def smallArmF (cosh : Bool) (m : Mode) (els : Binary32 → Binary3
 def smallArmIR (cosh : Bool) (els : Exp [.u32, .f32] .f32) : Exp [.u32, .f32] .f32 :=
   .ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word wSmallHi))
     -- r: [r, ux, x]
-    (.rnd (.let_ "r" (.ext (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word wSmallHi)) (v# 1)
+    (.rnd (.note (.rem "Small |x|: the Taylor polynomial, in binary64.") <|
+    .let_ "r" (.ext (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word wSmallHi)) (v# 1)
         (.f32 0x3b800000)))
     (if cosh then
       .ite (.ult (.isub (.and (v# 1) (.word 0x7fffffff#32)) (.word 1#32)) (.word 0x397fffff#32))
@@ -201,7 +204,7 @@ def smallArmIR (cosh : Bool) (els : Exp [.u32, .f32] .f32) : Exp [.u32, .f32] .f
     else
       .ite (.ult (.and (v# 1) (.word 0x7fffffff#32)) (.word 0x39800000#32))
         (.mul64 (v# 0) (.f64 wHUp))
-        (.let_ "" (.mul64 (v# 0) (v# 0))
+        (.let_ "z" (.mul64 (v# 0) (v# 0))
           (.fma64 (v# 1) (.fma64 (v# 0) (.fma64 (v# 0) (.f64 wG1) (.f64 wG0)) (.f64 wBias)) (v# 1))))))
     els
 
@@ -219,7 +222,7 @@ private theorem smallArmIR_evalM (cosh : Bool) (m : Mode) {els : Exp [.u32, .f32
 
 /-- The program; `slow` as a function that is not cold (`Mathri.IR.Fn1.far`). -/
 def hypFn (T : List (BitVec 64)) (cosh : Bool) (slow : Fn1) (name : String) : Fn1 :=
-  ⟨name, .let_ "" (.bits (v# 0)) (branchIR range (hypIR T cosh) (maskBranchIR rangeB (bigMIR cosh)
+  ⟨name, .let_ "ux" (.bits (v# 0)) (branchIR range (hypIR T cosh) (maskBranchIR rangeB (bigMIR cosh)
     (smallArmIR cosh (slow.far (slow.name.drop 7).toString (v# 1)))))⟩
 
 private theorem hypFn_runM (T : List (BitVec 64)) (cosh : Bool) (slow : Fn1) (name : String)

@@ -93,13 +93,13 @@ def shaIR (E : E64eWords) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
       (.f64 wS3d))
     -- [l, h, q, s, a, …]
     (.note (.rem "faithful end of the double-double (a, a s q)") <|
-    .let_ "" (v# 2) (.let_ "l" (.mul64 (v# 3) (.mul64 (v# 2) (v# 1))) fixIR))))
+    .let_ "h" (v# 2) (.let_ "l" (.mul64 (v# 3) (.mul64 (v# 2) (v# 1))) fixIR))))
     -- [sb, fl, th, a, …]
     (.note (.rem "a >= 1/8: exp kernel on a, (th + fl) 2^ie ~ e^a") <|
     withKer E
     (.note (.rem "a > 22: e^-a is below 2^-63 e^a, so sinh a ~ e^a / 2") <|
     .ite (.lt64 (.f64 wT22) (v# 3))
-      (.mul64 (scaleIR (.let_ "" (v# 2) (.let_ "" (v# 2) fixIR)) (v# 0)) (.f64 wHalfC))
+      (.mul64 (scaleIR (.let_ "h" (v# 2) (.let_ "l" (v# 2) fixIR)) (v# 0)) (.f64 wHalfC))
     -- na: [na, sb, fl, th, a, …]
     (.note (.rem "1/8 <= a <= 22: (e^a - e^-a) / 2; second kernel on -a") <|
     .let_ "na" (.neg64 (v# 3))
@@ -118,7 +118,7 @@ def shaIR (E : E64eWords) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
     (.let_ "e" (.sub64 (.sub64 (v# 9) (v# 0)) (v# 1))
     -- l: [l, e, h, N, D, sb2, fl2, th2, na, sb, fl, th, …]
     (.let_ "l" (.add64 (.fma64 (.neg64 (v# 5)) (v# 3) (v# 9)) (v# 0))
-      (.mul64 (scaleIR (.let_ "" (v# 2) (.let_ "" (v# 1) fixIR)) (v# 9)) (.f64 wHalfC))))))))))))
+      (.mul64 (scaleIR (.let_ "hh" (v# 2) (.let_ "ll" (v# 1) fixIR)) (v# 9)) (.f64 wHalfC))))))))))))
   -- the sign of x: [r, a, ax, ux, x]
     (.note (.rem "restore the sign of x") <|
     .ite (.ult (v# 3) (.word wSignB)) (v# 0) (.neg64 (v# 0)))))))

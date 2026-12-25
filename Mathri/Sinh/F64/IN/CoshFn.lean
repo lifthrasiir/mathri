@@ -141,7 +141,7 @@ def hardZ (l : List (ℕ × ℕ × ℕ)) : List (ℕ × ℕ) := l.map fun h => (
 /-- The accurate path of `cosh_in` on `[ax, y, a, ax, ux, x]`: the exceptions, then
 `cosh_accurate_in`. -/
 def chInAccIR (I : ℕ) (D : A64Data) : Exp [.u64, .f64, .f64, .u64, .u64, .f64] .f64 :=
-  .let_ "" (.var .zero) (excIR (.word 0#64) (hardZ Mathri.TMD.coshInHard) (chAccInCall I D _))
+  .let_ "w" (.var .zero) (excIR (.word 0#64) (hardZ Mathri.TMD.coshInHard) (chAccInCall I D _))
 
 /-- `2^-26`. -/
 def wTinyIn64 : BitVec 64 := 0x3e50000000000000#64
@@ -149,7 +149,7 @@ def wTinyIn64 : BitVec 64 := 0x3e50000000000000#64
 /-- `cosh` on `|x| < 2^-26`: `endsSF(1, ax)`. -/
 def chInTinyIR : Exp [.u64, .u64, .f64] (.tup [.f64, .f64]) :=
   .note (.rem "|x| < 2^-26: cosh x lies just above 1") <|
-  .let_ "one" (.ofBits64 (.word 0x3ff0000000000000#64)) (.let_ "" (.var (.succ .zero)) endsSIR)
+  .let_ "one" (.ofBits64 (.word 0x3ff0000000000000#64)) (.let_ "e" (.var (.succ .zero)) endsSIR)
 
 /-- `cosh(±∞) = +∞`. -/
 def chInInfIR : Exp [.u64, .u64, .f64] (.tup [.f64, .f64]) :=

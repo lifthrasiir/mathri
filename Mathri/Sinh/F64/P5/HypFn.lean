@@ -75,6 +75,7 @@ def h5TabIR (T : List (BitVec 64)) {Γ : List Ty} (v : Exp Γ .u64) : Exp Γ .f6
 /-- The fast path on `x`. -/
 def h5IR (sinh : Bool) (T : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- s: [s, x]
+  .note (.rem "x = k log2/512 + r; tp, tm = 2^(+-k/512)/2") <|
   .let_ "s" (.fma64 (v# 0) (.f64 wQInv) (.f64 wQSHb))
   -- k: [k, s, x]
   (.let_ "k" (.sub64 (v# 0) (.f64 wQSHb))
@@ -89,7 +90,8 @@ def h5IR (sinh : Bool) (T : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: Γ) 
   -- tm: [tm, tp, u, v, r, k, s, x]
   (.let_ "tm" (h5TabIR T (v# 1))
   -- a: [a, tm, tp, u, v, r, k, s, x]
-  (.let_ "a" (if sinh then .sub64 (v# 1) (v# 0) else .add64 (v# 1) (v# 0))
+  (.note (.rem "sinh x = a cosh r + b sinh r with a = tp - tm, b = tp + tm; the reverse for cosh") <|
+  .let_ "a" (if sinh then .sub64 (v# 1) (v# 0) else .add64 (v# 1) (v# 0))
   -- b: [b, a, tm, tp, u, v, r, k, s, x]
   (.let_ "b" (if sinh then .add64 (v# 2) (v# 1) else .sub64 (v# 2) (v# 1))
     (.fma64 (v# 6) (.fma64 (v# 6)
@@ -106,7 +108,9 @@ def h5ShellF {α : Type} (fast slow : Binary64 → α) (x : Binary64) : α :=
 /-- `cosh`, on `max(|x|, 2^-40)`. -/
 def coshP5Fn (T : List (BitVec 64)) (slow : Fn1D) (slowName name : String) : Fn1D :=
   ⟨name, .ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word wH5Hi))
-    (.let_ "" (.ite (.lt64 (absIR64 (v# 0)) (.f64 wTinyC)) (.f64 wTinyC) (absIR64 (v# 0))) (h5IR false T))
+    (.note (.rem "the kernel on max(|x|, 2^-40)") <|
+    .let_ "a" (.ite (.lt64 (absIR64 (v# 0)) (.f64 wTinyC)) (.f64 wTinyC) (absIR64 (v# 0)))
+      (h5IR false T))
     (slow.far slowName (v# 0))⟩
 
 theorem sinhP5Fn_run (T : List (BitVec 64)) (slow : Fn1D) (slowName name : String) (x : Binary64) :

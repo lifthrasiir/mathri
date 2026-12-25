@@ -302,9 +302,9 @@ def hcpKerIR (W : HCPWords) (kind : HKind) : Exp [.u32, .f32] .f64 :=
   -- k: [r0, small, k2, r0b, back, k1, r0a, sx, t, ad, neg, …]
   (.let_ "k" (.ite (v# 1) (.word 0#64) (v# 2))
   -- neg': [k, r0, small, k2, r0b, back, k1, r0a, sx, t, ad, neg, …]
-  (.let_ "" (v# 11)
+  (.let_ "neg_" (v# 11)
   -- k': [neg', k, r0, …, ad (v# 11), …]
-  (.let_ "" (v# 1)
+  (.let_ "k_" (v# 1)
   -- r: [k', neg', k, r0, small, k2, r0b, back, k1, r0a, sx, t, ad, …]
   (.note (.rem "Add |x| times the rest of 1/log 2 (doubled for tanh).") <|
     .let_ "r" (.add64 (v# 3) (.mul64 (v# 12) (.f64 (hcpIL kind))))

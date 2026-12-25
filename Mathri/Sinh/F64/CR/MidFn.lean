@@ -103,7 +103,7 @@ def midSinhFn (E : List (BitVec 64)) (slow : Fn1D) (slowName name : String) : Fn
     (midPairIR E (midCIR (midDIR
       -- [d, D, c, C, m, M, p, P, a, x]; S: [S, d, D, …]; T: [T, S, d, …]; g
       (.note (.rem "sinh: S = D, T = d, error bound g = C 2^-69; the result takes the sign of x") <|
-      .let_ "" (v# 1) (.let_ "" (v# 1) (.let_ "g" (.mul64 (v# 5) (.f64 wMidG))
+      .let_ "S" (v# 1) (.let_ "T" (v# 1) (.let_ "g" (.mul64 (v# 5) (.f64 wMidG))
         (midEndIR (tqSgnIR (v# 0) (.and (.bits64 (v# 13)) (.word wSgn64)))
           (slow.cold slowName (v# 13)))))))))
     (slow.cold slowName (v# 0))⟩
@@ -113,7 +113,7 @@ def midCoshFn (E : List (BitVec 64)) (slow : Fn1D) (slowName name : String) : Fn
     (midPairIR E (midCIR
       -- [c, C, m, M, p, P, a, x]; S: [S, c, C, …]; T: [T, S, c, C, …]; g
       (.note (.rem "cosh: S = C, T = c, error bound g = C 2^-69") <|
-      .let_ "" (v# 1) (.let_ "" (v# 1) (.let_ "g" (.mul64 (v# 3) (.f64 wMidG))
+      .let_ "S" (v# 1) (.let_ "T" (v# 1) (.let_ "g" (.mul64 (v# 3) (.f64 wMidG))
         (midEndIR (v# 0) (slow.cold slowName (v# 11))))))))
     (slow.cold slowName (v# 0))⟩
 
