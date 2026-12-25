@@ -6,14 +6,14 @@ Each cell has a polynomial `T` near the function (`Mathri.Asinh.Tab.arsinh_cell`
 coefficients are integers over `2^90`, and its row of the table, a polynomial `P` in `d = x - c` that
 must lie near `(1 - ε)·T`: the coefficients of `P - (1 - ε)·T` in the Chebyshev polynomials add up to
 at most `3ε/8` (`asinhf`) or `11ε/16` (`acoshf`) of the function (`nearZ`, `cheb_bound`). Everything
-is computed on integers (`Mathri.Asinh.F32.CR.Tab.ZPoly`).
+is computed on integers (`Mathri.Asinh.ZPoly`).
 
 * `asWalk`, `asWalk_spec`: the cells of `arsinh`, one after the other;
 * `acWalk`, `acWalk_spec`: those of `arcosh (1 + t) / √t`.
 -/
 module
 
-public import Mathri.Asinh.F32.CR.Tab.ZPoly
+public import Mathri.Asinh.ZPoly
 
 @[expose] public section
 

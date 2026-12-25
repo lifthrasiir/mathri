@@ -16,7 +16,7 @@ public import Mathri.Asinh.F32.CR.Tab.Eval
 public import Mathri.Asinh.F32.CR.Tab.Gen
 public import Mathri.Asinh.F32.CR.Tab.Odd
 public import Mathri.Asinh.F32.CR.Tab.Row
-public import Mathri.Asinh.F32.CR.Tab.ZPoly
+public import Mathri.Asinh.ZPoly
 public import Mathri.Asinh.F32.Core
 public import Mathri.Asinh.F32.Err
 public import Mathri.Asinh.F32.Fn
