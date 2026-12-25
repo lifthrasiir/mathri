@@ -155,7 +155,7 @@ theorem quickEQ_round {r tr : Binary64} {z : ℝ} (fr : Fin64 r) (ftr : Fin64 tr
 
 /-! ## The constants of the reduction -/
 
-private theorem wQ_red : Fin64 (d64 wQInv) ∧ val (d64 wQInv) = 3248660424278399 / 4398046511104 ∧
+theorem wQ_red : Fin64 (d64 wQInv) ∧ val (d64 wQInv) = 3248660424278399 / 4398046511104 ∧
     Fin64 (d64 wQL2H) ∧ val (d64 wQL2H) = ((6243314768165359 : ℕ) : ℝ) / 2 ^ (10 + 52) ∧
     Fin64 (d64 wQL2L) ∧ val (d64 wQL2L) = 7525737178955839 / 166153499473114484112975882535043072 := by
   have h1 := of_decodes (w := wQInv) (q := 3248660424278399 / 4398046511104) (by decide +kernel)
@@ -165,14 +165,16 @@ private theorem wQ_red : Fin64 (d64 wQInv) ∧ val (d64 wQInv) = 324866042427839
   push_cast at h1 h2 h3
   exact ⟨h1.1, h1.2, h2.1, by rw [h2.2]; norm_num, h3.1, h3.2⟩
 
-/-- **The reduction of `exp`'s first stage** on `|x| ≤ 620`, for the shifter `1.5·2^52 + b` (also
-`expm1`, `sinh` and `cosh`). -/
-theorem quickERed {x S : Binary64} {b : ℤ} (hx : Fin64 x) (hxa : |val x| ≤ 620) (fS : Fin64 S)
+/-- `quickERed` with the exact `x - n·H` before the last step (`stepRedH`). -/
+theorem quickERedH {x S : Binary64} {b : ℤ} (hx : Fin64 x) (hxa : |val x| ≤ 620) (fS : Fin64 S)
     (vS : val S = 6755399441055744 + b) (hb : |b| ≤ 2 ^ 20) :
     let s := ExecFloat.Binary.fma x (d64 wQInv) S
     let r := ExecFloat.Binary.fma (-(s - S)) (d64 wQL2L)
       (ExecFloat.Binary.fma (-(s - S)) (d64 wQL2H) x)
-    ∃ n : ℤ, |(n : ℝ)| ≤ 458001 ∧ Fin64 r ∧
+    ∃ n : ℤ, |(n : ℝ)| ≤ 458001 ∧ (Fin64 (-(s - S)) ∧ val (-(s - S)) = -n ∧
+        Fin64 (ExecFloat.Binary.fma (-(s - S)) (d64 wQL2H) x) ∧
+        |val (ExecFloat.Binary.fma (-(s - S)) (d64 wQL2H) x) - (val x - n * (Real.log 2 / 512)) -
+          n * (7525737178955839 / 166153499473114484112975882535043072)| ≤ 1 / 2 ^ 98) ∧ Fin64 r ∧
       |val r - (val x - n * (Real.log 2 / 512))| ≤ 1 / 2 ^ 64 + 1 / 2 ^ 97 ∧
       |val x - n * (Real.log 2 / 512)| ≤ 67691 / 10 ^ 8 ∧
       (ExecFloat.Binary.toNatBits s : ℤ) % 4503599627370496 = 2251799813685248 + b + n := by
@@ -195,7 +197,7 @@ theorem quickERed {x S : Binary64} {b : ℤ} (hx : Fin64 x) (hxa : |val x| ≤ 6
         rw [le_div_iff₀ hL0]; norm_num at l2' ⊢; linarith only [l2']
       linarith only [this]
   have hC : |val (d64 wQInv)| ≤ 73867 / 100 := by rw [v1]; norm_num [abs_le]
-  obtain ⟨n, hn, fr, hrz, hz, hm⟩ := stepRed (Λ := L / 512) (N := 458000) (g := 10) hx f1 fS f2 f3 vS
+  obtain ⟨n, hn, hH, fr, hrz, hz, hm⟩ := stepRedH (Λ := L / 512) (N := 458000) (g := 10) hx f1 fS f2 f3 vS
     v2 v3 hb (by norm_num) (by positivity) (by norm_num at l1' ⊢; linarith only [l1'])
     (by norm_num at l2' ⊢; linarith only [l2']) ((pm hxa hC).trans (by norm_num)) (by norm_num)
     (by
@@ -208,8 +210,23 @@ theorem quickERed {x S : Binary64} {b : ℤ} (hx : Fin64 x) (hxa : |val x| ≤ 6
           7525737178955839 / 166153499473114484112975882535043072 - L / 512| ≤ 1 / 2 ^ 118 := by
         rw [abs_le]; norm_num at l1' l2' ⊢; constructor <;> linarith only [l1', l2']
       refine (mul_le_mul_of_nonneg_left this (by norm_num)).trans (by norm_num))
-  refine ⟨n, hn.trans (by norm_num), fr, hrz, hz.trans ?_, hm⟩
+  refine ⟨n, hn.trans (by norm_num), hH, fr, hrz, hz.trans ?_, hm⟩
   norm_num at l2' ⊢; linarith only [l2']
+
+/-- **The reduction of `exp`'s first stage** on `|x| ≤ 620`, for the shifter `1.5·2^52 + b` (also
+`expm1`, `sinh` and `cosh`). -/
+theorem quickERed {x S : Binary64} {b : ℤ} (hx : Fin64 x) (hxa : |val x| ≤ 620) (fS : Fin64 S)
+    (vS : val S = 6755399441055744 + b) (hb : |b| ≤ 2 ^ 20) :
+    let s := ExecFloat.Binary.fma x (d64 wQInv) S
+    let r := ExecFloat.Binary.fma (-(s - S)) (d64 wQL2L)
+      (ExecFloat.Binary.fma (-(s - S)) (d64 wQL2H) x)
+    ∃ n : ℤ, |(n : ℝ)| ≤ 458001 ∧ Fin64 r ∧
+      |val r - (val x - n * (Real.log 2 / 512))| ≤ 1 / 2 ^ 64 + 1 / 2 ^ 97 ∧
+      |val x - n * (Real.log 2 / 512)| ≤ 67691 / 10 ^ 8 ∧
+      (ExecFloat.Binary.toNatBits s : ℤ) % 4503599627370496 = 2251799813685248 + b + n := by
+  intro s r
+  obtain ⟨n, h1, -, h2⟩ := quickERedH hx hxa fS vS hb
+  exact ⟨n, h1, h2⟩
 
 /-! ## The kernel -/
 

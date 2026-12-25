@@ -49,7 +49,36 @@ The ends of the range are irrational, and the program tests `x` against the bina
 
 So `mathri_exp_p0` is faithful with no axiom. Both functions need an FMA (`zh`, `z`, `tl` and `fl`); see [Without FMA](#without-fma).
 
+## `p0`, `p1` and `p4`
+
+These three are the kernel of [`cr`'s first stage](#the-first-stage) without its rounding test, on `|x| < 620` (one comparison of the word, which also excludes NaN and ±∞), and the faithful program of [Programs](#programs), out of line, elsewhere (`Mathri/Exp/F64/PnFn.lean`, `Mathri.Exp.pnEFn`; certified in `Mathri/Exp/F64/PnInst.lean`). The [timings](#timings) above are older than they are.
+
+    s = fma(x, INV, 1.5·2^52);  k = s - 1.5·2^52       k = round(512x/log 2)
+    z = fma(-k, L2H, x)                                exact
+    l = fma(-k, L2L, z) + tr                           p0; p1 and p4 leave out the tail tr
+    q = fma(z², p(z), l)
+    y = fma(t, q, t)
+
+* **The reduction in parallel.** The low part `k·L2L` goes only into the linear term `l`. The polynomial takes the exact `z`, one FMA earlier, so the terms of degree 2 and above miss `k·L2L·(e^z - 1)`, at most `2^-56`.
+* **What each leaves out.** `p0` reads the tail `tr` of the table (each `T[j]` is within half a unit without it) and has degree 4: it is faithful. `p1` drops the tail. `p4` has a cubic besides, whose `C2 = 1/2 + 0.828·h²/24` absorbs most of the missing `z⁴/24` (the device of [`p9`](#p9)). `Mathri/Exp2/F64/PnEnd.lean` turns the error of `t + t·q` into the promise (`pnEnd_p0`, `pnEnd_p1`, `pnEnd_pN`).
+* **Without FMA** `p0` and `p4` are the same programs with products and sums and a 30-bit `L2H` (`PnInst.p0NoFma`, `.p4NoFma`). `p1` without FMA stays [the one on 256 entries](#without-fma), which is no slower.
+
+None needs an axiom. Outside round-to-nearest they run `p0`'s program of every mode ([Directed rounding modes](#directed-rounding-modes)). On a 2.1 GHz Xeon (gcc `-O3 -march=native`, AVX-512), latency / throughput in ns per element, the minimum of 25 runs, before and after:
+
+| | x1 | x2 | x4 | x8 |
+|---|---|---|---|---|
+| `exp_p0`, before | 17.95 / 5.63 | 19.43 / 4.25 | 23.27 / 3.04 | 38.69 / 2.54 |
+| `exp_p0`, now | 11.93 / 4.00 | 14.25 / 2.44 | 18.12 / 1.96 | 25.08 / 1.57 |
+| `exp_p1`, before | 14.93 / 3.70 | 14.66 / 2.43 | 21.48 / 1.82 | 22.29 / 1.27 |
+| `exp_p1`, now | 11.59 / 3.72 | 12.72 / 2.13 | 17.11 / 1.82 | 22.30 / 1.21 |
+| `exp_p4` | 10.77 / 3.71 | 11.98 / 2.13 | 15.74 / 1.80 | 21.92 / 1.17 |
+| `exp_p0` without FMA, before | 15.73 / 5.96 | 18.34 / 4.14 | 22.54 / 2.69 | 32.69 / 2.08 |
+| `exp_p0` without FMA, now | 12.58 / 3.51 | 12.84 / 2.23 | 14.63 / 1.60 | 20.60 / 1.35 |
+| `exp_p4` without FMA | 11.13 / 3.14 | 10.92 / 1.79 | 12.19 / 1.39 | 16.07 / 0.92 |
+
 ## `p1`
+
+With FMA this program is replaced by the one [above](#p0-p1-and-p4) and serves no name; its FMA-free variant is the public `p1` there.
 
 `mathri_exp_p1` runs the reduction above with multiples of `log 2/256` where `|x| < 700`, then `exp2`'s `p1` table and last step ([exp2.md](exp2.md#p1)), and is `mathri_exp_p0` elsewhere (`Mathri/Exp/F64/P1/Fn.lean`):
 
@@ -65,7 +94,9 @@ It uses FMA; without it, `mathri_exp_p1` runs the variant of [Without FMA](#with
 
 ## `p9`
 
-`mathri_exp_p9` is `mathri_exp_p1` with a one-step reduction and a cubic where `|x| < 700`, and `mathri_exp_p0` elsewhere (`Mathri/Exp/F64/P9/`):
+This program is a work version: [`p4`](#p0-p1-and-p4) is as fast and more accurate, so `mathri_exp_p4` … `_p48` run that.
+
+`mathri_exp_p9` is the `p1` above with a one-step reduction and a cubic where `|x| < 700`, and `mathri_exp_p0` elsewhere (`Mathri/Exp/F64/P9/`):
 
     s  = fma(x, INV, 1.5·2^52);  n = s - 1.5·2^52       as in p1
     z  = fma(-n, L2H, x)                                exactly x - n·L2H, |z| ≤ 1.355·2^-10
@@ -162,7 +193,9 @@ On an AMD Ryzen 7 9700X (Zen 5, `-O2 -march=native`), with `tests/bench_table.c`
 
 ## Without FMA
 
-Without FMA, `mathri_exp_p0` and `mathri_exp_cr` run the same programs with three changes to the kernel (`efnKer64` in `Mathri/Exp/F64/NoFma/Kernel.lean`):
+Without FMA, `mathri_exp_cr` and `mathri_exp_in` too have a first stage in plain binary64 (`Mathri/Exp/F64/NoFma/QuickFn.lean`, `Mathri.Exp.quickENFn`; `CR.NoFma.cr`, `IN.NoFma.certified`): that of [cr](#the-first-stage) with products and sums. The rounding of `t·q` costs only about `2^-62·t`, as `|q| ≤ 2^-10`, so the rounding test (`quickEndN_spec`) and the neighbour test (`nbrN_spec`) work with slightly wider constants. On the machine of [`p0`, `p1` and `p4`](#p0-p1-and-p4), `cr` goes from 20.46 / 8.77 to 16.66 / 5.65 (x8: 42.84 / 3.35 to 34.68 / 2.99) and `in` from 23.32 / 11.12 to 16.62 / 8.36 (x8: 51.17 / 4.11 to 41.60 / 3.63).
+
+The rest of this section is the double-double program, now the slow path of `p0`, `cr` and `in`. It is that with FMA with three changes to the kernel (`efnKer64` in `Mathri/Exp/F64/NoFma/Kernel.lean`):
 
 * The reduction splits `log 2/4096` as `L2H + L2L` with a 30-bit `L2H = N/2^42`, so `kd·L2H` is exact (`|k| < 2^23`) and `zh = x - kd·L2H` is exact as with FMA; `z = zh - RN(kd·L2L)` is within 2<sup>-67</sup> + 2<sup>-72</sup> of `x - k·log 2/4096` (`ef64n_z` in `Red.lean`). The kernel checks `L2H + L2L` against the enclosure of `log 2` (`Ef64nRedInst`).
 * The table product is `exp2`'s without FMA ([exp2.md](exp2.md#without-fma)), within 2<sup>-70</sup>.

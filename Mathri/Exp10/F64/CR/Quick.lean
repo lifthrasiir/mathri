@@ -9,9 +9,9 @@ of `q`. Then `t + t·q` is within `5.02·2^-63·t` of `10^x` (`Mathri.Exp2.quick
 module
 
 public import Mathri.Exp10.F64.CR.QuickFn
+public import Mathri.Exp10.Real
 public import Mathri.Exp10.Spec
 public import Mathri.Exp2.F64.CR.QuickTable
-import Mathri.Exp10.Real
 import Mathri.Exp.F64.CR.Quick
 import Mathri.Exp.F64.CR.QuickRed
 import Mathri.Exp.F64.Red
@@ -28,7 +28,7 @@ import Mathri.Real.Exp
 namespace Mathri.Exp10
 
 open Mathri.IR Mathri.F64 Mathri.Exp2 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
-open Mathri.Exp (wSH52 wSH52_spec stepRed quickEE)
+open Mathri.Exp (wSH52 wSH52_spec stepRedH quickEE)
 
 set_option exponentiation.threshold 2000
 
@@ -168,7 +168,7 @@ theorem quick10Q_round {r tr : Binary64} {z : ℝ} (fr : Fin64 r) (ftr : Fin64 t
 
 /-! ## The reduction -/
 
-private theorem wQ10_red :
+theorem wQ10_red :
     (Fin64 (d64 wQInv10) ∧ val (d64 wQInv10) = 7480317065143153 / 4398046511104) ∧
     (Fin64 (d64 wQL2H10) ∧ val (d64 wQL2H10) = ((5422874305198591 : ℕ) : ℝ) / 2 ^ (11 + 52)) ∧
     (Fin64 (d64 wQL2L10) ∧ val (d64 wQL2L10) = -(7278894375042337 / 2 ^ 120)) := by
@@ -179,7 +179,7 @@ private theorem wQ10_red :
   exact ⟨h1, ⟨h2.1, by rw [h2.2]; norm_num⟩, h3⟩
 
 /-- `log10 2/512` and its inverse against the program's constants. -/
-private theorem step10 {L T : ℝ} (hL : L ∈ Set.Icc (Mathri.Real.ln2Lo : ℝ) Mathri.Real.ln2Hi)
+theorem step10 {L T : ℝ} (hL : L ∈ Set.Icc (Mathri.Real.ln2Lo : ℝ) Mathri.Real.ln2Hi)
     (hT : T ∈ Set.Icc (ln10Lo : ℝ) ln10Hi) :
     |((5422874305198591 : ℕ) : ℝ) / 2 ^ (11 + 52) + -(7278894375042337 / 2 ^ 120) - L / (512 * T)| ≤
       1 / 2 ^ 118 ∧
@@ -210,12 +210,16 @@ private theorem step10 {L T : ℝ} (hL : L ∈ Set.Icc (Mathri.Real.ln2Lo : ℝ)
         rw [le_div_iff₀ hL0]; norm_num at l2 t1 ⊢; linarith only [l2, t1]
       linarith only [this]
 
-/-- The reduction by `log10 2/512`. -/
-theorem quick10Red {x : Binary64} (hx : Fin64 x) (hxa : |val x| ≤ 270) :
+/-- The reduction, with the exact `x - n·H` before its last step (`Mathri.Exp.stepRedH`). -/
+theorem quick10RedH {x : Binary64} (hx : Fin64 x) (hxa : |val x| ≤ 270) :
     let s := ExecFloat.Binary.fma x (d64 wQInv10) (d64 wSH52)
     let r := ExecFloat.Binary.fma (-(s - d64 wSH52)) (d64 wQL2L10)
       (ExecFloat.Binary.fma (-(s - d64 wSH52)) (d64 wQL2H10) x)
-    ∃ n : ℤ, |(n : ℝ)| ≤ 459301 ∧ Fin64 r ∧
+    ∃ n : ℤ, |(n : ℝ)| ≤ 459301 ∧ (Fin64 (-(s - d64 wSH52)) ∧ val (-(s - d64 wSH52)) = -n ∧
+        Fin64 (ExecFloat.Binary.fma (-(s - d64 wSH52)) (d64 wQL2H10) x) ∧
+        |val (ExecFloat.Binary.fma (-(s - d64 wSH52)) (d64 wQL2H10) x) -
+          (val x - n * (Real.log 2 / (512 * Real.log 10))) - n * -(7278894375042337 / 2 ^ 120)| ≤
+          1 / 2 ^ 98) ∧ Fin64 r ∧
       |val r - (val x - n * (Real.log 2 / (512 * Real.log 10)))| ≤ 1 / 2 ^ 65 + 1 / 2 ^ 97 ∧
       |val x - n * (Real.log 2 / (512 * Real.log 10))| ≤ 293976 / 10 ^ 9 ∧
       (ExecFloat.Binary.toNatBits s : ℤ) % 4503599627370496 = 2251799813685248 + n := by
@@ -229,7 +233,7 @@ theorem quick10Red {x : Binary64} (hx : Fin64 x) (hxa : |val x| ≤ 270) :
   have hΛ1 : 58794920 / 10 ^ 11 ≤ Λ := by norm_num at e1 e2 ⊢; linarith only [e2]
   have hΛ2 : Λ ≤ 58794922 / 10 ^ 11 := by norm_num at e1 e2 ⊢; linarith only [e1]
   have hC : |val (d64 wQInv10)| ≤ 17009 / 10 := by rw [v1]; norm_num [abs_le]
-  obtain ⟨n, hn, fr, hrz, hz, hm⟩ := stepRed (Λ := Λ) (N := 459300) (g := 11) (b := 0) hx f1 fS f2 f3
+  obtain ⟨n, hn, hH, fr, hrz, hz, hm⟩ := stepRedH (Λ := Λ) (N := 459300) (g := 11) (b := 0) hx f1 fS f2 f3
     (by rw [vS]; norm_num) v2 v3 (by norm_num) (by norm_num) hΛ0
     (by norm_num at hΛ1 ⊢; linarith only [hΛ1]) (by norm_num at hΛ2 ⊢; linarith only [hΛ2])
     ((pm hxa hC).trans (by norm_num)) (by norm_num)
@@ -240,8 +244,20 @@ theorem quick10Red {x : Binary64} (hx : Fin64 x) (hxa : |val x| ≤ 270) :
     (by rw [abs_neg, abs_of_pos (by positivity)]; norm_num)
     ((mul_le_mul_of_nonneg_left hδ (by norm_num)).trans (by norm_num))
   rw [add_zero] at hm
-  refine ⟨n, hn.trans (by norm_num), fr, hrz, hz.trans ?_, hm⟩
+  refine ⟨n, hn.trans (by norm_num), hH, fr, hrz, hz.trans ?_, hm⟩
   norm_num at hΛ2 ⊢; linarith only [hΛ2]
+
+private theorem quick10Red {x : Binary64} (hx : Fin64 x) (hxa : |val x| ≤ 270) :
+    let s := ExecFloat.Binary.fma x (d64 wQInv10) (d64 wSH52)
+    let r := ExecFloat.Binary.fma (-(s - d64 wSH52)) (d64 wQL2L10)
+      (ExecFloat.Binary.fma (-(s - d64 wSH52)) (d64 wQL2H10) x)
+    ∃ n : ℤ, |(n : ℝ)| ≤ 459301 ∧ Fin64 r ∧
+      |val r - (val x - n * (Real.log 2 / (512 * Real.log 10)))| ≤ 1 / 2 ^ 65 + 1 / 2 ^ 97 ∧
+      |val x - n * (Real.log 2 / (512 * Real.log 10))| ≤ 293976 / 10 ^ 9 ∧
+      (ExecFloat.Binary.toNatBits s : ℤ) % 4503599627370496 = 2251799813685248 + n := by
+  intro s r
+  obtain ⟨n, h1, -, h2⟩ := quick10RedH hx hxa
+  exact ⟨n, h1, h2⟩
 
 /-! ## The kernel -/
 

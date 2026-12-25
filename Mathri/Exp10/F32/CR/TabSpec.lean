@@ -86,7 +86,7 @@ private theorem l64_ln : |Real.log 2 - Real.log 10 * (5422874305198591 / 1801439
   rw [abs_le]; constructor <;> linarith only [h1, h2, t1, t2, n1, n2]
 
 /-- The reduction: `log 10·r` is within `3.7·2^-52` of `x·log 10 - (k/256)·log 2`. -/
-private theorem red (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (hhi : |F32.val x| < 379 / 10) :
+theorem red (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (hhi : |F32.val x| < 379 / 10) :
     ∃ k : ℤ, |k| ≤ 32400 ∧ (ExecFloat.Binary.toNatBits (redFS m 8 wC32 x) : ℤ) = wBig 8 + k ∧
       Fin64 (rF m x (redFS m 8 wC32 x)) ∧ |val (rF m x (redFS m 8 wC32 x))| ≤ 59 / 50000 ∧
       |Real.log 10 * val (rF m x (redFS m 8 wC32 x)) -

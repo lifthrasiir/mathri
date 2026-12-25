@@ -8,6 +8,7 @@ module
 
 public import Mathri.Exp10.F64.AnyMode.Kernel
 public import Mathri.Exp10.F64.AnyMode.Spec
+public import Mathri.Exp10.F64.PnInst
 public import Mathri.Exp10.F64.P49.Gen
 public import Mathri.Exp10.F64.P0.Gen
 public import Mathri.Exp10.F64.P1.Gen
@@ -42,23 +43,33 @@ theorem anyNoFma_spec (name : String) (m : Mode) (hm : m = .down ∨ m = .up ∨
 
 /-- `mathri_exp10_p0`, `any` (as `mathri_exp10_p0_any`) outside round-to-nearest. -/
 def p0 : AltMode64 :=
-  altExp10 F64.P0.Gen.certified le_rfl (any "mathri_exp10_p0_any") (any_spec _)
+  altExp10 F64.PnInst.p0 le_rfl (any "mathri_exp10_p0_any") (any_spec _)
     "Mathri.Exp10.F64.AnyMode.Inst.p0"
 
 /-- `mathri_exp10_p0` without FMA, `anyNoFma` outside round-to-nearest. -/
 def p0NoFma : AltMode64 :=
-  altExp10 F64.P0.Gen.noFma le_rfl (anyNoFma "mathri_exp10_p0_any") (anyNoFma_spec _)
+  altExp10 F64.PnInst.p0NoFma le_rfl (anyNoFma "mathri_exp10_p0_any") (anyNoFma_spec _)
     "Mathri.Exp10.F64.AnyMode.Inst.p0NoFma"
 
 /-- `mathri_exp10_p1`, `any` (as `mathri_exp10_p1_any`) outside round-to-nearest. -/
 def p1 : AltMode64 :=
-  altExp10 F64.P1.Gen.certified zero_le_one (any "mathri_exp10_p1_any") (any_spec _)
+  altExp10 F64.PnInst.p1 zero_le_one (any "mathri_exp10_p1_any") (any_spec _)
     "Mathri.Exp10.F64.AnyMode.Inst.p1"
 
 /-- `mathri_exp10_p1` without FMA, `anyNoFma` outside round-to-nearest. -/
 def p1NoFma : AltMode64 :=
   altExp10 F64.P1.NoFma.certified zero_le_one (anyNoFma "mathri_exp10_p1_any") (anyNoFma_spec _)
     "Mathri.Exp10.F64.AnyMode.Inst.p1NoFma"
+
+/-- `mathri_exp10_p4`, `any` (as `mathri_exp10_p4_any`) outside round-to-nearest. -/
+def p4 : AltMode64 :=
+  altExp10 F64.PnInst.p4 (by decide) (any "mathri_exp10_p4_any") (any_spec _)
+    "Mathri.Exp10.F64.AnyMode.Inst.p4"
+
+/-- `mathri_exp10_p4` without FMA, `anyNoFma` outside round-to-nearest. -/
+def p4NoFma : AltMode64 :=
+  altExp10 F64.PnInst.p4NoFma (by decide) (anyNoFma "mathri_exp10_p4_any") (anyNoFma_spec _)
+    "Mathri.Exp10.F64.AnyMode.Inst.p4NoFma"
 
 /-- `mathri_exp10_p49`, `any` (as `mathri_exp10_p49_any`) outside round-to-nearest. -/
 def p49 : AltMode64 :=

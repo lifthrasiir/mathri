@@ -182,7 +182,7 @@ private theorem quickE {r : ℝ} (hr : |r| ≤ 1 / 1024) : |(2 : ℝ) ^ r - 1| �
 (also `exp` and `exp10`). -/
 theorem quickV_err {s h tr q E A δ : ℝ} (hs : 0 < s) (h1 : 1 ≤ h) (htr : |tr| ≤ 1 / 2 ^ 53)
     (hT : |h * (1 + tr) - A| ≤ h * (1 + tr) / 2 ^ 74) (hE : |E| ≤ 678 / 1000000)
-    (hq : |q - (E + tr)| ≤ δ / 2 ^ 63) (hδ : δ ≤ 100) :
+    (hq : |q - (E + tr)| ≤ δ / 2 ^ 63) (hδ : δ ≤ 1000000) :
     |q| ≤ 1 / 1000 ∧
       |s * h * q + s * h - s * A * (1 + E)| ≤ (δ + 7 / 10) / 2 ^ 63 * (s * h) := by
   have hh : 0 < h := by linarith only [h1]
