@@ -9,6 +9,7 @@ The faithful binary64 `tanh` (`p0`) on the kernel of `mathri_tanh_cr`'s first st
 -/
 module
 
+public import Mathri.IR.Far
 public import Mathri.Sinh.F64.CR.TanhQuickFn
 public import Mathri.Sinh.Spec
 import Mathri.Exp.F64.CR.QuickH
@@ -33,11 +34,11 @@ def tanhP0QF (T : List (BitVec 64)) (slow : Binary64 → Binary64) : Binary64 �
 /-- The program. -/
 def tanhP0QFn (T : List (BitVec 64)) (slow : Fn1D) (slowName name : String) : Fn1D :=
   ⟨name, quickShellIR wQuickLoT wQuickHiT (tqKerIR T (.add64 (v# 0) (v# 1)))
-    (slow.cold slowName (v# 0))⟩
+    (slow.far slowName (v# 0))⟩
 
 theorem tanhP0QFn_run (T : List (BitVec 64)) (slow : Fn1D) (slowName name : String) (x : Binary64) :
     (tanhP0QFn T slow slowName name).run x = tanhP0QF T slow.run x := by
-  unfold tanhP0QFn tqKerIR quickShellIR tanhP0QF quickShellF Fn1D.cold Fn1D.run Exp.eval
+  unfold tanhP0QFn tqKerIR quickShellIR tanhP0QF quickShellF Fn1D.far Fn1D.run Exp.eval
   simp only [Exp.evalP, Env.get, Env.pushT, List.reverseAux, decide_eq_true_eq]
   rfl
 

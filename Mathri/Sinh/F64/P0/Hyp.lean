@@ -9,6 +9,7 @@ The faithful binary64 `sinh` and `cosh` (`p0`) on the kernel of the first stages
 -/
 module
 
+public import Mathri.IR.Far
 public import Mathri.Sinh.F64.CR.HypQuickFn
 public import Mathri.Sinh.Spec
 public import Mathri.Exp2.F64.CR.QuickTable
@@ -32,24 +33,24 @@ set_option exponentiation.threshold 2000
 /-- `sinh`. -/
 def sinhP0Fn (T : List (BitVec 64)) (slow : Fn1D) (slowName name : String) : Fn1D :=
   ⟨name, quickShellIR wQuickLoS wQuickHiH (quickHKerIR true T (.add64 (v# 1) (v# 0)))
-    (slow.cold slowName (v# 0))⟩
+    (slow.far slowName (v# 0))⟩
 
 /-- `cosh`. -/
 def coshP0Fn (T : List (BitVec 64)) (slow : Fn1D) (slowName name : String) : Fn1D :=
   ⟨name, quickShellIR wQuickLoC wQuickHiH (quickHKerIR false T (.add64 (v# 1) (v# 0)))
-    (slow.cold slowName (v# 0))⟩
+    (slow.far slowName (v# 0))⟩
 
 theorem sinhP0Fn_run (T : List (BitVec 64)) (slow : Fn1D) (slowName name : String) (x : Binary64) :
     (sinhP0Fn T slow slowName name).run x =
       quickShellF wQuickLoS wQuickHiH (fun x => quickSh T x + quickSl T x) slow.run x := by
-  unfold sinhP0Fn quickHKerIR quickShellIR quickTabIR quickShellF Fn1D.cold Fn1D.run Exp.eval
+  unfold sinhP0Fn quickHKerIR quickShellIR quickTabIR quickShellF Fn1D.far Fn1D.run Exp.eval
   simp only [Exp.evalP, Env.get, Env.pushT, List.reverseAux, decide_eq_true_eq, ite_true]
   rfl
 
 theorem coshP0Fn_run (T : List (BitVec 64)) (slow : Fn1D) (slowName name : String) (x : Binary64) :
     (coshP0Fn T slow slowName name).run x =
       quickShellF wQuickLoC wQuickHiH (fun x => quickHS T x + quickCl T x) slow.run x := by
-  unfold coshP0Fn quickHKerIR quickShellIR quickTabIR quickShellF Fn1D.cold Fn1D.run Exp.eval
+  unfold coshP0Fn quickHKerIR quickShellIR quickTabIR quickShellF Fn1D.far Fn1D.run Exp.eval
   simp only [Exp.evalP, Env.get, Env.pushT, List.reverseAux, decide_eq_true_eq, Bool.false_eq_true,
     ite_false]
   rfl

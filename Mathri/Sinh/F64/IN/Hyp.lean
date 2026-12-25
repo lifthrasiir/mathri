@@ -16,6 +16,7 @@ cold. The fast path needs no axiom.
 -/
 module
 
+public import Mathri.IR.Far
 public import Mathri.F64.NbrG
 public import Mathri.F64.NbrIR
 public import Mathri.Sinh.F64.CR.HypQuickFn
@@ -65,14 +66,14 @@ def sinhInQFn (T : List (BitVec 64)) (slow : Fn1DI) (slowName name : String) : F
       (.let_ (.mul64 (v# 2) (.f64 wQuickG))
         (nbrABGIR (.succ (.succ .zero)) (.succ (.succ .zero)) (.succ .zero) .zero
           (slow.cold slowName (v# 23)))))
-    (slow.cold slowName (v# 0))⟩
+    (slow.far slowName (v# 0))⟩
 
 /-- `cosh_in`. -/
 def coshInQFn (T : List (BitVec 64)) (slow : Fn1DI) (slowName name : String) : Fn1DI :=
   ⟨name, quickShellIR wQuickLoC wQuickHiH
     (quickHKerIR false T
       (nbrABIR wNbrC (.succ .zero) (.succ .zero) .zero (slow.cold slowName (v# 22))))
-    (slow.cold slowName (v# 0))⟩
+    (slow.far slowName (v# 0))⟩
 
 theorem sinhInQFn_run (T : List (BitVec 64)) (slow : Fn1DI) (slowName name : String) (x : Binary64) :
     (sinhInQFn T slow slowName name).run x = sinhInQF T slow.run x := by

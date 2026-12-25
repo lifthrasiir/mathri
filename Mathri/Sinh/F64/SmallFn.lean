@@ -13,6 +13,7 @@ proof is repeated here.
 -/
 module
 
+public import Mathri.IR.Far
 public import Mathri.F64.NbrIR
 public import Mathri.Sinh.F64.CR.SinhFastFn
 public import Mathri.Sinh.F64.CR.TanhFastPoly
@@ -71,20 +72,20 @@ def smallN (tanh : Bool) (x : Binary64) : Binary64 := if tanh then thSmallF x el
 /-- `main` on `lo ≤ |x| < hi`, the polynomial below, `slow` elsewhere. -/
 def smallFn (tanh : Bool) (lo hi : BitVec 64) (main slow : Fn1D) (slowName name : String) : Fn1D :=
   ⟨name, quickShellIR lo hi main.body (quickShellIR wSmallLo wSmallHi
-    (smallIR tanh (.add64 (v# 2) (v# 0))) (slow.cold slowName (v# 0)))⟩
+    (smallIR tanh (.add64 (v# 2) (v# 0))) (slow.far slowName (v# 0)))⟩
 
 /-- The same for an interval program. -/
 def smallInFn (tanh : Bool) (lo hi : BitVec 64) (main slow : Fn1DI) (slowName name : String) :
     Fn1DI :=
   ⟨name, quickShellIR lo hi main.body (quickShellIR wSmallLo wSmallHi
     (smallIR tanh (nbrABIR wNbrS (.succ (.succ .zero)) (.succ (.succ .zero)) .zero
-      (slow.cold slowName (v# 5)))) (slow.cold slowName (v# 0)))⟩
+      (slow.cold slowName (v# 5)))) (slow.far slowName (v# 0)))⟩
 
 theorem smallFn_run (tanh : Bool) (lo hi : BitVec 64) (main slow : Fn1D) (slowName name : String)
     (x : Binary64) : (smallFn tanh lo hi main slow slowName name).run x =
       quickShellF lo hi main.run
         (quickShellF wSmallLo wSmallHi (fun x => x + smallN tanh x) slow.run) x := by
-  unfold smallFn quickShellIR smallIR quickShellF Fn1D.cold Fn1D.run Exp.eval smallN
+  unfold smallFn quickShellIR smallIR quickShellF Fn1D.far Fn1D.run Exp.eval smallN
   cases tanh <;>
     simp only [Exp.evalP, Env.get, Env.pushT, List.reverseAux, decide_eq_true_eq, Bool.false_eq_true,
       ite_false, ite_true] <;> rfl

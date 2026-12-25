@@ -16,6 +16,7 @@ called cold.
 -/
 module
 
+public import Mathri.IR.Far
 public import Mathri.Sinh.F64.CR.TanhQuickFn
 
 @[expose] public section
@@ -63,12 +64,12 @@ def tanhP2TabFn (T : List (BitVec 64)) (slow : Fn1D) (slowName name : String) : 
     (.let_ (.mul64 (v# 1) (.fma64 (v# 0) (.f64 wT2P) (.f64 wOne64)))
       (.add64 (v# 4) (.div64 (.mul64 (v# 3) (v# 0))
         (.fma64 (v# 4) (v# 0) (.fma64 (v# 1) (.f64 wT2Q) (.f64 wOne64)))))))))))
-    (slow.cold slowName (v# 0))⟩
+    (slow.far slowName (v# 0))⟩
 
 theorem tanhP2TabFn_run (T : List (BitVec 64)) (slow : Fn1D) (slowName name : String)
     (x : Binary64) : (tanhP2TabFn T slow slowName name).run x =
       quickShellF wQuickLoT wQuickHiT (t2F T) slow.run x := by
-  unfold tanhP2TabFn quickShellIR quickShellF Fn1D.cold Fn1D.run Exp.eval
+  unfold tanhP2TabFn quickShellIR quickShellF Fn1D.far Fn1D.run Exp.eval
   simp only [Exp.evalP, Env.get, Env.pushT, List.reverseAux, decide_eq_true_eq]
   rfl
 

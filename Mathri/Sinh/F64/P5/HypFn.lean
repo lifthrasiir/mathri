@@ -16,6 +16,7 @@ evenly: it is below `1.51·10^-15`. `slow` is a whole faithful program, called c
 -/
 module
 
+public import Mathri.IR.Far
 public import Mathri.Exp.F64.CR.QuickFn
 public import Mathri.Sinh.F64.CR.HypQuickFn
 
@@ -95,23 +96,23 @@ def h5IR (sinh : Bool) (T : List (BitVec 64)) : Exp [.f64] .f64 :=
 
 /-- `sinh`. -/
 def sinhP5Fn (T : List (BitVec 64)) (slow : Fn1D) (slowName name : String) : Fn1D :=
-  ⟨name, quickShellIR wH5LoS wH5Hi (h5IR true T) (slow.cold slowName (v# 0))⟩
+  ⟨name, quickShellIR wH5LoS wH5Hi (h5IR true T) (slow.far slowName (v# 0))⟩
 
 /-- `cosh`. -/
 def coshP5Fn (T : List (BitVec 64)) (slow : Fn1D) (slowName name : String) : Fn1D :=
-  ⟨name, quickShellIR wQuickLoC wH5Hi (h5IR false T) (slow.cold slowName (v# 0))⟩
+  ⟨name, quickShellIR wQuickLoC wH5Hi (h5IR false T) (slow.far slowName (v# 0))⟩
 
 theorem sinhP5Fn_run (T : List (BitVec 64)) (slow : Fn1D) (slowName name : String) (x : Binary64) :
     (sinhP5Fn T slow slowName name).run x =
       quickShellF wH5LoS wH5Hi (h5Sinh T) slow.run x := by
-  unfold sinhP5Fn h5IR h5TabIR quickShellIR quickShellF Fn1D.cold Fn1D.run Exp.eval
+  unfold sinhP5Fn h5IR h5TabIR quickShellIR quickShellF Fn1D.far Fn1D.run Exp.eval
   simp only [Exp.evalP, Env.get, Env.pushT, List.reverseAux, decide_eq_true_eq, ite_true]
   rfl
 
 theorem coshP5Fn_run (T : List (BitVec 64)) (slow : Fn1D) (slowName name : String) (x : Binary64) :
     (coshP5Fn T slow slowName name).run x =
       quickShellF wQuickLoC wH5Hi (h5Cosh T) slow.run x := by
-  unfold coshP5Fn h5IR h5TabIR quickShellIR quickShellF Fn1D.cold Fn1D.run Exp.eval
+  unfold coshP5Fn h5IR h5TabIR quickShellIR quickShellF Fn1D.far Fn1D.run Exp.eval
   simp only [Exp.evalP, Env.get, Env.pushT, List.reverseAux, decide_eq_true_eq, Bool.false_eq_true,
     ite_false]
   rfl

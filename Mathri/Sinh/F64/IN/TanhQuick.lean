@@ -14,6 +14,7 @@ test with that error (`Mathri.F64.nbr_abg`):
 -/
 module
 
+public import Mathri.IR.Far
 public import Mathri.F64.NbrG
 public import Mathri.Sinh.F64.CR.TanhQuickFn
 public import Mathri.Sinh.F64.IN.Promise
@@ -61,7 +62,7 @@ def tanhInQFn (T : List (BitVec 64)) (slow : Fn1DI) (slowName name : String) : F
       (.let_ (.fma64 (tqAbsIR (v# 1)) (.f64 tqWG) (.f64 tqWH))
         (nbrABGIR (.succ .zero) (.succ .zero) (.succ (.succ .zero)) .zero
           (slow.cold slowName (v# 19)))))
-    (slow.cold slowName (v# 0))⟩
+    (slow.far slowName (v# 0))⟩
 
 theorem tanhInQFn_run (T : List (BitVec 64)) (slow : Fn1DI) (slowName name : String) (x : Binary64) :
     (tanhInQFn T slow slowName name).run x = tanhInQF T slow.run x := by
