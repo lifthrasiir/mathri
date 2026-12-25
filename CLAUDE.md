@@ -37,6 +37,7 @@ A module's path says which function, format and accuracy need it:
 - `F32` or `F64`: only that format needs it within the family (`sinf` or `sin`). Omit the segment when both do.
 - `<Prec>`: only that accuracy needs it within the family and format. Write the segment as the C suffix, upper-cased: `_cr` → `CR` (never `Cr`), `_p0` → `P0`, `_p26` → `P26`. Omit it when several accuracies do.
 - `NoFma`: the FMA-free variants. The module `….NoFma` holds the variants themselves; `….NoFma.<Leaf>` holds their parts.
+- `Mathri.Complex`: the complex functions. What would be `Mathri.Foo.Bar` for a real function is `Mathri.Complex.Foo.Bar` for a complex one; its namespaces, `Reals` and `Registry` follow suit.
 - What every family uses goes outside the families:
   - `Mathri.F32`, `Mathri.F64`: a format's grid, operations, words and distances to multiples of π;
   - `Mathri.Real`: facts about the real functions;

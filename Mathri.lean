@@ -1180,6 +1180,8 @@ public import Mathri.Cbrt.F64.Red
 public import Mathri.Cbrt.F64.Tab
 public import Mathri.Cbrt.Red
 public import Mathri.Cbrt.TabPoly
+public import Mathri.Complex.Inst
+public import Mathri.Complex.Registry
 public import Mathri.Compoundn.F32.CR.TMD
 public import Mathri.Compoundn.F32.CR.Far
 public import Mathri.Compoundn.F32.CR.One
