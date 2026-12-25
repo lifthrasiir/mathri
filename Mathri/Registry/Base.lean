@@ -84,6 +84,9 @@ structure Fam where
   ladderNoFmaX86 : List (Rung F) := ladderNoFma
   work : List (Rung F) := []
   workNoFma : List (Rung F) := []
+  /-- The least `N` of the public names `mathri_<func>_pN`, for a family without `cr` whose most
+  accurate program is only proved within `2^minP` ulp; 0 for every other. -/
+  minP : ℕ := 0
 
 /-- The programs of the rungs `l` (`Rung.progs`), each once, by name, in order. -/
 def Fam.progsOf (φ : Fam) (l : List (Rung φ.F)) : List (Rung φ.F) :=

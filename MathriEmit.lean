@@ -30,7 +30,8 @@ Programs and names (`Mathri.Registry`, `Mathri.Promise`):
 * every program is printed under `mathri_impl_<name>` (`Mathri.Emit.implName`), static unless the
   tests ask for it (`MATHRI_IMPLS`): its own name says what it is, not what it is for;
 * every family exports `mathri_<func>_cr` and `mathri_<func>_pN` for each `N` of `Mathri.grid`,
-  whatever programs it has (no `_cr` for a family with `Family.noCR`), with their
+  whatever programs it has (no `_cr` for a family with `Family.noCR`, no `_pN`
+  below its `Registry.Fam.minP`), with their
   SPMD versions `_xL`. Each is a call of the program of the
   first rung of the family's ladder for the target (with FMA or without) whose accuracy implies
   the name's (as `Mathri.pick`), one jump once compiled. A rung may run one program in scalar code
@@ -1104,10 +1105,10 @@ def perFma (a b : String) : String :=
 
 /-- The programs each public name of `F` runs on the targets of `ladder`, in scalar code and in its
 SPMD versions: those of the first rung whose accuracy implies the name's (`Mathri.pick`, by
-`Registry.Rung.accuracy`). -/
-def targets {Fn : Type} (F : Family Fn) (ladder : List (Registry.Rung F)) :
+`Registry.Rung.accuracy`). The names start at `minP` (`Registry.Fam.minP`). -/
+def targets {Fn : Type} (F : Family Fn) (minP : Nat) (ladder : List (Registry.Rung F)) :
     List (Acc × Option (String × String)) :=
-  F.accs.map fun a =>
+  (F.accs.filter fun a => match a with | .cr => true | .p n => minP ≤ n).map fun a =>
     (a, (ladder.find? fun r => decide (r.accuracy.le a)).map fun r =>
       (F.progs.name r.impl.fn, F.progs.name (r.vimpl.getD r.impl).fn))
 
@@ -1128,13 +1129,19 @@ structure Disp where
   rowsX86 : List (Acc × (String × String) × Option (String × String))
   /-- No `mathri_<func>_cr`, and why (`Family.noCR`). -/
   noCR : Option String := none
+  /-- The `N` of the first `mathri_<func>_pN` (`Registry.Fam.minP`). -/
+  minP : Nat := 0
 
 /-- The rows of `Disp` for the ladders `lad` (with hardware FMA) and `ladNf` (without) of `F`,
 checked; `tgt` names their processors in the errors. -/
-def dispRows {Fn : Type} (F : Family Fn) (lad ladNf : List (Registry.Rung F)) (tgt : String) :
+def dispRows {Fn : Type} (F : Family Fn) (minP : Nat) (lad ladNf : List (Registry.Rung F)) (tgt : String) :
     Except String (List (Acc × (String × String) × Option (String × String))) := do
-  let withF := targets F lad
-  let noFma := targets F ladNf
+  if minP != 0 then
+    if F.noCR.isNone then throw s!"{F.name}: `minP` for a family with `cr`"
+    if (lad ++ ladNf).any fun r => decide (r.accuracy.le (.p (minP - 1))) then
+      throw s!"{F.name}: a program keeps the promise of p{minP - 1}, below `minP`{tgt}"
+  let withF := targets F minP lad
+  let noFma := targets F minP ladNf
   let rows ← withF.mapM fun (a, t) => match t with
     | some t => pure (a, t)
     | none => throw s!"{F.name}: no program keeps the promise of mathri_{F.name}_{a.suffix}{tgt}"
@@ -1157,8 +1164,8 @@ def dispRows {Fn : Type} (F : Family Fn) (lad ladNf : List (Registry.Rung F)) (t
 
 def disp (φ : Registry.Fam) : Except String Disp := do
   let F := φ.F
-  let rows ← dispRows F φ.ladder φ.ladderNoFma ""
-  let rowsX86 ← dispRows F φ.ladderX86 φ.ladderNoFmaX86 " on x86"
+  let rows ← dispRows F φ.minP φ.ladder φ.ladderNoFma ""
+  let rowsX86 ← dispRows F φ.minP φ.ladderX86 φ.ladderNoFmaX86 " on x86"
   if rows.any (·.2.2.isNone) != rowsX86.any (·.2.2.isNone) then
     throw s!"{F.name}: public names without FMA on x86 or elsewhere, not on both"
   -- the FMA-free programs have no FMA (`progOf` checks the work versions too)
@@ -1168,7 +1175,7 @@ def disp (φ : Registry.Fam) : Except String Disp := do
         if F.progs.hasFma i.fn then
           throw s!"{F.progs.name i.fn}: in the FMA-free ladder of {F.name}, with an FMA"
   return { func := F.name, is64 := F.progs.is64, sig := Sig.of F.progs.arity F.progs.intArg,
-           doc := F.doc, noCR := F.noCR,
+           doc := F.doc, noCR := F.noCR, minP := φ.minP,
            rows, rowsX86 }
 
 /-- A family's programs by name, in the order of the C: those of its ladder and work versions with
@@ -1390,10 +1397,13 @@ def emitDisp (d : Disp) (thm : Bool → String → String) (fails : String → B
     (if only || nfX86 == nfRows then ""
      else s!"\n   On x86 without hardware FMA: {ranges d.func nfX86 (thm false)}.") ++
     (match d.noCR with | some w => s!"\n   No mathri_{d.func}_cr: {w}" | none => "") ++
+    (if d.minP == 0 then "" else s!"\n   The names start at mathri_{d.func}_p{d.minP}: no program is proved more accurate.") ++
     s!"\n   The versions _x{"/_x".intercalate ((lanesOf d.is64).map toString)} run {if split then "their own programs, where named, else the same programs" else "the same programs"} lane by lane. */\n"
   return (defs,
     doc ++ fmaOnly only
-      s!"MATHRI_GRID{b}{if d.noCR.isSome then "P" else ""}(MATHRI_DECL{b}{d.sig.sfx}, {d.func})\n",
+      (if d.minP != 0 then "\n".intercalate (d.rows.map fun (a, _) =>
+          s!"MATHRI_DECL{b}{d.sig.sfx}({d.func}, {a.suffix})") ++ "\n"
+        else s!"MATHRI_GRID{b}{if d.noCR.isSome then "P" else ""}(MATHRI_DECL{b}{d.sig.sfx}, {d.func})\n"),
     lines, fmaOnly only rows)
 
 /-! ## The interval versions' public names -/
