@@ -35,7 +35,7 @@ private theorem parts : List.range 154 =
       List.range' 96 16 ++
       List.range' 112 16 ++
       List.range' 128 16 ++
-      List.range' 144 10 := by decide
+      List.range' 144 10 := by decide +kernel
 
 theorem chainAll : ((List.range 154).all fun i => chainOK cells i) = true := by
   rw [parts]
@@ -46,13 +46,25 @@ theorem cellsAll : ((List.range 154).all fun i =>
   rw [parts]
   simp only [List.all_append, Cells0.ok, Cells1.ok, Cells2.ok, Cells3.ok, Cells4.ok, Cells5.ok, Cells6.ok, Cells7.ok, Cells8.ok, Cells9.ok, Bool.and_self]
 
-set_option maxRecDepth 100000 in
+private theorem tparts : List.range 147 =
+      List.range' 0 9 ++
+      List.range' 9 16 ++
+      List.range' 25 16 ++
+      List.range' 41 16 ++
+      List.range' 57 16 ++
+      List.range' 73 16 ++
+      List.range' 89 16 ++
+      List.range' 105 16 ++
+      List.range' 121 16 ++
+      List.range' 137 10 := by decide +kernel
+
 /-- The tables of the program hold the cells' words and centers. -/
 theorem tables : ((List.range 147).all fun i =>
     decide (words.T.map (fun T => erfTab T (BitVec.ofNat 32 i)) = (cells.getD (i + 7) ⟨[], []⟩).ws) &&
       (isFinW (erfTab words.C (BitVec.ofNat 32 i)) &&
         decide (dq (erfTab words.C (BitVec.ofNat 32 i)) = ctr (i + 7)))) = true := by
-  decide +kernel
+  rw [tparts]
+  simp only [List.all_append, Cells0.tables, Cells1.tables, Cells2.tables, Cells3.tables, Cells4.tables, Cells5.tables, Cells6.tables, Cells7.tables, Cells8.tables, Cells9.tables, Bool.and_self]
 
 set_option maxRecDepth 100000 in
 theorem small : smallOK smallQ 14 = true := by decide +kernel

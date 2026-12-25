@@ -7,7 +7,7 @@ small path.
 -/
 module
 
-public import Mathri.Erfi.F32.Poly
+public import Mathri.Erfi.Poly
 public import Mathri.Erfc.F32.Fn
 
 @[expose] public section

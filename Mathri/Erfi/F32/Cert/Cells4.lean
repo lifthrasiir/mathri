@@ -12,6 +12,7 @@ public import Mathri.Erfi.F32.Data
 namespace Mathri.Erfi.F32.Cert.Cells4
 
 open Mathri.Erfi Mathri.Erfi.F32.Data
+open Mathri.Erf (dq isFinW erfTab)
 
 set_option maxRecDepth 100000 in
 theorem chain : ((List.range' 64 16).all fun i => chainOK cells i) = true := by
@@ -20,6 +21,13 @@ theorem chain : ((List.range' 64 16).all fun i => chainOK cells i) = true := by
 set_option maxRecDepth 100000 in
 theorem ok : ((List.range' 64 16).all fun i =>
     decide (i < 7) || (cells.getD i ⟨[], []⟩).ok) = true := by
+  decide +kernel
+
+set_option maxRecDepth 100000 in
+theorem tables : ((List.range' 57 16).all fun i =>
+    decide (words.T.map (fun T => erfTab T (BitVec.ofNat 32 i)) = (cells.getD (i + 7) ⟨[], []⟩).ws) &&
+      (isFinW (erfTab words.C (BitVec.ofNat 32 i)) &&
+        decide (dq (erfTab words.C (BitVec.ofNat 32 i)) = ctr (i + 7)))) = true := by
   decide +kernel
 
 end Mathri.Erfi.F32.Cert.Cells4

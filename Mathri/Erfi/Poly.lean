@@ -1,6 +1,6 @@
 /-
-The data of the binary32 `erfi` kernel as checks on rationals that a generated certificate decides
-(`Mathri.Erfi.F32.Cert`).
+The data of the `erfi` kernels as checks on rationals that generated certificates decide
+(`Mathri.Erfi.F32.Cert`, `Mathri.Erfi.F64.Cert`).
 
 * `ICell`: the cell `[i/16, (i + 1)/16]` of `g x = e^(-x²)·erfi x` around `(2i + 1)/32`: a fine
   polynomial `F`, its coefficients the integers `f` over `2^100`, and the words `ws` of the program's.
@@ -197,11 +197,14 @@ def smallOK (ws : List ℕ) (M : ℕ) : Bool :=
     decide (0 < M) && decide (pabs (ws.map dq) (49 / 256) + hornerE (49 / 256) (ws.map dq) ≤ 100) &&
     decide (hornerE (49 / 256) (ws.map dq) + smallErr (ws.map dq) M ≤ 1 / 2 ^ 51)
 
-/-- `a·Q(a²)` against `erfi a`: Horner's scheme `y` at a binary64 `z = a²`. -/
-theorem smallOK_spec {ws : List ℕ} {M : ℕ} (hok : smallOK ws M = true) (m : IR.Mode)
-    {z : Binary64} (hz : Fin64 z) {a : ℝ} (ha0 : 0 ≤ a) (ha : a ≤ 7 / 16) (hza : val z = a ^ 2) :
-    Fin64 (hornerM m z ws) ∧ |a * val (hornerM m z ws) - erfi a| ≤ 1 / 2 ^ 51 * erfi a ∧
-      |val (hornerM m z ws)| ≤ 100 := by
+/-- The small path: Horner's scheme at a binary64 `|z| ≤ 49/256` against `Q(z)`, and `a·Q(a²)`
+against `erfi a`. -/
+theorem smallOK_split {ws : List ℕ} {M : ℕ} (hok : smallOK ws M = true) (m : IR.Mode)
+    {z : Binary64} (hz : Fin64 z) (hzr : |val z| ≤ 49 / 256) {a : ℝ} (ha0 : 0 ≤ a)
+    (ha : a ≤ 7 / 16) :
+    Fin64 (hornerM m z ws) ∧ |val (hornerM m z ws)| ≤ 100 ∧ ∃ E₁ E₂ : ℝ,
+      |val (hornerM m z ws) - pv (ws.map dq) (val z)| ≤ E₁ ∧
+      |a * pv (ws.map dq) (a ^ 2) - erfi a| ≤ E₂ * a ∧ E₁ + E₂ ≤ 1 / 2 ^ 51 := by
   simp only [smallOK, Bool.and_eq_true, decide_eq_true_eq] at hok
   obtain ⟨⟨⟨⟨⟨hfin, hne⟩, h8⟩, hM⟩, h100⟩, hb⟩ := hok
   have h8' : ∀ c ∈ ws.map dq, |c| ≤ 8 := by
@@ -211,11 +214,10 @@ theorem smallOK_spec {ws : List ℕ} {M : ℕ} (hok : smallOK ws M = true) (m : 
     rw [abs_pow]
     have := pow_le_pow_left₀ (abs_nonneg t) ht 2
     norm_num at this ⊢; exact this
-  have hzr : |val z| ≤ ((49 / 256 : ℚ) : ℝ) := by
-    rw [hza]; push_cast; exact hsq (by rw [abs_of_nonneg ha0]; exact ha)
+  replace hzr : |val z| ≤ ((49 / 256 : ℚ) : ℝ) := by push_cast; exact hzr
   obtain ⟨hf, he⟩ := hornerM_err m (R := 49 / 256) (by norm_num) (by norm_num) hz hzr
     (forall₂_dq hfin) h8' hne'
-  rw [hornerR_eq_pv, hza] at he
+  rw [hornerR_eq_pv] at he
   set Q := ws.map dq with hQ
   have hk1 := kpi_one
   have hk2 := kpi_two
@@ -258,20 +260,40 @@ theorem smallOK_spec {ws : List ℕ} {M : ℕ} (hok : smallOK ws M = true) (m : 
     push_cast
     linarith only [t1, t2, p1, q1, q2]) (a := a) (by rw [abs_of_nonneg ha0]; exact ha)
   rw [abs_of_nonneg ha0] at hst
-  have hle := le_erfi ha0
   have hb' := (Rat.cast_le (K := ℝ)).2 hb
   push_cast at hb'
-  refine ⟨hf, ?_, ?_⟩
-  · have t1 := abs_sub_le (a * val (hornerM m z ws)) (a * pv Q (a ^ 2)) (erfi a)
-    rw [← mul_sub, abs_mul, abs_of_nonneg ha0] at t1
-    have t2 := mul_le_mul_of_nonneg_left he ha0
-    have t3 := mul_le_mul_of_nonneg_left hb' ha0
-    linarith only [t1, t2, t3, hst, hle]
-  · have hp := abs_pv_le hzr Q
-    rw [hza] at hp
-    have h100' := (Rat.cast_le (K := ℝ)).2 h100
-    push_cast at h100'
-    have t1 := abs_sub_abs_le_abs_sub (val (hornerM m z ws)) (pv Q (a ^ 2))
-    linarith only [t1, he, hp, h100']
+  refine ⟨hf, ?_, _, _, he, hst, hb'⟩
+  have hp := abs_pv_le hzr Q
+  have h100' := (Rat.cast_le (K := ℝ)).2 h100
+  push_cast at h100'
+  have t1 := abs_sub_abs_le_abs_sub (val (hornerM m z ws)) (pv Q (val z))
+  linarith only [t1, he, hp, h100']
+
+/-- `a·Q(a²)` against `erfi a`: Horner's scheme `y` at a binary64 `z = a²`. -/
+theorem smallOK_spec {ws : List ℕ} {M : ℕ} (hok : smallOK ws M = true) (m : IR.Mode)
+    {z : Binary64} (hz : Fin64 z) {a : ℝ} (ha0 : 0 ≤ a) (ha : a ≤ 7 / 16) (hza : val z = a ^ 2) :
+    Fin64 (hornerM m z ws) ∧ |a * val (hornerM m z ws) - erfi a| ≤ 1 / 2 ^ 51 * erfi a ∧
+      |val (hornerM m z ws)| ≤ 100 := by
+  obtain ⟨hf, h100, E₁, E₂, he, hst, hb⟩ := smallOK_split hok m hz (by
+    rw [hza, abs_of_nonneg (sq_nonneg a)]
+    have := pow_le_pow_left₀ ha0 ha 2
+    norm_num at this ⊢; exact this) ha0 ha
+  refine ⟨hf, ?_, h100⟩
+  rw [hza] at he
+  have hle := le_erfi ha0
+  have t1 := abs_sub_le (a * val (hornerM m z ws)) (a * pv (ws.map dq) (a ^ 2)) (erfi a)
+  rw [← mul_sub, abs_mul, abs_of_nonneg ha0] at t1
+  have t2 := mul_le_mul_of_nonneg_left he ha0
+  have t3 := mul_le_mul_of_nonneg_left hb ha0
+  linarith only [t1, t2, t3, hst, hle]
+
+/-- A polynomial moves by at most the bound of its derivative. -/
+theorem pv_lip (P : List ℚ) {r : ℚ} {s t : ℝ} (hs : |s| ≤ r) (ht : |t| ≤ r) :
+    |pv P s - pv P t| ≤ (pabs (pder P) r : ℚ) * |s - t| := by
+  have := (convex_Icc (-(r : ℝ)) r).norm_image_sub_le_of_norm_hasDerivWithin_le
+    (fun u _ => (hasDerivAt_pv P u).hasDerivWithinAt) (fun u hu => by
+      rw [Real.norm_eq_abs]; exact abs_pv_le (abs_le.2 ⟨hu.1, hu.2⟩) (pder P))
+    (abs_le.1 ht) (abs_le.1 hs)
+  exact this
 
 end Mathri.Erfi
