@@ -1,4 +1,4 @@
-# `mathri_ndtrf_*`: the normal distribution function
+# `mathri_ndtr_*`, `mathri_ndtrf_*`: the normal distribution function
 
 `Φ(x) = 1/√(2π)·∫_{-∞}^x e^(-t²/2) dt` (`Mathri.Ndtr.ndtr`), which is `erfc(-x/√2)/2` (`Mathri.Ndtr.ndtr_eq_erfc`, `Mathri/Ndtr/Real.lean`).
 
@@ -9,7 +9,7 @@
 | `mathri_ndtrf_cr` | correctly rounded in every rounding mode | `Mathri.TMD.ndtrf_cell` |
 | `mathri_ndtrf_pN` | run `mathri_ndtrf_cr` | the same |
 | `mathri_ndtrf_in` | the strict enclosure in every rounding mode | the same |
-| `mathri_ndtr_p5` (not exported yet) | within `2^5` ulp | no axiom |
+| `mathri_ndtr_pN`, `N ≥ 5` | within `2^5` ulp (`mathri_ndtr_p5`) | no axiom |
 
 Every finite input has a finite result, `1/2` at `±0`; `+∞` gives `1`, `-∞` gives `+0`, NaN gives NaN. The programs have no FMA: the same code serves both ladders. No timings have been measured.
 
@@ -35,7 +35,7 @@ For `2^-26 ≤ |x|`, `-0x1.c76074p3 < x < 0x1.64p2`, `y` is within `2^-48·Φ(x)
 
 ## The binary64 program
 
-`mathri_ndtr_p5` (`Mathri/Ndtr/F64/P5/Fn.lean`) is proved but not registered: a family exports every accuracy from `p0` on (`Family.accs`), and the printer refuses one whose most accurate program is a `p5`. It uses the same split in binary64, on `a = |x|` and `z = a·K` rounded:
+`mathri_ndtr_p5` (`Mathri/Ndtr/F64/P5/Fn.lean`) uses the same split in binary64, on `a = |x|` and `z = a·K` rounded:
 
     a < 2^-60:              1/2
     z < 7/16:               1/2 ± erfSmall(z)/2            erff's polynomial, within 2^-50

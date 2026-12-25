@@ -1,10 +1,11 @@
 /-
-The registration of `ndtrf` (docs/ndtr.md).
+The registration of `ndtrf` and `ndtr` (docs/ndtr.md).
 -/
 module
 
 public import Mathri.Registry.Base
 public import Mathri.Ndtr.F32.IN.Gen
+public import Mathri.Ndtr.F64.P5.Gen
 
 @[expose] public section
 
@@ -19,6 +20,13 @@ def ndtrf : Fam where
   ladder := [prog Ndtr.of32CR Ndtr.F32.CR.Gen.cr]
   ladderNoFma := [prog Ndtr.of32CR Ndtr.F32.CR.Gen.cr]
 
+/-- `mathri_ndtr_p5`, without FMA, serves both ladders. -/
+def ndtr : Fam where
+  F := Ndtr.ndtr64
+  minP := 5
+  ladder := [prog Ndtr.of64 Ndtr.F64.P5.Gen.p5]
+  ladderNoFma := [prog Ndtr.of64 Ndtr.F64.P5.Gen.p5]
+
 /-- `mathri_ndtrf_cr` in the directed modes. -/
 def ndtrfModes : CRMode32 :=
   ⟨Ndtr.ndtrf, .mk Ndtr.ndtr, fun _ => True, Ndtr.of32CR Ndtr.F32.CR.Gen.cr, rfl,
@@ -27,7 +35,7 @@ def ndtrfModes : CRMode32 :=
 
 /-- What the family registers. -/
 def ndtrEntries : Entries where
-  fams := [ndtrf]
+  fams := [ndtrf, ndtr]
   inFams := [⟨Ndtr.ndtrfIn, Ndtr.of32In Ndtr.F32.IN.Gen.certified⟩]
   crModes32 := [ndtrfModes]
   anyModesIn := [Ndtr.F32.IN.Gen.any]

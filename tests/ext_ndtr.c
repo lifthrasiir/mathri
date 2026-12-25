@@ -21,6 +21,7 @@ static void ref_ndtr(mpfr_t y, const mpfr_t x) {
 }
 
 #define N 8000 /* the reference takes about 0.1 ms: MPFR's erfc at 320 bits */
+#define N64 1500 /* and here y has 2400 bits */
 
 int main(void) {
   EXT1V(32, mathri_ndtrf_cr, ref_ndtr, EXT_CR, -0x1.fffffep127, 0x1.fffffep127, N);
@@ -57,5 +58,17 @@ int main(void) {
   EXT_BITS(mathri_ndtrf_in(INFINITY).hi, 1.0f);
   EXT_BITS(mathri_ndtrf_in(-INFINITY).hi, 0.0f);
   EXT_BITS(mathri_ndtrf_in(NAN).hi, NAN);
+  EXT1V(64, mathri_ndtr_p5, ref_ndtr, 5, -39, 9, N64);
+  EXT1V(64, mathri_ndtr_p5, ref_ndtr, 5, -38.6, -37, N64);
+  EXT1V(64, mathri_ndtr_p5, ref_ndtr, 5, -1, 1, N64);
+  EXT1V(64, mathri_ndtr_p5, ref_ndtr, 5, -0x1p-20, 0x1p-20, N64);
+  EXT1V(64, mathri_ndtr_p5, ref_ndtr, 5, -0x1p-59, 0x1p-59, N64);
+  EXT1(64, mathri_ndtr_p5, ref_ndtr, 5, -0x1p1023, 0x1p1023, N64);
+  EXT1(64, mathri_ndtr_p11, ref_ndtr, 11, -39, 9, N64);
+  EXT_BITS(mathri_ndtr_p5(0.0), 0.5);
+  EXT_BITS(mathri_ndtr_p5(-0.0), 0.5);
+  EXT_BITS(mathri_ndtr_p5(INFINITY), 1.0);
+  EXT_BITS(mathri_ndtr_p5(-INFINITY), 0.0);
+  EXT_BITS(mathri_ndtr_p5(NAN), NAN);
   return ext_done();
 }
