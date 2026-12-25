@@ -126,7 +126,7 @@ private theorem d_near {s : Binary64} {S : ℝ} (hs : Near s S (1 / 2 ^ 56)) (h0
   exact Near.fmaN nf (1 / 16) 5 8 0 4 hs n1 (Near.of_val dq0) aS (qi_le h0 h1) (DQ_le h0 h1)
     (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
 
-private theorem n_near {t : Binary64} (ft : Fin64 t) (h4 : |val t| ≤ 1 / 4) (hlo : (2 : ℝ) ^ (-112 : ℤ) ≤ |val t|) :
+private theorem n_near {t : Binary64} (ft : Fin64 t) (h4 : |val t| ≤ 1 / 4) (hlo : (2 : ℝ) ^ (-150 : ℤ) ≤ |val t|) :
     Fin64 (t * pF nf (t * t)) ∧ |val (t * pF nf (t * t)) - val t * PP (val t * val t)| ≤ |val t| * (1 / 2 ^ 48) := by
   set T := val t
   have hT0 := abs_nonneg T
@@ -146,7 +146,7 @@ private theorem n_near {t : Binary64} (ft : Fin64 t) (h4 : |val t| ≤ 1 / 4) (h
   have hr := roundAt_err (T * pv)
   rw [← mul_val ff, u_val] at hr
   have hη : η ≤ |T| * (1 / 2 ^ 80) := by
-    have : η ≤ 1 / 2 ^ 200 := η_le
+    have : η ≤ 1 / 2 ^ 300 := Mod1D.η_tiny
     have h3 := mul_le_mul_of_nonneg_right hlo (by norm_num : (0 : ℝ) ≤ 1 / 2 ^ 80)
     refine this.trans (le_trans ?_ h3); norm_num
   have e1 : |T * (pv - PP (T * T))| ≤ |T| * (1 / 2 ^ 49) := by
@@ -245,7 +245,7 @@ noncomputable def ε : ℝ := 1 / 2 ^ 34
 
 /-- **The kernel on a piece**: `Dl ≤ d`, and the fit within `ρ·2^-34`. -/
 private theorem piece {t kf : Binary64} {K : ℤ} {Dl ρ : ℝ} (ft : Fin64 t) (h4 : |val t| ≤ 1 / 4)
-    (hlo : (2 : ℝ) ^ (-112 : ℤ) ≤ |val t|) (hD : Dl ≤ DQ (val t * val t)) (hD0 : 1 / 2 ≤ Dl)
+    (hlo : (2 : ℝ) ^ (-150 : ℤ) ≤ |val t|) (hD : Dl ≤ DQ (val t * val t)) (hD0 : 1 / 2 ≤ Dl)
     (hap : |PP (val t * val t) * tay 1 0 13 (val t * val t) -
       DQ (val t * val t) * tay 1 1 13 (val t * val t)| ≤ ρ / 2 ^ 34) (hρ : 0 ≤ ρ)
     (ha : (ρ + 1 / 1000) * (10 / 28) ≤ 985 / 1000 * Dl)
@@ -308,8 +308,8 @@ private theorem piece {t kf : Binary64} {K : ℤ} {Dl ρ : ℝ} (ft : Fin64 t) (
     (by rw [hDa]; exact hDl) (by rw [hDa]; exact hDh) hnum hden (by positivity) (by positivity)
     (by norm_num) (by norm_num) (by unfold ε; norm_num)
   · rw [abs_div, abs_of_pos hX0, le_div_iff₀ hX0]
-    have k1 := mul_le_mul_of_nonneg_left hX1 (by positivity : (0 : ℝ) ≤ 2 ^ (-120 : ℤ))
-    have k2 : (2 : ℝ) ^ (-120 : ℤ) ≤ 2 ^ (-112 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by norm_num)
+    have k1 := mul_le_mul_of_nonneg_left hX1 (by positivity : (0 : ℝ) ≤ 2 ^ (-160 : ℤ))
+    have k2 : (2 : ℝ) ^ (-160 : ℤ) ≤ 2 ^ (-150 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by norm_num)
     linarith only [k1, k2, hlo, hY28, hT0]
   · rw [abs_div, abs_of_pos hX0, div_le_iff₀ hX0]; linarith only [hY1, hXh]
 

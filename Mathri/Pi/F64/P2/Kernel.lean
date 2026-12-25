@@ -341,7 +341,7 @@ theorem cert (S : ℝ) (hS : S ∈ Set.Icc (0 : ℝ) (1 / 4)) :
 
 /-- **The core**: `t·q' + b` for `q'` a signed `q1` and `b` the signed `2t`. -/
 theorem core {t q' b : Binary64} {σ : ℝ} (ft : Fin64 t) (h2 : |val t| ≤ 1 / 2)
-    (hlo : (2 : ℝ) ^ (-112 : ℤ) ≤ |val t|) (fq : Fin64 q') (hσ : |σ| = 1)
+    (hlo : (2 : ℝ) ^ (-150 : ℤ) ≤ |val t|) (fq : Fin64 q') (hσ : |σ| = 1)
     (hq : val q' = σ * val (q1F nf t)) (fb : Fin64 b) (hb : val b = σ * (2 * val t)) :
     Fin64 (fmaN nf t q' b) ∧ |val (fmaN nf t q' b) - σ * Real.sin (Real.pi * val t)| ≤
       ε * |Real.sin (Real.pi * val t)| := by
@@ -385,7 +385,7 @@ theorem core {t q' b : Binary64} {σ : ℝ} (ft : Fin64 t) (h2 : |val t| ≤ 1 /
   rw [abs_mul, abs_of_pos Real.pi_pos, show (Real.pi * T) ^ 2 = Real.pi ^ 2 * S by simp only [S]; ring] at hL
   -- the errors before the last rounding
   have hη : η ≤ |T| * (1 / 2 ^ 80) := by
-    have : η ≤ 1 / 2 ^ 200 := η_le
+    have : η ≤ 1 / 2 ^ 300 := Mod1D.η_tiny
     have h3 := mul_le_mul_of_nonneg_right hlo (by norm_num : (0 : ℝ) ≤ 1 / 2 ^ 80)
     refine this.trans (le_trans ?_ h3); norm_num
   have hδ' : |δ| ≤ |T| * (1 / 2 ^ 53 * (|G S| + E1 S) + 1 / 2 ^ 80) := by

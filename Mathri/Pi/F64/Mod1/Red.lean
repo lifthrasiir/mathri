@@ -29,6 +29,11 @@ open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
 set_option exponentiation.threshold 2000
 
+/-- `η`, next to what the kernels take. -/
+theorem η_tiny : η ≤ 1 / 2 ^ 300 := by
+  rw [show (1 : ℝ) / 2 ^ 300 = 2 ^ (-300 : ℤ) by norm_num]
+  exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
+
 /-! ## The shift -/
 
 /-- The shifting constant of step 1 (`half = false`) or 1/2: `1.5·2^52`, `1.5·2^51`. -/
@@ -131,15 +136,15 @@ theorem shift_spec (half : Bool) {y : Binary64} (fy : Fin64 y) (hy : |val y| ≤
 
 /-! ## The differences -/
 
-/-- `x - K·2^e` is a grid point, and 0 or at least `2^-112`, for `|x| ≥ 2^-60`. -/
-theorem red_grid (half : Bool) {x : ℝ} (gx : OnGrid x) (hlo : (2 : ℝ) ^ (-60 : ℤ) ≤ |x|) {K : ℤ}
+/-- `x - K·2^e` is a grid point, and 0 or at least `2^-150`, as `x` is. -/
+theorem red_grid (half : Bool) {x : ℝ} (gx : OnGrid x) (hlo : x = 0 ∨ (2 : ℝ) ^ (-150 : ℤ) ≤ |x|) {K : ℤ}
     (hK : |x - K * 2 ^ stepE half| ≤ 2 ^ stepE half / 2) :
     OnGrid (x - K * 2 ^ stepE half) ∧
-      (x - K * 2 ^ stepE half = 0 ∨ (2 : ℝ) ^ (-112 : ℤ) ≤ |x - K * 2 ^ stepE half|) := by
+      (x - K * 2 ^ stepE half = 0 ∨ (2 : ℝ) ^ (-150 : ℤ) ≤ |x - K * 2 ^ stepE half|) := by
   by_cases hK0 : K = 0
   · subst hK0
     simp only [Int.cast_zero, zero_mul, sub_zero]
-    exact ⟨gx, .inr ((zpow_le_zpow_right₀ (by norm_num) (by norm_num)).trans hlo)⟩
+    exact ⟨gx, hlo⟩
   · have hK1 : (1 : ℝ) ≤ |(K : ℝ)| := by exact_mod_cast Int.one_le_abs hK0
     have hx : (2 : ℝ) ^ (-2 : ℤ) ≤ |x| := by
       have h1 := abs_sub_abs_le_abs_sub ((K : ℝ) * 2 ^ stepE half) x
@@ -168,17 +173,18 @@ theorem red_grid (half : Bool) {x : ℝ} (gx : OnGrid x) (hlo : (2 : ℝ) ^ (-60
     · left; rw [h0]; simp
     · right
       have : (1 : ℝ) ≤ |(m : ℝ)| := by exact_mod_cast Int.one_le_abs h0
-      calc (2 : ℝ) ^ (-112 : ℤ) ≤ 1 * 2 ^ (-54 : ℤ) := by norm_num
+      calc (2 : ℝ) ^ (-150 : ℤ) ≤ 1 * 2 ^ (-54 : ℤ) := by norm_num
         _ ≤ _ := mul_le_mul_of_nonneg_right this hp.le
 
 /-- **The reduction of `sinpi` and `tanpi`**, exact. -/
-theorem red_exact (half : Bool) {x : Binary64} (fx : Fin64 x) (hlo : (2 : ℝ) ^ (-60 : ℤ) ≤ |val x|)
+theorem red_exact (half : Bool) {x : Binary64} (fx : Fin64 x)
+    (hlo : val x = 0 ∨ (2 : ℝ) ^ (-150 : ℤ) ≤ |val x|)
     (hhi : |val x| < 2 ^ 43) :
     ∃ K : ℤ, (ExecFloat.Binary.toNatBits (x + f64w (wShift half)) : ℤ) % 4 = K % 4 ∧
       Fin64 (x - (x + f64w (wShift half) - f64w (wShift half))) ∧
       val (x - (x + f64w (wShift half) - f64w (wShift half))) = val x - K * 2 ^ stepE half ∧
       |val x - K * 2 ^ stepE half| ≤ 2 ^ stepE half / 2 ∧
-      (val x - K * 2 ^ stepE half = 0 ∨ (2 : ℝ) ^ (-112 : ℤ) ≤ |val x - K * 2 ^ stepE half|) := by
+      (val x - K * 2 ^ stepE half = 0 ∨ (2 : ℝ) ^ (-150 : ℤ) ≤ |val x - K * 2 ^ stepE half|) := by
   obtain ⟨K, -, hw, fs, vs, hK⟩ := shift_spec half fx (hhi.le.trans (by norm_num))
   obtain ⟨hg, h0⟩ := red_grid half (onGrid_val fx) hlo hK
   have ft : Fin64 (x - (x + f64w (wShift half) - f64w (wShift half))) := sub_fin fx fs (by
@@ -203,7 +209,7 @@ theorem half_sub {r : Binary64} (fr : Fin64 r) (h : |val r| ≤ 1 / 2) :
     Fin64 (f64w 0x3fe0000000000000 - ExecFloat.Binary.abs r) ∧
       |val (f64w 0x3fe0000000000000 - ExecFloat.Binary.abs r)| ≤ 1 / 2 ∧
       (val (f64w 0x3fe0000000000000 - ExecFloat.Binary.abs r) = 0 ∨
-        (2 : ℝ) ^ (-112 : ℤ) ≤ |val (f64w 0x3fe0000000000000 - ExecFloat.Binary.abs r)|) ∧
+        (2 : ℝ) ^ (-150 : ℤ) ≤ |val (f64w 0x3fe0000000000000 - ExecFloat.Binary.abs r)|) ∧
       (val (f64w 0x3fe0000000000000 - ExecFloat.Binary.abs r) = 1 / 2 - |val r| ∨
         (1 / 4 ≤ |val (f64w 0x3fe0000000000000 - ExecFloat.Binary.abs r)| ∧
           |val (f64w 0x3fe0000000000000 - ExecFloat.Binary.abs r) - (1 / 2 - |val r|)| ≤ 2 ^ (-55 : ℤ))) := by
@@ -240,7 +246,7 @@ theorem half_sub {r : Binary64} (fr : Fin64 r) (h : |val r| ≤ 1 / 2) :
       have k : (1 : ℝ) ≤ |((2 ^ 53 - n : ℤ) : ℝ)| := by exact_mod_cast Int.one_le_abs h0
       have hp : (0 : ℝ) < 2 ^ (-54 : ℤ) := by positivity
       rw [← abs_of_nonneg (show 0 ≤ 1 / 2 - a by linarith only [h]), hm, abs_mul, abs_of_pos hp]
-      calc (2 : ℝ) ^ (-112 : ℤ) ≤ 1 * 2 ^ (-54 : ℤ) := by norm_num
+      calc (2 : ℝ) ^ (-150 : ℤ) ≤ 1 * 2 ^ (-54 : ℤ) := by norm_num
         _ ≤ _ := mul_le_mul_of_nonneg_right k hp.le
   · have h3 : 1 / 4 ≤ Model.roundAt fmt (1 / 2 - a) := rn_ge grid_quarter (by linarith only [h4])
     refine ⟨.inr (le_trans (by norm_num) h3), .inr ⟨h3, ?_⟩⟩
@@ -249,6 +255,10 @@ theorem half_sub {r : Binary64} (fr : Fin64 r) (h : |val r| ≤ 1 / 2) :
     · have := rnd_half (z := 1 / 2 - a) (-1) (by norm_num) (by
         rw [abs_of_nonneg (by linarith only [h])]; norm_num; linarith only [h0])
       simpa using this
+
+/-- The fast range of the binary64 programs lies in the domain of `red_exact`. -/
+theorem red_dom {x : ℝ} (h : (2 : ℝ) ^ (-60 : ℤ) ≤ |x|) : x = 0 ∨ (2 : ℝ) ^ (-150 : ℤ) ≤ |x| :=
+  .inr ((zpow_le_zpow_right₀ (by norm_num) (by norm_num)).trans h)
 
 /-! ## Zeros -/
 

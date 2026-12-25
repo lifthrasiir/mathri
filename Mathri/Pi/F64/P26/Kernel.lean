@@ -246,8 +246,8 @@ private theorem q_fin {t : Binary64} (ft : Fin64 t) (h2 : |val t| ≤ 1 / 2) :
   exact ⟨hq.1, (hq.le hQ).trans (by norm_num)⟩
 
 /-- `η` next to `t`. -/
-private theorem tiny {T : ℝ} (hlo : (2 : ℝ) ^ (-112 : ℤ) ≤ |T|) : η ≤ |T| * (1 / 2 ^ 80) := by
-  have : η ≤ 1 / 2 ^ 200 := η_le
+private theorem tiny {T : ℝ} (hlo : (2 : ℝ) ^ (-150 : ℤ) ≤ |T|) : η ≤ |T| * (1 / 2 ^ 80) := by
+  have : η ≤ 1 / 2 ^ 300 := Mod1D.η_tiny
   have h3 := mul_le_mul_of_nonneg_right hlo (by norm_num : (0 : ℝ) ≤ 1 / 2 ^ 80)
   refine this.trans (le_trans ?_ h3); norm_num
 

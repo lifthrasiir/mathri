@@ -216,7 +216,7 @@ private theorem n_lt : ∀ T ∈ Set.Icc (0 : ℝ) (1 / 4), T * (4 + PP (T * T))
 
 /-- **The numerator**: the rounding within `ρn·|t|` units of `2^-53`, `ρn` 4.325 or, from `τ` on,
 `1/(2τ)`. -/
-theorem n_near {t : Binary64} (ft : Fin64 t) (h4 : |val t| ≤ 1 / 4) (hlo : (2 : ℝ) ^ (-112 : ℤ) ≤ |val t|)
+theorem n_near {t : Binary64} (ft : Fin64 t) (h4 : |val t| ≤ 1 / 4) (hlo : (2 : ℝ) ^ (-150 : ℤ) ≤ |val t|)
     {ρn : ℝ} (hρ : 4325 / 1000 ≤ ρn ∨ ∃ τ : ℝ, 0 < τ ∧ 1 / 2 ≤ ρn * τ ∧ τ ^ 2 ≤ val t * val t) :
     Fin64 (nF nf t) ∧ |val (nF nf t) - val t * (4 + PP (val t * val t))| ≤
       |val t| * ((1293 / 1000 + ρn) / 2 ^ 53) := by
@@ -252,7 +252,7 @@ theorem n_near {t : Binary64} (ft : Fin64 t) (h4 : |val t| ≤ 1 / 4) (hlo : (2 
   change |val (fmaN nf t (pF nf (t * t)) (t * f64w four)) - _| ≤ _
   rw [hv, v4t]
   have hη : η ≤ |T| * (1 / 2 ^ 80) := by
-    have : η ≤ 1 / 2 ^ 200 := η_le
+    have : η ≤ 1 / 2 ^ 300 := Mod1D.η_tiny
     have h3 := mul_le_mul_of_nonneg_right hlo (by norm_num : (0 : ℝ) ≤ 1 / 2 ^ 80)
     refine this.trans (le_trans ?_ h3); norm_num
   have e1 : |T * (pv - PP S)| ≤ |T| * (95 / 100 / 2 ^ 53) := by
@@ -472,7 +472,7 @@ noncomputable def ε : ℝ := 395 / 100 / 2 ^ 53
 `Dl ≤ d`, the fit within `ρ`, the numerator's rounding `ρn` and the errors `a` and `b` of `n` and `d`,
 all errors in units of `2^-53`. -/
 private theorem piece {t kf : Binary64} {K : ℤ} {H r Dl ρ ρn a b : ℝ} (ft : Fin64 t) (h4 : |val t| ≤ 1 / 4)
-    (hlo : (2 : ℝ) ^ (-112 : ℤ) ≤ |val t|) (h1 : val t * val t ≤ H) (hH : H ≤ 1 / 16)
+    (hlo : (2 : ℝ) ^ (-150 : ℤ) ≤ |val t|) (h1 : val t * val t ≤ H) (hH : H ≤ 1 / 16)
     (hr : 1 - Real.pi ^ 2 * (val t * val t) / 2 + (Real.pi ^ 2 * (val t * val t)) ^ 2 / 24 +
         (Real.pi ^ 2 * (val t * val t)) ^ 3 / 720 ≤
       r * (Real.pi * Mathri.Real.sinL (Real.pi ^ 2 * (val t * val t))))
@@ -561,8 +561,8 @@ private theorem piece {t kf : Binary64} {K : ℤ} {H r Dl ρ ρn a b : ℝ} (ft 
     (by rw [hDa]; exact hDl) (by rw [hDa]; linarith only [hDh]) hnum hden.2
     (div_nonneg ha0.1 (by norm_num)) (div_nonneg hb0.1 (by norm_num)) ?_ ?_ ?_
   · rw [abs_div, abs_of_pos hX0, le_div_iff₀ hX0]
-    have k1 := mul_le_mul_of_nonneg_left hX1 (by positivity : (0 : ℝ) ≤ 2 ^ (-120 : ℤ))
-    have k2 : (2 : ℝ) ^ (-120 : ℤ) ≤ 2 ^ (-112 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by norm_num)
+    have k1 := mul_le_mul_of_nonneg_left hX1 (by positivity : (0 : ℝ) ≤ 2 ^ (-160 : ℤ))
+    have k2 : (2 : ℝ) ^ (-160 : ℤ) ≤ 2 ^ (-150 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by norm_num)
     linarith only [k1, k2, hlo, hY28, hT0]
   · rw [abs_div, abs_of_pos hX0, div_le_iff₀ hX0]; linarith only [hY1, hXh]
   · have := ha0.2; norm_num; linarith only [this]
@@ -572,7 +572,7 @@ private theorem piece {t kf : Binary64} {K : ℤ} {H r Dl ρ ρn a b : ℝ} (ft 
 
 /-- The kernel on `lo ≤ t² ≤ hi`. -/
 private def Piece (nf : Bool) (lo hi : ℝ) : Prop :=
-  ∀ {t kf : Binary64} {K : ℤ}, Fin64 t → |val t| ≤ 1 / 4 → (2 : ℝ) ^ (-112 : ℤ) ≤ |val t| →
+  ∀ {t kf : Binary64} {K : ℤ}, Fin64 t → |val t| ≤ 1 / 4 → (2 : ℝ) ^ (-150 : ℤ) ≤ |val t| →
     lo ≤ val t * val t → val t * val t ≤ hi → (ExecFloat.Binary.toNatBits kf : ℤ) % 4 = K % 4 →
     Fin64 (kT nf t kf) ∧ |val (kT nf t kf) - tanV K (Real.tan (Real.pi * val t))| ≤
       ε * |tanV K (Real.tan (Real.pi * val t))|

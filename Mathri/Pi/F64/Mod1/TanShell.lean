@@ -32,7 +32,7 @@ noncomputable def tanV (K : ℤ) (V : ℝ) : ℝ := if K % 2 = 1 then -1 / V els
 
 /-- The kernel within `ε`. -/
 def TanKer (k : Binary64 → Binary64 → Binary64) (ε : ℝ) : Prop :=
-  ∀ {t kf : Binary64} {K : ℤ}, Fin64 t → |val t| ≤ 1 / 4 → (2 : ℝ) ^ (-112 : ℤ) ≤ |val t| →
+  ∀ {t kf : Binary64} {K : ℤ}, Fin64 t → |val t| ≤ 1 / 4 → (2 : ℝ) ^ (-150 : ℤ) ≤ |val t| →
     (ExecFloat.Binary.toNatBits kf : ℤ) % 4 = K % 4 →
     Fin64 (k t kf) ∧ |val (k t kf) - tanV K (Real.tan (Real.pi * val t))| ≤
       ε * |tanV K (Real.tan (Real.pi * val t))|
@@ -46,34 +46,51 @@ def exactT (ux : BitVec 64) (kf : Binary64) : Binary64 :=
     ExecFloat.Binary.ofNatBits (((ux >>> 63) + bit1 kf) <<< 63).toNat
   else ExecFloat.Binary.ofNatBits (0x7ff0000000000000#64 + (bit1 kf <<< 63)).toNat
 
+/-- `tanpi` around the kernel `k`, off the range test, in the context `[ax, ux, x]`; the kernel's is
+`[t, kf, ax, ux, x]`. -/
+def tanMainIR (k : Exp [.f64, .f64, .u64, .u64, .f64] .f64) : Exp [.u64, .u64, .f64] .f64 :=
+  .let_ (.add64 (v# 2) (.f64 (wShift true))) <|
+  .let_ (.sub64 (v# 3) (.sub64 (v# 0) (.f64 (wShift true)))) <|
+  .let_ k <|
+  .ite (.expect (.ult (.word 0#64) (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64))) true)
+    (v# 0)
+    (.ite (.eq (.and (.bits64 (v# 2)) (.word 1#64)) (.word 0#64))
+      (.ofBits64 (.shl (.iadd (.shr (v# 4) 63) (.and (.shr (.bits64 (v# 2)) 1) (.word 1#64))) 63))
+      (.flag .divByZero (.f64 0)
+        (.ofBits64 (.iadd (.word 0x7ff0000000000000#64)
+          (.shl (.and (.shr (.bits64 (v# 2)) 1) (.word 1#64)) 63)))))
+
+/-- What `tanMainIR` computes. -/
+def tanMainF (k : Binary64 → Binary64 → Binary64) (x : Binary64) : Binary64 :=
+  let kf := x + f64w (wShift true)
+  let t := x - (kf - f64w (wShift true))
+  if (0#64).toNat < (bits64 t &&& 0x7fffffffffffffff#64).toNat then k t kf
+  else exactT (bits64 x) kf
+
+theorem tanMainIR_eval {e : Exp [.f64, .f64, .u64, .u64, .f64] .f64} {k : Binary64 → Binary64 → Binary64}
+    (hk : KerIR e k) (ax : BitVec 64) (x : Binary64) :
+    (tanMainIR e).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons ax (.cons (bits64 x) (.cons x .nil))) =
+      tanMainF k x := by
+  unfold tanMainIR
+  simp only [Exp.evalP, Env.get, decide_eq_true_eq]
+  rw [hk]; rfl
+
 /-- `tanpi` around the kernel `k`, in the context `[t, kf, ax, ux, x]`. -/
 def tanIR (k : Exp [.f64, .f64, .u64, .u64, .f64] .f64) (slowName : String) (slow : Exp [.f64] .f64) :
     Exp [.f64] .f64 :=
   .let_ (.bits64 (v# 0)) <|
   .let_ (.and (v# 0) (.word 0x7fffffffffffffff#64)) <|
   .ite (.ult (.isub (v# 0) (.word wLoPi)) (.word wSpanPi))
-    (.let_ (.add64 (v# 2) (.f64 (wShift true))) <|
-     .let_ (.sub64 (v# 3) (.sub64 (v# 0) (.f64 (wShift true)))) <|
-     .let_ k <|
-     .ite (.expect (.ult (.word 0#64) (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64))) true)
-       (v# 0)
-       (.ite (.eq (.and (.bits64 (v# 2)) (.word 1#64)) (.word 0#64))
-         (.ofBits64 (.shl (.iadd (.shr (v# 4) 63) (.and (.shr (.bits64 (v# 2)) 1) (.word 1#64))) 63))
-         (.flag .divByZero (.f64 0)
-           (.ofBits64 (.iadd (.word 0x7ff0000000000000#64)
-             (.shl (.and (.shr (.bits64 (v# 2)) 1) (.word 1#64)) 63))))))
+    (tanMainIR k)
     (.call (ps := [.f64]) slowName .cold slow (.tcons (v# 2) .tnil))
 
 private theorem tanIR_run {e : Exp [.f64, .f64, .u64, .u64, .f64] .f64}
     {k : Binary64 → Binary64 → Binary64} (hk : KerIR e k) (name slowName : String) (slow : Fn1D)
     (x : Binary64) : (Fn1D.mk name (tanIR e slowName slow.body)).run x =
       if ((bits64 x &&& 0x7fffffffffffffff#64) - wLoPi).toNat < wSpanPi.toNat then
-        let kf := x + f64w (wShift true)
-        let t := x - (kf - f64w (wShift true))
-        if (0#64).toNat < (bits64 t &&& 0x7fffffffffffffff#64).toNat then k t kf
-        else exactT (bits64 x) kf
+        tanMainF k x
       else slow.run x := by
-  unfold Fn1D.run Exp.eval tanIR
+  unfold Fn1D.run Exp.eval tanIR tanMainIR
   simp only [Exp.evalP, Env.get, Env.pushT, decide_eq_true_eq]
   rw [hk]; rfl
 
@@ -133,20 +150,20 @@ theorem tan_shift (K : ℤ) (r : ℝ) :
     rw [hm, show Real.pi * (r + ((2 * m : ℤ) : ℝ) * (1 / 2)) = Real.pi * r + m * Real.pi by
       push_cast; ring, Real.tan_add_int_mul_pi]
 
-/-- **`tanpi`** around a kernel. -/
-theorem tanIR_spec {e : Exp [.f64, .f64, .u64, .u64, .f64] .f64} {k : Binary64 → Binary64 → Binary64}
-    (he : KerIR e k) {ε : ℝ} (hk : TanKer k ε) {p : ℤ} (hp : ε * 2 ^ 53 ≤ 2 ^ p) (slow : Fn1D)
-    (hslow : PiSpec64 .tan slow.run (some p)) (name slowName : String) :
-    PiSpec64 .tan (Fn1D.mk name (tanIR e slowName slow.body)).run (some p) := by
-  have hrun := tanIR_run he name slowName slow
+/-- **`tanpi`** around a kernel, off the range test. -/
+theorem tanMain_spec {k : Binary64 → Binary64 → Binary64} {ε : ℝ} (hk : TanKer k ε) {p : ℤ}
+    (hp : ε * 2 ^ 53 ≤ 2 ^ p) {x : Binary64} (hx : Fin64 x) (hd : val x = 0 ∨ (2 : ℝ) ^ (-150 : ℤ) ≤ |val x|)
+    (hhi : |val x| < 2 ^ 43) :
+    ((∀ n : ℤ, 2 * val x ≠ n) → Acc64 (some p) (tanMainF k x) (Real.tan (Real.pi * val x))) ∧
+      (∀ n : ℤ, val x = n → ExecFloat.Binary.toNatBits (tanMainF k x) =
+        (ExecFloat.Binary.toNatBits x / 2 ^ 63 + n.natAbs) % 2 * 2 ^ 63) ∧
+      ∀ n : ℤ, val x = n + 1 / 2 → ExecFloat.Binary.toNatBits (tanMainF k x) =
+        0x7ff0000000000000 + n.natAbs % 2 * 2 ^ 63 := by
   -- at `2x = N`: `t = 0` and `K = N`
-  have hex : ∀ x : Binary64, Fin64 x → ∀ N : ℤ, 2 * val x = N →
-      ((bits64 x &&& 0x7fffffffffffffff#64) - wLoPi).toNat < wSpanPi.toNat →
-      (Fn1D.mk name (tanIR e slowName slow.body)).run x = exactT (bits64 x) (x + f64w (wShift true)) ∧
-        (ExecFloat.Binary.toNatBits (x + f64w (wShift true)) : ℤ) % 4 = N % 4 := by
-    intro x hx N hN hf
-    obtain ⟨hlo, hhi⟩ := (ax_fast_iff hx).1 hf
-    obtain ⟨K, hw, ft, vt, htb, -⟩ := red_exact true hx hlo hhi
+  have hex : ∀ N : ℤ, 2 * val x = N → tanMainF k x = exactT (bits64 x) (x + f64w (wShift true)) ∧
+      (ExecFloat.Binary.toNatBits (x + f64w (wShift true)) : ℤ) % 4 = N % 4 := by
+    intro N hN
+    obtain ⟨K, hw, ft, vt, htb, -⟩ := red_exact true hx hd hhi
     simp only [stepE, ↓reduceIte, zpow_neg, zpow_one] at vt htb
     have hKN : N = K := by
       have h1 : |((N - K : ℤ) : ℝ)| < 1 := by
@@ -156,33 +173,41 @@ theorem tanIR_spec {e : Exp [.f64, .f64, .u64, .u64, .f64] .f64} {k : Binary64 �
       have h2 : |N - K| < 1 := by rw [← Int.cast_abs] at h1; exact_mod_cast h1
       have := Int.abs_lt_one_iff.1 h2; omega
     refine ⟨?_, hKN ▸ hw⟩
-    rw [hrun x, ite_eq_left hf]
-    dsimp only
+    unfold tanMainF; dsimp only
     rw [ite_eq_right (by rw [mag_pos_iff ft, vt, ← hKN, ← hN]; ring_nf; simp)]
-  refine ⟨fun x hx hn2 => ?_, fun x hx n hn => ?_, fun x hx n hn => ?_, fun x hnf => ?_⟩
-  · rw [hrun x]
-    split_ifs with hf
-    · obtain ⟨hlo, hhi⟩ := (ax_fast_iff hx).1 hf
-      obtain ⟨K, hw, ft, vt, htb, ht0⟩ := red_exact true hx hlo hhi
-      simp only [stepE, ↓reduceIte] at vt htb ht0
-      rw [show (2 : ℝ) ^ (-1 : ℤ) = 1 / 2 by norm_num] at vt htb ht0
-      have hne : val x - K * (1 / 2) ≠ 0 := fun h => hn2 K (by linarith only [h])
-      dsimp only
-      rw [ite_eq_left ((mag_pos_iff ft).2 (by rw [vt]; exact hne))]
-      obtain ⟨fy, hy⟩ := hk ft (by rw [vt]; exact htb.trans (by norm_num)) (vt ▸ ht0.resolve_left hne) hw
-      have hv : Real.tan (Real.pi * val x) = tanV K (Real.tan (Real.pi * (val x - K * (1 / 2)))) := by
-        rw [← tan_shift, sub_add_cancel]
-      rw [vt, ← hv] at hy
-      exact acc_rel fy hy hp
-    · exact hslow.1 x hx hn2
-  · by_cases hf : ((bits64 x &&& 0x7fffffffffffffff#64) - wLoPi).toNat < wSpanPi.toNat
-    · obtain ⟨e1, e2⟩ := hex x hx (2 * n) (by rw [hn]; push_cast; ring) hf
-      rw [e1]; exact (exactT_spec e2).1 n rfl
-    · rw [hrun x, ite_eq_right hf]; exact hslow.2.1 x hx n hn
-  · by_cases hf : ((bits64 x &&& 0x7fffffffffffffff#64) - wLoPi).toNat < wSpanPi.toNat
-    · obtain ⟨e1, e2⟩ := hex x hx (2 * n + 1) (by rw [hn]; push_cast; ring) hf
-      rw [e1]; exact (exactT_spec e2).2 n rfl
-    · rw [hrun x, ite_eq_right hf]; exact hslow.2.2.1 x hx n hn
+  refine ⟨fun hn2 => ?_, fun n hn => ?_, fun n hn => ?_⟩
+  · obtain ⟨K, hw, ft, vt, htb, ht0⟩ := red_exact true hx hd hhi
+    simp only [stepE, ↓reduceIte] at vt htb ht0
+    rw [show (2 : ℝ) ^ (-1 : ℤ) = 1 / 2 by norm_num] at vt htb ht0
+    have hne : val x - K * (1 / 2) ≠ 0 := fun h => hn2 K (by linarith only [h])
+    unfold tanMainF; dsimp only
+    rw [ite_eq_left ((mag_pos_iff ft).2 (by rw [vt]; exact hne))]
+    obtain ⟨fy, hy⟩ := hk ft (by rw [vt]; exact htb.trans (by norm_num)) (vt ▸ ht0.resolve_left hne) hw
+    have hv : Real.tan (Real.pi * val x) = tanV K (Real.tan (Real.pi * (val x - K * (1 / 2)))) := by
+      rw [← tan_shift, sub_add_cancel]
+    rw [vt, ← hv] at hy
+    exact acc_rel fy hy hp
+  · obtain ⟨e1, e2⟩ := hex (2 * n) (by rw [hn]; push_cast; ring)
+    rw [e1]; exact (exactT_spec e2).1 n rfl
+  · obtain ⟨e1, e2⟩ := hex (2 * n + 1) (by rw [hn]; push_cast; ring)
+    rw [e1]; exact (exactT_spec e2).2 n rfl
+
+/-- **`tanpi`** around a kernel. -/
+theorem tanIR_spec {e : Exp [.f64, .f64, .u64, .u64, .f64] .f64} {k : Binary64 → Binary64 → Binary64}
+    (he : KerIR e k) {ε : ℝ} (hk : TanKer k ε) {p : ℤ} (hp : ε * 2 ^ 53 ≤ 2 ^ p) (slow : Fn1D)
+    (hslow : PiSpec64 .tan slow.run (some p)) (name slowName : String) :
+    PiSpec64 .tan (Fn1D.mk name (tanIR e slowName slow.body)).run (some p) := by
+  have hrun := tanIR_run he name slowName slow
+  have main := fun (x : Binary64) (hx : Fin64 x)
+      (hf : ((bits64 x &&& 0x7fffffffffffffff#64) - wLoPi).toNat < wSpanPi.toNat) =>
+    tanMain_spec hk hp hx (red_dom ((ax_fast_iff hx).1 hf).1) ((ax_fast_iff hx).1 hf).2
+  refine ⟨fun x hx hn => ?_, fun x hx n hn => ?_, fun x hx n hn => ?_, fun x hnf => ?_⟩
+  · rw [hrun x]; split_ifs with hf
+    exacts [(main x hx hf).1 hn, hslow.1 x hx hn]
+  · rw [hrun x]; split_ifs with hf
+    exacts [(main x hx hf).2.1 n hn, hslow.2.1 x hx n hn]
+  · rw [hrun x]; split_ifs with hf
+    exacts [(main x hx hf).2.2 n hn, hslow.2.2.1 x hx n hn]
   · rw [hrun x, ite_eq_right (fast_nan hnf)]; exact hslow.2.2.2 x hnf
 
 /-! ## The quotient -/
@@ -238,7 +263,7 @@ private theorem quot_real {n d N D a b e : ℝ} (hN : N ≠ 0) (hD : D ≠ 0) (h
 `(a + b)(1 + 2^-18) + 2^-53`. -/
 theorem quot_ok {n d kf : Binary64} {K : ℤ} {V D a b ε : ℝ} (fn : Fin64 n) (fd : Fin64 d)
     (hw : (ExecFloat.Binary.toNatBits kf : ℤ) % 4 = K % 4)
-    (hV0 : (2 : ℝ) ^ (-120 : ℤ) ≤ |V|) (hV1 : |V| ≤ 2) (hD0 : 1 / 2 ≤ |D|) (hD1 : |D| ≤ 2)
+    (hV0 : (2 : ℝ) ^ (-160 : ℤ) ≤ |V|) (hV1 : |V| ≤ 2) (hD0 : 1 / 2 ≤ |D|) (hD1 : |D| ≤ 2)
     (hn : |val n - V * D| ≤ a * |V * D|) (hd : |val d - D| ≤ b * |D|) (ha0 : 0 ≤ a) (hb0 : 0 ≤ b)
     (ha : a ≤ 1 / 2 ^ 20) (hb : b ≤ 1 / 2 ^ 20) (hε : (a + b) * (1 + 1 / 2 ^ 18) + 101 / 100 / 2 ^ 53 ≤ ε) :
     Fin64 (quotF n d kf) ∧ |val (quotF n d kf) - tanV K V| ≤ ε * |tanV K V| := by
@@ -249,8 +274,8 @@ theorem quot_ok {n d kf : Binary64} {K : ℤ} {V D a b ε : ℝ} (fn : Fin64 n) 
   have h0 : (bits64 kf &&& 1#64).toNat = ExecFloat.Binary.toNatBits kf % 2 := by
     rw [BitVec.toNat_and, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hk, show (1#64).toNat = 2 ^ 1 - 1 from rfl,
       Nat.and_two_pow_sub_one_eq_mod]
-  have key : ∀ {p q : Binary64} {W : ℝ}, Fin64 p → Fin64 q → val q ≠ 0 → (2 : ℝ) ^ (-120 : ℤ) ≤ |W| →
-      |W| ≤ 2 ^ (120 : ℤ) → |val p / val q - W| ≤ (a + b) * (1 + 1 / 2 ^ 19) * |W| →
+  have key : ∀ {p q : Binary64} {W : ℝ}, Fin64 p → Fin64 q → val q ≠ 0 → (2 : ℝ) ^ (-160 : ℤ) ≤ |W| →
+      |W| ≤ 2 ^ (160 : ℤ) → |val p / val q - W| ≤ (a + b) * (1 + 1 / 2 ^ 19) * |W| →
       Fin64 (p / q) ∧ |val (p / q) - W| ≤ ε * |W| := by
     intro p q W fp fq hq0 hW0 hW1 h
     have hab : (a + b) * (1 + 1 / 2 ^ 19) ≤ 1 / 2 ^ 18 := by
@@ -270,7 +295,7 @@ theorem quot_ok {n d kf : Binary64} {K : ℤ} {V D a b ε : ℝ} (fn : Fin64 n) 
     rw [← div_val fq fr, u_val] at hr
     have hη : η ≤ 1 / 2 ^ 70 * |W| := by
       have h1 := mul_le_mul_of_nonneg_left hW0 (by norm_num : (0 : ℝ) ≤ 1 / 2 ^ 70)
-      have h2 : η ≤ 1 / 2 ^ 200 := η_le
+      have h2 : η ≤ 1 / 2 ^ 300 := Mod1D.η_tiny
       refine h2.trans (le_trans ?_ h1); norm_num
     have h3 := abs_sub_le (val (p / q)) (val p / val q) W
     have h4 := mul_le_mul_of_nonneg_left hz (by norm_num : (0 : ℝ) ≤ 1 / 2 ^ 53)
@@ -297,10 +322,10 @@ theorem quot_ok {n d kf : Binary64} {K : ℤ} {V D a b ε : ℝ} (fn : Fin64 n) 
     have hinv : |-1 / V| = 1 / |V| := by rw [abs_div, abs_neg, abs_one]
     refine key fm fn n0 ?_ ?_ (by rw [vm]; exact hq)
     · rw [hinv, le_div_iff₀ hVa]
-      have := mul_le_mul_of_nonneg_left hV1 (by positivity : (0 : ℝ) ≤ 2 ^ (-120 : ℤ))
+      have := mul_le_mul_of_nonneg_left hV1 (by positivity : (0 : ℝ) ≤ 2 ^ (-160 : ℤ))
       refine this.trans ?_; norm_num
     · rw [hinv, div_le_iff₀ hVa]
-      have := mul_le_mul_of_nonneg_left hV0 (by positivity : (0 : ℝ) ≤ 2 ^ (120 : ℤ))
+      have := mul_le_mul_of_nonneg_left hV0 (by positivity : (0 : ℝ) ≤ 2 ^ (160 : ℤ))
       refine le_trans ?_ this; norm_num
   · have he : bits64 kf &&& 1#64 = 0#64 := by
       rw [← BitVec.toNat_inj, h0, show (0#64).toNat = 0 from rfl]; omega
