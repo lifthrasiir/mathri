@@ -126,18 +126,11 @@ theorem pownG'_dom {x : Binary64} {n : BitVec 64} (h : pownG'.evalP P0 (.cons n 
   obtain ⟨fx, hpos, -⟩ := LnCR.pz_x hx1 hx2
   exact ⟨fx, hpos, hn0⟩
 
-def pownRed (T : List (BitVec 64)) : Red .u64 where
-  g := pownG'
-  red := .let_ (.cvt64 (v# 0)) (.let_ (v# 2)
-    (ddInIR T (.tcons (v# 7) (.tcons (v# 2) (.tcons (v# 1) (.tcons (v# 0) .tnil))))))
-  gF := rfl
-  redF := rfl
-
-theorem pownRed_ok {T : List (BitVec 64)} (hT : ddTabOK T = true) :
-    (pownRed T).OK fun x n => n.toInt * Real.logb 2 (val x) := by
-  intro x n h
-  change pownG'.evalP P0 (.cons n (.cons x .nil)) = true at h
-  unfold pownRed
+/-- What the guard of `pown` gives the reductions. -/
+theorem pownG'_red {T : List (BitVec 64)} (hT : ddTabOK T = true) {x : Binary64} {n : BitVec 64}
+    (h : pownG'.evalP P0 (.cons n (.cons x .nil)) = true) :
+    Fin64 (cvt64F n) ∧ Real.logb 2 (val x) ≠ 0 ∧ Dd.In (val x) (ddIn T x).1 (ddIn T x).2.1 (ddIn T x).2.2 ∧
+      1 ≤ |val (cvt64F n)| ∧ |val (cvt64F n)| ≤ 2 ^ 53 ∧ val (cvt64F n) = n.toInt := by
   rw [pownG'_eval] at h
   obtain ⟨hx1, hx2, hs, hne, hn0⟩ := LnCR.fastN_spec h
   obtain ⟨fx, -, hlo⟩ := LnCR.pz_x hx1 hx2
@@ -149,12 +142,25 @@ theorem pownRed_ok {T : List (BitVec 64)} (hT : ddTabOK T = true) :
   have hn2 : |(n.toInt : ℝ)| ≤ 2 ^ 53 := by rw [← Int.cast_abs]; exact_mod_cast hle
   have hne' : ExecFloat.Binary.toNatBits x ≠ 0x3ff0000000000000 := fun h => hne (by
     show BitVec.ofNat 64 _ = _; rw [h])
+  exact ⟨fy, Real.logb_ne_zero_of_pos_of_ne_one (by norm_num) (lt_of_lt_of_le (two_zpow_pos _) hlo)
+    (ne_one fx hlo hne'), ddIn_spec hT fx hlo, by rw [vy]; exact hn1, by rw [vy]; exact hn2, vy⟩
+
+def pownRed (T : List (BitVec 64)) : Red .u64 where
+  g := pownG'
+  red := .let_ (.cvt64 (v# 0)) (.let_ (v# 2)
+    (ddInIR T (.tcons (v# 7) (.tcons (v# 2) (.tcons (v# 1) (.tcons (v# 0) .tnil))))))
+  gF := rfl
+  redF := rfl
+
+theorem pownRed_ok {T : List (BitVec 64)} (hT : ddTabOK T = true) :
+    (pownRed T).OK fun x n => n.toInt * Real.logb 2 (val x) := by
+  intro x n h
+  obtain ⟨fy, hX, H, n1, n2, vy⟩ := pownG'_red hT h
+  unfold pownRed
   simp only [Exp.evalP, Env.get]
   rw [ddInIR_eval T x _ (f := fun r s0 ll => (cvt64F n, r, s0, ll, ())) (fun _ _ _ _ _ _ => rfl)]
-  refine ⟨Real.logb 2 (val x), ddIn_inL hT fx hlo hne', fy, ?_, ?_, ?_⟩
-  · rw [vy]; linarith only [hn1]
-  · rw [vy]; linarith only [hn2]
-  · rw [vy, sub_self, abs_zero]; positivity
+  refine ⟨_, inL_of_in hX H, fy, le_trans (by norm_num) n1, n2.trans (by norm_num), ?_⟩
+  rw [vy, sub_self, abs_zero]; positivity
 
 theorem pownRed_X {x : Binary64} {n : BitVec 64} (hx : 0 < val x) :
     (2 : ℝ) ^ ((n.toInt : ℝ) * Real.logb 2 (val x)) = val x ^ n.toInt := by

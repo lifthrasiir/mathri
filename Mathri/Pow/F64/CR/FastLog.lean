@@ -108,7 +108,7 @@ structure InL (L : ℝ) (r s0 ll : Binary64) : Prop where
       |val ll + Real.logb 2 (1 + val r) - L| ≤ |val r| / 2 ^ 85 + 75 / 100 / 2 ^ 53 * val r ^ 2) ∨
     ((∃ n : ℤ, val s0 = n / 2 ^ 42) ∧ 1439 / 256000 ≤ |val s0| ∧ |val s0| ≤ 1100 ∧
       |val ll| ≤ 1 / 2 ^ 41 ∧
-      |val s0 + val ll + Real.logb 2 (1 + val r) - L| ≤ 1 / 2 ^ 93 + 75 / 100 / 2 ^ 53 * val r ^ 2)
+      |val s0 + val ll + Real.logb 2 (1 + val r) - L| ≤ 1 / 2 ^ 92 + 75 / 100 / 2 ^ 53 * val r ^ 2)
 
 /-- The reduction of a normal `X ≠ 1`. -/
 theorem inL_of_in {X : ℝ} (hX : Real.logb 2 X ≠ 0) {r s0 ll : Binary64} (H : In X r s0 ll) :
@@ -127,7 +127,7 @@ theorem inL_of_in {X : ℝ} (hX : Real.logb 2 X ≠ 0) {r s0 ll : Binary64} (H :
       · rw [z2, abs_zero]; positivity
       · rw [z2, e, zero_add, sub_self, abs_zero]; positivity
     · exact .inr ⟨g, b1, b2, b3.trans (by norm_num), b4.trans (by
-        have : (1 : ℝ) / 2 ^ 94 ≤ 1 / 2 ^ 93 := by norm_num
+        have : (1 : ℝ) / 2 ^ 94 ≤ 1 / 2 ^ 92 := by norm_num
         linarith only [this, hq])⟩
 
 /-- `lo` against `r²·fQ r + W`, and `r²` against `lo`. -/
@@ -175,7 +175,7 @@ private theorem real {L r s sh W r2 q w lo m : ℝ} (hr : |r| ≤ 3 / 1024) (h0 
     (hrs : |r| ≤ 4 * |sh|) (hrr : r ^ 2 ≤ |sh| / 100)
     (I : sh + W = s + r * (3248660424278399 / 2251799813685248 +
       1651415998432073 / 81129638414606681695789005144064))
-    (hL : |s + Real.logb 2 (1 + r) - L| ≤ |sh| / 2 ^ 83 + 75 / 100 / 2 ^ 53 * r ^ 2) (hW : |W| ≤ |sh| / 2 ^ 30)
+    (hL : |s + Real.logb 2 (1 + r) - L| ≤ |sh| / 2 ^ 82 + 75 / 100 / 2 ^ 53 * r ^ 2) (hW : |W| ≤ |sh| / 2 ^ 30)
     (hw : |w - W| ≤ |sh| / 2 ^ 82) (h2 : |r2 - r ^ 2| ≤ (1 / 2 ^ 53 + 1 / 2 ^ 66) * r ^ 2)
     (hq : |q - fQ r| ≤ 1 / 2 ^ 53 + 1 / 2 ^ 59)
     (hlo : |lo - (r2 * q + w)| ≤ 1 / 9007199254740992 * |r2 * q + w| + 1 / 2 ^ 200)
@@ -267,7 +267,7 @@ theorem fsLog_spec {L : ℝ} {r s0 ll : Binary64} (H : InL L r s0 ll) :
       val sh + W = val s0 + val ll + val r * (3248660424278399 / 2251799813685248 +
         1651415998432073 / 81129638414606681695789005144064) →
       |val s0 + val ll + Real.logb 2 (1 + val r) - L| ≤
-        |val sh| / 2 ^ 83 + 75 / 100 / 2 ^ 53 * val r ^ 2 →
+        |val sh| / 2 ^ 82 + 75 / 100 / 2 ^ 53 * val r ^ 2 →
       Fin64 sh ∧ Fin64 (fsLo r s0 ll) ∧ Fin64 (fsM r s0) ∧ 1 / 2 ^ 62 ≤ |val sh| ∧ |val sh| ≤ 1101 ∧
       |val (fsLo r s0 ll)| ≤ |val sh| / 2 ^ 7 ∧
       |val sh + val (fsLo r s0 ll) - L| ≤ 350 / 100 / 2 ^ 53 * val r ^ 2 + |val sh| / 2 ^ 80 ∧
