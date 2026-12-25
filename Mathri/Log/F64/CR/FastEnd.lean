@@ -117,7 +117,7 @@ theorem ziv_mid {h l e : Binary64} {y δ : ℝ} (fh : Fin64 h) (fl : Fin64 l) (f
 
 /-- **The kernel value** `h + l` of `lfOut`, without the test: its error and the size of `l`, with
 `W = v²` and `M = |s + t|`. -/
-theorem lfKer_spec {P : LFWords} {G : ℝ → ℝ} {κ B φ cE p0 p1 p2 p3 p4 p5 : ℚ}
+theorem lfCore_spec {P : LFWords} {G : ℝ → ℝ} {κ B φ cE p0 p1 p2 p3 p4 p5 : ℚ}
     (hP : LFPoly P G κ B φ cE p0 p1 p2 p3 p4 p5) {v s t a : Binary64} {Y : ℝ}
     (fv : Fin64 v) (fs : Fin64 s) (ft : Fin64 t) (fa : Fin64 a) (hv : |val v| ≤ 23 / 4000)
     (hsg : ∃ n : ℤ, val s = n * 2 ^ (-42 : ℤ)) (hsb : |val s| ≤ 1100) (htb : |val t| ≤ 1)
@@ -192,7 +192,7 @@ theorem lfOut_spec {P : LFWords} {G : ℝ → ℝ} {κ B φ cE p0 p1 p2 p3 p4 p5
   unfold lfOut at hx ⊢
   simp only [] at hx ⊢
   replace hx := lf_eq_of_xor hx
-  obtain ⟨fh, fl, fv2, rv2, rh, hh, c1, c2⟩ := lfKer_spec hP fv fs ft fa hv hsg hsb htb ht hM0 ha hY
+  obtain ⟨fh, fl, fv2, rv2, rh, hh, c1, c2⟩ := lfCore_spec hP fv fs ft fa hv hsg hsb htb ht hM0 ha hY
   -- the words
   have hd := hP.dec
   simp only [Bool.and_eq_true] at hd

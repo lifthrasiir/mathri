@@ -3,7 +3,7 @@ The kernel of the fast paths of the binary64 correctly rounded logarithms on its
 (`Mathri.Log.F64.CR.FastFn`), as the pair `h`, `l` with `h + l ≈ log_b x`, for the programs that end it
 otherwise than by the rounding test: `p0`, which returns `h + l`, and the interval version.
 
-`lfKer_near`: `h + l` is within `cE·2^-53·v² + 2^-70·|h|` of `log_b x`, with room for the rounding of
+`lfCore_near`: `h + l` is within `cE·2^-53·v² + 2^-70·|h|` of `log_b x`, with room for the rounding of
 `l ∓ e` for an `e` of that size, on every normal `x ≠ 1`.
 -/
 module
@@ -33,7 +33,7 @@ def lfT (e : Bool) (P : LFWords) (x : Binary64) : Binary64 :=
 def lfRest (e : Bool) (P : LFWords) (x : Binary64) : Binary64 := if e then lfLo P x else lfA P x
 
 /-- **The kernel** on a positive normal `x`. -/
-noncomputable def lfKer (e : Bool) (P : LFWords) (x : Binary64) : Binary64 × Binary64 :=
+noncomputable def lfCore (e : Bool) (P : LFWords) (x : Binary64) : Binary64 × Binary64 :=
   lfHL P (lfV P x) (lfS P x) (lfT e P x) (lfRest e P x)
 
 /-! ## The program -/
@@ -68,21 +68,21 @@ def lfHLIR (P : LFWords) {Γ : List Ty} {t : Ty}
   body))
 
 /-- **The kernel bound around `body`**: `[l, v2, h, …, x, …]`, `x` the variable 15. -/
-def lfKerIR (e : Bool) (P : LFWords) {Γ : List Ty} {t : Ty}
+def lfCoreIR (e : Bool) (P : LFWords) {Γ : List Ty} {t : Ty}
     (body : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 ::
       .f64 :: .u64 :: .u64 :: .u64 :: .u64 :: .f64 :: Γ) t) : Exp (.f64 :: Γ) t :=
   lfFrontEIR e P (lfHLIR P body)
 
-theorem lfKerIR_eval (e : Bool) (P : LFWords) {Γ : List Ty} {t : Ty}
+theorem lfCoreIR_eval (e : Bool) (P : LFWords) {Γ : List Ty} {t : Ty}
     (body : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 ::
       .f64 :: .u64 :: .u64 :: .u64 :: .u64 :: .f64 :: Γ) t) (pool : Nat → Binary32) (x : Binary64)
-    (ρ : Env Γ) : (lfKerIR e P body).evalP pool (.cons x ρ) = body.evalP pool
-      (.cons (lfKer e P x).2 (.cons (lfV P x * lfV P x) (.cons (lfKer e P x).1
+    (ρ : Env Γ) : (lfCoreIR e P body).evalP pool (.cons x ρ) = body.evalP pool
+      (.cons (lfCore e P x).2 (.cons (lfV P x * lfV P x) (.cons (lfCore e P x).1
         (.cons (lfRest e P x) (.cons (lfT e P x) (.cons (lfS P x) (.cons (lfV P x)
           (.cons (lfLo P x) (.cons (lfS P x) (.cons (cvt64F (lfK x)) (.cons (lfV P x) (.cons (lfI x)
             (.cons (lfK x) (.cons (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) + wAdd)
               (.cons (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)) (.cons x ρ)))))))))))))))) := by
-  unfold lfKerIR lfFrontEIR lfHLIR
+  unfold lfCoreIR lfFrontEIR lfHLIR
   rw [lfFrontIR_eval]
   cases e <;>
   · simp only [Bool.false_eq_true, ↓reduceIte, Exp.evalP, Env.get]
@@ -109,8 +109,8 @@ def LFWidth (P : LFWords) (L : ℝ) : Prop :=
 /-- What the kernel gives on a normal `x ≠ 1`, with `δ` a bound of its error, `W = v²`, `M` the size
 of the result and `c·2^-53` the constant of the test. -/
 structure LFNear (e : Bool) (P : LFWords) (x : Binary64) (Y c δ M : ℝ) : Prop where
-  fh : Fin64 (lfKer e P x).1
-  fl : Fin64 (lfKer e P x).2
+  fh : Fin64 (lfCore e P x).1
+  fl : Fin64 (lfCore e P x).2
   fv2 : Fin64 (lfV P x * lfV P x)
   fE : Fin64 (d64 P.cE)
   vE : val (d64 P.cE) = c / 2 ^ 53
@@ -118,17 +118,17 @@ structure LFNear (e : Bool) (P : LFWords) (x : Binary64) (Y c δ M : ℝ) : Prop
     val (lfV P x * lfV P x) * (c / 2 ^ 53) ≤ M / 10 / 2 ^ 53
   hM0 : 1 / 2 ^ 60 ≤ M
   hM1 : M ≤ 1101
-  hh : |val (lfKer e P x).1| ≤ M * (1 + 1 / 2 ^ 50) ∧ M * (1 - 1 / 2 ^ 50) ≤ |val (lfKer e P x).1|
-  hl : |val (lfKer e P x).2| ≤ M / 24
-  hY : |val (lfKer e P x).1 + val (lfKer e P x).2 - Y| ≤ δ
-  hδ : δ + (|val (lfKer e P x).2| + (val (lfV P x * lfV P x) * (c / 2 ^ 53) +
-    |val (lfKer e P x).1| / 2 ^ 70)) / 2 ^ 53 + 1 / 2 ^ 200 ≤
-      val (lfV P x * lfV P x) * (c / 2 ^ 53) + |val (lfKer e P x).1| / 2 ^ 70
+  hh : |val (lfCore e P x).1| ≤ M * (1 + 1 / 2 ^ 50) ∧ M * (1 - 1 / 2 ^ 50) ≤ |val (lfCore e P x).1|
+  hl : |val (lfCore e P x).2| ≤ M / 24
+  hY : |val (lfCore e P x).1 + val (lfCore e P x).2 - Y| ≤ δ
+  hδ : δ + (|val (lfCore e P x).2| + (val (lfV P x * lfV P x) * (c / 2 ^ 53) +
+    |val (lfCore e P x).1| / 2 ^ 70)) / 2 ^ 53 + 1 / 2 ^ 200 ≤
+      val (lfV P x * lfV P x) * (c / 2 ^ 53) + |val (lfCore e P x).1| / 2 ^ 70
 
 private theorem rnd_self (x : ℝ) : Rnd x x := by rw [Rnd, sub_self, abs_zero]; positivity
 
 /-- **The kernel** is close to `log_b x`. -/
-theorem lfKer_near {e : Bool} {P : LFWords} {L : ℝ} (hP : LFAll P L) (he : e = true → L = 1)
+theorem lfCore_near {e : Bool} {P : LFWords} {L : ℝ} (hP : LFAll P L) (he : e = true → L = 1)
     (hW : LFWidth P L)
     {x : Binary64} (hx : Fin64 x) (hn : 2 ^ (-1022 : ℤ) ≤ val x) (h1 : val x ≠ 1) :
     ∃ c δ M : ℝ, LFNear e P x (Real.log (val x) / L) c δ M := by
@@ -136,7 +136,7 @@ theorem lfKer_near {e : Bool} {P : LFWords} {L : ℝ} (hP : LFAll P L) (he : e =
   obtain ⟨⟨_, _, _, _, _, _, hI⟩, ⟨B, φ, cE, _, _, _, _, _, _, hQ⟩⟩ := hP
   obtain ⟨-, hL2, -⟩ := lfBase_spec hI.base hI.hL
   obtain ⟨fh, fl, fv2, rv2, rh, hh, c1, c2⟩ :=
-    lfKer_spec hQ h.fv h.fs h.ft h.fa h.hv h.hsg h.hsb h.htb h.ht h.hM0 h.ha h.hY
+    lfCore_spec hQ h.fv h.fs h.ft h.fa h.hv h.hsg h.hsb h.htb h.ht h.hM0 h.ha h.hY
   have hd := hQ.dec
   simp only [Bool.and_eq_true] at hd
   obtain ⟨fE, wE⟩ := of_decodes hd.2
@@ -160,14 +160,14 @@ theorem lfKer_near {e : Bool} {P : LFWords} {L : ℝ} (hP : LFAll P L) (he : e =
   have hM1 : |val (lfS P x) + val (lfT e P x)| ≤ 1101 :=
     (abs_add_le _ _).trans (by linarith only [h.hsb, h.htb])
   have hv := h.hv
-  have k1 : (lfKer e P x).1 = lfS P x + lfT e P x := rfl
-  have k2 : (lfKer e P x).2 = lfL P (lfV P x) (lfV P x * lfV P x)
+  have k1 : (lfCore e P x).1 = lfS P x + lfT e P x := rfl
+  have k2 : (lfCore e P x).2 = lfL P (lfV P x) (lfV P x * lfV P x)
     (((lfS P x - (lfS P x + lfT e P x)) + lfT e P x) + lfRest e P x) := rfl
   rw [← k2] at fl c1 c2
   rw [← k1] at fh rh hh c1
   clear k1 k2
-  set hd' := (lfKer e P x).1
-  set l := (lfKer e P x).2
+  set hd' := (lfCore e P x).1
+  set l := (lfCore e P x).2
   set v := lfV P x
   set s := lfS P x
   set t := lfT e P x

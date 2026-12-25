@@ -1,9 +1,9 @@
 /-
 The binary64 `log_in`, `log2_in` and `log10_in` with a fast path: the kernel of the first stage of the
-correctly rounded functions (`Mathri.Log.lfKer`) and the neighbour test (`Mathri.F64.NbrS`).
+correctly rounded functions (`Mathri.Log.lfCore`) and the neighbour test (`Mathri.F64.NbrS`).
 
     if x is positive and normal
-      h, l                                     h + l close to log_b x (`lfKer_near`)
+      h, l                                     h + l close to log_b x (`lfCore_near`)
       w  = 2^i·(1 - 2^-13) - cE·2^-53·v²       2^i half a unit of h
       lo = h + (l - w);  hi = h + (l + w)
       [lo, hi] if they are adjacent, with one sign and exponent, else slow(x)
@@ -45,8 +45,8 @@ noncomputable def lfInW (P : LFWords) (v2 h : Binary64) : Binary64 :=
 
 /-- The ends. -/
 noncomputable def lfInEnds (e : Bool) (P : LFWords) (x : Binary64) : Binary64 × Binary64 :=
-  ((lfKer e P x).1 + ((lfKer e P x).2 - lfInW P (lfV P x * lfV P x) (lfKer e P x).1),
-    (lfKer e P x).1 + ((lfKer e P x).2 + lfInW P (lfV P x * lfV P x) (lfKer e P x).1))
+  ((lfCore e P x).1 + ((lfCore e P x).2 - lfInW P (lfV P x * lfV P x) (lfCore e P x).1),
+    (lfCore e P x).1 + ((lfCore e P x).2 + lfInW P (lfV P x * lfV P x) (lfCore e P x).1))
 
 /-- The whole function. -/
 noncomputable def lfInQF (e : Bool) (P : LFWords) (slow : Binary64 → Binary64 × Binary64)
@@ -84,7 +84,7 @@ theorem lfInEndIR_eval (P : LFWords) {Γ : List Ty}
 /-- The program, `g` its slow path, printed as the cold function `cold`. -/
 def lfInQFn (e : Bool) (P : LFWords) (g : Fn1DI) (cold name : String) : Fn1DI :=
   ⟨name, .ite (.expect (.ult (.isub (.bits64 (v# 0)) (.word wMinN)) (.word wNormW)) true)
-    (lfKerIR e P (lfInEndIR P (g.cold cold (v# 18)))) (g.cold cold (v# 0))⟩
+    (lfCoreIR e P (lfInEndIR P (g.cold cold (v# 18)))) (g.cold cold (v# 0))⟩
 
 /-- For the kernel, which would unfold `p` in an `rfl`. -/
 private theorem pair_eta (p : Binary64 × Binary64) : ((p.1, p.2, ()).1, (p.1, p.2, ()).2.1) = p := rfl
@@ -97,7 +97,7 @@ theorem lfInQFn_run (e : Bool) (P : LFWords) (g : Fn1DI) (cold name : String) (x
           (.cons x .nil)).2.1) := rfl
   rw [h0]
   unfold lfInQFn lfInQF
-  simp only [Exp.evalP, lfKerIR_eval, Env.get, decide_eq_true_eq]
+  simp only [Exp.evalP, lfCoreIR_eval, Env.get, decide_eq_true_eq]
   split_ifs with hc
   · rw [lfInEndIR_eval (z := g.run x) P _ _ _ _ (fun a b c => by
       rw [Fn1DI.cold_eval]; simp only [Exp.evalP, Env.get])]
@@ -141,7 +141,7 @@ theorem lfInEnds_spec {e : Bool} {P : LFWords} {L : ℝ} (hP : LFAll P L) (he : 
   · rw [lf_eq_one hx hx1] at ht
     simp only [lfInOneOK, Bool.not_eq_true', decide_eq_false_iff_not] at h1
     exact absurd ht h1
-  obtain ⟨c, δ, M, h⟩ := lfKer_near hP he hW hx hn hx1
+  obtain ⟨c, δ, M, h⟩ := lfCore_near hP he hW hx hn hx1
   set Y := Real.log (val x) / L
   unfold lfInEnds at ht ⊢
   dsimp only at ht ⊢
@@ -156,8 +156,8 @@ theorem lfInEnds_spec {e : Bool} {P : LFWords} {L : ℝ} (hP : LFAll P L) (he : 
   have hδ := h.hδ
   have hY := h.hY
   have vE := h.vE
-  set hd := (lfKer e P x).1
-  set l := (lfKer e P x).2
+  set hd := (lfCore e P x).1
+  set l := (lfCore e P x).2
   set v2 := lfV P x * lfV P x
   set q := val v2 * (c / 2 ^ 53) with hqd
   have p900 : (2 : ℝ) ^ (-900 : ℤ) ≤ 1 / 2 ^ 62 := by
