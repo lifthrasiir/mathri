@@ -51,7 +51,12 @@ Each family in [`Mathri/Registry.lean`](Mathri/Registry.lean) (`Fam`) has two la
 * x86 has two ladders of its own, `ladderX86` and `ladderNoFmaX86`, which default to the other two. A program that is faster than the more accurate ones only on x86 goes in these alone; `ladder` and `ladderNoFma` keep only programs that are faster on the M4 too, even by little. Measure on both before removing a program: it leaves a ladder when a more accurate program is as fast in both latency and throughput, and moves to `work` (`workNoFma`), where the tests still cover it. `MATHRI_X86` (`c/mathri.h`) selects them, and only the choice behind the public names changes: a program that one side alone runs is compiled on the other with `MATHRI_IMPLS` (`MATHRI_IMPL_OFF` in `mathri_impls`), so the tests and `tests/bench_table.c` cover it everywhere. `-DMATHRI_X86=1` tests x86's choice on another target.
 * [`Mathri/Registry/NoFma.lean`](Mathri/Registry/NoFma.lean) holds automatic FMA-free variants (`forSin64CR`, `forLogP0`, …), which make an entry of an FMA-free ladder from a program with FMA (`auto`). A binary32 program that proves only round-to-nearest takes the other modes from an FMA-free program proved in every mode through `altModes32NoFma`, as `altModes32` does with FMA.
 
+A family may be registered in a module of its own, `Mathri/Registry/<Func>.lean`: it imports `Mathri.Registry.Base` and the family's modules and defines `<func>Entries : Entries`, which [`Mathri/Registry/More.lean`](Mathri/Registry/More.lean) lists. `tools/leanw.py python3 tools/mini_emit.py DIR <Func>` prints the C of such modules alone, without building the other programs, and `tools/check_ext.py --c DIR` tests it with `tests/ext_<func>.c` ([`tests/ext.h`](tests/ext.h)).
+
 ## Building the proofs
+
+`tools/setup_cloud.sh` sets up a fresh Linux machine (Lean, Mathlib's cache, MPFR, `.venv`).
+
 
 Some proofs take several GB of memory. `tools/leanw.py` runs any command under a watchdog, e.g. `tools/leanw.py lake build Mathri.Sin.F64.CR.Gen`: it kills the process tree above 8 GB (`LEANW_MAX_GB`) or after 25 minutes (`LEANW_TIMEOUT`, in seconds). On Windows run the tools as `python tools\leanw.py ...`.
 

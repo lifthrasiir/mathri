@@ -1,0 +1,135 @@
+/-
+What a registration of certified programs is made of: the rungs of a family's ladders, the family
+(`Fam`), its interval version (`InFam`), and what one module registers (`Entries`).
+`Mathri.Registry` lists the certified functions; a family registered in a module of its own
+(`Mathri.Registry.<Func>`) defines an `Entries` there, listed in `Mathri.Registry.More`.
+-/
+module
+
+public import Mathri.Promise.AnyModeIn
+public import Mathri.Promise.Alt2
+public import Mathri.Promise.CR64
+public import Mathri.Promise.Dir64F
+
+@[expose] public section
+
+namespace Mathri.Registry
+
+open Mathri
+
+/-- A rung of a ladder (`Fam`): a program of the family, and the program its SPMD versions run. -/
+structure Rung {Fn : Type} (F : Family Fn) where
+  impl : Impl F
+  /-- The program the SPMD versions run, if not `impl`: one with the same name and promise, proved
+  on its own, whose shape suits lanes that disagree (e.g. one core instead of a branch with a core
+  in each arm, which SPMD code runs twice). -/
+  spmd : Option (Impl F) := none
+  /-- The program the SPMD versions of the rung's public names run, when another than `impl`
+  (`rungAt`): a program of its own, printed once like any other, whose own SPMD versions run
+  `vspmd` (as `spmd` for `impl`). -/
+  vimpl : Option (Impl F) := none
+  vspmd : Option (Impl F) := none
+  /-- The rung's accuracy, when weaker than its programs' (`rungAt`): the public names it serves are
+  those whose promise it implies. Each program keeps the accuracy it is proved for. -/
+  acc : Option Acc := none
+
+/-- The accuracy of a rung: its own, else its program's. -/
+def Rung.accuracy {Fn : Type} {F : Family Fn} (r : Rung F) : Acc := r.acc.getD r.impl.acc
+
+/-- The programs of a rung, each as a rung of its own: the scalar one and, if another, the SPMD
+one. -/
+def Rung.progs {Fn : Type} {F : Family Fn} (r : Rung F) : List (Rung F) :=
+  { impl := r.impl, spmd := r.spmd } :: (r.vimpl.map fun v => { impl := v, spmd := r.vspmd }).toList
+
+/-- A rung at accuracy `a` whose public names run `scalar` in their scalar code and `spmd` in their
+SPMD versions: two programs, each proved at an accuracy that implies `a` (by `Family.weaken`), each
+printed once however many rungs run it. E.g. the FMA-free `tanf` at `p0`: `tanf_cr` in scalar code,
+an FMA-free `p0` program in the SPMD versions. -/
+def rungAt {Fn : Type} {F : Family Fn} (a : Acc) (scalar spmd : Rung F) : Rung F :=
+  { scalar with vimpl := some spmd.impl, vspmd := spmd.spmd, acc := some a }
+
+/-- A family and its programs. Its public names run `ladder` on targets with hardware FMA and
+`ladderNoFma` on targets without, preferred first (`Mathri.pick`): two lists of their own,
+`if fma then [cr, p0, pN, …] else [cr', p0', pM, …]`, never one list of pairs, because a program and
+the FMA-free program under the same name need not carry the same accuracies, nor exist at the same
+steps. `work` and `workNoFma` are the other programs on every input, kept for tests and
+measurements, with FMA and without: what no rung runs, being no faster than a more accurate
+program, or what a program falls back on outside round-to-nearest. A name may be a rung's in one of
+the FMA and FMA-free ladders and a work version's in the other.
+
+- `ladderX86` and `ladderNoFmaX86` are what x86 runs in their place, by default the same. A program
+  that pays only on x86 is in these alone, so that the other two hold only what is faster on the M4.
+- Every program of `ladderNoFma` and `workNoFma`, and its SPMD program, has no FMA.
+- A program without FMA that runs on both kinds of targets is listed in both lists.
+- The same name in both lists means the same promise (the name says the family and the accuracy):
+  the C prints the program of the FMA list under `#if MATHRI_FMA` and the other under `#else`,
+  or once when they are the same program. A program in only one of them is printed only for its
+  targets.
+- A program appears once in a ladder, under the accuracy it is proved for: not one body relabeled
+  at several rungs. A `NoFma.for…` that gives the same program whatever rung it is given
+  (`forHypotCR`, `forSinhP0`, …) is taken once, at the accuracy that program is proved for.
+- A rung may run separate programs in scalar code and in the SPMD versions (`rungAt`), at an
+  accuracy each of them implies. Only a rung's accuracy may be weaker than its programs'.
+- Every program of a ladder is the choice of some public name in that ladder. Every public name has
+  a program in `ladder`; in `ladderNoFma`, either every name has one or none does (the family then
+  exists only with FMA).
+
+`MathriEmit` checks all of these. -/
+structure Fam where
+  {Fn : Type}
+  F : Family Fn
+  ladder : List (Rung F)
+  ladderNoFma : List (Rung F)
+  ladderX86 : List (Rung F) := ladder
+  ladderNoFmaX86 : List (Rung F) := ladderNoFma
+  work : List (Rung F) := []
+  workNoFma : List (Rung F) := []
+
+/-- The programs of the rungs `l` (`Rung.progs`), each once, by name, in order. -/
+def Fam.progsOf (φ : Fam) (l : List (Rung φ.F)) : List (Rung φ.F) :=
+  (l.flatMap Rung.progs).foldl (fun acc r =>
+    if acc.any (φ.F.progs.name ·.impl.fn == φ.F.progs.name r.impl.fn) then acc else acc ++ [r]) []
+
+/-- The programs on every input that a target with hardware FMA (`fma`) or without has: its ladder,
+then its work versions. -/
+def Fam.runs (φ : Fam) (fma : Bool) : List (Rung φ.F) :=
+  φ.progsOf (if fma then φ.ladder ++ φ.ladderX86 ++ φ.work
+    else φ.ladderNoFma ++ φ.ladderNoFmaX86 ++ φ.workNoFma)
+
+/-- A rung from a certified program. -/
+def prog {C Fn : Type} {F : Family Fn} (mk : C → Impl F) (c : C) : Rung F := { impl := mk c }
+
+/-- A rung `c` whose SPMD versions run the program `v`. -/
+def progV {C Fn : Type} {F : Family Fn} (mk : C → Impl F) (c v : C) : Rung F :=
+  { impl := mk c, spmd := some (mk v) }
+
+/-- A rung of an FMA-free ladder made by an automatic variant of `Mathri.Registry.NoFma` (`nf`)
+from the program `c` with FMA, if it makes one. -/
+def auto {C Fn : Type} {F : Family Fn} (mk : C → Impl F) (nf : C → Option C) (c : C) :
+    Option (Rung F) :=
+  (nf c).map (prog mk)
+
+/-- An interval version and its program (`mathri_<func>_in`). -/
+structure InFam where
+  {Fn : Type}
+  F : InFamily Fn
+  impl : InImpl F
+
+/-- What one module registers: its families, their interval versions, and the entries of the lists
+of `Mathri.Registry` of the same names. -/
+structure Entries where
+  fams : List Fam := []
+  inFams : List InFam := []
+  dirs32 : List Dir32 := []
+  dirs32Of2 : List Dir32Of2 := []
+  dirs64 : List Dir64 := []
+  dirs64Of2 : List Dir64Of2 := []
+  crModes32 : List CRMode32 := []
+  crModes32NoFma : List CRMode32 := []
+  anyModesIn : List AnyModeIn := []
+  anyModes32 : List AnyMode32 := []
+  anyModes32NoFma : List AnyMode32 := []
+  anyModes32Of2 : List AnyMode32Of2 := []
+  anyModes32Of2NoFma : List AnyMode32Of2 := []
+
+end Mathri.Registry
