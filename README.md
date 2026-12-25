@@ -130,128 +130,15 @@ When `MATHRI_IMPLS` is set to 1 (typically for tests), `mathri.h` also declares 
 
 Here each timing reads **latency / (reciprocal) throughput** in core cycles of an Apple M4: latency per call with each input depending on the previous result, throughput per element. The inputs are typical ones (e.g. `|y| ≤ 4` for the powers); [docs/timings.md](docs/timings.md) says how and on what they were measured, with the versions of the libraries. **Best libm** is the best of three libraries, for latency and for throughput separately, each marked by the library it comes from: ᵃ Apple's libm (macOS), ᶜ [CORE-MATH](https://core-math.gitlabpages.inria.fr/) and ᵍ glibc, several marks when they tie to the digits shown. Every library's own timings, in every rounding mode, and more timings and detailed notes are on the page linked from the function's name.
 
-These functions, most of them not in ISO C, have no timings yet. The fourth column has the most accurate `_pN`; `Φ` is the distribution function of the standard normal law. Their axioms are not from CORE-MATH but state the outcome of our own searches through every binary32 input of a range, with MPFR (for `erfinvf`, `erfcinvf` and `ndtrif`, where the proved binary64 program leaves a doubt); the function's page describes the search, and `MathriTMD` does not prove them. `acotf` rests on those of `atan2f`. `logaddexpf` rests on an axiom of another kind, on how near 0 its result can come.
-
-| Function | | `_cr` | `_pN` from | `_in` | Assumptions |
-|----------|-|-------|------------|-------|-------------|
-| **[`acosdf`](docs/asindf.md)** | acos(x)·180/π | — | `_p0` | — |  |
-| **[`acot`](docs/acot.md)** | atan(1/x) | — | `_p0` | — |  |
-| **[`acotf`](docs/acot.md)** | atan(1/x) | ✓ | `_p0` | ✓ | [`atan2f_tmd`](Mathri/Atan2/F32/CR/TMD.lean#L40), [`atan2f_in_tmd`](Mathri/Atan2/F32/IN/TMD.lean#L40) |
-| **[`acoth`](docs/acoth.md)** | atanh(1/x) | — | `_p0` | — |  |
-| **[`acothf`](docs/acoth.md)** | atanh(1/x) | — | `_p0` | — |  |
-| **[`acsc`](docs/acsc.md)** | asin(1/x) | — | `_p0` | — |  |
-| **[`acscf`](docs/acsc.md)** | asin(1/x) | — | `_p0` | — |  |
-| **[`acsch`](docs/acsch.md)** | asinh(1/x) | — | `_p0` | — |  |
-| **[`acschf`](docs/acsch.md)** | asinh(1/x) | — | `_p0` | — |  |
-| **[`agm`](docs/agm.md)** | the arithmetic–geometric mean of x and y | — | `_p6` | — |  |
-| **[`agmf`](docs/agm.md)** | the arithmetic–geometric mean of x and y | — | `_p0` | — |  |
-| **[`asec`](docs/asec.md)** | acos(1/x) | — | `_p0` | — |  |
-| **[`asecf`](docs/asec.md)** | acos(1/x) | ✓ | `_p0` | ✓ | [`asecf_cell`](Mathri/Special/Asec/F32/CR/TMD.lean#L66) |
-| **[`asech`](docs/asech.md)** | acosh(1/x) | — | `_p0` | — |  |
-| **[`asechf`](docs/asech.md)** | acosh(1/x) | — | `_p0` | — |  |
-| **[`asindf`](docs/asindf.md)** | asin(x)·180/π | — | `_p0` | — |  |
-| **[`atandf`](docs/asindf.md)** | atan(x)·180/π | — | `_p0` | — |  |
-| **[`betaf`](docs/beta.md)** | Γ(a)Γ(b)/Γ(a+b) | — | `_p0` | — |  |
-| **[`comp_ellint_1`](docs/comp_ellint_1.md)** | K(k), modulus k | — | `_p5` | — |  |
-| **[`comp_ellint_1f`](docs/comp_ellint_1.md)** | K(k), modulus k | — | `_p0` | — |  |
-| **[`comp_ellint_2`](docs/comp_ellint_2.md)** | E(k), modulus k | — | `_p16` | — |  |
-| **[`comp_ellint_2f`](docs/comp_ellint_2.md)** | E(k), modulus k | — | `_p0` | — |  |
-| **[`cosd`](docs/sind.md)** | cos(πx/180) | — | `_p0` | — |  |
-| **[`cosdf`](docs/sindf.md)** | cos(πx/180) | ✓ | `_p0` | ✓ | [`cosdf_tmd`](Mathri/Special/Deg/F32/CR/TMD.lean#L352), [`cosdf_in_tmd`](Mathri/Special/Deg/F32/IN/TMD.lean#L94) |
-| **[`cosm1`](docs/cosm1.md)** | cos(x)-1 | — | `_p0` | — |  |
-| **[`cosm1f`](docs/cosm1.md)** | cos(x)-1 | — | `_p0` | — |  |
-| **[`cot`](docs/cot.md)** | 1/tan(x) | — | `_p0` | — |  |
-| **[`cotf`](docs/cotf.md)** | 1/tan(x) | ✓ | `_p0` | ✓ | [`cotf_cell`](Mathri/Special/Cot/F32/CR/TMD.lean#L259) |
-| **[`coth`](docs/sech.md)** | 1/tanh(x) | — | `_p0` | — |  |
-| **[`cothf`](docs/sech.md)** | 1/tanh(x) | ✓ | `_p0` | ✓ | [`cothf_cell`](Mathri/Special/Sech/F32/CR/TMD.lean#L97) |
-| **[`csc`](docs/csc.md)** | 1/sin(x) | — | `_p0` | — |  |
-| **[`cscf`](docs/cscf.md)** | 1/sin(x) | ✓ | `_p0` | ✓ | [`cscf_cell`](Mathri/Special/Csc/F32/CR/TMD.lean#L302) |
-| **[`csch`](docs/sech.md)** | 1/sinh(x) | — | `_p0` | — |  |
-| **[`cschf`](docs/sech.md)** | 1/sinh(x) | ✓ | `_p0` | ✓ | [`cschf_cell`](Mathri/Special/Sech/F32/CR/TMD.lean#L94) |
-| **[`dawson`](docs/dawson.md)** | e<sup>-x²</sup>·∫₀ˣ e<sup>t²</sup> dt | — | `_p4` | — |  |
-| **[`dawsonf`](docs/dawsonf.md)** | e<sup>-x²</sup>·∫₀ˣ e<sup>t²</sup> dt | ✓ | `_p0` | ✓ | [`dawsonf_cell`](Mathri/Special/Dawson/F32/CR/TMD.lean#L74) |
-| **[`dilogf`](docs/dilogf.md)** | Re Li₂(x) | — | `_p0` | — |  |
-| **[`entr`](docs/entr.md)** | -x·log(x) | — | `_p0` | — |  |
-| **[`entrf`](docs/entrf.md)** | -x·log(x) | — | `_p0` | — |  |
-| **[`erfcinv`](docs/erfcinv.md)** | the inverse of erfc | — | `_p2` | — |  |
-| **[`erfcinvf`](docs/erfcinv.md)** | the inverse of erfc | ✓ | `_p0` | ✓ | [`erfcinvf_cell`](Mathri/Special/Erfcinv/F32/CR/TMD.lean#L78) |
-| **[`erfcx`](docs/erfcx.md)** | e<sup>x²</sup>·erfc(x) | — | `_p3` | — |  |
-| **[`erfcxf`](docs/erfcxf.md)** | e<sup>x²</sup>·erfc(x) | ✓ | `_p0` | ✓ | [`erfcxf_cell`](Mathri/Special/Erfcx/F32/CR/TMD.lean#L112) |
-| **[`erfi`](docs/erfi.md)** | 2/√π·∫₀ˣ e<sup>t²</sup> dt | — | `_p5` | — |  |
-| **[`erfif`](docs/erfif.md)** | 2/√π·∫₀ˣ e<sup>t²</sup> dt | ✓ | `_p0` | ✓ | [`erfif_cell`](Mathri/Special/Erfi/F32/CR/TMD.lean#L165) |
-| **[`erfinv`](docs/erfinv.md)** | the inverse of erf | — | `_p2` | — |  |
-| **[`erfinvf`](docs/erfinv.md)** | the inverse of erf | ✓ | `_p0` | ✓ | [`erfinvf_cell`](Mathri/Special/Erfinv/F32/CR/TMD.lean#L42) |
-| **[`expintf`](docs/expintf.md)** | Ei(x) | — | `_p0` | — |  |
-| **[`expint_e1f`](docs/expint_e1f.md)** | E₁(x) | — | `_p0` | — |  |
-| **[`expmx2`](docs/expmx2.md)** | e<sup>-x²</sup> | — | `_p0` | — |  |
-| **[`expmx2f`](docs/expmx2.md)** | e<sup>-x²</sup> | ✓ | `_p0` | ✓ | [`expmx2f_cell`](Mathri/Special/Expmx2/F32/CR/TMD.lean#L49) |
-| **[`exprel`](docs/exprel.md)** | (e<sup>x</sup>-1)/x | — | `_p3` | — |  |
-| **[`exprelf`](docs/exprel.md)** | (e<sup>x</sup>-1)/x | — | `_p0` | — |  |
-| **[`expx2`](docs/expx2.md)** | e<sup>x²</sup> | — | `_p0` | — |  |
-| **[`expx2f`](docs/expx2.md)** | e<sup>x²</sup> | ✓ | `_p0` | ✓ | [`expx2f_cell`](Mathri/Special/Expx2/F32/CR/TMD.lean#L43) |
-| **[`fresnel_cf`](docs/fresnelf.md)** | ∫₀ˣ cos(πt²/2) dt | — | `_p0` | — |  |
-| **[`fresnel_sf`](docs/fresnelf.md)** | ∫₀ˣ sin(πt²/2) dt | — | `_p0` | — |  |
-| **[`gdf`](docs/gd.md)** | atan(sinh(x)), the Gudermannian | — | `_p0` | — |  |
-| **[`gelu`](docs/gelu.md)** | x·Φ(x) | — | `_p5` | — |  |
-| **[`geluf`](docs/geluf.md)** | x·Φ(x) | ✓ | `_p0` | ✓ | [`geluf_cell`](Mathri/Special/Gelu/F32/CR/TMD.lean#L128) |
-| **[`i0f`](docs/besseli.md)** | I₀(x) | ✓ | `_p0` | ✓ | [`i0f_cell`](Mathri/Special/BesselI/F32/CR/TMD.lean#L213) |
-| **[`i1f`](docs/besseli.md)** | I₁(x) | ✓ | `_p0` | ✓ | [`i1f_cell`](Mathri/Special/BesselI/F32/CR/TMD.lean#L216) |
-| **[`invgdf`](docs/invgd.md)** | asinh(tan(x)), its inverse | — | `_p0` | — |  |
-| **[`lambertw0f`](docs/lambertw0f.md)** | W₀(x) | — | `_p0` | — |  |
-| **[`lambertwm1f`](docs/lambertwm1f.md)** | W<sub>-1</sub>(x) | — | `_p0` | — |  |
-| **[`log1mexp`](docs/exprel.md)** | log(1-e<sup>x</sup>) | — | `_p3` | — |  |
-| **[`log1mexpf`](docs/exprel.md)** | log(1-e<sup>x</sup>) | ✓ | `_p0` | ✓ | [`log1mexpf_cell`](Mathri/Special/Exprel/F32/CR/TMD.lean#L152) |
-| **[`log1pexp`](docs/logistic.md)** | log(1+e<sup>x</sup>) | — | `_p2` | — |  |
-| **[`log1pexpf`](docs/logistic.md)** | log(1+e<sup>x</sup>) | ✓ | `_p0` | ✓ | [`log1pexpf_cell`](Mathri/Special/Logistic/F32/CR/TMD.lean#L168) |
-| **[`log1pmxf`](docs/exprel.md)** | log(1+x)-x | — | `_p0` | — |  |
-| **[`log_ndtr`](docs/log_ndtr.md)** | log Φ(x) | — | `_p5` | — |  |
-| **[`log_ndtrf`](docs/log_ndtrf.md)** | log Φ(x) | — | `_p0` | — |  |
-| **[`logaddexpf`](docs/logaddexpf.md)** | log(e<sup>x</sup>+e<sup>y</sup>) | — | `_p0` | — | [`logaddexpf_zero`](Mathri/Special/Logaddexp/F32/P0/TMD.lean#L27) (for `_p0`) |
-| **[`logcoshf`](docs/logcosh.md)** | log(cosh(x)) | — | `_p0` | — |  |
-| **[`logistic`](docs/logistic.md)** | 1/(1+e<sup>-x</sup>) | — | `_p2` | — |  |
-| **[`logisticf`](docs/logistic.md)** | 1/(1+e<sup>-x</sup>) | ✓ | `_p0` | ✓ | [`logisticf_cell`](Mathri/Special/Logistic/F32/CR/TMD.lean#L165) |
-| **[`logit`](docs/logistic.md)** | log(x/(1-x)) | — | `_p2` | — |  |
-| **[`logitf`](docs/logistic.md)** | log(x/(1-x)) | ✓ | `_p0` | ✓ | [`logitf_cell`](Mathri/Special/Logistic/F32/CR/TMD.lean#L171) |
-| **[`ndtr`](docs/ndtr.md)** | Φ(x), the normal distribution function | — | `_p5` | — |  |
-| **[`ndtrf`](docs/ndtr.md)** | Φ(x), the normal distribution function | ✓ | `_p0` | ✓ | [`ndtrf_cell`](Mathri/Special/Ndtr/F32/CR/TMD.lean#L123) |
-| **[`ndtri`](docs/ndtri.md)** | the inverse of Φ | — | `_p3` | — |  |
-| **[`ndtrif`](docs/ndtri.md)** | the inverse of Φ | ✓ | `_p0` | ✓ | [`ndtrif_cell`](Mathri/Special/Ndtri/F32/CR/TMD.lean#L77) |
-| **[`npdf`](docs/npdf.md)** | e<sup>-x²/2</sup>/√(2π) | — | `_p0` | — |  |
-| **[`npdff`](docs/npdf.md)** | e<sup>-x²/2</sup>/√(2π) | ✓ | `_p0` | ✓ | [`npdff_cell`](Mathri/Special/Npdf/F32/CR/TMD.lean#L47) |
-| **[`rgamma`](docs/rgamma.md)** | 1/Γ(x) | — | `_p2` | — |  |
-| **[`rgammaf`](docs/rgamma.md)** | 1/Γ(x) | — | `_p0` | — |  |
-| **[`sec`](docs/sec.md)** | 1/cos(x) | — | `_p0` | — |  |
-| **[`secf`](docs/secf.md)** | 1/cos(x) | ✓ | `_p0` | ✓ | [`secf_cell`](Mathri/Special/Sec/F32/CR/TMD.lean#L286) |
-| **[`sech`](docs/sech.md)** | 1/cosh(x) | — | `_p0` | — |  |
-| **[`sechf`](docs/sech.md)** | 1/cosh(x) | ✓ | `_p0` | ✓ | [`sechf_cell`](Mathri/Special/Sech/F32/CR/TMD.lean#L91) |
-| **[`shif`](docs/shif.md)** | ∫₀ˣ sinh(t)/t dt | — | `_p0` | — |  |
-| **[`silu`](docs/silu.md)** | x/(1+e<sup>-x</sup>) | — | `_p3` | — |  |
-| **[`siluf`](docs/siluf.md)** | x/(1+e<sup>-x</sup>) | ✓ | `_p0` | ✓ | [`siluf_cell`](Mathri/Special/Silu/F32/CR/TMD.lean#L207) |
-| **[`sinc`](docs/sinc.md)** | sin(x)/x | — | `_p0` | — |  |
-| **[`sincf`](docs/sinc.md)** | sin(x)/x | — | `_p0` | — |  |
-| **[`sincpi`](docs/sincpi.md)** | sin(πx)/(πx) | — | `_p0` | — |  |
-| **[`sincpif`](docs/sincpi.md)** | sin(πx)/(πx) | ✓ | `_p0` | ✓ | [`sincpif_tmd`](Mathri/Special/Sincpi/F32/CR/TMD.lean#L45), [`sincpif_in_tmd`](Mathri/Special/Sincpi/F32/CR/TMD.lean#L49) |
-| **[`sind`](docs/sind.md)** | sin(πx/180) | — | `_p0` | — |  |
-| **[`sindf`](docs/sindf.md)** | sin(πx/180) | ✓ | `_p0` | ✓ | [`sindf_tmd`](Mathri/Special/Deg/F32/CR/TMD.lean#L349), [`sindf_in_tmd`](Mathri/Special/Deg/F32/IN/TMD.lean#L91) |
-| **[`sinhc`](docs/sinhc.md)** | sinh(x)/x | — | `_p0` | — |  |
-| **[`sinhcf`](docs/sinhc.md)** | sinh(x)/x | ✓ | `_p0` | ✓ | [`sinhcf_tmd`](Mathri/Special/Sinhc/F32/CR/TMD.lean#L39), [`sinhcf_in_tmd`](Mathri/Special/Sinhc/F32/CR/TMD.lean#L43) |
-| **[`softmax2`](docs/softmax2.md)** | e<sup>x</sup>/(e<sup>x</sup>+e<sup>y</sup>) | — | `_p0` | — |  |
-| **[`softmax2f`](docs/softmax2f.md)** | e<sup>x</sup>/(e<sup>x</sup>+e<sup>y</sup>) | — | `_p0` | — |  |
-| **[`sqrt1pm1`](docs/exprel.md)** | √(1+x)-1 | — | `_p2` | — |  |
-| **[`sqrt1pm1f`](docs/exprel.md)** | √(1+x)-1 | — | `_p0` | — |  |
-| **[`tand`](docs/sind.md)** | tan(πx/180) | — | `_p0` | — |  |
-| **[`tandf`](docs/sindf.md)** | tan(πx/180) | ✓ | `_p0` | ✓ | [`tandf_tmd`](Mathri/Special/Deg/F32/CR/TMD.lean#L355), [`tandf_in_tmd`](Mathri/Special/Deg/F32/IN/TMD.lean#L97) |
-| **[`trigammaf`](docs/trigammaf.md)** | the derivative of digamma | — | `_p0` | — |  |
-| **[`xlog1py`](docs/xlog1py.md)** | x·log(1+y) | — | `_p0` | — |  |
-| **[`xlog1pyf`](docs/xlog1pyf.md)** | x·log(1+y) | — | `_p0` | — |  |
-| **[`xlogy`](docs/xlogy.md)** | x·log(y) | — | `_p0` | — |  |
-| **[`xlogyf`](docs/xlogyf.md)** | x·log(y) | — | `_p0` | — |  |
-
 Each program comes with a Lean theorem (named in `mathri.h`) stating its error bound in ulps of the exact result. Normally Lean's standard three axioms (`propext`, `Classical.choice`, `Quot.sound`) are enough, but `_cr` functions are prone to the [table-maker's dilemma](https://en.wikipedia.org/wiki/Rounding#Table-maker's_dilemma) (TMD) so they require additional TMD axioms, mostly adopted from CORE-MATH's lists of hard-to-round inputs. In order to save the checking time, binary32 functions also require TMD "axioms" which are separately proven from the optional target `MathriTMD` ([`MathriTMD.lean`](MathriTMD.lean)); they are denoted in parentheses. Where no search of hard-to-round inputs exists, there is no axiom either: a `_cr` function may then find that it cannot round its result, and reports the call on stderr and exits instead of returning (no input is known to do so). The theorem says that a run that returns is correctly rounded, and that no run fails where the axiom applies, which the table gives after its name.
 
 ### Complex functions
 
-`mathri_complex.h` declares the complex versions of these functions by their ISO C names (`mathri_cexpf_pe0`, `mathri_csqrt_pe2`, …), those C23 only reserves (`cexp2`, `clog1p`, `csinpi`, …) included. Their suffixes say how the error is measured: with `_peN` the real and the imaginary part are each within 2<sup>N</sup> ulp of the part of the exact value *v*, in ulps of that part, as in GNU MPC; with `_pnN` each is within 2<sup>N</sup> ulp(|*v*|), and with `_pnNk` that bound grows with the condition of the function. Each function has one kind. The complex functions have no `_cr`, `_in` or vector versions. [docs/complex.md](docs/complex.md) lists the functions, their accuracy and the ones that are missing. `abi/exports.txt` does not cover their names yet.
+`mathri_complex.h` declares the complex versions of the functions in the table above by their ISO C names (`mathri_cexpf_pe0`, `mathri_csqrt_pe2`, …), those C23 only reserves (`cexp2`, `clog1p`, `csinpi`, …) included. Their suffixes say how the error is measured: with `_peN` the real and the imaginary part are each within 2<sup>N</sup> ulp of the part of the exact value *v*, in ulps of that part, as in [GNU MPC](https://www.multiprecision.org/); with `_pnN` each is within 2<sup>N</sup> ulp(|*v*|), and with `_pnNk` that bound grows with the condition of the function. Each function has one kind. The complex functions have no `_cr`, `_in` or vector versions. [docs/complex.md](docs/complex.md) lists the functions, their accuracy and the ones that are missing. `abi/exports.txt` does not cover their names yet.
+
+### Special functions
+
+`mathri_special.h` declares functions beyond the elementary ones, most of them not in ISO C, by their usual names: the error function's relatives (`erfcx`, `erfinv`, `dawson`, …), the normal distribution (`ndtr`, `ndtri`, `npdf`, …), activation functions and their kin (`gelu`, `silu`, `logistic`, `softmax2`, …), elliptic, exponential and Fresnel integrals, Bessel functions, trigonometric functions in degrees, reciprocal ones (`sec`, `coth`, …) and forms that avoid cancellation or overflow (`cosm1`, `exprel`, `sinc`, `log1pexp`, …). Their suffixes and promises are those above, but not every function has both formats, `_cr` and `_in` exist for some of the binary32 ones only, and in binary64 the least `_pN` may be above `_p0`. [docs/special.md](docs/special.md) lists the functions, their accuracy and the axioms they assume.
 
 ## Building
 
@@ -278,11 +165,18 @@ tools/buildpar.py                    # checks every proof within a memory budget
 tools/buildpar.py --root MathriTMD   # optional: proves the axioms in parentheses above (~10 minutes each)
 lake build mathri-emit               # the C printer
 .lake/build/bin/mathri-emit c        # writes c/
-lake build Mathri.Complex.Inst Mathri.Complex.Registry
-lake env lean --run MathriEmitComplex.lean c   # the same for the complex functions
 tools/reftab.py                      # downloads the reference tables for the exhaustive tests
 tools/check_c.py                     # tests binary32 against MPFR (exhaustively for one argument)
 tools/check_c64.py                   # tests binary64 on random and hard-to-round inputs against MPFR
+```
+
+Complex and special functions have to be built separately:
+
+```sh
+lake build Mathri.Complex.Inst Mathri.Complex.Registry
+lake build Mathri.Special.Inst Mathri.Special.Registry
+lake env lean --run MathriEmitComplex.lean c
+lake env lean --run MathriEmitSpecial.lean c
 ```
 
 The tests compile the C into their own archives under `build/` (with test-only code and `-O2`); link `c/build/libmathri.a` instead.

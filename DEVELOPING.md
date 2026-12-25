@@ -55,7 +55,7 @@ A family may be registered in a module of its own, `Mathri/Registry/Special/<Fun
 
 ## Adding a family
 
-A family that stands on its own adds only files, so that several can be written side by side: `Mathri/Special/<Func>/…`, `Mathri/Registry/Special/<Func>.lean`, `docs/<func>.md`, `tests/ext_<func>.c`, its generators and TMD searches in `tools/`; and then its line in `Mathri/Registry/Special.lean` and its row in the README.
+A family that stands on its own adds only files, so that several can be written side by side: `Mathri/Special/<Func>/…`, `Mathri/Registry/Special/<Func>.lean`, `docs/<func>.md`, `tests/ext_<func>.c`, its generators and TMD searches in `tools/`; and then its line in `Mathri/Registry/Special.lean` and its row in [docs/special.md](docs/special.md).
 
 1. **The promise** (`Mathri/Special/<Func>/Spec.lean`, `Promise.lean`; `Mathri/Rsqrt` is a short model). State the function over `ℝ` by its textbook definition (Mathlib's if there is one), never by the way the program computes it, and every special input: NaN, ±∞, ±0, poles, where the result overflows or underflows. A theorem never says less in silence: an excluded input is named in `doc`.
 2. **binary32.** Compute in binary64 with a relative error around 2<sup>-45</sup> or less, and round once at the end. That is `_p0` with no axiom. The kernel may be `Exp.call` of the body of a proved binary64 program (its theorem gives the error: `exp`, `log`, `expm1`, `log1p`, `erfc`, …), or a table of polynomials with a certificate. A result near a zero of the function needs a relative bound there too: expand around the zero.
