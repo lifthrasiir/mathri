@@ -7,6 +7,7 @@ module
 
 public import Mathri.Sinh.F32.CR.HypData
 public import Mathri.Sinh.F32.P0.Inst
+public import Mathri.Sinh.F32.P2.Alt
 public import Mathri.Sinh.F32.Quad
 
 @[expose] public section
@@ -20,5 +21,10 @@ def certified : CertifiedCoshf where
   p := 0
   theorem_ := "Mathri.Sinh.F32.P0.GenCoshTab.certified"
   sound := Tab.coshQuadFn_spec Tab.SC_ok Inst.coshf_p0.sound _
+
+/-- `coshf_p0_tab`, `coshf_p0` outside round-to-nearest, is faithful in every rounding mode. -/
+theorem any (m : Mathri.IR.Mode) :
+    CoshSpec32 (certified.fn.runAlt Inst.coshf_p0.fn m) certified.p :=
+  coshf_alt _ _ Inst.coshf_p0_any (by decide) m
 
 end Mathri.Sinh.F32.P0.GenCoshTab
