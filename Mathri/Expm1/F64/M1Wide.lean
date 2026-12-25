@@ -140,10 +140,11 @@ theorem m1MacIR_eval (fma : Bool) {Γ : List Ty} (t q c : Exp Γ .f64) (ρ : Env
         (c.evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ) := by
   cases fma <;> rfl
 
-/-- `-1`, inexact, below `-Hn` (its word `wn`), where `-1` is faithful, and at `-∞`; `slow` elsewhere. One
-floating-point comparison: false on NaN, where it may raise invalid. -/
+/-- `-1`, inexact, below `-Hn` (its word `wn`), where `-1` is faithful, and at `-∞`; `slow` elsewhere. By the
+word of `x`: a floating-point comparison would raise invalid on NaN. -/
 def m1NegFn (wn : Nat) (slow : Fn1D) : Fn1D :=
-  ⟨slow.name, .ite (.lt64 (v# 0) (.f64 wn)) (.add64 (.f64 wM1) (.f64 wM60)) slow.body⟩
+  ⟨slow.name, .ite (.ult (.isub (.bits64 (v# 0)) (.word (BitVec.ofNat 64 (wn + 1))))
+    (.word (BitVec.ofNat 64 (0xfff0000000000000 - wn)))) (.add64 (.f64 wM1) (.f64 wM60)) slow.body⟩
 
 section run
 variable (K : M1Ker) (lo hi : BitVec 64) (D : Nat) (slowName name : String) (x : Binary64)
@@ -175,7 +176,9 @@ theorem m1WInFn_run (fma : Bool) (hn : BitVec 64) (slow : Fn1DI) :
   split_ifs <;> rfl
 
 theorem m1NegFn_run (wn : Nat) (slow : Fn1D) :
-    (m1NegFn wn slow).run x = if x < d64 wn then d64 wM1 + d64 wM60 else slow.run x := by
+    (m1NegFn wn slow).run x =
+      if (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) - BitVec.ofNat 64 (wn + 1)).toNat <
+        (BitVec.ofNat 64 (0xfff0000000000000 - wn)).toNat then d64 wM1 + d64 wM60 else slow.run x := by
   unfold m1NegFn Fn1D.run Exp.eval
   simp only [Exp.evalP, Env.get, decide_eq_true_eq]
 

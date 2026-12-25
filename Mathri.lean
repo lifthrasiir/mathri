@@ -4993,6 +4993,7 @@ public import Mathri.Expm1.F32.CR.Tab
 public import Mathri.Expm1.F32.CR.TabSpec
 public import Mathri.Expm1.F32.CR.NoFma
 public import Mathri.Expm1.F32.Wide
+public import Mathri.Expm1.F32.WideFn
 public import Mathri.Expm1.F32.NoFma.Wide
 public import Mathri.Expm1.F32.P0.DirSpec
 public import Mathri.Expm1.F32.WideKer

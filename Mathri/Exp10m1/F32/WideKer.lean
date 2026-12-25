@@ -13,7 +13,7 @@ module
 
 public import Mathri.Exp10.F64.CR.QuickFn
 public import Mathri.Expm1.F32.Ends
-public import Mathri.Expm1.F32.Wide
+public import Mathri.Expm1.F32.WideFn
 public import Mathri.Exp10m1.Spec
 import Mathri.Exp.F64.CR.Quick
 import Mathri.Exp10.Real
@@ -262,12 +262,12 @@ private theorem faith10_iff {f : Binary32 → Binary32} :
 
 /-- The program of the other inputs: the selects of `Mathri.Expm1.endsIR`. -/
 def wide10P0Fn (ker : Exp [.u32, .f32] .f64) (slow : Fn1) (slowName name : String) : Fn1 :=
-  wideP0Fn wide10R ker (tinyMulIR 0x40026bb1bbb55516) 0x421a209b slow slowName name
+  wideP0Fn wide10R ker 0x40026bb1bbb55516 0x421a209b slow slowName name
 
 private theorem off10_spec {slow : Fn1} (hS : Exp10m1Spec32 slow.run 0) (slowName : String) :
-    Exp10m1Spec32 (offFn wide10R (tinyMulIR 0x40026bb1bbb55516) 0x421a209b slow slowName).run 0 := by
+    Exp10m1Spec32 (offFn wide10R 0x40026bb1bbb55516 0x421a209b slow slowName).run 0 := by
   refine faith10_iff.2 ?_
-  refine offFn_spec rOK (by decide) (T := fun x => rndF (extF x * d64 0x40026bb1bbb55516)) (fun _ _ _ _ => rfl)
+  refine offFn_spec rOK (by decide) (by decide +kernel)
     (faith10_iff.1 hS) (fun x hx h0 => ?_)
     (fun x hx h0 hlt => ?_) (fun X h => ?_) (fun x h => ?_) (fun X h => ?_) slowName
   · rcases zero_cases hx h0 with rfl | rfl <;> decide +kernel

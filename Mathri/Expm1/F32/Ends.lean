@@ -7,11 +7,12 @@ to the overflow that the kernel does not take call a program of every input, `sl
 * `wideP0Fn_run`: the program is `Mathri.FastM.fastFn` in front of `offFn`, which is only a device of
   the proof;
 * `offFn_spec`: `offFn` is faithful with the family's ends (`FaithEnds`) when `slow` is;
-* `tiny_mul`: `RN(x·RN(log b))`, the result next to `0`, is faithful.
+* `tiny_mul`: `RN(x·c)`, `c ≈ log b`, the result next to `0`, is faithful.
 -/
 module
 
 public import Mathri.Expm1.F32.Wide
+public import Mathri.IR.ModeIn
 public import Mathri.Expm1.Spec
 import Mathri.F32.Class
 import Mathri.F32.Decode
@@ -35,41 +36,48 @@ def inIR (lo hi : ℕ) : Exp [.f32] .bool :=
   .ult (.isub (.and (.bits (v# 0)) (.word 0x7fffffff#32)) (.word (BitVec.ofNat 32 lo)))
     (.word (BitVec.ofNat 32 (hi - lo)))
 
-/-- For a word of `|x|` in `[R.hi, p)` `slow`; below `R.lo` `tiny` (on `[c, b, a, x]`); above, NaN for
-NaN, `-1` for a negative `x` and `+∞` for a positive one. All but `slow` are selects. -/
-def endsIR (R : Range) (tiny : Exp [.f32, .f32, .u32, .f32] .f32) (p : ℕ) (slow : Fn1)
-    (slowName : String) : Exp [.f32] .f32 :=
+/-- `2^200`, whose rounding overflows. -/
+def wOvf : ℕ := 0x4c70000000000000
+
+/-- For a word of `|x|` in `[R.hi, p)` `slow`; below `R.lo` `RN(x·c)`; above, NaN for NaN, `-1` for a
+negative `x` and `+∞` for a positive one. All but `slow` are selects, before the product, so that it
+overflows only for the `+∞` of a finite `x` and is tiny only next to `0` (the flags). -/
+def endsIR (R : Range) (c p : ℕ) (slow : Fn1) (slowName : String) : Exp [.f32] .f32 :=
+  .ite (.expect (.ult (.isub (.and (.bits (v# 0)) (.word 0x7fffffff#32)) (.word (BitVec.ofNat 32 R.hi)))
+      (.word (BitVec.ofNat 32 (p - R.hi)))) false)
+    (slow.cold slowName (v# 0))
   -- a: [a, x]
-  .let_ (.and (.bits (v# 0)) (.word 0x7fffffff#32))
+  (.let_ (.and (.bits (v# 0)) (.word 0x7fffffff#32))
   -- b: [b, a, x]
-  (.let_ (.ite (.ult (.word 0x7fffffff#32) (.bits (v# 1))) (.ofBits (.word 0xbf800000#32))
-    (.ofBits (.word 0x7f800000#32)))
-  -- c: [c, b, a, x]
-  (.let_ (.ite (.ult (.word 0x7f800000#32) (v# 1)) (v# 2) (v# 0))
-  -- y: [y, c, b, a, x]
-  (.let_ tiny
-  -- z: [z, y, c, b, a, x]
-  (.let_ (.ite (.ult (v# 3) (.word (BitVec.ofNat 32 R.lo))) (v# 0) (v# 1))
-  (.ite (.expect (.ult (.isub (v# 4) (.word (BitVec.ofNat 32 R.hi))) (.word (BitVec.ofNat 32 (p - R.hi)))) false)
-    (slow.cold slowName (v# 5)) (v# 0))))))
+  (.let_ (.ite (.ult (.bits (v# 1)) (.word 0x7f800000#32)) (.f64 wOvf) (.f64 wOne64))
+  -- X: [X, b, a, x]
+  (.let_ (.ext (v# 2))
+  -- m: [m, X, b, a, x]
+  (.let_ (.ite (.ult (v# 2) (.word (BitVec.ofNat 32 R.lo))) (v# 0) (v# 1))
+  -- y: [y, m, X, b, a, x]
+  (.let_ (.rnd (.mul64 (v# 0) (.f64 c)))
+  -- z: [z, y, m, X, b, a, x]
+  (.let_ (.ite (.ult (.word 0x7f7fffff#32) (v# 4)) (v# 5) (v# 0))
+    (.ite (.ult (.isub (.bits (v# 6)) (.word (BitVec.ofNat 32 (2 ^ 31 + R.lo)))) (.word (BitVec.ofNat 32 (0x7f800001 - R.lo))))
+      (.ofBits (.word 0xbf800000#32)) (v# 0))))))))
 
 /-- The kernel `ker` (on `[ux, x]`), rounded once, on the inputs of `R`; `endsIR` elsewhere. -/
-def wideP0Fn (R : Range) (ker : Exp [.u32, .f32] .f64) (tiny : Exp [.f32, .f32, .u32, .f32] .f32) (p : ℕ)
+def wideP0Fn (R : Range) (ker : Exp [.u32, .f32] .f64) (c p : ℕ)
     (slow : Fn1) (slowName name : String) : Fn1 :=
   ⟨name, .ite (.expect (inIR R.lo R.hi) true) (.let_ (.bits (v# 0)) (.rnd ker))
-    (endsIR R tiny p slow slowName)⟩
+    (endsIR R c p slow slowName)⟩
 
 /-- `endsIR` with `slow` on the inputs of `R` too. -/
-def offFn (R : Range) (tiny : Exp [.f32, .f32, .u32, .f32] .f32) (p : ℕ) (slow : Fn1) (slowName : String) :
+def offFn (R : Range) (c p : ℕ) (slow : Fn1) (slowName : String) :
     Fn1 :=
-  ⟨slowName, .ite (inIR R.lo R.hi) slow.body (endsIR R tiny p slow slowName)⟩
+  ⟨slowName, .ite (inIR R.lo R.hi) slow.body (endsIR R c p slow slowName)⟩
 
 /-- The program in round-to-nearest is `fastFn` in front of `offFn`. -/
 theorem wideP0Fn_run {R : Range} (hm : R.mask = 0) {ker : Exp [.u32, .f32] .f64} {K : Binary32 → Binary64}
     (hK : ∀ ux x, ker.evalM .nearest (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) = K x)
-    (tiny : Exp [.f32, .f32, .u32, .f32] .f32) (p : ℕ) (slow : Fn1) (slowName name : String) :
-    (wideP0Fn R ker tiny p slow slowName name).run =
-      (fastFn R ker (offFn R tiny p slow slowName) name).run := by
+    (c p : ℕ) (slow : Fn1) (slowName name : String) :
+    (wideP0Fn R ker c p slow slowName name).run =
+      (fastFn R ker (offFn R c p slow slowName) name).run := by
   funext x
   rw [← Fn1.runM_nearest, ← Fn1.runM_nearest, fastFn_runM .nearest R hK]
   unfold fastF Range.mag Fn1.runM wideP0Fn offFn inIR
@@ -80,35 +88,36 @@ theorem wideP0Fn_run {R : Range} (hm : R.mask = 0) {ker : Exp [.u32, .f32] .f64}
 
 /-- `offFn` by the word of `x`. -/
 theorem offFn_run {R : Range} (hR : R.ok) {p : ℕ} (hp : R.hi ≤ p ∧ p ≤ 0x7f800000)
-    {tiny : Exp [.f32, .f32, .u32, .f32] .f32} {T : Binary32 → Binary32}
-    (hT : ∀ c b a x, tiny.evalP (fun w => ExecFloat.Binary.ofNatBits w)
-      (.cons c (.cons b (.cons a (.cons x .nil)))) = T x)
-    (slow : Fn1) (slowName : String) (x : Binary32) :
-    (offFn R tiny p slow slowName).run x =
+    {c : ℕ} (hc : rndF (d64 wOvf * d64 c) = F32.inf32) (slow : Fn1) (slowName : String) (x : Binary32) :
+    (offFn R c p slow slowName).run x =
       if R.lo ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31 ∧ ExecFloat.Binary.toNatBits x % 2 ^ 31 < p then slow.run x
-      else if ExecFloat.Binary.toNatBits x % 2 ^ 31 < R.lo then T x
+      else if ExecFloat.Binary.toNatBits x % 2 ^ 31 < R.lo then rndF (extF x * d64 c)
       else if 0x7f800000 < ExecFloat.Binary.toNatBits x % 2 ^ 31 then x
       else if 2 ^ 31 ≤ ExecFloat.Binary.toNatBits x then mone32 else F32.inf32 := by
   have hw := F32.bits32_lt x
+  have hinf : ExecFloat.Binary.toNatBits x = 0x7f800000 → x = F32.inf32 := fun h => by
+    rw [← ExecFloat.Binary.ofNatBits_toNatBits x, h]; rfl
   obtain ⟨r1, r2, r3⟩ := hR
   obtain ⟨p1, p2⟩ := hp
-  have e : (offFn R tiny p slow slowName).run x =
+  have e : (offFn R c p slow slowName).run x =
       if ((BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32) - BitVec.ofNat 32 R.lo).toNat <
         (BitVec.ofNat 32 (R.hi - R.lo)).toNat then slow.run x
       else if ((BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32) - BitVec.ofNat 32 R.hi).toNat <
         (BitVec.ofNat 32 (p - R.hi)).toNat then slow.run x
-      else if (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32).toNat <
-        (BitVec.ofNat 32 R.lo).toNat then T x
-      else if (0x7f800000#32).toNat < (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32).toNat then x
-      else if (0x7fffffff#32).toNat < (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)).toNat then mone32
-      else F32.inf32 := by
+      else if (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) - BitVec.ofNat 32 (2 ^ 31 + R.lo)).toNat <
+        (BitVec.ofNat 32 (0x7f800001 - R.lo)).toNat then mone32
+      else if (0x7f7fffff#32).toNat < (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32).toNat then x
+      else rndF ((if (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32).toNat <
+        (BitVec.ofNat 32 R.lo).toNat then extF x else
+          if (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)).toNat < (0x7f800000#32).toNat then d64 wOvf
+          else d64 wOne64) * d64 c) := by
     unfold Fn1.run Exp.eval offFn inIR endsIR Fn1.cold
-    simp only [Exp.evalP, Env.get, decide_eq_true_eq, hT]
+    simp only [Exp.evalP, Env.get, decide_eq_true_eq]
     rfl
   rw [e]
   simp only [BitVec.toNat_sub, F32.word_abs_toNat _ hw, BitVec.toNat_ofNat]
-  generalize ExecFloat.Binary.toNatBits x = w at hw ⊢
-  split_ifs <;> first | rfl | (exfalso; omega)
+  generalize ExecFloat.Binary.toNatBits x = w at hw hinf ⊢
+  split_ifs <;> first | (exfalso; omega) | with_reducible rfl | exact hc | (exact hinf (by omega))
 
 /-- Faithful to `Y` on the finite inputs where `ov` does not hold, `+∞` where it does, and the ends common
 to the three families. -/
@@ -120,19 +129,17 @@ def FaithEnds (Y : ℝ → ℝ) (ov : ℝ → Prop) (f : Binary32 → Binary32) 
   f F32.inf32 = F32.inf32 ∧ f F32.ninf32 = mone32 ∧
   (∀ x : Binary32, F32.Fin32 x → F32.val x = 0 → f x = x)
 
-/-- **`offFn` is faithful** when `slow` is: `tiny` next to `0`, `-1` from `-R.hi` down, `+∞` from `p` on. -/
+/-- **`offFn` is faithful** when `slow` is: `RN(x·c)` next to `0`, `-1` from `-R.hi` down, `+∞` from `p` on. -/
 theorem offFn_spec {R : Range} (hR : R.ok) {p : ℕ} (hp : R.hi ≤ p ∧ p ≤ 0x7f800000)
-    {tiny : Exp [.f32, .f32, .u32, .f32] .f32} {T : Binary32 → Binary32}
-    (hT : ∀ c b a x, tiny.evalP (fun w => ExecFloat.Binary.ofNatBits w)
-      (.cons c (.cons b (.cons a (.cons x .nil)))) = T x)
+    {c : ℕ} (hc : rndF (d64 wOvf * d64 c) = F32.inf32)
     {Y : ℝ → ℝ} {ov : ℝ → Prop} {slow : Fn1} (hS : FaithEnds Y ov slow.run)
-    (hT0 : ∀ x : Binary32, F32.Fin32 x → F32.val x = 0 → T x = x)
+    (hT0 : ∀ x : Binary32, F32.Fin32 x → F32.val x = 0 → rndF (extF x * d64 c) = x)
     (hT1 : ∀ x : Binary32, F32.Fin32 x → F32.val x ≠ 0 → |F32.val x| < F32.wordAbs32 R.lo →
-      F32.Fin32 (T x) ∧ |F32.val (T x) - Y (F32.val x)| ≤ F32.ulp (Y (F32.val x)))
+      F32.Fin32 (rndF (extF x * d64 c)) ∧ |F32.val (rndF (extF x * d64 c)) - Y (F32.val x)| ≤ F32.ulp (Y (F32.val x)))
     (hneg : ∀ X : ℝ, X ≤ -F32.wordAbs32 R.hi → |-1 - Y X| ≤ F32.ulp (Y X))
     (hov : ∀ x : Binary32, F32.wordAbs32 p ≤ F32.val x → ov (F32.val x)) (hov' : ∀ X : ℝ, ov X → F32.wordAbs32 R.hi ≤ X)
-    (slowName : String) : FaithEnds Y ov (offFn R tiny p slow slowName).run := by
-  have key := offFn_run hR hp hT slow slowName
+    (slowName : String) : FaithEnds Y ov (offFn R c p slow slowName).run := by
+  have key := offFn_run hR hp hc slow slowName
   obtain ⟨r1, r2, r3⟩ := id hR
   obtain ⟨p1, p2⟩ := id hp
   obtain ⟨s1, s2, s3, s4, s5, s6⟩ := hS
@@ -191,9 +198,6 @@ theorem offFn_spec {R : Range} (hR : R.ok) {p : ℕ} (hp : R.hi ≤ p ∧ p ≤ 
       ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left (by omega)]
   · have hz := F32.word_zero hx h
     rw [key, ite_eq_right (by omega), ite_eq_left (by omega)]; exact hT0 x hx h
-
-/-- `RN(x·RN(log b))` on `[c, b, a, x]`. -/
-def tinyMulIR (w : ℕ) : Exp [.f32, .f32, .u32, .f32] .f32 := .rnd (.mul64 (.ext (v# 3)) (.f64 w))
 
 /-- **Next to `0`** the product by an approximation `q` of `L` is faithful to `e^(L·x) - 1`. -/
 theorem tiny_mul {w : ℕ} {q : ℚ} (hw : Fin64 (d64 w) ∧ val (d64 w) = q) {L : ℝ} (hq : |(q : ℝ) - L| ≤ 1 / 2 ^ 28)

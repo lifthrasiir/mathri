@@ -26,7 +26,7 @@ On an Apple M4, `|x| ≤ π/2`, measured as in [timings.md](timings.md), latency
 
 In an earlier scratch run in round-to-nearest, CORE-MATH's `cr_expm1` took 60.6 / 14.9 where `mathri_expm1_cr` took 76.1 / 24.5 (88.0 / 26.5).
 
-Every cell of a Mathri program, with FMA and without, in round-to-nearest and in the directed modes (which `cr` takes from `in`), was measured on the programs before the [fast paths](#the-fast-paths) below: to be measured again.
+Every cell of a Mathri program, with FMA and without, in round-to-nearest and in the directed modes (which `cr` takes from `in`), was measured on the programs before the [fast paths](#the-fast-paths) below: to be measured again. So were the cells of `expm1`, `exp2m1` and `exp10m1` in the README, and there the `_p0` and `_in` cells of `expm1f`, `exp2m1f` and `exp10m1f`.
 
 ## Programs
 
@@ -100,7 +100,7 @@ The error is relative to `t`, not to the result, so the cancellation near 0 make
 | `exp2m1` | `1/64 ≤ \|x\|`, `-36 < x < 900` | `27/2048 ≤ \|x\|`, `-54 < x < 900` | `15/256 ≤ \|x\|`, `-54 < x < 900` |
 | `exp10m1` | `1/128 ≤ \|x\|`, `-43/4 < x < 270` | `1/128 ≤ \|x\|`, `-65/4 < x < 270` | `3/128 ≤ \|x\|`, `-65/4 < x < 270` |
 
-The upper ends are those of the reductions. A negative `x` has a limit of its own: `cr` needs `t ≥ 2^-37`, below which the rounding of `e`, at the scale of `-1`, would pass `D·t`, and about `b^x = 2^-53` the result is next to `-1`, where the neighbour test always fails. Past it `p0` of `exp2m1` and `exp10m1` returns `-1` after one floating-point comparison (`m1NegFn`; it may raise invalid on a NaN, which `pN` may do), and the slow programs return it early themselves.
+The upper ends are those of the reductions. A negative `x` has a limit of its own: `cr` needs `t ≥ 2^-37`, below which the rounding of `e`, at the scale of `-1`, would pass `D·t`, and about `b^x = 2^-53` the result is next to `-1`, where the neighbour test always fails. Past it `p0` of `exp2m1` and `exp10m1` returns `-1` after one test of the word of `x` (`m1NegFn`), and the slow programs return it early themselves.
 
 `mathri_expm1_cr` with FMA ends otherwise: on `1/64 ≤ |x| < 8` `t - 1` is exact (`quickM_grid`), and `fma(t, q, t - 1)` is the result if `fma(t, q ∓ D, t - 1)` agree, `D = 0x1.f8p-62` ([`M1Fn.lean`](../Mathri/Expm1/F64/M1Fn.lean), `quickMCR8_spec`). It is up to a fifth faster there than the wide path, and `cr` had it before. (With FMA the scalar `p0`, on the wide path, has about the latency of `cr`, and is faster in throughput and in SPMD code.)
 
@@ -218,7 +218,7 @@ The FMA-free programs begin with the [fast paths](#the-fast-paths). Their slow p
 
 ## Tests
 
-The programs with the [fast paths](#the-fast-paths), in the C the printer writes for x86-64, with FMA and without, against the programs they replace (whose tests follow): on 16 million inputs in round-to-nearest, a part of them around every limit, `cr` and `in` give the same results, `p0` one of the two neighbours and `p9` at most 226 ulp; `cr` in each directed mode the same on a million inputs, with the same flags; every `_x2`, `_x4` and `_x8` agrees with the scalar function. The flags of `cr` in round-to-nearest are the same on 2 million inputs, as are those of `p0` but for invalid on a NaN in `exp2m1` and `exp10m1`; `p9` no longer raises an undeserved underflow. The same holds for `exp2m1` and `exp10m1`. They have not been compared with MPFR or CORE-MATH directly, nor run on AArch64.
+The programs with the [fast paths](#the-fast-paths), in the C the printer writes for x86-64, with FMA and without, against the programs they replace (whose tests follow): on 16 million inputs in round-to-nearest, a part of them around every limit, `cr` and `in` give the same results, `p0` one of the two neighbours and `p9` at most 226 ulp; `cr` in each directed mode the same on a million inputs, with the same flags; every `_x2`, `_x4` and `_x8` agrees with the scalar function. The flags of `cr` in round-to-nearest are the same on 2 million inputs, and `cr`, `p0` and `p9` pass `tests/flags_sample.c`; `p9` no longer raises an undeserved underflow. The same holds for `exp2m1` and `exp10m1`. They have not been compared with MPFR or CORE-MATH directly, nor run on AArch64.
 
 
 Against CORE-MATH's `cr_expm1` in the same mode, with MPFR on any disagreement, on the C the printer writes (a scratch harness): every input of `expm1.wc` and its negation (247182) and `10^8` random inputs (log-uniform magnitudes from `2^-60` to `2^9`, and the words around each threshold), in round-to-nearest, down, up and toward zero.
