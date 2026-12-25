@@ -27,7 +27,7 @@ Naming rules:
 * The precision suffix follows: `_cr` (correctly rounded), `_in` (interval variant) or `_pN` (maximum error ±2<sup>N</sup> ulps).
 * A final `_xN` is the SPMD version on vectors of N lanes (see below): `_x4`, `_x8`, `_x16` for binary32 and `_x2`, `_x4`, `_x8` for binary64, i.e. 128-, 256- and 512-bit vectors.
 
-Each function can be described with a long ladder with increasingly inaccurate programs in-between. The correctly rounded `_cr` is at the bottom, `_p0` is one step higher (conventionally reserved for faithful rounding), and `_p1`, `_p2` and so on are placed increasingly higher, up to 22 (binary32) or 51 (binary64) because no bits would be correct beyond that. Each step pointed by `_pN` is dense and runs the most inaccurate program at that step or lower; if there are only `_p0`, `_p7` and `_p20` programs, `_p1` through `_p6` would be same as `_p0` and `_p8` through `_p19` would be same as `_p7` and so on. This allows for the ABI stability because any update to programs and ladder is completely hidden from the public interface. `abi/exports.txt` lists every public name; `mathri-emit` fails if one would disappear.
+Each function can be described with a long ladder with increasingly inaccurate programs in-between. The correctly rounded `_cr` is at the bottom, `_p0` is one step higher (conventionally reserved for faithful rounding), and `_p1`, `_p2` and so on are placed increasingly higher, up to 22 (binary32) or 51 (binary64) because no bits would be correct beyond that. Each step pointed by `_pN` is dense and runs the most inaccurate program at that step or lower; if there are only `_p0`, `_p7` and `_p20` programs, `_p1` through `_p6` would be same as `_p0` and `_p8` through `_p19` would be same as `_p7` and so on. This allows for the ABI stability because any update to programs and ladder is completely hidden from the public interface. `abi/exports.txt` and, for the special functions, `abi/exports_special.txt` list every public name; the printers fail if one would disappear.
 
 Interval variants, `_in`, are out of ladders and compute useful bounds `[lo, hi]` of the exact result: `lo ≤ f(x) ≤ hi`. Bounds are represented by the structure `mathri_<valuetype>_in` with two fields `lo` and `hi` of that value type. Any resulting bounds are guaranteed to be at most 1 ulp wide if finite, and are either [max finite, +∞], [+∞, +∞], [-∞, min finite], [-∞, -∞] or [NaN, NaN] if non-finite. For finite results, it can be thought that they essentially compute the two directed roundings of the exact result at once. Exact values `v` give tight bounds `[v, v]`.
 
@@ -36,6 +36,8 @@ All functions keep their contracts in any standard IEEE 754 rounding mode: round
 When `MATHRI_IMPLS` is set to 1 (typically for tests), `mathri.h` also declares every internal implementation function as `mathri_impl_<func>_<prec>` and also two tables `mathri_impls` and `mathri_exports`. They can be used to enumerate all available implementations for given function.
 
 ## Functions
+
+The functions without a timing below are the special functions: `mathri_special.h`, which includes `mathri.h`, declares them, by the same rules. The others are in `mathri.h`.
 
 | Function | Best libm | `_cr` | `_p0` | `_in` | Assumptions for `_cr` |
 |----------|-------------|-------|-------|-------|-----------------------|
@@ -262,7 +264,7 @@ make -C c -j                         # c/build/libmathri.a, with -O3 -march=nati
 make -C c -j CFLAGS='-O2 -mfma'      # or your own flags; the required ones below are always added
 ```
 
-Link `c/build/libmathri.a` and include `c/mathri.h`; the build prints `MATHRI_FMA` (below). Any other build system can do the same: compile every `.c` file under `c/`, preferably into a static library so that only the functions in use get linked. The C is C99 with GNU C vector extensions (GCC or Clang) and no dependencies, not even libm. `mathri.h` can be read from C++ as well, and by other compilers (MSVC) for the scalar functions alone. The proofs rely on IEEE 754 binary32 and binary64 semantics, so it has to be compiled with:
+Link `c/build/libmathri.a` and include `c/mathri.h` (or `c/mathri_special.h`, `c/mathri_complex.h`); the build prints `MATHRI_FMA` (below). Any other build system can do the same: compile every `.c` file under `c/`, preferably into a static library so that only the functions in use get linked. The C is C99 with GNU C vector extensions (GCC or Clang) and no dependencies, not even libm. `mathri.h` can be read from C++ as well, and by other compilers (MSVC) for the scalar functions alone. The proofs rely on IEEE 754 binary32 and binary64 semantics, so it has to be compiled with:
 
 * `-ffp-contract=off`, and no `-ffast-math`,
 * `FLT_EVAL_METHOD == 0`.
@@ -278,6 +280,7 @@ tools/buildpar.py                    # checks every proof within a memory budget
 tools/buildpar.py --root MathriTMD   # optional: proves the axioms in parentheses above (~10 minutes each)
 lake build mathri-emit               # the C printer
 .lake/build/bin/mathri-emit c        # writes c/
+lake env lean --run MathriEmitSpecial.lean c   # then the special functions
 lake build Mathri.Complex.Inst Mathri.Complex.Registry
 lake env lean --run MathriEmitComplex.lean c   # the same for the complex functions
 tools/reftab.py                      # downloads the reference tables for the exhaustive tests
