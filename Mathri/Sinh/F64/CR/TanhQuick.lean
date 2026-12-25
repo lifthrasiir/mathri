@@ -14,6 +14,7 @@ import Mathri.Exp2.F64.Err
 import Mathri.F64.Bits
 import Mathri.F64.EFT
 import Mathri.F64.Err
+import Mathri.Real.Tanh
 import Mathri.Sinh.F64.CR.TanhQuickErr
 import Mathri.Sinh.F64.CR.TanhQuickRed
 import Mathri.Sinh.F64.CR.TanhQuickTest
@@ -200,14 +201,48 @@ private theorem sgn_abs {σ a b : ℝ} (hσ : σ = 1 ∨ σ = -1) : |σ * a - b|
 
 /-! ## The function -/
 
-/-- **The first stage** on its range. -/
-theorem tqFast_spec {T : List (BitVec 64)} (hT : tqTabOK T = true) {x z : Binary64} (hx : Fin64 x)
-    (h1 : 1 / 16 ≤ |val x|) (h2 : |val x| < 4)
-    (hz : Fin64 z ∧ val z = Model.roundAt fmt (Real.tanh (val x))) :
-    Fin64 (tqEndF (a64Sgn (tqTabF T x 0#64) x) (tqLF T x) z) ∧
-      val (tqEndF (a64Sgn (tqTabF T x 0#64) x) (tqLF T x) z) =
-        Model.roundAt fmt (Real.tanh (val x)) := by
-  obtain ⟨i, σ, hi, hidx, hσb, fr, hr, hxe⟩ := tqRed hx h1 h2
+/-- `tanh` moves by at most a 60th of itself within a row. -/
+private theorem tanh_row {c R : ℝ} (hc0 : 0 < c) (hR : |R| ≤ c / 65) (hR2 : |R| ≤ 1 / 32) :
+    |Real.tanh (c + R) - Real.tanh c| ≤ Real.tanh c / 60 := by
+  have p1 := Real.cosh_pos c
+  have p2 := Real.cosh_pos (c + R)
+  have p3 := Real.cosh_pos R
+  have e : Real.tanh (c + R) - Real.tanh c =
+      Real.tanh R * (Real.cosh R / Real.cosh (c + R)) / Real.cosh c := by
+    rw [Real.tanh_eq_sinh_div_cosh, Real.tanh_eq_sinh_div_cosh, Real.tanh_eq_sinh_div_cosh]
+    have h := Real.sinh_sub (c + R) c
+    rw [add_sub_cancel_left] at h
+    field_simp
+    linarith only [h]
+  have h1 : Real.cosh R / Real.cosh (c + R) ≤ 1 := by
+    rw [div_le_one p2, Real.cosh_le_cosh]
+    obtain ⟨r1, -⟩ := abs_le.1 hR
+    exact le_trans (by linarith only [r1, hR, hc0]) (le_abs_self (c + R))
+  have h2 : |Real.tanh R| ≤ 101 / 100 * |R| := by
+    have h3 := tanh_tiny (x := R) (hR2.trans (by norm_num))
+    have h4 := abs_sub_abs_le_abs_sub (Real.tanh R) R
+    have h5 : |R| ^ 3 / 2 ≤ 1 / 100 * |R| := by
+      have := mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (abs_nonneg R) hR2 2) (abs_nonneg R)
+      rw [show |R| ^ 3 = |R| * |R| ^ 2 by ring]
+      norm_num at this ⊢; linarith only [this, abs_nonneg R]
+    linarith only [h3, h4, h5]
+  have h6 : c ≤ Real.sinh c := Real.self_le_sinh_iff.2 hc0.le
+  rw [e, abs_div, abs_mul, abs_of_pos p1, abs_of_pos (div_pos p3 p2),
+    Real.tanh_eq_sinh_div_cosh c, div_right_comm]
+  refine div_le_div_of_nonneg_right ?_ p1.le
+  have := mul_le_mul h2 h1 (div_pos p3 p2).le (by positivity)
+  linarith only [this, hR, h6, hc0]
+
+/-- **The kernel** on the first stage's range: `Ts + l ≈ tanh x`. -/
+theorem tqV {T : List (BitVec 64)} (hT : tqTabOK T = true) {x : Binary64} (hx : Fin64 x)
+    (h1 : 1 / 16 ≤ |val x|) (h2 : |val x| < 4) :
+    Fin64 (a64Sgn (tqTabF T x 0#64) x) ∧ Fin64 (tqLF T x) ∧
+      1 / 20 ≤ |val (a64Sgn (tqTabF T x 0#64) x)| ∧ |val (a64Sgn (tqTabF T x 0#64) x)| ≤ 1 ∧
+      |val (tqLF T x)| ≤ 34 / 1000 ∧
+      |val (a64Sgn (tqTabF T x 0#64) x) + val (tqLF T x) - Real.tanh (val x)| ≤
+        1 / 9007199254740992 * (145 / 100) * |val (tqLF T x)| + 1 / 2 ^ 101 ∧
+      |val (tqLF T x)| ≤ |val (a64Sgn (tqTabF T x 0#64) x)| / 50 := by
+  obtain ⟨i, σ, hi, hidx, hσb, fr, hr, hrc, hxe⟩ := tqRed hx h1 h2
   obtain ⟨hlen, htab⟩ := tqTab_spec hT
   obtain ⟨fT, fTl, fA, fAl, t0, t1, tl, a0, a1, al, tT, tA⟩ := htab i hi
   have hσ : σ = 1 ∨ σ = -1 := hσb.imp And.left And.left
@@ -224,7 +259,7 @@ theorem tqFast_spec {T : List (BitVec 64)} (hT : tqTabOK T = true) {x z : Binary
   set A := tqE T i 2
   set Al := tqE T i 3
   set r := x - tqMid x
-  set c : ℝ := (tqM i : ℝ) / 1024
+  set c : ℝ := (tqM i : ℝ) / 1024 with hcd
   set R : ℝ := σ * val r with hRd
   have hR : |R| ≤ 1 / 32 := by rw [hRd, abs_mul, hσa, one_mul]; exact hr
   have t1' : val T0 ≤ 1 := t1.trans (by norm_num)
@@ -293,13 +328,38 @@ theorem tqFast_spec {T : List (BitVec 64)} (hT : tqTabOK T = true) {x z : Binary
     rcases hσ with h | h <;> rw [h]
     · rw [one_mul, one_mul]
     · rw [neg_one_mul, neg_one_mul, Real.tanh_neg]
-  refine tqEnd_spec fTs fl ?_ ?_ H2 ?_ hz
+  refine ⟨fTs, fl, ?_, ?_, H2, ?_, ?_⟩
   · rw [vTs, s1, abs_of_nonneg t0']; exact t0
   · rw [vTs, s1]; exact bT
   · rw [vTs, hY, show σ * val T0 + val l - σ * Real.tanh (c + R) =
       σ * (val T0 + σ * val l - Real.tanh (c + R)) - (σ * σ - 1) * val l by ring, hσ2, sub_self,
       zero_mul, sub_zero, s1]
     exact H1
+  · have hc0 : 0 < c := by
+      have : 0 < tqM i := by unfold tqM; positivity
+      rw [hcd]; positivity
+    have h3 := tanh_row (R := R) hc0 (by
+      rw [hRd, s1, hcd]; have := tqM_ge i; linarith only [this, hrc]) hR
+    have h4 := abs_sub_abs_le_abs_sub (σ * val l) (Real.tanh (c + R) - Real.tanh c)
+    rw [show σ * val l - (Real.tanh (c + R) - Real.tanh c) = (val T0 + σ * val l - Real.tanh (c + R)) -
+      ((val T0 + val Tl - Real.tanh c) - val Tl) by ring, s1] at h4
+    have h5 := abs_sub (val T0 + σ * val l - Real.tanh (c + R)) ((val T0 + val Tl - Real.tanh c) - val Tl)
+    have h6 := abs_sub (val T0 + val Tl - Real.tanh c) (val Tl)
+    have h7 := (abs_le.1 tT).1
+    have h8 := (abs_le.1 tl).2
+    rw [vTs, s1, abs_of_nonneg t0']
+    norm_num at H1 H2 tT tl h7 h8 ⊢
+    linarith only [H1, H2, tT, tl, h3, h4, h5, h6, h7, h8, t0]
+
+/-- **The first stage** on its range. -/
+theorem tqFast_spec {T : List (BitVec 64)} (hT : tqTabOK T = true) {x z : Binary64} (hx : Fin64 x)
+    (h1 : 1 / 16 ≤ |val x|) (h2 : |val x| < 4)
+    (hz : Fin64 z ∧ val z = Model.roundAt fmt (Real.tanh (val x))) :
+    Fin64 (tqEndF (a64Sgn (tqTabF T x 0#64) x) (tqLF T x) z) ∧
+      val (tqEndF (a64Sgn (tqTabF T x 0#64) x) (tqLF T x) z) =
+        Model.roundAt fmt (Real.tanh (val x)) := by
+  obtain ⟨fT, fl, t0, t1, l1, hV, -⟩ := tqV hT hx h1 h2
+  exact tqEnd_spec fT fl t0 t1 l1 hV hz
 
 /-- **`tanh` in two stages is correctly rounded**, given a correctly rounded second stage. -/
 theorem tqFn_spec {T : List (BitVec 64)} (hT : tqTabOK T = true) {slow : Fn1D}

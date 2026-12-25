@@ -46,6 +46,12 @@ private theorem mid_word (b : BitVec 64) :
     ← Nat.two_pow_add_eq_or_of_lt (by norm_num : 2 ^ 46 < 2 ^ 47)]
   ring
 
+/-- `c ≥ 65·2^p/1024` in the octave `p`. -/
+theorem tqM_ge (i : ℕ) : (65 : ℝ) * 2 ^ (i / 32) ≤ (tqM i : ℝ) := by
+  unfold tqM; push_cast
+  exact mul_le_mul_of_nonneg_right (by linarith only [Nat.cast_nonneg (α := ℝ) (i % 32)])
+    (by positivity)
+
 set_option maxRecDepth 20000 in
 /-- **The reduction.** `σ` is the sign of `x`. -/
 theorem tqRed {x : Binary64} (hx : Fin64 x) (h1 : 1 / 16 ≤ |val x|) (h2 : |val x| < 4) :
@@ -53,6 +59,7 @@ theorem tqRed {x : Binary64} (hx : Fin64 x) (h1 : 1 / 16 ≤ |val x|) (h2 : |val
       ((absW x >>> 47) - 0x7f60#64).toNat = i ∧
       (σ = 1 ∧ ExecFloat.Binary.toNatBits x < 2 ^ 63 ∨ σ = -1 ∧ ¬ ExecFloat.Binary.toNatBits x < 2 ^ 63) ∧
       Fin64 (x - tqMid x) ∧ |val (x - tqMid x)| ≤ 1 / 32 ∧
+      |val (x - tqMid x)| ≤ 2 ^ (i / 32) / 1024 ∧
       val x = σ * ((tqM i : ℝ) / 1024) + val (x - tqMid x) := by
   have hw := toNatBits_lt64 x
   have hW : (bits64 x).toNat = ExecFloat.Binary.toNatBits x := sp64_bits x
@@ -124,6 +131,11 @@ theorem tqRed {x : Binary64} (hx : Fin64 x) (h1 : 1 / 16 ≤ |val x|) (h2 : |val
     have := mul_le_mul hfa (div_le_div_of_nonneg_right hpb (by positivity : (0 : ℝ) ≤ 2 ^ 56))
       (by positivity) (by positivity)
     exact this.trans (by norm_num)
+  have hdc : |val x - val (tqMid x)| ≤ 2 ^ (i / 32) / 1024 := by
+    rw [hd, abs_mul, abs_mul, hσa, one_mul, abs_of_pos (by positivity : (0 : ℝ) < 2 ^ p / 2 ^ 56)]
+    have h3 := mul_le_mul_of_nonneg_right hfa (by positivity : (0 : ℝ) ≤ 2 ^ p / 2 ^ 56)
+    rw [← hp]
+    exact h3.trans (le_of_eq (by ring))
   have hg : OnGrid (val x - val (tqMid x)) := by
     have e : ∃ N : ℤ, |N| < 2 ^ 53 ∧
         val x - val (tqMid x) = (N : ℝ) * 2 ^ ((p : ℤ) - 56) := by
@@ -138,7 +150,7 @@ theorem tqRed {x : Binary64} (hx : Fin64 x) (h1 : 1 / 16 ≤ |val x|) (h2 : |val
     have : (2 : ℝ) ^ (0 : ℤ) ≤ 2 ^ (1023 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by norm_num)
     rw [zpow_zero] at this; linarith only [this]))
   have vr : val (x - tqMid x) = val x - val (tqMid x) := sub_exact fr hg
-  refine ⟨i, σ, i1, ?_, ?_, fr, by rw [vr]; exact hda, ?_⟩
+  refine ⟨i, σ, i1, ?_, ?_, fr, by rw [vr]; exact hda, by rw [vr]; exact hdc, ?_⟩
   · rw [BitVec.toNat_sub, BitVec.toNat_ushiftRight, hA, Nat.shiftRight_eq_div_pow,
       show (0x7f60#64).toNat = 0x7f60 from rfl]
     omega
