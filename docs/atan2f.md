@@ -48,17 +48,28 @@ The M4 rows of `_cr` with FMA in round-to-nearest are of the present program ([R
 |---|---|---|---|
 | `atan2f` | 32.2 / 8.6 | 58.3 / 21.0 | 45.2 / 14.3 |
 
-On x86-64 with AVX-512 (Xeon at 2.1 GHz, clang 18, `-O3 -march=native`; ticks of the 2.1 GHz time-stamp counter, latency/throughput, the public names, `|x|, |y| ≤ 1`), the programs before → the present ones:
+On x86-64 with AVX-512 (Xeon at 2.1 GHz, clang 18, `-O3 -march=native`; ticks of the 2.1 GHz time-stamp counter, latency/throughput, the public names), the programs before → the present ones, for `|x|, |y| ≤ 1`:
 
 | | scalar | `_x4` | `_x8` | `_x16` |
 |---|---|---|---|---|
-| `_p0` | 38.4/9.7 → 36.9/8.4 | 52.9/5.0 → 49.1/3.9 | 75.6/3.4 → 63.7/3.1 | 90.5/3.0 → 78.8/2.8 |
-| `_p2` | 40.7/10.3 → 35.5/8.3 | 46.0/4.5 → 44.8/4.5 | 42.6/2.2 → 43.5/2.4 | 55.4/1.6 → 55.3/1.7 |
-| `_p5` | 35.3/11.7 → 36.5/8.3 | 38.8/3.9 → 39.1/3.9 | 36.1/2.0 → 35.9/2.0 | 49.2/1.4 → 48.4/1.4 |
-| `_p12` | 35.6/11.4 → 29.3/6.8 | 39.0/3.9 → 38.0/3.8 | 36.6/2.0 → 36.6/2.1 | 49.4/1.4 → 49.4/1.4 |
-| `_in` | 78.0/36.7 → 47.5/16.3 | 88.6/11.3 → 59.5/5.9 | 126.0/8.1 → 77.0/3.8 | 145.2/6.3 → 95.2/3.4 |
-| `_cr` | 39.7/10.3 → 40.8/10.3 | 76.5/7.6 → 74.9/7.6 | 106.8/5.5 → 106.8/5.5 | 128.6/4.5 → 125.5/4.6 |
-| `_cr` in RD | 87.2/56.0 → 56.5/40.4 | 95.2/12.7 → 63.4/9.8 | 132.9/8.7 → 85.0/5.7 | 154.3/6.8 → 99.8/4.2 |
+| `_p0` | 37.5/9.4 → 35.6/8.2 | 51.3/4.9 → 47.9/3.9 | 69.0/3.1 → 61.0/2.9 | 82.8/2.8 → 79.2/2.8 |
+| `_p2` | 36.6/9.2 → 35.6/8.2 | 42.6/4.2 → 43.2/4.1 | 40.4/2.2 → 40.4/2.1 | 50.5/1.6 → 50.5/1.5 |
+| `_p5` | 34.0/10.7 → 34.6/7.9 | 36.2/3.6 → 36.2/3.7 | 32.9/1.8 → 33.2/2.0 | 45.1/1.4 → 45.1/1.4 |
+| `_p12` | 34.0/10.7 → 27.5/6.4 | 36.2/3.6 → 36.2/3.6 | 33.1/2.0 → 33.0/1.8 | 45.2/1.4 → 45.1/1.4 |
+| `_in` | 72.8/31.6 → 45.5/16.4 | 84.7/10.3 → 57.2/6.0 | 117.2/7.4 → 73.2/4.1 | 135.3/5.9 → 86.8/3.4 |
+| `_cr` | 37.4/9.3 → 37.6/9.4 | 71.9/7.0 → 72.1/7.0 | 97.3/5.1 → 97.5/5.1 | 117.5/4.2 → 117.6/4.3 |
+| `_cr` in RD | 82.0/51.7 → 53.8/38.7 | 89.8/11.9 → 61.3/9.7 | 134.8/8.8 → 85.2/5.7 | 153.8/6.8 → 101.9/4.2 |
+
+and for both magnitudes log-uniform over `2^±126`, where most quotients are far from 1 (`_cr`'s own program in round-to-nearest has not changed):
+
+| | scalar | `_x4` | `_x8` | `_x16` |
+|---|---|---|---|---|
+| `_p0` | 62.5/27.1 → 38.8/8.3 | 95.9/14.1 → 64.1/4.1 | 163.3/13.0 → 94.2/3.1 | 264.7/12.0 → 128.8/2.9 |
+| `_p2` | 62.1/27.2 → 38.9/8.3 | 199.5/44.3 → 199.8/44.1 | 321.7/36.7 → 313.7/35.8 | 511.8/28.8 → 511.9/28.7 |
+| `_p5` | 97.9/77.9 → 38.9/8.3 | 264.0/60.8 → 271.2/62.3 | 439.4/51.4 → 453.1/52.9 | 738.0/42.4 → 738.1/42.4 |
+| `_p12` | 97.8/78.1 → 98.6/81.2 | 264.6/60.8 → 263.8/60.7 | 439.5/51.4 → 439.6/51.3 | 738.4/42.5 → 738.4/42.4 |
+| `_in` | 71.3/33.0 → 50.1/18.1 | 103.1/11.8 → 77.9/7.8 | 144.5/8.0 → 112.0/5.8 | 183.9/6.2 → 166.8/5.4 |
+| `_cr` | 61.9/27.3 → 63.1/27.2 | 84.1/6.8 → 89.1/7.1 | 124.9/4.9 → 125.0/4.9 | 159.4/4.1 → 159.5/4.1 |
 
 ## Directed rounding modes
 
@@ -95,7 +106,7 @@ With FMA two programs run on the [rows](#rows) of `mathri_atan2f_cr`, with less 
 | `mathri_atan2f_p0` | the rows' kernel in binary64 with `p` of degree 1 (`Mathri.Atan2.Row.rowFn32`, `F32/P0/Row.lean`) | 1 ulp | `_p0`, `_p1`, and the scalar `_p2` to `_p11` |
 | `mathri_atan2f_p12` | in binary32, `v = fma(g, fma(h, k, t), C)`, `k ≈ 1 - 1/6144` (`rowFnF32`, `F32/P12/Row.lean`) | 2<sup>12</sup> ulp | the scalar `_p12` and above |
 
-The kernel of `_p0` is within `2^-25.3` of `atan2(y, x)`, relatively, below the half ulp that a faithful rounding allows (`2^-25`). The error of its polynomial counts in full only in the row of the centre 0, where `h` is the whole result; in the others `|h|` is at most 0.136 of it (`Mathri.Atan2.Row.RowArg.cases`), so the fit weights the two ranges accordingly ([`tools/gen_atan2_row_pn.py`](../tools/gen_atan2_row_pn.py)). `_p12` has tables of its own, those of `_cr` rounded to binary32, and takes `|x|` and `|y|` below `2^126`, for the denominator of `h`. Outside the rows (`|y/x|` or `|x/y|` below about 2<sup>-25</sup>, subnormal operands, the special values) both call another program, cold: the FMA-free `_p0`, and `_p5`. No axiom. In the other rounding modes they run `mathri_atan2f_p0_any`.
+The kernel of `_p0` is within `2^-25.3` of `atan2(y, x)`, relatively, below the half ulp that a faithful rounding allows (`2^-25`). The error of its polynomial counts in full only in the row of the centre 0, where `h` is the whole result; in the others `|h|` is at most 0.136 of it (`Mathri.Atan2.Row.RowArg.cases`), so the fit weights the two ranges accordingly ([`tools/gen_atan2_row_pn.py`](../tools/gen_atan2_row_pn.py)). `_p0` has no lower end to its quotients: below the rows it takes the row of the centre 0, which is exact however small the quotient is, and the smaller operand may be subnormal (`Mathri.Atan2.Row.rowIR32W`, `Shell32W.lean`). Only `max(|x|, |y|) < 2^-99` and the special values call the FMA-free `_p0`, cold. The far quotients matter to the SPMD versions, which call a cold function once for each lane. `_p12` has tables of its own, those of `_cr` rounded to binary32, takes `|x|` and `|y|` below `2^126`, for the denominator of `h`, and calls `_p5`, cold, below the rows and for subnormal operands. No axiom. In the other rounding modes they run `mathri_atan2f_p0_any`.
 
 The SPMD versions of `_p2` to `_p4` and of `_p5` and above run the programs below, which read no table.
 
@@ -142,7 +153,7 @@ Tested in round-to-nearest against CORE-MATH, with GCC and clang: 3·10<sup>9</s
 
 ## Interval version
 
-With FMA, `mathri_atan2f_in` and its SPMD versions run the kernel of the [rows](#rows) and the neighbour test on its value `v` ([optimizing.md](optimizing.md#the-neighbour-test-in), `Mathri.Atan2.Row.rowInFn32`, `F32/IN/Row.lean`): with `w` a little less than half a binary32 unit of `v`, `lo = (float)(v - w)` and `hi = (float)(v + w)` are the ends when they are neighbours. `v` is within `2^-47` of `atan2(y, x)`, relatively, so the test rejects about one input in a million. Those and the inputs outside the rows call the program below, cold; it alone needs the axiom. The fast path is proved with no axiom (`rowInFn32_cases`). Without FMA `mathri_atan2f_in` is the program below.
+With FMA, `mathri_atan2f_in` and its SPMD versions run the kernel of the [rows](#rows) and the neighbour test on its value `v` ([optimizing.md](optimizing.md#the-neighbour-test-in), `Mathri.Atan2.Row.rowInFn32`, `F32/IN/Row.lean`): with `w` a little less than half a binary32 unit of `v`, `lo = (float)(v - w)` and `hi = (float)(v + w)` are the ends when they are neighbours. `v` is within `2^-47` of `atan2(y, x)`, relatively, so the test rejects about one input in a million. The shell is that of [`_p0`](#the-_pn-programs), for every quotient. The rejected inputs, results below `2^-124` and the inputs outside the shell call the program below, cold; it alone needs the axiom. The fast path is proved with no axiom (`rowInFn32_cases`). Without FMA `mathri_atan2f_in` is the program below.
 
 `mathri_atan2f_in` (`Mathri/Atan2/F32/IN/`) promises `Atan2Spec32In` (`Mathri/Atan2/Spec.lean`): on finite nonzero `y`, `x` a strict enclosure `[lo, hi]` of `atan2(y, x)` (`Mathri.F32.EnclX`; `atan2(y, x)` is never a binary32 there), so `lo = RD` and `hi = RU`; `[NaN, NaN]` on a NaN; on the zeros and infinities the directed roundings of C99's values, `[±0, ±0]` where that value is a zero, else the binary32 below and above `±π`, `±π/2`, `±π/4` or `±3π/4`. It runs the same shell on the magnitude and negates and swaps the ends for a `y` with its sign bit set. Only the ends of the general case are new:
 

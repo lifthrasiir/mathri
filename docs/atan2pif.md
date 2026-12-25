@@ -46,17 +46,28 @@ The M4 rows of `_cr` with FMA in round-to-nearest are of the present program ([R
 
 **To be measured again on the M4**: with FMA, the rows of `_p0`, of `_in` and of `_cr` in the directed modes, scalar and SPMD, are of the programs before [the present ones](#the-_pn-programs); so are the scalar rows of `_p3` and `_p6`, which run `_p0` now. `_p12` has not been measured there.
 
-On x86-64 with AVX-512 (Xeon at 2.1 GHz, clang 18, `-O3 -march=native`; ticks of the 2.1 GHz time-stamp counter, latency/throughput, the public names, `|x|, |y| ≤ 1`), the programs before → the present ones:
+On x86-64 with AVX-512 (Xeon at 2.1 GHz, clang 18, `-O3 -march=native`; ticks of the 2.1 GHz time-stamp counter, latency/throughput, the public names), the programs before → the present ones, for `|x|, |y| ≤ 1`:
 
 | | scalar | `_x4` | `_x8` | `_x16` |
 |---|---|---|---|---|
-| `_p0` | 40.7/10.2 → 37.5/8.3 | 71.0/5.1 → 47.7/3.9 | 99.3/3.9 → 63.8/3.1 | 117.2/4.0 → 78.6/2.8 |
-| `_p3` | 39.9/10.0 → 37.5/8.3 | 42.0/3.5 → 40.3/3.4 | 42.1/1.8 → 40.1/1.7 | 53.9/1.4 → 53.7/1.3 |
-| `_p6` | 38.2/12.5 → 36.4/8.1 | 34.4/2.9 → 35.3/2.9 | 35.4/1.5 → 35.1/1.5 | 47.5/1.1 → 47.5/1.1 |
-| `_p12` | 36.8/12.2 → 29.3/6.8 | 34.3/2.9 → 34.3/2.8 | 35.4/1.5 → 35.4/1.5 | 47.6/1.1 → 47.6/1.1 |
-| `_in` | 81.7/37.4 → 45.6/15.4 | 86.1/10.2 → 59.5/5.9 | 124.3/7.2 → 77.7/3.9 | 145.7/5.7 → 95.1/3.5 |
-| `_cr` | 38.7/9.6 → 39.7/10.3 | 74.2/6.4 → 71.3/6.0 | 106.4/4.8 → 106.1/4.8 | 125.6/4.3 → 125.5/4.3 |
-| `_cr` in RD | 87.6/54.8 → 56.5/40.4 | 90.8/11.0 → 63.4/9.8 | 129.2/7.8 → 84.3/5.7 | 149.7/6.0 → 99.6/4.1 |
+| `_p0` | 37.4/9.4 → 35.5/8.2 | 67.2/4.7 → 47.7/3.6 | 93.4/3.6 → 59.2/2.8 | 107.1/3.7 → 72.3/2.6 |
+| `_p3` | 37.4/9.4 → 35.6/8.2 | 38.4/3.2 → 39.8/3.2 | 38.6/1.7 → 39.8/1.7 | 49.3/1.3 → 50.9/1.3 |
+| `_p6` | 35.0/11.5 → 34.7/8.0 | 32.3/2.7 → 32.4/2.7 | 32.7/1.4 → 32.7/1.4 | 43.9/1.0 → 43.8/1.1 |
+| `_p12` | 35.0/11.5 → 27.7/6.4 | 32.3/2.7 → 32.4/2.7 | 32.7/1.4 → 32.7/1.4 | 42.5/1.0 → 43.9/1.1 |
+| `_in` | 76.5/35.7 → 52.9/22.8 | 82.8/9.3 → 62.7/7.0 | 110.2/6.5 → 80.7/4.7 | 129.8/5.2 → 94.1/4.0 |
+| `_cr` | 37.4/9.4 → 37.6/9.4 | 69.2/5.8 → 69.3/5.8 | 94.8/4.3 → 97.3/4.4 | 115.5/3.9 → 114.5/3.9 |
+| `_cr` in RD | 82.5/52.6 → 61.6/41.4 | 93.5/11.3 → 68.3/10.2 | 129.3/7.8 → 92.6/6.2 | 149.7/6.2 → 105.2/4.7 |
+
+and for both magnitudes log-uniform over `2^±126`, where most quotients are far from 1 (`_cr`'s own program in round-to-nearest has not changed):
+
+| | scalar | `_x4` | `_x8` | `_x16` |
+|---|---|---|---|---|
+| `_p0` | 62.7/27.4 → 38.1/8.2 | 85.4/5.9 → 63.2/4.1 | 119.4/3.8 → 92.9/3.1 | 160.6/3.8 → 128.9/2.9 |
+| `_p3` | 64.6/28.0 → 38.1/8.2 | 207.9/46.0 → 202.1/44.8 | 333.7/38.0 → 324.6/37.0 | 550.2/31.1 → 535.4/30.2 |
+| `_p6` | 103.2/83.1 → 38.1/8.2 | 274.4/62.9 → 267.5/61.1 | 463.5/53.7 → 451.5/52.3 | 785.4/45.1 → 761.4/43.8 |
+| `_p12` | 100.5/83.1 → 99.4/81.4 | 267.6/61.3 → 267.0/61.1 | 463.9/53.7 → 451.0/52.3 | 785.1/45.1 → 760.5/43.8 |
+| `_in` | 86.4/52.4 → 64.1/38.8 | 105.5/13.7 → 94.8/12.8 | 147.8/8.8 → 136.7/9.4 | 193.7/8.0 → 207.6/7.9 |
+| `_cr` | 64.5/27.8 → 64.1/26.1 | 86.4/6.7 → 86.6/6.7 | 127.0/4.9 → 127.1/4.9 | 163.3/4.5 → 163.3/4.4 |
 
 ## Programs
 
@@ -121,7 +132,9 @@ With FMA, `mathri_atan2pif_cr` in scalar code runs the row program of `mathri_at
 
 ## The interval version with FMA
 
-With FMA, `mathri_atan2pif_in` and its SPMD versions are [`atan2f_in`'s](atan2f.md#interval-version) on the rows of `mathri_atan2pif_cr` with the neighbour test (`Mathri/Atanpi/F32/IN/Atan2Row.lean`), and call the program above on the rejected inputs, about one in a million, and outside the rows. The exact values `±1/4` and `±3/4`, at `|y| = |x|`, are among the rejected: a value that is a binary32 is never strictly between two neighbours.
+With FMA, `mathri_atan2pif_in` and its SPMD versions are [`atan2f_in`'s](atan2f.md#interval-version) on the rows of `mathri_atan2pif_cr` with the neighbour test (`Mathri/Atanpi/F32/IN/Atan2Row.lean`), and call the program above on the rejected inputs, about one in a million, on results below `2^-124` and outside the shell. The exact values `±1/4` and `±3/4`, at `|y| = |x|`, are among the rejected: a value that is a binary32 is never strictly between two neighbours.
+
+Next to `±1/2` (`x` small against `y`) and `±1` (`y` small against `x < 0`) the result comes too near a binary32 for the test. No binary32 lies within `2^-25` of them, so the shell takes quotients below about `2^-25` there as `2^-25`, whose ends are the same (`Mathri.Atan2.Row.Moved`, `near_enclX` in `IN/Atan2Near.lean`). The test leaves pairs on both sides of a power of two, and results just above one, to its slow path; the program gives those next to `1/2` and next below `1` itself (`Mathri.Atan2.Row.nearIR`, `NearOne.lean`).
 
 ## Tests
 
