@@ -106,7 +106,7 @@ private theorem kern (nf : Bool) (hR : R.OK X) {S : Poly} {κ ε : ℝ} (hS : Ti
       (t + d64 wS))) (.cons (t + d64 wS) (.cons t ρ))) = D t) {x : Binary32} {a : α.denote}
     (hg : R.g.evalP P0 (.cons a (.cons x .nil)) = true) :
     ∃ (t : Binary64) (L Y g : ℝ), Fin64 t ∧ |X x a - Y * L| ≤ 1 / 2 ^ 51 * |Y * L| ∧ TOK (X x a) Y L κ (val t) g ∧
-      (Exp.unpack R.red (fkKIR nf S E lo sz (@f) (@d))).evalP P0 (.cons a (.cons x .nil)) =
+      (Exp.unpack (names := ["y", "w", "kt"]) R.red (fkKIR nf S E lo sz (@f) (@d))).evalP P0 (.cons a (.cons x .nil)) =
         if rng lo sz t = true then F (fkEP S.P E t nf) t else D t := by
   obtain ⟨L, H, fy, hy0, hy, hX⟩ := hR x a hg
   obtain ⟨ft, ht⟩ := t_spec nf hS hκ0 hκ H fy hy0 hy hX
