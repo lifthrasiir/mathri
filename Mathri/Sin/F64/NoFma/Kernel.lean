@@ -490,7 +490,7 @@ open FloatLib.Floats.Formats.BinaryInterchange in
 set_option maxRecDepth 20000 in
 /-- Fast2Sum for `s0 = sh + p`: `sh - s0` is exact, and `se = (sh - s0) + p` is the rounding error
 of `s0`, for `sh` zero or at least `1/64`, and `p` zero or normal and below `1/64`. -/
-private theorem nf_f2s {sh p : Binary64} (hsh : Fin64 sh) (hp : Fin64 p)
+theorem nf_f2s {sh p : Binary64} (hsh : Fin64 sh) (hp : Fin64 p)
     (hs0 : Fin64 (sh + p)) (hd : Fin64 (sh - (sh + p))) (hse : Fin64 ((sh - (sh + p)) + p))
     (hsh0 : val sh = 0 ∨ 1 / 64 ≤ |val sh|) (hp0 : val p = 0 ∨ 2 ^ (-1022 : ℤ) ≤ |val p|)
     (hsmall : |val p| < 1 / 64) :
