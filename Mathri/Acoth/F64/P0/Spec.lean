@@ -85,16 +85,19 @@ private theorem artanh_tiny {v : ℝ} (hv0 : 0 ≤ v) (hv1 : v ≤ 1 / (3 * 2 ^ 
   rw [abs_of_nonpos l1, abs_of_nonneg (Real.artanh_nonneg hv0)]
   linarith only [l2, hv0, l1, h3]
 
-section
-variable {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
-
-/-- **`log(1 + 2/d)`**, before its last rounding, for `2^-52 ≤ d ≤ 3·2^25`. -/
-private theorem lnD_spec (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9)
-    (hP : l64PolyOK7 [c1h + c1l, c2h, c3, c4, c5, c6, c7] = true) {d : Binary64} (fd : Fin64 d)
-    (h0 : 1 / 2 ^ 52 ≤ val d) (h1 : val d ≤ 3 * 2 ^ 25) :
-    1 / 2 ^ 26 ≤ Real.log (1 + 2 / val d) ∧ Real.log (1 + 2 / val d) ≤ 2 ^ 54 ∧ Fin64 (lnD W d) ∧
-      ∃ v : ℝ, val (lnD W d) = Model.roundAt fmt v ∧
-        |v - Real.log (1 + 2 / val d)| ≤ Real.log (1 + 2 / val d) / 2 ^ 54 := by
+/-- The rounded quotient `q = 2/d` and its correction `e ≈ (2 - q·d)/(d + 2)`. -/
+private theorem quot_ok {d : Binary64} (fd : Fin64 d) (h0 : 1 / 2 ^ 52 ≤ val d)
+    (h1 : val d ≤ 3 * 2 ^ 25) :
+    Fin64 (d64 0x4000000000000000 / d) ∧ 1 / 2 ^ 27 ≤ val (d64 0x4000000000000000 / d) ∧
+      2 / (3 * 2 ^ 25) ≤ 2 / val d ∧ 2 / val d ≤ 2 ^ 53 ∧
+      Fin64 (resN true (d64 0x4000000000000000 / d) d (d64 0x4000000000000000) /
+        (d + d64 0x4000000000000000)) ∧
+      |val (resN true (d64 0x4000000000000000 / d) d (d64 0x4000000000000000) /
+        (d + d64 0x4000000000000000)) -
+          (Real.log (1 + 2 / val d) - Real.log (1 + val (d64 0x4000000000000000 / d)))| ≤
+        1 / 2 ^ 100 + 1 / 2 ^ 101 ∧
+      |val (resN true (d64 0x4000000000000000 / d) d (d64 0x4000000000000000) /
+        (d + d64 0x4000000000000000))| ≤ 1 / 2 ^ 51 := by
   have hd : 0 < val d := lt_of_lt_of_le (by positivity) h0
   set q0 := 2 / val d with hq0
   have q1 : 2 / (3 * 2 ^ 25) ≤ q0 := div_le_div_of_nonneg_left (by norm_num) hd h1
@@ -112,8 +115,6 @@ private theorem lnD_spec (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9)
     rw [abs_of_pos qp]
     exact (zp (n := 26) (by norm_num)).trans (le_trans (by norm_num) q1))
   rw [← vq] at nq
-  unfold lnD
-  dsimp only
   set q := d64 0x4000000000000000 / d
   have nq' : |val q - q0| ≤ (1 + 1 / 2 ^ 40) / 2 ^ 53 * q0 := by
     unfold NearU at nq; rwa [abs_of_pos qp] at nq
@@ -216,6 +217,19 @@ private theorem lnD_spec (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9)
     have := abs_sub_abs_le_abs_sub (val e) (val R / D)
     have h3 : (3 : ℝ) / 2 ^ 53 / 2 ^ 53 + 1 / 2 ^ 200 + 3 / 2 ^ 53 ≤ 1 / 2 ^ 51 := by norm_num
     linarith only [this, ee, bRD, h3]
+  obtain ⟨m1, m2⟩ := abs_le.1 key
+  have hr49 : |r| / 2 ^ 49 ≤ 1 / 2 ^ 100 := by
+    refine (div_le_div_of_nonneg_right hr (by positivity)).trans (by norm_num)
+  obtain ⟨g1, g2⟩ := abs_le.1 ee'
+  refine ⟨fq, hq1, q1, q2, fe, ?_, be⟩
+  rw [abs_le]; constructor <;> linarith only [g1, g2, m1, m2, hr49]
+
+/-- `1 + q = X + T` and `log(1 + q) - log X`, by the rounded `T/X`. -/
+private theorem onep_ok {q : Binary64} (fq : Fin64 q) (hq1 : 1 / 2 ^ 27 ≤ val q) :
+    Fin64 (log1pT q).1 ∧ 1 / 2 ≤ val (log1pT q).1 ∧ Fin64 ((log1pT q).2 / (log1pT q).1) ∧
+      |val ((log1pT q).2 / (log1pT q).1) - (Real.log (1 + val q) - Real.log (val (log1pT q).1))| ≤
+        1 / 2 ^ 104 + 1 / 2 ^ 103 ∧ |val ((log1pT q).2 / (log1pT q).1)| ≤ 1 / 2 ^ 104 + 1 / 2 ^ 52 := by
+  have hqp : 0 < val q := lt_of_lt_of_le (by positivity) hq1
   -- `1 + q = X + T`
   obtain ⟨fX, fT, hsum, -, hT⟩ := log1pT_spec fq (by
       have : (1 : ℝ) / 2 ^ 53 ≤ 1 := by norm_num
@@ -263,12 +277,38 @@ private theorem lnD_spec (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9)
       exact this.trans (h5.trans h6)
     rw [a3] at a2
     rw [abs_le]; constructor <;> linarith only [a1, a2, a4, (by positivity : (0 : ℝ) ≤ 1 / 2 ^ 103)]
+  refine ⟨fX, hX, fε, ?_, ?_⟩
+  · obtain ⟨g5, g6⟩ := abs_le.1 eε'
+    obtain ⟨g7, g8⟩ := abs_le.1 lε
+    rw [abs_le]; constructor <;> linarith only [g5, g6, g7, g8, hlog]
+  · have k2 := abs_sub_abs_le_abs_sub (val (T / X)) ε
+    linarith only [k2, eε', bε]
+
+section
+variable {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+
+/-- **`log(1 + 2/d)`**, before its last rounding, for `2^-52 ≤ d ≤ 3·2^25`. -/
+private theorem lnD_spec (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9)
+    (hP : l64PolyOK7 [c1h + c1l, c2h, c3, c4, c5, c6, c7] = true) {d : Binary64} (fd : Fin64 d)
+    (h0 : 1 / 2 ^ 52 ≤ val d) (h1 : val d ≤ 3 * 2 ^ 25) :
+    1 / 2 ^ 26 ≤ Real.log (1 + 2 / val d) ∧ Real.log (1 + 2 / val d) ≤ 2 ^ 54 ∧ Fin64 (lnD W d) ∧
+      ∃ v : ℝ, val (lnD W d) = Model.roundAt fmt v ∧
+        |v - Real.log (1 + 2 / val d)| ≤ Real.log (1 + 2 / val d) / 2 ^ 54 := by
+  obtain ⟨fq, hq1, q1, q2, fe, ee, be⟩ := quot_ok fd h0 h1
+  obtain ⟨fX, hX, fε, eε, bε⟩ := onep_ok fq hq1
+  unfold lnD
+  dsimp only
+  have qp : 0 < 2 / val d := lt_of_lt_of_le (by positivity) q1
+  set q0 := 2 / val d
+  set q := d64 0x4000000000000000 / d
+  set e := resN true q d (d64 0x4000000000000000) / (d + d64 0x4000000000000000)
+  set X := (log1pT q).1
+  set T := (log1pT q).2
   -- the sum
   have bs : |val (T / X) + val e| ≤ 1 / 2 ^ 50 := by
     have k1 := abs_add_le (val (T / X)) (val e)
-    have k2 := abs_sub_abs_le_abs_sub (val (T / X)) ε
     have h3 : (1 : ℝ) / 2 ^ 104 + 1 / 2 ^ 52 + 1 / 2 ^ 51 ≤ 1 / 2 ^ 50 := by norm_num
-    linarith only [k1, k2, eε', bε, be, h3]
+    linarith only [k1, bε, be, h3]
   have fc : Fin64 (T / X + e) := add_fin fε fe (le1023 (bs.trans (by norm_num)))
   have ec := rn_err (val (T / X) + val e)
   rw [← add_val fc] at ec
@@ -288,13 +328,9 @@ private theorem lnD_spec (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9)
       (show 1 + q0 ≤ 2 ^ (54 : ℕ) by norm_num at q2 ⊢; linarith only [q2])
     rw [Real.log_pow] at h; push_cast at h
     linarith only [h, Mathri.Real.log2_lt]
-  obtain ⟨m1, m2⟩ := abs_le.1 key
-  have hr49 : |r| / 2 ^ 49 ≤ 1 / 2 ^ 100 := by
-    refine (div_le_div_of_nonneg_right hr (by positivity)).trans (by norm_num)
-  obtain ⟨g1, g2⟩ := abs_le.1 ee'
+  obtain ⟨g1, g2⟩ := abs_le.1 ee
   obtain ⟨g3, g4⟩ := abs_le.1 ec'
-  obtain ⟨g5, g6⟩ := abs_le.1 eε'
-  obtain ⟨g7, g8⟩ := abs_le.1 lε
+  obtain ⟨g5, g6⟩ := abs_le.1 eε
   obtain ⟨b1, b2⟩ := abs_le.1 bs
   have tot : (1 : ℝ) / 2 ^ 100 + 1 / 2 ^ 101 + 1 / 2 ^ 102 + 1 / 2 ^ 104 + 1 / 2 ^ 103 ≤
       1 / 2 ^ 26 / 2 ^ 60 := by norm_num
@@ -305,7 +341,7 @@ private theorem lnD_spec (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9)
       rw [abs_le]; constructor <;> linarith only [g3, g4, b1, b2, this, hℓ])
     (by
       rw [abs_le]
-      constructor <;> linarith only [g1, g2, g3, g4, g5, g6, g7, g8, m1, m2, hr49, hlog, tot, hℓ])
+      constructor <;> linarith only [g1, g2, g3, g4, g5, g6, tot, hℓ])
   exact ⟨hℓ, hℓ1.trans (by norm_num), fy, v, hv, ev⟩
 
 /-- **`acoth a`** for a finite `a > 1`. -/
