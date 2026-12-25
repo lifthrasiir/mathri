@@ -1,6 +1,6 @@
 /-
-The padded product slots of the fast paths' chains: the constants of p0's slots (`fac_vals`), the
-product of a padded list (`prod_pad`), and a chain of ones (`ddChain_ones`).
+The padded product slots of the fast paths' chains: the constants of p0's slots (`fac_vals`)
+and the product of a padded list (`prod_pad`).
 -/
 module
 
@@ -89,60 +89,5 @@ theorem slot_neg {x r : Binary64} (fr : Fin64 r) {M : ℤ} (vr : val r = M) {k :
       linarith only [h1]
   unfold tgFac
   simp only [Bool.false_eq_true, ↓reduceIte, decide_eq_true_eq, e]
-
-/-- A step by `1` keeps the values. -/
-theorem ddMD_one (nf : Bool) {h l : Binary64} (fh : Fin64 h) (fl : Fin64 l)
-    (h0 : 1 / 2 ^ 400 ≤ |val h|) (h1 : |val h| ≤ 2 ^ 64) (l1 : |val l| ≤ 2 ^ 64) :
-    Fin64 (ddMD nf h l (f64w wOne64)).1 ∧ Fin64 (ddMD nf h l (f64w wOne64)).2 ∧
-      val (ddMD nf h l (f64w wOne64)).1 = val h ∧
-      val (ddMD nf h l (f64w wOne64)).2 = val l := by
-  obtain ⟨fo, vo⟩ := one_vals
-  have c : (1 : ℝ) / 2 ^ 400 ≤ 1 := by
-    rw [div_le_one (by positivity)]; exact one_le_pow₀ (by norm_num)
-  have o1 : 1 / 2 ^ 400 ≤ |val (f64w wOne64)| := by rw [vo, abs_one]; exact c
-  have o2 : |val (f64w wOne64)| ≤ 2 ^ 64 := by
-    rw [vo, abs_one]; exact one_le_pow₀ (by norm_num)
-  obtain ⟨fp, fe, ve⟩ := tg_tp nf fh fo h0 h1 o1 o2
-  have vp : val (h * f64w wOne64) = val h := by
-    rw [mul_val fp, vo, mul_one, roundAt_of_onGrid (onGrid_val fh)]
-  rw [vo, mul_one, vp, sub_self] at ve
-  have big : (2 : ℝ) ^ 64 ≤ 2 ^ (1023 : ℤ) := by
-    rw [show (1023 : ℤ) = ((1023 : ℕ) : ℤ) by norm_num, zpow_natCast]
-    exact pow_le_pow_right₀ (by norm_num) (by norm_num)
-  have lb : |val l| ≤ 2 ^ (1023 : ℤ) := l1.trans big
-  unfold ddMD
-  cases nf
-  · have z : val l * val (f64w wOne64) + val (pdTP false h (f64w wOne64) (h * f64w wOne64)) =
-        val l := by rw [vo, mul_one, ve, add_zero]
-    have ff := fma_fin fl fo fe (by rw [z]; exact lb)
-    refine ⟨fp, ff, vp, ?_⟩
-    show val (ExecFloat.Binary.fma l (f64w wOne64) _) = val l
-    rw [fma_val ff, z, roundAt_of_onGrid (onGrid_val fl)]
-  · have z : val l * val (f64w wOne64) = val l := by rw [vo, mul_one]
-    have fm : Fin64 (l * f64w wOne64) := mul_fin fl fo (by rw [z]; exact lb)
-    have vm : val (l * f64w wOne64) = val l := by
-      rw [mul_val fm, z, roundAt_of_onGrid (onGrid_val fl)]
-    have za : val (l * f64w wOne64) + val (pdTP true h (f64w wOne64) (h * f64w wOne64)) =
-        val l := by rw [vm, ve, add_zero]
-    have fa := add_fin fm fe (by rw [za]; exact lb)
-    refine ⟨fp, fa, vp, ?_⟩
-    show val (l * f64w wOne64 + _) = val l
-    rw [add_val fa, za, roundAt_of_onGrid (onGrid_val fl)]
-
-/-- A chain of ones keeps the values. -/
-theorem ddChain_ones (nf : Bool) : ∀ (n : ℕ) {h l : Binary64}, Fin64 h → Fin64 l →
-    1 / 2 ^ 400 ≤ |val h| → |val h| ≤ 2 ^ 64 → |val l| ≤ 2 ^ 64 →
-    let P := ddChain nf (h, l) (List.replicate n (f64w wOne64))
-    Fin64 P.1 ∧ Fin64 P.2 ∧ val P.1 = val h ∧ val P.2 = val l
-  | 0, _, _, fh, fl, _, _, _ => ⟨fh, fl, rfl, rfl⟩
-  | n + 1, h, l, fh, fl, h0, h1, l1 => by
-    intro P
-    obtain ⟨a, b, c, d⟩ := ddMD_one nf fh fl h0 h1 l1
-    have ih := ddChain_ones nf n a b (by rw [c]; exact h0) (by rw [c]; exact h1)
-      (by rw [d]; exact l1)
-    have e : P = ddChain nf (ddMD nf h l (f64w wOne64)) (List.replicate n (f64w wOne64)) := rfl
-    rw [e]
-    obtain ⟨i1, i2, i3, i4⟩ := ih
-    exact ⟨i1, i2, i3.trans c, i4.trans d⟩
 
 end Mathri.Tgamma

@@ -21,7 +21,7 @@ open Mathri.Lgamma
 set_option exponentiation.threshold 2000
 
 /-- TwoProduct, exact, for factors from `2^-400` to `2^200`. -/
-private theorem fd_tp (nf : Bool) {a b : Binary64} (fa : Fin64 a) (fb : Fin64 b)
+theorem fd_tp (nf : Bool) {a b : Binary64} (fa : Fin64 a) (fb : Fin64 b)
     (ha0 : 1 / 2 ^ 400 ≤ |val a|) (ha : |val a| ≤ 2 ^ 200) (hb0 : 1 / 2 ^ 400 ≤ |val b|)
     (hb : |val b| ≤ 2 ^ 200) :
     Fin64 (pdTP nf a b (a * b)) ∧ val (pdTP nf a b (a * b)) = val a * val b - val (a * b) := by
@@ -54,14 +54,14 @@ private theorem fd_tp (nf : Bool) {a b : Binary64} (fa : Fin64 a) (fb : Fin64 b)
   · exact ⟨fd, vd⟩
 
 /-- A quotient, rounded. -/
-private theorem fd_q {a b : Binary64} (fa : Fin64 a) (fb : Fin64 b) (hb : val b ≠ 0)
+theorem fd_q {a b : Binary64} (fa : Fin64 a) (fb : Fin64 b) (hb : val b ≠ 0)
     (h : |val a / val b| ≤ 2 ^ 900) :
     Fin64 (a / b) ∧ |val (a / b) - val a / val b| ≤
       1 / 2 ^ 53 * |val a / val b| + 1 / 2 ^ 1000 := by
   have f := div_fin fa fb hb (h.trans (by norm_num))
   exact ⟨f, by rw [div_val fb f]; exact rerr _⟩
 
-private theorem fd_abs {x y e : ℝ} (h : |x - y| ≤ e) : |x| ≤ |y| + e := by
+theorem fd_abs {x y e : ℝ} (h : |x - y| ≤ e) : |x| ≤ |y| + e := by
   have := abs_sub_abs_le_abs_sub x y
   linarith only [this, h]
 
@@ -69,7 +69,7 @@ private theorem fd_scale {x c d M : ℝ} (h : |x| ≤ c * M) (hcd : c ≤ d) (hM
     |x| ≤ d * M := h.trans (mul_le_mul_of_nonneg_right hcd hM)
 
 /-- One rounding of a value within `c·M`: the error is `(c/2^53 + 2^-900)·M`. -/
-private theorem fd_rnd {v z c M : ℝ} (h : |v - z| ≤ 1 / 2 ^ 53 * |z| + 1 / 2 ^ 1000)
+theorem fd_rnd {v z c M : ℝ} (h : |v - z| ≤ 1 / 2 ^ 53 * |z| + 1 / 2 ^ 1000)
     (hz : |z| ≤ c * M) (hM : 1 / 2 ^ 60 ≤ M) :
     |v - z| ≤ (c / 2 ^ 53 + 1 / 2 ^ 900) * M := by
   have h1 := mul_le_mul_of_nonneg_left hz (show (0 : ℝ) ≤ 1 / 2 ^ 53 by norm_num)

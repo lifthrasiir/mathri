@@ -3829,6 +3829,7 @@ public import Mathri.Tgamma.F64.CR.Ends
 public import Mathri.Tgamma.F64.CR.Fast
 public import Mathri.Tgamma.F64.CR.FastCellT
 public import Mathri.Tgamma.F64.CR.FastDiv
+public import Mathri.Tgamma.F64.CR.FastDivR
 public import Mathri.Tgamma.F64.CR.FastIR
 public import Mathri.Tgamma.F64.CR.FastIRPath
 public import Mathri.Tgamma.F64.CR.FastLarge

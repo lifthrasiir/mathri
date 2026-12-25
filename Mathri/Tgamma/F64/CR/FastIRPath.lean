@@ -234,6 +234,44 @@ theorem crExpIR_eval (nf : Bool) {Γ : List Ty} (a : Exp Γ .f64) (b : Exp Γ .f
       ev_bconst, ev_ite, ev_let, ev_un2, ev_un3, ev_tcons, ev_tnil, Prod.mk.eta,
     tab_len.1, tab_len.2.1, tab_len.2.2.1, tab_len.2.2.2, idx0, idx1, ie_word]
 
+/-- `ddDivR`. -/
+def crDivRB (nf : Bool) : Exp [.f64, .f64, .f64, .f64] ddT :=
+  .let_ (.div64 (.f64 0x3ff0000000000000) (v# 1)) <|
+  .let_ (.mul64 (v# 4) (v# 0)) <|
+  .let_ (.mul64 (v# 0) (v# 3)) <|
+  .let_ (pdTPIR nf (v# 1) (v# 4) (v# 0)) <|
+  .let_ (.sub64 (.add64 (.sub64 (.sub64 (v# 7) (v# 1)) (v# 0)) (v# 6)) (.mul64 (v# 2) (v# 4))) <|
+  .tcons (v# 3) (.tcons (.mul64 (v# 0) (v# 4)) .tnil)
+
+def crDivRIR (nf : Bool) {Γ : List Ty} (nh nl dh dl : Exp Γ .f64) : Exp Γ ddT :=
+  .call (ps := [.f64, .f64, .f64, .f64]) (nm nf "gam64_tg_divr") .hot (crDivRB nf) (.tcons (nh)
+      (.tcons (nl) (.tcons (dh) (.tcons (dl) (.tnil)))))
+
+theorem crDivRB_nofail (nf : Bool) : (crDivRB nf).hasFail = false := by
+  unfold crDivRB
+  cases nf <;> simp only [Exp.hasFail, pdTPIR_nofail, Bool.or_false]
+
+theorem crDivRIR_nofail (nf : Bool) {Γ : List Ty} (nh nl dh dl : Exp Γ .f64) :
+    (crDivRIR nf nh nl dh dl).hasFail = (nh.hasFail || nl.hasFail || dh.hasFail || dl.hasFail) := by
+  simp [crDivRIR, Exp.hasFail, crDivRB_nofail, Bool.or_assoc]
+
+theorem crDivRIR_eval (nf : Bool) {Γ : List Ty} (nh nl dh dl : Exp Γ .f64)
+    (pool : Nat → Binary32) (ρ : Env Γ) :
+    (crDivRIR nf nh nl dh dl).evalP pool ρ = pr (ddDivR nf (nh.evalP pool ρ) (nl.evalP pool ρ)
+        (dh.evalP pool ρ) (dl.evalP pool ρ)) := by
+  unfold crDivRIR
+  rw [ev_call4]
+  generalize nh.evalP pool ρ = vnh
+  generalize nl.evalP pool ρ = vnl
+  generalize dh.evalP pool ρ = vdh
+  generalize dl.evalP pool ρ = vdl
+  unfold crDivRB ddDivR
+  try dsimp only [List.reverseAux]
+  simp only [pdTPIR_eval, fw_def, pr, ev_var, get0, getS, ev_f64, ev_word, ev_neg, ev_add, ev_sub,
+    ev_mul, ev_div, ev_bits, ev_ofBits, ev_and, ev_iadd, ev_isub, ev_shr, ev_shl, ev_trunc,
+    ev_table, ev_lt, ev_ult, ev_eq, ev_expect, ev_bconst, ev_ite, ev_let, ev_un2, ev_un3,
+    ev_tcons, ev_tnil, Prod.mk.eta]
+
 /-- The slot `k` of `tgFac` for `n ≥ 1`, context `[l, h, l0, h0, r, x]`. -/
 def crSlotPIR (k : ℕ) : Exp [.f64, .f64, .f64, .f64, .f64, .f64] .f64 :=
   .ite (.lt64 (.f64 (facPA.getD k 0)) (v# 4)) (.sub64 (v# 5) (.f64 (facPC.getD k 0)))
@@ -315,9 +353,18 @@ def crMidB (nf : Bool) : Exp [.f64] ddT :=
   .let_ (.sub64 (v# 2) (v# 0)) <|
   .unpack (crCellIR nf (v# 0)) <|
   .ite (.lt64 (.f64 0x3fe0000000000000) (v# 3))
-    (crChainPIR nf (v# 5) (v# 3) (v# 1) (v# 0))
-    (.unpack (crChainNIR nf (v# 5) (v# 3)) <|
-    crDivIR nf (v# 3) (v# 2) (v# 1) (v# 0))
+    (.ite (.lt64 (.f64 (facPA.getD 1 0)) (v# 3))
+      (.unpack (crChainPIR nf (v# 5) (v# 3) (.f64 wOne64) (.f64 0)) <|
+        ddMulIR nf (v# 3) (v# 2) (v# 1) (v# 0))
+      (.ite (.lt64 (.f64 (facPA.getD 0 0)) (v# 3))
+        (ddMDIR nf (v# 1) (v# 0) (.sub64 (v# 5) (.f64 (facPC.getD 0 0))))
+        (.tcons (v# 1) (.tcons (v# 0) .tnil))))
+    (.unpack (.ite (.lt64 (v# 3) (.f64 (facNA.getD 1 0)))
+        (crChainNIR nf (v# 5) (v# 3))
+        (.ite (.lt64 (v# 3) (.f64 (facNA.getD 0 0)))
+          (ddMDIR nf (v# 2) (.f64 0) (v# 5))
+          (.tcons (v# 2) (.tcons (.f64 0) .tnil)))) <|
+    crDivRIR nf (v# 3) (v# 2) (v# 1) (v# 0))
 
 def crMidIR (nf : Bool) {Γ : List Ty} (x : Exp Γ .f64) : Exp Γ ddT :=
   .call (ps := [.f64]) (nm nf "gam64_tg_mid") .dontCare (crMidB nf) (.tcons (x) (.tnil))
@@ -327,7 +374,8 @@ theorem crMidB_nofail (nf : Bool) : (crMidB nf).hasFail = false := by
   cases nf <;> simp only [Exp.hasFail, tabIR_nofail, absD_nofail, pdMAIR_nofail, pdTPIR_nofail,
       t2sIR_nofail, f2sIR_nofail, ddMulDIR_nofail, ddMulIR_nofail, ddAddIR_nofail,
       ddAddDIR_nofail, lnDDIR_nofail, lgfStirIR_nofail, cellIR_nofail, crCellIR_nofail,
-      crDivIR_nofail, crExpIR_nofail, crChainPIR_nofail, crChainNIR_nofail, Bool.or_false]
+      crDivRIR_nofail, crExpIR_nofail, crChainPIR_nofail, crChainNIR_nofail, ddMDIR_nofail,
+      Bool.or_false]
 
 theorem crMidIR_nofail (nf : Bool) {Γ : List Ty} (x : Exp Γ .f64) :
     (crMidIR nf x).hasFail = (x.hasFail) := by
@@ -342,16 +390,11 @@ theorem crMidIR_eval (nf : Bool) {Γ : List Ty} (x : Exp Γ .f64) (pool : Nat �
   unfold crMidB tgFastMid rnd52 Mathri.Tgamma.c52
   try dsimp only [List.reverseAux]
   have h05 : (f64w wHalf64 : Binary64) = fw 0x3fe0000000000000 := rfl
-  by_cases h1 : fw 0x3fe0000000000000 < vx + fw 0x4338000000000000 - fw 0x4338000000000000
-  · simp only [crCellIR_eval, crChainPIR_eval, pr, h05, h1, decide_true, ↓reduceIte, ev_var, get0,
-    getS, ev_f64, ev_word, ev_neg, ev_add, ev_sub, ev_mul, ev_div, ev_bits, ev_ofBits, ev_and,
-    ev_iadd, ev_isub, ev_shr, ev_shl, ev_trunc, ev_table, ev_lt, ev_ult, ev_eq, ev_expect,
-    ev_bconst, ev_ite, ev_let, ev_un2, ev_un3, ev_tcons, ev_tnil, Prod.mk.eta]
-  · simp only [crCellIR_eval, crChainNIR_eval, crDivIR_eval, pr, h05, h1, decide_false,
-      Bool.false_eq_true, ↓reduceIte, ev_var, get0, getS, ev_f64, ev_word, ev_neg, ev_add, ev_sub,
-        ev_mul, ev_div, ev_bits, ev_ofBits, ev_and, ev_iadd, ev_isub, ev_shr, ev_shl, ev_trunc,
-        ev_table, ev_lt, ev_ult, ev_eq, ev_expect, ev_bconst, ev_ite, ev_let, ev_un2, ev_un3,
-        ev_tcons, ev_tnil, Prod.mk.eta]
+  simp only [ev_let, ev_un2, ev_ite, ev_lt, ev_add, ev_sub, ev_var, get0, getS, ev_f64,
+    crCellIR_eval, pr, h05, fw_def, decide_eq_true_eq]
+  split_ifs <;> simp only [crChainPIR_eval, crChainNIR_eval, crDivRIR_eval, ddMulIR_eval,
+    ddMDIR_eval, ev_un2, ev_ite, ev_lt, ev_sub, ev_var, get0, getS, ev_f64, ev_tcons, ev_tnil,
+    pr, h05, fw_def, decide_eq_true_eq, Prod.mk.eta, *, ↓reduceIte]
 
 def crStirB (nf : Bool) : Exp [.f64] expT :=
   .unpack (lnDDIR nf (v# 0) (.f64 0)) <|

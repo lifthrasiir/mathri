@@ -5,7 +5,7 @@ The fast path of the correctly rounded binary64 `tgamma`, as a Lean model in rou
     2^-106 ≤ |x| < 8.5:  n = round(x), t = x - n, k = round(32t), z = 32t - k   (exact)
                          G = cell k at z ≈ Γ(1 + t) (`tgC`, 2^-73.5),
                          n ≥ 1: G·(x - 1)…(x - n + 1);  n ≤ 0: G/(t·x·(x + 1)…(x - n - 1))
-                         (p0's `Mathri.Tgamma.ddChain` and `ddDiv`)
+                         (p0's `Mathri.Tgamma.ddChain`, short for `-1 ≤ n ≤ 2`; `ddDivR`)
     8.5 ≤ x < tgammaTop: e^L, L = stirDD(x, lnDD x)
     -184 < x ≤ -8.5:     e^L, L = log(G(t)·G(-t)/(|t|·y)) - stirDD(y, lnDD y), y = -x
                          (sign: negative iff ⌊x⌋ is odd)
@@ -22,6 +22,7 @@ random inputs): `2^-72.6` (middle), `2^-69.5` (Stirling), `2^-69.1` (reflection)
 module
 
 public import Mathri.Lgamma.F64.CR.FastKer
+public import Mathri.Tgamma.F64.CR.FastDivR
 public import Mathri.Tgamma.F64.CR.TMD
 public import Mathri.Tgamma.F64.MidFn
 
@@ -51,15 +52,26 @@ def tgFCell (nf : Bool) (t : Binary64) : Binary64 × Binary64 :=
   cell4 nf (Mathri.Lgamma.row17 Mathri.Lgamma.F64.CR.FastData.tgC ((k.2 + 16) % 64).toNat)
     (y - k.1)
 
-/-- The middle path, `|x| < 8.5`: `(h, l)` near `Γ(x)` (signed). The chain has 8 slots, p0's
-(`tgFac`): a slot out of range multiplies by `1`. -/
+/-- The middle path, `|x| < 8.5`: `(h, l)` near `Γ(x)` (signed). For `n = round(x)` of small
+magnitude the factors are at most one (`n = 1`: the cell is the result; `n = 2`: one `ddMD`;
+`n = 0, -1`: the divisor `x`, `x(x + 1)`), beyond that p0's chain of 8 slots (`tgFac`: a slot out
+of range multiplies by `1`). For `n ≥ 3` the chain starts from `1`, independent of the cell. -/
 noncomputable def tgFastMid (nf : Bool) (x : Binary64) : Binary64 × Binary64 :=
   let n := rnd52 x
   let t := x - n.1
   let G := tgFCell nf t
-  let pos := decide (f64w wHalf64 < n.1)
-  let P := ddChain nf (if pos then G else (t, fw 0)) ((List.range 8).map (tgFac pos x n.1))
-  if pos then P else ddDiv nf G.1 G.2 P.1 P.2
+  if f64w wHalf64 < n.1 then
+    if f64w (facPA.getD 1 0) < n.1 then
+      ddMul nf G (ddChain nf (f64w wOne64, fw 0) ((List.range 8).map (tgFac true x n.1)))
+    else if f64w (facPA.getD 0 0) < n.1 then ddMD nf G.1 G.2 (x - f64w (facPC.getD 0 0))
+    else G
+  else
+    let D :=
+      if n.1 < f64w (facNA.getD 1 0) then
+        ddChain nf (t, fw 0) ((List.range 8).map (tgFac false x n.1))
+      else if n.1 < f64w (facNA.getD 0 0) then ddMD nf t (fw 0) x
+      else (t, fw 0)
+    ddDivR nf G.1 G.2 D.1 D.2
 
 /-- Stirling's path, `8.5 ≤ x`: `((h, l), ie)`, `Γ(x) ≈ 2^ie·(h + l)`. -/
 def tgFastStir (nf : Bool) (x : Binary64) : (Binary64 × Binary64) × Int :=
