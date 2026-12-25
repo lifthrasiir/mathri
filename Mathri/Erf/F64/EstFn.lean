@@ -12,6 +12,7 @@ module
 public import Mathri.Erf.F32.CR.Estrin.Fn
 public import Mathri.Erf.F64.MagicRed
 public import Mathri.Erf.F64.CR.Row.Dir
+public import Mathri.Erf.F64.Row.Fn
 import Mathri.F64.Scale
 import Mathri.F64.Word
 
@@ -31,7 +32,7 @@ def est64Ker (W : EstW) (x : Binary64) : Binary64 :=
 /-- The model, `g` the other program. -/
 def est64F (W : EstW) (g : Binary64 → Binary64) (x : Binary64) : Binary64 :=
   if (mag64I W.k W.J x).toNat < W.N then
-    if ¬ (absW x).toNat < wE149 then est64Ker W x else g x
+    if (absW x).toNat < wE149 then g x else est64Ker W x
   else g x
 
 /-- The body, from the words `M` of the addend and `I` of the first cell. -/
@@ -51,12 +52,34 @@ def est64Body (M I N : ℕ) (T : List (BitVec 64)) (g : Fn1D) (slow : String) : 
 def est64Fn (W : EstW) (g : Fn1D) (slow name : String) : Fn1D :=
   ⟨name, est64Body (mag64W W.k) (mag64W W.k - W.J) W.N W.T g slow⟩
 
+theorem est64Body_evalP (M I N : ℕ) (T : List (BitVec 64)) (g : Fn1D) (slow : String) (x : Binary64) :
+    (est64Body M I N T g slow).evalP rwPool (Env.cons (t := .f64) x .nil) =
+      if (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (x + f64w M)) - BitVec.ofNat 64 I).toNat <
+          (BitVec.ofNat 64 N).toNat then
+        if (absW x).toNat < (BitVec.ofNat 64 wE149).toNat then g.run x
+        else Tr.est8.flt (x - (x + f64w M - f64w M)) (rowOf T
+          ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (x + f64w M)) - BitVec.ofNat 64 I).setWidth 32))
+      else g.run x := by
+  unfold est64Body
+  rw [let_eval, let_eval]
+  refine ite_eval rfl ?_ rfl
+  refine ite_eval rfl rfl ?_
+  rw [let_eval, let_eval]
+  exact estIR_evalP T rwPool _ _ _
+
+private theorem est64_run (M I N : ℕ) (T : List (BitVec 64)) (g : Fn1D) (slow name : String)
+    (x : Binary64) : Fn1D.run ⟨name, est64Body M I N T g slow⟩ x =
+      (est64Body M I N T g slow).evalP rwPool (Env.cons (t := .f64) x .nil) := rfl
+
 /-- **The program is its model.** -/
 theorem est64Fn_run (W : EstW) (hN : W.N < 2 ^ 64) (g : Fn1D) (slow name : String) (x : Binary64) :
     (est64Fn W g slow name).run x = est64F W g.run x := by
-  unfold est64Fn Fn1D.run Exp.eval est64Body est64F est64Ker
-  simp only [Exp.evalP, Env.get, decide_eq_true_eq, estIR_evalP, ite_not]
-  rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt hN]
+  have eN : (BitVec.ofNat 64 W.N).toNat = W.N := by rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt hN]
+  have e149 : (BitVec.ofNat 64 wE149).toNat = wE149 := by decide
+  unfold est64Fn
+  rw [est64_run, est64Body_evalP, eN, e149]
+  unfold est64F est64Ker mag64I mag64T mag64S mag64M f64w
+  generalize mag64W W.k = M
   rfl
 
 /-- `|x|` from its word. -/

@@ -6,6 +6,7 @@ round-to-nearest that program's `mathri_erf_p0_any` runs (`alt`).
 module
 
 public import Mathri.Erf.F64.P0.GenFma
+public import Mathri.Erf.F64.Alt
 public import Mathri.Erf.F64.P0.Row.Fn
 public import Mathri.Erf.F64.Row.Cert
 
@@ -26,6 +27,6 @@ def p0 : CertifiedErf where
 def alt : AltMode64 :=
   ⟨erf64, erfOn64, fun _ a => by cases a <;> exact Iff.rfl, ofErf p0,
     e64FnF true Mathri.Erf.F64.Data.words "mathri_erf_p0_any", 0x7ff0000000000000#64,
-    fun m hm => erfF_alt64_spec _ _ m hm, "Mathri.Erf.F64.P0.Row.Gen.alt"⟩
+    fun m hm => alt64_of p0.sound (erfF_alt64_spec "" _ m hm), "Mathri.Erf.F64.P0.Row.Gen.alt"⟩
 
 end Mathri.Erf.F64.P0.Row.Gen
