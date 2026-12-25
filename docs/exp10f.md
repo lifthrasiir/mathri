@@ -110,12 +110,14 @@ The emitted program tests one range first: for `2^-27 ≤ |x| < 0x1.344136p5` (`
 
 ## Interval version
 
-With FMA, for `2^-24 ≤ |x| < 37.25` and in round-to-nearest, `mathri_exp10f_in` runs the kernel of the scalar `cr` ([exptab.md](exptab.md)) and the binary32 neighbour test ([`Mathri/F32/NbrIR.lean`](../Mathri/F32/NbrIR.lean)): with `w` half a binary32 unit of the kernel value `y`, less a margin for its error, `lo` and `hi` are the roundings to binary32 of `y - w` and `y + w`. Where the test cannot tell, for every other input and in the directed modes, it runs the program below, out of line; without FMA it is that program alone (`Mathri.Exp10.F32.IN.GenTab`, theorem `spec` in every rounding mode, on the same axiom). On a 2.1 GHz Xeon (gcc `-O3 -march=native`, AVX-512), latency / throughput in ns per element, the minimum of 30 runs, before and after:
+With FMA, for `2^-24 ≤ |x| < 37.25` and in round-to-nearest, `mathri_exp10f_in` runs the kernel of the scalar `cr` ([exptab.md](exptab.md)) and the binary32 neighbour test ([`Mathri/F32/NbrIR.lean`](../Mathri/F32/NbrIR.lean)): with `w` half a binary32 unit of the kernel value `y`, less a margin for its error, `lo` and `hi` are the roundings to binary32 of `y - w` and `y + w`. Where the test cannot tell, for every other input and in the directed modes, it runs the program below, out of line (`Mathri.Exp10.F32.IN.GenTab`, theorem `spec` in every rounding mode, on the same axiom). Without FMA it does the same with the kernel of the FMA-free `cr`, for `2^-24 ≤ |x| < 37.25` (`Mathri.Exp10.F32.IN.NoFma`). On a 2.1 GHz Xeon (gcc `-O3 -march=native`, AVX-512), latency / throughput in ns per element, the minimum of 30 runs, before and after:
 
 | | x1 | x4 | x8 | x16 |
 |---|---|---|---|---|
 | `exp10f_in`, before | 21.79 / 7.98 | 25.34 / 2.91 | 34.67 / 2.32 | 49.21 / 2.25 |
 | `exp10f_in`, now | 16.46 / 7.56 | 18.26 / 2.47 | 24.70 / 1.73 | 32.83 / 1.42 |
+| `exp10f_in` without FMA, before | 25.91 / 14.27 | 28.57 / 4.93 | 38.29 / 3.38 | 53.18 / 2.72 |
+| `exp10f_in` without FMA, now | 22.79 / 14.71 | 23.50 / 4.51 | 32.69 / 2.94 | 41.24 / 2.09 |
 
 `mathri_exp10f_in` returns a strict enclosure `[lo, hi]` of `10^x` (`Exp10Spec32In`, theorems `Mathri.Exp10.F32.IN.Gen.spec` and, for the FMA-free variant, `Gen.specNoFma`, in every rounding mode) (`Mathri.F32.EnclX`: `lo = hi` exactly when `10^x` is a binary32, so `lo` and `hi` are its directed roundings): the kernel of `mathri_exp10f_cr` ([Correct rounding](#correct-rounding); with FMA that of `Mathri.Exp10.F32.CR.GenFma`) inside its own interval shell `Mathri.Exp10.e10fInFn` ([`Mathri/Exp10/F32/IN/Fn.lean`](../Mathri/Exp10/F32/IN/Fn.lean)):
 

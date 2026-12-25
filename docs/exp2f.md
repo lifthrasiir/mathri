@@ -128,12 +128,14 @@ Each of the 54 certificate modules takes about 8 s and 5 GB. A search with fewer
 
 ## Interval version
 
-With FMA, for `2^-8 ≤ |x| < 124` and in round-to-nearest, `mathri_exp2f_in` runs the kernel of the scalar `cr` ([exptab.md](exptab.md)) and the binary32 neighbour test ([`Mathri/F32/NbrIR.lean`](../Mathri/F32/NbrIR.lean)): with `w` half a binary32 unit of the kernel value `y`, less a margin for its error, `lo` and `hi` are the roundings to binary32 of `y - w` and `y + w`. Where the test cannot tell, for every other input and in the directed modes, it runs the program below, out of line; without FMA it is that program alone (`Mathri.Exp2.F32.IN.GenTab`, theorem `spec` in every rounding mode, on the same axiom). On a 2.1 GHz Xeon (gcc `-O3 -march=native`, AVX-512), latency / throughput in ns per element, the minimum of 30 runs, before and after:
+With FMA, for `2^-8 ≤ |x| < 124` and in round-to-nearest, `mathri_exp2f_in` runs the kernel of the scalar `cr` ([exptab.md](exptab.md)) and the binary32 neighbour test ([`Mathri/F32/NbrIR.lean`](../Mathri/F32/NbrIR.lean)): with `w` half a binary32 unit of the kernel value `y`, less a margin for its error, `lo` and `hi` are the roundings to binary32 of `y - w` and `y + w`. Where the test cannot tell, for every other input and in the directed modes, it runs the program below, out of line (`Mathri.Exp2.F32.IN.GenTab`, theorem `spec` in every rounding mode, on the same axiom). Without FMA it does the same with the kernel of the FMA-free `cr`, for `2^-24 ≤ |x| < 124` (`Mathri.Exp2.F32.IN.NoFma`). On a 2.1 GHz Xeon (gcc `-O3 -march=native`, AVX-512), latency / throughput in ns per element, the minimum of 30 runs, before and after:
 
 | | x1 | x4 | x8 | x16 |
 |---|---|---|---|---|
 | `exp2f_in`, before | 26.28 / 9.71 | 32.14 / 3.95 | 42.48 / 3.01 | 56.32 / 2.70 |
 | `exp2f_in`, now | 14.66 / 7.46 | 17.49 / 2.47 | 25.26 / 1.73 | 32.70 / 1.41 |
+| `exp2f_in` without FMA, before | 26.17 / 14.80 | 31.25 / 5.99 | 42.77 / 4.25 | 58.21 / 3.30 |
+| `exp2f_in` without FMA, now | 21.10 / 13.52 | 22.20 / 4.30 | 31.01 / 2.85 | 39.29 / 2.02 |
 
 `mathri_exp2f_in` returns a strict enclosure `[lo, hi]` of `2^x` (`Exp2Spec32In`, theorem `Mathri.Exp2.F32.IN.Gen.spec`, in every rounding mode): `lo = hi` exactly when `2^x` is a binary32, so `lo` and `hi` are `RD(2^x)` and `RU(2^x)` (`Mathri.F32.EnclX` in [`Mathri/F32/Directed.lean`](../Mathri/F32/Directed.lean)), the directed roundings of `2^x`. It runs the kernel of `mathri_exp2f_cr` ([Correct rounding](#correct-rounding)) inside a shell with both ends (`e2InMIR` in `Mathri/Exp2/F32/IN/CellFn.lean`, shared with `mathri_expf_in`):
 
