@@ -27,7 +27,7 @@ set_option maxRecDepth 16000
 /-- `magE64 m false` as a program (positive fast path, no sign branch). -/
 def magPosIR64 {Γ : List Ty} (m : Exp Γ .u64) : Exp Γ (.tup [.f64, .f64]) :=
   .note (.rem "Ends of a positive result from its word: a top bit set means a single point") <|
-  .let_ "" m (.let_ "a" (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  .let_ "m" m (.let_ "a" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.let_ "lo" (.ite (.ult (v# 0)
       (.word 0x7fefffffffffffff#64)) (v# 0) (.word 0x7fefffffffffffff#64))
   (.let_ "hi" (.isub (.iadd (v# 0) (.word 1#64)) (.shr (v# 2) 63))

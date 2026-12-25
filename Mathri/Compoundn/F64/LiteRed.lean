@@ -43,12 +43,14 @@ def cnR (nf full : Bool) (T : List (BitVec 64)) (x X t : Binary64) : Binary64 :=
 
 /-- The program for `(y, r, s)` on `[n, x]`. -/
 def cnLIR (nf full : Bool) (T : List (BitVec 64)) : Exp [.u64, .f64] (.tup [.f64, .f64, .f64]) :=
+  .note (.rem "y = n; X + t = 1 + x exactly") <|
   .let_ "y" (.cvt64 (v# 0))
   (.let_ "X" (.add64 (.f64 w1) (v# 2))
   (.let_ "bb" (.sub64 (v# 0) (.f64 w1))
   (.let_ "t" (.add64 (.sub64 (.f64 w1) (.sub64 (v# 1) (v# 0))) (.sub64 (v# 4) (v# 0)))
   -- ix: [t, bb, X, y, n, x]; u: [ix, t, …]; i: [u, ix, t, …]; e: [i, u, ix, t, …]
-  (.let_ "ix" (.bits64 (v# 2))
+  (.note (.rem "log2 X = k - log2 R[i] + log2(1 + r), with z = 2^-k*X and r = z*R[i] - 1 (exact)") <|
+      .let_ "ix" (.bits64 (v# 2))
   (.let_ "u" (.iadd (v# 0) (.word wAdd))
   (.let_ "i" (.shl (.and (.shr (v# 0) 44) (.word 255#64)) 2)
   (.let_ "e" (.shl (.shr (v# 1) 52) 52)
@@ -56,7 +58,8 @@ def cnLIR (nf full : Bool) (T : List (BitVec 64)) : Exp [.u64, .f64] (.tup [.f64
   (.let_ "o" (.shr (v# 2) 45)
   (.let_ "z" (.ofBits64 (.iadd (.isub (v# 4) (v# 1)) (.word 0x4000000000000000#64)))
   -- z': [z, o, e, i, u, ix, t, bb, X, y, n, x]; c: [z', z, o, …]
-  (.let_ "zp" (.ite (.eq (v# 1) (.word wOne)) (v# 11) (v# 0))
+  (.note (.rem "In the cells around 1, r = x itself") <|
+      .let_ "zp" (.ite (.eq (v# 1) (.word wOne)) (v# 11) (v# 0))
   (.let_ "c" (.ite (.eq (v# 2) (.word wOne)) (.f64 0) (.f64 wM1))
   -- r: [c, z', z, o, e, i, u, ix, t, bb, X, y, n, x]
   (.let_ "r" (spLIR nf (.ofBits64 (.table "" T (.trunc (v# 5)))) (.succ .zero) .zero)

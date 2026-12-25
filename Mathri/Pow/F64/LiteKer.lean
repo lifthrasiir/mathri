@@ -111,10 +111,11 @@ def ltMidIR (nf : Bool) (E : List (BitVec 64)) (A : Lim) (S : Poly) {Γ : List T
     Exp (.f64 :: Γ) (.tup [.f64, .u64]) :=
   .ite (.eq (A.IR y) (.word 0x408fe00000000000#64))
     (.ite (.lt64 (v# 0) (.f64 0))
-      (.let_ "v" (.add64 (v# 0) (.f64 wSH44))
+      (.note (.rem "2^t = T*(1 + rr*P(rr)): T from the table, rr the rest of t") <|
+      .let_ "v" (.add64 (v# 0) (.f64 wSH44))
       (.let_ "rr" (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH44)))
-      (.let_ "" (.iadd (.bits64 (v# 1)) (.word 32768#64))
-      (.let_ "" (.ofBits64 (.iadd (.shl (v# 0) 44) (.table "" E (.trunc (.shl (.and (v# 0) (.word 255#64)) 1)))))
+      (.let_ "b" (.iadd (.bits64 (v# 1)) (.word 32768#64))
+      (.let_ "T" (.ofBits64 (.iadd (.shl (v# 0) 44) (.table "" E (.trunc (.shl (.and (v# 0) (.word 255#64)) 1)))))
       (.tcons (.mul64 (maIR nf (v# 0) (.mul64 (v# 2) (S.PIR (v# 2))) (v# 0)) (.f64 wDn)) (.tcons (.word 0#64) .tnil))))))
       (.tcons (.f64 0) (.tcons (.word 1#64) .tnil)))
     (.tcons (.f64 0) (.tcons (.word 1#64) .tnil))
@@ -124,15 +125,17 @@ infinity or a NaN, and the operations on it would raise flags. -/
 def ltIR (nf : Bool) (E : List (BitVec 64)) (A : Lim) (S : Poly) {Γ : List Ty} :
     Exp (.f64 :: .f64 :: .f64 :: Γ) (.tup [.f64, .u64]) :=
   -- r2: [s, r, y]; l: [r2, s, r, y]; t: [l, r2, s, r, y]; v: [t, l, …]; rr: [v, t, …]
+  .note (.rem "t = y*(s + log2(1 + r)) = y*log2 x") <|
   .let_ "r2" (.mul64 (v# 1) (v# 1))
-  (.let_ "" (maIR nf (v# 0) (S.QIR (v# 2) (v# 0)) (maIR nf (v# 2) (.f64 wC1h) (v# 1)))
+  (.let_ "l" (maIR nf (v# 0) (S.QIR (v# 2) (v# 0)) (maIR nf (v# 2) (.f64 wC1h) (v# 1)))
   (.let_ "t" (.mul64 (v# 4) (v# 0))
   (.ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (A.IR (v# 5)))
-    (.let_ "v" (.add64 (v# 0) (.f64 wSH44))
+    (.note (.rem "2^t = T*(1 + rr*P(rr)): T from the table, rr the rest of t") <|
+      .let_ "v" (.add64 (v# 0) (.f64 wSH44))
     (.let_ "rr" (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH44)))
     -- b: [rr, v, t, …]; T: [b, rr, v, t, …]; then [T, b, rr, v, t, …]
     (.let_ "b" (.bits64 (v# 1))
-    (.let_ "" (.ofBits64 (.iadd (.shl (v# 0) 44) (.table "" E (.trunc (.shl (.and (v# 0) (.word 255#64)) 1)))))
+    (.let_ "T" (.ofBits64 (.iadd (.shl (v# 0) 44) (.table "" E (.trunc (.shl (.and (v# 0) (.word 255#64)) 1)))))
     (.tcons (maIR nf (v# 0) (.mul64 (v# 2) (S.PIR (v# 2))) (v# 0)) (.tcons (.word 0#64) .tnil))))))
     (Fs.farIR wH1 wL1 (v# 0) (.tcons (.ofBits64 (.word 0x7ff0000000000000#64)) (.tcons (.word 0#64) .tnil))
       (.tcons (.f64 0) (.tcons (.word 0#64) .tnil)) (ltMidIR nf E A S (v# 5))))))

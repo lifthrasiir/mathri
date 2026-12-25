@@ -165,7 +165,7 @@ def rhoF (nf : Bool) (n y : Binary64) : Binary64 := match nf with
 /-- On `[y, n, …]`. -/
 def rhoIR (nf : Bool) {Γ : List Ty} : Exp (.f64 :: .f64 :: Γ) .f64 := match nf with
   | false => .fma64 (.neg64 (v# 1)) (v# 0) (.f64 0x3ff0000000000000)
-  | true => .let_ "" (.mul64 (v# 1) (v# 0))
+  | true => .let_ "p" (.mul64 (v# 1) (v# 0))
       (.sub64 (.sub64 (.f64 0x3ff0000000000000) (v# 0)) (dkPCall (v# 2) (v# 1) (v# 0)))
 
 theorem rhoIR_eval (nf : Bool) {pool : Nat → Binary32} {Γ : List Ty} (n y : Binary64) (ρ : Env Γ) :
@@ -282,9 +282,10 @@ theorem recip (nf : Bool) {n : Binary64} (fn : Fin64 n) (n1 : 1 ≤ |val n|) (n2
 /-- The reduction. -/
 def rootnRed (T : List (BitVec 64)) (nf : Bool := false) : Red .u64 where
   g := pownG'
-  red := .let_ "" (.cvt64 (v# 0))
-    (.let_ "" (.div64 (.f64 0x3ff0000000000000) (v# 0))
-    (.let_ "" (rhoIR nf)
+  red := .let_ "nd" (.cvt64 (v# 0))
+    (.let_ "y" (.div64 (.f64 0x3ff0000000000000) (v# 0))
+    (.note (.rem "rho = 1 - n*y, the error of y = 1/n, goes into the low part of log2 x") <|
+     .let_ "rho" (rhoIR nf)
     (.let_ "" (v# 4)
     (ddInIR nf T (.tcons (v# 8) (.tcons (v# 2) (.tcons (v# 1)
       (.tcons (maIR nf (v# 7) (.add64 (v# 1) (.mul64 (v# 2) (.f64 wC1h))) (v# 0)) .tnil))))))))

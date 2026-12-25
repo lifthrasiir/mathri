@@ -124,7 +124,7 @@ theorem and_mask {m : BitVec 64} {k : ℕ} (hm : ∀ i : Fin 64, m.getLsbD i = d
 /-- With a program for `R`; `z` and `c` are variables. -/
 def spLIR (nf : Bool) {Γ : List Ty} (R : Exp Γ .f64) (z c : Var Γ .f64) : Exp Γ .f64 := match nf with
   | false => .fma64 (.var z) R (.var c)
-  | true => .let_ "" R (spRIR true (.succ z) .zero (.var (.succ c)))
+  | true => .let_ "R" R (spRIR true (.succ z) .zero (.var (.succ c)))
 
 theorem spLIR_eval (nf : Bool) {pool : Nat → Binary32} {Γ : List Ty} (R : Exp Γ .f64) (z c : Var Γ .f64) (ρ : Env Γ) :
     (spLIR nf R z c).evalP pool ρ = spR nf (ρ.get z) (R.evalP pool ρ) (ρ.get c) := by

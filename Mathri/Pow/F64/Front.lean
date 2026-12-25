@@ -22,53 +22,58 @@ namespace Mathri.Pow.F64
 
 open Mathri.IR FloatLib.Floats
 
+/-- The names of the arguments of `slow`, as in the other programs that call it: `x` and `y`, or `x` and `n`. -/
+def argNames : Ty → List String
+  | .u64 => ["x", "n"]
+  | _ => ["x", "y"]
+
 /-- The fast path in front of `slow`: one value. -/
 def front1 {α β : Ty} (g : Exp [α, β] .bool) (k : Exp [α, β] (.tup [β, .u64])) (name : String)
     (slow : Exp [α, β] β) : Exp [α, β] β :=
-  .ite g (.unpack k (.ite (.eq (.var .zero) (.word 0#64)) (.var (.succ .zero))
-      (.call (ps := [β, α]) name .cold slow
+  .ite g (.unpack (names := ["value", "flag"]) k (.ite (.eq (.var .zero) (.word 0#64)) (.var (.succ .zero))
+      (.call (ps := [β, α]) (params := argNames α) name .cold slow
         (.tcons (.var (.succ (.succ (.succ .zero)))) (.tcons (.var (.succ (.succ .zero))) .tnil)))))
-    (.call (ps := [β, α]) name .cold slow (.tcons (.var (.succ .zero)) (.tcons (.var .zero) .tnil)))
+    (.call (ps := [β, α]) (params := argNames α) name .cold slow (.tcons (.var (.succ .zero)) (.tcons (.var .zero) .tnil)))
 
 /-- The fast path in front of `slow`: two ends. -/
 def front2 {α β : Ty} (g : Exp [α, β] .bool) (k : Exp [α, β] (.tup [β, β, .u64]))
     (name : String) (slow : Exp [α, β] (.tup [β, β])) : Exp [α, β] (.tup [β, β]) :=
-  .ite g (.unpack k (.ite (.eq (.var .zero) (.word 0#64))
+  .ite g (.unpack (names := ["lo", "hi", "flag"]) k (.ite (.eq (.var .zero) (.word 0#64))
       (.tcons (.var (.succ (.succ .zero))) (.tcons (.var (.succ .zero)) .tnil))
-      (.call (ps := [β, α]) name .cold slow (.tcons (.var (.succ (.succ (.succ (.succ .zero)))))
-        (.tcons (.var (.succ (.succ (.succ .zero)))) .tnil)))))
-    (.call (ps := [β, α]) name .cold slow (.tcons (.var (.succ .zero)) (.tcons (.var .zero) .tnil)))
+      (.call (ps := [β, α]) (params := argNames α) name .cold slow
+        (.tcons (.var (.succ (.succ (.succ (.succ .zero))))) (.tcons (.var (.succ (.succ (.succ .zero)))) .tnil)))))
+    (.call (ps := [β, α]) (params := argNames α) name .cold slow (.tcons (.var (.succ .zero)) (.tcons (.var .zero) .tnil)))
 
 /-- `front1` with `a` where `g` fails and `q` holds. -/
 def front1q {α β : Ty} (g : Exp [α, β] .bool) (k : Exp [α, β] (.tup [β, .u64])) (q : Exp [α, β] .bool)
     (a : Exp [α, β] β) (name : String) (slow : Exp [α, β] β) : Exp [α, β] β :=
-  .ite g (.unpack k (.ite (.eq (.var .zero) (.word 0#64)) (.var (.succ .zero))
-      (.call (ps := [β, α]) name .cold slow
+  .ite g (.unpack (names := ["value", "flag"]) k (.ite (.eq (.var .zero) (.word 0#64)) (.var (.succ .zero))
+      (.call (ps := [β, α]) (params := argNames α) name .cold slow
         (.tcons (.var (.succ (.succ (.succ .zero)))) (.tcons (.var (.succ (.succ .zero))) .tnil)))))
-    (.ite q a (.call (ps := [β, α]) name .cold slow (.tcons (.var (.succ .zero)) (.tcons (.var .zero) .tnil))))
+    (.ite q a (.call (ps := [β, α]) (params := argNames α) name .cold slow (.tcons (.var (.succ .zero)) (.tcons (.var .zero) .tnil))))
 
 /-- `front2` with `a` where `g` fails and `q` holds. -/
 def front2q {α β : Ty} (g : Exp [α, β] .bool) (k : Exp [α, β] (.tup [β, β, .u64])) (q : Exp [α, β] .bool)
     (a : Exp [α, β] (.tup [β, β])) (name : String) (slow : Exp [α, β] (.tup [β, β])) : Exp [α, β] (.tup [β, β]) :=
-  .ite g (.unpack k (.ite (.eq (.var .zero) (.word 0#64))
+  .ite g (.unpack (names := ["lo", "hi", "flag"]) k (.ite (.eq (.var .zero) (.word 0#64))
       (.tcons (.var (.succ (.succ .zero))) (.tcons (.var (.succ .zero)) .tnil))
-      (.call (ps := [β, α]) name .cold slow (.tcons (.var (.succ (.succ (.succ (.succ .zero)))))
-        (.tcons (.var (.succ (.succ (.succ .zero)))) .tnil)))))
-    (.ite q a (.call (ps := [β, α]) name .cold slow (.tcons (.var (.succ .zero)) (.tcons (.var .zero) .tnil))))
+      (.call (ps := [β, α]) (params := argNames α) name .cold slow
+        (.tcons (.var (.succ (.succ (.succ (.succ .zero))))) (.tcons (.var (.succ (.succ (.succ .zero)))) .tnil)))))
+    (.ite q a (.call (ps := [β, α]) (params := argNames α) name .cold slow (.tcons (.var (.succ .zero)) (.tcons (.var .zero) .tnil))))
 
 /-- `front1` with `a` where `g` and `q` hold. -/
 def front1x {α β : Ty} (g q : Exp [α, β] .bool) (a : Exp [α, β] β) (k : Exp [α, β] (.tup [β, .u64])) (name : String)
     (slow : Exp [α, β] β) : Exp [α, β] β :=
-  .ite g (.ite q a (.unpack k (.ite (.eq (v# 0) (.word 0#64)) (v# 1)
-      (.call (ps := [β, α]) name .cold slow (.tcons (v# 3) (.tcons (v# 2) .tnil))))))
-    (.call (ps := [β, α]) name .cold slow (.tcons (v# 1) (.tcons (v# 0) .tnil)))
+  .ite g (.ite q a (.unpack (names := ["value", "flag"]) k (.ite (.eq (v# 0) (.word 0#64)) (v# 1)
+      (.call (ps := [β, α]) (params := argNames α) name .cold slow (.tcons (v# 3) (.tcons (v# 2) .tnil))))))
+    (.call (ps := [β, α]) (params := argNames α) name .cold slow (.tcons (v# 1) (.tcons (v# 0) .tnil)))
 
 /-- `front2` with `a` where `g` and `q` hold. -/
 def front2x {α β : Ty} (g q : Exp [α, β] .bool) (a : Exp [α, β] (.tup [β, β])) (k : Exp [α, β] (.tup [β, β, .u64]))
     (name : String) (slow : Exp [α, β] (.tup [β, β])) : Exp [α, β] (.tup [β, β]) :=
-  .ite g (.ite q a (.unpack k (.ite (.eq (v# 0) (.word 0#64)) (.tcons (v# 2) (.tcons (v# 1) .tnil))
-      (.call (ps := [β, α]) name .cold slow (.tcons (v# 4) (.tcons (v# 3) .tnil))))))
-    (.call (ps := [β, α]) name .cold slow (.tcons (v# 1) (.tcons (v# 0) .tnil)))
+  .ite g (.ite q a (.unpack (names := ["lo", "hi", "flag"]) k (.ite (.eq (v# 0) (.word 0#64)) (.tcons (v# 2) (.tcons (v# 1) .tnil))
+      (.call (ps := [β, α]) (params := argNames α) name .cold slow (.tcons (v# 4) (.tcons (v# 3) .tnil))))))
+    (.call (ps := [β, α]) (params := argNames α) name .cold slow (.tcons (v# 1) (.tcons (v# 0) .tnil)))
 
 /-- `n = 0` on `[n, x]`. -/
 def is0 {β : Ty} : Exp [.u64, β] .bool := .eq (v# 0) (.word 0#64)

@@ -54,15 +54,15 @@ def bP0 (nf : Bool) : BitVec 64 := if nf then wThN else wTh0
 
 /-- The correctly rounded fast path. -/
 def cr : Exp [α, .f64] (.tup [.f64, .u64]) :=
-  .unpack R.red (fkIR nf (fsExp E) (bCr nf) wTl (fsqIR nf) (crLastIR nf) (farIR1 wHi wLo (v# 2)))
+  .unpack (names := ["y", "r", "s0", "ll"]) R.red (fkIR nf (fsExp E) (bCr nf) wTl (fsqIR nf) (crLastIR nf) (farIR1 wHi wLo (v# 2)))
 
 /-- The faithful fast path. -/
 def p0 : Exp [α, .f64] (.tup [.f64, .u64]) :=
-  .unpack R.red (fkIR nf (fsExp E) (bP0 nf) wTl (fsq0IR nf) (p0LastIR nf) (farIR0 nf (fsExp E) wHi wLo))
+  .unpack (names := ["y", "r", "s0", "ll"]) R.red (fkIR nf (fsExp E) (bP0 nf) wTl (fsq0IR nf) (p0LastIR nf) (farIR0 nf (fsExp E) wHi wLo))
 
 /-- The strict enclosure. -/
 def enc : Exp [α, .f64] (.tup [.f64, .f64, .u64]) :=
-  .unpack R.red (fkIR nf (fsExp E) wTh (bTl nf) (fsqIR nf) (inLastIR nf) (farIR2 wHi wLo (v# 2)))
+  .unpack (names := ["y", "r", "s0", "ll"]) R.red (fkIR nf (fsExp E) wTh (bTl nf) (fsqIR nf) (inLastIR nf) (farIR2 wHi wLo (v# 2)))
 
 theorem cr_nf : (R.cr E nf).hasFail = false := by
   change (R.red.hasFail || _) = false; rw [R.redF]; cases nf <;> rfl

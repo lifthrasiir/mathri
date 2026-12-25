@@ -131,7 +131,9 @@ private theorem toff_fields (T : ℕ) :
 (`gHorE`, or one that calls a C function per step). -/
 def gPExpG (hor : List ℕ → Gen (List ℕ)) (mask : ℕ) (D : PAccData) (Tf : List ℕ) :
     Gen (List ℕ) := do
-  let i0 ⇐ Gen.emit (.shr (Tf.getD 7 0) 26)
+  let i0 ⇐ Gen.noted "f = Tf mod 2^256 is the low 8 limbs. Split its top" <|
+      Gen.noted "limb: f = i0 * 2^250 + i1 * 2^244 + v" <|
+      Gen.emit (.shr (Tf.getD 7 0) 26)
   let s20 ⇐ Gen.emit (.shr (Tf.getD 7 0) 20)
   let c63 ⇐ Gen.emit (.const (ow (2 ^ 6 - 1)))
   let i1 ⇐ Gen.emit (.and s20 c63)
@@ -144,7 +146,10 @@ def gPExpG (hor : List ℕ → Gen (List ℕ)) (mask : ℕ) (D : PAccData) (Tf :
   let t0 ⇐ tabLimbs "" (limbTab D.A0 8 512) b0 0 8
   let b1 ⇐ Gen.emit (.mul i1 c8)
   let t1 ⇐ tabLimbs "" (limbTab D.A1 8 512) b1 0 8
-  let H ⇐ hor (Tf.take 7 ++ [v7])
+  let H ⇐ Gen.noted "\nPolynomial: pm / 2^256 ~ 2^(v / 2^256) - 1," <|
+      Gen.noted "Taylor series by Horner's scheme," <|
+      Gen.noted "every product truncated" <|
+      hor (Tf.take 7 ++ [v7])
   let pm ⇐ mulLimbs mask (Tf.take 7 ++ [v7]) H
   let m1 ⇐ Gen.noted "\nR1 = (1 + t0)(1 + t1) - 1 = t0 + t1 + t0 t1, in 9 limbs" <|
       mulLimbs mask t0 t1

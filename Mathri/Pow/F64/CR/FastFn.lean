@@ -178,7 +178,8 @@ def fsPIR (T : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: .f64 :: Γ) (.tup
   (.let_ "sh" (.add64 (v# 0) (v# 1))
   (.let_ "r2" (.mul64 (v# 3) (v# 3))
   -- lo: [r2, sh, s0, ph, r, i, u, ix, x, y]
-  (.let_ "lo" (fsLoIR false (v# 0) (v# 4) (v# 1) (v# 2) (v# 3)
+  (.note (.rem "lo = r^2*Q(r) plus what rounding sh lost and Ll[j]; th + tl = y*(sh + lo).") <|
+  .let_ "lo" (fsLoIR false (v# 0) (v# 4) (v# 1) (v# 2) (v# 3)
       (.ofBits64 (.table "" T (.trunc (.iadd (v# 5) (.word 2#64))))))
   -- th: [lo, r2, sh, s0, ph, r, i, u, ix, x, y]; then [th, lo, r2, sh, …]
   (.let_ "th" (.mul64 (v# 10) (v# 2))
@@ -210,9 +211,11 @@ def fsEIR (E : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: .f64 :: .f64 :: �
   (.note (.rem "T*(1 + Tt) = 2^(n/256) from the table; the shift of v puts n's exponent into T.") <|
   .let_ "j" (.shl (.and (v# 0) (.word 255#64)) 1)
   (.let_ "T" (.ofBits64 (.iadd (.shl (v# 1) 44) (.table "" E (.trunc (v# 0)))))
-  (.let_ "q" (fsqIR false (v# 5) (v# 4) (v# 3) (v# 7) (.ofBits64 (.table "" E (.trunc (.iadd (v# 1) (.word 1#64))))))
+  (.note (.rem "q = (1 + Tt)*2^re - 1, so that the value is T + T*q.") <|
+  .let_ "q" (fsqIR false (v# 5) (v# 4) (v# 3) (v# 7) (.ofBits64 (.table "" E (.trunc (.iadd (v# 1) (.word 1#64))))))
   -- e: [q, T, j, b, e2, re, rr, v, tl, th]; then [e, q, T, j, b, e2, re, rr, v, tl, th]
-  (.let_ "e" (.fma64 (.ofBits64 (.and (.bits64 (v# 8)) (.word 0x7fffffffffffffff#64))) (.f64 (wW1 false)) (.f64 (wW2 false)))
+  (.note (.rem "Value RN(T + T*q); flag 0 if T + T*(q - e) and T + T*(q + e) round alike.") <|
+  .let_ "e" (.fma64 (.ofBits64 (.and (.bits64 (v# 8)) (.word 0x7fffffffffffffff#64))) (.f64 (wW1 false)) (.f64 (wW2 false)))
   (.tcons (.fma64 (v# 2) (v# 1) (v# 2))
     (.tcons (.ite (.eq (.bits64 (.fma64 (v# 2) (.sub64 (v# 1) (v# 0)) (v# 2)))
       (.bits64 (.fma64 (v# 2) (.add64 (v# 1) (v# 0)) (v# 2)))) (.word 0#64) (.word 1#64)) .tnil)))))))))

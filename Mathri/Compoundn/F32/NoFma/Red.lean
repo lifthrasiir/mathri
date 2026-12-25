@@ -192,15 +192,17 @@ def cnfRedN (T : List (BitVec 64)) : FRed .u64 where
   g := cnfG
   red := .let_ "y" (.cvt64 (v# 0))
     -- ix, the word of X: [y, n, x]; u: [ix, y, n, x]; R: [u, ix, y, n, x]
-    (.let_ "ix" (.and (.bits64 (.add64 (.f64 0x3ff0000000000000) (.ext (v# 2)))) (.word 0xffffffffffffffe0#64))
+    (.note (.rem "X = 1 + x less its last 5 bits; log2 X = kt + log2(1 + w), w = z*R[j] - 1 (exact)") <|
+      .let_ "ix" (.and (.bits64 (.add64 (.f64 0x3ff0000000000000) (.ext (v# 2)))) (.word 0xffffffffffffffe0#64))
     (.let_ "u" (.iadd (v# 0) (.word wAdd))
     (.let_ "j" (.shl (.and (.trunc (.shr (v# 0) 45)) (.word 127#32)) 1)
     -- z: [j, u, ix, y, n, x]; R: [z, j, …]; zh: [R, z, j, …]; w: [zh, R, z, j, u, ix, y, n, x]
-    (.let_ "z" (.let_ "" (.ofBits64 (.iadd (.isub (v# 2) (.shl (.shr (v# 1) 52) 52)) (.word 0x4000000000000000#64)))
-      (.let_ "" (.ofBits64 (.table "" T (v# 1)))
-      (.let_ "" (.ofBits64 (.and (.bits64 (v# 1)) (.word 0xffffffffe0000000#64)))
-      (.let_ "" (.add64 (.add64 (.mul64 (v# 0) (v# 1)) (.f64 wM1)) (.mul64 (.sub64 (v# 2) (v# 0)) (v# 1)))
-      (.let_ "" (.ext (v# 9)) (.ite (.lt (.abs (v# 10)) (.f32 0x35800000)) (v# 0) (v# 1)))))))
+    (.let_ "z" (.let_ "zz" (.ofBits64 (.iadd (.isub (v# 2) (.shl (.shr (v# 1) 52) 52)) (.word 0x4000000000000000#64)))
+      (.let_ "R" (.ofBits64 (.table "" T (v# 1)))
+      (.let_ "zh" (.ofBits64 (.and (.bits64 (v# 1)) (.word 0xffffffffe0000000#64)))
+      (.let_ "wX" (.add64 (.add64 (.mul64 (v# 0) (v# 1)) (.f64 wM1)) (.mul64 (.sub64 (v# 2) (v# 0)) (v# 1)))
+      (.note (.rem "For |x| < 2^-20, w = x itself") <|
+      .let_ "xd" (.ext (v# 9)) (.ite (.lt (.abs (v# 10)) (.f32 0x35800000)) (v# 0) (v# 1)))))))
     -- kt: [w, j, u, ix, y, n, x]
     (.let_ "kt" (.add64 (.sub64 (.ofBits64 (.iadd (.word 0x4338000000000000#64) (.shr (v# 2) 52))) (.f64 wK2))
         (.ofBits64 (.table "" T (.iadd (v# 1) (.word 1#32)))))
