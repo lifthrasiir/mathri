@@ -84,6 +84,15 @@ def fkIn (T : List (BitVec 64)) (x : Binary32) : Binary64 × Binary64 :=
   let k : Binary64 := ExecFloat.Binary.ofNatBits (0x4338000000000000#64 + (u >>> 23).setWidth 64).toNat
   (ExecFloat.Binary.fma z (tab32 T j) (d64 wM1), (k - d64 wK) + tab32 T (j + 1#32))
 
+/-- `w` without FMA: the product is exact (`fkInN_val`). -/
+def fkInN (T : List (BitVec 64)) (x : Binary32) : Binary64 :=
+  let ix := BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (extF x))
+  let u := wordOf x + 0x00ccaaaa#32
+  let j := ((u >>> 16) &&& 127#32) <<< 1
+  let z : Binary64 := ExecFloat.Binary.ofNatBits
+    (ix - ((ix + wAdd) &&& 0xfff0000000000000#64) + 0x4000000000000000#64).toNat
+  z * tab32 T j + d64 wM1
+
 /-- `g ≈ log2 x`. -/
 def fkLog (w kt : Binary64) : Binary64 :=
   ExecFloat.Binary.fma (w * w) (ExecFloat.Binary.fma (w * w) (ExecFloat.Binary.fma w (d64 wC5) (d64 wC4))

@@ -1,6 +1,6 @@
 /-
 The certified binary32 `compoundn` with a fast path of `Mathri.Pow.F32.FastRed` on the reduction `cnfRed` in
-front of a whole certified program, called cold: `compoundnfCR`, `compoundnfPN`, `compoundnfIn`. They answer `n = 0`,
+front of a whole certified program, called cold, with FMA or without (`nf`): `compoundnfCR`, `compoundnfPN`, `compoundnfIn`. They answer `n = 0`,
 and the first and last `n = 1`, beside the kernel (`Mathri.Compoundn.F32.One`).
 -/
 module
@@ -8,6 +8,7 @@ module
 public import Mathri.Compoundn.Spec
 public import Mathri.Compoundn.F32.FastRed
 public import Mathri.Compoundn.F32.One
+public import Mathri.Compoundn.F32.NoFma.Red
 public import Mathri.Pow.F32.FastFns
 import Mathri.Compoundn.Patch
 
@@ -50,21 +51,35 @@ theorem cnf_X {x : Binary32} {n : BitVec 64} (h : cnfG.evalP P0 (.cons n (.cons 
   have p : 0 < 1 + Mathri.F32.val x := by linarith only [(cnfG_dom h).2.2.1]
   rw [mul_comm, Real.rpow_mul (by norm_num), Real.rpow_logb (by norm_num) (by norm_num) p, Real.rpow_intCast]
 
+/-- The reduction, without FMA for `nf`. -/
+def cnfRd (nf : Bool) (T : List (BitVec 64)) : FRed .u64 := match nf with
+  | false => cnfRed T
+  | true => cnfRedN T
+
+theorem cnfRd_g (nf : Bool) (T : List (BitVec 64)) : (cnfRd nf T).g = cnfG := by cases nf <;> rfl
+
 variable {R Lh Ll E : List (BitVec 64)} (hL : l64TabOK R Lh Ll = true) (hE : p0TabOK E = true)
   (name slowName thm : String)
 
-def compoundnfPN {S : Poly} {p : ℤ} (hS : TierPN S p) (C : CertifiedCompoundnf) (hC : C.p ≤ p) :
+include hL in
+theorem cnfRd_ok {nf : Bool} : (cnfRd nf (fkTab R Lh Ll)).OK fun x n => n.toInt * Real.logb 2 (1 + Mathri.F32.val x) := by
+  cases nf
+  · exact cnfRed_ok hL
+  · exact cnfRedN_ok hL
+
+def compoundnfPN {S : Poly} {p : ℤ} (hS : TierPN S p) (C : CertifiedCompoundnf) (hC : C.p ≤ p)
+    (nf : Bool := false) :
     CertifiedCompoundnf where
-  fn := ⟨name, front1x cnfGz is0 (.f32 0x3f800000) ((cnfRed (fkTab R Lh Ll)).pn (fkExp E) S) slowName C.fn.body⟩
+  fn := ⟨name, front1x cnfGz is0 (.f32 0x3f800000) ((cnfRd nf (fkTab R Lh Ll)).pn (fkExp E) S nf) slowName C.fn.body⟩
   p := p
   theorem_ := thm
   sound := by
-    have e : ∀ x n, Fn2N.run ⟨name, front1x cnfGz is0 (.f32 0x3f800000) ((cnfRed (fkTab R Lh Ll)).pn (fkExp E) S)
+    have e : ∀ x n, Fn2N.run ⟨name, front1x cnfGz is0 (.f32 0x3f800000) ((cnfRd nf (fkTab R Lh Ll)).pn (fkExp E) S nf)
         slowName C.fn.body⟩ x n = _ := fun x n => front1x_eval cnfGz slowName _ _ _ C.fn.body _
     refine ⟨fun x n hd => ?_, cnfEnds_patchZ C.sound.2 fun x n => ?_⟩
     · rw [e]; split_ifs with h1 h
       · exact absurd (of_decide_eq_true h1.2) hd.2.2.2
-      · have := FRed.pn_spec (cnfRed_ok hL) hE hS (cnfGz_of h.1 hd.2.2.2)
+      · have := FRed.pn_spec (nf := nf) (cnfRd_ok (nf := nf) hL) hE hS ((cnfRd_g nf _).symm ▸ cnfGz_of h.1 hd.2.2.2)
         rwa [cnf_X (cnfGz_of h.1 hd.2.2.2)] at this
       · exact close_le (C.sound.1 x n hd) hC
     · rw [e]; split_ifs with h1 h
@@ -72,17 +87,17 @@ def compoundnfPN {S : Poly} {p : ℤ} (hS : TierPN S p) (C : CertifiedCompoundnf
       · exact .inr ⟨h.1, fun g => absurd ⟨h.1, decide_eq_true g⟩ h1⟩
       · exact .inl rfl
 
-def compoundnfCR (C : CertifiedCompoundnfCR) : CertifiedCompoundnfCR where
-  fn := ⟨name, front1x cnfGz cnfQ cnfOne ((cnfRed (fkTab R Lh Ll)).cr (fkExp E)) slowName C.fn.body⟩
+def compoundnfCR (C : CertifiedCompoundnfCR) (nf : Bool := false) : CertifiedCompoundnfCR where
+  fn := ⟨name, front1x cnfGz cnfQ cnfOne ((cnfRd nf (fkTab R Lh Ll)).cr (fkExp E) nf) slowName C.fn.body⟩
   theorem_ := thm
   sound := by
-    have e : ∀ x n, Fn2N.run ⟨name, front1x cnfGz cnfQ cnfOne ((cnfRed (fkTab R Lh Ll)).cr (fkExp E)) slowName
+    have e : ∀ x n, Fn2N.run ⟨name, front1x cnfGz cnfQ cnfOne ((cnfRd nf (fkTab R Lh Ll)).cr (fkExp E) nf) slowName
         C.fn.body⟩ x n = _ := fun x n => front1x_eval cnfGz slowName _ _ _ C.fn.body _
     refine ⟨fun x n hd => ?_, cnfEnds_patchZ C.sound.2 fun x n => ?_⟩
     · rw [e]; split_ifs with h1 h
       · obtain ⟨fX, X0, X1, g⟩ := cnfQ_dom h1.1 h1.2
         rw [g]; exact cnfOne_spec fX ((Mathri.F32.two_zpow_pos _).trans_le X0) X1
-      · have := FRed.cr_spec (cnfRed_ok hL) hE (cnfGz_of h.1 hd.2.2.2) h.2
+      · have := FRed.cr_spec (nf := nf) (cnfRd_ok (nf := nf) hL) hE ((cnfRd_g nf _).symm ▸ cnfGz_of h.1 hd.2.2.2) h.2
         rwa [cnf_X (cnfGz_of h.1 hd.2.2.2)] at this
       · exact C.sound.1 x n hd
     · rw [e]; split_ifs with h1 h
@@ -90,11 +105,11 @@ def compoundnfCR (C : CertifiedCompoundnfCR) : CertifiedCompoundnfCR where
       · exact .inr ⟨h.1, fun g => absurd ⟨h.1, cnfQ_zero g⟩ h1⟩
       · exact .inl rfl
 
-def compoundnfIn (C : CertifiedCompoundnfIn) : CertifiedCompoundnfIn where
-  fn := ⟨name, front2x cnfGz cnfQ cnfOne2 ((cnfRed (fkTab R Lh Ll)).enc (fkExp E)) slowName C.fn.body⟩
+def compoundnfIn (C : CertifiedCompoundnfIn) (nf : Bool := false) : CertifiedCompoundnfIn where
+  fn := ⟨name, front2x cnfGz cnfQ cnfOne2 ((cnfRd nf (fkTab R Lh Ll)).enc (fkExp E) nf) slowName C.fn.body⟩
   theorem_ := thm
   sound := by
-    have e : ∀ x n, Exp.evalP P0 (front2x cnfGz cnfQ cnfOne2 ((cnfRed (fkTab R Lh Ll)).enc (fkExp E)) slowName
+    have e : ∀ x n, Exp.evalP P0 (front2x cnfGz cnfQ cnfOne2 ((cnfRd nf (fkTab R Lh Ll)).enc (fkExp E) nf) slowName
         C.fn.body) (.cons n (.cons x .nil)) = _ := fun x n => front2x_eval cnfGz slowName _ _ _ C.fn.body _
     obtain ⟨c1, c2, c3⟩ := C.sound
     refine ⟨fun x n hd => ?_, cnfEnds_patchZ c2 fun x n => ?_, cnfEnds_patchZ c3 fun x n => ?_⟩
@@ -102,7 +117,7 @@ def compoundnfIn (C : CertifiedCompoundnfIn) : CertifiedCompoundnfIn where
       simp only [e]
       split_ifs with h1 h
       · exact cnfOne2_spec h1.1 h1.2
-      · have := FRed.enc_spec (cnfRed_ok hL) hE (cnfGz_of h.1 hd.2.2.2) h.2
+      · have := FRed.enc_spec (nf := nf) (cnfRd_ok (nf := nf) hL) hE ((cnfRd_g nf _).symm ▸ cnfGz_of h.1 hd.2.2.2) h.2
         rwa [cnf_X (cnfGz_of h.1 hd.2.2.2)] at this
       · exact c1 x n hd
     all_goals

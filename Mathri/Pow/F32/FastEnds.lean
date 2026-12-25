@@ -22,7 +22,7 @@ public import Mathri.Pow.F32.FastSub
 namespace Mathri.Pow.F32.Fast
 
 open Mathri.IR Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
-open Mathri.Pow.F64.Lite (Poly ltL)
+open Mathri.Pow.F64.Lite (Poly)
 open Mathri.Exp2 (p0TabOK)
 
 set_option exponentiation.threshold 2000
@@ -32,46 +32,55 @@ set_option exponentiation.threshold 2000
 /-- The context of the ends: `[E, T, r, n, v, t, …]`. -/
 abbrev KE (Γ : List Ty) : List Ty := .f64 :: .f64 :: .f64 :: .u64 :: .f64 :: .f64 :: Γ
 
+/-- `ma`. -/
+def maIR (nf : Bool) {Γ : List Ty} (a b c : Exp Γ .f64) : Exp Γ .f64 := match nf with
+  | false => .fma64 a b c
+  | true => .add64 (.mul64 a b) c
+
+theorem maIR_eval (nf : Bool) {pool : Nat → Binary32} {Γ : List Ty} (a b c : Exp Γ .f64) (ρ : Env Γ) :
+    (maIR nf a b c).evalP pool ρ = ma nf (a.evalP pool ρ) (b.evalP pool ρ) (c.evalP pool ρ) := by
+  cases nf <;> rfl
+
 /-- `E` on `[n, v, t, …]`. -/
-def expIR (S : Poly) (E : List (BitVec 64)) {τ : Ty} {Γ : List Ty} (f : Exp (KE Γ) τ) :
+def expIR (nf : Bool) (S : Poly) (E : List (BitVec 64)) {τ : Ty} {Γ : List Ty} (f : Exp (KE Γ) τ) :
     Exp (.u64 :: .f64 :: .f64 :: Γ) τ :=
   -- r: [n, v, t, …]; T: [r, n, v, t, …]; E: [T, r, n, v, t, …]
   .let_ (.sub64 (v# 2) (.sub64 (v# 1) (.f64 wS)))
   (.let_ (.ofBits64 (.iadd (.shl (v# 1) 45) (.table E (.trunc (.and (v# 1) (.word 127#64))))))
-  (.let_ (.fma64 (v# 0) (.mul64 (v# 1) (S.PIR (v# 1))) (v# 0)) f))
+  (.let_ (maIR nf (v# 0) (.mul64 (v# 1) (S.PIR (v# 1))) (v# 0)) f))
 
 /-- The kernel on `[kt, w, y, …]`: `f` where the test of the range passes, `d` elsewhere. -/
-def fkKIR (S : Poly) (E : List (BitVec 64)) (lo sz : BitVec 64) {τ : Ty} (f : ∀ {Γ : List Ty}, Exp (KE Γ) τ)
+def fkKIR (nf : Bool) (S : Poly) (E : List (BitVec 64)) (lo sz : BitVec 64) {τ : Ty} (f : ∀ {Γ : List Ty}, Exp (KE Γ) τ)
     (d : ∀ {Γ : List Ty}, Exp (.u64 :: .f64 :: .f64 :: Γ) τ) {Γ : List Ty} : Exp (.f64 :: .f64 :: .f64 :: Γ) τ :=
   -- w2: [kt, w, y]; t: [w2, kt, w, y]; v: [t, w2, kt, w, y]; n: [v, t, …]
   .let_ (.mul64 (v# 1) (v# 1))
-  (.let_ (.mul64 (v# 3) (.fma64 (v# 0) (S.QIR (v# 2) (v# 0)) (.fma64 (v# 2) (.f64 Mathri.Pow.F64.Fs.wC1h) (v# 1))))
+  (.let_ (.mul64 (v# 3) (maIR nf (v# 0) (S.QIR (v# 2) (v# 0)) (maIR nf (v# 2) (.f64 Mathri.Pow.F64.Fs.wC1h) (v# 1))))
   (.let_ (.add64 (v# 0) (.f64 wS))
   (.let_ (.bits64 (v# 0))
-  (.ite (.ult (.isub (v# 0) (.word lo)) (.word sz)) (expIR S E f) d))))
+  (.ite (.ult (.isub (v# 0) (.word lo)) (.word sz)) (expIR nf S E f) d))))
 
-theorem expIR_eval (S : Poly) (E : List (BitVec 64)) {τ : Ty} {pool : Nat → Binary32} {Γ : List Ty}
+theorem expIR_eval (nf : Bool) (S : Poly) (E : List (BitVec 64)) {τ : Ty} {pool : Nat → Binary32} {Γ : List Ty}
     {f : Exp (KE Γ) τ} {F : Binary64 → Binary64 → τ.denote}
     (hf : ∀ e T r n v t (ρ : Env Γ), f.evalP pool (.cons e (.cons T (.cons r (.cons n (.cons v (.cons t ρ)))))) = F e t)
     (t : Binary64) (ρ : Env Γ) :
-    (expIR S E f).evalP pool (.cons (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (t + d64 wS)))
-      (.cons (t + d64 wS) (.cons t ρ))) = F (fkEP S.P E t) t := by
-  simp only [expIR, Exp.evalP, Env.get, S.evP, hf]
+    (expIR nf S E f).evalP pool (.cons (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (t + d64 wS)))
+      (.cons (t + d64 wS) (.cons t ρ))) = F (fkEP S.P E t nf) t := by
+  simp only [expIR, Exp.evalP, Env.get, S.evP, hf, maIR_eval]
   rfl
 
-theorem fkKIR_eval (S : Poly) (E : List (BitVec 64)) (lo sz : BitVec 64) {τ : Ty}
+theorem fkKIR_eval (nf : Bool) (S : Poly) (E : List (BitVec 64)) (lo sz : BitVec 64) {τ : Ty}
     {f : ∀ {Γ : List Ty}, Exp (KE Γ) τ} {d : ∀ {Γ : List Ty}, Exp (.u64 :: .f64 :: .f64 :: Γ) τ}
     {pool : Nat → Binary32} {F : Binary64 → Binary64 → τ.denote} {D : Binary64 → τ.denote}
     (hf : ∀ {Γ : List Ty} e T r n v t (ρ : Env Γ),
       f.evalP pool (.cons e (.cons T (.cons r (.cons n (.cons v (.cons t ρ)))))) = F e t)
     (hd : ∀ {Γ : List Ty} t (ρ : Env Γ), d.evalP pool (.cons (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits
       (t + d64 wS))) (.cons (t + d64 wS) (.cons t ρ))) = D t) {Γ : List Ty} (y w kt : Binary64) (ρ : Env Γ) :
-    (fkKIR S E lo sz (@f) (@d)).evalP pool (.cons kt (.cons w (.cons y ρ))) =
-      if rng lo sz (y * ltL S w kt) = true then F (fkEP S.P E (y * ltL S w kt)) (y * ltL S w kt)
-        else D (y * ltL S w kt) := by
-  have e := fun {Γ : List Ty} (t : Binary64) (ρ : Env Γ) => expIR_eval S E (pool := pool) (f := f) hf t ρ
+    (fkKIR nf S E lo sz (@f) (@d)).evalP pool (.cons kt (.cons w (.cons y ρ))) =
+      if rng lo sz (y * kL nf S w kt) = true then F (fkEP S.P E (y * kL nf S w kt) nf) (y * kL nf S w kt)
+        else D (y * kL nf S w kt) := by
+  have e := fun {Γ : List Ty} (t : Binary64) (ρ : Env Γ) => expIR_eval nf S E (pool := pool) (f := f) hf t ρ
   unfold fkKIR
-  simp only [Exp.evalP, Env.get, S.evQ]
+  simp only [Exp.evalP, Env.get, S.evQ, maIR_eval]
   rw [show ∀ (t : Binary64) {Γ : List Ty} (ρ : Env Γ), _ from fun t _ ρ => e t ρ, hd]
   rfl
 
@@ -129,9 +138,9 @@ def farPN {Γ : List Ty} : Exp (.u64 :: .f64 :: .f64 :: Γ) (.tup [.f32, .u64]) 
 /-- `z - 2^-126` by its word. -/
 def sub32IR {Γ : List Ty} (z : Exp Γ .f32) : Exp Γ .f32 := .ofBits (.isub (.bits z) (.word 0x00800000#32))
 
-def farCR (S : Poly) (E : List (BitVec 64)) {Γ : List Ty} : Exp (.u64 :: .f64 :: .f64 :: Γ) (.tup [.f32, .u64]) :=
+def farCR (nf : Bool) (S : Poly) (E : List (BitVec 64)) {Γ : List Ty} : Exp (.u64 :: .f64 :: .f64 :: Γ) (.tup [.f32, .u64]) :=
   .ite (.ult (.isub (v# 0) (.word loS)) (.word szS))
-    (expIR S E (.let_ (.add64 (v# 0) (.f64 0x3810000000000000))
+    (expIR nf S E (.let_ (.add64 (v# 0) (.f64 0x3810000000000000))
       (.tcons (.rnd (v# 1)) (.tcons (gateCR (v# 0)) .tnil))))
     (.ite (.lt64 (v# 2) (.f64 wU))
       (.tcons (.flag .underflow (.f32 1) (.f32 0)) (.tcons (.word 0#64) .tnil))
@@ -140,10 +149,10 @@ def farCR (S : Poly) (E : List (BitVec 64)) {Γ : List Ty} : Exp (.u64 :: .f64 :
         (.tcons (.f32 0) (.tcons (.word 1#64) .tnil))))
 
 /-- Off the subnormal results only selects, by the word of `t`: its sign and its magnitude. -/
-def farIN (S : Poly) (E : List (BitVec 64)) {Γ : List Ty} :
+def farIN (nf : Bool) (S : Poly) (E : List (BitVec 64)) {Γ : List Ty} :
     Exp (.u64 :: .f64 :: .f64 :: Γ) (.tup [.f32, .f32, .u64]) :=
   .ite (.ult (.isub (v# 0) (.word loS)) (.word szS))
-    (expIR S E (.let_ (.bits64 (.add64 (v# 0) (.f64 0x3810000000000000)))
+    (expIR nf S E (.let_ (.bits64 (.add64 (v# 0) (.f64 0x3810000000000000)))
       (.unpack nbrIR (.tcons (sub32IR (v# 2)) (.tcons (sub32IR (v# 1)) (.tcons (v# 0) .tnil))))))
     (.let_ (.bits64 (v# 2))
     (.let_ (.ult (.word 0x8000000000000000#64) (v# 0))
@@ -172,9 +181,9 @@ abbrev w32 (w : ℕ) : Binary32 := ExecFloat.Binary.ofNatBits w
 def farPNv (t : Binary64) : Binary32 × BitVec 64 × Unit :=
   if decide (t < d64 0) then (w32 0, 0#64, ()) else (w32 0x7f800000, 0#64, ())
 
-def farCRv (P : Binary64 → Binary64) (E : List (BitVec 64)) (t : Binary64) : Binary32 × BitVec 64 × Unit :=
+def farCRv (P : Binary64 → Binary64) (E : List (BitVec 64)) (t : Binary64) (nf : Bool) : Binary32 × BitVec 64 × Unit :=
   if rng loS szS t then
-    (rndF (fkEP P E t), fkFlagC (fkEP P E t + d64 0x3810000000000000), ())
+    (rndF (fkEP P E t nf), fkFlagC (fkEP P E t nf + d64 0x3810000000000000), ())
   else if decide (t < d64 wU) then (w32 0, 0#64, ())
   else if decide (d64 wO < t) then (w32 0x7f800000, 0#64, ()) else (w32 0, 1#64, ())
 
@@ -185,10 +194,10 @@ def satIN (b : BitVec 64) : Binary32 × Binary32 × BitVec 64 × Unit :=
     if decide ((if decide ((0x8000000000000000#64).toNat < b.toNat) then bU else bO).toNat <
       (b &&& 0x7fffffffffffffff#64).toNat) then 0#64 else 1#64, ())
 
-def farINv (P : Binary64 → Binary64) (E : List (BitVec 64)) (t : Binary64) :
+def farINv (P : Binary64 → Binary64) (E : List (BitVec 64)) (t : Binary64) (nf : Bool) :
     Binary32 × Binary32 × BitVec 64 × Unit :=
   if rng loS szS t then
-    let p := nbr (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (fkEP P E t + d64 0x3810000000000000)))
+    let p := nbr (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (fkEP P E t nf + d64 0x3810000000000000)))
     (sub32 p.1, sub32 p.2.1, p.2.2.1, ())
   else satIN (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits t))
 
@@ -212,21 +221,21 @@ theorem endIN_eval (e T r n v t) (ρ : Env Γ) :
 theorem farPN_eval (n v t) (ρ : Env Γ) :
     farPN.evalP P0 (.cons n (.cons v (.cons t ρ))) = farPNv t := rfl
 
-theorem farCR_eval (S : Poly) (E : List (BitVec 64)) (t : Binary64) (ρ : Env Γ) :
-    (farCR S E).evalP P0 (.cons (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (t + d64 wS)))
-      (.cons (t + d64 wS) (.cons t ρ))) = farCRv S.P E t := by
+theorem farCR_eval (nf : Bool) (S : Poly) (E : List (BitVec 64)) (t : Binary64) (ρ : Env Γ) :
+    (farCR nf S E).evalP P0 (.cons (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (t + d64 wS)))
+      (.cons (t + d64 wS) (.cons t ρ))) = farCRv S.P E t nf := by
   unfold farCR
   simp only [Exp.evalP]
-  rw [expIR_eval S E (F := fun e _ => (rndF e,
+  rw [expIR_eval nf S E (F := fun e _ => (rndF e,
     fkFlagC (e + d64 0x3810000000000000), ())) (fun _ _ _ _ _ _ _ => rfl)]
   rfl
 
-theorem farIN_eval (S : Poly) (E : List (BitVec 64)) (t : Binary64) (ρ : Env Γ) :
-    (farIN S E).evalP P0 (.cons (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (t + d64 wS)))
-      (.cons (t + d64 wS) (.cons t ρ))) = farINv S.P E t := by
+theorem farIN_eval (nf : Bool) (S : Poly) (E : List (BitVec 64)) (t : Binary64) (ρ : Env Γ) :
+    (farIN nf S E).evalP P0 (.cons (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (t + d64 wS)))
+      (.cons (t + d64 wS) (.cons t ρ))) = farINv S.P E t nf := by
   unfold farIN
   simp only [Exp.evalP]
-  rw [expIR_eval S E (F := fun e _ =>
+  rw [expIR_eval nf S E (F := fun e _ =>
     let p := nbr (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (e + d64 0x3810000000000000)))
     (sub32 p.1, sub32 p.2.1, p.2.2.1, ())) (fun _ _ _ _ _ _ _ => by simp only [Exp.evalP, Env.get, nbrIR_eval]; rfl)]
   rfl
