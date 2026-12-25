@@ -3,11 +3,15 @@
 `mathri_tgammaf_cr`, `Mathri.TMD.tgammaf_cell` (`Mathri.Tgamma.tgInFn_spec`): the kernel of
 `mathri_tgammaf_cr` (`Mathri.Tgamma.F32.CR.GenFma` with FMA, `Mathri.Tgamma.F32.CR.Gen` without)
 and its 152 exceptions inside the interval shell of `Mathri.Tgamma.F32.IN.Fn`. The C runs it
-without the rounding-mode guard (`Mathri.Registry.anyModesIn`).
+without the rounding-mode guard (`Mathri.Registry.anyModesIn`). With FMA and to nearest, the cells
+of `mathri_tgammaf_cr` with the neighbour test come first (`Mathri.Tgamma.tgQuickIn_spec`), and that
+program, `full`, is called cold.
 -/
 module
 
 public import Mathri.Tgamma.F32.IN.Spec
+public import Mathri.Tgamma.F32.IN.Quick
+public import Mathri.Tgamma.F32.CR.Estrin.Gen
 public import Mathri.Tgamma.F32.CR.Gen
 public import Mathri.Tgamma.F32.CR.GenFma
 public import Mathri.Promise.AnyModeIn
@@ -19,12 +23,19 @@ namespace Mathri.Tgamma.F32.IN.Gen
 
 open Mathri.Tgamma Mathri.Tgamma.F32.Data Mathri.Tgamma.F32.CR.Exc
 
+/-- The program of every mode, with FMA. -/
+def full : Mathri.IR.Fn1I := tgInFn CR.GenFma.wordsF X H "mathri_tgammaf_in"
+
+theorem fullSpec (m : Mathri.IR.Mode) : TgammaSpec32In (full.runM m) :=
+  tgInFn_spec CR.GenFma.ok Mathri.TMD.tgammaf_cell CR.Gen.hashOK _ m
+
 /-- `mathri_tgammaf_in` with FMA. -/
-def fn : Mathri.IR.Fn1I := tgInFn CR.GenFma.wordsF X H "mathri_tgammaf_in"
+def fn : Mathri.IR.Fn1I :=
+  tgQuickInFn CR.Estrin.Data.T "tgammaf_in_slow" full "mathri_tgammaf_in"
 
 /-- **`mathri_tgammaf_in` with FMA keeps its promise in every rounding mode.** -/
 theorem spec (m : Mathri.IR.Mode) : TgammaSpec32In (fn.runM m) :=
-  tgInFn_spec CR.GenFma.ok Mathri.TMD.tgammaf_cell CR.Gen.hashOK _ m
+  tgQuickIn_spec CR.Estrin.Gen.ok fullSpec _ _ m
 
 /-- `mathri_tgammaf_in` without FMA. -/
 def fnNoFma : Mathri.IR.Fn1I := tgInFn words X H "mathri_tgammaf_in"
