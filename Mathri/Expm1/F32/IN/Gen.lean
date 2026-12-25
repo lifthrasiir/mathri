@@ -54,7 +54,7 @@ theorem specCell (m : Mathri.IR.Mode) : Expm1Spec32In (fnCell.runM m) :=
   e1InFn_spec CR.GenFma.ok excOK sameFma exOK hashOK _ m
 
 /-- `mathri_expm1f_in` with FMA. -/
-def fn : Mathri.IR.Fn1I := Mathri.Expm1.wideInFn wideER wideEHn (wideEIR Mathri.Exp2.F64.CR.QuickData.T512) fnCell
+def fn : Mathri.IR.Fn1I := Mathri.Expm1.wideInFn wideERIn wideEHn (wideEIR Mathri.Exp2.F64.CR.QuickData.T512) fnCell
   "expm1f_in_cell" "mathri_expm1f_in"
 
 /-- **`mathri_expm1f_in` with FMA keeps its promise in every rounding mode.** -/
@@ -68,7 +68,7 @@ theorem specCellNoFma (m : Mathri.IR.Mode) : Expm1Spec32In (fnCellNoFma.runM m) 
   e1InFn_spec CR.Gen.ok excOK same exOK hashOK _ m
 
 /-- `mathri_expm1f_in` without FMA. -/
-def fnNoFma : Mathri.IR.Fn1I := Mathri.Expm1.wideInFn wideER wideEHn (wideENIR Mathri.Exp2.F64.CR.QuickData.T512) fnCellNoFma
+def fnNoFma : Mathri.IR.Fn1I := Mathri.Expm1.wideInFn wideERIn wideEHn (wideENIR Mathri.Exp2.F64.CR.QuickData.T512) fnCellNoFma
   "expm1f_in_cell" "mathri_expm1f_in"
 
 /-- **`mathri_expm1f_in` without FMA keeps its promise in every rounding mode.** -/

@@ -8,8 +8,8 @@ with a polynomial of degree 3,
 within `2^-36·|b^x - 1|` of `b^x - 1` (`wide_fin`), down to the least inputs of the fast path: with
 `k = j = 0`, `t = 1` and `x = r`.
 
-* `Mathri.FastM.fastFn` puts it in front of a faithful program, and `y` rounded once is faithful
-  (`wide_faithful`): the `p0` tiers;
+* `y` rounded once is faithful (`wide_faithful`): the `p0` tiers, whose other inputs are in
+  `Mathri.Expm1.F32.Ends`;
 * `wideInFn`: the neighbour test of `Mathri.F32.Nbr` on `y`, in front of an interval program, which
   also runs in the other rounding modes: the interval versions (`wideInFn_or`, `wideInFn_runM`).
 -/
@@ -207,7 +207,7 @@ theorem wide_fin {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 53) T = true)
     (vt : val t = val (quickH T j) * 2 ^ k)
     (hU : Real.exp U = 2 ^ k * 2 ^ ((j : ℝ) / 512) * Real.exp z) (hz : |z| ≤ 67691 / 10 ^ 8)
     (hzU : z = U ∧ ρ = z ∨ 6768 / 10 ^ 7 ≤ |U| ∧ |ρ - z| ≤ κ * (|U| + 7 / 10 ^ 4))
-    (hU0 : 1 / 2 ^ 60 ≤ |U|) (hκ0 : 0 ≤ κ)
+    (hU0 : 1 / 2 ^ 122 ≤ |U|) (hκ0 : 0 ≤ κ)
     (hκ : κ * (1 + |U|) ≤ 190 / 2 ^ 53) (hL : 69 / 100 ≤ L) (hρ : ρ = val r * L)
     (hr : |val r| ≤ 1 / 1000) (hP : |val r * P - (Real.exp ρ - 1)| ≤ 133 / 10 ^ 13 * |ρ|)
     (hb : |val b - P| ≤ 1 / 2 ^ 50) (hba : |val b| ≤ 25 / 10) :
@@ -266,17 +266,17 @@ theorem wide_fin {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 53) T = true)
   obtain ⟨Y, hY⟩ : ∃ Y, Y = Real.exp U - 1 := ⟨_, rfl⟩
   rw [← hY] at hR hρt hA1 ⊢
   have hY0 := abs_nonneg Y
-  have hYlo : 1 / 2 ^ 63 ≤ |Y| := by
+  have hYlo : 1 / 2 ^ 125 ≤ |Y| := by
     have h3 := exp_le_expm1 (abs_pos.1 (lt_of_lt_of_le (by norm_num) hU0 : 0 < |U|))
     rw [← hY] at h3
     rcases le_total Y (-(1 / 2)) with h | h
     · refine le_trans ?_ (neg_le_abs Y); norm_num; linarith only [h]
     · have h4 : 1 / 2 ≤ Real.exp U := by rw [show Real.exp U = Y + 1 by rw [hY]; ring]; linarith only [h]
-      have h5 : 1 / |U| ≤ 2 ^ 60 := by
+      have h5 : 1 / |U| ≤ 2 ^ 122 := by
         rw [div_le_iff₀ (lt_of_lt_of_le (by norm_num) hU0)]
-        have := mul_le_mul_of_nonneg_left hU0 (by norm_num : (0 : ℝ) ≤ 2 ^ 60)
+        have := mul_le_mul_of_nonneg_left hU0 (by norm_num : (0 : ℝ) ≤ 2 ^ 122)
         norm_num at this ⊢; linarith only [this]
-      have h6 := mul_le_mul_of_nonneg_right (by linarith only [h5] : 1 + 1 / |U| ≤ 1 + 2 ^ 60) hY0
+      have h6 := mul_le_mul_of_nonneg_right (by linarith only [h5] : 1 + 1 / |U| ≤ 1 + 2 ^ 122) hY0
       linarith only [h3, h4, h6]
   have htr : val t * |val r| ≤ 147 / 100 * |Y| := by
     have h3 : |ρ| = |val r| * L := by rw [hρ, abs_mul, abs_of_pos (show (0 : ℝ) < L by linarith only [hL])]
@@ -349,7 +349,7 @@ theorem wide_faithful {y : Binary64} {Y : ℝ} (fy : Fin64 y) (h : |val y - Y| �
 
 /-- **The rounding test**: when `y ∓ y·2^-35` round alike, they round as `Y`. -/
 theorem wide_test {y : Binary64} {Y : ℝ} (fy : Fin64 y) (h : |val y - Y| ≤ 1 / 2 ^ 36 * |Y|)
-    (hY1 : 1 / 2 ^ 100 ≤ |Y|) (hY : |Y| ≤ 5 / 2 * 2 ^ (126 : ℤ))
+    (hY1 : 1 / 2 ^ 124 ≤ |Y|) (hY : |Y| ≤ 5 / 2 * 2 ^ (126 : ℤ))
     (ht : BitVec.ofNat 32 (ExecFloat.Binary.toNatBits (rndF (y - y * d64 wTest35))) =
       BitVec.ofNat 32 (ExecFloat.Binary.toNatBits (rndF (y + y * d64 wTest35)))) :
     F32.IsRound .nearest Y (rndF (y - y * d64 wTest35)) := by
@@ -425,7 +425,7 @@ theorem wide_test {y : Binary64} {Y : ℝ} (fy : Fin64 y) (h : |val y - Y| ≤ 1
       have m1 := Model.roundAt_mono F32.fmt l1 .nearest
       have m2 := Model.roundAt_mono F32.fmt l2 .nearest
       exact le_antisymm (hab.le.trans m2) m1
-  · rw [show (1 : ℝ) / 2 ^ 100 = 2 ^ (-100 : ℤ) by norm_num]
+  · rw [show (1 : ℝ) / 2 ^ 124 = 2 ^ (-124 : ℤ) by norm_num]
     exact zpow_lt_zpow_right₀ (by norm_num) (by norm_num)
 
 /-! ## The interval programs -/
@@ -483,7 +483,7 @@ theorem wideInFn_runM {m : Mode} (hm : m ≠ .nearest) (R : Range) (hn : Nat) (k
   simp
 
 /-- The inputs of `R`, from its test. -/
-private theorem range_mag {R : Range} (hR : R.ok) {x : Binary32}
+theorem range_mag {R : Range} (hR : R.ok) {x : Binary32}
     (h : R.mag (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))) :
     F32.Fin32 x ∧ F32.wordAbs32 R.lo ≤ |F32.val x| ∧ |F32.val x| < F32.wordAbs32 R.hi := by
   have hw := F32.bits32_lt x
@@ -524,7 +524,7 @@ theorem wideInFn_or {R : Range} {hn : ℕ} (hN : R.lo ≤ hn ∧ hn ≤ R.hi) (h
 
 /-- **The ends of the kernel's value** enclose strictly when they pass the test. -/
 theorem wide_encl {y : Binary64} {Y : ℝ} {z : Binary32 × Binary32} (fy : Fin64 y)
-    (h : |val y - Y| ≤ 1 / 2 ^ 36 * |Y|) (hY1 : 1 / 2 ^ 100 ≤ |Y|) (hY2 : |Y| ≤ 5 / 2 * 2 ^ (126 : ℤ))
+    (h : |val y - Y| ≤ 1 / 2 ^ 36 * |Y|) (hY1 : 1 / 2 ^ 124 ≤ |Y|) (hY2 : |Y| ≤ 5 / 2 * 2 ^ (126 : ℤ))
     (hz : F32.EnclX z.1 z.2 Y) :
     F32.EnclX (F32.nbrSel32 (F32.nbrF32 wNbrW y) z).1 (F32.nbrSel32 (F32.nbrF32 wNbrW y) z).2 Y := by
   have h1 := abs_le_of_sub h
@@ -532,7 +532,7 @@ theorem wide_encl {y : Binary64} {Y : ℝ} {z : Binary32 × Binary32} (fy : Fin6
   have hp := two_zpow_pos 126
   refine F32.nbrSel32_enclX (fun hn => F32.nbr_enclX32 (D := 2 ^ 44) (ε := 1 / 2 ^ 35) (by decide)
     (by norm_num) (by norm_num) fy ?_ ?_ (h.trans ?_) (by norm_num) hn) hz
-  · refine le_trans (by norm_num : (2 : ℝ) ^ (-125 : ℤ) ≤ 1 / 2 ^ 101) ?_
+  · refine le_trans (by norm_num : (2 : ℝ) ^ (-125 : ℤ) ≤ 1 / 2 ^ 125) ?_
     norm_num at h2 hY1 ⊢; linarith only [h2, hY1]
   · linarith only [h1, hY2, hp]
   · linarith only [h2, abs_nonneg Y]

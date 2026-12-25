@@ -5,13 +5,14 @@ round-to-nearest:
     X = x in binary64;  s = X + SH;  r = X - (s - SH) exactly    `Mathri.Exp2.quickRed`
     y = fma(t·r, fma(r, fma(r, C3, C2), C1), t - 1)              `Mathri.Expm1.wideF`
 
-`wide2_ok`: within `2^-36·|2^x - 1|` for `2^-50 ≤ |x| < 126`; `wide2P0_spec`: rounded once it is
+`wide2_ok`: within `2^-36·|2^x - 1|` for `2^-120 ≤ |x| < 126`; `wide2P0_spec`: rounded once it is
 faithful, in front of a program that is; `wide2In_spec`: the ends by the neighbour test, in front of
 an interval program, in every rounding mode. No axiom.
 -/
 module
 
 public import Mathri.Exp2.F64.CR.QuickData
+public import Mathri.Expm1.F32.Ends
 public import Mathri.Expm1.F32.Wide
 public import Mathri.Exp2m1.F32.CR.Spec
 public import Mathri.Exp2m1.Spec
@@ -57,7 +58,7 @@ def wide2IR (T : List (BitVec 64)) : Exp [.u32, .f32] .f64 :=
 
 /-- The end of the kernel, with FMA and without, for a polynomial `b`. -/
 theorem wide2_fin {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 53) T = true) (hl : tailOK T = true)
-    {X b : Binary64} (fX : Fin64 X) (hxl : 1 / 2 ^ 50 ≤ |val X|) (hxa : |val X| < 126) (fb : Fin64 b)
+    {X b : Binary64} (fX : Fin64 X) (hxl : 1 / 2 ^ 120 ≤ |val X|) (hxa : |val X| < 126) (fb : Fin64 b)
     (eb : |val b - (6243314768165359 / 9007199254740992 +
       8655072057804175 / 36028797018963968 * val (X - (X + d64 wSH43 - d64 wSH43)) +
       7998985218462123 / 144115188075855872 * val (X - (X + d64 wSH43 - d64 wSH43)) ^ 2)| ≤ 1 / 2 ^ 50)
@@ -130,7 +131,7 @@ theorem wide2_fin {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 53) T = true)
 
 /-- **The kernel** is within `2^-36·|2^x - 1|` of `2^x - 1`. -/
 theorem wide2_ok {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 53) T = true) (hl : tailOK T = true)
-    {x : Binary32} (hx : F32.Fin32 x) (hxl : 1 / 2 ^ 50 ≤ |F32.val x|) (hxa : |F32.val x| < 126) :
+    {x : Binary32} (hx : F32.Fin32 x) (hxl : 1 / 2 ^ 120 ≤ |F32.val x|) (hxa : |F32.val x| < 126) :
     Fin64 (wide2 T x) ∧ |val (wide2 T x) - ((2 : ℝ) ^ F32.val x - 1)| ≤ 1 / 2 ^ 36 * |(2 : ℝ) ^ F32.val x - 1| := by
   obtain ⟨fX, vX⟩ := ext_spec hx
   rw [← vX] at hxl hxa ⊢
@@ -145,8 +146,8 @@ theorem wide2_ok {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 53) T = true) 
     (by norm_num [abs_of_pos])
   exact (wide2_fin hT hl fX hxl hxa fb eb ab).1
 
-/-- The inputs of the fast path: `2^-50 ≤ |x| < 126`. -/
-def wide2R : Range := ⟨0x26800000, 0x42fc0000, 0⟩
+/-- The inputs of the fast path: `2^-120 ≤ |x| < 126`. -/
+def wide2R : Range := ⟨0x03800000, 0x42fc0000, 0⟩
 
 private theorem rOK : wide2R.ok := by unfold wide2R Range.ok; decide
 
@@ -155,35 +156,35 @@ def wide2Hn : Nat := 0x41c00000
 
 private theorem nOK : wide2R.lo ≤ wide2Hn ∧ wide2Hn ≤ wide2R.hi := by decide
 
-private theorem rLo : F32.wordAbs32 wide2R.lo = 1 / 2 ^ 50 := by
-  change F32.wordAbs32 0x26800000 = _; unfold F32.wordAbs32; norm_num
+private theorem rLo : F32.wordAbs32 wide2R.lo = 1 / 2 ^ 120 := by
+  change F32.wordAbs32 0x03800000 = _; unfold F32.wordAbs32; norm_num
 
 private theorem rHi : F32.wordAbs32 wide2R.hi = 126 := by
   change F32.wordAbs32 0x42fc0000 = _; unfold F32.wordAbs32; norm_num
 
 /-- `|2^x - 1|` on the fast path. -/
-private theorem low {x : ℝ} (h : 1 / 2 ^ 50 ≤ |x|) : 1 / 2 ^ 100 ≤ |(2 : ℝ) ^ x - 1| := by
+private theorem low {x : ℝ} (h : 1 / 2 ^ 120 ≤ |x|) : 1 / 2 ^ 124 ≤ |(2 : ℝ) ^ x - 1| := by
   rw [Real.rpow_def_of_pos (by norm_num)]
   have hl : 69 / 100 ≤ Real.log 2 := by have := Real.log_two_gt_d9; linarith only [this]
-  refine le_trans (by norm_num) (Mathri.Expm1.expm1_ge (z0 := 1 / 2 ^ 51) (by norm_num) (by norm_num) ?_)
+  refine le_trans (by norm_num) (Mathri.Expm1.expm1_ge (z0 := 1 / 2 ^ 121) (by norm_num) (by norm_num) ?_)
   rw [abs_mul, abs_of_pos (lt_of_lt_of_le (by norm_num) hl)]
   have := mul_le_mul hl h (by norm_num) (le_trans (by norm_num) hl)
   refine le_trans (by norm_num) this
 
-private theorem up {x : ℝ} (h : |x| < 126) : |(2 : ℝ) ^ x - 1| ≤ 5 / 2 * 2 ^ (126 : ℤ) := by
+theorem wide2_up {x : ℝ} (h : |x| < 126) : |(2 : ℝ) ^ x - 1| ≤ 5 / 2 * 2 ^ (126 : ℤ) := by
   have h1 := (abs_lt.1 h).2
   have h2 : (2 : ℝ) ^ x ≤ 2 ^ (126 : ℝ) := Real.rpow_le_rpow_of_exponent_le (by norm_num) h1.le
   rw [show (126 : ℝ) = ((126 : ℕ) : ℝ) by norm_num, Real.rpow_natCast] at h2
   have h3 := Real.rpow_pos_of_pos (by norm_num : (0 : ℝ) < 2) x
   rw [abs_le]; constructor <;> norm_num at h2 ⊢ <;> linarith only [h2, h3]
 
-private theorem fin {x : Binary32} (h : 0x26800000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31 ∧
+private theorem fin {x : Binary32} (h : 0x03800000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31 ∧
     ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x42fc0000) : F32.Fin32 x :=
   F32.fin_of_magword (h.2.trans (by norm_num))
 
 private theorem inR {x : Binary32} (hx : F32.Fin32 x)
-    (h : 0x26800000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31 ∧
-      ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x42fc0000) : 1 / 2 ^ 50 ≤ |F32.val x| ∧ |F32.val x| < 126 := by
+    (h : 0x03800000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31 ∧
+      ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x42fc0000) : 1 / 2 ^ 120 ≤ |F32.val x| ∧ |F32.val x| < 126 := by
   refine ⟨?_, ?_⟩
   · rw [← rLo]
     obtain ⟨-, c2, c3⟩ := F32.word_cmp32 hx rOK.1
@@ -192,10 +193,10 @@ private theorem inR {x : Binary32} (hx : F32.Fin32 x)
     · exact (c3 h').le
   · rw [← rHi]; exact (F32.word_cmp32 hx (rOK.1.trans rOK.2.1.le)).1 h.2
 
-/-- The faithful program on any such kernel. -/
-theorem wide2P0_of {ker : Exp [.u32, .f32] .f64} {K : Binary32 → Binary64}
+/-- The faithful program on any such kernel, in front of a cold slow path. -/
+private theorem wide2P0_fast {ker : Exp [.u32, .f32] .f64} {K : Binary32 → Binary64}
     (hK : ∀ ux x, ker.evalM .nearest (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) = K x)
-    (hok : ∀ x : Binary32, F32.Fin32 x → 1 / 2 ^ 50 ≤ |F32.val x| → |F32.val x| < 126 →
+    (hok : ∀ x : Binary32, F32.Fin32 x → 1 / 2 ^ 120 ≤ |F32.val x| → |F32.val x| < 126 →
       Fin64 (K x) ∧ |val (K x) - ((2 : ℝ) ^ F32.val x - 1)| ≤ 1 / 2 ^ 36 * |(2 : ℝ) ^ F32.val x - 1|)
     {slow : Fn1} (hS : Exp2m1Spec32 slow.run 0) (name : String) :
     Exp2m1Spec32 (fastFn wide2R ker slow name).run 0 := by
@@ -203,7 +204,7 @@ theorem wide2P0_of {ker : Exp [.u32, .f32] .f64} {K : Binary32 → Binary64}
     (funext (Fn1.runM_nearest _)).symm
   have es : slow.runM .nearest = slow.run := funext (Fn1.runM_nearest _)
   rw [e]
-  have off : ∀ x : Binary32, ¬ (0x26800000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31 ∧
+  have off : ∀ x : Binary32, ¬ (0x03800000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31 ∧
       ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x42fc0000) →
       (fastFn wide2R ker slow name).runM .nearest x = slow.run x := fun x h => by
     rw [fastFn_off rOK hK slow name h, es]
@@ -223,18 +224,66 @@ theorem wide2P0_of {ker : Exp [.u32, .f32] .f64} {K : Binary32 → Binary64}
   rw [rLo] at hlo; rw [rHi] at hhi
   obtain ⟨fy, ey⟩ := hok x hx hlo hhi
   rw [zpow_zero, one_mul]
-  exact wide_faithful fy ey (up hhi)
+  exact wide_faithful fy ey (wide2_up hhi)
+
+/-- `Exp2m1Spec32` within one ulp in the form of `Mathri.Expm1.FaithEnds`. -/
+private theorem faith2_iff {f : Binary32 → Binary32} :
+    Exp2m1Spec32 f 0 ↔ FaithEnds (fun X => (2 : ℝ) ^ X - 1) (fun X => 128 ≤ X) f := by
+  unfold Exp2m1Spec32 Exp2m1SpecEnds32 FaithEnds
+  simp only [not_le, zpow_zero, one_mul]
+  refine and_congr_right fun _ => and_congr_right fun _ => and_congr_right fun _ => and_congr_right fun _ =>
+    and_congr Iff.rfl ⟨fun h x hx h0 => ?_, fun h => ⟨h _ (by decide) ((F32.val_word_sign _ (by decide)).2.2.2 (by decide)), h _ (by decide) ((F32.val_word_sign _ (by decide)).2.2.2 (by decide))⟩⟩
+  rcases zero_cases hx h0 with rfl | rfl
+  · exact h.1
+  · exact h.2
+
+/-- The program of the other inputs: the selects of `Mathri.Expm1.endsIR`. -/
+def wide2P0Fn (ker : Exp [.u32, .f32] .f64) (slow : Fn1) (slowName name : String) : Fn1 :=
+  wideP0Fn wide2R ker (tinyMulIR 0x3fe62e42fefa39ef) 0x43000000 slow slowName name
+
+private theorem off2_spec {slow : Fn1} (hS : Exp2m1Spec32 slow.run 0) (slowName : String) :
+    Exp2m1Spec32 (offFn wide2R (tinyMulIR 0x3fe62e42fefa39ef) 0x43000000 slow slowName).run 0 := by
+  refine faith2_iff.2 ?_
+  refine offFn_spec rOK (by decide) (T := fun x => rndF (extF x * d64 0x3fe62e42fefa39ef)) (fun _ _ _ _ => rfl)
+    (faith2_iff.1 hS) (fun x hx h0 => ?_)
+    (fun x hx h0 hlt => ?_) (fun X h => ?_) (fun x h => ?_) (fun X h => ?_) slowName
+  · rcases zero_cases hx h0 with rfl | rfl <;> decide +kernel
+  · rw [rLo] at hlt
+    rw [Mathri.Real.two_rpow_eq, mul_comm (F32.val x)]
+    have h1 := Real.log_two_gt_d9
+    have h2 := Real.log_two_lt_d9
+    refine tiny_mul (q := 6243314768165359 / 9007199254740992) (of_decodes (by decide +kernel)) ?_
+      ⟨by linarith only [h1], by linarith only [h2]⟩ hx h0 (hlt.trans (by norm_num))
+    push_cast; rw [abs_le]; constructor <;> norm_num at h1 h2 ⊢ <;> linarith only [h1, h2]
+  · rw [rHi] at h
+    refine neg_one_faithful rfl (Real.rpow_pos_of_pos (by norm_num) X).le ?_
+    refine (Real.rpow_le_rpow_of_exponent_le (by norm_num) (by linarith only [h] : X ≤ -26)).trans ?_
+    rw [show (-26 : ℝ) = ((-26 : ℤ) : ℝ) by norm_num, Real.rpow_intCast]; norm_num
+  · have h1 : F32.wordAbs32 0x43000000 = 128 := by unfold F32.wordAbs32; norm_num
+    rw [h1] at h; exact h
+  · rw [rHi]; linarith only [h]
+
+/-- The faithful program on any such kernel. -/
+theorem wide2P0_of {ker : Exp [.u32, .f32] .f64} {K : Binary32 → Binary64}
+    (hK : ∀ ux x, ker.evalM .nearest (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) = K x)
+    (hok : ∀ x : Binary32, F32.Fin32 x → 1 / 2 ^ 120 ≤ |F32.val x| → |F32.val x| < 126 →
+      Fin64 (K x) ∧ |val (K x) - ((2 : ℝ) ^ F32.val x - 1)| ≤ 1 / 2 ^ 36 * |(2 : ℝ) ^ F32.val x - 1|)
+    {slow : Fn1} (hS : Exp2m1Spec32 slow.run 0) (slowName name : String) :
+    Exp2m1Spec32 (wide2P0Fn ker slow slowName name).run 0 := by
+  unfold wide2P0Fn
+  rw [wideP0Fn_run rfl hK]
+  exact wide2P0_fast hK hok (off2_spec hS slowName) name
 
 /-- **`exp2m1f` on the kernel is faithful**, given a faithful slow path. -/
 theorem wide2P0_spec {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 53) T = true)
-    (hl : tailOK T = true) {slow : Fn1} (hS : Exp2m1Spec32 slow.run 0) (name : String) :
-    Exp2m1Spec32 (fastFn wide2R (wide2IR T) slow name).run 0 :=
-  wide2P0_of (K := wide2 T) (fun _ _ => rfl) (fun _ hx => wide2_ok hT hl hx) hS name
+    (hl : tailOK T = true) {slow : Fn1} (hS : Exp2m1Spec32 slow.run 0) (slowName name : String) :
+    Exp2m1Spec32 (wide2P0Fn (wide2IR T) slow slowName name).run 0 :=
+  wide2P0_of (K := wide2 T) (fun _ _ => rfl) (fun _ hx => wide2_ok hT hl hx) hS slowName name
 
 /-- The interval program on any such kernel, in every rounding mode. -/
 theorem wide2In_of {ker : Exp [.u32, .f32] .f64} {K : Binary32 → Binary64}
     (hK : ∀ ux x, ker.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) = K x)
-    (hok : ∀ x : Binary32, F32.Fin32 x → 1 / 2 ^ 50 ≤ |F32.val x| → |F32.val x| < 126 →
+    (hok : ∀ x : Binary32, F32.Fin32 x → 1 / 2 ^ 120 ≤ |F32.val x| → |F32.val x| < 126 →
       Fin64 (K x) ∧ |val (K x) - ((2 : ℝ) ^ F32.val x - 1)| ≤ 1 / 2 ^ 36 * |(2 : ℝ) ^ F32.val x - 1|)
     {slow : Fn1I} (hS : ∀ m : Mode, Exp2m1Spec32In (slow.runM m))
     (slowName name : String) (m : Mode) :
@@ -253,7 +302,7 @@ theorem wide2In_of {ker : Exp [.u32, .f32] .f64} {K : Binary32 → Binary64}
       · rw [rLo] at hlo; rw [rHi] at hhi
         rw [he]
         obtain ⟨fy, ey⟩ := hok x hx hlo hhi
-        exact wide_encl fy ey (low hlo) (up hhi) (hin x hx)
+        exact wide_encl fy ey (low hlo) (wide2_up hhi) (hin x hx)
       · rw [he]; exact hin x hx
     · rw [hout x (F32.nan_not_fin hx)]; exact hnan x hx
     · rw [hout F32.inf32 (by decide)]; exact hinf
@@ -281,7 +330,7 @@ private theorem zero_val : F32.val F32.zero32 = 0 ∧ F32.val nzero32 = 0 := by
 slow path that is. -/
 theorem wide2CR_of {ker : Exp [.u32, .f32] .f64} {K : Binary32 → Binary64}
     (hK : ∀ ux x, ker.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) = K x)
-    (hok : ∀ x : Binary32, F32.Fin32 x → 1 / 2 ^ 50 ≤ |F32.val x| → |F32.val x| < 126 →
+    (hok : ∀ x : Binary32, F32.Fin32 x → 1 / 2 ^ 120 ≤ |F32.val x| → |F32.val x| < 126 →
       Fin64 (K x) ∧ |val (K x) - ((2 : ℝ) ^ F32.val x - 1)| ≤ 1 / 2 ^ 36 * |(2 : ℝ) ^ F32.val x - 1|)
     {slow : Fn1} (hS : ∀ m : Mode, Exp2m1Spec32RM m (slow.runM m)) (slowName name : String) (m : Mode) :
     Exp2m1Spec32RM m ((wideCRFn wide2R ker slow slowName name).runM m) := by
@@ -304,7 +353,7 @@ theorem wide2CR_of {ker : Exp [.u32, .f32] .f64} {K : Binary32 → Binary64}
       · rw [rLo] at hlo; rw [rHi] at hhi
         rw [he]
         obtain ⟨fy, ey⟩ := hok x hx hlo hhi
-        exact wide_test fy ey (low hlo) (up hhi) ht
+        exact wide_test fy ey (low hlo) (wide2_up hhi) ht
       · rw [he]; exact hin x hx hx0
     · rw [hout x (fun h => absurd h (F32.nan_not_fin hx))]; exact hnan x hx
     · rw [hout F32.inf32 (fun h => absurd h (by decide))]; exact hinf
