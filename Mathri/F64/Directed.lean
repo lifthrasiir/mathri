@@ -58,7 +58,7 @@ def sel (m : Model.IEEERoundingMode) (lo hi : Binary64) : Binary64 :=
 /-! ## The grid and the binary64 values -/
 
 /-- **A grid point within the finite range is a binary64 value.** -/
-private theorem exists_of_grid {g : ℝ} (hg : OnGrid g) (hb : |g| ≤ maxR) :
+theorem exists_of_grid {g : ℝ} (hg : OnGrid g) (hb : |g| ≤ maxR) :
     ∃ z : Binary64, Fin64 z ∧ val z = g := by
   obtain ⟨m, e, rfl, hm, he⟩ := hg
   set q : ℚ := (m : ℚ) * 2 ^ e with hq

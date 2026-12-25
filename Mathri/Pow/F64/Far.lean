@@ -1,6 +1,7 @@
 /-
 Results of the binary64 powers off the range of binary64: `2^X` for `X ≥ 1024` gives `+∞`, with the largest finite
-value below, and for `X ≤ -1076` gives `+0`, with `2^-1074` above (`high_*`, `low_*`). `th_far`: the first term
+value below, and for `X ≤ -1076` gives `+0`, with `2^-1074` above (`high_*`, `low_*`). For `|X| < 2^-56` it rounds to
+`1`, and its ends are `1` and its neighbour on the side of `X` (`one_*`). `th_far`: the first term
 `th = y·sh` of the kernels of `Mathri.Pow.F64.Fs` is within `|th|/127` of `X`, so it tells.
 -/
 module
@@ -11,6 +12,8 @@ public import Mathri.F64.Interval
 import Mathri.Pow.F64.CR.FastMul
 import Mathri.Pow.F64.CR.DdMul
 import Mathri.F64.EndsW
+import Mathri.F64.EndsX
+import Mathri.Exp2.F64.CR.Spec
 import Mathri.F64.Err
 import Mathri.F64.EFT
 import Mathri.Real.Exp2
@@ -123,6 +126,51 @@ theorem low_in {X : ℝ} (h : X ≤ -1076) : EnclX (w64 0) (w64 1) ((2 : ℝ) ^ 
   rw [half_min] at this
   generalize (2 : ℝ) ^ (-1074 : ℤ) = A at *
   linarith only [this, q]
+
+/-! ## Next to `1` -/
+
+/-- `2^X` for a tiny `X`. -/
+theorem one_rn {X : ℝ} (h : |X| < 1 / 2 ^ 56) : Model.roundAt fmt ((2 : ℝ) ^ X) = 1 :=
+  Mathri.Exp2.roundAt_two_rpow_tiny64 h
+
+theorem one_val : Fin64 (w64 0x3ff0000000000000) ∧ val (w64 0x3ff0000000000000) = 1 := by
+  have := of_decodes (w := 0x3ff0000000000000) (q := 1) (by decide +kernel)
+  exact ⟨this.1, by rw [this.2]; norm_num⟩
+
+/-- The neighbours of `1`. -/
+theorem one_in {X : ℝ} (h : |X| < 1 / 2 ^ 56) :
+    (0 < X → EnclX (w64 0x3ff0000000000000) (w64 0x3ff0000000000001) ((2 : ℝ) ^ X)) ∧
+      (X < 0 → EnclX (w64 0x3fefffffffffffff) (w64 0x3ff0000000000000) ((2 : ℝ) ^ X)) := by
+  have r := one_rn h
+  have o1 := of_decodes (w := 0x3ff0000000000001) (q := 1 + 1 / 2 ^ 52) (by decide +kernel)
+  have o0 := of_decodes (w := 0x3fefffffffffffff) (q := 1 - 1 / 2 ^ 53) (by decide +kernel)
+  constructor
+  · intro g
+    refine enclX_step64 (L := 0x3ff0000000000000) (by norm_num) ?_ (.inr ?_)
+    · change val (w64 0x3ff0000000000000) < _; rw [one_val.2]; exact Real.one_lt_rpow (by norm_num) g
+    · by_contra hc
+      have := Model.roundAt_mono fmt (not_lt.1 hc)
+      rw [r, roundAt_of_onGrid (onGrid_val o1.1)] at this
+      change val (w64 0x3ff0000000000001) ≤ 1 at this
+      rw [o1.2] at this; norm_num at this
+  · intro g
+    refine enclX_step64 (L := 0x3fefffffffffffff) (by norm_num) ?_ (.inr ?_)
+    · by_contra hc
+      have := Model.roundAt_mono fmt (not_lt.1 hc)
+      rw [r, roundAt_of_onGrid (onGrid_val o0.1)] at this
+      change 1 ≤ val (w64 0x3fefffffffffffff) at this
+      rw [o0.2] at this; norm_num at this
+    · change _ < val (w64 0x3ff0000000000000); rw [one_val.2]; exact Real.rpow_lt_one_of_one_lt_of_neg (by norm_num) g
+
+theorem one_close {X : ℝ} {p : ℤ} (hp : 0 ≤ p) (h : |X| < 1 / 2 ^ 56) :
+    Close64 (w64 0x3ff0000000000000) ((2 : ℝ) ^ X) p := by
+  refine .inl ⟨one_val.1, ?_⟩
+  have a : |Model.roundAt fmt ((2 : ℝ) ^ X) - (2 : ℝ) ^ X| ≤ ulp ((2 : ℝ) ^ X) / 2 := Model.abs_roundAt_sub_le fmt _
+  rw [one_rn h] at a
+  rw [one_val.2]
+  have u := (two_zpow_pos _).le.trans (ulp0 ((2 : ℝ) ^ X))
+  have := le_mul_of_one_le_left u (one_le_zpow₀ (by norm_num : (1 : ℝ) ≤ 2) hp)
+  linarith only [a, u, this]
 
 /-! ## The first term of the kernels -/
 

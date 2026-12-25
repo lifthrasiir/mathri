@@ -69,8 +69,30 @@ theorem cnLIR_eval (full : Bool) (T : List (BitVec 64)) (x : Binary64) (n : BitV
       cnR full T x (t2s (d64 w1) x).1 (t2s (d64 w1) x).2, sOf T (t2s (d64 w1) x).1, ()) := by
   cases full <;> simp only [cnLIR, Bool.false_eq_true, ↓reduceIte, Exp.evalP, Env.get, decide_eq_true_eq] <;> rfl
 
+/-- `cnG` without its bound of `|n|`: these kernels leave room for the rounding of `n`. -/
+def cnGL : Exp [.u64, .f64] .bool :=
+  .eq (.or (.or
+    (.ite (.ult (.isub (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64)) (.word 0x3cd0000000000000#64))
+      (.word 0x3b40000000000000#64)) (.word 0#64) (.word 1#64))
+    (.ite (.ult (.bits64 (v# 1)) (.word 0xbff0000000000000#64)) (.word 0#64) (.word 1#64)))
+    (.ite (.eq (v# 0) (.word 0#64)) (.word 1#64) (.word 0#64))) (.word 0#64)
+
+private theorem or3_zero {a b d : BitVec 64} (h1 : a = 0#64) (h2 : b = 0#64) (h3 : d = 0#64) :
+    ((a ||| b) ||| d) = 0#64 := by rw [h1, h2, h3]; decide
+
+theorem cnGL_dom {x : Binary64} {n : BitVec 64} (h : cnGL.evalP P0 (.cons n (.cons x .nil)) = true) :
+    Fin64 x ∧ -1 + 1 / 2 ^ 53 ≤ val x ∧ 1 / 2 ^ 50 ≤ |val x| ∧ |val x| ≤ 2 ^ 898 ∧ n ≠ 0#64 := by
+  obtain ⟨h12, h3⟩ := or_zero (of_decide_eq_true h)
+  obtain ⟨h1, h2⟩ := or_zero h12
+  have g : cnG.evalP P0 (.cons 1#64 (.cons x .nil)) = true := decide_eq_true (or4_zero h1 h2 (by
+    change (if decide ((1#64 + 0x20000000000000#64).toNat < (0x40000000000001#64).toNat) then 0#64 else 1#64) = 0#64
+    decide) (by change (if decide ((1#64 : BitVec 64) = 0#64) then 1#64 else 0#64) = 0#64; decide))
+  obtain ⟨a, b, c, d, -⟩ := cnG_dom g
+  refine ⟨a, b, c, d, fun e => ?_⟩
+  rw [e] at h3; exact absurd h3 (by change ¬ (1#64 = 0#64); decide)
+
 def cnL (full : Bool) (T : List (BitVec 64)) : LRed .u64 where
-  g := cnG
+  g := cnGL
   red := cnLIR full T
   gF := rfl
   redF := by cases full <;> rfl
@@ -260,22 +282,37 @@ theorem cnR_ok {T : List (BitVec 64)} (hT : ddTabOK T = true) (h4 : ddTab4OK T =
       exact off_ok H b5 bL r29 hτ ft1 et1 (log_split X0 h1 hτ)
 
 theorem cnL_ok {T : List (BitVec 64)} (hT : ddTabOK T = true) (h4 : ddTab4OK T = true) (full : Bool) {d : ℝ}
-    (hd : 0 ≤ d) : (cnL full T).OK (cnE full) (cnC full) d fun x n => n.toInt * Real.logb 2 (1 + val x) := by
+    (hd : 0 ≤ d) : (cnL full T).OK (cnE full) (cnC full) d (102 / 100 / 2 ^ 53)
+      fun x n => n.toInt * Real.logb 2 (1 + val x) := by
   intro x n h
-  obtain ⟨fx, x1, x2, x3, -, hn⟩ := cnG_dom h
-  obtain ⟨fy, vy⟩ := cvt64_small hn
+  obtain ⟨fx, x1, x2, x3, n0⟩ := cnGL_dom h
+  obtain ⟨fy, ey, -, y2⟩ := cvt64_near n0
   obtain ⟨fX, ft, hs, X1, X2, ht⟩ := cn_sum fx x1 x3
   unfold cnL
   rw [cnLIR_eval]
-  have hn2 : |(n.toInt : ℝ)| ≤ 2 ^ 53 := by rw [← Int.cast_abs]; exact_mod_cast hn
-  refine ⟨_, cnR_ok hT h4 full fx fX ft hs X1 X2 ht x2, fy, by simp only [vy]; linarith only [hn2], ?_⟩
-  simp only [vy]; rw [sub_self, abs_zero]; exact hd
+  refine ⟨_, cnR_ok hT h4 full fx fX ft hs X1 X2 ht x2, fy, y2.trans (le_of_eq (by norm_cast)),
+    (cvt_mul ey _).trans (le_add_of_nonneg_left hd), fun g => ?_⟩
+  have g : |val (cvt64F n)| < 1536 := g
+  have hn : |n.toInt| ≤ 2 ^ 53 := by
+    have := abs_le_of_sub ey
+    have : |(n.toInt : ℝ)| ≤ 2 ^ 53 := by linarith only [this, g]
+    rw [← Int.cast_abs] at this; exact_mod_cast this
+  change |_ - val (cvt64F n) * _| ≤ d
+  rw [(cvt64_small hn).2, sub_self, abs_zero]; exact hd
 
 theorem cnL_KOK {T E : List (BitVec 64)} (hT : ddTabOK T = true) (h4 : ddTab4OK T = true)
     (hE : p0TabOK E = true) (hE' : ddExpOK E = true) {K : Tier} {p : ℤ} {full : Bool} {d : ℝ}
-    (hd : 0 ≤ d) (hK : K.OK p (cnE full) (cnC full) d) : CompoundnKOK ((cnL full T).run E K) p :=
+    (hd : 0 ≤ d) (hK : K.OK p (cnE full) (cnC full) d (102 / 100 / 2 ^ 53)) :
+    CompoundnKOK cnGL ((cnL full T).run E K) p :=
   ⟨LRed.run_nf _ _ _ (hK.1 E), fun x n hg h => by
     have := LRed.run_spec (cnL_ok hT h4 full hd) hE hE' hK hg h
-    rwa [cnRed_X (by linarith only [(cnG_dom hg).2.1, show (0 : ℝ) < 1 / 2 ^ 53 by positivity])] at this⟩
+    rwa [cnRed_X (by linarith only [(cnGL_dom hg).2.1, show (0 : ℝ) < 1 / 2 ^ 53 by positivity])] at this⟩
+
+/-- The range of `cnGL` inside the wide guard. -/
+theorem cnGL_of (x : Binary64) (n : BitVec 64) (h : cnW.evalP P0 (.cons n (.cons x .nil)) = true)
+    (hx : cnA.evalP P0 (.cons n (.cons x .nil)) = true) : cnGL.evalP P0 (.cons n (.cons x .nil)) = true := by
+  obtain ⟨h12, h3⟩ := or_zero (of_decide_eq_true h)
+  obtain ⟨h1, h2⟩ := or_zero h12
+  exact decide_eq_true (or3_zero (ite_eq_left hx) h2 h3)
 
 end Mathri.Compoundn.F64

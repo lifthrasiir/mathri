@@ -26,7 +26,7 @@ open Mathri.Pow.F64.Dd (ddTabOK ddExpOK rpow_lt_ovf)
 theorem compoundnEnds_patch {f f' : Binary64 → BitVec 64 → Binary64} (h : CompoundnEnds64 f)
     (H : ∀ x n, f' x n = f x n ∨ cnW.evalP P0 (.cons n (.cons x .nil)) = true) : CompoundnEnds64 f' :=
   CompoundnEnds.patch h nan_fin64 fun x n => (H x n).imp_right fun g => by
-    obtain ⟨a, b, c, d, -⟩ := cnW_dom g; exact ⟨a, b, c, d⟩
+    exact cnW_dom g
 
 /-- `2^X` is the power. -/
 theorem cnRed_X {x : Binary64} {n : BitVec 64} (hx : -1 < val x) :
@@ -44,50 +44,56 @@ private theorem cnG_gt {x : Binary64} {n : BitVec 64} (h : cnG.evalP P0 (.cons n
 
 variable {T E : List (BitVec 64)}
 
-/-- What a fast path of `compoundn` promises. -/
-def CompoundnKOK (k : Exp [.u64, .f64] (.tup [.f64, .u64])) (p : ℤ) : Prop :=
+/-- What a fast path of `compoundn` promises where `g` holds. -/
+def CompoundnKOK (g : Exp [.u64, .f64] .bool) (k : Exp [.u64, .f64] (.tup [.f64, .u64])) (p : ℤ) : Prop :=
   k.hasFail = false ∧ ∀ (x : Binary64) (n : BitVec 64),
-  cnG.evalP P0 (.cons n (.cons x .nil)) = true → (k.evalP P0 (.cons n (.cons x .nil))).2.1 = 0#64 →
+  g.evalP P0 (.cons n (.cons x .nil)) = true → (k.evalP P0 (.cons n (.cons x .nil))).2.1 = 0#64 →
     Close64 (k.evalP P0 (.cons n (.cons x .nil))).1 ((1 + val x) ^ n.toInt) p
 
 theorem compoundnP0_ok (hT : ddTabOK T = true) (hE : p0TabOK E = true) (hE' : ddExpOK E = true) {p : ℤ}
-    (hp : 0 ≤ p) : CompoundnKOK ((cnRed T).p0 E) p :=
+    (hp : 0 ≤ p) : CompoundnKOK cnG ((cnRed T).p0 E) p :=
   ⟨(cnRed T).p0_nf E, fun x n hg h => by
     have := Red.p0_spec (cnRed_ok hT) hE hE' hp hg h
     rwa [cnRed_X (cnG_gt hg)] at this⟩
 
 /-- On the wider guard. -/
-theorem tiny1_close {k : Exp [.u64, .f64] (.tup [.f64, .u64])} {p : ℤ} (hp : 0 ≤ p) (hk : CompoundnKOK k p)
+theorem tiny1_close {c g : Exp [.u64, .f64] .bool} {k : Exp [.u64, .f64] (.tup [.f64, .u64])} {p : ℤ} (hp : 0 ≤ p)
+    (hk : CompoundnKOK g k p) (hg : ∀ (x : Binary64) (n : BitVec 64), cnW.evalP P0 (.cons n (.cons x .nil)) = true →
+      c.evalP P0 (.cons n (.cons x .nil)) = true → g.evalP P0 (.cons n (.cons x .nil)) = true)
     {x : Binary64} {n : BitVec 64} (hW : cnW.evalP P0 (.cons n (.cons x .nil)) = true)
-    (h : ((tiny1 k).evalP P0 (.cons n (.cons x .nil))).2.1 = 0#64) :
-    Close64 ((tiny1 k).evalP P0 (.cons n (.cons x .nil))).1 ((1 + val x) ^ n.toInt) p := by
+    (h : ((tiny1 true c k).evalP P0 (.cons n (.cons x .nil))).2.1 = 0#64) :
+    Close64 ((tiny1 true c k).evalP P0 (.cons n (.cons x .nil))).1 ((1 + val x) ^ n.toInt) p := by
   have x1 := (cnW_dom hW).2.1
-  have := tiny1_spec (P := fun z v => Close64 z v p) hW (fun g h => by rw [cnRed_X x1]; exact hk.2 x n g h)
-    (fun z X fz vz _ r => .inl ⟨fz, by
+  have := tiny1_spec (P := fun z v => Close64 z v p) hW (fun g h => by rw [cnRed_X x1]; exact hk.2 x n (hg x n hW g) h)
+    (fun z X fz r _ => .inl ⟨fz, by
       have u := faithful (z := (2 : ℝ) ^ X) (s := (2 : ℝ) ^ X)
         (by rw [sub_self, abs_zero]; exact div_nonneg (ulp_pos' _) (by norm_num))
-      rw [r, ← vz] at u
+      rw [r] at u
       exact u.trans (le_mul_of_one_le_left (ulp_pos' _) (one_le_zpow₀ (by norm_num) hp))⟩)
-    (fun _ => high_close p) (fun _ => low_close hp) h
+    (fun _ => high_close p) (fun _ => low_close hp) (fun _ z u X fz vz e => .inl ⟨fz, by
+      rw [vz]
+      exact (faithful e).trans (le_mul_of_one_le_left (ulp_pos' _) (one_le_zpow₀ (by norm_num) hp))⟩) h
   rwa [cnRed_X x1] at this
 
-def compoundnPN {k : Exp [.u64, .f64] (.tup [.f64, .u64])} {p : ℤ} (hk : CompoundnKOK k p) (hp : 0 ≤ p)
+def compoundnPN (c : Exp [.u64, .f64] .bool) {g : Exp [.u64, .f64] .bool} {k : Exp [.u64, .f64] (.tup [.f64, .u64])} {p : ℤ} (hk : CompoundnKOK g k p) (hp : 0 ≤ p)
+    (hc : c.hasFail = false) (hg : ∀ (x : Binary64) (n : BitVec 64), cnW.evalP P0 (.cons n (.cons x .nil)) = true →
+      c.evalP P0 (.cons n (.cons x .nil)) = true → g.evalP P0 (.cons n (.cons x .nil)) = true)
     (name slowName thm : String) (C : CertifiedCompoundn) (hC : C.p ≤ p) : CertifiedCompoundn where
-  fn := ⟨name, front1 cnW (tiny1 k) slowName C.fn.body⟩
+  fn := ⟨name, front1 cnW (tiny1 true c k) slowName C.fn.body⟩
   p := p
   theorem_ := thm
   sound := by
-    have e : ∀ x n, Fn2ND.run ⟨name, front1 cnW (tiny1 k) slowName C.fn.body⟩ x n = _ :=
-      fun x n => front1_eval cnW slowName (tiny1 k) C.fn.body _
+    have e : ∀ x n, Fn2ND.run ⟨name, front1 cnW (tiny1 true c k) slowName C.fn.body⟩ x n = _ :=
+      fun x n => front1_eval cnW slowName (tiny1 true c k) C.fn.body _
     refine ⟨fun x n hd => ?_, compoundnEnds_patch C.sound.2 fun x n => ?_⟩
     · rw [e]; split_ifs with h
-      · exact tiny1_close hp hk h.1 h.2
+      · exact tiny1_close hp hk hg h.1 h.2
       · exact (C.sound.1 x n hd).mono hC
     · rw [e]; split_ifs with h
       · exact .inr h.1
       · exact .inl rfl
   noFail x n := by
-    refine (front1_fails cnW slowName rfl (tiny1 k) (tiny1_nf hk.1) C.fn.body _).trans ?_
+    refine (front1_fails cnW slowName rfl (tiny1 true c k) (tiny1_nf hc hk.1) C.fn.body _).trans ?_
     split_ifs
     · rfl
     · exact C.noFail x n
@@ -95,19 +101,19 @@ def compoundnPN {k : Exp [.u64, .f64] (.tup [.f64, .u64])} {p : ℤ} (hk : Compo
 variable (hT : ddTabOK T = true) (hE : p0TabOK E = true) (hE' : ddExpOK E = true)
 
 def compoundnCR (name slowName thm : String) (C : CertifiedCompoundnCR) : CertifiedCompoundnCR where
-  fn := ⟨name, front1 cnW (tiny1 ((cnRed T).cr E)) slowName C.fn.body⟩
+  fn := ⟨name, front1 cnW (tiny1 false cnX ((cnRed T).cr E)) slowName C.fn.body⟩
   theorem_ := thm
   sound := by
-    have e : ∀ x n, Fn2ND.run ⟨name, front1 cnW (tiny1 ((cnRed T).cr E)) slowName C.fn.body⟩ x n = _ :=
+    have e : ∀ x n, Fn2ND.run ⟨name, front1 cnW (tiny1 false cnX ((cnRed T).cr E)) slowName C.fn.body⟩ x n = _ :=
       fun x n => front1_eval cnW slowName _ C.fn.body _
-    have hf : ∀ x n, Fn2ND.fails ⟨name, front1 cnW (tiny1 ((cnRed T).cr E)) slowName C.fn.body⟩ x n = _ :=
-      fun x n => front1_fails cnW slowName rfl _ (tiny1_nf ((cnRed T).cr_nf E)) C.fn.body _
+    have hf : ∀ x n, Fn2ND.fails ⟨name, front1 cnW (tiny1 false cnX ((cnRed T).cr E)) slowName C.fn.body⟩ x n = _ :=
+      fun x n => front1_fails cnW slowName rfl _ (tiny1_nf rfl ((cnRed T).cr_nf E)) C.fn.body _
     refine ⟨fun x n hd hF => ?_, compoundnEnds_patch C.sound.2.1 fun x n => ?_, fun x n h1 => ?_⟩
     · rw [hf] at hF; rw [e]
       split_ifs at hF ⊢ with h
-      · have := tiny1_spec (P := RN64) h.1 (Red.cr_spec (cnRed_ok hT) hE hE') (fun z X fz vz hX r =>
-          ⟨fun _ => ⟨fz, by rw [r, vz]⟩, fun g => absurd g (not_le.2 (rpow_lt_ovf (hX.le.trans (by norm_num))))⟩)
-          (fun _ => high_rn) (fun _ => low_rn) h.2
+      · have := tiny1_spec (P := RN64) h.1 (fun g => Red.cr_spec (cnRed_ok hT) hE hE' (cnG_of x n h.1 g)) (fun z X fz r hX =>
+          ⟨fun _ => ⟨fz, r.symm⟩, fun g => absurd g (not_le.2 hX)⟩)
+          (fun _ => high_rn) (fun _ => low_rn) (fun g => absurd g (by decide)) h.2
         rwa [cnRed_X (cnW_dom h.1).2.1] at this
       · exact C.sound.1 x n hd hF
     · rw [e]; split_ifs with h

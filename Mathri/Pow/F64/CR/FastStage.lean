@@ -154,8 +154,8 @@ theorem fsRun_spec {T E : List (BitVec 64)} (hT : ddTabOK T = true) (hE : p0TabO
   clear hr
   have hX : |val y * Real.logb 2 (val x) - val y * Real.logb 2 (val x)| ≤ 1 / 2 ^ 90 := by
     rw [sub_self, abs_zero]; positivity
-  have K := fk_spec hE hE' H fy y1 y2 hX fP a1 a2
-  have xb := fk_X H fy y1 y2 hX a1 a2
+  have K := fk_spec hE hE' H fy y1 y2 hX fP (a1.trans (by norm_num)) a2
+  have xb := fk_X H fy y1 y2 hX (a1.trans (by norm_num)) a2
   unfold fsE at h ⊢
   obtain ⟨r1, r2⟩ := fsEnd_spec ft a2 K h
   exact ⟨r1, r2, by linarith only [xb, a1]⟩
