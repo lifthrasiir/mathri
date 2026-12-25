@@ -724,6 +724,7 @@ public import Mathri.Atan2.F64.CR.AccSpec
 public import Mathri.Atan2.F64.CR.AccTab
 public import Mathri.Atan2.F64.CR.AccTheta
 public import Mathri.Atan2.F64.CR.AccThetaReal
+public import Mathri.Atan2.F64.CR.FarFails
 public import Mathri.Atan2.F64.CR.Fast
 public import Mathri.Atan2.F64.CR.Fn
 public import Mathri.Atan2.F64.CR.Inst
@@ -739,6 +740,7 @@ public import Mathri.Atan2.F64.CR.TinyRound
 public import Mathri.Atan2.F64.CR.ZData
 public import Mathri.Atan2.F64.CR.ZEnd
 public import Mathri.Atan2.F64.CR.ZFn
+public import Mathri.Atan2.F64.CR.ZFrame
 public import Mathri.Atan2.F64.CR.ZFront
 public import Mathri.Atan2.F64.CR.ZInst
 public import Mathri.Atan2.F64.CR.ZKFn
@@ -793,6 +795,7 @@ public import Mathri.Atan2.F64.P6.NoFma.Row
 public import Mathri.Atan2.F64.P6.Row
 public import Mathri.Atan2.F64.PnSpec
 public import Mathri.Atan2.F64.PnTail
+public import Mathri.Atan2.F64.Sem
 public import Mathri.Atan2.F64.Spec
 public import Mathri.Atan2.F64.Word
 public import Mathri.Atan2.Promise

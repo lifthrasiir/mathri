@@ -22,11 +22,11 @@ On an Apple M4, `|x|, |y| ≤ 1`, measured as in [timings.md](timings.md) with t
 | `mathri_atan2_in_x4` | 348 / 74.2<br>(342 / 74.3) | 436 / 108<br>(438 / 109) | 436 / 108<br>(436 / 109) | 435 / 108<br>(437 / 109) |
 | `mathri_atan2_in_x8` | 578 / 71.8<br>(590 / 73.1) | 688 / 85.9<br>(697 / 86.9) | 686 / 85.8<br>(698 / 86.9) | 687 / 86.0<br>(699 / 86.8) |
 
-**To be measured again on the M4**: with FMA, the rows of `_p0`, of `_in` and of `_cr` in the directed modes, scalar and SPMD, are of the programs before the present ones (below). `_p3` and `_p6` have not been measured there. Without FMA every row is of the programs before.
+**To be measured again on the M4**: with FMA, the rows of `_p0`, of `_in` and of `_cr`, scalar and SPMD, are of the programs before the present ones (below). `_p3` and `_p6` have not been measured there. Without FMA every row is of the programs before.
 
 ### On a cloud x86 machine
 
-The present scalar `_cr` with FMA beside the program before it, in round-to-nearest, **nanoseconds** (not cycles), latency / throughput. These are of a shared virtual machine (Intel Xeon at 2.3 GHz, no cycle counter), not of the M4: compare them with each other only. `tools/bench_table.sh` with its inputs, Clang 18.1, `-O3 -march=native`, the minimum of five runs, which on this machine differ by up to 2.2 times.
+The first two-stage scalar `_cr` with FMA (the present one is as fast, below) beside the program before it, in round-to-nearest, **nanoseconds** (not cycles), latency / throughput. These are of a shared virtual machine (Intel Xeon at 2.3 GHz, no cycle counter), not of the M4: compare them with each other only. `tools/bench_table.sh` with its inputs, Clang 18.1, `-O3 -march=native`, the minimum of five runs, which on this machine differ by up to 2.2 times.
 
 | Function | CORE-MATH | `_cr`, before | `_cr` |
 |---|---|---|---|
@@ -42,7 +42,7 @@ On x86-64 with AVX-512 (Xeon at 2.1 GHz, clang 18, `-O3 -march=native`; ticks of
 | `_p12` | 50.4/17.7 → 35.1/9.7 | 53.6/12.6 → 42.0/7.9 | 53.4/6.4 → 51.0/4.1 | 65.8/4.3 → 62.1/3.0 |
 | `_p27` | 49.5/14.9 → 35.1/9.7 | 52.8/11.9 → 42.0/7.9 | 52.7/6.1 → 50.9/4.2 | 66.2/4.1 → 62.1/3.0 |
 | `_in` | 100.2/58.1 → 58.0/32.6 | 138.0/54.7 → 82.4/27.2 | 172.3/36.8 → 119.7/20.2 | 278.6/30.6 → 180.1/17.0 |
-| `_cr` | 52.2/24.1 → 51.2/23.3 | 104.8/32.2 → 102.1/31.5 | 116.0/18.9 → 115.8/18.9 | 178.2/15.8 → 172.2/15.2 |
+| `_cr` | 54.2/24.7 → 55.3/25.9 | 108.0/33.5 → 69.4/21.2 | 123.4/20.7 → 97.8/14.9 | 194.7/17.2 → 155.8/13.9 |
 | `_cr` in RD | 118.6/81.4 → 69.3/57.4 | 159.0/60.8 → 96.1/31.7 | 198.5/41.0 → 137.1/22.9 | 283.1/31.0 → 197.6/19.2 |
 
 Without FMA, on the same machine with `-O3 -march=x86-64-v2`, before → present:
@@ -54,10 +54,8 @@ Without FMA, on the same machine with `-O3 -march=x86-64-v2`, before → present
 | `_p6` | 72.0/28.5 → 44.1/11.7 | 100.7/31.2 → 53.0/12.5 |
 | `_p12` | 71.1/27.9 → 42.9/12.1 | 95.2/30.7 → 52.2/11.9 |
 | `_p27` | 73.3/28.7 → 42.8/11.4 | 97.8/30.6 → 53.8/12.2 |
-| `_cr` | 91.8/50.5 → 64.4/33.8 | 122.5/44.4 → 80.1/27.9 |
-| `_in` | 109.8/64.3 → 72.0/43.5 | 166.9/71.6 → 99.5/38.2 |
-
-The SPMD versions of `_cr` with FMA run the program before, at its speed.
+| `_cr` | 94.7/52.9 → 67.5/35.3 | 123.1/45.7 → 77.0/26.6 |
+| `_in` | 113.3/67.1 → 76.1/43.3 | 178.0/76.8 → 94.9/35.8 |
 
 ## Programs
 
@@ -107,14 +105,14 @@ The bound (`Mathri.Atan2.Row.kerP_close`) takes two cases. In the row of the cen
 
 ### The frame
 
-`_p0`, the `_pN` on the rows and `_in`, and those of `atan2pi`, share the frame `Mathri.Atan2.flatIR` (`Mathri/Atan2/F64/Flat.lean`):
+`_p0`, the `_pN` on the rows, `_in` and `_cr`, and those of `atan2pi`, share the frame `Mathri.Atan2.flatIR` (`Mathri/Atan2/F64/Flat.lean`):
 
     lo, hi = the words of the smaller and the larger magnitude
     56·2^52 ≤ hi < 2047·2^52 and hi - lo ≤ 55·2^52:   the kernel, on the words less k,
                                                       k = the exponent of hi less that of 1/2
     otherwise:                                        rest
 
-Subtracting `k` from the words scales both operands by the same power of two, exactly, and leaves the angle alone (`flat_near`), so the kernels never see a large or a small operand. `rest` is inline: the constant of the quadrant or the tiny branch when the larger operand is at least `2^-967` (`farIR`, `Far.lean`; `farInIR` for `_in`), and the whole former program for what is left. It is proved to compute what the former program computes there (`farIR_atan2`), so its proof is that program's. The frame matters for operands spread over the whole format, whose quotients are mostly far: a cold call instead, which SPMD code makes once for each lane, is much slower there.
+Subtracting `k` from the words scales both operands by the same power of two, exactly, and leaves the angle alone (`flat_near`), so the kernels never see a large or a small operand. `rest` is inline, but in the scalar `_cr` with FMA: the constant of the quadrant or the tiny branch when the larger operand is at least `2^-967` (`farIR`, `Far.lean`; `farInIR` for `_in`), and the whole former program for what is left. It is proved to compute what the former program computes there (`farIR_atan2`), so its proof is that program's. The frame matters for operands spread over the whole format, whose quotients are mostly far: a cold call instead, which SPMD code makes once for each lane, is much slower there (`atan2_cr_x4` took 2.3 times as long with one). For a scalar the call costs little, and saves the registers that the inlined program makes the function keep on the way to the kernel: in the scalar `_cr` with FMA it is worth a tenth of the throughput, elsewhere nothing.
 
 The former `mathri_atan2_p3`, and `mathri_atan2_p12` and `mathri_atan2_p27` (`Mathri/Atan2/F64/P{3,12,27}/Inst.lean`), are within `2^3`, `2^12` and `2^27` ulp with no axiom. They share the p0 shell and tiny branch. Their tail (`a2TailPn` in `Mathri/Atan2/F64/PnTail.lean`) runs on one path with selects, which the SPMD versions run too:
 
@@ -150,14 +148,14 @@ Without FMA the rows serve too: `mathri_atan2_p4`, with the polynomial of `_p3`,
 
 ### The two-stage program
 
-`mathri_atan2_cr` with FMA in scalar code, and without FMA in scalar and SPMD code (`Mathri.Atan2.F64.CR.ZInst.atan2_cr`, `atan2_crNoFma`), puts a first stage with the test of `atan_cr` ([atan.md](atan.md#the-two-stage-programs-with-fma)) in front of this program. It covers `|x|` and `|y|` in `[2^-511, 2^513)` with a quotient of at least about `2^-54`; the rest, and an input that fails the test, take a cold call of the program above. The range is one comparison, as pairs outside it are common among operands spread over the whole format.
+`mathri_atan2_cr`, scalar and SPMD, with FMA and without (`Mathri.Atan2.F64.CR.ZInst`), puts a first stage with the test of `atan_cr` ([atan.md](atan.md#the-two-stage-programs-with-fma)) in front of this program, in [the frame](#the-frame) (`Mathri.Atan2.z2CrFn`, `CR/ZFrame.lean`). An input that fails the test takes a cold function: the far quotients of the frame, and the program above for the rest. Outside the frame the scalar version with FMA (`atan2_cr`) calls the same function; the SPMD versions (`atan2_crV`) and those without FMA (`atan2_crNoFma`) have it inline.
 
 The table point comes from the words of the operands, so the only divisions are two by the same denominator, side by side (`ZLog.lean`):
 
     lg w = w/2^42 + corr[w/2^45 mod 128]                    ≈ 1024·(log2 + 1023), within 3
-    j = min((|lg|y| - lg|x|| + 16)/32, 225),  t ≈ 2^(-j/32)
+    j = min((lg B - lg A + 16)/32, 225),  t ≈ 2^(-j/32)
 
-With `A` the smaller and `B` the larger of `|x|`, `|y|`, and `Q = A/B`, `|Q - t| ≤ t/65`; the kernel checks `corr` on 1024th powers of the 1024 leading parts of a significand. Row 225 holds `t = 0`, for `Q ≤ 1/128`. The reduction then works on the operands (`ZRed.lean`, `ZQuot.lean`):
+The frame has `A`, the smaller of `|x|` and `|y|`, and `B`, the larger, as words, so no absolute value and no second selection is needed. With `Q = A/B`, `|Q - t| ≤ t/65`; the kernel checks `corr` on 1024th powers of the 1024 leading parts of a significand. Row 225 holds `t = 0`, for `Q ≤ 1/128`. The reduction then works on the operands (`ZRed.lean`, `ZQuot.lean`):
 
     arctan Q = arctan t + arctan h,   h = (A - t·B)/(B + t·A)
 

@@ -164,7 +164,7 @@ private theorem z2_flipW {w : BitVec 64} (fw : Fin64 (d64 w.toNat)) (s : Bool) :
 
 /-! ## The index -/
 
-private theorem z2_LW {w : BitVec 64} (hw : w.toNat < 2 ^ 63) : (z2LW z2Corr w).toNat = z2Lg w.toNat := by
+theorem z2_LW {w : BitVec 64} (hw : w.toNat < 2 ^ 63) : (z2LW w).toNat = z2Lg w.toNat := by
   unfold z2LW z2Lg z2At
   have e : ((w >>> 45).setWidth 32).toNat % z2Corr.length = w.toNat / 2 ^ 45 % 128 := by
     rw [show z2Corr.length = 128 from rfl, BitVec.toNat_setWidth, BitVec.toNat_ushiftRight,
@@ -174,30 +174,42 @@ private theorem z2_LW {w : BitVec 64} (hw : w.toNat < 2 ^ 63) : (z2LW z2Corr w).
   have := z2Corr_le (w.toNat / 2 ^ 45 % 128) (Nat.mod_lt _ (by norm_num))
   omega
 
-private theorem z2_DW {wx wy : BitVec 64} (hx : wx.toNat < 2 ^ 63) (hy : wy.toNat < 2 ^ 63) :
-    (z2DW z2Corr wx wy).toNat = z2D wx.toNat wy.toNat := by
-  unfold z2DW z2D
-  dsimp only
-  have lx := z2_LW hx
-  have ly := z2_LW hy
-  rw [lx, ly]
-  by_cases h : z2Lg wy.toNat < z2Lg wx.toNat
-  · rw [ite_eq_left (decide_eq_true h), ite_eq_right (not_le.2 h), BitVec.toNat_sub_of_le
-      (by rw [BitVec.le_def, lx, ly]; exact h.le), lx, ly]
-  · rw [ite_eq_right (by simpa using h), ite_eq_left (not_lt.1 h), BitVec.toNat_sub_of_le
-      (by rw [BitVec.le_def, lx, ly]; exact not_lt.1 h), lx, ly]
+private theorem z2_lg_lt {w : ℕ} (hw : w < 2 ^ 63) : z2Lg w < 2 ^ 22 := by
+  have := z2Corr_le (w / 2 ^ 45 % 128) (Nat.mod_lt _ (by norm_num))
+  unfold z2Lg; omega
 
-private theorem z2_JW {d : BitVec 64} (hd : d.toNat < 55296) :
-    (z2JW d).toNat = 4 * min ((d.toNat + 16) / 32) 225 := by
-  have e : ((d + 16#64) >>> 5).toNat = (d.toNat + 16) / 32 := by
+private theorem z2_JW {d : BitVec 64} {n : ℕ} (hn : n < 2 ^ 22)
+    (hd : d.toNat = n ∨ n = 0 ∧ 2 ^ 64 - 6 ≤ d.toNat) :
+    (z2JW d).toNat = 4 * min ((n + 16) / 32) 225 := by
+  have e : ((d + 16#64) >>> 5).toNat = (n + 16) / 32 := by
     rw [BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow, BitVec.toNat_add, BitVec.toNat_ofNat]
     omega
   unfold z2JW
   dsimp only
   rw [e, BitVec.toNat_shiftLeft, Nat.shiftLeft_eq, show (225#64).toNat = 225 from rfl]
-  by_cases h : (d.toNat + 16) / 32 < 225
+  by_cases h : (n + 16) / 32 < 225
   · rw [ite_eq_left (decide_eq_true h), e]; omega
   · rw [ite_eq_right (by simpa using h), show (225#64).toNat = 225 from rfl]; omega
+
+/-- **The row** of the magnitudes `lo ≤ hi`. -/
+private theorem z2_Idx {lo hi : BitVec 64} (h1 : lo.toNat < 2 ^ 63) (h2 : hi.toNat < 2 ^ 63)
+    (h : wordAbs lo.toNat ≤ wordAbs hi.toNat) :
+    (z2Idx lo hi).toNat = 4 * min ((z2D lo.toNat hi.toNat + 16) / 32) 225 := by
+  have m := z2_lg_le h
+  have l1 := z2_lg_lt h1
+  have l2 := z2_lg_lt h2
+  have k1 := z2_LW h1
+  have k2 := z2_LW h2
+  unfold z2Idx
+  refine z2_JW (n := z2D lo.toNat hi.toNat) (by unfold z2D; omega) ?_
+  rw [BitVec.toNat_sub, k1, k2]
+  unfold z2D
+  omega
+
+/-- The distance of the logarithms, from that of the words. -/
+private theorem z2_D_le {lo hi : ℕ} (h : hi ≤ lo + 55 * 2 ^ 52) : z2D lo hi ≤ 57343 := by
+  have := z2Corr_le (hi / 2 ^ 45 % 128) (Nat.mod_lt _ (by norm_num))
+  unfold z2D z2Lg; omega
 
 private theorem z2_At {T : List (BitVec 64)} (hT : T.length = 1024) {i : BitVec 64} {n : ℕ}
     (hi : i.toNat = n) (hn : n < 1024) : z2At T i = T.getD n 0 := by
@@ -244,25 +256,16 @@ private theorem z2_word {x : Binary64} (hx : Fin64 x) (h0 : val x ≠ 0)
 
 /-- **The arguments**: in the first stage's range the kernel gets those of `κ·atan2(y, x)`. -/
 theorem z2_arg {W : Z2W} {κ : ℝ} (hI : Z2Inst W κ) {y x : Binary64} (hy : Fin64 y) (hx : Fin64 x)
-    (hy0 : val y ≠ 0) (hx0 : val x ≠ 0) (hin : z2In z2Corr (absW x) (absW y)) :
+    (hy0 : val y ≠ 0) (hx0 : val x ≠ 0) (hin : z2In y x) :
     ∃ (σ Cs : ℝ) (t h l c cl as bs a b : Binary64),
       Z2Arg κ σ Cs (κ * atan2R (val y) (val x)) t h l c cl as bs a b ∧
-        ∀ K, z2SL z2Corr W K y x = K t h l c cl as bs a b := by
-  obtain ⟨h1, h2⟩ := hin
-  rw [BitVec.toNat_or] at h1
-  obtain ⟨x1, x2, fX, vX, wX, xlo, xhi, xs⟩ := z2_word hx hx0 (Nat.left_le_or.trans_lt h1)
-  obtain ⟨y1, y2, fY, vY, wY, ylo, yhi, ys⟩ := z2_word hy hy0 (Nat.right_le_or.trans_lt h1)
+        ∀ K, z2SL W K y x = K t h l c cl as bs a b := by
+  obtain ⟨h1, h1', h2⟩ := hin
+  obtain ⟨x1, x2, fX, vX, wX, xlo, xhi, xs⟩ := z2_word hx hx0 h1
+  obtain ⟨y1, y2, fY, vY, wY, ylo, yhi, ys⟩ := z2_word hy hy0 h1'
   have x63 : (absW x).toNat < 2 ^ 63 := by omega
   have y63 : (absW y).toNat < 2 ^ 63 := by omega
-  rw [z2_DW x63 y63] at h2
-  have hD := z2_DW x63 y63
-  have hJ := z2_JW (d := z2DW z2Corr (absW x) (absW y)) (by rw [hD]; exact h2)
-  rw [hD] at hJ
-  set j := min ((z2D (absW x).toNat (absW y).toNat + 16) / 32) 225 with hj
-  have hj1 : j ≤ 225 := min_le_right _ _
   have hg := z2_gt x63 y63
-  have hlt : d64 (absW x).toNat < d64 (absW y).toNat ↔ |val x| < |val y| := by
-    rw [lt_iff fX fY, vX, vY]
   have hwlt : (absW x).toNat < (absW y).toNat ↔ |val x| < |val y| := by
     constructor
     · intro h; have := w64_lt h y2; rwa [vX, vY] at this
@@ -272,8 +275,6 @@ theorem z2_arg {W : Z2W} {κ : ℝ} (hI : Z2Inst W κ) {y x : Binary64} (hy : Fi
       · rw [wX, wY, hc] at h; exact absurd h (lt_irrefl _)
   set gt := decide ((absW x).toNat < (absW y).toNat) with hgt
   have hgt' : gt = true ↔ |val x| < |val y| := by rw [hgt, decide_eq_true_iff]; exact hwlt
-  have hlt' : decide (d64 (absW x).toNat < d64 (absW y).toNat) = gt := by
-    rw [hgt]; exact decide_eq_decide.2 (hlt.trans hwlt.symm)
   set nx := decide (2 ^ 63 ≤ (bits64 x).toNat) with hnx
   set ny := decide (2 ^ 63 ≤ (bits64 y).toNat) with hny
   obtain ⟨q1, q2, q3, q4⟩ := z2_quad (by linarith only [hI.κ0]) hI.κ1 hy0 hx0 xs ys hgt'
@@ -282,12 +283,16 @@ theorem z2_arg {W : Z2W} {κ : ℝ} (hI : Z2Inst W κ) {y x : Binary64} (hy : Fi
   have hX := abs_pos.2 hx0
   have hY := abs_pos.2 hy0
   -- the smaller and the larger
-  obtain ⟨a, ha⟩ : ∃ a, a = if gt = true then d64 (absW x).toNat else d64 (absW y).toNat := ⟨_, rfl⟩
-  obtain ⟨b, hb⟩ : ∃ b, b = if gt = true then d64 (absW y).toNat else d64 (absW x).toNat := ⟨_, rfl⟩
-  have fa : Fin64 a := by rw [ha]; split_ifs <;> assumption
-  have fb : Fin64 b := by rw [hb]; split_ifs <;> assumption
-  have va : val a = if gt = true then |val x| else |val y| := by rw [ha]; split_ifs <;> assumption
-  have vb : val b = if gt = true then |val y| else |val x| := by rw [hb]; split_ifs <;> assumption
+  have elo : flatLo y x = if gt = true then absW x else absW y := by
+    unfold flatLo; rw [hgt]; simp only [decide_eq_true_eq]
+  have ehi : flatHi y x = if gt = true then absW y else absW x := by
+    unfold flatHi; rw [hgt]; simp only [decide_eq_true_eq]
+  obtain ⟨a, ha⟩ : ∃ a, a = d64 (flatLo y x).toNat := ⟨_, rfl⟩
+  obtain ⟨b, hb⟩ : ∃ b, b = d64 (flatHi y x).toNat := ⟨_, rfl⟩
+  have fa : Fin64 a := by rw [ha, elo]; split_ifs <;> assumption
+  have fb : Fin64 b := by rw [hb, ehi]; split_ifs <;> assumption
+  have va : val a = if gt = true then |val x| else |val y| := by rw [ha, elo]; split_ifs <;> assumption
+  have vb : val b = if gt = true then |val y| else |val x| := by rw [hb, ehi]; split_ifs <;> assumption
   have a0 : 0 < val a := by rw [va]; split_ifs <;> assumption
   have ab : val a ≤ val b := by
     rw [va, vb]; split_ifs with h
@@ -296,15 +301,15 @@ theorem z2_arg {W : Z2W} {κ : ℝ} (hI : Z2Inst W κ) {y x : Binary64} (hy : Fi
   have b0 : 1 / 2 ^ 600 ≤ val b := by rw [vb]; split_ifs <;> assumption
   have b1 : val b ≤ 2 ^ 600 := by rw [vb]; split_ifs <;> assumption
   -- the quotient and the row
-  obtain ⟨wa, wb, ea, eb, eD⟩ : ∃ wa wb, val a = wordAbs wa ∧ val b = wordAbs wb ∧
-      z2D wa wb = z2D (absW x).toNat (absW y).toNat := by
-    cases hc : gt
-    · exact ⟨(absW y).toNat, (absW x).toNat, by rw [va, hc]; exact wY, by rw [vb, hc]; exact wX,
-        z2D_comm _ _⟩
-    · exact ⟨(absW x).toNat, (absW y).toNat, by rw [va, hc]; exact wX, by rw [vb, hc]; exact wY, rfl⟩
-  have hab : wordAbs wa ≤ wordAbs wb := by rw [← ea, ← eb]; exact ab
+  have ea : val a = wordAbs (flatLo y x).toNat := by rw [va, elo]; split_ifs <;> assumption
+  have eb : val b = wordAbs (flatHi y x).toNat := by rw [vb, ehi]; split_ifs <;> assumption
+  have hab : wordAbs (flatLo y x).toNat ≤ wordAbs (flatHi y x).toNat := by rw [← ea, ← eb]; exact ab
+  have hD := z2_D_le h2
   have hq0 : 1 / 2 ^ 60 ≤ val a / val b := by
-    rw [ea, eb]; exact z2_low hab rfl (by rw [eD]; omega)
+    rw [ea, eb]; exact z2_low hab rfl (by omega)
+  have hJ := z2_Idx (by rw [elo]; split_ifs <;> assumption) (by rw [ehi]; split_ifs <;> assumption) hab
+  set j := min ((z2D (flatLo y x).toNat (flatHi y x).toNat + 16) / 32) 225 with hj
+  have hj1 : j ≤ 225 := min_le_right _ _
   obtain ⟨ft, fh, fl, t, h, l, vt, vh, vl, hg24, hr⟩ := hI.row j (by omega)
   obtain ⟨fh', vh'⟩ := z2_flipW fh (nx ^^ ny ^^ gt)
   obtain ⟨fl', vl'⟩ := z2_flipW fl (nx ^^ ny ^^ gt)
@@ -324,21 +329,23 @@ theorem z2_arg {W : Z2W} {κ : ℝ} (hI : Z2Inst W κ) {y x : Binary64} (hy : Fi
     rcases hr with ⟨hj2, t0, t1, r1, r2, r3, r4, r5⟩ | ⟨hj2, t0, r1, r2⟩
     · right
       refine ⟨z2_t_lo t0 hj2 r1, t1, ?_, ?_, ?_⟩
-      · rw [ea, eb]; exact z2_near hab (by rw [eD]; omega) t0 r1 r2
+      · rw [ea, eb]; exact z2_near hab (by omega) t0 r1 r2
       · rw [show z2σ nx ny gt * h + z2σ nx ny gt * l - z2σ nx ny gt * (κ * Real.arctan t) =
           z2σ nx ny gt * (h + l - κ * Real.arctan t) by ring, hσa]
         exact r5
       · rw [hσa, hσa, abs_of_pos r3]; exact r4
     · left
       refine ⟨t0, by rw [r1, mul_zero], by rw [r2, mul_zero], ?_⟩
-      rw [ea, eb]; exact z2_far hab rfl (by rw [eD]; omega)
+      rw [ea, eb]; exact z2_far hab rfl (by omega)
   · unfold z2SL z2Body
     dsimp only
-    have i1 : (z2JW (z2DW z2Corr (absW x) (absW y)) + 1#64).toNat = 4 * j + 1 := by
+    have i1 : (z2Idx (flatLo y x) (flatHi y x) + 1#64).toNat = 4 * j + 1 := by
       rw [BitVec.toNat_add, hJ, show (1#64).toNat = 1 from rfl]; omega
-    have i2 : (z2JW (z2DW z2Corr (absW x) (absW y)) + 2#64).toNat = 4 * j + 2 := by
+    have i2 : (z2Idx (flatLo y x) (flatHi y x) + 2#64).toNat = 4 * j + 2 := by
       rw [BitVec.toNat_add, hJ, show (2#64).toNat = 2 from rfl]; omega
-    rw [hsg, hlt', ← ha, ← hb, z2_At hI.len hJ (by omega), z2_At hI.len i1 (by omega),
+    rw [hsg, ← ha, ← hb, show flatLo y x ^^^ _ = bits64 a ^^^ _ by rw [ha, bits_d64],
+      show flatHi y x ^^^ _ = bits64 b ^^^ _ by rw [hb, bits_d64],
+      z2_At hI.len hJ (by omega), z2_At hI.len i1 (by omega),
       z2_At hI.len i2 (by omega)]
     unfold z2At
     rw [hI.lenC, hI.lenCl, hqi]

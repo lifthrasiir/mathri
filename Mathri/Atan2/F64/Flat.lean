@@ -38,8 +38,8 @@ def flatT (lo hi : BitVec 64) : BitVec 64 :=
 /-- What the exponents lose: that of `hi` becomes that of `1/2`. -/
 def flatK (hi : BitVec 64) : BitVec 64 := ((hi >>> 52) <<< 52) - 0x3fe0000000000000#64
 
-/-- `near` below `k`, or `rest`, on `[x, y]`. -/
-def flatIR {τ : Ty} (near : Exp FlatK τ) (rest : Exp Flat τ) : Exp [.f64, .f64] τ :=
+/-- The words, on `[x, y]`. -/
+def flatLetsIR {τ : Ty} (b : Exp Flat τ) : Exp [.f64, .f64] τ :=
   -- [uy, x, y], [ux, uy, x, y], [ay, ux, uy, x, y], [ax, ay, ux, uy, x, y]
   .let_ (.bits64 (v# 1))
   (.let_ (.bits64 (v# 1))
@@ -48,12 +48,15 @@ def flatIR {τ : Ty} (near : Exp FlatK τ) (rest : Exp Flat τ) : Exp [.f64, .f6
   -- [inv, …], [lo, inv, …], [hi, lo, inv, …]
   (.let_ (.ult (v# 0) (v# 1))
   (.let_ (.ite (v# 0) (v# 1) (v# 2))
-  (.let_ (.ite (v# 1) (v# 3) (v# 2))
-  (.ite (.expect (.ult (.or (.or (.isub (v# 0) (.word 0x0380000000000000#64))
+  (.let_ (.ite (v# 1) (v# 3) (v# 2)) b))))))
+
+/-- `near` below `k`, or `rest`, on `[x, y]`. -/
+def flatIR {τ : Ty} (near : Exp FlatK τ) (rest : Exp Flat τ) : Exp [.f64, .f64] τ :=
+  flatLetsIR (.ite (.expect (.ult (.or (.or (.isub (v# 0) (.word 0x0380000000000000#64))
         (.isub (.word 0x7fefffffffffffff#64) (v# 0)))
         (.isub (.word 0x0370000000000000#64) (.isub (v# 0) (v# 1)))) (.word 0x8000000000000000#64)) true)
     (.let_ (.isub (.shl (.shr (v# 0) 52) 52) (.word 0x3fe0000000000000#64)) near)
-    rest)))))))
+    rest)
 
 /-- The words of the smaller and the larger magnitude. -/
 def flatLo (y x : Binary64) : BitVec 64 := if (absW x).toNat < (absW y).toNat then absW x else absW y
@@ -70,7 +73,7 @@ theorem flatIR_eval {τ : Ty} (near : Exp FlatK τ) (rest : Exp Flat τ) (y x : 
         near.eval (.cons (flatK (flatHi y x)) (flatEnv y x))
       else rest.eval (flatEnv y x) := by
   unfold Exp.eval flatEnv flatLo flatHi flatT flatK
-  simp only [flatIR, Exp.evalP, Env.get, decide_eq_true_eq]
+  simp only [flatIR, flatLetsIR, Exp.evalP, Env.get, decide_eq_true_eq]
 
 /-- The program `S`, inlined. -/
 def restIR {τ : Ty} (S : Exp [.f64, .f64] τ) (name : String) : Exp Flat τ :=
@@ -80,6 +83,10 @@ theorem restIR_eval {τ : Ty} (S : Exp [.f64, .f64] τ) (name : String) (y x : B
     (restIR S name).eval (flatEnv y x) = S.eval (.cons x (.cons y .nil)) := rfl
 
 /-! ## The scaling -/
+
+theorem bits_d64 (w : BitVec 64) : bits64 (d64 w.toNat) = w := by
+  apply BitVec.eq_of_toNat_eq
+  rw [sp64_bits, toNatBits_ofNatBits_lt _ w.isLt]
 
 theorem clear_or {a b : BitVec 64} (h : (a ||| b).toNat < (0x8000000000000000#64).toNat) :
     a.toNat < (0x8000000000000000#64).toNat ∧ b.toNat < (0x8000000000000000#64).toNat := by

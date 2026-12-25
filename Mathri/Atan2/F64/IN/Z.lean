@@ -33,8 +33,8 @@ def cert (fm : Bool) (theorem_ : String) : CertifiedAtan2In where
   theorem_ := theorem_
   sound := by
     refine spec64In_of (fun y x => ?_) (Inst.cert fm theorem_).sound
-    have h := z2InFn_cases CR.ZInst.inst (atan2ZKIR_ok _ fm) (CR.ZInst.ker fm) (Inst.cert fm theorem_).fn
-      (rest_ok fm) (if fm then "atan2_in_slow" else "atan2_in_slow_nf") "mathri_atan2_in" y x
+    have h := z2InFn_cases CR.ZInst.inst (atan2ZKIR_ok _ fm) (CR.ZInst.kfail fm) (CR.ZInst.ker fm)
+      (Inst.cert fm theorem_).fn (rest_ok fm) (if fm then "atan2_in_slow" else "atan2_in_slow_nf") "mathri_atan2_in" y x
     rwa [one_mul] at h
 
 /-- `mathri_atan2_in` with FMA. -/

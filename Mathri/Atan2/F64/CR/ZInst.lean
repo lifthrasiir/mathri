@@ -1,13 +1,17 @@
 /-
-The correctly rounded binary64 `atan2` in two stages, with FMA and without (`…NoFma`): `mathri_atan2_cr`, the first stage
-`Mathri.Atan2.atan2ZK` on the rows of `Mathri.Atan2.F64.CR.ZData` with its test after the result, and
-the program of `Mathri.Atan2.F64.CR.Inst` (axiom `Mathri.TMD.atan2_tmd`), a cold call, on a rejected
-input and outside the first stage's range. As that program, it can fail: `exact` rests on no axiom.
+The correctly rounded binary64 `atan2` in two stages, with FMA and without (`…NoFma`): `mathri_atan2_cr`,
+the first stage `Mathri.Atan2.atan2ZK` on the rows of `Mathri.Atan2.F64.CR.ZData` in the frame of
+`Mathri.Atan2.z2CrFn`. The program of `Mathri.Atan2.F64.CR.Inst` (axiom `Mathri.TMD.atan2_tmd`) takes the
+inputs the rounding test rejects and those outside the frame, but for the far quotients (`rest`), in a
+cold function; `atan2_crV`, for the lanes of a vector, and the FMA-free program have the latter inline.
+As that program, it can fail: `exact` rests on no axiom.
 -/
 module
 
 public import Mathri.Atan2.F64.CR.Inst
-public import Mathri.Atan2.F64.CR.ZSpec
+public import Mathri.Atan2.F64.CR.ZFrame
+public import Mathri.Atan2.F64.Far
+import Mathri.Atan2.F64.CR.FarFails
 public import Mathri.Atan2.F64.CR.ZData
 import Mathri.Atan.F64.SpecWord
 import Mathri.Atan.F64.CR.FastInst
@@ -86,33 +90,54 @@ theorem kfail (fm : Bool) (Γ : List Ty) :
     (atan2ZKIR Mathri.Atan.F64.CR.FastData.W fm (Γ := Γ)).hasFail = false := by
   cases fm <;> rfl
 
-theorem exact_ {c : CertifiedAtan2CR} {fm : Bool} {name cold : String} {y x : Binary64}
-    (hf : (⟨name, atan2ZIR z2Corr W (atan2ZKIR Mathri.Atan.F64.CR.FastData.W fm) cold c.fn.body fm⟩ :
-      Fn2D).fails y x = false) (hy : Fin64 y) (hx : Fin64 x) (hy0 : val y ≠ 0) (hx0 : val x ≠ 0) :
-    Fin64 ((⟨name, atan2ZIR z2Corr W (atan2ZKIR Mathri.Atan.F64.CR.FastData.W fm) cold c.fn.body fm⟩ :
-        Fn2D).run y x) ∧
-      val ((⟨name, atan2ZIR z2Corr W (atan2ZKIR Mathri.Atan.F64.CR.FastData.W fm) cold c.fn.body fm⟩ :
-        Fn2D).run y x) = Formats.BinaryInterchange.Model.roundAt fmt (atan2R (val y) (val x)) := by
-  have := z2_exact (fm := fm) (name' := c.fn.name) (rest := c.fn.body) inst (atan2ZKIR_ok _ fm) (kfail fm) (ker fm)
-    hy hx hy0 hx0 (fun h => by rw [one_mul]; exact c.exact y x h hy hx hy0 hx0) hf
+/-- The far quotients, and `Mathri.Atan2.F64.CR.Inst` inline for the rest. -/
+def rest (fm : Bool) : Exp Flat .f64 :=
+  farIR wPI2h wPIh a2TinyIR (Inst.fn fm).body (if fm then "atan2_rest" else "atan2_rest_nf")
+
+theorem rest_run (fm : Bool) (y x : Binary64) :
+    (rest fm).eval (flatEnv y x) = (Inst.fn fm).run y x :=
+  farIR_atan2 (a2TinyIR_ok _) (a2TailCRIR_ok _ _ Inst.accWBody) _ _ y x
+
+theorem rest_fails (fm : Bool) (y x : Binary64) :
+    (rest fm).failsP (fun w => ExecFloat.Binary.ofNatBits w) (flatEnv y x) =
+      (Inst.fn fm).fails y x :=
+  farIR_fails (tnB := fun _ _ => false) (fun _ _ _ => Inst.tiny_nf _)
+    (fun y x => atan2Fn_fails Inst.tiny_nf (a2TailCRIR_fails _ _ Inst.accWBody Inst.accWBody_nf) _ y x) _ y x
+
+/-- The two-stage function; `inl` for the lanes of a vector (`Mathri.Atan2.z2CrFn`). -/
+def fn (fm inl : Bool) : Fn2D :=
+  z2CrFn W (atan2ZKIR Mathri.Atan.F64.CR.FastData.W fm) fm inl (rest fm)
+    (if fm then "atan2_slow" else "atan2_slow_nf") "mathri_atan2_cr"
+
+theorem nofail (fm inl : Bool) (y x : Binary64) : (fn fm inl).fails y x = false :=
+  z2Cr_nofail inst (atan2ZKIR_ok _ fm) (kfail fm) (ker fm) fm inl (rest_run fm) (rest_fails fm) _ _
+    (Inst.cert fm "").noFail y x
+
+theorem exact_ {fm inl : Bool} {y x : Binary64} (hf : (fn fm inl).fails y x = false) (hy : Fin64 y)
+    (hx : Fin64 x) (hy0 : val y ≠ 0) (hx0 : val x ≠ 0) :
+    Fin64 ((fn fm inl).run y x) ∧
+      val ((fn fm inl).run y x) = Formats.BinaryInterchange.Model.roundAt fmt (atan2R (val y) (val x)) := by
+  have := z2Cr_exact inst (atan2ZKIR_ok _ fm) (kfail fm) (ker fm) fm inl (rest_run fm) (rest_fails fm) _ _
+    (fun h => by rw [one_mul]; exact Inst.fn_exact h hy hx hy0 hx0) hf
   rwa [one_mul] at this
 
-/-- The two-stage function around a correctly rounded one. -/
-def cert (fm : Bool) (c : CertifiedAtan2CR) (theorem_ : String) : CertifiedAtan2CR where
-  fn := ⟨"mathri_atan2_cr", atan2ZIR z2Corr W (atan2ZKIR Mathri.Atan.F64.CR.FastData.W fm)
-    (if fm then "atan2_rest" else "atan2_rest_nf") c.fn.body fm⟩
+/-- The certificate of `mathri_atan2_cr` with or without FMA. -/
+def cert (fm inl : Bool) (theorem_ : String) : CertifiedAtan2CR where
+  fn := fn fm inl
   theorem_ := theorem_
-  sound := ⟨fun _ _ hy hx hy0 hx0 => exact_ (z2_nofail (fm := fm) (name' := c.fn.name) (atan2ZKIR_ok _ fm)
-      (kfail fm) c.noFail _ _) hy hx hy0 hx0,
-    z2_ends (fm := fm) (name' := c.fn.name) (atan2ZKIR_ok _ fm) (kfail fm) c.sound.2⟩
-  noFail := z2_nofail (fm := fm) (name' := c.fn.name) (atan2ZKIR_ok _ fm) (kfail fm) c.noFail
+  sound := ⟨fun y x hy hx hy0 hx0 => exact_ (nofail fm inl y x) hy hx hy0 hx0,
+    z2Cr_ends inst (atan2ZKIR_ok _ fm) (kfail fm) (ker fm) fm inl (rest_run fm) (rest_fails fm) _ _
+      (Inst.cert fm "").sound.2⟩
+  noFail := nofail fm inl
   exact := fun _ _ hf hy hx hy0 hx0 => exact_ hf hy hx hy0 hx0
 
 /-- `mathri_atan2_cr` with FMA, in two stages. -/
-def atan2_cr : CertifiedAtan2CR := cert true Inst.atan2_cr "Mathri.Atan2.F64.CR.ZInst.atan2_cr"
+def atan2_cr : CertifiedAtan2CR := cert true false "Mathri.Atan2.F64.CR.ZInst.atan2_cr"
+
+/-- `mathri_atan2_cr` with FMA for the lanes of a vector. -/
+def atan2_crV : CertifiedAtan2CR := cert true true "Mathri.Atan2.F64.CR.ZInst.atan2_crV"
 
 /-- `mathri_atan2_cr` without FMA, in two stages. -/
-def atan2_crNoFma : CertifiedAtan2CR :=
-  cert false Inst.atan2_crNoFma "Mathri.Atan2.F64.CR.ZInst.atan2_crNoFma"
+def atan2_crNoFma : CertifiedAtan2CR := cert false true "Mathri.Atan2.F64.CR.ZInst.atan2_crNoFma"
 
 end Mathri.Atan2.F64.CR.ZInst
