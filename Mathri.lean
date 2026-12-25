@@ -1330,6 +1330,7 @@ public import Mathri.Tgamma.F64.P4.Gen
 public import Mathri.Tgamma.F64.P4.Spec
 public import Mathri.Tgamma.F64.Quick
 public import Mathri.Tgamma.F64.QuickDiv
+public import Mathri.Tgamma.F64.QuickFar
 public import Mathri.Tgamma.F64.QuickFn
 public import Mathri.Tgamma.F64.QuickIR
 public import Mathri.Tgamma.F64.QuickOK
@@ -1501,6 +1502,7 @@ public import Mathri.Lgamma.F64.QuickCert.Tg7
 public import Mathri.Lgamma.F64.QuickCheck
 public import Mathri.Lgamma.F64.QuickData
 public import Mathri.Lgamma.F64.QuickEnd
+public import Mathri.Lgamma.F64.QuickFar
 public import Mathri.Lgamma.F64.QuickFn
 public import Mathri.Lgamma.F64.QuickLn
 public import Mathri.Lgamma.F64.QuickOK
