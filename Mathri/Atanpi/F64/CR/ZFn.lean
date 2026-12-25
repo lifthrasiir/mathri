@@ -145,12 +145,12 @@ def atanpi64ZIR (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) (rest : Exp [.f
 /-! ## The program computes the model -/
 
 /-- On tables given as variables, so that `rfl` never unfolds them. -/
-private theorem ap64KZIR_eval {Γ : List Ty} (pool : Nat → Binary32) (Th Tl : List (BitVec 64))
+theorem ap64KZIR_eval {Γ : List Ty} (pool : Nat → Binary32) (Th Tl : List (BitVec 64))
     (a : Binary64) (ρ : Env Γ) :
     (ap64KZIR Th Tl).evalP pool (.cons a ρ) = ((ap64KZ Th Tl a).1, (ap64KZ Th Tl a).2, ()) := by
   unfold ap64KZIR ap64KZ; rfl
 
-private theorem ap64KZ0IR_eval {Γ : List Ty} (pool : Nat → Binary32) (a : Binary64) (ρ : Env Γ) :
+theorem ap64KZ0IR_eval {Γ : List Ty} (pool : Nat → Binary32) (a : Binary64) (ρ : Env Γ) :
     ap64KZ0IR.evalP pool (.cons a ρ) = ((ap64KZ0 a).1, (ap64KZ0 a).2, ()) := by
   unfold ap64KZ0IR ap64KZ0; rfl
 

@@ -84,7 +84,7 @@ theorem kp_real {κ K Kl Q t Th Tl zh R res c ph pl S1 s2 l0 low rk r1 r2 L : �
     (e1 : |r1 - (rk * res + low)| ≤ u * |rk * res + low| + η)
     (e2 : |r2 - (c + r1)| ≤ u * |c + r1| + η) (e3 : |L - (r2 + s2)| ≤ u * |r2 + s2| + η) :
     |S1 + L - Real.arctan Q * κ| ≤ 1 / 2 ^ 68 * (Real.arctan Q * κ) ∧
-      |L| ≤ Real.arctan Q * κ / 2 ^ 8 := by
+      |L| ≤ Real.arctan Q * κ / 2 ^ 15 := by
   have hq0 : 0 < Q := by linarith only [hQ0]
   obtain ⟨hHA, hH1⟩ := kx_Hb hq0 hQt
   have ht0 : 0 < t := by have := (abs_le.1 hQt).2; linarith only [hq0, this]
@@ -199,7 +199,7 @@ theorem kp_real0 {κ K Kl Q c s f1 low L : ℝ} (hκ0 : 318 / 1000 ≤ κ) (hκ1
     (el : |low - (Q * Kl + f1)| ≤ u * |Q * Kl + f1| + η)
     (e : |L - (c + low)| ≤ u * |c + low| + η) :
     |s + L - Real.arctan Q * κ| ≤ 1 / 2 ^ 64 * (Real.arctan Q * κ) ∧
-      |L| ≤ Real.arctan Q * κ / 2 ^ 8 ∧ 1 / 2 ^ 32 ≤ Real.arctan Q * κ := by
+      |L| ≤ Real.arctan Q * κ / 2 ^ 15 ∧ 1 / 2 ^ 32 ≤ Real.arctan Q * κ := by
   have hq0 : 0 < Q := lt_of_lt_of_le (by positivity) hQ0
   rw [abs_of_pos hq0] at hc hcb
   have hQ30 : 1 / 2 ^ 30 ≤ Q := by linarith only [hQ0]
