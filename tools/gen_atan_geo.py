@@ -206,10 +206,27 @@ TIERS64 = {
 }
 
 
-def cell_of_row(a, r):
-    """The cell of each row: the inverse of `Mathri.Atan.Geo.rowOf`."""
+class Tier32:
+    """A binary32 table (`Mathri.Atan.F32.Geo.Tier`): the same, `c_3` in a table of its own; `Dc`
+    for `rowOKc` (degree 3) or `rowOKl` (degree 2)."""
+
+    def __init__(self, path, asn, n, D, Dc=None):
+        self.path, self.asn, self.n, self.D, self.Dc = path, asn, n, D, Dc
+
+
+TIERS32 = {
+    'AtanfP0': Tier32('Mathri/Atan/F32/P0/GeoAtanData.lean', False, 3, '5 * 2 ^ 23'),
+    'AsinfP0': Tier32('Mathri/Atan/F32/P0/GeoAsinData.lean', True, 3, '5 * 2 ^ 23', '2 ^ 25'),
+    'AtanfP3': Tier32('Mathri/Atan/F32/P3/GeoAtanData.lean', False, 2, '7 * 2 ^ 19'),
+    'AsinfP3': Tier32('Mathri/Atan/F32/P3/GeoAsinData.lean', True, 2, '7 * 2 ^ 19', '5 * 2 ^ 16'),
+}
+
+
+def cell_of_row(a, r, bias=1023):
+    """The cell of each row: the inverse of `Mathri.Atan.Geo.rowOf`, or of that of `Geo32`."""
+    n = 1 << a.b
     for p in range(a.N):
-        q = ((1022 - p // 16) * 16 + 15 - p % 16) if a.asn else (1023 + p // 16) * 16 + p % 16
+        q = ((bias - 1 - p // n) * n + n - 1 - p % n) if a.asn else (bias + p // n) * n + p % n
         if q % 128 == r:
             return p
 
@@ -246,12 +263,45 @@ def gen_tier64(name, t):
     write(t.path, txt, private_imports=r'Mathlib\.Tactic\.IntervalCases')
 
 
-def pairs(thm, pred):
-    """A theorem `∀ j < 64, pred j` from 64 kernel checks."""
+def gen_tier32(name, t):
+    a = ANCHS['Asin4' if t.asn else 'Atan5']
+    jobs = [(t.asn, *a.cell(cell_of_row(a, r, 127)), t.n, 24, 24, mp.mpf(2) ** (-38 if t.n > 2 else -30))
+            for r in range(128)]
+    with Pool() as pool:
+        out = pool.starmap(row, jobs)
+    rows = [r for r, _ in out]
+    print(f'{name}: error at most 2^{float(mp.log(max(e for _, e in out), 2)):.2f}')
+    f = 'arcsin' if t.asn else 'arctan'
+    ns = t.path[:-5].replace('/', '.')
+    txt = HEAD % (f'The rows of `x·S(x²) = {f} x` in binary32 with coefficients to `t^{t.n}` '
+                  '(`Mathri.Atan.Geo32.fn`),\nchecked by the kernel: `ok`.')
+    txt += f'import Mathri.Atan.F32.Geo.{"Acos" if t.Dc else "Tier"}\nimport Mathri.Atan.Geo.{a.name}\n'
+    txt += 'import Mathlib.Tactic.IntervalCases\n\n'
+    txt += f'namespace {ns}\n\nopen Mathri.Atan.Geo Mathri.Atan.Geo32\n\n'
+    txt += table('T', rows, list(range(4)), word32, 32) + '\n'
+    u = 'none'
+    if t.n == 3:
+        txt += table('U', rows, [4], word32, 32) + '\n'
+        u = '(some U)'
+    txt += f'theorem len : lenOK T {u} = true := by decide +kernel\n\n'
+    asn = str(t.asn).lower()
+
+    def check(thm, ok, okn):
+        s = pairs(thm, f'four {asn} ({ok}) T {u}', 32) + '\n'
+        return s + f'theorem {okn} : TabOK {asn} ({ok}) T {u} := tabOK len {thm}\n\n'
+    txt += check('rows', f'rowOK {a.name}.A ({t.D})', 'ok')
+    if t.Dc:
+        txt += check('rowsc', f'{"rowOKc" if t.n == 3 else "rowOKl"} {a.name}.A ({t.Dc})', 'okc')
+    txt += f'end {ns}\n'
+    write(t.path, txt, private_imports=r'Mathlib\.Tactic\.IntervalCases')
+
+
+def pairs(thm, pred, n=64):
+    """A theorem `∀ j < n, pred j` from n kernel checks."""
     out = [f'set_option maxRecDepth 100000 in\nprivate theorem {thm}{j} : {pred} {j} = true := by decide +kernel\n'
-           for j in range(64)]
-    out.append(f'theorem {thm} : ∀ j < 64, {pred} j = true := by\n  intro j hj\n  interval_cases j\n'
-               + ''.join(f'  · exact {thm}{j}\n' for j in range(64)))
+           for j in range(n)]
+    out.append(f'theorem {thm} : ∀ j < {n}, {pred} j = true := by\n  intro j hj\n  interval_cases j\n'
+               + ''.join(f'  · exact {thm}{j}\n' for j in range(n)))
     return '\n'.join(out)
 
 
@@ -263,6 +313,9 @@ def main():
     for name, t in TIERS64.items():
         if not want or name in want:
             gen_tier64(name, t)
+    for name, t in TIERS32.items():
+        if not want or name in want:
+            gen_tier32(name, t)
 
 
 if __name__ == '__main__':
