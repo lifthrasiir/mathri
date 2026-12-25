@@ -356,6 +356,7 @@ public import Mathri.Atan2.F32.IN.Gen
 public import Mathri.Pow.Promise
 public import Mathri.Pow.F32.CR.Fma.Inst
 public import Mathri.Pow.F32.P9.Inst
+public import Mathri.Pow.F32.P9.NoFma
 public import Mathri.Pow.F32.P14.Inst
 public import Mathri.Pow.F32.FastInst
 public import Mathri.Pow.F32.P14.NoFma
@@ -1380,6 +1381,8 @@ def powf : Fam where
   ladderNoFma := [
     rungAt (.p 14) (prog Pow.ofPowf Pow.F32.NoFma.powf_p14_f64)
       (prog Pow.ofPowf Pow.F32.P14.NoFma.powf_p14),
+    rungAt (.p 9) (prog Pow.ofPowf Pow.F32.NoFma.powf_p7)
+      (prog Pow.ofPowf Pow.F32.P9.NoFma.powf_p9),
     prog Pow.ofPowf Pow.F32.NoFma.powf_p7,
     prog Pow.ofPowf Pow.F32.NoFma.powf_p0_f64,
     prog Pow.ofPowfCR Pow.F32.NoFma.powf_cr]
@@ -1416,6 +1419,8 @@ def powrf : Fam where
   ladderNoFma := [
     rungAt (.p 14) (prog Pow.ofPowrf Pow.F32.NoFma.powrf_p14_f64)
       (prog Pow.ofPowrf Pow.F32.P14.NoFma.powrf_p14),
+    rungAt (.p 9) (prog Pow.ofPowrf Pow.F32.NoFma.powrf_p7)
+      (prog Pow.ofPowrf Pow.F32.P9.NoFma.powrf_p9),
     prog Pow.ofPowrf Pow.F32.NoFma.powrf_p7,
     prog Pow.ofPowrf Pow.F32.NoFma.powrf_p0_f64,
     prog Pow.ofPowrfCR Pow.F32.NoFma.powrf_cr]
