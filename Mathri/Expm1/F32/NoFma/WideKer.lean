@@ -41,7 +41,7 @@ def wideENIR (T : List (BitVec 64)) : Exp [.u32, .f32] .f64 :=
 
 /-- **The kernel** is within `2^-36·|e^x - 1|` of `e^x - 1`. -/
 theorem wideEN_ok {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 53) T = true) (hl : tailOK T = true)
-    {x : Binary32} (hx : F32.Fin32 x) (hxl : 1 / 2 ^ 50 ≤ |F32.val x|) (hxa : |F32.val x| < 88) :
+    {x : Binary32} (hx : F32.Fin32 x) (hxl : 1 / 2 ^ 120 ≤ |F32.val x|) (hxa : |F32.val x| < 88) :
     Fin64 (wideEN T x) ∧ |val (wideEN T x) - (Real.exp (F32.val x) - 1)| ≤ 1 / 2 ^ 36 * |Real.exp (F32.val x) - 1| := by
   obtain ⟨fX, vX⟩ := ext_spec hx
   rw [← vX] at hxl hxa ⊢
@@ -77,14 +77,14 @@ variable {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 53) T = true) (hl : ta
 include hT hl
 
 /-- **`expm1f` on the kernel without FMA is faithful**, given a faithful slow path. -/
-theorem wideENP0_spec {slow : Fn1} (hS : Expm1Spec32 slow.run 0) (name : String) :
-    Expm1Spec32 (fastFn wideER (wideENIR T) slow name).run 0 :=
-  wideEP0_of (K := wideEN T) (fun _ _ => rfl) (fun _ hx => wideEN_ok hT hl hx) hS name
+theorem wideENP0_spec {slow : Fn1} (hS : Expm1Spec32 slow.run 0) (slowName name : String) :
+    Expm1Spec32 (wideEP0Fn (wideENIR T) slow slowName name).run 0 :=
+  wideEP0_of (K := wideEN T) (fun _ _ => rfl) (fun _ hx => wideEN_ok hT hl hx) hS slowName name
 
 /-- **`expm1f_in` on the kernel without FMA encloses strictly in every rounding mode**, given a slow path
 that does. -/
 theorem wideENIn_spec {slow : Fn1I} (hS : ∀ m : Mode, Expm1Spec32In (slow.runM m)) (slowName name : String)
-    (m : Mode) : Expm1Spec32In ((wideInFn wideER wideEHn (wideENIR T) slow slowName name).runM m) :=
+    (m : Mode) : Expm1Spec32In ((wideInFn wideERIn wideEHn (wideENIR T) slow slowName name).runM m) :=
   wideEIn_of (K := wideEN T) (fun _ _ => rfl) (fun _ hx => wideEN_ok hT hl hx) hS slowName name m
 
 /-- **`expm1f` with the rounding test on the kernel without FMA is correctly rounded in every rounding

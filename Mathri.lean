@@ -2752,6 +2752,8 @@ public import Mathri.Expm1.F32.CR.Parts
 public import Mathri.Expm1.F32.CR.Small
 public import Mathri.Expm1.F32.CR.Spec
 public import Mathri.Expm1.F32.CR.TMD
+public import Mathri.Expm1.F32.DirFast
+public import Mathri.Expm1.F32.Ends
 public import Mathri.Expm1.F32.IN.Data
 public import Mathri.Expm1.F32.IN.Fn
 public import Mathri.Expm1.F32.IN.Gen

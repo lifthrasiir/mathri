@@ -75,6 +75,29 @@ theorem x1CRF_isRound {W : X1Words} {nLH : ℕ} {cS : List ℚ} {n0 : ℕ} {il :
   · rw [ite_eq_right (fun h' => h1 (by have := (F32.lt_iff hx hHf).1 h'; rwa [hHv] at this))]
     exact Mathri.Exp2.e2CP_big m (x1_above (not_lt.1 h1))
 
+/-- The test of `Mathri.Exp10m1.x1DirFn_runM` holds past the overflow threshold. -/
+theorem x1Dir_big {x : Binary32} (hx : F32.Fin32 x) (h : 2 ^ 128 ≤ e10m1 (F32.val x)) {a b : Binary32} :
+    (if (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32).toNat < (0x7f800000#32).toNat ∧
+      ¬ x < (ExecFloat.Binary.ofNatBits wXHI : Binary32) then a else b) = a := by
+  refine ite_eq_left ⟨Mathri.Exp2.e2_finlt hx, fun h' => ?_⟩
+  have h1 := (F32.lt_iff hx xhi_spec.1).1 h'
+  rw [xhi_spec.2] at h1
+  have h2 := x1_below hx h1
+  unfold e10m1 at h
+  norm_num at h h2; linarith only [h, h2]
+
+/-- It fails elsewhere. -/
+theorem x1Dir_rest {x : Binary32} (h : F32.Fin32 x → e10m1 (F32.val x) < 2 ^ 128) {a b : Binary32} :
+    (if (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32).toNat < (0x7f800000#32).toNat ∧
+      ¬ x < (ExecFloat.Binary.ofNatBits wXHI : Binary32) then a else b) = b := by
+  refine ite_eq_right fun ⟨h1, h2⟩ => ?_
+  have hx : F32.Fin32 x := F32.fin_of_magword (by
+    rw [F32.word_abs_toNat _ (F32.bits32_lt x)] at h1; exact h1)
+  refine h2 ((F32.lt_iff hx xhi_spec.1).2 ?_)
+  rw [xhi_spec.2]
+  by_contra hc
+  exact absurd (x1_above (not_lt.1 hc)) (not_le.2 (h hx))
+
 /-- The non-finite inputs: NaN to NaN, `+∞` to `+∞`, `-∞` to `-1`. -/
 theorem x1CRF_special (m : Mode) (W : X1Words) (X : List (ℕ × ℕ)) :
     (∀ x : Binary32, ExecFloat.Binary.isNaN x = true →
