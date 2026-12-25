@@ -123,7 +123,7 @@ With FMA the scalar `mathri_coshf_p0` and `mathri_sinhf_p5` (`mathri_coshf_p0_ta
     A, B = cosh, sinh of k/128           (sinhf: exchanged)
     y = fma(r, fma(A, r/2, B), A)        A·(1 + r²/2) + B·r
 
-The missing term `B·r³/6` is within `2^-26·cosh x` for `coshf`, which stays faithful, and within `24·2^-24·|sinh x|` for `sinhf`, which is within 32 ulp (`quadC_spec`, `quadS_spec`). Up to 88 they run the second path of `_cr`, whose error bound needs no axiom, and elsewhere and in the other rounding modes `mathri_coshf_p0` of [`Mathri/Sinh/F32/P0/Inst.lean`](../Mathri/Sinh/F32/P0/Inst.lean) and `mathri_sinhf_p0_any`. Exhaustively the largest errors are 0.647 ulp (`coshf`, at `0x1.fd0014p+0`) and 11.06 ulp (`sinhf`, at `0x1.806a1ap-7`).
+The missing term `B·r³/6` is within `2^-26·cosh x` for `coshf`, which stays faithful, and within `24·2^-24·|sinh x|` for `sinhf`, which is within 32 ulp (`quadC_spec`, `quadS_spec`). Up to 88 they run the second path of `_cr`, whose error bound needs no axiom, and elsewhere (all the lanes of a vector together) and in the other rounding modes `mathri_coshf_p0` of [`Mathri/Sinh/F32/P0/Inst.lean`](../Mathri/Sinh/F32/P0/Inst.lean) and `mathri_sinhf_p0_any`. Exhaustively the largest errors are 0.647 ulp (`coshf`, at `0x1.fd0014p+0`) and 11.06 ulp (`sinhf`, at `0x1.806a1ap-7`).
 
 ### `mathri_tanhf_p6`, `mathri_tanhf_p17`
 
