@@ -3252,8 +3252,6 @@ public import Mathri.Pi.F64.CR.AccTan
 public import Mathri.Pi.F64.CR.Fn
 public import Mathri.Pi.F64.CR.LinTiny
 public import Mathri.Pi.F64.CR.NoFma
-public import Mathri.Pi.F64.CR.Quick
-public import Mathri.Pi.F64.CR.QuickTan
 public import Mathri.Pi.F64.CR.Spec
 public import Mathri.Pi.F64.CR.Tiny
 public import Mathri.Pi.F64.CR.TMD
