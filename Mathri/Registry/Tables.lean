@@ -109,6 +109,7 @@ public import Mathri.Lgamma.F64.CR.LinCell
 public import Mathri.Lgamma.F64.CR.LinStir
 public import Mathri.Lgamma.F64.CR.LinZero
 public import Mathri.Lgamma.F64.L1
+public import Mathri.Lgamma.F64.QuickData
 public import Mathri.Lgamma.F64.ZOk
 public import Mathri.Log.F32.CR.CellPoly.Gen
 public import Mathri.Log.F32.CR.LK.Data
@@ -578,7 +579,9 @@ def lgammaTables : List (String × List Nat) :=
   -- centre C of each accurate zero cell, 8 limbs
   tab "lgamma_zero_center" Mathri.Lgamma.zcTab ++
   -- accurate zero cell coefficients, 31 per cell, 8 limbs each
-  tab "lgamma_zero_acc_coef" Mathri.Lgamma.zzTab
+  tab "lgamma_zero_acc_coef" Mathri.Lgamma.zzTab ++
+  -- the quick kernel on -1.59 < x < 2.4, 64 cells x 16 words: 13 coefficients, then the error bounds
+  tab "lgamma_quick_cell" Mathri.Lgamma.F64.QuickData.lgT
 
 /-- Those of `Mathri.Log`. -/
 def logTables : List (String × List Nat) :=
@@ -668,7 +671,9 @@ def tgammaTables : List (String × List Nat) :=
   -- low words of the linear coefficient per cell
   tab "tgamma_cell_c1_lo" (Mathri.Tgamma.tgT.getD 3 []) ++
   -- the higher coefficients, a table per degree
-  tab "tgamma_cell_c" (Mathri.Tgamma.tgT.drop 4)
+  tab "tgamma_cell_c" (Mathri.Tgamma.tgT.drop 4) ++
+  -- the quick kernel on -1.59 < x < 2.4, 64 cells x 16 words: 13 coefficients, then the error bounds
+  tab "tgamma_quick_cell" Mathri.Lgamma.F64.QuickData.tgT
 
 /-- Exceptions, and what several families share. -/
 def sharedTables : List (String × List Nat) :=
@@ -1013,8 +1018,9 @@ def gammaCellTables : List (String × List Nat) :=
   (tabFrom "tgamma_cr_cell" 0
     ((List.range 17).map (Mathri.Lgamma.col Mathri.Lgamma.F64.CR.FastData.tgC))).filter
       (fun t => t.1 != "tgamma_cr_cell0" && t.1 != "tgamma_cr_cell4" && t.1 != "tgamma_cr_cell6") ++
-  -- lgamma_cr near a zero: the zero, the value there (high and low), and the scale
+  -- lgamma_cr near a zero: the zero, the value there (high and low), the radius, and the scale
   tab "lgamma_cr_zero_x" (Mathri.Lgamma.lgfZcol fun z => z.getD 0 0) ++
+  tab "lgamma_cr_zero_radius" (Mathri.Lgamma.lgfZcol fun z => z.getD 3 0) ++
   tab "lgamma_cr_zero_hi" (Mathri.Lgamma.lgfZcol fun z => z.getD 1 0) ++
   tab "lgamma_cr_zero_lo" (Mathri.Lgamma.lgfZcol fun z => z.getD 2 0) ++
   tab "lgamma_cr_zero_scale" (Mathri.Lgamma.lgfZcol Mathri.Lgamma.zfPow) ++
