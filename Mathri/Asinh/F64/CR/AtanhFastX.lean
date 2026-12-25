@@ -4,7 +4,7 @@ The argument of the fast path of the binary64 correctly rounded `atanh`: `X + T 
 
     n = 1 + x,  nl = x - (n - 1)          n + nl = 1 + x exactly
     D = 1 - x,  dl = -x - (D - 1)         D + dl = 1 - x exactly
-    X = n/D,  i = 1/D                     two divisions side by side
+    X = n/D,  i = (X + 1)/2 ≈ 1/D          as (1 + x)/(1 - x) + 1 = 2/(1 - x): one division
     T = (fma(-X, D, n) + fma(-X, dl, nl))·i
 
 The quotient has the right side of `1`, so its logarithm has the sign of `x`.
@@ -12,6 +12,7 @@ The quotient has the right side of `1`, so its logarithm has the sign of `x`.
 module
 
 public import Mathri.Asinh.F64.CR.FastSum
+public import Mathri.Asinh.F64.CR.FastSqrt
 public import Mathri.Log.F64.CR.FastDDFn
 import Mathri.F64.Exact
 
@@ -28,14 +29,15 @@ def atX (x : Binary64) : Binary64 × Binary64 :=
   let n := lfOnePlus x
   let D := lfOnePlus (-x)
   let X := n.1 / D.1
-  (X, (ExecFloat.Binary.fma (-X) D.1 n.1 + ExecFloat.Binary.fma (-X) D.2 n.2) * (d64 wOne64 / D.1))
+  (X, (ExecFloat.Binary.fma (-X) D.1 n.1 + ExecFloat.Binary.fma (-X) D.2 n.2) *
+    ExecFloat.Binary.fma (d64 wHalfFs) X (d64 wHalfFs))
 
 /-- The quotient on real numbers: `N = n + nl`, `M = D + dl`, `j = 1/D`. -/
 private theorem quot_real {n nl D dl N M j q a b c i T : ℝ} (hD0 : 1 / 2 ^ 54 ≤ D) (hD1 : D ≤ 4)
     (hn0 : 1 / 2 ^ 54 ≤ n) (hn1 : n ≤ 4) (hN : N = n + nl) (hM : M = D + dl)
     (hnl : |nl| ≤ 1001 / 1000 / 2 ^ 53 * n) (hdl : |dl| ≤ 1001 / 1000 / 2 ^ 53 * D) (hj : j * D = 1)
     (hq : Rnd q (n * j)) (ha : Rnd a (-q * D + n)) (hb : Rnd b (-q * dl + nl)) (hc : Rnd c (a + b))
-    (hi : Rnd i j) (hT : Rnd T (c * i)) :
+    (hi : |i - j| ≤ 4 / 2 ^ 53 * j) (hT : Rnd T (c * i)) :
     |T| ≤ 13 / 4 / 2 ^ 53 * q ∧ |q + T - N / M| ≤ N / M / 2 ^ 99 ∧ 0 < q ∧ q ≤ 2 ^ 57 := by
   have hD : 0 < D := lt_of_lt_of_le (by norm_num) hD0
   have hn : 0 < n := lt_of_lt_of_le (by norm_num) hn0
@@ -89,17 +91,15 @@ private theorem quot_real {n nl D dl N M j q a b c i T : ℝ} (hD0 : 1 / 2 ^ 54 
   have b4' : |c| ≤ 303 / 100 / 2 ^ 53 * n := by linarith only [b4, hn0]
   have d4 : |c - t| ≤ 604 / 100 / 2 ^ 106 * n := by
     have := abs_sub_le c (a + b) t; linarith only [this, e4, d3, hn0]
-  rw [Rnd, abs_of_pos hj0] at hi
-  have ei : |i - j| ≤ 1001 / 1000 / 2 ^ 53 * j := by linarith only [hi, hj4]
-  have d5 : |c * i - t * j| ≤ 908 / 100 / 2 ^ 106 * p := by
+  have d5 : |c * i - t * j| ≤ 1817 / 100 / 2 ^ 106 * p := by
     have e : c * i - t * j = c * (i - j) + (c - t) * j := by ring
     rw [e]
     have h1 := abs_add_le (c * (i - j)) ((c - t) * j)
     rw [abs_mul, abs_mul, abs_of_pos hj0] at h1
-    have m1 := mul_le_mul b4' ei (abs_nonneg _) (by positivity)
+    have m1 := mul_le_mul b4' hi (abs_nonneg _) (by positivity)
     have m2 := mul_le_mul_of_nonneg_right d4 hj0.le
-    have h2 : 303 / 100 / 2 ^ 53 * n * (1001 / 1000 / 2 ^ 53 * j) + 604 / 100 / 2 ^ 106 * n * j =
-        (303 / 100 * (1001 / 1000) + 604 / 100) / 2 ^ 106 * p := by rw [hp]; ring
+    have h2 : 303 / 100 / 2 ^ 53 * n * (4 / 2 ^ 53 * j) + 604 / 100 / 2 ^ 106 * n * j =
+        (303 / 100 * 4 + 604 / 100) / 2 ^ 106 * p := by rw [hp]; ring
     linarith only [h1, m1, m2, h2, hpp]
   have btj : |t * j| ≤ 301 / 100 / 2 ^ 53 * p := by
     rw [abs_mul, abs_of_pos hj0]
@@ -125,7 +125,7 @@ private theorem quot_real {n nl D dl N M j q a b c i T : ℝ} (hD0 : 1 / 2 ^ 54 
   have d7 : |t * j - t / M| ≤ 303 / 100 / 2 ^ 106 * p := by
     rw [e7, abs_mul]
     have := mul_le_mul btj h8 (abs_nonneg _) (by positivity); linarith only [this, hpp]
-  have hsum : |q + T - Z| ≤ 16 / 2 ^ 106 * p := by
+  have hsum : |q + T - Z| ≤ 25 / 2 ^ 106 * p := by
     rw [eZ, show q + T - (q + t / M) = (T - c * i) + (c * i - t * j) + (t * j - t / M) by ring]
     have a1 := abs_add_le ((T - c * i) + (c * i - t * j)) (t * j - t / M)
     have a2 := abs_add_le (T - c * i) (c * i - t * j)
@@ -133,6 +133,41 @@ private theorem quot_real {n nl D dl N M j q a b c i T : ℝ} (hD0 : 1 / 2 ^ 54 
   have hZp : 1 / 2 * p ≤ Z := by
     linarith only [(abs_le.1 hsum).2, b6, q1, hp0, neg_abs_le T]
   linarith only [hsum, hZp, hpp]
+
+/-- `(q + 1)/2` against `j = 1/D`, for `q ≈ n/D` and `n + D ≈ 2`. -/
+private theorem half_real {n nl D dl j q i : ℝ} (hD0 : 1 / 2 ^ 54 ≤ D) (hD1 : D ≤ 4) (hn0 : 0 < n)
+    (hs : n + nl + (D + dl) = 2) (hnl : |nl| ≤ 1001 / 1000 / 2 ^ 53 * n)
+    (hdl : |dl| ≤ 1001 / 1000 / 2 ^ 53 * D) (hj : j * D = 1) (hq : Rnd q (n * j))
+    (hi : Rnd i (1 / 2 * q + 1 / 2)) : |i - j| ≤ 4 / 2 ^ 53 * j := by
+  have hD : 0 < D := lt_of_lt_of_le (by norm_num) hD0
+  have hj0 : 0 < j := by
+    by_contra h; push Not at h
+    have := mul_nonpos_of_nonpos_of_nonneg h hD.le; linarith only [this, hj]
+  have hj4 : 1 / 4 ≤ j := by
+    have := mul_le_mul_of_nonneg_left hD1 hj0.le; linarith only [this, hj]
+  obtain ⟨n1, n2⟩ := abs_le.1 hnl
+  obtain ⟨d1, d2⟩ := abs_le.1 hdl
+  have hnD : n + D ≤ 201 / 100 := by linarith only [n1, d1, hs]
+  have hp0 : 0 < n * j := mul_pos hn0 hj0
+  have hp : n * j + 1 ≤ 201 / 100 * j := by
+    have := mul_le_mul_of_nonneg_right hnD hj0.le
+    linarith only [this, hj]
+  rw [Rnd, abs_of_pos hp0] at hq
+  obtain ⟨q1, q2⟩ := abs_le.1 hq
+  -- `(n·j + 1)/2 - j = -(nl + dl)/2·j`
+  have e : 1 / 2 * (n * j) + 1 / 2 - j = -(1 / 2 * ((nl + dl) * j)) := by
+    have h1 : (n + nl + (D + dl)) * j = 2 * j := by rw [hs]
+    linarith only [h1, hj]
+  have h2 : |(nl + dl) * j| ≤ 1001 / 1000 / 2 ^ 53 * (201 / 100 * j) := by
+    rw [abs_mul, abs_of_pos hj0]
+    have h3 := mul_le_mul_of_nonneg_right ((abs_add_le nl dl).trans (add_le_add hnl hdl)) hj0.le
+    have h4 := mul_le_mul_of_nonneg_right hnD hj0.le
+    linarith only [h3, h4]
+  obtain ⟨k1, k2⟩ := abs_le.1 h2
+  have b : |1 / 2 * q + 1 / 2| ≤ 102 / 100 * j := by
+    rw [abs_le]; constructor <;> linarith only [q1, q2, hp, hp0, hj4, hj0]
+  obtain ⟨i1, i2⟩ := abs_le.1 (hi.abs_le b).1
+  rw [abs_le]; constructor <;> linarith only [i1, i2, q1, q2, hp, e, k1, k2, hj4]
 
 /-- **The argument.** -/
 theorem atX_spec {x : Binary64} (fx : Fin64 x) (h0 : 1 / 2 ^ 26 ≤ |val x|)
@@ -172,21 +207,22 @@ theorem atX_spec {x : Binary64} (fx : Fin64 x) (h0 : 1 / 2 ^ 26 ≤ |val x|)
   have bnj0 : 0 < val n * (val D)⁻¹ := mul_pos hnp bj0
   obtain ⟨fX, vX⟩ := div_ok fn fD hDp.ne' (by
     rw [div_eq_mul_inv, abs_of_pos bnj0]; linarith only [bnj])
-  obtain ⟨f1, v1⟩ := wOne64_spec
-  obtain ⟨fi, vi⟩ := div_ok f1 fD hDp.ne' (by
-    rw [v1, one_div, abs_of_pos bj0]; linarith only [bj])
+  obtain ⟨f1, v1⟩ := of_decodes (w := wHalfFs) (q := 1 / 2) (by decide +kernel)
+  push_cast at v1
   rw [div_eq_mul_inv] at vX
-  rw [v1, one_div] at vi
   have rX := rn_err (val n * (val D)⁻¹)
   rw [← vX] at rX
-  have ri := rn_err (val D)⁻¹
-  rw [← vi] at ri
   have bX : |val (n / D)| ≤ 2 ^ 57 := by
     have := (Rnd.abs_le (X := 2 ^ 56) rX (by rw [abs_of_pos bnj0]; exact bnj)).2
     linarith only [this]
-  have bi : |val (d64 wOne64 / D)| ≤ 2 ^ 55 := by
-    have := (Rnd.abs_le (X := 2 ^ 54) ri (by rw [abs_of_pos bj0]; exact bj)).2
-    linarith only [this]
+  have bi0 : |1 / 2 * val (n / D) + 1 / 2| ≤ 2 ^ 57 := by
+    rw [abs_le]; constructor <;> linarith only [(abs_le.1 bX).1, (abs_le.1 bX).2]
+  have fi : Fin64 (ExecFloat.Binary.fma (d64 wHalfFs) (n / D) (d64 wHalfFs)) :=
+    fma_fin f1 fX f1 (big64 (by rw [v1]; exact bi0.trans (by norm_num)))
+  have ri : Rnd (val (ExecFloat.Binary.fma (d64 wHalfFs) (n / D) (d64 wHalfFs)))
+      (1 / 2 * val (n / D) + 1 / 2) := by rw [Rnd, fma_val fi, v1]; exact rn_err _
+  have bi : |val (ExecFloat.Binary.fma (d64 wHalfFs) (n / D) (d64 wHalfFs))| ≤ 2 ^ 58 := by
+    have := (ri.abs_le bi0).2; linarith only [this]
   have fnX := neg_fin fX
   -- the FMAs
   have aD : |val D| ≤ 4 := by rw [abs_of_pos hDp]; exact D1
@@ -217,15 +253,16 @@ theorem atX_spec {x : Binary64} (fx : Fin64 x) (h0 : 1 / 2 ^ 26 ≤ |val x|)
   rw [← vc] at rc
   have bc : |val (a + b)| ≤ 2 ^ 63 := by
     have := (Rnd.abs_le rc hab).2; linarith only [this]
-  have fT : Fin64 ((a + b) * (d64 wOne64 / D)) := mul_fin fc fi (by
+  have fT : Fin64 ((a + b) * ExecFloat.Binary.fma (d64 wHalfFs) (n / D) (d64 wHalfFs)) := mul_fin fc fi (by
     rw [abs_mul]
     refine (mul_le_mul bc bi (abs_nonneg _) (by norm_num)).trans ?_
-    exact le_trans (by norm_num : _ ≤ (2 : ℝ) ^ (118 : ℤ))
+    exact le_trans (by norm_num : _ ≤ (2 : ℝ) ^ (121 : ℤ))
       (zpow_le_zpow_right₀ (by norm_num) (by norm_num)))
-  have rT : Rnd (val ((a + b) * (d64 wOne64 / D))) (val (a + b) * val (d64 wOne64 / D)) := by
+  have rT : Rnd (val ((a + b) * ExecFloat.Binary.fma (d64 wHalfFs) (n / D) (d64 wHalfFs))) (val (a + b) * val (ExecFloat.Binary.fma (d64 wHalfFs) (n / D) (d64 wHalfFs))) := by
     rw [Rnd, mul_val fT]; exact rn_err _
   obtain ⟨k1, k2, k3, k4⟩ := quot_real D0 D1 n0 n1 hn.symm hD.symm bnl bdl
-    (inv_mul_cancel₀ hDp.ne') rX ra rb rc ri rT
+    (inv_mul_cancel₀ hDp.ne') rX ra rb rc (half_real D0 D1 hnp (by rw [hn, hD]; ring) bnl bdl
+      (inv_mul_cancel₀ hDp.ne') rX ri) rT
   have hXlo : 1 / 2 ^ 60 ≤ val (n / D) := by
     have h2 : 1 / 2 ^ 56 ≤ val n * (val D)⁻¹ := by
       have h4 : 1 / 4 ≤ (val D)⁻¹ := by

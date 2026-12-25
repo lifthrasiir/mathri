@@ -41,7 +41,7 @@ def atXIR {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
   (.let_ (.div64 (v# 3) (v# 1))
   -- [X, dl, D, nl, n, x, …]
   (.tcons (.mul64 (.add64 (.fma64 (.neg64 (v# 0)) (v# 2) (v# 4)) (.fma64 (.neg64 (v# 0)) (v# 1) (v# 3)))
-      (.div64 (.f64 wOne64) (v# 2)))
+      (.fma64 (.f64 wHalfFs) (v# 0) (.f64 wHalfFs)))
     (.tcons (v# 0) .tnil))))))
 
 /-- `(h + l)/2`. -/

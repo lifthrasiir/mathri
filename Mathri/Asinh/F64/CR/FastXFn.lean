@@ -27,30 +27,26 @@ def asDomIR : Exp [.f64] .bool :=
   .ult (.isub (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word 0x3e50000000000000#64))
     (.word 0x4020000000000000#64)
 
-/-- `r + rl = √(sh + sl)`, on `[sl, sh, …]`: binds `rl` and `r`. -/
-def fsSqrtIR {Γ : List Ty} {t : Ty} (body : Exp (.f64 :: .f64 :: .f64 :: .f64 :: Γ) t) :
-    Exp (.f64 :: .f64 :: Γ) t :=
+/-- `(n, r)` of the root of `sh + sl`, on `[sl, sh, …]`. -/
+def fsSqrtIR {Γ : List Ty} : Exp (.f64 :: .f64 :: Γ) (.tup [.f64, .f64]) :=
   -- r: [sl, sh, …]
   .let_ (.sqrt64 (v# 1))
-  -- rl: [r, sl, sh, …]
-  (.let_ (.mul64 (.add64 (.fma64 (.neg64 (v# 0)) (v# 0) (v# 2)) (v# 1)) (.div64 (.f64 wHalfFs) (v# 0)))
-    body)
+  -- [r, sl, sh, …]
+  (.tcons (.add64 (.fma64 (.neg64 (v# 0)) (v# 0) (v# 2)) (v# 1)) (.tcons (v# 0) .tnil))
 
 /-- `(T, X)`, on `[a, …]`, `a = |x|`. -/
 def asXIR {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
-  .ite (.expect (.lt64 (v# 0) (.f64 wP25)) true)
-    -- p: [a, …]
-    (.let_ (.mul64 (v# 0) (v# 0))
-    -- sh: [p, a, …]
-    (.let_ (.add64 (.f64 wOne64) (v# 0))
-    -- sl: [sh, p, a, …]
-    (.let_ (.add64 (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wOne64))) (.fma64 (v# 2) (v# 2) (.neg64 (v# 1))))
-    (fsSqrtIR
-      -- X: [rl, r, sl, sh, p, a, …]
-      (.let_ (.add64 (v# 1) (v# 5))
-      -- [X, rl, r, sl, sh, p, a, …]
-      (.tcons (.add64 (.sub64 (v# 6) (.sub64 (v# 0) (v# 2))) (v# 1)) (.tcons (v# 0) .tnil)))))))
-    (.tcons (.div64 (.f64 wHalfFs) (v# 0)) (.tcons (.add64 (v# 0) (v# 0)) .tnil))
+  .unpack (.ite (.expect (.lt64 (v# 0) (.f64 wP25)) true)
+    -- sh: [a, …]
+    (.let_ (.fma64 (v# 0) (v# 0) (.f64 wOne64))
+    -- sl: [sh, a, …]
+    (.let_ (.fma64 (v# 1) (v# 1) (.sub64 (.f64 wOne64) (v# 0))) fsSqrtIR))
+    (.tcons (.f64 wOne64) (.tcons (v# 0) .tnil)))
+  -- X: [r, n, a, …]
+  (.let_ (.add64 (v# 0) (v# 2))
+  -- [X, r, n, a, …]
+  (.tcons (.fma64 (v# 2) (.div64 (.f64 wHalfFs) (v# 1)) (.sub64 (v# 3) (.sub64 (v# 0) (v# 1))))
+    (.tcons (v# 0) .tnil)))
 
 /-- `(T, X)`, on `x`. -/
 def asArgIR : Exp [.f64] (.tup [.f64, .f64]) :=
@@ -68,14 +64,14 @@ def asinhFastFn (g : Fn1D) (cold name : String) : Fn1D := fsFn asDomIR asArgIR a
 /-- `|x|`. -/
 def asAbs (x : Binary64) : Binary64 := lfAbs x
 
-private theorem asXIR_eval {Γ : List Ty} (a : Binary64) (ρ : Env Γ) (pool : Nat → Binary32) :
+theorem asXIR_eval {Γ : List Ty} (a : Binary64) (ρ : Env Γ) (pool : Nat → Binary32) :
     asXIR.evalP pool (.cons a ρ) = ((asX a).2, (asX a).1, ()) := by
-  unfold asXIR fsSqrtIR asX
+  unfold asXIR fsSqrtIR asX asRN
   by_cases hc : a < d64 wP25
-  · simp only [Exp.evalP, Env.get, decide_eq_true_eq, hc, ↓reduceIte]; rfl
-  · simp only [Exp.evalP, Env.get, decide_eq_true_eq, hc, ↓reduceIte]
+  · simp only [Exp.evalP, Env.get, Env.pushT, List.reverseAux, decide_eq_true_eq, hc, ↓reduceIte]; rfl
+  · simp only [Exp.evalP, Env.get, Env.pushT, List.reverseAux, decide_eq_true_eq, hc, ↓reduceIte]
 
-private theorem asArgIR_eval (x : Binary64) :
+theorem asArgIR_eval (x : Binary64) :
     asArgIR.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) =
       ((asX (asAbs x)).2, (asX (asAbs x)).1, ()) := asXIR_eval (asAbs x) _ _
 
@@ -97,7 +93,7 @@ private theorem wa_1000 : wordAbs 0x7e70000000000000 = 2 ^ (1000 : ℤ) := by un
 private theorem wa_m26 : wordAbs 0x3e50000000000000 = 1 / 2 ^ 26 := by unfold wordAbs; norm_num
 
 /-- What the test says. -/
-private theorem asDom_spec {x : Binary64} (h : asDom x = true) :
+theorem asDom_spec {x : Binary64} (h : asDom x = true) :
     Fin64 x ∧ 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 ∧ 1 / 2 ^ 26 ≤ |val x| ∧
       |val x| ≤ 2 ^ (1000 : ℤ) := by
   have h1 := of_decide_eq_true h

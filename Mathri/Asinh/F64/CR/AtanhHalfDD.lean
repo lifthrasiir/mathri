@@ -45,6 +45,16 @@ def ahD (P : LFWords) (X T : Binary64) : Binary64 := T * (ahSc X * l64Tab P.R (l
 def ahA (P : LFWords) (X T : Binary64) : Binary64 :=
   lfLo P X + ExecFloat.Binary.fma (-(ahW P X + ahW P X)) (ahD P X T) (ahD P X T)
 
+/-- The head `h` of the kernel. -/
+def ahH (P : LFWords) (X : Binary64) : Binary64 := lfS P X + ahW P X
+
+/-- The tail `l` of the kernel. -/
+noncomputable def ahT (P : LFWords) (X T : Binary64) : Binary64 :=
+  ahL P (ahW P X) (ahW P X * ahW P X) (((lfS P X - ahH P X) + ahW P X) + ahA P X T)
+
+/-- The width `e` of the kernel. -/
+def ahEE (P : LFWords) (X : Binary64) : Binary64 := ahE P (ahW P X * ahW P X) (ahH P X)
+
 /-- `log(X + T)/2`, or `slow`. -/
 noncomputable def ahDD (P : LFWords) (X T slow : Binary64) : Binary64 :=
   ahEnd P (ahW P X) (lfS P X) (ahA P X T) slow
@@ -288,6 +298,45 @@ private theorem ah_real {v s lo d1 a K g Λ : ℝ} (hv : |v| ≤ 23 / 4000) (hg 
   have a2 := abs_add_le (a - (lo + d1)) (s + lo - K / 2)
   linarith only [a1, a2, ea, k3, h, k1, k4, hM0]
 
+/-- **The kernel** without its test: `h + l` near `Λ/2`, for `Λ` within `2^-71·|Λ|` of `log(X + T)`,
+and `v²` against `|s + w|`. -/
+theorem ahDD_near {P : LFWords} {Llo Lhi ch cl c0h c0l B φ cE p0 p1 p2 p3 p4 p5 : ℚ}
+    (hI : LFInst P 2 Llo Lhi ch cl c0h c0l) (hQ : LFPoly P (lfG 2) (13 / 8) B φ cE p0 p1 p2 p3 p4 p5)
+    (hH : AtanhHalfWords P cE p0 p1 p2 p3 p4 p5) {X T : Binary64} {Λ : ℝ} (fX : Fin64 X) (fT : Fin64 T)
+    (hX0 : 2 ^ (-1022 : ℤ) ≤ val X) (hX1 : val X ≤ 2 ^ (1020 : ℤ))
+    (hT : |val T| ≤ 13 / 4 / 2 ^ 53 * val X) (h26 : 1 / 2 ^ 26 ≤ |Λ|)
+    (hY : |Real.log (val X + val T) - Λ| ≤ |Λ| / 2 ^ 71) :
+    LFNear (ahH P X) (ahT P X T) (ahEE P X) cE B (val (lfV P X) * val (lfV P X))
+      |val (lfS P X) + val (ahW P X)| (Λ / 2) ∧
+      val (lfV P X) * val (lfV P X) ≤ 3392 / 100000 * |val (lfS P X) + val (ahW P X)| ∧
+      1 / 2 ^ 60 ≤ |val (lfS P X) + val (ahW P X)| := by
+  obtain ⟨k, r, h⟩ := lfRed_spec hI fX hX0
+  obtain ⟨fw, vw⟩ := ahW_spec h fX hX0
+  obtain ⟨fd1, b1, hreal⟩ := ah_tail h fX fT hX0 hX1 hT hY
+  have hlo1 : |val (lfLo P X)| ≤ 1 := by
+    rcases h.hs with ⟨-, l0, -⟩ | ⟨-, l1, -⟩
+    · rw [l0]; norm_num
+    · linarith only [l1, h.hsb]
+  unfold ahT ahEE ahH ahA
+  set d1 := ExecFloat.Binary.fma (-(ahW P X + ahW P X)) (ahD P X T) (ahD P X T)
+  obtain ⟨fa, va⟩ := add_ok h.flo fd1 (by
+    have := abs_add_le (val (lfLo P X)) (val d1); linarith only [this, hlo1, b1])
+  have ra : Rnd (val (lfLo P X + d1)) (val (lfLo P X) + val d1) := by rw [Rnd, va]; exact rn_err _
+  obtain ⟨c1, c2, c3⟩ := ah_real h.hv (log_rest h.hv)
+    (h.hs.imp (fun h => ⟨h.1, h.2.1, h.2.2.1⟩) id) h26 b1 ra hreal
+  rw [← vw] at c1 c2 c3
+  refine ⟨ahOut_near hQ hH fw vw h.fs fa h.hv h.hsg h.hsb h.v0 c1 c2 (by
+    rw [lfG]; push_cast; exact c3), ?_, c1⟩
+  have w1 := mul_le_mul_of_nonneg_right h.hv (abs_nonneg (val (lfV P X)))
+  rw [abs_mul_abs_self] at w1
+  have w2 : |val (ahW P X)| = |val (lfV P X)| / 2 := by
+    rw [vw, abs_div, abs_of_pos (by norm_num : (0 : ℝ) < 2)]
+  rcases h.hs with ⟨s0, -, -, -⟩ | ⟨s1, -, -⟩
+  · rw [s0, zero_add, w2]; linarith only [w1, abs_nonneg (val (lfV P X))]
+  · have := abs_sub_abs_le_abs_sub (val (lfS P X)) (-val (ahW P X))
+    rw [abs_neg, sub_neg_eq_add, w2] at this
+    linarith only [this, s1, h.hv, w1]
+
 /-- **The kernel**: where the test passes, `h + l` is `RN(Λ/2)`, for `Λ` within `2^-71·|Λ|` of
 `log(X + T)`. -/
 theorem ahDD_spec {P : LFWords} {Llo Lhi ch cl c0h c0l B φ cE p0 p1 p2 p3 p4 p5 : ℚ}
@@ -298,22 +347,7 @@ theorem ahDD_spec {P : LFWords} {Llo Lhi ch cl c0h c0l B φ cE p0 p1 p2 p3 p4 p5
     (hY : |Real.log (val X + val T) - Λ| ≤ |Λ| / 2 ^ 71)
     (hs : ¬ 0 < (ahOut P (ahW P X) (lfS P X) (ahA P X T)).2.toNat) :
     Fin64 (ahOut P (ahW P X) (lfS P X) (ahA P X T)).1 ∧
-      val (ahOut P (ahW P X) (lfS P X) (ahA P X T)).1 = Model.roundAt fmt (Λ / 2) := by
-  obtain ⟨k, r, h⟩ := lfRed_spec hI fX hX0
-  obtain ⟨fw, vw⟩ := ahW_spec h fX hX0
-  obtain ⟨fd1, b1, hreal⟩ := ah_tail h fX fT hX0 hX1 hT hY
-  have hlo1 : |val (lfLo P X)| ≤ 1 := by
-    rcases h.hs with ⟨-, l0, -⟩ | ⟨-, l1, -⟩
-    · rw [l0]; norm_num
-    · linarith only [l1, h.hsb]
-  unfold ahA at hs ⊢
-  set d1 := ExecFloat.Binary.fma (-(ahW P X + ahW P X)) (ahD P X T) (ahD P X T)
-  obtain ⟨fa, va⟩ := add_ok h.flo fd1 (by
-    have := abs_add_le (val (lfLo P X)) (val d1); linarith only [this, hlo1, b1])
-  have ra : Rnd (val (lfLo P X + d1)) (val (lfLo P X) + val d1) := by rw [Rnd, va]; exact rn_err _
-  obtain ⟨c1, c2, c3⟩ := ah_real h.hv (log_rest h.hv)
-    (h.hs.imp (fun h => ⟨h.1, h.2.1, h.2.2.1⟩) id) h26 b1 ra hreal
-  rw [← vw] at c1 c2 c3
-  exact ahOut_spec hQ hH fw vw h.fs fa h.hv h.hsg h.hsb h.v0 c1 c2 (by rw [lfG]; push_cast; exact c3) hs
+      val (ahOut P (ahW P X) (lfS P X) (ahA P X T)).1 = Model.roundAt fmt (Λ / 2)  :=
+  (ahDD_near hI hQ hH fX fT hX0 hX1 hT h26 hY).1.ziv (lf_eq_of_xor hs)
 
 end Mathri.Asinh

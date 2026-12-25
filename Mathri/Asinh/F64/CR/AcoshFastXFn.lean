@@ -26,7 +26,7 @@ def acDomIR : Exp [.f64] .bool :=
 
 /-- `(T, X)`, on `[x, …]`. -/
 def acXIR {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
-  .ite (.expect (.lt64 (v# 0) (.f64 wP25)) true)
+  .unpack (.ite (.expect (.lt64 (v# 0) (.f64 wP25)) true)
     -- g: [x, …]
     (.let_ (.sub64 (v# 0) (.f64 wOne64))
     -- p: [g, x, …]
@@ -35,13 +35,13 @@ def acXIR {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
     (.let_ (.mul64 (v# 1) (v# 0))
     -- sl: [sh, p, g, x, …]
     (.let_ (.fma64 (v# 2) (.sub64 (.f64 wOne64) (.sub64 (v# 1) (v# 3)))
-      (.fma64 (v# 2) (v# 1) (.neg64 (v# 0))))
-    (fsSqrtIR
-      -- X: [rl, r, sl, sh, p, g, x, …]
-      (.let_ (.add64 (v# 6) (v# 1))
-      -- [X, rl, r, sl, sh, p, g, x, …]
-      (.tcons (.add64 (.sub64 (v# 2) (.sub64 (v# 0) (v# 7))) (v# 1)) (.tcons (v# 0) .tnil))))))))
-    (.tcons (.neg64 (.div64 (.f64 wHalfFs) (v# 0))) (.tcons (.add64 (v# 0) (v# 0)) .tnil))
+      (.fma64 (v# 2) (v# 1) (.neg64 (v# 0)))) fsSqrtIR))))
+    (.tcons (.f64 wMOne64) (.tcons (v# 0) .tnil)))
+  -- X: [r, n, x, …]
+  (.let_ (.add64 (v# 2) (v# 0))
+  -- [X, r, n, x, …]
+  (.tcons (.fma64 (v# 2) (.div64 (.f64 wHalfFs) (v# 1)) (.sub64 (v# 1) (.sub64 (v# 0) (v# 3))))
+    (.tcons (v# 0) .tnil)))
 
 /-- `h + l`. -/
 def acFinIR : Exp FsCtx .f64 := .add64 (v# 3) (v# 1)
@@ -51,12 +51,12 @@ def acoshFastFn (g : Fn1D) (cold name : String) : Fn1D := fsFn acDomIR acXIR acF
 
 /-! ## Its meaning -/
 
-private theorem acXIR_eval {Γ : List Ty} (x : Binary64) (ρ : Env Γ) (pool : Nat → Binary32) :
+theorem acXIR_eval {Γ : List Ty} (x : Binary64) (ρ : Env Γ) (pool : Nat → Binary32) :
     acXIR.evalP pool (.cons x ρ) = ((acX x).2, (acX x).1, ()) := by
-  unfold acXIR fsSqrtIR acX
+  unfold acXIR fsSqrtIR acX acRN
   by_cases hc : x < d64 wP25
-  · simp only [Exp.evalP, Env.get, decide_eq_true_eq, hc, ↓reduceIte]; rfl
-  · simp only [Exp.evalP, Env.get, decide_eq_true_eq, hc, ↓reduceIte]
+  · simp only [Exp.evalP, Env.get, Env.pushT, List.reverseAux, decide_eq_true_eq, hc, ↓reduceIte]; rfl
+  · simp only [Exp.evalP, Env.get, Env.pushT, List.reverseAux, decide_eq_true_eq, hc, ↓reduceIte]
 
 /-- The test on the word of `x`. -/
 def acDom (x : Binary64) : Bool :=
@@ -76,7 +76,7 @@ private theorem wa_1000 : wordAbs 0x7e70000000000000 = 2 ^ (1000 : ℤ) := by un
 private theorem wa_1 : wordAbs 0x3ff0000000000001 = 1 + 1 / 2 ^ 52 := by unfold wordAbs; norm_num
 
 /-- What the test says. -/
-private theorem acDom_spec {x : Binary64} (h : acDom x = true) :
+theorem acDom_spec {x : Binary64} (h : acDom x = true) :
     Fin64 x ∧ 1 + 1 / 2 ^ 52 ≤ val x ∧ val x ≤ 2 ^ (1000 : ℤ) := by
   have h1 := of_decide_eq_true h
   have hw := toNatBits_lt64 x
