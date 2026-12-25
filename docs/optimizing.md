@@ -17,7 +17,10 @@ How the work on speed is organized, and the designs it uses. The rules of `CLAUD
 
     lo = t + fma(t, q, -w);  hi = t + fma(t, q, w)        V = t + t·q
 
-If `lo` and `hi` are neighbours in one binade, `Y` lies strictly between them: no axiom, no integer steps from a rounded value, one predictable branch, and a rejection rate of about `1 - 2w/ulp` (1%), which calls the old `_in` program cold. `Mathri/F64/Nbr.lean` proves it, `Mathri/F64/NbrIR.lean` is the program piece, and `Mathri/Exp/F64/IN/Quick.lean` and `Gen.lean` use it for `exp_in` (1.1 times the time of `exp_cr` on x86-64, where the old program took 1.7). It is for positive results; a signed form accepts by `((bits hi - bits lo + 1) & ~2) | ((bits lo ^ bits hi) >> 52) == 0`. The binary32 form takes the binary64 kernel value `y`, `w` from the exponent of `y` for half a binary32 unit, and `lo = (float)(y - w)`, `hi = (float)(y + w)`.
+If `lo` and `hi` are neighbours in one binade, `Y` lies strictly between them: no axiom, no integer steps from a rounded value, one predictable branch, and a rejection rate of about `1 - 2w/ulp` (1%), which calls the old `_in` program cold. `Mathri/F64/Nbr.lean` proves it, `Mathri/F64/NbrIR.lean` is the program piece, and `Mathri/Exp/F64/IN/Quick.lean` and `Gen.lean` use it for `exp_in` (1.1 times the time of `exp_cr` on x86-64, where the old program took 1.7). It is for positive results. The other forms (programs `nbrTQSIR`, `nbrABIR` in `Mathri/F64/NbrIR.lean` and `nbrF32IR` in `Mathri/F32/NbrIR.lean`, each with its `_eval`):
+
+* either sign (`Mathri/F64/NbrS.lean`): `nbr_tqs` for `t + t·q`; `nbr_ab` for a kernel value `a + b`, `lo = a + (b - w)`, with no FMA; `nbr_ends` for any `lo = a + f`, `hi = a + g` with `f ≈ β - w`, `g ≈ β + w`. The test is `((bits hi - bits lo + 1) & ~2) | ((bits lo ^ bits hi) >> 52) == 0`. In the last two `w` may come from an `s` closer to the result than `a`, when `β` often moves it to the binade below;
+* binary32 (`Mathri/F32/Nbr.lean`, `nbr_enclX32`): `w` from the exponent of the binary64 kernel value `y` for half a binary32 unit (`K = 24·2^52 + D`), `lo = (float)(y - w)`, `hi = (float)(y + w)`, of either sign, for `2^-125 ≤ |y| ≤ 3·2^126`. Round-to-nearest only: the old any-mode program takes the other modes (`dualInFn`).
 
 The directed modes of `_cr` take their result from `_in` (`dirs64`), so they gain as well.
 
@@ -39,3 +42,8 @@ The directed modes of `_cr` take their result from `_in` (`dirs64`), so they gai
 2. Prove it, print it with `emit1.py`, test the printed C (all inputs in binary32, about 10^7 random and special ones in binary64, every rounding mode), and time it against the program it replaces.
 3. Update the ladders (`Mathri/Registry.lean`), the `AltMode`, `Alt…` and `Dir…` entries keyed on a replaced program, `Mathri.lean` and the family's page in `docs/`.
 
+## Deferred until the IR and printer rework is in
+
+The IR and the printer (`Mathri/IR*`, `Mathri/Emit/`, `MathriEmit.lean`, `c/prelude.h`) are being reworked separately: the work on speed leaves them alone, and lists here what it would want of them.
+
+* Rows of a table: print `.table T (.iadd r (.word k))` as `(tab + (r & (len-1)))[k]` rather than `tab[(r + k) & (len-1)]`, when `r` is known to be a multiple of `2^s` with `k < 2^s ≤ len` (e.g. `r` let-bound to a `.shl _ s`), and as `(tab + r)[k]` where the sum is known to be below `len`. The values are the same. Clang 18 for AArch64 computes the index of every entry in the first form and loads the row off one address, in pairs, in the second: 97 against 68 instructions on the fast path of `erf_cr`, counted on C edited by hand, not timed. A 32-bit index masked first, `tab[(r & m) + k]`, does not help. x86-64 should not change.

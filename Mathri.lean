@@ -2587,6 +2587,8 @@ public import Mathri.F32.HashCheck
 public import Mathri.F32.InM1
 public import Mathri.F32.InMin
 public import Mathri.F32.IntWord
+public import Mathri.F32.Nbr
+public import Mathri.F32.NbrIR
 public import Mathri.F32.NearClose
 public import Mathri.F32.Ops
 public import Mathri.F32.PiDist
@@ -2621,6 +2623,7 @@ public import Mathri.F64.Mul128
 public import Mathri.F64.Next
 public import Mathri.F64.Nbr
 public import Mathri.F64.NbrIR
+public import Mathri.F64.NbrS
 public import Mathri.F64.Normal
 public import Mathri.F64.Ops
 public import Mathri.F64.Ovf
@@ -3975,6 +3978,7 @@ public import Mathri.Promise.Alt64
 public import Mathri.Promise.CR64
 public import Mathri.Promise.Dir64F
 public import Mathri.Real.ArcCell
+public import Mathri.Real.Nbr
 public import Mathri.Promise.Alt2
 public import Mathri.Promise.AltDir64
 public import Mathri.Rootn.F64.CR.Acc
