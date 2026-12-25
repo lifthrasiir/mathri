@@ -161,7 +161,8 @@ private theorem ker9Q_spec {r : Binary64} (fr : Fin64 r) (hr : |val r| ≤ 678 /
 
 /-! ## The reduction -/
 
-private theorem red9 {x : Binary64} (hx : Fin64 x) (hxa : |val x| ≤ 620) :
+/-- The reduction in one step. -/
+theorem red9 {x : Binary64} (hx : Fin64 x) (hxa : |val x| ≤ 620) :
     let s := ExecFloat.Binary.fma x (d64 wQInv) (d64 wSH52)
     let r := ExecFloat.Binary.fma (-(s - d64 wSH52)) (d64 wQL2H) x
     ∃ n : ℤ, |(n : ℝ)| ≤ 458001 ∧ Fin64 r ∧

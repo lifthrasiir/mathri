@@ -69,7 +69,7 @@ def ker910 (T : List (BitVec 64)) : M1Ker where
   ir_eval := fun _ _ => rfl
   x_get := fun _ => rfl
 
-private theorem ln10_lohi : (2302585092994045684 / 10 ^ 18 : ℝ) ≤ Real.log 10 ∧
+theorem ln10_lohi : (2302585092994045684 / 10 ^ 18 : ℝ) ≤ Real.log 10 ∧
     Real.log 10 ≤ (2302585092994045685 / 10 ^ 18 : ℝ) := by
   obtain ⟨a, b⟩ := Mathri.Exp10.ln10_mem
   unfold Mathri.Exp10.ln10Lo at a; unfold Mathri.Exp10.ln10Hi at b
@@ -155,7 +155,8 @@ private theorem step9 : ∃ Λ : ℝ, Λ = Real.log 2 / (512 * Real.log 10) ∧
       rw [le_div_iff₀ hL0]; norm_num at l2 t1 ⊢; linarith only [l2, t1]
     linarith only [this]
 
-private theorem red910 {x : Binary64} (hx : Fin64 x) (hxa : |val x| ≤ 270) :
+/-- The reduction in one step. -/
+theorem red910 {x : Binary64} (hx : Fin64 x) (hxa : |val x| ≤ 270) :
     let s := ExecFloat.Binary.fma x (d64 wQInv10) (d64 wSH52)
     let r := ExecFloat.Binary.fma (-(s - d64 wSH52)) (d64 wQL2H10) x
     ∃ n : ℤ, |(n : ℝ)| ≤ 459301 ∧ Fin64 r ∧
