@@ -2,7 +2,7 @@
 # Checks and times the prototypes of this directory (trig64.h) against the present `_cr` programs
 # and CORE-MATH, on a machine with FMA.
 #
-#   tests/proto/run.sh OUTDIR check|bench [FUNCTION...]
+#   tests/proto/run_trig64.sh OUTDIR check|bench [FUNCTION...]
 #
 # N (default 4000000) and NERR (200000): inputs per class, and those with MPFR's error.
 # CORE_MATH (default ../core-math), CC (default cc), CPU (default -march=x86-64-v3 on x86).

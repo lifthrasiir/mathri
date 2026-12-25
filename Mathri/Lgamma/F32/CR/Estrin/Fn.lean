@@ -4,7 +4,7 @@ with the reduction of `Mathri.Tgamma.F32.CR.Estrin.Red`:
 
     L = Σ T[16i + n]·hⁿ, n = 0 … 11          Estrin's scheme with FMA: `log |Γ(x)·(x - n)|` next to a pole
     v = i < 24 ? |t| : 1                      a select
-    (float)(L - log v)                        `Mathri.Lgamma.lgOut`; the word of `v` runs beside `L`
+    (float)(L - log v)                        `Mathri.Lgamma.lgfOut`; the word of `v` runs beside `L`
 -/
 module
 
@@ -19,13 +19,13 @@ namespace Mathri.Lgamma
 open Mathri.IR Mathri.F64 Mathri.Erf Mathri.Tgamma FloatLib.Floats
 
 /-- The argument of the logarithm. -/
-def lgV (x : Binary32) : Binary32 :=
+def lgfV (x : Binary32) : Binary32 :=
   if magS 3 x < (ExecFloat.Binary.ofNatBits (magW 3 + 5) : Binary32) then ExecFloat.Binary.abs (poleT x)
   else ExecFloat.Binary.ofNatBits 0x3f800000
 
 /-- The kernel, for the cells' table `T`, the logarithm's `U` and its polynomial `Q`. -/
 def lgEstKer (T U : List (BitVec 64)) (Q : List ℕ) (x : Binary32) : Binary64 :=
-  lgOut U Q (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits (lgV x)))
+  lgfOut U Q (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits (lgfV x)))
     (est12.flt (cellH x) (row16 T 12 (magI 3 19 x)))
 
 /-- The scheme's IR, in the context `[h, i, …]`. -/
@@ -73,8 +73,8 @@ def lgOutIR {Γ : List Ty} (A B : BitVec 32) (K : BitVec 64) (C : ℕ) (U : List
 theorem lgOutIR_evalP (U : List (BitVec 64)) (Q : List ℕ) (pool : Nat → Binary32) {Γ : List Ty}
     (L : Binary64) (w : BitVec 32) (ρ : Env Γ) :
     (lgOutIR 0x40ce0000#32 0x3f320000#32 0x4330000000000000#64 0x4330000000000100 U Q).evalP pool
-      (.cons L (.cons w ρ)) = lgOut U Q w L := by
-  simp only [lgOutIR, lgOut, lgR, lgK, lgZ, lgTab, lgIx, lgE, lgQ, Tr.h2, Tr.flt, Exp.evalP, Env.get,
+      (.cons L (.cons w ρ)) = lgfOut U Q w L := by
+  simp only [lgOutIR, lgfOut, lgfR, lgK, lgZ, lgTab, lgIx, lgfE, lgQ, Tr.h2, Tr.flt, Exp.evalP, Env.get,
     f64w, extF]
 
 /-- The fast path, for the words `M` and `S` of the addend and of the side's bound. -/
@@ -87,7 +87,7 @@ def lgFastG (M S : ℕ) (T U : List (BitVec 64)) (Q : List ℕ) : Exp PoleCtx .f
 theorem lgFastG_evalP (M S : ℕ) (T U : List (BitVec 64)) (Q : List ℕ) (pool : Nat → Binary32)
     (t s x : Binary32) (i : BitVec 32) :
     (lgFastG M S T U Q).evalP pool (.cons t (.cons i (.cons s (.cons x .nil)))) =
-      rndF (lgOut U Q (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits
+      rndF (lgfOut U Q (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits
           (if s < pool S then ExecFloat.Binary.abs t else ExecFloat.Binary.ofNatBits 0x3f800000)))
         (est12.flt (extF (x - (s - pool M))) (row16 T 12 i))) := by
   simp only [lgFastG, Exp.evalP, Env.get, est12IR_evalP, lgOutIR_evalP, decide_eq_true_eq, rndF, extF]

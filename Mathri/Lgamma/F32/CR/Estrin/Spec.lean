@@ -65,11 +65,11 @@ theorem lgEstKer_spec {T U : List (BitVec 64)} {Q : List ℕ} {W : TMod} {X : Li
     (by unfold cellH; rw [ev]; exact hd) (x := F32.val x)
     (by unfold cellH; rw [ev]; ring) hq (sub_ne_zero.2 hne)
   -- the logarithm's argument
-  obtain ⟨vf, vv, v1, v2⟩ : F32.Fin32 (lgV x) ∧
-      |cellR (cellQ i) (F32.val x)| = |Real.Gamma (F32.val x)| * F32.val (lgV x) ∧
-      1 / 2 ^ 18 ≤ F32.val (lgV x) ∧ F32.val (lgV x) ≤ 1 := by
+  obtain ⟨vf, vv, v1, v2⟩ : F32.Fin32 (lgfV x) ∧
+      |cellR (cellQ i) (F32.val x)| = |Real.Gamma (F32.val x)| * F32.val (lgfV x) ∧
+      1 / 2 ^ 18 ≤ F32.val (lgfV x) ∧ F32.val (lgfV x) ≤ 1 := by
     have hc : ∀ j : ℕ, j < 44 → (cellQ j ≤ 0 ↔ j < 24) := by decide
-    unfold lgV
+    unfold lgfV
     by_cases h24 : i < 24
     · obtain ⟨tf, tv, t18⟩ := hp h24
       rw [ite_eq_left (hside.2 h24), F32.val_abs tf, tv]
@@ -79,15 +79,15 @@ theorem lgEstKer_spec {T U : List (BitVec 64)} {Q : List ℕ} {W : TMod} {X : Li
       rw [ite_eq_right fun h => h24 (hside.1 h), ov]
       refine ⟨wf, ?_, by push_cast; norm_num, by push_cast; norm_num⟩
       unfold cellR; rw [ite_eq_right fun h => h24 ((hc i hi).1 h)]; push_cast; ring
-  obtain ⟨yf, oe⟩ := lgOut_spec h.log vf v1 v2 Lf L4
-  have hker : lgEstKer T U Q x = lgOut U Q (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits (lgV x)))
+  obtain ⟨yf, oe⟩ := lgfOut_spec h.log vf v1 v2 Lf L4
+  have hker : lgEstKer T U Q x = lgfOut U Q (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits (lgfV x)))
       (est12.flt (cellH x) (row16 T 12 (BitVec.ofNat 32 i))) := by unfold lgEstKer; rw [hib]
   rw [← hker] at yf oe
-  have hv0 : F32.val (lgV x) ≠ 0 := (lt_of_lt_of_le (by positivity) v1).ne'
-  have hl : lgam (F32.val x) = Real.log |cellR (cellQ i) (F32.val x)| - Real.log (F32.val (lgV x)) := by
+  have hv0 : F32.val (lgfV x) ≠ 0 := (lt_of_lt_of_le (by positivity) v1).ne'
+  have hl : lgam (F32.val x) = Real.log |cellR (cellQ i) (F32.val x)| - Real.log (F32.val (lgfV x)) := by
     rw [vv, Real.log_mul (abs_ne_zero.2 (_root_.Real.Gamma_ne_zero hreg)) hv0]; unfold lgam; ring
   set l := lgam (F32.val x)
-  set lv := Real.log (F32.val (lgV x))
+  set lv := Real.log (F32.val (lgfV x))
   set lR := Real.log |cellR (cellQ i) (F32.val x)|
   set L := val (est12.flt (cellH x) (row16 T 12 (BitVec.ofNat 32 i)))
   set y := val (lgEstKer T U Q x)
@@ -98,9 +98,9 @@ theorem lgEstKer_spec {T U : List (BitVec 64)} {Q : List ℕ} {W : TMod} {X : Li
   have a2 : |y - l| ≤ |y - (L - lv)| + |L - lR| := by rw [e1]; exact abs_add_le _ _
   have t1 : (17 : ℝ) / 2 ^ 53 ≤ 1 / 5 := by norm_num
   have b1 : |lv| ≤ 2 ^ 18 := by
-    have hvp : 0 < F32.val (lgV x) := lt_of_lt_of_le (by positivity) v1
+    have hvp : 0 < F32.val (lgfV x) := lt_of_lt_of_le (by positivity) v1
     have h1 := Real.one_sub_inv_le_log_of_pos hvp
-    have h2 : (F32.val (lgV x))⁻¹ ≤ 2 ^ 18 := by
+    have h2 : (F32.val (lgfV x))⁻¹ ≤ 2 ^ 18 := by
       rw [inv_le_comm₀ hvp (by positivity), ← one_div]; exact v1
     rw [abs_of_nonpos (Real.log_nonpos hvp.le v2)]
     linarith only [h1, h2]

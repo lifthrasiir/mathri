@@ -8,7 +8,7 @@ for `2^-18 ≤ v ≤ 1`, from the word `w` of `v` and one table of 32 pairs `(ic
     log v ≈ (fma(k, LN2, lc[m]) + r) + r²·q(r)                  lc = -log ic, q of degree 5
 
 The interval around `1` has `ic = 1`, `lc = 0`: `v = 1` gives exactly `0`. The subtraction from the
-cell's value `L` is part of the scheme. `lg_red` is the reduction; `Mathri.Lgamma.lgOut_spec`
+cell's value `L` is part of the scheme. `lg_red` is the reduction; `Mathri.Lgamma.lgfOut_spec`
 (`Mathri.Lgamma.F32.CR.Estrin.LogErr`) bounds `L - log v` as computed.
 -/
 module
@@ -38,20 +38,20 @@ open FloatLib.Numerics
 def lgB0 : ℕ := 0x3f320000
 
 /-- `e`. -/
-def lgE (w : BitVec 32) : BitVec 32 := w + 0x40ce0000#32
+def lgfE (w : BitVec 32) : BitVec 32 := w + 0x40ce0000#32
 
 /-- `k` as a binary64: `k + 256` in the low bits of `2^52`, minus `2^52 + 256`. -/
 def lgK (w : BitVec 32) : Binary64 :=
-  ExecFloat.Binary.ofNatBits (((lgE w >>> 23).setWidth 64) + 0x4330000000000000#64).toNat -
+  ExecFloat.Binary.ofNatBits (((lgfE w >>> 23).setWidth 64) + 0x4330000000000000#64).toNat -
     f64w 0x4330000000000100
 
 /-- `z`. -/
 def lgZ (w : BitVec 32) : Binary32 :=
-  ExecFloat.Binary.ofNatBits ((lgE w &&& 0x7fffff#32) + 0x3f320000#32).toNat
+  ExecFloat.Binary.ofNatBits ((lgfE w &&& 0x7fffff#32) + 0x3f320000#32).toNat
 
 /-- The table's index of `ic[m]` (`j = 0`) and `lc[m]` (`j = 1`). -/
 def lgIx (w : BitVec 32) (j : ℕ) : BitVec 32 :=
-  ((lgE w >>> 17) &&& 62#32) + BitVec.ofNat 32 j
+  ((lgfE w >>> 17) &&& 62#32) + BitVec.ofNat 32 j
 
 /-- A table entry. -/
 def lgTab (T : List (BitVec 64)) (w : BitVec 32) (j : ℕ) : ℕ :=
@@ -73,13 +73,13 @@ theorem lgQ_real (h : ℝ) {cs : List ℚ} (hl : cs.length = 6) : lgQ.real h cs 
 def wLN2 : ℕ := 0x3fe62e42fefa39ef
 
 /-- `r`. -/
-def lgR (T : List (BitVec 64)) (w : BitVec 32) : Binary64 :=
+def lgfR (T : List (BitVec 64)) (w : BitVec 32) : Binary64 :=
   ExecFloat.Binary.fma (extF (lgZ w)) (f64w (lgTab T w 0)) (f64w 0xbff0000000000000)
 
 /-- `L - log v`. -/
-def lgOut (T : List (BitVec 64)) (Q : List ℕ) (w : BitVec 32) (L : Binary64) : Binary64 :=
-  ExecFloat.Binary.fma (-(lgR T w * lgR T w)) (lgQ.flt (lgR T w) Q)
-    (L - (ExecFloat.Binary.fma (lgK w) (f64w wLN2) (f64w (lgTab T w 1)) + lgR T w))
+def lgfOut (T : List (BitVec 64)) (Q : List ℕ) (w : BitVec 32) (L : Binary64) : Binary64 :=
+  ExecFloat.Binary.fma (-(lgfR T w * lgfR T w)) (lgQ.flt (lgfR T w) Q)
+    (L - (ExecFloat.Binary.fma (lgK w) (f64w wLN2) (f64w (lgTab T w 1)) + lgfR T w))
 
 /-! ## The checks -/
 
@@ -150,8 +150,8 @@ private theorem lg_bits {T : List (BitVec 64)} (hT : T.length = 64) {n : ℕ} (n
       lgTab T (BitVec.ofNat 32 n) 0 = (T.getD (2 * m) 0).toNat ∧
       lgTab T (BitVec.ofNat 32 n) 1 = (T.getD (2 * m + 1) 0).toNat := by
   obtain ⟨e, he⟩ : ∃ e, e = n + 0x40ce0000 := ⟨_, rfl⟩
-  have heq : lgE (BitVec.ofNat 32 n) = BitVec.ofNat 32 e := by
-    rw [he, BitVec.ofNat_add, lgE]
+  have heq : lgfE (BitVec.ofNat 32 n) = BitVec.ofNat 32 e := by
+    rw [he, BitVec.ofNat_add, lgfE]
   have he32 : e < 2 ^ 32 := by omega
   have hsh : ∀ k, (BitVec.ofNat 32 e >>> k).toNat = e / 2 ^ k := fun k => by
     rw [BitVec.toNat_ushiftRight, BitVec.toNat_ofNat, Nat.mod_eq_of_lt he32, Nat.shiftRight_eq_div_pow]
@@ -219,8 +219,8 @@ theorem lg_red {T : List (BitVec 64)} {Q : List ℕ} (h : LgOK T Q) {v : Binary3
       let w := BitVec.ofNat 32 (ExecFloat.Binary.toNatBits v)
       Fin64 (lgK w) ∧ val (lgK w) = -(j : ℝ) ∧
       Fin64 (f64w (lgTab T w 1)) ∧ val (f64w (lgTab T w 1)) = lc ∧
-      Fin64 (lgR T w) ∧ |val (lgR T w)| ≤ 1 / 63 ∧
-      F32.val v * ic = (1 + val (lgR T w)) / 2 ^ j := by
+      Fin64 (lgfR T w) ∧ |val (lgfR T w)| ≤ 1 / 63 ∧
+      F32.val v * ic = (1 + val (lgfR T w)) / 2 ^ j := by
   have hw := F32.bits32_lt v
   obtain ⟨hs1, hs2, -, -⟩ := F32.val_word_sign v hv
   have hpos : ExecFloat.Binary.toNatBits v < 2 ^ 31 := by
@@ -286,11 +286,11 @@ theorem lg_red {T : List (BitVec 64)} {Q : List ℕ} (h : LgOK T Q) {v : Binary3
   rw [hzv] at zv
   obtain ⟨of1, ov1⟩ := of_decodes (w := 0xbff0000000000000) (q := -1) (by decide +kernel)
   push_cast at ov1
-  have hRd : lgR T (BitVec.ofNat 32 n) = ExecFloat.Binary.fma (extF (lgZ (BitVec.ofNat 32 n)))
-      (f64w a) (f64w 0xbff0000000000000) := by unfold lgR; rw [ht0]
+  have hRd : lgfR T (BitVec.ofNat 32 n) = ExecFloat.Binary.fma (extF (lgZ (BitVec.ofNat 32 n)))
+      (f64w a) (f64w 0xbff0000000000000) := by unfold lgfR; rw [ht0]
   have hsum : val (extF (lgZ (BitVec.ofNat 32 n))) * val (f64w a) + val (f64w 0xbff0000000000000) =
       z * dq a - 1 := by unfold f64w; rw [zv, fav, ov1]; ring
-  have hRf : Fin64 (lgR T (BitVec.ofNat 32 n)) := by
+  have hRf : Fin64 (lgfR T (BitVec.ofNat 32 n)) := by
     rw [hRd]; exact fma_fin zf faf of1 (by rw [hsum]; exact hr.trans ((by norm_num : (1 : ℝ) / 63 ≤ 2 ^ 64).trans two64_le))
   have hgrid : OnGrid (z * dq a - 1) := by
     obtain ⟨c, hc⟩ : ∃ c : ℤ, (dq a : ℝ) * 2 ^ 10 = c :=
@@ -309,7 +309,7 @@ theorem lg_red {T : List (BitVec 64)} {Q : List ℕ} (h : LgOK T Q) {v : Binary3
       rw [h4, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 2 ^ 34)]
       exact (mul_le_mul_of_nonneg_right hr (by norm_num)).trans (by norm_num)
     rw [← Int.cast_abs] at h3; exact_mod_cast h3
-  have hRv : val (lgR T (BitVec.ofNat 32 n)) = z * dq a - 1 := by
+  have hRv : val (lgfR T (BitVec.ofNat 32 n)) = z * dq a - 1 := by
     rw [hRd] at hRf ⊢; rw [fma_exact hRf (by rw [hsum]; exact hgrid), hsum]
   refine ⟨j, hj, dq a, dq b, a0, ?_, b2, by rw [hKe]; exact hKf, by rw [hKe]; exact hKv, by rw [ht1]; exact fbf, by rw [ht1]; exact fbv,
     hRf, by rw [hRv]; exact hr, ?_⟩

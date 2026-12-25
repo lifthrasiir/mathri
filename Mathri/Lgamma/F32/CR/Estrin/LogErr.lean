@@ -1,5 +1,5 @@
 /-
-The error of `L - log v` as `mathri_lgammaf_cr`'s cells compute it (`Mathri.Lgamma.lgOut`), from the
+The error of `L - log v` as `mathri_lgammaf_cr`'s cells compute it (`Mathri.Lgamma.lgfOut`), from the
 checks of its table and polynomial: `(5·|log v| + 2·|L| + 3)/2^53`.
 -/
 module
@@ -68,11 +68,11 @@ private theorem err_mul {r P Q q t : ℝ} (hrsq : r ^ 2 ≤ 1 / 3969) (hrs0 : 0 
   linarith only [h3, h4, h5]
 
 /-- **`L - log v`** as computed. -/
-theorem lgOut_spec {T : List (BitVec 64)} {Q : List ℕ} (h : LgOK T Q) {v : Binary32}
+theorem lgfOut_spec {T : List (BitVec 64)} {Q : List ℕ} (h : LgOK T Q) {v : Binary32}
     (hv : F32.Fin32 v) (h1 : 1 / 2 ^ 18 ≤ F32.val v) (h2 : F32.val v ≤ 1) {L : Binary64}
     (hL : Fin64 L) (hL4 : |val L| ≤ 4) :
-    Fin64 (lgOut T Q (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits v)) L) ∧
-      |val (lgOut T Q (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits v)) L) -
+    Fin64 (lgfOut T Q (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits v)) L) ∧
+      |val (lgfOut T Q (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits v)) L) -
         (val L - Real.log (F32.val v))| ≤
           (5 * |Real.log (F32.val v)| + 2 * |val L| + 3) / 2 ^ 53 := by
   obtain ⟨j, hj, ic, lc, ic0, hlc, hlc2, kf, kv, bf, bv, rf, rr, hvr⟩ := lg_red h hv h1 h2
@@ -86,7 +86,7 @@ theorem lgOut_spec {T : List (BitVec 64)} {Q : List ℕ} (h : LgOK T Q) {v : Bin
     have e : Real.log ic = (lc + Real.log ic) + -(lc : ℝ) := by ring
     rw [e]; refine (abs_add_le _ _).trans ?_
     rw [abs_neg]; linarith only [hlc, hlc2']
-  set R := lgR T w with hR
+  set R := lgfR T w with hR
   set r := val R with hrd
   set qh := lgQ.flt R Q
   obtain ⟨r1, r2⟩ := abs_le.1 rr
@@ -215,7 +215,7 @@ theorem lgOut_spec {T : List (BitVec 64)} {Q : List ℕ} (h : LgOK T Q) {v : Bin
     (by rw [val_neg pf, abs_neg]; exact p2.trans (by norm_num)) q2
     (by linarith only [x2, hL4, hℓ]) (by norm_num)
   rw [val_neg pf, hu] at ye
-  have hy : lgOut T Q w L = ExecFloat.Binary.fma (-P) qh X := rfl
+  have hy : lgfOut T Q w L = ExecFloat.Binary.fma (-P) qh X := rfl
   rw [hy]
   refine ⟨yf, ?_⟩
   set y := ExecFloat.Binary.fma (-P) qh X

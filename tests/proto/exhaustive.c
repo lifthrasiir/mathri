@@ -1,7 +1,7 @@
 /* Exhaustive check of a prototype: FN(x) on all 2^32 words in the four rounding modes against the
  * reference table (tests/reftab.h), bit for bit; NaN must give NaN. An input outside the table (the
  * infinities, NaN, the arguments outside the domain, whose results are constants) is compared with
- * OLD(x), the program of the library. tests/proto/run.sh builds and runs it. */
+ * OLD(x), the program of the library. tests/proto/run_log32.sh builds and runs it. */
 #include <fenv.h>
 #include <math.h>
 #include <pthread.h>

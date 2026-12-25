@@ -1607,13 +1607,30 @@ def tgammaf : Fam where
     prog Tgamma.ofTgammafCR Tgamma.F32.CR.Gen.cr]
   work := [prog Tgamma.ofTgammafCR Tgamma.F32.CR.GenAll.cr]
 
-/-- `p4`, `p0` and `cr`, each with a variant with FMA and one without. -/
+/-- `p4`, `p0` and `cr`, each with a variant with FMA and one without. `cr` is faster than `p0`, and
+in the SPMD versions than `p4`, so `p0` runs only the scalar `p0` names of x86, where its
+throughput is better (Zen 5: 75 against 91 cycles); their SPMD versions run `cr` there too. -/
 def tgamma : Fam where
   F := Tgamma.tgamma64
-  ladder := [prog Tgamma.ofTgamma Tgamma.F64.P4.Gen.p4, prog Tgamma.ofTgamma Tgamma.F64.P0.Gen.p0,
+  ladder := [
+    rungAt (.p 4) (prog Tgamma.ofTgamma Tgamma.F64.P4.Gen.p4)
+      (prog Tgamma.ofTgammaCR Tgamma.F64.CR.Gen.cr),
     prog Tgamma.ofTgammaCR Tgamma.F64.CR.Gen.cr]
-  ladderNoFma := [prog Tgamma.ofTgamma Tgamma.F64.P4.Gen.p4NoFma,
-    prog Tgamma.ofTgamma Tgamma.F64.P0.Gen.p0NoFma,
+  ladderNoFma := [
+    rungAt (.p 4) (prog Tgamma.ofTgamma Tgamma.F64.P4.Gen.p4NoFma)
+      (prog Tgamma.ofTgammaCR Tgamma.F64.CR.Gen.crNoFma),
+    prog Tgamma.ofTgammaCR Tgamma.F64.CR.Gen.crNoFma]
+  ladderX86 := [
+    rungAt (.p 4) (prog Tgamma.ofTgamma Tgamma.F64.P4.Gen.p4)
+      (prog Tgamma.ofTgammaCR Tgamma.F64.CR.Gen.cr),
+    rungAt (.p 0) (prog Tgamma.ofTgamma Tgamma.F64.P0.Gen.p0)
+      (prog Tgamma.ofTgammaCR Tgamma.F64.CR.Gen.cr),
+    prog Tgamma.ofTgammaCR Tgamma.F64.CR.Gen.cr]
+  ladderNoFmaX86 := [
+    rungAt (.p 4) (prog Tgamma.ofTgamma Tgamma.F64.P4.Gen.p4NoFma)
+      (prog Tgamma.ofTgammaCR Tgamma.F64.CR.Gen.crNoFma),
+    rungAt (.p 0) (prog Tgamma.ofTgamma Tgamma.F64.P0.Gen.p0NoFma)
+      (prog Tgamma.ofTgammaCR Tgamma.F64.CR.Gen.crNoFma),
     prog Tgamma.ofTgammaCR Tgamma.F64.CR.Gen.crNoFma]
 
 /-- `cr` with FMA is a table of cells (`Estrin.Gen`) in round-to-nearest, before the program for
@@ -1632,11 +1649,18 @@ def lgammaf : Fam where
     prog Lgamma.ofLgammaf Lgamma.F32.P0.Gen.certified]
   workNoFma := [prog Lgamma.ofLgammaf Lgamma.F32.P0.Gen.certified]
 
-/-- `p0` and `cr`, each with a variant with FMA and one without. -/
+/-- `p0` and `cr`, each with a variant with FMA and one without. The scalar `p0` names run `cr`,
+which is faster in scalar code; their SPMD versions keep `p0`, which is faster there (M4 and
+Zen 5). -/
 def lgamma : Fam where
   F := Lgamma.lgamma64
-  ladder := [prog Lgamma.ofLgamma Lgamma.F64.P0.Gen.p0, prog Lgamma.ofLgammaCR Lgamma.F64.CR.Gen.cr]
-  ladderNoFma := [prog Lgamma.ofLgamma Lgamma.F64.P0.Gen.p0NoFma,
+  ladder := [
+    rungAt (.p 0) (prog Lgamma.ofLgammaCR Lgamma.F64.CR.Gen.cr)
+      (prog Lgamma.ofLgamma Lgamma.F64.P0.Gen.p0),
+    prog Lgamma.ofLgammaCR Lgamma.F64.CR.Gen.cr]
+  ladderNoFma := [
+    rungAt (.p 0) (prog Lgamma.ofLgammaCR Lgamma.F64.CR.Gen.crNoFma)
+      (prog Lgamma.ofLgamma Lgamma.F64.P0.Gen.p0NoFma),
     prog Lgamma.ofLgammaCR Lgamma.F64.CR.Gen.crNoFma]
 
 /-- `mathri_atan2f_cr` with FMA: a table of centres and one division in scalar code, the program it

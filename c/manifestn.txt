@@ -12,13 +12,16 @@ mathri_rootnf_p14 32 14 any
 mathri_rootnf_cr 32 cr any
 mathri_rootn_p12 64 12 fma
 mathri_rootn_p0 64 0 any
+mathri_rootn_cr 64 cr any
 mathri_compoundnf_p14 32 14 any
 mathri_compoundnf_p0 32 0 any
 mathri_compoundnf_cr 32 cr any
 mathri_compoundn_p12 64 12 fma
 mathri_compoundn_p0 64 0 any
-mathri_pown_cr_ln 64 cr fma
+mathri_compoundn_cr 64 cr any
 mathri_pownf_in 32 in any
 mathri_rootnf_in 32 in any
+mathri_rootn_in 64 in any
 mathri_compoundnf_in 32 in any
+mathri_compoundn_in 64 in any
 mathri_pown_in 64 in any

@@ -3,7 +3,7 @@
  *
  * Usage: trig64_check F N NERR THREADS   (F: sin cos tan sinpi cospi tanpi; N inputs per class,
  *                                         NERR of them with the error against MPFR)
- * Build: tests/proto/run.sh */
+ * Build: tests/proto/run_trig64.sh */
 #define P_COUNT 1
 #include "trig64.h"
 #include <mpfr.h>

@@ -7,7 +7,7 @@ module
 public import Mathri.Atan.F32.CR.ArcRow.Approx
 public import Mathri.IR.SL.Exact
 import Mathlib.Analysis.Real.Pi.Bounds
-import all Mathri.IR.SL.Sound
+import Mathri.IR.SL.Sound
 
 @[expose] public section
 

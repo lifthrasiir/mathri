@@ -3370,6 +3370,7 @@ public import Mathri.Pow.F64.CR.FastLog
 public import Mathri.Pow.F64.CR.FastMul
 public import Mathri.Pow.F64.CR.FastPoly
 public import Mathri.Pow.F64.CR.FastStage
+public import Mathri.Pow.F64.CR.FastWrap
 public import Mathri.Pow.F64.CR.Fn
 public import Mathri.Pow.F64.CR.FnN
 public import Mathri.Pow.F64.CR.FnEval
@@ -3413,6 +3414,7 @@ public import Mathri.Pow.F64.IN.ExactEval
 public import Mathri.Pow.F64.IN.ExactMid
 public import Mathri.Pow.F64.IN.ExactSound
 public import Mathri.Pow.F64.IN.Fast
+public import Mathri.Pow.F64.IN.FastWrap
 public import Mathri.Pow.F64.IN.Fn
 public import Mathri.Pow.F64.IN.FnEval
 public import Mathri.Pow.F64.IN.FnN
@@ -3430,6 +3432,7 @@ public import Mathri.Pow.F64.FastWrap
 public import Mathri.Pow.F64.Fn
 public import Mathri.Pow.F64.FnN
 public import Mathri.Pow.F64.Kernel
+public import Mathri.Pow.F64.P0.FastWrap
 public import Mathri.Pow.F64.P0.Inst
 public import Mathri.Pow.F64.P0.LnBody
 public import Mathri.Pow.F64.P0.LnExp
@@ -3722,11 +3725,13 @@ public import Mathri.Lgamma.F64.CR.FastDD
 public import Mathri.Lgamma.F64.CR.FastData
 public import Mathri.Lgamma.F64.CR.FastExp
 public import Mathri.Lgamma.F64.CR.FastHorn
+public import Mathri.Lgamma.F64.CR.FastHornD
 public import Mathri.Lgamma.F64.CR.FastIR
 public import Mathri.Lgamma.F64.CR.FastIRKer
 public import Mathri.Lgamma.F64.CR.FastIRPath
 public import Mathri.Lgamma.F64.CR.FastKer
 public import Mathri.Lgamma.F64.CR.FastLn
+public import Mathri.Lgamma.F64.CR.FastLnQ
 public import Mathri.Lgamma.F64.CR.FastLnTab
 public import Mathri.Lgamma.F64.CR.FastLnTabA
 public import Mathri.Lgamma.F64.CR.FastPCell
@@ -3747,6 +3752,7 @@ public import Mathri.Lgamma.F64.CR.FastSpec
 public import Mathri.Lgamma.F64.CR.FastStirC
 public import Mathri.Lgamma.F64.CR.FastStirK
 public import Mathri.Lgamma.F64.CR.FastStirTail
+public import Mathri.Lgamma.F64.CR.FastTail
 public import Mathri.Lgamma.F64.CR.Fn
 public import Mathri.Lgamma.F64.CR.Gen
 public import Mathri.Lgamma.F64.CR.LinArith
@@ -4334,6 +4340,7 @@ public import Mathri.Tgamma.F64.CR.Ends
 public import Mathri.Tgamma.F64.CR.Fast
 public import Mathri.Tgamma.F64.CR.FastCellT
 public import Mathri.Tgamma.F64.CR.FastDiv
+public import Mathri.Tgamma.F64.CR.FastDivR
 public import Mathri.Tgamma.F64.CR.FastIR
 public import Mathri.Tgamma.F64.CR.FastIRPath
 public import Mathri.Tgamma.F64.CR.FastLarge

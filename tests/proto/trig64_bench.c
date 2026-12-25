@@ -3,7 +3,7 @@
  * through x + y 2^-200, inputs shuffled so that no sequence repeats, the minimum over repetitions
  * spread over the run. In core cycles where perf_event_open works, else in TSC ticks (said on top).
  *
- * Usage: trig64_bench [FUNCTION...]; build: tests/proto/run.sh */
+ * Usage: trig64_bench [FUNCTION...]; build: tests/proto/run_trig64.sh */
 #include "trig64.h"
 #include <linux/perf_event.h>
 #include <stdio.h>
