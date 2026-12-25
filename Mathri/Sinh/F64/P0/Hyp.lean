@@ -9,7 +9,7 @@ The faithful binary64 `sinh` and `cosh` (`p0`) on the kernel of the first stages
 -/
 module
 
-public import Mathri.IR.Far
+public import Mathri.F64.Far
 public import Mathri.Sinh.F64.CR.HypQuickFn
 public import Mathri.Sinh.Spec
 public import Mathri.Exp2.F64.CR.QuickTable

@@ -16,7 +16,7 @@ called cold.
 -/
 module
 
-public import Mathri.IR.Far
+public import Mathri.F64.Far
 public import Mathri.Sinh.F64.CR.TanhQuickFn
 
 @[expose] public section

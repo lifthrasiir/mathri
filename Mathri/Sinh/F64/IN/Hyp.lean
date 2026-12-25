@@ -16,7 +16,7 @@ cold. The fast path needs no axiom.
 -/
 module
 
-public import Mathri.IR.Far
+public import Mathri.F64.Far
 public import Mathri.F64.NbrG
 public import Mathri.F64.NbrIR
 public import Mathri.Sinh.F64.CR.HypQuickFn

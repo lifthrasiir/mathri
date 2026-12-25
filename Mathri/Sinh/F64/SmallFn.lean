@@ -13,7 +13,7 @@ proof is repeated here.
 -/
 module
 
-public import Mathri.IR.Far
+public import Mathri.F64.Far
 public import Mathri.F64.NbrIR
 public import Mathri.Sinh.F64.CR.SinhFastFn
 public import Mathri.Sinh.F64.CR.TanhFastPoly

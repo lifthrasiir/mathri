@@ -9,7 +9,7 @@ The faithful binary64 `tanh` (`p0`) on the kernel of `mathri_tanh_cr`'s first st
 -/
 module
 
-public import Mathri.IR.Far
+public import Mathri.F64.Far
 public import Mathri.Sinh.F64.CR.TanhQuickFn
 public import Mathri.Sinh.Spec
 import Mathri.Exp.F64.CR.QuickH

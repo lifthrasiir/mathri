@@ -16,7 +16,7 @@ evenly: it is below `1.51·10^-15`. `slow` is a whole faithful program, called c
 -/
 module
 
-public import Mathri.IR.Far
+public import Mathri.F64.Far
 public import Mathri.Exp.F64.CR.QuickFn
 public import Mathri.Sinh.F64.CR.HypQuickFn
 
