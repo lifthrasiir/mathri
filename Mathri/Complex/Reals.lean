@@ -18,6 +18,9 @@ public import Mathri.Log10.Promise
 public import Mathri.Log10p1.Promise
 public import Mathri.Atan2.Promise
 public import Mathri.Hypot.Promise
+public import Mathri.Expm1.Promise
+public import Mathri.Exp2m1.Promise
+public import Mathri.Exp10m1.Promise
 public import Mathri.Asinh.Promise
 public import Mathri.Rootn.Promise
 public import Mathri.Complex.Pi.Trig
@@ -31,6 +34,9 @@ structure Reals where
   exp : Exp.CertifiedExpCR
   exp2 : Exp2.CertifiedExp2CR
   exp10 : Exp10.CertifiedExp10CR
+  expm1 : Expm1.CertifiedExpm1CR
+  exp2m1 : Exp2m1.CertifiedExp2m1CR
+  exp10m1 : Exp10m1.CertifiedExp10m1CR
   sin : Sin.CertifiedSin64CR
   cos : Cos.CertifiedCos64CR
   sinpi : Mathri.Pi.CertifiedPi64

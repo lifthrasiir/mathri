@@ -165,7 +165,7 @@ structure CFamily (Fn : Type) where
   /-- The promise in words, for the C header. -/
   doc : String
 
-/-- A program of a family with its promise: `mathri_<name>_pN` for `N ≥ p`. -/
+/-- A program of a family with its promise: `mathri_<name>_peN` for `N ≥ p`. -/
 structure CImpl {Fn : Type} (F : CFamily Fn) where
   fn : Fn
   p : ℤ

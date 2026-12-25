@@ -1,5 +1,5 @@
 /-
-The program `cexp2f_p0` and `cexp10f_p0` share: `B^x`, correctly rounded in binary64, times
+The program `cexp2f_pe0` and `cexp10f_pe0` share: `B^x`, correctly rounded in binary64, times
 `cos(y·log B)` and `sin(y·log B)` (`Mathri.Complex.Exp2.F32.Cis`), rounded to binary32. Nothing
 cancels: each part is within `2^-26` of its value, relatively, before the last rounding.
 

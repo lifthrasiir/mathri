@@ -9,6 +9,9 @@ public import Mathri.Complex.Reals
 public import Mathri.Exp.F64.CR.Gen
 public import Mathri.Exp2.F64.CR.Gen
 public import Mathri.Exp10.F64.CR.Gen
+public import Mathri.Expm1.F64.CR.Gen
+public import Mathri.Exp2m1.F64.CR.Gen
+public import Mathri.Exp10m1.F64.CR.Gen
 public import Mathri.Sin.F64.CR.Gen
 public import Mathri.Cos.F64.CR.Gen
 public import Mathri.Sinh.F64.CR.GenSinh
@@ -33,6 +36,9 @@ def reals : Reals where
   exp := Exp.F64.CR.Gen.certified
   exp2 := _root_.Mathri.Exp2.F64.CR.Gen.certified
   exp10 := _root_.Mathri.Exp10.F64.CR.Gen.cr
+  expm1 := _root_.Mathri.Expm1.F64.CR.Gen.certified
+  exp2m1 := _root_.Mathri.Exp2m1.F64.CR.Gen.certified
+  exp10m1 := _root_.Mathri.Exp10m1.F64.CR.Gen.cr
   sin := Sin.F64.CR.Gen.certified
   cos := Cos.F64.CR.Gen.certified
   sinh := Sinh.F64.CR.GenSinh.certified
