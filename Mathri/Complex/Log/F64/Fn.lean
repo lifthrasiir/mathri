@@ -11,6 +11,7 @@ module
 
 public import Mathri.Complex.Log.F64.Re
 public import Mathri.Complex.Word
+import Mathri.Complex.Log.F64.NearEval
 
 @[expose] public section
 

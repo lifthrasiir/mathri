@@ -33,25 +33,28 @@ variable (x y : Binary64)
 /-- `s`, with the sign of `x` where the part is odd in `x`. -/
 def flip (b : Bool) (x s : Binary64) : Binary64 := if b then signF x s else s
 
+private theorem flip_ev {Γ : List Ty} (b : Bool) (a s : Exp Γ .f64) (ρ : Env Γ) :
+    (if b then signE a s else s).eval ρ = flip b (a.eval ρ) (s.eval ρ) := by
+  cases b
+  · rfl
+  · exact signE_ev a s ρ
+
 theorem mainE64_ev (f g h k e : Fn1D) (fs hs : Bool) : ev64 x y (mainE64 f g h k e fs hs) =
     if c700 < signF x x then (bigF e x (flip fs x (g.run y)), bigF e x (flip hs x (k.run y)))
     else (f.run x * g.run y, h.run x * k.run y) := by
-  have key : ev64 x y (mainE64 f g h k e fs hs) =
-      if decide (c700 < if decide (x < zero64) = true then -x else x) = true then
-        ((if fs then (if decide (x < zero64) = true then -g.run y else g.run y) else g.run y) *
-            e.run c400 * e.run ((if decide (c1500 < if decide (x < zero64) = true then -x else x) = true
-              then c1500 else if decide (x < zero64) = true then -x else x) - c800) *
-            (e.run c400 * chalf),
-          (if hs then (if decide (x < zero64) = true then -k.run y else k.run y) else k.run y) *
-            e.run c400 * e.run ((if decide (c1500 < if decide (x < zero64) = true then -x else x) = true
-              then c1500 else if decide (x < zero64) = true then -x else x) - c800) *
-            (e.run c400 * chalf))
-      else (f.run x * g.run y, h.run x * k.run y) := by
-    cases fs <;> cases hs <;>
-      exact apply_ite (fun r : Ty.denote (.tup [.f64, .f64]) => (r.1, r.2.1)) _ _ _
-  rw [key]
-  simp only [decide_eq_true_iff]
-  rfl
+  show out ((mainE64 f g h k e fs hs).eval (env64 x y)) = _
+  refine (congrArg out (let_ev (signE_ev _ _ _))).trans ?_
+  refine (congrArg out (let_ev (w := g.run y) rfl)).trans ?_
+  refine (congrArg out (let_ev (w := k.run y) rfl)).trans ?_
+  refine (congrArg out ltx_ev).trans ((apply_ite out _ _ _).trans (if_congr Iff.rfl ?_ rfl))
+  unfold bigF
+  generalize hA : e.run c400 = A
+  generalize hB : e.run (cut15 (signF x x) - c800) = B
+  refine (congrArg out (let_ev (w := A) (by rw [← hA]; rfl))).trans ?_
+  refine (congrArg out (let_ev (w := B) (by rw [call_ev, sub_ev, lt_ev, ← hB]; rfl))).trans ?_
+  refine (congrArg out (let_ev (w := A * chalf) rfl)).trans ?_
+  refine Prod.ext ((pair_ev _ _ _).1.trans ?_) ((pair_ev _ _ _).2.trans ?_) <;>
+    · rw [mul_ev, mul_ev, mul_ev, flip_ev]; rfl
 
 end
 

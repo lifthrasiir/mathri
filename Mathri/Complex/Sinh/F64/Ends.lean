@@ -15,6 +15,45 @@ namespace Mathri.Complex.Sinh
 open Mathri.IR FloatLib.Floats
 open Mathri.F64 (Fin64 val inf64 ninf64 zero64)
 
+/-! ## Evaluation, step by step -/
+
+/-- A pair of IR as a pair. -/
+def out (r : Ty.denote (.tup [.f64, .f64])) : Binary64 × Binary64 := (r.1, r.2.1)
+
+theorem signE_ev {Γ : List Ty} (a b : Exp Γ .f64) (ρ : Env Γ) :
+    (signE a b).eval ρ = signF (a.eval ρ) (b.eval ρ) := by
+  show (if decide _ = true then _ else _) = _
+  simp only [decide_eq_true_iff]
+  rfl
+
+theorem let_ev {nm : String} {Γ : List Ty} {t t' : Ty} {e : Exp Γ t} {b : Exp (t :: Γ) t'} {ρ : Env Γ}
+    {w : t.denote} (h : e.eval ρ = w) : (Exp.let_ nm e b).eval ρ = b.eval (.cons w ρ) := by
+  subst h; rfl
+
+theorem lt_ev {Γ : List Ty} {t : Ty} {a b : Exp Γ .f64} {x y : Exp Γ t} {ρ : Env Γ} :
+    (Exp.ite (.lt64 a b) x y).eval ρ = if a.eval ρ < b.eval ρ then x.eval ρ else y.eval ρ := by
+  show (if decide _ = true then _ else _) = _
+  simp only [decide_eq_true_iff]
+
+theorem ltx_ev {Γ : List Ty} {t : Ty} {a b : Exp Γ .f64} {x y : Exp Γ t} {ρ : Env Γ} {q : Bool} :
+    (Exp.ite (.expect (.lt64 a b) q) x y).eval ρ =
+      if a.eval ρ < b.eval ρ then x.eval ρ else y.eval ρ := by
+  show (if decide _ = true then _ else _) = _
+  simp only [decide_eq_true_iff]
+
+section
+
+variable {Γ : List Ty} (f : Fn1D) (a b : Exp Γ .f64) (ρ : Env Γ)
+
+theorem call_ev : (call1 f a).eval ρ = f.run (a.eval ρ) := rfl
+theorem sub_ev : (Exp.sub64 a b).eval ρ = a.eval ρ - b.eval ρ := rfl
+theorem add_ev : (Exp.add64 a b).eval ρ = a.eval ρ + b.eval ρ := rfl
+theorem mul_ev : (Exp.mul64 a b).eval ρ = a.eval ρ * b.eval ρ := rfl
+theorem pair_ev : ((pairE a b).eval ρ).1 = a.eval ρ ∧ ((pairE a b).eval ρ).2.1 = b.eval ρ :=
+  ⟨rfl, rfl⟩
+
+end
+
 /-! ## The arms -/
 
 section

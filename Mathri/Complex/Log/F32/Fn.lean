@@ -111,8 +111,22 @@ theorem clogFn_re (name : String) (one : Bool) (sc : Option Nat) (lg lp : Fn1D) 
         then F32.inf32
         else if ((isInfE (v# 4) : Exp [.f32, .f64, .f64, .f64, .f32, .f32] .bool).eval ρ) = true
           then F32.inf32 else imP one sc at2.run x y := by
-    rw [hρ]
-    cases one <;> cases sc <;> rfl
+    -- the two bound parts as variables
+    have key : ∀ (u : Binary64) (i : Binary32),
+        (uE one (v# 1) : Exp [.f64, .f64, .f32, .f32] .f64).eval
+          (.cons (extF y) (.cons (extF x) (.cons y (.cons x .nil)))) = u →
+        rndF ((scE sc (call2 at2 (v# 1) (v# 0)) : Exp [.f64, .f64, .f64, .f32, .f32] .f64).eval
+          (.cons u (.cons (extF y) (.cons (extF x) (.cons y (.cons x .nil)))))) = i →
+        ((clogFn name one sc lg lp at2).run x y).1 =
+          let ρ : Env [.f32, .f64, .f64, .f64, .f32, .f32] := .cons i (.cons u (.cons (extF y)
+            (.cons (extF x) (.cons y (.cons x .nil)))))
+          if (isFinE (v# 5)).eval ρ = true then
+            (if (isFinE (v# 4)).eval ρ = true then (reE one lg lp).eval ρ
+              else if (isInfE (v# 4)).eval ρ = true then F32.inf32 else i)
+          else if (isInfE (v# 5)).eval ρ = true then F32.inf32
+            else if (isInfE (v# 4)).eval ρ = true then F32.inf32 else i := by
+      intro u i h1 h2; subst h1; subst h2; rfl
+    exact key _ _ (uE_eval _ _ _) (by rw [scE_eval]; rfl)
   have hfx := isFinE_iff ρ (v# 5)
   have hfy := isFinE_iff ρ (v# 4)
   have hix := isInfE_iff ρ (v# 5)

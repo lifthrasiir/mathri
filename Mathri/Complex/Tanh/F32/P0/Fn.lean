@@ -100,6 +100,10 @@ private theorem ite_t {Γ : List IR.Ty} {t : IR.Ty} {b : IR.Exp Γ .bool} {p q :
 private theorem ite_f {Γ : List IR.Ty} {t : IR.Ty} {b : IR.Exp Γ .bool} {p q : IR.Exp Γ t}
     {ρ : IR.Env Γ} (h : ¬ b.eval ρ = true) : (IR.Exp.ite b p q).eval ρ = q.eval ρ := ite_eq_right h
 
+private theorem let_eval {nm : String} {Γ : List IR.Ty} {a t : IR.Ty} (e : IR.Exp Γ a)
+    (b : IR.Exp (a :: Γ) t) (ρ : IR.Env Γ) :
+    (IR.Exp.let_ nm e b).eval ρ = b.eval (.cons (e.eval ρ) ρ) := rfl
+
 /-- A pair of a body's results. -/
 private def two (r : Binary32 × Binary32 × Unit) : Binary32 × Binary32 := (r.1, r.2.1)
 
@@ -142,14 +146,16 @@ private def env7 (S C Sh Ch D : Binary64) (x y : Binary32) :
 
 private theorem main_eval : (mainE s.fn c.fn sh.fn ch.fn).eval (env x y) =
     (IR.Exp.ite (.lt (.abs (v# 3)) (.f32 0x42800000)) (smallE sh.fn ch.fn) largeE).eval
-      (env4 (s.fn.run (extF y)) (c.fn.run (extF y)) x y) := rfl
+      (env4 (s.fn.run (extF y)) (c.fn.run (extF y)) x y) := by
+  rw [mainE, let_eval, let_eval]; rfl
 
 private theorem small_eval (S C : Binary64) :
     (smallE sh.fn ch.fn).eval (env4 S C x y) =
       (IR.pairE (.ite (IR.isZeroE (v# 6)) (v# 6) (.rnd (.div64 (.mul64 (v# 2) (v# 1)) (v# 0))))
         (.ite (IR.isZeroE (v# 5)) (v# 5) (.rnd (.div64 (.mul64 (v# 4) (v# 3)) (v# 0))))).eval
         (env7 S C (sh.fn.run (extF x)) (ch.fn.run (extF x))
-          (sh.fn.run (extF x) * sh.fn.run (extF x) + C * C) x y) := rfl
+          (sh.fn.run (extF x) * sh.fn.run (extF x) + C * C) x y) := by
+  rw [smallE, let_eval, let_eval, let_eval]; rfl
 
 /-- `ite` on a zero test: `z` at a zero, else the other arm. -/
 private noncomputable def oz (z w : Binary32) : Binary32 := if F32.val z = 0 then z else w
