@@ -2755,6 +2755,7 @@ public import Mathri.Log.F64.KerData
 public import Mathri.Log.F64.NoFma.Core
 public import Mathri.Log.F64.NoFma.Err
 public import Mathri.Log.F64.NoFma.PnData
+public import Mathri.Log.F64.NoFma.PnFn
 public import Mathri.Log.F64.NoFma.PnKer
 public import Mathri.Log.F64.NoFma.PnPoly
 public import Mathri.Log.F64.NoFma.PnReal
