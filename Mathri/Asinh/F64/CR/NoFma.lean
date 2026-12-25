@@ -2,7 +2,7 @@
 The FMA-free variants of the binary64 `asinh_cr`, `acosh_cr` and `atanh_cr`:
 
 * `asinh_crNoFma` and the others: the rounding test on the kernel of `Mathri.Asinh.F64.NoFma.Near`, with
-  `x` itself for the tiny inputs of `asinh` and `atanh` (`tinyFn`), in front of
+  `x` itself for the tiny inputs of `asinh` and `atanh` (`tinyCrFn`), in front of
 * `asinh_base2NoFma` and the others: the programs of `Mathri.Asinh.F64.CR.Inst` with `nf`, whose
   reductions run on Dekker's products (`Mathri.F64.fmsN`, `resN`, `fnmaN`) and whose Ziv test is
   `Mathri.Asinh.asnZiv` (`Mathri.Asinh.F64.CR.NoFma.Ziv`), under the axioms of their accurate paths.
@@ -49,9 +49,9 @@ def atanh_base2NoFma : CertifiedAtanhCR where
 
 /-- `mathri_asinh_cr` without FMA. -/
 def asinh_crNoFma : CertifiedAsinhCR where
-  fn := tinyFn wT26 (asnCrFn asinh_base2NoFma.fn "asinh_slow_nf" "") "mathri_asinh_cr"
+  fn := tinyCrFn wT26 (asnCrFn asinh_base2NoFma.fn "asinh_slow_nf" "") "mathri_asinh_cr"
   theorem_ := "Mathri.Asinh.F64.CR.NoFma.asinh_crNoFma"
-  sound := tinyFn_asinhCR (asnCrFn_spec asinh_base2NoFma.sound _ _) _
+  sound := tinyCrFn_asinh (asnCrFn_spec asinh_base2NoFma.sound _ _) _
 
 /-- `mathri_acosh_cr` without FMA. -/
 def acosh_crNoFma : CertifiedAcoshCR where
@@ -61,8 +61,8 @@ def acosh_crNoFma : CertifiedAcoshCR where
 
 /-- `mathri_atanh_cr` without FMA. -/
 def atanh_crNoFma : CertifiedAtanhCR where
-  fn := tinyFn wT27 (atnCrFn atanh_base2NoFma.fn "atanh_slow_nf" "") "mathri_atanh_cr"
+  fn := tinyCrFn wT27 (atnCrFn atanh_base2NoFma.fn "atanh_slow_nf" "") "mathri_atanh_cr"
   theorem_ := "Mathri.Asinh.F64.CR.NoFma.atanh_crNoFma"
-  sound := tinyFn_atanhCR (atnCrFn_spec atanh_base2NoFma.sound _ _) _
+  sound := tinyCrFn_atanh (atnCrFn_spec atanh_base2NoFma.sound _ _) _
 
 end Mathri.Asinh.F64.CR.NoFma
