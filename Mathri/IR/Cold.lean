@@ -4,6 +4,7 @@ function (`Inline.cold`).
 
 * `Fn1.cold`, `Fn2.cold`, `Fn1D.cold`, `Fn2D.cold`: the call, for one or two arguments in binary32
   or binary64. It computes what the program computes, in every rounding mode.
+* `Fn1I.cold`, `Fn1DI.cold`: the call of an interval program, for its two ends.
 * `Fn1.fastRn`, …: a program for every mode, `fast` in round-to-nearest-even and the call in the
   others. With calls in its own rare arms `fast` is a program for round-to-nearest alone, and the
   others keep the program they had (`fastRn_nearest`, `fastRn_runM`).
@@ -36,6 +37,13 @@ def Fn1D.cold (g : Fn1D) (name : String) (x : Exp Γ .f64) : Exp Γ .f64 :=
 def Fn2D.cold (g : Fn2D) (name : String) (x y : Exp Γ .f64) : Exp Γ .f64 :=
   .call (ps := [.f64, .f64]) name .cold g.body (.tcons x (.tcons y .tnil))
 
+/-- The interval program `g` as a cold function `name`, on `x`. -/
+def Fn1I.cold (g : Fn1I) (name : String) (x : Exp Γ .f32) : Exp Γ (.tup [.f32, .f32]) :=
+  .call (ps := [.f32]) name .cold g.body (.tcons x .tnil)
+
+def Fn1DI.cold (g : Fn1DI) (name : String) (x : Exp Γ .f64) : Exp Γ (.tup [.f64, .f64]) :=
+  .call (ps := [.f64]) name .cold g.body (.tcons x .tnil)
+
 theorem Fn1.cold_eval (g : Fn1) (name : String) (x : Exp Γ .f32) (ρ : Env Γ) :
     (g.cold name x).evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ =
       g.run (x.evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ) := rfl
@@ -48,6 +56,16 @@ theorem Fn2.cold_eval (g : Fn2) (name : String) (x y : Exp Γ .f32) (ρ : Env Γ
 theorem Fn1D.cold_eval (g : Fn1D) (name : String) (x : Exp Γ .f64) (ρ : Env Γ) :
     (g.cold name x).evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ =
       g.run (x.evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ) := rfl
+
+theorem Fn1I.cold_eval (g : Fn1I) (name : String) (x : Exp Γ .f32) (ρ : Env Γ) :
+    (g.cold name x).evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ =
+      ((g.run (x.evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ)).1,
+        (g.run (x.evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ)).2, ()) := rfl
+
+theorem Fn1DI.cold_eval (g : Fn1DI) (name : String) (x : Exp Γ .f64) (ρ : Env Γ) :
+    (g.cold name x).evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ =
+      ((g.run (x.evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ)).1,
+        (g.run (x.evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ)).2, ()) := rfl
 
 theorem Fn2D.cold_eval (g : Fn2D) (name : String) (x y : Exp Γ .f64) (ρ : Env Γ) :
     (g.cold name x y).evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ =
