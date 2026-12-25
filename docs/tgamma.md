@@ -128,7 +128,7 @@ The cells of `mathri_tgamma_*` are of the programs before [the quick kernel](#th
 
 ## The quick kernel
 
-On `-51/32 ≤ x < 77/32` (`|x| ≤ π/2` included) `_cr`, `_in`, `_p0` and `_p3` run one reduction and one table, with no branch on the integer part, and out of it one cold C function, the program for every input of [Correct rounding](#correct-rounding-binary64) (`_in`: of [Interval version](#interval-version-binary64)). The reduction (`Mathri/Lgamma/F64/QuickRed.lean`, shared with [`lgamma`](lgamma.md#the-quick-kernel)):
+On `-51/32 ≤ x < 77/32` (`|x| ≤ π/2` included) `_cr`, `_in`, `_p0` and `_p3` run one reduction and one table, with no branch on the integer part, and out of it one more C function: for `_cr` the program for every input of [Correct rounding](#correct-rounding-binary64), for `_in` that of [Interval version](#interval-version-binary64), for `_p0` and `_p3` [the program with no axiom](#the-program-with-no-axiom). The reduction (`Mathri/Lgamma/F64/QuickRed.lean`, shared with [`lgamma`](lgamma.md#the-quick-kernel)):
 
     s = x + 1.5·2^47,  j = word(s) - (word(1.5·2^47) - 51)     j < 128, or cold
     z = x - (s - 1.5·2^47)                                     exact, |z| ≤ 1/64
@@ -142,11 +142,11 @@ On `-51/32 ≤ x < 77/32` (`|x| ≤ π/2` included) `_cr`, `_in`, `_p0` and `_p3
 - **`_p0`** (`tgQP0_spec`): `q + o`, within an ulp.
 - **`_p3`** (`Mathri/Tgamma/F64/P3/Fn.lean`): the high parts of the same coefficients in plain binary64, one division by `D`: within `4·2^-53` for the cell and `7.1·2^-53` in all, `2^3` ulp (`tgP3K_spec`).
 
-Without FMA the exact products are Dekker's and the proofs are the same (`nf`). Out of the domain `_p0` and `_p3` run `tgFarFn` (`Mathri/Tgamma/F64/QuickFar.lean`): `1/x` for `2^-1024 < |x| < 2^-56`, else the cold function of `_cr`, so that they rest on its axiom. `tgFarFn` itself is not cold: SPMD code runs it on its lanes together. [`P0.GenFree`](#the-program-with-no-axiom) has none.
+Without FMA the exact products are Dekker's and the proofs are the same (`nf`). Out of the domain each program calls another one that is not cold, so that SPMD code runs it on its lanes together: `_cr` and `_in` theirs for every input, `_p0` and `_p3` [`P0.GenFree`](#the-program-with-no-axiom), so that they rest on no axiom. Only the inputs of the domain that fail a test go to a cold copy, lane by lane.
 
 ## The program with no axiom
 
-`Mathri.Tgamma.F64.P0.GenFree` (the shell `tgIR` in `Mathri/Tgamma/F64/Fn.lean`) is faithful in round-to-nearest with no axiom, with FMA and without. It was `mathri_tgamma_p0` before the quick kernel, and is no longer printed as C. It has four paths, by `|x|`:
+`Mathri.Tgamma.F64.P0.GenFree` (the shell `tgIR` in `Mathri/Tgamma/F64/Fn.lean`) is faithful in round-to-nearest with no axiom, with FMA and without. `mathri_tgamma_p0` and `mathri_tgamma_p3` run it behind [the quick kernel](#the-quick-kernel). Its cell, logarithm, series and chain step are C functions (`tgCellIR`, `tgL2kIR`, `tgStirIR`, `ddStepIR`), each printed once. It has four paths, by `|x|`:
 
     |x| < 2^-56:          RN(1/x)                                       (±∞ for |x| ≤ 2^-1024)
     2^-56 ≤ |x| < 8.5:    n = round(x), t = x - n;  Γ(1 + t) from a cell, then the chain to Γ(x)
