@@ -65,7 +65,7 @@ theorem exp_shift (k : ℕ) (x : ℝ) : Real.exp x = 2 ^ k * Real.exp (x - k * R
   field_simp
 
 /-- `sinh v / v ≤ C` on `(0, b]`, from `e^b ≤ 2C·b` and `C ≥ 2`. -/
-theorem sinhc_le_of_exp {b C v : ℝ} (hb : 1 ≤ b) (hC : 2 ≤ C) (he : Real.exp b ≤ 2 * C * b)
+theorem sinhc_le_of_exp {b C v : ℝ} (hC : 2 ≤ C) (he : Real.exp b ≤ 2 * C * b)
     (h0 : 0 < v) (hv : v ≤ b) : Real.sinh v / v ≤ C := by
   rcases le_or_gt v 1 with h1 | h1
   · have h2 := sinhc_small (by rw [abs_of_pos h0]; exact h1)
@@ -129,7 +129,7 @@ theorem exp_neg_near {r : ℝ} (h0 : 0 ≤ r) (h1 : r ≤ 1) :
 /-- Up to `x0 = 0x1.77d5dap6`, `sinh v / v ≤ 2^128·(1 - 2^-19)`. -/
 theorem ovf_lo32 {v : ℝ} (h0 : 0 < v) (hv : v ≤ 12315373 / 131072) :
     Real.sinh v / v ≤ 2 ^ 128 * (1 - 1 / 2 ^ 19) := by
-  refine sinhc_le_of_exp (by norm_num) (by norm_num) ?_ h0 hv
+  refine sinhc_le_of_exp (by norm_num) ?_ h0 hv
   obtain ⟨l1, -⟩ := Mathri.Real.ln2_mem
   have hL : (Mathri.Real.ln2Lo : ℝ) = 235865763225513294137944142764154484399 / 2 ^ 128 := by
     unfold Mathri.Real.ln2Lo; push_cast; ring
