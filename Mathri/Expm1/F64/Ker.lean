@@ -1,15 +1,19 @@
 /-
-Proof of the first stage of the correctly rounded binary64 `expm1` (`Mathri.Expm1.quickMFn`): it
-returns `RN(e^x - 1)` whenever its rounding test passes, with no axiom (`quickMFn_spec`, given a
-correctly rounded second stage). `t - 1` is exact (`quickM_grid`), `t - 1 + t·q` is within
-`3.43·2^-63·t` of `e^x - 1` (`quickMTQ_spec`), and `δ = 3.9375·2^-63` leaves half a unit for the
-rounding of `q ± δ`.
+The kernel of the fast paths of the binary64 `expm1` (`Mathri.Expm1.M1Ker`):
+
+    s = fma(x, INV, SH);  k = s - SH        INV ≈ 512/log 2, SH = 1.5·2^52
+    r = fma(-k, L2L, fma(-k, L2H, x))       x - k·log 2/512, |r| ≤ 2^-10.52 (`Mathri.Exp.quickERed`)
+    t, lam                                  2^(k/512) = t·(1 + lam), t with 42 bits, from the word of s
+    q = fma(r², fma(r, fma(r, C4, C3), 1/2), r + fma(lam, r, lam))
+
+`t - 1` is exact (`quickM_grid`) and `t + t·q` within `3.43·2^-63·t` of `e^x` (`quickMTQ_spec`), with no
+axiom, for `|x| < 8` (`kerE_ok`).
 -/
 module
 
-public import Mathri.Expm1.F64.CR.QuickFn
-public import Mathri.Expm1.Spec
+public import Mathri.Exp.F64.CR.QuickFn
 public import Mathri.Exp2.F64.CR.QuickTable
+public import Mathri.Expm1.F64.M1End
 import Mathri.Exp.F64.CR.Quick
 import Mathri.Exp.F64.CR.QuickH
 import Mathri.Exp.F64.Red
@@ -27,6 +31,55 @@ open Mathri.IR Mathri.F64 Mathri.Exp2 Mathri.Exp FloatLib.Floats
 open FloatLib.Floats.Formats.BinaryInterchange
 
 set_option exponentiation.threshold 2000
+
+/-- `q ≈ e^r - 1 + lam·e^r`. -/
+def quickMQF (r lam : Binary64) : Binary64 :=
+  ExecFloat.Binary.fma (r * r)
+    (ExecFloat.Binary.fma r (ExecFloat.Binary.fma r (d64 wQC4) (d64 wQC3)) (d64 wQC2))
+    (r + ExecFloat.Binary.fma lam r lam)
+
+/-- The kernel: `t` and `q` with `t - 1 + t·q ≈ e^x - 1`. -/
+def quickMTQ (T : List (BitVec 64)) (x : Binary64) : Binary64 × Binary64 :=
+  let s := ExecFloat.Binary.fma x (d64 wQInv) (d64 wSH52)
+  let k := s - d64 wSH52
+  let r := ExecFloat.Binary.fma (-k) (d64 wQL2L) (ExecFloat.Binary.fma (-k) (d64 wQL2H) x)
+  let v := BitVec.ofNat 64 (ExecFloat.Binary.toNatBits s)
+  (quickTF T v, quickMQF r (quickTrF T v))
+
+/-- The kernel as a program. -/
+def kerE (T : List (BitVec 64)) : M1Ker where
+  -- [q, r2, lam, t, i, v, r, k, s, x]
+  Γ := [.f64, .f64, .f64, .f64, .u64, .u64, .f64, .f64, .f64, .f64]
+  t := .succ (.succ (.succ .zero))
+  q := .zero
+  x := .succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))
+  ir := fun c =>
+    -- s: [s, x]
+    .let_ (.fma64 (v# 0) (.f64 wQInv) (.f64 wSH52))
+    -- k: [k, s, x]
+    (.let_ (.sub64 (v# 0) (.f64 wSH52))
+    -- r: [r, k, s, x]
+    (.let_ (.fma64 (.neg64 (v# 0)) (.f64 wQL2L) (.fma64 (.neg64 (v# 0)) (.f64 wQL2H) (v# 2)))
+    -- v: [v, r, k, s, x]
+    (.let_ (.bits64 (v# 2))
+      (quickTabIR T
+        -- r2: [r2, lam, t, i, v, r, k, s, x]
+        (.let_ (.mul64 (v# 4) (v# 4))
+        -- q: [q, r2, lam, t, i, v, r, k, s, x]
+        (.let_ (.fma64 (v# 0) (.fma64 (v# 5) (.fma64 (v# 5) (.f64 wQC4) (.f64 wQC3)) (.f64 wQC2))
+            (.add64 (v# 5) (.fma64 (v# 1) (v# 5) (v# 1)))) c))))))
+  env := fun x =>
+    let s := ExecFloat.Binary.fma x (d64 wQInv) (d64 wSH52)
+    let k := s - d64 wSH52
+    let r := ExecFloat.Binary.fma (-k) (d64 wQL2L) (ExecFloat.Binary.fma (-k) (d64 wQL2H) x)
+    let v := BitVec.ofNat 64 (ExecFloat.Binary.toNatBits s)
+    .cons (quickMQF r (quickTrF T v)) (.cons (r * r) (.cons (quickTrF T v) (.cons (quickTF T v)
+      (.cons ((v &&& 511#64) <<< 1) (.cons v (.cons r (.cons k (.cons s (.cons x .nil)))))))))
+  ir_eval := fun _ _ => rfl
+  x_get := fun _ => rfl
+
+theorem kerE_TQ (T : List (BitVec 64)) (x : Binary64) :
+    ((kerE T).T x, (kerE T).Q x) = quickMTQ T x := rfl
 
 private theorem quickMP_real {r z a p : ℝ} (hz : |z| ≤ 67691 / 10 ^ 8)
     (hrz : |r - z| ≤ 1 / 2 ^ 64 + 1 / 2 ^ 97) (hr : |r| ≤ 6770 / 10 ^ 7)
@@ -105,7 +158,7 @@ private theorem quickMQ_round {r lam : Binary64} {z : ℝ} (fr : Fin64 r) (fl : 
   exact el.trans (by norm_num)
 
 /-- `t - 1` is a binary64 value: `t = 2^k·h`, `h` with 42 bits, `-12 ≤ k ≤ 11`. -/
-private theorem quickM_grid {h : ℝ} {m k : ℤ} (hm : h = m / 2 ^ 41) (h1 : 1 ≤ h)
+theorem quickM_grid {h : ℝ} {m k : ℤ} (hm : h = m / 2 ^ 41) (h1 : 1 ≤ h)
     (h2 : h ≤ 1998 / 1000) (hk1 : -12 ≤ k) (hk2 : k ≤ 11) : OnGrid (h * 2 ^ k - 1) := by
   have hk := two_zpow_pos k
   rcases le_or_gt 0 k with h0 | h0
@@ -147,7 +200,7 @@ private theorem quickM_grid {h : ℝ} {m k : ℤ} (hm : h = m / 2 ^ 41) (h1 : 1 
 theorem quickMTQ_spec {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 42) T = true)
     (hs : quickShortOK T = true) {x : Binary64} (hx : Fin64 x) (hxa : |val x| < 8) :
     Fin64 (quickMTQ T x).1 ∧ Fin64 (quickMTQ T x).2 ∧
-      0 < val (quickMTQ T x).1 ∧ val (quickMTQ T x).1 ≤ 2 ^ 12 ∧ OnGrid (val (quickMTQ T x).1 - 1) ∧
+      1 / 2 ^ 13 ≤ val (quickMTQ T x).1 ∧ val (quickMTQ T x).1 ≤ 2 ^ 12 ∧ OnGrid (val (quickMTQ T x).1 - 1) ∧
       |val (quickMTQ T x).2| ≤ 679 / 10 ^ 6 ∧
       |val (quickMTQ T x).1 * val (quickMTQ T x).2 + val (quickMTQ T x).1 - Real.exp (val x)| ≤
         343 / 100 / 2 ^ 63 * val (quickMTQ T x).1 := by
@@ -172,93 +225,20 @@ theorem quickMTQ_spec {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 42) T = t
   obtain ⟨hqa, hV⟩ := quickHV_err hk h1 hlam hTj hz hq
   have vt' : val (quickTF T v) = 2 ^ k * h := by rw [vt, mul_comm]
   refine ⟨ft, fq, ?_, ?_, ?_, hqa, ?_⟩
-  · rw [vt']; exact mul_pos hk (by linarith only [h1])
+  · rw [vt']
+    have : (2 : ℝ) ^ (-12 : ℤ) ≤ 2 ^ k := zpow_le_zpow_right₀ (by norm_num) hk1
+    norm_num at this ⊢; nlinarith only [this, h1, hk]
   · rw [vt']
     have : (2 : ℝ) ^ k ≤ 2 ^ (11 : ℤ) := zpow_le_zpow_right₀ (by norm_num) hk2
     norm_num at this ⊢; nlinarith only [this, h2, hk]
   · rw [vt]; exact quickM_grid hm h1 h2 hk1 hk2
   · rw [vt', quickExp rfl hnk]; exact hV
 
-private theorem wQuickD_spec : Fin64 (d64 wQuickD) ∧ val (d64 wQuickD) = 63 / 2 ^ 67 := by
-  have := of_decodes (w := wQuickD) (q := 63 / 2 ^ 67) (by decide +kernel)
-  push_cast at this; exact this
-
-/-- **The end of the first stage.** -/
-private theorem quickMEnd_spec {t q z : Binary64} {Y : ℝ} (ft : Fin64 t) (fq : Fin64 q)
-    (ht0 : 0 < val t) (ht : val t ≤ 2 ^ 12) (hg : OnGrid (val t - 1)) (hq : |val q| ≤ 679 / 10 ^ 6)
-    (hV : |val t * val q + val t - (Y + 1)| ≤ 343 / 100 / 2 ^ 63 * val t)
-    (hz : Fin64 z ∧ val z = Model.roundAt fmt Y) :
-    Fin64 (quickMEndF t q z) ∧ val (quickMEndF t q z) = Model.roundAt fmt Y := by
-  obtain ⟨fD, vD⟩ := wQuickD_spec
-  obtain ⟨f1, v1⟩ : Fin64 (d64 wOne64) ∧ val (d64 wOne64) = 1 := by
-    have := of_decodes (w := wOne64) (q := 1) (by decide +kernel)
-    exact_mod_cast this
-  have hta : |val t| ≤ 2 ^ 12 := by rw [abs_of_pos ht0]; exact ht
-  have fA : Fin64 (t - d64 wOne64) := (rn_sub ft f1 hta (by rw [v1, abs_one]) (by norm_num)).1
-  have vA : val (t - d64 wOne64) = val t - 1 := by rw [sub_exact fA (by rw [v1]; exact hg), v1]
-  unfold quickMEndF
-  dsimp only
-  set A := t - d64 wOne64
-  have hAa : |val A| ≤ 2 ^ 13 := by
-    rw [vA, abs_le]; constructor <;> norm_num at ht ⊢ <;> linarith only [ht0, ht]
-  have hDa : |val (d64 wQuickD)| ≤ 1 / 2 ^ 60 := by rw [vD]; norm_num [abs_of_pos]
-  -- `q ± δ`, rounded
-  obtain ⟨fm, -, am⟩ := rn_sub fq fD hq hDa (by norm_num)
-  obtain ⟨fp, -, ap⟩ := rn_add fq fD hq hDa (by norm_num)
-  have em := rnd_lt (v := val q - val (d64 wQuickD)) 10 (by norm_num)
-    ((abs_sub _ _).trans ((add_le_add hq hDa).trans (by norm_num)))
-  have ep := rnd_lt (v := val q + val (d64 wQuickD)) 10 (by norm_num)
-    ((abs_add_le _ _).trans ((add_le_add hq hDa).trans (by norm_num)))
-  rw [← sub_val fm, vD] at em
-  rw [← add_val fp, vD] at ep
-  obtain ⟨gy, -, -⟩ := rn_fma ft fq fA hta hq hAa (by norm_num)
-  obtain ⟨ga, -, -⟩ := rn_fma ft fm fA hta am hAa (by norm_num)
-  obtain ⟨gb, -, -⟩ := rn_fma ft fp fA hta ap hAa (by norm_num)
-  split_ifs with h
-  · refine ⟨gy, ?_⟩
-    rw [fma_val gy]
-    have hm2 := (abs_le.1 em).2
-    have hp1 := (abs_le.1 ep).1
-    have m1 : val (q - d64 wQuickD) ≤ val q - 3435 / 1000 / 2 ^ 63 := by
-      norm_num at hm2 ⊢; linarith only [hm2]
-    have m2 : val q + 3435 / 1000 / 2 ^ 63 ≤ val (q + d64 wQuickD) := by
-      norm_num at hp1 ⊢; linarith only [hp1]
-    have k1 := mul_le_mul_of_nonneg_left m1 ht0.le
-    have k2 := mul_le_mul_of_nonneg_left m2 ht0.le
-    obtain ⟨V1, V2⟩ := abs_le.1 hV
-    exact quickSqueeze gb (fun _ => fma_val ga) (fma_val gb) h
-      (by linarith only [k1, ht0]) (by linarith only [k2, ht0])
-      (by rw [vA]; linarith only [k1, V2, ht0]) (by rw [vA]; linarith only [k2, V1, ht0])
-  · exact hz
-
-theorem wordAbs_quickM : wordAbs wQuickLoM.toNat = 1 / 16 ∧ wordAbs wQuickHiM.toNat = 8 := by
-  change wordAbs 0x3fb0000000000000 = 1 / 16 ∧ wordAbs 0x4020000000000000 = 8
-  unfold wordAbs; norm_num
-
-/-- **`expm1` in two stages is correctly rounded**, given a correctly rounded second stage. -/
-theorem quickMFn_spec {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 42) T = true)
-    (hs : quickShortOK T = true) {slow : Fn1D} (hS : Expm1Spec64CR slow.run)
-    (slowName name : String) : Expm1Spec64CR (quickMFn T slow slowName name).run := by
-  rw [show (quickMFn T slow slowName name).run = quickMF T slow.run from
-    funext (quickMFn_run T slow slowName name)]
-  obtain ⟨hcr, hhi, hnan, hinf, hninf, h0⟩ := hS
-  have hslow : ∀ x : Binary64, (Fin64 x → |val x| < 1 / 16 ∨ 8 ≤ |val x|) →
-      quickMF T slow.run x = slow.run x := fun x hx =>
-    quickShell_out (by decide) (by decide) (by decide) wordAbs_quickM.1 wordAbs_quickM.2 _ _ hx
-  have hL : 6931 / 10000 < Real.log 2 := by have := Real.log_two_gt_d9; linarith only [this]
-  refine ⟨fun x hx h1024 => ?_, fun x hx h => ?_, fun x hx => ?_, ?_, ?_, fun x hx h => ?_⟩
-  · unfold quickMF
-    rcases quickShell_ge (lo := wQuickLoM) (by decide) (by decide) (by decide) wordAbs_quickM.1
-      wordAbs_quickM.2 (fun x => quickMEndF (quickMTQ T x).1 (quickMTQ T x).2 (slow.run x))
-      slow.run x with ⟨-, -, hxa, he⟩ | he
-    · rw [he]
-      obtain ⟨ft, fq, t0, t1, hg, hq, hV⟩ := quickMTQ_spec hT hs hx hxa
-      exact quickMEnd_spec ft fq t0 t1 hg hq (by rw [sub_add_cancel]; exact hV) (hcr x hx h1024)
-    · rw [he]; exact hcr x hx h1024
-  · rw [hslow x (fun _ => .inr (le_abs.2 (.inl (by linarith only [h, hL]))))]; exact hhi x hx h
-  · rw [hslow x (fun hf => absurd hf (not_fin_of_nan hx))]; exact hnan x hx
-  · rw [hslow inf64 (fun hf => absurd hf (by decide))]; exact hinf
-  · rw [hslow ninf64 (fun hf => absurd hf (by decide))]; exact hninf
-  · rw [hslow x (fun _ => .inl (by rw [h, abs_zero]; norm_num))]; exact h0 x hx h
+/-- **The kernel keeps `M1OK`** on `|x| < 8`. -/
+theorem kerE_ok {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 42) T = true)
+    (hs : quickShortOK T = true) {x : Binary64} (hx : Fin64 x) (hxa : |val x| < 8) :
+    M1OK ((kerE T).T x) ((kerE T).Q x) (Real.exp (val x) - 1) (343 / 100 / 2 ^ 63 : ℚ) := by
+  obtain ⟨ft, fq, t0, t1, hg, hq, hV⟩ := quickMTQ_spec hT hs hx hxa
+  exact ⟨ft, fq, t0, t1, hg, hq, by rw [sub_add_cancel]; push_cast; exact hV⟩
 
 end Mathri.Expm1
