@@ -2,13 +2,13 @@
 `mathri_cos_in`: a strict enclosure of the binary64 `cos` on every input, the base of `mathri_cos_cr` in the
 directed rounding modes. It is the kernel of the first stage of `mathri_cos_cr` with the neighbour test (`Mathri.Sin.qkInFn`);
 where the test fails, and on every other input, `full`: the double-double kernel of `mathri_cos_cr_dd` with a
-test that needs no table-maker's dilemma, then its accurate path truncating; without FMA (`inNoFma`), the `sin_in` kernel without FMA at `k + 64`.
+test that needs no table-maker's dilemma, then its accurate path truncating; without FMA (`inNoFma`), the stages of `sin_in` without FMA at `k + 64` (`c64CosInNfFn`).
 Axiom: `Mathri.TMD.cos_in_tmd`, for `full` alone.
 -/
 module
 
 public import Mathri.Cos.F64.IN.Fn
-public import Mathri.Cos.F64.IN.NoFma
+public import Mathri.Cos.F64.IN.NoFma.Fn
 public import Mathri.Cos.F64.IN.Quick
 public import Mathri.Sin.F64.TableData
 import Mathri.Sin.F64.CR.FastTable
@@ -35,10 +35,10 @@ def certified : CertifiedCos64In where
   sound := qkInCos_spec Mathri.Sin.F64.TableData.T_ok d1TabCR_ok full.sound _ _
 
 set_option compiler.extract_closed false in
-/-- The FMA-free variant: the `sin_in` kernel without FMA at `k + 64`. -/
+/-- The FMA-free variant: `sin_in`'s stages without FMA at `k + 64`. -/
 def inNoFma : CertifiedCos64In where
-  fn := c64CosInNfFastFn "mathri_cos_in"
+  fn := c64CosInNfFn "mathri_cos_in"
   theorem_ := "Mathri.Cos.F64.IN.Gen.inNoFma"
-  sound := c64CosInNfFastFn_spec "mathri_cos_in"
+  sound := c64CosInNfFn_spec "mathri_cos_in"
 
 end Mathri.Cos.F64.IN.Gen

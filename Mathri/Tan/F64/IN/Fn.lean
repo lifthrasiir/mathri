@@ -55,7 +55,7 @@ def t64InFnG (name : String) (fast : Exp [.u64, .u64, .f64] .f64)
   ⟨name, t64InIRG fast acc⟩
 
 set_option maxRecDepth 10000 in
-private theorem t64InFnG_run {fast : Exp [.u64, .u64, .f64] .f64} {F : Binary64 → Binary64}
+theorem t64InFnG_run {fast : Exp [.u64, .u64, .f64] .f64} {F : Binary64 → Binary64}
     (hf : TanFastIR fast F) (name : String) (acc : Exp [.u64, .f64, .u64, .u64, .f64] .f64)
     (x : Binary64) :
     (t64InFnG name fast acc).run x =

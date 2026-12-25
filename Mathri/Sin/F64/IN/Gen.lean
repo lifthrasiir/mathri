@@ -2,13 +2,13 @@
 `mathri_sin_in`: a strict enclosure of the binary64 `sin` on every input, the base of `mathri_sin_cr` in the
 directed rounding modes. It is the kernel of the first stage of `mathri_sin_cr` with the neighbour test (`Mathri.Sin.qkInFn`);
 where the test fails, and on every other input, `full`: the double-double kernel of `mathri_sin_cr_dd` with a
-test that needs no table-maker's dilemma, then its accurate path truncating; without FMA (`inNoFma`), the fast path of `mathri_sin_cr` without FMA with the test of `full`.
+test that needs no table-maker's dilemma, then its accurate path truncating; without FMA (`inNoFma`), the same in stages, on the kernels of `mathri_sin_cr` without FMA (`s64InNfFn`).
 Axiom: `Mathri.TMD.sin_in_tmd`, for `full` alone.
 -/
 module
 
 public import Mathri.Sin.F64.IN.Fn
-public import Mathri.Sin.F64.IN.NoFma
+public import Mathri.Sin.F64.IN.NoFma.Fn
 public import Mathri.Sin.F64.IN.Quick
 public import Mathri.Sin.F64.TableData
 import Mathri.Sin.F64.CR.FastTable
@@ -35,11 +35,10 @@ def certified : CertifiedSin64In where
   sound := qkInSin_spec Mathri.Sin.F64.TableData.T_ok d1TabCR_ok full.sound _ _
 
 set_option compiler.extract_closed false in
-/-- The FMA-free variant: Payne–Hanek and the kernel of `mathri_sin_cr` without FMA, then the
-test of `sin_in`. -/
+/-- The FMA-free variant: the kernels of `mathri_sin_cr` without FMA, in stages. -/
 def inNoFma : CertifiedSin64In where
-  fn := Mathri.NoFma.s64InNfFastFn "mathri_sin_in"
+  fn := Mathri.NoFma.s64InNfFn "mathri_sin_in"
   theorem_ := "Mathri.Sin.F64.IN.Gen.inNoFma"
-  sound := Mathri.NoFma.s64InNfFastFn_spec "mathri_sin_in"
+  sound := Mathri.NoFma.s64InNfFn_spec "mathri_sin_in"
 
 end Mathri.Sin.F64.IN.Gen

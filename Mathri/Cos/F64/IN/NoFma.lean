@@ -1,9 +1,8 @@
 /-
-The binary64 `cos_in` without FMA, with a fast path: the program of `Mathri.Cos.F64.IN.Fn`
-(`c64CosInFnG`) with the fast path of the correctly rounded `cos` without FMA (`nfCosFast`:
-Payne–Hanek without FMA on `|x|`, the kernel at the table entry `k + 64`) and the kernel of `sin_in`
-without FMA (`Mathri.NoFma.nfKerZ`). Below `2^-26` the fast path gives up and the accurate path
-answers.
+The fast path of the binary64 `cos_in` without FMA (`Mathri.Cos.F64.IN.NoFma.Fn`): that of the
+correctly rounded `cos` without FMA (`nfCosFast`: Payne–Hanek without FMA on `|x|`, the kernel at the
+table entry `k + 64`) with a kernel of `sin_in` without FMA (`Mathri.NoFma.NfKerZOK`). Below `2^-26` it
+gives up and the accurate path answers.
 -/
 module
 
@@ -53,19 +52,5 @@ theorem nfCosFastZ_ok {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (
   obtain ⟨K, hidx, frh, frl, hr, hh, hl, hrh0, hred⟩ := nfPH_spec hx hlo
   rw [← Real.cos_abs] at hlow ⊢
   exact cosKerNfZ hk hidx frh frl hh hl hrh0 hr hred hlow
-
-set_option compiler.extract_closed false in
-/-- The FMA-free `cos_in`, on the faithful family's table: the kernel is the `sin_in` one without
-FMA, `sin_in_nf_kernel`, printed once for both. -/
-def c64CosInNfFastFn (name : String) : Fn1DI :=
-  c64CosInFnG name
-    (nfCosFastIR (kerCallAt "sin_in_nf_kernel" (nfKerZIR Mathri.Sin.F64.TableData.T.ws) 64#32))
-    (accCInCall _)
-
-/-- **The binary64 `cos_in` without FMA, with its fast path** (axiom `Mathri.TMD.cos_in_tmd`). -/
-theorem c64CosInNfFastFn_spec (name : String) : CosSpec64In (c64CosInNfFastFn name).run :=
-  c64CosInFnG_spec (nfCosFastIR_eval (kerCallAt_eval _ _ (nfKerZIR_eval _)))
-    (nfCosFastZ_ok (nfKerZ_ok Mathri.Sin.F64.TableData.T_ok d1TabCR_ok))
-    (fun ρ _ hw hx hlo => accCInCall_eval _ ρ hw hx hlo) name
 
 end Mathri.Cos
