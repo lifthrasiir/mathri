@@ -99,7 +99,12 @@ theorem poleInRn_run {K : BitVec 64} {ker : Exp PoleCtx .f64} {v : Binary32 → 
         (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil)).2.1) := rfl
   rw [r, e]
   unfold poleIn
-  split_ifs <;> first | rfl | (exfalso; tauto)
+  by_cases h1 : (magI 3 19 x).toNat < 44
+  · by_cases h2 : (ExecFloat.Binary.ofNatBits wTm : Binary32) < ExecFloat.Binary.abs (poleT x)
+    · by_cases h3 : p (v x) = true <;> simp only [h1, h2, h3, and_self, and_false,
+        ite_true, ite_false, Bool.false_eq_true]
+    · simp only [h1, h2, and_false, false_and, ite_true, ite_false]
+  · simp only [h1, false_and, ite_false]
 
 /-- The program: to nearest the cells, in the other modes `g`. -/
 def poleInFn (K : BitVec 64) (ker : Exp PoleCtx .f64) (tst : Exp (.f64 :: PoleCtx) .bool)

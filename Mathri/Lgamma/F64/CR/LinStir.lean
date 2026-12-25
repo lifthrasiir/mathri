@@ -36,8 +36,26 @@ private theorem stir_data :
 
 theorem stirTab_length : stirTab.length = 256 := coefTab_length _ _ _
 
-/-- Stirling's value: `V` (8 limbs) and the word of `E`. -/
-def gStir (c : ℕ × ℕ × ℕ) (a r plus : ℕ) (ly : List ℕ) : Gen (List ℕ) := do
+/-- The end of `gStir`: `MA·2^E - B` cut to `2^(E - 192)` by the biased exponent `pe` of `y`, `bA` the
+sign and the magnitude of `B`; then the word of `E`. -/
+def gStirOut (c : ℕ × ℕ × ℕ) (MA : List ℕ) (pe k256 : ℕ) (bA : ℕ × List ℕ) : Gen (List ℕ) := do
+  let k1075 ⇐ Gen.noted "y = M*2^Ew if the exponent is positive (MA then stays, B shifts down);" <|
+    Gen.noted "otherwise Ew = 0 and MA is shifted down by mE" <|
+    Gen.emit (.const (ow 1075))
+  let Ew ⇐ gSubW c pe k1075
+  let mE ⇐ gSubW c k1075 pe
+  let MAs ⇐ gShrVar c MA mE 8
+  let k193 ⇐ Gen.emit (.const (ow 193))
+  let lt2 ⇐ Gen.emit (.ltu Ew k193)
+  let eC ⇐ Gen.emit (.sel lt2 Ew k256)
+  let Ba ⇐ gShrVar c bA.2 eC 8
+  let Bs ⇐ gCneg c bA.1 Ba
+  let V ⇐ gSSub c MAs Bs
+  return V ++ [Ew]
+
+/-- The start of `gStir`: the significand `M` of `y` (2 limbs), its biased exponent, and `ρ ≈ 2^244/M`
+after two steps of Newton's iteration from `r = 1/y`. -/
+def gStirRho (c : ℕ × ℕ × ℕ) (a r : ℕ) : Gen (List ℕ × ℕ × List ℕ) := do
   let p ⇐ Gen.noted "Stirling: L = y(log y - 1) -/+ log y/2 + log(2*pi)/2 + S(1/y), y=|x| >= 32" <|
     Gen.noted "(- for log Gamma(y), + for log Gamma(1 + y): plus = 1). L ~ V*2^(E - 192)." <|
     Gen.noted "p = significand M and biased exponent of y, M as two limbs" <|
@@ -56,14 +74,19 @@ def gStir (c : ℕ × ℕ × ℕ) (a r plus : ℕ) (ly : List ℕ) : Gen (List �
   let ρ1 ⇐ Gen.noted "two Newton steps" <|
     gNewt c [M0, M1] (P.take 8)
   let ρ2 ⇐ gNewt c [M0, M1] ρ1
+  return ([M0, M1], p.2, ρ2)
+
+/-- Stirling's value: `V` (8 limbs) and the word of `E`. -/
+def gStir (c : ℕ × ℕ × ℕ) (a r plus : ℕ) (ly : List ℕ) : Gen (List ℕ) := do
+  let w ← gStirRho c a r
   let k1023 ⇐ Gen.noted "\n1/y in units of 2^-192: rho >> (exponent of y + 52)," <|
     Gen.noted "the shift at most 256" <|
     Gen.emit (.const (ow 1023))
-  let s2 ⇐ gSubW c p.2 k1023
+  let s2 ⇐ gSubW c w.2.1 k1023
   let k256 ⇐ Gen.emit (.const (ow 256))
   let lt ⇐ Gen.emit (.ltu s2 k256)
   let m ⇐ Gen.emit (.sel lt s2 k256)
-  let rl ⇐ gShrVar c ρ2 m 8
+  let rl ⇐ gShrVar c w.2.2 m 8
   let u ⇐ Gen.noted "series S = (1/y)*H(1/y^2), Horner's scheme on 19 coefficients" <|
     gFmulC c c.2.2 rl rl
   let H ⇐ gFhor c stirTab c.2.2 c.2.2 u 0 18
@@ -78,20 +101,8 @@ def gStir (c : ℕ × ℕ × ℕ) (a r plus : ℕ) (ly : List ℕ) : Gen (List �
   let one ⇐ Gen.noted "\nMA = M*(log y - 1), ie y(log y - 1) without the factor 2^(exponent)" <|
     constLimbs (2 ^ 192) 8
   let lm ⇐ gSSub c ly one
-  let MA ⇐ mulLimbs c.1 [M0, M1] lm
-  let k1075 ⇐ Gen.noted "y = M*2^Ew if the exponent is positive (MA then stays, B shifts down);" <|
-    Gen.noted "otherwise Ew = 0 and MA is shifted down by mE" <|
-    Gen.emit (.const (ow 1075))
-  let Ew ⇐ gSubW c p.2 k1075
-  let mE ⇐ gSubW c k1075 p.2
-  let MAs ⇐ gShrVar c MA mE 8
-  let k193 ⇐ Gen.emit (.const (ow 193))
-  let lt2 ⇐ Gen.emit (.ltu Ew k193)
-  let eC ⇐ Gen.emit (.sel lt2 Ew k256)
-  let Ba ⇐ gShrVar c bA.2 eC 8
-  let Bs ⇐ gCneg c bA.1 Ba
-  let V ⇐ gSSub c MAs Bs
-  return V ++ [Ew]
+  let MA ⇐ mulLimbs c.1 w.1 lm
+  gStirOut c MA w.2.1 k256 bA
 
 /-- `stirV` in the terms the program computes. -/
 private theorem stirV_eq {M : ℕ} {E : ℤ} {ρ₀ : ℕ} {ly : ℤ} {plus : Bool} {ρ : ℕ} {r S B : ℤ}
@@ -165,27 +176,118 @@ structure StirPre (a r : ℕ) (ly : ℤ) : Prop where
   ly0 : 2 ^ 192 ≤ ly
   ly1 : ly ≤ 712 * 2 ^ 192
 
-theorem gStir_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {a r plus : ℕ} {lyl : List ℕ} {A R : ℕ}
-    {ly : ℤ} {pl : Bool} (h : StirPre A R ly) :
-    Spec ρ₀ (gStir c a r plus lyl)
-      (fun vs => Cst vs c ∧ Has vs a (ow A) ∧ Has vs r (ow R) ∧
-        Has vs plus (ow (if pl then 1 else 0)) ∧ SV vs lyl ly)
+/-- **The end**, on `MA ≥ 0` and `|B| ≤ 2^248`: `⌊MA/2^-E⌋ - B/2^E`, `B/2^E` as `0` from `E = 193` on. -/
+theorem gStirOut_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {MAl : List ℕ} {pe k256 : ℕ}
+    {bA : ℕ × List ℕ} {MA B : ℤ} {be : ℕ} (hbe : 1028 ≤ be ∧ be < 2047) (hMA0 : 0 ≤ MA)
+    (hMAb : MA < 2 ^ 255 - 2 ^ 249) (hBn : B.natAbs ≤ 2 ^ 248) :
+    Spec ρ₀ (gStirOut c MAl pe k256 bA)
+      (fun vs => Cst vs c ∧ LV vs MAl 10 MA.toNat ∧ Has vs pe (ow be) ∧ Has vs k256 (ow 256) ∧
+        Has vs bA.1 (ow (if decide (B < 0) then 1 else 0)) ∧ LV vs bA.2 8 B.natAbs)
       (fun o vs => ∃ (V : List ℕ) (e : ℕ), o = V ++ [e] ∧
-        SV vs V (stirV (wM A) ((wE A : ℤ) - 1075) (lgRho A R) ly pl).1 ∧
-        Has vs e (ow (stirV (wM A) ((wE A : ℤ) - 1075) (lgRho A R) ly pl).2) ∧
-        ((wE A : ℤ) - 1075 < 0 →
-          |(stirV (wM A) ((wE A : ℤ) - 1075) (lgRho A R) ly pl).1| ≤ 2 ^ 254 + 2 ^ 248)) := by
-  obtain ⟨ha1, ha0, hr1, hρ, hly0, hly1⟩ := h
-  have hbe : 1028 ≤ A / 2 ^ 52 := by omega
-  have hbe1 : A / 2 ^ 52 < 2047 := by omega
-  have hwE : wE A = A / 2 ^ 52 := by unfold wE; omega
-  have hM0 : 2 ^ 52 ≤ wM A := by
-    unfold wM; rw [ite_eq_right (show A / 2 ^ 52 ≠ 0 by omega)]; omega
+        SV vs V (MA / 2 ^ (-((be : ℤ) - 1075)).toNat - B.tdiv (2 ^
+          (if ((be : ℤ) - 1075).toNat < 193 then ((be : ℤ) - 1075).toNat else 256))) ∧
+        Has vs e (ow ((be : ℤ) - 1075).toNat) ∧
+        ((be : ℤ) - 1075 < 0 → |MA / 2 ^ (-((be : ℤ) - 1075)).toNat - B.tdiv (2 ^
+          (if ((be : ℤ) - 1075).toNat < 193 then ((be : ℤ) - 1075).toNat else 256))| ≤
+            2 ^ 254 + 2 ^ 248)) := by
+  set E : ℤ := (be : ℤ) - 1075 with hEd
+  unfold gStirOut
+  refine Spec.start fun vs0 ⟨hc, hMAl, pE, h256, b1, b2⟩ => ?_
+  refine Spec.emit_step (w := ow 1075) (fun _ _ => rfl) fun k1075 vs30 e30 h1075 => ?_
+  refine Spec.gen_step (gSubW_spec ρ₀ (c := c) (a := pe) (b := k1075) (A := be) (B := 1075)
+      (by omega) (by norm_num))
+    (fun vs hv => ⟨hc.mono (by ext_tac), pE.mono (by ext_tac), h1075.mono hv⟩)
+    fun Ew vs31 e31 hEw => ?_
+  refine Spec.gen_step (gSubW_spec ρ₀ (c := c) (a := k1075) (b := pe) (A := 1075) (B := be)
+      (by norm_num) (by omega))
+    (fun vs hv => ⟨hc.mono (by ext_tac), h1075.mono (by ext_tac), pE.mono (by ext_tac)⟩)
+    fun mEw vs32 e32 hmEw => ?_
+  have hEn : be - 1075 = E.toNat := by omega
+  have hmEn : 1075 - be = (-E).toNat := by omega
+  rw [hEn] at hEw
+  rw [hmEn] at hmEw
+  have hMAsb : MA.toNat / 2 ^ (-E).toNat < 2 ^ 255 := by
+    refine lt_of_le_of_lt (Nat.div_le_self _ _) ?_
+    have : MA < 2 ^ 255 := lt_trans hMAb (by norm_num)
+    omega
+  refine Spec.gen_step (gShrVar_spec ρ₀ (c := c) (X := MAl) (s := mEw) (S := (-E).toNat)
+      (nx := 2 + 8) (V := MA.toNat) (n := 8) (by omega) (by norm_num) (by norm_num)
+      (lt_trans hMAsb (Nat.pow_lt_pow_right (by norm_num) (by norm_num))))
+    (fun vs hv => ⟨hc.mono (by ext_tac), hMAl.mono (by ext_tac), hmEw.mono hv⟩)
+    fun MAs vs33 e33 hMAs => ?_
+  set MS : ℤ := MA / 2 ^ (-E).toNat with hMS
+  have hMSn : ((MA.toNat / 2 ^ (-E).toNat : ℕ) : ℤ) = MS := by
+    rw [hMS, Int.natCast_ediv, Int.toNat_of_nonneg hMA0]; push_cast; rfl
+  have hMSS : SV vs33 MAs MS := (SV.ofNat hMAs hMAsb).eq hMSn
+  refine Spec.emit_step (w := ow 193) (fun _ _ => rfl) fun k193 vs34 e34 h193 => ?_
+  have hEb : E.toNat < 2 ^ 64 := by omega
+  refine Spec.emit_step (w := ow (if E.toNat < 193 then 1 else 0))
+    (fun vs hv => by
+      rw [sem_ltu (hEw.mono (by ext_tac)) (h193.mono hv), ow_ltu hEb (by norm_num)])
+    fun lt2 vs35 e35 hlt2 => ?_
+  set eC := if E.toNat < 193 then E.toNat else 256 with heC
+  refine Spec.emit_step (w := ow eC)
+    (fun vs hv => by
+      rw [sem_sel (hlt2.mono hv) (hEw.mono (by ext_tac)) (h256.mono (by ext_tac)), heC]
+      by_cases c : E.toNat < 193
+      · rw [ite_eq_left c, ite_eq_left c, ite_eq_left (by decide)]
+      · rw [ite_eq_right c, ite_eq_right c, ite_eq_right (by decide)])
+    fun eCw vs36 e36 heCw => ?_
+  have heC256 : eC ≤ 256 := by rw [heC]; split_ifs <;> omega
+  have hBsb : B.natAbs / 2 ^ eC < 2 ^ 255 :=
+    lt_of_le_of_lt (le_trans (Nat.div_le_self _ _) hBn)
+      (Nat.pow_lt_pow_right (by norm_num) (by norm_num))
+  refine Spec.gen_step (gShrVar_spec ρ₀ (c := c) (X := bA.2) (s := eCw) (S := eC) (nx := 8)
+      (V := B.natAbs) (n := 8) heC256 (by norm_num) (by norm_num)
+      (lt_trans hBsb (Nat.pow_lt_pow_right (by norm_num) (by norm_num))))
+    (fun vs hv => ⟨hc.mono (by ext_tac), b2.mono (by ext_tac), heCw.mono hv⟩)
+    fun Ba vs37 e37 hBa => ?_
+  refine Spec.gen_step (gCneg_mag_spec ρ₀ (c := c) (s := bA.1) (b := decide (B < 0)) (x := Ba)
+      (n := B.natAbs / 2 ^ eC) hBsb)
+    (fun vs hv => ⟨hc.mono (by ext_tac), b1.mono (by ext_tac), hBa.mono hv⟩)
+    fun Bs vs38 e38 hBs => ?_
+  have hBsS : SV vs38 Bs (B.tdiv (2 ^ eC)) := hBs.eq (tdiv_sign B eC)
+  have hBt : |B.tdiv (2 ^ eC)| ≤ 2 ^ 248 := by
+    have e : (B.tdiv (2 ^ eC)).natAbs = B.natAbs / 2 ^ eC := by
+      rw [← tdiv_sign]; split_ifs <;> simp only [Int.natAbs_neg, Int.natAbs_natCast]
+    rw [Int.abs_eq_natAbs, e]
+    exact_mod_cast le_trans (Nat.div_le_self _ _) hBn
+  have hMS0 : 0 ≤ MS := Int.ediv_nonneg hMA0 (by positivity)
+  have hMSb : MS < 2 ^ 255 - 2 ^ 249 := lt_of_le_of_lt (Int.ediv_le_self _ hMA0) hMAb
+  have hVb : |MS - B.tdiv (2 ^ eC)| < 2 ^ 255 := by
+    have h1 := abs_le.1 hBt
+    have h2 : (2 : ℤ) ^ 248 < 2 ^ 249 := by norm_num
+    rw [abs_lt]; constructor <;> omega
+  refine Spec.gen_step (gSSub_spec ρ₀ (c := c) (x := MAs) (y := Bs) (a := MS)
+      (b := B.tdiv (2 ^ eC)) hVb)
+    (fun vs hv => ⟨hc.mono (by ext_tac), hMSS.mono (by ext_tac), hBsS.mono hv⟩)
+    fun Vl vs39 e39 hVl => ?_
+  refine Spec.ret fun vs hv => ⟨Vl, Ew, rfl, hVl.mono hv, hEw.mono (by ext_tac), fun hneg => ?_⟩
+  have hMS2 : MS ≤ 2 ^ 254 := by
+    have h2 : (2 : ℤ) ≤ 2 ^ (-E).toNat := by
+      have : 1 ≤ (-E).toNat := by clear * - hneg hEd; omega
+      exact le_self_pow₀ (by norm_num) (by omega)
+    have h3 : MS ≤ MA / 2 := by
+      rw [hMS, Int.le_ediv_iff_mul_le (by norm_num)]
+      have h4 := Int.ediv_mul_le MA (b := 2 ^ (-E).toNat) (by positivity)
+      exact le_trans (mul_le_mul_of_nonneg_left h2 (Int.ediv_nonneg hMA0 (by positivity))) h4
+    have h5 : MA < 2 ^ 255 := lt_trans hMAb (by norm_num)
+    clear * - h3 h5; omega
+  have h1 := abs_le.1 hBt
+  change |MS - B.tdiv (2 ^ eC)| ≤ 2 ^ 254 + 2 ^ 248
+  rw [abs_le]; constructor <;> (clear * - h1 hMS2 hMS0; omega)
+
+/-- **The start**, with `r = R` close to `1/y`. -/
+private theorem gStirRho_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {a r A R : ℕ} (hA63 : A < 2 ^ 63)
+    (hr1 : R < 2 ^ 63) (hM0 : 2 ^ 52 ≤ wM A) (hbeb : 1028 ≤ wE A ∧ wE A < 2047)
+    (hρ : |((wM A : ℤ)) * lgRho A R - 2 ^ 244| ≤ 2 ^ 194) :
+    Spec ρ₀ (gStirRho c a r) (fun vs => Cst vs c ∧ Has vs a (ow A) ∧ Has vs r (ow R))
+      (fun o vs => LV vs o.1 2 (wM A) ∧ Has vs o.2.1 (ow (wE A)) ∧
+        LV vs o.2.2 8 (newt (wM A) (newt (wM A) (lgRho A R))) ∧
+        newt (wM A) (newt (wM A) (lgRho A R)) < 2 ^ 193) := by
   have hM := wM_lt A
   set M := wM A with hMd
   set be := wE A with hbed
-  have hbeb : 1028 ≤ be ∧ be < 2047 := by omega
-  have hA63 : A < 2 ^ 63 := by omega
   have hwER : wE R < 2048 := by unfold wE; omega
   have hRM := wM_lt R
   set ρz := lgRho A R with hρz
@@ -205,18 +307,9 @@ theorem gStir_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {a r plus : ℕ} 
     exact le_trans hρ (pow_le_pow_right₀ (by norm_num) (by norm_num))
   set ρ1 := newt M ρz with hρ1d
   set ρ2 := newt M ρ1 with hρ2d
-  have hρ2b : ρ2 < 2 ^ 193 → True := fun _ => trivial
-  set E : ℤ := (be : ℤ) - 1075 with hEd
-  have hE47 : -47 ≤ E := by omega
-  set s2 := be - 1023 with hs2
-  set m := if s2 < 256 then s2 else 256 with hm
-  set rN : ℕ := ρ2 / 2 ^ m with hrN
-  have hsd := of_decide_eq_true stir_data
-  obtain ⟨hslen, hsb, hhl0, hhl1⟩ := hsd
   have hsh : wE R + be - 1906 < 2 ^ 32 := by omega
-  have htl : stirTab.length = 256 := stirTab_length
-  unfold gStir
-  refine Spec.start fun vs0 ⟨hc, ha, hr, hpl, hlyS⟩ => ?_
+  unfold gStirRho
+  refine Spec.start fun vs0 ⟨hc, ha, hr⟩ => ?_
   refine Spec.gen_step (gME_spec ρ₀ (c := c) (a := a) hA63) (fun vs hv => ⟨hc.mono hv, ha.mono hv⟩)
     fun p vs1 e1 ⟨pM, pE⟩ => ?_
   rw [← hMd] at pM
@@ -256,8 +349,50 @@ theorem gStir_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {a r plus : ℕ} 
     (fun vs hv => ⟨hc.mono (by ext_tac), hML.mono (by ext_tac), n1.mono hv⟩)
     fun ρ2l vs11 e11 ⟨m1, m2, m3⟩ => ?_
   rw [← hρ2d] at m1 m2 m3
+  exact Spec.ret fun vs hv => ⟨hML.mono (by ext_tac), pE.mono (by ext_tac), m1.mono hv, m2⟩
+
+theorem gStir_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {a r plus : ℕ} {lyl : List ℕ} {A R : ℕ}
+    {ly : ℤ} {pl : Bool} (h : StirPre A R ly) :
+    Spec ρ₀ (gStir c a r plus lyl)
+      (fun vs => Cst vs c ∧ Has vs a (ow A) ∧ Has vs r (ow R) ∧
+        Has vs plus (ow (if pl then 1 else 0)) ∧ SV vs lyl ly)
+      (fun o vs => ∃ (V : List ℕ) (e : ℕ), o = V ++ [e] ∧
+        SV vs V (stirV (wM A) ((wE A : ℤ) - 1075) (lgRho A R) ly pl).1 ∧
+        Has vs e (ow (stirV (wM A) ((wE A : ℤ) - 1075) (lgRho A R) ly pl).2) ∧
+        ((wE A : ℤ) - 1075 < 0 →
+          |(stirV (wM A) ((wE A : ℤ) - 1075) (lgRho A R) ly pl).1| ≤ 2 ^ 254 + 2 ^ 248)) := by
+  obtain ⟨ha1, ha0, hr1, hρ, hly0, hly1⟩ := h
+  have hbe : 1028 ≤ A / 2 ^ 52 := by omega
+  have hbe1 : A / 2 ^ 52 < 2047 := by omega
+  have hwE : wE A = A / 2 ^ 52 := by unfold wE; omega
+  have hM0 : 2 ^ 52 ≤ wM A := by
+    unfold wM; rw [ite_eq_right (show A / 2 ^ 52 ≠ 0 by omega)]; omega
+  have hM := wM_lt A
+  set M := wM A with hMd
+  set be := wE A with hbed
+  have hbeb : 1028 ≤ be ∧ be < 2047 := by omega
+  have hA63 : A < 2 ^ 63 := by omega
+  set ρz := lgRho A R with hρz
+  set ρ1 := newt M ρz with hρ1d
+  set ρ2 := newt M ρ1 with hρ2d
+  have hρ2b : ρ2 < 2 ^ 193 → True := fun _ => trivial
+  set E : ℤ := (be : ℤ) - 1075 with hEd
+  have hE47 : -47 ≤ E := by omega
+  set s2 := be - 1023 with hs2
+  set m := if s2 < 256 then s2 else 256 with hm
+  set rN : ℕ := ρ2 / 2 ^ m with hrN
+  have hsd := of_decide_eq_true stir_data
+  obtain ⟨hslen, hsb, hhl0, hhl1⟩ := hsd
+  have htl : stirTab.length = 256 := stirTab_length
+  unfold gStir
+  refine Spec.start fun vs0 ⟨hc, ha, hr, hpl, hlyS⟩ => ?_
+  refine Spec.gen_step (gStirRho_spec ρ₀ (c := c) (a := a) (r := r) hA63 hr1 hM0 hbeb hρ)
+    (fun vs hv => ⟨hc.mono hv, ha.mono hv, hr.mono hv⟩) fun w vs11 e11 ⟨hML, pE, m1, m2⟩ => ?_
+  rw [← hMd] at hML
+  rw [← hbed] at pE
+  rw [← hMd, ← hρz, ← hρ1d, ← hρ2d] at m1 m2
   refine Spec.emit_step (w := ow 1023) (fun _ _ => rfl) fun k1023 vs12 e12 h1023 => ?_
-  refine Spec.gen_step (gSubW_spec ρ₀ (c := c) (a := p.2) (b := k1023) (A := be) (B := 1023)
+  refine Spec.gen_step (gSubW_spec ρ₀ (c := c) (a := w.2.1) (b := k1023) (A := be) (B := 1023)
       (by omega) (by norm_num))
     (fun vs hv => ⟨hc.mono (by ext_tac), pE.mono (by ext_tac), h1023.mono hv⟩)
     fun s2w vs13 e13 hs2w => ?_
@@ -281,7 +416,7 @@ theorem gStir_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {a r plus : ℕ} 
     rw [hrN, Nat.div_lt_iff_lt_mul (by positivity)]
     refine lt_of_lt_of_le m2 ?_
     rw [← Nat.pow_add]; exact Nat.pow_le_pow_right (by norm_num) (by omega)
-  refine Spec.gen_step (gShrVar_spec ρ₀ (c := c) (X := ρ2l) (s := mw) (S := m) (nx := 8) (V := ρ2)
+  refine Spec.gen_step (gShrVar_spec ρ₀ (c := c) (X := w.2.2) (s := mw) (S := m) (nx := 8) (V := ρ2)
       (n := 8) hm256 (by norm_num) (by norm_num)
       (lt_trans hrN188 (Nat.pow_lt_pow_right (by norm_num) (by norm_num))))
     (fun vs hv => ⟨hc.mono (by ext_tac), m1.mono (by ext_tac), hmw.mono hv⟩)
@@ -424,81 +559,12 @@ theorem gStir_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {a r plus : ℕ} 
     exact lt_of_le_of_lt h1 (by norm_num)
   have hMAn : MA.toNat = M * (ly - 2 ^ 192).toNat := by
     rw [hMAd, Int.toNat_mul (Int.natCast_nonneg _) hlm0, Int.toNat_natCast]
-  refine Spec.gen_step (gMulLV_spec ρ₀ (c := c) (a := [M0, M1]) (b := lm) (na := 2) (nb := 8)
+  refine Spec.gen_step (gMulLV_spec ρ₀ (c := c) (a := w.1) (b := lm) (na := 2) (nb := 8)
       (va := M) (vb := (ly - 2 ^ 192).toNat) (by norm_num))
     (fun vs hv => ⟨hc.mono (by ext_tac), hML.mono (by ext_tac), hlmv.mono hv⟩)
     fun MAl vs29 e29 hMAl => ?_
   rw [← hMAn] at hMAl
-  refine Spec.emit_step (w := ow 1075) (fun _ _ => rfl) fun k1075 vs30 e30 h1075 => ?_
-  refine Spec.gen_step (gSubW_spec ρ₀ (c := c) (a := p.2) (b := k1075) (A := be) (B := 1075)
-      (by omega) (by norm_num))
-    (fun vs hv => ⟨hc.mono (by ext_tac), pE.mono (by ext_tac), h1075.mono hv⟩)
-    fun Ew vs31 e31 hEw => ?_
-  refine Spec.gen_step (gSubW_spec ρ₀ (c := c) (a := k1075) (b := p.2) (A := 1075) (B := be)
-      (by norm_num) (by omega))
-    (fun vs hv => ⟨hc.mono (by ext_tac), h1075.mono (by ext_tac), pE.mono (by ext_tac)⟩)
-    fun mEw vs32 e32 hmEw => ?_
-  have hEn : be - 1075 = E.toNat := by omega
-  have hmEn : 1075 - be = (-E).toNat := by omega
-  rw [hEn] at hEw
-  rw [hmEn] at hmEw
-  have hMAsb : MA.toNat / 2 ^ (-E).toNat < 2 ^ 255 := by
-    refine lt_of_le_of_lt (Nat.div_le_self _ _) ?_
-    have : MA < 2 ^ 255 := lt_trans hMAb (by norm_num)
-    omega
-  refine Spec.gen_step (gShrVar_spec ρ₀ (c := c) (X := MAl) (s := mEw) (S := (-E).toNat)
-      (nx := 2 + 8) (V := MA.toNat) (n := 8) (by omega) (by norm_num) (by norm_num)
-      (lt_trans hMAsb (Nat.pow_lt_pow_right (by norm_num) (by norm_num))))
-    (fun vs hv => ⟨hc.mono (by ext_tac), hMAl.mono (by ext_tac), hmEw.mono hv⟩)
-    fun MAs vs33 e33 hMAs => ?_
-  set MS : ℤ := MA / 2 ^ (-E).toNat with hMS
-  have hMSn : ((MA.toNat / 2 ^ (-E).toNat : ℕ) : ℤ) = MS := by
-    rw [hMS, Int.natCast_ediv, Int.toNat_of_nonneg hMA0]; push_cast; rfl
-  have hMSS : SV vs33 MAs MS := (SV.ofNat hMAs hMAsb).eq hMSn
-  refine Spec.emit_step (w := ow 193) (fun _ _ => rfl) fun k193 vs34 e34 h193 => ?_
-  have hEb : E.toNat < 2 ^ 64 := by omega
-  refine Spec.emit_step (w := ow (if E.toNat < 193 then 1 else 0))
-    (fun vs hv => by
-      rw [sem_ltu (hEw.mono (by ext_tac)) (h193.mono hv), ow_ltu hEb (by norm_num)])
-    fun lt2 vs35 e35 hlt2 => ?_
-  set eC := if E.toNat < 193 then E.toNat else 256 with heC
-  refine Spec.emit_step (w := ow eC)
-    (fun vs hv => by
-      rw [sem_sel (hlt2.mono hv) (hEw.mono (by ext_tac)) (h256.mono (by ext_tac)), heC]
-      by_cases c : E.toNat < 193
-      · rw [ite_eq_left c, ite_eq_left c, ite_eq_left (by decide)]
-      · rw [ite_eq_right c, ite_eq_right c, ite_eq_right (by decide)])
-    fun eCw vs36 e36 heCw => ?_
-  have heC256 : eC ≤ 256 := by rw [heC]; split_ifs <;> omega
   have hBn : B.natAbs ≤ 2 ^ 248 := by rw [Int.abs_eq_natAbs] at hBb; exact_mod_cast hBb
-  have hBsb : B.natAbs / 2 ^ eC < 2 ^ 255 :=
-    lt_of_le_of_lt (le_trans (Nat.div_le_self _ _) hBn)
-      (Nat.pow_lt_pow_right (by norm_num) (by norm_num))
-  refine Spec.gen_step (gShrVar_spec ρ₀ (c := c) (X := bA.2) (s := eCw) (S := eC) (nx := 8)
-      (V := B.natAbs) (n := 8) heC256 (by norm_num) (by norm_num)
-      (lt_trans hBsb (Nat.pow_lt_pow_right (by norm_num) (by norm_num))))
-    (fun vs hv => ⟨hc.mono (by ext_tac), b2.mono (by ext_tac), heCw.mono hv⟩)
-    fun Ba vs37 e37 hBa => ?_
-  refine Spec.gen_step (gCneg_mag_spec ρ₀ (c := c) (s := bA.1) (b := decide (B < 0)) (x := Ba)
-      (n := B.natAbs / 2 ^ eC) hBsb)
-    (fun vs hv => ⟨hc.mono (by ext_tac), b1.mono (by ext_tac), hBa.mono hv⟩)
-    fun Bs vs38 e38 hBs => ?_
-  have hBsS : SV vs38 Bs (B.tdiv (2 ^ eC)) := hBs.eq (tdiv_sign B eC)
-  have hBt : |B.tdiv (2 ^ eC)| ≤ 2 ^ 248 := by
-    have e : (B.tdiv (2 ^ eC)).natAbs = B.natAbs / 2 ^ eC := by
-      rw [← tdiv_sign]; split_ifs <;> simp only [Int.natAbs_neg, Int.natAbs_natCast]
-    rw [Int.abs_eq_natAbs, e]
-    exact_mod_cast le_trans (Nat.div_le_self _ _) hBn
-  have hMS0 : 0 ≤ MS := Int.ediv_nonneg hMA0 (by positivity)
-  have hMSb : MS < 2 ^ 255 - 2 ^ 249 := lt_of_le_of_lt (Int.ediv_le_self _ hMA0) hMAb
-  have hVb : |MS - B.tdiv (2 ^ eC)| < 2 ^ 255 := by
-    have h1 := abs_le.1 hBt
-    have h2 : (2 : ℤ) ^ 248 < 2 ^ 249 := by norm_num
-    rw [abs_lt]; constructor <;> omega
-  refine Spec.gen_step (gSSub_spec ρ₀ (c := c) (x := MAs) (y := Bs) (a := MS)
-      (b := B.tdiv (2 ^ eC)) hVb)
-    (fun vs hv => ⟨hc.mono (by ext_tac), hMSS.mono (by ext_tac), hBsS.mono hv⟩)
-    fun Vl vs39 e39 hVl => ?_
   have hrdef : rz = if E + 52 < 256 then ((ρ2 / 2 ^ (E + 52).toNat : ℕ) : ℤ) else 0 := by
     have e1 : (E + 52).toNat = s2 := by rw [hEd, hs2]; exact exp_toNat be
     have e2 : (E + 52 < 256) ↔ s2 < 256 := by rw [hEd, hs2]; exact exp_lt hbeb.1
@@ -510,35 +576,19 @@ theorem gStir_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {a r plus : ℕ} 
       rfl
   have hfin := stirV_eq (M := M) (E := E) (ρ₀ := ρz) (ly := ly) (plus := pl) (ρ := ρ2) (r := rz)
     (S := S) (B := B) (by rw [hρ2d, hρ1d]) hrdef (by rw [hSd, hHd, hud]) hBd hE47 hMA0
+  refine Spec.last (gStirOut_spec ρ₀ (c := c) (MA := MA) (B := B) hbeb hMA0 hMAb hBn)
+    (fun vs hv => ⟨hc.mono (by ext_tac), hMAl.mono hv, pE.mono (by ext_tac), h256.mono (by ext_tac),
+      b1.mono (by ext_tac), b2.mono (by ext_tac)⟩) fun o vs _ ⟨V, e, ho, hV, he, hb⟩ => ?_
+  have hB2 : 193 ≤ E.toNat → B.tdiv (2 ^ (if E.toNat < 193 then E.toNat else 256)) = 0 := fun h => by
+    rw [ite_eq_right (not_lt.2 h), ← tdiv_sign, Nat.div_eq_of_lt (lt_of_le_of_lt hBn
+      (Nat.pow_lt_pow_right (by norm_num) (by norm_num))), Nat.cast_zero, neg_zero, ite_self]
+  refine ⟨V, e, ho, ?_⟩
   rcases hfin with hfin | ⟨h193', hfin⟩
-  · refine Spec.ret fun vs hv => ⟨Vl, Ew, rfl, ?_, ?_, fun hneg => ?_⟩
-    · rw [hfin]; exact hVl.mono hv
-    · rw [hfin]; exact hEw.mono (by ext_tac)
-    · rw [hfin]
-      have hMS2 : MS ≤ 2 ^ 254 := by
-        have h2 : (2 : ℤ) ≤ 2 ^ (-E).toNat := by
-          have : 1 ≤ (-E).toNat := by clear * - hneg hEd; omega
-          exact le_self_pow₀ (by norm_num) (by omega)
-        have h3 : MS ≤ MA / 2 := by
-          rw [hMS, Int.le_ediv_iff_mul_le (by norm_num)]
-          have h4 := Int.ediv_mul_le MA (b := 2 ^ (-E).toNat) (by positivity)
-          exact le_trans (mul_le_mul_of_nonneg_left h2 (Int.ediv_nonneg hMA0 (by positivity))) h4
-        have h5 : MA < 2 ^ 255 := lt_trans hMAb (by norm_num)
-        omega
-      have h1 := abs_le.1 hBt
-      change |MS - B.tdiv (2 ^ eC)| ≤ 2 ^ 254 + 2 ^ 248
-      rw [abs_le]; constructor <;> omega
+  · rw [hfin]; exact ⟨hV, he, hb⟩
   · have e0 : (-E).toNat = 0 := by clear * - h193'; omega
-    have e1 : MS = MA := by rw [hMS, e0, pow_zero, Int.ediv_one]
-    have e2 : eC = 256 := by rw [heC]; exact ite_eq_right (by clear * - h193'; omega)
-    have e3 : B.tdiv (2 ^ eC) = 0 := by
-      rw [e2]
-      rw [← tdiv_sign, Nat.div_eq_of_lt (lt_of_le_of_lt hBn
-        (Nat.pow_lt_pow_right (by norm_num) (by norm_num))), Nat.cast_zero, neg_zero, ite_self]
-    have e4 : MS - B.tdiv (2 ^ eC) = MA := by rw [e3, e1, sub_zero]
-    refine Spec.ret fun vs hv => ⟨Vl, Ew, rfl, ?_, ?_, fun hneg => ?_⟩
-    · rw [hfin]; exact (hVl.eq e4).mono hv
-    · rw [hfin]; exact hEw.mono (by ext_tac)
+    rw [hfin]
+    refine ⟨hV.eq ?_, he, fun hneg => ?_⟩
+    · rw [← hEd, hB2 h193', e0, pow_zero, Int.ediv_one, sub_zero]
     · exfalso; clear * - h193' hneg; omega
 
 end Mathri.Lgamma
