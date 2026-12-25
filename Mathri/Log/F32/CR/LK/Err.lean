@@ -157,7 +157,7 @@ theorem lk_word {v : Binary64} (fv : Fin64 v) (h1 : (2 : ℝ) ^ (-150 : ℤ) ≤
 /-! ## The operations -/
 
 /-- One rounding in any mode, with the numbers of this file: `|z| ≤ B`. -/
-private theorem rnd_le {r z B : ℝ} (h : |r - z| ≤ 2 * u * |z| + 2 * η) (hz : |z| ≤ B) :
+theorem rnd_le {r z B : ℝ} (h : |r - z| ≤ 2 * u * |z| + 2 * η) (hz : |z| ≤ B) :
     |r - z| ≤ B / 2 ^ 52 + 1 / 2 ^ 190 := by
   have hη := η_le
   have e : 2 * u * |z| = |z| / 2 ^ 52 := by rw [u_val]; ring
@@ -199,15 +199,15 @@ theorem lk_w (m : Mode) {Z P N : Binary64} {lam r : ℝ} (l1 : lam ≤ 3 / 2) (l
   constructor <;> linarith only [h1.1, h1.2, hz.1, hz.2,
     show (1 : ℝ) / 100 / 2 ^ 52 + 1 / 2 ^ 190 + 3 / 2 ^ 52 ≤ 1 / 2 ^ 50 by norm_num]
 
-/-- The exact polynomial at `w` against `λ` times the cubic at `ω`. -/
-private theorem poly_near {w lam o Q0 Q1 C2 C3 : ℝ} (l0 : 0 < lam) (l1 : lam ≤ 3 / 2)
-    (ho : |o| ≤ 1 / 509) (hw : |w - lam * o| ≤ 1 / 2 ^ 50) (b0 : |Q0| ≤ 2) (b1 : |Q1| ≤ 3)
+/-- The exact polynomial at `w`, within `ε` of `λ·ω`, against `λ` times the cubic at `ω`. -/
+theorem poly_near {w lam o Q0 Q1 C2 C3 ε : ℝ} (hε : ε ≤ 1 / 2 ^ 40) (l0 : 0 < lam) (l1 : lam ≤ 3 / 2)
+    (ho : |o| ≤ 1 / 509) (hw : |w - lam * o| ≤ ε) (b0 : |Q0| ≤ 2) (b1 : |Q1| ≤ 3)
     (h0 : |lam * Q0 - C2| ≤ 1 / 2 ^ 50) (h1 : |lam ^ 2 * Q1 - C3| ≤ 1 / 2 ^ 50) :
-    |w * w * (w * Q1 + Q0) + w - lam * (o + C2 * o ^ 2 + C3 * o ^ 3)| ≤ 3 / 2 ^ 50 := by
+    |w * w * (w * Q1 + Q0) + w - lam * (o + C2 * o ^ 2 + C3 * o ^ 3)| ≤ ε * (11 / 10) + 1 / 2 ^ 50 := by
   have al : |lam| ≤ 3 / 2 := abs_le.2 ⟨by linarith only [l0], l1⟩
   have aW : |lam * o| ≤ 1 / 339 := (pm al ho).trans (by norm_num)
   have aw : |w| ≤ 1 / 338 := (abs_le_of_sub hw).trans (by
-    linarith only [aW, show (1 : ℝ) / 339 + 1 / 2 ^ 50 ≤ 1 / 338 by norm_num])
+    linarith only [aW, hε, show (1 : ℝ) / 339 + 1 / 2 ^ 40 ≤ 1 / 338 by norm_num])
   set W := lam * o with hWd
   have e : w * w * (w * Q1 + Q0) + w - lam * (o + C2 * o ^ 2 + C3 * o ^ 3) =
       (w - W) * (1 + Q0 * (w + W) + Q1 * (w * w + w * W + W * W)) +
@@ -237,9 +237,9 @@ private theorem poly_near {w lam o Q0 Q1 C2 C3 : ℝ} (l0 : 0 < lam) (l1 : lam �
   refine (abs_add_le _ _).trans ?_
   have := abs_add_le ((w - W) * (1 + Q0 * (w + W) + Q1 * (w * w + w * W + W * W)))
     (lam * (o * o) * (lam * Q0 - C2))
-  linarith only [this, g1, g2, g3, show (1 : ℝ) / 2 ^ 50 * (11 / 10) +
+  linarith only [this, g1, g2, g3, show
     3 / 2 * (1 / 509 * (1 / 509)) * (1 / 2 ^ 50) +
-    3 / 2 * (1 / 509 * (1 / 509 * (1 / 509))) * (1 / 2 ^ 50) ≤ 3 / 2 ^ 50 by norm_num]
+    3 / 2 * (1 / 509 * (1 / 509 * (1 / 509))) * (1 / 2 ^ 50) ≤ (1 : ℝ) / 2 ^ 50 by norm_num]
 
 /-- The polynomial in any mode against `λ·log (1 + ω)`. -/
 theorem lk_poly (m : Mode) {W : Words} {lam : ℝ} (h : OK lam W) {w : Binary64} {o : ℝ}
@@ -284,7 +284,8 @@ theorem lk_poly (m : Mode) {W : Words} {lam : ℝ} (h : OK lam W) {w : Binary64}
   have hsq : |s * q - val w * val w * (val w * val (f64w W.q1) + val (f64w W.q0))| ≤ 1 / 2 ^ 60 := by
     refine (err_mul es' eq' (pm aw aw) aq).trans ?_
     norm_num
-  have hn := poly_near lp l1 ho hw b0 b1 h0 h1
+  have hn := (poly_near (by norm_num) lp l1 ho hw b0 b1 h0 h1).trans
+    (by norm_num : (1 : ℝ) / 2 ^ 50 * (11 / 10) + 1 / 2 ^ 50 ≤ 3 / 2 ^ 50)
   have hc := pm al (cubic_err ho)
   have e2 : lam * (o + (-1 / 2 - (cA : ℝ)) * o ^ 2 + (1 / 3 + (cB : ℝ)) * o ^ 3 - Real.log (1 + o)) =
       lam * (o + (-1 / 2 - (cA : ℝ)) * o ^ 2 + (1 / 3 + (cB : ℝ)) * o ^ 3) -
