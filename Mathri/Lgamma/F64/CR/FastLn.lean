@@ -10,6 +10,7 @@ module
 
 public import Mathri.Lgamma.F64.CR.FastHorn
 public import Mathri.Lgamma.F64.CR.FastLnTab
+import Mathri.Lgamma.F64.CR.FastLnQ
 import Mathri.F64.FastSum
 import Mathri.F64.Bits
 import Mathri.F64.Scale
@@ -164,48 +165,7 @@ private theorem log_ser {W : ℝ} (hW : |W| ≤ 1 / 511) :
   have h2 : (510 : ℝ) / 511 ≤ 1 - |W| := by linarith only [hW]
   refine (div_le_div₀ (by positivity) h1 (by norm_num) h2).trans (by norm_num)
 
-/-- **The series** of `log (1 + W + Wl)` against the parts the program computes: `w21 + w22 = W²`,
-`c ≈ w21·W`, `q ≈ Q(W)`, `r1 ≈ c·q - w22/2`, `r2 ≈ W·Wl`, `t ≈ r1 - r2`. -/
-private theorem ln_ser_alg {W Wl w21 w22 c q Q r1 r2 t : ℝ} (hW : |W| ≤ 1 / 512 + 1 / 2 ^ 45)
-    (hw2 : |W ^ 2 - (w21 + w22)| ≤ 1 / 2 ^ 280) (hw22 : |w22| ≤ 101 / 100 / 2 ^ 71)
-    (hc : |c - w21 * W| ≤ 1 / 2 ^ 80 * (101 / 100))
-    (hQ : |q - Q| ≤ 7 / 10 / 2 ^ 53) (hq : |q| ≤ 336 / 1000)
-    (hr1 : |r1 - (c * q - w22 / 2)| ≤ 68 / 100 / 2 ^ 80)
-    (hr2 : |r2 - W * Wl| ≤ 1 / 2 ^ 120) (ht : |t - (r1 - r2)| ≤ 34 / 100 / 2 ^ 80) :
-    |(W + Wl) - w21 / 2 + t - ((W - W ^ 2 / 2 + W ^ 3 * Q) + Wl - W * Wl)| ≤
-      25 / 10 / 2 ^ 80 := by
-  have e : (W + Wl) - w21 / 2 + t - ((W - W ^ 2 / 2 + W ^ 3 * Q) + Wl - W * Wl) =
-      (W ^ 2 - (w21 + w22)) / 2 + (t - (r1 - r2)) + (r1 - (c * q - w22 / 2)) -
-        (r2 - W * Wl) + ((c - w21 * W) * q + W * (w21 - W ^ 2) * q + W ^ 3 * (q - Q)) := by ring
-  rw [e]
-  have h1 : |(W ^ 2 - (w21 + w22)) / 2| ≤ 1 / 2 ^ 280 := by
-    rw [abs_div, abs_two]; linarith only [hw2, abs_nonneg (W ^ 2 - (w21 + w22))]
-  have h2 : |(c - w21 * W) * q| ≤ 1 / 2 ^ 80 * (101 / 100) * (336 / 1000) := by
-    rw [abs_mul]; exact mul_le_mul hc hq (abs_nonneg _) (by positivity)
-  have hw : |w21 - W ^ 2| ≤ 101 / 100 / 2 ^ 71 + 1 / 2 ^ 280 := by
-    have h := abs_add_le (-(W ^ 2 - (w21 + w22))) (-w22)
-    rw [abs_neg, abs_neg, show -(W ^ 2 - (w21 + w22)) + -w22 = w21 - W ^ 2 by ring] at h
-    linarith only [h, hw2, hw22]
-  have h3 : |W * (w21 - W ^ 2) * q| ≤
-      (1 / 512 + 1 / 2 ^ 45) * (101 / 100 / 2 ^ 71 + 1 / 2 ^ 280) * (336 / 1000) := by
-    rw [abs_mul, abs_mul]
-    exact mul_le_mul (mul_le_mul hW hw (abs_nonneg _) (by positivity)) hq (abs_nonneg _)
-      (by positivity)
-  have h4 : |W ^ 3 * (q - Q)| ≤ (1 / 512 + 1 / 2 ^ 45) ^ 3 * (7 / 10 / 2 ^ 53) := by
-    rw [abs_mul, abs_pow]
-    exact mul_le_mul (pow_le_pow_left₀ (abs_nonneg _) hW 3) hQ (abs_nonneg _) (by positivity)
-  have n : (1 : ℝ) / 2 ^ 280 + 34 / 100 / 2 ^ 80 + 68 / 100 / 2 ^ 80 + 1 / 2 ^ 120 +
-      (1 / 2 ^ 80 * (101 / 100) * (336 / 1000) +
-        (1 / 512 + 1 / 2 ^ 45) * (101 / 100 / 2 ^ 71 + 1 / 2 ^ 280) * (336 / 1000) +
-        (1 / 512 + 1 / 2 ^ 45) ^ 3 * (7 / 10 / 2 ^ 53)) ≤ 25 / 10 / 2 ^ 80 := by norm_num
-  refine le_trans ?_ n
-  refine (abs_add_le _ _).trans (add_le_add ?_ ?_)
-  · refine (abs_sub _ _).trans (add_le_add ?_ hr2)
-    refine (abs_add_le _ _).trans (add_le_add ?_ hr1)
-    exact (abs_add_le _ _).trans (add_le_add h1 ht)
-  · exact (abs_add_le _ _).trans (add_le_add ((abs_add_le _ _).trans (add_le_add h2 h3)) h4)
-
-/-- `log (1 + W + Wl)` to the order of the program. -/
+/-- `log (1 + W + Wl)` against the series the program computes. -/
 private theorem ln_ser_log {W Wl : ℝ} (hW : |W| ≤ 1 / 512 + 1 / 2 ^ 45)
     (hWl : |Wl| ≤ 1 / 2 ^ 62 * (1 + 1 / 2 ^ 20)) {Q : ℝ}
     (hQ : Q = 1 / 3 - W / 4 + W ^ 2 / 5 - W ^ 3 / 6 + W ^ 4 / 7 - W ^ 5 / 8 + W ^ 6 / 9 -
@@ -269,162 +229,46 @@ private theorem ln_ser_log {W Wl : ℝ} (hW : |W| ≤ 1 / 512 + 1 / 2 ^ 45)
   refine le_trans ?_ n
   exact (abs_add_le _ _).trans (add_le_add ((abs_add_le _ _).trans (add_le_add hs hl2)) hzW)
 
-/-! ## The polynomial `Q` and the sums -/
+/-! ## The terms and the sums -/
 
-/-- `Q(W)` as the program computes it. -/
-private theorem ln_q (nf : Bool) {W : Binary64} (fW : Fin64 W)
-    (hW : |val W| ≤ 1 / 512 + 1 / 2 ^ 45) :
-    let q := hornD nf W ((List.range 9).map fun k => fw (fc.getD (26 + k) 0))
-    Fin64 q ∧ |val q| ≤ 336 / 1000 ∧ |val q - (1 / 3 - val W / 4 + val W ^ 2 / 5 -
-      val W ^ 3 / 6 + val W ^ 4 / 7 - val W ^ 5 / 8 + val W ^ 6 / 9 - val W ^ 7 / 10 +
-      val W ^ 8 / 11)| ≤ 7 / 10 / 2 ^ 53 := by
-  intro q
-  obtain ⟨-, -, -, -, -, -, -, hc⟩ := lnConsts_spec
-  set c : ℕ → ℝ := fun k => val (fw (fc.getD (26 + k) 0)) with hcd
-  have h0 := hc 0 (by norm_num)
-  set rest := (List.range 8).map fun k => fc.getD (27 + k) 0 with hrest
-  have eq : q = pdMA nf (hornD nf W (rest.map fw)) W (fw (fc.getD 26 0)) := rfl
-  set Z : ℝ := 1 / 512 + 1 / 2 ^ 45 with hZ
-  have hB : WordsLe rest (List.replicate 8 (334 / 1000)) := by
-    have k : ∀ k < 8, Fin64 (fw (fc.getD (27 + k) 0)) ∧
-        |val (fw (fc.getD (27 + k) 0))| ≤ 334 / 1000 := by
-      intro k hk
-      have := hc (k + 1) (by omega)
-      rw [show 26 + (k + 1) = 27 + k by omega] at this
-      exact ⟨this.1, this.2.2⟩
-    unfold WordsLe
-    rw [hrest]
-    simp only [List.range_succ, List.range_zero, List.nil_append, List.cons_append, List.map_cons,
-      List.map_nil, List.replicate]
-    exact .cons (k 0 (by norm_num)) (.cons (k 1 (by norm_num)) (.cons (k 2 (by norm_num))
-      (.cons (k 3 (by norm_num)) (.cons (k 4 (by norm_num)) (.cons (k 5 (by norm_num))
-      (.cons (k 6 (by norm_num)) (.cons (k 7 (by norm_num)) .nil)))))))
-  have hS : (List.replicate 8 (334 / 1000 : ℝ)).sum ≤ 2 ^ 60 := by
-    rw [List.sum_replicate]; norm_num
-  obtain ⟨fh, eh⟩ := hornD_spec nf fW (Z := Z) hW (by rw [hZ]; norm_num) hB hS
-    (by rw [hrest]; simp)
-  set h := hornD nf W (rest.map fw)
-  set P := rv (val W) (rest.map fun w => val (fw w))
-  have hsum : hornSum Z (List.replicate 8 (334 / 1000)) ≤ 3347 / 10000 := by
-    rw [hZ]; norm_num [hornSum, List.replicate]
-  have hw : hornW Z (List.replicate 8 (334 / 1000)) ≤ 1 := by
-    rw [hZ]; norm_num [hornW, hornSum, List.replicate]
-  have hP : |P| ≤ 3347 / 10000 := by
-    refine le_trans ?_ hsum
-    exact rv_le hW hB
-  have eh' : |val h - P| ≤ 1 / 2 ^ 50 := by
-    refine eh.trans ?_
-    have h1 := mul_le_mul_of_nonneg_left hw (show (0 : ℝ) ≤ 1 / 2 ^ 51 by norm_num)
-    have h2 : (rest.length : ℝ) = 8 := by rw [hrest]; simp
-    have h3 : (1 : ℝ) / 2 ^ 51 * 1 + 8 / 2 ^ 990 ≤ 1 / 2 ^ 50 := by norm_num
-    rw [h2]; linarith only [h1, h3]
-  have hhb : |val h| ≤ 3348 / 10000 := by
-    have h1 := abs_le_of_sub eh'
-    have h2 : (1 : ℝ) / 2 ^ 50 + 3347 / 10000 ≤ 3348 / 10000 := by norm_num
-    linarith only [h1, h2, hP]
-  have hhW : |val h * val W| ≤ 3348 / 10000 * Z := by
-    rw [abs_mul]; exact mul_le_mul hhb hW (abs_nonneg _) (by norm_num)
-  have hc0 := h0.2.2
-  have big : ∀ x : ℝ, x ≤ 1 → x ≤ 2 ^ 900 := fun x h => h.trans (one_le_pow₀ (by norm_num))
-  have hZ1 : (3348 : ℝ) / 10000 * Z ≤ 1 := by rw [hZ]; norm_num
-  obtain ⟨fq, eq'⟩ := op_ma' nf fh fW h0.1 (big _ (hhW.trans hZ1))
-    (big _ (hc0.trans (by norm_num)))
-  change Fin64 (pdMA nf h W (fw (fc.getD 26 0))) at fq
-  change |val (pdMA nf h W (fw (fc.getD 26 0))) - (val h * val W + c 0)| ≤
-    1 / 2 ^ 53 * |val h * val W + c 0| + _ * |val h * val W| + _ at eq'
-  change |c 0| ≤ _ at hc0
-  rw [← eq] at fq eq'
-  have hsumb : |val h * val W + c 0| ≤ 3347 / 10000 := by
-    have h1 := abs_add_le (val h * val W) (c 0)
-    have h2 : (3348 : ℝ) / 10000 * Z + 334 / 1000 ≤ 3347 / 10000 := by rw [hZ]; norm_num
-    linarith only [h1, h2, hhW, hc0]
-  have eq'' : |val q - (val h * val W + c 0)| ≤ 34 / 100 / 2 ^ 53 := by
-    refine eq'.trans ?_
-    have h1 := mul_le_mul_of_nonneg_left hsumb (show (0 : ℝ) ≤ 1 / 2 ^ 53 by norm_num)
-    have h2 := mul_le_mul_of_nonneg_left hhW
-      (show (0 : ℝ) ≤ 1 / 2 ^ 53 * (1 + 1 / 2 ^ 50) by positivity)
-    have h3 : (1 : ℝ) / 2 ^ 53 * (3347 / 10000) +
-        1 / 2 ^ 53 * (1 + 1 / 2 ^ 50) * (3348 / 10000 * Z) + 1 / 2 ^ 998 ≤ 34 / 100 / 2 ^ 53 := by
-      rw [hZ]; norm_num
-    linarith only [h1, h2, h3]
-  refine ⟨fq, ?_, ?_⟩
-  · have h1 := abs_le_of_sub eq''
-    have h2 : (34 : ℝ) / 100 / 2 ^ 53 + 3347 / 10000 ≤ 336 / 1000 := by norm_num
-    linarith only [h1, h2, hsumb]
-  have hd : ∀ k < 9, |c k - (-1) ^ k / (k + 3)| ≤ 1 / 2 ^ 55 := fun k hk => (hc k hk).2.1
-  have hPe : P = rv (val W) [c 1, c 2, c 3, c 4, c 5, c 6, c 7, c 8] := by
-    simp only [P, hrest, hcd, List.range_succ, List.range_zero, List.nil_append, List.cons_append,
-      List.map_cons, List.map_nil]
-  set x := val W with hx
-  set Q := 1 / 3 - x / 4 + x ^ 2 / 5 - x ^ 3 / 6 + x ^ 4 / 7 - x ^ 5 / 8 + x ^ 6 / 9 -
-    x ^ 7 / 10 + x ^ 8 / 11 with hQ
-  have hcoef : |(c 0 + x * P) - Q| ≤ 26 / 100 / 2 ^ 53 := by
-    set d : ℕ → ℝ := fun k => c k - (-1) ^ k / (k + 3) with hdd
-    have db : ∀ k < 9, |d k| ≤ 1 / 2 ^ 55 := hd
-    have e : (c 0 + x * P) - Q = rv x [d 0, d 1, d 2, d 3, d 4, d 5, d 6, d 7, d 8] := by
-      rw [hPe, hQ]; simp only [rv, hdd]; push_cast; ring
-    have wl : ∀ (l : List ℝ), (∀ y ∈ l, |y| ≤ 1 / 2 ^ 55) →
-        |rv x l| ≤ 1 / 2 ^ 55 * (1 / (1 - Z)) := by
-      intro l hl
-      have hZ0 : 0 ≤ Z := by rw [hZ]; positivity
-      have hZ1' : 0 < 1 - Z := by rw [hZ]; norm_num
-      induction l with
-      | nil => simp only [rv, abs_zero]; positivity
-      | cons y ys ih =>
-        have i := ih (fun z hz => hl z (List.mem_cons_of_mem _ hz))
-        have hy := hl y (by simp)
-        simp only [rv]
-        refine (abs_add_le _ _).trans ?_
-        rw [abs_mul]
-        have h1 := mul_le_mul hW i (abs_nonneg _) hZ0
-        have h2 : 1 / 2 ^ 55 + Z * (1 / 2 ^ 55 * (1 / (1 - Z))) =
-            1 / 2 ^ 55 * (1 / (1 - Z)) := by field_simp; ring
-        linarith only [h1, h2, hy]
-    rw [e]
-    refine (wl _ ?_).trans (by rw [hZ]; norm_num)
-    intro y hy
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hy
-    rcases hy with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-      exact db _ (by norm_num)
-  have e : val q - Q = (val q - (val h * x + c 0)) + x * (val h - P) + ((c 0 + x * P) - Q) := by
-    ring
-  rw [e]
-  have h1 : |x * (val h - P)| ≤ Z * (1 / 2 ^ 50) := by
-    rw [abs_mul]; exact mul_le_mul hW eh' (abs_nonneg _) (by rw [hZ]; positivity)
-  have n : (34 : ℝ) / 100 / 2 ^ 53 + Z * (1 / 2 ^ 50) + 26 / 100 / 2 ^ 53 ≤ 7 / 10 / 2 ^ 53 := by
-    rw [hZ]; norm_num
-  refine le_trans ?_ n
-  exact (abs_add_le _ _).trans (add_le_add ((abs_add_le _ _).trans (add_le_add eq'' h1)) hcoef)
+/-- The size and error of a rounded sum. -/
+private theorem ln_add {a b : Binary64} (fa : Fin64 a) (fb : Fin64 b) {A B : ℝ} (ha : |val a| ≤ A)
+    (hb : |val b| ≤ B) (hA : A + B ≤ 2 ^ 20) :
+    Fin64 (a + b) ∧ |val (a + b) - (val a + val b)| ≤ 1 / 2 ^ 53 * (A + B) + 1 / 2 ^ 1000 ∧
+      |val (a + b)| ≤ (A + B) * (1 + 1 / 2 ^ 53) + 1 / 2 ^ 1000 := by
+  have h : |val a + val b| ≤ A + B := (abs_add_le _ _).trans (add_le_add ha hb)
+  obtain ⟨f, -, e⟩ := op_add fa fb (h.trans (hA.trans (pow_le_pow_right₀ (by norm_num)
+    (by norm_num))))
+  have e' := e.trans (add_le_add (mul_le_mul_of_nonneg_left h
+    (show (0 : ℝ) ≤ 1 / 2 ^ 53 by positivity)) le_rfl)
+  refine ⟨f, e', ?_⟩
+  have := abs_le_of_sub e'
+  linarith only [this, h]
 
-/-- **The series part** of `lnDD`: `s ≈ log (1 + W + Wl)`. -/
-private theorem ln_sum (nf : Bool) {W Wl : Binary64} (fW : Fin64 W) (fWl : Fin64 Wl)
-    (hW : |val W| ≤ 1 / 512 + 1 / 2 ^ 46) (hWl : |val Wl| ≤ 1 / 2 ^ 62 * (1 + 1 / 2 ^ 20)) :
-    let q := hornD nf W ((List.range 9).map fun k => fw (fc.getD (26 + k) 0))
-    let w2 := (W * W, pdTP nf W W (W * W))
+/-- The terms `W²/2` and `W³·q` of the series, computed. -/
+private theorem ln_terms (nf : Bool) {W q : Binary64} (fW : Fin64 W) (fq : Fin64 q)
+    (hW : |val W| ≤ 1 / 512 + 1 / 2 ^ 45) (hq : |val q| ≤ 336 / 1000) {Q : ℝ}
+    (hQ : |val q - Q| ≤ 62 / 100 / 2 ^ 53) :
     let half : Binary64 := fw 0x3fe0000000000000
-    let s1 := ddAddD (W, Wl) (-(half * w2.1))
-    let s := ddAddD s1 (pdMA nf (w2.1 * W) q (-(half * w2.2)) - W * Wl)
-    Fin64 s.1 ∧ Fin64 s.2 ∧ |val s.1 + val s.2 - Real.log (1 + (val W + val Wl))| ≤
-      354 / 100 / 2 ^ 80 ∧ |val s.1| ≤ 1 / 499 ∧ |val s.2| ≤ 1 / 2 ^ 59 := by
-  intro q w2 half s1 s
-  have hW45 : |val W| ≤ 1 / 512 + 1 / 2 ^ 45 := hW.trans (by norm_num)
-  obtain ⟨fq, hqb, hqe⟩ := ln_q nf fW hW45
-  change Fin64 q at fq
-  change |val q| ≤ _ at hqb
-  change |val q - _| ≤ _ at hqe
-  have W1 : |val W| ≤ 1 := hW45.trans (by norm_num)
-  have big : ∀ x : ℝ, x ≤ 1 → x ≤ 2 ^ 900 := fun x h => h.trans (one_le_pow₀ (by norm_num))
-  have big1 : (1 : ℝ) ≤ 2 ^ 1000 := one_le_pow₀ (by norm_num)
+    let h := -(half * (W * W))
+    let he := -(half * pdTP nf W W (W * W))
+    let d := W * W * W * q
+    Fin64 h ∧ Fin64 he ∧ Fin64 d ∧ |val h| ≤ 1 / 2 ^ 18 ∧ |val he| ≤ 1 / 2 ^ 71 ∧
+      |val d| ≤ 337 / 1000 / 2 ^ 27 ∧ |val h + val he - -(val W ^ 2 / 2)| ≤ 1 / 2 ^ 200 ∧
+      |val d - val W ^ 3 * Q| ≤ 165 / 100 / 2 ^ 80 := by
+  intro half h he d
   set x := val W with hx
   set Z : ℝ := 1 / 512 + 1 / 2 ^ 45 with hZ
   have Z0 : 0 ≤ Z := by rw [hZ]; positivity
+  have big1 : (1 : ℝ) ≤ 2 ^ 1000 := one_le_pow₀ (by norm_num)
   have hxx : |x * x| ≤ Z ^ 2 := by
-    rw [abs_mul, sq]; exact mul_le_mul hW45 hW45 (abs_nonneg _) Z0
-  obtain ⟨f21, v21, e21⟩ := op_mul fW fW (hxx.trans (by
+    rw [abs_mul, sq]; exact mul_le_mul hW hW (abs_nonneg _) Z0
+  obtain ⟨f21, -, e21⟩ := op_mul fW fW (hxx.trans (by
     rw [hZ]; exact le_trans (by norm_num) big1))
+  rw [← hx] at e21
   set w21 := val (W * W) with hw21
-  obtain ⟨-, f22, he22⟩ := op_tp nf fW fW (hW45.trans (by rw [hZ] at *; norm_num))
-    (hW45.trans (by norm_num))
+  obtain ⟨-, f22, he22⟩ := op_tp nf fW fW (hW.trans (by rw [hZ]; norm_num))
+    (hW.trans (by norm_num))
   set w22 := val (pdTP nf W W (W * W)) with hw22
   change |w22 - (x * x - w21)| ≤ _ at he22
   have e21' : |w21 - x * x| ≤ 1 / 2 ^ 53 * Z ^ 2 + 1 / 2 ^ 1000 :=
@@ -440,28 +284,22 @@ private theorem ln_sum (nf : Bool) {W Wl : Binary64} (fW : Fin64 W) (fWl : Fin64
     have h2 : (1 : ℝ) / 2 ^ 290 + (1 / 2 ^ 53 * Z ^ 2 + 1 / 2 ^ 1000) ≤ 101 / 100 / 2 ^ 71 := by
       rw [hZ]; norm_num
     linarith only [h1, h2, e21']
-  have hw2 : |x ^ 2 - (w21 + w22)| ≤ 1 / 2 ^ 280 := by
-    have e : x ^ 2 - (w21 + w22) = -(w22 - (x * x - w21)) := by ring
-    rw [e, abs_neg]; exact he22.trans (by norm_num)
   have w211 : |w21| ≤ 1 := w21b.trans (by rw [hZ]; norm_num)
   have w221 : |w22| ≤ 1 := w22b.trans (by norm_num)
   obtain ⟨fb, hb⟩ := neg_half f21 w211
-  obtain ⟨fh2, hh2⟩ := neg_half f22 w221
-  set b := -(half * (W * W)) with hbd
-  change Fin64 b at fb
-  change |val b - -(w21 / 2)| ≤ _ at hb
-  set h2 := -(half * pdTP nf W W (W * W)) with hh2d
-  change Fin64 h2 at fh2
-  change |val h2 - -(w22 / 2)| ≤ _ at hh2
-  -- `c`
+  obtain ⟨fb2, hb2⟩ := neg_half f22 w221
+  change Fin64 h at fb
+  change Fin64 he at fb2
+  change |val h - -(w21 / 2)| ≤ _ at hb
+  change |val he - -(w22 / 2)| ≤ _ at hb2
   have hw21x : |w21 * x| ≤ Z ^ 3 * (1 + 1 / 2 ^ 40) := by
     rw [abs_mul]
-    have := mul_le_mul w21b hW45 (abs_nonneg _) (by positivity)
+    have := mul_le_mul w21b hW (abs_nonneg _) (by positivity)
     exact this.trans (le_of_eq (by ring))
   obtain ⟨fc', -, ec⟩ := op_mul f21 fW (hw21x.trans (le_trans (by rw [hZ]; norm_num) big1))
   set c := val (W * W * W) with hcd
   change |c - w21 * x| ≤ _ at ec
-  have ec' : |c - w21 * x| ≤ 1 / 2 ^ 80 * (101 / 100) := by
+  have ec' : |c - w21 * x| ≤ 101 / 100 / 2 ^ 80 := by
     refine ec.trans ((add_le_add (mul_le_mul_of_nonneg_left hw21x (by norm_num)) le_rfl).trans ?_)
     rw [hZ]; norm_num
   have cb : |c| ≤ Z ^ 3 * (1 + 1 / 2 ^ 30) := by
@@ -471,128 +309,281 @@ private theorem ln_sum (nf : Bool) {W Wl : Binary64} (fW : Fin64 W) (fWl : Fin64
         Z ^ 3 * (1 + 1 / 2 ^ 40) ≤ Z ^ 3 * (1 + 1 / 2 ^ 30) := by rw [hZ]; norm_num
     linarith only [h1, h2', h3, hw21x]
   have hcq : |c * val q| ≤ Z ^ 3 * (1 + 1 / 2 ^ 30) * (336 / 1000) := by
-    rw [abs_mul]; exact mul_le_mul cb hqb (abs_nonneg _) (by positivity)
-  have h2b : |val h2| ≤ 102 / 100 / 2 ^ 72 := by
-    have h1 := abs_le_of_sub hh2
-    rw [abs_neg, abs_div, abs_two] at h1
-    have h3 : (1 : ℝ) / 2 ^ 1000 + 101 / 100 / 2 ^ 71 / 2 ≤ 102 / 100 / 2 ^ 72 := by norm_num
-    linarith only [h1, h3, w22b]
-  obtain ⟨fr1, er1⟩ := op_ma' nf fc' fq fh2
-    (hcq.trans (big _ (by rw [hZ]; norm_num))) (h2b.trans (big _ (by norm_num)))
-  set r1 := val (pdMA nf (W * W * W) q h2) with hr1d
-  change |r1 - (c * val q + val h2)| ≤
-    1 / 2 ^ 53 * |c * val q + val h2| + _ * |c * val q| + _ at er1
-  have hsum1 : |c * val q + val h2| ≤
-      Z ^ 3 * (1 + 1 / 2 ^ 30) * (336 / 1000) + 102 / 100 / 2 ^ 72 :=
-    (abs_add_le _ _).trans (add_le_add hcq h2b)
-  have er1' : |r1 - (c * val q + val h2)| ≤ 678 / 1000 / 2 ^ 80 := by
-    refine er1.trans ?_
-    have h1 := mul_le_mul_of_nonneg_left hsum1 (show (0 : ℝ) ≤ 1 / 2 ^ 53 by norm_num)
-    have h3 := mul_le_mul_of_nonneg_left hcq
-      (show (0 : ℝ) ≤ 1 / 2 ^ 53 * (1 + 1 / 2 ^ 50) by positivity)
-    have n : 1 / 2 ^ 53 * (Z ^ 3 * (1 + 1 / 2 ^ 30) * (336 / 1000) + 102 / 100 / 2 ^ 72) +
-        1 / 2 ^ 53 * (1 + 1 / 2 ^ 50) * (Z ^ 3 * (1 + 1 / 2 ^ 30) * (336 / 1000)) +
-        1 / 2 ^ 998 ≤ 678 / 1000 / 2 ^ 80 := by rw [hZ]; norm_num
-    linarith only [h1, h3, n]
-  have hr1 : |r1 - (c * val q - w22 / 2)| ≤ 68 / 100 / 2 ^ 80 := by
-    have h1 := abs_sub_le r1 (c * val q + val h2) (c * val q - w22 / 2)
-    rw [show c * val q + val h2 - (c * val q - w22 / 2) = val h2 - -(w22 / 2) by ring] at h1
-    have n : (678 : ℝ) / 1000 / 2 ^ 80 + 1 / 2 ^ 1000 ≤ 68 / 100 / 2 ^ 80 := by norm_num
-    linarith only [h1, er1', hh2, n]
-  have r1b : |r1| ≤ 337 / 1000 * Z ^ 3 := by
-    have h1 := abs_le_of_sub er1'
-    have n : (678 : ℝ) / 1000 / 2 ^ 80 +
-        (Z ^ 3 * (1 + 1 / 2 ^ 30) * (336 / 1000) + 102 / 100 / 2 ^ 72) ≤ 337 / 1000 * Z ^ 3 := by
-      rw [hZ]; norm_num
-    linarith only [h1, hsum1, n]
-  -- `r2`
-  set y := val Wl with hy
-  have hxy : |x * y| ≤ Z * (1 / 2 ^ 62 * (1 + 1 / 2 ^ 20)) := by
-    rw [abs_mul]; exact mul_le_mul hW45 hWl (abs_nonneg _) Z0
-  obtain ⟨fr2, -, er2⟩ := op_mul fW fWl (hxy.trans (le_trans (by rw [hZ]; norm_num) big1))
-  set r2 := val (W * Wl) with hr2d
-  have hr2 : |r2 - x * y| ≤ 1 / 2 ^ 120 := by
-    refine er2.trans ((add_le_add (mul_le_mul_of_nonneg_left hxy (by norm_num)) le_rfl).trans ?_)
+    rw [abs_mul]; exact mul_le_mul cb hq (abs_nonneg _) (by positivity)
+  obtain ⟨fd, -, ed⟩ := op_mul fc' fq (hcq.trans (le_trans (by rw [hZ]; norm_num) big1))
+  change |val d - c * val q| ≤ _ at ed
+  have ed' : |val d - c * val q| ≤ 34 / 100 / 2 ^ 80 := by
+    refine ed.trans ((add_le_add (mul_le_mul_of_nonneg_left hcq (by norm_num)) le_rfl).trans ?_)
     rw [hZ]; norm_num
-  have r2b : |r2| ≤ 1 / 2 ^ 70 := by
-    have h1 := abs_le_of_sub hr2
-    have n : (1 : ℝ) / 2 ^ 120 + Z * (1 / 2 ^ 62 * (1 + 1 / 2 ^ 20)) ≤ 1 / 2 ^ 70 := by
-      rw [hZ]; norm_num
-    linarith only [h1, hxy, n]
-  have h12 : |r1 - r2| ≤ 338 / 1000 * Z ^ 3 := by
-    have h1 := abs_sub r1 r2
-    have n : 337 / 1000 * Z ^ 3 + 1 / 2 ^ 70 ≤ 338 / 1000 * Z ^ 3 := by rw [hZ]; norm_num
-    linarith only [h1, r1b, r2b, n]
-  obtain ⟨ft, -, et⟩ := op_sub fr1 fr2 (h12.trans (le_trans (by rw [hZ]; norm_num) big1))
-  set t := pdMA nf (W * W * W) q h2 - W * Wl with htd
-  have ht : |val t - (r1 - r2)| ≤ 34 / 100 / 2 ^ 80 := by
-    refine et.trans ((add_le_add (mul_le_mul_of_nonneg_left h12 (by norm_num)) le_rfl).trans ?_)
-    rw [hZ]; norm_num
-  have tb : |val t| ≤ 1 / 2 ^ 27 := by
-    have h1 := abs_le_of_sub ht
-    have n : (34 : ℝ) / 100 / 2 ^ 80 + 338 / 1000 * Z ^ 3 ≤ 1 / 2 ^ 27 := by rw [hZ]; norm_num
-    linarith only [h1, h12, n]
-  -- the two sums
-  have bb : |val b| ≤ 1 / 2 ^ 18 := by
-    have h1 := abs_le_of_sub hb
+  have db : |val d| ≤ 337 / 1000 / 2 ^ 27 := by
+    have h1 := abs_le_of_sub ed'
+    have n : (34 : ℝ) / 100 / 2 ^ 80 + Z ^ 3 * (1 + 1 / 2 ^ 30) * (336 / 1000) ≤
+        337 / 1000 / 2 ^ 27 := by rw [hZ]; norm_num
+    linarith only [h1, hcq, n]
+  refine ⟨fb, fb2, fd, ?_, ?_, db, ?_, ?_⟩
+  · have h1 := abs_le_of_sub hb
     rw [abs_neg, abs_div, abs_two] at h1
     have n : (1 : ℝ) / 2 ^ 1000 + Z ^ 2 * (1 + 1 / 2 ^ 40) / 2 ≤ 1 / 2 ^ 18 := by
       rw [hZ]; norm_num
     linarith only [h1, w21b, n]
-  have h400 : ∀ x : ℝ, x ≤ 1 → x ≤ 2 ^ 400 := fun x h => h.trans (one_le_pow₀ (by norm_num))
-  obtain ⟨g1, g2, gerr, glo, ghi⟩ := ddAddD_spec (a := (W, Wl)) (b := b)
-    (A := 1 / 512 + 1 / 2 ^ 46) (α := 1 / 2 ^ 62 * (1 + 1 / 2 ^ 20)) (B := 1 / 2 ^ 18)
-    fW fWl fb hW hWl bb (h400 _ (by norm_num)) (h400 _ (by norm_num)) (h400 _ (by norm_num))
+  · have h1 := abs_le_of_sub hb2
+    rw [abs_neg, abs_div, abs_two] at h1
+    have n : (1 : ℝ) / 2 ^ 1000 + 101 / 100 / 2 ^ 71 / 2 ≤ 1 / 2 ^ 71 := by norm_num
+    linarith only [h1, w22b, n]
+  · have e : val h + val he - -(x ^ 2 / 2) =
+        (val h - -(w21 / 2)) + (val he - -(w22 / 2)) + -(w22 - (x * x - w21)) / 2 := by ring
+    rw [e]
+    have h3 : |-(w22 - (x * x - w21)) / 2| ≤ 1 / 2 ^ 290 := by
+      rw [abs_div, abs_neg, abs_two]
+      linarith only [he22, abs_nonneg (w22 - (x * x - w21))]
+    have n : (1 : ℝ) / 2 ^ 1000 + 1 / 2 ^ 1000 + 1 / 2 ^ 290 ≤ 1 / 2 ^ 200 := by norm_num
+    exact ((abs_add_le _ _).trans (add_le_add ((abs_add_le _ _).trans (add_le_add hb hb2))
+      h3)).trans n
+  · have hw : |w21 - x ^ 2| ≤ 101 / 100 / 2 ^ 71 := by
+      rw [sq x]
+      refine e21'.trans ?_
+      rw [hZ]; norm_num
+    have e : val d - x ^ 3 * Q = (val d - c * val q) + (c - w21 * x) * val q +
+        x * (w21 - x ^ 2) * val q + x ^ 3 * (val q - Q) := by ring
+    rw [e]
+    have h2 : |(c - w21 * x) * val q| ≤ 101 / 100 / 2 ^ 80 * (336 / 1000) := by
+      rw [abs_mul]; exact mul_le_mul ec' hq (abs_nonneg _) (by positivity)
+    have h3 : |x * (w21 - x ^ 2) * val q| ≤ Z * (101 / 100 / 2 ^ 71) * (336 / 1000) := by
+      rw [abs_mul, abs_mul]
+      exact mul_le_mul (mul_le_mul hW hw (abs_nonneg _) Z0) hq (abs_nonneg _) (by positivity)
+    have h4 : |x ^ 3 * (val q - Q)| ≤ Z ^ 3 * (62 / 100 / 2 ^ 53) := by
+      rw [abs_mul, abs_pow]
+      exact mul_le_mul (pow_le_pow_left₀ (abs_nonneg _) hW 3) hQ (abs_nonneg _) (by positivity)
+    have n : (34 : ℝ) / 100 / 2 ^ 80 + 101 / 100 / 2 ^ 80 * (336 / 1000) +
+        Z * (101 / 100 / 2 ^ 71) * (336 / 1000) + Z ^ 3 * (62 / 100 / 2 ^ 53) ≤
+        165 / 100 / 2 ^ 80 := by rw [hZ]; norm_num
+    refine le_trans ?_ n
+    exact (abs_add_le _ _).trans (add_le_add ((abs_add_le _ _).trans (add_le_add
+      ((abs_add_le _ _).trans (add_le_add ed' h2)) h3)) h4)
+
+/-- **The sum** of `lnDD`: `x + h + y + t + log (1 + W + Wl)`, `x + y` for `e·log 2` and `h + t`
+for `-log R`. -/
+private theorem ln_sum (nf : Bool) {W Wl x y h t : Binary64} (fW : Fin64 W) (fWl : Fin64 Wl)
+    (fx : Fin64 x) (fy : Fin64 y) (fh : Fin64 h) (ft : Fin64 t)
+    (hW : |val W| ≤ 1 / 512 + 1 / 2 ^ 46) (hWl : |val Wl| ≤ 1 / 2 ^ 62 * (1 + 1 / 2 ^ 20))
+    (hx : |val x| ≤ 717) (hy : |val y| ≤ 1 / 2 ^ 33) (hh : |val h| ≤ 1)
+    (ht : |val t| ≤ 1 / 2 ^ 53) :
+    let c : ℕ → Binary64 := fun k => fw (fc.getD (26 + k) 0)
+    let q := pdMA nf (pdMA nf (pdMA nf (pdMA nf (c 8) W (c 7)) (W * W) (pdMA nf (c 6) W (c 5)))
+      (W * W * (W * W))
+      (pdMA nf (pdMA nf (c 4) W (c 3)) (W * W) (pdMA nf (c 2) W (c 1)))) W (c 0)
+    let half : Binary64 := fw 0x3fe0000000000000
+    let s1 := t2s x h
+    let s2 := t2s s1.1 W
+    let s3 := t2s s2.1 (-(half * (W * W)))
+    let l := s1.2 + s2.2 + (s3.2 + -(half * pdTP nf W W (W * W))) + (y + t + (Wl - W * Wl)) +
+      W * W * W * q
+    let r := f2s s3.1 l
+    Fin64 r.1 ∧ Fin64 r.2 ∧
+      |val r.1 + val r.2 - (val x + val h + val y + val t + Real.log (1 + (val W + val Wl)))| ≤
+        385 / 100 / 2 ^ 80 ∧
+      |val r.2| ≤ 1 / 2 ^ 52 * |val x + val h + val y + val t +
+        Real.log (1 + (val W + val Wl))| + 1 / 2 ^ 77 := by
+  intro c q half s1 s2 s3 l r
+  have hW45 : |val W| ≤ 1 / 512 + 1 / 2 ^ 45 := hW.trans (by norm_num)
+  obtain ⟨fq, hqb, hqe⟩ := ln_q nf fW hW45
+  change Fin64 q at fq
+  change |val q| ≤ _ at hqb
+  change |val q - _| ≤ _ at hqe
+  obtain ⟨fhd, fhe, fd, hdb, heb, db, hde, de⟩ := ln_terms nf fW fq hW45 hqb hqe
+  set hd := -(half * (W * W)) with hhd
+  change Fin64 hd at fhd
+  change |val hd| ≤ _ at hdb
+  change |val hd + _ - _| ≤ _ at hde
+  set he := -(half * pdTP nf W W (W * W)) with hhe
+  change Fin64 he at fhe
+  change |val he| ≤ _ at heb
+  change |val hd + val he - _| ≤ _ at hde
+  set d := W * W * W * q with hdd
+  change Fin64 d at fd
+  change |val d| ≤ _ at db
+  change |val d - _| ≤ _ at de
+  have big : ∀ z : ℝ, z ≤ 2 ^ 20 → z ≤ 2 ^ 900 := fun z h =>
+    h.trans (pow_le_pow_right₀ (by norm_num) (by norm_num))
+  -- the 2Sums
+  have W1 : |val W| ≤ 1 / 500 := hW45.trans (by norm_num)
+  obtain ⟨g1, g2, v1, e1⟩ := t2s_spec fx fh (big _ (hx.trans (by norm_num)))
+    (big _ (hh.trans (by norm_num)))
   change Fin64 s1.1 at g1
   change Fin64 s1.2 at g2
-  change |val s1.1 + val s1.2 - (x + y + val b)| ≤ _ at gerr
-  change |val s1.2| ≤ _ at glo
-  change |val s1.1 - (x + val b)| ≤ _ at ghi
-  have s1e : |val s1.1 + val s1.2 - (x + y + val b)| ≤ 1 / 2 ^ 108 :=
-    gerr.trans (by norm_num)
-  have s1lo : |val s1.2| ≤ 1 / 2 ^ 59 := glo.trans (by norm_num)
-  have s1hi : |val s1.1| ≤ 1 / 500 := by
-    have h1 := abs_le_of_sub ghi
-    have h3 := abs_add_le x (val b)
-    have n : (1 : ℝ) / 2 ^ 50 * (1 / 512 + 1 / 2 ^ 46 + 1 / 2 ^ 18) +
-        2 * (1 / 2 ^ 62 * (1 + 1 / 2 ^ 20)) + 1 / 2 ^ 280 + (1 / 512 + 1 / 2 ^ 46 + 1 / 2 ^ 18) ≤
-        1 / 500 := by norm_num
-    linarith only [h1, h3, hW, bb, n]
-  obtain ⟨k1, k2, kerr, klo, khi⟩ := ddAddD_spec (a := s1) (b := t)
-    (A := 1 / 500) (α := 1 / 2 ^ 59) (B := 1 / 2 ^ 27) g1 g2 ft s1hi s1lo tb
-    (h400 _ (by norm_num)) (h400 _ (by norm_num)) (h400 _ (by norm_num))
-  change Fin64 s.1 at k1
-  change Fin64 s.2 at k2
-  change |val s.1 + val s.2 - (val s1.1 + val s1.2 + val t)| ≤ _ at kerr
-  change |val s.2| ≤ _ at klo
-  change |val s.1 - (val s1.1 + val t)| ≤ _ at khi
-  have se : |val s.1 + val s.2 - (val s1.1 + val s1.2 + val t)| ≤ 1 / 2 ^ 108 :=
-    kerr.trans (by norm_num)
-  refine ⟨k1, k2, ?_, ?_, klo.trans (by norm_num)⟩
-  · have alg := ln_ser_alg (W := x) (Wl := y) (w21 := w21) (w22 := w22) (c := c) (q := val q)
-      (r1 := r1) (r2 := r2) (t := val t) hW45 hw2 w22b ec' hqe hqb hr1 hr2 ht
-    have lg := ln_ser_log hW45 hWl rfl
-    set T := (x - x ^ 2 / 2 + x ^ 3 * (1 / 3 - x / 4 + x ^ 2 / 5 - x ^ 3 / 6 + x ^ 4 / 7 -
-      x ^ 5 / 8 + x ^ 6 / 9 - x ^ 7 / 10 + x ^ 8 / 11)) + y - x * y
-    have h1 := abs_sub_le (val s.1 + val s.2) (val s1.1 + val s1.2 + val t)
-      (x + y - w21 / 2 + val t)
-    have h3 : |val s1.1 + val s1.2 + val t - (x + y - w21 / 2 + val t)| ≤
-        1 / 2 ^ 108 + 1 / 2 ^ 1000 := by
-      have e : val s1.1 + val s1.2 + val t - (x + y - w21 / 2 + val t) =
-          (val s1.1 + val s1.2 - (x + y + val b)) + (val b - -(w21 / 2)) := by ring
-      rw [e]; exact (abs_add_le _ _).trans (add_le_add s1e hb)
-    have h4 := abs_sub_le (val s.1 + val s.2) (x + y - w21 / 2 + val t)
-      (Real.log (1 + (x + y)))
-    have h5 := abs_sub_le (x + y - w21 / 2 + val t) T (Real.log (1 + (x + y)))
-    rw [abs_sub_comm T] at h5
-    have n : (1 : ℝ) / 2 ^ 108 + (1 / 2 ^ 108 + 1 / 2 ^ 1000) + 25 / 10 / 2 ^ 80 +
-        103 / 100 / 2 ^ 80 ≤ 354 / 100 / 2 ^ 80 := by norm_num
-    linarith only [h1, se, h3, h4, h5, alg, lg, n]
-  · have h1 := abs_le_of_sub khi
-    have h3 := abs_add_le (val s1.1) (val t)
-    have n : (1 : ℝ) / 2 ^ 50 * (1 / 500 + 1 / 2 ^ 27) + 2 * (1 / 2 ^ 59) + 1 / 2 ^ 280 +
-        (1 / 500 + 1 / 2 ^ 27) ≤ 1 / 499 := by norm_num
-    linarith only [h1, h3, s1hi, tb, n]
+  change val s1.1 = Model.roundAt fmt (val x + val h) at v1
+  change val s1.1 + val s1.2 = val x + val h at e1
+  have rnd : ∀ {z M : ℝ}, |z| ≤ M → M ≤ 1000 →
+      |Model.roundAt fmt z| ≤ M + 1 / 2 ^ 40 ∧ |z - Model.roundAt fmt z| ≤ 1 / 2 ^ 43 := by
+    intro z M hz hM
+    have h1 := rerr z
+    have h2 := mul_le_mul_of_nonneg_left (hz.trans hM) (show (0 : ℝ) ≤ 1 / 2 ^ 53 by positivity)
+    have n : (1 : ℝ) / 2 ^ 53 * 1000 + 1 / 2 ^ 1000 ≤ 1 / 2 ^ 43 := by norm_num
+    have h3 : |Model.roundAt fmt z - z| ≤ 1 / 2 ^ 43 := by linarith only [h1, h2, n]
+    have n' : (1 : ℝ) / 2 ^ 43 ≤ 1 / 2 ^ 40 := by norm_num
+    have h4 := abs_le_of_sub h3
+    exact ⟨by linarith only [h4, hz, n'], by rwa [abs_sub_comm]⟩
+  have xh : |val x + val h| ≤ 718 :=
+    (abs_add_le _ _).trans ((add_le_add hx hh).trans (by norm_num))
+  obtain ⟨b1, r1⟩ := rnd xh (by norm_num)
+  rw [← v1] at b1 r1
+  have l1 : |val s1.2| ≤ 1 / 2 ^ 43 := by
+    rw [show val s1.2 = val x + val h - val s1.1 by linear_combination e1]; exact r1
+  have b1' : |val s1.1| ≤ 719 := b1.trans (by norm_num)
+  obtain ⟨k1, k2, v2, e2⟩ := t2s_spec g1 fW (big _ (b1'.trans (by norm_num)))
+    (big _ (W1.trans (by norm_num)))
+  change Fin64 s2.1 at k1
+  change Fin64 s2.2 at k2
+  change val s2.1 = Model.roundAt fmt (val s1.1 + val W) at v2
+  change val s2.1 + val s2.2 = val s1.1 + val W at e2
+  have xh2 : |val s1.1 + val W| ≤ 720 :=
+    (abs_add_le _ _).trans ((add_le_add b1' W1).trans (by norm_num))
+  obtain ⟨b2, r2⟩ := rnd xh2 (by norm_num)
+  rw [← v2] at b2 r2
+  have l2 : |val s2.2| ≤ 1 / 2 ^ 43 := by
+    rw [show val s2.2 = val s1.1 + val W - val s2.1 by linear_combination e2]; exact r2
+  have b2' : |val s2.1| ≤ 721 := b2.trans (by norm_num)
+  obtain ⟨m1, m2, v3, e3⟩ := t2s_spec k1 fhd (big _ (b2'.trans (by norm_num)))
+    (big _ (hdb.trans (by norm_num)))
+  change Fin64 s3.1 at m1
+  change Fin64 s3.2 at m2
+  change val s3.1 = Model.roundAt fmt (val s2.1 + val hd) at v3
+  change val s3.1 + val s3.2 = val s2.1 + val hd at e3
+  have xh3 : |val s2.1 + val hd| ≤ 722 :=
+    (abs_add_le _ _).trans ((add_le_add b2' hdb).trans (by norm_num))
+  obtain ⟨b3, r3⟩ := rnd xh3 (by norm_num)
+  rw [← v3] at b3 r3
+  have l3 : |val s3.2| ≤ 1 / 2 ^ 43 := by
+    rw [show val s3.2 = val s2.1 + val hd - val s3.1 by linear_combination e3]; exact r3
+  -- `Wl - W·Wl`
+  have wwl : |val W * val Wl| ≤ 1 / 2 ^ 70 := by
+    rw [abs_mul]
+    exact (mul_le_mul hW45 hWl (abs_nonneg _) (by positivity)).trans (by norm_num)
+  obtain ⟨fm, -, em⟩ := op_mul fW fWl (wwl.trans (le_trans (by norm_num)
+    (one_le_pow₀ (by norm_num : (1 : ℝ) ≤ 2) (n := 1000))))
+  have em' : |val (W * Wl) - val W * val Wl| ≤ 1 / 2 ^ 120 := by
+    refine em.trans ((add_le_add (mul_le_mul_of_nonneg_left wwl (by norm_num)) le_rfl).trans ?_)
+    norm_num
+  have mb : |val (W * Wl)| ≤ 1 / 2 ^ 69 := by
+    have h1 := abs_le_of_sub em'
+    have n : (1 : ℝ) / 2 ^ 120 + 1 / 2 ^ 70 ≤ 1 / 2 ^ 69 := by norm_num
+    linarith only [h1, wwl, n]
+  have wlb : |val Wl| ≤ 1 / 2 ^ 61 := hWl.trans (by norm_num)
+  have msb : |val Wl - val (W * Wl)| ≤ 1 / 2 ^ 60 :=
+    (abs_sub _ _).trans ((add_le_add wlb mb).trans (by norm_num))
+  obtain ⟨fs, -, es⟩ := op_sub fWl fm (msb.trans (le_trans (by norm_num)
+    (one_le_pow₀ (by norm_num : (1 : ℝ) ≤ 2) (n := 1000))))
+  have es' : |val (Wl - W * Wl) - (val Wl - val (W * Wl))| ≤ 1 / 2 ^ 110 := by
+    refine es.trans ((add_le_add (mul_le_mul_of_nonneg_left msb (by norm_num)) le_rfl).trans ?_)
+    norm_num
+  have sb : |val (Wl - W * Wl)| ≤ 1 / 2 ^ 59 := by
+    have h1 := abs_le_of_sub es'
+    have n : (1 : ℝ) / 2 ^ 110 + 1 / 2 ^ 60 ≤ 1 / 2 ^ 59 := by norm_num
+    linarith only [h1, msb, n]
+  -- the low parts
+  obtain ⟨fp, ep, pb⟩ := ln_add g2 k2 l1 l2 (by norm_num)
+  obtain ⟨fu, eu, ub⟩ := ln_add m2 fhe l3 heb (by norm_num)
+  have pb' : |val (s1.2 + s2.2)| ≤ 1 / 2 ^ 41 := pb.trans (by norm_num)
+  have ub' : |val (s3.2 + he)| ≤ 1 / 2 ^ 42 := ub.trans (by norm_num)
+  obtain ⟨fv, ev, vb⟩ := ln_add fp fu pb' ub' (by norm_num)
+  have vb' : |val (s1.2 + s2.2 + (s3.2 + he))| ≤ 1 / 2 ^ 40 := vb.trans (by norm_num)
+  obtain ⟨fa, ea, ab⟩ := ln_add fy ft hy ht (by norm_num)
+  have ab' : |val (y + t)| ≤ 1 / 2 ^ 32 * (51 / 100) := ab.trans (by norm_num)
+  obtain ⟨fb, eb, bb⟩ := ln_add fa fs ab' sb (by norm_num)
+  have bb' : |val (y + t + (Wl - W * Wl))| ≤ 1 / 2 ^ 32 * (52 / 100) := bb.trans (by norm_num)
+  obtain ⟨fw1, ew, wb⟩ := ln_add fv fb vb' bb' (by norm_num)
+  have wb' : |val (s1.2 + s2.2 + (s3.2 + he) + (y + t + (Wl - W * Wl)))| ≤
+      1 / 2 ^ 32 * (53 / 100) := wb.trans (by norm_num)
+  obtain ⟨fl, el, lb⟩ := ln_add fw1 fd wb' db (by norm_num)
+  change Fin64 l at fl
+  change |val l - (val (s1.2 + s2.2 + (s3.2 + he) + (y + t + (Wl - W * Wl))) + val d)| ≤ _ at el
+  change |val l| ≤ _ at lb
+  have lb' : |val l| ≤ 357 / 1000 / 2 ^ 27 := lb.trans (by norm_num)
+  have el' : |val l - (val (s1.2 + s2.2 + (s3.2 + he) + (y + t + (Wl - W * Wl))) + val d)| ≤
+      355 / 1000 / 2 ^ 80 := el.trans (by norm_num)
+  have m31 : |val s3.1| ≤ 2 ^ 20 := b3.trans (by norm_num)
+  obtain ⟨o1, o2, -, oerr, olo⟩ := f2s_err m1 fl (big _ m31) (big _ (lb'.trans (by norm_num)))
+  change Fin64 r.1 at o1
+  change Fin64 r.2 at o2
+  change |val r.1 + val r.2 - (val s3.1 + val l)| ≤ _ at oerr
+  change |val r.2| ≤ _ at olo
+  -- the exact value
+  have lg := ln_ser_log hW45 hWl (Q := _) rfl
+  set x0 := val W with hx0
+  set z0 := val Wl with hz0
+  generalize (1 / 3 - x0 / 4 + x0 ^ 2 / 5 - x0 ^ 3 / 6 + x0 ^ 4 / 7 - x0 ^ 5 / 8 + x0 ^ 6 / 9 -
+    x0 ^ 7 / 10 + x0 ^ 8 / 11) = Q at lg de
+  obtain ⟨T, hT⟩ : ∃ T : ℝ, T = val x + val h + val y + val t + Real.log (1 + (x0 + z0)) := ⟨_, rfl⟩
+  rw [← hT]
+  have core : |val s3.1 + val l - T| ≤ 313 / 100 / 2 ^ 80 := by
+    have e : val s3.1 + val l - T =
+        (val l - (val (s1.2 + s2.2 + (s3.2 + he) + (y + t + (Wl - W * Wl))) + val d)) +
+        (val (s1.2 + s2.2 + (s3.2 + he) + (y + t + (Wl - W * Wl))) -
+          (val (s1.2 + s2.2 + (s3.2 + he)) + val (y + t + (Wl - W * Wl)))) +
+        (val (s1.2 + s2.2 + (s3.2 + he)) - (val (s1.2 + s2.2) + val (s3.2 + he))) +
+        (val (s1.2 + s2.2) - (val s1.2 + val s2.2)) +
+        (val (s3.2 + he) - (val s3.2 + val he)) +
+        (val (y + t + (Wl - W * Wl)) - (val (y + t) + val (Wl - W * Wl))) +
+        (val (y + t) - (val y + val t)) +
+        (val (Wl - W * Wl) - (z0 - val (W * Wl))) - (val (W * Wl) - x0 * z0) +
+        (val hd + val he - -(x0 ^ 2 / 2)) + (val d - x0 ^ 3 * Q) -
+        (Real.log (1 + (x0 + z0)) - ((x0 - x0 ^ 2 / 2 + x0 ^ 3 * Q) + z0 - x0 * z0)) := by
+      rw [hT]; linear_combination e1 + e2 + e3
+    rw [e]
+    have c1 := abs_le.1 el'
+    have c2 := abs_le.1 (ew.trans (show _ ≤ (1 : ℝ) / 2 ^ 85 by norm_num))
+    have c3 := abs_le.1 (ev.trans (show _ ≤ (1 : ℝ) / 2 ^ 92 by norm_num))
+    have c4 := abs_le.1 (ep.trans (show _ ≤ (1 : ℝ) / 2 ^ 94 by norm_num))
+    have c5 := abs_le.1 (eu.trans (show _ ≤ (1 : ℝ) / 2 ^ 94 by norm_num))
+    have c6 := abs_le.1 (eb.trans (show _ ≤ (1 : ℝ) / 2 ^ 85 by norm_num))
+    have c7 := abs_le.1 (ea.trans (show _ ≤ (1 : ℝ) / 2 ^ 85 by norm_num))
+    have c8 := abs_le.1 es'
+    have c9 := abs_le.1 em'
+    have c10 := abs_le.1 hde
+    have c11 := abs_le.1 de
+    have c12 := abs_le.1 lg
+    have n : (355 : ℝ) / 1000 / 2 ^ 80 + 1 / 2 ^ 85 + 1 / 2 ^ 92 + 1 / 2 ^ 94 + 1 / 2 ^ 94 +
+        1 / 2 ^ 85 + 1 / 2 ^ 85 + 1 / 2 ^ 110 + 1 / 2 ^ 120 + 1 / 2 ^ 200 + 165 / 100 / 2 ^ 80 +
+        103 / 100 / 2 ^ 80 ≤ 313 / 100 / 2 ^ 80 := by norm_num
+    rw [abs_le]
+    constructor <;> linarith only [c1.1, c1.2, c2.1, c2.2, c3.1, c3.2, c4.1, c4.2, c5.1, c5.2,
+      c6.1, c6.2, c7.1, c7.2, c8.1, c8.2, c9.1, c9.2, c10.1, c10.2, c11.1, c11.2, c12.1, c12.2, n]
+  have T0 : |val s3.1 + val l| ≤ |T| + 313 / 100 / 2 ^ 80 := by
+    have := abs_le_of_sub core
+    linarith only [this]
+  refine ⟨o1, o2, ?_, ?_⟩
+  · have tri := abs_sub_le (val r.1 + val r.2) (val s3.1 + val l) T
+    have h1 := mul_le_mul_of_nonneg_left lb' (show (0 : ℝ) ≤ 1 / 2 ^ 52 by positivity)
+    have hT' : |T| ≤ 1000 := by
+      have l1' := Real.abs_log_sub_add_sum_range_le (x := -(x0 + z0)) (by
+        rw [abs_neg]; exact (abs_add_le _ _).trans_lt
+          ((add_le_add hW45 hWl).trans_lt (by norm_num))) 0
+      simp only [Finset.sum_range_zero, zero_add, sub_neg_eq_add, abs_neg] at l1'
+      have z1 : |x0 + z0| ≤ 1 / 500 := (abs_add_le _ _).trans
+        ((add_le_add hW45 hWl).trans (by norm_num))
+      have lb1 : |Real.log (1 + (x0 + z0))| ≤ 1 / 400 := by
+        refine l1'.trans ?_
+        rw [pow_one]
+        have h1 : (499 : ℝ) / 500 ≤ 1 - |x0 + z0| := by linarith only [z1]
+        exact (div_le_div₀ (by norm_num) z1 (by norm_num) h1).trans (by norm_num)
+      have y1 : |val y| ≤ 1 := hy.trans (by norm_num)
+      have t1 : |val t| ≤ 1 := ht.trans (by norm_num)
+      rw [hT]
+      refine (abs_add_le _ _).trans ?_
+      have a1 := abs_add_le (val x + val h + val y) (val t)
+      have a2 := abs_add_le (val x + val h) (val y)
+      linarith only [a1, a2, xh, y1, t1, lb1]
+    have h2 := mul_le_mul_of_nonneg_left (T0.trans (add_le_add hT' le_rfl))
+      (show (0 : ℝ) ≤ 1 / 2 ^ 104 by positivity)
+    have n : (1 : ℝ) / 2 ^ 52 * (357 / 1000 / 2 ^ 27) +
+        1 / 2 ^ 104 * (1000 + 313 / 100 / 2 ^ 80) + 1 / 2 ^ 990 + 313 / 100 / 2 ^ 80 ≤
+        385 / 100 / 2 ^ 80 := by norm_num
+    linarith only [tri, h1, h2, oerr, core, n]
+  · have h1 := mul_le_mul_of_nonneg_left lb' (show (0 : ℝ) ≤ 1 / 2 ^ 51 by positivity)
+    have h2 := mul_le_mul_of_nonneg_left T0 (show (0 : ℝ) ≤ 1 / 2 ^ 52 by positivity)
+    have n : (1 : ℝ) / 2 ^ 52 * (313 / 100 / 2 ^ 80) + 1 / 2 ^ 51 * (357 / 1000 / 2 ^ 27) +
+        1 / 2 ^ 990 ≤ 1 / 2 ^ 77 := by norm_num
+    linarith only [olo, h1, h2, n]
 
 /-! ## The kernel -/
 
@@ -605,7 +596,7 @@ private theorem ln_red (nf : Bool) {m R ml : Binary64} {a2 : ℝ} {i : ℕ} (fm 
     (fR : Fin64 R) (fml : Fin64 ml) (hm1 : 1 + i / 256 ≤ val m)
     (hm2 : val m ≤ 1 + (i + 1) / 256) (hi : i < 256) (hR1 : 1 / 2 ≤ val R) (hR2 : val R ≤ 1)
     (hR3 : 511 / 512 ≤ val R * (1 + i / 256)) (hR4 : val R * (1 + (i + 1) / 256) ≤ 513 / 512)
-    (ha2 : |a2| ≤ 1 / 2 ^ 49) (hml : |val ml - a2| ≤ 1 / 2 ^ 101) :
+    (ha2 : |a2| ≤ 1 / 2 ^ 49) (hml : |val ml - a2| ≤ 11 / 10 / 2 ^ 101) :
     let p := m * R
     let wd := f2s (p - fw 0x3ff0000000000000) (pdMA nf ml R (pdTP nf m R p))
     Fin64 wd.1 ∧ Fin64 wd.2 ∧ |(val m + a2) * val R - 1| ≤ 1 / 512 + 1 / 2 ^ 49 ∧
@@ -675,7 +666,8 @@ private theorem ln_red (nf : Bool) {m R ml : Binary64} {a2 : ℝ} {i : ℕ} (fm 
   -- `y`
   have hmlb : |val ml| ≤ 1 / 2 ^ 49 * (1 + 1 / 2 ^ 40) := by
     have h1 := abs_le_of_sub hml
-    have h2 : (1 : ℝ) / 2 ^ 101 + 1 / 2 ^ 49 ≤ 1 / 2 ^ 49 * (1 + 1 / 2 ^ 40) := by norm_num
+    have h2 : (11 : ℝ) / 10 / 2 ^ 101 + 1 / 2 ^ 49 ≤ 1 / 2 ^ 49 * (1 + 1 / 2 ^ 40) := by
+      norm_num
     linarith only [h1, h2, ha2]
   have hmlR : |val ml * val R| ≤ 1 / 2 ^ 49 * (1 + 1 / 2 ^ 40) := by
     rw [abs_mul]
@@ -722,14 +714,15 @@ private theorem ln_red (nf : Bool) {m R ml : Binary64} {a2 : ℝ} {i : ℕ} (fm 
         (val y - (val ml * val R + val e)) + (val e - (val m * val R - val p)) +
           (val ml - a2) * val R := by ring
     rw [e1]
-    have h1 : |(val ml - a2) * val R| ≤ 1 / 2 ^ 101 * 1 := by
+    have h1 : |(val ml - a2) * val R| ≤ 11 / 10 / 2 ^ 101 * 1 := by
       rw [abs_mul]
       exact mul_le_mul hml (by rw [abs_of_nonneg (by linarith only [hR1])]; exact hR2)
         (abs_nonneg _) (by positivity)
     have h2 := abs_add_le ((val y - (val ml * val R + val e)) +
       (val e - (val m * val R - val p))) ((val ml - a2) * val R)
     have h3 := abs_add_le (val y - (val ml * val R + val e)) (val e - (val m * val R - val p))
-    have h6 : (1 : ℝ) / 2 ^ 100 + 1 / 2 ^ 290 + 1 / 2 ^ 101 * 1 ≤ 1 / 2 ^ 100 * (8 / 5) := by
+    have h6 : (1 : ℝ) / 2 ^ 100 + 1 / 2 ^ 290 + 11 / 10 / 2 ^ 101 * 1 ≤
+        1 / 2 ^ 100 * (8 / 5) := by
       norm_num
     linarith only [h1, h2, h3, hye, he, h6]
   have hpy : |val p - 1 + val y| ≤ 1 / 512 + 1 / 2 ^ 48 := by
@@ -833,13 +826,12 @@ private theorem ln_exp {e : ℕ} (he : e ≤ 2046) :
   rw [w1, v3', d2, roundAt_of_onGrid gk] at w2
   exact ⟨g2, w2⟩
 
-/-- `k·log 2` as a double-double. -/
+/-- `k·log 2` as `ef·ln2h` (exact) and `ef·ln2l`. -/
 private theorem ln_k {ef : Binary64} {k : ℤ} (fe : Fin64 ef) (ve : val ef = k)
     (hk : |k| ≤ 1023) :
-    let v := f2s (ef * fcw 0) (ef * fcw 1)
-    Fin64 v.1 ∧ Fin64 v.2 ∧ |val v.1 + val v.2 - k * Real.log 2| ≤ 1 / 2 ^ 82 ∧
-      |val v.1| ≤ 71 / 100 * |(k : ℝ)| + 1 / 2 ^ 30 ∧ |val v.2| ≤ 1 / 2 ^ 40 := by
-  intro v
+    Fin64 (ef * fcw 0) ∧ Fin64 (ef * fcw 1) ∧
+      |val (ef * fcw 0) + val (ef * fcw 1) - k * Real.log 2| ≤ 1 / 2 ^ 84 ∧
+      |val (ef * fcw 0)| ≤ 717 ∧ |val (ef * fcw 1)| ≤ 1 / 2 ^ 33 := by
   obtain ⟨fh, fl, ⟨n, hn⟩, h0, h7, hl, herr, -⟩ := lnConsts_spec
   change Fin64 (fcw 0) at fh
   change Fin64 (fcw 1) at fl
@@ -882,74 +874,23 @@ private theorem ln_k {ef : Binary64} {k : ℤ} (fe : Fin64 ef) (ve : val ef = k)
   have e2' : |y - k * val (fcw 1)| ≤ 1 / 2 ^ 85 := by
     refine e2.trans ((add_le_add (mul_le_mul_of_nonneg_left hy' (by norm_num)) le_rfl).trans ?_)
     norm_num
-  have yk : |y| ≤ |(k : ℝ)| * (1 / 2 ^ 42) := by
-    by_cases hk0 : k = 0
-    · have : y = 0 := by
-        rw [hyd, mul_val f2, ve, hk0, Int.cast_zero, zero_mul,
-          roundAt_of_onGrid (by simpa using onGrid_int 0 (by norm_num))]
-      rw [this, abs_zero]; positivity
-    have k1 : (1 : ℝ) ≤ |(k : ℝ)| := by exact_mod_cast Int.one_le_abs hk0
+  have yb : |y| ≤ 1 / 2 ^ 33 := by
     have h1 := abs_le_of_sub e2'
-    have h2 := mul_le_mul_of_nonneg_right k1 (show (0 : ℝ) ≤ 1 / 2 ^ 43 by positivity)
-    have h3 : (1 : ℝ) / 2 ^ 85 ≤ 1 / 2 ^ 43 := by norm_num
-    have h4 : |(k : ℝ)| * (1 / 2 ^ 42) = |(k : ℝ)| * (1 / 2 ^ 43) + |(k : ℝ)| * (1 / 2 ^ 43) := by
-      ring
-    linarith only [h1, h2, h3, h4, hy]
-  have yb : |y| ≤ 1 / 2 ^ 32 :=
-    yk.trans ((mul_le_mul_of_nonneg_right kR (by norm_num)).trans (by norm_num))
-  have xb : |x| ≤ |(k : ℝ)| * (7 / 10) := by rw [w1]; exact hx
-  have xb' : |x| ≤ 1023 := by rw [w1]; exact hx'
-  obtain ⟨g1, g2, v1, verr, v2⟩ := f2s_err f1 f2 (big _ (xb'.trans (by norm_num)))
-    (big _ (yb.trans (by norm_num)))
-  change Fin64 v.1 at g1
-  change Fin64 v.2 at g2
-  change val v.1 = Model.roundAt fmt (x + y) at v1
-  change |val v.1 + val v.2 - (x + y)| ≤ _ at verr
-  change |val v.2| ≤ 1 / 2 ^ 52 * |x + y| + 1 / 2 ^ 51 * |y| + 1 / 2 ^ 990 at v2
-  change |val v.1 + val v.2 - (x + y)| ≤
-    1 / 2 ^ 52 * |y| + 1 / 2 ^ 104 * |x + y| + 1 / 2 ^ 990 at verr
-  have xy : |x + y| ≤ 1024 := by
-    have h := abs_add_le x y
-    have n : (1023 : ℝ) + 1 / 2 ^ 32 ≤ 1024 := by norm_num
-    linarith only [h, xb', yb, n]
-  refine ⟨g1, g2, ?_, ?_, ?_⟩
-  · have verr' : |val v.1 + val v.2 - (x + y)| ≤ 1 / 2 ^ 83 := by
-      refine verr.trans ?_
-      have h1 := mul_le_mul_of_nonneg_left yb (show (0 : ℝ) ≤ 1 / 2 ^ 52 by norm_num)
-      have h2 := mul_le_mul_of_nonneg_left xy (show (0 : ℝ) ≤ 1 / 2 ^ 104 by norm_num)
-      have n : (1 : ℝ) / 2 ^ 52 * (1 / 2 ^ 32) + 1 / 2 ^ 104 * 1024 + 1 / 2 ^ 990 ≤
-          1 / 2 ^ 83 := by norm_num
-      linarith only [h1, h2, n]
-    have e : val v.1 + val v.2 - k * Real.log 2 = (val v.1 + val v.2 - (x + y)) +
-        (y - k * val (fcw 1)) + k * (val (fcw 0) + val (fcw 1) - Real.log 2) := by
-      rw [w1]; ring
-    have h3 : |(k : ℝ) * (val (fcw 0) + val (fcw 1) - Real.log 2)| ≤ 1023 * (1 / 2 ^ 96) := by
-      rw [abs_mul]; exact mul_le_mul kR herr (abs_nonneg _) (by norm_num)
-    have n : (1 : ℝ) / 2 ^ 83 + 1 / 2 ^ 85 + 1023 * (1 / 2 ^ 96) ≤ 1 / 2 ^ 82 := by norm_num
-    rw [e]
-    refine le_trans ?_ n
-    exact (abs_add_le _ _).trans (add_le_add ((abs_add_le _ _).trans (add_le_add verr' e2')) h3)
-  · rw [v1]
-    have h1 := rerr (x + y)
-    have h2 := abs_le_of_sub h1
-    have h3 := abs_add_le x y
-    have h4 : |x + y| ≤ |(k : ℝ)| * (701 / 1000) := by
-      have n : |(k : ℝ)| * (7 / 10) + |(k : ℝ)| * (1 / 2 ^ 42) ≤ |(k : ℝ)| * (701 / 1000) := by
-        rw [← mul_add]; exact mul_le_mul_of_nonneg_left (by norm_num) k0
-      linarith only [h3, xb, yk, n]
-    have h5 := mul_le_mul_of_nonneg_left h4 (show (0 : ℝ) ≤ 1 / 2 ^ 53 by norm_num)
-    have n : (1 : ℝ) / 2 ^ 53 * (|(k : ℝ)| * (701 / 1000)) + |(k : ℝ)| * (701 / 1000) ≤
-        71 / 100 * |(k : ℝ)| := by
-      have c : (1 : ℝ) / 2 ^ 53 * (701 / 1000) + 701 / 1000 ≤ 71 / 100 := by norm_num
-      have := mul_le_mul_of_nonneg_right c k0
-      linarith only [this]
-    have m : (1 : ℝ) / 2 ^ 1000 ≤ 1 / 2 ^ 30 := by norm_num
-    linarith only [h2, h4, h5, n, m]
-  · have h1 := mul_le_mul_of_nonneg_left xy (show (0 : ℝ) ≤ 1 / 2 ^ 52 by norm_num)
-    have h2 := mul_le_mul_of_nonneg_left yb (show (0 : ℝ) ≤ 1 / 2 ^ 51 by norm_num)
-    have n : (1 : ℝ) / 2 ^ 52 * 1024 + 1 / 2 ^ 51 * (1 / 2 ^ 32) + 1 / 2 ^ 990 ≤
-        1 / 2 ^ 40 := by norm_num
-    linarith only [v2, h1, h2, n]
+    have h2 : |(k : ℝ) * val (fcw 1)| ≤ 1023 * (1 / 2 ^ 43) :=
+      hy.trans (mul_le_mul_of_nonneg_right kR (by norm_num))
+    have h3 : (1 : ℝ) / 2 ^ 85 + 1023 * (1 / 2 ^ 43) ≤ 1 / 2 ^ 33 := by norm_num
+    linarith only [h1, h2, h3]
+  have xb : |x| ≤ 717 := by
+    rw [w1]; exact hx.trans ((mul_le_mul_of_nonneg_right kR (by norm_num)).trans (by norm_num))
+  refine ⟨f1, f2, ?_, xb, yb⟩
+  have e : x + y - k * Real.log 2 =
+      (y - k * val (fcw 1)) + k * (val (fcw 0) + val (fcw 1) - Real.log 2) := by
+    rw [w1]; ring
+  have h3 : |(k : ℝ) * (val (fcw 0) + val (fcw 1) - Real.log 2)| ≤ 1023 * (1 / 2 ^ 96) := by
+    rw [abs_mul]; exact mul_le_mul kR herr (abs_nonneg _) (by norm_num)
+  have n : (1 : ℝ) / 2 ^ 85 + 1023 * (1 / 2 ^ 96) ≤ 1 / 2 ^ 84 := by norm_num
+  rw [e]
+  exact (abs_add_le _ _).trans ((add_le_add e2' h3).trans n)
 
 /-- **The logarithm of a double-double.** -/
 theorem lnDD_spec (nf : Bool) {a : Binary64 × Binary64} (fa : Fin64 a.1) (fl : Fin64 a.2)
@@ -1007,14 +948,15 @@ theorem lnDD_spec (nf : Bool) {a : Binary64 × Binary64} (fa : Fin64 a.1) (fl : 
     rw [← zpow_add₀ (two_ne_zero' ℝ), add_neg_cancel, zpow_zero]
   have quo : val m / val a.1 = 2 ^ (-k) := by
     rw [ak, div_mul_cancel_left₀ m0.ne', zpow_neg]
-  have gq : OnGrid ((2 : ℝ) ^ (-k)) := by
-    have := (abs_le.1 hk).2
-    exact ⟨1, -k, by simp, by norm_num, by omega⟩
-  have qb : (2 : ℝ) ^ (-k) ≤ 2 ^ (1023 : ℤ) := by
-    have := (abs_le.1 hk).1
-    exact zpow_le_zpow_right₀ one_le_two (by omega)
-  have fq : Fin64 (m / a.1) := div_fin fm fa a0.ne' (by rw [quo, abs_of_pos P1]; exact qb)
-  have vq : val (m / a.1) = 2 ^ (-k) := by rw [div_val fa fq, quo, roundAt_of_onGrid gq]
+  -- `2^(1-k)` from the exponent bits
+  have hsc := val_fw_norm (e := 2047 - e) (f := 0) (by omega) (by omega) (by norm_num)
+  rw [show (2047 - e) * 2 ^ 52 + 0 = 0x7ff0000000000000 - e * 2 ^ 52 by omega] at hsc
+  obtain ⟨fsc, vsc⟩ := hsc
+  set sc := fw (0x7ff0000000000000 - e * 2 ^ 52) with hscd
+  have vsc' : val sc = 2 * 2 ^ (-k) := by
+    rw [vsc, show ((2047 - e : ℕ) : ℤ) - 1075 = 1 + -k - (52 : ℕ) by omega, zpow_sub₀
+      (two_ne_zero' ℝ), zpow_add₀ (two_ne_zero' ℝ), zpow_natCast, zpow_one]
+    push_cast; ring
   set a2 := val a.2 * 2 ^ (-k) with ha2d
   have ha2 : |a2| ≤ 1 / 2 ^ 49 := by
     rw [ha2d, abs_mul, abs_of_pos P1]
@@ -1026,68 +968,64 @@ theorem lnDD_spec (nf : Bool) {a : Binary64 × Binary64} (fa : Fin64 a.1) (fl : 
     rw [show (1 : ℝ) / 2 ^ 49 = 2 / 2 ^ 50 by norm_num]
     exact div_le_div_of_nonneg_right m2 (by positivity)
   have big1 : ∀ x : ℝ, x ≤ 1 → x ≤ 2 ^ 1000 := fun x h => h.trans (one_le_pow₀ (by norm_num))
-  obtain ⟨fml, -, eml⟩ := op_mul fl fq (by
-    rw [vq, ← ha2d]; exact big1 _ (ha2.trans (by norm_num)))
-  rw [vq, ← ha2d] at eml
-  have eml' : |val (a.2 * (m / a.1)) - a2| ≤ 1 / 2 ^ 101 := by
-    refine eml.trans ((add_le_add (mul_le_mul_of_nonneg_left ha2 (by norm_num)) le_rfl).trans ?_)
-    norm_num
+  have esc : val a.2 * val sc = 2 * a2 := by rw [vsc', ha2d]; ring
+  have asc : |val a.2 * val sc| ≤ 1 / 2 ^ 48 := by
+    rw [esc, abs_mul, abs_two]
+    exact (mul_le_mul_of_nonneg_left ha2 (by norm_num)).trans (by norm_num)
+  obtain ⟨fp1, -, ep1⟩ := op_mul fl fsc (big1 _ (asc.trans (by norm_num)))
+  rw [esc] at ep1
+  have ep1' : |val (a.2 * sc) - 2 * a2| ≤ 1 / 2 ^ 101 + 1 / 2 ^ 1000 := by
+    rw [esc] at asc
+    exact ep1.trans ((add_le_add (mul_le_mul_of_nonneg_left asc (by norm_num)) le_rfl).trans
+      (by norm_num))
+  have p1b : |val (a.2 * sc)| ≤ 1 / 2 ^ 48 * (1 + 1 / 2 ^ 20) := by
+    have h1 := abs_le_of_sub ep1'
+    have asc' : |2 * a2| ≤ 1 / 2 ^ 48 := by
+      rw [abs_mul, abs_two]
+      exact (mul_le_mul_of_nonneg_left ha2 (by norm_num)).trans (by norm_num)
+    have n : (1 : ℝ) / 2 ^ 101 + 1 / 2 ^ 1000 + 1 / 2 ^ 48 ≤
+        1 / 2 ^ 48 * (1 + 1 / 2 ^ 20) := by norm_num
+    linarith only [h1, asc', n]
+  obtain ⟨fha, vha⟩ := val_half
+  have hp : |val (a.2 * sc) * val (fw 0x3fe0000000000000)| ≤
+      1 / 2 ^ 49 * (1 + 1 / 2 ^ 20) := by
+    rw [vha, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 1 / 2)]
+    exact (mul_le_mul_of_nonneg_right p1b (by norm_num)).trans (by norm_num)
+  obtain ⟨fml, -, eml⟩ := op_mul fp1 fha (big1 _ (hp.trans (by norm_num)))
+  have eml' : |val (a.2 * sc * fw 0x3fe0000000000000) - a2| ≤ 11 / 10 / 2 ^ 101 := by
+    have h1 := abs_sub_le (val (a.2 * sc * fw 0x3fe0000000000000))
+      (val (a.2 * sc) * val (fw 0x3fe0000000000000)) a2
+    have h2 := eml.trans ((add_le_add (mul_le_mul_of_nonneg_left hp
+      (show (0 : ℝ) ≤ 1 / 2 ^ 53 by norm_num)) le_rfl))
+    have h3 : |val (a.2 * sc) * val (fw 0x3fe0000000000000) - a2| ≤
+        1 / 2 ^ 102 + 1 / 2 ^ 1000 := by
+      rw [vha, show val (a.2 * sc) * (1 / 2) - a2 = (val (a.2 * sc) - 2 * a2) / 2 by ring,
+        abs_div, abs_two]
+      exact (div_le_div_of_nonneg_right ep1' (by norm_num)).trans (by norm_num)
+    have n : (1 : ℝ) / 2 ^ 53 * (1 / 2 ^ 49 * (1 + 1 / 2 ^ 20)) + 1 / 2 ^ 1000 +
+        (1 / 2 ^ 102 + 1 / 2 ^ 1000) ≤
+        11 / 10 / 2 ^ 101 := by norm_num
+    linarith only [h1, h2, h3, n]
   obtain ⟨fR, fh, flo, hR1, hR2, hR3, hR4, hhb, hlb, htab⟩ := lnTab_spec hi
   set R := fw (lnR.getD i 0) with hRd
   obtain ⟨g1, g2, v0, htot, hW, hWl⟩ :=
     ln_red nf fm fR fml hm1 hm2 hi hR1 hR2 hR3 hR4 ha2 eml'
   set wd := f2s (m * R - fw 0x3ff0000000000000)
-    (pdMA nf (a.2 * (m / a.1)) R (pdTP nf m R (m * R))) with hwd
-  obtain ⟨t1, t2, terr, thi, tlo⟩ := ln_sum nf g1 g2 hW hWl
-  set W := wd.1 with hWd
-  set q := hornD nf W ((List.range 9).map fun k => fw (fc.getD (26 + k) 0)) with hqd
-  set s := ddAddD (ddAddD wd (-(fw 0x3fe0000000000000 * (W * W))))
-    (pdMA nf (W * W * W) q (-(fw 0x3fe0000000000000 * pdTP nf W W (W * W))) - W * wd.2) with hsd
-  change Fin64 s.1 at t1
-  change Fin64 s.2 at t2
-  change |val s.1 + val s.2 - _| ≤ _ at terr
-  change |val s.1| ≤ _ at thi
-  change |val s.2| ≤ _ at tlo
-  have b400 : ∀ x : ℝ, x ≤ 2000 → x ≤ 2 ^ 400 := fun x h =>
-    h.trans (le_trans (show (2000 : ℝ) ≤ 2 ^ 11 by norm_num)
-      (pow_le_pow_right₀ (by norm_num) (by norm_num)))
-  set h := fw (lnTh.getD i 0) with hhd
-  set l := fw (lnTl.getD i 0) with hld
-  obtain ⟨r1, r2, rerr', rlo, rhi⟩ := ddAdd_spec (a := (h, l)) (b := s)
-    (A := 1) (α := 1 / 2 ^ 53) (B := 1 / 499) (β := 1 / 2 ^ 59)
-    fh flo t1 t2 hhb hlb thi tlo (b400 _ (by norm_num)) (b400 _ (by norm_num))
-    (b400 _ (by norm_num)) (b400 _ (by norm_num))
-  set r := ddAdd (h, l) s with hrd
-  change |val r.1 + val r.2 - (val h + val l + (val s.1 + val s.2))| ≤ _ at rerr'
-  change |val r.2| ≤ _ at rlo
-  change |val r.1 - (val h + val s.1)| ≤ _ at rhi
-  have r1b : |val r.1| ≤ 101 / 100 := by
-    have h1 := abs_le_of_sub rhi
-    have h2 := abs_add_le (val h) (val s.1)
-    have n : (1 : ℝ) / 2 ^ 50 * (1 + 1 / 499) + 2 * (1 / 2 ^ 53 + 1 / 2 ^ 59) + 1 / 2 ^ 280 +
-        (1 + 1 / 499) ≤ 101 / 100 := by norm_num
-    linarith only [h1, h2, hhb, thi, n]
-  have r2b : |val r.2| ≤ 1 / 2 ^ 50 := rlo.trans (by norm_num)
-  have rE : |val r.1 + val r.2 - (val h + val l + (val s.1 + val s.2))| ≤ 1 / 2 ^ 100 :=
-    rerr'.trans (by norm_num)
+    (pdMA nf (a.2 * sc * fw 0x3fe0000000000000) R (pdTP nf m R (m * R))) with hwd
   obtain ⟨fe, ve⟩ := ln_exp (e := e) e2
   rw [← hkd] at ve
   set ef : Binary64 := (fw (0x4330000000000000 + e) - fw 0x4330000000000000) -
     fw 0x408ff80000000000 with hefd
   obtain ⟨v1, v2, verr, v1b, v2b⟩ := ln_k fe ve hk
-  set v := f2s (ef * fcw 0) (ef * fcw 1) with hvd
-  have kR : |(k : ℝ)| ≤ 1023 := by exact_mod_cast hk
-  have Ab : 71 / 100 * |(k : ℝ)| + 1 / 2 ^ 30 ≤ 2000 := by
-    have n : (71 : ℝ) / 100 * 1023 + 1 / 2 ^ 30 ≤ 2000 := by norm_num
-    linarith only [n, kR]
-  obtain ⟨o1, o2, oerr, olo, -⟩ := ddAdd_spec (a := v) (b := r)
-    (A := 71 / 100 * |(k : ℝ)| + 1 / 2 ^ 30) (α := 1 / 2 ^ 40) (B := 101 / 100) (β := 1 / 2 ^ 50)
-    v1 v2 r1 r2 v1b v2b r1b r2b (b400 _ Ab) (b400 _ (by norm_num))
-    (b400 _ (by norm_num)) (b400 _ (by norm_num))
-  have eq : lnDD nf a = ddAdd v r := by
+  set h := fw (lnTh.getD i 0) with hhd
+  set l := fw (lnTl.getD i 0) with hld
+  obtain ⟨o1, o2, oerr, olo⟩ := ln_sum nf g1 g2 v1 v2 fh flo hW hWl v1b v2b hhb hlb
+  set W := wd.1 with hWd
+  generalize hr : f2s _ _ = r at o1 o2 oerr olo
+  have eq : lnDD nf a = r := by
+    rw [← hr]
     unfold lnDD
-    simp only [hw, q1, q2, q3, ← hmd, ← hRd, ← hwd, ← hWd, ← hqd, ← hsd, ← hhd, ← hld, ← hrd,
-      ← hefd, ← hvd]
+    simp only [hw, q1, q2, q3, ← hmd, ← hscd, ← hRd, ← hwd, ← hWd, ← hhd, ← hld, ← hefd]
   rw [eq]
   -- the logarithm
   have hsum : val a.1 + val a.2 = 2 ^ k * (val m + a2) := by
@@ -1111,75 +1049,27 @@ theorem lnDD_spec (nf : Bool) {a : Binary64 × Binary64} (fa : Fin64 a.1) (fl : 
     refine (log_near (by linarith only [wc.1, vb.1, c49]) (by linarith only [vb.1, c49])).trans ?_
     rw [show 1 + (val W + val wd.2) - (1 + v') = val W + val wd.2 - v' by ring]
     exact (mul_le_mul_of_nonneg_left wb (by norm_num)).trans (by norm_num)
-  refine ⟨o1, o2, ?_, ?_⟩
-  · rw [hlog, hlm]
-    have e : val (ddAdd v r).1 + val (ddAdd v r).2 -
-        (k * Real.log 2 + (-Real.log (val R) + Real.log (1 + v'))) =
-        (val (ddAdd v r).1 + val (ddAdd v r).2 - (val v.1 + val v.2 + (val r.1 + val r.2))) +
-          (val v.1 + val v.2 - k * Real.log 2) +
-          (val r.1 + val r.2 - (val h + val l + (val s.1 + val s.2))) +
+  set T := val (ef * fcw 0) + val h + val (ef * fcw 1) + val l +
+    Real.log (1 + (val W + val wd.2)) with hT
+  have te : |T - Real.log (val a.1 + val a.2)| ≤ 1 / 2 ^ 84 + 1 / 2 ^ 100 + 1 / 2 ^ 97 := by
+    rw [hlog, hlm]
+    have e : T - (k * Real.log 2 + (-Real.log (val R) + Real.log (1 + v'))) =
+        (val (ef * fcw 0) + val (ef * fcw 1) - k * Real.log 2) +
           (val h + val l - -Real.log (val R)) +
-          (val s.1 + val s.2 - Real.log (1 + (val W + val wd.2))) +
-          (Real.log (1 + (val W + val wd.2)) - Real.log (1 + v')) := by ring
-    have oE : |val (ddAdd v r).1 + val (ddAdd v r).2 - (val v.1 + val v.2 + (val r.1 + val r.2))| ≤
-        1 / 2 ^ 89 := by
-      refine oerr.trans ?_
-      have h1 := mul_le_mul_of_nonneg_left (add_le_add Ab (le_refl (101 / 100 : ℝ)))
-        (show (0 : ℝ) ≤ 1 / 2 ^ 102 by norm_num)
-      have n : (1 : ℝ) / 2 ^ 102 * (2000 + 101 / 100) + 1 / 2 ^ 50 * (1 / 2 ^ 40 + 1 / 2 ^ 50) +
-          1 / 2 ^ 280 ≤ 1 / 2 ^ 89 := by norm_num
-      linarith only [h1, n]
-    have n : (1 : ℝ) / 2 ^ 89 + 1 / 2 ^ 82 + 1 / 2 ^ 100 + 1 / 2 ^ 100 + 354 / 100 / 2 ^ 80 +
-        1 / 2 ^ 97 ≤ 1 / 2 ^ 78 := by norm_num
+          (Real.log (1 + (val W + val wd.2)) - Real.log (1 + v')) := by rw [hT]; ring
     rw [e]
-    refine le_trans ?_ n
-    refine (abs_add_le _ _).trans (add_le_add ?_ hln)
-    refine (abs_add_le _ _).trans (add_le_add ?_ terr)
-    refine (abs_add_le _ _).trans (add_le_add ?_ htab)
-    refine (abs_add_le _ _).trans (add_le_add ?_ rE)
-    exact (abs_add_le _ _).trans (add_le_add oE verr)
-  · set L := Real.log (val a.1 + val a.2) with hL
-    have l2 := Real.log_two_gt_d9
-    have l2' := Real.log_two_lt_d9
-    have lmu : Real.log (val m + a2) ≤ 694 / 1000 := by
-      have h1 : Real.log (val m + a2) ≤ Real.log (2 * (1 + 1 / 2 ^ 40)) :=
-        Real.log_le_log ma0 (by linarith only [ma.2, m2, c41])
-      rw [Real.log_mul two_ne_zero (by positivity)] at h1
-      have h2 := Real.log_le_sub_one_of_pos (show (0 : ℝ) < 1 + 1 / 2 ^ 40 by positivity)
-      have n : (0.6931471808 : ℝ) + 1 / 2 ^ 40 ≤ 694 / 1000 := by norm_num
-      linarith only [h1, h2, l2', n]
-    have lml : -(1 / 100) ≤ Real.log (val m + a2) := by
-      have h1 : Real.log (99 / 100 + 1 / 200) ≤ Real.log (val m + a2) :=
-        Real.log_le_log (by norm_num) (by linarith only [ma.1, m1, c41])
-      have h2 := Real.one_sub_inv_le_log_of_pos (show (0 : ℝ) < 99 / 100 + 1 / 200 by norm_num)
-      have n : -(1 / 100 : ℝ) ≤ 1 - (99 / 100 + 1 / 200)⁻¹ := by norm_num
-      exact n.trans (h2.trans h1)
-    have klb : 693 / 1000 * |(k : ℝ)| - 7 / 10 ≤ |L| := by
-      rcases le_total 0 (k : ℝ) with hk0 | hk0
-      · rw [abs_of_nonneg hk0]
-        have h1 := mul_le_mul_of_nonneg_left (show (693 / 1000 : ℝ) ≤ Real.log 2 by
-          linarith only [l2]) hk0
-        have h2 := le_abs_self L
-        rw [hlog] at h2 ⊢
-        linarith only [h1, h2, lml]
-      · rw [abs_of_nonpos hk0]
-        have h1 := mul_le_mul_of_nonneg_left (show (693 / 1000 : ℝ) ≤ Real.log 2 by
-          linarith only [l2]) (neg_nonneg.2 hk0)
-        have h2 := neg_le_abs L
-        rw [hlog] at h2 ⊢
-        linarith only [h1, h2, lmu]
+    exact (abs_add_le _ _).trans (add_le_add ((abs_add_le _ _).trans (add_le_add verr htab)) hln)
+  refine ⟨o1, o2, ?_, ?_⟩
+  · have h1 := abs_sub_le (val r.1 + val r.2) T (Real.log (val a.1 + val a.2))
+    have n : (385 : ℝ) / 100 / 2 ^ 80 + (1 / 2 ^ 84 + 1 / 2 ^ 100 + 1 / 2 ^ 97) ≤
+        1 / 2 ^ 78 := by norm_num
+    exact h1.trans ((add_le_add oerr te).trans n)
+  · have h1 := abs_le_of_sub te
+    have h2 := mul_le_mul_of_nonneg_left h1 (show (0 : ℝ) ≤ 1 / 2 ^ 52 by positivity)
+    have L0 := abs_nonneg (Real.log (val a.1 + val a.2))
+    have n : (1 : ℝ) / 2 ^ 52 * (1 / 2 ^ 84 + 1 / 2 ^ 100 + 1 / 2 ^ 97) + 1 / 2 ^ 77 ≤
+        1 / 2 ^ 50 := by norm_num
     refine olo.trans ?_
-    have n : (1 : ℝ) / 2 ^ 50 * (1 / 2 ^ 40 + 1 / 2 ^ 50) + 1 / 2 ^ 280 +
-        1 / 2 ^ 51 * (1 / 2 ^ 30 + 101 / 100) ≤ 1 / 2 ^ 51 * (102 / 100) := by norm_num
-    have key : 71 / 100 * |(k : ℝ)| + 102 / 100 ≤ 2 * (1 + |L|) := by
-      have k0 := abs_nonneg (k : ℝ)
-      have h1 := abs_nonneg L
-      by_cases hk1 : |(k : ℝ)| ≤ 1
-      · linarith only [hk1, h1]
-      · linarith only [klb, not_le.1 hk1]
-    have h2 := mul_le_mul_of_nonneg_left key (show (0 : ℝ) ≤ 1 / 2 ^ 51 by norm_num)
-    have e : (1 + |L|) / 2 ^ 50 = 1 / 2 ^ 51 * (2 * (1 + |L|)) := by ring
-    rw [e]
-    linarith only [h2, n]
+    linarith only [h2, L0, n]
 
 end Mathri.Lgamma

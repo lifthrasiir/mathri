@@ -529,16 +529,38 @@ theorem chainIR_nofail (nf : Bool) {Δ : List Ty} (f : ℕ → Exp (.f64 :: .f64
 def tabIR {Γ : List Ty} (t : List (BitVec 64)) (i : Exp Γ .u32) : Exp Γ .f64 :=
   .ofBits64 (.table t i)
 
+/-- `tailD` of the columns `8 …`, `z` and the row `v# 0`: Estrin's scheme for nine of them. -/
+def tailIR (nf : Bool) (c : ℕ → List (BitVec 64)) : ℕ → Exp [.u32, .f64] .f64
+  | 17 =>
+    .let_ (.mul64 (v# 1) (v# 1)) <|
+    .let_ (.mul64 (v# 0) (v# 0)) <|
+    pdMAIR nf
+      (pdMAIR nf (tabIR (c 16) (v# 2)) (v# 0) (pdMAIR nf
+        (pdMAIR nf (tabIR (c 15) (v# 2)) (v# 3) (tabIR (c 14) (v# 2))) (v# 1)
+        (pdMAIR nf (tabIR (c 13) (v# 2)) (v# 3) (tabIR (c 12) (v# 2))))) (v# 0)
+      (pdMAIR nf (pdMAIR nf (tabIR (c 11) (v# 2)) (v# 3) (tabIR (c 10) (v# 2))) (v# 1)
+        (pdMAIR nf (tabIR (c 9) (v# 2)) (v# 3) (tabIR (c 8) (v# 2))))
+  | n => hornIR nf (v# 1) ((List.range (n - 8)).map fun j => tabIR (c (8 + j)) (v# 0))
+
 /-- `cell4` of the row `i` of a table with `n` columns. -/
 def cellB (nf : Bool) (c : ℕ → List (BitVec 64)) (n : ℕ) : Exp [.u32, .f64] ddT :=
-  .let_ (hornIR nf (v# 1) ((List.range (n - 8)).map fun j => tabIR (c (8 + j)) (v# 0))) <|
-  .unpack (ddAddDIR (tabIR (c 6) (v# 1)) (tabIR (c 7) (v# 1)) (.mul64 (v# 2) (v# 0))) <|
-  .unpack (ddMulDIR nf (v# 1) (v# 0) (v# 4)) <|
-  .unpack (ddAddIR (tabIR (c 4) (v# 5)) (tabIR (c 5) (v# 5)) (v# 1) (v# 0)) <|
-  .unpack (ddMulDIR nf (v# 1) (v# 0) (v# 8)) <|
-  .unpack (ddAddIR (tabIR (c 2) (v# 9)) (tabIR (c 3) (v# 9)) (v# 1) (v# 0)) <|
-  .unpack (ddMulDIR nf (v# 1) (v# 0) (v# 12)) <|
-  ddAddIR (tabIR (c 0) (v# 13)) (tabIR (c 1) (v# 13)) (v# 1) (v# 0)
+  .let_ (tailIR nf c n) <|
+  .let_ (.mul64 (v# 0) (v# 2)) <|
+  .unpack (t2sIR (tabIR (c 6) (v# 2)) (v# 0)) <|
+  .let_ (.add64 (.add64 (v# 0) (pdTPIR nf (v# 3) (v# 5) (v# 2))) (tabIR (c 7) (v# 4))) <|
+  .let_ (.mul64 (v# 2) (v# 6)) <|
+  .unpack (t2sIR (tabIR (c 4) (v# 6)) (v# 0)) <|
+  .let_ (pdMAIR nf (v# 3) (v# 9)
+    (.add64 (.add64 (v# 0) (pdTPIR nf (v# 5) (v# 9) (v# 2))) (tabIR (c 5) (v# 8)))) <|
+  .let_ (.mul64 (v# 2) (v# 10)) <|
+  .unpack (t2sIR (tabIR (c 2) (v# 10)) (v# 0)) <|
+  .let_ (pdMAIR nf (v# 3) (v# 13)
+    (.add64 (.add64 (v# 0) (pdTPIR nf (v# 5) (v# 13) (v# 2))) (tabIR (c 3) (v# 12)))) <|
+  .let_ (.mul64 (v# 2) (v# 14)) <|
+  .unpack (t2sIR (tabIR (c 0) (v# 14)) (v# 0)) <|
+  .let_ (pdMAIR nf (v# 3) (v# 17)
+    (.add64 (.add64 (v# 0) (pdTPIR nf (v# 5) (v# 17) (v# 2))) (tabIR (c 1) (v# 16)))) <|
+  f2sIR (v# 2) (v# 0)
 
 /-- `cell4` as the C function `name`. -/
 def cellIR (nf : Bool) (name : String) (c : ℕ → List (BitVec 64)) (n : ℕ) {Γ : List Ty}
@@ -551,28 +573,28 @@ theorem absD_nofail {Γ : List Ty} (a : Exp Γ .f64) : (absD a).hasFail = a.hasF
 theorem tabIR_nofail {Γ : List Ty} (t : List (BitVec 64)) (i : Exp Γ .u32) :
     (tabIR t i).hasFail = i.hasFail := by simp [tabIR, Exp.hasFail]
 
+private theorem tailIR_nofail (nf : Bool) (c : ℕ → List (BitVec 64)) (n : ℕ) :
+    (tailIR nf c n).hasFail = false := by
+  unfold tailIR
+  split
+  · simp [Exp.hasFail, tabIR_nofail, pdMAIR_nofail]
+  · refine hornIR_nofail nf _ (by simp [Exp.hasFail]) _ fun d hd => ?_
+    obtain ⟨j, -, rfl⟩ := List.mem_map.1 hd
+    simp [tabIR, Exp.hasFail]
+
 theorem cellIR_nofail (nf : Bool) (name : String) (c : ℕ → List (BitVec 64)) (n : ℕ)
     {Γ : List Ty} (z : Exp Γ .f64) (i : Exp Γ .u32) :
     (cellIR nf name c n z i).hasFail = (z.hasFail || i.hasFail) := by
-  have h : (hornIR nf (v# 1 : Exp [.u32, .f64] .f64) ((List.range (n - 8)).map fun j =>
-      tabIR (c (8 + j)) (v# 0))).hasFail = false := by
-    refine hornIR_nofail nf _ (by simp [Exp.hasFail]) _ fun d hd => ?_
-    obtain ⟨j, -, rfl⟩ := List.mem_map.1 hd
-    simp [tabIR, Exp.hasFail]
   have b : (cellB nf c n).hasFail = false := by
-    simp [cellB, tabIR_nofail, Exp.hasFail, h, ddAddDIR_nofail, ddMulDIR_nofail, ddAddIR_nofail]
+    simp [cellB, tailIR_nofail, tabIR_nofail, Exp.hasFail, pdMAIR_nofail, pdTPIR_nofail,
+      t2sIR_nofail, f2sIR_nofail]
   simp [cellIR, Exp.hasFail, b, Bool.or_assoc]
 
-/-- The value of `cellIR`: `cell4` of the words of the row. -/
-theorem cellIR_eval (nf : Bool) (name : String) (c : ℕ → List (BitVec 64)) (n : ℕ)
-    {Γ : List Ty} (z : Exp Γ .f64) (i : Exp Γ .u32) (pool : Nat → Binary32) (ρ : Env Γ)
-    (ws : List Nat) (hn : ws.length = n) (h8 : 8 ≤ n)
-    (hw : ∀ j < n, ((c j).getD ((i.evalP pool ρ).toNat % (c j).length) 0).toNat = ws.getD j 0) :
-    (cellIR nf name c n z i).evalP pool ρ = pr (cell4 nf ws (z.evalP pool ρ)) := by
-  unfold cellIR
-  rw [ev_callC]
-  generalize i.evalP pool ρ = vi at hw ⊢
-  generalize z.evalP pool ρ = vz
+/-- The value of `tailIR`: `tailD` of the words of the row. -/
+private theorem tailIR_eval (nf : Bool) (c : ℕ → List (BitVec 64)) (n : ℕ) (vz : Binary64)
+    (vi : BitVec 32) (pool : Nat → Binary32) (ws : List Nat) (hn : ws.length = n) (h8 : 8 ≤ n)
+    (hw : ∀ j < n, ((c j).getD (vi.toNat % (c j).length) 0).toNat = ws.getD j 0) :
+    (tailIR nf c n).evalP pool (.cons vi (.cons vz .nil)) = tailD nf vz ((ws.drop 8).map fw) := by
   have hl : ((List.range (n - 8)).map fun j => fw (ws.getD (8 + j) 0)) =
       (ws.drop 8).map fw := by
     refine List.ext_getElem (by simp [hn]) fun k h1 h2 => ?_
@@ -584,9 +606,47 @@ theorem cellIR_eval (nf : Bool) (name : String) (c : ℕ → List (BitVec 64)) (
     rw [← hl]
     refine List.map_congr_left fun j hj => ?_
     rw [hw (8 + j) (by have := List.mem_range.1 hj; omega)]
-  simp only [cellB, cell4, tabIR, Exp.evalP, Env.get, Env.pushT, List.reverseAux, hornIR_eval,
-    ddAddDIR_eval, ddMulDIR_eval, ddAddIR_eval, pr, fw_def, List.map_map, Function.comp_def, horn,
-    hw 0 (by omega), hw 1 (by omega), hw 2 (by omega), hw 3 (by omega), hw 4 (by omega),
+  unfold tailIR
+  split
+  · rw [← hl]
+    have e : (List.range (17 - 8)).map (fun j => fw (ws.getD (8 + j) 0)) =
+        [fw (ws.getD 8 0), fw (ws.getD 9 0), fw (ws.getD 10 0), fw (ws.getD 11 0),
+          fw (ws.getD 12 0), fw (ws.getD 13 0), fw (ws.getD 14 0), fw (ws.getD 15 0),
+          fw (ws.getD 16 0)] := rfl
+    rw [e]
+    simp only [tailD, tabIR, ev_var, get0, getS, ev_mul, ev_table, ev_let, ev_ofBits, pdMAIR_eval,
+      hw 8 (by omega), hw 9 (by omega), hw 10 (by omega), hw 11 (by omega), hw 12 (by omega),
+      hw 13 (by omega), hw 14 (by omega), hw 15 (by omega), hw 16 (by omega)]
+  · rename_i h17
+    have h17' : n ≠ 17 := by assumption
+    have h9 : ((ws.drop 8).map fw).length ≠ 9 := by
+      rw [List.length_map, List.length_drop]; omega
+    have t : tailD nf vz ((ws.drop 8).map fw) = hornD nf vz ((ws.drop 8).map fw) := by
+      unfold tailD
+      split
+      · rename_i heq; exact absurd (congrArg List.length heq) (by simpa using h9)
+      · rfl
+    rw [t, hornIR_eval]
+    simp only [List.map_map, Function.comp_def, tabIR, ev_var, get0, getS, ev_table, ev_ofBits,
+      horn]
+
+/-- The value of `cellIR`: `cell4` of the words of the row. -/
+theorem cellIR_eval (nf : Bool) (name : String) (c : ℕ → List (BitVec 64)) (n : ℕ)
+    {Γ : List Ty} (z : Exp Γ .f64) (i : Exp Γ .u32) (pool : Nat → Binary32) (ρ : Env Γ)
+    (ws : List Nat) (hn : ws.length = n) (h8 : 8 ≤ n)
+    (hw : ∀ j < n, ((c j).getD ((i.evalP pool ρ).toNat % (c j).length) 0).toNat = ws.getD j 0) :
+    (cellIR nf name c n z i).evalP pool ρ = pr (cell4 nf ws (z.evalP pool ρ)) := by
+  unfold cellIR
+  rw [ev_callC]
+  generalize i.evalP pool ρ = vi at hw ⊢
+  generalize z.evalP pool ρ = vz
+  unfold cellB cell4 cellS0 cellS cellTp
+  try dsimp only [List.reverseAux]
+  rw [ev_let, tailIR_eval nf c n vz vi pool ws hn h8 hw]
+  generalize tailD nf vz ((ws.drop 8).map fw) = p
+  simp only [tabIR, ev_var, get0, getS, ev_add, ev_mul, ev_table, ev_let, ev_un2, ev_ofBits,
+    t2sIR_eval, f2sIR_eval, pdMAIR_eval, pdTPIR_eval, pr, fw_def, hw 0 (by omega),
+    hw 1 (by omega), hw 2 (by omega), hw 3 (by omega), hw 4 (by omega),
     hw 5 (by omega), hw 6 (by omega), hw 7 (by omega)]
 
 /-! ## `log`, `exp`, Stirling -/
@@ -616,6 +676,24 @@ private theorem expo_word (w : ℕ) (h : w < 2 ^ 64) :
     Nat.mod_eq_of_lt h, e, e2, Nat.and_two_pow_sub_one_eq_mod, Nat.shiftRight_eq_div_pow]
   omega
 
+private theorem scale_word (w : ℕ) (h : w < 2 ^ 64) :
+    (0x7ff0000000000000#64 - (BitVec.ofNat 64 w &&& 0x7ff0000000000000#64)).toNat =
+      0x7ff0000000000000 - w / 2 ^ 52 % 2048 * 2 ^ 52 := by
+  have e : (BitVec.ofNat 64 w &&& 0x7ff0000000000000#64).toNat =
+      w / 2 ^ 52 % 2048 * 2 ^ 52 := by
+    have m : (0x7ff0000000000000#64).toNat = (2 ^ 11 - 1) <<< 52 := by decide
+    rw [BitVec.toNat_and, BitVec.toNat_ofNat, Nat.mod_eq_of_lt h, m, ← Nat.shiftLeft_eq,
+      ← Nat.shiftRight_eq_div_pow, show (2048 : ℕ) = 2 ^ 11 by norm_num]
+    refine Nat.eq_of_testBit_eq fun j => ?_
+    simp only [Nat.testBit_and, Nat.testBit_shiftLeft, Nat.testBit_mod_two_pow,
+      Nat.testBit_shiftRight, Nat.testBit_two_pow_sub_one]
+    by_cases hj : 52 ≤ j
+    · simp only [hj, ge_iff_le, decide_true, Bool.true_and, Nat.add_sub_cancel' hj]
+      rw [Bool.and_comm]
+    · simp [hj]
+  have m : (0x7ff0000000000000#64).toNat = 0x7ff0000000000000 := by decide
+  rw [BitVec.toNat_sub_of_le (by rw [BitVec.le_def, e, m]; omega), e, m]
+
 private theorem ln_small : small64 lnR = true ∧ small64 lnTh = true ∧ small64 lnTl = true := by
   refine ⟨?_, ?_, ?_⟩ <;> decide +kernel
 
@@ -626,28 +704,36 @@ private theorem ln_get (t : List Nat) (s : small64 t = true) (l : t.length = 256
     ((words t).getD (i % 256 % (words t).length) 0).toNat = t.getD (i % 256) 0 := by
   rw [words_length, l, Nat.mod_mod, words_get s (by rw [l]; exact Nat.mod_lt _ (by norm_num))]
 
-/-- `lnDD`. -/
+/-- `lnDD`: `v# 0` is `a.2`, `v# 1` is `a.1`. -/
 def lnDDB (nf : Bool) : Exp [.f64, .f64] ddT :=
   .let_ (.bits64 (v# 1)) <|
   .let_ (.trunc (.and (.shr (v# 0) 44) (.word 255#64))) <|
   .let_ (.ofBits64 (.iadd (.and (v# 1) (.word 0x000fffffffffffff#64)) (.word
       0x3ff0000000000000#64))) <|
-  .let_ (.mul64 (v# 3) (.div64 (v# 0) (v# 4))) <|
+  .let_ (.mul64 (.mul64 (v# 3) (.ofBits64 (.isub (.word 0x7ff0000000000000#64)
+    (.and (v# 2) (.word 0x7ff0000000000000#64))))) (.f64 0x3fe0000000000000)) <|
   .let_ (tabIR (words lnR) (v# 2)) <|
   .let_ (.mul64 (v# 2) (v# 0)) <|
   .unpack (f2sIR (.sub64 (v# 0) (.f64 0x3ff0000000000000)) (pdMAIR nf (v# 2) (v# 1) (pdTPIR nf (v#
       3) (v# 1) (v# 0)))) <|
-  .let_ (hornIR nf (v# 1) ((List.range 9).map fun k => .f64 (fc.getD (26 + k) 0))) <|
-  .let_ (.mul64 (v# 2) (v# 2)) <|
-  .let_ (pdTPIR nf (v# 3) (v# 3) (v# 0)) <|
-  .unpack (ddAddDIR (v# 4) (v# 3) (.neg64 (.mul64 (.f64 0x3fe0000000000000) (v# 1)))) <|
-  .unpack (ddAddDIR (v# 1) (v# 0) (.sub64 (pdMAIR nf (.mul64 (v# 3) (v# 6)) (v# 4) (.neg64 (.mul64
-      (.f64 0x3fe0000000000000) (v# 2)))) (.mul64 (v# 6) (v# 5)))) <|
-  .unpack (ddAddIR (tabIR (words lnTh) (v# 13)) (tabIR (words lnTl) (v# 13)) (v# 1) (v# 0)) <|
-  .let_ (.sub64 (.sub64 (.ofBits64 (.iadd (.word 0x4330000000000000#64) (.and (.shr (v# 16) 52)
+  .let_ (.mul64 (v# 1) (v# 1)) <|
+  .let_ (.mul64 (v# 0) (v# 0)) <|
+  .let_ (pdMAIR nf (pdMAIR nf
+      (pdMAIR nf (pdMAIR nf (.f64 (fc.getD 34 0)) (v# 3) (.f64 (fc.getD 33 0))) (v# 1)
+        (pdMAIR nf (.f64 (fc.getD 32 0)) (v# 3) (.f64 (fc.getD 31 0)))) (v# 0)
+      (pdMAIR nf (pdMAIR nf (.f64 (fc.getD 30 0)) (v# 3) (.f64 (fc.getD 29 0))) (v# 1)
+        (pdMAIR nf (.f64 (fc.getD 28 0)) (v# 3) (.f64 (fc.getD 27 0))))) (v# 3)
+    (.f64 (fc.getD 26 0))) <|
+  .let_ (.sub64 (.sub64 (.ofBits64 (.iadd (.word 0x4330000000000000#64) (.and (.shr (v# 10) 52)
       (.word 2047#64)))) (.f64 0x4330000000000000)) (.f64 0x408ff80000000000)) <|
-  .unpack (f2sIR (.mul64 (v# 0) (.f64 (fc.getD 0 0))) (.mul64 (v# 0) (.f64 (fc.getD 1 0)))) <|
-  ddAddIR (v# 1) (v# 0) (v# 4) (v# 3)
+  .unpack (t2sIR (.mul64 (v# 0) (.f64 (fc.getD 0 0))) (tabIR (words lnTh) (v# 10))) <|
+  .unpack (t2sIR (v# 1) (v# 7)) <|
+  .let_ (.neg64 (.mul64 (.f64 0x3fe0000000000000) (v# 7))) <|
+  .let_ (.neg64 (.mul64 (.f64 0x3fe0000000000000) (pdTPIR nf (v# 10) (v# 10) (v# 8)))) <|
+  .unpack (t2sIR (v# 3) (v# 1)) <|
+  f2sIR (v# 1) (.add64 (.add64 (.add64 (.add64 (v# 6) (v# 4)) (.add64 (v# 0) (v# 2)))
+    (.add64 (.add64 (.mul64 (v# 8) (.f64 (fc.getD 1 0))) (tabIR (words lnTl) (v# 18)))
+      (.sub64 (v# 12) (.mul64 (v# 13) (v# 12))))) (.mul64 (.mul64 (v# 11) (v# 13)) (v# 9)))
 
 def lnDDIR (nf : Bool) {Γ : List Ty} (a b : Exp Γ .f64) : Exp Γ ddT :=
   .call (ps := [.f64, .f64]) (nm nf "gam64_lndd") .hot (lnDDB nf) (.tcons a (.tcons b .tnil))
@@ -657,8 +743,7 @@ theorem lnDDIR_nofail (nf : Bool) {Γ : List Ty} (a b : Exp Γ .f64) :
   have b' : (lnDDB nf).hasFail = false := by
     unfold lnDDB
     simp only [Exp.hasFail, tabIR_nofail, pdMAIR_nofail, pdTPIR_nofail, f2sIR_nofail,
-      ddAddDIR_nofail, ddAddIR_nofail, Bool.or_false]
-    exact hornM_nofail nf _ rfl _ (fun _ => rfl) _
+      t2sIR_nofail, Bool.or_false]
   simp [lnDDIR, Exp.hasFail, b', Bool.or_assoc]
 
 theorem lnDDIR_eval (nf : Bool) {Γ : List Ty} (a b : Exp Γ .f64) (pool : Nat → Binary32)
@@ -673,9 +758,9 @@ theorem lnDDIR_eval (nf : Bool) {Γ : List Ty} (a b : Exp Γ .f64) (pool : Nat �
   try dsimp only [List.reverseAux]
   simp only [ev_var, get0, getS, ev_f64, ev_word, ev_neg, ev_add, ev_sub, ev_mul, ev_div, ev_bits,
     ev_ofBits, ev_and, ev_iadd, ev_shr, ev_trunc, ev_table, ev_lt, ev_let, ev_un2, ev_tcons,
-    ev_tnil, hornIR_eval, f2sIR_eval, ddAddDIR_eval, ddAddIR_eval, pdMAIR_eval,
+    ev_tnil, f2sIR_eval, t2sIR_eval, ev_isub, pdMAIR_eval,
     pdTPIR_eval, pr, Prod.mk.eta, List.map_map, List.map_cons, List.map_nil,
-    Function.comp_def, idx_word _ hw, mant_word _ hw, expo_word _ hw,
+    Function.comp_def, idx_word _ hw, mant_word _ hw, expo_word _ hw, scale_word _ hw,
     ln_get _ ln_small.1 ln_len.1, ln_get _ ln_small.2.1 ln_len.2.1,
     ln_get _ ln_small.2.2 ln_len.2.2]
 

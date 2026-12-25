@@ -3260,11 +3260,13 @@ public import Mathri.Lgamma.F64.CR.FastDD
 public import Mathri.Lgamma.F64.CR.FastData
 public import Mathri.Lgamma.F64.CR.FastExp
 public import Mathri.Lgamma.F64.CR.FastHorn
+public import Mathri.Lgamma.F64.CR.FastHornD
 public import Mathri.Lgamma.F64.CR.FastIR
 public import Mathri.Lgamma.F64.CR.FastIRKer
 public import Mathri.Lgamma.F64.CR.FastIRPath
 public import Mathri.Lgamma.F64.CR.FastKer
 public import Mathri.Lgamma.F64.CR.FastLn
+public import Mathri.Lgamma.F64.CR.FastLnQ
 public import Mathri.Lgamma.F64.CR.FastLnTab
 public import Mathri.Lgamma.F64.CR.FastLnTabA
 public import Mathri.Lgamma.F64.CR.FastPCell
@@ -3285,6 +3287,7 @@ public import Mathri.Lgamma.F64.CR.FastSpec
 public import Mathri.Lgamma.F64.CR.FastStirC
 public import Mathri.Lgamma.F64.CR.FastStirK
 public import Mathri.Lgamma.F64.CR.FastStirTail
+public import Mathri.Lgamma.F64.CR.FastTail
 public import Mathri.Lgamma.F64.CR.Fn
 public import Mathri.Lgamma.F64.CR.Gen
 public import Mathri.Lgamma.F64.CR.LinArith
