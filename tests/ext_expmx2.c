@@ -47,5 +47,15 @@ int main(void) {
   EXT_BITS(mathri_expmx2f_in(INFINITY).hi, 0.0f);
   EXT_BITS(mathri_expmx2f_in(-INFINITY).hi, 0.0f);
   EXT_BITS(mathri_expmx2f_in(NAN).hi, NAN);
+  EXT1V(64, mathri_expmx2_p0, ref_expmx2, 0, -28, 28, N);
+  EXT1V(64, mathri_expmx2_p0, ref_expmx2, 0, 26.6, 27.3, N);
+  EXT1V(64, mathri_expmx2_p0, ref_expmx2, 0, -0x1p-20, 0x1p-20, N);
+  EXT1(64, mathri_expmx2_p0, ref_expmx2, 0, -0x1p1023, 0x1p1023, N);
+  EXT1(64, mathri_expmx2_p5, ref_expmx2, 5, -28, 28, N);
+  EXT_BITS(mathri_expmx2_p0(0.0), 1.0);
+  EXT_BITS(mathri_expmx2_p0(-0.0), 1.0);
+  EXT_BITS(mathri_expmx2_p0(INFINITY), 0.0);
+  EXT_BITS(mathri_expmx2_p0(-INFINITY), 0.0);
+  EXT_BITS(mathri_expmx2_p0(NAN), NAN);
   return ext_done();
 }
