@@ -2410,7 +2410,6 @@ public import Mathri.Exp2m1.F64.IN.TMD
 public import Mathri.Exp2m1.F64.Ker
 public import Mathri.Exp2m1.F64.Main
 public import Mathri.Exp2m1.F64.NoFma.Ker
-public import Mathri.Exp2m1.F64.NoFma.Quick
 public import Mathri.Exp2m1.F64.P0.Gen
 public import Mathri.Exp2m1.F64.P10.Gen
 public import Mathri.Exp2m1.F64.P9.Gen
@@ -2503,11 +2502,12 @@ public import Mathri.Expm1.F64.IN.Spec
 public import Mathri.Expm1.F64.IN.TMD
 public import Mathri.Expm1.F64.Ker
 public import Mathri.Expm1.F64.NoFma.Ker
-public import Mathri.Expm1.F64.NoFma.M1End
-public import Mathri.Expm1.F64.NoFma.Quick
 public import Mathri.Expm1.F64.KerB
 public import Mathri.Expm1.F64.M1End
 public import Mathri.Expm1.F64.M1Fn
+public import Mathri.Expm1.F64.M1Wide
+public import Mathri.Expm1.F64.M1WideEnd
+public import Mathri.Expm1.F64.M1WideIn
 public import Mathri.Expm1.F64.P0.Gen
 public import Mathri.Expm1.F64.P0.Spec
 public import Mathri.Expm1.F64.P17.Gen
@@ -2595,7 +2595,6 @@ public import Mathri.Exp10m1.F64.IN.Step
 public import Mathri.Exp10m1.F64.IN.TMD
 public import Mathri.Exp10m1.F64.Ker
 public import Mathri.Exp10m1.F64.NoFma.Ker
-public import Mathri.Exp10m1.F64.NoFma.Quick
 public import Mathri.Exp10m1.F64.P0.Gen
 public import Mathri.Exp10m1.F64.P8.Gen
 public import Mathri.Exp10m1.F64.P9.Gen
