@@ -48,8 +48,8 @@ def lfVh (v : Binary64) : Binary64 :=
   ExecFloat.Binary.ofNatBits (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits v) &&&
     0xfffffffff8000000#64).toNat
 
-/-- `d1 = d·(1 - v)`. -/
-def lfD1N (P : LFWords) (X T : Binary64) : Binary64 := lfD P X T - lfVN P X * lfD P X T
+/-- `d1 = d·(1 - v)`. With `v·d` for a term, a small `v` and `X` near `2^1019` would raise underflow. -/
+def lfD1N (P : LFWords) (X T : Binary64) : Binary64 := lfD P X T * (d64 wOne64 - lfVN P X)
 
 /-- The head `t`, base `e` if `e`. -/
 def lfTN (e : Bool) (P : LFWords) (W : LNWords) (X : Binary64) : Binary64 :=
@@ -148,26 +148,44 @@ private theorem vh_split {v : Binary64} (fv : Fin64 v) (v0 : val v = 0 ∨ 1 / 2
 
 /-- **`d1 = d - v·d`**, close to `d·(1 - v)`. -/
 theorem lfD1_nofma {v d : Binary64} (fv : Fin64 v) (hv : |val v| ≤ 23 / 4000) (fd : Fin64 d)
-    (hd : |val d| ≤ 2) : Fin64 (d - v * d) ∧ |val (d - v * d) - (-val v * val d + val d)| ≤
-      102 / 100 * |-val v * val d + val d| / 2 ^ 53 + 1 / 2 ^ 198 := by
-  have b1 : |val v * val d| ≤ 23 / 4000 * |val d| := by
-    rw [abs_mul]; exact mul_le_mul_of_nonneg_right hv (abs_nonneg _)
-  obtain ⟨f1, r1⟩ := lf_mul fv fd (by linarith only [b1, hd])
-  obtain ⟨e1, u1⟩ := r1.abs_le b1
-  have b2 := abs_sub (val d) (val (v * d))
-  obtain ⟨f2, v2⟩ := sub_ok fd f1 (by linarith only [b2, u1, hd])
-  have r2 := rn_err (val d - val (v * d))
-  rw [← v2] at r2
-  refine ⟨f2, ?_⟩
-  have e : val (d - v * d) - (-val v * val d + val d) =
-      (val (d - v * d) - (val d - val (v * d))) + -(val (v * d) - val v * val d) := by ring
-  have a1 := abs_add_le (val (d - v * d) - (val d - val (v * d))) (-(val (v * d) - val v * val d))
-  rw [← e, abs_neg] at a1
-  have a2 := abs_sub (-val v * val d + val d) (val (v * d) - val v * val d)
-  rw [show -val v * val d + val d - (val (v * d) - val v * val d) = val d - val (v * d) by ring] at a2
-  have a3 := abs_sub_abs_le_abs_sub (val d) (val v * val d)
-  rw [show val d - val v * val d = -val v * val d + val d by ring] at a3
-  linarith only [a1, a2, a3, r2, e1, b1, abs_nonneg (val d)]
+    (hd : |val d| ≤ 2) : Fin64 (d * (d64 wOne64 - v)) ∧
+      |val (d * (d64 wOne64 - v)) - (-val v * val d + val d)| ≤
+        203 / 100 * |-val v * val d + val d| / 2 ^ 53 + 1 / 2 ^ 198 := by
+  obtain ⟨f1, v1⟩ := wOne64_spec
+  obtain ⟨g1, w1⟩ := sub_ok f1 fv (by
+    rw [v1]; have := abs_sub 1 (val v); rw [abs_one] at this; linarith only [this, hv])
+  rw [v1] at w1
+  have r1 := rn_err (1 - val v)
+  rw [← w1] at r1
+  obtain ⟨i1, i2⟩ := abs_le.1 hv
+  have hp : 0 < 1 - val v := by linarith only [i2]
+  rw [abs_of_pos hp] at r1
+  have d0 := abs_nonneg (val d)
+  have e : -val v * val d + val d = val d * (1 - val v) := by ring
+  have b1 : |val d * (val (d64 wOne64 - v) - (1 - val v))| ≤
+      101 / 100 * |val d * (1 - val v)| / 2 ^ 53 := by
+    rw [abs_mul, abs_mul, abs_of_pos hp]
+    have h1 := mul_le_mul_of_nonneg_left r1 d0
+    have h2 := mul_le_mul_of_nonneg_left (by linarith only [i2] : 99 / 100 ≤ 1 - val v) d0
+    linarith only [h1, h2, d0]
+  have b2 : |val d * (1 - val v)| ≤ 3 := by
+    rw [abs_mul, abs_of_pos hp]
+    have := mul_le_mul hd (by linarith only [i1] : 1 - val v ≤ 11 / 10) hp.le (by norm_num)
+    linarith only [this]
+  have a1 := abs_add_le (val d * (1 - val v)) (val d * (val (d64 wOne64 - v) - (1 - val v)))
+  rw [show val d * (1 - val v) + val d * (val (d64 wOne64 - v) - (1 - val v)) =
+    val d * val (d64 wOne64 - v) by ring] at a1
+  obtain ⟨g2, w2⟩ := mul_ok fd g1 (by linarith only [a1, b1, b2])
+  have r2 := rn_err (val d * val (d64 wOne64 - v))
+  rw [← w2] at r2
+  refine ⟨g2, ?_⟩
+  rw [e]
+  have a2 := abs_add_le (val (d * (d64 wOne64 - v)) - val d * val (d64 wOne64 - v))
+    (val d * (val (d64 wOne64 - v) - (1 - val v)))
+  rw [show val (d * (d64 wOne64 - v)) - val d * val (d64 wOne64 - v) +
+    val d * (val (d64 wOne64 - v) - (1 - val v)) =
+      val (d * (d64 wOne64 - v)) - val d * (1 - val v) by ring] at a2
+  linarith only [a2, r2, a1, b1, abs_nonneg (val d * (1 - val v))]
 
 /-! ## The operations of the base -/
 
@@ -249,9 +267,9 @@ theorem lfDDgN_pre {P : LFWords} {W : LNWords} {L κ τ : ℝ} {Llo Lhi ch cl c0
   have fv := h.fv
   obtain ⟨fd, bd, -⟩ := lfD_spec h hτ hX0 hX1 fT hT
   have hd0 := lfD1_nofma fv hv fd bd
-  rw [show lfD P X T - lfVN P X * lfD P X T = lfD1N P X T from rfl] at hd0
+  rw [show lfD P X T * (d64 wOne64 - lfVN P X) = lfD1N P X T from rfl] at hd0
   obtain ⟨fd1, hd1⟩ := hd0
-  obtain ⟨b1, hreal⟩ := lfD1_spec h hτ hX0 hX1 fT hT hd1
+  obtain ⟨b1, hreal⟩ := lfD1_spec2 h hτ hX0 hX1 fT hT hd1
   have hd := hI.dec
   simp only [Bool.and_eq_true] at hd
   obtain ⟨fc, vc⟩ := of_decodes hd.1.2

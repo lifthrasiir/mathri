@@ -153,7 +153,7 @@ theorem inst : LpInst {B} D {p['lean']} {p['lo']}#64 where
   lo_lt := by decide
   inst := ⟨_, _, _, _, _, _, {p['kappa']}, BBB, _, {p['cE']}, _, _, _, _, _, _,
     ⟨FastData.tab.hL, FastData.tab.dec, FastData.tab.base, FastData.tab.tab⟩,
-    ⟨by decide +kernel, by decide +kernel, FastData.poly.poly⟩, by norm_num, {upper}, {upper}⟩
+    ⟨by decide +kernel, by decide +kernel, FastData.poly.poly⟩, by norm_num, {upper}, {upper}, {c0l}⟩
 
 /-- `1/L` in two words. -/
 def W : LNWords := {{ chh := 0x{word(float(chh)):016x}, c2 := 0x{word(float(c2)):016x} }}
@@ -168,7 +168,7 @@ theorem instN : LnInst {B} DN W {p['lean']} {p['lo']}#64 where
   lo_lt := by decide
   inst := ⟨_, _, _, _, _, _, {p['kappa']}, BBB, _, {p['cN']}, _, _, _, _, _, _,
     ⟨FastData.tab.hL, FastData.tab.dec, FastData.tab.base, FastData.tab.tab⟩,
-    ⟨by decide +kernel, by decide +kernel, FastData.poly.poly⟩, by norm_num, {upper}, {upper},
+    ⟨by decide +kernel, by decide +kernel, FastData.poly.poly⟩, by norm_num, {upper}, {upper}, {c0l},
     by decide +kernel, {m}, {g}, {rat(chh)}, {rat(c2)}, by decide +kernel⟩
 '''
     b0 = {'Log1p': '500001 / 1000000', 'Log2p1': '180337 / 250000', 'Log10p1': '54287 / 250000'}[fam]

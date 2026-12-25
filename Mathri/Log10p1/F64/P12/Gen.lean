@@ -19,6 +19,6 @@ def p12 : CertifiedLog10p1 where
   fn := ddMidFn false false DDData.Q3 0x3e50000000000000#64 P0.Inst.log10p1_p0.fn "log10p1_p0_full" "mathri_log10p1_p12"
   p := 12
   theorem_ := "Mathri.Log10p1.F64.P12.Gen.p12"
-  sound := midProg_spec DDData.instQ3 P0.Inst.log10p1_p0.sound _ _
+  sound := midProg_spec DDData.instQ3 P0.Inst.log10p1_p0.sound (by decide +kernel) _ _
 
 end Mathri.Log10p1.F64.P12.Gen

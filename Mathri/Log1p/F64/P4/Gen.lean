@@ -19,6 +19,6 @@ def p4 : CertifiedLog1p where
   fn := ddMidFn true true DDData.Q4 0x3e50000000000000#64 P0.Inst.log1p_p0.fn "log1p_p0_full" "mathri_log1p_p4"
   p := 4
   theorem_ := "Mathri.Log1p.F64.P4.Gen.p4"
-  sound := midProg_spec DDData.instQ4 P0.Inst.log1p_p0.sound _ _
+  sound := midProg_spec DDData.instQ4 P0.Inst.log1p_p0.sound (by decide +kernel) _ _
 
 end Mathri.Log1p.F64.P4.Gen

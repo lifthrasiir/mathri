@@ -25,10 +25,10 @@ set_option exponentiation.threshold 2000
 structure LnInst (e : Bool) (P : LFWords) (W : LNWords) (L : ℝ) (lo : BitVec 64) : Prop where
   base : e = true → L = 1
   lo_le : (if e then 0x3e50000000000000 else 0x3e80000000000000) ≤ lo.toNat
-  lo_lt : lo.toNat < 0x4340000000000000
+  lo_lt : lo.toNat < 0x7fa0000000000000
   inst : ∃ Llo Lhi ch cl c0h c0l κ B φ cE p0 p1 p2 p3 p4 p5 : ℚ,
     LFInst P L Llo Lhi ch cl c0h c0l ∧ LFPoly P (lfG L) κ B φ cE p0 p1 p2 p3 p4 p5 ∧
-      κ ≤ 13 / 4 ∧ (101 / 100 : ℝ) ≤ κ * L ∧ (cE : ℝ) * L ≤ 7 ∧
+      κ ≤ 13 / 4 ∧ (101 / 100 : ℝ) ≤ κ * L ∧ (cE : ℝ) * L ≤ 7 ∧ |(c0l : ℝ)| * L ≤ 1 / 2 ^ 55 ∧
       63 / 10 * B + (φ + κ) + 1 / 100 ≤ 99 / 100 * cE ∧
       ∃ (m g : ℕ) (chh c2 : ℚ), e = false → lnOK W c0h c0l m g chh c2 = true
 
@@ -37,22 +37,27 @@ theorem LnInst.lo_le' {e : Bool} {P : LFWords} {W : LNWords} {L : ℝ} {lo : Bit
   have hl := hI.lo_le
   split_ifs at hl <;> omega
 
+theorem LnInst.tiny {e : Bool} {P : LFWords} {W : LNWords} {L : ℝ} {lo : BitVec 64}
+    (hI : LnInst e P W L lo) : TinyOK e P L := by
+  obtain ⟨hb, -, -, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hT, hQ, -, -, -, hcl, -⟩ := hI
+  exact tinyOK_lf hb hT hcl hQ
+
 /-- **The kernel on `x`**: what the ends ask for. -/
 theorem lnPre {e : Bool} {P : LFWords} {W : LNWords} {L : ℝ} {lo : BitVec 64} (hI : LnInst e P W L lo)
     {x : Binary64} (hd : lpDom lo x) : ∃ κ B φ cE p0 p1 p2 p3 p4 p5 : ℚ,
       LFPoly P (lfG L) κ B φ cE p0 p1 p2 p3 p4 p5 ∧ 63 / 10 * B + (φ + κ) + 1 / 100 ≤ 99 / 100 * cE ∧
       L ≤ 24 / 10 ∧ (cE : ℝ) * L ≤ 7 ∧
-      LFPreN (lfG L) κ (lfVN P (lfOnePlus x).1) (lfSN P (lfOnePlus x).1) (lfTN e P W (lfOnePlus x).1)
-        (lfAN e P W (lfOnePlus x).1 (lfOnePlus x).2) (Real.log (1 + val x) / L) ∧
-      val (lfVN P (lfOnePlus x).1) * val (lfVN P (lfOnePlus x).1) ≤
-        17 / 1000 * (|val (lfSN P (lfOnePlus x).1) + val (lfTN e P W (lfOnePlus x).1)| * L) := by
+      LFPreN (lfG L) κ (lfVN P (lpOnePlus x).1) (lfSN P (lpOnePlus x).1) (lfTN e P W (lpOnePlus x).1)
+        (lfAN e P W (lpOnePlus x).1 (lpOnePlus x).2) (Real.log (1 + val x) / L) ∧
+      val (lfVN P (lpOnePlus x).1) * val (lfVN P (lpOnePlus x).1) ≤
+        17 / 1000 * (|val (lfSN P (lpOnePlus x).1) + val (lfTN e P W (lpOnePlus x).1)| * L) := by
   have hl' := hI.lo_le'
   obtain ⟨hb, hl, hl2, Llo, Lhi, ch, cl, c0h, c0l, κ, B, φ, cE, p0, p1, p2, p3, p4, p5, hT, hQ, hκ,
-    hκL, hcL, hcN, m, g, chh, c2, hW⟩ := hI
+    hκL, hcL, -, hcN, m, g, chh, c2, hW⟩ := hI
   obtain ⟨hf, h26, h53, h1, h23⟩ := lpDom_spec hl' hl2 hd
   obtain ⟨fX, fT, k1, k2, k3, hXT⟩ := lpArg hl' hl2 hd
   have hm1 := lp_ge_m1 hf h1
-  have hXp : 0 ≤ val (lfOnePlus x).1 := (two_zpow_pos _).le.trans k1
+  have hXp : 0 ≤ val (lpOnePlus x).1 := (two_zpow_pos _).le.trans k1
   obtain ⟨-, hL2, -⟩ := lfBase_spec hT.base hT.hL
   refine ⟨κ, B, φ, cE, p0, p1, p2, p3, p4, p5, hQ, hcN, hL2, hcL, ?_⟩
   rw [← hXT]

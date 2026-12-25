@@ -19,6 +19,6 @@ def p0 : CertifiedLog1p where
   fn := ddP0Fn true DDData.D 0x3e50000000000000#64 Inst.log1p_p0.fn "log1p_p0_full" "mathri_log1p_p0"
   p := 0
   theorem_ := "Mathri.Log1p.F64.P0.Gen.p0"
-  sound := p0Prog_spec DDData.inst Inst.log1p_p0.sound _ _
+  sound := p0Prog_spec DDData.inst Inst.log1p_p0.sound (by decide +kernel) _ _
 
 end Mathri.Log1p.F64.P0.Gen

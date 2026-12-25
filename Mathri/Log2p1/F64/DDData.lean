@@ -31,7 +31,7 @@ theorem inst : LpInst false D (Real.log 2) 0x3e80000000000000#64 where
   lo_lt := by decide
   inst := ⟨_, _, _, _, _, _, 729/500, 180337 / 250000, _, 29/4, _, _, _, _, _, _,
     ⟨FastData.tab.hL, FastData.tab.dec, FastData.tab.base, FastData.tab.tab⟩,
-    ⟨by decide +kernel, by decide +kernel, FastData.poly.poly⟩, by norm_num, by push_cast; linarith only [Mathri.Real.log2_gt, Mathri.Real.log2_lt], by push_cast; linarith only [Mathri.Real.log2_gt, Mathri.Real.log2_lt]⟩
+    ⟨by decide +kernel, by decide +kernel, FastData.poly.poly⟩, by norm_num, by push_cast; linarith only [Mathri.Real.log2_gt, Mathri.Real.log2_lt], by push_cast; linarith only [Mathri.Real.log2_gt, Mathri.Real.log2_lt], by rw [abs_of_nonneg (by norm_num)]; push_cast; linarith only [Mathri.Real.log2_lt]⟩
 
 /-- `1/L` in two words. -/
 def W : LNWords := { chh := 0x3ff7154760000000, c2 := 0x3e54ae0bf85ddf44 }
@@ -46,7 +46,7 @@ theorem instN : LnInst false DN W (Real.log 2) 0x3e80000000000000#64 where
   lo_lt := by decide
   inst := ⟨_, _, _, _, _, _, 729/500, 180337 / 250000, _, 65/8, _, _, _, _, _, _,
     ⟨FastData.tab.hL, FastData.tab.dec, FastData.tab.base, FastData.tab.tab⟩,
-    ⟨by decide +kernel, by decide +kernel, FastData.poly.poly⟩, by norm_num, by push_cast; linarith only [Mathri.Real.log2_gt, Mathri.Real.log2_lt], by push_cast; linarith only [Mathri.Real.log2_gt, Mathri.Real.log2_lt],
+    ⟨by decide +kernel, by decide +kernel, FastData.poly.poly⟩, by norm_num, by push_cast; linarith only [Mathri.Real.log2_gt, Mathri.Real.log2_lt], by push_cast; linarith only [Mathri.Real.log2_gt, Mathri.Real.log2_lt], by rw [abs_of_nonneg (by norm_num)]; push_cast; linarith only [Mathri.Real.log2_lt],
     by decide +kernel, 48408812, 25, (12102203 / 8388608 : ℚ), (1455216492246993 / 75557863725914323419136 : ℚ), by decide +kernel⟩
 
 /-- The words of `p4`. -/

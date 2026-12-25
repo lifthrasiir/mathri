@@ -14,7 +14,7 @@ module
 
 public import Mathri.Log1p.F64.DDSpec
 import Mathri.Log1p.F64.DDMidReal
-import Mathri.Log1p.F64.CR.FastArg
+import Mathri.Log1p.F64.DDQuick
 import Mathri.Log1p.Real
 import Mathri.Log.F64.CR.FastDDErr
 import Mathri.F64.Exact
@@ -74,7 +74,7 @@ def dmIR (e q4 : Bool) (P : LFWords) {Γ : List Ty} : Exp (.f64 :: .f64 :: Γ) .
 
 /-- The program, `g` its slow path, printed as the cold function `cold`. -/
 def ddMidFn (e q4 : Bool) (P : LFWords) (lo : BitVec 64) (g : Fn1D) (cold name : String) : Fn1D :=
-  ⟨name, lpShellIR lo (dmIR e q4 P) (g.cold cold (v# 0))⟩
+  ⟨name, lpShellIR true lo (dmIR e q4 P) (lpRestPIR e .fma P (g.cold cold (v# 0)))⟩
 
 theorem dmIR_eval (e q4 : Bool) (P : LFWords) {Γ : List Ty} (pool : Nat → Binary32)
     (X T : Binary64) (ρ : Env Γ) :
@@ -86,12 +86,13 @@ theorem dmIR_eval (e q4 : Bool) (P : LFWords) {Γ : List Ty} (pool : Nat → Bin
 
 theorem ddMidFn_run (e q4 : Bool) (P : LFWords) (lo : BitVec 64) (g : Fn1D) (cold name : String)
     (x : Binary64) : (ddMidFn e q4 P lo g cold name).run x =
-      if lpDom lo x then dmMain e q4 P (lfOnePlus x).1 (lfOnePlus x).2 else g.run x := by
+      if lpDom lo x then dmMain e q4 P (lpOnePlusQ x).1 (lpOnePlusQ x).2 else
+        lpRestP e .fma P x (g.run x) := by
   unfold ddMidFn
-  rw [fn1d_run, lpShellIR_eval]
+  rw [fn1d_run, lpShellIR_eval, lpOnePlusB_true]
   refine if_congr Iff.rfl ?_ ?_
   · rw [dmIR_eval]
-  · rw [Fn1D.cold_eval]; simp only [Exp.evalP, Env.get]
+  · rw [lpRestPIR_eval, Fn1D.cold_eval]; simp only [Exp.evalP, Env.get]
 
 /-! ## The error -/
 
@@ -100,7 +101,7 @@ theorem ddMidFn_run (e q4 : Bool) (P : LFWords) (lo : BitVec 64) (g : Fn1D) (col
 structure DMPoly (q4 : Bool) (P : LFWords) (G : ℝ → ℝ) (φ : ℚ) (p0 p1 p2 p3 p4 : ℚ) : Prop where
   dec : (decodes P.p0 p0 && decodes P.p1 p1 && decodes P.p2 p2 && decodes P.p3 p3 &&
     decodes P.p4 p4) = true
-  bnd : (decide (0 ≤ φ) && decide (|p0| ≤ 3 / 4) && decide (|p1| ≤ 3 / 4) && decide (|p2| ≤ 3 / 4) &&
+  bnd : (decide (0 ≤ φ) && decide (φ ≤ 2 ^ 22) && decide (|p0| ≤ 3 / 4) && decide (|p1| ≤ 3 / 4) && decide (|p2| ≤ 3 / 4) &&
     decide (|p3| ≤ 3 / 4) && decide (|p4| ≤ 3 / 4)) = true
   cub : q4 = false → p4 = 0
   poly : ∀ v : ℝ, |v| ≤ 23 / 4000 →
@@ -211,7 +212,7 @@ theorem dmQ_spec {q4 : Bool} {P : LFWords} {G : ℝ → ℝ} {φ p0 p1 p2 p3 p4 
 structure DmInst (e q4 : Bool) (P : LFWords) (L : ℝ) (lo : BitVec 64) (β : ℝ) (N : ℕ) : Prop where
   base : e = true → L = 1
   lo_le : 0x3e50000000000000 ≤ lo.toNat
-  lo_lt : lo.toNat < 0x4340000000000000
+  lo_lt : lo.toNat < 0x7fa0000000000000
   inst : ∃ Llo Lhi ch cl c0h c0l φ p0 p1 p2 p3 p4 : ℚ, ∃ Φ : ℝ,
     LFInst P L Llo Lhi ch cl c0h c0l ∧ DMPoly q4 P (lfG L) φ p0 p1 p2 p3 p4 ∧
       |(c0l : ℝ)| * L ≤ 1 / 2 ^ 55 ∧ (φ : ℝ) * L * (17 / 1000) ≤ Φ ∧ Φ + β + 51 / 10 ≤ 96 / 100 * 2 ^ N
@@ -273,23 +274,26 @@ theorem dm_size {P : LFWords} {L c : ℝ} {X v s lo : Binary64} {k : ℤ} {r : �
 
 /-- **A middle tier**, from the operations of a program: the front's `v`, `s`, `lo` and `d`, then `v2`,
 the polynomial `q`, the head `h`, the small terms `l0` and the tail `l`. -/
-theorem dm_core {q4 : Bool} {P : LFWords} {L β : ℝ} {N : ℕ} {φ p0 p1 p2 p3 p4 : ℚ} {Φ c : ℝ}
+theorem dm_core {q4 : Bool} {P : LFWords} {L β ℓ' : ℝ} {N : ℕ} {φ p0 p1 p2 p3 p4 : ℚ} {Φ c : ℝ}
     {X T v s lo v2 q h l0 l : Binary64} {k : ℤ} {r : ℝ} (hR : LFRedV P L X k r v s lo)
     (hL1 : 69 / 100 ≤ L) (hL2 : L ≤ 24 / 10) (hcL : |c * L - 1| ≤ 1 / 2 ^ 55 + 1 / 2 ^ 99)
     (hc0 : 0 ≤ c) (hc1 : c ≤ 3 / 2) (hQ : DMPoly q4 P (lfG L) φ p0 p1 p2 p3 p4)
     (hΦ : (φ : ℝ) * L * (17 / 1000) ≤ Φ) (hN : Φ + β + 51 / 10 ≤ 96 / 100 * 2 ^ N)
     (hβ : β ≤ 4) (k1 : 2 ^ (-1022 : ℤ) ≤ val X) (k2 : val X ≤ 2 ^ (1020 : ℤ)) (fT : Fin64 T)
-    (k3 : |val T| ≤ (101 / 100 : ℝ) / 2 ^ 53 * val X) (h27 : 1 / 2 ^ 27 ≤ |Real.log (val X + val T)|)
+    (k3 : |val T| ≤ (203 / 100 : ℝ) / 2 ^ 53 * val X)
+    (hT' : |val T| ≤ (101 / 100 : ℝ) / 2 ^ 53 * val X ∧ ℓ' = Real.log (val X + val T) ∨
+      30 ≤ |Real.log (val X + val T)| ∧ |ℓ' - Real.log (val X + val T)| ≤ 11 / 10 / 2 ^ 53)
+    (h27 : 1 / 2 ^ 27 ≤ |Real.log (val X + val T)|)
     (rv2 : Rnd (val v2) (val v * val v)) (hq : |val q| ≤ 78 / 100)
     (hqQ : |val q - quintR p0 p1 p2 p3 p4 0 (val v)| ≤ 4 / 2 ^ 53) (fh : Fin64 h) (fl : Fin64 l)
     (rh : |val h - (val s + val v * c)| ≤ β / 2 ^ 53 * |val s + val v * c| + 1 / 2 ^ 198)
     (r0 : |val l0 - (val lo + val (lfD P X T) * c)| ≤
-      |val lo + val (lfD P X T) * c| / 2 ^ 53 + 2 / 2 ^ 106)
+      |val lo + val (lfD P X T) * c| / 2 ^ 53 + 4 / 2 ^ 106)
     (rl : |val l - (val v2 * val q + val l0)| ≤
       101 / 100 * (|val v2 * val q| + |val v2 * val q + val l0|) / 2 ^ 53 + 1 / 2 ^ 198)
     (hb : |val h + val l| ≤ 2 ^ 13) :
-    Fin64 (h + l) ∧ |val (h + l) - Real.log (val X + val T) / L| ≤
-      2 ^ (N : ℤ) * ulp (Real.log (val X + val T) / L) := by
+    Fin64 (h + l) ∧ |val (h + l) - ℓ' / L| ≤
+      2 ^ (N : ℤ) * ulp (ℓ' / L) := by
   have hL0 : 0 < L := by linarith only [hL1]
   obtain ⟨-, -, hδ, rd, hℓ⟩ := lfD_spec hR (by norm_num) k1 k2 fT k3
   obtain ⟨m1, m2, m3, -, m4, m5⟩ := dm_size hR hL1 hL2 hcL hc0
@@ -297,11 +301,16 @@ theorem dm_core {q4 : Bool} {P : LFWords} {L β : ℝ} {N : ℕ} {φ p0 p1 p2 p3
   have hφ0 : 0 ≤ (φ : ℝ) := by
     have hb := hQ.bnd
     simp only [Bool.and_eq_true, decide_eq_true_eq] at hb
-    exact_mod_cast hb.1.1.1.1.1
-  obtain ⟨g1, g2, -, -⟩ := dm_real hL1 hL2 hc0 hc1 hcL rfl hR.hv rfl m1 m2 m3 m4 m5 hδ rfl rd hβ rh
+    exact_mod_cast hb.1.1.1.1.1.1
+  have hδ' : |val T / val X| ≤ 101 / 100 / 2 ^ 53 ∧ ℓ' = Real.log (val X + val T) ∨
+      30 ≤ |Real.log (val X + val T)| ∧ |ℓ' - Real.log (val X + val T)| ≤ 11 / 10 / 2 ^ 53 := by
+    have hX0 : 0 < val X := lt_of_lt_of_le (by positivity) k1
+    refine hT'.imp_left fun h => ⟨?_, h.2⟩
+    rw [abs_div, abs_of_pos hX0, div_le_iff₀ hX0]; exact h.1
+  obtain ⟨g1, g2, -, -⟩ := dm_real hL1 hL2 hc0 hc1 hcL rfl hR.hv rfl m1 m2 m3 m4 m5 hδ hδ' rfl rd hβ rh
     r0 rv2 hq hqQ rl rr (by rw [lfG, div_mul_cancel₀ _ hL0.ne']) (hQ.poly _ hR.hv) hφ0 hΦ hℓ h27
   refine ⟨fr, g1.trans ?_⟩
-  have hu := ulp_ge (Real.log (val X + val T) / L)
+  have hu := ulp_ge (ℓ' / L)
   rw [show (2 : ℝ) ^ (-53 : ℤ) = 1 / 2 ^ 53 by norm_num] at hu
   rw [zpow_natCast]
   have hN0 : (0 : ℝ) < 2 ^ N := by positivity
@@ -313,18 +322,16 @@ theorem dm_core {q4 : Bool} {P : LFWords} {L β : ℝ} {N : ℕ} {φ p0 p1 p2 p3
 /-- **A middle tier on `x`** in its domain: within `2^N` ulp. -/
 theorem dmMain_spec {e q4 : Bool} {P : LFWords} {L : ℝ} {lo : BitVec 64} {N : ℕ}
     (hI : DmInst e q4 P L lo 1 N) {x : Binary64} (hd : lpDom lo x) :
-    Fin64 (dmMain e q4 P (lfOnePlus x).1 (lfOnePlus x).2) ∧
-      |val (dmMain e q4 P (lfOnePlus x).1 (lfOnePlus x).2) - Real.log (1 + val x) / L| ≤
+    Fin64 (dmMain e q4 P (lpOnePlusQ x).1 (lpOnePlusQ x).2) ∧
+      |val (dmMain e q4 P (lpOnePlusQ x).1 (lpOnePlusQ x).2) - Real.log (1 + val x) / L| ≤
         2 ^ (N : ℤ) * ulp (Real.log (1 + val x) / L) := by
   obtain ⟨hb, hl, hl2, Llo, Lhi, ch, cl, c0h, c0l, φ, p0, p1, p2, p3, p4, Φ, hT, hQ, hcl, hΦ, hN⟩ := hI
-  obtain ⟨hf, h26, -, h1, -⟩ := lpDom_spec hl hl2 hd
-  obtain ⟨fX, fT, k1, k2, k3, hXT⟩ := lpArg hl hl2 hd
-  obtain ⟨h27, -⟩ := lp_ell hf (lp_ge_m1 hf h1) h26
+  obtain ⟨fX, fT, k1, k2, k3, h27, hT'⟩ := lpArgQ hl hl2 hd
   obtain ⟨hL1, hL2, -, -, -, -, -, hc, -, hc0, hc1⟩ := lfBase_spec hT.base hT.hL
   obtain ⟨k, r, h⟩ := lfRed_spec hT fX k1
-  rw [← hXT] at h27 ⊢
-  generalize (lfOnePlus x).1 = X at *
-  generalize (lfOnePlus x).2 = T at *
+  generalize Real.log (1 + val x) = ℓ' at *
+  generalize (lpOnePlusQ x).1 = X at *
+  generalize (lpOnePlusQ x).2 = T at *
   obtain ⟨fd, bd, -⟩ := lfD_spec h.toV (by norm_num) k1 k2 fT k3
   have hv := h.hv
   have fv := h.fv
@@ -400,11 +407,26 @@ theorem dmMain_spec {e q4 : Bool} {P : LFWords} {L : ℝ} {lo : BitVec 64} {N : 
     have b := abs_add_le (val (lfS P X)) (val (lfV P X) * c)
     have := (hh.2.abs_le (X := 1101) (by linarith only [b, hvc, h.hsb])).2
     linarith only [this]
-  refine dm_core (β := 1) h.toV hL1 hL2 hcL hc0' hc1' hQ hΦ hN (by norm_num) k1 k2 fT k3 h27
+  refine dm_core (β := 1) h.toV hL1 hL2 hcL hc0' hc1' hQ hΦ hN (by norm_num) k1 k2 fT k3 hT' h27
     rv2 hq (hqQ.trans (by norm_num)) hh.1 fl (hh.2.trans (by linarith only))
     (hl0.2.trans (by linarith only)) (rl.trans ?_)
     ((abs_add_le _ _).trans (by linarith only [hlb, hhb]))
   linarith only [abs_nonneg (val (lfV P X * lfV P X) * val (dmQ q4 P (lfV P X) (lfV P X * lfV P X))),
     abs_nonneg (val (lfV P X * lfV P X) * val (dmQ q4 P (lfV P X) (lfV P X * lfV P X)) + val (dmL0 e P X T))]
+
+theorem DmInst.tiny {e q4 : Bool} {P : LFWords} {L : ℝ} {lo : BitVec 64} {β : ℝ} {N : ℕ}
+    (hI : DmInst e q4 P L lo β N) : TinyOK e P L := by
+  obtain ⟨hb, -, -, _, _, _, _, _, _, φ, _, _, _, _, _, _, hT, hQ, hcl, -, -⟩ := hI
+  have hd := hQ.dec
+  simp only [Bool.and_eq_true] at hd
+  have hbd := hQ.bnd
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at hbd
+  obtain ⟨⟨⟨⟨⟨⟨-, hφ1⟩, b0⟩, b1⟩, b2⟩, b3⟩, b4⟩ := hbd
+  have cast : ∀ {x : ℚ}, |x| ≤ 3 / 4 → |(x : ℝ)| ≤ 1 := fun h => by
+    have := (Rat.cast_le (K := ℝ)).2 (h.trans (by norm_num : (3 : ℚ) / 4 ≤ 1))
+    push_cast at this; exact this
+  exact tinyOK_of hb hT hcl hd.1.1.1.1 (cast b0) fun v hv =>
+    p0_alone (cast b1) (cast b2) (cast b3) (cast b4) (by norm_num) hv (by exact_mod_cast hφ1)
+      (hQ.poly v (hv.trans (by norm_num)))
 
 end Mathri.Log1p

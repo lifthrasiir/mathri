@@ -30,7 +30,7 @@ theorem inst : LpInst true D 1 0x3e50000000000000#64 where
   lo_lt := by decide
   inst := ⟨_, _, _, _, _, _, 101/100, 500001 / 1000000, _, 41/8, _, _, _, _, _, _,
     ⟨FastData.tab.hL, FastData.tab.dec, FastData.tab.base, FastData.tab.tab⟩,
-    ⟨by decide +kernel, by decide +kernel, FastData.poly.poly⟩, by norm_num, by norm_num, by norm_num⟩
+    ⟨by decide +kernel, by decide +kernel, FastData.poly.poly⟩, by norm_num, by norm_num, by norm_num, by norm_num⟩
 
 /-- `1/L` in two words. -/
 def W : LNWords := { chh := 0x3ff0000000000000, c2 := 0x0000000000000000 }
@@ -45,7 +45,7 @@ theorem instN : LnInst true DN W 1 0x3e50000000000000#64 where
   lo_lt := by decide
   inst := ⟨_, _, _, _, _, _, 101/100, 500001 / 1000000, _, 45/8, _, _, _, _, _, _,
     ⟨FastData.tab.hL, FastData.tab.dec, FastData.tab.base, FastData.tab.tab⟩,
-    ⟨by decide +kernel, by decide +kernel, FastData.poly.poly⟩, by norm_num, by norm_num, by norm_num,
+    ⟨by decide +kernel, by decide +kernel, FastData.poly.poly⟩, by norm_num, by norm_num, by norm_num, by norm_num,
     by decide +kernel, 33554432, 25, (1 : ℚ), (0 : ℚ), by decide +kernel⟩
 
 /-- The words of `p4`. -/
