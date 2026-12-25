@@ -45,6 +45,7 @@ The least accuracy each has; every larger `N` exists as well.
 | `ctan` | `_pe0` | `_pe4` |
 | `ctanh` | `_pe0` | `_pe4` |
 | `ctanpi` | `_pe0` | `_pe5` |
+| `ctgamma` | `_pn0k` | `_pn8k` |
 <!-- end -->
 
 `crootn(z, n)` takes an `int64_t n`, as `rootn` does.
@@ -69,11 +70,11 @@ In some functions a part can cancel to nearly nothing, and how near is not known
 
 * `cexpm1`, `cexp2m1`, `cexp10m1` (`_pnN`): the real part `e^x cos y - 1` cancels near the curve where it is 0. The bound holds near the zeros `2kπi`, too.
 * `cpow`, `cpowr`, `cpown`, `ccompoundn` (`_pnNk`): *v* = exp(*w* log *z*), and an error in *w* log *z* is multiplied by its size. κ = |*w*| |log *z*|, with *n* for *w* in `cpown` and `ccompoundn` and 1 + *z* for *z* in `ccompoundn`. In binary32 the proved bound is better than the name says: 2<sup>N</sup> + 2<sup>-20</sup>κ. Nothing is promised of κ > 2<sup>40</sup>. ISO C (G.6.4.1) allows `cpow` to be `cexp(w * clog(z))`, which has such errors.
+* `ctgamma` (`_pnNk`): the parts of Γ cancel along curves, but Γ has no zeros. It is the exponential of about *z* log *z*, so κ = |*z*| |log *z*|, with the bounds of the powers. On the real axis its real part is `mathri_tgamma_cr`.
 
 ### What is missing
 
 * `cerf`, `cerfc`: they have infinitely many complex zeros, and near one the modulus cancels as a part does. For `clgamma` such zeros are not excluded.
-* `ctgamma` has no zeros, so a bound such as that of `cpow` is possible. It needs Stirling's formula with its error for complex arguments, which is not proved here yet.
 
 Every family's promise is in its `Spec.lean` under `Mathri/Complex/`, stated by `CClose32` and `CClose64` of `Mathri/Complex/Basic.lean`, or `NClose32` and `NClose64` of `Mathri/Complex/Norm.lean`.
 
@@ -94,7 +95,7 @@ There are no vector versions.
 
 ## Building
 
-`MathriEmitComplex.lean` prints `c/mathri_complex.h` and `c/complex/` from `Mathri/Complex/Registry.lean`:
+`MathriEmitComplex.lean` prints `c/mathri_complex.h` and `c/complex/` from `Mathri/Complex/Registry.lean`. It calls the real functions by name and does not look into their bodies; `mathri_tgamma_cr`'s, which the interpreter takes too long to build, is replaced by a trivial one at run time (`tgammaName` in `Mathri/Complex/Inst.lean`):
 
 ```sh
 lake build Mathri.Complex.Inst Mathri.Complex.Registry
