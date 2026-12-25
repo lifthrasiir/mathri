@@ -44,23 +44,23 @@ On an Apple M4, measured as in [timings.md](timings.md), `0 < x ≤ π/2` and th
 
 Before the short cut for `n = 1`, `mathri_rootnf_in` took 336 / 297 cycles on these inputs, and `mathri_rootnf_cr` about 430 outside round-to-nearest, because every call with `n = 1` took the comparison of the decoding step (about 400 ns).
 
-On a cloud x86-64 machine (an Intel Xeon virtual machine at 2.1 GHz nominal, no cycle counter), **not the M4 of the table above**, what each public name ran before the programs of [Programs](#programs) and what it runs now: the C of the emitter, clang 18 `-O3 -march=x86-64-v3`, the inputs and loops of `tests/bench_table.c` with `n ≠ 0`, round-to-nearest, latency / throughput in ns, both programs in one binary, the minimum of at least three runs. The clock drifted by up to 25% between runs, so compare within a row. The table above predates them (but for the SPMD versions of `rootnf_pN`), and is to be measured again.
+On a cloud x86-64 machine (an Intel Xeon virtual machine at 2.1 GHz nominal, no cycle counter), **not the M4 of the table above**, what each public name ran before the programs of [Programs](#programs) and what it runs now: the C of the emitter, clang 18 `-O3 -march=x86-64-v3`, the inputs and loops of `tests/bench_table.c`, round-to-nearest, latency / throughput in ns, both programs in one binary, the minimum of three runs. The clock drifted by up to 25% between runs, so compare within a row. The table above predates them (but for the SPMD versions of `rootnf_p14`), and is to be measured again.
 
 | Function | before | now | `_x4` before | `_x4` now |
 |---|---|---|---|---|
-| `mathri_rootn_p25` | 22.8 / 8.12 | 13.9 / 3.74 | 45.6 / 8.63 | 21.6 / 3.14 |
-| `mathri_rootn_p12` | 22.8 / 8.12 | 16.2 / 4.20 | 45.6 / 8.63 | 22.4 / 3.28 |
-| `mathri_rootn_p0` | 30.9 / 15.0 | 18.1 / 5.96 | 74.6 / 16.2 | 27.3 / 5.12 |
-| `mathri_rootn_cr` | 27.5 / 15.8 | 19.3 / 7.68 | 74.1 / 16.2 | 25.9 / 5.57 |
-| `mathri_rootn_in` | 30.7 / 18.5 | 19.6 / 9.21 | 82.8 / 18.0 | 29.9 / 6.03 |
+| `mathri_rootn_p25` | 23.0 / 8.54 | 14.3 / 4.05 | 57.5 / 11.3 | 26.2 / 3.92 |
+| `mathri_rootn_p12` | 23.0 / 8.54 | 16.4 / 4.32 | 57.5 / 11.3 | 27.2 / 4.01 |
+| `mathri_rootn_p0` | 30.9 / 15.2 | 18.8 / 6.12 | 94.4 / 20.5 | 33.1 / 6.24 |
+| `mathri_rootn_cr` | 26.6 / 16.1 | 19.4 / 7.93 | 94.0 / 20.8 | 32.6 / 7.08 |
+| `mathri_rootn_in` | 29.5 / 18.4 | 19.3 / 9.43 | 104.8 / 22.9 | 38.2 / 7.74 |
 
 | Function | before | now | `_x8` before | `_x8` now |
 |---|---|---|---|---|
-| `mathri_rootnf_p14` | 19.0 / 5.15 | 14.2 / 3.52 | unchanged | |
-| `mathri_rootnf_p7` | 19.0 / 5.15 | 14.6 / 3.56 | unchanged | |
-| `mathri_rootnf_p0` | 19.0 / 5.15 | 15.5 / 3.86 | unchanged | |
-| `mathri_rootnf_cr` | 26.3 / 10.1 | 17.0 / 4.74 | 38.1 / 4.09 | 27.6 / 3.10 |
-| `mathri_rootnf_in` | 29.3 / 20.2 | 16.4 / 5.82 | 47.5 / 5.23 | 32.8 / 3.80 |
+| `mathri_rootnf_p14` | 19.1 / 5.41 | 14.6 / 3.51 | unchanged | |
+| `mathri_rootnf_p7` | 19.1 / 5.41 | 15.4 / 3.63 | 39.4 / 3.82 | 32.0 / 3.21 |
+| `mathri_rootnf_p0` | 19.1 / 5.41 | 15.8 / 4.05 | 39.4 / 3.82 | 32.2 / 3.27 |
+| `mathri_rootnf_cr` | 27.2 / 10.4 | 17.4 / 5.09 | 48.6 / 5.29 | 35.0 / 3.96 |
+| `mathri_rootnf_in` | 29.8 / 20.7 | 16.0 / 6.18 | 60.5 / 6.69 | 41.8 / 4.85 |
 
 ## What is proved
 
@@ -84,12 +84,14 @@ encloses the root), and that no run with `-4 ≤ n ≤ 4` fails (`RootnNF64`)
 
 ## Programs
 
-With FMA every tier is the kernel of a power on the exponent `1/n`, in front of a whole certified program that it calls cold, on a positive normal `x ≠ 1` and `n ≠ 0` (`|n| ≤ 2^53` in binary64; the binary32 kernels leave room for the rounding of a larger `n`):
+Every tier is the kernel of a power on the exponent `1/n`, in front of a whole certified program that it calls cold, on a positive normal `x ≠ 1` and `n ≠ 0` (`|n| ≤ 2^53` in binary64; the binary32 kernels leave room for the rounding of a larger `n`):
 
-- **binary32** (`Mathri/Rootn/F32/FastFns.lean`, instances in `FastInst.lean`): `cr`, `in`, `p0`, `p7` and `p14` on the kernel of `powf_cr`, with the ends and polynomials of [powf.md](powf.md#scalar-code-with-fma-one-kernel) and `y = RN(1/n)` in binary64. The division does not wait for the logarithm. `rootnf_in` answers `n = 1` first. The SPMD versions of `p0`, `p7` and `p14` keep the programs below.
+- **binary32** (`Mathri/Rootn/F32/FastFns.lean`, instances in `FastInst.lean`): `cr`, `in`, `p0`, `p7` and `p14` on the kernel of `powf_cr`, with the ends and polynomials of [powf.md](powf.md#one-kernel) and `y = RN(1/n)` in binary64. The division does not wait for the logarithm. `rootnf_in` answers `n = 1` first. The SPMD versions of `p14` keep the program below.
 - **binary64** (`Mathri/Rootn/F64/FsRed.lean`, `LiteRed.lean`, instances in `FsInst.lean`, `P12/LiteInst.lean`, `P25/Inst.lean`): the kernels of `pow` ([pow.md](pow.md#programs-with-fma)) with `y = RN(1/n)`. For `cr`, `in` and `p0` the residual `ρ = 1 - n·y`, exact by FMA, is added back into the low part of the logarithm as `ρ·log2 x`, so nothing divides a double-double; `p12` and `p25` go without it. `rootn_in` answers `n = 1` first.
 
-The programs behind them, which FMA-free targets run alone, run the powers' cores on the exponent `1/n` as well.
+Without FMA the kernels are the FMA-free ones of [powf.md](powf.md#without-fma) and [pow.md](pow.md#without-fma) (`Mathri/Rootn/F32/NoFma.lean`, `Mathri/Rootn/F64/NoFma.lean`), with the same promises: `ρ` comes from Dekker's product, `(1 - n·y) - (n·y - RN(n·y))` with `1 - RN(n·y)` exact (`rhoF`, `rho_spec` in `FsRed.lean`), and `rootn_p12` takes `|t| < 640` instead of 768.
+
+The programs behind them run the powers' cores on the exponent `1/n` as well.
 
 **binary32** (`Mathri/Rootn/F32`): the core of `powf` (`pqMag` with FMA, `pwMag` without) on
 `yd = 1.0/(double)n`.
@@ -208,7 +210,7 @@ it. `tools/tmd_rootnf.c in` decides it:
   `n = 595995026`.
 - It takes about 15 minutes on 3 threads.
 
-These `_cr` and `_in` programs are the FMA-free ones, and with FMA those behind the kernel.
+These `_cr` and `_in` programs are those behind the kernel, with FMA and without.
 
 ## binary64 `_cr` and `_in`
 
@@ -284,4 +286,5 @@ that fails. The overflow flag is raised for `n = -1` and `|x| ≤ 2^-1024`
   `rootn_p12` within `2^10.2` and `rootn_p25` within `2^20`, `rootnf_p0_f64` within 0.513, `rootnf_p7` and
   `rootnf_p14_f64` within 62. The SPMD versions return the scalar bits; all pass `tests/rmode.c`. `cr` passes
   `tests/flags_sample.c`; `_pN` and `_in` leave out the overflow or underflow flag of a result their kernel
-  takes as beyond the range, which only `cr` promises.
+  takes as beyond the range, which only `cr` promises. The FMA-free programs passed the same tests (compiled for
+  x86-64-v2), and `cr` in the directed modes as well (`-DMATHRI_TEST_DIR`).
