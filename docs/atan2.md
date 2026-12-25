@@ -45,18 +45,6 @@ On x86-64 with AVX-512 (Xeon at 2.1 GHz, clang 18, `-O3 -march=native`; ticks of
 | `_cr` | 52.2/24.1 → 51.2/23.3 | 104.8/32.2 → 102.1/31.5 | 116.0/18.9 → 115.8/18.9 | 178.2/15.8 → 172.2/15.2 |
 | `_cr` in RD | 118.6/81.4 → 69.3/57.4 | 159.0/60.8 → 96.1/31.7 | 198.5/41.0 → 137.1/22.9 | 283.1/31.0 → 197.6/19.2 |
 
-and for both magnitudes log-uniform over `2^±1022`, where most quotients are far from 1 (`_cr`'s own program in round-to-nearest has not changed):
-
-| | scalar | `_x2` | `_x4` | `_x8` |
-|---|---|---|---|---|
-| `_p0` | 21.5/19.7 → 19.2/17.1 | 38.9/13.6 → 38.2/12.4 | 59.4/9.3 → 59.7/9.6 | 130.7/11.8 → 130.9/11.8 |
-| `_p3` | 22.1/20.0 → 18.8/15.9 | 41.6/15.9 → 29.9/10.5 | 53.7/9.6 → 43.2/6.4 | 91.9/8.5 → 94.7/8.2 |
-| `_p6` | 21.5/19.8 → 18.7/16.2 | 40.5/15.4 → 26.7/8.4 | 51.7/9.4 → 42.8/6.3 | 89.9/8.2 → 91.7/7.9 |
-| `_p12` | 21.6/19.9 → 18.6/16.0 | 41.7/16.2 → 26.4/8.2 | 65.5/11.1 → 42.3/6.3 | 141.3/13.2 → 91.7/7.9 |
-| `_p27` | 21.4/19.3 → 18.6/16.0 | 41.2/16.2 → 26.9/8.5 | 59.7/10.3 → 42.5/6.4 | 121.8/11.4 → 91.7/7.9 |
-| `_in` | 27.5/26.3 → 25.1/23.4 | 73.4/33.2 → 59.9/26.3 | 103.3/22.9 → 87.7/18.4 | 186.9/19.8 → 170.6/18.0 |
-| `_cr` | 30.3/26.9 → 28.6/25.0 | 40.2/14.5 → 44.1/17.0 | 63.4/10.8 → 65.4/11.2 | 144.1/14.0 → 148.3/14.5 |
-
 The SPMD versions run the program before, at its speed.
 
 ## Programs
@@ -105,7 +93,7 @@ The bound (`Mathri.Atan2.Row.kerP_close`) takes two cases. In the row of the cen
                                                       k = the exponent of hi less that of 1/2
     otherwise:                                        rest
 
-Subtracting `k` from the words scales both operands by the same power of two, exactly, and leaves the angle alone (`flat_near`), so the kernels never see a large or a small operand. `rest` is inline: the constant of the quadrant or the tiny branch when the larger operand is at least `2^-967` (`farIR`, `Far.lean`; `farInIR` for `_in`), and the whole former program for what is left. It is proved to compute what the former program computes there (`farIR_atan2`), so its proof is that program's. The frame matters for operands spread over the whole format, whose quotients are mostly far: a cold call instead made the SPMD versions up to twice as slow there as the former programs, as it runs once for each lane.
+Subtracting `k` from the words scales both operands by the same power of two, exactly, and leaves the angle alone (`flat_near`), so the kernels never see a large or a small operand. `rest` is inline: the constant of the quadrant or the tiny branch when the larger operand is at least `2^-967` (`farIR`, `Far.lean`; `farInIR` for `_in`), and the whole former program for what is left. It is proved to compute what the former program computes there (`farIR_atan2`), so its proof is that program's. The frame matters for operands spread over the whole format, whose quotients are mostly far: a cold call instead, which SPMD code makes once for each lane, is much slower there.
 
 The former `mathri_atan2_p3`, and `mathri_atan2_p12` and `mathri_atan2_p27` (`Mathri/Atan2/F64/P{3,12,27}/Inst.lean`), are within `2^3`, `2^12` and `2^27` ulp with no axiom. They share the p0 shell and tiny branch. Their tail (`a2TailPn` in `Mathri/Atan2/F64/PnTail.lean`) runs on one path with selects, which the SPMD versions run too:
 

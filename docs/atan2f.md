@@ -60,17 +60,6 @@ On x86-64 with AVX-512 (Xeon at 2.1 GHz, clang 18, `-O3 -march=native`; ticks of
 | `_cr` | 37.4/9.3 → 37.6/9.4 | 71.9/7.0 → 72.1/7.0 | 97.3/5.1 → 97.5/5.1 | 117.5/4.2 → 117.6/4.3 |
 | `_cr` in RD | 82.0/51.7 → 53.8/38.7 | 89.8/11.9 → 61.3/9.7 | 134.8/8.8 → 85.2/5.7 | 153.8/6.8 → 101.9/4.2 |
 
-and for both magnitudes log-uniform over `2^±126`, where most quotients are far from 1 (`_cr`'s own program in round-to-nearest has not changed):
-
-| | scalar | `_x4` | `_x8` | `_x16` |
-|---|---|---|---|---|
-| `_p0` | 62.5/27.1 → 38.8/8.3 | 95.9/14.1 → 64.1/4.1 | 163.3/13.0 → 94.2/3.1 | 264.7/12.0 → 128.8/2.9 |
-| `_p2` | 62.1/27.2 → 38.9/8.3 | 199.5/44.3 → 199.8/44.1 | 321.7/36.7 → 313.7/35.8 | 511.8/28.8 → 511.9/28.7 |
-| `_p5` | 97.9/77.9 → 38.9/8.3 | 264.0/60.8 → 271.2/62.3 | 439.4/51.4 → 453.1/52.9 | 738.0/42.4 → 738.1/42.4 |
-| `_p12` | 97.8/78.1 → 98.6/81.2 | 264.6/60.8 → 263.8/60.7 | 439.5/51.4 → 439.6/51.3 | 738.4/42.5 → 738.4/42.4 |
-| `_in` | 71.3/33.0 → 50.1/18.1 | 103.1/11.8 → 77.9/7.8 | 144.5/8.0 → 112.0/5.8 | 183.9/6.2 → 166.8/5.4 |
-| `_cr` | 61.9/27.3 → 63.1/27.2 | 84.1/6.8 → 89.1/7.1 | 124.9/4.9 → 125.0/4.9 | 159.4/4.1 → 159.5/4.1 |
-
 ## Directed rounding modes
 
 In round-down, round-up and round-toward-zero, `mathri_atan2f_cr` and its SPMD versions return the end of `mathri_atan2f_in` that the mode selects (`Mathri.Dir32Of2.isRound`, `atan2f` in `Mathri.Registry.dirs32Of2`, on finite nonzero `y` and `x`; on the zeros and infinities the ends are the directed roundings of C99's values). Their exception flags come from the ends and the arguments, with no run of the round-to-nearest program (`MATHRI_RM_DIR` in c/internal.h). Their timings in each mode are in the table of [Timings](#timings).

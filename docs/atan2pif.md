@@ -58,17 +58,6 @@ On x86-64 with AVX-512 (Xeon at 2.1 GHz, clang 18, `-O3 -march=native`; ticks of
 | `_cr` | 37.4/9.4 → 37.6/9.4 | 69.2/5.8 → 69.3/5.8 | 94.8/4.3 → 97.3/4.4 | 115.5/3.9 → 114.5/3.9 |
 | `_cr` in RD | 82.5/52.6 → 61.6/41.4 | 93.5/11.3 → 68.3/10.2 | 129.3/7.8 → 92.6/6.2 | 149.7/6.2 → 105.2/4.7 |
 
-and for both magnitudes log-uniform over `2^±126`, where most quotients are far from 1 (`_cr`'s own program in round-to-nearest has not changed):
-
-| | scalar | `_x4` | `_x8` | `_x16` |
-|---|---|---|---|---|
-| `_p0` | 62.7/27.4 → 38.1/8.2 | 85.4/5.9 → 63.2/4.1 | 119.4/3.8 → 92.9/3.1 | 160.6/3.8 → 128.9/2.9 |
-| `_p3` | 64.6/28.0 → 38.1/8.2 | 207.9/46.0 → 202.1/44.8 | 333.7/38.0 → 324.6/37.0 | 550.2/31.1 → 535.4/30.2 |
-| `_p6` | 103.2/83.1 → 38.1/8.2 | 274.4/62.9 → 267.5/61.1 | 463.5/53.7 → 451.5/52.3 | 785.4/45.1 → 761.4/43.8 |
-| `_p12` | 100.5/83.1 → 99.4/81.4 | 267.6/61.3 → 267.0/61.1 | 463.9/53.7 → 451.0/52.3 | 785.1/45.1 → 760.5/43.8 |
-| `_in` | 86.4/52.4 → 64.1/38.8 | 105.5/13.7 → 94.8/12.8 | 147.8/8.8 → 136.7/9.4 | 193.7/8.0 → 207.6/7.9 |
-| `_cr` | 64.5/27.8 → 64.1/26.1 | 86.4/6.7 → 86.6/6.7 | 127.0/4.9 → 127.1/4.9 | 163.3/4.5 → 163.3/4.4 |
-
 ## Programs
 
 `mathri_atan2pif_p0`, `_cr` and `_in` share the shell and the general case (`Mathri/Atanpi/F32/Atan2Shell.lean`, `Atan2Body.lean`). The shell works on the magnitude words and puts the sign of `y` back at the end (a xor on the word; for `_in` the ends are negated and swapped). The special values are constants: `0`, `1`, `1/2`, `1/4`, `3/4` are binary32, so every special value is exact. On finite nonzero `y` and `x` the general case is that of [`atan2f`](atan2f.md#programs), with one change: the tiny branch (`x > 0`, `|y| ≤ |x|`, `q0 = RN64(a/b) < 2^-26`) calls the tail as well, with `r = q0`. Every branch thus calls the tail on `r` within `12·2^-53·G` of the magnitude `G` of `atan2(y, x)` (`Mathri.Atanpi.a2pBody_cases`; in the tiny branch `arctan Q` is below `Q` by less than `Q³/3`). The tail multiplies by `RN(1/π)`:
