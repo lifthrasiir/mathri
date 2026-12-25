@@ -34,7 +34,9 @@ open Mathri.Real (atan2R)
 /-- `√(1-z)` as `v# 3 + i v# 2` and `√(1+z)` as `v# 1 + i v# 0`, for `x = v# 5` and `|y| = v# 4`. -/
 def rootsE (h : Fn2D) {t : Ty} (e : Exp [.f64, .f64, .f64, .f64, .f64, .f64] t) :
     Exp [.f64, .f64] t :=
-  .unpack (partsE h (.sub64 oneE (v# 1)) (v# 0)) (.unpack (partsE h (.add64 oneE (v# 3)) (v# 2)) e)
+  .note (.rem "a + ib = sqrt((1 - u) + iv) and c + id = sqrt((1 + u) + iv), all nonnegative") <|
+  .unpack (names := ["a", "b"]) (partsE h (.sub64 oneE (v# 1)) (v# 0))
+    (.unpack (names := ["c", "d"]) (partsE h (.add64 oneE (v# 3)) (v# 2)) e)
 
 /-- `arsinh(ad + bc)`. -/
 def imE (a : Fn1D) (pi : Bool) : Exp [.f64, .f64, .f64, .f64, .f64, .f64] .f64 :=
@@ -47,19 +49,23 @@ def sinE (t : Fn2D) (pi : Bool) : Exp [.f64, .f64, .f64, .f64, .f64, .f64] .f64 
 
 /-- `2 atan2(a, c)`. -/
 def cosE (t : Fn2D) (pi : Bool) : Exp [.f64, .f64, .f64, .f64, .f64, .f64] .f64 :=
-  .let_ "" (call2 t (v# 3) (v# 1)) (abs64E (sclE pi (.add64 (v# 0) (v# 0))))
+  .let_ "t" (call2 t (v# 3) (v# 1)) (abs64E (sclE pi (.add64 (v# 0) (v# 0))))
 
 /-- `(|Re arcsin z|, |Im arcsin z|)` for `z = u + iv`, `v ≥ 0`; over `π` with `pi`. -/
 def asinE {Γ : List Ty} (h t : Fn2D) (a : Fn1D) (pi : Bool) (u v : Exp Γ .f64) :
     Exp Γ (.tup [.f64, .f64]) :=
-  .call (ps := [.f64, .f64]) (if pi then "mathri_casinpif_parts" else "mathri_casinf_parts")
-    .dontCare (rootsE h (pairE (sinE t pi) (imE a pi))) (.tcons u (.tcons v .tnil))
+  .call (ps := [.f64, .f64]) (params := ["u", "v"])
+    (if pi then "mathri_casinpif_parts" else "mathri_casinf_parts") .dontCare
+    (rootsE h (.note (.rem "atan2(|u|, ac + bd) and asinh(ad + bc): Kahan's formulas, nothing subtracts") <|
+      pairE (sinE t pi) (imE a pi))) (.tcons u (.tcons v .tnil))
 
 /-- `(Re arccos z, |Im arccos z|)`, likewise. -/
 def acosE {Γ : List Ty} (h t : Fn2D) (a : Fn1D) (pi : Bool) (u v : Exp Γ .f64) :
     Exp Γ (.tup [.f64, .f64]) :=
-  .call (ps := [.f64, .f64]) (if pi then "mathri_cacospif_parts" else "mathri_cacosf_parts")
-    .dontCare (rootsE h (pairE (cosE t pi) (imE a pi))) (.tcons u (.tcons v .tnil))
+  .call (ps := [.f64, .f64]) (params := ["u", "v"])
+    (if pi then "mathri_cacospif_parts" else "mathri_cacosf_parts") .dontCare
+    (rootsE h (.note (.rem "2 atan2(a, c) and asinh(ad + bc): Kahan's formulas, nothing subtracts") <|
+      pairE (cosE t pi) (imE a pi))) (.tcons u (.tcons v .tnil))
 
 /-! ## Their values -/
 

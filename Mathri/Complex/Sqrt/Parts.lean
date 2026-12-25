@@ -63,16 +63,20 @@ theorem Rel.absF {n b : ℕ} {w : Binary64} {r : ℝ} (h : Rel w r (n * U)) (hg 
 /-- `√(u + iv)` for `v ≥ 0` (`u` is `v# 1`, `v` is `v# 0`): the parts, as the function the programs
 call. -/
 def partsBody (h : Fn2D) : Exp [.f64, .f64] (.tup [.f64, .f64]) :=
-  .let_ "" (abs64E (.sqrt64 (.mul64 (.add64 (call2 h (v# 1) (v# 0)) (abs64E (v# 1)))
+  .note (.rem "t = sqrt((hypot(u, v) + |u|) / 2): a sum of nonnegative terms, nothing cancels") <|
+  .let_ "t" (abs64E (.sqrt64 (.mul64 (.add64 (call2 h (v# 1) (v# 0)) (abs64E (v# 1)))
     (.f64 0x3fe0000000000000))))
-  (.let_ "" (abs64E (.div64 (v# 1)
+  (.note (.rem "o = v / (2t), the other part; the divisor is 1 for t = 0, where v = 0") <|
+  .let_ "o" (abs64E (.div64 (v# 1)
       (.ite (.lt64 (.f64 0) (v# 0)) (.add64 (v# 0) (v# 0)) (.f64 0x3ff0000000000000))))
-  (pairE (.ite (.lt64 (v# 3) (.f64 0)) (v# 0) (v# 1))
+  (.note (.rem "u < 0 exchanges the real and imaginary parts") <|
+  pairE (.ite (.lt64 (v# 3) (.f64 0)) (v# 0) (v# 1))
     (.ite (.lt64 (v# 3) (.f64 0)) (v# 1) (v# 0))))
 
 /-- The call of `partsBody`. -/
 def partsE {Γ : List Ty} (h : Fn2D) (u v : Exp Γ .f64) : Exp Γ (.tup [.f64, .f64]) :=
-  .call (ps := [.f64, .f64]) "mathri_csqrt_parts" .dontCare (partsBody h) (.tcons u (.tcons v .tnil))
+  .call (ps := [.f64, .f64]) (params := ["u", "v"]) "mathri_csqrt_parts" .dontCare (partsBody h)
+    (.tcons u (.tcons v .tnil))
 
 def partT (h : Fn2D) (u v : Binary64) : Binary64 :=
   abs64F (ExecFloat.Binary.sqrt ((h.run u v + abs64F u) * ExecFloat.Binary.ofNatBits 0x3fe0000000000000))
@@ -91,9 +95,9 @@ theorem partsE_eval {Γ : List Ty} (h : Fn2D) (u v : Exp Γ .f64) (ρ : Env Γ) 
   rfl
 
 /-- Binding a pair. -/
-theorem unpack2 {Γ : List Ty} {t : Ty} {s : Ty} (e : Exp Γ (.tup [s, s])) (body : Exp (s :: s :: Γ) t)
-    (ρ : Env Γ) {a b : s.denote} (h : e.eval ρ = (a, b, ())) :
-    (Exp.unpack (ts := [s, s]) e body).eval ρ = body.eval (.cons b (.cons a ρ)) := by
+theorem unpack2 {ns : List String} {Γ : List Ty} {t : Ty} {s : Ty} (e : Exp Γ (.tup [s, s]))
+    (body : Exp (s :: s :: Γ) t) (ρ : Env Γ) {a b : s.denote} (h : e.eval ρ = (a, b, ())) :
+    (Exp.unpack (ts := [s, s]) e body ns).eval ρ = body.eval (.cons b (.cons a ρ)) := by
   change body.eval (Env.pushT (ts := [s, s]) (e.eval ρ) ρ) = _
   rw [h]; rfl
 

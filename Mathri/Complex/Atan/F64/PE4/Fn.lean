@@ -15,7 +15,9 @@ open Mathri.IR
 
 /-- `catanh` on `(y, x)`, its parts exchanged. -/
 def body (f : Fn2DI) : Exp [.f64, .f64] (.tup [.f64, .f64]) :=
-  .unpack (.call (ps := [.f64, .f64]) f.name .dontCare f.body (.tcons (v# 0) (.tcons (v# 1) .tnil)))
+  .note (.rem "atan z from atanh of (y, x), the parts of its result exchanged") <|
+  .unpack (names := ["im", "re"]) (.call (ps := [.f64, .f64]) (params := ["x", "y"]) f.name .dontCare f.body
+      (.tcons (v# 0) (.tcons (v# 1) .tnil)))
     (pairE (v# 0) (v# 1))
 
 variable (l : Log1p.CertifiedLog1pCR) (t : Atan2.CertifiedAtan2CR)

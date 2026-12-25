@@ -26,21 +26,21 @@ def sum3F (p q r : Binary64) : Binary64 :=
 
 /-- `sum3F` on the parameters `p`, `q`, `r`. -/
 def sum3IR : Exp [.f64, .f64, .f64] .f64 :=
-  -- `a.1 = p + q`; context `[r, q, p]`
-  .let_ "" (.add64 (v# 2) (v# 1)) <|
-  .let_ "" (.sub64 (v# 0) (v# 3)) <|
-  -- `a.2`; context `[bb, a.1, r, q, p]`
-  .let_ "" (.add64 (.sub64 (v# 4) (.sub64 (v# 1) (v# 0))) (.sub64 (v# 3) (v# 0))) <|
-  -- `b.1 = a.1 + r`; context `[a.2, bb, a.1, r, q, p]`
-  .let_ "" (.add64 (v# 2) (v# 3)) <|
-  .let_ "" (.sub64 (v# 0) (v# 3)) <|
-  -- `b.2`; context `[bb', b.1, a.2, bb, a.1, r, q, p]`
-  .let_ "" (.add64 (.sub64 (v# 4) (.sub64 (v# 1) (v# 0))) (.sub64 (v# 5) (v# 0))) <|
+  .note (.rem "2Sum of p and q: a and its error a_lo") <|
+  .let_ "a" (.add64 (v# 2) (v# 1)) <|
+  .let_ "a_bb" (.sub64 (v# 0) (v# 3)) <|
+  .let_ "a_lo" (.add64 (.sub64 (v# 4) (.sub64 (v# 1) (v# 0))) (.sub64 (v# 3) (v# 0))) <|
+  .note (.rem "2Sum of a and r: b and its error b_lo") <|
+  .let_ "b" (.add64 (v# 2) (v# 3)) <|
+  .let_ "b_bb" (.sub64 (v# 0) (v# 3)) <|
+  .let_ "b_lo" (.add64 (.sub64 (v# 4) (.sub64 (v# 1) (v# 0))) (.sub64 (v# 5) (v# 0))) <|
+  .note (.rem "both error terms go into the last addition") <|
   .add64 (v# 2) (.add64 (v# 3) (v# 0))
 
 /-- A call of `sum3IR`. -/
 def sum3E {Γ : List Ty} (p q r : Exp Γ .f64) : Exp Γ .f64 :=
-  .call (ps := [.f64, .f64, .f64]) "clog_sum3" .hot sum3IR (.tcons p (.tcons q (.tcons r .tnil)))
+  .call (ps := [.f64, .f64, .f64]) (params := ["p", "q", "r"]) "clog_sum3" .hot sum3IR
+    (.tcons p (.tcons q (.tcons r .tnil)))
 
 theorem sum3E_eval {Γ : List Ty} (p q r : Exp Γ .f64) (ρ : Env Γ) :
     (sum3E p q r).eval ρ = sum3F (p.eval ρ) (q.eval ρ) (r.eval ρ) := rfl

@@ -32,23 +32,27 @@ def pickE : Exp [.f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64] (.tup [.f64, .f
 
 /-- `M`, and `T`, with `C = v# 0`, `A = v# 1` and `Y = v# 4`. -/
 def bothE : Exp [.f64, .f64, .f64, .f64, .f64, .f64] (.tup [.f64, .f64]) :=
-  .let_ "" (.let_ "" (.mul64 (v# 1) (v# 0)) (.mul64 (.add64 (v# 0) (.mul64 (v# 5) (.div64 (v# 5) (v# 0))))
+  .note (.rem "M = (AC + Y (Y / AC)) / 2 and T = Y (A/C + C/A) / 2") <|
+  .let_ "M" (.let_ "AC" (.mul64 (v# 1) (v# 0))
+    (.mul64 (.add64 (v# 0) (.mul64 (v# 5) (.div64 (v# 5) (v# 0))))
     (.f64 0x3fe0000000000000)))
-  (.let_ "" (.mul64 (v# 5) (.mul64 (.add64 (.div64 (v# 2) (v# 1)) (.div64 (v# 1) (v# 2)))
+  (.let_ "T" (.mul64 (v# 5) (.mul64 (.add64 (.div64 (v# 2) (v# 1)) (.div64 (v# 1) (v# 2)))
     (.f64 0x3fe0000000000000)))
-  pickE)
+  (.note (.rem "N = M and S = T for X <= 1, the other way round beyond") <| pickE))
 
 /-- `N` and `S` below `2^500`, for `X = v# 1` and `Y = v# 0`. -/
 def midE (h : Fn2D) : Exp [.f64, .f64] (.tup [.f64, .f64]) :=
-  .let_ "" (abs64E (.sub64 oneE (v# 1)))
-  (.let_ "" (.add64 oneE (v# 2))
-  (.let_ "" (.sqrt64 (.add64 (v# 1) (call2 h (v# 1) (v# 2))))
-  (.let_ "" (.sqrt64 (.add64 (v# 1) (call2 h (v# 1) (v# 3))))
+  .note (.rem "A = sqrt(|1 - X| + hypot(1 - X, Y)), C = sqrt(1 + X + hypot(1 + X, Y))") <|
+  .let_ "u" (abs64E (.sub64 oneE (v# 1)))
+  (.let_ "p" (.add64 oneE (v# 2))
+  (.let_ "A" (.sqrt64 (.add64 (v# 1) (call2 h (v# 1) (v# 2))))
+  (.let_ "C" (.sqrt64 (.add64 (v# 1) (call2 h (v# 1) (v# 3))))
   (.ite (.lt64 (.f64 0) (v# 1)) bothE (pairE (.f64 0) (.f64 0))))))
 
 /-- `2 arsinh √(|z|/2)`. -/
 def hugeE (h : Fn2D) (a : Fn1D) : Exp [.f64, .f64] .f64 :=
-  .let_ "" (call1 a (.mul64 (.sqrt64 (call2 h (.mul64 (v# 1) (.f64 0x3c20000000000000))
+  .note (.rem "asinh of sqrt(|z| / 2), with |z| scaled by 2^-61 and the root by 2^30") <|
+  .let_ "arsh" (call1 a (.mul64 (.sqrt64 (call2 h (.mul64 (v# 1) (.f64 0x3c20000000000000))
     (.mul64 (v# 0) (.f64 0x3c20000000000000)))) (.f64 0x41d0000000000000)))
   (.add64 (v# 0) (v# 0))
 
@@ -58,28 +62,33 @@ def midTestE {Γ : List Ty} (x y : Exp Γ .f64) : Exp Γ .bool :=
 
 /-- `N` and `I`. -/
 def coreE (h : Fn2D) (a : Fn1D) : Exp [.f64, .f64] (.tup [.f64, .f64]) :=
+  .note (.rem "N = |Re sqrt(1 - z^2)| and I = |Im arcsin z|; from 2^500 up N = Y") <|
   .ite (.expect (midTestE (v# 1) (v# 0)) true)
-    (.unpack (midE h) (pairE (abs64E (v# 1)) (call1 a (v# 0))))
+    (.unpack (names := ["N", "S"]) (midE h) (pairE (abs64E (v# 1)) (call1 a (v# 0))))
     (pairE (abs64E (v# 0)) (hugeE h a))
 
 /-- `(|Re arcsin z|, |Im arcsin z|)` for `z = x + iv`, `v ≥ 0`; over `π` with `pi`. -/
 def asin64E {Γ : List Ty} (h t : Fn2D) (a : Fn1D) (pi : Bool) (x v : Exp Γ .f64) :
     Exp Γ (.tup [.f64, .f64]) :=
-  .call (ps := [.f64, .f64]) (if pi then "mathri_casinpi_parts" else "mathri_casin_parts")
-    .dontCare
-    (.unpack (.call (ps := [.f64, .f64]) "mathri_casin_core" .dontCare (coreE h a)
+  .call (ps := [.f64, .f64]) (params := ["u", "v"])
+    (if pi then "mathri_casinpi_parts" else "mathri_casin_parts") .dontCare
+    (.unpack (names := ["N", "I"]) (.call (ps := [.f64, .f64]) (params := ["au", "v"])
+        "mathri_casin_core" .dontCare (coreE h a)
         (.tcons (abs64E (v# 1)) (.tcons (v# 0) .tnil)))
-      (pairE (abs64E (sclE pi (call2 t (abs64E (v# 3)) (v# 1)))) (abs64E (sclE pi (v# 0)))))
+      (.note (.rem "the real part is atan2(|u|, N)") <|
+      pairE (abs64E (sclE pi (call2 t (abs64E (v# 3)) (v# 1)))) (abs64E (sclE pi (v# 0)))))
     (.tcons x (.tcons v .tnil))
 
 /-- `(Re arccos z, |Im arccos z|)`, likewise. -/
 def acos64E {Γ : List Ty} (h t : Fn2D) (a : Fn1D) (pi : Bool) (x v : Exp Γ .f64) :
     Exp Γ (.tup [.f64, .f64]) :=
-  .call (ps := [.f64, .f64]) (if pi then "mathri_cacospi_parts" else "mathri_cacos_parts")
-    .dontCare
-    (.unpack (.call (ps := [.f64, .f64]) "mathri_casin_core" .dontCare (coreE h a)
+  .call (ps := [.f64, .f64]) (params := ["u", "v"])
+    (if pi then "mathri_cacospi_parts" else "mathri_cacos_parts") .dontCare
+    (.unpack (names := ["N", "I"]) (.call (ps := [.f64, .f64]) (params := ["au", "v"])
+        "mathri_casin_core" .dontCare (coreE h a)
         (.tcons (abs64E (v# 1)) (.tcons (v# 0) .tnil)))
-      (pairE (abs64E (sclE pi (call2 t (v# 1) (v# 3)))) (abs64E (sclE pi (v# 0)))))
+      (.note (.rem "the real part is atan2(N, u), above pi/2 for u < 0") <|
+      pairE (abs64E (sclE pi (call2 t (v# 1) (v# 3)))) (abs64E (sclE pi (v# 0)))))
     (.tcons x (.tcons v .tnil))
 
 /-! ## Their values -/
@@ -128,7 +137,7 @@ private theorem both_eval (C A u p M T : Binary64) (hM : mF A C Y = M) (hT : tF6
     bothE.eval (.cons C (.cons A (.cons u (.cons p (env2 X Y))))) =
       ((pickF X M T).1, (pickF X M T).2, ()) := by
   let ρ : Env [.f64, .f64, .f64, .f64, .f64, .f64] := .cons C (.cons A (.cons u (.cons p (env2 X Y))))
-  have e1 : (Exp.let_ "" (.mul64 (v# 1) (v# 0)) (.mul64 (.add64 (v# 0)
+  have e1 : (Exp.let_ "AC" (.mul64 (v# 1) (v# 0)) (.mul64 (.add64 (v# 0)
       (.mul64 (v# 5) (.div64 (v# 5) (v# 0)))) (.f64 0x3fe0000000000000))).eval ρ = M := hM
   have e2 : (Exp.mul64 (v# 5) (.mul64 (.add64 (.div64 (v# 2) (v# 1)) (.div64 (v# 1) (v# 2)))
       (.f64 0x3fe0000000000000))).eval
@@ -163,7 +172,7 @@ private theorem mid_eval : (midE h).eval (env2 X Y) = ((midF h X Y).1, (midF h X
 
 private theorem core_eval : (coreE h a).eval (env2 X Y) = (nnF h X Y, iiF h a X Y, ()) := by
   have key : ∀ n s : Binary64, (midE h).eval (env2 X Y) = (n, s, ()) →
-      (Exp.unpack (midE h) (pairE (abs64E (v# 1)) (call1 a (v# 0)))).eval (env2 X Y) =
+      (Exp.unpack (midE h) (pairE (abs64E (v# 1)) (call1 a (v# 0))) ["N", "S"]).eval (env2 X Y) =
         (abs64F n, a.run s, ()) := fun n s e => by
     refine (unpack2 (midE h) (pairE (abs64E (v# 1)) (call1 a (v# 0))) (env2 X Y) e).trans ?_
     let ρ' : Env [.f64, .f64, .f64, .f64] := .cons s (.cons n (env2 X Y))
@@ -185,14 +194,14 @@ private theorem abs_scl {Γ : List Ty} (m : Exp Γ .f64) (ρ : Env Γ) :
       m.eval ρ * ExecFloat.Binary.ofNatBits 0x3fd45f306dc9c883)
 
 private theorem core_call (x : Binary64) :
-    (Exp.call (ps := [.f64, .f64]) "mathri_casin_core" .dontCare (coreE h a)
+    (Exp.call (ps := [.f64, .f64]) (params := ["au", "v"]) "mathri_casin_core" .dontCare (coreE h a)
       (.tcons (abs64E (v# 1)) (.tcons (v# 0) .tnil))).eval (env2 x Y) =
       (nnF h (abs64F x) Y, iiF h a (abs64F x) Y, ()) := core_eval h a (abs64F x) Y
 
 theorem asin64E_eval {Γ : List Ty} (x v : Exp Γ .f64) (ρ : Env Γ) {x' y' : Binary64}
     (hu : x.eval ρ = x') (hv : v.eval ρ = y') :
     (asin64E h t a pi x v).eval ρ = (sinF64 h t pi y' x', imF64 h a pi y' x', ()) := by
-  change (Exp.unpack _ (pairE _ _)).eval (.cons (v.eval ρ) (.cons (x.eval ρ) .nil)) = _
+  change (Exp.unpack _ (.note _ (pairE _ _)) _).eval (.cons (v.eval ρ) (.cons (x.eval ρ) .nil)) = _
   rw [hu, hv]
   have e := core_call h a y' x'
   unfold sinF64 imF64
@@ -206,7 +215,7 @@ theorem asin64E_eval {Γ : List Ty} (x v : Exp Γ .f64) (ρ : Env Γ) {x' y' : B
 theorem acos64E_eval {Γ : List Ty} (x v : Exp Γ .f64) (ρ : Env Γ) {x' y' : Binary64}
     (hu : x.eval ρ = x') (hv : v.eval ρ = y') :
     (acos64E h t a pi x v).eval ρ = (cosF64 h t pi y' x', imF64 h a pi y' x', ()) := by
-  change (Exp.unpack _ (pairE _ _)).eval (.cons (v.eval ρ) (.cons (x.eval ρ) .nil)) = _
+  change (Exp.unpack _ (.note _ (pairE _ _)) _).eval (.cons (v.eval ρ) (.cons (x.eval ρ) .nil)) = _
   rw [hu, hv]
   have e := core_call h a y' x'
   unfold cosF64 imF64

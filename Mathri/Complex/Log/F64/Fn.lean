@@ -28,13 +28,14 @@ def uE64 {Γ : List Ty} (one : Bool) (X : Var Γ .f64) : Exp Γ .f64 :=
 
 /-- `nF` as an expression. -/
 def nE {Γ : List Ty} (P Q : Exp Γ .f64) : Exp Γ .f64 :=
-  .call (ps := [.f64, .f64]) "clog_norm" .hot
+  .call (ps := [.f64, .f64]) (params := ["a", "b"]) "clog_norm" .hot
     (.add64 (.mul64 (v# 1) (v# 1)) (.mul64 (v# 0) (v# 0))) (.tcons P (.tcons Q .tnil))
 
-/-- `midF` in the context `[M, B, A, im, U, y, x]`, `A = |U|`, `B = |y|`, `M` the larger. -/
+/-- `midF` in the context `[m, ay, au, im, u, y, x]`, `au = |u|`, `ay = |y|`, `m` the larger. -/
 def midE (one : Bool) (lg lp : Fn1D) :
     Exp [.f64, .f64, .f64, .f64, .f64, .f64, .f64] .f64 :=
-  .let_ "" (nE (v# 4) (v# 5)) <|
+  .let_ "W" (nE (v# 4) (v# 5)) <|
+  .note (.rem "for W = u^2 + y^2 in (1/2, 2] the log cancels: log1p of W - 1, computed by clog_near") <|
   .ite (.lt64 (.f64 wHalf) (v# 0))
     (.ite (.lt64 (.f64 wTwo) (v# 0)) (.mul64 (.f64 wHalf) (call1 lg (v# 0)))
       (.mul64 (.f64 wHalf) (call1 lp (if one then
@@ -45,9 +46,10 @@ def midE (one : Bool) (lg lp : Fn1D) :
 
 /-- `reF64` in the context `[im, U, y, x]`. -/
 def reE64 (one : Bool) (kw : ℕ) (lg lp : Fn1D) : Exp [.f64, .f64, .f64, .f64] .f64 :=
-  .let_ "" (absE (.succ .zero)) <|
-  .let_ "" (absE (.succ (.succ (.succ .zero)))) <|
-  .let_ "" (.ite (.lt64 (v# 1) (v# 0)) (v# 0) (v# 1)) <|
+  .let_ "au" (absE (.succ .zero)) <|
+  .let_ "ay" (absE (.succ (.succ (.succ .zero)))) <|
+  .let_ "m" (.ite (.lt64 (v# 1) (v# 0)) (v# 0) (v# 1)) <|
+  .note (.rem "m = max(|u|, |y|); if it is huge or tiny, scale first so that the squares stay in range") <|
   .ite (.lt64 (.f64 wBig) (v# 0))
     (.add64 (.mul64 (.f64 wHalf) (call1 lg (nE (.mul64 (v# 4) (.f64 wDown))
       (.mul64 (v# 5) (.f64 wDown))))) (.f64 kw)) <|
@@ -58,7 +60,8 @@ def reE64 (one : Bool) (kw : ℕ) (lg lp : Fn1D) : Exp [.f64, .f64, .f64, .f64] 
 
 /-- With `±0 ± i0` for the functions of `1 + z`. -/
 def reZE (one : Bool) (kw : ℕ) (lg lp : Fn1D) : Exp [.f64, .f64, .f64, .f64] .f64 :=
-  if one then .ite (isZero64E (v# 3)) (.ite (isZero64E (v# 2)) (v# 3) (reE64 one kw lg lp))
+  if one then .ite (isZero64E (v# 3)) (.ite (isZero64E (v# 2))
+      (.note (.rem "log1p of +-0 +- i0: the real part is x itself") <| v# 3) (reE64 one kw lg lp))
     (reE64 one kw lg lp) else reE64 one kw lg lp
 
 /-- The complex logarithm: `log`, `log1p` and `atan2` of the family, the words of `1/L` and
@@ -67,8 +70,11 @@ def clogFn64 (name : String) (one : Bool) (sc : Option Nat) (kw : ℕ) (lg lp : 
     Fn2DI where
   name := name
   body :=
-    .let_ "" (uE64 one (.succ .zero)) <|
-    .let_ "" (scE sc (call2 at2 (v# 1) (v# 0))) <|
+    .note (.rem "u is the real part of w = z or 1 + z") <|
+    .let_ "u" (uE64 one (.succ .zero)) <|
+    .note (.rem "the imaginary part is atan2(y, u), times 1/log(base), on every input") <|
+    .let_ "im" (scE sc (call2 at2 (v# 1) (v# 0))) <|
+    .note (.rem "the real part: +inf beside an infinity, the NaN of im for a NaN") <|
     pairE
       (.ite (isFin64E (v# 3))
         (.ite (isFin64E (v# 2)) (reZE one kw lg lp)

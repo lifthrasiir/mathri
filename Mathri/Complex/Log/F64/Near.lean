@@ -56,7 +56,7 @@ def nearF (d b : Binary64) : Binary64 :=
 
 /-- A call of Dekker's product. -/
 def dkCall {Γ : List Ty} (a b p : Exp Γ .f64) : Exp Γ .f64 :=
-  .call (ps := [.f64, .f64, .f64]) "clog_dk" .hot (dkPCall (v# 2) (v# 1) (v# 0))
+  .call (ps := [.f64, .f64, .f64]) (params := ["a", "b", "p"]) "clog_dk" .hot (dkPCall (v# 2) (v# 1) (v# 0))
     (.tcons a (.tcons b (.tcons p .tnil)))
 
 theorem dkCall_eval {Γ : List Ty} (a b p : Exp Γ .f64) (pool : ℕ → Binary32) (ρ : Env Γ) :
@@ -68,17 +68,20 @@ def nearIR : Exp [.f64, .f64] .f64 :=
   .let_ "D" (.add64 (v# 1) (v# 1)) <|
   .let_ "p2" (.mul64 (v# 1) (v# 1)) <|
   .let_ "e2" (dkCall (v# 2) (v# 2) (v# 0)) <|
-  .let_ "" (.mul64 (v# 4) (v# 4)) <|
+  .let_ "p1" (.mul64 (v# 4) (v# 4)) <|
   -- `[p1, e2, p2, D, b, d]`
+  .note (.rem "b^2 = p2 + e2 exactly; for tiny d, add d^2 to the rounded sum of D = 2d, p2 and e2") <|
   .ite (.lt64 (absE (.succ (.succ (.succ (.succ (.succ .zero)))))) (.f64 wTau))
     (.add64 (sum3E (v# 3) (v# 2) (v# 1)) (v# 0)) <|
-  .let_ "" (dkCall (v# 5) (v# 5) (v# 0)) <|
+  .note (.rem "else d^2 is exact too, p1 + e1, and the five values are added by passes of 2Sum") <|
+  .let_ "e1" (dkCall (v# 5) (v# 5) (v# 0)) <|
   .let_ "r" (sum5E 2 (v# 4) (v# 3) (v# 1) (v# 2) (v# 0)) <|
+  .note (.rem "two passes are enough unless the result is below 2^-60: then five") <|
   .ite (.lt64 (absE .zero) (.f64 wQuick)) (sum5E 5 (v# 5) (v# 4) (v# 2) (v# 3) (v# 1)) (v# 0)
 
 /-- A call of `nearIR`. -/
 def nearE {Γ : List Ty} (d b : Exp Γ .f64) : Exp Γ .f64 :=
-  .call (ps := [.f64, .f64]) "clog_near" .hot nearIR (.tcons d (.tcons b .tnil))
+  .call (ps := [.f64, .f64]) (params := ["d", "b"]) "clog_near" .hot nearIR (.tcons d (.tcons b .tnil))
 
 /-! ## The parts -/
 

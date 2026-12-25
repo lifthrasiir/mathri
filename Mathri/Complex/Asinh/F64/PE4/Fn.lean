@@ -23,20 +23,24 @@ open Mathri.Real (atan2R)
 
 /-- `arsinh` for finite `x = v# 1` and `y = v# 0`. -/
 def sinhMainE (h t : Fn2D) (a : Fn1D) : Exp [.f64, .f64] (.tup [.f64, .f64]) :=
-  .unpack (asin64E h t a false (v# 0) (abs64E (v# 1)))
+  .note (.rem "asinh z is arcsin(y + ix) with the parts exchanged; signs last") <|
+  .unpack (names := ["im", "re"]) (asin64E h t a false (v# 0) (abs64E (v# 1)))
     (pairE (sgE64 (v# 3) (v# 0)) (sgE64 (v# 2) (v# 1)))
 
 /-- `arcosh`, likewise. -/
 def coshMainE (h t : Fn2D) (a : Fn1D) : Exp [.f64, .f64] (.tup [.f64, .f64]) :=
-  .unpack (acos64E h t a false (v# 1) (abs64E (v# 0)))
+  .note (.rem "acosh z has the parts of acos z exchanged, up to the signs") <|
+  .unpack (names := ["im", "re"]) (acos64E h t a false (v# 1) (abs64E (v# 0)))
     (pairE (v# 0) (sgE64 (v# 2) (v# 1)))
 
 /-- `arsinh` where a part is infinite or NaN. -/
 def sinhSpecialE : Exp [.f64, .f64] (.tup [.f64, .f64]) :=
+  .note (.rem "Annex G values where a part is infinite or NaN") <|
   pairE (imSpE64 (v# 0) (v# 1) (infSgE64 (v# 1))) (sinSpE64 (angles64 false) (v# 0) (v# 1))
 
 /-- `arcosh`, likewise. -/
 def coshSpecialE : Exp [.f64, .f64] (.tup [.f64, .f64]) :=
+  .note (.rem "Annex G values where a part is infinite or NaN") <|
   pairE (imSpE64 (v# 1) (v# 0) (.f64 0x7ff0000000000000)) (sgE64 (v# 0) (cosSpE64 (angles64 false) (v# 1) (v# 0)))
 
 /-- `casinh` on the certified `hypot`, `atan2` and `asinh`. -/
@@ -44,7 +48,8 @@ def sinhFn (h : Hypot.CertifiedHypotCR) (t : Atan2.CertifiedAtan2CR) (a : Asinh.
     Fn2DI where
   name := "mathri_casinh_pe4"
   body := .ite (bothFin64E (v# 1) (v# 0)) (sinhMainE h.fn t.fn a.fn)
-    (.call (ps := [.f64, .f64]) "mathri_casinh_special" .cold sinhSpecialE
+    (.call (ps := [.f64, .f64]) (params := ["x", "y"])
+      "mathri_casinh_special" .cold sinhSpecialE
       (.tcons (v# 1) (.tcons (v# 0) .tnil)))
 
 /-- `cacosh`, likewise. -/
@@ -52,7 +57,8 @@ def coshFn (h : Hypot.CertifiedHypotCR) (t : Atan2.CertifiedAtan2CR) (a : Asinh.
     Fn2DI where
   name := "mathri_cacosh_pe4"
   body := .ite (bothFin64E (v# 1) (v# 0)) (coshMainE h.fn t.fn a.fn)
-    (.call (ps := [.f64, .f64]) "mathri_cacosh_special" .cold coshSpecialE
+    (.call (ps := [.f64, .f64]) (params := ["x", "y"])
+      "mathri_cacosh_special" .cold coshSpecialE
       (.tcons (v# 1) (.tcons (v# 0) .tnil)))
 
 private abbrev env0 (x y : Binary64) : Env [.f64, .f64] := .cons y (.cons x .nil)

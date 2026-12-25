@@ -32,7 +32,8 @@ def halfE {Γ : List Ty} (a : Exp Γ .f32) : Exp Γ .f32 :=
 
 /-- The real part from `|x|` and `y`, off the poles; the context is `[y, |x|, y, x]`. -/
 def reE (l : Fn1D) : Exp [.f64, .f64, .f32, .f32] .f32 :=
-  .let_ "d" (.sub64 (.f64 0x3ff0000000000000) (v# 1)) <|     -- d
+  .note (.rem "re = +-log1p(4|x| / (d^2 + y^2)) / 4, d = 1 - |x|, over pi") <|
+  .let_ "d" (.sub64 (.f64 0x3ff0000000000000) (v# 1)) <|
   .rnd (.mul64 (.mul64
     (call1 l (.div64 (.mul64 (.f64 0x4010000000000000) (v# 2))
       (.add64 (.mul64 (v# 0) (v# 0)) (.mul64 (v# 1) (v# 1)))))
@@ -41,6 +42,7 @@ def reE (l : Fn1D) : Exp [.f64, .f64, .f32, .f32] .f32 :=
 
 /-- The imaginary part from `|x|` and a nonzero `y`; the context is `[re, y, |x|, y, x]`. -/
 def imE (t : Fn2D) : Exp [.f32, .f64, .f64, .f32, .f32] .f32 :=
+  .note (.rem "im = atan2(2y, (1 - |x|)(1 + |x|) - y^2) / 2, over pi") <|
   .rnd (.mul64 (.mul64
     (call2 t (.add64 (v# 1) (v# 1))
       (.sub64 (.mul64 (.sub64 (.f64 0x3ff0000000000000) (v# 2))
@@ -49,22 +51,23 @@ def imE (t : Fn2D) : Exp [.f32, .f64, .f64, .f32, .f32] .f32 :=
 
 /-- The result from the real part `v# 0` off the poles, on finite inputs. -/
 def armsE (t : Fn2D) : Exp [.f32, .f64, .f64, .f32, .f32] (.tup [.f32, .f32]) :=
+  .note (.rem "y = +-0: the real axis, with the cuts and poles from |x| = 1 on") <|
   .ite (isZeroE (v# 3))
     (.ite (.lt64 (v# 2) (.f64 0x3ff0000000000000))
       (pairE (.ite (isZeroE (v# 4)) (v# 4) (v# 0)) (v# 3))
       (.ite (.lt64 (.f64 0x3ff0000000000000) (v# 2))
-        -- the cuts
-        (pairE (v# 0) (halfE (v# 3)))
-        -- the poles
-        (pairE (.flag .divByZero (v# 3)
+        (.note (.rem "the cuts: the imaginary part is 1/2 with the sign of y") <|
+          pairE (v# 0) (halfE (v# 3)))
+        (.note (.rem "the poles x = +-1: a signed infinity, raising divide-by-zero") <|
+          pairE (.flag .divByZero (v# 3)
           (.ite (.lt (v# 4) (.f32 0)) (.f32 0xff800000) (.f32 0x7f800000))) (v# 3))))
     (pairE (.ite (isZeroE (v# 4)) (v# 4) (v# 0)) (imE t))
 
 /-- Both parts on finite inputs. -/
 def mainE (l : Fn1D) (t : Fn2D) : Exp [.f32, .f32] (.tup [.f32, .f32]) :=
-  .let_ "" (.ext (.abs (v# 1))) <|
-  .let_ "" (.ext (v# 1)) <|
-  .let_ "" (reE l) (armsE t)
+  .let_ "ax" (.ext (.abs (v# 1))) <|
+  .let_ "yd" (.ext (v# 1)) <|
+  .let_ "re" (reE l) (armsE t)
 
 /-- The imaginary part for an infinite `x` or `y`. -/
 def infIm : Exp [.f32, .f32] .f32 :=
@@ -72,11 +75,13 @@ def infIm : Exp [.f32, .f32] .f32 :=
 
 /-- `x` or `y` infinite. -/
 def infE : Exp [.f32, .f32] (.tup [.f32, .f32]) :=
+  .note (.rem "x or y infinite: the real part is a zero with the sign of x") <|
   pairE (.ite (isNegE (v# 1)) (.f32 0x80000000) (.f32 0))
     infIm
 
 /-- `x` or `y` a NaN, neither infinite. -/
 def nansE : Exp [.f32, .f32] (.tup [.f32, .f32]) :=
+  .note (.rem "a NaN part: NaNs, except that a zero real part stays") <|
   pairE (.ite (isZeroE (v# 1)) (v# 1) (.f32 0x7fc00000)) (.f32 0x7fc00000)
 
 /-- `catanhf` from binary64 `log1p` and `atan2`. -/
@@ -108,6 +113,9 @@ private theorem ite_f {Γ : List IR.Ty} {t : IR.Ty} {b : IR.Exp Γ .bool} {p q :
 
 /-- A pair of a body's results. -/
 private def two (r : Binary32 × Binary32 × Unit) : Binary32 × Binary32 := (r.1, r.2.1)
+
+private theorem note_eval {Γ : List IR.Ty} {t : IR.Ty} (n : IR.Note) (e : IR.Exp Γ t) (ρ : IR.Env Γ) :
+    (IR.Exp.note n e).eval ρ = e.eval ρ := rfl
 
 private theorem run_eq : (tanhFn l t).run x y = two ((body l.fn t.fn).eval (env x y)) := rfl
 
@@ -173,7 +181,7 @@ private theorem let_eval {nm : String} {Γ : List IR.Ty} {s t : IR.Ty} (e : IR.E
     (IR.Exp.let_ nm e b).eval ρ = b.eval (.cons (e.eval ρ) ρ) := rfl
 
 private theorem re_eval : (reE l.fn).eval (env4 x y) = reR l.fn.run x y := by
-  rw [reE, let_eval]; rfl
+  rw [reE, note_eval, let_eval]; rfl
 
 private theorem main_eval : (mainE l.fn t.fn).eval (env x y) =
     (armsE t.fn).eval (env5 (reR l.fn.run x y) x y) := by
@@ -224,7 +232,7 @@ private theorem run_gen (hx : F32.Fin32 x) (hy : F32.Fin32 y) (h : F32.val y ≠
     ((tanhFn l t).run x y).2 = imR t.fn.run x y ∧
       (F32.val x = 0 → ((tanhFn l t).run x y).1 = x) ∧
       (F32.val x ≠ 0 → ((tanhFn l t).run x y).1 = reR l.fn.run x y) := by
-  rw [run_main hx hy, main_eval, armsE,
+  rw [run_main hx hy, main_eval, armsE, note_eval,
     ite_f (fun h' => h ((zy_iff _).1 h').2), pair_eval,
     im_eval]
   exact ⟨rfl, oz_eval hx _⟩
@@ -234,25 +242,25 @@ private theorem run_in (hx : F32.Fin32 x) (hy : F32.Fin32 y) (h : F32.val y = 0)
     (h1 : |F32.val x| < 1) : ((tanhFn l t).run x y).2 = y ∧
       (F32.val x = 0 → ((tanhFn l t).run x y).1 = x) ∧
       (F32.val x ≠ 0 → ((tanhFn l t).run x y).1 = reR l.fn.run x y) := by
-  rw [run_main hx hy, main_eval, armsE, ite_t ((zy_iff _).2 ⟨hy, h⟩),
+  rw [run_main hx hy, main_eval, armsE, note_eval, ite_t ((zy_iff _).2 ⟨hy, h⟩),
     ite_t ((lt1_iff hx _).2 h1), pair_eval]
   exact ⟨rfl, oz_eval hx _⟩
 
 private theorem run_cut (hx : F32.Fin32 x) (hy : F32.Fin32 y) (h : F32.val y = 0)
     (h1 : 1 < |F32.val x|) : ((tanhFn l t).run x y).2 = (halfE (v# 0)).eval (env x y) ∧
       ((tanhFn l t).run x y).1 = reR l.fn.run x y := by
-  rw [run_main hx hy, main_eval, armsE, ite_t ((zy_iff _).2 ⟨hy, h⟩),
+  rw [run_main hx hy, main_eval, armsE, note_eval, ite_t ((zy_iff _).2 ⟨hy, h⟩),
     ite_f (fun h' => absurd ((lt1_iff hx _).1 h') (not_lt.2 h1.le)), ite_t ((gt1_iff hx _).2 h1),
-    pair_eval]
+    note_eval, pair_eval]
   exact ⟨rfl, rfl⟩
 
 private theorem run_pole (hx : F32.Fin32 x) (hy : F32.Fin32 y) (h : F32.val y = 0)
     (h1 : |F32.val x| = 1) : ((tanhFn l t).run x y).2 = y ∧
       ((tanhFn l t).run x y).1 = if decide (x < (ExecFloat.Binary.ofNatBits 0 : Binary32)) = true
         then ExecFloat.Binary.ofNatBits 0xff800000 else ExecFloat.Binary.ofNatBits 0x7f800000 := by
-  rw [run_main hx hy, main_eval, armsE, ite_t ((zy_iff _).2 ⟨hy, h⟩),
+  rw [run_main hx hy, main_eval, armsE, note_eval, ite_t ((zy_iff _).2 ⟨hy, h⟩),
     ite_f (fun h' => absurd ((lt1_iff hx _).1 h') (not_lt.2 h1.ge)),
-    ite_f (fun h' => absurd ((gt1_iff hx _).1 h') (not_lt.2 h1.le)), pair_eval]
+    ite_f (fun h' => absurd ((gt1_iff hx _).1 h') (not_lt.2 h1.le)), note_eval, pair_eval]
   exact ⟨rfl, rfl⟩
 
 end
@@ -377,7 +385,7 @@ theorem tanhFn_spec : AtanhSpec32 (tanhFn l t).run 0 where
       · exact (run_in hx hy h0 (by rw [h, abs_zero]; exact zero_lt_one)).2.1 h
       · exact (run_gen hx hy h0).2.1 h
     · by_cases hi : Inf32 y
-      · rw [run_inf (.inr hi), infE, pair_eval]
+      · rw [run_inf (.inr hi), infE, note_eval, pair_eval]
         have hz := F32.word_zero hx h
         have hlt := (ExecFloat.Binary.toModel x).toNatBits_lt_two_pow
         have hlt' : ExecFloat.Binary.toNatBits x < 2 ^ 32 := hlt
@@ -394,14 +402,14 @@ theorem tanhFn_spec : AtanhSpec32 (tanhFn l t).run 0 where
           · exact absurd (.inl h) hi
           · exact absurd (.inr h) hi
           · exact h
-        rw [run_nan (fun h => inf_not_fin h hx) hi (.inr hn), nansE, pair_eval]
+        rw [run_nan (fun h => inf_not_fin h hx) hi (.inr hn), nansE, note_eval, pair_eval]
         exact ite_t ((IR.isZeroE_iff (env x y) (v# 1)).2 ⟨hx, h⟩)
   zeroIm x y hx hy h1 h0 := by
     rcases h1.lt_or_eq with h1 | h1
     · exact (run_in hx hy h0 h1).1
     · exact (run_pole hx hy h0 h1).1
   inf x y hi := by
-    rw [run_inf hi, infE, pair_eval]
+    rw [run_inf hi, infE, note_eval, pair_eval]
     refine ⟨?_, fun hn => ?_, fun hn => ?_⟩
     · unfold Atanh.bitZero32
       by_cases hs : 2 ^ 31 ≤ ExecFloat.Binary.toNatBits x
@@ -427,7 +435,7 @@ theorem tanhFn_spec : AtanhSpec32 (tanhFn l t).run 0 where
       change NaN32 (infIm.eval (env x y))
       rw [e]; exact nan_word
   nan x y hx hy h := by
-    rw [run_nan hx hy h, nansE, pair_eval]
+    rw [run_nan hx hy h, nansE, note_eval, pair_eval]
     refine ⟨fun h => ?_, nan_word⟩
     have e : (IR.Exp.ite (IR.isZeroE (v# 1)) (v# 1) (.f32 0x7fc00000)).eval (env x y) = ExecFloat.Binary.ofNatBits 0x7fc00000 :=
       ite_f (fun h' => h ((IR.isZeroE_iff (env x y) (v# 1)).1 h'))
@@ -439,7 +447,9 @@ open Mathri.IR
 
 /-- `f` on `(y, x)`, its parts exchanged. -/
 def swapBody (f : Fn2I) : Exp [.f32, .f32] (.tup [.f32, .f32]) :=
-  .unpack (.call (ps := [.f32, .f32]) f.name .dontCare f.body (.tcons (v# 0) (.tcons (v# 1) .tnil)))
+  .note (.rem "atan z / pi from atanh of (y, x) over pi, the parts of its result exchanged") <|
+  .unpack (names := ["im", "re"]) (.call (ps := [.f32, .f32]) (params := ["x", "y"]) f.name .dontCare f.body
+      (.tcons (v# 0) (.tcons (v# 1) .tnil)))
     (pairE (v# 0) (v# 1))
 
 end

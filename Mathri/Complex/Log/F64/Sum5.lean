@@ -26,23 +26,29 @@ def sum5F : ℕ → Binary64 → Binary64 → Binary64 → Binary64 → Binary64
     sum5F n a.2 b.2 c.2 d.2 d.1
 
 /-- 2Sum: the sum and the error, bound innermost. -/
-def t2sLet {Γ : List Ty} {t : Ty} (a b : Var Γ .f64)
+def t2sLet {Γ : List Ty} {t : Ty} (s bb lo : String) (a b : Var Γ .f64)
     (k : Exp (.f64 :: .f64 :: .f64 :: Γ) t) : Exp Γ t :=
-  .let_ "" (.add64 (.var a) (.var b)) <|
-  .let_ "" (.sub64 (v# 0) (.var a.succ)) <|
-  .let_ "" (.add64 (.sub64 (.var a.succ.succ) (.sub64 (v# 1) (v# 0)))
+  .let_ s (.add64 (.var a) (.var b)) <|
+  .let_ bb (.sub64 (v# 0) (.var a.succ)) <|
+  .let_ lo (.add64 (.sub64 (.var a.succ.succ) (.sub64 (v# 1) (v# 0)))
     (.sub64 (.var b.succ.succ) (v# 0))) k
 
 /-- `sum5F n` on the parameters `q1`, …, `q5`: each pass a function that calls the next. -/
 def sum5IR : ℕ → Exp [.f64, .f64, .f64, .f64, .f64] .f64
-  | 0 => .add64 (v# 0) (.add64 (.add64 (.add64 (v# 4) (v# 3)) (v# 2)) (v# 1))
+  | 0 =>
+    .note (.rem "after the passes, add from the smallest term up to the largest") <|
+    .add64 (v# 0) (.add64 (.add64 (.add64 (v# 4) (v# 3)) (v# 2)) (v# 1))
   | n + 1 =>
     -- `[a.2, _, a.1, q5, q4, q3, q2, q1]`, and so on
-    t2sLet (.succ (.succ (.succ (.succ .zero)))) (.succ (.succ (.succ .zero))) <|
-    t2sLet (.succ (.succ .zero)) (.succ (.succ (.succ (.succ (.succ .zero))))) <|
-    t2sLet (.succ (.succ .zero)) (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))) <|
-    t2sLet (.succ (.succ .zero)) (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))) <|
-    .call (ps := [.f64, .f64, .f64, .f64, .f64]) s!"clog_sum5_{n}" .hot (sum5IR n)
+    .note (.rem "one pass of 2Sum over q1..q5: the sum d and the four errors, unchanged in total") <|
+    t2sLet "a" "a_bb" "a_lo" (.succ (.succ (.succ (.succ .zero)))) (.succ (.succ (.succ .zero))) <|
+    t2sLet "b" "b_bb" "b_lo" (.succ (.succ .zero)) (.succ (.succ (.succ (.succ (.succ .zero))))) <|
+    t2sLet "c" "c_bb" "c_lo" (.succ (.succ .zero))
+      (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))) <|
+    t2sLet "d" "d_bb" "d_lo" (.succ (.succ .zero))
+      (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))) <|
+    .call (ps := [.f64, .f64, .f64, .f64, .f64]) (params := ["q1", "q2", "q3", "q4", "q5"])
+      s!"clog_sum5_{n}" .hot (sum5IR n)
       (.tcons (v# 9) (.tcons (v# 6) (.tcons (v# 3) (.tcons (v# 0) (.tcons (v# 2) .tnil)))))
 
 theorem sum5IR_eval (n : ℕ) : ∀ q1 q2 q3 q4 q5 : Binary64,
@@ -60,7 +66,8 @@ theorem sum5IR_eval (n : ℕ) : ∀ q1 q2 q3 q4 q5 : Binary64,
 
 /-- A call of `sum5IR`. -/
 def sum5E {Γ : List Ty} (n : ℕ) (q1 q2 q3 q4 q5 : Exp Γ .f64) : Exp Γ .f64 :=
-  .call (ps := [.f64, .f64, .f64, .f64, .f64]) s!"clog_sum5_{n}" .hot (sum5IR n)
+  .call (ps := [.f64, .f64, .f64, .f64, .f64]) (params := ["q1", "q2", "q3", "q4", "q5"])
+      s!"clog_sum5_{n}" .hot (sum5IR n)
     (.tcons q1 (.tcons q2 (.tcons q3 (.tcons q4 (.tcons q5 .tnil)))))
 
 theorem sum5E_eval {Γ : List Ty} (n : ℕ) (q1 q2 q3 q4 q5 : Exp Γ .f64) (ρ : Env Γ) :

@@ -17,23 +17,29 @@ open Mathri.F64 (Fin64 val zero64 rndF extF)
 
 /-- Both parts for finite `x = v# 1` and `y = v# 0`. -/
 def mainE (h : Fn2D) : Exp [.f32, .f32] (.tup [.f32, .f32]) :=
-  .unpack (partsE h (.ext (v# 1)) (abs64E (.ext (v# 0))))
+  .note (.rem "the parts for |y| in binary64, rounded once; the imaginary part takes the sign of y") <|
+  .unpack (names := ["re", "im"]) (partsE h (.ext (v# 1)) (abs64E (.ext (v# 0))))
     (pairE (.rnd (v# 1)) (.rnd (sgXE (v# 2) (v# 0))))
 
 /-- Both parts where `x` or `y` is infinite or NaN. -/
 def specialE : Exp [.f32, .f32] (.tup [.f32, .f32]) :=
+  .note (.rem "an infinite y gives (+inf, y), whatever x") <|
   .ite (isInfE (v# 0)) (pairE (.f32 0x7f800000) (v# 0))
-  (.ite (isPInfE (v# 1))
+  (.note (.rem "x = +inf: (x, +-0 with the sign of y), the imaginary part NaN for a NaN y") <|
+  .ite (isPInfE (v# 1))
     (pairE (v# 1) (.ite (isFinE (v# 0)) (sgE (v# 0) (.f32 0)) (.sub (v# 0) (v# 0))))
-  (.ite (isNInfE (v# 1))
+  (.note (.rem "x = -inf: (+0 or NaN, inf with the sign of y)") <|
+  .ite (isNInfE (v# 1))
     (pairE (.ite (isFinE (v# 0)) (.f32 0) (.sub (v# 0) (v# 0))) (sgE (v# 0) (.f32 0x7f800000)))
-    (pairE (.sub (v# 1) (v# 0)) (.sub (v# 1) (v# 0)))))
+    (.note (.rem "otherwise a part is a NaN: x - y makes both parts NaN") <|
+    pairE (.sub (v# 1) (v# 0)) (.sub (v# 1) (v# 0)))))
 
 /-- `csqrtf` on the certified `hypot`. -/
 def fn (h : Hypot.CertifiedHypotCR) : Fn2I where
   name := "mathri_csqrtf_pe0"
   body := .ite (bothFinE (v# 1) (v# 0)) (mainE h.fn)
-    (.call (ps := [.f32, .f32]) "mathri_csqrtf_special" .cold specialE
+    (.call (ps := [.f32, .f32]) (params := ["x", "y"])
+      "mathri_csqrtf_special" .cold specialE
       (.tcons (v# 1) (.tcons (v# 0) .tnil)))
 
 private abbrev env0 (x y : Binary32) : Env [.f32, .f32] := .cons y (.cons x .nil)

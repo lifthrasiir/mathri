@@ -22,20 +22,24 @@ open Mathri.Real (atan2R)
 
 /-- `arcsin` for finite `x = v# 1` and `y = v# 0`. -/
 def sinMainE (h t : Fn2D) (a : Fn1D) (pi : Bool) : Exp [.f64, .f64] (.tup [.f64, .f64]) :=
-  .unpack (asin64E h t a pi (v# 1) (abs64E (v# 0)))
+  .note (.rem "magnitudes for |y|; then the signs of x and of y") <|
+  .unpack (names := ["re", "im"]) (asin64E h t a pi (v# 1) (abs64E (v# 0)))
     (pairE (sgE64 (v# 3) (v# 1)) (sgE64 (v# 2) (v# 0)))
 
 /-- `arccos`, likewise. -/
 def cosMainE (h t : Fn2D) (a : Fn1D) (pi : Bool) : Exp [.f64, .f64] (.tup [.f64, .f64]) :=
-  .unpack (acos64E h t a pi (v# 1) (abs64E (v# 0)))
+  .note (.rem "both parts for |y|, nonnegative; then Im takes the sign of -y") <|
+  .unpack (names := ["re", "im"]) (acos64E h t a pi (v# 1) (abs64E (v# 0)))
     (pairE (v# 1) (sgE64 (v# 2) (.neg64 (v# 0))))
 
 /-- `arcsin` where a part is infinite or NaN. -/
 def sinSpecialE (pi : Bool) : Exp [.f64, .f64] (.tup [.f64, .f64]) :=
+  .note (.rem "Annex G values from a table of angles; NaN otherwise") <|
   pairE (sinSpE64 (angles64 pi) (v# 1) (v# 0)) (imSpE64 (v# 1) (v# 0) (infSgE64 (v# 0)))
 
 /-- `arccos`, likewise. -/
 def cosSpecialE (pi : Bool) : Exp [.f64, .f64] (.tup [.f64, .f64]) :=
+  .note (.rem "Annex G values from a table of angles; NaN otherwise") <|
   pairE (cosSpE64 (angles64 pi) (v# 1) (v# 0)) (imSpE64 (v# 1) (v# 0) (.neg64 (infSgE64 (v# 0))))
 
 /-- `casin`, or `casinpi`, on the certified `hypot`, `atan2` and `asinh`. -/
@@ -43,7 +47,8 @@ def sinFn (h : Hypot.CertifiedHypotCR) (t : Atan2.CertifiedAtan2CR) (a : Asinh.C
     (pi : Bool) : Fn2DI where
   name := if pi then "mathri_casinpi_pe4" else "mathri_casin_pe4"
   body := .ite (bothFin64E (v# 1) (v# 0)) (sinMainE h.fn t.fn a.fn pi)
-    (.call (ps := [.f64, .f64]) (if pi then "mathri_casinpi_special" else "mathri_casin_special")
+    (.call (ps := [.f64, .f64]) (params := ["x", "y"])
+      (if pi then "mathri_casinpi_special" else "mathri_casin_special")
       .cold (sinSpecialE pi) (.tcons (v# 1) (.tcons (v# 0) .tnil)))
 
 /-- `cacos`, or `cacospi`, likewise. -/
@@ -51,7 +56,8 @@ def cosFn (h : Hypot.CertifiedHypotCR) (t : Atan2.CertifiedAtan2CR) (a : Asinh.C
     (pi : Bool) : Fn2DI where
   name := if pi then "mathri_cacospi_pe4" else "mathri_cacos_pe4"
   body := .ite (bothFin64E (v# 1) (v# 0)) (cosMainE h.fn t.fn a.fn pi)
-    (.call (ps := [.f64, .f64]) (if pi then "mathri_cacospi_special" else "mathri_cacos_special")
+    (.call (ps := [.f64, .f64]) (params := ["x", "y"])
+      (if pi then "mathri_cacospi_special" else "mathri_cacos_special")
       .cold (cosSpecialE pi) (.tcons (v# 1) (.tcons (v# 0) .tnil)))
 
 private abbrev env0 (x y : Binary64) : Env [.f64, .f64] := .cons y (.cons x .nil)

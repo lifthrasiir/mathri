@@ -24,20 +24,24 @@ open Mathri.Real (atan2R)
 
 /-- `arsinh` for finite `x = v# 1` and `y = v# 0`. -/
 def sinhMainE (h t : Fn2D) (a : Fn1D) : Exp [.f32, .f32] (.tup [.f32, .f32]) :=
-  .unpack (asinE h t a false (.ext (v# 0)) (abs64E (.ext (v# 1))))
+  .note (.rem "asinh z is arcsin(y + ix) with the parts exchanged; signs last") <|
+  .unpack (names := ["im", "re"]) (asinE h t a false (.ext (v# 0)) (abs64E (.ext (v# 1))))
     (pairE (.rnd (sgXE (v# 3) (v# 0))) (.rnd (sgXE (v# 2) (v# 1))))
 
 /-- `arcosh`, likewise. -/
 def coshMainE (h t : Fn2D) (a : Fn1D) : Exp [.f32, .f32] (.tup [.f32, .f32]) :=
-  .unpack (acosE h t a false (.ext (v# 1)) (abs64E (.ext (v# 0))))
+  .note (.rem "acosh z has the parts of acos z exchanged, up to the signs") <|
+  .unpack (names := ["im", "re"]) (acosE h t a false (.ext (v# 1)) (abs64E (.ext (v# 0))))
     (pairE (.rnd (v# 0)) (.rnd (sgXE (v# 2) (v# 1))))
 
 /-- `arsinh` where a part is infinite or NaN. -/
 def sinhSpecialE : Exp [.f32, .f32] (.tup [.f32, .f32]) :=
+  .note (.rem "Annex G values where a part is infinite or NaN") <|
   pairE (imSpE (v# 0) (v# 1) (infSgE (v# 1))) (sinSpE (angles false) (v# 0) (v# 1))
 
 /-- `arcosh`, likewise. -/
 def coshSpecialE : Exp [.f32, .f32] (.tup [.f32, .f32]) :=
+  .note (.rem "Annex G values where a part is infinite or NaN") <|
   pairE (imSpE (v# 1) (v# 0) (.f32 0x7f800000)) (sgE (v# 0) (cosSpE (angles false) (v# 1) (v# 0)))
 
 /-- `casinhf` on the certified `hypot`, `atan2` and `asinh`. -/
@@ -45,7 +49,8 @@ def sinhFn (h : Hypot.CertifiedHypotCR) (t : Atan2.CertifiedAtan2CR) (a : Asinh.
     Fn2I where
   name := "mathri_casinhf_pe0"
   body := .ite (bothFinE (v# 1) (v# 0)) (sinhMainE h.fn t.fn a.fn)
-    (.call (ps := [.f32, .f32]) "mathri_casinhf_special" .cold sinhSpecialE
+    (.call (ps := [.f32, .f32]) (params := ["x", "y"])
+      "mathri_casinhf_special" .cold sinhSpecialE
       (.tcons (v# 1) (.tcons (v# 0) .tnil)))
 
 /-- `cacoshf`, likewise. -/
@@ -53,7 +58,8 @@ def coshFn (h : Hypot.CertifiedHypotCR) (t : Atan2.CertifiedAtan2CR) (a : Asinh.
     Fn2I where
   name := "mathri_cacoshf_pe0"
   body := .ite (bothFinE (v# 1) (v# 0)) (coshMainE h.fn t.fn a.fn)
-    (.call (ps := [.f32, .f32]) "mathri_cacoshf_special" .cold coshSpecialE
+    (.call (ps := [.f32, .f32]) (params := ["x", "y"])
+      "mathri_cacoshf_special" .cold coshSpecialE
       (.tcons (v# 1) (.tcons (v# 0) .tnil)))
 
 private abbrev env0 (x y : Binary32) : Env [.f32, .f32] := .cons y (.cons x .nil)

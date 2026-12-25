@@ -47,19 +47,24 @@ theorem tE_eval {Γ : List Ty} (one : Bool) (X Y : Exp Γ .f64) (ρ : Env Γ) :
 return `x` at `±0 ± i0`. -/
 def reE (one : Bool) (lg lp : Fn1D) : Exp [.f32, .f64, .f64, .f64, .f32, .f32] .f32 :=
   let e : Exp [.f32, .f64, .f64, .f64, .f32, .f32] .f32 :=
-    .let_ "" (.add64 (.mul64 (v# 1) (v# 1)) (.mul64 (v# 2) (v# 2))) <|
+    .note (.rem "half the log of W = u^2 + y^2: log W below 1/2, else log1p(W - 1), by clog_sum3") <|
+    .let_ "W" (.add64 (.mul64 (v# 1) (v# 1)) (.mul64 (v# 2) (v# 2))) <|
     .rnd (.mul64 (.f64 wHalf) (.ite (.lt64 (v# 0) (.f64 wHalf)) (call1 lg (v# 0))
       (call1 lp (tE one (v# 4) (v# 3)))))
-  if one then .ite (isZeroE (v# 5)) (.ite (isZeroE (v# 4)) (v# 5) e) e else e
+  if one then .ite (isZeroE (v# 5)) (.ite (isZeroE (v# 4))
+    (.note (.rem "log1p of +-0 +- i0: the real part is x itself") <| v# 5) e) e else e
 
 /-- The complex logarithm: `log`, `log1p` and `atan2` of the family, the word of `1/L`. -/
 def clogFn (name : String) (one : Bool) (sc : Option Nat) (lg lp : Fn1D) (at2 : Fn2D) : Fn2I where
   name := name
   body :=
-    .let_ "" (.ext (v# 1)) <|
-    .let_ "" (.ext (v# 1)) <|
-    .let_ "" (uE one (v# 1)) <|
-    .let_ "" (.rnd (scE sc (call2 at2 (v# 1) (v# 0)))) <|
+    .let_ "xd" (.ext (v# 1)) <|
+    .let_ "yd" (.ext (v# 1)) <|
+    .note (.rem "u is the real part of w = z or 1 + z") <|
+    .let_ "u" (uE one (v# 1)) <|
+    .note (.rem "the imaginary part is atan2(y, u), times 1/log(base), on every input") <|
+    .let_ "im" (.rnd (scE sc (call2 at2 (v# 1) (v# 0)))) <|
+    .note (.rem "the real part: +inf beside an infinity, the NaN of im for a NaN") <|
     pairE
       (.ite (isFinE (v# 5))
         (.ite (isFinE (v# 4)) (reE one lg lp) (.ite (isInfE (v# 4)) (.f32 0x7f800000) (v# 0)))
@@ -140,7 +145,7 @@ theorem clogFn_re (name : String) (one : Bool) (sc : Option Nat) (lg lp : Fn1D) 
   rw [e]
   refine ⟨fun hx hy => ?_, fun h => ?_, fun h h1 h2 => ?_⟩
   · rw [(ite_bool hfx _ _).1 hx, (ite_bool hfy _ _).1 hy]
-    have e2 : ∀ b, b = one → (Exp.let_ "" (.add64 (.mul64 (v# 1) (v# 1)) (.mul64 (v# 2) (v# 2))) <|
+    have e2 : ∀ b, b = one → (Exp.let_ "W" (.add64 (.mul64 (v# 1) (v# 1)) (.mul64 (v# 2) (v# 2))) <|
         .rnd (.mul64 (.f64 wHalf) (.ite (.lt64 (v# 0) (.f64 wHalf)) (call1 lg (v# 0))
           (call1 lp (tE one (v# 4) (v# 3))))) : Exp [.f32, .f64, .f64, .f64, .f32, .f32] .f32).eval ρ
         = rndF (reF one lg.run lp.run (extF x) (extF y)) := by

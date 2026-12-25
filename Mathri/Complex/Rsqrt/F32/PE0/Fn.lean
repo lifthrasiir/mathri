@@ -17,26 +17,31 @@ open Mathri.F64 (Fin64 val zero64 rndF extF)
 
 /-- Both parts for finite `x = v# 1` and `y = v# 0`, not both 0. -/
 def mainE (h : Fn2D) : Exp [.f32, .f32] (.tup [.f32, .f32]) :=
-  .unpack (partsE h (.ext (v# 1)) (abs64E (.ext (v# 0))))
-    (.let_ "" (.add64 (.mul64 (v# 1) (v# 1)) (.mul64 (v# 0) (v# 0)))
+  .note (.rem "sqrt(x + i|y|) = a + ib in binary64; 1/sqrt z = (a - ib) / (a^2 + b^2)") <|
+  .unpack (names := ["a", "b"]) (partsE h (.ext (v# 1)) (abs64E (.ext (v# 0))))
+    (.let_ "den" (.add64 (.mul64 (v# 1) (v# 1)) (.mul64 (v# 0) (v# 0)))
       (pairE (.rnd (abs64E (.div64 (v# 2) (v# 0)))) (.rnd (sgXE (v# 3) (.neg64 (abs64E (.div64 (v# 1) (v# 0))))))))
 
 /-- Finite arguments: the pole at 0 apart. -/
 def finE (h : Fn2D) : Exp [.f32, .f32] (.tup [.f32, .f32]) :=
+  .note (.rem "the pole at 0 gives (+inf, -y) and raises divide-by-zero") <|
   .ite (.ite (isZeroE (v# 1)) (isZeroE (v# 0)) (.bconst false))
     (pairE (.flag .divByZero (v# 1) (.f32 0x7f800000)) (.neg (v# 0))) (mainE h)
 
 /-- Both parts where `x` or `y` is infinite or NaN. -/
 def specialE : Exp [.f32, .f32] (.tup [.f32, .f32]) :=
+  .note (.rem "an infinite part gives (+0, +-0 with the sign opposite to that of y)") <|
   .ite (.ite (isInfE (v# 1)) (.bconst true) (isInfE (v# 0)))
     (pairE (.f32 0) (.neg (sgE (v# 0) (.f32 0))))
-    (pairE (.sub (v# 1) (v# 0)) (.sub (v# 1) (v# 0)))
+    (.note (.rem "otherwise a part is a NaN: x - y makes both parts NaN") <|
+    pairE (.sub (v# 1) (v# 0)) (.sub (v# 1) (v# 0)))
 
 /-- `crsqrtf` on the certified `hypot`. -/
 def fn (h : Hypot.CertifiedHypotCR) : Fn2I where
   name := "mathri_crsqrtf_pe0"
   body := .ite (bothFinE (v# 1) (v# 0)) (finE h.fn)
-    (.call (ps := [.f32, .f32]) "mathri_crsqrtf_special" .cold specialE
+    (.call (ps := [.f32, .f32]) (params := ["x", "y"])
+      "mathri_crsqrtf_special" .cold specialE
       (.tcons (v# 1) (.tcons (v# 0) .tnil)))
 
 private abbrev env0 (x y : Binary32) : Env [.f32, .f32] := .cons y (.cons x .nil)

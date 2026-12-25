@@ -18,34 +18,43 @@ open Mathri.F64 (Fin64 val zero64)
 
 /-- The larger and the smaller part of the root in magnitude, for `|x| = v# 1` and `|y| = v# 0`. -/
 def partsE (h : Fn2D) : Exp [.f64, .f64] (.tup [.f64, .f64]) :=
-  .let_ "" (cE (smallE (v# 1) (v# 0)))
-  (.let_ "" (dE (smallE (v# 2) (v# 1)))
-  (.let_ "" (.mul64 (v# 3) (v# 1))
-  (.let_ "" (abs64E (.mul64 (.sqrt64 (.add64 (call2 h (v# 0) (.mul64 (v# 3) (v# 2))) (v# 0))) (v# 1)))
+  .note (.rem "scale by c, up for small arguments, else down: nothing overflows or underflows") <|
+  .let_ "c" (cE (smallE (v# 1) (v# 0)))
+  (.let_ "d" (dE (smallE (v# 2) (v# 1)))
+  (.let_ "xc" (.mul64 (v# 3) (v# 1))
+  (.note (.rem "t = sqrt(hypot(xc, yc) + xc) * d is the larger part, ay / (2t) the other") <|
+  .let_ "t" (abs64E (.mul64 (.sqrt64 (.add64 (call2 h (v# 0) (.mul64 (v# 3) (v# 2))) (v# 0))) (v# 1)))
   (pairE (v# 0) (abs64E (.div64 (v# 4) (dblE (v# 0))))))))
 
 /-- Both parts for finite `x = v# 1` and `y = v# 0`. -/
 def mainE (h : Fn2D) : Exp [.f64, .f64] (.tup [.f64, .f64]) :=
-  .unpack (.call (ps := [.f64, .f64]) "mathri_csqrt_parts64" .dontCare (partsE h)
+  .note (.rem "x < 0 exchanges the parts; the imaginary part takes the sign of y") <|
+  .unpack (names := ["t", "o"]) (.call (ps := [.f64, .f64]) (params := ["ax", "ay"])
+      "mathri_csqrt_parts64" .dontCare (partsE h)
       (.tcons (abs64E (v# 1)) (.tcons (abs64E (v# 0)) .tnil)))
     (pairE (.ite (.lt64 (v# 3) (.f64 0)) (v# 0) (v# 1))
       (sgE64 (v# 2) (.ite (.lt64 (v# 3) (.f64 0)) (v# 1) (v# 0))))
 
 /-- Both parts where `x` or `y` is infinite or NaN. -/
 def specialE : Exp [.f64, .f64] (.tup [.f64, .f64]) :=
+  .note (.rem "an infinite y gives (+inf, y), whatever x") <|
   .ite (isInf64E (v# 0)) (pairE (.f64 0x7ff0000000000000) (v# 0))
-  (.ite (isPInf64E (v# 1))
+  (.note (.rem "x = +inf: (x, +-0 with the sign of y), the imaginary part NaN for a NaN y") <|
+  .ite (isPInf64E (v# 1))
     (pairE (v# 1) (.ite (isFin64E (v# 0)) (sgE64 (v# 0) (.f64 0)) (.sub64 (v# 0) (v# 0))))
-  (.ite (isNInf64E (v# 1))
+  (.note (.rem "x = -inf: (+0 or NaN, inf with the sign of y)") <|
+  .ite (isNInf64E (v# 1))
     (pairE (.ite (isFin64E (v# 0)) (.f64 0) (.sub64 (v# 0) (v# 0)))
       (sgE64 (v# 0) (.f64 0x7ff0000000000000)))
-    (pairE (.sub64 (v# 1) (v# 0)) (.sub64 (v# 1) (v# 0)))))
+    (.note (.rem "otherwise a part is a NaN: x - y makes both parts NaN") <|
+    pairE (.sub64 (v# 1) (v# 0)) (.sub64 (v# 1) (v# 0)))))
 
 /-- `csqrt` on the certified `hypot`. -/
 def fn (h : Hypot.CertifiedHypotCR) : Fn2DI where
   name := "mathri_csqrt_pe2"
   body := .ite (bothFin64E (v# 1) (v# 0)) (mainE h.fn)
-    (.call (ps := [.f64, .f64]) "mathri_csqrt_special" .cold specialE
+    (.call (ps := [.f64, .f64]) (params := ["x", "y"])
+      "mathri_csqrt_special" .cold specialE
       (.tcons (v# 1) (.tcons (v# 0) .tnil)))
 
 private abbrev env0 (x y : Binary64) : Env [.f64, .f64] := .cons y (.cons x .nil)
@@ -74,8 +83,9 @@ private theorem main_run {x y : Binary64} (hx : Fin64 x) (hy : Fin64 y) {T o : B
     (hT : tF h.fn (abs64F x) (abs64F y) (smallF (abs64F x) (abs64F y)) = T)
     (ho : oF (abs64F y) T = o) :
     (fn h).run x y = if val x < 0 then (o, sg64 y T) else (T, sg64 y o) := by
-  have e1 : (Exp.call (ps := [.f64, .f64]) "mathri_csqrt_parts64" .dontCare (partsE h.fn)
-      (.tcons (abs64E (v# 1)) (.tcons (abs64E (v# 0)) .tnil))).eval (env0 x y) = (T, o, ()) := by
+  have e1 : (Exp.call (ps := [.f64, .f64]) (params := ["ax", "ay"]) "mathri_csqrt_parts64" .dontCare
+      (partsE h.fn) (.tcons (abs64E (v# 1)) (.tcons (abs64E (v# 0)) .tnil))).eval
+      (env0 x y) = (T, o, ()) := by
     refine (parts_eval h (abs64F x) (abs64F y)).trans ?_
     rw [hT, ho]
   clear hT ho
