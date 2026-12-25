@@ -4296,6 +4296,8 @@ public import Mathri.Sinh.F64.TanhFn
 public import Mathri.Sinh.F64.TanhKernel
 public import Mathri.Sinh.F64.TanhPoly
 public import Mathri.Sinh.F64.TanhSpec
+public import Mathri.Sinh.F64.Wide
+public import Mathri.Sinh.F64.WideFn
 public import Mathri.Sinh.Promise
 public import Mathri.Sinh.Spec
 public import Mathri.Tan.F32.Core
