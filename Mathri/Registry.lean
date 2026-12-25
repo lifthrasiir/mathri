@@ -136,6 +136,7 @@ public import Mathri.Exp2.F64.CR.GenDd
 public import Mathri.Exp2.F64.CR.NoFma
 public import Mathri.Exp2.F64.IN.NoFma
 public import Mathri.Exp2.F64.PnInst
+public import Mathri.Exp2.F64.P30.Gen
 public import Mathri.Exp2.F64.P49.Gen
 public import Mathri.Exp2.F64.AnyMode.Inst
 public import Mathri.Exp.F64.AnyMode.Inst
@@ -154,6 +155,7 @@ public import Mathri.Exp.F64.CR.GenDd
 public import Mathri.Exp.F64.CR.NoFma
 public import Mathri.Exp.F64.IN.NoFma
 public import Mathri.Exp.F64.PnInst
+public import Mathri.Exp.F64.P30.Gen
 public import Mathri.Exp.F64.P9.Gen
 public import Mathri.Exp.F64.P49.Gen
 public import Mathri.Log2.F32.Inst
@@ -540,6 +542,7 @@ public import Mathri.Exp10.F64.CR.GenDd
 public import Mathri.Exp10.F64.CR.NoFma
 public import Mathri.Exp10.F64.IN.NoFma
 public import Mathri.Exp10.F64.PnInst
+public import Mathri.Exp10.F64.P30.Gen
 public import Mathri.Exp10.F64.IN.Gen
 public import Mathri.Exp2m1.Promise
 public import Mathri.Exp2m1.F32.CR.Gen
@@ -911,7 +914,8 @@ def exp2f : Fam where
     prog Exp2.ofExp2f Exp2.F32.P20.Gen.p20,
     prog Exp2.ofExp2f Exp2.F32.P16.Gen.p16,
     prog Exp2.ofExp2f Exp2.F32.P6.Gen.p6,
-    prog Exp2.ofExp2f Exp2.F32.Inst.p1, prog Exp2.ofExp2f Exp2.F32.P0.GenTab.certified,
+    rungAt (.p 1) (prog Exp2.ofExp2f Exp2.F32.P0.GenTab.certified) (prog Exp2.ofExp2f Exp2.F32.Inst.p1),
+    prog Exp2.ofExp2f Exp2.F32.P0.GenTab.certified,
     rungAt .cr (prog Exp2.ofExp2fCR Exp2.F32.CR.GenTab.cr)
       (prog Exp2.ofExp2fCR Exp2.F32.CR.GenTab.prev)]
   ladderNoFma := [prog Exp2.ofExp2f Exp2.F32.P20.Gen.p20NoFma,
@@ -931,7 +935,8 @@ def expf : Fam where
     prog Exp.ofExpf Exp.F32.P20.Gen.p20,
     prog Exp.ofExpf Exp.F32.P16.Gen.p16,
     prog Exp.ofExpf Exp.F32.P6.Gen.p6,
-    prog Exp.ofExpf Exp.F32.Inst.p1, prog Exp.ofExpf Exp.F32.P0.GenTab.certified,
+    rungAt (.p 1) (prog Exp.ofExpf Exp.F32.P0.GenTab.certified) (prog Exp.ofExpf Exp.F32.Inst.p1),
+    prog Exp.ofExpf Exp.F32.P0.GenTab.certified,
     rungAt .cr (prog Exp.ofExpfCR Exp.F32.CR.GenTab.cr)
       (prog Exp.ofExpfCR Exp.F32.CR.GenTab.prev)]
   ladderNoFma := [
@@ -2027,7 +2032,9 @@ def tanpi : Fam where
 (`Mathri.Exp2.pn2Fn`); without FMA `p1` is the older program on 256 entries, no slower. -/
 def exp2 : Fam where
   F := Exp2.exp2
-  ladder := [prog Exp2.ofExp2 Exp2.F64.P49.Gen.p49, prog Exp2.ofExp2 Exp2.F64.PnInst.p4,
+  ladder := [prog Exp2.ofExp2 Exp2.F64.P49.Gen.p49,
+    rungAt (.p 30) (prog Exp2.ofExp2 Exp2.F64.PnInst.p4) (prog Exp2.ofExp2 Exp2.F64.P30.Gen.p30),
+    prog Exp2.ofExp2 Exp2.F64.PnInst.p4,
     prog Exp2.ofExp2 Exp2.F64.PnInst.p1, prog Exp2.ofExp2 Exp2.F64.Inst.p0,
     prog Exp2.ofExp2CR Exp2.F64.CR.Gen.certified]
   ladderNoFma := [prog Exp2.ofExp2 Exp2.F64.P49.Gen.p49NoFma,
@@ -2036,13 +2043,18 @@ def exp2 : Fam where
   work := [prog Exp2.ofExp2CR Exp2.F64.CR.GenDd.certified]
 
 /-- `p0`, `p1` and `p4` are the kernel of `cr`'s first stage with a shorter reduction, `p1` and `p4`
-without the table's tails, `p4` with a cubic (`Mathri.Exp.pnEFn`): `p9` is no faster than `p4`. -/
+without the table's tails, `p4` with a cubic (`Mathri.Exp.pnEFn`): `p9` is no faster than `p4`.
+`p30` has no table (`Mathri.Exp2.p30Fn`): faster in vectors, not in scalar code. -/
 def exp : Fam where
   F := Exp.exp
-  ladder := [prog Exp.ofExp Exp.F64.P49.Gen.p49, prog Exp.ofExp Exp.F64.PnInst.p4,
+  ladder := [prog Exp.ofExp Exp.F64.P49.Gen.p49,
+    rungAt (.p 30) (prog Exp.ofExp Exp.F64.PnInst.p4) (prog Exp.ofExp Exp.F64.P30.Gen.p30),
+    prog Exp.ofExp Exp.F64.PnInst.p4,
     prog Exp.ofExp Exp.F64.PnInst.p1, prog Exp.ofExp Exp.F64.PnInst.p0,
     prog Exp.ofExpCR Exp.F64.CR.Gen.certified]
-  ladderNoFma := [prog Exp.ofExp Exp.F64.P49.Gen.p49NoFma, prog Exp.ofExp Exp.F64.PnInst.p4NoFma,
+  ladderNoFma := [prog Exp.ofExp Exp.F64.P49.Gen.p49NoFma,
+    rungAt (.p 30) (prog Exp.ofExp Exp.F64.PnInst.p4NoFma) (prog Exp.ofExp Exp.F64.P30.Gen.p30NoFma),
+    prog Exp.ofExp Exp.F64.PnInst.p4NoFma,
     prog Exp.ofExp Exp.F64.Inst.p1NoFma, prog Exp.ofExp Exp.F64.PnInst.p0NoFma,
     prog Exp.ofExpCR Exp.F64.CR.NoFma.cr]
   work := [prog Exp.ofExpCR Exp.F64.CR.GenDd.certified, prog Exp.ofExp Exp.F64.P9.Gen.certified]
@@ -2050,10 +2062,14 @@ def exp : Fam where
 /-- As `exp`. -/
 def exp10 : Fam where
   F := Exp10.exp10
-  ladder := [prog Exp10.ofExp10 Exp10.F64.P49.Gen.p49, prog Exp10.ofExp10 Exp10.F64.PnInst.p4,
+  ladder := [prog Exp10.ofExp10 Exp10.F64.P49.Gen.p49,
+    rungAt (.p 30) (prog Exp10.ofExp10 Exp10.F64.PnInst.p4) (prog Exp10.ofExp10 Exp10.F64.P30.Gen.p30),
+    prog Exp10.ofExp10 Exp10.F64.PnInst.p4,
     prog Exp10.ofExp10 Exp10.F64.PnInst.p1, prog Exp10.ofExp10 Exp10.F64.PnInst.p0,
     prog Exp10.ofExp10CR Exp10.F64.CR.Gen.cr]
   ladderNoFma := [prog Exp10.ofExp10 Exp10.F64.P49.Gen.p49NoFma,
+    rungAt (.p 30) (prog Exp10.ofExp10 Exp10.F64.PnInst.p4NoFma)
+      (prog Exp10.ofExp10 Exp10.F64.P30.Gen.p30NoFma),
     prog Exp10.ofExp10 Exp10.F64.PnInst.p4NoFma, prog Exp10.ofExp10 Exp10.F64.P1.NoFma.certified,
     prog Exp10.ofExp10 Exp10.F64.PnInst.p0NoFma, prog Exp10.ofExp10CR Exp10.F64.CR.NoFma.cr]
   work := [prog Exp10.ofExp10CR Exp10.F64.CR.GenDd.certified]
@@ -4686,6 +4702,7 @@ mode on part of the domain (`Mathri.AltMode64`): printed with `MATHRI_RM_ALT64` 
 guard, the program of the caller's mode hidden beside them. -/
 def altModes64 : List AltMode64 :=
   [Exp2.F64.AnyMode.Inst.p0, Exp2.F64.AnyMode.Inst.p1, Exp2.F64.AnyMode.Inst.p4,
+    Exp2.F64.AnyMode.Inst.p30, Exp.F64.AnyMode.Inst.p30, Exp10.F64.AnyMode.Inst.p30,
     Exp.F64.AnyMode.Inst.p4, Exp10.F64.AnyMode.Inst.p4, Exp2.F64.AnyMode.Inst.p49,
     Exp.F64.AnyMode.Inst.p49, Exp10.F64.AnyMode.Inst.p49, Exp.F64.AnyMode.Inst.p0,
     Exp.F64.AnyMode.Inst.p1, Exp.F64.AnyMode.Inst.p9, Exp10.F64.AnyMode.Inst.p0,
@@ -4709,6 +4726,7 @@ def altModes64 : List AltMode64 :=
 /-- The same for the programs of FMA-free ladders. -/
 def altModes64NoFma : List AltMode64 :=
   [Exp2.F64.AnyMode.Inst.p0NoFma, Exp2.F64.AnyMode.Inst.p1NoFma, Exp2.F64.AnyMode.Inst.p4NoFma,
+    Exp.F64.AnyMode.Inst.p30NoFma, Exp10.F64.AnyMode.Inst.p30NoFma,
     Exp.F64.AnyMode.Inst.p4NoFma, Exp10.F64.AnyMode.Inst.p4NoFma, Exp2.F64.AnyMode.Inst.p49NoFma,
     Exp.F64.AnyMode.Inst.p49NoFma, Exp10.F64.AnyMode.Inst.p49NoFma, Exp.F64.AnyMode.Inst.p0NoFma,
     Exp.F64.AnyMode.Inst.p1NoFma, Exp10.F64.AnyMode.Inst.p0NoFma,
