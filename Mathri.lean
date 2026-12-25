@@ -462,6 +462,7 @@ public import Mathri.Atan.F64.Geo.Fn
 public import Mathri.Atan.F64.Geo.Red
 public import Mathri.Atan.F64.Geo.Tier
 public import Mathri.Atan.F64.IN.AccOut
+public import Mathri.Atan.F64.IN.Far
 public import Mathri.Atan.F64.IN.Fn
 public import Mathri.Atan.F64.IN.FnAsin
 public import Mathri.Atan.F64.IN.FnAtan
