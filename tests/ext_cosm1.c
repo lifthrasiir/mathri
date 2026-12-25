@@ -7,7 +7,7 @@ static void ref(mpfr_t y, const mpfr_t x) {
   if (mpfr_zero_p(x)) { mpfr_set_zero(y, 1); return; }
   long e = mpfr_get_exp(x);
   mpfr_t c;
-  mpfr_init2(c, 420 + (e < 0 ? -2 * e : 0));
+  mpfr_init2(c, mpfr_get_prec(y) + 100 + (e < 0 ? -2 * e : 0));
   mpfr_cos(c, x, MPFR_RNDN);
   mpfr_sub_ui(c, c, 1, MPFR_RNDN);
   mpfr_set(y, c, MPFR_RNDN);
