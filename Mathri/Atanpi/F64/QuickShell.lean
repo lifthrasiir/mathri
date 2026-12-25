@@ -81,9 +81,9 @@ theorem quickOddIR_eval {lo len : BitVec 64} {K : Exp [.f64, .u64, .u64, .f64] .
 
 /-! ## Off the range -/
 
-/-- `atanpi` off `[2^-80, 2^54)`, on `[|x|'s word, x's word, x]`. -/
-def atanpiOutIR : Exp [.u64, .u64, .f64] .f64 :=
-  .ite (.ult (v# 0) (.word 0x3af0000000000000#64)) (.div64 (v# 2) (.f64 wPIh))
+/-- `atanpi` off `[lo, hi)`, `lo ≤ 2^-28`, `2^54 ≤ hi`, on `[|x|'s word, x's word, x]`. -/
+def atanpiOutIR (lo : BitVec 64) : Exp [.u64, .u64, .f64] .f64 :=
+  .ite (.ult (v# 0) (.word lo)) (.div64 (v# 2) (.f64 wPIh))
     (.ite (.expect (.ult (v# 0) (.word 0x7ff0000000000001#64)) true) (a64SgnIR (.f64 wHalf64) (v# 1))
       (.ofBits64 (.word 0x7ff8000000000000#64)))
 
@@ -94,14 +94,15 @@ def asinpiOutIR : Exp [.u64, .u64, .f64] .f64 :=
       (.flag .invalid (v# 2) (.ofBits64 (.word 0x7ff8000000000000#64))))
 
 /-- Off its core's range `Mathri.Atanpi.atp64F` is the arms of `atanpiOutIR`. -/
-theorem atanpiOut_eval (W : A64Words) (pool : Nat → Binary32) (x : Binary64)
-    (h : ¬ (absW x - 0x3af0000000000000#64).toNat < (0x0860000000000000#64).toNat) :
-    atanpiOutIR.evalP pool (.cons (absW x) (.cons (bits64 x) (.cons x .nil))) = atp64F true W x := by
+theorem atanpiOut_eval (W : A64Words) {lo len : BitVec 64} (h0 : lo.toNat ≤ 0x3e30000000000000)
+    (h1 : 0x4350000000000000 ≤ lo.toNat + len.toNat) (pool : Nat → Binary32) (x : Binary64)
+    (h : ¬ (absW x - lo).toNat < len.toNat) :
+    (atanpiOutIR lo).evalP pool (.cons (absW x) (.cons (bits64 x) (.cons x .nil))) = atp64F true W x := by
   rw [BitVec.toNat_sub] at h
-  simp only [BitVec.toNat_ofNat] at h
   have hw : (absW x).toNat < 2 ^ 63 := by rw [sp64_absW]; omega
+  have hl := len.isLt
   unfold atanpiOutIR atp64F
-  by_cases h1 : (absW x).toNat < 0x3af0000000000000
+  by_cases h1 : (absW x).toNat < lo.toNat
   · rw [ite_eq_left (by omega), ite_eq_left (by omega),
       ite_eq_left (show (absW x).toNat < 0x3e30000000000000 by omega)]
     exact a64ite_T _ (by exact decide_eq_true h1)

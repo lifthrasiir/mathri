@@ -1,5 +1,5 @@
 /-
-`mathri_atanpif_p0`, `mathri_asinpif_p0` and `mathri_acospif_p0` with FMA: the binary64 `atanpi_p0`,
+`mathri_atanpif_p0`, `mathri_asinpif_p0` and `mathri_acospif_p0` with FMA: the binary64 `atanpi_p27`,
 `asinpi_p26` and `acospi_p26` on the binary32 input, rounded (`Mathri.Atanpi.castFn`): faithful, with no
 axiom. Outside round-to-nearest they run the `cr` programs (`…_p0_any`).
 -/
@@ -7,9 +7,9 @@ module
 
 public import Mathri.Atanpi.F32.P0.Cast
 public import Mathri.Atanpi.F32.CrAlt
-public import Mathri.Atanpi.F64.P0.ZGen
 public import Mathri.Atanpi.F64.P26.AsinGen
 public import Mathri.Atanpi.F64.P26.AcosGen
+public import Mathri.Atanpi.F64.P27.Gen
 
 @[expose] public section
 
@@ -18,10 +18,10 @@ namespace Mathri.Atanpi.F32.P0.CastInst
 open Mathri.Atanpi
 
 def atanpif_p0 : CertifiedAtanpif where
-  fn := castFn "mathri_atanpif_p0" "atanpif_p0_core" F64.P0.ZGen.p0.fn
+  fn := castFn "mathri_atanpif_p0" "atanpif_p0_core" F64.P27.Gen.p27w.fn
   p := 0
   theorem_ := "Mathri.Atanpi.F32.P0.CastInst.atanpif_p0"
-  sound := castFn_atanpi _ _ _ (p := 0) (by decide) F64.P0.ZGen.p0.sound
+  sound := castFn_atanpi _ _ _ (p := 27) (by decide) F64.P27.Gen.p27w.sound
 
 def asinpif_p0 : CertifiedAsinpif where
   fn := castFn "mathri_asinpif_p0" "asinpif_p0_core" F64.P26.AsinGen.p26.fn

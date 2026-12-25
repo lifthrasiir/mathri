@@ -6,8 +6,9 @@ operations for every `a = |x|`:
     a > 1:  z = -1/a,  C = 1/2
     fma(z, F(z²), C),  F(w) ≈ arctan(√w)/(π·√w) on [0, 1]
 
-`F` is the polynomial of `atan_p27` with `1/π` in the coefficients (`Mathri.Atanpi.F64.P27.AtanPoly`),
-within `2^-28.9`; `foldK_ok`: within `2^27` ulp on `2^-80 ≤ a < 2^54`.
+With `c` a square below `2^-100` is `0` for `F`, whose powers of it would underflow, at a hundred cycles on
+x86. `F` is the polynomial of `atan_p27` with `1/π` in the coefficients (`Mathri.Atanpi.F64.P27.AtanPoly`),
+within `2^-28.9`; `foldK_ok`: within `2^27` ulp on `2^-150 ≤ a < 2^128`.
 -/
 module
 
@@ -16,6 +17,7 @@ public import Mathri.Atanpi.F64.QuickShell
 public import Mathri.Atanpi.F64.P27.AtanPoly
 import Mathri.Atan.F64.P27.AtanPoly
 import Mathri.Atan.F64.PnAtanKer
+import Mathri.Atan.F64.P27.AtanData
 import Mathri.Atanpi.F64.CR.ZKerF
 import Mathri.Atanpi.F64.CR.ZTab
 import Mathri.Atanpi.F64.Mul
@@ -35,29 +37,40 @@ open Mathri.IR Mathri.F64 Mathri.Atan Mathri.Sinh FloatLib.Floats
 
 set_option exponentiation.threshold 2000
 
+/-- `2^-100`. -/
+def wP100 : Nat := 0x39b0000000000000
+
+/-- `z²`, or `0`. -/
+def foldW (c : Bool) (z : Binary64) : Binary64 :=
+  if c && decide (z * z < d64 wP100) then d64 wZero64 else z * z
+
 /-- The core around the polynomial `F`. -/
-def foldK (F : Binary64 → Binary64) (a : Binary64) : Binary64 :=
+def foldK (c : Bool) (F : Binary64 → Binary64) (a : Binary64) : Binary64 :=
   let hi := decide (d64 wOne64 < a)
   let z := (if hi = true then d64 wMOneW else a) / (if hi = true then a else d64 wOne64)
-  ExecFloat.Binary.fma z (F (z * z)) (if hi = true then d64 wHalf64 else d64 wZero64)
+  ExecFloat.Binary.fma z (F (foldW c z)) (if hi = true then d64 wHalf64 else d64 wZero64)
 
 /-- `foldK`, on `[a, …]`. -/
-def foldKIR {Γ : List Ty} (pB : Exp [.f64] .f64) (pname : String) : Exp (.f64 :: Γ) .f64 :=
+def foldKIR {Γ : List Ty} (c : Bool) (pB : Exp [.f64] .f64) (pname : String) : Exp (.f64 :: Γ) .f64 :=
   -- [n, a], [d, n, a], [C, d, n, a]
   .let_ (.ite (.lt64 (.f64 wOne64) (v# 0)) (.f64 wMOneW) (v# 0))
   (.let_ (.ite (.lt64 (.f64 wOne64) (v# 1)) (v# 1) (.f64 wOne64))
   (.let_ (.ite (.lt64 (.f64 wOne64) (v# 2)) (.f64 wHalf64) (.f64 wZero64))
   -- [z, C, d, n, a], [S, z, C, …]
   (.let_ (.div64 (v# 2) (v# 1))
-  (.let_ (.mul64 (v# 0) (v# 0))
+  (.let_ (match c with
+    | false => .mul64 (v# 0) (v# 0)
+    | true => .let_ (.mul64 (v# 0) (v# 0)) (.ite (.lt64 (v# 0) (.f64 wP100)) (.f64 wZero64) (v# 0)))
   (.fma64 (v# 1) (.call (ps := [.f64]) pname .hot pB (.tcons (v# 0) .tnil)) (v# 2))))))
 
 theorem foldKIR_eval {Γ : List Ty} {pB : Exp [.f64] .f64} {F : Binary64 → Binary64}
     (hp : ∀ (pool : Nat → Binary32) w, pB.evalP pool (.cons w .nil) = F w)
-    (pool : Nat → Binary32) (n : String) (a : Binary64) (ρ : Env Γ) :
-    (foldKIR pB n).evalP pool (.cons a ρ) = foldK F a := by
-  unfold foldKIR foldK
-  simp only [Exp.evalP, Env.get, Env.pushT, List.reverseAux, hp]
+    (pool : Nat → Binary32) (c : Bool) (n : String) (a : Binary64) (ρ : Env Γ) :
+    (foldKIR c pB n).evalP pool (.cons a ρ) = foldK c F a := by
+  unfold foldKIR foldK foldW
+  cases c
+  · simp only [Exp.evalP, Env.get, Env.pushT, List.reverseAux, hp, Bool.false_and, Bool.false_eq_true, ↓reduceIte]
+  · simp only [Exp.evalP, Env.get, Env.pushT, List.reverseAux, hp, Bool.true_and]
 
 /-! ## The polynomial against `arctan` -/
 
@@ -75,14 +88,28 @@ private theorem rn_zero : Formats.BinaryInterchange.Model.roundAt fmt (0 : ℝ) 
 open Mathri.Atanpi.F64.P27 in
 /-- `t·F(w)` against `arctan(t)/π`, for `w` next to `t²`. -/
 private theorem poly_arc {w : Binary64} (fw : Fin64 w) (w0 : 0 ≤ val w) (w1 : val w ≤ 1) {t : ℝ}
-    (t0 : 0 ≤ t) (t1 : t ≤ 1) (hw : |val w - t * t| ≤ u * |t * t| + η) :
+    (t0 : 0 ≤ t) (t1 : t ≤ 1) (hw : |val w - t * t| ≤ 1 / 2 ^ 53 + 1 / 2 ^ 100) :
     Fin64 (AtanPoly.pe w) ∧ |val (AtanPoly.pe w)| ≤ 1 ∧
       |t * val (AtanPoly.pe w) - 1 / Real.pi * Real.arctan t| ≤ t * (54 / 100 / 2 ^ 28) := by
   obtain ⟨fg, eg⟩ := AtanPoly.pe_err fw w0 w1
   have hn := AtanPoly.near w0 w1
   have ok := Mathri.Atan.F64.P27.AtanPoly.ok
-  have hr := pn_atan_poly ok t0 t1 w0 w1 (weaken_η hw)
-  obtain ⟨-, -, -, hP, -⟩ := ok
+  obtain ⟨hap, hlip, -, hP, -⟩ := ok
+  have htt0 : 0 ≤ t * t := mul_self_nonneg t
+  have htt : t * t ≤ 1 := (mul_le_mul t1 t1 t0 zero_le_one).trans (by norm_num)
+  have hr : |t + t * val w * hb Mathri.Atan.F64.P27.AtanData.csL (val w) - Real.arctan t| ≤
+      (56161129548 / 2 ^ 63 + 1 / 2 ^ 52) * t := by
+    have a := hap t t0 t1
+    have l := (hlip _ _ w0 w1 htt0 htt).trans (mul_le_mul_of_nonneg_left hw (by norm_num))
+    rw [show t + t ^ 3 * hb Mathri.Atan.F64.P27.AtanData.csL (t ^ 2) =
+      t * (1 + t * t * hb Mathri.Atan.F64.P27.AtanData.csL (t * t)) by rw [pow_two]; ring] at a
+    generalize hb Mathri.Atan.F64.P27.AtanData.csL (t * t) = P1 at *
+    generalize hb Mathri.Atan.F64.P27.AtanData.csL (val w) = P2 at *
+    have m := pm (abs_of_nonneg t0).le l
+    rw [show t + t * val w * P2 - Real.arctan t = t * (val w * P2 - t * t * P1) -
+      (Real.arctan t - t * (1 + t * t * P1)) by ring]
+    refine (abs_sub _ _).trans ?_
+    linarith only [m, a, t0]
   have hPv := hP _ w0 w1
   obtain ⟨-, i0, i1⟩ := ip_close
   obtain ⟨-, vK⟩ := ipH_word
@@ -132,20 +159,36 @@ private theorem poly_arc {w : Binary64} (fw : Fin64 w) (w0 : 0 ≤ val w) (w1 : 
     refine (abs_add_le _ _).trans ?_
     linarith only [m1, m2, t0]
 
-/-- The same for a `z` of either sign, `w = RN(z·z)`. -/
-private theorem poly_arc' {z : Binary64} (fz : Fin64 z) (hz : |val z| ≤ 1) :
-    Fin64 (F64.P27.AtanPoly.pe (z * z)) ∧ |val (F64.P27.AtanPoly.pe (z * z))| ≤ 1 ∧
-      |val z * val (F64.P27.AtanPoly.pe (z * z)) - 1 / Real.pi * Real.arctan (val z)| ≤
+/-- The same for a `z` of either sign. -/
+private theorem poly_arc' {z : Binary64} (fz : Fin64 z) (hz : |val z| ≤ 1) (c : Bool) :
+    Fin64 (F64.P27.AtanPoly.pe (foldW c z)) ∧ |val (F64.P27.AtanPoly.pe (foldW c z))| ≤ 1 ∧
+      |val z * val (F64.P27.AtanPoly.pe (foldW c z)) - 1 / Real.pi * Real.arctan (val z)| ≤
         |val z| * (54 / 100 / 2 ^ 28) := by
   obtain ⟨fS, eS, -⟩ := rn_mul fz fz hz hz (by norm_num)
   have vS := mul_val fS
   have hzz : |val z * val z| ≤ 1 := by
     rw [abs_mul]; exact (mul_le_mul hz hz (abs_nonneg _) zero_le_one).trans (by norm_num)
-  have w0 : 0 ≤ val (z * z) := by 
+  have w0 : 0 ≤ val (z * z) := by
     rw [vS, ← rn_zero]; exact Formats.BinaryInterchange.Model.roundAt_mono fmt (mul_self_nonneg _)
   have w1 : val (z * z) ≤ 1 := by rw [vS]; exact (abs_le.1 (rn_unit hzz)).2
-  rw [← abs_mul_abs_self] at eS
-  obtain ⟨f, b, h⟩ := poly_arc fS w0 w1 (abs_nonneg (val z)) hz eS
+  replace eS := weaken_η eS
+  have hW : Fin64 (foldW c z) ∧ 0 ≤ val (foldW c z) ∧ val (foldW c z) ≤ 1 ∧
+      |val (foldW c z) - (|val z|) * (|val z|)| ≤ 1 / 2 ^ 53 + 1 / 2 ^ 100 := by
+    rw [abs_mul_abs_self]
+    unfold foldW
+    split_ifs with h
+    · obtain ⟨fz0, vz0⟩ := sp64_zero64
+      have k : Fin64 (d64 wP100) ∧ val (d64 wP100) = 1 / 2 ^ 100 :=
+        of_decodes (w := wP100) (q := 1 / 2 ^ 100) (by decide +kernel) |>.imp id
+          (fun h => by rw [h]; push_cast; ring)
+      have h1 := (lt_iff fS k.1).1 (decide_eq_true_iff.1 (Bool.and_eq_true_iff.1 h).2)
+      rw [k.2] at h1
+      refine ⟨fz0, vz0.ge, by rw [vz0]; exact zero_le_one, ?_⟩
+      have e := (abs_le.1 eS).1
+      rw [vz0, zero_sub, abs_neg, abs_of_nonneg (mul_self_nonneg _)] at *
+      linarith only [e, h1, hzz]
+    · exact ⟨fS, w0, w1, eS.trans (by linarith only [hzz])⟩
+  obtain ⟨f, b, h⟩ := poly_arc hW.1 hW.2.1 hW.2.2.1 (abs_nonneg (val z)) hz hW.2.2.2
   refine ⟨f, b, ?_⟩
   rcases abs_cases (val z) with ⟨e, -⟩ | ⟨e, -⟩
   · rw [e] at h ⊢; exact h
@@ -165,7 +208,7 @@ private theorem vals : (Fin64 (d64 wHalf64) ∧ val (d64 wHalf64) = 1 / 2) ∧
     (fun h => by rw [h]; push_cast; ring)⟩
 
 /-- The last rounding. -/
-private theorem last {v f : ℝ} (hf0 : 1 / 2 ^ 90 ≤ f) (h : |v - f| ≤ f * (128 / 100 / 2 ^ 27)) :
+private theorem last {v f : ℝ} (hf0 : 1 / 2 ^ 160 ≤ f) (h : |v - f| ≤ f * (128 / 100 / 2 ^ 27)) :
     |Formats.BinaryInterchange.Model.roundAt fmt v - f| ≤ 2 ^ (27 : ℤ) * ulp f := by
   rw [show (2 : ℝ) ^ (27 : ℤ) = 2 ^ 27 by norm_num]
   have hf : 0 ≤ f := le_trans (by positivity) hf0
@@ -177,13 +220,13 @@ private theorem last {v f : ℝ} (hf0 : 1 / 2 ^ 90 ≤ f) (h : |v - f| ≤ f * (
   rw [abs_of_nonneg hf] at hv
   linarith only [t, hr, h, hu, hv, hf0]
 
-/-- **The core of `atanpi_p27`** is within `2^27` ulp on `2^-80 ≤ a < 2^54`. -/
-theorem foldK_ok : QuickCoreOK atanpiR 0x3af0000000000000#64 0x0860000000000000#64
-    (foldK F64.P27.AtanPoly.pe) 27 := by
+/-- **The core of `atanpi_p27`** is within `2^27` ulp on `2^-150 ≤ a < 2^128`. -/
+theorem foldK_ok (c : Bool) : QuickCoreOK atanpiR 0x3690000000000000#64 0x1160000000000000#64
+    (foldK c F64.P27.AtanPoly.pe) 27 := by
   intro a w fa ta h0 h1 va
-  have h0' : 0x3af0000000000000 ≤ w := h0
-  have ha0 : 1 / 2 ^ 80 ≤ val a := by
-    rw [va, ← (by unfold wordAbs; norm_num : wordAbs 0x3af0000000000000 = 1 / 2 ^ 80)]
+  have h0' : 0x3690000000000000 ≤ w := h0
+  have ha0 : 1 / 2 ^ 150 ≤ val a := by
+    rw [va, ← (by unfold wordAbs; norm_num : wordAbs 0x3690000000000000 = 1 / 2 ^ 150)]
     exact sp64_le (by norm_num) h0'
   have hap : 0 < val a := lt_of_lt_of_le (by positivity) ha0
   obtain ⟨⟨fh, vh⟩, ⟨fm, vm⟩⟩ := vals
@@ -206,7 +249,7 @@ theorem foldK_ok : QuickCoreOK atanpiR 0x3af0000000000000#64 0x0860000000000000#
     replace ez := weaken_η ez
     have hz1 : |val (d64 wMOneW / a)| ≤ 1 := by rw [vz]; exact rn_unit hH
     generalize d64 wMOneW / a = z at *
-    obtain ⟨fF, bF, hF⟩ := poly_arc' gz hz1
+    obtain ⟨fF, bF, hF⟩ := poly_arc' gz hz1 c
     obtain ⟨fy, -, -⟩ := rn_fma gz fF fh hz1 bF (C := 1) (by rw [vh]; norm_num) (by norm_num)
     refine ⟨fy, ?_⟩
     rw [fma_val fy, vh, hR]
@@ -231,8 +274,8 @@ theorem foldK_ok : QuickCoreOK atanpiR 0x3af0000000000000#64 0x0860000000000000#
       have := mul_le_mul_of_nonneg_left h1 (by linarith only [i0] : 0 ≤ 1 / Real.pi)
       linarith only [this, hpi]
     refine last (by linarith only [hA]) ?_
-    rw [show val z * val (F64.P27.AtanPoly.pe (z * z)) + 1 / 2 - 1 / Real.pi * Real.arctan (val a) =
-      (val z * val (F64.P27.AtanPoly.pe (z * z)) - 1 / Real.pi * Real.arctan (val z)) +
+    rw [show val z * val (F64.P27.AtanPoly.pe (foldW c z)) + 1 / 2 - 1 / Real.pi * Real.arctan (val a) =
+      (val z * val (F64.P27.AtanPoly.pe (foldW c z)) - 1 / Real.pi * Real.arctan (val z)) +
       1 / Real.pi * (Real.arctan (val z) - Real.arctan (-1 / val a)) by rw [e, ← hpi]; ring]
     refine (abs_add_le _ _).trans ?_
     linarith only [hF, x1, ez, hH, hz1, hA]
@@ -245,7 +288,7 @@ theorem foldK_ok : QuickCoreOK atanpiR 0x3af0000000000000#64 0x0860000000000000#
     rw [vo, div_one, roundAt_of_onGrid (onGrid_val fa)] at vz
     generalize a / d64 wOne64 = z at *
     rw [← vz] at hz1
-    obtain ⟨fF, bF, hF⟩ := poly_arc' gz hz1
+    obtain ⟨fF, bF, hF⟩ := poly_arc' gz hz1 c
     obtain ⟨fy, -, -⟩ := rn_fma gz fF fz0 hz1 bF (C := 1) (by rw [vz0]; norm_num) (by norm_num)
     refine ⟨fy, ?_⟩
     rw [fma_val fy, vz0, add_zero, hR]
@@ -261,5 +304,11 @@ theorem foldK_ok : QuickCoreOK atanpiR 0x3af0000000000000#64 0x0860000000000000#
       linarith only [this]
     refine last (by linarith only [hA', ha0]) ?_
     linarith only [hF, hA', hap]
+
+/-- On a part of the range. -/
+theorem foldK_ok_sub (c : Bool) {lo len : BitVec 64} (h0 : 0x3690000000000000 ≤ lo.toNat)
+    (h1 : lo.toNat + len.toNat ≤ 0x47f0000000000000) :
+    QuickCoreOK atanpiR lo len (foldK c F64.P27.AtanPoly.pe) 27 := fun a w fa ta hw0 hw1 va =>
+  foldK_ok c a w fa ta (le_trans h0 hw0) (lt_of_lt_of_le hw1 h1) va
 
 end Mathri.Atanpi

@@ -1,7 +1,7 @@
 /-
-The binary64 programs `mathri_atanpi_p0`, `asinpi_p26` and `acospi_p26` (with FMA) on a binary32 input,
-rounded to binary32 (`castFn`): faithful, with no axiom. `2^26` ulp of binary64 is `2^-26` of the
-result, less than half an ulp of binary32 (`cast_near`), and a real that close rounds to within one
+The binary64 programs `mathri_atanpi_p27`, `asinpi_p26` and `acospi_p26` (with FMA) on a binary32 input,
+rounded to binary32 (`castFn`): faithful, with no axiom. `2^27` ulp of binary64 is `2^-25` of the
+result, at most half an ulp of binary32 (`cast_near`), and a real that close rounds to within one
 ulp (`Mathri.F32.NearLast.faithful`).
 -/
 module
@@ -91,9 +91,9 @@ private theorem ext_dom {x : Binary32} (h : ¬ (F32.Fin32 x ∧ |F32.val x| ≤ 
 
 /-! ## The last rounding -/
 
-/-- **A binary64 within `2^26` of its ulps rounds faithfully.** -/
+/-- **A binary64 within `2^27` of its ulps rounds faithfully.** -/
 theorem cast_near {K : Binary64} {F : ℝ} (hK : Fin64 K) (hF : |F| ≤ 4)
-    (h : |val K - F| ≤ 2 ^ (26 : ℤ) * ulp F) :
+    (h : |val K - F| ≤ 2 ^ (27 : ℤ) * ulp F) :
     F32.Fin32 (rndF K) ∧ |F32.val (rndF K) - F| ≤ F32.ulp F := by
   by_cases hF0 : (2 : ℝ) ^ (-1000 : ℤ) ≤ |F|
   · have hA : 0 < |F| := lt_of_lt_of_le (by positivity) hF0
@@ -103,12 +103,10 @@ theorem cast_near {K : Binary64} {F : ℝ} (hK : Fin64 K) (hF : |F| ≤ 4)
       refine (ulp_le_of_lt (E := n + 1) (abs_pos.1 hA) (by omega) h2).trans ?_
       rw [show n + 1 - 53 = -52 + n by ring, zpow_add₀ two_ne_zero]
       exact mul_le_mul_of_nonneg_left h1 (by positivity)
-    have h5 : |val K - F| ≤ 2 ^ (-26 : ℤ) * |F| := by
+    have h5 : |val K - F| ≤ 2 ^ (-25 : ℤ) * |F| := by
       refine h.trans ((mul_le_mul_of_nonneg_left hu (by positivity)).trans (le_of_eq ?_))
       rw [← mul_assoc, ← zpow_add₀ two_ne_zero]; norm_num
-    have h6 : (2 : ℝ) ^ (-26 : ℤ) * |F| ≤ 2 ^ (-25 : ℤ) * |F| :=
-      mul_le_mul_of_nonneg_right (zpow_le_zpow_right₀ (by norm_num) (by norm_num)) (abs_nonneg _)
-    refine F32.rndF_near.faithful hK ?_ (h5.trans h6)
+    refine F32.rndF_near.faithful hK ?_ h5
     have h7 := abs_sub_abs_le_abs_sub (val K) F
     norm_num at h5 ⊢
     linarith only [h7, h5, hF]
@@ -154,13 +152,13 @@ theorem cast_near {K : Binary64} {F : ℝ} (hK : Fin64 K) (hF : |F| ≤ 4)
     generalize (2 : ℝ) ^ (-1000 : ℤ) = s at *
     linarith only [h1, h3, h4, h5, h6, h7, hs, h13]
 
-private theorem p_le {p : ℤ} (hp : p ≤ 26) {F d : ℝ} (h : d ≤ 2 ^ p * ulp F) : d ≤ 2 ^ (26 : ℤ) * ulp F :=
+private theorem p_le {p : ℤ} (hp : p ≤ 27) {F d : ℝ} (h : d ≤ 2 ^ p * ulp F) : d ≤ 2 ^ (27 : ℤ) * ulp F :=
   h.trans (mul_le_mul_of_nonneg_right (zpow_le_zpow_right₀ (by norm_num) hp)
     (by obtain ⟨c, -, hc, -⟩ := ulp_spec F; rw [hc]; positivity))
 
 /-! ## The promises -/
 
-theorem castAtanpi_spec {f : Binary64 → Binary64} {p : ℤ} (hp : p ≤ 26) (h : AtanpiSpec64 f p) :
+theorem castAtanpi_spec {f : Binary64 → Binary64} {p : ℤ} (hp : p ≤ 27) (h : AtanpiSpec64 f p) :
     AtanpiSpec32 (fun x => rndF (f (extF x))) 0 := by
   obtain ⟨h1, h2, h3, h4, h5⟩ := h
   refine ⟨fun x hx => ?_, fun x hx => rnd_nan (h2 _ (ext_nan hx)), ?_, ?_, fun x hx h0 => ?_⟩
@@ -179,7 +177,7 @@ theorem castAtanpi_spec {f : Binary64 → Binary64} {p : ℤ} (hp : p ≤ 26) (h
   · dsimp only; rw [ext_inf.2, h4]; exact rnd_half.2
   · dsimp only; rw [h5 _ (ext_spec hx).1 (ext_val_zero hx h0)]; exact rnd_ext_zero hx h0
 
-theorem castAsinpi_spec {f : Binary64 → Binary64} {p : ℤ} (hp : p ≤ 26) (h : AsinpiSpec64 f p) :
+theorem castAsinpi_spec {f : Binary64 → Binary64} {p : ℤ} (hp : p ≤ 27) (h : AsinpiSpec64 f p) :
     AsinpiSpec32 (fun x => rndF (f (extF x))) 0 := by
   obtain ⟨h1, h2, h3, h4, h5⟩ := h
   refine ⟨fun x hx hx1 => ?_, fun x hx => rnd_nan (h2 _ (ext_dom hx)), fun x hx h0 => ?_, ?_, ?_⟩
@@ -198,7 +196,7 @@ theorem castAsinpi_spec {f : Binary64 → Binary64} {p : ℤ} (hp : p ≤ 26) (h
   · dsimp only; rw [ext_one.1, h4]; exact rnd_half.1
   · dsimp only; rw [ext_one.2, h5]; exact rnd_half.2
 
-theorem castAcospi_spec {f : Binary64 → Binary64} {p : ℤ} (hp : p ≤ 26) (h : AcospiSpec64 f p) :
+theorem castAcospi_spec {f : Binary64 → Binary64} {p : ℤ} (hp : p ≤ 27) (h : AcospiSpec64 f p) :
     AcospiSpec32 (fun x => rndF (f (extF x))) 0 := by
   obtain ⟨h1, h2⟩ := h
   refine ⟨fun x hx hx1 => ?_, fun x hx => rnd_nan (h2 _ (ext_dom hx))⟩
@@ -216,15 +214,15 @@ private theorem castFn_eq (name inner : String) (g : Fn1D) :
     (castFn name inner g).run = fun x => rndF (g.run (extF x)) := funext (castFn_run name inner g)
 
 /-- The programs, for any `g`: `rfl` would unfold a given one. -/
-theorem castFn_atanpi (name inner : String) (g : Fn1D) {p : ℤ} (hp : p ≤ 26) (h : AtanpiSpec64 g.run p) :
+theorem castFn_atanpi (name inner : String) (g : Fn1D) {p : ℤ} (hp : p ≤ 27) (h : AtanpiSpec64 g.run p) :
     AtanpiSpec32 (castFn name inner g).run 0 := by
   rw [castFn_eq]; exact castAtanpi_spec hp h
 
-theorem castFn_asinpi (name inner : String) (g : Fn1D) {p : ℤ} (hp : p ≤ 26) (h : AsinpiSpec64 g.run p) :
+theorem castFn_asinpi (name inner : String) (g : Fn1D) {p : ℤ} (hp : p ≤ 27) (h : AsinpiSpec64 g.run p) :
     AsinpiSpec32 (castFn name inner g).run 0 := by
   rw [castFn_eq]; exact castAsinpi_spec hp h
 
-theorem castFn_acospi (name inner : String) (g : Fn1D) {p : ℤ} (hp : p ≤ 26) (h : AcospiSpec64 g.run p) :
+theorem castFn_acospi (name inner : String) (g : Fn1D) {p : ℤ} (hp : p ≤ 27) (h : AcospiSpec64 g.run p) :
     AcospiSpec32 (castFn name inner g).run 0 := by
   rw [castFn_eq]; exact castAcospi_spec hp h
 
