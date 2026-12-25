@@ -8,13 +8,15 @@ no table, no division, the squares in any order) and the neighbour test (`Mathri
     lo = th + fma(d, y0, -w);  hi = th + fma(d, y0, w)
     [lo, hi] if they are neighbours in one binade, else slow(x, y);  out(x, y) out of the range
 
-`slow` and `out` are whole `hypot_in`s, called cold: `slow` on about 0.8% of the pairs and on those whose
-norm is a binary64 or as close to one (`y = 0`, `|y|` far below `|x|`). `out`, which takes the NaN, must
-decide them by their words: a comparison of floats would raise invalid.
+`slow` and `out` are whole `hypot_in`s: `slow` on about 0.8% of the pairs and on those whose norm is a
+binary64 or as close to one (`y = 0`, `|y|` far below `|x|`). `out`, which takes the NaN, must decide them by
+their words: a comparison of floats would raise invalid. Both are called as plain functions, so they should
+answer the pairs with `|y|` far below `|x|` at once (`Mathri.Hypot.F64.farInFn`) and call the rest cold.
 -/
 module
 
 public import Mathri.Hypot.F64.CR.FastN
+public import Mathri.Hypot.F64.Far
 public import Mathri.Hypot.Spec
 public import Mathri.F64.NbrIR
 public import Mathri.Promise.DualIn
@@ -68,13 +70,13 @@ def nInBodyIR (out slow : Fn2DI) (outName slowName : String) : Exp [.f64, .f64] 
     (.let_ (.add64 (v# 8) (.fma64 (v# 1) (v# 2) (.neg64 (v# 0))))
     -- hi: [hi, lo, w, d, …]
     (.let_ (.add64 (v# 9) (.fma64 (v# 2) (v# 3) (v# 1)))
-      (nbrEndSIR (slow.cold slowName (v# 15) (v# 14)))))))
-    (out.cold outName (v# 4) (v# 3)))))
+      (nbrEndSIR (slow.plain slowName (v# 15) (v# 14)))))))
+    (out.plain outName (v# 4) (v# 3)))))
 
 /-- The program. -/
 def nInFn (out slow : Fn2DI) (outName slowName name : String) : Fn2DI := ⟨name,
   .ite (.expect (.ult (.or (gateIR (v# 1)) (gateIR (v# 0))) (.word 0x8000000000000000#64)) true)
-    (nInBodyIR out slow outName slowName) (out.cold outName (v# 1) (v# 0))⟩
+    (nInBodyIR out slow outName slowName) (out.plain outName (v# 1) (v# 0))⟩
 
 private theorem nInBody_eval (out slow : Fn2DI) (outName slowName : String) (x y : Binary64) :
     (nInBodyIR out slow outName slowName).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons x .nil)) =
