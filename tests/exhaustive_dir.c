@@ -60,7 +60,7 @@ static float eval_at(evalbuf *b, uint32_t w) {
 #else
   uint32_t w0 = w - w % LANES;
   if (!b->ok || b->w0 != w0) {
-    CAT(mathri_f32x, LANES) x;
+    CAT(mathri_f32x, LANES) x = {0};
     for (int l = 0; l < LANES; l++) x[l] = f_of(w0 + (uint32_t)l);
     CAT(mathri_f32x, LANES) r = CAT(FN, CAT(_x, LANES))(x);
     for (int l = 0; l < LANES; l++) b->y[l] = r[l];
