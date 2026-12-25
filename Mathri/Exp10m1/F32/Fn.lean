@@ -204,7 +204,7 @@ def x1DirIR (W : X1Words) (X : List (Nat × Nat)) (H : ExHash) : Exp [.f32] .f32
       .ite (.eq (v# 0) (.word 0x7f800000#32))
       (.ofBits (.word 0x7f800000#32))
       (.ite (.eq (v# 0) (.word 0xff800000#32)) (.ofBits (.word 0xbf800000#32))
-        (.ofBits (.word 0x7fc00000#32)))))))
+        (.ofBits (.word 0x7fc00000#32)))))
 
 def x1DirFn (W : X1Words) (X : List (Nat × Nat)) (H : ExHash) (name : String) : Fn1 :=
   ⟨name, x1DirIR W X H⟩
