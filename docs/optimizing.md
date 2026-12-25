@@ -37,7 +37,7 @@ The directed modes of `_cr` take their result from `_in` (`dirs64`), so they gai
     tools/setup_linux.sh                                       a fresh machine, once (background)
     LEANW_MAX_GB=13 LEANW_TIMEOUT=7000 tools/leanw.py lake build Mathri.X …      much faster than buildpar.py for a part
     tools/emit1.py -o x.c --lanes 2,4,8 Mathri.X Mathri.X.certified             the C of one program, no Registry
-    tools/check_names.py asin acos                             the families' programs in one table of functions, as mathri-emit prints them: no two bodies under one name
+    tools/check_names.py asin acos                             the families' programs in one table of functions, as mathri-emit prints them: no two bodies under one name; lists tables without a name
 
 1. Prototype in C first (`c/prelude.h` has the primitives), against `libmathri.a` built from `c/` with `-DMATHRI_IMPLS=1`: speed on x86-64, errors against MPFR, instruction counts on AArch64 from `clang -target aarch64-linux-gnu -mcpu=apple-m4 -S` or `llvm-mca`. Prove only what wins.
 2. Prove it, print it with `emit1.py`, test the printed C (all inputs in binary32, about 10^7 random and special ones in binary64, every rounding mode), and time it against the program it replaces.

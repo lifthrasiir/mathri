@@ -8,6 +8,9 @@ Usage: tools/check_names.py [--no-in] FAMILY [FAMILY...]        e.g. asin acos a
 Takes the families' entries of Mathri/Registry.lean, with the interval versions, and what they use, builds only
 the modules those name, and prints the scalar programs and all SPMD versions. List the families together that
 share helpers. An entry that does not elaborate is an error too. The C is not kept (tools/emit1.py gives it).
+
+It also lists the tables that have no name in Mathri/Registry/Tables.lean, and the entries there from the modules
+of the families' directories that none of these programs uses (another family may).
 """
 import argparse
 import re
@@ -33,13 +36,23 @@ def blocks(text):
             for m, n in zip(ms, ms[1:] + [None])}
 
 
+def table_entries():
+    """The part of Mathri/Registry/Tables.lean before its lists, and their entries: the name and the Lean text."""
+    text = (ROOT / 'Mathri/Registry/Tables.lean').read_text()
+    text = re.sub(r'/-.*?-/', '', text, flags=re.S)
+    text = re.sub(r'--.*', '', text)
+    pre = text[text.index('open Mathri.IR'):re.search(r'^def \w+Tables', text, re.M).start()]
+    es = re.findall(r'\b(tab(?:From)? "(\w+)"(?:(?!\+\+|\n\n|\btab(?:From)? ").)*)', text[text.index('Tables :'):], re.S)
+    return pre, [(n, e.strip()) for e, n in es]
+
+
 def printer(name, kind, table):
     """The scalar and the SPMD printer of a `kind`, as functions of the table so far."""
     s = [f'open Mathri.Emit in\ndef {name} : {{Fn : Type}} → {kind} Fn → Fn → Funs → Except String Funs']
-    s += [f'  | _, .{k}, f => fun fs => (Mathri.Emit.{f} f fs).map (·.2)' for k, f in table.items()]
+    s += [f'  | _, .{k}, f => fun fs => (Mathri.Emit.{f} f fs names).map (·.2)' for k, f in table.items()]
     s += [f'open Mathri.Emit in\ndef {name}V : {{Fn : Type}} →',
           f'    {kind} Fn → Fn → Nat → Funs → Except String Funs']
-    s += [f'  | _, .{k}, f => fun L fs => (Mathri.Emit.Vec.{f} L f fs).map (·.2)' for k, f in table.items()]
+    s += [f'  | _, .{k}, f => fun L fs => (Mathri.Emit.Vec.{f} L f fs names).map (·.2)' for k, f in table.items()]
     return '\n'.join(s)
 
 
@@ -76,7 +89,18 @@ def main():
         elif not hit and t.count('.') > 1:  # not named after its module: all of its family
             hit = [m for m in mods if m.startswith('Mathri.' + t.split('.')[0] + '.')]
         want |= set(hit)
-    want = [m for m in mods if m in want]
+    # the tables: those of the families' directories, and of the other modules taken
+    heads = {t.split('.')[0] for f in a.family for t in TOKEN.findall(decls[f]) if '.F32.' in t or '.F64.' in t}
+    tmods = re.findall(r'^public import (Mathri\.\S+)', (ROOT / 'Mathri/Registry/Tables.lean').read_text(), re.M)
+    want |= {m for m in tmods if m.split('.')[1] in heads}
+    pre, entries = table_entries()
+    dirs = {m.split('.')[1] for m in tmods}
+    entries = [(n, e, any(t.split('.')[1] in heads for t in ts)) for n, e in entries
+               for ts in [[t for t in TOKEN.findall(e) if t.startswith('Mathri.')]]
+               if ts and all(t.split('.')[1] in heads or t.split('.')[1] not in dirs
+                             or any(t.startswith(m + '.') for m in want) for t in ts)]
+    want = [m for m in mods + tmods if m in want]
+    want = list(dict.fromkeys(want))
     print(f'{len(want)} modules', file=sys.stderr)
     r = subprocess.run(LEANW + ['lake', 'build', *want, 'Mathri.Emit.CVec'], cwd=ROOT,
                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
@@ -87,6 +111,15 @@ def main():
 namespace Mathri.Registry
 
 open Mathri
+
+section
+{pre}
+/-- The named tables, and whether they are the families' own. -/
+def named : List (List (String × List Nat) × Bool) := [{(','+chr(10)+'  ').join(f'({e}, {str(own).lower()})' for _, e, own in entries)}]
+end
+
+def namesE : Except String Mathri.Emit.TabNames := Mathri.Emit.TabNames.ofList (named.flatMap (·.1))
+def names : Mathri.Emit.TabNames := match namesE with | .ok T => T | .error _ => {{}}
 
 {body}
 
@@ -107,6 +140,9 @@ def add (what : String) (s : Funs → Except String Funs) (v : Nat → Funs → 
 #eval show IO Unit from do
   let mut st : Mathri.Emit.Funs × Nat := (#[], 0)
   let mut n := 0
+  if let .error e := namesE then
+    IO.println s!"BAD tables: {{e}}"
+    st := (st.1, 1)
   for φ in ([{', '.join(a.family)}] : List Fam) do
     for fma in [true, false] do
       for r in φ.runs fma do
@@ -119,6 +155,17 @@ def add (what : String) (s : Funs → Except String Funs) (v : Nat → Funs → 
     for (f, w) in (φ.impl.fn, "") :: (φ.impl.nf.map fun v => (v.fn, " (no FMA)")).toList do
       st ← add (k.name f ++ w) (oneIn k f) (oneInV k f) k.is64 st
       n := n + 1
+  let tabs := st.1.toList.filter fun f => f.hint.isNone && f.name.startsWith "tab_"
+  let base (s : String) : String := if s.endsWith "_w32" then (s.dropEnd 4).toString else s
+  let known := (named.flatMap (·.1)).map fun t => "tab_" ++ t.1
+  for f in tabs do
+    unless known.contains (base f.name) do
+      IO.println s!"no name: {{f.proto}} {{(f.body.take 90).toString.replace "\n" " "}}, used by {{
+        match (st.1.toList.filter (·.refs.contains f.name)).map (·.name) with
+          | [] => "a program itself" | l => ", ".intercalate l}}"
+  for (t, own) in named do
+    for (nm, _) in t do
+      if own && !tabs.any (base ·.name == "tab_" ++ nm) then IO.println s!"unused: {{nm}}"
   IO.println s!"{{n}} programs, {{st.1.size}} functions and tables, {{st.2}} errors"
 
 end Mathri.Registry
