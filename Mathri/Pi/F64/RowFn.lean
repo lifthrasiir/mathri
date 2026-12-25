@@ -135,32 +135,28 @@ def rowHiIR (nf : Bool) {Γ : List Ty} (h l : Exp Γ .f64) : Exp Γ .f64 :=
 /-- The error a kernel may have for the test, in units of `2^-69`. -/
 noncomputable def rowB (nf : Bool) : ℝ := if nf then 109 else 168
 
-/-- `h·2^-62` is exact, so that the ends without FMA are those with. -/
-private theorem rowEnds_nf {h l : Binary64} (fh : Fin64 h) (fl : Fin64 l) (h0 : 1 / 2 ^ 70 ≤ |val h|)
-    (h1 : |val h| ≤ 2 ^ 60) (l1 : |val l| ≤ 2 ^ 60) :
-    val (rowLo true h l) = val (qkLo (ExecFloat.Binary.ofNatBits wrE) h l) ∧
-      val (rowHi true h l) = val (qkHi (ExecFloat.Binary.ofNatBits wrE) h l) := by
-  obtain ⟨fE, vE⟩ := wrE_val
-  simp only [rowLo, rowHi, qkLo, qkHi, ↓reduceIte]
-  generalize (ExecFloat.Binary.ofNatBits wrE : Binary64) = E at *
+/-- `h·2^-m` is exact, so that the ends without FMA are those with. -/
+theorem ends_nf {m : ℕ} (hm : 60 ≤ m ∧ m ≤ 64) {h l E : Binary64} (fh : Fin64 h) (fl : Fin64 l) (fE : Fin64 E)
+    (vE : val E = 1 / 2 ^ m) (h0 : 1 / 2 ^ 70 ≤ |val h|) (h1 : |val h| ≤ 2 ^ 63) (l1 : |val l| ≤ 2 ^ 60) :
+    val (h + (l - h * E)) = val (qkLo E h l) ∧ val (h + (l + h * E)) = val (qkHi E h l) := by
+  unfold qkLo qkHi
   have big : ∀ {v : ℝ}, |v| ≤ 2 ^ 70 → |v| ≤ 2 ^ (1023 : ℤ) := fun h => h.trans (by
     rw [show (2 : ℝ) ^ 70 = 2 ^ (70 : ℤ) by norm_num]
     exact zpow_le_zpow_right₀ (by norm_num) (by norm_num))
-  have hp : |val h * val E| ≤ 1 := by
-    have := pm h1 (le_of_eq (abs_of_pos (by rw [vE]; norm_num : 0 < val E)))
-    rw [vE] at this ⊢; linarith only [this]
+  have bE : |val E| ≤ 1 / 2 ^ 60 := by
+    rw [vE, abs_of_pos (by positivity)]
+    exact one_div_le_one_div_of_le (by norm_num) (pow_le_pow_right₀ (by norm_num) hm.1)
+  have hp : |val h * val E| ≤ 2 ^ 3 := (pm h1 bE).trans (by norm_num)
   have fp : Fin64 (h * E) := mul_fin fh fE (big (hp.trans (by norm_num)))
   have vp : val (h * E) = val h * val E := by
     refine mul_exact fp ?_
-    obtain ⟨m, e, he, hm, -⟩ := onGrid_val fh
-    by_cases hc : -1012 ≤ e
-    · rw [he, vE, show (m : ℝ) * 2 ^ e * (1 / 2 ^ 62) = m * 2 ^ (e - 62) by
-        rw [show e - 62 = e + (-62) by ring, zpow_add₀ (by norm_num),
-          show (2 : ℝ) ^ (-62 : ℤ) = 1 / 2 ^ 62 by norm_num]
-        ring]
-      exact onGrid_of_int m _ hm (by omega)
+    obtain ⟨n, e, he, hn, -⟩ := onGrid_val fh
+    by_cases hc : -1010 ≤ e
+    · rw [he, vE, show (n : ℝ) * 2 ^ e * (1 / 2 ^ m) = n * 2 ^ (e - m) by
+        rw [zpow_sub₀ (by norm_num), zpow_natCast]; ring]
+      exact onGrid_of_int n _ hn (by omega)
     · exfalso
-      have a1 : |(m : ℝ)| ≤ 2 ^ 53 := by rw [← Int.cast_abs]; exact_mod_cast hm.le
+      have a1 : |(n : ℝ)| ≤ 2 ^ 53 := by rw [← Int.cast_abs]; exact_mod_cast hn.le
       have a2 : (2 : ℝ) ^ e ≤ 2 ^ (-200 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by omega)
       have a3 := pm a1 (le_of_eq (abs_of_pos (two_zpow_pos e)))
       rw [← he] at a3
@@ -244,7 +240,7 @@ theorem rowCRFn_spec (nf : Bool) (he : RowIR e k) (hk : RowOK k (rowB nf)) (cnam
       have a3 := abs_le_of_sub e1
       have a4 : |val p| ≤ |val p + val l| + |val l| := by
         have := abs_sub (val p + val l) (val l); rwa [add_sub_cancel_right] at this
-      obtain ⟨q1, q2⟩ := rowEnds_nf f1 f2 (by linarith only [a1, a2, e1, e2, hlow])
+      obtain ⟨q1, q2⟩ := ends_nf (m := 62) ⟨by norm_num, by norm_num⟩ f1 f2 fE vE (by linarith only [a1, a2, e1, e2, hlow])
         (by linarith only [a3, a4, e2, hv1]) (by linarith only [e2, hv1])
       exact qk_test f1 f2 fE vE (by norm_num) (by norm_num) (by norm_num) e1 e2
         (le_trans (by norm_num) hlow) (hv1.trans (by norm_num)) (by rw [← q1, ← q2]; exact congrArg val (qk_eq_of_bits h))

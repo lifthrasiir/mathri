@@ -168,7 +168,7 @@ theorem rowKerN_rel {K : ℤ} {r X v y l : ℝ} (hX : X = (r / Real.pi) * (r / R
         1 / 2 ^ 72 * (|Real.sin (K * Real.pi / 128)| + |r|) + 1 / 2 ^ 170)
     (el : |l| ≤ 495 / 100 * (|Real.sin (K * Real.pi / 128)| * X) + 165 / 100 * (|r| * X) +
       1 / 2 ^ 21 * (|Real.sin (K * Real.pi / 128)| + |r|) + 1 / 2 ^ 170) :
-    |y - v| ≤ 109 / 2 ^ 69 * |v| ∧ |l| ≤ 1 / 4000 * |v| := by
+    |y - v| ≤ 109 / 2 ^ 69 * |v| ∧ |l| ≤ 1 / 2 ^ 12 * |v| := by
   have hπ := Real.pi_pos
   have hge := qk_sin_ge K (hr.trans (by linarith only [hπ]))
   rw [← hv] at hge

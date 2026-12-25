@@ -135,11 +135,15 @@ private theorem prod_split {a b : Binary64} (fa : Fin64 a) (fb : Fin64 b)
   · exact nf_prod4 fa fb (le_trans (by norm_num) h0) ha1 hb0 (hb1.trans (by norm_num))
 
 /-- **The kernel at a row**, for `v = sin(Kπ/128 + πt)`. -/
-theorem rowKerN_ok {T : D1Tab} (hok : T.ok = true)
+theorem rowKerN_spec {T : D1Tab} (hok : T.ok = true)
     (hcr : d1TabCR T.qs Mathri.Sin.F64.CR.AccTableData.c64T = true) {W : List (BitVec 64)}
-    {Q : List (ℚ × ℚ)} (hW : rowsOK W T.ws T.qs Q = true) : RowOK (rowKerN W) (rowB true) := by
-  intro i K t v hi' ft ht hz hv hlow
-  change _ ∧ _ ∧ _ ≤ 109 / 2 ^ 69 * |v| ∧ _
+    {Q : List (ℚ × ℚ)} (hW : rowsOK W T.ws T.qs Q = true) {i : BitVec 32} {K : ℤ} {t : Binary64} {v : ℝ}
+    (hi' : (i.toNat : ℤ) % 256 = K % 256) (ft : Fin64 t) (ht : |val t| ≤ 1 / 256)
+    (hz : ∃ z : ℤ, 128 * val t = z * 2 ^ (-105 : ℤ)) (hv : v = Real.sin (K * Real.pi / 128 + val t * Real.pi))
+    (hlow : 1 / 2 ^ 61 ≤ |v|) :
+    Fin64 (rowKerN W i t).1 ∧ Fin64 (rowKerN W i t).2 ∧
+      |val (rowKerN W i t).1 + val (rowKerN W i t).2 - v| ≤ 109 / 2 ^ 69 * |v| ∧
+      |val (rowKerN W i t).2| ≤ 1 / 2 ^ 12 * |v| := by
   have ht0 : val t = 0 ∨ 1 / 2 ^ 200 ≤ |val t| := by
     obtain ⟨z, hz⟩ := hz
     by_cases h : z = 0
@@ -222,6 +226,13 @@ theorem rowKerN_ok {T : D1Tab} (hok : T.ok = true)
   have hX : val t * val t = (val t * Real.pi / Real.pi) * (val t * Real.pi / Real.pi) := by
     rw [mul_div_cancel_right₀ _ Real.pi_ne_zero]
   exact ⟨fh, gl, rowKerN_rel hX hr hv hlow r1 r2⟩
+
+theorem rowKerN_ok {T : D1Tab} (hok : T.ok = true)
+    (hcr : d1TabCR T.qs Mathri.Sin.F64.CR.AccTableData.c64T = true) {W : List (BitVec 64)}
+    {Q : List (ℚ × ℚ)} (hW : rowsOK W T.ws T.qs Q = true) : RowOK (rowKerN W) (rowB true) :=
+  fun hi ft ht hz hv hlow => by
+    obtain ⟨f1, f2, e1, e2⟩ := rowKerN_spec hok hcr hW hi ft ht hz hv hlow
+    exact ⟨f1, f2, e1, e2.trans (mul_le_mul_of_nonneg_right (by norm_num) (abs_nonneg _))⟩
 
 /-! ## The term -/
 

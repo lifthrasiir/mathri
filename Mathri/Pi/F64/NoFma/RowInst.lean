@@ -1,6 +1,7 @@
 /-
-The binary64 `sinpi` and `cospi` of accuracy `p0`, `cr` and `in` without FMA, on the kernel of
-`Mathri.Pi.F64.NoFma.RowKernel`. Each keeps the older program without FMA as its cold path, which
+The binary64 `sinpi` and `cospi` of accuracy `p0`, `cr` and `in`, and `tanpi` of accuracy `cr` and `in`,
+without FMA, on the kernel of `Mathri.Pi.F64.NoFma.RowKernel` (the older `tanpi_p0`, with a less
+accurate kernel, is faster than one on this). Each keeps the older program without FMA as its cold path, which
 brings the axioms of `cr` and `in`.
 -/
 module
@@ -8,6 +9,7 @@ module
 public import Mathri.Pi.F64.Inst
 public import Mathri.Pi.F64.IN.Inst
 public import Mathri.Pi.F64.NoFma.RowKernel
+public import Mathri.Pi.F64.NoFma.TauRow
 public import Mathri.Pi.F64.RowsData
 import Mathri.Sin.F64.CR.FastTable
 
@@ -66,5 +68,21 @@ def cospi_in : CertifiedPi64In where
   theorem_ := "Mathri.Pi.F64.NoFma.RowInst.cospi_in"
   axiom_ := IN.Inst.inAxioms
   sound := rowInFn_spec (rowKerNIR_eval W) ker_ok' _ true IN.Inst.cospi_inNoFma.sound _ _
+
+def tanpi_cr : CertifiedPi64 where
+  which := .tan
+  fn := tanCRNFn W tanpi_crNoFma.fn "tanpi_cr_nf_stage2" "mathri_tanpi_cr"
+  p := none
+  theorem_ := "Mathri.Pi.F64.NoFma.RowInst.tanpi_cr"
+  sound := tanCRNFn_spec T_ok d1TabCR_ok rows_ok tanpi_crNoFma.sound _ _
+  axiom_ := some "Mathri.TMD.tanpi_tmd, Mathri.TMD.pix_tmd"
+
+set_option compiler.extract_closed false in
+def tanpi_in : CertifiedPi64In where
+  which := .tan
+  fn := tanInNFn W IN.Inst.tanpi_inNoFma.fn "tanpi_in_nf_stage2" "mathri_tanpi_in"
+  theorem_ := "Mathri.Pi.F64.NoFma.RowInst.tanpi_in"
+  axiom_ := IN.Inst.inAxioms
+  sound := tanInNFn_spec T_ok d1TabCR_ok rows_ok IN.Inst.tanpi_inNoFma.sound _ _
 
 end Mathri.Pi.F64.NoFma.RowInst
