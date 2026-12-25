@@ -3,15 +3,17 @@ The faithful binary64 `log`, `log2` and `log10` (`p0`) on the kernel of the firs
 rounded functions (`Mathri.Log.lfCore`), without its rounding test:
 
     if x is positive and normal:  h, l  with h + l close to log_b x;  h + l
-    else slow(x)
+    else the special results, or slow(x) if x is subnormal and positive
 
-`slow` is a whole faithful function, called cold: the subnormal and the special inputs. No axiom.
+`slow` is a whole faithful function, called cold. The special inputs are in line: a cold function runs
+lane by lane in SPMD code. No axiom.
 -/
 module
 
 public import Mathri.Log.F64.CR.FastKer
 public import Mathri.Log.F64.CR.FastSpec
 public import Mathri.IR.Cold
+import Mathri.Log2.F64.Spec
 import Mathri.Log2.F64.P1.Spec
 import Mathri.F64.Exact
 import Mathri.F64.EFT
@@ -29,15 +31,18 @@ set_option exponentiation.threshold 2000
 noncomputable def lfP0F (e : Bool) (P : LFWords) (slow : Binary64 → Binary64) : Binary64 → Binary64 :=
   lq64G (fun x => (lfCore e P x).1 + (lfCore e P x).2) slow
 
-/-- The program, `g` its slow path, printed as the cold function `cold`. -/
+/-- The program, `g` its slow path on the positive subnormal inputs, printed as the cold function
+`cold`. -/
 def lfP0Fn (e : Bool) (P : LFWords) (g : Fn1D) (cold name : String) : Fn1D :=
   ⟨name, .ite (.expect (.ult (.isub (.bits64 (v# 0)) (.word wMinN)) (.word wNormW)) true)
-    (lfCoreIR e P (.add64 (v# 2) (v# 0))) (g.cold cold (v# 0))⟩
+    (lfCoreIR e P (.add64 (v# 2) (v# 0))) (l64ShellIR (g.cold cold (v# 1)))⟩
 
 theorem lfP0Fn_run (e : Bool) (P : LFWords) (g : Fn1D) (cold name : String) (x : Binary64) :
-    (lfP0Fn e P g cold name).run x = lfP0F e P g.run x := by
+    (lfP0Fn e P g cold name).run x = lfP0F e P (l64Shell g.run) x := by
+  have h := l64ShellIR_eval (main := g.cold cold (v# 1)) (mainF := g.run) (fun _ => rfl) x
+  unfold Exp.eval at h
   unfold lfP0Fn Fn1D.run Exp.eval lfP0F lq64G
-  simp only [Exp.evalP, lfCoreIR_eval, Env.get, decide_eq_true_eq]
+  simp only [Exp.evalP, lfCoreIR_eval, Env.get, decide_eq_true_eq, h]
   rfl
 
 /-- At `x = 1` the kernel gives `+0`, by the check of the correctly rounded function. -/
@@ -111,14 +116,14 @@ theorem lfP0Fn_spec {e : Bool} {P : LFWords} {L : ℝ} (hP : LFAll P L) (he : e 
       |val ((lfP0Fn e P g cold name).run x) - Real.log (val x) / L| ≤
         2 ^ (0 : ℤ) * ulp (Real.log (val x) / L)) ∧
       Log2SpecEnds64 (lfP0Fn e P g cold name).run := by
-  rw [show (lfP0Fn e P g cold name).run = lfP0F e P g.run from
+  rw [show (lfP0Fn e P g cold name).run = lfP0F e P (l64Shell g.run) from
     funext (lfP0Fn_run e P g cold name)]
-  refine ⟨fun x hx hpos => ?_, lq64G_ends _ hg.2⟩
+  refine ⟨fun x hx hpos => ?_, lq64G_ends _ (l64Shell_ends _)⟩
   unfold lfP0F lq64G
   split_ifs with hc
   · rw [zpow_zero, one_mul]
     exact lfP0_fast hP he hW h1 hx (lq64_cond hc).2
-  · exact hg.1 x hx hpos
+  · rw [l64Shell_pos _ hx hpos]; exact hg.1 x hx hpos
 
 /-- `lfP0Fn_spec` in base `e`. -/
 theorem lfP0Fn_log {P : LFWords} (hP : LFAll P 1) (hW : LFWidth P 1) (h1 : lfOneOK true P = true)

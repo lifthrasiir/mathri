@@ -7,12 +7,13 @@ correctly rounded functions (`Mathri.Log.lfCore`) and the neighbour test (`Mathr
       w  = 2^i·(1 - 2^-13) - cE·2^-53·v²       2^i half a unit of h
       lo = h + (l - w);  hi = h + (l + w)
       [lo, hi] if they are adjacent, with one sign and exponent, else slow(x)
-    else slow(x)
+    else the special results, or slow(x) if x is subnormal and positive
 
 The error of the kernel is at most `cE·2^-53·v² + 2^-70·|h|`, the width of `cr`'s rounding test. Its
 part in `v²`, which matters near `1`, is taken off `w`; the constant `2^-13` covers the rest. So the test
 fails on about `2^-12` of the inputs and those where `cr`'s would. `slow` is a whole interval version,
-called cold. The fast path needs no axiom; the exact results (`1`, the powers of the base) fail the
+called cold; the special inputs are in line, as a cold function runs lane by lane in SPMD code. The
+fast path needs no axiom; the exact results (`1`, the powers of the base) fail the
 test.
 -/
 module
@@ -21,6 +22,7 @@ public import Mathri.Log.F64.CR.FastKer
 public import Mathri.Log.F64.CR.FastSpec
 public import Mathri.F64.NbrIR
 public import Mathri.IR.Cold
+import Mathri.Log2.F64.Spec
 import Mathri.Log2.F64.P1.Spec
 import Mathri.F64.Exact
 import Mathri.F64.Bits
@@ -55,7 +57,22 @@ noncomputable def lfInQF (e : Bool) (P : LFWords) (slow : Binary64 → Binary64 
     nbrSelS (lfInEnds e P x) (slow x)
   else slow x
 
+/-- Off the positive normal numbers: `g` on the positive subnormal ones, else the special results. -/
+def lfInRest (g : Binary64 → Binary64 × Binary64) (x : Binary64) : Binary64 × Binary64 :=
+  if (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) - 1#64).toNat < (0x7fefffffffffffff#64).toNat then g x
+  else (l64Shell (fun x => x) x, l64Shell (fun x => x) x)
+
 /-! ## The program -/
+
+/-- `lfInRest`, on `[x]`, `g` printed as the cold function `cold`. -/
+def lfInRestIR (g : Fn1DI) (cold : String) : Exp [.f64] (.tup [.f64, .f64]) :=
+  .let_ (.bits64 (v# 0))
+    (.ite (.ult (.isub (v# 0) (.word 1#64)) (.word 0x7fefffffffffffff#64)) (g.cold cold (v# 1))
+      (.let_ (.ofBits64 (.ite (.ult (.and (v# 0) (.word 0x7fffffffffffffff#64)) (.word 1#64))
+          (.word 0xfff0000000000000#64)
+          (.ite (.eq (v# 0) (.word 0x7ff0000000000000#64)) (.word 0x7ff0000000000000#64)
+            (.word 0x7ff8000000000000#64))))
+        (.tcons (v# 0) (.tcons (v# 0) .tnil))))
 
 /-- The ends from `[l, v2, h, …]`, with `slow` in the context `[hi, lo, w, l, v2, h, …]`. -/
 def lfInEndIR (P : LFWords) {Γ : List Ty} (slow : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: Γ)
@@ -84,26 +101,38 @@ theorem lfInEndIR_eval (P : LFWords) {Γ : List Ty}
 /-- The program, `g` its slow path, printed as the cold function `cold`. -/
 def lfInQFn (e : Bool) (P : LFWords) (g : Fn1DI) (cold name : String) : Fn1DI :=
   ⟨name, .ite (.expect (.ult (.isub (.bits64 (v# 0)) (.word wMinN)) (.word wNormW)) true)
-    (lfCoreIR e P (lfInEndIR P (g.cold cold (v# 18)))) (g.cold cold (v# 0))⟩
+    (lfCoreIR e P (lfInEndIR P (g.cold cold (v# 18)))) (lfInRestIR g cold)⟩
 
 /-- For the kernel, which would unfold `p` in an `rfl`. -/
 private theorem pair_eta (p : Binary64 × Binary64) : ((p.1, p.2, ()).1, (p.1, p.2, ()).2.1) = p := rfl
 
+theorem lfInRestIR_eval (g : Fn1DI) (cold : String) (x : Binary64) :
+    (lfInRestIR g cold).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) =
+      ((lfInRest g.run x).1, (lfInRest g.run x).2, ()) := by
+  unfold lfInRestIR lfInRest l64Shell
+  simp only [Exp.evalP, Env.get, decide_eq_true_eq, Fn1DI.cold_eval]
+  split_ifs <;> rfl
+
+/-- The whole function: `lfInQF` with `lfInRest` where the fast path does not apply. -/
+noncomputable def lfInF (e : Bool) (P : LFWords) (g : Binary64 → Binary64 × Binary64) (x : Binary64) :
+    Binary64 × Binary64 :=
+  if (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) - wMinN).toNat < wNormW.toNat then lfInQF e P g x
+  else lfInRest g x
+
 theorem lfInQFn_run (e : Bool) (P : LFWords) (g : Fn1DI) (cold name : String) (x : Binary64) :
-    (lfInQFn e P g cold name).run x = lfInQF e P g.run x := by
+    (lfInQFn e P g cold name).run x = lfInF e P g.run x := by
   have h0 : (lfInQFn e P g cold name).run x =
       (((lfInQFn e P g cold name).body.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil)).1,
         ((lfInQFn e P g cold name).body.evalP (fun w => ExecFloat.Binary.ofNatBits w)
           (.cons x .nil)).2.1) := rfl
   rw [h0]
-  unfold lfInQFn lfInQF
+  unfold lfInQFn lfInF lfInQF
   simp only [Exp.evalP, lfCoreIR_eval, Env.get, decide_eq_true_eq]
   split_ifs with hc
   · rw [lfInEndIR_eval (z := g.run x) P _ _ _ _ (fun a b c => by
       rw [Fn1DI.cold_eval]; simp only [Exp.evalP, Env.get])]
     exact pair_eta _
-  · rw [Fn1DI.cold_eval]
-    simp only [Exp.evalP, Env.get]
+  · rw [lfInRestIR_eval]
 
 /-! ## The error -/
 
@@ -221,6 +250,15 @@ theorem lfInEnds_spec {e : Bool} {P : LFWords} {L : ℝ} (hP : LFAll P L) (he : 
   · rw [show val hd + val (l + w) - (val hd + val l + val w) = val (l + w) - (val l + val w) by ring]
     linarith only [r2, s2]
 
+/-- The test of a positive finite input. -/
+private theorem l64_pos_of_test {x : Binary64}
+    (h : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) - 1#64).toNat < (0x7fefffffffffffff#64).toNat) :
+    Fin64 x ∧ 0 < val x := by
+  have hb := (l64Test _ (toNatBits_lt64 x)).1 h
+  have hx : Fin64 x := (fin_iff_word64 x).2 (by omega)
+  obtain ⟨h1, -, h3, -⟩ := val_word_sign x hx
+  exact ⟨hx, lt_of_le_of_ne (h1 (by omega)) (h3 (by omega)).symm⟩
+
 set_option maxRecDepth 8000 in
 /-- **The interval version with the fast path encloses strictly**, given a slow path that does. -/
 theorem lfInQFn_spec {e : Bool} {P : LFWords} {L : ℝ} (hP : LFAll P L) (he : e = true → L = 1)
@@ -231,27 +269,31 @@ theorem lfInQFn_spec {e : Bool} {P : LFWords} {L : ℝ} (hP : LFAll P L) (he : e
     (∀ x : Binary64, Fin64 x → 0 < val x → EnclX ((lfInQFn e P g cold name).run x).1
       ((lfInQFn e P g cold name).run x).2 (Real.log (val x) / L)) ∧
       Log2SpecEnds64In (lfInQFn e P g cold name).run := by
-  rw [show (lfInQFn e P g cold name).run = lfInQF e P g.run from
+  rw [show (lfInQFn e P g cold name).run = lfInF e P g.run from
     funext (lfInQFn_run e P g cold name)]
-  obtain ⟨hg1, hz, hneg, hnan, hinf, hninf⟩ := hg
+  obtain ⟨hz, hneg, hnan, hinf, hninf⟩ := l64Shell_ends (fun x => x)
   have h0 : (0 : ℝ) < 2 ^ (-1022 : ℤ) := zpow_pos (by norm_num) _
-  have hs : ∀ x : Binary64, ¬ (Fin64 x ∧ 2 ^ (-1022 : ℤ) ≤ val x) → lfInQF e P g.run x = g.run x := by
+  have hs : ∀ x : Binary64, ¬ (Fin64 x ∧ 0 < val x) →
+      lfInF e P g.run x = (l64Shell (fun x => x) x, l64Shell (fun x => x) x) := by
     intro x hx
-    unfold lfInQF
-    rw [ite_eq_right_iff.2 (fun h => absurd (lq64_cond h) hx)]
+    unfold lfInF lfInRest
+    rw [ite_eq_right_iff.2 (fun h => absurd ⟨(lq64_cond h).1, h0.trans_le (lq64_cond h).2⟩ hx),
+      ite_eq_right_iff.2 (fun h => absurd (l64_pos_of_test h) hx)]
   refine ⟨fun x hx hpos => ?_, fun x hx h => ?_, fun x hx h => ?_, fun x hx => ?_, ?_, ?_⟩
-  · unfold lfInQF
+  · unfold lfInF lfInQF
     split_ifs with hc
-    · exact nbrSelS_enclX (lfInEnds_spec hP he hW h1 hx (lq64_cond hc).2) (hg1 x hx hpos)
-    · exact hg1 x hx hpos
-  · rw [hs x (fun hc => by linarith only [hc.2, h, h0])]; exact hz x hx h
-  · rw [hs x (fun hc => by linarith only [hc.2, h, h0])]; exact hneg x hx h
+    · exact nbrSelS_enclX (lfInEnds_spec hP he hW h1 hx (lq64_cond hc).2) (hg.1 x hx hpos)
+    · unfold lfInRest
+      rw [ite_eq_left ((l64Test _ (toNatBits_lt64 x)).2 (word_pos64 hx hpos))]
+      exact hg.1 x hx hpos
+  · rw [hs x (fun hc => by linarith only [hc.2, h]), hz x hx h]
+  · rw [hs x (fun hc => by linarith only [hc.2, h])]; exact ⟨hneg x hx h, hneg x hx h⟩
   · rw [hs x (fun hc => by
       have := Model.isFinite_eq_false_of_isNaN (x := ExecFloat.Binary.toModel x) hx
       exact Bool.false_ne_true (this.symm.trans hc.1))]
-    exact hnan x hx
-  · rw [hs _ (fun hc => absurd hc.1 (by decide))]; exact hinf
-  · rw [hs _ (fun hc => absurd hc.1 (by decide))]; exact hninf
+    exact ⟨hnan x hx, hnan x hx⟩
+  · rw [hs _ (fun hc => absurd hc.1 (by decide)), hinf]
+  · rw [hs _ (fun hc => absurd hc.1 (by decide))]; exact ⟨hninf, hninf⟩
 
 /-- `lfInQFn_spec` in base `e`. -/
 theorem lfInQFn_log {P : LFWords} (hP : LFAll P 1) (hW : LFWidth P 1) (h1 : lfInOneOK true P = true)
