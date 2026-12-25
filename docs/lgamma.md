@@ -92,6 +92,8 @@ The scan's output is the list between the markers, byte for byte (the audit comm
 
 `mathri_lgammaf_in` returns a strict enclosure `[lo, hi]` of `log |Γ(x)|` in every rounding mode (`LgammaSpec32In` in `Mathri/Lgamma/Spec.lean`; theorem `Mathri.Lgamma.lgInFn_spec` in [`Mathri/Lgamma/F32/IN/Spec.lean`](../Mathri/Lgamma/F32/IN/Spec.lean), instance in [`Mathri/Lgamma/F32/IN/Gen.lean`](../Mathri/Lgamma/F32/IN/Gen.lean)), with no axiom beyond that of `mathri_lgammaf_cr` (`Mathri.TMD.lgammaf_cell`) and no rounding-mode guard (`Mathri.Registry.anyModesIn`). It runs the paths of `mathri_lgammaf_cr`, whose error bound is proved in every mode, or the binary64 that `lgammaf_cr` lists for one of its 991 exceptions, and takes the binary32 ends of its binary64 in the caller's mode by `Mathri.F32.tail2IR` (one comparison and two selects): by the axiom, that binary64 lies strictly inside the cell of the 25-bit grid that holds the exact value, so its directed roundings are the exact value's. Every listed cell lies above 2<sup>-149</sup> (`lgNearBig`, decided by the kernel), and so does every unlisted result, by the absolute part of the bound or `lgam_rel_ge`. `1` and `2` give `[+0, +0]`; from `x = 0x1.895f1cp121` the ends are `[max finite, +∞]`; `±0`, the negative integers and `±∞` give `[+∞, +∞]`, NaN NaN.
 
+With FMA and to nearest `mathri_lgammaf_in` runs the kernel of [the cells of `_cr`](#the-cells-of-_cr-with-fma) and the neighbour test `Mathri.F32.nbrF32` (`K = 24·2^52 + 2^44`) where the kernel's value is above `2^-13` in magnitude (`Mathri/Lgamma/F32/IN/Quick.lean`, `lgQuickIn_spec`, in every mode); the program above, a cold function, takes the other inputs and the other modes, and is the FMA-free variant. The cells of `mathri_lgammaf_in` in the table are of the program before.
+
 ## The `p0` program
 
 A work version, which no public name runs: the same binary64 with the last rounding `Mathri.F32.rndBIR` (a binary32 at least as close to `y` as `RN(y)`, with no rounding-mode guard), so within an ulp of `l` wherever `|y - l| ≤ ulp(l)/2` (`Mathri.F32.faithful_of_le`). That holds for every input the axiom does not list (`y` and `l` then share a cell of the 25-bit grid, half an ulp wide) and for a listed input with `|l| ≥ 81/(2^27 - 32)` by its cell, where `lgB ≤ (32·|l| + 81)·2^-52 ≤ 2^-25·|l|`. The other listed inputs, near the zeros of `log |Γ|`, are its exceptions (44 of them, `Mathri/Lgamma/F32/P0/Exc.lean`). `Mathri.Lgamma.F32.P0.Gen.any` proves it within an ulp in every mode (`lgP0Fn_spec`, `Mathri/Lgamma/F32/P0/Spec.lean`); unlike `mathri_tgammaf_p0` it depends on the axiom `Mathri.TMD.lgammaf_cell`, as `mathri_exp2m1f_p0` does on its own.
@@ -120,11 +122,26 @@ On an Apple M4, `|x| ≤ π/2`, measured as in [timings.md](timings.md), latency
 | `mathri_lgamma_p0_x4` | 317 / 64.5<br>(474 / 107) | 414 / 101<br>(569 / 139) | 414 / 101<br>(569 / 139) | 414 / 101<br>(570 / 139) |
 | `mathri_lgamma_p0_x8` | 492 / 59.4<br>(853 / 103) | 595 / 72.9<br>(957 / 118) | 595 / 72.9<br>(958 / 118) | 595 / 72.8<br>(959 / 118) |
 
+The cells of `mathri_lgamma_*` are of the programs before [the quick kernel](#the-quick-kernel); they have not been measured again on the M4.
+
 `mathri_lgamma_cr` is [correctly rounded](#correct-rounding-binary64) and `mathri_lgamma_in` a [strict enclosure](#interval-version-binary64), both on the axiom `Mathri.TMD.lgamma_tmd`.
 
-## The `p0` program
+## The quick kernel
 
-The scalar `mathri_lgamma_p0` runs `mathri_lgamma_cr`, which is faster in scalar code on the M4 and on Zen 5; its SPMD versions run the `p0` program, which is faster there (`rungAt` in `Mathri.Registry.lgamma`). The `p0` program (`Mathri.Lgamma.F64.P0.Gen`, the shell `lgIR` in `Mathri/Lgamma/F64/Fn.lean`) is faithful in round-to-nearest with no axiom, with FMA and without (the products of `Mathri.Pow.pdTP` and `pdMA` in their FMA-free forms); outside round-to-nearest it runs behind the rounding-mode guard. It shares the cells, the products and Stirling's series of the binary64 `tgamma` and the logarithm kernel of `log2_cr` (`Mathri.Log2.l64KerN`, times `log 2` in double-double: `Mathri.Lgamma.lnK`). Its paths, by `x`:
+On `-51/32 ≤ x < 77/32` `_cr`, `_in` and `_p0` run the reduction of [`tgamma`'s](tgamma.md#the-quick-kernel), `log |Γ(x)| = log Γ(y) - log |D + Dl|`, and out of it one cold C function, the program for every input of [Correct rounding](#correct-rounding-binary64) (`_in`: of [Interval version](#interval-version-binary64)).
+
+- **The table** (`lgT` in `Mathri/Lgamma/F64/QuickData.lean`, [`tools/gen_gammaq.py`](../tools/gen_gammaq.py)): 64 rows of 16 words, a cell of `log Γ(y)` of width `1/32` and degree 10 as in `tgT`, a bound `E_i` of the kernel's error, here absolute, and a threshold `t_i ≥ 2^56·E_i`; certified as `tgT` is (`Mathri.Lgamma.F64.QuickOK.ok`).
+- **The logarithm** (`Mathri/Lgamma/F64/QuickLn.lean`, `qLn`): the 256-entry table of the program for every input, `W = m·R - 1` exactly, a polynomial to `W^10` by Estrin's scheme, the high parts summed by two 2Sums: within `2^-66` absolutely on `2^-60 ≤ |D| ≤ 4` (`qLn_spec`).
+- **The kernel** (`Mathri/Lgamma/F64/Quick.lean`): the cell less the logarithm by a 2Sum: `q + o` within `E_i` of `log |Γ(x)|`, `E_i` from `2^-59.4` at `y = 13/32` to `2^-62.8` at the other end (`lgQK_spec`).
+- **`_cr`** (`lgQCr_spec` in `QuickFn.lean`): `q + (o - E_i)` and `q + (o + E_i)` have the same word; or cold. The bound is absolute, so the test fails oftener as `log |Γ(x)|` gets small, and always at `1` and `2`, whose `+0` the cold program returns.
+- **`_in`** (`lgQIn_spec`): for `|q| > t_i`, the ends `q + (o ∓ w)`, `w` half an ulp of `q` less `E_i`, when they are neighbours; or cold.
+- **`_p0`** (`lgQP0_spec`): `q + o` for `|q| > t_i`; or cold.
+
+The cold function is `_cr`'s for `_p0` too, so that it rests on its axiom; [`P0.GenFree`](#the-program-with-no-axiom) has none.
+
+## The program with no axiom
+
+`Mathri.Lgamma.F64.P0.GenFree` (the shell `lgIR` in `Mathri/Lgamma/F64/Fn.lean`) is faithful in round-to-nearest with no axiom, with FMA and without. It was `mathri_lgamma_p0` before the quick kernel, and is no longer printed as C. It shares the cells, the products and Stirling's series of the binary64 `tgamma` and the logarithm kernel of `log2_cr` (`Mathri.Log2.l64KerN`, times `log 2` in double-double: `Mathri.Lgamma.lnK`). Its paths, by `x`:
 
     |x| < 2^-56:            -log |x|
     -17.5 < x < 8.5:        n = round(x), t = x - n; a zero cell near a zero of log |Γ|, else
@@ -142,13 +159,13 @@ The scalar `mathri_lgamma_p0` runs `mathri_lgamma_cr`, which is faster in scalar
 
 `±0` and the negative integers give `+∞` (divide-by-zero), `1` and `2` give `+0`, `±∞` give `+∞`, NaN gives NaN (ISO C Annex F, F.10.5.3; the integer test is `Mathri.Pow.yNotIntD` on the magnitude word). `Mathri.Lgamma.lgW_spec` (`Mathri/Lgamma/F64/P0/Spec.lean`) proves `LgammaSpec64 _ 0`: within an ulp of `log |Γ(x)|` on every input without a pole, or `+∞` where a value within an ulp of it lies past the largest finite binary64 (`Mathri.F64.Close64`), and the ends. `#print axioms` gives Lean's three.
 
-The C (`impl/lgamma_p0.c`) has the static functions `lgamma_mid`, `lgamma_pos`, `lgamma_neg` and `lgamma_tiny` (`_nofma` without FMA). The largest stack frame is 3184 bytes (`mathri_impl_lgamma_p0_x8` without FMA), on an Apple M4. The tests (`tests/random_cm64.c`, `-DMATHRI_TEST_LGAMMA`, against CORE-MATH's `cr_lgamma` and MPFR's `mpfr_lgamma`) add inputs around the paths' bounds and within 50 ulp of each zero above; the largest error found is 0.557 ulp.
+The tests (`tests/random_cm64.c`, `-DMATHRI_TEST_LGAMMA`, against CORE-MATH's `cr_lgamma` and MPFR's `mpfr_lgamma`) add inputs around the paths' bounds and within 50 ulp of each zero above; the largest error found is 0.557 ulp.
 
 ## Correct rounding (binary64)
 
 `mathri_lgamma_cr` is `log |Γ(x)|` correctly rounded to nearest-even (`LgammaSpec64CR` in `Mathri/Lgamma/Spec.lean`), with the special values of `p0`, and `+∞` above `0x1.754d9278b51a7p+1014`, where `log Γ(x) > 2^1024`. The theorems are `Mathri.Lgamma.F64.CR.Gen.cr` and `crNoFma`, on the axiom `Mathri.TMD.lgamma_tmd`. Neither program has a `fail` node, so no run fails (`CertifiedLgammaCR.noFail`).
 
-The program (`Mathri/Lgamma/F64/CR/Fn.lean`) returns the special values, then runs a fast path in double-doubles with Ziv's test, and an integer accurate path, called cold, where the test fails.
+Behind [the quick kernel](#the-quick-kernel), the program for every input (`Mathri/Lgamma/F64/CR/Fn.lean`) returns the special values, then runs a fast path in double-doubles with Ziv's test, and an integer accurate path, called cold, where the test fails.
 
 **The fast path** (`Fast.lean`, `FastPDef.lean`) computes `h + l ≈ log |Γ(x)|`, within `2^-66·|log |Γ(x)||` (in a zero cell plus `2^-73·|a₀|`, `a₀ = log |Γ(c)|`), and rounds it when `RN(h + (l - e))` and `RN(h + (l + e))` agree for `e = |h|·2^-65` (in a zero cell `|h|·2^-65 + |a₀|·2^-72`):
 
@@ -170,7 +187,7 @@ The kernels (`FastKer.lean`) are 33 cells of `log Γ(1 + t)` of degree 12 with d
 
 ## Interval version (binary64)
 
-`mathri_lgamma_in` returns a strict enclosure `[lo, hi]` of `log |Γ(x)|` (`LgammaSpec64In`; `Mathri.Lgamma.F64.IN.Gen.lgamma_in` and `lgamma_inNoFma`, on the same axiom, proved in `Mathri/Lgamma/F64/IN/Spec.lean`), and never fails (`lgInW_nofail`). `1` and `2` give `[+0, +0]`, the poles and `±∞` `[+∞, +∞]`, NaN NaN, and `x` above the overflow threshold `[max finite, +∞]`. It is the program of `_cr` with the fast path's test replaced by one that the whole interval `h + l ± e` lies between two neighbouring binary64s, and the accurate path's cell giving both ends (`Mathri.F64.cellInW`).
+`mathri_lgamma_in` returns a strict enclosure `[lo, hi]` of `log |Γ(x)|` (`LgammaSpec64In`; `Mathri.Lgamma.F64.IN.Gen.lgamma_in` and `lgamma_inNoFma`, on the same axiom, proved in `Mathri/Lgamma/F64/IN/Spec.lean`), and never fails (`lgInW_nofail`). `1` and `2` give `[+0, +0]`, the poles and `±∞` `[+∞, +∞]`, NaN NaN, and `x` above the overflow threshold `[max finite, +∞]`. Behind [the quick kernel](#the-quick-kernel), it is the program of `_cr` for every input with the fast path's test replaced by one that the whole interval `h + l ± e` lies between two neighbouring binary64s, and the accurate path's cell giving both ends (`Mathri.F64.cellInW`).
 
 **Directed modes.** In round-down, round-up and round-toward-zero `mathri_lgamma_cr` returns the end of `mathri_lgamma_in` the mode selects (`Mathri.Dir64` in `Mathri.Registry.dirs64`), with the overflow flag above `0x1.754d9278b51a7p+1014` (`MathriEmit.dirOverflow`).
 
