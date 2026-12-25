@@ -1,11 +1,11 @@
 /-
 `mathri_hypotf_p20`, the binary32 `hypot` within `2^20` ulp (`Mathri.Hypot.F32.hypotfP20_spec`):
-`α·max(|x|, |y|) + β·min(|x|, |y|)` in binary64 (`Mathri.Hypot.F32.abK`) inside the shell of
+`α·max(|x|, |y|) + β·min(|x|, |y|)` in binary32 (`Mathri.Hypot.F32.abK`) inside the shell of
 `Mathri.Hypot.F32.Fn`.
 -/
 module
 
-public import Mathri.Hypot.F32.P20.Spec
+public import Mathri.Hypot.F32.P20.Fn
 
 @[expose] public section
 
@@ -21,15 +21,12 @@ def kerIR : Exp KCtx .f32 :=
   (.let_ (.abs (v# 3))
   -- c: [c, b, a, …]
   (.let_ (.lt (v# 1) (v# 0))
-    (.rnd (.add64
-      (.mul64 (.f64 wAlpha)
-        (.ext (.ite (v# 0) (v# 1) (v# 2))))
-      (.mul64 (.f64 wBeta)
-        (.ext (.ite (v# 0) (v# 2) (v# 1))))))))
+    (.add (.mul (.f32 wAlphaF) (.ite (v# 0) (v# 1) (v# 2)))
+      (.mul (.f32 wBetaF) (.ite (v# 0) (v# 2) (v# 1))))))
 
 private theorem kerIR_eval (x y : Binary32) :
     kerIR.evalP (fun w => ExecFloat.Binary.ofNatBits w)
-      (.cons (wAbs y) (.cons (wAbs x) (.cons y (.cons x .nil)))) = rndF (abK x y) := by
+      (.cons (wAbs y) (.cons (wAbs x) (.cons y (.cons x .nil)))) = abK x y := by
   rfl
 
 /-- The program. -/

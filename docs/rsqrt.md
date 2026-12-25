@@ -6,7 +6,7 @@ every `x < 0` (`-∞` included) and NaN give NaN (invalid). No input overflows o
 
 ## Timings
 
-On an Apple M4, measured as in [timings.md](timings.md) on `|x|` for the `|x| ≤ π/2` inputs of the other functions, latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ). The `_cr` rows with FMA are of the program that `mathri_rsqrt_cr_int` runs now, before the present `mathri_rsqrt_cr` (below), which has not been measured on the M4.
+On an Apple M4, measured as in [timings.md](timings.md) on `|x|` for the `|x| ≤ π/2` inputs of the other functions, latency / throughput in core cycles. Each Mathri cell gives the program with FMA and, in parentheses, its FMA-free variant (— where that build has none), each library's cell its only timing: in round-to-nearest (RN), round-down (RD), round-up (RU) and round-toward-zero (RZ). The `_cr` rows with FMA are of the program that `mathri_rsqrt_cr_int` runs now, before the present `mathri_rsqrt_cr` (below), which has not been measured on the M4. **To be measured again**: with FMA, `_in` and its SPMD versions; with FMA and without, `_p2` and its SPMD versions in round-to-nearest.
 
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
@@ -39,6 +39,21 @@ The present `mathri_rsqrt_cr` with FMA beside the program before it (`mathri_rsq
 | `mathri_rsqrt_cr_x4` | 18.9 / 1.91 | 14.0 / 1.82 |
 | `mathri_rsqrt_cr_int_x8` | 60.7 / 4.49 | 49.1 / 4.45 |
 | `mathri_rsqrt_cr_x8` | 29.1 / 1.80 | 20.8 / 1.69 |
+
+### The tiers and `_in` on a cloud x86 machine
+
+The present programs beside those they replaced under the same names, in round-to-nearest, **nanoseconds** (not cycles), latency / throughput, before → now: a shared virtual machine (Intel Xeon at 2.10 GHz with AVX-512, no cycle counter), `-O3 -march=native`, a loop like that of `tools/bench_table.sh` over `0 < x ≤ π/2`, the minimum of 21 runs. Compare them with each other only.
+
+| Function | Program before | GCC 13.3 | Clang 18.1 |
+|---|---|---|---|
+| `mathri_rsqrt_p2` | `1/√x` | 10.0 / 2.50 → 7.37 / 2.66 | 10.2 / 2.50 → 7.52 / 2.59 |
+| `mathri_rsqrt_p2_x2` | `1/√x` | 9.50 / 1.25 → 7.50 / 1.32 | 9.50 / 1.25 → 6.89 / 1.38 |
+| `mathri_rsqrt_p2_x4` | `1/√x` | 11.1 / 1.25 → 8.80 / 1.25 | 11.4 / 1.25 → 8.82 / 1.25 |
+| `mathri_rsqrt_p2_x8` | `1/√x` | 18.8 / 1.35 → 16.4 / 1.35 | 18.8 / 1.35 → 16.4 / 1.35 |
+| `mathri_rsqrt_in` | the integer program | 18.4 / 6.32 → 12.0 / 3.20 | 18.7 / 6.58 → 11.3 / 3.34 |
+| `mathri_rsqrt_in_x2` | the integer program | 33.4 / 9.28 → 12.3 / 3.58 | 34.9 / 9.72 → 12.5 / 1.79 |
+| `mathri_rsqrt_in_x4` | the integer program | 35.2 / 5.45 → 13.9 / 1.86 | 36.9 / 5.04 → 14.2 / 1.29 |
+| `mathri_rsqrt_in_x8` | the integer program | 43.8 / 3.16 → 22.2 / 1.29 | 46.8 / 3.30 → 23.4 / 1.36 |
 
 ## `mathri_rsqrt_cr` with FMA
 
@@ -85,7 +100,11 @@ side wherever `|fr| ≥ 256`. No table, no FMA, no `__int128`.
 
 ## `mathri_rsqrt_p2`: a square root and a division
 
-`mathri_rsqrt_p2` (`Mathri/Rsqrt/F64/P2/Fn.lean`, proof `Spec.lean`) is `1.0/sqrt(x)` on the finite
+On `2^-900 ≤ x < 2^1000`, `mathri_rsqrt_p2` (`Mathri/Rsqrt/F64/P2/Quick.lean`) is `√x·(1/x)`: the root and
+the division run side by side, where in `1/√x` the division waits for the root. Its three roundings leave it within
+`3.2·2^-53/√x` (`fast_err`), below 4 ulp. On the other `x` it calls `1.0/sqrt(x)` cold.
+
+That program (`Mathri/Rsqrt/F64/P2/Fn.lean`, proof `Spec.lean`) is written for every finite
 positive `x`, inside the shell of `Mathri/Rsqrt/F64/Shell.lean` (the ends of `_cr`). The square
 root and the quotient each are within `u = 2^-53` relatively, so the result is within `4u/√x` of
 `1/√x` (`Mathri.Rsqrt.chain_err`, shared with `rsqrtf_p2`), that is within `2^2` ulp, since
@@ -128,7 +147,15 @@ round-to-nearest. The proofs use no table-maker's-dilemma axiom. That of the int
 
 ## `mathri_rsqrt_in`
 
-`mathri_rsqrt_in` (`Mathri/Rsqrt/F64/IN/Fn.lean`) runs the same program up to the point `b`, the
+With FMA and in round-to-nearest, on `2^-900 ≤ x < 2^1000`, `mathri_rsqrt_in`
+(`Mathri/Rsqrt/F64/IN/Quick.lean`) runs the kernel of `mathri_rsqrt_cr`, down to `p` and `tl`, and rounds twice:
+`lo = p + (tl - w)` and `hi = p + (tl + w)`, `w` half a unit of the binade of `p` less a `2^-43`rd part. If the two are
+neighbours in one binade, they enclose `1/√x` strictly, since `p + tl` is within `2^-101/√x` (`Mathri.F64.NbrS`).
+Otherwise, on the exact results (`x = 4^k`) and about one other input in `2^42`, and on the other `x`, it calls the
+program below cold.
+
+That program, which also runs in the other modes and without FMA (`Mathri/Rsqrt/F64/IN/Fn.lean`), is the integer
+program of `mathri_rsqrt_cr` up to the point `b`, the
 side and the scale, and replaces the last rounded addition by the end words of the cell of the
 54-bit grid that holds `1/√x` (`Mathri.F64.cellPtIn`, shared with `mathri_cbrt_in`,
 [cbrt.md](cbrt.md)); side `0` gives `[v, v]`. `+0` gives `[+∞, +∞]`, `-0` `[-∞, -∞]`, `+∞`
