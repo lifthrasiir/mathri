@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Set up a fresh Linux machine to check the proofs and run the tests: Lean (elan), Mathlib's build
-# cache, MPFR, and .venv with mpmath, gmpy2 and python-flint. About 3 minutes. Then:
+# cache, MPFR, and .venv with mpmath, gmpy2 and python-flint. About 3 minutes, and then FloatLib's build, 15 on
+# 4 cores. Then:
 #
 #     export PATH=$HOME/.elan/bin:$PATH
 #     tools/buildpar.py --budget 20 --jobs 5 --root Mathri.X
@@ -16,6 +17,10 @@ lake exe cache get >/dev/null &
 [ -x .venv/bin/python ] || python3 -m venv .venv
 .venv/bin/pip install -q mpmath gmpy2 numpy python-flint
 wait %1
+# FloatLib by one Lake first: the Lakes that tools/buildpar.py runs side by side would build it
+# together, each writing the others' files
+grep -rhoE '^(public |meta |private )*import FloatLib\.\S+' Mathri MathriEmit.lean tests/*.lean |
+  awk '{print $NF}' | sort -u | xargs lake build --quiet
 python3 - <<'P'
 import sys
 sys.path.insert(0, 'tools')
