@@ -64,10 +64,10 @@ private theorem exists_part {s q : ℕ} (hq : 0 < q) {h : ℝ} (hr : |h| ≤ (q 
     · rw [le_div_iff₀ hs0]; linarith only [Nat.lt_floor_add_one ((h * 2 ^ s + q) / 2)]
 
 /-- **A cell**: the computed value is within `ρ·erfc (c + h)`. -/
-theorem CellR.spec {C : CellR} {c r ρ : ℚ} {t : Tr} {ws : List ℕ} {s q : ℕ} (htay : C.tay c r = true)
+theorem CellR.spec (f : Bool) {C : CellR} {c r ρ : ℚ} {t : Tr} {ws : List ℕ} {s q : ℕ} (htay : C.tay c r = true)
     (hok : C.part t ws r ρ s q = true) (ht : ∀ h : ℝ, t.real h (ws.map dq32) = pv (ws.map dq32) h)
     {h : Binary32} (hf : Fin32 h) (hr : |val h| ≤ r) :
-    Fin32 (t.flt32 h ws) ∧ |val (t.flt32 h ws) - erfc (c + val h)| ≤ ρ * erfc (c + val h) := by
+    Fin32 (t.flt32 f h ws) ∧ |val (t.flt32 f h ws) - erfc (c + val h)| ≤ ρ * erfc (c + val h) := by
   simp only [CellR.tay, Bool.and_eq_true, decide_eq_true_eq] at htay
   obtain ⟨hU, hT⟩ := htay
   simp only [CellR.part, Bool.and_eq_true, decide_eq_true_eq] at hok
@@ -90,7 +90,7 @@ theorem CellR.spec {C : CellR} {c r ρ : ℚ} {t : Tr} {ws : List ℕ} {s q : �
     linarith only [(abs_le.1 hS).1, h1]
   -- the scheme
   obtain ⟨n1, n2⟩ := abs_le.1 hr
-  obtain ⟨yf, -, -, ye⟩ := Tr.spec32 hf (by push_cast; exact n1) n2 (getD_dq32 hfin) t hTok
+  obtain ⟨yf, -, -, ye⟩ := Tr.spec32 f hf (by push_cast; exact n1) n2 (getD_dq32 hfin) t hTok
   rw [ht] at ye
   obtain ⟨T, hT', t1, t2⟩ := exists_part (s := s) hq (h := val h) (by
     rw [hrq] at hr; push_cast at hr; exact hr)
@@ -99,8 +99,8 @@ theorem CellR.spec {C : CellR} {c r ρ : ℚ} {t : Tr} {ws : List ℕ} {s q : �
   simp only [pv_cons, pv_nil, mul_zero, add_zero] at hD
   push_cast at hD
   refine ⟨yf, ?_⟩
-  have e : val (t.flt32 h ws) - erfc (c + val h) =
-      (val (t.flt32 h ws) - pv (ws.map dq32) (val h)) + (pv (ws.map dq32) (val h) + -1 + pv C.pol (val h)) +
+  have e : val (t.flt32 f h ws) - erfc (c + val h) =
+      (val (t.flt32 f h ws) - pv (ws.map dq32) (val h)) + (pv (ws.map dq32) (val h) + -1 + pv C.pol (val h)) +
         -(pv C.pol (val h) - erf (c + val h)) := by unfold erfc; ring
   rw [e]
   refine (abs_add_three _ _ _).trans ?_

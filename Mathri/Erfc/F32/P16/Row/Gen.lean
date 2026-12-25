@@ -27,12 +27,12 @@ def slow : Mathri.IR.Fn1 := erfcfShellFn P16.Gen.fn "erfcf_p16_full" "erfcf_p16_
 
 /-- `mathri_erfcf_p16`, `2^16` ulp in round-to-nearest. -/
 def p16 : CertifiedErfcf where
-  fn := erfcfSqFn Data.T 775 slow "erfcf_p16_shell" "mathri_erfcf_p16"
+  fn := erfcfSqFn true Data.T 775 slow "erfcf_p16_shell" "mathri_erfcf_p16"
   p := 16
   theorem_ := "Mathri.Erfc.F32.P16.Row.Gen.p16"
   sound := by
-    rw [show (erfcfSqFn Data.T 775 slow "erfcf_p16_shell" "mathri_erfcf_p16").run = _ from
-      funext (erfcfSqFn_run Data.T (by norm_num) _ _ _)]
+    rw [show (erfcfSqFn true Data.T 775 slow "erfcf_p16_shell" "mathri_erfcf_p16").run = _ from
+      funext (erfcfSqFn_run true Data.T (by norm_num) _ _ _)]
     exact erfcfSq_spec Cert.ok (erfcfShellFn_ulp (p := 16) P16.Gen.p16.sound _ _)
 
 /-- `p16`, with `mathri_erfcf_cr` outside round-to-nearest, keeps its promise in every mode. -/

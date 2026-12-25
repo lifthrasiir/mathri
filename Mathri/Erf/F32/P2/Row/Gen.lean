@@ -167,26 +167,27 @@ set_option maxRecDepth 100000 in
 theorem zero : zero32OK 0x3f906eba 0xbec0753f 5 60 16 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem ok : ErffRowOK Data.T Tr.cub 4 (1 / 4194304) 2 where
+/-- The checks, for the form with FMA and the one without. -/
+theorem ok (f : Bool) : ErffRowOK f Data.T Tr.cub 4 (1 / 4194304) 2 where
   real := fun h _ hl => Tr.cub_real h (by simpa using hl)
   cells := cells
   zero := fun h hf h0 h1 => by
     rw [row0]
-    obtain ⟨k1, k2⟩ := cub0_spec zero hf h0 h1
+    obtain ⟨k1, k2⟩ := cub0_spec f zero hf h0 h1
     exact ⟨k1, k2.trans (le_of_eq (by norm_num))⟩
-  zeros := by decide +kernel
+  zeros := by cases f <;> decide +kernel
   nonneg := by norm_num
   bound := by norm_num
   two := by norm_num
 
 /-- `mathri_erff_p2`, `2^2` ulp in round-to-nearest. -/
 def p2 : CertifiedErff where
-  fn := erffCubFn Data.T "mathri_erff_p2"
+  fn := erffCubFn true Data.T "mathri_erff_p2"
   p := 2
   theorem_ := "Mathri.Erf.F32.P2.Row.Gen.p2"
   sound := by
-    rw [show (erffCubFn Data.T "mathri_erff_p2").run = _ from funext (erffCubFn_run Data.T _)]
-    exact erffRow_spec ok
+    rw [show (erffCubFn true Data.T "mathri_erff_p2").run = _ from funext (erffCubFn_run true Data.T _)]
+    exact erffRow_spec (ok true)
 
 /-- `p2`, with `mathri_erff_cr` outside round-to-nearest, keeps its promise in every mode. -/
 theorem p2_any (m : Mathri.IR.Mode) :

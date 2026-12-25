@@ -65,11 +65,11 @@ theorem ec_sign (x : Binary64) :
       rw [hs]; rfl
 
 /-- A row on the reduced argument. -/
-private theorem ec_row {ws : List ℕ} {wc j : ℕ} {C : RowC} {F : RowF} {σ : ℚ} {w : ℕ} {a : Binary64} {v : ℝ}
+private theorem ec_row (f : Bool) {ws : List ℕ} {wc j : ℕ} {C : RowC} {F : RowF} {σ : ℚ} {w : ℕ} {a : Binary64} {v : ℝ}
     (hp : polyOK j ws C = true) (hk : rowOK 1 σ ws wc C.s0 C.eP F = true) (hσ : σ = 1 ∨ σ = -1)
     (hw : decodes w σ = true) (fa : Fin64 a) (a0 : 1 / 2 ^ 60 ≤ val a) (hd : |val a - j / 16| ≤ 1 / 32)
     (fz : Fin64 (rwZ a)) (vz : val (rwZ a) = val a - j / 16) (hv : v = 1 + σ * erf (val a)) :
-    RowVal (rowKer ws (rwZ a) (f64w w * rwZ a)) wc v := by
+    RowVal (rowKerF f ws (rwZ a) (f64w w * rwZ a)) wc v := by
   obtain ⟨fw, vw⟩ := of_decodes hw
   change val (f64w w) = _ at vw
   have hσr : (σ : ℝ) = 1 ∨ (σ : ℝ) = -1 := by
@@ -83,7 +83,7 @@ private theorem ec_row {ws : List ℕ} {wc j : ℕ} {C : RowC} {F : RowF} {σ : 
     exact hd.trans (by norm_num))
   have hg : ∃ k : ℤ, val (rwZ a) * 2 ^ 112 = k := by
     rw [vz]; exact row_grid (onGrid_val fa) (by rw [abs_of_nonneg (le_trans (by positivity) a0)]; exact a0) j
-  refine rowOK_val hp hk hσ fz (by rw [vz]; exact hd) hg fm (by rw [mul_exact fm gz, vw]) (f := v)
+  refine rowOK_val f hp hk hσ fz (by rw [vz]; exact hd) hg fm (by rw [mul_exact fm gz, vw]) (f := v)
     (by rw [hv, vz]; push_cast; congr 3; ring) ?_
   have h1 := FloatLib.Numerics.erf_lt_one (val a)
   have h2 := FloatLib.Numerics.erf_lt_one (-val a)
@@ -92,10 +92,10 @@ private theorem ec_row {ws : List ℕ} {wc j : ℕ} {C : RowC} {F : RowF} {σ : 
   rcases hσr with h | h <;> rw [h] <;> constructor <;> linarith only [h1, h2]
 
 /-- **The kernel's value** of `erfc x` on the range of the rows. -/
-theorem erfcRow_val {T : List (BitVec 64)} (h : ErfcRowOK T) {x : Binary64}
+theorem erfcRow_val (f : Bool) {T : List (BitVec 64)} (h : ErfcRowOK T) {x : Binary64}
     (hr : (absW x - BitVec.ofNat 64 rcLo).toNat <
       (BitVec.ofNat 64 rcP + (rcM x &&& BitVec.ofNat 64 rcD)).toNat) :
-    Fin64 x ∧ val x ≠ 0 ∧ RowVal (erfcRowK T x (f64w (absW x).toNat))
+    Fin64 x ∧ val x ≠ 0 ∧ RowVal (erfcRowK f T x (f64w (absW x).toNat))
       (rwAt T (rcR x (rwJ (f64w (absW x).toNat) <<< 4)) 12) (erfc (val x)) := by
   have e0 : wordAbs rcLo = 1 / 2 ^ 60 := by unfold wordAbs rcLo; norm_num
   have eP : wordAbs 0x4000400000000000 = 65 / 32 := by unfold wordAbs; norm_num
@@ -122,7 +122,7 @@ theorem erfcRow_val {T : List (BitVec 64)} (h : ErfcRowOK T) {x : Binary64}
       · exact h3
       · rw [h3] at h1; push_cast at h1; linarith only [h1, a1]
     obtain ⟨C, F, hp, hk⟩ := h.pos j hj33
-    exact ec_row hp hk (Or.inr rfl) (by decide +kernel) fa a0 hd fz vz
+    exact ec_row f hp hk (Or.inr rfl) (by decide +kernel) fa a0 hd fz vz
       (by rw [va]; push_cast; unfold erfc; ring)
   · obtain ⟨hx, fa, va, a0, a1⟩ := row_range (hi := 0x4017e00000000000) lo (by unfold rcLo; norm_num)
       (by norm_num) (show _ < 0x4017e00000000000 - rcLo from hr)
@@ -140,7 +140,7 @@ theorem erfcRow_val {T : List (BitVec 64)} (h : ErfcRowOK T) {x : Binary64}
       have : (j : ℝ) < 96 := by linarith only [h1, a1]
       exact_mod_cast this
     obtain ⟨C, F, hp, hk⟩ := h.neg j hj96
-    exact ec_row hp hk (Or.inl rfl) (by decide +kernel) fa a0 hd fz vz
+    exact ec_row f hp hk (Or.inl rfl) (by decide +kernel) fa a0 hd fz vz
       (by rw [va, erf_neg]; push_cast; unfold erfc; ring)
 
 end Mathri.Erfc

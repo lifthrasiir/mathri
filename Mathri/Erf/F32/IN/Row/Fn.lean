@@ -38,20 +38,20 @@ def estInF (W : EstW) (c : Binary32 → Prop) [DecidablePred c] (g : Binary32 �
 
 /-- The body to nearest, from the words `M` of the addend and `I` of the first cell; `c` is the test on
 `[i, s, x]`. -/
-def estInBody (M I : ℕ) (T : List (BitVec 64)) (c : Exp [.u32, .f32, .f32] .bool) (g : Fn1I)
+def estInBody (f : Bool) (M I : ℕ) (T : List (BitVec 64)) (c : Exp [.u32, .f32, .f32] .bool) (g : Fn1I)
     (slow : String) : Exp [.f32] (.tup [.f32, .f32]) :=
   .let_ (.add (v# 0) (.f32 M)) <|
   .let_ (.isub (.bits (v# 0)) (.word (BitVec.ofNat 32 I))) <|
   .ite (.expect c true)
     (.let_ (.ext (.sub (v# 2) (.sub (v# 1) (.f32 M)))) <|
-     .let_ (estIR T) <|
+     .let_ (estIR f T) <|
      -- [y, h, i, s, x], then [hi, lo, w, y, h, i, s, x]
      nbrF32IR wNbrF .zero (dirCallI g slow (v# 7)))
     (dirCallI g slow (v# 2))
 
 /-- The program: to nearest the cells, in the other modes `g`. -/
 def estInFn (W : EstW) (c : Exp [.u32, .f32, .f32] .bool) (g : Fn1I) (slow name : String) : Fn1I :=
-  dualInFn name ⟨name, estInBody (magW W.k) (magW W.k - W.J) W.T c g slow⟩
+  dualInFn name ⟨name, estInBody W.f (magW W.k) (magW W.k - W.J) W.T c g slow⟩
     ⟨name, dirCallI g slow (v# 0)⟩
 
 theorem estInBody_run (W : EstW) {ce : Exp [.u32, .f32, .f32] .bool} {c : Binary32 → Prop}
@@ -59,7 +59,7 @@ theorem estInBody_run (W : EstW) {ce : Exp [.u32, .f32, .f32] .bool} {c : Binary
     (hc : ce.evalP (fun w => ExecFloat.Binary.ofNatBits w)
       (Env.cons (t := .u32) (magI W.k W.J x) (Env.cons (t := .f32) (magS W.k x)
         (Env.cons (t := .f32) x .nil))) = decide (c x)) :
-    Fn1I.run ⟨name, estInBody (magW W.k) (magW W.k - W.J) W.T ce g slow⟩ x = estInF W c g.run x := by
+    Fn1I.run ⟨name, estInBody W.f (magW W.k) (magW W.k - W.J) W.T ce g slow⟩ x = estInF W c g.run x := by
   have hs : ∀ (Γ : List Ty) (v : Var Γ .f32) (ρ : Env Γ), ρ.get v = x →
       (dirCallI g slow (.var v)).evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ =
         ((g.run x).1, (g.run x).2, ()) := fun Γ v ρ h => by subst h; rfl
@@ -68,15 +68,15 @@ theorem estInBody_run (W : EstW) {ce : Exp [.u32, .f32, .f32] .bool} {c : Binary
     (Env.cons (t := .f64) (estKer W x) (Env.cons (t := .f64) (extF (x - magT W.k x))
       (Env.cons (t := .u32) (magI W.k W.J x) (Env.cons (t := .f32) (magS W.k x)
         (Env.cons (t := .f32) x .nil))))) (z := g.run x) (fun a b d => hs _ _ _ rfl)
-  have h2 := estIR_evalP W.T (fun w => ExecFloat.Binary.ofNatBits w) (extF (x - magT W.k x))
+  have h2 := estIR_evalP W.f W.T (fun w => ExecFloat.Binary.ofNatBits w) (extF (x - magT W.k x))
     (magI W.k W.J x) (Env.cons (t := .f32) (magS W.k x) (Env.cons (t := .f32) x .nil))
-  have key : (estInBody (magW W.k) (magW W.k - W.J) W.T ce g slow).evalP
+  have key : (estInBody W.f (magW W.k) (magW W.k - W.J) W.T ce g slow).evalP
       (fun w => ExecFloat.Binary.ofNatBits w) (Env.cons (t := .f32) x .nil) =
       ((estInF W c g.run x).1, (estInF W c g.run x).2, ()) := by
     change (if ce.evalP _ (Env.cons (t := .u32) (magI W.k W.J x) (Env.cons (t := .f32) (magS W.k x)
         (Env.cons (t := .f32) x .nil))) = true then
       (nbrF32IR wNbrF .zero (dirCallI g slow (v# 7))).evalP _
-        (Env.cons (t := .f64) ((estIR W.T).evalP _ (Env.cons (t := .f64) (extF (x - magT W.k x))
+        (Env.cons (t := .f64) ((estIR W.f W.T).evalP _ (Env.cons (t := .f64) (extF (x - magT W.k x))
           (Env.cons (t := .u32) (magI W.k W.J x) (Env.cons (t := .f32) (magS W.k x)
             (Env.cons (t := .f32) x .nil))))) (Env.cons (t := .f64) (extF (x - magT W.k x))
               (Env.cons (t := .u32) (magI W.k W.J x) (Env.cons (t := .f32) (magS W.k x)
@@ -97,7 +97,7 @@ theorem estInFn_runM (W : EstW) {ce : Exp [.u32, .f32, .f32] .bool} {c : Binary3
         (Env.cons (t := .f32) x .nil))) = decide (c x)) :
     (estInFn W ce g slow name).runM m = if m = .nearest then estInF W c g.run else g.runM m := by
   unfold estInFn
-  rw [dualInFn_runM, show Fn1I.run ⟨name, estInBody (magW W.k) (magW W.k - W.J) W.T ce g slow⟩ =
+  rw [dualInFn_runM, show Fn1I.run ⟨name, estInBody W.f (magW W.k) (magW W.k - W.J) W.T ce g slow⟩ =
     estInF W c g.run from funext fun x => estInBody_run W g slow name x (hc x)]
   rfl
 

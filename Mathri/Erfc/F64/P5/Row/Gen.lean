@@ -19,7 +19,7 @@ open Mathri.Erfc Mathri.F64
 
 /-- `mathri_erfc_p5` with FMA. -/
 def p5 : CertifiedErfc where
-  fn := erfcP5Fn Mathri.Erfc.F32.CR.Estrin.Data.T "mathri_erfc_p5"
+  fn := erfcP5Fn true Mathri.Erfc.F32.CR.Estrin.Data.T "mathri_erfc_p5"
   p := 5
   theorem_ := "Mathri.Erfc.F64.P5.Row.Gen.p5"
   sound := erfcP5Fn_spec Mathri.Erfc.F32.CR.Estrin.Gen.ok _

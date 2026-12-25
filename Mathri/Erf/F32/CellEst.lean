@@ -1,14 +1,14 @@
 /-
 A cell of a function `κ + σ·erf` (`erf` itself, or `erfc = 1 - erf`) evaluated by Estrin's scheme of
-degree 7 with FMA, to nearest: `cellOK` decides that on each of `m` pieces of the cell the computed
+degree 7, with FMA or without (`Mathri.Erf.Tr.fltF`), to nearest: `cellOK` decides that on each of `m` pieces of the cell the computed
 value lies within `B·low a b` of the function, `low a b` a lower bound of the function's magnitude on
-the piece `[a, b]` that the caller supplies. It adds the rounding errors (`Mathri.Erf.Tr.bnd`) and the
+the piece `[a, b]` that the caller supplies. It adds the rounding errors (`Mathri.Erf.Tr.bnd2`, of both forms) and the
 distance of the coefficients to `erf` around the center, given as multiples `S` of `2^-100`
 (`Mathri.Erf.chebZOK`), which `tayOK` compares with Taylor's polynomial (`erfTay`), within `e₀`.
 -/
 module
 
-public import Mathri.Erf.Estrin
+public import Mathri.Erf.EstrinF
 public import Mathri.Erf.ChebBnd
 public import Mathri.Real.Erf
 
@@ -75,25 +75,25 @@ structure CellC where
 def CellC.lo (C : CellC) (p : ℕ) : ℚ := C.L.getD p 0 / 2 ^ 80
 
 /-- The check of a cell of radius `r`: on each piece the rounding errors take at most
-half of the bound, and the polynomial, on each of its parts, the other half. -/
+9/16 of the bound, and the polynomial, on each of its parts, the rest. -/
 def cellOK (κ σ B : ℚ) (low : ℚ → ℚ → ℚ) (ws : List ℕ) (C : CellC) (e₀ r : ℚ) : Bool :=
   ws.all isFinW && decide (ws.length = 8) && decide (0 < C.m) && decide (0 < C.q) &&
     decide (r = (C.m * C.q : ℕ) / 2 ^ C.s) &&
     isZ 160 (cellD κ σ ws C.S) && decide (toZ 160 (cellD κ σ ws C.S) = C.A) && decide (0 ≤ B) &&
     (List.range C.m).all fun p =>
       decide (C.lo p ≤ low (pieceLo C.s (C.m * C.q) C.q p) (pieceLo C.s (C.m * C.q) C.q (p + 1))) &&
-      Tr.est8.ok (pieceLo C.s (C.m * C.q) C.q p) (pieceLo C.s (C.m * C.q) C.q (p + 1)) (ws.map dq) &&
-      decide ((Tr.est8.bnd (pieceLo C.s (C.m * C.q) C.q p) (pieceLo C.s (C.m * C.q) C.q (p + 1))
-        (ws.map dq)).e + |σ| * e₀ ≤ B * C.lo p / 2) &&
+      Tr.est8.ok2 (pieceLo C.s (C.m * C.q) C.q p) (pieceLo C.s (C.m * C.q) C.q (p + 1)) (ws.map dq) &&
+      decide ((Tr.est8.bnd2 (pieceLo C.s (C.m * C.q) C.q p) (pieceLo C.s (C.m * C.q) C.q (p + 1))
+        (ws.map dq)).e + |σ| * e₀ ≤ 9 / 16 * (B * C.lo p)) &&
       (List.range C.q).all fun t =>
-        chebZOK C.A 160 C.s (C.m * C.q) (B * C.lo p / 2) (p * C.q + t)
+        chebZOK C.A 160 C.s (C.m * C.q) (7 / 16 * (B * C.lo p)) (p * C.q + t)
 
 /-- **A cell**: some piece holds `h`, and there the computed value is close. -/
-theorem cellOK_spec {κ σ B c r e₀ : ℚ} {low : ℚ → ℚ → ℚ} {ws : List ℕ} {C : CellC}
+theorem cellOK_spec (f : Bool) {κ σ B c r e₀ : ℚ} {low : ℚ → ℚ → ℚ} {ws : List ℕ} {C : CellC}
     {M n : ℕ} (htay : tayOK c r M n C.S e₀ = true)
     (hok : cellOK κ σ B low ws C e₀ r = true) {h : Binary64} (hf : Fin64 h) (hr : |val h| ≤ r) :
-    Fin64 (Tr.est8.flt h ws) ∧ ∃ a b : ℚ, a ≤ val h ∧ val h ≤ b ∧
-      |val (Tr.est8.flt h ws) - (κ + σ * erf (c + val h))| ≤ B * low a b := by
+    Fin64 (Tr.est8.fltF f h ws) ∧ ∃ a b : ℚ, a ≤ val h ∧ val h ≤ b ∧
+      |val (Tr.est8.fltF f h ws) - (κ + σ * erf (c + val h))| ≤ B * low a b := by
   simp only [cellOK, Bool.and_eq_true, decide_eq_true_eq] at hok
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨hfin, hl⟩, hm⟩, hq⟩, hrs⟩, hz⟩, hA⟩, hB⟩, hp⟩ := hok
   obtain ⟨s, m, q, Sz, A, L⟩ := C
@@ -142,7 +142,7 @@ theorem cellOK_spec {κ σ B c r e₀ : ℚ} {low : ℚ → ℚ → ℚ} {ws : L
   obtain ⟨⟨⟨hlo, hTok⟩, he⟩, hall⟩ := hc
   generalize CellC.lo _ (T / q) = lp at hlo he hall
   rw [← hA] at hall
-  obtain ⟨yf, -, -, ye⟩ := Tr.spec hf ha hb (getD_dq hfin) Tr.est8 hTok
+  obtain ⟨yf, -, -, ye⟩ := Tr.spec2 f hf ha hb (getD_dq hfin) Tr.est8 hTok
   rw [Tr.est8_real _ (by simpa using hl)] at ye
   have hD := chebZOK_spec hz (List.all_eq_true.1 hall (T % q) (List.mem_range.2 htq)) (x := val h)
     (by rw [hTq]; exact t1) (by rw [hTq]; exact t2)
@@ -153,8 +153,8 @@ theorem cellOK_spec {κ σ B c r e₀ : ℚ} {low : ℚ → ℚ → ℚ} {ws : L
   rw [cellD, pv_padd, pv_padd, pv_psmul] at hD
   simp only [pv_cons, pv_nil, mul_zero, add_zero] at hD
   push_cast at hD
-  have e : val (Tr.est8.flt h ws) - (κ + σ * erf (c + val h)) =
-      (val (Tr.est8.flt h ws) - pv (ws.map dq) (val h)) +
+  have e : val (Tr.est8.fltF f h ws) - (κ + σ * erf (c + val h)) =
+      (val (Tr.est8.fltF f h ws) - pv (ws.map dq) (val h)) +
       (pv (ws.map dq) (val h) + -(κ : ℝ) + -(σ : ℝ) * pv (fixP Sz) (val h)) +
       (σ * pv (fixP Sz) (val h) - σ * erf (c + val h)) := by ring
   rw [e]

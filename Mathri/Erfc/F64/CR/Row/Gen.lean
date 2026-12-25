@@ -20,19 +20,19 @@ open Mathri.Erfc Mathri.Erf Mathri.F64
 open Mathri.Erfc.F64.Row
 
 /-- `mathri_erfc_cr`, with FMA. -/
-def fn : Mathri.IR.Fn1D := erfcRowFn Data.T "erfc_cr_slow" "erfc_cr_dir" GenFma.fn "mathri_erfc_cr"
+def fn : Mathri.IR.Fn1D := erfcRowFn true Data.T "erfc_cr_slow" "erfc_cr_dir" GenFma.fn "mathri_erfc_cr"
 
 /-- **`mathri_erfc_cr` with FMA rounds `erfc x` in every rounding mode `m`**, on the axioms
 `Mathri.TMD.erfc_tmd` and `Mathri.TMD.erf_tmd`. -/
 theorem isRound (m : Mathri.IR.Mode) {x : FloatLib.Floats.Binary64} (hx : Fin64 x) :
     IsRound m (FloatLib.Numerics.erfc (val x)) (fn.runM m x) :=
-  erfcRow_isRound Cert.ok GenFma.isRound _ _ _ m hx
+  erfcRow_isRound true Cert.ok GenFma.isRound _ _ _ m hx
 
 /-- `mathri_erfc_cr` with FMA in round-to-nearest, as the family promises; no run fails. -/
 def cr : CertifiedErfcCR where
   fn := fn
   theorem_ := "Mathri.Erfc.F64.CR.Row.Gen.cr"
-  sound := erfcRow_spec Cert.ok GenFma.cr.sound _ _ _
-  noFail := erfcRowFn_noFail _ _ _ _ GenFma.cr.noFail
+  sound := erfcRow_spec true Cert.ok GenFma.cr.sound _ _ _
+  noFail := erfcRowFn_noFail true _ _ _ _ GenFma.cr.noFail
 
 end Mathri.Erfc.F64.CR.Row.Gen

@@ -1,5 +1,5 @@
 /-
-The binary64 `erf` within `2^4` ulp with FMA (docs/erf.md): the scheme of degree 7 of `mathri_erff_cr`
+The binary64 `erf` within `2^4` ulp, with FMA or without (docs/erf.md): the scheme of degree 7 of `mathri_erff_cr`
 (`Mathri.Erf.estIR`) on 96 rows for `|x|`.
 
     2^-30 ≤ |x| < 95.5/16:   j/16 the cell nearest to |x|,  h = |x| - j/16 (`Mathri.Erf.row_red`)
@@ -42,15 +42,15 @@ structure ErfP4OK (T : List (BitVec 64)) : Prop where
 /-! ## The program -/
 
 /-- The kernel on `a = |x|`. -/
-def erfP4K (T : List (BitVec 64)) (a : Binary64) : Binary64 := Tr.est8.flt (rwZ a) (rowOf T (rwJ a))
+def erfP4K (f : Bool) (T : List (BitVec 64)) (a : Binary64) : Binary64 := Tr.est8.fltF f (rwZ a) (rowOf T (rwJ a))
 
 /-- The model. -/
-def erfP4F (T : List (BitVec 64)) (x : Binary64) : Binary64 :=
-  if (absW x - BitVec.ofNat 64 erLo).toNat < erN then a64Sgn (erfP4K T (f64w (absW x).toNat)) x
+def erfP4F (f : Bool) (T : List (BitVec 64)) (x : Binary64) : Binary64 :=
+  if (absW x - BitVec.ofNat 64 erLo).toNat < erN then a64Sgn (erfP4K f T (f64w (absW x).toNat)) x
   else erfTail x
 
 /-- The program. -/
-def erfP4Fn (T : List (BitVec 64)) (name : String) : Fn1D :=
+def erfP4Fn (f : Bool) (T : List (BitVec 64)) (name : String) : Fn1D :=
   ⟨name,
     .let_ (.bits64 (v# 0)) <|
     .let_ (.and (v# 0) (.word 0x7fffffffffffffff#64)) <|
@@ -61,26 +61,26 @@ def erfP4Fn (T : List (BitVec 64)) (name : String) : Fn1D :=
        .let_ (.trunc (.bits64 (v# 0))) <|
        .let_ (.sub64 (v# 2) (.sub64 (v# 1) (.f64 rwM))) <|
        -- [h, j, s, a, ax, ux, x]
-       .let_ (estIR T) (rowSgnIR .zero (v# 6)))
+       .let_ (estIR f T) (rowSgnIR .zero (v# 6)))
       erfTailIR⟩
 
-theorem erfP4Fn_run (T : List (BitVec 64)) (name : String) (x : Binary64) :
-    (erfP4Fn T name).run x = erfP4F T x := by
+theorem erfP4Fn_run (f : Bool) (T : List (BitVec 64)) (name : String) (x : Binary64) :
+    (erfP4Fn f T name).run x = erfP4F f T x := by
   change (Exp.let_ _ _).evalP rwPool (Env.cons (t := .f64) x .nil) = _
   rw [let_eval, let_eval]
   refine ite_eval (P := (absW x - BitVec.ofNat 64 erLo).toNat < erN) rfl ?_ (erfTailIR_eval x)
   rw [let_eval, let_eval, let_eval, let_eval, let_eval]
   refine (rowSgnIR_eval _ rfl).trans ?_
-  exact congrArg (a64Sgn · x) (estIR_evalP T rwPool _ _ _)
+  exact congrArg (a64Sgn · x) (estIR_evalP f T rwPool _ _ _)
 
 /-! ## The spec -/
 
 private theorem erfB_val : (erfB : ℝ) = 1 / 2 ^ 50 := by unfold erfB; push_cast; ring
 
 /-- **The kernel**: relative accuracy `2^-50`. -/
-theorem erfP4K_spec {T : List (BitVec 64)} (h : ErfP4OK T) {a : Binary64} (fa : Fin64 a)
+theorem erfP4K_spec (f : Bool) {T : List (BitVec 64)} (h : ErfP4OK T) {a : Binary64} (fa : Fin64 a)
     (a0 : 1 / 2 ^ 30 ≤ val a) (a1 : val a < 191 / 32) :
-    Fin64 (erfP4K T a) ∧ |val (erfP4K T a) - erf (val a)| ≤ 1 / 2 ^ 50 * |erf (val a)| := by
+    Fin64 (erfP4K f T a) ∧ |val (erfP4K f T a) - erf (val a)| ≤ 1 / 2 ^ 50 * |erf (val a)| := by
   have a0' : 0 ≤ val a := le_trans (by positivity) a0
   obtain ⟨j, hj, hJ, hd, fz, vz⟩ := row_red fa a0' (by linarith only [a1])
   have hj96 : j < 96 := by
@@ -93,12 +93,12 @@ theorem erfP4K_spec {T : List (BitVec 64)} (h : ErfP4OK T) {a : Binary64} (fa : 
   · obtain ⟨w1, w3, w5, w7, N, n, m, hr, hok⟩ := h.zero
     have ez : val (rwZ a) = val a := by rw [vz]; simp
     rw [show BitVec.ofNat 32 0 = 0#32 from rfl, hr, ← ez]
-    refine row0_spec hok fz ?_ (by rw [vz]; exact hd)
+    refine row0_spec f hok fz ?_ (by rw [vz]; exact hd)
     rw [ez, abs_of_nonneg a0']
     exact le_trans (by norm_num) a0
   · obtain ⟨C, hS⟩ := h.cells j hj1 hj96
     obtain ⟨hS1, hS2⟩ := Bool.and_eq_true_iff.1 hS
-    obtain ⟨yf, a', b, ha, -, hy⟩ := cellOK_spec hS1 hS2 fz (by rw [vz]; push_cast; exact hd)
+    obtain ⟨yf, a', b, ha, -, hy⟩ := cellOK_spec f hS1 hS2 fz (by rw [vz]; push_cast; exact hd)
     have e : (((j : ℚ) / 16 : ℚ) : ℝ) + val (rwZ a) = val a := by rw [vz]; push_cast; ring
     have hl : ((Enclosure.erf ((j : ℚ) / 16 + a') 80).lo : ℝ) ≤ |erf (val a)| := by
       have h1 := ((Enclosure.converges_erf ((j : ℚ) / 16 + a')).contains 80).1
@@ -111,9 +111,9 @@ theorem erfP4K_spec {T : List (BitVec 64)} (h : ErfP4OK T) {a : Binary64} (fa : 
     exact hy.trans (mul_le_mul_of_nonneg_left hl erfB_pos.le)
 
 /-- **The program** keeps `2^4` ulp. -/
-theorem erfP4Fn_spec {T : List (BitVec 64)} (h : ErfP4OK T) (name : String) :
-    ErfSpec64 (erfP4Fn T name).run 4 := by
-  rw [show (erfP4Fn T name).run = erfP4F T from funext (erfP4Fn_run T name)]
+theorem erfP4Fn_spec (f : Bool) {T : List (BitVec 64)} (h : ErfP4OK T) (name : String) :
+    ErfSpec64 (erfP4Fn f T name).run 4 := by
+  rw [show (erfP4Fn f T name).run = erfP4F f T from funext (erfP4Fn_run f T name)]
   refine erfSpec64_tail (fun x hr => ite_eq_right hr) fun x hr => ?_
   obtain ⟨hx, fa, va, a0, a1⟩ := row_range (lo := erLo) (hi := 0x4017e00000000000)
     (by unfold erLo; norm_num) (by unfold erLo; norm_num) (by norm_num) hr
@@ -121,7 +121,7 @@ theorem erfP4Fn_spec {T : List (BitVec 64)} (h : ErfP4OK T) (name : String) :
   rw [show wordAbs 0x4017e00000000000 = 191 / 32 by unfold wordAbs; norm_num] at a1
   unfold erfP4F
   rw [ite_eq_left hr]
-  obtain ⟨k1, k2⟩ := erfP4K_spec h fa (by rw [va]; exact a0) (by rw [va]; exact a1)
+  obtain ⟨k1, k2⟩ := erfP4K_spec f h fa (by rw [va]; exact a0) (by rw [va]; exact a1)
   rw [va] at k2
   exact ⟨hx, sgn_erf hx k1 (to_ulp64 (p := 4) (by norm_num) (by norm_num) k2)⟩
 

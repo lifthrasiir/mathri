@@ -27,12 +27,12 @@ def slow : Mathri.IR.Fn1 := erfcfShellFn P5.Gen.fn "erfcf_p5_full" "erfcf_p5_she
 
 /-- `mathri_erfcf_p5`, `2^5` ulp in round-to-nearest. -/
 def p5 : CertifiedErfcf where
-  fn := erfcfCubFn Data.T 775 slow "erfcf_p5_shell" "mathri_erfcf_p5"
+  fn := erfcfCubFn true Data.T 775 slow "erfcf_p5_shell" "mathri_erfcf_p5"
   p := 5
   theorem_ := "Mathri.Erfc.F32.P5.Row.Gen.p5"
   sound := by
-    rw [show (erfcfCubFn Data.T 775 slow "erfcf_p5_shell" "mathri_erfcf_p5").run = _ from
-      funext (erfcfCubFn_run Data.T (by norm_num) _ _ _)]
+    rw [show (erfcfCubFn true Data.T 775 slow "erfcf_p5_shell" "mathri_erfcf_p5").run = _ from
+      funext (erfcfCubFn_run true Data.T (by norm_num) _ _ _)]
     exact erfcfCub_spec Cert.ok (erfcfShellFn_ulp (p := 5) P5.Gen.p5.sound _ _)
 
 /-- `p5`, with `mathri_erfcf_cr` outside round-to-nearest, keeps its promise in every mode. -/

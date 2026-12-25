@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Write the binary32 rows of `mathri_erfcf_p5` and `mathri_erfcf_p16` with FMA (docs/erfcf.md): cells of width
+"""Write the binary32 rows of `mathri_erfcf_p5` and `mathri_erfcf_p16` (docs/erfcf.md): cells of width
 1/64 from -250/64 on, four words each. `p5` evaluates the degree 3, `p16` the degree 2 on the first three.
 
 * `Mathri/Erfc/F32/Row/Data.lean`: the table;
 * `Mathri/Erfc/F32/Row/Cert/Cells<k>.lean`: the checks of the cells for both tiers
   (`Mathri.Erfc.erfcfCellOK`), and `Mathri/Erfc/F32/Row/Cert.lean`: together;
-* `Mathri/Erfc/F32/P5/Row/Gen.lean`, `Mathri/Erfc/F32/P16/Row/Gen.lean`: the programs.
+* `Mathri/Erfc/F32/P5/Row/Gen.lean`, `Mathri/Erfc/F32/P16/Row/Gen.lean`: the programs with FMA (those without,
+  `NoFma.lean`, are written by hand).
 
     .venv/bin/python tools/gen_erfcf_row32.py
 """
@@ -133,7 +134,7 @@ theorem cells (i : ℕ) (h : i < {n}) : ∃ C s q, erfcfCellOK Data.T i C s q = 
 
 set_option maxRecDepth 100000 in
 theorem ok : ErfcfRowOK Data.T {n} :=
-  ⟨by norm_num, cells, by decide +kernel, by decide +kernel⟩
+  ⟨by norm_num, cells, fun f => by cases f <;> decide +kernel, fun f => by cases f <;> decide +kernel⟩
 
 end {MOD}.Cert
 ''')
@@ -161,12 +162,12 @@ def slow : Mathri.IR.Fn1 := erfcfShellFn P{tier}.Gen.fn "erfcf_p{tier}_full" "er
 
 /-- `mathri_erfcf_p{tier}`, `2^{tier}` ulp in round-to-nearest. -/
 def p{tier} : CertifiedErfcf where
-  fn := erfcf{prog}Fn Data.T {n} slow "erfcf_p{tier}_shell" "mathri_erfcf_p{tier}"
+  fn := erfcf{prog}Fn true Data.T {n} slow "erfcf_p{tier}_shell" "mathri_erfcf_p{tier}"
   p := {tier}
   theorem_ := "{ns}.p{tier}"
   sound := by
-    rw [show (erfcf{prog}Fn Data.T {n} slow "erfcf_p{tier}_shell" "mathri_erfcf_p{tier}").run = _ from
-      funext (erfcf{prog}Fn_run Data.T (by norm_num) _ _ _)]
+    rw [show (erfcf{prog}Fn true Data.T {n} slow "erfcf_p{tier}_shell" "mathri_erfcf_p{tier}").run = _ from
+      funext (erfcf{prog}Fn_run true Data.T (by norm_num) _ _ _)]
     exact erfcf{prog}_spec Cert.ok (erfcfShellFn_ulp (p := {tier}) P{tier}.Gen.p{tier}.sound _ _)
 
 /-- `p{tier}`, with `mathri_erfcf_cr` outside round-to-nearest, keeps its promise in every mode. -/

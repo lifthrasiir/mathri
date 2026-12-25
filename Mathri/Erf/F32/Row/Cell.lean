@@ -1,6 +1,7 @@
 /-
 A cell of a function `κ + σ·erf` (`erf` itself, or `erfc = 1 - erf`) evaluated in binary32 by a
-scheme `t` of low degree (`Mathri.Erf.Tr.cub`, `Mathri.Erf.Tr.lin`), to nearest: `cell32OK` decides that on
+scheme `t` of low degree (`Mathri.Erf.Tr.cub`, `Mathri.Erf.Tr.lin`), to nearest, with FMA or
+without (one bound serves both): `cell32OK` decides that on
 each of `m` pieces of the cell the computed value lies within `ρ·low a b` of the function, `low a b` a
 lower bound of the function's magnitude on the piece. As `Mathri.Erf.cellOK` for binary64, but the
 rounding errors (`Mathri.Erf.Tr.bnd32`) and the distance of the coefficients to `erf` share the bound as
@@ -39,12 +40,12 @@ def cell32OK (t : Tr) (κ σ ρ : ℚ) (low : ℚ → ℚ → ℚ) (ws : List �
         chebZOK C.A 160 C.s (C.m * C.q) (cellRest t σ ρ ws C e₀ p) (p * C.q + i)
 
 /-- **A cell**: some piece holds `h`, and there the computed value is close. -/
-theorem cell32OK_spec {t : Tr} {κ σ ρ c r e₀ : ℚ} {low : ℚ → ℚ → ℚ} {ws : List ℕ} {C : CellC}
+theorem cell32OK_spec (f : Bool) {t : Tr} {κ σ ρ c r e₀ : ℚ} {low : ℚ → ℚ → ℚ} {ws : List ℕ} {C : CellC}
     {M n : ℕ} (ht : ∀ h : ℝ, t.real h (ws.map dq32) = pv (ws.map dq32) h)
     (htay : tayOK c r M n C.S e₀ = true)
     (hok : cell32OK t κ σ ρ low ws C e₀ r = true) {h : Binary32} (hf : Fin32 h) (hr : |val h| ≤ r) :
-    Fin32 (t.flt32 h ws) ∧ ∃ a b : ℚ, a ≤ val h ∧ val h ≤ b ∧
-      |val (t.flt32 h ws) - (κ + σ * erf (c + val h))| ≤ ρ * low a b := by
+    Fin32 (t.flt32 f h ws) ∧ ∃ a b : ℚ, a ≤ val h ∧ val h ≤ b ∧
+      |val (t.flt32 f h ws) - (κ + σ * erf (c + val h))| ≤ ρ * low a b := by
   simp only [cell32OK, Bool.and_eq_true, decide_eq_true_eq] at hok
   obtain ⟨⟨⟨⟨⟨⟨⟨hfin, hm⟩, hq⟩, hrs⟩, hz⟩, hA⟩, hB⟩, hp⟩ := hok
   obtain ⟨s, m, q, Sz, A, L⟩ := C
@@ -94,7 +95,7 @@ theorem cell32OK_spec {t : Tr} {κ σ ρ c r e₀ : ℚ} {low : ℚ → ℚ → 
   unfold cellRest at hall
   generalize CellC.lo _ (T / q) = lp at hlo hall
   rw [← hA] at hall
-  obtain ⟨yf, -, -, ye⟩ := Tr.spec32 hf ha hb (getD_dq32 hfin) t hTok
+  obtain ⟨yf, -, -, ye⟩ := Tr.spec32 f hf ha hb (getD_dq32 hfin) t hTok
   rw [ht] at ye
   have hD := chebZOK_spec hz (List.all_eq_true.1 hall (T % q) (List.mem_range.2 htq)) (x := val h)
     (by rw [hTq]; exact t1) (by rw [hTq]; exact t2)
@@ -105,8 +106,8 @@ theorem cell32OK_spec {t : Tr} {κ σ ρ c r e₀ : ℚ} {low : ℚ → ℚ → 
   rw [cellD32, pv_padd, pv_padd, pv_psmul] at hD
   simp only [pv_cons, pv_nil, mul_zero, add_zero] at hD
   push_cast at hD
-  have e : val (t.flt32 h ws) - (κ + σ * erf (c + val h)) =
-      (val (t.flt32 h ws) - pv (ws.map dq32) (val h)) +
+  have e : val (t.flt32 f h ws) - (κ + σ * erf (c + val h)) =
+      (val (t.flt32 f h ws) - pv (ws.map dq32) (val h)) +
       (pv (ws.map dq32) (val h) + -(κ : ℝ) + -(σ : ℝ) * pv (fixP Sz) (val h)) +
       (σ * pv (fixP Sz) (val h) - σ * erf (c + val h)) := by ring
   rw [e]
@@ -114,20 +115,5 @@ theorem cell32OK_spec {t : Tr} {κ σ ρ c r e₀ : ℚ} {low : ℚ → ℚ → 
   have hlo' := mul_le_mul_of_nonneg_left ((Rat.cast_le (K := ℝ)).2 hlo)
     (by exact_mod_cast hB : (0 : ℝ) ≤ ρ)
   linarith only [ye, hD, hsT, hlo']
-
-/-- From a relative error to ulps. -/
-theorem to_ulp32 {ρ : ℚ} {p : ℕ} (h0 : 0 ≤ ρ) (h : ρ * 2 ^ 24 ≤ 2 ^ p) {E d : ℝ}
-    (hd : d ≤ ρ * |E|) : d ≤ 2 ^ (p : ℤ) * F32.ulp E := by
-  have h' : (ρ : ℝ) * 2 ^ 24 ≤ 2 ^ p := by
-    have := (Rat.cast_le (K := ℝ)).2 h; push_cast at this; exact this
-  have h0' : (0 : ℝ) ≤ ρ := by exact_mod_cast h0
-  have u1 := F32.ulp_ge E
-  rw [show (2 : ℝ) ^ (-24 : ℤ) = 1 / 2 ^ 24 by norm_num] at u1
-  have hu : 0 ≤ F32.ulp E := le_trans (by positivity) u1
-  have e1 : |E| ≤ 2 ^ 24 * F32.ulp E := by linarith only [u1]
-  have e2 := mul_le_mul_of_nonneg_left e1 h0'
-  have e3 := mul_le_mul_of_nonneg_right h' hu
-  rw [zpow_natCast]
-  linarith only [hd, e2, e3]
 
 end Mathri.Erf

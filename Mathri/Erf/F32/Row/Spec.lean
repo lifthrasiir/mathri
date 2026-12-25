@@ -40,13 +40,13 @@ def row32OK (W : Row32) (t : Tr) (n : ℕ) (κ σ ρ : ℚ) (low : ℚ → ℚ �
     cell32OK t κ σ ρ (low (cen32 W.J i)) (W.row n (BitVec.ofNat 32 i)) C (1 / 2 ^ 40) (1 / 32)
 
 /-- **A cell**, on the reduced argument. -/
-theorem row32_cell {W : Row32} {t : Tr} {n : ℕ} {κ σ ρ : ℚ} {low : ℚ → ℚ → ℚ → ℚ}
+theorem row32_cell (f : Bool) {W : Row32} {t : Tr} {n : ℕ} {κ σ ρ : ℚ} {low : ℚ → ℚ → ℚ → ℚ}
     (ht : ∀ (h : ℝ) (ws : List ℕ), ws.length = n → t.real h (ws.map dq32) = pv (ws.map dq32) h)
     (hw : W.w = 4) (hJ : W.J ≤ 2 ^ 10) (hN : W.N ≤ 2 ^ 11) {x : Binary32} (hi : (magI 4 W.J x).toNat < W.N) {C : CellC}
     (hC : row32OK W t n κ σ ρ low (magI 4 W.J x).toNat C = true) :
-    Fin32 (W.ker t n x) ∧ ∃ a b : ℚ, a ≤ val x - cen32 W.J (magI 4 W.J x).toNat ∧
+    Fin32 (W.ker f t n x) ∧ ∃ a b : ℚ, a ≤ val x - cen32 W.J (magI 4 W.J x).toNat ∧
       val x - cen32 W.J (magI 4 W.J x).toNat ≤ b ∧
-      |val (W.ker t n x) - (κ + σ * erf (val x))| ≤ ρ * low (cen32 W.J (magI 4 W.J x).toNat) a b := by
+      |val (W.ker f t n x) - (κ + σ * erf (val x))| ≤ ρ * low (cen32 W.J (magI 4 W.J x).toNat) a b := by
   obtain ⟨-, -, -, hd, hf, hv⟩ := magic_red (Or.inr (Or.inl rfl)) hJ hN hi
   obtain ⟨h1, h2⟩ := Bool.and_eq_true_iff.1 hC
   have hib : magI 4 W.J x = BitVec.ofNat 32 (magI 4 W.J x).toNat := by
@@ -58,7 +58,7 @@ theorem row32_cell {W : Row32} {t : Tr} {n : ℕ} {κ σ ρ : ℚ} {low : ℚ �
   unfold Row32.ker
   rw [hw]
   rw [← hib] at h2
-  obtain ⟨yf, a, b, ha, hb, hy⟩ := cell32OK_spec (fun h => ht h _ (by simp [Row32.row])) h1 h2 hf
+  obtain ⟨yf, a, b, ha, hb, hy⟩ := cell32OK_spec f (fun h => ht h _ (by simp [Row32.row])) h1 h2 hf
     (by rw [hv]; push_cast; exact hd.trans (by norm_num))
   rw [hv] at ha hb hy
   rw [add_sub_cancel] at hy
@@ -107,10 +107,10 @@ private theorem four_ulp {f X d : ℝ} (hf : 1127 / 1000 * X ≤ |f|)
 
 set_option maxHeartbeats 400000 in
 /-- **The row at zero, degree 3**: within `4` ulp. -/
-theorem cub0_spec {c1 c3 N n m : ℕ} (hok : zero32OK c1 c3 N n m = true) {h : Binary32} (hf : Fin32 h)
+theorem cub0_spec (f : Bool) {c1 c3 N n m : ℕ} (hok : zero32OK c1 c3 N n m = true) {h : Binary32} (hf : Fin32 h)
     (h0 : val h ≠ 0) (h1 : |val h| ≤ 1 / 32) :
-    Fin32 (Tr.cub.flt32 h [wNZ32, c1, wNT32, c3]) ∧
-      |val (Tr.cub.flt32 h [wNZ32, c1, wNT32, c3]) - erf (val h)| ≤ 4 * ulp (erf (val h)) := by
+    Fin32 (Tr.cub.flt32 f h [wNZ32, c1, wNT32, c3]) ∧
+      |val (Tr.cub.flt32 f h [wNZ32, c1, wNT32, c3]) - erf (val h)| ≤ 4 * ulp (erf (val h)) := by
   simp only [zero32OK, Bool.and_eq_true, decide_eq_true_eq] at hok
   obtain ⟨⟨⟨⟨⟨⟨d1, d3⟩, hm⟩, b1⟩, b1'⟩, b3⟩, hE⟩ := hok
   obtain ⟨f1, v1⟩ := F32.of_decodes (decodes_dq32 d1)
@@ -125,9 +125,9 @@ theorem cub0_spec {c1 c3 N n m : ℕ} (hok : zero32OK c1 c3 N n m = true) {h : B
   have key := erf_quot (N := N) (n := n) (qs := [dq32 c1, dq32 c3]) (W := 1 / 1024) hm h0 (by
     rw [← sq_abs]; push_cast
     exact (pow_le_pow_left₀ (abs_nonneg _) h1 2).trans (by norm_num))
-  change Fin32 (ExecFloat.Binary.fma h (ExecFloat.Binary.fma h (ExecFloat.Binary.fma h (f32w c3) (f32w wNT32))
+  change Fin32 (fmaF32 f h (fmaF32 f h (fmaF32 f h (f32w c3) (f32w wNT32))
       (f32w c1)) (f32w wNZ32)) ∧
-    |val (ExecFloat.Binary.fma h (ExecFloat.Binary.fma h (ExecFloat.Binary.fma h (f32w c3) (f32w wNT32))
+    |val (fmaF32 f h (fmaF32 f h (fmaF32 f h (f32w c3) (f32w wNT32))
       (f32w c1)) (f32w wNZ32)) - _| ≤ _
   change Fin32 (f32w c1) at f1
   change Fin32 (f32w c3) at f3
@@ -145,24 +145,26 @@ theorem cub0_spec {c1 c3 N n m : ℕ} (hok : zero32OK c1 c3 N n m = true) {h : B
   have hu := u_eq
   have hη : η ≤ 1 / 2 ^ 149 := by rw [η_eq]; norm_num
   have hη0 : 0 ≤ η := by rw [η_eq]; norm_num
-  have hb : (4 : ℝ) ≤ 2 ^ (127 : ℤ) := by rw [two_127]; norm_num
+  have hc : (4 : ℝ) ≤ 2 ^ 40 := by norm_num
   have p2 := mul_abs_le h1 h1
   -- `c3·h - 2^-100`
   have p3 := mul_abs_le (le_refl |val h|) (v3 ▸ b3r : |val C3| ≤ 1 / 2)
   have s3 : |val h * val C3 + val T| ≤ |val h| * (1 / 2) + 1 / 2 ^ 100 := by
     refine (abs_add_le _ _).trans (add_le_add p3 (le_of_eq ?_))
     rw [vt, abs_div]; norm_num
-  have fa : Fin32 (ExecFloat.Binary.fma h C3 T) := fma_fin hf f3 ft (by
-    linarith only [s3, h1, hb, show (1 : ℝ) / 2 ^ 100 ≤ 1 by norm_num])
-  have ea := fma_err fa
-  generalize ExecFloat.Binary.fma h C3 T = A at *
-  rw [hu] at ea
+  obtain ⟨fa, pa, ep, ea⟩ := fmaF32_rn f hf f3 ft (p3.trans (by linarith only [h1, hc])) (by rw [vt]; norm_num)
+  generalize fmaF32 f h C3 T = A at *
+  rw [hu] at ea ep
   -- the product
-  have a1 : |val A - val h * val C3| ≤ 1 / 2 ^ 98 + |val h| / 2 ^ 24 := by
-    have := abs_sub_le (val A) (val h * val C3 + val T) (val h * val C3)
+  have a1 : |val A - val h * val C3| ≤ 1 / 2 ^ 98 + 11 / 10 * |val h| / 2 ^ 24 := by
     have hT : |val T| = 1 / 2 ^ 100 := by rw [vt, abs_div]; norm_num
-    rw [add_sub_cancel_left, hT] at this
-    linarith only [this, ea, s3, hη, x0]
+    have k1 := abs_add_le (val A - (pa + val T)) (pa - val h * val C3)
+    have k2 := abs_add_le (val A - (pa + val T) + (pa - val h * val C3)) (val T)
+    rw [show val A - (pa + val T) + (pa - val h * val C3) + val T = val A - val h * val C3 by ring, hT] at k2
+    have k3 := abs_add_le pa (val T)
+    have k4 := abs_sub_abs_le_abs_sub pa (val h * val C3)
+    rw [hT] at k3
+    linarith only [k1, k2, k3, k4, ea, ep, p3, hη, x0, h1]
   have a2 : |val A| ≤ 1 / 60 := by
     have := abs_sub_abs_le_abs_sub (val A) (val h * val C3)
     linarith only [this, a1, p3, h1]
@@ -172,28 +174,32 @@ theorem cub0_spec {c1 c3 N n m : ℕ} (hok : zero32OK c1 c3 N n m = true) {h : B
   have s1 : |val h * val A + val C1| ≤ 112891 / 100000 := by
     have := abs_add_le (val h * val A) (val C1)
     linarith only [this, q1, p1, h1]
-  have fb : Fin32 (ExecFloat.Binary.fma h A C1) := fma_fin hf fa f1 (by linarith only [s1, hb])
-  have eb := fma_err fb
-  generalize ExecFloat.Binary.fma h A C1 = B at *
-  rw [hu] at eb
+  obtain ⟨fb, pb, eq, eb⟩ := fmaF32_rn f hf fa f1 (q1.trans (by linarith only [h1, hc]))
+    (p1.trans (by norm_num))
+  generalize fmaF32 f h A C1 = B at *
+  rw [hu] at eb eq
+  -- the sum within a rounding and a little of `h·A + C1`
+  replace eb : |val B - (val h * val A + val C1)| ≤ 1 / 2 ^ 24 * |val h * val A + val C1| + 1 / 1000 / 2 ^ 24 := by
+    have k1 := abs_add_le (val B - (pb + val C1)) (pb - val h * val A)
+    rw [show val B - (pb + val C1) + (pb - val h * val A) = val B - (val h * val A + val C1) by ring] at k1
+    have k2 := abs_add_le (pb - val h * val A) (val h * val A + val C1)
+    rw [show pb - val h * val A + (val h * val A + val C1) = pb + val C1 by ring] at k2
+    linarith only [k1, k2, eb, eq, q1, h1, hη, show (1 : ℝ) / 2 ^ 149 ≤ 1 / 10 ^ 6 / 2 ^ 24 by norm_num]
   have hB : |val B - (val C1 + val h * val h * val C3)| ≤ 1132 / 1000 / 2 ^ 24 := by
     have q2 := mul_abs_le (le_refl |val h|) a1
     have t := abs_add_le (val B - (val h * val A + val C1)) (val h * (val A - val h * val C3))
     rw [show val B - (val h * val A + val C1) + val h * (val A - val h * val C3) =
       val B - (val C1 + val h * val h * val C3) by ring] at t
     have h2 := mul_le_mul_of_nonneg_left h1 x0.le
-    linarith only [t, q2, eb, s1, h1, h2, x0, hη, show (1 : ℝ) / 32 * (1 / 32 / 2 ^ 24) + 1 / 32 * (1 / 2 ^ 98) +
-      1 / 2 ^ 149 ≤ 1 / 1000 / 2 ^ 24 by norm_num]
+    linarith only [t, q2, eb, s1, h1, h2, x0, hη, show (1 : ℝ) / 32 * (11 / 10 * (1 / 32) / 2 ^ 24) + 1 / 32 * (1 / 2 ^ 98) +
+      1 / 2 ^ 149 ≤ 2 / 1000 / 2 ^ 24 by norm_num]
   have hB2 : |val B| ≤ 113 / 100 := by
     have t := abs_sub_abs_le_abs_sub (val B) (val h * val A + val C1)
     linarith only [t, eb, s1, hη, show (1 : ℝ) / 2 ^ 149 + 1 / 2 ^ 20 ≤ 1 / 10000 by norm_num]
   have q3 := mul_abs_le (le_refl |val h|) hB2
-  have fy : Fin32 (ExecFloat.Binary.fma h B Z) := fma_fin hf fb fz (by
-    rw [vz, add_zero]; linarith only [q3, h1, hb])
-  have ey := fma_err fy
-  rw [vz, add_zero] at ey
+  obtain ⟨fy, ey⟩ := fmaF32_zero f hf fb fz (q3.trans (by linarith only [h1, hc])) vz
   refine ⟨fy, ?_⟩
-  generalize ExecFloat.Binary.fma h B Z = Y at *
+  generalize fmaF32 f h B Z = Y at *
   have hq : pv [dq32 c1, dq32 c3] (val h ^ 2) = val C1 + val h * val h * val C3 := by
     simp only [pv_cons, pv_nil]; rw [v1, v3]; ring
   rw [hq] at key
@@ -213,10 +219,10 @@ theorem cub0_spec {c1 c3 N n m : ℕ} (hok : zero32OK c1 c3 N n m = true) {h : B
   linarith only [t1, t2, t3, ey, q3, key', x0, hη0]
 
 /-- **The row at zero, degree 1**: within `2^16` ulp. -/
-theorem lin0_spec {c1 c3 N n m : ℕ} (hok : zero32OK c1 c3 N n m = true) {h : Binary32} (hf : Fin32 h)
+theorem lin0_spec (f : Bool) {c1 c3 N n m : ℕ} (hok : zero32OK c1 c3 N n m = true) {h : Binary32} (hf : Fin32 h)
     (h0 : val h ≠ 0) (h1 : |val h| ≤ 1 / 32) :
-    Fin32 (Tr.lin.flt32 h [wNZ32, c1]) ∧
-      |val (Tr.lin.flt32 h [wNZ32, c1]) - erf (val h)| ≤ 2 ^ 16 * ulp (erf (val h)) := by
+    Fin32 (Tr.lin.flt32 f h [wNZ32, c1]) ∧
+      |val (Tr.lin.flt32 f h [wNZ32, c1]) - erf (val h)| ≤ 2 ^ 16 * ulp (erf (val h)) := by
   simp only [zero32OK, Bool.and_eq_true, decide_eq_true_eq] at hok
   obtain ⟨⟨⟨⟨⟨⟨d1, d3⟩, hm⟩, b1⟩, b1'⟩, b3⟩, hE⟩ := hok
   obtain ⟨f1, v1⟩ := F32.of_decodes (decodes_dq32 d1)
@@ -230,8 +236,8 @@ theorem lin0_spec {c1 c3 N n m : ℕ} (hok : zero32OK c1 c3 N n m = true) {h : B
     rw [← sq_abs]; exact (pow_le_pow_left₀ (abs_nonneg _) h1 2).trans (by norm_num)
   have key := erf_quot (N := N) (n := n) (qs := [dq32 c1, dq32 c3]) (W := 1 / 1024) hm h0
     (by push_cast; exact hw)
-  change Fin32 (ExecFloat.Binary.fma h (f32w c1) (f32w wNZ32)) ∧
-    |val (ExecFloat.Binary.fma h (f32w c1) (f32w wNZ32)) - _| ≤ _
+  change Fin32 (fmaF32 f h (f32w c1) (f32w wNZ32)) ∧
+    |val (fmaF32 f h (f32w c1) (f32w wNZ32)) - _| ≤ _
   change Fin32 (f32w c1) at f1
   change Fin32 (f32w wNZ32) at fz
   change val (f32w c1) = _ at v1
@@ -240,15 +246,11 @@ theorem lin0_spec {c1 c3 N n m : ℕ} (hok : zero32OK c1 c3 N n m = true) {h : B
   generalize f32w wNZ32 = Z at *
   have x0 : 0 < |val h| := abs_pos.2 h0
   have hη0 : 0 ≤ η := by rw [η_eq]; norm_num
-  have hb : (4 : ℝ) ≤ 2 ^ (127 : ℤ) := by rw [two_127]; norm_num
   have p1 := mul_abs_le (le_refl |val h|) (show |val C1| ≤ 112838 / 100000 by
     rw [v1, abs_of_nonneg (by linarith only [b1r])]; exact b1r')
-  have fb : Fin32 (ExecFloat.Binary.fma h C1 Z) := fma_fin hf f1 fz (by
-    rw [vz, add_zero]; linarith only [p1, h1, hb])
-  have eb := fma_err fb
-  rw [vz, add_zero] at eb
+  obtain ⟨fb, eb⟩ := fmaF32_zero f hf f1 fz (p1.trans (by linarith only [h1, show (4 : ℝ) ≤ 2 ^ 40 by norm_num])) vz
   refine ⟨fb, ?_⟩
-  generalize ExecFloat.Binary.fma h C1 Z = B at *
+  generalize fmaF32 f h C1 Z = B at *
   have hEr' : ((erfSmallErr [dq32 c1, dq32 c3] (1 / 1024) N n m : ℚ) : ℝ) ≤ 103 / 100 / 2 ^ 24 := by
     push_cast at hEr ⊢; exact hEr
   have hq : pv [dq32 c1, dq32 c3] (val h ^ 2) = val C1 + val h ^ 2 * dq32 c3 := by

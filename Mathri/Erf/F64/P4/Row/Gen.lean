@@ -19,10 +19,10 @@ open Mathri.Erf Mathri.F64
 
 /-- `mathri_erf_p4` with FMA. -/
 def p4 : CertifiedErf where
-  fn := erfP4Fn Row.Data.T "mathri_erf_p4"
+  fn := erfP4Fn true Row.Data.T "mathri_erf_p4"
   p := 4
   theorem_ := "Mathri.Erf.F64.P4.Row.Gen.p4"
-  sound := erfP4Fn_spec Cert.ok _
+  sound := erfP4Fn_spec true Cert.ok _
 
 /-- `mathri_erf_p4` outside round-to-nearest: `mathri_erf_p4_any` on every finite input. -/
 def alt : AltMode64 :=

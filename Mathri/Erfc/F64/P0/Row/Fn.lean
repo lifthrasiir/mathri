@@ -26,18 +26,18 @@ open FloatLib.Numerics (erfc)
 def rtP : ℕ := 0x4000400000000000 - 0x3e10000000000000
 
 /-- The Lean model. -/
-noncomputable def erfcRowP0F (T : List (BitVec 64)) (x : Binary64) : Binary64 :=
+noncomputable def erfcRowP0F (f : Bool) (T : List (BitVec 64)) (x : Binary64) : Binary64 :=
   if (absW x - BitVec.ofNat 64 rtLo).toNat < (BitVec.ofNat 64 rtP + (rcM x &&& BitVec.ofNat 64 rcD)).toNat then
-    ztY (erfcRowK T x (f64w (absW x).toNat)).1 (erfcRowK T x (f64w (absW x).toNat)).2
+    ztY (erfcRowK f T x (f64w (absW x).toNat)).1 (erfcRowK f T x (f64w (absW x).toNat)).2
   else erfcTail0 x
 
 /-- The program. -/
-def erfcRowP0Fn (T : List (BitVec 64)) (name : String) : Fn1D :=
-  ⟨name, erfcHeadIR rtLo rtP T (.add64 (v# 1) (v# 0)) erfcTail0IR⟩
+def erfcRowP0Fn (f : Bool) (T : List (BitVec 64)) (name : String) : Fn1D :=
+  ⟨name, erfcHeadIR f rtLo rtP T (.add64 (v# 1) (v# 0)) erfcTail0IR⟩
 
-theorem erfcRowP0Fn_run (T : List (BitVec 64)) (name : String) (x : Binary64) :
-    (erfcRowP0Fn T name).run x = erfcRowP0F T x :=
-  erfcHeadIR_eval rtLo rtP T rfl (erfcTail0IR_eval x)
+theorem erfcRowP0Fn_run (f : Bool) (T : List (BitVec 64)) (name : String) (x : Binary64) :
+    (erfcRowP0Fn f T name).run x = erfcRowP0F f T x :=
+  erfcHeadIR_eval f rtLo rtP T rfl (erfcTail0IR_eval x)
 
 /-- The range, on the word: within that of the rows; and what is outside it. -/
 private theorem range0 (x : Binary64) :
@@ -58,19 +58,19 @@ private theorem range0 (x : Binary64) :
     unfold rtLo rcLo rtP rcP rcD wBig64; omega
 
 /-- **The program is faithful.** -/
-theorem erfcRowP0Fn_spec {T : List (BitVec 64)} (hT : ErfcRowOK T) (name : String) :
-    ErfcSpec64 (erfcRowP0Fn T name).run 0 := by
-  rw [show (erfcRowP0Fn T name).run = erfcRowP0F T from funext (erfcRowP0Fn_run T name)]
+theorem erfcRowP0Fn_spec (f : Bool) {T : List (BitVec 64)} (hT : ErfcRowOK T) (name : String) :
+    ErfcSpec64 (erfcRowP0Fn f T name).run 0 := by
+  rw [show (erfcRowP0Fn f T name).run = erfcRowP0F f T from funext (erfcRowP0Fn_run f T name)]
   refine erfcSpec64_tail (p := 0) erfcTail0_ends (fun x => ?_) fun x hx => ?_
   · by_cases hr : (absW x - BitVec.ofNat 64 rtLo).toNat <
         (BitVec.ofNat 64 rtP + (rcM x &&& BitVec.ofNat 64 rcD)).toNat
-    · have := erfcRow_val hT ((range0 x).1 hr)
+    · have := erfcRow_val f hT ((range0 x).1 hr)
       exact .inr ⟨this.1, this.2.1⟩
     · exact .inl (ite_eq_right hr)
   · rw [Nat.cast_zero, zpow_zero, one_mul]
     unfold erfcRowP0F
     split_ifs with hr
-    · exact (erfcRow_val hT ((range0 x).1 hr)).2.2.faithful
+    · exact (erfcRow_val f hT ((range0 x).1 hr)).2.2.faithful
     · exact erfcTail0_fin hx ((range0 x).2 hr)
 
 end Mathri.Erfc

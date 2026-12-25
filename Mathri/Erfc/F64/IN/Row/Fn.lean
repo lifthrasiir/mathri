@@ -152,15 +152,15 @@ theorem erfcInTail_spec {g : Binary64 → Binary64 × Binary64} (hS : ErfcSpec64
   · exact (cs x).elim (·.trans (g5 x hx h0)) fun e => absurd h0 e.2.1
 
 /-- The Lean model. -/
-def erfcRowInF (T : List (BitVec 64)) (g : Binary64 → Binary64 × Binary64) (x : Binary64) :
+def erfcRowInF (f : Bool) (T : List (BitVec 64)) (g : Binary64 → Binary64 × Binary64) (x : Binary64) :
     Binary64 × Binary64 :=
   if (absW x - BitVec.ofNat 64 rcLo).toNat < (BitVec.ofNat 64 rcP + (rcM x &&& BitVec.ofNat 64 rcD)).toNat then
-    nbrSelS (rowNbr (erfcRowK T x (f64w (absW x).toNat)) (rcC T x)) (g x)
+    nbrSelS (rowNbr (erfcRowK f T x (f64w (absW x).toNat)) (rcC T x)) (g x)
   else erfcInTail g x
 
 /-- The program. -/
-def erfcRowInFn (T : List (BitVec 64)) (slow : Fn1DI) (slowName name : String) : Fn1DI :=
-  ⟨name, erfcHeadIR rcLo rcP T
+def erfcRowInFn (f : Bool) (T : List (BitVec 64)) (slow : Fn1DI) (slowName name : String) : Fn1DI :=
+  ⟨name, erfcHeadIR f rcLo rcP T
     -- [l, s, zs, z, r', …], then [wc, l, s, …], [w, wc, l, s, …], [lo, w, …], [hi, lo, w, …, x]
     (.let_ (.table T (.iadd (v# 4) (.word 12#32))) <|
      .let_ (rowNwIR (v# 2) .zero) <|
@@ -169,17 +169,17 @@ def erfcRowInFn (T : List (BitVec 64)) (slow : Fn1DI) (slowName name : String) :
      nbrEndSIR (dirCallDI slow slowName (v# 15)))
     (erfcInTailIR slow slowName)⟩
 
-theorem erfcRowInFn_run (T : List (BitVec 64)) (slow : Fn1DI) (slowName name : String)
-    (x : Binary64) : (erfcRowInFn T slow slowName name).run x = erfcRowInF T slow.run x := by
-  have h := erfcHeadIR_eval rcLo rcP T (x := x)
+theorem erfcRowInFn_run (f : Bool) (T : List (BitVec 64)) (slow : Fn1DI) (slowName name : String)
+    (x : Binary64) : (erfcRowInFn f T slow slowName name).run x = erfcRowInF f T slow.run x := by
+  have h := erfcHeadIR_eval f rcLo rcP T (x := x)
     (body := .let_ (.table T (.iadd (v# 4) (.word 12#32))) <|
       .let_ (rowNwIR (v# 2) .zero) <|
       .let_ (.add64 (v# 3) (.sub64 (v# 2) (v# 0))) <|
       .let_ (.add64 (v# 4) (.add64 (v# 3) (v# 1))) <|
       nbrEndSIR (dirCallDI slow slowName (v# 15)))
     (out := erfcInTailIR slow slowName)
-    (A := ((nbrSelS (rowNbr (erfcRowK T x (f64w (absW x).toNat)) (rcC T x)) (slow.run x)).1,
-      (nbrSelS (rowNbr (erfcRowK T x (f64w (absW x).toNat)) (rcC T x)) (slow.run x)).2, ()))
+    (A := ((nbrSelS (rowNbr (erfcRowK f T x (f64w (absW x).toNat)) (rcC T x)) (slow.run x)).1,
+      (nbrSelS (rowNbr (erfcRowK f T x (f64w (absW x).toNat)) (rcC T x)) (slow.run x)).2, ()))
     (B := tup2 (erfcInTail slow.run x)) ?_ (erfcInTailIR_eval slow slowName x)
   · refine (congrArg (fun r : Ty.denoteL [.f64, .f64] => ((r.1, r.2.1) : Binary64 × Binary64)) h).trans ?_
     unfold erfcRowInF
@@ -188,19 +188,19 @@ theorem erfcRowInFn_run (T : List (BitVec 64)) (slow : Fn1DI) (slowName name : S
     exact nbrEndSIR_eval _ _ _ (z := slow.run x) rfl
 
 /-- **`erfc_in` with the fast path encloses strictly**, given a slow path that does. -/
-theorem erfcRowInFn_spec {T : List (BitVec 64)} (hT : ErfcRowOK T) {slow : Fn1DI}
+theorem erfcRowInFn_spec (f : Bool) {T : List (BitVec 64)} (hT : ErfcRowOK T) {slow : Fn1DI}
     (hS : ErfcSpec64In slow.run) (slowName name : String) :
-    ErfcSpec64In (erfcRowInFn T slow slowName name).run := by
-  rw [show (erfcRowInFn T slow slowName name).run = erfcRowInF T slow.run from
-    funext (erfcRowInFn_run T slow slowName name)]
+    ErfcSpec64In (erfcRowInFn f T slow slowName name).run := by
+  rw [show (erfcRowInFn f T slow slowName name).run = erfcRowInF f T slow.run from
+    funext (erfcRowInFn_run f T slow slowName name)]
   have g0 := hS.1
   obtain ⟨g1, g2, g3, g4, g5⟩ := erfcInTail_spec hS
-  have off : ∀ x : Binary64, ¬ (Fin64 x ∧ val x ≠ 0) → erfcRowInF T slow.run x = erfcInTail slow.run x :=
-    fun x hx => ite_eq_right fun hr => hx ⟨(erfcRow_val hT hr).1, (erfcRow_val hT hr).2.1⟩
+  have off : ∀ x : Binary64, ¬ (Fin64 x ∧ val x ≠ 0) → erfcRowInF f T slow.run x = erfcInTail slow.run x :=
+    fun x hx => ite_eq_right fun hr => hx ⟨(erfcRow_val f hT hr).1, (erfcRow_val f hT hr).2.1⟩
   refine ⟨fun x hx => ?_, ?_, ?_, fun x hx => ?_, fun x hx h0 => ?_⟩
   · unfold erfcRowInF
     split_ifs with hr
-    · exact nbrSelS_enclX (erfcRow_val hT hr).2.2.nbr (g0 x hx)
+    · exact nbrSelS_enclX (erfcRow_val f hT hr).2.2.nbr (g0 x hx)
     · exact g1 x hx
   · rw [off _ fun h => absurd h.1 (by decide +kernel)]; exact g2
   · rw [off _ fun h => absurd h.1 (by decide +kernel)]; exact g3

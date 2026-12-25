@@ -32,7 +32,7 @@ def rcSg (x : Binary64) : Binary64 :=
 def rcR (x : Binary64) (r : BitVec 32) : BitVec 32 := r + ((rcM x).setWidth 32 &&& 3#32)
 
 /-- The kernel of `erfc` on `x`, `a = |x|`. -/
-def erfcRowK (T : List (BitVec 64)) (x a : Binary64) : Binary64 × Binary64 :=
-  rowKer (rowW T (rwJ a <<< 4) (rcR x (rwJ a <<< 4))) (rwZ a) (rcSg x * rwZ a)
+def erfcRowK (f : Bool) (T : List (BitVec 64)) (x a : Binary64) : Binary64 × Binary64 :=
+  rowKerF f (rowW T (rwJ a <<< 4) (rcR x (rwJ a <<< 4))) (rwZ a) (rcSg x * rwZ a)
 
 end Mathri.Erfc

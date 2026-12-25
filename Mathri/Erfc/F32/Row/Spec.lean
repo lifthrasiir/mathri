@@ -28,28 +28,28 @@ def dirCall32 {Γ : List Ty} (g : Fn1) (name : String) (x : Exp Γ .f32) : Exp �
 def erfcfW (N : ℕ) (T : List (BitVec 32)) : Row32 := ⟨250, N, 2, T, 6⟩
 
 /-- The program of degree 3. -/
-def erfcfCubFn (T : List (BitVec 32)) (N : ℕ) (g : Fn1) (slowName name : String) : Fn1 :=
-  ⟨name, row32IR (magW 6) (magW 6 - 250) N (cubIR 2 T) (dirCall32 g slowName (v# 2))⟩
+def erfcfCubFn (f : Bool) (T : List (BitVec 32)) (N : ℕ) (g : Fn1) (slowName name : String) : Fn1 :=
+  ⟨name, row32IR (magW 6) (magW 6 - 250) N (cubIR f 2 T) (dirCall32 g slowName (v# 2))⟩
 
 /-- The program of degree 2. -/
-def erfcfSqFn (T : List (BitVec 32)) (N : ℕ) (g : Fn1) (slowName name : String) : Fn1 :=
-  ⟨name, row32IR (magW 6) (magW 6 - 250) N (sqIR 2 T) (dirCall32 g slowName (v# 2))⟩
+def erfcfSqFn (f : Bool) (T : List (BitVec 32)) (N : ℕ) (g : Fn1) (slowName name : String) : Fn1 :=
+  ⟨name, row32IR (magW 6) (magW 6 - 250) N (sqIR f 2 T) (dirCall32 g slowName (v# 2))⟩
 
-theorem erfcfCubFn_run (T : List (BitVec 32)) {N : ℕ} (hN : N < 2 ^ 32) (g : Fn1)
+theorem erfcfCubFn_run (f : Bool) (T : List (BitVec 32)) {N : ℕ} (hN : N < 2 ^ 32) (g : Fn1)
     (slowName name : String) (x : Binary32) :
-    (erfcfCubFn T N g slowName name).run x = (erfcfW N T).fn Tr.cub 4 g.run x :=
-  row32IR_eval (erfcfW N T) hN Tr.cub 4 (fun h i ρ => cubIR_eval (erfcfW N T) h i ρ) (fun _ _ => rfl)
+    (erfcfCubFn f T N g slowName name).run x = (erfcfW N T).fn f Tr.cub 4 g.run x :=
+  row32IR_eval (erfcfW N T) f hN Tr.cub 4 (fun h i ρ => cubIR_eval (erfcfW N T) f h i ρ) (fun _ _ => rfl)
 
-theorem erfcfSqFn_run (T : List (BitVec 32)) {N : ℕ} (hN : N < 2 ^ 32) (g : Fn1)
+theorem erfcfSqFn_run (f : Bool) (T : List (BitVec 32)) {N : ℕ} (hN : N < 2 ^ 32) (g : Fn1)
     (slowName name : String) (x : Binary32) :
-    (erfcfSqFn T N g slowName name).run x = (erfcfW N T).fn Tr.sq 3 g.run x :=
-  row32IR_eval (erfcfW N T) hN Tr.sq 3 (fun h i ρ => sqIR_eval (erfcfW N T) h i ρ) (fun _ _ => rfl)
+    (erfcfSqFn f T N g slowName name).run x = (erfcfW N T).fn f Tr.sq 3 g.run x :=
+  row32IR_eval (erfcfW N T) f hN Tr.sq 3 (fun h i ρ => sqIR_eval (erfcfW N T) f h i ρ) (fun _ _ => rfl)
 
 /-- `±0` lie in a cell and give `1`. -/
-def onesOK (W : Row32) (t : Tr) (n : ℕ) : Bool :=
+def onesOK (W : Row32) (f : Bool) (t : Tr) (n : ℕ) : Bool :=
   [0, 2 ^ 31].all fun w =>
     decide ((magI W.w W.J (ExecFloat.Binary.ofNatBits w)).toNat < W.N) &&
-      decide (ExecFloat.Binary.toNatBits (W.ker t n (ExecFloat.Binary.ofNatBits w)) = 0x3f800000)
+      decide (ExecFloat.Binary.toNatBits (W.ker f t n (ExecFloat.Binary.ofNatBits w)) = 0x3f800000)
 
 /-- The check of the cell `i` for both tiers, from one polynomial of `erf`. -/
 def erfcfCellOK (T : List (BitVec 32)) (i : ℕ) (C : CellR) (s q : ℕ) : Bool :=
@@ -61,8 +61,8 @@ def erfcfCellOK (T : List (BitVec 32)) (i : ℕ) (C : CellR) (s q : ℕ) : Bool 
 structure ErfcfRowOK (T : List (BitVec 32)) (N : ℕ) : Prop where
   le : N ≤ 2 ^ 11
   cells : ∀ i < N, ∃ C s q, erfcfCellOK T i C s q = true
-  ones5 : onesOK (erfcfW N T) Tr.cub 4 = true
-  ones16 : onesOK (erfcfW N T) Tr.sq 3 = true
+  ones5 : ∀ f, onesOK (erfcfW N T) f Tr.cub 4 = true
+  ones16 : ∀ f, onesOK (erfcfW N T) f Tr.sq 3 = true
 
 private theorem ulp_of_rel {ρ : ℝ} {p : ℕ} (h : ρ * 2 ^ 24 ≤ 2 ^ p) (h0 : 0 ≤ ρ) {E d : ℝ} (hE : 0 ≤ E)
     (hd : d ≤ ρ * E) : d ≤ 2 ^ (p : ℤ) * ulp E := by
@@ -76,19 +76,19 @@ private theorem ulp_of_rel {ρ : ℝ} {p : ℕ} (h : ρ * 2 ^ 24 ≤ 2 ^ p) (h0 
   linarith only [hd, e2, e3]
 
 /-- A program by rows keeps `2^p` ulp when its kernel is within `ρ·erfc x` and `g` keeps them. -/
-private theorem row_spec {T : List (BitVec 32)} {N : ℕ} (hN : N ≤ 2 ^ 11) {t : Tr} {n p : ℕ} {ρ : ℚ}
-    (hρ : 0 ≤ ρ) (hp : ρ * 2 ^ 24 ≤ 2 ^ p) (hones : onesOK (erfcfW N T) t n = true)
+private theorem row_spec {f : Bool} {T : List (BitVec 32)} {N : ℕ} (hN : N ≤ 2 ^ 11) {t : Tr} {n p : ℕ} {ρ : ℚ}
+    (hρ : 0 ≤ ρ) (hp : ρ * 2 ^ 24 ≤ 2 ^ p) (hones : onesOK (erfcfW N T) f t n = true)
     (cell : ∀ i < N, ∀ h : Binary32, Fin32 h → |val h| ≤ ((1 / 128 : ℚ) : ℝ) →
-      Fin32 (t.flt32 h ((erfcfW N T).row n (BitVec.ofNat 32 i))) ∧
-        |val (t.flt32 h ((erfcfW N T).row n (BitVec.ofNat 32 i))) -
+      Fin32 (t.flt32 f h ((erfcfW N T).row n (BitVec.ofNat 32 i))) ∧
+        |val (t.flt32 f h ((erfcfW N T).row n (BitVec.ofNat 32 i))) -
           erfc (((((i : ℤ) - 250 : ℤ) / 64 : ℚ) : ℝ) + val h)| ≤
           ρ * erfc (((((i : ℤ) - 250 : ℤ) / 64 : ℚ) : ℝ) + val h))
-    {g : Binary32 → Binary32} (hg : ErfcSpec32 g p) : ErfcSpec32 ((erfcfW N T).fn t n g) p := by
+    {g : Binary32 → Binary32} (hg : ErfcSpec32 g p) : ErfcSpec32 ((erfcfW N T).fn f t n g) p := by
   obtain ⟨g1, g2, g3, g4, g5⟩ := hg
   have hk : (erfcfW N T).w = 3 ∨ (erfcfW N T).w = 4 ∨ (erfcfW N T).w = 5 ∨ (erfcfW N T).w = 6 :=
     .inr (.inr (.inr rfl))
   have hJ : (erfcfW N T).J ≤ 2 ^ 10 := by unfold erfcfW; norm_num
-  have off : ∀ x : Binary32, ¬ Fin32 x → (erfcfW N T).fn t n g x = g x := fun x hx =>
+  have off : ∀ x : Binary32, ¬ Fin32 x → (erfcfW N T).fn f t n g x = g x := fun x hx =>
     ite_eq_right fun hi => hx (magic_red' hk hJ hN hi).1
   refine ⟨fun x hx => ?_, fun x hx => ?_, ?_, ?_, fun x hx h0 => ?_⟩
   · unfold Row32.fn
@@ -119,12 +119,12 @@ private theorem row_spec {T : List (BitVec 32)} {N : ℕ} (hN : N ≤ 2 ^ 11) {t
     have hb := bits32_lt x
     have key : ∀ w, ExecFloat.Binary.toNatBits x = w →
         (magI (erfcfW N T).w (erfcfW N T).J (ExecFloat.Binary.ofNatBits w)).toNat < (erfcfW N T).N ∧
-          ExecFloat.Binary.toNatBits ((erfcfW N T).ker t n (ExecFloat.Binary.ofNatBits w)) = 0x3f800000 →
-        (erfcfW N T).fn t n g x = one32 := by
+          ExecFloat.Binary.toNatBits ((erfcfW N T).ker f t n (ExecFloat.Binary.ofNatBits w)) = 0x3f800000 →
+        (erfcfW N T).fn f t n g x = one32 := by
       intro w hw ⟨h1, h2⟩
       rw [← hw, ExecFloat.Binary.ofNatBits_toNatBits] at h1 h2
       unfold Row32.fn one32
-      rw [ite_eq_left h1, ← ExecFloat.Binary.ofNatBits_toNatBits ((erfcfW N T).ker t n x), h2]
+      rw [ite_eq_left h1, ← ExecFloat.Binary.ofNatBits_toNatBits ((erfcfW N T).ker f t n x), h2]
     rcases (by omega : ExecFloat.Binary.toNatBits x = 0 ∨
       ExecFloat.Binary.toNatBits x = 2 ^ 31) with e | e
     · exact key _ e hz.1
@@ -134,19 +134,19 @@ private theorem row_eq (T : List (BitVec 32)) (N n : ℕ) (i : BitVec 32) :
     (erfcfW N T).row n i = (erfcfW 0 T).row n i := rfl
 
 /-- **`erfcf` by rows of degree 3** keeps `2^5` ulp. -/
-theorem erfcfCub_spec {T : List (BitVec 32)} {N : ℕ} (h : ErfcfRowOK T N) {g : Binary32 → Binary32}
-    (hg : ErfcSpec32 g 5) : ErfcSpec32 ((erfcfW N T).fn Tr.cub 4 g) 5 := by
-  refine row_spec (p := 5) h.le (ρ := 1 / 2 ^ 19) (by norm_num) (by norm_num) h.ones5 (fun i hi x hf hx => ?_) hg
+theorem erfcfCub_spec {f : Bool} {T : List (BitVec 32)} {N : ℕ} (h : ErfcfRowOK T N) {g : Binary32 → Binary32}
+    (hg : ErfcSpec32 g 5) : ErfcSpec32 ((erfcfW N T).fn f Tr.cub 4 g) 5 := by
+  refine row_spec (p := 5) h.le (ρ := 1 / 2 ^ 19) (by norm_num) (by norm_num) (h.ones5 f) (fun i hi x hf hx => ?_) hg
   obtain ⟨C, s, q, hC⟩ := h.cells i hi
   simp only [erfcfCellOK, Bool.and_eq_true] at hC
-  exact CellR.spec hC.1.1 hC.1.2 (fun v => Tr.cub_real v (by simp [Row32.row])) hf hx
+  exact CellR.spec f hC.1.1 hC.1.2 (fun v => Tr.cub_real v (by simp [Row32.row])) hf hx
 
 /-- **`erfcf` by rows of degree 2** keeps `2^16` ulp. -/
-theorem erfcfSq_spec {T : List (BitVec 32)} {N : ℕ} (h : ErfcfRowOK T N) {g : Binary32 → Binary32}
-    (hg : ErfcSpec32 g 16) : ErfcSpec32 ((erfcfW N T).fn Tr.sq 3 g) 16 := by
-  refine row_spec (p := 16) h.le (ρ := 1 / 2 ^ 8) (by norm_num) (by norm_num) h.ones16 (fun i hi x hf hx => ?_) hg
+theorem erfcfSq_spec {f : Bool} {T : List (BitVec 32)} {N : ℕ} (h : ErfcfRowOK T N) {g : Binary32 → Binary32}
+    (hg : ErfcSpec32 g 16) : ErfcSpec32 ((erfcfW N T).fn f Tr.sq 3 g) 16 := by
+  refine row_spec (p := 16) h.le (ρ := 1 / 2 ^ 8) (by norm_num) (by norm_num) (h.ones16 f) (fun i hi x hf hx => ?_) hg
   obtain ⟨C, s, q, hC⟩ := h.cells i hi
   simp only [erfcfCellOK, Bool.and_eq_true] at hC
-  exact CellR.spec hC.1.1 hC.2 (fun v => Tr.sq_real v (by simp [Row32.row])) hf hx
+  exact CellR.spec f hC.1.1 hC.2 (fun v => Tr.sq_real v (by simp [Row32.row])) hf hx
 
 end Mathri.Erfc

@@ -1135,6 +1135,6 @@ theorem cells (i : ℕ) (h : i < 775) : ∃ C s q, erfcfCellOK Data.T i C s q = 
 
 set_option maxRecDepth 100000 in
 theorem ok : ErfcfRowOK Data.T 775 :=
-  ⟨by norm_num, cells, by decide +kernel, by decide +kernel⟩
+  ⟨by norm_num, cells, fun f => by cases f <;> decide +kernel, fun f => by cases f <;> decide +kernel⟩
 
 end Mathri.Erfc.F32.Row.Cert
