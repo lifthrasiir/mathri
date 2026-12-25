@@ -38,6 +38,8 @@ def hSgnIR {Γ : List Ty} (y x : Exp Γ .f32) : Exp Γ .f32 :=
 /-- `hrKerC` on `[2^23 + 128 - c, X, M, N, …]`. -/
 def hrKerIR (H : HalfPoly) {Γ : List Ty} : Exp (.u32 :: .f32 :: .f32 :: .f32 :: Γ) .f32 :=
   -- kk: [c, X, M, N, …]
+  .note (.rem "log X = k*log 2 + 2*artanh(s) for X = 2^k*(1 + s)/(1 - s): s = N/M for k = 0, where") <|
+  .note (.rem "X - 1 would cancel, else (X - P)/(X + P), P = 2^k on the scale of X") <|
   .let_ "kk" (.shr (.iadd (.bits (v# 1)) (.word wHrSel)) 23)
   -- P: [kk, c, X, M, N, …]
   (.let_ "P" (.ofBits (.shl (v# 0) 23))
@@ -54,7 +56,8 @@ def hrKerIR (H : HalfPoly) {Γ : List Ty} : Exp (.u32 :: .f32 :: .f32 :: .f32 ::
   -- t: [s, d, n, d1, n1, P, kk, c, X, M, N, …]
   (.let_ "t" (.mul (v# 0) (v# 0))
   -- sL: [t, s, d, n, d1, n1, P, kk, c, X, M, N, …]
-  (.let_ "sL" (.add (v# 1) (v# 1))
+  (.note (.rem "artanh(s) ~= s + s*t*Q(t), t = s^2") <|
+  .let_ "sL" (.add (v# 1) (v# 1))
   -- t: [sL, t, s, d, n, d1, n1, P, kk, c, X, M, N, …]
   (.let_ "t" (v# 1)
   -- q: [t, sL, t, s, d, n, d1, n1, P, kk, c, X, M, N, …]
@@ -100,6 +103,8 @@ def acArgIR {Γ : List Ty} : Exp (.f32 :: Γ) (.tup [.f32, .f32, .f32, .u32]) :=
 /-- `asinh` of `|x|`, with the sign of `x`. -/
 def asHalfIR (H : HalfPoly) : Exp [.f32] .f32 :=
   -- a: [x]
+  .note (.rem "asinh on 2^-12 <= |x| < 2^60 by the half-angle kernel: a = |x|, r = sqrt(1 + a^2),") <|
+  .note (.rem "X = a + r, tanh(asinh(a)/2) = a/(1 + r) = N/M") <|
   .let_ "a" hAbsIR
   -- r: [a, x]
   (.let_ "r" (.sqrt (.fma (v# 0) (v# 0) (.f32 wOne32)))
@@ -117,11 +122,16 @@ def asHalfIR (H : HalfPoly) : Exp [.f32] .f32 :=
   (hSgnIR (v# 0) (v# 7))))))))
 
 /-- `acosh`. -/
-def acHalfIR (H : HalfPoly) : Exp [.f32] .f32 := .unpack acArgIR (hrKerIR H)
+def acHalfIR (H : HalfPoly) : Exp [.f32] .f32 :=
+  .note (.rem "acosh on x > 1 by the half-angle kernel: r = sqrt(x^2 - 1), X = x + r (2x from 2^12") <|
+  .note (.rem "on), tanh(acosh(x)/2) = r/(x + 1) = N/M") <|
+  .unpack (names := ["N", "M", "X", "c"]) acArgIR (hrKerIR H)
 
 /-- `atHalfT` of `|x|`, with the sign of `x`. -/
 def atHalfIR (H : HalfPoly) : Exp [.f32] .f32 :=
   -- a: [x]
+  .note (.rem "atanh by the half-angle kernel: a = |x|, (1 + a)/(1 - a) = P*(1 + s)/(1 - s) with") <|
+  .note (.rem "P = 2^k, so s = (a*A + B)/(a*B + A), A = 1 + P, B = 1 - P") <|
   .let_ "a" hAbsIR
   -- kk: [a, x]
   (.let_ "kk" (.shr (.iadd (.isub (.bits (.add (.f32 wOne32) (v# 0))) (.bits (.sub (.f32 wOne32) (v# 0))))
@@ -136,7 +146,8 @@ def atHalfIR (H : HalfPoly) : Exp [.f32] .f32 :=
   (.let_ "s" (.div (.ite (.ult (.bits (v# 4)) (.word 0x3f7ffffe#32)) (.fma (v# 4) (v# 1) (v# 0)) (.f32 0))
     (.fma (v# 4) (v# 0) (v# 1)))
   -- t: [s, B, A, P, kk, a, x]
-  (.let_ "t" (.mul (v# 0) (v# 0))
+  (.note (.rem "k/2*log 2 + artanh(s), artanh(s) ~= s + s*t*Q(t), t = s^2") <|
+  .let_ "t" (.mul (v# 0) (v# 0))
   -- q: [t, s, B, A, P, kk, a, x]
   (.let_ "q" (H.ir _)
   -- [q, t, s, B, A, P, kk, a, x]
@@ -244,7 +255,7 @@ theorem asHalfFn_run (H : HalfPoly) (g : Fn1) (name : String) (x : Binary32) :
   by_cases h : asHDom x = true
   · rw [ite_eq_left h, ite_eq_left h]
     unfold asHalfIR
-    rw [Exp.evalP, abs_eval (asHDom_ge h)]
+    rw [Exp.evalP, Exp.evalP, Exp.evalP, abs_eval (asHDom_ge h)]
     simp only [hSgnIR, Exp.evalP, Env.get, hrKerIR_eval_small]
     rfl
   · rw [ite_eq_right h, ite_eq_right h]
@@ -270,7 +281,7 @@ theorem atHalfFn_run (H : HalfPoly) {g : Fn1} (hg : TinyId g) (name : String) (x
   refine tiny_run (hi := 0x3f800000#32) (F := fun x => sgnOr (atHalfT wHalfLn2 H.Q (hAbs x)) (wordOf x))
     hg x fun h => ?_
   unfold atHalfIR
-  rw [Exp.evalP, abs_eval h.1]
+  rw [Exp.evalP, Exp.evalP, Exp.evalP, abs_eval h.1]
   simp only [hSgnIR, Exp.evalP, Env.get, H.eval, decide_eq_true_eq]
   rfl
 

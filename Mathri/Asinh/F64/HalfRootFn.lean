@@ -30,6 +30,8 @@ set_option exponentiation.threshold 2000
 /-- `hrKer` on `[X, M, N, …]`. -/
 def hrKerIR (H : HalfPoly) {Γ : List Ty} : Exp (.f64 :: .f64 :: .f64 :: Γ) .f64 :=
   -- kk: [X, M, N, …]
+  .note (.rem "log X = k*log 2 + 2*artanh(s) for X = 2^k*(1 + s)/(1 - s): s = N/M for k = 0, where") <|
+  .note (.rem "X - 1 would cancel, else (X - P)/(X + P), P = 2^k") <|
   .let_ "kk" (.shr (.iadd (.bits64 (v# 0)) (.word wHrSel)) 52)
   -- P: [kk, X, M, N, …]
   (.let_ "P" (.ofBits64 (.shl (v# 0) 52))
@@ -46,7 +48,8 @@ def hrKerIR (H : HalfPoly) {Γ : List Ty} : Exp (.f64 :: .f64 :: .f64 :: Γ) .f6
   -- t: [s, d, n, d1, n1, P, kk, X, M, N, …]
   (.let_ "t" (.mul64 (v# 0) (v# 0))
   -- sL: [t, s, d, n, d1, n1, P, kk, X, M, N, …]
-  (.let_ "sL" (.add64 (v# 1) (v# 1))
+  (.note (.rem "artanh(s) ~= s + s*t*Q(t), t = s^2") <|
+  .let_ "sL" (.add64 (v# 1) (v# 1))
   -- t: [sL, t, s, d, n, d1, n1, P, kk, X, M, N, …]
   (.let_ "t" (v# 1)
   -- q: [t, sL, t, s, d, n, d1, n1, P, kk, X, M, N, …]
@@ -67,6 +70,8 @@ def acHDomIR : Exp [.f64] .bool :=
 /-- `asinh` of `|x|`, with the sign of `x`; on `0` off the domain, as in `atHalfIR`. -/
 def asHalfIR (H : HalfPoly) : Exp [.f64] .f64 :=
   -- a: [x]
+  .note (.rem "asinh on 2^-26 <= |x| < 2^28 by the half-angle kernel: a = |x|, r = sqrt(1 + a^2),") <|
+  .note (.rem "X = a + r, tanh(asinh(a)/2) = a/(1 + r) = N/M") <|
   .let_ "a" (.ite (.expect asHDomIR true) (.ofBits64 (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))) (.f64 0))
   -- r: [a, x]
   (.let_ "r" (.sqrt64 (.fma64 (v# 0) (v# 0) (.f64 wOne64)))
@@ -84,6 +89,8 @@ def asHalfIR (H : HalfPoly) : Exp [.f64] .f64 :=
 /-- `acosh`. -/
 def acHalfIR (H : HalfPoly) : Exp [.f64] .f64 :=
   -- r: [x]
+  .note (.rem "acosh on 1 < x < 2^12 by the half-angle kernel: r = sqrt(x^2 - 1), X = x + r,") <|
+  .note (.rem "tanh(acosh(x)/2) = r/(x + 1) = N/M") <|
   .let_ "r" (.sqrt64 (.mul64 (.sub64 (v# 0) (.f64 wOne64)) (.add64 (v# 0) (.f64 wOne64))))
   -- M: [r, x]
   (.let_ "M" (.add64 (v# 1) (.f64 wOne64))
@@ -133,7 +140,7 @@ theorem asHalfFn_run (H : HalfPoly) (g : Fn1D) (name : String) (x : Binary64) :
         : Exp [.f64] .f64).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) = asAbs x := by
       rw [expect_evalP hd, ite_eq_left h]; rfl
     unfold asHalfIR
-    rw [Exp.evalP, ha]
+    rw [Exp.evalP, Exp.evalP, Exp.evalP, ha]
     simp only [knSgnIR, Exp.evalP, Env.get, hrKerIR_eval]
     rfl
   · rw [ite_eq_right h, ite_eq_right h]

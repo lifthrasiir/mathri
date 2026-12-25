@@ -1,5 +1,6 @@
 /-
-What a choice and a `let` of the MathriIR compute, from the values of their conditions and definitions.
+What a choice, a `let` and a remark of the MathriIR compute, from the values of their conditions and
+definitions.
 -/
 module
 
@@ -24,8 +25,13 @@ theorem expect_evalP {Γ : List Ty} {t : Ty} {c : Exp Γ .bool} {b : Bool} {A B 
   subst hd; simp only [Exp.evalP]; rfl
 
 /-- A `let`, from the value it names. -/
-theorem let_evalP {Γ : List Ty} {s t : Ty} {e : Exp Γ s} {b : Exp (s :: Γ) t} {pool : Nat → Binary32} {ρ : Env Γ}
-    {v : s.denote} (h : e.evalP pool ρ = v) : (Exp.let_ "" e b).evalP pool ρ = b.evalP pool (.cons v ρ) := by
+theorem let_evalP {nm : String} {Γ : List Ty} {s t : Ty} {e : Exp Γ s} {b : Exp (s :: Γ) t} {pool : Nat → Binary32}
+    {ρ : Env Γ} {v : s.denote} (h : e.evalP pool ρ = v) : (Exp.let_ nm e b).evalP pool ρ = b.evalP pool (.cons v ρ) := by
   subst h; simp only [Exp.evalP]
+
+/-- A remark means nothing. -/
+theorem note_evalP {Γ : List Ty} {t : Ty} {n : Note} {e : Exp Γ t} {pool : Nat → Binary32} {ρ : Env Γ} :
+    (Exp.note n e).evalP pool ρ = e.evalP pool ρ := by
+  simp only [Exp.evalP]
 
 end Mathri.Asinh

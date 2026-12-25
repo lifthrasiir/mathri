@@ -94,7 +94,7 @@ def acoshArg26IR {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f64, .f64, .f64]) :=
 /-- The kernel of `asinh_p26`, on `[a, …]`. -/
 def asinhK26IR (P : LQ64Words) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- [th, off, a, …] after the swap
-  .unpack (names := ["off", "th"]) asinhArg26IR (.let_ "" (v# 1) (.let_ "" (v# 1) (ln26IR P)))
+  .unpack (names := ["off", "th"]) asinhArg26IR (.let_ "off" (v# 1) (.let_ "th" (v# 1) (ln26IR P)))
 
 /-- The kernel of `acosh_p26`, on `[x, …]`. -/
 def acoshK26IR (P : LQ64Words) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
@@ -102,7 +102,7 @@ def acoshK26IR (P : LQ64Words) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   .unpack (names := ["off", "th", "r"]) acoshArg26IR
     (.note (.rem "x close to 1 (r < 2^-13): r itself is acosh(x) within the accuracy.") <|
      .ite (.ult (.bits64 (v# 0)) (.word (BitVec.ofNat 64 wTiny26))) (v# 0)
-      (.let_ "" (v# 2) (.let_ "" (v# 2) (ln26IR P))))
+      (.let_ "off" (v# 2) (.let_ "th" (v# 2) (ln26IR P))))
 
 /-- `asinh_p26`. -/
 def asinhP26IR (P : LQ64Words) : Exp [.f64] .f64 := asinhSIR wTiny26 (asinhK26IR P)

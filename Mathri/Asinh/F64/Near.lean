@@ -48,7 +48,8 @@ def lfNearIR (P : LFWords) {Γ : List Ty} {t : Ty} (body : Exp (KnCtx Γ) t) : E
     (.let_ "d" (.mul64 (v# 9) (.mul64 (.ofBits64 (.shl (.isub (.word 2047#64) (v# 5)) 52))
       (l64TabIR P.R (v# 4))))
     -- a: [d, lo, s, kf, v, …]
-    (.let_ "a" (.add64 (v# 1) (.fma64 (.neg64 (v# 4)) (v# 0) (v# 0)))
+    (.note (.rem "log(X + T) ~= h + l: h = s + v, l = v2*Q(v) + the rounding error of h + a") <|
+    .let_ "a" (.add64 (v# 1) (.fma64 (.neg64 (v# 4)) (v# 0) (v# 0)))
     -- h: [a, d, lo, s, kf, v, …]
     (.let_ "h" (.add64 (v# 3) (v# 5))
     -- v2: [h, a, d, lo, s, kf, v, …]
@@ -77,6 +78,8 @@ theorem lfNearIR_eval (P : LFWords) {Γ : List Ty} {t : Ty} (body : Exp (KnCtx �
 /-- The kernel `log(X + T)/2`, on `[X, T, …]`. -/
 def ahNearIR (P : LFWords) {Γ : List Ty} {t : Ty} (body : Exp (KnCtx Γ) t) : Exp (.f64 :: .f64 :: Γ) t :=
   -- ix: [X, T, …]
+  .note (.rem "log(X + T)/2 ~= h + l: X = 2^k*z, w = (z*R[iw] - 1)/2, small, d = T/(2X),") <|
+  .note (.rem "h = s + w, l = w2*Q(w) + the rounding error of h + a") <|
   .let_ "ix" (.bits64 (v# 0))
   -- u: [ix, X, T, …]
   (.let_ "u" (.iadd (v# 0) (.word wAdd))
@@ -131,6 +134,8 @@ def kendsIR {Γ : List Ty}
     (slow : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: Γ) (.tup [.f64, .f64])) :
     Exp (.f64 :: .f64 :: .f64 :: Γ) (.tup [.f64, .f64]) :=
   -- w: [l, h, e, …]
+  .note (.rem "\nthe neighbour test: w is half a unit of h less e; lo and hi are the ends if they are") <|
+  .note (.rem "neighbours, else the slow path gives them") <|
   .let_ "w" (.sub64 (nbrHalfIR wNbrK (v# 1)) (v# 2))
   -- lo: [w, l, h, e, …]
   (.let_ "lo" (.add64 (v# 2) (.sub64 (v# 1) (v# 0)))
@@ -152,7 +157,7 @@ theorem kendsIR_eval {Γ : List Ty}
 /-- A program: `ker` on the argument `(T, X)` of `x` where the test `dom` holds, `slow` elsewhere. -/
 def knIR {t : Ty} (dom : Exp [.f64] .bool) (arg : Exp [.f64] (.tup [.f64, .f64]))
     (ker : Exp [.f64, .f64, .f64] t) (slow : Exp [.f64] t) : Exp [.f64] t :=
-  .ite (.expect dom true) (.unpack arg ker) slow
+  .ite (.expect dom true) (.unpack (names := ["T", "X"]) arg ker) slow
 
 theorem knIR_eval {t : Ty} {dom : Exp [.f64] .bool} {arg : Exp [.f64] (.tup [.f64, .f64])}
     {ker : Exp [.f64, .f64, .f64] t} {slow : Exp [.f64] t} {D : Bool} {X T x : Binary64}

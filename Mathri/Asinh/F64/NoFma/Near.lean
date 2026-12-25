@@ -39,6 +39,7 @@ set_option exponentiation.threshold 2000
 def fsEndNIR {Γ : List Ty} (b s : Exp (.f64 :: .f64 :: Γ) .f64) (b' s' : Exp (.f64 :: .f64 :: .f64 :: Γ) .f64) :
     Exp (.f64 :: .f64 :: Γ) (.tup [.f64, .f64]) :=
   -- X: [r, n, …]
+  .note (.rem "X + T: X the sum, T its rounding error and the correction n/(2r) of the root r") <|
   .let_ "X" (.add64 b s)
     (.tcons (.add64 (.sub64 s' (.sub64 (v# 0) b')) (.div64 (v# 2) (.add64 (v# 1) (v# 1)))) (.tcons (v# 0) .tnil))
 
@@ -46,7 +47,9 @@ def fsEndNIR {Γ : List Ty} (b s : Exp (.f64 :: .f64 :: Γ) .f64) (b' s' : Exp (
 def asnRNIR {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
   .ite (.expect (.lt64 (v# 0) (.f64 wP25)) true)
     -- a2h: [a, …]
-    (.let_ "a2h" (.mul64 (v# 0) (v# 0))
+    (.note (.rem "asinh, a < 2^25: r = sqrt(sh) with sh + sl = 1 + a2h; the residue n of r^2 against") <|
+    .note (.rem "1 + a^2 by Dekker's products") <|
+    .let_ "a2h" (.mul64 (v# 0) (v# 0))
     -- bg: [a2h, a, …];  sm: [bg, a2h, a, …]
     (.let_ "bg" (.ite (.lt64 (v# 0) (.f64 wOne64)) (.f64 wOne64) (v# 0))
     (.let_ "sm" (.ite (.lt64 (v# 1) (.f64 wOne64)) (v# 1) (.f64 wOne64))
@@ -61,13 +64,15 @@ def asnRNIR {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
 
 /-- `(T, X)` of `asinh`, on `[a, …]`. -/
 def asnXIR {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
-  .unpack asnRNIR (fsEndNIR (v# 0) (v# 2) (v# 1) (v# 3))
+  .unpack (names := ["n", "r"]) asnRNIR (fsEndNIR (v# 0) (v# 2) (v# 1) (v# 3))
 
 /-- `(n, r)` of `acosh`, on `[x, …]`. -/
 def acnRNIR {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
   .ite (.expect (.lt64 (v# 0) (.f64 wP25)) true)
     -- u: [x, …];  a2h: [u, x, …];  w: [a2h, u, x, …]
-    (.let_ "u" (.sub64 (v# 0) (.f64 wOne64))
+    (.note (.rem "acosh, x < 2^25: with u = x - 1, r = sqrt(sh) with sh + sl = a2h + 2u; the residue n") <|
+    .note (.rem "of r^2 against x^2 - 1 = u^2 + 2u by Dekker's products") <|
+    .let_ "u" (.sub64 (v# 0) (.f64 wOne64))
     (.let_ "a2h" (.mul64 (v# 0) (v# 0))
     (.let_ "w" (.add64 (v# 1) (v# 1))
     -- bg: [w, a2h, u, x, …];  sm: [bg, w, a2h, u, x, …]
@@ -84,11 +89,11 @@ def acnRNIR {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
 
 /-- `(T, X)` of `acosh`, on `[x, …]`. -/
 def acnXIR {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
-  .unpack acnRNIR (fsEndNIR (v# 2) (v# 0) (v# 3) (v# 1))
+  .unpack (names := ["n", "r"]) acnRNIR (fsEndNIR (v# 2) (v# 0) (v# 3) (v# 1))
 
 /-- `(T, X)` of `atanh`, on `[a, …]`. -/
 def atnXIR {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
-  .unpack (atanhTIR true) (.tcons (v# 1) (.tcons (v# 0) .tnil))
+  .unpack (names := ["ql", "q"]) (atanhTIR true) (.tcons (v# 1) (.tcons (v# 0) .tnil))
 
 theorem asnXIR_eval {Γ : List Ty} (a : Binary64) (ρ : Env Γ) (pool : Nat → Binary32) :
     asnXIR.evalP pool (.cons a ρ) = ((asnX a).2, (asnX a).1, ()) := by
@@ -172,6 +177,7 @@ abbrev NkCtx : List Ty := .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: LnCtx 
 /-- The end's words, `e`, then `h` and `l`, each through `nkFinIR`, bound around `body`. -/
 def nkTailIR (sg half : Bool) {t : Ty} (body : Exp NkCtx t) : Exp (.f64 :: .f64 :: .f64 :: LnCtx [.f64]) t :=
   -- e: [l0, v2, h0, a, t, s, v, d1, v2, d, lo, s, kf, v, zh, z, r, zw, iw, kk, u, ix, X, T, x]
+  .note (.rem "\ne = v2*cE + |h|*2^-69: h + l is within e of the logarithm, with room for l +- e") <|
   .let_ "e" (nkFinIR false half (.add64 (.mul64 (v# 1) (.f64 nkP.cE))
       (.mul64 (.ofBits64 (.and (.bits64 (v# 2)) (.word 0x7fffffffffffffff#64))) (.f64 wP69))) (v# 24))
   -- h: [e, l0, v2, h0, …]
@@ -182,11 +188,12 @@ def nkTailIR (sg half : Bool) {t : Ty} (body : Exp NkCtx t) : Exp (.f64 :: .f64 
 /-- The kernel's middle: `d1`, and the rest `lo + d1`. -/
 def nkMidIR {t : Ty} (body : Exp (LnCtx [.f64]) t) : Exp (LnFront [.f64]) t :=
   -- v2: [d, lo, s, kf, v, …];  d1: [v2, d, lo, s, kf, v, …]
+  .note (.rem "d1 = d*((1 - v) + v^2) ~ T/X: the part of T joins the low part lo in a") <|
   .let_ "v2" (.mul64 (v# 4) (v# 4))
-  (.let_ "" (.mul64 (v# 1) (.add64 (.sub64 (.f64 wOne64) (v# 5)) (v# 0)))
+  (.let_ "d1" (.mul64 (v# 1) (.add64 (.sub64 (.f64 wOne64) (v# 5)) (v# 0)))
   -- v, s, t: [d1, v2, d, lo, s, kf, v, …];  a: [t, s, v, d1, v2, d, lo, …]
-  (.let_ "" (v# 6) (.let_ "" (v# 5) (.let_ "" (v# 1)
-  (.let_ "" (.add64 (v# 6) (v# 3)) body)))))
+  (.let_ "v" (v# 6) (.let_ "s" (v# 5) (.let_ "t" (v# 1)
+  (.let_ "a" (.add64 (v# 6) (v# 3)) body)))))
 
 /-- The kernel on `[X, T, x]`, its results bound around `body`. -/
 def nkIR (sg half : Bool) {t : Ty} (body : Exp NkCtx t) : Exp [.f64, .f64, .f64] t :=
@@ -208,7 +215,7 @@ private theorem nkTailIR_eval (sg half : Bool) {t : Ty} (body : Exp NkCtx t) (l 
           (.cons l (.cons v2 (.cons h ρ)))))) := by
   subst hx
   unfold nkTailIR
-  rw [let_evalP (nkFinIR_eval _ _ _ _ _ _), let_evalP (nkFinIR_eval _ _ _ _ _ _),
+  rw [note_evalP, let_evalP (nkFinIR_eval _ _ _ _ _ _), let_evalP (nkFinIR_eval _ _ _ _ _ _),
     let_evalP (nkFinIR_eval _ _ _ _ _ _)]
   rfl
 

@@ -53,7 +53,7 @@ def wNbrAt : BitVec 64 := 0x0180120000000000#64
 /-- The kernel `k` with the neighbour test where `c`, else `els`. -/
 def nbrArmIR {Γ : List Ty} (K : BitVec 64) (c : Exp Γ .bool) (k : Exp Γ .f64)
     (slow : Exp (.f32 :: .f32 :: .f64 :: .f64 :: Γ) (.tup [.f32, .f32])) (els : Exp Γ (.tup [.f32, .f32])) :
-    Exp Γ (.tup [.f32, .f32]) := .ite c (.let_ "" k (nbrF32IR K .zero slow)) els
+    Exp Γ (.tup [.f32, .f32]) := .ite c (.let_ "y" k (nbrF32IR K .zero slow)) els
 
 /-- What it computes. -/
 def nbrArm (K : BitVec 64) (c : Bool) (y : Binary64) (z e : Binary32 × Binary32) : Binary32 × Binary32 :=
@@ -185,8 +185,11 @@ def asInF (W : List (BitVec 64)) (L : Words) (f : Binary32 → Binary32 × Binar
 /-- The program in round-to-nearest, with the table `W`, the words `L` of `LK` and the slow program `g`. -/
 def asInRnFn (W : List (BitVec 64)) (L : Words) (g : Fn1I) (cold name : String) : Fn1I where
   name := name
-  body := .let_ "" (.bits (v# 0))
-    (.let_ "" (.and (v# 0) (.word 0x7fffffff#32))
+  body := .note (.rem "asinhf_in in round-to-nearest: y in binary64 by the kernel of the range of |x|, and") <|
+    .note (.rem "the two neighbours of its rounding where they surely enclose arsinh x; else the") <|
+    .note (.rem "program that decides every input") <|
+    .let_ "ux" (.bits (v# 0))
+    (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32))
     (nbrArmIR wNbrAs (.expect (.ult (.isub (v# 0) (.word 0x3d800000#32)) (.word 0x03800000#32)) true)
       (asKerIR W) (g.cold cold (v# 6))
       (nbrArmIR wNbrAs (.ult (.isub (v# 0) (.word 0x39800000#32)) (.word 0x04000000#32))
@@ -200,7 +203,7 @@ theorem asInRnFn_run (W : List (BitVec 64)) (L : Words) {g : Fn1I} (hg : Tiny32 
     (cold name : String) (x : Binary32) : (asInRnFn W L g cold name).run x = asInF W L g.run x := by
   refine run_of ?_
   unfold asInRnFn asInF
-  rw [Exp.evalP, Exp.evalP]
+  rw [Exp.evalP, Exp.evalP, Exp.evalP, Exp.evalP, Exp.evalP]
   refine nbrArmIR_eval wNbrAs rfl (asKerIR_evalM .nearest W _ _ x) (fun _ _ _ _ => Fn1I.cold_eval g cold _ _)
     (nbrArmIR_eval wNbrAs rfl (by simp only [oddIR, Exp.evalM, Env.get]; rfl)
       (fun _ _ _ _ => Fn1I.cold_eval g cold _ _) ?_)
@@ -306,18 +309,21 @@ def acInF (W : List (BitVec 64)) (L : Words) (f : Binary32 → Binary32 × Binar
 /-- The program in round-to-nearest, with the table `W`, the words `L` of `LK` and the slow program `g`. -/
 def acInRnFn (W : List (BitVec 64)) (L : Words) (g : Fn1I) (cold name : String) : Fn1I where
   name := name
-  body := .let_ "" (.bits (v# 0))
+  body := .note (.rem "acoshf_in in round-to-nearest: y in binary64 by the kernel of the range of x, and") <|
+    .note (.rem "the two neighbours of its rounding where they surely enclose arcosh x; else the") <|
+    .note (.rem "program that decides every input") <|
+    .let_ "ux" (.bits (v# 0))
     (nbrArmIR wNbrAc (.expect (.ult (.isub (.isub (v# 0) (.word 0x3f800000#32)) (.word 1#32))
         (.word 0x017fffff#32)) true)
       (acKerIR W) (g.cold cold (v# 5))
       (nbrArmIR wNbrAs (.ult (.isub (v# 0) (.word 0x41000000#32)) (.word 0x3e800000#32))
-        (.let_ "" (.ext (v# 1)) (bigKerIR L wBigM1)) (g.cold cold (v# 5)) (g.cold cold (v# 1))))
+        (.let_ "a" (.ext (v# 1)) (bigKerIR L wBigM1)) (g.cold cold (v# 5)) (g.cold cold (v# 1))))
 
 theorem acInRnFn_run (W : List (BitVec 64)) (L : Words) (g : Fn1I) (cold name : String) (x : Binary32) :
     (acInRnFn W L g cold name).run x = acInF W L g.run x := by
   refine run_of ?_
   unfold acInRnFn acInF
-  rw [Exp.evalP]
+  rw [Exp.evalP, Exp.evalP, Exp.evalP, Exp.evalP]
   exact nbrArmIR_eval wNbrAc rfl (acKerIR_evalM .nearest W _ x) (fun _ _ _ _ => Fn1I.cold_eval g cold _ _)
     (nbrArmIR_eval wNbrAs rfl (by rw [Exp.evalM, bigKerIR_evalM]; rfl)
       (fun _ _ _ _ => Fn1I.cold_eval g cold _ _) (Fn1I.cold_eval g cold _ _))
@@ -395,10 +401,13 @@ def atInF (W : Words) (f : Binary32 → Binary32 × Binary32) (x : Binary32) : B
 def atInRnFn (W : Words) (g : Fn1I) (cold name : String) : Fn1I where
   name := name
   -- ax: [ux, x]
-  body := .let_ "" (.bits (v# 0)) (.let_ "" (.and (v# 0) (.word 0x7fffffff#32))
+  body := .note (.rem "atanhf_in in round-to-nearest: y in binary64 by the kernel of the range of |x|, and") <|
+    .note (.rem "the two neighbours of its rounding where they surely enclose artanh x; else the") <|
+    .note (.rem "program that decides every input") <|
+    .let_ "ux" (.bits (v# 0)) (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32))
     (.ite (.expect (.ult (.isub (v# 0) (.word 1#32)) (.word 0x397fffff#32)) false) tinyAbove1IR
     (nbrArmIR wNbrAt (.expect (.ult (.isub (v# 0) (.word 0x3d000000#32)) (.word 0x02800000#32)) true)
-      (.add64 (lkKerIR W (.let_ "" (.ext (v# 2))
+      (.add64 (lkKerIR W (.let_ "xd" (.ext (v# 2))
         (.div64 (.add64 (.f64 wOne64) (v# 0)) (.sub64 (.f64 wOne64) (v# 0))))) (.f64 wAt39))
       (g.cold cold (v# 6))
       (nbrArmIR wNbrAs (.ult (.isub (v# 0) (.word 0x39800000#32)) (.word 0x03800000#32))
@@ -421,7 +430,7 @@ theorem atInRnFn_run (W : Words) {g : Fn1I} (hg : Tiny32 tinyAboveF g.run) (cold
     (atInRnFn W g cold name).run x = atInF W g.run x := by
   refine run_of ?_
   unfold atInRnFn
-  rw [Exp.evalP, Exp.evalP]
+  rw [Exp.evalP, Exp.evalP, Exp.evalP, Exp.evalP, Exp.evalP]
   have hD : ((F32.wordOf x &&& 0x7fffffff#32) - 1#32).toNat < (0x397fffff#32).toNat ↔
       (F32.wordOf x &&& 0x7fffffff#32).toNat < 0x39800000 ∧ ¬ (F32.wordOf x &&& 0x7fffffff#32).toNat < 1 := by
     have h1 := (F32.wordOf x &&& 0x7fffffff#32).isLt

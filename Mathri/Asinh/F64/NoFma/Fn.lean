@@ -53,6 +53,8 @@ def nkP0IR (sg half : Bool) : Exp NkCtx .f64 := nkFinIR sg half (.add64 (v# 1) (
 
 /-- `nkP0IR`, or `g` where the rounding test fails: the test is the same at half the numbers. -/
 def nkCrIR (sg half : Bool) (g : Fn1D) (cold : String) : Exp NkCtx .f64 :=
+  .note (.rem "\nthe rounding test: h + l where h + (l - e) and h + (l + e) are the same number, else the") <|
+  .note (.rem "slow path") <|
   .ite (.expect (.ult (.word 0#64) (.xor (.bits64 (.add64 (v# 1) (.sub64 (v# 0) (v# 2))))
       (.bits64 (.add64 (v# 1) (.add64 (v# 0) (v# 2)))))) false)
     (g.cold cold (v# 27)) (nkP0IR sg half)
@@ -127,9 +129,9 @@ def nkFn {t : Ty} (sg half : Bool) (dom : Exp [.f64] .bool) (arg : Exp [.f64] (.
     (body : Exp NkCtx t) (off : Exp [.f64] t) : Exp [.f64] t := knIR dom arg (nkIR sg half body) off
 
 /-- `asinh`'s and `atanh`'s arguments, on `[x]`. -/
-def asnArgIR : Exp [.f64] (.tup [.f64, .f64]) := .let_ "" absOneIR asnXIR
+def asnArgIR : Exp [.f64] (.tup [.f64, .f64]) := .let_ "a" absOneIR asnXIR
 @[inherit_doc asnArgIR]
-def atnArgIR : Exp [.f64] (.tup [.f64, .f64]) := .let_ "" absOneIR atnXIR
+def atnArgIR : Exp [.f64] (.tup [.f64, .f64]) := .let_ "a" absOneIR atnXIR
 
 theorem asnArgIR_eval (x : Binary64) : asnArgIR.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) =
     ((asnX (absOne x)).2, (asnX (absOne x)).1, ()) := by

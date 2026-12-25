@@ -74,7 +74,7 @@ def acCRZivSelIR (nf : Bool) (W : L64Words) (acc : (Γ : List Ty) → Exp (.u64 
       c\nare the same binary64, that is the rounded value, else run the accurate path") <|
   .unpack (names := ["lb", "ub"]) (asnZivIR W)
   (.ite (.ult (.word 0#64) (.xor (.bits64 (v# 1)) (.bits64 (v# 0))))
-    (.let_ "" (v# 5) (acc _))
+    (.let_ "ux" (v# 5) (acc _))
     (v# 1))
   else
   -- [A, X, c, x, ux, x]
@@ -100,7 +100,7 @@ def acCRZivSelIR (nf : Bool) (W : L64Words) (acc : (Γ : List Ty) → Exp (.u64 
   -- [ub, lb, e, m, t, rh, l, h, X, A, X, c, x, ux, x]
   (.let_ "ub" (.add64 (v# 4) (.fma64 (v# 5) (.f64 wLnH) (.add64 (v# 2) (v# 1))))
   (.ite (.ult (.word 0#64) (.xor (.bits64 (v# 1)) (.bits64 (v# 0))))
-    (.let_ "" (v# 13) (acc _))
+    (.let_ "ux" (v# 13) (acc _))
     (v# 1))))))))))
 
 /-- `acosh_cr`. -/

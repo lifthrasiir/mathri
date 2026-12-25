@@ -55,8 +55,7 @@ def asXIR {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
 
 /-- `(T, X)`, on `x`. -/
 def asArgIR : Exp [.f64] (.tup [.f64, .f64]) :=
-  .note (.rem "Fast path of asinh for 2^-26 <= |x| < 2^1000: log of a double-double, a \
-      rounding\ntest, and the slow path where the test fails") <|
+  .note (.rem "asinh on 2^-26 <= |x| < 2^1022: log(X + T), X + T ~= a + sqrt(1 + a^2), a = |x|") <|
   .let_ "a" (.ofBits64 (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))) asXIR
 
 /-- `h + l` with the sign of `x`. -/

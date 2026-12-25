@@ -52,7 +52,7 @@ def acoshKIR (KIR : ∀ {Γ : List Ty}, Exp (.f64 :: .f64 :: Γ) .f64) (W : L64W
     -- [th, tl, x, …]
     (.unpack (names := ["tl", "th"]) (acoshTIR false) (lnDDIR KIR))
     -- [c, x, …], then [x, c, x, …]
-    (.let_ "c" (.f64 wLnH) (.let_ "" (v# 1) (lnAddIR W)))
+    (.let_ "c" (.f64 wLnH) (.let_ "x" (v# 1) (lnAddIR W)))
 
 /-- `acosh`. -/
 def acosh64IR (KIR : ∀ {Γ : List Ty}, Exp (.f64 :: .f64 :: Γ) .f64) (W : L64Words) :
@@ -64,7 +64,7 @@ def acosh64IR (KIR : ∀ {Γ : List Ty}, Exp (.f64 :: .f64 :: Γ) .f64) (W : L64
   (.ite (.ult (v# 0) (.word 0x7ff0000000000000#64))
     (.ite (.ult (v# 0) (.word 0x3ff0000000000001#64))
       (.ite (.ult (v# 0) (.word 0x3ff0000000000000#64)) (.flag .invalid (v# 1) (.ofBits64 (.word 0x7ff8000000000000#64))) (.f64 0))
-      (.let_ "" (v# 1) (acoshKIR KIR W)))
+      (.let_ "x" (v# 1) (acoshKIR KIR W)))
     (.ite (.ult (v# 0) (.word 0x7ff0000000000001#64)) (v# 1)
       (.flag .invalid (v# 1) (.ofBits64 (.word 0x7ff8000000000000#64)))))
 

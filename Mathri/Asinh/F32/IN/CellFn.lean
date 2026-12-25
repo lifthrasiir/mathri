@@ -179,7 +179,7 @@ def cpAcInIR (W : CPWords) (E : List (Nat × Nat)) (H : ExHash) : Exp [.f32] (.t
   .note (.rem "mode. 1 < x < inf go to the binary64 kernel. The domain is positive, so the word") <|
   .note (.rem "of x serves as ax and ux.") <|
   .let_ "ux" (.bits (v# 0))
-  (.let_ "" (v# 0)
+  (.let_ "ax" (v# 0)
   (.ite (.ult (.isub (v# 0) (.word 0x3f800001#32)) (.word 0x3fffffff#32))
     (cpSTailIR H E (cpKerIR W cpArgAcIR))
     (.note (.rem "\nx = 1: [+0, +0]; x = +inf: [+inf, +inf]; x < 1 or NaN: [NaN, NaN]") <|

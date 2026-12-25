@@ -23,8 +23,10 @@ open Mathri.IR Mathri.F32 FloatLib.Floats
 def tinyEndsIR (lo hi : Exp [.u32, .u32, .u32, .u32, .u32, .f32] .u32) :
     Exp [.u32, .u32, .f32] (.tup [.f32, .f32]) :=
   -- d: [ax, ux, x], n: [d, ax, ux, x], p: [n, d, ax, ux, x]
-  .let_ "d" (.iadd (v# 0) (.word 0x7fffffff#32)) (.let_ "" (.shr (.and (v# 0) (v# 2)) 31)
-    (.let_ "" (.isub (.shr (v# 1) 31) (v# 0)) (.tcons (.ofBits lo) (.tcons (.ofBits hi) .tnil))))
+  .note (.rem "the ends are x and a neighbour: d >> 31 is 1 but for x = 0; n = 1 for x < 0, p = 1") <|
+  .note (.rem "for x > 0") <|
+  .let_ "d" (.iadd (v# 0) (.word 0x7fffffff#32)) (.let_ "n" (.shr (.and (v# 0) (v# 2)) 31)
+    (.let_ "p" (.isub (.shr (v# 1) 31) (v# 0)) (.tcons (.ofBits lo) (.tcons (.ofBits hi) .tnil))))
 
 def tinyBelow2IR : Exp [.u32, .u32, .f32] (.tup [.f32, .f32]) :=
   tinyEndsIR (.isub (v# 4) (v# 0)) (.isub (v# 4) (v# 1))
@@ -32,6 +34,7 @@ def tinyBelow2IR : Exp [.u32, .u32, .f32] (.tup [.f32, .f32]) :=
 /-- `tinyAboveF` for `x ≠ 0`. -/
 def tinyAbove1IR : Exp [.u32, .u32, .f32] (.tup [.f32, .f32]) :=
   -- n: [ax, ux, x]
+  .note (.rem "the ends are x and its neighbour away from zero; n = 1 for x < 0") <|
   .let_ "n" (.shr (v# 1) 31) (.tcons (.ofBits (.iadd (v# 2) (v# 0)))
     (.tcons (.ofBits (.iadd (v# 2) (.isub (.word 1#32) (v# 0)))) .tnil))
 

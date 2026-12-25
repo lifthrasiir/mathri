@@ -29,6 +29,8 @@ def wAtHi : BitVec 64 := 0x3feffffffffffffe#64
 the square of a tiny number would underflow, which is slow. -/
 def atHalfIR (H : HalfPoly) (lo : BitVec 64) : Exp [.f64] .f64 :=
   -- a: [x]
+  .note (.rem "atanh by the half-angle kernel: a = |x|, (1 + a)/(1 - a) = P*(1 + s)/(1 - s) with") <|
+  .note (.rem "P = 2^k, so s = (a*A + B)/(a*B + A), A = 1 + P, B = 1 - P") <|
   .let_ "a" (.ite (.expect (tinyIR lo) false) (.f64 0) (.ofBits64 (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))))
   -- kk: [a, x]
   (.let_ "kk" (.shr (.iadd (.isub (.bits64 (.add64 (.f64 wOne64) (v# 0))) (.bits64 (.sub64 (.f64 wOne64) (v# 0))))
@@ -42,7 +44,8 @@ def atHalfIR (H : HalfPoly) (lo : BitVec 64) : Exp [.f64] .f64 :=
   -- s: [B, A, P, kk, a, x]
   (.let_ "s" (.div64 (.fma64 (v# 4) (v# 1) (v# 0)) (.fma64 (v# 4) (v# 0) (v# 1)))
   -- t: [s, B, A, P, kk, a, x]
-  (.let_ "t" (.mul64 (v# 0) (v# 0))
+  (.note (.rem "k/2*log 2 + artanh(s), artanh(s) ~= s + s*t*Q(t), t = s^2") <|
+  .let_ "t" (.mul64 (v# 0) (v# 0))
   -- q: [t, s, B, A, P, kk, a, x]
   (.let_ "q" (H.ir _)
   -- [q, t, s, B, A, P, kk, a, x]
@@ -79,7 +82,7 @@ theorem atHalfFn_run (H : HalfPoly) (lo : BitVec 64) (g : Fn1D) (name : String) 
           (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) = asAbs x := by
       rw [expect_evalP (tinyIR_eval lo x), ite_eq_right (by rw [decide_eq_true_eq]; exact Nat.not_lt.2 h.1)]; rfl
     unfold atHalfIR
-    rw [Exp.evalP, ha]
+    rw [Exp.evalP, Exp.evalP, Exp.evalP, ha]
     simp only [knSgnIR, Exp.evalP, Env.get, H.eval]
     rfl
   · rw [tinyFn_run]

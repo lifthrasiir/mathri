@@ -26,6 +26,7 @@ open Mathri.IR Mathri.F64 Mathri.Log FloatLib.Floats
 /-- `h` and `l` with the sign of `x`, on what the kernel gives. -/
 def asInEndIR (cE : Nat) (slow : Fn1DI) (cold : String) : Exp (KnCtx [.f64]) (.tup [.f64, .f64]) :=
   -- e: [l, v2, h, …, x]
+  .note (.rem "h and l with the sign of x, and the width e of what they may be off by") <|
   .let_ "e" (kwIR cE (v# 1) (v# 2))
   -- h': [e, l, v2, h, …, x]
   (.let_ "hp" (knSgnIR (v# 3) (v# 16))
@@ -35,16 +36,18 @@ def asInEndIR (cE : Nat) (slow : Fn1DI) (cold : String) : Exp (KnCtx [.f64]) (.t
 
 /-- `h` and `l` as they are. -/
 def knInEndIR (cE : Nat) (slow : Fn1DI) (cold : String) : Exp (KnCtx [.f64]) (.tup [.f64, .f64]) :=
-  .let_ "" (kwIR cE (v# 1) (v# 2)) (.let_ "" (v# 3) (.let_ "" (v# 2) (kendsIR (slow.cold cold (v# 21)))))
+  .let_ "e" (kwIR cE (v# 1) (v# 2)) (.let_ "h" (v# 3) (.let_ "l" (v# 2) (kendsIR (slow.cold cold (v# 21)))))
 
 /-- What `asinh_in` does off the domain of the fast path: for `|x| < 2^-26` the ends of `x` and of
 the step toward zero, in line, else the call. -/
 def asInOffIR (g : Fn1DI) (cold : String) : Exp [.f64] (.tup [.f64, .f64]) :=
-  .ite (tinyIR wT26) (.let_ "" (.bits64 (.neg64 (v# 0))) endsSIR) (g.cold cold (v# 0))
+  .note (.rem "|x| < 2^-26: asinh(x) is between x and the next binary64 toward zero") <|
+  .ite (tinyIR wT26) (.let_ "umx" (.bits64 (.neg64 (v# 0))) endsSIR) (g.cold cold (v# 0))
 
 /-- What `atanh_in` does there: for `|x| < 2^-27` the ends of `x` and of the step away from zero. -/
 def atInOffIR (g : Fn1DI) (cold : String) : Exp [.f64] (.tup [.f64, .f64]) :=
-  .ite (tinyIR wT27) (.let_ "" (.bits64 (v# 0)) endsSIR) (g.cold cold (v# 0))
+  .note (.rem "|x| < 2^-27: atanh(x) is between x and the next binary64 away from zero") <|
+  .ite (tinyIR wT27) (.let_ "ux" (.bits64 (v# 0)) endsSIR) (g.cold cold (v# 0))
 
 /-- `asinh_in`, `g` its slow path, printed as the cold function `cold`. -/
 def asinhQInFn (g : Fn1DI) (cold name : String) : Fn1DI :=
@@ -86,7 +89,7 @@ private theorem asInEnd_eval (cE : Nat) (g : Fn1DI) (cold : String)
         (nbrSelS (kends (a64Sgn h x) (a64Sgn l x)
           (ExecFloat.Binary.fma v2 (d64 cE) (lfAbs h * d64 wP70))) (g.run x)).2, ()) := by
   unfold asInEndIR
-  rw [Exp.evalP, Exp.evalP, Exp.evalP, knSgn_eval, knSgn_eval, kw_eval]
+  rw [Exp.evalP, Exp.evalP, Exp.evalP, Exp.evalP, knSgn_eval, knSgn_eval, kw_eval]
   simp only [Exp.evalP, Env.get]
   exact kendsIR_eval _ _ _ _ (fun a b c => cold_pair g cold _ _ x (by simp only [Exp.evalP, Env.get]))
 
@@ -110,7 +113,7 @@ theorem asInOff_eval {g : Fn1DI} (hg : TinyIn wT26 (fun x => F64.bits64 (-x)) g)
     (x : Binary64) : (asInOffIR g cold).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) =
       ((g.run x).1, (g.run x).2, ()) := by
   unfold asInOffIR
-  rw [Exp.evalP, tinyIR_eval, cold_pair g cold _ _ x (by simp only [Exp.evalP, Env.get])]
+  rw [Exp.evalP, Exp.evalP, tinyIR_eval, cold_pair g cold _ _ x (by simp only [Exp.evalP, Env.get])]
   by_cases h : ExecFloat.Binary.toNatBits x % 2 ^ 63 < wT26.toNat
   · rw [ite_eq_left (by simpa using h), hg x h]
     simp only [Exp.evalP, Env.get]
@@ -121,7 +124,7 @@ theorem atInOff_eval {g : Fn1DI} (hg : TinyIn wT27 F64.bits64 g) (cold : String)
     (atInOffIR g cold).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) =
       ((g.run x).1, (g.run x).2, ()) := by
   unfold atInOffIR
-  rw [Exp.evalP, tinyIR_eval, cold_pair g cold _ _ x (by simp only [Exp.evalP, Env.get])]
+  rw [Exp.evalP, Exp.evalP, tinyIR_eval, cold_pair g cold _ _ x (by simp only [Exp.evalP, Env.get])]
   by_cases h : ExecFloat.Binary.toNatBits x % 2 ^ 63 < wT27.toNat
   · rw [ite_eq_left (by simpa using h), hg x h]
     simp only [Exp.evalP, Env.get]

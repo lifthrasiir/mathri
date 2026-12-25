@@ -91,7 +91,7 @@ def acoshArg26NIR {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f64, .f64, .f64]) :=
 /-- The kernel of `asinh_p26` without FMA, on `[a, …]`. -/
 def asinhK26NIR (P : LQ64Words) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- [th, off, a, …] after the swap
-  .unpack (names := ["off", "th"]) asinhArg26NIR (.let_ "" (v# 1) (.let_ "" (v# 1) (ln26NIR P)))
+  .unpack (names := ["off", "th"]) asinhArg26NIR (.let_ "off" (v# 1) (.let_ "th" (v# 1) (ln26NIR P)))
 
 /-- The kernel of `acosh_p26` without FMA, on `[x, …]`. -/
 def acoshK26NIR (P : LQ64Words) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
@@ -99,14 +99,14 @@ def acoshK26NIR (P : LQ64Words) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   .unpack (names := ["off", "th", "r"]) acoshArg26NIR
     (.note (.rem "x close to 1 (r < 2^-13): r itself is acosh(x) within the accuracy.") <|
      .ite (.ult (.bits64 (v# 0)) (.word (BitVec.ofNat 64 wTiny26))) (v# 0)
-      (.let_ "" (v# 2) (.let_ "" (v# 2) (ln26NIR P))))
+      (.let_ "off" (v# 2) (.let_ "th" (v# 2) (ln26NIR P))))
 
 /-- The kernel of `atanh_p26` without FMA, on `[a, …]`. -/
 def atanhK26NIR (P : LQ64Words) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   .note (.rem "atanh(a) = log((1 + a)/(1 - a)) / 2.") <|
   .mul64
     (.let_ "th" (.div64 (.add64 (.f64 wOne26) (v# 0)) (.sub64 (.f64 wOne26) (v# 0)))
-      (.let_ "off" (.f64 wOff1024) (.let_ "" (v# 1) (ln26NIR P))))
+      (.let_ "off" (.f64 wOff1024) (.let_ "th" (v# 1) (ln26NIR P))))
     (.f64 wHalfP1)
 
 /-- `asinh_p26` without FMA. -/

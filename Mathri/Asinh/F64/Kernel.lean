@@ -74,7 +74,7 @@ def lnDDIR (KIR : ∀ {Γ : List Ty}, Exp (.f64 :: .f64 :: Γ) .f64) {Γ : List 
     Exp (.f64 :: .f64 :: Γ) .f64 :=
   -- [c, th, tl, …], then [th, c, th, tl, …]
   .note (.rem "log(th + tl) ~= log(th) + tl/th") <|
-  .let_ "c" (.div64 (v# 1) (v# 0)) (.let_ "" (v# 1) KIR)
+  .let_ "c" (.div64 (v# 1) (v# 0)) (.let_ "th" (v# 1) KIR)
 
 /-- A kernel program `KIR` that computes `K x c` on `[x, c, …]`. -/
 def LnAddIRK (KIR : ∀ {Γ : List Ty}, Exp (.f64 :: .f64 :: Γ) .f64)
