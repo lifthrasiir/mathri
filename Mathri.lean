@@ -1013,6 +1013,7 @@ public import Mathri.Compoundn.F64.P12.Spec
 public import Mathri.Compoundn.F64.P25.Inst
 public import Mathri.Compoundn.F64.Shell
 public import Mathri.Compoundn.F64.Small
+public import Mathri.Compoundn.F64.Tiny
 public import Mathri.Compoundn.Patch
 public import Mathri.Compoundn.Promise
 public import Mathri.Compoundn.Spec
@@ -3327,9 +3328,12 @@ public import Mathri.Pow.F32.CR.Fma.Log
 public import Mathri.Pow.F32.CR.Fma.Spec
 public import Mathri.Pow.F32.CR.Fma.SpecN
 public import Mathri.Pow.F32.FastCore
+public import Mathri.Pow.F32.FastEnds
+public import Mathri.Pow.F32.FastEndsSpec
 public import Mathri.Pow.F32.FastFns
 public import Mathri.Pow.F32.FastInst
 public import Mathri.Pow.F32.FastRed
+public import Mathri.Pow.F32.FastSub
 public import Mathri.Pow.F32.FastTier
 public import Mathri.Pow.F32.Kernel
 public import Mathri.Pow.F32.P0.Cert
@@ -3465,6 +3469,7 @@ public import Mathri.Pow.F64.IN.TMD
 public import Mathri.Pow.F64.Core
 public import Mathri.Pow.F64.CoreN
 public import Mathri.Pow.F64.Err
+public import Mathri.Pow.F64.Far
 public import Mathri.Pow.F64.FastWrap
 public import Mathri.Pow.F64.Fn
 public import Mathri.Pow.F64.FnN
