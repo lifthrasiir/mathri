@@ -20,19 +20,19 @@ variable {T E : List (BitVec 64)} (hT : ddTabOK T = true) (h4 : ddTab4OK T = tru
   (hE : p0TabOK E = true) (hE' : ddExpOK E = true)
 
 include hT h4 hE hE' in
-theorem powL_KOK {K : Tier} {p : ℤ} {e d w : ℝ} (hK : K.OK p e (53 / 100 / 2 ^ 53) d w) (he : 26 / 10 / 2 ^ 53 ≤ e)
+theorem powL_KOK {nf : Bool} {K : Tier} {p : ℤ} {e d w : ℝ} (hK : K.OK p e (53 / 100 / 2 ^ 53) d w) (he : 26 / 10 / 2 ^ 53 ≤ e)
     (hd : 0 ≤ d) (hw : 0 ≤ w := by positivity) :
-    PowKOK ((powL T).run E K) p :=
+    PowKOK ((powL nf T).run E K) p :=
   ⟨LRed.run_nf _ _ _ (hK.1 E), fun x y hg h => by
-    have := LRed.run_spec ((powL_ok hT h4).mono he hd hw) hE hE' hK hg h
+    have := LRed.run_spec ((powL_ok nf hT h4).mono he hd hw) hE hE' hK hg h
     rwa [powRed_X (powG'_dom hg).2.1] at this⟩
 
 include hT h4 hE hE' in
-theorem pownL_KOK {K : Tier} {p : ℤ} {e d w : ℝ} (hK : K.OK p e (53 / 100 / 2 ^ 53) d w) (he : 26 / 10 / 2 ^ 53 ≤ e)
+theorem pownL_KOK {nf : Bool} {K : Tier} {p : ℤ} {e d w : ℝ} (hK : K.OK p e (53 / 100 / 2 ^ 53) d w) (he : 26 / 10 / 2 ^ 53 ≤ e)
     (hd : 0 ≤ d) (hw : 0 ≤ w := by positivity) :
-    PownKOK ((pownL T).run E K) p :=
+    PownKOK ((pownL nf T).run E K) p :=
   ⟨LRed.run_nf _ _ _ (hK.1 E), fun x n hg h => by
-    have := LRed.run_spec ((pownL_ok hT h4).mono he hd hw) hE hE' hK hg h
+    have := LRed.run_spec ((pownL_ok nf hT h4).mono he hd hw) hE hE' hK hg h
     rwa [pownRed_X (pownG'_dom hg).2.1] at this⟩
 
 end Mathri.Pow.F64.Lite
