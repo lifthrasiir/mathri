@@ -129,9 +129,9 @@ theorem sh2P_ok {i : BitVec 32} {kf rh : Binary64} {K k : ℤ} {ρ : ℝ} (h : S
   obtain ⟨gq, eq, -⟩ := rn_fma fz gc fN bz cc bN (by norm_num)
   replace ez := weaken_η ez; replace e3 := weaken_η e3
   rw [v5, v3] at ep; rw [v6, v4] at ec; rw [vN] at eq
-  obtain ⟨hs, hsb⟩ := shHi_sin hρ hr ez e3 (weaken_η ep)
+  obtain ⟨hs, hsb⟩ := shHi_sin hρ hr ez e3 (weaken_21 ep)
   have hc : ∀ s sz : ℝ, _ → _ := fun s sz he =>
-    shHi_cos (s := s) (sz := sz) hρ hr ez e3 (weaken_η ec) (weaken_η eq) he
+    shHi_cos (s := s) (sz := sz) hρ hr ez e3 (weaken_21 ec) (weaken_21 eq) he
   have hsn : |val (sh2P kf rh).1 - (val (shR1 kf rh * (shR1 kf rh * shR1 kf rh)) * val (ExecFloat.Binary.fma
       (shR1 kf rh * shR1 kf rh) (ExecFloat.Binary.ofNatBits wsS5) (ExecFloat.Binary.ofNatBits wsS3)) +
       val (shR2 kf (shR1 kf rh)))| ≤ 1 / 2 ^ 60 := by

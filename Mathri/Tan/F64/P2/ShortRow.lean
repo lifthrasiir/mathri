@@ -109,7 +109,7 @@ theorem sh2tP_ok {i : BitVec 32} {kf rh : Binary64} {K k : ℤ} {ρ : ℝ} (h : 
   obtain ⟨gp, ep, cp⟩ := rn_fma fz f5 f3 bz b5 b3 (by norm_num)
   obtain ⟨gs, es, -⟩ := rn_fma g3 gp fk c3 cp ck (by norm_num)
   rw [v5, v3] at ep
-  obtain ⟨hs, hsb⟩ := shHi_sin hρ hr (weaken_η ez) (weaken_η e3) (weaken_η ep)
+  obtain ⟨hs, hsb⟩ := shHi_sin hρ hr (weaken_η ez) (weaken_η e3) (weaken_21 ep)
   replace ek := weaken_η ek; replace es := weaken_η es
   have bkP := pm h.bk hq3
   rw [h.vk, vN] at ek

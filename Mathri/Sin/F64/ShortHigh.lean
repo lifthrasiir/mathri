@@ -174,11 +174,16 @@ private theorem shHi_z {r ρ z r3 : ℝ} (hρ : |ρ| ≤ 12273 / 1000000) (hr : 
   rw [show r3 - ρ * (ρ * ρ) = (r3 - r * z) + (r * z - ρ * (ρ * ρ)) by ring]
   refine (abs_add_le _ _).trans ?_; linarith only [e3, hrz, hrzb, hρ3, ha]
 
+/-- What `p`, `c` and `q` may err by: one rounding, and a little for a product rounded on its own. -/
+theorem weaken_21 {x z : ℝ} (h : |x - z| ≤ u * |z| + η) :
+    |x - z| ≤ 1 / 9007199254740992 * |z| + 1 / 10 ^ 21 := by
+  have := weaken_η h; linarith only [this]
+
 /-- **`sin ρ - ρ`** as `r3·p`. -/
 theorem shHi_sin {r ρ z r3 p : ℝ} (hρ : |ρ| ≤ 12273 / 1000000) (hr : ShNear r ρ)
     (ez : |z - r * r| ≤ 1 / 9007199254740992 * |r * r| + 1 / 2 ^ 200)
     (e3 : |r3 - r * z| ≤ 1 / 9007199254740992 * |r * z| + 1 / 2 ^ 200)
-    (ep : |p - (z * shS5 + shS3)| ≤ 1 / 9007199254740992 * |z * shS5 + shS3| + 1 / 2 ^ 200) :
+    (ep : |p - (z * shS5 + shS3)| ≤ 1 / 9007199254740992 * |z * shS5 + shS3| + 1 / 10 ^ 21) :
     |r3 * p - (Real.sin ρ - ρ)| ≤ 2754 / 10 ^ 20 * |ρ| + 1 / 10 ^ 38 ∧
       |r3 * p| ≤ 252 / 10 ^ 7 * |ρ| + 1 / 10 ^ 38 := by
   obtain ⟨hz, hzb, h3⟩ := shHi_z hρ hr ez e3
@@ -220,8 +225,8 @@ theorem shHi_sin {r ρ z r3 p : ℝ} (hρ : |ρ| ≤ 12273 / 1000000) (hr : ShNe
 theorem shHi_cos {r ρ z r3 c q s sz : ℝ} (hρ : |ρ| ≤ 12273 / 1000000) (hr : ShNear r ρ)
     (ez : |z - r * r| ≤ 1 / 9007199254740992 * |r * r| + 1 / 2 ^ 200)
     (e3 : |r3 - r * z| ≤ 1 / 9007199254740992 * |r * z| + 1 / 2 ^ 200)
-    (ec : |c - (z * qkC6 + qkC4)| ≤ 1 / 9007199254740992 * |z * qkC6 + qkC4| + 1 / 2 ^ 200)
-    (eq : |q - (z * c + -1 / 2)| ≤ 1 / 9007199254740992 * |z * c + -1 / 2| + 1 / 2 ^ 200)
+    (ec : |c - (z * qkC6 + qkC4)| ≤ 1 / 9007199254740992 * |z * qkC6 + qkC4| + 1 / 10 ^ 21)
+    (eq : |q - (z * c + -1 / 2)| ≤ 1 / 9007199254740992 * |z * c + -1 / 2| + 1 / 10 ^ 21)
     (es : |sz - s * z| ≤ 1 / 9007199254740992 * |s * z| + 1 / 2 ^ 200) :
     |sz * q - s * (Real.cos ρ - 1)| ≤ 5 / 10 ^ 20 * |s| + 1 / 2 ^ 200 ∧
       |sz * q| ≤ 76 / 10 ^ 6 * |s| + 1 / 2 ^ 200 := by

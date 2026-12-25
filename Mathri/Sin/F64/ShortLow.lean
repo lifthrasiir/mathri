@@ -15,7 +15,7 @@ module
 
 public import Mathri.Sin.F64.Short
 public import Mathri.Sin.F64.ShortRow
-import Mathri.Sin.F64.CR.QuickReal
+public import Mathri.Sin.F64.CR.QuickReal
 import Mathri.Sin.F64.CR.QuickKernel
 import Mathri.Sin.F64.Core
 import Mathri.Sin.F64.P9.Kernel
@@ -133,7 +133,7 @@ structure ShLowOK (sn cs : Binary64) (ρ Ec Es Et : ℝ) : Prop where
   es : |val sn - Real.sin ρ| ≤ Es * |ρ| + Et
 
 /-- The square of `h` near `ρ`, and `h³`. -/
-private theorem sh_sq {h ρ z r3 : ℝ} (hρ : |ρ| ≤ 12273 / 1000000) (hh : |h - ρ| ≤ 64 / 10 ^ 14)
+theorem sh_sq {h ρ z r3 : ℝ} (hρ : |ρ| ≤ 12273 / 1000000) (hh : |h - ρ| ≤ 64 / 10 ^ 14)
     (ez : |z - h * h| ≤ 1 / 9007199254740992 * |h * h| + 1 / 2 ^ 200)
     (e3 : |r3 - h * z| ≤ 1 / 9007199254740992 * |h * z| + 1 / 2 ^ 200) :
     |z - ρ * ρ| ≤ 1573 / 10 ^ 17 ∧ |z| ≤ 1507 / 10 ^ 7 ∧
@@ -242,7 +242,7 @@ private theorem sh_sq26 {h ρ z r3 : ℝ} (hρ : |ρ| ≤ 12273 / 1000000) (hh :
   refine ⟨hz, hzb, h3, ?_⟩
   have := abs_le_of_sub h3; linarith only [this, hρ3, ha]
 
-private theorem sh_low_consts :
+theorem sh_low_consts :
     (Fin64 (ExecFloat.Binary.ofNatBits wS1 : Binary64) ∧ val (ExecFloat.Binary.ofNatBits wS1 : Binary64) = (qkS3 : ℝ)) ∧
     (Fin64 (ExecFloat.Binary.ofNatBits wS2 : Binary64) ∧ val (ExecFloat.Binary.ofNatBits wS2 : Binary64) = (qkS5 : ℝ)) ∧
     (Fin64 (ExecFloat.Binary.ofNatBits wC2 : Binary64) ∧ |val (ExecFloat.Binary.ofNatBits wC2 : Binary64) - 1 / 24| ≤ 1 / 2 ^ 50) ∧
@@ -257,7 +257,7 @@ private theorem sh_low_consts :
   · rw [vC2]; unfold d1C2; push_cast; norm_num [abs_le]
 
 /-- `cos ρ` and `sin ρ` by their polynomials, on `|ρ| ≤ 0.012273`. -/
-private theorem sh_taylor {ρ : ℝ} (hρ : |ρ| ≤ 12273 / 1000000) :
+theorem sh_taylor {ρ : ℝ} (hρ : |ρ| ≤ 12273 / 1000000) :
     |Real.cos ρ - (1 - ρ * ρ / 2 + ρ * ρ * (ρ * ρ) / 24)| ≤ 48 / 10 ^ 16 ∧
       |Real.sin ρ - ρ - ρ * (ρ * ρ) * (qkS3 + ρ * ρ * qkS5)| ≤ 7 / 10 ^ 16 * |ρ| := by
   have ha := abs_nonneg ρ

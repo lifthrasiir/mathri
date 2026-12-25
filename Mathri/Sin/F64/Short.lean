@@ -144,7 +144,7 @@ theorem shFn_run {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f
 /-! ## The reduction -/
 
 /-- `ShIn.rel` for the row `k` itself. -/
-private theorem k_rel {X ρ : ℝ} {k : ℤ} (hX : OnGrid X) (hhi : |X| < 2 ^ 20) (hρ : |ρ| ≤ 12273 / 1000000)
+theorem k_rel {X ρ : ℝ} {k : ℤ} (hX : OnGrid X) (hhi : |X| < 2 ^ 20) (hρ : |ρ| ≤ 12273 / 1000000)
     (e : ρ = X - k * Real.pi / 128) : |(k : ℝ)| ≤ 2 ^ 80 * (|Real.sin X| * |Real.cos X|) := by
   by_cases hk0 : k = 0
   · rw [hk0]; simp only [Int.cast_zero, abs_zero]; positivity
