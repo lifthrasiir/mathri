@@ -216,7 +216,7 @@ public import Mathri.Atan.F64.P0.Inst
 public import Mathri.Atan.F64.P0.XInst
 public import Mathri.Atan.F64.CR.XInst
 public import Mathri.Atan.F64.CR.ZInst
-public import Mathri.Atan.F64.CR.RowGen
+public import Mathri.Atan.F64.CR.GeoGen
 public import Mathri.Atan.F64.P0.SqInst
 public import Mathri.Atan.F64.P0.GeoInst
 public import Mathri.Atan.F64.P2.Inst
@@ -2273,7 +2273,7 @@ def asin : Fam where
     rungAt (.p 2) asinCells
       (prog Atan.ofAsin Atan.F64.P2.Inst.asin_p2),
     asinCells,
-    progV Atan.ofAsinCR Atan.F64.CR.RowGen.asin_cr Atan.F64.CR.Inst.asin_cr_spmd]
+    progV Atan.ofAsinCR Atan.F64.CR.GeoGen.asin_cr Atan.F64.CR.Inst.asin_cr_spmd]
   ladderNoFma := [prog Atan.ofAsin Atan.F64.P26.Inst.asin_p26NoFma,
     prog Atan.ofAsin Atan.F64.P10.Inst.asin_p10NoFma,
     prog Atan.ofAsin Atan.F64.P2.Inst.asin_p2NoFma,
@@ -2305,7 +2305,7 @@ def acos : Fam where
     rungAt (.p 2) acosCells
       (prog Atan.ofAcos Atan.F64.P2.Inst.acos_p2),
     acosCells,
-    progV Atan.ofAcosCR Atan.F64.CR.RowGen.acos_cr Atan.F64.CR.Inst.acos_cr_spmd]
+    progV Atan.ofAcosCR Atan.F64.CR.GeoGen.acos_cr Atan.F64.CR.Inst.acos_cr_spmd]
   ladderNoFma := [prog Atan.ofAcos Atan.F64.P26.Inst.acos_p26NoFma,
     prog Atan.ofAcos Atan.F64.P2.Inst.acos_p2NoFma,
     progV Atan.ofAcos Atan.F64.P0.Inst.acos_p0NoFma Atan.F64.P0.Inst.acos_p0NoFma_spmd,
