@@ -1211,7 +1211,6 @@ public import Mathri.Log.F64.CR.FastTable
 public import Mathri.Log.F64.CR.Gen
 public import Mathri.Log10.F64.CR.FastData
 public import Mathri.Log10.F64.CR.Gen
-public import Mathri.Log1p.F64.CR.FastFn
 public import Mathri.Log1p.F64.CR.Gen
 public import Mathri.Log2.F64.CR.FastData
 public import Mathri.Log2.F64.CR.Gen
@@ -2862,7 +2861,9 @@ public import Mathri.Log1p.F64.DDLg
 public import Mathri.Log1p.F64.DDMid
 public import Mathri.Log1p.F64.DDMidReal
 public import Mathri.Log1p.F64.DDProg
+public import Mathri.Log1p.F64.DDQuick
 public import Mathri.Log1p.F64.DDSpec
+public import Mathri.Log1p.F64.DDTiny
 public import Mathri.Log1p.F64.IN.Gen
 public import Mathri.Log1p.F64.NoFma.End
 public import Mathri.Log1p.F64.NoFma.Fn
