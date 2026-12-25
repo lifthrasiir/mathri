@@ -2,8 +2,8 @@
 Print the certified complex functions (`Mathri.Complex.Registry`) as C into `DIR` (`c/` in the
 repository, where it is committed):
 
-* `mathri_complex.h`: the public names `mathri_<cfunc>_pN`, of `float _Complex` and `double _Complex`;
-* `complex/<cfunc>.c`: the program `mathri_impl_<cfunc>_pM` on the parts of its arguments, behind the
+* `mathri_complex.h`: the public names `mathri_<cfunc>_peN` (`_pnN`, `_pnNk`), of `float _Complex` and `double _Complex`;
+* `complex/<cfunc>.c`: the program `mathri_impl_<cfunc>_peM` on the parts of its arguments, behind the
   rounding-mode guard, the functions only it calls, and the public names that run it.
 
 A program calls the correctly rounded real functions by their public names (`Mathri.Emit.publicCR?`):
@@ -19,7 +19,7 @@ import Mathri.Complex.Inst
 
 open Mathri Mathri.IR Mathri.Emit Mathri.Complex
 
-/-- The largest `N` of the public names `_pN`, as for the real functions (`Mathri.grid`). -/
+/-- The largest `N` of the public names, as for the real functions (`Mathri.grid`). -/
 def gridTop (is64 : Bool) : Nat := if is64 then 51 else 22
 
 structure Sg where
@@ -86,43 +86,77 @@ def aliasesC (f : String) : List String := match f with
 
 def bitsC (s : Sg) : String := if s.is64 then "64" else "32"
 
+/-- How a program's error is measured, from the suffix of its name: `_peN`, `_pnN` or `_pnNk`. -/
+inductive ErrKind where
+  /-- `2^N` ulp of each part. -/
+  | each
+  /-- `2^N` ulp of the modulus. -/
+  | norm
+  /-- `2^N (1 + κ)` ulp of the modulus, `κ` the condition. -/
+  | cond
+
+/-- The suffix at `N`. -/
+def ErrKind.sfx (a : ErrKind) (n : Nat) : String := match a with
+  | .each => s!"pe{n}"
+  | .norm => s!"pn{n}"
+  | .cond => s!"pn{n}k"
+
+def kindOf (e : Entry) : Except String ErrKind :=
+  let n := nameOf' e.shape e.impl.fn
+  match [ErrKind.each, .norm, .cond].find? fun a => n == s!"mathri_{e.F.name}_{a.sfx e.impl.p.toNat}" with
+  | some a => .ok a
+  | none => .error s!"{n}: not a name of {e.F.name} at 2^{e.impl.p}"
+
+/-- The bound, for the comment of the program. -/
+def ErrKind.bound (a : ErrKind) (n : Nat) : String := match a with
+  | .each => s!"each part within 2^{n} ulp"
+  | .norm => s!"each part within 2^{n} ulp of the modulus"
+  | .cond => s!"each part within 2^{n} (1 + k) ulp of the modulus, k the condition"
+
 /-- The public names of `f` at `p` and up. -/
-def namesOf (e : Entry) (what : String) (extra : String := "") : String :=
+def namesOf (e : Entry) (a : ErrKind) (what : String) (extra : String := "") : String :=
   let s := sgOf e.shape
   let p := e.impl.p.toNat
   String.join <| (e.F.name :: aliasesC e.F.name).map fun f =>
-    s!"MATHRI_CGRID{bitsC s}_p{p}({what}{bitsC s}{s.sfx}, {f}{extra})\n"
+    s!"MATHRI_CGRID{bitsC s}_{a.sfx p}({what}{bitsC s}{s.sfx}, {f}{extra})\n"
 
 def oneFile (e : Entry) : Except String String := do
   let p := e.impl.p.toNat
-  let want := s!"mathri_{e.F.name}_p{p}"
-  if nameOf' e.shape e.impl.fn != want then throw s!"{nameOf' e.shape e.impl.fn}: expected {want}"
-  let impl := s!"mathri_impl_{e.F.name}_p{p}"
+  let a ← kindOf e
+  let impl := s!"mathri_impl_{e.F.name}_{a.sfx p}"
   let code ← codeOf e.shape e.impl.fn impl
   return gen ++ "#include \"../complex_internal.h\"\n\n" ++
-    s!"/* {impl}: each part within 2^{p} ulp.\n   Lean: {e.impl.theorem_} */\n" ++ code ++ "\n" ++
-    namesOf e "MATHRI_CDEF" s!", {impl}"
+    s!"/* {impl}: {a.bound p}.\n   Lean: {e.impl.theorem_} */\n" ++ code ++ "\n" ++
+    namesOf e a "MATHRI_CDEF" s!", {impl}"
 
-/-- `MATHRI_CGRID32_pN(D, …)`: `D(…, pN)` and every larger one. -/
+/-- `MATHRI_CGRID32_peN(D, …)`: `D(…, peN)` and every larger one; `_pnN` and `_pnNk` alike. -/
 def grids : String := Id.run do
   let mut s := ""
   for is64 in [false, true] do
     let b := if is64 then "64" else "32"
     let top := gridTop is64
-    for i in List.range (top + 1) do
-      let next := if i = top then "" else s!" MATHRI_CGRID{b}_p{i + 1}(D, __VA_ARGS__)"
-      s := s ++ s!"#define MATHRI_CGRID{b}_p{i}(D, ...) D(p{i}, __VA_ARGS__){next}\n"
+    for a in [ErrKind.each, .norm, .cond] do
+      for i in List.range (top + 1) do
+        let next := if i = top then "" else s!" MATHRI_CGRID{b}_{a.sfx (i + 1)}(D, __VA_ARGS__)"
+        s := s ++ s!"#define MATHRI_CGRID{b}_{a.sfx i}(D, ...) D({a.sfx i}, __VA_ARGS__){next}\n"
   return s
 
-def header (es : List Entry) : String :=
-  gen ++ "/* The complex functions of mathri, C99 and later (not C++): mathri_<f>_pN(z) for the ISO C names
-   <f> below. Accuracy is per part, as in GNU MPC: the real and the imaginary part of the result are
-   each within 2^N ulp of the part of the exact value, in ulps of that part. */
+def header (es : List Entry) : Except String String := do
+  let decls ← es.mapM fun e => do
+    return s!"/* {e.F.name}: {e.F.doc}\n   Lean: {e.impl.theorem_} */\n" ++ namesOf e (← kindOf e) "MATHRI_CDECL" ++ "\n"
+  return gen ++ "/* The complex functions of mathri, C99 and later (not C++), by the ISO C
+   names <f> below. The suffix says how the error is measured; each function has one kind.
+   mathri_<f>_peN: the real and the imaginary part are each within 2^N ulp of the part of the exact
+     value, in ulps of that part (as in GNU MPC).
+   mathri_<f>_pnN: each part is within 2^N ulp of the part of the exact value v, in ulps of |v|. A part
+     much smaller than |v| may have no correct digit.
+   mathri_<f>_pnNk: as _pnN, within 2^N (1 + k) ulp of |v|, k the condition given at the function. */
 #ifndef MATHRI_COMPLEX_H
 #define MATHRI_COMPLEX_H
 #include <stdint.h>
 
-/* MATHRI_CGRID32_pN(D, f) and MATHRI_CGRID64_pN(D, f) apply D(a, f) to the accuracies a = pN and up. */
+/* MATHRI_CGRID32_peN(D, f) and MATHRI_CGRID64_peN(D, f) apply D(a, f) to the accuracies a = peN and
+   up; pnN and pnNk alike. */
 " ++ grids ++ "
 #define MATHRI_CDECL32(a, f) float _Complex mathri_##f##_##a(float _Complex z);
 #define MATHRI_CDECL64(a, f) double _Complex mathri_##f##_##a(double _Complex z);
@@ -131,8 +165,7 @@ def header (es : List Entry) : String :=
 #define MATHRI_CDECL32_n(a, f) float _Complex mathri_##f##_##a(float _Complex z, int64_t n);
 #define MATHRI_CDECL64_n(a, f) double _Complex mathri_##f##_##a(double _Complex z, int64_t n);
 
-" ++ String.join (es.map fun e =>
-    s!"/* {e.F.name}: {e.F.doc}\n   Lean: {e.impl.theorem_} */\n" ++ namesOf e "MATHRI_CDECL" ++ "\n") ++
+" ++ String.join decls ++
   "#endif\n"
 
 def main (args : List String) : IO UInt32 := do
@@ -151,8 +184,9 @@ def main (args : List String) : IO UInt32 := do
     match oneFile e with
     | .ok s => IO.FS.writeFile (sub / s!"{e.F.name}.c") s
     | .error m => IO.eprintln s!"{e.F.name}: {m}"; return 1
-  IO.FS.writeFile (dir / "mathri_complex.h") (header es)
-  return 0
+  match header es with
+  | .ok s => IO.FS.writeFile (dir / "mathri_complex.h") s; return 0
+  | .error m => IO.eprintln m; return 1
 
 /-! What it prints rests on Lean's three axioms and `Mathri.TMD.*` alone, as `MathriEmit` checks. -/
 
