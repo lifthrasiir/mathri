@@ -7,6 +7,7 @@ on any kernel that keeps `M1W` there. They need no axiom.
 module
 
 public import Mathri.Expm1.F64.M1WideIn
+public import Mathri.Expm1.F64.M1WideRng
 public import Mathri.Exp10m1.Spec
 import Mathri.Exp10m1.Real
 import Mathri.F64.Bits

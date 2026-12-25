@@ -67,7 +67,7 @@ In the third stage of `cr`, and in the slow path of `p0`, each path gives a pair
 
 ### The fast paths
 
-`cr`, `p0`, `in` and `p9` of `expm1`, `exp2m1` and `exp10m1`, with FMA and without, begin with one short kernel in plain binary64 behind one comparison of the word of `x`, and differ in how they end ([`M1Wide.lean`](../Mathri/Expm1/F64/M1Wide.lean), proofs in `M1WideEnd.lean` and `M1WideIn.lean`). For `expm1` with FMA ([`Ker.lean`](../Mathri/Expm1/F64/Ker.lean), `Mathri.Expm1.kerE`):
+`cr`, `p0`, `in` and `p9` of `expm1`, `exp2m1` and `exp10m1`, with FMA and without, begin with one short kernel in plain binary64 behind one comparison of the word of `x`, and differ in how they end ([`M1Wide.lean`](../Mathri/Expm1/F64/M1Wide.lean), proofs in `M1WideEnd.lean`, `M1WideIn.lean` and `M1WideRng.lean`). For `expm1` with FMA ([`Ker.lean`](../Mathri/Expm1/F64/Ker.lean), `Mathri.Expm1.kerE`):
 
     k, r                                               exp's reduction by log 2/512 (exp.md)
     t, lam                                             2^(k/512) = t·(1 + lam), t with 42 bits

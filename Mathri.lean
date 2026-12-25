@@ -2508,6 +2508,7 @@ public import Mathri.Expm1.F64.M1Fn
 public import Mathri.Expm1.F64.M1Wide
 public import Mathri.Expm1.F64.M1WideEnd
 public import Mathri.Expm1.F64.M1WideIn
+public import Mathri.Expm1.F64.M1WideRng
 public import Mathri.Expm1.F64.P0.Gen
 public import Mathri.Expm1.F64.P0.Spec
 public import Mathri.Expm1.F64.P17.Gen

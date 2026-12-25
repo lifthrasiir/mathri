@@ -14,7 +14,7 @@ slow program as well. A negative `x` has a limit of
 its own (`hn`): `cr` needs `t ≥ 2^-37`, below which the rounding of `e`, at the scale of `-1`, would pass
 `D·t`, and past about `t = 2^-53` the neighbour test fails and `pN` returns `-1` at once (`m1NegFn`).
 
-The proofs are in `Mathri.Expm1.F64.M1WideEnd` and `M1WideIn`.
+The proofs are in `Mathri.Expm1.F64.M1WideEnd`, `M1WideIn` and `M1WideRng`.
 -/
 module
 

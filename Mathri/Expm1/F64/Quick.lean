@@ -9,6 +9,7 @@ They need no axiom.
 module
 
 public import Mathri.Expm1.F64.M1WideIn
+public import Mathri.Expm1.F64.M1WideRng
 public import Mathri.Expm1.F64.Ker
 public import Mathri.Expm1.Spec
 import Mathri.F64.Bits
