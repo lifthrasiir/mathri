@@ -8,6 +8,7 @@ public import Mathri.Erfcx.Spec
 public import Mathri.Erfcx.F64.Fn
 public import Mathri.Exp.Spec
 public import Mathri.Erfc.Spec
+public import Mathri.Erfcx.F64.Nonneg
 import Mathri.Erfcx.F64.Kernel
 import Mathri.Erfcx.F64.Asym
 import Mathri.Erfcx.F64.Range
@@ -171,5 +172,11 @@ theorem ecFn_spec {E C : Fn1D} (hE : Exp.ExpSpec64 E.run 0) (hC : Erfc.ErfcSpec6
   have e : (ecFn E C name).run = ecF E.run C.run := funext fun x => ecFn_run E C name x
   rw [e]
   exact ⟨fun x hx => (ecF_fin hE hC hx).1, fun x hx => (ecF_fin hE hC hx).2, ecF_ends _ _⟩
+
+/-- On `0 ≤ t ≤ 2^600` the program is within `2^-50·erfcx t`. -/
+theorem ecFn_rel {E C : Fn1D} (hE : Exp.ExpSpec64 E.run 0) (hC : Erfc.ErfcSpec64 C.run 0)
+    (name : String) : RelX (ecFn E C name).run := by
+  have e : (ecFn E C name).run = ecF E.run C.run := funext fun x => ecFn_run E C name x
+  rw [e]; exact ecF_rel hE hC
 
 end Mathri.Erfcx

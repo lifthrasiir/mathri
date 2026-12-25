@@ -48,7 +48,7 @@ private theorem exp_near {d : ℝ} (hd : |d| ≤ 1 / 2) : |Real.exp d - 1| ≤ 2
   Real.abs_exp_sub_one_le (hd.trans (by norm_num))
 
 /-- The errors of the factor, on reals: `t = Xl`, `s = x² - Xh`. -/
-private theorem factor_real {t s Q T P : ℝ} (ht : |t| ≤ 784 / 2 ^ 22) (hs : |s - t| ≤ 784 / 2 ^ 72)
+private theorem factor_real {t s Q T P : ℝ} (ht : |t| ≤ 784 / 2 ^ 22) (hs : |s - t| ≤ 1024 / 2 ^ 72)
     (hQ : |Q - (1 + t * (1 / 2 + t * (6004799503160661 / 2 ^ 55)))| ≤ 11 / 10 / 2 ^ 52)
     (hT : |T - t * Q| ≤ u * |t * Q| + η) (hP : |P - (1 + T)| ≤ u * |1 + T| + η) :
     |P - Real.exp s| ≤ 4 / 5 / 2 ^ 52 * Real.exp s := by
@@ -92,7 +92,7 @@ private theorem factor_real {t s Q T P : ℝ} (ht : |t| ≤ 784 / 2 ^ 22) (hs : 
     norm_num at g2 ⊢; linarith only [g2, a2, b2, c2]
   have hEt0 : 1 - 1 / 4000 ≤ Real.exp t := by
     norm_num at g1 ⊢; linarith only [g1, a1, b1, c1]
-  have hst : |Real.exp s - Real.exp t| ≤ (1 + 1 / 4000) * (2 * (784 / 2 ^ 72)) := by
+  have hst : |Real.exp s - Real.exp t| ≤ (1 + 1 / 4000) * (2 * (1024 / 2 ^ 72)) := by
     have e : Real.exp s - Real.exp t = Real.exp t * (Real.exp (s - t) - 1) := by rw [hEt]; ring
     rw [e, abs_mul, abs_of_pos (Real.exp_pos _)]
     exact mul_le_mul hEt1 (hd.trans (by linarith only [hs])) (abs_nonneg _) (by positivity)
@@ -110,8 +110,8 @@ private theorem one_spec : Fin64 (f64w wOne) ∧ val (f64w wOne) = 1 := by
   exact ⟨f, by unfold f64w; rw [v]; push_cast; ring⟩
 
 /-- The factor, in the program. -/
-private theorem factor_spec {t : Binary64} {s : ℝ} (ft : Fin64 t) (ht : |val t| ≤ 784 / 2 ^ 22)
-    (hs : |s - val t| ≤ 784 / 2 ^ 72) :
+theorem factor_spec {t : Binary64} {s : ℝ} (ft : Fin64 t) (ht : |val t| ≤ 784 / 2 ^ 22)
+    (hs : |s - val t| ≤ 1024 / 2 ^ 72) :
     let P := add64M .nearest (f64w wOne) (mul64M .nearest t (hornerM .nearest t expQ))
     Fin64 P ∧ |val P - Real.exp s| ≤ 4 / 5 / 2 ^ 52 * Real.exp s := by
   intro P
@@ -234,7 +234,7 @@ theorem mainM_spec {E C : Binary64 → Binary64} (hE : Exp.ExpSpec64 E 0) (hC : 
   have hδ : |val x ^ 2 - val Xh - val Xl| ≤ 784 / 2 ^ 72 := by
     rw [show val x ^ 2 - val Xh - val Xl = -(val Xh + val Xl - val x ^ 2) by ring, abs_neg]
     exact g2.trans (div_le_div_of_nonneg_right hx2 (by positivity))
-  obtain ⟨Pf, Pe⟩ := factor_spec f2 hXl hδ
+  obtain ⟨Pf, Pe⟩ := factor_spec f2 hXl (hδ.trans (by norm_num))
   obtain ⟨Ef, Ee⟩ := exp_use hE f1 (by linarith only [g1]) (by
     have := (abs_le.1 hXl).1
     have h3 := (abs_le.1 hδ).1

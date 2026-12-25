@@ -193,10 +193,10 @@ theorem asym64_spec {x : Binary64} (fx : Fin64 x) (h1 : 26 ≤ val x) (h2 : val 
   rw [e] at hy
   exact ⟨yf, hy.trans (mul_le_mul_of_nonneg_right (by norm_num) (erfcx_pos _).le)⟩
 
-/-- **`2^30 ≤ x`.** -/
-theorem far64_spec {x : Binary64} (fx : Fin64 x) (h : 2 ^ 30 ≤ val x) :
+/-- `2^30 ≤ x`: a relative error, and the half spacing of a subnormal result. -/
+private theorem far64_err {x : Binary64} (fx : Fin64 x) (h : 2 ^ 30 ≤ val x) :
     Fin64 (div64M .nearest (f64w wISP) x) ∧
-      |val (div64M .nearest (f64w wISP) x) - erfcx (val x)| ≤ 2 ^ (3 : ℤ) * ulp (erfcx (val x)) := by
+      |val (div64M .nearest (f64w wISP) x) - erfcx (val x)| ≤ 1 / 2 ^ 51 * erfcx (val x) + η := by
   obtain ⟨hpi0, hI, hI1⟩ := isp_bounds
   have pf := isp_spec.1
   have pe := isp_rel
@@ -242,19 +242,73 @@ theorem far64_spec {x : Binary64} (fx : Fin64 x) (h : 2 ^ 30 ≤ val x) :
   have hF := erfcx_pos a
   have hTF : I / a ≤ 2 * erfcx a := by norm_num at k2; linarith only [k2, hT0]
   have hq := (abs_le.1 hCT).2
-  have u1 := ulp_ge (erfcx a)
+  have t1 := abs_sub_le (val t) (val (f64w wISP) / a) (erfcx a)
+  have t2 := abs_sub_le (val (f64w wISP) / a) (I / a) (erfcx a)
+  generalize η = z at *
+  norm_num at te hCT hq hGT k2 ⊢
+  linarith only [te, hCT, hq, hGT, hTF, t1, t2, hF, k2, hT0]
+
+/-- **`2^30 ≤ x`.** -/
+theorem far64_spec {x : Binary64} (fx : Fin64 x) (h : 2 ^ 30 ≤ val x) :
+    Fin64 (div64M .nearest (f64w wISP) x) ∧
+      |val (div64M .nearest (f64w wISP) x) - erfcx (val x)| ≤ 2 ^ (3 : ℤ) * ulp (erfcx (val x)) := by
+  obtain ⟨f, e⟩ := far64_err fx h
+  refine ⟨f, e.trans ?_⟩
+  have hF := erfcx_pos (val x)
+  have u1 := ulp_ge (erfcx (val x))
   rw [abs_of_pos hF, show (2 : ℝ) ^ (-53 : ℤ) = 1 / 2 ^ 53 by norm_num] at u1
-  have u2 := ulp64_ge_min (erfcx a)
+  have u2 := ulp64_ge_min (erfcx (val x))
   have hη : 2 * η = 2 ^ (-1074 : ℤ) := by
     rw [show η = 2 ^ (-1075 : ℤ) from rfl, show (-1074 : ℤ) = -1075 + 1 by norm_num,
       zpow_add₀ (by norm_num)]; ring
   rw [← hη] at u2
-  have t1 := abs_sub_le (val t) (val (f64w wISP) / a) (erfcx a)
-  have t2 := abs_sub_le (val (f64w wISP) / a) (I / a) (erfcx a)
-  rw [show (2 : ℝ) ^ (3 : ℤ) = 8 by norm_num]
   have hη0 : 0 ≤ η := by positivity
+  rw [show (2 : ℝ) ^ (3 : ℤ) = 8 by norm_num]
   generalize η = z at *
-  norm_num at te hCT hq hGT u1 ⊢
-  linarith only [te, hCT, hq, hGT, hTF, u1, u2, t1, t2, hF, hη0]
+  norm_num at u1 ⊢
+  linarith only [u1, u2, hη0]
+
+/-- `erfcx` from below, from `1` on. -/
+theorem erfcx_ge_inv {a : ℝ} (h : 1 ≤ a) : (1 - 1 / 2 / a ^ 2) * (1 / √Real.pi / a) ≤ erfcx a := by
+  have ha0 : 0 < a := by linarith only [h]
+  have hpi0 := isp_bounds.1
+  have s1 := sum_erfcxTerm_le ha0 1
+  have e1 : ∑ k ∈ Finset.range (2 * 1), erfcxTerm a k = 1 - 1 / 2 / a ^ 2 := by
+    simp [Finset.sum_range_succ, erfcxTerm]; ring
+  rw [e1] at s1
+  have := mul_le_mul_of_nonneg_right s1 (by positivity : 0 ≤ 1 / √Real.pi / a)
+  refine this.trans (le_of_eq ?_)
+  field_simp
+
+/-- `erfcx a ≥ 1/(8a)` from `1` on. -/
+theorem erfcx_ge_inv8 {a : ℝ} (h : 1 ≤ a) : 1 / 8 / a ≤ erfcx a := by
+  have ha0 : 0 < a := by linarith only [h]
+  have hI := isp_bounds.2.1
+  refine le_trans ?_ (erfcx_ge_inv h)
+  have h1 : 1 / 2 / a ^ 2 ≤ 1 / 2 := by
+    rw [div_le_iff₀ (by positivity)]; nlinarith only [h]
+  have h2 : 1 / 2 / a ≤ 1 / √Real.pi / a := div_le_div_of_nonneg_right hI ha0.le
+  have h3 := mul_le_mul (show 1 / 2 ≤ 1 - 1 / 2 / a ^ 2 by linarith only [h1]) h2 (by positivity)
+    (by linarith only [h1])
+  refine le_trans (le_trans (le_of_eq ?_) (mul_le_mul_of_nonneg_left (div_le_div_of_nonneg_right
+    (show (1 : ℝ) / 4 ≤ 1 / 2 by norm_num) ha0.le) (by norm_num : (0 : ℝ) ≤ 1 / 2))) h3
+  ring
+
+/-- **`2^30 ≤ x ≤ 2^600`**, with a relative error. -/
+theorem far64_rel {x : Binary64} (fx : Fin64 x) (h : 2 ^ 30 ≤ val x) (h2 : val x ≤ 2 ^ 600) :
+    Fin64 (div64M .nearest (f64w wISP) x) ∧
+      |val (div64M .nearest (f64w wISP) x) - erfcx (val x)| ≤ 1 / 2 ^ 50 * erfcx (val x) := by
+  obtain ⟨f, e⟩ := far64_err fx h
+  refine ⟨f, e.trans ?_⟩
+  have h1 : 1 ≤ val x := le_trans (by norm_num) h
+  have h3 := erfcx_ge_inv8 h1
+  have h4 : 1 / 2 ^ 603 ≤ 1 / 8 / val x := by
+    calc (1 : ℝ) / 2 ^ 603 = 1 / 8 / 2 ^ 600 := by norm_num
+      _ ≤ _ := div_le_div_of_nonneg_left (by norm_num) (by linarith only [h1]) h2
+  have h5 := hη1000
+  have h6 : (1 : ℝ) / 2 ^ 75 * (1 / 2 ^ 1000) ≤ 1 / 2 ^ 51 * (1 / 2 ^ 603) := by norm_num
+  have h7 := mul_le_mul_of_nonneg_left (h4.trans h3) (by positivity : (0 : ℝ) ≤ 1 / 2 ^ 51)
+  norm_num at h5 h6 h7 ⊢
+  linarith only [h5, h6, h7]
 
 end Mathri.Erfcx
