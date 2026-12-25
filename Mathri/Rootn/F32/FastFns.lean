@@ -27,7 +27,7 @@ open Mathri.Pow.F64.Lite (Poly)
 
 def rootnfRed (T : List (BitVec 64)) (nf : Bool := false) : FRed .u64 where
   g := pownfG'
-  red := .let_ "" (.div64 (.f64 0x3ff0000000000000) (.cvt64 (v# 0)))
+  red := .let_ "y" (.div64 (.f64 0x3ff0000000000000) (.cvt64 (v# 0)))
     (.let_ "" (v# 2) (fkInIR nf T (.tcons (v# 6) (.tcons (v# 1) (.tcons (v# 0) .tnil)))))
 
 variable {R Lh Ll E : List (BitVec 64)}

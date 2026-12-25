@@ -70,12 +70,14 @@ def cnRed (T : List (BitVec 64)) (nf : Bool := false) : Red .u64 where
   g := cnG
   red :=
     -- y: [n, x]; X: [y, n, x]; bb: [X, y, n, x]; t: [bb, X, y, n, x]
+    .note (.rem "y = n; X + t = 1 + x exactly") <|
     .let_ "y" (.cvt64 (v# 0))
     (.let_ "X" (.add64 (.f64 w1) (v# 2))
     (.let_ "bb" (.sub64 (v# 0) (.f64 w1))
     (.let_ "t" (.add64 (.sub64 (.f64 w1) (.sub64 (v# 1) (v# 0))) (.sub64 (v# 4) (v# 0)))
     -- ix: [t, bb, X, y, n, x]; u: [ix, t, …]; i: [u, ix, t, …]; e: [i, u, ix, t, …]
-    (.let_ "ix" (.bits64 (v# 2))
+    (.note (.rem "log2 X = k - log2 R[i] + log2(1 + r), with z = 2^-k*X and r = z*R[i] - 1 (exact)") <|
+      .let_ "ix" (.bits64 (v# 2))
     (.let_ "u" (.iadd (v# 0) (.word wAdd))
     (.let_ "i" (.shl (.and (.shr (v# 0) 44) (.word 255#64)) 2)
     (.let_ "e" (.shl (.shr (v# 1) 52) 52)
@@ -83,13 +85,15 @@ def cnRed (T : List (BitVec 64)) (nf : Bool := false) : Red .u64 where
     (.let_ "o" (.shr (v# 2) 45)
     (.let_ "z" (.ofBits64 (.iadd (.isub (v# 4) (v# 1)) (.word 0x4000000000000000#64)))
     -- z': [z, o, e, i, u, ix, t, bb, X, y, n, x]; c: [z', z, o, …]; t': [c, z', z, o, e, i, u, ix, t, …]
-    (.let_ "zp" (.ite (.eq (v# 1) (.word wOne)) (v# 11) (v# 0))
+    (.note (.rem "In the cells around 1, r = x itself") <|
+      .let_ "zp" (.ite (.eq (v# 1) (.word wOne)) (v# 11) (v# 0))
     (.let_ "c" (.ite (.eq (v# 2) (.word wOne)) (.f64 0) (.f64 wM1))
     (.let_ "tp" (.ite (.eq (v# 3) (.word wOne)) (.f64 0) (v# 8))
     -- r: [t', c, z', z, o, e, i, u, ix, t, bb, X, y, n, x]
     (.let_ "r" (spLIR nf (.ofBits64 (.table "" T (.trunc (v# 6)))) (.succ (.succ .zero)) (.succ .zero))
     -- s0: [r, t', c, z', z, o, e, i, u, ix, t, bb, X, y, n, x]
-    (.let_ "s0" (.add64 (.sub64 (.ofBits64 (.iadd (.word 0x4338000000000000#64) (.shr (v# 8) 52))) (.f64 wK))
+    (.note (.rem "s0 + ll = k - log2 R[i], and log2(1 + t/X) added to ll") <|
+      .let_ "s0" (.add64 (.sub64 (.ofBits64 (.iadd (.word 0x4338000000000000#64) (.shr (v# 8) 52))) (.f64 wK))
       (.ofBits64 (.table "" T (.trunc (.iadd (v# 7) (.word 1#64))))))
     -- [s0, r, t', c, z', z, o, e, i, u, ix, t, bb, X, y, n, x]
     (.tcons (v# 14) (.tcons (v# 1) (.tcons (v# 0) (.tcons (maIR nf

@@ -24,7 +24,7 @@ set_option exponentiation.threshold 2000
 
 def rootnL (nf : Bool) (T : List (BitVec 64)) : LRed .u64 where
   g := pownG'
-  red := .let_ "" (.div64 (.f64 0x3ff0000000000000) (.cvt64 (v# 0)))
+  red := .let_ "y" (.div64 (.f64 0x3ff0000000000000) (.cvt64 (v# 0)))
     (.let_ "" (v# 2) (ltInIR nf T (.tcons (v# 6) (.tcons (v# 1) (.tcons (v# 0) .tnil)))))
   gF := rfl
   redF := by cases nf <;> rfl

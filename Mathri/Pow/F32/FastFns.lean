@@ -267,7 +267,7 @@ def exact0 (body : Exp [.u64, .f32] (.tup [.f32, .f32])) : Exp [.u64, .f32] (.tu
 
 /-- `x` at both ends for `n = 1`, with the flag `0`; what `k` gives for the other `n`. -/
 def exact1K (k : Exp [.u64, .f32] (.tup [.f32, .f32, .u64])) : Exp [.u64, .f32] (.tup [.f32, .f32, .u64]) :=
-  .unpack k (.let_ "" (.eq (v# 3) (.word 1#64)) (.tcons (.ite (v# 0) (v# 5) (v# 3)) (.tcons (.ite (v# 0) (v# 5) (v# 2))
+  .unpack (names := ["lo", "hi", "flag"]) k (.let_ "one" (.eq (v# 3) (.word 1#64)) (.tcons (.ite (v# 0) (v# 5) (v# 3)) (.tcons (.ite (v# 0) (v# 5) (v# 2))
     (.tcons (.ite (v# 0) (.word 0#64) (v# 1)) .tnil))))
 
 /-- The test of `exact0`. -/

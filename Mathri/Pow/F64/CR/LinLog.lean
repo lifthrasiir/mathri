@@ -167,13 +167,20 @@ private theorem bnd_S2P {M : ℕ} (hM : M < 2 ^ 344) : 2049 * 2 ^ 320 + M < 2 ^ 
 /-- `S1` and `S2` of `paLog` from the words of `k + 2048`, `j` and `Z`, each in 11 limbs, with
 `hor mask one neg a` a program of Horner's scheme on `D.C` (`gHorN`, or one that calls a C function
 per step). -/
-def gPLogG (hor : ℕ → ℕ → ℕ → List ℕ → Gen (List ℕ)) (D : PAccData) (Kw j Z : ℕ) : Gen (List ℕ × List ℕ × ℕ × ℕ) := do
+def gPLogG (hor : ℕ → ℕ → ℕ → List ℕ → Gen (List ℕ)) (D : PAccData) (Kw j Z : ℕ) :
+    Gen (List ℕ × List ℕ × ℕ × ℕ) := do
   let mask ⇐ Gen.emit (.const 0xffffffff)
   let one ⇐ Gen.emit (.const 1)
-  let w ⇐ gW mask one D.Rn j Z
-  let H ⇐ hor mask one w.2 w.1
-  let aq ⇐ mulLimbs mask w.1 H
-  let c11 ⇐ Gen.emit (.const (ow 11))
+  let w ⇐ Gen.noted "\nReduced argument: w = z R[j] - 1; w.1 holds |w| * 2^128," <|
+      Gen.noted "w.2 is 1 where w < 0" <|
+      gW mask one D.Rn j Z
+  let H ⇐ Gen.noted "\nSeries: H ~ (log2(1 + w) / w) * 2^288, by Horner's scheme on 10 limbs;" <|
+      Gen.noted "the sign of w selects add or subtract at each step" <|
+      hor mask one w.2 w.1
+  let aq ⇐ Gen.noted "M = |log2(1 + w)| * 2^320: the product |w| H without its 3 low limbs" <|
+      mulLimbs mask w.1 H
+  let c11 ⇐ Gen.noted "\nTable: L = (1 - log2(R[j])) * 2^320, 11 limbs per entry" <|
+      Gen.emit (.const (ow 11))
   let b ⇐ Gen.emit (.mul j c11)
   let L ⇐ tabLimbs "" (limbTab D.Lam 11 2048) b 0 11
   let zr ⇐ Gen.noted "X = (k + 2048) * 2^320 + L" <| Gen.emit (.const 0)

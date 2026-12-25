@@ -61,7 +61,7 @@ structure Tier where
 
 /-- The program. -/
 def LRed.run {α : Ty} (R : LRed α) (E : List (BitVec 64)) (K : Tier) : Exp [α, .f64] (.tup [.f64, .u64]) :=
-  .unpack R.red (ltIR K.nf (fsExp E) K.A K.S)
+  .unpack (names := ["y", "r", "s"]) R.red (ltIR K.nf (fsExp E) K.A K.S)
 
 theorem LRed.run_nf {α : Ty} (R : LRed α) (E : List (BitVec 64)) (K : Tier)
     (hK : (ltIR (Γ := [α, .f64]) K.nf (fsExp E) K.A K.S).hasFail = false) : (R.run E K).hasFail = false := by
@@ -411,11 +411,12 @@ theorem InS.congr {e c L : ℝ} {r r' s : Binary64} (H : InS e c L r s) (f : Fin
 /-- `(r, s)` on `[x, …]`, then `k` on `[s, r, i, u, ix, x, …]`. -/
 def ltInIR (nf : Bool) (T : List (BitVec 64)) {Γ : List Ty} {t : Ty}
     (k : Exp (.f64 :: .f64 :: .u64 :: .u64 :: .u64 :: .f64 :: Γ) t) : Exp (.f64 :: Γ) t :=
-  .let_ "" (.bits64 (v# 0))
-  (.let_ "" (.iadd (v# 0) (.word wAdd))
-  (.let_ "" (.shl (.and (.shr (v# 0) 44) (.word 255#64)) 2)
-  (.let_ "" (rIR nf T)
-  (.let_ "" (.add64 (.sub64 (.ofBits64 (.iadd (.word 0x4338000000000000#64) (.shr (v# 2) 52))) (.f64 wK))
+  .note (.rem "log2 x = s + log2(1 + r): z = 2^-k*x, r = z*R[i] - 1 (exact), s = k - log2 R[i]") <|
+  .let_ "ix" (.bits64 (v# 0))
+  (.let_ "u" (.iadd (v# 0) (.word wAdd))
+  (.let_ "i" (.shl (.and (.shr (v# 0) 44) (.word 255#64)) 2)
+  (.let_ "r" (rIR nf T)
+  (.let_ "s" (.add64 (.sub64 (.ofBits64 (.iadd (.word 0x4338000000000000#64) (.shr (v# 2) 52))) (.f64 wK))
       (.ofBits64 (.table "" T (.trunc (.iadd (v# 1) (.word 3#64))))))
     k))))
 
@@ -442,7 +443,7 @@ def powL (nf : Bool) (T : List (BitVec 64)) : LRed .f64 where
 
 def pownL (nf : Bool) (T : List (BitVec 64)) : LRed .u64 where
   g := pownG'
-  red := .let_ "" (.cvt64 (v# 0)) (.let_ "" (v# 2) (ltInIR nf T (.tcons (v# 6) (.tcons (v# 1) (.tcons (v# 0) .tnil)))))
+  red := .let_ "y" (.cvt64 (v# 0)) (.let_ "" (v# 2) (ltInIR nf T (.tcons (v# 6) (.tcons (v# 1) (.tcons (v# 0) .tnil)))))
   gF := rfl
   redF := by cases nf <;> rfl
 

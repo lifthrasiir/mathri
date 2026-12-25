@@ -37,18 +37,20 @@ abbrev KE (Γ : List Ty) : List Ty := .f64 :: .f64 :: .f64 :: .u64 :: .f64 :: .f
 def expIR (nf : Bool) (S : Poly) (E : List (BitVec 64)) {τ : Ty} {Γ : List Ty} (f : Exp (KE Γ) τ) :
     Exp (.u64 :: .f64 :: .f64 :: Γ) τ :=
   -- r: [n, v, t, …]; T: [r, n, v, t, …]; E: [T, r, n, v, t, …]
+  .note (.rem "E = 2^t = T*(1 + r*P(r)): T from the table, r the rest of t") <|
   .let_ "r" (.sub64 (v# 2) (.sub64 (v# 1) (.f64 wS)))
-  (.let_ "" (.ofBits64 (.iadd (.shl (v# 1) 45) (.table "" E (.trunc (.and (v# 1) (.word 127#64))))))
-  (.let_ "" (maIR nf (v# 0) (.mul64 (v# 1) (S.PIR (v# 1))) (v# 0)) f))
+  (.let_ "T" (.ofBits64 (.iadd (.shl (v# 1) 45) (.table "" E (.trunc (.and (v# 1) (.word 127#64))))))
+  (.let_ "E" (maIR nf (v# 0) (.mul64 (v# 1) (S.PIR (v# 1))) (v# 0)) f))
 
 /-- The kernel on `[kt, w, y, …]`: `f` where the test of the range passes, `d` elsewhere. -/
 def fkKIR (nf : Bool) (S : Poly) (E : List (BitVec 64)) (lo sz : BitVec 64) {τ : Ty} (f : ∀ {Γ : List Ty}, Exp (KE Γ) τ)
     (d : ∀ {Γ : List Ty}, Exp (.u64 :: .f64 :: .f64 :: Γ) τ) {Γ : List Ty} : Exp (.f64 :: .f64 :: .f64 :: Γ) τ :=
   -- w2: [kt, w, y]; t: [w2, kt, w, y]; v: [t, w2, kt, w, y]; n: [v, t, …]
+  .note (.rem "t = y*(kt + log2(1 + w)) = y*log2 x; v holds t rounded to a multiple of 2^-7") <|
   .let_ "w2" (.mul64 (v# 1) (v# 1))
-  (.let_ "" (.mul64 (v# 3) (maIR nf (v# 0) (S.QIR (v# 2) (v# 0)) (maIR nf (v# 2) (.f64 Mathri.Pow.F64.Fs.wC1h) (v# 1))))
-  (.let_ "" (.add64 (v# 0) (.f64 wS))
-  (.let_ "" (.bits64 (v# 0))
+  (.let_ "t" (.mul64 (v# 3) (maIR nf (v# 0) (S.QIR (v# 2) (v# 0)) (maIR nf (v# 2) (.f64 Mathri.Pow.F64.Fs.wC1h) (v# 1))))
+  (.let_ "v" (.add64 (v# 0) (.f64 wS))
+  (.let_ "n" (.bits64 (v# 0))
   (.ite (.ult (.isub (v# 0) (.word lo)) (.word sz)) (expIR nf S E f) d))))
 
 theorem expIR_eval (nf : Bool) (S : Poly) (E : List (BitVec 64)) {τ : Ty} {pool : Nat → Binary32} {Γ : List Ty}
@@ -93,7 +95,8 @@ def endPN {Γ : List Ty} : Exp (KE Γ) (.tup [.f32, .u64]) :=
 
 /-- The neighbours of the word `v# 0`, and the flag of their test. -/
 def nbrIR {Γ : List Ty} : Exp (.u64 :: Γ) (.tup [.f32, .f32, .u64]) :=
-  .let_ "" (.and (v# 0) (.word 0xffffffffe0000000#64))
+  .note (.rem "The neighbours of E in binary32, accepted when E is not too close to either") <|
+  .let_ "m" (.and (v# 0) (.word 0xffffffffe0000000#64))
   (.tcons (.rnd (.ofBits64 (v# 0))) (.tcons (.rnd (.ofBits64 (.iadd (v# 0) (.word 0x20000000#64))))
     (.tcons (.ite (.ult (.word 65536#64) (.and (.iadd (v# 1) (.word 0x8000#64)) (.word 0x1fffffff#64)))
       (.word 0#64) (.word 1#64)) .tnil)))
@@ -106,7 +109,8 @@ def wNear (e t : Binary64) : BitVec 64 :=
     else BitVec.ofNat 64 (ExecFloat.Binary.toNatBits e)
 
 def endIN {Γ : List Ty} : Exp (KE Γ) (.tup [.f32, .f32, .u64]) :=
-  .let_ "" (.ite (.lt64 (.ofBits64 (.and (.bits64 (v# 5)) (.word 0x7fffffffffffffff#64))) (.f64 0x3e10000000000000))
+  .note (.rem "A tiny t: the result lies between 1 and its neighbour on the side of t") <|
+  .let_ "e" (.ite (.lt64 (.ofBits64 (.and (.bits64 (v# 5)) (.word 0x7fffffffffffffff#64))) (.f64 0x3e10000000000000))
     (.ite (.lt64 (v# 5) (.f64 0)) (.word 0x3feffffff0000000#64) (.word 0x3ff0000010000000#64)) (.bits64 (v# 0)))
   nbrIR
 
@@ -132,7 +136,7 @@ def sub32IR {Γ : List Ty} (z : Exp Γ .f32) : Exp Γ .f32 := .ofBits (.isub (.b
 
 def farCR (nf : Bool) (S : Poly) (E : List (BitVec 64)) {Γ : List Ty} : Exp (.u64 :: .f64 :: .f64 :: Γ) (.tup [.f32, .u64]) :=
   .ite (.ult (.isub (v# 0) (.word loS)) (.word szS))
-    (expIR nf S E (.let_ "" (.add64 (v# 0) (.f64 0x3810000000000000))
+    (expIR nf S E (.let_ "Es" (.add64 (v# 0) (.f64 0x3810000000000000))
       (.tcons (.rnd (v# 1)) (.tcons (gateCR (v# 0)) .tnil))))
     (.ite (.lt64 (v# 2) (.f64 wU))
       (.tcons (.flag .underflow (.f32 1) (.f32 0)) (.tcons (.word 0#64) .tnil))
@@ -144,10 +148,10 @@ def farCR (nf : Bool) (S : Poly) (E : List (BitVec 64)) {Γ : List Ty} : Exp (.u
 def farIN (nf : Bool) (S : Poly) (E : List (BitVec 64)) {Γ : List Ty} :
     Exp (.u64 :: .f64 :: .f64 :: Γ) (.tup [.f32, .f32, .u64]) :=
   .ite (.ult (.isub (v# 0) (.word loS)) (.word szS))
-    (expIR nf S E (.let_ "" (.bits64 (.add64 (v# 0) (.f64 0x3810000000000000)))
-      (.unpack nbrIR (.tcons (sub32IR (v# 2)) (.tcons (sub32IR (v# 1)) (.tcons (v# 0) .tnil))))))
-    (.let_ "" (.bits64 (v# 2))
-    (.let_ "" (.ult (.word 0x8000000000000000#64) (v# 0))
+    (expIR nf S E (.let_ "b" (.bits64 (.add64 (v# 0) (.f64 0x3810000000000000)))
+      (.unpack (names := ["lo", "hi", "flag"]) nbrIR (.tcons (sub32IR (v# 2)) (.tcons (sub32IR (v# 1)) (.tcons (v# 0) .tnil))))))
+    (.let_ "b" (.bits64 (v# 2))
+    (.let_ "neg" (.ult (.word 0x8000000000000000#64) (v# 0))
     (.tcons (.ite (v# 0) (.f32 0) (.f32 0x7f7fffff)) (.tcons (.ite (v# 0) (.f32 1) (.ofBits (.word 0x7f800000#32)))
       (.tcons (.ite (.ult (.ite (v# 0) (.word bU) (.word bO)) (.and (v# 1) (.word 0x7fffffffffffffff#64)))
         (.word 0#64) (.word 1#64)) .tnil)))))
