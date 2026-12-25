@@ -229,17 +229,4 @@ theorem rowKerIR_eval (W : List (BitVec 64)) (i : BitVec 32) (t : Binary64) :
       ((rowKer W i t).1, (rowKer W i t).2, ()) := by
   simp only [rowKerIR, Exp.evalP, Env.get, rowKer, rowSide, rowPoly, rowW, BitVec.add_zero]
 
-/-- The kernel as a call of `pi64_row` on `i` and `t`. -/
-def rowCall {Γ : List Ty} (W : List (BitVec 64)) (i : Exp Γ .u32) (t : Exp Γ .f64) :
-    Exp Γ (.tup [.f64, .f64]) :=
-  .call (ps := [.u32, .f64]) "pi64_row" .hot (rowKerIR W) (.tcons i (.tcons t .tnil))
-
-theorem rowCall_eval {Γ : List Ty} (W : List (BitVec 64)) (i : Exp Γ .u32) (t : Exp Γ .f64)
-    (ρ : Env Γ) : (rowCall W i t).evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ =
-      ((rowKer W (i.evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ)
-          (t.evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ)).1,
-        (rowKer W (i.evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ)
-          (t.evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ)).2, ()) :=
-  rowKerIR_eval W _ _
-
 end Mathri.Pi

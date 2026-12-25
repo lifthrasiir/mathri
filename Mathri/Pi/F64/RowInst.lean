@@ -18,51 +18,53 @@ namespace Mathri.Pi.F64.RowInst
 
 open Mathri.Sin Mathri.Sin.F64.TableData Mathri.Pi.F64.RowsData Mathri.Pi.F64.Inst
 
+theorem ker_row : RowOK (rowKer W) 168 := rowKer_ok T_ok d1TabCR_ok rows_ok
+
 def sinpi_p0 : CertifiedPi64 where
   which := .sin
-  fn := rowP0Fn W false (ppFn T.ws .sin "mathri_sinpi_p0") "sinpi_p0_slow" "mathri_sinpi_p0"
+  fn := rowP0Fn "pi64_row" (rowKerIR W) false (ppFn T.ws .sin "mathri_sinpi_p0") "sinpi_p0_slow" "mathri_sinpi_p0"
   p := some 0
   theorem_ := "Mathri.Pi.F64.RowInst.sinpi_p0"
-  sound := rowP0Fn_spec T_ok d1TabCR_ok rows_ok false (ppFn_spec ker_ok d1_ok .sin _) _ _
+  sound := rowP0Fn_spec (rowKerIR_ok W) ker_row _ false (ppFn_spec ker_ok d1_ok .sin _) _ _
 
 def cospi_p0 : CertifiedPi64 where
   which := .cos
-  fn := rowP0Fn W true (ppFn T.ws .cos "mathri_cospi_p0") "cospi_p0_slow" "mathri_cospi_p0"
+  fn := rowP0Fn "pi64_row" (rowKerIR W) true (ppFn T.ws .cos "mathri_cospi_p0") "cospi_p0_slow" "mathri_cospi_p0"
   p := some 0
   theorem_ := "Mathri.Pi.F64.RowInst.cospi_p0"
-  sound := rowP0Fn_spec T_ok d1TabCR_ok rows_ok true (ppFn_spec ker_ok d1_ok .cos _) _ _
+  sound := rowP0Fn_spec (rowKerIR_ok W) ker_row _ true (ppFn_spec ker_ok d1_ok .cos _) _ _
 
 def sinpi_cr : CertifiedPi64 where
   which := .sin
-  fn := rowCRFn W false sinpi_crDd.fn "sinpi_cr_stage2" "mathri_sinpi_cr"
+  fn := rowCRFn false "pi64_row" (rowKerIR W) false sinpi_crDd.fn "sinpi_cr_stage2" "mathri_sinpi_cr"
   p := none
   theorem_ := "Mathri.Pi.F64.RowInst.sinpi_cr"
-  sound := rowCRFn_spec T_ok d1TabCR_ok rows_ok false sinpi_crDd.sound _ _
+  sound := rowCRFn_spec false (rowKerIR_ok W) ker_row _ false sinpi_crDd.sound _ _
   axiom_ := some crAxioms
 
 def cospi_cr : CertifiedPi64 where
   which := .cos
-  fn := rowCRFn W true cospi_crDd.fn "cospi_cr_stage2" "mathri_cospi_cr"
+  fn := rowCRFn false "pi64_row" (rowKerIR W) true cospi_crDd.fn "cospi_cr_stage2" "mathri_cospi_cr"
   p := none
   theorem_ := "Mathri.Pi.F64.RowInst.cospi_cr"
-  sound := rowCRFn_spec T_ok d1TabCR_ok rows_ok true cospi_crDd.sound _ _
+  sound := rowCRFn_spec false (rowKerIR_ok W) ker_row _ true cospi_crDd.sound _ _
   axiom_ := some crAxioms
 
 set_option compiler.extract_closed false in
 def sinpi_in : CertifiedPi64In where
   which := .sin
-  fn := rowInFn W false IN.Inst.sinpi_in.fn "sinpi_in_stage2" "mathri_sinpi_in"
+  fn := rowInFn "pi64_row" (rowKerIR W) false IN.Inst.sinpi_in.fn "sinpi_in_stage2" "mathri_sinpi_in"
   theorem_ := "Mathri.Pi.F64.RowInst.sinpi_in"
   axiom_ := IN.Inst.inAxioms
-  sound := rowInFn_spec T_ok d1TabCR_ok rows_ok false IN.Inst.sinpi_in.sound _ _
+  sound := rowInFn_spec (rowKerIR_ok W) ker_row _ false IN.Inst.sinpi_in.sound _ _
 
 set_option compiler.extract_closed false in
 def cospi_in : CertifiedPi64In where
   which := .cos
-  fn := rowInFn W true IN.Inst.cospi_in.fn "cospi_in_stage2" "mathri_cospi_in"
+  fn := rowInFn "pi64_row" (rowKerIR W) true IN.Inst.cospi_in.fn "cospi_in_stage2" "mathri_cospi_in"
   theorem_ := "Mathri.Pi.F64.RowInst.cospi_in"
   axiom_ := IN.Inst.inAxioms
-  sound := rowInFn_spec T_ok d1TabCR_ok rows_ok true IN.Inst.cospi_in.sound _ _
+  sound := rowInFn_spec (rowKerIR_ok W) ker_row _ true IN.Inst.cospi_in.sound _ _
 
 def tanpi_p0 : CertifiedPi64 where
   which := .tan
