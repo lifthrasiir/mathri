@@ -2582,7 +2582,6 @@ public import Mathri.F32.CellSign
 public import Mathri.F32.Cmp
 public import Mathri.F32.Cvt
 public import Mathri.F32.EFT
-public import Mathri.F32.Far
 public import Mathri.F32.Grid
 public import Mathri.F32.HashCheck
 public import Mathri.F32.InM1
@@ -2607,7 +2606,6 @@ public import Mathri.F64.Dekker
 public import Mathri.F64.Directed
 public import Mathri.F64.EFT
 public import Mathri.F64.Ends
-public import Mathri.F64.Far
 public import Mathri.F64.TwoSum
 public import Mathri.F64.TQ
 public import Mathri.F64.Result
@@ -3985,6 +3983,7 @@ public import Mathri.Real.ArcCell
 public import Mathri.Real.Nbr
 public import Mathri.Promise.Alt2
 public import Mathri.Promise.AltDir64
+public import Mathri.Promise.Far
 public import Mathri.Rootn.F64.CR.Acc
 public import Mathri.Rootn.F64.CR.Acc4
 public import Mathri.Rootn.F64.CR.AccMid

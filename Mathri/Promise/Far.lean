@@ -1,9 +1,9 @@
 /-
-The call of another program on the inputs that a fast path's range leaves out (`Fn1.far`,
-`Fn1D.far`, …): as `Fn1.cold` (`Mathri.IR.Cold`), without its hint. The hint suits an arm that hardly any input takes:
-the SPMD versions then call the scalar function for each lane. An argument out of range is no rarity,
-and in a vector it seldom comes alone; here the lanes that need the program run it together, once, as
-a vector function on their mask.
+The call of another program on the inputs that a fast path's range leaves out (`Fn1.far`, `Fn1D.far`,
+…): as `Fn1.cold` (`Mathri.IR.Cold`), without its hint. The hint suits an arm that hardly any input
+takes: the SPMD versions then call the scalar function for each lane. An argument out of range is no
+rarity, and in a vector it seldom comes alone; here the lanes that need the program run it together,
+once, as a vector function on their mask.
 -/
 module
 
