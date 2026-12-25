@@ -12,6 +12,7 @@ public import Mathri.BesselI.F32.CR.Inst
 namespace Mathri.BesselI.F32.IN.Inst
 
 open Mathri.BesselI Mathri.BesselI.F32.Data Mathri.BesselI.F32.CR.Data Mathri.BesselI.F32.CR.Inst
+  Mathri.BesselI.F32.CR.ExcOK
 
 theorem i0_run (fm : Bool) (name : String) : I0Spec32In (IR.Fn1I.mk name
     (besInIR fm false 0x42b7cd32#32 (i0W.headD 0) i0W.tail (i0S1 ++ i0S2) i0X i0H)).run := by

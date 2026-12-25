@@ -6,14 +6,15 @@ module
 
 public import Mathri.BesselI.F32.CR.Spec
 public import Mathri.BesselI.F32.CR.Data
-import Mathri.F32.CellPolyNodup
+public import Mathri.BesselI.F32.CR.ExcOK
 public import Mathri.BesselI.F32.Data
 
 @[expose] public section
 
 namespace Mathri.BesselI.F32.CR.Inst
 
-open Mathri.BesselI Mathri.BesselI.F32.Data Mathri.BesselI.F32.CR.Data Mathri.TMD
+open Mathri.BesselI Mathri.BesselI.F32.Data Mathri.BesselI.F32.CR.Data Mathri.BesselI.F32.CR.ExcOK
+  Mathri.TMD
 
 set_option maxRecDepth 100000
 
@@ -39,14 +40,6 @@ theorem i0_ok : BesCROK 0 0x42b7cd32#32 (i0W.headD 0) i0W.tail i0S1 i0S2 i0C1 (i
     he := by decide }
   low := by decide +kernel
   mem := ⟨(0x41000000#32, 20), by decide, rfl⟩
-
-/-- The range of the exceptions of `i0f`. -/
-def i0K : Sech.Ker := ⟨0x39800000#32, 0x42b7cd32#32, .f64 0, .f64 0⟩
-
-theorem i0_exc : Sech.RecipOK false i0K i0X i0fCellNear := ⟨by decide +kernel, by decide +kernel⟩
-
-theorem i0_hash : CellPoly.cpHashOK i0H i0X = true :=
-  CellPoly.cpHashOK_of_nodup (by decide +kernel)
 
 theorem i0_cell (fm : Bool) :
     CellOK fm false 0x42b7cd32#32 (i0W.headD 0) i0W.tail (i0S1 ++ i0S2) i0X := by
@@ -96,14 +89,6 @@ theorem i1_ok : BesCROK 1 0x42b7d002#32 (i1W.headD 0) i1W.tail i1S1 i1S2 i1C1 (i
     he := by decide }
   low := by decide +kernel
   mem := ⟨(0x41000000#32, 19), by decide, rfl⟩
-
-/-- The range of the exceptions of `i1f`. -/
-def i1K : Sech.Ker := ⟨0x39800000#32, 0x42b7d002#32, .f64 0, .f64 0⟩
-
-theorem i1_exc : Sech.RecipOK true i1K i1X i1fCellNear := ⟨by decide +kernel, by decide +kernel⟩
-
-theorem i1_hash : CellPoly.cpHashOK i1H i1X = true :=
-  CellPoly.cpHashOK_of_nodup (by decide +kernel)
 
 theorem i1_cell (fm : Bool) :
     CellOK fm true 0x42b7d002#32 (i1W.headD 0) i1W.tail (i1S1 ++ i1S2) i1X := by

@@ -112,7 +112,9 @@ def besInF (fm odd : Bool) (T : BitVec 32) (w : Nat) (ws : List Nat) (S : List (
 private theorem evalM_rn (pool : Nat → Binary32) {Γ : List Ty} {t : Ty} (e : Exp Γ t) (ρ : Env Γ) :
     e.evalM .nearest pool ρ = e.evalP pool ρ := by
   induction e with
-  | _ => simp_all [Exp.evalM, Exp.evalP] <;> rfl
+  | _ => first
+    | (simp_all [Exp.evalM, Exp.evalP]; done)
+    | (simp_all [Exp.evalM, Exp.evalP]; rfl)
 
 theorem besKIR_evalM (fm odd : Bool) (w : Nat) (ws : List Nat) (S : List (BitVec 32 × Nat))
     (x : Binary32) :
