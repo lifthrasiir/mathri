@@ -364,9 +364,7 @@ theorem lgCellCall_hasFail {Γ : List Ty} (x : Exp Γ .f64) (h : x.hasFail = fal
   simp only [lgCellCall, Exp.hasFail, h, Bool.or_false]
   exact b
 
-theorem lgCrW_nofail (nf : Bool) (x : Binary64) :
-    (lgCrProg nf).failsP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) = false := by
-  apply Exp.failsP_of_hasFail
+theorem lgCrProg_nofail (nf : Bool) : (lgCrProg nf).hasFail = false := by
   have a : lgCrAcc.hasFail = false := by
     simp only [lgCrAcc, Exp.hasFail, Bool.or_self, Bool.or_false]
     exact lgCellCall_hasFail _ rfl

@@ -1,38 +1,32 @@
 /-
-The binary64 `tgamma_p0` (`Mathri.Tgamma.tgIR`) on the kernels of `log2_cr`
-(`Mathri.Log2.F64.Inst`) and of `exp2` (`Mathri.Exp2.F64.Inst`): `mathri_tgamma_p0`, faithful with
-no axiom, with FMA and without.
+`mathri_tgamma_p0` (docs/tgamma.md), within an ulp, with FMA (`p0`) and without (`p0NoFma`): the
+quick kernel of `mathri_tgamma_cr` without its test, and out of its domain the program for every
+input of `_cr`, whence the axiom `Mathri.TMD.tgamma_tmd`. Without it: `P0.GenFree`.
 -/
 module
 
-public import Mathri.Tgamma.F64.P0.Spec
+public import Mathri.Tgamma.F64.CR.Spec
+public import Mathri.Tgamma.F64.QuickFn
+public import Mathri.Tgamma.F64.QuickOK
 public import Mathri.Tgamma.Promise
-public import Mathri.Log2.F64.Inst
-public import Mathri.Exp2.F64.Inst
 
 @[expose] public section
 
 namespace Mathri.Tgamma.F64.P0.Gen
 
-open Mathri.Tgamma
+open Mathri.Tgamma Mathri.Lgamma Mathri.Lgamma.F64
 
-/-- `mathri_tgamma_p0`, with FMA (`nf = false`) or without; the helpers carry the suffix `sfx`. -/
-def mk (nf : Bool) (sfx thm : String) : CertifiedTgamma where
-  fn := ⟨"mathri_tgamma_p0", tgIR nf Log2.F64.Data.W Exp2.F64.Data.W ("tgamma_mid" ++ sfx)
-    ("tgamma_exp2" ++ sfx) ("tgamma_pos" ++ sfx) ("tgamma_neg" ++ sfx)⟩
+/-- `mathri_tgamma_p0`, with FMA (`nf = false`) or without. -/
+def mk (nf : Bool) (thm : String) : CertifiedTgamma where
+  fn := tgQP0Fn nf QuickData.tgT (tgCrFn nf) (nm nf "gam64_tg_slow") "mathri_tgamma_p0"
   p := 0
   theorem_ := thm
-  sound := by
-    have e : IR.Fn1D.run ⟨"mathri_tgamma_p0", tgIR nf Log2.F64.Data.W Exp2.F64.Data.W
-        ("tgamma_mid" ++ sfx) ("tgamma_exp2" ++ sfx) ("tgamma_pos" ++ sfx) ("tgamma_neg" ++ sfx)⟩ =
-        tgW nf Log2.F64.Data.W Exp2.F64.Data.W := funext fun x => tgIR_evalP _ _ _ _ _ _ _ x
-    rw [e]
-    exact tgW_spec nf Log2.F64.Inst.inst Exp2.F64.Inst.inst
+  sound := tgQP0_spec nf F64.QuickOK.ok (tgammaSpec64_of_cr (tgCr_spec nf) le_rfl) _ _
 
 /-- `mathri_tgamma_p0` with FMA. -/
-def p0 : CertifiedTgamma := mk false "" "Mathri.Tgamma.F64.P0.Gen.p0"
+def p0 : CertifiedTgamma := mk false "Mathri.Tgamma.F64.P0.Gen.p0"
 
 /-- `mathri_tgamma_p0` without FMA. -/
-def p0NoFma : CertifiedTgamma := mk true "_nofma" "Mathri.Tgamma.F64.P0.Gen.p0NoFma"
+def p0NoFma : CertifiedTgamma := mk true "Mathri.Tgamma.F64.P0.Gen.p0NoFma"
 
 end Mathri.Tgamma.F64.P0.Gen

@@ -50,6 +50,13 @@ def certified : CertifiedTgammafIn where
   theorem_ := "Mathri.Tgamma.F32.IN.Gen.certified"
   sound := fn.runM_nearest ▸ spec .nearest
 
+/-- The program of every mode, with FMA: what the registry runs while `InImpl` has no SPMD program of
+its own, since the lanes would read a row of coefficients each. -/
+def certifiedFull : CertifiedTgammafIn where
+  fn := full
+  theorem_ := "Mathri.Tgamma.F32.IN.Gen.certifiedFull"
+  sound := full.runM_nearest ▸ fullSpec .nearest
+
 /-- The enclosure without FMA. -/
 def noFma : CertifiedTgammafIn where
   fn := fnNoFma
@@ -67,6 +74,18 @@ def any : AnyModeIn where
   implThm := "Mathri.Tgamma.F32.IN.Gen.certified"
   anyMode := spec
   theorem_ := "Mathri.Tgamma.F32.IN.Gen.spec"
+
+/-- The program of every mode with FMA, in every rounding mode. -/
+def anyFull : AnyModeIn where
+  F := tgammafIn
+  onRun f := TgammaSpec32In f
+  promise_iff f := by
+    show TgammaSpec32In f.run ↔ TgammaSpec32In (f.runM .nearest)
+    rw [f.runM_nearest]
+  fn := full
+  implThm := "Mathri.Tgamma.F32.IN.Gen.certifiedFull"
+  anyMode := fullSpec
+  theorem_ := "Mathri.Tgamma.F32.IN.Gen.fullSpec"
 
 /-- `mathri_tgammaf_in` without FMA in every rounding mode. -/
 def anyNoFma : AnyModeIn where

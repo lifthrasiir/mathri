@@ -1,36 +1,32 @@
 /-
-The binary64 `lgamma_p0` (`Mathri.Lgamma.lgIR`) on the kernel of `log2_cr`
-(`Mathri.Log2.F64.Inst`): `mathri_lgamma_p0`, faithful with no axiom, with FMA and without.
+`mathri_lgamma_p0` (docs/lgamma.md), within an ulp, with FMA (`p0`) and without (`p0NoFma`): the
+quick kernel of `mathri_lgamma_cr` without its test, and out of its domain the program for every
+input of `_cr`, whence the axiom `Mathri.TMD.lgamma_tmd`. Without it: `P0.GenFree`.
 -/
 module
 
-public import Mathri.Lgamma.F64.P0.Spec
+public import Mathri.Lgamma.F64.CR.Gen
+public import Mathri.Lgamma.F64.QuickFn
+public import Mathri.Lgamma.F64.QuickOK
 public import Mathri.Lgamma.Promise
-public import Mathri.Log2.F64.Inst
 
 @[expose] public section
 
 namespace Mathri.Lgamma.F64.P0.Gen
 
-open Mathri.Lgamma
+open Mathri.Lgamma Mathri.Lgamma Mathri.Lgamma.F64.QuickData
 
-/-- `mathri_lgamma_p0`, with FMA (`nf = false`) or without; the helpers carry the suffix `sfx`. -/
-def mk (nf : Bool) (sfx thm : String) : CertifiedLgamma where
-  fn := ⟨"mathri_lgamma_p0", lgIR nf Log2.F64.Data.W ("lgamma_mid" ++ sfx) ("lgamma_pos" ++ sfx)
-    ("lgamma_neg" ++ sfx) ("lgamma_tiny" ++ sfx)⟩
+/-- `mathri_lgamma_p0`, with FMA (`nf = false`) or without. -/
+def mk (nf : Bool) (thm : String) : CertifiedLgamma where
+  fn := lgQP0Fn nf lgT (CR.Gen.slow nf) (nm nf "gam64_lg_slow") "mathri_lgamma_p0"
   p := 0
   theorem_ := thm
-  sound := by
-    have e : IR.Fn1D.run ⟨"mathri_lgamma_p0", lgIR nf Log2.F64.Data.W ("lgamma_mid" ++ sfx)
-        ("lgamma_pos" ++ sfx) ("lgamma_neg" ++ sfx) ("lgamma_tiny" ++ sfx)⟩ =
-        lgW nf Log2.F64.Data.W := funext fun x => lgIR_evalP _ _ _ _ _ _ x
-    rw [e]
-    exact lgW_spec nf Log2.F64.Inst.inst
+  sound := lgQP0_spec nf F64.QuickOK.ok (lgammaSpec64_of_cr (CR.Gen.slow_spec nf) le_rfl) _ _
 
 /-- `mathri_lgamma_p0` with FMA. -/
-def p0 : CertifiedLgamma := mk false "" "Mathri.Lgamma.F64.P0.Gen.p0"
+def p0 : CertifiedLgamma := mk false "Mathri.Lgamma.F64.P0.Gen.p0"
 
 /-- `mathri_lgamma_p0` without FMA. -/
-def p0NoFma : CertifiedLgamma := mk true "_nofma" "Mathri.Lgamma.F64.P0.Gen.p0NoFma"
+def p0NoFma : CertifiedLgamma := mk true "Mathri.Lgamma.F64.P0.Gen.p0NoFma"
 
 end Mathri.Lgamma.F64.P0.Gen
