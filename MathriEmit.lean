@@ -345,8 +345,8 @@ Lean: the tests check them (tests/flags32.c, tests/flags_sample.c).
 - `exp10m1`: the threshold of `exp10`: `10^x - 1` is past `2^1024` already at the least binary64
   above `1024 log10 2`, and below `2^1024` (by a relative `2^-42`) at the binary64 before it.
 - `log10`, `log1p`, `log2p1`, `log10p1`: `0`, as `log`.
-- `acotf`, `logisticf`, `logitf`, `sindf`, `cosdf`, `tandf`: `0`, bounded far below `2^128` where finite. `log1pexpf`: `0`, since
-  `log(1 + e^x)` is above the largest finite value only at that value, by less than its ulp: rounding
+- `acotf`, `logisticf`, `logitf`, `sindf`, `cosdf`, `tandf`, `secf`, `sechf`, `erfinvf`, `erfcinvf`,
+  `ndtrif`: `0`, bounded far below `2^128` where finite. `log1pexpf`: `0`, since `log(1 + e^x)` is above the largest finite value only at that value, by less than its ulp: rounding
   up gives `+∞`, the upper end of the interval version, and the other modes do not overflow.
 - `hypot`, `hypotf`: homogeneous, so the interval version on the halved arguments against `2^1023`
   (`2^127`); halving is exact but for a subnormal argument, which moves the result by far less than
@@ -368,6 +368,8 @@ Lean: the tests check them (tests/flags32.c, tests/flags_sample.c).
 - `rootnf`: only `n = -1` takes a finite `x` past the largest finite value (`|n| ≥ 2` keeps
   `|x|^(1/n)` within `2^75`, `n = 1` gives `x`), and `1/|x| ≥ 2^128` exactly when `|x| ≤ 2^-128`: the
   binary32 after `2^-128` gives `2^128/(1 + 2^-21)`, below the largest finite value.
+- `cscf`, `cothf`, `cotf`, `cschf`: `1/x + O(x)` near 0, below `2^30` elsewhere, so the test of `rootnf`
+  but at `|x| = 2^-128` itself: `csc x` and `coth x` are past `1/x` there, `cot x` and `csch x` below it.
 - `rootn`: as `rootnf`, with `1/|x| ≥ 2^1024` exactly when `|x| ≤ 2^-1024`.
 - `tgamma`: `Γ(x) ≥ 2^1024` above `0x1.573fae561f647p+7`, and near the pole at 0, where
   `Γ(x) = 1/x - γ + O(x)`: for `0 < x < 2^-1024` (at `2^-1024` it is below `2^1024` by `γ`) and for
@@ -397,8 +399,10 @@ def dirOverflow : String → Except String String
   | "sinf" | "cosf" | "tanf" | "atan2f" | "atan2pif" | "acotf" | "sin" | "cos" | "tan" | "sinpi" | "cospi"
   | "tanpi" | "log2" | "log" | "atan" | "asin" | "acos" | "atanpi" | "asinpi" | "acospi" | "tanh" | "asinh" | "acosh" | "atanh"
   | "atan2" | "atan2pi" | "logisticf" | "log1pexpf" | "logitf"
-  | "sindf" | "cosdf" | "tandf" =>
+  | "sindf" | "cosdf" | "tandf" | "secf" | "sechf" | "erfinvf" | "erfcinvf" | "ndtrif" =>
       pure "0"
+  | "cscf" | "cothf" => pure "mathri_fabsf(x) <= 0x1p-128f"
+  | "cotf" | "cschf" => pure "mathri_fabsf(x) < 0x1p-128f"
   | "exp" => pure "x > 0x1.62e42fefa39efp+9"
   | "exp2" => pure "x >= 0x1p10"
   | "exp10" => pure "x >= 0x1.34413509f79ffp+8"
