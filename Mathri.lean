@@ -3599,8 +3599,12 @@ public import Mathri.Rsqrt.F64.CR.GenInt
 public import Mathri.Rsqrt.F64.CR.Ker
 public import Mathri.Rsqrt.F64.CR.Mant
 public import Mathri.Rsqrt.F64.CR.Newton
+public import Mathri.Rsqrt.F64.CR.NoFma.Fast
+public import Mathri.Rsqrt.F64.CR.NoFma.Spec
 public import Mathri.Rsqrt.F64.CR.Spec
 public import Mathri.Rsqrt.F64.CR.Word
+public import Mathri.Rsqrt.F64.NoFma.Ker
+public import Mathri.Rsqrt.F64.NoFma.KerErr
 public import Mathri.Rsqrt.F64.P2.Fn
 public import Mathri.Rsqrt.F64.P2.Gen
 public import Mathri.Rsqrt.F64.P2.GenDiv
@@ -3610,6 +3614,7 @@ public import Mathri.Rsqrt.F64.P43.Core
 public import Mathri.Rsqrt.F64.P43.Fn
 public import Mathri.Rsqrt.F64.P43.Gen
 public import Mathri.Rsqrt.F64.P43.Spec
+public import Mathri.Rsqrt.F64.Scale
 public import Mathri.Rsqrt.F64.Shell
 public import Mathri.Rsqrt.F64.Spec
 public import Mathri.Rsqrt.Promise
@@ -3619,6 +3624,7 @@ public import Mathri.Rsqrt.Step
 public import Mathri.Rsqrt.F32.IN.Gen
 public import Mathri.Rsqrt.F32.IN.Quick
 public import Mathri.Rsqrt.F64.IN.Gen
+public import Mathri.Rsqrt.F64.IN.NoFma.Quick
 public import Mathri.Rsqrt.F64.IN.Quick
 public import Mathri.Sin.F32.CR.CellPoly.Inst
 public import Mathri.Sin.F32.CR.Core
