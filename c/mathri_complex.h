@@ -798,4 +798,25 @@ MATHRI_CGRID32_pn0k(MATHRI_CDECL32_n, ccompoundnf)
    Lean: Mathri.Complex.Compoundn.F64.PN5K.impl */
 MATHRI_CGRID64_pn5k(MATHRI_CDECL64_n, ccompoundn)
 
+/* ctgammaf: for finite z = x + iy other than 0 and the negative integers with K = |z| * |log(z)| <=
+   2^40, each part of mathri_ctgammaf_pnNk(z) is within 2^N + K * 2^-20 ulp of the modulus of
+   Gamma(z), hence within 2^N * (1 + K), or is an infinity where a value that near is beyond the
+   largest finite one; nothing is promised for a larger K. For y = +-0 the imaginary part is y, for
+   x = +inf too; there x = +-0 gives +-inf + i NaN (divide-by-zero), and a negative integer or -inf
+   gives NaN + i NaN. Otherwise x = -inf, and y = +-inf with a finite x, give +0 + i0, x = +inf with a
+   finite y gives +inf + i NaN, and +inf +- i inf or any other NaN gives NaN + i NaN.
+   Lean: Mathri.Complex.Tgamma.F32.PN0K.impl */
+MATHRI_CGRID32_pn0k(MATHRI_CDECL32, ctgammaf)
+
+/* ctgamma: for finite z = x + iy other than 0 and the negative integers with K = |z| * |log(z)| <=
+   2^40, each part of mathri_ctgamma_pnNk(z) is within 2^N * (1 + K) ulp of the modulus of Gamma(z),
+   or is an infinity where a value that near is beyond the largest finite one; nothing is promised
+   for a larger K. For y = +-0 the real part is Gamma(x) correctly rounded to nearest-even and the
+   imaginary part is y, for x = +inf too; there x = +-0 gives +-inf + i NaN (divide-by-zero), and a
+   negative integer or -inf gives NaN + i NaN. Otherwise x = -inf, and y = +-inf with a finite x,
+   give +0 + i0, x = +inf with a finite y gives +inf + i NaN, and +inf +- i inf or any other NaN
+   gives NaN + i NaN.
+   Lean: Mathri.Complex.Tgamma.F64.PN8K.impl */
+MATHRI_CGRID64_pn8k(MATHRI_CDECL64, ctgamma)
+
 #endif
