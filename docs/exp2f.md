@@ -57,8 +57,8 @@ It is within 2<sup>-26</sup> relatively, half of what a faithful rounding to bin
 
 | | x1 | x4 | x8 | x16 |
 |---|---|---|---|---|
-| `exp2f_p0`, before | 14.00 / 2.57 | 17.14 / 1.38 | 20.20 / 1.08 | 25.43 / 1.03 |
-| `exp2f_p0`, now | 8.46 / 1.83 | 10.97 / 0.78 | 15.52 / 0.72 | 20.81 / 0.68 |
+| `exp2f_p0`, before | 13.04 / 2.27 | 15.34 / 1.31 | 18.46 / 0.96 | 23.40 / 0.96 |
+| `exp2f_p0`, now | 7.44 / 1.61 | 10.39 / 0.74 | 14.18 / 0.66 | 18.73 / 0.63 |
 
 ## `p1` in binary32
 
@@ -135,23 +135,24 @@ With FMA, for `-148.9375 < x < 127.9375` and in round-to-nearest, `mathri_exp2f_
     lo = (float)(y - w₁);  hi = (float)(y + w₂)        w = 2^i·(1 - 2^-23), 2^i half a binary32 unit of y
     [lo, hi]   if the word of hi is that of lo plus one
 
+With FMA each end is one operation before the conversion, as `fma(∓2^(i+24), 2^-24·(1 - 2^-23), y)`.
 `w₁` takes the unit of `y·(1 - 2^-25)` and `w₂` that of `y·(1 + 2^-26)`, which differ only next to a power of two, and neither is less than `2^-150·(1 - 2^-23)`, for the subnormal results. So the test decides 2<sup>x</sup> down to `|x|` about `2^-46` on both sides of 1, and a branch gives the ends for a tiny `x`, below `2^-30` (`2^-26` without FMA). The range is one test of `|x - c|`. Where the neighbour test cannot tell (about one input in 2<sup>23</sup>, and the exact values), it calls the program below, one lane at a time; for the inputs out of range it calls that program's vector code, and in the directed modes the program runs in place (`Mathri.FastM.fastInFn` in [`Mathri/Exp2/F32/IN/FastM.lean`](../Mathri/Exp2/F32/IN/FastM.lean); `Mathri.Exp2.F32.IN.GenTab`, theorem `spec` in every rounding mode, on the same axiom). Without FMA it does the same with the kernel of the FMA-free `cr` (`Mathri.Exp2.F32.IN.NoFma`). On a 2.1 GHz Xeon (gcc `-O3 -march=native`, AVX-512), latency / throughput in ns per element, the minimum of 120 runs, before and after:
 
 | | x1 | x4 | x8 | x16 |
 |---|---|---|---|---|
-| `exp2f_in`, before | 23.48 / 6.97 | 26.36 / 3.08 | 35.03 / 2.33 | 46.88 / 2.14 |
-| `exp2f_in`, now | 14.20 / 5.03 | 18.80 / 2.47 | 22.13 / 1.35 | 27.83 / 1.12 |
-| `exp2f_in` without FMA, before | 22.74 / 7.01 | 26.17 / 3.03 | 36.33 / 2.34 | 47.02 / 2.16 |
-| `exp2f_in` without FMA, now | 20.03 / 6.35 | 21.83 / 2.44 | 28.64 / 1.59 | 35.93 / 1.35 |
+| `exp2f_in`, before | 21.31 / 6.89 | 24.95 / 2.86 | 33.74 / 2.16 | 42.82 / 1.99 |
+| `exp2f_in`, now | 13.67 / 4.57 | 16.79 / 2.08 | 21.11 / 1.23 | 27.02 / 1.10 |
+| `exp2f_in` without FMA, before | 23.10 / 7.54 | 28.37 / 3.27 | 38.42 / 2.47 | 49.80 / 2.26 |
+| `exp2f_in` without FMA, now | 20.22 / 6.86 | 22.26 / 2.62 | 29.38 / 1.69 | 35.84 / 1.45 |
 
 The same on inputs of either sign with `log2 |x|` uniform from `-30` to the end of the range, where vectors mix large, small and tiny arguments:
 
 | | x1 | x4 | x8 | x16 |
 |---|---|---|---|---|
-| `exp2f_in`, before | 20.53 / 6.94 | 30.67 / 3.93 | 40.18 / 2.60 | 48.79 / 2.19 |
-| `exp2f_in`, now | 14.15 / 5.02 | 17.52 / 2.28 | 22.70 / 1.35 | 27.86 / 1.12 |
-| `exp2f_in` without FMA, before | 20.66 / 7.01 | 30.48 / 3.99 | 39.70 / 2.60 | 48.03 / 2.20 |
-| `exp2f_in` without FMA, now | 18.50 / 6.16 | 25.05 / 3.15 | 33.02 / 2.05 | 36.85 / 1.44 |
+| `exp2f_in`, before | 24.43 / 8.27 | 35.85 / 4.67 | 47.76 / 3.11 | 56.62 / 2.62 |
+| `exp2f_in`, now | 16.46 / 5.64 | 20.89 / 2.50 | 26.67 / 1.58 | 32.83 / 1.31 |
+| `exp2f_in` without FMA, before | 24.45 / 7.96 | 34.79 / 4.57 | 47.64 / 3.09 | 57.78 / 2.62 |
+| `exp2f_in` without FMA, now | 21.19 / 7.11 | 28.91 / 3.60 | 38.18 / 2.39 | 43.06 / 1.78 |
 
 `mathri_exp2f_in` returns a strict enclosure `[lo, hi]` of `2^x` (`Exp2Spec32In`, theorem `Mathri.Exp2.F32.IN.Gen.spec`, in every rounding mode): `lo = hi` exactly when `2^x` is a binary32, so `lo` and `hi` are `RD(2^x)` and `RU(2^x)` (`Mathri.F32.EnclX` in [`Mathri/F32/Directed.lean`](../Mathri/F32/Directed.lean)), the directed roundings of `2^x`. It runs the kernel of `mathri_exp2f_cr` ([Correct rounding](#correct-rounding)) inside a shell with both ends (`e2InMIR` in `Mathri/Exp2/F32/IN/CellFn.lean`, shared with `mathri_expf_in`):
 

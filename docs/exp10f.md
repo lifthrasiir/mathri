@@ -47,8 +47,8 @@ It is within 2<sup>-26</sup> relatively, half of what a faithful rounding to bin
 
 | | x1 | x4 | x8 | x16 |
 |---|---|---|---|---|
-| `exp10f_p0` (before: `cr`), before | 11.08 / 2.12 | 13.56 / 1.16 | 18.47 / 0.98 | 25.36 / 0.93 |
-| `exp10f_p0` (before: `cr`), now | 10.39 / 1.96 | 11.58 / 0.87 | 16.57 / 0.80 | 21.77 / 0.80 |
+| `exp10f_p0` (before: `cr`), before | 10.43 / 2.11 | 12.87 / 1.09 | 16.25 / 0.91 | 22.88 / 0.85 |
+| `exp10f_p0` (before: `cr`), now | 9.51 / 1.92 | 11.16 / 0.84 | 15.29 / 0.74 | 20.27 / 0.74 |
 
 ## `p7` and `p16`
 
@@ -115,23 +115,20 @@ With FMA, for `-44.8125 < x < 38.5` and in round-to-nearest, `mathri_exp10f_in` 
     lo = (float)(y - w₁);  hi = (float)(y + w₂)        w = 2^i·(1 - 2^-23), 2^i half a binary32 unit of y
     [lo, hi]   if the word of hi is that of lo plus one
 
-`w₁` takes the unit of `y·(1 - 2^-25)` and `w₂` that of `y·(1 + 2^-26)`, which differ only next to a power of two, and neither is less than `2^-150·(1 - 2^-23)`, for the subnormal results. So the test decides 10<sup>x</sup> down to `|x|` about `2^-46` on both sides of 1, and a branch gives the ends for a tiny `x`, below `2^-30`. The range is one test of `|x - c|`. Where the neighbour test cannot tell (about one input in 2<sup>23</sup>, and the exact values), it calls the program below, one lane at a time; for the inputs out of range it calls that program's vector code, and in the directed modes the program runs in place (`Mathri.FastM.fastInFn` in [`Mathri/Exp2/F32/IN/FastM.lean`](../Mathri/Exp2/F32/IN/FastM.lean); `Mathri.Exp10.F32.IN.GenTab`, theorem `spec` in every rounding mode, on the same axiom). As in [`p0`](#p0-with-fma), the table index comes from `x + 2^-24`. Without FMA it does the same with the kernel of the FMA-free `cr` (`Mathri.Exp10.F32.IN.NoFma`). On a 2.1 GHz Xeon (gcc `-O3 -march=native`, AVX-512), latency / throughput in ns per element, the minimum of 120 runs, before and after:
+With FMA each end is one operation before the conversion, as `fma(∓2^(i+24), 2^-24·(1 - 2^-23), y)`.
+`w₁` takes the unit of `y·(1 - 2^-25)` and `w₂` that of `y·(1 + 2^-26)`, which differ only next to a power of two, and neither is less than `2^-150·(1 - 2^-23)`, for the subnormal results. So the test decides 10<sup>x</sup> down to `|x|` about `2^-46` on both sides of 1, and a branch gives the ends for a tiny `x`, below `2^-30`. The range is one test of `|x - c|`. Where the neighbour test cannot tell (about one input in 2<sup>23</sup>, and the exact values), it calls the program below, one lane at a time; for the inputs out of range it calls that program's vector code, and in the directed modes the program runs in place (`Mathri.FastM.fastInFn` in [`Mathri/Exp2/F32/IN/FastM.lean`](../Mathri/Exp2/F32/IN/FastM.lean); `Mathri.Exp10.F32.IN.GenTab`, theorem `spec` in every rounding mode, on the same axiom). As in [`p0`](#p0-with-fma), the table index comes from `x + 2^-24`. Without FMA the function is the program below alone: a fast path in front of it was no faster on x86-64 without AVX, which is where FMA is missing. On a 2.1 GHz Xeon (gcc `-O3 -march=native`, AVX-512), latency / throughput in ns per element, the minimum of 120 runs, before and after:
 
 | | x1 | x4 | x8 | x16 |
 |---|---|---|---|---|
-| `exp10f_in`, before | 18.11 / 5.39 | 21.37 / 2.10 | 29.08 / 1.79 | 40.55 / 1.82 |
-| `exp10f_in`, now | 16.18 / 5.58 | 18.78 / 2.18 | 23.58 / 1.45 | 30.36 / 1.27 |
-| `exp10f_in` without FMA, before | 22.82 / 7.10 | 25.54 / 2.50 | 36.34 / 2.03 | 44.83 / 2.02 |
-| `exp10f_in` without FMA, now | 22.47 / 7.63 | 24.21 / 2.72 | 29.88 / 1.79 | 37.83 / 1.49 |
+| `exp10f_in`, before | 17.58 / 5.14 | 20.17 / 2.02 | 26.69 / 1.65 | 36.88 / 1.68 |
+| `exp10f_in`, now | 15.19 / 5.22 | 17.58 / 2.16 | 21.92 / 1.33 | 27.01 / 1.16 |
 
 The same on inputs of either sign with `log2 |x|` uniform from `-30` to the end of the range, where vectors mix large, small and tiny arguments:
 
 | | x1 | x4 | x8 | x16 |
 |---|---|---|---|---|
-| `exp10f_in`, before | 17.82 / 5.56 | 21.06 / 2.52 | 29.95 / 2.01 | 42.16 / 1.89 |
-| `exp10f_in`, now | 16.34 / 5.57 | 18.87 / 2.18 | 23.64 / 1.46 | 30.23 / 1.28 |
-| `exp10f_in` without FMA, before | 20.47 / 6.49 | 23.48 / 2.63 | 31.43 / 2.14 | 42.46 / 2.07 |
-| `exp10f_in` without FMA, now | 20.76 / 7.06 | 22.41 / 2.50 | 28.15 / 1.69 | 36.01 / 1.41 |
+| `exp10f_in`, before | 20.61 / 6.50 | 23.93 / 2.85 | 35.89 / 2.43 | 48.94 / 2.23 |
+| `exp10f_in`, now | 18.73 / 6.27 | 21.14 / 2.59 | 28.46 / 1.71 | 35.48 / 1.50 |
 
 `mathri_exp10f_in` returns a strict enclosure `[lo, hi]` of `10^x` (`Exp10Spec32In`, theorems `Mathri.Exp10.F32.IN.Gen.spec` and, for the FMA-free variant, `Gen.specNoFma`, in every rounding mode) (`Mathri.F32.EnclX`: `lo = hi` exactly when `10^x` is a binary32, so `lo` and `hi` are its directed roundings): the kernel of `mathri_exp10f_cr` ([Correct rounding](#correct-rounding); with FMA that of `Mathri.Exp10.F32.CR.GenFma`) inside its own interval shell `Mathri.Exp10.e10fInFn` ([`Mathri/Exp10/F32/IN/Fn.lean`](../Mathri/Exp10/F32/IN/Fn.lean)):
 
