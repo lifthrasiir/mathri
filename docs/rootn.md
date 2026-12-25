@@ -271,7 +271,7 @@ products by Dekker's product and the other FMAs as a product and a sum, within t
 **Directed modes.** In round-down, round-up and round-toward-zero `mathri_rootn_cr` returns the end
 of `mathri_rootn_in` the mode selects (`Mathri.Dir64N`, `Mathri.Registry.dirs64N`), or aborts where
 that fails. The overflow flag is raised for `n = -1` and `|x| ≤ 2^-1024`
-(`MathriEmit.dirOverflow`).
+(`Mathri.Emit.Library.dirOverflow`).
 
 ## Tests
 
