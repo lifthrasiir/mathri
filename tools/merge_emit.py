@@ -389,6 +389,9 @@ def main():
         p = out / f
         if not p.exists() or p.read_text(encoding='utf-8') != t:
             p.write_text(t, encoding='utf-8')
+    twice = len(a.exports) - len({l.split()[0] for l in a.exports})
+    if twice:
+        sys.exit(f'{twice} public names twice: is the exports.txt of --c that of its impls.c?')
     (out / 'exports.txt').write_text(''.join(a.exports), encoding='utf-8')
     if out.resolve() != base.resolve():
         for f in ('prelude.h', 'tables.h', 'shared/fail.c'):
