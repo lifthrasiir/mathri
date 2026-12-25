@@ -32,7 +32,7 @@ On an Apple M4, measured as in [timings.md](timings.md) on `|x|` for the `|x| �
 
 `mathri_logf_cr` is the one-polynomial program of [Correct rounding](#correct-rounding); the previous program, the kernel below with 27 exceptions, took 75.5 / 11.4 in round-to-nearest and 203–213 in the directed modes, through the interval version.
 
-The M4 cells of `mathri_logf_in` in round-to-nearest and of the SPMD versions of `mathri_logf_cr`, with FMA, were taken before the programs they now run ([below](#interval-version)).
+The M4 cells of `mathri_logf_in` in round-to-nearest and of the SPMD versions of `mathri_logf_cr`, with FMA, were taken before the programs they now run ([below](#interval-version)). So were those of `mathri_logf_p5` to `_p15` with FMA (scalar, and `_p5` in SPMD code; [`p5`](#within-25-ulp)), and without FMA those of `mathri_logf_cr`, `_in`, `_p0`, scalar `_p1` to `_p15`, `_p5` in SPMD code, and `_p6` to `_p22` in the directed modes ([Without FMA](#the-kernel-lk-without-fma)).
 
 Against `mathri_log2f_p0`, `mathri_logf_p0` costs one multiplication more; `mathri_logf_p1` runs the same program as `mathri_log2f_p1`, with other constants.
 
@@ -85,9 +85,35 @@ Their FMA-free variants are those of `mathri_log2f_p6` and `_p16` in base `e` ([
 | `mathri_logf_p16` with FMA | 5.98 / 0.986* | 7.44 / 0.484* | 9.35 / 0.246* | 11.6 / 0.172* |
 | libm `logf` | 44.2 / 29.7 | | | |
 
-(* runs varied by more than 15%: the fourth round of this table ran on a busier machine.) As in base 2, the scalar `mathri_logf_p6` runs the FMA-free `p1`, and its SPMD versions the FMA-free `p6`.
+(* runs varied by more than 15%: the fourth round of this table ran on a busier machine.) The scalar `mathri_logf_p6` runs the FMA-free [`p5`](#within-25-ulp), and its SPMD versions the FMA-free `p6`.
 
 `p6` and `p16` convert the exponent `kk - 128` by the same magic number as `p19` below (`kf = ofBits(kk + 0x4b000000) - 0x1.0001p23`, exact; the program is the same function as with the conversion of `kk`, `lm32F_eq`), which removes the 64-bit integer conversion that a SIMD loop cannot do in 32-bit lanes.
+
+### Within 2<sup>5</sup> ulp
+
+`mathri_logf_p5`, `mathri_log2f_p5` and `mathri_log10f_p5` (`ltFn` in [`Mathri/Log/F32/PnFn.lean`](../Mathri/Log/F32/PnFn.lean), `ltFn_spec` in `PnKer.lean`) make one pass in plain binary32 on 256 intervals of `z`, `x = 2^(kk - 128)·z`:
+
+    w = fma(z, R[j], -1)                    without FMA: (z - c)·R[j], c the middle of the interval
+    s = fma(kk - 128, C, T[j])              C = RN(log_b 2), T[j] = RN(-log_b R[j]); RN(log_b c) without FMA
+    a = fma(w, C0, s)                       s + w in base e
+    fma(w·w, C1, a)
+
+`|w| ≤ 1/510`, so the series stops after `w²`: the term left out is at most `21.5·2^-24·|w|/L`. The interval of `1` has `R = 1` and `T = 0`, and on every other `|w| ≤ 1.01·|log z|`, which keeps the bound relative. The two tables take 2 KB a base; [`tools/synth_log32_p5.py`](../tools/synth_log32_p5.py) writes them with the constants, and the kernel checks every row. Off the positive normal numbers the program is a whole faithful one, in line. No axiom.
+
+The largest errors over all 2<sup>32</sup> words are 21.70 ulp (`logf`), 16.26 (`log2f`) and 19.87 (`log10f`), with FMA and without, in round-to-nearest.
+
+The table-free `p6` below has a longer dependency chain: in scalar code it takes more time than `mathri_logf_cr`. So the scalar names `_p5` to `_p15` run `p5`, and `p6` serves the SPMD versions alone (`rungAt` in `Mathri.Registry.logf`), where it keeps the better throughput. On the cloud machine of [log.md](log.md#the-tiers-and-in-on-the-fast-paths-kernel) and measured as there, with FMA, the names before and after:
+
+| | scalar | x4 | x8 | x16 |
+|---|---|---|---|---|
+| `mathri_logf_p5` | 14.4 / 3.20 → 10.8 / 3.01 | 18.2 / 1.64 → 14.0 / 1.23 | 24.0 / 1.47 → 17.8 / 0.92 | 33.7 / 1.42 → 26.9 / 1.01 |
+| `mathri_logf_p6` | 17.6 / 2.69 → 10.8 / 3.16 | the same program | | |
+| `mathri_log2f_p5` | 14.5 / 3.36 → 10.7 / 2.64 | 17.3 / 1.59 → 12.4 / 1.14 | 23.6 / 1.46 → 16.3 / 0.85 | 34.0 / 1.36 → 26.7 / 1.02 |
+| `mathri_log2f_p6` | 17.6 / 2.95 → 10.9 / 2.94 | the same program | | |
+| `mathri_log10f_p5` | 15.1 / 3.21 → 10.5 / 2.66 | 26.8 / 2.14 → 13.3 / 1.18 | 31.0 / 1.69 → 17.7 / 0.91 | 37.3 / 1.97 → 25.5 / 0.98 |
+| `mathri_log10f_p7` | 18.8 / 2.49 → 10.6 / 2.80 | the same program | | |
+
+The scalar throughput of all of them, old and new, moves between 2.7 and 3.7 ns with the alignment of the code. Over eight alignments of a loop of calls, the best of the old `mathri_logf_p6`, `mathri_log2f_p6` and `mathri_log10f_p7` were 2.78, 2.68 and 2.84, and 2.67 of each new one.
 
 ### `p19` in binary32
 
@@ -113,7 +139,7 @@ With FMA the tail runs `fma(w, h, Ll[j])` with `h = fma(w², fma(w², fma(w, c6,
 
 ### The fast path with FMA
 
-With FMA `mathri_logf_cr` first runs a shorter kernel, `LK`, and tests whether its result decides the rounding. The program above follows only where it does not, as the cold function `logf_cr_slow`. `mathri_log2f_cr` and `mathri_log10f_cr` do the same with their own tables, `log1pf`, `log2p1f` and `log10p1f` at `1 + x`, and `atanhf` at `(1 + x)/(1 - x)`. So do the SPMD versions of `mathri_logf_cr` and `mathri_log10f_cr`. Those of `mathri_log2f_cr` keep the program above: there `LK` raised the latency at x16 by 8% (round-to-nearest) and 12% (round-up) with gcc 13 on the cloud machine below, though with clang 18 it gained up to 20% in throughput. The special inputs are in line. The FMA-free build keeps the program above alone.
+With FMA `mathri_logf_cr` first runs a shorter kernel, `LK`, and tests whether its result decides the rounding. The program above follows only where it does not, as the cold function `logf_cr_slow`. `mathri_log2f_cr` and `mathri_log10f_cr` do the same with their own tables, `log1pf`, `log2p1f` and `log10p1f` at `1 + x`, and `atanhf` at `(1 + x)/(1 - x)`. So do the SPMD versions of `mathri_logf_cr` and `mathri_log10f_cr`. Those of `mathri_log2f_cr` keep the program above: there `LK` raised the latency at x16 by 8% (round-to-nearest) and 12% (round-up) with gcc 13 on the cloud machine below, though with clang 18 it gained up to 20% in throughput. The special inputs are in line. The FMA-free build does the same on [the kernel without FMA](#the-kernel-lk-without-fma).
 
 `LK` computes `λ·log v` for a positive binary64 `v` with `λ = 1/log b` (`Mathri/Log/F32/CR/LK/Fn.lean`):
 
@@ -149,6 +175,34 @@ The proof is in [`Mathri/Log/F32/CR/LK/`](../Mathri/Log/F32/CR/LK):
 * `Data`, written with those of the other bases by [`tools/gen_log32_lk.py`](../tools/gen_log32_lk.py). Nothing in it is trusted.
 * `Spec`: the program with any slow program `f` rounds correctly where `f` does and is `f` elsewhere (`logShell_pos`). `Gen.spec`: `LogSpec32RM m` in every mode.
 
+### The kernel `LK` without FMA
+
+`LK` promises an absolute error, so without FMA it runs on the same words with a product and a sum for each FMA ([`LK/NoFma.lean`](../Mathri/Log/F32/CR/LK/NoFma.lean)): the additional roundings cost `2^-41.7` in all, and 2<sup>-43</sup> is left at both ends of the bracket (`lkKerNM_spec`; 2<sup>-42</sup> with FMA). `mathri_logf_cr`, `mathri_log2f_cr`, `mathri_log10f_cr` and the three `_in` use it as with FMA (`CR/LK/GenNoFma.lean` and `IN/Gen.lean`, `noFma`), in scalar and SPMD code. This `_cr` is faster than the FMA-free `_p0`, so the `_p0` names run it, and so do the scalar `_p1` to `_p4`; the binary32 `p1` stays in SPMD code.
+
+On the cloud machine of [log.md](log.md#the-tiers-and-in-on-the-fast-paths-kernel), built for plain x86-64 (gcc 13.3, `-O3 -march=x86-64`), the FMA-free names before and after, latency / throughput in ns, the minimum of ten rounds, half of them in another link order:
+
+| | scalar | x4 |
+|---|---|---|
+| `mathri_logf_cr` | 31.1 / 5.39 → 19.5 / 3.82 | 41.9 / 6.06 → 29.2 / 4.43 |
+| `mathri_logf_p0` | 24.1 / 4.24 → 19.3 / 3.95 | 32.1 / 6.98 → 29.1 / 4.44 |
+| `mathri_logf_p1` | 20.6 / 3.78 → 19.2 / 3.69 | the same program |
+| `mathri_logf_p5` | 20.6 / 3.77 → 13.8 / 2.83 | 22.1 / 3.17 → 18.2 / 1.94 |
+| `mathri_logf_p6` | 20.3 / 3.72 → 14.3 / 3.11 | the same program |
+| `mathri_logf_in` | 36.6 / 10.8 → 23.5 / 7.81 | 52.5 / 9.21 → 30.7 / 5.66 |
+| `mathri_log2f_cr` | 28.6 / 4.81 → 19.3 / 3.66 | 35.4 / 4.37 → 28.8 / 4.30 |
+| `mathri_log2f_p0` | 23.0 / 4.11 → 19.2 / 3.72 | 31.4 / 7.00 → 28.8 / 4.31 |
+| `mathri_log2f_p1` | 21.6 / 3.92 → 17.4 / 3.71 | the same program |
+| `mathri_log2f_p5` | 19.4 / 3.84 → 12.9 / 3.27 | 21.9 / 3.17 → 16.0 / 1.98 |
+| `mathri_log2f_p6` | 19.8 / 3.95 → 12.6 / 3.40 | the same program |
+| `mathri_log2f_in` | 36.5 / 11.4 → 22.1 / 7.85 | 43.7 / 6.38 → 28.6 / 5.64 |
+| `mathri_log10f_cr` | 28.9 / 5.17 → 17.7 / 3.87 | 40.0 / 6.04 → 28.0 / 4.22 |
+| `mathri_log10f_p0` | 22.2 / 4.28 → 17.2 / 3.98 | 30.8 / 6.98 → 28.0 / 4.35 |
+| `mathri_log10f_p5` | 22.4 / 4.27 → 12.7 / 2.88 | 29.8 / 6.71 → 15.8 / 1.90 |
+| `mathri_log10f_p7` | 22.3 / 4.24 → 12.5 / 2.80 | the same program |
+| `mathri_log10f_in` | 37.7 / 12.2 → 21.5 / 7.70 | 51.2 / 8.65 → 30.1 / 5.69 |
+
+In round-up `_cr` takes the same time, and `_in`, whose fast path is for round-to-nearest, what it took before.
+
 ### The proof
 
 The modules are in [`Mathri/Log/F32/CR/CellPoly/`](../Mathri/Log/F32/CR/CellPoly). They reuse those of `log2f` (`Mathri.Log2.F32.CR.CellPoly.*`):
@@ -164,14 +218,14 @@ The modules are in [`Mathri/Log/F32/CR/CellPoly/`](../Mathri/Log/F32/CR/CellPoly
 
 ## Interval version
 
-With FMA, `mathri_logf_in` first runs the kernel `LK` of `cr`'s [fast path](#the-fast-path-with-fma) in round-to-nearest, with the binary32 neighbour test ([`F32/Nbr.lean`](../Mathri/F32/Nbr.lean); `Mathri.Log.lkInFn_spec` in [`IN/Quick.lean`](../Mathri/Log/F32/IN/Quick.lean)), and so do `mathri_log2f_in` and `mathri_log10f_in` in their bases:
+`mathri_logf_in` first runs the kernel `LK` of `cr`'s [fast path](#the-fast-path-with-fma) in round-to-nearest, with FMA or [without](#the-kernel-lk-without-fma), with the binary32 neighbour test ([`F32/Nbr.lean`](../Mathri/F32/Nbr.lean); `Mathri.Log.lkInFn_spec` in [`IN/Quick.lean`](../Mathri/Log/F32/IN/Quick.lean)), and so do `mathri_log2f_in` and `mathri_log10f_in` in their bases:
 
     y  = LK(x)                                         y ≤ log x ≤ y + 2^-38
     w  = 2^i·(1 - 2^-20) - 2^-38                       2^i half a binary32 unit of y
     lo = (float)(y - w),  hi = (float)(y + w)
     [lo, hi] if |y| ≥ 2^-10 and they are adjacent, with one sign and exponent, else the program below
 
-The fast path needs no axiom. The special inputs are in line. The program below (`Mathri.Log.F32.IN.Inst.fn`) is called cold elsewhere, on 0.2% of the bench's inputs. It is also the whole program without FMA and, in line, outside round-to-nearest: called lane by lane there, the SPMD versions would take 1.5 to 7 times as long. The public names before and after, on the cloud machine of [log.md](log.md#the-tiers-and-in-on-the-fast-paths-kernel) and measured as there:
+The fast path needs no axiom. The special inputs are in line. The program below (`Mathri.Log.F32.IN.Inst.fn`) is called cold elsewhere, on 0.2% of the bench's inputs. It is also, in line, the whole program outside round-to-nearest: called lane by lane there, the SPMD versions would take 1.5 to 7 times as long. The public names before and after, on the cloud machine of [log.md](log.md#the-tiers-and-in-on-the-fast-paths-kernel) and measured as there:
 
 | | scalar | x4 | x8 | x16 |
 |---|---|---|---|---|
@@ -193,7 +247,7 @@ The axiom is proved in `MathriTMD` (`MathriTMD.logf_in_tmd`, from `Mathri.TMD.lo
 
 `mathri_logf_p0` and its SPMD versions have no rounding-mode guard, with FMA or without: the program and its FMA-free variant are both faithful in every rounding mode (theorems `Mathri.Log.F32.P0.Gen.any` and `Mathri.Log.F32.P0.Gen.noFma_any`; proofs in `Mathri/Log/F32/P0/Spec.lean` on the kernels and the shell of `mathri_log2f_p0`, [log2f.md](log2f.md#directed-rounding-modes)). The product by RN(log 2) adds one more rounding, and either kernel stays within `2^-26·|log x| + 16η` (`lfKerB_spec`). The last rounding is `Mathri.F32.rndBIR`, the hardware's conversion in round-to-nearest and the rounding on the words in the other modes. As in `log2f`, `x = 1` gives `+0` by a test of the word, and round-to-nearest results are those of before. On the M4, with the rounding on the words in every mode and the FMA-free program still guarded, this cost 2.8 ns of latency (10.6 / 1.9 with the guard) and took the SPMD versions from about 0.95 to 1.65 ns per element; in round-down the scalar function was 13.4 / 2.2, where the guard's mode switch cost 28.5 / 28.7.
 
-With FMA `mathri_logf_p1`, `p6`, `p16` and `p19`, which compute in binary32 arithmetic, return `mathri_logf_cr` outside round-to-nearest, with no mode switch: a result correctly rounded in the caller's mode is faithful (`logf_p1_any` and the like in [`Mathri/Log/F32/CrAlt.lean`](../Mathri/Log/F32/CrAlt.lean), listed in `Mathri.Registry.altModes32`). There, and only there, their promise rests on `cr`'s axiom. Without FMA the FMA-free `p6` and `p16` return the FMA-free `mathri_logf_p0` (theorems `Mathri.Registry.logf_p6_nf_any` and `logf_p16_nf_any`, in `Mathri.Registry.altModes32NoFma`). The FMA-free `p1` keeps its guard: its SPMD versions run a program of their own, which keeps the guard, and an ALT on the scalar function alone would make the two disagree outside round-to-nearest. With `mathri_logf_p0` as the fallback, in round-down the scalar function was 13.3 / 2.6, where the guard's mode switch cost 26.5 / 26.8.
+With FMA `mathri_logf_p1`, `p5`, `p6`, `p16` and `p19`, which compute in binary32 arithmetic, return `mathri_logf_cr` outside round-to-nearest, with no mode switch: a result correctly rounded in the caller's mode is faithful (`logf_p1_any` and the like in [`Mathri/Log/F32/CrAlt.lean`](../Mathri/Log/F32/CrAlt.lean), listed in `Mathri.Registry.altModes32`). There, and only there, their promise rests on `cr`'s axiom. Without FMA the FMA-free `p6`, `p16` and `p19` return the FMA-free `mathri_logf_cr` (`logf_p6_nf_any` and the like in the same file, listed in `Mathri.Registry.altModes32NoFma`). The FMA-free `p1` and `p5` keep the guard: at x4 the guard costs less latency than `cr` does. With `mathri_logf_p0` as the fallback, as it was before, in round-down the scalar function was 13.3 / 2.6, where the guard's mode switch cost 26.5 / 26.8.
 
 `mathri_logf_cr` and its SPMD versions have no guard either: the program is correctly rounded in every mode ([Correct rounding](#correct-rounding)). `tools/check_c.py` tests them on every input in each mode, the scalar function and the widest SPMD version it builds, against MPFR (`tests/exhaustive_dir.c`), and their flags (`tests/flags32.c`).
 
