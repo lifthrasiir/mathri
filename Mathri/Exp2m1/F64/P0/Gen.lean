@@ -4,6 +4,7 @@ kernel of `exp2` (`Mathri.Exp2.F64.Inst`): with FMA (`e64KerIR`) and without (`e
 proved on its own (`Mathri.Exp2m1.p0DFn_spec`).
 With FMA the kernel of `Mathri.Exp2m1.ker2` (`Mathri.Expm1.m1PFn`) comes first, and `full` is the
 slow path.
+Without FMA `Mathri.Exp2m1.kerN2` (`Mathri.Expm1.m1PnFn`) comes before `fullNoFma`.
 -/
 module
 
@@ -11,6 +12,7 @@ public import Mathri.Exp2m1.F64.Spec
 public import Mathri.Exp2.F64.Inst
 public import Mathri.Exp2.F64.CR.QuickData
 public import Mathri.Exp2.F64.CR.QuickHData
+public import Mathri.Exp2m1.F64.NoFma.Quick
 public import Mathri.Exp2m1.F64.Quick
 
 @[expose] public section
@@ -35,12 +37,21 @@ def certified : CertifiedExp2m1 where
   sound := quick2P0_spec Mathri.Exp2.F64.CR.QuickData.inst
     Mathri.Exp2.F64.CR.QuickHData.tabOK Mathri.Exp2.F64.CR.QuickHData.shortOK full.sound _ _
 
-/-- `mathri_exp2m1_p0` without FMA: faithful. -/
-def noFma : CertifiedExp2m1 where
-  fn := p0DFn (e64nKerIR Mathri.Exp2.F64.Data.W) "mathri_exp2m1_p0"
+/-- The slow path without FMA: the program over the whole range. -/
+def fullNoFma : CertifiedExp2m1 where
+  fn := p0DFn (e64nKerIR Mathri.Exp2.F64.Data.W) "mathri_exp2m1_p0_full"
   p := 0
-  theorem_ := "Mathri.Exp2m1.F64.P0.Gen.noFma"
+  theorem_ := "Mathri.Exp2m1.F64.P0.Gen.fullNoFma"
   sound := p0DFn_spec (e64nKerIR_Eval _)
     (fun _ hx hlo hhi _ => e64nKer_ok Mathri.Exp2.F64.Inst.inst hx hlo hhi) _
+
+/-- The faithful function without FMA. -/
+def noFma : CertifiedExp2m1 where
+  fn := m1PnFn (kerN2 Mathri.Exp2.F64.CR.QuickHData.H512) quick2LoP0 quick2Hi fullNoFma.fn
+    "exp2m1_p0_full" "mathri_exp2m1_p0"
+  p := 0
+  theorem_ := "Mathri.Exp2m1.F64.P0.Gen.noFma"
+  sound := quick2NP0_spec Mathri.Exp2.F64.CR.QuickHData.tabOK Mathri.Exp2.F64.CR.QuickHData.shortOK
+    fullNoFma.sound _ _
 
 end Mathri.Exp2m1.F64.P0.Gen

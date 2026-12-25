@@ -31,21 +31,21 @@ def quick10mDCR : Nat := 0x3c25500000000000
 /-- `0x1.61p-61`, that of the neighbour test. -/
 def quick10mDIn : Nat := 0x3c26100000000000
 
-private theorem rngCR : M1Rng quick10mLoCR quick10mHi (1 / 128) (13 / 4) := by
+theorem quick10m_rngCR : M1Rng quick10mLoCR quick10mHi (1 / 128) (13 / 4) := by
   refine ⟨by decide, by decide, by decide, ?_, ?_⟩
   · change wordAbs 0x3f80000000000000 = 1 / 128; unfold wordAbs; norm_num
   · change wordAbs 0x400a000000000000 = 13 / 4; unfold wordAbs; norm_num
 
-private theorem rngP0 : M1Rng quick10mLoP0 quick10mHi (1 / 128) (13 / 4) := by
-  refine ⟨by decide, by decide, by decide, ?_, rngCR.hHi⟩
+theorem quick10m_rngP0 : M1Rng quick10mLoP0 quick10mHi (1 / 128) (13 / 4) := by
+  refine ⟨by decide, by decide, by decide, ?_, quick10m_rngCR.hHi⟩
   change wordAbs 0x3f80000000000000 = 1 / 128; unfold wordAbs; norm_num
 
-private theorem rngIn : M1Rng quick10mLoIn quick10mHi (3 / 128) (13 / 4) := by
-  refine ⟨by decide, by decide, by decide, ?_, rngCR.hHi⟩
+theorem quick10m_rngIn : M1Rng quick10mLoIn quick10mHi (3 / 128) (13 / 4) := by
+  refine ⟨by decide, by decide, by decide, ?_, quick10m_rngCR.hHi⟩
   change wordAbs 0x3f98000000000000 = 3 / 128; unfold wordAbs; norm_num
 
 /-- `|10^x - 1|` from `|x| ≥ L` on. -/
-private theorem ge {L z0 x : ℝ} (h0 : 0 ≤ z0) (hx : L ≤ |x|) (h1 : z0 ≤ 1 ∧ z0 ≤ L * (23 / 10)) :
+theorem quick10m_ge {L z0 x : ℝ} (h0 : 0 ≤ z0) (hx : L ≤ |x|) (h1 : z0 ≤ 1 ∧ z0 ≤ L * (23 / 10)) :
     z0 - z0 ^ 2 ≤ |e10m1 x| := by
   unfold e10m1
   rw [Real.rpow_def_of_pos (by norm_num)]
@@ -54,7 +54,7 @@ private theorem ge {L z0 x : ℝ} (h0 : 0 ≤ z0) (hx : L ≤ |x|) (h1 : z0 ≤ 
   rw [abs_mul, abs_of_pos (lt_of_lt_of_le (by norm_num) hl), mul_comm]
   exact h1.2.trans (mul_le_mul hx hl (by norm_num) (abs_nonneg _))
 
-private theorem ends {f slow : Binary64 → Binary64} (hS : Exp10m1Ends64 slow) {Lo : ℝ}
+theorem quick10m_ends {f slow : Binary64 → Binary64} (hS : Exp10m1Ends64 slow) {Lo : ℝ}
     (hLo : 0 < Lo) (h : ∀ x : Binary64, (Fin64 x → |val x| < Lo ∨ 13 / 4 ≤ |val x|) → f x = slow x) :
     Exp10m1Ends64 f := by
   obtain ⟨hhi, hnan, hinf, hninf, h0⟩ := hS
@@ -80,9 +80,9 @@ include hT hs
 theorem quick10mCR_spec {slow : Fn1D} (hS : Exp10m1Spec64CR slow.run) (slowName name : String) :
     Exp10m1Spec64CR (m1CRFn (ker10 T) quick10mLoCR quick10mHi quick10mDCR slow slowName name).run := by
   rw [funext (m1CRFn_run (ker10 T) quick10mLoCR quick10mHi quick10mDCR slowName name · slow)]
-  refine ⟨fun x hx h1024 => ?_, ends hS.2 (by norm_num) fun x hx => m1Shell_out rngCR _ _ hx⟩
+  refine ⟨fun x hx h1024 => ?_, quick10m_ends hS.2 (by norm_num) fun x hx => m1Shell_out quick10m_rngCR _ _ hx⟩
   unfold m1CRF
-  rcases m1Shell rngCR (fun x => m1CREnd quick10mDCR ((ker10 T).T x) ((ker10 T).Q x) (slow.run x)) slow.run x
+  rcases m1Shell quick10m_rngCR (fun x => m1CREnd quick10mDCR ((ker10 T).T x) ((ker10 T).Q x) (slow.run x)) slow.run x
     with ⟨-, -, hxa, he⟩ | he
   · rw [he]
     exact m1CREnd_spec (d := 341 / 2 ^ 69) (by decide +kernel) (by norm_num) (by norm_num [abs_of_pos])
@@ -93,16 +93,16 @@ theorem quick10mCR_spec {slow : Fn1D} (hS : Exp10m1Spec64CR slow.run) (slowName 
 theorem quick10mP0_spec {slow : Fn1D} (hS : Exp10m1Spec64 slow.run 0) (slowName name : String) :
     Exp10m1Spec64 (m1PFn (ker10 T) quick10mLoP0 quick10mHi slow slowName name).run 0 := by
   rw [funext (m1PFn_run (ker10 T) quick10mLoP0 quick10mHi slowName name · slow)]
-  refine ⟨fun x hx h1024 => ?_, ends hS.2 (by norm_num) fun x hx => m1Shell_out rngP0 _ _ hx⟩
+  refine ⟨fun x hx h1024 => ?_, quick10m_ends hS.2 (by norm_num) fun x hx => m1Shell_out quick10m_rngP0 _ _ hx⟩
   unfold m1PF
-  rcases m1Shell rngP0 (fun x => ExecFloat.Binary.fma ((ker10 T).T x) ((ker10 T).Q x)
+  rcases m1Shell quick10m_rngP0 (fun x => ExecFloat.Binary.fma ((ker10 T).T x) ((ker10 T).Q x)
     ((ker10 T).T x - d64 wOne64)) slow.run x with ⟨-, hxl, hxa, he⟩ | he
   · rw [he, zpow_zero, one_mul]
     have hK : M1OK _ _ (e10m1 (val x)) _ := ker10_ok hT hs hx hxa
     refine m1P_faithful hK ?_
     have := m1OK_small (a := 482 / 100 / 2 ^ 63) (b := 1 / 2 ^ 54)
       (c := 1 / 128 * (23 / 10) - (1 / 128 * (23 / 10)) ^ 2) hK
-      (by push_cast; norm_num) (ge (by norm_num) hxl (by norm_num)) (by norm_num) (by norm_num)
+      (by push_cast; norm_num) (quick10m_ge (by norm_num) hxl (by norm_num)) (by norm_num) (by norm_num)
       (by norm_num) (by norm_num)
     push_cast; linarith only [this]
   · rw [he]; exact hS.1 x hx h1024
@@ -114,10 +114,10 @@ theorem quick10mIn_spec {slow : Fn1DI} (hS : Exp10m1Spec64In slow.run) (slowName
   obtain ⟨hin, hnan, hinf, hninf⟩ := hS
   have hout : ∀ x : Binary64, ¬ Fin64 x →
       m1InF (ker10 T) quick10mLoIn quick10mHi quick10mDIn slow.run x = slow.run x :=
-    fun x hx => m1Shell_out rngIn _ _ fun h => absurd h hx
+    fun x hx => m1Shell_out quick10m_rngIn _ _ fun h => absurd h hx
   refine ⟨fun x hx => ?_, fun x hx => ?_, ?_, ?_⟩
   · unfold m1InF
-    rcases m1Shell rngIn (fun x => nbrSelS (m1InEnds quick10mDIn ((ker10 T).T x) ((ker10 T).Q x)) (slow.run x))
+    rcases m1Shell quick10m_rngIn (fun x => nbrSelS (m1InEnds quick10mDIn ((ker10 T).T x) ((ker10 T).Q x)) (slow.run x))
       slow.run x with ⟨-, hxl, hxa, he⟩ | he
     · rw [he]
       have hK : M1OK _ _ (e10m1 (val x)) _ := ker10_ok hT hs hx hxa
@@ -125,7 +125,7 @@ theorem quick10mIn_spec {slow : Fn1DI} (hS : Exp10m1Spec64In slow.run) (slowName
         (by norm_num) (by norm_num) (by norm_num) hK ?_ hn) (hin x hx)
       have h1 := m1OK_small (a := 353 / 2 ^ 69 + 2499 / 10000 / 2 ^ 54 * (7 / 10 ^ 4))
         (b := 2499 / 10000 / 2 ^ 54) (c := 3 / 128 * (23 / 10) - (3 / 128 * (23 / 10)) ^ 2) hK (by push_cast; norm_num)
-        (ge (by norm_num) hxl (by norm_num)) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+        (quick10m_ge (by norm_num) hxl (by norm_num)) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
       have h2 := mul_le_mul_of_nonneg_left (m1OK_sub hK (by push_cast; norm_num))
         (by norm_num : (0 : ℝ) ≤ 2499 / 10000 / 2 ^ 54)
       push_cast; linarith only [h1, h2]

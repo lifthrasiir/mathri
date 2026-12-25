@@ -31,21 +31,21 @@ def quick2DCR : Nat := 0x3c20c00000000000
 /-- `0x1.17p-61`, that of the neighbour test. -/
 def quick2DIn : Nat := 0x3c21700000000000
 
-private theorem rngCR : M1Rng quick2LoCR quick2Hi (1 / 64) (11) := by
+theorem quick2_rngCR : M1Rng quick2LoCR quick2Hi (1 / 64) (11) := by
   refine ⟨by decide, by decide, by decide, ?_, ?_⟩
   · change wordAbs 0x3f90000000000000 = 1 / 64; unfold wordAbs; norm_num
   · change wordAbs 0x4026000000000000 = 11; unfold wordAbs; norm_num
 
-private theorem rngP0 : M1Rng quick2LoP0 quick2Hi (3 / 256) (11) := by
-  refine ⟨by decide, by decide, by decide, ?_, rngCR.hHi⟩
+theorem quick2_rngP0 : M1Rng quick2LoP0 quick2Hi (3 / 256) (11) := by
+  refine ⟨by decide, by decide, by decide, ?_, quick2_rngCR.hHi⟩
   change wordAbs 0x3f88000000000000 = 3 / 256; unfold wordAbs; norm_num
 
-private theorem rngIn : M1Rng quick2LoIn quick2Hi (7 / 128) (11) := by
-  refine ⟨by decide, by decide, by decide, ?_, rngCR.hHi⟩
+theorem quick2_rngIn : M1Rng quick2LoIn quick2Hi (7 / 128) (11) := by
+  refine ⟨by decide, by decide, by decide, ?_, quick2_rngCR.hHi⟩
   change wordAbs 0x3fac000000000000 = 7 / 128; unfold wordAbs; norm_num
 
 /-- `|2^x - 1|` from `|x| ≥ L` on. -/
-private theorem ge {L z0 x : ℝ} (h0 : 0 ≤ z0) (hx : L ≤ |x|) (h1 : z0 ≤ 1 ∧ z0 ≤ L * (6931 / 10000)) :
+theorem quick2_ge {L z0 x : ℝ} (h0 : 0 ≤ z0) (hx : L ≤ |x|) (h1 : z0 ≤ 1 ∧ z0 ≤ L * (6931 / 10000)) :
     z0 - z0 ^ 2 ≤ |(2 : ℝ) ^ x - 1| := by
   rw [Real.rpow_def_of_pos (by norm_num)]
   refine Mathri.Expm1.expm1_ge h0 h1.1 ?_
@@ -53,7 +53,7 @@ private theorem ge {L z0 x : ℝ} (h0 : 0 ≤ z0) (hx : L ≤ |x|) (h1 : z0 ≤ 
   rw [abs_mul, abs_of_pos (lt_of_lt_of_le (by norm_num) hl), mul_comm]
   exact h1.2.trans (mul_le_mul hx hl (by norm_num) (abs_nonneg _))
 
-private theorem ends {f slow : Binary64 → Binary64} (hS : Exp2m1SpecEnds64 slow) {Lo : ℝ}
+theorem quick2_ends {f slow : Binary64 → Binary64} (hS : Exp2m1SpecEnds64 slow) {Lo : ℝ}
     (hLo : 0 < Lo) (h : ∀ x : Binary64, (Fin64 x → |val x| < Lo ∨ 11 ≤ |val x|) → f x = slow x) :
     Exp2m1SpecEnds64 f := by
   obtain ⟨hhi, hnan, hinf, hninf, h0, h0'⟩ := hS
@@ -80,9 +80,9 @@ include hI hT hs
 theorem quick2CR_spec {slow : Fn1D} (hS : Exp2m1Spec64CR slow.run) (slowName name : String) :
     Exp2m1Spec64CR (m1CRFn (ker2 W T) quick2LoCR quick2Hi quick2DCR slow slowName name).run := by
   rw [funext (m1CRFn_run (ker2 W T) quick2LoCR quick2Hi quick2DCR slowName name · slow)]
-  refine ⟨fun x hx h1024 => ?_, ends hS.2 (by norm_num) fun x hx => m1Shell_out rngCR _ _ hx⟩
+  refine ⟨fun x hx h1024 => ?_, quick2_ends hS.2 (by norm_num) fun x hx => m1Shell_out quick2_rngCR _ _ hx⟩
   unfold m1CRF
-  rcases m1Shell rngCR (fun x => m1CREnd quick2DCR ((ker2 W T).T x) ((ker2 W T).Q x) (slow.run x)) slow.run x
+  rcases m1Shell quick2_rngCR (fun x => m1CREnd quick2DCR ((ker2 W T).T x) ((ker2 W T).Q x) (slow.run x)) slow.run x
     with ⟨-, -, hxa, he⟩ | he
   · rw [he]
     exact m1CREnd_spec (d := 67 / 2 ^ 67) (by decide +kernel) (by norm_num) (by norm_num [abs_of_pos])
@@ -93,16 +93,16 @@ theorem quick2CR_spec {slow : Fn1D} (hS : Exp2m1Spec64CR slow.run) (slowName nam
 theorem quick2P0_spec {slow : Fn1D} (hS : Exp2m1Spec64 slow.run 0) (slowName name : String) :
     Exp2m1Spec64 (m1PFn (ker2 W T) quick2LoP0 quick2Hi slow slowName name).run 0 := by
   rw [funext (m1PFn_run (ker2 W T) quick2LoP0 quick2Hi slowName name · slow)]
-  refine ⟨fun x hx h1024 => ?_, ends hS.2 (by norm_num) fun x hx => m1Shell_out rngP0 _ _ hx⟩
+  refine ⟨fun x hx h1024 => ?_, quick2_ends hS.2 (by norm_num) fun x hx => m1Shell_out quick2_rngP0 _ _ hx⟩
   unfold m1PF
-  rcases m1Shell rngP0 (fun x => ExecFloat.Binary.fma ((ker2 W T).T x) ((ker2 W T).Q x)
+  rcases m1Shell quick2_rngP0 (fun x => ExecFloat.Binary.fma ((ker2 W T).T x) ((ker2 W T).Q x)
     ((ker2 W T).T x - d64 wOne64)) slow.run x with ⟨-, hxl, hxa, he⟩ | he
   · rw [he, zpow_zero, one_mul]
     have hK := ker2_ok hI hT hs hx hxa
     refine m1P_faithful hK ?_
     have := m1OK_small (a := 366 / 100 / 2 ^ 63) (b := 1 / 2 ^ 54)
       (c := 3 / 256 * (6931 / 10000) - (3 / 256 * (6931 / 10000)) ^ 2) hK
-      (by push_cast; norm_num) (ge (by norm_num) hxl (by norm_num)) (by norm_num) (by norm_num)
+      (by push_cast; norm_num) (quick2_ge (by norm_num) hxl (by norm_num)) (by norm_num) (by norm_num)
       (by norm_num) (by norm_num)
     push_cast; linarith only [this]
   · rw [he]; exact hS.1 x hx h1024
@@ -114,10 +114,10 @@ theorem quick2In_spec {slow : Fn1DI} (hS : Exp2m1Spec64In slow.run) (slowName na
   obtain ⟨hin, hnan, hinf, hninf⟩ := hS
   have hout : ∀ x : Binary64, ¬ Fin64 x →
       m1InF (ker2 W T) quick2LoIn quick2Hi quick2DIn slow.run x = slow.run x :=
-    fun x hx => m1Shell_out rngIn _ _ fun h => absurd h hx
+    fun x hx => m1Shell_out quick2_rngIn _ _ fun h => absurd h hx
   refine ⟨fun x hx => ?_, fun x hx => ?_, ?_, ?_⟩
   · unfold m1InF
-    rcases m1Shell rngIn (fun x => nbrSelS (m1InEnds quick2DIn ((ker2 W T).T x) ((ker2 W T).Q x)) (slow.run x))
+    rcases m1Shell quick2_rngIn (fun x => nbrSelS (m1InEnds quick2DIn ((ker2 W T).T x) ((ker2 W T).Q x)) (slow.run x))
       slow.run x with ⟨-, hxl, hxa, he⟩ | he
     · rw [he]
       have hK := ker2_ok hI hT hs hx hxa
@@ -125,7 +125,7 @@ theorem quick2In_spec {slow : Fn1DI} (hS : Exp2m1Spec64In slow.run) (slowName na
         (by norm_num) (by norm_num) (by norm_num) hK ?_ hn) (hin x hx)
       have h1 := m1OK_small (a := 279 / 2 ^ 69 + 2499 / 10000 / 2 ^ 54 * (7 / 10 ^ 4))
         (b := 2499 / 10000 / 2 ^ 54) (c := 7 / 128 * (6931 / 10000) - (7 / 128 * (6931 / 10000)) ^ 2) hK (by push_cast; norm_num)
-        (ge (by norm_num) hxl (by norm_num)) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+        (quick2_ge (by norm_num) hxl (by norm_num)) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
       have h2 := mul_le_mul_of_nonneg_left (m1OK_sub hK (by push_cast; norm_num))
         (by norm_num : (0 : ℝ) ≤ 2499 / 10000 / 2 ^ 54)
       push_cast; linarith only [h1, h2]

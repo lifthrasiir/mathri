@@ -25,11 +25,11 @@ def certified : CertifiedExp2m1 where
 
 /-- `mathri_exp2m1_p10` without FMA: within 2^10 ulp. -/
 def noFma : CertifiedExp2m1 where
-  fn := m1DFn Mathri.Exp2m1.F64.P0.Gen.noFma.fn.body Mathri.Exp2.F64.Inst.p1NoFma.fn.body
+  fn := m1DFn Mathri.Exp2m1.F64.P0.Gen.fullNoFma.fn.body Mathri.Exp2.F64.Inst.p1NoFma.fn.body
     "mathri_exp2m1_p10"
   p := 10
   theorem_ := "Mathri.Exp2m1.F64.P10.Gen.noFma"
-  sound := m1DFn_spec (p := 1) (by norm_num) Mathri.Exp2m1.F64.P0.Gen.noFma.sound
+  sound := m1DFn_spec (p := 1) (by norm_num) Mathri.Exp2m1.F64.P0.Gen.fullNoFma.sound
     Mathri.Exp2.F64.Inst.p1NoFma.sound (by norm_num) (by norm_num) _
 
 end Mathri.Exp2m1.F64.P10.Gen

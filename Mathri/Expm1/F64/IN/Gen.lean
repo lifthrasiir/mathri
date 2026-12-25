@@ -2,7 +2,7 @@
 `mathri_expm1_in`: the interval binary64 `expm1` under the axiom `Mathri.TMD.expm1_in_tmd`, with FMA
 (`certified`) and without (`inNoFma`). With FMA the kernel of `mathri_expm1_cr`'s first stage with the
 neighbour test (`Mathri.Expm1.kerE`, `Mathri.Expm1.m1InFn`) comes before `full`, which alone needs the
-axiom. `full` and `inNoFma` are around the kernels of `mathri_exp_p0`
+axiom; without, `Mathri.Expm1.kerNE` (`Mathri.Expm1.m1InnFn`) before `fullNoFma`. `full` and `fullNoFma` are around the kernels of `mathri_exp_p0`
 (`Mathri.Exp.F64.Inst`) and the reduction and kernel data of `exp`'s accurate path
 (`Mathri.Exp.F64.Inst.I`, `Mathri.Exp2.F64.Data.D`; docs/expm1.md).
 -/
@@ -13,6 +13,7 @@ public import Mathri.Exp.F64.Inst
 public import Mathri.Exp2.F64.CR.QuickHData
 public import Mathri.Exp2.F64.Inst
 public import Mathri.Expm1.F64.IN.Spec
+public import Mathri.Expm1.F64.NoFma.Quick
 public import Mathri.Expm1.F64.Quick
 
 @[expose] public section
@@ -37,12 +38,20 @@ def certified : CertifiedExpm1In where
   sound := quickMIn_spec Mathri.Exp2.F64.CR.QuickHData.tabOK Mathri.Exp2.F64.CR.QuickHData.shortOK
     full.sound _ _
 
-/-- The FMA-free interval function. -/
-def inNoFma : CertifiedExpm1In where
+/-- The slow path without FMA: the program over the whole range. -/
+def fullNoFma : CertifiedExpm1In where
   fn := em64InFn (efnKer64IR En) (fun {_} => emEstNIR) (fun {_} => dkLoIR) emAccSZCall
-    (emAccPZCall I Mathri.Exp2.F64.Data.D) (emAccNZCall I Mathri.Exp2.F64.Data.D) "mathri_expm1_in"
-  theorem_ := "Mathri.Expm1.F64.IN.Gen.inNoFma"
+    (emAccPZCall I Mathri.Exp2.F64.Data.D) (emAccNZCall I Mathri.Exp2.F64.Data.D) "mathri_expm1_in_full"
+  theorem_ := "Mathri.Expm1.F64.IN.Gen.fullNoFma"
   sound := em64nInFn_spec (efnKer64IR_Eval En) (fun _ hx hl hhi => efnKer64_spec inst instN hx hl hhi)
     instI Mathri.Exp2.F64.Inst.dataOK Mathri.Exp2.F64.Inst.linOK _
+
+/-- The interval function without FMA. -/
+def inNoFma : CertifiedExpm1In where
+  fn := m1InnFn (kerNE Mathri.Exp2.F64.CR.QuickHData.H512) quickMLoIn quickMHi quickMDN fullNoFma.fn
+    "expm1_in_full" "mathri_expm1_in"
+  theorem_ := "Mathri.Expm1.F64.IN.Gen.inNoFma"
+  sound := quickMNIn_spec Mathri.Exp2.F64.CR.QuickHData.tabOK Mathri.Exp2.F64.CR.QuickHData.shortOK
+    fullNoFma.sound _ _
 
 end Mathri.Expm1.F64.IN.Gen

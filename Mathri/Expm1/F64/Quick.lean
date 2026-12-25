@@ -29,24 +29,24 @@ def quickMDCR : Nat := 0x3c1f800000000000
 /-- `0x1.09p-61`, that of the neighbour test. -/
 def quickMDIn : Nat := 0x3c20900000000000
 
-private theorem rngCR : M1Rng quickMLoCR quickMHi (1 / 64) 8 := by
+theorem quickM_rngCR : M1Rng quickMLoCR quickMHi (1 / 64) 8 := by
   refine ⟨by decide, by decide, by decide, ?_, ?_⟩
   · change wordAbs 0x3f90000000000000 = 1 / 64; unfold wordAbs; norm_num
   · change wordAbs 0x4020000000000000 = 8; unfold wordAbs; norm_num
 
-private theorem rngP0 : M1Rng quickMLoP0 quickMHi (1 / 128) 8 := by
-  refine ⟨by decide, by decide, by decide, ?_, rngCR.hHi⟩
+theorem quickM_rngP0 : M1Rng quickMLoP0 quickMHi (1 / 128) 8 := by
+  refine ⟨by decide, by decide, by decide, ?_, quickM_rngCR.hHi⟩
   change wordAbs 0x3f80000000000000 = 1 / 128; unfold wordAbs; norm_num
 
-private theorem rngIn : M1Rng quickMLoIn quickMHi (5 / 128) 8 := by
-  refine ⟨by decide, by decide, by decide, ?_, rngCR.hHi⟩
+theorem quickM_rngIn : M1Rng quickMLoIn quickMHi (5 / 128) 8 := by
+  refine ⟨by decide, by decide, by decide, ?_, quickM_rngCR.hHi⟩
   change wordAbs 0x3fa4000000000000 = 5 / 128; unfold wordAbs; norm_num
 
 private theorem big_out {x : ℝ} (h : 1024 * Real.log 2 ≤ x) : 8 ≤ |x| := by
   have := Real.log_two_gt_d9
   exact le_abs.2 (.inl (by linarith only [this, h]))
 
-private theorem ends {f slow : Binary64 → Binary64} (hS : Expm1Ends64 slow)
+theorem quickM_ends {f slow : Binary64 → Binary64} (hS : Expm1Ends64 slow)
     {Lo : ℝ} (hLo : 0 < Lo) (h : ∀ x : Binary64, (Fin64 x → |val x| < Lo ∨ 8 ≤ |val x|) → f x = slow x) :
     Expm1Ends64 f := by
   obtain ⟨hhi, hnan, hinf, hninf, h0⟩ := hS
@@ -64,9 +64,9 @@ include hT hs
 theorem quickMCR_spec {slow : Fn1D} (hS : Expm1Spec64CR slow.run) (slowName name : String) :
     Expm1Spec64CR (m1CRFn (kerE T) quickMLoCR quickMHi quickMDCR slow slowName name).run := by
   rw [funext (m1CRFn_run (kerE T) quickMLoCR quickMHi quickMDCR slowName name · slow)]
-  refine ⟨fun x hx h1024 => ?_, ends hS.2 (by norm_num) fun x hx => m1Shell_out rngCR _ _ hx⟩
+  refine ⟨fun x hx h1024 => ?_, quickM_ends hS.2 (by norm_num) fun x hx => m1Shell_out quickM_rngCR _ _ hx⟩
   unfold m1CRF
-  rcases m1Shell rngCR (fun x => m1CREnd quickMDCR ((kerE T).T x) ((kerE T).Q x) (slow.run x)) slow.run x
+  rcases m1Shell quickM_rngCR (fun x => m1CREnd quickMDCR ((kerE T).T x) ((kerE T).Q x) (slow.run x)) slow.run x
     with ⟨-, -, hxa, he⟩ | he
   · rw [he]
     exact m1CREnd_spec (d := 63 / 2 ^ 67) (by decide +kernel) (by norm_num) (by norm_num [abs_of_pos])
@@ -77,9 +77,9 @@ theorem quickMCR_spec {slow : Fn1D} (hS : Expm1Spec64CR slow.run) (slowName name
 theorem quickMP0_spec {slow : Fn1D} (hS : Expm1Spec64 slow.run 0) (slowName name : String) :
     Expm1Spec64 (m1PFn (kerE T) quickMLoP0 quickMHi slow slowName name).run 0 := by
   rw [funext (m1PFn_run (kerE T) quickMLoP0 quickMHi slowName name · slow)]
-  refine ⟨fun x hx h1024 => ?_, ends hS.2 (by norm_num) fun x hx => m1Shell_out rngP0 _ _ hx⟩
+  refine ⟨fun x hx h1024 => ?_, quickM_ends hS.2 (by norm_num) fun x hx => m1Shell_out quickM_rngP0 _ _ hx⟩
   unfold m1PF
-  rcases m1Shell rngP0 (fun x => ExecFloat.Binary.fma ((kerE T).T x) ((kerE T).Q x)
+  rcases m1Shell quickM_rngP0 (fun x => ExecFloat.Binary.fma ((kerE T).T x) ((kerE T).Q x)
     ((kerE T).T x - d64 wOne64)) slow.run x with ⟨-, hxl, hxa, he⟩ | he
   · rw [he, zpow_zero, one_mul]
     have hK := kerE_ok hT hs hx hxa
@@ -96,10 +96,10 @@ theorem quickMIn_spec {slow : Fn1DI} (hS : Expm1Spec64In slow.run) (slowName nam
   rw [funext (m1InFn_run (kerE T) quickMLoIn quickMHi quickMDIn slowName name · slow)]
   obtain ⟨hin, hnan, hinf, hninf⟩ := hS
   have hout : ∀ x : Binary64, ¬ Fin64 x → m1InF (kerE T) quickMLoIn quickMHi quickMDIn slow.run x = slow.run x :=
-    fun x hx => m1Shell_out rngIn _ _ fun h => absurd h hx
+    fun x hx => m1Shell_out quickM_rngIn _ _ fun h => absurd h hx
   refine ⟨fun x hx => ?_, fun x hx => ?_, ?_, ?_⟩
   · unfold m1InF
-    rcases m1Shell rngIn (fun x => nbrSelS (m1InEnds quickMDIn ((kerE T).T x) ((kerE T).Q x)) (slow.run x))
+    rcases m1Shell quickM_rngIn (fun x => nbrSelS (m1InEnds quickMDIn ((kerE T).T x) ((kerE T).Q x)) (slow.run x))
       slow.run x with ⟨-, hxl, hxa, he⟩ | he
     · rw [he]
       have hK := kerE_ok hT hs hx hxa

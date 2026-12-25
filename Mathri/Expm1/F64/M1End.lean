@@ -5,7 +5,8 @@ a kernel within `ε·t` of `b^x` whose `t - 1` is exact (`M1OK`):
 * `m1CREnd_spec`: the rounding test, for `D ≥ ε + 2^-64`;
 * `m1P_faithful`: with no test, faithful where `ε·t` is at most `2^-54·|Y|`;
 * `m1InEnds_spec`: the neighbour test, for `D` above `ε` and the rounding of `t·q ± w`, where `D·t` is
-  below a quarter of half a unit of `t - 1`;
+  below a quarter of half a unit of `t - 1`
+  (`m1In_pre`, `m1In_post`: what does not depend on how the ends round);
 * `m1OK_small`: those two conditions, from a lower bound on `|Y|` (`expm1_ge`);
 * `m1Shell`, `m1Shell_out`: the inputs of a fast path, `lo ≤ |x| < hi`, and `slow` on the others.
 -/
@@ -46,7 +47,7 @@ private theorem one_spec : Fin64 (d64 wOne64) ∧ val (d64 wOne64) = 1 := by
   exact_mod_cast this
 
 /-- `A = t - 1`. -/
-private theorem subOne {t : Binary64} (ft : Fin64 t) (t0 : 0 < val t) (t2 : val t ≤ 2 ^ 12)
+theorem m1SubOne {t : Binary64} (ft : Fin64 t) (t0 : 0 < val t) (t2 : val t ≤ 2 ^ 12)
     (hg : OnGrid (val t - 1)) :
     Fin64 (t - d64 wOne64) ∧ val (t - d64 wOne64) = val t - 1 ∧ |val (t - d64 wOne64)| ≤ 2 ^ 13 := by
   obtain ⟨f1, v1⟩ := one_spec
@@ -70,7 +71,7 @@ theorem m1CREnd_spec {D : ℕ} {d ε : ℚ} (hD : decodes D d = true)
     rw [show val (d64 D) = d from vD]
     have := (Rat.cast_le (K := ℝ)).2 hd2; push_cast at this; exact this
   have hta : |val t| ≤ 2 ^ 12 := by rw [abs_of_pos ht0]; exact t2
-  obtain ⟨fA, vA, hAa⟩ := subOne ft ht0 t2 hg
+  obtain ⟨fA, vA, hAa⟩ := m1SubOne ft ht0 t2 hg
   unfold m1CREnd
   dsimp only
   set A := t - d64 wOne64
@@ -114,7 +115,7 @@ theorem m1P_faithful {t q : Binary64} {Y ε : ℝ} (h : M1OK t q Y ε)
   obtain ⟨ft, fq, t1, t2, hg, hq, hV⟩ := h
   have ht0 : 0 < val t := lt_of_lt_of_le (by norm_num) t1
   have hta : |val t| ≤ 2 ^ 12 := by rw [abs_of_pos ht0]; exact t2
-  obtain ⟨fA, vA, hAa⟩ := subOne ft ht0 t2 hg
+  obtain ⟨fA, vA, hAa⟩ := m1SubOne ft ht0 t2 hg
   obtain ⟨gy, -, -⟩ := rn_fma ft fq fA hta hq hAa (by norm_num)
   refine ⟨gy, ?_⟩
   rw [fma_val gy, vA]
@@ -143,14 +144,105 @@ private theorem inF {t q c : Binary64} {W : ℝ} (ft : Fin64 t) (fq : Fin64 q) (
   rw [u_val]
   linarith only [h1, η_small]
 
+/-- What the neighbour test knows before its ends: `A = t - 1`, and `I`, half a unit of `A`, whose
+double `nbrHalf` is `I·(1 - κ/2^53)`. -/
+theorem m1In_pre {K : BitVec 64} {κ : ℕ} (hK : K.toNat = 53 * 2 ^ 52 + κ) (hκ0 : 0 < κ)
+    (hκ : κ ≤ 2 ^ 20) {d ε c : ℝ} {t q : Binary64} {Y : ℝ} (hc : 679 / 10 ^ 6 ≤ c)
+    (hd : ε + c / 2 ^ 53 ≤ d) (h : M1OK t q Y ε)
+    (hA : d * val t ≤ 2499 / 10000 / 2 ^ 54 * |val t - 1|) :
+    0 ≤ ε ∧ 0 < val t ∧ Fin64 (t - d64 wOne64) ∧ val (t - d64 wOne64) = val t - 1 ∧
+      |val (t - d64 wOne64)| ≤ 2 ^ 13 ∧ 407 / 10 ^ 5 * val t ≤ |val (t - d64 wOne64)| ∧
+      Fin64 (nbrHalf K (t - d64 wOne64)) ∧ ∃ i : ℤ, (0 : ℝ) < 2 ^ i ∧
+      val (nbrHalf K (t - d64 wOne64)) = 2 ^ i * (1 - κ / 2 ^ 53) ∧
+      d * val t ≤ 2499 / 10000 * 2 ^ i ∧ (2 : ℝ) ^ i ≤ 1 / 2 ^ 40 ∧ (2 : ℝ) ^ i ≤ val t / 2 ^ 39 ∧
+      1 / 2 ^ 76 ≤ (2 : ℝ) ^ i := by
+  obtain ⟨ft, fq, t1, t2, hg, hq, hV⟩ := h
+  have ht0 : 0 < val t := lt_of_lt_of_le (by norm_num) t1
+  obtain ⟨fA, vA, hAa⟩ := m1SubOne ft ht0 t2 hg
+  set A := t - d64 wOne64
+  rw [← vA] at hA
+  have hε : 0 ≤ ε := by
+    by_contra hc
+    have := mul_neg_of_neg_of_pos (not_le.1 hc) ht0
+    linarith only [(abs_nonneg _).trans hV, this]
+  have hAt : 407 / 10 ^ 5 * val t ≤ |val A| := by
+    have h1 : 679 / 10 ^ 6 / 2 ^ 53 ≤ d := by
+      have := div_le_div_of_nonneg_right hc (by positivity : (0 : ℝ) ≤ 2 ^ 53)
+      linarith only [this, hd, hε]
+    have := mul_le_mul_of_nonneg_right h1 ht0.le
+    norm_num at this hA ⊢; linarith only [this, hA, ht0]
+  have hA1 : 1 / 2 ^ 22 ≤ |val A| := by
+    refine le_trans ?_ hAt
+    norm_num at t1 ⊢; linarith only [t1]
+  obtain ⟨fw0, i, vw0, i1, i2⟩ := nbrHalf_spec hK hκ0
+    (hκ.trans (by norm_num)) fA ((zpow_le_zpow_right₀ (by norm_num) (by norm_num :
+      (-900 : ℤ) ≤ -22)).trans (by norm_num at hA1 ⊢; exact hA1))
+  have hi := two_zpow_pos i
+  refine ⟨hε, ht0, fA, vA, hAa, hAt, fw0, i, hi, vw0, ?_⟩
+  set I : ℝ := 2 ^ i
+  refine ⟨by linarith only [hA, i2], ?_, ?_, ?_⟩
+  · norm_num at i1 hAa ⊢; linarith only [i1, hAa]
+  · have : |val A| ≤ val t + 1 := by
+      rw [vA, abs_le]; constructor <;> linarith only [ht0]
+    norm_num at i1 t1 this ⊢; linarith only [i1, t1, this]
+  · norm_num at i2 hA1 ⊢; linarith only [i2, hA1]
+
+/-- The ends `A + f` and `A + g`, `f` and `g` within `E` of `t·q ∓ (I·(1 - κ/2^53) - d·t)`, enclose
+strictly when they pass the test. -/
+theorem m1In_post {t q A f g : Binary64} {Y ε d E κ : ℝ} {i : ℤ} (h : M1OK t q Y ε)
+    (ht0 : 0 < val t) (fA : Fin64 A) (vA : val A = val t - 1) (hAa : |val A| ≤ 2 ^ 13)
+    (hAt : 407 / 10 ^ 5 * val t ≤ |val A|) (hi : (0 : ℝ) < 2 ^ i) (hκ0 : 0 ≤ κ) (hκ : κ ≤ 2 ^ 20)
+    (hdt : d * val t ≤ 2499 / 10000 * 2 ^ i) (ff : Fin64 f) (fg : Fin64 g)
+    (ef : |val f - (val t * val q - (2 ^ i * (1 - κ / 2 ^ 53) - d * val t))| ≤ E)
+    (eg : |val g - (val t * val q + (2 ^ i * (1 - κ / 2 ^ 53) - d * val t))| ≤ E)
+    (hfa : |val f| ≤ 7 / 10 ^ 4 * val t) (hga : |val g| ≤ 7 / 10 ^ 4 * val t)
+    (hE : ε * val t + E < 2 ^ i * (κ / 2 ^ 53) + d * val t) (hn : nbrOKS (A + f) (A + g)) :
+    EnclX (A + f) (A + g) Y := by
+  obtain ⟨-, -, t1, t2, -, -, hV⟩ := h
+  have hA1 : 1 / 2 ^ 22 ≤ |val A| := by
+    refine le_trans ?_ hAt
+    norm_num at t1 ⊢; linarith only [t1]
+  have hb : (7 : ℝ) / 10 ^ 4 * val t ≤ 4 := by norm_num at t2 ⊢; linarith only [t2]
+  obtain ⟨fl, el, -⟩ := rn_add fA ff hAa (hfa.trans hb) (by norm_num)
+  obtain ⟨fh, -, -⟩ := rn_add fA fg hAa (hga.trans hb) (by norm_num)
+  set I : ℝ := 2 ^ i with hI
+  refine (nbrS_core (V := val t * val q + val A) (w := I * (1 - κ / 2 ^ 53) - d * val t)
+    (δ := κ / 2 ^ 53 + d * val t / I) (e := ε * val t) (i := i) (ε := E)
+    fl fh ?_ hn (add_val fl) (add_val fh) ?_ ?_ ?_ ?_ ?_ ?_).1
+  · have h1 := abs_sub_abs_le_abs_sub (val A) (-val f)
+    rw [abs_neg, sub_neg_eq_add] at h1
+    have h2 := abs_sub_abs_le_abs_sub (val A + val f) (val (A + f))
+    rw [abs_sub_comm] at h2
+    have h3 : |val A + val f| ≤ 2 ^ 14 := (abs_add_le _ _).trans (by
+      norm_num at hAa ⊢; linarith only [hAa, hfa, hb])
+    rw [u_val] at el
+    have h5 : (2 : ℝ) ^ (-1022 : ℤ) ≤ 2 ^ (-30 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by norm_num)
+    have h6 := η_small
+    norm_num at h5 h6 hA1 h3 hAt hfa ⊢
+    norm_num at el
+    linarith only [h1, h2, h3, h5, h6, hA1, el, hAt, hfa]
+  · rw [show val A + val f - (val t * val q + val A - (I * (1 - κ / 2 ^ 53) - d * val t)) =
+      val f - (val t * val q - (I * (1 - κ / 2 ^ 53) - d * val t)) by ring]
+    exact ef
+  · rw [show val A + val g - (val t * val q + val A + (I * (1 - κ / 2 ^ 53) - d * val t)) =
+      val g - (val t * val q + (I * (1 - κ / 2 ^ 53) - d * val t)) by ring]
+    exact eg
+  · change _ = I * _
+    field_simp; ring
+  · have : d * val t / I ≤ 2499 / 10000 := (div_le_iff₀ hi).2 hdt
+    norm_num at this hκ ⊢; linarith only [this, hκ]
+  · rw [vA, show val t * val q + (val t - 1) - Y = val t * val q + val t - (Y + 1) by ring]
+    exact hV
+  · have e : (κ / 2 ^ 53 + d * val t / I) * I = I * (κ / 2 ^ 53) + d * val t := by field_simp
+    change _ < _ * I
+    rw [e]; exact hE
+
 /-- **The neighbour test**: the ends enclose strictly when they pass. -/
 theorem m1InEnds_spec {D : ℕ} {d ε : ℚ} (hD : decodes D d = true)
     (hd : ε + 6791 / 10000000 / 2 ^ 53 ≤ d) (hd0 : 0 < d) (hd2 : d ≤ 1 / 2 ^ 60) {t q : Binary64}
     {Y : ℝ} (h : M1OK t q Y ε) (hA : d * val t ≤ 2499 / 10000 / 2 ^ 54 * |val t - 1|)
     (hn : nbrOKS (m1InEnds D t q).1 (m1InEnds D t q).2) :
     EnclX (m1InEnds D t q).1 (m1InEnds D t q).2 Y := by
-  obtain ⟨ft, fq, t1, t2, hg, hq, hV⟩ := h
-  have ht0 : 0 < val t := lt_of_lt_of_le (by norm_num) t1
   obtain ⟨fD, vD⟩ := of_decodes hD
   have vD : val (d64 D) = d := vD
   have hd' : (ε : ℝ) + 6791 / 10000000 / 2 ^ 53 ≤ d := by
@@ -158,38 +250,16 @@ theorem m1InEnds_spec {D : ℕ} {d ε : ℚ} (hD : decodes D d = true)
   have hd0' : (0 : ℝ) < d := by exact_mod_cast hd0
   have hd2' : (d : ℝ) ≤ 1 / 2 ^ 60 := by
     have := (Rat.cast_le (K := ℝ)).2 hd2; push_cast at this; exact this
-  obtain ⟨fA, vA, hAa⟩ := subOne ft ht0 t2 hg
+  obtain ⟨-, ht0, fA, vA, hAa, hAt, fw0, i, hi, vw0, hdt, hI1, hIt, hIlo⟩ :=
+    m1In_pre (K := wNbrM) (κ := 1) (by decide) (by norm_num) (by norm_num) (by norm_num) hd' h hA
+  have h' := h
+  obtain ⟨ft, fq, t1, t2, hg, hq, hV⟩ := h'
   unfold m1InEnds at hn ⊢
   dsimp only at hn ⊢
   set A := t - d64 wOne64
-  rw [← vA] at hA
-  -- `|A|` is not small: from `|q|`, since `d ≥ 679/10^6·2^-53`
-  have hε : 0 ≤ (ε : ℝ) := by
-    by_contra hc
-    have := mul_neg_of_neg_of_pos (not_le.1 hc) ht0
-    linarith only [(abs_nonneg _).trans hV, this]
-  have hAt : 1358 / 10 ^ 6 * 3 * val t ≤ |val A| := by
-    have := mul_le_mul_of_nonneg_right (by linarith only [hd', hε] :
-      6791 / 10000000 / 2 ^ 53 ≤ (d : ℝ)) ht0.le
-    norm_num at this hA ⊢; linarith only [this, hA, ht0]
-  have hA1 : 1 / 2 ^ 22 ≤ |val A| := by
-    refine le_trans ?_ hAt
-    norm_num at t1 ⊢; linarith only [t1]
-  -- `w0`, half a unit of `A`
-  obtain ⟨fw0, i, vw0, i1, i2⟩ := nbrHalf_spec (K := wNbrM) (D := 1) (by decide) (by norm_num)
-    (by norm_num) fA ((zpow_le_zpow_right₀ (by norm_num) (by norm_num :
-      (-900 : ℤ) ≤ -22)).trans (by norm_num at hA1 ⊢; exact hA1))
-  push_cast at vw0
-  have hi := two_zpow_pos i
-  set I : ℝ := 2 ^ i
-  have hdt : (d : ℝ) * val t ≤ 2499 / 10000 * I := by linarith only [hA, i2]
+  rw [Nat.cast_one] at vw0
   have hdt0 : 0 < (d : ℝ) * val t := mul_pos hd0' ht0
-  have hI1 : I ≤ 1 / 2 ^ 40 := by norm_num at i1 hAa ⊢; linarith only [i1, hAa]
-  have hIt : I ≤ val t / 2 ^ 39 := by
-    have : |val A| ≤ val t + 1 := by
-      rw [vA, abs_le]; constructor <;> linarith only [ht0]
-    norm_num at i1 t1 this ⊢; linarith only [i1, t1, this]
-  have hIlo : 1 / 2 ^ 76 ≤ I := by norm_num at i2 hA1 ⊢; linarith only [i2, hA1]
+  set I : ℝ := 2 ^ i with hI
   -- `w`
   have hta : |val t| ≤ 2 ^ 12 := by rw [abs_of_pos ht0]; exact t2
   have hw0a : |val (nbrHalf wNbrM A)| ≤ 1 := by
@@ -224,48 +294,21 @@ theorem m1InEnds_spec {D : ℕ} {d ε : ℚ} (hD : decodes D d = true)
     rw [abs_mul, abs_of_pos ht0, mul_comm]; exact mul_le_mul_of_nonneg_right hq ht0.le
   obtain ⟨m1, m2⟩ := abs_le.1 hm
   obtain ⟨wa1, wa2⟩ := abs_le.1 hwa
-  have hfa : |val f| ≤ 7 / 10 ^ 4 * val t := by
-    rw [abs_le]; constructor <;> norm_num at f1 f2 m1 m2 hIt hη ⊢ <;>
-      linarith only [f1, f2, m1, m2, wa1, wa2, hIt, hη, hi, ht0]
-  have hga : |val g| ≤ 7 / 10 ^ 4 * val t := by
-    rw [abs_le]; constructor <;> norm_num at g1 g2 m1 m2 hIt hη ⊢ <;>
-      linarith only [g1, g2, m1, m2, wa1, wa2, hIt, hη, hi, ht0]
-  have hb : (7 : ℝ) / 10 ^ 4 * val t ≤ 4 := by norm_num at t2 ⊢; linarith only [t2]
-  obtain ⟨fl, el, -⟩ := rn_add fA ff hAa (hfa.trans hb) (by norm_num)
-  obtain ⟨fh, -, -⟩ := rn_add fA fg hAa (hga.trans hb) (by norm_num)
   have herr : (679 / 10 ^ 6 * val t + 2 * I) / 2 ^ 53 + 1 / 2 ^ 200 + (I / 2 ^ 53 + 1 / 2 ^ 200) ≤
       6791 / 10000000 / 2 ^ 53 * val t + I / 2 ^ 53 * (1 - 1 / 2 ^ 20) := by
     norm_num at hIt hη ⊢; linarith only [hIt, hη, hi, ht0]
-  refine (nbrS_core (V := val t * val q + val A) (w := I * (1 - 1 / 2 ^ 53) - d * val t)
-    (δ := 1 / 2 ^ 53 + d * val t / I) (e := ε * val t) (i := i)
-    (ε := 6791 / 10000000 / 2 ^ 53 * val t + I / 2 ^ 53 * (1 - 1 / 2 ^ 20))
-    fl fh ?_ hn (add_val fl) (add_val fh) ?_ ?_ ?_ ?_ ?_ ?_).1
-  · have h1 := abs_sub_abs_le_abs_sub (val A) (-val f)
-    rw [abs_neg, sub_neg_eq_add] at h1
-    have h2 := abs_sub_abs_le_abs_sub (val A + val f) (val (A + f))
-    rw [abs_sub_comm] at h2
-    have h3 : |val A + val f| ≤ 2 ^ 14 := (abs_add_le _ _).trans (by
-      norm_num at hAa ⊢; linarith only [hAa, hfa, hb])
-    rw [u_val] at el
-    have h5 : (2 : ℝ) ^ (-1022 : ℤ) ≤ 2 ^ (-30 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by norm_num)
-    have h6 := η_small
-    norm_num at h5 h6 hA1 h3 hAt hfa ⊢
-    norm_num at el
-    linarith only [h1, h2, h3, h5, h6, hA1, el, hAt, hfa]
+  refine m1In_post (κ := 1) (d := d) (E := 6791 / 10000000 / 2 ^ 53 * val t + I / 2 ^ 53 * (1 - 1 / 2 ^ 20))
+    h ht0 fA vA hAa hAt hi (by norm_num) (by norm_num) hdt ff fg ?_ ?_ ?_ ?_ ?_ hn
   · refine le_trans ?_ herr
     rw [abs_le]; constructor <;> linarith only [f1, f2, w1, w2]
   · refine le_trans ?_ herr
     rw [abs_le]; constructor <;> linarith only [g1, g2, w1, w2]
-  · change _ = I * _
-    field_simp; ring
-  · have : (d : ℝ) * val t / I ≤ 2499 / 10000 := (div_le_iff₀ hi).2 hdt
-    norm_num at this ⊢; linarith only [this]
-  · rw [vA, show val t * val q + (val t - 1) - Y = val t * val q + val t - (Y + 1) by ring]
-    exact hV
-  · have e : (1 / 2 ^ 53 + (d : ℝ) * val t / I) * I = I / 2 ^ 53 + d * val t := by field_simp
-    change _ < _ * I
-    rw [e]
-    have := mul_le_mul_of_nonneg_right hd' ht0.le
+  · rw [abs_le]; constructor <;> norm_num at f1 f2 m1 m2 hIt hη ⊢ <;>
+      linarith only [f1, f2, m1, m2, wa1, wa2, hIt, hη, hi, ht0]
+  · rw [abs_le]; constructor <;> norm_num at g1 g2 m1 m2 hIt hη ⊢ <;>
+      linarith only [g1, g2, m1, m2, wa1, wa2, hIt, hη, hi, ht0]
+  · have := mul_le_mul_of_nonneg_right hd' ht0.le
+    change _ < I * _ + _
     linarith only [this, hi]
 
 /-! ## The condition on `|Y|` -/
