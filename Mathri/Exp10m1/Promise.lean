@@ -76,10 +76,9 @@ def exp10m1fIn : InFamily IR.Fn1I where
    binary32: at x = +-0 and the integers 1 ... 7; hi = +inf from x = 0x1.344136p5 up); +inf gives
    [+inf, +inf], -inf gives [-1, -1], NaN gives [NaN, NaN]."
 
-/-- An `exp10m1f_in` on the kernel of `exp10m1f_cr`, under its axiom (one program, with or without
-FMA). -/
-def ofExp10m1fInCell (c : CertifiedExp10m1fIn) : InImpl exp10m1fIn :=
-  ⟨c.fn, c.theorem_, some "Mathri.TMD.exp10m1f_cell", c.sound, none⟩
+/-- An `exp10m1f_in` with its FMA-free variant, under the axiom of `exp10m1f_cr`. -/
+def ofExp10m1fInCell (c n : CertifiedExp10m1fIn) : InImpl exp10m1fIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.exp10m1f_cell", c.sound, some ⟨n.fn, n.theorem_, n.sound⟩⟩
 
 /-- The promise of `mathri_exp10m1_<acc>`. -/
 def exp10m1Promise (f : IR.Fn1D) : Acc → Prop

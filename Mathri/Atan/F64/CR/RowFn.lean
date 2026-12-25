@@ -273,13 +273,13 @@ private theorem rkSqrtIR_eval {Γ : List Ty} {t : Ty}
     (rkSqrtIR body).evalP a64XPool (.cons a ρ) = body.evalP a64XPool
       (.cons (rkMl a) (.cons (rkM a) (.cons (rkQ a) (.cons (d64 wOne64 - a) (.cons a ρ))))) := rfl
 
-private theorem asinRkIRK_eval {Γ : List Ty} (W : RkW) (a : Binary64) (ρ : Env Γ) :
+theorem asinRkIRK_eval {Γ : List Ty} (W : RkW) (a : Binary64) (ρ : Env Γ) :
     (asinRkIRK W).evalP a64XPool (.cons a ρ) = ((asinRkK W a).1, (asinRkK W a).2, ()) := by
   unfold asinRkIRK asinRkK rkLo
   rw [rkSqrtIR_eval]
   simp only [Exp.evalP, Env.get, rkKerIR_eval]
 
-private theorem acosRkIRK_eval {Γ : List Ty} (W : RkW) (a x : Binary64) (ρ : Env Γ) :
+theorem acosRkIRK_eval {Γ : List Ty} (W : RkW) (a x : Binary64) (ρ : Env Γ) :
     (acosRkIRK W).evalP a64XPool (.cons a (.cons x ρ)) =
       ((acosRkK W a x).1, (acosRkK W a x).2, ()) := by
   unfold acosRkIRK acosRkK rkLo

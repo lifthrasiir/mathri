@@ -138,7 +138,7 @@ private theorem hypQ_end {r s p : Binary64} {ρ z lam l : ℝ} (fr : Fin64 r) (f
   rw [hρ] at ew
   exact ⟨gq, quickHQ_real hz hrz hlam ew ep hp el es eq⟩
 
-private theorem hypQ_plus {r lam : Binary64} {z : ℝ} (fr : Fin64 r) (fl : Fin64 lam)
+theorem hypQ_plus {r lam : Binary64} {z : ℝ} (fr : Fin64 r) (fl : Fin64 lam)
     (hz : |z| ≤ 67691 / 10 ^ 8) (hrz : |val r - z| ≤ 1 / 2 ^ 64 + 1 / 2 ^ 97)
     (hlam : |val lam| ≤ 1 / 2 ^ 42) :
     let q := ExecFloat.Binary.fma (r * r) (quickHPF false r) (r + ExecFloat.Binary.fma lam r lam)
@@ -163,7 +163,7 @@ private theorem hypQ_plus {r lam : Binary64} {z : ℝ} (fr : Fin64 r) (fl : Fin6
   · rw [show val lam * (1 + val r) = val lam * val r + val lam by ring]; exact el.trans (by norm_num)
   · have := abs_le_of_sub es; norm_num at this hs0 ⊢; linarith only [this, hs0]
 
-private theorem hypQ_minus {r lam : Binary64} {z : ℝ} (fr : Fin64 r) (fl : Fin64 lam)
+theorem hypQ_minus {r lam : Binary64} {z : ℝ} (fr : Fin64 r) (fl : Fin64 lam)
     (hz : |z| ≤ 67691 / 10 ^ 8) (hrz : |val r - z| ≤ 1 / 2 ^ 64 + 1 / 2 ^ 97)
     (hlam : |val lam| ≤ 1 / 2 ^ 42) :
     let q := ExecFloat.Binary.fma (r * r) (quickHPF true r) (ExecFloat.Binary.fma (-lam) r lam - r)
@@ -196,12 +196,12 @@ private theorem hypQ_minus {r lam : Binary64} {z : ℝ} (fr : Fin64 r) (fl : Fin
 
 /-! ## The kernel -/
 
-private theorem wQSHb_spec : Fin64 (d64 wQSHb) ∧ val (d64 wQSHb) = 6755399441055744 + ((-512 : ℤ) : ℝ) := by
+theorem wQSHb_spec : Fin64 (d64 wQSHb) ∧ val (d64 wQSHb) = 6755399441055744 + ((-512 : ℤ) : ℝ) := by
   have := of_decodes (w := wQSHb) (q := 6755399441055232) (by decide +kernel)
   refine ⟨this.1, by rw [this.2]; norm_num⟩
 
 /-- What the kernel gives for one of the exponentials, `X` with `e^X`. -/
-private def Half (t q : Binary64) (X : ℝ) : Prop :=
+def QuickHalf (t q : Binary64) (X : ℝ) : Prop :=
   Fin64 t ∧ Fin64 q ∧ 0 < val t ∧ val t ≤ 16 ∧ (∃ a : ℤ, val t = a / 2 ^ 47) ∧
     |val q| ≤ 679 / 10 ^ 6 ∧
     |val t * val q + val t - Real.exp X| ≤ 343 / 100 / 2 ^ 63 * val t
@@ -212,7 +212,7 @@ private theorem half_of {t q : Binary64} {X z h lam A : ℝ} {n k m : ℤ} {j : 
     (hT : |h * (1 + lam) - A| ≤ h * (1 + lam) / 2 ^ 74) (hz : |z| ≤ 67691 / 10 ^ 8)
     (hzX : z = X - n * (Real.log 2 / 512)) (hn : n = 512 * k + j) (hk1 : -6 ≤ k) (hk2 : k ≤ 3)
     (hq : |val q - (Real.exp z - 1 + lam * (1 + (Real.exp z - 1)))| ≤ 3425 / 1000 / 2 ^ 63) :
-    Half t q X := by
+    QuickHalf t q X := by
   have hk := two_zpow_pos k
   obtain ⟨hqa, hV⟩ := quickHV_err hk h1 hlam hT hz hq
   have vt' : val t = 2 ^ k * h := by rw [vt, mul_comm]
@@ -228,10 +228,10 @@ private theorem half_of {t q : Binary64} {X z h lam A : ℝ} {n k m : ℤ} {j : 
   · rw [vt', quickExp hzX hn, ← hA]; exact hV
 
 /-- **The kernel**: `e^x/2` and `e^-x/2`. -/
-private theorem quickHF_spec {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 42) T = true)
+theorem quickHF_spec {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 42) T = true)
     (hs : quickShortOK T = true) {x : Binary64} (hx : Fin64 x) (hxa : |val x| ≤ 34 / 10) :
-    Half (quickHF T x).1.1 (quickHF T x).1.2 (val x - Real.log 2) ∧
-      Half (quickHF T x).2.1 (quickHF T x).2.2 (-val x - Real.log 2) := by
+    QuickHalf (quickHF T x).1.1 (quickHF T x).1.2 (val x - Real.log 2) ∧
+      QuickHalf (quickHF T x).2.1 (quickHF T x).2.2 (-val x - Real.log 2) := by
   obtain ⟨fS, vS⟩ := wQSHb_spec
   obtain ⟨n, -, fr, hrz, hz, hmod⟩ := quickERed (b := -512) hx (hxa.trans (by norm_num)) fS vS
     (by norm_num)
@@ -263,7 +263,7 @@ private theorem quickHF_spec {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 42
 
 /-! ## The sums and the rounding test -/
 
-private theorem grid47 {a b : ℝ} (ha : ∃ i : ℤ, a = i / 2 ^ 47) (hb : ∃ i : ℤ, b = i / 2 ^ 47)
+theorem grid47 {a b : ℝ} (ha : ∃ i : ℤ, a = i / 2 ^ 47) (hb : ∃ i : ℤ, b = i / 2 ^ 47)
     (h : |a + b| ≤ 32) : OnGrid (a + b) := by
   obtain ⟨i, hi⟩ := ha
   obtain ⟨j, hj⟩ := hb
@@ -367,17 +367,19 @@ private theorem hypS_ge {tp qp tm qm X : ℝ} (h1 : 0 < tp) (h2 : 0 < tm)
   have a2 := (abs_le.1 hM).1
   norm_num at a1 a2 m1 m2 ⊢; linarith only [a1, a2, m1, m2, hc, h1, h2]
 
-private theorem exp_half (X : ℝ) : Real.exp (X - Real.log 2) = Real.exp X / 2 := by
+theorem exp_half (X : ℝ) : Real.exp (X - Real.log 2) = Real.exp X / 2 := by
   rw [Real.exp_sub, Real.exp_log (by norm_num)]
 
-theorem quickSinhF_spec {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 42) T = true)
-    (hs : quickShortOK T = true) {x z : Binary64} (hx : Fin64 x) (hxa : |val x| ≤ 34 / 10)
-    (hz : Fin64 z ∧ val z = Model.roundAt fmt (Real.sinh (val x))) :
-    Fin64 (quickSinhF T x z) ∧
-      val (quickSinhF T x z) = Model.roundAt fmt (Real.sinh (val x)) := by
+/-- **The kernel of `sinh`** on the first stage's range. -/
+theorem quickSinhV {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 42) T = true)
+    (hs : quickShortOK T = true) {x : Binary64} (hx : Fin64 x) (hxa : |val x| ≤ 34 / 10) :
+    Fin64 (quickHS T x) ∧ Fin64 (quickSh T x) ∧ Fin64 (quickSl T x) ∧ 99 / 100 ≤ val (quickHS T x) ∧
+      val (quickHS T x) ≤ 32 ∧ |val (quickSh T x)| ≤ val (quickHS T x) ∧
+      |val (quickSl T x)| ≤ 68 / 10 ^ 5 * val (quickHS T x) ∧
+      |val (quickSh T x) + val (quickSl T x) - Real.sinh (val x)| ≤
+        4825 / 1000 / 2 ^ 63 * val (quickHS T x) := by
   obtain ⟨⟨fp, fqp, p0, p1, pg, hqp, hP⟩, ⟨fm, fqm, m0, m1, mg, hqm, hM⟩⟩ := quickHF_spec hT hs hx hxa
-  unfold quickSinhF
-  dsimp only
+  unfold quickHS quickSh quickSl
   set tp := (quickHF T x).1.1
   set qp := (quickHF T x).1.2
   set tm := (quickHF T x).2.1
@@ -403,8 +405,8 @@ theorem quickSinhF_spec {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 42) T =
     (m := val (-(tm * qm))) rfl (abs_neg _) p0 m0 (by linarith only [hS]) hqp hqm
     (by rw [vn, show -val (tm * qm) - -(val tm * val qm) = -(val (tm * qm) - val tm * val qm) by ring,
           abs_neg, abs_neg]; exact weaken_η em) (weaken_η el)
-  refine quickHEnd_spec fS fD gl (by rw [vS]; exact hS) (by rw [vS]; linarith only [p1, m1])
-    (by rw [vD, vS, abs_le]; constructor <;> linarith only [p0, m0]) (by rw [vS]; exact hl2) ?_ hz
+  refine ⟨fS, fD, gl, by rw [vS]; exact hS, by rw [vS]; linarith only [p1, m1],
+    by rw [vD, vS, abs_le]; constructor <;> linarith only [p0, m0], by rw [vS]; exact hl2, ?_⟩
   rw [vD, vS, Real.sinh_eq, sub_div, ← exp_half, ← exp_half]
   set l := ExecFloat.Binary.fma tp qp (-(tm * qm))
   have e : val tp - val tm + val l - (Real.exp (val x - Real.log 2) - Real.exp (-val x - Real.log 2)) =
@@ -419,14 +421,23 @@ theorem quickSinhF_spec {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 42) T =
         (val tm * val qm + val tm - Real.exp (-val x - Real.log 2))
   linarith only [a1, a2, hl1, hP, hM, p0, m0]
 
-theorem quickCoshF_spec {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 42) T = true)
+theorem quickSinhF_spec {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 42) T = true)
     (hs : quickShortOK T = true) {x z : Binary64} (hx : Fin64 x) (hxa : |val x| ≤ 34 / 10)
-    (hz : Fin64 z ∧ val z = Model.roundAt fmt (Real.cosh (val x))) :
-    Fin64 (quickCoshF T x z) ∧
-      val (quickCoshF T x z) = Model.roundAt fmt (Real.cosh (val x)) := by
+    (hz : Fin64 z ∧ val z = Model.roundAt fmt (Real.sinh (val x))) :
+    Fin64 (quickSinhF T x z) ∧
+      val (quickSinhF T x z) = Model.roundAt fmt (Real.sinh (val x)) := by
+  obtain ⟨fS, fh, fl, h1, h2, hh, hl, hV⟩ := quickSinhV hT hs hx hxa
+  exact quickHEnd_spec fS fh fl h1 h2 hh hl hV hz
+
+/-- **The kernel of `cosh`** on the first stage's range. -/
+theorem quickCoshV {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 42) T = true)
+    (hs : quickShortOK T = true) {x : Binary64} (hx : Fin64 x) (hxa : |val x| ≤ 34 / 10) :
+    Fin64 (quickHS T x) ∧ Fin64 (quickCl T x) ∧ 99 / 100 ≤ val (quickHS T x) ∧
+      val (quickHS T x) ≤ 32 ∧ |val (quickCl T x)| ≤ 68 / 10 ^ 5 * val (quickHS T x) ∧
+      |val (quickHS T x) + val (quickCl T x) - Real.cosh (val x)| ≤
+        4825 / 1000 / 2 ^ 63 * val (quickHS T x) := by
   obtain ⟨⟨fp, fqp, p0, p1, pg, hqp, hP⟩, ⟨fm, fqm, m0, m1, mg, hqm, hM⟩⟩ := quickHF_spec hT hs hx hxa
-  unfold quickCoshF
-  dsimp only
+  unfold quickHS quickCl
   set tp := (quickHF T x).1.1
   set qp := (quickHF T x).1.2
   set tm := (quickHF T x).2.1
@@ -442,8 +453,8 @@ theorem quickCoshF_spec {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 42) T =
   obtain ⟨gl, el, -⟩ := rn_fma fp fqp gm ap hqp amq (by norm_num)
   obtain ⟨hl1, hl2⟩ := hypL_real (a := val tp * val qp) (b := val tm * val qm)
     (m := val (tm * qm)) rfl rfl p0 m0 (by linarith only [hS]) hqp hqm (weaken_η em) (weaken_η el)
-  refine quickHEnd_spec fS fS gl (by rw [vS]; exact hS) (by rw [vS]; linarith only [p1, m1])
-    (by rw [vS, abs_of_pos (by linarith only [p0, m0])]) (by rw [vS]; exact hl2) ?_ hz
+  refine ⟨fS, gl, by rw [vS]; exact hS, by rw [vS]; linarith only [p1, m1],
+    by rw [vS]; exact hl2, ?_⟩
   rw [vS, Real.cosh_eq, add_div, ← exp_half, ← exp_half]
   set l := ExecFloat.Binary.fma tp qp (tm * qm)
   have e : val tp + val tm + val l - (Real.exp (val x - Real.log 2) + Real.exp (-val x - Real.log 2)) =
@@ -457,6 +468,14 @@ theorem quickCoshF_spec {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 42) T =
   have a2 := abs_add_le (val tp * val qp + val tp - Real.exp (val x - Real.log 2))
         (val tm * val qm + val tm - Real.exp (-val x - Real.log 2))
   linarith only [a1, a2, hl1, hP, hM, p0, m0]
+
+theorem quickCoshF_spec {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 42) T = true)
+    (hs : quickShortOK T = true) {x z : Binary64} (hx : Fin64 x) (hxa : |val x| ≤ 34 / 10)
+    (hz : Fin64 z ∧ val z = Model.roundAt fmt (Real.cosh (val x))) :
+    Fin64 (quickCoshF T x z) ∧
+      val (quickCoshF T x z) = Model.roundAt fmt (Real.cosh (val x)) := by
+  obtain ⟨fS, fl, h1, h2, hl, hV⟩ := quickCoshV hT hs hx hxa
+  exact quickHEnd_spec fS fS fl h1 h2 (abs_of_nonneg (by linarith only [h1])).le hl hV hz
 
 /-! ## The whole functions -/
 

@@ -1,6 +1,6 @@
 # `mathri_expm1_*`: binary64 `e^x - 1`
 
-Four programs: `mathri_expm1_p17` and `mathri_expm1_p9` (within 2<sup>17</sup> and 2<sup>9</sup> ulp, no axiom; [The pN tiers](#the-pn-tiers)), `mathri_expm1_p0` (faithful, no axiom) and `mathri_expm1_cr` (correctly rounded to nearest under `Mathri.TMD.expm1_tmd`). All use FMA; without it each runs its own FMA-free program, proved separately ([Without FMA](#without-fma)), but `p17`, which has none: without FMA `mathri_expm1_p10` to `_p17` run the FMA-free `p9`. All are round-to-nearest programs: in another mode the rounding-mode guard (`MATHRI_RM_RETRY`) runs them in round-to-nearest, but `mathri_expm1_cr` takes the directed modes from the interval version `mathri_expm1_in` (strict enclosures under `Mathri.TMD.expm1_in_tmd`, with FMA and without; [Directed rounding modes](#directed-rounding-modes)).
+Three programs: `mathri_expm1_p9` (within 2<sup>9</sup> ulp, no axiom; [The pN tiers](#the-pn-tiers)), `mathri_expm1_p0` (faithful, no axiom) and `mathri_expm1_cr` (correctly rounded to nearest under `Mathri.TMD.expm1_tmd`). All use FMA; without it each runs its own FMA-free program, proved separately ([Without FMA](#without-fma)). All are round-to-nearest programs: in another mode the rounding-mode guard (`MATHRI_RM_RETRY`) runs them in round-to-nearest, but `mathri_expm1_cr` takes the directed modes from the interval version `mathri_expm1_in` (strict enclosures under `Mathri.TMD.expm1_in_tmd`, with FMA and without; [Directed rounding modes](#directed-rounding-modes)).
 
 ## Timings
 
@@ -26,6 +26,8 @@ On an Apple M4, `|x| ≤ π/2`, measured as in [timings.md](timings.md), latency
 
 In an earlier scratch run in round-to-nearest, CORE-MATH's `cr_expm1` took 60.6 / 14.9 where `mathri_expm1_cr` took 76.1 / 24.5 (88.0 / 26.5).
 
+The round-to-nearest cells with FMA of every Mathri program were measured on the programs before the [fast paths](#the-fast-paths) below: to be measured again.
+
 ## Programs
 
 `Mathri/Expm1/F64/`. Both programs share the shell, the two fast paths and the kernel of the binary64 `exp` (`efKer64F` with FMA, `efnKer64` without; [exp.md](exp.md)): `(th, fl, sb)` with `th + fl` within `44·2^-69` of `T = 2^(x/log 2 - ie)`, relatively, and `ie` in the word `sb` (`Fn.lean`):
@@ -41,7 +43,7 @@ In an earlier scratch run in round-to-nearest, CORE-MATH's `cr_expm1` took 60.6 
     -∞                                 -1
     NaN                                NaN
 
-In the third stage of `cr`, and in `p0`, each fast path gives a pair `(s, l)`, `s + l` close to `e^x - 1` (in the scale `2^-ie` on the exp path), and a width `w`. `p0` returns `RN(s + l)` (scaled back on the exp path); `cr` returns `RN(s + (l - w))` when it equals `RN(s + (l + w))` (Ziv's test, `emZiv_spec`), and calls an accurate path otherwise.
+In the third stage of `cr`, and in the slow path of `p0`, each path gives a pair `(s, l)`, `s + l` close to `e^x - 1` (in the scale `2^-ie` on the exp path), and a width `w`. `p0` returns `RN(s + l)` (scaled back on the exp path); `cr` returns `RN(s + (l - w))` when it equals `RN(s + (l + w))` (Ziv's test, `emZiv_spec`), and calls an accurate path otherwise.
 
 ### The polynomial path, `2^-54 ≤ |x| < 1/16`
 
@@ -63,17 +65,40 @@ In the third stage of `cr`, and in `p0`, each fast path gives a pair `(s, l)`, `
 
 `e^x - 1 = ±2^ie·|T - 2^-ie|`. `A ≥ B`, so the Fast2Sum is exact (`Mathri.Sinh.shErr_spec`); `s + l` lies within `0.47·2^-62·A` of `|T - 2^-ie|`, and `|x| ≥ 1/16` keeps `|T - 2^-ie|` within a small factor of `A` (`em_exp_core`, `emExpPair`, `emExpP_spec`). From 709 up `2^-ie` is below `2^-1000·T` and is dropped (`2^-ie` would be subnormal past `ie = 1022`). The scaling by `2^ie` is exact: the result is normal on the whole path (`emFin_val`, `emExpOut`), so `p0` is faithful (`emExpF_spec`) and `cr`'s test, when it passes, gives `RN(e^x - 1)` (`emExpCRF_spec`).
 
-### The first stage of `cr`
+### The fast paths
 
-`mathri_expm1_cr` with FMA has three stages. The first, on `1/16 ≤ |x| < 8` ([`Mathri/Expm1/F64/CR/QuickFn.lean`](../Mathri/Expm1/F64/CR/QuickFn.lean), `Mathri.Expm1.quickMFn`), is a short kernel in plain binary64 with a rounding test. Where the test fails (1.2% of the inputs with `|x| ≤ π/2`), the program calls the [second stage](#the-second-stage-of-cr) out of line. Where that one's test fails too, and outside the range (4% of those inputs lie below `1/16`), the third runs: the whole program `mathri_expm1_cr_dd` (a work version), which is what the rest of this page calls `cr`.
+With FMA, `cr`, `p0`, `in` and `p9` of `expm1`, `exp2m1` and `exp10m1` begin with one short kernel in plain binary64 behind one comparison of the word of `x`, and differ in how they end ([`M1Fn.lean`](../Mathri/Expm1/F64/M1Fn.lean), proofs in `M1End.lean`). For `expm1` ([`Ker.lean`](../Mathri/Expm1/F64/Ker.lean), `Mathri.Expm1.kerE`):
 
     k, r                                               exp's reduction by log 2/512 (exp.md)
     t, lam                                             2^(k/512) = t·(1 + lam), t with 42 bits
     q = fma(r², fma(r, fma(r, C4, C3), 1/2), r + fma(lam, r, lam))
     A = t - 1                                          exact: t has 42 bits
-    fma(t, q, A), if fma(t, q - δ, A) = fma(t, q + δ, A),  δ = 0x1.f8p-62
 
-`A + t·q` is within `3.43·2^-63·t` of `e^x - 1` (`quickMTQ_spec`; the largest error found is `3.04·2^-63·t`), and `δ` covers it and the rounding of `q ± δ`. The error is relative to `t`, not to the result, so the cancellation near 0 makes the test fail more often, never pass wrongly. No axiom (`quickMFn_spec`). Timings on an x86 machine: [exp2.md](exp2.md#its-effect-on-x86).
+    p0:  fma(t, q, A)
+    cr:  fma(t, q, A), if fma(t, q - D, A) = fma(t, q + D, A)
+    in:  w = fma(t, -D, u),  u half a unit of the last place of A
+         [A + fma(t, q, -w), A + fma(t, q, w)], if they are neighbours
+
+`A + t·q` is within `3.43·2^-63·t` of `e^x - 1` (`quickMTQ_spec`; the largest error found is `3.04·2^-63·t`), and `D` covers it and the roundings of the test. The error is relative to `t`, not to the result, so the cancellation near 0 makes the tests fail more often, never pass wrongly; `p0` has no test, and starts where the error is small enough for any rounding to be faithful. No axiom. The kernels of [`exp2m1`](exp2m1.md#the-fast-paths) and [`exp10m1`](exp10m1.md#the-fast-paths) share the bounds of `KerB.lean`.
+
+| | kernel's error | `cr` on | `D` | `p0` on | `in` on | `D` |
+|---|---|---|---|---|---|---|
+| `expm1` | `3.43·2^-63·t` | `1/64 ≤ \|x\| < 8` | `0x1.f8p-62` | `2^-7 ≤ \|x\| < 8` | `5/128 ≤ \|x\| < 8` | `0x1.09p-61` |
+| `exp2m1` | `3.66·2^-63·t` | `1/64 ≤ \|x\| < 11` | `0x1.0cp-61` | `3/256 ≤ \|x\| < 11` | `7/128 ≤ \|x\| < 11` | `0x1.17p-61` |
+| `exp10m1` | `4.82·2^-63·t` | `1/128 ≤ \|x\| < 13/4` | `0x1.55p-61` | `1/128 ≤ \|x\| < 13/4` | `3/128 ≤ \|x\| < 13/4` | `0x1.61p-61` |
+
+Where a test fails, and outside the range, the program calls a slow path out of line, itself a whole program: `mathri_expm1_cr` the [second stage](#the-second-stage-of-cr), and where that one's test fails too the third, the program `mathri_expm1_cr_dd` (a work version), which is what the rest of this page calls `cr`; `p0` and `in` the programs of the sections above and of [Directed rounding modes](#directed-rounding-modes). `cr` of `exp2m1` and `exp10m1` has no second stage.
+
+On x86-64 (a Xeon at 2.1 GHz, a shared virtual machine; clang 18, `-O3 -march=native`; ns, latency / throughput, on `|x| ≤ π/2` in round-to-nearest; the minimum of 14 runs with old and new in turn), before and after these paths:
+
+| | `expm1` | `exp2m1` | `exp10m1` |
+|---|---|---|---|
+| `cr` | 10.9 / 3.7 → 10.8 / 3.8 | 15.0 / 6.7 → 10.4 / 4.7 | 16.1 / 6.4 → 10.9 / 4.1 |
+| `p0` | 13.6 / 4.4 → 10.2 / 2.4 | 11.3 / 4.3 → 8.6 / 2.4 | 13.3 / 4.4 → 10.4 / 2.4 |
+| `in` | 19.1 / 9.7 → 12.6 / 6.3 | 20.7 / 12.1 → 13.1 / 6.7 | 21.8 / 11.3 → 11.8 / 5.6 |
+| `p9` (before: `p9`, `p10`, `p8`) | 11.1 / 2.3 → 8.5 / 1.9 | 9.2 / 2.2 → 7.6 / 1.9 | 11.6 / 2.4 → 8.7 / 2.0 |
+
+`expm1_cr` had its first stage before, from `1/16` up. [Earlier timings](exp2.md#its-effect-on-x86) are on another x86 machine.
 
 ### The second stage of `cr`
 
@@ -90,7 +115,15 @@ A double-double kernel, shared with [`sinh`, `cosh` and `tanh`](sinh.md#the-seco
 
 ### The pN tiers
 
-`mathri_expm1_p9` and `mathri_expm1_p17` reuse two whole programs (`Mathri.Expm1.em1PnFn`, `Mathri/Expm1/F64/PnFn.lean`):
+`mathri_expm1_p9` with FMA ([`P9/`](../Mathri/Expm1/F64/P9)) is the kernel of the [fast paths](#the-fast-paths) without the tail `lam` of the table and with one step of the reduction, on `2^-54 ≤ |x| < 620`; `mathri_expm1_p0` is its slow path:
+
+    r = fma(-k, L2H, x)                                x - k·RN(log 2/512) exactly
+    q = fma(r², fma(r, fma(r, C4, C3), 1/2), r)
+    fma(t, q, t - 1)
+
+The reduction's error, `2^-54.7·|x|`, is relative to `x`, and `t`'s tail is 0 at `k = 0`, so the result is relatively accurate down to the least `x`: within 2<sup>9</sup> ulp (`ker9E_ok`), 226 ulp at most in 48 million inputs. It serves `p9` and every weaker accuracy.
+
+The FMA-free `p9`, and `mathri_expm1_p17` with FMA, which `p9` made a work version, reuse two whole programs (`Mathri.Expm1.em1PnFn`, `Mathri/Expm1/F64/PnFn.lean`):
 
     |x| < 17·2^-11      mathri_expm1_p0(x)
     otherwise           e(x) - 1,  e = mathri_exp_p1 (p9) or mathri_exp_p9 (p17)

@@ -64,8 +64,27 @@ theorem model_slow (T : List (BitVec 64)) (H : Option ℕ) (slow : Binary32 → 
   dsimp only
   rw [ite_eq_right (fun hc => h (by have := (range_iff _).1 hc; rwa [F32.ax_toNat] at this))]
 
+/-- The word of the binary64 of an input of the fast path. -/
+theorem fast_word {x : Binary32} (hx : F32.Fin32 x)
+    (hw0 : 0x3c800000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31)
+    (hw1 : ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x3f800000) :
+    word64 (extF x) = word64Of (ExecFloat.Binary.toNatBits x) := by
+  obtain ⟨-, hm, hs⟩ := word_ext hx rfl (by omega)
+  obtain ⟨u, hu⟩ : ∃ u, ExecFloat.Binary.toNatBits x = u := ⟨_, rfl⟩
+  rw [hu] at hw0 hw1 hm hs ⊢
+  have h64 := toNatBits_lt64 (extF x)
+  have hml : mag64 (u % 2 ^ 31) < 2 ^ 63 := by unfold mag64; omega
+  have e : (word64Of u).toNat = mag64 (u % 2 ^ 31) + if u < 2 ^ 31 then 0 else 2 ^ 63 := by
+    unfold word64Of
+    rw [BitVec.toNat_ofNat]; apply Nat.mod_eq_of_lt; split_ifs <;> omega
+  apply BitVec.eq_of_toNat_eq
+  rw [e, word64, BitVec.toNat_ofNat, Nat.mod_eq_of_lt h64]
+  split_ifs with h
+  · have := hs.2 h; omega
+  · have := mt hs.1 h; omega
+
 /-- An input of the fast path: its result, and the values it stands for. -/
-private theorem fast_spec {x : Binary32} (hx : F32.Fin32 x)
+theorem fast_spec {x : Binary32} (hx : F32.Fin32 x)
     (hw0 : 0x3c800000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31)
     (hw1 : ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x3f800000) (T : List (BitVec 64)) (H : Option ℕ)
     (slow : Binary32 → Binary32) :
@@ -85,11 +104,8 @@ private theorem fast_spec {x : Binary32} (hx : F32.Fin32 x)
     unfold word64Of
     rw [BitVec.toNat_ofNat]; apply Nat.mod_eq_of_lt; split_ifs <;> omega
   have eW : word64 (extF x) = word64Of u := by
-    apply BitVec.eq_of_toNat_eq
-    rw [e, word64, BitVec.toNat_ofNat, Nat.mod_eq_of_lt h64]
-    split_ifs with h
-    · have := hs.2 h; omega
-    · have := mt hs.1 h; omega
+    have := fast_word hx (by rw [hu]; exact hw0) (by rw [hu]; exact hw1)
+    rwa [hu] at this
   have haw : (wordOf x &&& 0x7fffffff#32) = BitVec.ofNat 32 (u % 2 ^ 31) := by
     apply BitVec.eq_of_toNat_eq
     rw [F32.ax_toNat, hu, BitVec.toNat_ofNat]; omega
