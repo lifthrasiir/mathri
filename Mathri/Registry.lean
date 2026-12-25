@@ -159,12 +159,14 @@ public import Mathri.Exp.F64.P9.Gen
 public import Mathri.Exp.F64.P49.Gen
 public import Mathri.Log2.F32.Inst
 public import Mathri.Log2.F32.CR.CellPoly.Gen
-public import Mathri.Log2.F32.CR.CellPoly.GenFma
 public import Mathri.Log2.F32.CR.LK.Gen
 public import Mathri.Log2.F32.CrAlt
 public import Mathri.Log2.F32.P0.Gen
 public import Mathri.Log2.F64.Inst
 public import Mathri.Log2.F64.CR.Gen
+public import Mathri.Log2.F64.P0.Gen
+public import Mathri.Log2.F64.P2.Gen
+public import Mathri.Log2.F64.P20.Gen
 public import Mathri.Log2.F64.P1.Gen
 public import Mathri.Log2.F64.P3.Gen
 public import Mathri.Log2.F64.P26.Gen
@@ -174,7 +176,6 @@ public import Mathri.Log2.F32.P16.Gen
 public import Mathri.Log2.F32.P19.Gen
 public import Mathri.Log.F32.Inst
 public import Mathri.Log.F32.CR.CellPoly.Gen
-public import Mathri.Log.F32.CR.CellPoly.GenFma
 public import Mathri.Log.F32.CR.LK.Gen
 public import Mathri.Atan.F32.CR.Row.Gen
 public import Mathri.Atanpi.F32.CR.Row.Gen
@@ -193,6 +194,9 @@ public import Mathri.Log.F32.CrAlt
 public import Mathri.Log.F32.P0.Gen
 public import Mathri.Log.F64.Inst
 public import Mathri.Log.F64.CR.Gen
+public import Mathri.Log.F64.P0.Gen
+public import Mathri.Log.F64.P2.Gen
+public import Mathri.Log.F64.P20.Gen
 public import Mathri.Atan.F32.Inst
 public import Mathri.Atan.F32.P0.Inst
 public import Mathri.Atan.F32.P0.GeoInst
@@ -512,7 +516,9 @@ public import Mathri.Exp2.F32.IN.Gen
 public import Mathri.Exp2.F32.IN.GenTab
 public import Mathri.Exp2.F32.IN.NoFma
 public import Mathri.Log2.F32.IN.Gen
+public import Mathri.Log2.F32.IN.Inst
 public import Mathri.Log.F32.IN.Gen
+public import Mathri.Log.F32.IN.Inst
 public import Mathri.Atan.F32.IN.Gen
 public import Mathri.Sin.F32.IN.Gen
 public import Mathri.Cos.F32.IN.Gen
@@ -530,7 +536,9 @@ public import Mathri.Hypot.F64.P1.Gen
 public import Mathri.Exp2.F64.IN.Gen
 public import Mathri.Exp.F64.IN.Gen
 public import Mathri.Log2.F64.IN.Gen
+public import Mathri.Log2.F64.IN.Inst
 public import Mathri.Log.F64.IN.Gen
+public import Mathri.Log.F64.IN.Inst
 public import Mathri.Sin.F64.IN.Gen
 public import Mathri.Cos.F64.IN.Gen
 public import Mathri.Tan.F64.IN.Gen
@@ -606,12 +614,16 @@ public import Mathri.Log10.Promise
 public import Mathri.Log10.F32.CrAlt
 public import Mathri.Log10.F32.P0.Gen
 public import Mathri.Log10.F32.CR.Gen
-public import Mathri.Log10.F32.CR.GenFma
 public import Mathri.Log10.F32.CR.LK.Gen
 public import Mathri.Log10.F32.IN.Gen
+public import Mathri.Log10.F32.IN.Inst
 public import Mathri.Log10.F64.Inst
 public import Mathri.Log10.F64.CR.Gen
+public import Mathri.Log10.F64.P0.Gen
+public import Mathri.Log10.F64.P2.Gen
+public import Mathri.Log10.F64.P20.Gen
 public import Mathri.Log10.F64.IN.Gen
+public import Mathri.Log10.F64.IN.Inst
 public import Mathri.Log10.F32.P7.Gen
 public import Mathri.Log10.F32.P17.Gen
 public import Mathri.Log10.F32.P20.Gen
@@ -1051,9 +1063,9 @@ def log10f : Fam where
     prog Log10.ofLog10f Log10.F32.P20.Gen.p20,
     prog Log10.ofLog10f Log10.F32.P17.Gen.p17,
     prog Log10.ofLog10f Log10.F32.P7.Gen.p7,
-    rungAt (.p 0) (progV Log10.ofLog10fCR Log10.F32.CR.LK.Gen.cr Log10.F32.CR.GenFma.cr)
+    rungAt (.p 0) (prog Log10.ofLog10fCR Log10.F32.CR.LK.Gen.cr)
       (prog Log10.ofLog10f Log10.F32.P0.Gen.certified),
-    progV Log10.ofLog10fCR Log10.F32.CR.LK.Gen.cr Log10.F32.CR.GenFma.cr]
+    prog Log10.ofLog10fCR Log10.F32.CR.LK.Gen.cr]
   -- without FMA: the p7 program only in SPMD code, `p0` in scalar code (docs/log10f.md)
   ladderNoFma := [prog Log10.ofLog10f Log10.F32.P20.Gen.p20NoFma,
     prog Log10.ofLog10f Log10.F32.P17.Gen.p17NoFma,
@@ -1125,15 +1137,15 @@ def log2f : Fam where
     prog Log2.ofLog2f Log2.F32.P19.Gen.p19,
     prog Log2.ofLog2f Log2.F32.P16.Gen.p16,
     prog Log2.ofLog2f Log2.F32.P6.Gen.p6,
-    rungAt (.p 1) (progV Log2.ofLog2fCR Log2.F32.CR.LK.Gen.cr Log2.F32.CR.CellPoly.GenFma.cr)
+    rungAt (.p 1) (prog Log2.ofLog2fCR Log2.F32.CR.LK.Gen.cr)
       (prog Log2.ofLog2f Log2.F32.P1.Gen.p1),
-    progV Log2.ofLog2fCR Log2.F32.CR.LK.Gen.cr Log2.F32.CR.CellPoly.GenFma.cr]
+    prog Log2.ofLog2fCR Log2.F32.CR.LK.Gen.cr]
   ladderX86 := [
     prog Log2.ofLog2f Log2.F32.P19.Gen.p19,
     prog Log2.ofLog2f Log2.F32.P16.Gen.p16,
     prog Log2.ofLog2f Log2.F32.P6.Gen.p6,
     prog Log2.ofLog2f Log2.F32.P1.Gen.p1,
-    progV Log2.ofLog2fCR Log2.F32.CR.LK.Gen.cr Log2.F32.CR.CellPoly.GenFma.cr]
+    prog Log2.ofLog2fCR Log2.F32.CR.LK.Gen.cr]
   ladderNoFma := [prog Log2.ofLog2f Log2.F32.P19.Gen.p19NoFma,
     prog Log2.ofLog2f Log2.F32.P16.Gen.p16NoFma,
     rungAt (.p 6) (progV Log2.ofLog2f Log2.F32.P1.Gen.p1NoFma Log2.F32.P1.Gen.p1NoFmaSpmd)
@@ -1148,19 +1160,19 @@ def logf : Fam where
     prog Log.ofLogf Log.F32.P19.Gen.p19,
     prog Log.ofLogf Log.F32.P16.Gen.p16,
     prog Log.ofLogf Log.F32.P6.Gen.p6,
-    rungAt (.p 1) (progV Log.ofLogfCR Log.F32.CR.LK.Gen.cr Log.F32.CR.CellPoly.GenFma.cr)
+    rungAt (.p 1) (prog Log.ofLogfCR Log.F32.CR.LK.Gen.cr)
       (prog Log.ofLogf Log.F32.P1.Gen.p1),
-    rungAt (.p 0) (progV Log.ofLogfCR Log.F32.CR.LK.Gen.cr Log.F32.CR.CellPoly.GenFma.cr)
+    rungAt (.p 0) (prog Log.ofLogfCR Log.F32.CR.LK.Gen.cr)
       (prog Log.ofLogf Log.F32.P0.Gen.certified),
-    progV Log.ofLogfCR Log.F32.CR.LK.Gen.cr Log.F32.CR.CellPoly.GenFma.cr]
+    prog Log.ofLogfCR Log.F32.CR.LK.Gen.cr]
   ladderX86 := [
     prog Log.ofLogf Log.F32.P19.Gen.p19,
     prog Log.ofLogf Log.F32.P16.Gen.p16,
     prog Log.ofLogf Log.F32.P6.Gen.p6,
     prog Log.ofLogf Log.F32.P1.Gen.p1,
-    rungAt (.p 0) (progV Log.ofLogfCR Log.F32.CR.LK.Gen.cr Log.F32.CR.CellPoly.GenFma.cr)
+    rungAt (.p 0) (prog Log.ofLogfCR Log.F32.CR.LK.Gen.cr)
       (prog Log.ofLogf Log.F32.P0.Gen.certified),
-    progV Log.ofLogfCR Log.F32.CR.LK.Gen.cr Log.F32.CR.CellPoly.GenFma.cr]
+    prog Log.ofLogfCR Log.F32.CR.LK.Gen.cr]
   ladderNoFma := [prog Log.ofLogf Log.F32.P19.Gen.p19NoFma,
     prog Log.ofLogf Log.F32.P16.Gen.p16NoFma,
     rungAt (.p 6) (progV Log.ofLogf Log.F32.P1.Gen.p1NoFma Log.F32.P1.Gen.p1NoFmaSpmd)
@@ -2151,19 +2163,15 @@ def exp10m1 : Fam where
 def log10 : Fam where
   F := Log10.log10
   ladder := [
-    prog Log10.ofLog10 Log10.F64.P27.Gen.p27,
-    prog Log10.ofLog10 Log10.F64.P4.Gen.p4,
-    prog Log10.ofLog10CR Log10.F64.CR.Gen.cr]
-  ladderX86 := [
-    prog Log10.ofLog10 Log10.F64.P27.Gen.p27,
-    prog Log10.ofLog10 Log10.F64.P4.Gen.p4,
-    rungAt (.p 0) (prog Log10.ofLog10CR Log10.F64.CR.Gen.cr)
-      (prog Log10.ofLog10 Log10.F64.Inst.p0),
+    prog Log10.ofLog10 Log10.F64.P20.Gen.certified,
+    prog Log10.ofLog10 Log10.F64.P2.Gen.certified,
+    prog Log10.ofLog10 Log10.F64.P0.Gen.certified,
     prog Log10.ofLog10CR Log10.F64.CR.Gen.cr]
   ladderNoFma := [prog Log10.ofLog10 Log10.F64.P27.Gen.p27NoFma,
     prog Log10.ofLog10 Log10.F64.P4.Gen.p4NoFma, prog Log10.ofLog10 Log10.F64.Inst.p0NoFma,
     prog Log10.ofLog10CR Log10.F64.Inst.crNoFma]
-  work := [prog Log10.ofLog10CR Log10.F64.CR.Gen.base2]
+  work := [prog Log10.ofLog10CR Log10.F64.CR.Gen.base2, prog Log10.ofLog10 Log10.F64.P27.Gen.p27,
+    prog Log10.ofLog10 Log10.F64.P4.Gen.p4]
 
 def log1p : Fam where
   F := Log1p.log1p
@@ -2204,36 +2212,39 @@ def log10p1 : Fam where
 
 def log2 : Fam where
   F := Log2.log2
-  ladder := [prog Log2.ofLog2 Log2.F64.P26.Gen.p26, prog Log2.ofLog2 Log2.F64.P3.Gen.p3,
-    prog Log2.ofLog2 Log2.F64.P1.Gen.p1, prog Log2.ofLog2 Log2.F64.Inst.p0,
+  ladder := [
+    prog Log2.ofLog2 Log2.F64.P20.Gen.certified,
+    prog Log2.ofLog2 Log2.F64.P2.Gen.certified,
+    prog Log2.ofLog2 Log2.F64.P0.Gen.certified,
+    prog Log2.ofLog2CR Log2.F64.CR.Gen.cr]
+  ladderX86 := [
+    prog Log2.ofLog2 Log2.F64.P20.Gen.certified,
+    prog Log2.ofLog2 Log2.F64.P2.Gen.certified,
+    prog Log2.ofLog2 Log2.F64.P1.Gen.p1,
+    prog Log2.ofLog2 Log2.F64.P0.Gen.certified,
     prog Log2.ofLog2CR Log2.F64.CR.Gen.cr]
   ladderNoFma := List.reduceOption [some (prog Log2.ofLog2 Log2.F64.P26.Gen.p26NoFma),
     some (prog Log2.ofLog2 Log2.F64.P3.Gen.p3NoFma),
     auto Log2.ofLog2 NoFma.forLog2P1 Log2.F64.P1.Gen.p1,
     auto Log2.ofLog2 NoFma.forLog2P0 Log2.F64.Inst.p0,
     auto Log2.ofLog2CR NoFma.forLog2CR Log2.F64.Inst.cr]
-  work := [prog Log2.ofLog2CR Log2.F64.CR.Gen.base2]
+  work := [prog Log2.ofLog2CR Log2.F64.CR.Gen.base2, prog Log2.ofLog2 Log2.F64.P26.Gen.p26,
+    prog Log2.ofLog2 Log2.F64.P3.Gen.p3]
 
 def log : Fam where
   F := Log.log
   ladder := [
-    prog Log.ofLog Log.F64.P26.Gen.p26,
-    prog Log.ofLog Log.F64.P3.Gen.p3,
-    prog Log.ofLog Log.F64.P1.Gen.p1,
-    prog Log.ofLogCR Log.F64.CR.Gen.cr]
-  ladderX86 := [
-    prog Log.ofLog Log.F64.P26.Gen.p26,
-    prog Log.ofLog Log.F64.P3.Gen.p3,
-    prog Log.ofLog Log.F64.P1.Gen.p1,
-    rungAt (.p 0) (prog Log.ofLogCR Log.F64.CR.Gen.cr)
-      (prog Log.ofLog Log.F64.Inst.p0),
+    prog Log.ofLog Log.F64.P20.Gen.certified,
+    prog Log.ofLog Log.F64.P2.Gen.certified,
+    prog Log.ofLog Log.F64.P0.Gen.certified,
     prog Log.ofLogCR Log.F64.CR.Gen.cr]
   ladderNoFma := List.reduceOption [some (prog Log.ofLog Log.F64.P26.Gen.p26NoFma),
     some (prog Log.ofLog Log.F64.P3.Gen.p3NoFma),
     auto Log.ofLog NoFma.forLogP1 Log.F64.P1.Gen.p1,
     auto Log.ofLog NoFma.forLogP0 Log.F64.Inst.p0,
     auto Log.ofLogCR NoFma.forLogCR Log.F64.Inst.cr]
-  work := [prog Log.ofLogCR Log.F64.CR.Gen.base2]
+  work := [prog Log.ofLogCR Log.F64.CR.Gen.base2, prog Log.ofLog Log.F64.P26.Gen.p26,
+    prog Log.ofLog Log.F64.P3.Gen.p3, prog Log.ofLog Log.F64.P1.Gen.p1]
 
 /-- `cr` with FMA fuses the sum and tests the root alone; the FMA-free `cr`, which gives the same
 bits,
@@ -2540,9 +2551,9 @@ def inFams : List InFam :=
    ⟨Exp10m1.exp10m1fIn,
      Exp10m1.ofExp10m1fInCell Exp10m1.F32.IN.Gen.certified Exp10m1.F32.IN.Gen.noFma⟩,
    ⟨Expm1.expm1fIn, Expm1.ofExpm1fInCell Expm1.F32.IN.Gen.certified Expm1.F32.IN.Gen.noFma⟩,
-   ⟨Log2.log2fIn, Log2.ofLog2fInCell Log2.F32.IN.Gen.certified⟩,
-   ⟨Log.logfIn, Log.ofLogfInCell Log.F32.IN.Gen.certified⟩,
-   ⟨Log10.log10fIn, Log10.ofLog10fInCell Log10.F32.IN.Gen.certified Log10.F32.IN.Gen.inNoFma⟩,
+   ⟨Log2.log2fIn, Log2.ofLog2fInCell Log2.F32.IN.Gen.certified Log2.F32.IN.Inst.inNoFma⟩,
+   ⟨Log.logfIn, Log.ofLogfInCell Log.F32.IN.Gen.certified Log.F32.IN.Inst.inNoFma⟩,
+   ⟨Log10.log10fIn, Log10.ofLog10fInCell Log10.F32.IN.Gen.certified Log10.F32.IN.Inst.inNoFma⟩,
    ⟨Log10p1.log10p1fIn, Log10p1.ofLog10p1fInCell Log10p1.F32.IN.Gen.certified⟩,
    ⟨Log1p.log1pfIn, Log1p.ofLog1pfInCell Log1p.F32.IN.Gen.certified⟩,
    ⟨Log2p1.log2p1fIn, Log2p1.ofLog2p1fInCell Log2p1.F32.IN.Gen.certified Log2p1.F32.IN.Gen.inNoFma⟩,
@@ -2586,8 +2597,8 @@ def inFams : List InFam :=
    ⟨Rsqrt.rsqrtfIn, Rsqrt.ofRsqrtfIn Rsqrt.F32.IN.Gen.certified⟩,
    ⟨Exp2.exp2In, Exp2.ofExp2In Exp2.F64.IN.Gen.certified Exp2.F64.IN.NoFma.certified⟩,
    ⟨Exp.expIn, Exp.ofExpIn Exp.F64.IN.Gen.certified Exp.F64.IN.NoFma.certified⟩,
-   ⟨Log2.log2In, Log2.ofLog2In Log2.F64.IN.Gen.certified Log2.F64.IN.Gen.inNoFma⟩,
-   ⟨Log.logIn, Log.ofLogIn Log.F64.IN.Gen.certified Log.F64.IN.Gen.inNoFma⟩,
+   ⟨Log2.log2In, Log2.ofLog2In Log2.F64.IN.Gen.certified Log2.F64.IN.Inst.inNoFma⟩,
+   ⟨Log.logIn, Log.ofLogIn Log.F64.IN.Gen.certified Log.F64.IN.Inst.inNoFma⟩,
    ⟨Sinh.coshIn, Sinh.ofCoshIn Sinh.F64.IN.Inst.cosh_in Sinh.F64.IN.Inst.cosh_inNoFma⟩,
    ⟨Sinh.sinhIn, Sinh.ofSinhIn Sinh.F64.IN.Inst.sinh_in Sinh.F64.IN.Inst.sinh_inNoFma⟩,
    ⟨Sinh.tanhIn, Sinh.ofTanhIn Sinh.F64.IN.Inst.tanh_in Sinh.F64.IN.Inst.tanh_inNoFma⟩,
@@ -2618,7 +2629,7 @@ def inFams : List InFam :=
    ⟨Expm1.expm1In, Expm1.ofExpm1In Expm1.F64.IN.Gen.certified Expm1.F64.IN.Gen.inNoFma⟩,
    ⟨Exp10m1.exp10m1In,
      Exp10m1.ofExp10m1In Exp10m1.F64.IN.Gen.certified Exp10m1.F64.IN.Gen.inNoFma⟩,
-   ⟨Log10.log10In, Log10.ofLog10In Log10.F64.IN.Gen.certified Log10.F64.IN.Gen.inNoFma⟩,
+   ⟨Log10.log10In, Log10.ofLog10In Log10.F64.IN.Gen.certified Log10.F64.IN.Inst.inNoFma⟩,
    ⟨Log1p.log1pIn, Log1p.ofLog1pIn Log1p.F64.IN.Inst.log1p_in Log1p.F64.IN.Inst.log1p_inNoFma⟩,
    ⟨Log2p1.log2p1In, Log2p1.ofLog2p1In Log2p1.F64.IN.Gen.certified Log2p1.F64.IN.Gen.noFma⟩,
    ⟨Log10p1.log10p1In,
@@ -2700,10 +2711,10 @@ def dirs64 : List Dir64 :=
      Exp.ofExpIn Exp.F64.IN.Gen.certified Exp.F64.IN.NoFma.certified,
      fun _ h x hx _ => by rw [Erased.out_mk]; exact h.1 x hx⟩,
    ⟨"log2", .mk (Real.logb 2), (0 < ·), Log2.log2In,
-     Log2.ofLog2In Log2.F64.IN.Gen.certified Log2.F64.IN.Gen.inNoFma,
+     Log2.ofLog2In Log2.F64.IN.Gen.certified Log2.F64.IN.Inst.inNoFma,
      fun _ h x hx hd => by rw [Erased.out_mk]; exact h.1 x hx hd⟩,
    ⟨"log", .mk Real.log, (0 < ·), Log.logIn,
-     Log.ofLogIn Log.F64.IN.Gen.certified Log.F64.IN.Gen.inNoFma,
+     Log.ofLogIn Log.F64.IN.Gen.certified Log.F64.IN.Inst.inNoFma,
      fun _ h x hx hd => by rw [Erased.out_mk]; exact h.1 x hx hd⟩,
    ⟨"atan", .mk Real.arctan, fun _ => True, Atan.atanIn,
      Atan.ofAtanIn Atan.F64.IN.NearInst.atan_in Atan.F64.IN.Inst.atan_inNoFma,
@@ -2754,7 +2765,7 @@ def dirs64 : List Dir64 :=
      Exp10m1.ofExp10m1In Exp10m1.F64.IN.Gen.certified Exp10m1.F64.IN.Gen.inNoFma,
      fun _ h x hx _ => by rw [Erased.out_mk]; exact h.1 x hx⟩,
    ⟨"log10", .mk (Real.logb 10), (0 < ·), Log10.log10In,
-     Log10.ofLog10In Log10.F64.IN.Gen.certified Log10.F64.IN.Gen.inNoFma,
+     Log10.ofLog10In Log10.F64.IN.Gen.certified Log10.F64.IN.Inst.inNoFma,
      fun _ h x hx hd => by rw [Erased.out_mk]; exact h.1 x hx hd⟩,
    ⟨"log1p", .mk (fun v => Real.log (1 + v)), (-1 < ·), Log1p.log1pIn,
      Log1p.ofLog1pIn Log1p.F64.IN.Inst.log1p_in Log1p.F64.IN.Inst.log1p_inNoFma,
@@ -3350,17 +3361,6 @@ def crModes32Spmd : List CRMode32 :=
        rw [Erased.out_mk] at h0 ⊢
        exact (Tan.F32.CR.CellPoly.Gen.spec m).1 x hx fun e => h0 (by rw [e, Real.tan_zero]),
      "Mathri.Tan.F32.CR.CellPoly.Gen.spec"⟩,
-   ⟨Log2.log2f, .mk fun x => Real.logb 2 x, fun x => 0 < x,
-     Log2.ofLog2fCR Log2.F32.CR.CellPoly.GenFma.cr, rfl, fun {m} _ x hx hd _ => by
-       rw [Erased.out_mk]; exact (Log2.F32.CR.CellPoly.GenFma.spec m).1 x hx hd,
-     "Mathri.Log2.F32.CR.CellPoly.GenFma.spec"⟩,
-   ⟨Log.logf, .mk fun x => Real.log x, fun x => 0 < x, Log.ofLogfCR Log.F32.CR.CellPoly.GenFma.cr,
-     rfl, fun {m} _ x hx hd _ => by
-       rw [Erased.out_mk]; exact (Log.F32.CR.CellPoly.GenFma.spec m).1 x hx hd,
-     "Mathri.Log.F32.CR.CellPoly.GenFma.spec"⟩,
-   ⟨Log10.log10f, .mk (Real.logb 10), (0 < ·), Log10.ofLog10fCR Log10.F32.CR.GenFma.cr, rfl,
-     fun {m} _ x hx hd _ => by rw [Erased.out_mk]; exact (Log10.F32.CR.GenFma.spec m).1 x hx hd,
-     "Mathri.Log10.F32.CR.GenFma.spec"⟩,
    ⟨Log1p.log1pf, .mk fun v => Real.log (1 + v), (-1 < ·),
      Log1p.ofLog1pfCR Log1p.F32.CR.Gen.log1pf_cr, rfl, fun {m} _ x hx hd h0 => by
        rw [Erased.out_mk] at h0 ⊢
@@ -3448,12 +3448,12 @@ def crModes32SpmdNoFma : List CRMode32 :=
 them without the rounding-mode guard. -/
 def anyModesIn : List AnyModeIn :=
   [Exp2.F32.IN.GenTab.any, Exp2.F32.IN.NoFma.any, Exp.F32.IN.GenTab.any, Exp.F32.IN.NoFma.any,
-   Log2.F32.IN.Gen.any, Log.F32.IN.Gen.any,
+   Log2.F32.IN.Gen.any, Log2.F32.IN.Inst.anyNoFma, Log.F32.IN.Gen.any, Log.F32.IN.Inst.anyNoFma,
    Expm1.F32.IN.Gen.any, Expm1.F32.IN.Gen.anyNoFma,
    Exp10m1.F32.IN.Gen.any, Exp10m1.F32.IN.Gen.anyNoFma,
    Exp2m1.F32.IN.Gen.any, Exp2m1.F32.IN.Gen.anyNoFma,
    Exp10.F32.IN.GenTab.any, Exp10.F32.IN.NoFma.any,
-   Log10.F32.IN.Gen.any, Log10.F32.IN.Gen.anyNoFma,
+   Log10.F32.IN.Gen.any, Log10.F32.IN.Inst.anyNoFma,
    Log10p1.F32.IN.Gen.any,
    Log1p.F32.IN.Gen.any,
    Log2p1.F32.IN.Gen.any, Log2p1.F32.IN.Gen.anyNoFma,
@@ -4857,10 +4857,12 @@ def altModes64 : List AltMode64 :=
     Exp.F64.AnyMode.Inst.p49, Exp10.F64.AnyMode.Inst.p49, Exp.F64.AnyMode.Inst.p0,
     Exp.F64.AnyMode.Inst.p1, Exp.F64.AnyMode.Inst.p9, Exp10.F64.AnyMode.Inst.p0,
     Exp10.F64.AnyMode.Inst.p1,
-    Log2.F64.AnyMode.Inst.p0, Log2.F64.AnyMode.Inst.p1, Log2.F64.AnyMode.Inst.p3,
-    Log2.F64.AnyMode.Inst.p26, Log.F64.AnyMode.Inst.p0, Log.F64.AnyMode.Inst.p1,
-    Log.F64.AnyMode.Inst.p3, Log.F64.AnyMode.Inst.p26, Log10.F64.AnyMode.Inst.p0,
-    Log10.F64.AnyMode.Inst.p4, Log10.F64.AnyMode.Inst.p27,
+    Log2.F64.AnyMode.Inst.p0, Log2.F64.AnyMode.Inst.p1, Log2.F64.AnyMode.Inst.p2,
+    Log2.F64.AnyMode.Inst.p3, Log2.F64.AnyMode.Inst.p20, Log2.F64.AnyMode.Inst.p26,
+    Log.F64.AnyMode.Inst.p0, Log.F64.AnyMode.Inst.p1, Log.F64.AnyMode.Inst.p2,
+    Log.F64.AnyMode.Inst.p3, Log.F64.AnyMode.Inst.p20, Log.F64.AnyMode.Inst.p26,
+    Log10.F64.AnyMode.Inst.p0, Log10.F64.AnyMode.Inst.p2, Log10.F64.AnyMode.Inst.p4,
+    Log10.F64.AnyMode.Inst.p20, Log10.F64.AnyMode.Inst.p27,
     Sinh.F64.AnyMode.Inst.cosh_p0, Sinh.F64.AnyMode.Inst.sinh_p0,
     Sinh.F64.AnyMode.TanhInst.tanh_p0, Sinh.F64.AnyMode.TanhInst.tanh_p2,
     Asinh.F64.AnyMode.AtanhInst.atanh_p0, Asinh.F64.AnyMode.AtanhInst.atanh_p1,

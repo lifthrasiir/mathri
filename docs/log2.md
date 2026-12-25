@@ -26,6 +26,23 @@ On an Apple M4, measured as in [timings.md](timings.md) on `|x|` for the `|x| �
 | `mathri_log2_in_x4` | 123 / 16.5<br>(142 / 21.6) | 206 / 51.8<br>(222 / 56.7) | 206 / 51.5<br>(223 / 56.7) | 206 / 51.6<br>(223 / 56.6) |
 | `mathri_log2_in_x8` | 152 / 15.2<br>(191 / 19.9) | 254 / 31.6<br>(294 / 35.9) | 254 / 31.6<br>(293 / 35.8) | 254 / 31.7<br>(293 / 35.9) |
 
+The M4 cells of `mathri_log2_p0`, the names above it and `_in`, and those of `_cr` in the directed modes, with FMA were taken before [the programs they now run](#with-fma-p20-p2-p0-and-in).
+
+## With FMA: `p20`, `p2`, `p0` and `in`
+
+With FMA the public names run `p20`, `p2`, `p1` (on x86 only) and `p0`, and `mathri_log2_in` a fast path, all of [log.md](log.md#the-tiers-and-in-on-the-fast-paths-kernel) with the constants of this base (theorems `Mathri.Log2.F64.P20.Gen.certified`, `P2.Gen.certified`, `P0.Gen.certified`, `IN.Gen.certified`). They replace `p3` and `p26`, now work versions with FMA. What follows in "Programs" is the slow paths, the FMA-free programs and the work versions.
+
+On a cloud machine (Intel Xeon, 2.1 GHz TSC, AVX-512, gcc 13.3 with `-O3 -march=native`; not the M4 of the tables above), by `tests/bench_table.c`, latency / throughput in ns of the public names before and after, in round-to-nearest, the minimum of ten rounds or more, half of them in another link order ([log.md](log.md#the-tiers-and-in-on-the-fast-paths-kernel)):
+
+| | scalar | x2 | x4 | x8 |
+|---|---|---|---|---|
+| `mathri_log2_p20` | 14.1 / 3.32 → 11.3 / 3.05 | 15.9 / 2.20 → 13.3 / 2.01 | 21.5 / 1.67 → 18.9 / 1.52 | 24.5 / 1.48 → 23.6 / 1.33 |
+| `mathri_log2_p3` | 14.0 / 3.34 → 12.7 / 3.10 | 16.0 / 2.20 → 14.6 / 2.02 | 21.8 / 1.66 → 20.3 / 1.56 | 24.5 / 1.48 → 23.8 / 1.40 |
+| `mathri_log2_p1` | 17.2 / 3.74 → 17.4 / 3.86 | 19.0 / 2.66 → 18.9 / 2.70 | 24.5 / 2.02 → 24.4 / 2.04 | 28.4 / 1.85 → 29.0 / 1.88 |
+| `mathri_log2_p0` | 18.6 / 5.09 → 17.0 / 4.33 | 23.9 / 4.68 → 18.0 / 3.15 | 28.0 / 2.96 → 21.9 / 2.20 | 33.3 / 2.34 → 29.8 / 2.04 |
+| `mathri_log2_cr` | 16.8 / 5.51 → 18.1 / 5.64 | 23.5 / 4.21 → 23.8 / 4.21 | 25.2 / 2.83 → 25.8 / 2.85 | 31.5 / 2.31 → 32.5 / 2.38 |
+| `mathri_log2_in` | 31.2 / 12.5 → 18.1 / 6.49 | 36.8 / 10.7 → 20.4 / 5.11 | 41.9 / 6.23 → 23.8 / 3.44 | 53.1 / 4.13 → 31.7 / 2.59 |
+
 ## Programs
 
 Both functions share one reduction and its tables (`Mathri/Log2/F64/Fn.lean`); `mathri_log2_cr`'s fast path then evaluates a long polynomial in double-double, `mathri_log2_p0` a short one. A subnormal `x` is first scaled by 2<sup>52</sup>, exactly; then, on the positive normal `x' = 2^k·z`:
@@ -179,7 +196,7 @@ It rests on `Mathri.TMD.log2_tmd` in [`Mathri/Log2/F64/CR/TMD.lean`](../Mathri/L
 
 ## Interval version
 
-`mathri_log2_in` (`Mathri/Log2/F64/IN/`, theorem `Mathri.Log2.F64.IN.Gen.certified`) returns an enclosure `[lo, hi]` of log2 x with no finite binary64 strictly inside (`Log2Spec64In`). It runs the reduction, the kernel and the accurate path of `mathri_log2_cr` without their last rounding: each returns a binary64 `c` and a word `e` whose sign is that of log2 x - `c`, and the ends are `endsSF(c, e)` (`Mathri/F64/EndsS.lean`), the signed form of `exp2_in`'s `endsF`: `[c, c]` for `e = 0`, otherwise `c` and its neighbour on the side of `e`, stepping the word of a negative `c` the other way.
+`mathri_log2_in` (`Mathri/Log2/F64/IN/`, theorem `Mathri.Log2.F64.IN.Gen.certified`) returns an enclosure `[lo, hi]` of log2 x with no finite binary64 strictly inside (`Log2Spec64In`). With FMA it first tries the fast path of [log.md](log.md#the-tiers-and-in-on-the-fast-paths-kernel); what follows is its slow path (`Mathri.Log2.F64.IN.Inst.full`), the whole program without FMA. That runs the reduction, the kernel and the accurate path of `mathri_log2_cr` without their last rounding: each returns a binary64 `c` and a word `e` whose sign is that of log2 x - `c`, and the ends are `endsSF(c, e)` (`Mathri/F64/EndsS.lean`), the signed form of `exp2_in`'s `endsF`: `[c, c]` for `e = 0`, otherwise `c` and its neighbour on the side of `e`, stepping the word of a negative `c` the other way.
 
     x' a power of two (no fraction bits)  → c = (E + 1) - a = log2 x, e = 0     every step exact
     y = h + l;  d = (h - y) + l                        h - y exact (Sterbenz), d = RN(h + l - y)
