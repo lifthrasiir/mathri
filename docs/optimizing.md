@@ -1,0 +1,41 @@
+# Making `_in` and the `_pN` tiers fast
+
+How the work on speed is organized, and the designs it uses. The rules of `CLAUDE.md` and `DEVELOPING.md` hold throughout.
+
+## Goals
+
+* Every program of every tier, `cr`, `pN` and `in`, scalar and SPMD, with and without FMA, is as fast as we can make it, and is proved in Lean.
+* A `pN` tier is worth having only where it beats every more accurate one, in latency or in throughput. Where none does, design a new program for it, or a tier at another `N`. An accuracy whose program stays dominated leaves the ladder (to `work`) and its public name runs the more accurate program; public names (`abi/exports.txt`) never disappear.
+* `in` must beat `cr` run once in RD plus once in RU, in latency and throughput; the target is within about 20% of one `cr` call.
+* No tables or code sized for a benchmark: tables of a few KB as in the existing programs, no program's C anywhere near 10,000 lines. Shrink those that are (the gamma family).
+* The reference is the Apple M4, whose division and square root are unusually fast against its multiplication: do not trade multiplications for them. On x86-64 no cell may be 10% slower than before, noise excluded.
+* A new IR node only if a change of the printer cannot do it, and only after asking the user.
+
+## The neighbour test (`in`)
+
+`cr`'s fast path ends in a kernel value `V` near the exact `Y`, `|V - Y| ≤ ε·|V|`, and a rounding test. The same `V` gives the interval. With `w` a little less than half a unit of `V`'s binade, taken from its exponent:
+
+    lo = t + fma(t, q, -w);  hi = t + fma(t, q, w)        V = t + t·q
+
+If `lo` and `hi` are neighbours in one binade, `Y` lies strictly between them: no axiom, no integer steps from a rounded value, one predictable branch, and a rejection rate of about `1 - 2w/ulp` (1%), which calls the old `_in` program cold. `Mathri/F64/Nbr.lean` proves it, `Mathri/F64/NbrIR.lean` is the program piece, and `Mathri/Exp/F64/IN/Quick.lean` and `Gen.lean` use it for `exp_in` (1.1 times the time of `exp_cr` on x86-64, where the old program took 1.7). It is for positive results; a signed form accepts by `((bits hi - bits lo + 1) & ~2) | ((bits lo ^ bits hi) >> 52) == 0`. The binary32 form takes the binary64 kernel value `y`, `w` from the exponent of `y` for half a binary32 unit, and `lo = (float)(y - w)`, `hi = (float)(y + w)`.
+
+The directed modes of `_cr` take their result from `_in` (`dirs64`), so they gain as well.
+
+## The `pN` tiers
+
+* `p0` in binary64: `cr`'s first-stage kernel without its rounding test, with the old `p0` (no axiom) cold outside its range (`Mathri/Exp/F64/P0/Fn.lean`, `Mathri/F64/TQ.lean`).
+* `p1`–`p4`: one pass in plain binary64, no compensation but the last addition; an additive reduction with FMA; a table of at most 128–512 entries.
+* Lower tiers (`p9`, `p12`, `p26`, …): a one-step reduction and a polynomial of lower degree, no table where the vectors gather slowly.
+* binary32 `pN`: binary32 arithmetic, which doubles the lanes. Scalar code may keep a binary64 kernel (`rungAt` takes a scalar and an SPMD program apart).
+* Branch-free on the common range, special cases in one cold branch.
+
+## Working on one family
+
+    tools/setup_linux.sh                                       a fresh machine, once (background)
+    LEANW_MAX_GB=13 LEANW_TIMEOUT=7000 tools/leanw.py lake build Mathri.X …      much faster than buildpar.py for a part
+    tools/emit1.py -o x.c --lanes 2,4,8 Mathri.X Mathri.X.certified             the C of one program, no Registry
+
+1. Prototype in C first (`c/prelude.h` has the primitives), against `libmathri.a` built from `c/` with `-DMATHRI_IMPLS=1`: speed on x86-64, errors against MPFR, instruction counts on AArch64 from `clang -target aarch64-linux-gnu -mcpu=apple-m4 -S` or `llvm-mca`. Prove only what wins.
+2. Prove it, print it with `emit1.py`, test the printed C (all inputs in binary32, about 10^7 random and special ones in binary64, every rounding mode), and time it against the program it replaces.
+3. Update the ladders (`Mathri/Registry.lean`), the `AltMode`, `Alt…` and `Dir…` entries keyed on a replaced program, `Mathri.lean` and the family's page in `docs/`.
+
