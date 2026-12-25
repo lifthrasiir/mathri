@@ -71,24 +71,24 @@ def wNT32 : ℕ := 0x8d800000
 
 /-- The check of the row at zero. -/
 def zero32OK (c1 c3 : ℕ) (N n m : ℕ) : Bool :=
-  isFinW32 c1 && isFinW32 c3 && decide (0 < m) && decide (112 / 100 ≤ dq32 c1) &&
-    decide (dq32 c1 ≤ 113 / 100) && decide (|dq32 c3| ≤ 1 / 2) &&
-    decide (erfSmallErr [dq32 c1, dq32 c3] (1 / 1024) N n m ≤ 1 / 2 ^ 25)
+  isFinW32 c1 && isFinW32 c3 && decide (0 < m) && decide (1128 / 1000 ≤ dq32 c1) &&
+    decide (dq32 c1 ≤ 112838 / 100000) && decide (|dq32 c3| ≤ 1 / 2) &&
+    decide (erfSmallErr [dq32 c1, dq32 c3] (1 / 1024) N n m ≤ 103 / 100 / 2 ^ 24)
 
 private theorem mul_abs_le {a b A B : ℝ} (ha : |a| ≤ A) (hb : |b| ≤ B) : |a * b| ≤ A * B := by
   rw [abs_mul]; exact mul_le_mul ha hb (abs_nonneg _) ((abs_nonneg _).trans ha)
 
-private theorem erf_low {x Q e : ℝ} (hQ : 1115 / 1000 ≤ Q) (he : e ≤ 1 / 2 ^ 25)
-    (h : |x * Q - erf x| ≤ e * |x|) : 11 / 10 * |x| ≤ |erf x| := by
+private theorem erf_low {x Q e : ℝ} (hQ : 11275 / 10000 ≤ Q) (he : e ≤ 103 / 100 / 2 ^ 24)
+    (h : |x * Q - erf x| ≤ e * |x|) : 1127 / 1000 * |x| ≤ |erf x| := by
   have h1 := abs_sub_abs_le_abs_sub (x * Q) (erf x)
   rw [abs_mul, abs_of_pos (by linarith only [hQ] : 0 < Q)] at h1
   have h2 := mul_le_mul_of_nonneg_left hQ (abs_nonneg x)
   have h3 := mul_le_mul_of_nonneg_right he (abs_nonneg x)
   linarith only [h1, h2, h3, h, abs_nonneg x]
 
-/-- `4` ulps of `f` hold a relative error of `29/10·2^-24·X`, `|f| ≥ 11/10·X`, and `21/10·2^-150`. -/
-private theorem four_ulp {f X d : ℝ} (hf : 11 / 10 * X ≤ |f|)
-    (hd : d ≤ 29 / 10 * u * X + 21 / 10 * η) : d ≤ 4 * ulp f := by
+/-- `4` ulps of `f` hold a relative error of `33/10·2^-24·X`, `|f| ≥ 1127/1000·X`, and `21/10·2^-150`. -/
+private theorem four_ulp {f X d : ℝ} (hf : 1127 / 1000 * X ≤ |f|)
+    (hd : d ≤ 33 / 10 * u * X + 21 / 10 * η) : d ≤ 4 * ulp f := by
   have u1 := ulp_ge f
   obtain ⟨c, hc, hu, -, -⟩ := ulp_spec f
   have u2 : (2 : ℝ) ^ (-149 : ℤ) ≤ ulp f := by
@@ -161,7 +161,7 @@ theorem quad0_spec {c1 c3 N n m : ℕ} (hok : zero32OK c1 c3 N n m = true) {h : 
   have ea := fma_err fa
   generalize ExecFloat.Binary.fma h C3 T = A at *
   -- `c1·h`
-  have p1 := mul_abs_le (le_refl |val h|) (show |val C1| ≤ 113 / 100 by
+  have p1 := mul_abs_le (le_refl |val h|) (show |val C1| ≤ 112838 / 100000 by
     rw [v1, abs_of_nonneg (by linarith only [b1r])]; exact b1r')
   have fb : Fin32 (ExecFloat.Binary.fma h C1 Z) := fma_fin hf f1 fz (by
     rw [vz, add_zero]; linarith only [p1, h1, hb])
@@ -191,10 +191,10 @@ theorem quad0_spec {c1 c3 N n m : ℕ} (hok : zero32OK c1 c3 N n m = true) {h : 
     have := mul_abs_le p2' p3
     have h2 := mul_le_mul_of_nonneg_left h1 x0.le
     linarith only [this, h2, x0]
-  have hB : |val B| ≤ 114 / 100 * |val h| + η := by
+  have hB : |val B| ≤ 11284 / 10000 * |val h| + η := by
     have := abs_sub_abs_le_abs_sub (val B) (val h * val C1)
     linarith only [this, eb, p1, x0]
-  have hS : |val H2 * val A + val B| ≤ 115 / 100 * |val h| + 2 * η := by
+  have hS : |val H2 * val A + val B| ≤ 11295 / 10000 * |val h| + 2 * η := by
     have t1 := abs_add_le (val H2 * val A) (val B)
     have t2 := abs_sub_abs_le_abs_sub (val H2 * val A) (val h * val h * (val h * val C3))
     linarith only [t1, t2, hP, hP2, hB, x0, hη0]
@@ -206,9 +206,9 @@ theorem quad0_spec {c1 c3 N n m : ℕ} (hok : zero32OK c1 c3 N n m = true) {h : 
   have hq : pv [dq32 c1, dq32 c3] (val h ^ 2) = val C1 + val h * val h * val C3 := by
     simp only [pv_cons, pv_nil]; rw [v1, v3]; ring
   rw [hq] at key
-  have hEr' : ((erfSmallErr [dq32 c1, dq32 c3] (1 / 1024) N n m : ℚ) : ℝ) ≤ 1 / 2 ^ 25 := by
+  have hEr' : ((erfSmallErr [dq32 c1, dq32 c3] (1 / 1024) N n m : ℚ) : ℝ) ≤ 103 / 100 / 2 ^ 24 := by
     push_cast at hEr ⊢; exact hEr
-  have hQ : 1115 / 1000 ≤ val C1 + val h * val h * val C3 := by
+  have hQ : 11275 / 10000 ≤ val C1 + val h * val h * val C3 := by
     have := (abs_le.1 (mul_abs_le p2 (v3 ▸ b3r : |val C3| ≤ 1 / 2))).1
     rw [v1] at *
     linarith only [this, b1r]
@@ -253,7 +253,7 @@ theorem lin0_spec {c1 c3 N n m : ℕ} (hok : zero32OK c1 c3 N n m = true) {h : B
   have x0 : 0 < |val h| := abs_pos.2 h0
   have hη0 : 0 ≤ η := by rw [η_eq]; norm_num
   have hb : (4 : ℝ) ≤ 2 ^ (127 : ℤ) := by rw [two_127]; norm_num
-  have p1 := mul_abs_le (le_refl |val h|) (show |val C1| ≤ 113 / 100 by
+  have p1 := mul_abs_le (le_refl |val h|) (show |val C1| ≤ 112838 / 100000 by
     rw [v1, abs_of_nonneg (by linarith only [b1r])]; exact b1r')
   have fb : Fin32 (ExecFloat.Binary.fma h C1 Z) := fma_fin hf f1 fz (by
     rw [vz, add_zero]; linarith only [p1, h1, hb])
@@ -261,7 +261,7 @@ theorem lin0_spec {c1 c3 N n m : ℕ} (hok : zero32OK c1 c3 N n m = true) {h : B
   rw [vz, add_zero] at eb
   refine ⟨fb, ?_⟩
   generalize ExecFloat.Binary.fma h C1 Z = B at *
-  have hEr' : ((erfSmallErr [dq32 c1, dq32 c3] (1 / 1024) N n m : ℚ) : ℝ) ≤ 1 / 2 ^ 25 := by
+  have hEr' : ((erfSmallErr [dq32 c1, dq32 c3] (1 / 1024) N n m : ℚ) : ℝ) ≤ 103 / 100 / 2 ^ 24 := by
     push_cast at hEr ⊢; exact hEr
   have hq : pv [dq32 c1, dq32 c3] (val h ^ 2) = val C1 + val h ^ 2 * dq32 c3 := by
     simp only [pv_cons, pv_nil]; rw [v1]; ring

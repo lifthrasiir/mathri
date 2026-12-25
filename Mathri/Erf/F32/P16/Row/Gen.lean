@@ -164,7 +164,7 @@ set_option maxRecDepth 100000 in
 theorem row0 : (erffW Data.T).row 2 62#32 = [wNZ32, 0x3f906eba] := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem zero : zero32OK 0x3f906eba 0xbec0753f 5 60 4 = true := by decide +kernel
+theorem zero : zero32OK 0x3f906eba 0xbec0753f 5 60 16 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
 theorem ok : ErffRowOK Data.T Tr.lin 2 (1 / 256) 16 where

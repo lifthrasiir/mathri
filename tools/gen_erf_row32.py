@@ -161,7 +161,7 @@ set_option maxRecDepth 100000 in
 theorem row0 : {W}.row {deg + 1} 62#32 = [{z}] := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem zero : zero32OK 0x{w[1]:08x} 0x{w[3]:08x} 5 60 4 = true := by decide +kernel
+theorem zero : zero32OK 0x{w[1]:08x} 0x{w[3]:08x} 5 60 16 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
 theorem ok : ErffRowOK Data.T {scheme} {deg + 1} {r} {tier} where
