@@ -25,10 +25,10 @@ On an Apple M4, `|x| ≤ π/2`, measured as in [timings.md](timings.md), latency
 | `mathri_expf_p20_x4` | 13.2 / 1.3<br>(15.6 / 1.3) | 49.5 / 4.2<br>(59.4 / 5.0) | 50.1 / 4.1<br>(59.3 / 5.0) | 49.9 / 4.2<br>(59.3 / 5.0) |
 | `mathri_expf_p20_x8` | 38.9 / 1.8<br>(40.6 / 1.8) | 93.5 / 5.3<br>(102 / 5.7) | 93.5 / 5.3<br>(102 / 5.7) | 93.4 / 5.3<br>(102 / 5.7) |
 | `mathri_expf_p20_x16` | 45.3 / 1.5<br>(47.3 / 1.5) | 111 / 4.8<br>(132 / 5.4) | 111 / 4.8<br>(132 / 5.4) | 111 / 4.8<br>(132 / 5.4) |
-| `mathri_expf_in` | 75.2 / 9.4<br>(75.0 / 9.4) | 75.1 / 9.5<br>(75.2 / 9.4) | 75.1 / 9.4<br>(75.1 / 9.4) | 75.6 / 9.5<br>(75.3 / 9.4) |
-| `mathri_expf_in_x4` | 88.0 / 9.8<br>(87.9 / 9.8) | 88.1 / 9.8<br>(87.5 / 9.8) | 87.5 / 9.8<br>(87.5 / 9.8) | 87.8 / 9.8<br>(87.5 / 9.8) |
-| `mathri_expf_in_x8` | 129 / 9.1<br>(128 / 9.1) | 128 / 9.0<br>(129 / 9.1) | 130 / 9.0<br>(128 / 9.1) | 128 / 9.0<br>(128 / 9.0) |
-| `mathri_expf_in_x16` | 164 / 9.1<br>(164 / 9.2) | 164 / 9.0<br>(166 / 9.0) | 163 / 9.0<br>(164 / 9.0) | 164 / 9.0<br>(164 / 9.1) |
+| `mathri_expf_in` | 75.2 / 9.4<br>(75.1 / 9.5) | 75.1 / 9.4<br>(75.7 / 9.5) | 75.2 / 9.5<br>(75.2 / 9.5) | 75.2 / 9.5<br>(75.2 / 9.5) |
+| `mathri_expf_in_x4` | 88.1 / 9.8<br>(87.8 / 9.8) | 87.6 / 9.8<br>(88.6 / 9.8) | 88.1 / 9.8<br>(87.9 / 9.8) | 89.1 / 9.9<br>(88.6 / 9.8) |
+| `mathri_expf_in_x8` | 129 / 9.0<br>(128 / 9.0) | 128 / 9.0<br>(128 / 9.0) | 128 / 9.0<br>(128 / 9.0) | 128 / 9.0<br>(128 / 9.0) |
+| `mathri_expf_in_x16` | 167 / 9.0<br>(164 / 9.2) | 166 / 9.1<br>(164 / 9.0) | 167 / 9.3<br>(164 / 8.9) | 166 / 9.3<br>(164 / 9.0) |
 
 `mathri_expf_cr` is the one-polynomial program of [Correct rounding](#correct-rounding); the previous program, the kernel below with two exceptions, took 55.4 / 11.0 in round-to-nearest and about 187 / 188 in the directed modes, through the interval version.
 
