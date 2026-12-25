@@ -293,10 +293,18 @@ theorem lgfChainPIR_nofail (nf : Bool) {Γ : List Ty} (x r : Exp Γ .f64) :
       (by simp [Exp.hasFail, absD_nofail])
   simp [lgfChainPIR, Exp.hasFail, b]
 
+/-- The first `n` slots of the chain of `n ≤ 0`, context `[r, x]`. -/
+def lgChainNPreB (nf : Bool) (n : ℕ) : Exp [.f64, .f64] ddT :=
+  chainIR nf lgSlotNIR (.tcons (absD (.sub64 (v# 1) (v# 0))) (.tcons (.f64 0) .tnil)) (List.range n)
+
+/-- The chain of `n ≤ 0`. Without FMA its first 8 slots are a C function of their own
+(`Mathri.Emit.Vec.isFramed`): all 17 take a stack frame past a page on 8 lanes. -/
 def lgChainNB (nf : Bool) : Exp [.f64, .f64] ddT :=
   .note (.rem "Product |t| |x| |x + 1|... of the recurrence; a factor out of range is 1.") <|
-  chainIR nf lgSlotNIR (.tcons (absD (.sub64 (v# 1) (v# 0))) (.tcons (.f64 0) .tnil)) (List.range
-      17)
+  if nf then
+    chainIR nf lgSlotNIR (.call (ps := [.f64, .f64]) "gam64_lg_chainn_frame_nofma" .dontCare
+      (lgChainNPreB nf 8) (.tcons (v# 1) (.tcons (v# 0) .tnil))) ((List.range 17).drop 8)
+  else lgChainNPreB nf 17
 
 def lgfChainNIR (nf : Bool) {Γ : List Ty} (x r : Exp Γ .f64) : Exp Γ ddT :=
   .call (ps := [.f64, .f64]) (params := ["x", "r"]) (nm nf "gam64_lg_chainn") .hot (lgChainNB nf)
@@ -305,9 +313,15 @@ def lgfChainNIR (nf : Bool) {Γ : List Ty} (x r : Exp Γ .f64) : Exp Γ ddT :=
 
 theorem lgfChainNIR_nofail (nf : Bool) {Γ : List Ty} (x r : Exp Γ .f64) :
     (lgfChainNIR nf x r).hasFail = (x.hasFail || r.hasFail) := by
-  have b : (lgChainNB nf).hasFail = false :=
+  have p (n : ℕ) : (lgChainNPreB nf n).hasFail = false :=
     chainIR_nofail nf _ (fun _ => by simp [lgSlotNIR, Exp.hasFail, absD_nofail]) _ _
       (by simp [Exp.hasFail, absD_nofail])
+  have b : (lgChainNB nf).hasFail = false := by
+    unfold lgChainNB
+    split_ifs
+    · exact chainIR_nofail nf _ (fun _ => by simp [lgSlotNIR, Exp.hasFail, absD_nofail]) _ _
+        (by simp [Exp.hasFail, p])
+    · exact p 17
   simp [lgfChainNIR, Exp.hasFail, b]
 
 theorem lgfChainPIR'_eval (nf : Bool) {Γ : List Ty} (x r : Exp Γ .f64) (pool : Nat → Binary32)
@@ -324,6 +338,16 @@ theorem lgfChainPIR'_eval (nf : Bool) {Γ : List Ty} (x r : Exp Γ .f64) (pool :
       ev_table, ev_lt, ev_ult, ev_eq, ev_expect, ev_bconst, ev_ite, ev_let, ev_note, ev_un2, ev_un3,
       ev_tcons, ev_tnil, Prod.mk.eta, fw_def, pr])
 
+private theorem lgChainNPreB_eval (nf : Bool) (n : ℕ) (pool : Nat → Binary32) (r x : Binary64) :
+    (lgChainNPreB nf n).evalP pool (.cons r (.cons x .nil)) =
+      pr (Mathri.Tgamma.ddChain nf (ExecFloat.Binary.abs (x - r), fw 0)
+        ((List.range n).map (lgSlotN x r))) :=
+  chainIR_eval nf _ pool _ _ (slotN_eval pool r x) _ _
+    (ExecFloat.Binary.abs (x - r), fw 0) (by simp only [absD_eval, ev_var, get0, getS, ev_f64,
+      ev_word, ev_neg, ev_add, ev_sub, ev_mul, ev_div, ev_bits, ev_ofBits, ev_and, ev_iadd,
+      ev_shr, ev_trunc, ev_table, ev_lt, ev_ult, ev_eq, ev_expect, ev_bconst, ev_ite, ev_let,
+      ev_note, ev_un2, ev_un3, ev_tcons, ev_tnil, Prod.mk.eta, fw_def, pr])
+
 theorem lgfChainNIR'_eval (nf : Bool) {Γ : List Ty} (x r : Exp Γ .f64) (pool : Nat → Binary32)
     (ρ : Env Γ) : (lgfChainNIR nf x r).evalP pool ρ =
       pr (Mathri.Tgamma.ddChain nf
@@ -333,11 +357,14 @@ theorem lgfChainNIR'_eval (nf : Bool) {Γ : List Ty} (x r : Exp Γ .f64) (pool :
   rw [ev_call2]
   generalize x.evalP pool ρ = vx
   generalize r.evalP pool ρ = vr
-  exact chainIR_eval nf _ pool _ _ (slotN_eval pool vr vx) _ _
-    (ExecFloat.Binary.abs (vx - vr), fw 0) (by simp only [absD_eval, ev_var, get0, getS, ev_f64,
-      ev_word, ev_neg, ev_add, ev_sub, ev_mul, ev_div, ev_bits, ev_ofBits, ev_and, ev_iadd,
-      ev_shr, ev_trunc, ev_table, ev_lt, ev_ult, ev_eq, ev_expect, ev_bconst, ev_ite, ev_let,
-      ev_note, ev_un2, ev_un3, ev_tcons, ev_tnil, Prod.mk.eta, fw_def, pr])
+  unfold lgChainNB
+  split_ifs
+  · rw [show List.range 17 = List.range 8 ++ (List.range 17).drop 8 from rfl, List.map_append,
+      Mathri.Tgamma.ddChain_append]
+    refine chainIR_eval nf _ pool _ _ (slotN_eval pool vr vx) _ _ _ ?_
+    rw [ev_call2]
+    exact lgChainNPreB_eval nf 8 pool vr vx
+  · exact lgChainNPreB_eval nf 17 pool vr vx
 
 /-- The chain of `n ≥ 2` (`n = round(x)`): `x - 1`, and the slots from `n = 3` on. -/
 def lgfPosIR (nf : Bool) {Γ : List Ty} (x n : Exp Γ .f64) : Exp Γ ddT :=

@@ -24,6 +24,11 @@ noncomputable def ddChain (nf : Bool) : Binary64 × Binary64 → List Binary64 �
   | p, [] => p
   | p, f :: fs => ddChain nf (ddMD nf p.1 p.2 f) fs
 
+theorem ddChain_append (nf : Bool) : ∀ (fs gs : List Binary64) (p : Binary64 × Binary64),
+    ddChain nf p (fs ++ gs) = ddChain nf (ddChain nf p fs) gs
+  | [], _, _ => rfl
+  | f :: fs, gs, p => ddChain_append nf fs gs (ddMD nf p.1 p.2 f)
+
 /-- `|h|` within a factor `2` of `|V|`. -/
 theorem ddr_h {h l : Binary64} {V ε c : ℝ} (hd : DDR h l V ε c) (hε : ε ≤ 1 / 2 ^ 50)
     (hc : c ≤ 1 / 2 ^ 46) : |V| / 2 ≤ |val h| ∧ |val h| ≤ 2 * |V| := by

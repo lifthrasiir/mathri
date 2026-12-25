@@ -50,10 +50,10 @@ Darwin probes with a call to `___chkstk_darwin`. Flat, the values are blended in
 the lanes that are no exception into one mask, from the last exception up (the first takes
 precedence), before `d` runs on the lanes left.
 
-A `dontCare` function with `_frame` in its name (`isFramed`) is printed `MATHRI_NOINLINE`: a binary64 body,
-or a part of one, that a binary32 function runs on its own number of lanes. There a value takes up to
-eight registers, and the function is one of its own to keep the stack frames within a page, which a
-compiler would undo by inlining a function called once.
+A `dontCare` function with `_frame` in its name (`isFramed`) is printed `MATHRI_NOINLINE`: a function split
+off to keep the stack frames within a page, which a compiler would undo by inlining a function called
+once. It is a binary64 body, or a part of one, that a binary32 function runs on its own number of
+lanes, where a value takes up to eight registers, or a part of a long binary64 body.
 -/
 module
 
@@ -76,8 +76,8 @@ def elem : Ty → Except String String
   | .bool => .ok "m"
   | .tup _ => .error "a tuple has no C type: the printer keeps its components apart"
 
-/-- Whether a vector function is never to be inlined, by its name: the binary64 bodies, and their parts,
-that binary32 functions run on up to 16 lanes. -/
+/-- Whether a vector function is never to be inlined, by its name: one split off to keep the stack
+frames within a page. -/
 def isFramed (name : String) : Bool := (name.splitOn "_frame").length > 1
 
 /-- The scalar C type of a lane (a mask lane is an `int32_t`, `-1` or `0`). -/

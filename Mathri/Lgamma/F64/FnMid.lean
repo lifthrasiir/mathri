@@ -77,8 +77,51 @@ theorem lgChainNIR_evalP (nf : Bool) (pool : Nat → Binary32) :
       lgChainNIR_evalP nf pool ks, List.map_cons, ddChain, lgFacN, decide_eq_true_eq]
     rfl
 
+/-- The first 8 factors of the chain for `n ≤ 0`, context `[r, x]`. -/
+def lgChainNPreIR (nf : Bool) : Exp [.f64, .f64] (.tup [.f64, .f64]) :=
+  .note (.rem "The first 8 factors of t * x(x + 1)...(x - n - 1), as hi + lo") <|
+  -- [l0, t, r, x]
+  .let_ "t" (.sub64 (v# 1) (v# 0)) <| .let_ "l0" (.f64 0) <|
+    lgChainNIR nf (List.range 8) (.succ .zero) .zero (.succ (.succ .zero))
+      (.succ (.succ (.succ .zero)))
+
+theorem lgChainNPreIR_evalP (nf : Bool) (pool : Nat → Binary32) (r x : Binary64) :
+    (lgChainNPreIR nf).evalP pool (.cons r (.cons x .nil)) =
+      ((ddChain nf (x - r, f64w 0) ((List.range 8).map (lgFacN x r))).1,
+        (ddChain nf (x - r, f64w 0) ((List.range 8).map (lgFacN x r))).2, ()) := by
+  simp only [lgChainNPreIR, Exp.evalP, Env.get, lgChainNIR_evalP]
+
 section
 variable {Γ : List Ty}
+
+/-- The chain for `n ≤ 0` from `t = x - r`, context `[r, x, …]`. Without FMA its first 8 factors are a
+C function of their own (`Mathri.Emit.Vec.isFramed`): all 17 take a stack frame past a page on 8
+lanes. -/
+def lgPiNIR (nf : Bool) : Exp (.f64 :: .f64 :: Γ) (.tup [.f64, .f64]) :=
+  .note (.rem "n <= 0: Pi = t * x(x + 1)...(x - n - 1)") <|
+  if nf then
+    -- [l, h, r, x, …]
+    .unpack (names := ["h", "l"]) (.call (ps := [.f64, .f64]) (params := ["x", "r"])
+      "lgamma_chainn_frame_nofma" .dontCare (lgChainNPreIR nf) (.tcons (v# 1) (.tcons (v# 0) .tnil))) <|
+    lgChainNIR nf ((List.range 17).drop 8) (.succ .zero) .zero (.succ (.succ .zero))
+      (.succ (.succ (.succ .zero)))
+  else
+    -- [l0, t, r, x, …]
+    .let_ "t" (.sub64 (v# 1) (v# 0)) <| .let_ "l0" (.f64 0) <|
+    lgChainNIR nf (List.range 17) (.succ .zero) .zero (.succ (.succ .zero))
+      (.succ (.succ (.succ .zero)))
+
+theorem lgPiNIR_evalP (nf : Bool) (pool : Nat → Binary32) (r x : Binary64) (ρ : Env Γ) :
+    (lgPiNIR (Γ := Γ) nf).evalP pool (.cons r (.cons x ρ)) =
+      ((ddChain nf (x - r, f64w 0) ((List.range 17).map (lgFacN x r))).1,
+        (ddChain nf (x - r, f64w 0) ((List.range 17).map (lgFacN x r))).2, ()) := by
+  unfold lgPiNIR
+  split_ifs
+  · rw [show List.range 17 = List.range 8 ++ (List.range 17).drop 8 from rfl, List.map_append,
+      ddChain_append]
+    simp only [Exp.evalP, Env.get, Env.pushT, List.reverseAux, lgChainNPreIR_evalP, lgChainNIR_evalP]
+    rfl
+  · simp only [Exp.evalP, Env.get, lgChainNIR_evalP]
 
 /-- `lgPi`, context `[x, …]`. -/
 def lgPiIR (nf : Bool) : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
@@ -92,15 +135,11 @@ def lgPiIR (nf : Bool) : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
       .let_ "h0" (.f64 Tgamma.wOne64) <| .let_ "l0" (.f64 0) <|
         lgChainPIR nf (List.range 7) (.succ .zero) .zero (.succ (.succ .zero))
           (.succ (.succ (.succ .zero))))
-    (-- [l0, t, r, x]
-      .note (.rem "n <= 0: Pi = t * x(x + 1)...(x - n - 1)") <|
-      .let_ "t" (.sub64 (v# 1) (v# 0)) <| .let_ "l0" (.f64 0) <|
-        lgChainNIR nf (List.range 17) (.succ .zero) .zero (.succ (.succ .zero))
-          (.succ (.succ (.succ .zero))))
+    (lgPiNIR nf)
 
 theorem lgPiIR_evalP (nf : Bool) (pool : Nat → Binary32) (x : Binary64) (ρ : Env Γ) :
     (lgPiIR (Γ := Γ) nf).evalP pool (.cons x ρ) = ((lgPi nf x).1, (lgPi nf x).2, ()) := by
-  simp only [lgPiIR, Exp.evalP, Env.get, lgChainPIR_evalP, lgChainNIR_evalP]
+  simp only [lgPiIR, Exp.evalP, Env.get, lgChainPIR_evalP, lgPiNIR_evalP]
   unfold lgPi lgPosB tgTt tgR
   simp only [f64w]
   split_ifs <;> rfl
