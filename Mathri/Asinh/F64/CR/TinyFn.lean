@@ -7,6 +7,7 @@ and as small, asks for (`Flag`). No axiom.
 module
 
 public import Mathri.Asinh.F64.Tiny
+import Mathri.Asinh.F64.AtanhCore
 import Mathri.Asinh.F64.CR.AtanhTiny
 import Mathri.Asinh.F64.CR.Tiny
 import Mathri.F64.Bits
