@@ -2,9 +2,7 @@
 The registrations of `logistic`, `log1pexp` (softplus) and `logit` (docs/logistic.md): the binary32
 functions are correctly rounded in every mode, the directed ones by the interval versions
 (`dirs32`). No program has an FMA, so each serves the ladders of both kinds of targets.
-
-`logistic64Fams` has the binary64 functions, within `2^2` ulp. They are not in `logisticEntries`:
-`mathri-emit` asks every family for a `_p0`, which these do not have.
+The binary64 functions are within `2^2` ulp, and their names start there (`minP`).
 -/
 module
 
@@ -31,7 +29,19 @@ def logisticEntries : Entries where
       ladderNoFma := [prog Logistic.ofLog1pexpfCR Logistic.F32.CR.Inst.log1pexpf_cr] },
     { F := Logistic.logitf
       ladder := [prog Logistic.ofLogitfCR Logistic.F32.CR.Inst.logitf_cr]
-      ladderNoFma := [prog Logistic.ofLogitfCR Logistic.F32.CR.Inst.logitf_cr] }]
+      ladderNoFma := [prog Logistic.ofLogitfCR Logistic.F32.CR.Inst.logitf_cr] },
+    { F := Logistic.logistic64
+      ladder := [prog Logistic.ofLogistic Logistic.F64.P2.Inst.logistic_p2]
+      ladderNoFma := [prog Logistic.ofLogistic Logistic.F64.P2.Inst.logistic_p2]
+      minP := 2 },
+    { F := Logistic.log1pexp64
+      ladder := [prog Logistic.ofLog1pexp Logistic.F64.P2.Inst.log1pexp_p2]
+      ladderNoFma := [prog Logistic.ofLog1pexp Logistic.F64.P2.Inst.log1pexp_p2]
+      minP := 2 },
+    { F := Logistic.logit64
+      ladder := [prog Logistic.ofLogit Logistic.F64.P2.Inst.logit_p2]
+      ladderNoFma := [prog Logistic.ofLogit Logistic.F64.P2.Inst.logit_p2]
+      minP := 2 }]
   inFams := [
     ⟨Logistic.logisticfIn, Logistic.ofLogisticfIn Logistic.F32.IN.Inst.logisticf_in⟩,
     ⟨Logistic.log1pexpfIn, Logistic.ofLog1pexpfIn Logistic.F32.IN.Inst.log1pexpf_in⟩,
@@ -46,17 +56,5 @@ def logisticEntries : Entries where
     ⟨"logitf", .mk Logistic.logit, fun v => 0 < v ∧ v < 1, Logistic.logitfIn,
       Logistic.ofLogitfIn Logistic.F32.IN.Inst.logitf_in,
       fun _ h x hx hd => by rw [Erased.out_mk]; exact h.1 x hx hd⟩]
-
-/-- The binary64 families, for a printer that takes a family without a `_p0`. -/
-def logistic64Fams : List Fam := [
-  { F := Logistic.logistic64
-    ladder := [prog Logistic.ofLogistic Logistic.F64.P2.Inst.logistic_p2]
-    ladderNoFma := [prog Logistic.ofLogistic Logistic.F64.P2.Inst.logistic_p2] },
-  { F := Logistic.log1pexp64
-    ladder := [prog Logistic.ofLog1pexp Logistic.F64.P2.Inst.log1pexp_p2]
-    ladderNoFma := [prog Logistic.ofLog1pexp Logistic.F64.P2.Inst.log1pexp_p2] },
-  { F := Logistic.logit64
-    ladder := [prog Logistic.ofLogit Logistic.F64.P2.Inst.logit_p2]
-    ladderNoFma := [prog Logistic.ofLogit Logistic.F64.P2.Inst.logit_p2] }]
 
 end Mathri.Registry
