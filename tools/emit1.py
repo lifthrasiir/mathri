@@ -41,8 +41,8 @@ def main():
            '  s : String → F → Funs → Except String (Printed × Funs)',
            '  v : String → Nat → F → Funs → Except String (Printed × Funs)']
     for k, f in KINDS.items():
-        src += [f'instance : P {k} := ⟨fun n f => {f} {{ f with name := n }}, '
-                f'fun n L f => Vec.{f} L {{ f with name := n }}⟩']
+        src += [f'instance : P {k} := ⟨fun n f fs => {f} {{ f with name := n }} fs, '
+                f'fun n L f fs => Vec.{f} L {{ f with name := n }} fs⟩']
     src += ['class N (F : Type) where nm : F → String'] + [f'instance : N {k} := ⟨(·.name)⟩' for k in KINDS]
     src += ['def go {F : Type} [P F] [N F] (f : F) (fs : Funs) : IO Funs := do',
             f'  let n := "{a.prefix}" ++ ((N.nm f).drop 7).toString',
@@ -65,7 +65,8 @@ def main():
     Path(t.name).unlink()
     if r.returncode or 'error' in r.stdout[:400]:
         sys.exit(r.stdout[-4000:] + r.stderr)
-    text = '#include "internal.h"\n\n' + r.stdout
+    # the library's tables are declared in internal.h: these are copies, under names of their own
+    text = '#include "internal.h"\n\n' + r.stdout.replace('mathri_tab_', a.prefix + 'tab_')
     if a.out:
         Path(a.out).write_text(text)
     else:
