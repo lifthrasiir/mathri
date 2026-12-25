@@ -178,8 +178,10 @@ private theorem hardZ_ne {hard : List (ℕ × ℕ × ℕ)} {n : ℕ}
 /-- The body of the cold function on `[ux]`, for exceptions `Z` and an accurate path `acc` on
 `[ux, ax, ux]`. -/
 def accInG (Z : List (ℕ × ℕ)) (acc : Exp [.u64, .u64, .u64] .f64) : Exp [.u64] .f64 :=
-  .let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
-    (excIR (.and (v# 1) (.word 0x8000000000000000#64)) Z (.let_ (v# 1) acc))
+  .note (.rem "Accurate path on the word ux of x. First the listed hard cases, matched on \
+      |x|\n(result word with the sign of x), else the truncating integer computation") <|
+  .let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
+    (excIR (.and (v# 1) (.word 0x8000000000000000#64)) Z (.let_ "" (v# 1) acc))
 
 set_option maxRecDepth 10000 in
 /-- **The cold function is a strict truncation of `f x`**, for exceptions that are strict

@@ -56,19 +56,23 @@ def l2p5FinIR (nf : Bool) {Γ : List Ty} : Exp (.f64 :: .f64 :: .f64 :: Γ) .f64
 /-- The fast path, on `[x]`, around the kernel `K` on `X`. -/
 def l2p5FastIR (nf : Bool) (K : Exp l2p5Ctx .f64) : Exp [.f64] .f64 :=
   -- [ax, x]
-  .let_ (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))
+  .let_ "ax" (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))
   -- [T, X, ax, x]
-  (.unpack Mathri.Log1p.log1pTIR
+  (.note (.rem "\n1 + x = X + T exactly (X rounded, T the error).") <|
+   .unpack (names := ["X", "T"]) Mathri.Log1p.log1pTIR
   -- [c, T, X, ax, x]
-  (.let_ (.div64 (v# 0) (v# 1))
+  (.let_ "c" (.div64 (v# 0) (v# 1))
   -- [X, c, T, X, ax, x]
-  (.let_ (v# 2)
+  (.let_ "X" (v# 2)
   -- [k, X, c, T, X, ax, x]
-  (.let_ K (l2p5FinIR nf)))))
+  (.note (.rem "log2(1 + x) = log2(X) + log2(1 + c) ~ k + c/log 2, k = the log2 kernel on X.") <|
+   .let_ "k" K (l2p5FinIR nf)))))
 
 /-- `mathri_log2p1_p5`, around the kernel `K` and the program `slow` of the other inputs. -/
 def l2p5Fn (nf : Bool) (K : Exp l2p5Ctx .f64) (slow : Exp [.f64] .f64) (name : String) : Fn1D :=
-  ⟨name, .ite Mathri.Log1p.l1p64TestIR (l2p5FastIR nf K) slow⟩
+  ⟨name,
+    .note (.rem "Fast path: x > -1 and 2^-20 <= |x| < 2^1022; else the faithful function.") <|
+    .ite Mathri.Log1p.l1p64TestIR (l2p5FastIR nf K) slow⟩
 
 private theorem l2p5FinIR_eval (nf : Bool) (pool : Nat → Binary32) {Γ : List Ty}
     (k X c : Binary64) (ρ : Env Γ) :
@@ -84,7 +88,7 @@ theorem l2p5Fn_run (nf : Bool) {K : Exp l2p5Ctx .f64} {Kf : Binary64 → Binary6
   unfold Exp.eval at h0
   have h1 : ∀ pool, (l2p5FastIR nf K).evalP pool (.cons x .nil) = l2p5Fast nf Kf x := by
     intro pool
-    show (Exp.unpack Mathri.Log1p.log1pTIR _).evalP pool (.cons (absW x) (.cons x .nil)) = _
+    show (Exp.unpack Mathri.Log1p.log1pTIR _ _).evalP pool (.cons (absW x) (.cons x .nil)) = _
     simp only [Exp.evalP, Env.get, Env.pushT, List.reverseAux, Mathri.Log1p.log1pTIR_eval, hK,
       l2p5FinIR_eval]
     rfl

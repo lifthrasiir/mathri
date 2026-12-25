@@ -62,8 +62,10 @@ noncomputable def acospifGK (K : BitVec 32 → BitVec 32 → Binary32) (x : Bina
 
 /-- The shell of `atanpif` around a kernel on `[ax, ux, x]`. -/
 def atanpifIR (ker : Exp [.u32, .u32, .f32] .f32) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffff#32))
+  .let_ "ux" (.note
+      (.rem "atan(x)/pi: x/pi below 2^-12, K(|x|)/pi below 2^24, then 1/2; signed; NaN to NaN.")
+      (.bits (v# 0)))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32))
   (.ite (.ult (v# 0) (.word 0x39800000#32))
     (.flag .underflow (v# 2) (.mul (v# 2) (.f32 wInvPi)))
     (.ite (.ult (v# 0) (.word 0x4b800000#32))
@@ -74,8 +76,10 @@ def atanpifIR (ker : Exp [.u32, .u32, .f32] .f32) : Exp [.f32] .f32 :=
 
 /-- The shell of `asinpif`. -/
 def asinpifIR (ker : Exp [.u32, .u32, .f32] .f32) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffff#32))
+  .let_ "ux" (.note
+      (.rem "asin(x)/pi: x/pi below 2^-12, K(|x|)/pi with the sign of x up to 1, else NaN.")
+      (.bits (v# 0)))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32))
   (.ite (.ult (v# 0) (.word 0x39800000#32))
     (.flag .underflow (v# 2) (.mul (v# 2) (.f32 wInvPi)))
     (.ite (.ult (v# 0) (.word 0x3f800001#32))
@@ -84,8 +88,10 @@ def asinpifIR (ker : Exp [.u32, .u32, .f32] .f32) : Exp [.f32] .f32 :=
 
 /-- The shell of `acospif`. -/
 def acospifIR (ker : Exp [.u32, .u32, .f32] .f32) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffff#32))
+  .let_ "ux" (.note
+      (.rem "acos(x)/pi: 1/2 below 2^-26, K(x)/pi up to |x| = 1, else NaN.")
+      (.bits (v# 0)))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32))
   (.ite (.ult (v# 0) (.word 0x32800000#32))
     (.ofBits (.word 0x3f000000#32))
     (.ite (.ult (v# 0) (.word 0x3f800001#32))

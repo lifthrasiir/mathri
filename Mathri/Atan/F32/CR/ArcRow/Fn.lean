@@ -91,38 +91,46 @@ def lastIR (H : Option Nat) {Γ : List Ty} : Exp (.f64 :: .f64 :: .f64 :: Γ) .f
 /-- `p` in a context `[u, M, f, a, j, …]`, `j` the first word of the row. -/
 def polyIR (T : List (BitVec 64)) {Γ : List Ty} :
     Exp (.f64 :: .u64 :: .f64 :: .f64 :: .u32 :: Γ) .f64 :=
-  .let_ (.ofBits64 (.table T (.or (v# 4) (.word 0#32))))
-  (.let_ (.ofBits64 (.table T (.or (v# 5) (.word 1#32))))
-  (.let_ (.ofBits64 (.table T (.or (v# 6) (.word 2#32))))
-  (.let_ (.ofBits64 (.table T (.or (v# 7) (.word 3#32))))
-  (.let_ (.ofBits64 (.table T (.or (v# 8) (.word 4#32))))
-  (.let_ (.ofBits64 (.table T (.or (v# 9) (.word 5#32))))
-  (.let_ (v# 9)
+  .note (.rem "The six coefficients of the row.") <|
+  .let_ "c0" (.ofBits64 (.table "" T (.or (v# 4) (.word 0#32))))
+  (.let_ "c1" (.ofBits64 (.table "" T (.or (v# 5) (.word 1#32))))
+  (.let_ "c2" (.ofBits64 (.table "" T (.or (v# 6) (.word 2#32))))
+  (.let_ "c3" (.ofBits64 (.table "" T (.or (v# 7) (.word 3#32))))
+  (.let_ "c4" (.ofBits64 (.table "" T (.or (v# 8) (.word 4#32))))
+  (.let_ "c5" (.ofBits64 (.table "" T (.or (v# 9) (.word 5#32))))
+  (.let_ "" (v# 9)
   (SL.compile (Γ := .f64 :: .u64 :: .f64 :: .f64 :: .u32 :: Γ) ops 7
     (SL.varIR (SL.after ops 7) 0))))))))
 
 /-- The kernel in a context `[w, aw, …]`. -/
 def kerIR (T : List (BitVec 64)) (H : Option Nat) {Γ : List Ty} : Exp (.u64 :: .u32 :: Γ) .f64 :=
   -- j: the first word of the row; a; f
-  .let_ (.shl (.isub (.shr (v# 1) 19) (.word 1936#32)) 3)
-  (.let_ (.ofBits64 (.and (v# 1) (.word 0x7fffffffffffffff#64)))
-  (.let_ (.sqrt64 (.sub64 (.f64 0x3ff0000000000000) (v# 0)))
+  .note (.rem "j = first word of the row of this cell (16 cells for each binade from 2^-6).
+      a = |x|, f = sqrt(1 - a); 1 - a is exact.") <|
+  .let_ "j" (.shl (.isub (.shr (v# 1) 19) (.word 1936#32)) 3)
+  (.let_ "a" (.ofBits64 (.and (v# 1) (.word 0x7fffffffffffffff#64)))
+  (.let_ "f" (.sqrt64 (.sub64 (.f64 0x3ff0000000000000) (v# 0)))
   -- the mask, u
-  (.let_ (.table T (.or (v# 2) (.word 7#32)))
-  (.let_ (.ofBits64 (.or (.and (v# 4) (v# 0))
+  (.note (.rem "u = x where the mask M is all ones (the first rows), else f with the sign of x
+      (M = sign bit).") <|
+   .let_ "M" (.table "" T (.or (v# 2) (.word 7#32)))
+  (.let_ "u" (.ofBits64 (.or (.and (v# 4) (v# 0))
       (.and (.bits64 (v# 1)) (.xor (v# 0) (.word 0xffffffffffffffff#64)))))
-  (.let_ (polyIR T)
+  (.note (.rem "\np = sum of c_k * a^k; asin(x) is d - u*p, acos(x) is H - d + u*p, with d = D
+      given the sign of x.") <|
+   .let_ "p" (polyIR T)
   -- d
-  (.let_ (.ofBits64 (.or (.table T (.or (v# 5) (.word 6#32)))
+  (.let_ "d" (.ofBits64 (.or (.table "" T (.or (v# 5) (.word 6#32)))
       (.and (v# 6) (.word 0x8000000000000000#64))))
   -- u, p, d on top
-  (.let_ (v# 2) (.let_ (v# 2) (.let_ (v# 2) (lastIR H))))))))))
+  (.let_ "" (v# 2) (.let_ "" (v# 2) (.let_ "" (v# 2) (lastIR H))))))))))
 
 /-- The program in round-to-nearest, on `x`; `slow` is the slow path. -/
 def ir (T : List (BitVec 64)) (H : Option Nat) (slow : Exp [.u32, .f32] .f32) : Exp [.f32] .f32 :=
-  .let_ (.and (.bits (v# 0)) (.word 0x7fffffff#32))
+  .note (.rem "Rows for 2^-6 <= |x| < 1; every other x goes to the slow path.") <|
+  .let_ "aw" (.and (.bits (v# 0)) (.word 0x7fffffff#32))
   (.ite (.expect (.ult (.isub (v# 0) (.word 0x3c800000#32)) (.word 0x03000000#32)) true)
-    (.let_ (.bits64 (.ext (v# 1))) (.rnd (kerIR T H)))
+    (.let_ "w" (.bits64 (.ext (v# 1))) (.rnd (kerIR T H)))
     slow)
 
 private theorem ops_eval (pool : Nat → Binary32) {Γ : List Ty} (ρ : Env (SL.Ctx Γ 7)) :
@@ -152,7 +160,7 @@ private theorem polyIR_eval {T : List (BitVec 64)} (hT : T.length = 1024) {Γ : 
     row_mod hT haw 3 (by norm_num), row_mod hT haw 4 (by norm_num), row_mod hT haw 5 (by norm_num)]
   exact ops_eval _ (Γ := .f64 :: .u64 :: .f64 :: .f64 :: .u32 :: Γ) _
 
-private theorem kerIR_eval {T : List (BitVec 64)} (hT : T.length = 1024) (H : Option Nat)
+theorem kerIR_eval {T : List (BitVec 64)} (hT : T.length = 1024) (H : Option Nat)
     {Γ : List Ty} (w : BitVec 64) (aw : BitVec 32) (ρ : Env Γ)
     (haw : ((aw >>> 19) - 1936#32).toNat < 96) :
     (kerIR T H).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons w (.cons aw ρ)) =

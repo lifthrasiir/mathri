@@ -71,34 +71,39 @@ def midTanhF (E : List (BitVec 64)) (slow : Binary64 → Binary64) : Binary64 �
 /-- The kernel at `|x|` and `-|x|` on `[x]`, then `k` on `[m, M, p, P, a, x]`. -/
 def midPairIR (E : List (BitVec 64)) (k : Exp [.f64, .f64, .f64, .f64, .f64, .f64] .f64) :
     Exp [.f64] .f64 :=
-  .let_ (tqAbsIR (v# 0))
-  (.unpack (midExpIR E wMidH)
-  (.unpack (.let_ (.neg64 (v# 2)) (midExpIR E wMidH)) k))
+  .note (.rem "Second stage, a = |x|: double-double kernels (P, p) ~ e^a/2 and (M, m) ~ e^-a/2") <|
+  .let_ "a" (tqAbsIR (v# 0))
+  (.unpack (names := ["P", "p"]) (midExpIR E wMidH)
+  (.unpack (names := ["M", "m"]) (.let_ "na" (.neg64 (v# 2)) (midExpIR E wMidH)) k))
 
 /-- `C` and `c` on `[m, M, p, P, …]`, then `k` on `[c, C, m, M, p, P, …]`. -/
 def midCIR {Γ : List Ty} (k : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: Γ) .f64) :
     Exp (.f64 :: .f64 :: .f64 :: .f64 :: Γ) .f64 :=
-  .let_ (.add64 (v# 3) (v# 1))
-  (.let_ (.add64 (.sub64 (v# 2) (.sub64 (v# 0) (v# 4))) (.add64 (v# 3) (v# 1))) k)
+  .note (.rem "C + c ~ cosh a = P + M (Fast2Sum: M < P)") <|
+  .let_ "C" (.add64 (v# 3) (v# 1))
+  (.let_ "c" (.add64 (.sub64 (v# 2) (.sub64 (v# 0) (v# 4))) (.add64 (v# 3) (v# 1))) k)
 
 /-- `D` and `d` on `[c, C, m, M, p, P, …]`, then `k` on `[d, D, c, C, m, M, p, P, …]`. -/
 def midDIR {Γ : List Ty}
     (k : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: Γ) .f64) :
     Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: Γ) .f64 :=
-  .let_ (.add64 (v# 5) (.neg64 (v# 3)))
-  (.let_ (.add64 (.sub64 (.neg64 (v# 4)) (.sub64 (v# 0) (v# 6))) (.sub64 (v# 5) (v# 3))) k)
+  .note (.rem "D + d ~ sinh a = P - M") <|
+  .let_ "D" (.add64 (v# 5) (.neg64 (v# 3)))
+  (.let_ "d" (.add64 (.sub64 (.neg64 (v# 4)) (.sub64 (v# 0) (v# 6))) (.sub64 (v# 5) (v# 3))) k)
 
 /-- The test on `[g, T, S, …]`: `S + (T - g)`, handed to `out`, or `slow`. -/
 def midEndIR {Γ : List Ty} (out : Exp (.f64 :: .f64 :: .f64 :: .f64 :: Γ) .f64)
     (slow : Exp (.f64 :: .f64 :: .f64 :: .f64 :: Γ) .f64) : Exp (.f64 :: .f64 :: .f64 :: Γ) .f64 :=
-  .let_ (.add64 (v# 2) (.sub64 (v# 1) (v# 0)))
+  .note (.rem "rounding test on S + T with error bound g; if the two ends differ, the slow path") <|
+  .let_ "lb" (.add64 (v# 2) (.sub64 (v# 1) (v# 0)))
     (.ite (.eq (.bits64 (v# 0)) (.bits64 (.add64 (v# 3) (.add64 (v# 2) (v# 1))))) out slow)
 
 def midSinhFn (E : List (BitVec 64)) (slow : Fn1D) (slowName name : String) : Fn1D :=
   ⟨name, quickShellIR wQuickLoS wQuickHiH
     (midPairIR E (midCIR (midDIR
       -- [d, D, c, C, m, M, p, P, a, x]; S: [S, d, D, …]; T: [T, S, d, …]; g
-      (.let_ (v# 1) (.let_ (v# 1) (.let_ (.mul64 (v# 5) (.f64 wMidG))
+      (.note (.rem "sinh: S = D, T = d, error bound g = C 2^-69; the result takes the sign of x") <|
+      .let_ "" (v# 1) (.let_ "" (v# 1) (.let_ "g" (.mul64 (v# 5) (.f64 wMidG))
         (midEndIR (tqSgnIR (v# 0) (.and (.bits64 (v# 13)) (.word wSgn64)))
           (slow.cold slowName (v# 13)))))))))
     (slow.cold slowName (v# 0))⟩
@@ -107,7 +112,8 @@ def midCoshFn (E : List (BitVec 64)) (slow : Fn1D) (slowName name : String) : Fn
   ⟨name, quickShellIR wQuickLoC wQuickHiH
     (midPairIR E (midCIR
       -- [c, C, m, M, p, P, a, x]; S: [S, c, C, …]; T: [T, S, c, C, …]; g
-      (.let_ (v# 1) (.let_ (v# 1) (.let_ (.mul64 (v# 3) (.f64 wMidG))
+      (.note (.rem "cosh: S = C, T = c, error bound g = C 2^-69") <|
+      .let_ "" (v# 1) (.let_ "" (v# 1) (.let_ "g" (.mul64 (v# 3) (.f64 wMidG))
         (midEndIR (v# 0) (slow.cold slowName (v# 11))))))))
     (slow.cold slowName (v# 0))⟩
 
@@ -115,11 +121,12 @@ def midTanhFn (E : List (BitVec 64)) (slow : Fn1D) (slowName name : String) : Fn
   ⟨name, quickShellIR wQuickLoT wQuickHiT
     (midPairIR E (midCIR (midDIR
       -- [d, D, c, C, m, M, p, P, a, x]; S: [q, d, D, c, C, …]
-      (.let_ (.div64 (v# 1) (v# 3))
+      (.note (.rem "tanh = sinh / cosh: q = D/C, then ql corrects q using both residuals") <|
+      .let_ "q" (.div64 (v# 1) (v# 3))
       -- T: [T, q, d, D, c, C, …]; g
-      (.let_ (.div64 (.add64 (.fma64 (.neg64 (v# 0)) (v# 4) (v# 2)) (.fma64 (.neg64 (v# 0)) (v# 3) (v# 1)))
+      (.let_ "ql" (.div64 (.add64 (.fma64 (.neg64 (v# 0)) (v# 4) (v# 2)) (.fma64 (.neg64 (v# 0)) (v# 3) (v# 1)))
           (.add64 (v# 4) (v# 3)))
-      (.let_ (.f64 wMidG)
+      (.let_ "g" (.f64 wMidG)
         (midEndIR (tqSgnIR (v# 0) (.and (.bits64 (v# 13)) (.word wSgn64)))
           (slow.cold slowName (v# 13)))))))))
     (slow.cold slowName (v# 0))⟩

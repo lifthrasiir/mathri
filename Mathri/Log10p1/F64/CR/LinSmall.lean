@@ -38,8 +38,8 @@ theorem lgpSPre_of {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 53 ≤ |val x|)
 
 /-- The term `k` in 7 limbs from `u^k` and `⌊2^128/k⌋`, shifted by `32q + r = 106k - 96`. -/
 def gLgpST (c : ℕ × ℕ × ℕ) (U : List ℕ) (k q r : ℕ) : Gen (List ℕ) := do
-  let C ← constLimbs (lpSC k) 4
-  let P ← mulLimbs c.1 U C
+  let C ⇐ constLimbs (lpSC k) 4
+  let P ⇐ mulLimbs c.1 U C
   gShr c P q r 7
 
 /-- `A_k < 2^(224 - 26k)`. -/
@@ -85,47 +85,50 @@ private theorem LV_one' {vs : List (BitVec 64)} {i v : ℕ} (h : Has vs i (ow v)
 /-- The accurate path for `2^-53 ≤ |x| < 2^-26` up to its output, from the word `xb` of `x`: `N'`
 and the sign word. -/
 def gLgpSN (xb : ℕ) : Gen (List ℕ × ℕ) := do
-  let c ← gCst
-  let dc ← gDec c xb
-  let c969 ← Gen.emit (.const (ow 969))
-  let s ← Gen.emit (.sub dc.2.1 c969)
-  let p ← gPow2 c s 1
-  let u ← mulLimbs c.1 dc.2.2.2.1 p
-  let u2f ← mulLimbs c.1 u u
+  let c ⇐ Gen.noted "log1p(x) for 2^-53 <= |x| < 2^-26 by its Taylor series in fixed point." gCst
+  let dc ⇐ gDec c xb
+  let c969 ⇐ Gen.noted "u = |x| * 2^106 as an integer." (Gen.emit (.const (ow 969)))
+  let s ⇐ Gen.emit (.sub dc.2.1 c969)
+  let p ⇐ gPow2 c s 1
+  let u ⇐ mulLimbs c.1 dc.2.2.2.1 p
+  let u2f ⇐ Gen.noted "\nPowers u^2 .. u^7." (mulLimbs c.1 u u)
   let u2 := u2f.take 5
-  let u3 ← mulLimbs c.1 u2 u
-  let u4 ← mulLimbs c.1 u2 u2
-  let u5 ← mulLimbs c.1 u4 u
-  let u6f ← mulLimbs c.1 u3 u3
+  let u3 ⇐ mulLimbs c.1 u2 u
+  let u4 ⇐ mulLimbs c.1 u2 u2
+  let u5 ⇐ mulLimbs c.1 u4 u
+  let u6f ⇐ mulLimbs c.1 u3 u3
   let u6 := u6f.take 15
-  let u7 ← mulLimbs c.1 u6 u
-  let K1 ← constLimbs (2 ^ 118) 4
-  let A1 ← mulLimbs c.1 u K1
-  let K2 ← constLimbs (2 ^ 11) 2
-  let A2 ← mulLimbs c.1 u2 K2
-  let A3 ← gLgpST c u3 3 6 30
-  let A4 ← gLgpST c u4 4 10 8
-  let A5 ← gLgpST c u5 5 13 18
-  let A6 ← gLgpST c u6 6 16 28
-  let A7 ← gLgpST c u7 7 20 6
-  let S13 ← gAdd c A1 A3
-  let S57 ← gAdd c A5 A7
-  let P ← gAdd c (S13.take 7) (S57.take 7)
-  let S24 ← gAdd c A2 A4
-  let Q ← gAdd c (S24.take 7) A6
-  let PQ ← gAdd c P Q
-  let d ← Gen.emit (.sub c.2.1 dc.2.2.2.2)
-  let d2 ← Gen.emit (.add d d)
-  let Q2 ← mulLimbs c.1 Q [d2]
-  let N ← gSubSat c (PQ.take 8) (Q2.take 8)
-  let C ← constLimbs iC256 8
-  let NC ← mulLimbs c.1 N C
-  let T ← gShr c NC 8 0 8
+  let u7 ⇐ mulLimbs c.1 u6 u
+  let K1 ⇐ Gen.noted "\nTerms A_k ~ |x|^k / k * 2^224, k = 1..7." (constLimbs (2 ^ 118) 4)
+  let A1 ⇐ mulLimbs c.1 u K1
+  let K2 ⇐ constLimbs (2 ^ 11) 2
+  let A2 ⇐ mulLimbs c.1 u2 K2
+  let A3 ⇐ gLgpST c u3 3 6 30
+  let A4 ⇐ gLgpST c u4 4 10 8
+  let A5 ⇐ gLgpST c u5 5 13 18
+  let A6 ⇐ gLgpST c u6 6 16 28
+  let A7 ⇐ gLgpST c u7 7 20 6
+  let S13 ⇐ Gen.noted "\nP: odd terms, Q: even terms." (gAdd c A1 A3)
+  let S57 ⇐ gAdd c A5 A7
+  let P ⇐ gAdd c (S13.take 7) (S57.take 7)
+  let S24 ⇐ gAdd c A2 A4
+  let Q ⇐ gAdd c (S24.take 7) A6
+  let PQ ⇐ gAdd c P Q
+  let d ⇐ Gen.noted
+    "N = |log1p(x)| * 2^224: P - Q for x > 0 (computed as P + Q - 2Q), P + Q for x < 0."
+    (Gen.emit (.sub c.2.1 dc.2.2.2.2))
+  let d2 ⇐ Gen.emit (.add d d)
+  let Q2 ⇐ mulLimbs c.1 Q [d2]
+  let N ⇐ gSubSat c (PQ.take 8) (Q2.take 8)
+  let C ⇐ Gen.noted "\nTimes 1/ln 10: T = floor(N * floor(2^256 / ln 10) / 2^256)."
+    (constLimbs iC256 8)
+  let NC ⇐ mulLimbs c.1 N C
+  let T ⇐ gShr c NC 8 0 8
   pure (T, dc.2.2.2.2)
 
 /-- The accurate path for `2^-53 ≤ |x| < 2^-26`, from the word `xb` of `x`. -/
 def gLgpS (xb : ℕ) : Gen ℕ := do
-  let r ← gLgpSN xb
+  let r ⇐ Gen.noted "T / 2^224 ~ |log10(1 + x)|, then round with the sign of x." (gLgpSN xb)
   gFixOut r.1 r.2
 
 private theorem lt_add2' {a b n : ℕ} (ha : a < 2 ^ n) (hb : b < 2 ^ n) : a + b < 2 ^ (n + 1) := by
@@ -311,7 +314,7 @@ private theorem gLgpS_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {xb w : ℕ} (h
 
 /-- The accurate path on the input word `inp 0`. -/
 def gLgpSX : Gen ℕ := do
-  let x ← Gen.emit (.inp 0)
+  let x ⇐ Gen.emit (.inp 0)
   gLgpS x
 
 /-- The accurate path for `2^-53 ≤ |x| < 2^-26` as MathriIR, on the word on top of the context. -/
@@ -345,7 +348,8 @@ private theorem lgpSIR_eval (pool : ℕ → FloatLib.Floats.Binary32) {Γ : List
 set_option compiler.extract_closed false in
 /-- The accurate path for `2^-53 ≤ |x| < 2^-26` as the cold C function `log10p1_accurate_small`. -/
 def lgpSCall (Γ : List Ty) : Exp (.u64 :: Γ) .f64 :=
-  .call (ps := [.u64]) "log10p1_accurate_small" .cold (lgpSIR [.u64]) (.tcons (.var .zero) .tnil)
+  .call (ps := [.u64]) (params := ["x"]) "log10p1_accurate_small" .cold (lgpSIR [.u64])
+    (.tcons (.var .zero) .tnil)
 
 /-- What `lgpSCall` computes, as a function of the word. -/
 def lgpSF (w : BitVec 64) : Binary64 :=

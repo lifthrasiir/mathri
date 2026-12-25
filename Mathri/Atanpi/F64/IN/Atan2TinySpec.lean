@@ -1,5 +1,7 @@
 /-
-**The tiny branch of the binary64 `atan2pi_in` encloses strictly** (`a2pTinyIn_enclX`): on finite
+**The tiny branch of the binary64 `atan2pi_in` encloses strictly** (`a2pTinyIn_enclX`): where the
+fast branch decides, by `Mathri.Atanpi.a2pFix_btw`, with no axiom; its accurate path
+(`a2pTinyInAcc_enclX`) on finite
 `0 < a`, `b ≥ 2^-967`, `Q = a/b ≤ 2^-55`, where no binary64 lies within `2^-224·f` of
 `f = arctan(Q)/π` (the strict `Mathri.TMD.atan2pi_in_tmd` on `x > 0`, `|y| < |x|`), the ends of the
 word are strict. As `atan2pi_cr`'s tiny branch (`a2pTiny_word`, `t_main`) with `pow`'s interval
@@ -11,6 +13,8 @@ module
 public import Mathri.Atanpi.F64.IN.Atan2TinyFn
 public import Mathri.Atanpi.F64.Atan2TinyOut
 public import Mathri.F64.Directed
+import Mathri.Atanpi.F64.Atan2TinyFixSpec
+import Mathri.Atan2.F64.IN.TinyGrid
 import Mathri.Atanpi.F64.CR.Atan2TinyRN
 import Mathri.Atanpi.F64.CR.Atan2TinySpec
 import Mathri.Pow.F64.IN.AccOut
@@ -69,15 +73,15 @@ theorem a2pTiny_wordIn {a b : Binary64} (fa : Fin64 a) (fb : Fin64 b) (ha : 0 < 
   · exact word_ofIn pool hL fa1 fb ha1 hb' (s := 0) (by norm_num) rfl hQ
   · exact word_ofIn pool hL fa1 fb ha1 hb' (s := 1) (by norm_num) rfl hQ
 
-/-- **The tiny branch of `atan2pi_in` encloses `arctan(Q)/π` strictly**, where no binary64 lies
+/-- **The accurate path of the tiny branch encloses `arctan(Q)/π` strictly**, where no binary64 lies
 within `2^-224` of it, relatively. -/
-theorem a2pTinyIn_enclX {a b : Binary64} (fa : Fin64 a) (fb : Fin64 b) (ha : 0 < val a)
+theorem a2pTinyInAcc_enclX {a b : Binary64} (fa : Fin64 a) (fb : Fin64 b) (ha : 0 < val a)
     (hb : (2 : ℝ) ^ (-967 : ℤ) ≤ val b) (hQ : val a / val b ≤ 1 / 2 ^ 55)
     (hax : ∀ z : Binary64, Fin64 z →
       |Real.arctan (val a / val b) / Real.pi| / 2 ^ 224 <
         |val z - Real.arctan (val a / val b) / Real.pi|) :
-    EnclX (a2pTinyIn (a2WordF pool (a2tWIR gTOutIn D)) a b).1
-      (a2pTinyIn (a2WordF pool (a2tWIR gTOutIn D)) a b).2
+    EnclX (a2pTinyInAcc (a2WordF pool (a2tWIR gTOutIn D)) a b).1
+      (a2pTinyInAcc (a2WordF pool (a2tWIR gTOutIn D)) a b).2
       (Real.arctan (val a / val b) / Real.pi) := by
   obtain ⟨wa, wb, s, hd, hF, hW⟩ := a2pTiny_wordIn pool hL fa fb ha hb hQ
   obtain ⟨hR, hpos, hzero⟩ := t_main hD wa wb s hd
@@ -102,6 +106,36 @@ theorem a2pTinyIn_enclX {a b : Binary64} (fa : Fin64 a) (fb : Fin64 b) (ha : 0 <
     obtain ⟨f0, f1⟩ := hzero h0
     rw [h0, show paOutIn (a2tRr D wa wb s) 0 = 0 by unfold paOutIn; simp]
     exact Mathri.F64.inN_zero f0 (lt_trans f1 (by norm_num))
+
+set_option maxRecDepth 8000 in
+/-- **The tiny branch of `atan2pi_in` encloses `arctan(Q)/π` strictly**, where no binary64 lies
+within `2^-224` of it, relatively. -/
+theorem a2pTinyIn_enclX (fm : Bool) {a b : Binary64} (fa : Fin64 a) (fb : Fin64 b) (ha : 0 < val a)
+    (hb : (2 : ℝ) ^ (-967 : ℤ) ≤ val b) (hQ : val a / val b ≤ 1 / 2 ^ 55)
+    (hax : ∀ z : Binary64, Fin64 z →
+      |Real.arctan (val a / val b) / Real.pi| / 2 ^ 224 <
+        |val z - Real.arctan (val a / val b) / Real.pi|) :
+    EnclX (a2pTinyIn fm (a2WordF pool (a2tWIR gTOutIn D)) a b).1
+      (a2pTinyIn fm (a2WordF pool (a2tWIR gTOutIn D)) a b).2
+      (Real.arctan (val a / val b) / Real.pi) := by
+  unfold a2pTinyIn
+  split_ifs with h
+  · exact a2pTinyInAcc_enclX pool hD hL fa fb ha hb hQ hax
+  obtain ⟨K, t, hK, ht, hK2, ht2, hKt, g1, g2⟩ :=
+    a2pFix_btw fm (C := 1087#64) (d := 0) (by norm_num) (by rfl) fa fb ha hb hQ (by simpa using h)
+  rw [add_zero] at ht2 hKt
+  rw [Nat.cast_zero, sub_zero] at g1 g2
+  have e1 : (((a2pFix fm 1087#64 a b).K <<< 52) + (a2pFix fm 1087#64 a b).t).toNat =
+      K * 2 ^ 52 + t := by
+    rw [BitVec.toNat_add, BitVec.toNat_shiftLeft, hK, ht, Nat.shiftLeft_eq]; omega
+  have e2 : (((a2pFix fm 1087#64 a b).K <<< 52) + (a2pFix fm 1087#64 a b).t + 1#64).toNat =
+      K * 2 ^ 52 + t + 1 := by
+    rw [BitVec.toNat_add, e1, show (1#64).toNat = 1 from rfl]; omega
+  dsimp only
+  rw [e1, e2]
+  refine Mathri.Atan2.encl_adj (by omega) ?_ ?_
+  · rw [(val_kt (by omega) (by omega) hKt).2]; exact g1
+  · rw [add_assoc, (val_kt (by omega) (by omega) (hKt.imp id (by omega))).2]; push_cast; exact g2
 
 end
 

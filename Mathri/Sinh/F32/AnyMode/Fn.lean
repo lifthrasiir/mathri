@@ -81,21 +81,26 @@ underflow where the result is below `2^-126`). -/
 def oddIRW (lim big : BitVec 32) (ker : Exp [.u32, .u32, .f32] .f64)
     (fl : Exp [.u32, .u32, .f32] .f32 → Exp [.u32, .u32, .f32] .f32 := id) : Exp [.f32] .f32 :=
   -- [ux, x], then [ax, ux, x]
-  .let_ (.bits (.var .zero))
-  (.let_ (.and (.var .zero) (.word 0x7fffffff#32))
+  .note (.rem "Odd function: compute on |x| (ax is its bits), then give the result the sign of \
+      x.") <|
+    .let_ "ux" (.bits (.var .zero))
+  (.let_ "ax" (.and (.var .zero) (.word 0x7fffffff#32))
   (.ite (.ult (.var .zero) (.word lim))
     (.ofBits (.xor (.bits (F32.rndWIR ker)) (.and (.var (.succ .zero)) (.word 0x80000000#32))))
-    (.ite (.ult (.var .zero) (.word 0x7f800001#32))
+    (.note (.rem "\nAt and above the limit: a constant with the sign of x; NaN for NaN.") <|
+      .ite (.ult (.var .zero) (.word 0x7f800001#32))
       (fl (.ofBits (.xor (.word big) (.and (.var (.succ .zero)) (.word 0x80000000#32)))))
       (.ofBits (.word 0x7fc00000#32)))))
 
 /-- `coshfIR` without exceptions, the kernel rounded on the words. -/
 def coshfIRW (S : ShWords) : Exp [.f32] .f32 :=
-  .let_ (.bits (.var .zero))
-  (.let_ (.and (.var .zero) (.word 0x7fffffff#32))
+  .note (.rem "cosh is even: it depends only on |x| (ax is its bits).") <|
+    .let_ "ux" (.bits (.var .zero))
+  (.let_ "ax" (.and (.var .zero) (.word 0x7fffffff#32))
   (.ite (.ult (.var .zero) (.word 0x42b2d4fd#32))
     (F32.rndWIR (coshKerIR S))
-    (.ite (.ult (.var .zero) (.word 0x7f800001#32))
+    (.note (.rem "\n|x| at least 0x42b2d4fd (about 89.4): overflow to +inf; NaN for NaN.") <|
+      .ite (.ult (.var .zero) (.word 0x7f800001#32))
       (ovfIR (.ofBits (.word 0x7f800000#32)))
       (.ofBits (.word 0x7fc00000#32)))))
 

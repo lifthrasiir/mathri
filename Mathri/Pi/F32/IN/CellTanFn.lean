@@ -60,36 +60,46 @@ def ptBranchInIR {Γ : List Ty} (P : PCPoly) :
   .ite (.lt64 (.f64 0) (v# 3))
     (.ite (.lt64 (.f64 0) (v# 2))
       (.ite (.eq (.bits64 (v# 3)) (.bits64 (v# 2)))
-        (pcBothIR (.ite (.eq (.xor (v# 1) (v# 0)) (.word 1#32)) (.f32 0xbf800000)
-          (.f32 0x3f800000)))
-        (.let_ (.let_ (.div64 (ptKerIR P (v# 3) (v# 4)) (ptKerIR P (v# 2) (v# 3)))
+        (.note (.rem "rs = rc (|x| an odd multiple of 1/4): tanpi is exactly +-1.") <|
+          pcBothIR (.ite (.eq (.xor (v# 1) (v# 0)) (.word 1#32)) (.f32 0xbf800000)
+            (.f32 0x3f800000)))
+        (.note (.rem "y = +-ker(rs)/ker(rc) (sine over cosine) in binary64, then both ends.") <|
+          .let_ "y" (.let_ "q" (.div64 (ptKerIR P (v# 3) (v# 4)) (ptKerIR P (v# 2) (v# 3)))
             (.ite (.eq (.xor (v# 2) (v# 1)) (.word 1#32)) (.neg64 (v# 0)) (v# 0)))
           F32.tail2IR))
-      (pcBothIR (.ofBits (.or (.word 0x7f800000#32) (.shl (v# 1) 31)))))
-    (pcBothIR (.ofBits (.shl (v# 1) 31)))
+      (.note (.rem "rc = 0: a pole, [+-inf, +-inf].") <|
+        pcBothIR (.ofBits (.or (.word 0x7f800000#32) (.shl (v# 1) 31)))))
+    (.note (.rem "rs = 0: a zero of tanpi, [+-0, +-0].") <|
+      pcBothIR (.ofBits (.shl (v# 1) 31)))
 
 /-- `ptInTanC` on `ux` and `x`. -/
 def ptInTanCIR (P : PCPoly) : Exp [.u32, .f32] (.tup [.f32, .f32]) :=
-  (.let_ (.and (v# 0) (.word 0x7fffffff#32))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32))
     (.ite (.ult (.isub (v# 0) (.word 1#32)) (.word 0x30ffffff#32))
-      (.let_ (.mul64 (.ext (v# 2)) (.f64 wPCPi)) F32.tail2IR)
+      (.note (.rem "0 < |x| < 2^-29: the ends of x*pi.") <|
+        .let_ "y" (.mul64 (.ext (v# 2)) (.f64 wPCPi)) F32.tail2IR)
       (.ite (.ult (v# 0) (.word 0x4b800000#32))
         (pcRedInIR
-          (.let_ (.sub64 (.f64 wPCHalf) (pcAbsIR (v# 0)))
-            (.let_ (.sub64 (.f64 wPCHalf) (pcAbsIR (v# 0)))
-              (.let_ (pcAbsIR (v# 1))
-                (.let_ (.xor (.xor (.shr (v# 7) 31) (.and (.trunc (.bits64 (v# 4))) (.word 1#32)))
+          (.note (.rem "v = 1/2 - |u|; the reduced arguments of the sine (rs = 1/2 - |v|) and the") <|
+            .note (.rem "cosine (rc = |v|), and their sign words sgS and sgC (1: negative).") <|
+          .let_ "v" (.sub64 (.f64 wPCHalf) (pcAbsIR (v# 0)))
+            (.let_ "rs" (.sub64 (.f64 wPCHalf) (pcAbsIR (v# 0)))
+              (.let_ "rc" (pcAbsIR (v# 1))
+                (.let_ "sgS" (.xor (.xor (.shr (v# 7) 31)
+                    (.and (.trunc (.bits64 (v# 4))) (.word 1#32)))
                     (.ite (.lt64 (v# 3) (.f64 0)) (.word 1#32) (.word 0#32)))
-                  (.let_ (.xor (.and (.trunc (.bits64 (v# 5))) (.word 1#32))
+                  (.let_ "sgC" (.xor (.and (.trunc (.bits64 (v# 5))) (.word 1#32))
                       (.ite (.lt64 (v# 3) (.f64 0)) (.word 1#32) (.word 0#32)))
                     (ptBranchInIR P)))))))
         (.ite (.ult (v# 0) (.word 0x7f800000#32))
-          (pcBothIR (.ofBits (.shl (.shr (v# 1) 31) 31)))
-          (endsWIR 0x7fc00000#32 0x7fc00000#32)))))
+          (.note (.rem "\n|x| >= 2^24 is an even integer: [+-0, +-0], with the sign of x.") <|
+            pcBothIR (.ofBits (.shl (.shr (v# 1) 31) 31)))
+          (.note (.rem "x is NaN or infinity: [NaN, NaN].")
+              (endsWIR 0x7fc00000#32 0x7fc00000#32))))))
 
 /-- The program. -/
 def ptInTanFn (P : PCPoly) (E : List (Nat × Nat)) (H : ExHash) (name : String) : Fn1I :=
-  ⟨name, .let_ (.bits (v# 0)) (pcExcInIR H E (ptInTanCIR P))⟩
+  ⟨name, .let_ "ux" (.bits (v# 0)) (pcExcInIR H E (ptInTanCIR P))⟩
 
 /-! ## The program is the model -/
 

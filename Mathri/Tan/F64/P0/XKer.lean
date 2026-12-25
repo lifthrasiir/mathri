@@ -76,19 +76,26 @@ theorem fmTanKer_ok {kp : BitVec 32 → Binary64 → Binary64 → Binary64 × Bi
     q + t2 / (ch + cl) -/
 def fmTanKerIR (ws : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: .f64 :: .u32 :: Γ) .f64 :=
   -- [sl, sh, rl, rh, i]
-  .unpack (.call (ps := [.u32, .f64, .f64]) "sin_nf_pair" .hot (nfCRKPIR ws (Γ := []))
+  .note (.rem "Faithful tan with FMA: q = sh/ch from the sine and cosine pairs, corrected by") <|
+  .note (.rem "the") <|
+  .note (.rem "residual, with one FMA for sh - q*ch. The cosine is the pair at index i + 64.") <|
+  .unpack (names := ["sh", "sl"])
+    (.call (ps := [.u32, .f64, .f64]) (params := ["i", "rh", "rl"]) "sin_nf_pair" .hot
+      (nfCRKPIR ws (Γ := []))
     (.tcons (v# 2) (.tcons (v# 1) (.tcons (v# 0) .tnil))))
   -- [cl, ch, sl, sh, rl, rh, i]
-  (.unpack (Γ := .f64 :: .f64 :: .f64 :: .f64 :: .u32 :: Γ)
-    (.call (ps := [.u32, .f64, .f64]) "sin_nf_pair" .hot (nfCRKPIR ws (Γ := []))
+  (.unpack (names := ["ch", "cl"]) (Γ := .f64 :: .f64 :: .f64 :: .f64 :: .u32 :: Γ)
+    (.call (ps := [.u32, .f64, .f64]) (params := ["i", "rh", "rl"]) "sin_nf_pair" .hot
+      (nfCRKPIR ws (Γ := []))
       (.tcons (.iadd (v# 4) (.word 64#32))
         (.tcons (v# 3) (.tcons (v# 2) .tnil))))
     -- [q, cl, ch, sl, sh, …]
-    (.let_ (.div64 (v# 3) (v# 1))
+    (.let_ "q" (.div64 (v# 3) (v# 1))
     -- [t, q, cl, ch, sl, sh, …]
-    (.let_ (.fma64 (.neg64 (v# 0)) (v# 2) (v# 4))
+    (.let_ "t" (.fma64 (.neg64 (v# 0)) (v# 2) (v# 4))
     -- [t2, t, q, cl, ch, sl, sh, …]
-    (.let_ (.sub64 (.add64 (v# 0) (v# 4)) (.mul64 (v# 1) (v# 2)))
+    (.note (.rem "Residual t2 = (sh - q*ch) + sl - q*cl; the result is q + t2/(ch + cl).") <|
+    .let_ "t2" (.sub64 (.add64 (v# 0) (v# 4)) (.mul64 (v# 1) (v# 2)))
       (.add64 (v# 2) (.div64 (v# 0) (.add64 (v# 4) (v# 3))))))))
 
 set_option maxRecDepth 100000 in

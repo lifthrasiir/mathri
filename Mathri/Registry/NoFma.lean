@@ -14,13 +14,8 @@ import Mathri.Cos.F64.NoFma
 public import Mathri.Cos.F64.CR.NoFma
 public import Mathri.Tan.F64.NoFma
 public import Mathri.Tan.F64.CR.NoFma
-public import Mathri.Log.F32.Inst
-public import Mathri.Log.F64.Inst
-public import Mathri.Log2.F64.P1.Gen
-public import Mathri.Log.F64.P1.Gen
 public import Mathri.Hypot.F64.CR.Gen
 public import Mathri.Asinh.F64.CR.NoFma
-public import Mathri.Sinh.F64.NoFma
 
 @[expose] public section
 
@@ -46,33 +41,6 @@ def forTan64CR (c : Mathri.Tan.CertifiedTan64CR) : Option Mathri.Tan.CertifiedTa
       c.fn.name⟩
   else none
 
-/-- The binary64 `log2_p0`'s variant: the same tables and coefficients, the body without FMA. -/
-def forLog2P0 (_ : Mathri.Log2.CertifiedLog2) : Option Mathri.Log2.CertifiedLog2 :=
-  some Mathri.Log2.F64.Inst.p0NoFma
-
-/-- The binary64 `log_p0`'s variant, as `forLog2P0`, with the product by `log 2` without FMA. -/
-def forLogP0 (_ : Mathri.Log.CertifiedLog) : Option Mathri.Log.CertifiedLog :=
-  some Mathri.Log.F64.Inst.p0NoFma
-
-/-- The binary64 `log2_p1`'s variant: the same tables, the exact products split, and the shell of
-`cr` in place of `p0`. -/
-def forLog2P1 (_ : Mathri.Log2.CertifiedLog2) : Option Mathri.Log2.CertifiedLog2 :=
-  some Mathri.Log2.F64.P1.Gen.p1NoFma
-
-/-- The binary64 `log_p1`'s variant, as `forLog2P1`. -/
-def forLogP1 (_ : Mathri.Log.CertifiedLog) : Option Mathri.Log.CertifiedLog :=
-  some Mathri.Log.F64.P1.Gen.p1NoFma
-
-/-- The correctly rounded binary64 `log2`'s variant: the fast path on the kernel without FMA
-(Dekker's products), then the accurate path. -/
-def forLog2CR (_ : Mathri.Log2.CertifiedLog2CR) : Option Mathri.Log2.CertifiedLog2CR :=
-  some Mathri.Log2.F64.Inst.crNoFma
-
-/-- The correctly rounded binary64 `log`'s variant: the fast path on `log2`'s kernel without FMA
-and `log`'s head, then the accurate path. -/
-def forLogCR (_ : Mathri.Log.CertifiedLogCR) : Option Mathri.Log.CertifiedLogCR :=
-  some Mathri.Log.F64.Inst.crNoFma
-
 /-- The correctly rounded binary64 `hypot`'s variant: the errors of the squares by Dekker's
 square. -/
 def forHypotCR (_ : Mathri.Hypot.CertifiedHypotCR) : Option Mathri.Hypot.CertifiedHypotCR :=
@@ -90,35 +58,5 @@ def forAcoshCR (_ : Mathri.Asinh.CertifiedAcoshCR) : Option Mathri.Asinh.Certifi
 /-- The correctly rounded binary64 `atanh`'s variant: as `forAsinhCR`. -/
 def forAtanhCR (_ : Mathri.Asinh.CertifiedAtanhCR) : Option Mathri.Asinh.CertifiedAtanhCR :=
   some Mathri.Asinh.F64.CR.NoFma.atanh_crNoFma
-
-/-- The binary64 `sinh_p0`'s variant: exp's FMA-free kernel, and the big path's square by Dekker's
-product. -/
-def forSinhP0 (_ : Mathri.Sinh.CertifiedSinh) : Option Mathri.Sinh.CertifiedSinh :=
-  some Mathri.Sinh.F64.NoFma.sinh_p0NoFma
-
-/-- The binary64 `cosh_p0`'s variant: exp's FMA-free kernel, and the big path's square by Dekker's
-product. -/
-def forCoshP0 (_ : Mathri.Sinh.CertifiedCosh) : Option Mathri.Sinh.CertifiedCosh :=
-  some Mathri.Sinh.F64.NoFma.cosh_p0NoFma
-
-/-- The binary64 `tanh_p0`'s variant: exp's FMA-free kernel, Horner's scheme without FMA, and the
-quotient's remainder from split products. -/
-def forTanhP0 (_ : Mathri.Sinh.CertifiedTanh) : Option Mathri.Sinh.CertifiedTanh :=
-  some Mathri.Sinh.F64.NoFma.tanh_p0NoFma
-
-/-- The binary64 `sinh_cr`'s variant: exp's FMA-free kernel, and the big path's square by Dekker's
-product. -/
-def forSinhCR (_ : Mathri.Sinh.CertifiedSinhCR) : Option Mathri.Sinh.CertifiedSinhCR :=
-  some Mathri.Sinh.F64.NoFma.sinh_crNoFma
-
-/-- The binary64 `cosh_cr`'s variant: exp's FMA-free kernel, and the big path's square by Dekker's
-product. -/
-def forCoshCR (_ : Mathri.Sinh.CertifiedCoshCR) : Option Mathri.Sinh.CertifiedCoshCR :=
-  some Mathri.Sinh.F64.NoFma.cosh_crNoFma
-
-/-- The binary64 `tanh_cr`'s variant: exp's FMA-free kernel, Horner's scheme without FMA, and the
-quotient's remainder from split products. -/
-def forTanhCR (_ : Mathri.Sinh.CertifiedTanhCR) : Option Mathri.Sinh.CertifiedTanhCR :=
-  some Mathri.Sinh.F64.NoFma.tanh_crNoFma
 
 end Mathri.NoFma

@@ -44,33 +44,34 @@ def nfSqPoly (s : Binary64) : Binary64 :=
 /-- `nfSqPoly` on `[s, …]`. -/
 def nfSqPolyIR {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- [s]
-  .let_ (.mul64 (.f64 wC1) (v# 0))
+  .note (.rem "P(s) by Estrin's scheme in binary64, without FMA.") <|
+  .let_ "m1" (.mul64 (.f64 wC1) (v# 0))
   -- [m1, s]
-  (.let_ (.add64 (.f64 wC0) (v# 0))
+  (.let_ "p0" (.add64 (.f64 wC0) (v# 0))
   -- [p0, m1, s]
-  (.let_ (.mul64 (.f64 wC3) (v# 2))
+  (.let_ "m3" (.mul64 (.f64 wC3) (v# 2))
   -- [m3, p0, m1, s]
-  (.let_ (.add64 (.f64 wC2) (v# 0))
+  (.let_ "p2" (.add64 (.f64 wC2) (v# 0))
   -- [p2, m3, p0, m1, …]
-  (.let_ (.mul64 (.f64 wC5) (v# 4))
+  (.let_ "m5" (.mul64 (.f64 wC5) (v# 4))
   -- [m5, p2, m3, p0, …]
-  (.let_ (.add64 (.f64 wC4) (v# 0))
+  (.let_ "p4" (.add64 (.f64 wC4) (v# 0))
   -- [p4, m5, p2, m3, …]
-  (.let_ (.mul64 (v# 6) (v# 6))
+  (.let_ "s2" (.mul64 (v# 6) (v# 6))
   -- [s2, p4, m5, p2, …]
-  (.let_ (.mul64 (v# 3) (v# 0))
+  (.let_ "p2x1" (.mul64 (v# 3) (v# 0))
   -- [p2x1, s2, p4, m5, …]
-  (.let_ (.add64 (v# 6) (v# 0))
+  (.let_ "p0y1" (.add64 (v# 6) (v# 0))
   -- [p0y1, p2x1, s2, p4, …]
-  (.let_ (.mul64 (.f64 wC6) (v# 2))
+  (.let_ "c6x1" (.mul64 (.f64 wC6) (v# 2))
   -- [c6x1, p0y1, p2x1, s2, …]
-  (.let_ (.add64 (v# 4) (v# 0))
+  (.let_ "p4y1" (.add64 (v# 4) (v# 0))
   -- [p4y1, c6x1, p0y1, p2x1, …]
-  (.let_ (.mul64 (v# 4) (v# 4))
+  (.let_ "s4" (.mul64 (v# 4) (v# 4))
   -- [s4, p4y1, c6x1, p0y1, …]
-  (.let_ (.mul64 (v# 1) (v# 0))
+  (.let_ "p4y1x2" (.mul64 (v# 1) (v# 0))
   -- [p4y1x2, s4, p4y1, c6x1, …]
-  (.let_ (.add64 (v# 4) (v# 0))
+  (.let_ "p0y1y2" (.add64 (v# 4) (v# 0))
   (v# 0))))))))))))))
 
 set_option maxRecDepth 20000 in

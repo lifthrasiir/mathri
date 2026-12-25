@@ -1,8 +1,8 @@
 /-
-`mathri_tan_p0` with FMA: the reductions with FMA of the `sin` family (Cody–Waite below `2^30`,
-Payne–Hanek above) and the faithful kernel `fmTanKer` (the FMA-free pair kernels of `mathri_sin_cr`
-at the table entries `k` and `k + 64`, divided with one FMA residual), printed once as the C function
-`tan_fm_kernel`: within one ulp, with no axiom. The FMA-free program stays
+The slow path of `mathri_tan_p0` with FMA, a whole faithful `tan`: the reductions with FMA of the `sin`
+family (Cody–Waite below `2^30`, Payne–Hanek above) and the faithful kernel `fmTanKer` (the FMA-free pair
+kernels of `mathri_sin_cr` at the table entries `k` and `k + 64`, divided with one FMA residual), printed once
+as the C function `tan_fm_kernel`: within one ulp, with no axiom. The FMA-free program stays
 `Mathri.Tan.F64.P0.NoFma.certified`.
 -/
 module

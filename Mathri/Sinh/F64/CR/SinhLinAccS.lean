@@ -33,10 +33,10 @@ def gShHor (c : ℕ × ℕ × ℕ) (u : List ℕ) : List ℕ → Gen (List ℕ)
   | [] => constLimbs 0 6
   | [a] => constLimbs a 6
   | a :: a' :: cs => do
-      let h ← gShHor c u (a' :: cs)
-      let p ← gMulShr c u h 5 30 6
-      let k ← constLimbs a 6
-      let t ← gAdd c k p
+      let h ⇐ gShHor c u (a' :: cs)
+      let p ⇐ gMulShr c u h 5 30 6
+      let k ⇐ constLimbs a 6
+      let t ⇐ gAdd c k p
       return t.take 6
 
 theorem gShHor_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {u : List ℕ} {U : ℕ} (hU : U ≤ 2 ^ 188) :
@@ -94,14 +94,16 @@ theorem shCRCs_lt : ∀ (m k : ℕ), ∀ a ∈ shCRCs k m, a < 2 ^ 188
 
 /-- The accurate path on `[2^-26, 1/16)`, from the word `xb` of `a`. -/
 def gShAccS (xb : ℕ) : Gen ℕ := do
-  let c ← gCst
-  let d ← gDec c xb
-  let A ← gA c d.2.1 d.2.2.2.1
-  let U ← gMulShr c A A 5 30 6
-  let H ← gShHor c U (shCRCs 0 8)
-  let W ← gMulShr c A U 5 30 6
-  let V ← gMulShr c W H 5 30 6
-  let S ← gAdd c A V
+  let c ⇐ gCst
+  let d ⇐ Gen.noted
+    "Accurate path for 2^-26 <= a < 1/16: sinh a by its series, in fixed point (190 fraction bits)."
+    (gDec c xb)
+  let A ⇐ gA c d.2.1 d.2.2.2.1
+  let U ⇐ Gen.noted "\nU = a^2" (gMulShr c A A 5 30 6)
+  let H ⇐ Gen.noted "H = sum of a^(2k) / (2k+3)!, k = 0..7 (Horner)" (gShHor c U (shCRCs 0 8))
+  let W ⇐ Gen.noted "\nsinh a = a + a^3 H" (gMulShr c A U 5 30 6)
+  let V ⇐ gMulShr c W H 5 30 6
+  let S ⇐ gAdd c A V
   gArcOut c (S.take 6) c.2.2
 
 /-- **The accurate path on `[2^-26, 1/16)` as a word program.** -/
@@ -176,7 +178,7 @@ private theorem gShAccS_spec (ρ₀ : Env Γ₀) {xb w : ℕ} (hw : w < 2 ^ 64) 
 
 /-- The accurate path on `[2^-26, 1/16)` on the input word `inp 0`. -/
 def gShAccSX : Gen ℕ := do
-  let x ← Gen.emit (.inp 0)
+  let x ⇐ Gen.emit (.inp 0)
   gShAccS x
 
 /-- The accurate path on `[2^-26, 1/16)` as MathriIR, on the word on top of the context. -/
@@ -231,7 +233,7 @@ set_option compiler.extract_closed false in
 /-- The accurate path on `[2^-26, 1/16)` as the cold C function `sinh_accurate_small`, on the word on
 top of the context. -/
 def shAccSCall (Γ : List Ty) : Exp (.u64 :: Γ) .f64 :=
-  .call (ps := [.u64]) "sinh_accurate_small" .cold (shAccSIR [.u64]) (.tcons (.var .zero) .tnil)
+  .call (ps := [.u64]) (params := ["w"]) "sinh_accurate_small" .cold (shAccSIR [.u64]) (.tcons (.var .zero) .tnil)
 
 /-- **The accurate path on `[2^-26, 1/16)` in MathriIR**, on the word `w` of `a`. -/
 theorem shAccSCall_eval (pool : ℕ → FloatLib.Floats.Binary32) {Γ : List Ty} (ρ : Env Γ)

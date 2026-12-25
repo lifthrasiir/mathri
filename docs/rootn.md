@@ -9,14 +9,14 @@ On an Apple M4, measured as in [timings.md](timings.md), `0 < x ≤ π/2` and th
 
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
-| `mathri_rootn_cr` | 104 / 36.0<br>(134 / 47.3) | 236 / 236<br>(264 / 265) | 237 / 236<br>(265 / 265) | 238 / 238<br>(266 / 267) |
-| `mathri_rootn_cr_x2` | 183 / 53.9<br>(214 / 66.8) | 297 / 150<br>(328 / 165) | 297 / 150<br>(329 / 165) | 297 / 150<br>(329 / 165) |
-| `mathri_rootn_cr_x4` | 278 / 58.3<br>(349 / 72.7) | 435 / 105<br>(486 / 118) | 436 / 105<br>(486 / 118) | 444 / 107<br>(496 / 120) |
-| `mathri_rootn_cr_x8` | 448 / 52.5<br>(563 / 66.9) | 623 / 77.4<br>(754 / 93.4) | 626 / 77.5<br>(755 / 93.6) | 634 / 78.1<br>(767 / 94.6) |
-| `mathri_rootn_in` | 115 / 40.7<br>(144 / 52.4) | 210 / 211<br>(238 / 240) | 210 / 211<br>(238 / 240) | 210 / 211<br>(238 / 240) |
-| `mathri_rootn_in_x2` | 199 / 59.6<br>(230 / 72.1) | 294 / 148<br>(328 / 163) | 294 / 148<br>(327 / 163) | 295 / 148<br>(325 / 163) |
-| `mathri_rootn_in_x4` | 305 / 64.7<br>(377 / 78.5) | 411 / 102<br>(464 / 115) | 412 / 102<br>(466 / 116) | 411 / 102<br>(464 / 116) |
-| `mathri_rootn_in_x8` | 476 / 59.9<br>(607 / 76.2) | 589 / 73.3<br>(718 / 89.8) | 589 / 73.2<br>(716 / 89.8) | 588 / 73.3<br>(718 / 89.8) |
+| `mathri_rootn_cr` | 105 / 36.2<br>(134 / 47.6) | 236 / 236<br>(265 / 265) | 237 / 238<br>(266 / 266) | 238 / 239<br>(266 / 267) |
+| `mathri_rootn_cr_x2` | 183 / 54.1<br>(215 / 66.7) | 299 / 150<br>(330 / 166) | 298 / 150<br>(329 / 165) | 298 / 150<br>(331 / 165) |
+| `mathri_rootn_cr_x4` | 278 / 58.3<br>(349 / 72.8) | 440 / 106<br>(490 / 119) | 441 / 106<br>(490 / 119) | 448 / 108<br>(500 / 121) |
+| `mathri_rootn_cr_x8` | 450 / 52.6<br>(565 / 67.2) | 625 / 77.5<br>(755 / 93.5) | 626 / 77.7<br>(756 / 93.7) | 635 / 78.3<br>(768 / 94.7) |
+| `mathri_rootn_in` | 115 / 40.7<br>(144 / 52.4) | 210 / 210<br>(237 / 239) | 210 / 210<br>(238 / 239) | 210 / 210<br>(238 / 239) |
+| `mathri_rootn_in_x2` | 200 / 59.5<br>(230 / 72.2) | 295 / 149<br>(325 / 163) | 297 / 149<br>(326 / 163) | 295 / 149<br>(328 / 164) |
+| `mathri_rootn_in_x4` | 305 / 64.4<br>(377 / 78.6) | 414 / 102<br>(467 / 116) | 414 / 103<br>(468 / 116) | 414 / 103<br>(469 / 116) |
+| `mathri_rootn_in_x8` | 476 / 60.0<br>(608 / 76.4) | 589 / 73.5<br>(717 / 89.8) | 590 / 73.2<br>(717 / 89.8) | 591 / 73.2<br>(716 / 89.8) |
 | `mathri_rootn_p0` | 119 / 32.8<br>(154 / 47.6) | 205 / 206<br>(242 / 243) | 205 / 206<br>(242 / 242) | 205 / 206<br>(242 / 242) |
 | `mathri_rootn_p0_x2` | 182 / 51.2<br>(216 / 67.8) | 275 / 138<br>(314 / 158) | 275 / 138<br>(314 / 158) | 274 / 138<br>(314 / 158) |
 | `mathri_rootn_p0_x4` | 273 / 55.5<br>(341 / 70.2) | 372 / 89.9<br>(439 / 107) | 371 / 89.9<br>(438 / 107) | 372 / 90.1<br>(438 / 107) |
@@ -25,14 +25,14 @@ On an Apple M4, measured as in [timings.md](timings.md), `0 < x ≤ π/2` and th
 | `mathri_rootn_p12_x2` | 129 / 29.6<br>(—) | 218 / 110<br>(—) | 218 / 110<br>(—) | 217 / 110<br>(—) |
 | `mathri_rootn_p12_x4` | 185 / 32.9<br>(—) | 294 / 70.4<br>(—) | 294 / 70.3<br>(—) | 294 / 70.4<br>(—) |
 | `mathri_rootn_p12_x8` | 278 / 30.5<br>(—) | 395 / 48.0<br>(—) | 394 / 48.1<br>(—) | 396 / 48.1<br>(—) |
-| `mathri_rootnf_cr` | 94.8 / 17.2<br>(94.9 / 17.2) | 208 / 210<br>(208 / 211) | 208 / 210<br>(208 / 209) | 208 / 210<br>(208 / 209) |
-| `mathri_rootnf_cr_x4` | 124 / 16.3<br>(124 / 16.3) | 233 / 58.9<br>(235 / 59.8) | 233 / 59.1<br>(235 / 59.8) | 236 / 59.4<br>(236 / 60.1) |
-| `mathri_rootnf_cr_x8` | 165 / 14.3<br>(165 / 14.3) | 291 / 35.0<br>(292 / 34.9) | 293 / 35.1<br>(293 / 35.1) | 302 / 36.2<br>(302 / 36.1) |
-| `mathri_rootnf_cr_x16` | 217 / 12.1<br>(218 / 12.2) | 409 / 25.5<br>(411 / 25.6) | 412 / 25.6<br>(413 / 25.6) | 422 / 26.1<br>(422 / 26.2) |
-| `mathri_rootnf_in` | 110 / 69.2<br>(110 / 69.1) | 186 / 188<br>(187 / 188) | 186 / 187<br>(187 / 188) | 186 / 188<br>(188 / 188) |
-| `mathri_rootnf_in_x4` | 138 / 21.4<br>(138 / 21.5) | 232 / 59.6<br>(230 / 58.8) | 232 / 59.7<br>(233 / 59.3) | 230 / 58.3<br>(231 / 59.5) |
-| `mathri_rootnf_in_x8` | 181 / 17.4<br>(181 / 17.4) | 278 / 33.9<br>(279 / 33.8) | 278 / 33.9<br>(279 / 33.9) | 277 / 33.9<br>(279 / 33.9) |
-| `mathri_rootnf_in_x16` | 255 / 15.0<br>(255 / 15.0) | 381 / 24.2<br>(381 / 24.2) | 381 / 24.2<br>(380 / 24.2) | 381 / 24.2<br>(380 / 24.2) |
+| `mathri_rootnf_cr` | 94.9 / 17.1<br>(94.9 / 17.1) | 208 / 210<br>(208 / 210) | 208 / 209<br>(208 / 209) | 208 / 209<br>(208 / 209) |
+| `mathri_rootnf_cr_x4` | 124 / 16.4<br>(124 / 16.4) | 233 / 59.8<br>(234 / 59.9) | 233 / 59.5<br>(234 / 60.0) | 234 / 59.4<br>(234 / 59.6) |
+| `mathri_rootnf_cr_x8` | 166 / 14.3<br>(165 / 14.3) | 291 / 35.0<br>(291 / 34.9) | 292 / 35.1<br>(293 / 35.1) | 302 / 36.2<br>(302 / 36.2) |
+| `mathri_rootnf_cr_x16` | 216 / 12.2<br>(216 / 12.2) | 408 / 25.5<br>(409 / 25.4) | 411 / 25.6<br>(411 / 25.6) | 421 / 26.1<br>(421 / 26.0) |
+| `mathri_rootnf_in` | 110 / 69.0<br>(110 / 69.1) | 186 / 188<br>(186 / 188) | 186 / 188<br>(186 / 187) | 186 / 187<br>(186 / 187) |
+| `mathri_rootnf_in_x4` | 139 / 21.6<br>(138 / 21.5) | 231 / 59.2<br>(231 / 59.6) | 232 / 59.1<br>(233 / 59.6) | 232 / 59.5<br>(232 / 59.5) |
+| `mathri_rootnf_in_x8` | 181 / 17.4<br>(182 / 17.4) | 279 / 33.9<br>(279 / 33.9) | 280 / 33.9<br>(279 / 33.9) | 279 / 34.0<br>(278 / 33.9) |
+| `mathri_rootnf_in_x16` | 255 / 15.1<br>(255 / 15.1) | 382 / 24.1<br>(379 / 24.2) | 380 / 24.2<br>(381 / 24.2) | 380 / 24.1<br>(380 / 24.1) |
 | `mathri_rootnf_p0` | 73.9 / 10.0<br>(91.3 / 15.3) | 153 / 153<br>(171 / 173) | 153 / 153<br>(171 / 173) | 153 / 154<br>(171 / 174) |
 | `mathri_rootnf_p0_x4` | 96.4 / 9.9<br>(116 / 14.5) | 183 / 46.5<br>(203 / 52.2) | 183 / 46.6<br>(203 / 52.6) | 182 / 46.2<br>(203 / 52.1) |
 | `mathri_rootnf_p0_x8` | 127 / 9.1<br>(154 / 13.4) | 222 / 26.0<br>(252 / 30.4) | 222 / 26.0<br>(252 / 30.4) | 222 / 26.0<br>(251 / 30.3) |
@@ -43,6 +43,24 @@ On an Apple M4, measured as in [timings.md](timings.md), `0 < x ≤ π/2` and th
 | `mathri_rootnf_p14_x16` | 126 / 6.2<br>(146 / 7.1) | 252 / 15.8<br>(272 / 16.9) | 253 / 15.9<br>(273 / 16.7) | 250 / 15.8<br>(272 / 16.9) |
 
 Before the short cut for `n = 1`, `mathri_rootnf_in` took 336 / 297 cycles on these inputs, and `mathri_rootnf_cr` about 430 outside round-to-nearest, because every call with `n = 1` took the comparison of the decoding step (about 400 ns).
+
+On a cloud x86-64 machine (an Intel Xeon virtual machine at 2.1 GHz nominal, no cycle counter), **not the M4 of the table above**, what each public name ran before the programs of [Programs](#programs) and what it runs now: the C of the emitter, clang 18 `-O3 -march=x86-64-v3`, the inputs and loops of `tests/bench_table.c`, round-to-nearest, latency / throughput in ns, both programs in one binary, the minimum of three runs. The clock drifted by up to 25% between runs, so compare within a row. The table above predates them (but for the SPMD versions of `rootnf_p14`), and is to be measured again.
+
+| Function | before | now | `_x4` before | `_x4` now |
+|---|---|---|---|---|
+| `mathri_rootn_p25` | 23.0 / 8.54 | 14.3 / 4.05 | 57.5 / 11.3 | 26.2 / 3.92 |
+| `mathri_rootn_p12` | 23.0 / 8.54 | 16.4 / 4.32 | 57.5 / 11.3 | 27.2 / 4.01 |
+| `mathri_rootn_p0` | 30.9 / 15.2 | 18.8 / 6.12 | 94.4 / 20.5 | 33.1 / 6.24 |
+| `mathri_rootn_cr` | 26.6 / 16.1 | 19.4 / 7.93 | 94.0 / 20.8 | 32.6 / 7.08 |
+| `mathri_rootn_in` | 29.5 / 18.4 | 19.3 / 9.43 | 104.8 / 22.9 | 38.2 / 7.74 |
+
+| Function | before | now | `_x8` before | `_x8` now |
+|---|---|---|---|---|
+| `mathri_rootnf_p14` | 19.1 / 5.41 | 14.6 / 3.51 | unchanged | |
+| `mathri_rootnf_p7` | 19.1 / 5.41 | 15.4 / 3.63 | 39.4 / 3.82 | 32.0 / 3.21 |
+| `mathri_rootnf_p0` | 19.1 / 5.41 | 15.8 / 4.05 | 39.4 / 3.82 | 32.2 / 3.27 |
+| `mathri_rootnf_cr` | 27.2 / 10.4 | 17.4 / 5.09 | 48.6 / 5.29 | 35.0 / 3.96 |
+| `mathri_rootnf_in` | 29.8 / 20.7 | 16.0 / 6.18 | 60.5 / 6.69 | 41.8 / 4.85 |
 
 ## What is proved
 
@@ -66,7 +84,14 @@ encloses the root), and that no run with `-4 ≤ n ≤ 4` fails (`RootnNF64`)
 
 ## Programs
 
-Both formats run the powers' cores on the exponent `1/n`.
+Every tier is the kernel of a power on the exponent `1/n`, in front of a whole certified program that it calls cold, on a positive normal `x ≠ 1` and `n ≠ 0` (`|n| ≤ 2^53` in binary64; the binary32 kernels leave room for the rounding of a larger `n`):
+
+- **binary32** (`Mathri/Rootn/F32/FastFns.lean`, instances in `FastInst.lean`): `cr`, `in`, `p0`, `p7` and `p14` on the kernel of `powf_cr`, with the ends and polynomials of [powf.md](powf.md#one-kernel) and `y = RN(1/n)` in binary64. The division does not wait for the logarithm. `rootnf_in` answers `n = 1` first. The SPMD versions of `p14` keep the program below.
+- **binary64** (`Mathri/Rootn/F64/FsRed.lean`, `LiteRed.lean`, instances in `FsInst.lean`, `P12/LiteInst.lean`, `P25/Inst.lean`): the kernels of `pow` ([pow.md](pow.md#programs-with-fma)) with `y = RN(1/n)`. For `cr`, `in` and `p0` the residual `ρ = 1 - n·y`, exact by FMA, is added back into the low part of the logarithm as `ρ·log2 x`, so nothing divides a double-double; `p12` and `p25` go without it. `rootn_in` answers `n = 1` first.
+
+Without FMA the kernels are the FMA-free ones of [powf.md](powf.md#without-fma) and [pow.md](pow.md#without-fma) (`Mathri/Rootn/F32/NoFma.lean`, `Mathri/Rootn/F64/NoFma.lean`), with the same promises: `ρ` comes from Dekker's product, `(1 - n·y) - (n·y - RN(n·y))` with `1 - RN(n·y)` exact (`rhoF`, `rho_spec` in `FsRed.lean`), and `rootn_p12` takes `|t| < 640` instead of 768.
+
+The programs behind them run the powers' cores on the exponent `1/n` as well.
 
 **binary32** (`Mathri/Rootn/F32`): the core of `powf` (`pqMag` with FMA, `pwMag` without) on
 `yd = 1.0/(double)n`.
@@ -90,13 +115,13 @@ Both formats run the powers' cores on the exponent `1/n`.
   `2^-104`-relative to `hn`, and `nl ≠ 0` only when `|nh| ≥ 2^53` (`pnNl_cases`).
 - `|X| ≤ 1074`, so `pown`'s power of two (`pd_main`) gives `2^X` within an ulp, or `+∞` from
   `X ≥ 1024` (`n = -1` only).
-- `mathri_rootn_p0` runs the shell around the core `rootn_core` (`rootn_core_nofma` without FMA).
+- `rootn_p0` runs the shell around the core `rootn_core` (`rootn_core_nofma` without FMA).
 
 All four programs (two formats, with and without FMA) are proved with no axiom.
 
-### `_p14` (binary32) and `_p12` (binary64)
+### `_p14` (binary32, SPMD)
 
-**`mathri_rootnf_p14`** (`Mathri/Rootn/F32/P14`, with FMA and, in `P14/NoFma.lean`, without): within
+**`rootnf_p14`** (`Mathri/Rootn/F32/P14`, with FMA and, in `P14/NoFma.lean`, without): within
 `2^14` ulp, with no axiom, all in binary32 on the fast path. The core plugs into the same shell as
 `p0` (`rootnfQGN`):
 
@@ -110,22 +135,7 @@ All four programs (two formats, with and without FMA) are proved with no axiom.
   `powf` and `rootnf` share it.
 - It replaces `p0`'s binary64 chain by one binary32 logarithm, one division and one multiplication.
   That pays in the SPMD versions (throughput about twice `p0`'s), not in the scalar latency, which is a
-  few percent above `p0`'s: the ladders therefore run `p0` in scalar code and `p14` in the SPMD
-  versions (`rungAt (.p 14)`).
-
-**`mathri_rootn_p12`** (`Mathri/Rootn/F64/P12`, FMA only): within `2^12` ulp, with no axiom. The core
-`rqMagW` is `pow_p12`'s (`Mathri.Pow.pqMagS`) with a quotient in place of the product:
-
-    |n| ≤ 2^53     t = RN(log2|x| / (double)n),  2^t by `exp2_p1`'s fast path (`exp2_p0` cold from |t| ≥ 1012)
-    otherwise      `rootn_p0`'s core, as a cold call
-
-- `(double)n` is exact for `|n| ≤ 2^53`, so `t` is one rounding of `Y·L` with `Y = 1/n`. The
-  exponent lemma of `pow_p12` (`pq_t_real`, whose bound `5.001u·|X| + 2^-1000` takes `Y` and the
-  logarithm's `2^-51` relative error) and its power of two (`pq_exp`) apply unchanged
-  (`rq_t`, `rqMagW_p12` in `Mathri/Rootn/F64/P12/Spec.lean`).
-- The shell is `rootn_p0`'s (`rootnG`).
-- Without FMA the names run `p0`'s FMA-free program: `log2_p1` and `exp2_p1` need FMA, and the
-  FMA-free ladder of `pow` has the same shape.
+  few percent above `p0`'s: the ladders therefore run it in the SPMD versions alone (`rungAt (.p 14)`).
 
 ## Correct rounding (binary32)
 
@@ -200,11 +210,11 @@ it. `tools/tmd_rootnf.c in` decides it:
   `n = 595995026`.
 - It takes about 15 minutes on 3 threads.
 
-The same `_cr` and `_in` programs serve the FMA and the FMA-free ladders.
+These `_cr` and `_in` programs are those behind the kernel, with FMA and without.
 
 ## binary64 `_cr` and `_in`
 
-`mathri_rootn_cr` (`Mathri/Rootn/F64/CR`) and `mathri_rootn_in` (`Mathri/Rootn/F64/IN`) run the
+The programs behind the kernels, `rootn_cr` (`Mathri/Rootn/F64/CR`) and `rootn_in` (`Mathri/Rootn/F64/IN`), run the
 shell of `rootn_p0` around cores of three tiers, on the word of `|x|` and `n`. `n = 1` returns `|x|`
 at once (`[|x|, |x|]`). Every tier is proved with no axiom, so the programs are
 (`Mathri.Rootn.F64.CR.Inst.rootn_cr`, `Mathri.Rootn.F64.IN.Inst.rootn_in`, and `rootn_crNoFma`,
@@ -270,3 +280,11 @@ that fails. The overflow flag is raised for `n = -1` and `|x| ≤ 2^-1024`
   and representable `m` (the hardest cases).
 - `tests/flags_sample.c` with `-DROOTN`: the flags, where a subnormal result is exact for `n = 1`,
   and for `n = -1` when `x·y = 1`.
+- The programs on the powers' kernels, on the C of the emitter compiled for x86-64 with FMA: `cr` and
+  `in` equal bit for bit to the programs behind them on 12,000,000 adversarial pairs each in binary64
+  and 4,500,000 in binary32, special values included; against MPFR, `rootn_p0` within 0.501 ulp,
+  `rootn_p12` within `2^10.2` and `rootn_p25` within `2^20`, `rootnf_p0_f64` within 0.513, `rootnf_p7` and
+  `rootnf_p14_f64` within 62. The SPMD versions return the scalar bits; all pass `tests/rmode.c`. `cr` passes
+  `tests/flags_sample.c`; `_pN` and `_in` leave out the overflow or underflow flag of a result their kernel
+  takes as beyond the range, which only `cr` promises. The FMA-free programs passed the same tests (compiled for
+  x86-64-v2), and `cr` in the directed modes as well (`-DMATHRI_TEST_DIR`).

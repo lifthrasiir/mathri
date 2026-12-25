@@ -38,16 +38,20 @@ variable (core : ∀ {Γ : List Ty}, Exp (.f64 :: Γ) .f64)
 
 /-- `|atan|` around `core`, in a context `[ax, …]`. -/
 def atanKerGIR {Γ : List Ty} : Exp (.u32 :: Γ) .f64 :=
-  .let_ (.ext (.ofBits (v# 0)))
+  .note (.rem "atan(a) in binary64, a = |x|: the core for a <= 1, else pi/2 - atan(1/a).") <|
+  .let_ "a" (.ext (.ofBits (v# 0)))
   (.ite (.ult (v# 1) (.word 0x3f800001#32))
-    (.let_ (v# 0) core)
-    (.sub64 (.f64 wPI2) (.let_ (.div64 (.f64 wOne) (v# 0)) core)))
+    (.let_ "" (v# 0) core)
+    (.sub64 (.f64 wPI2) (.let_ "q" (.div64 (.f64 wOne) (v# 0)) core)))
 
 /-- `atanf` around `core`. -/
 def atanfIRB : Exp [.f32] .f32 :=
   -- [ux, x], then [ax, ux, x]
-  .let_ (.bits (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffff#32))
+  .note (.rem "atanf: |x| < 2^-12 returns x (underflow flag); finite x is the binary64 kernel on
+      |x| rounded to binary32, made nonnegative and given the sign of x; +-inf gives +-pi/2,
+      NaN gives NaN.") <|
+  .let_ "ux" (.bits (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32))
   (.ite (.ult (v# 0) (.word 0x39800000#32))
     (.flag .underflow (v# 2) (v# 2))
     (.ite (.ult (v# 0) (.word 0x7f800000#32))

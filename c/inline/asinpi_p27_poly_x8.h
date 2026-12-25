@@ -4,19 +4,20 @@
 #include "../internal.h"
 
 #if MATHRI_FMA
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x8 mathri_asinpi_p27_poly_x8(mv_f64x8 p0, mv_mx8 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x8 mathri_asinpi_p27_poly_x8(mv_f64x8 x, mv_mx8 act) {
   static const mv_f64x8 mv_f64x8_k[6] MATHRI_POOL_ALIGN(6 * sizeof(mv_f64x8)) = {MV_K_f64x8(0x1.5c95f7df7facap-5), MV_K_f64x8(0x1.54c9acde946c6p-7), MV_K_f64x8(0x1.0eb39aed1959ap-5), MV_K_f64x8(0x1.6b36d0b404ce9p-5), MV_K_f64x8(0x1.33454bf4bd891p-4), MV_K_f64x8(0x1.555521c408f9fp-3)};
   const mv_f64x8 *k_f64x8 = mv_f64x8_k;
   MATHRI_OPAQUE(k_f64x8);
   (void)act;
-  const mv_f64x8 v0 = mv_fma_f64x8(p0, k_f64x8[4], k_f64x8[5]);
-  const mv_f64x8 v1 = mv_fma_f64x8(p0, k_f64x8[2], k_f64x8[3]);
-  const mv_f64x8 v2 = mv_fma_f64x8(p0, k_f64x8[0], k_f64x8[1]);
-  const mv_f64x8 v3 = mv_mul_f64x8(p0, p0);
-  const mv_f64x8 v4 = mv_fma_f64x8(v3, v1, v0);
-  const mv_f64x8 v5 = mv_mul_f64x8(v3, v3);
-  const mv_f64x8 v6 = mv_fma_f64x8(v5, v2, v4);
-  return v6;
+  // arcsin(z) = z + z^3*P(z^2): P(w) by Estrin's scheme.
+  const mv_f64x8 p0_0 = mv_fma_f64x8(x, k_f64x8[4], k_f64x8[5]);
+  const mv_f64x8 p0_1 = mv_fma_f64x8(x, k_f64x8[2], k_f64x8[3]);
+  const mv_f64x8 p0_2 = mv_fma_f64x8(x, k_f64x8[0], k_f64x8[1]);
+  const mv_f64x8 y2 = mv_mul_f64x8(x, x);
+  const mv_f64x8 p1_0 = mv_fma_f64x8(y2, p0_1, p0_0);
+  const mv_f64x8 y4 = mv_mul_f64x8(y2, y2);
+  const mv_f64x8 p2_0 = mv_fma_f64x8(y4, p0_2, p1_0);
+  return p2_0;
 }
 #endif
 

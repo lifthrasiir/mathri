@@ -6,7 +6,7 @@ With FMA, the scalar `mathri_<f>_cr` of `expf`, `exp2f`, `exp10f`, `expm1f`, `ex
     lo ≤ ux & 0x7fffffff < hi:   (float)K(x)            one unsigned comparison
     otherwise:                   mathri_<f>_cr's previous program, `mathri_<f>_cr_slow`
 
-The previous program is also a certified function of its own, `mathri_<f>_cr_cp`. The SPMD versions `mathri_<f>_cr_x<N>` run it: they have a polynomial of higher degree and a smaller table, or none, which suits vector registers better than one or more gathers per lane.
+The previous program is also a certified function of its own, `mathri_<f>_cr_cp`. The SPMD versions `mathri_<f>_cr_x<N>` run it, but those of `sinhf` and `coshf`, which run the tables and have no such function: it has a polynomial of higher degree and a smaller table, or none, which suits vector registers better than one or more gathers per lane.
 
 ## Timings
 
@@ -40,6 +40,7 @@ The inputs that the axiom lists inside the fast path are evaluated, in Lean, in 
 | `expm1f` | `2^-8 ≤ \|x\| < 17.25` | `2^(j/128)`, with a low part | 15.9 | 16 |
 | `exp2m1f` | `2^-7 ≤ \|x\| < 24` | as `expm1f` | 11 | 32 |
 | `exp10m1f` | `2^-6 ≤ \|x\| < 7.5`, but words that end in 21 zeros | as `expm1f` | 5 | 8 |
+| `sinhf`, `coshf` | `2^-12 ≤ \|x\| < 2^-7` | a polynomial, no table | 2 | 16 |
 | `sinhf`, `coshf` | `2^-7 ≤ \|x\| < 255/128` | `sinh`, `cosh` of `k/128` | 7 | 16 |
 | `sinhf`, `coshf` | `255/128 ≤ \|x\| < 88` | the kernel of `expf` | 13 | 16 |
 | `tanhf` | `2^-5 ≤ \|x\| < 8` | 128 polynomials | 15 | 16 |
@@ -79,7 +80,7 @@ Below `255/128`, `x = k/128 + r` with the reduction of `exp2f`, and the addition
     sinhf:  y = fma(C, sr, fma(S·r2, c, S))
     coshf:  y = fma(S, sr, fma(C·r2, c, C))
 
-There is no division and no second exponential. From there up, `E` is the kernel of `expf` at `|x|`, and `y = ±(E/2 - 1/(2E))` or `E/2 + 1/(2E)`. The kernel of the table checks each pair against powers of a rational enclosure of `e^(1/128)` (`scOK`).
+There is no division and no second exponential. From there up, `E` is the kernel of `expf` at `|x|`, and `y = ±(E/2 - 1/(2E))` or `E/2 + 1/(2E)`. Below `2^-7` the first kernel would cancel (and in the directed modes its reduction rounds), so a polynomial in `x` alone answers there: `fma(x, w, x)` with `w = fma(z, g, -2^-53)`, and `fma(z, c, 1)`, `z = x²`. The `-2^-53` is for `sinh 0x1.250bfep-11`, whose nearest binary64 is the middle of two binary32. The kernel of the table checks each pair against powers of a rational enclosure of `e^(1/128)` (`scOK`).
 
 ## `tanhf`
 

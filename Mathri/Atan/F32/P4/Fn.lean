@@ -47,28 +47,32 @@ noncomputable def atanK (ax : BitVec 32) : Binary32 :=
 /-- The kernel of `atanf` on `[ax, ux, x]`. -/
 def atanKIR : Exp [.u32, .u32, .f32] .f32 :=
   -- a: [a, ax, ux, x]
-  .let_ (.ofBits (v# 0))
+  .note (.rem "arctan(a) for a = |x| <= 1; above 1 it is pi/2 - arctan(1/a).") <|
+  .let_ "a" (.ofBits (v# 0))
   -- hi: [hi, a, …]
-  (.let_ (.ult (.word 0x3f800000#32) (v# 1))
+  (.let_ "hi" (.ult (.word 0x3f800000#32) (v# 1))
   -- r: [r, hi, a, …]
-  (.let_ (.div (.f32 wOne32) (v# 1))
+  (.let_ "r" (.div (.f32 wOne32) (v# 1))
   -- q: [q, r, hi, a, …]
-  (.let_ (.ite (v# 1) (v# 0) (v# 2))
+  (.let_ "q" (.ite (v# 1) (v# 0) (v# 2))
   -- k, C, D: [D, C, k, q, r, hi, a, …]
-  (.let_ (.ite (v# 2) (.f32 wMOne32) (.f32 wOne32))
-  (.let_ (.ite (v# 3) (.f32 wPI2h) (.f32 wZero32))
-  (.let_ (.ite (v# 4) (.f32 wPI2l) (.f32 wZero32))
+  (.note (.rem "arctan(a) = C + D + k*arctan(q), C + D = 0 or pi/2 in two words.") <|
+  .let_ "k" (.ite (v# 2) (.f32 wMOne32) (.f32 wOne32))
+  (.let_ "C" (.ite (v# 3) (.f32 wPI2h) (.f32 wZero32))
+  (.let_ "D" (.ite (v# 4) (.f32 wPI2l) (.f32 wZero32))
   -- s: [s, D, C, k, q, …]
-  (.let_ (.mul (v# 3) (v# 3))
+  (.note (.rem "arctan(q) = q + q^3*P(q^2).") <|
+  .let_ "s" (.mul (v# 3) (v# 3))
   -- s2, s4: [s4, s2, s, D, C, k, q, …]
-  (.let_ (.mul (v# 0) (v# 0))
-  (.let_ (.mul (v# 0) (v# 0))
+  (.let_ "s2" (.mul (v# 0) (v# 0))
+  (.let_ "s4" (.mul (v# 0) (v# 0))
   -- P: [P, s4, s2, s, D, C, k, q, …]
-  (.let_ (.fma (v# 0) (.fma (v# 2) (.f32 w5) (.f32 w4)) (.fma (v# 1) (.fma (v# 2) (.f32 w3) (.f32 w2)) (.fma (v# 2) (.f32 w1) (.f32 w0))))
-  -- d: [d, P, s4, s2, s, D, C, k, q, …]
-  (.let_ (.fma (.mul (v# 7) (.mul (v# 6) (v# 3))) (v# 0) (v# 4))
-  -- c: [c, d, …]
-  (.let_ (.fma (v# 7) (v# 8) (v# 6))
+  (.let_ "P" (.fma (v# 0) (.fma (v# 2) (.f32 w5) (.f32 w4)) (.fma (v# 1) (.fma (v# 2) (.f32 w3) (.f32 w2)) (.fma (v# 2) (.f32 w1) (.f32 w0))))
+  -- rl: [rl, P, s4, s2, s, D, C, k, q, …]
+  (.note (.rem "The result is C + D + k*q + k*q^3*P: rh = k*q + C leads, rl is the rest.") <|
+  .let_ "rl" (.fma (.mul (v# 7) (.mul (v# 6) (v# 3))) (v# 0) (v# 4))
+  -- rh: [rh, rl, …]
+  (.let_ "rh" (.fma (v# 7) (v# 8) (v# 6))
   (.add (v# 0) (v# 1))))))))))))))
 
 def atanfFn (name : String) : Fn1 := ⟨name, P1.atanfIR atanKIR⟩

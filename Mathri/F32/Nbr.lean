@@ -53,7 +53,8 @@ private theorem nbr32_mask {x : BitVec 32} (h : x &&& 0xfffffffd#32 = 0#32) :
   rcases Bool.eq_false_or_eq_true (x.toNat.testBit 1) with t | t <;> rw [t] at e2 <;>
     simp at e2 <;> omega
 
-private theorem nbrOK32_words {lo hi : Binary32} (h : nbrOK32 lo hi) :
+/-- The words that pass: one exponent and sign, one apart. -/
+theorem nbrOK32_words {lo hi : Binary32} (h : nbrOK32 lo hi) :
     ExecFloat.Binary.toNatBits lo / 2 ^ 23 = ExecFloat.Binary.toNatBits hi / 2 ^ 23 ∧
       (ExecFloat.Binary.toNatBits hi = ExecFloat.Binary.toNatBits lo + 1 ∨
         ExecFloat.Binary.toNatBits lo = ExecFloat.Binary.toNatBits hi + 1) := by

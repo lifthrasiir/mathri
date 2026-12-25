@@ -108,7 +108,8 @@ def inIdxIR {Γ : List Ty} : PiFn → Exp (.u32 :: Γ) .u32
 /-- An exact value `e` with divide-by-zero (`Flag`) at a pole of `tan` (as `ppPoleIR`, on the table
 of eight). -/
 def inPoleIR {Γ : List Ty} : PiFn → Exp (.u32 :: Γ) .f64 → Exp (.u32 :: Γ) .f64
-  | .tan, e => .flag .divByZero (.ofBits64 (.table
+  | .tan, e => .note (.rem "Raise divide-by-zero at the poles of tanpi.") <|
+      .flag .divByZero (.ofBits64 (.table ""
       [0x3ff0000000000000#64, 0x3ff0000000000000#64, 0#64, 0x3ff0000000000000#64,
         0x3ff0000000000000#64, 0x3ff0000000000000#64, 0#64, 0x3ff0000000000000#64]
       (.and (.shr (v# 0) 5) (.word 7#32)))) e
@@ -117,36 +118,47 @@ def inPoleIR {Γ : List Ty} : PiFn → Exp (.u32 :: Γ) .f64 → Exp (.u32 :: Γ
 /-- The main path, in the context `[ax, ux, x]`, on the rest `restIR`. -/
 def inMainIRG (fn : PiFn) (restIR : Exp RestCtx .f64) : Exp [.u64, .u64, .f64] (.tup [.f64, .f64]) :=
   -- [a, ax, ux, x]
-  .let_ (.ofBits64 (v# 0)) <|
-  .let_ (.mul64 (v# 0) (.f64 wHalf)) <|
-  .let_ (.sub64 (.add64 (v# 0) (.f64 wCd)) (.f64 wCd)) <|
-  .let_ (.sub64 (v# 2) (.add64 (v# 0) (v# 0))) <|
-  .let_ (.mul64 (v# 0) (.f64 w128d)) <|
-  .let_ (.add64 (v# 0) (.f64 wCd)) <|
-  .let_ (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wCd))) <|
+  .note (.rem "Reduction of a = |x|: a2 = a - 2*round(a/2) in [-1, 1], then y = 128*a2 = K + t,") <|
+  .note (.rem "|t| <= 1/2, exactly; i = K mod 2^32.") <|
+  .let_ "a" (.ofBits64 (v# 0)) <|
+  .let_ "h" (.mul64 (v# 0) (.f64 wHalf)) <|
+  .let_ "n2" (.sub64 (.add64 (v# 0) (.f64 wCd)) (.f64 wCd)) <|
+  .let_ "a2" (.sub64 (v# 2) (.add64 (v# 0) (v# 0))) <|
+  .let_ "y" (.mul64 (v# 0) (.f64 w128d)) <|
+  .let_ "kf" (.add64 (v# 0) (.f64 wCd)) <|
+  .let_ "t" (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wCd))) <|
   -- [i, t, kf, y, a2, n2, h, a, ax, ux, x]
-  .let_ (.trunc (.bits64 (v# 1))) <|
+  .let_ "i" (.trunc (.bits64 (v# 1))) <|
   .ite (.ult (.or (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64))
       (.zext (.and (v# 0) (.word (inMask fn))))) (.word 1#64))
-    (.let_ (inPoleIR fn (.ofBits64 (.xor (.table (inTab fn) (inIdxIR fn)) (ppSgnIR fn (v# 9)))))
+    (.note (.rem "Exact point (t = 0 and 2a, for tanpi 4a, an integer): both ends are the value") <|
+      .note (.rem "from a table, with the sign of x for the odd functions.") <|
+      .let_ "y" (inPoleIR fn (.ofBits64 (.xor (.table "" (inTab fn) (inIdxIR fn))
+        (ppSgnIR fn (v# 9)))))
       (.tcons (v# 0) (.tcons (v# 0) .tnil)))
-    (.let_ restIR (.let_ (.bits64 (v# 0)) endsSIR))
+    (.note (.rem "Otherwise the ends around the value c (e: its bits).") <|
+      .let_ "c" restIR (.let_ "e" (.bits64 (v# 0)) endsSIR))
 
 /-- The path below `2^-60`, in the context `[ax, ux, x]`. -/
 def inTinyIR : PiFn → Exp [.u64, .u64, .f64] (.tup [.f64, .f64])
-  | .cos => .let_ (.f64 0x3ff0000000000000) (.let_ (.or (v# 1) (.word 0x8000000000000000#64)) endsSIR)
-  | _ => .let_ (.let_ (v# 1) (tinyZCallP _)) (.let_ (.bits64 (v# 0)) endsSIR)
+  | .cos => .note (.rem "|x| < 2^-60: cospi is just below 1: the ends around 1 seen from below.") <|
+      .let_ "c" (.f64 0x3ff0000000000000)
+        (.let_ "e" (.or (v# 1) (.word 0x8000000000000000#64)) endsSIR)
+  | _ => .note (.rem "|x| < 2^-60: the ends around pi*x rounded toward zero.") <|
+      .let_ "c" (.let_ "" (v# 1) (tinyZCallP _)) (.let_ "e" (.bits64 (v# 0)) endsSIR)
 
 /-- The whole program, on a main path and a path below `2^-60`. -/
 def inIRG (fn : PiFn) (mainIR tinyIR : Exp [.u64, .u64, .f64] (.tup [.f64, .f64])) :
     Exp [.f64] (.tup [.f64, .f64]) :=
-  .let_ (.bits64 (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  .let_ "ux" (.bits64 (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
     (.ite (.ult (v# 0) (.word 0x7ff0000000000000#64))
       (.ite (.ult (v# 0) (.word 0x4330000000000000#64))
         (.ite (.ult (v# 0) (.word 0x3c30000000000000#64)) tinyIR mainIR)
-        (.let_ (ppBigIR fn) (.tcons (v# 0) (.tcons (v# 0) .tnil))))
-      (.flag .invalid (v# 2)
+        (.note (.rem "\n|x| >= 2^52, an integer: both ends are the exact value.") <|
+          .let_ "r" (ppBigIR fn) (.tcons (v# 0) (.tcons (v# 0) .tnil))))
+      (.note (.rem "x is infinity or NaN: [NaN, NaN].") <|
+      .flag .invalid (v# 2)
         (.tcons (.ofBits64 (.word (0x7ff8000000000000#64)))
           (.tcons (.ofBits64 (.word (0x7ff8000000000000#64))) .tnil)))))
 
@@ -176,7 +188,7 @@ def inKer (ws : List (BitVec 64)) (cos : Bool) : BitVec 32 → Binary64 → Bina
 def inKerIR (ws : List (BitVec 64)) (cos : Bool) {Γ : List Ty} :
     Exp (.f64 :: .f64 :: .u32 :: Γ) .f64 :=
   if cos then
-    .call (ps := [.u32, .f64, .f64]) "sin_in_kernel" .hot (c64FKerZIR ws (Γ := []))
+    .call (ps := [.u32, .f64, .f64]) (params := ["i", "rh", "rl"]) "sin_in_kernel" .hot (c64FKerZIR ws (Γ := []))
       (.tcons (.iadd (v# 2) (.word 64#32))
         (.tcons (v# 1) (.tcons (v# 0) .tnil)))
   else kerCall "sin_in_kernel" (c64FKerZIR ws)

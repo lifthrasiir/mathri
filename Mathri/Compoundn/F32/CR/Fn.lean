@@ -26,22 +26,27 @@ context `[n, x]`. -/
 def cmCRMagIR (lname kname : String) (W : L2Words) (C : CPWords)
     (ec : ∀ {Γ : List Ty}, Exp (.u64 :: .f64 :: Γ) .f64) (D : PAccData) : Exp [.u64, .f32] .u32 :=
   -- L: [n, x]
-  .let_ (.call (ps := [.f32, .u32]) lname .hot (cmLIR kname W C)
+  .let_ "L" (.call (ps := [.f32, .u32]) (params := ["x", "ux"]) lname .hot (cmLIR kname W C)
     (.tcons (v# 1) (.tcons (.bits (v# 1)) .tnil)))
   -- t: [L, n, x]
-  (.let_ (.mul64 (.cvt64 (v# 1)) (v# 0))
+  (.let_ "t" (.note (.rem "compoundnf_cr: t = n*log2(1 + x), then 2^t and Ziv's test.")
+      (.mul64 (.cvt64 (v# 1)) (v# 0)))
   -- [t, L, n, x]
   (.ite (.lt64 (v# 0) (.f64 wM151)) (.flag .underflow (.f32 1) (.word 0#32))
     (.ite (.lt64 (v# 0) (.f64 w128))
       -- s: [t, …]; r: [s, t, …]; sb: [r, s, t, …]
-      (.let_ (.add64 (v# 0) (.f64 wSH))
-      (.let_ (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH)))
-      (.let_ (.bits64 (v# 1))
+      (.let_ "s"
+          (.note (.rem "\ns = t + shift rounds t to the table grid; r = t - (s - shift), e ~= 2^t.")
+        (.add64 (v# 0) (.f64 wSH)))
+      (.let_ "r" (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH)))
+      (.let_ "sb" (.bits64 (v# 1))
       -- e: [sb, r, s, t, L, n, x]
-      (.let_ ec
+      (.let_ "e" ec
       -- lo: [e, …]; hi: [lo, e, …]
-      (.let_ (.bits (.rnd (.mul64 (v# 0) (.f64 wClo))))
-      (.let_ (.bits (.rnd (.mul64 (v# 1) (.f64 wChi))))
+      (.let_ "lo"
+          (.note (.rem "\nZiv's test: if both ends of e round to one float, done; else slow path.")
+        (.bits (.rnd (.mul64 (v# 0) (.f64 wClo)))))
+      (.let_ "hi" (.bits (.rnd (.mul64 (v# 1) (.f64 wChi))))
       -- [hi, lo, e, sb, r, s, t, L, n, x]
       (.ite (.expect (.eq (v# 0) (v# 1)) true) (v# 0) (cmSlowIR D (v# 9) (v# 8)))))))))
       (.flag .overflow (.f32 0x7f000000) (.word 0x7f800000#32)))))
@@ -50,7 +55,8 @@ def cmCRMagIR (lname kname : String) (W : L2Words) (C : CPWords)
 def cmCRCallIR (name lname kname : String) (W : L2Words) (C : CPWords)
     (ec : ∀ {Γ : List Ty}, Exp (.u64 :: .f64 :: Γ) .f64) (D : PAccData) {Γ : List Ty}
     (x : Exp Γ .f32) (n : Exp Γ .u64) : Exp Γ .u32 :=
-  .call (ps := [.f32, .u64]) name .hot (cmCRMagIR lname kname W C ec D) (.tcons x (.tcons n .tnil))
+  .call (ps := [.f32, .u64]) (params := ["x", "n"]) name .hot
+    (cmCRMagIR lname kname W C ec D) (.tcons x (.tcons n .tnil))
 
 theorem cmCRCallIR_ok (name lname kname : String) (W : L2Words) (C : CPWords)
     {ec : ∀ {Γ : List Ty}, Exp (.u64 :: .f64 :: Γ) .f64} {ecF : BitVec 64 → Binary64 → Binary64}
@@ -59,7 +65,7 @@ theorem cmCRCallIR_ok (name lname kname : String) (W : L2Words) (C : CPWords)
     (D : PAccData) :
     CmMagOK (fun x n => cmCRCallIR name lname kname W C ec D x n) (cmCR W C ecF (cmSlowF D)) := by
   intro Γ x n ρ
-  simp only [cmCRCallIR, cmCRMagIR, ev_call2, ev_call2', ev_let, ev_var, Env.get, ev_bits, ev_mul64,
+  simp only [cmCRCallIR, cmCRMagIR, ev_call2, ev_call2', ev_let, ev_note, ev_var, Env.get, ev_bits, ev_mul64,
     ev_cvt64, ev_ite, ev_lt64, ev_f64, ev_flag, ev_word, ev_add64, ev_sub64, ev_bits64, ev_rnd,
     ev_expect, ev_eq, cmSlowIR_eval, cmLIR_eval, hec]
   rfl

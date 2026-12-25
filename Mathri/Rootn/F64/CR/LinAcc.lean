@@ -32,48 +32,54 @@ variable {Γ₀ : List Ty}
 
 /-- `Toff` in 9 limbs from `S1`, `S2` (11 limbs each) and the words `n`, `dw`, `qw`. -/
 def gRtT (mask one : ℕ) (S1 S2 : List ℕ) (nb dwb qwb : ℕ) : Gen (List ℕ) := do
-  let d1 ← subLimbs mask one S1 S2
-  let d2 ← subLimbs mask one S2 S1
+  let d1 ⇐ Gen.noted "S = |S1 - S2|, from the two logarithm words"
+    (subLimbs mask one S1 S2)
+  let d2 ⇐ subLimbs mask one S2 S1
   -- `d1`'s top limb is `1` when `S1 ≥ S2`
-  let S ← selLimbs (d1.getD 11 0) (d1.take 11) (d2.take 11)
-  let zr ← Gen.emit (.const 0)
-  let cH ← Gen.emit (.const 0x7fffffffffffffff)
-  let ng ← Gen.emit (.ltu cH nb)
-  let mn ← Gen.emit (.sub zr nb)
-  let N ← Gen.emit (.sel ng mn nb)
-  let e0 ← Gen.emit (.shr dwb 52)
-  let c2047 ← Gen.emit (.const 2047)
-  let e ← Gen.emit (.and e0 c2047)
-  let c1086 ← Gen.emit (.const (ow 1086))
-  let sh ← Gen.emit (.sub c1086 e)
-  let Dn ← Gen.emit (.shlv N sh)
-  let V ← gRcp mask one Dn qwb
-  let P ← mulLimbs mask (S.drop 2) V
-  let c77 ← Gen.emit (.const (ow 77))
-  let s ← Gen.emit (.sub c77 sh)
-  let T ← gShrV mask s (P.drop 8)
+  let S ⇐ selLimbs (d1.getD 11 0) (d1.take 11) (d2.take 11)
+  let zr ⇐ Gen.noted "\nN = |n|, shifted to Dn = N << sh with the top bit near 2^63"
+    (Gen.emit (.const 0))
+  let cH ⇐ Gen.emit (.const 0x7fffffffffffffff)
+  let ng ⇐ Gen.emit (.ltu cH nb)
+  let mn ⇐ Gen.emit (.sub zr nb)
+  let N ⇐ Gen.emit (.sel ng mn nb)
+  let e0 ⇐ Gen.emit (.shr dwb 52)
+  let c2047 ⇐ Gen.emit (.const 2047)
+  let e ⇐ Gen.emit (.and e0 c2047)
+  let c1086 ⇐ Gen.emit (.const (ow 1086))
+  let sh ⇐ Gen.emit (.sub c1086 e)
+  let Dn ⇐ Gen.emit (.shlv N sh)
+  let V ⇐ Gen.noted "\nV = reciprocal of Dn in 9 limbs, then T = S*V shifted: |log2|x|/n| * 2^256"
+    (gRcp mask one Dn qwb)
+  let P ⇐ mulLimbs mask (S.drop 2) V
+  let c77 ⇐ Gen.emit (.const (ow 77))
+  let s ⇐ Gen.emit (.sub c77 sh)
+  let T ⇐ gShrV mask s (P.drop 8)
   -- the sign: `S1 < S2` xor `n < 0`
-  let lt ← Gen.emit (.xor (d1.getD 11 0) one)
-  let tn ← Gen.emit (.xor lt ng)
-  let C ← constLimbs (2048 * 2 ^ 256) 9
-  let A ← addRow mask none C (T.take 9)
-  let B ← subLimbs mask one C (T.take 9)
+  let lt ⇐ Gen.noted "\nToff = 2048*2^256 - T or + T, by the sign of log2|x|/n"
+    (Gen.emit (.xor (d1.getD 11 0) one))
+  let tn ⇐ Gen.emit (.xor lt ng)
+  let C ⇐ constLimbs (2048 * 2 ^ 256) 9
+  let A ⇐ addRow mask none C (T.take 9)
+  let B ⇐ subLimbs mask one C (T.take 9)
   selLimbs tn (B.take 9) (A.take 9)
 
 /-- The accurate path of `rootn_cr`, from the words `xb` (`W`), `nb`, `dwb`, `qwb`. -/
 def gRoot (D : PAccData) (xb nb dwb qwb : ℕ) : Gen ℕ := do
-  let r ← gRed xb
-  let k ← gPLog D r.1 r.2.1 r.2.2
-  let Tf ← gRtT k.2.2.1 k.2.2.2 k.1 k.2.1 nb dwb qwb
-  let R ← gPExp k.2.2.1 D Tf
+  let r ⇐ Gen.noted "Accurate path: 2^(log2|x|/n) in fixed point. Reduce x."
+    (gRed xb)
+  let k ⇐ Gen.noted "Logarithm of the reduced argument" (gPLog D r.1 r.2.1 r.2.2)
+  let Tf ⇐ Gen.noted "Toff = (2048 + log2|x|/n)*2^256" (gRtT k.2.2.1 k.2.2.2 k.1 k.2.1 nb dwb qwb)
+  let R ⇐ Gen.noted "\n2^Toff" (gPExp k.2.2.1 D Tf)
   gPOut k.2.2.1 k.2.2.2 R (Tf.getD 8 0)
 
 /-- The accurate path of `rootn_in`. -/
 def gRootIn (D : PAccData) (xb nb dwb qwb : ℕ) : Gen ℕ := do
-  let r ← gRed xb
-  let k ← gPLog D r.1 r.2.1 r.2.2
-  let Tf ← gRtT k.2.2.1 k.2.2.2 k.1 k.2.1 nb dwb qwb
-  let R ← gPExp k.2.2.1 D Tf
+  let r ⇐ Gen.noted "Accurate path: 2^(log2|x|/n) in fixed point. Reduce x."
+    (gRed xb)
+  let k ⇐ Gen.noted "Logarithm of the reduced argument" (gPLog D r.1 r.2.1 r.2.2)
+  let Tf ⇐ Gen.noted "Toff = (2048 + log2|x|/n)*2^256" (gRtT k.2.2.1 k.2.2.2 k.1 k.2.1 nb dwb qwb)
+  let R ⇐ Gen.noted "\n2^Toff" (gPExp k.2.2.1 D Tf)
   gPOutIn k.2.2.1 k.2.2.2 R (Tf.getD 8 0)
 
 /-- `Toff` as a word program. -/
@@ -281,18 +287,18 @@ theorem gRtT_spec (ρ₀ : Env Γ₀) {mask one nb dwb qwb : ℕ} {S1 S2 : List 
 
 /-- The inputs `inp 0` (`W`), `inp 1` (`n`), `inp 2` (`dw`), `inp 3` (`qw`). -/
 def gRootX (D : PAccData) : Gen ℕ := do
-  let xb ← Gen.emit (.inp 0)
-  let nb ← Gen.emit (.inp 1)
-  let dwb ← Gen.emit (.inp 2)
-  let qwb ← Gen.emit (.inp 3)
+  let xb ⇐ Gen.emit (.inp 0)
+  let nb ⇐ Gen.emit (.inp 1)
+  let dwb ⇐ Gen.emit (.inp 2)
+  let qwb ⇐ Gen.emit (.inp 3)
   gRoot D xb nb dwb qwb
 
 /-- The interval inputs, as `gRootX`. -/
 def gRootInX (D : PAccData) : Gen ℕ := do
-  let xb ← Gen.emit (.inp 0)
-  let nb ← Gen.emit (.inp 1)
-  let dwb ← Gen.emit (.inp 2)
-  let qwb ← Gen.emit (.inp 3)
+  let xb ⇐ Gen.emit (.inp 0)
+  let nb ⇐ Gen.emit (.inp 1)
+  let dwb ⇐ Gen.emit (.inp 2)
+  let qwb ⇐ Gen.emit (.inp 3)
   gRootIn D xb nb dwb qwb
 
 /-- The accurate path of `rootn_cr` as MathriIR, on the four words on top of the context. -/
@@ -426,22 +432,22 @@ private theorem four_eval (pool : ℕ → FloatLib.Floats.Binary32) {Γ : List T
         Has vs qwb (ow wq.toNat)) (fun o vs => Has vs o v)) :
     (Lin.compile (fun _ e => e) Γ
       ((do
-        let xb ← Gen.emit (.inp 0)
-        let nb ← Gen.emit (.inp 1)
-        let dwb ← Gen.emit (.inp 2)
-        let qwb ← Gen.emit (.inp 3)
+        let xb ⇐ Gen.emit (.inp 0)
+        let nb ⇐ Gen.emit (.inp 1)
+        let dwb ⇐ Gen.emit (.inp 2)
+        let qwb ⇐ Gen.emit (.inp 3)
         g xb nb dwb qwb) 0).1
       ((do
-        let xb ← Gen.emit (.inp 0)
-        let nb ← Gen.emit (.inp 1)
-        let dwb ← Gen.emit (.inp 2)
-        let qwb ← Gen.emit (.inp 3)
+        let xb ⇐ Gen.emit (.inp 0)
+        let nb ⇐ Gen.emit (.inp 1)
+        let dwb ⇐ Gen.emit (.inp 2)
+        let qwb ⇐ Gen.emit (.inp 3)
         g xb nb dwb qwb) 0).2).evalP pool ρ = v := by
   have hS : Spec ρ (do
-        let xb ← Gen.emit (.inp 0)
-        let nb ← Gen.emit (.inp 1)
-        let dwb ← Gen.emit (.inp 2)
-        let qwb ← Gen.emit (.inp 3)
+        let xb ⇐ Gen.emit (.inp 0)
+        let nb ⇐ Gen.emit (.inp 1)
+        let dwb ⇐ Gen.emit (.inp 2)
+        let qwb ⇐ Gen.emit (.inp 3)
         g xb nb dwb qwb) (fun vs => vs = []) (fun o vs => Has vs o v) := by
     refine Spec.start fun vs0 _ => ?_
     refine Spec.emit_step (w := wx) (fun _ _ => by rw [← h0]; rfl) fun xb vs1 e1 hxb => ?_
@@ -455,10 +461,10 @@ private theorem four_eval (pool : ℕ → FloatLib.Floats.Binary32) {Γ : List T
         by rw [ow']; exact hnb.mono (by ext_tac), by rw [ow']; exact hdb.mono (by ext_tac),
         by rw [ow']; exact hqb.mono hv⟩) fun _ _ _ h => h
   generalize hG : (do
-        let xb ← Gen.emit (.inp 0)
-        let nb ← Gen.emit (.inp 1)
-        let dwb ← Gen.emit (.inp 2)
-        let qwb ← Gen.emit (.inp 3)
+        let xb ⇐ Gen.emit (.inp 0)
+        let nb ⇐ Gen.emit (.inp 1)
+        let dwb ⇐ Gen.emit (.inp 2)
+        let qwb ⇐ Gen.emit (.inp 3)
         g xb nb dwb qwb : Gen ℕ) 0 = G
   have hS0 := hS [] rfl
   rw [List.length_nil, hG] at hS0

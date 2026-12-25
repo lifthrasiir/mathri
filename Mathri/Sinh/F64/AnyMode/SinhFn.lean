@@ -74,43 +74,54 @@ noncomputable def shaF (E : E64eWords) (m : Mode) (x : Binary64) : Binary64 :=
 /-- The program on `x` (variable 0). -/
 def shaIR (E : E64eWords) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- ux: [ux, x]
-  .let_ (.bits64 (v# 0))
+  .note (.rem "sinh x for |x| < 700, every operation in the caller's rounding mode. a = |x|.") <|
+  .let_ "ux" (.bits64 (v# 0))
   -- ax: [ax, ux, x]
-  (.let_ (.and (v# 0) (.word wAbsMask))
-  (.ite (.ult (v# 0) (.word wT26)) (.flag .underflow (v# 2) (v# 2))
+  (.let_ "ax" (.and (v# 0) (.word wAbsMask))
+  (.note (.rem "a < 2^-26: x is within 2^-54 |x| of sinh x.") <|
+  .ite (.ult (v# 0) (.word wT26)) (.flag .underflow (v# 2) (v# 2))
   -- a: [a, ax, ux, x]
-  (.let_ (.ofBits64 (v# 0))
+  (.let_ "a" (.ofBits64 (v# 0))
   -- r: [r, a, ax, ux, x]
-  (.let_ (.ite (.ult (v# 1) (.word wT3))
+  (.note (.rem "r = sinh a") <|
+  .let_ "r" (.ite (.ult (v# 1) (.word wT3))
     -- s: [s, a, …]
-    (.let_ (.mul64 (v# 0) (v# 0))
+    (.note (.rem "a < 1/8: sinh a ~ a + a s q(s), s = a^2, q odd Taylor terms up to a^9") <|
+    .let_ "s" (.mul64 (v# 0) (v# 0))
     -- q: [q, s, a, …]
-    (.let_ (.fma64 (v# 0) (.fma64 (v# 0) (.fma64 (v# 0) (.f64 wS9d) (.f64 wS7d)) (.f64 wS5d))
+    (.let_ "q" (.fma64 (v# 0) (.fma64 (v# 0) (.fma64 (v# 0) (.f64 wS9d) (.f64 wS7d)) (.f64 wS5d))
       (.f64 wS3d))
     -- [l, h, q, s, a, …]
-    (.let_ (v# 2) (.let_ (.mul64 (v# 3) (.mul64 (v# 2) (v# 1))) fixIR))))
+    (.note (.rem "faithful end of the double-double (a, a s q)") <|
+    .let_ "" (v# 2) (.let_ "l" (.mul64 (v# 3) (.mul64 (v# 2) (v# 1))) fixIR))))
     -- [sb, fl, th, a, …]
-    (withKer E
-    (.ite (.lt64 (.f64 wT22) (v# 3))
-      (.mul64 (scaleIR (.let_ (v# 2) (.let_ (v# 2) fixIR)) (v# 0)) (.f64 wHalfC))
+    (.note (.rem "a >= 1/8: exp kernel on a, (th + fl) 2^ie ~ e^a") <|
+    withKer E
+    (.note (.rem "a > 22: e^-a is below 2^-63 e^a, so sinh a ~ e^a / 2") <|
+    .ite (.lt64 (.f64 wT22) (v# 3))
+      (.mul64 (scaleIR (.let_ "" (v# 2) (.let_ "" (v# 2) fixIR)) (v# 0)) (.f64 wHalfC))
     -- na: [na, sb, fl, th, a, …]
-    (.let_ (.neg64 (v# 3))
+    (.note (.rem "1/8 <= a <= 22: (e^a - e^-a) / 2; second kernel on -a") <|
+    .let_ "na" (.neg64 (v# 3))
     -- [sb2, fl2, th2, na, sb, fl, th, a, …]
     (withKer E
     -- D: [D, sb2, fl2, th2, na, sb, fl, th, …]
-    (.let_ (.ofBits64 (.iadd (.word 0x3ff0000000000000#64)
+    (.note (.rem "D = 2^(ie2 - ie), by the exponent field; N = th2 D is exact") <|
+    .let_ "D" (.ofBits64 (.iadd (.word 0x3ff0000000000000#64)
         (.isub (.shl (.shr (v# 0) 12) 52) (.shl (.shr (v# 4) 12) 52))))
     -- N: [N, D, sb2, fl2, th2, na, sb, fl, th, …]
-    (.let_ (.mul64 (v# 3) (v# 0))
+    (.let_ "N" (.mul64 (v# 3) (v# 0))
     -- h: [h, N, D, sb2, fl2, th2, na, sb, fl, th, …]
-    (.let_ (.sub64 (v# 8) (v# 0))
+    (.note (.rem "h + e = th - N (Fast2Sum), then l adds the low parts fl and fl2 D") <|
+    .let_ "h" (.sub64 (v# 8) (v# 0))
     -- e: [e, h, N, D, sb2, fl2, th2, na, sb, fl, th, …]
-    (.let_ (.sub64 (.sub64 (v# 9) (v# 0)) (v# 1))
+    (.let_ "e" (.sub64 (.sub64 (v# 9) (v# 0)) (v# 1))
     -- l: [l, e, h, N, D, sb2, fl2, th2, na, sb, fl, th, …]
-    (.let_ (.add64 (.fma64 (.neg64 (v# 5)) (v# 3) (v# 9)) (v# 0))
-      (.mul64 (scaleIR (.let_ (v# 2) (.let_ (v# 1) fixIR)) (v# 9)) (.f64 wHalfC))))))))))))
+    (.let_ "l" (.add64 (.fma64 (.neg64 (v# 5)) (v# 3) (v# 9)) (v# 0))
+      (.mul64 (scaleIR (.let_ "" (v# 2) (.let_ "" (v# 1) fixIR)) (v# 9)) (.f64 wHalfC))))))))))))
   -- the sign of x: [r, a, ax, ux, x]
-    (.ite (.ult (v# 3) (.word wSignB)) (v# 0) (.neg64 (v# 0)))))))
+    (.note (.rem "restore the sign of x") <|
+    .ite (.ult (v# 3) (.word wSignB)) (v# 0) (.neg64 (v# 0)))))))
 
 /-- The program, named `name`. -/
 def shaFn (E : E64eWords) (name : String) : Fn1D := ⟨name, shaIR E⟩

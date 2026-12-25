@@ -192,7 +192,7 @@ theorem ratKerM {one : Binary32} {ps qs : List Binary32} (h1 : Fin32 one) (hv1 :
 
 /-- `s = a·a`, then `(a·P(s))/Q(s)` without FMA. -/
 def ratMIR {Γ : List Ty} (ps qs : List Nat) : Exp (.f32 :: Γ) .f32 :=
-  .let_ (.mul (v# 0) (v# 0))
+  .note (.rem "tanh a ~ a*P(s)/Q(s) with s = a*a, without FMA.") <| .let_ "s" (.mul (v# 0) (v# 0))
   (.div (.mul (v# 1) (hornerMIR 0x3f800000 ps)) (hornerMIR 0x3f800000 qs))
 
 theorem ratMIR_eval {Γ : List Ty} (ps qs : List Nat) (a : Binary32) (ρ : Env Γ) :

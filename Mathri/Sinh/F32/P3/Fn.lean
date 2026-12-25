@@ -63,27 +63,31 @@ def thFullF (slow : Binary32 → Binary32) (x : Binary32) : Binary32 :=
 /-- The fast path, on `x` on top of the context. -/
 def thIRF {Γ : List Ty} : Exp (.f32 :: Γ) .f32 :=
   -- a: [x]
-  .let_ (.abs (v# 0))
+  .note (.rem "tanh a = (e^rho - 2^-n)/(e^rho + 2^-n), where 2a = n*log 2 + rho.") <|
+    .let_ "a" (.abs (v# 0))
   -- t: [a, x]
-  (.let_ (.fma (v# 0) (.f32 wIL2E2) (.f32 0x4b400000))
+  (.note (.rem "n is the nearest integer to 2a/log 2 (t = n + shifter).") <|
+    .let_ "t" (.fma (v# 0) (.f32 wIL2E2) (.f32 0x4b400000))
   -- n: [t, a, x]
-  (.let_ (.sub (v# 0) (.f32 0x4b400000))
+  (.let_ "n" (.sub (v# 0) (.f32 0x4b400000))
   -- r: [n, t, a, x]
-  (.let_ (.fma (v# 0) (.f32 0x3102e308) (.fma (v# 0) (.f32 0xbf317218) (.add (v# 2) (v# 2))))
+  (.let_ "r" (.fma (v# 0) (.f32 0x3102e308) (.fma (v# 0) (.f32 0xbf317218) (.add (v# 2) (v# 2))))
   -- m: [r, n, t, a, x]
-  (.let_ (.ofBits (.shl (.isub (.word wKm) (.bits (v# 2))) 23))
+  (.note (.rem "m = 2^-n, from the bits of t.") <|
+    .let_ "m" (.ofBits (.shl (.isub (.word wKm) (.bits (v# 2))) 23))
   -- s: [m, r, n, t, a, x]
-  (.let_ (.mul (v# 1) (v# 1))
+  (.note (.rem "\ne^rho = 1 + rho + rho^2*q.") <| .let_ "s" (.mul (v# 1) (v# 1))
   -- q: [s, m, r, n, t, a, x]
-  (.let_ (.fma (v# 0) (.fma (v# 0) (.f32 wE6) (.fma (v# 2) (.f32 wE5) (.f32 wE4)))
+  (.let_ "q" (.fma (v# 0) (.fma (v# 0) (.f32 wE6) (.fma (v# 2) (.f32 wE5) (.f32 wE4)))
       (.fma (v# 2) (.f32 wE3) (.f32 wE2)))
   -- y: [q, s, m, r, n, t, a, x]
-  (.let_ (.div (.fma (v# 1) (v# 0) (.add (v# 3) (.sub (.f32 0x3f800000) (v# 2))))
+  (.note (.rem "\nNumerator e^rho - m and denominator e^rho + m, the small terms added first.") <|
+    .let_ "y" (.div (.fma (v# 1) (v# 0) (.add (v# 3) (.sub (.f32 0x3f800000) (v# 2))))
       (.fma (v# 1) (v# 0) (.add (v# 3) (.add (.f32 0x3f800000) (v# 2)))))
   -- ny: [y, q, s, m, r, n, t, a, x]
-  (.let_ (.neg (v# 0))
+  (.note (.rem "\nSign of x; below 2^-12 the result is x.") <| .let_ "ny" (.neg (v# 0))
   -- v: [ny, y, q, s, m, r, n, t, a, x]
-  (.let_ (.ite (.ult (.bits (v# 9)) (.word 0x80000000#32)) (v# 1) (v# 0))
+  (.let_ "v" (.ite (.ult (.bits (v# 9)) (.word 0x80000000#32)) (v# 1) (v# 0))
   -- [v, ny, y, q, s, m, r, n, t, a, x]
   (.ite (.ult (.and (.bits (v# 10)) (.word 0x7fffffff#32)) (.word wThrT)) (v# 10) (v# 0)))))))))))
 
@@ -95,6 +99,7 @@ private theorem thIRF_eval {Γ : List Ty} (x : Binary32) (ρ : Env Γ) :
 
 /-- The whole program, around the program `slow` of the other inputs. -/
 def thIR (slow : Exp [.f32] .f32) : Exp [.f32] .f32 :=
+  .note (.rem "|x| < 10: the fast path in binary32; else the slow path.") <|
   .ite (.ult axIR (.word wThr10)) thIRF slow
 
 /-- The function an instance names. -/

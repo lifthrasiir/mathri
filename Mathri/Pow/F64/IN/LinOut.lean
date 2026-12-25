@@ -85,42 +85,55 @@ private theorem ow_ev (a : ℕ) :
 
 /-- The interval output word from the 9 limbs of `R` and the word of `ie'`. -/
 def gPOutIn (mask one : ℕ) (R : List ℕ) (ie : ℕ) : Gen ℕ := do
-  let Cp ← constLimbs (2 ^ 256 + 64) 9
-  let Cm ← constLimbs (2 ^ 256 - 64) 9
-  let Xp ← addRow mask none R Cp
-  let Xm ← addRow mask none R Cm
-  let wp ← gJ Xp
-  let wm ← gJ Xm
-  let c1026 ← Gen.emit (.const (ow 1026))
-  let lt ← Gen.emit (.ltu ie c1026)
-  let d ← Gen.emit (.sub c1026 ie)
-  let zr ← Gen.emit (.const 0)
-  let sh ← Gen.emit (.sel lt d zr)
-  let Jp ← Gen.emit (.shrv wp sh)
-  let Jm ← Gen.emit (.shrv wm sh)
-  let x ← Gen.emit (.xor Jp Jm)
-  let nz ← Gen.emit (.ltu zr x)
-  let od ← Gen.emit (.and Jp one)
-  let ev ← Gen.emit (.xor od one)
-  let und ← Gen.emit (.and nz ev)
-  let e1 ← Gen.emit (.sub ie c1026)
-  let E ← Gen.emit (.sel lt zr e1)
-  let e52 ← Gen.emit (.shl E 52)
-  let kp ← Gen.emit (.shr Jp 1)
-  let km ← Gen.emit (.shr Jm 1)
-  let wu ← Gen.emit (.add kp e52)
-  let wn ← Gen.emit (.add km e52)
-  let cI ← Gen.emit (.const (ow 0x7ff0000000000000))
-  let ltI ← Gen.emit (.ltu wu cI)
-  let c63 ← Gen.emit (.const (ow (2 ^ 63)))
-  let wu1 ← Gen.emit (.add wu c63)
-  let wu2 ← Gen.emit (.sel ltI wu1 cI)
-  let w1 ← Gen.emit (.sel und wu2 wn)
-  let c972 ← Gen.emit (.const (ow 972))
-  let lo ← Gen.emit (.ltu ie c972)
-  let w2 ← Gen.emit (.sel lo zr w1)
-  let c3072 ← Gen.emit (.const (ow 3072))
-  let hi ← Gen.emit (.ltu ie c3072)
+  let Cp ⇐ Gen.noted "\nRounding: R has error below 64 units. Take X+- = R + 2^256 +- 64 and" <|
+      Gen.noted "J+- = floor(X+- / 2^203) >> sh" <|
+      constLimbs (2 ^ 256 + 64) 9
+  let Cm ⇐ constLimbs (2 ^ 256 - 64) 9
+  let Xp ⇐ addRow mask none R Cp
+  let Xm ⇐ addRow mask none R Cm
+  let wp ⇐ gJ Xp
+  let wm ⇐ gJ Xm
+  let c1026 ⇐ Gen.noted "ie = binary exponent of the result + 2048." <|
+      Gen.noted "A subnormal result (ie < 1026) is shifted" <|
+      Gen.noted "right by sh = 1026 - ie, else sh = 0" <|
+      Gen.emit (.const (ow 1026))
+  let lt ⇐ Gen.emit (.ltu ie c1026)
+  let d ⇐ Gen.emit (.sub c1026 ie)
+  let zr ⇐ Gen.emit (.const 0)
+  let sh ⇐ Gen.emit (.sel lt d zr)
+  let Jp ⇐ Gen.emit (.shrv wp sh)
+  let Jm ⇐ Gen.emit (.shrv wm sh)
+  let x ⇐ Gen.noted "\nA grid point (a binary64) lies inside the" <|
+      Gen.noted "error interval where J+ != J- and J+ is even" <|
+      Gen.emit (.xor Jp Jm)
+  let nz ⇐ Gen.emit (.ltu zr x)
+  let od ⇐ Gen.emit (.and Jp one)
+  let ev ⇐ Gen.emit (.xor od one)
+  let und ⇐ Gen.emit (.and nz ev)
+  let e1 ⇐ Gen.noted "\nJ / 2 with E = max(0, ie - 1026) in the" <|
+      Gen.noted "exponent field is the binary64 below J" <|
+      Gen.emit (.sub ie c1026)
+  let E ⇐ Gen.emit (.sel lt zr e1)
+  let e52 ⇐ Gen.emit (.shl E 52)
+  let kp ⇐ Gen.emit (.shr Jp 1)
+  let km ⇐ Gen.emit (.shr Jm 1)
+  let wu ⇐ Gen.emit (.add kp e52)
+  let wn ⇐ Gen.emit (.add km e52)
+  let cI ⇐ Gen.noted "wu: that grid point with the top bit set (to be checked for x^y exactly)," <|
+      Gen.noted "or +inf." <|
+      Gen.noted "wn: the lower end of the interval otherwise" <|
+      Gen.emit (.const (ow 0x7ff0000000000000))
+  let ltI ⇐ Gen.emit (.ltu wu cI)
+  let c63 ⇐ Gen.emit (.const (ow (2 ^ 63)))
+  let wu1 ⇐ Gen.emit (.add wu c63)
+  let wu2 ⇐ Gen.emit (.sel ltI wu1 cI)
+  let w1 ⇐ Gen.emit (.sel und wu2 wn)
+  let c972 ⇐ Gen.noted "ie < 972: the result is in [0, 2^-1074], word 0" <|
+      Gen.emit (.const (ow 972))
+  let lo ⇐ Gen.emit (.ltu ie c972)
+  let w2 ⇐ Gen.emit (.sel lo zr w1)
+  let c3072 ⇐ Gen.noted "ie >= 3072: overflow" <| Gen.emit (.const (ow 3072))
+  let hi ⇐ Gen.emit (.ltu ie c3072)
   Gen.emit (.sel hi w2 cI)
 
 /-- `paOutIn` in words: what the selections compute. -/

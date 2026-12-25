@@ -26,38 +26,53 @@ set_option exponentiation.threshold 2000
 
 /-- `l1KerIR` with the division in the arm of `x < 0` only. -/
 def l1KerDIR {Γ : List Ty} (W : CPWords) : Exp (.u32 :: .u32 :: Γ) .f64 :=
+  .note (.rem "\nKernel K ~ |log10(1 + x)| in binary64, with a = |x|.") <|
   -- a: [a, key, sw, …]
-  .let_ (.ext (.ofBits (.and (v# 0) (.word 0x7fffffff#32))))
+  .let_ "a" (.ext (.ofBits (.and (v# 0) (.word 0x7fffffff#32))))
   (.ite (.ult (.and (v# 1) (.word 0x7fffffff#32)) (.word (BitVec.ofNat 32 wTiny)))
     -- t: [t, a, key, sw, …]
-    (.let_ (.ext (.ofBits (v# 1)))
+    (.note (.rem "|x| < 2^-13: a short Taylor series, K = a*(C1 + x*(C2 + x*(C3 + x*C4)))") <|
+      .let_ "t" (.ext (.ofBits (v# 1)))
       (.mul64 (v# 1) (.add64 (.f64 wC1) (.mul64 (v# 0) (.add64 (.f64 wC2)
         (.mul64 (v# 0) (.add64 (.f64 wC3) (.mul64 (v# 0) (.f64 wC4)))))))))
-    (.mul64 (.let_ (.ite (.ult (v# 1) (v# 2)) (.div64 (v# 0) (.sub64 (.f64 wOne64) (v# 0)))
+    (.note (.rem "u = a/(1 - a) for x < 0 (1 - a is exact), else a; K = log(1 + u) * (1/ln 10).") <|
+     .note (.rem "Only x < 0 pays for the division.") <|
+      .mul64 (.let_ "u" (.ite (.ult (v# 1) (v# 2)) (.div64 (v# 0) (.sub64 (.f64 wOne64) (v# 0)))
       (v# 0)) (cpLogIR W)) (.f64 wC1)))
 
 /-- `l1CrIR` on `l1KerDIR`. -/
 def l1CrDIR (W : CPWords) (E : List (Nat × Nat)) (H : ExHash) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
+  .note (.rem "log10(1 + x), correctly rounded in every rounding mode.") <|
+  .let_ "ux" (.bits (v# 0))
   (.ite (.ult (v# 0) (.word 0xbf800000#32))
     (.ite (.ult (.isub (.and (v# 0) (.word 0x7fffffff#32)) (.word 1#32)) (.word 0x7f7fffff#32))
-      (.let_ (.and (.shr (v# 0) 24) (.word 15#32))
-        (.ite (.eq (v# 1) (.table exW (v# 0))) (.ofBits (.table exK (v# 0)))
-          (.let_ (.isub (.word 0#32) (.shr (v# 1) 31)) (.let_ (v# 2)
+      (.note (.rem "\nExact cases x = 10^k - 1 (k = 1..7): the result is k. Bits 24..27") <|
+       .note (.rem "of the word index the two tables.") <|
+      .let_ "slot" (.and (.shr (v# 0) 24) (.word 15#32))
+        (.ite (.eq (v# 1) (.table "" exW (v# 0))) (.ofBits (.table "" exK (v# 0)))
+          (.note (.rem "sw: all ones for negative x, else zero.") <|
+            .let_ "sw" (.isub (.word 0#32) (.shr (v# 1) 31)) (.let_ "" (v# 2)
             (cpExcSIR H E (cpSignIR (l1KerDIR W)))))))
-      (.add (v# 1) (v# 1)))
-    (.ite (.eq (v# 0) (.word 0xbf800000#32)) (.div (v# 1) (.f32 0))
+      (.note (.rem "+-0, +inf and NaNs of positive sign: x + x") <| .add (v# 1) (v# 1)))
+    (.note (.rem "\nx = -1: -inf, divide-by-zero. x < -1 and NaNs of negative sign: quiet NaN,") <|
+     .note (.rem "invalid unless x is a NaN.") <|
+     .ite (.eq (v# 0) (.word 0xbf800000#32)) (.div (v# 1) (.f32 0))
       (.flag .invalid (v# 1) (.ofBits (.word 0x7fc00000#32)))))
 
 /-- `l1P0IR` on `l1KerDIR`. -/
 def l1P0DIR (W : CPWords) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
+  .note (.rem "log10(1 + x), faithfully rounded in every rounding mode.") <|
+  .let_ "ux" (.bits (v# 0))
   (.ite (.ult (v# 0) (.word 0xbf800000#32))
     (.ite (.ult (.isub (.and (v# 0) (.word 0x7fffffff#32)) (.word 1#32)) (.word 0x7f7fffff#32))
-      (.let_ (.isub (.word 0#32) (.shr (v# 0) 31)) (.let_ (v# 1)
-        (.let_ (l1KerDIR W) (F32.rndBIR (.ite (.expect (.ult (v# 1) (v# 2)) false) (.neg64 (v# 0)) (v# 0))))))
-      (.add (v# 1) (v# 1)))
-    (.ite (.eq (v# 0) (.word 0xbf800000#32)) (.div (v# 1) (.f32 0))
+      (.note (.rem "-1 < x, finite, nonzero. sw: all ones for negative x, else zero.") <|
+        .let_ "sw" (.isub (.word 0#32) (.shr (v# 0) 31)) (.let_ "" (v# 1)
+        (.let_ "y" (l1KerDIR W)
+          (.note (.rem "\nGive K the sign of x (ux < sw exactly when x < 0), round to binary32.") <|
+            F32.rndBIR (.ite (.expect (.ult (v# 1) (v# 2)) false) (.neg64 (v# 0)) (v# 0))))))
+      (.note (.rem "+-0, +inf and NaNs of positive sign: x + x") <| .add (v# 1) (v# 1)))
+    (.note (.rem "\nx = -1: -inf, divide-by-zero. x < -1 and -NaN: quiet NaN.") <|
+     .ite (.eq (v# 0) (.word 0xbf800000#32)) (.div (v# 1) (.f32 0))
       (.ofBits (.word 0x7fc00000#32))))
 
 def l1CrDFn (W : CPWords) (E : List (Nat × Nat)) (H : ExHash) (name : String) : Fn1 :=

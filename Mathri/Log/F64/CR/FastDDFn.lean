@@ -31,11 +31,12 @@ def lfDDIR (P : LFWords) {Γ : List Ty} (slow fin : Exp (.f64 :: .f64 :: .f64 ::
     .f64 :: .f64 :: Γ) .f64) : Exp (.f64 :: .f64 :: Γ) .f64 :=
   lfFrontIR P
     -- d: [lo, s, kf, v, iw, kk, u, ix, X, T, …]
-    (.let_ (.mul64 (v# 9) (.mul64 (.ofBits64 (.shl (.isub (.word 2047#64) (v# 5)) 52))
+    (.note (.rem "\nX + T = 1 + x: d = T/X, the rest of the sum, joins the low part") <|
+     .let_ "d" (.mul64 (v# 9) (.mul64 (.ofBits64 (.shl (.isub (.word 2047#64) (v# 5)) 52))
       (l64TabIR P.R (v# 4))))
     -- v, s, t = v, a on top of [d, lo, s, kf, v, …]
-    (.let_ (v# 4) (.let_ (v# 3) (.let_ (v# 1)
-      (.let_ (.add64 (v# 4) (.fma64 (.neg64 (v# 2)) (v# 3) (v# 3)))
+    (.let_ "" (v# 4) (.let_ "" (v# 3) (.let_ "" (v# 1)
+      (.let_ "a" (.add64 (v# 4) (.fma64 (.neg64 (v# 2)) (v# 3) (v# 3)))
         (lfEndIR P slow fin))))))
 
 theorem lfDDIR_eval (P : LFWords) {Γ : List Ty} {slow fin : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 ::

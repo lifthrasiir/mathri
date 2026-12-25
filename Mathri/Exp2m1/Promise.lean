@@ -75,9 +75,9 @@ def exp2m1fIn : InFamily IR.Fn1I where
    x = +-0 and the integers from -24 to 24; hi = +inf from x = 128 up); +inf gives [+inf, +inf],
    -inf gives [-1, -1], NaN gives [NaN, NaN]."
 
-/-- An `exp2m1f_in` on the kernel of `exp2m1f_cr`, under its axiom (no FMA: one program). -/
-def ofExp2m1fInCell (c : CertifiedExp2m1fIn) : InImpl exp2m1fIn :=
-  ⟨c.fn, c.theorem_, some "Mathri.TMD.exp2m1f_cell", c.sound, none⟩
+/-- An `exp2m1f_in` with its FMA-free variant, under the axiom of `exp2m1f_cr`. -/
+def ofExp2m1fInCell (c n : CertifiedExp2m1fIn) : InImpl exp2m1fIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.exp2m1f_cell", c.sound, some ⟨n.fn, n.theorem_, n.sound⟩⟩
 
 /-- The promise of `mathri_exp2m1_<acc>`. -/
 def exp2m1Promise (f : IR.Fn1D) : Acc → Prop

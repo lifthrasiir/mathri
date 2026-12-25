@@ -32,14 +32,22 @@ def cosCWNf (IP H SH TWO NONE NQ1 NQ2 NQ3 : Binary32) (K : Binary32 → Binary32
 
 /-- The program: `cosCWIR` with a product and a sum for each FMA, and the kernel without FMA. -/
 def cosCWNfIR (wIP wH wSH wTWO wNONE wQ1 wQ2 wQ3 c : Nat) (cs : List Nat) : Exp [.f32] .f32 :=
-  .let_ (.add (.mul (v# 0) (.f32 wIP)) (.f32 wH))
-  (.let_ (.add (v# 0) (.f32 wSH))
-  (.let_ (.sub (v# 0) (.f32 wSH))
-  (.let_ (.add (.mul (v# 0) (.f32 wTWO)) (.f32 wNONE))
-  (.let_ (.add (.mul (v# 0) (.f32 wQ3))
+  .note (.rem
+      "cos x = (-1)^k sin r with r = x - (2k - 1)*pi/2.\nv is about x/pi + 1/2; adding SH = \
+          1.5*2^23 rounds it to k, kept in the low bits of t.") <|
+  .let_ "v" (.add (.mul (v# 0) (.f32 wIP)) (.f32 wH))
+  (.let_ "t" (.add (v# 0) (.f32 wSH))
+  (.let_ "kf" (.sub (v# 0) (.f32 wSH))
+  (.note (.rem "\nmf = 2k - 1, the odd multiple of pi/2") <|
+   .let_ "mf" (.add (.mul (v# 0) (.f32 wTWO)) (.f32 wNONE))
+  (.note (.rem
+      "\nCody-Waite reduction: r = x - mf*pi/2, with pi/2 split into three parts, each product \
+          exact, so a step rounds once") <|
+   .let_ "r" (.add (.mul (v# 0) (.f32 wQ3))
             (.add (.mul (v# 0) (.f32 wQ2))
               (.add (.mul (v# 0) (.f32 wQ1)) (v# 4))))
-  (.let_ (oddPolyMIR c cs)
+  (.note (.rem "\nsin r by an odd polynomial, then the sign (-1)^k from the low bit of t") <|
+   .let_ "y" (oddPolyMIR c cs)
     (.ofBits (.xor (.bits (v# 0))
       (.shl (.bits (v# 4)) 31))))))))
 

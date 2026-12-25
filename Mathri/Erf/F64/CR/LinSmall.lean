@@ -25,48 +25,62 @@ set_option exponentiation.threshold 2000
 
 /-- **The small path** from the word `wb` of `x`. -/
 def gSmall (C : List ℕ) (wb : ℕ) : Gen ℕ := do
-  let c ← gCst
-  let e0 ← Gen.emit (.shr wb 52)
-  let c11 ← Gen.emit (.const (ow (2 ^ 11 - 1)))
-  let E ← Gen.emit (.and e0 c11)
-  let c52 ← Gen.emit (.const (ow (2 ^ 52 - 1)))
-  let m ← Gen.emit (.and wb c52)
-  let h52 ← Gen.emit (.const (ow (2 ^ 52)))
-  let mh ← Gen.emit (.add m h52)
-  let isSub ← Gen.emit (.ltu E c.2.1)
-  let M ← Gen.emit (.sel isSub m mh)
-  let km ← gSubW c E c.2.1
+  let c ⇐ Gen.noted
+      "Small path, |x| < 1/16, in integers: find the cell of |erf x| on the grid of 54-bit \
+          numbers"
+      (gCst)
+  let e0 ⇐ Gen.noted
+      "E: the exponent field; M: the mantissa, |x| = M*2^(max(E, 1) - 1075); km = max(E, 1) - 1"
+      (Gen.emit (.shr wb 52))
+  let c11 ⇐ Gen.emit (.const (ow (2 ^ 11 - 1)))
+  let E ⇐ Gen.emit (.and e0 c11)
+  let c52 ⇐ Gen.emit (.const (ow (2 ^ 52 - 1)))
+  let m ⇐ Gen.emit (.and wb c52)
+  let h52 ⇐ Gen.emit (.const (ow (2 ^ 52)))
+  let mh ⇐ Gen.emit (.add m h52)
+  let isSub ⇐ Gen.emit (.ltu E c.2.1)
+  let M ⇐ Gen.emit (.sel isSub m mh)
+  let km ⇐ gSubW c E c.2.1
   -- `A`, `U`, `T`, `V`
-  let c819 ← Gen.emit (.const (ow 819))
-  let t ← gSubW c E c819
-  let lt ← Gen.emit (.ltu E c819)
-  let ms ← Gen.emit (.sel lt c.2.2 M)
-  let ms0 ← Gen.emit (.and ms c.1)
-  let ms1 ← Gen.emit (.shr ms 32)
-  let P2 ← gPow2 c t 7
-  let A ← gMulShr c [ms0, ms1] P2 4 0 4
-  let U ← gMulShr c A A 4 0 4
-  let T ← gHorL c.1 c.2.1 c.2.2 U C
-  let M0 ← Gen.emit (.and M c.1)
-  let M1 ← Gen.emit (.shr M 32)
-  let V ← mulLimbs c.1 [M0, M1] T
+  let c819 ⇐ Gen.noted
+      "\nA = floor(|x|*2^128) (0 for E < 819), U = A^2 / 2^128, T = Horner in U, V = M*T"
+      (Gen.emit (.const (ow 819)))
+  let t ⇐ gSubW c E c819
+  let lt ⇐ Gen.emit (.ltu E c819)
+  let ms ⇐ Gen.emit (.sel lt c.2.2 M)
+  let ms0 ⇐ Gen.emit (.and ms c.1)
+  let ms1 ⇐ Gen.emit (.shr ms 32)
+  let P2 ⇐ gPow2 c t 7
+  let A ⇐ gMulShr c [ms0, ms1] P2 4 0 4
+  let U ⇐ gMulShr c A A 4 0 4
+  let T ⇐ gHorL c.1 c.2.1 c.2.2 U C
+  let M0 ⇐ Gen.emit (.and M c.1)
+  let M1 ⇐ Gen.emit (.shr M 32)
+  let V ⇐ mulLimbs c.1 [M0, M1] T
   -- `V·2^(1 - j)`, `4M·2^(1 - j)`
-  let c20 ← Gen.emit (.const (ow (2 ^ 20)))
-  let lo ← Gen.emit (.ltu (V.getD 5 0) c20)
-  let V2 ← gAdd c V V
-  let V' ← selLimbs lo V2 (V ++ [c.2.2])
-  let e4 ← Gen.emit (.shl M 2)
-  let e8 ← Gen.emit (.shl M 3)
-  let e ← Gen.emit (.sel lo e8 e4)
-  let el ← Gen.emit (.and e c.1)
-  let eh ← Gen.emit (.shr e 32)
-  let K0 ← constLimbs (2 ^ 127 - 1) 7
-  let K ← gSubSat c K0 ([el, eh] ++ List.replicate 5 c.2.2)
-  let bd ← gDec c V' ([el, eh] ++ List.replicate 5 c.2.2) K 3 31
-  let k1 ← Gen.emit (.add km c.2.1)
-  let kj ← Gen.emit (.sel lo km k1)
-  let ks ← Gen.emit (.shl kj 53)
-  let n ← Gen.emit (.add bd.1 ks)
+  let c20 ⇐ Gen.noted
+      "\nNormalize: if V < 2^180, double V and the error bound 4*M, so one decision position \
+          serves"
+      (Gen.emit (.const (ow (2 ^ 20))))
+  let lo ⇐ Gen.emit (.ltu (V.getD 5 0) c20)
+  let V2 ⇐ gAdd c V V
+  let V' ⇐ selLimbs lo V2 (V ++ [c.2.2])
+  let e4 ⇐ Gen.emit (.shl M 2)
+  let e8 ⇐ Gen.emit (.shl M 3)
+  let e ⇐ Gen.emit (.sel lo e8 e4)
+  let el ⇐ Gen.emit (.and e c.1)
+  let eh ⇐ Gen.emit (.shr e 32)
+  let K0 ⇐ Gen.noted
+      "Is V farther than the error bound from every multiple of 2^127? K = 2^127 - 1 - e"
+      (constLimbs (2 ^ 127 - 1) 7)
+  let K ⇐ gSubSat c K0 ([el, eh] ++ List.replicate 5 c.2.2)
+  let bd ⇐ gDec c V' ([el, eh] ++ List.replicate 5 c.2.2) K 3 31
+  let k1 ⇐ Gen.noted
+      "\nThe cell: the exponent in bits 53 and up plus floor(V / 2^127); 0 if undecided"
+      (Gen.emit (.add km c.2.1))
+  let kj ⇐ Gen.emit (.sel lo km k1)
+  let ks ⇐ Gen.emit (.shl kj 53)
+  let n ⇐ Gen.emit (.add bd.1 ks)
   Gen.emit (.sel bd.2 c.2.2 n)
 
 /-- `A` is `eaA`. -/

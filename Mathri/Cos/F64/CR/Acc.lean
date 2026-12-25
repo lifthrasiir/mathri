@@ -127,14 +127,23 @@ private theorem c64C_acc_word_near {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 
 
 /-- The accurate path, from the word `xb` of `x`. -/
 def gAccC (xb : ℕ) : Gen ℕ := do
-  let c ← Gen.emit (.const 0x7fffffffffffffff)
-  let ax ← Gen.emit (.and xb c)
-  let o ← gRed ax
-  let c64 ← Gen.emit (.const 64)
-  let j1 ← Gen.emit (.add o.1 c64)
-  let c255 ← Gen.emit (.const 255)
-  let j ← Gen.emit (.and j1 c255)
-  let k ← gKer j o.2.1 o.2.2
+  let c ⇐ Gen.noted
+      "Accurate path of cos(x), in integers: reduce |x|*128/pi = K + phi and take the sine \
+          kernel at\nK + 64, since cos x = sin(x + pi/2). cos is even, so the path runs on |x|."
+    (Gen.emit (.const 0x7fffffffffffffff))
+  let ax ⇐ Gen.emit (.and xb c)
+  let o ⇐ Gen.noted
+      "\nReduction: o is K (index), the sign of the remainder, and its magnitude in limbs"
+    (gRed ax)
+  let c64 ⇐ Gen.noted "\nj = (K + 64) mod 256, the table entry of the sine kernel"
+    (Gen.emit (.const 64))
+  let j1 ⇐ Gen.emit (.add o.1 c64)
+  let c255 ⇐ Gen.emit (.const 255)
+  let j ⇐ Gen.emit (.and j1 c255)
+  let k ⇐ Gen.noted
+      "\nKernel: sin at entry j plus the remainder, as a magnitude N (scaled by 2^224) and a \
+          sign;\nthe result is then N/2^224 rounded to nearest"
+    (gKer j o.2.1 o.2.2)
   gFixOut k.1 k.2
 
 /-- **The accurate path as a word program**: from the word `X` with exponent field `E` in
@@ -186,7 +195,7 @@ private theorem gAccC_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {xb : ℕ} {X :
 
 /-- The accurate path on the input word `inp 0`. -/
 def gAccCX : Gen ℕ := do
-  let x ← Gen.emit (.inp 0)
+  let x ⇐ Gen.emit (.inp 0)
   gAccC x
 
 /-- The accurate path as MathriIR, on the word on top of the context. -/
@@ -234,7 +243,8 @@ private theorem accIRC_near (pool : ℕ → FloatLib.Floats.Binary32) {Γ : List
 set_option compiler.extract_closed false in
 /-- The accurate path as the C function `c64_cos_accurate`, on the word on top of the context. -/
 def accCallC (Γ : List Ty) : Exp (.u64 :: Γ) .f64 :=
-  .call (ps := [.u64]) "c64_cos_accurate" .cold (accIRC [.u64]) (.tcons (v# 0) .tnil)
+  .call (ps := [.u64]) (params := ["ux"]) "c64_cos_accurate" .cold
+    (accIRC [.u64]) (.tcons (v# 0) .tnil)
 
 /-- **The accurate path is `RN(cos x)`** (axiom `Mathri.TMD.cos_tmd`): with the word of a finite
 `x`, `|x| ≥ 2^-27`, on top of the context. -/

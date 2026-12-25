@@ -41,7 +41,9 @@ noncomputable def addF (m : Mode) (A B r : Binary64) : Binary64 :=
 
 /-- The MathriIR of `addF`, `A`, `B` and `r` in `v# 1`, `v# 0` and `v# 2`. -/
 def addIR {Γ : List Ty} : Exp (.f64 :: .f64 :: .f64 :: Γ) .f64 :=
-  .let_ (.mul64 (v# 2) (v# 2))
+  .note (.rem "\nAddition theorem: A*cosh r + B*sinh r, with sinh r ~ r + r^3*(G0 + G1*r^2) and \
+      cosh r - 1 ~ r^2*(H0 + H1*r^2).") <|
+    .let_ "r2" (.mul64 (v# 2) (v# 2))
     (.fma64 (v# 1)
       (.fma64 (.mul64 (v# 3) (v# 0)) (.fma64 (v# 0) (.f64 wG1) (.f64 wG0)) (v# 3))
       (.fma64 (.mul64 (v# 2) (v# 0)) (.fma64 (v# 0) (.f64 wH1) (.f64 wH0)) (v# 2)))
@@ -51,7 +53,7 @@ noncomputable def scRd (T : List (BitVec 64)) (o : BitVec 32) (s : Binary32) : B
   ExecFloat.Binary.ofNatBits (T.getD ((bits32 s <<< 1 + o).toNat % T.length) 0).toNat
 
 def scIR {Γ : List Ty} (T : List (BitVec 64)) (o : BitVec 32) (s : Exp Γ .f32) : Exp Γ .f64 :=
-  .ofBits64 (.table T (.iadd (.shl (.bits s) 1) (.word o)))
+  .ofBits64 (.table "" T (.iadd (.shl (.bits s) 1) (.word o)))
 
 /-- The kernel in the mode `m`, `cosh` or `sinh`. -/
 noncomputable def hypF (T : List (BitVec 64)) (cosh : Bool) (m : Mode) (x : Binary32) : Binary64 :=
@@ -60,10 +62,13 @@ noncomputable def hypF (T : List (BitVec 64)) (cosh : Bool) (m : Mode) (x : Bina
 
 /-- The MathriIR of the kernel, in the context `[ux, x]`. -/
 def hypIR (T : List (BitVec 64)) (cosh : Bool) : Exp [.u32, .f32] .f64 :=
-  .let_ (.add (v# 1) (.f32 (FastM.wBig 7)))
-  (.let_ (.ext (.sub (v# 2) (.sub (v# 0) (.f32 (FastM.wBig 7)))))
-  (.let_ (scIR T (if cosh then 1 else 0) (v# 1))
-  (.let_ (scIR T (if cosh then 0 else 1) (v# 2)) addIR)))
+  .note (.rem "x = k/128 + r: adding 1.5*2^16 rounds x to a multiple of 1/128, and r is exact.") <|
+    .let_ "s" (.add (v# 1) (.f32 (FastM.wBig 7)))
+  (.let_ "r" (.ext (.sub (v# 2) (.sub (v# 0) (.f32 (FastM.wBig 7)))))
+  (.note (.rem "A and B are sinh and cosh of k/128 from the table (exchanged for cosh), indexed \
+      by the bits of s.") <|
+    .let_ "A" (scIR T (if cosh then 1 else 0) (v# 1))
+  (.let_ "B" (scIR T (if cosh then 0 else 1) (v# 2)) addIR)))
 
 theorem hypIR_evalM (T : List (BitVec 64)) (cosh : Bool) (m : Mode) (ux : BitVec 32)
     (x : Binary32) :
@@ -86,7 +91,7 @@ private theorem poly_s {z : ℝ} (hz : z ∈ Set.Icc (0 : ℝ) (1 / 16384)) :
   interval (depth := 14) (precision := 128)
 
 /-- `cosh r` and `sinh r` against the polynomials, on `|r| ≤ 1/128`. -/
-private theorem polys {r : ℝ} (hr : |r| ≤ 1 / 128) :
+theorem polys {r : ℝ} (hr : |r| ≤ 1 / 128) :
     |1 + r ^ 2 * (9007199254729341 / 18014398509481984 + 375300732498011 / 9007199254740992 * r ^ 2) -
         Real.cosh r| ≤ 1 / 4 / 2 ^ 52 ∧
       |r + r ^ 3 * (6004799503157333 / 36028797018963968 +
@@ -156,7 +161,7 @@ private theorem polys {r : ℝ} (hr : |r| ≤ 1 / 128) :
 /-! ## The error -/
 
 /-- One rounded linear polynomial `c1·z + c0`, `z` within `e` of `Z`. -/
-private theorem lin_real {z Z c0 c1 y H : ℝ} (hz : |z - Z| ≤ 1 / 2 ^ 52 * (1 / 1000))
+theorem lin_real {z Z c0 c1 y H : ℝ} (hz : |z - Z| ≤ 1 / 2 ^ 52 * (1 / 1000))
     (hZ : |Z| ≤ 1 / 16384) (h0 : |c0| ≤ 1 / 2) (h1 : |c1| ≤ 1 / 20) (hH : H ≤ 1 / 2 ^ 1000)
     (hy : |y - (z * c1 + c0)| ≤ 1 / 2 ^ 52 * |z * c1 + c0| + H) :
     |y - (c0 + c1 * Z)| ≤ 51 / 100 / 2 ^ 52 ∧ |y| ≤ 51 / 100 := by
@@ -280,7 +285,7 @@ private theorem hyp_total {A B As Bs r sr I y ch sh ch' sh' κ : ℝ}
   refine (abs_add_le _ _).trans ?_
   linarith only [ey, hd, hs, hA0, hBr0, hκ]
 
-private theorem consts : (Fin64 (f64w wG0) ∧ val (f64w wG0) = 6004799503157333 / 36028797018963968) ∧
+theorem consts : (Fin64 (f64w wG0) ∧ val (f64w wG0) = 6004799503157333 / 36028797018963968) ∧
     (Fin64 (f64w wG1) ∧ val (f64w wG1) = 4803846583559915 / 576460752303423488) ∧
     (Fin64 (f64w wH0) ∧ val (f64w wH0) = 9007199254729341 / 18014398509481984) ∧
     (Fin64 (f64w wH1) ∧ val (f64w wH1) = 375300732498011 / 9007199254740992) := by

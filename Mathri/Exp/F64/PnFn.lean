@@ -94,17 +94,17 @@ abbrev PnECtx : List Ty :=
 def pnEIR (f e tl d4 : Bool) (V : PnWords) (T : List (BitVec 64)) {τ : Ty} (c : Exp PnECtx τ) :
     Exp [.f64] τ :=
   -- s: [s, x]
-  .let_ (match f with
+  .let_ "s" (match f with
     | true => .fma64 (v# 0) (.f64 V.wInv) (.f64 wSH52)
     | false => .add64 (.mul64 (v# 0) (.f64 V.wInv)) (.f64 wSH52))
   -- k: [k, s, x]
-  (.let_ (.sub64 (v# 0) (.f64 wSH52))
+  (.let_ "k" (.sub64 (v# 0) (.f64 wSH52))
   -- z: [z, k, s, x]
-  (.let_ (match f with
+  (.let_ "z" (match f with
     | true => .fma64 (.neg64 (v# 0)) (.f64 V.wH) (v# 2)
     | false => .sub64 (.sub64 (v# 2) (.mul64 (v# 0) (.f64 V.wH))) (.mul64 (v# 0) (.f64 V.wL)))
   -- v: [v, z, k, s, x]
-  (.let_ (.bits64 (v# 2)) (pnTailIR f d4 V.W T .zero (pnLIR f e tl V T) c))))
+  (.let_ "v" (.bits64 (v# 2)) (pnTailIR f d4 V.W T .zero (pnLIR f e tl V T) c))))
 
 /-- The program, where the word of `|x|` is below `hi`. -/
 def pnEFn (hi : BitVec 64) (f e tl d4 : Bool) (V : PnWords) (T : List (BitVec 64)) (slow : Fn1D)

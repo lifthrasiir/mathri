@@ -5,31 +5,42 @@
 #include "../inline/gam64_lndd_nofma.h"
 
 struct mathri_gam64_lg_lnabs_nofma_r { double r0; double r1; };
-static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED struct mathri_gam64_lg_lnabs_nofma_r mathri_gam64_lg_lnabs_nofma(double p0) {
+static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED struct mathri_gam64_lg_lnabs_nofma_r mathri_gam64_lg_lnabs_nofma(double x) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[1] MATHRI_POOL_ALIGN(1 * sizeof(double)) = {0x1p54};
   const double *k_f64 = k_f64_tab;
   MATHRI_OPAQUE(k_f64);
   const double kd0 = k_f64[0];
-  const double v0 = mathri_fabs(p0);
-  if (mathri_expect(mathri_bits64(v0) < UINT64_C(0x10000000000000), 0)) {
-    const struct mathri_gam64_lndd_nofma_r v1 = mathri_gam64_lndd_nofma(v0 * kd0, 0.0);
-    const struct mathri_gam64_lndd_nofma_r v2 = mathri_gam64_lndd_nofma(kd0, 0.0);
-    const struct mathri_gam64_ddadd_r v3 = mathri_gam64_ddadd(v1.r0, v1.r1, -v2.r0, -v2.r1);
-    return (struct mathri_gam64_lg_lnabs_nofma_r){ v3.r0, v3.r1 };
+  // log |x| for tiny x.
+  const double a = mathri_fabs(x);
+  if (mathri_expect(mathri_bits64(a) < UINT64_C(0x10000000000000), 0)) {
+    // Subnormal |x|: log(|x| * 2^54) - log(2^54).
+    const struct mathri_gam64_lndd_nofma_r res = mathri_gam64_lndd_nofma(a * kd0, 0.0);
+    const double lh = res.r0;
+    const double ll = res.r1;
+    const struct mathri_gam64_lndd_nofma_r res_1 = mathri_gam64_lndd_nofma(kd0, 0.0);
+    const double ch = res_1.r0;
+    const double cl = res_1.r1;
+    const struct mathri_gam64_ddadd_r res_2 = mathri_gam64_ddadd(lh, ll, -ch, -cl);
+    return (struct mathri_gam64_lg_lnabs_nofma_r){ res_2.r0, res_2.r1 };
   } else {
-    const struct mathri_gam64_lndd_nofma_r v4 = mathri_gam64_lndd_nofma(v0, 0.0);
-    return (struct mathri_gam64_lg_lnabs_nofma_r){ v4.r0, v4.r1 };
+    const struct mathri_gam64_lndd_nofma_r res_3 = mathri_gam64_lndd_nofma(a, 0.0);
+    return (struct mathri_gam64_lg_lnabs_nofma_r){ res_3.r0, res_3.r1 };
   }
 }
 
-MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD struct mathri_gam64_lg_tiny_nofma_r mathri_gam64_lg_tiny_nofma(double p0) {
+MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD struct mathri_gam64_lg_tiny_nofma_r mathri_gam64_lg_tiny_nofma(double x) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[1] MATHRI_POOL_ALIGN(1 * sizeof(double)) = {0x1.2788cfc6fb619p-1};
   const double *k_f64 = k_f64_tab;
   MATHRI_OPAQUE(k_f64);
   const double kd0 = k_f64[0];
-  const struct mathri_gam64_lg_lnabs_nofma_r v0 = mathri_gam64_lg_lnabs_nofma(p0);
-  const struct mathri_gam64_ddaddd_r v1 = mathri_gam64_ddaddd(-v0.r0, -v0.r1, -(kd0 * p0));
-  return (struct mathri_gam64_lg_tiny_nofma_r){ v1.r0, v1.r1 };
+  // Tiny |x|: log |Gamma(x)| = -log |x| - g * x, g Euler's constant.
+  const struct mathri_gam64_lg_lnabs_nofma_r res = mathri_gam64_lg_lnabs_nofma(x);
+  const double lh = res.r0;
+  const double ll = res.r1;
+  const struct mathri_gam64_ddaddd_r res_1 = mathri_gam64_ddaddd(-lh, -ll, -(kd0 * x));
+  const double h = res_1.r0;
+  const double l = res_1.r1;
+  return (struct mathri_gam64_lg_tiny_nofma_r){ h, l };
 }

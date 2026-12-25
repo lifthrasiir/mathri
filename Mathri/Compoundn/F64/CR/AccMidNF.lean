@@ -66,38 +66,44 @@ def cnMidXNIR (L : L64Words) (Q : DdWords)
       .f64, .u64, .u64, .u64, .u64, .u64, .u64] .u64) :
     Exp [.u64, .u64, .u64, .u64, .u64] .u64 :=
   -- N: [x, X, T, q0, n]
-  .let_ (.ite (.ult (.word 0x7fffffffffffffff#64) (v# 4)) (.isub (.word 0#64) (v# 4)) (v# 4))
+  .note (.rem "Double-double mid path: (1 + x)^n = 2^(n*log2(X + T)), with X + T = 1 + x.") <|
+  .let_ "N" (.ite (.ult (.word 0x7fffffffffffffff#64) (v# 4)) (.isub (.word 0#64) (v# 4)) (v# 4))
   -- [N, x, X, T, q0, n]
-  (.ite (.ult (v# 0) (.word 0x2000#64))
+  (.note (.rem "Only for |n| = N < 2^13; otherwise return the undecided word.") <|
+   .ite (.ult (v# 0) (.word 0x2000#64))
     -- a: [N, x, X, T, q0, n]
-    (.let_ (.f64 w1024)
+    (.note (.rem "\n(Lh, Ll) = log2(X + T), within |L|*2^-100 + 2^-94.") <|
+     .let_ "a" (.f64 w1024)
     -- al = T: [a, N, x, X, T, q0, n]
-    (.let_ (.ofBits64 (v# 4))
+    (.let_ "al" (.ofBits64 (v# 4))
     -- ah = X: [al, a, N, x, X, T, q0, n]
-    (.let_ (.ofBits64 (v# 4))
+    (.let_ "ah" (.ofBits64 (v# 4))
     -- [ah, al, a, N, x, X, T, q0, n]
-    (.unpack (ddLog2NIR L Q)
+    (.unpack (names := ["Lh", "Ll"]) (ddLog2NIR L Q)
     -- nd: [Ll, Lh, ah, al, a, N(5), x, X, T, q0, n(10)]
-    (.let_ (.cvt64 (v# 5))
+    (.note (.rem "\n(Xh, Xl) = n*(Lh, Ll): ph = n*Lh, its error pl without FMA, the low term,") <|
+     .note (.rem "then a two-sum.") <|
+     .let_ "nd" (.cvt64 (v# 5))
     -- ns: [nd, Ll, Lh, ah, al, a, N, x, X, T, q0, n(11)]
-    (.let_ (.ite (.ult (.word 0x7fffffffffffffff#64) (v# 11)) (.neg64 (v# 0)) (v# 0))
+    (.let_ "ns" (.ite (.ult (.word 0x7fffffffffffffff#64) (v# 11)) (.neg64 (v# 0)) (v# 0))
     -- ph: [ns, nd, Ll, Lh]
-    (.let_ (.mul64 (v# 0) (v# 3))
+    (.let_ "ph" (.mul64 (v# 0) (v# 3))
     -- pl: [ph, ns, nd, Ll, Lh]
-    (.let_ (dkPCall (v# 1) (v# 4) (v# 0))
+    (.let_ "pl" (dkPCall (v# 1) (v# 4) (v# 0))
     -- pl2: [pl, ph, ns, nd, Ll]
-    (.let_ (.add64 (.mul64 (v# 2) (v# 4)) (v# 0))
+    (.let_ "pl2" (.add64 (.mul64 (v# 2) (v# 4)) (v# 0))
     -- Xh: [pl2, pl, ph]
-    (.let_ (.add64 (v# 2) (v# 0))
+    (.let_ "Xh" (.add64 (v# 2) (v# 0))
     -- Xl: [Xh, pl2, pl, ph]
-    (.let_ (.sub64 (v# 1) (.sub64 (v# 0) (v# 3)))
+    (.let_ "Xl" (.sub64 (v# 1) (.sub64 (v# 0) (v# 3)))
     -- w: [Xl, Xh, pl2, pl, ph, ns, nd]
-    (.let_ (.add64
+    (.note (.rem "w bounds the error of Xh + Xl: (|Xh|*2^-98 + 2^-94*|n|)*ln 2 + 2^-93.") <|
+     .let_ "w" (.add64
         (.mul64 (.add64 (.mul64 (absIR (v# 1)) (.f64 w2m98)) (.mul64 (.f64 w2m94) (v# 6)))
           (.f64 wLn2u)) (.f64 w2m93))
     -- [w, Xl, Xh, …]: then Xl, Xh again on top
-    (.let_ (v# 1)
-    (.let_ (v# 3) k))))))))))))))
+    (.let_ "" (v# 1)
+    (.let_ "" (v# 3) k))))))))))))))
     (.word wUnd))
 
 /-- **`cnMidWN`** on `[x, X, T, q0, n]`. -/

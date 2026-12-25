@@ -56,8 +56,8 @@ def sqCrTPIR (fm : Bool) (a b p : Exp Γ .f64) : Exp Γ .f64 :=
 def sqCrResIR (fm : Bool) (w zh : Exp Γ .f64) : Exp Γ .f64 :=
   if fm then .fma64 (.neg64 zh) zh w
   else
-    .unpack (ts := [.f64, .f64]) (.tcons w (.tcons zh .tnil))
-      (.let_ (.mul64 (v# 0) (v# 0))
+    .unpack (names := ["w", "zh"]) (ts := [.f64, .f64]) (.tcons w (.tcons zh .tnil))
+      (.let_ "z2" (.mul64 (v# 0) (v# 0))
         (.sub64 (.sub64 (v# 2) (v# 0)) (dkPCall (v# 1) (v# 1) (v# 0))))
 
 end
@@ -224,65 +224,68 @@ def acos64SqInF (fm : Bool) (acc : BitVec 64 → Binary64) (x : Binary64) : Bina
 /-- `sqCrPoly`, on `[w]`. -/
 def sqCrPolyB (fm : Bool) : Exp [.f64] (.tup [.f64, .f64]) :=
   -- [w2h, w]
-  .let_ (.mul64 (v# 0) (v# 0))
+  .note (.rem "P(w), minimax polynomial of arcsin(sqrt w)/sqrt w, as ph + pl; w^2 = w2h + w2l.") <|
+  .let_ "w2h" (.mul64 (v# 0) (v# 0))
   -- [w2l, w2h, w]
-  (.let_ (sqCrTPIR fm (v# 1) (v# 1) (v# 0))
+  (.let_ "w2l" (sqCrTPIR fm (v# 1) (v# 1) (v# 0))
   -- [w4, w2l, w2h, w]
-  (.let_ (.mul64 (v# 1) (v# 1))
+  (.let_ "w4" (.mul64 (v# 1) (v# 1))
   -- [w8, w4, w2l, w2h, w]
-  (.let_ (.mul64 (v# 0) (v# 0))
+  (.let_ "w8" (.mul64 (v# 0) (v# 0))
   -- tail5: [p0..p5]
-  (.let_ (sqCrMAIR fm (v# 4) (.f64 wC6) (.f64 wC5))
-  (.let_ (sqCrMAIR fm (v# 5) (.f64 wC8) (.f64 wC7))
-  (.let_ (sqCrMAIR fm (v# 6) (.f64 wC10) (.f64 wC9))
-  (.let_ (sqCrMAIR fm (v# 7) (.f64 wC12) (.f64 wC11))
-  (.let_ (sqCrMAIR fm (v# 8) (.f64 wC14) (.f64 wC13))
-  (.let_ (sqCrMAIR fm (v# 9) (.f64 wC16) (.f64 wC15))
+  (.note (.rem "tail4 = c4 + w*(c5 + c6 w + ... + c17 w^12) in binary64, by Estrin's scheme.") <|
+  .let_ "p0" (sqCrMAIR fm (v# 4) (.f64 wC6) (.f64 wC5))
+  (.let_ "p1" (sqCrMAIR fm (v# 5) (.f64 wC8) (.f64 wC7))
+  (.let_ "p2" (sqCrMAIR fm (v# 6) (.f64 wC10) (.f64 wC9))
+  (.let_ "p3" (sqCrMAIR fm (v# 7) (.f64 wC12) (.f64 wC11))
+  (.let_ "p4" (sqCrMAIR fm (v# 8) (.f64 wC14) (.f64 wC13))
+  (.let_ "p5" (sqCrMAIR fm (v# 9) (.f64 wC16) (.f64 wC15))
   -- [q0, p5..p0, w8 (7), w4 (8), w2l (9), w2h (10), w (11)]
-  (.let_ (sqCrMAIR fm (v# 9) (v# 4) (v# 5))
+  (.let_ "q0" (sqCrMAIR fm (v# 9) (v# 4) (v# 5))
   -- [q1, q0, p5..p0, w8 (8), w4 (9), w2l (10), w2h (11), w (12)]
-  (.let_ (sqCrMAIR fm (v# 10) (v# 3) (v# 4))
+  (.let_ "q1" (sqCrMAIR fm (v# 10) (v# 3) (v# 4))
   -- [q2, q1, q0, p5..p0, w8 (9), w4 (10), w2l (11), w2h (12), w (13)]
-  (.let_ (sqCrMAIR fm (v# 11) (v# 2) (v# 3))
+  (.let_ "q2" (sqCrMAIR fm (v# 11) (v# 2) (v# 3))
   -- [r0, q2, q1, q0, p5..p0, w8 (10), w4 (11), w2l (12), w2h (13), w (14)]
-  (.let_ (sqCrMAIR fm (v# 10) (v# 1) (v# 2))
+  (.let_ "r0" (sqCrMAIR fm (v# 10) (v# 1) (v# 2))
   -- [r1, r0, q2, q1, q0, p5..p0, w8 (11), w4 (12), w2l (13), w2h (14), w (15)]
-  (.let_ (sqCrMAIR fm (v# 11) (.f64 wC17) (v# 1))
+  (.let_ "r1" (sqCrMAIR fm (v# 11) (.f64 wC17) (v# 1))
   -- [tail5, r1, r0, q2, q1, q0, p5..p0, w8 (12), w4 (13), w2l (14), w2h (15), w (16)]
-  (.let_ (sqCrMAIR fm (v# 11) (v# 0) (v# 1))
+  (.let_ "tail5" (sqCrMAIR fm (v# 11) (v# 0) (v# 1))
   -- [tail4, tail5, r1, r0, q2, q1, q0, p5..p0, w8 (13), w4 (14), w2l (15), w2h (16), w (17)]
-  (.let_ (sqCrMAIR fm (v# 16) (v# 0) (.f64 wC4))
+  (.let_ "tail4" (sqCrMAIR fm (v# 16) (v# 0) (.f64 wC4))
   -- [t1h, tail4, ..., w4 (15), w2l (16), w2h (17), w (18)]
-  (.let_ (.mul64 (v# 17) (.f64 wC1h))
+  (.note (.rem "Leading terms c0 + c1 w + c2 w^2 + c3 w^3 in double-double, then add w^4*tail4.") <|
+  .let_ "t1h" (.mul64 (v# 17) (.f64 wC1h))
   -- [t1l, t1h, tail4, ..., w4 (16), w2l (17), w2h (18), w (19)]
-  (.let_ (.add64 (sqCrTPIR fm (v# 18) (.f64 wC1h) (v# 0)) (.mul64 (v# 18) (.f64 wC1l)))
+  (.let_ "t1l" (.add64 (sqCrTPIR fm (v# 18) (.f64 wC1h) (v# 0)) (.mul64 (v# 18) (.f64 wC1l)))
   -- [wc3, t1l, t1h, tail4, ..., w4 (17), w2l (18), w2h (19), w (20)]
-  (.let_ (.mul64 (v# 19) (.f64 wC3))
+  (.let_ "wc3" (.mul64 (v# 19) (.f64 wC3))
   -- [wc3l, wc3, t1l, t1h, tail4, ..., w4 (18), w2l (19), w2h (20), w (21)]
-  (.let_ (sqCrTPIR fm (v# 20) (.f64 wC3) (v# 0))
+  (.let_ "wc3l" (sqCrTPIR fm (v# 20) (.f64 wC3) (v# 0))
   -- [u2h, wc3l, wc3, t1l, t1h, tail4, ..., w4 (19), w2l (20), w2h (21), w (22)]
-  (.let_ (.add64 (.f64 wC2h) (v# 1))
+  (.let_ "u2h" (.add64 (.f64 wC2h) (v# 1))
   -- [u2l, u2h, wc3l, wc3, t1l, t1h, tail4, ..., w4 (20), w2l (21), w2h (22), w (23)]
-  (.let_ (.add64 (.add64 (.sub64 (.f64 wC2h) (v# 0)) (v# 2)) (.add64 (.f64 wC2l) (v# 1)))
+  (.let_ "u2l" (.add64 (.add64 (.sub64 (.f64 wC2h) (v# 0)) (v# 2)) (.add64 (.f64 wC2l) (v# 1)))
   -- [t2h, u2l, u2h, wc3l, wc3, t1l, t1h, tail4, ..., w4 (21), w2l (22), w2h (23), w (24)]
-  (.let_ (.mul64 (v# 22) (v# 1))
+  (.let_ "t2h" (.mul64 (v# 22) (v# 1))
   -- [t2l, t2h, u2l, u2h, wc3l, wc3, t1l, t1h, tail4, ..., w4 (22), w2l (23), w2h (24), w (25)]
-  (.let_ (.add64 (.add64 (sqCrTPIR fm (v# 23) (v# 2) (v# 0)) (.mul64 (v# 23) (v# 1)))
+  (.let_ "t2l" (.add64 (.add64 (sqCrTPIR fm (v# 23) (v# 2) (v# 0)) (.mul64 (v# 23) (v# 1)))
       (.mul64 (v# 22) (v# 2)))
   -- [p01h, t2l, t2h, u2l, u2h, wc3l, wc3, t1l, t1h, tail4, ..., w4 (23), w2l (24), w2h (25), w (26)]
-  (.let_ (.add64 (.f64 wC0h) (v# 7))
+  (.let_ "p01h" (.add64 (.f64 wC0h) (v# 7))
   -- [p01e, p01h, t2l, t2h, u2l, u2h, wc3l, wc3, t1l, t1h, tail4, ..., w4 (24)]
-  (.let_ (.add64 (.sub64 (.f64 wC0h) (v# 0)) (v# 8))
+  (.let_ "p01e" (.add64 (.sub64 (.f64 wC0h) (v# 0)) (v# 8))
   -- [p012h, p01e, p01h, t2l, t2h, u2l, u2h, wc3l, wc3, t1l, t1h, tail4, ..., w4 (25)]
-  (.let_ (.add64 (v# 1) (v# 3))
+  (.let_ "p012h" (.add64 (v# 1) (v# 3))
   -- [p012e, p012h, p01e, p01h, t2l, t2h, u2l, u2h, wc3l, wc3, t1l, t1h, tail4 (12), ..., w4 (26)]
-  (.let_ (.add64 (.sub64 (v# 2) (v# 0)) (v# 4))
+  (.let_ "p012e" (.add64 (.sub64 (v# 2) (v# 0)) (v# 4))
   -- [w4t4, p012e, p012h, p01e, p01h, t2l, t2h, u2l, u2h, wc3l, wc3, t1l, t1h, tail4 (13), ..., w4 (27)]
-  (.let_ (.mul64 (v# 26) (v# 12))
+  (.let_ "w4t4" (.mul64 (v# 26) (v# 12))
   -- [ph, w4t4, p012e, p012h, p01e, p01h, t2l, t2h, u2l, u2h, wc3l, wc3, t1l, t1h, tail4]
-  (.let_ (.add64 (v# 2) (v# 0))
+  (.let_ "ph" (.add64 (v# 2) (v# 0))
   -- [pe, ph, w4t4, p012e, p012h, p01e, p01h, t2l, t2h, u2l, u2h, wc3l, wc3, t1l, t1h]
-  (.let_ (.add64 (.sub64 (v# 3) (v# 0)) (v# 1))
+  (.let_ "pe" (.add64 (.sub64 (v# 3) (v# 0)) (v# 1))
   (.tcons (v# 1)
     (.tcons (.add64 (v# 0) (.add64 (.add64 (.add64 (.f64 wC0l) (v# 13)) (v# 5))
         (.add64 (v# 7) (v# 3)))) .tnil)))))))))))))))))))))))))))))))))
@@ -290,33 +293,38 @@ def sqCrPolyB (fm : Bool) : Exp [.f64] (.tup [.f64, .f64]) :=
 /-- `sqCrTail`, on `[cl, ch, kl, ku, wl, w]`. -/
 def sqCrTailB (fm : Bool) : Exp [.f64, .f64, .f64, .f64, .f64, .f64] (.tup [.f64, .f64]) :=
   -- [w2h, cl, ch, kl, ku, wl, w]
-  .let_ (.mul64 (v# 5) (v# 5))
+  .note (.rem "H + L = C + K*arcsin z, K z = (ku + kl)*(1 + w*P(w)), w = z^2, C = ch + cl.") <|
+  .let_ "w2h" (.mul64 (v# 5) (v# 5))
   -- [w4, w2h, cl, ch, kl, ku, wl, w]
-  (.let_ (.mul64 (v# 0) (v# 0))
+  (.let_ "w4" (.mul64 (v# 0) (v# 0))
   -- [pl, ph, w4, w2h, cl, ch, kl, ku, wl, w]
-  (.unpack (.call (ps := [.f64]) (if fm then "sq_cr_poly_fma" else "sq_cr_poly") .hot
+  (.unpack (names := ["ph", "pl"]) (.call (ps := [.f64]) (params := ["w"])
+      (if fm then "sq_cr_poly_fma" else "sq_cr_poly") .hot
       (sqCrPolyB fm) (.tcons (v# 7) .tnil))
   -- [qd, pl, ph, w4, w2h, cl, ch, kl, ku, wl, w]
-  (.let_ (sqCrMAIR fm (v# 2) (sqCrMAIR fm (v# 9) (.f64 wQ5) (.f64 wQ4))
+  (.note (.rem "qd: degree-5 polynomial for the first-order effect of the low part wl of w.") <|
+  .let_ "qd" (sqCrMAIR fm (v# 2) (sqCrMAIR fm (v# 9) (.f64 wQ5) (.f64 wQ4))
       (sqCrMAIR fm (v# 3) (sqCrMAIR fm (v# 9) (.f64 wQ3) (.f64 wQ2))
         (sqCrMAIR fm (v# 9) (.f64 wQ1) (.f64 wQ0))))
   -- [mw, qd, pl, ph, w4, w2h, cl, ch, kl, ku, wl, w]
-  (.let_ (.mul64 (v# 8) (v# 10))
+  (.note (.rem "mw + mwl = ku*w + kl*w; prodh + prodl is that times P.") <|
+  .let_ "mw" (.mul64 (v# 8) (v# 10))
   -- [mwl, mw, qd, pl, ph, w4, w2h, cl, ch, kl, ku, wl, w]
-  (.let_ (.add64 (sqCrTPIR fm (v# 9) (v# 11) (v# 0)) (.mul64 (v# 8) (v# 11)))
+  (.let_ "mwl" (.add64 (sqCrTPIR fm (v# 9) (v# 11) (v# 0)) (.mul64 (v# 8) (v# 11)))
   -- [prodh, mwl, mw, qd, pl, ph, w4, w2h, cl, ch, kl, ku, wl, w]
-  (.let_ (.mul64 (v# 1) (v# 4))
+  (.let_ "prodh" (.mul64 (v# 1) (v# 4))
   -- [prodl, prodh, mwl, mw, qd, pl, ph, w4, w2h, cl, ch, kl, ku, wl, w]
-  (.let_ (.add64 (sqCrTPIR fm (v# 2) (v# 5) (v# 0))
+  (.let_ "prodl" (.add64 (sqCrTPIR fm (v# 2) (v# 5) (v# 0))
       (sqCrMAIR fm (v# 2) (v# 4) (.mul64 (v# 1) (v# 5))))
   -- [s0, prodl, prodh, mwl, mw, qd, pl, ph, w4, w2h, cl, ch, kl, ku, wl, w]
-  (.let_ (.add64 (v# 10) (v# 12))
+  (.note (.rem "Add C + K to the product: H = s0 + prodh, errors collected into L.") <|
+  .let_ "s0" (.add64 (v# 10) (v# 12))
   -- [e0, s0, prodl, prodh, mwl, mw, qd, pl, ph, w4, w2h, cl, ch, kl, ku, wl, w]
-  (.let_ (.add64 (.sub64 (v# 11) (v# 0)) (v# 13))
+  (.let_ "e0" (.add64 (.sub64 (v# 11) (v# 0)) (v# 13))
   -- [H, e0, s0, prodl, prodh, mwl, mw, qd, pl, ph, w4, w2h, cl, ch, kl, ku, wl, w]
-  (.let_ (.add64 (v# 1) (v# 3))
+  (.let_ "H" (.add64 (v# 1) (v# 3))
   -- [e1, H, e0, s0, prodl, prodh, mwl, mw, qd, pl, ph, w4, w2h, cl, ch, kl, ku, wl, w]
-  (.let_ (.add64 (.sub64 (v# 2) (v# 0)) (v# 4))
+  (.let_ "e1" (.add64 (.sub64 (v# 2) (v# 0)) (v# 4))
   (.tcons (v# 1)
     (.tcons (.add64 (v# 0) (.add64 (v# 4) (.add64 (.add64 (v# 13) (v# 15))
       (.add64 (v# 2) (.mul64 (.mul64 (v# 16) (v# 17)) (v# 8)))))) .tnil)))))))))))))
@@ -327,114 +335,121 @@ variable {Γ : List Ty}
 /-- Call of `sqCrTail`. -/
 def sqCrTailIR (fm : Bool) (w wl ku kl ch cl : Exp Γ .f64) : Exp Γ (.tup [.f64, .f64]) :=
   .call (ps := [.f64, .f64, .f64, .f64, .f64, .f64])
+    (params := ["w", "wl", "ku", "kl", "ch", "cl"])
     (if fm then "sq_cr_tail_fma" else "sq_cr_tail") .hot (sqCrTailB fm)
     (.tcons w (.tcons wl (.tcons ku (.tcons kl (.tcons ch (.tcons cl .tnil))))))
 
 /-- `sqAsinCRF` as IR, on `[a, …]`. -/
 def sqAsinCRIR (fm : Bool) : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
   -- [lo, a]
-  .let_ (.ult (.bits64 (v# 0)) (.word 0x3fe0000000000000#64))
+  .note (.rem "a < 1/2: w = a^2, C = 0; else w = (1-a)/2: arcsin a = pi/2 - 2 arcsin(sqrt w).") <|
+  .let_ "lo" (.ult (.bits64 (v# 0)) (.word 0x3fe0000000000000#64))
   -- [wA, lo, a]
-  (.let_ (.mul64 (v# 1) (v# 1))
+  (.let_ "wA" (.mul64 (v# 1) (v# 1))
   -- [wB, wA, lo, a]
-  (.let_ (.mul64 (.sub64 (.f64 wOne64) (v# 2)) (.f64 wHalf64))
+  (.let_ "wB" (.mul64 (.sub64 (.f64 wOne64) (v# 2)) (.f64 wHalf64))
   -- [w, wB, wA, lo, a]
-  (.let_ (.ite (v# 2) (v# 1) (v# 0))
+  (.let_ "w" (.ite (v# 2) (v# 1) (v# 0))
   -- [wlA, w, wB, wA, lo, a]
-  (.let_ (sqCrTPIR fm (v# 4) (v# 4) (v# 2))
+  (.let_ "wlA" (sqCrTPIR fm (v# 4) (v# 4) (v# 2))
   -- [wl, wlA, w, wB, wA, lo, a]
-  (.let_ (.ite (v# 4) (v# 0) (.f64 wZero64))
+  (.let_ "wl" (.ite (v# 4) (v# 0) (.f64 wZero64))
   -- [zh, wl, wlA, w, wB, wA, lo, a]
-  (.let_ (.sqrt64 (v# 2))
+  (.note (.rem "zh = sqrt w, q = 1/w; d = w - zh^2 gives the low part of z as d*zh*q/2.") <|
+  .let_ "zh" (.sqrt64 (v# 2))
   -- [q, zh, wl, wlA, w, wB, wA, lo, a]
-  (.let_ (.div64 (.f64 wOne64) (v# 3))
+  (.let_ "q" (.div64 (.f64 wOne64) (v# 3))
   -- [d, q, zh, wl, wlA, w, wB, wA, lo, a]
-  (.let_ (sqCrResIR fm (v# 4) (v# 1))
+  (.let_ "d" (sqCrResIR fm (v# 4) (v# 1))
   -- [klB, d, q, zh, wl, wlA, w, wB, wA, lo, a]
-  (.let_ (.neg64 (.mul64 (v# 0) (.mul64 (v# 2) (v# 1))))
+  (.let_ "klB" (.neg64 (.mul64 (v# 0) (.mul64 (v# 2) (v# 1))))
   -- [kuB, klB, d, q, zh, wl, wlA, w, wB, wA, lo, a]
-  (.let_ (.mul64 (v# 3) (.f64 wMTwo64))
+  (.let_ "kuB" (.mul64 (v# 3) (.f64 wMTwo64))
   -- [ku, kuB, klB, d, q, zh, wl, wlA, w, wB, wA, lo, a]
-  (.let_ (.ite (v# 10) (v# 11) (v# 0))
+  (.let_ "ku" (.ite (v# 10) (v# 11) (v# 0))
   -- [kl, ku, kuB, klB, d, q, zh, wl, wlA, w, wB, wA, lo, a]
-  (.let_ (.ite (v# 11) (.f64 wZero64) (v# 2))
+  (.let_ "kl" (.ite (v# 11) (.f64 wZero64) (v# 2))
   -- [ch, kl, ku, kuB, klB, d, q, zh, wl, wlA, w, wB, wA, lo, a]
-  (.let_ (.ite (v# 12) (.f64 wZero64) (.f64 wPI2h))
+  (.let_ "ch" (.ite (v# 12) (.f64 wZero64) (.f64 wPI2h))
   -- [cl, ch, kl, ku, kuB, klB, d, q, zh, wl, wlA, w, wB, wA, lo, a]
-  (.let_ (.ite (v# 13) (.f64 wZero64) (.f64 wPI2l))
+  (.let_ "cl" (.ite (v# 13) (.f64 wZero64) (.f64 wPI2l))
   (sqCrTailIR fm (v# 11) (v# 9) (v# 3) (v# 2) (v# 1) (v# 0))))))))))))))))
 
 /-- `sqAcosCRF` as IR, on `[a, ux, …]`. -/
 def sqAcosCRIR (fm : Bool) : Exp (.f64 :: .u64 :: Γ) (.tup [.f64, .f64]) :=
   -- [neg, a, ux]
-  .let_ (.ult (.word 0x7fffffffffffffff#64) (v# 1))
+  .note (.rem "a < 1/2: pi/2 - arcsin x; else 2 arcsin z or pi - 2 arcsin z, z^2 = (1-a)/2.") <|
+  .let_ "neg" (.ult (.word 0x7fffffffffffffff#64) (v# 1))
   -- [lo, neg, a, ux]
-  (.let_ (.ult (.bits64 (v# 1)) (.word 0x3fe0000000000000#64))
+  (.let_ "lo" (.ult (.bits64 (v# 1)) (.word 0x3fe0000000000000#64))
   -- [wA, lo, neg, a, ux]
-  (.let_ (.mul64 (v# 2) (v# 2))
+  (.let_ "wA" (.mul64 (v# 2) (v# 2))
   -- [wB, wA, lo, neg, a, ux]
-  (.let_ (.mul64 (.sub64 (.f64 wOne64) (v# 3)) (.f64 wHalf64))
+  (.let_ "wB" (.mul64 (.sub64 (.f64 wOne64) (v# 3)) (.f64 wHalf64))
   -- [w, wB, wA, lo, neg, a, ux]
-  (.let_ (.ite (v# 2) (v# 1) (v# 0))
+  (.let_ "w" (.ite (v# 2) (v# 1) (v# 0))
   -- [wlA, w, wB, wA, lo, neg, a, ux]
-  (.let_ (sqCrTPIR fm (v# 5) (v# 5) (v# 2))
+  (.let_ "wlA" (sqCrTPIR fm (v# 5) (v# 5) (v# 2))
   -- [wl, wlA, w, wB, wA, lo, neg, a, ux]
-  (.let_ (.ite (v# 4) (v# 0) (.f64 wZero64))
+  (.let_ "wl" (.ite (v# 4) (v# 0) (.f64 wZero64))
   -- [zh, wl, wlA, w, wB, wA, lo, neg, a, ux]
-  (.let_ (.sqrt64 (v# 2))
+  (.note (.rem "zh = sqrt w, q = 1/w; d = w - zh^2 gives the low part of z as d*zh*q/2.") <|
+  .let_ "zh" (.sqrt64 (v# 2))
   -- [q, zh, wl, wlA, w, wB, wA, lo, neg, a, ux]
-  (.let_ (.div64 (.f64 wOne64) (v# 3))
+  (.let_ "q" (.div64 (.f64 wOne64) (v# 3))
   -- [d, q, zh, wl, wlA, w, wB, wA, lo, neg, a, ux]
-  (.let_ (sqCrResIR fm (v# 4) (v# 1))
+  (.let_ "d" (sqCrResIR fm (v# 4) (v# 1))
   -- [klP, d, q, zh, wl, wlA, w, wB, wA, lo, neg, a, ux]
-  (.let_ (.mul64 (v# 0) (.mul64 (v# 2) (v# 1)))
+  (.let_ "klP" (.mul64 (v# 0) (.mul64 (v# 2) (v# 1)))
   -- [klN, klP, d, q, zh, wl, wlA, w, wB, wA, lo, neg, a, ux]
-  (.let_ (.neg64 (v# 0))
+  (.let_ "klN" (.neg64 (v# 0))
   -- [z2, klN, klP, d, q, zh, wl, wlA, w, wB, wA, lo, neg, a, ux]
-  (.let_ (.mul64 (v# 4) (.f64 wTwo64))
+  (.let_ "z2" (.mul64 (v# 4) (.f64 wTwo64))
   -- [nz2, z2, klN, klP, d, q, zh, wl, wlA, w, wB, wA, lo, neg, a, ux]
-  (.let_ (.neg64 (v# 0))
+  (.let_ "nz2" (.neg64 (v# 0))
   -- [na, nz2, z2, klN, klP, d, q, zh, wl, wlA, w, wB, wA, lo, neg, a, ux]
-  (.let_ (.neg64 (v# 14))
+  (.let_ "na" (.neg64 (v# 14))
   -- [kuA, na, nz2, z2, klN, klP, d, q, zh, wl, wlA, w, wB, wA, lo, neg, a, ux]
-  (.let_ (.ite (v# 14) (v# 15) (v# 0))
+  (.let_ "kuA" (.ite (v# 14) (v# 15) (v# 0))
   -- [kuB, kuA, na, nz2, z2, klN, klP, d, q, zh, wl, wlA, w, wB, wA, lo, neg, a, ux]
-  (.let_ (.ite (v# 15) (v# 2) (v# 3))
+  (.let_ "kuB" (.ite (v# 15) (v# 2) (v# 3))
   -- [ku, kuB, kuA, na, nz2, z2, klN, klP, d, q, zh, wl, wlA, w, wB, wA, lo, neg, a, ux]
-  (.let_ (.ite (v# 15) (v# 1) (v# 0))
+  (.let_ "ku" (.ite (v# 15) (v# 1) (v# 0))
   -- [klB, ku, kuB, kuA, na, nz2, z2, klN, klP, d, q, zh, wl, wlA, w, wB, wA, lo, neg, a, ux]
-  (.let_ (.ite (v# 17) (v# 6) (v# 7))
+  (.let_ "klB" (.ite (v# 17) (v# 6) (v# 7))
   -- [kl, klB, ku, kuB, kuA, na, nz2, z2, klN, klP, d, q, zh, wl, wlA, w, wB, wA, lo, neg, a, ux]
-  (.let_ (.ite (v# 17) (.f64 wZero64) (v# 0))
+  (.let_ "kl" (.ite (v# 17) (.f64 wZero64) (v# 0))
   -- [chB, kl, klB, ku, kuB, kuA, na, nz2, z2, klN, klP, d, q, zh, wl, wlA, w, wB, wA, lo, neg, a, ux]
-  (.let_ (.ite (v# 19) (.f64 wPIh) (.f64 wZero64))
+  (.let_ "chB" (.ite (v# 19) (.f64 wPIh) (.f64 wZero64))
   -- [ch, chB, kl, klB, ku, kuB, kuA, na, nz2, z2, klN, klP, d, q, zh, wl, wlA, w, wB, wA, lo, neg, a, ux]
-  (.let_ (.ite (v# 19) (.f64 wPI2h) (v# 0))
+  (.let_ "ch" (.ite (v# 19) (.f64 wPI2h) (v# 0))
   -- [clB, ch, chB, kl, klB, ku, kuB, kuA, na, nz2, z2, klN, klP, d, q, zh, wl, wlA, w, wB, wA, lo, neg, a, ux]
-  (.let_ (.ite (v# 21) (.f64 wPIl) (.f64 wZero64))
+  (.let_ "clB" (.ite (v# 21) (.f64 wPIl) (.f64 wZero64))
   -- [cl, clB, ch, chB, kl, klB, ku, kuB, kuA, na, nz2, z2, klN, klP, d, q, zh, wl, wlA, w, wB, wA, lo, neg, a, ux]
-  (.let_ (.ite (v# 21) (.f64 wPI2l) (v# 0))
+  (.let_ "cl" (.ite (v# 21) (.f64 wPI2l) (v# 0))
   (sqCrTailIR fm (v# 19) (v# 17) (v# 6) (v# 4) (v# 2) (v# 0)))))))))))))))))))))))))
 
 end
 
 /-- `asin_cr` on the square-root fast path (serves both scalar and SPMD). -/
 def asin64SqCRIR (fm : Bool) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) : Exp [.f64] .f64 :=
-  .let_ (.bits64 (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  .note (.rem "|x| < 2^-26 gives x, |x| = 1 gives +-pi/2, |x| > 1 gives NaN.") <|
+  .let_ "ux" (.bits64 (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.ult (v# 0) (.word 0x3ff0000000000000#64))
     (.ite (.ult (v# 0) (.word 0x3e50000000000000#64)) (.flag .underflow (v# 2) (v# 2))
-      (.let_ (v# 1) (a64SelIR true acc (.let_ (.ofBits64 (v# 1)) (sqAsinCRIR fm)))))
+      (.let_ "" (v# 1) (a64SelIR true acc (.let_ "a" (.ofBits64 (v# 1)) (sqAsinCRIR fm)))))
     (.ite (.ult (v# 0) (.word 0x3ff0000000000001#64)) (a64SgnIR (.f64 wPI2h) (v# 1))
       (.flag .invalid (v# 2) (.ofBits64 (.word 0x7ff8000000000000#64))))))
 
 /-- `acos_cr` on the square-root fast path (serves both scalar and SPMD). -/
 def acos64SqCRIR (fm : Bool) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) : Exp [.f64] .f64 :=
-  .let_ (.bits64 (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  .note (.rem "|x| < 2^-55 gives pi/2, x = 1 gives 0, x = -1 gives pi, |x| > 1 gives NaN.") <|
+  .let_ "ux" (.bits64 (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.ult (v# 0) (.word 0x3ff0000000000000#64))
     (.ite (.ult (v# 0) (.word 0x3c80000000000000#64)) (.f64 wPI2h)
-      (.let_ (v# 1) (a64SelIR false acc (.let_ (.ofBits64 (v# 1)) (sqAcosCRIR fm)))))
+      (.let_ "" (v# 1) (a64SelIR false acc (.let_ "a" (.ofBits64 (v# 1)) (sqAcosCRIR fm)))))
     (.ite (.ult (v# 0) (.word 0x3ff0000000000001#64))
       (.ite (.ult (v# 1) (.word 0x8000000000000000#64)) (.f64 wZero64) (.f64 wPIh))
       (.flag .invalid (v# 2) (.ofBits64 (.word 0x7ff8000000000000#64))))))
@@ -442,30 +457,32 @@ def acos64SqCRIR (fm : Bool) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) : 
 /-- `asin_in` on the square-root fast path. -/
 def asin64SqInIR (fm : Bool) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) :
     Exp [.f64] (.tup [.f64, .f64]) :=
-  .let_ (.bits64 (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  .note (.rem "Interval asin (both directed roundings): tiny |x|, |x| = 1, NaN apart.") <|
+  .let_ "ux" (.bits64 (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.ult (v# 0) (.word 0x3ff0000000000000#64))
     (.ite (.ult (v# 0) (.word 0x3e50000000000000#64))
       (arcEndsIR (.tcons (v# 2) (.tcons (v# 1) .tnil)))
-      (.let_ (v# 1)
-        (arcEndsIR (arc64InSelIR acc (sgnPairIR (.let_ (.ofBits64 (v# 1)) (sqAsinCRIR fm)))))))
+      (.let_ "" (v# 1)
+        (arcEndsIR (arc64InSelIR acc (sgnPairIR (.let_ "a" (.ofBits64 (v# 1)) (sqAsinCRIR fm)))))))
     (.ite (.ult (v# 0) (.word 0x3ff0000000000001#64))
       (.ite (.ult (v# 1) (.word 0x8000000000000000#64)) (arcPairIR (.f64 wPI2h) (.f64 wPI2hU))
         (arcPairIR (.f64 wNPI2hU) (.f64 wNPI2h)))
-      (.let_ (.ofBits64 (.word 0x7ff8000000000000#64)) (arcPairIR (v# 0) (v# 0))))))
+      (.let_ "nan" (.ofBits64 (.word 0x7ff8000000000000#64)) (arcPairIR (v# 0) (v# 0))))))
 
 /-- `acos_in` on the square-root fast path. -/
 def acos64SqInIR (fm : Bool) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) :
     Exp [.f64] (.tup [.f64, .f64]) :=
-  .let_ (.bits64 (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  .note (.rem "Interval acos (both directed roundings): tiny |x|, |x| = 1, NaN apart.") <|
+  .let_ "ux" (.bits64 (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.ult (v# 0) (.word 0x3ff0000000000000#64))
     (.ite (.ult (v# 0) (.word 0x3c80000000000000#64)) (arcPairIR (.f64 wPI2h) (.f64 wPI2hU))
-      (.let_ (v# 1) (arcEndsIR (arc64InSelIR acc (.let_ (.ofBits64 (v# 1)) (sqAcosCRIR fm))))))
+      (.let_ "" (v# 1) (arcEndsIR (arc64InSelIR acc (.let_ "a" (.ofBits64 (v# 1)) (sqAcosCRIR fm))))))
     (.ite (.ult (v# 0) (.word 0x3ff0000000000001#64))
       (.ite (.ult (v# 1) (.word 0x8000000000000000#64)) (arcPairIR (.f64 wZero64) (.f64 wZero64))
         (arcPairIR (.f64 wPIh) (.f64 wPIhU)))
-      (.let_ (.ofBits64 (.word 0x7ff8000000000000#64)) (arcPairIR (v# 0) (v# 0))))))
+      (.let_ "nan" (.ofBits64 (.word 0x7ff8000000000000#64)) (arcPairIR (v# 0) (v# 0))))))
 
 /-! ## Evaluation theorems -/
 
@@ -546,7 +563,7 @@ private theorem sqSelIR_eval (sgn : Bool) {acc : (Γ : List Ty) → Exp (.u64 ::
     (hk : k.evalP a64Pool (.cons (bits64 x) ρ) = (H, L, ())) :
     (a64SelIR sgn acc k).evalP a64Pool (.cons (bits64 x) ρ) = a64Sel (H, L) accF x sgn := by
   unfold a64SelIR a64Sel a64Ziv
-  rw [a64unpack_eval, hk]
+  rw [a64note_eval, a64unpack_eval, hk]
   unfold ArcAccIR at hacc
   by_cases hc : 0 < (bits64 (H + (L - H * d64 wE63A)) ^^^ bits64 (H + (L + H * d64 wE63A))).toNat
   · cases sgn <;> simp only [Exp.evalP, Env.pushT, List.reverseAux, Env.get, hacc,
@@ -562,7 +579,7 @@ theorem asin64SqCRIR_run (fm : Bool) {acc : (Γ : List Ty) → Exp (.u64 :: Γ) 
     (⟨name, asin64SqCRIR fm acc⟩ : Fn1D).run = asin64SqCRF fm accF := by
   funext x
   unfold Fn1D.run Exp.eval asin64SqCRIR asin64SqCRF
-  rw [a64let_eval, a64let_eval]
+  rw [a64note_eval, a64let_eval, a64let_eval]
   by_cases h1 : (absW x).toNat < wOne64
   · iteT h1; rw [ite_eq_left h1]
     by_cases h3 : (absW x).toNat < 0x3e50000000000000
@@ -579,7 +596,7 @@ theorem acos64SqCRIR_run (fm : Bool) {acc : (Γ : List Ty) → Exp (.u64 :: Γ) 
     (⟨name, acos64SqCRIR fm acc⟩ : Fn1D).run = acos64SqCRF fm accF := by
   funext x
   unfold Fn1D.run Exp.eval acos64SqCRIR acos64SqCRF
-  rw [a64let_eval, a64let_eval]
+  rw [a64note_eval, a64let_eval, a64let_eval]
   by_cases h1 : (absW x).toNat < wOne64
   · iteT h1; rw [ite_eq_left h1]
     by_cases h3 : (absW x).toNat < 0x3c80000000000000
@@ -602,7 +619,7 @@ theorem asin64SqInIR_run (fm : Bool) {acc : (Γ : List Ty) → Exp (.u64 :: Γ) 
   have hev : (asin64SqInIR fm acc).evalP a64Pool (.cons x .nil) =
       ((asin64SqInF fm accF x).1, (asin64SqInF fm accF x).2, ()) := by
     unfold asin64SqInIR asin64SqInF
-    rw [a64let_eval, a64let_eval]
+    rw [a64note_eval, a64let_eval, a64let_eval]
     by_cases h1 : (absW x).toNat < wOne64
     · iteT h1; rw [ite_eq_left h1]
       by_cases h3 : (absW x).toNat < 0x3e50000000000000
@@ -627,7 +644,7 @@ theorem acos64SqInIR_run (fm : Bool) {acc : (Γ : List Ty) → Exp (.u64 :: Γ) 
   have hev : (acos64SqInIR fm acc).evalP a64Pool (.cons x .nil) =
       ((acos64SqInF fm accF x).1, (acos64SqInF fm accF x).2, ()) := by
     unfold acos64SqInIR acos64SqInF
-    rw [a64let_eval, a64let_eval]
+    rw [a64note_eval, a64let_eval, a64let_eval]
     by_cases h1 : (absW x).toNat < wOne64
     · iteT h1; rw [ite_eq_left h1]
       by_cases h3 : (absW x).toNat < 0x3c80000000000000

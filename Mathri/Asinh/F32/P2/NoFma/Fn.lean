@@ -93,13 +93,15 @@ def a2nRen {Γ : List Ty} : Ren [.u32, .f32] (.u32 :: .f32 :: Γ) := fun v =>
 /-- `L(u)`, in a context `[u, …]`. -/
 def a2nLIR (W : L2Words) (q1 q2 q3 : Nat) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- s: [u, …]
-  .let_ (.rnd (.add64 (.f64 wOne) (v# 0)))
+  .note (.rem "\nL(u) ~ log(1 + u) = log2(s)*log 2 + d, s = 1 + u rounded to float, d = ((1 -") <|
+  .note (.rem "s) + u)/s corrects what s loses; k = log2 s from the float log2 kernel") <|
+  .let_ "s" (.rnd (.add64 (.f64 wOne) (v# 0)))
   -- us: [s, u, …]
-  (.let_ (.bits (v# 0))
+  (.let_ "us" (.bits (v# 0))
   -- k: [us, s, u, …]
-  (.let_ ((l2KerIRG W (l2nTailIR q1 q2 q3)).rename a2nRen)
+  (.let_ "k" ((l2KerIRG W (l2nTailIR q1 q2 q3)).rename a2nRen)
   -- sd: [k, us, s, u, …]
-  (.let_ (.ext (v# 2))
+  (.let_ "sd" (.ext (v# 2))
   -- [sd, k, us, s, u, …]
   (.add64 (.mul64 (v# 1) (.f64 Log.wLn2))
     (.div64 (.add64 (.sub64 (.f64 wOne) (v# 0)) (v# 4)) (v# 0))))))
@@ -107,33 +109,38 @@ def a2nLIR (W : L2Words) (q1 q2 q3 : Nat) {Γ : List Ty} : Exp (.f64 :: Γ) .f64
 /-- The fast path of `asinhf`, on `x`. -/
 def a2nAsinhIR (W : L2Words) (q1 q2 q3 : Nat) : Exp [.f32] .f32 :=
   -- a: [x]
-  .let_ (.ext (.ofBits (.and (.bits (v# 0)) (.word 0x7fffffff#32))))
+  .note (.rem "\nasinhf, a = |x|: arsinh a = log(1 + u), u = a + a^2/(1 + sqrt(1 + a^2))") <|
+  .let_ "a" (.ext (.ofBits (.and (.bits (v# 0)) (.word 0x7fffffff#32))))
   -- a2: [a, x]
-  (.let_ (.mul64 (v# 0) (v# 0))
+  (.let_ "a2" (.mul64 (v# 0) (v# 0))
   -- u: [a2, a, x]
-  (.let_ (.add64 (v# 1) (.div64 (v# 0) (.add64 (.f64 wOne) (.sqrt64 (.add64 (.f64 wOne) (v# 0))))))
+  (.let_ "u" (.add64 (v# 1) (.div64 (v# 0)
+      (.add64 (.f64 wOne) (.sqrt64 (.add64 (.f64 wOne) (v# 0))))))
   -- y: [u, a2, a, x]
-  (.let_ (a2nLIR W q1 q2 q3)
+  (.let_ "y" (a2nLIR W q1 q2 q3)
   -- [y, u, a2, a, x]
-  (.ofBits (.xor (.bits (.rnd (v# 0))) (.and (.bits (v# 4)) (.word 0x80000000#32)))))))
+  (.note (.rem "round to float once, then put the sign of x back on the bits") <|
+  .ofBits (.xor (.bits (.rnd (v# 0))) (.and (.bits (v# 4)) (.word 0x80000000#32)))))))
 
 /-- The fast path of `acoshf`. -/
 def a2nAcoshIR (W : L2Words) (q1 q2 q3 : Nat) : Exp [.f32] .f32 :=
   -- t: [x]
-  .let_ (.sub64 (.ext (v# 0)) (.f64 wOne))
+  .note (.rem "\nacoshf: arcosh x = log(1 + u), u = t + sqrt(t(t + 2)), t = x - 1") <|
+  .let_ "t" (.sub64 (.ext (v# 0)) (.f64 wOne))
   -- u: [t, x]
-  (.let_ (.add64 (v# 0) (.sqrt64 (.mul64 (v# 0) (.add64 (v# 0) (.f64 wTwo)))))
+  (.let_ "u" (.add64 (v# 0) (.sqrt64 (.mul64 (v# 0) (.add64 (v# 0) (.f64 wTwo)))))
   -- [u, t, x]
   (.rnd (a2nLIR W q1 q2 q3)))
 
 /-- The fast path of `atanhf`. -/
 def a2nAtanhIR (W : L2Words) (q1 q2 q3 : Nat) : Exp [.f32] .f32 :=
   -- a: [x]
-  .let_ (.ext (.ofBits (.and (.bits (v# 0)) (.word 0x7fffffff#32))))
+  .note (.rem "\natanhf, a = |x|: artanh a = log(1 + u)/2, u = 2a/(1 - a)") <|
+  .let_ "a" (.ext (.ofBits (.and (.bits (v# 0)) (.word 0x7fffffff#32))))
   -- u: [a, x]
-  (.let_ (.div64 (.add64 (v# 0) (v# 0)) (.sub64 (.f64 wOne) (v# 0)))
+  (.let_ "u" (.div64 (.add64 (v# 0) (v# 0)) (.sub64 (.f64 wOne) (v# 0)))
   -- y: [u, a, x]
-  (.let_ (.mul64 (a2nLIR W q1 q2 q3) (.f64 Sinh.wHalf))
+  (.let_ "y" (.mul64 (a2nLIR W q1 q2 q3) (.f64 Sinh.wHalf))
   -- [y, u, a, x]
   (.ofBits (.xor (.bits (.rnd (v# 0))) (.and (.bits (v# 3)) (.word 0x80000000#32))))))
 

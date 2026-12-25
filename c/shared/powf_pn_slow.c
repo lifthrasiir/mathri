@@ -3,15 +3,14 @@
 #include "../inline/powf_q_core.h"
 
 #if MATHRI_FMA
-MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD float mathri_powf_pn_slow(float p0, float p1) {
+MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD float mathri_powf_pn_slow(float x, float y) {
   MATHRI_FP_EXCEPT
-  const uint32_t v0 = mathri_sel32_lt32(mathri_bits(p0) - 1, (mathri_bits(p1) & 0x7fffffff) - 1, (mathri_bits(p1) & 0x7fffffff) - 1, mathri_bits(p0) - 1);
-  if ((v0 | (0 - (uint32_t)(mathri_bits(p0) == 0x3f800000))) < 0x7f7fffff) {
-    const uint32_t v1 = mathri_powf_q_core(mathri_bits(p0), mathri_f2d(p1));
-    return mathri_float(v1);
+  if ((mathri_sel32_lt32(mathri_bits(x) - 1, (mathri_bits(y) & 0x7fffffff) - 1, (mathri_bits(y) & 0x7fffffff) - 1, mathri_bits(x) - 1) | mathri_mask32(mathri_bits(x) == 0x3f800000)) < 0x7f7fffff) {
+    // Fast path: x positive, finite, not 1; y finite, nonzero; no sign or specials.
+    const uint32_t v0 = mathri_powf_q_core(mathri_bits(x), mathri_f2d(y));
+    return mathri_float(v0);
   } else {
-    const float v2 = mathri_powf_q_slow(p0, p1);
-    return v2;
+    return mathri_powf_q_slow(x, y);
   }
 }
 #endif

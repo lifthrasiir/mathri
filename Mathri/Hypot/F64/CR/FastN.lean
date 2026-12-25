@@ -81,44 +81,54 @@ def nCRg (x y : Binary64) : Binary64 := if nGate x y then nCR x y else hypotCR f
 def gateIR {Γ : List Ty} (x : Exp Γ .f64) : Exp Γ .u64 :=
   .iadd (.and (.bits64 x) (.word 0x7fffffffffffffff#64)) (.word 0x20e0000000000000#64)
 
+/-- The lets of the kernel past the test of `r`, down to `d` and `y0`. -/
+def nLetsIR {Γ : List Ty} {τ : Ty}
+    (tail : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .bool :: .f64 :: .f64 :: .f64 :: .f64 ::
+      .f64 :: .f64 :: Γ) τ) : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: Γ) τ :=
+  -- th: [th, r, y2, x2, y, x]
+  .let_ "th" (.sqrt64 (v# 0))
+  -- c: [c, th, r, y2, x2, y, x]
+  (.let_ "c" (.lt64 (v# 3) (v# 2))
+  -- big: [big, c, th, r, y2, x2, y, x]
+  (.let_ "big" (.ite (v# 0) (v# 3) (v# 4))
+  -- small: [small, big, c, th, r, y2, x2, y, x]
+  (.let_ "small" (.ite (v# 1) (v# 5) (v# 4))
+  -- e: [e, small, big, c, th, r, y2, x2, y, x]
+  (.let_ "e" (.add64 (.sub64 (v# 0) (.sub64 (v# 4) (v# 1)))
+    (.add64 (.fma64 (v# 8) (v# 8) (.neg64 (v# 6))) (.fma64 (v# 7) (v# 7) (.neg64 (v# 5)))))
+  -- w: [w, e, small, big, c, th, r, y2, x2, y, x]
+  (.let_ "w" (.ofBits64 (.isub (.word magicW) (.shr (.bits64 (v# 5)) 1)))
+  -- y0: [y0, w, e, small, big, c, th, r, y2, x2, y, x]
+  (.let_ "y0" (.mul64 (.mul64 (v# 0) (.f64 wK2))
+    (.fma64 (.neg64 (.mul64 (v# 6) (v# 0))) (v# 0) (.f64 wThree)))
+  -- d: [d, y0, w, e, small, big, c, th, r, y2, x2, y, x]
+  (.let_ "d" (.sub64 (v# 2) (.fma64 (v# 6) (v# 6) (.neg64 (v# 7)))) tail)))))))
+
 /-- The program past the test of the arguments. -/
 def nBodyIR : Exp [.f64, .f64] .f64 :=
   -- [y, x]; x2: [x2, y, x]
-  .let_ (.mul64 (v# 1) (v# 1))
+  .note (.rem "hypot with FMA, |x|, |y| < 2^499: r = RN(x2 + y2), th = sqrt(r) and a") <|
+  .note (.rem "correction, evaluated with a lower and an upper factor.") <|
+  .let_ "x2" (.mul64 (v# 1) (v# 1))
   -- y2: [y2, x2, y, x]
-  (.let_ (.mul64 (v# 1) (v# 1))
+  (.let_ "y2" (.mul64 (v# 1) (v# 1))
   -- r: [r, y2, x2, y, x]
-  (.let_ (.add64 (v# 1) (v# 0))
-  (.ite (.expect (.ult (.isub (.bits64 (v# 0)) (.word 0x07b0000000000000#64))
+  (.let_ "r" (.add64 (v# 1) (v# 0))
+  (.note (.rem "Fast path for 2^-900 <= r < 2^1000 (one comparison of words).") <|
+   .ite (.expect (.ult (.isub (.bits64 (v# 0)) (.word 0x07b0000000000000#64))
       (.word 0x76c0000000000000#64)) true)
-    -- th: [th, r, y2, x2, y, x]
-    (.let_ (.sqrt64 (v# 0))
-    -- c: [c, th, r, y2, x2, y, x]
-    (.let_ (.lt64 (v# 3) (v# 2))
-    -- big: [big, c, th, r, y2, x2, y, x]
-    (.let_ (.ite (v# 0) (v# 3) (v# 4))
-    -- small: [small, big, c, th, r, y2, x2, y, x]
-    (.let_ (.ite (v# 1) (v# 5) (v# 4))
-    -- e: [e, small, big, c, th, r, y2, x2, y, x]
-    (.let_ (.add64 (.sub64 (v# 0) (.sub64 (v# 4) (v# 1)))
-      (.add64 (.fma64 (v# 8) (v# 8) (.neg64 (v# 6))) (.fma64 (v# 7) (v# 7) (.neg64 (v# 5)))))
-    -- w: [w, e, small, big, c, th, r, y2, x2, y, x]
-    (.let_ (.ofBits64 (.isub (.word magicW) (.shr (.bits64 (v# 5)) 1)))
-    -- y0: [y0, w, e, small, big, c, th, r, y2, x2, y, x]
-    (.let_ (.mul64 (.mul64 (v# 0) (.f64 wK2))
-      (.fma64 (.neg64 (.mul64 (v# 6) (v# 0))) (v# 0) (.f64 wThree)))
-    -- d: [d, y0, w, e, small, big, c, th, r, y2, x2, y, x]
-    (.let_ (.sub64 (v# 2) (.fma64 (v# 6) (v# 6) (.neg64 (v# 7))))
+    (nLetsIR
     -- lo: [lo, d, y0, w, e, small, big, c, th, r, y2, x2, y, x]
-    (.let_ (.fma64 (v# 0) (v# 1) (v# 7))
+    (.let_ "lo" (.fma64 (v# 0) (v# 1) (v# 7))
       (.ite (.expect (.eq (.bits64 (v# 0))
           (.bits64 (.fma64 (v# 1) (.mul64 (v# 2) (.f64 wC)) (v# 8)))) true)
         (v# 0)
-        (crSlowCall false (v# 13) (v# 12))))))))))))
+        (crSlowCall false (v# 13) (v# 12)))))
     (crSlowCall false (v# 4) (v# 3)))))
 
 /-- The program. -/
 def nFastIR : Exp [.f64, .f64] .f64 :=
+  .note (.rem "One test on both words for |x|, |y| < 2^499, so that no square overflows.") <|
   .ite (.expect (.ult (.or (gateIR (v# 1)) (gateIR (v# 0))) (.word 0x8000000000000000#64)) true)
     nBodyIR (crSlowCall false (v# 1) (v# 0))
 
@@ -126,13 +136,13 @@ def nFastIR : Exp [.f64, .f64] .f64 :=
 def nFastFn : Fn2D := ⟨"mathri_hypot_cr", nFastIR⟩
 
 private theorem nBody_eval (x y : Binary64) : nBodyIR.eval (.cons y (.cons x .nil)) = nCR x y := by
-  unfold Exp.eval nBodyIR nCR
+  unfold Exp.eval nBodyIR nLetsIR nCR
   simp only [Exp.evalP, Env.get, crSlowCall_eval, decide_eq_true_eq]
   rfl
 
-private theorem gate_eval (b c : Exp [.f64, .f64] .f64) (x y : Binary64) :
-    (Exp.ite (.expect (.ult (.or (gateIR (v# 1)) (gateIR (v# 0))) (.word 0x8000000000000000#64)) true)
-      b c).eval (.cons y (.cons x .nil)) =
+private theorem gate_eval {n : Note} (b c : Exp [.f64, .f64] .f64) (x y : Binary64) :
+    (Exp.note n (.ite (.expect (.ult (.or (gateIR (v# 1)) (gateIR (v# 0)))
+      (.word 0x8000000000000000#64)) true) b c)).eval (.cons y (.cons x .nil)) =
       if nGate x y then b.eval (.cons y (.cons x .nil)) else c.eval (.cons y (.cons x .nil)) := rfl
 
 private theorem slow_eval (x y : Binary64) :

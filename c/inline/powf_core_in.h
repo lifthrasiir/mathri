@@ -4,7 +4,7 @@
 #include "../internal.h"
 #include "../inline/powf_log2.h"
 
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED uint32_t mathri_powf_core_in(uint32_t p0, double p1) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED uint32_t mathri_powf_core_in(uint32_t ax, double yd) {
   MATHRI_FP_EXCEPT
   static const float k_f32_tab[1] MATHRI_POOL_ALIGN(1 * sizeof(float)) = {0x0.000002p-126f};
   const float *k_f32 = k_f32_tab;
@@ -23,38 +23,54 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED uint32_t mathri_powf_core_in(ui
   const double kd7 = k_f64[7];
   const double kd8 = k_f64[8];
   const double kd9 = k_f64[9];
-  const double v12 = mathri_powf_log2(mathri_float(p0), p0);
-  const double v0 = v12;
-  const double v1 = p1 * v0;
-  if (v1 < kd0) {
+  // Magnitude of |x|^y, as binary32 bits: 2^(yd*log2|x|) with its special ranges.
+  const double L = mathri_powf_log2(mathri_float(ax), ax);
+  // t = yd*log2|x|, the binary exponent of the result.
+  const double t = yd * L;
+  // t < -151: |x|^y < 2^-150 rounds to zero.
+  if (t < kd0) {
     mathri_flag_underflow_f(kf0);
     return 0;
   } else {
-    if (v1 < kd1) {
-      const double v2 = v1 + kd9;
-      const double v3 = v1 - (v2 - kd9);
-      const uint64_t v4 = mathri_bits64(v2);
-      const double v10 = mathri_double(mathri_tab_15f6866a[v4 & 63]) * mathri_double(((v4 >> 6) << 52) + UINT64_C(0x3ff0000000000000));
-      const double v11 = v3 * v3;
-      const double v5 = v10 + v10 * (v3 * kd4 + v11 * (kd5 + v3 * kd6 + v11 * (kd7 + v3 * kd8)));
-      const uint32_t v6 = p0;
-      const double v7 = p1;
-      const double v8 = v5;
-      if (mathri_bits64(v7) == UINT64_C(0x3ff0000000000000)) {
-        return v6 | 0x80000000;
+    if (t < kd1) {
+      // s = t + SH rounds t for the exp2 core; r = t - (s - SH) is what remains.
+      const double s = t + kd9;
+      const double r = t - (s - kd9);
+      const uint64_t sb = mathri_bits64(s);
+      // E = 2^t by the exp2f core; the tail turns it into the result.
+      // 2^t = te*(1 + P(r)): te = table value of 2^(j/N) times 2^k from the word sb, P(r) about
+      // 2^r - 1 by Estrin's scheme.
+      const double te = mathri_double(mathri_tab_exp2_pow64_hi[sb & 63]) * mathri_double(((sb >> 6) << 52) + UINT64_C(0x3ff0000000000000));
+      const double r2 = r * r;
+      const double E = te + te * (r * kd4 + r2 * (kd5 + r * kd6 + r2 * (kd7 + r * kd8)));
+      const uint32_t v0 = ax;
+      const double v1 = yd;
+      const double v2 = E;
+      // Ends of |x|^y in one word m: lower |m|, upper the next float unless bit 31 set. y = 1:
+      // both ends are |x| (an exact result would not pass the gate).
+      if (mathri_bits64(v1) == UINT64_C(0x3ff0000000000000)) {
+        return v0 | 0x80000000;
       } else {
-        if (mathri_bits64(mathri_fabs(v7)) < UINT64_C(0x3df7154760000001)) {
-          return mathri_sel32_eq32(v6, 0x3f800000, 0xbf800000, mathri_sel32_eq32((uint32_t)(0x3f800000 < v6), (uint32_t)(mathri_bits64(v7) < UINT64_C(0x8000000000000000)), 0x3f800000, 0x3f7fffff));
+        // |y| <= 0x1.715476p-32: |x|^y is within one float of 1, on the side given by whether |x|
+        // > 1 and the sign of y.
+        if (mathri_abits64(v1) < UINT64_C(0x3df7154760000001)) {
+          if (v0 == 0x3f800000) {
+            return 0xbf800000;
+          } else {
+            return mathri_sel32_eq32(mathri_bit32(0x3f800000 < v0), mathri_bit32(mathri_bits64(v1) < UINT64_C(0x8000000000000000)), 0x3f800000, 0x3f7fffff);
+          }
         } else {
-          if (v8 < kd2) {
+          // E below 2^-149: the ends are 0 and 2^-149.
+          if (v2 < kd2) {
             return 0;
           } else {
-            if (v8 < kd3) {
-              if (mathri_bits64(mathri_fabs(v8)) - UINT64_C(0x270000000000000) < mathri_bits64(mathri_fabs(v8 - mathri_f2d(mathri_d2f(v8))))) {
-                return mathri_bits(mathri_d2f(v8)) - (uint32_t)(mathri_bits64(v8 - mathri_f2d(mathri_d2f(v8))) >> 63);
+            if (v2 < kd3) {
+              // If E is more than 2^-39*E away from c = RN32(E), the ends are c and its neighbour
+              // toward E; else use the accurate (truncating) path.
+              if (mathri_abits64(v2) - UINT64_C(0x270000000000000) < mathri_abits64(v2 - mathri_f2d(mathri_d2f(v2)))) {
+                return mathri_bits(mathri_d2f(v2)) - (uint32_t)(mathri_bits64(v2 - mathri_f2d(mathri_d2f(v2))) >> 63);
               } else {
-                const uint32_t v9 = mathri_powf_in_accurate(mathri_bits64(v7), mathri_bits64(mathri_f2d(mathri_float(v6))));
-                return v9;
+                return mathri_powf_in_accurate(mathri_bits64(v1), mathri_bits64(mathri_f2d(mathri_float(v0))));
               }
             } else {
               return 0x7f800000;
@@ -63,6 +79,7 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED uint32_t mathri_powf_core_in(ui
         }
       }
     } else {
+      // t >= 128: overflow to infinity.
       mathri_flag_overflow_f(0x1p127f);
       return 0x7f800000;
     }

@@ -45,7 +45,8 @@ private theorem rows {j : ℕ} (hj : j ≤ 32) : RkRow RowData.T (1 / Real.pi) j
   · refine le_trans ?_ (mul_le_mul_of_nonneg_left i0 (by norm_num))
     unfold RowData.wD; push_cast; norm_num
 
-private theorem inst : RkInst W (1 / Real.pi) := by
+/-- The table and the constants, checked. -/
+theorem inst : RkInst W (1 / Real.pi) := by
   obtain ⟨i0, i1⟩ := ip
   obtain ⟨fh, vh⟩ := sq_half
   obtain ⟨fz, vz⟩ := sp64_zero64

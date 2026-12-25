@@ -40,11 +40,11 @@ def nbrEndIR {Γ : List Ty} (slow : Exp (.f64 :: .f64 :: Γ) (.tup [.f64, .f64])
 def nbrTQIR {Γ : List Ty} (K : BitVec 64) (t q : Var Γ .f64)
     (slow : Exp (.f64 :: .f64 :: .f64 :: Γ) (.tup [.f64, .f64])) : Exp Γ (.tup [.f64, .f64]) :=
   -- w: [w, …]
-  .let_ (nbrHalfIR K (.var t))
+  .let_ "w" (nbrHalfIR K (.var t))
   -- lo: [lo, w, …]
-  (.let_ (.add64 (.var t.succ) (.fma64 (.var t.succ) (.var q.succ) (.neg64 (v# 0))))
+  (.let_ "lo" (.add64 (.var t.succ) (.fma64 (.var t.succ) (.var q.succ) (.neg64 (v# 0))))
   -- hi: [hi, lo, w, …]
-  (.let_ (.add64 (.var t.succ.succ) (.fma64 (.var t.succ.succ) (.var q.succ.succ) (v# 1)))
+  (.let_ "hi" (.add64 (.var t.succ.succ) (.fma64 (.var t.succ.succ) (.var q.succ.succ) (v# 1)))
     (nbrEndIR slow)))
 
 theorem nbrTQIR_eval {Γ : List Ty} (K : BitVec 64) (t q : Var Γ .f64)
@@ -62,10 +62,10 @@ theorem nbrTQIR_eval {Γ : List Ty} (K : BitVec 64) (t q : Var Γ .f64)
 /-- `nbrTQIR` with `w` from the side of `r` (`nbrHalfR`). -/
 def nbrTQRIR {Γ : List Ty} (K : BitVec 64) (t r q : Var Γ .f64)
     (slow : Exp (.f64 :: .f64 :: .f64 :: Γ) (.tup [.f64, .f64])) : Exp Γ (.tup [.f64, .f64]) :=
-  .let_ (.ofBits64 (.isub (.and (.isub (.bits64 (.var t)) (.shr (.bits64 (.var r)) 63))
+  .let_ "" (.ofBits64 (.isub (.and (.isub (.bits64 (.var t)) (.shr (.bits64 (.var r)) 63))
     (.word 0x7ff0000000000000#64)) (.word K)))
-  (.let_ (.add64 (.var t.succ) (.fma64 (.var t.succ) (.var q.succ) (.neg64 (v# 0))))
-  (.let_ (.add64 (.var t.succ.succ) (.fma64 (.var t.succ.succ) (.var q.succ.succ) (v# 1)))
+  (.let_ "" (.add64 (.var t.succ) (.fma64 (.var t.succ) (.var q.succ) (.neg64 (v# 0))))
+  (.let_ "" (.add64 (.var t.succ.succ) (.fma64 (.var t.succ.succ) (.var q.succ.succ) (v# 1)))
     (nbrEndIR slow)))
 
 theorem nbrTQRIR_eval {Γ : List Ty} (K : BitVec 64) (t r q : Var Γ .f64)
@@ -116,9 +116,9 @@ theorem nbrEndSIR_eval {Γ : List Ty} {slow : Exp (.f64 :: .f64 :: Γ) (.tup [.f
 /-- The ends of `t + t·q` of either sign, `slow` in the context `[hi, lo, w, …]`. -/
 def nbrTQSIR {Γ : List Ty} (K : BitVec 64) (t q : Var Γ .f64)
     (slow : Exp (.f64 :: .f64 :: .f64 :: Γ) (.tup [.f64, .f64])) : Exp Γ (.tup [.f64, .f64]) :=
-  .let_ (nbrHalfIR K (.var t))
-  (.let_ (.add64 (.var t.succ) (.fma64 (.var t.succ) (.var q.succ) (.neg64 (v# 0))))
-  (.let_ (.add64 (.var t.succ.succ) (.fma64 (.var t.succ.succ) (.var q.succ.succ) (v# 1)))
+  .let_ "" (nbrHalfIR K (.var t))
+  (.let_ "" (.add64 (.var t.succ) (.fma64 (.var t.succ) (.var q.succ) (.neg64 (v# 0))))
+  (.let_ "" (.add64 (.var t.succ.succ) (.fma64 (.var t.succ.succ) (.var q.succ.succ) (v# 1)))
     (nbrEndSIR slow)))
 
 theorem nbrTQSIR_eval {Γ : List Ty} (K : BitVec 64) (t q : Var Γ .f64)
@@ -138,9 +138,9 @@ theorem nbrTQSIR_eval {Γ : List Ty} (K : BitVec 64) (t q : Var Γ .f64)
 `[hi, lo, w, …]`. -/
 def nbrABIR {Γ : List Ty} (K : BitVec 64) (s a b : Var Γ .f64)
     (slow : Exp (.f64 :: .f64 :: .f64 :: Γ) (.tup [.f64, .f64])) : Exp Γ (.tup [.f64, .f64]) :=
-  .let_ (nbrHalfIR K (.var s))
-  (.let_ (.add64 (.var a.succ) (.sub64 (.var b.succ) (v# 0)))
-  (.let_ (.add64 (.var a.succ.succ) (.add64 (.var b.succ.succ) (v# 1)))
+  .let_ "" (nbrHalfIR K (.var s))
+  (.let_ "" (.add64 (.var a.succ) (.sub64 (.var b.succ) (v# 0)))
+  (.let_ "" (.add64 (.var a.succ.succ) (.add64 (.var b.succ.succ) (v# 1)))
     (nbrEndSIR slow)))
 
 theorem nbrABIR_eval {Γ : List Ty} (K : BitVec 64) (s a b : Var Γ .f64)

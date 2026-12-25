@@ -38,15 +38,17 @@ noncomputable def lnAddN (nf : Bool) (W : L64Words) (x c : Binary64) : Binary64 
 /-- `lnAddD` on `[x, c, …]`. -/
 def lnAddDIR (W : L64Words) {Γ : List Ty} : Exp (.f64 :: .f64 :: Γ) .f64 :=
   -- [a, x, c, …]
-  .let_ (.f64 w1024)
+  .note (.rem "log(x) + c without FMA: log2(x) = h + l from log2's kernel, times log(2), plus c.")
+  <| .let_ "a" (.f64 w1024)
   -- [x, a, x, c, …]
-  (.let_ (v# 1)
+  (.let_ "x" (v# 1)
   -- [l, h, x, a, x, c, …]
-  (.unpack (l64dKerIR W)
+  (.unpack (names := ["h", "l"]) (l64dKerIR W)
   -- [h1, l, h, x, a, x, c, …]
-  (.let_ (hiIR (v# 1) 27)
+  (.note (.rem "(h + l) * log(2) as a head rh and a tail, with Dekker's split h = h1 + (h - h1).")
+  <| .let_ "h1" (hiIR (v# 1) 27)
   -- [rh, h1, l, h, x, a, x, c, …]
-  (.let_ (.mul64 (v# 0) (.f64 wLnHa))
+  (.let_ "rh" (.mul64 (v# 0) (.f64 wLnHa))
   (.add64 (v# 0) (.add64 (.add64 (.mul64 (v# 2) (.f64 wLnH))
       (.add64 (.mul64 (v# 3) (.f64 wLnHb)) (.mul64 (.sub64 (v# 3) (v# 1)) (.f64 wLnHa))))
     (v# 7)))))))

@@ -46,25 +46,33 @@ def asWZ (ng : Bool) (w : ℕ) : ℕ :=
 
 /-- The tail: `T`, `b`, `N` and the truncated output word. -/
 def gASTailZ (ng : Bool) (c : ℕ × ℕ × ℕ) (E : ℕ) (P F : List ℕ) : Gen ℕ := do
-  let T ← gMulShr c P F 5 19 5
-  let bg ← Gen.emit (.shr (T.getD 4 0) 1)
-  let T1 ← gShr c T 0 1 5
-  let N ← selLimbs bg T1 T
-  let k ← Gen.emit (.const (ow 514))
-  let i0 ← Gen.emit (.add E k)
-  let ie ← Gen.emit (.add i0 bg)
-  let o ← gOutIn (N.take 4 ++ [c.2.2, c.2.2]) ie
-  let o1 ← Gen.emit (.shl o 1)
-  let o2 ← Gen.emit (.shr o1 1)
+  let T ⇐ Gen.noted "Product P*F of the mantissa term and the series factor." <|
+      (gMulShr c P F 5 19 5)
+  let bg ⇐ Gen.noted "Normalize: shift right once more when" <|
+      Gen.noted "T reached the next binade (bit bg)." <|
+      (Gen.emit (.shr (T.getD 4 0) 1))
+  let T1 ⇐ gShr c T 0 1 5
+  let N ⇐ selLimbs bg T1 T
+  let k ⇐ Gen.noted "Exponent: that of x, rebased by 514, plus the carry bg." <|
+      (Gen.emit (.const (ow 514)))
+  let i0 ⇐ Gen.emit (.add E k)
+  let ie ⇐ Gen.emit (.add i0 bg)
+  let o ⇐ Gen.noted "Truncated binary64 word of N * 2^ie, then forced positive." <|
+      gOutIn (N.take 4 ++ [c.2.2, c.2.2]) ie
+  let o1 ⇐ Gen.emit (.shl o 1)
+  let o2 ⇐ Gen.emit (.shr o1 1)
   if ng then do
-    let sb ← Gen.emit (.const (ow (2 ^ 63)))
+    let sb ⇐ Gen.emit (.const (ow (2 ^ 63)))
     Gen.emit (.add o2 sb)
   else return o2
 
 /-- **The accurate path of `_in` on `|x| < 1/32`**, from the word `xb` of `x·2^512`. -/
 def gASZ (ng : Bool) (xb : ℕ) : Gen ℕ := do
-  let h ← gASHead xb
-  let F ← gASF ng h.1 h.2.2.2.1 h.2.2.2.2
+  let h ⇐ Gen.noted "|x| < 1/32: integer series for |10^x - 1|, truncated (for _in)." <|
+      (gASHead xb)
+  let F ⇐ Gen.noted "F = 1 + the even part, plus or minus the" <|
+      Gen.noted "odd part, of the series of (e^z - 1)/z." <|
+      (gASF ng h.1 h.2.2.2.1 h.2.2.2.2)
   gASTailZ ng h.1 h.2.1 h.2.2.1 F
 
 private theorem ow_clear_top (v : ℕ) : (ow v <<< 1) >>> 1 = ow (v % 2 ^ 63) := by
@@ -310,13 +318,18 @@ def hardZ : List (ℕ × ℕ) := Mathri.TMD.exp10m1InHard.map fun h => (h.1, Mat
 /-- The body of `exp10m1_accurate_in` around the word programs, on the word `u` on top. -/
 def accZBodyG (sp sn pp nn : Exp [.u64, .u64, .u64] .f64) : Exp [.u64] .f64 :=
   -- ax: [ax, u]
-  .let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  .note (.rem "Accurate path of exp10m1_in: the truncation") <|
+  .note (.rem "toward zero of 10^x - 1, on the word u of x.") <|
+  .let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.ult (v# 0) (.word w1o32))
     -- the word of `x·2^512`: [ws, ax, u]
-    (.let_ (.bits64 (.mul64 (.ofBits64 (v# 1)) (.f64 w2p512)))
+    (.note (.rem "|x| < 1/32: series on the word of x*2^512 (exact), one program per sign.") <|
+      .let_ "ws" (.bits64 (.mul64 (.ofBits64 (v# 1)) (.f64 w2p512)))
       (.ite (.ult (v# 2) (.word 0x8000000000000000#64)) sp sn))
     -- [u, ax, u]
-    (.let_ (v# 1) (Mathri.F64.excIR (.word 0#64) hardZ
+    (.note (.rem "\n|x| >= 1/32: the listed hard inputs") <|
+      .note (.rem "first, then the integer exp path by sign.") <|
+      .let_ "u" (v# 1) (Mathri.F64.excIR (.word 0#64) hardZ
       (.ite (.ult (v# 0) (.word 0x8000000000000000#64)) pp nn))))
 
 /-- The body of `exp10m1_accurate_in`. -/

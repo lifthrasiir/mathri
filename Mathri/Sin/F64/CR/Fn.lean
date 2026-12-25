@@ -23,16 +23,19 @@ open Mathri.F64 Mathri.IR Mathri.IR.Lin FloatLib.Floats Formats.BinaryInterchang
 on top, the word of `x`. -/
 def c64CRIRG (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64)
     (acc : Exp [.u64, .f64, .u64, .u64, .f64] .f64) : Exp [.f64] .f64 :=
-  .let_ (.bits64 (v# 0))
-  (.let_ (.and (v# 0) (.word (0x7fffffffffffffff#64)))
+  .note (.rem "Correctly rounded sin: fast path with a rounding test, else the accurate path.") <|
+  .let_ "ux" (.bits64 (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word (0x7fffffffffffffff#64)))
     (.ite (.ult (v# 0) (.word (0x7ff0000000000000#64)))
-      (.ite (.ult (v# 0) (.word (0x3e50000000000000#64)))
+      (.note (.rem "|x| < 2^-26: sin x rounds to x.") <|
+      .ite (.ult (v# 0) (.word (0x3e50000000000000#64)))
         (.flag .underflow (v# 2) (v# 2))
-        (.let_ (.ite (.ult (v# 0) (.word (0x41d0000000000000#64))) (d1CWIR kerIR) (d1PHIR kerIR))
+        (.note (.rem "\nFast path: Cody-Waite below 2^30, else Payne-Hanek; infinite if unsure.") <|
+        .let_ "y" (.ite (.ult (v# 0) (.word (0x41d0000000000000#64))) (d1CWIR kerIR) (d1PHIR kerIR))
           (.ite (.ult (.and (.bits64 (v# 0)) (.word (0x7fffffffffffffff#64)))
               (.word (0x7ff0000000000000#64)))
             (v# 0)
-            (.let_ (v# 2) acc))))
+            (.let_ "" (v# 2) acc))))
       (.flag .invalid (v# 2) (.ofBits64 (.word (0x7ff8000000000000#64))))))
 
 /-- The function of a kernel program and an accurate path. -/

@@ -52,12 +52,14 @@ private theorem fin_Tn {N S1 S2 a b : ℕ} (h1 : S1 < N) (h2 : S2 < N)
 
 /-- The sign word, `|P - 2^424|` (15 limbs) and `wf` (6 limbs) from the 15 limbs of `P`. -/
 def gAsWf (c : ℕ × ℕ × ℕ) (P : List ℕ) : Gen (ℕ × List ℕ) := do
-  let C ← constLimbs (2 ^ 424) 15
-  let dPC ← subLimbs c.1 c.2.1 P C
-  let dCP ← subLimbs c.1 c.2.1 C P
-  let s ← Gen.emit (.ltu (dPC.getD 15 0) c.2.1)
-  let Dabs ← selLimbs s (dCP.take 15) (dPC.take 15)
-  let wf ← gShr c Dabs 7 8 6
+  let C ⇐ Gen.noted "w = P/2^424 - 1: the sign s (1 if w < 0) and wf = floor(|w|*2^192).\nBoth \
+      differences are computed, and the non-borrowing one is kept"
+      (constLimbs (2 ^ 424) 15)
+  let dPC ⇐ subLimbs c.1 c.2.1 P C
+  let dCP ⇐ subLimbs c.1 c.2.1 C P
+  let s ⇐ Gen.emit (.ltu (dPC.getD 15 0) c.2.1)
+  let Dabs ⇐ selLimbs s (dCP.take 15) (dPC.take 15)
+  let wf ⇐ gShr c Dabs 7 8 6
   return (s, wf)
 
 private theorem gAsWf_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {P : List ℕ} {Pv : ℕ} (hwf : asWf Pv ≤ 2 ^ 184) :
@@ -114,22 +116,27 @@ private theorem gAsWf_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {P : List
 
 /-- `S1` and `S2` from the words of `K`, `q`, `j` and the 15 limbs of `P`. -/
 def gAsKer (D : L64AccData) (c : ℕ × ℕ × ℕ) (K q j : ℕ) (P : List ℕ) : Gen (List ℕ × List ℕ) := do
-  let sw ← gAsWf c P
-  let H ← gHorL c.1 c.2.1 sw.1 (sw.2.drop 2) D.C
-  let MH ← mulLimbs c.1 sw.2 H
-  let M ← addRow c.1 none (MH.drop 2) (MH.drop 2)
-  let c1024 ← Gen.emit (.const (ow 1024))
-  let kq ← Gen.emit (.add K q)
-  let Kw ← Gen.emit (.add kq c1024)
-  let c9 ← Gen.emit (.const (ow 9))
-  let b ← Gen.emit (.mul j c9)
-  let L ← tabLimbs (limbTab D.Lam 9 2048) b 0 9
-  let X ← addRow c.1 none L (List.replicate 8 c.2.2 ++ [Kw])
-  let Mp ← selLimbs sw.1 (List.replicate 9 c.2.2) M
-  let Mn ← selLimbs sw.1 M (List.replicate 9 c.2.2)
-  let S1 ← addRow c.1 none (X.take 9) Mp
-  let C ← constLimbs (2049 * 2 ^ 256) 9
-  let S2 ← addRow c.1 none C Mn
+  let sw ⇐ gAsWf c P
+  let H ⇐ Gen.noted "\nlog2(1 + w) = w*q(w): Horner scheme for q on |w|, then M = \
+      2*floor(wf*H/2^64),\nabout |log2(1 + w)|*2^256"
+      (gHorL c.1 c.2.1 sw.1 (sw.2.drop 2) D.C)
+  let MH ⇐ mulLimbs c.1 sw.2 H
+  let M ⇐ addRow c.1 none (MH.drop 2) (MH.drop 2)
+  let c1024 ⇐ Gen.noted "\nExponent part K + q + 1024 and the table term Lam[j] of this interval"
+      (Gen.emit (.const (ow 1024)))
+  let kq ⇐ Gen.emit (.add K q)
+  let Kw ⇐ Gen.emit (.add kq c1024)
+  let c9 ⇐ Gen.emit (.const (ow 9))
+  let b ⇐ Gen.emit (.mul j c9)
+  let L ⇐ tabLimbs "" (limbTab D.Lam 9 2048) b 0 9
+  let X ⇐ addRow c.1 none L (List.replicate 8 c.2.2 ++ [Kw])
+  let Mp ⇐ Gen.noted "\nS1 - S2 is the logarithm: M goes to S1 for w >= 0 and to S2 for w < 0, so \
+      both\nstay nonnegative; S2 also has the offset 2049*2^256"
+      (selLimbs sw.1 (List.replicate 9 c.2.2) M)
+  let Mn ⇐ selLimbs sw.1 M (List.replicate 9 c.2.2)
+  let S1 ⇐ addRow c.1 none (X.take 9) Mp
+  let C ⇐ constLimbs (2049 * 2 ^ 256) 9
+  let S2 ⇐ addRow c.1 none C Mn
   return (S1.take 9, S2.take 9)
 
 private theorem asM_lt {wf H : ℕ} (hwf : wf ≤ 2 ^ 184) (hH : H < 2 ^ 128) :

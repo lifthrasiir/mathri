@@ -5,10 +5,11 @@
 
 #if MATHRI_FMA
 struct mathri_gam64_ddmd_r { double r0; double r1; };
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_gam64_ddmd_r mathri_gam64_ddmd(double p0, double p1, double p2) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_gam64_ddmd_r mathri_gam64_ddmd(double h, double l, double f) {
   MATHRI_FP_EXCEPT
-  const double v0 = p0 * p2;
-  return (struct mathri_gam64_ddmd_r){ v0, mathri_fma(p1, p2, mathri_fma(p0, p2, -v0)) };
+  // Double-double (h, l) times the double f, not renormalised.
+  const double p = h * f;
+  return (struct mathri_gam64_ddmd_r){ p, mathri_fma(l, f, mathri_fma(h, f, -p)) };
 }
 #endif
 

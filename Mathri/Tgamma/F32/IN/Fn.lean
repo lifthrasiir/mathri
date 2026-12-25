@@ -47,6 +47,9 @@ noncomputable def tgInF (m : Mode) (W : TgWords) (X : List (Nat × Nat)) (x : Bi
 /-- `endsInF` around `body`, in the context `[ux, …]`, with the flags of `endsIR`. -/
 def endsInIR {Γ : List Ty} (body : Exp (.u32 :: Γ) (.tup [.f32, .f32])) :
     Exp (.u32 :: Γ) (.tup [.f32, .f32]) :=
+  .note (.rem "\nSpecial values: +-0 gives [+-inf, +-inf] (divide-by-zero); a negative integer") <|
+  .note (.rem "or -inf") <|
+  .note (.rem "gives [NaN, NaN] (invalid); +inf gives [inf, inf]; NaN gives [NaN, NaN].") <|
   .ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
     (.ite (.eq (.and (v# 0) (.word 0x7fffffff#32)) (.word 0#32))
       (.flag .divByZero (.ofBits (.word 0#32))
@@ -63,13 +66,16 @@ def endsInIR {Γ : List Ty} (body : Exp (.u32 :: Γ) (.tup [.f32, .f32])) :
 
 /-- The MathriIR of `mathri_tgammaf_in`. -/
 def tgInIR (W : TgWords) (X : List (Nat × Nat)) (H : ExHash) : Exp [.f32] (.tup [.f32, .f32]) :=
-  .let_ (.bits (v# 0))
+  .note (.rem "Enclosure of tgamma(x): the ends from the binary64 of the correctly rounded") <|
+  .note (.rem "kernel.") <|
+  .let_ "ux" (.bits (v# 0))
     (match X with
-    | [] => endsInIR (.let_ (.let_ (.and (v# 0) (.word 0x7fffffff#32)) (coreIR W)) tail2IR)
+    | [] => endsInIR (.let_ "y" (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32)) (coreIR W)) tail2IR)
     | _ :: _ =>
-      .ite (.eq (.table (cpKeys H X) (cpSlotIR H)) (v# 0))
-        (.let_ (.ofBits64 (.table (cpVals H X) (cpSlotIR H))) tail3IR)
-        (endsInIR (.let_ (.let_ (.and (v# 0) (.word 0x7fffffff#32)) (coreIR W)) tail2IR)))
+      .note (.rem "A listed hard input: the ends around its stored binary64 value.") <|
+      .ite (.eq (.table "" (cpKeys H X) (cpSlotIR H)) (v# 0))
+        (.let_ "z" (.ofBits64 (.table "" (cpVals H X) (cpSlotIR H))) tail3IR)
+        (endsInIR (.let_ "y" (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32)) (coreIR W)) tail2IR)))
 
 def tgInFn (W : TgWords) (X : List (Nat × Nat)) (H : ExHash) (name : String) : Fn1I :=
   ⟨name, tgInIR W X H⟩

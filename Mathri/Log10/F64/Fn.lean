@@ -65,30 +65,38 @@ def lgCRF (W : L64Words) (acc : BitVec 64 → Binary64) : Binary64 → Binary64 
 /-- `cr`'s main path, for an accurate path program on the word on top of the context. -/
 def lgCRMainIR (W : L64Words) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) :
     Exp [.u64, .f64] .f64 :=
-  .ite (.eq (.table lgPowT (.trunc (.shr (v# 0) 52))) (v# 0))
-    (.ofBits64 (.table lgPowK (.trunc (.shr (v# 0) 52))))
-  (.let_ (.ite (.ult (v# 0) (.word wMinN)) (.f64 w1076) (.f64 w1024))
-    (.let_ (.ite (.ult (v# 1) (.word wMinN)) (.mul64 (v# 2)
+  .note (.rem "x = 10^k (k = 0..22): the result is k, from a table indexed by the exponent") <|
+  .note (.rem "field modulo 128.") <|
+  .ite (.eq (.table "" lgPowT (.trunc (.shr (v# 0) 52))) (v# 0))
+    (.ofBits64 (.table "" lgPowK (.trunc (.shr (v# 0) 52))))
+  (.note (.rem "Subnormal x: scale by 2^52 (xp) and adjust the constant a.") <|
+   .let_ "a" (.ite (.ult (v# 0) (.word wMinN)) (.f64 w1076) (.f64 w1024))
+    (.let_ "xp" (.ite (.ult (v# 1) (.word wMinN)) (.mul64 (v# 2)
         (.f64 w2p52)) (v# 2))
     -- [x', a, ux, x]
-    (.unpack (l64KerIR W)
+    (.note (.rem "\nh + l ~ log2(x).") <|
+     .unpack (names := ["h", "l"]) (l64KerIR W)
     -- [l, h, x', a, ux, x]
-    (.let_ (.mul64 (v# 1) (.f64 wLgH))
+    (.note (.rem "Times log10(2) = LH + LL: rh = h*LH, t = h*LL + (h*LH - rh).") <|
+     .let_ "rh" (.mul64 (v# 1) (.f64 wLgH))
     -- [rh, l, h, x', a, ux, x]
-    (.let_ (.fma64 (v# 2) (.f64 wLgL)
+    (.let_ "t" (.fma64 (v# 2) (.f64 wLgL)
         (.fma64 (v# 2) (.f64 wLgH) (.neg64 (v# 0))))
     -- [t, rh, l, h, x', a, ux, x]
-    (.let_ (.mul64 (v# 1) (.f64 wE63))
+    (.note (.rem "\nZiv's test with e = rh * 2^-63: if both ends rh + (l*LH + t -+ e)") <|
+     .note (.rem "round to the same number, it is the result.") <|
+     .let_ "e" (.mul64 (v# 1) (.f64 wE63))
     -- [e, t, rh, l, h, x', a, ux, x]
-    (.let_ (.add64 (v# 2)
+    (.let_ "lb" (.add64 (v# 2)
         (.fma64 (v# 3) (.f64 wLgH) (.sub64 (v# 1) (v# 0))))
     -- [lb, e, t, rh, l, h, x', a, ux, x]
-    (.let_ (.add64 (v# 3)
+    (.let_ "ub" (.add64 (v# 3)
         (.fma64 (v# 4) (.f64 wLgH)
           (.add64 (v# 2) (v# 1))))
     -- [ub, lb, e, t, rh, l, h, x', a, ux, x]
     (.ite (.ult (.word 0#64) (.xor (.bits64 (v# 1)) (.bits64 (v# 0))))
-      (.let_ (.or (.bits64 (v# 7))
+      (.note (.rem "Else the accurate path on xp's word, sign bit set if x was scaled.") <|
+       .let_ "xw" (.or (.bits64 (v# 7))
           (.ite (.ult (v# 9)
             (.word wMinN)) (.word 0x8000000000000000#64) (.word 0#64)))
         (acc _))

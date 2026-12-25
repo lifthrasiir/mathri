@@ -4,7 +4,7 @@
 #include "../internal.h"
 
 #if MATHRI_FMA
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_sin_in_kernel(uint32_t p0, double p1, double p2) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_sin_in_kernel(uint32_t i, double rh, double rl) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[9] MATHRI_POOL_ALIGN(9 * sizeof(double)) = {-0x1.5555555555555p-3, -0x1.5555555555555p-57, 0x1.71de3a556c734p-19, -0x1.a01a01a01a01ap-13, 0x1.1111111111111p-7, 0x1.a01a01a01a01ap-16, -0x1.6c16c16c16c17p-10, 0x1.5555555555555p-5, 0x1p-62};
   const double *k_f64 = k_f64_tab;
@@ -18,42 +18,63 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_sin_in_kernel(uin
   const double kd6 = k_f64[6];
   const double kd7 = k_f64[7];
   const double kd8 = k_f64[8];
-  const uint32_t v0 = p0 << 2;
-  const double v1 = mathri_double(mathri_tab_3c8af90d[v0 & 0x3ff]);
-  const double v2 = mathri_double(mathri_tab_3c8af90d[(v0 + 1) & 0x3ff]);
-  const double v3 = mathri_double(mathri_tab_3c8af90d[(v0 + 2) & 0x3ff]);
-  const double v4 = mathri_double(mathri_tab_3c8af90d[(v0 + 3) & 0x3ff]);
-  const double v5 = p1 * p1;
-  const double v6 = mathri_fma(p1, p1, -v5);
-  const double v7 = v3 * p1;
-  const double v8 = mathri_fma(v3, p1, -v7);
-  const double v9 = v1 + v7;
-  const double v10 = v1 - v9 + v7;
-  const double v11 = -0x1p-1 * v1;
-  const double v12 = v11 * v5;
-  const double v13 = mathri_fma(v11, v5, -v12);
-  const double v14 = p1 * v5;
-  const double v15 = mathri_fma(p1, v5, -v14);
-  const double v16 = v14 * kd0;
-  const double v17 = mathri_fma(v14, kd0, -v16);
-  const double v18 = v3 * v16;
-  const double v19 = mathri_fma(v3, v16, -v18);
-  const double v20 = v9 + v12;
-  const double v21 = v9 - v20 + v12;
-  const double v22 = v20 + v18;
-  const double v23 = v20 - v22 + v18;
-  const double v24 = v5 * v5 * mathri_fma(v5, mathri_fma(v5, kd5, kd6), kd7);
-  const double v25 = v14 * (v5 * mathri_fma(v5, mathri_fma(v5, kd2, kd3), kd4));
-  const double v26 = mathri_fma(v1, v24, mathri_fma(v11, v6, mathri_fma(-v1, p1 * p2, mathri_fma(-0x1p-1 * v2, v5, v13))));
-  const double v27 = mathri_fma(v3, v25 + mathri_fma(v15 + p1 * v6, kd0, mathri_fma(v14, kd1, v17)) + -0x1p-1 * v5 * p2, mathri_fma(v4, v16, v19));
-  const double v28 = v2 + v10 + mathri_fma(v4, p1, v8) + v3 * p2;
-  const double v29 = v21 + v23 + (v28 + (v26 + v27));
-  const double v30 = v22 + v29;
-  const double v31 = v22 - v30 + v29;
-  const uint64_t v32 = mathri_bits64(v31);
-  const uint64_t v33 = mathri_bits64(v30);
-  if (mathri_expect(mathri_bits64(mathri_fabs(v22 * kd8)) < mathri_low64(v32, 63), 1)) {
-    return mathri_double(v33 - ((v32 ^ v33) >> 63));
+  // Fast kernel of sin_in: the sine of the reduced argument as h + l.
+  // S = sin(i*pi/128) and C = cos(i*pi/128), each as two words (sh + sl, ch + cl), from the
+  // table entry i mod 256 of four words.
+  const uint32_t idx = i << 2;
+  const double sh = mathri_double(mathri_tab_sin_sincos[idx & 0x3ff]);
+  const double sl = mathri_double(mathri_tab_sin_sincos[(idx + 1) & 0x3ff]);
+  const double ch = mathri_double(mathri_tab_sin_sincos[(idx + 2) & 0x3ff]);
+  const double cl = mathri_double(mathri_tab_sin_sincos[(idx + 3) & 0x3ff]);
+
+  // rh^2 = z + ze, exactly.
+  const double z = rh * rh;
+  const double ze = mathri_fma(rh, rh, -z);
+
+  // sin = S*cos(rh + rl) + C*sin(rh + rl). The leading terms as pairs without error: p + pe
+  // = ch*rh and s0 + se = sh + p.
+  const double p = ch * rh;
+  const double pe = mathri_fma(ch, rh, -p);
+  const double s0 = sh + p;
+  const double se = sh - s0 + p;
+  // w + we = -sh*rh^2/2 (without the tail ze of rh^2).
+  const double hs = -0x1p-1 * sh;
+  const double w = hs * z;
+  const double we = mathri_fma(hs, z, -w);
+  // m + me = rh*z, n + ne = m*S1 (S1 = -1/6), v + ve = ch*n.
+  const double m = rh * z;
+  const double me = mathri_fma(rh, z, -m);
+  const double n = m * kd0;
+  const double ne = mathri_fma(m, kd0, -n);
+  const double v = ch * n;
+  const double ve = mathri_fma(ch, n, -v);
+
+  // Sum the leading terms: s0 + w + v = h2 + l1 + l2.
+  const double h1 = s0 + w;
+  const double l1 = s0 - h1 + w;
+  const double h2 = h1 + v;
+  const double l2 = h1 - h2 + v;
+
+  // Higher terms: pcs = cos(rh) - 1 + z/2 and pss = sin(rh) - rh - S1*rh^3.
+  const double pcs = z * z * mathri_fma(z, mathri_fma(z, kd5, kd6), kd7);
+  const double pss = m * (z * mathri_fma(z, mathri_fma(z, kd2, kd3), kd4));
+  // The small terms of S*cos (tc), of C*sin (ts) and the rest (t0).
+  const double tc = mathri_fma(sh, pcs, mathri_fma(hs, ze, mathri_fma(-sh, rh * rl, mathri_fma(-0x1p-1 * sl, z, we))));
+  const double ts = mathri_fma(ch, pss + mathri_fma(me + rh * ze, kd0, mathri_fma(m, kd1, ne)) + -0x1p-1 * z * rl, mathri_fma(cl, n, ve));
+  const double t0 = sl + se + mathri_fma(cl, rh, pe) + ch * rl;
+  // sin = h2 + l: h2 the leading part, l the sum of all the small ones.
+  const double l = l1 + l2 + (t0 + (tc + ts));
+
+  // y = h + l rounded, d the part that the rounding lost.
+  const double y = h2 + l;
+  const double d = h2 - y + l;
+  const uint64_t ud = mathri_bits64(d);
+  const uint64_t uy = mathri_bits64(y);
+  // If |d| is above the error bound |h*2^-62|, the sign of d tells on which side of y the
+  // sine lies: step y one word toward zero if it is on the zero side. Else NaN: the
+  // accurate path decides.
+  if (mathri_expect(mathri_abits64(h2 * kd8) < mathri_low64(ud, 63), 1)) {
+    return mathri_double(uy - ((ud ^ uy) >> 63));
   } else {
     return mathri_double(UINT64_C(0x7ff8000000000000));
   }

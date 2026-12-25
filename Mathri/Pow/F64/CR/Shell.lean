@@ -44,9 +44,10 @@ abbrev PdMagFOK (mag : ∀ {Γ' : List Ty}, Exp Γ' .u64 → Exp Γ' .f64 → Ex
           (y.evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ))
 
 /-- The core's call, for any body. -/
-theorem pdCall_fails (name : String) (B : Exp [.f64, .u64] .u64) {Γ : List Ty}
+theorem pdCall_fails (name : String) (B : Exp [.f64, .u64] .u64)
+    {Γ : List Ty} {params : List String}
     (ax : Exp Γ .u64) (y : Exp Γ .f64) (ρ : Env Γ) :
-    (Exp.call (ps := [.u64, .f64]) name .hot B (.tcons ax (.tcons y .tnil))).failsP
+    (Exp.call (ps := [.u64, .f64]) name .hot B (.tcons ax (.tcons y .tnil)) params).failsP
         (fun w => ExecFloat.Binary.ofNatBits w) ρ =
       (ax.failsP (fun w => ExecFloat.Binary.ofNatBits w) ρ ||
         y.failsP (fun w => ExecFloat.Binary.ofNatBits w) ρ ||

@@ -9,10 +9,10 @@ On an Apple M4, measured as in [timings.md](timings.md) on `|x|` for the `|x| �
 | Apple `log2` | 50.2 / 18.8 | 50.2 / 18.8 | 50.3 / 18.8 | 50.2 / 18.7 |
 | glibc `log2` | 44.7 / 9.2 | 44.8 / 9.1 | 44.8 / 9.0 | 44.6 / 9.0 |
 | CORE-MATH `log2` | 61.2 / 11.0 | 61.3 / 11.0 | 61.3 / 11.0 | 61.2 / 11.1 |
-| `mathri_log2_cr` | 42.5 / 9.1<br>(80.3 / 24.1) | 177 / 179<br>(189 / 193) | 178 / 178<br>(191 / 194) | 185 / 186<br>(198 / 199) |
-| `mathri_log2_cr_x2` | 59.2 / 7.6<br>(91.8 / 18.2) | 185 / 94.5<br>(194 / 99.0) | 185 / 94.5<br>(194 / 99.1) | 187 / 93.4<br>(197 / 97.4) |
-| `mathri_log2_cr_x4` | 80.3 / 8.4<br>(128 / 17.6) | 229 / 54.8<br>(244 / 58.6) | 230 / 55.0<br>(245 / 58.8) | 241 / 57.7<br>(256 / 61.1) |
-| `mathri_log2_cr_x8` | 95.1 / 7.6<br>(164 / 16.2) | 265 / 32.0<br>(305 / 37.2) | 267 / 31.9<br>(305 / 36.6) | 284 / 33.5<br>(325 / 38.4) |
+| `mathri_log2_cr` | 43.4 / 8.7<br>(80.5 / 24.1) | 177 / 179<br>(189 / 194) | 178 / 178<br>(191 / 195) | 185 / 187<br>(199 / 200) |
+| `mathri_log2_cr_x2` | 60.0 / 7.6<br>(91.9 / 18.4) | 184 / 93.7<br>(198 / 102) | 184 / 93.7<br>(198 / 102) | 186 / 91.7<br>(199 / 101) |
+| `mathri_log2_cr_x4` | 84.0 / 8.6<br>(128 / 17.5) | 230 / 54.7<br>(244 / 58.7) | 231 / 54.8<br>(245 / 58.7) | 242 / 57.3<br>(256 / 61.1) |
+| `mathri_log2_cr_x8` | 95.7 / 7.7<br>(162 / 15.9) | 267 / 31.7<br>(305 / 37.2) | 267 / 32.0<br>(305 / 36.7) | 279 / 33.2<br>(324 / 38.4) |
 | `mathri_log2_p0` | 49.6 / 9.0<br>(61.9 / 13.1) | 58.2 / 9.6<br>(142 / 142) | 58.2 / 9.6<br>(142 / 143) | 58.2 / 9.6<br>(142 / 142) |
 | `mathri_log2_p0_x2` | 62.5 / 7.6<br>(70.2 / 10.5) | 71.1 / 8.6<br>(154 / 79.2) | 71.1 / 8.6<br>(154 / 78.6) | 70.9 / 8.7<br>(155 / 79.2) |
 | `mathri_log2_p0_x4` | 87.6 / 8.3<br>(97.9 / 10.4) | 109 / 10.3<br>(189 / 45.2) | 110 / 10.4<br>(189 / 45.2) | 109 / 10.3<br>(189 / 45.3) |
@@ -21,10 +21,29 @@ On an Apple M4, measured as in [timings.md](timings.md) on `|x|` for the `|x| �
 | `mathri_log2_p1_x2` | 50.3 / 4.9<br>(72.4 / 9.9) | 70.9 / 8.5<br>(157 / 79.1) | 70.8 / 8.6<br>(156 / 77.7) | 71.0 / 8.6<br>(157 / 78.2) |
 | `mathri_log2_p1_x4` | 72.7 / 6.0<br>(96.8 / 9.8) | 109 / 10.3<br>(188 / 44.6) | 109 / 10.3<br>(188 / 44.3) | 109 / 10.3<br>(188 / 44.5) |
 | `mathri_log2_p1_x8` | 77.6 / 5.5<br>(109 / 8.9) | 122 / 8.8<br>(204 / 24.6) | 122 / 8.8<br>(204 / 24.5) | 122 / 8.8<br>(204 / 24.5) |
-| `mathri_log2_in` | 80.6 / 16.5<br>(98.8 / 25.9) | 164 / 165<br>(177 / 180) | 162 / 165<br>(177 / 180) | 164 / 165<br>(177 / 180) |
-| `mathri_log2_in_x2` | 92.5 / 17.2<br>(103 / 23.4) | 182 / 92.3<br>(192 / 97.5) | 182 / 91.9<br>(192 / 97.4) | 182 / 92.0<br>(192 / 97.5) |
-| `mathri_log2_in_x4` | 123 / 16.5<br>(142 / 21.6) | 206 / 51.8<br>(222 / 56.7) | 206 / 51.5<br>(223 / 56.7) | 206 / 51.6<br>(223 / 56.6) |
-| `mathri_log2_in_x8` | 152 / 15.2<br>(191 / 19.9) | 254 / 31.6<br>(294 / 35.9) | 254 / 31.6<br>(293 / 35.8) | 254 / 31.7<br>(293 / 35.9) |
+| `mathri_log2_in` | 80.6 / 16.5<br>(99.0 / 25.8) | 164 / 166<br>(177 / 182) | 162 / 165<br>(177 / 182) | 164 / 165<br>(177 / 182) |
+| `mathri_log2_in_x2` | 92.6 / 17.3<br>(103 / 23.5) | 181 / 91.8<br>(193 / 99.5) | 180 / 91.9<br>(193 / 99.5) | 181 / 91.8<br>(193 / 99.6) |
+| `mathri_log2_in_x4` | 123 / 16.5<br>(142 / 21.7) | 206 / 51.4<br>(222 / 56.7) | 206 / 51.1<br>(222 / 56.6) | 206 / 51.4<br>(222 / 56.5) |
+| `mathri_log2_in_x8` | 152 / 15.2<br>(191 / 19.9) | 255 / 31.9<br>(294 / 35.9) | 254 / 31.7<br>(293 / 35.8) | 255 / 31.8<br>(293 / 35.8) |
+
+The M4 cells of `mathri_log2_p0`, the names above it and `_in`, and those of `_cr` in the directed modes, with FMA were taken before [the programs they now run](#with-fma-p20-p2-p0-and-in), and so was every cell without FMA ([log.md](log.md#without-fma)).
+
+## With FMA: `p20`, `p2`, `p0` and `in`
+
+With FMA the public names run `p20`, `p2`, `p1` (on x86 only) and `p0`, and `mathri_log2_in` a fast path, all of [log.md](log.md#the-tiers-and-in-on-the-fast-paths-kernel) with the constants of this base (theorems `Mathri.Log2.F64.P20.Gen.certified`, `P2.Gen.certified`, `P0.Gen.certified`, `IN.Gen.certified`). They replace `p3` and `p26`, now work versions with FMA. What follows in "Programs" is the slow paths, the FMA-free programs and the work versions.
+
+On a cloud machine (Intel Xeon, 2.1 GHz TSC, AVX-512, gcc 13.3 with `-O3 -march=native`; not the M4 of the tables above), by `tests/bench_table.c`, latency / throughput in ns of the public names before and after, in round-to-nearest, the minimum of ten rounds or more, half of them in another link order ([log.md](log.md#the-tiers-and-in-on-the-fast-paths-kernel)):
+
+| | scalar | x2 | x4 | x8 |
+|---|---|---|---|---|
+| `mathri_log2_p20` | 14.1 / 3.32 → 11.3 / 3.05 | 15.9 / 2.20 → 13.3 / 2.01 | 21.5 / 1.67 → 18.9 / 1.52 | 24.5 / 1.48 → 23.6 / 1.33 |
+| `mathri_log2_p3` | 14.0 / 3.34 → 12.7 / 3.10 | 16.0 / 2.20 → 14.6 / 2.02 | 21.8 / 1.66 → 20.3 / 1.56 | 24.5 / 1.48 → 23.8 / 1.40 |
+| `mathri_log2_p1` | 17.2 / 3.74 → 17.4 / 3.86 | 19.0 / 2.66 → 18.9 / 2.70 | 24.5 / 2.02 → 24.4 / 2.04 | 28.4 / 1.85 → 29.0 / 1.88 |
+| `mathri_log2_p0` | 18.6 / 5.09 → 17.0 / 4.33 | 23.9 / 4.68 → 18.0 / 3.15 | 28.0 / 2.96 → 21.9 / 2.20 | 33.3 / 2.34 → 29.8 / 2.04 |
+| `mathri_log2_cr` | 16.8 / 5.51 → 18.1 / 5.64 | 23.5 / 4.21 → 23.8 / 4.21 | 25.2 / 2.83 → 25.8 / 2.85 | 31.5 / 2.31 → 32.5 / 2.38 |
+| `mathri_log2_in` | 31.2 / 12.5 → 18.1 / 6.49 | 36.8 / 10.7 → 20.4 / 5.11 | 41.9 / 6.23 → 23.8 / 3.44 | 53.1 / 4.13 → 31.7 / 2.59 |
+
+Without FMA the names run `p20`, `p3`, `p0` and `cr` of [log.md](log.md#without-fma) (theorems `Mathri.Log2.F64.P20.Gen.noFma`, `P3.GenNoFma.certified`, `P0.Gen.noFma`, `CR.Gen.noFma` and `IN.Gen.noFma`). The FMA-free programs of [Programs](#programs) below are the slow paths of `_p0`, `_cr` and `_in`; those of `p1`, `p3` and `p26` are no longer printed.
 
 ## Programs
 
@@ -96,9 +115,9 @@ Three cases bound the result, each within `6.3u·|log_b x| + 1.51·φ·L·|log_b
 
 ### Without FMA
 
-`p0` and `cr` use FMA for three exact products: `zl`, `ul` and the low part of `th`; `cr` also in `q`, `lo` and `tl`. Without FMA, `mathri_log2_cr` runs the same program with Dekker's products in their place and rounded products in `q`, `lo` and `tl` (`l64dKer` in `Mathri/Log2/F64/NoFma/Kernel.lean`). Every factor is at most 8, and a product is zero or has both factors at least 2<sup>-60</sup>, so Dekker's product is exact there (`l64dTP`). The kernel therefore keeps its bound of 37·2<sup>-69</sup>·|log2 x| (`l64dMain_ok`), and Ziv's test and the accurate path are unchanged: correctly rounded under the same axiom (`l64nCRFn_spec` in `Mathri/Log2/F64/CR/NoFma.lean`). The FMA-free binary64 powers run the same kernel.
+`p0` and `cr` use FMA for three exact products: `zl`, `ul` and the low part of `th`; `cr` also in `q`, `lo` and `tl`. Without FMA, the slow path of `mathri_log2_cr` runs the same program with Dekker's products in their place and rounded products in `q`, `lo` and `tl` (`l64dKer` in `Mathri/Log2/F64/NoFma/Kernel.lean`). Every factor is at most 8, and a product is zero or has both factors at least 2<sup>-60</sup>, so Dekker's product is exact there (`l64dTP`). The kernel therefore keeps its bound of 37·2<sup>-69</sup>·|log2 x| (`l64dMain_ok`), and Ziv's test and the accurate path are unchanged: correctly rounded under the same axiom (`l64nCRFn_spec` in `Mathri/Log2/F64/CR/NoFma.lean`). The FMA-free binary64 powers run the same kernel.
 
-`mathri_log2_p0` has its own FMA-free program (`Mathri/Log2/F64/P0/NoFma`): `p0`'s shell, tables and coefficients, with a body without FMA. `R` is a multiple of 2<sup>-28</sup> with at most 29 bits, so the reduction splits `z` and `R` and keeps every part but one exact (`l64n_red` in `Red.lean`):
+`mathri_log2_p0` has its own FMA-free program for the slow path (`Mathri/Log2/F64/P0/NoFma`): `p0`'s shell, tables and coefficients, with a body without FMA. `R` is a multiple of 2<sup>-28</sup> with at most 29 bits, so the reduction splits `z` and `R` and keeps every part but one exact (`l64n_red` in `Red.lean`):
 
     zh = hi(z, 29),  rh = hi(R, 31)                    24 and 22 bits
     A  = zh·R - 1,   B = (z - zh)·R                     A exact
@@ -163,7 +182,7 @@ With FMA, `mathri_log2_cr` runs the fast path of `log_cr` ([log.md](log.md#the-f
 
     t = v·C0h,  h = s + t,  l = fma(v2, q, ((s - h) + t) + (fma(v, C0h, -t) + fma(v, C0l, lo)))
 
-with `CH = 1`, `CL = 0` and `cE = 5.875` (`lfLg_spec`). At a power of two `v = 0` and `h` is the exponent. Where the test fails, and off the positive normal numbers, it calls the rest of this section, which is also the whole program without FMA (work version `mathri_log2_cr_base2`).
+with `CH = 1`, `CL = 0` and `cE = 5.875` (`lfLg_spec`). At a power of two `v = 0` and `h` is the exponent. Where the test fails, and off the positive normal numbers, it calls the rest of this section (work version `mathri_log2_cr_base2`). Without FMA the fast path is that of [log.md](log.md#without-fma), with `cE = 6.625`.
 
 That program runs the kernel of [the faithful one](#the-faithful-program) with Ziv's test: with `e = h·2^-63`, if `h + (l - e)` and `h + (l + e)` round to the same binary64, that is `RN(log2 x)` (`Mathri.Sin.c64_ziv`, shared with `sin`). Otherwise it calls the accurate path on the word of `x'`, its sign bit set when `x` was scaled. That path is a straight-line integer program in 256-bit fixed point (`Mathri/Log2/F64/CR/Acc.lean`, `LinAcc.lean`), on the same reduction:
 
@@ -179,7 +198,7 @@ It rests on `Mathri.TMD.log2_tmd` in [`Mathri/Log2/F64/CR/TMD.lean`](../Mathri/L
 
 ## Interval version
 
-`mathri_log2_in` (`Mathri/Log2/F64/IN/`, theorem `Mathri.Log2.F64.IN.Gen.certified`) returns an enclosure `[lo, hi]` of log2 x with no finite binary64 strictly inside (`Log2Spec64In`). It runs the reduction, the kernel and the accurate path of `mathri_log2_cr` without their last rounding: each returns a binary64 `c` and a word `e` whose sign is that of log2 x - `c`, and the ends are `endsSF(c, e)` (`Mathri/F64/EndsS.lean`), the signed form of `exp2_in`'s `endsF`: `[c, c]` for `e = 0`, otherwise `c` and its neighbour on the side of `e`, stepping the word of a negative `c` the other way.
+`mathri_log2_in` (`Mathri/Log2/F64/IN/`, theorem `Mathri.Log2.F64.IN.Gen.certified`) returns an enclosure `[lo, hi]` of log2 x with no finite binary64 strictly inside (`Log2Spec64In`). It first tries the fast path of [log.md](log.md#the-tiers-and-in-on-the-fast-paths-kernel), with FMA or [without](log.md#without-fma); what follows is its slow path (`Mathri.Log2.F64.IN.Inst.full`). That runs the reduction, the kernel and the accurate path of `mathri_log2_cr` without their last rounding: each returns a binary64 `c` and a word `e` whose sign is that of log2 x - `c`, and the ends are `endsSF(c, e)` (`Mathri/F64/EndsS.lean`), the signed form of `exp2_in`'s `endsF`: `[c, c]` for `e = 0`, otherwise `c` and its neighbour on the side of `e`, stepping the word of a negative `c` the other way.
 
     x' a power of two (no fraction bits)  → c = (E + 1) - a = log2 x, e = 0     every step exact
     y = h + l;  d = (h - y) + l                        h - y exact (Sterbenz), d = RN(h + l - y)
@@ -190,7 +209,7 @@ The exact results are those at the powers of two (`l64Pow2_spec`); every other i
 
 That is `Mathri.TMD.log2_in_tmd` in [`Mathri/Log2/F64/IN/TMD.lean`](../Mathri/Log2/F64/IN/TMD.lean): `log2_tmd` with binary64 numbers in place of midpoints, off the powers of two. CORE-MATH's list holds the cases of every rounding mode; the closest is `0x0.585557dd6216dp-1022`, at 2<sup>-109.37</sup>·|log2 x|, and `tools/tmd_log2.c in` re-checks the list at every exponent.
 
-Without FMA, `mathri_log2_in` runs the kernel with Dekker's products, as `mathri_log2_cr` does, with the same test and bound.
+Without FMA, the slow path runs the kernel with Dekker's products, as that of `mathri_log2_cr` does, with the same test and bound.
 
 ## Directed rounding modes
 

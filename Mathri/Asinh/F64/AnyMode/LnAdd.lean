@@ -41,21 +41,26 @@ noncomputable def lnAddM (m : Mode) (W : L64Words) (x c : Binary64) : Binary64 :
 /-- `lnAddM` on `[x, c, …]`. -/
 def lnAddMIR (W : L64Words) {Γ : List Ty} : Exp (.f64 :: .f64 :: Γ) .f64 :=
   -- [a, x, c, …]
-  .let_ (.f64 w1024)
+  .note (.rem "log(x) + c for a normal x > 0 and a small c, in the current rounding mode.\nlog2's \
+      kernel gives h + l ~= log2(x); a = 1024 is its exponent offset.") <|
+  .let_ "a" (.f64 w1024)
   -- [x, a, x, c, …]
-  (.let_ (v# 1)
+  (.let_ "x" (v# 1)
   -- [l, h, x, a, x, c, …]
-  (.unpack (l64pKerIR W)
+  (.unpack (names := ["h", "l"]) (l64pKerIR W)
   -- rh: [rh, l, h, x, a, x, c, …]
-  (.let_ (.mul64 (v# 1) (.f64 wLnH))
+  (.note (.rem "Times log 2 = LH + LL: rh + t + l*LH ~= log(x), t the low part of h*(LH + LL)") <|
+  .let_ "rh" (.mul64 (v# 1) (.f64 wLnH))
   -- t: [t, rh, l, h, x, a, x, c, …]
-  (.let_ (.fma64 (v# 2) (.f64 wLnL) (.fma64 (v# 2) (.f64 wLnH) (.neg64 (v# 0))))
+  (.let_ "t" (.fma64 (v# 2) (.f64 wLnL) (.fma64 (v# 2) (.f64 wLnH) (.neg64 (v# 0))))
   -- lo: [lo, t, rh, l, h, x, a, x, c, …]
-  (.let_ (.fma64 (v# 2) (.f64 wLnH) (.add64 (v# 0) (v# 7)))
+  (.let_ "lo" (.fma64 (v# 2) (.f64 wLnH) (.add64 (v# 0) (v# 7)))
   -- y: [y, lo, t, rh, …]
-  (.let_ (.add64 (v# 2) (v# 0))
+  (.note (.rem "e = (rh - y) + lo is what rounding y = rh + lo lost; y + (e + e) is \
+      the\ncorrection that keeps a directed rounding faithful") <|
+  .let_ "y" (.add64 (v# 2) (v# 0))
   -- e: [e, y, lo, t, rh, …]
-  (.let_ (.add64 (.sub64 (v# 3) (v# 0)) (v# 1))
+  (.let_ "e" (.add64 (.sub64 (v# 3) (v# 0)) (v# 1))
     (.add64 (v# 1) (.add64 (v# 0) (v# 0))))))))))
 
 theorem lnAddMIR_evalM (W : L64Words) (m : Mode) (pool : Nat → Binary32) {Γ : List Ty}

@@ -95,7 +95,9 @@ abbrev sinhF64 (E : E64eWords) : Binary64 → Binary64 := sinhG shPoly64F (shMid
 /-- The polynomial on `a` on top of the context. -/
 def shPoly64IR {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- [a2, a, …]
-  .let_ (.mul64 (.var .zero) (.var .zero))
+  .note (.rem "|x| = a < 1/8: sinh a = a + a^3*(S3 + a^2*(S5 + a^2*(S7 + a^2*S9))), the Taylor") <|
+  .note (.rem "series.") <|
+  .let_ "a2" (.mul64 (.var .zero) (.var .zero))
   (.add64 (.var (.succ .zero))
     (.mul64 (.mul64 (.var (.succ .zero)) (.var .zero))
       (.add64 (.f64 wS3d) (.mul64 (.var .zero) (.add64 (.f64 wS5d) (.mul64 (.var .zero)
@@ -104,44 +106,56 @@ def shPoly64IR {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
 /-- The middle path on `a` on top of the context. -/
 def shMidIR (E : E64eWords) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- [sbp, flp, thp, a, …]
-  .unpack (efKer64FIR E)
+  .note (.rem "1/8 <= a < 26: sinh a = (e^a - e^-a)/2. The exp kernel returns (thp, flp, sbp)") <|
+  .note (.rem "for a, with thp + flp the mantissa of e^a and sbp holding its exponent.") <|
+  .unpack (names := ["thp", "flp", "sbp"]) (efKer64FIR E)
   -- [na, sbp, flp, thp, a, …]
-  (.let_ (.neg64 (.var (.succ (.succ (.succ .zero)))))
+  (.note (.rem "\nThe same kernel at -a.") <|
+   .let_ "na" (.neg64 (.var (.succ (.succ (.succ .zero)))))
   -- [sbn, fln, thn, na, sbp, flp, thp, a, …]
-  (.unpack (efKer64FIR E)
+  (.unpack (names := ["thn", "fln", "sbn"]) (efKer64FIR E)
   -- [qp, sbn, fln, thn, na, sbp, flp, thp, a, …]
-  (.let_ (scaleIR (.f64 wHalf64) (.var (.succ (.succ (.succ (.succ .zero))))))
+  (.note (.rem "qp, qn: half of the two powers of two, so P = thp*qp and N = thn*qn are exact.") <|
+   .let_ "qp" (scaleIR (.f64 wHalf64) (.var (.succ (.succ (.succ (.succ .zero))))))
   -- [qn, qp, sbn, fln, thn, na, sbp, flp, thp, a, …]
-  (.let_ (scaleIR (.f64 wHalf64) (.var (.succ .zero)))
+  (.let_ "qn" (scaleIR (.f64 wHalf64) (.var (.succ .zero)))
   -- [P, qn, qp, sbn, fln, thn, na, sbp, flp, thp, a, …]
-  (.let_ (.mul64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))) (.var (.succ .zero)))
+  (.let_ "P" (.mul64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))) (.var (.succ .zero)))
   -- [N, P, qn, qp, sbn, fln, thn, na, sbp, flp, thp, a, …]
-  (.let_ (.mul64 (.var (.succ (.succ (.succ (.succ (.succ .zero)))))) (.var (.succ .zero)))
+  (.let_ "N" (.mul64 (.var (.succ (.succ (.succ (.succ (.succ .zero)))))) (.var (.succ .zero)))
   -- [s, N, P, qn, qp, sbn, fln, thn, na, sbp, flp, thp, a, …]
-  (.let_ (.sub64 (.var (.succ .zero)) (.var .zero))
+  (.note (.rem "s = P - N and e its error (Fast2Sum, P > N); then add the low parts flp*qp -") <|
+   .note (.rem "fln*qn.") <|
+   .let_ "s" (.sub64 (.var (.succ .zero)) (.var .zero))
   -- [e, s, N, P, qn, qp, sbn, fln, thn, na, sbp, flp, thp, a, …]
-  (.let_ (.sub64 (.sub64 (.var (.succ (.succ .zero))) (.var .zero)) (.var (.succ .zero)))
+  (.let_ "e" (.sub64 (.sub64 (.var (.succ (.succ .zero))) (.var .zero)) (.var (.succ .zero)))
   (.add64 (.var (.succ .zero)) (.add64 (.var .zero) (.sub64 (.mul64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))))) (.var (.succ (.succ (.succ (.succ (.succ .zero))))))) (.mul64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))) (.var (.succ (.succ (.succ (.succ .zero)))))))))))))))))
 
 /-- The whole program around the paths (on `a` on top of `[ax, ux, x]`), as `sinhG`. -/
 def sinhIRG (poly mid big : Exp [.f64, .u64, .u64, .f64] .f64) : Exp [.f64] .f64 :=
-  .let_ (.bits64 (.var .zero))
-  (.let_ (.and (.var .zero) (.word 0x7fffffffffffffff#64))
+  .note (.rem "sinh is odd: compute on a = |x|, then give the result the sign of x.") <|
+  .let_ "ux" (.bits64 (.var .zero))
+  (.let_ "ax" (.and (.var .zero) (.word 0x7fffffffffffffff#64))
   -- [ax, ux, x]
-  (.ite (.ult (.var .zero) (.word wTinySh64))
+  (.note (.rem "a < 2^-26: sinh x rounds to x.") <|
+   .ite (.ult (.var .zero) (.word wTinySh64))
     (.flag .underflow (.var (.succ (.succ .zero))) (.var (.succ (.succ .zero))))
     -- [r, ax, ux, x]
-    (.let_
-      (.ite (.ult (.var .zero) (.word wPolySh64)) (.let_ (.ofBits64 (.var .zero)) poly)
-        (.ite (.ult (.var .zero) (.word wMidCh64)) (.let_ (.ofBits64 (.var .zero)) mid)
-          (.ite (.ult (.var .zero) (.word wHiCh64)) (.let_ (.ofBits64 (.var .zero)) big)
+    (.note (.rem "\nr = sinh(a) by range: a < 1/8 polynomial, a < 26 difference of") <|
+     .note (.rem "exponentials, then the large path (e^-a is negligible), +Inf from overflow") <|
+     .note (.rem "on, NaN for NaN.") <|
+     .let_ "r"
+      (.ite (.ult (.var .zero) (.word wPolySh64)) (.let_ "a" (.ofBits64 (.var .zero)) poly)
+        (.ite (.ult (.var .zero) (.word wMidCh64)) (.let_ "a" (.ofBits64 (.var .zero)) mid)
+          (.ite (.ult (.var .zero) (.word wHiCh64)) (.let_ "a" (.ofBits64 (.var .zero)) big)
             (.ite (.ult (.var .zero) (.word wInf1))
               -- overflow unless x is infinite: x·2^1000, or its square,
               -- overflows for a finite |x| > 709
               (.flag .overflow (.mul64 (.var (.succ (.succ .zero))) (.f64 0x7e70000000000000))
                 (.ofBits64 (.word 0x7ff0000000000000#64)))
               (.ofBits64 (.word 0x7ff8000000000000#64))))))
-      (.ite (.ult (.var (.succ (.succ .zero))) (.word 0x8000000000000000#64)) (.var .zero)
+      (.note (.rem "Restore the sign of x.") <|
+       .ite (.ult (.var (.succ (.succ .zero))) (.word 0x8000000000000000#64)) (.var .zero)
         (.neg64 (.var .zero))))))
 
 theorem shPoly64IR_eval (pool : Nat → Binary32) {Γ : List Ty} (a : Binary64) (ρ : Env Γ) :

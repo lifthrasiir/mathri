@@ -50,11 +50,15 @@ noncomputable def atmF (m : Mode) (W : L64Words) (x : Binary64) : Binary64 :=
 /-- The program on `x`. -/
 def atmIR (W : L64Words) : Exp [.f64] .f64 :=
   -- [ux, x], then [ax, ux, x]
-  .let_ (.bits64 (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
-  (.ite (.ult (v# 0) (.word 0x3e50000000000000#64)) (.flag .underflow (v# 2) (v# 2))
-    (.ofBits64 (.xor (.bits64 (.let_ (.ofBits64 (v# 0))
-        (.mul64 (.unpack (atanhTIR false) (lnDDIR (lnAddMIR W))) (.f64 wHalfAt))))
+  .note (.rem "atanh(x) for |x| < 1 (checked by the caller) in the current rounding \
+      mode:\natanh|x| = log((1 + |x|)/(1 - |x|))/2, then the sign of x.") <|
+  .let_ "ux" (.bits64 (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  (.note (.rem "|x| < 2^-26: x is within 2^-53*|x| of atanh(x)") <|
+  .ite (.ult (v# 0) (.word 0x3e50000000000000#64)) (.flag .underflow (v# 2) (v# 2))
+    (.ofBits64 (.xor (.bits64 (.let_ "a" (.ofBits64 (v# 0))
+        (.mul64 (.unpack (names := ["ql", "q"]) (atanhTIR false) (lnDDIR (lnAddMIR W)))
+          (.f64 wHalfAt))))
       (.and (v# 1) (.word 0x8000000000000000#64))))))
 
 /-- The program, named `name`. -/

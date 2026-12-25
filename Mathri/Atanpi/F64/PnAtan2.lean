@@ -120,7 +120,8 @@ theorem pnAtan2piF_spec {pe : Binary64 → Binary64} {P : ℝ → ℝ} {ε L EP 
 /-- The tiny branch, in the context `[word(b), word(a), b, a, …]`: `RN(RN(a/b)·RN(1/π))`, raising
 underflow when the quotient is subnormal. -/
 def a2pTinyPnIR {Γ : List Ty} : Exp (Tiny64Ctx Γ) .f64 :=
-  .let_ (.mul64 (.div64 (v# 3) (v# 2)) (.f64 wIPh)) (.flag .underflow (v# 0) (v# 0))
+  .let_ "r" (.note (.rem "Tiny quotient |y/x| <= 2^-55, x > 0: (a/b)/pi.")
+      (.mul64 (.div64 (v# 3) (v# 2)) (.f64 wIPh))) (.flag .underflow (v# 0) (v# 0))
 
 theorem a2pTinyPnIR_ok (pool : Nat → Binary32) : Tiny64OK pool a2pTinyPnIR a2pTinyPn :=
   fun _ _ _ => rfl
@@ -129,7 +130,8 @@ theorem a2pTinyPnIR_ok (pool : Nat → Binary32) : Tiny64OK pool a2pTinyPnIR a2p
 the tail of `atan` a call `name`, the polynomial a call `pname`. -/
 def a2pTailPnIR (name pname : String) (pB : Exp [.f64] .f64) {Γ : List Ty} :
     Exp (Tail64Ctx Γ) .f64 :=
-  .mul64 (a2TailPnIR name pname pB) (.f64 wIPh)
+  .note (.rem "The polynomial tail of atan2, times 1/pi.")
+    (.mul64 (a2TailPnIR name pname pB) (.f64 wIPh))
 
 theorem a2pTailPnIR_ok {name pname : String} {pB : Exp [.f64] .f64} {pe : Binary64 → Binary64}
     (hp : ∀ (pool : Nat → Binary32) w, pB.evalP pool (.cons w .nil) = pe w)

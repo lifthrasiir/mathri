@@ -3,7 +3,7 @@
 #define MATHRI_INLINE_POWF_LOG2_H
 #include "../internal.h"
 
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_powf_log2(float p0, uint32_t p1) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_powf_log2(float x, uint32_t ux) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[8] MATHRI_POOL_ALIGN(8 * sizeof(double)) = {0x1p10, 0x1.71547652b82fep0, -0x1.71547652b82fep-1, 0x1.ec709dc3a03fdp-2, -0x1.71547652b82fep-2, 0x1.2776c50ef9bfep-2, -0x1.ec709dc3a03fdp-3, 0x1.a61762a7aded9p-3};
   const double *k_f64 = k_f64_tab;
@@ -16,14 +16,22 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_powf_log2(float p
   const double kd5 = k_f64[5];
   const double kd6 = k_f64[6];
   const double kd7 = k_f64[7];
-  (void)p1;
-  const uint64_t v0 = mathri_bits64(mathri_f2d(p0));
-  const uint64_t v1 = v0 + UINT64_C(0x19955555555555);
-  const uint64_t v2 = v1 >> 52;
-  const uint64_t v3 = v1 >> 45;
-  const double v4 = mathri_double(v0 - (v2 << 52) + UINT64_C(0x4000000000000000)) * mathri_double(mathri_tab_7f37d3e7[v3 & 127]) - 0x1p0;
-  const double v5 = v4 * v4;
-  return mathri_i2d(v2) - kd0 + mathri_double(mathri_tab_a3766973[v3 & 127]) + (v4 * (kd1 + v4 * (kd2 + v4 * kd3 + v5 * (kd4 + v4 * kd5 + v5 * (kd6 + v4 * kd7)))) + mathri_double(mathri_tab_e94b3e09[v3 & 127]));
+  (void)ux;
+  // log(x) in binary64, in the base of the tables:
+  // x = 2^k * z with z in [0.70, 1.40), and j the
+  // index of the interval of z.
+  const uint64_t ix = mathri_bits64(mathri_f2d(x));
+  const uint64_t u = ix + UINT64_C(0x19955555555555);
+  const uint64_t kk = u >> 52;
+  const uint64_t iw = u >> 45;
+
+  // w = z * R[j] - 1, exactly. Result: (k + Lh[j])
+  // + (poly(w) + Ll[j]), where k + Lh[j] is exact
+  // and Lh[j] + Ll[j] ~ -log(R[j]).
+  const double w = mathri_double(ix - (kk << 52) + UINT64_C(0x4000000000000000)) * mathri_double(mathri_tab_log2_inv[iw & 127]) - 0x1p0;
+  // log2|x| = w*(C1 + w*p(w)) + ll, p by Estrin's scheme; ll is the table part.
+  const double w2 = w * w;
+  return mathri_i2d(kk) - kd0 + mathri_double(mathri_tab_log2f_log_hi[iw & 127]) + (w * (kd1 + w * (kd2 + w * kd3 + w2 * (kd4 + w * kd5 + w2 * (kd6 + w * kd7)))) + mathri_double(mathri_tab_log2f_log_lo[iw & 127]));
 }
 
 #endif

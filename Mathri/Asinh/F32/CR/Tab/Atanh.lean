@@ -11,6 +11,8 @@ module
 
 public import Mathri.Asinh.F32.CR.Tab.Asinh
 public import Mathri.Log.F32.CR.LK.Spec
+import Mathri.Asinh.HalfReal
+import Mathri.Asinh.Spec
 import Mathri.Log.F32.CR.LK.OnePlus
 import Mathri.F64.ModeDiv
 import Mathri.F64.Err
@@ -57,8 +59,15 @@ end
 /-- `atanhf` with the words `W` of the kernel and the slow program `f`. -/
 def atFn (W : Words) (f : Fn1) (slow name : String) : Fn1 :=
   lkFn W (.ult (.isub (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x3d000000#32)) (.word 0x02800000#32))
-    (.let_ (.ext (v# 1)) (.div64 (.add64 (.f64 wOne64) (v# 0)) (.sub64 (.f64 wOne64) (v# 0)))) f slow
-    (.ite (.ult (.isub (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x39800000#32)) (.word 0x03800000#32))
+    (.note (.rem "atanhf, correctly rounded. 2^-5 <= |x| < 1: artanh x = log(v)/2 at v = (1 +") <|
+      .note (.rem "x)/(1 - x) in binary64, by the logarithm kernel with the 1/2 in its") <|
+      .note (.rem "constants") <|
+      .let_ "xd" (.ext (v# 1))
+        (.div64 (.add64 (.f64 wOne64) (v# 0)) (.sub64 (.f64 wOne64) (v# 0)))) f slow
+    (.note (.rem "\n2^-12 <= |x| < 2^-5: Taylor's polynomial, taken where r*(1 -+ 2^-44) round") <|
+    .note (.rem "to the same float; every other x goes to the slow program") <|
+    .ite (.ult (.isub (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x39800000#32))
+        (.word 0x03800000#32))
       (oddArmIR 0x3fd5555555555555 0x3fc999999999999a 0x3fc2492492492492 0x3fbc71c71c71c71c
         wTm44 wT44 (v# 1) (slowIR slow f (v# 3)))
       (slowIR slow f (v# 1))) name
@@ -112,6 +121,21 @@ theorem atTest_spec {x : Binary32} (h : atTest x = true) :
   refine ⟨hx, ?_, (F32.val_word_sign x hx).2.2.1 (by omega)⟩
   refine (abs_le_of_word hx (a := 0x3f7fffff) (by omega) (by omega)).trans (le_of_eq ?_)
   unfold F32.wordAbs32; norm_num
+
+/-- There `|artanh x| ≥ |x| ≥ 2^-5`. -/
+theorem atTest_ge {x : Binary32} (h : atTest x = true) : 1 / 2 ^ 5 ≤ |Real.artanh (F32.val x)| := by
+  obtain ⟨hx, h1, -⟩ := atTest_spec h
+  unfold atTest at h
+  rw [decide_eq_true_eq] at h
+  obtain ⟨h2, -⟩ := range_word (a := 0x3d000000) (b := 0x02800000) (by norm_num) (by norm_num) h
+  have h5 : 1 / 2 ^ 5 ≤ |F32.val x| := by
+    refine (le_of_eq ?_).trans (abs_ge_of hx (by norm_num) h2)
+    unfold F32.wordAbs32; norm_num
+  have h3 := le_artanh (abs_nonneg (F32.val x)) (by linarith only [h1])
+  refine h5.trans (h3.trans ?_)
+  rcases abs_cases (F32.val x) with ⟨e, -⟩ | ⟨e, -⟩ <;> rw [e]
+  · exact le_abs_self _
+  · rw [artanh_odd]; exact neg_le_abs _
 
 /-- The sum or difference `y = 1 ± x ≥ 2^-24`, rounded. -/
 private theorem near_one {r y : ℝ} (hy : 1 / 2 ^ 24 ≤ y) (h : |r - y| ≤ 2 * u * |y| + 2 * η) :
@@ -182,6 +206,49 @@ theorem atArg_spec (m : Mode) {x : Binary32} (hx : F32.Fin32 x)
 
 /-! ## The program's results -/
 
+/-- What the arm of the small arguments of `atanhf` needs: `2^-12 ≤ |x| ≤ 1/16`, and Taylor's polynomial. -/
+theorem at_small {x : Binary32} (hx : F32.Fin32 x)
+    (h2 : ((F32.wordOf x &&& 0x7fffffff#32) - 0x39800000#32).toNat < (0x03800000#32).toNat) :
+    1 / 2 ^ 12 ≤ |F32.val x| ∧ |F32.val x| ≤ 1 / 16 ∧
+      |F32.val x + F32.val x ^ 3 * (((1 / 3 : ℚ) : ℝ) + ((1 / 5 : ℚ) : ℝ) * F32.val x ^ 2 +
+        ((1 / 7 : ℚ) : ℝ) * F32.val x ^ 4 + ((1 / 9 : ℚ) : ℝ) * F32.val x ^ 6) -
+          Real.artanh (F32.val x)| ≤ |F32.val x| * (((1 / 2 ^ 44 : ℚ) : ℝ) * (3 / 4)) ∧
+      |((1 / 3 : ℚ) : ℝ) + ((1 / 5 : ℚ) : ℝ) * F32.val x ^ 2 + ((1 / 7 : ℚ) : ℝ) * F32.val x ^ 4 +
+        ((1 / 9 : ℚ) : ℝ) * F32.val x ^ 6| ≤ 1 := by
+  obtain ⟨k1, k2⟩ := range_word (a := 0x39800000) (b := 0x03800000) (by norm_num) (by norm_num) h2
+  have lx : 1 / 2 ^ 12 ≤ |F32.val x| := by
+    have := abs_ge_of hx (by norm_num) k1
+    refine le_trans (le_of_eq ?_) this
+    unfold F32.wordAbs32; norm_num
+  have ux : |F32.val x| ≤ 1 / 2 ^ 5 := by
+    have := abs_le_of_word hx (a := 0x3d000000) (by omega) (by omega)
+    refine this.trans (le_of_eq ?_)
+    unfold F32.wordAbs32; norm_num
+  have ux' : |F32.val x| ≤ 1 / 16 := ux.trans (by norm_num)
+  have x2 : F32.val x ^ 2 ≤ 1 / 2 ^ 10 := by
+    rw [← sq_abs]; exact (pow_le_pow_left₀ (abs_nonneg _) ux 2).trans (by norm_num)
+  have x20 : 0 ≤ F32.val x ^ 2 := sq_nonneg _
+  have x4 : F32.val x ^ 4 ≤ 1 := by
+    rw [show F32.val x ^ 4 = (F32.val x ^ 2) ^ 2 by ring]
+    exact pow_le_one₀ x20 (by linarith only [x2])
+  have x6 : F32.val x ^ 6 ≤ 1 := by
+    rw [show F32.val x ^ 6 = (F32.val x ^ 2) ^ 3 by ring]
+    exact pow_le_one₀ x20 (by linarith only [x2])
+  have x40 : 0 ≤ F32.val x ^ 4 := by positivity
+  have x60 : 0 ≤ F32.val x ^ 6 := by positivity
+  have x10 : F32.val x ^ 10 ≤ 1 / 2 ^ 50 := by
+    rw [show F32.val x ^ 10 = (F32.val x ^ 2) ^ 5 by ring]
+    exact (pow_le_pow_left₀ x20 x2 5).trans (by norm_num)
+  refine ⟨lx, ux', ?_, ?_⟩
+  · have t := artanh_taylor ux'
+    push_cast
+    refine t.trans ?_
+    rw [← mul_assoc, mul_comm 2, mul_assoc]
+    refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)
+    linarith only [x10, show 2 * ((1 : ℝ) / 2 ^ 50) ≤ 1 / 2 ^ 44 * (3 / 4) by norm_num]
+  · push_cast
+    rw [abs_le]; constructor <;> linarith only [x2, x20, x4, x6, x40, x60]
+
 /-- **The rounding of `artanh x`**, where `f x` is. -/
 theorem atShell_isRound (m : Mode) {W : Words} (h : OK (1 / 2) W) {f : Binary32 → Binary32}
     {x : Binary32} (hx : F32.Fin32 x) (hf : F32.IsRound m (Real.artanh (F32.val x)) (f x)) :
@@ -200,42 +267,11 @@ theorem atShell_isRound (m : Mode) {W : Words} (h : OK (1 / 2) W) {f : Binary32 
     rw [lkShell_rest m W _ f _ ht]
     unfold atRest
     split_ifs with h2
-    · obtain ⟨k1, k2⟩ := range_word (a := 0x39800000) (b := 0x03800000) (by norm_num) (by norm_num) h2
-      have lx : 1 / 2 ^ 12 ≤ |F32.val x| := by
-        have := abs_ge_of hx (by norm_num) k1
-        refine le_trans (le_of_eq ?_) this
-        unfold F32.wordAbs32; norm_num
-      have ux : |F32.val x| ≤ 1 / 2 ^ 5 := by
-        have := abs_le_of_word hx (a := 0x3d000000) (by omega) (by omega)
-        refine this.trans (le_of_eq ?_)
-        unfold F32.wordAbs32; norm_num
-      have ux' : |F32.val x| ≤ 1 / 16 := ux.trans (by norm_num)
-      have x2 : F32.val x ^ 2 ≤ 1 / 2 ^ 10 := by
-        rw [← sq_abs]; exact (pow_le_pow_left₀ (abs_nonneg _) ux 2).trans (by norm_num)
-      have x20 : 0 ≤ F32.val x ^ 2 := sq_nonneg _
-      have x4 : F32.val x ^ 4 ≤ 1 := by
-        rw [show F32.val x ^ 4 = (F32.val x ^ 2) ^ 2 by ring]
-        exact pow_le_one₀ x20 (by linarith only [x2])
-      have x6 : F32.val x ^ 6 ≤ 1 := by
-        rw [show F32.val x ^ 6 = (F32.val x ^ 2) ^ 3 by ring]
-        exact pow_le_one₀ x20 (by linarith only [x2])
-      have x40 : 0 ≤ F32.val x ^ 4 := by positivity
-      have x60 : 0 ≤ F32.val x ^ 6 := by positivity
-      have x10 : F32.val x ^ 10 ≤ 1 / 2 ^ 50 := by
-        rw [show F32.val x ^ 10 = (F32.val x ^ 2) ^ 5 by ring]
-        exact (pow_le_pow_left₀ x20 x2 5).trans (by norm_num)
-      refine oddArm_isRound m (q1 := 1 / 3) (q2 := 1 / 5) (q3 := 1 / 7) (q4 := 1 / 9)
+    · obtain ⟨lx, ux, hF, hP⟩ := at_small hx h2
+      exact oddArm_isRound m (q1 := 1 / 3) (q2 := 1 / 5) (q3 := 1 / 7) (q4 := 1 / 9)
         (e := 1 / 2 ^ 44) (F := Real.artanh) (by decide +kernel) (by decide +kernel)
         (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-        (by norm_num) (by norm_num) hx lx ux' ?_ ?_ hf
-      · have t := artanh_taylor ux'
-        push_cast
-        refine t.trans ?_
-        rw [← mul_assoc, mul_comm 2, mul_assoc]
-        refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)
-        linarith only [x10, show 2 * ((1 : ℝ) / 2 ^ 50) ≤ 1 / 2 ^ 44 * (3 / 4) by norm_num]
-      · push_cast
-        rw [abs_le]; constructor <;> linarith only [x2, x20, x4, x6, x40, x60]
+        (by norm_num) (by norm_num) hx lx ux hF hP hf
     · exact hf
 
 /-- On the zeros and for `|x| ≥ 1`, infinities and NaN the program is `f`. -/

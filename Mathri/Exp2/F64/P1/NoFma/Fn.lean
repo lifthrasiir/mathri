@@ -52,24 +52,31 @@ def e64p1nF (W : E64Words) (T : List (BitVec 64)) (g : Binary64 → Binary64) (x
 /-- The fast path on `x` (variable 0). -/
 def p1nFastIR (W : E64Words) (T : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- s: [s, x]
-  .let_ (.add64 (v# 0) (.f64 wSH44))
+  .note (.rem "Fast exp2 without FMA for |x| < 1012. SH = 1.5 * 2^44, so s - SH is x") <|
+  .note (.rem "rounded to n/256") <|
+  .let_ "s" (.add64 (v# 0) (.f64 wSH44))
   -- r: [r, s, x]
-  (.let_ (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH44)))
+  (.note (.rem "r = x - n/256, exact, |r| <= 2^-9") <|
+    .let_ "r" (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH44)))
   -- sb: [sb, r, s, x]
-  (.let_ (.bits64 (v# 1))
+  (.let_ "sb" (.bits64 (v# 1))
   -- t: [t, sb, r, s, x]
-  (.let_ (.ofBits64 (.iadd (.table T (.trunc (v# 0))) (.shl (.shr (v# 0) 8) 52)))
+  (.note (.rem "t = 2^k * T[j] ~ 2^(n/256), with n = 256 k + j: k is added to the exponent") <|
+  .note (.rem "field") <|
+    .let_ "t" (.ofBits64 (.iadd (.table "" T (.trunc (v# 0))) (.shl (.shr (v# 0) 8) 52)))
   -- r2: [r2, t, sb, r, s, x]
-  (.let_ (.mul64 (v# 2) (v# 2))
+  (.note (.rem "\np ~ 2^r - 1 by Estrin's scheme; 2^x ~ t + t * p") <|
+    .let_ "r2" (.mul64 (v# 2) (v# 2))
   -- p: [p, r2, t, sb, r, s, x]
-  (.let_ (.add64 (.mul64 (v# 3) (.f64 W.wC1))
+  (.let_ "p" (.add64 (.mul64 (v# 3) (.f64 W.wC1))
       (.mul64 (v# 0) (.add64 (.add64 (.f64 W.wC2) (.mul64 (v# 3) (.f64 W.wC3)))
         (.mul64 (v# 0) (.f64 W.wC4)))))
   (.add64 (v# 2) (.mul64 (v# 2) (v# 0))))))))
 
 /-- The whole program, with the slow program `slow` on `|x| ≥ 1012` and the special inputs. -/
 def e64p1nFn (W : E64Words) (T : List (BitVec 64)) (slow : Fn1D) (name : String) : Fn1D :=
-  ⟨name, .ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word wP1))
+  ⟨name, .note (.rem "|x| < 1012 takes the fast path; the rest takes the slow program") <|
+    .ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word wP1))
     (p1nFastIR W T) slow.body⟩
 
 theorem e64p1nFn_run (W : E64Words) (T : List (BitVec 64)) (slow : Fn1D) (name : String)

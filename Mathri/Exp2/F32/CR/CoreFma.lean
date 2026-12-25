@@ -29,12 +29,14 @@ set_option exponentiation.threshold 2000
 /-- The core with FMA, in a context `[sb, r, …]`. -/
 def e2CoreCPFmaIR (W : E2Words) {Γ : List Ty} : Exp (.u64 :: .f64 :: Γ) .f64 :=
   -- te: context [sb, r, …]
-  .let_ (.mul64 (.ofBits64 (.table W.T (.trunc (v# 0))))
+  .note (.rem "te = 2^(k/64) = T[k mod 64] * 2^floor(k/64), k being the low bits of sb.") <|
+  .let_ "te" (.mul64 (.ofBits64 (.table "" W.T (.trunc (v# 0))))
       (.ofBits64 (.iadd (.shl (.shr (v# 0) 6) 52) (.word wBias))))
   -- tr: context [te, sb, r, …]
-  (.let_ (.mul64 (v# 0) (v# 2))
+  (.let_ "tr" (.mul64 (v# 0) (v# 2))
     -- y: context [tr, te, sb, r, …]
-    (.fma64 (v# 0)
+    (.note (.rem "y = te + te*r*h(r), h(r) = c1 + c2*r + ... + c5*r^4 by Horner with FMA.") <|
+      .fma64 (v# 0)
       (.fma64 (v# 3) (.fma64 (v# 3) (.fma64 (v# 3) (.fma64 (v# 3) (.f64 W.wC5) (.f64 W.wC4))
         (.f64 W.wC3)) (.f64 W.wC2)) (.f64 W.wC1))
       (v# 1)))
@@ -358,10 +360,12 @@ theorem e2CoreCPFma_spec (m : Mode) {W : E2Words} {c1 c2 c3 c4 c5 : ℚ}
 /-- The kernel with the core of FMA, in the context `[ux, x]`: the reduction of `e2KerIR`. -/
 def e2KerCPFmaIR (W : E2Words) : Exp [.u32, .f32] .f64 :=
   -- xd, s, r, sb
-  .let_ (.ext (v# 1))
-  (.let_ (.add64 (v# 0) (.f64 wSH))
-  (.let_ (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH)))
-  (.let_ (.bits64 (v# 1)) (e2CoreCPFmaIR W))))
+  .note (.rem "Reduction: adding the big constant SH rounds x to a multiple") <|
+  .note (.rem "of 1/64 (s), whose low word bits are k; r = x - k/64.") <|
+  .let_ "xd" (.ext (v# 1))
+  (.let_ "s" (.add64 (v# 0) (.f64 wSH))
+  (.let_ "r" (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH)))
+  (.let_ "sb" (.bits64 (v# 1)) (e2CoreCPFmaIR W))))
 
 /-- The kernel with the core of FMA in the mode `m`. -/
 def e2KerCPFmaM (m : Mode) (W : E2Words) (x : Binary32) : Binary64 :=

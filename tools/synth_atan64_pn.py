@@ -334,8 +334,9 @@ def zlist(zs):
     return '[' + ',\n  '.join(str(z) for z in zs) + ']'
 
 
-def ir_ops(ops, res, shift, cname):
-    """The program `peB` on `[w]`: lets in the order of `ops`, then the result."""
+def ir_ops(ops, res, shift, cname, rems):
+    """The program `peB` on `[w]`: lets in the order of `ops`, then the result, with the remarks
+    `rems` above the first."""
     env = ['w']
     lines = []
     depth = 0
@@ -345,7 +346,7 @@ def ir_ops(ops, res, shift, cname):
             return f'(.f64 {cname(x[1])})'
         return f'(v# {env.index(x)})'
     if shift:
-        lines.append('.let_ (.sub64 (v# 0) (.f64 wHalf64))')
+        lines.append('.let_ "y" (.sub64 (v# 0) (.f64 wHalf64))')
         env.insert(0, 'y')
         depth += 1
     else:
@@ -357,13 +358,12 @@ def ir_ops(ops, res, shift, cname):
             e = f'(.add64 {ref(op[2])} {ref(op[3])})'
         else:
             e = f'(.fma64 {ref(op[2])} {ref(op[3])} {ref(op[4])})'
-        lines.append(('(' if lines else '') + f'.let_ {e}')
+        lines.append(('(' if lines else '') + f'.let_ "{op[0]}" {e}')
         env.insert(0, op[0])
         depth += 1
     body = f'(v# {env.index(res)})'
-    first = lines[0]
-    rest = lines[1:]
-    text = '  ' + first + '\n' + ''.join('  ' + ln + '\n' for ln in rest)
+    lines[:0] = [f'.note (.rem "{r}") <|' for r in rems]
+    text = ''.join('  ' + ln + '\n' for ln in lines)
     text += '  ' + body + ')' * (depth - 1)
     return text
 
@@ -529,7 +529,11 @@ def emit_poly(N, kind, ds, shift, W, nf=False, base=None):
     w('')
     w('/-- `P(w)`, on `[w]`. -/')
     w('def peB : Exp [.f64] .f64 :=')
-    w(ir_ops(ops, res, shift, lambda k: f'wD{k}'))
+    series = 'arctan(z) = z + z^3*P(z^2)' if kind == 'atan' else 'arcsin(z) = z + z^3*P(z^2)'
+    rems = [f'{series}: P(w) by Estrin\'s scheme' +
+            (', in y = w - 1/2' if shift else '') +
+            (', without FMA (q: the product of the multiply-add).' if nf else '.')]
+    w(ir_ops(ops, res, shift, lambda k: f'wD{k}', rems))
     w('')
     w('set_option maxRecDepth 20000 in')
     w('theorem peB_eval (pool : Nat → Binary32) (w : Binary64) : peB.evalP pool (.cons w .nil) = pe w := by')

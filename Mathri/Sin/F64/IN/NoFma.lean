@@ -1,8 +1,8 @@
 /-
-The binary64 `sin_in` without FMA, with a fast path: the program of `Mathri.Sin.F64.IN.Fn`
-(`s64InFnG`) with Payne–Hanek without FMA on `|x|` (`nfPHR`), the two parts `(s0, t)` of the kernel
-of `mathri_sin_cr` without FMA (`nfCRKP`), and the test and step toward zero of `sin_in`
-(`zStep`) with `e = 3·2^-60`, the width of that kernel's Ziv test.
+The parts that the binary64 `sin_in`, `cos_in` and `sinpi_in` without FMA share: a kernel, the two
+parts `(s0, t)` of the kernel of `mathri_sin_cr` without FMA (`nfCRKP`) with the test and step toward
+zero of `sin_in` (`zStep`) at `e = 3·2^-60`, the width of that kernel's Ziv test, and the fast path of a
+kernel after Payne–Hanek without FMA on `|x|` (`nfPHR`). `Mathri.Sin.F64.IN.NoFma.Fn` has the function.
 
 The two parts are within `41·2^-64·|sin X|` of `sin X` and `|t| ≤ 2^-10·|sin X|` (`nfCRKP_ok`),
 which `zStep_ok` takes for `K = 41·2^-64 ≤ 2^-58`, `e = 3·2^-60`.
@@ -54,12 +54,17 @@ theorem nfKerZ_ok {T : D1Tab} (hok : T.ok = true)
 
 /-- The kernel of `sin_in` without FMA. In the context `[rl, rh, i, …]`. -/
 def nfKerZIR (ws : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: .f64 :: .u32 :: Γ) .f64 :=
-  .unpack (nfCRKPIR ws)
-  (.let_ (.add64 (v# 1) (v# 0))
-  (.let_ (.add64 (.sub64 (v# 2) (v# 0)) (v# 1))
-  (.let_ (.bits64 (v# 0))
-  (.let_ (.bits64 (v# 2))
-    (.ite (.ult (.and (.bits64 (.mul64 (v# 5) (.f64 wE60))) (.word 0x7fffffffffffffff#64))
+  .note (.rem "Fast kernel of sin_in without FMA: the sine of the reduced argument as h + l.") <|
+  .unpack (names := ["h", "l"]) (nfCRKPIR ws)
+  (.note (.rem "\ny = h + l rounded, d the part that the rounding lost.") <|
+    .let_ "y" (.add64 (v# 1) (v# 0))
+  (.let_ "d" (.add64 (.sub64 (v# 2) (v# 0)) (v# 1))
+  (.let_ "ud" (.bits64 (v# 0))
+  (.let_ "uy" (.bits64 (v# 2))
+    (.note (.rem "If |d| is above the error bound |h*3*2^-60|, the sign of d tells on which side \
+        of y the sine lies: step y one word toward zero if it is on the zero side. Else NaN: the \
+        accurate path decides.") <|
+     .ite (.ult (.and (.bits64 (.mul64 (v# 5) (.f64 wE60))) (.word 0x7fffffffffffffff#64))
         (.and (v# 1) (.word 0x7fffffffffffffff#64)))
       (.ofBits64 (.isub (v# 0) (.shr (.xor (v# 1) (v# 0)) 63)))
       (.ofBits64 (.word 0x7ff8000000000000#64)))))))
@@ -111,19 +116,5 @@ theorem nfFastZIR_eval {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: 
     {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (hk : D1KerIR kerIR ker) :
     SinFastIR (nfPHIR kerIR) (nfCRFast ker) := fun x => by
   rw [nfPHIR_eval hk]; rfl
-
-/-! ## The function -/
-
-set_option compiler.extract_closed false in
-/-- The FMA-free `sin_in`, on the faithful family's table. -/
-def s64InNfFastFn (name : String) : Fn1DI :=
-  s64InFnG name (nfPHIR (kerCall "sin_in_nf_kernel" (nfKerZIR Mathri.Sin.F64.TableData.T.ws)))
-    (accInCall _)
-
-/-- **The binary64 `sin_in` without FMA, with its fast path** (axiom `Mathri.TMD.sin_in_tmd`). -/
-theorem s64InNfFastFn_spec (name : String) : SinSpec64In (s64InNfFastFn name).run :=
-  s64InFnG_spec (nfFastZIR_eval (kerCall_eval _ (nfKerZIR_eval _)))
-    (nfFastZ_ok (nfKerZ_ok Mathri.Sin.F64.TableData.T_ok d1TabCR_ok))
-    (fun ρ _ hw hx hlo => accInCall_eval _ ρ hw hx hlo) name
 
 end Mathri.NoFma

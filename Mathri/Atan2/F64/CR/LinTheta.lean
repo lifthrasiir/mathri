@@ -32,10 +32,10 @@ def gBHor (c : ℕ × ℕ × ℕ) (u : List ℕ) : List ℕ → Gen (List ℕ)
   | [] => constLimbs 0 8
   | [a] => constLimbs a 8
   | a :: a' :: cs => do
-      let h ← gBHor c u (a' :: cs)
-      let p ← gMulShr c u h 7 30 9
-      let k ← constLimbs a 9
-      let t ← gSubSat c k p
+      let h ⇐ gBHor c u (a' :: cs)
+      let p ⇐ Gen.noted "Horner step: a - u*h." (gMulShr c u h 7 30 9)
+      let k ⇐ constLimbs a 9
+      let t ⇐ gSubSat c k p
       return t.take 8
 
 private theorem gBHor_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {u : List ℕ} {U : ℕ} :
@@ -78,20 +78,23 @@ private theorem gBHor_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {u : List
 
 /-- `θ'` from the 8 limbs of `X` and `Y` and the word `dw` of `d`, in 11 limbs. -/
 def gBTheta (D : A2AccData) (c : ℕ × ℕ × ℕ) (X Y : List ℕ) (dw : ℕ) : Gen (List ℕ) := do
-  let r ← gBRot D c X Y
-  let R0 ← gBSeed c D.RD r.2.2.1
-  let R ← gBRecIter c r.2.2.1 5 R0
-  let pd ← gPow2 c dw 2
-  let y1 ← mulLimbs c.1 r.2.2.2 pd
-  let rr ← gMulShr c (y1.take 9) R 8 7 8
-  let c57 ← Gen.emit (.const (ow 57))
-  let s2 ← gSubW c c57 dw
-  let pq ← gPow2 c s2 2
-  let r2 ← mulLimbs c.1 rr pq
-  let u ← gMulShr c r2 r2 11 16 9
-  let h ← gBHor c u bC
-  let m ← gMulShr c rr h 7 30 8
-  let tp ← mulLimbs c.1 r.2.1 pd
+  let r ⇐ Gen.noted "theta = arctan(Y*2^d / X) at F = 2^254, scaled by 2^d: rotate by j/128," <|
+          Gen.noted "then a series in the small rest." (gBRot D c X Y)
+  let R0 ⇐ Gen.noted "R = F^2/Dd by a seed and five Newton steps." (gBSeed c D.RD r.2.2.1)
+  let R ⇐ gBRecIter c r.2.2.1 5 R0
+  let pd ⇐ Gen.noted "\nrr = (Y1 * 2^d) * R / 2^263, about Y1/X1 * 2^d * F." (gPow2 c dw 2)
+  let y1 ⇐ mulLimbs c.1 r.2.2.2 pd
+  let rr ⇐ gMulShr c (y1.take 9) R 8 7 8
+  let c57 ⇐ Gen.noted "u = (rr/2^d)^2 at scale F, computed as the square of rr*2^(57 - d)."
+    (Gen.emit (.const (ow 57)))
+  let s2 ⇐ gSubW c c57 dw
+  let pq ⇐ gPow2 c s2 2
+  let r2 ⇐ mulLimbs c.1 rr pq
+  let u ⇐ gMulShr c r2 r2 11 16 9
+  let h ⇐ Gen.noted "\nSeries: h = c1 - u*(c3 - u*(c5 - ...)) with c_k = F/k, 18 terms."
+    (gBHor c u bC)
+  let m ⇐ gMulShr c rr h 7 30 8
+  let tp ⇐ Gen.noted "Result: T[j]*2^d + rr*h/F." (mulLimbs c.1 r.2.1 pd)
   gAdd c tp (m ++ List.replicate 2 c.2.2)
 
 private theorem e254 : (2 : ℕ) ^ (32 * 7 + 30) = bF := by norm_num [bF]

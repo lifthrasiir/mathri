@@ -3,7 +3,7 @@
 #define MATHRI_INLINE_SIN_IN_NF_KERNEL_H
 #include "../internal.h"
 
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_sin_in_nf_kernel(uint32_t p0, double p1, double p2) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_sin_in_nf_kernel(uint32_t i, double rh, double rl) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[6] MATHRI_POOL_ALIGN(6 * sizeof(double)) = {-0x1.6c16c16c16c17p-10, 0x1.5555555555555p-5, -0x1.a01a01a01a01ap-13, 0x1.1111111111111p-7, -0x1.5555555555555p-3, 0x1.8p-59};
   const double *k_f64 = k_f64_tab;
@@ -14,27 +14,42 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_sin_in_nf_kernel(
   const double kd3 = k_f64[3];
   const double kd4 = k_f64[4];
   const double kd5 = k_f64[5];
-  const uint32_t v0 = p0 << 2;
-  const double v1 = mathri_double(mathri_tab_3c8af90d[v0 & 0x3ff]);
-  const double v2 = mathri_double(mathri_tab_3c8af90d[(v0 + 1) & 0x3ff]);
-  const double v3 = mathri_double(mathri_tab_3c8af90d[(v0 + 2) & 0x3ff]);
-  const double v4 = mathri_double(mathri_tab_3c8af90d[(v0 + 3) & 0x3ff]);
-  const double v5 = p1 * p1;
-  const double v6 = p1 * v5 * (v5 * (v5 * kd2 + kd3) + kd4);
-  const double v7 = v5 * (v5 * (v5 * kd0 + kd1) + (-0x1p-1));
-  const double v8 = mathri_double((mathri_bits64(v3) >> 27) << 27);
-  const double v9 = mathri_double((mathri_bits64(p1) >> 26) << 26);
-  const double v10 = v8 * v9;
-  const double v11 = v8 * (p1 - v9) + (v3 - v8) * p1;
-  const double v12 = v1 + v10;
-  const double v13 = v1 - v12 + v10;
-  const double v14 = v3 * (p2 + v6) + (v1 * v7 + (v2 + v13 + (v4 * p1 + v11)));
-  const double v15 = v12 + v14;
-  const double v16 = v12 - v15 + v14;
-  const uint64_t v17 = mathri_bits64(v16);
-  const uint64_t v18 = mathri_bits64(v15);
-  if (mathri_expect(mathri_bits64(mathri_fabs(v12 * kd5)) < mathri_low64(v17, 63), 1)) {
-    return mathri_double(v18 - ((v17 ^ v18) >> 63));
+  // Fast kernel of sin_in without FMA: the sine of the reduced argument as h + l.
+  // S = sin(i*pi/128) and C = cos(i*pi/128), each as two words (sh + sl, ch + cl), from the
+  // table entry i mod 256 of four words.
+  const uint32_t idx = i << 2;
+  const double sh = mathri_double(mathri_tab_sin_sincos[idx & 0x3ff]);
+  const double sl = mathri_double(mathri_tab_sin_sincos[(idx + 1) & 0x3ff]);
+  const double ch = mathri_double(mathri_tab_sin_sincos[(idx + 2) & 0x3ff]);
+  const double cl = mathri_double(mathri_tab_sin_sincos[(idx + 3) & 0x3ff]);
+
+  // Polynomials: ps = sin(rh) - rh and pc = cos(rh) - 1, without FMA.
+  const double z = rh * rh;
+  const double ps = rh * z * (z * (z * kd2 + kd3) + kd4);
+  const double pc = z * (z * (z * kd0 + kd1) + (-0x1p-1));
+
+  // sin = S*cos(rh + rl) + C*sin(rh + rl). Without FMA, split ch and rh so that the product
+  // p = chh*rhh is exact, and pe is the rest of ch*rh.
+  const double chh = mathri_double((mathri_bits64(ch) >> 27) << 27);
+  const double rhh = mathri_double((mathri_bits64(rh) >> 26) << 26);
+  const double p = chh * rhh;
+  const double pe = chh * (rh - rhh) + (ch - chh) * rh;
+  // s0 + se = sh + p.
+  const double s0 = sh + p;
+  const double se = sh - s0 + p;
+  // t: all the small terms, so that sin is s0 + t.
+  const double t = ch * (rl + ps) + (sh * pc + (sl + se + (cl * rh + pe)));
+
+  // y = h + l rounded, d the part that the rounding lost.
+  const double y = s0 + t;
+  const double d = s0 - y + t;
+  const uint64_t ud = mathri_bits64(d);
+  const uint64_t uy = mathri_bits64(y);
+  // If |d| is above the error bound |h*3*2^-60|, the sign of d tells on which side of y the
+  // sine lies: step y one word toward zero if it is on the zero side. Else NaN: the
+  // accurate path decides.
+  if (mathri_expect(mathri_abits64(s0 * kd5) < mathri_low64(ud, 63), 1)) {
+    return mathri_double(uy - ((ud ^ uy) >> 63));
   } else {
     return mathri_double(UINT64_C(0x7ff8000000000000));
   }

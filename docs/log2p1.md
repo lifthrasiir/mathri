@@ -7,22 +7,39 @@ On an Apple M4, measured as in [timings.md](timings.md) on `|x|` for the `|x| �
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
 | CORE-MATH `log2p1` | 110 / 34.4 | 110 / 34.2 | 110 / 34.3 | 110 / 34.4 |
-| `mathri_log2p1_cr` | 82.6 / 20.2<br>(102 / 31.8) | 194 / 199<br>(215 / 220) | 195 / 200<br>(216 / 221) | 195 / 199<br>(216 / 222) |
-| `mathri_log2p1_cr_x2` | 91.9 / 17.8<br>(103 / 23.7) | 192 / 98.6<br>(204 / 105) | 192 / 98.3<br>(204 / 105) | 194 / 98.2<br>(207 / 105) |
-| `mathri_log2p1_cr_x4` | 123 / 17.1<br>(140 / 22.3) | 264 / 63.3<br>(271 / 64.6) | 265 / 63.5<br>(273 / 64.9) | 276 / 66.0<br>(281 / 67.3) |
-| `mathri_log2p1_cr_x8` | 170 / 16.6<br>(207 / 21.2) | 306 / 37.5<br>(350 / 42.8) | 307 / 37.0<br>(351 / 42.3) | 321 / 38.5<br>(370 / 43.9) |
+| `mathri_log2p1_cr` | 82.5 / 20.1<br>(101 / 31.9) | 194 / 199<br>(216 / 221) | 194 / 200<br>(217 / 221) | 195 / 199<br>(217 / 221) |
+| `mathri_log2p1_cr_x2` | 92.0 / 17.8<br>(102 / 23.6) | 192 / 98.9<br>(205 / 105) | 192 / 98.7<br>(204 / 105) | 194 / 99.1<br>(206 / 105) |
+| `mathri_log2p1_cr_x4` | 123 / 17.1<br>(140 / 22.2) | 263 / 63.3<br>(272 / 64.8) | 264 / 63.5<br>(272 / 65.2) | 275 / 66.0<br>(282 / 67.3) |
+| `mathri_log2p1_cr_x8` | 170 / 16.5<br>(207 / 21.2) | 307 / 37.5<br>(350 / 42.7) | 307 / 37.0<br>(350 / 42.2) | 327 / 38.6<br>(367 / 43.8) |
 | `mathri_log2p1_p0` | 69.5 / 12.6<br>(80.5 / 18.5) | 149 / 149<br>(159 / 159) | 149 / 150<br>(159 / 159) | 149 / 149<br>(159 / 159) |
 | `mathri_log2p1_p0_x2` | 69.0 / 10.7<br>(77.1 / 13.8) | 151 / 76.3<br>(160 / 82.6) | 151 / 77.4<br>(160 / 83.0) | 150 / 77.0<br>(160 / 82.9) |
 | `mathri_log2p1_p0_x4` | 94.3 / 11.0<br>(104 / 13.5) | 186 / 44.1<br>(198 / 47.3) | 186 / 44.1<br>(198 / 47.4) | 186 / 44.2<br>(198 / 47.4) |
 | `mathri_log2p1_p0_x8` | 117 / 10.4<br>(133 / 12.6) | 219 / 26.3<br>(235 / 28.1) | 220 / 26.3<br>(235 / 28.0) | 220 / 26.3<br>(235 / 28.1) |
-| `mathri_log2p1_in` | 99.3 / 21.8<br>(119 / 33.5) | 179 / 182<br>(199 / 199) | 179 / 182<br>(199 / 199) | 179 / 182<br>(199 / 199) |
-| `mathri_log2p1_in_x2` | 101 / 23.2<br>(111 / 29.4) | 195 / 98.7<br>(205 / 104) | 195 / 98.9<br>(205 / 104) | 195 / 98.7<br>(205 / 104) |
-| `mathri_log2p1_in_x4` | 160 / 23.1<br>(162 / 28.9) | 243 / 60.8<br>(250 / 62.0) | 243 / 60.8<br>(249 / 62.1) | 243 / 60.9<br>(250 / 62.1) |
-| `mathri_log2p1_in_x8` | 187 / 21.2<br>(231 / 26.3) | 299 / 36.7<br>(339 / 41.7) | 298 / 37.0<br>(338 / 41.6) | 300 / 37.0<br>(339 / 41.7) |
+| `mathri_log2p1_in` | 99.3 / 21.7<br>(119 / 33.3) | 179 / 182<br>(199 / 199) | 179 / 182<br>(199 / 199) | 179 / 182<br>(199 / 199) |
+| `mathri_log2p1_in_x2` | 101 / 23.1<br>(112 / 29.3) | 194 / 99.2<br>(205 / 103) | 194 / 98.8<br>(205 / 104) | 193 / 99.0<br>(205 / 104) |
+| `mathri_log2p1_in_x4` | 160 / 23.1<br>(162 / 28.8) | 244 / 60.8<br>(250 / 62.1) | 244 / 60.9<br>(250 / 62.1) | 244 / 60.9<br>(250 / 62.2) |
+| `mathri_log2p1_in_x8` | 187 / 21.4<br>(230 / 26.3) | 299 / 36.8<br>(339 / 41.5) | 299 / 36.8<br>(338 / 41.5) | 299 / 36.9<br>(339 / 41.4) |
 
 An earlier scratch run in round-to-nearest, in ns on `x` uniform in `[-0.75, 4)`, put CORE-MATH's `cr_log2p1` at 28.1 / 5.9 against `mathri_log2p1_p0` at 23.4 / 4.4 (27.6 / 6.6).
 
 ## Programs
+
+### The kernel of `cr`, `p0`, `p4` (`p5`), `p12` and `in`
+
+`mathri_log2p1_cr`, `_p0` and `_in` for `2^-23 ≤ |x| < 2^1019`, `x > -1`, and `_p4`, `_p12` from `2^-26` on, run the kernel described in [log1p.md](log1p.md#the-kernel-of-cr-p0-p4-p12-and-in), on the tables of the fast path of `log2_cr`. Where a test fails, and on the other inputs, but for the arms for tiny inputs described there, they call the older programs of the sections below (`…Inst`), whole, as cold functions; the middle tiers call the older `p0`.
+
+| | with FMA | without FMA | |
+|---|---|---|---|
+| `mathri_log2p1_cr` | `Mathri.Log2p1.F64.CR.Gen.cr` | `Mathri.Log2p1.F64.CR.NoFma.cr` | `Log2p1Spec64CR`, under the axiom of the slow path |
+| `mathri_log2p1_p0` | `Mathri.Log2p1.F64.P0.Gen.p0` | `Mathri.Log2p1.F64.P0.NoFma.p0` | `Log2p1Spec64 … 0`, no axiom |
+| `mathri_log2p1_p4` | `Mathri.Log2p1.F64.P4.Gen.p4` | — | `Log2p1Spec64 … 4`, no axiom |
+| `mathri_log2p1_p5` | (work version, below) | `Mathri.Log2p1.F64.P5.NoFma.p5` | `Log2p1Spec64 … 5`, no axiom |
+| `mathri_log2p1_p12` | `Mathri.Log2p1.F64.P12.Gen.p12` | `Mathri.Log2p1.F64.P12.NoFma.p12` | `Log2p1Spec64 … 12`, no axiom |
+| `mathri_log2p1_in` | `Mathri.Log2p1.F64.IN.Gen.fast` | `Mathri.Log2p1.F64.IN.NoFma.fast` | `Log2p1Spec64In`, under the axiom of the slow path |
+
+The program of `cr` with FMA before this kernel is the work version `mathri_log2p1_cr_base2`.
+
+The programs on the kernel of `cr` (`cr`, `p0`, `p4` or `p5`, `p12`, `in`) were tested on x86-64, through the printed C, against MPFR: 9.4 million inputs in the domain with FMA and as many without, over `[0, π/2]`, `(-1, 0)`, near `-1`, `±2^-32 … 2^57`, any word, the boundaries of the cells, the ends of the branches (from `2^-1023` to `2^1023`), tiny inputs and `2^k - 1`, `10^k - 1` with their neighbours. No wrong result of `cr`, no wrong end of `in`, no lane of x2, x4 or x8 different from the scalar function, and `p0`, the middle tiers and `in` equal in RD, RU and RZ to RN (one input in 64). The scalar functions raise invalid, divide-by-zero, overflow and underflow on the same inputs as the programs they replace, on every input of the test. The largest errors seen are 6.16 ulp for the quartic and 703 for the cubic. `cr` was tested in RD, RU and RZ on the same inputs (the directed modes run `in`), the lanes of its SPMD versions too: no wrong result, and the flags of the older program.
 
 ### `mathri_log2p1_p28` (FMA) and its FMA-free variant
 
@@ -42,6 +59,8 @@ kernel of `mathri_log2_p26`, in round-to-nearest (the C carries the rounding-mod
 * `Mathri.Log2p1.F64.P28.Gen.p28` and `p28NoFma`: `Log2p1Spec64 fn.run 28`, with no axiom.
 
 ### `mathri_log2p1_p5` (FMA) and its FMA-free variant
+
+The program with FMA is a work version now (`p4` is faster and closer), and the FMA-free one of this section is no longer printed: `P5.NoFma.p5` above replaces it.
 
 `Mathri/Log2p1/F64/P5/Fn.lean`, in round-to-nearest (the C carries the rounding-mode guard):
 
@@ -64,7 +83,7 @@ kernel of `mathri_log2_p26`, in round-to-nearest (the C carries the rounding-mod
 
 ### `mathri_log2p1_p0`
 
-`mathri_log2p1_p0`, faithful with no axiom, with FMA (`Mathri.Log2p1.F64.P0.Gen.certified`) and its
+The slow path of `mathri_log2p1_p0`, its whole program before the kernel above: faithful with no axiom, with FMA (`Mathri.Log2p1.F64.P0.Inst.certified`) and its
 FMA-free variant under the same name (`noFma`), a program of its own. Both run in
 round-to-nearest, behind the rounding-mode guard of `mathri_log2_p0` (in another mode the program
 reruns in round-to-nearest and restores the mode): faithful in every mode.
@@ -114,9 +133,10 @@ below 1, any word): the same flags except the missing inexact at `x = ±2^k` bel
 
 ## Correct rounding
 
-`mathri_log2p1_cr`, correctly rounded in round-to-nearest under the axiom
+The slow path of `mathri_log2p1_cr`, its whole program before the kernel above: correctly rounded in
+round-to-nearest under the axiom
 `Mathri.TMD.log2p1_tmd` (`Mathri/Log2p1/F64/CR/TMD.lean`), with FMA
-(`Mathri.Log2p1.F64.CR.Gen.certified`) and its FMA-free variant under the same name (`noFma`). Both
+(`Mathri.Log2p1.F64.CR.Inst.certified`) and its FMA-free variant under the same name (`noFma`). Both
 run on the data of the binary64 `log2` (`Mathri.Log2.F64.Data`, `Mathri.Log2.F64.Inst`): its
 kernel, its accurate path's table and polynomial. The directed modes come from the interval
 version `mathri_log2p1_in` (below).
@@ -183,9 +203,9 @@ FMA-free variant 9.3 and 29.3; CORE-MATH's `cr_log2p1` 4.6 and 21.7.
 
 ## Interval version
 
-`mathri_log2p1_in`, `[lo, hi]` around `log2(1 + x)` with no binary64 strictly between
+The slow path of `mathri_log2p1_in`, its whole program before the kernel above: `[lo, hi]` around `log2(1 + x)` with no binary64 strictly between
 (`Log2p1Spec64In`) under the axiom `Mathri.TMD.log2p1_in_tmd`, with FMA
-(`Mathri.Log2p1.F64.IN.Gen.certified`) and its FMA-free variant under the same name (`noFma`): the
+(`Mathri.Log2p1.F64.IN.Inst.certified`) and its FMA-free variant under the same name (`noFma`): the
 directed modes of `mathri_log2p1_cr`. It runs in round-to-nearest, on the data of `cr`.
 
 ### Program (`Mathri/Log2p1/F64/IN/Fn.lean`)
@@ -225,7 +245,7 @@ the sign (`lpAccSZ`); both are strict truncations (`Mathri.F64.TruncOK`), from w
   ends are strict (`lp_strict`: the axiom off `2^n - 1`, `|y| ≥ 2^-61`); `log2p1In_strict` adds
   `±0` for `Mathri.Dir64`.
 
-`#print axioms Mathri.Log2p1.F64.IN.Gen.certified` (and `noFma`): `propext`, `Classical.choice`,
+`#print axioms Mathri.Log2p1.F64.IN.Inst.certified` (and `noFma`): `propext`, `Classical.choice`,
 `Quot.sound`, `Mathri.TMD.log2p1_in_tmd`. Every module compiles within 8 s.
 
 Generic lemmas that could move out of the family: `lpInFast_encl` (`log2_in`'s

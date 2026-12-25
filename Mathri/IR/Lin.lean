@@ -33,6 +33,8 @@ inductive Ins where
   | add (i j : ℕ)
   | sub (i j : ℕ)
   | mul (i j : ℕ)
+  /-- The high word of the product `wᵢ·wⱼ`. -/
+  | mulhi (i j : ℕ)
   | and (i j : ℕ)
   | or (i j : ℕ)
   | xor (i j : ℕ)
@@ -46,8 +48,8 @@ inductive Ins where
   | ltu (i j : ℕ)
   /-- `wᵢ` if `w_c ≠ 0`, else `wⱼ`. -/
   | sel (c i j : ℕ)
-  /-- `ws[(wᵢ mod 2^32) mod #ws]`. -/
-  | tab (ws : List (BitVec 64)) (i : ℕ)
+  /-- `ws[(wᵢ mod 2^32) mod #ws]`, the table called `name` (`Exp.table`). -/
+  | tab (name : String) (ws : List (BitVec 64)) (i : ℕ)
   /-- The input word `k` steps up from the top of the base context. -/
   | inp (k : ℕ)
 
@@ -70,6 +72,7 @@ def Ins.sem (ρ₀ : Env Γ₀) (vs : List (BitVec 64)) : Ins → BitVec 64
   | .add i j => vs.getD i 0 + vs.getD j 0
   | .sub i j => vs.getD i 0 - vs.getD j 0
   | .mul i j => vs.getD i 0 * vs.getD j 0
+  | .mulhi i j => BitVec.ofNat 64 ((vs.getD i 0).toNat * (vs.getD j 0).toNat / 2 ^ 64)
   | .and i j => vs.getD i 0 &&& vs.getD j 0
   | .or i j => vs.getD i 0 ||| vs.getD j 0
   | .xor i j => vs.getD i 0 ^^^ vs.getD j 0
@@ -79,20 +82,25 @@ def Ins.sem (ρ₀ : Env Γ₀) (vs : List (BitVec 64)) : Ins → BitVec 64
   | .shrv i j => vs.getD i 0 >>> ((vs.getD j 0).toNat % 64)
   | .ltu i j => if (vs.getD i 0).toNat < (vs.getD j 0).toNat then 1 else 0
   | .sel c i j => if 0 < (vs.getD c 0).toNat then vs.getD i 0 else vs.getD j 0
-  | .tab ws i => ws.getD (((vs.getD i 0).setWidth 32).toNat % ws.length) 0
+  | .tab _ ws i => ws.getD (((vs.getD i 0).setWidth 32).toNat % ws.length) 0
   | .inp k => ρ₀.word k
 
 /-- A step of a program: an instruction, or a call of the program `body` on the words `args`
 (its words `0 .. #args - 1`), which appends the words `outs` of the callee's run. The printer
-prints `body` once, as the C function `name`. -/
+prints `body` once, as the C function `name`, whose parameters are called `params`. The words a step
+appends are called `nm` (`nms`, in order) in the C. `note` appends nothing: it is a remark on the steps
+after it (`Exp.note`). -/
 inductive Step where
-  | ins (i : Ins)
+  | ins (i : Ins) (nm : String := "")
   | call (name : String) (hint : Inline) (body : List Step) (outs : List ℕ) (args : List ℕ)
+      (params : List String := []) (nms : List String := [])
+  | note (n : Note)
 
 /-- The number of words a step appends. -/
 def Step.width : Step → ℕ
-  | .ins _ => 1
-  | .call _ _ _ outs _ => outs.length
+  | .ins _ _ => 1
+  | .call _ _ _ outs _ _ _ => outs.length
+  | .note _ => 0
 
 /-- The number of words a program appends. -/
 def width (p : List Step) : ℕ := (p.map Step.width).sum
@@ -100,10 +108,11 @@ def width (p : List Step) : ℕ := (p.map Step.width).sum
 mutual
 /-- The words a step appends. A callee sees no inputs (`inp` reads `0`) but its arguments. -/
 def Step.out {Γ₀ : List Ty} (ρ₀ : Env Γ₀) : Step → List (BitVec 64) → List (BitVec 64)
-  | .ins i, vs => [i.sem ρ₀ vs]
-  | .call _ _ body outs args, vs =>
+  | .ins i _, vs => [i.sem ρ₀ vs]
+  | .call _ _ body outs args _ _, vs =>
       let r := run (Γ₀ := []) .nil body (args.map (vs.getD · 0))
       outs.map (r.getD · 0)
+  | .note _, _ => []
 
 /-- Run a program: each step appends its words. -/
 def run {Γ₀ : List Ty} (ρ₀ : Env Γ₀) : List Step → List (BitVec 64) → List (BitVec 64)

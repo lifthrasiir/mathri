@@ -4,21 +4,30 @@
 #include "../internal.h"
 #include "../inline/sin_nf_pair_x4.h"
 
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x4 mathri_tan_nf_kernel_x4(mv_u32x4 p0, mv_f64x4 p1, mv_f64x4 p2, mv_mx4 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x4 mathri_tan_nf_kernel_x4(mv_u32x4 i, mv_f64x4 rh, mv_f64x4 rl, mv_mx4 act) {
   static const mv_u32x4 mv_u32x4_k[1] MATHRI_POOL_ALIGN(1 * sizeof(mv_u32x4)) = {MV_K_u32x4(64)};
   const mv_u32x4 *k_u32x4 = mv_u32x4_k;
   MATHRI_OPAQUE(k_u32x4);
   (void)act;
-  const struct mathri_sin_nf_pair_x4_r v0 = mathri_sin_nf_pair_x4(p0, p1, p2, act);
-  const struct mathri_sin_nf_pair_x4_r v1 = mathri_sin_nf_pair_x4(mv_add_u32x4(p0, k_u32x4[0]), p1, p2, act);
-  const mv_f64x4 v2 = mv_div_f64x4(v0.r0, v1.r0);
-  const mv_f64x4 v3 = mv_ofbits_u64x4(mv_shl_u64x4(mv_shr_u64x4(mv_bits_f64x4(v1.r0), 27), 27));
-  const mv_f64x4 v4 = mv_ofbits_u64x4(mv_shl_u64x4(mv_shr_u64x4(mv_bits_f64x4(v2), 26), 26));
-  const mv_f64x4 v5 = mv_mul_f64x4(v3, v4);
-  const mv_f64x4 v6 = mv_add_f64x4(mv_mul_f64x4(v3, mv_sub_f64x4(v2, v4)), mv_mul_f64x4(mv_sub_f64x4(v1.r0, v3), v2));
-  const mv_f64x4 v7 = mv_sub_f64x4(mv_sub_f64x4(v0.r0, v5), v6);
-  const mv_f64x4 v8 = mv_sub_f64x4(mv_add_f64x4(v7, v0.r1), mv_mul_f64x4(v2, v1.r1));
-  return mv_add_f64x4(v2, mv_div_f64x4(v8, mv_add_f64x4(v1.r0, v1.r1)));
+  // Faithful tan without FMA: q = sh/ch from the sine and cosine pairs, corrected by the
+  // residual sh - q*ch, computed exactly from split halves. The cosine is the pair at index
+  // i + 64.
+  const struct mathri_sin_nf_pair_x4_r res = mathri_sin_nf_pair_x4(i, rh, rl, act);
+  const mv_f64x4 sh = res.r0;
+  const mv_f64x4 sl = res.r1;
+  const struct mathri_sin_nf_pair_x4_r res_1 = mathri_sin_nf_pair_x4(mv_add_u32x4(i, k_u32x4[0]), rh, rl, act);
+  const mv_f64x4 ch = res_1.r0;
+  const mv_f64x4 cl = res_1.r1;
+  // q = sh/ch; chh and qh keep the high bits of ch and q, so p = chh*qh is exact.
+  const mv_f64x4 q = mv_div_f64x4(sh, ch);
+  const mv_f64x4 chh = mv_ofbits_u64x4(mv_shl_u64x4(mv_shr_u64x4(mv_bits_f64x4(ch), 27), 27));
+  const mv_f64x4 qh = mv_ofbits_u64x4(mv_shl_u64x4(mv_shr_u64x4(mv_bits_f64x4(q), 26), 26));
+  const mv_f64x4 p = mv_mul_f64x4(chh, qh);
+  // Residual t2 = (sh - p - pe) + sl - q*cl, where pe = q*ch - p.
+  const mv_f64x4 pe = mv_add_f64x4(mv_mul_f64x4(chh, mv_sub_f64x4(q, qh)), mv_mul_f64x4(mv_sub_f64x4(ch, chh), q));
+  const mv_f64x4 t = mv_sub_f64x4(mv_sub_f64x4(sh, p), pe);
+  const mv_f64x4 t2 = mv_sub_f64x4(mv_add_f64x4(t, sl), mv_mul_f64x4(q, cl));
+  return mv_add_f64x4(q, mv_div_f64x4(t2, mv_add_f64x4(ch, cl)));
 }
 
 #endif

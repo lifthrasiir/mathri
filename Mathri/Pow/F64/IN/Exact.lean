@@ -94,6 +94,8 @@ def pxvCondA : Exp (PxCtx8 PxvTail) .bool :=
 
 /-- The case `mx = 1`. -/
 def pxvBodyA : Exp (PxCtx8 PxvTail) .u64 :=
+  .note (.rem "|x| = 2^d (mx = 1): x^y = z means mz = 1 and ez - 1075 = d*y. Return aw,") <|
+  .note (.rem "else fail") <|
   .ite pxvCondA (v# 13) (.fail (.tcons (.ofBits64 (v# 7)) (.tcons (v# 6) .tnil)))
 
 /-- The general case's test, context `[B, A, m, t, r5, …, kk, n, sy, …,
@@ -103,6 +105,7 @@ def pxvCondB : Exp (PxCtxBT PxvTail) .bool :=
 
 /-- The general case's word and failure. -/
 def pxvTailB : Exp (PxCtxBT PxvTail) .u64 :=
+  .note (.rem "r^n = mz and the exponents agree: x^y = z, return aw; else fail") <|
   .ite pxvCondB (v# 24) (.fail (.tcons (.ofBits64 (v# 18)) (.tcons (v# 17) .tnil)))
 
 /-- The general case. -/
@@ -110,22 +113,28 @@ def pxvBodyB : Exp (PxCtx8 PxvTail) .u64 := pxLetsB pxvTailB
 
 /-- The case split. -/
 def pxvSplitIR : Exp (PxCtx8 PxvTail) .u64 :=
+  .note (.rem "A power of two |x| is checked apart from the general case") <|
   .ite (.eq (v# 4) (.word 1#64)) pxvBodyA pxvBodyB
 
 /-- **The exact check**, context `[y, ax, aw]`. -/
 def pxvIR : Exp [.f64, .u64, .u64] .u64 :=
   -- L: [y, ax, aw]
-  .let_ (.and (v# 2) (.word 0x7fffffffffffffff#64))
+  .note (.rem "The accurate path named a binary64 z near x^y (top bit of aw set).") <|
+  .note (.rem "Decide by integer") <|
+  .note (.rem "arithmetic whether x^y = z exactly, and fail otherwise. L is the word of z") <|
+  .let_ "L" (.and (v# 2) (.word 0x7fffffffffffffff#64))
   -- [ez, mz, L, y, ax, aw]
-  (.unpack (pxStripIR
+  (.note (.rem "x = mx 2^(ex - 1075), |y| = my 2^(ey - 1075),") <|
+   .note (.rem "z = mz 2^(ez - 1075), trailing zeros stripped") <|
+   .unpack (names := ["mz", "ez"]) (pxStripIR
       (.ite (.eq (.shr (v# 0) 52) (.word 0#64)) (v# 0)
         (.or (.and (v# 0) (.word pxM52)) (.word 0x0010000000000000#64)))
       (.ite (.eq (.shr (v# 0) 52) (.word 0#64)) (.word 1#64) (.shr (v# 0) 52)))
   -- [ax, ez, mz, L, y, ax, aw]
-  (.let_ (v# 4)
+  (.let_ "ax" (v# 4)
   -- [y, ax, ez, mz, L, y, ax, aw]
-  (.let_ (v# 4)
-  (pxPre (.let_ (.shr (v# 4) 63)
+  (.let_ "y" (v# 4)
+  (pxPre (.let_ "sy" (.shr (v# 4) 63)
     -- [sy, ey, my, ex, mx, wy, y, ax, ez, mz, L, y, ax, aw]
     pxvSplitIR)))))
 

@@ -36,15 +36,19 @@ def atanhT (nf : Bool) (a : Binary64) : Binary64 × Binary64 :=
 /-- `(ql, q)`, on `[a, …]` (`unpack` binds `q` on top). -/
 def atanhTIR (nf : Bool) {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
   -- [nh, a, …]
-  .let_ (.add64 (.f64 wOne64) (v# 0))
+  .note (.rem "q + ql ~= (1 + a)/(1 - a) as a double-double, for 2^-26 <= a < 1.\nFirst 1 + a = nh \
+      + nl exactly (Fast2Sum).") <|
+  .let_ "nh" (.add64 (.f64 wOne64) (v# 0))
   -- [nl, nh, a, …]
-  (.let_ (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wOne64)))
+  (.let_ "nl" (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wOne64)))
   -- [dh, nl, nh, a, …]
-  (.let_ (.sub64 (.f64 wOne64) (v# 2))
+  (.note (.rem "1 - a = dh + dl, q = nh/dh, and ql is the division's remainder over dh:\n((1 + a) \
+      - q*(1 - a))/(1 - a)") <|
+  .let_ "dh" (.sub64 (.f64 wOne64) (v# 2))
   -- [dl, dh, nl, nh, a, …]
-  (.let_ (.sub64 (.sub64 (.f64 wOne64) (v# 0)) (v# 3))
+  (.let_ "dl" (.sub64 (.sub64 (.f64 wOne64) (v# 0)) (v# 3))
   -- [q, dl, dh, nl, nh, a, …]
-  (.let_ (.div64 (v# 3) (v# 1))
+  (.let_ "q" (.div64 (v# 3) (v# 1))
   (.tcons (.div64 (fnmaNIR nf (v# 0) (v# 1)
       (.add64 (resNIR nf (v# 0) (v# 2) (v# 4)) (v# 3))) (v# 2))
     (.tcons (v# 0) .tnil))))))

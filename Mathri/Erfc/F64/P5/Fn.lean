@@ -50,10 +50,13 @@ def c64QSmallIR (nf : Bool) (dir : Bool) (Wq : E64Words) :
     Exp (.u64 :: .u64 :: .f64 :: Γ) .f64 :=
   .ite (.ult (v# 0) (.word (BitVec.ofNat 64 Erf.wTiny64)))
     -- p: [p, ax, ux, x, …], H: [H, p, …], L: [L, H, p, …]
-    (.let_ (.mul64 (.f64 wC1H) (v# 2)) <| .let_ (.sub64 (.f64 wOne64) (v# 0)) <|
-      .let_ (.sub64 (.sub64 (.f64 wOne64) (v# 0)) (v# 1)) <| e64FinIR dir)
+    (.note (.rem "Tiny |x|: erf(x) is about p = C*x, and 1 - p = h + l exactly (l: rounding") <|
+      .note (.rem "error of h).") <|
+      .let_ "p" (.mul64 (.f64 wC1H) (v# 2)) <| .let_ "h" (.sub64 (.f64 wOne64) (v# 0)) <|
+      .let_ "l" (.sub64 (.sub64 (.f64 wOne64) (v# 0)) (v# 1)) <| e64FinIR dir)
     -- [l, s, ax, ux, x, …], H: [H, l, s, …]
-    (.unpack (e64QKerIR nf Wq) <| .let_ (.sub64 (.f64 wOne64) (v# 1)) <|
+    (.note (.rem "erf(x) = s + l from the kernel; the result is (1 - s) - l.") <|
+      .unpack (names := ["s", "l"]) (e64QKerIR nf Wq) <| .let_ "h" (.sub64 (.f64 wOne64) (v# 1)) <|
       .sub64 (v# 0) (v# 1))
 
 end
@@ -61,15 +64,20 @@ end
 /-- The program. -/
 def c64QIR (nf : Bool) (dir : Bool) (Wq : E64Words) (W : C64Words) : Exp [.f64] .f64 :=
   -- [ux, x], then [ax, ux, x]
-  .let_ (.bits64 (v# 0)) <|
-  .let_ (.and (v# 0) (.word 0x7fffffffffffffff#64)) <|
+  .note (.rem "erfc(x) = 1 - erf(x): through erf's kernel below |x| = 7/16 and for x < 0,") <|
+  .note (.rem "by the erfc path from 7/16 up.") <|
+  .let_ "ux" (.bits64 (v# 0)) <|
+  .let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64)) <|
+  .note (.rem "\nFinite x: split by sign, then by magnitude (from 27.25 up the result is 0,") <|
+  .note (.rem "and for x <= -95/16 it is 2).") <|
   .ite (.ult (v# 0) (.word 0x7ff0000000000000#64))
     (.ite (.ult (v# 1) (.word 0x8000000000000000#64))
       (.ite (.ult (v# 0) (.word (BitVec.ofNat 64 w716))) (c64QSmallIR nf dir Wq)
         (.ite (.ult (v# 0) (.word (BitVec.ofNat 64 wZero))) (c64BigIR dir W) (.f64 0)))
       (.ite (.ult (v# 0) (.word (BitVec.ofNat 64 Erf.wBig64))) (c64QSmallIR nf dir Wq)
         (.f64 wTwo)))
-    (.ite (.eq (v# 0) (.word 0x7ff0000000000000#64))
+    (.note (.rem "Infinities: erfc(+inf) = 0, erfc(-inf) = 2. NaN gives NaN.") <|
+      .ite (.eq (v# 0) (.word 0x7ff0000000000000#64))
       (.ite (.ult (v# 1) (.word 0x8000000000000000#64)) (.f64 0) (.f64 wTwo))
       (.ofBits64 (.word 0x7ff8000000000000#64)))
 

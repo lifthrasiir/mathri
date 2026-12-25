@@ -4,16 +4,18 @@
 #include "../internal.h"
 
 struct mathri_a64_wlo_x4_r { mv_f64x4 r0; mv_f64x4 r1; };
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_a64_wlo_x4_r mathri_a64_wlo_x4(mv_f64x4 p0, mv_mx4 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_a64_wlo_x4_r mathri_a64_wlo_x4(mv_f64x4 a, mv_mx4 act) {
   static const mv_f64x4 mv_f64x4_k[1] MATHRI_POOL_ALIGN(1 * sizeof(mv_f64x4)) = {MV_K_f64x4(0x1p0)};
   const mv_f64x4 *k_f64x4 = mv_f64x4_k;
   MATHRI_OPAQUE(k_f64x4);
   (void)act;
-  const mv_f64x4 v0 = mv_mul_f64x4(mv_ofbits_u64x4(mv_shl_u64x4(mv_shr_u64x4(mv_bits_f64x4(p0), 27), 27)), mv_ofbits_u64x4(mv_shl_u64x4(mv_shr_u64x4(mv_bits_f64x4(p0), 26), 26)));
-  const mv_f64x4 v1 = mv_add_f64x4(mv_mul_f64x4(mv_ofbits_u64x4(mv_shl_u64x4(mv_shr_u64x4(mv_bits_f64x4(p0), 27), 27)), mv_sub_f64x4(p0, mv_ofbits_u64x4(mv_shl_u64x4(mv_shr_u64x4(mv_bits_f64x4(p0), 26), 26)))), mv_mul_f64x4(mv_sub_f64x4(p0, mv_ofbits_u64x4(mv_shl_u64x4(mv_shr_u64x4(mv_bits_f64x4(p0), 27), 27))), p0));
-  const mv_f64x4 v2 = mv_sub_f64x4(k_f64x4[0], v0);
-  const mv_f64x4 v3 = mv_sub_f64x4(mv_sub_f64x4(mv_sub_f64x4(k_f64x4[0], v2), v0), v1);
-  return (struct mathri_a64_wlo_x4_r){ mv_add_f64x4(v2, v3), mv_sub_f64x4(v3, mv_sub_f64x4(mv_add_f64x4(v2, v3), v2)) };
+  // 1 - a^2 as a double-double: a^2 as p + e, then 1 - p and its rounding error.
+  // p + e is about a*b without FMA: the halves of a, b multiply exactly.
+  const mv_f64x4 p = mv_mul_f64x4(mv_ofbits_u64x4(mv_shl_u64x4(mv_shr_u64x4(mv_bits_f64x4(a), 27), 27)), mv_ofbits_u64x4(mv_shl_u64x4(mv_shr_u64x4(mv_bits_f64x4(a), 26), 26)));
+  const mv_f64x4 e = mv_add_f64x4(mv_mul_f64x4(mv_ofbits_u64x4(mv_shl_u64x4(mv_shr_u64x4(mv_bits_f64x4(a), 27), 27)), mv_sub_f64x4(a, mv_ofbits_u64x4(mv_shl_u64x4(mv_shr_u64x4(mv_bits_f64x4(a), 26), 26)))), mv_mul_f64x4(mv_sub_f64x4(a, mv_ofbits_u64x4(mv_shl_u64x4(mv_shr_u64x4(mv_bits_f64x4(a), 27), 27))), a));
+  const mv_f64x4 v = mv_sub_f64x4(k_f64x4[0], p);
+  const mv_f64x4 w0 = mv_sub_f64x4(mv_sub_f64x4(mv_sub_f64x4(k_f64x4[0], v), p), e);
+  return (struct mathri_a64_wlo_x4_r){ mv_add_f64x4(v, w0), mv_sub_f64x4(w0, mv_sub_f64x4(mv_add_f64x4(v, w0), v)) };
 }
 
 #endif

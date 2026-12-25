@@ -27,17 +27,26 @@ MATHRI_IMPL float mathri_impl_cosf_p4(float x) {
   const float kf7 = k_f32[7];
   const float kf8 = k_f32[8];
   if ((mathri_bits(x) & 0x7fffffff) < 0x43000000) {
-    const float v0 = x * kf8 + 0x1p-1f;
-    const float v1 = v0 + kf7;
-    const float v2 = v1 - kf7;
-    const float v3 = v2 * 0x1p1f + (-0x1p0f);
-    const float v4 = v3 * kf4 + (v3 * kf5 + (v3 * kf6 + x));
-    const float v6 = v4 * v4;
-    const float v5 = v4 + v6 * v4 * (v6 * (v6 * (v6 * kf0 + kf1) + kf2) + kf3);
-    return mathri_xorf(v5, mathri_bits(v1) << 31);
+    // cos x = (-1)^k sin r with r = x - (2k - 1)*pi/2.
+    // v is about x/pi + 1/2; adding SH = 1.5*2^23 rounds it to k, kept in the low bits of t.
+    const float v = x * kf8 + 0x1p-1f;
+    const float t = v + kf7;
+    const float kf_ = t - kf7;
+
+    // mf = 2k - 1, the odd multiple of pi/2
+    const float mf = kf_ * 0x1p1f + (-0x1p0f);
+
+    // Cody-Waite reduction: r = x - mf*pi/2, with pi/2 split into three parts, each product
+    // exact, so a step rounds once
+    const float r = mf * kf4 + (mf * kf5 + (mf * kf6 + x));
+
+    // sin r by an odd polynomial, then the sign (-1)^k from the low bit of t
+    // r + r*s*Q(s) with s = r*r: an odd polynomial.
+    const float s = r * r;
+    const float y = r + s * r * (s * (s * (s * kf0 + kf1) + kf2) + kf3);
+    return mathri_xorf(y, mathri_bits(t) << 31);
   } else {
-    const float v7 = mathri_cosf_nofma(x);
-    return v7;
+    return mathri_cosf_nofma(x);
   }
 }
 #endif
@@ -57,22 +66,32 @@ MATHRI_IMPL mathri_f32x4 mathri_impl_cosf_p4_x4(mathri_f32x4 x) {
   const mv_mx4 v0 = mv_ult_u32x4(mv_and_u32x4(mv_bits_f32x4(xv), k_u32x4[0]), k_u32x4[1]);
   const mv_mx4 v1 = v0;
   const mv_mx4 v2 = mv_not_mx4(v0);
-  mv_f32x4 v11 = mv_zero_f32x4();
+  mv_f32x4 v4 = mv_zero_f32x4();
   if (mv_any_mx4(v1)) {
-    const mv_f32x4 v3 = mv_add_f32x4(mv_mul_f32x4(xv, k_f32x4[10]), k_f32x4[11]);
-    const mv_f32x4 v4 = mv_add_f32x4(v3, k_f32x4[9]);
-    const mv_f32x4 v5 = mv_sub_f32x4(v4, k_f32x4[9]);
-    const mv_f32x4 v6 = mv_add_f32x4(mv_mul_f32x4(v5, k_f32x4[7]), k_f32x4[8]);
-    const mv_f32x4 v7 = mv_add_f32x4(mv_mul_f32x4(v6, k_f32x4[4]), mv_add_f32x4(mv_mul_f32x4(v6, k_f32x4[5]), mv_add_f32x4(mv_mul_f32x4(v6, k_f32x4[6]), xv)));
-    const mv_f32x4 v9 = mv_mul_f32x4(v7, v7);
-    const mv_f32x4 v8 = mv_add_f32x4(v7, mv_mul_f32x4(mv_mul_f32x4(v9, v7), mv_add_f32x4(mv_mul_f32x4(v9, mv_add_f32x4(mv_mul_f32x4(v9, mv_add_f32x4(mv_mul_f32x4(v9, k_f32x4[0]), k_f32x4[1])), k_f32x4[2])), k_f32x4[3])));
-    v11 = mv_ofbits_u32x4(mv_xor_u32x4(mv_bits_f32x4(v8), mv_shl_u32x4(mv_bits_f32x4(v4), 31)));
+    // cos x = (-1)^k sin r with r = x - (2k - 1)*pi/2.
+    // v is about x/pi + 1/2; adding SH = 1.5*2^23 rounds it to k, kept in the low bits of t.
+    const mv_f32x4 v = mv_add_f32x4(mv_mul_f32x4(xv, k_f32x4[10]), k_f32x4[11]);
+    const mv_f32x4 t = mv_add_f32x4(v, k_f32x4[9]);
+    const mv_f32x4 kf_ = mv_sub_f32x4(t, k_f32x4[9]);
+
+    // mf = 2k - 1, the odd multiple of pi/2
+    const mv_f32x4 mf = mv_add_f32x4(mv_mul_f32x4(kf_, k_f32x4[7]), k_f32x4[8]);
+
+    // Cody-Waite reduction: r = x - mf*pi/2, with pi/2 split into three parts, each product
+    // exact, so a step rounds once
+    const mv_f32x4 r = mv_add_f32x4(mv_mul_f32x4(mf, k_f32x4[4]), mv_add_f32x4(mv_mul_f32x4(mf, k_f32x4[5]), mv_add_f32x4(mv_mul_f32x4(mf, k_f32x4[6]), xv)));
+
+    // sin r by an odd polynomial, then the sign (-1)^k from the low bit of t
+    // r + r*s*Q(s) with s = r*r: an odd polynomial.
+    const mv_f32x4 s = mv_mul_f32x4(r, r);
+    const mv_f32x4 y = mv_add_f32x4(r, mv_mul_f32x4(mv_mul_f32x4(s, r), mv_add_f32x4(mv_mul_f32x4(s, mv_add_f32x4(mv_mul_f32x4(s, mv_add_f32x4(mv_mul_f32x4(s, k_f32x4[0]), k_f32x4[1])), k_f32x4[2])), k_f32x4[3])));
+    v4 = mv_ofbits_u32x4(mv_xor_u32x4(mv_bits_f32x4(y), mv_shl_u32x4(mv_bits_f32x4(t), 31)));
   }
   if (mv_any_mx4(v2)) {
-    const mv_f32x4 v10 = mathri_cosf_nofma_x4(xv, v2);
-    v11 = mv_sel_f32x4(v0, v11, v10);
+    const mv_f32x4 v3 = mathri_cosf_nofma_x4(xv, v2);
+    v4 = mv_sel_f32x4(v0, v4, v3);
   }
-  return mv_out_f32x4(v11);
+  return mv_out_f32x4(v4);
 }
 #endif
 
@@ -92,22 +111,32 @@ MATHRI_IMPL mathri_f32x8 mathri_impl_cosf_p4_x8(mathri_f32x8 x) {
   const mv_mx8 v0 = mv_ult_u32x8(mv_and_u32x8(mv_bits_f32x8(xv), k_u32x8[0]), k_u32x8[1]);
   const mv_mx8 v1 = v0;
   const mv_mx8 v2 = mv_not_mx8(v0);
-  mv_f32x8 v11 = mv_zero_f32x8();
+  mv_f32x8 v4 = mv_zero_f32x8();
   if (mv_any_mx8(v1)) {
-    const mv_f32x8 v3 = mv_add_f32x8(mv_mul_f32x8(xv, k_f32x8[10]), k_f32x8[11]);
-    const mv_f32x8 v4 = mv_add_f32x8(v3, k_f32x8[9]);
-    const mv_f32x8 v5 = mv_sub_f32x8(v4, k_f32x8[9]);
-    const mv_f32x8 v6 = mv_add_f32x8(mv_mul_f32x8(v5, k_f32x8[7]), k_f32x8[8]);
-    const mv_f32x8 v7 = mv_add_f32x8(mv_mul_f32x8(v6, k_f32x8[4]), mv_add_f32x8(mv_mul_f32x8(v6, k_f32x8[5]), mv_add_f32x8(mv_mul_f32x8(v6, k_f32x8[6]), xv)));
-    const mv_f32x8 v9 = mv_mul_f32x8(v7, v7);
-    const mv_f32x8 v8 = mv_add_f32x8(v7, mv_mul_f32x8(mv_mul_f32x8(v9, v7), mv_add_f32x8(mv_mul_f32x8(v9, mv_add_f32x8(mv_mul_f32x8(v9, mv_add_f32x8(mv_mul_f32x8(v9, k_f32x8[0]), k_f32x8[1])), k_f32x8[2])), k_f32x8[3])));
-    v11 = mv_ofbits_u32x8(mv_xor_u32x8(mv_bits_f32x8(v8), mv_shl_u32x8(mv_bits_f32x8(v4), 31)));
+    // cos x = (-1)^k sin r with r = x - (2k - 1)*pi/2.
+    // v is about x/pi + 1/2; adding SH = 1.5*2^23 rounds it to k, kept in the low bits of t.
+    const mv_f32x8 v = mv_add_f32x8(mv_mul_f32x8(xv, k_f32x8[10]), k_f32x8[11]);
+    const mv_f32x8 t = mv_add_f32x8(v, k_f32x8[9]);
+    const mv_f32x8 kf_ = mv_sub_f32x8(t, k_f32x8[9]);
+
+    // mf = 2k - 1, the odd multiple of pi/2
+    const mv_f32x8 mf = mv_add_f32x8(mv_mul_f32x8(kf_, k_f32x8[7]), k_f32x8[8]);
+
+    // Cody-Waite reduction: r = x - mf*pi/2, with pi/2 split into three parts, each product
+    // exact, so a step rounds once
+    const mv_f32x8 r = mv_add_f32x8(mv_mul_f32x8(mf, k_f32x8[4]), mv_add_f32x8(mv_mul_f32x8(mf, k_f32x8[5]), mv_add_f32x8(mv_mul_f32x8(mf, k_f32x8[6]), xv)));
+
+    // sin r by an odd polynomial, then the sign (-1)^k from the low bit of t
+    // r + r*s*Q(s) with s = r*r: an odd polynomial.
+    const mv_f32x8 s = mv_mul_f32x8(r, r);
+    const mv_f32x8 y = mv_add_f32x8(r, mv_mul_f32x8(mv_mul_f32x8(s, r), mv_add_f32x8(mv_mul_f32x8(s, mv_add_f32x8(mv_mul_f32x8(s, mv_add_f32x8(mv_mul_f32x8(s, k_f32x8[0]), k_f32x8[1])), k_f32x8[2])), k_f32x8[3])));
+    v4 = mv_ofbits_u32x8(mv_xor_u32x8(mv_bits_f32x8(y), mv_shl_u32x8(mv_bits_f32x8(t), 31)));
   }
   if (mv_any_mx8(v2)) {
-    const mv_f32x8 v10 = mathri_cosf_nofma_x8(xv, v2);
-    v11 = mv_sel_f32x8(v0, v11, v10);
+    const mv_f32x8 v3 = mathri_cosf_nofma_x8(xv, v2);
+    v4 = mv_sel_f32x8(v0, v4, v3);
   }
-  return mv_out_f32x8(v11);
+  return mv_out_f32x8(v4);
 }
 #endif
 #endif
@@ -128,22 +157,32 @@ MATHRI_IMPL mathri_f32x16 mathri_impl_cosf_p4_x16(mathri_f32x16 x) {
   const mv_mx16 v0 = mv_ult_u32x16(mv_and_u32x16(mv_bits_f32x16(xv), k_u32x16[0]), k_u32x16[1]);
   const mv_mx16 v1 = v0;
   const mv_mx16 v2 = mv_not_mx16(v0);
-  mv_f32x16 v11 = mv_zero_f32x16();
+  mv_f32x16 v4 = mv_zero_f32x16();
   if (mv_any_mx16(v1)) {
-    const mv_f32x16 v3 = mv_add_f32x16(mv_mul_f32x16(xv, k_f32x16[10]), k_f32x16[11]);
-    const mv_f32x16 v4 = mv_add_f32x16(v3, k_f32x16[9]);
-    const mv_f32x16 v5 = mv_sub_f32x16(v4, k_f32x16[9]);
-    const mv_f32x16 v6 = mv_add_f32x16(mv_mul_f32x16(v5, k_f32x16[7]), k_f32x16[8]);
-    const mv_f32x16 v7 = mv_add_f32x16(mv_mul_f32x16(v6, k_f32x16[4]), mv_add_f32x16(mv_mul_f32x16(v6, k_f32x16[5]), mv_add_f32x16(mv_mul_f32x16(v6, k_f32x16[6]), xv)));
-    const mv_f32x16 v9 = mv_mul_f32x16(v7, v7);
-    const mv_f32x16 v8 = mv_add_f32x16(v7, mv_mul_f32x16(mv_mul_f32x16(v9, v7), mv_add_f32x16(mv_mul_f32x16(v9, mv_add_f32x16(mv_mul_f32x16(v9, mv_add_f32x16(mv_mul_f32x16(v9, k_f32x16[0]), k_f32x16[1])), k_f32x16[2])), k_f32x16[3])));
-    v11 = mv_ofbits_u32x16(mv_xor_u32x16(mv_bits_f32x16(v8), mv_shl_u32x16(mv_bits_f32x16(v4), 31)));
+    // cos x = (-1)^k sin r with r = x - (2k - 1)*pi/2.
+    // v is about x/pi + 1/2; adding SH = 1.5*2^23 rounds it to k, kept in the low bits of t.
+    const mv_f32x16 v = mv_add_f32x16(mv_mul_f32x16(xv, k_f32x16[10]), k_f32x16[11]);
+    const mv_f32x16 t = mv_add_f32x16(v, k_f32x16[9]);
+    const mv_f32x16 kf_ = mv_sub_f32x16(t, k_f32x16[9]);
+
+    // mf = 2k - 1, the odd multiple of pi/2
+    const mv_f32x16 mf = mv_add_f32x16(mv_mul_f32x16(kf_, k_f32x16[7]), k_f32x16[8]);
+
+    // Cody-Waite reduction: r = x - mf*pi/2, with pi/2 split into three parts, each product
+    // exact, so a step rounds once
+    const mv_f32x16 r = mv_add_f32x16(mv_mul_f32x16(mf, k_f32x16[4]), mv_add_f32x16(mv_mul_f32x16(mf, k_f32x16[5]), mv_add_f32x16(mv_mul_f32x16(mf, k_f32x16[6]), xv)));
+
+    // sin r by an odd polynomial, then the sign (-1)^k from the low bit of t
+    // r + r*s*Q(s) with s = r*r: an odd polynomial.
+    const mv_f32x16 s = mv_mul_f32x16(r, r);
+    const mv_f32x16 y = mv_add_f32x16(r, mv_mul_f32x16(mv_mul_f32x16(s, r), mv_add_f32x16(mv_mul_f32x16(s, mv_add_f32x16(mv_mul_f32x16(s, mv_add_f32x16(mv_mul_f32x16(s, k_f32x16[0]), k_f32x16[1])), k_f32x16[2])), k_f32x16[3])));
+    v4 = mv_ofbits_u32x16(mv_xor_u32x16(mv_bits_f32x16(y), mv_shl_u32x16(mv_bits_f32x16(t), 31)));
   }
   if (mv_any_mx16(v2)) {
-    const mv_f32x16 v10 = mathri_cosf_nofma_x16(xv, v2);
-    v11 = mv_sel_f32x16(v0, v11, v10);
+    const mv_f32x16 v3 = mathri_cosf_nofma_x16(xv, v2);
+    v4 = mv_sel_f32x16(v0, v4, v3);
   }
-  return mv_out_f32x16(v11);
+  return mv_out_f32x16(v4);
 }
 #endif
 #endif

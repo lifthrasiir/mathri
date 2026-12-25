@@ -79,36 +79,44 @@ theorem tpN_lt (w : ℕ) (hE : arcE w ≤ 1000) : tpN w < 2 ^ 63 := by
 
 /-- The tiny path on the word `xb`: to nearest (`z = false`) or toward zero (`z = true`). -/
 def gTiny (z : Bool) (xb : ℕ) : Gen ℕ := do
-  let c ← gCst
-  let d ← gDec c xb
-  let c52 ← Gen.emit (.const (ow (2 ^ 52)))
-  let mm ← Gen.emit (.sub d.2.2.1 c52)
-  let K1 ← Gen.emit (.sel d.2.1 d.2.2.1 mm)
-  let M2 ← Gen.emit (.add d.2.2.1 d.2.2.1)
-  let c2 ← Gen.emit (.const (ow 2))
-  let d2 ← Gen.emit (.xor d.2.1 c2)
-  let K ← Gen.emit (.sel d2 K1 M2)
-  let k0 ← Gen.emit (.and K c.1)
-  let k1 ← Gen.emit (.shr K 32)
-  let IP ← constLimbs tpIP 6
-  let P ← mulLimbs c.1 [k0, k1] IP
-  let Q ← gShr c P 5 29 2
-  let qh ← Gen.emit (.shl (Q.getD 1 0) 32)
-  let T0 ← Gen.emit (.add (Q.getD 0 0) qh)
-  let b ← Gen.emit (.shr T0 54)
-  let T ← Gen.emit (.shrv T0 b)
-  let nS ← Gen.emit (.shr T0 2)
-  let Eb ← Gen.emit (.add d.2.1 b)
-  let c3 ← Gen.emit (.const (ow 3))
-  let e3 ← Gen.emit (.sub Eb c3)
-  let s53 ← Gen.emit (.shl e3 53)
-  let nN ← Gen.emit (.add s53 T)
-  let lt ← Gen.emit (.ltu d.2.1 c3)
-  let n ← Gen.emit (.sel lt nS nN)
-  let cr ← Gen.emit (.const (ow (if z then 0 else 1)))
-  let n1 ← Gen.emit (.add n cr)
-  let r ← Gen.emit (.shr n1 1)
-  let sgs ← Gen.emit (.shl d.2.2.2.2 63)
+  let c ⇐ Gen.noted "\nx/pi for |x| < 2^-60, in integers: |x| = K * 2^e0, P = K * floor(2^192/pi)."
+    (gCst)
+  let d ⇐ gDec c xb
+  let c52 ⇐
+    Gen.noted "K: the significand (the fraction alone for a subnormal, 2*M for exponent field 2)."
+    (Gen.emit (.const (ow (2 ^ 52))))
+  let mm ⇐ Gen.emit (.sub d.2.2.1 c52)
+  let K1 ⇐ Gen.emit (.sel d.2.1 d.2.2.1 mm)
+  let M2 ⇐ Gen.emit (.add d.2.2.1 d.2.2.1)
+  let c2 ⇐ Gen.emit (.const (ow 2))
+  let d2 ⇐ Gen.emit (.xor d.2.1 c2)
+  let K ⇐ Gen.emit (.sel d2 K1 M2)
+  let k0 ⇐ Gen.emit (.and K c.1)
+  let k1 ⇐ Gen.emit (.shr K 32)
+  let IP ⇐ Gen.noted "\nT0 = floor(K * IP / 2^189), IP = floor(2^192/pi)."
+    (constLimbs tpIP 6)
+  let P ⇐ mulLimbs c.1 [k0, k1] IP
+  let Q ⇐ gShr c P 5 29 2
+  let qh ⇐ Gen.emit (.shl (Q.getD 1 0) 32)
+  let T0 ⇐ Gen.emit (.add (Q.getD 0 0) qh)
+  let b ⇐
+    Gen.noted
+      "\nn = cell of x/pi among doubles and midpoints; b = T0 >> 54 normalizes."
+    (Gen.emit (.shr T0 54))
+  let T ⇐ Gen.emit (.shrv T0 b)
+  let nS ⇐ Gen.emit (.shr T0 2)
+  let Eb ⇐ Gen.emit (.add d.2.1 b)
+  let c3 ⇐ Gen.emit (.const (ow 3))
+  let e3 ⇐ Gen.emit (.sub Eb c3)
+  let s53 ⇐ Gen.emit (.shl e3 53)
+  let nN ⇐ Gen.emit (.add s53 T)
+  let lt ⇐ Gen.emit (.ltu d.2.1 c3)
+  let n ⇐ Gen.emit (.sel lt nS nN)
+  let cr ⇐ Gen.noted "\nRound: (n + 1)/2 to nearest, n/2 toward zero; then the sign bit of x."
+    (Gen.emit (.const (ow (if z then 0 else 1))))
+  let n1 ⇐ Gen.emit (.add n cr)
+  let r ⇐ Gen.emit (.shr n1 1)
+  let sgs ⇐ Gen.emit (.shl d.2.2.2.2 63)
   Gen.emit (.add r sgs)
 
 private theorem bv_xor_two {E : ℕ} (hE : E < 2 ^ 11) :
@@ -245,7 +253,7 @@ theorem gTiny_spec (ρ₀ : Env Γ₀) (z : Bool) {xb w : ℕ} (hw : w < 2 ^ 64)
 
 /-- The tiny path on the input word `inp 0`. -/
 def gTinyX (z : Bool) : Gen ℕ := do
-  let x ← Gen.emit (.inp 0)
+  let x ⇐ Gen.emit (.inp 0)
   gTiny z x
 
 /-- The tiny path as MathriIR, on the word on top of the context. -/

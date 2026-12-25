@@ -26,14 +26,16 @@ def tier : A2Tier := ⟨T.dAt, 1 :: T.qT, T.ev_at, T.eT, 5⟩
 /-- The node `d` on `[D, C, k, q, …]`. -/
 def dIR {Γ : List Ty} : Exp (.f32 :: .f32 :: .f32 :: .f32 :: Γ) .f32 :=
   -- s: [s, D, C, k, q, …]
-  .let_ (.mul (v# 3) (v# 3))
+  .note (.rem "arctan(q) = q + q^3*P(q^2): P of degree 5 in s = q^2, by Estrin's scheme.") <|
+  .let_ "s" (.mul (v# 3) (v# 3))
   -- s2, s4: [s4, s2, s, D, C, k, q, …]
-  (.let_ (.mul (v# 0) (v# 0))
-  (.let_ (.mul (v# 0) (v# 0))
+  (.let_ "s2" (.mul (v# 0) (v# 0))
+  (.let_ "s4" (.mul (v# 0) (v# 0))
   -- P: [P, s4, s2, s, D, C, k, q, …]
-  (.let_ (.fma (v# 0) (.fma (v# 2) (.f32 w5) (.f32 w4))
+  (.let_ "P" (.fma (v# 0) (.fma (v# 2) (.f32 w5) (.f32 w4))
       (.fma (v# 1) (.fma (v# 2) (.f32 w3) (.f32 w2)) (.fma (v# 2) (.f32 w1) (.f32 w0))))
-  (.fma (.mul (v# 7) (.mul (v# 6) (v# 3))) (v# 0) (v# 4)))))
+  (.note (.rem "d = k*q^3*P + D, the small part of the result.")
+    (.fma (.mul (v# 7) (.mul (v# 6) (v# 3))) (v# 0) (v# 4))))))
 
 theorem dIR_eval {Γ : List Ty} (D C k q : Binary32) (ρ : Env Γ) :
     dIR.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons D (.cons C (.cons k (.cons q ρ)))) =

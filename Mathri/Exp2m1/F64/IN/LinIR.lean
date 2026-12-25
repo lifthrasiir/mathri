@@ -28,13 +28,16 @@ set_option maxRecDepth 20000
 
 /-- The body of `exp2m1_accurate_tiny`. -/
 def accTZIR : Exp [.u64] .f64 :=
-  .let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
-  (.ite (.ult (v# 0) (.word wT0)) (accTBr gT0Z)
+  .let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  (.note (.rem "0 < |x| < 2^-53: below 2^-1021 (subnormal result), below 2^-128, else by the") <|
+  .note (.rem "sign of x") <|
+    .ite (.ult (v# 0) (.word wT0)) (accTBr gT0Z)
     (.ite (.ult (v# 0) (.word wT1)) (accTBr gT1Z)
       (.ite (.ult (v# 1) (.word 0x8000000000000000#64)) (accTBr gT2PZ) (accTBr gT2NZ))))
 
 /-- The body of `exp2m1_accurate_small`: the program of the sign of `x`. -/
 def accSZIR : Exp [.u64] .f64 :=
+  .note (.rem "2^-53 <= |x| < 23/256: the series of e^|x*log 2|, one program per sign") <|
   .ite (.ult (v# 0) (.word 0x8000000000000000#64)) (emLinIR gE2SPZ [.u64]) (emLinIR gE2SNZ [.u64])
 
 set_option compiler.extract_closed false in

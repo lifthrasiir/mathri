@@ -406,12 +406,12 @@ variable {Γ₀ : List Ty}
 /-- One step of the binary search for `log₂`: if `cur ≥ 2^k`, shift it down by `k` and add `k`
 to `acc`. `zr` holds `0`. -/
 def gLogStep (zr k cur acc : ℕ) : Gen (ℕ × ℕ) := do
-  let x ← Gen.emit (.shr cur k)
-  let c ← Gen.emit (.ltu zr x)
-  let cur' ← Gen.emit (.sel c x cur)
-  let kw ← Gen.emit (.const (BitVec.ofNat 64 k))
-  let ka ← Gen.emit (.sel c kw zr)
-  let acc' ← Gen.emit (.add acc ka)
+  let x ⇐ Gen.emit (.shr cur k)
+  let c ⇐ Gen.emit (.ltu zr x)
+  let cur' ⇐ Gen.emit (.sel c x cur)
+  let kw ⇐ Gen.emit (.const (BitVec.ofNat 64 k))
+  let ka ⇐ Gen.emit (.sel c kw zr)
+  let acc' ⇐ Gen.emit (.add acc ka)
   return (cur', acc')
 
 private theorem gLogStep_spec (ρ₀ : Env Γ₀) {zr k cur acc : ℕ} {C A : BitVec 64} (hk : k ≤ 16)
@@ -459,11 +459,12 @@ private theorem gLogStep_spec (ρ₀ : Env Γ₀) {zr k cur acc : ℕ} {C A : Bi
 
 /-- `log₂` of a word in `[1, 2^32)`, by binary search. -/
 def gLog (zr cur : ℕ) : Gen ℕ := do
-  let o1 ← gLogStep zr 16 cur zr
-  let o2 ← gLogStep zr 8 o1.1 o1.2
-  let o3 ← gLogStep zr 4 o2.1 o2.2
-  let o4 ← gLogStep zr 2 o3.1 o3.2
-  let o5 ← gLogStep zr 1 o4.1 o4.2
+  let o1 ⇐ Gen.noted "log2 of the top limb, by binary search."
+      (gLogStep zr 16 cur zr)
+  let o2 ⇐ gLogStep zr 8 o1.1 o1.2
+  let o3 ⇐ gLogStep zr 4 o2.1 o2.2
+  let o4 ⇐ gLogStep zr 2 o3.1 o3.2
+  let o5 ⇐ gLogStep zr 1 o4.1 o4.2
   return o5.2
 
 theorem gLog_spec (ρ₀ : Env Γ₀) {zr cur : ℕ} {C : BitVec 64} (hC1 : 1 ≤ C.toNat) (hC2 : C.toNat < 2 ^ 32) :
@@ -521,62 +522,70 @@ theorem inc_val {a o : ℕ} (s : ℕ) (ha : a < 2) (ho : o < 2) :
 /-- The top of the output: from the 8 limbs of `N`, the jammed top 64 bits `M` of `N`, the word
 `log₂N - 64`, and the words `0` and `1`. -/
 def gTop (Nl : List ℕ) : Gen (ℕ × ℕ × ℕ × ℕ) := do
-  let mask ← Gen.emit (.const 0xffffffff)
-  let zr ← Gen.emit (.const 0)
-  let one ← Gen.emit (.const 1)
-  let x2 ← Gen.emit (.sel (Nl.getD 6 0) (Nl.getD 6 0) (Nl.getD 5 0))
-  let a2 ← Gen.emit (.sel (Nl.getD 7 0) (Nl.getD 7 0) x2)
-  let x1 ← Gen.emit (.sel (Nl.getD 6 0) (Nl.getD 5 0) (Nl.getD 4 0))
-  let a1 ← Gen.emit (.sel (Nl.getD 7 0) (Nl.getD 6 0) x1)
-  let x0 ← Gen.emit (.sel (Nl.getD 6 0) (Nl.getD 4 0) (Nl.getD 3 0))
-  let a0 ← Gen.emit (.sel (Nl.getD 7 0) (Nl.getD 5 0) x0)
-  let s1 ← Gen.emit (.or (Nl.getD 0 0) (Nl.getD 1 0))
-  let s5 ← Gen.emit (.or s1 (Nl.getD 2 0))
-  let s6 ← Gen.emit (.or s5 (Nl.getD 3 0))
-  let s7 ← Gen.emit (.or s6 (Nl.getD 4 0))
-  let y ← Gen.emit (.sel (Nl.getD 6 0) s6 s5)
-  let ls ← Gen.emit (.sel (Nl.getD 7 0) s7 y)
-  let c96 ← Gen.emit (.const 96)
-  let c128 ← Gen.emit (.const 128)
-  let c160 ← Gen.emit (.const 160)
-  let yb ← Gen.emit (.sel (Nl.getD 6 0) c128 c96)
-  let bw ← Gen.emit (.sel (Nl.getD 7 0) c160 yb)
-  let lg ← gLog zr a2
-  let k ← Gen.emit (.add lg one)
-  let W ← shrWin mask k [a0, a1, a2]
-  let c31 ← Gen.emit (.const 31)
-  let j ← Gen.emit (.sub c31 lg)
-  let m0 ← Gen.emit (.shlv a0 j)
-  let lowA ← Gen.emit (.and m0 mask)
-  let st ← Gen.emit (.or ls lowA)
-  let stb ← Gen.emit (.ltu zr st)
-  let hiW ← Gen.emit (.shl (W.getD 1 0) 32)
-  let m1 ← Gen.emit (.add (W.getD 0 0) hiW)
-  let M ← Gen.emit (.or m1 stb)
-  let e1 ← Gen.emit (.add bw lg)
+  let mask ⇐ Gen.emit (.const 0xffffffff)
+  let zr ⇐ Gen.emit (.const 0)
+  let one ⇐ Gen.emit (.const 1)
+  let x2 ⇐ Gen.noted "N (8 limbs, 2^162 <= N < 2^225): a2, a1, a0 are its top nonzero limb (7,6"
+      (Gen.noted "or 5) and the two below it."
+      (Gen.emit (.sel (Nl.getD 6 0) (Nl.getD 6 0) (Nl.getD 5 0))))
+  let a2 ⇐ Gen.emit (.sel (Nl.getD 7 0) (Nl.getD 7 0) x2)
+  let x1 ⇐ Gen.emit (.sel (Nl.getD 6 0) (Nl.getD 5 0) (Nl.getD 4 0))
+  let a1 ⇐ Gen.emit (.sel (Nl.getD 7 0) (Nl.getD 6 0) x1)
+  let x0 ⇐ Gen.emit (.sel (Nl.getD 6 0) (Nl.getD 4 0) (Nl.getD 3 0))
+  let a0 ⇐ Gen.emit (.sel (Nl.getD 7 0) (Nl.getD 5 0) x0)
+  let s1 ⇐ Gen.noted "ls: OR of all limbs below a0 (sticky bits)."
+      (Gen.emit (.or (Nl.getD 0 0) (Nl.getD 1 0)))
+  let s5 ⇐ Gen.emit (.or s1 (Nl.getD 2 0))
+  let s6 ⇐ Gen.emit (.or s5 (Nl.getD 3 0))
+  let s7 ⇐ Gen.emit (.or s6 (Nl.getD 4 0))
+  let y ⇐ Gen.emit (.sel (Nl.getD 6 0) s6 s5)
+  let ls ⇐ Gen.emit (.sel (Nl.getD 7 0) s7 y)
+  let c96 ⇐ Gen.noted "bw = 32*(index of a0): bit position of a0 in N."
+      (Gen.emit (.const 96))
+  let c128 ⇐ Gen.emit (.const 128)
+  let c160 ⇐ Gen.emit (.const 160)
+  let yb ⇐ Gen.emit (.sel (Nl.getD 6 0) c128 c96)
+  let bw ⇐ Gen.emit (.sel (Nl.getD 7 0) c160 yb)
+  let lg ⇐ Gen.noted "M = top 64 bits of N, its lowest bit set if anything below is nonzero."
+      (gLog zr a2)
+  let k ⇐ Gen.emit (.add lg one)
+  let W ⇐ shrWin mask k [a0, a1, a2]
+  let c31 ⇐ Gen.emit (.const 31)
+  let j ⇐ Gen.emit (.sub c31 lg)
+  let m0 ⇐ Gen.emit (.shlv a0 j)
+  let lowA ⇐ Gen.emit (.and m0 mask)
+  let st ⇐ Gen.emit (.or ls lowA)
+  let stb ⇐ Gen.emit (.ltu zr st)
+  let hiW ⇐ Gen.emit (.shl (W.getD 1 0) 32)
+  let m1 ⇐ Gen.emit (.add (W.getD 0 0) hiW)
+  let M ⇐ Gen.emit (.or m1 stb)
+  let e1 ⇐ Gen.noted "e1 = log2(N) - 64."
+      (Gen.emit (.add bw lg))
   return (M, e1, zr, one)
 
 /-- The output: from the 8 limbs of `N` and a word that is `1` for a negative result, the word of
 `±RN(N/2^224)`. -/
 def gFixOut (Nl : List ℕ) (sg : ℕ) : Gen ℕ := do
-  let o ← gTop Nl
-  let q ← Gen.emit (.shr o.1 11)
-  let g1 ← Gen.emit (.shr o.1 10)
-  let g ← Gen.emit (.and g1 o.2.2.2)
-  let c3ff ← Gen.emit (.const 0x3ff)
-  let lw ← Gen.emit (.and o.1 c3ff)
-  let sl ← Gen.emit (.ltu o.2.2.1 lw)
-  let od ← Gen.emit (.and q o.2.2.2)
-  let t1 ← Gen.emit (.or sl od)
-  let inc ← Gen.emit (.and g t1)
-  let H ← Gen.emit (.add q inc)
-  let c862 ← Gen.emit (.const 862)
-  let E ← Gen.emit (.add o.2.1 c862)
-  let es ← Gen.emit (.shl E 52)
-  let ss ← Gen.emit (.shl sg 63)
-  let b1 ← Gen.emit (.add ss es)
-  let bits ← Gen.emit (.add b1 H)
-  return bits
+  let o ⇐ gTop Nl
+  let q ⇐ Gen.noted "Round M to 53 bits, ties to even: q = M >> 11 plus the increment inc."
+      (Gen.emit (.shr o.1 11))
+  let g1 ⇐ Gen.emit (.shr o.1 10)
+  let g ⇐ Gen.emit (.and g1 o.2.2.2)
+  let c3ff ⇐ Gen.emit (.const 0x3ff)
+  let lw ⇐ Gen.emit (.and o.1 c3ff)
+  let sl ⇐ Gen.emit (.ltu o.2.2.1 lw)
+  let od ⇐ Gen.emit (.and q o.2.2.2)
+  let t1 ⇐ Gen.emit (.or sl od)
+  let inc ⇐ Gen.emit (.and g t1)
+  let H ⇐ Gen.emit (.add q inc)
+  let c862 ⇐ Gen.noted "Pack: the hidden bit of H adds 1 to the exponent field e1 + 862, so"
+      (Gen.noted "does a carry of the rounding; sg gives the sign."
+      (Gen.emit (.const 862)))
+  let E ⇐ Gen.emit (.add o.2.1 c862)
+  let es ⇐ Gen.emit (.shl E 52)
+  let ss ⇐ Gen.emit (.shl sg 63)
+  let b1 ⇐ Gen.emit (.add ss es)
+  Gen.emit (.add b1 H)
 
 theorem gTop_spec (ρ₀ : Env Γ₀) {Nl : List ℕ} {N : ℕ} (hl : Nl.length = 8)
     (hlo : 2 ^ 162 ≤ N) (hhi : N < 2 ^ 225) :

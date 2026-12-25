@@ -75,29 +75,33 @@ abbrev LgCtx : List Ty :=
 /-- The words of `x`, in front of the engine `B`. -/
 def lgCellG {t : Ty} (B : Exp LgCtx t) : Exp [.f64] t :=
   -- [w, x]; [ax, w, x]
-  .let_ (.bits64 (v# 0)) <|
-  .let_ (.and (v# 0) (.word 0x7fffffffffffffff#64)) <|
+  .note (.rem
+    "Words of x for the accurate path: |x|, r ~ 1/|x|, t = x - round(x) and the") <|
+  .note (.rem
+    "accurate logarithms lx of |x|, lt of |t|.") <|
+  .let_ "w" (.bits64 (v# 0)) <|
+  .let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64)) <|
   -- [a, ax, w, x]; [r, a, ax, w, x]
-  .let_ (.ofBits64 (v# 0)) <|
-  .let_ (.bits64 (.div64 (.f64 0x3ff0000000000000)
+  .let_ "a" (.ofBits64 (v# 0)) <|
+  .let_ "r" (.bits64 (.div64 (.f64 0x3ff0000000000000)
     (.ite (.ult (v# 1) (.word 0x3ff0000000000000#64)) (.f64 0x3ff0000000000000) (v# 0)))) <|
   -- [t, r, a, ax, w, x]; [tb, t, …]
-  .let_ (.sub64 (.sub64 (.add64 (v# 1) (.f64 0x4330000000000000)) (.f64 0x4330000000000000))
+  .let_ "t" (.sub64 (.sub64 (.add64 (v# 1) (.f64 0x4330000000000000)) (.f64 0x4330000000000000))
     (v# 1)) <|
-  .let_ (.bits64 (v# 0)) <|
+  .let_ "tb" (.bits64 (v# 0)) <|
   -- [wt, tb, t, r, a, ax, w, x]; [at, wt, tb, t, r, a, ax, w, x]
-  .let_ (.ite (.eq (.and (v# 0) (.word 0x7fffffffffffffff#64)) (.word 0x3fe0000000000000#64))
+  .let_ "wt" (.ite (.eq (.and (v# 0) (.word 0x7fffffffffffffff#64)) (.word 0x3fe0000000000000#64))
     (.word 0xbfe0000000000000#64) (v# 0)) <|
-  .let_ (.and (v# 0) (.word 0x7fffffffffffffff#64)) <|
+  .let_ "at" (.and (v# 0) (.word 0x7fffffffffffffff#64)) <|
   -- [lx, at, wt, tb, t, r, a, ax, w, x]; [lt, lx, at, wt, tb, t, r, a, ax, w, x]
-  .let_ (lgLxIR (v# 6)) <|
-  .let_ (lgLxIR (v# 1)) <|
+  .let_ "lx" (lgLxIR (v# 6)) <|
+  .let_ "" (lgLxIR (v# 1)) <|
   -- the five words `[lt, lx, wt, r, w]`
-  .let_ (v# 9) <|
-  .let_ (v# 7) <|
-  .let_ (v# 5) <|
-  .let_ (v# 4) <|
-  .let_ (v# 4) <|
+  .let_ "" (v# 9) <|
+  .let_ "" (v# 7) <|
+  .let_ "" (v# 5) <|
+  .let_ "" (v# 4) <|
+  .let_ "" (v# 4) <|
   B
 
 /-- The five words of `x` are the engine's. -/
@@ -136,18 +140,23 @@ theorem lgCellBody_eval (pool : Nat → Binary32) (x : Binary64)
 
 /-- The call of the accurate path. -/
 def lgCellCall {Γ : List Ty} (x : Exp Γ .f64) : Exp Γ LgOutTy :=
-  .call (ps := [.f64]) "lgamma_cell" .cold lgCellBody (.tcons x .tnil)
+  .call (ps := [.f64]) (params := ["x"]) "lgamma_cell" .cold lgCellBody (.tcons x .tnil)
 
 /-- The word of a cell rounded to nearest: `(n + 1)/2` with the sign. -/
 def lgCrAcc : Exp [.f64] .f64 :=
   -- [n, sg, x]
-  .unpack (lgCellCall (v# 0))
+  .note (.rem
+    "n is the cell of |log |Gamma(x)|| on the 54-bit grid, sg its sign:") <|
+  .note (.rem
+    "rounded to nearest, (n + 1)/2 with the sign.") <|
+  .unpack (names := ["sg", "n"]) (lgCellCall (v# 0))
     (.ofBits64 (.or (.shr (.iadd (v# 0) (.word 1#64)) 1) (.shl (v# 1) 63)))
 
 /-- The ends of a cell. -/
 def lgInAcc : Exp [.f64] (.tup [.f64, .f64]) :=
-  .unpack (lgCellCall (v# 0))
-    (.let_ (.shl (v# 1) 63) cellInIR)
+  .note (.rem "The ends of the cell n, with the sign sg.") <|
+  .unpack (names := ["sg", "n"]) (lgCellCall (v# 0))
+    (.let_ "sb" (.shl (v# 1) 63) cellInIR)
 
 /-- The value of `lgCrAcc`. -/
 noncomputable def lgCrAccM (x : Binary64) : Binary64 :=
@@ -184,10 +193,12 @@ def lgPreM {α : Type} (x : Binary64) (pole zero ovf inf nan main : α) : α :=
 
 /-- `lgPreM` as a program, context `[x]`; the branches in `[ax, ux, x]`. -/
 def lgPreIR {t : Ty} (pole zero ovf inf nan main : Exp [.u64, .u64, .f64] t) : Exp [.f64] t :=
-  .let_ (.bits64 (v# 0)) <|
-  .let_ (.and (v# 0) (.word 0x7fffffffffffffff#64)) <|
+  .note (.rem "Special cases first.") <|
+  .let_ "ux" (.bits64 (v# 0)) <|
+  .let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64)) <|
   .ite (.ult (v# 0) (.word 0x7ff0000000000000#64))
-    (.ite (.eq (v# 0) (.word 0#64)) pole
+    (.note (.rem "\nZero and the negative integers are poles, 1 and 2 give 0, huge x overflows.") <|
+     .ite (.eq (v# 0) (.word 0#64)) pole
       (.ite (.ult (.word 0x7fffffffffffffff#64) (v# 1))
         (.ite (.ite (.ult (v# 0) (.word 0x4330000000000000#64))
             (.eq (.and (.bits64 (.sub64 (.sub64
@@ -257,7 +268,7 @@ theorem lgPreIR_eval {t : Ty} (pole zero ovf inf nan main : Exp [.u64, .u64, .f6
 
 /-- The main path, in `[ax, ux, x]`. -/
 def lgCallMain {t : Ty} (name : String) (body : Exp [.f64] t) : Exp [.u64, .u64, .f64] t :=
-  .call (ps := [.f64]) name .dontCare body (.tcons (v# 2) .tnil)
+  .call (ps := [.f64]) (params := ["x"]) name .dontCare body (.tcons (v# 2) .tnil)
 
 /-- `lgamma_cr` (`nf`: without FMA). -/
 def lgCrProg (nf : Bool) : Exp [.f64] .f64 :=

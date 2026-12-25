@@ -143,14 +143,16 @@ abbrev SmCtx : List Ty := [.f64, .f64, .u64, .u64, .f64]
 /-- Ziv's test on a triple `(s, l, w)` of the small paths, with the accurate path on `ux`. -/
 def smZivIR (t : Exp SmCtx (.tup [.f64, .f64, .f64])) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) :
     Exp SmCtx .f64 :=
-  .unpack t
+  .unpack (names := ["s", "l", "w"]) t
   -- [w, l, s, zl, zh, ax, ux, x]
-  (.let_ (.add64 (v# 2) (.sub64 (v# 1) (v# 0)))
+  (.let_ "lb" (.add64 (v# 2) (.sub64 (v# 1) (v# 0)))
   -- [lb, w, l, s, zl, zh, ax, ux, x]
-  (.let_ (.add64 (v# 3) (.add64 (v# 2) (v# 1)))
+  (.let_ "ub" (.add64 (v# 3) (.add64 (v# 2) (v# 1)))
   -- [ub, lb, w, l, s, zl, zh, ax, ux, x]
-  (.ite (.ult (.word 0#64) (.xor (.bits64 (v# 1)) (.bits64 (v# 0))))
-    (.let_ (v# 8) (acc _))
+  (.note (.rem "Ziv test: lb = s + (l - w) and ub = s + (l + w) bound the result.") <|
+    .note (.rem "If they differ, the accurate path decides; otherwise return lb.") <|
+    .ite (.ult (.word 0#64) (.xor (.bits64 (v# 1)) (.bits64 (v# 0))))
+    (.let_ "" (v# 8) (acc _))
     (v# 1))))
 
 /-- `|a|` through the word. -/
@@ -167,7 +169,7 @@ def tinyTupIR : Exp SmCtx (.tup [.f64, .f64, .f64]) :=
 def polyTupIR (horIR : {Γ : List Ty} → Exp (.f64 :: Γ) .f64)
     (loIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .f64 :: Γ) .f64) :
     Exp SmCtx (.tup [.f64, .f64, .f64]) :=
-  .unpack (.let_ (v# 1) (emPolyIR horIR loIR))
+  .unpack (names := ["s", "l0", "w0"]) (.let_ "" (v# 1) (emPolyIR horIR loIR))
   -- [w0, l0, s, zl, zh, ax, ux, x]
   (.tcons (v# 2)
     (.tcons (.add64 (v# 1) (.add64 (v# 3) (.mul64 (v# 3) (v# 2))))
@@ -179,31 +181,41 @@ def smallIR (zloIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: Γ) .f64)
     (loIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .f64 :: Γ) .f64)
     (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) : Exp [.u64, .u64, .f64] .f64 :=
   -- zh: [zh, ax, ux, x]
-  .let_ (.mul64 (v# 2) (.f64 wL10H))
+  .note (.rem "Small arguments: z = x*log(10) as zh + zl, with zh = x*C1H") <|
+  .note (.rem "rounded and zl = (x*C1H - zh) + x*C1L, C1H + C1L = log(10).") <|
+  .let_ "zh" (.mul64 (v# 2) (.f64 wL10H))
   -- zl: [zl, zh, ax, ux, x]
-  (.let_ (.add64 (.let_ (v# 3) (.let_ (v# 1) zloIR)) (.mul64 (v# 3) (.f64 wL10L)))
-  (.ite (.ult (v# 2) (.word wT55)) (smZivIR tinyTupIR acc) (smZivIR (polyTupIR horIR loIR) acc)))
+  (.let_ "zl" (.add64 (.let_ "" (v# 3) (.let_ "" (v# 1) zloIR)) (.mul64 (v# 3) (.f64 wL10L)))
+  (.note (.rem "|x| < 2^-55: e^z - 1 = zh + zl + zh^2/2 is enough (tiny path).") <|
+    .note (.rem "Else the polynomial path of expm1 on zh, corrected by zl.") <|
+    .ite (.ult (v# 2) (.word wT55)) (smZivIR tinyTupIR acc) (smZivIR (polyTupIR horIR loIR) acc)))
 
 /-- The exp path's tuple `(s, l, w, K)` on `x` on top of the context (`Mathri.Expm1.emExpIR` with
 `300`). -/
 def expIR (kerIR : Ker64IR) {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f64, .f64, .f64, .u64]) :=
   -- [sb, fl, th, x]
-  .unpack kerIR
+  .unpack (names := ["th", "fl", "sb"]) kerIR
   -- K: [K, sb, fl, th, x]
-  (.let_ (.shl (.shr (v# 0) 12) 52)
+  (.note (.rem "\nExp path: 10^x = 2^ie * (th + fl), and 10^x - 1 = 2^ie * (th + fl -") <|
+    .note (.rem "2^-ie). K = ie*2^52 is the exponent as a word increment; m = 2^-ie.") <|
+    .let_ "K" (.shl (.shr (v# 0) 12) 52)
   -- m: [m, K, sb, fl, th, x]
-  (.let_ (.ofBits64 (.isub (.word 0x3ff0000000000000#64) (v# 0)))
+  (.let_ "m" (.ofBits64 (.isub (.word 0x3ff0000000000000#64) (v# 0)))
   -- ux: [ux, m, K, sb, fl, th, x]
-  (.let_ (.bits64 (v# 5))
+  (.let_ "ux" (.bits64 (v# 5))
   -- A: [A, ux, m, K, sb, fl, th, x]
-  (.let_ (.ite (.ult (.word 0x7fffffffffffffff#64) (v# 0)) (v# 1) (v# 5))
+  (.note (.rem "Order the subtraction A - B: th - m for x > 0 (m dropped from x") <|
+    .note (.rem "= 300 up), m - th for x < 0 (the sign is restored at the end).") <|
+    .let_ "A" (.ite (.ult (.word 0x7fffffffffffffff#64) (v# 0)) (v# 1) (v# 5))
   -- B: [B, A, ux, m, K, sb, fl, th, x]
-  (.let_ (.ite (.ult (.word 0x7fffffffffffffff#64) (v# 1)) (v# 6)
+  (.let_ "B" (.ite (.ult (.word 0x7fffffffffffffff#64) (v# 1)) (v# 6)
       (.ite (.ult (v# 1) (.word w300)) (v# 2) (.f64 0)))
   -- F: [F, B, A, ux, m, K, sb, fl, th, x]
-  (.let_ (.ite (.ult (.word 0x7fffffffffffffff#64) (v# 2)) (.neg64 (v# 6)) (v# 6))
+  (.let_ "F" (.ite (.ult (.word 0x7fffffffffffffff#64) (v# 2)) (.neg64 (v# 6)) (v# 6))
   -- s: [s, F, B, A, …]
-  (.let_ (.sub64 (v# 2) (v# 1))
+  (.note (.rem "s + l: s = A - B rounded, l = its rounding error plus the") <|
+    .note (.rem "low part of the kernel; w = width of the error bound.") <|
+    .let_ "s" (.sub64 (v# 2) (v# 1))
   (.tcons (v# 0)
     (.tcons (.add64 (.sub64 (.sub64 (v# 3) (v# 0)) (v# 2)) (v# 1))
       (.tcons (.mul64 (v# 3) (.f64 wK62))
@@ -213,39 +225,49 @@ def expIR (kerIR : Ker64IR) {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f64, .f64,
 def expCRIR (kerIR : Ker64IR) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) {Γ : List Ty} :
     Exp (.f64 :: Γ) .f64 :=
   -- [K, w, l, s, x, …]
-  .unpack (expIR kerIR)
+  .note (.rem "Ziv test on the exp path: lb = s + (l - w), ub = s + (l + w).") <|
+  .unpack (names := ["s", "l", "w", "K"]) (expIR kerIR)
   -- [lb, K, w, l, s, x, …]
-  (.let_ (.add64 (v# 3) (.sub64 (v# 2) (v# 1)))
+  (.let_ "lb" (.add64 (v# 3) (.sub64 (v# 2) (v# 1)))
   -- [ub, lb, K, w, l, s, x, …]
-  (.let_ (.add64 (v# 4) (.add64 (v# 3) (v# 2)))
+  (.let_ "ub" (.add64 (v# 4) (.add64 (v# 3) (v# 2)))
   (.ite (.ult (.word 0#64) (.xor (.bits64 (v# 1)) (.bits64 (v# 0))))
-    (.let_ (.bits64 (v# 6)) (acc _))
+    (.let_ "ux" (.bits64 (v# 6)) (acc _))
     -- [r, ub, lb, K, w, l, s, x, …]
-    (.let_ (.ofBits64 (.iadd (.bits64 (v# 1)) (v# 2)))
+    (.note (.rem "Both bounds round alike: add K to the exponent and restore the sign of x.") <|
+      .let_ "r" (.ofBits64 (.iadd (.bits64 (v# 1)) (v# 2)))
       (.ite (.ult (.bits64 (v# 7)) (.word 0x8000000000000000#64)) (v# 0) (.neg64 (v# 0)))))))
 
 /-- The whole program around the paths. -/
 def crIRG (small : Exp [.u64, .u64, .f64] .f64)
     (ex : Exp [.f64, .u64, .u64, .f64] .f64) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) :
     Exp [.f64] .f64 :=
-  .let_ (.bits64 (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  .note (.rem "exp10m1(x) = 10^x - 1, correctly rounded. Dispatch on") <|
+  .note (.rem "the word ux of x and on ax = ux without the sign bit.") <|
+  .let_ "ux" (.bits64 (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   -- [ax, ux, x]
-  (.ite (.ult (v# 0) (.word wT0))
+  (.note (.rem "\n|x| < 2^-480: x = +-0 returns x; otherwise the accurate path.") <|
+    .ite (.ult (v# 0) (.word wT0))
     (.ite (.eq (v# 0) (.word 0#64)) (v# 2)
       -- the result is subnormal below `2^-1022·log10 e`: underflow
-      (.let_ (.let_ (v# 1) (acc _)) (.flag .underflow (v# 0) (v# 0))))
-    (.ite (.ult (v# 0) (.word wXT)) small
+      (.let_ "y" (.let_ "" (v# 1) (acc _)) (.flag .underflow (v# 0) (v# 0))))
+    (.note (.rem "\n|x| < 27/1024: the small paths (tiny or polynomial).") <|
+      .ite (.ult (v# 0) (.word wXT)) small
       -- `|x|` below `0x1.041704c068efp4` first, so that the branch does not depend on the sign
-      (.ite (.ult (v# 0) (.word wALoN)) (.let_ (v# 2) ex)
-      (.ite (.ult (v# 1) (.word Exp10.wHiT64)) (.let_ (v# 2) ex)
-        (.ite (.ult (v# 1) (.word 0x8000000000000000#64))
+      (.note (.rem "\nThe exp path, up to the overflow threshold 1024*log10(2) for x > 0.") <|
+        .ite (.ult (v# 0) (.word wALoN)) (.let_ "" (v# 2) ex)
+      (.ite (.ult (v# 1) (.word Exp10.wHiT64)) (.let_ "" (v# 2) ex)
+        (.note (.rem "\nx at or above the overflow threshold, +inf, NaN.") <|
+          .ite (.ult (v# 1) (.word 0x8000000000000000#64))
           (.ite (.ult (v# 1) (.word 0x7ff0000000000001#64))
             -- `x·2^1016` overflows for a finite `x ≥ 308`, not for `+∞`
             (.flag .overflow (.mul64 (v# 2) (.f64 w2p1016))
               (.ofBits64 (.word 0x7ff0000000000000#64)))
             (.ofBits64 (.word 0x7ff8000000000000#64)))
-          (.ite (.ult (v# 1) (.word wLoN)) (.let_ (v# 2) ex)
+          (.note (.rem "\nNegative x: the exp path down to -0x1.041704c068efp4,") <|
+            .note (.rem "below it the result rounds to -1.") <|
+            .ite (.ult (v# 1) (.word wLoN)) (.let_ "" (v# 2) ex)
             -- `-1 + 2^-60` is inexact on a finite `x`, and rounds to `-1`
             (.ite (.ult (v# 1) (.word 0xfff0000000000000#64))
               (.add64 (.f64 0xbff0000000000000) (.opq64 (.f64 0x3c30000000000000)))

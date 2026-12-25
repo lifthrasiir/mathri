@@ -27,30 +27,34 @@ set_option exponentiation.threshold 2000
 
 /-- `q`, `j` and `P` from the 12 limbs of `V`. -/
 def gAsRed (D : L64AccData) (c : ℕ × ℕ × ℕ) (V : List ℕ) : Gen (ℕ × ℕ × List ℕ) := do
-  let L ← gLogW c V
-  let c372 ← Gen.emit (.const (ow 372))
-  let r ← Gen.emit (.sub L c372)
-  let N ← shrWin c.1 r (V.drop 10 ++ [c.2.2])
-  let hi ← Gen.emit (.shl (N.getD 1 0) 32)
-  let n ← Gen.emit (.add (N.getD 0 0) hi)
-  let c646 ← Gen.emit (.const (ow 646))
-  let e ← Gen.emit (.add L c646)
-  let es ← Gen.emit (.shl e 52)
-  let wv ← Gen.emit (.add n es)
-  let cR ← Gen.emit (.const (ow 7201068154180949))
-  let t ← Gen.emit (.add wv cR)
-  let q ← Gen.emit (.shr t 52)
-  let t45 ← Gen.emit (.shr t 45)
-  let c127 ← Gen.emit (.const (ow (2 ^ 7 - 1)))
-  let j ← Gen.emit (.and t45 c127)
-  let c1029 ← Gen.emit (.const (ow 1029))
-  let e5 ← Gen.emit (.sub c1029 q)
-  let pw ← gPow2 c e5 1
-  let Vs ← mulLimbs c.1 V pw
-  let c2 ← Gen.emit (.const (ow 2))
-  let b ← Gen.emit (.mul j c2)
-  let R ← tabLimbs (limbTab D.Rn 2 256) b 0 2
-  let P ← mulLimbs c.1 Vs R
+  let L ⇐ Gen.noted "Reduce v = V/2^376. wv = the top 53 bits of V with log2 V as a double's \
+      exponent,\nso that it reduces like the word of a double"
+      (gLogW c V)
+  let c372 ⇐ Gen.emit (.const (ow 372))
+  let r ⇐ Gen.emit (.sub L c372)
+  let N ⇐ shrWin c.1 r (V.drop 10 ++ [c.2.2])
+  let hi ⇐ Gen.emit (.shl (N.getD 1 0) 32)
+  let n ⇐ Gen.emit (.add (N.getD 0 0) hi)
+  let c646 ⇐ Gen.emit (.const (ow 646))
+  let e ⇐ Gen.emit (.add L c646)
+  let es ⇐ Gen.emit (.shl e 52)
+  let wv ⇐ Gen.emit (.add n es)
+  let cR ⇐ Gen.noted "\nq = k + 1024 is the exponent of the reduction and j the table interval of v"
+      (Gen.emit (.const (ow 7201068154180949)))
+  let t ⇐ Gen.emit (.add wv cR)
+  let q ⇐ Gen.emit (.shr t 52)
+  let t45 ⇐ Gen.emit (.shr t 45)
+  let c127 ⇐ Gen.emit (.const (ow (2 ^ 7 - 1)))
+  let j ⇐ Gen.emit (.and t45 c127)
+  let c1029 ⇐ Gen.noted "\nP = V*2^(1029 - q)*Rn[j] = (1 + w)*2^424, with a small w"
+      (Gen.emit (.const (ow 1029)))
+  let e5 ⇐ Gen.emit (.sub c1029 q)
+  let pw ⇐ gPow2 c e5 1
+  let Vs ⇐ mulLimbs c.1 V pw
+  let c2 ⇐ Gen.emit (.const (ow 2))
+  let b ⇐ Gen.emit (.mul j c2)
+  let R ⇐ tabLimbs "" (limbTab D.Rn 2 256) b 0 2
+  let P ⇐ mulLimbs c.1 Vs R
   return (q, j, P)
 
 /-- The pieces of `asWv`. -/

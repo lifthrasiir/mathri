@@ -56,11 +56,13 @@ def ncFM (m : Mode) (P : NFPoly) (W : CRWords) (x : Binary32) : Binary32 :=
 
 /-- `sinf` in any mode: no exceptions, the last rounding `rndBIR`. -/
 def nsIR (P : NFPoly) (W : CRWords) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffff#32))
+  .note (.rem "sinf without FMA, in any rounding mode.") <|
+  .let_ "ux" (.bits (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32))
     (.ite (.ult (v# 0) (.word 0x7f800000#32))
       (.ite (.lt (.abs (v# 2)) (.f32 0x39800000)) (.flag .underflow (v# 2) (v# 2))
-        (F32.rndBIR (.ite (.lt (.abs (v# 2)) (.f32 0x49800000))
+        (.note (.rem "Below 2^20 the fast reduction, else Payne-Hanek; then round to float.") <|
+        F32.rndBIR (.ite (.lt (.abs (v# 2)) (.f32 0x49800000))
           (fastIRK (fun _ => nsKIR P)) (slowIRK W true (fun _ => nsKIR P)))))
       (.flag .invalid (v# 2) (.ofBits (.word 0x7fc00000#32)))))
 
@@ -79,11 +81,13 @@ theorem nsFn_runM (m : Mode) (P : NFPoly) (W : CRWords) (name : String) (x : Bin
 
 /-- `cosf` in any mode: no exceptions, the last rounding `rndBIR`. -/
 def ncIR (P : NFPoly) (W : CRWords) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffff#32))
+  .note (.rem "cosf without FMA, in any rounding mode.") <|
+  .let_ "ux" (.bits (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32))
     (.ite (.ult (v# 0) (.word 0x7f800000#32))
       (.ite (.lt (.abs (v# 2)) (.f32 0x39800000)) (.f32 0x3f800000)
-        (F32.rndBIR (.ite (.lt (.abs (v# 2)) (.f32 0x49800000))
+        (.note (.rem "Below 2^20 the fast reduction, else Payne-Hanek; then round to float.") <|
+        F32.rndBIR (.ite (.lt (.abs (v# 2)) (.f32 0x49800000))
           (fastIRK (fun _ => ncKIR P)) (slowIRK W false (fun _ => ncKIR P)))))
       (.flag .invalid (v# 2) (.ofBits (.word 0x7fc00000#32)))))
 

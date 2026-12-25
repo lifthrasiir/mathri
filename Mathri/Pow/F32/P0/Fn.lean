@@ -60,6 +60,7 @@ def pqTail (w ll : Binary64) : Binary64 :=
 
 /-- The tail, with `w` on top of the context. -/
 def pqTailIR (ll : Exp L2Ctx .f64) : Exp L2Ctx .f64 :=
+  .note (.rem "log2|x| = ll + w*p(w), p a fitted cubic in w, evaluated with FMA.") <|
   .fma64 (v# 0) (.fma64 (.mul64 (v# 0) (v# 0)) (.fma64 (v# 0) (.f64 pqL4) (.f64 pqL3))
     (.fma64 (v# 0) (.f64 pqL2) (.f64 pqL1))) ll
 
@@ -87,7 +88,8 @@ def pqCoreF (sb : BitVec 64) (r : Binary64) : Binary64 :=
 /-- The core of the exponential, in a context `[sb, r, …]`. -/
 def pqCoreIR {Γ : List Ty} : Exp (.u64 :: .f64 :: Γ) .f64 :=
   -- te: [sb, r, …]
-  .let_ (.mul64 (.ofBits64 (.table Exp2.F32.Inst.W.T (.trunc (v# 0))))
+  .note (.rem "2^t = te*(1 + r*p(r)); te = 2^k * 2^(j/64) (table), k and j from the word sb.") <|
+  .let_ "te" (.mul64 (.ofBits64 (.table "" Exp2.F32.Inst.W.T (.trunc (v# 0))))
       (.ofBits64 (.iadd (.shl (.shr (v# 0) 6) 52) (.word wBias))))
   -- [te, sb, r, …]
   (.fma64 (.mul64 (v# 0) (v# 2)) (.fma64 (v# 2) (.fma64 (v# 2) (.f64 pqE3) (.f64 pqE2)) (.f64 pqE1))
@@ -115,24 +117,29 @@ def pqMag (ax : BitVec 32) (yd : Binary64) : BitVec 32 :=
 /-- The core, as the body of a function of `(ax, yd)` (context `[yd, ax]`). -/
 def pqMagIR : Exp [.f64, .u32] .u32 :=
   -- L: [yd, ax]
-  .let_ (.call (ps := [.f32, .u32]) "powf_q_log2" .hot pqLogIR
+  .note (.rem "Faithful |x|^y as binary32 bits: 2^(yd*log2|x|) with its special ranges.") <|
+  .let_ "L" (.call (ps := [.f32, .u32]) (params := ["x", "ux"]) "powf_q_log2" .hot pqLogIR
     (.tcons (.ofBits (v# 1)) (.tcons (v# 1) .tnil)))
   -- t: [L, yd, ax]
-  (.let_ (.mul64 (v# 1) (v# 0))
+  (.note (.rem "t = yd*log2|x|, the binary exponent of the result.") <|
+  .let_ "t" (.mul64 (v# 1) (v# 0))
   -- [t, L, yd, ax]
-  (.ite (.lt64 (v# 0) (.f64 wM151)) (.flag .underflow (.f32 1) (.word 0#32))
+  (.note (.rem "t < -151 rounds to zero; t >= 128 overflows.") <|
+  .ite (.lt64 (v# 0) (.f64 wM151)) (.flag .underflow (.f32 1) (.word 0#32))
     (.ite (.lt64 (v# 0) (.f64 w128))
       -- s: [t, …]; r: [s, t, …]; sb: [r, s, t, …]
-      (.let_ (.add64 (v# 0) (.f64 wSH))
-      (.let_ (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH)))
-      (.let_ (.bits64 (v# 1))
+      (.note (.rem "s = t + SH rounds t for the exp2 core; r = t - (s - SH) is what remains.") <|
+      .let_ "s" (.add64 (v# 0) (.f64 wSH))
+      (.let_ "r" (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH)))
+      (.let_ "sb" (.bits64 (v# 1))
       -- [sb, r, s, t, L, yd, ax]
       (.bits (.rnd pqCoreIR)))))
       (.flag .overflow (.f32 0x7f000000) (.word 0x7f800000#32)))))
 
 /-- The call of the core on `(ax, yd)`. -/
 def magQ {Γ : List Ty} (ax : Exp Γ .u32) (yd : Exp Γ .f64) : Exp Γ .u32 :=
-  .call (ps := [.u32, .f64]) "powf_q_core" .hot pqMagIR (.tcons ax (.tcons yd .tnil))
+  .call (ps := [.u32, .f64]) (params := ["ax", "yd"]) "powf_q_core" .hot pqMagIR
+    (.tcons ax (.tcons yd .tnil))
 
 private theorem pqMagIR_eval (yd : Binary64) (ax : BitVec 32) :
     pqMagIR.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons yd (.cons ax .nil)) =
@@ -193,20 +200,26 @@ def powrfQG (mag : BitVec 32 → Binary64 → BitVec 32) (x y : Binary32) : Bina
 def powfQIRG (slow : String) (mag : ∀ {Γ' : List Ty}, Exp Γ' .u32 → Exp Γ' .f64 → Exp Γ' .u32) :
     Exp [.f32, .f32] .f32 :=
   .ite (pqFastIR (.bits (v# 1)) (.and (.bits (v# 0)) (.word 0x7fffffff#32)))
-    (.ofBits (mag (.bits (v# 1)) (.ext (v# 0))))
-    (.call (ps := [.f32, .f32]) slow .cold (powfIR mag) (.tcons (v# 1) (.tcons (v# 0) .tnil)))
+    (.note (.rem "Fast path: x positive, finite, not 1; y finite, nonzero; no sign or specials.") <|
+      .ofBits (mag (.bits (v# 1)) (.ext (v# 0))))
+    (.call (ps := [.f32, .f32]) (params := ["x", "y"]) slow .cold (powfIR mag)
+      (.tcons (v# 1) (.tcons (v# 0) .tnil)))
 
 def pownfQIRG (slow : String) (mag : ∀ {Γ' : List Ty}, Exp Γ' .u32 → Exp Γ' .f64 → Exp Γ' .u32) :
     Exp [.u64, .f32] .f32 :=
   .ite (pqFastNIR (.bits (v# 1)))
-    (.ofBits (.ite (.eq (v# 0) (.word 0#64)) (.word 0x3f800000#32) (mag (.bits (v# 1)) (.cvt64 (v# 0)))))
-    (.call (ps := [.f32, .u64]) slow .cold (pownfIR mag) (.tcons (v# 1) (.tcons (v# 0) .tnil)))
+    (.note (.rem "Fast path: x positive and finite; n = 0 gives 1 by a select.") <|
+      .ofBits (.ite (.eq (v# 0) (.word 0#64)) (.word 0x3f800000#32) (mag (.bits (v# 1)) (.cvt64 (v# 0)))))
+    (.call (ps := [.f32, .u64]) (params := ["x", "n"]) slow .cold (pownfIR mag)
+      (.tcons (v# 1) (.tcons (v# 0) .tnil)))
 
 def powrfQIRG (slow : String) (mag : ∀ {Γ' : List Ty}, Exp Γ' .u32 → Exp Γ' .f64 → Exp Γ' .u32) :
     Exp [.f32, .f32] .f32 :=
   .ite (pqFastIR (.bits (v# 1)) (.and (.bits (v# 0)) (.word 0x7fffffff#32)))
-    (.ofBits (mag (.bits (v# 1)) (.ext (v# 0))))
-    (.call (ps := [.f32, .f32]) slow .cold (powrfIR mag) (.tcons (v# 1) (.tcons (v# 0) .tnil)))
+    (.note (.rem "Fast path: x positive, finite, not 1; y finite, nonzero.") <|
+      .ofBits (mag (.bits (v# 1)) (.ext (v# 0))))
+    (.call (ps := [.f32, .f32]) (params := ["x", "y"]) slow .cold (powrfIR mag)
+      (.tcons (v# 1) (.tcons (v# 0) .tnil)))
 
 def powfQIR (mag : ∀ {Γ' : List Ty}, Exp Γ' .u32 → Exp Γ' .f64 → Exp Γ' .u32) :
     Exp [.f32, .f32] .f32 := powfQIRG "powf_q_slow" mag
@@ -222,7 +235,8 @@ theorem powfQIRG_eval (slow : String) {mag : ∀ {Γ' : List Ty}, Exp Γ' .u32 �
     (powfQIRG slow mag).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons x .nil)) =
       powfQG magF x y := by
   have h := powfIR_eval hm x y
-  have hc : (Exp.call (ps := [.f32, .f32]) slow .cold (powfIR mag) (.tcons (v# 1) (.tcons (v# 0) .tnil))).evalP
+  have hc : (Exp.call (ps := [.f32, .f32]) (params := ["x", "y"]) slow .cold (powfIR mag)
+      (.tcons (v# 1) (.tcons (v# 0) .tnil))).evalP
       (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons x .nil)) =
       (powfIR mag).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons x .nil)) := rfl
   unfold powfQIRG
@@ -236,7 +250,8 @@ theorem pownfQIRG_eval (slow : String) {mag : ∀ {Γ' : List Ty}, Exp Γ' .u32 
     (pownfQIRG slow mag).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons n (.cons x .nil)) =
       pownfQG magF x n := by
   have h := pownfIR_eval hm x n
-  have hc : (Exp.call (ps := [.f32, .u64]) slow .cold (pownfIR mag) (.tcons (v# 1) (.tcons (v# 0) .tnil))).evalP
+  have hc : (Exp.call (ps := [.f32, .u64]) (params := ["x", "n"]) slow .cold (pownfIR mag)
+      (.tcons (v# 1) (.tcons (v# 0) .tnil))).evalP
       (fun w => ExecFloat.Binary.ofNatBits w) (.cons n (.cons x .nil)) =
       (pownfIR mag).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons n (.cons x .nil)) := rfl
   unfold pownfQIRG
@@ -249,7 +264,8 @@ theorem powrfQIRG_eval (slow : String) {mag : ∀ {Γ' : List Ty}, Exp Γ' .u32 
     (powrfQIRG slow mag).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons x .nil)) =
       powrfQG magF x y := by
   have h := powrfIR_eval hm x y
-  have hc : (Exp.call (ps := [.f32, .f32]) slow .cold (powrfIR mag) (.tcons (v# 1) (.tcons (v# 0) .tnil))).evalP
+  have hc : (Exp.call (ps := [.f32, .f32]) (params := ["x", "y"]) slow .cold (powrfIR mag)
+      (.tcons (v# 1) (.tcons (v# 0) .tnil))).evalP
       (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons x .nil)) =
       (powrfIR mag).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons x .nil)) := rfl
   unfold powrfQIRG

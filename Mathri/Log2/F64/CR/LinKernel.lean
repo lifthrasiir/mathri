@@ -70,11 +70,11 @@ def gHorL (mask one neg : ℕ) (a : List ℕ) : List ℕ → Gen (List ℕ)
   | [] => constLimbs 0 4
   | [c] => constLimbs c 4
   | c :: c' :: cs => do
-      let h ← gHorL mask one neg a (c' :: cs)
-      let m ← gMul4 mask a h
-      let k ← constLimbs c 4
-      let s ← addRow mask none k m
-      let t ← subLimbs mask one k m
+      let h ⇐ gHorL mask one neg a (c' :: cs)
+      let m ⇐ gMul4 mask a h
+      let k ⇐ constLimbs c 4
+      let s ⇐ addRow mask none k m
+      let t ⇐ subLimbs mask one k m
       selLimbs neg (s.take 4) (t.take 4)
 
 /-- The value of one step of `gHorL`. -/
@@ -181,22 +181,28 @@ theorem bnd_S2 {M : ℕ} (hM : M < 2 ^ 249) : 2049 * 2 ^ 256 + M < 2 ^ (32 * 9) 
 
 /-- `S1` and `S2` of `l64AccKer` from the words of `k + 2048`, `j` and `Z`, each in 9 limbs. -/
 def gKer (D : L64AccData) (Kw j Z : ℕ) : Gen (List ℕ × List ℕ × ℕ × ℕ) := do
-  let mask ← Gen.emit (.const 0xffffffff)
-  let one ← Gen.emit (.const 1)
-  let w ← gW mask one D.Rn j Z
-  let H ← gHorL mask one w.2 w.1 D.C
-  let aq ← mulLimbs mask w.1 H
-  let M ← addRow mask none aq aq
-  let c9 ← Gen.emit (.const (ow 9))
-  let b ← Gen.emit (.mul j c9)
-  let L ← tabLimbs (limbTab D.Lam 9 2048) b 0 9
-  let zr ← Gen.emit (.const 0)
-  let X ← addRow mask none L (List.replicate 8 zr ++ [Kw])
-  let Mp ← selLimbs w.2 (List.replicate 9 zr) (M.take 9)
-  let Mn ← selLimbs w.2 (M.take 9) (List.replicate 9 zr)
-  let S1 ← addRow mask none (X.take 9) Mp
-  let C ← constLimbs (2049 * 2 ^ 256) 9
-  let S2 ← addRow mask none C Mn
+  let mask ⇐ Gen.emit (.const 0xffffffff)
+  let one ⇐ Gen.emit (.const 1)
+  let w ⇐ gW mask one D.Rn j Z
+  let H ⇐ Gen.noted "\nHorner's scheme: H = log2(1 + w) / w *"
+      <| Gen.noted "2^127, both signs computed, then selected."
+      (gHorL mask one w.2 w.1 D.C)
+  let aq ⇐ Gen.noted "M = 2 * a * H = |log2(1 + w)| * 2^256."
+      (mulLimbs mask w.1 H)
+  let M ⇐ addRow mask none aq aq
+  let c9 ⇐ Gen.noted "\nlog2(x) = (S1 - S2) / 2^256, with Lam[j] = (1 - log2(R[j])) * 2^256:"
+      <| Gen.noted "S1 = K * 2^256 + Lam[j], plus M if w >= 0; S2 = 2049 * 2^256, plus M"
+      <| Gen.noted "if w < 0."
+      (Gen.emit (.const (ow 9)))
+  let b ⇐ Gen.emit (.mul j c9)
+  let L ⇐ tabLimbs "" (limbTab D.Lam 9 2048) b 0 9
+  let zr ⇐ Gen.emit (.const 0)
+  let X ⇐ addRow mask none L (List.replicate 8 zr ++ [Kw])
+  let Mp ⇐ selLimbs w.2 (List.replicate 9 zr) (M.take 9)
+  let Mn ⇐ selLimbs w.2 (M.take 9) (List.replicate 9 zr)
+  let S1 ⇐ addRow mask none (X.take 9) Mp
+  let C ⇐ constLimbs (2049 * 2 ^ 256) 9
+  let S2 ⇐ addRow mask none C Mn
   return (S1.take 9, S2.take 9, mask, one)
 
 /-- `S1` and `S2` of `l64AccKer`, from the outputs of the reduction. -/

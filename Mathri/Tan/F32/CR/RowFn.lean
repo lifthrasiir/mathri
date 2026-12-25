@@ -49,10 +49,14 @@ def tnFn (g : Binary32 → Binary32) (x : Binary32) : Binary32 := if inRange x t
 
 /-- The program in round-to-nearest. -/
 def tnIR (g : Fn1) (cold : String) : Exp [.f32] .f32 :=
+  .note (.rem "Fast path for 2^-12 <= |x| < 2^10, round-to-nearest only. Everything else runs") <|
+  .note (.rem "the general program.") <|
   .ite (.expect (inRangeIR (v# 0)) true)
-    (.let_ (.fma (v# 0) (.f32 0x3ea2f983) (.f32 0x47c00000))
-    (.let_ (redIR 0x47c00000)
-    (.let_ (.shl (.and (.bits (v# 1)) (.word 127#32)) 2)
+    (.note (.rem "x = pi*(k/128 + r), k the low bits of kf = x*(1/pi) + 1.5*2^16.") <|
+     .let_ "kf" (.fma (v# 0) (.f32 0x3ea2f983) (.f32 0x47c00000))
+    (.let_ "r" (redIR 0x47c00000)
+    (.note (.rem "i4 = 4*(k mod 128): first table entry of the row (4 coefficients per row).") <|
+     .let_ "i4" (.shl (.and (.bits (v# 1)) (.word 127#32)) 2)
     (.rnd ktanIR))))
     (g.cold cold (v# 0))
 
@@ -130,9 +134,9 @@ private theorem budget {C T W T1 C1 X δ d e : ℝ} (hC : 1 / 2 ^ 32 ≤ C) (hT0
   linarith only [he, hT1, hd1, h4, hXW', hT0, hW0]
 
 /-- **The value before the last rounding.** -/
-private theorem tnF_val {x : Binary32} (h : inRange x = true) :
-    ∃ v : ℝ, F32.Fin32 (tnF x) ∧ F32.val (tnF x) = Model.roundAt F32.fmt v ∧
-      |v - Real.tan (F32.val x)| ≤ tnB (F32.val x) := by
+theorem ktan_tn {x : Binary32} (h : inRange x = true) :
+    Fin64 (ktan (tnI x) (redR 0x47c00000 x)) ∧
+      |val (ktan (tnI x) (redR 0x47c00000 x)) - Real.tan (F32.val x)| ≤ tnB (F32.val x) := by
   obtain ⟨hx, hlo, hhi⟩ := inRange_spec h
   obtain ⟨hC, vC⟩ : F32.Fin32 (ExecFloat.Binary.ofNatBits 0x47c00000 : Binary32) ∧
       F32.val (ExecFloat.Binary.ofNatBits 0x47c00000 : Binary32) =
@@ -232,21 +236,44 @@ private theorem tnF_val {x : Binary32} (h : inRange x = true) :
     (by rw [eC1]; linarith only [m1, hc32]) (by rw [eT1]; exact hT1)
   rw [eT1, eC1] at ke
   have hb := budget hc32 hT0 rfl hWC hlo hhi hδ m1 m2 (by linarith only [t1]) ke
-  have hfin : |val (ktan (tnI x) (redR 0x47c00000 x)) - Real.tan X| ≤ tnB X :=
-    (abs_sub_le _ _ _).trans hb
+  exact ⟨kf, (abs_sub_le _ _ _).trans hb⟩
+
+/-- The error against `|tan x|`, which is between `2^-32` and `2^32`. -/
+theorem tnB_rel {x : Binary32} (h : inRange x = true) :
+    1 / 2 ^ 32 ≤ |Real.tan (F32.val x)| ∧ |Real.tan (F32.val x)| ≤ 2 ^ 32 ∧
+      tnB (F32.val x) ≤ 1 / 2 ^ 34 * |Real.tan (F32.val x)| := by
+  obtain ⟨hx, hlo, hhi⟩ := inRange_spec h
+  obtain ⟨-, l2, l3⟩ := f32_sincos_lower (F32.onGrid_val hx) (by norm_num; exact hlo)
+    (hhi.trans (by norm_num))
+  set X := F32.val x
+  have hc0 : 0 < |Real.cos X| := lt_of_lt_of_le (by positivity) l2
+  have hTs : |Real.sin X| = |Real.tan X| * |Real.cos X| := by
+    rw [← abs_mul, Real.tan_mul_cos (abs_pos.1 hc0)]
+  have hT0 := abs_nonneg (Real.tan X)
+  have b : 1 / 2 ^ 32 ≤ |Real.sin X| :=
+    l3.trans (mul_le_of_le_one_right (abs_nonneg _) (Real.abs_cos_le_one _))
+  have c : 1 / 2 ^ 32 * |Real.tan X| ≤ |Real.sin X| := by
+    rw [hTs, mul_comm |Real.tan X|]; exact mul_le_mul_of_nonneg_right l2 hT0
+  refine ⟨b.trans (by rw [hTs]; exact mul_le_of_le_one_right hT0 (Real.abs_cos_le_one _)),
+    by linarith only [c, Real.abs_sin_le_one X], ?_⟩
+  unfold tnB
+  have a : |X| / 2 ^ 80 * (1 + |Real.tan X|) / |Real.cos X| ≤ 1 / 2 ^ 36 * |Real.tan X| := by
+    rw [div_le_iff₀ hc0, mul_assoc (1 / 2 ^ 36 : ℝ), ← hTs]
+    have d := mul_le_mul_of_nonneg_right hhi.le (by positivity : 0 ≤ 1 + |Real.tan X|)
+    linarith only [b, c, d]
+  linarith only [a, hT0]
+
+private theorem tnF_val {x : Binary32} (h : inRange x = true) :
+    ∃ v : ℝ, F32.Fin32 (tnF x) ∧ F32.val (tnF x) = Model.roundAt F32.fmt v ∧
+      |v - Real.tan (F32.val x)| ≤ tnB (F32.val x) := by
+  obtain ⟨kf, hb⟩ := ktan_tn h
+  obtain ⟨-, hT, hB⟩ := tnB_rel h
   have hv : |val (ktan (tnI x) (redR 0x47c00000 x))| ≤ 2 ^ (127 : ℤ) := by
-    have a := abs_sub_abs_le_abs_sub (val (ktan (tnI x) (redR 0x47c00000 x))) (Real.tan X)
-    have b : tnB X ≤ 2 ^ 20 := by
-      unfold tnB
-      have c : |X| / 2 ^ 80 * (1 + |Real.tan X|) / |Real.cos X| ≤ 1 := by
-        rw [div_le_iff₀ hc0]
-        have d := mul_le_mul hhi.le hT32 hT0 (by norm_num)
-        linarith only [d, hhi, hc32]
-      linarith only [c, hT32]
+    have a := abs_sub_abs_le_abs_sub (val (ktan (tnI x) (redR 0x47c00000 x))) (Real.tan (F32.val x))
     rw [show (2 : ℝ) ^ (127 : ℤ) = 2 ^ (127 : ℕ) by norm_num]
-    linarith only [a, b, hfin, hT32]
+    linarith only [a, hb, hB, hT]
   obtain ⟨f, v⟩ := rnd_spec kf hv
-  exact ⟨_, f, v, hfin⟩
+  exact ⟨_, f, v, hb⟩
 
 /-! ## The hard cases -/
 

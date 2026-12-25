@@ -57,33 +57,40 @@ noncomputable def genF (dF : Binary32 → Binary32 → Binary32 → Binary32 →
 def genIR (dIR : ∀ {Γ : List Ty}, Exp (.f32 :: .f32 :: .f32 :: .f32 :: Γ) .f32) {Γ : List Ty} :
     Exp (.u32 :: .u32 :: .u32 :: Γ) .u32 :=
   -- [inv, ux, ax, ay]
-  .let_ (.ult (v# 1) (v# 2))
+  .note (.rem "atan2f _pN, general case (both finite, nonzero), all in binary32: q = a/b with") <|
+  .note (.rem "a <= b the magnitudes |x|, |y|. inv: |y| > |x|.") <|
+  .let_ "inv" (.ult (v# 1) (v# 2))
   -- [a, inv, ux, ax, ay]
-  (.let_ (.ofBits (.ite (v# 0) (v# 2) (v# 3)))
+  (.let_ "a" (.ofBits (.ite (v# 0) (v# 2) (v# 3)))
   -- [b, a, inv, ux, ax, ay]
-  (.let_ (.ofBits (.ite (v# 1) (v# 4) (v# 3)))
+  (.let_ "b" (.ofBits (.ite (v# 1) (v# 4) (v# 3)))
   -- [q, b, a, inv, ux, ax, ay]
-  (.let_ (.div (v# 1) (v# 0))
+  (.let_ "q" (.div (v# 1) (v# 0))
   -- [xpos, q, b, a, inv, ux, …]
-  (.let_ (.ult (v# 4) (.word 0x80000000#32))
+  (.let_ "xpos" (.ult (v# 4) (.word 0x80000000#32))
   -- [tiny, xpos, q, b, a, inv, …]
-  (.let_ (.ult (.ite (v# 0)
+  (.note (.rem "tiny: x > 0, |y| <= |x| and |q| < 2^-12: the result is q itself.") <|
+  .let_ "tiny" (.ult (.ite (v# 0)
       (.ite (v# 4) (.word 0xffffffff#32) (.and (.bits (v# 1)) (.word 0x7fffffff#32)))
       (.word 0xffffffff#32))
     (.word 0x39800000#32))
   -- [q, tiny, xpos, q, b, a, inv, …]
-  (.let_ (v# 2)
+  (.let_ "q" (v# 2)
   -- [k, q, tiny, xpos, q, b, a, inv, …]
-  (.let_ (.ite (v# 2) (.ite (v# 6) (.f32 wMOne32) (.f32 wOne32))
+  (.note (.rem "\nThe angle is C + k*arctan q: (k, C) = (1, 0), (-1, pi/2), (-1, pi), (1, pi/2)") <|
+   .note (.rem "by x > 0 and inv, C = C + D in two words. Constants are selected, not") <|
+   .note (.rem "branched.") <|
+  .let_ "k" (.ite (v# 2) (.ite (v# 6) (.f32 wMOne32) (.f32 wOne32))
     (.ite (v# 6) (.f32 wOne32) (.f32 wMOne32)))
   -- [C, k, q, tiny, xpos, q, b, a, inv, …]
-  (.let_ (.ite (v# 7) (.f32 wPI2h) (.ite (v# 3) (.f32 wZero32) (.f32 wPIh)))
+  (.let_ "C" (.ite (v# 7) (.f32 wPI2h) (.ite (v# 3) (.f32 wZero32) (.f32 wPIh)))
   -- [D, C, k, q, tiny, xpos, q, b, a, inv, …]
-  (.let_ (.ite (v# 8) (.f32 wPI2l) (.ite (v# 4) (.f32 wZero32) (.f32 wPIl)))
+  (.let_ "D" (.ite (v# 8) (.f32 wPI2l) (.ite (v# 4) (.f32 wZero32) (.f32 wPIl)))
   -- [d, D, C, k, q, tiny, …]
-  (.let_ dIR
+  (.let_ "d" dIR
   -- [r, d, D, C, k, q, tiny, …]
-  (.let_ (.add (.fma (v# 3) (v# 4) (v# 2)) (v# 0))
+  (.note (.rem "r = fma(k, q, C) + d, d the correction from the tier's polynomial.") <|
+  .let_ "r" (.add (.fma (v# 3) (v# 4) (v# 2)) (v# 0))
   (.and (.bits (.ite (v# 6) (v# 5) (v# 0))) (.word 0x7fffffff#32)))))))))))))
 
 theorem genIR_eval (pool : Nat → Binary32) (hpool : ∀ w, pool w = ExecFloat.Binary.ofNatBits w)

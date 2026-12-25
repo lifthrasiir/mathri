@@ -30,53 +30,71 @@ def abs64IR {Γ : List Ty} (a : Exp Γ .f64) : Exp Γ .f64 :=
 /-- `logM`, with `v` in `v# 0`. -/
 def logIR (W : CPWords) : Exp [.f64] .f64 :=
   -- [w, v]
-  .let_ (.ite (.lt64 (v# 0) (.f64 wLOne)) (.div64 (.f64 wLOne) (v# 0)) (v# 0)) <|
+  .note (.rem
+    "Natural log of v > 0: take w = max(v, 1/v), bring it into [2, 2^128], use the") <|
+  .note (.rem
+    "table logarithm of w - 1, then undo the scalings.") <|
+  .let_ "w" (.ite (.lt64 (v# 0) (.f64 wLOne)) (.div64 (.f64 wLOne) (v# 0)) (v# 0)) <|
   -- [w2, w, v]
-  .let_ (.ite (.lt64 (.f64 wP128) (v# 0)) (.mul64 (v# 0) (.f64 wM64)) (v# 0)) <|
+  .let_ "w2" (.ite (.lt64 (.f64 wP128) (v# 0)) (.mul64 (v# 0) (.f64 wM64)) (v# 0)) <|
   -- [w3, w2, w, v]
-  .let_ (.ite (.lt64 (v# 0) (.f64 wLTwo)) (.add64 (v# 0) (v# 0)) (v# 0)) <|
+  .let_ "w3" (.ite (.lt64 (v# 0) (.f64 wLTwo)) (.add64 (v# 0) (v# 0)) (v# 0)) <|
   -- [r, w3, w2, w, v]
-  .let_ (.let_ (.sub64 (v# 0) (.f64 wLOne)) (cpLogIR W)) <|
+  .let_ "r" (.let_ "u" (.sub64 (v# 0) (.f64 wLOne)) (cpLogIR W)) <|
   -- [t, r, w3, w2, w, v]
-  .let_ (.ite (.lt64 (.f64 wP128) (v# 3)) (.add64 (v# 0) (.f64 w64Ln2))
+  .let_ "t" (.ite (.lt64 (.f64 wP128) (v# 3)) (.add64 (v# 0) (.f64 w64Ln2))
     (.ite (.lt64 (v# 2) (.f64 wLTwo)) (.sub64 (v# 0) (.f64 wLn2)) (v# 0))) <|
   .ite (.lt64 (v# 5) (.f64 wLOne)) (.neg64 (v# 0)) (v# 0)
 
 /-- A call of the logarithm. -/
 def logCall {Γ : List Ty} (W : CPWords) (a : Exp Γ .f64) : Exp Γ .f64 :=
-  .call (ps := [.f64]) "lgammaf_log" .dontCare (logIR W) (.tcons a .tnil)
+  .call (ps := [.f64]) (params := ["v"]) "lgammaf_log" .dontCare (logIR W) (.tcons a .tnil)
 
 /-- `stirM`, with `y` in `v# 0`. -/
 def stirIR (W : CPWords) : Exp [.f64] .f64 :=
+  .note (.rem
+    "Stirling: log Gamma(y) = (y - 1/2) (log y - 1) + (log(2 pi) - 1)/2 + series in 1/y.") <|
   .add64 (.mul64 (.sub64 (v# 0) (.f64 wHalf64)) (.sub64 (logCall W (v# 0)) (.f64 wLOne)))
-    (.add64 (.f64 wC0) (.let_ (.div64 (.f64 wLOne) (v# 0))
+    (.add64 (.f64 wC0) (.let_ "iy" (.div64 (.f64 wLOne) (v# 0))
       (.mul64 (v# 0) (hornerIR (.mul64 (v# 0) (v# 0)) stirWs))))
 
 /-- A call of Stirling's series. -/
 def stirCall {Γ : List Ty} (W : CPWords) (a : Exp Γ .f64) : Exp Γ .f64 :=
-  .call (ps := [.f64]) "lgammaf_stirling" .dontCare (stirIR W) (.tcons a .tnil)
+  .call (ps := [.f64]) (params := ["y"]) "lgammaf_stirling" .dontCare (stirIR W) (.tcons a .tnil)
 
 /-- A call of the general path of `tgammaf`'s kernel. -/
 def genCall {Γ : List Ty} (TW : TgWords) (a : Exp Γ .f64) : Exp Γ .f64 :=
-  .call (ps := [.f64]) "lgammaf_gamma" .dontCare (genIR (Γ := []) TW) (.tcons a .tnil)
+  .call (ps := [.f64]) (params := ["z"]) "lgammaf_gamma" .dontCare (genIR (Γ := []) TW) (.tcons a
+      .tnil)
 
 /-- The kernel's path, in the context `[z, ax, ux, …]`. -/
 def lkerIR {Γ : List Ty} (W : CPWords) (TW : TgWords) : Exp (.f64 :: .u32 :: .u32 :: Γ) .f64 :=
+  .note (.rem "log |Gamma(z)| from the kernel of tgamma (its tiny path near 0).") <|
   logCall W (abs64IR (.ite (.ult (v# 1) (.word (BitVec.ofNat 32 Tgamma.wSmall)))
     (tinyIR (Γ := .u32 :: .u32 :: Γ)) (genCall TW (v# 0))))
 
 /-- The reflection, in the context `[z, …]`. -/
 def reflIR {Γ : List Ty} (W : CPWords) (TW : TgWords) : Exp (.f64 :: Γ) .f64 :=
   -- [a, z]
-  .let_ (.neg64 (v# 0)) <|
+  .note (.rem
+    "\nReflection for z < -42.5, with a = -z and f its distance to an integer:") <|
+  .note (.rem
+    "log |Gamma(z)| = log(Gamma(f) * Gamma(1 - f)) - log Gamma(1 - z).") <|
+  .let_ "a" (.neg64 (v# 0)) <|
   -- [f, a, z]
-  .let_ (abs64IR (.sub64 (v# 0) (.sub64 (.add64 (v# 0) (.f64 Tgamma.wSH)) (.f64 Tgamma.wSH)))) <|
+  .let_ "f" (abs64IR (.sub64 (v# 0) (.sub64 (.add64 (v# 0) (.f64 Tgamma.wSH)) (.f64 Tgamma.wSH)))) <|
   .sub64 (logCall W (.mul64 (genCall TW (v# 0)) (genCall TW (.sub64 (.f64 wLOne) (v# 0)))))
     (stirCall W (.sub64 (.f64 wLOne) (v# 2)))
 
 /-- The binary64 to round, in the context `[ax, ux, …]`. -/
 def coreIR {Γ : List Ty} (W : CPWords) (TW : TgWords) : Exp (.u32 :: .u32 :: Γ) .f64 :=
-  .let_ (.ext (.ofBits (v# 1))) <|
+  .note (.rem
+    "\nx > 0: kernel up to about 36, Stirling beyond, a constant from x0 = 0x1.895f1cp121") <|
+  .note (.rem
+    "(overflow).") <|
+  .note (.rem
+    "x < 0: the reflection below -42.5, else the kernel.") <|
+  .let_ "z" (.ext (.ofBits (v# 1))) <|
   .ite (.ult (v# 2) (.word 0x80000000#32))
     (.ite (.ult (v# 1) (.word (BitVec.ofNat 32 Tgamma.wXHI))) (lkerIR W TW)
       (.ite (.ult (v# 1) (.word (BitVec.ofNat 32 wX0))) (stirCall W (v# 0))
@@ -90,12 +108,17 @@ def isOvfIR {Γ : List Ty} : Exp (.u32 :: .u32 :: Γ) .bool :=
 
 /-- `mathri_lgammaf_p0`'s rounded result, in the context `[ax, ux, …]`. -/
 def coreP0IR {Γ : List Ty} (W : CPWords) (TW : TgWords) : Exp (.u32 :: .u32 :: Γ) .f32 :=
+  .note (.rem "Round the binary64 result on its bits; the overflow constant converts normally.") <|
   .ite isOvfIR (.rnd (coreIR W TW)) (F32.rndBIR (coreIR W TW))
 
 /-- `endsF` around `body`, in the context `[ux, …]`, with Annex F's flag divide-by-zero at the
 poles (`±0` and the negative integers). The test for a pole precedes `body`, which would divide by
 zero there. -/
 def endsIR {Γ : List Ty} (body : Exp (.u32 :: Γ) .f32) : Exp (.u32 :: Γ) .f32 :=
+  .note (.rem
+    "\nSpecial inputs: +inf at the poles (0 and negative integers, divide-by-zero) and at") <|
+  .note (.rem
+    "+-inf, +0 at 1 and 2, NaN for NaN.") <|
   .ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
     (.ite (.eq (.and (v# 0) (.word 0x7fffffff#32)) (.word 0#32))
       (.flag .divByZero (.ofBits (.word 0#32)) (.ofBits (.word 0x7f800000#32)))
@@ -110,13 +133,15 @@ def endsIR {Γ : List Ty} (body : Exp (.u32 :: Γ) .f32) : Exp (.u32 :: Γ) .f32
 /-- The MathriIR of `mathri_lgammaf_cr`. -/
 def lgCRIR (W : CPWords) (TW : TgWords) (H : ExHash2) (K : List (BitVec 32)) (V : List (BitVec 64)) :
     Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
-    (exc2IR H K V (endsIR (.rnd (.let_ (.and (v# 0) (.word 0x7fffffff#32)) (coreIR W TW)))))
+  .note (.rem "Inputs whose result is hard to round come from a table of exceptions first.") <|
+  .let_ "ux" (.bits (v# 0))
+    (exc2IR H K V (endsIR (.rnd (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32)) (coreIR W TW)))))
 
 /-- The MathriIR of `mathri_lgammaf_p0`. -/
 def lgP0IR (W : CPWords) (TW : TgWords) (X : List (Nat × Nat)) (H : ExHash) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
-    (cpExcIR H X (endsIR (.let_ (.and (v# 0) (.word 0x7fffffff#32)) (coreP0IR W TW))))
+  .note (.rem "Exceptions near the zeros of log |Gamma| come from a table first.") <|
+  .let_ "ux" (.bits (v# 0))
+    (cpExcIR H X (endsIR (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32)) (coreP0IR W TW))))
 
 def lgCRFn (W : CPWords) (TW : TgWords) (H : ExHash2) (K : List (BitVec 32))
     (V : List (BitVec 64)) (name : String) : Fn1 := ⟨name, lgCRIR W TW H K V⟩

@@ -44,14 +44,15 @@ noncomputable def mgD (m : Mode) (fma : Bool) (ws : List ℕ) (x : Binary64) : B
 /-- The program, on `x` in context `[x]`. -/
 def mgDIR (fma : Bool) (ws : List ℕ) : Exp [.f64] .f64 :=
   -- w: [w, x]
-  .let_ (.bits64 (v# 0))
+  .let_ "w" (.note (.rem "cbrt by a magic-constant cube root.") (.bits64 (v# 0)))
   -- a: [a, w, x]
-  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  (.let_ "a" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.ult (.isub (v# 0) (.word 0x10000000000000#64)) (.word 0x7fe0000000000000#64))
-    (.let_ (v# 2) (mgCoreIR fma ws))
+    (.let_ "" (v# 2) (mgCoreIR fma ws))
     (.ite (.ult (.isub (v# 0) (.word 1#64)) (.word 0xfffffffffffff#64))
-      (.let_ (.mul64 (v# 2) (.f64 w54)) (.mul64 (mgCoreIR fma ws) (.f64 wm18)))
-      (.add64 (v# 2) (v# 2)))))
+      (.let_ "xs" (.note (.rem "\nSubnormal x: cbrt(x) = 2^-18 * cbrt(x * 2^54).")
+          (.mul64 (v# 2) (.f64 w54))) (.mul64 (mgCoreIR fma ws) (.f64 wm18)))
+      (.note (.rem "\nZero, infinities and NaN: x + x.") (.add64 (v# 2) (v# 2))))))
 
 /-- The program. -/
 def mgDn (name : String) (fma : Bool) (ws : List ℕ) : Fn1D := ⟨name, mgDIR fma ws⟩

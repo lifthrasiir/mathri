@@ -88,52 +88,62 @@ noncomputable def thaF (E : E64eWords) (m : Mode) (x : Binary64) : Binary64 :=
 /-- The program on `x` (variable 0). -/
 def thaIR (E : E64eWords) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- ux: [ux, x]
-  .let_ (.bits64 (v# 0))
+  .note (.rem "tanh x for |x| < 19.06, every operation in the caller's rounding mode. a = |x|.") <|
+  .let_ "ux" (.bits64 (v# 0))
   -- ax: [ax, ux, x]
-  (.let_ (.and (v# 0) (.word wAbsMask))
-  (.ite (.ult (v# 0) (.word wT27)) (.flag .underflow (v# 2) (v# 2))
+  (.let_ "ax" (.and (v# 0) (.word wAbsMask))
+  (.note (.rem "a < 2^-27: x is within 2^-53 |x| of tanh x.") <|
+  .ite (.ult (v# 0) (.word wT27)) (.flag .underflow (v# 2) (v# 2))
   -- a: [a, ax, ux, x]
-  (.let_ (.ofBits64 (v# 0))
+  (.let_ "a" (.ofBits64 (v# 0))
   -- r: [r, a, ax, ux, x]
-  (.let_ (.ite (.ult (v# 1) (.word wT3))
+  (.note (.rem "r = tanh a") <|
+  .let_ "r" (.ite (.ult (v# 1) (.word wT3))
     -- z: [z, a, …]
-    (.let_ (.mul64 (v# 0) (v# 0))
+    (.note (.rem "a < 1/8: tanh a ~ a + a z h(z), z = a^2, h the odd Taylor terms up to a^15") <|
+    .let_ "z" (.mul64 (v# 0) (v# 0))
     -- h: [h, z, a, …]
-    (.let_ (.fma64 (v# 0) (.fma64 (v# 0) (.fma64 (v# 0) (.fma64 (v# 0) (.fma64 (v# 0)
+    (.let_ "h" (.fma64 (v# 0) (.fma64 (v# 0) (.fma64 (v# 0) (.fma64 (v# 0) (.fma64 (v# 0)
       (.fma64 (v# 0) (.f64 wTC15) (.f64 wTC13)) (.f64 wTC11)) (.f64 wTC9)) (.f64 wTC7))
       (.f64 wTC5)) (.f64 wTC3))
     -- [l, a', h, z, a, …]: fixDD(a, a·(z·h))
-    (.let_ (v# 2) (.let_ (.mul64 (v# 3) (.mul64 (v# 2) (v# 1))) fixIR))))
+    (.let_ "" (v# 2) (.let_ "l" (.mul64 (v# 3) (.mul64 (v# 2) (v# 1))) fixIR))))
     -- [na, a, …], then [sb, fl, th, na, a, …]: the kernel on -(a + a)
-    (.let_ (.neg64 (.add64 (v# 0) (v# 0)))
+    (.note (.rem "a >= 1/8: tanh a = (1/2 - e^-2a / 2) / (1/2 + e^-2a / 2); exp kernel on -2a") <|
+    .let_ "na" (.neg64 (.add64 (v# 0) (v# 0)))
     (withKer E
     -- q: [q, sb, fl, th, …]
-    (.let_ (scaleIR (.f64 wHalfC) (v# 0))
+    (.note (.rem "q = 2^(ie-1); (P, F) = (th q, fl q) is e^-2a / 2, then Ph + Pl (Fast2Sum)") <|
+    .let_ "q" (scaleIR (.f64 wHalfC) (v# 0))
     -- P: [P, q, sb, fl, th, …]
-    (.let_ (.mul64 (v# 3) (v# 0))
+    (.let_ "P" (.mul64 (v# 3) (v# 0))
     -- F: [F, P, q, sb, fl, th, …]
-    (.let_ (.mul64 (v# 3) (v# 1))
+    (.let_ "F" (.mul64 (v# 3) (v# 1))
     -- Ph: [Ph, F, P, …]
-    (.let_ (.add64 (v# 1) (v# 0))
+    (.let_ "Ph" (.add64 (v# 1) (v# 0))
     -- Pl: [Pl, Ph, F, P, …]
-    (.let_ (.sub64 (v# 1) (.sub64 (v# 0) (v# 2)))
+    (.let_ "Pl" (.sub64 (v# 1) (.sub64 (v# 0) (v# 2)))
     -- nh: [nh, Pl, Ph, …]
-    (.let_ (.sub64 (.f64 wHalfC) (v# 1))
+    (.note (.rem "numerator nh + nl = 1/2 - (Ph + Pl)") <|
+    .let_ "nh" (.sub64 (.f64 wHalfC) (v# 1))
     -- nl: [nl, nh, Pl, Ph, …]
-    (.let_ (.sub64 (.sub64 (.sub64 (.f64 wHalfC) (v# 0)) (v# 2)) (v# 1))
+    (.let_ "nl" (.sub64 (.sub64 (.sub64 (.f64 wHalfC) (v# 0)) (v# 2)) (v# 1))
     -- dh: [dh, nl, nh, Pl, Ph, …]
-    (.let_ (.add64 (.f64 wHalfC) (v# 3))
+    (.note (.rem "denominator dh + dl = 1/2 + (Ph + Pl)") <|
+    .let_ "dh" (.add64 (.f64 wHalfC) (v# 3))
     -- dl: [dl, dh, nl, nh, Pl, Ph, …]
-    (.let_ (.add64 (.sub64 (v# 4) (.sub64 (v# 0) (.f64 wHalfC))) (v# 3))
+    (.let_ "dl" (.add64 (.sub64 (v# 4) (.sub64 (v# 0) (.f64 wHalfC))) (v# 3))
     -- q0: [q0, dl, dh, nl, nh, …]
-    (.let_ (.div64 (v# 3) (v# 1))
+    (.note (.rem "quotient: q0 = nh/dh, one Newton correction ql = (r + nl - q0 dl) / dh") <|
+    .let_ "q0" (.div64 (v# 3) (v# 1))
     -- r: [r, q0, dl, dh, nl, nh, …]
-    (.let_ (.fma64 (.neg64 (v# 0)) (v# 2) (v# 4))
+    (.let_ "r" (.fma64 (.neg64 (v# 0)) (v# 2) (v# 4))
     -- [ql, q0', r, q0, dl, dh, nl, …]: fixDD(q0, ql)
-    (.let_ (v# 1) (.let_ (.div64 (.add64 (v# 1) (.sub64 (v# 5) (.mul64 (v# 2) (v# 3))))
+    (.let_ "" (v# 1) (.let_ "ql" (.div64 (.add64 (v# 1) (.sub64 (v# 5) (.mul64 (v# 2) (v# 3))))
       (v# 4)) fixIR))))))))))))))))
   -- the sign of x: [r, a, ax, ux, x]
-    (.ite (.ult (v# 3) (.word wSignB)) (v# 0) (.neg64 (v# 0)))))))
+    (.note (.rem "restore the sign of x") <|
+    .ite (.ult (v# 3) (.word wSignB)) (v# 0) (.neg64 (v# 0)))))))
 
 /-- The program, named `name`. -/
 def thaFn (E : E64eWords) (name : String) : Fn1D := ⟨name, thaIR E⟩

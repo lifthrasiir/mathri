@@ -61,9 +61,10 @@ private theorem a2Code_inv (xpos inv : Bool) :
 
 /-- `M·2^202` in 8 limbs, from the word of `M < 2^53`. -/
 def gX8 (c : ℕ × ℕ × ℕ) (M : ℕ) : Gen (List ℕ) := do
-  let t ← Gen.emit (.shl M 10)
-  let l6 ← Gen.emit (.and t c.1)
-  let l7 ← Gen.emit (.shr t 32)
+  let t ⇐ Gen.noted "M*2^202 in eight 32-bit limbs: six zeros and M*2^10 in two."
+    (Gen.emit (.shl M 10))
+  let l6 ⇐ Gen.emit (.and t c.1)
+  let l7 ⇐ Gen.emit (.shr t 32)
   return List.replicate 6 c.2.2 ++ ([l6] ++ [l7])
 
 private theorem gX8_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {M Mv : ℕ} (hM : Mv < 2 ^ 53) :
@@ -93,34 +94,39 @@ private theorem gX8_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {M Mv : ℕ
 /-- The accurate path of `atan2` from the words `wa`, `wb` and the code `qw`, with the output
 `out` on the limbs of `N` and the word of `e` (`gA2Out` for `cr`). -/
 def gA2G (out : ℕ × ℕ × ℕ → List ℕ → ℕ → Gen ℕ) (D : A2AccData) (wa wb qw : ℕ) : Gen ℕ := do
-  let c ← gCst
-  let da ← gDec c wa
-  let db ← gDec c wb
-  let dw ← gSubW c db.2.1 da.2.1
-  let X ← gX8 c db.2.2.1
-  let c202 ← Gen.emit (.const (ow 202))
-  let s ← gSubW c c202 dw
-  let pw ← gPow2 c s 7
-  let p ← mulLimbs c.1 da.2.2.2.1 pw
-  let th ← gBTheta D c X (p.take 8) dw
+  let c ⇐ Gen.noted "Accurate path of atan2: theta = arctan(a/b) at F = 2^254, a <= b the" <|
+          Gen.noted "magnitudes, then the quadrant and the rounding. dw = E_b - E_a." gCst
+  let da ⇐ Gen.noted "Decode a and b." (gDec c wa)
+  let db ⇐ gDec c wb
+  let dw ⇐ gSubW c db.2.1 da.2.1
+  let X ⇐ Gen.noted "X = M_b*2^202 and Y = M_a*2^(202 - d), with d = dw, so Y/X = a/b."
+    (gX8 c db.2.2.1)
+  let c202 ⇐ Gen.emit (.const (ow 202))
+  let s ⇐ gSubW c c202 dw
+  let pw ⇐ gPow2 c s 7
+  let p ⇐ mulLimbs c.1 da.2.2.2.1 pw
+  let th ⇐ Gen.noted "th = arctan(Y/X) * 2^d * F." (gBTheta D c X (p.take 8) dw)
   let th8 := th.take 8
-  let c57 ← Gen.emit (.const (ow 57))
-  let s2 ← gSubW c c57 dw
-  let pq ← gPow2 c s2 2
-  let tq ← mulLimbs c.1 th8 pq
-  let q ← gShr c tq 1 25 8
-  let P ← constLimbs D.PI2 8
-  let P2 ← constLimbs (2 * D.PI2) 8
-  let S1 ← gSubSat c P q
-  let A1 ← gAdd c P q
-  let S2 ← gSubSat c P2 q
-  let xp ← Gen.emit (.and qw c.2.1)
-  let iv ← Gen.emit (.shr qw 1)
-  let Vt ← selLimbs xp S1 (A1.take 8)
-  let Vf ← selLimbs xp th8 S2
-  let V ← selLimbs iv Vt Vf
-  let e1 ← Gen.emit (.sel xp dw c.2.2)
-  let e ← Gen.emit (.sel iv c.2.2 e1)
+  let c57 ⇐ Gen.noted "\nq = th / 2^d = arctan(a/b) * F, by the product with 2^(57 - d) and a" <|
+            Gen.noted "shift." (Gen.emit (.const (ow 57)))
+  let s2 ⇐ gSubW c c57 dw
+  let pq ⇐ gPow2 c s2 2
+  let tq ⇐ mulLimbs c.1 th8 pq
+  let q ⇐ gShr c tq 1 25 8
+  let P ⇐ Gen.noted "\nQuadrant: the four candidates th, pi/2 - q, pi/2 + q and pi - q; qw bit" <|
+          Gen.noted "0 is x > 0, bit 1 is |y| > |x|." (constLimbs D.PI2 8)
+  let P2 ⇐ constLimbs (2 * D.PI2) 8
+  let S1 ⇐ gSubSat c P q
+  let A1 ⇐ gAdd c P q
+  let S2 ⇐ gSubSat c P2 q
+  let xp ⇐ Gen.emit (.and qw c.2.1)
+  let iv ⇐ Gen.emit (.shr qw 1)
+  let Vt ⇐ selLimbs xp S1 (A1.take 8)
+  let Vf ⇐ selLimbs xp th8 S2
+  let V ⇐ selLimbs iv Vt Vf
+  let e1 ⇐ Gen.noted "In the first octant th keeps the factor 2^d, for more bits: e = d is" <|
+           Gen.noted "taken off the exponent in the rounding." (Gen.emit (.sel xp dw c.2.2))
+  let e ⇐ Gen.emit (.sel iv c.2.2 e1)
   out c V e
 
 /-- The accurate path of `atan2_cr`. -/
@@ -255,9 +261,9 @@ private theorem gA2G_spec (ρ₀ : Env Γ₀) {out : ℕ × ℕ × ℕ → List 
 /-- The accurate path of `atan2` on the input words `inp 0` (`wa`), `inp 1` (`wb`) and `inp 2`
 (the code), with the output `out`. -/
 def gA2XG (out : ℕ × ℕ × ℕ → List ℕ → ℕ → Gen ℕ) (D : A2AccData) : Gen ℕ := do
-  let wa ← Gen.emit (.inp 0)
-  let wb ← Gen.emit (.inp 1)
-  let qw ← Gen.emit (.inp 2)
+  let wa ⇐ Gen.emit (.inp 0)
+  let wb ⇐ Gen.emit (.inp 1)
+  let qw ⇐ Gen.emit (.inp 2)
   gA2G out D wa wb qw
 
 /-- The accurate path of `atan2_cr` on the input words. -/

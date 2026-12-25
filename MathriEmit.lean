@@ -66,6 +66,7 @@ other with `MATHRI_IMPLS` alone, for the tests.
 import Mathri.Emit.C
 import Mathri.Emit.CVec
 import Mathri.Registry
+import Mathri.Registry.Tables
 
 open Mathri Mathri.Emit
 
@@ -167,6 +168,12 @@ def rtyOf (is64 : Bool) : String := if is64 then "double" else "float"
 
 def vtyOf (is64 : Bool) (L : Nat) : String := if is64 then s!"mathri_f64x{L}" else s!"mathri_f32x{L}"
 
+/-- The names of the tables (`Registry.tables`), or why they are none. -/
+def tabNamesE : Except String TabNames := TabNames.ofList Registry.tables
+
+/-- The names of the tables; `main` reports the error, if any. -/
+def tabNames : TabNames := match tabNamesE with | .ok T => T | .error _ => {}
+
 /-- The result type of a program, scalar or on `L` lanes: that of its arguments, or for an interval
 version the pair (`Mathri.Emit.Vec.inTypes`). -/
 def resOf (p : Prog) : Option Nat → String
@@ -175,20 +182,20 @@ def resOf (p : Prog) : Option Nat → String
 where bitsOf' (is64 : Bool) : Nat := if is64 then 64 else 32
 
 def printFn : {Fn : Type} → Kind Fn → Fn → Code
-  | _, .f32, f => fun fs => fn1 { f with name := implName f.name } fs
-  | _, .f64, f => fun fs => fn1d { f with name := implName f.name } fs
-  | _, .f32x2, f => fun fs => fn2 { f with name := implName f.name } fs
-  | _, .f64x2, f => fun fs => fn2d { f with name := implName f.name } fs
-  | _, .f32n, f => fun fs => fn2n { f with name := implName f.name } fs
-  | _, .f64n, f => fun fs => fn2nd { f with name := implName f.name } fs
+  | _, .f32, f => fun fs => fn1 { f with name := implName f.name } fs tabNames
+  | _, .f64, f => fun fs => fn1d { f with name := implName f.name } fs tabNames
+  | _, .f32x2, f => fun fs => fn2 { f with name := implName f.name } fs tabNames
+  | _, .f64x2, f => fun fs => fn2d { f with name := implName f.name } fs tabNames
+  | _, .f32n, f => fun fs => fn2n { f with name := implName f.name } fs tabNames
+  | _, .f64n, f => fun fs => fn2nd { f with name := implName f.name } fs tabNames
 
 def printVec : {Fn : Type} → Kind Fn → Fn → Nat → Code
-  | _, .f32, f, L => fun fs => Vec.fn1 L { f with name := implName f.name } fs
-  | _, .f64, f, L => fun fs => Vec.fn1d L { f with name := implName f.name } fs
-  | _, .f32x2, f, L => fun fs => Vec.fn2 L { f with name := implName f.name } fs
-  | _, .f64x2, f, L => fun fs => Vec.fn2d L { f with name := implName f.name } fs
-  | _, .f32n, f, L => fun fs => Vec.fn2n L { f with name := implName f.name } fs
-  | _, .f64n, f, L => fun fs => Vec.fn2nd L { f with name := implName f.name } fs
+  | _, .f32, f, L => fun fs => Vec.fn1 L { f with name := implName f.name } fs tabNames
+  | _, .f64, f, L => fun fs => Vec.fn1d L { f with name := implName f.name } fs tabNames
+  | _, .f32x2, f, L => fun fs => Vec.fn2 L { f with name := implName f.name } fs tabNames
+  | _, .f64x2, f, L => fun fs => Vec.fn2d L { f with name := implName f.name } fs tabNames
+  | _, .f32n, f, L => fun fs => Vec.fn2n L { f with name := implName f.name } fs tabNames
+  | _, .f64n, f, L => fun fs => Vec.fn2nd L { f with name := implName f.name } fs tabNames
 
 /-- The SPMD versions of a ladder entry named `name`: their code, and their program's theorem and
 axiom when it is not the scalar one, checked to have the name and the promise of the scalar one, and
@@ -265,20 +272,20 @@ def progOf {Fn : Type} (F : Family Fn) (work nwork : Bool) (m? n? : Option (Regi
       naxiom := n.impl.axiom_, nvaxiom := nvaxiom }
 
 def printInFn : {Fn : Type} → InKind Fn → Fn → Code
-  | _, .f32, f => fun fs => fn1i { f with name := implName f.name } fs
-  | _, .f32x2, f => fun fs => fn2i { f with name := implName f.name } fs
-  | _, .f64x2, f => fun fs => fn2di { f with name := implName f.name } fs
-  | _, .f64, f => fun fs => fn1di { f with name := implName f.name } fs
-  | _, .f32n, f => fun fs => fn2ni { f with name := implName f.name } fs
-  | _, .f64n, f => fun fs => fn2ndi { f with name := implName f.name } fs
+  | _, .f32, f => fun fs => fn1i { f with name := implName f.name } fs tabNames
+  | _, .f32x2, f => fun fs => fn2i { f with name := implName f.name } fs tabNames
+  | _, .f64x2, f => fun fs => fn2di { f with name := implName f.name } fs tabNames
+  | _, .f64, f => fun fs => fn1di { f with name := implName f.name } fs tabNames
+  | _, .f32n, f => fun fs => fn2ni { f with name := implName f.name } fs tabNames
+  | _, .f64n, f => fun fs => fn2ndi { f with name := implName f.name } fs tabNames
 
 def printInVec : {Fn : Type} → InKind Fn → Fn → Nat → Code
-  | _, .f32, f, L => fun fs => Vec.fn1i L { f with name := implName f.name } fs
-  | _, .f32x2, f, L => fun fs => Vec.fn2i L { f with name := implName f.name } fs
-  | _, .f64x2, f, L => fun fs => Vec.fn2di L { f with name := implName f.name } fs
-  | _, .f64, f, L => fun fs => Vec.fn1di L { f with name := implName f.name } fs
-  | _, .f32n, f, L => fun fs => Vec.fn2ni L { f with name := implName f.name } fs
-  | _, .f64n, f, L => fun fs => Vec.fn2ndi L { f with name := implName f.name } fs
+  | _, .f32, f, L => fun fs => Vec.fn1i L { f with name := implName f.name } fs tabNames
+  | _, .f32x2, f, L => fun fs => Vec.fn2i L { f with name := implName f.name } fs tabNames
+  | _, .f64x2, f, L => fun fs => Vec.fn2di L { f with name := implName f.name } fs tabNames
+  | _, .f64, f, L => fun fs => Vec.fn1di L { f with name := implName f.name } fs tabNames
+  | _, .f32n, f, L => fun fs => Vec.fn2ni L { f with name := implName f.name } fs tabNames
+  | _, .f64n, f, L => fun fs => Vec.fn2ndi L { f with name := implName f.name } fs tabNames
 
 /-- `c` with the cold path of the directed modes (`MATHRI_RM_DIR`, `MATHRI_RM_DIRV` on `L` lanes;
 `MATHRI_RM_DIR2`, `MATHRI_RM_DIRV2` for two arguments) in place of the rounding-mode guard's
@@ -531,7 +538,7 @@ def withDir (p : Prog) (d : Option DirRef) : Except String Prog := do
   let aP := aF && (p.nf.isSome || aN)
   -- the overflow test that is a program of its own
   let withOver (c : Code) : Code := if d.func != "compoundn" then c else fun fs => do
-    let (h, fs1) ← Mathri.Emit.fn2nd Mathri.Compoundn.F64.CR.Inst.compoundn_over.fn fs
+    let (h, fs1) ← Mathri.Emit.fn2nd Mathri.Compoundn.F64.CR.Inst.compoundn_over.fn fs tabNames
     let (q, fs2) ← c fs1
     return ({ q with helpers := h.helpers ++ q.helpers, refs := q.refs ++ h.refs }, fs2)
   return { p with code := withOver (wrap aP p.code none),
@@ -1525,6 +1532,7 @@ def clearDir (sub : System.FilePath) : IO Unit := do
 def main (args : List String) : IO UInt32 := do
   let some dir := args.head? | IO.eprintln "usage: mathri-emit DIR"; return 2
   let dir := System.FilePath.mk dir
+  if let .error e := tabNamesE then IO.eprintln s!"Registry.tables: {e}"; return 1
   -- the programs, the families' first
   let mut progs : Array Prog := #[]
   let mut disps : Array Disp := #[]
@@ -1669,6 +1677,8 @@ def main (args : List String) : IO UInt32 := do
   let mut manifestN := ""
   let mut implDecl := ""
   let mut implRow := ""
+  -- the programs with an error: all are reported before giving up
+  let mut bad := 0
   for p in progs do
     let mut text := s!"/* {implName p.name}: {p.name}, {promStr p}" ++
       (match p.M with | some M => s!" on |x| <= {ratStr M}" | none => "") ++
@@ -1722,7 +1732,7 @@ def main (args : List String) : IO UInt32 := do
       text := text ++ s
       funs := fs
       refs := r
-    | .error e => IO.eprintln s!"{p.name}: {e}"; return 1
+    | .error e => IO.eprintln s!"{p.name}: {e}"; bad := bad + 1
     for L in lanesOf p.is64 do
       let (o, c) := laneGuard p.is64 L
       match emitOne p.name p.when (p.vcode L) (p.nf.map (·.2.1 L)) funs with
@@ -1741,7 +1751,7 @@ def main (args : List String) : IO UInt32 := do
         text := text ++ s!"\n/* {implName p.name}, lane by lane on {L} lanes.{vt}" ++ o ++ s ++ c
         funs := fs
         refs := refs ++ r
-      | .error e => IO.eprintln s!"{p.name} (x{L}): {e}"; return 1
+      | .error e => IO.eprintln s!"{p.name} (x{L}): {e}"; bad := bad + 1
     texts := texts.push (text, refs)
     implDecl := implDecl ++ implDecls p
     implRow := implRow ++ implRows p
@@ -1753,6 +1763,7 @@ def main (args : List String) : IO UInt32 := do
     else
       let M := match p.M with | some M => ratStr M | none => "full"
       manifest := manifest ++ s!"{p.name} {M} {pstr} {req}\n"
+  if bad > 0 then IO.eprintln s!"{bad} errors"; return 1
   -- the public names
   let noCR := disps.any (·.noCR.isSome)
   let mut hdr := genLine ++ "#ifndef MATHRI_H\n#define MATHRI_H\n\n" ++
@@ -1797,6 +1808,18 @@ def main (args : List String) : IO UInt32 := do
   if newNames then
     IO.FS.writeFile (dir / "exports.txt") exports
     IO.println s!"{abi}: new public names; record them with: cp {dir / "exports.txt"} {abi}"
+  -- a table is one array under one name: the same contents (`Registry.tables`) under two are an error
+  let mut twice := false
+  for f in funs do
+    if f.hint.isNone && f.name.startsWith "tab_" then
+      for g in funs do
+        -- the type and the length: a body leaves out the zeros at the end
+        if g.hint.isNone && f.name < g.name && g.body == f.body &&
+            g.proto == f.proto.replace s!"mathri_{f.name}[" s!"mathri_{g.name}[" then
+          let users (n : String) := ", ".intercalate ((funs.filter (·.refs.contains n)).toList.map (·.name))
+          IO.eprintln s!"{f.name} ({users f.name}), {g.name} ({users g.name}): one table: {f.proto}"
+          twice := true
+  if twice then return 1
   -- the files
   let pl := place funs (progs.zip texts |>.map fun (p, _, r) => (p.name, r))
   -- `prelude.h`, `tables.h` and `shared/fail.c` are written by hand: no generated file may take

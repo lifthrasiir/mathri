@@ -99,12 +99,14 @@ def scpEstIR {Γ : List Ty} (s s2 s4 : Var Γ .f64) : List Nat → Exp Γ .f64
 
 /-- The tail, in the context `[nb, u, …]`. -/
 def scpTailIR {Γ : List Ty} (cs : List Nat) : Exp (.u32 :: .f64 :: Γ) .f64 :=
-  .let_ (.mul64 (v# 1) (v# 1))
-  (.let_ (.mul64 (v# 0) (v# 0))
-  (.let_ (.mul64 (v# 0) (v# 0))
-  (.let_ (.mul64 (v# 4) (scpEstIR (.succ (.succ .zero)) (.succ .zero) .zero cs))
+  .note (.rem "\nq = u * P(u^2) approximates sin(pi*u); P by Estrin's scheme.") <|
+  .let_ "S" (.mul64 (v# 1) (v# 1))
+  (.let_ "S2" (.mul64 (v# 0) (v# 0))
+  (.let_ "S4" (.mul64 (v# 0) (v# 0))
+  (.let_ "q" (.mul64 (v# 4) (scpEstIR (.succ (.succ .zero)) (.succ .zero) .zero cs))
   -- [q, S4, S2, S, nb, u]: both signs, then a select
-  (.let_ (.neg64 (v# 0))
+  (.note (.rem "Bit 0 of nb is the sign of the result.") <|
+  .let_ "mq" (.neg64 (v# 0))
     (.ite (.eq (.and (v# 5) (.word 1#32)) (.word 1#32)) (v# 0) (v# 1))))))
 
 /-- The sign word of sinf, from `ux`. -/
@@ -113,60 +115,80 @@ def scpSgnIR {Γ : List Ty} (cos : Bool) (ux : Exp Γ .u32) : Exp Γ .u32 :=
 
 /-- The fast reduction, in the context `[ax, ux, x]`, then the tail. -/
 def scpRedIR (cos : Bool) (cs : List Nat) : Exp [.u32, .u32, .f32] .f64 :=
-  .let_ (.ext (.abs (v# 2)))
-  (.let_ (.add64 (.mul64 (v# 0) (.f64 wcpMK)) (.f64 (scpC cos)))
-  (.let_ (.shr (.iadd (.and (.bits64 (v# 0)) (.word 0xfffffffffffff#64)) (.word 0x200000#64)) 22)
+  .note (.rem "\nFast reduction (|x| < 2^20), a = |x|: a/pi + s0 = N + u, |u| <= 1/2 + 2^-7.") <|
+  .note (.rem "s0 = 0 for sine, 1/2 for cosine; the result is (-1)^N * sin(pi*u).") <|
+  .let_ "a" (.ext (.abs (v# 2)))
+  (.note (.rem "kf = a/pi + s0 + 1.5*2^30 holds the sum to 2^-22 in its low bits.") <|
+  .let_ "kf" (.add64 (.mul64 (v# 0) (.f64 wcpMK)) (.f64 (scpC cos)))
+  (.note (.rem "n = N + 2^29, rounded to nearest on the bits, in any rounding mode.") <|
+  .let_ "n" (.shr (.iadd (.and (.bits64 (v# 0)) (.word 0xfffffffffffff#64)) (.word 0x200000#64)) 22)
   -- [n, kf, a, ax, ux, x]
-  (.let_ (if cos then .sub64 (.cvt64 (.isub (v# 0) (.word 0x20000000#64))) (.f64 wcpHalf)
+  (.let_ "h" (if cos then .sub64 (.cvt64 (.isub (v# 0) (.word 0x20000000#64))) (.f64 wcpHalf)
     else .cvt64 (.isub (v# 0) (.word 0x20000000#64)))
   -- [h, n, kf, a, ax, ux, x]
-  (.let_ (.add64 (.add64 (.sub64 (.mul64 (v# 3) (.f64 wcpM1)) (v# 0)) (.mul64 (v# 3) (.f64 wcpM2)))
+  (.note (.rem "u = a/pi - h with 1/pi = M1 + M2 + M3; a*M1 and a*M2 are exact.") <|
+  .let_ "u" (.add64 (.add64 (.sub64 (.mul64 (v# 3) (.f64 wcpM1)) (v# 0))
+      (.mul64 (v# 3) (.f64 wcpM2)))
     (.mul64 (v# 3) (.f64 wcpM3)))
   -- [u, h, n, kf, a, ax, ux, x]
-  (.let_ (.xor (.trunc (v# 2)) (scpSgnIR cos (v# 6)))
+  (.note (.rem "The sign: parity of N, and for sine the sign of x.") <|
+  .let_ "nb" (.xor (.trunc (v# 2)) (scpSgnIR cos (v# 6)))
     (scpTailIR cs))))))
 
 /-- The Payne–Hanek reduction of `mathri_sinf_cr`, in the context `[ax, ux, x]`, then the tail. -/
 def scpPHIR (cos : Bool) (W : ScpWords) : Exp [.u32, .u32, .f32] .f64 :=
-  .let_ (.zext (.iadd (.and (v# 1) (.word 0x7fffff#32)) (.word 0x800000#32)))
-  (.let_ (.and (.shr (v# 2) 23) (.word 0xff#32))
-  (.let_ (.imul (v# 1) (.table W.T3 (v# 0)))
-  (.let_ (.iadd (.imul (v# 2) (.table W.T2 (v# 1))) (.shr (v# 0) 32))
-  (.let_ (.iadd (.imul (v# 3) (.table W.T1 (v# 2))) (.shr (v# 0) 32))
-  (.let_ (.iadd (.imul (v# 4) (.table W.T0 (v# 3))) (.shr (v# 0) 32))
-  (.let_ (.iadd (.shl (v# 0) 32) (.and (v# 1) (.word 0xffffffff#64)))
-  (.let_ (.iadd (.shl (.and (v# 3) (.word 0xffffffff#64)) 32) (.and (v# 4) (.word 0xffffffff#64)))
-  (.let_ (.iadd (v# 1) (.word 0x80000000000000#64))
-  (.let_ (.isub (.and (v# 0) (.word 0xffffffffffffff#64)) (.word 0x80000000000000#64))
-  (.let_ (.and (v# 3) (.word 0xff#64))
-  (.let_ (.add64
+  .note (.rem "\nPayne-Hanek reduction (|x| >= 2^20): mantissa m and biased exponent b of |x|.") <|
+  .let_ "m" (.zext (.iadd (.and (v# 1) (.word 0x7fffff#32)) (.word 0x800000#32)))
+  (.let_ "b" (.and (.shr (v# 2) 23) (.word 0xff#32))
+  (.note (.rem "Multiply m by 128 bits of 2^(b-23)/pi mod 2^128, from 32-bit limbs.") <|
+  .let_ "P3" (.imul (v# 1) (.table "" W.T3 (v# 0)))
+  (.let_ "P2" (.iadd (.imul (v# 2) (.table "" W.T2 (v# 1))) (.shr (v# 0) 32))
+  (.let_ "P1" (.iadd (.imul (v# 3) (.table "" W.T1 (v# 2))) (.shr (v# 0) 32))
+  (.let_ "P0" (.iadd (.imul (v# 4) (.table "" W.T0 (v# 3))) (.shr (v# 0) 32))
+  (.note (.rem "fhi, flo: the high and low 64 bits of the product.") <|
+  .let_ "fhi" (.iadd (.shl (v# 0) 32) (.and (v# 1) (.word 0xffffffff#64)))
+  (.let_ "flo" (.iadd (.shl (.and (v# 3) (.word 0xffffffff#64)) 32)
+      (.and (v# 4) (.word 0xffffffff#64)))
+  (.note (.rem "\nSplit: the top byte of r is the quotient, rounded; rem is the signed rest.") <|
+  .let_ "r" (.iadd (v# 1) (.word 0x80000000000000#64))
+  (.let_ "rem" (.isub (.and (v# 0) (.word 0xffffffffffffff#64)) (.word 0x80000000000000#64))
+  (.let_ "lb" (.and (v# 3) (.word 0xff#64))
+  (.note (.rem "The rest t of the fraction as a double, in two parts to keep its precision.") <|
+  .let_ "t" (.add64
       (.mul64 (.cvt64 (.isub (v# 1) (v# 0))) (.f64 w2m56))
       (.mul64 (.cvt64 (.iadd (.shl (v# 0) 45) (.shr (v# 3) 19))) (.f64 w2m101)))
-  (.let_ (.trunc (.shr (v# 3) 56))
+  (.let_ "i" (.trunc (.shr (v# 3) 56))
   -- [idx, t, lb, rem, r, flo, fhi, p0, p1, p2, p3, b, m, ax, ux, x]
-  (.let_ (.and (.iadd (v# 0) (.word (if cos then 128#32 else 64#32))) (.word 255#32))
+  (.note (.rem "\nw holds (quotient + 64 (+ 64 for cosine)) mod 256: its low 7 bits and parity.") <|
+  .let_ "w" (.and (.iadd (v# 0) (.word (if cos then 128#32 else 64#32))) (.word 255#32))
   -- [w, idx, t, …]
-  (.let_ (.mul64 (.add64 (.cvt64 (.isub (.zext (.and (v# 0) (.word 127#32))) (.word 64#64))) (v# 2))
+  (.note (.rem "u = (j + t) * 2^-7, j = (w & 127) - 64.") <|
+  .let_ "u" (.mul64 (.add64
+      (.cvt64 (.isub (.zext (.and (v# 0) (.word 127#32))) (.word 64#64))) (v# 2))
     (.f64 wcp2m7))
   -- [u, w, idx, t, …]
-  (.let_ (.xor (.shr (v# 1) 7) (scpSgnIR cos (v# 16)))
+  (.note (.rem "The sign: parity of N, and for sine the sign of x.") <|
+  .let_ "nb" (.xor (.shr (v# 1) 7) (scpSgnIR cos (v# 16)))
     (scpTailIR W.cs))))))))))))))))
 
 /-- The kernel, in the context `[ux, x]`. -/
 def scpKerIR (cos : Bool) (W : ScpWords) : Exp [.u32, .f32] .f64 :=
-  .let_ (.and (v# 0) (.word 0x7fffffff#32))
+  .let_ "ax" (.and (v# 0) (.word 0x7fffffff#32))
     (.ite (.ult (v# 0) (.word (BitVec.ofNat 32 wcpBig))) (scpRedIR cos W.cs) (scpPHIR cos W))
 
 /-- The whole program. -/
 def scpIR (cos : Bool) (W : ScpWords) (E : List (Nat × Nat)) (H : ExHash) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
+  .note (.rem "Correctly rounded sine or cosine in every rounding mode.") <|
+  .let_ "ux" (.bits (v# 0))
   (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
     (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word (BitVec.ofNat 32 wcpTiny)))
-      (.ite (.eq (.and (v# 0) (.word 0x7fffffff#32)) (.word 0#32))
+      (.note (.rem "|x| < 2^-12: the answer is x, or 1, rounded in the current mode.") <|
+      .ite (.eq (.and (v# 0) (.word 0x7fffffff#32)) (.word 0#32))
         (if cos then .f32 0x3f800000 else v# 1)
         (if cos then .rnd (.opq64 (.f64 wcpCosTiny))
           else .rnd (.mul64 (.ext (v# 1)) (.f64 wcpTinyMul))))
-      (cpExcIR H E (.rnd (scpKerIR cos W))))
+      (.note (.rem "\nA few inputs are exceptions with listed results; else round the kernel.") <|
+      cpExcIR H E (.rnd (scpKerIR cos W))))
     (.flag .invalid (v# 1) (.ofBits (.word 0x7fc00000#32))))
 
 /-- The program under the name `name`. -/

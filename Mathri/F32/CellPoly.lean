@@ -132,8 +132,9 @@ def cpExcIR {Γ : List Ty} (H : ExHash) (E : List (Nat × Nat)) (k : Exp (.u32 :
   match E with
   | [] => k
   | _ :: _ =>
-    .ite (.eq (.table (cpKeys H E) (cpSlotIR H)) (v# 0))
-      (.let_ (.table (cpVals H E) (cpSlotIR H)) (.rnd (.ofBits64 (v# 0)))) k
+    .note (.rem "Exceptions (perfect hash): a listed input gives its double, rounded.") <|
+    .ite (.eq (.table "" (cpKeys H E) (cpSlotIR H)) (v# 0))
+      (.let_ "z" (.table "" (cpVals H E) (cpSlotIR H)) (.rnd (.ofBits64 (v# 0)))) k
 
 theorem cpExcIR_evalM (m : Mode) {H : ExHash} {E : List (Nat × Nat)}
     (hok : cpHashOK H E = true) (k : Exp [.u32, .f32] .f32) (ux : BitVec 32) (x : Binary32) :

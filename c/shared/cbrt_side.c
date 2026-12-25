@@ -2,11 +2,12 @@
 #include "../internal.h"
 #include "../inline/mul128_mrr.h"
 
-MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD uint64_t mathri_cbrt_side(uint64_t p0, uint64_t p1) {
+MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD uint64_t mathri_cbrt_side(uint64_t M, uint64_t B) {
   MATHRI_FP_EXCEPT
-  const struct mathri_mul128_mrr_r v0 = mathri_mul128_mrr(p1, p1);
-  const uint64_t v1 = v0.r0 - ((p0 & 0x1fffff) << 43);
-  const uint64_t v2 = mathri_sel64_pos64(v1, UINT64_C(0xffffffffffffffff), 1);
-  const uint64_t v3 = mathri_sel64_eq64(v1 | v0.r1, 0, 0, v2);
-  return v3;
+  const struct mathri_mul128_mrr_r res = mathri_mul128_mrr(B, B);
+  const uint64_t hi = res.r0;
+  const uint64_t lo = res.r1;
+  // Sign of B^3 - M*2^107 mod 2^128: on which side of B/2^53 cbrt(M) lies.
+  const uint64_t h = hi - ((M & 0x1fffff) << 43);
+  return mathri_sel64_eq64(h | lo, 0, 0, mathri_sel64_pos64(h, UINT64_C(0xffffffffffffffff), 1));
 }

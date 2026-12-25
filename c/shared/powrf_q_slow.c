@@ -3,30 +3,33 @@
 #include "../inline/powf_q_core.h"
 
 #if MATHRI_FMA
-MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD float mathri_powrf_q_slow(float p0, float p1) {
+MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD float mathri_powrf_q_slow(float x, float y) {
   MATHRI_FP_EXCEPT
-  const uint32_t v0 = mathri_bits(p0);
-  const uint32_t v1 = mathri_bits(p1);
-  const uint32_t v2 = v0 & 0x7fffffff;
-  const uint32_t v3 = v1 & 0x7fffffff;
-  if (0x7f800000 < v2) {
+  // powrf = exp(y*log x), x >= 0 only; the special cases of C23 Annex F first.
+  const uint32_t ux = mathri_bits(x);
+  const uint32_t uy = mathri_bits(y);
+  const uint32_t ax = ux & 0x7fffffff;
+  const uint32_t ay = uy & 0x7fffffff;
+  // NaN arguments give NaN; so does x < 0 (not -0), raising invalid.
+  if (0x7f800000 < ax) {
     return mathri_float(0x7fc00000);
   } else {
-    if (0x7f800000 < v3) {
+    if (0x7f800000 < ay) {
       return mathri_float(0x7fc00000);
     } else {
-      if (0x80000000 < v0) {
-        mathri_flag_invalid_f(p0);
+      if (0x80000000 < ux) {
+        mathri_flag_invalid_f(x);
         return mathri_float(0x7fc00000);
       } else {
-        if (v2 == 0) {
-          if (v3 == 0) {
-            mathri_flag_invalid_f(p0);
+        // x = +-0: NaN if y = +-0, +infinity if y < 0, else +0.
+        if (ax == 0) {
+          if (ay == 0) {
+            mathri_flag_invalid_f(x);
             return mathri_float(0x7fc00000);
           } else {
-            if (0x7fffffff < v1) {
-              if (v3 < 0x7f800000) {
-                mathri_flag_divbyzero_f(p0);
+            if (0x7fffffff < uy) {
+              if (ay < 0x7f800000) {
+                mathri_flag_divbyzero_f(x);
                 return mathri_float(0x7f800000);
               } else {
                 return mathri_float(0x7f800000);
@@ -36,32 +39,34 @@ MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD float mathri_powrf_q_slow(float p0, fl
             }
           }
         } else {
-          if (v2 == 0x7f800000) {
-            if (v3 == 0) {
-              mathri_flag_invalid_f(p0);
+          // x = +infinity: NaN if y = +-0, +0 if y < 0, else +infinity.
+          if (ax == 0x7f800000) {
+            if (ay == 0) {
+              mathri_flag_invalid_f(x);
               return mathri_float(0x7fc00000);
             } else {
-              const float v4 = mathri_self_lt32(0x7fffffff, v1, mathri_float(0), mathri_float(0x7f800000));
-              return v4;
+              return mathri_self_lt32(0x7fffffff, uy, mathri_float(0), mathri_float(0x7f800000));
             }
           } else {
-            if (v3 == 0) {
+            // y = +-0 gives 1.
+            if (ay == 0) {
               return mathri_float(0x3f800000);
             } else {
-              if (v3 < 0x7f800000) {
-                if (v2 == 0x3f800000) {
+              // Finite y: 1 for x = 1, else x^y.
+              if (ay < 0x7f800000) {
+                if (ax == 0x3f800000) {
                   return mathri_float(0x3f800000);
                 } else {
-                  const uint32_t v5 = mathri_powf_q_core(v2, mathri_f2d(p1));
-                  return mathri_float(v5);
+                  const uint32_t v0 = mathri_powf_q_core(ax, mathri_f2d(y));
+                  return mathri_float(v0);
                 }
               } else {
-                if (v2 == 0x3f800000) {
-                  mathri_flag_invalid_f(p0);
+                // y = +-infinity: NaN for x = 1; infinity if x < 1 matches y < 0, else zero.
+                if (ax == 0x3f800000) {
+                  mathri_flag_invalid_f(x);
                   return mathri_float(0x7fc00000);
                 } else {
-                  const float v6 = mathri_self_eq32((uint32_t)(v2 < 0x3f800000), (uint32_t)(0x7fffffff < v1), mathri_float(0x7f800000), mathri_float(0));
-                  return v6;
+                  return mathri_self_eq32(mathri_bit32(ax < 0x3f800000), mathri_bit32(0x7fffffff < uy), mathri_float(0x7f800000), mathri_float(0));
                 }
               }
             }

@@ -88,16 +88,21 @@ def arcPairIR (a b : Exp Γ .f64) : Exp Γ (.tup [.f64, .f64]) := .tcons a (.tco
 def arc64InSelIR (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) (k : Exp (.u64 :: Γ) (.tup [.f64, .f64])) :
     Exp (.u64 :: Γ) (.tup [.f64, .u64]) :=
   -- [l, h, ux, …]
-  .unpack k
+  .unpack (names := ["h", "l"]) k
   -- [y, l, h, ux, …]
-  (.let_ (.add64 (v# 1) (v# 0))
+  (.note (.rem "Rounding test on the double-double (h, l) of the fast path: y = RN(h + l), and") <|
+   .note (.rem "d is what y misses of h + l.") <|
+  .let_ "y" (.add64 (v# 1) (v# 0))
   -- [d, y, l, h, ux, …]
-  (.let_ (.add64 (.sub64 (v# 2) (v# 0)) (v# 1))
-    (.ite (.lt64 (.mul64 (.ofBits64 (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64)))
+  (.let_ "d" (.add64 (.sub64 (v# 2) (v# 0)) (v# 1))
+    (.note (.rem "If |d| > |y| * 2^-62, d exceeds the error of h + l, so its sign is the side") <|
+     .note (.rem "of y on which the function value lies: return y and the word of d. Otherwise") <|
+     .note (.rem "take the accurate path: its result c is the value rounded toward zero.") <|
+    .ite (.lt64 (.mul64 (.ofBits64 (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64)))
           (.f64 Mathri.Exp2.wE62))
         (.ofBits64 (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))))
       (.tcons (v# 1) (.tcons (.bits64 (v# 0)) .tnil))
-      (Mathri.Log2.withBitsIR (.let_ (v# 4) (acc _))))))
+      (Mathri.Log2.withBitsIR (.let_ "" (v# 4) (acc _))))))
 
 theorem arc64InSelIR_eval {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
     {accF : BitVec 64 → Binary64} (hacc : ArcAccIR acc accF)
@@ -116,7 +121,7 @@ theorem arc64InSelIR_eval {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
 
 /-- The ends `endsSF c e` of a main path `m` giving `(c, e)`. -/
 def arcEndsIR (m : Exp Γ (.tup [.f64, .u64])) : Exp Γ (.tup [.f64, .f64]) :=
-  .unpack m Mathri.F64.endsSIR
+  .unpack (names := ["c", "e"]) m Mathri.F64.endsSIR
 
 theorem arcEndsIR_eval (m : Exp Γ (.tup [.f64, .u64])) (ρ : Env Γ) {c : Binary64} {e : BitVec 64}
     (hm : m.evalP a64Pool ρ = (c, e, ())) :
@@ -128,7 +133,9 @@ theorem arcEndsIR_eval (m : Exp Γ (.tup [.f64, .u64])) (ρ : Env Γ) {c : Binar
 /-- The pair `k` with the sign of `ux` on both words, on `[ux, …]`. -/
 def sgnPairIR (k : Exp (.u64 :: Γ) (.tup [.f64, .f64])) : Exp (.u64 :: Γ) (.tup [.f64, .f64]) :=
   -- [l, h, ux, …]
-  .unpack k (arcPairIR (a64SgnIR (v# 1) (v# 2)) (a64SgnIR (v# 0) (v# 2)))
+  .unpack (names := ["h", "l"]) k
+    (.note (.rem "f is odd: give both words of the pair the sign of x.") <|
+    arcPairIR (a64SgnIR (v# 1) (v# 2)) (a64SgnIR (v# 0) (v# 2)))
 
 theorem sgnPairIR_eval (k : Exp (.u64 :: Γ) (.tup [.f64, .f64])) (x : Binary64) (ρ : Env Γ)
     {H L : Binary64} (hk : k.evalP a64Pool (.cons (bits64 x) ρ) = (H, L, ())) :
@@ -144,16 +151,28 @@ end
 def acos64InIR (fm : Bool) (W : A64CRWords) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) :
     Exp [.f64] (.tup [.f64, .f64]) :=
   -- [ux, x], then [ax, ux, x]
-  .let_ (.bits64 (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  .let_ "ux" (.note (.rem "acos_in: the interval [lo, hi] of binary64 around acos x.") <|
+              .note (.rem "ux: the bits of x; ax: those of |x|.")
+      (.bits64 (v# 0)))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.ult (v# 0) (.word 0x3ff0000000000000#64))
-    (.ite (.ult (v# 0) (.word 0x3c80000000000000#64)) (arcPairIR (.f64 wPI2h) (.f64 wPI2hU))
+    (.ite (.note (.rem "|x| < 2^-55: acos x is between RN(pi/2) and the next binary64.") <|
+        (.ult (v# 0) (.word 0x3c80000000000000#64)))
+      (arcPairIR (.f64 wPI2h) (.f64 wPI2hU))
       -- [ux, ax, ux, x], then [a, ux, ax, ux, x] for the fast path
-      (.let_ (v# 1) (arcEndsIR (arc64InSelIR acc (.let_ (.ofBits64 (v# 1)) (a64AcosFIR fm W))))))
+      (.let_ "ux" (v# 1) (arcEndsIR (arc64InSelIR acc (.let_ "a"
+        (.note (.rem "\nMain path, |x| < 1: the fast path of acos gives a double-double around") <|
+         .note (.rem "acos x; then the rounding test, and the two ends from its result.")
+            (.ofBits64 (v# 1)))
+        (a64AcosFIR fm W))))))
     (.ite (.ult (v# 0) (.word 0x3ff0000000000001#64))
-      (.ite (.ult (v# 1) (.word 0x8000000000000000#64)) (arcPairIR (.f64 wZero64) (.f64 wZero64))
+      (.ite (.note (.rem "\n|x| = 1: acos 1 = 0 exactly; acos -1 = pi lies between RN(pi) and") <|
+             .note (.rem "the next binary64.")
+          (.ult (v# 1) (.word 0x8000000000000000#64))) (arcPairIR (.f64 wZero64) (.f64 wZero64))
         (arcPairIR (.f64 wPIh) (.f64 wPIhU)))
-      (.let_ (.ofBits64 (.word 0x7ff8000000000000#64)) (arcPairIR (v# 0) (v# 0))))))
+      (.let_ "nan" (.note (.rem "\n|x| > 1 or NaN: both ends are NaN.")
+          (.ofBits64 (.word 0x7ff8000000000000#64)))
+        (arcPairIR (v# 0) (v# 0))))))
 
 /-- Take the true arm of the `ite` at the head of the left side. -/
 local macro "iteT " h:term : tactic =>

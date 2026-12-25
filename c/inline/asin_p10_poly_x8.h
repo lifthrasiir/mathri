@@ -4,24 +4,25 @@
 #include "../internal.h"
 
 #if MATHRI_FMA
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x8 mathri_asin_p10_poly_x8(mv_f64x8 p0, mv_mx8 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x8 mathri_asin_p10_poly_x8(mv_f64x8 x, mv_mx8 act) {
   static const mv_f64x8 mv_f64x8_k[10] MATHRI_POOL_ALIGN(10 * sizeof(mv_f64x8)) = {MV_K_f64x8(0x1.26c555b319f07p-5), MV_K_f64x8(-0x1.af2b3f00da3a4p-7), MV_K_f64x8(0x1.5b31f1dc7caap-6), MV_K_f64x8(0x1.79dba3301dfc9p-7), MV_K_f64x8(0x1.22b94209ae126p-6), MV_K_f64x8(0x1.6de0d1a566e2bp-6), MV_K_f64x8(0x1.f1d2624b8f41bp-6), MV_K_f64x8(0x1.6db6a229bf5b5p-5), MV_K_f64x8(0x1.333333cf8ced9p-4), MV_K_f64x8(0x1.55555554a5ac7p-3)};
   const mv_f64x8 *k_f64x8 = mv_f64x8_k;
   MATHRI_OPAQUE(k_f64x8);
   (void)act;
-  const mv_f64x8 v0 = mv_fma_f64x8(p0, k_f64x8[8], k_f64x8[9]);
-  const mv_f64x8 v1 = mv_fma_f64x8(p0, k_f64x8[6], k_f64x8[7]);
-  const mv_f64x8 v2 = mv_fma_f64x8(p0, k_f64x8[4], k_f64x8[5]);
-  const mv_f64x8 v3 = mv_fma_f64x8(p0, k_f64x8[2], k_f64x8[3]);
-  const mv_f64x8 v4 = mv_fma_f64x8(p0, k_f64x8[0], k_f64x8[1]);
-  const mv_f64x8 v5 = mv_mul_f64x8(p0, p0);
-  const mv_f64x8 v6 = mv_fma_f64x8(v5, v1, v0);
-  const mv_f64x8 v7 = mv_fma_f64x8(v5, v3, v2);
-  const mv_f64x8 v8 = mv_mul_f64x8(v5, v5);
-  const mv_f64x8 v9 = mv_fma_f64x8(v8, v7, v6);
-  const mv_f64x8 v10 = mv_mul_f64x8(v8, v8);
-  const mv_f64x8 v11 = mv_fma_f64x8(v10, v4, v9);
-  return v11;
+  // arcsin(z) = z + z^3*P(z^2): P(w) by Estrin's scheme.
+  const mv_f64x8 p0_0 = mv_fma_f64x8(x, k_f64x8[8], k_f64x8[9]);
+  const mv_f64x8 p0_1 = mv_fma_f64x8(x, k_f64x8[6], k_f64x8[7]);
+  const mv_f64x8 p0_2 = mv_fma_f64x8(x, k_f64x8[4], k_f64x8[5]);
+  const mv_f64x8 p0_3 = mv_fma_f64x8(x, k_f64x8[2], k_f64x8[3]);
+  const mv_f64x8 p0_4 = mv_fma_f64x8(x, k_f64x8[0], k_f64x8[1]);
+  const mv_f64x8 y2 = mv_mul_f64x8(x, x);
+  const mv_f64x8 p1_0 = mv_fma_f64x8(y2, p0_1, p0_0);
+  const mv_f64x8 p1_1 = mv_fma_f64x8(y2, p0_3, p0_2);
+  const mv_f64x8 y4 = mv_mul_f64x8(y2, y2);
+  const mv_f64x8 p2_0 = mv_fma_f64x8(y4, p1_1, p1_0);
+  const mv_f64x8 y8 = mv_mul_f64x8(y4, y4);
+  const mv_f64x8 p3_0 = mv_fma_f64x8(y8, p0_4, p2_0);
+  return p3_0;
 }
 #endif
 

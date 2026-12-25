@@ -53,10 +53,15 @@ def PPre (D : PAccData) (W Y E : ℕ) : Prop :=
 
 /-- The accurate path, from the words `xb` of `W`, `yb` of `Y` and `eb` of `E`. -/
 def gPow (D : PAccData) (xb yb eb : ℕ) : Gen ℕ := do
-  let r ← gRed xb
-  let k ← gPLog D r.1 r.2.1 r.2.2
-  let Tf ← gPT k.2.2.1 k.2.2.2 k.1 k.2.1 yb eb
-  let R ← gPExp k.2.2.1 D Tf
+  let r ⇐ Gen.noted "\nAccurate path: x^y in fixed point, y = +-Y*2^(e - 1075)," <|
+      Gen.noted "eb = e + 2048*sign." <|
+      Gen.noted "Reduce x as in log2: x = 2^k z, w = z R[j] - 1" <|
+      gRed xb
+  let k ⇐ Gen.noted "\nLogarithm: S1 - S2 = log2(x) * 2^320" <| gPLog D r.1 r.2.1 r.2.2
+  let Tf ⇐ Gen.noted "\nExponent: Tf = (y log2(x) + 2048) * 2^256" <|
+      gPT k.2.2.1 k.2.2.2 k.1 k.2.1 yb eb
+  let R ⇐ Gen.noted "\nExponential: 2^256 + R ~ 2^(256 + f), f the fraction of Tf / 2^256" <|
+      gPExp k.2.2.1 D Tf
   gPOut k.2.2.1 k.2.2.2 R (Tf.getD 8 0)
 
 private theorem paToff_lt {S1 S2 Y E : ℕ} (h : paTAbs S1 S2 Y E < 2 ^ 267) : paToff S1 S2 Y E < 2 ^ 268 := by
@@ -103,9 +108,10 @@ private theorem gPow_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {D : PAccData} (
 
 /-- The accurate path on the input words `inp 0` (`W`), `inp 1` (`Y`) and `inp 2` (`E`). -/
 def gPowX (D : PAccData) : Gen ℕ := do
-  let xb ← Gen.emit (.inp 0)
-  let yb ← Gen.emit (.inp 1)
-  let eb ← Gen.emit (.inp 2)
+  let xb ⇐ Gen.noted "Inputs: the word of x as log2 passes it (W), Y and E of y" <|
+      Gen.emit (.inp 0)
+  let yb ⇐ Gen.emit (.inp 1)
+  let eb ⇐ Gen.emit (.inp 2)
   gPow D xb yb eb
 
 /-- The accurate path of `pow` as MathriIR, on the three words on top of the context. -/

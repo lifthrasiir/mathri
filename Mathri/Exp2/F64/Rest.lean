@@ -45,7 +45,7 @@ def tinyCR (lo : BitVec 64) (slow : Fn1D) (nm : String) : Fn1D :=
 /-- The ends around `1` for a tiny `x`, else `slow`. -/
 def tinyIn (lo : BitVec 64) (slow : Fn1DI) (nm : String) : Fn1DI :=
   ⟨slow.name, .ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word lo))
-    (.let_ (.f64 wOne64) (.let_ (.bits64 (v# 1)) endsIR64)) (restDI slow nm (v# 0))⟩
+    (.let_ "" (.f64 wOne64) (.let_ "" (.bits64 (v# 1)) endsIR64)) (restDI slow nm (v# 0))⟩
 
 theorem tinyCR_run (lo : BitVec 64) (slow : Fn1D) (nm : String) (x : Binary64) :
     (tinyCR lo slow nm).run x = if tinyT lo x then d64 wOne64 else slow.run x := by

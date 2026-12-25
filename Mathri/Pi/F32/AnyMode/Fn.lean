@@ -127,6 +127,7 @@ def pfFG (pos : Binary32 → Binary32) (fn : PiFn) (x : Binary32) : Binary32 :=
 /-- `kf'` from `kf` and `d` (`pfRedM`): `kf` in round-to-nearest, `kf` plus the correction, a
 difference of two selects, in the other modes. -/
 def pfKfIR {Γ : List Ty} (kf d : Exp Γ .f64) : Exp Γ .f64 :=
+  .note (.rem "Not round-to-nearest: move kf by 1 if |d| > 1/2, so that K is nearest to y.") <|
   .ite F32.rnTestIR
     (.add64 kf (.sub64 (.ite (.lt64 (.f64 wHalfM) d) (.f64 wOneM) (.f64 0))
       (.ite (.lt64 d (.f64 wMHalfM)) (.f64 wOneM) (.f64 0))))
@@ -134,18 +135,25 @@ def pfKfIR {Γ : List Ty} (kf d : Exp Γ .f64) : Exp Γ .f64 :=
 
 /-- `pfClean` in MathriIR. -/
 def pfCleanIR {Γ : List Ty} (r : Exp Γ .f64) : Exp Γ .f64 :=
-  .let_ r (.ite (.expect (.eq (.bits64 (v# 0)) (.word 0x8000000000000000#64)) false) (.f64 0) (v# 0))
+  .note (.rem "-0 becomes +0: in round-down, +0 + -0 is -0.") <|
+  .let_ "r" r (.ite (.expect (.eq (.bits64 (v# 0)) (.word 0x8000000000000000#64)) false) (.f64 0) (v# 0))
 
 /-- The value, with the index at variable 0 and `t` at variable 1. -/
 def pfValIRW {Γ : List Ty} (W : CRWords) : PiFn → Exp (.u32 :: .f64 :: Γ) .f64
   | .sin => pfCleanIR (crKerIR W)
-  | .cos => .let_ (v# 1) (.let_ (.iadd (v# 1) (.word 64#32)) (pfCleanIR (crKerIR W)))
-  | .tan => .div64 (pfCleanIR (crKerIR W))
-      (.let_ (v# 1) (.let_ (.iadd (v# 1) (.word 64#32)) (pfCleanIR (crKerIR W))))
+  | .cos =>
+    .note (.rem "cos: the same kernel at the table index i + 64, a quarter period on.") <|
+    .let_ "" (v# 1) (.let_ "ic" (.iadd (v# 1) (.word 64#32)) (pfCleanIR (crKerIR W)))
+  | .tan =>
+    .note (.rem "tan = sin / cos.") <|
+    .div64 (pfCleanIR (crKerIR W))
+      (.let_ "" (v# 1) (.let_ "ic" (.iadd (v# 1) (.word 64#32)) (pfCleanIR (crKerIR W))))
 
 /-- `pfRndF` in MathriIR. -/
 def pfRndIR {Γ : List Ty} : PiFn → Exp Γ .f64 → Exp Γ .f32
-  | .tan, q => .let_ q
+  | .tan, q =>
+    .note (.rem "An infinite quotient (at a pole) becomes the binary32 infinity of its sign.") <|
+    .let_ "q" q
       (.ite (.eq (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word 0x7ff0000000000000#64))
         (.ofBits (.and (.trunc (.shr (.bits64 (v# 0)) 32)) (.word 0xff800000#32)))
         (F32.rndWIR (v# 0)))
@@ -160,21 +168,24 @@ private theorem pfRndIR_evalM {Γ : List Ty} (m : Mode) (pool : Nat → Binary32
 /-- The positive path, in the context `[ax, ux, x]`. -/
 def pfMainIRW (W : CRWords) (fn : PiFn) : Exp [.u32, .u32, .f32] .f32 :=
   -- y, kf, d: context [d, kf, y, ax, ux, x]
-  .let_ (.mul64 (.ext (.abs (v# 2))) (.f64 w128))
-  (.let_ (.add64 (v# 0) (.f64 wC))
-  (.let_ (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wC)))
+  .note (.rem "Reduction: y = 128*|x|, K = nearest integer (kf = y + C), t = y - K;") <|
+  .note (.rem "i = low word of kf, the table index.") <|
+  .let_ "y" (.mul64 (.ext (.abs (v# 2))) (.f64 w128))
+  (.let_ "kf" (.add64 (v# 0) (.f64 wC))
+  (.let_ "d" (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wC)))
   -- kf'
-  (.let_ (pfKfIR (v# 1) (v# 0))
+  (.let_ "kfp" (pfKfIR (v# 1) (v# 0))
   -- t, i
-  (.let_ (.sub64 (v# 3) (.sub64 (v# 0) (.f64 wC)))
-  (.let_ (.trunc (.bits64 (v# 1)))
+  (.let_ "t" (.sub64 (v# 3) (.sub64 (v# 0) (.f64 wC)))
+  (.let_ "i" (.trunc (.bits64 (v# 1)))
     (pfRndIR fn (pfValIRW W fn)))))))
 
 /-- The whole program. -/
 def pfIRW (W : CRWords) (fn : PiFn) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffff#32))
-    (.ite (.ult (v# 0) (.word 0x7f800000#32))
+  .let_ "ux" (.bits (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32))
+    (.note (.rem "x below 2^24 is reduced; larger x are even integers; inf and NaN give NaN.") <|
+     .ite (.ult (v# 0) (.word 0x7f800000#32))
       (.ite (.lt (.abs (v# 2)) (.f32 0x4b800000))
         (pfSignIR fn (pfMainIRW W fn))
         (pfBigIR fn))

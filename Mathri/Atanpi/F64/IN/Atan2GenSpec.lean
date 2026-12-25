@@ -182,14 +182,14 @@ include hK hI hL
 /-- **The general case of `atan2pi_in`** on finite nonzero `y`, `x`: strict ends around `a2F/π`. -/
 theorem a2pGenIn_enclX {y x : Binary64} (hy : Fin64 y) (hx : Fin64 x) (hy0 : val y ≠ 0)
     (hx0 : val x ≠ 0) :
-    EnclX (a2pGenIn (a2pTinyIn (a2WordF a64Pool (a2tWIR gTOutIn D)))
+    EnclX (a2pGenIn (a2pTinyIn fm (a2WordF a64Pool (a2tWIR gTOutIn D)))
         (a2pTail64In fm W (a2AccM (a2WordF a64Pool (a2pAccInWIR D))))
         (bits64 x) (bits64 x &&& 0x7fffffffffffffff#64) (bits64 y &&& 0x7fffffffffffffff#64)).1
-      (a2pGenIn (a2pTinyIn (a2WordF a64Pool (a2tWIR gTOutIn D)))
+      (a2pGenIn (a2pTinyIn fm (a2WordF a64Pool (a2tWIR gTOutIn D)))
         (a2pTail64In fm W (a2AccM (a2WordF a64Pool (a2pAccInWIR D))))
         (bits64 x) (bits64 x &&& 0x7fffffffffffffff#64) (bits64 y &&& 0x7fffffffffffffff#64)).2
       (a2F (val y) (val x) / Real.pi) := by
-  set tnF := a2pTinyIn (a2WordF a64Pool (a2tWIR gTOutIn D))
+  set tnF := a2pTinyIn fm (a2WordF a64Pool (a2tWIR gTOutIn D))
   set tF := a2pTail64In fm W (a2AccM (a2WordF a64Pool (a2pAccInWIR D)))
   have hiff := absW_eq_iff hy hx hy0 hx0
   unfold a2pGenIn
@@ -212,7 +212,7 @@ theorem a2pGenIn_enclX {y x : Binary64} (hy : Fin64 y) (hx : Fin64 x) (hy0 : val
     have eG : a2G true false (Real.arctan (val a / val b)) = Real.arctan (val a / val b) := by
       simp [a2G]
     rw [eG]
-    refine a2pTinyIn_enclX a64Pool hI hL fa fb ha hb967 hQ fun z fz => ?_
+    refine a2pTinyIn_enclX a64Pool hI hL fm fa fb ha hb967 hQ fun z fz => ?_
     have hx0' : 0 < val x := hxp.1 rfl
     have hlt : |val y| < |val x| := by
       have h2 : a2F (val y) (val x) = Real.arctan (|val y| / |val x|) := by

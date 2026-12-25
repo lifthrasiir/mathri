@@ -14,8 +14,7 @@ MATHRI_IMPL_ALT float mathri_impl_cosf_p0_any(float x);
 MATHRI_IMPL float mathri_impl_cosf_p0_scalar(float x) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ALT(mathri_impl_cosf_p0_any, x);
-  const float v0 = mathri_cosf_nofma(x);
-  return v0;
+  return mathri_cosf_nofma(x);
 }
 #endif
 

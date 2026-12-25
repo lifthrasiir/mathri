@@ -42,9 +42,12 @@ def a2fTailCR (pool : Nat → Binary32) (D : ArcAccData) (r a b : Binary64) (xpo
 `[hi, lo, r, …]`) when it fails. -/
 def zivIR {Γ : List Ty} (acc : Exp (.u32 :: .u32 :: TailCtx Γ) .u32) : Exp (TailCtx Γ) .u32 :=
   -- [lo, r, a, b, xpos, inv, …]
-  .let_ (.bits (.rnd (.mul64 (v# 0) (.f64 wZlo))))
+  .note (.rem "\nZiv's test: r is within 12*2^-53 of the magnitude G, relative. lo and hi are") <|
+  .note (.rem "r*(1 -+ 2^-47) rounded to binary32; if equal, that is the rounding of G.") <|
+  .note (.rem "Otherwise the accurate path.") <|
+  .let_ "lo" (.bits (.rnd (.mul64 (v# 0) (.f64 wZlo))))
   -- [hi, lo, r, a, b, xpos, inv, …]
-  (.let_ (.bits (.rnd (.mul64 (v# 1) (.f64 wZhi))))
+  (.let_ "hi" (.bits (.rnd (.mul64 (v# 1) (.f64 wZhi))))
   (.ite (.eq (v# 0) (v# 1)) (v# 0) acc))
 
 /-- The tail of `atan2f_cr`, in the context `[r, a, b, xpos, inv, …]`. -/
@@ -67,7 +70,8 @@ private theorem call4_eval (pool : Nat → Binary32) (name : String) (B : Exp [.
     {Γ : List Ty} (hi lo : BitVec 32) (r a b : Binary64) (xp iv : Bool) (ρ : Env Γ) :
     (Exp.call (Γ := .u32 :: .u32 :: TailCtx Γ) (ps := [.u64, .u64, .u64, .u64]) name .cold B
       (.tcons (.ite (v# 6) (.word 1#64) (.word 0#64)) (.tcons (.ite (v# 5) (.word 0#64) (.word 1#64))
-        (.tcons (.bits64 (v# 4)) (.tcons (.bits64 (v# 3)) .tnil))))).evalP pool
+        (.tcons (.bits64 (v# 4)) (.tcons (.bits64 (v# 3)) .tnil))))
+      (params := ["inv", "xneg", "wb", "wa"])).evalP pool
         (.cons hi (.cons lo (.cons r (.cons a (.cons b (.cons xp (.cons iv ρ))))))) =
       B.evalP pool (accEnv a b xp iv) := by
   unfold accEnv

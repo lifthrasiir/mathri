@@ -101,11 +101,12 @@ def lqn32Tail2IR (N : LQN32Words) {Γ : List Ty} :
     Exp (.f32 :: .f32 :: .f32 :: .f32 :: .u32 :: .f32 :: .u32 :: .u32 :: .u32 ::
       .u32 :: .u32 :: .f32 :: Γ) .f32 :=
   -- s: [q, w2, kf, w, cw, z, zw, iw, ...]
-  .let_ (.add (v# 2) (.ofBits (.table N.Lh (v# 7))))
+  .note (.rem "\nBase 2: s = k + Lh[j]; add w * C0 (split C0h + C0l) + w^2 * q + Ll[j].")
+  <| .let_ "s" (.add (v# 2) (.ofBits (.table "" N.Lh (v# 7))))
   -- m: [s, q, w2, kf, w, cw, z, zw, iw, ...]
-  (.let_ (.add (.mul (v# 2) (v# 1)) (.ofBits (.table N.Ll (v# 8))))
+  (.let_ "m" (.add (.mul (v# 2) (v# 1)) (.ofBits (.table "" N.Ll (v# 8))))
   -- t: [m, s, q, w2, kf, w, ...]
-  (.let_ (.add (.mul (v# 5) (.f32 N.c0h)) (.add (.mul (v# 5) (.f32 N.c0l)) (v# 0)))
+  (.let_ "t" (.add (.mul (v# 5) (.f32 N.c0h)) (.add (.mul (v# 5) (.f32 N.c0l)) (v# 0)))
   -- [t, m, s, ...]
   (.add (v# 2) (v# 0))))
 
@@ -114,13 +115,14 @@ def lqn32TailEIR (N : LQN32Words) {Γ : List Ty} :
     Exp (.f32 :: .f32 :: .f32 :: .f32 :: .u32 :: .f32 :: .u32 :: .u32 :: .u32 ::
       .u32 :: .u32 :: .f32 :: Γ) .f32 :=
   -- s: [q, w2, kf, w, cw, z, zw, iw, ...]
-  .let_ (.add (.mul (v# 2) (.f32 N.P.wCH)) (.ofBits (.table N.Lh (v# 7))))
+  .note (.rem "\nBase e or 10: s = k * CH + Lh[j]; add w + w^2 * q + (k * CL + Ll[j]).")
+  <| .let_ "s" (.add (.mul (v# 2) (.f32 N.P.wCH)) (.ofBits (.table "" N.Lh (v# 7))))
   -- lo: [s, q, w2, kf, w, cw, z, zw, iw, ...]
-  (.let_ (.add (.mul (v# 3) (.f32 N.P.wCL)) (.ofBits (.table N.Ll (v# 8))))
+  (.let_ "lo" (.add (.mul (v# 3) (.f32 N.P.wCL)) (.ofBits (.table "" N.Ll (v# 8))))
   -- m: [lo, s, q, w2, kf, w, ...]
-  (.let_ (.add (.mul (v# 3) (v# 2)) (v# 0))
+  (.let_ "m" (.add (.mul (v# 3) (v# 2)) (v# 0))
   -- t: [m, lo, s, q, w2, kf, w, ...]
-  (.let_ (.add (v# 6) (v# 0))
+  (.let_ "t" (.add (v# 6) (v# 0))
   -- [t, m, lo, s, ...]
   (.add (v# 3) (v# 0)))))
 
@@ -129,34 +131,41 @@ midpoint's word elsewhere (a select, whose `1` is an opaque word so that the com
 branch). -/
 def lqnCwIR (N : LQN32Words) (tab : Bool) {Γ : List Ty} :
     Exp (.f32 :: .u32 :: .u32 :: .u32 :: .u32 :: .u32 :: .f32 :: Γ) .u32 :=
-  if tab then .table N.C (v# 2)
+  if tab then .table "" N.C (v# 2)
   else .ite (.ult (.isub (v# 1) (.word wC1Lo32)) (.word wC1W32)) (.bits (.f32 wOne32))
     (.shl (.shr (.iadd (v# 1) (.word 0x8000#32)) 16) 16)
 
 /-- The fast path, on `x` on top of the context. -/
 def lqn32FastIR (N : LQN32Words) (tab : Bool) {Γ : List Ty} : Exp (.f32 :: Γ) .f32 :=
   -- ix: [x]
-  .let_ (.bits (v# 0))
+  .note (.rem "log(x) in binary32 without FMA: x = 2^k *")
+    <| .note (.rem "z with z in [0.70, 1.40), k = kk - 128,")
+    <| .note (.rem "j = table index.")
+  <| .let_ "ix" (.bits (v# 0))
   -- u: [ix, x]
-  (.let_ (.iadd (v# 0) (.word wAdd32))
+  (.let_ "u" (.iadd (v# 0) (.word wAdd32))
   -- kk: [u, ix, x]
-  (.let_ (.shr (v# 0) 23)
+  (.let_ "kk" (.shr (v# 0) 23)
   -- iw: [kk, u, ix, x]
-  (.let_ (.shr (v# 1) 16)
+  (.let_ "iw" (.shr (v# 1) 16)
   -- zw: [iw, kk, u, ix, x]
-  (.let_ (.iadd (.isub (v# 3) (.shl (v# 1) 23)) (.word 0x40000000#32))
+  (.let_ "zw" (.iadd (.isub (v# 3) (.shl (v# 1) 23)) (.word 0x40000000#32))
   -- z: [zw, iw, kk, u, ix, x]
-  (.let_ (.ofBits (v# 0))
+  (.let_ "z" (.ofBits (v# 0))
   -- cw: [z, zw, iw, kk, u, ix, x]
-  (.let_ (lqnCwIR N tab)
+  (.note (.rem "\nc is 1 around 1, else the midpoint of the")
+    <| .note (.rem "interval of z, so that z - c is exact;")
+    <| .note (.rem "w = (z - c) * R[j] ~ z / c - 1.")
+  <| .let_ "cw" (lqnCwIR N tab)
   -- w: [cw, z, zw, iw, kk, u, ix, x]
-  (.let_ (.mul (.sub (v# 1) (.ofBits (v# 0))) (.ofBits (.table N.R (v# 3))))
+  (.let_ "w" (.mul (.sub (v# 1) (.ofBits (v# 0))) (.ofBits (.table "" N.R (v# 3))))
   -- kf: [w, cw, z, zw, iw, kk, u, ix, x]
-  (.let_ (.sub (.cvt (.zext (v# 5))) (.f32 w128f))
+  (.let_ "kf" (.sub (.cvt (.zext (v# 5))) (.f32 w128f))
   -- w2: [kf, w, cw, z, zw, iw, kk, u, ix, x]
-  (.let_ (.mul (v# 1) (v# 1))
+  (.note (.rem "\nq = C1 + C2 * w + C3 * w^2 ~ (log(1 + w) - C0 * w) / w^2.")
+  <| .let_ "w2" (.mul (v# 1) (v# 1))
   -- q: [w2, kf, w, cw, z, zw, iw, kk, u, ix, x]
-  (.let_ (.add (.mul (v# 2) (.add (.mul (v# 2) (.f32 N.P.c3)) (.f32 N.P.c2))) (.f32 N.P.c1))
+  (.let_ "q" (.add (.mul (v# 2) (.add (.mul (v# 2) (.f32 N.P.c3)) (.f32 N.P.c2))) (.f32 N.P.c1))
   (if N.b2 then lqn32Tail2IR N else lqn32TailEIR N)))))))))))
 
 set_option maxRecDepth 8000 in
@@ -179,7 +188,9 @@ private theorem lqn32FastIR_eval (N : LQN32Words) (tab : Bool) {Γ : List Ty} (x
 
 /-- The whole program, around the program `slow` of the other inputs. -/
 def lqn32IR (N : LQN32Words) (tab : Bool) (slow : Exp [.f32] .f32) : Exp [.f32] .f32 :=
-  .ite (.ult (.isub (.bits (v# 0)) (.word wMinN32)) (.word wNormW32)) (lqn32FastIR N tab) slow
+  .note (.rem "Fast path for positive normal x; the other")
+    <| .note (.rem "inputs go to the faithful FMA-free function.")
+  <| .ite (.ult (.isub (.bits (v# 0)) (.word wMinN32)) (.word wNormW32)) (lqn32FastIR N tab) slow
 
 /-- The function an instance names. -/
 def lqn32Fn (N : LQN32Words) (tab : Bool) (slow : Exp [.f32] .f32) (name : String) : Fn1 :=

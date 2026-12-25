@@ -43,22 +43,25 @@ variable {Γ : List Ty}
 
 /-- The cell path with FMA, in the context `[ax, …]`. -/
 def e64CellIRF (W : E64Words) : Exp (.u64 :: Γ) (.tup [.f64, .f64]) :=
-  .let_ e64IdxIR <|
-  .let_ (.sub64 (.ofBits64 (v# 1)) (.ofBits64 (.table W.C (v# 0)))) <|
-  .let_ (.ofBits64 (.table (W.T.getD 0 []) (v# 1))) <|
-  .let_ (.ofBits64 (.table (W.T.getD 1 []) (v# 2))) <|
-  .let_ (.ofBits64 (.table (W.T.getD 2 []) (v# 3))) <|
-  .let_ (v# 3) <|
-  .let_ (.fma64 (v# 0) (hornerFTIR (v# 0) (v# 5) (W.T.drop 4))
-    (.ofBits64 (.table (W.T.getD 3 []) (v# 5)))) <|
+  .note (.rem "Cell path: z = |x| - center of the cell i") <|
+  .let_ "i" e64IdxIR <|
+  .let_ "z" (.sub64 (.ofBits64 (v# 1)) (.ofBits64 (.table "" W.C (v# 0)))) <|
+  .note (.rem "erf x = c0 + c1h*z + z*T(z): the coefficients of cell i, with c0 = c0h + c0l") <|
+  .let_ "c0h" (.ofBits64 (.table "" (W.T.getD 0 []) (v# 1))) <|
+  .let_ "c0l" (.ofBits64 (.table "" (W.T.getD 1 []) (v# 2))) <|
+  .let_ "c1h" (.ofBits64 (.table "" (W.T.getD 2 []) (v# 3))) <|
+  .let_ "" (v# 3) <|
+  .let_ "r" (.fma64 (v# 0) (hornerFTIR (v# 0) (v# 5) (W.T.drop 4))
+    (.ofBits64 (.table "" (W.T.getD 3 []) (v# 5)))) <|
   hddFIR
 
 /-- The small path with FMA, in the context `[ax, ux, x, …]`. -/
 def e64SmallIRF (W : E64Words) : Exp (.u64 :: .u64 :: .f64 :: Γ) (.tup [.f64, .f64]) :=
-  .let_ (.mul64 (v# 2) (v# 2)) <|
-  .let_ (.f64 0) <| .let_ (.f64 0) <| .let_ (.f64 (W.S.getD 0 0)) <|
-  .let_ (v# 6) <|
-  .let_ (.fma64 (v# 4) (hornerFIR (v# 4) (W.S.drop 2)) (.f64 (W.S.getD 1 0))) <|
+  .note (.rem "Small path: erf x = c1h*x + x*(c1l + w*S(w)) with w = x^2") <|
+  .let_ "w" (.mul64 (v# 2) (v# 2)) <|
+  .let_ "c0h" (.f64 0) <| .let_ "c0l" (.f64 0) <| .let_ "c1h" (.f64 (W.S.getD 0 0)) <|
+  .let_ "" (v# 6) <|
+  .let_ "r" (.fma64 (v# 4) (hornerFIR (v# 4) (W.S.drop 2)) (.f64 (W.S.getD 1 0))) <|
   hddFIR
 
 /-- The kernel with FMA, in the context `[ax, ux, x, …]`. -/

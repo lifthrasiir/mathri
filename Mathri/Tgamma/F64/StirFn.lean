@@ -113,63 +113,94 @@ def tgStir (nf : Bool) (L : L64Words) (y : Binary64) : Binary64 × Binary64 :=
 
 /-! ## The program -/
 
-/-- `tgStir`, in the context `[y, …]`. -/
-def tgStirIR (nf : Bool) (L : L64Words) {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
+/-- The kernel of the logarithm, `l64KerNIR` on `[x, a, …]`, as a C function: several paths use it. -/
+def tgL2kIR (nf : Bool) (L : L64Words) {Γ : List Ty} :
+    Exp (.f64 :: .f64 :: Γ) (.tup [.f64, .f64]) :=
+  .call (ps := [.f64, .f64]) (if nf then "gam64_l2k_nofma" else "gam64_l2k") .hot (l64KerNIR nf L)
+    (.tcons (v# 1) (.tcons (v# 0) .tnil))
+
+theorem tgL2kIR_eval (nf : Bool) (L : L64Words) (pool : Nat → Binary32) {Γ : List Ty}
+    (x a : Binary64) (ρ : Env Γ) :
+    (tgL2kIR nf L).evalP pool (.cons x (.cons a ρ)) =
+      ((l64KerN nf L x a).1, (l64KerN nf L x a).2, ()) := by
+  rw [← l64KerNIR_eval nf L pool x a .nil]
+  simp only [tgL2kIR, Exp.evalP, Env.pushT]
+  rfl
+
+/-- `tgStir`, in the context `[y]`. -/
+def tgStirB (nf : Bool) (L : L64Words) : Exp [.f64] (.tup [.f64, .f64]) :=
   -- E: [E, y]
-  .let_ (.ite (.lt64 (v# 0) (.f64 w16)) (.f64 w3) (.ite (.lt64 (v# 0) (.f64 w32')) (.f64 w4)
+  .note (.rem "Stirling's series for log2 Gamma(y) = (y-1/2) log2 y - y/ln 2 + C0 + T. E and P") <|
+  .note (.rem "split") <|
+  .note (.rem "log2 y = E + log2(y * P) with P a power of 2 chosen by the range of y.") <|
+  .let_ "E" (.ite (.lt64 (v# 0) (.f64 w16)) (.f64 w3) (.ite (.lt64 (v# 0) (.f64 w32')) (.f64 w4)
     (.ite (.lt64 (v# 0) (.f64 w64)) (.f64 w5) (.ite (.lt64 (v# 0) (.f64 w128)) (.f64 w6) (.f64 w7)))))
   -- P: [P, E, y]
-  (.let_ (.ite (.lt64 (v# 1) (.f64 w16)) (.f64 wR3) (.ite (.lt64 (v# 1) (.f64 w32')) (.f64 wR4)
+  (.let_ "P" (.ite (.lt64 (v# 1) (.f64 w16)) (.f64 wR3) (.ite (.lt64 (v# 1) (.f64 w32')) (.f64 wR4)
     (.ite (.lt64 (v# 1) (.f64 w64)) (.f64 wR5) (.ite (.lt64 (v# 1) (.f64 w128)) (.f64 wR6) (.f64 wR7)))))
   -- a: [a, P, E, y], m: [m, a, P, E, y]
-  (.let_ (.f64 w1024) (.let_ (.mul64 (v# 3) (v# 1))
+  (.let_ "off" (.f64 w1024) (.let_ "yp" (.mul64 (v# 3) (v# 1))
   -- [r2, r1, m, a, P, E, y]
-  (.unpack (l64KerNIR nf L)
+  (.unpack (tgL2kIR nf L)
   -- hn: [hn, r2, r1, m, a, P, E, y]
-  (.let_ (.add64 (v# 1) (v# 0))
+  (.let_ "hn" (.add64 (v# 1) (v# 0))
   -- ln: [ln, hn, r2, r1, m, a, P, E, y]
-  (.let_ (.add64 (.sub64 (v# 2) (v# 0)) (v# 1))
+  (.let_ "ln" (.add64 (.sub64 (v# 2) (v# 0)) (v# 1))
   -- Lh: [Lh, ln, hn, r2, r1, m, a, P, E, y]
-  (.let_ (.add64 (v# 7) (v# 1))
+  (.let_ "Lh" (.add64 (v# 7) (v# 1))
   -- Ll: [Ll, Lh, ln, hn, r2, r1, m, a, P, E, y]
-  (.let_ (.add64 (.add64 (.sub64 (v# 8) (v# 0)) (v# 2)) (v# 1))
+  (.let_ "Ll" (.add64 (.add64 (.sub64 (v# 8) (v# 0)) (v# 2)) (v# 1))
   -- a: [a, Ll, Lh, …, y] (y: 11)
-  (.let_ (.sub64 (v# 10) (.f64 wHalfS))
+  (.note (.rem "Ah + Al = (y - 1/2) log2 y, Bh + Bl = -y/ln 2.") <|
+   .let_ "a" (.sub64 (v# 10) (.f64 wHalfS))
   -- Ah: [Ah, a, Ll, Lh, …] (y: 12)
-  (.let_ (.mul64 (v# 0) (v# 2))
+  (.let_ "Ah" (.mul64 (v# 0) (v# 2))
   -- Al: [Al, Ah, a, Ll, Lh, …] (y: 13)
-  (.let_ (.add64 (pdTPIR nf (v# 1) (v# 3) (v# 0)) (.mul64 (v# 1) (v# 2)))
+  (.let_ "Al" (.add64 (pdTPIR nf (v# 1) (v# 3) (v# 0)) (.mul64 (v# 1) (v# 2)))
   -- Bh: [Bh, Al, Ah, …] (y: 14)
-  (.let_ (.mul64 (v# 13) (.f64 wN1h))
+  (.let_ "Bh" (.mul64 (v# 13) (.f64 wN1h))
   -- Bl: [Bl, Bh, Al, Ah, …] (y: 15)
-  (.let_ (.add64 (pdTPIR nf (v# 14) (.f64 wN1h) (v# 0)) (.mul64 (v# 14) (.f64 wN1l)))
+  (.let_ "Bl" (.add64 (pdTPIR nf (v# 14) (.f64 wN1h) (v# 0)) (.mul64 (v# 14) (.f64 wN1l)))
   -- q: [q, Bl, Bh, Al, Ah, …] (y: 16)
-  (.let_ (.div64 (.f64 wFour) (v# 15))
+  (.note (.rem "T = corrections, q * poly(q^2) with q = 4/y.") <|
+   .let_ "q" (.div64 (.f64 wFour) (v# 15))
   -- s: [s, q, Bl, Bh, Al, Ah, …]
-  (.let_ (.mul64 (v# 0) (v# 0))
+  (.let_ "s" (.mul64 (v# 0) (v# 0))
   -- T: [T, s, q, Bl, Bh, Al, Ah, …]
-  (.let_ (.mul64 (v# 1) (hornerIR (v# 0) stWs))
+  (.let_ "T" (.mul64 (v# 1) (hornerIR (v# 0) stWs))
   -- D: [D, T, s, q, Bl, Bh, Al, Ah, …]
-  (.let_ (.add64 (.f64 wC0h) (v# 0))
+  (.let_ "D" (.add64 (.f64 wC0h) (v# 0))
   -- Dl: [Dl, D, T, s, q, Bl, Bh, Al, Ah, …]
-  (.let_ (.add64 (.sub64 (.f64 wC0h) (v# 0)) (v# 1))
+  (.let_ "Dl" (.add64 (.sub64 (.f64 wC0h) (v# 0)) (v# 1))
   -- S1: [S1, Dl, D, T, s, q, Bl, Bh, Al, Ah, …]
-  (.let_ (.add64 (v# 8) (v# 6))
+  (.note (.rem "th + tl = A + B + C0 + T, summed with the error terms e1, e2.") <|
+   .let_ "S1" (.add64 (v# 8) (v# 6))
   -- e1: [e1, S1, Dl, D, T, s, q, Bl, Bh, Al, Ah, …]
-  (.let_ (.add64 (.sub64 (v# 9) (v# 0)) (v# 7))
+  (.let_ "e1" (.add64 (.sub64 (v# 9) (v# 0)) (v# 7))
   -- th: [th, e1, S1, Dl, D, T, s, q, Bl, Bh, Al, Ah, …]
-  (.let_ (.add64 (v# 1) (v# 3))
+  (.let_ "th" (.add64 (v# 1) (v# 3))
   -- e2: [e2, th, e1, S1, Dl, D, T, s, q, Bl, Bh, Al, Ah, …]
-  (.let_ (.add64 (.sub64 (v# 2) (v# 0)) (v# 4))
+  (.let_ "e2" (.add64 (.sub64 (v# 2) (v# 0)) (v# 4))
   (.tcons (v# 1) (.tcons (.add64 (.add64 (v# 2) (v# 0))
     (.add64 (.add64 (v# 11) (v# 9)) (.add64 (v# 4) (.f64 wC0l)))) .tnil))))))))))))))))))))))))
 
+/-- `tgStir` as a C function, in the context `[y, …]`. -/
+def tgStirIR (nf : Bool) (L : L64Words) {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
+  .call (ps := [.f64]) (if nf then "gam64_stirling_nofma" else "gam64_stirling") .hot (tgStirB nf L)
+    (.tcons (v# 0) .tnil)
+
 set_option maxRecDepth 100000 in
+private theorem tgStirB_eval (nf : Bool) (L : L64Words) (pool : Nat → Binary32) (y : Binary64) :
+    (tgStirB nf L).evalP pool (.cons y .nil) = ((tgStir nf L y).1, (tgStir nf L y).2, ()) := by
+  simp only [tgStirB, Exp.evalP, Env.get, tgL2kIR_eval, hornerIR_evalP, pdTPIR_eval]
+  unfold tgStir stA2 stB stT stL stE stP
+  split_ifs <;> rfl
+
 theorem tgStirIR_eval (nf : Bool) (L : L64Words) (pool : Nat → Binary32) {Γ : List Ty}
     (y : Binary64) (ρ : Env Γ) :
     (tgStirIR nf L).evalP pool (.cons y ρ) = ((tgStir nf L y).1, (tgStir nf L y).2, ()) := by
-  simp only [tgStirIR, Exp.evalP, Env.get, l64KerNIR_eval, hornerIR_evalP, pdTPIR_eval]
-  unfold tgStir stA2 stB stT stL stE stP
-  split_ifs <;> rfl
+  rw [← tgStirB_eval nf L pool y]
+  simp only [tgStirIR, Exp.evalP, Env.pushT]
+  rfl
 
 end Mathri.Tgamma

@@ -20,36 +20,45 @@ open Mathri.IR Mathri.F64 FloatLib.Floats
 `[rl, rh, i, …]`. -/
 def nfFKPIR (ws : List (BitVec 64)) {Γ : List Ty} :
     Exp (.f64 :: .f64 :: .u32 :: Γ) (.tup [.f64, .f64]) :=
-  .let_ (.shl (v# 2) 2)
-  (.let_ (.ofBits64 (.table ws (v# 0)))
-  (.let_ (.ofBits64 (.table ws (.iadd (v# 1) (.word (1#32)))))
-  (.let_ (.ofBits64 (.table ws (.iadd (v# 2) (.word (2#32)))))
-  (.let_ (.ofBits64 (.table ws (.iadd (v# 3) (.word (3#32)))))
-  (.let_ (.mul64 (v# 6) (v# 6))
-  (.let_ (dkPCall (v# 7) (v# 7) (v# 0))
-  (.let_ (.mul64 (v# 3) (v# 8))
-  (.let_ (dkPCall (v# 4) (v# 9) (v# 0))
-  (.let_ (.add64 (v# 7) (v# 1))
-  (.let_ (.add64 (.sub64 (v# 8) (v# 0)) (v# 2))
-  (.let_ (.mul64 (.f64 wNH) (v# 9))
-  (.let_ (.mul64 (v# 0) (v# 6))
-  (.let_ (dkPCall (v# 1) (v# 7) (v# 0))
-  (.let_ (.mul64 (v# 15) (v# 8))
-  (.let_ (dkPCall (v# 16) (v# 9) (v# 0))
-  (.let_ (.mul64 (v# 1) (.f64 wS1))
-  (.let_ (dkPCall (v# 2) (.f64 wS1) (v# 0))
-  (.let_ (.mul64 (v# 14) (v# 1))
-  (.let_ (dkPCall (v# 15) (v# 2) (v# 0))
-  (.let_ (.add64 (v# 10) (v# 7))
-  (.let_ (.add64 (.sub64 (v# 11) (v# 0)) (v# 8))
-  (.let_ (.add64 (v# 1) (v# 3))
-  (.let_ (.add64 (.sub64 (v# 2) (v# 0)) (v# 4))
-  (.let_ (.mul64 (.mul64 (v# 18) (v# 18)) (.add64 (.mul64 (v# 18) (.add64 (.mul64 (v# 18) (.f64 wC4)) (.f64 wC3))) (.f64 wC2)))
-  (.let_ (.mul64 (v# 10) (.mul64 (v# 19) (.add64 (.mul64 (v# 19) (.add64 (.mul64 (v# 19) (.f64 wS4)) (.f64 wS3))) (.f64 wS2))))
-  (.let_ (.add64 (.mul64 (v# 24) (v# 1)) (.add64 (.mul64 (v# 14) (v# 19)) (.add64 (.mul64 (.neg64 (v# 24)) (.mul64 (v# 27) (v# 26))) (.add64 (.mul64 (.mul64 (.f64 wNH) (v# 23)) (v# 20)) (v# 12)))))
-  (.let_ (.add64 (.mul64 (v# 23) (.add64 (.add64 (v# 1) (.add64 (.mul64 (.add64 (v# 11) (.mul64 (v# 28) (v# 20))) (.f64 wS1)) (.add64 (.mul64 (v# 12) (.f64 wS1l)) (v# 9)))) (.mul64 (.mul64 (.f64 wNH) (v# 21)) (v# 27)))) (.add64 (.mul64 (v# 22) (v# 10)) (v# 7)))
-  (.let_ (.add64 (.add64 (.add64 (v# 25) (v# 17)) (.add64 (.mul64 (v# 23) (v# 29)) (v# 19))) (.mul64 (v# 24) (v# 28)))
-  (.let_ (.add64 (.add64 (v# 7) (v# 5)) (.add64 (v# 0) (.add64 (v# 2) (v# 1))))
+  .note (.rem "S = sin(i*pi/128) and C = cos(i*pi/128), each as two words (sh + sl, ch + cl), from the table entry i mod 256 of four words.") <|
+  .let_ "idx" (.shl (v# 2) 2)
+  (.let_ "sh" (.ofBits64 (.table "" ws (v# 0)))
+  (.let_ "sl" (.ofBits64 (.table "" ws (.iadd (v# 1) (.word (1#32)))))
+  (.let_ "ch" (.ofBits64 (.table "" ws (.iadd (v# 2) (.word (2#32)))))
+  (.let_ "cl" (.ofBits64 (.table "" ws (.iadd (v# 3) (.word (3#32)))))
+  (.note (.rem "\nrh^2 = z + ze, exactly (Dekker's product, without FMA; the same for the other exact products).") <|
+  .let_ "z" (.mul64 (v# 6) (v# 6))
+  (.let_ "ze" (dkPCall (v# 7) (v# 7) (v# 0))
+  (.note (.rem "\nsin = S*cos(rh + rl) + C*sin(rh + rl). The leading terms as pairs without error: p + pe = ch*rh and s0 + se = sh + p.") <|
+  .let_ "p" (.mul64 (v# 3) (v# 8))
+  (.let_ "pe" (dkPCall (v# 4) (v# 9) (v# 0))
+  (.let_ "s0" (.add64 (v# 7) (v# 1))
+  (.let_ "se" (.add64 (.sub64 (v# 8) (v# 0)) (v# 2))
+  (.note (.rem "w + we = -sh*rh^2/2 (without the tail ze of rh^2).") <|
+  .let_ "hs" (.mul64 (.f64 wNH) (v# 9))
+  (.let_ "w" (.mul64 (v# 0) (v# 6))
+  (.let_ "we" (dkPCall (v# 1) (v# 7) (v# 0))
+  (.note (.rem "m + me = rh*z, n + ne = m*S1 (S1 = -1/6), v + ve = ch*n.") <|
+  .let_ "m" (.mul64 (v# 15) (v# 8))
+  (.let_ "me" (dkPCall (v# 16) (v# 9) (v# 0))
+  (.let_ "n" (.mul64 (v# 1) (.f64 wS1))
+  (.let_ "ne" (dkPCall (v# 2) (.f64 wS1) (v# 0))
+  (.let_ "v" (.mul64 (v# 14) (v# 1))
+  (.let_ "ve" (dkPCall (v# 15) (v# 2) (v# 0))
+  (.note (.rem "\nSum the leading terms: s0 + w + v = h2 + l1 + l2.") <|
+  .let_ "h1" (.add64 (v# 10) (v# 7))
+  (.let_ "l1" (.add64 (.sub64 (v# 11) (v# 0)) (v# 8))
+  (.let_ "h2" (.add64 (v# 1) (v# 3))
+  (.let_ "l2" (.add64 (.sub64 (v# 2) (v# 0)) (v# 4))
+  (.note (.rem "\nHigher terms: pcs = cos(rh) - 1 + z/2 and pss = sin(rh) - rh - S1*rh^3.") <|
+  .let_ "pcs" (.mul64 (.mul64 (v# 18) (v# 18)) (.add64 (.mul64 (v# 18) (.add64 (.mul64 (v# 18) (.f64 wC4)) (.f64 wC3))) (.f64 wC2)))
+  (.let_ "pss" (.mul64 (v# 10) (.mul64 (v# 19) (.add64 (.mul64 (v# 19) (.add64 (.mul64 (v# 19) (.f64 wS4)) (.f64 wS3))) (.f64 wS2))))
+  (.note (.rem "The small terms of S*cos (tc), of C*sin (ts) and the rest (t0).") <|
+  .let_ "tc" (.add64 (.mul64 (v# 24) (v# 1)) (.add64 (.mul64 (v# 14) (v# 19)) (.add64 (.mul64 (.neg64 (v# 24)) (.mul64 (v# 27) (v# 26))) (.add64 (.mul64 (.mul64 (.f64 wNH) (v# 23)) (v# 20)) (v# 12)))))
+  (.let_ "ts" (.add64 (.mul64 (v# 23) (.add64 (.add64 (v# 1) (.add64 (.mul64 (.add64 (v# 11) (.mul64 (v# 28) (v# 20))) (.f64 wS1)) (.add64 (.mul64 (v# 12) (.f64 wS1l)) (v# 9)))) (.mul64 (.mul64 (.f64 wNH) (v# 21)) (v# 27)))) (.add64 (.mul64 (v# 22) (v# 10)) (v# 7)))
+  (.let_ "t0" (.add64 (.add64 (.add64 (v# 25) (v# 17)) (.add64 (.mul64 (v# 23) (v# 29)) (v# 19))) (.mul64 (v# 24) (v# 28)))
+  (.note (.rem "sin = h2 + l: h2 the leading part, l the sum of all the small ones.") <|
+  .let_ "l" (.add64 (.add64 (v# 7) (v# 5)) (.add64 (v# 0) (.add64 (v# 2) (v# 1))))
     (.tcons (v# 7) (.tcons (v# 0) .tnil)))))))))))))))))))))))))))))))
 
 set_option maxRecDepth 100000 in

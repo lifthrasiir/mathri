@@ -59,21 +59,23 @@ def maIR (nf : Bool) (a b c : Exp Γ .f64) : Exp Γ .f64 :=
 /-- The cell path, in the context `[ax, …]`. -/
 def e64QCellIR (nf : Bool) (W : E64Words) : Exp (.u64 :: Γ) (.tup [.f64, .f64]) :=
   -- i: [i, ax, …]
-  .let_ e64IdxIR <|
+  .note (.rem "Cell path for 1/16 <= a = |x| < 95/16, in double precision only:\ni = floor(16*a), z = a - (2*i + 1)/32 (exact), erf(a) = c0 + z*q(z).") <|
+  .let_ "i" e64IdxIR <|
   -- z: [z, i, ax, …]
-  .let_ (.sub64 (.ofBits64 (v# 1)) (.ofBits64 (.table W.C (v# 0)))) <|
+  .let_ "z" (.sub64 (.ofBits64 (v# 1)) (.ofBits64 (.table "" W.C (v# 0)))) <|
   -- lo: [lo, z, i, ax, …]
-  .let_ (hornerQIR nf (v# 0) (v# 1) ((W.T.drop 1).take 4)) <|
+  .note (.rem "q(z) = lo + z^4*hi, two cubics by Horner's scheme: lo on c1..c4, hi on c5..c8.") <|
+  .let_ "lo" (hornerQIR nf (v# 0) (v# 1) ((W.T.drop 1).take 4)) <|
   -- hi: [hi, lo, z, i, ax, …]
-  .let_ (hornerQIR nf (v# 1) (v# 2) (W.T.drop 5)) <|
+  .let_ "hi" (hornerQIR nf (v# 1) (v# 2) (W.T.drop 5)) <|
   -- z2: [z2, hi, lo, z, i, ax, …]
-  .let_ (.mul64 (v# 2) (v# 2)) <|
+  .let_ "z2" (.mul64 (v# 2) (v# 2)) <|
   -- z4: [z4, z2, hi, lo, z, i, ax, …]
-  .let_ (.mul64 (v# 0) (v# 0)) <|
+  .let_ "z4" (.mul64 (v# 0) (v# 0)) <|
   -- mid: [mid, z4, z2, hi, lo, z, i, ax, …]
-  .let_ (maIR nf (v# 0) (v# 2) (v# 3)) <|
+  .let_ "q" (maIR nf (v# 0) (v# 2) (v# 3)) <|
   -- y: [y, mid, …]
-  .let_ (maIR nf (v# 5) (v# 0) (.ofBits64 (.table (W.T.getD 0 []) (v# 6)))) <|
+  .let_ "y" (maIR nf (v# 5) (v# 0) (.ofBits64 (.table "" (W.T.getD 0 []) (v# 6)))) <|
   .tcons (v# 0) (.tcons (.f64 0) .tnil)
 
 /-- The kernel, in the context `[ax, ux, x, …]`. -/

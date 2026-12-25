@@ -136,9 +136,9 @@ def exHashIR {Γ : List Ty} {t : Ty} (H : ExHash) (ex : List (BitVec 32 × BitVe
   match ex with
   | [] => miss
   | _ :: _ =>
-    .let_ (.shr (.imul (.var key) (.word H.mul)) (32 - H.bits))
-      (.ite (.eq (.table (H.keys ex) (v# 0)) (.var key.succ))
-        (.let_ (.table (H.vals ex) (v# 0)) (hit.rename (Ren.ext Var.succ)))
+    .let_ "" (.shr (.imul (.var key) (.word H.mul)) (32 - H.bits))
+      (.ite (.eq (.table "" (H.keys ex) (v# 0)) (.var key.succ))
+        (.let_ "" (.table "" (H.vals ex) (v# 0)) (hit.rename (Ren.ext Var.succ)))
         miss.lift)
 
 theorem exHashIR_evalP (pool : Nat → Binary32) {Γ : List Ty} {t : Ty} {H : ExHash}

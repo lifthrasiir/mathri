@@ -1,8 +1,8 @@
 /-
-The table reduction of `mathri_exp10f_cr` (`Mathri.Exp10.Tab`) in round-to-nearest alone, for
+The reduction and the table kernel of `mathri_exp10f_cr` (`Mathri.Exp10.Tab`) in round-to-nearest alone, for
 every `|x| < 45.2`: below `-45.16` the result is 0, and from `38.6` up `+∞`. As there, but `s` comes from
 `x + 2^-24`, so that no subnormal `x` reaches the FMA (`Mathri.FastM.shiftF`); `r` is of `x` itself, and
-as exact as before. `mathri_exp10f_p0` runs it.
+as exact as before. `mathri_exp10f_p0` and `mathri_exp10f_in` run it.
 -/
 module
 
@@ -24,9 +24,19 @@ noncomputable def sN (x : Binary32) : Binary32 := redFS .nearest 8 wC32 (shiftF 
 
 /-- The reduction around the rest of a kernel, in the context `[ux, x]`. -/
 def redNIR (tail : Exp [.f64, .f64, .f32, .u32, .f32] .f64) : Exp [.u32, .f32] .f64 :=
-  .let_ (.fma (.add (v# 1) (.f32 wShift)) (.f32 wC32) (.f32 (wBig 8)))
-  (.let_ (.fma64 (.neg64 (.ext (.sub (v# 0) (.f32 (wBig 8))))) (.f64 wL64) (.ext (v# 2)))
-  (.let_ (teIR T8 44 (v# 1)) tail))
+  .let_ "" (.fma (.add (v# 1) (.f32 wShift)) (.f32 wC32) (.f32 (wBig 8)))
+  (.let_ "" (.fma64 (.neg64 (.ext (.sub (v# 0) (.f32 (wBig 8))))) (.f64 wL64) (.ext (v# 2)))
+  (.let_ "" (teIR T8 44 (v# 1)) tail))
+
+/-- The kernel. -/
+noncomputable def kNF (x : Binary32) : Binary64 :=
+  tail8F .nearest C10 (teF T8 44 (sN x)) (rF .nearest x (sN x))
+
+/-- The MathriIR of the kernel. -/
+def kNIR : Exp [.u32, .f32] .f64 := redNIR (tail8IR C10)
+
+theorem kNIR_evalM (ux : BitVec 32) (x : Binary32) :
+    kNIR.evalM .nearest (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) = kNF x := (rfl)
 
 /-- The reduction: `log 10·r` is within `4.4·2^-52` of `x·log 10 - (k/256)·log 2`, for `|x| < 45.2`. -/
 theorem red_near {x : Binary32} (hx : F32.Fin32 x) (hhi : |F32.val x| < 452 / 10) :
@@ -114,5 +124,23 @@ theorem red_near {x : Binary32} (hx : F32.Fin32 x) (hhi : |F32.val x| < 452 / 10
     have n : (2303 : ℝ) / 1000 * (6 / 10000 / 2 ^ 52) + 1504 / 10 * (291 / 10000 / 2 ^ 52) ≤
         44 / 10 / 2 ^ 52 := by norm_num
     linarith only [h1, h2, n]
+
+/-- **The kernel** for `|x| < 45.2`: within `7.5·2^-52·10^x` of `10^x`. -/
+theorem kNF_err {x : Binary32} (hx : F32.Fin32 x) (hhi : |F32.val x| < 452 / 10) :
+    Fin64 (kNF x) ∧ |val (kNF x) - (10 : ℝ) ^ F32.val x| ≤
+      75 / 10 / 2 ^ 52 * (10 : ℝ) ^ F32.val x := by
+  obtain ⟨k, hk, hb, hrf, hra, hrd⟩ := red_near hx hhi
+  have hk' := abs_le.1 hk
+  obtain ⟨yf, ye⟩ := tail8_spec .nearest T8_ok (by norm_num) C10_ok C10_poly (by norm_num) ln10_near
+    (by norm_num) ln10_R hb (by omega) (by omega) hrf (hra.trans (by norm_num))
+  refine ⟨yf, ?_⟩
+  have h := exp_shift (Mathri.Real.two_rpow_pos _) (by norm_num) (by norm_num) (by norm_num) hrd ye
+  have e : (2 : ℝ) ^ ((k : ℝ) / (2 ^ 8 : ℕ)) *
+      Real.exp (F32.val x * Real.log 10 - k / (2 ^ 8 : ℕ) * Real.log 2) = (10 : ℝ) ^ F32.val x := by
+    rw [Mathri.Real.two_rpow_eq, ← Real.exp_add, Real.rpow_def_of_pos (by norm_num : (0 : ℝ) < 10)]
+    congr 1; ring
+  rw [e] at h
+  exact h.trans (mul_le_mul_of_nonneg_right (by norm_num)
+    (Real.rpow_pos_of_pos (by norm_num) _).le)
 
 end Mathri.Exp10.Tab

@@ -4,10 +4,11 @@
 #include "../internal.h"
 
 struct mathri_mul128_mrr_r { uint64_t r0; uint64_t r1; };
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_mul128_mrr_r mathri_mul128_mrr(uint64_t p0, uint64_t p1) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_mul128_mrr_r mathri_mul128_mrr(uint64_t M, uint64_t R) {
   MATHRI_FP_EXCEPT
-  const uint64_t v0 = p1 * p1;
-  return (struct mathri_mul128_mrr_r){ mathri_umulhi64(p0, v0) + p0 * mathri_umulhi64(p1, p1), p0 * v0 };
+  // M*R*R mod 2^128 as (hi, lo), from the 64-bit halves of R*R.
+  const uint64_t r2lo = R * R;
+  return (struct mathri_mul128_mrr_r){ mathri_umulhi64(M, r2lo) + M * mathri_umulhi64(R, R), M * r2lo };
 }
 
 #endif

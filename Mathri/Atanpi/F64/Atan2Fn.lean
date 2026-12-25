@@ -31,15 +31,17 @@ def a2pTail (fm : Bool) (W : A64CRWords) (A B : Binary64) (xpos inv : Bool) : Bi
 /-- The fast path's double-double (`Mathri.Atan2.a2Fast`), on `[A, B, xpos, inv, …]`. -/
 def a2pFastIR (fm : Bool) (W : A64CRWords) {Γ : List Ty} :
     Exp (.f64 :: .f64 :: .bool :: .bool :: Γ) (.tup [.f64, .f64]) :=
-  .unpack (a64DivSIR fm (v# 0) (.f64 wZero64) (v# 1))
-  (.unpack (a64K2IR W (v# 1) (v# 0))
-  (.ite (v# 6)
+  .unpack (names := ["qh", "ql"]) (a64DivSIR fm (v# 0) (.f64 wZero64) (v# 1))
+  (.unpack (names := ["H", "L"]) (a64K2IR W (v# 1) (v# 0))
+  (.note (.rem "atan(A/B) = H + L; keep it, pi/2 -+ it or pi - it, by xpos and inv.") <|
+  .ite (v# 6)
     (.ite (v# 7) (a64Comb2SubIR wPI2h wPI2l (a64PairIR (v# 1) (v# 0))) (a64PairIR (v# 1) (v# 0)))
     (.ite (v# 7) (a64Comb2AddIR wPI2h wPI2l (a64PairIR (v# 1) (v# 0)))
       (a64Comb2SubIR wPIh wPIl (a64PairIR (v# 1) (v# 0))))))
 
 /-- The tail, in the context `[A, B, xpos, inv, |y|, x, …]`. -/
 def a2pTailIR (fm : Bool) (W : A64CRWords) {Γ : List Ty} : Exp (Tail64Ctx Γ) .f64 :=
+  .note (.rem "The double-double times 1/pi, rounded once.") <|
   a64SumIR (ap64MulSIR fm (a2pFastIR fm W))
 
 section

@@ -16,19 +16,19 @@ open Mathri.F64 (ovf64 max64 ovf64_def max64_def)
 private theorem pow_ulp_mono {w : ℝ} (hw : 0 ≤ w) {m n : ℤ} (h : m ≤ n) : 2 ^ m * w ≤ 2 ^ n * w :=
   mul_le_mul_of_nonneg_right (zpow_le_zpow_right₀ (by norm_num) h) hw
 
-private theorem ulp32_nonneg (v : ℝ) : 0 ≤ F32.ulp v := by
+theorem ulp32_nonneg (v : ℝ) : 0 ≤ F32.ulp v := by
   obtain ⟨c, -, hc, -⟩ := F32.ulp_spec v
   exact hc ▸ (zpow_pos (by norm_num) c).le
 
-private theorem ulp64_nonneg (v : ℝ) : 0 ≤ F64.ulp v := by
+theorem ulp64_nonneg (v : ℝ) : 0 ≤ F64.ulp v := by
   obtain ⟨c, -, hc, -⟩ := F64.ulp_spec v
   exact hc ▸ (zpow_pos (by norm_num) c).le
 
-private theorem max32_lt_ovf32 : max32 < ovf32 := by
+theorem max32_lt_ovf32 : max32 < ovf32 := by
   rw [max32_def, ovf32_def]
   gcongr <;> norm_num
 
-private theorem max64_lt_ovf64 : max64 < ovf64 := by
+theorem max64_lt_ovf64 : max64 < ovf64 := by
   rw [max64_def, ovf64_def]
   gcongr <;> norm_num
 
@@ -120,7 +120,9 @@ def hypotfIn : InFamily IR.Fn2I where
    when sqrt(x^2 + y^2) is a binary32; hi = +inf above the largest finite value); an infinite input
    gives [+inf, +inf] (with a NaN too), else a NaN gives [NaN, NaN]; two zeros give [+0, +0]."
 
-def ofHypotfIn (c : CertifiedHypotfIn) : InImpl hypotfIn := ⟨c.fn, c.theorem_, none, c.sound, none⟩
+/-- The interval `hypotf` with FMA, and its FMA-free variant. -/
+def ofHypotfIn (c n : CertifiedHypotfIn) : InImpl hypotfIn :=
+  ⟨c.fn, c.theorem_, none, c.sound, some ⟨n.fn, n.theorem_, n.sound⟩⟩
 
 /-- The interval version of `hypot`. -/
 def hypotIn : InFamily IR.Fn2DI where

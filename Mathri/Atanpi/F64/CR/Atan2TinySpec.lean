@@ -1,12 +1,12 @@
 /-
-The tiny branch of the correctly rounded binary64 `atan2pi` (`a2pTinyCR` around the word program
-`a2tWIR gTOut D`), on finite `0 < a`, `b ≥ 2^-967`, `Q = a/b ≤ 2^-55`:
+The tiny branch of the correctly rounded binary64 `atan2pi` (`a2pTinyAcc` around the word program
+`a2tWIR gTOut D`, its accurate path), on finite `0 < a`, `b ≥ 2^-967`, `Q = a/b ≤ 2^-55`:
 
 * `a2pTiny_word`: `a1 = a·2^64` (subnormal `a`, `s = 1`) or `a` (`s = 0`) is normal, and on the
   words of `a1`, `b` the model's `f` (`a2tF`) is `arctan(Q)/π`, with `d ≥ 55`;
-* `a2pTinyCR_rn`, with no axiom: where the word is not `paUnd`, the branch gives `RN(arctan(Q)/π)`
+* `a2pTinyAcc_rn`, with no axiom: where the word is not `paUnd`, the branch gives `RN(arctan(Q)/π)`
   (`pow`'s `paOut_spec`; `+0` below `2^-1100` where `ie' = 0`);
-* `a2pTinyCR_und`: where it is `paUnd`, a midpoint lies within `2^-248` of `arctan(Q)/π`,
+* `a2pTinyAcc_und`: where it is `paUnd`, a midpoint lies within `2^-248` of `arctan(Q)/π`,
   relatively (`pow`'s `paOut_und`), and `mid_round_ne` turns that into two roundings apart.
 -/
 module
@@ -16,7 +16,7 @@ public import Mathri.Atanpi.F64.Atan2TinyOut
 public import Mathri.Atanpi.F64.Atan2AccSpec
 public import Mathri.Pow.F64.CR.Und
 import Mathri.Pow.F64.CR.LinOut
-import Mathri.Atanpi.F64.Atan2TinySpec
+import Mathri.Atanpi.F64.Atan2TinyWord
 import Mathri.Atan2.F64.Word
 import Mathri.F64.Ops
 import Mathri.F64.Scale

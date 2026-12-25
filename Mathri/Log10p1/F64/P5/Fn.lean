@@ -34,18 +34,22 @@ noncomputable def l10p1m64F (fast slow : Binary64 → Binary64) (x : Binary64) :
 /-- The program around the kernel `K` (on `X`, on top of the context), and `slow` elsewhere. -/
 def l10p1m64IR (K : Exp [.f64, .f64, .f64, .f64, .u64, .f64] .f64) (slow : Exp [.f64] .f64) :
     Exp [.f64] .f64 :=
+  .note (.rem "Fast path for 2^-20 <= |x| < 2^1022 and x > -1:") <|
+  .note (.rem "log10(1 + x) = (log(X) + T/X) / ln 10, up to the error of log(1 + T/X) ~ T/X.") <|
   .ite l1p64TestIR
     -- ax: [x]
-    (.let_ (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))
+    (.let_ "ax" (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))
     -- [T, X, ax, x]
-    (.unpack log1pTIR
+    (.note (.rem "X + T = 1 + x exactly.") <|
+     .unpack (names := ["X", "T"]) log1pTIR
     -- c: [T, X, ax, x]
-    (.let_ (.div64 (v# 0) (v# 1))
-    -- k: [X, c, T, X, ax, x]
-    (.let_ (.let_ (v# 2) K)
-    -- [k, c, T, X, ax, x]
+    (.let_ "c" (.div64 (v# 0) (v# 1))
+    -- lx: [X, c, T, X, ax, x]
+    (.note (.rem "lx ~ log(X), by the fast path of log.") <|
+     .let_ "lx" (.let_ "" (v# 2) K)
+    -- [lx, c, T, X, ax, x]
     (.mul64 (.add64 (v# 0) (v# 1)) (.f64 wInvLn10D))))))
-    slow
+    (.note (.rem "\nOtherwise log10p1_p0.") <| slow)
 
 private theorem lrAIR_eval' (P : LR64Words) (pool : Nat → Binary32) {Γ : List Ty}
     (s kf q w2 w : Binary64) (ρ : Env Γ) :

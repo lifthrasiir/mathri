@@ -107,11 +107,13 @@ def tagIR {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f64, .u64]) :=
 /-- `intOKIn` past the filter, on the word on top of the context. -/
 def intRestInIR {Γ : List Ty} : Exp (.u64 :: Γ) .bool :=
   -- ax: [ax, ux]
-  .let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  .note (.rem "Test that x is an integer with 1 <= x <= 1023 or -53 <= x <= -1: (M >> s) <<") <|
+  .note (.rem "s == M") <|
+  .let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   -- M: [M, ax, ux]
-  (.let_ (.or (.and (v# 0) (.word 0x000fffffffffffff#64)) (.word 0x0010000000000000#64))
+  (.let_ "M" (.or (.and (v# 0) (.word 0x000fffffffffffff#64)) (.word 0x0010000000000000#64))
   -- s: [s, M, ax, ux]
-  (.let_ (.isub (.word 0x433#64) (.shr (v# 1) 52))
+  (.let_ "s" (.isub (.word 0x433#64) (.shr (v# 1) 52))
   (.eq (.ite (.ult (.isub (v# 2) (.word 0x3ff0000000000000#64))
         (.ite (.ult (v# 3) (.word 0x8000000000000000#64)) (.word 0x009ff80000000001#64)
           (.word 0x005a800000000001#64)))
@@ -120,40 +122,49 @@ def intRestInIR {Γ : List Ty} : Exp (.u64 :: Γ) .bool :=
 
 /-- `intPair` on the word on top of the context. -/
 def intPairIR {Γ : List Ty} : Exp (.u64 :: Γ) (.tup [.f64, .u64]) :=
+  .note (.rem "Integer x: 2^n - 1 exactly (e = 0) for |n| < 54, else the number below 2^n") <|
+  .note (.rem "(inexact)") <|
   .ite (.ult (.and (v# 0) (.word 0x7fffffffffffffff#64)) (.word 0x404b000000000000#64))
     (.tcons intVIR (.tcons (.word 0#64) .tnil))
     -- ax: [ax, ux]
-    (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
+    (.let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
     -- k: [k, ax, ux]
-    (.let_ (.shrv (.or (.and (v# 0) (.word 0x000fffffffffffff#64)) (.word 0x0010000000000000#64))
+    (.let_ "k" (.shrv (.or (.and (v# 0) (.word 0x000fffffffffffff#64)) (.word 0x0010000000000000#64))
         (.isub (.word 0x433#64) (.shr (v# 0) 52)))
-      (.let_ (.ofBits64 (.isub (.shl (.iadd (.word 0x3ff#64) (v# 0)) 52) (.word 1#64))) tagIR)))
+      (.let_ "z" (.ofBits64 (.isub (.shl (.iadd (.word 0x3ff#64) (v# 0)) 52) (.word 1#64))) tagIR)))
 
 /-- The integers or the exp path `ex`, on `x` on top of the context. -/
 def exIInIR (ex : Exp CrCtx .f64) : Exp CrCtx (.tup [.f64, .u64]) :=
   .ite (.eq (.shl (v# 2) 21) (.word 0#64))
-    (.ite (.let_ (v# 2) intRestInIR) (.let_ (v# 2) intPairIR) (.let_ ex tagIR))
-    (.let_ ex tagIR)
+    (.ite (.let_ "" (v# 2) intRestInIR) (.let_ "" (v# 2) intPairIR) (.let_ "z" ex tagIR))
+    (.let_ "z" ex tagIR)
 
 /-- The whole program around the paths, as `inG`; `tiny` runs on the word on top of
 `[ax, ux, x]`. -/
 def inIRG (tiny : Exp [.u64, .u64, .u64, .f64] .f64) (small ex : Exp CrCtx .f64) :
     Exp [.f64] (.tup [.f64, .f64]) :=
-  .let_ (.bits64 (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  .note (.rem "2^x - 1 rounded down and up: returns [lo, hi]; (z, e) is the truncation") <|
+  .note (.rem "toward zero and a word with its sign") <|
+  .let_ "ux" (.bits64 (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   -- [ax, ux, x]
   (.ite (.ult (v# 0) (.word 0x7ff0000000000000#64))
-    (.unpack
-      (.ite (.ult (v# 0) (.word wT53))
+    (.unpack (names := ["z", "e"])
+      (.note (.rem "|x| < 2^-53: the accurate path (e = x); x = 0 is exact") <|
+        .ite (.ult (v# 0) (.word wT53))
         (.ite (.ult (v# 0) (.word 1#64)) (.tcons (v# 2) (.tcons (.word 0#64) .tnil))
-          (.tcons (.let_ (v# 1) tiny) (.tcons (v# 1) .tnil)))
-        (.ite (.ult (v# 0) (.word wSm)) (.let_ (.let_ (v# 2) small) tagIR)
-          (.ite (.ult (v# 1) (.word Exp2.wHi64)) (.let_ (v# 2) (exIInIR ex))
-            (.ite (.ult (v# 1) (.word 0x8000000000000000#64)) (.let_ (.f64 wMaxZ) tagIR)
-              (.ite (.ult (v# 1) (.word wN54)) (.let_ (v# 2) (exIInIR ex))
-                (.let_ (.f64 wM1Z) tagIR))))))
+          (.tcons (.let_ "" (v# 1) tiny) (.tcons (v# 1) .tnil)))
+        (.note (.rem "\n|x| < 23/256: the small path; else the exp path or an integer") <|
+          .ite (.ult (v# 0) (.word wSm)) (.let_ "z" (.let_ "" (v# 2) small) tagIR)
+          (.ite (.ult (v# 1) (.word Exp2.wHi64)) (.let_ "" (v# 2) (exIInIR ex))
+            (.note (.rem "x >= 1024: the largest finite double") <|
+              .ite (.ult (v# 1) (.word 0x8000000000000000#64)) (.let_ "z" (.f64 wMaxZ) tagIR)
+              (.note (.rem "x <= -54: just above -1") <|
+                .ite (.ult (v# 1) (.word wN54)) (.let_ "" (v# 2) (exIInIR ex))
+                (.let_ "z" (.f64 wM1Z) tagIR))))))
       endsSIR)
-    (.ite (.eq (v# 1) (.word 0xfff0000000000000#64))
+    (.note (.rem "\nNot finite: -inf gives [-1, -1], +inf and NaN give [x, x]") <|
+      .ite (.eq (v# 1) (.word 0xfff0000000000000#64))
       (.tcons (.f64 0xbff0000000000000) (.tcons (.f64 0xbff0000000000000) .tnil))
       (.tcons (v# 2) (.tcons (v# 2) .tnil)))))
 
@@ -162,28 +173,35 @@ def smZIR (horIR : {Γ : List Ty} → Exp (.f64 :: Γ) .f64)
     (loIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .f64 :: Γ) .f64)
     (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- c: [c, x]
-  .let_ (.f64 wC1)
+  .note (.rem "Small path: 2^x - 1 = e^z - 1 with z = x*log 2 = zh + zl") <|
+  .let_ "c" (.f64 wC1)
   -- zh: [zh, c, x]
-  (.let_ (.mul64 (v# 1) (v# 0))
+  (.note (.rem "zh = x*C1 (C1 = RN(log 2)); zl = x*(log 2 - C1) + the exact error of zh") <|
+    .let_ "zh" (.mul64 (v# 1) (v# 0))
   -- zl: [zl, zh, c, x]
-  (.let_ (.add64 (.mul64 (v# 2) (.f64 wL2L)) loIR)
+  (.let_ "zl" (.add64 (.mul64 (v# 2) (.f64 wL2L)) loIR)
   -- [w0, l0, s, zl, zh, c, x]
-  (.unpack (.let_ (v# 1) (emPolyIR horIR loIR))
+  (.note (.rem "\n(s + l0) ~ e^zh - 1 by the polynomial of expm1, w0 its error bound") <|
+    .unpack (names := ["s", "l0", "w0"]) (.let_ "" (v# 1) (emPolyIR horIR loIR))
   -- q: [q, w0, l0, s, zl, zh, c, x]
-  (.let_ (.add64 (v# 2) (v# 1))
+  (.note (.rem "\ne^(zh + zl) - 1 ~ (e^zh - 1) + zl*(1 + (e^zh - 1))") <|
+    .let_ "q" (.add64 (v# 2) (v# 1))
   -- l: [l, q, w0, l0, s, zl, zh, c, x]
-  (.let_ (.add64 (v# 2) (.add64 (v# 4) (.mul64 (v# 4) (v# 0))))
+  (.let_ "l" (.add64 (v# 2) (.add64 (v# 4) (.mul64 (v# 4) (v# 0))))
   -- w: [w, l, q, w0, l0, s, zl, zh, c, x]
-  (.let_ (.add64 (.mul64 (v# 2) (.f64 wK2))
+  (.let_ "w" (.add64 (.mul64 (v# 2) (.f64 wK2))
       (.mul64 (.ofBits64 (.and (.bits64 (v# 6)) (.word 0x7fffffffffffffff#64))) (.f64 wK100)))
   -- y: [y, w, l, q, w0, l0, s, zl, zh, c, x]
-  (.let_ (.add64 (v# 5) (v# 1))
+  (.note (.rem "\ny = RN(s + l), d = RN(s + l - y): the sign of the error of y") <|
+    .let_ "y" (.add64 (v# 5) (v# 1))
   -- d: [d, y, w, l, q, w0, l0, s, zl, zh, c, x]
-  (.let_ (.add64 (.sub64 (v# 6) (v# 0)) (v# 2))
-  (.ite (.ult (.and (.bits64 (v# 2)) (.word 0x7fffffffffffffff#64))
+  (.let_ "d" (.add64 (.sub64 (v# 6) (v# 0)) (v# 2))
+  (.note (.rem "If |d| > |w| the truncation is y, or the number next to it toward zero when") <|
+  .note (.rem "d has the other sign; else the accurate path") <|
+    .ite (.ult (.and (.bits64 (v# 2)) (.word 0x7fffffffffffffff#64))
       (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)))
     (.ofBits64 (.isub (.bits64 (v# 1)) (.shr (.xor (.bits64 (v# 0)) (.bits64 (v# 1))) 63)))
-    (.let_ (.bits64 (v# 11)) (acc _)))))))))))
+    (.let_ "ux" (.bits64 (v# 11)) (acc _)))))))))))
 
 /-- `exp2m1_in`, with the accurate path programs `accT` (the cold function on the word), `accS`,
 `accP` and `accN`. -/

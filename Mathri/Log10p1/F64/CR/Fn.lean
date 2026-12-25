@@ -70,40 +70,57 @@ noncomputable def crF (nf : Bool) (W : L64Words) (accP accN accS accSub accT : B
 /-- `log10p1_cr`. -/
 def crIR (nf : Bool) (W : L64Words) (accP accN accS accSub accT : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) :
     Exp [.f64] .f64 :=
+  .note (.rem "log10(1 + x), correctly rounded. ux: bits of x, ax: bits of |x|.") <|
   -- [ux, x], then [ax, ux, x]
-  .let_ (.bits64 (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
-  (.ite (.ult (v# 0) (.word 0x3ca0000000000000#64))
+  .let_ "ux" (.bits64 (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  (.note (.rem "\n|x| < 2^-53: +-0 gives x; else a separate routine for tiny x, one of them for") <|
+   .note (.rem "|x| < 3*2^-1022, where the result may be subnormal.") <|
+   .ite (.ult (v# 0) (.word 0x3ca0000000000000#64))
     (.ite (.eq (v# 0) (.word 0#64)) (v# 2)
-      (.let_ (.ite (.ult (v# 0) (.word 0x0030000000000000#64)) (.let_ (v# 1) (accSub _))
-          (.let_ (v# 1) (accT _)))
+      (.let_ "r" (.ite (.ult (v# 0) (.word 0x0030000000000000#64)) (.let_ "" (v# 1) (accSub _))
+          (.let_ "" (v# 1) (accT _)))
         -- [r, ax, ux, x]: underflow on r, or on x when r = ±0 (x subnormal then)
-        (.flag .underflow (.ite (.eq (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word 0#64))
+        (.note (.rem "Flag underflow and inexact; test x instead of r when r is +-0.") <|
+         .flag .underflow
+          (.ite (.eq (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word 0#64))
           (v# 3) (v# 0)) (v# 0))))
-  (.ite (.ult (v# 1) (.word 0xbff0000000000000#64))
+  (.note (.rem "\nux < 0xbff0...: x > -1, including +inf and NaNs of positive sign.") <|
+   .ite (.ult (v# 1) (.word 0xbff0000000000000#64))
     (.ite (.ult (v# 0) (.word 0x7ff0000000000000#64))
-      (.ite (.eq (.table l1pPowT (.trunc (.shr (v# 1) 52))) (v# 1))
-        (.ofBits64 (.table l1pPowK (.trunc (.shr (v# 1) 52))))
+      (.note (.rem "Exact cases x = 10^k - 1 (k <= 15): the result is k. The tables are indexed") <|
+       .note (.rem "by the top 12 bits of x.") <|
+       .ite (.eq (.table "" l1pPowT (.trunc (.shr (v# 1) 52))) (v# 1))
+        (.ofBits64 (.table "" l1pPowK (.trunc (.shr (v# 1) 52))))
         (.ite (.ult (v# 0) (.word 0x7fb0000000000000#64))
         -- [tl, rh, ax, ux, x]
-        (.unpack (.ite (.ult (v# 0) (.word 0x3e10000000000000#64)) (.let_ (v# 2) (smallTIR nf))
-            (.let_ (v# 2) (.let_ (v# 1) (mainTIR nf W))))
+        (.note (.rem "\nFast path: rh + tl ~ log10(1 + x), by the series below 2^-30.") <|
+         .unpack (names := ["rh", "tl"])
+          (.ite (.ult (v# 0) (.word 0x3e10000000000000#64)) (.let_ "" (v# 2) (smallTIR nf))
+            (.let_ "" (v# 2) (.let_ "" (v# 1) (mainTIR nf W))))
         -- [e, tl, rh, ax, ux, x]
-        (.let_ (.mul64 (v# 1) (.f64 wZ62))
+        (.note (.rem "Ziv's test: e = rh*2^-62 bounds the error. If both ends rh + (tl -+ e)") <|
+         .note (.rem "round to the same number, it is the result.") <|
+         .let_ "e" (.mul64 (v# 1) (.f64 wZ62))
         -- [lb, e, tl, rh, ax, ux, x]
-        (.let_ (.add64 (v# 2) (.sub64 (v# 1) (v# 0)))
+        (.let_ "lb" (.add64 (v# 2) (.sub64 (v# 1) (v# 0)))
         -- [ub, lb, e, tl, rh, ax, ux, x]
-        (.let_ (.add64 (v# 3) (.add64 (v# 2) (v# 1)))
-        (.ite (.ult (.word 0#64) (.xor (.bits64 (v# 1)) (.bits64 (v# 0))))
-          (.ite (.ult (v# 5) (.word 0x3e50000000000000#64)) (.let_ (v# 6) (accS _))
-            (.ite (.ult (v# 6) (.word 0x8000000000000000#64)) (.let_ (v# 6) (accP _))
-              (.let_ (v# 6) (accN _))))
+        (.let_ "ub" (.add64 (v# 3) (.add64 (v# 2) (v# 1)))
+        (.note (.rem "The ends differ: the accurate path, one for |x| < 2^-26, x > 0 or x < 0.") <|
+         .ite (.ult (.word 0#64) (.xor (.bits64 (v# 1)) (.bits64 (v# 0))))
+          (.ite (.ult (v# 5) (.word 0x3e50000000000000#64)) (.let_ "" (v# 6) (accS _))
+            (.ite (.ult (v# 6) (.word 0x8000000000000000#64)) (.let_ "" (v# 6) (accP _))
+              (.let_ "" (v# 6) (accN _))))
           (v# 1))))))
         -- x ≥ 2^1020: the accurate path, flagged inexact (the fast path's T/X would underflow)
-        (.let_ (.let_ (v# 1) (accP _)) (.flag .underflow (v# 0) (v# 0)))))
-      (.ite (.eq (v# 1) (.word 0x7ff0000000000000#64)) (v# 2)
+        (.note (.rem "\nx >= 2^1020: the accurate path, flagged inexact (else") <|
+         .note (.rem "the fast path's T/X/ln 10 would underflow).") <|
+         .let_ "r" (.let_ "" (v# 1) (accP _)) (.flag .underflow (v# 0) (v# 0)))))
+      (.note (.rem "+inf gives +inf, a NaN gives NaN.") <|
+       .ite (.eq (v# 1) (.word 0x7ff0000000000000#64)) (v# 2)
         (.flag .invalid (v# 2) (.ofBits64 (.word 0x7ff8000000000000#64)))))
-    (.ite (.eq (v# 1) (.word 0xbff0000000000000#64))
+    (.note (.rem "\nx = -1: -inf, divide-by-zero. x < -1, -inf and NaNs of negative sign: NaN.") <|
+     .ite (.eq (v# 1) (.word 0xbff0000000000000#64))
       (.flag .divByZero (.f64 0) (.ofBits64 (.word 0xfff0000000000000#64)))
       (.flag .invalid (v# 2) (.ofBits64 (.word 0x7ff8000000000000#64)))))))
 

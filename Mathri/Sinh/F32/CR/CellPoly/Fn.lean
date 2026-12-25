@@ -223,7 +223,7 @@ def hcpF (m : Mode) (W : HCPWords) (kind : HKind) (E : List (Nat × Nat)) (x : B
 def hcpPolyIR {Γ : List Ty} (W : HCPWords) : Exp (.f64 :: Γ) .f64 :=
   if W.fma then
     -- r2: [r, …]
-    .let_ (.mul64 (v# 0) (v# 0))
+    .let_ "r2" (.mul64 (v# 0) (v# 0))
       (.mul64 (v# 1) (.fma64 (v# 1)
         (.fma64 (v# 0) (.fma64 (v# 0) (.f64 W.wC6) (.fma64 (v# 1) (.f64 W.wC5) (.f64 W.wC4)))
           (.fma64 (v# 1) (.f64 W.wC3) (.f64 W.wC2)))
@@ -238,63 +238,76 @@ def hcpFinIR {Γ : List Ty} (kind : HKind) :
     Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .u64 :: .bool :: Γ) .f64 :=
   match kind with
   | .sinh =>
-    .let_ (.add64 (.add64 (v# 2) (.sub64 (v# 3) (.f64 wH1))) (v# 0))
+    .note (.rem "em = e^|x| - 1 = tm + (sc - 1) + tq; sinh |x| = (em + em/(em + 1))/2, with the \
+        sign of x.") <|
+      .let_ "em" (.add64 (.add64 (v# 2) (.sub64 (v# 3) (.f64 wH1))) (v# 0))
       (.mul64 (.ite (v# 8) (.f64 wHNHalf) (.f64 wHHalf))
         (.add64 (v# 0) (.div64 (v# 0) (.add64 (v# 0) (.f64 wH1)))))
   | .cosh =>
-    .let_ (.add64 (v# 1) (v# 0))
+    .note (.rem "e = e^|x|; cosh x = (e + 1/e)/2.") <| .let_ "e" (.add64 (v# 1) (v# 0))
       (.mul64 (.f64 wHHalf) (.add64 (v# 0) (.div64 (.f64 wH1) (v# 0))))
   | .tanh =>
-    .let_ (.add64 (.add64 (v# 2) (.sub64 (v# 3) (.f64 wH1))) (v# 0))
+    .note (.rem "em = e^(2|x|) - 1; tanh |x| = em/(em + 2), with the sign of x.") <|
+      .let_ "em" (.add64 (.add64 (v# 2) (.sub64 (v# 3) (.f64 wH1))) (v# 0))
       (.div64 (.ite (v# 8) (.neg64 (v# 0)) (v# 0)) (.add64 (v# 0) (.f64 wH2)))
 
 /-- The core, in the context `[r, k, neg, …]`. -/
 def hcpCoreIR {Γ : List Ty} (W : HCPWords) (kind : HKind) :
     Exp (.f64 :: .u64 :: .bool :: Γ) .f64 :=
   -- q
-  .let_ (hcpPolyIR W)
+  .note (.rem "\nq ~ 2^r - 1, a polynomial on 0 <= r <= 1/64 (slightly more).") <|
+    .let_ "q" (hcpPolyIR W)
   -- sc: [q, r, k, neg, …]
-  (.let_ (.ofBits64 (.iadd (.shl (.shr (v# 2) 6) 52) (.word 0x3ff0000000000000#64)))
+  (.note (.rem "\nsc = 2^floor(k/64); tm = sc*(2^((k mod 64)/64) - 1) from the table; te = \
+      sc*2^((k mod 64)/64); tq = te*q.") <|
+    .let_ "sc" (.ofBits64 (.iadd (.shl (.shr (v# 2) 6) 52) (.word 0x3ff0000000000000#64)))
   -- tm: [sc, q, r, k, neg, …]
-  (.let_ (.mul64 (.ofBits64 (.table W.M (.trunc (.and (v# 3) (.word 63#64))))) (v# 0))
+  (.let_ "tm" (.mul64 (.ofBits64 (.table "" W.M (.trunc (.and (v# 3) (.word 63#64))))) (v# 0))
   -- te: [tm, sc, q, r, k, neg, …]
-  (.let_ (.add64 (v# 0) (v# 1))
+  (.let_ "te" (.add64 (v# 0) (v# 1))
   -- tq: [te, tm, sc, q, r, k, neg, …]
-  (.let_ (.mul64 (v# 0) (v# 3))
+  (.let_ "tq" (.mul64 (v# 0) (v# 3))
     (hcpFinIR kind)))))
 
 /-- The kernel, in the context `[ux, x]`. -/
 def hcpKerIR (W : HCPWords) (kind : HKind) : Exp [.u32, .f32] .f64 :=
   -- neg
-  .let_ (.ult (.word 0x7fffffff#32) (v# 0))
+  .note (.rem "Reduction. z = |x| (2|x| for tanh, through the constant), and e^z = 2^(k/64 + \
+      r).") <|
+    .let_ "neg" (.ult (.word 0x7fffffff#32) (v# 0))
   -- ad: [neg, ux, x]
-  (.let_ (.ext (.ofBits (.and (v# 1) (.word 0x7fffffff#32))))
+  (.let_ "ad" (.ext (.ofBits (.and (v# 1) (.word 0x7fffffff#32))))
   -- t: [ad, neg, …]
-  (.let_ (.mul64 (v# 0) (.f64 (hcpIH kind)))
+  (.note (.rem "t = z/log 2, the product exact with the leading bits of 1/log 2.") <|
+    .let_ "t" (.mul64 (v# 0) (.f64 (hcpIH kind)))
   -- sx: [t, ad, neg, …]
-  (.let_ (.add64 (v# 0) (.f64 wHSH))
+  (.note (.rem "Adding 1.5*2^46 rounds t to a multiple of 1/64: r0 = t - k/64 exactly, k from the \
+      bits of sx.") <|
+    .let_ "sx" (.add64 (v# 0) (.f64 wHSH))
   -- r0a: [sx, t, ad, neg, …]
-  (.let_ (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wHSH)))
+  (.let_ "r0a" (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wHSH)))
   -- k1: [r0a, sx, t, ad, neg, …]
-  (.let_ (.isub (.and (.bits64 (v# 1)) (.word 0xfffffffffffff#64)) (.word 0x8000000000000#64))
+  (.let_ "k1" (.isub (.and (.bits64 (v# 1)) (.word 0xfffffffffffff#64)) (.word 0x8000000000000#64))
   -- back: [k1, r0a, sx, t, ad, neg, …]
-  (.let_ (.lt64 (v# 1) (.f64 wH0))
+  (.note (.rem "\nMake k = floor(64*t): if the rounding went up (r0 < 0), step back one cell.") <|
+    .let_ "back" (.lt64 (v# 1) (.f64 wH0))
   -- r0b: [back, k1, r0a, sx, t, ad, neg, …]; both arms named, so that the C selects (`?:`)
-  (.let_ (.let_ (.add64 (v# 2) (.f64 wH2m6)) (.ite (v# 1) (v# 0) (v# 3)))
+  (.let_ "r0b" (.let_ "r0up" (.add64 (v# 2) (.f64 wH2m6)) (.ite (v# 1) (v# 0) (v# 3)))
   -- k2: [r0b, back, k1, r0a, sx, t, ad, neg, …]
-  (.let_ (.let_ (.isub (v# 2) (.word 1#64)) (.ite (v# 2) (v# 0) (v# 3)))
+  (.let_ "k2" (.let_ "km" (.isub (v# 2) (.word 1#64)) (.ite (v# 2) (v# 0) (v# 3)))
   -- small: [k2, r0b, back, k1, r0a, sx, t, ad, neg, …]
-  (.let_ (.lt64 (v# 6) (.f64 wH2m6))
+  (.note (.rem "Below t = 2^-6 take r0 = t and k = 0.") <| .let_ "small" (.lt64 (v# 6) (.f64 wH2m6))
   -- r0: [small, k2, r0b, back, k1, r0a, sx, t, ad, neg, …]
-  (.let_ (.ite (v# 0) (v# 7) (v# 2))
+  (.let_ "r0" (.ite (v# 0) (v# 7) (v# 2))
   -- k: [r0, small, k2, r0b, back, k1, r0a, sx, t, ad, neg, …]
-  (.let_ (.ite (v# 1) (.word 0#64) (v# 2))
+  (.let_ "k" (.ite (v# 1) (.word 0#64) (v# 2))
   -- neg': [k, r0, small, k2, r0b, back, k1, r0a, sx, t, ad, neg, …]
-  (.let_ (v# 11)
+  (.let_ "" (v# 11)
   -- k': [neg', k, r0, …, ad (v# 11), …]
-  (.let_ (v# 1)
+  (.let_ "" (v# 1)
   -- r: [k', neg', k, r0, small, k2, r0b, back, k1, r0a, sx, t, ad, …]
-  (.let_ (.add64 (v# 3) (.mul64 (v# 12) (.f64 (hcpIL kind))))
+  (.note (.rem "Add |x| times the rest of 1/log 2 (doubled for tanh).") <|
+    .let_ "r" (.add64 (v# 3) (.mul64 (v# 12) (.f64 (hcpIL kind))))
     (hcpCoreIR W kind)))))))))))))))
 
 /-- The tiny inputs, in the context `[ux, x]`. -/
@@ -326,13 +339,18 @@ def hcpInfIR (kind : HKind) : Exp [.u32, .f32] .f32 :=
 
 /-- The MathriIR of the program. -/
 def hcpIR (W : HCPWords) (kind : HKind) (E : List (Nat × Nat)) (H : ExHash) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
+  .let_ "ux" (.bits (v# 0))
   (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word (BitVec.ofNat 32 wHTiny)))
-    (hcpTinyIR kind)
+    (.note (.rem "|x| < 2^-12: the result follows from x alone, rounded in the current mode.")
+      (hcpTinyIR kind))
     (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word (BitVec.ofNat 32 (hcpLim kind))))
-      (cpExcIR H E (.rnd (hcpKerIR W kind)))
+      (.note (.rem "\nInputs too close to a rounding boundary are answered from a list; else the \
+          kernel in binary64, rounded once.")
+      (cpExcIR H E (.rnd (hcpKerIR W kind))))
       (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
-        (hcpBigIR kind) (hcpInfIR kind))))
+        (.note (.rem "\nFinite x from the limit up: overflow, or tanh next to +-1.")
+      (hcpBigIR kind)) (.note (.rem "\nInfinity or NaN.")
+      (hcpInfIR kind)))))
 
 /-- The program. -/
 def hcpFn (W : HCPWords) (kind : HKind) (E : List (Nat × Nat)) (H : ExHash) (name : String) :

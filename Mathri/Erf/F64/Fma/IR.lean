@@ -18,11 +18,12 @@ open Mathri.Exp10m1 (hornerFM)
 /-- The MathriIR of `hddF`, in the context `[r, z, c1h, c0l, c0h, …]`. -/
 def hddFIR {Γ : List Ty} : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: Γ) (.tup [.f64, .f64]) :=
   -- p1: [p1, r, z, c1h, c0l, c0h, …]
-  .let_ (.mul64 (v# 1) (v# 2)) <|
+  .note (.rem "Double-double head s + l of c0h + c0l + z*c1h + z*r. pe is the exact rounding\nerror of p1 = z*c1h (by FMA), and s = c0h + p1.") <|
+  .let_ "p1" (.mul64 (v# 1) (v# 2)) <|
   -- pe: [pe, p1, r, z, c1h, c0l, c0h, …]
-  .let_ (.fma64 (v# 2) (v# 3) (.neg64 (v# 0))) <|
+  .let_ "pe" (.fma64 (v# 2) (v# 3) (.neg64 (v# 0))) <|
   -- s: [s, pe, p1, r, z, c1h, c0l, c0h, …]
-  .let_ (.add64 (v# 6) (v# 1)) <|
+  .let_ "s" (.add64 (v# 6) (v# 1)) <|
   .tcons (v# 0) (.tcons
     (.add64 (.add64 (.add64 (.add64 (.sub64 (v# 7) (v# 0)) (v# 2)) (v# 6)) (v# 1))
       (.mul64 (v# 4) (v# 3))) .tnil)
@@ -37,8 +38,8 @@ theorem hddFIR_evalM (m : Mode) (pool : Nat →
 def hornerFTIR {Γ : List Ty} (r : Exp Γ .f64) (i : Exp Γ .u32) : List (List (BitVec 64)) →
   Exp Γ .f64
   | [] => .f64 0
-  | [T] => .ofBits64 (.table T i)
-  | T :: T' :: Ts => .fma64 r (hornerFTIR r i (T' :: Ts)) (.ofBits64 (.table T i))
+  | [T] => .ofBits64 (.table "" T i)
+  | T :: T' :: Ts => .fma64 r (hornerFTIR r i (T' :: Ts)) (.ofBits64 (.table "" T i))
 
 theorem hornerFTIR_evalM (m : Mode) (pool : Nat → Binary32) {Γ : List Ty} (r : Exp Γ .f64)
     (i : Exp Γ .u32) (ρ : Env Γ) : ∀ Ts : List (List (BitVec 64)),

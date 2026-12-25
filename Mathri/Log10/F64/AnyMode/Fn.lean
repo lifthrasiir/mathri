@@ -45,20 +45,23 @@ noncomputable def lgmMainF (m : Mode) (W : L64Words) (x : Binary64) : Binary64 :
 
 /-- The main path: `log2_p0`'s kernel, the product by `LH + LL ≈ log10 2`, then the correction. -/
 def lgmMainIR (W : L64Words) : Exp [.u64, .f64] .f64 :=
-  .let_ (.ite (.ult (v# 0) (.word wMinN)) (.f64 w1076) (.f64 w1024))
-  (.let_ (.ite (.ult (v# 1) (.word wMinN)) (.mul64 (v# 2) (.f64 w2p52)) (v# 2))
+  .note (.rem "A subnormal x is scaled by 2^52 (exact), and a adjusted to match.") <|
+  .let_ "a" (.ite (.ult (v# 0) (.word wMinN)) (.f64 w1076) (.f64 w1024))
+  (.let_ "xp" (.ite (.ult (v# 1) (.word wMinN)) (.mul64 (v# 2) (.f64 w2p52)) (v# 2))
   -- [x', a, ux, x]
-  (.unpack (l64pKerIR W)
+  (.unpack (names := ["h", "l"]) (l64pKerIR W)
   -- rh: [l, h, x', a, ux, x]
-  (.let_ (.mul64 (v# 1) (.f64 wLgH))
+  (.note (.rem "\nlog10 x = (h + l) * log10 2, (h, l) ~ log2(x): rh + t = h*(LH + LL)") <|
+   .let_ "rh" (.mul64 (v# 1) (.f64 wLgH))
   -- t: [rh, l, h, ...]
-  (.let_ (.fma64 (v# 2) (.f64 wLgL) (.fma64 (v# 2) (.f64 wLgH) (.neg64 (v# 0))))
+  (.let_ "t" (.fma64 (v# 2) (.f64 wLgL) (.fma64 (v# 2) (.f64 wLgH) (.neg64 (v# 0))))
   -- lo: [t, rh, l, h, ...]
-  (.let_ (.fma64 (v# 2) (.f64 wLgH) (v# 0))
+  (.let_ "lo" (.fma64 (v# 2) (.f64 wLgH) (v# 0))
   -- y: [lo, t, rh, ...]
-  (.let_ (.add64 (v# 2) (v# 0))
+  (.note (.rem "\ny = rh + lo, e its rounding error; y + 2e makes directed modes round right") <|
+   .let_ "y" (.add64 (v# 2) (v# 0))
   -- e: [y, lo, t, rh, ...]
-  (.let_ (.add64 (.sub64 (v# 3) (v# 0)) (v# 1))
+  (.let_ "e" (.add64 (.sub64 (v# 3) (v# 0)) (v# 1))
   -- [e, y, lo, t, rh, ...]
     (.add64 (v# 1) (.add64 (v# 0) (v# 0))))))))))
 

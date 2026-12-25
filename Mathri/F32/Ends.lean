@@ -463,17 +463,21 @@ open Mathri.IR in
 /-- `tailF` as a program, on the binary64 `v` in front of the context. -/
 def tailIR {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f32, .f32]) :=
   -- c: [c, v, …]
-  .let_ (.rnd (v# 0))
+  .note (.rem "Ends [lo, hi] of floats around the double v: c = v rounded to float,") <|
+  .note (.rem "we = bits of v - c, whose sign says on which side of c v lies.") <|
+  .note (.rem "nz: v != c; dn: v < c; m: all ones if c is negative.") <|
+  .note (.rem "lo and hi step the bits of c by 0 or 1 away from or toward zero.") <|
+  .let_ "c" (.rnd (v# 0))
   -- we: [we, c, v, …]
-  (.let_ (.bits64 (.sub64 (v# 1) (.ext (v# 0))))
+  (.let_ "we" (.bits64 (.sub64 (v# 1) (.ext (v# 0))))
   -- wc: [wc, we, c, v, …]
-  (.let_ (.bits (v# 1))
+  (.let_ "wc" (.bits (v# 1))
   -- nz: [nz, wc, we, c, v, …]
-  (.let_ (.shr (.iadd (.and (v# 1) (.word 0x7fffffffffffffff#64)) (.word 0x7fffffffffffffff#64)) 63)
+  (.let_ "nz" (.shr (.iadd (.and (v# 1) (.word 0x7fffffffffffffff#64)) (.word 0x7fffffffffffffff#64)) 63)
   -- dn: [dn, nz, wc, we, c, v, …]
-  (.let_ (.shr (.iadd (v# 0) (.shr (v# 2) 63)) 1)
+  (.let_ "dn" (.shr (.iadd (v# 0) (.shr (v# 2) 63)) 1)
   -- m: [m, dn, nz, wc, we, c, v, …]
-  (.let_ (.isub (.word 0#32) (.shr (v# 2) 31))
+  (.let_ "m" (.isub (.word 0#32) (.shr (v# 2) 31))
     (.tcons (.ofBits (.isub (v# 3) (.isub (.xor (.trunc (v# 1)) (v# 0)) (v# 0))))
       (.tcons (.ofBits (.iadd (v# 3) (.isub (.xor (.trunc (.isub (v# 2) (v# 1))) (v# 0)) (v# 0))))
         .tnil)))))))

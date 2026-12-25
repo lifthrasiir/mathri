@@ -111,31 +111,38 @@ def atan2pfSIR {Γ : List Ty} : Exp (.u32 :: .u32 :: .u32 :: .u32 :: Γ) .f32 :=
 context `[ux, ax, ay, …]`). -/
 def atan2pfIR (gen : ∀ {Γ' : List Ty}, Exp (.u32 :: .u32 :: .u32 :: Γ') .u32) : Exp [.f32, .f32] .f32 :=
   -- [uy, x, y], [ux, uy, x, y], [ay, ux, uy, x, y], [ax, ay, ux, uy, x, y]
-  .let_ (.bits (v# 1))
-  (.let_ (.bits (v# 1))
-  (.let_ (.and (v# 1) (.word 0x7fffffff#32))
-  (.let_ (.and (v# 1) (.word 0x7fffffff#32))
-  (.ite a2pGeneralIR
+  .note (.rem "Words of y and x and of |y| and |x|.") <|
+  .let_ "uy" (.bits (v# 1))
+  (.let_ "ux" (.bits (v# 1))
+  (.let_ "ay" (.and (v# 1) (.word 0x7fffffff#32))
+  (.let_ "ax" (.and (v# 1) (.word 0x7fffffff#32))
+  (.note
+    (.rem "Finite nonzero y, x: the general case with the sign of y; else special values.") <|
+  .ite a2pGeneralIR
     -- [ux, ax, ay, ux, uy, x, y], with `ax`, `ay` reordered for `gen`
-    (.ofBits (.xor (.let_ (v# 1) (.let_ (v# 1) (.let_ (v# 4) gen))) (.and (v# 3) (.word 0x80000000#32))))
+    (.ofBits (.xor (.let_ "" (v# 1) (.let_ "ax" (v# 1) (.let_ "" (v# 4) gen))) (.and (v# 3) (.word 0x80000000#32))))
     atan2pfSIR))))
 
 /-- `atan2pif_in`, in the context `[x, y]` of `Mathri.IR.Fn2I`. -/
 def atan2pfIRI (gen : ∀ {Γ' : List Ty}, Exp (.u32 :: .u32 :: .u32 :: Γ') (.tup [.f32, .f32])) :
     Exp [.f32, .f32] (.tup [.f32, .f32]) :=
-  .let_ (.bits (v# 1))
-  (.let_ (.bits (v# 1))
-  (.let_ (.and (v# 1) (.word 0x7fffffff#32))
-  (.let_ (.and (v# 1) (.word 0x7fffffff#32))
-  (.ite a2pGeneralIR
+  .note (.rem "Words of y and x and of |y| and |x|.") <|
+  .let_ "uy" (.bits (v# 1))
+  (.let_ "ux" (.bits (v# 1))
+  (.let_ "ay" (.and (v# 1) (.word 0x7fffffff#32))
+  (.let_ "ax" (.and (v# 1) (.word 0x7fffffff#32))
+  (.note
+      (.rem "General case: e = the ends of the magnitude, swapped and negated for negative y.") <|
+  .ite a2pGeneralIR
     -- [e, ax, ay, ux, uy, x, y]
-    (.let_ (.let_ (v# 1) (.let_ (v# 1) (.let_ (v# 4) gen)))
+    (.let_ "e" (.let_ "" (v# 1) (.let_ "" (v# 1) (.let_ "" (v# 4) gen)))
       (.ite (.ult (v# 4) (.word 0x80000000#32)) (v# 0)
         -- [hi, lo, e, ax, ay, ux, uy, x, y]
-        (.unpack (v# 0)
+        (.unpack (names := ["lo", "hi"]) (v# 0)
           (.tcons (.ofBits (.xor (.bits (v# 0)) (.word 0x80000000#32)))
             (.tcons (.ofBits (.xor (.bits (v# 1)) (.word 0x80000000#32))) .tnil)))))
-    (.let_ atan2pfSIR (.tcons (v# 0) (.tcons (v# 0) .tnil)))))))
+    (.note (.rem "Special values: the scalar value c as both ends.") <|
+      .let_ "c" atan2pfSIR (.tcons (v# 0) (.tcons (v# 0) .tnil)))))))
 
 /-! ## The programs compute the models -/
 

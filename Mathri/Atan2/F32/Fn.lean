@@ -116,31 +116,38 @@ def a2fTinyIR {Γ : List Ty} : Exp (.bool :: .f64 :: Γ) .u32 :=
 def a2fGenIRA {τ : Ty} (W : AtWords) (tiny : ∀ {Γ' : List Ty}, Exp (.bool :: .f64 :: Γ') τ)
     (tl : ∀ {Γ' : List Ty}, Exp (TailCtx Γ') τ) {Γ : List Ty} : Exp (.u32 :: .u32 :: .u32 :: Γ) τ :=
   -- [inv, ux, ax, ay]
-  .let_ (.ult (v# 1) (v# 2))
+  .note (.rem "General case of atan2f (both finite, nonzero): q0 = a/b in binary64 with a <= b") <|
+  .note (.rem "the magnitudes |x|, |y|. inv: |y| > |x|.") <|
+  .let_ "inv" (.ult (v# 1) (v# 2))
   -- [mn, inv, ux, ax, ay]
-  (.let_ (.ite (v# 0) (v# 2) (v# 3))
+  (.let_ "mn" (.ite (v# 0) (v# 2) (v# 3))
   -- [mx, mn, inv, ux, ax, ay]
-  (.let_ (.ite (v# 1) (v# 4) (v# 3))
+  (.let_ "mx" (.ite (v# 1) (v# 4) (v# 3))
   -- [a, mx, mn, inv, ux, ax, ay]
-  (.let_ (.ext (.ofBits (v# 1)))
+  (.let_ "a" (.ext (.ofBits (v# 1)))
   -- [b, a, mx, mn, inv, ux, ax, ay]
-  (.let_ (.ext (.ofBits (v# 1)))
+  (.let_ "b" (.ext (.ofBits (v# 1)))
   -- [q0, b, a, mx, mn, inv, ux, ax, ay]
-  (.let_ (.div64 (v# 1) (v# 0))
+  (.let_ "q0" (.div64 (v# 1) (v# 0))
   -- [xpos, q0, b, a, mx, mn, inv, ux, ax, ay]
-  (.let_ (.ult (v# 6) (.word 0x80000000#32))
-  (.ite (.lt64 (.ite (v# 0) (.ite (v# 6) (.f64 wOne) (v# 1)) (.f64 wOne)) (.f64 w2m26))
+  (.let_ "xpos" (.ult (v# 6) (.word 0x80000000#32))
+  (.note (.rem "\nTiny case (x > 0, |y| <= |x|, q0 < 2^-26): atan z is just below z, so round") <|
+   .note (.rem "the binary64 below q0; z = y/x is no closer than 2^-49 to a midpoint unless it") <|
+   .note (.rem "is one.") <|
+  .ite (.lt64 (.ite (v# 0) (.ite (v# 6) (.f64 wOne) (v# 1)) (.f64 wOne)) (.f64 w2m26))
     tiny
     -- [q, xpos, q0, b, a, mx, mn, inv, ux, ax, ay]
-    (.let_ (.ite (.lt64 (v# 1) (.f64 w2m60)) (.f64 0) (v# 1))
+    (.note (.rem "\nq0 < 2^-60 is replaced by 0 for the core.") <|
+    .let_ "q" (.ite (.lt64 (v# 1) (.f64 w2m60)) (.f64 0) (v# 1))
     -- [k, q, xpos, q0, b, a, mx, mn, inv, ux, ax, ay]
-    (.let_ (atKIR W)
+    (.let_ "k" (atKIR W)
     -- [r, k, q, xpos, q0, b, a, mx, mn, inv, ux, ax, ay]
-    (.let_ (.ite (v# 2)
+    (.note (.rem "\nk = arctan q; r is k, pi/2 - k, pi - k or pi/2 + k by x > 0 and inv.") <|
+    .let_ "r" (.ite (v# 2)
         (.ite (v# 8) (.sub64 (.f64 wPI2) (v# 0)) (v# 0))
         (.ite (v# 8) (.add64 (.f64 wPI2) (v# 0)) (.sub64 (.f64 wPI) (v# 0))))
     -- [inv, …], [xpos, inv, …], [b, xpos, inv, …], [a, b, xpos, inv, …], [r, a, b, xpos, inv, …]
-    (.let_ (v# 9) (.let_ (v# 4) (.let_ (v# 7) (.let_ (v# 9) (.let_ (v# 4) tl)))))))))))))))
+    (.let_ "inv" (v# 9) (.let_ "" (v# 4) (.let_ "" (v# 7) (.let_ "" (v# 9) (.let_ "" (v# 4) tl)))))))))))))))
 
 /-- The general case of `atan2f`, with the tail `tl`. -/
 abbrev a2fGenIR (W : AtWords) (tl : ∀ {Γ' : List Ty}, Exp (TailCtx Γ') .u32) {Γ : List Ty} :
@@ -151,13 +158,15 @@ abbrev a2fGenIR (W : AtWords) (tl : ∀ {Γ' : List Ty}, Exp (TailCtx Γ') .u32)
 `[ux, ax, ay, …]`). -/
 def a2fMagIR {Γ : List Ty} (gen : ∀ {Γ' : List Ty}, Exp (.u32 :: .u32 :: .u32 :: Γ') .u32) :
     Exp (.u32 :: .u32 :: .u32 :: Γ) .u32 :=
+  .note (.rem "\nSpecial values: the infinities and zeros give constants (pi, pi/2, pi/4,") <|
+  .note (.rem "3pi/4, 0).") <|
   .ite (.ult (v# 1) (.word 0x7f800000#32))
     (.ite (.ult (v# 0) (.word 0x7f800000#32))
       (.ite (.ult (v# 1) (.word 1#32))
         (.ite (.ult (v# 2) (.word 0x80000000#32)) (.word 0#32) (.word wPIf))
         (.ite (.ult (v# 0) (.word 1#32)) (.word wPI2f)
           -- [ay, ax, ay, ux], [ax, ay, ax, ay, ux], [ux, ax, ay, …]
-          (.let_ (v# 1) (.let_ (v# 1) (.let_ (v# 4) gen)))))
+          (.let_ "" (v# 1) (.let_ "" (v# 1) (.let_ "" (v# 4) gen)))))
       (.ite (.ult (v# 2) (.word 0x80000000#32)) (.word 0#32) (.word wPIf)))
     (.ite (.ult (v# 0) (.word 0x7f800000#32)) (.word wPI2f)
       (.ite (.ult (v# 2) (.word 0x80000000#32)) (.word wPI4f) (.word wPI34f)))
@@ -165,10 +174,12 @@ def a2fMagIR {Γ : List Ty} (gen : ∀ {Γ' : List Ty}, Exp (.u32 :: .u32 :: .u3
 /-- `atan2f`, in the context `[x, y]` of `Mathri.IR.Fn2` (the first argument is `y`). -/
 def atan2fIR (gen : ∀ {Γ' : List Ty}, Exp (.u32 :: .u32 :: .u32 :: Γ') .u32) : Exp [.f32, .f32] .f32 :=
   -- [uy, x, y], [ux, uy, x, y], [ay, ux, uy, x, y], [ax, ay, ux, uy, x, y]
-  .let_ (.bits (v# 1))
-  (.let_ (.bits (v# 1))
-  (.let_ (.and (v# 1) (.word 0x7fffffff#32))
-  (.let_ (.and (v# 1) (.word 0x7fffffff#32))
+  .note (.rem "atan2f: the magnitude of the angle from |x|, |y|; y gives the sign; NaN in, NaN") <|
+  .note (.rem "out.") <|
+  .let_ "uy" (.bits (v# 1))
+  (.let_ "ux" (.bits (v# 1))
+  (.let_ "ay" (.and (v# 1) (.word 0x7fffffff#32))
+  (.let_ "ax" (.and (v# 1) (.word 0x7fffffff#32))
   (.ite (.ult (v# 1) (.word 0x7f800001#32))
     (.ite (.ult (v# 0) (.word 0x7f800001#32))
       (.ofBits (.xor (a2fMagIR gen) (.and (v# 3) (.word 0x80000000#32))))

@@ -51,8 +51,10 @@ def e2FGW (hi lo : Nat) (fin : Binary32 → Binary32) (x : Binary32) : Binary32 
 
 /-- The MathriIR of `e2FGW`: `e2IRG` without exceptions, the kernel rounded on the words. -/
 def e2IRGW (hi lo : Nat) (ker : Exp [.u32, .f32] .f64) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
-  (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
+  .let_ "ux" (.bits (v# 0))
+  (.note (.rem "2^x with no exception flags from the kernel: the last rounding to binary32 is") <|
+    .note (.rem "done on the words, so it follows the rounding mode. First the special values.") <|
+    .ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
     (.ite (.lt (v# 1) (.f32 hi))
       (.ite (.lt (v# 1) (.f32 lo)) (.flag .underflow (.f32 1) (.f32 0))
         (F32.rndWIR ker))

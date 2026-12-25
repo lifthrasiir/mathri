@@ -6,8 +6,7 @@ by sign and magnitude, cut to `2^-192` and times `⌊log 2·2^256⌋`. It is cal
 -/
 module
 
-public import Mathri.Lgamma.F64.CR.LinArith
-public import Mathri.Pow.F64.CR.LinAcc
+public import Mathri.Lgamma.F64.CR.LinHor
 import Mathri.Lgamma.F64.CR.AccConsts
 
 @[expose] public section
@@ -28,15 +27,17 @@ def LnPre (D : PAccData) (W : ℕ) : Prop :=
 
 /-- `lnW D W` from the word `w` of `W`. -/
 def gLn (c : ℕ × ℕ × ℕ) (D : PAccData) (w : ℕ) : Gen (List ℕ) := do
-  let r ← gRed w
-  let k ← gPLog D r.1 r.2.1 r.2.2
-  let d1 ← subLimbs c.1 c.2.1 k.1 k.2.1
-  let d2 ← subLimbs c.1 c.2.1 k.2.1 k.1
+  let r ⇐ gRed w
+  let k ⇐ gPLogG (fun _ _ neg a => gHorNC neg a D.C) D r.1 r.2.1 r.2.2
+  let d1 ⇐ subLimbs c.1 c.2.1 k.1 k.2.1
+  let d2 ⇐ subLimbs c.1 c.2.1 k.2.1 k.1
   let ge := d1.getD 11 0
-  let m ← selLimbs ge (d1.take 11) (d2.take 11)
-  let neg ← Gen.emit (.xor ge c.2.1)
-  let L ← constLimbs ln2W.toNat 8
-  let Q ← mulLimbs c.1 (m.drop 4) L
+  let m ⇐ selLimbs ge (d1.take 11) (d2.take 11)
+  let neg ⇐ Gen.emit (.xor ge c.2.1)
+  let L ⇐ Gen.noted "\ntimes ln 2: drop 128 bits, multiply by floor(ln 2" <|
+    Gen.noted "* 2^256), keep the top, then sign" <|
+    constLimbs ln2W.toNat 8
+  let Q ⇐ mulLimbs c.1 (m.drop 4) L
   gCneg c neg ((Q.drop 8).take 7 ++ [c.2.2])
 
 private theorem ln2W_bounds : 0 ≤ ln2W ∧ ln2W < 2 ^ 256 := by
@@ -105,8 +106,9 @@ theorem gLn_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {D : PAccData} (hL 
   unfold gLn
   refine Spec.start fun vs0 ⟨hc, hw⟩ => ?_
   refine Spec.gen_step (gRed_spec ρ₀ hW64) (fun vs hv => hw.mono hv) fun r vs1 e1 ⟨r1, r2, r3⟩ => ?_
-  refine Spec.gen_step (gPLog_spec ρ₀ (fun i hi => (hT i hi).1) (fun i hi => (hT i hi).2) hH hHL
-      hK hJ hZ ha)
+  refine Spec.gen_step (gPLogG_spec ρ₀ (hor := fun _ _ neg a => gHorNC neg a D.C)
+      (fun _ _ _ _ a h4 => gHorNC_spec ρ₀ a h4 D.C hH hHL)
+      (fun i hi => (hT i hi).1) (fun i hi => (hT i hi).2) hK hJ hZ ha)
     (fun vs hv => ⟨r1.mono hv, r2.mono hv, r3.mono hv⟩)
     fun k vs2 e2 ⟨k1, k2, k3, k4, k5, k6, _, _⟩ => ?_
   have hS1 : LV vs2 k.1 11 (paLog D W).1 := ⟨k1, k2, by rw [k3, paLog_S]⟩
@@ -176,8 +178,8 @@ theorem gLn_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {D : PAccData} (hL 
 def gLnC (D : PAccData) (w : ℕ) : Gen (List ℕ) :=
   Gen.call "lg_log" .dontCare 1
     (do
-      let c ← gCst
-      gLn c D 0) [w]
+      let c ⇐ gCst
+      gLn c D 0) [w] (params := ["w"])
 
 theorem gLnC_spec (ρ₀ : Env Γ₀) {D : PAccData} (hL : paLinOK D = true) {w W : ℕ}
     (hW : LnPre D W) (hb : |lnW D W| < 2 ^ 255) :

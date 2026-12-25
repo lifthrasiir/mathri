@@ -29,30 +29,42 @@ def shAccBInW (D : A64Data) (Yp Yn : ℕ) : ℕ :=
 
 /-- The accurate path on `[1/16, ∞)`, from the word `xb` of `a = |x|`. -/
 def gShAccBIn (I : ℕ) (D : A64Data) (xb : ℕ) : Gen ℕ := do
-  let c ← gCst
-  let Yp ← gRedEY I xb
-  let sg ← Gen.emit (.const 0x8000000000000000)
-  let xn ← Gen.emit (.add xb sg)
-  let Yn ← gRedEY I xn
-  let op ← gSplit Yp
-  let Rp ← gKer D op.1 op.2.1
-  let oN ← gSplit Yn
-  let Rn ← gKer D oN.1 oN.2.1
-  let t ← constLimbs (2 ^ 128) 6
-  let Nn ← gAdd c Rn t
-  let d ← gSubW c op.2.2 oN.2.2
-  let k ← Gen.emit (.const 160)
-  let s ← gSubW c k d
-  let P ← gPow2 c s 6
-  let Sh ← gMulShr c Nn P 5 0 6
-  let Np ← gAdd c Rp t
-  let Dl ← gSubSat c (Np.take 6) Sh
-  let q ← constLimbs (2 ^ 61) 2
-  let V ← gMulShr c Dl q 0 0 6
-  let o ← gArcOutZ c V c.2.2
-  let b ← Gen.emit (.const 2048)
-  let ie ← Gen.emit (.sub op.2.2 b)
-  let ies ← Gen.emit (.shl ie 52)
+  let c ⇐ gCst
+  let Yp ⇐ Gen.noted
+    "Accurate path for sinh a, a >= 1/16, truncated: exp reduction of a and -a, 128 fraction bits"
+    (gRedEY I xb)
+  let sg ⇐ Gen.emit (.const 0x8000000000000000)
+  let xn ⇐ Gen.emit (.add xb sg)
+  let Yn ⇐ gRedEY I xn
+  let op ⇐ Gen.noted
+    "\nSplit Y into table index, fraction and exponent; R = kernel of 2^f, for a and -a"
+    (gSplit Yp)
+  let Rp ⇐ gKer D op.1 op.2.1
+  let oN ⇐ gSplit Yn
+  let Rn ⇐ gKer D oN.1 oN.2.1
+  let t ⇐ Gen.noted
+    "\nN- = R- + 2^128: the mantissa of e^-a with its leading 1"
+    (constLimbs (2 ^ 128) 6)
+  let Nn ⇐ gAdd c Rn t
+  let d ⇐ Gen.noted
+    "Align e^-a to e^a: shift right by d = ie+ - ie-, as a product by 2^(160 - d)"
+    (gSubW c op.2.2 oN.2.2)
+  let k ⇐ Gen.emit (.const 160)
+  let s ⇐ gSubW c k d
+  let P ⇐ gPow2 c s 6
+  let Sh ⇐ gMulShr c Nn P 5 0 6
+  let Np ⇐ Gen.noted
+    "\nD = N+ - (N- >> d), with N+ = R+ + 2^128"
+    (gAdd c Rp t)
+  let Dl ⇐ gSubSat c (Np.take 6) Sh
+  let q ⇐ Gen.noted
+    "\nConvert D*2^61 to binary64, truncating; then add ie+ - 2048 to the exponent field"
+    (constLimbs (2 ^ 61) 2)
+  let V ⇐ gMulShr c Dl q 0 0 6
+  let o ⇐ gArcOutZ c V c.2.2
+  let b ⇐ Gen.emit (.const 2048)
+  let ie ⇐ Gen.emit (.sub op.2.2 b)
+  let ies ⇐ Gen.emit (.shl ie 52)
   Gen.emit (.add o ies)
 
 /-- **The accurate path on `[1/16, ∞)` as a word program**: it computes the word
@@ -174,7 +186,7 @@ private theorem gShAccBIn_spec (ρ₀ : Env Γ₀) {I : ℕ} {D : A64Data} (hI :
 
 /-- The accurate path on `[1/16, ∞)` on the input word `inp 0`. -/
 def gShAccBInX (I : ℕ) (D : A64Data) : Gen ℕ := do
-  let x ← Gen.emit (.inp 0)
+  let x ⇐ Gen.emit (.inp 0)
   gShAccBIn I D x
 
 /-- The accurate path on `[1/16, ∞)` as MathriIR, on the word on top of the context. -/
@@ -195,7 +207,8 @@ set_option compiler.extract_closed false in
 /-- The accurate path on `[1/16, ∞)` as the cold C function `sinh_accurate_in`, on the word on top of
 the context. -/
 def shAccBInCall (I : ℕ) (D : A64Data) (Γ : List Ty) : Exp (.u64 :: Γ) .f64 :=
-  .call (ps := [.u64]) "sinh_accurate_in" .cold (shAccBInIR I D [.u64]) (.tcons (.var .zero) .tnil)
+  .call (ps := [.u64]) (params := ["a"]) "sinh_accurate_in" .cold (shAccBInIR I D [.u64])
+    (.tcons (.var .zero) .tnil)
 
 /-- **The accurate path on `[1/16, ∞)` in MathriIR**, on the word `W` of `a`. -/
 theorem shAccBInCall_eval (pool : ℕ → FloatLib.Floats.Binary32) {I : ℕ} {D : A64Data} (hI : AE64Inst I)

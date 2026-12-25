@@ -73,6 +73,8 @@ def cmfG (mag : Binary32 → BitVec 64 → BitVec 32) (x : Binary32) (n : BitVec
 
 /-- The arms, in the context `[ux, x]`. -/
 def cmLIR (kname : String) (W : L2Words) (C : CPWords) : Exp [.u32, .f32] .f64 :=
+  .note (.rem "log2(1 + x): a short arm for |x| < 2^-13, otherwise the main arm on the log2f") <|
+  .note (.rem "kernel.") <|
   .ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x39000000#32)) (lpSmallIR lpW)
     (lpMainIR kname (Mathri.Log2.lcpKerIR W C) lpW)
 
@@ -80,17 +82,22 @@ def cmLIR (kname : String) (W : L2Words) (C : CPWords) : Exp [.u32, .f32] .f64 :
 def cmMagIR (lname kname : String) (W : L2Words) (C : CPWords)
     (ec : ∀ {Γ : List Ty}, Exp (.u64 :: .f64 :: Γ) .f64) : Exp [.u64, .f32] .u32 :=
   -- L: [n, x]
-  .let_ (.call (ps := [.f32, .u32]) lname .hot (cmLIR kname W C)
+  .note (.rem "(1 + x)^n = 2^t with t = n*log2(1 + x). L = log2(1 + x) in binary64, within") <|
+  .note (.rem "2^-48 relatively.") <|
+  .let_ "L" (.call (ps := [.f32, .u32]) (params := ["x", "ux"]) lname .hot (cmLIR kname W C)
     (.tcons (v# 1) (.tcons (.bits (v# 1)) .tnil)))
   -- t: [L, n, x]
-  (.let_ (.mul64 (.cvt64 (v# 1)) (v# 0))
+  (.let_ "t" (.mul64 (.cvt64 (v# 1)) (v# 0))
   -- [t, L, n, x]
-  (.ite (.lt64 (v# 0) (.f64 wM151)) (.flag .underflow (.f32 1) (.word 0#32))
+  (.note (.rem "t < -151: +0 with underflow. t >= 128: +inf with overflow.") <|
+   .ite (.lt64 (v# 0) (.f64 wM151)) (.flag .underflow (.f32 1) (.word 0#32))
     (.ite (.lt64 (v# 0) (.f64 w128))
       -- s: [t, …]; r: [s, t, …]; sb: [r, s, t, …]
-      (.let_ (.add64 (v# 0) (.f64 wSH))
-      (.let_ (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH)))
-      (.let_ (.bits64 (v# 1))
+      (.note (.rem "\n2^t by the core of exp2f: adding the shifter gives s, whose word sb holds") <|
+       .note (.rem "the integer part and table index of t; r = t - (s - shifter) is the rest.") <|
+       .let_ "s" (.add64 (v# 0) (.f64 wSH))
+      (.let_ "r" (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH)))
+      (.let_ "sb" (.bits64 (v# 1))
       (.bits (.rnd ec)))))
       (.flag .overflow (.f32 0x7f000000) (.word 0x7f800000#32)))))
 
@@ -98,23 +105,30 @@ def cmMagIR (lname kname : String) (W : L2Words) (C : CPWords)
 def cmCallIR (name lname kname : String) (W : L2Words) (C : CPWords)
     (ec : ∀ {Γ : List Ty}, Exp (.u64 :: .f64 :: Γ) .f64) {Γ : List Ty} (x : Exp Γ .f32)
     (n : Exp Γ .u64) : Exp Γ .u32 :=
-  .call (ps := [.f32, .u64]) name .hot (cmMagIR lname kname W C ec) (.tcons x (.tcons n .tnil))
+  .call (ps := [.f32, .u64]) (params := ["x", "n"]) name .hot (cmMagIR lname kname W C ec)
+    (.tcons x (.tcons n .tnil))
 
 /-- `compoundnf`, in the context `[n, x]`, around the core `mag`. -/
 def cmfIR (mag : ∀ {Γ : List Ty}, Exp Γ .f32 → Exp Γ .u64 → Exp Γ .u32) : Exp [.u64, .f32] .f32 :=
   -- ux: [n, x]
-  .let_ (.bits (v# 1))
+  .note (.rem "compoundn: (1 + x)^n, with the special cases of C23 (Annex F).") <|
+  .let_ "ux" (.bits (v# 1))
   -- [ux, n, x]
-  (.ite (.ult (v# 0) (.iadd (.word 0x7f800000#32) (.shl (.shr (v# 0) 31) 30)))
+  (.note (.rem "-1 < x < +inf. x = +-0 or n = 0 gives 1.") <|
+   .ite (.ult (v# 0) (.iadd (.word 0x7f800000#32) (.shl (.shr (v# 0) 31) 30)))
     (.ite (.eq (.and (v# 0) (.word 0x7fffffff#32)) (.word 0#32)) (.ofBits (.word 0x3f800000#32))
       (.ite (.eq (v# 1) (.word 0#64)) (.ofBits (.word 0x3f800000#32)) (.ofBits (mag (v# 2) (v# 1)))))
-    (.ite (.eq (v# 1) (.word 0#64))
+    (.note (.rem "\nn = 0: 1, but NaN (invalid) for x < -1.") <|
+     .ite (.eq (v# 1) (.word 0#64))
       (.ite (.ult (.isub (v# 0) (.word 0xbf800001#32)) (.word 0x40000000#32))
         (.flag .invalid (v# 2) (.ofBits (.word 0x7fc00000#32))) (.ofBits (.word 0x3f800000#32)))
-      (.ite (.eq (v# 0) (.word 0xbf800000#32))
+      (.note (.rem "x = -1: +inf with divide-by-zero for n < 0, +0 for n > 0.") <|
+       .ite (.eq (v# 0) (.word 0xbf800000#32))
         (.ite (.ult (.word 0x7fffffffffffffff#64) (v# 1))
           (.flag .divByZero (.f32 0) (.ofBits (.word 0x7f800000#32))) (.ofBits (.word 0#32)))
-        (.ite (.eq (v# 0) (.word 0x7f800000#32))
+        (.note (.rem "x = +inf: +0 for n < 0, +inf for n > 0. Otherwise x < -1 or NaN: NaN") <|
+         .note (.rem "(invalid unless x is NaN).") <|
+         .ite (.eq (v# 0) (.word 0x7f800000#32))
           (.ite (.ult (.word 0x7fffffffffffffff#64) (v# 1)) (.ofBits (.word 0#32))
             (.ofBits (.word 0x7f800000#32)))
           (.flag .invalid (v# 2) (.ofBits (.word 0x7fc00000#32)))))))

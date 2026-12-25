@@ -66,56 +66,69 @@ noncomputable def log1pCRF (nf : Bool) (W : L64Words) (accP accN accS : BitVec 6
 /-- Ziv's test and the choice, on `[X, c, T, X, ax, x, ax, ux, x]`. -/
 def lpSelIR (nf : Bool) (W : L64Words) (accP accN : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) :
     Exp [.f64, .f64, .f64, .f64, .u64, .f64, .u64, .u64, .f64] .f64 :=
+  .note (.rem "Ziv's test: [lb, ub] around log(X) + c; if both ends round the same, that is the") <|
+  .note (.rem "result, else the accurate path for the sign of x.") <|
   if nf then
   -- [ub, lb, X, c, T, X, ax, x, ax, ux, x]
-  .unpack (asnZivIR W)
+  .unpack (names := ["lb", "ub"]) (asnZivIR W)
   (.ite (.ult (.word 0#64) (.xor (.bits64 (v# 1)) (.bits64 (v# 0))))
-    (.ite (.ult (v# 9) (.word 0x8000000000000000#64)) (.let_ (v# 9) (accP _))
-      (.let_ (v# 9) (accN _)))
+    (.ite (.ult (v# 9) (.word 0x8000000000000000#64)) (.let_ "" (v# 9) (accP _))
+      (.let_ "" (v# 9) (accN _)))
     (v# 1))
   else
   -- [A, X, c, …]
-  .let_ (.f64 w1024)
+  .let_ "A" (.f64 w1024)
   -- [X, A, X, c, …]
-  (.let_ (v# 1)
+  (.let_ "X" (v# 1)
   -- [l, h, X, A, X, c, …]
-  (.unpack (l64KerIR W)
+  (.note (.rem "h + l ~ log2(X).") <|
+   .unpack (names := ["h", "l"]) (l64KerIR W)
   -- [rh, l, h, X, A, X, c, …]
-  (.let_ (.mul64 (v# 1) (.f64 wLnH))
+  (.note (.rem "Times log(2): rh = h*LnH, t = h*LnL + (h*LnH - rh); add c.") <|
+   .let_ "rh" (.mul64 (v# 1) (.f64 wLnH))
   -- [t, rh, l, h, X, A, X, c, …]
-  (.let_ (.fma64 (v# 2) (.f64 wLnL) (.fma64 (v# 2) (.f64 wLnH) (.neg64 (v# 0))))
+  (.let_ "t" (.fma64 (v# 2) (.f64 wLnL) (.fma64 (v# 2) (.f64 wLnH) (.neg64 (v# 0))))
   -- [m, t, rh, l, h, X, A, X, c, …]
-  (.let_ (.add64 (v# 0) (v# 7))
+  (.let_ "m" (.add64 (v# 0) (v# 7))
   -- [e, m, t, rh, l, h, X, A, X, c, …]
-  (.let_ (.mul64 (v# 2) (.f64 wE63))
+  (.note (.rem "Error bound e = rh * 2^-63; the ends are rh + (l*LnH + m -+ e).") <|
+   .let_ "e" (.mul64 (v# 2) (.f64 wE63))
   -- [lb, e, m, t, rh, l, h, X, A, X, c, …]
-  (.let_ (.add64 (v# 3) (.fma64 (v# 4) (.f64 wLnH) (.sub64 (v# 1) (v# 0))))
+  (.let_ "lb" (.add64 (v# 3) (.fma64 (v# 4) (.f64 wLnH) (.sub64 (v# 1) (v# 0))))
   -- [ub, lb, e, m, t, rh, l, h, X, A, X, c, T, X, ax, x, ax, ux, x]
-  (.let_ (.add64 (v# 4) (.fma64 (v# 5) (.f64 wLnH) (.add64 (v# 2) (v# 1))))
+  (.let_ "ub" (.add64 (v# 4) (.fma64 (v# 5) (.f64 wLnH) (.add64 (v# 2) (v# 1))))
   (.ite (.ult (.word 0#64) (.xor (.bits64 (v# 1)) (.bits64 (v# 0))))
-    (.ite (.ult (v# 17) (.word 0x8000000000000000#64)) (.let_ (v# 17) (accP _))
-      (.let_ (v# 17) (accN _)))
+    (.ite (.ult (v# 17) (.word 0x8000000000000000#64)) (.let_ "" (v# 17) (accP _))
+      (.let_ "" (v# 17) (accN _)))
     (v# 1))))))))))
 
 /-- `log1p_cr`. -/
 def log1pCRIR (nf : Bool) (W : L64Words) (accP accN accS : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) :
     Exp [.f64] .f64 :=
+  .note (.rem "log(1 + x), correctly rounded. ux: bits of x, ax: bits of |x|.") <|
   -- [ux, x], then [ax, ux, x]
-  .let_ (.bits64 (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
-  (.ite (.ult (v# 0) (.word lpwTiny)) (.flag .underflow (v# 2) (v# 2))
-    (.ite (.ult (v# 1) (.word 0xbff0000000000000#64))
+  .let_ "ux" (.bits64 (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  (.note (.rem "|x| < 2^-54 (+-0 too): the result is x.") <|
+   .ite (.ult (v# 0) (.word lpwTiny)) (.flag .underflow (v# 2) (v# 2))
+    (.note (.rem "\nux < 0xbff0...: x > -1, including +inf and NaNs of positive sign.") <|
+     .ite (.ult (v# 1) (.word 0xbff0000000000000#64))
       (.ite (.ult (v# 0) (.word 0x7ff0000000000000#64))
-        (.ite (.ult (v# 0) (.word lpwSmall)) (.let_ (v# 1) (accS _))
+        (.note (.rem "|x| < 2^-26: the accurate path by the series.") <|
+         .ite (.ult (v# 0) (.word lpwSmall)) (.let_ "" (v# 1) (accS _))
           -- [ax, x, ax, ux, x], then [T, X, ax, x, ax, ux, x]
-          (.let_ (v# 2) (.let_ (v# 1) (.unpack log1pTIR
+          (.note (.rem "\nX + T = 1 + x exactly, so log(1 + x) = log(X) + c with c ~ T/X.") <|
+           .let_ "" (v# 2) (.let_ "" (v# 1) (.unpack (names := ["X", "T"]) log1pTIR
           -- [c, T, X, …], then [X, c, T, X, ax, x, ax, ux, x]
-          (.let_ (.ite (.ult (v# 2) (.word 0x7fd0000000000000#64)) (.div64 (v# 0) (v# 1))
+          (.note (.rem "c = T/X, taken as 0 for huge x, where the quotient would underflow.") <|
+           .let_ "c" (.ite (.ult (v# 2) (.word 0x7fd0000000000000#64)) (.div64 (v# 0) (v# 1))
             (.f64 wZero64))
-          (.let_ (v# 2) (lpSelIR nf W accP accN)))))))
-        (.ite (.eq (v# 1) (.word 0x7ff0000000000000#64)) (v# 2)
+          (.let_ "" (v# 2) (lpSelIR nf W accP accN)))))))
+        (.note (.rem "+inf gives +inf, a NaN gives NaN.") <|
+         .ite (.eq (v# 1) (.word 0x7ff0000000000000#64)) (v# 2)
           (.flag .invalid (v# 2) (.ofBits64 (.word 0x7ff8000000000000#64)))))
-      (.ite (.eq (v# 1) (.word 0xbff0000000000000#64))
+      (.note (.rem "\nx = -1: -inf, divide-by-zero. x < -1, -inf and -NaN: NaN.") <|
+       .ite (.eq (v# 1) (.word 0xbff0000000000000#64))
         (.flag .divByZero (.f64 0) (.ofBits64 (.word 0xfff0000000000000#64)))
         (.flag .invalid (v# 2) (.ofBits64 (.word 0x7ff8000000000000#64)))))))
 

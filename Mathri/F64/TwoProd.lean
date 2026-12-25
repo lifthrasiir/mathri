@@ -8,7 +8,8 @@ whose products are exact:
 
 `e = ab - RN(ab)` exactly for `2^-484 ≤ |a|, |b| ≤ 2^500` and `|ab| ≤ 2^1000` (`dkP_spec`); with a
 zero factor `e = 0` (`dkP_zero`); for small factors, `|ab| < 2^-400`, `e` is near `ab - RN(ab)`
-(`dkP_small`). `dkP_near` gathers them for factors up to `2^64`. `dkPIR` is the program.
+(`dkP_small`). `dkP_near` gathers them for factors up to `2^64`. With another `c` near `ab` in the
+place of `p` the program gives `RN(ab - c)` (`dkP_resid`). `dkPIR` is the program.
 -/
 module
 
@@ -251,6 +252,146 @@ theorem dkP_spec {a b : Binary64} (fa : Fin64 a) (fb : Fin64 b)
   rw [v8, hd, hP, hab']
   dkzc
 
+/-! ## The residual -/
+
+/-- `c` near `v = M·2^E`, and the residual, in units. -/
+private theorem resid_int {c : Binary64} {v : ℝ} {M E : ℤ} (fc : Fin64 c)
+    (hab' : v = ((M : ℤ) : ℝ) * 2 ^ E) (hMM1 : 2 ^ 104 ≤ |M|) (hMM2 : |M| < 2 ^ 106)
+    (hc : |v - val c| ≤ 1 / 2 ^ 49 * |v|) :
+    ∃ P : ℤ, val c = (P : ℝ) * 2 ^ (E + 51) ∧ v - val c = ((M - P * 2 ^ 51 : ℤ) : ℝ) * 2 ^ E ∧
+      |M - P * 2 ^ 51| ≤ 2 ^ 57 := by
+  -- `c = P·2^(E+51)`
+  have hMM1' : (2 : ℝ) ^ (E + 104) ≤ |v| := by
+    rw [hab', abs_mul, abs_of_pos (two_zpow_pos E), zpow_add₀ two_ne_zero, mul_comm ((2 : ℝ) ^ E)]
+    apply mul_le_mul_of_nonneg_right _ (two_zpow_pos E).le
+    rw [← Int.cast_abs, show (2 : ℝ) ^ (104 : ℤ) = ((2 ^ 104 : ℤ) : ℝ) by norm_num]
+    exact_mod_cast hMM1
+  have hlow : (2 : ℝ) ^ (E + 103) ≤ |val c| := by
+    have h1 := abs_sub_abs_le_abs_sub (v) (val c)
+    have h2 : (2 : ℝ) ^ (E + 104) = 2 * 2 ^ (E + 103) := by
+      rw [show E + 104 = E + 103 + 1 by ring, zpow_add_one₀ two_ne_zero]; ring
+    rw [h2] at hMM1'
+    linarith only [h1, hc, hMM1', two_zpow_pos (E + 103)]
+  obtain ⟨P, hP⟩ := exists_int_of_le (onGrid_val fc) _ hlow
+  rw [show E + 103 - 52 = E + 51 by ring] at hP
+  obtain ⟨d, hd⟩ : ∃ d : ℤ, d = M - P * 2 ^ 51 := ⟨_, rfl⟩
+  have hdv : v - val c = (d : ℝ) * 2 ^ E := by rw [hab', hP, hd]; dkzc
+  have hdb : |d| ≤ 2 ^ 57 := by
+    have h1 : |(d : ℝ)| * 2 ^ E ≤ 2 ^ 57 * 2 ^ E := by
+      rw [hdv, abs_mul, abs_of_pos (two_zpow_pos E), hab', abs_mul, abs_of_pos (two_zpow_pos E)] at hc
+      refine hc.trans ?_
+      have h3 : |((M : ℤ) : ℝ)| ≤ 2 ^ 106 := by
+        rw [← Int.cast_abs]; exact_mod_cast hMM2.le
+      have h4 := mul_le_mul_of_nonneg_right h3 (two_zpow_pos E).le
+      norm_num at h4 ⊢
+      linarith only [h4]
+    have h2 := le_of_mul_le_mul_right h1 (two_zpow_pos E)
+    rw [← Int.cast_abs] at h2
+    exact_mod_cast h2
+  exact ⟨P, hP, hd ▸ hdv, hd ▸ hdb⟩
+
+set_option maxRecDepth 8000 in
+/-- **The residual of a product near `c`**: `dkP a b c = RN(ab - c)` for `|ab - c| ≤ 2^-49·|ab|`, all steps but
+the last exact. -/
+theorem dkP_resid {a b c : Binary64} (fa : Fin64 a) (fb : Fin64 b) (fc : Fin64 c)
+    (ha0 : (2 : ℝ) ^ (-484 : ℤ) ≤ |val a|) (ha1 : |val a| ≤ 2 ^ (500 : ℤ))
+    (hb0 : (2 : ℝ) ^ (-484 : ℤ) ≤ |val b|) (hb1 : |val b| ≤ 2 ^ (500 : ℤ))
+    (hc : |val a * val b - val c| ≤ 1 / 2 ^ 49 * |val a * val b|) :
+    Fin64 (dkP a b c) ∧ val (dkP a b c) = Model.roundAt fmt (val a * val b - val c) := by
+  obtain ⟨Ma, Ka, Ea, hva, fha, vha, hMa1, hMa2, hLa, hKa, hEa1, hEa2⟩ := dkH_valS fa ha0 ha1
+  obtain ⟨Mb, Kb, Eb, hvb, fhb, vhb, hMb1, hMb2, hLb, hKb, hEb1, hEb2⟩ := dkH_valS fb hb0 hb1
+  set La : ℤ := Ma - 2 ^ 27 * Ka with hLad
+  set Lb : ℤ := Mb - 2 ^ 27 * Kb with hLbd
+  obtain ⟨E, hEd⟩ : ∃ E, E = Ea + Eb := ⟨_, rfl⟩
+  have hab' : val a * val b = ((Ma * Mb : ℤ) : ℝ) * 2 ^ E := by
+    rw [hva, hvb, hEd]; dkzc
+  have hKK : |Ka * Kb| ≤ 2 ^ 52 := by
+    rw [abs_mul]; calc |Ka| * |Kb| ≤ 2 ^ 26 * 2 ^ 26 := mul_le_mul hKa hKb (abs_nonneg _) (by norm_num)
+      _ = 2 ^ 52 := by norm_num
+  have hKL : |Ka * Lb| ≤ 2 ^ 52 := by
+    rw [abs_mul]; calc |Ka| * |Lb| ≤ 2 ^ 26 * 2 ^ 26 := mul_le_mul hKa hLb (abs_nonneg _) (by norm_num)
+      _ = 2 ^ 52 := by norm_num
+  have hLK : |La * Kb| ≤ 2 ^ 52 := by
+    rw [abs_mul]; calc |La| * |Kb| ≤ 2 ^ 26 * 2 ^ 26 := mul_le_mul hLa hKb (abs_nonneg _) (by norm_num)
+      _ = 2 ^ 52 := by norm_num
+  have hLL : |La * Lb| ≤ 2 ^ 52 := by
+    rw [abs_mul]; calc |La| * |Lb| ≤ 2 ^ 26 * 2 ^ 26 := mul_le_mul hLa hLb (abs_nonneg _) (by norm_num)
+      _ = 2 ^ 52 := by norm_num
+  have hMM1 : 2 ^ 104 ≤ |Ma * Mb| := by
+    rw [abs_mul]; calc (2 : ℤ) ^ 104 = 2 ^ 52 * 2 ^ 52 := by norm_num
+      _ ≤ |Ma| * |Mb| := mul_le_mul hMa1 hMb1 (by norm_num) (abs_nonneg _)
+  have hMM2 : |Ma * Mb| < 2 ^ 106 := by
+    rw [abs_mul]
+    calc |Ma| * |Mb| < 2 ^ 53 * 2 ^ 53 := mul_lt_mul'' hMa2 hMb2 (abs_nonneg _) (abs_nonneg _)
+      _ = 2 ^ 106 := by norm_num
+  obtain ⟨P, hP, hdv, hdb⟩ := resid_int fc hab' hMM1 hMM2 hc
+  set d : ℤ := Ma * Mb - P * 2 ^ 51 with hd
+  have hMa : Ma = 2 ^ 27 * Ka + La := by rw [hLad]; ring
+  have hMb : Mb = 2 ^ 27 * Kb + Lb := by rw [hLbd]; ring
+  -- `al = La·2^Ea`, `bl = Lb·2^Eb`
+  obtain ⟨fla, vla⟩ := sub_int fa fha La Ea (by
+      rw [hva, vha, hLad]; dkzc)
+    (hLa.trans (by norm_num)) (by omega) (by omega)
+  obtain ⟨flb, vlb⟩ := sub_int fb fhb Lb Eb (by
+      rw [hvb, vhb, hLbd]; dkzc)
+    (hLb.trans (by norm_num)) (by omega) (by omega)
+  -- `ah·bh = Ka·Kb·2^(E+54)`
+  obtain ⟨f1, v1⟩ := mul_int fha fhb (Ka * Kb) (E + 54) (by
+      rw [vha, vhb, hEd]; dkzc)
+    (hKK.trans (by norm_num)) (by omega) (by omega)
+  -- `q1 = ah·bh - p`
+  obtain ⟨f2, v2⟩ := sub_int f1 fc (8 * Ka * Kb - P) (E + 51) (by
+      rw [v1, hP]; dkzc) (by
+      have e : 2 ^ 51 * (8 * Ka * Kb - P) = d - 2 ^ 27 * (Ka * Lb) - 2 ^ 27 * (La * Kb) - La * Lb := by
+        rw [hd, hMa, hMb]; ring
+      generalize Ka * Lb = x at e hKL
+      generalize La * Kb = x' at e hLK
+      generalize La * Lb = y at e hLL
+      generalize 8 * Ka * Kb - P = n at e ⊢
+      rw [abs_le] at hKL hLK hLL hdb ⊢; omega)
+    (by omega) (by omega)
+  -- the cross products and their sum
+  obtain ⟨f3, v3⟩ := mul_int fha flb (Ka * Lb) (E + 27) (by
+      rw [vha, vlb, hEd]; dkzc)
+    (hKL.trans (by norm_num)) (by omega) (by omega)
+  obtain ⟨f4, v4⟩ := mul_int fla fhb (La * Kb) (E + 27) (by
+      rw [vla, vhb, hEd]; dkzc)
+    (hLK.trans (by norm_num)) (by omega) (by omega)
+  obtain ⟨f5, v5⟩ := add_int f3 f4 (Ka * Lb + La * Kb) (E + 27) (by rw [v3, v4]; dkzc)
+    (by rw [abs_le] at hKL hLK ⊢; constructor <;> omega) (by omega) (by omega)
+  -- `q2 = q1 + (ah·bl + al·bh)`
+  obtain ⟨f6, v6⟩ := add_int f2 f5 (2 ^ 24 * (8 * Ka * Kb - P) + (Ka * Lb + La * Kb)) (E + 27) (by
+      rw [v2, v5]; dkzc) (by
+      have e : 2 ^ 27 * (2 ^ 24 * (8 * Ka * Kb - P) + (Ka * Lb + La * Kb)) = d - La * Lb := by
+        rw [hd, hMa, hMb]; ring
+      generalize La * Lb = y at e hLL
+      generalize 2 ^ 24 * (8 * Ka * Kb - P) + (Ka * Lb + La * Kb) = n at e ⊢
+      rw [abs_le] at hLL hdb ⊢; omega)
+    (by omega) (by omega)
+  -- `al·bl`, and the sum
+  obtain ⟨f7, v7⟩ := mul_int fla flb (La * Lb) E (by
+      rw [vla, vlb, hEd]; dkzc)
+    (hLL.trans (by norm_num)) (by omega) (by omega)
+  have e : (2 : ℤ) ^ 27 * (2 ^ 24 * (8 * Ka * Kb - P) + (Ka * Lb + La * Kb)) + La * Lb = d := by
+    rw [hd, hMa, hMb]; ring
+  have hs : val (dkH a * dkH b - c + (dkH a * (b - dkH b) + (a - dkH a) * dkH b)) +
+      val ((a - dkH a) * (b - dkH b)) = val a * val b - val c := by
+    rw [v6, v7, hdv, ← e]; dkzc
+  have hbig : |val a * val b - val c| ≤ 2 ^ (1023 : ℤ) := by
+    refine hc.trans ?_
+    rw [abs_mul]
+    have h1 := mul_le_mul ha1 hb1 (abs_nonneg _) (two_zpow_pos _).le
+    rw [← zpow_add₀ two_ne_zero, show (500 : ℤ) + 500 = 1000 by norm_num] at h1
+    have h2 : (2 : ℝ) ^ (1000 : ℤ) ≤ 2 ^ (1023 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by norm_num)
+    have h3 := mul_nonneg (abs_nonneg (val a)) (abs_nonneg (val b))
+    generalize (2 : ℝ) ^ (1023 : ℤ) = C at h2 ⊢
+    generalize (2 : ℝ) ^ (1000 : ℤ) = T at h1 h2
+    linarith only [h1, h2, h3]
+  have f8 : Fin64 (dkP a b c) := add_fin f6 f7 (by rw [hs]; exact hbig)
+  refine ⟨f8, ?_⟩
+  rw [← hs]
+  exact add_val f8
+
 /-! ## Zero and tiny factors -/
 
 /-- The word of the high half: the sign kept, the magnitude rounded to a multiple of `2^27`. -/
@@ -492,20 +633,23 @@ theorem dkP_near {a b : Binary64} (fa : Fin64 a) (fb : Fin64 b) (ha : |val a| �
 /-- Dekker's product in a context `[p, b, a, …]`, for `p = RN(ab)`: `dkP a b p`. -/
 def dkPIR {Γ : List Mathri.IR.Ty} : Mathri.IR.Exp (.f64 :: .f64 :: .f64 :: Γ) .f64 :=
   -- ah: [ah, p, b, a]
-  .let_ (.ofBits64 (.shl (.shr (.iadd (.bits64 (v# 2)) (.word 0x4000000#64)) 27) 27))
+  .note (.rem "Dekker's product without FMA: the error a*b - p of p = RN(a*b). a and b are") <|
+  .note (.rem "split into 26-bit heads (ah, bh) and tails (al, bl).") <|
+  .let_ "ah" (.ofBits64 (.shl (.shr (.iadd (.bits64 (v# 2)) (.word 0x4000000#64)) 27) 27))
   -- bh: [bh, ah, p, b, a]
-  (.let_ (.ofBits64 (.shl (.shr (.iadd (.bits64 (v# 2)) (.word 0x4000000#64)) 27) 27))
+  (.let_ "bh" (.ofBits64 (.shl (.shr (.iadd (.bits64 (v# 2)) (.word 0x4000000#64)) 27) 27))
   -- al: [al, bh, ah, p, b, a]
-  (.let_ (.sub64 (v# 4) (v# 1))
+  (.let_ "al" (.sub64 (v# 4) (v# 1))
   -- bl: [bl, al, bh, ah, p, b, a]
-  (.let_ (.sub64 (v# 4) (v# 1))
+  (.let_ "bl" (.sub64 (v# 4) (v# 1))
     (.add64 (.add64 (.sub64 (.mul64 (v# 3) (v# 2)) (v# 4))
         (.add64 (.mul64 (v# 3) (v# 0)) (.mul64 (v# 1) (v# 2))))
       (.mul64 (v# 1) (v# 0))))))
 
 /-- `dkPIR` at `a`, `b`, `p`, inline. -/
 def dkPCall {Γ : List Mathri.IR.Ty} (a b p : Mathri.IR.Exp Γ .f64) : Mathri.IR.Exp Γ .f64 :=
-  .unpack (ts := [.f64, .f64, .f64]) (.tcons a (.tcons b (.tcons p .tnil))) dkPIR
+  .unpack (ts := [.f64, .f64, .f64]) (names := ["a", "b", "p"])
+    (.tcons a (.tcons b (.tcons p .tnil))) dkPIR
 
 theorem dkPCall_eval {Γ : List Mathri.IR.Ty} (a b p : Mathri.IR.Exp Γ .f64) (pool : Nat → Binary32)
     (ρ : Mathri.IR.Env Γ) :

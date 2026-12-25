@@ -2,7 +2,7 @@
 #include "../internal.h"
 
 #if MATHRI_FMA
-static MATHRI_UNUSED uint64_t mathri_pow_mid_in(uint64_t p0, uint64_t p1, uint64_t p2) {
+static MATHRI_UNUSED uint64_t mathri_pow_mid_in(uint64_t ye, uint64_t ym, uint64_t xw) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[35] MATHRI_POOL_ALIGN(35 * sizeof(double)) = {-0x1.ec709dc3a03fdp-3, -0x1.d27f05548af0cp-57, 0x1.2776c50ef9bfep-2, 0x1.e4b29ccc535d4p-56, -0x1.71547652b82fep-2, -0x1.777d0ffda0d24p-58, 0x1.ec709dc3a03fdp-2, 0x1.d27f05548af0cp-56, -0x1.71547652b82fep-1, -0x1.777d0ffda0d24p-57, 0x1.71547652b82fep0, 0x1.777d0ffda0d24p-56, -0x1.ec709dc3a03fdp-4, 0x1.0c9a84994022dp-3, -0x1.2776c50ef9bfep-3, 0x1.484b13d7c02a9p-3, -0x1.71547652b82fep-3, 0x1.a61762a7aded9p-3, -0x1.fe8p9, 0x1.ffp9, 0x1.ebfbdff82c58fp-3, -0x1.5e43a53e44da3p-57, 0x1.62e42fefa39efp-1, 0x1.abc9e3b39803fp-56, 0x1.430912f86c787p-13, 0x1.5d87fe78a6731p-10, 0x1.3b2ab6fba4e77p-7, 0x1.c6b08d704a0cp-5, 0x1.8p40, 0x1p-98, 0x1p-94, 0x1.62e4461de69ep-1, 0x1.00001p-93, 0x1p10, 0x1.0dp10};
   const double *k_f64 = k_f64_tab;
@@ -42,120 +42,158 @@ static MATHRI_UNUSED uint64_t mathri_pow_mid_in(uint64_t p0, uint64_t p1, uint64
   const double kd32 = k_f64[32];
   const double kd33 = k_f64[33];
   const double kd34 = k_f64[34];
-  if ((p0 & 0x7ff) - 963 < 73) {
-    if (p2 == UINT64_C(0x3ff0000000000000)) {
+  // Mid path: 2^(y*log2 x) in double-double, for 2^-60 <= |y| < 2^13 and x != 1.
+  if ((ye & 0x7ff) - 963 < 73) {
+    if (xw == UINT64_C(0x3ff0000000000000)) {
       return UINT64_C(0xffffffffffffffff);
     } else {
-      const double v0 = mathri_fabs(mathri_double(p2));
-      const double v1 = mathri_seld_pos64(p2, kd33, kd34);
-      const double v2 = 0.0;
-      const double v3 = v0;
-      const uint64_t v4 = mathri_bits64(v3);
-      const uint64_t v5 = v4 + UINT64_C(0x19955555555555);
-      const uint64_t v6 = v5 >> 52;
-      const uint64_t v7 = v5 >> 45;
-      const double v8 = mathri_double(v4 - (v6 << 52) + UINT64_C(0x4000000000000000));
-      const double v9 = mathri_double(mathri_tab_7f37d3e7[v7 & 127]);
-      const double v10 = v8 * v9;
-      const double v11 = mathri_fma(v8, v9, -v10);
-      const double v12 = v10 - 0x1p0;
-      const double v13 = mathri_fma(v2 * mathri_double((1535 - (v6 >> 1)) << 52) * mathri_double((1535 + (v6 >> 1) - v6) << 52), v9, v11);
-      const double v14 = v12 + v13;
-      const double v15 = v13 - (v14 - v12);
-      const double v16 = mathri_fma(mathri_fma(mathri_fma(mathri_fma(mathri_fma(kd12, v14, kd13), v14, kd14), v14, kd15), v14, kd16), v14, kd17);
-      const double v17 = 0.0;
-      const double v18 = v14 * v16;
-      const double v19 = mathri_fma(v14, v16, -v18);
-      const double v20 = mathri_fma(v14, v17, v19);
-      const double v21 = kd0 + v18;
-      const double v22 = kd0 - v21 + v18 + (kd1 + v20);
-      const double v23 = v14 * v21;
-      const double v24 = mathri_fma(v14, v21, -v23);
-      const double v25 = mathri_fma(v14, v22, v24);
-      const double v26 = kd2 + v23;
-      const double v27 = kd2 - v26 + v23 + (kd3 + v25);
-      const double v28 = v14 * v26;
-      const double v29 = mathri_fma(v14, v26, -v28);
-      const double v30 = mathri_fma(v14, v27, v29);
-      const double v31 = kd4 + v28;
-      const double v32 = kd4 - v31 + v28 + (kd5 + v30);
-      const double v33 = v14 * v31;
-      const double v34 = mathri_fma(v14, v31, -v33);
-      const double v35 = mathri_fma(v14, v32, v34);
-      const double v36 = kd6 + v33;
-      const double v37 = kd6 - v36 + v33 + (kd7 + v35);
-      const double v38 = v14 * v36;
-      const double v39 = mathri_fma(v14, v36, -v38);
-      const double v40 = mathri_fma(v14, v37, v39);
-      const double v41 = kd8 + v38;
-      const double v42 = kd8 - v41 + v38 + (kd9 + v40);
-      const double v43 = v14 * v41;
-      const double v44 = mathri_fma(v14, v41, -v43);
-      const double v45 = mathri_fma(v14, v42, v44);
-      const double v46 = kd10 + v43;
-      const double v47 = kd10 - v46 + v43 + (kd11 + v45);
-      const double v48 = v14 * v46;
-      const double v49 = mathri_fma(v14, v46, -v48);
-      const double v50 = mathri_fma(v14, v47, v49);
-      const double v51 = mathri_fma(v15 / (0x1p0 + v14), kd10, v50);
-      const double v52 = mathri_i2d(v6) - v1 + mathri_double(mathri_tab_da1f9fba[v7 & 127]);
-      const double v53 = mathri_double(mathri_tab_dab3b037[v7 & 127]);
-      const double v54 = v52 + v48;
-      const double v55 = v54 - v52;
-      const double v56 = v52 - (v54 - v55) + (v48 - v55);
-      const double v57 = v56 + (v53 + v51);
-      const double v58 = v54 + v57;
-      const double v59 = v57 - (v58 - v54);
-      const double v60 = mathri_double((p0 << 52) | mathri_low64(p1, 52));
-      const double v61 = v60 * v58;
-      const double v62 = mathri_fma(v60, v58, -v61);
-      const double v63 = mathri_fma(v60, v59, v62);
-      const double v64 = v61 + v63;
-      const double v65 = v63 - (v64 - v61);
-      const double v66 = mathri_fma(mathri_fabs(v64), kd29, kd30 * mathri_fabs(v60)) * kd31 + kd32;
-      const double v67 = v65;
-      const double v68 = v64;
-      if (kd18 < v68) {
-        if (v68 < kd19) {
-          const double v69 = v68 + kd28;
-          const double v70 = v69 - kd28;
-          const uint64_t v71 = mathri_bits64(v69);
-          const double v72 = v68 - v70;
-          const double v73 = v72 + v67;
-          const double v74 = v73 - v72;
-          const double v75 = v72 - (v73 - v74) + (v67 - v74);
-          const double v76 = mathri_fma(mathri_fma(mathri_fma(kd24, v73, kd25), v73, kd26), v73, kd27);
-          const double v77 = 0.0;
-          const double v78 = v73 * v76;
-          const double v79 = mathri_fma(v73, v76, -v78);
-          const double v80 = mathri_fma(v73, v77, v79);
-          const double v81 = kd20 + v78;
-          const double v82 = kd20 - v81 + v78 + (kd21 + v80);
-          const double v83 = v73 * v81;
-          const double v84 = mathri_fma(v73, v81, -v83);
-          const double v85 = mathri_fma(v73, v82, v84);
-          const double v86 = kd22 + v83;
-          const double v87 = kd22 - v86 + v83 + (kd23 + v85);
-          const double v88 = v73 * v86;
-          const double v89 = mathri_fma(v73, v86, -v88);
-          const double v90 = mathri_fma(v73, v87, v89);
-          const double v91 = 0x1p0 + v88;
-          const double v92 = 0x1p0 - v91 + v88;
-          const double v93 = v92 + v90;
-          const double v94 = v75 * kd22;
-          const double v95 = mathri_fma(v91, mathri_fma(v94 * 0x1p-1, v94, v94), v93);
-          const double v96 = mathri_double(mathri_tab_15f6866a[(v71 >> 6) & 63]);
-          const double v97 = mathri_double(mathri_tab_c5a0945a[(v71 >> 6) & 63]);
-          const double v98 = mathri_double(mathri_tab_70f67dfb[v71 & 63]);
-          const double v99 = mathri_double(mathri_tab_0ede6b24[v71 & 63]);
-          const double v100 = v96 * v98;
-          const double v101 = mathri_fma(v96, v98, -v100) + (v96 * v99 + v97 * v98);
-          const double v102 = v100 * v91;
-          const double v103 = mathri_fma(v100, v91, -v102) + (v100 * v95 + v101 * v91);
-          const double v104 = v102 * v66;
-          const double v105 = v102 + v103;
-          const double v106 = v102 - v105 + v103;
-          return mathri_sel64_ltd(v104, mathri_fabs(v106), mathri_bits64(v105) + ((v71 >> 12) << 52) - (mathri_bits64(v106) >> 63), UINT64_C(0xffffffffffffffff));
+      // log2 x = log2 x' + 1024 - a: x' = x, or x scaled by 2^52 read as a double if x is
+      // subnormal (sign bit of W set); double-double log2 gives (Lh, Ll).
+      const double ah = mathri_adouble(xw);
+      const double a = mathri_seld_pos64(xw, kd33, kd34);
+      const double al = 0.0;
+      const double v0 = ah;
+      // (H, L) = log2(ah + al) + 1024 - a as a double-double,
+      // to about 2^-100: ah = 2^(kk - 1024) * z
+      // with z in [0.7, 1.4), and j the table index.
+      const uint64_t ix = mathri_bits64(v0);
+      const uint64_t u = ix + UINT64_C(0x19955555555555);
+      const uint64_t kk = u >> 52;
+      const uint64_t iw = u >> 45;
+      const double z = mathri_double(ix - (kk << 52) + UINT64_C(0x4000000000000000));
+      const double r = mathri_double(mathri_tab_log2_inv[iw & 127]);
+
+      // z * r - 1 = wh + zl0 exactly, with r = R[j].
+      const double zr = z * r;
+      const double zl0 = mathri_fma(z, r, -zr);
+      const double wh = zr - 0x1p0;
+      // al, scaled as ah by 2^(1024 - kk) (in two factors, both normal), times r. Then w = (ah
+      // + al) / 2^(kk - 1024) * r - 1 = zh + zt.
+      const double zl = mathri_fma(al * mathri_double((1535 - (kk >> 1)) << 52) * mathri_double((1535 + (kk >> 1) - kk) << 52), r, zl0);
+      const double zh = wh + zl;
+      const double zt = zl - (zh - wh);
+
+      // Series of log2(1 + zh) / zh: terms c7..c12 in doubles, c1..c6 in double-doubles.
+      const double q = mathri_fma(mathri_fma(mathri_fma(mathri_fma(mathri_fma(kd12, zh, kd13), zh, kd14), zh, kd15), zh, kd16), zh, kd17);
+      const double l0 = 0.0;
+      // Double-double Horner step (ch + cl) + z*(h + l), as the pair (sh, sl).
+      const double ph = zh * q;
+      const double pl = mathri_fma(zh, q, -ph);
+      const double pl2 = mathri_fma(zh, l0, pl);
+      const double sh = kd0 + ph;
+      const double l6 = kd0 - sh + ph + (kd1 + pl2);
+      // Double-double Horner step (ch + cl) + z*(h + l), as the pair (sh, sl).
+      const double ph_1 = zh * sh;
+      const double pl_1 = mathri_fma(zh, sh, -ph_1);
+      const double pl2_1 = mathri_fma(zh, l6, pl_1);
+      const double sh_1 = kd2 + ph_1;
+      const double l5 = kd2 - sh_1 + ph_1 + (kd3 + pl2_1);
+      // Double-double Horner step (ch + cl) + z*(h + l), as the pair (sh, sl).
+      const double ph_2 = zh * sh_1;
+      const double pl_2 = mathri_fma(zh, sh_1, -ph_2);
+      const double pl2_2 = mathri_fma(zh, l5, pl_2);
+      const double sh_2 = kd4 + ph_2;
+      const double l4 = kd4 - sh_2 + ph_2 + (kd5 + pl2_2);
+      // Double-double Horner step (ch + cl) + z*(h + l), as the pair (sh, sl).
+      const double ph_3 = zh * sh_2;
+      const double pl_3 = mathri_fma(zh, sh_2, -ph_3);
+      const double pl2_3 = mathri_fma(zh, l4, pl_3);
+      const double sh_3 = kd6 + ph_3;
+      const double l3 = kd6 - sh_3 + ph_3 + (kd7 + pl2_3);
+      // Double-double Horner step (ch + cl) + z*(h + l), as the pair (sh, sl).
+      const double ph_4 = zh * sh_3;
+      const double pl_4 = mathri_fma(zh, sh_3, -ph_4);
+      const double pl2_4 = mathri_fma(zh, l3, pl_4);
+      const double sh_4 = kd8 + ph_4;
+      const double l2 = kd8 - sh_4 + ph_4 + (kd9 + pl2_4);
+      // Double-double Horner step (ch + cl) + z*(h + l), as the pair (sh, sl).
+      const double ph_5 = zh * sh_4;
+      const double pl_5 = mathri_fma(zh, sh_4, -ph_5);
+      const double pl2_5 = mathri_fma(zh, l2, pl_5);
+      const double sh_5 = kd10 + ph_5;
+      const double l1 = kd10 - sh_5 + ph_5 + (kd11 + pl2_5);
+
+      // p = zh * (h1, l1) + zt / (1 + zh) * c1 ~ log2(1 + w).
+      const double ph_6 = zh * sh_5;
+      const double pl_6 = mathri_fma(zh, sh_5, -ph_6);
+      const double pl2_6 = mathri_fma(zh, l1, pl_6);
+      const double pl3 = mathri_fma(zt / (0x1p0 + zh), kd10, pl2_6);
+
+      // (H, L) = t + p + Ll[j] with t = k + Lh[j] exact, by TwoSum and Fast2Sum.
+      const double t = mathri_i2d(kk) - a + mathri_double(mathri_tab_log2_log_hi[iw & 127]);
+      const double tl = mathri_double(mathri_tab_log2_log_lo[iw & 127]);
+      const double sh_6 = t + ph_6;
+      const double bb = sh_6 - t;
+      const double err = t - (sh_6 - bb) + (ph_6 - bb);
+      const double lo = err + (tl + pl3);
+      const double H = sh_6 + lo;
+      const double Ll = lo - (H - sh_6);
+      // (Xh, Xl) = y*(Lh, Ll); y is rebuilt from its significand and exponent bits.
+      const double y = mathri_double((ye << 52) | mathri_low64(ym, 52));
+      const double ph_7 = y * H;
+      const double pl_7 = mathri_fma(y, H, -ph_7);
+      const double pl2_7 = mathri_fma(y, Ll, pl_7);
+      const double Xh = ph_7 + pl2_7;
+      const double Xl = pl2_7 - (Xh - ph_7);
+      // w bounds the relative error of 2^(Xh + Xl), for the rounding that follows.
+      const double w = mathri_fma(mathri_fabs(Xh), kd29, kd30 * mathri_fabs(y)) * kd31 + kd32;
+      const double v1 = Xl;
+      const double v2 = Xh;
+      // Word of the lower end L of [L, next(L)] around 2^(Xh + Xl), or the undecided marker
+      // when the error d of y = Rh + Rl is within eps = Rh*w.
+      if (kd18 < v2) {
+        if (v2 < kd19) {
+          // 2^(Xh + Xl) as (Rh + Rl) * 2^floor(k/4096): adding the big
+          // constant gives k = about 4096*Xh in the low bits of sb.
+          const double s = v2 + kd28;
+          const double kd_ = s - kd28;
+          const uint64_t sb = mathri_bits64(s);
+          // rh + rl = Xh - k/4096 + Xl, the reduced argument as a double-double.
+          const double rh0 = v2 - kd_;
+          const double rh = rh0 + v1;
+          const double bb_1 = rh - rh0;
+          const double rl = rh0 - (rh - bb_1) + (v1 - bb_1);
+          // Series of e^(rh*ln 2): a polynomial tail t, then
+          // two double-double Horner steps (h2 + l2, h1 + l1).
+          const double t_1 = mathri_fma(mathri_fma(mathri_fma(kd24, rh, kd25), rh, kd26), rh, kd27);
+          const double l0_1 = 0.0;
+          // Double-double Horner step (ch + cl) + z*(h + l), as the pair (sh, sl).
+          const double ph_8 = rh * t_1;
+          const double pl_8 = mathri_fma(rh, t_1, -ph_8);
+          const double pl2_8 = mathri_fma(rh, l0_1, pl_8);
+          const double sh_7 = kd20 + ph_8;
+          const double l2_1 = kd20 - sh_7 + ph_8 + (kd21 + pl2_8);
+          // Double-double Horner step (ch + cl) + z*(h + l), as the pair (sh, sl).
+          const double ph_9 = rh * sh_7;
+          const double pl_9 = mathri_fma(rh, sh_7, -ph_9);
+          const double pl2_9 = mathri_fma(rh, l2_1, pl_9);
+          const double sh_8 = kd22 + ph_9;
+          const double l1_1 = kd22 - sh_8 + ph_9 + (kd23 + pl2_9);
+          // (ph, pl) = rh * h1 exactly; oh + ol = 1 + rh*(h1 + l1).
+          const double ph_10 = rh * sh_8;
+          const double pl_10 = mathri_fma(rh, sh_8, -ph_10);
+          const double pl2_10 = mathri_fma(rh, l1_1, pl_10);
+          const double oh = 0x1p0 + ph_10;
+          const double oe = 0x1p0 - oh + ph_10;
+          const double ol = oe + pl2_10;
+          // Include the low part rl of the argument: ol2 = oh*(cl0 + cl0^2/2) + ol.
+          const double cl0 = rl * kd22;
+          const double ol2 = mathri_fma(oh, mathri_fma(cl0 * 0x1p-1, cl0, cl0), ol);
+          // 2^(j/4096) as the product of the table entries for
+          // the high and low 6 bits of j, both double-doubles.
+          const double t0h = mathri_double(mathri_tab_exp2_pow64_hi[(sb >> 6) & 63]);
+          const double t0l = mathri_double(mathri_tab_exp2_pow64_lo[(sb >> 6) & 63]);
+          const double t1h = mathri_double(mathri_tab_exp2_pow4096_hi[sb & 63]);
+          const double t1l = mathri_double(mathri_tab_exp2_pow4096_lo[sb & 63]);
+          const double th = t0h * t1h;
+          const double tl_1 = mathri_fma(t0h, t1h, -th) + (t0h * t1l + t0l * t1h);
+          // Result Rh + Rl = (th + tl) * (oh + ol2), and sb for the exponent.
+          const double Rh = th * oh;
+          const double Rl = mathri_fma(th, oh, -Rh) + (th * ol2 + tl_1 * oh);
+          const double eps = Rh * w;
+          const double y_1 = Rh + Rl;
+          const double d = Rh - y_1 + Rl;
+          return mathri_sel64_ltd(eps, mathri_fabs(d), mathri_bits64(y_1) + ((sb >> 12) << 52) - (mathri_bits64(d) >> 63), UINT64_C(0xffffffffffffffff));
         } else {
           return UINT64_C(0xffffffffffffffff);
         }
@@ -170,29 +208,29 @@ static MATHRI_UNUSED uint64_t mathri_pow_mid_in(uint64_t p0, uint64_t p1, uint64
 #endif
 
 #if MATHRI_FMA
-static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED uint64_t mathri_pow_accurate_in_word(uint64_t p0, uint64_t p1, uint64_t p2) {
+static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED uint64_t mathri_pow_accurate_in_word(uint64_t ye, uint64_t ym, uint64_t xw) {
   MATHRI_FP_EXCEPT
-  const uint64_t v2 = mathri_pow_mid_in(p0, p1, p2);
-  const uint64_t v0 = v2;
-  if (v0 == UINT64_C(0xffffffffffffffff)) {
-    const uint64_t v1 = mathri_pow_accurate_in_int(p0, p1, p2);
-    return v1;
+  // Try the double-double mid path; where it cannot decide (wUnd), the integer path.
+  const uint64_t m = mathri_pow_mid_in(ye, ym, xw);
+  if (m == UINT64_C(0xffffffffffffffff)) {
+    return mathri_pow_accurate_in_int(ye, ym, xw);
   } else {
-    return v0;
+    return m;
   }
 }
 #endif
 
 #if MATHRI_FMA
-MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD uint64_t mathri_pow_accurate_in(const char *mathri_fn, uint64_t p0, uint64_t p1, uint64_t p2, double p3) {
+MATHRI_HIDDEN MATHRI_NOINLINE MATHRI_COLD uint64_t mathri_pow_accurate_in(const char *mathri_fn, uint64_t W, uint64_t wy, uint64_t ax, double y) {
   MATHRI_FP_EXCEPT
-  const uint64_t v2 = mathri_pow_accurate_in_word(p1 >> 52, mathri_low64(p1, 52) | UINT64_C(0x10000000000000), p0);
-  const uint64_t v0 = v2;
-  if (UINT64_C(0x7fffffffffffffff) < v0) {
-    const uint64_t v1 = mathri_pow_exact_in(mathri_fn, v0, p2, p3);
-    return v1;
+  // The accurate path on W, with y as a significand Y and sign and exponent E
+  const uint64_t aw = mathri_pow_accurate_in_word(wy >> 52, mathri_low64(wy, 52) | UINT64_C(0x10000000000000), W);
+
+  // Top bit of aw set: a binary64 lies near x^y, so check x^y = it exactly
+  if (UINT64_C(0x7fffffffffffffff) < aw) {
+    return mathri_pow_exact_in(mathri_fn, aw, ax, y);
   } else {
-    return v0;
+    return aw;
   }
 }
 #endif

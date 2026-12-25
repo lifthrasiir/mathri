@@ -87,10 +87,11 @@ end
 
 /-- `lpPoly6M` on `r` in `v# 0`. -/
 def lpPoly6IR {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
+  .note (.rem "Polynomial part of log(1 + r) - r, degree 6, for |r| <= 1/256.") <|
   -- [r2, r, …]
-  .let_ (.mul64 (v# 0) (v# 0))
+  .let_ "r2" (.mul64 (v# 0) (v# 0))
   -- [r4, r2, r, …]
-  (.let_ (.mul64 (v# 0) (v# 0))
+  (.let_ "r4" (.mul64 (v# 0) (v# 0))
   (.mul64 (v# 1) (.add64
     (.add64 (.add64 (.f64 wLpC2) (.mul64 (v# 2) (.f64 wLpC3)))
       (.mul64 (v# 1) (.add64 (.f64 wLpC4) (.mul64 (v# 2) (.f64 wLpC5)))))
@@ -98,35 +99,41 @@ def lpPoly6IR {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
 
 /-- `lpKerM` on `ux` in `v# 0`. -/
 def lpKerIR {Γ : List Ty} (W : CPWords) : Exp (.u32 :: Γ) .f64 :=
-  .let_ (.ofBits (v# 0))
+  .note (.rem "\ny ~ log(1 + x) = kd*log(2) + log(tj) + log(1 + r), in binary64.") <|
+  .let_ "x" (.ofBits (v# 0))
     (lpRedPrefixIR W
       -- [kd, r, ur, uz, x, ux, …]
       (.add64
         (.add64 (.mul64 (v# 0) (.f64 W.wL2H))
-          (.ofBits64 (.table W.LH (.and (.trunc (.shr (v# 2) 45)) (.word 127#32)))))
+          (.ofBits64 (.table "" W.LH (.and (.trunc (.shr (v# 2) 45)) (.word 127#32)))))
         (.add64
           (.add64 (.mul64 (v# 0) (.f64 W.wL2L))
-            (.ofBits64 (.table W.LL (.and (.trunc (.shr (v# 2) 45)) (.word 127#32)))))
-          (.add64 (v# 1) (.let_ (v# 1) lpPoly6IR)))))
+            (.ofBits64 (.table "" W.LL (.and (.trunc (.shr (v# 2) 45)) (.word 127#32)))))
+          (.add64 (v# 1) (.let_ "" (v# 1) lpPoly6IR)))))
 
 /-- The MathriIR of `log1pf`. -/
 def log1pfCRIR (W : CPWords) (E : List (Nat × Nat)) (H : ExHash) : Exp [.f32] .f32 :=
+  .note (.rem "log(1 + x), correctly rounded in every mode. ux: bits of x, ax: of |x|.") <|
   -- [ux, x]
-  .let_ (.bits (v# 0))
+  .let_ "ux" (.bits (v# 0))
   -- [ax, ux, x]
-  (.let_ (.and (v# 0) (.word 0x7fffffff#32))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32))
   -- [fast, ax, ux, x]
-  (.let_ (.and
+  (.note (.rem "One test for the fast path: 2^-25 <= |x| < inf and x > -1.") <|
+   .let_ "fast" (.and
       (.ite (.ult (.isub (v# 0) (.word 0x33000000#32)) (.word 0x4c800000#32)) (.word 1#32) (.word 0#32))
       (.ite (.ult (v# 1) (.word 0xbf800000#32)) (.word 1#32) (.word 0#32)))
   (.ite (.eq (v# 0) (.word 1#32))
-    -- [s, fast, ax, ux, x], then [ux, s, fast, ax, ux, x]
-    (.let_ (.isub (.word 0#32) (.shr (v# 2) 31))
-      (.let_ (v# 3) (cpExcSIR H E (.rnd (lpKerIR W)))))
-    (.ite (.ult (v# 1) (.word 0x33000000#32))
+    -- [sw, fast, ax, ux, x], then [ux, sw, fast, ax, ux, x]
+    (.note (.rem "sw: all ones for negative x, else zero. Round y, with the listed exceptions.") <|
+     .let_ "sw" (.isub (.word 0#32) (.shr (v# 2) 31))
+      (.let_ "" (v# 3) (cpExcSIR H E (.rnd (lpKerIR W)))))
+    (.note (.rem "\n|x| < 2^-25: x*(1 - 2^-26) for x > 0, x*(1 + 2^-26) else, rounds correctly.") <|
+     .ite (.ult (v# 1) (.word 0x33000000#32))
       (.rnd (.mul64 (.ext (v# 3))
         (.ite (.ult (v# 2) (.word 0x80000000#32)) (.f64 wTp) (.f64 wTinyAt))))
-      (.ite (.eq (v# 2) (.word 0x7f800000#32))
+      (.note (.rem "\n+inf, then x = -1 (-inf, divide-by-zero), then NaN: x < -1 or x is a NaN.") <|
+       .ite (.eq (v# 2) (.word 0x7f800000#32))
         (.ofBits (.word 0x7f800000#32))
         (.ite (.eq (v# 2) (.word 0xbf800000#32))
           (.div (v# 3) (.f32 0))

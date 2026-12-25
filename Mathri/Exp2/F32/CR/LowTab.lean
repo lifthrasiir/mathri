@@ -20,7 +20,7 @@ noncomputable def tlF (TL : List (BitVec 64)) (s : Binary32) : Binary64 :=
   ExecFloat.Binary.ofNatBits (TL.getD ((bits32 s).toNat % TL.length) 0).toNat
 
 def tlIR {Γ : List Ty} (TL : List (BitVec 64)) (s : Exp Γ .f32) : Exp Γ .f64 :=
-  .ofBits64 (.table TL (.bits s))
+  .ofBits64 (.table "" TL (.bits s))
 
 theorem tlIR_evalM {Γ : List Ty} (m : Mode) (pool : ℕ → Binary32) (TL : List (BitVec 64))
     (s : Exp Γ .f32) (ρ : Env Γ) :

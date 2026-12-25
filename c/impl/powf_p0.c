@@ -9,129 +9,128 @@
 #include "../inline/powf_q_core_x16.h"
 #include "../inline/powf_core_x16.h"
 
-static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED float mathri_powf_p0_slow(float p0, float p1) {
+static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED float mathri_powf_p0_slow(float x, float y) {
   MATHRI_FP_EXCEPT
-  const uint32_t v0 = mathri_bits(p0);
-  const uint32_t v1 = mathri_bits(p1);
-  const uint32_t v2 = v0 & 0x7fffffff;
-  const uint32_t v3 = v1 & 0x7fffffff;
-  if (v3 == 0) {
+  // powf: the special cases of C23 Annex F on the bits, then |x|^y with the sign.
+  const uint32_t ux = mathri_bits(x);
+  const uint32_t uy = mathri_bits(y);
+  const uint32_t ax = ux & 0x7fffffff;
+  const uint32_t ay = uy & 0x7fffffff;
+  // y = +-0 or x = +1 give 1, even for a NaN; then NaN arguments give NaN.
+  if (ay == 0) {
     return mathri_float(0x3f800000);
   } else {
-    if (v0 == 0x3f800000) {
+    if (ux == 0x3f800000) {
       return mathri_float(0x3f800000);
     } else {
-      if (0x7f800000 < v2) {
+      if (0x7f800000 < ax) {
         return mathri_float(0x7fc00000);
       } else {
-        if (0x7f800000 < v3) {
+        if (0x7f800000 < ay) {
           return mathri_float(0x7fc00000);
         } else {
-          int v27;
-          if (v3 < 0x7f800000) {
-            const uint32_t v21 = v3;
-            const uint32_t v22 = v21 >> 23;
-            const uint32_t v23 = (150 - v22) & 31;
-            int v26;
-            if (v22 < 151) {
-              int v25;
-              if (126 < v22) {
-                int v24;
-                if ((v21 & ((1u << v23) - 1)) == 0) {
-                  v24 = ((v21 >> v23) & 1) == 1;
+          // Signs of y and x, y finite, and y an odd integer (that keeps the sign of x).
+          int yo;
+          if (ay < 0x7f800000) {
+            // Is y (finite, nonzero) an odd integer? As for integers, then bit s of ay (s = 150 - be)
+            // is the units bit; be > 150 is always even.
+            const uint32_t ay_2 = ay;
+            const uint32_t be_1 = ay_2 >> 23;
+            const uint32_t s_1 = (150 - be_1) & 31;
+            int v8;
+            if (be_1 < 151) {
+              int v7;
+              if (126 < be_1) {
+                int v6;
+                if ((ay_2 & ((1u << s_1) - 1)) == 0) {
+                  v6 = ((ay_2 >> s_1) & 1) == 1;
                 } else {
-                  v24 = (v21 & ((1u << v23) - 1)) == 0;
+                  v6 = (ay_2 & ((1u << s_1) - 1)) == 0;
                 }
-                v25 = v24;
+                v7 = v6;
               } else {
-                v25 = 126 < v22;
+                v7 = 126 < be_1;
               }
-              v26 = v25;
+              v8 = v7;
             } else {
-              v26 = v22 < 151;
+              v8 = be_1 < 151;
             }
-            v27 = v26;
+            yo = v8;
           } else {
-            v27 = v3 < 0x7f800000;
+            yo = ay < 0x7f800000;
           }
-          const int v4 = v27;
-          if (v2 == 0) {
-            if (0x7fffffff < v1) {
-              if (v4) {
-                mathri_flag_divbyzero_f(p0);
-                return mathri_float((v0 & 0x80000000) | 0x7f800000);
+          // x = +-0: infinity for y < 0, else zero; signed like x if y is an odd integer.
+          if (ax == 0) {
+            if (0x7fffffff < uy) {
+              if (yo) {
+                mathri_flag_divbyzero_f(x);
+                return mathri_float((ux & 0x80000000) | 0x7f800000);
               } else {
-                if (v3 < 0x7f800000) {
-                  mathri_flag_divbyzero_f(p0);
+                if (ay < 0x7f800000) {
+                  mathri_flag_divbyzero_f(x);
                   return mathri_float(0x7f800000);
                 } else {
                   return mathri_float(0x7f800000);
                 }
               }
             } else {
-              const float v5 = mathri_self(v4, p0, mathri_float(0));
-              return v5;
+              return mathri_self(yo, x, mathri_float(0));
             }
           } else {
-            if (v2 == 0x7f800000) {
-              int v6;
-              if (0x7fffffff < v0) {
-                v6 = v4;
+            // x = +-infinity: zero or infinity by the sign of y; negative for x < 0, y odd.
+            if (ax == 0x7f800000) {
+              int v0;
+              if (0x7fffffff < ux) {
+                v0 = yo;
               } else {
-                v6 = 0x7fffffff < v0;
+                v0 = 0x7fffffff < ux;
               }
-              float v7;
-              float v8;
-              if (0x7fffffff < v1) {
-                v7 = mathri_float(0x80000000);
-                v8 = mathri_float(0);
-              } else {
-                v7 = mathri_float(0xff800000);
-                v8 = mathri_float(0x7f800000);
-              }
-              const float v9 = mathri_self(v6, v7, v8);
-              return v9;
+              return mathri_self(v0, mathri_self_lt32(0x7fffffff, uy, mathri_float(0x80000000), mathri_float(0xff800000)), mathri_self_lt32(0x7fffffff, uy, mathri_float(0), mathri_float(0x7f800000)));
             } else {
-              if (v3 < 0x7f800000) {
-                int v15;
-                if (0x7fffffff < v0) {
-                  const uint32_t v10 = v3;
-                  const uint32_t v11 = v10 >> 23;
-                  const uint32_t v12 = (150 - v11) & 31;
-                  int v14;
-                  if (v11 < 150) {
-                    int v13;
-                    if (126 < v11) {
-                      v13 = 0 < (v10 & ((1u << v12) - 1));
+              // Finite y: NaN for x < 0, non-integer y; else |x|^y, negated for x < 0, y odd.
+              if (ay < 0x7f800000) {
+                int v3;
+                if (0x7fffffff < ux) {
+                  // Is y (finite, nonzero, magnitude bits ay) not an integer?
+                  const uint32_t ay_1 = ay;
+                  const uint32_t be = ay_1 >> 23;
+                  const uint32_t s = (150 - be) & 31;
+                  int v2;
+                  if (be < 150) {
+                    int v1;
+                    if (126 < be) {
+                      v1 = 0 < (ay_1 & ((1u << s) - 1));
                     } else {
-                      v13 = 1;
+                      v1 = 1;
                     }
-                    v14 = v13;
+                    v2 = v1;
                   } else {
-                    v14 = 0;
+                    v2 = 0;
                   }
-                  v15 = v14;
+                  v3 = v2;
                 } else {
-                  v15 = 0x7fffffff < v0;
+                  v3 = 0x7fffffff < ux;
                 }
-                if (v15) {
-                  mathri_flag_invalid_f(p0);
+                if (v3) {
+                  mathri_flag_invalid_f(x);
                   return mathri_float(0x7fc00000);
                 } else {
-                  const uint32_t v16 = mathri_powf_core(v2, mathri_f2d(p1));
-                  int v17;
-                  if (0x7fffffff < v0) {
-                    v17 = v4;
+                  const uint32_t v4 = mathri_powf_core(ax, mathri_f2d(y));
+                  int v5;
+                  if (0x7fffffff < ux) {
+                    v5 = yo;
                   } else {
-                    v17 = 0x7fffffff < v0;
+                    v5 = 0x7fffffff < ux;
                   }
-                  const uint32_t v18 = mathri_sel32(v17, 0x80000000, 0);
-                  return mathri_float(v16 | v18);
+                  return mathri_float(v4 | mathri_sel32(v5, 0x80000000, 0));
                 }
               } else {
-                const float v19 = mathri_self_eq32((uint32_t)(v2 < 0x3f800000), (uint32_t)(0x7fffffff < v1), mathri_float(0x7f800000), mathri_float(0));
-                const float v20 = mathri_self_eq32(v2, 0x3f800000, mathri_float(0x3f800000), v19);
-                return v20;
+                // y = +-infinity: 1 for |x| = 1; infinity if |x| < 1 matches y < 0, else zero.
+                if (ax == 0x3f800000) {
+                  return mathri_float(0x3f800000);
+                } else {
+                  return mathri_self_eq32(mathri_bit32(ax < 0x3f800000), mathri_bit32(0x7fffffff < uy), mathri_float(0x7f800000), mathri_float(0));
+                }
               }
             }
           }
@@ -149,12 +148,12 @@ MATHRI_RM_RETRY2(MATHRI_IMPL, float, mathri_impl_powf_p0)
 MATHRI_IMPL float mathri_impl_powf_p0(float x, float y) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_powf_p0, x, y);
-  if ((mathri_sel32_lt32(mathri_bits(x) - 1, (mathri_bits(y) & 0x7fffffff) - 1, (mathri_bits(y) & 0x7fffffff) - 1, mathri_bits(x) - 1) | (0 - (uint32_t)(mathri_bits(x) == 0x3f800000))) < 0x7f7fffff) {
+  if ((mathri_sel32_lt32(mathri_bits(x) - 1, (mathri_bits(y) & 0x7fffffff) - 1, (mathri_bits(y) & 0x7fffffff) - 1, mathri_bits(x) - 1) | mathri_mask32(mathri_bits(x) == 0x3f800000)) < 0x7f7fffff) {
+    // Fast path: x positive, finite, not 1; y finite, nonzero; no sign or specials.
     const uint32_t v0 = mathri_powf_q_core(mathri_bits(x), mathri_f2d(y));
     return mathri_float(v0);
   } else {
-    const float v1 = mathri_powf_q_slow(x, y);
-    return v1;
+    return mathri_powf_q_slow(x, y);
   }
 }
 #else
@@ -162,12 +161,12 @@ MATHRI_RM_RETRY2(MATHRI_IMPL, float, mathri_impl_powf_p0)
 MATHRI_IMPL float mathri_impl_powf_p0(float x, float y) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_powf_p0, x, y);
-  if ((mathri_sel32_lt32(mathri_bits(x) - 1, (mathri_bits(y) & 0x7fffffff) - 1, (mathri_bits(y) & 0x7fffffff) - 1, mathri_bits(x) - 1) | (0 - (uint32_t)(mathri_bits(x) == 0x3f800000))) < 0x7f7fffff) {
+  if ((mathri_sel32_lt32(mathri_bits(x) - 1, (mathri_bits(y) & 0x7fffffff) - 1, (mathri_bits(y) & 0x7fffffff) - 1, mathri_bits(x) - 1) | mathri_mask32(mathri_bits(x) == 0x3f800000)) < 0x7f7fffff) {
+    // Fast path: x positive, finite, not 1; y finite, nonzero; no sign or specials.
     const uint32_t v0 = mathri_powf_core(mathri_bits(x), mathri_f2d(y));
     return mathri_float(v0);
   } else {
-    const float v1 = mathri_powf_p0_slow(x, y);
-    return v1;
+    return mathri_powf_p0_slow(x, y);
   }
 }
 #endif
@@ -189,6 +188,7 @@ MATHRI_IMPL mathri_f32x4 mathri_impl_powf_p0_x4(mathri_f32x4 x, mathri_f32x4 y) 
   const mv_mx4 v8 = mv_not_mx4(v6);
   mv_f32x4 v17 = mv_zero_f32x4();
   if (mv_any_mx4(v7)) {
+    // Fast path: x positive, finite, not 1; y finite, nonzero; no sign or specials.
     const mv_u32x4 v9 = mathri_powf_q_core_x4(mv_bits_f32x4(xv), mv_ext_f32x4(yv), v7);
     v17 = mv_ofbits_u32x4(v9);
   }
@@ -228,6 +228,7 @@ MATHRI_IMPL mathri_f32x4 mathri_impl_powf_p0_x4(mathri_f32x4 x, mathri_f32x4 y) 
   const mv_mx4 v8 = mv_not_mx4(v6);
   mv_f32x4 v17 = mv_zero_f32x4();
   if (mv_any_mx4(v7)) {
+    // Fast path: x positive, finite, not 1; y finite, nonzero; no sign or specials.
     const mv_u32x4 v9 = mathri_powf_core_x4(mv_bits_f32x4(xv), mv_ext_f32x4(yv), v7);
     v17 = mv_ofbits_u32x4(v9);
   }
@@ -271,6 +272,7 @@ MATHRI_IMPL mathri_f32x8 mathri_impl_powf_p0_x8(mathri_f32x8 x, mathri_f32x8 y) 
   const mv_mx8 v8 = mv_not_mx8(v6);
   mv_f32x8 v17 = mv_zero_f32x8();
   if (mv_any_mx8(v7)) {
+    // Fast path: x positive, finite, not 1; y finite, nonzero; no sign or specials.
     const mv_u32x8 v9 = mathri_powf_q_core_x8(mv_bits_f32x8(xv), mv_ext_f32x8(yv), v7);
     v17 = mv_ofbits_u32x8(v9);
   }
@@ -310,6 +312,7 @@ MATHRI_IMPL mathri_f32x8 mathri_impl_powf_p0_x8(mathri_f32x8 x, mathri_f32x8 y) 
   const mv_mx8 v8 = mv_not_mx8(v6);
   mv_f32x8 v17 = mv_zero_f32x8();
   if (mv_any_mx8(v7)) {
+    // Fast path: x positive, finite, not 1; y finite, nonzero; no sign or specials.
     const mv_u32x8 v9 = mathri_powf_core_x8(mv_bits_f32x8(xv), mv_ext_f32x8(yv), v7);
     v17 = mv_ofbits_u32x8(v9);
   }
@@ -354,6 +357,7 @@ MATHRI_IMPL mathri_f32x16 mathri_impl_powf_p0_x16(mathri_f32x16 x, mathri_f32x16
   const mv_mx16 v8 = mv_not_mx16(v6);
   mv_f32x16 v17 = mv_zero_f32x16();
   if (mv_any_mx16(v7)) {
+    // Fast path: x positive, finite, not 1; y finite, nonzero; no sign or specials.
     const mv_u32x16 v9 = mathri_powf_q_core_x16(mv_bits_f32x16(xv), mv_ext_f32x16(yv), v7);
     v17 = mv_ofbits_u32x16(v9);
   }
@@ -393,6 +397,7 @@ MATHRI_IMPL mathri_f32x16 mathri_impl_powf_p0_x16(mathri_f32x16 x, mathri_f32x16
   const mv_mx16 v8 = mv_not_mx16(v6);
   mv_f32x16 v17 = mv_zero_f32x16();
   if (mv_any_mx16(v7)) {
+    // Fast path: x positive, finite, not 1; y finite, nonzero; no sign or specials.
     const mv_u32x16 v9 = mathri_powf_core_x16(mv_bits_f32x16(xv), mv_ext_f32x16(yv), v7);
     v17 = mv_ofbits_u32x16(v9);
   }

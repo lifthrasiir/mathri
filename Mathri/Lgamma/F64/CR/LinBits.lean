@@ -26,12 +26,12 @@ set_option exponentiation.threshold 2000
 def gLog2Go (zr : ℕ) : List ℕ → ℕ → ℕ → Gen ℕ
   | [], _, r => pure r
   | k :: ks, w, r => do
-      let t ← Gen.emit (.shr w k)
-      let nz ← Gen.emit (.ltu zr t)
-      let w' ← Gen.emit (.sel nz t w)
-      let ck ← Gen.emit (.const (ow k))
-      let z ← Gen.emit (.sel nz ck zr)
-      let r' ← Gen.emit (.add r z)
+      let t ⇐ Gen.emit (.shr w k)
+      let nz ⇐ Gen.emit (.ltu zr t)
+      let w' ⇐ Gen.emit (.sel nz t w)
+      let ck ⇐ Gen.emit (.const (ow k))
+      let z ⇐ Gen.emit (.sel nz ck zr)
+      let r' ⇐ Gen.emit (.add r z)
       gLog2Go zr ks w' r'
 
 /-- The leading bit of the word `w < 2^32` (`0` for `0`). -/
@@ -132,16 +132,17 @@ theorem gLog2_spec (ρ₀ : Env Γ₀) {zr w W : ℕ} (hW : W < 2 ^ 32) :
 def gTop (zr : ℕ) : List ℕ → ℕ → ℕ → ℕ → Gen (ℕ × ℕ)
   | [], _, w, i => pure (w, i)
   | x :: l, k, w, i => do
-      let nz ← Gen.emit (.ltu zr x)
-      let w' ← Gen.emit (.sel nz x w)
-      let ck ← Gen.emit (.const (ow (32 * k)))
-      let i' ← Gen.emit (.sel nz ck i)
+      let nz ⇐ Gen.emit (.ltu zr x)
+      let w' ⇐ Gen.emit (.sel nz x w)
+      let ck ⇐ Gen.emit (.const (ow (32 * k)))
+      let i' ⇐ Gen.emit (.sel nz ck i)
       gTop zr l (k + 1) w' i'
 
 /-- The leading bit of the 8 limbs `a`. -/
 def gLg256 (zr : ℕ) (a : List ℕ) : Gen ℕ := do
-  let p ← gTop zr a 0 zr zr
-  let l ← gLog2 zr p.1
+  let p ⇐ .noted "floor(log2 a) of the 8 limbs a: its top limb, then a binary search."
+    (gTop zr a 0 zr zr)
+  let l ⇐ gLog2 zr p.1
   Gen.emit (.add p.2 l)
 
 private theorem log2_top {a w k : ℕ} (hw : w ≠ 0) (hlt : a < 2 ^ (32 * k)) :
@@ -235,10 +236,11 @@ theorem gLg256_spec (ρ₀ : Env Γ₀) {zr : ℕ} {a : List ℕ} {A : ℕ} :
 
 /-- `⌊X/2^s⌋` in `n` limbs, for the word `s ≤ 256`. -/
 def gShrVar (c : ℕ × ℕ × ℕ) (X : List ℕ) (s n : ℕ) : Gen (List ℕ) := do
-  let k ← Gen.emit (.const (ow 256))
-  let t ← Gen.emit (.sub k s)
-  let p ← gPow2 c t 9
-  let Y ← mulLimbs c.1 X p
+  let k ⇐ .noted "Shift right by the variable s: the high part of X * 2^(256 - s)."
+    (Gen.emit (.const (ow 256)))
+  let t ⇐ Gen.emit (.sub k s)
+  let p ⇐ gPow2 c t 9
+  let Y ⇐ mulLimbs c.1 X p
   return (Y.drop 8).take n
 
 theorem gShrVar_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {X : List ℕ} {s S nx V n : ℕ} (hS : S ≤ 256)
@@ -361,13 +363,13 @@ theorem magW_lt {a : ℕ} (ha : wE a ≤ 1085) : magW a < 2 ^ 255 := by
 
 /-- The exponent field, the significand and `max(be, 1)` of the word `a < 2^63`. -/
 def gME (c : ℕ × ℕ × ℕ) (a : ℕ) : Gen (ℕ × ℕ) := do
-  let be ← Gen.emit (.shr a 52)
-  let cm ← Gen.emit (.const (ow (2 ^ 52 - 1)))
-  let f ← Gen.emit (.and a cm)
-  let nz ← Gen.emit (.ltu c.2.2 be)
-  let h ← Gen.emit (.shl nz 52)
-  let M ← Gen.emit (.add f h)
-  let e ← Gen.emit (.sel nz be c.2.1)
+  let be ⇐ Gen.emit (.shr a 52)
+  let cm ⇐ Gen.emit (.const (ow (2 ^ 52 - 1)))
+  let f ⇐ Gen.emit (.and a cm)
+  let nz ⇐ Gen.emit (.ltu c.2.2 be)
+  let h ⇐ Gen.emit (.shl nz 52)
+  let M ⇐ Gen.emit (.add f h)
+  let e ⇐ Gen.emit (.sel nz be c.2.1)
   return (M, e)
 
 theorem gME_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {a A : ℕ} (hA : A < 2 ^ 63) :
@@ -411,23 +413,24 @@ theorem gME_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {a A : ℕ} (hA : A
 
 /-- `⌊|x|·2^192⌋` in 8 limbs from the word `a` of `|x| < 2^11`. -/
 def gFix (c : ℕ × ℕ × ℕ) (a : ℕ) : Gen (List ℕ) := do
-  let p ← gME c a
-  let M0 ← Gen.emit (.and p.1 c.1)
-  let M1 ← Gen.emit (.shr p.1 32)
-  let k ← Gen.emit (.const (ow 819))
-  let s ← gSubW c p.2 k
-  let q ← gPow2 c s 10
-  let X ← mulLimbs c.1 [M0, M1] q
+  let p ⇐ .noted "|x| < 2^11 in fixed point: floor(|x| * 2^192), from the word a of |x|."
+    (gME c a)
+  let M0 ⇐ Gen.emit (.and p.1 c.1)
+  let M1 ⇐ Gen.emit (.shr p.1 32)
+  let k ⇐ Gen.emit (.const (ow 819))
+  let s ⇐ gSubW c p.2 k
+  let q ⇐ gPow2 c s 10
+  let X ⇐ mulLimbs c.1 [M0, M1] q
   return (X.drop 2).take 8
 
 /-- Two limbs of a word. -/
-theorem gPair_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {w M : ℕ} {f : ℕ → ℕ → Gen (List ℕ)}
+theorem gPair_spec {n0 n1 : String} (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {w M : ℕ} {f : ℕ → ℕ → Gen (List ℕ)}
     (hM : M < 2 ^ 64) {vsk : List (BitVec 64)} (hc : Cst vsk c) (hw : Has vsk w (ow M))
     {R : List ℕ → List (BitVec 64) → Prop}
     (h : ∀ M0 M1 vs1, Ext vsk vs1 → LV vs1 [M0, M1] 2 M → Spec ρ₀ (f M0 M1) (Ext vs1) R) :
     Spec ρ₀ (do
-      let M0 ← Gen.emit (.and w c.1)
-      let M1 ← Gen.emit (.shr w 32)
+      let M0 ← Gen.named n0 (Gen.emit (.and w c.1))
+      let M1 ← Gen.named n1 (Gen.emit (.shr w 32))
       f M0 M1) (Ext vsk) R := by
   have hm : Has vsk c.1 (ow (2 ^ 32 - 1)) := hc.1
   refine Spec.emit_step (w := ow (M % 2 ^ 32))

@@ -21,14 +21,16 @@ set_option exponentiation.threshold 2000
 
 /-- The output word, from the 6 limbs of `V` and the word `sg` of the sign. -/
 def gArcOut (c : ℕ × ℕ × ℕ) (V : List ℕ) (sg : ℕ) : Gen ℕ := do
-  let big ← Gen.emit (.shr (V.getD 5 0) 31)
-  let c31 ← Gen.emit (.const (ow 31))
-  let c30 ← Gen.emit (.const (ow 30))
-  let r ← Gen.emit (.sel big c31 c30)
-  let N ← shrWin c.1 r ([c.2.2, c.2.2] ++ V ++ [c.2.2])
-  let bits ← Mathri.F64.gFixOut N sg
-  let c52 ← Gen.emit (.const (ow (2 ^ 52)))
-  let inc ← Gen.emit (.sel big c52 c.2.2)
+  let big ⇐ Gen.noted
+      "Round V/F to binary64, sign sg. Bit 191 of V picks the shift and exponent +1." <|
+      Gen.emit (.shr (V.getD 5 0) 31)
+  let c31 ⇐ Gen.emit (.const (ow 31))
+  let c30 ⇐ Gen.emit (.const (ow 30))
+  let r ⇐ Gen.emit (.sel big c31 c30)
+  let N ⇐ shrWin c.1 r ([c.2.2, c.2.2] ++ V ++ [c.2.2])
+  let bits ⇐ Mathri.F64.gFixOut N sg
+  let c52 ⇐ Gen.emit (.const (ow (2 ^ 52)))
+  let inc ⇐ Gen.emit (.sel big c52 c.2.2)
   Gen.emit (.add bits inc)
 
 theorem arcOut_lt {V : ℕ} (hlo : 2 ^ 134 ≤ V) (hhi : V < 2 ^ 192) (s : Bool) : arcOut V s < 2 ^ 64 := by

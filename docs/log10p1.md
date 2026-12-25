@@ -7,20 +7,39 @@ On an Apple M4, measured as in [timings.md](timings.md) on `|x|` for the `|x| �
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
 | CORE-MATH `log10p1` | 102 / 27.4 | 102 / 27.2 | 102 / 27.3 | 102 / 27.3 |
-| `mathri_log10p1_cr` | 83.4 / 21.9<br>(105 / 37.1) | 212 / 214<br>(233 / 235) | 213 / 215<br>(234 / 235) | 213 / 216<br>(233 / 235) |
-| `mathri_log10p1_cr_x2` | 96.8 / 21.9<br>(109 / 29.4) | 206 / 105<br>(221 / 113) | 206 / 104<br>(220 / 113) | 208 / 104<br>(223 / 112) |
-| `mathri_log10p1_cr_x4` | 152 / 21.1<br>(156 / 27.9) | 255 / 61.5<br>(274 / 66.0) | 256 / 61.9<br>(276 / 66.2) | 267 / 64.3<br>(285 / 68.7) |
-| `mathri_log10p1_cr_x8` | 207 / 20.2<br>(261 / 29.2) | 334 / 40.6<br>(400 / 48.9) | 334 / 40.5<br>(401 / 48.9) | 350 / 41.1<br>(417 / 49.4) |
+| `mathri_log10p1_cr` | 83.7 / 21.7<br>(106 / 37.2) | 211 / 213<br>(233 / 237) | 212 / 214<br>(234 / 240) | 212 / 215<br>(233 / 236) |
+| `mathri_log10p1_cr_x2` | 97.1 / 21.7<br>(110 / 29.3) | 204 / 104<br>(221 / 112) | 204 / 104<br>(221 / 112) | 206 / 103<br>(222 / 112) |
+| `mathri_log10p1_cr_x4` | 133 / 20.0<br>(160 / 27.4) | 253 / 60.9<br>(272 / 65.2) | 254 / 61.1<br>(273 / 65.7) | 264 / 63.5<br>(283 / 68.0) |
+| `mathri_log10p1_cr_x8` | 208 / 20.2<br>(258 / 26.8) | 325 / 39.5<br>(393 / 48.1) | 327 / 39.7<br>(395 / 48.0) | 341 / 40.0<br>(406 / 48.4) |
 | `mathri_log10p1_p0` | 70.8 / 13.5<br>(101 / 32.8) | 149 / 151<br>(179 / 182) | 149 / 151<br>(179 / 182) | 149 / 152<br>(179 / 181) |
 | `mathri_log10p1_p0_x2` | 72.6 / 12.1<br>(95.7 / 21.7) | 158 / 80.2<br>(181 / 91.3) | 154 / 79.8<br>(180 / 91.5) | 154 / 79.3<br>(178 / 91.8) |
 | `mathri_log10p1_p0_x4` | 96.8 / 12.6<br>(129 / 20.4) | 188 / 45.0<br>(221 / 53.4) | 188 / 44.9<br>(223 / 53.8) | 188 / 44.9<br>(224 / 53.9) |
 | `mathri_log10p1_p0_x8` | 126 / 11.6<br>(197 / 19.9) | 224 / 26.9<br>(303 / 37.0) | 225 / 27.0<br>(304 / 36.9) | 225 / 27.0<br>(304 / 36.9) |
-| `mathri_log10p1_in` | 118 / 25.9<br>(138 / 40.3) | 196 / 196<br>(218 / 220) | 196 / 197<br>(218 / 222) | 196 / 196<br>(218 / 220) |
-| `mathri_log10p1_in_x2` | 112 / 24.9<br>(125 / 33.9) | 203 / 102<br>(217 / 111) | 203 / 102<br>(217 / 111) | 203 / 103<br>(217 / 111) |
-| `mathri_log10p1_in_x4` | 148 / 23.1<br>(169 / 30.9) | 233 / 58.7<br>(254 / 62.7) | 234 / 58.3<br>(254 / 63.1) | 233 / 58.2<br>(254 / 62.9) |
-| `mathri_log10p1_in_x8` | 201 / 24.5<br>(261 / 30.9) | 309 / 38.9<br>(384 / 47.5) | 309 / 38.8<br>(385 / 47.6) | 309 / 38.9<br>(384 / 47.6) |
+| `mathri_log10p1_in` | 117 / 26.1<br>(138 / 40.3) | 196 / 199<br>(218 / 220) | 196 / 198<br>(218 / 222) | 196 / 199<br>(218 / 221) |
+| `mathri_log10p1_in_x2` | 112 / 24.8<br>(124 / 33.7) | 202 / 103<br>(218 / 112) | 202 / 103<br>(218 / 112) | 202 / 102<br>(218 / 111) |
+| `mathri_log10p1_in_x4` | 147 / 23.0<br>(168 / 30.6) | 229 / 56.8<br>(252 / 62.4) | 229 / 56.8<br>(251 / 62.5) | 229 / 56.8<br>(252 / 62.8) |
+| `mathri_log10p1_in_x8` | 206 / 21.8<br>(255 / 30.4) | 304 / 37.8<br>(373 / 46.9) | 304 / 37.8<br>(372 / 46.9) | 305 / 37.8<br>(373 / 46.9) |
 
 ## Programs
+
+### The kernel of `cr`, `p0`, `p4` (`p5`), `p12` and `in`
+
+`mathri_log10p1_cr`, `_p0` and `_in` for `2^-23 ≤ |x| < 2^1019`, `x > -1`, and `_p4`, `_p12` from `2^-26` on, run the kernel described in [log1p.md](log1p.md#the-kernel-of-cr-p0-p4-p12-and-in), on the tables of the fast path of `log10_cr`. Where a test fails, and on the other inputs, but for the arms for tiny inputs described there, they call the older programs of the sections below (`…Inst`), whole, as cold functions; the middle tiers call the older `p0`.
+
+| | with FMA | without FMA | |
+|---|---|---|---|
+| `mathri_log10p1_cr` | `Mathri.Log10p1.F64.CR.Gen.cr` | `Mathri.Log10p1.F64.CR.NoFma.cr` | `Log10p1Spec64CR`, under the axiom of the slow path |
+| `mathri_log10p1_p0` | `Mathri.Log10p1.F64.P0.Gen.p0` | `Mathri.Log10p1.F64.P0.NoFma.p0` | `Log10p1Spec64 … 0`, no axiom |
+| `mathri_log10p1_p4` | `Mathri.Log10p1.F64.P4.Gen.p4` | — | `Log10p1Spec64 … 4`, no axiom |
+| `mathri_log10p1_p5` | (work version, below) | `Mathri.Log10p1.F64.P5.NoFma.p5` | `Log10p1Spec64 … 5`, no axiom |
+| `mathri_log10p1_p12` | `Mathri.Log10p1.F64.P12.Gen.p12` | `Mathri.Log10p1.F64.P12.NoFma.p12` | `Log10p1Spec64 … 12`, no axiom |
+| `mathri_log10p1_in` | `Mathri.Log10p1.F64.IN.Gen.fast` | `Mathri.Log10p1.F64.IN.NoFma.fast` | `Log10p1Spec64In`, under the axiom of the slow path |
+
+The program of `cr` with FMA before this kernel is the work version `mathri_log10p1_cr_base2`.
+
+The programs on the kernel of `cr` (`cr`, `p0`, `p4` or `p5`, `p12`, `in`) were tested on x86-64, through the printed C, against MPFR: 9.4 million inputs in the domain with FMA and as many without, over `[0, π/2]`, `(-1, 0)`, near `-1`, `±2^-32 … 2^57`, any word, the boundaries of the cells, the ends of the branches (from `2^-1023` to `2^1023`), tiny inputs and `2^k - 1`, `10^k - 1` with their neighbours. No wrong result of `cr`, no wrong end of `in`, no lane of x2, x4 or x8 different from the scalar function, and `p0`, the middle tiers and `in` equal in RD, RU and RZ to RN (one input in 64). The scalar functions raise invalid, divide-by-zero, overflow and underflow on the same inputs as the programs they replace, on every input of the test. The largest errors seen are 4.73 ulp for the quartic and 838 for the cubic. `cr` was tested in RD, RU and RZ on the same inputs (the directed modes run `in`), the lanes of its SPMD versions too: no wrong result, and the flags of the older program.
+
+### The slow paths of `p0` and `cr`
 
 `Mathri/Log10p1/F64/Fn.lean`, two double-double evaluations `rh + tl ≈ F = log10(1 + x)`, with FMA
 or without (`nf`, Dekker's products in place of the FMAs):
@@ -36,7 +55,7 @@ or without (`nf`, Dekker's products in place of the FMAs):
 
       rh = h·LH,  tl = fma(l, LH, ((fms(h, LH, rh) + h·LL) + c·C1h))
 
-**`mathri_log10p1_p0`** returns `x·C1h` below 2<sup>-60</sup>, `RN(rh + tl)` of `smallT` below
+**`mathri_log10p1_p0`** (`Mathri.Log10p1.F64.P0.Inst`, the slow path of the program above) returns `x·C1h` below 2<sup>-60</sup>, `RN(rh + tl)` of `smallT` below
 2<sup>-30</sup>, of `mainT` above. It runs behind the rounding-mode guard (round-to-nearest only),
 and has two programs: without FMA (`log10p1_p0NoFma`), the IR above on `nf`; with FMA
 (`Mathri.Log10p1.F64.P0.Inst.log10p1_p0`, `p0P` in `Mathri/Log10p1/F64/P0/Fn.lean`), `mainP` in
@@ -59,7 +78,7 @@ whole below `1.08·2^-26·|F| ≤ 2^-25·|F| ≤ 2^28·ulp(F)` (`l10p1_64_fast`,
 FMA-free `p0`. It runs behind the rounding-mode guard, as `p0`. Theorems
 `Mathri.Log10p1.F64.P28.Gen.p28`, `p28NoFma`: `Log10p1Spec64 fn.run 28`, with no axiom.
 
-**`mathri_log10p1_p5`** (`Mathri/Log10p1/F64/P5/Fn.lean`, FMA and FMA-free): on the same inputs as
+**`mathri_log10p1_p5`** (`Mathri/Log10p1/F64/P5/Fn.lean`; with FMA a work version now, as `p4` is faster and closer; the FMA-free one is no longer printed, `P5.NoFma.p5` above replaces it): on the same inputs as
 `p28`, `1 + x` kept whole as `X + T` (`log1pT`, as in `p0`), the fast path of `log_p3`
 ([log.md](log.md), within 2<sup>3</sup> ulp) on `X`, and `T/X` for `log(1 + T/X)`:
 
@@ -116,6 +135,8 @@ hard case (`log10(1 + x)` and `log10 x` differ by 2<sup>-437</sup>·|F|). The ex
 
 ### `mathri_log10p1_cr` (FMA) and its FMA-free variant
 
+The slow path of the programs above, the whole of `cr` before.
+
 `Mathri.Log10p1.F64.CR.Inst` (the files `Mathri/Log10p1/F64/CR/`), in round-to-nearest. On the
 word `ux` of `x` and `ax`, that of `|x|`:
 
@@ -168,6 +189,8 @@ CORE-MATH's `cr_log10p1` (`-frounding-math`) raises a spurious underflow above `
 inputs below `2^-500`; MPFR decides (`mathri` agrees with MPFR on every tested input).
 
 ### `mathri_log10p1_in` (FMA) and its FMA-free variant
+
+The slow path of the programs above, the whole of `in` before.
 
 The interval version behind the directed modes of `mathri_log10p1_cr` (`MATHRI_RM_DIR` picks an
 end): `Mathri.Log10p1.F64.IN.Inst.log10p1_in` and `log10p1_inNoFma` (the files
@@ -273,11 +296,7 @@ log-uniform in `[2^-60, 2^-30]`:
 | CORE-MATH `cr_log10p1` | 6.1, 30.3 | 5.9, 28.1 | 4.6, 20.8 |
 
 Ziv's test and the table of `10^k - 1` add about 2 ns to `p0`. On `S`, the quarter of the inputs
-below `2^-53` runs the integer tiny path every time.
-
-## Not done
-
-* A fast path below `2^-53`: those inputs run the integer tiny path (15 ns per call).
+below `2^-53` ran the integer tiny path every time; the arm for tiny inputs of the kernel of `cr` ([log1p.md](log1p.md#the-kernel-of-cr-p0-p4-p12-and-in)) has replaced it for most of them.
 
 ## Merge candidates
 

@@ -230,12 +230,16 @@ theorem d3nKer_ok {T : D1Tab} (hok : T.ok = true) : D1KerOK (d3nKer T.ws) 9 (1 /
 
 /-- The kernel as a program, in the context `[rl, rh, i, …]`. -/
 def d3nKerIR (ws : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: .f64 :: .u32 :: Γ) .f64 :=
-  .let_ (.shl (v# 2) 2)
-  (.let_ (.ofBits64 (.table ws (v# 0)))
-  (.let_ (.ofBits64 (.table ws (.iadd (v# 1) (.word (2#32)))))
-  (.let_ (.mul64 (v# 4) (v# 4))
-  (.let_ (.mul64 (.mul64 (v# 5) (v# 0)) (.add64 (.mul64 (v# 0) (.f64 wS2)) (.f64 wS1)))
-  (.let_ (.mul64 (v# 1) (.add64 (.mul64 (v# 1) (.f64 wC2)) (.f64 wNH)))
+  .note (.rem "Kernel without FMA, leading table words only: sh, ch are sin and cos of i*pi/128 \
+      for the row i mod 256.") <|
+    .let_ "j" (.shl (v# 2) 2)
+  (.let_ "sh" (.ofBits64 (.table "" ws (v# 0)))
+  (.let_ "ch" (.ofBits64 (.table "" ws (.iadd (v# 1) (.word (2#32)))))
+  (.note (.rem "\nps ~ sin rh - rh and pc ~ cos rh - 1; the result is sh + ch*rh plus the small \
+      terms.") <|
+    .let_ "z" (.mul64 (v# 4) (v# 4))
+  (.let_ "ps" (.mul64 (.mul64 (v# 5) (v# 0)) (.add64 (.mul64 (v# 0) (.f64 wS2)) (.f64 wS1)))
+  (.let_ "pc" (.mul64 (v# 1) (.add64 (.mul64 (v# 1) (.f64 wC2)) (.f64 wNH)))
     (.add64 (v# 4) (.add64 (.mul64 (v# 3) (v# 7))
       (.add64 (.mul64 (v# 4) (v# 0)) (.mul64 (v# 3) (.add64 (v# 6) (v# 1)))))))))))
 

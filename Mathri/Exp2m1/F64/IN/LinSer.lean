@@ -26,24 +26,31 @@ def e2AccSZW (w : ℕ) : ℕ := arcOutZ (smV (arcS w) (e2A w)) (arcS w)
 
 /-- The series on `x > 0`, truncated, from the word `xb` of `x`. -/
 def gE2SPZ (xb : ℕ) : Gen ℕ := do
-  let c ← gCst
-  let A ← gSerA c xb
-  let o ← gSerXY c A
-  let T ← constLimbs (2 ^ 197) 7
-  let Sm ← gAdd c o.2 o.1
-  let P ← gSubSat c (Sm.take 7) T
-  let V ← gShr c P 0 7 6
+  let c ⇐ Gen.noted "Series path, x > 0: A = x*log 2 (scale 2^190), X1 ~ cosh A, Y1 ~ sinh A"
+    (Gen.noted "(2^197), truncated"
+      (gCst))
+  let A ⇐ gSerA c xb
+  let o ⇐ gSerXY c A
+  let T ⇐ Gen.noted "V = (Y1 + X1 - 2^197) / 2^7 ~ (2^x - 1) * 2^190, then convert to binary64"
+    (constLimbs (2 ^ 197) 7)
+  let Sm ⇐ gAdd c o.2 o.1
+  let P ⇐ gSubSat c (Sm.take 7) T
+  let V ⇐ gShr c P 0 7 6
   gArcOutZ c V c.2.2
 
 /-- The series on `x < 0`, truncated, from the word `xb` of `x`. -/
 def gE2SNZ (xb : ℕ) : Gen ℕ := do
-  let c ← gCst
-  let A ← gSerA c xb
-  let o ← gSerXY c A
-  let T ← constLimbs (2 ^ 197) 7
-  let Sm ← gAdd c o.2 T
-  let P ← gSubSat c (Sm.take 7) o.1
-  let V ← gShr c P 0 7 6
+  let c ⇐ Gen.noted "Series path, x < 0: A = |x|*log 2 (scale 2^190), X1 ~ cosh A, Y1 ~ sinh A"
+    (Gen.noted "(2^197), truncated"
+      (gCst))
+  let A ⇐ gSerA c xb
+  let o ⇐ gSerXY c A
+  let T ⇐ Gen.noted "V = (Y1 + 2^197 - X1) / 2^7 ~ (1 - 2^x) * 2^190, then convert with a minus"
+    (Gen.noted "sign"
+      (constLimbs (2 ^ 197) 7))
+  let Sm ⇐ gAdd c o.2 T
+  let P ⇐ gSubSat c (Sm.take 7) o.1
+  let V ⇐ gShr c P 0 7 6
   gArcOutZ c V c.2.1
 
 theorem gE2SZ_spec (ρ₀ : Env Γ₀) {xb w : ℕ} (hok : E2SOK w) :

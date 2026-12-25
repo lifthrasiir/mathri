@@ -141,11 +141,16 @@ private theorem pqFmaIR_eval {Γ : List Ty} (nf : Bool) (a b c : Exp Γ .f32) (�
 /-- `MAIN`, with `a1` at variable 0. -/
 def pqMainIR {Γ : List Ty} (nf : Bool) (ksIR kcIR : {Γ : List Ty} → Exp (.f32 :: Γ) .f32)
     (fn : PiFn) : Exp (.f32 :: Γ) .f32 :=
-  .let_ (pqFmaIR nf (v# 0) (.f32 0x40000000) (.f32 0x4b400000))
-  (.let_ (pqFmaIR nf (.sub (v# 0) (.f32 0x4b400000)) (.f32 0xbf000000) (v# 1))
-  (.let_ ksIR
-  (.let_ (.let_ (v# 1) kcIR)
-  (.let_ (.bits (v# 3))
+  .note (.rem "Reduction: a = N/2 + r, |r| <= 1/4, with N the integer nearest to 2*a.") <|
+  .note (.rem "N is in the low bits of t = 2*a + 1.5*2^23.") <|
+  .let_ "t" (pqFmaIR nf (v# 0) (.f32 0x40000000) (.f32 0x4b400000))
+  (.let_ "r" (pqFmaIR nf (.sub (v# 0) (.f32 0x4b400000)) (.f32 0xbf000000) (v# 1))
+  (.note (.rem "s = sin(pi*r) and c = cos(pi*r).") <|
+  .let_ "s" ksIR
+  (.let_ "c" (.let_ "" (v# 1) kcIR)
+  (.note (.rem "The quadrant N mod 4 picks s or c and its sign. Adding +0 makes every zero +0,") <|
+    .note (.rem "which gives the IEEE zeros and poles.") <|
+  .let_ "q" (.bits (v# 3))
     (match fn with
     | .sin => pqSelIR (v# 2) (v# 1) 0#32
     | .cos => pqSelIR (v# 1) (v# 2) 1#32
@@ -172,16 +177,22 @@ private theorem pqMainIR_eval {Γ : List Ty} {ksIR kcIR : {Γ : List Ty} → Exp
 def pqLowIR {Γ : List Ty} (nf : Bool) (ksIR kcIR : {Γ : List Ty} → Exp (.f32 :: Γ) .f32)
     (wPI : Nat) : PiFn → Exp (.f32 :: Γ) .f32
   | .cos => pqMainIR nf ksIR kcIR .cos
-  | .sin => .ite (.lt (v# 0) (.f32 wTiny)) (.mul (v# 0) (.f32 wPI))
+  | .sin => .ite (.lt (v# 0) (.f32 wTiny))
+      (.note (.rem "|x| < 2^-16: sinpi(a) is pi*a to the required accuracy.") <|
+        .mul (v# 0) (.f32 wPI))
       (pqMainIR nf ksIR kcIR .sin)
-  | .tan => .ite (.lt (v# 0) (.f32 wTiny)) (.mul (v# 0) (.f32 wPI))
+  | .tan => .ite (.lt (v# 0) (.f32 wTiny))
+      (.note (.rem "|x| < 2^-16: tanpi(a) is pi*a to the required accuracy.") <|
+        .mul (v# 0) (.f32 wPI))
       (pqMainIR nf ksIR kcIR .tan)
 
 /-- The integer path, with `a` at variable 0 and `ax` at variable 1. -/
 def pqIntIR {Γ : List Ty} : PiFn → Exp (.f32 :: .u32 :: Γ) .f32
-  | .sin => .f32 0
-  | .cos => .ofBits (.xor (.word 0x3f800000#32) (.shl (.and (v# 1) (.word 1#32)) 31))
-  | .tan => .ofBits (.shl (.and (v# 1) (.word 1#32)) 31)
+  | .sin => .note (.rem "|x| >= 2^23 is an integer: sinpi(|x|) = +0.") (.f32 0)
+  | .cos => .note (.rem "|x| >= 2^23 is an integer, its parity the low bit of ax: cospi = +-1.") <|
+      .ofBits (.xor (.word 0x3f800000#32) (.shl (.and (v# 1) (.word 1#32)) 31))
+  | .tan => .note (.rem "|x| >= 2^23 is an integer, its parity the low bit of ax: tanpi = +-0.") <|
+      .ofBits (.shl (.and (v# 1) (.word 1#32)) 31)
 
 private theorem pqLowIR_eval {Γ : List Ty} {ksIR kcIR : {Γ : List Ty} → Exp (.f32 :: Γ) .f32}
     {ks kc : Binary32 → Binary32} (hs : PKerIR ksIR ks) (hc : PKerIR kcIR kc) (nf : Bool)
@@ -198,10 +209,11 @@ private theorem pqIntIR_eval {Γ : List Ty} (fn : PiFn) (a : Binary32) (ax : Bit
 /-- The positive path, in the context `[ax, ux, x]`. -/
 def pqPosIR (nf : Bool) (ksIR kcIR : {Γ : List Ty} → Exp (.f32 :: Γ) .f32) (wPI : Nat)
     (fn : PiFn) : Exp [.u32, .u32, .f32] .f32 :=
-  .let_ (.abs (v# 2))
+  .let_ "a" (.abs (v# 2))
     (.ite (.lt (v# 0) (.f32 0x4a000000)) (pqLowIR nf ksIR kcIR wPI fn)
       (.ite (.lt (v# 0) (.f32 0x4b000000))
-        (.let_ (.sub (v# 0) (.sub (.add (v# 0) (.f32 0x4c000000)) (.f32 0x4c000000)))
+        (.note (.rem "\n2^21 <= |x| < 2^23: first take off a multiple of 4, which changes nothing.") <|
+        .let_ "a1" (.sub (v# 0) (.sub (.add (v# 0) (.f32 0x4c000000)) (.f32 0x4c000000)))
           (pqMainIR nf ksIR kcIR fn))
         (pqIntIR fn)))
 
@@ -218,13 +230,14 @@ private theorem pqPosIR_eval {ksIR kcIR : {Γ : List Ty} → Exp (.f32 :: Γ) .f
 /-- The whole program. -/
 def pqIR (nf : Bool) (ksIR kcIR : {Γ : List Ty} → Exp (.f32 :: Γ) .f32) (wPI : Nat)
     (fn : PiFn) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffff#32))
+  .let_ "ux" (.bits (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32))
     (.ite (.ult (v# 0) (.word 0x7f800000#32))
       (.ite (.lt (.abs (v# 2)) (.f32 0x4b800000))
         (pfSignIR fn (pqPosIR nf ksIR kcIR wPI fn))
         (pfBigIR fn))
-      (.flag .invalid (v# 2) (.ofBits (.word 0x7fc00000#32)))))
+      (.note (.rem "\nx is infinity or NaN: the result is NaN.") <|
+        .flag .invalid (v# 2) (.ofBits (.word 0x7fc00000#32)))))
 
 /-- The function an instance names. -/
 def pqFn (nf : Bool) (ksIR kcIR : {Γ : List Ty} → Exp (.f32 :: Γ) .f32) (wPI : Nat)

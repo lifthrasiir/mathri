@@ -32,7 +32,8 @@ def shPolyFmaM (m : Mode) (S : ShWords) (a : Binary64) : Binary64 :=
 /-- The odd polynomial with FMA, in a context `[a, …]`. -/
 def shPolyFmaIR (S : ShWords) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- [a2, a, …]
-  .let_ (.mul64 (v# 0) (v# 0))
+  .note (.rem "sinh a ~ a + a^3*(S3 + a^2*(S5 + a^2*(S7 + a^2*S9))), for small a.") <|
+    .let_ "a2" (.mul64 (v# 0) (v# 0))
   (.fma64 (.mul64 (v# 1) (v# 0))
     (.fma64 (v# 0) (.fma64 (v# 0) (.fma64 (v# 0) (.f64 S.wS9) (.f64 S.wS7)) (.f64 S.wS5))
       (.f64 S.wS3))

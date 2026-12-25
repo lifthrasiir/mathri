@@ -1,77 +1,36 @@
 /-
-`mathri_log10f_in`, the strict enclosure of `log10 x` in every rounding mode under the axiom of
-`mathri_log10f_cr`, `Mathri.TMD.log10f_cell` (`Mathri.Log10.lgInCPFn_spec`): the kernel of
-`mathri_log10f_cr` (`Mathri.Log10.F32.CR.GenFma` with FMA, `Mathri.Log10.F32.CR.Gen` without)
-inside the interval shell `Mathri.Log2.l2InMIR`, with the exceptions of `mathri_log10f_cr` and the
-inputs it evaluates in each mode listed with a binary64 strictly inside the cell of `log10 x`, and
-the powers of ten with the binary64 `k`. The C runs it without the rounding-mode guard
-(`Mathri.Registry.anyModesIn`).
+`mathri_log10f_in` with FMA, the strict enclosure of `log10 x` in every rounding mode: in round-to-nearest
+the kernel `LK` of `mathri_log10f_cr` with the neighbour test (`Mathri.Log.LK.lkInFn`), and as the slow
+path, and in the other modes, `Mathri.Log10.F32.IN.Inst.fn`, which alone needs the axiom
+`Mathri.TMD.log10f_cell`. The C runs it without the rounding-mode guard (`Mathri.Registry.anyModesIn`).
 -/
 module
 
-public import Mathri.Log10.F32.IN.CellSpec
-public import Mathri.Log10.F32.CR.GenFma
-public import Mathri.Promise.AnyModeIn
-public import Mathri.Log10.Promise
+public import Mathri.Log.F32.IN.Quick
+public import Mathri.Log10.F32.CR.LK.Data
+public import Mathri.Log10.F32.IN.Inst
 
 @[expose] public section
 
 namespace Mathri.Log10.F32.IN.Gen
 
-open Mathri.Log10 Mathri.Log2 Mathri.CellPoly
-
-/-- The exceptions of `mathri_log10f_cr`, then the inputs it evaluates, with binary64 values inside
-their cells. -/
-def Ex : List (ℕ × ℕ) := Mathri.Log10.F32.CR.Gen.E ++ Mathri.Log10.F32.CR.Gen.hard
-
-/-- The listed inputs: `Ex`, then the powers of ten. -/
-def E : List (ℕ × ℕ) := Ex ++ exactE
-
-/-- The perfect hash of the listed words (`tools/exhash.py`). -/
-def H : Mathri.IR.ExHash := ⟨0x14529e07#32, 7⟩
-
-set_option maxRecDepth 100000 in
-theorem hashOK : cpHashOK H E = true := by decide +kernel
-
-theorem excOK : lcpExcOK Ex Mathri.TMD.log10fCellNear = true := by
-  have h1 := Mathri.Log10.F32.CR.Gen.excOK
-  have h2 := Mathri.Log10.F32.CR.Gen.hardCell
-  unfold lcpExcOK at h1 h2 ⊢
-  rw [Ex, List.all_append, h1, h2, Bool.and_self]
-
-set_option maxRecDepth 100000 in
-theorem cover : (Mathri.Log10.F32.CR.Gen.hard.map Prod.fst ++
-    (Mathri.Log10.F32.CR.Gen.E ++ exactE).map Prod.fst).all
-      (fun w => ((Ex ++ exactE).map Prod.fst).contains w) = true := by
-  decide +kernel
+open Mathri.Log.LK Mathri.Log10
 
 /-- `mathri_log10f_in` with FMA. -/
-def fn : Mathri.IR.Fn1I :=
-  lgInCPFn Mathri.Log10.F32.CR.Gen.W Mathri.Log10.F32.CR.GenFma.C E H "mathri_log10f_in"
+def fn : Mathri.IR.Fn1I := lkInFn false CR.LK.Data.W Inst.fn "log10f_in_full" "mathri_log10f_in"
 
-/-- `mathri_log10f_in` without FMA. -/
-def fnNoFma : Mathri.IR.Fn1I :=
-  lgInCPFn Mathri.Log10.F32.CR.Gen.W Mathri.Log10.F32.CR.Gen.C E H "mathri_log10f_in"
+/-- The program keeps the promise in a mode in which its slow path does. -/
+theorem spec_of {m : Mathri.IR.Mode} (h : Log10Spec32In (Inst.fn.runM m)) : Log10Spec32In (fn.runM m) :=
+  lkInFn_spec false m CR.LK.Data.ok (fun X => by unfold Real.logb; ring) h _ _
 
 /-- **`mathri_log10f_in` with FMA keeps its promise in every rounding mode.** -/
-theorem spec (m : Mathri.IR.Mode) : Log10Spec32In (fn.runM m) :=
-  lgInCPFn_spec Mathri.Log10.F32.CR.GenFma.ok Mathri.TMD.log10f_cell excOK cover hashOK _ m
-
-/-- **`mathri_log10f_in` without FMA keeps its promise in every rounding mode.** -/
-theorem specNoFma (m : Mathri.IR.Mode) : Log10Spec32In (fnNoFma.runM m) :=
-  lgInCPFn_spec Mathri.Log10.F32.CR.Gen.ok Mathri.TMD.log10f_cell excOK cover hashOK _ m
+theorem spec (m : Mathri.IR.Mode) : Log10Spec32In (fn.runM m) := spec_of (Inst.spec m)
 
 /-- The enclosure with FMA. -/
 def certified : CertifiedLog10fIn where
   fn := fn
   theorem_ := "Mathri.Log10.F32.IN.Gen.certified"
   sound := fn.runM_nearest ▸ spec .nearest
-
-/-- The enclosure without FMA. -/
-def inNoFma : CertifiedLog10fIn where
-  fn := fnNoFma
-  theorem_ := "Mathri.Log10.F32.IN.Gen.inNoFma"
-  sound := fnNoFma.runM_nearest ▸ specNoFma .nearest
 
 /-- `mathri_log10f_in` with FMA in every rounding mode. -/
 def any : AnyModeIn where
@@ -85,6 +44,24 @@ def any : AnyModeIn where
   anyMode := spec
   theorem_ := "Mathri.Log10.F32.IN.Gen.spec"
 
+/-! ## Without FMA -/
+
+/-- `mathri_log10f_in` without FMA. -/
+def fnN : Mathri.IR.Fn1I := lkInFn true CR.LK.Data.W Inst.fnNoFma "log10f_in_full_nf" "mathri_log10f_in"
+
+/-- The program keeps the promise in a mode in which its slow path does. -/
+theorem specN_of {m : Mathri.IR.Mode} (h : Log10Spec32In (Inst.fnNoFma.runM m)) : Log10Spec32In (fnN.runM m) :=
+  lkInFn_spec true m CR.LK.Data.ok (fun X => by unfold Real.logb; ring) h _ _
+
+/-- **`mathri_log10f_in` without FMA keeps its promise in every rounding mode.** -/
+theorem specN (m : Mathri.IR.Mode) : Log10Spec32In (fnN.runM m) := specN_of (Inst.specNoFma m)
+
+/-- The enclosure without FMA. -/
+def noFma : CertifiedLog10fIn where
+  fn := fnN
+  theorem_ := "Mathri.Log10.F32.IN.Gen.noFma"
+  sound := fnN.runM_nearest ▸ specN .nearest
+
 /-- `mathri_log10f_in` without FMA in every rounding mode. -/
 def anyNoFma : AnyModeIn where
   F := log10fIn
@@ -92,9 +69,9 @@ def anyNoFma : AnyModeIn where
   promise_iff f := by
     show Log10Spec32In f.run ↔ Log10Spec32In (f.runM .nearest)
     rw [f.runM_nearest]
-  fn := fnNoFma
-  implThm := "Mathri.Log10.F32.IN.Gen.inNoFma"
-  anyMode := specNoFma
-  theorem_ := "Mathri.Log10.F32.IN.Gen.specNoFma"
+  fn := fnN
+  implThm := "Mathri.Log10.F32.IN.Gen.noFma"
+  anyMode := specN
+  theorem_ := "Mathri.Log10.F32.IN.Gen.specN"
 
 end Mathri.Log10.F32.IN.Gen

@@ -143,55 +143,60 @@ def acosSqCF (m : Mode) (E : List (Nat × Nat)) (x : Binary32) : Binary32 :=
 /-- `P(w)`, on `[w, …]`. -/
 def asqPolyIR {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- [w2, w]
-  .let_ (.mul64 (v# 0) (v# 0))
+  .note (.rem "P(w) by Estrin's scheme, where arcsin z = z + z^3*P(z^2) on [0, 1/2].") <|
+  .let_ "w2" (.mul64 (v# 0) (v# 0))
   -- [w4, w2, w]
-  (.let_ (.mul64 (v# 0) (v# 0))
+  (.let_ "w4" (.mul64 (v# 0) (v# 0))
   -- [w8, w4, w2, w]
-  (.let_ (.mul64 (v# 0) (v# 0))
+  (.let_ "w8" (.mul64 (v# 0) (v# 0))
   -- [p1, w8, w4, w2, w]
-  (.let_ (.fma64 (v# 3) (.f64 wC2) (.f64 wC1))
+  (.let_ "p1" (.fma64 (v# 3) (.f64 wC2) (.f64 wC1))
   -- [p3, p1, w8, w4, w2, w]
-  (.let_ (.fma64 (v# 4) (.f64 wC4) (.f64 wC3))
+  (.let_ "p3" (.fma64 (v# 4) (.f64 wC4) (.f64 wC3))
   -- [p5, p3, p1, w8, w4, w2, w]
-  (.let_ (.fma64 (v# 5) (.f64 wC6) (.f64 wC5))
+  (.let_ "p5" (.fma64 (v# 5) (.f64 wC6) (.f64 wC5))
   -- [p7, p5, p3, p1, w8, w4, w2, w]
-  (.let_ (.fma64 (v# 6) (.f64 wC8) (.f64 wC7))
+  (.let_ "p7" (.fma64 (v# 6) (.f64 wC8) (.f64 wC7))
   -- [p9, p7, p5, p3, p1, w8, w4, w2, w]
-  (.let_ (.fma64 (v# 7) (.f64 wC10) (.f64 wC9))
+  (.let_ "p9" (.fma64 (v# 7) (.f64 wC10) (.f64 wC9))
   -- [p11, p9, p7, p5, p3, p1, w8, w4, w2, w]
-  (.let_ (.fma64 (v# 8) (.f64 wC12) (.f64 wC11))
+  (.let_ "p11" (.fma64 (v# 8) (.f64 wC12) (.f64 wC11))
   -- [q0, p11, p9, p7, p5, p3, p1, w8, w4, w2, w]
-  (.let_ (.fma64 (v# 8) (v# 4) (v# 5))
+  (.let_ "q0" (.fma64 (v# 8) (v# 4) (v# 5))
   -- [q1, q0, p11, p9, p7, p5, p3, p1, w8, w4, w2, w]
-  (.let_ (.fma64 (v# 9) (v# 3) (v# 4))
+  (.let_ "q1" (.fma64 (v# 9) (v# 3) (v# 4))
   -- [q2, q1, q0, p11, p9, p7, p5, p3, p1, w8, w4, w2, w]
-  (.let_ (.fma64 (v# 10) (v# 2) (v# 3))
+  (.let_ "q2" (.fma64 (v# 10) (v# 2) (v# 3))
   -- [r0, q2, q1, q0, …, w8, w4, w2, w]
-  (.let_ (.fma64 (v# 10) (v# 1) (v# 2))
+  (.let_ "r0" (.fma64 (v# 10) (v# 1) (v# 2))
   -- [r1, r0, q2, q1, q0, p11, p9, p7, p5, p3, p1, w8, w4, w2, w]
-  (.let_ (.fma64 (v# 11) (.f64 wC13) (v# 1))
+  (.let_ "r1" (.fma64 (v# 11) (.f64 wC13) (v# 1))
   -- [p, …]
-  (.let_ (.fma64 (v# 11) (v# 0) (v# 1))
+  (.let_ "p" (.fma64 (v# 11) (v# 0) (v# 1))
   (.fma64 (v# 15) (v# 0) (.f64 wC0))))))))))))))))
 
 /-- The kernel, on `[C, K, ax, …]`. -/
 def asqKerIR {Γ : List Ty} : Exp (.f64 :: .f64 :: .u32 :: Γ) .f64 :=
   -- [lo, C, K, ax]
-  .let_ (.ult (v# 2) (.word 0x3f000000#32))
+  .note (.rem "y = K*arcsin(u) + C. a < 1/2: w = a^2, u = a; else w = (1 - a)/2 (exact), u =
+      sqrt(w).
+      Both arms are computed and selected, so there is no branch.") <|
+  .let_ "lo" (.ult (v# 2) (.word 0x3f000000#32))
   -- [a, lo, C, K, ax]
-  (.let_ (.ext (.ofBits (v# 3)))
+  (.let_ "a" (.ext (.ofBits (v# 3)))
   -- [wA, a, lo, C, K, ax]
-  (.let_ (.mul64 (v# 0) (v# 0))
+  (.let_ "wA" (.mul64 (v# 0) (v# 0))
   -- [wB, wA, a, lo, C, K, ax]
-  (.let_ (.fma64 (v# 1) (.f64 wAsqMHalf) (.f64 wAsqHalf))
+  (.let_ "wB" (.fma64 (v# 1) (.f64 wAsqMHalf) (.f64 wAsqHalf))
   -- [w, wB, wA, a, lo, C, K, ax]
-  (.let_ (.ite (v# 3) (v# 1) (v# 0))
+  (.let_ "w" (.ite (v# 3) (v# 1) (v# 0))
   -- [s, w, wB, wA, a, lo, C, K, ax]
-  (.let_ (.sqrt64 (v# 1))
+  (.let_ "s" (.sqrt64 (v# 1))
   -- [u, s, w, wB, wA, a, lo, C, K, ax]
-  (.let_ (.ite (v# 5) (v# 4) (v# 0))
+  (.let_ "u" (.ite (v# 5) (v# 4) (v# 0))
   -- [p, u, s, w, wB, wA, a, lo, C, K, ax]
-  (.let_ (.let_ (v# 2) asqPolyIR)
+  (.note (.rem "y = u*K*w*P(w) + (K*u + C), with K*w exact.") <|
+   .let_ "p" (.let_ "" (v# 2) asqPolyIR)
   (.fma64 (.mul64 (v# 1) (.mul64 (v# 9) (v# 3))) (v# 0) (.fma64 (v# 9) (v# 1) (v# 8))))))))))
 
 /-- The tables of `K` and `C` by the index `2·hi + neg` (`asqIdxIR`): loads, not selects of
@@ -208,17 +213,19 @@ def asqAcosCT : List (BitVec 64) :=
 /-- `K` and `C` from the tables `KT`, `CT` at the index of `[ax, ux, …]`, then the kernel. -/
 def asqTabKerIR {Γ : List Ty} (KT CT : List (BitVec 64)) : Exp (.u32 :: .u32 :: Γ) .f64 :=
   -- [lo, ax, ux]
-  .let_ (.ult (v# 0) (.word 0x3f000000#32))
+  .note (.rem "K and C by the range and the sign of x: loaded from tables at the index 2*(a >=
+      1/2) + (x < 0), which is cheaper than selects of constants.") <|
+  .let_ "lo" (.ult (v# 0) (.word 0x3f000000#32))
   -- [pos, lo, ax, ux]
-  (.let_ (.ult (v# 2) (.word 0x80000000#32))
+  (.let_ "pos" (.ult (v# 2) (.word 0x80000000#32))
   -- [i, pos, lo, ax, ux]
-  (.let_ (.ite (v# 1) (.ite (v# 0) (.word 0#32) (.word 1#32))
+  (.let_ "i" (.ite (v# 1) (.ite (v# 0) (.word 0#32) (.word 1#32))
     (.ite (v# 0) (.word 2#32) (.word 3#32)))
   -- [K, i, pos, lo, ax, ux]
-  (.let_ (.ofBits64 (.table KT (v# 0)))
+  (.let_ "K" (.ofBits64 (.table "" KT (v# 0)))
   -- [C, K, i, pos, lo, ax, ux]
-  (.let_ (.ofBits64 (.table CT (v# 1)))
-  (.let_ (v# 5) (.let_ (v# 2) (.let_ (v# 2) asqKerIR)))))))
+  (.let_ "C" (.ofBits64 (.table "" CT (v# 1)))
+  (.let_ "" (v# 5) (.let_ "" (v# 2) (.let_ "" (v# 2) asqKerIR)))))))
 
 /-- `K` and `C` of `asinf` from `[ax, ux, …]`, then the kernel. -/
 def asqAsinKerIR {Γ : List Ty} : Exp (.u32 :: .u32 :: Γ) .f64 := asqTabKerIR asqAsinKT asqAsinCT
@@ -228,22 +235,26 @@ def asqAcosKerIR {Γ : List Ty} : Exp (.u32 :: .u32 :: Γ) .f64 := asqTabKerIR a
 
 /-- The MathriIR of `asinf`. -/
 def asinSqCIR (E : List (Nat × Nat)) (H : ExHash) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
+  .note (.rem "asinf, correctly rounded in every rounding mode: |x| < 2^-12 is x*(1 + 2^-26);
+      |x| < 1 the kernel, with listed exceptions; +-1 gives +-pi/2; else NaN.") <|
+  .let_ "ux" (.bits (v# 0))
   (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x39800000#32))
     (.rnd (.mul64 (.ext (v# 1)) (.f64 wArcTiny)))
     (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x3f800000#32))
-      (cpExcIR H E (.rnd (.let_ (.and (v# 0) (.word 0x7fffffff#32)) asqAsinKerIR)))
+      (cpExcIR H E (.rnd (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32)) asqAsinKerIR)))
       (.ite (.eq (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x3f800000#32))
         (.rnd (acpSgnIR (.opq64 (.f64 wACPPi2))))
         (.flag .invalid (v# 1) (.ofBits (.word 0x7fc00000#32))))))
 
 /-- The MathriIR of `acosf`. -/
 def acosSqCIR (E : List (Nat × Nat)) (H : ExHash) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
+  .note (.rem "acosf, correctly rounded in every rounding mode: +-0 gives pi/2; |x| < 1 the
+      kernel, with listed exceptions; 1 gives +0, -1 gives pi; else NaN.") <|
+  .let_ "ux" (.bits (v# 0))
   (.ite (.eq (.and (v# 0) (.word 0x7fffffff#32)) (.word 0#32))
     (.rnd (.opq64 (.f64 wACPPi2)))
     (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x3f800000#32))
-      (cpExcIR H E (.rnd (.let_ (.and (v# 0) (.word 0x7fffffff#32)) asqAcosKerIR)))
+      (cpExcIR H E (.rnd (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32)) asqAcosKerIR)))
       (.ite (.eq (v# 0) (.word 0x3f800000#32)) (.ofBits (.word 0#32))
         (.ite (.eq (v# 0) (.word 0xbf800000#32)) (.rnd (.opq64 (.f64 wArcPi)))
           (.flag .invalid (v# 1) (.ofBits (.word 0x7fc00000#32)))))))

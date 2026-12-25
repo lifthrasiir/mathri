@@ -3,18 +3,22 @@
 #define MATHRI_INLINE_SIN_P26_NF_KERNEL_H
 #include "../internal.h"
 
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_sin_p26_nf_kernel(uint32_t p0, double p1, double p2) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_sin_p26_nf_kernel(uint32_t i, double rh, double rl) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[1] MATHRI_POOL_ALIGN(1 * sizeof(double)) = {-0x1.5555555555555p-3};
   const double *k_f64 = k_f64_tab;
   MATHRI_OPAQUE(k_f64);
   const double kd0 = k_f64[0];
-  const uint32_t v0 = p0 << 2;
-  const double v1 = mathri_double(mathri_tab_3c8af90d[v0 & 0x3ff]);
-  const double v2 = mathri_double(mathri_tab_3c8af90d[(v0 + 2) & 0x3ff]);
-  const double v3 = p1 + p2;
-  const double v4 = v3 * v3;
-  return v1 * (v4 * (-0x1p-1) + 0x1p0) + v2 * (v3 * v4 * kd0 + v3);
+  // Kernel without FMA, leading table words only: sh, ch are sin and cos of i*pi/128 for
+  // the row i mod 256.
+  const uint32_t j = i << 2;
+  const double sh = mathri_double(mathri_tab_sin_sincos[j & 0x3ff]);
+  const double ch = mathri_double(mathri_tab_sin_sincos[(j + 2) & 0x3ff]);
+
+  // sh*cos q + ch*sin q with q = rh + rl, cos q ~ 1 - q^2/2 and sin q ~ q + S1*q^3.
+  const double q = rh + rl;
+  const double z = q * q;
+  return sh * (z * (-0x1p-1) + 0x1p0) + ch * (q * z * kd0 + q);
 }
 
 #endif

@@ -73,11 +73,16 @@ local macro "iteT " h:term : tactic =>
 local macro "iteF " h:term : tactic =>
   `(tactic| (refine (a64ite_F _ ?_).trans ?_; exact decide_eq_false $h))
 
-theorem a64let_eval {s t : Ty} (e : Exp Γ s) (b : Exp (s :: Γ) t) (ρ : Env Γ) :
-    (Exp.let_ e b).evalP pool ρ = b.evalP pool (.cons (e.evalP pool ρ) ρ) := rfl
+/-- A note does not change the value. -/
+theorem a64note_eval {t : Ty} (n : Note) (e : Exp Γ t) (ρ : Env Γ) :
+    (Exp.note n e).evalP pool ρ = e.evalP pool ρ := rfl
 
-theorem a64unpack_eval {ts : List Ty} {t : Ty} (c : Exp Γ (.tup ts)) (b : Exp (ts.reverseAux Γ) t)
-    (ρ : Env Γ) : (Exp.unpack c b).evalP pool ρ = b.evalP pool (Env.pushT (c.evalP pool ρ) ρ) := rfl
+theorem a64let_eval {s t : Ty} {n : String} (e : Exp Γ s) (b : Exp (s :: Γ) t) (ρ : Env Γ) :
+    (Exp.let_ n e b).evalP pool ρ = b.evalP pool (.cons (e.evalP pool ρ) ρ) := rfl
+
+theorem a64unpack_eval {nms : List String} {ts : List Ty} {t : Ty} (c : Exp Γ (.tup ts))
+    (b : Exp (ts.reverseAux Γ) t) (ρ : Env Γ) :
+    (Exp.unpack c b nms).evalP pool ρ = b.evalP pool (Env.pushT (c.evalP pool ρ) ρ) := rfl
 
 theorem a64KerIR_eval (W : A64Words) (qh ql : Exp Γ .f64) (ρ : Env Γ) :
     (a64KerIR W qh ql).evalP pool ρ =
@@ -92,13 +97,13 @@ theorem a64KerIR_eval (W : A64Words) (qh ql : Exp Γ .f64) (ρ : Env Γ) :
 theorem a64CombSubIR_eval (ch cl : Nat) (k : Exp Γ (.tup [.f64, .f64])) (ρ : Env Γ)
     {H L : Binary64} (hk : k.evalP pool ρ = (H, L, ())) :
     (a64CombSubIR ch cl k).evalP pool ρ = a64CombSub (d64 ch) (d64 cl) (H, L) := by
-  change (Exp.let_ _ _).evalP pool (Env.pushT (k.evalP pool ρ) ρ) = _
+  change (Exp.let_ _ _ _).evalP pool (Env.pushT (k.evalP pool ρ) ρ) = _
   rw [hk]; rfl
 
 theorem a64CombAddIR_eval (ch cl : Nat) (k : Exp Γ (.tup [.f64, .f64])) (ρ : Env Γ)
     {H L : Binary64} (hk : k.evalP pool ρ = (H, L, ())) :
     (a64CombAddIR ch cl k).evalP pool ρ = a64CombAdd (d64 ch) (d64 cl) (H, L) := by
-  change (Exp.let_ _ _).evalP pool (Env.pushT (k.evalP pool ρ) ρ) = _
+  change (Exp.let_ _ _ _).evalP pool (Env.pushT (k.evalP pool ρ) ρ) = _
   rw [hk]; rfl
 
 theorem a64SumIR_eval (k : Exp Γ (.tup [.f64, .f64])) (ρ : Env Γ)
@@ -116,7 +121,7 @@ theorem a64RedIR_lo (a : Binary64) (ρ : Env Γ) (h : (bits64 a).toNat < wISq2) 
   unfold a64RedIR
   have hc : (Exp.ult (Γ := .f64 :: Γ) (Exp.bits64 (v# 0))
       (Exp.word (BitVec.ofNat 64 wISq2))).evalP pool (Env.cons a ρ) = true := decide_eq_true h
-  rw [a64let_eval, hc,
+  rw [a64note_eval, a64let_eval, hc,
     a64unpack_eval, a64WLoIR_eval (fm := fm), a64unpack_eval, a64WHiIR_eval (fm := fm), a64unpack_eval, a64SqrtIR_eval (fm := fm)]
   cases fm <;> rfl
 
@@ -129,7 +134,7 @@ theorem a64RedIR_hi (a : Binary64) (ρ : Env Γ) (h : ¬(bits64 a).toNat < wISq2
   unfold a64RedIR
   have hc : (Exp.ult (Γ := .f64 :: Γ) (Exp.bits64 (v# 0))
       (Exp.word (BitVec.ofNat 64 wISq2))).evalP pool (Env.cons a ρ) = false := decide_eq_false h
-  rw [a64let_eval, hc,
+  rw [a64note_eval, a64let_eval, hc,
     a64unpack_eval, a64WLoIR_eval (fm := fm), a64unpack_eval, a64WHiIR_eval (fm := fm), a64unpack_eval, a64SqrtIR_eval (fm := fm)]
   cases fm <;> rfl
 

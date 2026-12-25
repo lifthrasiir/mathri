@@ -50,20 +50,22 @@ noncomputable def lf64F (e : Bool) (P : LFWords) (slow : Binary64 → Binary64) 
 def lfEndIR (P : LFWords) {Γ : List Ty} (slow fin : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 ::
     .f64 :: .f64 :: .f64 :: Γ) .f64) : Exp (.f64 :: .f64 :: .f64 :: .f64 :: Γ) .f64 :=
   -- h: [a, t, s, v]
-  .let_ (.add64 (v# 2) (v# 1))
+  .note (.rem "\nh + l ~ log from s (table, exponent), t ~ v/ln b, a (low part), poly in v") <|
+  .let_ "h" (.add64 (v# 2) (v# 1))
   -- v2: [h, a, t, s, v]
-  (.let_ (.mul64 (v# 4) (v# 4))
+  (.let_ "v2" (.mul64 (v# 4) (v# 4))
   -- l: [v2, h, a, t, s, v]
-  (.let_ (.fma64 (v# 0)
+  (.let_ "l" (.fma64 (v# 0)
       (.fma64 (v# 0)
         (.fma64 (v# 0) (.fma64 (v# 5) (.f64 P.p5) (.f64 P.p4)) (.fma64 (v# 5) (.f64 P.p3) (.f64 P.p2)))
         (.fma64 (v# 5) (.f64 P.p1) (.f64 P.p0)))
       (.add64 (.add64 (.sub64 (v# 4) (v# 1)) (v# 3)) (v# 2)))
   -- e: [l, v2, h, a, t, s, v]
-  (.let_ (.fma64 (v# 1) (.f64 P.cE) (.mul64 (.ofBits64 (.and (.bits64 (v# 2))
+  (.let_ "e" (.fma64 (v# 1) (.f64 P.cE) (.mul64 (.ofBits64 (.and (.bits64 (v# 2))
       (.word 0x7fffffffffffffff#64))) (.f64 wP70)))
   -- [e, l, v2, h, a, t, s, v]
-  (.ite (.expect (.ult (.word 0#64) (.xor (.bits64 (.add64 (v# 3) (.sub64 (v# 1) (v# 0))))
+  (.note (.rem "Ziv's test: if h + (l - e) and h + (l + e) round apart, the slow path") <|
+   .ite (.expect (.ult (.word 0#64) (.xor (.bits64 (.add64 (v# 3) (.sub64 (v# 1) (v# 0))))
       (.bits64 (.add64 (v# 3) (.add64 (v# 1) (v# 0)))))) false)
     slow fin))))
 
@@ -84,22 +86,25 @@ def lfFrontIR (P : LFWords) {Γ : List Ty} {t : Ty}
     (body : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .u64 :: .u64 :: .u64 :: .u64 :: .f64 :: Γ) t) :
     Exp (.f64 :: Γ) t :=
   -- ix: [x]
-  .let_ (.bits64 (v# 0))
+  .note (.rem "x = 2^kk * z, z near 1; iw = table index, v = z*R[iw] - 1, small") <|
+  .let_ "ix" (.bits64 (v# 0))
   -- u: [ix, x]
-  (.let_ (.iadd (v# 0) (.word wAdd))
+  (.let_ "u" (.iadd (v# 0) (.word wAdd))
   -- kk: [u, ix, x]
-  (.let_ (.shr (v# 0) 52)
+  (.let_ "kk" (.shr (v# 0) 52)
   -- iw: [kk, u, ix, x]
-  (.let_ (.shr (v# 1) 45)
+  (.let_ "iw" (.shr (v# 1) 45)
   -- v: [iw, kk, u, ix, x]
-  (.let_ (.fma64 (.ofBits64 (.iadd (.isub (v# 3) (.shl (v# 1) 52)) (.word 0x4000000000000000#64)))
+  (.let_ "v" (.fma64 (.ofBits64 (.iadd (.isub (v# 3) (.shl (v# 1) 52))
+        (.word 0x4000000000000000#64)))
       (l64TabIR P.R (v# 0)) (.f64 wMOne64))
   -- kf: [v, iw, kk, u, ix, x]
-  (.let_ (.cvt64 (v# 2))
+  (.note (.rem "s + lo = kk * log(2) - log(R[iw]), from the tables, in the result's base") <|
+   .let_ "kf" (.cvt64 (v# 2))
   -- s: [kf, v, iw, kk, u, ix, x]
-  (.let_ (.fma64 (v# 0) (.f64 P.wCH) (l64TabIR P.Lh (v# 2)))
+  (.let_ "s" (.fma64 (v# 0) (.f64 P.wCH) (l64TabIR P.Lh (v# 2)))
   -- lo: [s, kf, v, iw, kk, u, ix, x]
-  (.let_ (.fma64 (v# 1) (.f64 P.wCL) (l64TabIR P.Ll (v# 3)))
+  (.let_ "lo" (.fma64 (v# 1) (.f64 P.wCL) (l64TabIR P.Ll (v# 3)))
   -- [lo, s, kf, v, iw, kk, u, ix, x]
   body)))))))
 
@@ -117,20 +122,23 @@ theorem lfFrontIR_eval (P : LFWords) (pool : Nat → Binary32) {Γ : List Ty} {t
 def lfLnIR (P : LFWords) (g : Fn1D) (name : String) : Exp [.f64] .f64 :=
   lfFrontIR P
     -- s, t = v, a = lo on top: [lo, s, kf, v, …, x]
-    (.let_ (v# 3) (.let_ (v# 2) (.let_ (v# 1) (.let_ (v# 3)
+    (.let_ "" (v# 3) (.let_ "" (v# 2) (.let_ "" (v# 1) (.let_ "" (v# 3)
       (lfEndIR P (g.cold name (v# 16)) (.add64 (v# 3) (v# 1)))))))
 
 /-- The fast path in another base, on `x`. -/
 def lfLgIR (P : LFWords) (g : Fn1D) (name : String) : Exp [.f64] .f64 :=
   lfFrontIR P
     -- [lo, s, kf, v, …, x]
-    (.let_ (v# 3) (.let_ (v# 2) (.let_ (.mul64 (v# 1) (.f64 P.c0h))
-      (.let_ (.add64 (.fma64 (v# 2) (.f64 P.c0h) (.neg64 (v# 0))) (.fma64 (v# 2) (.f64 P.c0l) (v# 3)))
+    (.note (.rem "\nbase other than e: t + a = v times the slope c0h + c0l of the log at 1") <|
+     .let_ "" (v# 3) (.let_ "" (v# 2) (.let_ "t" (.mul64 (v# 1) (.f64 P.c0h))
+      (.let_ "a" (.add64 (.fma64 (v# 2) (.f64 P.c0h) (.neg64 (v# 0)))
+          (.fma64 (v# 2) (.f64 P.c0l) (v# 3)))
         (lfEndIR P (g.cold name (v# 16)) (.add64 (v# 3) (v# 1)))))))
 
 /-- The program, `g` its slow path, printed as the cold function `cold`. -/
 def lf64Fn (e : Bool) (P : LFWords) (g : Fn1D) (cold name : String) : Fn1D :=
-  ⟨name, .ite (.expect (.ult (.isub (.bits64 (v# 0)) (.word wMinN)) (.word wNormW)) true)
+  ⟨name, .note (.rem "Fast path on positive normal x; the slow function on all other inputs") <|
+    .ite (.expect (.ult (.isub (.bits64 (v# 0)) (.word wMinN)) (.word wNormW)) true)
     (if e then lfLnIR P g cold else lfLgIR P g cold) (g.cold cold (v# 0))⟩
 
 private theorem lfLnIR_eval (P : LFWords) (g : Fn1D) (name : String) (x : Binary64) :

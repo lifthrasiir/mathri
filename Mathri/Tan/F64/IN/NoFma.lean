@@ -36,8 +36,9 @@ theorem nfTanKerZIn_ok {kp : BitVec 32 → Binary64 → Binary64 → Binary64 ×
 /-- The kernel of `tan_in` without FMA as a program, in the context `[rl, rh, i, …]`: shared
 `(sin, cos)` pair and one-division quotient without FMA, then the test and step (`wE112`). -/
 def nfTanKerZInIR (ws : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: .f64 :: .u32 :: Γ) .f64 :=
-  .unpack (nfTanPairIR ws)
-    (.call (ps := [.f64, .f64]) "tan_in_nf_step" .hot (zStepIR wE112)
+  .note (.rem "tan from the sine and cosine pair without FMA, then the test and step toward zero.") <|
+  .unpack (names := ["h", "l"]) (nfTanPairIR ws)
+    (.call (ps := [.f64, .f64]) (params := ["h", "l"]) "tan_in_nf_step" .hot (zStepIR wE112)
       (.tcons (v# 1) (.tcons (v# 0) .tnil)))
 
 set_option maxRecDepth 100000 in

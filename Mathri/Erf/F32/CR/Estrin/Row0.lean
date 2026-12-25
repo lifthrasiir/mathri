@@ -9,7 +9,7 @@ coefficients only make `erff (-0) = -0`.
 -/
 module
 
-public import Mathri.Erf.Estrin
+public import Mathri.Erf.EstrinF
 public import Mathri.Real.Erf
 import Mathri.F64.Err
 import Mathri.F64.Ops
@@ -30,41 +30,54 @@ private theorem glue {v z r w E z₀ X n t e : ℝ} (h3 : |v - r| ≤ |v - z| + 
     (h0 : |z - r| ≤ E * X) (h4 : (E + w * (z₀ + E) + t) * X ≤ e * X) : |v - r| ≤ e * X := by
   linarith only [h3, hv, hu, hn, h0, h4]
 
-private theorem od_core {x A B C a₀ b₀ z₀ ea eb ec e a b c v : ℝ} (hx0 : 1 / 2 ^ 149 ≤ |x|)
-    (hv : |v - (a * b + c)| ≤ u * |a * b + c| + η) (ha : |a - A| ≤ ea) (hb : |b - x * B| ≤ eb * |x|)
+private theorem η_tiny {x : ℝ} (hx0 : 1 / 2 ^ 149 ≤ |x|) : η ≤ 1 / 2 ^ 90 * |x| := by
+  have h1 : (1 : ℝ) / 2 ^ 90 * (1 / 2 ^ 149) ≤ 1 / 2 ^ 90 * |x| :=
+    mul_le_mul_of_nonneg_left hx0 (by norm_num)
+  refine le_trans ?_ h1
+  rw [show (1 : ℝ) / 2 ^ 90 * (1 / 2 ^ 149) = (2 ^ 239)⁻¹ by norm_num]
+  unfold η
+  rw [show (2 : ℝ) ^ (-1075 : ℤ) = (2 ^ 1075)⁻¹ by rw [zpow_neg]; norm_cast]
+  exact inv_anti₀ (by positivity) (pow_le_pow_right₀ (by norm_num) (by norm_num))
+
+/-- One rounding `v` of `z`, itself within `E·|x|` of `x·Z`. -/
+private theorem od_rnd {x Z z₀ E e v z : ℝ} (hx0 : 1 / 2 ^ 149 ≤ |x|) (hv : |v - z| ≤ u * |z| + η)
+    (h0 : |z - x * Z| ≤ E * |x|) (hZ : |Z| ≤ z₀) (he : E + u * (z₀ + E) + 1 / 2 ^ 90 ≤ e) :
+    |v - x * Z| ≤ e * |x| := by
+  have x0 : 0 ≤ |x| := abs_nonneg x
+  have hz : |z| ≤ (z₀ + E) * |x| := by
+    have h1 := abs_sub_abs_le_abs_sub z (x * Z)
+    rw [abs_mul x] at h1
+    have h2 := mul_le_mul_of_nonneg_left hZ x0
+    linarith only [h1, h2, h0]
+  exact glue (abs_sub_le v z (x * Z)) hv (mul_le_mul_of_nonneg_left hz (show 0 ≤ u by norm_num))
+    (η_tiny hx0) h0 (mul_le_mul_of_nonneg_right he x0)
+
+/-- What a product rounded once and a sum rounded once make of `a·b + c`, `E₁` the error of the product. -/
+private theorem od_core {x A B C a₀ b₀ z₀ ea eb ec E₁ e a b c v : ℝ} (hx0 : 1 / 2 ^ 149 ≤ |x|)
+    (hv : ∃ p, |p - a * b| ≤ u * |a * b| + η ∧ |v - (p + c)| ≤ u * |p + c| + η)
+    (ha : |a - A| ≤ ea) (hb : |b - x * B| ≤ eb * |x|)
     (hc : |c - x * C| ≤ ec * |x|) (hA : |A| ≤ a₀) (hB : |B| ≤ b₀) (hZ : |A * B + C| ≤ z₀)
-    (he : a₀ * eb + b₀ * ea + ea * eb + ec + u * (z₀ + (a₀ * eb + b₀ * ea + ea * eb + ec)) +
-      1 / 2 ^ 90 ≤ e) : |v - x * (A * B + C)| ≤ e * |x| := by
+    (h1 : a₀ * eb + b₀ * ea + ea * eb + u * (a₀ * b₀ + (a₀ * eb + b₀ * ea + ea * eb)) + 1 / 2 ^ 90 ≤ E₁)
+    (he : E₁ + ec + u * (z₀ + (E₁ + ec)) + 1 / 2 ^ 90 ≤ e) : |v - x * (A * B + C)| ≤ e * |x| := by
+  obtain ⟨p, hp, hv⟩ := hv
   have x0 : 0 ≤ |x| := abs_nonneg x
   have ea0 : 0 ≤ ea := (abs_nonneg _).trans ha
-  set E := a₀ * eb + b₀ * ea + ea * eb + ec with hE
-  have h0 : |a * b + c - x * (A * B + C)| ≤ E * |x| := by
-    have e : a * b + c - x * (A * B + C) =
-        A * (b - x * B) + (a - A) * (x * B) + (a - A) * (b - x * B) + (c - x * C) := by ring
+  have h0 : |a * b - x * (A * B)| ≤ (a₀ * eb + b₀ * ea + ea * eb) * |x| := by
+    have e : a * b - x * (A * B) =
+        A * (b - x * B) + (a - A) * (x * B) + (a - A) * (b - x * B) := by ring
     rw [e]
-    refine (abs_add4 _ _ _ _).trans ?_
+    refine (abs_add_three _ _ _).trans ?_
     rw [abs_mul, abs_mul, abs_mul, abs_mul]
     have t1 := mul_le_mul hA hb (abs_nonneg _) ((abs_nonneg _).trans hA)
     have t2 := mul_le_mul ha (mul_le_mul_of_nonneg_left hB x0) (by positivity) ea0
     have t3 := mul_le_mul ha hb (abs_nonneg _) ea0
-    rw [hE]; linarith only [t1, t2, t3, hc]
-  have hz : |a * b + c| ≤ (z₀ + E) * |x| := by
-    have h1 := abs_sub_abs_le_abs_sub (a * b + c) (x * (A * B + C))
-    rw [abs_mul x] at h1
-    have h2 := mul_le_mul_of_nonneg_left hZ x0
-    linarith only [h1, h2, h0]
-  have hη : η ≤ 1 / 2 ^ 90 * |x| := by
-    have h1 : (1 : ℝ) / 2 ^ 90 * (1 / 2 ^ 149) ≤ 1 / 2 ^ 90 * |x| :=
-      mul_le_mul_of_nonneg_left hx0 (by norm_num)
-    refine le_trans ?_ h1
-    rw [show (1 : ℝ) / 2 ^ 90 * (1 / 2 ^ 149) = (2 ^ 239)⁻¹ by norm_num]
-    unfold η
-    rw [show (2 : ℝ) ^ (-1075 : ℤ) = (2 ^ 1075)⁻¹ by rw [zpow_neg]; norm_cast]
-    exact inv_anti₀ (by positivity) (pow_le_pow_right₀ (by norm_num) (by norm_num))
-  have hu := mul_le_mul_of_nonneg_left hz (show 0 ≤ u by norm_num)
-  have h3 := abs_sub_le v (a * b + c) (x * (A * B + C))
-  have h4 := mul_le_mul_of_nonneg_right he x0
-  exact glue h3 hv hu hη h0 h4
+    linarith only [t1, t2, t3]
+  have hAB : |A * B| ≤ a₀ * b₀ := by
+    rw [abs_mul]; exact mul_le_mul hA hB (abs_nonneg _) ((abs_nonneg _).trans hA)
+  have k1 := od_rnd hx0 hp h0 hAB h1
+  refine od_rnd hx0 hv ?_ hZ he
+  rw [show p + c - x * (A * B + C) = (p - x * (A * B)) + (c - x * C) by ring, add_mul]
+  exact (abs_add_le _ _).trans (add_le_add k1 hc)
 
 private theorem Od.le {x r e : ℝ} {v : Binary64} (h : Od x v r e) (hx : |x| ≤ 1) (he : 0 ≤ e)
     (hr : |r| + e ≤ 8) : |val v| ≤ 8 := by
@@ -75,27 +88,28 @@ private theorem Od.le {x r e : ℝ} {v : Binary64} (h : Od x v r e) (hx : |x| �
   linarith only [h1, h2, h3, h.2, hr]
 
 /-- `x`-free factor times an odd one, plus an odd one. -/
-private theorem od_fma {x A B C a₀ b₀ z₀ ea eb ec e : ℝ} {a b c : Binary64}
+private theorem od_fma (f : Bool) {x A B C a₀ b₀ z₀ ea eb ec e : ℝ} (E₁ : ℝ) {a b c : Binary64}
     (hx0 : 1 / 2 ^ 149 ≤ |x|) (fa : Fin64 a) (ha : |val a - A| ≤ ea) (va : |val a| ≤ 8)
     (hb : Od x b B eb) (vb : |val b| ≤ 8) (hc : Od x c C ec) (vc : |val c| ≤ 8)
     (hA : |A| ≤ a₀) (hB : |B| ≤ b₀) (hZ : |A * B + C| ≤ z₀)
-    (he : a₀ * eb + b₀ * ea + ea * eb + ec + u * (z₀ + (a₀ * eb + b₀ * ea + ea * eb + ec)) +
-      1 / 2 ^ 90 ≤ e) : Od x (ExecFloat.Binary.fma a b c) (A * B + C) e := by
-  obtain ⟨hf, hr, -⟩ := rn_fma fa hb.1 hc.1 va vb vc (by norm_num)
-  exact ⟨hf, od_core hx0 hr ha hb.2 hc.2 hA hB hZ he⟩
+    (h1 : a₀ * eb + b₀ * ea + ea * eb + u * (a₀ * b₀ + (a₀ * eb + b₀ * ea + ea * eb)) + 1 / 2 ^ 90 ≤ E₁)
+    (he : E₁ + ec + u * (z₀ + (E₁ + ec)) + 1 / 2 ^ 90 ≤ e) : Od x (fmaF f a b c) (A * B + C) e := by
+  obtain ⟨hf, hr⟩ := fmaF_rn f fa hb.1 hc.1 va vb vc (by norm_num)
+  exact ⟨hf, od_core hx0 hr ha hb.2 hc.2 hA hB hZ h1 he⟩
 
 /-- `x` times a coefficient, plus an odd term. -/
-private theorem od_cf {x : ℝ} {c a₀ e ec : ℝ} {h k z : Binary64} (hh : Fin64 h) (hv : val h = x)
+private theorem od_cf (f : Bool) {x : ℝ} {c a₀ e ec : ℝ} {h k z : Binary64} (hh : Fin64 h) (hv : val h = x)
     (hx : |x| ≤ 1) (hx0 : 1 / 2 ^ 149 ≤ |x|) (fk : Fin64 k) (vk : val k = c) (hA : |c| ≤ a₀)
     (ha8 : a₀ ≤ 8) (hz : Od x z 0 ec) (vz : |val z| ≤ 8)
-    (he : ec + u * (a₀ + ec) + 1 / 2 ^ 90 ≤ e) : Od x (ExecFloat.Binary.fma h k z) c e := by
-  obtain ⟨hf, hr, -⟩ := rn_fma (A := 1) (B := 8) (C := 8) hh fk hz.1 (by rw [hv]; exact hx)
+    (he : u * a₀ + 1 / 2 ^ 90 + ec + u * (a₀ + (u * a₀ + 1 / 2 ^ 90 + ec)) + 1 / 2 ^ 90 ≤ e) :
+    Od x (fmaF f h k z) c e := by
+  obtain ⟨hf, hr⟩ := fmaF_rn (A := 1) (B := 8) (C := 8) f hh fk hz.1 (by rw [hv]; exact hx)
     (by rw [vk]; exact hA.trans ha8) vz (by norm_num)
   refine ⟨hf, ?_⟩
   rw [mul_comm (val h)] at hr
   have := od_core (x := x) (A := c) (B := 1) (C := 0) (a₀ := a₀) (b₀ := 1) (z₀ := a₀) (ea := 0)
-    (eb := 0) (ec := ec) (e := e) hx0 hr (by rw [vk]; simp) (by rw [hv]; simp) hz.2 hA (by simp)
-    (by simpa using hA) (by linarith only [he])
+    (eb := 0) (ec := ec) (e := e) (E₁ := u * a₀ + 1 / 2 ^ 90) hx0 hr (by rw [vk]; simp) (by rw [hv]; simp)
+    hz.2 hA (by simp) (by simpa using hA) (by linarith only []) (by linarith only [he])
   simpa using this
 
 /-- The words of `-0` and `-2^-1000`. -/
@@ -129,10 +143,10 @@ theorem erf_quot {qs : List ℚ} {W : ℚ} {N n m : ℕ} (hm : 0 < m) {x : ℝ} 
 
 set_option maxHeartbeats 400000 in
 /-- **The row at zero**: relative accuracy `2^-50`. -/
-theorem row0_spec {w1 w3 w5 w7 N n m : ℕ} (hok : row0OK w1 w3 w5 w7 N n m = true) {h : Binary64}
+theorem row0_spec (f : Bool) {w1 w3 w5 w7 N n m : ℕ} (hok : row0OK w1 w3 w5 w7 N n m = true) {h : Binary64}
     (hf : Fin64 h) (h0 : 1 / 2 ^ 149 ≤ |val h|) (h1 : |val h| ≤ 1 / 32) :
-    Fin64 (Tr.est8.flt h [wNZ, w1, wNT, w3, wNZ, w5, wNT, w7]) ∧
-      |val (Tr.est8.flt h [wNZ, w1, wNT, w3, wNZ, w5, wNT, w7]) - erf (val h)| ≤
+    Fin64 (Tr.est8.fltF f h [wNZ, w1, wNT, w3, wNZ, w5, wNT, w7]) ∧
+      |val (Tr.est8.fltF f h [wNZ, w1, wNT, w3, wNZ, w5, wNT, w7]) - erf (val h)| ≤
         erfB * |erf (val h)| := by
   simp only [row0OK, Bool.and_eq_true, decide_eq_true_eq] at hok
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨d1, d3⟩, d5⟩, d7⟩, hm⟩, b1, b1'⟩, b3⟩, b5⟩, b7⟩, hE⟩ := hok
@@ -202,30 +216,30 @@ theorem row0_spec {w1 w3 w5 w7 N n m : ℕ} (hok : row0OK w1 w3 w5 w7 N n m = tr
   have z8 : |val (f64w wNZ)| ≤ 8 := oz.le hx1 le_rfl (by simp)
   have t8 : |val (f64w wNT)| ≤ 8 := ot.le hx1 (by positivity) (by norm_num)
   -- the partial sums
-  have o1 := od_cf (e := 13 / 10 / 2 ^ 53) hf rfl hx1 h0 f1 v1 b1' (by norm_num) oz z8
+  have o1 := od_cf f (e := 26 / 10 / 2 ^ 53) hf rfl hx1 h0 f1 v1 b1' (by norm_num) oz z8
     (by rw [hu]; norm_num)
-  have o3 := od_cf (e := 6 / 10 / 2 ^ 53) hf rfl hx1 h0 f3 v3 b3 (by norm_num) ot t8
+  have o3 := od_cf f (e := 11 / 10 / 2 ^ 53) hf rfl hx1 h0 f3 v3 b3 (by norm_num) ot t8
     (by rw [hu]; norm_num)
-  have o5 := od_cf (e := 6 / 10 / 2 ^ 53) hf rfl hx1 h0 f5 v5 b5 (by norm_num) oz z8
+  have o5 := od_cf f (e := 11 / 10 / 2 ^ 53) hf rfl hx1 h0 f5 v5 b5 (by norm_num) oz z8
     (by rw [hu]; norm_num)
-  have o7 := od_cf (e := 6 / 10 / 2 ^ 53) hf rfl hx1 h0 f7 v7 b7 (by norm_num) ot t8
+  have o7 := od_cf f (e := 11 / 10 / 2 ^ 53) hf rfl hx1 h0 f7 v7 b7 (by norm_num) ot t8
     (by rw [hu]; norm_num)
   have le1 : ∀ {r e r₀ : ℝ} {v : Binary64}, Od x v r e → |r| ≤ r₀ → r₀ ≤ 4 → 0 ≤ e → e ≤ 1 →
       |val v| ≤ 8 := fun o hr hr0 h0 h1 => o.le hx1 h0 (by linarith only [hr, hr0, h1])
-  have lo := od_fma (e := 27 / 10 / 2 ^ 53) h0 p2f p2 (p2a.trans (by norm_num)) o3
+  have lo := od_fma f (1 / 300 / 2 ^ 53) (e := 39 / 10 / 2 ^ 53) h0 p2f p2 (p2a.trans (by norm_num)) o3
     (le1 o3 b3 (by norm_num) (by positivity) (by norm_num)) o1
     (le1 o1 b1' (by norm_num) (by positivity) (by norm_num)) ha2 b3 (abs_lin ha2 b3 b1')
-    (by rw [hu]; norm_num)
-  have hi := od_fma (e := 2 / 2 ^ 53) h0 p2f p2 (p2a.trans (by norm_num)) o7
+    (by rw [hu]; norm_num) (by rw [hu]; norm_num)
+  have hi := od_fma f (1 / 300 / 2 ^ 53) (e := 17 / 10 / 2 ^ 53) h0 p2f p2 (p2a.trans (by norm_num)) o7
     (le1 o7 b7 (by norm_num) (by positivity) (by norm_num)) o5
     (le1 o5 b5 (by norm_num) (by positivity) (by norm_num)) ha2 b7 (abs_lin ha2 b7 b5)
-    (by rw [hu]; norm_num)
+    (by rw [hu]; norm_num) (by rw [hu]; norm_num)
   have hlo := abs_lin ha2 b3 b1'
   have hhi := abs_lin ha2 b7 b5
-  have y := od_fma (e := 4 / 2 ^ 53) h0 p4f p4 p4a hi
+  have y := od_fma f (1 / 300 / 2 ^ 53) (e := 52 / 10 / 2 ^ 53) h0 p4f p4 p4a hi
     (le1 hi hhi (by norm_num) (by positivity) (by norm_num)) lo
     (le1 lo hlo (by norm_num) (by positivity) (by norm_num)) ha4 hhi (abs_lin ha4 hhi hlo)
-    (by rw [hu]; norm_num)
+    (by rw [hu]; norm_num) (by rw [hu]; norm_num)
   obtain ⟨yf, ye⟩ := y
   have key := erf_quot (N := N) (n := n) (qs := [dq w1, dq w3, dq w5, dq w7]) (W := 1 / 1024) hm hxn
     (by push_cast; rw [sq]; exact (le_abs_self _).trans ha2)
@@ -250,8 +264,8 @@ theorem row0_spec {w1 w3 w5 w7 N n m : ℕ} (hok : row0OK w1 w3 w5 w7 N n m = tr
     have q2 := mul_le_mul_of_nonneg_left hQ1 x0
     linarith only [q1, q2, key', x0]
   have hB : (erfB : ℝ) = 8 / 2 ^ 53 := by unfold erfB; push_cast; norm_num
-  have h3 := abs_sub_le (val (Tr.est8.flt h [wNZ, w1, wNT, w3, wNZ, w5, wNT, w7])) (x * Q) (erf x)
-  have ye' : |val (Tr.est8.flt h [wNZ, w1, wNT, w3, wNZ, w5, wNT, w7]) - x * Q| ≤ 4 / 2 ^ 53 * |x| := ye
+  have h3 := abs_sub_le (val (Tr.est8.fltF f h [wNZ, w1, wNT, w3, wNZ, w5, wNT, w7])) (x * Q) (erf x)
+  have ye' : |val (Tr.est8.fltF f h [wNZ, w1, wNT, w3, wNZ, w5, wNT, w7]) - x * Q| ≤ 52 / 10 / 2 ^ 53 * |x| := ye
   rw [hB]
   linarith only [h3, ye', key', hlow, x0]
 

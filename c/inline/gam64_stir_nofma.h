@@ -8,7 +8,7 @@
 #include "../inline/gam64_ddmuld_nofma.h"
 
 struct mathri_gam64_stir_nofma_r { double r0; double r1; };
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_gam64_stir_nofma_r mathri_gam64_stir_nofma(double p0, double p1, double p2) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_gam64_stir_nofma_r mathri_gam64_stir_nofma(double y, double lh, double ll) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[19] MATHRI_POOL_ALIGN(19 * sizeof(double)) = {0x1.5555555555555p-4, 0x1.5555555555555p-58, 0x1.d67f1c864beb5p-1, -0x1.65b5a1b7ff5dfp-55, -0x1.d1089b142d357p23, 0x1.51a2089a6e11ap19, -0x1.1a198ae1c4ab8p15, 0x1.12234e81b4e82p11, -0x1.39b2525cccc1bp7, 0x1.ace44322ce006p3, -0x1.6476701181f3ap0, 0x1.6fe96381e068p-3, -0x1.e4286cb0f5398p-6, 0x1.a41a41a41a41ap-8, -0x1.f6ab0d9993c7dp-10, 0x1.b951e2b18ff23p-11, -0x1.3813813813814p-11, 0x1.a01a01a01a01ap-11, -0x1.6c16c16c16c17p-9};
   const double *k_f64 = k_f64_tab;
@@ -32,23 +32,41 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_gam64_stir_nofma_
   const double kd16 = k_f64[16];
   const double kd17 = k_f64[17];
   const double kd18 = k_f64[18];
-  const double v0 = 0x1p0 / p0;
-  const double v11 = v0 * p0;
-  const double v12 = mathri_double(((mathri_bits64(v0) + 0x4000000) >> 27) << 27);
-  const double v13 = mathri_double(((mathri_bits64(p0) + 0x4000000) >> 27) << 27);
-  const double v14 = v0 - v12;
-  const double v15 = p0 - v13;
-  const double v1 = 0x1p0 - v0 * p0 - (v12 * v13 - v11 + (v12 * v15 + v14 * v13) + v14 * v15);
-  const double v2 = v1 * v0;
-  const double v3 = v0 * v0;
-  const double v4 = v3 * ((((((((((((((kd4 * v3 + kd5) * v3 + kd6) * v3 + kd7) * v3 + kd8) * v3 + kd9) * v3 + kd10) * v3 + kd11) * v3 + kd12) * v3 + kd13) * v3 + kd14) * v3 + kd15) * v3 + kd16) * v3 + kd17) * v3 + kd18);
-  const struct mathri_gam64_ddaddd_r v5 = mathri_gam64_ddaddd(kd0, kd1, v4);
-  const struct mathri_gam64_ddmul_nofma_r v6 = mathri_gam64_ddmul_nofma(v5.r0, v5.r1, v0, v2);
-  const struct mathri_gam64_ddmuld_nofma_r v7 = mathri_gam64_ddmuld_nofma(p1, p2, p0 - 0x1p-1);
-  const struct mathri_gam64_ddaddd_r v8 = mathri_gam64_ddaddd(v7.r0, v7.r1, -p0);
-  const struct mathri_gam64_ddadd_r v9 = mathri_gam64_ddadd(v8.r0, v8.r1, kd2, kd3);
-  const struct mathri_gam64_ddadd_r v10 = mathri_gam64_ddadd(v9.r0, v9.r1, v6.r0, v6.r1);
-  return (struct mathri_gam64_stir_nofma_r){ v10.r0, v10.r1 };
+  // Stirling for 8.5 <= y < 2^52, with (lh, ll) ~ log y:
+  // (y - 1/2) log y - y + log(2 pi)/2 + series in 1/y. (r, rl) ~ 1/y.
+  const double r = 0x1p0 / y;
+  const double p = r * y;
+  // Dekker's product without FMA: the error a*b - p of p = RN(a*b). a and b are split into
+  // 26-bit heads (ah, bh) and tails (al, bl).
+  const double ah_1 = mathri_double(((mathri_bits64(r) + 0x4000000) >> 27) << 27);
+  const double bh_1 = mathri_double(((mathri_bits64(y) + 0x4000000) >> 27) << 27);
+  const double al_1 = r - ah_1;
+  const double bl_1 = y - bh_1;
+  const double rr = 0x1p0 - r * y - (ah_1 * bh_1 - p + (ah_1 * bl_1 + al_1 * bh_1) + al_1 * bl_1);
+  const double rl = rr * r;
+
+  // Series: r * (s1 + q * S(q)), q = r^2.
+  const double q = r * r;
+  const double T = q * ((((((((((((((kd4 * q + kd5) * q + kd6) * q + kd7) * q + kd8) * q + kd9) * q + kd10) * q + kd11) * q + kd12) * q + kd13) * q + kd14) * q + kd15) * q + kd16) * q + kd17) * q + kd18);
+  const struct mathri_gam64_ddaddd_r res = mathri_gam64_ddaddd(kd0, kd1, T);
+  const double ch = res.r0;
+  const double cl = res.r1;
+  const struct mathri_gam64_ddmul_nofma_r res_1 = mathri_gam64_ddmul_nofma(ch, cl, r, rl);
+  const double sh = res_1.r0;
+  const double sl = res_1.r1;
+
+  // Add (y - 1/2) log y, -y and the constant.
+  const struct mathri_gam64_ddmuld_nofma_r res_2 = mathri_gam64_ddmuld_nofma(lh, ll, y - 0x1p-1);
+  const double ah = res_2.r0;
+  const double al = res_2.r1;
+  const struct mathri_gam64_ddaddd_r res_3 = mathri_gam64_ddaddd(ah, al, -y);
+  const double bh = res_3.r0;
+  const double bl = res_3.r1;
+  const struct mathri_gam64_ddadd_r res_4 = mathri_gam64_ddadd(bh, bl, kd2, kd3);
+  const double dh = res_4.r0;
+  const double dl = res_4.r1;
+  const struct mathri_gam64_ddadd_r res_5 = mathri_gam64_ddadd(dh, dl, sh, sl);
+  return (struct mathri_gam64_stir_nofma_r){ res_5.r0, res_5.r1 };
 }
 
 #endif

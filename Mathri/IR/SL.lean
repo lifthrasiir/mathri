@@ -119,15 +119,15 @@ def Arg.up : Arg → Arg
 /-- An operation as `let`s around `body`. -/
 def Op.ir {Γ : List Ty} {t : Ty} (n : Nat) :
     (o : Op) → Exp (Ctx Γ (bump o.outs n)) t → Exp (Ctx Γ n) t
-  | .mul a b, k => .let_ (.mul64 (a.ir n) (b.ir n)) k
-  | .add a b, k => .let_ (.add64 (a.ir n) (b.ir n)) k
-  | .sub a b, k => .let_ (.sub64 (a.ir n) (b.ir n)) k
-  | .fma a b c, k => .let_ (.fma64 (a.ir n) (b.ir n) (c.ir n)) k
-  | .div a b, k => .let_ (.div64 (a.ir n) (b.ir n)) k
-  | .sum2 a b, k => .let_ (.add64 (a.ir n) (b.ir n))
-      (.let_ (.sub64 (b.up.ir (n + 1)) (.sub64 (varIR (n + 1) 0) (a.up.ir (n + 1)))) k)
-  | .prod2 a b, k => .let_ (.mul64 (a.ir n) (b.ir n))
-      (.let_ (.fma64 (a.up.ir (n + 1)) (b.up.ir (n + 1)) (.neg64 (varIR (n + 1) 0))) k)
+  | .mul a b, k => .let_ "" (.mul64 (a.ir n) (b.ir n)) k
+  | .add a b, k => .let_ "" (.add64 (a.ir n) (b.ir n)) k
+  | .sub a b, k => .let_ "" (.sub64 (a.ir n) (b.ir n)) k
+  | .fma a b c, k => .let_ "" (.fma64 (a.ir n) (b.ir n) (c.ir n)) k
+  | .div a b, k => .let_ "" (.div64 (a.ir n) (b.ir n)) k
+  | .sum2 a b, k => .let_ "" (.add64 (a.ir n) (b.ir n))
+      (.let_ "" (.sub64 (b.up.ir (n + 1)) (.sub64 (varIR (n + 1) 0) (a.up.ir (n + 1)))) k)
+  | .prod2 a b, k => .let_ "" (.mul64 (a.ir n) (b.ir n))
+      (.let_ "" (.fma64 (a.up.ir (n + 1)) (b.up.ir (n + 1)) (.neg64 (varIR (n + 1) 0))) k)
 
 /-- The operations as nested `let`s around `body`. -/
 def compile {Γ : List Ty} {t : Ty} : (os : List Op) → (n : Nat) → Exp (Ctx Γ (after os n)) t →

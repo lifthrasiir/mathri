@@ -46,25 +46,31 @@ def rootnRestIRI (mag : ∀ {Γ' : List Ty}, Exp Γ' .u64 → Exp Γ' .u64 → E
 /-- `rootn_in`, in the context `[n, x]`. -/
 def rootnIRI (mag : ∀ {Γ' : List Ty}, Exp Γ' .u64 → Exp Γ' .u64 → Exp Γ' .u64) :
     Exp [.u64, .f64] (.tup [.f64, .f64]) :=
-  .let_ (.bits64 (v# 1))
-  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  -- ux: [n, x]; ax: [ux, n, x]
+  .note (.rem "rootn_in(x, n) with all special cases; the core gives the ends for finite") <|
+  .note (.rem "|x| > 0") <|
+  .let_ "ux" (.bits64 (v# 1))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.eq (v# 2) (.word 0#64))
     (.flag .invalid (v# 3) (dupIR64 (.ofBits64 (.word 0x7ff8000000000000#64))))
   (.ite (.ult (.word 0x7ff0000000000000#64) (v# 0)) (dupIR64 (.ofBits64
       (.word 0x7ff8000000000000#64)))
-  (.let_ (.ult (.word 0x7fffffffffffffff#64) (v# 2))
-  (.let_ (.eq (.and (v# 3) (.word 1#64)) (.word 1#64))
-  (.let_ (.and (v# 3) (.word 0x8000000000000000#64))
+  (.note (.rem "n != 0 and x not a NaN: sign of n, parity of n, sign of x")
+  (.let_ "nneg" (.ult (.word 0x7fffffffffffffff#64) (v# 2))
+  (.let_ "odd" (.eq (.and (v# 3) (.word 1#64)) (.word 1#64))
+  (.let_ "sx" (.and (v# 3) (.word 0x8000000000000000#64))
+  (.note (.rem "x = +-0")
   (.ite (.ult (v# 3) (.word 1#64))
     (.ite (v# 2)
       (.flag .divByZero (v# 6)
         (.ite (v# 1) (dupIR64 (.ofBits64 (.or (v# 0) (.word 0x7ff0000000000000#64))))
           (dupIR64 (.ofBits64 (.word 0x7ff0000000000000#64)))))
       (.ite (v# 1) (dupIR64 (v# 6)) (dupIR64 (.ofBits64 (.word 0#64)))))
+  (.note (.rem "odd n keeps the sign of x (ends negated and swapped); even n rejects x < 0")
   (.ite (v# 1) (rootnRestIRI mag)
   (.ite (.eq (v# 0) (.word 0x8000000000000000#64))
     (.flag .invalid (v# 6) (dupIR64 (.ofBits64 (.word 0x7ff8000000000000#64))))
-    (rootnRestIRI mag))))))))))
+    (rootnRestIRI mag)))))))))))))
 
 theorem rootnIRI_eval {mag : ∀ {Γ' : List Ty}, Exp Γ' .u64 → Exp Γ' .u64 → Exp Γ' .u64}
     {magF : BitVec 64 → BitVec 64 → BitVec 64} (hm : PnMagOK mag magF) (x : Binary64)

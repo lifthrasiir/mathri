@@ -1,0 +1,118 @@
+# The exhaustive tests of the binary32 functions (tools/check_c.py on the committed c/, without Lean),
+# started by hand only: Actions > Exhaustive tests > Run workflow, or
+#
+#     gh workflow run exhaustive.yml --ref BRANCH -f only='mathri_(sinf|cosf)_'
+#
+# One job per family of functions, target and build. A function that passed is remembered in a cache
+# and tested again only when its C, the tests or the compiler change, so a run that failed or ran out
+# of time continues where it stopped.
+name: Exhaustive tests
+
+on:
+  workflow_dispatch:
+    inputs:
+      only:
+        description: 'Functions: a regular expression, e.g. mathri_sinf_ (empty: all)'
+        default: ''
+      sample:
+        description: 'Random words per function, e.g. 3200000 (empty: all 2^32)'
+        default: ''
+      arch:
+        type: choice
+        options: [both, x86-64, arm64]
+        default: both
+      fma:
+        description: 'The build with FMA, or without'
+        type: choice
+        options: [both, with, without]
+        default: both
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash  # with pipefail, which the default does not have
+
+env:
+  LEAN: '0'
+  MPFR_PREFIX: /usr
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      configs: ${{ steps.plan.outputs.configs }}
+      jobs: ${{ steps.plan.outputs.jobs }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: plan
+        env:
+          ONLY: ${{ inputs.only }}
+          ARCH: ${{ inputs.arch }}
+          FMA: ${{ inputs.fma }}
+        run: python3 tools/ci_exhaustive.py plan | tee -a "$GITHUB_OUTPUT"
+
+  objects:
+    name: C, ${{ matrix.arch }}${{ matrix.nofma == '1' && ', no FMA' || '' }}
+    needs: plan
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.configs) }}
+    env:
+      NOFMA: ${{ matrix.nofma }}
+      CC: ${{ matrix.cc }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 tools/ci_exhaustive.py objects
+      - run: tar -C build --zstd -cf objects.tar.zst .
+      - uses: actions/upload-artifact@v7
+        with:
+          name: objects-${{ matrix.arch }}-${{ matrix.nofma }}
+          path: objects.tar.zst
+          compression-level: 0
+          retention-days: 1
+
+  test:
+    name: ${{ matrix.family }}, ${{ matrix.arch }}${{ matrix.nofma == '1' && ', no FMA' || '' }}
+    needs: [plan, objects]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.jobs) }}
+    env:
+      NOFMA: ${{ matrix.nofma }}
+      CC: ${{ matrix.cc }}
+      SAMPLE: ${{ inputs.sample }}
+      ONLY: ${{ matrix.only }}
+      OUT: build/c${{ matrix.nofma == '1' && '-nofma' || '' }}
+      PASSED: passed-${{ matrix.arch }}-${{ matrix.nofma }}-${{ matrix.family }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo apt-get update && sudo apt-get install -y libmpfr-dev
+      - uses: actions/download-artifact@v8
+        with:
+          name: objects-${{ matrix.arch }}-${{ matrix.nofma }}
+      # The checkout is newer than the objects, which are of the same commit: touched, the objects
+      # are kept, then the archives of them.
+      - run: |
+          mkdir -p build && tar -C build --zstd -xf objects.tar.zst && rm objects.tar.zst
+          find build -name '*.o' -exec touch {} +
+          find build -name '*.a' -exec touch {} +
+      - if: matrix.table
+        run: python3 tools/reftab.py ${{ matrix.family }}
+      - uses: actions/cache/restore@v6
+        with:
+          path: ${{ env.OUT }}/cache
+          key: ${{ env.PASSED }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: ${{ env.PASSED }}-
+      - run: python3 tools/check_c.py
+      - if: always()
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ env.OUT }}/cache
+          key: ${{ env.PASSED }}-${{ github.run_id }}-${{ github.run_attempt }}

@@ -73,18 +73,23 @@ def rowFn (fn : PiFn) (g : Binary32 → Binary32) (x : Binary32) : Binary32 :=
 
 /-- The kernel's arm, in the context `[r, kf, x]`. -/
 def rowMainIR : Exp [.f32, .f32, .f32] .f32 :=
-  .let_ (.ext (v# 0))
-  (.let_ (.shl (.and (.bits (v# 2)) (.word 127#32)) 3)
+  .note (.rem "i = 8j, the table row; sin(pi*(j/64 + r)) from it in binary64, then rounded.") <|
+  .let_ "rd" (.ext (v# 0))
+  (.let_ "i" (.shl (.and (.bits (v# 2)) (.word 127#32)) 3)
     (.rnd ksinIR))
 
 /-- The program in round-to-nearest. -/
 def rowIR (fn : PiFn) (g : Fn1) (cold : String) : Exp [.f32] .f32 :=
+  .note (.rem "Fast path: |x| < 2^16 (2^15 for cos) in round-to-nearest; else the cold call.") <|
   .ite (.expect (.ult (.and (.bits (v# 0)) (.word 0x7fffffff#32))
       (.word (BitVec.ofNat 32 (rowEnd fn)))) true)
-    (.let_ (.add (v# 0) (.f32 (rowC fn)))
-    (.let_ (.sub (v# 1) (.sub (v# 0) (.f32 (rowC fn))))
+    (.note (.rem "kf = x + C, r = x - (kf - C) exactly, |r| <= 2^-7.") <|
+     .note (.rem "x (+ 1/2 for cos) = j/64 + r modulo 2, j = bits(kf) mod 128.") <|
+     .let_ "kf" (.add (v# 0) (.f32 (rowC fn)))
+    (.let_ "r" (.sub (v# 1) (.sub (v# 0) (.f32 (rowC fn))))
       (match fn with
         | .cos => rowMainIR
+        -- r = 0: a zero of sin, whose sign the slow path gets right
         | _ => .ite (.expect (.lt (.f32 0) (.abs (v# 0))) true) rowMainIR (g.cold cold (v# 2)))))
     (g.cold cold (v# 0))
 
@@ -109,19 +114,19 @@ private theorem c_dec (fn : PiFn) : F32.Fin32 (ExecFloat.Binary.ofNatBits (rowC 
   · obtain ⟨a, b⟩ := F32.of_decodes (w := 0x48400000) (q := 196608) (by decide +kernel)
     exact ⟨a, b.trans (by norm_num)⟩
 
-private theorem lt_end {fn : PiFn} {x : Binary32} (hx : F32.Fin32 x) :
+theorem row_lt_end {fn : PiFn} {x : Binary32} (hx : F32.Fin32 x) :
     rowIn (rowEnd fn) x = true ↔ |F32.val x| < if fn = .cos then 32768 else 65536 := by
   cases fn <;>
   · rw [rowIn_fin (by decide) (by decide) hx]
     norm_num [F32.wordAbs32, rowEnd]
 
-private theorem not_lt_end {fn : PiFn} {x : Binary32} (hx : ¬ F32.Fin32 x) :
+theorem row_not_lt_end {fn : PiFn} {x : Binary32} (hx : ¬ F32.Fin32 x) :
     ¬ rowIn (rowEnd fn) x = true :=
   rowIn_not_fin (by cases fn <;> decide) hx
 
 /-- **The reduction**: `r = x - K/64` exactly, `|r| ≤ 1/128`, and the row is `K` (plus 32 for
 `cospi`) modulo 128. -/
-private theorem red_spec {fn : PiFn} {x : Binary32} (hx : F32.Fin32 x)
+theorem rowRed_spec {fn : PiFn} {x : Binary32} (hx : F32.Fin32 x)
     (hb : |F32.val x| < if fn = .cos then 32768 else 65536) :
     ∃ (K : ℤ) (j : ℕ), F32.Fin32 (rowR fn x) ∧ F32.val (rowR fn x) = F32.val x - K / 64 ∧
       |F32.val (rowR fn x)| ≤ 1 / 128 ∧ |F32.val x * 64 - K| ≤ 1 / 2 ∧
@@ -157,16 +162,16 @@ private theorem red_spec {fn : PiFn} {x : Binary32} (hx : F32.Fin32 x)
     push_cast; rw [hw]; omega
 
 /-- The exact value of the fast path. -/
-private noncomputable def rowV (fn : PiFn) (X : ℝ) : ℝ :=
+noncomputable def rowV (fn : PiFn) (X : ℝ) : ℝ :=
   Real.sin (Real.pi * (X + if fn = .cos then 1 / 2 else 0))
 
 /-- **The value before the last rounding**: finite and within `7·2^-53` (and `100η`). -/
-private theorem ker_spec {fn : PiFn} {x : Binary32} (hx : F32.Fin32 x)
+theorem rowKsin_spec {fn : PiFn} {x : Binary32} (hx : F32.Fin32 x)
     (hb : |F32.val x| < if fn = .cos then 32768 else 65536) :
     Fin64 (ksin (rowI fn x) (extF (rowR fn x))) ∧
       |val (ksin (rowI fn x) (extF (rowR fn x))) - rowV fn (F32.val x)| ≤
         25 / 2 ^ 54 * |rowV fn (F32.val x)| + 1 / 2 ^ 190 := by
-  obtain ⟨K, j, rf, rv, rb, -, hi, hj, hjK⟩ := red_spec hx hb
+  obtain ⟨K, j, rf, rv, rb, -, hi, hj, hjK⟩ := rowRed_spec hx hb
   obtain ⟨ef, ev⟩ := ext_spec rf
   obtain ⟨kf, ke⟩ := ksin_err hi hj ef (by rw [ev]; exact rb.trans (by norm_num))
   refine ⟨kf, ?_⟩
@@ -184,7 +189,7 @@ private theorem ker_spec {fn : PiFn} {x : Binary32} (hx : F32.Fin32 x)
   have h0 := abs_nonneg (rowV fn (F32.val x))
   linarith only [ke, hη, h0]
 
-private theorem rowV_eq {fn : PiFn} (hfn : fn ≠ .tan) (X : ℝ) : rowV fn X = pifR fn X := by
+theorem rowV_eq {fn : PiFn} (hfn : fn ≠ .tan) (X : ℝ) : rowV fn X = pifR fn X := by
   cases fn
   · simp [rowV, pifR]
   · simp only [rowV, pifR, ite_true]
@@ -196,7 +201,7 @@ private theorem rowF_val {fn : PiFn} (hfn : fn ≠ .tan) {x : Binary32} (hx : F3
     (hb : |F32.val x| < if fn = .cos then 32768 else 65536) :
     ∃ v : ℝ, F32.Fin32 (rowF fn x) ∧ F32.val (rowF fn x) = Model.roundAt F32.fmt v ∧
       |v - pifR fn (F32.val x)| ≤ pifB fn (F32.val x) := by
-  obtain ⟨kf, ke⟩ := ker_spec hx hb
+  obtain ⟨kf, ke⟩ := rowKsin_spec hx hb
   rw [rowV_eq hfn] at ke
   have h1 : |pifR fn (F32.val x)| ≤ 1 := by
     cases fn
@@ -292,7 +297,7 @@ theorem rowFn_sin {g : Binary32 → Binary32} (hg : SinPiSpec32 g none) {hard : 
   refine ⟨fun x hx hn => ?_, fun x hx n hn => ?_, fun x hx => ?_⟩
   · unfold rowFn
     split_ifs with h1 h2
-    · rw [lt_end hx] at h1
+    · rw [row_lt_end hx] at h1
       exact rowF_acc (by decide) hT hH hx h1 (fun h => hn 0 (by rw [h]; simp))
         (fun ⟨n, h⟩ => hn n h)
     · exact hg.1 x hx hn
@@ -300,8 +305,8 @@ theorem rowFn_sin {g : Binary32 → Binary32} (hg : SinPiSpec32 g none) {hard : 
   · unfold rowFn
     split_ifs with h1 h2
     · exfalso
-      rw [lt_end hx] at h1
-      obtain ⟨K, j, rf, rv, -, hK, -⟩ := red_spec hx h1
+      rw [row_lt_end hx] at h1
+      obtain ⟨K, j, rf, rv, -, hK, -⟩ := rowRed_spec hx h1
       have e : K = n * 64 := by
         have a : |((n * 64 - K : ℤ) : ℝ)| ≤ 1 / 2 := by push_cast; rw [← hn]; exact hK
         have b : ((|n * 64 - K| : ℤ) : ℝ) < 1 := by rw [Int.cast_abs]; linarith only [a]
@@ -316,7 +321,7 @@ theorem rowFn_sin {g : Binary32 → Binary32} (hg : SinPiSpec32 g none) {hard : 
     · exact hg.2.1 x hx n hn
     · exact hg.2.1 x hx n hn
   · unfold rowFn
-    rw [ite_eq_right (not_lt_end hx)]
+    rw [ite_eq_right (row_not_lt_end hx)]
     exact hg.2.2 x hx
 
 /-- The kernel at the exact points of `cospi`: `±0` at the zeros (rows 0 and 64), `1` at `x = ±0`. -/
@@ -337,7 +342,7 @@ theorem rowFn_cos {g : Binary32 → Binary32} (hg : CosPiSpec32 g none) {hard : 
   · unfold rowFn
     simp only [true_or, ite_true]
     split_ifs with h1
-    · rw [lt_end hx] at h1
+    · rw [row_lt_end hx] at h1
       by_cases h0 : F32.val x = 0
       · have e : rowF .cos x = ExecFloat.Binary.ofNatBits 0x3f800000 := by
           rcases Mod1.eq_zero_word hx h0 with e | e <;> rw [e]
@@ -350,8 +355,8 @@ theorem rowFn_cos {g : Binary32 → Binary32} (hg : CosPiSpec32 g none) {hard : 
   · unfold rowFn
     simp only [true_or, ite_true]
     split_ifs with h1
-    · rw [lt_end hx] at h1
-      obtain ⟨K, j, rf, rv, -, hK, hi, hj, hjK⟩ := red_spec hx h1
+    · rw [row_lt_end hx] at h1
+      obtain ⟨K, j, rf, rv, -, hK, hi, hj, hjK⟩ := rowRed_spec hx h1
       have e : K = n * 64 + 32 := by
         have a : |((n * 64 + 32 - K : ℤ) : ℝ)| ≤ 1 / 2 := by
           push_cast
@@ -373,7 +378,7 @@ theorem rowFn_cos {g : Binary32 → Binary32} (hg : CosPiSpec32 g none) {hard : 
       exacts [z1, z2, z3, z4]
     · exact hg.2.1 x hx n hn
   · unfold rowFn
-    rw [ite_eq_right (not_lt_end hx)]
+    rw [ite_eq_right (row_not_lt_end hx)]
     exact hg.2.2 x hx
 
 end Mathri.Pi

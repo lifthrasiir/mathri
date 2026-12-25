@@ -97,61 +97,69 @@ def sfAcosK (ux : BitVec 32) : Binary64 := sfAcosKG sfStep ExecFloat.Binary.fma 
 /-- `P(w)`, on `[w, …]`. -/
 def sfPolyIR {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- [w2, w]
-  .let_ (.mul64 (v# 0) (v# 0))
+  .note (.rem "P(w) by Estrin's scheme, where arcsin u = u + u*w*P(w), w = u^2.") <|
+  .let_ "w2" (.mul64 (v# 0) (v# 0))
   -- [w4, w2, w]
-  (.let_ (.mul64 (v# 0) (v# 0))
+  (.let_ "w4" (.mul64 (v# 0) (v# 0))
   -- [p01, w4, w2, w]
-  (.let_ (.fma64 (v# 2) (.f64 wC1) (.f64 wC0))
+  (.let_ "p01" (.fma64 (v# 2) (.f64 wC1) (.f64 wC0))
   -- [p23, p01, w4, w2, w]
-  (.let_ (.fma64 (v# 3) (.f64 wC3) (.f64 wC2))
+  (.let_ "p23" (.fma64 (v# 3) (.f64 wC3) (.f64 wC2))
   -- [p45, p23, p01, w4, w2, w]
-  (.let_ (.fma64 (v# 4) (.f64 wC5) (.f64 wC4))
+  (.let_ "p45" (.fma64 (v# 4) (.f64 wC5) (.f64 wC4))
   -- [q0, p45, p23, p01, w4, w2, w]
-  (.let_ (.fma64 (v# 4) (v# 1) (v# 2))
+  (.let_ "q0" (.fma64 (v# 4) (v# 1) (v# 2))
   -- [q1, q0, p45, p23, p01, w4, w2, w]
-  (.let_ (.fma64 (v# 5) (.f64 wC6) (v# 1))
+  (.let_ "q1" (.fma64 (v# 5) (.f64 wC6) (v# 1))
   (.fma64 (v# 5) (v# 0) (v# 1))))))))
 
 /-- `t`, on `[lo, ax, …]`. -/
 def sfCoreIR {Γ : List Ty} : Exp (.bool :: .u32 :: Γ) .f64 :=
   -- [a, lo, ax]
-  .let_ (.ext (.ofBits (v# 1)))
+  .note (.rem "t = arcsin u. a < 1/2: w = a^2, u = a. a >= 1/2: w = (1 - a)/2 (exact), u =
+      sqrt(w).
+      Both arms are computed and selected.") <|
+  .let_ "a" (.ext (.ofBits (v# 1)))
   -- [wA, a, lo, ax]
-  (.let_ (.mul64 (v# 0) (v# 0))
+  (.let_ "wA" (.mul64 (v# 0) (v# 0))
   -- [wB, wA, a, lo, ax]
-  (.let_ (.mul64 (.sub64 (.f64 wOne64) (v# 1)) (.f64 wHalf64))
+  (.let_ "wB" (.mul64 (.sub64 (.f64 wOne64) (v# 1)) (.f64 wHalf64))
   -- [w, wB, wA, a, lo, ax]
-  (.let_ (.ite (v# 3) (v# 1) (v# 0))
+  (.let_ "w" (.ite (v# 3) (v# 1) (v# 0))
   -- [zh, w, …]
-  (.let_ (.sqrt64 (v# 0))
+  (.let_ "s" (.sqrt64 (v# 0))
   -- [u, zh, w, wB, wA, a, lo, ax]
-  (.let_ (.ite (v# 5) (v# 4) (v# 0))
+  (.let_ "u" (.ite (v# 5) (v# 4) (v# 0))
   -- [p, u, zh, w, …]
-  (.let_ (.let_ (v# 2) sfPolyIR)
+  (.note (.rem "arcsin u = u + u*w*P(w).") <|
+   .let_ "p" (.let_ "" (v# 2) sfPolyIR)
   (.fma64 (.mul64 (v# 1) (v# 3)) (v# 0) (v# 1))))))))
 
 /-- `arcsin a`, on `[ax, …]`. -/
 def sfAsinKIR {Γ : List Ty} : Exp (.u32 :: Γ) .f64 :=
   -- [lo, ax]
-  .let_ (.ult (v# 0) (.word 0x3f000000#32))
+  .note (.rem "arcsin a = t below 1/2, else pi/2 - 2*t.") <|
+  .let_ "lo" (.ult (v# 0) (.word 0x3f000000#32))
   -- [t, lo, ax]
-  (.let_ sfCoreIR
-  (.let_ (.fma64 (v# 0) (.f64 wMTwo64) (.f64 wPI2h))
+  (.let_ "t" sfCoreIR
+  (.let_ "tc" (.fma64 (v# 0) (.f64 wMTwo64) (.f64 wPI2h))
   (.ite (v# 2) (v# 1) (v# 0))))
 
 /-- `arccos x`, on `[ax, ux, …]`. -/
 def sfAcosKIR {Γ : List Ty} : Exp (.u32 :: .u32 :: Γ) .f64 :=
   -- [lo, ax, ux]
-  .let_ (.ult (v# 0) (.word 0x3f000000#32))
+  .note (.rem "arccos x = k*t + c: pi/2 - t or pi/2 + t for |x| < 1/2 by the sign of x, 2t for x
+      >= 1/2, pi - 2t for x <= -1/2.") <|
+  .let_ "lo" (.ult (v# 0) (.word 0x3f000000#32))
   -- [t, lo, ax, ux]
-  (.let_ sfCoreIR
+  (.let_ "t" sfCoreIR
   -- [pos, t, lo, ax, ux]
-  (.let_ (.ult (v# 3) (.word 0x80000000#32))
+  (.let_ "pos" (.ult (v# 3) (.word 0x80000000#32))
   -- [k, pos, t, lo, ax, ux]
-  (.let_ (.ite (v# 2) (.ite (v# 0) (.f64 wMOne64') (.f64 wOne64))
+  (.let_ "k" (.ite (v# 2) (.ite (v# 0) (.f64 wMOne64') (.f64 wOne64))
     (.ite (v# 0) (.f64 wTwo64) (.f64 wMTwo64)))
   -- [c, k, pos, t, lo, ax, ux]
-  (.let_ (.ite (v# 3) (.f64 wPI2h) (.ite (v# 1) (.f64 wZero64) (.f64 wPIh)))
+  (.let_ "c" (.ite (v# 3) (.f64 wPI2h) (.ite (v# 1) (.f64 wZero64) (.f64 wPIh)))
   (.fma64 (v# 3) (v# 1) (v# 0))))))
 
 /-! ## The programs compute the models -/

@@ -198,23 +198,28 @@ theorem nfTanFastC_ok {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (
 def nfTabPartIR {Γ : List Ty} :
     Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: Γ)
       (.tup [.f64, .f64]) :=
-  .let_ (.mul64 (v# 1) (v# 11))
-  (.let_ (dkPCall (v# 2) (v# 12) (v# 0))
-  (.let_ (.add64 (v# 5) (v# 1))
-  (.let_ (.add64 (.sub64 (v# 6) (v# 0)) (v# 2))
-  (.let_ (.mul64 (.f64 wNH) (v# 7))
-  (.let_ (.mul64 (v# 0) (v# 14))
-  (.let_ (dkPCall (v# 1) (v# 15) (v# 0))
-  (.let_ (.mul64 (v# 8) (v# 14))
-  (.let_ (dkPCall (v# 9) (v# 15) (v# 0))
-  (.let_ (.add64 (v# 6) (v# 3))
-  (.let_ (.add64 (.sub64 (v# 7) (v# 0)) (v# 4))
-  (.let_ (.add64 (v# 1) (v# 3))
-  (.let_ (.add64 (.sub64 (v# 2) (v# 0)) (v# 4))
-  (.let_ (.add64 (.mul64 (v# 16) (v# 19)) (.add64 (.mul64 (v# 8) (v# 21))
+  .note (.rem
+      "\nsin(a + r) as double-double: table row (sh, sl, ch, cl) and terms in r.") <|
+  .let_ "p" (.mul64 (v# 1) (v# 11))
+  (.let_ "pe" (dkPCall (v# 2) (v# 12) (v# 0))
+  (.let_ "s0" (.add64 (v# 5) (v# 1))
+  (.let_ "se" (.add64 (.sub64 (v# 6) (v# 0)) (v# 2))
+  (.let_ "hs" (.mul64 (.f64 wNH) (v# 7))
+  (.let_ "w" (.mul64 (v# 0) (v# 14))
+  (.let_ "we" (dkPCall (v# 1) (v# 15) (v# 0))
+  (.let_ "v" (.mul64 (v# 8) (v# 14))
+  (.let_ "ve" (dkPCall (v# 9) (v# 15) (v# 0))
+  (.note (.rem
+       "Leading terms sh + ch*rh - sh*z/2 + ch*n summed with their errors (Fast2Sum).") <|
+   .let_ "h1" (.add64 (v# 6) (v# 3))
+  (.let_ "l1" (.add64 (.sub64 (v# 7) (v# 0)) (v# 4))
+  (.let_ "h2" (.add64 (v# 1) (v# 3))
+  (.let_ "l2" (.add64 (.sub64 (v# 2) (v# 0)) (v# 4))
+  (.note (.rem "Tail: the higher cos and sin terms and the product errors.") <|
+   .let_ "tc" (.add64 (.mul64 (v# 16) (v# 19)) (.add64 (.mul64 (v# 8) (v# 21))
       (.add64 (.mul64 (.neg64 (v# 16)) (v# 17)) (.add64 (.mul64 (.mul64 (.f64 wNH) (v# 15)) (v# 22)) (v# 6)))))
-  (.let_ (.add64 (.mul64 (v# 15) (v# 19)) (.add64 (.mul64 (v# 14) (v# 21)) (v# 5)))
-  (.let_ (.add64 (.add64 (.add64 (v# 17) (v# 11)) (.add64 (.mul64 (v# 15) (v# 26)) (v# 13)))
+  (.let_ "ts" (.add64 (.mul64 (v# 15) (v# 19)) (.add64 (.mul64 (v# 14) (v# 21)) (v# 5)))
+  (.let_ "t0" (.add64 (.add64 (.add64 (v# 17) (v# 11)) (.add64 (.mul64 (v# 15) (v# 26)) (v# 13)))
       (.mul64 (v# 16) (v# 25)))
     (.tcons (v# 4) (.tcons (.add64 (.add64 (v# 5) (v# 3))
       (.add64 (v# 0) (.add64 (v# 2) (v# 1)))) .tnil)))))))))))))))))
@@ -223,46 +228,53 @@ def nfTabPartIR {Γ : List Ty} :
 (`nfTanPairZ (c64FKPN true ws)`), in the context `[rl, rh, i, …]`. -/
 def nfTanPairIR (ws : List (BitVec 64)) {Γ : List Ty} :
     Exp (.f64 :: .f64 :: .u32 :: Γ) (.tup [.f64, .f64]) :=
-  .let_ (.mul64 (v# 1) (v# 1))
-  (.let_ (dkPCall (v# 2) (v# 2) (v# 0))
-  (.let_ (.mul64 (v# 3) (v# 1))
-  (.let_ (dkPCall (v# 4) (v# 2) (v# 0))
-  (.let_ (.mul64 (v# 1) (.f64 wS1))
-  (.let_ (dkPCall (v# 2) (.f64 wS1) (v# 0))
-  (.let_ (.mul64 (.mul64 (v# 5) (v# 5))
+  .note (.rem
+      "sin, cos of a + r (a = i*pi/128) without FMA (Dekker products), then q + ql.") <|
+  .let_ "z" (.mul64 (v# 1) (v# 1))
+  (.let_ "ze" (dkPCall (v# 2) (v# 2) (v# 0))
+  (.let_ "m" (.mul64 (v# 3) (v# 1))
+  (.let_ "me" (dkPCall (v# 4) (v# 2) (v# 0))
+  (.let_ "n" (.mul64 (v# 1) (.f64 wS1))
+  (.let_ "ne" (dkPCall (v# 2) (.f64 wS1) (v# 0))
+  (.let_ "pcs" (.mul64 (.mul64 (v# 5) (v# 5))
       (.add64 (.mul64 (v# 5) (.add64 (.mul64 (v# 5) (.f64 wC4)) (.f64 wC3))) (.f64 wC2)))
-  (.let_ (.add64 (.add64
+  (.let_ "st" (.add64 (.add64
       (.mul64 (v# 4) (.mul64 (v# 6) (.add64 (.mul64 (v# 6) (.add64 (.mul64 (v# 6) (.f64 wS4)) (.f64 wS3))) (.f64 wS2))))
       (.add64 (.mul64 (.add64 (v# 3) (.mul64 (v# 8) (v# 5))) (.f64 wS1)) (.add64 (.mul64 (v# 4) (.f64 wS1l)) (v# 1))))
       (.mul64 (.mul64 (.f64 wNH) (v# 6)) (v# 7)))
-  (.let_ (.mul64 (v# 9) (v# 8))
-  (.let_ (.shl (v# 11) 2)
-  (.unpack
-    (.let_ (v# 11) (.let_ (v# 11) (.let_ (v# 11) (.let_ (v# 11) (.let_ (v# 9)
-    (.let_ (v# 8) (.let_ (v# 8) (.let_ (v# 8)
-      (.let_ (.ofBits64 (.table ws (v# 8)))
-      (.let_ (.ofBits64 (.table ws (.iadd (v# 9) (.word (1#32)))))
-      (.let_ (.ofBits64 (.table ws (.iadd (v# 10) (.word (2#32)))))
-      (.let_ (.ofBits64 (.table ws (.iadd (v# 11) (.word (3#32)))))
+  (.let_ "rr" (.mul64 (v# 9) (v# 8))
+  (.note (.rem "\nsin(a + r): the table row of i.") <|
+   .let_ "idx" (.shl (v# 11) 2)
+  (.unpack (names := ["sh", "sl"])
+    (.let_ "" (v# 11) (.let_ "" (v# 11) (.let_ "" (v# 11) (.let_ "" (v# 11) (.let_ "" (v# 9)
+    (.let_ "" (v# 8) (.let_ "" (v# 8) (.let_ "" (v# 8)
+      (.let_ "sh" (.ofBits64 (.table "" ws (v# 8)))
+      (.let_ "sl" (.ofBits64 (.table "" ws (.iadd (v# 9) (.word (1#32)))))
+      (.let_ "ch" (.ofBits64 (.table "" ws (.iadd (v# 10) (.word (2#32)))))
+      (.let_ "cl" (.ofBits64 (.table "" ws (.iadd (v# 11) (.word (3#32)))))
         nfTabPartIR))))))))))))
-  (.let_ (.shl (.iadd (v# 14) (.word 64#32)) 2)
-  (.unpack
-    (.let_ (v# 14) (.let_ (v# 14) (.let_ (v# 14) (.let_ (v# 14) (.let_ (v# 12)
-    (.let_ (v# 11) (.let_ (v# 11) (.let_ (v# 11)
-      (.let_ (.ofBits64 (.table ws (.iadd (v# 11) (.word (2#32)))))
-      (.let_ (.ofBits64 (.table ws (.iadd (v# 12) (.word (3#32)))))
-      (.let_ (.ofBits64 (.xor (.table ws (v# 13)) (.word 0x8000000000000000#64)))
-      (.let_ (.ofBits64
-        (.xor (.table ws (.iadd (v# 14) (.word (1#32)))) (.word 0x8000000000000000#64)))
+  (.note (.rem
+       "\ncos(a + r): entry i + 64, read from row i as (ch, cl, -sh, -sl).") <|
+   .let_ "idx2" (.shl (.iadd (v# 14) (.word 64#32)) 2)
+  (.unpack (names := ["ch", "cl"])
+    (.let_ "" (v# 14) (.let_ "" (v# 14) (.let_ "" (v# 14) (.let_ "" (v# 14) (.let_ "" (v# 12)
+    (.let_ "" (v# 11) (.let_ "" (v# 11) (.let_ "" (v# 11)
+      (.let_ "sh" (.ofBits64 (.table "" ws (.iadd (v# 11) (.word (2#32)))))
+      (.let_ "sl" (.ofBits64 (.table "" ws (.iadd (v# 12) (.word (3#32)))))
+      (.let_ "ch" (.ofBits64 (.xor (.table "" ws (v# 13)) (.word 0x8000000000000000#64)))
+      (.let_ "cl" (.ofBits64
+        (.xor (.table "" ws (.iadd (v# 14) (.word (1#32)))) (.word 0x8000000000000000#64)))
         nfTabPartIR))))))))))))
-  (.let_ (.add64 (v# 4) (v# 3))
-  (.let_ (.add64 (.sub64 (v# 5) (v# 0)) (v# 4))
-  (.let_ (.add64 (v# 3) (v# 2))
-  (.let_ (.add64 (.sub64 (v# 4) (v# 0)) (v# 3))
-  (.let_ (.div64 (.f64 wTanOne) (v# 1))
-  (.let_ (.mul64 (v# 4) (v# 0))
-  (.let_ (resNIR true (v# 0) (v# 3) (v# 5))
-  (.let_ (fnmaNIR true (v# 1) (v# 3) (.add64 (v# 0) (v# 5)))
+  (.note (.rem
+       "\nFast2Sum both, divide once: q = shp*inv, then correct by the remainder.") <|
+   .let_ "shp" (.add64 (v# 4) (v# 3))
+  (.let_ "slp" (.add64 (.sub64 (v# 5) (v# 0)) (v# 4))
+  (.let_ "chp" (.add64 (v# 3) (v# 2))
+  (.let_ "clp" (.add64 (.sub64 (v# 4) (v# 0)) (v# 3))
+  (.let_ "inv" (.div64 (.f64 wTanOne) (v# 1))
+  (.let_ "q" (.mul64 (v# 4) (v# 0))
+  (.let_ "t" (resNIR true (v# 0) (v# 3) (v# 5))
+  (.let_ "t2" (fnmaNIR true (v# 1) (v# 3) (.add64 (v# 0) (v# 5)))
     (.tcons (v# 2) (.tcons (.mul64 (v# 0) (v# 3)) .tnil))))))))))))))))))))))
 
 set_option maxRecDepth 100000 in
@@ -279,9 +291,9 @@ theorem nfTanPairIR_eval {ws : List (BitVec 64)} (hw : tabRot ws = true) {Γ : L
 /-- The kernel without FMA with its test as a program, in the context `[rl, rh, i, …]`: shared
 `(sin, cos)` pair and one-division quotient without FMA, then Ziv's test (`wE112`). -/
 def nfTanKerZIR (ws : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: .f64 :: .u32 :: Γ) .f64 :=
-  .unpack (nfTanPairIR ws)
+  .unpack (names := ["q", "ql"]) (nfTanPairIR ws)
     (.call (ps := [.f64, .f64]) "tan_cr_nf_ziv" .hot (tanZivGIR wE112)
-      (.tcons (v# 1) (.tcons (v# 0) .tnil)))
+      (.tcons (v# 1) (.tcons (v# 0) .tnil)) (params := ["q", "ql"]))
 
 set_option maxRecDepth 100000 in
 theorem nfTanKerZIR_eval {ws : List (BitVec 64)} (hw : tabRot ws = true) :
@@ -294,6 +306,8 @@ theorem nfTanKerZIR_eval {ws : List (BitVec 64)} (hw : tabRot ws = true) :
 /-- The fast path program without FMA, on `[ax, ux, x]`. -/
 def nfTanFastIR (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64) :
     Exp [.u64, .u64, .f64] .f64 :=
+  .note (.rem
+      "Below 2^-26: NaN, the accurate path takes over. Else Payne-Hanek.") <|
   .ite (.ult (v# 0) (.word (0x3e50000000000000#64))) (.ofBits64 (.word (0x7ff8000000000000#64)))
     (nfPHIR kerIR)
 
@@ -307,6 +321,8 @@ theorem nfTanFastIR_eval {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :
 /-- The fast path with Cody–Waite as a program on `[ax, ux, x]`. -/
 def nfTanFastCIR (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64) :
     Exp [.u64, .u64, .f64] .f64 :=
+  .note (.rem
+      "Below 2^-26 NaN (accurate path), below 64 Cody-Waite, else Payne-Hanek; all without FMA.") <|
   .ite (.ult (v# 0) (.word (0x3e50000000000000#64))) (.ofBits64 (.word (0x7ff8000000000000#64)))
     (.ite (.ult (v# 0) (.word (0x4050000000000000#64))) (nfCWIR kerIR) (nfTanFastIR kerIR))
 

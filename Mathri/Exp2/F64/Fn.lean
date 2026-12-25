@@ -173,31 +173,36 @@ def e64CRF (W : E64Words) (acc : BitVec 64 → Binary64) : Binary64 → Binary64
 
 /-- A table read at the word `i`. -/
 def tabIR {Γ : List Ty} (T : List (BitVec 64)) (i : Exp Γ .u64) : Exp Γ .f64 :=
-  .ofBits64 (.table T (.trunc i))
+  .ofBits64 (.table "" T (.trunc i))
 
 /-- The kernel on `x` on top of the context: the tuple `(th, fl, sb)`. -/
 def e64KerIR (W : E64Words) {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f64, .f64, .u64]) :=
   -- s
-  .let_ (.add64 (v# 0) (.f64 wSH64))
+  .note (.rem "Kernel: 2^x = 2^floor(k/4096) * (th + fl), with k = about") <|
+  .note (.rem "4096*x in the low bits of s = x + big constant; z = x - k/4096.") <|
+  .let_ "s" (.add64 (v# 0) (.f64 wSH64))
   -- z: [s, x]
-  (.let_ (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH64)))
+  (.let_ "z" (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH64)))
   -- sb: [z, s, x]
-  (.let_ (.bits64 (v# 1))
+  (.let_ "sb" (.bits64 (v# 1))
   -- t0h, t0l, t1h, t1l: [sb, z, s, x]
-  (.let_ (tabIR W.T0h (.shr (v# 0) 6))
-  (.let_ (tabIR W.T0l (.shr (v# 1) 6))
-  (.let_ (tabIR W.T1h (v# 2))
-  (.let_ (tabIR W.T1l (v# 3))
+  (.note (.rem "th + tl = 2^(j/4096), j = k mod 4096, as the product of") <|
+    .note (.rem "two double-double table entries (high and low 6 bits).") <|
+    .let_ "t0h" (tabIR W.T0h (.shr (v# 0) 6))
+  (.let_ "t0l" (tabIR W.T0l (.shr (v# 1) 6))
+  (.let_ "t1h" (tabIR W.T1h (v# 2))
+  (.let_ "t1l" (tabIR W.T1l (v# 3))
   -- th: [t1l, t1h, t0l, t0h, sb, z, s, x]
-  (.let_ (.mul64 (v# 3) (v# 1))
+  (.let_ "th" (.mul64 (v# 3) (v# 1))
   -- tl: [th, t1l, t1h, t0l, t0h, sb, z, s, x]
-  (.let_ (.add64
+  (.let_ "tl" (.add64
       (.fma64 (v# 4) (v# 2)
         (.neg64 (v# 0)))
       (.add64 (.mul64 (v# 4) (v# 1))
         (.mul64 (v# 3) (v# 2))))
   -- P: [tl, th, t1l, t1h, t0l, t0h, sb, z, s, x]
-  (.let_ (.add64 (.f64 W.wC1)
+  (.note (.rem "P = (2^z - 1)/z; fl = th*z*P + tl.") <|
+    .let_ "P" (.add64 (.f64 W.wC1)
       (.add64 (.mul64 (v# 7)
           (.f64 W.wC2))
         (.mul64 (.mul64 (v# 7)
@@ -236,9 +241,11 @@ def Ker64IR.Eval (kerIR : Ker64IR) (ker : Ker64) : Prop :=
 
 /-- `p0`'s main path around a kernel program. -/
 def e64MainIRG (sub : BitVec 64) (kerIR : Ker64IR) : Exp MainCtx .f64 :=
-  .unpack kerIR
+  .unpack (names := ["th", "fl", "sb"]) kerIR
   -- [sb, fl, th, x, ax, ux, x]
-  (.let_ (.add64 (v# 2) (v# 1))
+  (.note (.rem "y = th + fl, then scale by 2^floor(k/4096): by adding to the exponent") <|
+    .note (.rem "field, or in the far range by a product (subnormal and huge results).") <|
+    .let_ "y" (.add64 (v# 2) (v# 1))
   -- [y, sb, fl, th, x, ax, ux, x]
     (.ite (.ult (v# 6) (.word sub))
       (scaleIR (v# 0) (v# 1))
@@ -268,14 +275,16 @@ theorem e64KerIR_Eval (W : E64Words) : Ker64IR.Eval (e64KerIR W) (e64Ker W) :=
 
 /-- `cr`'s fast path around a kernel program, `x` on top of the context. -/
 def e64FastIRG (kerIR : Ker64IR) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
-  .unpack kerIR
+  .unpack (names := ["th", "fl", "sb"]) kerIR
   -- [sb, fl, th, x]
-  (.let_ (.mul64 (v# 2) (.f64 wE63))
+  (.note (.rem "Test: round th + (fl - e) and th + (fl + e), e = th*2^-63.") <|
+    .note (.rem "If they differ return NaN, else scale by the exponent.") <|
+    .let_ "e" (.mul64 (v# 2) (.f64 wE63))
   -- [e, sb, fl, th, x]
-  (.let_ (.add64 (v# 3)
+  (.let_ "lb" (.add64 (v# 3)
       (.sub64 (v# 2) (v# 0)))
   -- [lb, e, sb, fl, th, x]
-  (.let_ (.add64 (v# 4)
+  (.let_ "ub" (.add64 (v# 4)
       (.add64 (v# 3) (v# 1)))
   -- [ub, lb, e, sb, fl, th, x]
     (.ite (.ult (.word 0#64) (.xor (.bits64 (v# 1)) (.bits64 (v# 0))))
@@ -310,20 +319,26 @@ larger `x` its operations would raise invalid or overflow). Beyond, the infinity
 overflow and underflow (`Flag`), and a tiny result of the main path underflow (`e64TinyIR`). -/
 def e64ShellIRG (hi lo : BitVec 64) (main : Exp MainCtx .f64) (intExact : Bool := false) :
     Exp [.f64] .f64 :=
-  .let_ (.bits64 (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  .note (.rem "Special values and range ends around the main path,") <|
+  .note (.rem "on the word ux of x and ax = ux without the sign.") <|
+  .let_ "ux" (.bits64 (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   -- [ax, ux, x]
   (.ite (.ult (v# 0) (.word 0x7ff0000000000000#64))
     -- `ax < hi`, or `ux < lo` for a negative `x` (test `ax < hi` first to avoid branching on sign)
     (.ite (.ite (.ult (v# 0) (.word hi)) (.ult (v# 0) (.word hi))
         (.ite (.ult (v# 1) (.word 0x8000000000000000#64)) (.ult (v# 0) (.word hi)) (.ult (v# 1) (.word lo))))
-      (.ite (.ult (v# 0) (.word wTiny64)) (.f64 wOne64)
-        (.let_ (v# 2) (.let_ main
+      (.note (.rem "\nFinite x in the range of the main path.") <|
+        .note (.rem "Very small |x|: the result rounds to 1.") <|
+        .ite (.ult (v# 0) (.word wTiny64)) (.f64 wOne64)
+        (.let_ "" (v# 2) (.let_ "y" main
           (.ite (e64TinyIR intExact) (.flag .underflow (.f64 1) (v# 0)) (v# 0)))))
-      (.ite (.ult (v# 1) (.word 0x8000000000000000#64))
+      (.note (.rem "\nOut of range: overflow to +inf, or underflow to 0.") <|
+        .ite (.ult (v# 1) (.word 0x8000000000000000#64))
         (.flag .overflow (.f64 0x7fe0000000000000) (.ofBits64 (.word 0x7ff0000000000000#64)))
         (.flag .underflow (.f64 1) (.f64 0))))
-    (.ite (.eq (v# 1) (.word 0x7ff0000000000000#64))
+    (.note (.rem "\n+inf, -inf and NaN.") <|
+      .ite (.eq (v# 1) (.word 0x7ff0000000000000#64))
       (.ofBits64 (.word 0x7ff0000000000000#64))
       (.ite (.eq (v# 1) (.word 0xfff0000000000000#64))
         (.f64 0)
@@ -356,14 +371,16 @@ theorem e64Fn_run (W : E64Words) (name : String) (x : Binary64) :
 the context. -/
 def e64CRMainIRG (sub : BitVec 64) (kerIR : Ker64IR) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) :
     Exp MainCtx .f64 :=
+  .note (.rem "Correct rounding: the fast path where the result is normal, the") <|
+  .note (.rem "accurate path where it gives NaN or x is out of that range.") <|
   .ite (.ult (v# 2) (.word sub))
-    (.let_ (e64FastIRG kerIR)
+    (.let_ "y" (e64FastIRG kerIR)
       -- [y, x, ax, ux, x]
       (.ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))
           (.word 0x7ff0000000000000#64))
         (v# 0)
-        (.let_ (v# 3) (acc _))))
-    (.let_ (v# 2) (acc _))
+        (.let_ "" (v# 3) (acc _))))
+    (.let_ "" (v# 2) (acc _))
 
 /-- An accurate path program that computes `accF` of the word on top of its context. -/
 def AccIR (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) (accF : BitVec 64 → Binary64) : Prop :=

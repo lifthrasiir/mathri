@@ -46,24 +46,32 @@ theorem atanpiN_lt {D : ArcAccData} {w : ℕ} (h : atanV D w < 2 ^ 192) : atanpi
 /-- The accurate path of `atanpi`, from the word `xb` of `w`: rounded to nearest, or truncated
 (`z`) for `atanpi_in`. -/
 def gAtanpi (D : ArcAccData) (xb : ℕ) (z : Bool := false) : Gen ℕ := do
-  let c ← gCst
-  let d ← gDec c xb
-  let A ← gA c d.2.1 d.2.2.2.1
-  let XB ← gXB c d.2.2.1
-  let c1213 ← Gen.emit (.const (ow 1213))
-  let s2 ← gSubW c c1213 d.2.1
-  let YB ← gPow2 c s2 6
-  let FX ← constLimbs aF 6
-  let cO ← Gen.emit (.const (ow 0x3ff0000000000000))
-  let inv ← Gen.emit (.ltu cO d.1)
-  let X ← selLimbs inv XB FX
-  let Y ← selLimbs inv YB A
-  let th ← gTheta D X Y
-  let P ← constLimbs D.PI2 7
-  let Vi ← gSubSat c P th
-  let V ← selLimbs inv Vi th
-  let IP ← constLimbs tpIP 6
-  let N ← gMulShr c (V.take 6) IP 4 30 8
+  let c ⇐
+    Gen.noted
+      "\nAccurate path of atanpi, in integers: V ~= atan|x| * 2^190, N ~= atan|x|/pi * 2^224."
+    (gCst)
+  let d ⇐ gDec c xb
+  let A ⇐ Gen.noted "atan|x| = theta(Y/X), Y/X = |x|; for |x| > 1 pi/2 - theta(1/|x|) (inv)."
+    (gA c d.2.1 d.2.2.2.1)
+  let XB ⇐ gXB c d.2.2.1
+  let c1213 ⇐ Gen.emit (.const (ow 1213))
+  let s2 ⇐ gSubW c c1213 d.2.1
+  let YB ⇐ gPow2 c s2 6
+  let FX ⇐ constLimbs aF 6
+  let cO ⇐ Gen.emit (.const (ow 0x3ff0000000000000))
+  let inv ⇐ Gen.emit (.ltu cO d.1)
+  let X ⇐ selLimbs inv XB FX
+  let Y ⇐ selLimbs inv YB A
+  let th ⇐ Gen.noted "\nth = theta(Y/X) from the shared table-and-series reduction."
+    (gTheta D X Y)
+  let P ⇐ Gen.noted "V = th, or pi/2 - th if inv."
+    (constLimbs D.PI2 7)
+  let Vi ⇐ gSubSat c P th
+  let V ⇐ selLimbs inv Vi th
+  let IP ⇐
+    Gen.noted "\nN = floor(V*IP/2^158), IP = floor(2^192/pi); round (truncate for _in) to a double."
+    (constLimbs tpIP 6)
+  let N ⇐ gMulShr c (V.take 6) IP 4 30 8
   if z then Mathri.Log2.gOutZ N d.2.2.2.2 else Mathri.F64.gFixOut N d.2.2.2.2
 
 /-- **The accurate path of `atanpi` as a word program.** -/
@@ -130,7 +138,7 @@ theorem gAtanpi_spec (ρ₀ : Env Γ₀) {D : ArcAccData} (hD : ArcLinOK D = tru
 
 /-- The accurate path of `atanpi` on the input word `inp 0`. -/
 def gAtanpiX (D : ArcAccData) (z : Bool := false) : Gen ℕ := do
-  let x ← Gen.emit (.inp 0)
+  let x ⇐ Gen.emit (.inp 0)
   gAtanpi D x z
 
 /-- The accurate path of `atanpi` as MathriIR, on the word on top of the context. -/

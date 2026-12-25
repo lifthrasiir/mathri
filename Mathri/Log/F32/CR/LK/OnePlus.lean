@@ -119,36 +119,51 @@ theorem opArg_spec (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (h1 : -1 < F32.v
   rw [abs_of_pos (by linarith only [h1]), u_val]
   linarith only [hη, hp, show 2 * ((1 : ℝ) / 2 ^ 200) ≤ 1 / 2 ^ 52 * (1 / 2 ^ 24) by norm_num]
 
+/-- **`1 + x` where the test holds**: in the range of the kernel, and `|x| ≥ 2^-7`. -/
+theorem opArg_dom (m : Mode) {x : Binary32} (ht : opTest x = true) :
+    Fin64 (opArg m x) ∧ |val (opArg m x) - (1 + F32.val x)| ≤ 1 / 2 ^ 51 * (1 + F32.val x) ∧
+      (2 : ℝ) ^ (-150 : ℤ) ≤ val (opArg m x) ∧ val (opArg m x) < (2 : ℝ) ^ (129 : ℤ) ∧
+      1 / 2 ^ 7 ≤ |F32.val x| := by
+  obtain ⟨hx, h1, -⟩ := opTest_spec ht
+  obtain ⟨fa, ea⟩ := opArg_spec m hx h1
+  have hg := Mathri.Log1p.gt_neg_one hx h1
+  have hi := (abs_lt.1 (F32.abs_val_lt x hx)).2
+  have hV : 0 < 1 + F32.val x := by linarith only [h1]
+  obtain ⟨e1, e2⟩ := abs_le.1 ea
+  refine ⟨fa, ea, ?_, ?_, ?_⟩
+  · have : (2 : ℝ) ^ (-150 : ℤ) ≤ 1 / 2 ^ 25 := by
+      rw [zpow_neg, one_div]; exact inv_anti₀ (by norm_num) (by norm_num)
+    refine this.trans ?_
+    linarith only [e1, hg, hV]
+  · generalize hB : (2 : ℝ) ^ (128 : ℤ) = B at hi
+    have hB' : (2 : ℝ) ^ (129 : ℤ) = 2 * B := by rw [← hB]; norm_num
+    have h8 : (8 : ℝ) ≤ B := by rw [← hB]; norm_num
+    rw [hB']
+    linarith only [e2, hi, h8, hV]
+  · by_contra hc
+    have k := (Mathri.Log1p.ax_lt_iff hx (c := 0x3c000000) (by norm_num)).2 (by
+      rw [show F32.wordAbs32 0x3c000000 = 1 / 2 ^ 7 by unfold F32.wordAbs32; norm_num]
+      exact not_le.1 hc)
+    have hw : ExecFloat.Binary.toNatBits x < 2 ^ 32 := (ExecFloat.Binary.toModel x).toNatBits_lt_two_pow
+    have ha : (wordF x &&& 0x7fffffff#32).toNat = ExecFloat.Binary.toNatBits x % 2 ^ 31 :=
+      F32.word_abs_toNat _ hw
+    unfold opTest at ht
+    split_ifs at ht with h3
+    rw [BitVec.toNat_sub, ha, show (0x3c000000#32).toNat = 0x3c000000 from rfl,
+      show (0x43800000#32).toNat = 0x43800000 from rfl] at h3
+    omega
+
 /-- **The rounding of `λ·log(1 + x)`**, where `f x` is. -/
 theorem opShell_isRound (m : Mode) {W : Words} {lam : ℝ} (h : OK lam W) {f : Binary32 → Binary32}
-    {x : Binary32} (hx : F32.Fin32 x) (h1 : -1 < F32.val x)
+    {x : Binary32} (_hx : F32.Fin32 x) (h1 : -1 < F32.val x)
     (hf : F32.IsRound m (lam * Real.log (1 + F32.val x)) (f x)) :
     F32.IsRound m (lam * Real.log (1 + F32.val x)) (lkShell m W opTest (opArg m) f f x) := by
   cases ht : opTest x with
   | false => rw [lkShell_rest m W _ f f ht]; exact hf
   | true =>
-    obtain ⟨fa, ea⟩ := opArg_spec m hx h1
-    have hg := Mathri.Log1p.gt_neg_one hx h1
-    have hi := (abs_lt.1 (F32.abs_val_lt x hx)).2
-    have hV : 0 < 1 + F32.val x := by linarith only [h1]
-    obtain ⟨e1, e2⟩ := abs_le.1 ea
-    have hn := log_near hV (by norm_num) ea
-    refine lkShell_isRound m h ht fa ?_ ?_ ?_ hf
-    · have : (2 : ℝ) ^ (-150 : ℤ) ≤ 1 / 2 ^ 25 := by
-        rw [zpow_neg, one_div]; exact inv_anti₀ (by norm_num) (by norm_num)
-      refine this.trans ?_
-      linarith only [e1, hg, hV, show (0 : ℝ) < 1 / 2 ^ 51 by norm_num,
-        show (1 : ℝ) / 2 ^ 24 * (1 - 1 / 2 ^ 51) ≥ 1 / 2 ^ 25 by norm_num,
-        mul_le_mul_of_nonneg_left (show (1 : ℝ) / 2 ^ 24 ≤ 1 + F32.val x by linarith only [hg])
-          (show (0 : ℝ) ≤ 1 - 1 / 2 ^ 51 by norm_num)]
-    · generalize hB : (2 : ℝ) ^ (128 : ℤ) = B at hi
-      have hB' : (2 : ℝ) ^ (129 : ℤ) = 2 * B := by rw [← hB]; norm_num
-      have h8 : (8 : ℝ) ≤ B := by rw [← hB]; norm_num
-      rw [hB']
-      linarith only [e2, hi, h8, hV, mul_le_mul_of_nonneg_left hi.le
-        (show (0 : ℝ) ≤ 1 / 2 ^ 51 by norm_num), show (1 : ℝ) / 2 ^ 51 ≤ 1 / 8 by norm_num,
-        mul_le_mul_of_nonneg_right (show (1 : ℝ) / 2 ^ 51 ≤ 1 / 8 by norm_num)
-          (show (0 : ℝ) ≤ B by linarith only [h8])]
+    obtain ⟨fa, ea, a1, a2, -⟩ := opArg_dom m ht
+    have hn := log_near (by linarith only [h1] : 0 < 1 + F32.val x) (by norm_num) ea
+    refine lkShell_isRound m h ht fa a1 a2 ?_ hf
     · have hl : |lam| ≤ 3 / 2 := abs_le.2 ⟨by linarith only [h.lam0], h.lam1⟩
       have := pm hl hn
       rw [show lam * Real.log (1 + F32.val x) - lam * Real.log (val (opArg m x)) =

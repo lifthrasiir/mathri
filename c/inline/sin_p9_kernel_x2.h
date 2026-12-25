@@ -4,7 +4,7 @@
 #include "../internal.h"
 
 #if MATHRI_FMA
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x2 mathri_sin_p9_kernel_x2(mv_u32x2 p0, mv_f64x2 p1, mv_f64x2 p2, mv_mx2 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x2 mathri_sin_p9_kernel_x2(mv_u32x2 i, mv_f64x2 rh, mv_f64x2 rl, mv_mx2 act) {
   static const mv_f64x2 mv_f64x2_k[4] MATHRI_POOL_ALIGN(4 * sizeof(mv_f64x2)) = {MV_K_f64x2(0x1.5555555555555p-5), MV_K_f64x2(-0x1p-1), MV_K_f64x2(0x1.1111111111111p-7), MV_K_f64x2(-0x1.5555555555555p-3)};
   const mv_f64x2 *k_f64x2 = mv_f64x2_k;
   MATHRI_OPAQUE(k_f64x2);
@@ -12,13 +12,19 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x2 mathri_sin_p9_kernel_x
   const mv_u32x2 *k_u32x2 = mv_u32x2_k;
   MATHRI_OPAQUE(k_u32x2);
   (void)act;
-  const mv_u32x2 v0 = mv_shl_u32x2(p0, 2);
-  const mv_f64x2 v1 = mv_ofbits_u64x2(mv_gather_u64x2(mathri_tab_3c8af90d, v0, 1023u));
-  const mv_f64x2 v2 = mv_ofbits_u64x2(mv_gather_u64x2(mathri_tab_3c8af90d, mv_add_u32x2(v0, k_u32x2[0]), 1023u));
-  const mv_f64x2 v3 = mv_mul_f64x2(p1, p1);
-  const mv_f64x2 v4 = mv_mul_f64x2(mv_mul_f64x2(p1, v3), mv_fma_f64x2(v3, k_f64x2[2], k_f64x2[3]));
-  const mv_f64x2 v5 = mv_mul_f64x2(v3, mv_fma_f64x2(v3, k_f64x2[0], k_f64x2[1]));
-  return mv_add_f64x2(v1, mv_fma_f64x2(v2, p1, mv_fma_f64x2(v1, v5, mv_mul_f64x2(v2, mv_add_f64x2(p2, v4)))));
+  // S = sin(i*pi/128) and C = cos(i*pi/128), their high words, from the table entry i mod
+  // 256 of four words.
+  const mv_u32x2 idx = mv_shl_u32x2(i, 2);
+  const mv_f64x2 sh = mv_ofbits_u64x2(mv_gather_u64x2(mathri_tab_sin_sincos, idx, 1023u));
+  const mv_f64x2 ch = mv_ofbits_u64x2(mv_gather_u64x2(mathri_tab_sin_sincos, mv_add_u32x2(idx, k_u32x2[0]), 1023u));
+
+  // Polynomials: ps = sin(rh) - rh and pc = cos(rh) - 1.
+  const mv_f64x2 z = mv_mul_f64x2(rh, rh);
+  const mv_f64x2 ps = mv_mul_f64x2(mv_mul_f64x2(rh, z), mv_fma_f64x2(z, k_f64x2[2], k_f64x2[3]));
+  const mv_f64x2 pc = mv_mul_f64x2(z, mv_fma_f64x2(z, k_f64x2[0], k_f64x2[1]));
+
+  // sin = sh + ch*rh + sh*pc + ch*(rl + ps), within 2^9 ulps.
+  return mv_add_f64x2(sh, mv_fma_f64x2(ch, rh, mv_fma_f64x2(sh, pc, mv_mul_f64x2(ch, mv_add_f64x2(rl, ps)))));
 }
 #endif
 

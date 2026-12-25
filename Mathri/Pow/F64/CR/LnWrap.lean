@@ -42,18 +42,25 @@ set_option exponentiation.threshold 2000
 test when both ends agree; otherwise a cold call of `slowBody`. -/
 def pzFastIR (L : L64Words) (T : List (BitVec 64)) (slowName : String)
     (slowBody : Exp [.f64, .f64] .f64) : Exp [.f64, .f64] .f64 :=
+  .note (.rem "Fast path of correctly rounded pow and powr, for normal x > 0, x != 1 and") <|
+  .note (.rem "2^-70 <= |y| < 2^64; everything else goes to the slow function") <|
   .ite (pq64FastIR (.bits64 (v# 1)) (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)))
     -- [y, x]; [x, y, x]
-    (.let_ (v# 1)
-    (.unpack (pfTIR L)
+    (.let_ "" (v# 1)
+    (.note (.rem "th + tl ~ y log2(x)") <| .unpack (names := ["th", "tl"]) (pfTIR L)
     -- [tl, th, x, y, x]
-    (.ite (.ult (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64)) (.word wP1))
-      (.unpack (.let_ (v# 1) (pzEIR T))
+    (.note (.rem "Only where |th| < 1012: no overflow or subnormal result") <|
+     .ite (.ult (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64)) (.word wP1))
+      (.unpack (names := ["lo", "hi"]) (.let_ "" (v# 1) (pzEIR T))
         -- [hi, lo, tl, th, x, y, x]
-        (.ite (.eq (.bits64 (v# 1)) (.bits64 (v# 0))) (v# 1)
-          (.call (ps := [.f64, .f64]) slowName .cold slowBody (.tcons (v# 4) (.tcons (v# 5) .tnil)))))
-      (.call (ps := [.f64, .f64]) slowName .cold slowBody (.tcons (v# 4) (.tcons (v# 3) .tnil))))))
-    (.call (ps := [.f64, .f64]) slowName .cold slowBody (.tcons (v# 1) (.tcons (v# 0) .tnil)))
+        (.note (.rem "The two ends agree: that is the correctly rounded x^y") <|
+         .ite (.eq (.bits64 (v# 1)) (.bits64 (v# 0))) (v# 1)
+          (.call (ps := [.f64, .f64]) (params := ["x", "y"]) slowName .cold slowBody
+            (.tcons (v# 4) (.tcons (v# 5) .tnil)))))
+      (.call (ps := [.f64, .f64]) (params := ["x", "y"]) slowName .cold slowBody
+        (.tcons (v# 4) (.tcons (v# 3) .tnil))))))
+    (.call (ps := [.f64, .f64]) (params := ["x", "y"]) slowName .cold slowBody
+      (.tcons (v# 1) (.tcons (v# 0) .tnil)))
 
 /-- What `pzFastIR` computes, around `slow`. -/
 def pzRun (L : L64Words) (T : List (BitVec 64)) (slow : Binary64 → Binary64 → Binary64)

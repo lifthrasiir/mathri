@@ -273,46 +273,58 @@ def inSlowName (nf : Bool) : String :=
 
 /-- Cold call to the full `hypot_in` fallback on `(x, y)`. -/
 def inSlowCall (nf : Bool) {Γ : List Ty} (x y : Exp Γ .f64) : Exp Γ (.tup [.f64, .f64]) :=
-  .call (ps := [.f64, .f64]) (inSlowName nf) .cold (hShellIRI (inKerIR nf)) (.tcons x (.tcons y .tnil))
+  .call (ps := [.f64, .f64]) (params := ["x", "y"]) (inSlowName nf) .cold (hShellIRI (inKerIR nf))
+    (.tcons x (.tcons y .tnil))
 
 /-- The tail of `inFastBody` after `[hi, lo, eps, tl, y0, e, th, r, Q, P, Y, X, c, ay, ax, y, x]`. -/
 def inFastTail (nf : Bool) :
     Exp [.f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64, .bool, .f64, .f64, .f64, .f64]
       (.tup [.f64, .f64]) :=
+  .note (.rem
+    "lo < hi: h = sqrt(X^2 + Y^2) rounded to nearest is not decided; use the full path.") <|
   .ite (.lt64 (v# 1) (v# 0))
     (inSlowCall nf (v# 16) (v# 15))
     -- δ: [δ, hi, lo, eps, tl, y0, e, th, r, Q, P, Y, X, c, ay, ax, y, x]
-    (.let_ (.add64 (.sub64 (v# 6) (v# 1)) (v# 3))
+    (.note (.rem
+       "Now c = lo is h rounded. delta approximates h - c; if |delta| > c * 2^-59") <|
+     .note (.rem
+       "its sign gives the side of h.") <|
+     .let_ "delta" (.add64 (.sub64 (v# 6) (v# 1)) (v# 3))
       (.ite (.lt64 (.mul64 (v# 2) (.f64 wTFast))
           (.ofBits64 (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))))
-        (.let_ (v# 2) (.let_ (.bits64 (v# 1)) endsIR))
+        (.let_ "" (v# 2) (.let_ "wd" (.bits64 (v# 1)) endsIR))
         (inSlowCall nf (v# 17) (v# 16))))
 
 /-- The inner kernel body of `inFastIR` in context `[Y, X, c, ay, ax, y, x]`. -/
 def inFastBody (nf : Bool) :
     Exp [.f64, .f64, .bool, .f64, .f64, .f64, .f64] (.tup [.f64, .f64]) :=
-  .let_ (.mul64 (v# 1) (v# 1))
-  (.let_ (.mul64 (v# 1) (v# 1))
-  (.let_ (.add64 (v# 1) (v# 0))
-  (.let_ (.sqrt64 (v# 0))
-  (.let_ (.add64 (.sub64 (v# 2) (.sub64 (v# 1) (v# 3)))
+  .note (.rem "Sum of squares X^2 + Y^2 = r + e: r = P + Q rounded, e its error.") <|
+  .let_ "P" (.mul64 (v# 1) (v# 1))
+  (.let_ "Q" (.mul64 (v# 1) (v# 1))
+  (.let_ "r" (.add64 (v# 1) (v# 0))
+  (.let_ "th" (.sqrt64 (v# 0))
+  (.let_ "e" (.add64 (.sub64 (v# 2) (.sub64 (v# 1) (v# 3)))
       (.add64 (sqErrIR nf (v# 5) (v# 3)) (sqErrIR nf (v# 4) (v# 2))))
-  (.let_ (rsqrt512IR (v# 2))
-  (.let_ (.mul64 (.sub64 (v# 1) (rhoIR nf (v# 2) (v# 3))) (v# 0))
-  (.let_ (.mul64 (v# 3) (.f64 wEpsF))
-  (.let_ (.add64 (v# 4) (.sub64 (v# 1) (v# 0)))
-  (.let_ (.add64 (v# 5) (.add64 (v# 2) (v# 1)))
+  (.note (.rem "\nsqrt(r + e) = th + tl without a division: y0 ~ 1/(2 sqrt(r)) from a table.") <|
+    .let_ "y0" (rsqrt512IR (v# 2))
+  (.let_ "tl" (.mul64 (.sub64 (v# 1) (rhoIR nf (v# 2) (v# 3))) (v# 0))
+  (.note (.rem "Error bound eps = th * 2^-61: lo and hi enclose h after rounding.") <|
+    .let_ "eps" (.mul64 (v# 3) (.f64 wEpsF))
+  (.let_ "lo" (.add64 (v# 4) (.sub64 (v# 1) (v# 0)))
+  (.let_ "hi" (.add64 (v# 5) (.add64 (v# 2) (v# 1)))
     (inFastTail nf))))))))))
 
 /-- The fast-path `hypot_in` IR. -/
 def inFastIR (nf : Bool) : Exp [.f64, .f64] (.tup [.f64, .f64]) :=
   -- [y, x]
-  .let_ (.ofBits64 (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64)))
-  (.let_ (.ofBits64 (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64)))
-  (.let_ (.lt64 (v# 1) (v# 0))
-  (.let_ (.ite (v# 0) (v# 1) (v# 2))
-  (.let_ (.ite (v# 1) (v# 3) (v# 2))
-    (.ite (.lt64 (v# 1) (.f64 w2p400))
+  .note (.rem "X = max(|x|, |y|), Y = min(|x|, |y|).") <|
+  .let_ "ax" (.ofBits64 (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64)))
+  (.let_ "ay" (.ofBits64 (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64)))
+  (.let_ "swap" (.lt64 (v# 1) (v# 0))
+  (.let_ "X" (.ite (v# 0) (v# 1) (v# 2))
+  (.let_ "Y" (.ite (v# 1) (v# 3) (v# 2))
+    (.note (.rem "\nFast path only for 2^-400 < Y <= X < 2^400 (false on a NaN or an infinity).") <|
+     .ite (.lt64 (v# 1) (.f64 w2p400))
       (.ite (.lt64 (.f64 w2m400) (v# 0))
         (inFastBody nf)
         (inSlowCall nf (v# 6) (v# 5)))

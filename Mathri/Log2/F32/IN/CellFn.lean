@@ -39,7 +39,10 @@ def l2InMF (body : BitVec 32 → Binary32 → Ends32) (x : Binary32) : Ends32 :=
 
 /-- The whole program around the body `body` (in the context `[ux, x]`), as `l2InMF`. -/
 def l2InMIR (body : Exp [.u32, .f32] (.tup [.f32, .f32])) : Exp [.f32] (.tup [.f32, .f32]) :=
-  .let_ (.bits (v# 0))
+  .note (.rem "[lo, hi] around log(x). x = 1 is exact, [+0,")
+    <| .note (.rem "+0]; x = +-0 gives -inf, +inf gives +inf,")
+    <| .note (.rem "x < 0 and NaN give NaN.")
+  <| .let_ "ux" (.bits (v# 0))
   (.ite (.ult (.isub (v# 0) (.word 1#32)) (.word 0x7f7fffff#32))
     (.ite (.eq (v# 0) (.word 0x3f800000#32)) (endsWIR 0#32 0#32) body)
     (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 1#32))

@@ -61,22 +61,29 @@ variable {Γ : List Ty}
 def a2KXIR (W : A64Words) (Th Tl : List (BitVec 64)) :
     Exp (.f64 :: .f64 :: Γ) (.tup [.f64, .f64]) :=
   -- [q0, A, B, …]
-  .let_ (.div64 (v# 0) (v# 1))
+  .let_ "q0" (.note (.rem "atan(A/B) as a double-double, from q0 = RN(A/B).")
+      (.div64 (v# 0) (v# 1)))
   (.ite (.ult (.bits64 (v# 0)) (.word 0x3f70200000000000#64))
     -- [ql, qh, q0, A, B, …]
-    (.unpack (a64DivSIR true (v# 1) (.f64 wZero64) (v# 2)) (a64KerIR W (v# 1) (v# 0)))
+    (.note (.rem "Below 2^-8*(1 + 2^-7): the core on the double-double A/B.") <|
+      .unpack (names := ["qh", "ql"]) (a64DivSIR true (v# 1) (.f64 wZero64) (v# 2))
+        (a64KerIR W (v# 1) (v# 0)))
     -- [tw, q0, A, B, …]
-    (.let_ (.and (.iadd (.bits64 (v# 0)) (.word 0x200000000000#64)) (.word 0xffffc00000000000#64))
+    (.note
+      (.rem "\nElse t = q0 rounded to 7 significant bits, atan(t) = Th[j] + Tl[j] from a table,") <|
+    .note (.rem "and z = (q - t)/(1 + q*t) for q = A/B.") <|
+    .let_ "tw" (.and (.iadd (.bits64 (v# 0)) (.word 0x200000000000#64))
+        (.word 0xffffc00000000000#64))
     -- [t, tw, q0, A, B, …]
-    (.let_ (.ofBits64 (v# 0))
+    (.let_ "t" (.ofBits64 (v# 0))
     -- [j, t, tw, q0, A, B, …]
-    (.let_ (.trunc (.shr (.isub (v# 1) (.word 0x3f70000000000000#64)) 46))
+    (.let_ "j" (.trunc (.shr (.isub (v# 1) (.word 0x3f70000000000000#64)) 46))
     -- [z, j, t, tw, q0, A, B, …]
-    (.let_ (.div64 (.fma64 (.neg64 (v# 5)) (v# 1) (v# 4)) (.fma64 (v# 4) (v# 1) (v# 5)))
+    (.let_ "z" (.div64 (.fma64 (.neg64 (v# 5)) (v# 1) (v# 4)) (.fma64 (v# 4) (v# 1) (v# 5)))
     -- [S, z, j, …]
-    (.let_ (.mul64 (v# 0) (v# 0))
-    (.tcons (.ofBits64 (.table Th (v# 2)))
-      (.tcons (.add64 (.ofBits64 (.table Tl (v# 2))) (.add64 (v# 1) (.mul64 (v# 1)
+    (.let_ "S" (.note (.rem "atan(z) ~ z + z^3*P(z^2)") (.mul64 (v# 0) (v# 0)))
+    (.tcons (.ofBits64 (.table "" Th (v# 2)))
+      (.tcons (.add64 (.ofBits64 (.table "" Tl (v# 2))) (.add64 (v# 1) (.mul64 (v# 1)
         (.mul64 (v# 0) (.add64 (.f64 W.wC3) (.mul64 (v# 0)
           (.add64 (.f64 W.wC5) (.mul64 (v# 0) (.f64 W.wC7))))))))) .tnil))))))))
 
@@ -85,19 +92,20 @@ end
 /-- The tail, on `[A, B, xpos, inv, …]`: the four combinations as variables, then selects. -/
 def a2TailXIR (W : A64Words) {Γ : List Ty} : Exp (Tail64Ctx Γ) .f64 :=
   -- [L, H, A, B, xpos, inv, …]
-  .unpack (a2KXIR W Mathri.Atan.F64.XData.Th Mathri.Atan.F64.XData.Tl)
+  .unpack (names := ["H", "L"]) (a2KXIR W Mathri.Atan.F64.XData.Th Mathri.Atan.F64.XData.Tl)
   -- [c1, L, H, …]
-  (.let_ (a64CombSubIR wPI2h wPI2l (a64PairIR (v# 1) (v# 0)))
+  (.let_ "c1" (.note (.rem "All of atan, pi/2 - it, pi/2 + it, pi - it; then select (no branch).")
+    (a64CombSubIR wPI2h wPI2l (a64PairIR (v# 1) (v# 0))))
   -- [c0, c1, L, H, …]
-  (.let_ (a64SumIR (a64PairIR (v# 2) (v# 1)))
+  (.let_ "c0" (a64SumIR (a64PairIR (v# 2) (v# 1)))
   -- [c2, c0, c1, L, H, …]
-  (.let_ (a64CombAddIR wPI2h wPI2l (a64PairIR (v# 3) (v# 2)))
+  (.let_ "c2" (a64CombAddIR wPI2h wPI2l (a64PairIR (v# 3) (v# 2)))
   -- [c3, c2, c0, c1, L, H, A, B, xpos, inv, …]
-  (.let_ (a64CombSubIR wPIh wPIl (a64PairIR (v# 4) (v# 3)))
+  (.let_ "c3" (a64CombSubIR wPIh wPIl (a64PairIR (v# 4) (v# 3)))
   -- [r23, c3, c2, c0, c1, L, H, A, B, xpos, inv, …]
-  (.let_ (.ite (v# 9) (v# 1) (v# 0))
+  (.let_ "r23" (.ite (v# 9) (v# 1) (v# 0))
   -- [r10, r23, c3, c2, c0, c1, L, H, A, B, xpos, inv, …]
-  (.let_ (.ite (v# 10) (v# 4) (v# 3))
+  (.let_ "r10" (.ite (v# 10) (v# 4) (v# 3))
   (.ite (v# 10) (v# 0) (v# 1))))))))
 
 /-! ## The program computes the model -/

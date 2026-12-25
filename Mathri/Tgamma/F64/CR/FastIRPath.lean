@@ -57,14 +57,18 @@ private theorem cell_idx (b : ℕ) :
   omega
 
 def crCellB (nf : Bool) : Exp [.f64] ddT :=
-  .let_ (.mul64 (.f64 0x4040000000000000) (v# 0)) <|
-  .let_ (.add64 (v# 0) (.f64 0x4338000000000000)) <|
-  .let_ (.sub64 (v# 0) (.f64 0x4338000000000000)) <|
+  .note (.rem "Gamma(1 + t), |t| <= 1/2, as a double-double: y = 32*t, k = round(y), cell k +") <|
+  .note (.rem "16,") <|
+  .note (.rem "evaluated at y - k.") <|
+  .let_ "y" (.mul64 (.f64 0x4040000000000000) (v# 0)) <|
+  .let_ "s" (.add64 (v# 0) (.f64 0x4338000000000000)) <|
+  .let_ "k" (.sub64 (v# 0) (.f64 0x4338000000000000)) <|
   cellIR nf "gam64_tgcell" (col tgC) 17 (.sub64 (v# 2) (v# 0)) (.iadd (.trunc (.bits64 (v# 1)))
       (.word 16#32))
 
 def crCellIR (nf : Bool) {Γ : List Ty} (t : Exp Γ .f64) : Exp Γ ddT :=
-  .call (ps := [.f64]) (nm nf "gam64_tg_cell") .hot (crCellB nf) (.tcons (t) (.tnil))
+  .call (ps := [.f64]) (params := ["t"])
+      (nm nf "gam64_tg_cell") .hot (crCellB nf) (.tcons (t) (.tnil))
 
 theorem crCellB_nofail (nf : Bool) : (crCellB nf).hasFail = false := by
   unfold crCellB
@@ -84,7 +88,7 @@ theorem crCellIR_eval (nf : Bool) {Γ : List Ty} (t : Exp Γ .f64) (pool : Nat �
   generalize t.evalP pool ρ = vt
   unfold crCellB tgFCell rnd52 Mathri.Tgamma.c52
   try dsimp only [List.reverseAux]
-  simp only [ev_let, ev_add, ev_sub, ev_mul, ev_var, get0, getS, ev_f64]
+  simp only [ev_let, ev_note, ev_add, ev_sub, ev_mul, ev_var, get0, getS, ev_f64]
   refine (cellIR_eval nf _ _ _ _ _ pool _ (row17 tgC ((((ExecFloat.Binary.toNatBits
     (fw 0x4040000000000000 * vt + fw 0x4338000000000000) % 2 ^ 52 : ℕ) : Int) - 2 ^ 51 + 16) %
       64).toNat) (by simp [row17]) (by norm_num) fun j hj => ?_).trans ?_
@@ -100,16 +104,19 @@ theorem crCellIR_eval (nf : Bool) {Γ : List Ty} (t : Exp Γ .f64) (pool : Nat �
   · simp only [ev_sub, ev_var, get0, getS]
 
 def crDivB (nf : Bool) : Exp [.f64, .f64, .f64, .f64] ddT :=
-  .let_ (.div64 (v# 3) (v# 1)) <|
-  .let_ (.mul64 (v# 0) (v# 2)) <|
-  .let_ (pdTPIR nf (v# 1) (v# 3) (v# 0)) <|
-  .let_ (.sub64 (.sub64 (v# 6) (v# 1)) (v# 0)) <|
-  .let_ (.sub64 (.add64 (v# 0) (v# 6)) (.mul64 (v# 3) (v# 4))) <|
+  .note (.rem "(nh + nl)/(dh + dl) as a double-double: q = nh/dh, then its residual divided by") <|
+  .note (.rem "dh.") <|
+  .let_ "q" (.div64 (v# 3) (v# 1)) <|
+  .let_ "p" (.mul64 (v# 0) (v# 2)) <|
+  .let_ "e" (pdTPIR nf (v# 1) (v# 3) (v# 0)) <|
+  .let_ "r" (.sub64 (.sub64 (v# 6) (v# 1)) (v# 0)) <|
+  .let_ "s" (.sub64 (.add64 (v# 0) (v# 6)) (.mul64 (v# 3) (v# 4))) <|
   .tcons ((v# 4)) (.tcons (.div64 (v# 0) (v# 6)) .tnil)
 
 def crDivIR (nf : Bool) {Γ : List Ty} (nh : Exp Γ .f64) (nl : Exp Γ .f64) (dh : Exp Γ .f64) (dl :
     Exp Γ .f64) : Exp Γ ddT :=
-  .call (ps := [.f64, .f64, .f64, .f64]) (nm nf "gam64_tg_div") .hot (crDivB nf) (.tcons (nh)
+  .call (ps := [.f64, .f64, .f64, .f64]) (params := ["nh", "nl", "dh", "dl"])
+      (nm nf "gam64_tg_div") .hot (crDivB nf) (.tcons (nh)
       (.tcons (nl) (.tcons (dh) (.tcons (dl) (.tnil)))))
 
 theorem crDivB_nofail (nf : Bool) : (crDivB nf).hasFail = false := by
@@ -138,7 +145,7 @@ theorem crDivIR_eval (nf : Bool) {Γ : List Ty} (nh : Exp Γ .f64) (nl : Exp Γ 
   try dsimp only [List.reverseAux]
   simp only [pdTPIR_eval, fw_def, pr, ev_var, get0, getS, ev_f64, ev_word, ev_neg, ev_add, ev_sub,
     ev_mul, ev_div, ev_bits, ev_ofBits, ev_and, ev_iadd, ev_isub, ev_shr, ev_shl, ev_trunc,
-    ev_table, ev_lt, ev_ult, ev_eq, ev_expect, ev_bconst, ev_ite, ev_let, ev_un2, ev_un3,
+    ev_table, ev_lt, ev_ult, ev_eq, ev_expect, ev_bconst, ev_ite, ev_let, ev_note, ev_un2, ev_un3,
     ev_tcons, ev_tnil, Prod.mk.eta]
 
 private theorem tab_len : Mathri.Exp2.F64.Data.W.T0h.length = 64 ∧
@@ -179,33 +186,40 @@ private theorem ie_word (b : ℕ) :
   omega
 
 def crExpB (nf : Bool) : Exp [.f64, .f64] expT :=
-  .let_ (.add64 (.mul64 (v# 1) (.f64 (fc.getD 5 0))) (.f64 0x4338000000000000)) <|
-  .let_ (.sub64 (v# 0) (.f64 0x4338000000000000)) <|
-  .let_ (pdMAIR nf (.neg64 (v# 0)) (.f64 (fc.getD 2 0)) (v# 3)) <|
-  .let_ (.mul64 (v# 1) (.f64 (fc.getD 3 0))) <|
-  .let_ (pdTPIR nf (v# 2) (.f64 (fc.getD 3 0)) (v# 0)) <|
-  .unpack (t2sIR (v# 2) (.neg64 (v# 1))) <|
-  .unpack (f2sIR (v# 1) (.add64 (v# 0) (.sub64 (.sub64 (v# 7) (v# 2)) (.mul64 (v# 5) (.f64
-      (fc.getD 4 0)))))) <|
-  .let_ (hornIR nf (v# 1) ((List.range 6).map fun k => .f64 (fc.getD (35 + k) 0))) <|
-  .let_ (.mul64 (v# 2) (v# 2)) <|
-  .let_ (pdTPIR nf (v# 3) (v# 3) (v# 0)) <|
-  .let_ (pdMAIR nf (v# 1) (v# 2) (.add64 (v# 3) (.add64 (.mul64 (v# 4) (v# 3)) (.mul64 (.f64
+  .note (.rem "exp(lh + ll) = 2^ie * (h + l): N = round(lh*4096/ln 2), ie = floor(N/4096), and") <|
+  .note (.rem "r = lh + ll - N*ln2/4096 in double-double (ln2/4096 split in three words).") <|
+  .let_ "tN" (.add64 (.mul64 (v# 1) (.f64 (fc.getD 5 0))) (.f64 0x4338000000000000)) <|
+  .let_ "N" (.sub64 (v# 0) (.f64 0x4338000000000000)) <|
+  .let_ "rh" (pdMAIR nf (.neg64 (v# 0)) (.f64 (fc.getD 2 0)) (v# 3)) <|
+  .let_ "pch" (.mul64 (v# 1) (.f64 (fc.getD 3 0))) <|
+  .let_ "pcl" (pdTPIR nf (v# 2) (.f64 (fc.getD 3 0)) (v# 0)) <|
+  .unpack (names := ["r0h", "r0l"]) (t2sIR (v# 2) (.neg64 (v# 1))) <|
+  .unpack (names := ["r", "rl"]) (f2sIR (v# 1)
+      (.add64 (v# 0) (.sub64 (.sub64 (v# 7) (v# 2)) (.mul64 (v# 5) (.f64 (fc.getD 4 0)))))) <|
+  .note (.rem "exp(r) = 1 + r + r^2 q(r), q(r) = 1/2 + r/6 + ... + r^5/5040.") <|
+  .let_ "q" (hornIR nf (v# 1) ((List.range 6).map fun k => .f64 (fc.getD (35 + k) 0))) <|
+  .let_ "r2h" (.mul64 (v# 2) (v# 2)) <|
+  .let_ "r2l" (pdTPIR nf (v# 3) (v# 3) (v# 0)) <|
+  .let_ "t" (pdMAIR nf (v# 1) (v# 2) (.add64 (v# 3) (.add64 (.mul64 (v# 4) (v# 3)) (.mul64 (.f64
       0x3fe0000000000000) (v# 0))))) <|
-  .unpack (f2sIR (.f64 0x3ff0000000000000) (v# 5)) <|
-  .unpack (ddAddDIR (v# 1) (v# 0) (v# 2)) <|
-  .let_ (.trunc (.and (.bits64 (v# 16)) (.word 0xfff#64))) <|
-  .let_ (.shr (v# 0) 6) <|
-  .let_ (.and (v# 1) (.word 63#32)) <|
-  .unpack (ddMulIR nf (.ofBits64 (.table Mathri.Exp2.F64.Data.W.T0h (v# 1))) (.ofBits64 (.table
-      Mathri.Exp2.F64.Data.W.T0l (v# 1))) (.ofBits64 (.table Mathri.Exp2.F64.Data.W.T1h (v# 0)))
-      (.ofBits64 (.table Mathri.Exp2.F64.Data.W.T1l (v# 0)))) <|
-  .unpack (ddMulIR nf (v# 1) (v# 0) (v# 6) (v# 5)) <|
+  .unpack (names := ["eh", "el"]) (f2sIR (.f64 0x3ff0000000000000) (v# 5)) <|
+  .unpack (names := ["erh", "erl"]) (ddAddDIR (v# 1) (v# 0) (v# 2)) <|
+  .note (.rem "j = N mod 4096; 2^(j/4096) is the product of two 64-entry table values.") <|
+  .let_ "j" (.trunc (.and (.bits64 (v# 16)) (.word 0xfff#64))) <|
+  .let_ "j1" (.shr (v# 0) 6) <|
+  .let_ "j0" (.and (v# 1) (.word 63#32)) <|
+  .unpack (names := ["th", "tl"]) (ddMulIR nf
+      (.ofBits64 (.table "" Mathri.Exp2.F64.Data.W.T0h (v# 1)))
+      (.ofBits64 (.table "" Mathri.Exp2.F64.Data.W.T0l (v# 1)))
+      (.ofBits64 (.table "" Mathri.Exp2.F64.Data.W.T1h (v# 0)))
+      (.ofBits64 (.table "" Mathri.Exp2.F64.Data.W.T1l (v# 0)))) <|
+  .unpack (names := ["h", "l"]) (ddMulIR nf (v# 1) (v# 0) (v# 6) (v# 5)) <|
   .tcons ((v# 1)) (.tcons ((v# 0)) (.tcons (.isub (.shr (.and (.bits64 (v# 23)) (.word
       0x000fffffffffffff#64)) 12) (.word 0x8000000000#64)) (.tnil)))
 
 def crExpIR (nf : Bool) {Γ : List Ty} (a : Exp Γ .f64) (b : Exp Γ .f64) : Exp Γ expT :=
-  .call (ps := [.f64, .f64]) (nm nf "gam64_tg_exp") .hot (crExpB nf) (.tcons (a) (.tcons (b)
+  .call (ps := [.f64, .f64]) (params := ["lh", "ll"])
+      (nm nf "gam64_tg_exp") .hot (crExpB nf) (.tcons (a) (.tcons (b)
       (.tnil)))
 
 theorem crExpB_nofail (nf : Bool) : (crExpB nf).hasFail = false := by
@@ -231,20 +245,24 @@ theorem crExpIR_eval (nf : Bool) {Γ : List Ty} (a : Exp Γ .f64) (b : Exp Γ .f
     pdTPIR_eval, pr, List.map_map, List.map_cons, List.map_nil, Function.comp_def, ev_var, get0,
       getS, ev_f64, ev_word, ev_neg, ev_add, ev_sub, ev_mul, ev_div, ev_bits, ev_ofBits, ev_and,
       ev_iadd, ev_isub, ev_shr, ev_shl, ev_trunc, ev_table, ev_lt, ev_ult, ev_eq, ev_expect,
-      ev_bconst, ev_ite, ev_let, ev_un2, ev_un3, ev_tcons, ev_tnil, Prod.mk.eta,
+      ev_bconst, ev_ite, ev_let, ev_note, ev_un2, ev_un3, ev_tcons, ev_tnil, Prod.mk.eta,
     tab_len.1, tab_len.2.1, tab_len.2.2.1, tab_len.2.2.2, idx0, idx1, ie_word]
 
 /-- `ddDivR`. -/
 def crDivRB (nf : Bool) : Exp [.f64, .f64, .f64, .f64] ddT :=
-  .let_ (.div64 (.f64 0x3ff0000000000000) (v# 1)) <|
-  .let_ (.mul64 (v# 4) (v# 0)) <|
-  .let_ (.mul64 (v# 0) (v# 3)) <|
-  .let_ (pdTPIR nf (v# 1) (v# 4) (v# 0)) <|
-  .let_ (.sub64 (.add64 (.sub64 (.sub64 (v# 7) (v# 1)) (v# 0)) (v# 6)) (.mul64 (v# 2) (v# 4))) <|
+  .note (.rem "Double-double quotient with one reciprocal r = 1/dh: q = nh*r, then its residual") <|
+  .note (.rem "times r. r depends on the divisor alone.") <|
+  .let_ "r" (.div64 (.f64 0x3ff0000000000000) (v# 1)) <|
+  .let_ "q" (.mul64 (v# 4) (v# 0)) <|
+  .let_ "p" (.mul64 (v# 0) (v# 3)) <|
+  .let_ "e" (pdTPIR nf (v# 1) (v# 4) (v# 0)) <|
+  .let_ "s" (.sub64 (.add64 (.sub64 (.sub64 (v# 7) (v# 1)) (v# 0)) (v# 6))
+    (.mul64 (v# 2) (v# 4))) <|
   .tcons (v# 3) (.tcons (.mul64 (v# 0) (v# 4)) .tnil)
 
 def crDivRIR (nf : Bool) {Γ : List Ty} (nh nl dh dl : Exp Γ .f64) : Exp Γ ddT :=
-  .call (ps := [.f64, .f64, .f64, .f64]) (nm nf "gam64_tg_divr") .hot (crDivRB nf) (.tcons (nh)
+  .call (ps := [.f64, .f64, .f64, .f64]) (params := ["nh", "nl", "dh", "dl"])
+      (nm nf "gam64_tg_divr") .hot (crDivRB nf) (.tcons (nh)
       (.tcons (nl) (.tcons (dh) (.tcons (dl) (.tnil)))))
 
 theorem crDivRB_nofail (nf : Bool) : (crDivRB nf).hasFail = false := by
@@ -269,7 +287,7 @@ theorem crDivRIR_eval (nf : Bool) {Γ : List Ty} (nh nl dh dl : Exp Γ .f64)
   try dsimp only [List.reverseAux]
   simp only [pdTPIR_eval, fw_def, pr, ev_var, get0, getS, ev_f64, ev_word, ev_neg, ev_add, ev_sub,
     ev_mul, ev_div, ev_bits, ev_ofBits, ev_and, ev_iadd, ev_isub, ev_shr, ev_shl, ev_trunc,
-    ev_table, ev_lt, ev_ult, ev_eq, ev_expect, ev_bconst, ev_ite, ev_let, ev_un2, ev_un3,
+    ev_table, ev_lt, ev_ult, ev_eq, ev_expect, ev_bconst, ev_ite, ev_let, ev_note, ev_un2, ev_un3,
     ev_tcons, ev_tnil, Prod.mk.eta]
 
 /-- The slot `k` of `tgFac` for `n ≥ 1`, context `[l, h, l0, h0, r, x]`. -/
@@ -296,10 +314,12 @@ private theorem slotN_eval (pool : Nat → Binary32) (r x : Binary64) (k : ℕ) 
   rfl
 
 def crChainPB (nf : Bool) : Exp [.f64, .f64, .f64, .f64] ddT :=
+  .note (.rem "Multiply h + l by the factors x - k, k = 1 .. 8, that are in range for n = r.") <|
   chainIR nf crSlotPIR (.tcons (v# 1) (.tcons (v# 0) .tnil)) (List.range 8)
 
 def crChainPIR (nf : Bool) {Γ : List Ty} (x r h l : Exp Γ .f64) : Exp Γ ddT :=
-  .call (ps := [.f64, .f64, .f64, .f64]) (nm nf "gam64_tg_chainp") .hot (crChainPB nf) (.tcons (x)
+  .call (ps := [.f64, .f64, .f64, .f64]) (params := ["x", "r", "h", "l"])
+      (nm nf "gam64_tg_chainp") .hot (crChainPB nf) (.tcons (x)
       (.tcons (r) (.tcons (h) (.tcons (l) (.tnil)))))
 
 theorem crChainPIR_nofail (nf : Bool) {Γ : List Ty} (x r h l : Exp Γ .f64) :
@@ -310,10 +330,12 @@ theorem crChainPIR_nofail (nf : Bool) {Γ : List Ty} (x r h l : Exp Γ .f64) :
   simp [crChainPIR, Exp.hasFail, b, Bool.or_assoc]
 
 def crChainNB (nf : Bool) : Exp [.f64, .f64] ddT :=
+  .note (.rem "The product of t = x - r and the factors x + k in range for n = r <= -2.") <|
   chainIR nf crSlotNIR (.tcons (.sub64 (v# 1) (v# 0)) (.tcons (.f64 0) .tnil)) (List.range 8)
 
 def crChainNIR (nf : Bool) {Γ : List Ty} (x r : Exp Γ .f64) : Exp Γ ddT :=
-  .call (ps := [.f64, .f64]) (nm nf "gam64_tg_chainn") .hot (crChainNB nf) (.tcons (x) (.tcons (r)
+  .call (ps := [.f64, .f64]) (params := ["x", "r"])
+      (nm nf "gam64_tg_chainn") .hot (crChainNB nf) (.tcons (x) (.tcons (r)
       (.tnil)))
 
 theorem crChainNIR_nofail (nf : Bool) {Γ : List Ty} (x r : Exp Γ .f64) :
@@ -348,18 +370,22 @@ theorem crChainNIR_eval (nf : Bool) {Γ : List Ty} (x r : Exp Γ .f64) (pool : N
     (by simp only [ev_tcons, ev_tnil, ev_sub, ev_var, get0, getS, ev_f64, pr])
 
 def crMidB (nf : Bool) : Exp [.f64] ddT :=
-  .let_ (.add64 (v# 0) (.f64 0x4338000000000000)) <|
-  .let_ (.sub64 (v# 0) (.f64 0x4338000000000000)) <|
-  .let_ (.sub64 (v# 2) (v# 0)) <|
-  .unpack (crCellIR nf (v# 0)) <|
+  .note (.rem "|x| < 8.5: n = round(x), t = x - n, G = Gamma(1 + t); recurrence factors from x") <|
+  .note (.rem "to t.") <|
+  .let_ "s" (.add64 (v# 0) (.f64 0x4338000000000000)) <|
+  .let_ "n" (.sub64 (v# 0) (.f64 0x4338000000000000)) <|
+  .let_ "t" (.sub64 (v# 2) (v# 0)) <|
+  .unpack (names := ["gh", "gl"]) (crCellIR nf (v# 0)) <|
+  .note (.rem "n = 1: G is the result. n = 2: one factor. Larger n: G times a chain of 8 slots.") <|
   .ite (.lt64 (.f64 0x3fe0000000000000) (v# 3))
     (.ite (.lt64 (.f64 (facPA.getD 1 0)) (v# 3))
-      (.unpack (crChainPIR nf (v# 5) (v# 3) (.f64 wOne64) (.f64 0)) <|
+      (.unpack (names := ["ph", "pl"]) (crChainPIR nf (v# 5) (v# 3) (.f64 wOne64) (.f64 0)) <|
         ddMulIR nf (v# 3) (v# 2) (v# 1) (v# 0))
       (.ite (.lt64 (.f64 (facPA.getD 0 0)) (v# 3))
         (ddMDIR nf (v# 1) (v# 0) (.sub64 (v# 5) (.f64 (facPC.getD 0 0))))
         (.tcons (v# 1) (.tcons (v# 0) .tnil))))
-    (.unpack (.ite (.lt64 (v# 3) (.f64 (facNA.getD 1 0)))
+    (.note (.rem "n <= 0: divide G by D, the product of x, x + 1, ..., in double-double.") <|
+     .unpack (names := ["dh", "dl"]) (.ite (.lt64 (v# 3) (.f64 (facNA.getD 1 0)))
         (crChainNIR nf (v# 5) (v# 3))
         (.ite (.lt64 (v# 3) (.f64 (facNA.getD 0 0)))
           (ddMDIR nf (v# 2) (.f64 0) (v# 5))
@@ -367,7 +393,8 @@ def crMidB (nf : Bool) : Exp [.f64] ddT :=
     crDivRIR nf (v# 3) (v# 2) (v# 1) (v# 0))
 
 def crMidIR (nf : Bool) {Γ : List Ty} (x : Exp Γ .f64) : Exp Γ ddT :=
-  .call (ps := [.f64]) (nm nf "gam64_tg_mid") .dontCare (crMidB nf) (.tcons (x) (.tnil))
+  .call (ps := [.f64]) (params := ["x"])
+      (nm nf "gam64_tg_mid") .dontCare (crMidB nf) (.tcons (x) (.tnil))
 
 theorem crMidB_nofail (nf : Bool) : (crMidB nf).hasFail = false := by
   unfold crMidB
@@ -390,19 +417,21 @@ theorem crMidIR_eval (nf : Bool) {Γ : List Ty} (x : Exp Γ .f64) (pool : Nat �
   unfold crMidB tgFastMid rnd52 Mathri.Tgamma.c52
   try dsimp only [List.reverseAux]
   have h05 : (f64w wHalf64 : Binary64) = fw 0x3fe0000000000000 := rfl
-  simp only [ev_let, ev_un2, ev_ite, ev_lt, ev_add, ev_sub, ev_var, get0, getS, ev_f64,
+  simp only [ev_let, ev_note, ev_un2, ev_ite, ev_lt, ev_add, ev_sub, ev_var, get0, getS, ev_f64,
     crCellIR_eval, pr, h05, fw_def, decide_eq_true_eq]
   split_ifs <;> simp only [crChainPIR_eval, crChainNIR_eval, crDivRIR_eval, ddMulIR_eval,
     ddMDIR_eval, ev_un2, ev_ite, ev_lt, ev_sub, ev_var, get0, getS, ev_f64, ev_tcons, ev_tnil,
     pr, h05, fw_def, decide_eq_true_eq, Prod.mk.eta, *, ↓reduceIte]
 
 def crStirB (nf : Bool) : Exp [.f64] expT :=
-  .unpack (lnDDIR nf (v# 0) (.f64 0)) <|
-  .unpack (lgfStirIR nf (v# 2) (v# 1) (v# 0)) <|
+  .note (.rem "x >= 8.5: Gamma(x) = exp(Stirling's series for log Gamma(x)).") <|
+  .unpack (names := ["lh", "ll"]) (lnDDIR nf (v# 0) (.f64 0)) <|
+  .unpack (names := ["sh", "sl"]) (lgfStirIR nf (v# 2) (v# 1) (v# 0)) <|
   crExpIR nf (v# 1) (v# 0)
 
 def crStirIR (nf : Bool) {Γ : List Ty} (x : Exp Γ .f64) : Exp Γ expT :=
-  .call (ps := [.f64]) (nm nf "gam64_tg_stir") .dontCare (crStirB nf) (.tcons (x) (.tnil))
+  .call (ps := [.f64]) (params := ["x"])
+      (nm nf "gam64_tg_stir") .dontCare (crStirB nf) (.tcons (x) (.tnil))
 
 theorem crStirB_nofail (nf : Bool) : (crStirB nf).hasFail = false := by
   unfold crStirB
@@ -427,27 +456,32 @@ theorem crStirIR_eval (nf : Bool) {Γ : List Ty} (x : Exp Γ .f64) (pool : Nat �
   simp only [lnDDIR_eval, lgfStirIR_eval, crExpIR_eval, fw_def, pr, ev_var, get0, getS, ev_f64,
     ev_word, ev_neg, ev_add, ev_sub, ev_mul, ev_div, ev_bits, ev_ofBits, ev_and, ev_iadd, ev_isub,
     ev_shr, ev_shl, ev_trunc, ev_table, ev_lt, ev_ult, ev_eq, ev_expect, ev_bconst, ev_ite,
-    ev_let, ev_un2, ev_un3, ev_tcons, ev_tnil, Prod.mk.eta]
+    ev_let, ev_note, ev_un2, ev_un3, ev_tcons, ev_tnil, Prod.mk.eta]
 
 def crReflB (nf : Bool) : Exp [.f64] expT :=
-  .let_ (.add64 (v# 0) (.f64 0x4338000000000000)) <|
-  .let_ (.sub64 (v# 0) (.f64 0x4338000000000000)) <|
-  .let_ (.sub64 (v# 2) (v# 0)) <|
-  .let_ (.neg64 (v# 3)) <|
-  .let_ (absD (v# 1)) <|
-  .unpack (crCellIR nf (v# 2)) <|
-  .unpack (crCellIR nf (.neg64 (v# 4))) <|
-  .unpack (ddMulIR nf (v# 3) (v# 2) (v# 1) (v# 0)) <|
-  .let_ (.mul64 (v# 6) (v# 7)) <|
-  .unpack (crDivIR nf (v# 2) (v# 1) (v# 0) (pdTPIR nf (v# 7) (v# 8) (v# 0))) <|
-  .unpack (lnDDIR nf (v# 1) (v# 0)) <|
-  .unpack (lnDDIR nf (v# 12) (.f64 0)) <|
-  .unpack (lgfStirIR nf (v# 14) (v# 1) (v# 0)) <|
-  .unpack (ddAddIR (v# 5) (v# 4) (.neg64 (v# 1)) (.neg64 (v# 0))) <|
+  .note (.rem "Reflection for x <= -8.5: with y = -x, t = x - round(x), at = |t|:") <|
+  .note (.rem "|Gamma(x)| = Gamma(1+t) Gamma(1-t) / (at * y * Gamma(y)).") <|
+  .let_ "s" (.add64 (v# 0) (.f64 0x4338000000000000)) <|
+  .let_ "n" (.sub64 (v# 0) (.f64 0x4338000000000000)) <|
+  .let_ "t" (.sub64 (v# 2) (v# 0)) <|
+  .let_ "y" (.neg64 (v# 3)) <|
+  .let_ "at" (absD (v# 1)) <|
+  .unpack (names := ["gph", "gpl"]) (crCellIR nf (v# 2)) <|
+  .unpack (names := ["gmh", "gml"]) (crCellIR nf (.neg64 (v# 4))) <|
+  .unpack (names := ["q0h", "q0l"]) (ddMulIR nf (v# 3) (v# 2) (v# 1) (v# 0)) <|
+  .note (.rem "Q = Gamma(1+t) Gamma(1-t) / (at * y); result exp(log Q - log Gamma(y)).") <|
+  .let_ "aty" (.mul64 (v# 6) (v# 7)) <|
+  .unpack (names := ["qh", "ql"])
+    (crDivIR nf (v# 2) (v# 1) (v# 0) (pdTPIR nf (v# 7) (v# 8) (v# 0))) <|
+  .unpack (names := ["lqh", "lql"]) (lnDDIR nf (v# 1) (v# 0)) <|
+  .unpack (names := ["lyh", "lyl"]) (lnDDIR nf (v# 12) (.f64 0)) <|
+  .unpack (names := ["sh", "sl"]) (lgfStirIR nf (v# 14) (v# 1) (v# 0)) <|
+  .unpack (names := ["eh", "el"]) (ddAddIR (v# 5) (v# 4) (.neg64 (v# 1)) (.neg64 (v# 0))) <|
   crExpIR nf (v# 1) (v# 0)
 
 def crReflIR (nf : Bool) {Γ : List Ty} (x : Exp Γ .f64) : Exp Γ expT :=
-  .call (ps := [.f64]) (nm nf "gam64_tg_refl") .dontCare (crReflB nf) (.tcons (x) (.tnil))
+  .call (ps := [.f64]) (params := ["x"])
+      (nm nf "gam64_tg_refl") .dontCare (crReflB nf) (.tcons (x) (.tnil))
 
 theorem crReflB_nofail (nf : Bool) : (crReflB nf).hasFail = false := by
   unfold crReflB
@@ -472,7 +506,7 @@ theorem crReflIR_eval (nf : Bool) {Γ : List Ty} (x : Exp Γ .f64) (pool : Nat �
   simp only [crCellIR_eval, ddMulIR_eval, crDivIR_eval, lnDDIR_eval, lgfStirIR_eval, ddAddIR_eval,
     crExpIR_eval, pdTPIR_eval, absD_eval, pr, ddNeg, ev_var, get0, getS, ev_f64, ev_word, ev_neg,
       ev_add, ev_sub, ev_mul, ev_div, ev_bits, ev_ofBits, ev_and, ev_iadd, ev_isub, ev_shr,
-      ev_shl, ev_trunc, ev_table, ev_lt, ev_ult, ev_eq, ev_expect, ev_bconst, ev_ite, ev_let,
+      ev_shl, ev_trunc, ev_table, ev_lt, ev_ult, ev_eq, ev_expect, ev_bconst, ev_ite, ev_let, ev_note,
       ev_un2, ev_un3, ev_tcons, ev_tnil, Prod.mk.eta]
 
 end Mathri.Tgamma

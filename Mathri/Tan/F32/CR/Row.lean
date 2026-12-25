@@ -17,10 +17,10 @@ public import Mathri.Tan.F32.CR.RowData
 public import Mathri.F64.Ops
 import Mathri.F64.Exact
 import Mathri.F64.Bits
-import Mathri.Sin.F32.CR.RowEnt
-import Mathri.Sin.F32.CR.RowKernel
+public import Mathri.Sin.F32.CR.RowEnt
+public import Mathri.Sin.F32.CR.RowKernel
 import Mathri.Sin.F32.CR.Table
-import Mathri.Tan.F32.CR.RowKernel
+public import Mathri.Tan.F32.CR.RowKernel
 
 @[expose] public section
 
@@ -49,17 +49,19 @@ def ktan (i4 : BitVec 32) (r : Binary64) : Binary64 :=
 
 /-- The entry `i` past `a`. -/
 def ctIR {Γ : List Ty} (a : Exp Γ .u32) (i : BitVec 32) : Exp Γ .f64 :=
-  .ofBits64 (.table TT (.iadd a (.word i)))
+  .ofBits64 (.table "" TT (.iadd a (.word i)))
 
 /-- The kernel, with the row's first entry at variable 0 and `r` at variable 1. -/
 def ktanIR {Γ : List Ty} : Exp (.u32 :: .f64 :: Γ) .f64 :=
-  .let_ (.mul64 (v# 1) (v# 1))
-  (.let_ (.fma64 (ctIR (v# 1) 1#32) (v# 2) (ctIR (v# 1) 0#32))
-  (.let_ (.fma64 (ctIR (v# 2) 3#32) (v# 3) (ctIR (v# 2) 2#32))
-  (.let_ (.fma64 (ctIR (v# 3) 257#32) (v# 4) (ctIR (v# 3) 256#32))
-  (.let_ (.fma64 (ctIR (v# 4) 259#32) (v# 5) (ctIR (v# 4) 258#32))
-  (.let_ (.fma64 (v# 2) (v# 4) (v# 3))
-  (.let_ (.fma64 (v# 1) (v# 5) (v# 2))
+  .note (.rem "tan(pi*(j/128 + r)) = num/den: the sine of rows j and j + 64 (the cosine) as") <|
+  .note (.rem "cubics c0 + c1*r + c2*r^2 + c3*r^3. One division, no octant or sign handling.") <|
+  .let_ "r2" (.mul64 (v# 1) (v# 1))
+  (.let_ "n01" (.fma64 (ctIR (v# 1) 1#32) (v# 2) (ctIR (v# 1) 0#32))
+  (.let_ "n23" (.fma64 (ctIR (v# 2) 3#32) (v# 3) (ctIR (v# 2) 2#32))
+  (.let_ "d01" (.fma64 (ctIR (v# 3) 257#32) (v# 4) (ctIR (v# 3) 256#32))
+  (.let_ "d23" (.fma64 (ctIR (v# 4) 259#32) (v# 5) (ctIR (v# 4) 258#32))
+  (.let_ "num" (.fma64 (v# 2) (v# 4) (v# 3))
+  (.let_ "den" (.fma64 (v# 1) (v# 5) (v# 2))
     (.div64 (v# 1) (v# 0))))))))
 
 theorem ktanIR_eval {Γ : List Ty} (pool : Nat → Binary32) (i4 : BitVec 32) (r : Binary64)
@@ -103,7 +105,7 @@ private theorem coef_eq (S C : ℝ) {i : ℕ} (hi : i < 4) :
   interval_cases i <;> simp [coef, fac, dR, bR]
 
 /-- **The table**: every coefficient, and the least nonzero `|sin(πj/128)|`. -/
-private theorem row_spec {j : ℕ} (hj : j < 192) :
+theorem row_spec {j : ℕ} (hj : j < 192) :
     (Real.sin (Real.pi * (j / 128)) = 0 ∨ 0.02453 ≤ |Real.sin (Real.pi * (j / 128))|) ∧
     ∀ i < 4, Fin64 (ExecFloat.Binary.ofNatBits (TT.getD (4 * j + i) 0).toNat : Binary64) ∧
       |val (ExecFloat.Binary.ofNatBits (TT.getD (4 * j + i) 0).toNat : Binary64) -
@@ -149,13 +151,13 @@ private theorem row_spec {j : ℕ} (hj : j < 192) :
 
 /-! ## The kernel -/
 
-private theorem ct_eq {i4 i : BitVec 32} {j k n : ℕ} (hi4 : i4.toNat = 4 * j) (hi : i.toNat = n)
+theorem ct_eq {i4 i : BitVec 32} {j k n : ℕ} (hi4 : i4.toNat = 4 * j) (hi : i.toNat = n)
     (hn : 4 * j + n = k) (hk : k < 1024) :
     ct i4 i = ExecFloat.Binary.ofNatBits (TT.getD k 0).toNat := by
   rw [ct, tt_len, BitVec.toNat_add, hi4, hi, hn, Nat.mod_eq_of_lt (by omega : k < 2 ^ 32),
     Nat.mod_eq_of_lt hk]
 
-private theorem coef_le (x : ℝ) {i : ℕ} (hi : i < 4) : |coef (Real.sin x) (Real.cos x) i| ≤ 4 := by
+theorem coef_le (x : ℝ) {i : ℕ} (hi : i < 4) : |coef (Real.sin x) (Real.cos x) i| ≤ 4 := by
   have h1 := Real.abs_sin_le_one x
   have h2 := Real.abs_cos_le_one x
   have key : ∀ {a b : ℝ}, |a| ≤ 4 → |b| ≤ 1 → |a * b| ≤ 4 := fun ha hb => by

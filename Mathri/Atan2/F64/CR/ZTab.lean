@@ -1,12 +1,14 @@
 /-
 The check of the rows of the two-stage binary64 `atan2`: rows of four words, `t`, `Th`, `Tl` and `0`.
-For `j < 225`, `t` is `2^(-j/32)` rounded (`t^32·2^j` within `2^-47` of `1`) and `Th + Tl` is within
-`2^-100·arctan t` of `arctan t`, against FloatLib's enclosure; from row 225 on the words are `0`. All in
-rational arithmetic, for the kernel (`z2Slot`, `z2Row_of`).
+For `j < 225`, `t` is `2^(-j/32)` rounded to a multiple of `2^-24` (`t^32·2^j` within `2^-13` of `1`;
+products by `t` are exact on split operands) and `Th + Tl` is within `2^-100·arctan t` of `arctan t`,
+against FloatLib's enclosure; from row 225 on the words are `0`. All in rational arithmetic, for the
+kernel (`z2Slot`, `z2Row_of`).
 -/
 module
 
 public import Mathri.Atan.F64.CR.FastTable
+public import Mathri.Atan2.Grid24
 import Mathri.Atan.F64.XTab
 
 @[expose] public section
@@ -22,8 +24,8 @@ def Z2Row (T : List (BitVec 64)) (κ : ℝ) (j : ℕ) : Prop :=
   Fin64 (d64 (T.getD (4 * j) 0).toNat) ∧ Fin64 (d64 (T.getD (4 * j + 1) 0).toNat) ∧
     Fin64 (d64 (T.getD (4 * j + 2) 0).toNat) ∧
     ∃ t h l : ℝ, val (d64 (T.getD (4 * j) 0).toNat) = t ∧ val (d64 (T.getD (4 * j + 1) 0).toNat) = h ∧
-      val (d64 (T.getD (4 * j + 2) 0).toNat) = l ∧
-      ((j < 225 ∧ 0 < t ∧ t ≤ 1 ∧ 1 - 1 / 2 ^ 47 ≤ t ^ 32 * 2 ^ j ∧ t ^ 32 * 2 ^ j ≤ 1 + 1 / 2 ^ 47 ∧
+      val (d64 (T.getD (4 * j + 2) 0).toNat) = l ∧ Mathri.NoFma.IsMul (-24) t ∧
+      ((j < 225 ∧ 0 < t ∧ t ≤ 1 ∧ 1 - 1 / 2 ^ 13 ≤ t ^ 32 * 2 ^ j ∧ t ^ 32 * 2 ^ j ≤ 1 + 1 / 2 ^ 13 ∧
           0 < h ∧ |l| ≤ h / 2 ^ 52 ∧ |h + l - κ * Real.arctan t| ≤ Real.arctan t / 2 ^ 99) ∨
         (225 ≤ j ∧ t = 0 ∧ h = 0 ∧ l = 0))
 
@@ -34,9 +36,10 @@ def z2Slot (d j : ℕ) (wt wh wl : BitVec 64) : Bool :=
     ExecFloat.Binary.toRat? (ExecFloat.Binary.ofNatBits wl.toNat : Binary64) with
   | some t, some h, some l =>
     let E := FloatLib.Numerics.Enclosure.atan t d
-    decide (0 < t) && decide (t ≤ 1) && decide (1 - 1 / 2 ^ 47 ≤ t ^ 32 * 2 ^ j) &&
-      decide (t ^ 32 * 2 ^ j ≤ 1 + 1 / 2 ^ 47) && decide (0 < h) && decide (|l| ≤ h / 2 ^ 52) &&
-      decide (|h + l - E.lo| ≤ E.lo / 2 ^ 100) && decide (|h + l - E.hi| ≤ E.lo / 2 ^ 100)
+    decide (0 < t) && decide (t ≤ 1) && decide (1 - 1 / 2 ^ 13 ≤ t ^ 32 * 2 ^ j) &&
+      decide (t ^ 32 * 2 ^ j ≤ 1 + 1 / 2 ^ 13) && decide (0 < h) && decide (|l| ≤ h / 2 ^ 52) &&
+      decide (|h + l - E.lo| ≤ E.lo / 2 ^ 100) && decide (|h + l - E.hi| ≤ E.lo / 2 ^ 100) &&
+      grid24 t
   | _, _, _ => false
 
 /-- The checks of rows `s, …, s + n - 1`. -/
@@ -79,11 +82,11 @@ theorem z2Row_of {T : List (BitVec 64)} {d j : ℕ} (hj : j < 225)
   | some l =>
   rw [ha, hb, hc] at hS
   simp only [Bool.and_eq_true, decide_eq_true_eq] at hS
-  obtain ⟨⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩, h7⟩, h8⟩ := hS
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩, h7⟩, h8⟩, h9⟩ := hS
   obtain ⟨ft, vt⟩ := of_toRat? ha
   obtain ⟨fh, vh⟩ := of_toRat? hb
   obtain ⟨fl, vl⟩ := of_toRat? hc
-  refine ⟨ft, fh, fl, t, h, l, vt, vh, vl, Or.inl ⟨hj, by exact_mod_cast h1, by exact_mod_cast h2,
+  refine ⟨ft, fh, fl, t, h, l, vt, vh, vl, grid24_spec h9, Or.inl ⟨hj, by exact_mod_cast h1, by exact_mod_cast h2,
     by have := (Rat.cast_le (K := ℝ)).2 h3; push_cast at this; exact this,
     by have := (Rat.cast_le (K := ℝ)).2 h4; push_cast at this; exact this, by exact_mod_cast h5, by exact_mod_cast h6, ?_⟩⟩
   obtain ⟨c1, c2⟩ := FloatLib.Numerics.Enclosure.contains_atan t d
@@ -105,6 +108,6 @@ theorem z2Row_zero {T : List (BitVec 64)} {κ : ℝ} {j : ℕ} (hj : 225 ≤ j)
   rw [Rat.cast_zero] at v
   unfold Z2Row
   rw [h0, h1, h2]
-  exact ⟨f, f, f, 0, 0, 0, v, v, v, Or.inr ⟨hj, rfl, rfl, rfl⟩⟩
+  exact ⟨f, f, f, 0, 0, 0, v, v, v, ⟨0, by simp⟩, Or.inr ⟨hj, rfl, rfl, rfl⟩⟩
 
 end Mathri.Atan2

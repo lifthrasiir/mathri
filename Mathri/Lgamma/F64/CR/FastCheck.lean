@@ -116,7 +116,7 @@ def cc (k : ℕ) : ℚ := (16 + k) / 32
 /-- `log Γ(c)`, midpoint and radius. -/
 def lg0 (c : ℚ) (a : CellP) : ℚ × ℚ := imid a.K (Enclosure.lgamma c a.p)
 
-private theorem lg0_spec {c : ℚ} (hc : 0 < c) (a : CellP) :
+theorem lg0_spec {c : ℚ} (hc : 0 < c) (a : CellP) :
     |Real.log (Real.Gamma c) - (lg0 c a).1| ≤ (lg0 c a).2 := by
   have hpole : ∀ m : ℕ, c ≠ -(m : ℚ) := fun m e => by
     have : (0 : ℚ) ≤ m := Nat.cast_nonneg m; linarith only [this, e, hc]
@@ -130,7 +130,7 @@ private theorem lg0_spec {c : ℚ} (hc : 0 < c) (a : CellP) :
 def fcLgT (c : ℚ) (a : CellP) : TMod :=
   if h : 0 < c then lgTMK a.B c (1 / 64) h a.N a.n a.K else ⟨[], 0⟩
 
-private theorem lgT_spec {c : ℚ} (hc : (1 : ℚ) / 64 < c) (a : CellP) :
+theorem lgT_spec {c : ℚ} (hc : (1 : ℚ) / 64 < c) (a : CellP) :
     TM (1 / 64) (fun h => Real.log (Real.Gamma (c + h)) - Real.log (Real.Gamma c)) (fcLgT c a) := by
   have h0 : 0 < c := lt_trans (by norm_num) hc
   unfold fcLgT; rw [dite_eq_left h0]
@@ -146,7 +146,7 @@ def expOK (i : ℚ × ℚ) (T : TMod) (a : CellP) : Bool :=
   decide (0 < a.M) && decide (0 < a.M0) && decide (pabs [i.1] (1 / 64) + i.2 ≤ 1) &&
     decide (pabs T.p (1 / 64) + T.e ≤ 1)
 
-private theorem tgE_spec {c : ℚ} (hc : (1 : ℚ) / 64 < c) (a : CellP)
+theorem tgE_spec {c : ℚ} (hc : (1 : ℚ) / 64 < c) (a : CellP)
     (he : expOK (lg0 c a) (fcLgT c a) a = true) :
     TM (1 / 64) (fun h => Real.Gamma (c + h)) (tgE (lg0 c a) (fcLgT c a) a) := by
   have h0 : 0 < c := lt_trans (by norm_num) hc

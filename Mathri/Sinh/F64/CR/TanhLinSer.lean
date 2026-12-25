@@ -26,10 +26,10 @@ set_option exponentiation.threshold 2000
 def gThHor (c : ℕ × ℕ × ℕ) (u : List ℕ) (f : ℕ → ℕ) : ℕ → ℕ → Gen (List ℕ)
   | _, 0 => constLimbs 0 6
   | k, m + 1 => do
-      let h ← gThHor c u f (k + 1) m
-      let p ← gMulShr c u h 5 30 6
-      let a ← constLimbs (thCRc (f k)) 6
-      let t ← gAdd c a p
+      let h ⇐ gThHor c u f (k + 1) m
+      let p ⇐ gMulShr c u h 5 30 6
+      let a ⇐ constLimbs (thCRc (f k)) 6
+      let t ⇐ gAdd c a p
       return t.take 6
 
 private theorem gThHor_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {u : List ℕ} {U : ℕ} (hU : U * 64 ≤ aF)
@@ -65,14 +65,18 @@ private theorem gThHor_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {u : Lis
 
 /-- The series, from the word `xb` of `w`: the 7 limbs of `X1` and of `Y1`. -/
 def gThSer (c : ℕ × ℕ × ℕ) (xb : ℕ) : Gen (List ℕ × List ℕ) := do
-  let d ← gDec c xb
-  let A ← gA c d.2.1 d.2.2.2.1
-  let U ← gMulShr c A A 5 30 6
-  let Hc ← gThHor c U (fun k => 2 * k) 0 11
-  let Hs ← gThHor c U (fun k => 2 * k + 1) 0 11
-  let c128 ← Gen.emit (.const (ow 128))
-  let X1 ← mulLimbs c.1 [c128] Hc
-  let Y1 ← gMulShr c A Hs 5 23 7
+  let d ⇐ Gen.noted
+    "tanh a for a < 1/8 by series, in fixed point (190 fraction bits): A = a, U = a^2"
+    (gDec c xb)
+  let A ⇐ gA c d.2.1 d.2.2.2.1
+  let U ⇐ gMulShr c A A 5 30 6
+  let Hc ⇐ Gen.noted "Hc = cosh series, Hs = sinh a / a series, 11 terms each in U (Horner)"
+    (gThHor c U (fun k => 2 * k) 0 11)
+  let Hs ⇐ gThHor c U (fun k => 2 * k + 1) 0 11
+  let c128 ⇐ Gen.emit (.const (ow 128))
+  let X1 ⇐ mulLimbs c.1 [c128] Hc
+  let Y1 ⇐ Gen.noted "X1 = 128 Hc ~ cosh a, Y1 = A Hs >> 183 ~ sinh a (scale 2^197)"
+    (gMulShr c A Hs 5 23 7)
   return (X1, Y1)
 
 /-- **The series as a word program**, for `A = arcA w ≤ F/8`. -/

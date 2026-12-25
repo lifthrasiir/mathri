@@ -478,19 +478,19 @@ theorem nbr_enclX32F {y : Binary64} {Y ε : ℝ} (fy : F64.Fin64 y)
 
 /-- `w` for the word `b`. -/
 def nbrWIR {Γ : List Ty} (b : Exp Γ .u64) : Exp Γ .f64 :=
-  .let_ (.ofBits64 (.isub (.and b (.word 0x7ff0000000000000#64)) (.word wNbrK)))
+  .let_ "" (.ofBits64 (.isub (.and b (.word 0x7ff0000000000000#64)) (.word wNbrK)))
     (.ite (.lt64 (v# 0) (.f64 wNbrMin)) (.f64 wNbrMin) (v# 0))
 
 /-- `nbrE` for the word `b`. -/
 def nbrEIR {Γ : List Ty} (b : Exp Γ .u64) : Exp Γ .f64 :=
-  .let_ (.ofBits64 (.and b (.word 0x7ff0000000000000#64)))
+  .let_ "" (.ofBits64 (.and b (.word 0x7ff0000000000000#64)))
     (.ite (.lt64 (v# 0) (.f64 0x3810000000000000)) (.f64 0x3810000000000000) (v# 0))
 
 /-- The end by FMA of `y`, `slow` in the context `[hi, lo, …]`. -/
 def nbrF32FIR {Γ : List Ty} (y : Var Γ .f64)
     (slow : Exp (.f32 :: .f32 :: Γ) (.tup [.f32, .f32])) : Exp Γ (.tup [.f32, .f32]) :=
-  .let_ (.rnd (.fma64 (.neg64 (nbrEIR (.isub (.bits64 (.var y)) (.word 0x8000000#64)))) (.f64 wNbrC) (.var y)))
-  (.let_ (.rnd (.fma64 (nbrEIR (.iadd (.bits64 (.var y.succ)) (.word 0x8000000#64))) (.f64 wNbrC)
+  .let_ "" (.rnd (.fma64 (.neg64 (nbrEIR (.isub (.bits64 (.var y)) (.word 0x8000000#64)))) (.f64 wNbrC) (.var y)))
+  (.let_ "" (.rnd (.fma64 (nbrEIR (.iadd (.bits64 (.var y.succ)) (.word 0x8000000#64))) (.f64 wNbrC)
     (.var y.succ)))
   (.ite (.eq (.isub (.bits (v# 0)) (.bits (v# 1))) (.word 1#32)) (.tcons (v# 1) (.tcons (v# 0) .tnil)) slow))
 
@@ -507,8 +507,8 @@ theorem nbrF32FIR_eval {Γ : List Ty} (y : Var Γ .f64)
 /-- The ends of `y`, `slow` in the context `[hi, lo, …]`. -/
 def nbrF32CIR {Γ : List Ty} (y : Var Γ .f64)
     (slow : Exp (.f32 :: .f32 :: Γ) (.tup [.f32, .f32])) : Exp Γ (.tup [.f32, .f32]) :=
-  .let_ (.rnd (.sub64 (.var y) (nbrWIR (.isub (.bits64 (.var y)) (.word 0x8000000#64)))))
-  (.let_ (.rnd (.add64 (.var y.succ) (nbrWIR (.iadd (.bits64 (.var y.succ)) (.word 0x8000000#64)))))
+  .let_ "" (.rnd (.sub64 (.var y) (nbrWIR (.isub (.bits64 (.var y)) (.word 0x8000000#64)))))
+  (.let_ "" (.rnd (.add64 (.var y.succ) (nbrWIR (.iadd (.bits64 (.var y.succ)) (.word 0x8000000#64)))))
   (.ite (.eq (.isub (.bits (v# 0)) (.bits (v# 1))) (.word 1#32)) (.tcons (v# 1) (.tcons (v# 0) .tnil)) slow))
 
 theorem nbrF32CIR_eval {Γ : List Ty} (y : Var Γ .f64)

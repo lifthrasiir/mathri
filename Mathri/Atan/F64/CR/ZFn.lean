@@ -78,58 +78,64 @@ variable {Γ : List Ty}
 
 /-- The polynomial, on `[S, …]`. -/
 def a64ZPIR (W : A64CRWords) : Exp (.f64 :: Γ) .f64 :=
+  .note (.rem "P = C3 + C5 S + C7 S^2 + C9 S^3 by Estrin's scheme.") <|
   .fma64 (.mul64 (v# 0) (v# 0)) (.fma64 (v# 0) (.f64 W.wC9) (.f64 W.wC7))
     (.fma64 (v# 0) (.f64 W.wC5) (.f64 W.wC3))
 
 /-- The first stage, on `[a, …]`. -/
 def a64KZIR (W : A64CRWords) (Th Tl : List (BitVec 64)) : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
   -- [tw, a, …]
-  .let_ (.and (.iadd (.bits64 (v# 0)) (.word 0x200000000000#64)) (.word 0xffffc00000000000#64))
+  .note (.rem "First stage: arctan a = arctan t + arctan zh, t = a to 7 bits, j its index.") <|
+  .let_ "tw" (.and (.iadd (.bits64 (v# 0)) (.word 0x200000000000#64)) (.word 0xffffc00000000000#64))
   -- [t, tw, a, …]
-  (.let_ (.ofBits64 (v# 0))
+  (.let_ "t" (.ofBits64 (v# 0))
   -- [j, t, tw, a, …]
-  (.let_ (.trunc (.shr (.isub (v# 1) (.word 0x3f70000000000000#64)) 46))
+  (.let_ "j" (.trunc (.shr (.isub (v# 1) (.word 0x3f70000000000000#64)) 46))
   -- [n, j, t, tw, a, …]
-  (.let_ (.sub64 (v# 3) (v# 1))
+  (.let_ "n" (.sub64 (v# 3) (v# 1))
   -- [dh, n, j, t, tw, a, …]
-  (.let_ (.fma64 (v# 4) (v# 2) (.f64 wOne64))
+  (.let_ "dh" (.fma64 (v# 4) (v# 2) (.f64 wOne64))
   -- [dl, dh, n, j, t, tw, a, …]
-  (.let_ (.fma64 (v# 5) (v# 3) (.sub64 (.f64 wOne64) (v# 0)))
+  (.let_ "dl" (.fma64 (v# 5) (v# 3) (.sub64 (.f64 wOne64) (v# 0)))
   -- [zh, dl, dh, n, j, …]
-  (.let_ (.div64 (v# 2) (v# 1))
+  (.note (.rem "zh = n/dh; res = n - zh*(dh + dl), the residual giving the low part of zh.") <|
+  .let_ "zh" (.div64 (v# 2) (v# 1))
   -- [S, zh, dl, dh, n, j, …]
-  (.let_ (.mul64 (v# 0) (v# 0))
+  (.let_ "S" (.mul64 (v# 0) (v# 0))
   -- [P, S, zh, dl, dh, n, j, …]
-  (.let_ (a64ZPIR W)
+  (.let_ "P" (a64ZPIR W)
   -- [res, P, S, zh, dl, dh, n, j, …]
-  (.let_ (.fma64 (.neg64 (v# 2)) (v# 3) (.fma64 (.neg64 (v# 2)) (v# 4) (v# 5)))
+  (.let_ "res" (.fma64 (.neg64 (v# 2)) (v# 3) (.fma64 (.neg64 (v# 2)) (v# 4) (v# 5)))
   -- [th, res, P, S, zh, dl, dh, n, j, …]
-  (.let_ (.ofBits64 (.table Th (v# 7)))
+  (.note (.rem "s + e = Th[j] + zh exactly; L = e + zh*S*P + res/dh + Tl[j].") <|
+  .let_ "th" (.ofBits64 (.table "" Th (v# 7)))
   -- [e, s, th, res, P, S, zh, dl, dh, n, j, …]
-  (.unpack (a64F2SIR (v# 0) (v# 4))
+  (.unpack (names := ["s", "e"]) (a64F2SIR (v# 0) (v# 4))
   (.tcons (v# 1) (.tcons (.add64
     (.fma64 (.mul64 (v# 6) (v# 5)) (v# 4)
-      (.fma64 (.div64 (.f64 wOne64) (v# 8)) (v# 3) (.ofBits64 (.table Tl (v# 10)))))
+      (.fma64 (.div64 (.f64 wOne64) (v# 8)) (v# 3) (.ofBits64 (.table "" Tl (v# 10)))))
     (v# 0)) .tnil)))))))))))))
 
 /-- The first stage below the table, on `[a, …]`. -/
 def a64KZ0IR (W : A64CRWords) : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
   -- [S, a, …], then [P, S, a, …]
-  .let_ (.mul64 (v# 0) (v# 0))
-  (.let_ (a64ZPIR W)
+  .note (.rem "a below the table: s = a, L = a*S*P with S = a^2, the Taylor series.") <|
+  .let_ "S" (.mul64 (v# 0) (v# 0))
+  (.let_ "P" (a64ZPIR W)
   (.tcons (v# 2) (.tcons (.mul64 (.mul64 (v# 2) (v# 1)) (v# 0)) .tnil)))
 
 /-- The test and the sign, on `[ux, …]`, from the first stage `k`. -/
 def a64ZSelIR (c : Nat) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64)
     (k : Exp (.u64 :: Γ) (.tup [.f64, .f64])) : Exp (.u64 :: Γ) .f64 :=
   -- [L, s, ux, …]
-  .unpack k
+  .note (.rem "Rounding test: y = s + L if fma(L - (y - s), c, y) = y, else accurate path.") <|
+  .unpack (names := ["s", "L"]) k
   -- [y, L, s, ux, …]
-  (.let_ (.add64 (v# 1) (v# 0))
+  (.let_ "y" (.add64 (v# 1) (v# 0))
   (.ite (.expect (.eq (.bits64 (.fma64 (.sub64 (v# 1) (.sub64 (v# 0) (v# 2))) (.f64 c) (v# 0)))
       (.bits64 (v# 0))) true)
     (a64SgnIR (v# 0) (v# 3))
-    (.let_ (v# 3) (acc _))))
+    (.let_ "" (v# 3) (acc _))))
 
 end
 
@@ -137,26 +143,27 @@ end
 def atan64ZIR (W : A64CRWords) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64)
     (rest : Exp [.f64] .f64) : Exp [.f64] .f64 :=
   -- [ux, x], then [ax, ux, x]
-  .let_ (.bits64 (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  .note (.rem "2^-27 <= |x| < 255 takes the fast first stage, every other x atan_rest.") <|
+  .let_ "ux" (.bits64 (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.expect (.ult (.isub (v# 0) (.word 0x3e40000000000000#64))
       (.word 0x022fe00000000000#64)) true)
     (.ite (.expect (.ult (v# 0) (.word 0x3f70200000000000#64)) false)
       -- [ux, ax, ux, x], then [a, ux, ax, ux, x]
-      (.let_ (v# 1) (a64ZSelIR wCy acc (.let_ (.ofBits64 (v# 1)) (a64KZ0IR W))))
-      (.let_ (v# 1)
-        (a64ZSelIR wCz acc (.let_ (.ofBits64 (v# 1)) (a64KZIR W F64.XData.Th F64.XData.Tl)))))
-    (.call (ps := [.f64]) "atan_rest" .cold rest (.tcons (v# 2) .tnil))))
+      (.let_ "ux" (v# 1) (a64ZSelIR wCy acc (.let_ "a" (.ofBits64 (v# 1)) (a64KZ0IR W))))
+      (.let_ "" (v# 1)
+        (a64ZSelIR wCz acc (.let_ "a" (.ofBits64 (v# 1)) (a64KZIR W F64.XData.Th F64.XData.Tl)))))
+    (.call (ps := [.f64]) (params := ["x"]) "atan_rest" .cold rest (.tcons (v# 2) .tnil))))
 
 /-! ## The program computes the model -/
 
 /-- On tables given as variables, so that `rfl` never unfolds them. -/
-private theorem a64KZIR_eval {Γ : List Ty} (pool : Nat → Binary32) (W : A64CRWords)
+theorem a64KZIR_eval {Γ : List Ty} (pool : Nat → Binary32) (W : A64CRWords)
     (Th Tl : List (BitVec 64)) (a : Binary64) (ρ : Env Γ) :
     (a64KZIR W Th Tl).evalP pool (.cons a ρ) = ((a64KZ W Th Tl a).1, (a64KZ W Th Tl a).2, ()) := by
   unfold a64KZIR a64KZ; rfl
 
-private theorem a64KZ0IR_eval {Γ : List Ty} (pool : Nat → Binary32) (W : A64CRWords)
+theorem a64KZ0IR_eval {Γ : List Ty} (pool : Nat → Binary32) (W : A64CRWords)
     (a : Binary64) (ρ : Env Γ) :
     (a64KZ0IR W).evalP pool (.cons a ρ) = ((a64KZ0 W a).1, (a64KZ0 W a).2, ()) := by
   unfold a64KZ0IR a64KZ0; rfl
@@ -167,7 +174,7 @@ theorem a64ZSelIR_eval {Γ : List Ty} (c : Nat) {acc : (Γ : List Ty) → Exp (.
     (hk : k.evalP a64XPool (.cons (bits64 x) ρ) = (s, L, ())) :
     (a64ZSelIR c acc k).evalP a64XPool (.cons (bits64 x) ρ) = a64ZSel c (s, L) accF x := by
   unfold a64ZSelIR
-  rw [a64unpack_eval, hk]
+  rw [a64note_eval, a64unpack_eval, hk]
   unfold a64ZSel ztT ztY
   by_cases h : bits64 (ExecFloat.Binary.fma (L - (s + L - s)) (d64 c) (s + L)) = bits64 (s + L)
   · rw [ite_eq_left h]
@@ -187,7 +194,7 @@ theorem atan64ZIR_run (W : A64CRWords) {acc : (Γ : List Ty) → Exp (.u64 :: Γ
   funext x
   show (atan64ZIR W acc rest).evalP a64XPool (.cons x .nil) = _
   unfold atan64ZIR atan64ZF
-  rw [a64let_eval, a64let_eval]
+  rw [a64note_eval, a64let_eval, a64let_eval]
   by_cases h : (absW x - 0x3e40000000000000#64).toNat < 0x022fe00000000000
   · rw [ite_eq_left h]
     refine (a64ite_T _ ?_).trans ?_

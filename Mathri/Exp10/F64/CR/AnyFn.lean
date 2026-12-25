@@ -60,38 +60,44 @@ noncomputable def a10F (E : E10Words) (m : Mode) (x : Binary64) : Binary64 :=
 /-- The program on `x` (variable 0). -/
 def a10IR (E : E10Words) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- s: [s, x]
-  .let_ (.fma64 (v# 0) (.f64 E.wInv) (.f64 wSH52))
+  .note (.rem "s = 1.5*2^52 + k with k about x*4096*log2(10).") <|
+  .let_ "s" (.fma64 (v# 0) (.f64 E.wInv) (.f64 wSH52))
   -- kd: [kd, s, x]
-  (.let_ (.sub64 (v# 0) (.f64 wSH52))
+  (.let_ "kd" (.sub64 (v# 0) (.f64 wSH52))
   -- zh: [zh, kd, s, x]
-  (.let_ (.fma64 (.neg64 (v# 0)) (.f64 E.wL2H) (v# 2))
+  (.note (.rem "Reduction z = x - k*log10(2)/4096 in two steps.") <|
+    .let_ "zh" (.fma64 (.neg64 (v# 0)) (.f64 E.wL2H) (v# 2))
   -- z: [z, zh, kd, s, x]
-  (.let_ (.fma64 (.neg64 (v# 1)) (.f64 E.wL2L) (v# 0))
+  (.let_ "z" (.fma64 (.neg64 (v# 1)) (.f64 E.wL2L) (v# 0))
   -- sb: [sb, z, zh, kd, s, x]
-  (.let_ (.bits64 (v# 3))
+  (.note (.rem "2^(k/4096) = th + tl, the product of two table entries picked by the bits of s.") <|
+    .let_ "sb" (.bits64 (v# 3))
   -- t0h, t0l, t1h, t1l: [sb, z, …]
-  (.let_ (tabIR E.W.T0h (.shr (v# 0) 6))
-  (.let_ (tabIR E.W.T0l (.shr (v# 1) 6))
-  (.let_ (tabIR E.W.T1h (v# 2))
-  (.let_ (tabIR E.W.T1l (v# 3))
+  (.let_ "t0h" (tabIR E.W.T0h (.shr (v# 0) 6))
+  (.let_ "t0l" (tabIR E.W.T0l (.shr (v# 1) 6))
+  (.let_ "t1h" (tabIR E.W.T1h (v# 2))
+  (.let_ "t1l" (tabIR E.W.T1l (v# 3))
   -- th: [t1l, t1h, t0l, t0h, sb, z, …]
-  (.let_ (.mul64 (v# 3) (v# 1))
+  (.let_ "th" (.mul64 (v# 3) (v# 1))
   -- tl: [th, t1l, t1h, t0l, t0h, sb, z, …]
-  (.let_ (.add64 (.fma64 (v# 4) (v# 2) (.neg64 (v# 0)))
+  (.let_ "tl" (.add64 (.fma64 (v# 4) (v# 2) (.neg64 (v# 0)))
       (.add64 (.mul64 (v# 4) (v# 1)) (.mul64 (v# 3) (v# 2))))
   -- p: [tl, th, t1l, t1h, t0l, t0h, sb, z, …]
-  (.let_ (.fma64 (v# 7) (.fma64 (v# 7) (.fma64 (v# 7) (.f64 E.wC4) (.f64 E.wC3)) (.f64 E.wC2))
+  (.note (.rem "p is about (10^z - 1)/z; th + fl is about 2^(j/4096)*10^z.") <|
+    .let_ "p" (.fma64 (v# 7) (.fma64 (v# 7) (.fma64 (v# 7) (.f64 E.wC4) (.f64 E.wC3)) (.f64 E.wC2))
       (.f64 E.wC1))
   -- fl: [p, tl, th, t1l, t1h, t0l, t0h, sb, z, …]
-  (.let_ (.fma64 (.mul64 (v# 2) (v# 8)) (v# 0) (v# 1))
+  (.let_ "fl" (.fma64 (.mul64 (v# 2) (v# 8)) (v# 0) (v# 1))
   -- e: [fl, p, tl, th, t1l, t1h, t0l, t0h, sb, …]
-  (.let_ (.mul64 (v# 3) (.f64 wE61))
+  (.note (.rem "\nRounding test: lb and ub are th + fl moved down and up by e = th*2^-61.") <|
+    .let_ "e" (.mul64 (v# 3) (.f64 wE61))
   -- lb: [e, fl, p, tl, th, t1l, t1h, t0l, t0h, sb, …]
-  (.let_ (.add64 (v# 4) (.sub64 (v# 1) (v# 0)))
+  (.let_ "lb" (.add64 (v# 4) (.sub64 (v# 1) (v# 0)))
   -- ub: [lb, e, fl, p, tl, th, t1l, t1h, t0l, t0h, sb, …]
-  (.let_ (.add64 (v# 5) (.add64 (v# 2) (v# 1)))
+  (.let_ "ub" (.add64 (v# 5) (.add64 (v# 2) (v# 1)))
   -- [ub, lb, e, fl, p, tl, th, t1l, t1h, t0l, t0h, sb, …]
-    (.ite (.ult (.word 0#64) (.xor (.bits64 (v# 1)) (.bits64 (v# 0))))
+    (.note (.rem "If they round differently, return NaN (undecided), else scale lb by 2^ie.") <|
+      .ite (.ult (.word 0#64) (.xor (.bits64 (v# 1)) (.bits64 (v# 0))))
       (.ofBits64 (.word 0x7ff8000000000000#64))
       (scaleIR (v# 1) (v# 11))))))))))))))))))
 

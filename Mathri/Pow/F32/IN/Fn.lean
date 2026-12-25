@@ -68,15 +68,22 @@ def pwTailIn (DL : L64AccData) (DE : A64Data) (e yd : Binary64) (ax : BitVec 32)
 
 /-- The tail of `powf_in`, in the context `[E, yd, ax, …]`. -/
 def pwTailInIR (DL : L64AccData) (DE : A64Data) {Γ : List Ty} : Exp (PwTailCtx Γ) .u32 :=
+  .note (.rem "Ends of |x|^y in one word m: lower |m|, upper the next float unless bit 31 set.") <|
+  .note (.rem "y = 1: both ends are |x| (an exact result would not pass the gate).") <|
   .ite (.eq (.bits64 (v# 1)) (.word 0x3ff0000000000000#64)) (.or (v# 2) (.word 0x80000000#32))
-  (.ite (.ult (.and (.bits64 (v# 1)) (.word m63)) (.word wY1))
+  (.note (.rem "|y| <= 0x1.715476p-32: |x|^y is within one float of 1, on the side given") <|
+   .note (.rem "by whether |x| > 1 and the sign of y.") <|
+  .ite (.ult (.and (.bits64 (v# 1)) (.word m63)) (.word wY1))
     (.ite (.eq (v# 2) (.word 0x3f800000#32)) (.word 0xbf800000#32)
       (.ite (.eq (.ite (.ult (.word 0x3f800000#32) (v# 2)) (.word 1#32) (.word 0#32))
           (.ite (.ult (.bits64 (v# 1)) (.word 0x8000000000000000#64)) (.word 1#32) (.word 0#32)))
         (.word 0x3f800000#32) (.word 0x3f7fffff#32)))
-    (.ite (.lt64 (v# 0) (.f64 wLo)) (.word 0#32)
+    (.note (.rem "E below 2^-149: the ends are 0 and 2^-149.") <|
+    .ite (.lt64 (v# 0) (.f64 wLo)) (.word 0#32)
       (.ite (.lt64 (v# 0) (.f64 wOvf))
-        (.ite (.ult (.isub (.and (.bits64 (v# 0)) (.word m63)) (.word k39))
+        (.note (.rem "If E is more than 2^-39*E away from c = RN32(E), the ends are c and its") <|
+         .note (.rem "neighbour toward E; else use the accurate (truncating) path.") <|
+        .ite (.ult (.isub (.and (.bits64 (v# 0)) (.word m63)) (.word k39))
             (.and (.bits64 (.sub64 (v# 0) (.ext (.rnd (v# 0))))) (.word m63)))
           (.isub (.bits (.rnd (v# 0))) (.trunc (.shr (.bits64 (.sub64 (v# 0) (.ext (.rnd (v# 0))))) 63)))
           (pfAccInCall DL DE (.bits64 (.ext (.ofBits (v# 2)))) (.bits64 (v# 1))))
@@ -107,15 +114,17 @@ def magE (m : BitVec 32) (neg : Bool) : Ends32 :=
 
 /-- `dupE` as a program. -/
 def dupIR {Γ : List Ty} (e : Exp Γ .f32) : Exp Γ (.tup [.f32, .f32]) :=
-  .let_ e (.tcons (v# 0) (.tcons (v# 0) .tnil))
+  .let_ "z" e (.tcons (v# 0) (.tcons (v# 0) .tnil))
 
 /-- `magE` as a program, on the word `m` and the sign `neg` (in the context after `m`). -/
 def magIR {Γ : List Ty} (m : Exp Γ .u32) (neg : Exp (.u32 :: Γ) .bool) : Exp Γ (.tup [.f32, .f32]) :=
   -- [m, …]; [neg, m, …]; [a, neg, m, …]
-  .let_ m (.let_ neg (.let_ (.and (v# 1) (.word 0x7fffffff#32))
+  .note (.rem "Both ends from the word m: lo = min(|m|, max float), hi = lo + 1 - (bit 31 of m)") <|
+  .note (.rem "(so hi = lo if bit 31 says exact); both negated and swapped if neg.") <|
+  .let_ "m" m (.let_ "neg" neg (.let_ "a" (.and (v# 1) (.word 0x7fffffff#32))
   -- lo: [lo, a, neg, m, …]; hi: [hi, lo, a, neg, m, …]
-  (.let_ (.ite (.ult (v# 0) (.word 0x7f7fffff#32)) (v# 0) (.word 0x7f7fffff#32))
-  (.let_ (.isub (.iadd (v# 0) (.word 1#32)) (.shr (v# 3) 31))
+  (.let_ "lo" (.ite (.ult (v# 0) (.word 0x7f7fffff#32)) (v# 0) (.word 0x7f7fffff#32))
+  (.let_ "hi" (.isub (.iadd (v# 0) (.word 1#32)) (.shr (v# 3) 31))
     (.ite (v# 3)
       (.tcons (.ofBits (.or (v# 0) (.word 0x80000000#32)))
         (.tcons (.ofBits (.or (v# 1) (.word 0x80000000#32))) .tnil))
@@ -130,9 +139,9 @@ theorem magIR_eval {Γ : List Ty} (m : Exp Γ .u32) (neg : Exp (.u32 :: Γ) .boo
 /-- `magE m false` as a program, on the word `m` (positive fast path, no sign branch). -/
 def magPosIR {Γ : List Ty} (m : Exp Γ .u32) : Exp Γ (.tup [.f32, .f32]) :=
   -- [m, …]; [a, m, …]; [lo, a, m, …]; [hi, lo, a, m, …]
-  .let_ m (.let_ (.and (v# 0) (.word 0x7fffffff#32))
-  (.let_ (.ite (.ult (v# 0) (.word 0x7f7fffff#32)) (v# 0) (.word 0x7f7fffff#32))
-  (.let_ (.isub (.iadd (v# 0) (.word 1#32)) (.shr (v# 2) 31))
+  .let_ "m" m (.let_ "a" (.and (v# 0) (.word 0x7fffffff#32))
+  (.let_ "lo" (.ite (.ult (v# 0) (.word 0x7f7fffff#32)) (v# 0) (.word 0x7f7fffff#32))
+  (.let_ "hi" (.isub (.iadd (v# 0) (.word 1#32)) (.shr (v# 2) 31))
     (.tcons (.ofBits (v# 1)) (.tcons (.ofBits (v# 0)) .tnil)))))
 
 theorem magPosIR_eval {Γ : List Ty} (m : Exp Γ .u32) (ρ : Env Γ) :
@@ -219,26 +228,30 @@ def powrfGIW (mag : BitVec 32 → Binary64 → BitVec 32) (x y : Binary32) : End
 
 /-- `powf_in`, in the context `[y, x]` of `Mathri.IR.Fn2I`. -/
 def powfIRI (mag : ∀ {Γ' : List Ty}, Exp Γ' .u32 → Exp Γ' .f64 → Exp Γ' .u32) : Exp [.f32, .f32] (.tup [.f32, .f32]) :=
+  .note (.rem "powf_in: ends enclosing x^y; special cases of C23 Annex F on the bits first.") <|
   -- ux: [y, x]; uy: [ux, y, x]; ax: [uy, ux, y, x]; ay: [ax, uy, ux, y, x]
-  .let_ (.bits (v# 1))
-  (.let_ (.bits (v# 1))
-  (.let_ (.and (v# 1) (.word 0x7fffffff#32))
-  (.let_ (.and (v# 1) (.word 0x7fffffff#32))
+  .let_ "ux" (.bits (v# 1))
+  (.let_ "uy" (.bits (v# 1))
+  (.let_ "ax" (.and (v# 1) (.word 0x7fffffff#32))
+  (.let_ "ay" (.and (v# 1) (.word 0x7fffffff#32))
   -- [ay, ax, uy, ux, y, x]
-  (.ite (.ult (v# 0) (.word 1#32)) (dupIR (.ofBits (.word 0x3f800000#32)))
+  (.note (.rem "y = +-0 or x = +1 give 1, even for a NaN; then NaN arguments give NaN.") <|
+  .ite (.ult (v# 0) (.word 1#32)) (dupIR (.ofBits (.word 0x3f800000#32)))
   (.ite (.eq (v# 3) (.word 0x3f800000#32)) (dupIR (.ofBits (.word 0x3f800000#32)))
   (.ite (.ult (.word 0x7f800000#32) (v# 1)) (dupIR (.ofBits (.word 0x7fc00000#32)))
   (.ite (.ult (.word 0x7f800000#32) (v# 0)) (dupIR (.ofBits (.word 0x7fc00000#32)))
   -- yneg: [ay, ax, uy, ux, y, x]
-  (.let_ (.ult (.word 0x7fffffff#32) (v# 2))
+  (.note (.rem "\nSigns of y and x, y finite, and y an odd integer.") <|
+  .let_ "yneg" (.ult (.word 0x7fffffff#32) (v# 2))
   -- xneg: [yneg, ay, ax, uy, ux, y, x]
-  (.let_ (.ult (.word 0x7fffffff#32) (v# 4))
+  (.let_ "xneg" (.ult (.word 0x7fffffff#32) (v# 4))
   -- fy: [xneg, yneg, ay, ax, uy, ux, y, x]
-  (.let_ (.ult (v# 2) (.word 0x7f800000#32))
+  (.let_ "fy" (.ult (v# 2) (.word 0x7f800000#32))
   -- yo: [fy, xneg, yneg, ay, ax, uy, ux, y, x]
-  (.let_ (.ite (v# 0) (yOddIR (v# 3)) (v# 0))
+  (.let_ "yo" (.ite (v# 0) (yOddIR (v# 3)) (v# 0))
   -- [yo, fy, xneg, yneg, ay, ax, uy, ux, y, x]
-  (.ite (.ult (v# 5) (.word 1#32))
+  (.note (.rem "x = +-0: infinity for y < 0, else zero; signed like x if y is an odd integer.") <|
+  .ite (.ult (v# 5) (.word 1#32))
     -- divide-by-zero for finite `y` only: `pow(±0, -∞) = +∞` raises nothing
     (.ite (v# 3)
       (.ite (v# 0)
@@ -246,15 +259,18 @@ def powfIRI (mag : ∀ {Γ' : List Ty}, Exp Γ' .u32 → Exp Γ' .f64 → Exp Γ
         (.ite (v# 1) (.flag .divByZero (v# 9) (dupIR (.ofBits (.word 0x7f800000#32))))
           (dupIR (.ofBits (.word 0x7f800000#32)))))
       (.ite (v# 0) (dupIR (v# 9)) (dupIR (.ofBits (.word 0#32)))))
-  (.ite (.eq (v# 5) (.word 0x7f800000#32))
+  (.note (.rem "x = +-infinity: zero or infinity by the sign of y; negative for x < 0, y odd.") <|
+  .ite (.eq (v# 5) (.word 0x7f800000#32))
     (.ite (.ite (v# 2) (v# 0) (v# 2))
       (.ite (v# 3) (dupIR (.ofBits (.word 0x80000000#32))) (dupIR (.ofBits (.word 0xff800000#32))))
       (.ite (v# 3) (dupIR (.ofBits (.word 0#32))) (dupIR (.ofBits (.word 0x7f800000#32)))))
-  (.ite (v# 1)
+  (.note (.rem "Finite y: NaN for x < 0 and non-integer y; else the ends of |x|^y, signed.") <|
+  .ite (v# 1)
     (.ite (.ite (v# 2) (yNotIntIR (v# 4)) (v# 2))
       (.flag .invalid (v# 9) (dupIR (.ofBits (.word 0x7fc00000#32))))
       (magIR (mag (v# 5) (.ext (v# 8))) (.ite (v# 3) (v# 1) (v# 3))))
-  (.ite (.eq (v# 5) (.word 0x3f800000#32)) (dupIR (.ofBits (.word 0x3f800000#32)))
+  (.note (.rem "y = +-infinity: 1 for |x| = 1; infinity if |x| < 1 matches y < 0, else zero.") <|
+  .ite (.eq (v# 5) (.word 0x3f800000#32)) (dupIR (.ofBits (.word 0x3f800000#32)))
   (.ite (.eq (.ite (.ult (v# 5) (.word 0x3f800000#32)) (.word 1#32) (.word 0#32))
       (.ite (v# 3) (.word 1#32) (.word 0#32)))
     (dupIR (.ofBits (.word 0x7f800000#32))) (dupIR (.ofBits (.word 0#32)))))))))))))))))))
@@ -263,57 +279,69 @@ def powfIRI (mag : ∀ {Γ' : List Ty}, Exp Γ' .u32 → Exp Γ' .f64 → Exp Γ
 def pownfIRI (mag : ∀ {Γ' : List Ty}, Exp Γ' .u32 → Exp Γ' .f64 → Exp Γ' .u32) :
     Exp [.u64, .f32] (.tup [.f32, .f32]) :=
   -- ux: [n, x]; ax: [ux, n, x]
-  .let_ (.bits (v# 1))
-  (.let_ (.and (v# 0) (.word 0x7fffffff#32))
+  .note (.rem "pownf_in: ends enclosing x^n; special cases of C23 Annex F first.") <|
+  .let_ "ux" (.bits (v# 1))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32))
   -- [ax, ux, n, x]
-  (.ite (.eq (v# 2) (.word 0#64)) (dupIR (.ofBits (.word 0x3f800000#32)))
+  (.note (.rem "n = 0 gives 1, even for a NaN x; then a NaN x gives NaN.") <|
+  .ite (.eq (v# 2) (.word 0#64)) (dupIR (.ofBits (.word 0x3f800000#32)))
   (.ite (.ult (.word 0x7f800000#32) (v# 0)) (dupIR (.ofBits (.word 0x7fc00000#32)))
   -- nneg: [ax, ux, n, x]; odd: [nneg, …]; sx: [odd, nneg, …]
-  (.let_ (.ult (.word 0x7fffffffffffffff#64) (v# 2))
-  (.let_ (.eq (.and (v# 3) (.word 1#64)) (.word 1#64))
-  (.let_ (.and (v# 3) (.word 0x80000000#32))
+  (.let_ "nneg" (.ult (.word 0x7fffffffffffffff#64) (v# 2))
+  (.let_ "odd" (.eq (.and (v# 3) (.word 1#64)) (.word 1#64))
+  (.let_ "sx" (.and (v# 3) (.word 0x80000000#32))
   -- [sx, odd, nneg, ax, ux, n, x]
-  (.ite (.ult (v# 3) (.word 1#32))
+  (.note (.rem "x = +-0: infinity for n < 0, else zero; signed like x if n is odd.") <|
+  .ite (.ult (v# 3) (.word 1#32))
     (.ite (v# 2)
       (.flag .divByZero (v# 6)
         (.ite (v# 1) (dupIR (.ofBits (.or (v# 0) (.word 0x7f800000#32)))) (dupIR (.ofBits (.word 0x7f800000#32)))))
       (.ite (v# 1) (dupIR (v# 6)) (dupIR (.ofBits (.word 0#32)))))
-  (.ite (.eq (v# 3) (.word 0x7f800000#32))
+  (.note (.rem "x = +-infinity: zero for n < 0, else infinity; signed like x if n is odd.") <|
+  .ite (.eq (v# 3) (.word 0x7f800000#32))
     (.ite (v# 2)
       (.ite (v# 1) (dupIR (.ofBits (v# 0))) (dupIR (.ofBits (.word 0#32))))
       (.ite (v# 1) (dupIR (v# 6)) (dupIR (.ofBits (.word 0x7f800000#32)))))
-  (magIR (mag (v# 3) (.cvt64 (v# 5))) (.ite (v# 2) (.eq (v# 1) (.word 0x80000000#32)) (v# 2)))))))))))
+  (.note (.rem "Finite nonzero x: the ends of |x|^n, negated for x < 0 and odd n.") <|
+  magIR (mag (v# 3) (.cvt64 (v# 5))) (.ite (v# 2) (.eq (v# 1) (.word 0x80000000#32)) (v# 2)))))))))))
 
 /-- `powrf_in`, in the context `[y, x]`. -/
 def powrfIRI (mag : ∀ {Γ' : List Ty}, Exp Γ' .u32 → Exp Γ' .f64 → Exp Γ' .u32) :
     Exp [.f32, .f32] (.tup [.f32, .f32]) :=
-  .let_ (.bits (v# 1))
-  (.let_ (.bits (v# 1))
-  (.let_ (.and (v# 1) (.word 0x7fffffff#32))
-  (.let_ (.and (v# 1) (.word 0x7fffffff#32))
+  .note (.rem "powrf_in: ends enclosing x^y, x >= 0 only; special cases of Annex F first.") <|
+  .let_ "ux" (.bits (v# 1))
+  (.let_ "uy" (.bits (v# 1))
+  (.let_ "ax" (.and (v# 1) (.word 0x7fffffff#32))
+  (.let_ "ay" (.and (v# 1) (.word 0x7fffffff#32))
   -- [ay, ax, uy, ux, y, x]
-  (.ite (.ult (.word 0x7f800000#32) (v# 1)) (dupIR (.ofBits (.word 0x7fc00000#32)))
+  (.note (.rem "NaN arguments give NaN; so does x < 0 (not -0), raising invalid.") <|
+  .ite (.ult (.word 0x7f800000#32) (v# 1)) (dupIR (.ofBits (.word 0x7fc00000#32)))
   (.ite (.ult (.word 0x7f800000#32) (v# 0)) (dupIR (.ofBits (.word 0x7fc00000#32)))
   (.ite (.ult (.word 0x80000000#32) (v# 3)) (.flag .invalid (v# 5) (dupIR (.ofBits (.word 0x7fc00000#32))))
   -- yneg: [ay, ax, uy, ux, y, x]; yz: [yneg, …]
-  (.let_ (.ult (.word 0x7fffffff#32) (v# 2))
-  (.let_ (.ult (v# 1) (.word 1#32))
+  (.let_ "yneg" (.ult (.word 0x7fffffff#32) (v# 2))
+  (.let_ "yz" (.ult (v# 1) (.word 1#32))
   -- [yz, yneg, ay, ax, uy, ux, y, x]
-  (.ite (.ult (v# 3) (.word 1#32))
+  (.note (.rem "x = +-0: NaN if y = +-0, +infinity if y < 0, else +0.") <|
+  .ite (.ult (v# 3) (.word 1#32))
     (.ite (v# 0) (.flag .invalid (v# 7) (dupIR (.ofBits (.word 0x7fc00000#32))))
       (.ite (v# 1)
         -- divide-by-zero for finite `y` only: `powr(±0, -∞) = +∞` raises nothing
         (.ite (.ult (v# 2) (.word 0x7f800000#32)) (.flag .divByZero (v# 7) (dupIR (.ofBits (.word 0x7f800000#32))))
           (dupIR (.ofBits (.word 0x7f800000#32))))
         (dupIR (.ofBits (.word 0#32)))))
-  (.ite (.eq (v# 3) (.word 0x7f800000#32))
+  (.note (.rem "x = +infinity: NaN if y = +-0, +0 if y < 0, else +infinity.") <|
+  .ite (.eq (v# 3) (.word 0x7f800000#32))
     (.ite (v# 0) (.flag .invalid (v# 7) (dupIR (.ofBits (.word 0x7fc00000#32))))
       (.ite (v# 1) (dupIR (.ofBits (.word 0#32))) (dupIR (.ofBits (.word 0x7f800000#32)))))
-  (.ite (v# 0) (dupIR (.ofBits (.word 0x3f800000#32)))
-  (.ite (.ult (v# 2) (.word 0x7f800000#32))
+  (.note (.rem "y = +-0 gives 1.") <|
+  .ite (v# 0) (dupIR (.ofBits (.word 0x3f800000#32)))
+  (.note (.rem "Finite y: 1 for x = 1, else the ends of x^y.") <|
+  .ite (.ult (v# 2) (.word 0x7f800000#32))
     (.ite (.eq (v# 3) (.word 0x3f800000#32)) (dupIR (.ofBits (.word 0x3f800000#32)))
       (magIR (mag (v# 3) (.ext (v# 6))) (.bconst false)))
-  (.ite (.eq (v# 3) (.word 0x3f800000#32)) (.flag .invalid (v# 7) (dupIR (.ofBits (.word 0x7fc00000#32))))
+  (.note (.rem "y = +-infinity: NaN for x = 1; infinity if x < 1 matches y < 0, else zero.") <|
+  .ite (.eq (v# 3) (.word 0x3f800000#32)) (.flag .invalid (v# 7) (dupIR (.ofBits (.word 0x7fc00000#32))))
   (.ite (.eq (.ite (.ult (v# 3) (.word 0x3f800000#32)) (.word 1#32) (.word 0#32))
       (.ite (v# 1) (.word 1#32) (.word 0#32)))
     (dupIR (.ofBits (.word 0x7f800000#32))) (dupIR (.ofBits (.word 0#32)))))))))))))))))
@@ -375,27 +403,33 @@ def powrfQGIW (mag : BitVec 32 → Binary64 → BitVec 32) (x y : Binary32) : En
 def powfQIRI (mag : ∀ {Γ' : List Ty}, Exp Γ' .u32 → Exp Γ' .f64 → Exp Γ' .u32) :
     Exp [.f32, .f32] (.tup [.f32, .f32]) :=
   .ite (pqFastIR (.bits (v# 1)) (.and (.bits (v# 0)) (.word 0x7fffffff#32)))
-    (magPosIR (mag (.bits (v# 1)) (.ext (v# 0))))
-    (.call (ps := [.f32, .f32]) "powf_in_slow" .cold (powfIRI mag) (.tcons (v# 1) (.tcons (v# 0) .tnil)))
+    (.note (.rem "Fast path: x positive, finite, not 1; y finite, nonzero.") <|
+      magPosIR (mag (.bits (v# 1)) (.ext (v# 0))))
+    (.call (ps := [.f32, .f32]) (params := ["x", "y"]) "powf_in_slow" .cold (powfIRI mag)
+      (.tcons (v# 1) (.tcons (v# 0) .tnil)))
 
 def pownfQIRI (mag : ∀ {Γ' : List Ty}, Exp Γ' .u32 → Exp Γ' .f64 → Exp Γ' .u32) :
     Exp [.u64, .f32] (.tup [.f32, .f32]) :=
   .ite (pqFastNIR (.bits (v# 1)))
-    (magPosIR (.ite (.eq (v# 0) (.word 0#64)) (.word 0xbf800000#32) (mag (.bits (v# 1)) (.cvt64 (v# 0)))))
-    (.call (ps := [.f32, .u64]) "pownf_in_slow" .cold (pownfIRI mag) (.tcons (v# 1) (.tcons (v# 0) .tnil)))
+    (.note (.rem "Fast path: x positive and finite; n = 0 gives [1, 1] by a select.") <|
+      magPosIR (.ite (.eq (v# 0) (.word 0#64)) (.word 0xbf800000#32) (mag (.bits (v# 1)) (.cvt64 (v# 0)))))
+    (.call (ps := [.f32, .u64]) (params := ["x", "n"]) "pownf_in_slow" .cold (pownfIRI mag)
+      (.tcons (v# 1) (.tcons (v# 0) .tnil)))
 
 def powrfQIRI (mag : ∀ {Γ' : List Ty}, Exp Γ' .u32 → Exp Γ' .f64 → Exp Γ' .u32) :
     Exp [.f32, .f32] (.tup [.f32, .f32]) :=
   .ite (pqFastIR (.bits (v# 1)) (.and (.bits (v# 0)) (.word 0x7fffffff#32)))
     (magPosIR (mag (.bits (v# 1)) (.ext (v# 0))))
-    (.call (ps := [.f32, .f32]) "powrf_in_slow" .cold (powrfIRI mag) (.tcons (v# 1) (.tcons (v# 0) .tnil)))
+    (.call (ps := [.f32, .f32]) (params := ["x", "y"]) "powrf_in_slow" .cold (powrfIRI mag)
+      (.tcons (v# 1) (.tcons (v# 0) .tnil)))
 
 theorem powfQIRI_eval {mag : ∀ {Γ' : List Ty}, Exp Γ' .u32 → Exp Γ' .f64 → Exp Γ' .u32}
     {magF : BitVec 32 → Binary64 → BitVec 32} (hm : PwMagOK mag magF) (x y : Binary32) :
     (powfQIRI mag).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons x .nil)) =
       powfQGIW magF x y := by
   have h := powfIRI_eval hm x y
-  have hc : (Exp.call (ps := [.f32, .f32]) "powf_in_slow" .cold (powfIRI mag)
+  have hc : (Exp.call (ps := [.f32, .f32]) (params := ["x", "y"]) "powf_in_slow" .cold
+      (powfIRI mag)
       (.tcons (v# 1) (.tcons (v# 0) .tnil))).evalP
       (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons x .nil)) =
       (powfIRI mag).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons x .nil)) := rfl
@@ -410,7 +444,8 @@ theorem pownfQIRI_eval {mag : ∀ {Γ' : List Ty}, Exp Γ' .u32 → Exp Γ' .f64
     (pownfQIRI mag).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons n (.cons x .nil)) =
       pownfQGIW magF x n := by
   have h := pownfIRI_eval hm x n
-  have hc : (Exp.call (ps := [.f32, .u64]) "pownf_in_slow" .cold (pownfIRI mag)
+  have hc : (Exp.call (ps := [.f32, .u64]) (params := ["x", "n"]) "pownf_in_slow" .cold
+      (pownfIRI mag)
       (.tcons (v# 1) (.tcons (v# 0) .tnil))).evalP
       (fun w => ExecFloat.Binary.ofNatBits w) (.cons n (.cons x .nil)) =
       (pownfIRI mag).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons n (.cons x .nil)) := rfl
@@ -424,7 +459,8 @@ theorem powrfQIRI_eval {mag : ∀ {Γ' : List Ty}, Exp Γ' .u32 → Exp Γ' .f64
     (powrfQIRI mag).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons x .nil)) =
       powrfQGIW magF x y := by
   have h := powrfIRI_eval hm x y
-  have hc : (Exp.call (ps := [.f32, .f32]) "powrf_in_slow" .cold (powrfIRI mag)
+  have hc : (Exp.call (ps := [.f32, .f32]) (params := ["x", "y"]) "powrf_in_slow" .cold
+      (powrfIRI mag)
       (.tcons (v# 1) (.tcons (v# 0) .tnil))).evalP
       (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons x .nil)) =
       (powrfIRI mag).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons x .nil)) := rfl

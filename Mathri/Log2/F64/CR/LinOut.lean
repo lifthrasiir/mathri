@@ -136,29 +136,35 @@ private theorem sgn_word (c : Prop) [Decidable c] : ow (if c then 1 else 0) = if
 /-- The sign and the magnitude: from the 9 limbs of `S1` and `S2`, the word `1` if `S1 < S2` (else
 `0`) and the 9 limbs of `|S1 - S2|`. `mask` and `one` hold `2^32 - 1` and `1`. -/
 def gDiff (mask one : ℕ) (S1 S2 : List ℕ) : Gen (ℕ × List ℕ) := do
-  let dAB ← subLimbs mask one S1 S2
-  let dBA ← subLimbs mask one S2 S1
-  let s ← Gen.emit (.ltu (dAB.getD 9 0) one)
-  let T ← selLimbs s (dBA.take 9) (dAB.take 9)
+  let dAB ⇐ Gen.noted "\nT = |S1 - S2| and the sign s (1 if S1 < S2), from both differences."
+      (subLimbs mask one S1 S2)
+  let dBA ⇐ subLimbs mask one S2 S1
+  let s ⇐ Gen.emit (.ltu (dAB.getD 9 0) one)
+  let T ⇐ selLimbs s (dBA.take 9) (dAB.take 9)
   return (s, T)
 
 /-- The output: from the word `s` of a sign and the 9 limbs of `T`, the word `l64OutT T s`. -/
 def gOutT (mask one s : ℕ) (T : List ℕ) : Gen ℕ := do
-  let c1 ← constLimbs 1 9
-  let tm ← subLimbs mask one T c1
-  let zr ← Gen.emit (.const 0)
-  let N ← selLimbs (T.getD 8 0) (T.drop 2 ++ [zr]) (T.drop 1)
-  let C ← constLimbs (2 ^ 200) 8
-  let N' ← selLimbs (tm.getD 9 0) N C
-  let bits ← Mathri.F64.gFixOut N' s
-  let c32 ← Gen.emit (.const (ow (32 * 2 ^ 52)))
-  let inc ← Gen.emit (.sel (T.getD 8 0) c32 zr)
-  let b2 ← Gen.emit (.add bits inc)
+  let c1 ⇐ Gen.noted "\nRound T * 2^-256 to double with sign s. T -"
+      <| Gen.noted "1 has a top limb that tells whether T is 0."
+      (constLimbs 1 9)
+  let tm ⇐ subLimbs mask one T c1
+  let zr ⇐ Gen.noted "N = T / 2^64 if T >= 2^256, else T / 2^32: keep 8 limbs."
+      (Gen.emit (.const 0))
+  let N ⇐ selLimbs (T.getD 8 0) (T.drop 2 ++ [zr]) (T.drop 1)
+  let C ⇐ Gen.noted "T = 0: convert a dummy value; the result is replaced by 0 below."
+      (constLimbs (2 ^ 200) 8)
+  let N' ⇐ selLimbs (tm.getD 9 0) N C
+  let bits ⇐ Mathri.F64.gFixOut N' s
+  let c32 ⇐ Gen.noted "Add 32 to the exponent if N dropped 64 bits rather than 32."
+      (Gen.emit (.const (ow (32 * 2 ^ 52))))
+  let inc ⇐ Gen.emit (.sel (T.getD 8 0) c32 zr)
+  let b2 ⇐ Gen.emit (.add bits inc)
   Gen.emit (.sel (tm.getD 9 0) b2 zr)
 
 /-- The output: from the 9 limbs of `S1` and `S2`, the word `l64Out S1 S2`. -/
 def gFin (mask one : ℕ) (S1 S2 : List ℕ) : Gen ℕ := do
-  let d ← gDiff mask one S1 S2
+  let d ⇐ gDiff mask one S1 S2
   gOutT mask one d.1 d.2
 
 /-- **The sign and the magnitude as a word program.** -/

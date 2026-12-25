@@ -4,27 +4,31 @@
 #include "../internal.h"
 
 struct mathri_a64_k2d_r { double r0; double r1; };
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_a64_k2d_r mathri_a64_k2d(double p0, double p1, double p2) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_a64_k2d_r mathri_a64_k2d(double qh, double ql, double t) {
   MATHRI_FP_EXCEPT
-  const double v0 = mathri_double((mathri_bits64(p0) >> 27) << 27) * mathri_double((mathri_bits64(p2) >> 26) << 26);
-  const double v1 = mathri_double((mathri_bits64(p0) >> 27) << 27) * (p2 - mathri_double((mathri_bits64(p2) >> 26) << 26)) + (p0 - mathri_double((mathri_bits64(p0) >> 27) << 27)) * p2;
-  const double v2 = 0x1p0 + v0;
-  const double v3 = 0x1p0 - v2 + v0 + v1;
-  const double v4 = v2 + v3;
-  return (struct mathri_a64_k2d_r){ v4, v3 - (v4 - v2) + p1 * p2 };
+  // 1 + (qh + ql)*t as a double-double dh + dl.
+  // p + e is about a*b without FMA: the halves of a, b multiply exactly.
+  const double p = mathri_double((mathri_bits64(qh) >> 27) << 27) * mathri_double((mathri_bits64(t) >> 26) << 26);
+  const double e = mathri_double((mathri_bits64(qh) >> 27) << 27) * (t - mathri_double((mathri_bits64(t) >> 26) << 26)) + (qh - mathri_double((mathri_bits64(qh) >> 27) << 27)) * t;
+  const double d0 = 0x1p0 + p;
+  const double m = 0x1p0 - d0 + p + e;
+  const double dh = d0 + m;
+  return (struct mathri_a64_k2d_r){ dh, m - (dh - d0) + ql * t };
 }
 
 struct mathri_a64_k2h_r { double r0; double r1; };
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_a64_k2h_r mathri_a64_k2h(double p0, double p1, double p2, double p3) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_a64_k2h_r mathri_a64_k2h(double n, double ql, double dh, double dl) {
   MATHRI_FP_EXCEPT
-  const double v0 = (p0 + p1) / p2;
-  const double v1 = mathri_double((mathri_bits64(v0) >> 27) << 27) * mathri_double((mathri_bits64(p2) >> 26) << 26);
-  const double v2 = mathri_double((mathri_bits64(v0) >> 27) << 27) * (p2 - mathri_double((mathri_bits64(p2) >> 26) << 26)) + (v0 - mathri_double((mathri_bits64(v0) >> 27) << 27)) * p2;
-  return (struct mathri_a64_k2h_r){ v0, (p0 - v1 - v2 + p1 - v0 * p3) / p2 };
+  // (n + ql)/(dh + dl) as a double-double hh + hl.
+  const double hh = (n + ql) / dh;
+  // p + e is about a*b without FMA: the halves of a, b multiply exactly.
+  const double pp = mathri_double((mathri_bits64(hh) >> 27) << 27) * mathri_double((mathri_bits64(dh) >> 26) << 26);
+  const double pe = mathri_double((mathri_bits64(hh) >> 27) << 27) * (dh - mathri_double((mathri_bits64(dh) >> 26) << 26)) + (hh - mathri_double((mathri_bits64(hh) >> 27) << 27)) * dh;
+  return (struct mathri_a64_k2h_r){ hh, (n - pp - pe + ql - hh * dl) / dh };
 }
 
 struct mathri_a64_k2_r { double r0; double r1; };
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_a64_k2_r mathri_a64_k2(double p0, double p1) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_a64_k2_r mathri_a64_k2(double qh, double ql) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[5] MATHRI_POOL_ALIGN(5 * sizeof(double)) = {-0x1.5555555555555p-2, 0x1.999999999999ap-3, -0x1.2492492492492p-3, 0x1.c71c71c71c71cp-4, -0x1.745d1745d1746p-4};
   const double *k_f64 = k_f64_tab;
@@ -34,21 +38,30 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_a64_k2_r mathri_a
   const double kd2 = k_f64[2];
   const double kd3 = k_f64[3];
   const double kd4 = k_f64[4];
-  if (mathri_bits64(p0) < UINT64_C(0x3f70200000000000)) {
-    const double v0 = p0 * p0;
-    return (struct mathri_a64_k2_r){ p0, p1 + (p0 * (v0 * (kd0 + v0 * (kd1 + v0 * (kd2 + v0 * kd3)))) - v0 * p1) };
+  // arctan(qh + ql) as a double-double H + L, more accurate than the p0 core.
+  if (mathri_bits64(qh) < UINT64_C(0x3f70200000000000)) {
+    // qh below 2^-8 (1 + 2^-7): H = qh, L = ql + Taylor terms - S*ql.
+    const double S = qh * qh;
+    return (struct mathri_a64_k2_r){ qh, ql + (qh * (S * (kd0 + S * (kd1 + S * (kd2 + S * kd3)))) - S * ql) };
   } else {
-    const uint64_t v1 = (mathri_bits64(p0) + UINT64_C(0x200000000000)) & UINT64_C(0xffffc00000000000);
-    const double v2 = mathri_double(v1);
-    const uint32_t v3 = (uint32_t)((v1 - UINT64_C(0x3f70000000000000)) >> 46);
-    const struct mathri_a64_k2d_r v4 = mathri_a64_k2d(p0, p1, v2);
-    const struct mathri_a64_k2h_r v5 = mathri_a64_k2h(p0 - v2, p1, v4.r0, v4.r1);
-    const double v6 = v5.r0 * v5.r0;
-    const double v7 = v5.r0 * (v6 * (kd0 + v6 * (kd1 + v6 * (kd2 + v6 * (kd3 + v6 * kd4)))));
-    const double v8 = mathri_double(mathri_tab_75c3677f[v3 & 0x1ff]);
-    const double v9 = v8 + v5.r0;
-    const double v10 = v5.r0 - (v8 + v5.r0 - v8);
-    return (struct mathri_a64_k2_r){ v9, v10 + (mathri_double(mathri_tab_e8c25b45[v3 & 0x1ff]) + (v5.r1 + v7)) };
+    // Table branch: t is qh rounded to 7 significant bits.
+    const uint64_t tw = (mathri_bits64(qh) + UINT64_C(0x200000000000)) & UINT64_C(0xffffc00000000000);
+    const double t = mathri_double(tw);
+    const uint32_t j = (uint32_t)((tw - UINT64_C(0x3f70000000000000)) >> 46);
+    // h = (qh - t + ql)/(1 + (qh + ql)*t) as hh + hl: arctan = arctan t + arctan h.
+    const struct mathri_a64_k2d_r res = mathri_a64_k2d(qh, ql, t);
+    const double dh = res.r0;
+    const double dl = res.r1;
+    const struct mathri_a64_k2h_r res_1 = mathri_a64_k2h(qh - t, ql, dh, dl);
+    const double hh = res_1.r0;
+    const double hl = res_1.r1;
+    const double S_1 = hh * hh;
+    // c: Taylor terms of arctan hh past hh. Th + hh = sH + se exactly.
+    const double c = hh * (S_1 * (kd0 + S_1 * (kd1 + S_1 * (kd2 + S_1 * (kd3 + S_1 * kd4)))));
+    const double th = mathri_double(mathri_tab_atan_cr_hi[j & 0x1ff]);
+    const double sH = th + hh;
+    const double se = hh - (th + hh - th);
+    return (struct mathri_a64_k2_r){ sH, se + (mathri_double(mathri_tab_atan_cr_lo[j & 0x1ff]) + (hl + c)) };
   }
 }
 

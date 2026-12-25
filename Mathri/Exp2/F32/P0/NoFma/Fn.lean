@@ -63,10 +63,13 @@ end
 /-- The core, in a context `[sb, r, …]`. -/
 def e2nCoreIR (W : E2nWords) {Γ : List Ty} : Exp (.u64 :: .f64 :: Γ) .f64 :=
   -- te: context [sb, r, …]
-  .let_ (.mul64 (.ofBits64 (.table W.T (.trunc (v# 0))))
+  .note (.rem "te = 2^(k/128) = T[k mod 128] * 2^floor(k/128), k being the low bits of sb.") <|
+  .let_ "te" (.mul64 (.ofBits64 (.table "" W.T (.trunc (v# 0))))
       (.ofBits64 (.iadd (.shl (.shr (v# 0) 7) 52) (.word wBias))))
   -- q: context [te, sb, r, ...]
-  (.let_ (.mul64 (v# 2) (.add64 (.f64 W.wC1) (.mul64 (v# 2) (.f64 W.wC2))))
+  (.note (.rem "Without FMA a finer table allows q = r*(c1 +") <|
+    .note (.rem "c2*r), approximately 2^r - 1; y = te + te*q.") <|
+    .let_ "q" (.mul64 (v# 2) (.add64 (.f64 W.wC1) (.mul64 (v# 2) (.f64 W.wC2))))
     -- y: context [q, te, ...]
     (.add64 (v# 1) (.mul64 (v# 1) (v# 0))))
 
@@ -79,10 +82,12 @@ theorem e2nCoreIR_evalM (m : Mode) (W : E2nWords) (pool : Nat → Binary32) {Γ 
 /-- The kernel of `exp2`, in the context `[ux, x]`. -/
 def e2nKerIR (W : E2nWords) : Exp [.u32, .f32] .f64 :=
   -- xd, s, r, sb
-  .let_ (.ext (v# 1))
-  (.let_ (.add64 (v# 0) (.f64 wSH7))
-  (.let_ (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH7)))
-  (.let_ (.bits64 (v# 1)) (e2nCoreIR W))))
+  .note (.rem "Reduction: adding SH rounds x to a multiple of 1/128") <|
+  .note (.rem "(s), whose low word bits are k; r = x - k/128.") <|
+  .let_ "xd" (.ext (v# 1))
+  (.let_ "s" (.add64 (v# 0) (.f64 wSH7))
+  (.let_ "r" (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH7)))
+  (.let_ "sb" (.bits64 (v# 1)) (e2nCoreIR W))))
 
 private theorem e2nKerIR_evalM (m : Mode) (W : E2nWords) (ux : BitVec 32) (x : Binary32) :
     (e2nKerIR W).evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) =

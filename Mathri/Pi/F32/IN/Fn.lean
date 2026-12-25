@@ -104,9 +104,11 @@ def pfInF (W : CRWords) (fn : PiFn) (ex : List (BitVec 32 × BitVec 32)) (x : Bi
 
 /-- `pfExactF` on `|x|`, in the context `[ax, ux, x]`. -/
 def pfExactIR (fn : PiFn) : Exp [.u32, .u32, .f32] .bool :=
-  .let_ (.mul64 (.ext (.abs (v# 2))) (.f64 w128))
-  (.let_ (.add64 (v# 0) (.f64 wC))
-  (.let_ (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wC)))
+  .note (.rem "Is the reduction of |x| exact on a table entry (t = 0, index in the mask),") <|
+  .note (.rem "that is, is |x| a multiple of 1/2 (1/4 for tanpi)?") <|
+  .let_ "y" (.mul64 (.ext (.abs (v# 2))) (.f64 w128))
+  (.let_ "kf" (.add64 (v# 0) (.f64 wC))
+  (.let_ "t" (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wC)))
     (.eq (.or (.and (.bits64 (v# 0)) (.word m63))
       (.zext (.and (.trunc (.bits64 (v# 1))) (.word (pfExMask fn))))) (.word 0#64))))
 
@@ -119,11 +121,13 @@ private theorem pfExactIR_eval (fn : PiFn) (ax ux : BitVec 32) (x : Binary32) :
 
 /-- `pfSVF` on `|x|`, in the context `[ax, ux, x]`. -/
 def pfSVIR (W : CRWords) (fn : PiFn) : Exp [.u32, .u32, .f32] .f64 :=
-  .let_ (.mul64 (.ext (.abs (v# 2))) (.f64 w128))
-  (.let_ (.add64 (v# 0) (.f64 wC))
-  (.let_ (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wC)))
-  (.let_ (.trunc (.bits64 (v# 1)))
-  (.let_ (pfValIR W fn)
+  .note (.rem "v = the kernel value at |x|, signed as x for sinpi and tanpi: the reduction") <|
+  .note (.rem "t = 128*|x| - K, then the tables and polynomials at K, t.") <|
+  .let_ "y" (.mul64 (.ext (.abs (v# 2))) (.f64 w128))
+  (.let_ "kf" (.add64 (v# 0) (.f64 wC))
+  (.let_ "t" (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wC)))
+  (.let_ "i" (.trunc (.bits64 (v# 1)))
+  (.let_ "v" (pfValIR W fn)
     (match fn with
      | .cos => v# 0
      | _ => .ite (.ult (v# 6) (.word 0x80000000#32)) (v# 0) (.neg64 (v# 0)))))))
@@ -139,8 +143,11 @@ private theorem pfSVIR_eval (W : CRWords) (fn : PiFn) (ax ux : BitVec 32) (x : B
 def pfInMainIR (W : CRWords) (fn : PiFn) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash) :
     Exp [.u32, .u32, .f32] (.tup [.f32, .f32]) :=
   .ite (pfExactIR fn)
-    (.let_ (pfSignIR fn (pfMainIR W fn)) (.tcons (v# 0) (.tcons (v# 0) .tnil)))
-    (.let_ (pfSVIR W fn) (absTailIR fn.odd H ex))
+    (.note (.rem "Exact point: both ends are the correctly rounded value (an IEEE zero or pole,") <|
+      .note (.rem "or +-1).") <|
+      .let_ "r" (pfSignIR fn (pfMainIR W fn)) (.tcons (v# 0) (.tcons (v# 0) .tnil)))
+    (.note (.rem "\nOtherwise the ends of the cell around the kernel value.") <|
+      .let_ "v" (pfSVIR W fn) (absTailIR fn.odd H ex))
 
 /-- The CR path without exceptions, in the context `[ax, ux, x]`, as the model writes it. -/
 private theorem pfSignMain_eval (W : CRWords) (fn : PiFn) (ax ux : BitVec 32) (x : Binary32) :
@@ -165,7 +172,9 @@ private theorem pfInMainIR_eval (W : CRWords) (fn : PiFn) (ex : List (BitVec 32 
 def pfInSmallIR (W : CRWords) (fn : PiFn) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash) :
     Exp [.u32, .u32, .f32] (.tup [.f32, .f32]) :=
   match fn with
-  | .cos => .ite (.ult (v# 0) (.word 0x38800000#32)) cosTinyIR (pfInMainIR W .cos ex H)
+  | .cos => .ite (.ult (v# 0) (.word 0x38800000#32))
+      (.note (.rem "|x| < 2^-14: [1 - 2^-24, 1], and [1, 1] at zero.") cosTinyIR)
+      (pfInMainIR W .cos ex H)
   | fn => pfInMainIR W fn ex H
 
 private theorem pfInSmallIR_eval (W : CRWords) (fn : PiFn) (ex : List (BitVec 32 × BitVec 32))
@@ -181,13 +190,14 @@ private theorem pfInSmallIR_eval (W : CRWords) (fn : PiFn) (ex : List (BitVec 32
 /-- The whole program, with the exceptions `ex` (by the hash `H` where it serves). -/
 def pfInIR (W : CRWords) (fn : PiFn) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash) :
     Exp [.f32] (.tup [.f32, .f32]) :=
-  .let_ (.bits (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffff#32))
+  .let_ "ux" (.bits (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32))
     (.ite (.ult (v# 0) (.word 0x7f800000#32))
       (.ite (.lt (.abs (v# 2)) (.f32 0x4b800000))
         (pfInSmallIR W fn ex H)
-        (.let_ (pfBigIR fn) (.tcons (v# 0) (.tcons (v# 0) .tnil))))
-      (endsWIR 0x7fc00000#32 0x7fc00000#32)))
+        (.note (.rem "\n|x| >= 2^24, an even integer: both ends are the exact value.") <|
+          .let_ "r" (pfBigIR fn) (.tcons (v# 0) (.tcons (v# 0) .tnil))))
+      (.note (.rem "x is NaN or infinity: [NaN, NaN].") (endsWIR 0x7fc00000#32 0x7fc00000#32))))
 
 /-- The interval function an instance names. -/
 def pfInFn (W : CRWords) (fn : PiFn) (ex : List (BitVec 32 × BitVec 32)) (name : String)

@@ -44,7 +44,7 @@ def Atan64InAccSpec (acc : BitVec 64 → Binary64) : Prop :=
         (Real.arctan (val x))
 
 /-- Below `2^-27`, off zero: the ends from `x` toward zero, strict. -/
-private theorem atan_tiny_encl {x : Binary64} (hx : Fin64 x) (h0 : val x ≠ 0) (h : |val x| ≤ 1 / 2 ^ 27) :
+theorem atan_tiny_encl {x : Binary64} (hx : Fin64 x) (h0 : val x ≠ 0) (h : |val x| ≤ 1 / 2 ^ 27) :
     EnclX (endsSF x (bits64 (-x))).1 (endsSF x (bits64 (-x))).2 (Real.arctan (val x)) := by
   have hr := fk_rn_tiny (onGrid_val hx) h0 (fk_atan_small h)
   have hne : Real.arctan (val x) - val x ≠ 0 := by
@@ -70,7 +70,7 @@ private theorem abs_arctan_ge {t : ℝ} (h : 1 / 2 ^ 27 ≤ |t|) : 1 / 2 ^ 28 �
     exact this.trans (neg_le_abs _)
 
 /-- From `2^-27` up, an enclosure of `atan x` is strict. -/
-private theorem atan_strict_big {lo hi : Binary64} {x : Binary64} (hx : Fin64 x)
+theorem atan_strict_big {lo hi : Binary64} {x : Binary64} (hx : Fin64 x)
     (h : 1 / 2 ^ 27 ≤ |val x|) (hE : Encl lo hi (Real.arctan (val x))) :
     EnclX lo hi (Real.arctan (val x)) := by
   have hs : (2 : ℝ) ^ (-1074 : ℤ) < 1 / 2 ^ 27 := by

@@ -30,18 +30,21 @@ def atDomIR : Exp [.f64] .bool :=
 /-- `(T, X)`, on `[x, …]`. -/
 def atXIR {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
   -- n: [x, …]
-  .let_ (.add64 (.f64 wOne64) (v# 0))
+  .note (.rem "(T, X) with X + T ~= (1 + x)/(1 - x), so that atanh(x) = log(X + T)/2.\nFirst 1 + x \
+      = n + nl exactly.") <|
+  .let_ "n" (.add64 (.f64 wOne64) (v# 0))
   -- nl: [n, x, …]
-  (.let_ (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wOne64)))
+  (.let_ "nl" (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wOne64)))
   -- D: [nl, n, x, …]
-  (.let_ (.add64 (.f64 wOne64) (.neg64 (v# 2)))
+  (.note (.rem "1 - x = D + dl exactly") <| .let_ "D" (.add64 (.f64 wOne64) (.neg64 (v# 2)))
   -- dl: [D, nl, n, x, …]
-  (.let_ (.sub64 (.neg64 (v# 3)) (.sub64 (v# 0) (.f64 wOne64)))
+  (.let_ "dl" (.sub64 (.neg64 (v# 3)) (.sub64 (v# 0) (.f64 wOne64)))
   -- X: [dl, D, nl, n, x, …]
-  (.let_ (.div64 (v# 3) (v# 1))
+  (.note (.rem "X = n/D, and T = (remainder of the division + nl - X*dl)/D") <|
+  .let_ "X" (.div64 (v# 3) (v# 1))
   -- [X, dl, D, nl, n, x, …]
   (.tcons (.mul64 (.add64 (.fma64 (.neg64 (v# 0)) (v# 2) (v# 4)) (.fma64 (.neg64 (v# 0)) (v# 1) (v# 3)))
-      (.div64 (.f64 wOne64) (v# 2)))
+      (.fma64 (.f64 wHalfFs) (v# 0) (.f64 wHalfFs)))
     (.tcons (v# 0) .tnil))))))
 
 /-- `(h + l)/2`. -/
@@ -135,7 +138,7 @@ private theorem atFast_spec {x slow : Binary64} (hd : atDom x = true)
   have hY := h26.trans (at_log_ge h1')
   have hR : Real.artanh (val x) = Real.log ((1 + val x) / (1 - val x)) * 2 ^ (-1 : ℤ) := by
     rw [Real.artanh_eq_half_log ⟨x1.le, x2.le⟩]; norm_num; ring
-  refine fsDD_of hA hZ0 (by linarith only [hY]) (fun y fy vy => ?_) hs
+  refine fsDD_of hA.toFsArg hZ0 (by linarith only [hY]) (fun y fy vy => ?_) hs
   set ℓ := Real.log ((1 + val x) / (1 - val x))
   have m1 : (2 : ℝ) ^ (-1022 : ℤ) ≤ 1 / 2 ^ 27 := by
     have h2 := zpow_le_zpow_right₀ (by norm_num : (1 : ℝ) ≤ 2) (by norm_num : (-1022 : ℤ) ≤ -27)

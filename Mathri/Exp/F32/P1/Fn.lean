@@ -39,17 +39,22 @@ def ep1F (E : EfWords) (K : Binary32 → Binary32) (x : Binary32) : Binary32 :=
 /-- The fast path on `x` (variable 0), with the kernel `ker` on `r` (variable 0). -/
 def epFastIR {Γ : List Ty} (ker : ∀ {Δ : List Ty}, Exp (.f32 :: Δ) .f32) : Exp (.f32 :: Γ) .f32 :=
   -- t: context [t, x]
-  .let_ (.fma (v# 0) (.f32 0x3fb8aa3b) (.f32 0x4b400000))
+  .note (.rem "Reduction: e^x = 2^n * e^r.") <|
+  .note (.rem "Adding 1.5*2^23 leaves the integer n in the low bits of t.") <|
+  .let_ "t" (.fma (v# 0) (.f32 0x3fb8aa3b) (.f32 0x4b400000))
   -- n: context [n, t, x]
-  (.let_ (.sub (v# 0) (.f32 0x4b400000))
+  (.let_ "n" (.sub (v# 0) (.f32 0x4b400000))
   -- r: context [r, n, t, x]
-  (.let_ (.fma (v# 0) (.f32 0x3102e308)
+  (.note (.rem "r = x - n*log(2) by two FMAs, log(2) in two parts.") <|
+    .let_ "r" (.fma (v# 0) (.f32 0x3102e308)
       (.fma (v# 0) (.f32 0xbf317218) (v# 2)))
-    (.mul ker
+    (.note (.rem "The result is kernel(r) * 2^n, the power added to the exponent field.") <|
+      .mul ker
       (.ofBits (.shl (.iadd (.bits (v# 2)) (.word wK)) 23)))))
 
 /-- The whole program. -/
 def ep1IR (E : EfWords) (ker : ∀ {Δ : List Ty}, Exp (.f32 :: Δ) .f32) : Exp [.f32] .f32 :=
+  .note (.rem "Fast path for |x| < 87; else (also NaN, inf) the faithful program.") <|
   .ite (.ult (.and (.bits (v# 0)) (.word 0x7fffffff#32)) (.word 0x42ae0000#32))
     (epFastIR ker) (e2IRG wHiE32 wLoE32 (efKerIR E) [] .empty)
 

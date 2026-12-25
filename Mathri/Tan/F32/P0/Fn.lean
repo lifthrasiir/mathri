@@ -49,9 +49,11 @@ def tfFGM (m : Mode) (K : Ker7) (W : CRWords) (x : Binary32) : Binary32 :=
 
 /-- The quotient of the kernel `k`, with the index at variable 0 and `t` at variable 1. -/
 def tfQIRG {Γ : List Ty} (k : KerImpl) (W : CRWords) : Exp (.u32 :: .f64 :: Γ) .f64 :=
+  .note (.rem "tan = sin/cos: the sine kernel at index idx, and at idx + 64 (a quarter period") <|
+  .note (.rem "further) for the cosine.") <|
   .div64 (k.IR W _)
-    (.let_ (v# 1)
-      (.let_ (.iadd (v# 1) (.word 64#32)) (k.IR W _)))
+    (.let_ "" (v# 1)
+      (.let_ "ic" (.iadd (v# 1) (.word 64#32)) (k.IR W _)))
 
 private theorem tfQIRG_evalM {Γ : List Ty} (m : Mode) (pool : Nat → Binary32) (k : KerImpl)
     (W : CRWords) (i : BitVec 32) (t : Binary64) (ρ : Env Γ) :
@@ -85,11 +87,14 @@ private theorem tfSlowIRG_evalM (m : Mode) (k : KerImpl) (W : CRWords) (ax ux : 
   simp only [true_and]
 /-- The whole program in any mode: no exceptions, the last rounding `rndBIR`. -/
 def tfIRG (k : KerImpl) (W : CRWords) : Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffff#32))
+  .note (.rem "Binary32 tan in any rounding mode: NaN for NaN and infinities, x itself below") <|
+  .note (.rem "2^-12, otherwise the binary64 quotient sin/cos rounded to binary32.") <|
+  .let_ "ux" (.bits (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32))
     (.ite (.ult (v# 0) (.word 0x7f800000#32))
       (.ite (.lt (.abs (v# 2)) (.f32 0x39800000)) (.flag .underflow (v# 2) (v# 2))
-        (F32.rndBIR (.ite (.lt (.abs (v# 2)) (.f32 0x49800000))
+        (.note (.rem "\nBelow 2^20 the fast reduction, above it Payne-Hanek.") <|
+         F32.rndBIR (.ite (.lt (.abs (v# 2)) (.f32 0x49800000))
           (tfFastIRG k W) (tfSlowIRG k W))))
       (.flag .invalid (v# 2) (.ofBits (.word 0x7fc00000#32)))))
 

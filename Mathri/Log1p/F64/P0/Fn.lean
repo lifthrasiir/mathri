@@ -65,34 +65,40 @@ noncomputable def log1p64F (K : Binary64 → Binary64 → Binary64) (x : Binary6
 def log1pKIR (KIR : Exp [.f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64, .u64, .u64, .f64] .f64) :
     Exp [.u64, .u64, .f64] .f64 :=
   -- [bg, ax, ux, x]
-  .let_ (.ite (.ult (v# 0) (.word 0x3ff0000000000000#64)) (.f64 wOne64) (v# 2))
+  .note (.rem "1 + x = X + T exactly: Fast2Sum of 1 and x, the")
+    <| .note (.rem "larger (bg) first; from 2^53 up, (X, T) = (x, 1).")
+  <| .let_ "bg" (.ite (.ult (v# 0) (.word 0x3ff0000000000000#64)) (.f64 wOne64) (v# 2))
   -- [sm, bg, ax, ux, x]
-  (.let_ (.ite (.ult (v# 1) (.word 0x3ff0000000000000#64)) (v# 3) (.f64 wOne64))
+  (.let_ "sm" (.ite (.ult (v# 1) (.word 0x3ff0000000000000#64)) (v# 3) (.f64 wOne64))
   -- [th, sm, bg, ax, ux, x]
-  (.let_ (.add64 (v# 1) (v# 0))
+  (.let_ "th" (.add64 (v# 1) (v# 0))
   -- [tl, th, sm, bg, ax, ux, x]
-  (.let_ (.sub64 (v# 1) (.sub64 (v# 0) (v# 2)))
+  (.let_ "tl" (.sub64 (v# 1) (.sub64 (v# 0) (v# 2)))
   -- [X, tl, th, sm, bg, ax, ux, x]
-  (.let_ (.ite (.ult (v# 4) (.word 0x4340000000000000#64)) (v# 1) (v# 6))
+  (.let_ "X" (.ite (.ult (v# 4) (.word 0x4340000000000000#64)) (v# 1) (v# 6))
   -- [T, X, tl, th, sm, bg, ax, ux, x]
-  (.let_ (.ite (.ult (v# 5) (.word 0x4340000000000000#64)) (v# 1) (.f64 wOne64))
+  (.let_ "T" (.ite (.ult (v# 5) (.word 0x4340000000000000#64)) (v# 1) (.f64 wOne64))
   -- [c, T, X, …], then [X, c, T, X, …]
-  (.let_ (.div64 (v# 0) (v# 1)) (.let_ (v# 2) KIR)))))))
+  (.note (.rem "log(1 + x) = log(X) + c with c = T/X.")
+    <| .let_ "c" (.div64 (v# 0) (v# 1)) (.let_ "" (v# 2) KIR)))))))
 
 /-- `log1p`. -/
 def log1p64IR (KIR : Exp [.f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64, .u64, .u64, .f64] .f64) :
     Exp [.f64] .f64 :=
   -- [ux, x], then [ax, ux, x]
-  .let_ (.bits64 (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
-  (.ite (.ult (v# 0) (.word 0x3d20000000000000#64))
+  .let_ "ux" (.bits64 (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  (.note (.rem "|x| < 2^-45: log1p(x) = x - x^2/2 + ..., which is x itself below 2^-53.")
+  <| .ite (.ult (v# 0) (.word 0x3d20000000000000#64))
     (.ite (.ult (v# 0) (.word 0x3ca0000000000000#64)) (v# 2)
       (.sub64 (v# 2) (.mul64 (.mul64 (v# 2) (v# 2)) (.f64 wHalf64D))))
-    (.ite (.ult (v# 1) (.word 0xbff0000000000000#64))
+    (.note (.rem "\nx > -1 (or +inf, +NaN)")
+      <| .ite (.ult (v# 1) (.word 0xbff0000000000000#64))
       (.ite (.ult (v# 0) (.word 0x7ff0000000000000#64)) (log1pKIR KIR)
         (.ite (.eq (v# 1) (.word 0x7ff0000000000000#64)) (v# 2)
           (.flag .invalid (v# 2) (.ofBits64 (.word 0x7ff8000000000000#64)))))
-      (.ite (.eq (v# 1) (.word 0xbff0000000000000#64))
+      (.note (.rem "\nx = -1 gives -inf (pole); x < -1, -inf and negative NaN give NaN.")
+        <| .ite (.eq (v# 1) (.word 0xbff0000000000000#64))
         (.flag .divByZero (.f64 0) (.ofBits64 (.word 0xfff0000000000000#64)))
         (.flag .invalid (v# 2) (.ofBits64 (.word 0x7ff8000000000000#64)))))))
 

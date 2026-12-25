@@ -34,14 +34,16 @@ def ap64MulS (fm : Bool) (k : Binary64 × Binary64) : Binary64 × Binary64 :=
 /-- `ap64MulS` on a pair. -/
 def ap64MulSIR {Γ : List Ty} (fm : Bool) (k : Exp Γ (.tup [.f64, .f64])) : Exp Γ (.tup [.f64, .f64]) :=
   -- [L, H, …], then [e, p, L, H, …]
-  .unpack k (.unpack (a64ProdFIR fm (.f64 wIPh) (v# 1))
+  .unpack (names := ["h", "l"]) k (.unpack (names := ["p", "e"])
+    (.note (.rem "(h + l)/pi as p + s: p + e = IPh*h exactly, s = e + l*IPh + h*IPl.")
+      (a64ProdFIR fm (.f64 wIPh) (v# 1)))
     (.tcons (v# 1) (.tcons (.add64 (v# 0) (.add64 (.mul64 (v# 2) (.f64 wIPh))
       (.mul64 (v# 3) (.f64 wIPl)))) .tnil)))
 
 theorem ap64MulSIR_eval (pool : Nat → Binary32) {Γ : List Ty} (fm : Bool) (k : Exp Γ (.tup [.f64, .f64]))
     (ρ : Env Γ) {H L : Binary64} (hk : k.evalP pool ρ = (H, L, ())) :
     (ap64MulSIR fm k).evalP pool ρ = ((ap64MulS fm (H, L)).1, (ap64MulS fm (H, L)).2, ()) := by
-  change (Exp.unpack _ _).evalP pool (Env.pushT (k.evalP pool ρ) ρ) = _
+  change (Exp.unpack _ _ _).evalP pool (Env.pushT (k.evalP pool ρ) ρ) = _
   rw [hk]; unfold ap64MulS a64ProdF a64ProdFIR; cases fm <;> rfl
 
 /-- **The product by `1/π`**: a pair within `ε·T` of `T ≤ 4`, `|L| ≤ T/16`, gives `(p, s)` within

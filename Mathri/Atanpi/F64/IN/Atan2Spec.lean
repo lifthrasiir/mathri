@@ -113,7 +113,7 @@ include hK hI hL
 
 /-- **`atan2pi_in` encloses `atan2pi` strictly**, on the axiom `Mathri.TMD.atan2pi_in_tmd`. -/
 theorem atan2piIn_sound :
-    Atan2piSpec64In (atan2pGIn (a2pGenIn (a2pTinyIn (a2WordF a64Pool (a2tWIR gTOutIn D)))
+    Atan2piSpec64In (atan2pGIn (a2pGenIn (a2pTinyIn fm (a2WordF a64Pool (a2tWIR gTOutIn D)))
       (a2pTail64In fm W (a2AccM (a2WordF a64Pool (a2pAccInWIR D)))))) :=
   atan2pGIn_spec _ fun _ _ hy hx hy0 hx0 => a2pGenIn_enclX hK hI hL hy hx hy0 hx0
 

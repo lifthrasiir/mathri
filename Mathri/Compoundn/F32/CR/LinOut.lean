@@ -28,10 +28,10 @@ set_option exponentiation.threshold 2000
 
 /-- `⌊(R + C)/2^232⌋` as one word, from the 9 limbs of `R`. -/
 def gHi232 (c : ℕ × ℕ × ℕ) (R : List ℕ) (C : ℕ) : Gen ℕ := do
-  let K ← constLimbs C 9
-  let A ← gAdd c R K
-  let l ← Gen.emit (.shr (A.getD 7 0) 8)
-  let h ← Gen.emit (.shl (A.getD 8 0) 24)
+  let K ⇐ constLimbs C 9
+  let A ⇐ gAdd c R K
+  let l ⇐ Gen.emit (.shr (A.getD 7 0) 8)
+  let h ⇐ Gen.emit (.shl (A.getD 8 0) 24)
   Gen.emit (.add l h)
 
 theorem gHi232_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {R : List ℕ} {Rv C : ℕ} (hR : Rv < 7 * 2 ^ 256)
@@ -58,44 +58,54 @@ theorem gHi232_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {R : List ℕ} {
 
 /-- **The output word**, from the 9 limbs of `R` and the word `ie` of `ie'`. -/
 def gCmOut (c : ℕ × ℕ × ℕ) (R : List ℕ) (ie : ℕ) : Gen ℕ := do
-  let wp ← gHi232 c R (2 ^ 256 + 2 ^ 120)
-  let wm ← gHi232 c R (2 ^ 256 - 2 ^ 120)
-  let c1922 ← Gen.emit (.const (ow 1922))
-  let t ← gSubW c c1922 ie
-  let c26 ← Gen.emit (.const (ow 26))
-  let lt ← Gen.emit (.ltu t c26)
-  let a ← Gen.emit (.sel lt t c26)
-  let Ap ← Gen.emit (.shrv wp a)
-  let Am ← Gen.emit (.shrv wm a)
-  let d ← Gen.emit (.xor Ap Am)
-  let nz ← Gen.emit (.ltu c.2.2 d)
-  let od ← Gen.emit (.and Ap c.2.1)
-  let cnd ← Gen.emit (.and nz od)
-  let q0 ← Gen.emit (.add Ap c.2.1)
-  let q1 ← Gen.emit (.shr q0 1)
-  let b ← Gen.emit (.and q1 c.2.1)
-  let q2 ← Gen.emit (.sub q1 b)
-  let P ← Gen.emit (.sel cnd q2 q1)
-  let E ← gSubW c ie c1922
-  let Es ← Gen.emit (.shl E 23)
-  let wd ← Gen.emit (.add P Es)
-  let cinf ← Gen.emit (.const (ow 0x7f800000))
-  let lt2 ← Gen.emit (.ltu wd cinf)
-  let ocr ← Gen.emit (.sel lt2 wd cinf)
+  let wp ⇐ Gen.noted "Output word from R (9 limbs of 32 bits). wp and wm are the top bits of N+ ="
+      (Gen.noted "2^256 + R + 2^120 and N- = 2^256 + R - 2^120, the two ends of the error"
+      (Gen.noted "interval."
+      (gHi232 c R (2 ^ 256 + 2 ^ 120))))
+  let wm ⇐ gHi232 c R (2 ^ 256 - 2 ^ 120)
+  let c1922 ⇐ Gen.noted "\nThe shift a = min(ie - 1922 (unsigned), 26) keeps the significand and one more"
+      (Gen.noted "bit."
+      (Gen.emit (.const (ow 1922))))
+  let t ⇐ gSubW c c1922 ie
+  let c26 ⇐ Gen.emit (.const (ow 26))
+  let lt ⇐ Gen.emit (.ltu t c26)
+  let a ⇐ Gen.emit (.sel lt t c26)
+  let Ap ⇐ Gen.emit (.shrv wp a)
+  let Am ⇐ Gen.emit (.shrv wm a)
+  let d ⇐ Gen.noted "\nRound to nearest. Where the two ends differ and A+ is odd, it is a midpoint"
+      (Gen.noted "within the error: round to even."
+      (Gen.emit (.xor Ap Am)))
+  let nz ⇐ Gen.emit (.ltu c.2.2 d)
+  let od ⇐ Gen.emit (.and Ap c.2.1)
+  let cnd ⇐ Gen.emit (.and nz od)
+  let q0 ⇐ Gen.emit (.add Ap c.2.1)
+  let q1 ⇐ Gen.emit (.shr q0 1)
+  let b ⇐ Gen.emit (.and q1 c.2.1)
+  let q2 ⇐ Gen.emit (.sub q1 b)
+  let P ⇐ Gen.emit (.sel cnd q2 q1)
+  let E ⇐ Gen.noted "\nAdd the exponent field at bit 23; saturate at +inf (0x7f800000)."
+      (gSubW c ie c1922)
+  let Es ⇐ Gen.emit (.shl E 23)
+  let wd ⇐ Gen.emit (.add P Es)
+  let cinf ⇐ Gen.emit (.const (ow 0x7f800000))
+  let lt2 ⇐ Gen.emit (.ltu wd cinf)
+  let ocr ⇐ Gen.emit (.sel lt2 wd cinf)
   -- the interval word: `T± = A± >> 1`, `2^31` where they differ, `+∞` from `2^128 - 2^103` up
-  let T1 ← Gen.emit (.shr Ap 1)
-  let T0 ← Gen.emit (.shr Am 1)
-  let d2 ← Gen.emit (.xor T1 T0)
-  let nz2 ← Gen.emit (.ltu c.2.2 d2)
-  let fl ← Gen.emit (.shl nz2 31)
-  let wi0 ← Gen.emit (.add T1 Es)
-  let wi ← Gen.emit (.add wi0 fl)
-  let ies ← Gen.emit (.shl ie 28)
-  let X ← Gen.emit (.add wp ies)
-  let cth ← Gen.emit (.const (ow (2175 * 2 ^ 28 + 2 ^ 25 - 1)))
-  let st ← Gen.emit (.ltu X cth)
-  let inw ← Gen.emit (.sel st wi cinf)
-  let hiw ← Gen.emit (.shl inw 32)
+  let T1 ⇐ Gen.noted "\nInterval word, in the high half: truncate both ends, set bit 31 where they"
+      (Gen.noted "differ, and saturate at +inf."
+      (Gen.emit (.shr Ap 1)))
+  let T0 ⇐ Gen.emit (.shr Am 1)
+  let d2 ⇐ Gen.emit (.xor T1 T0)
+  let nz2 ⇐ Gen.emit (.ltu c.2.2 d2)
+  let fl ⇐ Gen.emit (.shl nz2 31)
+  let wi0 ⇐ Gen.emit (.add T1 Es)
+  let wi ⇐ Gen.emit (.add wi0 fl)
+  let ies ⇐ Gen.emit (.shl ie 28)
+  let X ⇐ Gen.emit (.add wp ies)
+  let cth ⇐ Gen.emit (.const (ow (2175 * 2 ^ 28 + 2 ^ 25 - 1)))
+  let st ⇐ Gen.emit (.ltu X cth)
+  let inw ⇐ Gen.emit (.sel st wi cinf)
+  let hiw ⇐ Gen.emit (.shl inw 32)
   Gen.emit (.add ocr hiw)
 
 private theorem ow_and01 (a b : Prop) [Decidable a] [Decidable b] :

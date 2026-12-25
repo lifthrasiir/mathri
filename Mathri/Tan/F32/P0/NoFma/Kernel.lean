@@ -121,26 +121,32 @@ theorem splitIR_evalM (m : Mode) (pool : Nat → Binary32) {Γ : List Ty} (z z2 
 numerator and denominator are chosen on the words (`nfNum`, `nfDen`), with no branch. -/
 def nfQIR {Γ : List Ty} (P : NFPoly) : Exp (.u32 :: .f64 :: Γ) .f64 :=
   -- [i', i, t]
-  .let_ (.iadd (v# 0) (.word 32#32))
+  .note (.rem "Kernel: x*128/pi = K + t, i = K mod 256. With i' = i + 32 = 64*q + j + 32 and") <|
+  .note (.rem "-32 <= j < 32, x = q*pi/2 + pi*y/128 for y = j + t.") <|
+  .let_ "ip" (.iadd (v# 0) (.word 32#32))
   -- [y, i', i, t]
-  (.let_ (.add64 (.cvt64 (.isub (.zext (.and (v# 0) (.word 63#32))) (.word 32#64))) (v# 2))
+  (.let_ "y" (.add64 (.cvt64 (.isub (.zext (.and (v# 0) (.word 63#32))) (.word 32#64))) (v# 2))
   -- [z, y, i', i, t]
-  (.let_ (.mul64 (v# 0) (v# 0))
+  (.let_ "z" (.mul64 (v# 0) (v# 0))
   -- [z2, z, y, i', i, t]
-  (.let_ (.mul64 (v# 0) (v# 0))
+  (.let_ "z2" (.mul64 (v# 0) (v# 0))
   -- [s, z2, z, y, i', i, t]
-  (.let_ (.mul64 (v# 2) (splitIR (v# 1) (v# 0) P.se P.ses P.so P.sos))
+  (.note (.rem "s ~ sin(pi*y/128) and c ~ cos(pi*y/128), polynomials in z = y*y split into even") <|
+   .note (.rem "and odd powers of z, evaluated in z2 = z*z.") <|
+   .let_ "s" (.mul64 (v# 2) (splitIR (v# 1) (v# 0) P.se P.ses P.so P.sos))
   -- [c, s, z2, z, y, i', i, t]
-  (.let_ (splitIR (v# 2) (v# 1) P.ce P.ces P.co P.cos)
+  (.let_ "c" (splitIR (v# 2) (v# 1) P.ce P.ces P.co P.cos)
   -- [mask, c, s, z2, z, y, i', i, t]
-  (.let_ (.isub (.word 0#64) (.zext (.and (.shr (v# 5) 6) (.word 1#32))))
+  (.note (.rem "tan(x) is s/c for an even quadrant q and -c/s for an odd one (bit 6 of i').") <|
+   .note (.rem "Numerator and denominator are selected with a mask, without a branch.") <|
+   .let_ "mask" (.isub (.word 0#64) (.zext (.and (.shr (v# 5) 6) (.word 1#32))))
   -- [d, mask, c, s, …]
-  (.let_ (.and (.xor (.bits64 (v# 2)) (.bits64 (v# 1))) (v# 0))
+  (.let_ "d" (.and (.xor (.bits64 (v# 2)) (.bits64 (v# 1))) (v# 0))
   -- [num, d, mask, c, s, …]
-  (.let_ (.ofBits64 (.xor (.xor (.bits64 (v# 3)) (v# 0))
+  (.let_ "num" (.ofBits64 (.xor (.xor (.bits64 (v# 3)) (v# 0))
       (.and (v# 1) (.word 0x8000000000000000#64))))
   -- [den, num, d, mask, c, s, …]
-  (.let_ (.ofBits64 (.xor (.bits64 (v# 3)) (v# 1)))
+  (.let_ "den" (.ofBits64 (.xor (.bits64 (v# 3)) (v# 1)))
     (.div64 (v# 1) (v# 0)))))))))))
 theorem nfQIR_evalM {Γ : List Ty} (m : Mode) (pool : Nat → Binary32) (P : NFPoly) (i : BitVec 32)
     (t : Binary64) (ρ : Env Γ) : (nfQIR P).evalM m pool (.cons i (.cons t ρ)) = nfQM m P t i := by

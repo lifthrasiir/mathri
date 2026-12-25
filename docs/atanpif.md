@@ -40,6 +40,25 @@ The M4 rows of `_cr` with FMA in round-to-nearest are of the present program ([R
 |---|---|---|---|
 | `atanpif` | 22.4 / 5.8 | 40.2 / 7.6 | 31.5 / 9.0 |
 
+The programs with FMA beside those before them, in round-to-nearest, **nanoseconds**, latency / throughput per element, on another such machine (Intel Xeon at 2.3 GHz, Clang, `-O3 -march=native`, the minimum of 30 to 40 runs, repeated once):
+
+| Function | scalar | `_x4` | `_x8` | `_x16` |
+|---|---|---|---|---|
+| `_p14`, before | 11.7 / 2.31 | 12.9 / 0.70 | 12.9 / 0.41 | 17.4 / 0.31 |
+| `_p13` | 10.3 / 1.96 | 12.0 / 0.56 | 12.1 / 0.33 | 15.2 / 0.26 |
+| `_p5`, before | 12.8 / 2.93 | 14.3 / 0.85 | 14.5 / 0.49 | 18.8 / 0.37 |
+| `_p5` | 11.2 / 2.40 | 13.1 / 0.68 | 13.1 / 0.39 | 16.8 / 0.31 |
+| `_p3`, before | as `_cr` | 16.8 / 1.16 | 16.7 / 0.61 | 21.9 / 0.46 |
+| `_p3` | as `_cr` | 14.0 / 0.77 | 14.1 / 0.44 | 17.5 / 0.35 |
+| `_p0`, before (`_cr`) | as `_cr` | 26.6 / 1.75 | 37.3 / 1.24 | 43.9 / 1.22 |
+| `_p0` | as `_cr` | 20.1 / 1.12 | 27.3 / 0.85 | 33.3 / 0.84 |
+| `_in`, before | 24.2 / 6.31 | 30.6 / 2.46 | 42.0 / 1.81 | 49.5 / 1.40 |
+| `_in` | 19.0 / 6.13 | 19.6 / 1.57 | 25.9 / 1.11 | 32.1 / 1.01 |
+
+Outside the inputs of the tables the programs no longer call another program in each lane, and every SPMD version is as fast or faster on them. One cell is slower: `_in` in scalar code on `|x| ≤ 1000`, 20.9 / 5.49 before and 19.0 / 6.13 now.
+
+The M4 cells above with FMA of `_p3`, `_p5`, `_p13`, `_p14` and `_in` are of the programs before the present ones and wait to be measured again.
+
 ## The program
 
 `mathri_atanpif_cr` (`Mathri/Atanpi/F32/CR/Fn.lean`) runs the binary64 kernel of `mathri_atanf_cr` ([atanf.md](atanf.md)) on `|x|`, multiplies by `RN(1/π)`, puts the sign of `x` back and rounds once to binary32, every operation in the caller's rounding mode:
@@ -56,29 +75,29 @@ The product is within `6·2^-52·atanpi|x|` of `atanpi|x|` (`Mathri.Atanpi.atpAb
 
 From `2^25` on, `atanpi|x|` lies in `(1/2 - 2^-26, 1/2)`, the cell of the 25-bit grid just below `1/2` (`atanpiR_big`), and so does `1/2 - 2^-28`: it rounds as `atanpi x` in every mode.
 
-The program above has no FMA: it is the FMA-free `cr`, and with FMA the SPMD one (the scalar one tries a table of cells first). Every name without a `_pN` program below (`mathri_atanpif_p0` … `_p2`, `_p4`, `_p6` … `_p12`, the scalar `_p3`, and `_p3` … `_p14` without FMA, `Mathri.Registry.atanpif`) runs `cr`. On x86 the scalar FMA-free `_p13` and `_p14` run it as well.
+The program above has no FMA: it is the FMA-free `cr`, and with FMA the SPMD one (the scalar one tries a table of cells first). Every name without a `_pN` program below runs `cr`. On x86 the scalar FMA-free `_p13` runs it as well.
 
 ## The `_pN` programs
 
-The faster names run the kernel of the matching `atanf` tier ([atanf.md](atanf.md)) times `RN(1/π)`
-in binary32 (`Mathri/Atanpi/F32/TierShell.lean`): the program of the tier is wrapped by one more
-multiplication, `Mathri.Atanpi.Pn.atanpifGK_spec` proves the result within `2^M` ulp of `atanpi` when
-the kernel is within `2^N` ulp of `arctan`, `1.2734·2^N + 1.688 ≤ 2^M`
-(`Mathri.Atanpi.Pn.scale_close_pow`, `Mathri/Atanpi/F32/Scale.lean`: `|RN(1/π)·π - 1| < 4.1·10^-8`).
-The special values are the shell's: ``atanpi x = x·RN(1/π)` below `2^-12` (`x` below `2^-12` is within `2` ulp of `arctan`), `±1/2` from `2^24` on and for `±∞`, `±0` and NaN as `x` and NaN`.
+`mathri_atanpif_p13` and `_p5` with FMA, and `_p3` in SPMD code, take one division and no table in binary32, for every `a = |x|` (`Mathri/Atanpi/F32/FoldFn.lean`, `FoldSpec.lean`):
 
-| name | kernel | proved | FMA |
+    a ≤ 1:  t = a,    m = t,   C = 0
+    a > 1:  t = 1/a,  m = -t,  C = 1/2
+    fma(m, G(t²), C)          with the sign of x
+
+| name | degree of `G` | proved | largest difference from `_cr` over every input |
 |---|---|---|---|
-| `mathri_atanpif_p14` | `mathri_atanf_p13` (`Mathri.Atan.F32.P13.Fn`) | 14 (`N = 13`) | yes |
-| `mathri_atanpif_p5` | `mathri_atanf_p4` | 5 (`N = 4`) | yes |
-| `mathri_atanpif_p3` | `mathri_atanf_p1` | 3 (`N = 1`) | yes |
-| `mathri_atanpif_p13` | the FMA-free `mathri_atanf_p13` in binary64, rounded to binary32 (`N = 12`) | 13 | no |
+| `mathri_atanpif_p13` | 3 | 2<sup>13</sup> ulp | 3561 ulp |
+| `mathri_atanpif_p5` | 6 | 2<sup>5</sup> ulp | 14 ulp |
+| `mathri_atanpif_p3` | 8 | 2<sup>3</sup> ulp | 3 ulp |
 
-(`Mathri/Atanpi/F32/P14/Inst.lean`, `P5/Inst.lean`, `P3/Inst.lean`, `P13/NoFma.lean`; the FMA-free
-tier rounds the kernel with the hardware's conversion first, `Mathri/Atanpi/F32/NoFmaShell.lean`.)
-Outside round-to-nearest they run `mathri_atanpif_cr` (`MATHRI_RM_ALT`, `Mathri/Atanpi/F32/CrAlt.lean`),
-faithful in every mode. They use no axiom. `p3` runs in the SPMD versions only (`rungAt`): in scalar
-code its throughput is below `cr`'s, so the scalar `mathri_atanpif_p3` … `_p4` run `cr`.
+`G ≈ arctan(√w)/(π·√w)` has `1/π` in the coefficients ([`tools/gen_asinpif_poly.py`](../tools/gen_asinpif_poly.py) writes it with the check of its error). In SPMD code every choice is a select (`…V`); scalar code has a branch for a tiny and one for a huge `a`. `1/a` is computed for every `a` and then chosen or not, so the division does not wait for the comparison.
+
+`mathri_atanpif_p0` in SPMD code is the binary64 `mathri_atanpi_p27` ([atanpi.md](atanpi.md)) at the binary32 input, rounded (`Mathri/Atanpi/F32/P0/Cast.lean`, `CastInst.lean`): 2<sup>27</sup> ulp of binary64 is at most half an ulp of binary32, so it is faithful. In scalar code `_cr` is as fast, and `_p0` to `_p3` run it.
+
+The FMA-free `mathri_atanpif_p13` (`Mathri/Atanpi/F32/P13/NoFma.lean`) is the kernel of the FMA-free `mathri_atanf_p13` in binary64, rounded to binary32, times `RN(1/π)` (`Mathri/Atanpi/F32/NoFmaShell.lean`, `Scale.lean`).
+
+None of them uses an axiom. Outside round-to-nearest they run `mathri_atanpif_cr` (`MATHRI_RM_ALT`, `Mathri/Atanpi/F32/CrAlt.lean`), faithful in every mode.
 
 ## Correct rounding in every mode
 
@@ -97,5 +116,9 @@ The axiom was decided by [`tools/tmd_atanpif.c`](../tools/tmd_atanpif.c) over ev
 With FMA, `mathri_atanpif_cr` in scalar code and in round-to-nearest runs the row program of `mathri_atanf_cr` ([atanf.md](atanf.md#rows)) on 2<sup>-5</sup> ≤ |x| < 4, with the 112 rows of `arctan/π` (`Mathri/Atanpi/F32/CR/Row/`): one polynomial of degree 7 and one rounding. The program above is its slow path, called for the other inputs and in the other rounding modes, and what the SPMD versions and the build without FMA run. The axiom is the same, `Mathri.TMD.atanpif_cell`: the rows are within 2<sup>-49</sup> of `atanpi x` relatively. Checked against CORE-MATH on all 2<sup>32</sup> words in the four rounding modes: 0 wrong.
 
 ## Interval version
+
+With FMA, in round-to-nearest, `mathri_atanpif_in` (`Mathri/Atanpi/F32/IN/WideFn.lean`, `WideSpec.lean`, `RowInst.lean`) takes `y` in binary64 on `2^-122 ≤ |x| < 2^25/π`, within `2^-48` of `atanpi x`: the table step of `mathri_atanpi_p0` ([atanpi.md](atanpi.md)) without the low words, with `t` at the last point of the table, 254, from 255 on. With `w` a little less than half a binary32 unit of `y`, `[(float)(y - w), (float)(y + w)]` is the answer when its ends are neighbours in one binade (`Mathri/F32/Nbr.lean`), with no axiom. From `2^25/π` on the ends are `[1/2 - 2^-25, 1/2]`. The rows of `_cr` would take less in scalar code, but an interval version has one program for scalar and SPMD code, whose lanes would read eight coefficients each. The program below is the slow path, for the rejected, the special and the smallest inputs; it runs in the other rounding modes, so the promise holds in every mode, and it is the program without FMA. Checked against it over every input in the four modes of the hardware.
+
+The program before:
 
 `mathri_atanpif_in` returns a strict enclosure `[lo, hi]` of `atanpi x` in every rounding mode (`AtanpiSpec32In` in `Mathri/Atanpi/Spec.lean`; theorem `Mathri.Atanpi.atpInFn_spec` in [`Mathri/Atanpi/F32/IN/Spec.lean`](../Mathri/Atanpi/F32/IN/Spec.lean), instance in [`Mathri/Atanpi/F32/IN/Gen.lean`](../Mathri/Atanpi/F32/IN/Gen.lean)), with no axiom beyond that of `mathri_atanpif_cr` (`Mathri.TMD.atanpif_cell`) and no rounding-mode guard (`Mathri.Registry.anyModesIn`). It runs the kernel of `mathri_atanpif_cr`, or the binary64 that `atanpif_cr` lists for an exception, with the sign of `x`, and takes the binary32 ends of its binary64 in the caller's mode by `Mathri.F32.tail2IR` (one comparison and two selects): by the axiom, that binary64 lies strictly inside the cell of the 25-bit grid that holds the exact value, so its directed roundings are the exact value's. The rational checks of `atanpif_cr` allow a kernel value on a cell end in some mode, which rounds right but is no strict enclosure: such hard inputs (`0x332332e9`) are extra exceptions of the interval version, with the centre of their cell. The shell ([`Mathri/Atanpi/F32/IN/Shell.lean`](../Mathri/Atanpi/F32/IN/Shell.lean)): `±0` give `[x, x]`, `±1` give `[±1/4, ±1/4]` and `±∞` `[±1/2, ±1/2]`; the three smallest positive words give `[+0, 2^-149]` (with the sign of `x`), and `|x| ≥ 2^25` the ends of `±(1/2 - 2^-28)`; NaN gives NaN.

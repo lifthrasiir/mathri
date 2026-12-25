@@ -8,10 +8,11 @@ keeping `±0`; elsewhere `p0`'s program in round-to-nearest, which keeps the end
 module
 
 public import Mathri.Asinh.F64.AnyMode.AtanhFn
-public import Mathri.Asinh.F64.Inst
+public import Mathri.Asinh.F64.P0.Gen
+public import Mathri.Asinh.F64.P2.Gen
 public import Mathri.Asinh.Promise
 public import Mathri.Promise.Alt64
-public import Mathri.Asinh.F64.P26.Inst
+public import Mathri.Asinh.F64.P26.Gen
 public import Mathri.Asinh.F64.P1.Inst
 public import Mathri.Log2.F64.AnyMode.Inst
 import Mathri.Asinh.F64.AnyMode.AtanhPath
@@ -105,9 +106,9 @@ theorem anyAtanh_zero (name : String) (m : Mode) (_ : m = .down ∨ m = .up ∨ 
 
 /-- `mathri_atanh_p0`, `anyAtanh` (as `mathri_atanh_p0_any`) outside round-to-nearest. -/
 def atanh_p0 : AltMode64 :=
-  ⟨atanh, atanhOn64, fun _ a => by cases a <;> exact Iff.rfl, ofAtanh Asinh.F64.Inst.atanh_p0,
+  ⟨atanh, atanhOn64, fun _ a => by cases a <;> exact Iff.rfl, ofAtanh Asinh.F64.P0.Gen.atanh_p0,
     anyAtanh "mathri_atanh_p0_any", wAtanhAny,
-    fun m hm => atanh_alt64_spec le_rfl Asinh.F64.Inst.atanh_p0.sound (anyAtanh_spec _)
+    fun m hm => atanh_alt64_spec le_rfl Asinh.F64.P0.Gen.atanh_p0.sound (anyAtanh_spec _)
       (anyAtanh_zero _) m hm,
     "Mathri.Asinh.F64.AnyMode.AtanhInst.atanh_p0"⟩
 
@@ -119,11 +120,19 @@ def atanh_p1 : AltMode64 :=
       (anyAtanh_zero _) m hm,
     "Mathri.Asinh.F64.AnyMode.AtanhInst.atanh_p1"⟩
 
+/-- `mathri_atanh_p2`, `anyAtanh` (as `mathri_atanh_p2_any`) outside round-to-nearest. -/
+def atanh_p2 : AltMode64 :=
+  ⟨atanh, atanhOn64, fun _ a => by cases a <;> exact Iff.rfl, ofAtanh Asinh.F64.P2.Gen.atanh_p2,
+    anyAtanh "mathri_atanh_p2_any", wAtanhAny,
+    fun m hm => atanh_alt64_spec (by decide) Asinh.F64.P2.Gen.atanh_p2.sound (anyAtanh_spec _)
+      (anyAtanh_zero _) m hm,
+    "Mathri.Asinh.F64.AnyMode.AtanhInst.atanh_p2"⟩
+
 /-- `mathri_atanh_p26`, `anyAtanh` (as `mathri_atanh_p26_any`) outside round-to-nearest. -/
 def atanh_p26 : AltMode64 :=
-  ⟨atanh, atanhOn64, fun _ a => by cases a <;> exact Iff.rfl, ofAtanh Asinh.F64.P26.Inst.atanh_p26,
+  ⟨atanh, atanhOn64, fun _ a => by cases a <;> exact Iff.rfl, ofAtanh Asinh.F64.P26.Gen.atanh_p26,
     anyAtanh "mathri_atanh_p26_any", wAtanhAny,
-    fun m hm => atanh_alt64_spec (by decide) Asinh.F64.P26.Inst.atanh_p26.sound (anyAtanh_spec _)
+    fun m hm => atanh_alt64_spec (by decide) Asinh.F64.P26.Gen.atanh_p26.sound (anyAtanh_spec _)
       (anyAtanh_zero _) m hm,
     "Mathri.Asinh.F64.AnyMode.AtanhInst.atanh_p26"⟩
 

@@ -58,9 +58,13 @@ def asinhCRF (nf : Bool) (W : L64Words) (acc : BitVec 64 → Binary64) (x : Bina
 
 /-- The arguments `(c, X)`, on `[a, …]`. -/
 def asArgCRIR (nf : Bool) {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
+  .note (.rem "Arguments (c, X) with asinh(a) ~= log(X) + c.\nBelow 2^25: X = th, c = tl/th where \
+      th + tl ~= a + sqrt(1 + a^2).\nFrom 2^25 up: X = 2a, c = 1/(4a^2), as asinh(a) = log(2a) + \
+      1/(4a^2) - ...") <|
   .ite (.ult (.bits64 (v# 0)) (.word wBig))
     -- [th, tl, a, …]
-    (.unpack (asinhTIR nf) (.tcons (.div64 (v# 1) (v# 0)) (.tcons (v# 0) .tnil)))
+    (.unpack (names := ["tl", "th"]) (asinhTIR nf) (.tcons (.div64 (v# 1) (v# 0)) (.tcons
+      (v# 0) .tnil)))
     (.tcons (.div64 (.div64 (.f64 wQuarter) (v# 0)) (v# 0)) (.tcons (.add64 (v# 0) (v# 0)) .tnil))
 
 /-- Ziv's test and the choice, on `[X, c, a, ax, ux, x]`. -/
@@ -68,45 +72,57 @@ def asZivSelIR (nf : Bool) (W : L64Words) (acc : (Γ : List Ty) → Exp (.u64 ::
     Exp [.f64, .f64, .f64, .u64, .u64, .f64] .f64 :=
   if nf then
   -- [ub, lb, X, c, a, ax, ux, x]
-  .unpack (asnZivIR W)
+  .note (.rem "Ziv's test without FMA: if the ends lb and ub of the interval around log(X) + \
+      c\nare the same binary64, that is the rounded value, else run the accurate path") <|
+  .unpack (names := ["lb", "ub"]) (asnZivIR W)
   (.ite (.ult (.word 0#64) (.xor (.bits64 (v# 1)) (.bits64 (v# 0))))
-    (.let_ (v# 6) (acc _))
+    (.let_ "" (v# 6) (acc _))
     (.ofBits64 (.xor (.bits64 (v# 1)) (.and (v# 6) (.word 0x8000000000000000#64)))))
   else
   -- [A, X, c, a, ax, ux, x]
-  .let_ (.f64 w1024)
+  .note (.rem "Ziv's test: h + l ~= log2(X) from log2's kernel (a = 1024 is its exponent offset)") <|
+  .let_ "A" (.f64 w1024)
   -- [X, A, X, c, …]
-  (.let_ (v# 1)
+  (.let_ "X" (v# 1)
   -- [l, h, X, A, X, c, …]
-  (.unpack (l64KerIR W)
+  (.unpack (names := ["h", "l"]) (l64KerIR W)
   -- [rh, l, h, X, A, X, c, …]
-  (.let_ (.mul64 (v# 1) (.f64 wLnH))
+  (.note (.rem "Times log 2 = LH + LL, then c: rh + m ~= log(X) + c, and e = rh*2^-63 bounds the \
+      error") <|
+  .let_ "rh" (.mul64 (v# 1) (.f64 wLnH))
   -- [t, rh, l, h, X, A, X, c, …]
-  (.let_ (.fma64 (v# 2) (.f64 wLnL) (.fma64 (v# 2) (.f64 wLnH) (.neg64 (v# 0))))
+  (.let_ "t" (.fma64 (v# 2) (.f64 wLnL) (.fma64 (v# 2) (.f64 wLnH) (.neg64 (v# 0))))
   -- [m, t, rh, l, h, X, A, X, c, …]
-  (.let_ (.add64 (v# 0) (v# 7))
+  (.let_ "m" (.add64 (v# 0) (v# 7))
   -- [e, m, t, rh, l, h, X, A, X, c, …]
-  (.let_ (.mul64 (v# 2) (.f64 wE63))
+  (.let_ "e" (.mul64 (v# 2) (.f64 wE63))
   -- [lb, e, m, t, rh, l, h, X, A, X, c, …]
-  (.let_ (.add64 (v# 3) (.fma64 (v# 4) (.f64 wLnH) (.sub64 (v# 1) (v# 0))))
+  (.note (.rem "The two ends of the interval; if they differ, run the accurate path on x") <|
+  .let_ "lb" (.add64 (v# 3) (.fma64 (v# 4) (.f64 wLnH) (.sub64 (v# 1) (v# 0))))
   -- [ub, lb, e, m, t, rh, l, h, X, A, X, c, a, ax, ux, x]
-  (.let_ (.add64 (v# 4) (.fma64 (v# 5) (.f64 wLnH) (.add64 (v# 2) (v# 1))))
+  (.let_ "ub" (.add64 (v# 4) (.fma64 (v# 5) (.f64 wLnH) (.add64 (v# 2) (v# 1))))
   (.ite (.ult (.word 0#64) (.xor (.bits64 (v# 1)) (.bits64 (v# 0))))
-    (.let_ (v# 14) (acc _))
+    (.let_ "" (v# 14) (acc _))
     (.ofBits64 (.xor (.bits64 (v# 1)) (.and (v# 14) (.word 0x8000000000000000#64)))))))))))))
 
 /-- `asinh_cr`. -/
 def asinhCRIR (nf : Bool) (W : L64Words) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) : Exp [.f64] .f64 :=
   -- [ux, x], then [ax, ux, x]
-  .let_ (.bits64 (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  .note (.rem "Correctly rounded asinh(x) from a = |x|: a fast estimate with a rounding test, and \
+      an\naccurate path; the sign of x is put back at the end") <|
+  .let_ "ux" (.bits64 (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.ult (v# 0) (.word 0x7ff0000000000000#64))
-    (.ite (.ult (v# 0) (.word wTiny)) (.flag .underflow (v# 2) (v# 2))
-      (.ite (.ult (v# 0) (.word wHuge))
+    (.note (.rem "|x| < 2^-26, +-0 and subnormals too: asinh(x) rounds to x") <|
+    .ite (.ult (v# 0) (.word wTiny)) (.flag .underflow (v# 2) (v# 2))
+      (.note (.rem "Below 2^1022 the fast path; above it 2a would not fit, so those go to the \
+          accurate path") <|
+      .ite (.ult (v# 0) (.word wHuge))
         -- [a, ax, ux, x], then [X, c, a, ax, ux, x]
-        (.let_ (.ofBits64 (v# 0)) (.unpack (asArgCRIR nf) (asZivSelIR nf W acc)))
-        (.let_ (v# 1) (acc _))))
-    (v# 2)))
+        (.let_ "a" (.ofBits64 (v# 0)) (.unpack (names := ["c", "X"]) (asArgCRIR nf)
+          (asZivSelIR nf W acc)))
+        (.let_ "" (v# 1) (acc _))))
+    (.note (.rem "Infinities and NaN are returned as they are") <| v# 2)))
 
 /-! ## The program computes the model -/
 

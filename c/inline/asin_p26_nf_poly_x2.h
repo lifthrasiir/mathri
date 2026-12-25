@@ -3,24 +3,26 @@
 #define MATHRI_INLINE_ASIN_P26_NF_POLY_X2_H
 #include "../internal.h"
 
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x2 mathri_asin_p26_nf_poly_x2(mv_f64x2 p0, mv_mx2 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x2 mathri_asin_p26_nf_poly_x2(mv_f64x2 x, mv_mx2 act) {
   static const mv_f64x2 mv_f64x2_k[6] MATHRI_POOL_ALIGN(6 * sizeof(mv_f64x2)) = {MV_K_f64x2(0x1.54c9acde946c6p-7), MV_K_f64x2(0x1.5c95f7df7facap-5), MV_K_f64x2(0x1.6b36d0b404ce9p-5), MV_K_f64x2(0x1.0eb39aed1959ap-5), MV_K_f64x2(0x1.555521c408f9fp-3), MV_K_f64x2(0x1.33454bf4bd891p-4)};
   const mv_f64x2 *k_f64x2 = mv_f64x2_k;
   MATHRI_OPAQUE(k_f64x2);
   (void)act;
-  const mv_f64x2 v0 = mv_mul_f64x2(p0, k_f64x2[5]);
-  const mv_f64x2 v1 = mv_add_f64x2(v0, k_f64x2[4]);
-  const mv_f64x2 v2 = mv_mul_f64x2(p0, k_f64x2[3]);
-  const mv_f64x2 v3 = mv_add_f64x2(v2, k_f64x2[2]);
-  const mv_f64x2 v4 = mv_mul_f64x2(p0, k_f64x2[1]);
-  const mv_f64x2 v5 = mv_add_f64x2(v4, k_f64x2[0]);
-  const mv_f64x2 v6 = mv_mul_f64x2(p0, p0);
-  const mv_f64x2 v7 = mv_mul_f64x2(v6, v3);
-  const mv_f64x2 v8 = mv_add_f64x2(v7, v1);
-  const mv_f64x2 v9 = mv_mul_f64x2(v6, v6);
-  const mv_f64x2 v10 = mv_mul_f64x2(v9, v5);
-  const mv_f64x2 v11 = mv_add_f64x2(v10, v8);
-  return v11;
+  // arcsin(z) = z + z^3*P(z^2): P(w) by Estrin's scheme, without FMA (q: the product of the
+  // multiply-add).
+  const mv_f64x2 p0_0q = mv_mul_f64x2(x, k_f64x2[5]);
+  const mv_f64x2 p0_0 = mv_add_f64x2(p0_0q, k_f64x2[4]);
+  const mv_f64x2 p0_1q = mv_mul_f64x2(x, k_f64x2[3]);
+  const mv_f64x2 p0_1 = mv_add_f64x2(p0_1q, k_f64x2[2]);
+  const mv_f64x2 p0_2q = mv_mul_f64x2(x, k_f64x2[1]);
+  const mv_f64x2 p0_2 = mv_add_f64x2(p0_2q, k_f64x2[0]);
+  const mv_f64x2 y2 = mv_mul_f64x2(x, x);
+  const mv_f64x2 p1_0q = mv_mul_f64x2(y2, p0_1);
+  const mv_f64x2 p1_0 = mv_add_f64x2(p1_0q, p0_0);
+  const mv_f64x2 y4 = mv_mul_f64x2(y2, y2);
+  const mv_f64x2 p2_0q = mv_mul_f64x2(y4, p0_2);
+  const mv_f64x2 p2_0 = mv_add_f64x2(p2_0q, p1_0);
+  return p2_0;
 }
 
 #endif

@@ -11,26 +11,26 @@ On an Apple M4, measured as in [timings.md](timings.md), `0 < x ≤ π/2` and th
 
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
-| `mathri_compoundn_cr` | 93.5 / 33.5<br>(123 / 51.0) | 235 / 238<br>(262 / 264) | 235 / 238<br>(262 / 263) | 235 / 239<br>(262 / 263) |
-| `mathri_compoundn_cr_x2` | 157 / 39.5<br>(178 / 48.1) | 281 / 141<br>(303 / 154) | 279 / 142<br>(303 / 153) | 280 / 142<br>(303 / 154) |
-| `mathri_compoundn_cr_x4` | 223 / 37.5<br>(234 / 43.6) | 370 / 88.8<br>(403 / 97.3) | 371 / 89.2<br>(404 / 97.2) | 381 / 91.6<br>(414 / 98.9) |
-| `mathri_compoundn_cr_x8` | 302 / 36.6<br>(349 / 42.3) | 486 / 59.9<br>(552 / 68.2) | 486 / 59.9<br>(554 / 68.5) | 498 / 61.2<br>(564 / 69.5) |
-| `mathri_compoundn_in` | 103 / 37.0<br>(133 / 54.0) | 210 / 212<br>(239 / 242) | 211 / 212<br>(239 / 241) | 210 / 212<br>(239 / 242) |
-| `mathri_compoundn_in_x2` | 188 / 48.7<br>(209 / 58.5) | 276 / 140<br>(300 / 152) | 277 / 141<br>(300 / 152) | 276 / 140<br>(299 / 152) |
-| `mathri_compoundn_in_x4` | 258 / 46.8<br>(292 / 55.9) | 340 / 85.0<br>(377 / 94.3) | 342 / 84.9<br>(377 / 93.9) | 341 / 85.0<br>(376 / 93.9) |
-| `mathri_compoundn_in_x8` | 359 / 41.7<br>(424 / 49.4) | 455 / 56.5<br>(523 / 64.7) | 455 / 56.5<br>(524 / 64.7) | 456 / 56.8<br>(524 / 64.8) |
+| `mathri_compoundn_cr` | 93.9 / 33.8<br>(123 / 51.1) | 236 / 237<br>(263 / 265) | 235 / 238<br>(263 / 265) | 236 / 238<br>(263 / 265) |
+| `mathri_compoundn_cr_x2` | 158 / 39.6<br>(178 / 48.4) | 279 / 142<br>(305 / 154) | 279 / 142<br>(303 / 153) | 280 / 141<br>(303 / 153) |
+| `mathri_compoundn_cr_x4` | 222 / 37.6<br>(234 / 43.8) | 371 / 89.1<br>(402 / 96.8) | 373 / 89.4<br>(404 / 97.0) | 381 / 91.6<br>(413 / 101) |
+| `mathri_compoundn_cr_x8` | 303 / 36.6<br>(349 / 42.4) | 486 / 60.0<br>(552 / 68.0) | 487 / 59.8<br>(553 / 68.3) | 498 / 61.2<br>(564 / 69.6) |
+| `mathri_compoundn_in` | 104 / 37.0<br>(133 / 54.1) | 211 / 213<br>(239 / 241) | 211 / 213<br>(239 / 241) | 211 / 214<br>(239 / 241) |
+| `mathri_compoundn_in_x2` | 189 / 48.9<br>(209 / 58.4) | 277 / 141<br>(299 / 152) | 277 / 141<br>(300 / 152) | 277 / 141<br>(299 / 152) |
+| `mathri_compoundn_in_x4` | 259 / 46.8<br>(294 / 55.7) | 341 / 85.3<br>(378 / 93.3) | 341 / 85.1<br>(376 / 93.2) | 341 / 85.1<br>(378 / 93.8) |
+| `mathri_compoundn_in_x8` | 359 / 41.6<br>(424 / 49.4) | 455 / 56.5<br>(523 / 64.7) | 455 / 56.5<br>(524 / 64.7) | 454 / 56.5<br>(524 / 64.5) |
 | `mathri_compoundn_p0` | 103 / 32.5<br>(136 / 51.0) | 204 / 208<br>(235 / 237) | 204 / 207<br>(236 / 237) | 204 / 208<br>(235 / 237) |
 | `mathri_compoundn_p0_x2` | 163 / 37.5<br>(185 / 46.1) | 252 / 128<br>(274 / 138) | 253 / 128<br>(274 / 137) | 252 / 128<br>(274 / 138) |
 | `mathri_compoundn_p0_x4` | 199 / 33.3<br>(228 / 40.5) | 296 / 71.0<br>(329 / 79.5) | 296 / 71.3<br>(329 / 79.3) | 296 / 71.2<br>(327 / 78.6) |
 | `mathri_compoundn_p0_x8` | 257 / 28.1<br>(315 / 35.3) | 373 / 45.5<br>(424 / 52.0) | 373 / 45.7<br>(425 / 51.9) | 375 / 45.9<br>(424 / 52.0) |
-| `mathri_compoundn_p12` | 56.9 / 16.8<br>(—) | 167 / 167<br>(—) | 167 / 167<br>(—) | 167 / 167<br>(—) |
-| `mathri_compoundn_p12_x2` | 104 / 20.4<br>(—) | 190 / 97.5<br>(—) | 191 / 97.2<br>(—) | 190 / 97.5<br>(—) |
-| `mathri_compoundn_p12_x4` | 131 / 19.1<br>(—) | 232 / 55.1<br>(—) | 232 / 55.4<br>(—) | 230 / 55.1<br>(—) |
-| `mathri_compoundn_p12_x8` | 158 / 16.4<br>(—) | 274 / 33.2<br>(—) | 274 / 33.0<br>(—) | 273 / 33.1<br>(—) |
-| `mathri_compoundnf_cr` | 84.0 / 27.6<br>(84.2 / 27.5) | 218 / 220<br>(219 / 220) | 219 / 220<br>(220 / 221) | 219 / 222<br>(220 / 222) |
-| `mathri_compoundnf_cr_x4` | 160 / 25.6<br>(160 / 25.6) | 307 / 77.3<br>(305 / 77.2) | 305 / 77.3<br>(306 / 77.4) | 307 / 77.4<br>(307 / 77.4) |
-| `mathri_compoundnf_cr_x8` | 218 / 22.6<br>(217 / 22.5) | 393 / 47.4<br>(392 / 47.7) | 394 / 47.5<br>(394 / 47.6) | 401 / 48.6<br>(402 / 48.5) |
-| `mathri_compoundnf_cr_x16` | 328 / 19.6<br>(328 / 19.6) | 541 / 33.5<br>(540 / 33.5) | 544 / 33.6<br>(542 / 33.6) | 552 / 34.2<br>(550 / 34.1) |
+| `mathri_compoundn_p12` | 56.9 / 16.8<br>(—) | 169 / 167<br>(—) | 169 / 167<br>(—) | 169 / 167<br>(—) |
+| `mathri_compoundn_p12_x2` | 104 / 20.5<br>(—) | 190 / 97.8<br>(—) | 190 / 97.5<br>(—) | 190 / 97.6<br>(—) |
+| `mathri_compoundn_p12_x4` | 131 / 19.1<br>(—) | 232 / 55.3<br>(—) | 232 / 55.4<br>(—) | 231 / 55.4<br>(—) |
+| `mathri_compoundn_p12_x8` | 156 / 16.3<br>(—) | 274 / 33.0<br>(—) | 274 / 33.0<br>(—) | 274 / 33.1<br>(—) |
+| `mathri_compoundnf_cr` | 84.4 / 27.6<br>(84.3 / 27.6) | 219 / 220<br>(218 / 220) | 219 / 220<br>(219 / 220) | 219 / 221<br>(219 / 222) |
+| `mathri_compoundnf_cr_x4` | 161 / 25.6<br>(161 / 25.7) | 309 / 78.0<br>(309 / 78.0) | 308 / 77.9<br>(307 / 77.7) | 309 / 78.0<br>(308 / 77.6) |
+| `mathri_compoundnf_cr_x8` | 218 / 22.7<br>(219 / 22.7) | 394 / 47.7<br>(394 / 47.8) | 396 / 47.8<br>(396 / 47.7) | 402 / 48.6<br>(402 / 48.8) |
+| `mathri_compoundnf_cr_x16` | 330 / 19.8<br>(329 / 19.8) | 548 / 33.8<br>(545 / 33.6) | 548 / 33.9<br>(544 / 33.7) | 559 / 34.5<br>(555 / 34.2) |
 | `mathri_compoundnf_p0` | 69.5 / 16.1<br>(74.3 / 18.1) | 179 / 179<br>(181 / 184) | 179 / 179<br>(181 / 184) | 179 / 179<br>(181 / 184) |
 | `mathri_compoundnf_p0_x4` | 139 / 17.0<br>(141 / 18.3) | 227 / 57.7<br>(230 / 58.6) | 227 / 57.8<br>(230 / 58.1) | 226 / 58.3<br>(230 / 58.6) |
 | `mathri_compoundnf_p0_x8` | 173 / 15.5<br>(181 / 16.7) | 272 / 32.3<br>(284 / 34.3) | 271 / 32.3<br>(284 / 34.3) | 272 / 32.3<br>(284 / 34.3) |
@@ -39,10 +39,28 @@ On an Apple M4, measured as in [timings.md](timings.md), `0 < x ≤ π/2` and th
 | `mathri_compoundnf_p14_x4` | 77.3 / 7.4<br>(99.4 / 9.1) | 170 / 43.7<br>(193 / 49.3) | 171 / 43.8<br>(193 / 49.2) | 171 / 43.4<br>(192 / 49.3) |
 | `mathri_compoundnf_p14_x8` | 105 / 7.2<br>(130 / 8.8) | 206 / 24.9<br>(230 / 27.7) | 206 / 24.9<br>(230 / 27.5) | 206 / 24.8<br>(229 / 27.6) |
 | `mathri_compoundnf_p14_x16` | 133 / 6.6<br>(164 / 7.9) | 258 / 16.0<br>(303 / 18.9) | 257 / 16.0<br>(302 / 18.9) | 258 / 16.0<br>(302 / 18.9) |
-| `mathri_compoundnf_in` | 114 / 79.2<br>(114 / 79.4) | 196 / 197<br>(200 / 199) | 197 / 197<br>(200 / 197) | 197 / 197<br>(200 / 199) |
-| `mathri_compoundnf_in_x4` | 214 / 35.0<br>(214 / 35.2) | 301 / 76.8<br>(301 / 76.7) | 301 / 76.6<br>(301 / 76.7) | 302 / 76.7<br>(302 / 76.6) |
-| `mathri_compoundnf_in_x8` | 282 / 28.9<br>(283 / 29.1) | 375 / 46.3<br>(375 / 46.3) | 374 / 46.5<br>(373 / 46.2) | 373 / 46.2<br>(374 / 46.2) |
-| `mathri_compoundnf_in_x16` | 398 / 23.6<br>(395 / 23.7) | 522 / 32.7<br>(522 / 32.6) | 524 / 32.7<br>(522 / 32.6) | 523 / 32.6<br>(521 / 32.6) |
+| `mathri_compoundnf_in` | 114 / 79.5<br>(114 / 79.5) | 196 / 197<br>(200 / 199) | 196 / 197<br>(200 / 200) | 197 / 197<br>(199 / 198) |
+| `mathri_compoundnf_in_x4` | 215 / 35.4<br>(216 / 35.3) | 303 / 77.0<br>(302 / 76.9) | 303 / 77.1<br>(302 / 76.9) | 302 / 77.0<br>(302 / 76.9) |
+| `mathri_compoundnf_in_x8` | 284 / 29.0<br>(283 / 28.9) | 375 / 46.6<br>(376 / 46.5) | 376 / 46.6<br>(376 / 46.6) | 375 / 46.5<br>(376 / 46.7) |
+| `mathri_compoundnf_in_x16` | 397 / 23.8<br>(395 / 23.7) | 526 / 32.9<br>(527 / 32.8) | 530 / 33.1<br>(527 / 32.8) | 525 / 32.7<br>(527 / 32.9) |
+
+On a cloud x86-64 machine (an Intel Xeon virtual machine at 2.1 GHz nominal, no cycle counter), **not the M4 of the table above**, what each public name ran before the programs of [Programs on the powers' kernels](#programs-on-the-powers-kernels) and what it runs now: the C of the emitter, clang 18 `-O3 -march=x86-64-v3`, the inputs and loops of `tests/bench_table.c`, round-to-nearest, latency / throughput in ns, both programs in one binary, the minimum of three runs. The clock drifted by up to 25% between runs, so compare within a row. The table above predates them (but for the SPMD versions of `compoundnf_p14`), and is to be measured again.
+
+| Function | before | now | `_x4` before | `_x4` now |
+|---|---|---|---|---|
+| `mathri_compoundn_p25` | 21.9 / 8.81 | 13.4 / 5.14 | 43.9 / 7.25 | 29.5 / 4.36 |
+| `mathri_compoundn_p12` | 21.9 / 8.81 | 16.4 / 6.56 | 43.9 / 7.25 | 32.7 / 5.26 |
+| `mathri_compoundn_p0` | 30.6 / 22.9 | 18.9 / 8.96 | 66.7 / 13.4 | 36.4 / 7.22 |
+| `mathri_compoundn_cr` | 28.9 / 21.6 | 17.9 / 10.4 | 67.5 / 13.7 | 45.0 / 10.1 |
+| `mathri_compoundn_in` | 31.1 / 21.9 | 20.4 / 12.0 | 88.9 / 18.0 | 50.6 / 10.8 |
+
+| Function | before | now | `_x8` before | `_x8` now |
+|---|---|---|---|---|
+| `mathri_compoundnf_p14` | 16.5 / 4.75 | 13.7 / 4.62 | unchanged | |
+| `mathri_compoundnf_p7` | 23.7 / 8.82 | 14.2 / 4.77 | 58.8 / 6.05 | 38.3 / 3.78 |
+| `mathri_compoundnf_p0` | 23.7 / 8.82 | 14.9 / 5.06 | 58.8 / 6.05 | 38.9 / 3.88 |
+| `mathri_compoundnf_cr` | 26.8 / 13.6 | 14.9 / 6.60 | 70.3 / 8.20 | 45.2 / 5.40 |
+| `mathri_compoundnf_in` | 29.6 / 22.6 | 17.1 / 8.19 | 93.2 / 10.3 | 50.4 / 6.05 |
 
 ## What is proved
 
@@ -80,6 +98,15 @@ form).
 No such search exists for the binary64 `compoundn`: its `_cr` uses the axioms of `pow`, and may fail
 where they do not apply.
 
+## Programs on the powers' kernels
+
+Every tier is the kernel of a power on `1 + x`, in front of a whole certified program (the following sections) that it calls cold. `n = 0` gives `1`, and in `cr` and `in` `n = 1` gives `RN(1 + x)` or its enclosure, beside the kernel (`front1x` in `Mathri/Pow/F64/Front.lean`, `One.lean`): a branch in scalar code, a select in SPMD code, where one such lane would send the whole vector to the cold path. For the other `n`:
+
+- **binary32** (`Mathri/Compoundn/F32/FastRed.lean`, `FastFns.lean`, instances in `FastInst.lean`), for every finite `x > -1` but `0`: `X = RN(1 + x)` in binary64, exact for `2^-29 ≤ |x| < 2^29` and close enough above. For `|x| < 2^-20` the reduced argument is `x` itself, whatever `X` lost. `cr`, `in`, `p0`, `p7` and `p14` run the kernel of `powf_cr` on it, with the ends and polynomials of [powf.md](powf.md#one-kernel). `p14` runs the program below in its SPMD versions.
+- **binary64** (`Mathri/Compoundn/F64/FsRed.lean`, `LiteRed.lean`, instances in `FsInst.lean`, `P12/LiteInst.lean`, `P25/Inst.lean`), for `2^-50 ≤ |x| < 2^898`: the kernels of `pow` ([pow.md](pow.md#programs-with-fma)) on `X = RN(1 + x)`, with `X + t = 1 + x` exactly (2Sum). `cr`, `in` and `p0` take `|n| ≤ 2^53` there; `p12` and `p25` leave room for the rounding of a larger `n` (`p12` up to `|t| < 600` then). In the cells around `1` the reduced argument is `x` itself. Elsewhere `log2(1 + t/X)` enters the low part of the logarithm, as `t1·C1·(1 - r + r²)` with `t1 = t·2^-k·R` (`cr`, `in`, `p0`), or `t1` enters `r` (`p12`), or it is left out (`p25`): `|log2(1 + x)| ≥ 1/400` there, so it is below `2^-43` relatively. Outside that range of `|x|` (`Tiny.lean`): for `|n·x| < 2^-57` the result rounds to `1`, and lies between `1` and its neighbour on the side of `n·x`; for `|x| ≥ 2^898` and `|n| ≥ 2` it is `+∞` or `+0`, for `n = 1` `x`, or `x` and its neighbour above, and for `n = -1` `_pN` return `1/x`. The rest goes to the program behind.
+
+Without FMA the kernels are the FMA-free ones of [powf.md](powf.md#without-fma) and [pow.md](pow.md#without-fma), with the same promises (`Mathri/Compoundn/F32/NoFma.lean`, `Mathri/Compoundn/F64/NoFma.lean`). In binary32 the reduced argument is a product of a 48-bit `X` by a 28-bit `R`, exact in two parts: `X` has its last five bits `0` for `|x| ≤ 2^40`, and above, clearing them moves `log2 X` by little more than its rounding does (`NoFma/{Split,Red}.lean`). `compoundn_p12` takes `|t| < 1018` for `|n| < 1536` and `|t| < 512` beyond. Inputs with a result near overflow or underflow can take longer than before, up to about 2 times (`compoundn_p12_x2`).
+
 ## Programs: binary32
 
 The programs are in `Mathri/Compoundn/F32`.
@@ -109,7 +136,7 @@ Both programs are proved with no axiom:
 ### `mathri_compoundnf_cr`
 
 `Mathri/Compoundn/F32/CR` (`Gen.lean`; the program in `Fn.lean`, the slow path in `SlowIR.lean`).
-One FMA-free program serves both ladders. The fast path is `p0`'s FMA-free core with Ziv's test:
+It is the program behind the kernel, with FMA and without. The fast path is `p0`'s FMA-free core with Ziv's test:
 
     t = RN((double)n · L)          as in p0 (`|t - n·log2(1 + x)| ≤ 2^-39` in the middle range)
     t < -151 → +0, t ≥ 128 → +∞    (`cmT_spec`: then the result rounds there)
@@ -142,8 +169,8 @@ The theorem is `Mathri.Compoundn.F32.CR.Gen.compoundnf_cr`.
 ### `mathri_compoundnf_in`
 
 `Mathri/Compoundn/F32/IN` (`Gen.lean`): the same program, on words of `Mathri.Pow.InN` (the lower
-end of the enclosure, and whether the upper is the next binary32). One FMA-free program serves both
-ladders.
+end of the enclosure, and whether the upper is the next binary32). It is the program behind the kernel,
+with FMA and without.
 
     n = 1               1 + x in binary64, exact for |x| < 2^53, then its enclosing pair
                         (`cmOneIn`, `cmTailW`); x ≥ 2^53 gives (x, next above x)
@@ -184,7 +211,7 @@ all in binary32 on the fast path, in the shell of `p0` (`cmfG`):
 
 The bound is `pzBoundT14` (`Mathri/Pow/F32/PnBoundT.lean`) on the real-level lemma `pz_fastR`
 (`PnSpecR.lean`), shared with `rootnf_p14`. It replaces `p0`'s binary64 chain by binary32
-arithmetic and is faster in every configuration, scalar and SPMD, so `p14` runs everywhere.
+arithmetic. With FMA it runs in the SPMD versions; scalar code runs `compoundnf_p14_f64`.
 
 ## Programs: binary64
 
@@ -223,29 +250,6 @@ power of two is `pown`'s FMA-free one.
 Both programs are proved with no axiom:
 - `Mathri.Compoundn.F64.P0.Inst.compoundn_p0`;
 - `Mathri.Compoundn.F64.P0.Inst.compoundn_p0NoFma`.
-
-### `mathri_compoundn_p12` (FMA only)
-
-Within `2^12` ulp, with no axiom (`Mathri/Compoundn/F64/P12`). The core `cqMagW` is `pow_p12`'s
-(`Mathri.Pow.pqMagS`) on `log2(1 + x)`:
-
-    |x| < 2^-450 or |n| > 2^53   `p0`'s core, as a cold call
-    otherwise                    t = fma(nd, Lk, RN(nd·ck)),  nd = (double)n,
-                                 2^t by `exp2_p1`'s fast path (`exp2_p0` cold from |t| ≥ 1012)
-
-with `Lk + ck ≈ log2(1 + x)`:
-
-    |x| < 2^-25   Lk = RN(h + l) from `log2p1_cr`'s small arm (`cnSm`), ck = 0
-    otherwise     X + T = 1 + x (`log1pT`), c = RN(T/X), Lk = `log2_p1`'s fast path on X
-                  (`Mathri.Pow.p12Log`), ck = RN(c·K)
-
-- `(double)n` is exact for `|n| ≤ 2^53`. `ck` and `T/X` are below `2^-51`, so `Lk + ck` is within
-  `4.0005u·|ℓ| + 2^-1072` of `ℓ = log2(1 + x)` (`cq_main`, `cq_small`), and with the single
-  rounding of the fused `t` the exponent is within `5.001u·|X| + 2^-1000` of `X = n·ℓ`
-  (`cq_t_real`): the bound of `pow_p12`'s exponent, so its power of two (`pq_exp`) applies
-  unchanged (`cqMagW_p12` in `Mathri/Compoundn/F64/P12/Spec.lean`).
-- The shell is `compoundn_p0`'s (`compoundnG`).
-- Without FMA the names run `p0`'s FMA-free program (`log2_p1` and `exp2_p1` need FMA).
 
 ## binary64 `_cr` and `_in`
 
@@ -341,3 +345,12 @@ there. `tools/tmd_over64.c` decides the axiom: for a fixed `n`, `b ↦ b^n` incr
   - exact powers of two (`x = 2^k - 1`);
   - `x` near `-1`.
 - `tests/flags_sample.c` with `-DCOMPOUND`, using `POLE=6` for the pole at `(-1, n < 0)`.
+- The programs of [Programs on the powers' kernels](#programs-on-the-powers-kernels), on the C of the emitter compiled for x86-64
+  with FMA: `cr` and `in` equal bit for bit to the programs behind them on 12,000,000 adversarial pairs
+  each in binary64 and 4,500,000 in binary32, special values included; against 200-bit references,
+  `compoundn_p0` within 0.516 ulp, `compoundn_p12` within `2^11.1` and `compoundn_p25` within `2^24`,
+  `compoundnf_p0` within 0.513, `compoundnf_p7` within 65 and `compoundnf_p14_f64` within 8,940. The SPMD
+  versions return the scalar bits; all pass `tests/rmode.c`. `cr` passes
+  `tests/flags_sample.c`; `_pN` and `_in` leave out the overflow or underflow flag of a result their kernel
+  takes as beyond the range, which only `cr` promises. The FMA-free programs passed the same tests (compiled for
+  x86-64-v2), and `cr` in the directed modes as well (`-DMATHRI_TEST_DIR`).

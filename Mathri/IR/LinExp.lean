@@ -26,6 +26,8 @@ inductive WE where
   | add (a b : WE)
   | sub (a b : WE)
   | mul (a b : WE)
+  /-- The high word of the product. -/
+  | mulhi (a b : WE)
   | and (a b : WE)
   | or (a b : WE)
   | xor (a b : WE)
@@ -40,7 +42,7 @@ inductive WE where
   /-- `a` if `c ≠ 0`, else `b`. -/
   | sel (c a b : WE)
   /-- `ws[(i mod 2^32) mod #ws]`. -/
-  | tab (ws : List (BitVec 64)) (i : WE)
+  | tab (name : String) (ws : List (BitVec 64)) (i : WE)
   deriving Inhabited
 
 namespace WE
@@ -63,6 +65,7 @@ def sem (ρ₀ : Env Γ₀) (vs : List (BitVec 64)) : WE → BitVec 64
   | .add a b => a.sem ρ₀ vs + b.sem ρ₀ vs
   | .sub a b => a.sem ρ₀ vs - b.sem ρ₀ vs
   | .mul a b => a.sem ρ₀ vs * b.sem ρ₀ vs
+  | .mulhi a b => BitVec.ofNat 64 ((a.sem ρ₀ vs).toNat * (b.sem ρ₀ vs).toNat / 2 ^ 64)
   | .and a b => a.sem ρ₀ vs &&& b.sem ρ₀ vs
   | .or a b => a.sem ρ₀ vs ||| b.sem ρ₀ vs
   | .xor a b => a.sem ρ₀ vs ^^^ b.sem ρ₀ vs
@@ -72,7 +75,7 @@ def sem (ρ₀ : Env Γ₀) (vs : List (BitVec 64)) : WE → BitVec 64
   | .shrv a b => a.sem ρ₀ vs >>> ((b.sem ρ₀ vs).toNat % 64)
   | .ltu a b => if (a.sem ρ₀ vs).toNat < (b.sem ρ₀ vs).toNat then 1 else 0
   | .sel c a b => if 0 < (c.sem ρ₀ vs).toNat then a.sem ρ₀ vs else b.sem ρ₀ vs
-  | .tab ws i => ws.getD (((i.sem ρ₀ vs).setWidth 32).toNat % ws.length) 0
+  | .tab _ ws i => ws.getD (((i.sem ρ₀ vs).setWidth 32).toNat % ws.length) 0
 
 section SemLemmas
 
@@ -99,6 +102,7 @@ def exp (Γ : List Ty) (m : ℕ) : WE → Exp Γ .u64
   | .add a b => .iadd (a.exp Γ m) (b.exp Γ m)
   | .sub a b => .isub (a.exp Γ m) (b.exp Γ m)
   | .mul a b => .imul (a.exp Γ m) (b.exp Γ m)
+  | .mulhi a b => .umulhi (a.exp Γ m) (b.exp Γ m)
   | .and a b => .and (a.exp Γ m) (b.exp Γ m)
   | .or a b => .or (a.exp Γ m) (b.exp Γ m)
   | .xor a b => .xor (a.exp Γ m) (b.exp Γ m)
@@ -109,7 +113,7 @@ def exp (Γ : List Ty) (m : ℕ) : WE → Exp Γ .u64
   | .ltu a b => .ite (.ult (a.exp Γ m) (b.exp Γ m)) (.word 1) (.word 0)
   | .sel (.ltu a b) x y => .ite (.ult (a.exp Γ m) (b.exp Γ m)) (x.exp Γ m) (y.exp Γ m)
   | .sel c a b => .ite (.ult (.word 0) (c.exp Γ m)) (a.exp Γ m) (b.exp Γ m)
-  | .tab ws i => .table ws (.trunc (i.exp Γ m))
+  | .tab nm ws i => .table nm ws (.trunc (i.exp Γ m))
 
 private theorem exp_sel {Γ : List Ty} {m : ℕ} (c x y : WE) (hc : ∀ a b, c ≠ .ltu a b) :
     (WE.sel c x y).exp Γ m = .ite (.ult (.word 0) (c.exp Γ m)) (x.exp Γ m) (y.exp Γ m) := by
@@ -129,7 +133,8 @@ theorem exp_eval (pool : Nat → FloatLib.Floats.Binary32) {ρ₀ : Env Γ₀} {
   | .ref i => ref_eval pool h i
   | .inp k => by simp only [exp, sem, wordAt_eval, h.2.2]
   | .const w => rfl
-  | .add a b | .sub a b | .mul a b | .and a b | .or a b | .xor a b | .shlv a b | .shrv a b => by
+  | .add a b | .sub a b | .mul a b | .mulhi a b | .and a b | .or a b | .xor a b | .shlv a b
+  | .shrv a b => by
       simp only [exp, sem, Exp.evalP, exp_eval pool h a, exp_eval pool h b]
   | .shl a s | .shr a s => by simp only [exp, sem, Exp.evalP, exp_eval pool h a]
   | .ltu a b => by
@@ -150,6 +155,8 @@ theorem exp_eval (pool : Nat → FloatLib.Floats.Binary32) {ρ₀ : Env Γ₀} {
       sel_eval pool (.sub p q) x y (exp_eval pool h _) (exp_eval pool h x) (exp_eval pool h y) nofun
   | .sel (.mul p q) x y =>
       sel_eval pool (.mul p q) x y (exp_eval pool h _) (exp_eval pool h x) (exp_eval pool h y) nofun
+  | .sel (.mulhi p q) x y =>
+      sel_eval pool (.mulhi p q) x y (exp_eval pool h _) (exp_eval pool h x) (exp_eval pool h y) nofun
   | .sel (.and p q) x y =>
       sel_eval pool (.and p q) x y (exp_eval pool h _) (exp_eval pool h x) (exp_eval pool h y) nofun
   | .sel (.or p q) x y =>
@@ -166,9 +173,9 @@ theorem exp_eval (pool : Nat → FloatLib.Floats.Binary32) {ρ₀ : Env Γ₀} {
       sel_eval pool (.shrv p q) x y (exp_eval pool h _) (exp_eval pool h x) (exp_eval pool h y) nofun
   | .sel (.sel p q r) x y =>
       sel_eval pool (.sel p q r) x y (exp_eval pool h _) (exp_eval pool h x) (exp_eval pool h y) nofun
-  | .sel (.tab ws p) x y =>
-      sel_eval pool (.tab ws p) x y (exp_eval pool h _) (exp_eval pool h x) (exp_eval pool h y) nofun
-  | .tab ws i => by simp only [exp, sem, Exp.evalP, exp_eval pool h i]
+  | .sel (.tab nm ws p) x y =>
+      sel_eval pool (.tab nm ws p) x y (exp_eval pool h _) (exp_eval pool h x) (exp_eval pool h y) nofun
+  | .tab _ ws i => by simp only [exp, sem, Exp.evalP, exp_eval pool h i]
 
 end WE
 

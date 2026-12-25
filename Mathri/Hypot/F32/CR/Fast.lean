@@ -49,19 +49,26 @@ def sqIR {Γ : List Ty} (x : Exp Γ .f32) : Exp Γ .f64 := .mul64 (.ext (.abs x)
 /-- The program. -/
 def hfFastIR : Exp [.f32, .f32] .f32 :=
   -- [y, x]; X: [X, y, x]
-  .let_ (.ext (v# 1))
+  .note (.rem "hypotf with FMA: r = sqrt(fma(X, X, Y*Y)) rounds to float like the true") <|
+  .note (.rem "root unless it is near a midpoint. t: the bits of r.") <|
+  .let_ "X" (.ext (v# 1))
   -- Y: [Y, X, y, x]
-  (.let_ (.ext (v# 1))
+  (.let_ "Y" (.ext (v# 1))
   -- s: [s, Y, X, y, x]
-  (.let_ (.fma64 (v# 1) (v# 1) (.mul64 (v# 0) (v# 0)))
+  (.let_ "s" (.fma64 (v# 1) (v# 1) (.mul64 (v# 0) (v# 0)))
   -- t: [t, s, Y, X, y, x]
-  (.let_ (.bits64 (.sqrt64 (v# 0)))
-  (.ite (.expect (.ult (.isub (v# 0) (.word wSub)) (.word wWin)) true)
-    (.ite (.expect (.ult (.and (.iadd (v# 0) (.word wNear)) (.word 0x1fffffff#64)) (.word 5#64)) false)
-      (.rnd (.call (ps := [.f64, .f64, .f64, .u64]) "hypotf_mid" .cold hkSlowIR
+  (.let_ "t" (.bits64 (.sqrt64 (v# 0)))
+  (.note (.rem "One test for 2^-126 <= r < 2^128 - 2^103; infinities, NaN, overflow and tiny") <|
+   .note (.rem "results go to the program without FMA (cold).") <|
+   .ite (.expect (.ult (.isub (v# 0) (.word wSub)) (.word wWin)) true)
+    (.note (.rem "Low 29 bits of t within 2 of 2^28: the exact midpoint test (cold).") <|
+     .ite (.expect (.ult (.and (.iadd (v# 0) (.word wNear)) (.word 0x1fffffff#64)) (.word 5#64))
+          false)
+      (.rnd (.call (ps := [.f64, .f64, .f64, .u64]) (params := ["P", "Q", "s", "t"])
+        "hypotf_mid" .cold hkSlowIR
         (.tcons (sqIR (v# 5)) (.tcons (sqIR (v# 4)) (.tcons (v# 1) (.tcons (v# 0) .tnil))))))
       (.rnd (.ofBits64 (v# 0))))
-    (.call (ps := [.f32, .f32]) "hypotf_cr_slow" .cold (hShellIR crKerIR)
+    (.call (ps := [.f32, .f32]) (params := ["x", "y"]) "hypotf_cr_slow" .cold (hShellIR crKerIR)
       (.tcons (v# 5) (.tcons (v# 4) .tnil)))))))
 
 /-- The program. -/

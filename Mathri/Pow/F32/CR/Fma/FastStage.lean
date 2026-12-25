@@ -63,13 +63,13 @@ private theorem or3 {a b c : Prop} [Decidable a] [Decidable b] [Decidable c]
   split_ifs at h with h1 h2 h3
   all_goals first | exact ⟨h1, h2, h3⟩ | exact absurd h (by decide)
 
-private theorem sub_lt {a c d : ℕ} (ha : a < 2 ^ 32) (hc : c + d ≤ 2 ^ 32)
+theorem sub_lt {a c d : ℕ} (ha : a < 2 ^ 32) (hc : c + d ≤ 2 ^ 32)
     (h : (BitVec.ofNat 32 a - BitVec.ofNat 32 c).toNat < d) : c ≤ a ∧ a < c + d := by
   rw [BitVec.toNat_sub, BitVec.toNat_ofNat, BitVec.toNat_ofNat] at h
   omega
 
 /-- What the test gives of `x`. -/
-private theorem dom_x {x : Binary32}
+theorem dom_x {x : Binary32}
     (h : (wordOf x - 0x00800000#32).toNat < (0x7f000000#32).toNat) (h1 : ¬ wordOf x = 0x3f800000#32) :
     2 ^ 23 ≤ ExecFloat.Binary.toNatBits x ∧ ExecFloat.Binary.toNatBits x < 255 * 2 ^ 23 ∧
       ExecFloat.Binary.toNatBits x ≠ 0x3f800000 ∧ F32.val x ≠ 1 := by
@@ -84,7 +84,7 @@ private theorem dom_x {x : Binary32}
   · exact hne (by omega)
   · exact lt_irrefl _ (c3 g)
 
-private theorem dom_spec {x y : Binary32} (h : fkDomW (wordOf x) (wordOf y &&& 0x7fffffff#32) = true) :
+theorem dom_spec {x y : Binary32} (h : fkDomW (wordOf x) (wordOf y &&& 0x7fffffff#32) = true) :
     2 ^ 23 ≤ ExecFloat.Binary.toNatBits x ∧ ExecFloat.Binary.toNatBits x < 255 * 2 ^ 23 ∧
       ExecFloat.Binary.toNatBits x ≠ 0x3f800000 ∧ F32.val x ≠ 1 ∧ F32.Fin32 y ∧ F32.val y ≠ 0 := by
   obtain ⟨a, b, c⟩ := or3 h
@@ -105,25 +105,40 @@ variable (T E : List (BitVec 64)) (slowName : String)
 
 /-- The fast path in front of `slowBody`. -/
 def fastIR (slowBody : Exp [.f32, .f32] .f32) : Exp [.f32, .f32] .f32 :=
+  .note (.rem "Fast path: x positive, normal and not 1, y finite and nonzero. It computes x^y") <|
+  .note (.rem "in binary64 and returns it when the rounding to binary32 is certain; every other") <|
+  .note (.rem "case goes to the slow correctly rounded function.") <|
   .ite (fkDomIR (.bits (v# 1)) (.and (.bits (v# 0)) (.word 0x7fffffff#32)))
     -- [y, x]; [yd, y, x]; [x, yd, y, x]
-    (.let_ (.ext (v# 0))
-    (.let_ (v# 2)
-    (.unpack (fkIR T E)
+    (.let_ "yd" (.ext (v# 0))
+    (.let_ "" (v# 2)
+    (.unpack (names := ["res", "flag"]) (fkIR T E)
     -- [flag, value, x, yd, y, x]
-    (.ite (.eq (v# 0) (.word 0#64)) (v# 1)
-      (.call (ps := [.f32, .f32]) slowName .cold slowBody (.tcons (v# 2) (.tcons (v# 4) .tnil)))))))
-    (.call (ps := [.f32, .f32]) slowName .cold slowBody (.tcons (v# 1) (.tcons (v# 0) .tnil)))
+    (.note (.rem "flag is 0 when res is the correctly rounded result.") <|
+    .ite (.eq (v# 0) (.word 0#64)) (v# 1)
+      (.call (ps := [.f32, .f32]) (params := ["x", "y"]) slowName .cold slowBody
+        (.tcons (v# 2) (.tcons (v# 4) .tnil)))))))
+    (.note (.rem "Special arguments.") <|
+      .call (ps := [.f32, .f32]) (params := ["x", "y"]) slowName .cold slowBody
+        (.tcons (v# 1) (.tcons (v# 0) .tnil)))
 
 /-- `fastIR` for `pownf`, on `[n, x]`. -/
 def fastNIR (slowBody : Exp [.u64, .f32] .f32) : Exp [.u64, .f32] .f32 :=
+  .note (.rem "Fast path: x positive, normal and not 1, |n| <= 2^53 (so that n is exact in") <|
+  .note (.rem "binary64). It computes x^n in binary64 and returns it when the rounding to") <|
+  .note (.rem "binary32 is certain; every other case goes to the slow correctly rounded") <|
+  .note (.rem "function.") <|
   .ite (fkDomNIR (.bits (v# 1)) (v# 0))
-    (.let_ (.cvt64 (v# 0))
-    (.let_ (v# 2)
-    (.unpack (fkIR T E)
-    (.ite (.eq (v# 0) (.word 0#64)) (v# 1)
-      (.call (ps := [.f32, .u64]) slowName .cold slowBody (.tcons (v# 2) (.tcons (v# 4) .tnil)))))))
-    (.call (ps := [.f32, .u64]) slowName .cold slowBody (.tcons (v# 1) (.tcons (v# 0) .tnil)))
+    (.let_ "nd" (.cvt64 (v# 0))
+    (.let_ "" (v# 2)
+    (.unpack (names := ["res", "flag"]) (fkIR T E)
+    (.note (.rem "flag is 0 when res is the correctly rounded result.") <|
+    .ite (.eq (v# 0) (.word 0#64)) (v# 1)
+      (.call (ps := [.f32, .u64]) (params := ["x", "n"]) slowName .cold slowBody
+        (.tcons (v# 2) (.tcons (v# 4) .tnil)))))))
+    (.note (.rem "Special arguments.") <|
+      .call (ps := [.f32, .u64]) (params := ["x", "n"]) slowName .cold slowBody
+        (.tcons (v# 1) (.tcons (v# 0) .tnil)))
 
 /-- What `fastIR` computes around `slow`. -/
 def fastRun (slow : Binary32 → Binary32 → Binary32) (x y : Binary32) : Binary32 :=
@@ -182,7 +197,7 @@ theorem off {T E : List (BitVec 64)} {slow : Binary32 → Binary32 → Binary32}
     obtain ⟨fx, px, -⟩ := word_pos x1 x2
     exact (h fx px x3 fy y0).elim
 
-private theorem one_bits : ExecFloat.Binary.toNatBits
+theorem one_bits : ExecFloat.Binary.toNatBits
     (ExecFloat.Binary.ofNatBits pw32.one : Binary32) = 0x3f800000 :=
   ExecFloat.Binary.toNatBits_ofNatBits_of_lt _ (by decide)
 
@@ -274,7 +289,7 @@ theorem exactN (hL : l64TabOK R Lh Ll = true) (hT : p0TabOK T = true)
   all_goals exact hs
 
 /-- The binary32 of value `1` is the word `0x3f800000`. -/
-private theorem eq_one {z : Binary32} (f : F32.Fin32 z) (h : F32.val z = 1) :
+theorem eq_one {z : Binary32} (f : F32.Fin32 z) (h : F32.val z = 1) :
     z = ExecFloat.Binary.ofNatBits pw32.one := by
   have p := pos_word f (by rw [h]; norm_num)
   obtain ⟨c1, -, c3⟩ := abs_one_word f

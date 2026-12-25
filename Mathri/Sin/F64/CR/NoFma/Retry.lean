@@ -43,13 +43,17 @@ theorem nfRetry_ok {ws : List (BitVec 64)} (hk : C64NfKerPOK (c64FKPN true ws)) 
 
 /-- The second kernel as a program on `[rl, rh, i]`. -/
 def nfRetryIR (ws : List (BitVec 64)) : Exp [.f64, .f64, .u32] .f64 :=
-  .unpack (nfFKPIR ws)
+  .note (.rem "Second kernel: the sine of the reduced argument as h + l, more accurate than the \
+      first kernel, for the inputs its test rejects.") <|
+  .unpack (names := ["h", "l"]) (nfFKPIR ws)
   -- e: [e, l, h, …]
-  (.let_ (.mul64 (v# 1) (.f64 wE88))
+  (.note (.rem "\nRounding test with e = h*11*2^-66: NaN unless h + (l - e) and h + (l + e) round \
+      to the same double.") <|
+    .let_ "e" (.mul64 (v# 1) (.f64 wE88))
   -- lb: [lb, e, l, h, …]
-  (.let_ (.add64 (v# 2) (.sub64 (v# 1) (v# 0)))
+  (.let_ "lb" (.add64 (v# 2) (.sub64 (v# 1) (v# 0)))
   -- ub: [ub, lb, e, l, h, …]
-  (.let_ (.add64 (v# 3) (.add64 (v# 2) (v# 1)))
+  (.let_ "ub" (.add64 (v# 3) (.add64 (v# 2) (v# 1)))
     (.ite (.ult (.word (0x0#64)) (.xor (.bits64 (v# 1)) (.bits64 (v# 0))))
       (.ofBits64 (.word (0x7ff8000000000000#64))) (v# 1)))))
 
@@ -63,7 +67,7 @@ theorem nfRetryIR_eval (ws : List (BitVec 64)) (i : BitVec 32) (rh rl : Binary64
 
 /-- The second kernel called out of line. -/
 def nfRetryCall (ws : List (BitVec 64)) {Γ : List Ty} (i : Exp Γ .u32) (rh rl : Exp Γ .f64) : Exp Γ .f64 :=
-  .call (ps := [.u32, .f64, .f64]) "sin_nf_retry" .cold (nfRetryIR ws)
+  .call (ps := [.u32, .f64, .f64]) (params := ["i", "rh", "rl"]) "sin_nf_retry" .cold (nfRetryIR ws)
     (.tcons i (.tcons rh (.tcons rl .tnil)))
 
 theorem nfRetryCall_eval (ws : List (BitVec 64)) {Γ : List Ty} (i : Exp Γ .u32) (rh rl : Exp Γ .f64)

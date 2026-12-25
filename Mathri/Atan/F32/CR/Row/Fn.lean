@@ -75,26 +75,32 @@ def model (T : List (BitVec 64)) (slow : Binary32 → Binary32) (x : Binary32) :
 /-- The kernel in a context `[w, aw, …]`. -/
 def kerIR (T : List (BitVec 64)) {Γ : List Ty} : Exp (.u64 :: .u32 :: Γ) .f64 :=
   -- j: the first word of the row
-  .let_ (.shl (.isub (.shr (v# 1) 19) (.word 1952#32)) 3)
-  (.let_ (.ofBits64 (.table T (.or (v# 0) (.word 0#32))))
-  (.let_ (.ofBits64 (.table T (.or (v# 1) (.word 1#32))))
-  (.let_ (.ofBits64 (.table T (.or (v# 2) (.word 2#32))))
-  (.let_ (.ofBits64 (.table T (.or (v# 3) (.word 3#32))))
-  (.let_ (.ofBits64 (.table T (.or (v# 4) (.word 4#32))))
-  (.let_ (.ofBits64 (.table T (.or (v# 5) (.word 5#32))))
-  (.let_ (.ofBits64 (.table T (.or (v# 6) (.word 6#32))))
-  (.let_ (.ofBits64 (.table T (.or (v# 7) (.word 7#32))))
+  .note (.rem "j = first word of the row of this cell (16 cells for each binade from 2^-5), 8
+      coefficients t_k.") <|
+  .let_ "j" (.shl (.isub (.shr (v# 1) 19) (.word 1952#32)) 3)
+  (.let_ "t0" (.ofBits64 (.table "" T (.or (v# 0) (.word 0#32))))
+  (.let_ "t1" (.ofBits64 (.table "" T (.or (v# 1) (.word 1#32))))
+  (.let_ "t2" (.ofBits64 (.table "" T (.or (v# 2) (.word 2#32))))
+  (.let_ "t3" (.ofBits64 (.table "" T (.or (v# 3) (.word 3#32))))
+  (.let_ "t4" (.ofBits64 (.table "" T (.or (v# 4) (.word 4#32))))
+  (.let_ "t5" (.ofBits64 (.table "" T (.or (v# 5) (.word 5#32))))
+  (.let_ "t6" (.ofBits64 (.table "" T (.or (v# 6) (.word 6#32))))
+  (.let_ "t7" (.ofBits64 (.table "" T (.or (v# 7) (.word 7#32))))
   -- r
-  (.let_ (.sub64 (.ofBits64 (.and (v# 9) (.word 0x7fffffffffffffff#64)))
+  (.note (.rem "\nr = |x| - c, exact, c the centre of the cell, from the bits of x alone; then y
+      = sum of t_k * r^k by Estrin's scheme.") <|
+   .let_ "r" (.sub64 (.ofBits64 (.and (v# 9) (.word 0x7fffffffffffffff#64)))
       (.ofBits64 (.or (.and (v# 9) (.word 0x7fff000000000000#64)) (.word 0x0000800000000000#64))))
   (SL.compile (Γ := .u32 :: .u64 :: .u32 :: Γ) ops 9 (SL.varIR (SL.after ops 9) 0)))))))))))
 
 /-- The program in round-to-nearest, on `x`; `slow` is the slow path. -/
 def ir (T : List (BitVec 64)) (slow : Exp [.u32, .f32] .f32) : Exp [.f32] .f32 :=
-  .let_ (.and (.bits (v# 0)) (.word 0x7fffffff#32))
+  .note (.rem "Rows for 2^-5 <= |x| < 4, with no division; every other x goes to the slow path.
+      The sign of x is put on y.") <|
+  .let_ "aw" (.and (.bits (v# 0)) (.word 0x7fffffff#32))
   (.ite (.expect (.ult (.isub (v# 0) (.word 0x3d000000#32)) (.word 0x03800000#32)) true)
-    (.let_ (.bits64 (.ext (v# 1)))
-    (.let_ (kerIR T)
+    (.let_ "w" (.bits64 (.ext (v# 1)))
+    (.let_ "y" (kerIR T)
     (.rnd (.ofBits64 (.or (.bits64 (v# 0)) (.and (v# 1) (.word 0x8000000000000000#64)))))))
     slow)
 

@@ -63,21 +63,26 @@ def atNK (pe : Binary64 → Binary64) (ax : BitVec 32) : Binary64 :=
 /-- The kernel around the polynomial `pIR`, on `[ax, …]`. -/
 def atNKIR (pIR : ∀ {Γ : List Ty}, Exp (.f64 :: Γ) .f64) {Γ : List Ty} : Exp (.u32 :: Γ) .f64 :=
   -- [a, ax]
-  .let_ (.ext (.ofBits (v# 0)))
+  .note (.rem "|atan| without FMA: q = a for a <= 1, else 1/a, and atan(a) = pi/2 -
+      atan(1/a).
+      Both are computed and selected, so there is no branch.") <|
+  .let_ "a" (.ext (.ofBits (v# 0)))
   -- [lo, a, ax]
-  (.let_ (.expect (.ult (v# 1) (.word 0x3f800001#32)) true)
+  (.let_ "lo" (.expect (.ult (v# 1) (.word 0x3f800001#32)) true)
   -- [ia, lo, a, ax]
-  (.let_ (.div64 (.f64 wOne64) (v# 1))
+  (.let_ "ia" (.div64 (.f64 wOne64) (v# 1))
   -- [q, ia, lo, a, ax]
-  (.let_ (.ite (v# 1) (v# 2) (v# 0))
+  (.let_ "q" (.ite (v# 1) (v# 2) (v# 0))
   -- [s, q, …]
-  (.let_ (.mul64 (v# 0) (v# 0))
+  (.note (.rem "\natan(q) = t = q + q^3 * P(q^2).") <|
+   .let_ "s" (.mul64 (v# 0) (v# 0))
   -- [p, s, q, …]
-  (.let_ (.let_ (v# 0) pIR)
+  (.let_ "p" (.let_ "" (v# 0) pIR)
   -- [t, p, s, q, ia, lo, a, ax]
-  (.let_ (.add64 (v# 2) (.mul64 (.mul64 (v# 2) (v# 1)) (v# 0)))
+  (.let_ "t" (.add64 (v# 2) (.mul64 (.mul64 (v# 2) (v# 1)) (v# 0)))
   -- [th, t, p, s, q, ia, lo, a, ax]
-  (.let_ (.sub64 (.f64 wPI2) (v# 0))
+  (.note (.rem "pi/2 - t for a > 1.") <|
+   .let_ "co" (.sub64 (.f64 wPI2) (v# 0))
   (.ite (v# 6) (v# 1) (v# 0)))))))))
 
 set_option maxRecDepth 20000 in

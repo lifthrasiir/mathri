@@ -7,6 +7,7 @@ module
 
 public import Mathri.Exp2m1.F32.Fn
 public import Mathri.Exp2m1.Spec
+import Mathri.F32.Class
 import Mathri.F32.Cmp
 import Mathri.F32.Decode
 import Mathri.F32.Word
@@ -60,6 +61,20 @@ theorem shellF_big {x : Binary32} (hx : F32.Fin32 x) (h : 128 ≤ F32.val x) :
   obtain ⟨hHf, hHv⟩ := vHi
   rw [ite_eq_left (finw hx),
     ite_eq_right (fun h' => by have := (F32.lt_iff hx hHf).1 h'; rw [hHv] at this; linarith)]
+
+/-- `big` matters only from `128` up. -/
+theorem shellF_congr_big {x : Binary32} {big' : Binary32} (h : F32.Fin32 x → F32.val x < 128) :
+    shellF neg big fin x = shellF neg big' fin x := by
+  by_cases hx : F32.Fin32 x
+  · have h1 := h hx
+    rcases lt_or_ge (F32.val x) (-25) with h2 | h2
+    · rw [shellF_neg _ _ _ hx h2, shellF_neg _ _ _ hx h2]
+    · rw [shellF_mid _ _ _ hx h2 h1, shellF_mid _ _ _ hx h2 h1]
+  · have h1 : ¬ (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32).toNat <
+        (0x7f800000#32).toNat := fun hc => hx (F32.fin_of_magword (by
+      rw [F32.word_abs_toNat _ (F32.bits32_lt x)] at hc; exact hc))
+    unfold shellF; dsimp only
+    rw [ite_eq_right h1, ite_eq_right h1]
 
 /-- The non-finite inputs: NaN to NaN, `+∞` to `+∞`, `-∞` to `-1`. -/
 theorem shellF_special :

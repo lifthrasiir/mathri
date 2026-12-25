@@ -26,6 +26,7 @@ import Mathri.F32.Class
 import Mathri.F32.Cmp
 import Mathri.F64.Err
 import Mathri.Pi.F32.Spec
+import Mathri.Tan.F32.Lower
 
 @[expose] public section
 
@@ -60,16 +61,21 @@ def inRangeIR {Γ : List Ty} (x : Exp Γ .f32) : Exp Γ .bool :=
 
 /-- `redR` in the context `[kf, x]`. -/
 def redIR {Γ : List Ty} (w : Nat) : Exp (.f32 :: .f32 :: Γ) .f64 :=
-  .let_ (.ext (v# 1))
+  .note (.rem "r = x/pi - (kf - C), with 1/pi in two doubles.") <|
+  .let_ "xd" (.ext (v# 1))
     (.fma64 (v# 0) (.f64 0xbdeb1bbead603d8b)
       (.fma64 (v# 0) (.f64 0x3fd45f306e000000) (.ext (.sub (.f32 w) (v# 1)))))
 
 /-- The program in round-to-nearest. -/
 def scIR (c : Bool) (g : Fn1) (cold : String) : Exp [.f32] .f32 :=
+  .note (.rem "Round-to-nearest only; other x go to the general program.") <|
   .ite (.expect (inRangeIR (v# 0)) true)
-    (.let_ (.fma (v# 0) (.f32 0x3ea2f983) (.f32 (scC c)))
-    (.let_ (redIR (scC c))
-    (.let_ (.shl (.and (.bits (v# 1)) (.word 127#32)) 3)
+    (.note (.rem "Fast path, 2^-12 <= |x| < 2^10: x/pi (+ 1/2 for cosine) = kf - C + r.") <|
+    .note (.rem "The float kf = x/pi + C holds that sum in steps of 1/64 in its low bits.") <|
+    .let_ "kf" (.fma (v# 0) (.f32 0x3ea2f983) (.f32 (scC c)))
+    (.let_ "r" (redIR (scC c))
+    (.note (.rem "i = 8 * (kf mod 128): the first entry of row j of the table.") <|
+    .let_ "i" (.shl (.and (.bits (v# 1)) (.word 127#32)) 3)
     (.rnd ksinIR))))
     (g.cold cold (v# 0))
 
@@ -110,7 +116,7 @@ noncomputable def scR (c : Bool) (X : ℝ) : ℝ := if c then Real.cos X else Re
 /-- What the axioms allow below `2^20`. -/
 noncomputable def scB (c : Bool) (X : ℝ) : ℝ := 25 / 2 ^ 54 * |scR c X| + |X| / 2 ^ 80
 
-private theorem scC_dec (c : Bool) : F32.Fin32 (ExecFloat.Binary.ofNatBits (scC c) : Binary32) ∧
+theorem scC_dec (c : Bool) : F32.Fin32 (ExecFloat.Binary.ofNatBits (scC c) : Binary32) ∧
     F32.val (ExecFloat.Binary.ofNatBits (scC c) : Binary32) =
       ((12582912 + if c then 32 else 0 : ℤ) : ℝ) * 2 ^ (-((6 : ℕ) : ℤ)) := by
   cases c
@@ -132,9 +138,9 @@ private theorem budget {y S V ρ R X p e : ℝ} (hp0 : 0 < p) (hp : p ≤ 4)
   linarith only [a, b, c, d, e0, h1, h2, h4, h5, he]
 
 /-- **The value before the last rounding.** -/
-private theorem scF_val {c : Bool} {x : Binary32} (h : inRange x = true) :
-    ∃ v : ℝ, F32.Fin32 (scF c x) ∧ F32.val (scF c x) = Model.roundAt F32.fmt v ∧
-      |v - scR c (F32.val x)| ≤ scB c (F32.val x) := by
+theorem ksin_sc {c : Bool} {x : Binary32} (h : inRange x = true) :
+    Fin64 (ksin (scI c x) (redR (scC c) x)) ∧
+      |val (ksin (scI c x) (redR (scC c) x)) - scR c (F32.val x)| ≤ scB c (F32.val x) := by
   obtain ⟨hx, hlo, hhi⟩ := inRange_spec h
   obtain ⟨hC, vC⟩ := scC_dec c
   obtain ⟨K, hw, hR, hρ, hRρ⟩ := red_err (.inl rfl) hC vC (by split_ifs <;> norm_num)
@@ -173,16 +179,35 @@ private theorem scF_val {c : Bool} {x : Binary32} (h : inRange x = true) :
     (Real.pi * (j / 64 + ρ))
   rw [hV, ← mul_sub, add_sub_add_left_eq_sub, abs_mul, abs_of_pos hp] at hLip
   have hη : 100 * η ≤ 1 / 2 ^ 190 := by have := η_le; linarith only [this]
-  have hb := budget hp Real.pi_le_four ke hLip hRρ hφ hlo hη
-  have h1 : |scR c X| ≤ 1 := by
+  exact ⟨kf, budget hp Real.pi_le_four ke hLip hRρ hφ hlo hη⟩
+
+private theorem scF_val {c : Bool} {x : Binary32} (h : inRange x = true) :
+    ∃ v : ℝ, F32.Fin32 (scF c x) ∧ F32.val (scF c x) = Model.roundAt F32.fmt v ∧
+      |v - scR c (F32.val x)| ≤ scB c (F32.val x) := by
+  obtain ⟨kf, hb⟩ := ksin_sc (c := c) h
+  obtain ⟨-, -, hhi⟩ := inRange_spec h
+  have h1 : |scR c (F32.val x)| ≤ 1 := by
     cases c
     exacts [Real.abs_sin_le_one _, Real.abs_cos_le_one _]
   have hv : |val (ksin (scI c x) (redR (scC c) x))| ≤ 2 ^ (127 : ℤ) := by
-    have a := abs_sub_abs_le_abs_sub (val (ksin (scI c x) (redR (scC c) x))) (scR c X)
+    have a := abs_sub_abs_le_abs_sub (val (ksin (scI c x) (redR (scC c) x))) (scR c (F32.val x))
     refine le_trans ?_ (by norm_num : (2 : ℝ) ≤ 2 ^ (127 : ℤ))
+    unfold scB at hb
     linarith only [a, hb, h1, hhi]
   obtain ⟨f, v⟩ := rnd_spec kf hv
   exact ⟨_, f, v, hb⟩
+
+/-- The error against `|sin x|` or `|cos x|`, which is at least `2^-32`. -/
+theorem scB_rel {c : Bool} {x : Binary32} (h : inRange x = true) :
+    1 / 2 ^ 32 ≤ |scR c (F32.val x)| ∧
+      scB c (F32.val x) ≤ 1 / 2 ^ 37 * |scR c (F32.val x)| := by
+  obtain ⟨hx, hlo, hhi⟩ := inRange_spec h
+  obtain ⟨l1, l2, -⟩ := Mathri.Tan.f32_sincos_lower (F32.onGrid_val hx) (by norm_num; exact hlo)
+    (hhi.trans (by norm_num))
+  have hl : 1 / 2 ^ 32 ≤ |scR c (F32.val x)| := by cases c <;> [exact l1; exact l2]
+  refine ⟨hl, ?_⟩
+  unfold scB
+  linarith only [hl, hhi]
 
 /-! ## The hard cases -/
 

@@ -1,9 +1,8 @@
 /-
-The binary32 `asinhf_p2`, `acoshf_p2` and `atanhf_p2` (`Mathri.Asinh.F32.P2.Fn`) against their
+The binary32 `asinhf_p2` and `acoshf_p2` (`Mathri.Asinh.F32.P2.Fn`) against their
 promises: within `2^2` ulp, with no axiom.
 
-On the inputs of the fast paths (read off the word: `2^-12 ≤ |x| < ∞`, `1 < x < ∞`,
-`2^-12 ≤ |x| ≤ 1 - 2^-22`) the kernel and the argument are within `4·2^-24` of the function,
+On the inputs of the fast paths (read off the word: `2^-12 ≤ |x| < ∞`, `1 < x < ∞`) the kernel and the argument are within `4·2^-24` of the function,
 relatively (`Mathri.Asinh.a2_combine`), hence `2^2` ulp. Every other input, zeros, NaN, infinities
 and the inputs off the domains included, goes to the fallback, which keeps the ends and is within
 `1` ulp.
@@ -22,7 +21,6 @@ import Mathri.Asinh.F32.P2.Kernel
 import Mathri.Asinh.F32.P2.Arg
 import Mathri.Asinh.F32.P2.ArgAsinh
 import Mathri.Asinh.F32.P2.ArgAcosh
-import Mathri.Asinh.F32.P2.ArgAtanh
 
 @[expose] public section
 
@@ -232,101 +230,6 @@ theorem a2AcoshF_spec {P : LQ32Words} {ch cl c0 c1 c2 c3 : ℚ}
   · rw [hslow inf32 (fun hc => absurd hc.1 (by decide))]; exact hinf
   · rw [hslow x hx]; exact hdom x hx hi
 
-/-! ## `atanhf` -/
-
-private theorem atanh_cond {x : Binary32} (h : a2AtanhCond x) :
-    0x39800000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31 ∧
-      ExecFloat.Binary.toNatBits x % 2 ^ 31 ≤ 0x3f7ffffc := by
-  unfold a2AtanhCond at h
-  rw [BitVec.toNat_sub, ax_eq] at h
-  have := Nat.mod_lt (ExecFloat.Binary.toNatBits x) (show 0 < 2 ^ 31 by norm_num)
-  simp only [BitVec.toNat_ofNat] at h
-  omega
-
-private theorem atanh_val {x : Binary32} (h : a2AtanhCond x) :
-    Fin32 x ∧ 1 / 2 ^ 12 ≤ |val x| ∧ |val x| ≤ 1 - 1 / 2 ^ 22 := by
-  obtain ⟨hw1, hw2⟩ := atanh_cond h
-  have hx := fin_of_word (x := x) (by omega)
-  exact ⟨hx, wa_tiny ▸ word_ge hx (by norm_num) hw1, wa_lt1 ▸ word_le hx (by norm_num) hw2⟩
-
-set_option maxHeartbeats 1000000 in
-private theorem atanh_fast {P : LQ32Words} {ch cl c0 c1 c2 c3 : ℚ}
-    (hI : LQ32Inst false P ch cl c0 c1 c2 c3) {x : Binary32} (hc : a2AtanhCond x) :
-    Fin32 (a2AtanhFast P x) ∧
-      |val (a2AtanhFast P x) - Real.artanh (val x)| ≤ 2 ^ (2 : ℤ) * ulp (Real.artanh (val x)) := by
-  obtain ⟨hx, hA1, hA2⟩ := atanh_val hc
-  have fa := abs_fin hx
-  have va := val_abs hx
-  have hF0 : 0 ≤ Real.artanh |val x| := Real.artanh_nonneg (abs_nonneg _)
-  unfold a2AtanhFast
-  simp only []
-  rw [abs_word]
-  rw [← va] at hA1 hA2
-  obtain ⟨fu, hu1, hu2, harg⟩ := a2_atanh_arg fa hA1 hA2
-  obtain ⟨fk, hk⟩ := a2_one_plus hI fu hu1 hu2
-  rw [va] at harg
-  have hF2 : 0 ≤ 2 * Real.artanh |val x| := by linarith only [hF0]
-  have hc4 := a2_combine hF2 hk harg (by norm_num)
-  set r := a2Ker P (a2Vh (a2AtU (ExecFloat.Binary.abs x))) (a2Vl (a2AtU (ExecFloat.Binary.abs x)))
-    0#32
-  -- `r ≥ log(1 + u)·(1 - 2^-23) ≥ 2^-100`
-  have hL : 1 / 2 ^ 14 ≤ Real.log (1 + val (a2AtU (ExecFloat.Binary.abs x))) := by
-    have h0 : (0 : ℝ) < 1 + val (a2AtU (ExecFloat.Binary.abs x)) := by linarith only [hu1]
-    have := (Mathri.Real.log_bounds h0).1
-    have e : 1 - 1 / (1 + val (a2AtU (ExecFloat.Binary.abs x))) =
-        val (a2AtU (ExecFloat.Binary.abs x)) / (1 + val (a2AtU (ExecFloat.Binary.abs x))) := by
-      field_simp; ring
-    have h2 : 1 / 2 ^ 14 ≤ val (a2AtU (ExecFloat.Binary.abs x)) /
-        (1 + val (a2AtU (ExecFloat.Binary.abs x))) := by
-      rw [le_div_iff₀ h0]; linarith only [hu1]
-    linarith only [this, e, h2]
-  have hr : 1 / 2 ^ 100 ≤ val r := by
-    have := (abs_le.1 hk).1
-    have h2 : 2 * (1 / 2 ^ 24) * Real.log (1 + val (a2AtU (ExecFloat.Binary.abs x))) ≤
-        1 / 2 * Real.log (1 + val (a2AtU (ExecFloat.Binary.abs x))) :=
-      mul_le_mul_of_nonneg_right (by norm_num) (by linarith only [hL])
-    have h3 : (1 : ℝ) / 2 ^ 100 ≤ 1 / 2 * (1 / 2 ^ 14) := by norm_num
-    linarith only [this, h2, hL, h3]
-  obtain ⟨fh, vh⟩ := half_exact fk hr
-  refine a2_odd artanh_odd hx fh hF0 ?_
-  rw [vh]
-  have e : val r / 2 - Real.artanh |val x| = (val r - 2 * Real.artanh |val x|) / 2 := by ring
-  rw [e, abs_div, abs_two]
-  linarith only [hc4]
-
-/-- **`atanhf_p2`**: within `2^2` ulp, from a fallback within `1` ulp that keeps the ends. -/
-theorem a2AtanhF_spec {P : LQ32Words} {ch cl c0 c1 c2 c3 : ℚ}
-    (hI : LQ32Inst false P ch cl c0 c1 c2 c3) {slow : Binary32 → Binary32}
-    (hs : AtanhSpec32 slow 0) : AtanhSpec32 (a2AtanhF P slow) 2 := by
-  obtain ⟨hs1, hp1, hm1, hdom, hnan, hz⟩ := hs
-  have hslow : ∀ x : Binary32, ¬ (Fin32 x ∧ |val x| < 1 ∧ val x ≠ 0) →
-      a2AtanhF P slow x = slow x := by
-    intro x hx
-    unfold a2AtanhF
-    refine ite_eq_right_iff.2 (fun h => absurd ?_ hx)
-    obtain ⟨f, h1, h2⟩ := atanh_val h
-    refine ⟨f, by linarith only [h2], fun h0 => ?_⟩
-    rw [h0, abs_zero] at h1; linarith only [h1]
-  obtain ⟨fp, vp⟩ := F32.of_decodes (w := 0x3f800000) (q := 1) (by decide +kernel)
-  obtain ⟨fn, vn⟩ := F32.of_decodes (w := 0xbf800000) (q := -1) (by decide +kernel)
-  refine ⟨fun x hx h1 => ?_, ?_, ?_, fun x hx => ?_, fun x hx => ?_, fun x hx h => ?_⟩
-  · by_cases hc : a2AtanhCond x
-    · have hq : a2AtanhF P slow x = a2AtanhFast P x := by unfold a2AtanhF; exact (ite_eq_left_iff.2 (fun h => absurd hc h))
-      rw [hq]; exact atanh_fast hI hc
-    · have hq : a2AtanhF P slow x = slow x := by unfold a2AtanhF; exact (ite_eq_right_iff.2 (fun h => absurd h hc))
-      rw [hq]
-      obtain ⟨hf, hb⟩ := hs1 x hx h1
-      exact ⟨hf, slow_le hb⟩
-  · rw [hslow _ (fun hc => by rw [vp] at hc; norm_num at hc)]; exact hp1
-  · rw [hslow _ (fun hc => by rw [vn] at hc; norm_num at hc)]; exact hm1
-  · rw [hslow x (fun hc => hx ⟨hc.1, hc.2.1.le⟩)]; exact hdom x hx
-  · rw [hslow x (fun hc => by
-      have := Model.isFinite_eq_false_of_isNaN (x := ExecFloat.Binary.toModel x) hx
-      exact Bool.false_ne_true (this.symm.trans hc.1))]
-    exact hnan x hx
-  · rw [hslow x (fun hc => hc.2.2 h)]
-    exact hz x hx h
-
 /-! ## The programs -/
 
 theorem a2AsinhFn_spec {P : LQ32Words} {ch cl c0 c1 c2 c3 : ℚ}
@@ -342,12 +245,5 @@ theorem a2AcoshFn_spec {P : LQ32Words} {ch cl c0 c1 c2 c3 : ℚ}
   rw [show (a2AcoshFn P f0.body name).run = a2AcoshF P f0.run from
     funext (a2AcoshFn_run P (fun _ => rfl) name)]
   exact a2AcoshF_spec hI hs
-
-theorem a2AtanhFn_spec {P : LQ32Words} {ch cl c0 c1 c2 c3 : ℚ}
-    (hI : LQ32Inst false P ch cl c0 c1 c2 c3) {f0 : Mathri.IR.Fn1}
-    (hs : AtanhSpec32 f0.run 0) (name : String) : AtanhSpec32 (a2AtanhFn P f0.body name).run 2 := by
-  rw [show (a2AtanhFn P f0.body name).run = a2AtanhF P f0.run from
-    funext (a2AtanhFn_run P (fun _ => rfl) name)]
-  exact a2AtanhF_spec hI hs
 
 end Mathri.Asinh

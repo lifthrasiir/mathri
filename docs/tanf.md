@@ -9,10 +9,10 @@ On an Apple M4, `|x| ≤ π/2`, measured as in [timings.md](timings.md), latency
 | Apple `tanf` | 58.5 / 19.0 | 58.5 / 18.9 | 58.5 / 18.9 | 58.5 / 18.9 |
 | glibc `tanf` | 94.9 / 31.4 | 95.0 / 31.4 | 95.0 / 31.3 | 95.0 / 31.4 |
 | CORE-MATH `tanf` | 53.4 / 10.0 | 53.4 / 10.0 | 53.4 / 10.0 | 53.4 / 10.0 |
-| `mathri_tanf_cr` | 44.7 / 7.0<br>(56.1 / 10.8) | 85.9 / 16.9<br>(85.9 / 16.8) | 85.8 / 16.9<br>(86.0 / 16.8) | 86.0 / 16.9<br>(85.8 / 16.8) |
-| `mathri_tanf_cr_x4` | 98.4 / 12.6<br>(98.0 / 12.6) | 98.0 / 12.5<br>(98.4 / 12.5) | 98.2 / 12.5<br>(98.4 / 12.5) | 98.2 / 12.5<br>(98.3 / 12.5) |
-| `mathri_tanf_cr_x8` | 139 / 12.1<br>(138 / 12.0) | 138 / 12.1<br>(139 / 12.1) | 138 / 12.0<br>(139 / 12.0) | 139 / 12.0<br>(139 / 12.0) |
-| `mathri_tanf_cr_x16` | 214 / 11.2<br>(211 / 11.1) | 211 / 11.2<br>(213 / 11.2) | 213 / 11.2<br>(214 / 11.2) | 211 / 11.2<br>(211 / 11.2) |
+| `mathri_tanf_cr` | 44.7 / 7.0<br>(58.4 / 11.1) | 86.0 / 17.8<br>(85.8 / 16.8) | 86.0 / 17.8<br>(85.7 / 16.9) | 85.9 / 17.8<br>(85.7 / 16.9) |
+| `mathri_tanf_cr_x4` | 98.2 / 12.5<br>(97.9 / 12.5) | 98.5 / 12.5<br>(97.8 / 12.6) | 98.4 / 12.5<br>(98.1 / 12.6) | 98.1 / 12.6<br>(98.3 / 12.5) |
+| `mathri_tanf_cr_x8` | 139 / 12.0<br>(139 / 12.0) | 139 / 12.0<br>(138 / 12.0) | 138 / 12.0<br>(139 / 12.0) | 139 / 12.0<br>(139 / 12.1) |
+| `mathri_tanf_cr_x16` | 212 / 11.1<br>(213 / 11.2) | 213 / 11.1<br>(212 / 11.2) | 212 / 11.1<br>(210 / 11.2) | 211 / 11.1<br>(213 / 11.1) |
 | `mathri_tanf_p0` | 64.9 / 9.4<br>(84.9 / 11.2) | 77.4 / 10.4<br>(97.5 / 13.3) | 77.4 / 10.4<br>(98.0 / 13.3) | 77.4 / 10.4<br>(97.5 / 13.2) |
 | `mathri_tanf_p0_x4` | 80.0 / 7.9<br>(91.8 / 9.4) | 93.5 / 10.6<br>(104 / 12.8) | 93.3 / 10.6<br>(104 / 12.7) | 93.6 / 10.6<br>(104 / 12.7) |
 | `mathri_tanf_p0_x8` | 134 / 8.2<br>(141 / 9.5) | 146 / 11.3<br>(156 / 12.7) | 146 / 11.3<br>(156 / 12.7) | 146 / 11.1<br>(156 / 12.7) |
@@ -111,6 +111,8 @@ These are the programs as printed from Lean, built without the rounding-mode gua
 `mathri_tanf_in` returns a strict enclosure `[lo, hi]` of `tan x` (`TanSpec32In`, theorem `Mathri.Tan.tanInFn_spec`, [`Mathri/Tan/F32/IN/Spec.lean`](../Mathri/Tan/F32/IN/Spec.lean)) (`Mathri.F32.EnclX`: `lo = hi` exactly when `tan x` is a binary32, only at `±0`, so `lo` and `hi` are its directed roundings, which `mathri_tanf_cr` returns in the directed rounding modes): the binary64 quotient of `mathri_tanf_cr` without its final rounding (`tfMainQ`), in the interval shell of `mathri_sinf_in` ([sinf.md](sinf.md#interval-version)). Below 2<sup>-12</sup>, `tan x` lies strictly between `x` and its neighbour away from zero, the ends; `±0` gives `[x, x]`. Its strict axiom `Mathri.TMD.tanf_in_tmd` ([`Mathri/Tan/F32/IN/TMD.lean`](../Mathri/Tan/F32/IN/TMD.lean), `tools/tmd_tanf.c in`) has the quotient's bound plus 2<sup>-150</sup> and lists 117 positive hard inputs, taken as exceptions for both signs since `tan` is odd. `tan x ≠ 0` on a nonzero binary32 because π is irrational.
 
 That program runs in round-to-nearest-even. In the other modes `mathri_tanf_in` runs the CellPoly program of `mathri_tanf_cr` ([CellPoly](#cellpoly)) with ends in place of its rounding, so it keeps the interval promise in every mode with no rounding-mode guard (theorem `Mathri.Tan.F32.IN.Inst.spec`, listed in `Mathri.Registry.anyModesIn`; the mode is tested once, `Mathri.F32.dualInFn`; proofs in `Mathri/Tan/F32/IN/Cell*.lean`, under `Mathri.TMD.tanf_cell`). The ends of the kernel's binary64, strictly inside the cell of `tan x`, come from one comparison and two selects (`Mathri.F32.tail2IR`); below 2<sup>-12</sup> they are those above.
+
+A faster scalar program is proved but not registered (`Mathri.Tan.F32.IN.RowInst`), as [for `sinf`](sinf.md#interval-version): 44.2 / 13.1 against 54.2 / 19.4, but slower at x16.
 
 ## Directed rounding modes
 

@@ -26,8 +26,11 @@ variable {Γ₀ : List Ty}
 /-- The body of `gMul`: the product of its arguments `0..7` and `8..15`, without its low 7 limbs,
 cut to 8 limbs. -/
 def gMulBody : Gen (List ℕ) := do
-  let mask ← Gen.emit (.const 0xffffffff)
-  let p ← mulLimbs mask (List.range 8) (List.range' 8 8)
+  let mask ⇐ Gen.noted
+    "Fixed-point product floor(a*b/2^224) of numbers in 8 limbs of 32 bits: limbs 7..14 of the \
+        full product."
+    (Gen.emit (.const 0xffffffff))
+  let p ⇐ mulLimbs mask (List.range 8) (List.range' 8 8)
   return (p.drop 7).take 8
 
 private theorem gMulBody_spec :
@@ -59,6 +62,8 @@ private theorem gMulBody_spec :
 inlined: out of line it loses its constant operands and makes the accurate path 60% slower. -/
 def gMul (a b : List ℕ) : Gen (List ℕ) :=
   Gen.call "c64_mul" .hot 16 gMulBody (a ++ b)
+    (params := ["a0", "a1", "a2", "a3", "a4", "a5", "a6", "a7",
+      "b0", "b1", "b2", "b3", "b4", "b5", "b6", "b7"])
 
 private theorem gMul_spec (ρ₀ : Env Γ₀) (a b : List ℕ) (ha8 : a.length = 8) (hb8 : b.length = 8) :
     Spec ρ₀ (gMul a b) (fun vs => Limbs vs a ∧ Limbs vs b ∧ lval vs a ≤ 2 ^ 224)
@@ -113,7 +118,7 @@ private theorem gMul_spec (ρ₀ : Env Γ₀) (a b : List ℕ) (ha8 : a.length =
 
 /-- `x - y` for `y ≤ x`, in as many limbs as `x`. -/
 def gSub (mask one : ℕ) (x y : List ℕ) : Gen (List ℕ) := do
-  let r ← subLimbs mask one x y
+  let r ⇐ subLimbs mask one x y
   return r.take x.length
 
 private theorem gSub_spec (ρ₀ : Env Γ₀) {mask one : ℕ} (x y : List ℕ) (hl : x.length = y.length) :
@@ -154,9 +159,11 @@ def gHor (mask one : ℕ) (z : List ℕ) : List ℕ → Gen (List ℕ)
   | [] => constLimbs 0 8
   | [c] => constLimbs c 8
   | c :: c' :: cs => do
-      let h ← gHor mask one z (c' :: cs)
-      let m ← gMul z h
-      let k ← constLimbs c 8
+      let h ⇐ Gen.noted
+        "Horner step in z, alternating signs: c - z*(value of the later coefficients)."
+        (gHor mask one z (c' :: cs))
+      let m ⇐ gMul z h
+      let k ⇐ constLimbs c 8
       gSub mask one k m
 
 theorem gHor_spec (ρ₀ : Env Γ₀) {mask one : ℕ} (z : List ℕ) (hz8 : z.length = 8) :
@@ -244,46 +251,58 @@ private theorem c64_sign_word {α : Type} (p q q' r : Prop) [Decidable p] [Decid
 otherwise, and the 7 limbs of `f`, the 8 limbs of the magnitude and a word that is `1` for a
 negative result. -/
 def gKer (j bit : ℕ) (f : List ℕ) : Gen (List ℕ × ℕ) := do
-  let mask ← Gen.emit (.const 0xffffffff)
-  let zr ← Gen.emit (.const 0)
-  let one ← Gen.emit (.const 1)
-  let pi ← constLimbs c64PI 8
-  let r ← gMul (f ++ [zr]) pi
-  let z ← gMul r r
-  let hc ← gHor mask one z c64CC
-  let u ← gMul z hc
-  let hs ← gHor mask one z c64CS
-  let v ← gMul z hs
-  let rv ← gMul r v
-  let sr ← gSub mask one r rv
-  let c127 ← Gen.emit (.const 127)
-  let jj ← Gen.emit (.and j c127)
-  let c64 ← Gen.emit (.const 64)
-  let c128 ← Gen.emit (.const 128)
-  let gt ← Gen.emit (.ltu c64 jj)
-  let d1 ← Gen.emit (.sub c128 jj)
-  let iS ← Gen.emit (.sel gt d1 jj)
-  let a1 ← Gen.emit (.sub c64 jj)
-  let b1 ← Gen.emit (.sub jj c64)
-  let iC ← Gen.emit (.sel gt b1 a1)
-  let bS ← Gen.emit (.shl iS 3)
-  let bC ← Gen.emit (.shl iC 3)
-  let S ← tabLimbs c64TL bS 0 8
-  let C ← tabLimbs c64TL bC 0 8
-  let su ← gMul S u
-  let a ← gSub mask one S su
-  let b ← gMul C sr
-  let sum ← addRow mask none a b
-  let dab ← subLimbs mask one a b
-  let dba ← subLimbs mask one b a
-  let same ← Gen.emit (.xor bit gt)
-  let diff ← selLimbs (dab.getD 8 0) (dab.take 8) (dba.take 8)
-  let N ← selLimbs same (sum.take 8) diff
-  let s0 ← Gen.emit (.shr j 7)
-  let ns ← Gen.emit (.xor same one)
-  let ng ← Gen.emit (.xor (dab.getD 8 0) one)
-  let fl ← Gen.emit (.and ns ng)
-  let sg ← Gen.emit (.xor s0 fl)
+  let mask ⇐ Gen.noted
+    "Fixed-point kernel, scale 2^224: the magnitude and sign of sin(j*pi/128 + phi*pi/128), from \
+        j < 256, the sign of phi (bit = 0 if negative) and f = |phi|*2^224."
+    (Gen.emit (.const 0xffffffff))
+  let zr ⇐ Gen.emit (.const 0)
+  let one ⇐ Gen.emit (.const 1)
+  let pi ⇐ Gen.noted "\nr = f*pi/128 = |rho|, where rho = phi*pi/128; z = r^2." (constLimbs c64PI 8)
+  let r ⇐ gMul (f ++ [zr]) pi
+  let z ⇐ gMul r r
+  let hc ⇐ Gen.noted "\nu = z*(1/2! - z/4! + ...) = 1 - cos r." (gHor mask one z c64CC)
+  let u ⇐ gMul z hc
+  let hs ⇐ Gen.noted
+    "\nsr = r - r*v = sin r, with v = z*(1/3! - z/5! + ...)."
+    (gHor mask one z c64CS)
+  let v ⇐ gMul z hs
+  let rv ⇐ gMul r v
+  let sr ⇐ gSub mask one r rv
+  let c127 ⇐ Gen.noted
+    "\njj = j mod 128. The table has sin(i*pi/128) for i = 0..64: take the entries iS and iC for \
+        |sin| and |cos| of jj*pi/128, mirrored when jj > 64 (gt)."
+    (Gen.emit (.const 127))
+  let jj ⇐ Gen.emit (.and j c127)
+  let c64 ⇐ Gen.emit (.const 64)
+  let c128 ⇐ Gen.emit (.const 128)
+  let gt ⇐ Gen.emit (.ltu c64 jj)
+  let d1 ⇐ Gen.emit (.sub c128 jj)
+  let iS ⇐ Gen.emit (.sel gt d1 jj)
+  let a1 ⇐ Gen.emit (.sub c64 jj)
+  let b1 ⇐ Gen.emit (.sub jj c64)
+  let iC ⇐ Gen.emit (.sel gt b1 a1)
+  let bS ⇐ Gen.emit (.shl iS 3)
+  let bC ⇐ Gen.emit (.shl iC 3)
+  let S ⇐ Gen.noted "Each entry has 8 limbs." (tabLimbs "" c64TL bS 0 8)
+  let C ⇐ tabLimbs "" c64TL bC 0 8
+  let su ⇐ Gen.noted "\nAddition formula: a = S - S*u = S*cos r and b = C*sin r." (gMul S u)
+  let a ⇐ gSub mask one S su
+  let b ⇐ gMul C sr
+  let sum ⇐ Gen.noted
+    "The magnitude is a + b or |a - b|, by the signs of rho and cos: compute all, then select."
+    (addRow mask none a b)
+  let dab ⇐ subLimbs mask one a b
+  let dba ⇐ subLimbs mask one b a
+  let same ⇐ Gen.emit (.xor bit gt)
+  let diff ⇐ selLimbs (dab.getD 8 0) (dab.take 8) (dba.take 8)
+  let N ⇐ selLimbs same (sum.take 8) diff
+  let s0 ⇐ Gen.noted
+    "\nSign: negative for j >= 128, flipped when the difference a - b is negative."
+    (Gen.emit (.shr j 7))
+  let ns ⇐ Gen.emit (.xor same one)
+  let ng ⇐ Gen.emit (.xor (dab.getD 8 0) one)
+  let fl ⇐ Gen.emit (.and ns ng)
+  let sg ⇐ Gen.emit (.xor s0 fl)
   return (N, sg)
 
 theorem gKer_spec (ρ₀ : Env Γ₀) {j bit : ℕ} {f : List ℕ} {J : BitVec 64} {neg : Bool}

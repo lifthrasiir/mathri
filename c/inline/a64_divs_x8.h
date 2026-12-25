@@ -4,12 +4,14 @@
 #include "../internal.h"
 
 struct mathri_a64_divs_x8_r { mv_f64x8 r0; mv_f64x8 r1; };
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_a64_divs_x8_r mathri_a64_divs_x8(mv_f64x8 p0, mv_f64x8 p1, mv_f64x8 p2, mv_mx8 act) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_a64_divs_x8_r mathri_a64_divs_x8(mv_f64x8 sh, mv_f64x8 sl, mv_f64x8 a, mv_mx8 act) {
   (void)act;
-  const mv_f64x8 v0 = mv_div_f64x8(p0, p2);
-  const mv_f64x8 v1 = mv_mul_f64x8(mv_ofbits_u64x8(mv_shl_u64x8(mv_shr_u64x8(mv_bits_f64x8(v0), 27), 27)), mv_ofbits_u64x8(mv_shl_u64x8(mv_shr_u64x8(mv_bits_f64x8(p2), 26), 26)));
-  const mv_f64x8 v2 = mv_add_f64x8(mv_mul_f64x8(mv_ofbits_u64x8(mv_shl_u64x8(mv_shr_u64x8(mv_bits_f64x8(v0), 27), 27)), mv_sub_f64x8(p2, mv_ofbits_u64x8(mv_shl_u64x8(mv_shr_u64x8(mv_bits_f64x8(p2), 26), 26)))), mv_mul_f64x8(mv_sub_f64x8(v0, mv_ofbits_u64x8(mv_shl_u64x8(mv_shr_u64x8(mv_bits_f64x8(v0), 27), 27))), p2));
-  return (struct mathri_a64_divs_x8_r){ v0, mv_div_f64x8(mv_add_f64x8(mv_sub_f64x8(mv_sub_f64x8(p0, v1), v2), p1), p2) };
+  // Double-double (sh + sl)/a: qh = sh/a, then ql from the residual sh - qh*a + sl.
+  const mv_f64x8 qh = mv_div_f64x8(sh, a);
+  // p + e is about a*b without FMA: the halves of a, b multiply exactly.
+  const mv_f64x8 p = mv_mul_f64x8(mv_ofbits_u64x8(mv_shl_u64x8(mv_shr_u64x8(mv_bits_f64x8(qh), 27), 27)), mv_ofbits_u64x8(mv_shl_u64x8(mv_shr_u64x8(mv_bits_f64x8(a), 26), 26)));
+  const mv_f64x8 e = mv_add_f64x8(mv_mul_f64x8(mv_ofbits_u64x8(mv_shl_u64x8(mv_shr_u64x8(mv_bits_f64x8(qh), 27), 27)), mv_sub_f64x8(a, mv_ofbits_u64x8(mv_shl_u64x8(mv_shr_u64x8(mv_bits_f64x8(a), 26), 26)))), mv_mul_f64x8(mv_sub_f64x8(qh, mv_ofbits_u64x8(mv_shl_u64x8(mv_shr_u64x8(mv_bits_f64x8(qh), 27), 27))), a));
+  return (struct mathri_a64_divs_x8_r){ qh, mv_div_f64x8(mv_add_f64x8(mv_sub_f64x8(mv_sub_f64x8(sh, p), e), sl), a) };
 }
 
 #endif

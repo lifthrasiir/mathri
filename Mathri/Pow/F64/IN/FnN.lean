@@ -39,19 +39,24 @@ variable {nf : Bool}
 on `W`, `|n|` and `1075` (`+ 2048` for `n < 0`), or, when its top bit is set, a failure. -/
 def pncAccInBodyIR (acc : Exp [.u64, .u64, .u64] .u64) : Exp [.f64, .f64, .u64, .u64, .u64] .u64 :=
   -- aw: [nl, nh, ax, n, W]
-  .let_ (.call (ps := [.u64, .u64, .u64]) "pow_accurate_in_int" .cold acc
+  .note (.rem "The accurate path on W, with Y = |n| and E = 1075, plus 2048 for n < 0") <|
+  .let_ "aw" (.call (ps := [.u64, .u64, .u64]) (params := ["ye", "ym", "xw"])
+      "pow_accurate_in_int" .cold acc
     (.tcons (.ite (.ult (.word 0x7fffffffffffffff#64) (v# 3)) (.word 3123#64) (.word 1075#64))
       (.tcons (.ite (.ult (.word 0x7fffffffffffffff#64) (v# 3)) (.isub (.word 0#64) (v# 3)) (v# 3))
       (.tcons (v# 4) .tnil))))
   -- [aw, nl, nh, ax, n, W]
-  (.ite (.ult (.word 0x7fffffffffffffff#64) (v# 0))
+  (.note (.rem "\nTop bit of aw set: a binary64 lies near x^n,") <|
+   .note (.rem "which is not checked here: fail") <|
+   .ite (.ult (.word 0x7fffffffffffffff#64) (v# 0))
     (.fail (.tcons (.ofBits64 (v# 3)) (.tcons (v# 2) (.tcons (v# 1) .tnil))))
     (v# 0))
 
 /-- The call of `pown_in`'s accurate path on `W`, `n`, `ax`, `nh`, `nl`. -/
 def pncAccInIR (acc : Exp [.u64, .u64, .u64] .u64) {Γ : List Ty} (W n ax : Exp Γ .u64)
     (nh nl : Exp Γ .f64) : Exp Γ .u64 :=
-  .call (ps := [.u64, .u64, .u64, .f64, .f64]) "pown_accurate_in" .cold (pncAccInBodyIR acc)
+  .call (ps := [.u64, .u64, .u64, .f64, .f64]) (params := ["W", "n", "ax", "nh", "nl"])
+    "pown_accurate_in" .cold (pncAccInBodyIR acc)
     (.tcons W (.tcons n (.tcons ax (.tcons nh (.tcons nl .tnil)))))
 
 /-- The steps from `th`, `tl` on, as `pow_in`'s (`pcBodyInIR`), on
@@ -59,26 +64,34 @@ def pncAccInIR (acc : Exp [.u64, .u64, .u64] .u64) {Γ : List Ty} (W n ax : Exp 
 def pncBodyInIR (nf : Bool) (acc : Exp [.u64, .u64, .u64] .u64) (E : E64Words) :
     Exp [.f64, .f64, .f64, .f64, .f64, .u64, .u64, .f64, .f64, .f64, .f64, .f64, .f64, .f64, .u64,
       .u64] .u64 :=
+  .note (.rem "th >= 1025: [largest finite, inf]; th <= -1076: [0, 2^-1074].") <|
+  .note (.rem "The fast path covers -1021 < th < 1023; the accurate path the rest") <|
   .ite (.lt64 (v# 1) (.f64 w1025))
     (.ite (.lt64 (.f64 wM1076) (v# 1))
       (.ite (.lt64 (.f64 wM1021) (v# 1))
         (.ite (.lt64 (v# 1) (.f64 w1023))
           -- [th, tl, th, …], then the kernel: [sb, fl, th', th, tl, th, …]
-          (.let_ (v# 1)
-          (.unpack (pdEKIR nf E)
+          (.let_ "" (v# 1)
+          (.note (.rem "exp2 kernel on th: 2^th = 2^ie (thp + fl), ie held in sb above bit 12") <|
+           .unpack (names := ["thp", "fl", "sb"]) (pdEKIR nf E)
           -- fl': [sb, fl, th', th, tl, …]
-          (.let_ (pdMAIR nf (.add64 (v# 2) (v# 1)) (.mul64 (v# 4) (.f64 E.wC1)) (v# 1))
+          (.note (.rem "Apply tl: 2^(th + tl) ~ 2^th (1 + tl log 2)") <|
+           .let_ "flp" (pdMAIR nf (.add64 (v# 2) (v# 1)) (.mul64 (v# 4) (.f64 E.wC1)) (v# 1))
           -- y' = th' + fl': [fl', sb, fl, th', th, …]
-          (.let_ (.add64 (v# 3) (v# 0))
+          (.note (.rem "yp + d = thp + flp exactly;") <|
+           .note (.rem "e = the error bound of the sum (width of Ziv's test)") <|
+           .let_ "yp" (.add64 (v# 3) (v# 0))
           -- d = (th' - y') + fl': [y', fl', sb, fl, th', th, …]
-          (.let_ (.add64 (.sub64 (v# 4) (v# 0)) (v# 1))
+          (.let_ "d" (.add64 (.sub64 (v# 4) (v# 0)) (v# 1))
           -- e = th'·E: [d, y', fl', sb, fl, th', th, …]
-          (.let_ (.mul64 (v# 5)
+          (.let_ "e" (.mul64 (v# 5)
               (pdMAIR nf (.ofBits64 (.and (.bits64 (v# 6)) (.word 0x7fffffffffffffff#64))) (.f64 wZ63)
                 (.f64 wZ62)))
           -- [e, d, y', fl', sb, fl, th', th, tl, th, c, th0, nl, be, u, nh, ln, hn, l, h, x', a,
           -- n, ax]
-          (.ite (.lt64 (v# 0) (.ofBits64 (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64))))
+          (.note (.rem "\nNo grid point within e: x^n is strictly inside one interval,") <|
+           .note (.rem "yp or yp less one ulp") <|
+           .ite (.lt64 (v# 0) (.ofBits64 (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64))))
             (.isub (.iadd (.bits64 (v# 2)) (.shl (.shr (v# 4) 12) 52)) (.shr (.bits64 (v# 1)) 63))
             (pncAccInIR acc (pcWIR (v# 20) (v# 23)) (v# 22) (v# 23) (v# 15) (v# 12)))))))))
           (pncAccInIR acc (pcWIR (v# 12) (v# 15)) (v# 14) (v# 15) (v# 7) (v# 4)))
@@ -90,23 +103,28 @@ def pncBodyInIR (nf : Bool) (acc : Exp [.u64, .u64, .u64] .u64) (E : E64Words) :
 def pncBigInIR (nf : Bool) (acc : Exp [.u64, .u64, .u64] .u64) (L : L64Words) (E : E64Words) :
     Exp [.u64, .u64] .u64 :=
   -- a: [n, ax]
-  .let_ (.ite (.ult (v# 1) (.word wMinN)) (.f64 w1076) (.f64 w1024))
+  .note (.rem "|x|^n for |n| > 2^53. A subnormal |x| is") <|
+  .note (.rem "scaled by 2^52 and the offset a adjusted") <|
+  .let_ "a" (.ite (.ult (v# 1) (.word wMinN)) (.f64 w1076) (.f64 w1024))
   -- x': [a, n, ax]
-  (.let_ (.ite (.ult (v# 2) (.word wMinN)) (.mul64 (.ofBits64 (v# 2)) (.f64 w2p52)) (.ofBits64 (v# 2)))
+  (.let_ "xp" (.ite (.ult (v# 2) (.word wMinN)) (.mul64 (.ofBits64 (v# 2)) (.f64 w2p52)) (.ofBits64 (v# 2)))
   -- [x', a, n, ax]
-  (.unpack (l64KerNIR nf L)
+  (.note (.rem "(h, l) ~ log2|x| as a double-double") <|
+   .unpack (names := ["h", "l"]) (l64KerNIR nf L)
   -- hn: [l, h, x', a, n, ax]
-  (.let_ (.add64 (v# 1) (v# 0))
+  (.note (.rem "Renormalize: hn + ln = h + l") <| .let_ "hn" (.add64 (v# 1) (v# 0))
   -- ln: [hn, l, h, x', a, n, ax]
-  (.let_ (.add64 (.sub64 (v# 2) (v# 0)) (v# 1))
+  (.let_ "ln" (.add64 (.sub64 (v# 2) (v# 0)) (v# 1))
   -- nh: [ln, hn, l, h, x', a, n, ax]
-  (.let_ (.cvt64 (v# 6))
+  (.note (.rem "\nSplit n = nh + nl exactly: nh = (binary64) n, nl = n - nh, from the integer") <|
+   .note (.rem "significand of nh") <|
+   .let_ "nh" (.cvt64 (v# 6))
   -- u: [nh, ln, hn, l, h, x', a, n, ax]
-  (.let_ (.bits64 (v# 0))
+  (.let_ "u" (.bits64 (v# 0))
   -- be: [u, nh, ln, hn, l, h, x', a, n, ax]
-  (.let_ (.and (.shr (v# 0) 52) (.word 0x7ff#64))
+  (.let_ "be" (.and (.shr (v# 0) 52) (.word 0x7ff#64))
   -- nl: [be, u, nh, ln, hn, l, h, x', a, n, ax]
-  (.let_ (.ite (.ult (.word 1075#64) (v# 0))
+  (.let_ "nl" (.ite (.ult (.word 1075#64) (v# 0))
       (.cvt64 (.isub (v# 9)
         (.ite (.eq (.shr (v# 1) 63) (.word 1#64))
           (.isub (.word 0#64) (.shlv (.or (.and (v# 1) (.word 0xfffffffffffff#64))
@@ -115,13 +133,15 @@ def pncBigInIR (nf : Bool) (acc : Exp [.u64, .u64, .u64] .u64) (L : L64Words) (E
             (.isub (v# 0) (.word 1075#64))))))
       (.ofBits64 (.word 0#64)))
   -- th0: [nl, be, u, nh, ln, hn, l, h, x', a, n, ax]
-  (.let_ (.mul64 (v# 3) (v# 5))
+  (.note (.rem "\nProduct: th + tl ~ n log2|x|, with nl*hn added to") <|
+   .note (.rem "the head and its rounding error to tl") <|
+   .let_ "th0" (.mul64 (v# 3) (v# 5))
   -- c: [th0, nl, be, u, nh, ln, hn, …]
-  (.let_ (.mul64 (v# 1) (v# 6))
+  (.let_ "c" (.mul64 (v# 1) (v# 6))
   -- th: [c, th0, nl, be, u, nh, ln, hn, …]
-  (.let_ (.add64 (v# 1) (v# 0))
+  (.let_ "th" (.add64 (v# 1) (v# 0))
   -- tl: [th, c, th0, nl, be, u, nh, ln, hn, …]
-  (.let_ (.add64 (.add64 (pdTPIR nf (v# 6) (v# 8) (v# 2)) (.mul64 (v# 6) (v# 7)))
+  (.let_ "tl" (.add64 (.add64 (pdTPIR nf (v# 6) (v# 8) (v# 2)) (.mul64 (v# 6) (v# 7)))
     (.add64 (.sub64 (v# 2) (v# 0)) (v# 1)))
   (pncBodyInIR nf acc E)))))))))))))
 
@@ -129,16 +149,19 @@ def pncBigInIR (nf : Bool) (acc : Exp [.u64, .u64, .u64] .u64) (L : L64Words) (E
 `|n| ≤ 2^53`, else `pncBigInIR`. -/
 def pncMagInWIR (nf : Bool) (powName : String) (accP acc : Exp [.u64, .u64, .u64] .u64)
     (L : L64Words) (E : E64Words) : Exp [.u64, .u64] .u64 :=
+  .note (.rem "Core of the interval pown. |n| <= 2^53: n is exact as a binary64,") <|
+  .note (.rem "use the pow core") <|
   .ite (.ult (.iadd (v# 0) (.word 0x20000000000000#64)) (.word 0x40000000000001#64))
     (pcInCallIR nf powName accP L E (v# 1) (.cvt64 (v# 0)))
     -- `|x| = 1`: `1^n = 1` exactly, the only binary64 value of `x^n` for `|n| > 2^53`
-    (.ite (.eq (v# 1) (.word 0x3ff0000000000000#64)) (.word 0xbff0000000000000#64)
+    (.note (.rem "\n|n| > 2^53: |x| = 1 gives exactly 1") <|
+     .ite (.eq (v# 1) (.word 0x3ff0000000000000#64)) (.word 0xbff0000000000000#64)
       (pncBigInIR nf acc L E))
 
 /-- The call of the core on `(ax, n)`, as the C function `name`. -/
 def pncInCallIR (nf : Bool) (name powName : String) (accP acc : Exp [.u64, .u64, .u64] .u64)
     (L : L64Words) (E : E64Words) {Γ : List Ty} (ax : Exp Γ .u64) (n : Exp Γ .u64) : Exp Γ .u64 :=
-  .call (ps := [.u64, .u64]) name .hot (pncMagInWIR nf powName accP acc L E)
+  .call (ps := [.u64, .u64]) (params := ["ax", "n"]) name .hot (pncMagInWIR nf powName accP acc L E)
     (.tcons ax (.tcons n .tnil))
 
 /-! ## The models -/

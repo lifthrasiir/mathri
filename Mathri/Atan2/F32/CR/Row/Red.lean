@@ -14,7 +14,7 @@ namespace Mathri.Atan2.Row
 open Mathri.F32 (wordAbs32)
 
 /-- `f1 ≥ f2`: the quotient of the significands, `r = f1 - f2`, `k = r/2^19`. -/
-private theorem range1 {f1 f2 k : ℝ} (h1 : f1 ≤ 8388608) (h2 : 0 ≤ f2) (hk : 0 ≤ k)
+theorem range1 {f1 f2 k : ℝ} (h1 : f1 ≤ 8388608) (h2 : 0 ≤ f2) (hk : 0 ≤ k)
     (h3 : 524288 * k ≤ f1 - f2) (h4 : f1 - f2 ≤ 524288 * (k + 1)) (hk1 : k ≤ 15) :
     32 / (32 - k) ≤ (8388608 + f1) / (8388608 + f2) ∧
       (8388608 + f1) / (8388608 + f2) ≤ (17 + k) / 16 := by
@@ -27,7 +27,7 @@ private theorem range1 {f1 f2 k : ℝ} (h1 : f1 ≤ 8388608) (h2 : 0 ≤ f2) (hk
     linarith only [p2, h4, h2]
 
 /-- `f1 < f2`: `r = 2^23 + f1 - f2`. -/
-private theorem range2 {f1 f2 k : ℝ} (h1 : 0 ≤ f1) (h2 : f2 ≤ 8388608) (hf2 : 0 ≤ f2) (hk : 0 ≤ k)
+theorem range2 {f1 f2 k : ℝ} (h1 : 0 ≤ f1) (h2 : f2 ≤ 8388608) (hf2 : 0 ≤ f2) (hk : 0 ≤ k)
     (h3 : 524288 * k ≤ 8388608 + f1 - f2) (h4 : 8388608 + f1 - f2 ≤ 524288 * (k + 1)) (hk1 : k ≤ 15) :
     32 / (32 - k) ≤ 2 * ((8388608 + f1) / (8388608 + f2)) ∧
       2 * ((8388608 + f1) / (8388608 + f2)) ≤ (17 + k) / 16 := by
@@ -42,7 +42,7 @@ private theorem range2 {f1 f2 k : ℝ} (h1 : 0 ≤ f1) (h2 : f2 ≤ 8388608) (hf
   · rw [div_le_div_iff₀ (by linarith only [hf2]) (by norm_num)]
     linarith only [p2, p3]
 
-private theorem scale {m1 m2 P : ℝ} (hP : P ≠ 0) (n : ℕ) :
+theorem scale {m1 m2 P : ℝ} (hP : P ≠ 0) (n : ℕ) :
     m1 * P / (m2 * (P * 2 ^ n)) = m1 / m2 / 2 ^ n := by
   rw [div_div, show m2 * (P * 2 ^ n) = m2 * 2 ^ n * P by ring, mul_div_mul_right _ _ hP]
 

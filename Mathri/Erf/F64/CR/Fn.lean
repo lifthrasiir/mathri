@@ -44,12 +44,12 @@ open Mathri.Erf.F64.CR (FastData.zE FastData.Ks AccData.C AccData.D)
 
 /-- The small path on the input word `inp 0`. -/
 def gSmallX : Gen ℕ := do
-  let x ← Gen.emit (.inp 0)
+  let x ⇐ Gen.emit (.inp 0)
   gSmall AccData.C x
 
 /-- The cells on the input word `inp 0`. -/
 def gCellX : Gen ℕ := do
-  let x ← Gen.emit (.inp 0)
+  let x ⇐ Gen.emit (.inp 0)
   gCell (eaTab AccData.D) x
 
 /-- The small path as MathriIR, on the word on top of the context. -/
@@ -61,28 +61,36 @@ def eaCellIR (Γ : List Ty) : Exp Γ .u64 := Lin.compile (fun _ e => e) Γ (gCel
 /-- The output, in the context `[n, ux, …]`. -/
 def eaOutIR {Γ : List Ty} : Exp (.u64 :: .u64 :: Γ) .f64 :=
   -- sg: [sg, n, ux, …]
-  .let_ (.and (v# 1) (.word 0x8000000000000000#64)) <|
+  .note (.rem
+      "\nOutput: n is the cell of |erf x| on the grid of 54-bit numbers, its low bit the \
+          half.\nThe rounding mode is read from two probes, y + t and y - t with y = +-1, |t| = \
+          2^-60.") <|
+  .let_ "sg" (.and (v# 1) (.word 0x8000000000000000#64)) <|
   -- y = ±1: [y, sg, n, …]; t = ±2^-60: [t, y, sg, n, …]
-  .let_ (.ofBits64 (.or (v# 0) (.word 0x3ff0000000000000#64))) <|
-  .let_ (.ofBits64 (.or (v# 1) (.word 0x3c30000000000000#64))) <|
+  .let_ "y" (.ofBits64 (.or (v# 0) (.word 0x3ff0000000000000#64))) <|
+  .let_ "t" (.ofBits64 (.or (v# 1) (.word 0x3c30000000000000#64))) <|
   -- up: [up, t, y, sg, n, …]; dn: [dn, up, t, y, sg, n, …]
-  .let_ (.isub (.bits64 (.add64 (v# 1) (v# 0))) (.bits64 (v# 1))) <|
-  .let_ (.isub (.bits64 (v# 2)) (.bits64 (.sub64 (v# 2) (v# 1)))) <|
+  .let_ "up" (.isub (.bits64 (.add64 (v# 1) (v# 0))) (.bits64 (v# 1))) <|
+  .let_ "dn" (.isub (.bits64 (v# 2)) (.bits64 (.sub64 (v# 2) (v# 1)))) <|
+  .note (.rem
+      "n >> 1 is the truncated result; add 1 if the mode rounds away from zero, or the half \
+          bit\nto nearest") <|
   .ofBits64 (.iadd (.iadd (.shr (v# 5) 1)
     (.iadd (v# 1) (.and (.isub (.isub (.word 1#64) (v# 1)) (v# 0)) (v# 5)))) (v# 4))
 
 /-- The body of `erf_accurate`, on `x`. -/
 def eaAccBody : Exp [.f64] .f64 :=
   -- [ux, x], then [n, ux, x]
-  .let_ (.bits64 (v# 0)) <|
-  .let_ (.ite (.ult (.and (v# 0) (.word 0x7fffffffffffffff#64)) (.word (BitVec.ofNat 64 wSmall64)))
+  .let_ "ux" (.bits64 (v# 0)) <|
+  .let_ "n" (.ite
+        (.ult (.and (v# 0) (.word 0x7fffffffffffffff#64)) (.word (BitVec.ofNat 64 wSmall64)))
     (eaSmallIR _) (eaCellIR _)) <|
   .ite (.eq (v# 0) (.word 0#64)) (.fail (.tcons (v# 2) .tnil)) eaOutIR
 
 set_option compiler.extract_closed false in
 /-- The accurate path, of body `B`, as the cold C function `erf_accurate`. -/
 def accCallG {Γ : List Ty} (B : Exp [.f64] .f64) (x : Exp Γ .f64) : Exp Γ .f64 :=
-  .call (ps := [.f64]) "erf_accurate" .cold B (.tcons x .tnil)
+  .call (ps := [.f64]) (params := ["x"]) "erf_accurate" .cold B (.tcons x .tnil)
 
 /-! ## The program -/
 
@@ -91,26 +99,40 @@ bounds `zE`, `Ks` of Ziv's test. -/
 def ecrG (K : Exp [.u64, .u64, .f64] (.tup [.f64, .f64])) (B : Exp [.f64] .f64)
     (zE : List (BitVec 64)) (Ks : ℕ) : Exp [.f64] .f64 :=
   -- [ux, x], then [ax, ux, x]
-  .let_ (.bits64 (v# 0)) <|
-  .let_ (.and (v# 0) (.word 0x7fffffffffffffff#64)) <|
+  .note (.rem "Correctly rounded erf(x). ux: the word of x; ax: the word of |x|.") <|
+  .let_ "ux" (.bits64 (v# 0)) <|
+  .let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64)) <|
   .ite (.ult (v# 0) (.word 0x7ff0000000000000#64))
     (.ite (.ult (v# 0) (.word (BitVec.ofNat 64 wBig64)))
       (.ite (.ult (v# 0) (.word (BitVec.ofNat 64 wTiny64)))
         -- [r, ax, ux, x]: underflow on a subnormal r (`erf x` is never exact there)
-        (.ite (.eq (v# 0) (.word 0#64)) (v# 2)
-          (.let_ (accCallG B (v# 2)) (.flag .underflow (v# 0) (v# 0))))
+        (.note (.rem
+            "\nTiny |x|: +-0 as they are, else the accurate path, which raises underflow \
+                when\nits result is subnormal") <|
+         .ite (.eq (v# 0) (.word 0#64)) (v# 2)
+          (.let_ "r" (accCallG B (v# 2)) (.flag .underflow (v# 0) (v# 0))))
         -- Ziv's test: [l, s, ax, ux, x]; ek: [ek, l, s, …]; ec: [ec, ek, l, s, …];
         -- e: [e, ec, ek, l, s, ax, ux, x]
-        (.unpack K <|
-          .let_ (.mul64 (.ofBits64 (v# 2)) (.f64 Ks)) <|
-          .let_ (.let_ (v# 3) (.ofBits64 (.table zE e64IdxIR))) <|
-          .let_ (.ite (.ult (v# 4) (.word (BitVec.ofNat 64 wSmall64))) (v# 1) (v# 0)) <|
+        (.note (.rem "\nThe fast kernel gives erf x as s + l") <|
+         .unpack (names := ["s", "l"]) K <|
+          .note (.rem
+              "\nZiv's test: e bounds the error of s + l; |x|*Ks on the small path, else from a \
+                  table\non the cell of x") <|
+          .let_ "ek" (.mul64 (.ofBits64 (v# 2)) (.f64 Ks)) <|
+          .let_ "ec" (.let_ "" (v# 3) (.ofBits64 (.table "" zE e64IdxIR))) <|
+          .let_ "e" (.ite (.ult (v# 4) (.word (BitVec.ofNat 64 wSmall64))) (v# 1) (v# 0)) <|
           -- lb: [lb, e, …]; ub: [ub, lb, e, ec, ek, l, s, ax, ux, x]
-          .let_ (.add64 (v# 4) (.sub64 (v# 3) (v# 0))) <|
-          .let_ (.add64 (v# 5) (.add64 (v# 4) (v# 1))) <|
+          .note (.rem
+              "The result is certain if s + (l - e) and s + (l + e) round to the same \
+                  number;\nelse the accurate path") <|
+          .let_ "lb" (.add64 (v# 4) (.sub64 (v# 3) (v# 0))) <|
+          .let_ "ub" (.add64 (v# 5) (.add64 (v# 4) (v# 1))) <|
           .ite (.eq (.bits64 (v# 0)) (.bits64 (v# 1))) (v# 1) (accCallG B (v# 9))))
       -- ±1 ∓ 2^-60: [sg, ax, ux, x]
-      (.let_ (.and (v# 1) (.word 0x8000000000000000#64))
+      (.note (.rem
+          "\n|x| >= 95/16: erf x = +-1 up to less than half an ulp, so +-(1 - 2^-60) rounds \
+              right") <|
+       .let_ "sg" (.and (v# 1) (.word 0x8000000000000000#64))
         (.sub64 (.ofBits64 (.or (v# 0) (.word 0x3ff0000000000000#64)))
           (.ofBits64 (.or (v# 0) (.word 0x3c30000000000000#64))))))
     (.ite (.eq (v# 0) (.word 0x7ff0000000000000#64))
@@ -247,8 +269,9 @@ theorem eaOutIR_evalM {Γ : List Ty} (n ux : BitVec 64) (ρ : Env Γ) :
 
 private theorem accBody_shape (S Cc : Exp [.u64, .f64] .u64) (O : Exp [.u64, .u64, .f64] .f64)
     (x : Binary64) :
-    (Exp.let_ (.bits64 (v# 0)) <|
-      .let_ (.ite (.ult (.and (v# 0) (.word 0x7fffffffffffffff#64)) (.word (BitVec.ofNat 64 wSmall64)))
+    (Exp.let_ "ux" (.bits64 (v# 0)) <|
+      .let_ "n" (.ite
+        (.ult (.and (v# 0) (.word 0x7fffffffffffffff#64)) (.word (BitVec.ofNat 64 wSmall64)))
         S Cc) <|
       .ite (.eq (v# 0) (.word 0#64)) (.fail (.tcons (v# 2) .tnil)) O).evalM m pool (.cons x .nil) =
     (let n := if (bits64 x &&& 0x7fffffffffffffff#64).toNat < wSmall64 then
@@ -288,8 +311,9 @@ theorem eaAccBody_evalM (x : Binary64) (h : ExecFloat.Binary.toNatBits x % 2 ^ 6
 
 private theorem accBody_fails (S Cc : Exp [.u64, .f64] .u64) (O : Exp [.u64, .u64, .f64] .f64)
     (hS : S.hasFail = false) (hC : Cc.hasFail = false) (hO : O.hasFail = false) (x : Binary64) :
-    (Exp.let_ (.bits64 (v# 0)) <|
-      .let_ (.ite (.ult (.and (v# 0) (.word 0x7fffffffffffffff#64)) (.word (BitVec.ofNat 64 wSmall64)))
+    (Exp.let_ "ux" (.bits64 (v# 0)) <|
+      .let_ "n" (.ite
+        (.ult (.and (v# 0) (.word 0x7fffffffffffffff#64)) (.word (BitVec.ofNat 64 wSmall64)))
         S Cc) <|
       .ite (.eq (v# 0) (.word 0#64)) (.fail (.tcons (v# 2) .tnil)) O).failsP pool (.cons x .nil) =
     decide ((if (bits64 x &&& 0x7fffffffffffffff#64).toNat < wSmall64 then

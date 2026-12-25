@@ -23,25 +23,43 @@ MATHRI_IMPL float mathri_impl_cosf_p12(float x) {
   const float kf7 = k_f32[7];
   const float kf8 = k_f32[8];
   if ((mathri_bits(x) & 0x7fffffff) < 0x47000000) {
-    const float v0 = mathri_fmaf(x, kf6, 0x1p-1f);
-    const float v1 = v0 + kf5;
-    const float v2 = v1 - kf5;
-    const float v3 = mathri_fmaf(v2, 0x1p1f, -0x1p0f);
-    const float v4 = mathri_fmaf(v3, kf2, mathri_fmaf(v3, kf3, mathri_fmaf(v3, kf4, x)));
-    const float v6 = v4 * v4;
-    const float v5 = mathri_fmaf(v6 * v4, mathri_fmaf(v6, kf0, kf1), v4);
-    return mathri_xorf(v5, mathri_bits(v1) << 31);
+    // cos x = (-1)^k sin r with r = x - (2k - 1)*pi/2.
+    // v is about x/pi + 1/2; adding SH = 1.5*2^23 rounds it to k, kept in the low bits of t.
+    const float v = mathri_fmaf(x, kf6, 0x1p-1f);
+    const float t = v + kf5;
+    const float kf_ = t - kf5;
+
+    // mf = 2k - 1, the odd multiple of pi/2
+    const float mf = mathri_fmaf(kf_, 0x1p1f, -0x1p0f);
+
+    // Cody-Waite reduction: r = x - mf*pi/2, with pi/2 split into three parts, one FMA each
+    const float r = mathri_fmaf(mf, kf2, mathri_fmaf(mf, kf3, mathri_fmaf(mf, kf4, x)));
+
+    // sin r by an odd polynomial, then the sign (-1)^k from the low bit of t
+    // Odd polynomial for sin r: r + r^3 * Q(r^2), Q by Horner's rule.
+    const float s = r * r;
+    const float y = mathri_fmaf(s * r, mathri_fmaf(s, kf0, kf1), r);
+    return mathri_xorf(y, mathri_bits(t) << 31);
   } else {
     if ((mathri_bits(x) & 0x7fffffff) < 0x7f800000) {
-      const uint32_t v7 = mathri_bits(x);
-      const uint64_t v13 = (v7 & 0x7fffff) + 0x800000;
-      const uint32_t v14 = (v7 >> 23) & 0xff;
-      const uint64_t v8 = v13 * mathri_tab_36ec5a7a[v14] + ((v13 * mathri_tab_14244b46[v14]) >> 32) + UINT64_C(0x4000000000000000) + UINT64_C(0x4000000000000000);
-      const float v9 = mathri_i2f(mathri_low64(v8, 63) - UINT64_C(0x4000000000000000));
-      const float v10 = mathri_fmaf(v9, kf7, v9 * kf8);
-      const float v12 = v10 * v10;
-      const float v11 = mathri_fmaf(v12 * v10, mathri_fmaf(v12, kf0, kf1), v10);
-      return mathri_xorf(v11, (uint32_t)(v8 >> 63) << 31);
+      // Payne-Hanek reduction of |x| around the odd multiples of pi/2
+      const uint32_t ux = mathri_bits(x);
+      // G = |x|/pi + 1 in fixed point with 63 fraction bits: the top bit is the parity of
+      // k = floor(|x|/pi) + 1, the rest is the fraction
+      // Top 64 bits of m * T_b mod 2^96 (T_b: table bits of 2^(b-55)/pi), plus 2^62.
+      const uint64_t m = (ux & 0x7fffff) + 0x800000;
+      const uint32_t b = (ux >> 23) & 0xff;
+      const uint64_t G = m * mathri_tab_sinf_ph_hi[b] + ((m * mathri_tab_sinf_ph_mid[b]) >> 32) + UINT64_C(0x4000000000000000) + UINT64_C(0x4000000000000000);
+
+      // r = |x| - (2k - 1)*pi/2 = pi*F/2^63 for F = (G mod 2^63) - 2^62, pi/2^63 = Ch + Cl
+      const float fh = mathri_i2f(mathri_low64(G, 63) - UINT64_C(0x4000000000000000));
+      const float r_1 = mathri_fmaf(fh, kf7, fh * kf8);
+
+      // cos x = (-1)^k sin r: odd polynomial, then the sign from the top bit of G
+      // Odd polynomial for sin r: r + r^3 * Q(r^2), Q by Horner's rule.
+      const float s_1 = r_1 * r_1;
+      const float y_1 = mathri_fmaf(s_1 * r_1, mathri_fmaf(s_1, kf0, kf1), r_1);
+      return mathri_xorf(y_1, (uint32_t)(G >> 63) << 31);
     } else {
       mathri_flag_invalid_f(x);
       return mathri_float(0x7fc00000);
@@ -68,36 +86,54 @@ MATHRI_IMPL mathri_f32x4 mathri_impl_cosf_p12_x4(mathri_f32x4 x) {
   const mv_mx4 v0 = mv_ult_u32x4(mv_and_u32x4(mv_bits_f32x4(xv), k_u32x4[0]), k_u32x4[1]);
   const mv_mx4 v1 = v0;
   const mv_mx4 v2 = mv_not_mx4(v0);
-  mv_f32x4 v22 = mv_zero_f32x4();
+  mv_f32x4 v7 = mv_zero_f32x4();
   if (mv_any_mx4(v1)) {
-    const mv_f32x4 v3 = mv_fma_f32x4(xv, k_f32x4[8], k_f32x4[9]);
-    const mv_f32x4 v4 = mv_add_f32x4(v3, k_f32x4[7]);
-    const mv_f32x4 v5 = mv_sub_f32x4(v4, k_f32x4[7]);
-    const mv_f32x4 v6 = mv_fma_f32x4(v5, k_f32x4[5], k_f32x4[6]);
-    const mv_f32x4 v7 = mv_fma_f32x4(v6, k_f32x4[2], mv_fma_f32x4(v6, k_f32x4[3], mv_fma_f32x4(v6, k_f32x4[4], xv)));
-    const mv_f32x4 v9 = mv_mul_f32x4(v7, v7);
-    const mv_f32x4 v8 = mv_fma_f32x4(mv_mul_f32x4(v9, v7), mv_fma_f32x4(v9, k_f32x4[0], k_f32x4[1]), v7);
-    v22 = mv_ofbits_u32x4(mv_xor_u32x4(mv_bits_f32x4(v8), mv_shl_u32x4(mv_bits_f32x4(v4), 31)));
+    // cos x = (-1)^k sin r with r = x - (2k - 1)*pi/2.
+    // v is about x/pi + 1/2; adding SH = 1.5*2^23 rounds it to k, kept in the low bits of t.
+    const mv_f32x4 v = mv_fma_f32x4(xv, k_f32x4[8], k_f32x4[9]);
+    const mv_f32x4 t = mv_add_f32x4(v, k_f32x4[7]);
+    const mv_f32x4 kf_ = mv_sub_f32x4(t, k_f32x4[7]);
+
+    // mf = 2k - 1, the odd multiple of pi/2
+    const mv_f32x4 mf = mv_fma_f32x4(kf_, k_f32x4[5], k_f32x4[6]);
+
+    // Cody-Waite reduction: r = x - mf*pi/2, with pi/2 split into three parts, one FMA each
+    const mv_f32x4 r = mv_fma_f32x4(mf, k_f32x4[2], mv_fma_f32x4(mf, k_f32x4[3], mv_fma_f32x4(mf, k_f32x4[4], xv)));
+
+    // sin r by an odd polynomial, then the sign (-1)^k from the low bit of t
+    // Odd polynomial for sin r: r + r^3 * Q(r^2), Q by Horner's rule.
+    const mv_f32x4 s = mv_mul_f32x4(r, r);
+    const mv_f32x4 y = mv_fma_f32x4(mv_mul_f32x4(s, r), mv_fma_f32x4(s, k_f32x4[0], k_f32x4[1]), r);
+    v7 = mv_ofbits_u32x4(mv_xor_u32x4(mv_bits_f32x4(y), mv_shl_u32x4(mv_bits_f32x4(t), 31)));
   }
   if (mv_any_mx4(v2)) {
-    const mv_mx4 v10 = mv_ult_u32x4(mv_and_u32x4(mv_bits_f32x4(xv), k_u32x4[0]), k_u32x4[2]);
-    const mv_mx4 v11 = mv_and_mx4(v2, v10);
-    mv_f32x4 v21 = mv_zero_f32x4();
-    if (mv_any_mx4(v11)) {
-      const mv_u32x4 v13 = mv_bits_f32x4(xv);
-      const mv_u64x4 v19 = mv_zext_u32x4(mv_add_u32x4(mv_and_u32x4(v13, k_u32x4[4]), k_u32x4[5]));
-      const mv_u32x4 v20 = mv_and_u32x4(mv_shr_u32x4(v13, 23), k_u32x4[3]);
-      const mv_u64x4 v14 = mv_add_u64x4(mv_add_u64x4(mv_add_u64x4(mv_mulh_u64x4(v19, mv_gather_u64x4(mathri_tab_36ec5a7a, v20, 255u)), mv_shr_u64x4(mv_mulw_u64x4(v19, mv_zext_u32x4(mv_gather_u32x4(mathri_tab_14244b46, v20, 255u))), 32)), k_u64x4[1]), k_u64x4[1]);
-      const mv_f32x4 v15 = mv_cvtf_u64x4(mv_sub_u64x4(mv_and_u64x4(v14, k_u64x4[0]), k_u64x4[1]));
-      const mv_f32x4 v16 = mv_fma_f32x4(v15, k_f32x4[10], mv_mul_f32x4(v15, k_f32x4[11]));
-      const mv_f32x4 v18 = mv_mul_f32x4(v16, v16);
-      const mv_f32x4 v17 = mv_fma_f32x4(mv_mul_f32x4(v18, v16), mv_fma_f32x4(v18, k_f32x4[0], k_f32x4[1]), v16);
-      v21 = mv_ofbits_u32x4(mv_xor_u32x4(mv_bits_f32x4(v17), mv_shl_u32x4(mv_trunc_u64x4(mv_shr_u64x4(v14, 63)), 31)));
+    const mv_mx4 v3 = mv_ult_u32x4(mv_and_u32x4(mv_bits_f32x4(xv), k_u32x4[0]), k_u32x4[2]);
+    const mv_mx4 v4 = mv_and_mx4(v2, v3);
+    mv_f32x4 v6 = mv_zero_f32x4();
+    if (mv_any_mx4(v4)) {
+      // Payne-Hanek reduction of |x| around the odd multiples of pi/2
+      const mv_u32x4 ux = mv_bits_f32x4(xv);
+      // G = |x|/pi + 1 in fixed point with 63 fraction bits: the top bit is the parity of
+      // k = floor(|x|/pi) + 1, the rest is the fraction
+      // Top 64 bits of m * T_b mod 2^96 (T_b: table bits of 2^(b-55)/pi), plus 2^62.
+      const mv_u64x4 m = mv_zext_u32x4(mv_add_u32x4(mv_and_u32x4(ux, k_u32x4[4]), k_u32x4[5]));
+      const mv_u32x4 b = mv_and_u32x4(mv_shr_u32x4(ux, 23), k_u32x4[3]);
+      const mv_u64x4 G = mv_add_u64x4(mv_add_u64x4(mv_add_u64x4(mv_mulh_u64x4(m, mv_gather_u64x4(mathri_tab_sinf_ph_hi, b, 255u)), mv_shr_u64x4(mv_mulw_u64x4(m, mv_zext_u32x4(mv_gather_u32x4(mathri_tab_sinf_ph_mid, b, 255u))), 32)), k_u64x4[1]), k_u64x4[1]);
+
+      // r = |x| - (2k - 1)*pi/2 = pi*F/2^63 for F = (G mod 2^63) - 2^62, pi/2^63 = Ch + Cl
+      const mv_f32x4 fh = mv_cvtf_u64x4(mv_sub_u64x4(mv_and_u64x4(G, k_u64x4[0]), k_u64x4[1]));
+      const mv_f32x4 r_1 = mv_fma_f32x4(fh, k_f32x4[10], mv_mul_f32x4(fh, k_f32x4[11]));
+
+      // cos x = (-1)^k sin r: odd polynomial, then the sign from the top bit of G
+      // Odd polynomial for sin r: r + r^3 * Q(r^2), Q by Horner's rule.
+      const mv_f32x4 s_1 = mv_mul_f32x4(r_1, r_1);
+      const mv_f32x4 y_1 = mv_fma_f32x4(mv_mul_f32x4(s_1, r_1), mv_fma_f32x4(s_1, k_f32x4[0], k_f32x4[1]), r_1);
+      v6 = mv_ofbits_u32x4(mv_xor_u32x4(mv_bits_f32x4(y_1), mv_shl_u32x4(mv_trunc_u64x4(mv_shr_u64x4(G, 63)), 31)));
     }
-    v21 = mv_sel_f32x4(v10, v21, mv_ofbits_u32x4(k_u32x4[6]));
-    v22 = mv_sel_f32x4(v0, v22, v21);
+    v6 = mv_sel_f32x4(v3, v6, mv_ofbits_u32x4(k_u32x4[6]));
+    v7 = mv_sel_f32x4(v0, v7, v6);
   }
-  return mv_out_f32x4(v22);
+  return mv_out_f32x4(v7);
 }
 #endif
 
@@ -120,36 +156,54 @@ MATHRI_IMPL mathri_f32x8 mathri_impl_cosf_p12_x8(mathri_f32x8 x) {
   const mv_mx8 v0 = mv_ult_u32x8(mv_and_u32x8(mv_bits_f32x8(xv), k_u32x8[0]), k_u32x8[1]);
   const mv_mx8 v1 = v0;
   const mv_mx8 v2 = mv_not_mx8(v0);
-  mv_f32x8 v22 = mv_zero_f32x8();
+  mv_f32x8 v7 = mv_zero_f32x8();
   if (mv_any_mx8(v1)) {
-    const mv_f32x8 v3 = mv_fma_f32x8(xv, k_f32x8[8], k_f32x8[9]);
-    const mv_f32x8 v4 = mv_add_f32x8(v3, k_f32x8[7]);
-    const mv_f32x8 v5 = mv_sub_f32x8(v4, k_f32x8[7]);
-    const mv_f32x8 v6 = mv_fma_f32x8(v5, k_f32x8[5], k_f32x8[6]);
-    const mv_f32x8 v7 = mv_fma_f32x8(v6, k_f32x8[2], mv_fma_f32x8(v6, k_f32x8[3], mv_fma_f32x8(v6, k_f32x8[4], xv)));
-    const mv_f32x8 v9 = mv_mul_f32x8(v7, v7);
-    const mv_f32x8 v8 = mv_fma_f32x8(mv_mul_f32x8(v9, v7), mv_fma_f32x8(v9, k_f32x8[0], k_f32x8[1]), v7);
-    v22 = mv_ofbits_u32x8(mv_xor_u32x8(mv_bits_f32x8(v8), mv_shl_u32x8(mv_bits_f32x8(v4), 31)));
+    // cos x = (-1)^k sin r with r = x - (2k - 1)*pi/2.
+    // v is about x/pi + 1/2; adding SH = 1.5*2^23 rounds it to k, kept in the low bits of t.
+    const mv_f32x8 v = mv_fma_f32x8(xv, k_f32x8[8], k_f32x8[9]);
+    const mv_f32x8 t = mv_add_f32x8(v, k_f32x8[7]);
+    const mv_f32x8 kf_ = mv_sub_f32x8(t, k_f32x8[7]);
+
+    // mf = 2k - 1, the odd multiple of pi/2
+    const mv_f32x8 mf = mv_fma_f32x8(kf_, k_f32x8[5], k_f32x8[6]);
+
+    // Cody-Waite reduction: r = x - mf*pi/2, with pi/2 split into three parts, one FMA each
+    const mv_f32x8 r = mv_fma_f32x8(mf, k_f32x8[2], mv_fma_f32x8(mf, k_f32x8[3], mv_fma_f32x8(mf, k_f32x8[4], xv)));
+
+    // sin r by an odd polynomial, then the sign (-1)^k from the low bit of t
+    // Odd polynomial for sin r: r + r^3 * Q(r^2), Q by Horner's rule.
+    const mv_f32x8 s = mv_mul_f32x8(r, r);
+    const mv_f32x8 y = mv_fma_f32x8(mv_mul_f32x8(s, r), mv_fma_f32x8(s, k_f32x8[0], k_f32x8[1]), r);
+    v7 = mv_ofbits_u32x8(mv_xor_u32x8(mv_bits_f32x8(y), mv_shl_u32x8(mv_bits_f32x8(t), 31)));
   }
   if (mv_any_mx8(v2)) {
-    const mv_mx8 v10 = mv_ult_u32x8(mv_and_u32x8(mv_bits_f32x8(xv), k_u32x8[0]), k_u32x8[2]);
-    const mv_mx8 v11 = mv_and_mx8(v2, v10);
-    mv_f32x8 v21 = mv_zero_f32x8();
-    if (mv_any_mx8(v11)) {
-      const mv_u32x8 v13 = mv_bits_f32x8(xv);
-      const mv_u64x8 v19 = mv_zext_u32x8(mv_add_u32x8(mv_and_u32x8(v13, k_u32x8[4]), k_u32x8[5]));
-      const mv_u32x8 v20 = mv_and_u32x8(mv_shr_u32x8(v13, 23), k_u32x8[3]);
-      const mv_u64x8 v14 = mv_add_u64x8(mv_add_u64x8(mv_add_u64x8(mv_mulh_u64x8(v19, mv_gather_u64x8(mathri_tab_36ec5a7a, v20, 255u)), mv_shr_u64x8(mv_mulw_u64x8(v19, mv_zext_u32x8(mv_gather_u32x8(mathri_tab_14244b46, v20, 255u))), 32)), k_u64x8[1]), k_u64x8[1]);
-      const mv_f32x8 v15 = mv_cvtf_u64x8(mv_sub_u64x8(mv_and_u64x8(v14, k_u64x8[0]), k_u64x8[1]));
-      const mv_f32x8 v16 = mv_fma_f32x8(v15, k_f32x8[10], mv_mul_f32x8(v15, k_f32x8[11]));
-      const mv_f32x8 v18 = mv_mul_f32x8(v16, v16);
-      const mv_f32x8 v17 = mv_fma_f32x8(mv_mul_f32x8(v18, v16), mv_fma_f32x8(v18, k_f32x8[0], k_f32x8[1]), v16);
-      v21 = mv_ofbits_u32x8(mv_xor_u32x8(mv_bits_f32x8(v17), mv_shl_u32x8(mv_trunc_u64x8(mv_shr_u64x8(v14, 63)), 31)));
+    const mv_mx8 v3 = mv_ult_u32x8(mv_and_u32x8(mv_bits_f32x8(xv), k_u32x8[0]), k_u32x8[2]);
+    const mv_mx8 v4 = mv_and_mx8(v2, v3);
+    mv_f32x8 v6 = mv_zero_f32x8();
+    if (mv_any_mx8(v4)) {
+      // Payne-Hanek reduction of |x| around the odd multiples of pi/2
+      const mv_u32x8 ux = mv_bits_f32x8(xv);
+      // G = |x|/pi + 1 in fixed point with 63 fraction bits: the top bit is the parity of
+      // k = floor(|x|/pi) + 1, the rest is the fraction
+      // Top 64 bits of m * T_b mod 2^96 (T_b: table bits of 2^(b-55)/pi), plus 2^62.
+      const mv_u64x8 m = mv_zext_u32x8(mv_add_u32x8(mv_and_u32x8(ux, k_u32x8[4]), k_u32x8[5]));
+      const mv_u32x8 b = mv_and_u32x8(mv_shr_u32x8(ux, 23), k_u32x8[3]);
+      const mv_u64x8 G = mv_add_u64x8(mv_add_u64x8(mv_add_u64x8(mv_mulh_u64x8(m, mv_gather_u64x8(mathri_tab_sinf_ph_hi, b, 255u)), mv_shr_u64x8(mv_mulw_u64x8(m, mv_zext_u32x8(mv_gather_u32x8(mathri_tab_sinf_ph_mid, b, 255u))), 32)), k_u64x8[1]), k_u64x8[1]);
+
+      // r = |x| - (2k - 1)*pi/2 = pi*F/2^63 for F = (G mod 2^63) - 2^62, pi/2^63 = Ch + Cl
+      const mv_f32x8 fh = mv_cvtf_u64x8(mv_sub_u64x8(mv_and_u64x8(G, k_u64x8[0]), k_u64x8[1]));
+      const mv_f32x8 r_1 = mv_fma_f32x8(fh, k_f32x8[10], mv_mul_f32x8(fh, k_f32x8[11]));
+
+      // cos x = (-1)^k sin r: odd polynomial, then the sign from the top bit of G
+      // Odd polynomial for sin r: r + r^3 * Q(r^2), Q by Horner's rule.
+      const mv_f32x8 s_1 = mv_mul_f32x8(r_1, r_1);
+      const mv_f32x8 y_1 = mv_fma_f32x8(mv_mul_f32x8(s_1, r_1), mv_fma_f32x8(s_1, k_f32x8[0], k_f32x8[1]), r_1);
+      v6 = mv_ofbits_u32x8(mv_xor_u32x8(mv_bits_f32x8(y_1), mv_shl_u32x8(mv_trunc_u64x8(mv_shr_u64x8(G, 63)), 31)));
     }
-    v21 = mv_sel_f32x8(v10, v21, mv_ofbits_u32x8(k_u32x8[6]));
-    v22 = mv_sel_f32x8(v0, v22, v21);
+    v6 = mv_sel_f32x8(v3, v6, mv_ofbits_u32x8(k_u32x8[6]));
+    v7 = mv_sel_f32x8(v0, v7, v6);
   }
-  return mv_out_f32x8(v22);
+  return mv_out_f32x8(v7);
 }
 #endif
 #endif
@@ -173,36 +227,54 @@ MATHRI_IMPL mathri_f32x16 mathri_impl_cosf_p12_x16(mathri_f32x16 x) {
   const mv_mx16 v0 = mv_ult_u32x16(mv_and_u32x16(mv_bits_f32x16(xv), k_u32x16[0]), k_u32x16[1]);
   const mv_mx16 v1 = v0;
   const mv_mx16 v2 = mv_not_mx16(v0);
-  mv_f32x16 v22 = mv_zero_f32x16();
+  mv_f32x16 v7 = mv_zero_f32x16();
   if (mv_any_mx16(v1)) {
-    const mv_f32x16 v3 = mv_fma_f32x16(xv, k_f32x16[8], k_f32x16[9]);
-    const mv_f32x16 v4 = mv_add_f32x16(v3, k_f32x16[7]);
-    const mv_f32x16 v5 = mv_sub_f32x16(v4, k_f32x16[7]);
-    const mv_f32x16 v6 = mv_fma_f32x16(v5, k_f32x16[5], k_f32x16[6]);
-    const mv_f32x16 v7 = mv_fma_f32x16(v6, k_f32x16[2], mv_fma_f32x16(v6, k_f32x16[3], mv_fma_f32x16(v6, k_f32x16[4], xv)));
-    const mv_f32x16 v9 = mv_mul_f32x16(v7, v7);
-    const mv_f32x16 v8 = mv_fma_f32x16(mv_mul_f32x16(v9, v7), mv_fma_f32x16(v9, k_f32x16[0], k_f32x16[1]), v7);
-    v22 = mv_ofbits_u32x16(mv_xor_u32x16(mv_bits_f32x16(v8), mv_shl_u32x16(mv_bits_f32x16(v4), 31)));
+    // cos x = (-1)^k sin r with r = x - (2k - 1)*pi/2.
+    // v is about x/pi + 1/2; adding SH = 1.5*2^23 rounds it to k, kept in the low bits of t.
+    const mv_f32x16 v = mv_fma_f32x16(xv, k_f32x16[8], k_f32x16[9]);
+    const mv_f32x16 t = mv_add_f32x16(v, k_f32x16[7]);
+    const mv_f32x16 kf_ = mv_sub_f32x16(t, k_f32x16[7]);
+
+    // mf = 2k - 1, the odd multiple of pi/2
+    const mv_f32x16 mf = mv_fma_f32x16(kf_, k_f32x16[5], k_f32x16[6]);
+
+    // Cody-Waite reduction: r = x - mf*pi/2, with pi/2 split into three parts, one FMA each
+    const mv_f32x16 r = mv_fma_f32x16(mf, k_f32x16[2], mv_fma_f32x16(mf, k_f32x16[3], mv_fma_f32x16(mf, k_f32x16[4], xv)));
+
+    // sin r by an odd polynomial, then the sign (-1)^k from the low bit of t
+    // Odd polynomial for sin r: r + r^3 * Q(r^2), Q by Horner's rule.
+    const mv_f32x16 s = mv_mul_f32x16(r, r);
+    const mv_f32x16 y = mv_fma_f32x16(mv_mul_f32x16(s, r), mv_fma_f32x16(s, k_f32x16[0], k_f32x16[1]), r);
+    v7 = mv_ofbits_u32x16(mv_xor_u32x16(mv_bits_f32x16(y), mv_shl_u32x16(mv_bits_f32x16(t), 31)));
   }
   if (mv_any_mx16(v2)) {
-    const mv_mx16 v10 = mv_ult_u32x16(mv_and_u32x16(mv_bits_f32x16(xv), k_u32x16[0]), k_u32x16[2]);
-    const mv_mx16 v11 = mv_and_mx16(v2, v10);
-    mv_f32x16 v21 = mv_zero_f32x16();
-    if (mv_any_mx16(v11)) {
-      const mv_u32x16 v13 = mv_bits_f32x16(xv);
-      const mv_u64x16 v19 = mv_zext_u32x16(mv_add_u32x16(mv_and_u32x16(v13, k_u32x16[4]), k_u32x16[5]));
-      const mv_u32x16 v20 = mv_and_u32x16(mv_shr_u32x16(v13, 23), k_u32x16[3]);
-      const mv_u64x16 v14 = mv_add_u64x16(mv_add_u64x16(mv_add_u64x16(mv_mulh_u64x16(v19, mv_gather_u64x16(mathri_tab_36ec5a7a, v20, 255u)), mv_shr_u64x16(mv_mulw_u64x16(v19, mv_zext_u32x16(mv_gather_u32x16(mathri_tab_14244b46, v20, 255u))), 32)), k_u64x16[1]), k_u64x16[1]);
-      const mv_f32x16 v15 = mv_cvtf_u64x16(mv_sub_u64x16(mv_and_u64x16(v14, k_u64x16[0]), k_u64x16[1]));
-      const mv_f32x16 v16 = mv_fma_f32x16(v15, k_f32x16[10], mv_mul_f32x16(v15, k_f32x16[11]));
-      const mv_f32x16 v18 = mv_mul_f32x16(v16, v16);
-      const mv_f32x16 v17 = mv_fma_f32x16(mv_mul_f32x16(v18, v16), mv_fma_f32x16(v18, k_f32x16[0], k_f32x16[1]), v16);
-      v21 = mv_ofbits_u32x16(mv_xor_u32x16(mv_bits_f32x16(v17), mv_shl_u32x16(mv_trunc_u64x16(mv_shr_u64x16(v14, 63)), 31)));
+    const mv_mx16 v3 = mv_ult_u32x16(mv_and_u32x16(mv_bits_f32x16(xv), k_u32x16[0]), k_u32x16[2]);
+    const mv_mx16 v4 = mv_and_mx16(v2, v3);
+    mv_f32x16 v6 = mv_zero_f32x16();
+    if (mv_any_mx16(v4)) {
+      // Payne-Hanek reduction of |x| around the odd multiples of pi/2
+      const mv_u32x16 ux = mv_bits_f32x16(xv);
+      // G = |x|/pi + 1 in fixed point with 63 fraction bits: the top bit is the parity of
+      // k = floor(|x|/pi) + 1, the rest is the fraction
+      // Top 64 bits of m * T_b mod 2^96 (T_b: table bits of 2^(b-55)/pi), plus 2^62.
+      const mv_u64x16 m = mv_zext_u32x16(mv_add_u32x16(mv_and_u32x16(ux, k_u32x16[4]), k_u32x16[5]));
+      const mv_u32x16 b = mv_and_u32x16(mv_shr_u32x16(ux, 23), k_u32x16[3]);
+      const mv_u64x16 G = mv_add_u64x16(mv_add_u64x16(mv_add_u64x16(mv_mulh_u64x16(m, mv_gather_u64x16(mathri_tab_sinf_ph_hi, b, 255u)), mv_shr_u64x16(mv_mulw_u64x16(m, mv_zext_u32x16(mv_gather_u32x16(mathri_tab_sinf_ph_mid, b, 255u))), 32)), k_u64x16[1]), k_u64x16[1]);
+
+      // r = |x| - (2k - 1)*pi/2 = pi*F/2^63 for F = (G mod 2^63) - 2^62, pi/2^63 = Ch + Cl
+      const mv_f32x16 fh = mv_cvtf_u64x16(mv_sub_u64x16(mv_and_u64x16(G, k_u64x16[0]), k_u64x16[1]));
+      const mv_f32x16 r_1 = mv_fma_f32x16(fh, k_f32x16[10], mv_mul_f32x16(fh, k_f32x16[11]));
+
+      // cos x = (-1)^k sin r: odd polynomial, then the sign from the top bit of G
+      // Odd polynomial for sin r: r + r^3 * Q(r^2), Q by Horner's rule.
+      const mv_f32x16 s_1 = mv_mul_f32x16(r_1, r_1);
+      const mv_f32x16 y_1 = mv_fma_f32x16(mv_mul_f32x16(s_1, r_1), mv_fma_f32x16(s_1, k_f32x16[0], k_f32x16[1]), r_1);
+      v6 = mv_ofbits_u32x16(mv_xor_u32x16(mv_bits_f32x16(y_1), mv_shl_u32x16(mv_trunc_u64x16(mv_shr_u64x16(G, 63)), 31)));
     }
-    v21 = mv_sel_f32x16(v10, v21, mv_ofbits_u32x16(k_u32x16[6]));
-    v22 = mv_sel_f32x16(v0, v22, v21);
+    v6 = mv_sel_f32x16(v3, v6, mv_ofbits_u32x16(k_u32x16[6]));
+    v7 = mv_sel_f32x16(v0, v7, v6);
   }
-  return mv_out_f32x16(v22);
+  return mv_out_f32x16(v7);
 }
 #endif
 #endif

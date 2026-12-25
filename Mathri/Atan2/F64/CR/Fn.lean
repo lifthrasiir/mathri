@@ -41,8 +41,10 @@ def a2CodeIR {Γ : List Ty} (xp iv : Exp Γ .bool) : Exp Γ .u64 :=
 `0`. -/
 def a2AccBodyIR (w : Exp [.u64, .u64, .u64] .u64) : Exp [.u64, .u64, .u64, .f64, .f64] .f64 :=
   -- [word, wa, wb, code, x, |y|]
-  .let_ (.call (ps := [.u64, .u64, .u64]) "atan2_accurate_word" .dontCare w
-      (.tcons (v# 2) (.tcons (v# 1) (.tcons (v# 0) .tnil))))
+  .let_ "word" (.note (.rem "The accurate path on its three words; the word 0 means it cannot") <|
+                .note (.rem "decide: fail, reporting |y| and x.")
+      (.call (ps := [.u64, .u64, .u64]) "atan2_accurate_word" .dontCare w
+      (.tcons (v# 2) (.tcons (v# 1) (.tcons (v# 0) .tnil))) (params := ["code", "wb", "wa"])))
     (.ite (.ult (.word 0#64) (v# 0)) (.ofBits64 (v# 0))
       (.fail (ps := [.f64, .f64]) (.tcons (v# 5) (.tcons (v# 4) .tnil))))
 
@@ -50,10 +52,12 @@ def a2AccBodyIR (w : Exp [.u64, .u64, .u64] .u64) : Exp [.u64, .u64, .u64, .f64,
 def a2FastIR (fm : Bool) (W : A64CRWords) {Γ : List Ty} :
     Exp (.f64 :: .f64 :: .bool :: .bool :: Γ) (.tup [.f64, .f64]) :=
   -- [ql, qh, A, B, xpos, inv, …]
-  .unpack (a64DivSIR fm (v# 0) (.f64 wZero64) (v# 1))
+  .unpack (names := ["qh", "ql"]) (a64DivSIR fm (v# 0) (.f64 wZero64) (v# 1))
   -- [L, H, ql, qh, A, B, xpos, inv, …]
-  (.unpack (a64K2IR W (v# 1) (v# 0))
-  (.ite (v# 6)
+  (.unpack (names := ["H", "L"]) (a64K2IR W (v# 1) (v# 0))
+  (.ite (.note (.rem "Fast path: (qh, ql) = A/B and (H, L) = arctan of it as double-doubles;") <|
+         .note (.rem "then the quadrant: K, pi/2 - K, pi/2 + K or pi - K by xpos and inv.")
+      (v# 6))
     (.ite (v# 7) (a64Comb2SubIR wPI2h wPI2l (a64PairIR (v# 1) (v# 0))) (a64PairIR (v# 1) (v# 0)))
     (.ite (v# 7) (a64Comb2AddIR wPI2h wPI2l (a64PairIR (v# 1) (v# 0)))
       (a64Comb2SubIR wPIh wPIl (a64PairIR (v# 1) (v# 0))))))
@@ -62,17 +66,21 @@ def a2FastIR (fm : Bool) (W : A64CRWords) {Γ : List Ty} :
 def a2TailCRIR (fm : Bool) (W : A64CRWords) (w : Exp [.u64, .u64, .u64] .u64) {Γ : List Ty} :
     Exp (Tail64Ctx Γ) .f64 :=
   -- [l, h, A, B, xpos, inv, |y|, x, …]
-  .unpack (a2FastIR fm W)
+  .unpack (names := ["h", "l"]) (a2FastIR fm W)
   -- [e, l, h, …]
-  (.let_ (.mul64 (v# 1) (.f64 wE63A))
+  (.let_ "e" (.note (.rem "\nZiv test: the error of h + l is at most e = h*2^-63. If lb = h +") <|
+              .note (.rem "(l - e) and ub = h + (l + e) are the same binary64, that is the") <|
+              .note (.rem "result.")
+      (.mul64 (v# 1) (.f64 wE63A)))
   -- [lb, e, l, h, …]
-  (.let_ (.add64 (v# 2) (.sub64 (v# 1) (v# 0)))
+  (.let_ "lb" (.add64 (v# 2) (.sub64 (v# 1) (v# 0)))
   -- [ub, lb, e, l, h, A, B, xpos, inv, |y|, x, …]
-  (.let_ (.add64 (v# 3) (.add64 (v# 2) (v# 1)))
+  (.let_ "ub" (.add64 (v# 3) (.add64 (v# 2) (v# 1)))
   (.ite (.ult (.word 0#64) (.xor (.bits64 (v# 1)) (.bits64 (v# 0))))
     (.call (ps := [.f64, .f64, .u64, .u64, .u64]) "atan2_accurate" .cold (a2AccBodyIR w)
       (.tcons (v# 9) (.tcons (v# 10) (.tcons (a2CodeIR (v# 7) (v# 8))
-        (.tcons (.bits64 (v# 6)) (.tcons (.bits64 (v# 5)) .tnil))))))
+        (.tcons (.bits64 (v# 6)) (.tcons (.bits64 (v# 5)) .tnil)))))
+      (params := ["ay", "x", "code", "wb", "wa"]))
     (v# 1)))))
 
 /-! ## The models -/
@@ -198,13 +206,15 @@ theorem a2TailCRIR_ok (W : A64CRWords) (w : Exp [.u64, .u64, .u64] .u64) :
     iteF h
     rfl
 
-private theorem a2unpack_fails {Γ : List Ty} {ts : List Ty} {t : Ty} (c : Exp Γ (.tup ts))
-    (b : Exp (ts.reverseAux Γ) t) (ρ : Env Γ) :
-    (Exp.unpack c b).failsP pool ρ = (c.failsP pool ρ || b.failsP pool (Env.pushT (c.evalP pool ρ) ρ)) :=
+private theorem a2unpack_fails {nms : List String} {Γ : List Ty} {ts : List Ty} {t : Ty}
+    (c : Exp Γ (.tup ts)) (b : Exp (ts.reverseAux Γ) t) (ρ : Env Γ) :
+    (Exp.unpack c b nms).failsP pool ρ =
+      (c.failsP pool ρ || b.failsP pool (Env.pushT (c.evalP pool ρ) ρ)) :=
   rfl
 
 private theorem a2let_nf {Γ : List Ty} {s t : Ty} (e : Exp Γ s) (b : Exp (s :: Γ) t) (he : e.hasFail = false)
-    (ρ : Env Γ) : (Exp.let_ e b).failsP pool ρ = b.failsP pool (.cons (e.evalP pool ρ) ρ) := by
+    (ρ : Env Γ) {n : String} :
+    (Exp.let_ n e b).failsP pool ρ = b.failsP pool (.cons (e.evalP pool ρ) ρ) := by
   simp [Exp.failsP, Exp.failsP_of_hasFail pool e he]
 
 private theorem a2ite_nfT {Γ : List Ty} {t : Ty} (c : Exp Γ .bool) (a b : Exp Γ t) (hc : c.hasFail = false)
@@ -215,9 +225,10 @@ private theorem a2ite_nfF {Γ : List Ty} {t : Ty} (c : Exp Γ .bool) (a b : Exp 
     (ρ : Env Γ) (h : c.evalP pool ρ = false) : (Exp.ite c a b).failsP pool ρ = b.failsP pool ρ := by
   simp [Exp.failsP, Exp.failsP_of_hasFail pool c hc, h]
 
-private theorem a2call_nf {Γ ps : List Ty} {t : Ty} (name : String) (hint : Inline) (body : Exp (ps.reverseAux []) t)
+private theorem a2call_nf {prm : List String} {Γ ps : List Ty} {t : Ty} (name : String) (hint : Inline)
+    (body : Exp (ps.reverseAux []) t)
     (args : Exp Γ (.tup ps)) (ha : args.hasFail = false) (ρ : Env Γ) :
-    (Exp.call name hint body args).failsP pool ρ =
+    (Exp.call name hint body args prm).failsP pool ρ =
       body.failsP pool (Env.pushT (args.evalP pool ρ) .nil) := by
   simp [Exp.failsP, Exp.failsP_of_hasFail pool args ha]
 

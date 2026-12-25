@@ -223,4 +223,15 @@ theorem l10p1n32Fn_spec {P : LP32Words} {ch : ℚ} {cs : List ℚ} {φ : ℚ} {N
   have := l1pn32Fast_spec hI hx hlo hhi h1
   rwa [Log2.baseL_false, div_one] at this
 
+/-- **`log10p1f_pN_h2`** (`Mathri.Log1p.F32.PnHorn2`) as a program, around a faithful `f0`. -/
+theorem l10p1_32H2Fn_spec (nf : Bool) {P : LP32Words} {ch : ℚ} {cs : List ℚ} {φ : ℚ} {N : ℕ} (hN : 3 ≤ N)
+    (hI : L1P32Inst false P ch cs φ N) (hE : horn2OK cs = true) {f0 : Mathri.IR.Fn1}
+    (hs : Log10p1Spec32 f0.run 0) (name : String) :
+    Log10p1Spec32 (l10p1_32H2Fn nf P f0.body name).run ((N : ℤ) + 1) := by
+  rw [show (l10p1_32H2Fn nf P f0.body name).run = l10p1_32F (l1p32H2Fast nf P) f0.run from
+    funext (l10p1_32H2Fn_run nf P (fun _ => rfl) name)]
+  refine l10p1_32F_spec hN (fun x hx hlo hhi h1 => ?_) hs
+  have := l1p32H2Fast_spec nf hI hE hx hlo hhi h1
+  rwa [Log2.baseL_false, div_one] at this
+
 end Mathri.Log10p1

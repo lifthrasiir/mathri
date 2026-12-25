@@ -1,12 +1,12 @@
 /-
 `mathri_cbrt_cr` (docs/cbrt.md): the binary64 `cbrt`, correctly rounded in every rounding mode, with
-no axiom: with FMA, a fast path in round-to-nearest before the integer program
-(`Mathri.Cbrt.F64.d6Fn_spec`); without, the integer program alone (`crNoFma`,
-`Mathri.Cbrt.F64.fn_spec`).
+no axiom: a fast path in round-to-nearest before the integer program, with FMA
+(`Mathri.Cbrt.F64.d6Fn_spec`) and without (`crNoFma`, `Mathri.Cbrt.F64.n6Fn_spec`).
 -/
 module
 
 public import Mathri.Cbrt.F64.CR.D6Spec
+public import Mathri.Cbrt.F64.CR.NoFmaSpec
 public import Mathri.Cbrt.Promise
 
 @[expose] public section
@@ -26,13 +26,13 @@ def cr : CertifiedCbrtCR where
   sound := Mathri.Cbrt.F64.d6Fn_cr
 
 /-- **The FMA-free `mathri_cbrt_cr` is correctly rounded in every rounding mode**, with no axiom. -/
-theorem specNoFma (m : Mathri.IR.Mode) : CbrtSpec64RM m (Mathri.Cbrt.F64.fn.runM m) :=
-  Mathri.Cbrt.F64.fn_spec m
+theorem specNoFma (m : Mathri.IR.Mode) : CbrtSpec64RM m (Mathri.Cbrt.F64.n6Fn.runM m) :=
+  Mathri.Cbrt.F64.n6Fn_spec m
 
-/-- The FMA-free `mathri_cbrt_cr`: the integer program. -/
+/-- The FMA-free `mathri_cbrt_cr`. -/
 def crNoFma : CertifiedCbrtCR where
-  fn := Mathri.Cbrt.F64.fn
+  fn := Mathri.Cbrt.F64.n6Fn
   theorem_ := "Mathri.Cbrt.F64.CR.Gen.crNoFma"
-  sound := Mathri.Cbrt.F64.fn_cr
+  sound := Mathri.Cbrt.F64.n6Fn_cr
 
 end Mathri.Cbrt.F64.CR.Gen

@@ -29,82 +29,100 @@ set_option maxRecDepth 16000
 `2^-70 ≤ |y| < 2^64`, `|th| < 1021`, Ziv `lb == ub`, calling `slowName` otherwise. -/
 def powCRFastIR (nf : Bool) (L : L64Words) (E : E64Words)
     (slowName : String) (slowBody : Exp [.f64, .f64] .f64) : Exp [.f64, .f64] .f64 :=
+  .note (.rem "Fast path (x positive normal and not 1, moderate y): x^y = 2^(y*log2 x),") <|
+  .note (.rem "accepted when Ziv's test passes; otherwise the slow function.") <|
   .ite (pq64FastIR (.bits64 (v# 1)) (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)))
-    (.let_ (.f64 w1024)
-    (.let_ (v# 2)
-    (.unpack (l64KerNIR nf L)
+    (.let_ "a" (.f64 w1024)
+    (.let_ "" (v# 2)
+    (.note (.rem "(h, l) is log2 x, from the kernel of the binary64 log2.") <|
+    .unpack (names := ["h", "l"]) (l64KerNIR nf L)
     -- hn: [l, h, x, a, y, x]
-    (.let_ (.add64 (v# 1) (v# 0))
+    (.let_ "hn" (.add64 (v# 1) (v# 0))
     -- ln: [hn, l, h, x, a, y, x]
-    (.let_ (.add64 (.sub64 (v# 2) (v# 0)) (v# 1))
+    (.let_ "ln" (.add64 (.sub64 (v# 2) (v# 0)) (v# 1))
     -- th: [ln, hn, l, h, x, a, y, x]
-    (.let_ (.mul64 (v# 6) (v# 1))
+    (.note (.rem "th + tl = y*(hn + ln): the exponent of the result.") <|
+    .let_ "th" (.mul64 (v# 6) (v# 1))
     -- tl: [th, ln, hn, l, h, x, a, y, x]
-    (.let_ (.add64 (pdTPIR nf (v# 7) (v# 2) (v# 0)) (.mul64 (v# 7) (v# 1)))
+    (.let_ "tl" (.add64 (pdTPIR nf (v# 7) (v# 2) (v# 0)) (.mul64 (v# 7) (v# 1)))
     -- [tl, th, ln, hn, l, h, x, a, y, x]
-    (.ite (.ult (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64)) (.word 0x408fe80000000000#64))
-      (.let_ (v# 1)
-      (.unpack (pdEKIR nf E)
+    (.note (.rem "Fast only for |th| < 1021 (normal results, no overflow).") <|
+    .ite (.ult (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64)) (.word 0x408fe80000000000#64))
+      (.let_ "" (v# 1)
+      (.note (.rem "2^th = 2^(n)*(thp + fl): the exponential kernel; then add tl's term.") <|
+      .unpack (names := ["thp", "fl", "sb"]) (pdEKIR nf E)
       -- fl': [sb, fl, th', th, tl, ...]
-      (.let_ (pdMAIR nf (.add64 (v# 2) (v# 1)) (.mul64 (v# 4) (.f64 E.wC1)) (v# 1))
+      (.let_ "flp" (pdMAIR nf (.add64 (v# 2) (v# 1)) (.mul64 (v# 4) (.f64 E.wC1)) (v# 1))
       -- e: [fl', sb, fl, th', th, ...]
-      (.let_ (.mul64 (v# 3)
+      (.note (.rem "e = the error bound; lb and ub are the two ends of the rounding test.") <|
+      .let_ "e" (.mul64 (v# 3)
           (pdMAIR nf (.ofBits64 (.and (.bits64 (v# 4)) (.word 0x7fffffffffffffff#64))) (.f64 wZ63)
             (.f64 wZ62)))
       -- lb: [e, fl', sb, fl, th', ...]
-      (.let_ (.add64 (v# 4) (.sub64 (v# 1) (v# 0)))
+      (.let_ "lb" (.add64 (v# 4) (.sub64 (v# 1) (v# 0)))
       -- ub: [lb, e, fl', sb, fl, th', th, tl, th, ln, hn, l, h, x, a, y, x]
-      (.let_ (.add64 (v# 5) (.add64 (v# 2) (v# 1)))
-      (.ite (.eq (.bits64 (v# 1)) (.bits64 (v# 0)))
+      (.let_ "ub" (.add64 (v# 5) (.add64 (v# 2) (v# 1)))
+      (.note (.rem "Both ends round alike: scale by 2^n. Else the slow function.") <|
+      .ite (.eq (.bits64 (v# 1)) (.bits64 (v# 0)))
         (.ofBits64 (.and (.iadd (.bits64 (v# 1)) (.shl (.shr (v# 4) 12) 52)) (.word
           0x7fffffffffffffff#64)))
-        (.call (ps := [.f64, .f64]) slowName .cold slowBody (.tcons (v# 17)
+        (.call (ps := [.f64, .f64]) (params := ["x", "y"]) slowName .cold slowBody (.tcons (v# 17)
           (.tcons (v# 16) .tnil))))))))))
-      (.call (ps := [.f64, .f64]) slowName .cold slowBody (.tcons (v# 9)
+      (.call (ps := [.f64, .f64]) (params := ["x", "y"]) slowName .cold slowBody (.tcons (v# 9)
         (.tcons (v# 8) .tnil)))))))))))
-    (.call (ps := [.f64, .f64]) slowName .cold slowBody (.tcons (v# 1) (.tcons (v# 0) .tnil)))
+    (.call (ps := [.f64, .f64]) (params := ["x", "y"]) slowName .cold slowBody
+      (.tcons (v# 1) (.tcons (v# 0) .tnil)))
 
 /-- Fast wrapper for `pown_cr`: positive normal `x ≠ 1`, `0 < |n| ≤ 2^53`, `|th| < 1021`,
 Ziv pass. -/
 def pownCRFastIR (nf : Bool) (L : L64Words) (E : E64Words)
     (slowName : String) (slowBody : Exp [.u64, .f64] .f64) : Exp [.u64, .f64] .f64 :=
+  .note (.rem "Fast path (x positive normal and not 1, 0 < |n| <= 2^53): x^n = 2^(n*log2 x),") <|
+  .note (.rem "accepted when Ziv's test passes; otherwise the slow function.") <|
   .ite (pq64FastNCRIR (.bits64 (v# 1)) (v# 0))
     -- y = cvt64(n): [y, n, x]
-    (.let_ (.cvt64 (v# 0))
+    (.let_ "y" (.cvt64 (v# 0))
     -- a: [a, y, n, x]; x': [x, a, y, n, x]
-    (.let_ (.f64 w1024)
-    (.let_ (v# 3)
-    (.unpack (l64KerNIR nf L)
+    (.let_ "a" (.f64 w1024)
+    (.let_ "" (v# 3)
+    (.note (.rem "(h, l) is log2 x, from the kernel of the binary64 log2.") <|
+    .unpack (names := ["h", "l"]) (l64KerNIR nf L)
     -- hn: [l, h, x, a, y, n, x]
-    (.let_ (.add64 (v# 1) (v# 0))
+    (.let_ "hn" (.add64 (v# 1) (v# 0))
     -- ln: [hn, l, h, x, a, y, n, x]
-    (.let_ (.add64 (.sub64 (v# 2) (v# 0)) (v# 1))
+    (.let_ "ln" (.add64 (.sub64 (v# 2) (v# 0)) (v# 1))
     -- th: [ln, hn, l, h, x, a, y, n, x]
-    (.let_ (.mul64 (v# 6) (v# 1))
+    (.note (.rem "th + tl = y*(hn + ln): the exponent of the result.") <|
+    .let_ "th" (.mul64 (v# 6) (v# 1))
     -- tl: [th, ln, hn, l, h, x, a, y, n, x]
-    (.let_ (.add64 (pdTPIR nf (v# 7) (v# 2) (v# 0)) (.mul64 (v# 7) (v# 1)))
+    (.let_ "tl" (.add64 (pdTPIR nf (v# 7) (v# 2) (v# 0)) (.mul64 (v# 7) (v# 1)))
     -- [tl, th, ln, hn, l, h, x, a, y, n, x]
-    (.ite (.ult (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64)) (.word 0x408fe80000000000#64))
-      (.let_ (v# 1)
-      (.unpack (pdEKIR nf E)
+    (.note (.rem "Fast only for |th| < 1021 (normal results, no overflow).") <|
+    .ite (.ult (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64)) (.word 0x408fe80000000000#64))
+      (.let_ "" (v# 1)
+      (.note (.rem "2^th = 2^(n)*(thp + fl): the exponential kernel; then add tl's term.") <|
+      .unpack (names := ["thp", "fl", "sb"]) (pdEKIR nf E)
       -- fl': [sb, fl, th', th, tl, ...]
-      (.let_ (pdMAIR nf (.add64 (v# 2) (v# 1)) (.mul64 (v# 4) (.f64 E.wC1)) (v# 1))
+      (.let_ "flp" (pdMAIR nf (.add64 (v# 2) (v# 1)) (.mul64 (v# 4) (.f64 E.wC1)) (v# 1))
       -- e: [fl', sb, fl, th', th, ...]
-      (.let_ (.mul64 (v# 3)
+      (.note (.rem "e = the error bound; lb and ub are the two ends of the rounding test.") <|
+      .let_ "e" (.mul64 (v# 3)
           (pdMAIR nf (.ofBits64 (.and (.bits64 (v# 4)) (.word 0x7fffffffffffffff#64))) (.f64 wZ63)
             (.f64 wZ62)))
       -- lb: [e, fl', sb, fl, th', ...]
-      (.let_ (.add64 (v# 4) (.sub64 (v# 1) (v# 0)))
+      (.let_ "lb" (.add64 (v# 4) (.sub64 (v# 1) (v# 0)))
       -- ub: [lb, e, fl', sb, fl, th', th, tl, th, ln, hn, l, h, x, a, y, n, x]
-      (.let_ (.add64 (v# 5) (.add64 (v# 2) (v# 1)))
-      (.ite (.eq (.bits64 (v# 1)) (.bits64 (v# 0)))
+      (.let_ "ub" (.add64 (v# 5) (.add64 (v# 2) (v# 1)))
+      (.note (.rem "Both ends round alike: scale by 2^n. Else the slow function.") <|
+      .ite (.eq (.bits64 (v# 1)) (.bits64 (v# 0)))
         (.ofBits64 (.and (.iadd (.bits64 (v# 1)) (.shl (.shr (v# 4) 12) 52)) (.word
           0x7fffffffffffffff#64)))
-        (.call (ps := [.f64, .u64]) slowName .cold slowBody (.tcons (v# 18)
+        (.call (ps := [.f64, .u64]) (params := ["x", "n"]) slowName .cold slowBody (.tcons (v# 18)
           (.tcons (v# 17) .tnil))))))))))
-      (.call (ps := [.f64, .u64]) slowName .cold slowBody (.tcons (v# 10)
+      (.call (ps := [.f64, .u64]) (params := ["x", "n"]) slowName .cold slowBody (.tcons (v# 10)
         (.tcons (v# 9) .tnil))))))))))))
-    (.call (ps := [.f64, .u64]) slowName .cold slowBody (.tcons (v# 1) (.tcons (v# 0) .tnil)))
+    (.call (ps := [.f64, .u64]) (params := ["x", "n"]) slowName .cold slowBody
+      (.tcons (v# 1) (.tcons (v# 0) .tnil)))
 
 /-! ## Core equivalence -/
 

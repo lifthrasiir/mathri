@@ -79,52 +79,75 @@ noncomputable def cbD6F (m : Mode) (x : Binary64) : Binary64 :=
 
 /-- The call of the integer program on the variable `x`. -/
 def cbSlowIR {Γ : List Ty} (x : Exp Γ .f64) : Exp Γ .f64 :=
-  .call (ps := [.f64]) "cbrt_cr_slow" .cold cbIR (.tcons x .tnil)
+  .call (ps := [.f64]) (params := ["x"]) "cbrt_cr_slow" .cold cbIR (.tcons x .tnil)
 
 /-- The same in the directed modes, where every lane of an SPMD version takes it: not a cold call,
 which would run the lanes one by one. -/
 def cbDirIR {Γ : List Ty} (x : Exp Γ .f64) : Exp Γ .f64 :=
-  .call (ps := [.f64]) "cbrt_cr_dir" .dontCare cbIR (.tcons x .tnil)
+  .call (ps := [.f64]) (params := ["x"]) "cbrt_cr_dir" .dontCare cbIR (.tcons x .tnil)
+
+/-- The lets of the table reduction on the word `w` of a normal `x` and `a` of `|x|`, down to `g`. -/
+def dGLetsIR {Γ : List Ty} {τ : Ty}
+    (tail : Exp (.f64 :: .u64 :: .u64 :: .u64 :: .u64 :: .u64 :: .u64 :: Γ) τ) :
+    Exp (.u64 :: .u64 :: Γ) τ :=
+  -- E: [E, a, w, x]
+  .let_ "E" (.shr (v# 0) 52)
+  -- k: [k, E, a, w, x]
+  (.let_ "k" (.shr (.imul (v# 0) (.word 0x5556#64)) 16)
+  -- j: [j, k, E, a, w, x]
+  (.let_ "j" (.and (.shr (v# 3) 45) (.word 127#64))
+  -- n: [2n, j, k, E, a, w, x]
+  (.let_ "n" (.shl (.iadd (.shl (.isub (v# 2) (.imul (v# 1) (.word 3#64))) 7) (v# 0)) 1)
+  -- g: [g, 2n, j, k, E, a, w, x]
+  (.let_ "g" (.ofBits64 (.or
+      (.iadd (.table "" D6Data.T (.trunc (v# 0))) (.shl (.isub (v# 2) (.word 341#64)) 52))
+      (.and (v# 5) (.word 0x8000000000000000#64))))
+    tail))))
+
+/-- The significand in the context of `dGLetsIR`. -/
+def dSigIR {Γ : List Ty} :
+    Exp (.f64 :: .u64 :: .u64 :: .u64 :: .u64 :: .u64 :: .u64 :: Γ) .f64 :=
+  .ofBits64 (.or (.and (v# 6) (.word 0xfffffffffffff#64)) (.word 0x3ff0000000000000#64))
+/-- `R[j]` in the context of `dGLetsIR`. -/
+def dRIR {Γ : List Ty} : Exp (.f64 :: .u64 :: .u64 :: Γ) .f64 :=
+  .ofBits64 (.table "" Data.R (.trunc (v# 2)))
+
+/-- The lets of the kernel on the word `w` of a normal `x` and `a` of `|x|`, down to `P` and `g`. -/
+def d6LetsIR {Γ : List Ty} {τ : Ty}
+    (tail : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .u64 :: .u64 :: .u64 :: .u64 :: .u64 :: .u64 :: Γ) τ) :
+    Exp (.u64 :: .u64 :: Γ) τ :=
+  dGLetsIR
+  -- t: [t, g, 2n, j, k, E, a, w, x]
+  (.let_ "t" (.fma64 dSigIR dRIR (.f64 wNeg1))
+  -- t2: [t2, t, g, 2n, j, k, E, a, w, x]
+  (.let_ "t2" (.mul64 (v# 0) (v# 0))
+  -- P: [P, t2, t, g, 2n, j, k, E, a, w, x]
+  (.let_ "P" (.fma64 (v# 0)
+      (.fma64
+        (.fma64 (.f64 D6Data.wC6) (v# 0) (.fma64 (.f64 D6Data.wC5) (v# 1) (.f64 D6Data.wC4)))
+        (v# 0) (.fma64 (.f64 D6Data.wC3) (v# 1) (.f64 D6Data.wC2)))
+      (.fma64 (.f64 D6Data.wC1) (v# 1)
+        (.ofBits64 (.table "" D6Data.T (.trunc (.iadd (v# 3) (.word 1#64)))))))
+    tail)))
 
 /-- The program. -/
 def cbD6IR : Exp [.f64] .f64 :=
   -- w: [w, x]
-  .let_ (.bits64 (v# 0))
+  .let_ "w" (.note (.rem "cbrt(x): fast path for normal x in round-to-nearest.") (.bits64 (v# 0)))
   -- a: [a, w, x]
-  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  (.let_ "a" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.expect (.ult (.isub (v# 0) (.word 0x10000000000000#64)) (.word 0x7fe0000000000000#64)) true)
     (.ite (.expect .isRn true)
-      -- E: [E, a, w, x]
-      (.let_ (.shr (v# 0) 52)
-      -- k: [k, E, a, w, x]
-      (.let_ (.shr (.imul (v# 0) (.word 0x5556#64)) 16)
-      -- j: [j, k, E, a, w, x]
-      (.let_ (.and (.shr (v# 3) 45) (.word 127#64))
-      -- n: [2n, j, k, E, a, w, x]
-      (.let_ (.shl (.iadd (.shl (.isub (v# 2) (.imul (v# 1) (.word 3#64))) 7) (v# 0)) 1)
-      -- g: [g, 2n, j, k, E, a, w, x]
-      (.let_ (.ofBits64 (.or
-          (.iadd (.table D6Data.T (.trunc (v# 0))) (.shl (.isub (v# 2) (.word 341#64)) 52))
-          (.and (v# 5) (.word 0x8000000000000000#64))))
-      -- t: [t, g, 2n, j, k, E, a, w, x]
-      (.let_ (.fma64
-          (.ofBits64 (.or (.and (v# 6) (.word 0xfffffffffffff#64)) (.word 0x3ff0000000000000#64)))
-          (.ofBits64 (.table Data.R (.trunc (v# 2)))) (.f64 wNeg1))
-      -- t2: [t2, t, g, 2n, j, k, E, a, w, x]
-      (.let_ (.mul64 (v# 0) (v# 0))
-      -- P: [P, t2, t, g, 2n, j, k, E, a, w, x]
-      (.let_ (.fma64 (v# 0)
-          (.fma64
-            (.fma64 (.f64 D6Data.wC6) (v# 0) (.fma64 (.f64 D6Data.wC5) (v# 1) (.f64 D6Data.wC4)))
-            (v# 0) (.fma64 (.f64 D6Data.wC3) (v# 1) (.f64 D6Data.wC2)))
-          (.fma64 (.f64 D6Data.wC1) (v# 1)
-            (.ofBits64 (.table D6Data.T (.trunc (.iadd (v# 3) (.word 1#64)))))))
+      (d6LetsIR
       -- lo: [lo, P, t2, t, g, 2n, j, k, E, a, w, x]
-      (.let_ (.fma64 (v# 3) (.sub64 (v# 0) (.f64 wEps)) (v# 3))
+      (.let_ "lo"
+          (.note
+            (.rem "\nlo, hi = g*(1 + P -+ eps), eps = 15*2^-64: if equal, that is cbrt(x) rounded.")
+          (.fma64 (v# 3) (.sub64 (v# 0) (.f64 wEps)) (v# 3)))
         (.ite (.expect (.eq (.bits64 (v# 0))
             (.bits64 (.fma64 (v# 4) (.add64 (v# 1) (.f64 wEps)) (v# 4)))) true)
           (v# 0)
-          (cbSlowIR (v# 11))))))))))))
+          (cbSlowIR (v# 11)))))
       (cbDirIR (v# 2)))
     (cbSlowIR (v# 2))))
 
@@ -136,7 +159,7 @@ private theorem slow_evalM (m : Mode) (x : Binary64) :
 
 /-- **The program in the mode `m` is its model.** -/
 theorem d6Fn_runM (m : Mode) (x : Binary64) : d6Fn.runM m x = cbD6F m x := by
-  unfold d6Fn Fn1D.runM cbD6IR cbSlowIR cbDirIR cbD6F
+  unfold d6Fn Fn1D.runM cbD6IR d6LetsIR dGLetsIR dSigIR dRIR cbSlowIR cbDirIR cbD6F
   simp only [Exp.evalM, Env.get, Env.pushT, decide_eq_true_eq]
   by_cases hm : m = .nearest
   · subst hm

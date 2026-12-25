@@ -68,12 +68,15 @@ private theorem gHor_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {u : List 
 
 /-- The 7 limbs of `X1` and `Y1` of `smXY A`, from the 6 limbs of `A`. -/
 def gSerXY (c : ℕ × ℕ × ℕ) (A : List ℕ) : Gen (List ℕ × List ℕ) := do
-  let U ← gMulShr c A A 5 30 6
-  let Hc ← gThHor c U (fun k => 2 * k) 0 11
-  let Hs ← gThHor c U (fun k => 2 * k + 1) 0 11
-  let c128 ← Gen.emit (.const (ow 128))
-  let X1 ← mulLimbs c.1 [c128] Hc
-  let Y1 ← gMulShr c A Hs 5 23 7
+  let U ⇐ Gen.noted "Hyperbolic series of A (6 limbs, scale 2^190): U = A^2, two Horner sums in"
+    (Gen.noted "U"
+      (gMulShr c A A 5 30 6))
+  let Hc ⇐ gThHor c U (fun k => 2 * k) 0 11
+  let Hs ⇐ gThHor c U (fun k => 2 * k + 1) 0 11
+  let c128 ⇐ Gen.noted "\nX1 = 128 * Hc ~ cosh(A) * 2^197, Y1 = A * Hs ~ sinh(A) * 2^197"
+    (Gen.emit (.const (ow 128)))
+  let X1 ⇐ mulLimbs c.1 [c128] Hc
+  let Y1 ⇐ gMulShr c A Hs 5 23 7
   return (X1, Y1)
 
 theorem gSerXY_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {A : List ℕ} {Av : ℕ} (hA : Av * 8 ≤ aF) :
@@ -119,9 +122,10 @@ theorem gSerXY_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {A : List ℕ} {
 
 /-- The 6 limbs of `e2A w`, from the word `xb` of `w`. -/
 def gSerA (c : ℕ × ℕ × ℕ) (xb : ℕ) : Gen (List ℕ) := do
-  let d ← gDec c xb
-  let A0 ← gA c d.2.1 d.2.2.2.1
-  let Cl ← constLimbs wL192 6
+  let d ⇐ Gen.noted "A = floor(|x| * log 2 * 2^190): decode x, multiply by floor(log 2 * 2^192)"
+    (gDec c xb)
+  let A0 ⇐ gA c d.2.1 d.2.2.2.1
+  let Cl ⇐ constLimbs wL192 6
   gMulShr c A0 Cl 6 0 6
 
 theorem wL192_lt : wL192 < 2 ^ 192 := by unfold wL192 Mathri.Real.ln2N256; norm_num
@@ -147,24 +151,31 @@ theorem gSerA_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {xb w : ℕ} (hw 
 
 /-- The series on `x > 0`, from the word `xb` of `x`. -/
 def gE2SP (xb : ℕ) : Gen ℕ := do
-  let c ← gCst
-  let A ← gSerA c xb
-  let o ← gSerXY c A
-  let T ← constLimbs (2 ^ 197) 7
-  let Sm ← gAdd c o.2 o.1
-  let P ← gSubSat c (Sm.take 7) T
-  let V ← gShr c P 0 7 6
+  let c ⇐ Gen.noted "Series path, x > 0: A = x*log 2 (scale 2^190), X1 ~ cosh A, Y1 ~ sinh A"
+    (Gen.noted "(2^197)"
+      (gCst))
+  let A ⇐ gSerA c xb
+  let o ⇐ gSerXY c A
+  let T ⇐ Gen.noted "V = (Y1 + X1 - 2^197) / 2^7 ~ (2^x - 1) * 2^190, then convert to binary64"
+    (constLimbs (2 ^ 197) 7)
+  let Sm ⇐ gAdd c o.2 o.1
+  let P ⇐ gSubSat c (Sm.take 7) T
+  let V ⇐ gShr c P 0 7 6
   gArcOut c V c.2.2
 
 /-- The series on `x < 0`, from the word `xb` of `x`. -/
 def gE2SN (xb : ℕ) : Gen ℕ := do
-  let c ← gCst
-  let A ← gSerA c xb
-  let o ← gSerXY c A
-  let T ← constLimbs (2 ^ 197) 7
-  let Sm ← gAdd c o.2 T
-  let P ← gSubSat c (Sm.take 7) o.1
-  let V ← gShr c P 0 7 6
+  let c ⇐ Gen.noted "Series path, x < 0: A = |x|*log 2 (scale 2^190), X1 ~ cosh A, Y1 ~ sinh A"
+    (Gen.noted "(2^197)"
+      (gCst))
+  let A ⇐ gSerA c xb
+  let o ⇐ gSerXY c A
+  let T ⇐ Gen.noted "V = (Y1 + 2^197 - X1) / 2^7 ~ (1 - 2^x) * 2^190, then convert with a minus"
+    (Gen.noted "sign"
+      (constLimbs (2 ^ 197) 7))
+  let Sm ⇐ gAdd c o.2 T
+  let P ⇐ gSubSat c (Sm.take 7) o.1
+  let V ⇐ gShr c P 0 7 6
   gArcOut c V c.2.1
 
 /-- What the series needs of the word `w` of `x`. -/

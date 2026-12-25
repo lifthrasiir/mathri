@@ -32,16 +32,20 @@ def efnKerM (m : Mode) (E : EfnWords) (x : Binary32) : Binary64 :=
 /-- The kernel of `exp`, in the context `[ux, x]`. -/
 def efnKerIR (E : EfnWords) : Exp [.u32, .f32] .f64 :=
   -- xd: [xd, ux, x]
-  .let_ (.ext (v# 1))
+  .note (.rem "\nKernel in binary64: split x/log 2 = k/128 + r.") <|
+  .let_ "xd" (.ext (v# 1))
   -- t: [t, xd, ux, x]
-  (.let_ (.mul64 (v# 0) (.f64 E.E.wIH))
+  (.let_ "t" (.mul64 (v# 0) (.f64 E.E.wIH))
   -- s: [s, t, xd, ux, x]
-  (.let_ (.add64 (v# 0) (.f64 wSH7))
+  (.note (.rem "Adding 1.5*2^45 rounds t to a multiple k/128; k is in the low bits of s.") <|
+    .let_ "s" (.add64 (v# 0) (.f64 wSH7))
   -- r: [r, s, t, xd, ux, x]
-  (.let_ (.add64 (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH7)))
+  (.note (.rem "r = (t - k/128) + x*IL, where IH + IL is about 1/log 2.") <|
+    .let_ "r" (.add64 (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH7)))
       (.mul64 (v# 2) (.f64 E.E.wIL)))
   -- sb: [sb, r, s, t, xd, ux, x]
-  (.let_ (.bits64 (v# 1)) (e2nCoreIR E.W)))))
+  (.note (.rem "e^x = 2^(k/128) * 2^r: table for the first, polynomial for 2^r.") <|
+    .let_ "sb" (.bits64 (v# 1)) (e2nCoreIR E.W)))))
 
 private theorem efnKerIR_evalM (m : Mode) (E : EfnWords) (ux : BitVec 32) (x : Binary32) :
     (efnKerIR E).evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) =

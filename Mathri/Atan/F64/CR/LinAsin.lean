@@ -29,10 +29,13 @@ theorem sel01' {α : Type} (b : Bool) (x y : α) :
 
 /-- The accurate path of `asin`, from the word `xb` of `w`. -/
 def gAsin (D : ArcAccData) (xb : ℕ) : Gen ℕ := do
-  let r ← gSinTh D xb
-  let P ← constLimbs D.PI2 7
-  let Vi ← gSubSat r.1 P r.2.2.2
-  let V ← selLimbs r.2.1 r.2.2.2 Vi
+  let r ⇐ Gen.noted "Slow path of asin: theta = asin |x| below 1/sqrt 2, else pi/2 - asin |x|."
+    (gSinTh D xb)
+  let P ⇐ Gen.noted
+      "Take theta or PI2 - theta, PI2 about (pi/2)*F, F = 2^190; round with the sign of x."
+    (constLimbs D.PI2 7)
+  let Vi ⇐ gSubSat r.1 P r.2.2.2
+  let V ⇐ selLimbs r.2.1 r.2.2.2 Vi
   gArcOut r.1 (V.take 6) r.2.2.1
 
 private theorem gAsin_spec (ρ₀ : Env Γ₀) {D : ArcAccData} (hD : ArcLinOK D = true) {xb w : ℕ} (hw : w < 2 ^ 64)
@@ -60,16 +63,20 @@ private theorem gAsin_spec (ρ₀ : Env Γ₀) {D : ArcAccData} (hD : ArcLinOK D
 
 /-- The accurate path of `acos`, from the word `xb` of `w`. -/
 def gAcos (D : ArcAccData) (xb : ℕ) : Gen ℕ := do
-  let r ← gSinTh D xb
+  let r ⇐ Gen.noted "Slow path of acos: theta = asin |x| below 1/sqrt 2, else pi/2 - asin |x|."
+    (gSinTh D xb)
   let c := r.1
-  let P ← constLimbs D.PI2 7
-  let P2 ← constLimbs (2 * D.PI2) 7
-  let a ← gAdd c P r.2.2.2
-  let b ← gSubSat c P2 r.2.2.2
-  let d ← gSubSat c P r.2.2.2
-  let ng ← selLimbs r.2.1 a (b ++ [c.2.2])
-  let ps ← selLimbs r.2.1 (d ++ [c.2.2]) (r.2.2.2 ++ [c.2.2])
-  let V ← selLimbs r.2.2.1 ng ps
+  let P ⇐ Gen.noted
+      "The four cases of acos: pi/2 -+ theta below 1/sqrt 2, theta or pi - theta above."
+    (constLimbs D.PI2 7)
+  let P2 ⇐ constLimbs (2 * D.PI2) 7
+  let a ⇐ gAdd c P r.2.2.2
+  let b ⇐ gSubSat c P2 r.2.2.2
+  let d ⇐ gSubSat c P r.2.2.2
+  let ng ⇐ Gen.noted "Pick by the side (|x| < 1/sqrt 2) and then by the sign of x."
+    (selLimbs r.2.1 a (b ++ [c.2.2]))
+  let ps ⇐ selLimbs r.2.1 (d ++ [c.2.2]) (r.2.2.2 ++ [c.2.2])
+  let V ⇐ selLimbs r.2.2.1 ng ps
   gArcOut c (V.take 6) c.2.2
 
 private theorem gAcos_spec (ρ₀ : Env Γ₀) {D : ArcAccData} (hD : ArcLinOK D = true) {xb w : ℕ} (hw : w < 2 ^ 64)
@@ -114,12 +121,12 @@ private theorem gAcos_spec (ρ₀ : Env Γ₀) {D : ArcAccData} (hD : ArcLinOK D
 
 /-- The accurate path of `asin` on the input word `inp 0`. -/
 def gAsinX (D : ArcAccData) : Gen ℕ := do
-  let x ← Gen.emit (.inp 0)
+  let x ⇐ Gen.emit (.inp 0)
   gAsin D x
 
 /-- The accurate path of `acos` on the input word `inp 0`. -/
 def gAcosX (D : ArcAccData) : Gen ℕ := do
-  let x ← Gen.emit (.inp 0)
+  let x ⇐ Gen.emit (.inp 0)
   gAcos D x
 
 /-- The accurate path of `asin` as MathriIR, on the word on top of the context. -/
@@ -149,12 +156,14 @@ theorem acosAccIR_eval (pool : ℕ → FloatLib.Floats.Binary32) {D : ArcAccData
 set_option compiler.extract_closed false in
 /-- The accurate path of `asin` as the cold C function `asin_accurate`. -/
 def asinAccCall (D : ArcAccData) (Γ : List Ty) : Exp (.u64 :: Γ) .f64 :=
-  .call (ps := [.u64]) "asin_accurate" .cold (asinAccIR D [.u64]) (.tcons (v# 0) .tnil)
+  .call (ps := [.u64]) (params := ["ux"]) "asin_accurate" .cold (asinAccIR D [.u64])
+    (.tcons (v# 0) .tnil)
 
 set_option compiler.extract_closed false in
 /-- The accurate path of `acos` as the cold C function `acos_accurate`. -/
 def acosAccCall (D : ArcAccData) (Γ : List Ty) : Exp (.u64 :: Γ) .f64 :=
-  .call (ps := [.u64]) "acos_accurate" .cold (acosAccIR D [.u64]) (.tcons (v# 0) .tnil)
+  .call (ps := [.u64]) (params := ["ux"]) "acos_accurate" .cold (acosAccIR D [.u64])
+    (.tcons (v# 0) .tnil)
 
 private theorem asinAccCall_eval (pool : ℕ → FloatLib.Floats.Binary32) {D : ArcAccData} (hD : ArcLinOK D = true)
     {Γ : List Ty} (ρ : Env Γ) {w : BitVec 64} (hP : ArcPreAsin D w.toNat) :

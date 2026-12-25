@@ -42,11 +42,13 @@ noncomputable def hddM (m : Mode) (c0h c0l c1h z r : Binary64) : Binary64 × Bin
 /-- The MathriIR of `hddM`, in the context `[r, z, c1h, c0l, c0h, …]`. -/
 def hddIR {Γ : List Ty} : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: Γ) (.tup [.f64, .f64]) :=
   -- zh: [zh, r, z, c1h, c0l, c0h, …]
-  .let_ (NoFma.hiIR (v# 1) 26) <|
+  .note (.rem "Head of the polynomial as a double-double (s, l) ~ c0h + c0l + z*(c1h + r).") <|
+  .note (.rem "zh is the top 27 bits of z, so that p1 = zh*c1h is exact.") <|
+  .let_ "zh" (NoFma.hiIR (v# 1) 26) <|
   -- p1: [p1, zh, r, z, c1h, c0l, c0h, …]
-  .let_ (.mul64 (v# 0) (v# 3)) <|
+  .let_ "p1" (.mul64 (v# 0) (v# 3)) <|
   -- s: [s, p1, zh, r, z, c1h, c0l, c0h, …]
-  .let_ (.add64 (v# 6) (v# 0)) <|
+  .let_ "s" (.add64 (v# 6) (v# 0)) <|
   .tcons (v# 0) (.tcons
     (.add64 (.add64 (.add64 (.add64 (.sub64 (v# 7) (v# 0)) (v# 1)) (v# 6))
         (.mul64 (.sub64 (v# 4) (v# 2)) (v# 5)))

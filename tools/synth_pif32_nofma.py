@@ -191,13 +191,15 @@ def kc : Binary32 → Binary32 :=
 
 /-- `ks` on `r` (variable 0). -/
 def ksIR {{Γ : List Ty}} : Exp (.f32 :: Γ) .f32 :=
-  .let_ (.mul (v# 0) (v# 0))
+  .note (.rem "sin(pi*r) = pi*r + r^3*Q(r^2) on |r| <= 1/4, without FMA.") <|
+  .let_ "r2" (.mul (v# 0) (v# 0))
     (.add (.mul (v# 1) (.f32 0x{word(PI):08X}))
       (.mul (.mul (v# 1) (v# 0)) (hornerMAIR 0x{word(sc[0]):08X} {ws(sc[1:])})))
 
 /-- `kc` on `r` (variable 0). -/
 def kcIR {{Γ : List Ty}} : Exp (.f32 :: Γ) .f32 :=
-  .let_ (.mul (v# 0) (v# 0)) (hornerMAIR 0x3F800000 {ws(cc)})
+  .note (.rem "cos(pi*r) = 1 + r^2*P(r^2), by Horner's rule.") <|
+  .let_ "r2" (.mul (v# 0) (v# 0)) (hornerMAIR 0x3F800000 {ws(cc)})
 
 theorem ksIR_ok : PKerIR ksIR ks := by
   intro Γ r ρ

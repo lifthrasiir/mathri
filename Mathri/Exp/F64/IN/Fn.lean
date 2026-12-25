@@ -79,9 +79,10 @@ def expInF (nf : Bool) (ker : Ker64) (acc : BitVec 64 → Binary64) : Binary64 �
 /-- Dekker's square of `a`, given `p = a·a`, in a context `[p, a, …]`: `dkE a`. -/
 def dkIR {Γ : List Ty} : Exp (.f64 :: .f64 :: Γ) .f64 :=
   -- ah: [ah, p, a]
-  .let_ (.ofBits64 (.shl (.shr (.iadd (.bits64 (v# 1)) (.word 0x4000000#64)) 27) 27))
+  .note (.rem "Dekker's exact square without FMA: a = ah + al, ah rounded to 26 bits.") <|
+  .let_ "ah" (.ofBits64 (.shl (.shr (.iadd (.bits64 (v# 1)) (.word 0x4000000#64)) 27) 27))
   -- al: [al, ah, p, a]
-  (.let_ (.sub64 (v# 2) (v# 0))
+  (.let_ "al" (.sub64 (v# 2) (v# 0))
     (.add64 (.add64 (.sub64 (.mul64 (v# 1) (v# 1)) (v# 2))
         (.mul64 (.add64 (v# 1) (v# 1)) (v# 0)))
       (.mul64 (v# 0) (v# 0))))
@@ -102,16 +103,19 @@ private theorem sqErrIR_eval {Γ : List Ty} (nf : Bool) (a : Binary64) (ρ : Env
 /-- The tiny path, in the context `[x, ax, ux, x]`. -/
 def tinyIR (nf : Bool) : Exp MainCtx (.tup [.f64, .u64]) :=
   -- c: [c, x, ax, ux, x]
-  .let_ (.add64 (.f64 wOne64) (v# 0))
+  .note (.rem "Tiny path (|x| < 2^-38): c = 1 + x rounded; D = 1 + x - c exactly.") <|
+  .let_ "c" (.add64 (.f64 wOne64) (v# 0))
   -- D: [D, c, x, ax, ux, x]
-  (.let_ (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wOne64)))
+  (.let_ "D" (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wOne64)))
   -- a = |x| (from `ux`: the shell's lemma leaves `ax` free): [a, D, c, x, ax, ux, x]
-  (.let_ (.ofBits64 (.and (v# 4) (.word 0x7fffffffffffffff#64)))
+  (.let_ "a" (.ofBits64 (.and (v# 4) (.word 0x7fffffffffffffff#64)))
   -- p: [p, a, D, c, x, …]
-  (.let_ (.mul64 (v# 0) (v# 0))
+  (.note (.rem "x^2 = p + pl exactly.") <|
+    .let_ "p" (.mul64 (v# 0) (v# 0))
   -- pl: [pl, p, a, D, c, x, …]
-  (.let_ (sqErrIR nf)
-    (.tcons (v# 4)
+  (.let_ "pl" (sqErrIR nf)
+    (.note (.rem "Return c and the bits of e, about e^x - c: (D + x^2/2) + x^3/6 + x^4/24.") <|
+      .tcons (v# 4)
       (.tcons (.bits64 (.add64 (.add64 (v# 3) (.mul64 (v# 1) (.f64 wHalf)))
           (.add64 (.mul64 (v# 0) (.f64 wHalf))
             (.mul64 (v# 5) (.mul64 (v# 1) (.add64 (.f64 wC3t) (.mul64 (v# 5) (.f64 wC4t))))))))
@@ -130,6 +134,7 @@ private theorem tinyIR_eval (nf : Bool) (x : Binary64) (ax : BitVec 64) :
 /-- The main path, in the context `[x, ax, ux, x]`. -/
 def expInMainIR (nf : Bool) (kerIR : Ker64IR) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) :
     Exp MainCtx (.tup [.f64, .u64]) :=
+  .note (.rem "|x| < 2^-38: the tiny path, else the main path of exp2's interval version.") <|
   .ite (.ult (.and (v# 2) (.word 0x7fffffffffffffff#64)) (.word wT38)) (tinyIR nf)
     (e64InMainIRG wSubInE kerIR acc)
 

@@ -68,7 +68,8 @@ def pfF (W : CRWords) (fn : PiFn) (ex : List (BitVec 32 × BitVec 32)) (x : Bina
 /-- The value, with the index at variable 0 and `t` at variable 1. -/
 def pfValIR {Γ : List Ty} (W : CRWords) : PiFn → Exp (.u32 :: .f64 :: Γ) .f64
   | .sin => crKerIR W
-  | .cos => .let_ (v# 1) (.let_ (.iadd (v# 1) (.word 64#32)) (crKerIR W))
+  | .cos => .note (.rem "cos(pi*a) is the sine a quarter turn on: index + 64.") <|
+      .let_ "" (v# 1) (.let_ "ic" (.iadd (v# 1) (.word 64#32)) (crKerIR W))
   | .tan => tfQIR W
 
 theorem pfValIR_eval {Γ : List Ty} (pool : Nat → Binary32) (W : CRWords) (fn : PiFn)
@@ -78,11 +79,15 @@ theorem pfValIR_eval {Γ : List Ty} (pool : Nat → Binary32) (W : CRWords) (fn 
 
 /-- The positive path before the exceptions, in the context `[ax, ux, x]`. -/
 def pfMainIR (W : CRWords) (fn : PiFn) : Exp [.u32, .u32, .f32] .f32 :=
-  .let_ (.mul64 (.ext (.abs (v# 2))) (.f64 w128))
-  (.let_ (.add64 (v# 0) (.f64 wC))
-  (.let_ (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wC)))
-  (.let_ (.trunc (.bits64 (v# 1)))
-    (.rnd (pfValIR W fn)))))
+  .note (.rem "Exact reduction of a = |x| in binary64: t = 128*a - K with K the nearest integer,") <|
+  .note (.rem "|t| <= 1/2. K is in the low bits of kf = 128*a + C.") <|
+  .let_ "y" (.mul64 (.ext (.abs (v# 2))) (.f64 w128))
+  (.let_ "kf" (.add64 (v# 0) (.f64 wC))
+  (.let_ "t" (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wC)))
+  (.let_ "i" (.trunc (.bits64 (v# 1)))
+    (.note (.rem "The value at angle pi*(K + t)/128 from the sine/cosine tables (index K mod 256)") <|
+      .note (.rem "and the polynomials in t, rounded once to binary32.") <|
+    .rnd (pfValIR W fn)))))
 
 theorem pfMainIR_eval (W : CRWords) (fn : PiFn) (ax ux : BitVec 32) (x : Binary32) :
     (pfMainIR W fn).evalP (fun w => ExecFloat.Binary.ofNatBits w)
@@ -94,25 +99,30 @@ theorem pfMainIR_eval (W : CRWords) (fn : PiFn) (ax ux : BitVec 32) (x : Binary3
 /-- The sign of `x` on `d`, in the context `[ax, ux, x]`. -/
 def pfSignIR : PiFn → Exp [.u32, .u32, .f32] .f32 → Exp [.u32, .u32, .f32] .f32
   | .cos, d => d
-  | .sin, d => .ofBits (.xor (.bits d) (.and (v# 1) (.word 0x80000000#32)))
-  | .tan, d => .ofBits (.xor (.bits d) (.and (v# 1) (.word 0x80000000#32)))
+  | .sin, d => .note (.rem "sinpi is odd: flip the sign for negative x.") <|
+      .ofBits (.xor (.bits d) (.and (v# 1) (.word 0x80000000#32)))
+  | .tan, d => .note (.rem "tanpi is odd: flip the sign for negative x.") <|
+      .ofBits (.xor (.bits d) (.and (v# 1) (.word 0x80000000#32)))
 
 /-- The result on an even integer, in the context `[ax, ux, x]`. -/
 def pfBigIR : PiFn → Exp [.u32, .u32, .f32] .f32
-  | .cos => .f32 0x3f800000
-  | .sin => .ofBits (.and (v# 1) (.word 0x80000000#32))
-  | .tan => .ofBits (.and (v# 1) (.word 0x80000000#32))
+  | .cos => .note (.rem "|x| >= 2^24 is an even integer: cospi(x) = 1.") (.f32 0x3f800000)
+  | .sin => .note (.rem "|x| >= 2^24 is an even integer: sinpi(x) = +-0, with the sign of x.") <|
+      .ofBits (.and (v# 1) (.word 0x80000000#32))
+  | .tan => .note (.rem "|x| >= 2^24 is an even integer: tanpi(x) = +-0, with the sign of x.") <|
+      .ofBits (.and (v# 1) (.word 0x80000000#32))
 
 /-- The whole program, with the exceptions `ex` (by the hash `H` where it serves). -/
 def pfIR (W : CRWords) (fn : PiFn) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash) :
     Exp [.f32] .f32 :=
-  .let_ (.bits (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffff#32))
+  .let_ "ux" (.bits (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32))
     (.ite (.ult (v# 0) (.word 0x7f800000#32))
       (.ite (.lt (.abs (v# 2)) (.f32 0x4b800000))
         (pfSignIR fn (crCosExIR ex H (pfMainIR W fn)))
         (pfBigIR fn))
-      (.flag .invalid (v# 2) (.ofBits (.word 0x7fc00000#32)))))
+      (.note (.rem "\nx is infinity or NaN: the result is NaN.") <|
+        .flag .invalid (v# 2) (.ofBits (.word 0x7fc00000#32)))))
 
 /-- The function an instance names. -/
 def pfFn (W : CRWords) (fn : PiFn) (ex : List (BitVec 32 × BitVec 32)) (name : String)

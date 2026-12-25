@@ -30,7 +30,9 @@ def lgN9 (x : Binary32) : Binary32 := F64.rndF (pwLog Log2.F32.Inst.W x)
 
 /-- The kernel, on `x` on top of the context: the call of `powf_log2`, then `rnd`. -/
 def lgN9IR {Γ : List Ty} : Exp (.f32 :: Γ) .f32 :=
-  .rnd (.call (ps := [.f32, .u32]) "powf_log2" .hot (pwLogIR Log2.F32.Inst.W)
+  .note (.rem "log2(x) by the binary64 kernel of log2f, rounded to binary32.") <|
+  .rnd (.call (ps := [.f32, .u32]) (params := ["x", "ux"]) "powf_log2" .hot
+    (pwLogIR Log2.F32.Inst.W)
     (.tcons (v# 0) (.tcons (.bits (v# 0)) .tnil)))
 
 theorem lgN9_ok : PzOK (fun {Δ} => lgN9IR (Γ := Δ)) lgN9 := by

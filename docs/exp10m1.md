@@ -7,20 +7,37 @@ On an Apple M4, `|x| ≤ π/2`, measured as in [timings.md](timings.md), latency
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
 | CORE-MATH `exp10m1` | 77.5 / 30.1 | 77.6 / 30.2 | 77.5 / 30.2 | 77.5 / 30.1 |
-| `mathri_exp10m1_cr` | 68.2 / 14.6<br>(81.8 / 17.1) | 197 / 194<br>(209 / 209) | 195 / 195<br>(210 / 211) | 200 / 196<br>(211 / 211) |
-| `mathri_exp10m1_cr_x2` | 78.9 / 18.4<br>(87.9 / 20.5) | 206 / 105<br>(220 / 112) | 208 / 106<br>(219 / 112) | 210 / 104<br>(223 / 112) |
-| `mathri_exp10m1_cr_x4` | 125 / 16.2<br>(143 / 19.4) | 286 / 68.9<br>(317 / 76.3) | 286 / 69.1<br>(318 / 76.5) | 298 / 71.7<br>(330 / 78.9) |
-| `mathri_exp10m1_cr_x8` | 158 / 16.0<br>(173 / 17.9) | 390 / 48.3<br>(416 / 51.2) | 393 / 47.9<br>(416 / 51.9) | 402 / 49.1<br>(428 / 52.5) |
+| `mathri_exp10m1_cr` | 67.6 / 13.5<br>(81.3 / 16.7) | 204 / 202<br>(221 / 217) | 202 / 201<br>(222 / 218) | 206 / 202<br>(224 / 218) |
+| `mathri_exp10m1_cr_x2` | 78.0 / 18.1<br>(88.6 / 20.1) | 206 / 104<br>(221 / 112) | 206 / 104<br>(220 / 112) | 208 / 104<br>(223 / 112) |
+| `mathri_exp10m1_cr_x4` | 109 / 15.3<br>(122 / 17.9) | 289 / 69.2<br>(303 / 72.6) | 290 / 69.3<br>(304 / 72.8) | 299 / 71.8<br>(311 / 75.0) |
+| `mathri_exp10m1_cr_x8` | 155 / 15.2<br>(165 / 17.2) | 408 / 50.2<br>(416 / 50.7) | 410 / 50.0<br>(417 / 50.9) | 422 / 51.2<br>(429 / 52.3) |
 | `mathri_exp10m1_p0` | 48.2 / 11.1<br>(61.4 / 12.3) | 133 / 136<br>(147 / 148) | 133 / 136<br>(147 / 148) | 133 / 136<br>(147 / 148) |
 | `mathri_exp10m1_p0_x2` | 60.5 / 10.2<br>(71.6 / 12.3) | 148 / 74.1<br>(159 / 80.4) | 148 / 74.2<br>(158 / 80.4) | 149 / 74.0<br>(158 / 80.4) |
 | `mathri_exp10m1_p0_x4` | 86.5 / 10.2<br>(99.1 / 12.6) | 177 / 41.3<br>(190 / 46.1) | 176 / 41.4<br>(190 / 45.5) | 177 / 41.2<br>(191 / 45.5) |
 | `mathri_exp10m1_p0_x8` | 114 / 10.1<br>(127 / 11.8) | 212 / 24.9<br>(227 / 26.8) | 213 / 25.0<br>(227 / 26.9) | 212 / 25.1<br>(226 / 26.8) |
-| `mathri_exp10m1_in` | 93.2 / 27.2<br>(108 / 29.6) | 170 / 170<br>(186 / 186) | 171 / 171<br>(186 / 186) | 170 / 170<br>(186 / 186) |
-| `mathri_exp10m1_in_x2` | 116 / 31.6<br>(126 / 34.6) | 205 / 104<br>(217 / 111) | 207 / 106<br>(217 / 111) | 206 / 105<br>(217 / 111) |
-| `mathri_exp10m1_in_x4` | 176 / 31.6<br>(200 / 36.0) | 264 / 66.3<br>(287 / 71.1) | 264 / 66.3<br>(286 / 71.0) | 264 / 66.3<br>(286 / 71.1) |
-| `mathri_exp10m1_in_x8` | 270 / 30.1<br>(298 / 33.6) | 369 / 45.7<br>(393 / 49.1) | 369 / 45.7<br>(393 / 49.1) | 368 / 45.7<br>(393 / 49.2) |
+| `mathri_exp10m1_in` | 98.0 / 26.8<br>(114 / 29.5) | 176 / 176<br>(192 / 192) | 176 / 176<br>(193 / 192) | 176 / 176<br>(193 / 192) |
+| `mathri_exp10m1_in_x2` | 113 / 30.7<br>(126 / 34.2) | 204 / 104<br>(218 / 111) | 204 / 104<br>(218 / 111) | 204 / 104<br>(218 / 111) |
+| `mathri_exp10m1_in_x4` | 178 / 31.2<br>(189 / 34.8) | 269 / 66.8<br>(280 / 69.8) | 269 / 66.8<br>(280 / 69.7) | 269 / 66.8<br>(279 / 69.6) |
+| `mathri_exp10m1_in_x8` | 279 / 30.6<br>(296 / 33.3) | 383 / 47.2<br>(400 / 50.0) | 383 / 47.2<br>(399 / 49.8) | 383 / 47.2<br>(400 / 50.0) |
 
 On `|x| ≤ 0.003` (the polynomial path only), an earlier standalone harness gave `mathri_exp10m1_p0` 47.7 / 6.7 cycles, `_x8` 5.5 per element, with FMA or without.
+
+Every cell of a Mathri program, with FMA and without, in round-to-nearest and in the directed modes (which `cr` takes from `in`), was measured on the programs before the [fast paths](#the-fast-paths) below: to be measured again.
+
+## The fast paths
+
+Each program begins with one short kernel in plain binary64 (`Mathri/Exp10m1/F64/Ker.lean`, `Quick.lean`), and ends as `expm1`'s: [expm1.md](expm1.md#the-fast-paths), with the ranges and the widths of the tests. With FMA the kernel is
+
+    k, r                                   exp10's reduction by log10 2/512, |r| ≤ 2^-11.73
+    t, lam                                 2^(k/512) = t·(1 + lam), t with 42 bits
+    P = fma(r², fma(r, D4, D3), fma(r, D2, D1))
+    q = fma(r, P, fma(lam, r·D1, lam))     t + t·q within 4.82·2^-63·t of 10^x (ker10_ok)
+
+Without FMA the reduction is the FMA-free one of `exp10`'s `pN` tiers, and `y = r·RN(log 10)` goes to the polynomial of `e^y - 1` that the three functions share ([expm1.md](expm1.md#the-fast-paths); `NoFma/`): `t + t·q` within `4.13·2^-63·t` of `10^x` (`kerN10_ok`).
+
+The sections below describe the slow paths, whole programs that run where a test fails and outside the range. The slow path of `cr` is the program of [Correct rounding](#correct-rounding).
+
+`mathri_exp10m1_p9` (`P9/`) takes one step of the reduction and drops `lam` (`q = r·P`): within 2<sup>9</sup> ulp on `2^-54 ≤ |x| < 270` (`ker910_ok`), 226 ulp at most in 48 million inputs, with `mathri_exp10m1_p0` as its slow path. Without FMA it reduces in two steps, has the polynomial in `y` and runs on `2^-54 ≤ |x| < 192` (`ker9N10_ok`), 226 ulp at most in 16 million inputs. It serves `p9` and every weaker accuracy; [`p8`](#the-pn-tier) is a program of its own.
 
 ## Programs
 
@@ -50,7 +67,7 @@ The tiny path keeps `x·log 10` exact in its leading part:
 
 ## The pN tier
 
-`mathri_exp10m1_p8` (within 2<sup>8</sup> ulp, no axiom; `Mathri.Exp10m1.F64.P8.Gen`, `certified` and `noFma`) reuses two whole programs with `expm1`'s generic shape ([expm1.md](expm1.md#the-pn-tiers); `e10m1PnFn`, `Mathri/Exp10m1/F64/PnFn.lean`):
+The public `p8`, with FMA and without; `p9` and the weaker accuracies run [`mathri_exp10m1_p9`](#the-fast-paths). `mathri_exp10m1_p8` (within 2<sup>8</sup> ulp, no axiom; `Mathri.Exp10m1.F64.P8.Gen`, `certified` and `noFma`) reuses two whole programs with `expm1`'s generic shape ([expm1.md](expm1.md#the-pn-tiers); `e10m1PnFn`, `Mathri/Exp10m1/F64/PnFn.lean`):
 
     |x| < 2^-7          mathri_exp10m1_p0(x)
     otherwise           mathri_exp10_p1(x) - 1

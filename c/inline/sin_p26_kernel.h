@@ -4,18 +4,23 @@
 #include "../internal.h"
 
 #if MATHRI_FMA
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_sin_p26_kernel(uint32_t p0, double p1, double p2) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_sin_p26_kernel(uint32_t i, double rh, double rl) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[1] MATHRI_POOL_ALIGN(1 * sizeof(double)) = {-0x1.5555555555555p-3};
   const double *k_f64 = k_f64_tab;
   MATHRI_OPAQUE(k_f64);
   const double kd0 = k_f64[0];
-  const uint32_t v0 = p0 << 2;
-  const double v1 = mathri_double(mathri_tab_3c8af90d[v0 & 0x3ff]);
-  const double v2 = mathri_double(mathri_tab_3c8af90d[(v0 + 2) & 0x3ff]);
-  const double v3 = p1 + p2;
-  const double v4 = v3 * v3;
-  return mathri_fma(v1, mathri_fma(v4, -0x1p-1, 0x1p0), v2 * mathri_fma(v3 * v4, kd0, v3));
+  // S = sin(i*pi/128) and C = cos(i*pi/128), their high words, from the table entry i mod
+  // 256 of four words.
+  const uint32_t idx = i << 2;
+  const double sh = mathri_double(mathri_tab_sin_sincos[idx & 0x3ff]);
+  const double ch = mathri_double(mathri_tab_sin_sincos[(idx + 2) & 0x3ff]);
+
+  // The reduced argument in one word.
+  const double q = rh + rl;
+  const double z = q * q;
+  // sin = sh*(1 - q^2/2) + ch*(q - q^3/6), within 2^26 ulps.
+  return mathri_fma(sh, mathri_fma(z, -0x1p-1, 0x1p0), ch * mathri_fma(q * z, kd0, q));
 }
 #endif
 

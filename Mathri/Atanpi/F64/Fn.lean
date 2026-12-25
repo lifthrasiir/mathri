@@ -70,20 +70,24 @@ variable {Γ : List Ty}
 /-- `ap64Mul` on the kernel's pair. -/
 def ap64MulIR (fm : Bool) (k : Exp Γ (.tup [.f64, .f64])) : Exp Γ (.tup [.f64, .f64]) :=
   -- [L, H, …], then [e, p, L, H, …]
-  .unpack k (.unpack (a64ProdFIR fm (v# 1) (.f64 wIPh))
+  .unpack (names := ["h", "l"]) k (.unpack (names := ["p", "e"])
+    (.note (.rem "(h + l)/pi as p + s: p + e = h*IPh exactly, s = e + l*IPh + h*IPl.")
+      (a64ProdFIR fm (v# 1) (.f64 wIPh)))
     (.tcons (v# 1) (.tcons (.add64 (v# 0) (.add64 (.mul64 (v# 2) (.f64 wIPh))
       (.mul64 (v# 3) (.f64 wIPl)))) .tnil)))
 
 /-- `ap64Comb` on a pair. -/
 def ap64CombIR (ch cl : Nat) (k : Exp Γ (.tup [.f64, .f64])) : Exp Γ (.tup [.f64, .f64]) :=
   -- [L, H, …], then [u, L, H, …]
-  .unpack k (.let_ (.sub64 (.f64 ch) (v# 1))
+  .unpack (names := ["h", "l"]) k (.let_ "u" (.note (.rem "(Ch + Cl) - (h + l) as u + f.")
+      (.sub64 (.f64 ch) (v# 1)))
     (.tcons (v# 0) (.tcons (.add64 (.sub64 (.sub64 (.f64 ch) (v# 0)) (v# 2))
       (.sub64 (.f64 cl) (v# 1))) .tnil)))
 
 /-- `ap64K` on `[a, …]`. -/
 def ap64KIR (fm : Bool) (W : A64Words) : Exp (.f64 :: Γ) .f64 :=
-  .ite (.ult (.bits64 (v# 0)) (.word 0x3ff0000000000001#64))
+  .ite (.note (.rem "atan(a) from the kernel for a <= 1, else pi/2 - atan(1/a); then times 1/pi.")
+      (.ult (.bits64 (v# 0)) (.word 0x3ff0000000000001#64)))
     (a64SumIR (ap64MulIR fm (a64KerIR W (v# 0) (.f64 wZero64))))
     -- [ql, qh, a, …]
     (.unpack (a64DivSIR fm (.f64 wOne64) (.f64 wZero64) (v# 0))
@@ -94,12 +98,14 @@ end
 /-- The program. -/
 def atp64IR (fm : Bool) (W : A64Words) : Exp [.f64] .f64 :=
   -- [ux, x], then [ax, ux, x]
-  .let_ (.bits64 (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  .let_ "ux" (.note (.rem "atanpi(x) = atan(x)/pi. |x| >= 2^54 and infinities give +-1/2.")
+      (.bits64 (v# 0)))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.ult (v# 0) (.word 0x7ff0000000000001#64))
     (.ite (.ult (v# 0) (.word 0x4350000000000000#64))
-      (.ite (.ult (v# 0) (.word 0x3e30000000000000#64)) (.div64 (v# 2) (.f64 wPIh))
-        (a64SgnIR (.let_ (.ofBits64 (v# 0)) (ap64KIR fm W)) (v# 1)))
+      (.ite (.note (.rem "|x| < 2^-28: x/pi.")
+          (.ult (v# 0) (.word 0x3e30000000000000#64))) (.div64 (v# 2) (.f64 wPIh))
+        (a64SgnIR (.let_ "a" (.ofBits64 (v# 0)) (ap64KIR fm W)) (v# 1)))
       (a64SgnIR (.f64 wHalf64) (v# 1)))
     (.ofBits64 (.word 0x7ff8000000000000#64))))
 
@@ -119,14 +125,14 @@ local macro "iteF " h:term : tactic =>
 private theorem ap64MulIR_eval (fm : Bool) (k : Exp Γ (.tup [.f64, .f64])) (ρ : Env Γ)
     {H L : Binary64} (hk : k.evalP pool ρ = (H, L, ())) :
     (ap64MulIR fm k).evalP pool ρ = ((ap64Mul fm (H, L)).1, (ap64Mul fm (H, L)).2, ()) := by
-  change (Exp.unpack _ _).evalP pool (Env.pushT (k.evalP pool ρ) ρ) = _
+  change (Exp.unpack _ _ _).evalP pool (Env.pushT (k.evalP pool ρ) ρ) = _
   rw [hk]; unfold ap64Mul a64ProdF a64ProdFIR; cases fm <;> rfl
 
 private theorem ap64CombIR_eval (ch cl : Nat) (k : Exp Γ (.tup [.f64, .f64])) (ρ : Env Γ)
     {H L : Binary64} (hk : k.evalP pool ρ = (H, L, ())) :
     (ap64CombIR ch cl k).evalP pool ρ =
       ((ap64Comb ch cl (H, L)).1, (ap64Comb ch cl (H, L)).2, ()) := by
-  change (Exp.let_ _ _).evalP pool (Env.pushT (k.evalP pool ρ) ρ) = _
+  change (Exp.let_ _ _ _).evalP pool (Env.pushT (k.evalP pool ρ) ρ) = _
   rw [hk]; rfl
 
 private theorem ap64KIR_eval (fm : Bool) (W : A64Words) (a : Binary64) (ρ : Env Γ) :

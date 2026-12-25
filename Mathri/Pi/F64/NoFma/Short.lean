@@ -115,9 +115,12 @@ context `RestCtx`. -/
 def ppn1RestIR (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64) (fn : PiFn) :
     Exp RestCtx .f64 :=
   -- [rh, i, t, …]
-  .let_ (.mul64 (v# 1) (.f64 wP1)) <|
+  .note (.rem "Short reduction: t*pi/128 as the single product rh = t*P1 (P1 about pi/128)") <|
+  .note (.rem "with rl = -0, which the compiler drops; rh is within 2^-52 relative.") <|
+  .let_ "rh" (.mul64 (v# 1) (.f64 wP1)) <|
   -- [rl, rh, i, t, kf, y, a2, n2, h, a, ax, ux, x]
-  .let_ (.f64 wNZ) <|
+  .let_ "rl" (.f64 wNZ) <|
+  .note (.rem "The kernel on rh + rl, with the sign of the result applied by XOR.") <|
   .ofBits64 (.xor (.bits64 kerIR) (ppSgnIR fn (v# 11)))
 
 set_option maxRecDepth 10000 in

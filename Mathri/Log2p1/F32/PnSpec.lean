@@ -7,6 +7,7 @@ the test holds and the faithful `slow` (`log2p1f_p0`) elsewhere, which owns ever
 module
 
 public import Mathri.Log1p.F32.PnFn
+public import Mathri.Log1p.F32.PnHorn2
 public import Mathri.Log1p.F32.PnKernel
 public import Mathri.Log2p1.Spec
 import Mathri.Log1p.F32.PnCore
@@ -77,6 +78,17 @@ theorem l2p1n32Fn_spec {P : LP32Words} {ch : ℚ} {cs : List ℚ} {φ : ℚ} {N 
     funext (l1pn32Fn_run P (fun _ => rfl) name)]
   refine l2p1_32F_spec (fun x hx hlo hhi h1 => ?_) hs
   have := l1pn32Fast_spec hI hx hlo hhi h1
+  rwa [baseL_two] at this
+
+/-- **`log2p1f_pN_h2`** (`Mathri.Log1p.F32.PnHorn2`) as a program, around a faithful `f0`. -/
+theorem l2p1_32H2Fn_spec (nf : Bool) {P : LP32Words} {ch : ℚ} {cs : List ℚ} {φ : ℚ} {N : ℕ}
+    (hI : L1P32Inst true P ch cs φ N) (hE : horn2OK cs = true) {f0 : Mathri.IR.Fn1}
+    (hs : Log2p1Spec32 f0.run 0) (name : String) :
+    Log2p1Spec32 (l1p32H2Fn nf P f0.body name).run N := by
+  rw [show (l1p32H2Fn nf P f0.body name).run = l1p32F (l1p32H2Fast nf P) f0.run from
+    funext (l1p32H2Fn_run nf P (fun _ => rfl) name)]
+  refine l2p1_32F_spec (fun x hx hlo hhi h1 => ?_) hs
+  have := l1p32H2Fast_spec nf hI hE hx hlo hhi h1
   rwa [baseL_two] at this
 
 end Mathri.Log2p1

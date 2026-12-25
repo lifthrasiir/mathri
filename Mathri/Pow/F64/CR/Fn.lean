@@ -53,17 +53,21 @@ significand `Y` and top bits `E` (`paYw`, `paEw`), or, when it is `paUnd`, the e
 def pcAccBodyIR (nf : Bool) (acc : Exp [.u64, .u64, .u64] .u64) (ex : Exp [.f64, .u64] .u64) :
     Exp [.f64, .u64, .u64, .u64] .u64 :=
   -- aw: [y, ax, wy, W]
-  .let_ (.call (ps := [.u64, .u64, .u64])
+  .note (.rem "The accurate path on x's word and y's sign-exponent and significand.") <|
+  .let_ "aw" (.call (ps := [.u64, .u64, .u64]) (params := ["ye", "ym", "xw"])
     (if nf then "pow_accurate_word_nofma" else "pow_accurate_word") .dontCare acc
     (.tcons (.shr (v# 2) 52)
       (.tcons (.or (.and (v# 2) (.word 0xfffffffffffff#64)) (.word 0x10000000000000#64))
       (.tcons (v# 3) .tnil))))
   -- r: [aw, y, ax, wy, W]
-  (.let_ (.ite (.eq (v# 0) (.word wUnd))
-      (.call (ps := [.u64, .f64]) "pow_exact" .dontCare ex (.tcons (v# 2) (.tcons (v# 1) .tnil)))
+  (.note (.rem "Undecided marker: take the exact path.") <|
+  .let_ "r" (.ite (.eq (v# 0) (.word wUnd))
+      (.call (ps := [.u64, .f64]) (params := ["ax", "y"]) "pow_exact" .dontCare ex
+        (.tcons (v# 2) (.tcons (v# 1) .tnil)))
       (v# 0))
   -- [r, aw, …]
-  (.ite (.ult (.word 0x7fefffffffffffff#64) (v# 0))
+  (.note (.rem "Raise the overflow or underflow exception that the result calls for.") <|
+  .ite (.ult (.word 0x7fefffffffffffff#64) (v# 0))
     (.flag .overflow (.f64 0x7fe0000000000000) (v# 0))
     -- underflow at or below `2^-1022`: a result of `2^-1022` may be tiny after rounding
     (.ite (.ult (v# 0) (.word 0x0010000000000001#64)) (.flag .underflow (.f64 1) (v# 0)) (v# 0))))
@@ -71,7 +75,8 @@ def pcAccBodyIR (nf : Bool) (acc : Exp [.u64, .u64, .u64] .u64) (ex : Exp [.f64,
 /-- The call of the accurate path on `W`, `wy`, `ax`, `y`. -/
 def pcAccIR (nf : Bool) (acc : Exp [.u64, .u64, .u64] .u64) (ex : Exp [.f64, .u64] .u64)
     {Γ : List Ty} (W wy ax : Exp Γ .u64) (y : Exp Γ .f64) : Exp Γ .u64 :=
-  .call (ps := [.u64, .u64, .u64, .f64]) (if nf then "pow_accurate_nofma" else "pow_accurate")
+  .call (ps := [.u64, .u64, .u64, .f64]) (params := ["xw", "wy", "ax", "y"])
+    (if nf then "pow_accurate_nofma" else "pow_accurate")
     .cold (pcAccBodyIR nf acc ex)
     (.tcons W (.tcons wy (.tcons ax (.tcons y .tnil))))
 
@@ -83,25 +88,30 @@ def pcWIR {Γ : List Ty} (x' : Exp Γ .f64) (ax : Exp Γ .u64) : Exp Γ .u64 :=
 def pcFastIR (nf : Bool) (acc : Exp [.u64, .u64, .u64] .u64) (ex : Exp [.f64, .u64] .u64) (E : E64Words) :
     Exp [.f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64, .u64] .u64 :=
   -- [th, tl, th, …], then the kernel: [sb, fl, th', th, tl, th, …]
-  .let_ (v# 1)
-  (.unpack (pdEKIR nf E)
+  .note (.rem "2^th = 2^n*(thp + fl): the exponential kernel.") <|
+  .let_ "" (v# 1)
+  (.unpack (names := ["thp", "fl", "sb"]) (pdEKIR nf E)
   -- fl': [sb, fl, th', th, tl, …]
-  (.let_ (pdMAIR nf (.add64 (v# 2) (v# 1)) (.mul64 (v# 4) (.f64 E.wC1)) (v# 1))
+  (.let_ "flp" (pdMAIR nf (.add64 (v# 2) (v# 1)) (.mul64 (v# 4) (.f64 E.wC1)) (v# 1))
   -- e = th'·E: [fl', sb, fl, th', th, …]
-  (.let_ (.mul64 (v# 3)
+  (.note (.rem "e = the error bound; lb and ub are the two ends of Ziv's test.") <|
+  .let_ "e" (.mul64 (v# 3)
       (pdMAIR nf (.ofBits64 (.and (.bits64 (v# 4)) (.word 0x7fffffffffffffff#64))) (.f64 wZ63) (.f64 wZ62)))
   -- lb: [e, fl', sb, fl, th', …]
-  (.let_ (.add64 (v# 4) (.sub64 (v# 1) (v# 0)))
+  (.let_ "lb" (.add64 (v# 4) (.sub64 (v# 1) (v# 0)))
   -- ub: [lb, e, fl', sb, fl, th', …]
-  (.let_ (.add64 (v# 5) (.add64 (v# 2) (v# 1)))
+  (.let_ "ub" (.add64 (v# 5) (.add64 (v# 2) (v# 1)))
   -- [ub, lb, e, fl', sb, fl, th', th, tl, th, ln, hn, l, h, x', a, y, ax]
-  (.ite (.eq (.bits64 (v# 1)) (.bits64 (v# 0)))
+  (.note (.rem "Both ends round alike: scale by 2^n. Else the accurate path.") <|
+  .ite (.eq (.bits64 (v# 1)) (.bits64 (v# 0)))
     (.iadd (.bits64 (v# 1)) (.shl (.shr (v# 4) 12) 52))
     (pcAccIR nf acc ex (pcWIR (v# 14) (v# 17)) (.bits64 (v# 16)) (v# 17) (v# 16))))))))
 
 /-- The core from `th`, `tl` on, context `[tl, th, ln, hn, l, h, x', a, y, ax]`. -/
 def pcBodyIR (nf : Bool) (acc : Exp [.u64, .u64, .u64] .u64) (ex : Exp [.f64, .u64] .u64) (E : E64Words) :
     Exp [.f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64, .u64] .u64 :=
+  .note (.rem "th >= 1025 overflows, th <= -1076 underflows to 0. The fast path covers") <|
+  .note (.rem "-1021 < th < 1023; the accurate path covers the rest.") <|
   .ite (.lt64 (v# 1) (.f64 w1025))
     (.ite (.lt64 (.f64 wM1076) (v# 1))
       (.ite (.lt64 (.f64 wM1021) (v# 1))
@@ -114,29 +124,34 @@ def pcBodyIR (nf : Bool) (acc : Exp [.u64, .u64, .u64] .u64) (ex : Exp [.f64, .u
 /-- The core on `|y| < 2^64`, context `[y, ax]`. -/
 def pcCoreIR (nf : Bool) (acc : Exp [.u64, .u64, .u64] .u64) (ex : Exp [.f64, .u64] .u64) (L : L64Words)
     (E : E64Words) : Exp [.f64, .u64] .u64 :=
+  .note (.rem "|y| < 2^-70: x^y rounds to 1.") <|
   .ite (.ult (.and (.shr (.bits64 (v# 0)) 52) (.word 2047#64)) (.word 953#64)) (.word 0x3ff0000000000000#64)
   -- a: [y, ax]
-  (.let_ (.ite (.ult (v# 1) (.word wMinN)) (.f64 w1076) (.f64 w1024))
+  (.note (.rem "Scale a subnormal x by 2^52; a is the exponent offset for the log2 kernel.") <|
+  .let_ "a" (.ite (.ult (v# 1) (.word wMinN)) (.f64 w1076) (.f64 w1024))
   -- x': [a, y, ax]
-  (.let_ (.ite (.ult (v# 2) (.word wMinN)) (.mul64 (.ofBits64 (v# 2)) (.f64 w2p52)) (.ofBits64 (v# 2)))
+  (.let_ "xp" (.ite (.ult (v# 2) (.word wMinN)) (.mul64 (.ofBits64 (v# 2)) (.f64 w2p52)) (.ofBits64 (v# 2)))
   -- [x', a, y, ax]
-  (.unpack (l64KerNIR nf L)
+  (.note (.rem "(h, l) is log2 x; then th + tl = y*(h + l) is the exponent of the result.") <|
+  .unpack (names := ["h", "l"]) (l64KerNIR nf L)
   -- hn: [l, h, x', a, y, ax]
-  (.let_ (.add64 (v# 1) (v# 0))
+  (.let_ "hn" (.add64 (v# 1) (v# 0))
   -- ln: [hn, l, h, x', a, y, ax]
-  (.let_ (.add64 (.sub64 (v# 2) (v# 0)) (v# 1))
+  (.let_ "ln" (.add64 (.sub64 (v# 2) (v# 0)) (v# 1))
   -- th: [ln, hn, l, h, x', a, y, ax]
-  (.let_ (.mul64 (v# 6) (v# 1))
+  (.let_ "th" (.mul64 (v# 6) (v# 1))
   -- tl: [th, ln, hn, l, h, x', a, y, ax]
-  (.let_ (.add64 (pdTPIR nf (v# 7) (v# 2) (v# 0)) (.mul64 (v# 7) (v# 1)))
+  (.let_ "tl" (.add64 (pdTPIR nf (v# 7) (v# 2) (v# 0)) (.mul64 (v# 7) (v# 1)))
   (pcBodyIR nf acc ex E))))))))
 
 /-- The whole core, context `[y, ax]`: `|y| ≥ 2^64` first, as `p0`. -/
 def pcMagWIR (nf : Bool) (acc : Exp [.u64, .u64, .u64] .u64) (ex : Exp [.f64, .u64] .u64) (L : L64Words)
     (E : E64Words) : Exp [.f64, .u64] .u64 :=
+  .note (.rem "|y| < 2^64: the core.") <|
   .ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word wBig64))
     (.and (pcCoreIR nf acc ex L E) (.word 0x7fffffffffffffff#64))
-    (.ite (.eq (v# 1) (.word 0x3ff0000000000000#64)) (.word 0x3ff0000000000000#64)
+    (.note (.rem "Huge y: x = 1 gives 1; else +inf or +0 from x vs 1 and y's sign.") <|
+    .ite (.eq (v# 1) (.word 0x3ff0000000000000#64)) (.word 0x3ff0000000000000#64)
     (.ite (.eq (.ite (.ult (v# 1) (.word 0x3ff0000000000000#64)) (.word 1#64) (.word 0#64))
         (.ite (.ult (.word 0x7fffffffffffffff#64) (.bits64 (v# 0))) (.word 1#64) (.word 0#64)))
       (.flag .overflow (.f64 0x7fe0000000000000) (.word 0x7ff0000000000000#64))
@@ -145,7 +160,8 @@ def pcMagWIR (nf : Bool) (acc : Exp [.u64, .u64, .u64] .u64) (ex : Exp [.f64, .u
 /-- The call of the core on `(ax, y)`, as the C function `name`. -/
 def pcCallIR (nf : Bool) (name : String) (acc : Exp [.u64, .u64, .u64] .u64) (ex : Exp [.f64, .u64] .u64)
     (L : L64Words) (E : E64Words) {Γ : List Ty} (ax : Exp Γ .u64) (y : Exp Γ .f64) : Exp Γ .u64 :=
-  .call (ps := [.u64, .f64]) name .hot (pcMagWIR nf acc ex L E) (.tcons ax (.tcons y .tnil))
+  .call (ps := [.u64, .f64]) (params := ["ax", "y"]) name .hot (pcMagWIR nf acc ex L E)
+    (.tcons ax (.tcons y .tnil))
 
 /-! ## The models -/
 

@@ -41,11 +41,11 @@ def tgChainDIR : List ℕ → {Γ : List Ty} → Exp (.f64 :: .bool :: .f64 :: .
   | [], _ => v# 0
   | k :: ks, _ =>
     -- f: [f, h, pos, r, x, …]
-    .let_ (tgFacDIR k) <|
+    .let_ "f" (tgFacDIR k) <|
     -- h': [h', f, h, pos, r, x, …]
-    .let_ (.mul64 (v# 1) (v# 0)) <|
+    .let_ "hp" (.mul64 (v# 1) (v# 0)) <|
     -- [h', pos, r, x, h', f, h, pos, r, x, …]
-    .let_ (v# 5) <| .let_ (v# 5) <| .let_ (v# 5) <| .let_ (v# 3) <|
+    .let_ "" (v# 5) <| .let_ "" (v# 5) <| .let_ "" (v# 5) <| .let_ "" (v# 3) <|
     tgChainDIR ks
 
 theorem tgChainDIR_evalP (pool : Nat → Binary32) :
@@ -63,19 +63,23 @@ theorem tgChainDIR_evalP (pool : Nat → Binary32) :
 /-- The middle path, context `[x]`. -/
 def tgMidDIR : Exp [.f64] .f64 :=
   -- r: [r, x]; t: [t, r, x]
-  .let_ (.sub64 (.add64 (v# 0) (.f64 wMagic)) (.f64 wMagic)) <|
-  .let_ (.sub64 (v# 1) (v# 0)) <|
+  .note (.rem "Middle path in doubles: r = round(x), t = x - r, the cell of Gamma(1 + t).") <|
+  .let_ "r" (.sub64 (.add64 (v# 0) (.f64 wMagic)) (.f64 wMagic)) <|
+  .let_ "t" (.sub64 (v# 1) (v# 0)) <|
   -- [g2, g1, t, r, x]
-  .unpack tgCellIR <|
+  .unpack (names := ["g1", "g2"]) tgCellIR <|
   -- gh: [gh, g2, g1, t, r, x]; pos: [pos, gh, g2, g1, t, r, x]
-  .let_ (.add64 (v# 1) (v# 0)) <|
-  .let_ (.expect (.lt64 (.f64 wHalf64) (v# 4)) true) <|
+  .let_ "gh" (.add64 (v# 1) (v# 0)) <|
+  .let_ "pos" (.expect (.lt64 (.f64 wHalf64) (v# 4)) true) <|
   -- h0: [h0, pos, gh, g2, g1, t, r, x]
-  .let_ (.ite (v# 0) (v# 1) (v# 4)) <|
+  .let_ "h0" (.ite (v# 0) (v# 1) (v# 4)) <|
   -- [h0, pos, r, x, h0, pos, gh, …]
-  .let_ (v# 7) <| .let_ (v# 7) <| .let_ (v# 3) <| .let_ (v# 3) <|
+  .let_ "" (v# 7) <| .let_ "" (v# 7) <| .let_ "" (v# 3) <| .let_ "" (v# 3) <|
   -- p: [p, h0, pos, r, x, h0, pos, gh, …]
-  .let_ (tgChainDIR (List.range 8)) <|
+  .note (.rem "Product of up to eight factors: from gh for r >= 1 (the result), from t for r <=") <|
+  .note (.rem "0") <|
+  .note (.rem "(then gh divided by it).") <|
+  .let_ "p" (tgChainDIR (List.range 8)) <|
   .ite (v# 2) (v# 0) (.div64 (v# 7) (v# 0))
 
 set_option maxRecDepth 100000 in

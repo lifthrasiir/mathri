@@ -42,18 +42,21 @@ def tgExpW (nf : Bool) (E : E64Words) (th tl : Binary64) : BitVec 64 :=
 
 /-- The program, context `[tl, th]`: `rootn`'s (`Mathri.Rootn.rtMagIR`) last steps. -/
 def tgExpIR (nf : Bool) (E : E64Words) : Exp [.f64, .f64] .u64 :=
+  .note (.rem "2^(th + tl) as a magnitude word: +inf from th >= 1024 + 2^-40, +0 from th <=") <|
+  .note (.rem "-1075.") <|
   .ite (.lt64 (v# 1) (.f64 w1024q))
     (.ite (.lt64 (.f64 wM1075) (v# 1))
       -- [th, tl, th], then the kernel: [sb, fl, th', th, tl, th]
-      (.let_ (v# 1)
-      (.unpack (pdEKIR nf E)
+      (.let_ "th" (v# 1)
+      (.unpack (names := ["thp", "fl", "sb"]) (pdEKIR nf E)
       -- fl': [sb, fl, th', th, tl, th]
-      (.let_ (pdMAIR nf (.add64 (v# 2) (v# 1)) (.mul64 (v# 4) (.f64 E.wC1)) (v# 1))
+      (.let_ "flp" (pdMAIR nf (.add64 (v# 2) (v# 1)) (.mul64 (v# 4) (.f64 E.wC1)) (v# 1))
       -- W: [fl', sb, fl, th', th, tl, th]
-      (.let_ (.iadd (.bits64 (.add64 (v# 3) (v# 0))) (.shl (.shr (v# 1) 12) 52))
+      (.let_ "W" (.iadd (.bits64 (.add64 (v# 3) (v# 0))) (.shl (.shr (v# 1) 12) 52))
       -- [W, fl', sb, fl, th', th, tl, th]
       (.ite (.lt64 (v# 5) (.f64 wM1020))
-        (.let_ (.mul64 (.ofBits64 (.iadd (v# 0) (.word 0x0400000000000000#64))) (.f64 wM64))
+        (.note (.rem "Subnormal result: scale the exponent up, then multiply down.") <|
+         .let_ "y" (.mul64 (.ofBits64 (.iadd (v# 0) (.word 0x0400000000000000#64))) (.f64 wM64))
           -- a result below `2^-1022` raises underflow (its operations may be exact)
           (.ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))
               (.word Mathri.Log2.wMinN))
@@ -67,7 +70,8 @@ def tgExpIR (nf : Bool) (E : E64Words) : Exp [.f64, .f64] .u64 :=
 /-- The call of `tgExpIR` on `(th, tl)`, as the C function `name`. -/
 def tgExpCall (nf : Bool) (name : String) (E : E64Words) {Γ : List Ty} (th tl : Exp Γ .f64) :
     Exp Γ .u64 :=
-  .call (ps := [.f64, .f64]) name .hot (tgExpIR nf E) (.tcons th (.tcons tl .tnil))
+  .call (ps := [.f64, .f64]) (params := ["th", "tl"]) name .hot (tgExpIR nf E)
+    (.tcons th (.tcons tl .tnil))
 
 set_option maxRecDepth 100000 in
 theorem tgExpIR_eval (nf : Bool) (E : E64Words) (th tl : Binary64) :

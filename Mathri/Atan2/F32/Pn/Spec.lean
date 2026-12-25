@@ -137,7 +137,7 @@ theorem tiny_close {Q : ℝ} (hQ0 : 0 < Q) {q : ℝ} (hq : q = Model.roundAt fmt
 
 /-! ## The general case -/
 
-private theorem div_fin32 {a b : Binary32} (ha : Fin32 a) (hb : Fin32 b) (hb0 : val b ≠ 0)
+theorem div_fin32 {a b : Binary32} (ha : Fin32 a) (hb : Fin32 b) (hb0 : val b ≠ 0)
     (hr : |val a / val b| ≤ 2 ^ (127 : ℤ)) : Fin32 (a / b) := by
   unfold Fin32 ExecFloat.Binary.isFinite
   rw [ExecFloat.Binary.toModel_hDiv]
@@ -147,7 +147,7 @@ private theorem div_fin32 {a b : Binary32} (ha : Fin32 a) (hb : Fin32 b) (hb0 : 
   · rfl
   · exact absurd (Model.toReal_eq_zero_of_isZero _ hz) hb0
 
-private theorem div_val32 {a b : Binary32} (hb : Fin32 b) (h : Fin32 (a / b)) :
+theorem div_val32 {a b : Binary32} (hb : Fin32 b) (h : Fin32 (a / b)) :
     val (a / b) = Model.roundAt fmt (val a / val b) := by
   have h' : (Model.div (ExecFloat.Binary.toModel a)
       (ExecFloat.Binary.toModel b)).isFinite = true := by

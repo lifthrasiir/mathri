@@ -35,21 +35,24 @@ private theorem round40 (M : ℕ) : roundShiftRightEven M 40 = M / 2 ^ 40 +
 /-- The binary32 output: from the 8 limbs of `N`, the word `k - 190` and a word that is `1` for a
 negative result, the word of `±RN(N/2^k)`. -/
 def gOut32 (Nl : List ℕ) (kk sg : ℕ) : Gen ℕ := do
-  let o ← gTop Nl
-  let q ← Gen.emit (.shr o.1 40)
-  let g1 ← Gen.emit (.shr o.1 39)
-  let g ← Gen.emit (.and g1 o.2.2.2)
-  let cm ← Gen.emit (.const (BitVec.ofNat 64 (2 ^ 39 - 1)))
-  let lw ← Gen.emit (.and o.1 cm)
-  let sl ← Gen.emit (.ltu o.2.2.1 lw)
-  let od ← Gen.emit (.and q o.2.2.2)
-  let t1 ← Gen.emit (.or sl od)
-  let inc ← Gen.emit (.and g t1)
-  let H ← Gen.emit (.add q inc)
-  let E ← Gen.emit (.sub o.2.1 kk)
-  let es ← Gen.emit (.shl E 23)
-  let ss ← Gen.emit (.shl sg 31)
-  let b1 ← Gen.emit (.add ss es)
+  let o ⇐ Gen.noted "Round N/2^k to binary32, nearest-even. o: the top 64 bits of N (the" <|
+          Gen.noted "lost bits jammed into the last), and the shift." (gTop Nl)
+  let q ⇐ Gen.noted "q: the 24 bits kept; inc: guard bit and (sticky bits or odd q)."
+    (Gen.emit (.shr o.1 40))
+  let g1 ⇐ Gen.emit (.shr o.1 39)
+  let g ⇐ Gen.emit (.and g1 o.2.2.2)
+  let cm ⇐ Gen.emit (.const (BitVec.ofNat 64 (2 ^ 39 - 1)))
+  let lw ⇐ Gen.emit (.and o.1 cm)
+  let sl ⇐ Gen.emit (.ltu o.2.2.1 lw)
+  let od ⇐ Gen.emit (.and q o.2.2.2)
+  let t1 ⇐ Gen.emit (.or sl od)
+  let inc ⇐ Gen.emit (.and g t1)
+  let H ⇐ Gen.emit (.add q inc)
+  let E ⇐ Gen.noted "Assemble: sign, exponent field from log2(N) - k, and H, whose leading" <|
+          Gen.noted "bit adds one to the exponent." (Gen.emit (.sub o.2.1 kk))
+  let es ⇐ Gen.emit (.shl E 23)
+  let ss ⇐ Gen.emit (.shl sg 31)
+  let b1 ⇐ Gen.emit (.add ss es)
   Gen.emit (.add b1 H)
 
 private theorem gOut32_spec (ρ₀ : Env Γ₀) {Nl : List ℕ} {kk sg N k : ℕ} {sb : Bool} (hl : Nl.length = 8)
@@ -140,14 +143,16 @@ private theorem gOut32_spec (ρ₀ : Env Γ₀) {Nl : List ℕ} {kk sg N k : ℕ
 /-- The binary32 output, from the 6 limbs of `V`, by `o32` on the limbs of `N` and the word `k - 190`:
 `N = V·2^33`, `k = 223` or `N = V·2^34`, `k = 224` by the bit 191 of `V`. -/
 def gArcOut32G (o32 : List ℕ → ℕ → Gen ℕ) (c : ℕ × ℕ × ℕ) (V : List ℕ) : Gen ℕ := do
-  let big ← Gen.emit (.shr (V.getD 5 0) 31)
-  let c31 ← Gen.emit (.const (ow 31))
-  let c30 ← Gen.emit (.const (ow 30))
-  let r ← Gen.emit (.sel big c31 c30)
-  let N ← shrWin c.1 r ([c.2.2, c.2.2] ++ V ++ [c.2.2])
-  let c33 ← Gen.emit (.const (ow 33))
-  let c34 ← Gen.emit (.const (ow 34))
-  let kk ← Gen.emit (.sel big c33 c34)
+  let big ⇐ Gen.noted "V is the angle times 2^190, below 2^192. big: it is 2 or more."
+    (Gen.emit (.shr (V.getD 5 0) 31))
+  let c31 ⇐ Gen.noted "N = V*2^33 and k = 223 if big, else N = V*2^34 and k = 224."
+    (Gen.emit (.const (ow 31)))
+  let c30 ⇐ Gen.emit (.const (ow 30))
+  let r ⇐ Gen.emit (.sel big c31 c30)
+  let N ⇐ shrWin c.1 r ([c.2.2, c.2.2] ++ V ++ [c.2.2])
+  let c33 ⇐ Gen.emit (.const (ow 33))
+  let c34 ⇐ Gen.emit (.const (ow 34))
+  let kk ⇐ Gen.emit (.sel big c33 c34)
   o32 N kk
 
 /-- The binary32 output word, from the 6 limbs of `V` and the word `sg` of the sign. -/

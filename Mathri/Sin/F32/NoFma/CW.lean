@@ -40,13 +40,17 @@ def sinCWNf (T IP SH NP1 NP2 NP3 : Binary32) (K : Binary32 → Binary32) (x : Bi
 
 /-- The program: `sinCWIR` with a product and a sum for each FMA, and the kernel without FMA. -/
 def sinCWNfIR (wT wIP wSH wP1 wP2 wP3 c : Nat) (cs : List Nat) : Exp [.f32] .f32 :=
+  .note (.rem "Tiny |x|: sin x rounds to x.") <|
   .ite (.lt (.abs (v# 0)) (.f32 wT)) (.flag .underflow (v# 0) (v# 0))
-    (.let_ (.add (.mul (v# 0) (.f32 wIP)) (.f32 wSH))
-    (.let_ (.sub (v# 0) (.f32 wSH))
-    (.let_ (.add (.mul (v# 0) (.f32 wP3))
+    (.note (.rem "\nReduction: kf = x/pi rounded to an integer; t = kf + shifter holds it.") <|
+    .let_ "t" (.add (.mul (v# 0) (.f32 wIP)) (.f32 wSH))
+    (.let_ "kf" (.sub (v# 0) (.f32 wSH))
+    (.note (.rem "r = x - kf*pi, pi split in three floats (Cody-Waite); kf*part is exact.") <|
+    .let_ "r" (.add (.mul (v# 0) (.f32 wP3))
               (.add (.mul (v# 0) (.f32 wP2))
                 (.add (.mul (v# 0) (.f32 wP1)) (v# 2))))
-    (.let_ (oddPolyMIR c cs)
+    (.note (.rem "\nsin x = (-1)^kf * sin r: flip the sign by the low bit of t.") <|
+    .let_ "y" (oddPolyMIR c cs)
       (.ofBits (.xor (.bits (v# 0)) (.shl (.bits (v# 3)) 31)))))))
 
 theorem sinCWNfIR_eval (pool : Nat → Binary32) (wT wIP wSH wP1 wP2 wP3 c : Nat) (cs : List Nat)

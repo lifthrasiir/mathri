@@ -3,8 +3,24 @@ MathriIR: the fixed, small program language whose programs are proved in Lean an
 
 A program is a typed de Bruijn term. Its meaning (`Exp.eval`) is given by FloatLib's executable
 IEEE 754 operations on `Binary32` and by `BitVec 32` for words, and `Mathri.Emit.C` prints the
-same term as C99. The node set is meant to stay fixed: adding a function, a polynomial or a table
-adds programs, not nodes, so the trusted printer does not grow with the library.
+same term as C99.
+
+Every program depends on this file, so a change of `Exp` rebuilds everything. It has two nodes that
+grow without one:
+
+* `prim p args`: an operation given by its meaning (`Prim.sem`) and the C function that computes it
+  (`Prim.name`). A new operation is a new `Prim` in a module of its own (`Mathri.IR.Prims`).
+* `note n e`: `e`, with a remark (`Note`), which means nothing: a comment in the C (`Note.rem`), or a
+  hint to the printer, by key.
+
+An operation the C should perform in a particular way is a `Prim`, never a pattern the printer
+recognizes: the printer writes each node as the C of its row below. `Mathri.Emit.Lower` rewrites
+patterns to such nodes before printing, and is proved to keep the meaning.
+
+Bindings, tables and parameters carry names (`let_`, `unpack`, `call`, `table`), for the C only. A
+name taken already in the C function gets a suffix `_1`, `_2`, …; `""` leaves the choice to the
+printer. A table's name is that of its contents in the whole library: `mathri-emit` refuses one name
+for two contents, and two names for the same contents.
 
 What the printer must keep in step with `eval` (the C side of each node):
 
@@ -15,7 +31,7 @@ What the printer must keep in step with `eval` (the C side of each node):
 | `div`     | IEEE 754 division, nearest-even      | `/` on `float`                                    |
 | `fma`     | IEEE 754 fusedMultiplyAdd            | hardware FMA builtin (gated, see `Emit.C`)        |
 | `neg`     | IEEE 754 negate (sign flip)          | unary `-`                                         |
-| `abs`     | IEEE 754 abs (sign clear)            | sign bit cleared through a union                  |
+| `abs`     | IEEE 754 abs (sign clear)            | `mathri_fabsf(a)`                                 |
 | `bits`    | the binary32 word                    | union read as `uint32_t`                          |
 | `ofBits`  | the word read as binary32            | union read as `float`                             |
 | `word w`  | the constant `w : BitVec n`          | an unsigned literal                               |
@@ -49,6 +65,8 @@ What the printer must keep in step with `eval` (the C side of each node):
 | `sqrt64`  | IEEE 754 binary64 squareRoot, nearest-even | the same on `double`                        |
 | `opq64`   | its argument                         | the argument through an empty `asm` (scalar C), so that the compiler does not pack independent scalar lines into vectors |
 | `flag k a e` | `e`                                | a statement raising the exception flag `k` by an operation on `a` (scalar C; see `Flag`), then `e` |
+| `prim p args` | `p.sem` of the arguments         | `mathri_<p.name>(args…, p.imms…)` (`c/prelude.h`), whose meaning must be `p.sem` |
+| `note n e` | `e`                                 | `e`, printed as `n` asks                          |
 | `tnil`, `tcons` | a tuple                        | its components, kept as separate values           |
 | `unpack`  | binding a tuple's components         | a `const` local per component                     |
 | `call`    | the body on the arguments            | a `static` function (a `struct` for a tuple result), printed once, with its inlining hint |
@@ -199,6 +217,28 @@ inductive Inline where
   | dontCare
   deriving Repr, DecidableEq
 
+/-- An operation outside `Exp`: `sem` is its meaning, on the tuple of its arguments, and the C
+function `mathri_<name>`, called on the arguments and the constants `imms`, must compute it (the SPMD
+versions call `mv_<name>_xL`). `sem` is of the arguments alone: an operation that rounds or that
+needs hardware FMA is a node of `Exp`. `cheap` says that it costs no more than an operation or two on
+registers: a choice may then compute it and not use it. -/
+structure Prim (ps : List Ty) (t : Ty) where
+  name : String
+  imms : List Nat := []
+  cheap : Bool := false
+  sem : Ty.denoteL ps → t.denote
+
+/-- A remark without a meaning. The printer refuses a key it does not know. -/
+structure Note where
+  key : String
+  vals : List Nat := []
+  text : String := ""
+  deriving Repr, DecidableEq
+
+/-- A comment: the C has it above the statement that computes the expression. An empty line of `s` is an
+empty line of the C, outside any comment, to set sections apart. -/
+def Note.rem (s : String) : Note := { key := "rem", text := s }
+
 /-- Expressions of type `t` in context `Γ`. -/
 inductive Exp : List Ty → Ty → Type where
   | var {Γ : List Ty} {t : Ty} : Var Γ t → Exp Γ t
@@ -242,15 +282,17 @@ inductive Exp : List Ty → Ty → Type where
   | expect {Γ : List Ty} (c : Exp Γ .bool) (v : Bool) : Exp Γ .bool
   | zext {Γ : List Ty} (a : Exp Γ .u32) : Exp Γ .u64
   | trunc {Γ : List Ty} (a : Exp Γ .u64) : Exp Γ .u32
-  /-- A constant table, indexed modulo its length (the printer requires a power of two). -/
-  | table {Γ : List Ty} {n : Nat} (ws : List (BitVec n)) (i : Exp Γ .u32) : Exp Γ (.bv n)
+  /-- The constant table `name`, indexed modulo its length (the printer requires a power of two). Its
+  C name is `mathri_tab_<name>`; one name is one content in the whole library, and the reverse. -/
+  | table {Γ : List Ty} {n : Nat} (name : String) (ws : List (BitVec n)) (i : Exp Γ .u32) : Exp Γ (.bv n)
   /-- The word as a signed 64-bit integer, rounded to binary32. -/
   | cvt {Γ : List Ty} (a : Exp Γ .u64) : Exp Γ .f32
   | lt {Γ : List Ty} (a b : Exp Γ .f32) : Exp Γ .bool
   /-- `a < b` in binary64: false if either is a NaN. -/
   | lt64 {Γ : List Ty} (a b : Exp Γ .f64) : Exp Γ .bool
   | ite {Γ : List Ty} {t : Ty} (c : Exp Γ .bool) (a b : Exp Γ t) : Exp Γ t
-  | let_ {Γ : List Ty} {s t : Ty} (e : Exp Γ s) (body : Exp (s :: Γ) t) : Exp Γ t
+  /-- Bind `e` to the variable 0 of `body`, called `name` in the C. -/
+  | let_ {Γ : List Ty} {s t : Ty} (name : String) (e : Exp Γ s) (body : Exp (s :: Γ) t) : Exp Γ t
   /-- A binary64 constant, given by its interchange word. -/
   | f64 {Γ : List Ty} (word : Nat) : Exp Γ .f64
   | add64 {Γ : List Ty} (a b : Exp Γ .f64) : Exp Γ .f64
@@ -284,14 +326,20 @@ inductive Exp : List Ty → Ty → Type where
   /-- A tuple from its first component and the rest. -/
   | tcons {Γ : List Ty} {t : Ty} {ts : List Ty} (a : Exp Γ t) (b : Exp Γ (.tup ts)) :
       Exp Γ (.tup (t :: ts))
-  /-- Bind every component of a tuple, as consecutive `let_`s would: the last is `v# 0`. -/
+  /-- Bind every component of a tuple, as consecutive `let_`s would: the last is `v# 0`. `names`: the
+  C's names of the components, first to last. -/
   | unpack {Γ : List Ty} {ts : List Ty} {t : Ty} (e : Exp Γ (.tup ts))
-      (body : Exp (ts.reverseAux Γ) t) : Exp Γ t
+      (body : Exp (ts.reverseAux Γ) t) (names : List String := []) : Exp Γ t
   /-- A function `name` with parameters `ps` (bound as by `unpack`), applied to the tuple `args`.
-  It means its body on the arguments: the printer prints the body once, as a C function. -/
+  It means its body on the arguments: the printer prints the body once, as a C function, whose
+  parameters are called `params`, first to last. -/
   | call {Γ : List Ty} {ps : List Ty} {t : Ty} (name : String) (hint : Inline)
       (body : Exp (ps.reverseAux []) t)
-      (args : Exp Γ (.tup ps)) : Exp Γ t
+      (args : Exp Γ (.tup ps)) (params : List String := []) : Exp Γ t
+  /-- The operation `p` on the tuple `args`. -/
+  | prim {Γ : List Ty} {ps : List Ty} {t : Ty} (p : Prim ps t) (args : Exp Γ (.tup ps)) : Exp Γ t
+  /-- `e` itself, with a remark for the printer. -/
+  | note {Γ : List Ty} {t : Ty} (n : Note) (e : Exp Γ t) : Exp Γ t
   /-- Failure: the program cannot decide its result. The run stops (`failsP`), reporting the
   arguments `args`, which are meant to be the arguments of the public function (binary32 or
   binary64); its value here is `Ty.dflt`. -/
@@ -314,12 +362,12 @@ def Exp.hasFma {Γ : List Ty} {t : Ty} : Exp Γ t → Bool
   | .var _ | .f32 _ | .word _ | .f64 _ | .tnil | .bconst _ | .isRn => false
   | .add a b | .sub a b | .mul a b | .div a b | .xor a b | .and a b | .or a b | .iadd a b | .isub a b
   | .imul a b | .umulhi a b | .shlv a b | .shrv a b | .ult a b | .eq a b | .lt a b | .lt64 a b
-  | .add64 a b | .sub64 a b | .mul64 a b | .div64 a b | .tcons a b | .let_ a b | .unpack a b
-  | .call _ _ a b | .flag _ a b => a.hasFma || b.hasFma
+  | .add64 a b | .sub64 a b | .mul64 a b | .div64 a b | .tcons a b | .let_ _ a b | .unpack a b _
+  | .call _ _ a b _ | .flag _ a b => a.hasFma || b.hasFma
   | .ite c a b => c.hasFma || a.hasFma || b.hasFma
-  | .neg a | .abs a | .bits a | .ofBits a | .shl a _ | .shr a _ | .zext a | .trunc a | .table _ a
+  | .neg a | .abs a | .bits a | .ofBits a | .shl a _ | .shr a _ | .zext a | .trunc a | .table _ _ a
   | .cvt a | .ext a | .rnd a | .bits64 a | .ofBits64 a | .cvt64 a | .neg64 a | .sqrt a
-  | .sqrt64 a | .opq64 a | .expect a _ | .fail a => a.hasFma
+  | .sqrt64 a | .opq64 a | .expect a _ | .prim _ a | .note _ a | .fail a => a.hasFma
 
 /-- Whether an expression has a `fail` node, in a called function's body included. -/
 def Exp.hasFail {Γ : List Ty} {t : Ty} : Exp Γ t → Bool
@@ -327,12 +375,12 @@ def Exp.hasFail {Γ : List Ty} {t : Ty} : Exp Γ t → Bool
   | .var _ | .f32 _ | .word _ | .f64 _ | .tnil | .bconst _ | .isRn => false
   | .add a b | .sub a b | .mul a b | .div a b | .xor a b | .and a b | .or a b | .iadd a b | .isub a b
   | .imul a b | .umulhi a b | .shlv a b | .shrv a b | .ult a b | .eq a b | .lt a b | .lt64 a b
-  | .add64 a b | .sub64 a b | .mul64 a b | .div64 a b | .tcons a b | .let_ a b | .unpack a b
-  | .call _ _ a b | .flag _ a b => a.hasFail || b.hasFail
+  | .add64 a b | .sub64 a b | .mul64 a b | .div64 a b | .tcons a b | .let_ _ a b | .unpack a b _
+  | .call _ _ a b _ | .flag _ a b => a.hasFail || b.hasFail
   | .fma a b c | .fma64 a b c | .ite a b c => a.hasFail || b.hasFail || c.hasFail
-  | .neg a | .abs a | .bits a | .ofBits a | .shl a _ | .shr a _ | .zext a | .trunc a | .table _ a
+  | .neg a | .abs a | .bits a | .ofBits a | .shl a _ | .shr a _ | .zext a | .trunc a | .table _ _ a
   | .cvt a | .ext a | .rnd a | .bits64 a | .ofBits64 a | .cvt64 a | .neg64 a | .sqrt a
-  | .sqrt64 a | .opq64 a | .expect a _ => a.hasFail
+  | .sqrt64 a | .opq64 a | .expect a _ | .prim _ a | .note _ a => a.hasFail
 
 /-- An environment: one value for each type of the context. -/
 inductive Env : List Ty → Type where
@@ -382,14 +430,14 @@ def Exp.evalP (pool : Nat → Binary32) {Γ : List Ty} {t : Ty} : Exp Γ t → E
   | .expect c _, ρ => c.evalP pool ρ
   | .zext a, ρ => (a.evalP pool ρ : BitVec 32).setWidth 64
   | .trunc a, ρ => (a.evalP pool ρ : BitVec 64).setWidth 32
-  | .table ws i, ρ => ws.getD ((i.evalP pool ρ : BitVec 32).toNat % ws.length) 0
+  | .table _ ws i, ρ => ws.getD ((i.evalP pool ρ : BitVec 32).toNat % ws.length) 0
   | .cvt a, ρ => ExecFloat.Binary.ofModel
       (Formats.BinaryInterchange.ExecDType.convertFromInt Formats.BinaryInterchange.FloatFormat.binary32
         (⟨a.evalP pool ρ⟩ : FloatLib.Numerics.Representations.FixedInt 64) .nearest)
   | .lt a b, ρ => decide ((a.evalP pool ρ : Binary32) < b.evalP pool ρ)
   | .lt64 a b, ρ => decide ((a.evalP pool ρ : Binary64) < b.evalP pool ρ)
   | .ite c a b, ρ => if c.evalP pool ρ then a.evalP pool ρ else b.evalP pool ρ
-  | .let_ e body, ρ => body.evalP pool (.cons (e.evalP pool ρ) ρ)
+  | .let_ _ e body, ρ => body.evalP pool (.cons (e.evalP pool ρ) ρ)
   | .f64 w, _ => (ExecFloat.Binary.ofNatBits w : Binary64)
   | .add64 a b, ρ => (a.evalP pool ρ : Binary64) + b.evalP pool ρ
   | .sub64 a b, ρ => (a.evalP pool ρ : Binary64) - b.evalP pool ρ
@@ -417,8 +465,10 @@ def Exp.evalP (pool : Nat → Binary32) {Γ : List Ty} {t : Ty} : Exp Γ t → E
   | .flag _ _ e, ρ => e.evalP pool ρ
   | .tnil, _ => ()
   | .tcons a b, ρ => (a.evalP pool ρ, b.evalP pool ρ)
-  | .unpack e body, ρ => body.evalP pool (Env.pushT (e.evalP pool ρ) ρ)
-  | .call _ _ body args, ρ => body.evalP pool (Env.pushT (args.evalP pool ρ) .nil)
+  | .unpack e body _, ρ => body.evalP pool (Env.pushT (e.evalP pool ρ) ρ)
+  | .call _ _ body args _, ρ => body.evalP pool (Env.pushT (args.evalP pool ρ) .nil)
+  | .prim p args, ρ => p.sem (args.evalP pool ρ)
+  | .note _ e, ρ => e.evalP pool ρ
   | @Exp.fail _ _ t _, _ => t.dflt
 
 /-- Whether a run reaches a `fail` node: the arm a conditional takes, every other operand (a `let`'s
@@ -433,13 +483,14 @@ def Exp.failsP (pool : Nat → Binary32) {Γ : List Ty} {t : Ty} : Exp Γ t → 
       a.failsP pool ρ || b.failsP pool ρ
   | .fma a b c, ρ | .fma64 a b c, ρ => a.failsP pool ρ || b.failsP pool ρ || c.failsP pool ρ
   | .ite c a b, ρ => c.failsP pool ρ || (if c.evalP pool ρ then a.failsP pool ρ else b.failsP pool ρ)
-  | .let_ e body, ρ => e.failsP pool ρ || body.failsP pool (.cons (e.evalP pool ρ) ρ)
-  | .unpack e body, ρ => e.failsP pool ρ || body.failsP pool (Env.pushT (e.evalP pool ρ) ρ)
-  | .call _ _ body args, ρ =>
+  | .let_ _ e body, ρ => e.failsP pool ρ || body.failsP pool (.cons (e.evalP pool ρ) ρ)
+  | .unpack e body _, ρ => e.failsP pool ρ || body.failsP pool (Env.pushT (e.evalP pool ρ) ρ)
+  | .call _ _ body args _, ρ =>
       args.failsP pool ρ || body.failsP pool (Env.pushT (args.evalP pool ρ) .nil)
   | .neg a, ρ | .abs a, ρ | .bits a, ρ | .ofBits a, ρ | .shl a _, ρ | .shr a _, ρ | .zext a, ρ
-  | .trunc a, ρ | .table _ a, ρ | .cvt a, ρ | .ext a, ρ | .rnd a, ρ | .bits64 a, ρ | .ofBits64 a, ρ
-  | .cvt64 a, ρ | .neg64 a, ρ | .sqrt a, ρ | .sqrt64 a, ρ | .opq64 a, ρ | .expect a _, ρ =>
+  | .trunc a, ρ | .table _ _ a, ρ | .cvt a, ρ | .ext a, ρ | .rnd a, ρ | .bits64 a, ρ | .ofBits64 a, ρ
+  | .cvt64 a, ρ | .neg64 a, ρ | .sqrt a, ρ | .sqrt64 a, ρ | .opq64 a, ρ | .expect a _, ρ
+  | .prim _ a, ρ | .note _ a, ρ =>
       a.failsP pool ρ
 
 /-- An expression without a `fail` node never fails. -/
@@ -564,7 +615,7 @@ def Fn1I.run (f : Fn1I) (x : Binary32) : Binary32 × Binary32 :=
   (r.1, r.2.1)
 
 /-- Whether a run of a one-argument interval function fails. -/
-private def Fn1I.fails (f : Fn1I) (x : Binary32) : Bool :=
+def Fn1I.fails (f : Fn1I) (x : Binary32) : Bool :=
   f.body.failsP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil)
 
 /-- A function of two binary32 arguments returning a pair of binary32, `(lo, hi)`: the shape of an
@@ -580,7 +631,7 @@ def Fn2I.run (f : Fn2I) (x y : Binary32) : Binary32 × Binary32 :=
   (r.1, r.2.1)
 
 /-- Whether a run of a two-argument interval function fails. -/
-private def Fn2I.fails (f : Fn2I) (x y : Binary32) : Bool :=
+def Fn2I.fails (f : Fn2I) (x y : Binary32) : Bool :=
   f.body.failsP (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons x .nil))
 
 /-- A one-argument binary64 interval function `x ↦ (lo, hi)`: the shape of an interval version
@@ -596,7 +647,7 @@ def Fn1DI.run (f : Fn1DI) (x : Binary64) : Binary64 × Binary64 :=
   (r.1, r.2.1)
 
 /-- Whether a run of a one-argument binary64 interval function fails. -/
-private def Fn1DI.fails (f : Fn1DI) (x : Binary64) : Bool :=
+def Fn1DI.fails (f : Fn1DI) (x : Binary64) : Bool :=
   f.body.failsP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil)
 
 /-- A two-argument binary64 interval function `(x, y) ↦ (lo, hi)`. -/
@@ -611,7 +662,7 @@ def Fn2DI.run (f : Fn2DI) (x y : Binary64) : Binary64 × Binary64 :=
   (r.1, r.2.1)
 
 /-- Whether a run of a two-argument binary64 interval function fails. -/
-private def Fn2DI.fails (f : Fn2DI) (x y : Binary64) : Bool :=
+def Fn2DI.fails (f : Fn2DI) (x y : Binary64) : Bool :=
   f.body.failsP (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons x .nil))
 
 end Mathri.IR

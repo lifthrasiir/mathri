@@ -70,19 +70,24 @@ def tw2 (w : ℕ) : ℕ := tScale w (arcOut (tV2 w) (arcS w))
 
 /-- `|x| < 2^-1021`, from the word `xb` of `x`. -/
 def gT0 (xb : ℕ) : Gen ℕ := do
-  let c ← gCst
-  let m53 ← Gen.emit (.const (ow (2 ^ 53 - 1)))
-  let m ← Gen.emit (.and xb m53)
-  let lo ← Gen.emit (.and m c.1)
-  let hi ← Gen.emit (.shr m 32)
-  let Cl ← constLimbs wL128 4
-  let P ← gMulShr c [lo, hi] Cl 3 31 2
-  let ph ← Gen.emit (.shl (P.getD 1 0) 32)
-  let pw ← Gen.emit (.add (P.getD 0 0) ph)
-  let t ← Gen.emit (.add pw c.2.1)
-  let n ← Gen.emit (.shr t 1)
-  let sg ← Gen.emit (.shr xb 63)
-  let ss ← Gen.emit (.shl sg 63)
+  let c ⇐ Gen.noted "|x| < 2^-1021: the result word is |x| * log 2 on the grid of 2^-1074,"
+    (Gen.noted "rounded half up, plus sign"
+      (gCst))
+  let m53 ⇐ Gen.noted "m = the low 53 bits of x, so |x| = m * 2^-1074; P = floor(m * log 2 *"
+    (Gen.noted "2^128 / 2^127)"
+      (Gen.emit (.const (ow (2 ^ 53 - 1)))))
+  let m ⇐ Gen.emit (.and xb m53)
+  let lo ⇐ Gen.emit (.and m c.1)
+  let hi ⇐ Gen.emit (.shr m 32)
+  let Cl ⇐ constLimbs wL128 4
+  let P ⇐ gMulShr c [lo, hi] Cl 3 31 2
+  let ph ⇐ Gen.emit (.shl (P.getD 1 0) 32)
+  let pw ⇐ Gen.emit (.add (P.getD 0 0) ph)
+  let t ⇐ Gen.noted "Round half up and put the sign back"
+    (Gen.emit (.add pw c.2.1))
+  let n ⇐ Gen.emit (.shr t 1)
+  let sg ⇐ Gen.emit (.shr xb 63)
+  let ss ⇐ Gen.emit (.shl sg 63)
   Gen.emit (.add n ss)
 
 theorem tw0_lt (w : ℕ) : tw0 w < 2 ^ 64 := by
@@ -161,9 +166,10 @@ theorem gT0_spec (ρ₀ : Env Γ₀) {xb w : ℕ} (hw : w < 2 ^ 64) :
 
 /-- `o - (1023 - E)·2^52`, from the words `o` and `E`. -/
 def gScale (c : ℕ × ℕ × ℕ) (o E : ℕ) : Gen ℕ := do
-  let k ← Gen.emit (.const (ow 1023))
-  let kk ← gSubW c k E
-  let ks ← Gen.emit (.shl kk 52)
+  let k ⇐ Gen.noted "Scale the word o by 2^-(1023 - E) through its exponent field"
+    (Gen.emit (.const (ow 1023)))
+  let kk ⇐ gSubW c k E
+  let ks ⇐ Gen.emit (.shl kk 52)
   Gen.emit (.sub o ks)
 
 theorem gScale_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {o E : ℕ} {O Ev : ℕ} (hO : O < 2 ^ 64)
@@ -185,7 +191,7 @@ theorem gScale_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {o E : ℕ} {O E
 
 /-- `V0`, from the limbs of `M`. -/
 def gV0 (c : ℕ × ℕ × ℕ) (M : List ℕ) : Gen (List ℕ) := do
-  let Cl ← constLimbs wL192T 6
+  let Cl ⇐ constLimbs wL192T 6
   gMulShr c M Cl 1 22 6
 
 theorem tV0_lt (w : ℕ) : tV0 w < 2 ^ 191 := by
@@ -210,10 +216,13 @@ theorem gV0_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {M : List ℕ} {w :
 
 /-- `2^-1021 ≤ |x| < 2^-128`, from the word `xb` of `x`. -/
 def gT1 (xb : ℕ) : Gen ℕ := do
-  let c ← gCst
-  let d ← gDec c xb
-  let V ← gV0 c d.2.2.2.1
-  let o ← gArcOut c V d.2.2.2.2
+  let c ⇐ Gen.noted "2^-1021 <= |x| < 2^-128: the x^2 term is negligible; V0 = M * log 2 (2^190"
+    (Gen.noted "scale),"
+      (gCst))
+  let d ⇐ gDec c xb
+  let V ⇐ gV0 c d.2.2.2.1
+  let o ⇐ Gen.noted "Convert V0 to binary64, then scale by 2^-(1023 - e), e the exponent of x"
+    (gArcOut c V d.2.2.2.2)
   gScale c o d.2.1
 
 /-- What the scaled outputs need: `V` in `atan`'s output range, the result's exponent above
@@ -242,35 +251,45 @@ theorem gT1_spec (ρ₀ : Env Γ₀) {xb w : ℕ} (hok : TOutOK w (tV0 w)) :
 
 /-- `V0`, `T1` and `T2`, from the word `xb` of `x`; then `E` and the sign. -/
 def gT2Parts (c : ℕ × ℕ × ℕ) (xb : ℕ) : Gen (List ℕ × List ℕ × List ℕ × ℕ × ℕ) := do
-  let d ← gDec c xb
-  let V0 ← gV0 c d.2.2.2.1
-  let U ← gMulShr c V0 V0 6 0 6
-  let c895 ← Gen.emit (.const (ow 895))
-  let S ← gSubW c d.2.1 c895
-  let P ← gPow2 c S 3
-  let T1 ← gMulShr c U P 3 31 6
-  let R ← gMulShr c V0 P 4 0 6
-  let Q ← gMulShr c T1 R 5 30 6
-  let K3 ← constLimbs (2 ^ 64 / 3) 2
-  let T2 ← gMulShr c Q K3 2 0 6
+  let d ⇐ Gen.noted "V0 = y * 2^(1023 - e) * 2^190 with y = |x| * log 2; T1, T2: the y^2 and"
+    (Gen.noted "y^3 terms"
+      (gDec c xb))
+  let V0 ⇐ gV0 c d.2.2.2.1
+  let U ⇐ Gen.noted "\nT1 ~ V0^2 * 2^(e - 1023) / 2, the y^2/2 term (scale 2^190), from U ="
+    (Gen.noted "V0^2 / 2^192"
+      (gMulShr c V0 V0 6 0 6))
+  let c895 ⇐ Gen.emit (.const (ow 895))
+  let S ⇐ gSubW c d.2.1 c895
+  let P ⇐ gPow2 c S 3
+  let T1 ⇐ gMulShr c U P 3 31 6
+  let R ⇐ Gen.noted "\nT2 ~ T1 * y / 3, the y^3/6 term, with K3 = floor(2^64 / 3) for the"
+    (Gen.noted "division by 3"
+      (gMulShr c V0 P 4 0 6))
+  let Q ⇐ gMulShr c T1 R 5 30 6
+  let K3 ⇐ constLimbs (2 ^ 64 / 3) 2
+  let T2 ⇐ gMulShr c Q K3 2 0 6
   return (V0, T1, T2, d.2.1, d.2.2.2.2)
 
 /-- `2^-128 ≤ |x| < 2^-53`, `x > 0`. -/
 def gT2P (xb : ℕ) : Gen ℕ := do
-  let c ← gCst
-  let o ← gT2Parts c xb
-  let A1 ← gAdd c o.1 o.2.1
-  let A2 ← gAdd c (A1.take 6) o.2.2.1
-  let r ← gArcOut c (A2.take 6) c.2.2
+  let c ⇐ Gen.noted "2^-128 <= |x| < 2^-53, x > 0: V = V0 + T1 + T2 ~ (2^x - 1) * 2^(1023 - e)"
+    (Gen.noted "* 2^190"
+      (gCst))
+  let o ⇐ gT2Parts c xb
+  let A1 ⇐ gAdd c o.1 o.2.1
+  let A2 ⇐ gAdd c (A1.take 6) o.2.2.1
+  let r ⇐ gArcOut c (A2.take 6) c.2.2
   gScale c r o.2.2.2.1
 
 /-- `2^-128 ≤ |x| < 2^-53`, `x < 0`. -/
 def gT2N (xb : ℕ) : Gen ℕ := do
-  let c ← gCst
-  let o ← gT2Parts c xb
-  let A1 ← gAdd c o.1 o.2.2.1
-  let V ← gSubSat c (A1.take 6) o.2.1
-  let r ← gArcOut c V c.2.1
+  let c ⇐ Gen.noted "2^-128 <= |x| < 2^-53, x < 0: V = V0 - T1 + T2 ~ (1 - 2^x) * 2^(1023 - e)"
+    (Gen.noted "* 2^190"
+      (gCst))
+  let o ⇐ gT2Parts c xb
+  let A1 ⇐ gAdd c o.1 o.2.2.1
+  let V ⇐ gSubSat c (A1.take 6) o.2.1
+  let r ⇐ gArcOut c V c.2.1
   gScale c r o.2.2.2.1
 
 theorem tT1_lt {w : ℕ} (hE : arcE w < 970) : tT1 w < 2 ^ 138 := by

@@ -42,12 +42,16 @@ noncomputable def ahL (P : LFWords) (w w2 l0 : Binary64) : Binary64 :=
         (ExecFloat.Binary.fma w (d64 (ahWord 5 P.p3)) (d64 (ahWord 4 P.p2))))
       (ExecFloat.Binary.fma w (d64 (ahWord 3 P.p1)) (d64 (ahWord 2 P.p0)))) l0
 
+/-- The width `e` of the test. -/
+def ahE (P : LFWords) (w2 h : Binary64) : Binary64 :=
+  ExecFloat.Binary.fma w2 (d64 (ahWord 2 P.cE)) (lfAbs h * d64 wP70)
+
 /-- `h + l`, and the test: a word that is `0` when both ends round alike. -/
 noncomputable def ahOut (P : LFWords) (w s a : Binary64) : Binary64 × BitVec 64 :=
   let h := s + w
   let w2 := w * w
   let l := ahL P w w2 (((s - h) + w) + a)
-  let e := ExecFloat.Binary.fma w2 (d64 (ahWord 2 P.cE)) (lfAbs h * d64 wP70)
+  let e := ahE P w2 h
   (h + l, BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (h + (l - e))) ^^^
     BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (h + (l + e))))
 
@@ -176,20 +180,18 @@ theorem ahL_quint {P : LFWords} {G : ℝ → ℝ} {κ B φ cE p0 p1 p2 p3 p4 p5 
   obtain ⟨hqQ, hq, -⟩ := lf_quint hB0 hB1 hv' b0 b1 b2 b3 b4 b5 rw2 r1 r2 r3 r4 r5
   exact ⟨_, g5, hqQ, hq, rfl⟩
 
-/-- **The end of the fast path**: where the test passes, `h + l` is `RN(Y)`. -/
-theorem ahOut_spec {P : LFWords} {G : ℝ → ℝ} {κ B φ cE p0 p1 p2 p3 p4 p5 : ℚ}
+/-- **The end of the fast path** without its test. -/
+theorem ahOut_near {P : LFWords} {G : ℝ → ℝ} {κ B φ cE p0 p1 p2 p3 p4 p5 : ℚ}
     (hP : LFPoly P G κ B φ cE p0 p1 p2 p3 p4 p5) (hH : AtanhHalfWords P cE p0 p1 p2 p3 p4 p5) {v : ℝ}
     {w s a : Binary64} {Y : ℝ} (fw : Fin64 w) (hvw : val w = v / 2) (fs : Fin64 s) (fa : Fin64 a)
     (hv : |v| ≤ 23 / 4000) (hsg : ∃ n : ℤ, val s = n * 2 ^ (-42 : ℤ)) (hsb : |val s| ≤ 1100)
     (h0 : v = 0 ∨ 1 / 2 ^ 60 ≤ |v|) (hM0 : 1 / 2 ^ 60 ≤ |val s + val w|)
     (ha : |val a| ≤ |val s + val w| / 2 ^ 24)
     (hY : |val s + val w + val a + G v - Y| ≤
-      9 / 10 / 2 ^ 70 * |val s + val w| + κ / 2 ^ 53 * (v * v))
-    (hx : ¬ 0 < (ahOut P w s a).2.toNat) :
-    Fin64 (ahOut P w s a).1 ∧ val (ahOut P w s a).1 = Model.roundAt fmt Y := by
-  unfold ahOut at hx ⊢
-  simp only [] at hx ⊢
-  replace hx := lf_eq_of_xor hx
+      9 / 10 / 2 ^ 70 * |val s + val w| + κ / 2 ^ 53 * (v * v)) :
+    LFKNear (s + w) (ahL P w (w * w) (((s - (s + w)) + w) + a)) (ahE P (w * w) (s + w)) cE B (v * v)
+      |val s + val w| Y := by
+  unfold ahE
   have hd := hH
   simp only [AtanhHalfWords, Bool.and_eq_true] at hd
   obtain ⟨fE, wE⟩ := of_decodes hd.2
@@ -260,11 +262,26 @@ theorem ahOut_spec {P : LFWords} {G : ℝ → ℝ} {κ B φ cE p0 p1 p2 p3 p4 p5
     (by norm_num)
   rw [wE, show val (w * w) * ((cE : ℝ) / 2 ^ 53 * 4) = val (w * w) * 4 * (cE / 2 ^ 53) by ring] at re
   rw [add_assoc (41 / 10 * (B : ℝ))] at c1
-  obtain ⟨k0, k1, k2⟩ := lf_width (φ := φ + κ) (by linarith only [hB0]) (add_nonneg hφ hκ) hc hc1
+  obtain ⟨k0, k1, k2, k3⟩ := lf_width (φ := φ + κ) (by linarith only [hB0]) (add_nonneg hφ hκ) hc hc1
     hW0 hW1 rfl hM0 (hst.trans (by norm_num)) rw2 rh rw' re le_rfl c2
-  refine ziv_mid fh fl fe c1 k0 k1 ?_ ?_ k2 hx
+  refine ⟨fh, fl, fe, k0, k1, k3, c2, ?_, hh.trans (by norm_num), ?_,
+    (add_le_add (add_le_add c1 le_rfl) le_rfl).trans k2⟩
+  · have := abs_abs_sub_abs_le (val h) (val s + val w)
+    exact this.trans rh
   · have hBW := mul_le_mul hB1 hW1 hW0 (by norm_num)
     exact c2.trans (by linarith only [hBW, hst])
-  · linarith only [hh]
+
+/-- **The end of the fast path**: where the test passes, `h + l` is `RN(Y)`. -/
+theorem ahOut_spec {P : LFWords} {G : ℝ → ℝ} {κ B φ cE p0 p1 p2 p3 p4 p5 : ℚ}
+    (hP : LFPoly P G κ B φ cE p0 p1 p2 p3 p4 p5) (hH : AtanhHalfWords P cE p0 p1 p2 p3 p4 p5) {v : ℝ}
+    {w s a : Binary64} {Y : ℝ} (fw : Fin64 w) (hvw : val w = v / 2) (fs : Fin64 s) (fa : Fin64 a)
+    (hv : |v| ≤ 23 / 4000) (hsg : ∃ n : ℤ, val s = n * 2 ^ (-42 : ℤ)) (hsb : |val s| ≤ 1100)
+    (h0 : v = 0 ∨ 1 / 2 ^ 60 ≤ |v|) (hM0 : 1 / 2 ^ 60 ≤ |val s + val w|)
+    (ha : |val a| ≤ |val s + val w| / 2 ^ 24)
+    (hY : |val s + val w + val a + G v - Y| ≤
+      9 / 10 / 2 ^ 70 * |val s + val w| + κ / 2 ^ 53 * (v * v))
+    (hx : ¬ 0 < (ahOut P w s a).2.toNat) :
+    Fin64 (ahOut P w s a).1 ∧ val (ahOut P w s a).1 = Model.roundAt fmt Y  :=
+  (ahOut_near hP hH fw hvw fs fa hv hsg hsb h0 hM0 ha hY).ziv (lf_eq_of_xor hx)
 
 end Mathri.Asinh

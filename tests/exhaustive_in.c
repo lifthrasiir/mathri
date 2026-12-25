@@ -70,7 +70,7 @@ static void eval_at(evalbuf *b, uint32_t w, float *lo, float *hi) {
 #else
   uint32_t w0 = w - w % LANES;
   if (!b->ok || b->w0 != w0) {
-    CAT(mathri_f32x, LANES) x;
+    CAT(mathri_f32x, LANES) x = {0};
     for (int l = 0; l < LANES; l++) x[l] = f_of(w0 + (uint32_t)l);
     CAT(CAT(mathri_f32x, LANES), _in) r = IN_MODE(CAT(CAT(mathri_f32x, LANES), _in), CAT(FN, CAT(_x, LANES))(x));
     for (int l = 0; l < LANES; l++) { b->lo[l] = r.lo[l]; b->hi[l] = r.hi[l]; }
