@@ -2077,11 +2077,15 @@ public import Mathri.Exp.F64.Err
 public import Mathri.Exp.F64.Fn
 public import Mathri.Exp.F64.IN.Fn
 public import Mathri.Exp.F64.IN.Gen
+public import Mathri.Exp.F64.IN.Inst
+public import Mathri.Exp.F64.IN.Quick
 public import Mathri.Exp.F64.IN.Spec
 public import Mathri.Exp.F64.IN.Strict
 public import Mathri.Exp.F64.IN.TMD
 public import Mathri.Exp.F64.IN.Tiny
 public import Mathri.Exp.F64.IN.TinyErr
+public import Mathri.Exp.F64.P0.Fn
+public import Mathri.Exp.F64.P0.Gen
 public import Mathri.Exp.F64.Inst
 public import Mathri.Exp.F64.Kernel
 public import Mathri.Exp.F64.KernelF
@@ -2600,6 +2604,7 @@ public import Mathri.F64.Directed
 public import Mathri.F64.EFT
 public import Mathri.F64.Ends
 public import Mathri.F64.TwoSum
+public import Mathri.F64.TQ
 public import Mathri.F64.Result
 public import Mathri.F64.EndsW
 public import Mathri.F64.EndsS
@@ -2614,6 +2619,8 @@ public import Mathri.F64.HornerDD
 public import Mathri.F64.ModeRound
 public import Mathri.F64.Mul128
 public import Mathri.F64.Next
+public import Mathri.F64.Nbr
+public import Mathri.F64.NbrIR
 public import Mathri.F64.Normal
 public import Mathri.F64.Ops
 public import Mathri.F64.Ovf
