@@ -263,6 +263,58 @@ theorem ddIn_row {T : List (BitVec 64)} (hT : ddTabOK T = true) {x : Binary64} (
   refine ⟨q, j, hq48, hj, hq, h45, rfl, H, val z, hz0, c1, c2, by rw [vz, hv, hval], fr, vr,
     by rw [vr]; exact hw, ⟨n, by rw [vr, hn]⟩, fs, vs, rfl, rfl, fA, vA⟩
 
+/-- `z`, as `ddIn` computes it. -/
+def zOf (x : Binary64) : Binary64 :=
+  ExecFloat.Binary.ofNatBits (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) -
+    (((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) + wAdd) >>> 52) <<< 52) + 0x4000000000000000#64).toNat
+
+/-- `R`, as `ddIn` reads it. -/
+def rowOf (T : List (BitVec 64)) (x : Binary64) : Binary64 :=
+  tabAt T ((((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) + wAdd) >>> 44) &&& 255#64) <<< 2)
+
+/-- The factors of `r`: `R` has 9 bits after the point, so `z·R` is exact in two parts without FMA. -/
+theorem ddIn_z {T : List (BitVec 64)} (hT : ddTabOK T = true) {x : Binary64} (hx : Fin64 x)
+    (h : (2 : ℝ) ^ (-1022 : ℤ) ≤ val x) : Fin64 (zOf x) ∧ Fin64 (rowOf T x) ∧ 7 / 10 ≤ val (zOf x) ∧
+      val (zOf x) ≤ 141 / 100 ∧ |val (zOf x) * val (rowOf T x) - 1| ≤ 3 / 1024 ∧
+      OnGrid (val (zOf x) * val (rowOf T x) - 1) ∧
+      ∃ N : ℤ, val (rowOf T x) = N / 2 ^ 9 ∧ |N| < 2 ^ 10 := by
+  obtain ⟨hlen, hrow⟩ := ddTab_spec hT
+  obtain ⟨w1, w2, -⟩ := l64_word hx h
+  obtain ⟨q, j, zw, -, -, hj, z1, z2, -, hi, hzw, -⟩ := red_word _ w2
+  have H := hrow j hj
+  have hoff : wOff = 4604484950273206955 := rfl
+  obtain ⟨fz, vz⟩ := f64_word (a := zw) (by omega) (by omega)
+  unfold zOf rowOf
+  rw [hzw, hi, tabAt_ofNat hlen (by omega) (by norm_num)]
+  have c1 : (cLo j : ℝ) ≤ val (ExecFloat.Binary.ofNatBits zw : Binary64) := by
+    rw [vz, cLo, ← wordAbs_eq]
+    rcases Nat.lt_or_eq_of_le z1 with g | g
+    · exact (wordAbs_lt (by omega) g).le
+    · rw [g]
+  have c2 : val (ExecFloat.Binary.ofNatBits zw : Binary64) ≤ (cHi j : ℝ) := by
+    rw [vz, cHi, ← wordAbs_eq]; exact (wordAbs_lt (by omega) z2).le
+  have hw := H.red _ c1 c2
+  have lo := H.lo.trans c1
+  obtain ⟨n, hn, hnb⟩ := r_grid H fz c1 hw
+  refine ⟨fz, H.fR, lo, c2.trans H.hi, hw, ?_, ?_⟩
+  · have := onGrid_of_int n (-61) hnb (by norm_num)
+    rwa [show (2 : ℝ) ^ (-61 : ℤ) = 1 / 2 ^ 61 by norm_num, ← mul_div_assoc, mul_one, ← hn] at this
+  obtain ⟨N, hN⟩ : ∃ N : ℤ, val (tabW T (4 * j)) = N / 2 ^ 9 := by
+    rcases H.grid with ⟨-, n, hn⟩ | ⟨n, hn⟩
+    · exact ⟨n, hn⟩
+    · exact ⟨2 * n, by rw [hn]; push_cast; ring⟩
+  refine ⟨N, hN, ?_⟩
+  have R0 := H.pos
+  have a := mul_le_mul_of_nonneg_right lo R0.le
+  have b := (abs_le.1 hw).2
+  have c : val (tabW T (4 * j)) < 2 := by linarith only [a, b]
+  rw [hN] at R0 c
+  have N0 : (0 : ℝ) < N := by linarith only [R0]
+  have N1 : (N : ℝ) < 1024 := by linarith only [c]
+  have N0 : 0 < N := by exact_mod_cast N0
+  have N1 : N < 1024 := by exact_mod_cast N1
+  rw [abs_of_pos N0]; exact N1
+
 /-- **The reduction.** -/
 theorem ddIn_spec {T : List (BitVec 64)} (hT : ddTabOK T = true) {x : Binary64} (hx : Fin64 x)
     (h : (2 : ℝ) ^ (-1022 : ℤ) ≤ val x) :

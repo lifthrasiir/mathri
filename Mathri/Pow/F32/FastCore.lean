@@ -5,6 +5,8 @@ with the polynomials of a tier `S` (`Mathri.Pow.F32.FastTier`),
 
     g = fma(w², Q(w), fma(w, C1, kt)),  t = y·g,  E = fma(T, r·P(r), T) ≈ 2^t
 
+or, for `nf`, with a product and a sum for each `fma`.
+
 `t` is within `|t|/40000` of `X` (`t_spec`), and `E` within `ρ·E` of `2^X` for `t` from `-153` up to `129`
 (`fk_spec`); where the results are normal, `fkN_spec` bounds `E` as well. The programs are in
 `Mathri.Pow.F32.FastEnds`.
@@ -27,7 +29,8 @@ import Mathri.Real.Log2
 namespace Mathri.Pow.F32.Fast
 
 open Mathri.IR Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
-open Mathri.Pow.F64.Lite (Poly ltL)
+open Mathri.Pow.F64.Lite (Poly)
+open Mathri.Pow.F64 (ma)
 open Mathri.Exp2 (p0TabOK)
 
 set_option exponentiation.threshold 2000
@@ -42,12 +45,21 @@ structure InK (L : ℝ) (w kt : Binary64) : Prop where
   hL : |L| ≤ 130
   err : |val kt + Real.logb 2 (1 + val w) - L| ≤ 5 / 2 ^ 53 * |L|
 
+/-- Only the value of `w` matters. -/
+theorem InK.congr {L : ℝ} {w w' kt : Binary64} (H : InK L w kt) (f : Fin64 w') (e : val w' = val w) :
+    InK L w' kt :=
+  ⟨f, H.fk, e ▸ H.hw, e ▸ H.wL, H.L0, H.hL, e ▸ H.err⟩
+
 theorem In.toK {X : ℝ} {w kt : Binary64} (H : In X w kt) (hX : |Real.logb 2 X| ≤ 128) :
     InK (Real.logb 2 X) w kt :=
   ⟨H.fw, H.fk, H.hw, H.wL, le_trans (by norm_num) H.L0, hX.trans (by norm_num),
     H.err.trans (mul_le_mul_of_nonneg_right (by norm_num) (abs_nonneg _))⟩
 
 /-! ## The logarithm -/
+
+/-- `ltL`, without FMA for `nf`. -/
+def kL (nf : Bool) (S : Poly) (w kt : Binary64) : Binary64 :=
+  ma nf (w * w) (S.Q w (w * w)) (ma nf w (d64 Mathri.Pow.F64.Fs.wC1h) kt)
 
 /-- `η` as an absolute term far below any `y·L`. -/
 private theorem weaken300 {a z : ℝ} (h : |a| ≤ u * |z| + η) :
@@ -58,9 +70,19 @@ private theorem weaken300 {a z : ℝ} (h : |a| ≤ u * |z| + η) :
   rw [one_div, ← zpow_natCast, ← zpow_neg]
   exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
 
-theorem fkL_spec {S : Poly} {κ ε L : ℝ} (hS : TierOK S κ ε) (hκ0 : 0 ≤ κ) (hκ : κ ≤ 1 / 2 ^ 16)
+private theorem ma_err (nf : Bool) {a b c : Binary64} {A B C : ℝ} (fa : Fin64 a) (fb : Fin64 b) (fc : Fin64 c)
+    (hA : |val a| ≤ A) (hB : |val b| ≤ B) (hC : |val c| ≤ C) (h : A * B + C ≤ 2 ^ 60) :
+    Fin64 (ma nf a b c) ∧ |val (ma nf a b c) - (val a * val b + val c)| ≤
+      1 / 9007199254740992 * (|val a * val b + val c| + 1001 / 1000 * |val a * val b|) + 3 / 2 ^ 300 := by
+  obtain ⟨f, e⟩ := Mathri.Pow.F64.ma_err nf fa fb fc hA hB hC h
+  refine ⟨f, e.trans ?_⟩
+  have m0 := abs_nonneg (val a * val b)
+  unfold Mathri.Pow.F64.xtr
+  split_ifs <;> linarith only [m0]
+
+theorem fkL_spec (nf : Bool) {S : Poly} {κ ε L : ℝ} (hS : TierOK S κ ε) (hκ0 : 0 ≤ κ) (hκ : κ ≤ 1 / 2 ^ 16)
     {w kt : Binary64} (H : InK L w kt) :
-    Fin64 (ltL S w kt) ∧ |val (ltL S w kt) - L| ≤ (11 / 10 * κ + 8 / 2 ^ 53) * |L| := by
+    Fin64 (kL nf S w kt) ∧ |val (kL nf S w kt) - L| ≤ (11 / 10 * κ + 10 / 2 ^ 53) * |L| := by
   obtain ⟨fr, fs, hr, hrL, hL0, hL, err⟩ := H
   obtain ⟨fQ, bQ, eQ⟩ := hS.q w fr hr
   have r0 := abs_nonneg (val w)
@@ -84,10 +106,11 @@ theorem fkL_spec {S : Poly} {κ ε L : ℝ} (hS : TierOK S κ ε) (hκ0 : 0 ≤ 
     rw [add_sub_cancel_right] at b
     linarith only [a, b, el, hr, hL]
   -- `fma(w, C1, kt)`
-  obtain ⟨f1, e1, -⟩ := rn_fma fr hC.1 fs hr (B := 2)
+  obtain ⟨f1, e1⟩ := ma_err nf fr hC.1 fs hr (B := 2)
     (by rw [hC.2, abs_of_pos (by norm_num)]; norm_num) bs (by norm_num)
-  have e1 := weaken300 e1
   rw [hC.2] at e1
+  have wc : |val w * (3248660424278399 / 2251799813685248)| ≤ 144270 / 100000 * |val w| := by
+    rw [abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 3248660424278399 / 2251799813685248)]; linarith only [r0]
   have p2 := pm (le_of_eq (abs_of_nonneg sq0) : |val w ^ 2| ≤ val w ^ 2) bQ
   have b1 : |val w * (3248660424278399 / 2251799813685248) + val kt| ≤ 1004 / 1000 * |L| := by
     have a := abs_add_le (val w * (3248660424278399 / 2251799813685248) + val w ^ 2 * val (S.Q w (w * w)) -
@@ -110,14 +133,13 @@ theorem fkL_spec {S : Poly} {κ ε L : ℝ} (hS : TierOK S κ ε) (hκ0 : 0 ≤ 
     linarith only [this, sq2]
   have m := pm e2 bQ
   -- the last FMA
-  unfold ltL
-  generalize ExecFloat.Binary.fma w (d64 Mathri.Pow.F64.Fs.wC1h) kt = p at *
+  unfold kL
+  generalize ma nf w (d64 Mathri.Pow.F64.Fs.wC1h) kt = p at *
   have bp := abs_le_of_sub e1
-  obtain ⟨f3, e3, -⟩ := rn_fma f2 fQ f1 b2 (B := 1) (by linarith only [bQ]) (C := 200)
-    (by linarith only [bp, b1, hL]) (by norm_num)
-  have e3 := weaken300 e3
+  obtain ⟨f3, e3⟩ := ma_err nf f2 fQ f1 b2 (B := 1) (by linarith only [bQ]) (C := 200)
+    (by linarith only [bp, b1, hL, wc, hr]) (by norm_num)
   refine ⟨f3, ?_⟩
-  generalize val (ExecFloat.Binary.fma (w * w) (S.Q w (w * w)) p) = ℓ at *
+  generalize val (ma nf (w * w) (S.Q w (w * w)) p) = ℓ at *
   generalize val (S.Q w (w * w)) = q at *
   have a1 := abs_add_le (val (w * w) * q) (val p)
   have a2 := abs_add_le ((val (w * w) - val w ^ 2) * q) (val w ^ 2 * q)
@@ -139,7 +161,7 @@ theorem fkL_spec {S : Poly} {κ ε L : ℝ} (hS : TierOK S κ ε) (hκ0 : 0 ≤ 
         (val kt + Real.logb 2 (1 + val w) - L))) = ℓ - L by ring] at t1
   rw [add_mul]
   rw [show κ * (11 / 10 * |L|) = 11 / 10 * κ * |L| by ring] at eK
-  linarith only [t1, t2, t3, t4, a1, a2, m, p2, e3, e1, b1, bp, err, eK, sq1, hL0, l0]
+  linarith only [t1, t2, t3, t4, a1, a2, m, p2, e3, e1, b1, bp, err, eK, sq1, hL0, l0, wc, hrL]
 
 /-! ## The product -/
 
@@ -159,19 +181,19 @@ private theorem round_rel {v : ℝ} (h : 1 / 2 ^ 1000 ≤ |v|) :
 
 /-- `t = y·g` against `X`. -/
 structure TOK (X Y L κ : ℝ) (t g : ℝ) : Prop where
-  hg : |g - L| ≤ (11 / 10 * κ + 8 / 2 ^ 53) * |L|
+  hg : |g - L| ≤ (11 / 10 * κ + 10 / 2 ^ 53) * |L|
   ht : |t - Y * g| ≤ 1 / 2 ^ 53 * |Y * g|
   hX : |X - t| ≤ 1 / 40000 * |t|
   t0 : t ≠ 0
 
-theorem t_spec {S : Poly} {κ ε L X : ℝ} (hS : TierOK S κ ε)
+theorem t_spec (nf : Bool) {S : Poly} {κ ε L X : ℝ} (hS : TierOK S κ ε)
     (hκ0 : 0 ≤ κ) (hκ : κ ≤ 1 / 2 ^ 16) {y w kt : Binary64} (H : InK L w kt) (fy : Fin64 y)
     (hy0 : 1 / 2 ^ 150 ≤ |val y|) (hy : |val y| ≤ 2 ^ (128 : ℤ)) (hX : |X - val y * L| ≤ 1 / 2 ^ 51 * |val y * L|) :
-    Fin64 (y * ltL S w kt) ∧ TOK X (val y) L κ (val (y * ltL S w kt)) (val (ltL S w kt)) := by
-  obtain ⟨fg, eg⟩ := fkL_spec hS hκ0 hκ H
-  generalize ltL S w kt = g at *
+    Fin64 (y * kL nf S w kt) ∧ TOK X (val y) L κ (val (y * kL nf S w kt)) (val (kL nf S w kt)) := by
+  obtain ⟨fg, eg⟩ := fkL_spec nf hS hκ0 hκ H
+  generalize kL nf S w kt = g at *
   have l0 := abs_nonneg L
-  have γ1 : 11 / 10 * κ + 8 / 2 ^ 53 ≤ (1 / 50000 : ℝ) := by linarith only [hκ]
+  have γ1 : 11 / 10 * κ + 10 / 2 ^ 53 ≤ (1 / 50000 : ℝ) := by linarith only [hκ]
   have eg' := eg.trans (mul_le_mul_of_nonneg_right γ1 l0)
   have hgb : |val g| ≤ 131 := by
     have a := abs_le_of_sub eg'
@@ -246,7 +268,7 @@ private theorem comb {L Y g t e κ ε ρ X : ℝ} (hκ0 : 0 ≤ κ) (hκ : κ �
     (H : TOK X Y L κ t g) (t1 : |t| ≤ 154) (e0 : 0 ≤ e)
     (he : |e - (2 : ℝ) ^ t| ≤ (101 / 100 * ε + 1 / 2 ^ 45) * e) : |e - (2 : ℝ) ^ X| ≤ ρ * e := by
   obtain ⟨hg, ht, -, -⟩ := H
-  obtain ⟨γ, hγ⟩ : ∃ γ, γ = 11 / 10 * κ + 8 / 2 ^ 53 := ⟨_, rfl⟩
+  obtain ⟨γ, hγ⟩ : ∃ γ, γ = 11 / 10 * κ + 10 / 2 ^ 53 := ⟨_, rfl⟩
   rw [← hγ] at hg
   have γ1 : γ ≤ 1 / 50000 := by rw [hγ]; linarith only [hκ]
   have a : |Y * g - Y * L| ≤ γ * |Y * L| := by
@@ -266,7 +288,7 @@ private theorem comb {L Y g t e κ ε ρ X : ℝ} (hκ0 : 0 ≤ κ) (hκ : κ �
   have d2 := abs_add_le (Y * L - Y * g) (Y * g - t)
   rw [show X - Y * L + ((Y * L - Y * g) + (Y * g - t)) = X - t by ring] at d1
   rw [abs_sub_comm (Y * L), abs_sub_comm (Y * g) t] at d2
-  have d : |X - t| ≤ 170 * κ + 20 / 10 / 2 ^ 43 := by
+  have d : |X - t| ≤ 170 * κ + 23 / 10 / 2 ^ 43 := by
     rw [hγ] at m
     linarith only [d1, d2, m, hX, ht, a', yL, b, hκ0]
   have n := pow_near (d := X - t) (d.trans (by linarith only [hκ]))
@@ -299,12 +321,12 @@ def loA : BitVec 64 := 0x42c7ffffffffb380#64
 def szA : BitVec 64 := 36096#64
 
 /-- **The kernel** from `-153` up to `129`. -/
-theorem fk_spec {T : List (BitVec 64)} (hT : p0TabOK T = true) {S : Poly} {κ ε ρ L X : ℝ} (hS : TierOK S κ ε)
+theorem fk_spec {T : List (BitVec 64)} (hT : p0TabOK T = true) (nf : Bool) {S : Poly} {κ ε ρ L X : ℝ} (hS : TierOK S κ ε)
     (hκ0 : 0 ≤ κ) (hκ : κ ≤ 1 / 2 ^ 16) (hε0 : 0 ≤ ε) (hε : ε ≤ 1 / 2 ^ 17)
     (hρ : 120 * κ + 102 / 100 * ε + 1 / 2 ^ 42 ≤ ρ) {t : Binary64} {Y g : ℝ} (ft : Fin64 t)
     (hX : |X - Y * L| ≤ 1 / 2 ^ 51 * |Y * L|) (H : TOK X Y L κ (val t) g) (h : rng loA szA t = true) :
-    EPN ρ X (fkEP S.P (fkExp T) t) := by
-  obtain ⟨f, e0, t1, t2, err⟩ := fkEP_gen hT hS.p hε ft (K := -153) (β := 1 / 2 ^ 47) (a := -19584)
+    EPN ρ X (fkEP S.P (fkExp T) t nf) := by
+  obtain ⟨f, e0, t1, t2, err⟩ := fkEP_gen hT nf hS.p hε ft (K := -153) (β := 1 / 2 ^ 47) (a := -19584)
     (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by decide) (by decide) (of_decide_eq_true h)
   rw [show szA.toNat = 36096 from rfl] at t2
   push_cast at t1 t2
@@ -312,12 +334,12 @@ theorem fk_spec {T : List (BitVec 64)} (hT : p0TabOK T = true) {S : Poly} {κ ε
     (err.trans (mul_le_mul_of_nonneg_right (by linarith only []) e0.le))⟩
 
 /-- Where the test of the normal results passes. -/
-theorem fkN_spec {T : List (BitVec 64)} (hT : p0TabOK T = true) {S : Poly} {κ ε ρ L X : ℝ} (hS : TierOK S κ ε)
+theorem fkN_spec {T : List (BitVec 64)} (hT : p0TabOK T = true) (nf : Bool) {S : Poly} {κ ε ρ L X : ℝ} (hS : TierOK S κ ε)
     (hκ0 : 0 ≤ κ) (hκ : κ ≤ 1 / 2 ^ 16) (hε0 : 0 ≤ ε) (hε : ε ≤ 1 / 2 ^ 17)
     (hρ : 120 * κ + 102 / 100 * ε + 1 / 2 ^ 42 ≤ ρ) {t : Binary64} {Y g : ℝ} (ft : Fin64 t)
     (hX : |X - Y * L| ≤ 1 / 2 ^ 51 * |Y * L|) (H : TOK X Y L κ (val t) g) (h : rng loN szN t = true) :
-    EOK ρ X (fkEP S.P (fkExp T) t) := by
-  obtain ⟨f, e0, t1, t2, err⟩ := fkEP_gen hT hS.p hε ft (K := -126) (β := 1 / 2 ^ 47) (a := -16127)
+    EOK ρ X (fkEP S.P (fkExp T) t nf) := by
+  obtain ⟨f, e0, t1, t2, err⟩ := fkEP_gen hT nf hS.p hε ft (K := -126) (β := 1 / 2 ^ 47) (a := -16127)
     (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by decide) (by decide) (of_decide_eq_true h)
   rw [show szN.toNat = 32383 from rfl] at t2
   push_cast at t1 t2

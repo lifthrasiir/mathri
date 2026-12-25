@@ -319,7 +319,7 @@ theorem cnfG_dom {x : Binary32} {n : BitVec 64} (h : cnfG.evalP P0 (.cons n (.co
       exact (abs_lt.1 this).1
 
 /-- `RN(1 + x)`. -/
-private theorem add_one {x : Binary32} (fx : Mathri.F32.Fin32 x) (h : -1 < Mathri.F32.val x) :
+theorem add_one {x : Binary32} (fx : Mathri.F32.Fin32 x) (h : -1 < Mathri.F32.val x) :
     Fin64 (d64 0x3ff0000000000000 + extF x) ∧ |Mathri.F32.val x| ≤ 2 ^ (128 : ℤ) ∧
       |val (d64 0x3ff0000000000000 + extF x) - (1 + Mathri.F32.val x)| ≤ 1 / 2 ^ 53 * (1 + Mathri.F32.val x) + 1 / 2 ^ 200 ∧
       val (d64 0x3ff0000000000000 + extF x) = Model.roundAt fmt (1 + Mathri.F32.val x) ∧
@@ -364,7 +364,7 @@ private theorem add_one {x : Binary32} (fx : Mathri.F32.Fin32 x) (h : -1 < Mathr
     rw [← Int.cast_abs] at this; exact_mod_cast this
 
 /-- `1 + x ≥ 2^-24` for a binary32 `x > -1`. -/
-private theorem above {x : Binary32} (fx : Mathri.F32.Fin32 x) (h : -1 < Mathri.F32.val x) :
+theorem above {x : Binary32} (fx : Mathri.F32.Fin32 x) (h : -1 < Mathri.F32.val x) :
     (2 : ℝ) ^ (-30 : ℤ) ≤ 1 + Mathri.F32.val x := by
   rcases le_or_gt (-1 / 2) (Mathri.F32.val x) with g | g
   · exact le_trans (by norm_num) (by linarith only [g] : 1 / 2 ≤ 1 + Mathri.F32.val x)
@@ -377,7 +377,7 @@ private theorem above {x : Binary32} (fx : Mathri.F32.Fin32 x) (h : -1 < Mathri.
     have k' : -(2 : ℝ) ^ 24 + 1 ≤ m := by exact_mod_cast (by omega : -(2 : ℤ) ^ 24 + 1 ≤ m)
     rw [hm, show (2 : ℝ) ^ (-30 : ℤ) = 1 / 2 ^ 30 by norm_num]; linarith only [k']
 
-private theorem tiny_le {x : Binary32} (fx : Mathri.F32.Fin32 x) (x0 : Mathri.F32.val x ≠ 0) :
+theorem tiny_le {x : Binary32} (fx : Mathri.F32.Fin32 x) (x0 : Mathri.F32.val x ≠ 0) :
     (2 : ℝ) ^ (-149 : ℤ) ≤ |Mathri.F32.val x| := by
   obtain ⟨m, e, h, -, he⟩ := Mathri.F32.onGrid_val fx
   have m0 : m ≠ 0 := fun g => x0 (by rw [h, g, Int.cast_zero, zero_mul])
@@ -386,7 +386,7 @@ private theorem tiny_le {x : Binary32} (fx : Mathri.F32.Fin32 x) (x0 : Mathri.F3
   exact (zpow_le_zpow_right₀ (by norm_num) he).trans (le_mul_of_one_le_left (two_zpow_pos e).le m1)
 
 /-- The test of a small `x`. -/
-private theorem small_iff {x : Binary32} (fx : Mathri.F32.Fin32 x) :
+theorem small_iff {x : Binary32} (fx : Mathri.F32.Fin32 x) :
     decide (ExecFloat.Binary.abs x < P0 0x35800000) = true ↔ |Mathri.F32.val x| < 2 ^ (-20 : ℤ) := by
   have c := of_toRat32' (v := P0 0x35800000) (q := 1 / 2 ^ 20) (by decide +kernel)
   rw [decide_eq_true_iff, Mathri.F32.lt_iff (Mathri.F32.abs_fin fx) c.1, c.2, Mathri.F32.val_abs fx,

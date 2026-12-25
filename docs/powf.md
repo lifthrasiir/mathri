@@ -57,28 +57,28 @@ A cloud x86-64 machine (an Intel Xeon virtual machine at 2.1 GHz nominal, no cyc
 | `mathri_powrf_cr` | not measured | 24.5 / 6.9 | |
 | `mathri_powf_p0` | 27.9 / 7.7 | unchanged | |
 
-On a cloud x86-64 machine (an Intel Xeon virtual machine at 2.1 GHz nominal, no cycle counter), **not the M4 of the tables above**, what each public name ran before the programs of [Scalar code with FMA](#scalar-code-with-fma-one-kernel) and what it runs now: the C of the emitter, clang 18 `-O3 -march=x86-64-v3`, the inputs and loops of `tests/bench_table.c` with `n ≠ 0`, round-to-nearest, latency / throughput in ns, both programs in one binary, the minimum of at least three runs. The clock drifted by up to 25% between runs, so compare within a row. The table above of the scalar `_pN` and of `_in` predates them, and is to be measured again.
+On a cloud x86-64 machine (an Intel Xeon virtual machine at 2.1 GHz nominal, no cycle counter), **not the M4 of the tables above**, what each public name ran before the programs of [One kernel](#one-kernel) and what it runs now: the C of the emitter, clang 18 `-O3 -march=x86-64-v3`, the inputs and loops of `tests/bench_table.c`, round-to-nearest, latency / throughput in ns, both programs in one binary, the minimum of three runs. The clock drifted by up to 25% between runs, so compare within a row. The table above of `_pN` and `_in`, but for the SPMD versions of `_p9` and `_p14` with FMA, and its figures without FMA predate them, and are to be measured again.
 
 | Function | before | now | `_x8` before | `_x8` now |
 |---|---|---|---|---|
-| `mathri_powf_p14` | 18.8 / 4.06 | 14.3 / 3.68 | unchanged | |
-| `mathri_powf_p9` | 18.8 / 4.06 | 14.6 / 3.69 | unchanged | |
-| `mathri_powf_p7` | 16.7 / 4.78 | 14.6 / 3.69 | unchanged | |
-| `mathri_powf_p0` | 16.7 / 4.78 | 15.4 / 3.90 | unchanged | |
-| `mathri_powf_in` | 30.4 / 13.1 | 18.4 / 5.93 | 46.7 / 4.94 | 29.7 / 3.28 |
-| `mathri_powf_cr` | 16.7 / 4.78 | unchanged | 27.9 / 3.02 | unchanged |
-| `mathri_powrf_p14` | 18.8 / 4.01 | 14.1 / 3.59 | unchanged | |
-| `mathri_powrf_p9` | 18.8 / 4.01 | 14.6 / 3.70 | unchanged | |
-| `mathri_powrf_p7` | 16.7 / 4.78 | 14.6 / 3.70 | unchanged | |
-| `mathri_powrf_p0` | 16.7 / 4.78 | 15.4 / 3.90 | unchanged | |
-| `mathri_powrf_in` | 30.4 / 13.0 | 18.4 / 5.84 | 46.6 / 4.95 | 29.7 / 3.28 |
-| `mathri_powrf_cr` | 16.7 / 4.78 | unchanged | 28.1 / 3.02 | unchanged |
-| `mathri_pownf_p14` | 20.5 / 4.03 | 14.2 / 3.65 | unchanged | |
-| `mathri_pownf_p9` | 18.5 / 3.94 | 14.5 / 3.53 | unchanged | |
-| `mathri_pownf_p7` | 18.7 / 5.11 | 14.5 / 3.53 | unchanged | |
-| `mathri_pownf_p0` | 18.7 / 5.11 | 15.3 / 3.74 | unchanged | |
-| `mathri_pownf_in` | 27.2 / 12.6 | 19.0 / 7.18 | 46.5 / 5.08 | 33.1 / 3.82 |
-| `mathri_pownf_cr` | 16.7 / 4.75 | unchanged | 28.5 / 3.24 | unchanged |
+| `mathri_powf_p14` | 19.8 / 4.25 | 14.7 / 4.00 | unchanged | |
+| `mathri_powf_p9` | 19.8 / 4.25 | 14.8 / 3.72 | unchanged | |
+| `mathri_powf_p7` | 16.8 / 5.22 | 14.8 / 3.72 | 38.8 / 3.53 | 32.1 / 3.09 |
+| `mathri_powf_p0` | 16.8 / 5.22 | 15.5 / 3.97 | 38.8 / 3.53 | 32.6 / 3.16 |
+| `mathri_powf_in` | 30.5 / 13.3 | 18.6 / 6.10 | 59.2 / 6.31 | 37.8 / 4.20 |
+| `mathri_powf_cr` | 16.8 / 5.22 | unchanged | 35.5 / 3.87 | unchanged |
+| `mathri_powrf_p14` | 19.0 / 4.10 | 14.7 / 3.64 | unchanged | |
+| `mathri_powrf_p9` | 19.0 / 4.10 | 14.7 / 4.03 | unchanged | |
+| `mathri_powrf_p7` | 16.9 / 5.10 | 14.7 / 4.03 | 38.8 / 3.53 | 32.6 / 3.09 |
+| `mathri_powrf_p0` | 16.9 / 5.10 | 15.4 / 4.14 | 38.8 / 3.53 | 32.6 / 3.17 |
+| `mathri_powrf_in` | 30.6 / 13.6 | 18.8 / 6.21 | 59.2 / 6.32 | 37.8 / 4.20 |
+| `mathri_powrf_cr` | 16.9 / 5.10 | unchanged | 35.5 / 3.88 | unchanged |
+| `mathri_pownf_p14` | 15.5 / 4.17 | 10.9 / 3.90 | unchanged | |
+| `mathri_pownf_p9` | 14.9 / 4.17 | 11.4 / 3.97 | unchanged | |
+| `mathri_pownf_p7` | 14.8 / 5.36 | 11.4 / 3.97 | 39.4 / 3.84 | 33.2 / 3.26 |
+| `mathri_pownf_p0` | 14.8 / 5.36 | 12.0 / 3.91 | 39.4 / 3.84 | 34.4 / 3.40 |
+| `mathri_pownf_in` | 23.0 / 12.0 | 16.1 / 7.20 | 58.8 / 6.43 | 41.6 / 4.81 |
+| `mathri_pownf_cr` | 16.8 / 4.69 | unchanged | 36.0 / 4.11 | unchanged |
 
 ## What is proved
 
@@ -104,9 +104,9 @@ The faithful tail is `RN32(E)`. For `|yd| ≤ 2^128`, `|t - y·log2|x|| ≤ 2^-4
 
 The shells (`Shell.lean`, `ShellN.lean`, `ShellR.lean`) handle the special values, the sign, and whether `y` is an integer and odd, from its word (`Word.lean`), and are kept behind a fast-path guard (`powfQIRG` / `powfQIRI`) that sends positive finite `x ≠ 1` and finite `y ≠ 0` (`n ≠ 0` handled by a select for `pownf`) straight to the core while moving the exception shell to a cold function. `pownf` converts `n` to binary64. That conversion is exact for `|n| < 2^53`. Above it, the result is `0` or `±∞` whatever the rounding (`pwMag_bigG`).
 
-### Scalar code with FMA: one kernel
+### One kernel
 
-In scalar code with FMA every accuracy runs the binary64 kernel of `_cr`'s fast path ([below](#the-kernel)), with the polynomials the accuracy needs and one of three ends, in front of a whole certified program that it calls cold (`Mathri/Pow/F32/FastTier.lean`, `FastCore.lean`, `FastRed.lean`, `FastFns.lean`; instances in `FastInst.lean`):
+Every accuracy runs the binary64 kernel of `_cr`'s fast path ([below](#the-kernel)), with the polynomials the accuracy needs and one of three ends, in front of a whole certified program that it calls cold (`Mathri/Pow/F32/FastTier.lean`, `FastCore.lean`, `FastRed.lean`, `FastFns.lean`; instances in `FastInst.lean`):
 
 | | `log2`, terms after `c1·w` | `2^r`, terms | end |
 |---|---|---|---|
@@ -116,7 +116,7 @@ In scalar code with FMA every accuracy runs the binary64 kernel of `_cr`'s fast 
 | `_p7` | 2 | 1 | `RN32(E)` |
 | `_p14_f64` | 1 | 1 | `RN32(E)` |
 
-`E` is within `120κ + 1.02ε + 2^-42` of `x^y` relatively, for a logarithm within `κ·|w|` and an exponential within `ε` (`fk_spec`); `endPN_spec` turns that into ulps. `_in` takes the ends from the word of `E`: its low 29 bits cleared, and that plus `2^29`, when they lie farther than `2^15` from both, more than the kernel's error (`ends_spec` in `CR/Fma/FastGate.lean`). An exact `x^y` never passes that test; `pownf_in` answers `n = 0` and `n = 1` first. The program behind `_in` is that of [The interval versions](#the-interval-versions-and-the-directed-modes), which FMA-free targets run alone; behind `_pN` it is the `_p0` below. None needs an axiom of its own.
+`E` is within `120κ + 1.02ε + 2^-42` of `x^y` relatively, for a logarithm within `κ·|w|` and an exponential within `ε` (`fk_spec`); `endPN_spec` turns that into ulps. `_in` takes the ends from the word of `E`: its low 29 bits cleared, and that plus `2^29`, when they lie farther than `2^15` from both, more than the kernel's error (`ends_spec` in `CR/Fma/FastGate.lean`). An exact `x^y` never passes that test; `pownf_in` answers `n = 0` and `n = 1` first. The program behind `_in` is that of [The interval versions](#the-interval-versions-and-the-directed-modes); behind `_pN` it is the `_p0` below. None needs an axiom of its own.
 
 The kernel answers every exponent `t` (`FastEnds.lean`, `FastEndsSpec.lean`), since the cold path costs an SPMD program a call per lane:
 
@@ -126,11 +126,11 @@ The kernel answers every exponent `t` (`FastEnds.lean`, `FastEndsSpec.lean`), si
 
 `rootnf` and `compoundnf` run the same kernel ([rootn.md](rootn.md), [compoundn.md](compoundn.md)).
 
-The SPMD versions of `_cr` and `_in` run it too. Those of `_pN` run the programs of the next paragraphs, `_p9` and `_p14` in binary32 arithmetic, on twice the lanes (`rungAt` in `Registry.lean`).
+The SPMD versions run it too, but for those of `_p14`, and with FMA of `_p9`: these compute in binary32 arithmetic, on twice the lanes (`rungAt` in `Registry.lean`), and are the last programs of the next section.
 
-### The SPMD versions of `_pN`
+### The programs behind it, and `_p9` and `_p14` in SPMD code
 
-The programs `powf_p0`, `pownf_p0` and `powrf_p0` are faithful with no axiom. With FMA they run a cheaper core, `pqMag` (`Mathri/Pow/F32/P0/Fn.lean`), proved in `Mathri.Pow.F32.P0.Inst`:
+The programs `powf_p0`, `pownf_p0` and `powrf_p0` of `Mathri.Pow.F32.P0.Inst` and `Mathri.Pow.F32.Inst` are faithful with no axiom. With FMA they run a cheaper core, `pqMag` (`Mathri/Pow/F32/P0/Fn.lean`), proved in `Mathri.Pow.F32.P0.Inst`:
 
     L = log2|x|        the tables of log2f, then w·(c1 + c2·w + c3·w² + c4·w³) with FMA   (pqLog)
     t = RN(yd·L)
@@ -155,7 +155,7 @@ The bounds on `y` keep `y·L` normal, so the fast path raises no spurious overfl
 
 ### The kernel
 
-With FMA, `mathri_powf_cr`, `mathri_pownf_cr` and `mathri_powrf_cr` (`Mathri.Pow.F32.CR.Fma.Inst`) first run a kernel of relative error below `2^-38` in binary64 (`Mathri.Pow.F32.Fast`, `CR/Fma/Fast*.lean`), on a positive normal `x ≠ 1` and a finite `y ≠ 0` (`|n| ≤ 2^53` for `pownf`, `n = 0` included):
+`mathri_powf_cr`, `mathri_pownf_cr` and `mathri_powrf_cr` (`Mathri.Pow.F32.CR.Fma.Inst`, `Mathri.Pow.F32.NoFma`) first run a kernel of relative error below `2^-38` in binary64 (`Mathri.Pow.F32.Fast`, `CR/Fma/Fast*.lean`), on a positive normal `x ≠ 1` and a finite `y ≠ 0` (`|n| ≤ 2^53` for `pownf`, `n = 0` included):
 
     x = 2^k·z, w = z·R[j] - 1       exact, |w| ≤ 1/256: the 128 cells of the binary64 log2
     g ≈ log2 x                      (k + T[j]) + w·(c1 + … + c5·w⁴), T = RN(Lh + Ll)
@@ -168,46 +168,20 @@ The cold call (`powf_cr_acc`, `pownf_cr_acc`, `powrf_cr_acc`, also the work vers
 
 ### Without FMA
 
-`mathri_powf_p9` and `mathri_powf_p14` (and the same for `pownf` and `powrf`) have FMA-free variants with no axiom (`Mathri.Pow.F32.P9.NoFma`, `Mathri.Pow.F32.P14.NoFma`). They run the same fast path (`pzG`, `pznG`) with other kernels, and the FMA-free faithful programs (`Mathri.Pow.F32.Inst`) as the cold function:
+Without FMA every accuracy runs the kernel of [One kernel](#one-kernel) too (`Mathri/Pow/F32/NoFma.lean`), in front of the FMA-free program behind it, with the same promises and tests: the definitions take `nf`, and the FMA programs are those for `false`. `w = z·R[j] - 1` stays exact: `z` has the 24 bits of a binary32 and `R` 28, so their product is a binary64. The other FMAs are a product and a sum (`Mathri.Pow.F64.ma`), whose second rounding fits in the bounds (`InK`, `TierOK`: `tCRn`, `t0n`, `t7n` in `FastTier.lean`). `_p9` runs the program of `_p7`. On a cloud x86-64 machine (clang, `-march=x86-64-v2`, the inputs of `tests/bench_table.c`) the scalar functions take 0.43 to 0.79 of the time of the programs before, and the x4 versions 0.60 to 0.84.
 
-    p9:   L = RN32(log2 x)    the binary64 kernel of the FMA-free p0 (powf_log2, Mathri.Log2.l2KerF), rounded
-    p14:  L ≈ log2 x          log2f_p6's fast path, each Horner step a product and a sum,
-                              then RN(RN(f·H) + k) for fma(f, H, k)              (Mathri.Pow.lgM)
-    both: 2^t                 exp2f_p6's coefficients, each Horner step a product and a sum (Mathri.Pow.e2mK)
+Only the SPMD versions of `_p14` run another program, in binary32 arithmetic on twice the lanes (`Mathri.Pow.F32.P14.NoFma`; `Mathri.Pow.F32.P9.NoFma` is proved but serves no name now). They run the same fast path as the program with FMA (`pzG`, `pznG`) with other kernels, and the FMA-free faithful programs (`Mathri.Pow.F32.Inst`) as the cold function:
+
+    L ≈ log2 x          log2f_p6's fast path, each Horner step a product and a sum,
+                        then RN(RN(f·H) + k) for fma(f, H, k)              (Mathri.Pow.lgM)
+    2^t                 exp2f_p6's coefficients, each Horner step a product and a sum (Mathri.Pow.e2mK)
 
 `Mathri.Pow.hornerM` (`Mathri/Pow/F32/NoFma/Horner.lean`) is Horner's rule without FMA, and `hornerME` bounds its error as a real function of the argument. `tools/synth_powf_nf.py` writes two `interval` certificates on it:
 
 * `2^r` (`NoFma/ExpCert.lean`): within `59.46·2^-24` relatively on `|r| ≤ 1/2`, against `58.86` with FMA.
-* `log2` for p14 (`P14/NoFma/LogCert.lean`): on `f ∈ [-153/512, 103/256]`, the error of the steps and the rounding of `f·H` stay within `4.94·2^-24`. `lgM_rel` writes the result as `RN(f·Ph + k)` with `Ph = RN(f·H)/f`, which is within `2^-21` of `P(f)` when that error is below `7·2^-24`. Then `lp32_zero_real` and `lp32_k_real`, the lemmas of the FMA kernel, give the same bound, `2^6·2^-24`, but relative to `log2 x` rather than in ulp.
+* `log2` (`P14/NoFma/LogCert.lean`): on `f ∈ [-153/512, 103/256]`, the error of the steps and the rounding of `f·H` stay within `4.94·2^-24`. `lgM_rel` writes the result as `RN(f·Ph + k)` with `Ph = RN(f·H)/f`, which is within `2^-21` of `P(f)` when that error is below `7·2^-24`. Then `lp32_zero_real` and `lp32_k_real`, the lemmas of the FMA kernel, give the same bound, `2^6·2^-24`, but relative to `log2 x` rather than in ulp.
 
-The error budget (`PzBound`):
-
-| | `ρ` of `L` | `a` | total |
-|---|---|---|---|
-| p9 | `2^-24 + 2^-40` | `175·2^-24` | below `235·2^-24` (within `2^8` ulp) |
-| p14 | `2^-18` | `5677·2^-24` | below `5740·2^-24` (within `2^13` ulp) |
-
-With FMA, `a` is `437` and `11267·2^-24`: there, the kernel's bound in ulp becomes the relative `ρ` with a factor of 2.
-
-Zen 5 (same machine and flags as below, `-DMATHRI_NO_FMA`), latency / throughput in ns, the minimum of two alternating runs on a loaded machine. "Before" is what the names ran without FMA: the faithful p0.
-
-| Function | FMA-free | before | with FMA |
-|---|---|---|---|
-| `mathri_powf_p9` | 22.5 / 5.9 | 27.8 / 8.8 | 14.8 / 3.2 |
-| `mathri_powf_p9_x4` / `_x8` / `_x16` | 28.9 / 2.6, 33.2 / 1.55, 39.0 / 1.34 | 38.7 / 5.3, 43.0 / 3.0, 49.6 / 2.1 | 18.6 / 2.4, 22.1 / 1.26, 28.2 / 1.12 |
-| `mathri_powf_p14` | 19.8 / 4.7 | 27.8 / 8.8 | 16.2 / 3.3 |
-| `mathri_powf_p14_x4` / `_x8` / `_x16` | 21.5 / 1.56, 23.3 / 0.78, 24.6 / 0.44 | 38.7 / 5.3, 43.0 / 3.0, 49.6 / 2.1 | 18.2 / 1.2, 20.0 / 0.64, 21.2 / 0.41 |
-| `mathri_pownf_p9` | 16.1 / 5.0 | 20.2 / 6.8 | 9.9 / 3.2 |
-| `mathri_pownf_p9_x4` / `_x8` / `_x16` | 30.0 / 2.9, 33.1 / 1.79, 38.5 / 1.48 | 32.7 / 3.9, 36.9 / 2.25, 47.0 / 1.99 | 19.4 / 1.77, 23.5 / 1.50, 27.6 / 1.23 |
-| `mathri_pownf_p14` | 13.9 / 4.2 | 20.2 / 6.8 | 10.2 / 3.1 |
-| `mathri_pownf_p14_x4` / `_x8` / `_x16` | 21.0 / 1.62, 23.0 / 0.85, 25.0 / 0.68 | 32.7 / 3.9, 36.9 / 2.25, 47.0 / 1.99 | 17.2 / 1.24, 19.3 / 0.74, 21.2 / 0.63 |
-| `mathri_powrf_p9` | 22.5 / 6.0 | 25.6 / 7.5 | 15.5 / 3.4 |
-| `mathri_powrf_p9_x4` / `_x8` / `_x16` | 28.6 / 2.6, 32.9 / 1.54, 39.1 / 1.36 | 38.8 / 5.2, 41.0 / 2.8, 50.8 / 2.2 | 19.9 / 1.7, 24.1 / 1.26, 32.0 / 1.33 |
-| `mathri_powrf_p14` | 19.8 / 4.7 | 25.6 / 7.5 | 16.3 / 3.3 |
-| `mathri_powrf_p14_x4` / `_x8` / `_x16` | 21.8 / 1.58, 23.9 / 0.80, 25.2 / 0.44 | 38.8 / 5.2, 41.0 / 2.8, 50.8 / 2.2 | 18.4 / 1.66, 20.6 / 1.02, 22.0 / 0.63 |
-| libm `powf` | 81 / 68 | | |
-
-The `pownf` rows are from after `n = 0` joined the fast path (f84be32b), in one build each: the minimum of 14 runs without FMA and of 4 with FMA. Before that, one lane in nine of the bench took the slow path, and the SPMD versions ran almost every call lane by lane. Now p9 and p14 beat p0 at every width without FMA, so each runs its own program in its SPMD versions.
+With `ρ = 2^-18` for `L`, the error budget (`PzBound`) is below `5740·2^-24`, within `2^13` ulp; with FMA the kernel's bound in ulp becomes the relative `ρ` with a factor of 2.
 
 `pownf` is the only function of a float and an `int64_t` (`IR.Fn2N`, `Kind.f32n`). Its body reads `n` as a 64-bit word, which the C function copies from its `int64_t` parameter. Its SPMD versions take `n` as `mathri_i64xL`, the vector of `L` `int64_t`, whatever the lanes of the float.
 
@@ -247,7 +221,7 @@ The axiom covers `powrf` too: on its domain (`x > 0`), `powrf(x, y)` is `powf(x,
 
 `mathri_powf_in`, `mathri_pownf_in` and `mathri_powrf_in` (`Mathri/Pow/F32/IN/`, axioms `Mathri.TMD.powf_in_tmd` and, for `pownf`, `Mathri.TMD.pownf_in_tmd`) return `[lo, hi]` with `lo ≤ x^y ≤ hi`, `lo = hi` exactly when `x^y` is a binary32, and no finite binary32 strictly between (`PowSpec32In`, `PownSpec32In`, `PowrSpec32In` with `Mathri.F32.EnclX`); above the largest finite value the ends are `[0x1.fffffep127, +∞]`, below the least subnormal `[+0, 0x1p-149]`, negated and swapped for a negative `x^y`. Every other input gives Annex F's value at both ends. In round-down, round-up and round-toward-zero, `mathri_powf_cr`, `mathri_powrf_cr` (`Mathri.Dir32Of2`) and `mathri_pownf_cr` (`Mathri.Dir32N`) return the end the mode selects, with the exception flags taken from the ends and the arguments, with no run of the round-to-nearest program (`MATHRI_RM_DIR` in c/internal.h).
 
-With FMA the kernel of [Scalar code with FMA](#scalar-code-with-fma-one-kernel) answers first. The program behind it, which FMA-free targets run alone: the core is `pwMag` with the tail `pwTailIn`, which returns the ends of `|x|^y` as one word `m` (`InN`): `[m, m + 1]`, or `[L, L]` for `m = L + 2^31`, or `[largest finite, +∞]` for `m = 0x7f800000` (`Fn.lean`):
+The kernel of [One kernel](#one-kernel) answers first. The program behind it: the core is `pwMag` with the tail `pwTailIn`, which returns the ends of `|x|^y` as one word `m` (`InN`): `[m, m + 1]`, or `[L, L]` for `m = L + 2^31`, or `[largest finite, +∞]` for `m = 0x7f800000` (`Fn.lean`):
 
     y = 1                    → [|x|, |x|]
     |y| ≤ 0x1.715476p-32     → [1, 1] for |x| = 1; else [1, 1⁺] or [1⁻, 1] by the sign of y·log|x|
@@ -290,4 +264,4 @@ With the fast path in front of `_cr`, on the C of the emitter compiled for x86-6
 
 On the generated `c/` (clang, AVX-512), all three pass `tests/random_powf.c` and `random_pownf.c` with `-DMATHRI_TEST_DIR` (round-down, round-up and round-toward-zero too), `tests/rmode.c`, `tests/flags_sample.c`, and `tests/vec2.c` at x4, x8 and x16.
 
-The programs of [Scalar code with FMA](#scalar-code-with-fma-one-kernel), on the C of the emitter compiled for x86-64 with FMA: `_in` of the three functions equal to the program behind it on 4,500,000 adversarial inputs each, special values included; against MPFR, on 225,000 each, `_p0_f64` within 0.514 ulp, `_p7` within 63.8 and `_p14_f64` within 9,480. The x4 and x8 versions return the scalar bits; all pass `tests/rmode.c`. `_pN` and `_in` leave out the overflow or underflow flag of a result their kernel takes as beyond the range, which only `_cr` promises, so `tests/flags_sample.c` reports it.
+The programs of [One kernel](#one-kernel), on the C of the emitter compiled for x86-64 with FMA: `_in` of the three functions equal to the program behind it on 4,500,000 adversarial inputs each, special values included; against MPFR, on 225,000 each, `_p0_f64` within 0.514 ulp, `_p7` within 63.8 and `_p14_f64` within 9,480. The x4 and x8 versions return the scalar bits; all pass `tests/rmode.c`. `_pN` and `_in` leave out the overflow or underflow flag of a result their kernel takes as beyond the range, which only `_cr` promises, so `tests/flags_sample.c` reports it. Without FMA (x86-64-v2): `_cr` and `_in` equal to the programs behind them on 12,000,000 inputs each, flags included; against MPFR, 0 bad of over 1,200,000 for every accuracy; `tests/rmode.c` passes, and `_cr` passes `tests/flags_sample.c` and the directed modes.

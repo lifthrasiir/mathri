@@ -2,9 +2,11 @@
 The reductions of the binary64 `compoundn` for the kernels in plain binary64 (`Mathri.Pow.F64.LiteRed`), on
 `X = RN(1 + x)`, around `1` on `r = x`, as `Mathri.Compoundn.F64.cnRed`:
 
-* `cnL true`: elsewhere `r = RN(z·R - 1 + t1)`, `t1 = t·2^-k·R` for the exact `X + t = 1 + x`, so `1 + r` is
+* `cnL nf true`: elsewhere `r = RN(z·R - 1 + t1)`, `t1 = t·2^-k·R` for the exact `X + t = 1 + x`, so `1 + r` is
   `(1 + x)·2^-k·R` but for the rounding (`p12`);
-* `cnL false`: elsewhere `r = z·R - 1`, without `t`, which `log2(1 + x) ≥ 1/400` leaves within `2^-43` (`p25`).
+* `cnL nf false`: elsewhere `r = z·R - 1`, without `t`, which `log2(1 + x) ≥ 1/400` leaves within `2^-43` (`p25`).
+
+`nf`: without FMA, where `z·R - 1` stays exact.
 -/
 module
 
@@ -23,24 +25,24 @@ open Mathri.IR Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryIntercha
 open Mathri.Log2 (wAdd)
 open Mathri.Exp2 (p0TabOK)
 open Mathri.Pow Mathri.Pow.F64 Mathri.Pow.F64.Fs Mathri.Pow.F64.Lite
-open Mathri.Pow.F64.Dd (ddIn ddIn_spec ddTabOK ddTab4OK ddExpOK tabAt wM1 wK kOf)
+open Mathri.Pow.F64.Dd (ddIn ddIn_spec ddTabOK ddTab4OK ddExpOK tabAt wM1 wK kOf rOf rOf_val)
 
 set_option exponentiation.threshold 2000
 
 /-- `r` from `X`, `t` and `x`; `full` adds `t1`. -/
-def cnR (full : Bool) (T : List (BitVec 64)) (x X t : Binary64) : Binary64 :=
+def cnR (nf full : Bool) (T : List (BitVec 64)) (x X t : Binary64) : Binary64 :=
   let ix := BitVec.ofNat 64 (ExecFloat.Binary.toNatBits X)
   let u := ix + wAdd
   let i := ((u >>> 44) &&& 255#64) <<< 2
   let e := (u >>> 52) <<< 52
   let z : Binary64 := ExecFloat.Binary.ofNatBits (ix - e + 0x4000000000000000#64).toNat
-  let r := ExecFloat.Binary.fma (if u >>> 45 = wOne then x else z) (tabAt T i)
+  let r := spR nf (if u >>> 45 = wOne then x else z) (tabAt T i)
     (if u >>> 45 = wOne then d64 0 else d64 wM1)
   if full then r + (if u >>> 45 = wOne then d64 0 else t) * (ExecFloat.Binary.ofNatBits
     (T.getD ((i.setWidth 32).toNat % T.length) 0 - e + 0x4000000000000000#64).toNat : Binary64) else r
 
 /-- The program for `(y, r, s)` on `[n, x]`. -/
-def cnLIR (full : Bool) (T : List (BitVec 64)) : Exp [.u64, .f64] (.tup [.f64, .f64, .f64]) :=
+def cnLIR (nf full : Bool) (T : List (BitVec 64)) : Exp [.u64, .f64] (.tup [.f64, .f64, .f64]) :=
   .let_ (.cvt64 (v# 0))
   (.let_ (.add64 (.f64 w1) (v# 2))
   (.let_ (.sub64 (v# 0) (.f64 w1))
@@ -57,17 +59,17 @@ def cnLIR (full : Bool) (T : List (BitVec 64)) : Exp [.u64, .f64] (.tup [.f64, .
   (.let_ (.ite (.eq (v# 1) (.word wOne)) (v# 11) (v# 0))
   (.let_ (.ite (.eq (v# 2) (.word wOne)) (.f64 0) (.f64 wM1))
   -- r: [c, z', z, o, e, i, u, ix, t, bb, X, y, n, x]
-  (.let_ (.fma64 (v# 1) (.ofBits64 (.table T (.trunc (v# 5)))) (v# 0))
+  (.let_ (spLIR nf (.ofBits64 (.table T (.trunc (v# 5)))) (.succ .zero) .zero)
   -- [r, c, z', z, o, e, i, u, ix, t, bb, X, y, n, x]
   (.tcons (v# 12) (.tcons (if full then .add64 (v# 0) (.mul64 (.ite (.eq (v# 4) (.word wOne)) (.f64 0) (v# 9))
       (.ofBits64 (.iadd (.isub (.table T (.trunc (v# 6))) (v# 5)) (.word 0x4000000000000000#64)))) else (v# 0))
     (.tcons (.add64 (.sub64 (.ofBits64 (.iadd (.word 0x4338000000000000#64) (.shr (v# 7) 52))) (.f64 wK))
       (.ofBits64 (.table T (.trunc (.iadd (v# 6) (.word 3#64)))))) .tnil)))))))))))))))
 
-theorem cnLIR_eval (full : Bool) (T : List (BitVec 64)) (x : Binary64) (n : BitVec 64) :
-    (cnLIR full T).evalP P0 (.cons n (.cons x .nil)) = (cvt64F n,
-      cnR full T x (t2s (d64 w1) x).1 (t2s (d64 w1) x).2, sOf T (t2s (d64 w1) x).1, ()) := by
-  cases full <;> simp only [cnLIR, Bool.false_eq_true, ↓reduceIte, Exp.evalP, Env.get, decide_eq_true_eq] <;> rfl
+theorem cnLIR_eval (nf full : Bool) (T : List (BitVec 64)) (x : Binary64) (n : BitVec 64) :
+    (cnLIR nf full T).evalP P0 (.cons n (.cons x .nil)) = (cvt64F n,
+      cnR nf full T x (t2s (d64 w1) x).1 (t2s (d64 w1) x).2, sOf T (t2s (d64 w1) x).1, ()) := by
+  cases full <;> simp only [cnLIR, spLIR_eval, Bool.false_eq_true, ↓reduceIte, Exp.evalP, Env.get, decide_eq_true_eq] <;> rfl
 
 /-- `cnG` without its bound of `|n|`: these kernels leave room for the rounding of `n`. -/
 def cnGL : Exp [.u64, .f64] .bool :=
@@ -91,20 +93,20 @@ theorem cnGL_dom {x : Binary64} {n : BitVec 64} (h : cnGL.evalP P0 (.cons n (.co
   refine ⟨a, b, c, d, fun e => ?_⟩
   rw [e] at h3; exact absurd h3 (by change ¬ (1#64 = 0#64); decide)
 
-def cnL (full : Bool) (T : List (BitVec 64)) : LRed .u64 where
+def cnL (nf full : Bool) (T : List (BitVec 64)) : LRed .u64 where
   g := cnGL
-  red := cnLIR full T
+  red := cnLIR nf full T
   gF := rfl
-  redF := by cases full <;> rfl
+  redF := by cases nf <;> cases full <;> rfl
 
 /-! ## The correctness -/
 
-private def cnRrow (full o : Bool) (x t r1 R Sc : Binary64) : Binary64 :=
-  let r := if o then ExecFloat.Binary.fma x R (d64 0) else r1
+private def cnRrow (nf full o : Bool) (x t r1 R Sc : Binary64) : Binary64 :=
+  let r := if o then spR nf x R (d64 0) else r1
   if full then r + (if o then d64 0 else t) * Sc else r
 
-private theorem cnR_eq (full : Bool) (T : List (BitVec 64)) (x X t : Binary64) :
-    cnR full T x X t = cnRrow full (cnO X) x t (ddIn T X).1 (cnT T X) (cnSc T X) := by
+private theorem cnR_eq (nf full : Bool) (T : List (BitVec 64)) (x X t : Binary64) :
+    cnR nf full T x X t = cnRrow nf full (cnO X) x t (rOf nf T X) (cnT T X) (cnSc T X) := by
   unfold cnO cnT
   set u := BitVec.ofNat 64 (ExecFloat.Binary.toNatBits X) + wAdd
   unfold cnRrow cnSc
@@ -118,11 +120,11 @@ private theorem cnR_eq (full : Bool) (T : List (BitVec 64)) (x X t : Binary64) :
     simp only [show ¬ (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits X) + wAdd) >>> 45 = wOne from h, ↓reduceIte]
     rfl
 
-private theorem row_one (full : Bool) (x t r1 R Sc : Binary64) : cnRrow full true x t r1 R Sc =
-    if full then ExecFloat.Binary.fma x R (d64 0) + d64 0 * Sc else ExecFloat.Binary.fma x R (d64 0) := by
+private theorem row_one (nf full : Bool) (x t r1 R Sc : Binary64) : cnRrow nf full true x t r1 R Sc =
+    if full then spR nf x R (d64 0) + d64 0 * Sc else spR nf x R (d64 0) := by
   cases full <;> rfl
 
-private theorem row_off (full : Bool) (x t r1 R Sc : Binary64) : cnRrow full false x t r1 R Sc =
+private theorem row_off (nf full : Bool) (x t r1 R Sc : Binary64) : cnRrow nf full false x t r1 R Sc =
     if full then r1 + t * Sc else r1 := by
   cases full <;> rfl
 
@@ -131,14 +133,14 @@ private theorem zero64 : Fin64 (d64 0) ∧ val (d64 0) = 0 := by
   exact ⟨this.1, by rw [this.2]; norm_num⟩
 
 /-- Around `1`, `r = x`. -/
-private theorem one_val {full : Bool} {x R Sc : Binary64} (fx : Fin64 x) (fR : Fin64 R) (vR : val R = 1)
-    (fS : Fin64 Sc) (xb : |val x| ≤ 28 / 10000) :
-    ∀ r, r = (if full then ExecFloat.Binary.fma x R (d64 0) + d64 0 * Sc else ExecFloat.Binary.fma x R (d64 0)) →
+private theorem one_val (nf : Bool) {full : Bool} {x R Sc : Binary64} (fx : Fin64 x) (fR : Fin64 R) (vR : val R = 1)
+    (fS : Fin64 Sc) (xb : |val x| ≤ 28 / 10000) (xl : 1 / 2 ^ 50 ≤ |val x|) :
+    ∀ r, r = (if full then spR nf x R (d64 0) + d64 0 * Sc else spR nf x R (d64 0)) →
       Fin64 r ∧ val r = val x := by
   have er : val x * val R + val (d64 0) = val x := by rw [vR, zero64.2]; ring
-  have f1 := fma_fin fx fR zero64.1 (by rw [er]; exact xb.trans (by norm_num))
-  have v1 : val (ExecFloat.Binary.fma x R (d64 0)) = val x := by
-    rw [fma_exact f1 (by rw [er]; exact onGrid_val fx), er]
+  obtain ⟨f1, v1⟩ := spR_val nf fx fR zero64.1 (N := 512) (C := 0) (le_trans (by norm_num) xl) (xb.trans (by norm_num))
+    (by rw [vR]; norm_num) (by norm_num) (by rw [zero64.2, Int.cast_zero]) (.inl rfl) (by rw [er]; exact onGrid_val fx)
+  rw [er] at v1
   intro r hr
   cases full
   · rw [hr]; exact ⟨f1, v1⟩
@@ -244,11 +246,11 @@ private theorem off_ok {full : Bool} {L L' τ : ℝ} {r1 t1 s : Binary64} (H : I
     · rw [eL, sub_sub]; exact ln
     · norm_num
 
-theorem cnR_ok {T : List (BitVec 64)} (hT : ddTabOK T = true) (h4 : ddTab4OK T = true) (full : Bool)
+theorem cnR_ok {T : List (BitVec 64)} (hT : ddTabOK T = true) (h4 : ddTab4OK T = true) (nf full : Bool)
     {x X t : Binary64} (fx : Fin64 x) (fX : Fin64 X) (ft : Fin64 t) (h1 : val X + val t = 1 + val x)
     (hX : 1 / 2 ^ 53 ≤ val X) (hX2 : val X ≤ 2 ^ 899) (ht : |val t| ≤ (1 / 2 ^ 53 + 1 / 2 ^ 90) * val X)
     (hx : 1 / 2 ^ 50 ≤ |val x|) :
-    InS (cnE full) (cnC full) (Real.logb 2 (1 + val x)) (cnR full T x X t) (sOf T X) := by
+    InS (cnE full) (cnC full) (Real.logb 2 (1 + val x)) (cnR nf full T x X t) (sOf T X) := by
   have X0 : 0 < val X := lt_of_lt_of_le (by positivity) hX
   have hXn : (2 : ℝ) ^ (-1022 : ℤ) ≤ val X :=
     le_trans (le_trans (zpow_le_zpow_right₀ (by norm_num) (by norm_num : (-1022 : ℤ) ≤ -53)) (by norm_num)) hX
@@ -257,7 +259,7 @@ theorem cnR_ok {T : List (BitVec 64)} (hT : ddTabOK T = true) (h4 : ddTab4OK T =
   rcases h with ⟨ho, fR, vR, s0, l0, xb⟩ | ⟨ho, s0, hτ, ft1, et1⟩
   · obtain ⟨fs, vs⟩ := sOf_zero hT h4 fX hXn s0 l0
     rw [ho, row_one]
-    obtain ⟨fr, vr⟩ := one_val fx fR vR fS xb _ rfl
+    obtain ⟨fr, vr⟩ := one_val nf fx fR vR fS xb hx _ rfl
     have xb3 : |val x| ≤ 3 / 1024 := xb.trans (by norm_num)
     have lo := log_lower xb3
     have hi := Mathri.Real.abs_logb2_one_add_le (xb3.trans (by norm_num))
@@ -279,10 +281,11 @@ theorem cnR_ok {T : List (BitVec 64)} (hT : ddTabOK T = true) (h4 : ddTab4OK T =
         have t2 := abs_add_le (val (ddIn T X).2.1) (val (ddIn T X).2.2)
         linarith only [t, t1, t2, b2, b3, b4, hℓ, r29]
       rw [ho, row_off]
-      exact off_ok H b5 bL r29 hτ ft1 et1 (log_split X0 h1 hτ)
+      obtain ⟨fr, vr⟩ := rOf_val nf hT fX hXn
+      exact off_ok (H.congr fr vr) b5 bL (by rw [vr]; exact r29) hτ ft1 (by rw [vr]; exact et1) (log_split X0 h1 hτ)
 
-theorem cnL_ok {T : List (BitVec 64)} (hT : ddTabOK T = true) (h4 : ddTab4OK T = true) (full : Bool) {d : ℝ}
-    (hd : 0 ≤ d) : (cnL full T).OK (cnE full) (cnC full) d (102 / 100 / 2 ^ 53)
+theorem cnL_ok {T : List (BitVec 64)} (hT : ddTabOK T = true) (h4 : ddTab4OK T = true) (nf full : Bool) {d : ℝ}
+    (hd : 0 ≤ d) : (cnL nf full T).OK (cnE full) (cnC full) d (102 / 100 / 2 ^ 53)
       fun x n => n.toInt * Real.logb 2 (1 + val x) := by
   intro x n h
   obtain ⟨fx, x1, x2, x3, n0⟩ := cnGL_dom h
@@ -290,7 +293,7 @@ theorem cnL_ok {T : List (BitVec 64)} (hT : ddTabOK T = true) (h4 : ddTab4OK T =
   obtain ⟨fX, ft, hs, X1, X2, ht⟩ := cn_sum fx x1 x3
   unfold cnL
   rw [cnLIR_eval]
-  refine ⟨_, cnR_ok hT h4 full fx fX ft hs X1 X2 ht x2, fy, y2.trans (le_of_eq (by norm_cast)),
+  refine ⟨_, cnR_ok hT h4 nf full fx fX ft hs X1 X2 ht x2, fy, y2.trans (le_of_eq (by norm_cast)),
     (cvt_mul ey _).trans (le_add_of_nonneg_left hd), fun g => ?_⟩
   have g : |val (cvt64F n)| < 1536 := g
   have hn : |n.toInt| ≤ 2 ^ 53 := by
@@ -301,11 +304,11 @@ theorem cnL_ok {T : List (BitVec 64)} (hT : ddTabOK T = true) (h4 : ddTab4OK T =
   rw [(cvt64_small hn).2, sub_self, abs_zero]; exact hd
 
 theorem cnL_KOK {T E : List (BitVec 64)} (hT : ddTabOK T = true) (h4 : ddTab4OK T = true)
-    (hE : p0TabOK E = true) (hE' : ddExpOK E = true) {K : Tier} {p : ℤ} {full : Bool} {d : ℝ}
+    (hE : p0TabOK E = true) (hE' : ddExpOK E = true) {K : Tier} {p : ℤ} {nf full : Bool} {d : ℝ}
     (hd : 0 ≤ d) (hK : K.OK p (cnE full) (cnC full) d (102 / 100 / 2 ^ 53)) :
-    CompoundnKOK cnGL ((cnL full T).run E K) p :=
+    CompoundnKOK cnGL ((cnL nf full T).run E K) p :=
   ⟨LRed.run_nf _ _ _ (hK.1 E), fun x n hg h => by
-    have := LRed.run_spec (cnL_ok hT h4 full hd) hE hE' hK hg h
+    have := LRed.run_spec (cnL_ok hT h4 nf full hd) hE hE' hK hg h
     rwa [cnRed_X (by linarith only [(cnGL_dom hg).2.1, show (0 : ℝ) < 1 / 2 ^ 53 by positivity])] at this⟩
 
 /-- The range of `cnGL` inside the wide guard. -/

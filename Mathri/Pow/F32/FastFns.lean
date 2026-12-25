@@ -1,9 +1,9 @@
 /-
 The certified binary32 `pow`, `powr` and `pown` with a fast path of `Mathri.Pow.F32.FastRed` in front of a
-whole certified program, called cold (`Mathri.Pow.F64.front1`, `front2`): `powfPN`, `powrfPN`, `pownfPN`
-within `2^p` ulp, `powfIn`, `powrfIn`, `pownfIn` the interval versions.
+whole certified program, called cold (`Mathri.Pow.F64.front1`, `front2`), with FMA or without (`nf`): `powfPN`,
+`powrfPN`, `pownfPN` within `2^p` ulp, `powfCR`, `powrfCR`, `pownfCR` correctly rounded, `powfIn`, `powrfIn`, `pownfIn` the interval versions.
 
-`pownfIn` answers `n = 0` and `n = 1`, where `x^n` is a binary32 and the test of the neighbours fails: `1` at both
+`pownfPN` answers `n = 0` beside the kernel (`front1x`). `pownfIn` answers `n = 0` and `n = 1`, where `x^n` is a binary32 and the test of the neighbours fails: `1` at both
 ends before the kernel, for a positive normal `x`, and `x` at both ends by a select after it (`exact1K`), which the
 SPMD versions, whose `n` may well be `1` in some lane, pay less than a branch.
 -/
@@ -24,7 +24,7 @@ open Mathri.IR Mathri.Pow Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.Bin
 open Mathri.F32 (wordOf)
 open Mathri.Log2 (l64TabOK)
 open Mathri.Exp2 (p0TabOK)
-open Mathri.Pow.F64 (front1 front2 front1_eval front2_eval)
+open Mathri.Pow.F64 (front1 front2 front1x front1_eval front2_eval front1x_eval)
 open Mathri.Pow.F64.Lite (Poly)
 
 theorem close_le {z : Binary32} {r : ℝ} {m n : ℤ} (h : Close32 z r m) (hmn : m ≤ n) : Close32 z r n := by
@@ -75,76 +75,155 @@ variable {R Lh Ll E : List (BitVec 64)} (hL : l64TabOK R Lh Ll = true) (hE : p0T
 
 /-! ## Within `2^p` ulp -/
 
+private theorem one32 : F32.Fin32 (ExecFloat.Binary.ofNatBits pw32.one : Binary32) ∧
+    F32.val (ExecFloat.Binary.ofNatBits pw32.one : Binary32) = 1 := by
+  have f : F32.Fin32 (ExecFloat.Binary.ofNatBits pw32.one : Binary32) :=
+    (F32.fin_iff_word _).2 (by rw [one_bits]; norm_num)
+  have h := F32.abs_val_word f (by rw [one_bits]; norm_num)
+  obtain ⟨s1, -, -, -⟩ := F32.val_word_sign _ f
+  rw [abs_of_nonneg (s1 (by rw [one_bits]; norm_num)), one_bits] at h
+  exact ⟨f, by rw [h]; unfold F32.wordAbs32; norm_num⟩
+
 section PN
 variable {S : Poly} {p : ℤ} (hS : TierPN S p) (name slowName thm : String)
 
-def powfPN (C : CertifiedPowf) (hC : C.p ≤ p) : CertifiedPowf where
-  fn := ⟨name, front1 powfG' ((powfRed (fkTab R Lh Ll)).pn (fkExp E) S) slowName C.fn.body⟩
+def powfPN (C : CertifiedPowf) (hC : C.p ≤ p) (nf : Bool := false) : CertifiedPowf where
+  fn := ⟨name, front1 powfG' ((powfRed (fkTab R Lh Ll) nf).pn (fkExp E) S nf) slowName C.fn.body⟩
   p := p
   theorem_ := thm
   sound := by
-    have e : ∀ x y, Fn2.run ⟨name, front1 powfG' ((powfRed (fkTab R Lh Ll)).pn (fkExp E) S) slowName
+    have e : ∀ x y, Fn2.run ⟨name, front1 powfG' ((powfRed (fkTab R Lh Ll) nf).pn (fkExp E) S nf) slowName
         C.fn.body⟩ x y = _ := fun x y => front1_eval powfG' slowName _ C.fn.body _
     refine ⟨fun x y hd => ?_, powEnds_patch C.sound.2 fun x y => ?_⟩
     · rw [e]; split_ifs with h
-      · have := FRed.pn_spec (powfRed_ok hL) hE hS h.1
+      · have := FRed.pn_spec (nf := nf) (powfRed_ok (nf := nf) hL) hE hS h.1
         rwa [two_X (powfG'_ends h.1).2.1] at this
       · exact close_le (C.sound.1 x y hd) hC
     · rw [e]; split_ifs with h
       · exact .inr h.1
       · exact .inl rfl
 
-def powrfPN (C : CertifiedPowrf) (hC : C.p ≤ p) : CertifiedPowrf where
-  fn := ⟨name, front1 powfG' ((powfRed (fkTab R Lh Ll)).pn (fkExp E) S) slowName C.fn.body⟩
+def powrfPN (C : CertifiedPowrf) (hC : C.p ≤ p) (nf : Bool := false) : CertifiedPowrf where
+  fn := ⟨name, front1 powfG' ((powfRed (fkTab R Lh Ll) nf).pn (fkExp E) S nf) slowName C.fn.body⟩
   p := p
   theorem_ := thm
   sound := by
-    have e : ∀ x y, Fn2.run ⟨name, front1 powfG' ((powfRed (fkTab R Lh Ll)).pn (fkExp E) S) slowName
+    have e : ∀ x y, Fn2.run ⟨name, front1 powfG' ((powfRed (fkTab R Lh Ll) nf).pn (fkExp E) S nf) slowName
         C.fn.body⟩ x y = _ := fun x y => front1_eval powfG' slowName _ C.fn.body _
     refine ⟨fun x y hd => ?_, powrEnds_patch C.sound.2 fun x y => ?_⟩
     · rw [e]; split_ifs with h
-      · have := FRed.pn_spec (powfRed_ok hL) hE hS h.1
+      · have := FRed.pn_spec (nf := nf) (powfRed_ok (nf := nf) hL) hE hS h.1
         rwa [two_X (powfG'_ends h.1).2.1] at this
       · exact close_le (C.sound.1 x y hd) hC
     · rw [e]; split_ifs with h
       · exact .inr h.1
       · exact .inl rfl
 
-def pownfPN (C : CertifiedPownf) (hC : C.p ≤ p) : CertifiedPownf where
-  fn := ⟨name, front1 pownfG' ((pownfRed (fkTab R Lh Ll)).pn (fkExp E) S) slowName C.fn.body⟩
+def pownfPN (C : CertifiedPownf) (hC : C.p ≤ p) (nf : Bool := false) : CertifiedPownf where
+  fn := ⟨name, front1x pownfGz F64.is0 (.f32 0x3f800000) ((pownfRed (fkTab R Lh Ll) nf).pn (fkExp E) S nf) slowName
+    C.fn.body⟩
   p := p
   theorem_ := thm
   sound := by
-    have e : ∀ x n, Fn2N.run ⟨name, front1 pownfG' ((pownfRed (fkTab R Lh Ll)).pn (fkExp E) S) slowName
-        C.fn.body⟩ x n = _ := fun x n => front1_eval pownfG' slowName _ C.fn.body _
+    have e : ∀ x n, Fn2N.run ⟨name, front1x pownfGz F64.is0 (.f32 0x3f800000) ((pownfRed (fkTab R Lh Ll) nf).pn
+        (fkExp E) S nf) slowName C.fn.body⟩ x n = _ := fun x n => front1x_eval pownfGz slowName _ _ _ C.fn.body _
     refine ⟨fun x n fx hx => ?_, pownEnds_patch C.sound.2 fun x n => ?_⟩
-    · rw [e]; split_ifs with h
-      · have := FRed.pn_spec (pownfRed_ok hL) hE hS h.1
-        rw [two_X (pownfG'_ends h.1).2.1] at this
+    · rw [e]; split_ifs with h1 h
+      · rw [of_decide_eq_true (p := n = 0#64) h1.2, show (0#64).toInt = 0 from rfl, zpow_zero]
+        refine .inl ⟨one32.1, ?_⟩
+        change |F32.val (ExecFloat.Binary.ofNatBits pw32.one) - 1| ≤ _
+        rw [one32.2, sub_self, abs_zero]
+        exact mul_nonneg (by positivity) (le_trans (by positivity) (F32.ulp_ge 1))
+      · have g := pownfGz_of h.1 fun g => h1 ⟨h.1, decide_eq_true g⟩
+        have := FRed.pn_spec (nf := nf) (pownfRed_ok (nf := nf) hL) hE hS g
+        rw [two_X (pownfG'_ends g).2.1] at this
         unfold powR at this
         rwa [Real.rpow_intCast] at this
       · exact close_le (C.sound.1 x n fx hx) hC
+    · rw [e]; split_ifs with h1 h
+      · left; rw [of_decide_eq_true (p := n = 0#64) h1.2]; exact (C.sound.2.1 x).symm
+      · exact .inr (pownfGz_of h.1 fun g => h1 ⟨h.1, decide_eq_true g⟩)
+      · exact .inl rfl
+end PN
+
+/-! ## Correctly rounded -/
+
+section CR
+variable (name slowName thm : String)
+
+def powfCR (C : CertifiedPowfCR) (nf : Bool := false) : CertifiedPowfCR where
+  fn := ⟨name, front1 powfG' ((powfRed (fkTab R Lh Ll) nf).cr (fkExp E) nf) slowName C.fn.body⟩
+  theorem_ := thm
+  sound := by
+    have e : ∀ x y, Fn2.run ⟨name, front1 powfG' ((powfRed (fkTab R Lh Ll) nf).cr (fkExp E) nf) slowName
+        C.fn.body⟩ x y = _ := fun x y => front1_eval powfG' slowName _ C.fn.body _
+    refine ⟨fun x y hd => ?_, powEnds_patch C.sound.2 fun x y => ?_⟩
+    · rw [e]; split_ifs with h
+      · have := FRed.cr_spec (nf := nf) (powfRed_ok (nf := nf) hL) hE h.1 h.2
+        rwa [two_X (powfG'_ends h.1).2.1] at this
+      · exact C.sound.1 x y hd
     · rw [e]; split_ifs with h
       · exact .inr h.1
       · exact .inl rfl
-end PN
+
+def powrfCR (C : CertifiedPowrfCR) (nf : Bool := false) : CertifiedPowrfCR where
+  fn := ⟨name, front1 powfG' ((powfRed (fkTab R Lh Ll) nf).cr (fkExp E) nf) slowName C.fn.body⟩
+  theorem_ := thm
+  sound := by
+    have e : ∀ x y, Fn2.run ⟨name, front1 powfG' ((powfRed (fkTab R Lh Ll) nf).cr (fkExp E) nf) slowName
+        C.fn.body⟩ x y = _ := fun x y => front1_eval powfG' slowName _ C.fn.body _
+    refine ⟨fun x y hd => ?_, powrEnds_patch C.sound.2 fun x y => ?_⟩
+    · rw [e]; split_ifs with h
+      · have := FRed.cr_spec (nf := nf) (powfRed_ok (nf := nf) hL) hE h.1 h.2
+        rwa [two_X (powfG'_ends h.1).2.1] at this
+      · exact C.sound.1 x y hd
+    · rw [e]; split_ifs with h
+      · exact .inr h.1
+      · exact .inl rfl
+
+def pownfCR (C : CertifiedPownfCR) (nf : Bool := false) : CertifiedPownfCR where
+  fn := ⟨name, front1x pownfGz F64.is0 (.f32 0x3f800000) ((pownfRed (fkTab R Lh Ll) nf).cr (fkExp E) nf) slowName
+    C.fn.body⟩
+  theorem_ := thm
+  sound := by
+    have e : ∀ x n, Fn2N.run ⟨name, front1x pownfGz F64.is0 (.f32 0x3f800000) ((pownfRed (fkTab R Lh Ll) nf).cr
+        (fkExp E) nf) slowName C.fn.body⟩ x n = _ := fun x n => front1x_eval pownfGz slowName _ _ _ C.fn.body _
+    refine ⟨fun x n fx hx => ?_, pownEnds_patch C.sound.2 fun x n => ?_⟩
+    · rw [e]; split_ifs with h1 h
+      · rw [of_decide_eq_true (p := n = 0#64) h1.2, show (0#64).toInt = 0 from rfl, zpow_zero]
+        refine ⟨fun _ => ⟨one32.1, ?_⟩, fun g => absurd g (not_le.2 ?_)⟩
+        · refine one32.2.trans ?_
+          have := F32.roundAt_of_onGrid (F32.onGrid_val one32.1)
+          rw [one32.2] at this; exact this.symm
+        · rw [abs_one, ovf32_def]; norm_num
+      · have g := pownfGz_of h.1 fun g => h1 ⟨h.1, decide_eq_true g⟩
+        have := FRed.cr_spec (nf := nf) (pownfRed_ok (nf := nf) hL) hE g h.2
+        rw [two_X (pownfG'_ends g).2.1] at this
+        unfold powR at this
+        rwa [Real.rpow_intCast] at this
+      · exact C.sound.1 x n fx hx
+    · rw [e]; split_ifs with h1 h
+      · left; rw [of_decide_eq_true (p := n = 0#64) h1.2]; exact (C.sound.2.1 x).symm
+      · exact .inr (pownfGz_of h.1 fun g => h1 ⟨h.1, decide_eq_true g⟩)
+      · exact .inl rfl
+end CR
 
 /-! ## The interval versions -/
 
 variable (name slowName thm : String)
 
-def powfIn (C : CertifiedPowfIn) : CertifiedPowfIn where
-  fn := ⟨name, front2 powfG' ((powfRed (fkTab R Lh Ll)).enc (fkExp E)) slowName C.fn.body⟩
+def powfIn (C : CertifiedPowfIn) (nf : Bool := false) : CertifiedPowfIn where
+  fn := ⟨name, front2 powfG' ((powfRed (fkTab R Lh Ll) nf).enc (fkExp E) nf) slowName C.fn.body⟩
   theorem_ := thm
   sound := by
-    have e : ∀ x y, Exp.evalP P0 (front2 powfG' ((powfRed (fkTab R Lh Ll)).enc (fkExp E)) slowName C.fn.body)
+    have e : ∀ x y, Exp.evalP P0 (front2 powfG' ((powfRed (fkTab R Lh Ll) nf).enc (fkExp E) nf) slowName C.fn.body)
         (.cons y (.cons x .nil)) = _ := fun x y => front2_eval powfG' slowName _ C.fn.body _
     obtain ⟨c1, c2, c3⟩ := C.sound
     refine ⟨fun x y hd => ?_, powEnds_patch c2 fun x y => ?_, powEnds_patch c3 fun x y => ?_⟩
     · unfold Fn2I.run Exp.eval
       simp only [e]
       split_ifs with h
-      · have := FRed.enc_spec (powfRed_ok hL) hE h.1 h.2
+      · have := FRed.enc_spec (nf := nf) (powfRed_ok (nf := nf) hL) hE h.1 h.2
         rwa [two_X (powfG'_ends h.1).2.1] at this
       · exact c1 x y hd
     · unfold Fn2I.run Exp.eval; simp only [e]
@@ -156,18 +235,18 @@ def powfIn (C : CertifiedPowfIn) : CertifiedPowfIn where
       · exact .inr h.1
       · exact .inl rfl
 
-def powrfIn (C : CertifiedPowrfIn) : CertifiedPowrfIn where
-  fn := ⟨name, front2 powfG' ((powfRed (fkTab R Lh Ll)).enc (fkExp E)) slowName C.fn.body⟩
+def powrfIn (C : CertifiedPowrfIn) (nf : Bool := false) : CertifiedPowrfIn where
+  fn := ⟨name, front2 powfG' ((powfRed (fkTab R Lh Ll) nf).enc (fkExp E) nf) slowName C.fn.body⟩
   theorem_ := thm
   sound := by
-    have e : ∀ x y, Exp.evalP P0 (front2 powfG' ((powfRed (fkTab R Lh Ll)).enc (fkExp E)) slowName C.fn.body)
+    have e : ∀ x y, Exp.evalP P0 (front2 powfG' ((powfRed (fkTab R Lh Ll) nf).enc (fkExp E) nf) slowName C.fn.body)
         (.cons y (.cons x .nil)) = _ := fun x y => front2_eval powfG' slowName _ C.fn.body _
     obtain ⟨c1, c2, c3⟩ := C.sound
     refine ⟨fun x y hd => ?_, powrEnds_patch c2 fun x y => ?_, powrEnds_patch c3 fun x y => ?_⟩
     · unfold Fn2I.run Exp.eval
       simp only [e]
       split_ifs with h
-      · have := FRed.enc_spec (powfRed_ok hL) hE h.1 h.2
+      · have := FRed.enc_spec (nf := nf) (powfRed_ok (nf := nf) hL) hE h.1 h.2
         rwa [two_X (powfG'_ends h.1).2.1] at this
       · exact c1 x y hd
     · unfold Fn2I.run Exp.eval; simp only [e]
@@ -222,26 +301,17 @@ theorem normal_x {x : Binary32} (h : (wordOf x - 0x00800000#32).toNat < (0x7f000
   obtain ⟨fx, px, -⟩ := word_pos (x := x) (by omega) (by omega)
   exact ⟨fx, px⟩
 
-private theorem one32 : F32.Fin32 (ExecFloat.Binary.ofNatBits pw32.one : Binary32) ∧
-    F32.val (ExecFloat.Binary.ofNatBits pw32.one : Binary32) = 1 := by
-  have f : F32.Fin32 (ExecFloat.Binary.ofNatBits pw32.one : Binary32) :=
-    (F32.fin_iff_word _).2 (by rw [one_bits]; norm_num)
-  have h := F32.abs_val_word f (by rw [one_bits]; norm_num)
-  obtain ⟨s1, -, -, -⟩ := F32.val_word_sign _ f
-  rw [abs_of_nonneg (s1 (by rw [one_bits]; norm_num)), one_bits] at h
-  exact ⟨f, by rw [h]; unfold F32.wordAbs32; norm_num⟩
-
-def pownfIn (C : CertifiedPownfIn) : CertifiedPownfIn where
-  fn := ⟨name, exact0 (front2 pownfG' (exact1K ((pownfRed (fkTab R Lh Ll)).enc (fkExp E))) slowName C.fn.body)⟩
+def pownfIn (C : CertifiedPownfIn) (nf : Bool := false) : CertifiedPownfIn where
+  fn := ⟨name, exact0 (front2 pownfG' (exact1K ((pownfRed (fkTab R Lh Ll) nf).enc (fkExp E) nf)) slowName C.fn.body)⟩
   theorem_ := thm
   sound := by
-    have e := fun x n => exact0_eval _ x n (front2_eval pownfG' slowName (exact1K ((pownfRed (fkTab R Lh Ll)).enc
-      (fkExp E))) C.fn.body (pool := P0) (.cons n (.cons x .nil)))
+    have e := fun x n => exact0_eval _ x n (front2_eval pownfG' slowName (exact1K ((pownfRed (fkTab R Lh Ll) nf).enc
+      (fkExp E) nf)) C.fn.body (pool := P0) (.cons n (.cons x .nil)))
     obtain ⟨c1, c2, c3⟩ := C.sound
     have ends : ∀ {g : Binary32 × Binary32 → Binary32}, (∀ z, g (z, z) = z) →
         PownEnds32 (fun x n => g (C.fn.run x n)) →
         PownEnds32 (fun x n => g (Fn2NI.run ⟨name, exact0 (front2 pownfG'
-          (exact1K ((pownfRed (fkTab R Lh Ll)).enc (fkExp E))) slowName C.fn.body)⟩ x n)) := by
+          (exact1K ((pownfRed (fkTab R Lh Ll) nf).enc (fkExp E) nf)) slowName C.fn.body)⟩ x n)) := by
       intro g hz hc
       refine PownEnds.patch hc nan_fin32 fun x n => ?_
       unfold Fn2NI.run Exp.eval
@@ -263,7 +333,7 @@ def pownfIn (C : CertifiedPownfIn) : CertifiedPownfIn where
       by_cases hn : n = 1#64
       · rw [ite_eq_left hn, hn, show (1#64).toInt = 1 from rfl, zpow_one]; exact F32.enclX_self fx
       rw [ite_eq_right hn] at hf ⊢
-      have := FRed.enc_spec (pownfRed_ok hL) hE hg hf
+      have := FRed.enc_spec (nf := nf) (pownfRed_ok (nf := nf) hL) hE hg hf
       rw [two_X (pownfG'_ends hg).2.1] at this
       unfold powR at this
       rwa [Real.rpow_intCast] at this

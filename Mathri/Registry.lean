@@ -472,48 +472,36 @@ public import Mathri.Atan2.F32.P12.NoFma.Row
 public import Mathri.Atan2.F32.P13.NoFma
 public import Mathri.Atan2.F32.IN.Gen
 public import Mathri.Atan2.F32.IN.Row
-public import Mathri.Pow.F32.IN.Inst
 public import Mathri.Pow.Promise
-public import Mathri.Pow.F32.Inst
 public import Mathri.Pow.F32.CR.Fma.Inst
-public import Mathri.Pow.F32.P0.Inst
 public import Mathri.Pow.F32.P9.Inst
 public import Mathri.Pow.F32.P14.Inst
 public import Mathri.Pow.F32.FastInst
 public import Mathri.Pow.F32.P14.NoFma
-public import Mathri.Pow.F32.P9.NoFma
-public import Mathri.Pow.F64.P0.Inst
+public import Mathri.Pow.F32.NoFma
 public import Mathri.Pow.F64.P0.FsInst
 public import Mathri.Pow.F64.P12.LiteInst
 public import Mathri.Pow.F64.P25.Inst
+public import Mathri.Pow.F64.NoFma
 public import Mathri.Pow.F64.IN.FsInst
 public import Mathri.Rootn.Promise
-public import Mathri.Rootn.F32.P0.Inst
-public import Mathri.Rootn.F32.P0.NoFma
 public import Mathri.Rootn.F32.P14.Inst
 public import Mathri.Rootn.F32.P14.NoFma
 public import Mathri.Rootn.F32.FastInst
-public import Mathri.Rootn.F32.CR.Gen
-public import Mathri.Rootn.F32.IN.Gen
-public import Mathri.Rootn.F64.P0.Inst
+public import Mathri.Rootn.F32.NoFma
 public import Mathri.Rootn.F64.FsInst
 public import Mathri.Rootn.F64.P12.LiteInst
 public import Mathri.Rootn.F64.P25.Inst
-public import Mathri.Rootn.F64.CR.Inst
-public import Mathri.Rootn.F64.IN.Inst
+public import Mathri.Rootn.F64.NoFma
 public import Mathri.Compoundn.Promise
-public import Mathri.Compoundn.F32.P0.Inst
 public import Mathri.Compoundn.F32.P14.Inst
 public import Mathri.Compoundn.F32.P14.NoFma
 public import Mathri.Compoundn.F32.FastInst
-public import Mathri.Compoundn.F32.CR.Gen
-public import Mathri.Compoundn.F32.IN.Gen
-public import Mathri.Compoundn.F64.P0.Inst
+public import Mathri.Compoundn.F32.NoFma
 public import Mathri.Compoundn.F64.FsInst
 public import Mathri.Compoundn.F64.P12.LiteInst
 public import Mathri.Compoundn.F64.P25.Inst
-public import Mathri.Compoundn.F64.CR.Inst
-public import Mathri.Compoundn.F64.IN.Inst
+public import Mathri.Compoundn.F64.NoFma
 public import Mathri.Cbrt.Promise
 public import Mathri.Cbrt.F32.CR.Gen
 public import Mathri.Cbrt.F32.CR.GenD5
@@ -606,10 +594,8 @@ public import Mathri.Lgamma.F32.P0.GenFast
 public import Mathri.Lgamma.F64.P0.Gen
 public import Mathri.Lgamma.F64.CR.Gen
 public import Mathri.Lgamma.F64.IN.Gen
-public import Mathri.Pow.F64.CR.Inst
 public import Mathri.Pow.F64.CR.LnInst
 public import Mathri.Pow.F64.P0.LnInstN
-public import Mathri.Pow.F64.IN.Inst
 public import Mathri.Hypot.F32.CR.Gen
 public import Mathri.Hypot.F32.CR.GenSq
 public import Mathri.Hypot.F32.IN.AnyGen
@@ -1630,14 +1616,15 @@ def powf : Fam where
       (prog Pow.ofPowf Pow.F32.P14.Inst.powf_p14),
     rungAt (.p 9) (prog Pow.ofPowf Pow.F32.FastInst.powf_p7)
       (prog Pow.ofPowf Pow.F32.P9.Inst.powf_p9),
-    rungAt (.p 7) (prog Pow.ofPowf Pow.F32.FastInst.powf_p7)
-      (prog Pow.ofPowf Pow.F32.P0.Inst.powf_p0),
-    rungAt (.p 0) (prog Pow.ofPowf Pow.F32.FastInst.powf_p0_f64)
-      (prog Pow.ofPowf Pow.F32.P0.Inst.powf_p0),
+    prog Pow.ofPowf Pow.F32.FastInst.powf_p7,
+    prog Pow.ofPowf Pow.F32.FastInst.powf_p0_f64,
     prog Pow.ofPowfCR Pow.F32.CR.Fma.Inst.powf_cr]
-  ladderNoFma := [prog Pow.ofPowf Pow.F32.P14.NoFma.powf_p14,
-    prog Pow.ofPowf Pow.F32.P9.NoFma.powf_p9, prog Pow.ofPowf Pow.F32.Inst.powf_p0,
-    prog Pow.ofPowfCR Pow.F32.Inst.powf_cr]
+  ladderNoFma := [
+    rungAt (.p 14) (prog Pow.ofPowf Pow.F32.NoFma.powf_p14_f64)
+      (prog Pow.ofPowf Pow.F32.P14.NoFma.powf_p14),
+    prog Pow.ofPowf Pow.F32.NoFma.powf_p7,
+    prog Pow.ofPowf Pow.F32.NoFma.powf_p0_f64,
+    prog Pow.ofPowfCR Pow.F32.NoFma.powf_cr]
   work := [prog Pow.ofPowfCR Pow.F32.CR.Fma.Inst.powf_cr_d]
 
 def pownf : Fam where
@@ -1647,14 +1634,15 @@ def pownf : Fam where
       (prog Pow.ofPownf Pow.F32.P14.Inst.pownf_p14),
     rungAt (.p 9) (prog Pow.ofPownf Pow.F32.FastInst.pownf_p7)
       (prog Pow.ofPownf Pow.F32.P9.Inst.pownf_p9),
-    rungAt (.p 7) (prog Pow.ofPownf Pow.F32.FastInst.pownf_p7)
-      (prog Pow.ofPownf Pow.F32.P0.Inst.pownf_p0),
-    rungAt (.p 0) (prog Pow.ofPownf Pow.F32.FastInst.pownf_p0_f64)
-      (prog Pow.ofPownf Pow.F32.P0.Inst.pownf_p0),
+    prog Pow.ofPownf Pow.F32.FastInst.pownf_p7,
+    prog Pow.ofPownf Pow.F32.FastInst.pownf_p0_f64,
     prog Pow.ofPownfCR Pow.F32.CR.Fma.Inst.pownf_cr]
-  ladderNoFma := [prog Pow.ofPownf Pow.F32.P14.NoFma.pownf_p14,
-    prog Pow.ofPownf Pow.F32.P9.NoFma.pownf_p9, prog Pow.ofPownf Pow.F32.Inst.pownf_p0,
-    prog Pow.ofPownfCR Pow.F32.Inst.pownf_cr]
+  ladderNoFma := [
+    rungAt (.p 14) (prog Pow.ofPownf Pow.F32.NoFma.pownf_p14_f64)
+      (prog Pow.ofPownf Pow.F32.P14.NoFma.pownf_p14),
+    prog Pow.ofPownf Pow.F32.NoFma.pownf_p7,
+    prog Pow.ofPownf Pow.F32.NoFma.pownf_p0_f64,
+    prog Pow.ofPownfCR Pow.F32.NoFma.pownf_cr]
   work := [prog Pow.ofPownfCR Pow.F32.CR.Fma.Inst.pownf_cr_d]
 
 def powrf : Fam where
@@ -1664,14 +1652,15 @@ def powrf : Fam where
       (prog Pow.ofPowrf Pow.F32.P14.Inst.powrf_p14),
     rungAt (.p 9) (prog Pow.ofPowrf Pow.F32.FastInst.powrf_p7)
       (prog Pow.ofPowrf Pow.F32.P9.Inst.powrf_p9),
-    rungAt (.p 7) (prog Pow.ofPowrf Pow.F32.FastInst.powrf_p7)
-      (prog Pow.ofPowrf Pow.F32.P0.Inst.powrf_p0),
-    rungAt (.p 0) (prog Pow.ofPowrf Pow.F32.FastInst.powrf_p0_f64)
-      (prog Pow.ofPowrf Pow.F32.P0.Inst.powrf_p0),
+    prog Pow.ofPowrf Pow.F32.FastInst.powrf_p7,
+    prog Pow.ofPowrf Pow.F32.FastInst.powrf_p0_f64,
     prog Pow.ofPowrfCR Pow.F32.CR.Fma.Inst.powrf_cr]
-  ladderNoFma := [prog Pow.ofPowrf Pow.F32.P14.NoFma.powrf_p14,
-    prog Pow.ofPowrf Pow.F32.P9.NoFma.powrf_p9, prog Pow.ofPowrf Pow.F32.Inst.powrf_p0,
-    prog Pow.ofPowrfCR Pow.F32.Inst.powrf_cr]
+  ladderNoFma := [
+    rungAt (.p 14) (prog Pow.ofPowrf Pow.F32.NoFma.powrf_p14_f64)
+      (prog Pow.ofPowrf Pow.F32.P14.NoFma.powrf_p14),
+    prog Pow.ofPowrf Pow.F32.NoFma.powrf_p7,
+    prog Pow.ofPowrf Pow.F32.NoFma.powrf_p0_f64,
+    prog Pow.ofPowrfCR Pow.F32.NoFma.powrf_cr]
   work := [prog Pow.ofPowrfCR Pow.F32.CR.Fma.Inst.powrf_cr_d]
 
 def rootnf : Fam where
@@ -1679,16 +1668,15 @@ def rootnf : Fam where
   ladder := [
     rungAt (.p 14) (prog Rootn.ofRootnf Rootn.F32.FastInst.rootnf_p14_f64)
       (prog Rootn.ofRootnf Rootn.F32.P14.Inst.rootnf_p14),
-    rungAt (.p 7) (prog Rootn.ofRootnf Rootn.F32.FastInst.rootnf_p7)
-      (prog Rootn.ofRootnf Rootn.F32.P0.Inst.rootnf_p0),
-    rungAt (.p 0) (prog Rootn.ofRootnf Rootn.F32.FastInst.rootnf_p0_f64)
-      (prog Rootn.ofRootnf Rootn.F32.P0.Inst.rootnf_p0),
+    prog Rootn.ofRootnf Rootn.F32.FastInst.rootnf_p7,
+    prog Rootn.ofRootnf Rootn.F32.FastInst.rootnf_p0_f64,
     prog Rootn.ofRootnfCR Rootn.F32.FastInst.rootnf_cr]
   ladderNoFma := [
-    rungAt (.p 14) (prog Rootn.ofRootnf Rootn.F32.P0.NoFma.rootnf_p0)
+    rungAt (.p 14) (prog Rootn.ofRootnf Rootn.F32.NoFma.rootnf_p14_f64)
       (prog Rootn.ofRootnf Rootn.F32.P14.NoFma.rootnf_p14),
-    prog Rootn.ofRootnf Rootn.F32.P0.NoFma.rootnf_p0,
-    prog Rootn.ofRootnfCR Rootn.F32.CR.Gen.rootnf_cr]
+    prog Rootn.ofRootnf Rootn.F32.NoFma.rootnf_p7,
+    prog Rootn.ofRootnf Rootn.F32.NoFma.rootnf_p0_f64,
+    prog Rootn.ofRootnfCR Rootn.F32.NoFma.rootnf_cr]
 
 def rootn : Fam where
   F := Rootn.rootn
@@ -1696,8 +1684,10 @@ def rootn : Fam where
     prog Rootn.ofRootn Rootn.F64.P12.LiteInst.rootn_p12,
     prog Rootn.ofRootn Rootn.F64.FsInst.rootn_p0,
     prog Rootn.ofRootnCR Rootn.F64.FsInst.rootn_cr]
-  ladderNoFma := [prog Rootn.ofRootn Rootn.F64.P0.Inst.rootn_p0NoFma,
-    prog Rootn.ofRootnCR Rootn.F64.CR.Inst.rootn_crNoFma]
+  ladderNoFma := [prog Rootn.ofRootn Rootn.F64.NoFma.rootn_p25,
+    prog Rootn.ofRootn Rootn.F64.NoFma.rootn_p12,
+    prog Rootn.ofRootn Rootn.F64.NoFma.rootn_p0,
+    prog Rootn.ofRootnCR Rootn.F64.NoFma.rootn_cr]
 
 def compoundnf : Fam where
   F := Compoundn.compoundnf
@@ -1707,9 +1697,12 @@ def compoundnf : Fam where
     prog Compoundn.ofCompoundnf Compoundn.F32.FastInst.compoundnf_p7,
     prog Compoundn.ofCompoundnf Compoundn.F32.FastInst.compoundnf_p0,
     prog Compoundn.ofCompoundnfCR Compoundn.F32.FastInst.compoundnf_cr]
-  ladderNoFma := [prog Compoundn.ofCompoundnf Compoundn.F32.P14.NoFma.compoundnf_p14,
-    prog Compoundn.ofCompoundnf Compoundn.F32.P0.Inst.compoundnf_p0NoFma,
-    prog Compoundn.ofCompoundnfCR Compoundn.F32.CR.Gen.compoundnf_cr]
+  ladderNoFma := [
+    rungAt (.p 14) (prog Compoundn.ofCompoundnf Compoundn.F32.NoFma.compoundnf_p14_f64)
+      (prog Compoundn.ofCompoundnf Compoundn.F32.P14.NoFma.compoundnf_p14),
+    prog Compoundn.ofCompoundnf Compoundn.F32.NoFma.compoundnf_p7,
+    prog Compoundn.ofCompoundnf Compoundn.F32.NoFma.compoundnf_p0,
+    prog Compoundn.ofCompoundnfCR Compoundn.F32.NoFma.compoundnf_cr]
 
 def compoundn : Fam where
   F := Compoundn.compoundn
@@ -1717,8 +1710,10 @@ def compoundn : Fam where
     prog Compoundn.ofCompoundn Compoundn.F64.P12.LiteInst.compoundn_p12,
     prog Compoundn.ofCompoundn Compoundn.F64.FsInst.compoundn_p0,
     prog Compoundn.ofCompoundnCR Compoundn.F64.FsInst.compoundn_cr]
-  ladderNoFma := [prog Compoundn.ofCompoundn Compoundn.F64.P0.Inst.compoundn_p0NoFma,
-    prog Compoundn.ofCompoundnCR Compoundn.F64.CR.Inst.compoundn_crNoFma]
+  ladderNoFma := [prog Compoundn.ofCompoundn Compoundn.F64.NoFma.compoundn_p25,
+    prog Compoundn.ofCompoundn Compoundn.F64.NoFma.compoundn_p12,
+    prog Compoundn.ofCompoundn Compoundn.F64.NoFma.compoundn_p0,
+    prog Compoundn.ofCompoundnCR Compoundn.F64.NoFma.compoundn_cr]
 
 /-- `p2` has the table reduction of `cr` and a shorter polynomial (`Mathri.Cbrt.F32.q2Fn`), in scalar
 code and, without FMA, in the SPMD versions. `p16`, `p11`, `p6` and `p3` compute from a bit-trick seed
@@ -2611,24 +2606,30 @@ def pow : Fam where
   F := Pow.pow
   ladder := [prog Pow.ofPow Pow.F64.P25.Inst.pow_p25, prog Pow.ofPow Pow.F64.P12.LiteInst.pow_p12,
     prog Pow.ofPow Pow.F64.P0.FsInst.pow_p0, prog Pow.ofPowCR Pow.F64.CR.LnInst.pow_cr]
-  ladderNoFma := [prog Pow.ofPow Pow.F64.P0.Inst.pow_p0NoFma,
-    prog Pow.ofPowCR Pow.F64.CR.Inst.pow_crNoFma]
+  ladderNoFma := [prog Pow.ofPow Pow.F64.NoFma.pow_p25,
+    prog Pow.ofPow Pow.F64.NoFma.pow_p12,
+    prog Pow.ofPow Pow.F64.NoFma.pow_p0,
+    prog Pow.ofPowCR Pow.F64.NoFma.pow_cr]
   work := [prog Pow.ofPowCR Pow.F64.CR.LnInst.pow_cr_ln]
 
 def powr : Fam where
   F := Pow.powr
   ladder := [prog Pow.ofPowr Pow.F64.P25.Inst.powr_p25, prog Pow.ofPowr Pow.F64.P12.LiteInst.powr_p12,
     prog Pow.ofPowr Pow.F64.P0.FsInst.powr_p0, prog Pow.ofPowrCR Pow.F64.CR.LnInst.powr_cr]
-  ladderNoFma := [prog Pow.ofPowr Pow.F64.P0.Inst.powr_p0NoFma,
-    prog Pow.ofPowrCR Pow.F64.CR.Inst.powr_crNoFma]
+  ladderNoFma := [prog Pow.ofPowr Pow.F64.NoFma.powr_p25,
+    prog Pow.ofPowr Pow.F64.NoFma.powr_p12,
+    prog Pow.ofPowr Pow.F64.NoFma.powr_p0,
+    prog Pow.ofPowrCR Pow.F64.NoFma.powr_cr]
   work := [prog Pow.ofPowrCR Pow.F64.CR.LnInst.powr_cr_ln]
 
 def pown : Fam where
   F := Pow.pown
   ladder := [prog Pow.ofPown Pow.F64.P25.Inst.pown_p25, prog Pow.ofPown Pow.F64.P12.LiteInst.pown_p12,
-    prog Pow.ofPown Pow.F64.P0.FsInst.pown_p0, prog Pow.ofPownCR Pow.F64.CR.LnInst.pown_cr]
-  ladderNoFma := [prog Pow.ofPown Pow.F64.P0.Inst.pown_p0NoFma,
-    prog Pow.ofPownCR Pow.F64.CR.Inst.pown_crNoFma]
+    prog Pow.ofPown Pow.F64.P0.FsInst.pown_p0, progV Pow.ofPownCR Pow.F64.CR.LnInst.pown_cr Pow.F64.CR.LnInst.pown_cr_spmd]
+  ladderNoFma := [prog Pow.ofPown Pow.F64.NoFma.pown_p25,
+    prog Pow.ofPown Pow.F64.NoFma.pown_p12,
+    prog Pow.ofPown Pow.F64.NoFma.pown_p0,
+    prog Pow.ofPownCR Pow.F64.NoFma.pown_cr]
   work := [prog Pow.ofPownCR Pow.F64.CR.LnInst.pown_cr_ln]
 
 def sinh : Fam where
@@ -2780,18 +2781,18 @@ def inFams : List InFam :=
    ⟨Atan2.atan2fIn, Atan2.ofAtan2fIn Atan2.F32.IN.Row.certified Atan2.F32.IN.Gen.certified⟩,
    ⟨Atanpi.atan2pifIn,
      Atanpi.ofAtan2pifIn Atanpi.F32.IN.Atan2Row.certified Atanpi.F32.IN.Atan2Gen.certified⟩,
-   ⟨Pow.powfIn, Pow.ofPowfIn Pow.F32.FastInst.powf_in Pow.F32.IN.Inst.powf_in⟩,
-   ⟨Pow.pownfIn, Pow.ofPownfIn Pow.F32.FastInst.pownf_in Pow.F32.IN.Inst.pownf_in⟩,
-   ⟨Rootn.rootnfIn, Rootn.ofRootnfIn Rootn.F32.FastInst.rootnf_in Rootn.F32.IN.Gen.rootnf_in⟩,
-   ⟨Rootn.rootnIn, Rootn.ofRootnIn Rootn.F64.FsInst.rootn_in Rootn.F64.IN.Inst.rootn_inNoFma⟩,
+   ⟨Pow.powfIn, Pow.ofPowfIn Pow.F32.FastInst.powf_in Pow.F32.NoFma.powf_in⟩,
+   ⟨Pow.pownfIn, Pow.ofPownfIn Pow.F32.FastInst.pownf_in Pow.F32.NoFma.pownf_in⟩,
+   ⟨Rootn.rootnfIn, Rootn.ofRootnfIn Rootn.F32.FastInst.rootnf_in Rootn.F32.NoFma.rootnf_in⟩,
+   ⟨Rootn.rootnIn, Rootn.ofRootnIn Rootn.F64.FsInst.rootn_in Rootn.F64.NoFma.rootn_in⟩,
    ⟨Compoundn.compoundnfIn, Compoundn.ofCompoundnfIn Compoundn.F32.FastInst.compoundnf_in
-     Compoundn.F32.IN.Gen.compoundnf_in⟩,
+     Compoundn.F32.NoFma.compoundnf_in⟩,
    ⟨Compoundn.compoundnIn, Compoundn.ofCompoundnIn Compoundn.F64.FsInst.compoundn_in
-     Compoundn.F64.IN.Inst.compoundn_inNoFma⟩,
-   ⟨Pow.powrfIn, Pow.ofPowrfIn Pow.F32.FastInst.powrf_in Pow.F32.IN.Inst.powrf_in⟩,
-   ⟨Pow.powIn, Pow.ofPowIn Pow.F64.IN.FsInst.pow_in Pow.F64.IN.Inst.pow_inNoFma⟩,
-   ⟨Pow.pownIn, Pow.ofPownIn Pow.F64.IN.FsInst.pown_in Pow.F64.IN.Inst.pown_inNoFma⟩,
-   ⟨Pow.powrIn, Pow.ofPowrIn Pow.F64.IN.FsInst.powr_in Pow.F64.IN.Inst.powr_inNoFma⟩,
+     Compoundn.F64.NoFma.compoundn_in⟩,
+   ⟨Pow.powrfIn, Pow.ofPowrfIn Pow.F32.FastInst.powrf_in Pow.F32.NoFma.powrf_in⟩,
+   ⟨Pow.powIn, Pow.ofPowIn Pow.F64.IN.FsInst.pow_in Pow.F64.NoFma.pow_in⟩,
+   ⟨Pow.pownIn, Pow.ofPownIn Pow.F64.IN.FsInst.pown_in Pow.F64.NoFma.pown_in⟩,
+   ⟨Pow.powrIn, Pow.ofPowrIn Pow.F64.IN.FsInst.powr_in Pow.F64.NoFma.powr_in⟩,
    ⟨Atan.atanfIn, Atan.ofAtanfInCell Atan.F32.IN.Gen.certified⟩,
    ⟨Atan.asinfIn, Atan.ofAsinfIn Atan.F32.IN.RowInst.asinf_in (some Atan.F32.IN.Inst.asinf_in)⟩,
    ⟨Atan.acosfIn, Atan.ofAcosfIn Atan.F32.IN.RowInst.acosf_in (some Atan.F32.IN.Inst.acosf_in)⟩,
@@ -2879,26 +2880,26 @@ def dirs32Of2 : List Dir32Of2 :=
      Atanpi.ofAtan2pifIn Atanpi.F32.IN.Atan2Row.certified Atanpi.F32.IN.Atan2Gen.certified,
      fun _ h y x hy hx hd => by rw [Erased.out_mk]; exact h.1 y x hy hx hd.1 hd.2⟩,
    ⟨"powf", .mk Pow.powR, fun vx vy => vx ≠ 0 ∧ (0 < vx ∨ Pow.IsInt vy), Pow.powfIn,
-     Pow.ofPowfIn Pow.F32.FastInst.powf_in Pow.F32.IN.Inst.powf_in,
+     Pow.ofPowfIn Pow.F32.FastInst.powf_in Pow.F32.NoFma.powf_in,
      fun _ h x y hx hy hd => by rw [Erased.out_mk]; exact h.1 x y ⟨hx, hy, hd.1, hd.2⟩⟩,
    ⟨"powrf", .mk Pow.powR, fun vx _ => 0 < vx, Pow.powrfIn,
-     Pow.ofPowrfIn Pow.F32.FastInst.powrf_in Pow.F32.IN.Inst.powrf_in,
+     Pow.ofPowrfIn Pow.F32.FastInst.powrf_in Pow.F32.NoFma.powrf_in,
      fun _ h x y hx hy hd => by rw [Erased.out_mk]; exact h.1 x y ⟨hx, hy, hd⟩⟩]
 
 /-- The binary32 families of a float and an integer whose `mathri_<func>_cr` takes the directed
 rounding modes from a strict interval version (`Mathri.Dir32N`), in the order of the C. -/
 def dirs32N : List Dir32N :=
   [⟨"pownf", .mk fun x n => x ^ n, fun vx _ => vx ≠ 0, Pow.pownfIn,
-     Pow.ofPownfIn Pow.F32.FastInst.pownf_in Pow.F32.IN.Inst.pownf_in,
+     Pow.ofPownfIn Pow.F32.FastInst.pownf_in Pow.F32.NoFma.pownf_in,
      fun _ h x n hx hd => by rw [Erased.out_mk]; exact h.1 x n hx hd⟩,
    ⟨"rootnf", .mk Rootn.rootR, fun vx N => vx ≠ 0 ∧ N ≠ 0 ∧ (0 < vx ∨ N % 2 = 1), Rootn.rootnfIn,
-     Rootn.ofRootnfIn Rootn.F32.FastInst.rootnf_in Rootn.F32.IN.Gen.rootnf_in,
+     Rootn.ofRootnfIn Rootn.F32.FastInst.rootnf_in Rootn.F32.NoFma.rootnf_in,
      fun _ h x n hx hd => by
        rw [Erased.out_mk]
        exact h.1 x n ⟨hx, hd.1, fun e => hd.2.1 (by rw [e]; rfl), hd.2.2⟩⟩,
    ⟨"compoundnf", .mk fun x n => (1 + x) ^ n, fun vx N => -1 < vx ∧ vx ≠ 0 ∧ N ≠ 0,
      Compoundn.compoundnfIn,
-     Compoundn.ofCompoundnfIn Compoundn.F32.FastInst.compoundnf_in Compoundn.F32.IN.Gen.compoundnf_in,
+     Compoundn.ofCompoundnfIn Compoundn.F32.FastInst.compoundnf_in Compoundn.F32.NoFma.compoundnf_in,
      fun _ h x n hx hd => by
        rw [Erased.out_mk]
        exact h.1 x n ⟨hx, hd.1, hd.2.1, fun e => hd.2.2 (by rw [e]; rfl)⟩⟩]
@@ -3028,10 +3029,10 @@ modes from a strict interval version that may fail (`Mathri.Dir64Of2F`), in the 
 correctly rounded and a run that cannot decide aborts in `mathri_fail`. -/
 def dirs64Of2F : List Dir64Of2F :=
   [⟨"pow", .mk Pow.powR, fun vx vy => vx ≠ 0 ∧ (0 < vx ∨ Pow.IsInt vy), Pow.powIn,
-     Pow.ofPowIn Pow.F64.IN.FsInst.pow_in Pow.F64.IN.Inst.pow_inNoFma,
+     Pow.ofPowIn Pow.F64.IN.FsInst.pow_in Pow.F64.NoFma.pow_in,
      fun _ h x y hx hy hd hf => by rw [Erased.out_mk]; exact h.1 x y ⟨hx, hy, hd.1, hd.2⟩ hf⟩,
    ⟨"powr", .mk Pow.powR, fun vx _ => 0 < vx, Pow.powrIn,
-     Pow.ofPowrIn Pow.F64.IN.FsInst.powr_in Pow.F64.IN.Inst.powr_inNoFma,
+     Pow.ofPowrIn Pow.F64.IN.FsInst.powr_in Pow.F64.NoFma.powr_in,
      fun _ h x y hx hy hd hf => by rw [Erased.out_mk]; exact h.1 x y ⟨hx, hy, hd⟩ hf⟩]
 
 /-- The binary64 families of a float and an integer whose `mathri_<func>_cr` takes the directed
@@ -3041,17 +3042,17 @@ outside its `CompoundnNF64`, where a run that returns is correctly rounded and a
 decide aborts in `mathri_fail`. -/
 def dirs64N : List Dir64N :=
   [⟨"pown", .mk fun x n => x ^ n, fun vx _ => vx ≠ 0, Pow.pownIn,
-     Pow.ofPownIn Pow.F64.IN.FsInst.pown_in Pow.F64.IN.Inst.pown_inNoFma,
+     Pow.ofPownIn Pow.F64.IN.FsInst.pown_in Pow.F64.NoFma.pown_in,
      fun _ h x n hx hd hf => by rw [Erased.out_mk]; exact h.1 x n hx hd hf⟩,
    ⟨"rootn", .mk Rootn.rootR, fun vx N => vx ≠ 0 ∧ N ≠ 0 ∧ (0 < vx ∨ N % 2 = 1), Rootn.rootnIn,
-     Rootn.ofRootnIn Rootn.F64.FsInst.rootn_in Rootn.F64.IN.Inst.rootn_inNoFma,
+     Rootn.ofRootnIn Rootn.F64.FsInst.rootn_in Rootn.F64.NoFma.rootn_in,
      fun _ h x n hx hd hf => by
        rw [Erased.out_mk]
        exact h.1 x n ⟨hx, hd.1, fun e => hd.2.1 (by rw [e]; rfl), hd.2.2⟩ hf⟩,
    ⟨"compoundn", .mk fun x n => (1 + x) ^ n, fun vx N => -1 < vx ∧ vx ≠ 0 ∧ N ≠ 0,
      Compoundn.compoundnIn,
      Compoundn.ofCompoundnIn Compoundn.F64.FsInst.compoundn_in
-       Compoundn.F64.IN.Inst.compoundn_inNoFma,
+       Compoundn.F64.NoFma.compoundn_in,
      fun _ h x n hx hd hf => by
        rw [Erased.out_mk]
        exact h.1 x n ⟨hx, hd.1, hd.2.1, fun e => hd.2.2 (by rw [e]; rfl)⟩ hf⟩]

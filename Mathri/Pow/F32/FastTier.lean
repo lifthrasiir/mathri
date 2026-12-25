@@ -6,7 +6,8 @@ for `|w|, |r| ≤ 1/256` (`TierOK`, the roundings included).
 * `tCR`: `Q` of degree 3, `P` of degree 2, those of `powf_cr`, for `cr` and `in`;
 * `t0`: degrees 2 and 1, for `p0`;
 * `t7`: degrees 1 and 0, for `p7`;
-* `t14`: degrees 0 and 0, for `p14`.
+* `t14`: degrees 0 and 0, for `p14`;
+* `tCRn`, `t0n`, `t7n`: `tCR`, `t0`, `t7` without FMA.
 -/
 module
 
@@ -215,6 +216,31 @@ def t14 : Poly where
   evQ _ _ _ _ := rfl
   evP _ _ _ := rfl
 
+def tCRn : Poly where
+  Q r r2 := r2 * (r * d64 wC5 + d64 wC4) + (r * d64 wC3 + d64 wC2)
+  P r := r * (r * d64 wE3 + d64 wE2) + d64 wE1
+  QIR r r2 := .add64 (.mul64 r2 (.add64 (.mul64 r (.f64 wC5)) (.f64 wC4))) (.add64 (.mul64 r (.f64 wC3)) (.f64 wC2))
+  PIR r := .add64 (.mul64 r (.add64 (.mul64 r (.f64 wE3)) (.f64 wE2))) (.f64 wE1)
+  evQ _ _ _ _ := rfl
+  evP _ _ _ := rfl
+
+def t0n : Poly where
+  Q r r2 := r2 * d64 0xbfd7155d1ecd87f6 + (r * d64 0x3fdec719289c9c15 + d64 0xbfe71547652857f5)
+  P r := r * d64 0x3fcebfbf3aad8196 + d64 0x3fe62e4453f4d230
+  QIR r r2 := .add64 (.mul64 r2 (.f64 0xbfd7155d1ecd87f6))
+    (.add64 (.mul64 r (.f64 0x3fdec719289c9c15)) (.f64 0xbfe71547652857f5))
+  PIR r := .add64 (.mul64 r (.f64 0x3fcebfbf3aad8196)) (.f64 0x3fe62e4453f4d230)
+  evQ _ _ _ _ := rfl
+  evP _ _ _ := rfl
+
+def t7n : Poly where
+  Q r _ := r * d64 0x3fdec71c53b385b2 + d64 0xbfe715500c041b5b
+  P _ := d64 0x3fe62e44c5aad24c
+  QIR r _ := .add64 (.mul64 r (.f64 0x3fdec71c53b385b2)) (.f64 0xbfe715500c041b5b)
+  PIR _ := .f64 0x3fe62e44c5aad24c
+  evQ _ _ _ _ := rfl
+  evP _ _ _ := rfl
+
 /-! ## The roundings -/
 
 private def oCR : List SL.Op := sl% [r] {
@@ -364,6 +390,120 @@ theorem t14_ok : TierOK t14 (75 / 10 ^ 7) (38 / 10 ^ 7 + 1 / 2 ^ 58) where
       rw [e, q14, abs_of_neg (by norm_num)]; norm_num
     · change |_ + _ * val (d64 0xbfe71552efd6e75c) - _| ≤ _
       rw [e]; exact q14_spec hr
+  p := p7_ok
+
+/-! ## Without FMA -/
+
+private def oCRn : List SL.Op := sl% [r] {
+  r2 := r * r;
+  m1 := r * 0x3fd2777c9763c37b;
+  a := m1 + 0xbfd7155a6207d672;
+  m2 := r * 0x3fdec709dc35ffd3;
+  b := m2 + 0xbfe7154765292b3b;
+  m3 := r2 * a;
+  q := m3 + b;
+}
+private def o0n : List SL.Op := sl% [r] {
+  r2 := r * r;
+  m2 := r * 0x3fdec719289c9c15;
+  b := m2 + 0xbfe71547652857f5;
+  m3 := r2 * 0xbfd7155d1ecd87f6;
+  q := m3 + b;
+}
+private def o7n : List SL.Op := sl% [r] {
+  m := r * 0x3fdec71c53b385b2;
+  q := m + 0xbfe715500c041b5b;
+}
+private def eCRn : List SL.Op := sl% [r] {
+  m1 := r * 0x3fac6b095a17a14d;
+  a := m1 + 0x3fcebfbeebe2d1a2;
+  m2 := r * a;
+  b := m2 + 0x3fe62e42fefa39ef;
+  q := r * b;
+}
+private def e0n : List SL.Op := sl% [r] {
+  m := r * 0x3fcebfbf3aad8196;
+  b := m + 0x3fe62e4453f4d230;
+  q := r * b;
+}
+
+private theorem iCRn (xs : List Binary64) (r : ℝ) : (SL.irun oCRn xs [r]).getD 0 0 = qCR r := by
+  obtain ⟨ps, h⟩ := SL.irun_eq oCRn xs [r]
+  rw [h]
+  simp only [oCRn, SL.irunG, SL.Op.idealG, SL.Arg.ideal, List.cons_append, List.nil_append,
+    List.getD_cons_zero, List.getD_cons_succ]
+  rw [cw 0x3fd2777c9763c37b (5197926580339579 / 18014398509481984) (by decide +kernel),
+    cw 0xbfd7155a6207d672 (-3248701200132921 / 9007199254740992) (by decide +kernel),
+    cw 0x3fdec709dc35ffd3 (8663094464479187 / 18014398509481984) (by decide +kernel),
+    cw 0xbfe7154765292b3b (-6497320848403259 / 9007199254740992) (by decide +kernel)]
+  unfold qCR; push_cast; ring
+
+private theorem i0n (xs : List Binary64) (r : ℝ) : (SL.irun o0n xs [r]).getD 0 0 = q0 r := by
+  obtain ⟨ps, h⟩ := SL.irun_eq o0n xs [r]
+  rw [h]
+  simp only [o0n, SL.irunG, SL.Op.idealG, SL.Arg.ideal, List.cons_append, List.nil_append,
+    List.getD_cons_zero, List.getD_cons_succ]
+  rw [cw 0x3fdec719289c9c15 (8663160170781717 / 18014398509481984) (by decide +kernel),
+    cw 0xbfe71547652857f5 (-6497320848349173 / 9007199254740992) (by decide +kernel),
+    cw 0xbfd7155d1ecd87f6 (-3248707078636539 / 9007199254740992) (by decide +kernel)]
+  unfold q0; push_cast; ring
+
+private theorem i7n (xs : List Binary64) (r : ℝ) : (SL.irun o7n xs [r]).getD 0 0 = q7 r := by
+  obtain ⟨ps, h⟩ := SL.irun_eq o7n xs [r]
+  rw [h]
+  simp only [o7n, SL.irunG, SL.Op.idealG, SL.Arg.ideal, List.cons_append, List.nil_append,
+    List.getD_cons_zero]
+  rw [cw 0x3fdec71c53b385b2 (4331586889302745 / 9007199254740992) (by decide +kernel),
+    cw 0xbfe715500c041b5b (-6497358007507803 / 9007199254740992) (by decide +kernel)]
+  unfold q7; push_cast; ring
+
+private theorem ieCRn (xs : List Binary64) (r : ℝ) : (SL.irun eCRn xs [r]).getD 0 0 = polyE r := by
+  obtain ⟨ps, h⟩ := SL.irun_eq eCRn xs [r]
+  rw [h]
+  simp only [eCRn, SL.irunG, SL.Op.idealG, SL.Arg.ideal, List.cons_append, List.nil_append,
+    List.getD_cons_zero, List.getD_cons_succ]
+  rw [cw 0x3fac6b095a17a14d (7998987258274125 / 144115188075855872) (by decide +kernel),
+    cw 0x3fcebfbeebe2d1a2 (4327538011760849 / 18014398509481984) (by decide +kernel),
+    cw 0x3fe62e42fefa39ef (6243314768165359 / 9007199254740992) (by decide +kernel)]
+  unfold polyE; push_cast; ring
+
+private theorem ie0n (xs : List Binary64) (r : ℝ) : (SL.irun e0n xs [r]).getD 0 0 =
+    r * (390207530552611 / 562949953421312 + r * (4327538672713931 / 18014398509481984)) := by
+  obtain ⟨ps, h⟩ := SL.irun_eq e0n xs [r]
+  rw [h]
+  simp only [e0n, SL.irunG, SL.Op.idealG, SL.Arg.ideal, List.cons_append, List.nil_append,
+    List.getD_cons_zero, List.getD_cons_succ]
+  rw [cw 0x3fcebfbf3aad8196 (4327538672713931 / 18014398509481984) (by decide +kernel),
+    cw 0x3fe62e4453f4d230 (390207530552611 / 562949953421312) (by decide +kernel)]
+  push_cast; ring
+
+private theorem kCRn : SL.chk cfg oCRn [aR] 0 0 (74 * 2 ^ 256 / 100) 0 (2 ^ 204) = true := by decide +kernel
+private theorem k0n : SL.chk cfg o0n [aR] 0 0 (74 * 2 ^ 256 / 100) 0 (2 ^ 204) = true := by decide +kernel
+private theorem k7n : SL.chk cfg o7n [aR] 0 0 (74 * 2 ^ 256 / 100) 0 (2 ^ 204) = true := by decide +kernel
+private theorem keCRn : SL.chk cfg eCRn [aR] 0 0 (3 * 2 ^ 256 / 1000) 0 (2 ^ 198) = true := by decide +kernel
+private theorem ke0n : SL.chk cfg e0n [aR] 0 0 (3 * 2 ^ 256 / 1000) 0 (2 ^ 198) = true := by decide +kernel
+
+theorem tCRn_ok : TierOK tCRn (115 / 100 / 2 ^ 46 + 1 / 2 ^ 60) (652 / 1000 / 2 ^ 40) where
+  q r fr hr := by
+    obtain ⟨f, a, b⟩ := use (I := qCR (val r)) fr hr (iCRn _ _) kCRn
+    exact ⟨f, okQ hr (a.trans (by norm_num)) (b.trans (by norm_num)) (qCR_spec hr)⟩
+  p r fr hr := by
+    obtain ⟨f, a, b⟩ := use fr hr (ieCRn _ _) keCRn
+    have h := okP (a.trans (by norm_num)) (b.trans (by norm_num)) (polyE_spec hr)
+    exact ⟨f, h.1, h.2.trans (by norm_num)⟩
+
+theorem t0n_ok : TierOK t0n (117 / 10 ^ 13 + 1 / 2 ^ 60) (85 / 10 ^ 11 + 1 / 2 ^ 58) where
+  q r fr hr := by
+    obtain ⟨f, a, b⟩ := use (I := q0 (val r)) fr hr (i0n _ _) k0n
+    exact ⟨f, okQ hr (a.trans (by norm_num)) (b.trans (by norm_num)) (q0_spec hr)⟩
+  p r fr hr := by
+    obtain ⟨f, a, b⟩ := use fr hr (ie0n _ _) ke0n
+    exact ⟨f, okP (a.trans (by norm_num)) (b.trans (by norm_num)) (p0_spec hr)⟩
+
+theorem t7n_ok : TierOK t7n (56 / 10 ^ 10 + 1 / 2 ^ 60) (38 / 10 ^ 7 + 1 / 2 ^ 58) where
+  q r fr hr := by
+    obtain ⟨f, a, b⟩ := use (I := q7 (val r)) fr hr (i7n _ _) k7n
+    exact ⟨f, okQ hr (a.trans (by norm_num)) (b.trans (by norm_num)) (q7_spec hr)⟩
   p := p7_ok
 
 end Mathri.Pow.F32.Fast

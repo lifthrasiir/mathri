@@ -1,16 +1,18 @@
 /-
 The product and the index of the fast path of `pow_cr` (`Mathri.Pow.F64.Fs`): `th + tl` is within
-`6.05·2^-53·|tl| + 2^-68` of `X = y·L` for `|th| < 1012` and `|tl| < 2^-6`, and within `1/501` of the
+`6.05·2^-53·|tl| + 2^-68` (without FMA `8.1`, `cM`) of `X = y·L` for `|th| < 1012` and `|tl| < 2^-6`, and within `1/501` of the
 multiple `n/256` that `v` holds (`fsMul_spec`).
 -/
 module
 
 public import Mathri.Pow.F64.CR.FastFn
+public import Mathri.Pow.F64.CR.FastLog
 import Mathri.Pow.F64.CR.DdMul
 import Mathri.F64.Err
 import Mathri.F64.EFT
 import Mathri.F64.ModeDD
 import Mathri.F64.Bits
+import Mathri.F64.TwoProd
 
 @[expose] public section
 
@@ -67,20 +69,23 @@ theorem fs_index {v : Binary64} (fv : Fin64 v) {Z : ℝ}
   have : |(n : ℝ)| ≤ 261376 := by linarith only [a, hd, hZ]
   rw [← Int.cast_abs] at this; exact_mod_cast this
 
+/-- The error of `th + tl` relatively to `tl`, in units of `2^-53`. -/
+noncomputable def cM (nf : Bool) : ℝ := if nf then 810 / 100 else 605 / 100
+
 /-- **The product and the index.** -/
-theorem fsMul_spec' {y sh lo m : Binary64} {L R X : ℝ} (fy : Fin64 y) (fs : Fin64 sh) (fl : Fin64 lo)
+theorem fsMul_spec' (nf : Bool) {y sh lo m : Binary64} {L R X : ℝ} (fy : Fin64 y) (fs : Fin64 sh) (fl : Fin64 lo)
     (fm : Fin64 m) (y1 : 1 / 2 ^ 70 ≤ |val y|) (y2 : |val y| ≤ 2 ^ 64) (s1 : 1 / 2 ^ 62 ≤ |val sh|)
     (s2 : |val sh| ≤ 1101) (hl : |val lo| ≤ |val sh| / 2 ^ 7)
-    (hL : |val sh + val lo - L| ≤ 350 / 100 / 2 ^ 53 * R + |val sh| / 2 ^ 80)
+    (hL : |val sh + val lo - L| ≤ cL nf / 2 ^ 53 * R + |val sh| / 2 ^ 80)
     (hR : R ≤ 10 / 7 * |val lo| + |val sh| / 2 ^ 28)
     (hm : |val m - (val sh + val lo)| ≤ 22 / 10000 * |val lo| + |val sh| / 2 ^ 28)
-    (hX : |X - val y * L| ≤ 1 / 2 ^ 90) (h1 : |val (y * sh)| < 1090) (h2 : |val (fsTl y sh lo)| < 1 / 64) :
-    Fin64 (fsTl y sh lo) ∧ Fin64 (fsV y m) ∧
-      |val (y * sh) + val (fsTl y sh lo) - X| ≤
-        605 / 100 / 2 ^ 53 * |val (fsTl y sh lo)| + 1 / 2 ^ 68 ∧
-      ∃ n : ℤ, val (fsV y m) = 26388279066624 + n / 256 ∧
-        |val (y * sh) - n / 256 + val (fsTl y sh lo)| ≤ 1 / 501 ∧
-        (ExecFloat.Binary.toNatBits (fsV y m) : ℤ) % 4503599627370496 = 2251799813685248 + n := by
+    (hX : |X - val y * L| ≤ 1 / 2 ^ 90) (h1 : |val (y * sh)| < 1090) (h2 : |val (fsTl nf y sh lo)| < 1 / 64) :
+    Fin64 (fsTl nf y sh lo) ∧ Fin64 (fsV nf y m) ∧
+      |val (y * sh) + val (fsTl nf y sh lo) - X| ≤
+        cM nf / 2 ^ 53 * |val (fsTl nf y sh lo)| + 1 / 2 ^ 68 ∧
+      ∃ n : ℤ, val (fsV nf y m) = 26388279066624 + n / 256 ∧
+        |val (y * sh) - n / 256 + val (fsTl nf y sh lo)| ≤ 1 / 501 ∧
+        (ExecFloat.Binary.toNatBits (fsV nf y m) : ℤ) % 4503599627370496 = 2251799813685248 + n := by
   have hy0 := abs_nonneg (val y)
   have hs0 := abs_nonneg (val sh)
   have hl0 := abs_nonneg (val lo)
@@ -106,20 +111,37 @@ theorem fsMul_spec' {y sh lo m : Binary64} {L R X : ℝ} (fy : Fin64 y) (fs : Fi
   have eD : val y * val sh + val (-(y * sh)) = val y * val sh - val (y * sh) := by rw [val_neg fP]; ring
   have bD : |val y * val sh + val (-(y * sh))| ≤ 1 / 2 ^ 42 := by
     rw [eD, abs_sub_comm]; exact eP.trans (by linarith only [q1])
-  have fD := fma_fin fy fs (neg_fin fP) (big90 (bD.trans (by norm_num)))
-  have vD := fma_exact fD gP
+  have tp : Fin64 (pdTP nf y sh (y * sh)) ∧
+      val (pdTP nf y sh (y * sh)) = val y * val sh + val (-(y * sh)) := by
+    cases nf
+    · have fD := fma_fin fy fs (neg_fin fP) (big90 (bD.trans (by norm_num)))
+      exact ⟨fD, fma_exact fD gP⟩
+    · have z : ∀ {n : ℕ} {k : ℤ}, (n : ℤ) ≤ k → (2 : ℝ) ^ n ≤ 2 ^ k := fun h => by
+        rw [← zpow_natCast]; exact zpow_le_zpow_right₀ (by norm_num) h
+      have w : ∀ {k : ℤ}, (-484 : ℤ) ≤ k → (2 : ℝ) ^ (-484 : ℤ) ≤ 2 ^ k :=
+        fun h => zpow_le_zpow_right₀ (by norm_num) h
+      obtain ⟨-, a, b⟩ := dkP_spec fy fs
+        ((w (by norm_num : (-484 : ℤ) ≤ -70)).trans ((le_of_eq (by norm_num)).trans y1)) (y2.trans (z (by norm_num)))
+        ((w (by norm_num : (-484 : ℤ) ≤ -62)).trans ((le_of_eq (by norm_num)).trans s1))
+        ((s2.trans (by norm_num : (1101 : ℝ) ≤ 2 ^ 11)).trans (z (by norm_num)))
+        ((q1.trans (by norm_num : (1091 : ℝ) ≤ 2 ^ 11)).trans (z (by norm_num)))
+      exact ⟨a, b.trans eD.symm⟩
+  obtain ⟨fD, vD⟩ := tp
   rw [← vD] at bD
   rw [eD] at vD
   unfold fsTl at h2 ⊢
-  generalize ExecFloat.Binary.fma y sh (-(y * sh)) = td at *
+  generalize pdTP nf y sh (y * sh) = td at *
   -- `tl`
   have m2 : |val y * val lo| ≤ |val y * val sh| / 2 ^ 7 := by
     rw [abs_mul, m1, mul_div_assoc]; exact mul_le_mul_of_nonneg_left hl hy0
   have bS := abs_add_le (val y * val lo) (val td)
-  have fT := fma_fin fy fl fD (big90 (by linarith only [bS, m2, bD, q1]))
-  have eT := weaken_η (roundAt_err (val y * val lo + val td))
-  rw [← fma_val fT] at eT
-  generalize ExecFloat.Binary.fma y lo td = tl at *
+  obtain ⟨fT, eT⟩ := ma_err' nf (C := 1) fy fl fD (m2.trans (div_le_div_of_nonneg_right q1 (by norm_num)))
+    (bD.trans (by norm_num)) (by norm_num)
+  have xt : xtr nf |val y * val lo| ≤ 1001 / 1000 / 9007199254740992 * |val y * val lo| := by
+    unfold xtr; split_ifs
+    · exact le_rfl
+    · positivity
+  generalize ma nf y lo td = tl at *
   -- `y·lo` against `tl`
   have t0 := abs_nonneg (val tl)
   have w1 : |val y * val lo| ≤ |val tl| * (1 + 1 / 2 ^ 51) + 1 / 2 ^ 41 := by
@@ -127,9 +149,9 @@ theorem fsMul_spec' {y sh lo m : Binary64} {L R X : ℝ} (fy : Fin64 y) (fs : Fi
     rw [abs_sub_comm] at a1
     have a2 := abs_sub (val y * val lo + val td) (val td)
     rw [add_sub_cancel_right] at a2
-    linarith only [a1, a2, eT, bD, t0, abs_nonneg (val y * val lo + val td)]
+    linarith only [a1, a2, eT, xt, bS, bD, t0, abs_nonneg (val y * val lo + val td), abs_nonneg (val y * val lo)]
   have n1 : |val y| * |val lo| = |val y * val lo| := (abs_mul _ _).symm
-  have E : |val (y * sh) + val tl - X| ≤ 605 / 100 / 2 ^ 53 * |val tl| + 1 / 2 ^ 68 := by
+  have E : |val (y * sh) + val tl - X| ≤ cM nf / 2 ^ 53 * |val tl| + 1 / 2 ^ 68 := by
     have a1 := mul_le_mul_of_nonneg_left hL hy0
     have a2 := mul_le_mul_of_nonneg_left hR hy0
     rw [← abs_mul] at a1
@@ -140,7 +162,16 @@ theorem fsMul_spec' {y sh lo m : Binary64} {L R X : ℝ} (fy : Fin64 y) (fs : Fi
       val (y * sh) + val tl - val y * L by rw [vD]; ring] at a3
     have a4 := abs_sub (val (y * sh) + val tl - val y * L) (X - val y * L)
     rw [sub_sub_sub_cancel_right] at a4
-    linarith only [a4, hX, a1, a2, a3, eT, bS, bD, w1, q1, t0]
+    have n0 := abs_nonneg (val y * val lo)
+    cases nf
+    · rw [cL, ite_eq_right (by decide)] at a1
+      rw [xtr, ite_eq_right (by decide)] at eT
+      rw [cM, ite_eq_right (by decide)]
+      linarith only [a4, hX, a1, a2, a3, eT, bS, bD, w1, q1, t0]
+    · rw [cL, ite_eq_left rfl] at a1
+      rw [xtr, ite_eq_left rfl] at eT
+      rw [cM, ite_eq_left rfl]
+      linarith only [a4, hX, a1, a2, a3, eT, bS, bD, w1, q1, t0]
   -- `v`
   have b1 := mul_le_mul_of_nonneg_left hm hy0
   rw [← abs_mul, mul_add, mul_left_comm, n1, mul_div_assoc', ← m1] at b1
@@ -148,44 +179,59 @@ theorem fsMul_spec' {y sh lo m : Binary64} {L R X : ℝ} (fy : Fin64 y) (fs : Fi
     have a := abs_sub (val y * (val m - (val sh + val lo))) (val tl - (val y * val lo + val td))
     rw [show val y * (val m - (val sh + val lo)) - (val tl - (val y * val lo + val td)) =
       val y * val m - (val (y * sh) + val tl) by rw [vD]; ring] at a
-    linarith only [a, b1, eT, bS, bD, w1, q1, h2, t0]
-  have b3 : |val y * val m| ≤ 1100 := by
+    linarith only [a, b1, eT, xt, bS, bD, w1, q1, h2, t0]
+  have b3 : |val y * val m| ≤ 10999 / 10 := by
     have a := abs_le_of_sub b2
     have b := abs_add_le (val (y * sh)) (val tl)
     linarith only [a, b, h1, h2]
   obtain ⟨fS, vS⟩ := wSH_spec
-  have fV : Fin64 (fsV y m) := fma_fin fy fm fS (big90 (by
-    have := abs_add_le (val y * val m) (val (d64 wSH44))
-    rw [vS] at this ⊢
-    refine this.trans ((add_le_add b3 (le_refl _)).trans ?_)
-    norm_num))
-  have vV := fma_val fV
-  rw [vS] at vV
-  obtain ⟨n, c2, c3, c4⟩ := fs_index' fV vV b3
+  have hV : Fin64 (fsV nf y m) ∧ ∃ Z : ℝ, val (fsV nf y m) = Model.roundAt fmt (Z + 26388279066624) ∧
+      |Z - val y * val m| ≤ 1 / 2 ^ 40 := by
+    have hz : ∀ Z : ℝ, |Z| ≤ 1101 → |Z + val (d64 wSH44)| ≤ 2 ^ 90 := fun Z hZ => by
+      have := abs_add_le Z (val (d64 wSH44))
+      rw [vS] at this ⊢
+      refine this.trans ((add_le_add hZ (le_refl _)).trans ?_)
+      norm_num
+    cases nf
+    · have fV : Fin64 (fsV false y m) := fma_fin fy fm fS (big90 (hz _ (b3.trans (by norm_num))))
+      exact ⟨fV, _, by rw [← vS]; exact fma_val fV, by rw [sub_self, abs_zero]; positivity⟩
+    · have fp := mul_fin fy fm (big90 (b3.trans (by norm_num)))
+      have ep := weaken_η (roundAt_err (val y * val m))
+      rw [← mul_val fp] at ep
+      have ep' : |val (y * m) - val y * val m| ≤ 1 / 2 ^ 40 := by linarith only [ep, b3]
+      have b := abs_le_of_sub ep'
+      have fV : Fin64 (fsV true y m) := add_fin fp fS (big90 (hz _ (by linarith only [b, b3])))
+      exact ⟨fV, _, by rw [← vS]; exact add_val fV, ep'⟩
+  obtain ⟨fV, Z, vV, hZ⟩ := hV
+  have b2 : |Z - (val (y * sh) + val tl)| ≤ 41 / 1000000 := by
+    have := abs_add_le (Z - val y * val m) (val y * val m - (val (y * sh) + val tl))
+    rw [sub_add_sub_cancel] at this
+    linarith only [this, hZ, b2]
+  obtain ⟨n, c2, c3, c4⟩ := fs_index' fV vV (by have := abs_le_of_sub hZ; linarith only [this, b3])
   refine ⟨fT, fV, E, n, c2, ?_, c4⟩
-  have a := abs_sub (val y * val m - n / 256) (val y * val m - (val (y * sh) + val tl))
-  rw [show val y * val m - n / 256 - (val y * val m - (val (y * sh) + val tl)) =
+  have a := abs_sub (Z - n / 256) (Z - (val (y * sh) + val tl))
+  rw [show Z - n / 256 - (Z - (val (y * sh) + val tl)) =
     val (y * sh) - n / 256 + val tl by ring] at a
   linarith only [a, b2, c3]
 
-theorem fsMul_spec {y sh lo m : Binary64} {L R X : ℝ} (fy : Fin64 y) (fs : Fin64 sh) (fl : Fin64 lo)
+theorem fsMul_spec (nf : Bool) {y sh lo m : Binary64} {L R X : ℝ} (fy : Fin64 y) (fs : Fin64 sh) (fl : Fin64 lo)
     (fm : Fin64 m) (y1 : 1 / 2 ^ 70 ≤ |val y|) (y2 : |val y| ≤ 2 ^ 64) (s1 : 1 / 2 ^ 62 ≤ |val sh|)
     (s2 : |val sh| ≤ 1101) (hl : |val lo| ≤ |val sh| / 2 ^ 7)
-    (hL : |val sh + val lo - L| ≤ 350 / 100 / 2 ^ 53 * R + |val sh| / 2 ^ 80)
+    (hL : |val sh + val lo - L| ≤ cL nf / 2 ^ 53 * R + |val sh| / 2 ^ 80)
     (hR : R ≤ 10 / 7 * |val lo| + |val sh| / 2 ^ 28)
     (hm : |val m - (val sh + val lo)| ≤ 22 / 10000 * |val lo| + |val sh| / 2 ^ 28)
-    (hX : |X - val y * L| ≤ 1 / 2 ^ 90) (h1 : |val (y * sh)| < 1012) (h2 : |val (fsTl y sh lo)| < 1 / 64) :
-    Fin64 (fsTl y sh lo) ∧ Fin64 (fsV y m) ∧
-      |val (y * sh) + val (fsTl y sh lo) - X| ≤
-        605 / 100 / 2 ^ 53 * |val (fsTl y sh lo)| + 1 / 2 ^ 68 ∧
-      ∃ n : ℤ, |n| ≤ 261376 ∧ val (fsV y m) = 26388279066624 + n / 256 ∧
-        |val (y * sh) - n / 256 + val (fsTl y sh lo)| ≤ 1 / 501 ∧
-        (ExecFloat.Binary.toNatBits (fsV y m) : ℤ) % 4503599627370496 = 2251799813685248 + n := by
-  obtain ⟨a, b, c, n, d, e, f⟩ := fsMul_spec' fy fs fl fm y1 y2 s1 s2 hl hL hR hm hX (h1.trans (by norm_num)) h2
+    (hX : |X - val y * L| ≤ 1 / 2 ^ 90) (h1 : |val (y * sh)| < 1012) (h2 : |val (fsTl nf y sh lo)| < 1 / 64) :
+    Fin64 (fsTl nf y sh lo) ∧ Fin64 (fsV nf y m) ∧
+      |val (y * sh) + val (fsTl nf y sh lo) - X| ≤
+        cM nf / 2 ^ 53 * |val (fsTl nf y sh lo)| + 1 / 2 ^ 68 ∧
+      ∃ n : ℤ, |n| ≤ 261376 ∧ val (fsV nf y m) = 26388279066624 + n / 256 ∧
+        |val (y * sh) - n / 256 + val (fsTl nf y sh lo)| ≤ 1 / 501 ∧
+        (ExecFloat.Binary.toNatBits (fsV nf y m) : ℤ) % 4503599627370496 = 2251799813685248 + n := by
+  obtain ⟨a, b, c, n, d, e, f⟩ := fsMul_spec' nf fy fs fl fm y1 y2 s1 s2 hl hL hR hm hX (h1.trans (by norm_num)) h2
   refine ⟨a, b, c, n, ?_, d, e, f⟩
-  have t1 := abs_sub (val (y * sh)) (val (y * sh) - n / 256 + val (fsTl y sh lo))
-  have t2 := abs_sub (val (y * sh) - (val (y * sh) - n / 256 + val (fsTl y sh lo))) (-val (fsTl y sh lo))
-  rw [show val (y * sh) - (val (y * sh) - n / 256 + val (fsTl y sh lo)) - -val (fsTl y sh lo) = (n : ℝ) / 256 by ring,
+  have t1 := abs_sub (val (y * sh)) (val (y * sh) - n / 256 + val (fsTl nf y sh lo))
+  have t2 := abs_sub (val (y * sh) - (val (y * sh) - n / 256 + val (fsTl nf y sh lo))) (-val (fsTl nf y sh lo))
+  rw [show val (y * sh) - (val (y * sh) - n / 256 + val (fsTl nf y sh lo)) - -val (fsTl nf y sh lo) = (n : ℝ) / 256 by ring,
     abs_neg, abs_div, abs_of_pos (by norm_num : (0 : ℝ) < 256)] at t2
   have : |(n : ℝ)| ≤ 261376 := by linarith only [t1, t2, e, h1, h2]
   rw [← Int.cast_abs] at this; exact_mod_cast this

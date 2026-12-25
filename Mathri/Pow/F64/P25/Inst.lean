@@ -18,17 +18,17 @@ namespace Mathri.Pow.F64.P25.Inst
 open Mathri.Pow
 
 def pow_p25 : CertifiedPow :=
-  Fs.powPN (Lite.powL_KOK CR.DdData.ok CR.DdData.ok4 Exp2.F64.P0.Data.tab256OK CR.DdData.expOK
+  Fs.powPN (Lite.powL_KOK (nf := false) CR.DdData.ok CR.DdData.ok4 Exp2.F64.P0.Data.tab256OK CR.DdData.expOK
     Lite.tier25_ok (by norm_num) (by norm_num)) "mathri_pow_p25" "pow_p0_full" "Mathri.Pow.F64.P25.Inst.pow_p25" P0.Inst.pow_p0
     (by decide)
 
 def powr_p25 : CertifiedPowr :=
-  Fs.powrPN (Lite.powL_KOK CR.DdData.ok CR.DdData.ok4 Exp2.F64.P0.Data.tab256OK CR.DdData.expOK
+  Fs.powrPN (Lite.powL_KOK (nf := false) CR.DdData.ok CR.DdData.ok4 Exp2.F64.P0.Data.tab256OK CR.DdData.expOK
     Lite.tier25_ok (by norm_num) (by norm_num)) "mathri_powr_p25" "powr_p0_full" "Mathri.Pow.F64.P25.Inst.powr_p25" P0.Inst.powr_p0
     (by decide)
 
 def pown_p25 : CertifiedPown :=
-  Fs.pownPN (Lite.pownL_KOK CR.DdData.ok CR.DdData.ok4 Exp2.F64.P0.Data.tab256OK CR.DdData.expOK
+  Fs.pownPN (Lite.pownL_KOK (nf := false) CR.DdData.ok CR.DdData.ok4 Exp2.F64.P0.Data.tab256OK CR.DdData.expOK
     Lite.tier25_ok (by norm_num) (by norm_num)) "mathri_pown_p25" "pown_p0_full" "Mathri.Pow.F64.P25.Inst.pown_p25" P0.LnInstN.pown_p0
     (by decide)
 

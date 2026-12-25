@@ -1214,6 +1214,10 @@ public import Mathri.Compoundn.F32.IN.Fn
 public import Mathri.Compoundn.F32.IN.Shell
 public import Mathri.Compoundn.F32.IN.Spec
 public import Mathri.Compoundn.F32.IN.Gen
+public import Mathri.Compoundn.F32.NoFma
+public import Mathri.Compoundn.F32.NoFma.Red
+public import Mathri.Compoundn.F32.NoFma.Split
+public import Mathri.Compoundn.F32.One
 public import Mathri.Compoundn.F32.P0.Inst
 public import Mathri.Compoundn.F32.P0.Spec
 public import Mathri.Compoundn.F32.P14.Inst
@@ -1258,7 +1262,9 @@ public import Mathri.Compoundn.F64.IN.NFTmd
 public import Mathri.Compoundn.F64.IN.Shell
 public import Mathri.Compoundn.F64.IN.Spec
 public import Mathri.Compoundn.F64.LiteRed
+public import Mathri.Compoundn.F64.NoFma
 public import Mathri.Compoundn.F64.Main
+public import Mathri.Compoundn.F64.One
 public import Mathri.Compoundn.F64.P0.Inst
 public import Mathri.Compoundn.F64.P0.Spec
 public import Mathri.Compoundn.F64.P12.LiteInst
@@ -3997,6 +4003,7 @@ public import Mathri.Pow.F32.CR.Fma.FastGate
 public import Mathri.Pow.F32.CR.Fma.FastLog
 public import Mathri.Pow.F32.CR.Fma.FastPoly
 public import Mathri.Pow.F32.CR.Fma.FastRed
+public import Mathri.Pow.F32.CR.Fma.FastRedN
 public import Mathri.Pow.F32.CR.Fma.FastSpec
 public import Mathri.Pow.F32.CR.Fma.FastStage
 public import Mathri.Pow.F32.CR.Fma.Fn
@@ -4022,6 +4029,7 @@ public import Mathri.Pow.F32.P0.Kernel
 public import Mathri.Pow.F32.P0.Mag
 public import Mathri.Pow.F32.P0.MagSpec
 public import Mathri.Pow.F32.P0.Spec
+public import Mathri.Pow.F32.NoFma
 public import Mathri.Pow.F32.NoFma.ExpCert
 public import Mathri.Pow.F32.NoFma.Horner
 public import Mathri.Pow.F32.P14.Inst
@@ -4079,14 +4087,17 @@ public import Mathri.Pow.F64.CR.ExactSpec
 public import Mathri.Pow.F64.CR.Fast
 public import Mathri.Pow.F64.CR.FastEnds
 public import Mathri.Pow.F64.CR.FastExp
+public import Mathri.Pow.F64.CR.FastExpo
 public import Mathri.Pow.F64.CR.FastFn
 public import Mathri.Pow.F64.CR.FastFns
 public import Mathri.Pow.F64.CR.FastKer
 public import Mathri.Pow.F64.CR.FastLog
 public import Mathri.Pow.F64.CR.FastMul
+public import Mathri.Pow.F64.CR.FastOps
 public import Mathri.Pow.F64.CR.FastPoly
 public import Mathri.Pow.F64.CR.FastPow
 public import Mathri.Pow.F64.CR.FastRed
+public import Mathri.Pow.F64.CR.FastRow
 public import Mathri.Pow.F64.CR.FastStage
 public import Mathri.Pow.F64.CR.FastWrap
 public import Mathri.Pow.F64.CR.Fn
@@ -4159,6 +4170,8 @@ public import Mathri.Pow.F64.LiteKer
 public import Mathri.Pow.F64.LitePoly
 public import Mathri.Pow.F64.LiteRed
 public import Mathri.Pow.F64.LiteTier
+public import Mathri.Pow.F64.Ma
+public import Mathri.Pow.F64.NoFma
 public import Mathri.Pow.F64.Ops
 public import Mathri.Pow.F64.P0.FastWrap
 public import Mathri.Pow.F64.P0.FsInst
@@ -4240,6 +4253,7 @@ public import Mathri.Rootn.F32.IN.Spec
 public import Mathri.Rootn.F32.IN.TMD
 public import Mathri.Rootn.F32.IN.TailSpec
 public import Mathri.Rootn.F32.Fn
+public import Mathri.Rootn.F32.NoFma
 public import Mathri.Rootn.F32.P0.Inst
 public import Mathri.Rootn.F32.P0.Mag
 public import Mathri.Rootn.F32.P0.NoFma
@@ -4396,6 +4410,7 @@ public import Mathri.F64.MulAdd
 public import Mathri.F64.MulAddM
 public import Mathri.F64.Tight
 public import Mathri.F64.NbrW
+public import Mathri.F64.NbrWN
 public import Mathri.Sin.F64.CR.NoFma.Fast
 public import Mathri.Sin.F64.CR.NoFma.Fn
 public import Mathri.Sin.F64.CR.NoFma.FastKernelIR
@@ -4797,6 +4812,7 @@ public import Mathri.Rootn.F64.IN.PowEq
 public import Mathri.Rootn.F64.IN.Shell
 public import Mathri.Rootn.F64.IN.Spec
 public import Mathri.Rootn.F64.LiteRed
+public import Mathri.Rootn.F64.NoFma
 public import Mathri.Rootn.F64.P25.Inst
 public import Mathri.Rootn.Patch
 public import Mathri.Sin.OddPolyApprox

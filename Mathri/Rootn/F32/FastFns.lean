@@ -25,10 +25,10 @@ open Mathri.Pow Mathri.Pow.F32.Fast
 open Mathri.Pow.F64 (front1 front2 front1_eval front2_eval)
 open Mathri.Pow.F64.Lite (Poly)
 
-def rootnfRed (T : List (BitVec 64)) : FRed .u64 where
+def rootnfRed (T : List (BitVec 64)) (nf : Bool := false) : FRed .u64 where
   g := pownfG'
   red := .let_ (.div64 (.f64 0x3ff0000000000000) (.cvt64 (v# 0)))
-    (.let_ (v# 2) (fkInIR T (.tcons (v# 6) (.tcons (v# 1) (.tcons (v# 0) .tnil)))))
+    (.let_ (v# 2) (fkInIR nf T (.tcons (v# 6) (.tcons (v# 1) (.tcons (v# 0) .tnil)))))
 
 variable {R Lh Ll E : List (BitVec 64)}
 
@@ -71,8 +71,8 @@ private theorem div_err {n : Binary64} {L : ℝ} (fn : Fin64 n) {m : ℝ} (hm : 
   rw [← sub_mul, abs_mul, abs_mul, ← mul_assoc]
   exact mul_le_mul_of_nonneg_right (by linarith only [c, ey, i2, m1, t]) (abs_nonneg _)
 
-theorem rootnfRed_ok (hL : l64TabOK R Lh Ll = true) :
-    (rootnfRed (fkTab R Lh Ll)).OK fun x n => 1 / (n.toInt : ℝ) * Real.logb 2 (Mathri.F32.val x) := by
+theorem rootnfRed_ok {nf : Bool} (hL : l64TabOK R Lh Ll = true) :
+    (rootnfRed (fkTab R Lh Ll) nf).OK fun x n => 1 / (n.toInt : ℝ) * Real.logb 2 (Mathri.F32.val x) := by
   intro x n h
   obtain ⟨x1, x2, x4, h0⟩ := pownfG'_dom h
   obtain ⟨fn, en, n1, n2⟩ := cvt64_near h0
@@ -80,9 +80,9 @@ theorem rootnfRed_ok (hL : l64TabOK R Lh Ll = true) :
     (n2.trans (le_of_eq (by norm_cast)))
   unfold rootnfRed
   simp only [Exp.evalP, Env.get]
-  rw [fkInIR_eval (fkTab R Lh Ll) x _ (f := fun w kt => (d64 0x3ff0000000000000 / cvt64F n, w, kt, ()))
+  rw [fkInIR_eval nf (fkTab R Lh Ll) x _ (f := fun w kt => (d64 0x3ff0000000000000 / cvt64F n, w, kt, ()))
     (fun _ _ _ _ _ => rfl)]
-  exact ⟨_, (fkIn_spec hL x1 x2 x4).toK (log_le128 x1 x2), fy, le_trans (by norm_num) y0, by'.trans (by norm_num), e⟩
+  exact ⟨_, fkW_ok nf hL x1 x2 x4, fy, le_trans (by norm_num) y0, by'.trans (by norm_num), e⟩
 
 theorem rootnfEnds_patch {f f' : Binary32 → BitVec 64 → Binary32} (h : RootnEnds32 f)
     (H : ∀ x n, f' x n = f x n ∨ pownfG'.evalP P0 (.cons n (.cons x .nil)) = true) : RootnEnds32 f' :=
@@ -97,31 +97,31 @@ theorem root_X {x : Binary32} {n : BitVec 64} (hx : 0 < Mathri.F32.val x) :
 
 variable (hL : l64TabOK R Lh Ll = true) (hE : p0TabOK E = true) (name slowName thm : String)
 
-def rootnfPN {S : Poly} {p : ℤ} (hS : TierPN S p) (C : CertifiedRootnf) (hC : C.p ≤ p) : CertifiedRootnf where
-  fn := ⟨name, front1 pownfG' ((rootnfRed (fkTab R Lh Ll)).pn (fkExp E) S) slowName C.fn.body⟩
+def rootnfPN {S : Poly} {p : ℤ} (hS : TierPN S p) (C : CertifiedRootnf) (hC : C.p ≤ p) (nf : Bool := false) : CertifiedRootnf where
+  fn := ⟨name, front1 pownfG' ((rootnfRed (fkTab R Lh Ll) nf).pn (fkExp E) S nf) slowName C.fn.body⟩
   p := p
   theorem_ := thm
   sound := by
-    have e : ∀ x n, Fn2N.run ⟨name, front1 pownfG' ((rootnfRed (fkTab R Lh Ll)).pn (fkExp E) S) slowName
+    have e : ∀ x n, Fn2N.run ⟨name, front1 pownfG' ((rootnfRed (fkTab R Lh Ll) nf).pn (fkExp E) S nf) slowName
         C.fn.body⟩ x n = _ := fun x n => front1_eval pownfG' slowName _ C.fn.body _
     refine ⟨fun x n hd => ?_, rootnfEnds_patch C.sound.2 fun x n => ?_⟩
     · rw [e]; split_ifs with h
-      · have := FRed.pn_spec (rootnfRed_ok hL) hE hS h.1
+      · have := FRed.pn_spec (nf := nf) (rootnfRed_ok (nf := nf) hL) hE hS h.1
         rwa [root_X (pownfG'_ends h.1).2.1] at this
       · exact close_le (C.sound.1 x n hd) hC
     · rw [e]; split_ifs with h
       · exact .inr h.1
       · exact .inl rfl
 
-def rootnfCR (C : CertifiedRootnfCR) : CertifiedRootnfCR where
-  fn := ⟨name, front1 pownfG' ((rootnfRed (fkTab R Lh Ll)).cr (fkExp E)) slowName C.fn.body⟩
+def rootnfCR (C : CertifiedRootnfCR) (nf : Bool := false) : CertifiedRootnfCR where
+  fn := ⟨name, front1 pownfG' ((rootnfRed (fkTab R Lh Ll) nf).cr (fkExp E) nf) slowName C.fn.body⟩
   theorem_ := thm
   sound := by
-    have e : ∀ x n, Fn2N.run ⟨name, front1 pownfG' ((rootnfRed (fkTab R Lh Ll)).cr (fkExp E)) slowName
+    have e : ∀ x n, Fn2N.run ⟨name, front1 pownfG' ((rootnfRed (fkTab R Lh Ll) nf).cr (fkExp E) nf) slowName
         C.fn.body⟩ x n = _ := fun x n => front1_eval pownfG' slowName _ C.fn.body _
     refine ⟨fun x n hd => ?_, rootnfEnds_patch C.sound.2 fun x n => ?_⟩
     · rw [e]; split_ifs with h
-      · have := FRed.cr_spec (rootnfRed_ok hL) hE h.1 h.2
+      · have := FRed.cr_spec (nf := nf) (rootnfRed_ok (nf := nf) hL) hE h.1 h.2
         rwa [root_X (pownfG'_ends h.1).2.1] at this
       · exact C.sound.1 x n hd
     · rw [e]; split_ifs with h
@@ -148,16 +148,16 @@ theorem exact1_eval (body : Exp [.u64, .f32] (.tup [.f32, .f32])) (x : Binary32)
 theorem rootR_one {x : ℝ} (hx : 0 < x) : rootR x 1 = x := by
   unfold rootR; rw [ite_eq_right (not_lt.2 hx.le)]; norm_num
 
-def rootnfIn (C : CertifiedRootnfIn) : CertifiedRootnfIn where
-  fn := ⟨name, exact1 (front2 pownfG' ((rootnfRed (fkTab R Lh Ll)).enc (fkExp E)) slowName C.fn.body)⟩
+def rootnfIn (C : CertifiedRootnfIn) (nf : Bool := false) : CertifiedRootnfIn where
+  fn := ⟨name, exact1 (front2 pownfG' ((rootnfRed (fkTab R Lh Ll) nf).enc (fkExp E) nf) slowName C.fn.body)⟩
   theorem_ := thm
   sound := by
-    have e := fun x n => exact1_eval _ x n (front2_eval pownfG' slowName ((rootnfRed (fkTab R Lh Ll)).enc
-      (fkExp E)) C.fn.body (pool := P0) (.cons n (.cons x .nil)))
+    have e := fun x n => exact1_eval _ x n (front2_eval pownfG' slowName ((rootnfRed (fkTab R Lh Ll) nf).enc
+      (fkExp E) nf) C.fn.body (pool := P0) (.cons n (.cons x .nil)))
     obtain ⟨c1, c2, c3⟩ := C.sound
     have ends : ∀ {g : Binary32 × Binary32 → Binary32}, RootnEnds32 (fun x n => g (C.fn.run x n)) →
         RootnEnds32 (fun x n => g (Fn2NI.run ⟨name, exact1 (front2 pownfG'
-          ((rootnfRed (fkTab R Lh Ll)).enc (fkExp E)) slowName C.fn.body)⟩ x n)) := by
+          ((rootnfRed (fkTab R Lh Ll) nf).enc (fkExp E) nf) slowName C.fn.body)⟩ x n)) := by
       intro g hc
       refine RootnEnds.patch hc nan_fin32 fun x n => ?_
       unfold Fn2NI.run Exp.eval
@@ -176,7 +176,7 @@ def rootnfIn (C : CertifiedRootnfIn) : CertifiedRootnfIn where
       obtain ⟨fx, px⟩ := normal_x (of_decide_eq_true b)
       rw [of_decide_eq_true a, show (1#64).toInt = 1 from rfl, rootR_one px]
       exact Mathri.F32.enclX_self fx
-    · have := FRed.enc_spec (rootnfRed_ok hL) hE h2.1 h2.2
+    · have := FRed.enc_spec (nf := nf) (rootnfRed_ok (nf := nf) hL) hE h2.1 h2.2
       rwa [root_X (pownfG'_ends h2.1).2.1] at this
     · exact c1 x n hd
 

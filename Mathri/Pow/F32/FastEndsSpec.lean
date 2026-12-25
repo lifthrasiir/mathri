@@ -311,9 +311,9 @@ private theorem sub_t (h : rng loS szS t = true) : X ≤ -126 - 1 / 2048 ∧ rng
   exact decide_eq_true (range_of ft (a := -19584) (by norm_num) (by decide) (by decide)
     (by push_cast; linarith only [h1]) (by rw [show szA.toNat = 36096 from rfl]; push_cast; linarith only [h2]))
 
-theorem farCR_spec {T : List (BitVec 64)} {P : Binary64 → Binary64} (hρ : ρ ≤ 9 / 10 / 2 ^ 38)
-    (hE : rng loA szA t = true → EPN ρ X (fkEP P T t)) (h : (farCRv P T t).2.1 = 0#64) :
-    RN32 (farCRv P T t).1 ((2 : ℝ) ^ X) := by
+theorem farCR_spec {nf : Bool} {T : List (BitVec 64)} {P : Binary64 → Binary64} (hρ : ρ ≤ 9 / 10 / 2 ^ 38)
+    (hE : rng loA szA t = true → EPN ρ X (fkEP P T t nf)) (h : (farCRv P T t nf).2.1 = 0#64) :
+    RN32 (farCRv P T t nf).1 ((2 : ℝ) ^ X) := by
   unfold farCRv at h ⊢
   split_ifs at h ⊢ with h1 h2 h3
   · obtain ⟨x1, x2⟩ := sub_t ft hX h1
@@ -375,9 +375,9 @@ private theorem sat_spec (h : (satIN (BitVec.ofNat 64 (ExecFloat.Binary.toNatBit
     rw [abs_of_nonneg t0] at a
     exact high_in (x_ge hX a (by norm_num) (by norm_num))
 
-theorem farIN_spec {T : List (BitVec 64)} {P : Binary64 → Binary64} (hρ : ρ ≤ 9 / 10 / 2 ^ 38)
-    (hE : rng loA szA t = true → EPN ρ X (fkEP P T t)) (h : (farINv P T t).2.2.1 = 0#64) :
-    F32.EnclX (farINv P T t).1 (farINv P T t).2.1 ((2 : ℝ) ^ X) := by
+theorem farIN_spec {nf : Bool} {T : List (BitVec 64)} {P : Binary64 → Binary64} (hρ : ρ ≤ 9 / 10 / 2 ^ 38)
+    (hE : rng loA szA t = true → EPN ρ X (fkEP P T t nf)) (h : (farINv P T t nf).2.2.1 = 0#64) :
+    F32.EnclX (farINv P T t nf).1 (farINv P T t nf).2.1 ((2 : ℝ) ^ X) := by
   unfold farINv at h ⊢
   split_ifs at h ⊢ with h1
   · obtain ⟨x1, x2⟩ := sub_t ft hX h1

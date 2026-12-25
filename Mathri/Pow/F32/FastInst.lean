@@ -1,7 +1,7 @@
 /-
 The binary32 `pow`, `powr` and `pown` with FMA on the binary64 kernel of `powf_cr`'s fast path (`Mathri.Pow.F32.FastRed`):
-the interval versions, and `p0`, `p7` and `p14` for scalar code (`_f64`: the SPMD versions of `p0` and `p14`
-are in binary32 arithmetic). They call the programs of `Mathri.Pow.F32.IN.Inst` and `P0.Inst` cold. No axiom
+the interval versions, and `p0`, `p7` and `p14` (`_f64`: there are programs in binary32 arithmetic of these
+accuracies too, of which the SPMD versions of `p14` run `P14.Inst`). They call the programs of `Mathri.Pow.F32.IN.Inst` and `P0.Inst` cold. No axiom
 but those of the former.
 -/
 module

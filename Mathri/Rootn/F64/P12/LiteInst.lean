@@ -16,7 +16,7 @@ namespace Mathri.Rootn.F64.P12.LiteInst
 open Mathri.Pow.F64 Mathri.Pow.F64.Lite
 
 def rootn_p12 : CertifiedRootn :=
-  rootnPN (rootnL_KOK CR.DdData.ok CR.DdData.ok4 Exp2.F64.P0.Data.tab256OK CR.DdData.expOK tier12r_ok le_rfl)
+  rootnPN (rootnL_KOK (nf := false) CR.DdData.ok CR.DdData.ok4 Exp2.F64.P0.Data.tab256OK CR.DdData.expOK tier12r_ok le_rfl)
     "mathri_rootn_p12" "rootn_p0_full" "Mathri.Rootn.F64.P12.LiteInst.rootn_p12" P0.Inst.rootn_p0 (by decide)
 
 end Mathri.Rootn.F64.P12.LiteInst

@@ -94,7 +94,7 @@ private theorem k_word {n : ℕ} (h : n < 512) :
 
 set_option maxRecDepth 8000 in
 /-- The word arithmetic: the binary32 word gives the index and the exponent of the binary64 one. -/
-private theorem red_word {W : ℕ} (h1 : 2 ^ 23 ≤ W) (h2 : W < 255 * 2 ^ 23) :
+theorem red_word {W : ℕ} (h1 : 2 ^ 23 ≤ W) (h2 : W < 255 * 2 ^ 23) :
     ∃ q j zw : ℕ, 896 ≤ q ∧ q < 1153 ∧ j < 128 ∧ wOff + j * 2 ^ 45 ≤ zw ∧ zw < wOff + (j + 1) * 2 ^ 45 ∧
       zw % 2 ^ 29 = 0 ∧ (0x4338000000000000#64 + ((BitVec.ofNat 32 W + 0x00ccaaaa#32) >>> 23).setWidth 64).toNat =
         4843621399236968448 + (q - 896) ∧
@@ -120,7 +120,7 @@ private theorem red_word {W : ℕ} (h1 : 2 ^ 23 ≤ W) (h2 : W < 255 * 2 ^ 23) :
     omega
 
 /-- A multiple of `2^-24`. -/
-private theorem z_grid {zw : ℕ} (h1 : 2 ^ 52 * 1022 ≤ zw) (h : zw % 2 ^ 29 = 0) :
+theorem z_grid {zw : ℕ} (h1 : 2 ^ 52 * 1022 ≤ zw) (h : zw % 2 ^ 29 = 0) :
     ∃ n : ℤ, wordAbs zw = n / 2 ^ 24 := by
   unfold wordAbs
   obtain ⟨a, ha⟩ : ∃ a, 2 ^ 52 + zw % 2 ^ 52 = a * 2 ^ 29 := ⟨(2 ^ 52 + zw % 2 ^ 52) / 2 ^ 29, by omega⟩

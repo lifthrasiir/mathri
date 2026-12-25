@@ -6,6 +6,7 @@ The reductions of `pow`, `powr` (`powRed`) and `pown` (`pownRed`) for the fast p
 module
 
 public import Mathri.Pow.F64.CR.FastRed
+public import Mathri.Pow.F64.CR.FastRow
 public import Mathri.Pow.F64.CR.LnWrap
 public import Mathri.Pow.F64.CR.LnWrapN
 import Mathri.Pow.F64.CR.SpecN
@@ -20,31 +21,31 @@ namespace Mathri.Pow.F64.Fs
 
 open Mathri.IR Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 open Mathri.Log2 (wAdd)
-open Mathri.Pow.F64.Dd (ddIn ddTabOK ddIn_spec wM1 wK)
+open Mathri.Pow.F64.Dd (ddIn ddTabOK ddIn_specR rOf rIR wK)
 
 set_option exponentiation.threshold 2000
 
 /-- `ddIn` on `[x, …]`, then `k` on `[ll, s0, r, i, u, ix, x, …]`. -/
-def ddInIR (T : List (BitVec 64)) {Γ : List Ty} {t : Ty}
+def ddInIR (nf : Bool) (T : List (BitVec 64)) {Γ : List Ty} {t : Ty}
     (k : Exp (.f64 :: .f64 :: .f64 :: .u64 :: .u64 :: .u64 :: .f64 :: Γ) t) : Exp (.f64 :: Γ) t :=
   .let_ (.bits64 (v# 0))
   (.let_ (.iadd (v# 0) (.word wAdd))
   (.let_ (.shl (.and (.shr (v# 0) 44) (.word 255#64)) 2)
-  (.let_ (.fma64 (.ofBits64 (.iadd (.isub (v# 2) (.shl (.shr (v# 1) 52) 52)) (.word 0x4000000000000000#64)))
-      (.ofBits64 (.table T (.trunc (v# 0)))) (.f64 wM1))
+  (.let_ (rIR nf T)
   (.let_ (.add64 (.sub64 (.ofBits64 (.iadd (.word 0x4338000000000000#64) (.shr (v# 2) 52))) (.f64 wK))
       (.ofBits64 (.table T (.trunc (.iadd (v# 1) (.word 1#64))))))
   (.let_ (.ofBits64 (.table T (.trunc (.iadd (v# 2) (.word 2#64)))))
     k)))))
 
-theorem ddInIR_eval (T : List (BitVec 64)) {pool : Nat → Binary32} {Γ : List Ty} {t : Ty}
+theorem ddInIR_eval (nf : Bool) (T : List (BitVec 64)) {pool : Nat → Binary32} {Γ : List Ty} {t : Ty}
     {k : Exp (.f64 :: .f64 :: .f64 :: .u64 :: .u64 :: .u64 :: .f64 :: Γ) t} (x : Binary64) (ρ : Env Γ)
     {f : Binary64 → Binary64 → Binary64 → t.denote}
     (hk : ∀ ll s0 r i u ix, k.evalP pool
       (.cons ll (.cons s0 (.cons r (.cons i (.cons u (.cons ix (.cons x ρ))))))) = f r s0 ll) :
-    (ddInIR T k).evalP pool (.cons x ρ) = f (ddIn T x).1 (ddIn T x).2.1 (ddIn T x).2.2 := by
-  simp only [ddInIR, Exp.evalP, Env.get, hk]
-  rfl
+    (ddInIR nf T k).evalP pool (.cons x ρ) = f (rOf nf T x) (ddIn T x).2.1 (ddIn T x).2.2 := by
+  cases nf <;>
+  · simp only [ddInIR, Exp.evalP, Env.get, hk]
+    rfl
 
 theorem ne_one {x : Binary64} (fx : Fin64 x) (hlo : (2 : ℝ) ^ (-1022 : ℤ) ≤ val x)
     (h : ExecFloat.Binary.toNatBits x ≠ 0x3ff0000000000000) : val x ≠ 1 := by
@@ -58,11 +59,11 @@ theorem ne_one {x : Binary64} (fx : Fin64 x) (hlo : (2 : ℝ) ^ (-1022 : ℤ) �
   · exact h g
   · exact lt_irrefl _ (w3 g)
 
-private theorem ddIn_inL {T : List (BitVec 64)} (hT : ddTabOK T = true) {x : Binary64} (fx : Fin64 x)
+private theorem ddIn_inL (nf : Bool) {T : List (BitVec 64)} (hT : ddTabOK T = true) {x : Binary64} (fx : Fin64 x)
     (hlo : (2 : ℝ) ^ (-1022 : ℤ) ≤ val x) (hne : ExecFloat.Binary.toNatBits x ≠ 0x3ff0000000000000) :
-    InL (Real.logb 2 (val x)) (ddIn T x).1 (ddIn T x).2.1 (ddIn T x).2.2 :=
+    InL (Real.logb 2 (val x)) (rOf nf T x) (ddIn T x).2.1 (ddIn T x).2.2 :=
   inL_of_in (Real.logb_ne_zero_of_pos_of_ne_one (by norm_num) (lt_of_lt_of_le (two_zpow_pos _) hlo)
-    (ne_one fx hlo hne)) (ddIn_spec hT fx hlo)
+    (ne_one fx hlo hne)) (ddIn_specR nf hT fx hlo)
 
 /-! ## `pow` and `powr` -/
 
@@ -89,14 +90,14 @@ theorem powG'_norm {x y : Binary64} (h : powG'.evalP P0 (.cons y (.cons x .nil))
   exact ⟨fx, hlo, Real.logb_ne_zero_of_pos_of_ne_one (by norm_num) (lt_of_lt_of_le (two_zpow_pos _) hlo)
     (ne_one fx hlo hne)⟩
 
-def powRed (T : List (BitVec 64)) : Red .f64 where
+def powRed (T : List (BitVec 64)) (nf : Bool := false) : Red .f64 where
   g := powG'
-  red := .let_ (v# 1) (ddInIR T (.tcons (v# 7) (.tcons (v# 2) (.tcons (v# 1) (.tcons (v# 0) .tnil)))))
+  red := .let_ (v# 1) (ddInIR nf T (.tcons (v# 7) (.tcons (v# 2) (.tcons (v# 1) (.tcons (v# 0) .tnil)))))
   gF := rfl
-  redF := rfl
+  redF := by cases nf <;> rfl
 
-theorem powRed_ok {T : List (BitVec 64)} (hT : ddTabOK T = true) :
-    (powRed T).OK fun x y => val y * Real.logb 2 (val x) := by
+theorem powRed_ok {T : List (BitVec 64)} (hT : ddTabOK T = true) (nf : Bool := false) :
+    (powRed T nf).OK fun x y => val y * Real.logb 2 (val x) := by
   intro x y h
   change powG'.evalP P0 (.cons y (.cons x .nil)) = true at h
   unfold powRed
@@ -106,8 +107,8 @@ theorem powRed_ok {T : List (BitVec 64)} (hT : ddTabOK T = true) :
   obtain ⟨fx, -, hlo⟩ := LnCR.pz_x hx1 hx2
   rw [ax_toNatD] at hy1 hy2
   simp only [Exp.evalP, Env.get]
-  rw [ddInIR_eval T x _ (f := fun r s0 ll => (y, r, s0, ll, ())) (fun _ _ _ _ _ _ => rfl)]
-  refine ⟨Real.logb 2 (val x), ddIn_inL hT fx hlo hne, fy, ?_, ?_, ?_⟩
+  rw [ddInIR_eval nf T x _ (f := fun r s0 ll => (y, r, s0, ll, ())) (fun _ _ _ _ _ _ => rfl)]
+  refine ⟨Real.logb 2 (val x), ddIn_inL nf hT fx hlo hne, fy, ?_, ?_, ?_⟩
   · have e : wordAbs 0x3b90000000000000 = 1 / 2 ^ 70 := by unfold wordAbs; norm_num
     rw [← e]
     obtain ⟨-, w2, w3⟩ := word_cmp fy (c := 0x3b90000000000000) (by norm_num)
@@ -145,7 +146,7 @@ theorem pownG'_norm {x : Binary64} {n : BitVec 64} (h : pownG'.evalP P0 (.cons n
 /-- What the guard of `pown` gives the reductions. -/
 theorem pownG'_red {T : List (BitVec 64)} (hT : ddTabOK T = true) {x : Binary64} {n : BitVec 64}
     (h : pownG'.evalP P0 (.cons n (.cons x .nil)) = true) :
-    Fin64 (cvt64F n) ∧ Real.logb 2 (val x) ≠ 0 ∧ Dd.In (val x) (ddIn T x).1 (ddIn T x).2.1 (ddIn T x).2.2 ∧
+    Fin64 (cvt64F n) ∧ Real.logb 2 (val x) ≠ 0 ∧ (∀ nf, Dd.In (val x) (rOf nf T x) (ddIn T x).2.1 (ddIn T x).2.2) ∧
       1 ≤ |val (cvt64F n)| ∧ |val (cvt64F n)| ≤ 2 ^ 53 ∧ val (cvt64F n) = n.toInt := by
   rw [pownG'_eval] at h
   obtain ⟨hx1, hx2, hs, hne, hn0⟩ := LnCR.fastN_spec h
@@ -159,23 +160,41 @@ theorem pownG'_red {T : List (BitVec 64)} (hT : ddTabOK T = true) {x : Binary64}
   have hne' : ExecFloat.Binary.toNatBits x ≠ 0x3ff0000000000000 := fun h => hne (by
     show BitVec.ofNat 64 _ = _; rw [h])
   exact ⟨fy, Real.logb_ne_zero_of_pos_of_ne_one (by norm_num) (lt_of_lt_of_le (two_zpow_pos _) hlo)
-    (ne_one fx hlo hne'), ddIn_spec hT fx hlo, by rw [vy]; exact hn1, by rw [vy]; exact hn2, vy⟩
+    (ne_one fx hlo hne'), fun nf => ddIn_specR nf hT fx hlo, by rw [vy]; exact hn1, by rw [vy]; exact hn2, vy⟩
 
-def pownRed (T : List (BitVec 64)) : Red .u64 where
+/-- `pownG'` without `n ≠ 0`. -/
+def pownGz : Exp [.u64, .f64] .bool :=
+  .eq (.or (.or
+    (.ite (.ult (.isub (.bits64 (v# 1)) (.word 0x0010000000000000#64)) (.word 0x7fe0000000000000#64))
+      (.word 0#64) (.word 1#64))
+    (.ite (.ult (.iadd (v# 0) (.word 0x20000000000000#64)) (.word 0x40000000000001#64))
+      (.word 0#64) (.word 1#64)))
+    (.ite (.eq (.bits64 (v# 1)) (.word 0x3ff0000000000000#64)) (.word 1#64) (.word 0#64))) (.word 0#64)
+
+theorem pownGz_of {x : Binary64} {n : BitVec 64} (h : pownGz.evalP P0 (.cons n (.cons x .nil)) = true)
+    (hn : n ≠ 0#64) : pownG'.evalP P0 (.cons n (.cons x .nil)) = true := by
+  have e : (if decide (n = 0#64) then 1#64 else 0#64 : BitVec 64) = 0#64 :=
+    ite_eq_right (by rw [decide_eq_true_iff]; exact hn)
+  refine decide_eq_true ?_
+  refine (congrArg₂ (· ||| ·) (of_decide_eq_true h) e).trans ?_
+  change (0#64 ||| 0#64 : BitVec 64) = 0#64
+  decide
+
+def pownRed (T : List (BitVec 64)) (nf : Bool := false) : Red .u64 where
   g := pownG'
   red := .let_ (.cvt64 (v# 0)) (.let_ (v# 2)
-    (ddInIR T (.tcons (v# 7) (.tcons (v# 2) (.tcons (v# 1) (.tcons (v# 0) .tnil))))))
+    (ddInIR nf T (.tcons (v# 7) (.tcons (v# 2) (.tcons (v# 1) (.tcons (v# 0) .tnil))))))
   gF := rfl
-  redF := rfl
+  redF := by cases nf <;> rfl
 
-theorem pownRed_ok {T : List (BitVec 64)} (hT : ddTabOK T = true) :
-    (pownRed T).OK fun x n => n.toInt * Real.logb 2 (val x) := by
+theorem pownRed_ok {T : List (BitVec 64)} (hT : ddTabOK T = true) (nf : Bool := false) :
+    (pownRed T nf).OK fun x n => n.toInt * Real.logb 2 (val x) := by
   intro x n h
   obtain ⟨fy, hX, H, n1, n2, vy⟩ := pownG'_red hT h
   unfold pownRed
   simp only [Exp.evalP, Env.get]
-  rw [ddInIR_eval T x _ (f := fun r s0 ll => (cvt64F n, r, s0, ll, ())) (fun _ _ _ _ _ _ => rfl)]
-  refine ⟨_, inL_of_in hX H, fy, le_trans (by norm_num) n1, n2.trans (by norm_num), ?_⟩
+  rw [ddInIR_eval nf T x _ (f := fun r s0 ll => (cvt64F n, r, s0, ll, ())) (fun _ _ _ _ _ _ => rfl)]
+  refine ⟨_, inL_of_in hX (H nf), fy, le_trans (by norm_num) n1, n2.trans (by norm_num), ?_⟩
   rw [vy, sub_self, abs_zero]; positivity
 
 theorem pownRed_X {x : Binary64} {n : BitVec 64} (hx : 0 < val x) :
