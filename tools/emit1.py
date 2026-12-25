@@ -4,8 +4,8 @@ whole of mathri-emit (11 minutes, every family built) can run.
 
 Usage: tools/emit1.py [-o OUT.c] [--prefix mathri_new_] [--lanes 2,4,8] MODULE DECL [DECL...]
 
-MODULE is built and imported; each DECL is a certified function (a structure with a field `fn`) or an
-`IR.Fn…` itself. `mathri_<name>` is printed as `<prefix><name>` (default `mathri_new_`; the library's
+MODULE (or several, separated by commas) is built and imported; each DECL is a certified function (a
+structure with a field `fn`) or an `IR.Fn…` itself, in parentheses if it is an expression. `mathri_<name>` is printed as `<prefix><name>` (default `mathri_new_`; the library's
 programs are `mathri_impl_<name>` with -DMATHRI_IMPLS=1), and with --lanes the SPMD versions too, as
 `<prefix><name>_x<L>`. Without FMA pass a decl of an FMA-free program: nothing here chooses.
 Compile the output with the flags of c/Makefile and -Ic.
@@ -32,11 +32,12 @@ def main():
     ap.add_argument('decl', nargs='+')
     a = ap.parse_args()
     lanes = [int(x) for x in a.lanes.split(',') if x]
-    r = subprocess.run(LEANW + ['lake', 'build', a.module, 'Mathri.Emit.CVec'], cwd=ROOT,
+    r = subprocess.run(LEANW + ['lake', 'build', *a.module.split(','), 'Mathri.Emit.CVec'], cwd=ROOT,
                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     if r.returncode:
         sys.exit(r.stdout)
-    src = ['import Mathri.Emit.CVec', f'import {a.module}', 'open Mathri.IR Mathri.Emit', '',
+    src = ['import Mathri.Emit.CVec', *(f'import {m}' for m in a.module.split(',')),
+           'open Mathri.IR Mathri.Emit', '',
            'class P (F : Type) where',
            '  s : String → F → Funs → Except String (Printed × Funs)',
            '  v : String → Nat → F → Funs → Except String (Printed × Funs)']
