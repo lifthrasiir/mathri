@@ -84,14 +84,39 @@ theorem lf_eq_of_xor {a b : Binary64}
   rw [Nat.mod_eq_of_lt (toNatBits_lt64 _), Nat.mod_eq_of_lt (toNatBits_lt64 _)] at h1
   rw [← ExecFloat.Binary.ofNatBits_toNatBits a, ← ExecFloat.Binary.ofNatBits_toNatBits b, h1]
 
+private theorem ziv_fin0 {l e : Binary64} (fl : Fin64 l) (fe : Fin64 e) (he0 : 0 ≤ val e)
+    (he1 : val e ≤ 1) (hl : |val l| ≤ 2 ^ 34) : Fin64 (l - e) ∧ Fin64 (l + e) := by
+  have big : ∀ {x : ℝ}, |x| ≤ 2 ^ 42 → |x| ≤ 2 ^ 64 := fun h => h.trans (by norm_num)
+  refine ⟨(sub_ok fl fe (big ?_)).1, (add_ok fl fe (big ?_)).1⟩
+  · have := abs_sub (val l) (val e); rw [abs_of_nonneg he0] at this
+    linarith only [this, hl, he1]
+  · have := abs_add_le (val l) (val e); rw [abs_of_nonneg he0] at this
+    linarith only [this, hl, he1]
+
+private theorem ziv_fin {h l e : Binary64} (fh : Fin64 h) (fl : Fin64 l) (fe : Fin64 e) (he0 : 0 ≤ val e)
+    (he1 : val e ≤ 1) (hl : |val l| ≤ 2 ^ 34) (hH : |val h| ≤ 2 ^ 41) :
+    Fin64 (h + (l - e)) ∧ Fin64 (h + (l + e)) := by
+  obtain ⟨g1, g2⟩ := ziv_fin0 fl fe he0 he1 hl
+  have key : ∀ z : ℝ, |z| ≤ 2 ^ 34 + 1 → |val h + Model.roundAt fmt z| ≤ 2 ^ 64 := by
+    intro z hz
+    have h1 := rn_abs z
+    have h2 := abs_add_le (val h) (Model.roundAt fmt z)
+    linarith only [h1, h2, hz, hH]
+  refine ⟨(add_ok fh g1 ?_).1, (add_ok fh g2 ?_).1⟩
+  · rw [sub_val g1]; refine key _ ?_
+    have := abs_sub (val l) (val e); rw [abs_of_nonneg he0] at this
+    linarith only [this, hl, he1]
+  · rw [add_val g2]; refine key _ ?_
+    have := abs_add_le (val l) (val e); rw [abs_of_nonneg he0] at this
+    linarith only [this, hl, he1]
+
 /-- **The test, returning the middle**: `h + l` lies between the two ends. -/
-theorem ziv_mid {h l e : Binary64} {y δ : ℝ} (fh : Fin64 h) (fl : Fin64 l) (fe : Fin64 e)
+private theorem ziv_mid_val {h l e : Binary64} {y δ : ℝ} (fh : Fin64 h) (fl : Fin64 l) (fe : Fin64 e)
     (hy : |val h + val l - y| ≤ δ) (he0 : 0 ≤ val e) (he1 : val e ≤ 1) (hl : |val l| ≤ 2 ^ 34)
     (hH : |val h| ≤ 2 ^ 41) (hm : δ + (|val l| + val e) / 2 ^ 53 + 1 / 2 ^ 200 ≤ val e)
-    (heq : h + (l - e) = h + (l + e)) :
+    (heq : val (h + (l - e)) = val (h + (l + e))) (f2 : Fin64 (h + (l + e))) :
     Fin64 (h + l) ∧ val (h + l) = Model.roundAt fmt y := by
-  obtain ⟨f1, v1⟩ := Mathri.Sinh.ziv_e fh fl fe hy he0 he1 hl hH hm (congrArg val heq)
-  have f2 : Fin64 (h + (l + e)) := heq ▸ f1
+  obtain ⟨f1, v1⟩ := Mathri.Sinh.ziv_e fh fl fe hy he0 he1 hl hH hm heq
   have big : ∀ {x : ℝ}, |x| ≤ 2 ^ 42 → |x| ≤ 2 ^ 64 := fun h => h.trans (by norm_num)
   have b1 : |val l - val e| ≤ 2 ^ 42 := by
     have := abs_sub (val l) (val e); rw [abs_of_nonneg he0] at this
@@ -114,6 +139,28 @@ theorem ziv_mid {h l e : Binary64} {y δ : ℝ} (fh : Fin64 h) (fl : Fin64 l) (f
   rw [← add_val f2, ← w, ← heq] at n2
   rw [← v1]
   exact le_antisymm n2 n1
+
+/-- `ziv_mid_val` where the two ends are the same number. -/
+theorem ziv_mid {h l e : Binary64} {y δ : ℝ} (fh : Fin64 h) (fl : Fin64 l) (fe : Fin64 e)
+    (hy : |val h + val l - y| ≤ δ) (he0 : 0 ≤ val e) (he1 : val e ≤ 1) (hl : |val l| ≤ 2 ^ 34)
+    (hH : |val h| ≤ 2 ^ 41) (hm : δ + (|val l| + val e) / 2 ^ 53 + 1 / 2 ^ 200 ≤ val e)
+    (heq : h + (l - e) = h + (l + e)) :
+    Fin64 (h + l) ∧ val (h + l) = Model.roundAt fmt y :=
+  ziv_mid_val fh fl fe hy he0 he1 hl hH hm (congrArg val heq) (ziv_fin fh fl fe he0 he1 hl hH).2
+
+/-- `ziv_mid_val` where the lower end is not below the upper one. -/
+theorem ziv_mid_lt {h l e : Binary64} {y δ : ℝ} (fh : Fin64 h) (fl : Fin64 l) (fe : Fin64 e)
+    (hy : |val h + val l - y| ≤ δ) (he0 : 0 ≤ val e) (he1 : val e ≤ 1) (hl : |val l| ≤ 2 ^ 34)
+    (hH : |val h| ≤ 2 ^ 41) (hm : δ + (|val l| + val e) / 2 ^ 53 + 1 / 2 ^ 200 ≤ val e)
+    (hlt : ¬ h + (l - e) < h + (l + e)) :
+    Fin64 (h + l) ∧ val (h + l) = Model.roundAt fmt y := by
+  obtain ⟨f1, f2⟩ := ziv_fin fh fl fe he0 he1 hl hH
+  rw [lt_iff f1 f2, not_lt] at hlt
+  refine ziv_mid_val fh fl fe hy he0 he1 hl hH hm (le_antisymm ?_ hlt) f2
+  obtain ⟨g1, g2⟩ := ziv_fin0 fl fe he0 he1 hl
+  rw [add_val f1, add_val f2, sub_val g1, add_val g2]
+  exact Model.roundAt_mono fmt (add_le_add_right
+    (Model.roundAt_mono fmt (by linarith only [he0])) _)
 
 /-- **The kernel value** `h + l` of `lfOut`, without the test: its error and the size of `l`, with
 `W = v²` and `M = |s + t|`. -/

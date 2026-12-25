@@ -8,6 +8,7 @@ module
 public import Mathri.Log.F64.IN.Quick
 public import Mathri.Log10.F64.KerData
 public import Mathri.Log10.F64.IN.Inst
+public import Mathri.Log10.F64.CR.NoFma.Data
 
 @[expose] public section
 
@@ -24,5 +25,14 @@ def certified : CertifiedLog10In where
   fn := lfInQFn false FastData.P Inst.full.fn "log10_in_full" "mathri_log10_in"
   theorem_ := "Mathri.Log10.F64.IN.Gen.certified"
   sound := lfInQFn_spec FastData.all (by simp) KerData.width one Inst.full.sound _ _
+
+set_option maxRecDepth 100000 in
+theorem oneN : lfInOneOKN false FastData.P CR.NoFma.Data.N = true := by decide +kernel
+
+/-- The FMA-free variant, on the kernel without FMA, with the FMA-free slow path. -/
+def noFma : CertifiedLog10In where
+  fn := lfInQFnN false FastData.P CR.NoFma.Data.N Inst.inNoFma.fn "log10_in_full_nf" "mathri_log10_in"
+  theorem_ := "Mathri.Log10.F64.IN.Gen.noFma"
+  sound := lfInQFnN_spec CR.NoFma.Data.all (by simp) oneN Inst.inNoFma.sound _ _
 
 end Mathri.Log10.F64.IN.Gen
