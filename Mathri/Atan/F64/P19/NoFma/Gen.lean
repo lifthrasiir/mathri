@@ -15,7 +15,7 @@ namespace Mathri.Atan.F64.P19.NoFma.Gen
 open Mathri.Atan Mathri.Atan.Geo Mathri.Atan.F64.P18.GeoAsinData
 
 def certified : CertifiedAcos where
-  fn := fnN wLoC wHiS true (cols4 T U) ops4nc (.f64 0x3ff921fb54442d18) Mathri.Atan.F64.P0.Inst.acos_p0NoFma.fn "acos_p0_full" "mathri_acos_p19"
+  fn := fnN wLoC wHiS true (cols4 T U) ops4nc (.f64 0x3ff921fb54442d18) Mathri.Atan.F64.P0.Inst.acos_p0NoFma.fn "acos_p0_full_nf" "mathri_acos_p19"
   p := 19
   theorem_ := "Mathri.Atan.F64.P19.NoFma.Gen.certified"
   sound := acos_spec4n (A := Asin4.A) ⟨rfl, rfl⟩ rfl Asin4.ok (D := 2 ^ 34) (p := 19) (by norm_num) rfl
