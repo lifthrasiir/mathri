@@ -368,9 +368,9 @@ theorem t2F_spec {T : List (BitVec 64)} (hT : tqTabOK T = true) (hTl : tqTlOK T 
 
 /-! ## The whole function -/
 
-/-- **`tanh_p2_tab` is within 4 ulp**, given a faithful slow path. -/
+/-- **`tanh_p2_tab` is within 4 ulp**, given a slow path that is. -/
 theorem tanhP2TabFn_spec {T : List (BitVec 64)} (hT : tqTabOK T = true) (hTl : tqTlOK T = true)
-    {slow : Fn1D} (hS : TanhSpec64 slow.run 0) (slowName name : String) :
+    {slow : Fn1D} (hS : TanhSpec64 slow.run 2) (slowName name : String) :
     TanhSpec64 (tanhP2TabFn T slow slowName name).run 2 := by
   rw [funext (tanhP2TabFn_run T slow slowName name)]
   obtain ⟨hcr, hinf, hninf, hnan, h0⟩ := hS
@@ -382,11 +382,7 @@ theorem tanhP2TabFn_spec {T : List (BitVec 64)} (hT : tqTabOK T = true) (hTl : t
   · rcases quickShell_ge (lo := wQuickLoT) (by decide) (by decide) (by decide) wL wH
       (t2F T) slow.run x with ⟨-, hxl, hxa, he⟩ | he
     · rw [he]; exact t2F_spec hT hTl hx hxl hxa
-    · rw [he]
-      obtain ⟨f, e⟩ := hcr x hx
-      refine ⟨f, e.trans ?_⟩
-      have := (by positivity : (0 : ℝ) ≤ 2 ^ (-53 : ℤ) * |Real.tanh (val x)|).trans (ulp_ge _)
-      norm_num; linarith only [this]
+    · rw [he]; exact hcr x hx
   · rw [hslow inf64 (fun hf => absurd hf (by decide))]; exact hinf
   · rw [hslow ninf64 (fun hf => absurd hf (by decide))]; exact hninf
   · rw [hslow x (fun hf => absurd hf (not_fin_of_nan hx))]; exact hnan x hx

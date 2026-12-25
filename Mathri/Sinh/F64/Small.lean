@@ -320,7 +320,7 @@ theorem smallSinh_spec {p : ℤ} (hp : 0 ≤ p) {lo hi : BitVec 64} {main slow :
 
 /-- **`tanh`** within `2^p` ulp with the path for small arguments. -/
 theorem smallTanh_spec {p : ℤ} (hp : 0 ≤ p) {lo hi : BitVec 64} {main slow : Fn1D}
-    (hm : TanhSpec64 main.run p) (hs : TanhSpec64 slow.run 0) (slowName name : String) :
+    (hm : TanhSpec64 main.run p) (hs : TanhSpec64 slow.run p) (slowName name : String) :
     TanhSpec64 (smallFn true lo hi main slow slowName name).run p := by
   rw [funext (smallFn_run true lo hi main slow slowName name)]
   obtain ⟨m1, m4, m5, m6, m7⟩ := hm
@@ -329,8 +329,8 @@ theorem smallTanh_spec {p : ℤ} (hp : 0 ≤ p) {lo hi : BitVec 64} {main slow :
     mul_le_mul_of_nonneg_right (zpow_le_zpow_right₀ (by norm_num) hp)
       ((by positivity : (0 : ℝ) ≤ 2 ^ (-53 : ℤ) * |Y|).trans (ulp_ge Y))
   refine ⟨small_comp (P := fun x y => Fin64 x →
-      Fin64 y ∧ |val y - Real.tanh (val x)| ≤ 2 ^ p * ulp (Real.tanh (val x))) m1
-      (fun x hx => ⟨(s1 x hx).1, (s1 x hx).2.trans (up _)⟩) (fun x hx a b _ => ?_),
+      Fin64 y ∧ |val y - Real.tanh (val x)| ≤ 2 ^ p * ulp (Real.tanh (val x))) m1 s1
+      (fun x hx a b _ => ?_),
     small_comp (P := fun x y => x = inf64 → y = one64) (fun x h => h ▸ m4) (fun x h => h ▸ s4)
       (fun x hx _ _ h => absurd (h ▸ hx) (by decide)) inf64 rfl,
     small_comp (P := fun x y => x = ninf64 → y = none64) (fun x h => h ▸ m5) (fun x h => h ▸ s5)

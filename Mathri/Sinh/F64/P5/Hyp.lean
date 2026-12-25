@@ -460,7 +460,7 @@ theorem sinhP5Fn_spec {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 53) T = t
 
 /-- **`cosh_p5` is within 32 ulp**, given a slow path that is. -/
 theorem coshP5Fn_spec {T : List (BitVec 64)} (hT : quickTabOK (1 / 2 ^ 53) T = true) {slow : Fn1D}
-    (hS : CoshSpec64 slow.run 0) (slowName name : String) :
+    (hS : CoshSpec64 slow.run 2) (slowName name : String) :
     CoshSpec64 (coshP5Fn T slow slowName name).run 5 := by
   rw [funext (coshP5Fn_run T slow slowName name)]
   obtain ⟨hcr, hhi, hnan, hinf, hninf⟩ := hS
