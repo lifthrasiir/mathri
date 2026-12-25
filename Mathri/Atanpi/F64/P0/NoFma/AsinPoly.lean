@@ -147,6 +147,7 @@ def pe (y : Binary64) : Binary64 :=
 
 /-- The program, on `[w]`. -/
 def peB : Exp [.f64] .f64 :=
+  .note (.rem "arcsin(z)/pi = z*(Kn + g(z^2)), Kn the 27 leading bits of 1/pi: g(w) without FMA (q: the products).") <|
   .let_ "p0_0q" (.mul64 (v# 0) (.f64 wD3))
   (.let_ "p0_0" (.add64 (v# 0) (.f64 wD2))
   (.let_ "p0_1q" (.mul64 (v# 2) (.f64 wD5))

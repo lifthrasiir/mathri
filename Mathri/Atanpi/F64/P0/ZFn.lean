@@ -84,7 +84,8 @@ variable {Γ : List Ty}
 /-- `ap64QT`, on `[a, …]`. -/
 def ap64QTIR (Th Tl : List (BitVec 64)) : Exp (.f64 :: Γ) .f64 :=
   -- [tw, a, …]
-  .let_ "tw" (.and (.iadd (.bits64 (v# 0)) (.word 0x200000000000#64)) (.word 0xffffc00000000000#64))
+  .let_ "tw" (.note (.rem "atan(a)/pi = Th[j] + z*Q(z^2) + Tl[j], z = (a - t)/(1 + a*t), t the table point near a.")
+      (.and (.iadd (.bits64 (v# 0)) (.word 0x200000000000#64)) (.word 0xffffc00000000000#64)))
   -- [t, tw, a, …]
   (.let_ "t" (.ofBits64 (v# 0))
   -- [j, t, tw, a, …]
@@ -100,8 +101,8 @@ def ap64QTIR (Th Tl : List (BitVec 64)) : Exp (.f64 :: Γ) .f64 :=
 /-- `ap64Q0`, on `[a, …]`. -/
 def ap64Q0IR : Exp (.f64 :: Γ) .f64 :=
   -- [S, a, …], then [P, S, a, …]
-  .let_ "S" (.mul64 (v# 0) (v# 0))
-  (.let_ "" ap64ZPIR
+  .let_ "S" (.note (.rem "Below the table: a/pi + a^3*P(a^2), 1/pi in two words.") (.mul64 (v# 0) (v# 0)))
+  (.let_ "P" ap64ZPIR
   (.fma64 (v# 2) (.f64 wIPh)
     (.fma64 (.mul64 (v# 2) (v# 1)) (v# 0) (.mul64 (v# 2) (.f64 wIPl)))))
 
@@ -113,7 +114,8 @@ def ap64QIR (Th Tl : List (BitVec 64)) : Exp (.f64 :: Γ) .f64 :=
 /-- `ap64QT` or `ap64QB`, on `[a, …]`. -/
 def ap64QTBIR (Th Tl : List (BitVec 64)) : Exp (.f64 :: Γ) .f64 :=
   -- [tw, a, …]
-  .let_ "tw" (.and (.iadd (.bits64 (v# 0)) (.word 0x200000000000#64)) (.word 0xffffc00000000000#64))
+  .let_ "tw" (.note (.rem "atan(a)/pi = Th[j] + z*Q(z^2) + Tl[j], z = (a - t)/(1 + a*t), t the table point near a.")
+      (.and (.iadd (.bits64 (v# 0)) (.word 0x200000000000#64)) (.word 0xffffc00000000000#64)))
   -- [t, tw, a, …]
   (.let_ "t" (.ofBits64 (v# 0))
   -- [j, t, tw, a, …]
@@ -122,7 +124,7 @@ def ap64QTBIR (Th Tl : List (BitVec 64)) : Exp (.f64 :: Γ) .f64 :=
   (.let_ "n" (.sub64 (v# 3) (v# 1))
   (.let_ "d" (.fma64 (v# 4) (v# 2) (.f64 wOne64))
   -- [n', d, n, j, t, tw, a], [d', n', d, n, j, t, tw, a]
-  (.let_ "np" (.ite (.ult (.bits64 (v# 5)) (.word 0x406fe00000000000#64)) (v# 1) (.f64 wMOneW))
+  (.let_ "np" (.note (.rem "From 255 on: z = -1/a and 1/2 for the table.") <| .ite (.ult (.bits64 (v# 5)) (.word 0x406fe00000000000#64)) (v# 1) (.f64 wMOneW))
   (.let_ "dp" (.ite (.ult (.bits64 (v# 6)) (.word 0x406fe00000000000#64)) (v# 1) (v# 6))
   -- [z, d', n', d, n, j, t, tw, a]
   (.let_ "z" (.div64 (v# 1) (v# 0))
@@ -147,18 +149,19 @@ def ap64WIR (Th Tl : List (BitVec 64)) : Exp (.f64 :: Γ) .f64 :=
 /-- `ap64U`, on `[a, …]`. -/
 def ap64UIR (Th Tl : List (BitVec 64)) : Exp (.f64 :: Γ) .f64 :=
   -- [tw, a], [t, tw, a]
-  .let_ "tw" (.and (.iadd (.bits64 (v# 0)) (.word 0x200000000000#64)) (.word 0xffffc00000000000#64))
+  .let_ "tw" (.note (.rem "atan(a)/pi = h + z/pi + z^3*P(z^2) + l in three ranges, chosen without a branch.")
+      (.and (.iadd (.bits64 (v# 0)) (.word 0x200000000000#64)) (.word 0xffffc00000000000#64)))
   (.let_ "t" (.ofBits64 (v# 0))
   -- [j, t, tw, a]
   (.let_ "j" (.trunc (.shr (.isub (v# 1) (.word 0x3f70000000000000#64)) 46))
   -- [d, n, j, t, tw, a]
-  (.let_ "d" (.sub64 (v# 3) (v# 1))
-  (.let_ "n1" (.fma64 (v# 4) (v# 2) (.f64 wOne64))
+  (.let_ "n" (.note (.rem "z: (a - t)/(1 + a*t); -1/a from 255 on; a below the table.") (.sub64 (v# 3) (v# 1)))
+  (.let_ "d" (.fma64 (v# 4) (v# 2) (.f64 wOne64))
   -- [d1, n1, d, n, j, t, tw, a]
-  (.let_ "d1" (.ite (.ult (.bits64 (v# 5)) (.word 0x406fe00000000000#64)) (v# 1) (.f64 wMOneW))
-  (.let_ "n2" (.ite (.ult (.bits64 (v# 6)) (.word 0x406fe00000000000#64)) (v# 1) (v# 6))
+  (.let_ "n1" (.ite (.ult (.bits64 (v# 5)) (.word 0x406fe00000000000#64)) (v# 1) (.f64 wMOneW))
+  (.let_ "d1" (.ite (.ult (.bits64 (v# 6)) (.word 0x406fe00000000000#64)) (v# 1) (v# 6))
   -- [d2, n2, d1, n1, d, n, j, t, tw, a]
-  (.let_ "d2" (.ite (.ult (.bits64 (v# 7)) (.word 0x3f70200000000000#64)) (v# 7) (v# 1))
+  (.let_ "n2" (.ite (.ult (.bits64 (v# 7)) (.word 0x3f70200000000000#64)) (v# 7) (v# 1))
   (.let_ "d2" (.ite (.ult (.bits64 (v# 8)) (.word 0x3f70200000000000#64)) (.f64 wOne64) (v# 1))
   -- [z, …], [S, z, d2, n2, d1, n1, d, n, j, t, tw, a]
   (.let_ "z" (.div64 (v# 1) (v# 0))
@@ -166,16 +169,17 @@ def ap64UIR (Th Tl : List (BitVec 64)) : Exp (.f64 :: Γ) .f64 :=
   -- [P, S, z, d2, n2, d1, n1, d, n, j, t, tw, a]
   (.let_ "P" ap64ZPIR
   -- [l0, h0, P, S, z, d2, n2, d1, n1, d, n, j, t, tw, a]
-  (.let_ "l0" (.ofBits64 (.table "" Th (v# 9)))
+  (.let_ "h0" (.note (.rem "h and l: the table; 1/2 and 0; 0 and a*Kl, Kl the low word of 1/pi.")
+      (.ofBits64 (.table "" Th (v# 9))))
   (.let_ "l0" (.ofBits64 (.table "" Tl (v# 10)))
   -- [al, l0, h0, P, S, z, d2, n2, d1, n1, d, n, j, t, tw, a]
   (.let_ "al" (.mul64 (v# 14) (.f64 wIPl))
   -- [l1, h1, al, l0, h0, P, S, z, d2, n2, d1, n1, d, n, j, t, tw, a]
-  (.let_ "l1" (.ite (.ult (.bits64 (v# 15)) (.word 0x406fe00000000000#64)) (v# 2) (.f64 wHalf64))
-  (.let_ "h" (.ite (.ult (.bits64 (v# 16)) (.word 0x406fe00000000000#64)) (v# 2) (.f64 wZero64))
+  (.let_ "h1" (.ite (.ult (.bits64 (v# 15)) (.word 0x406fe00000000000#64)) (v# 2) (.f64 wHalf64))
+  (.let_ "l1" (.ite (.ult (.bits64 (v# 16)) (.word 0x406fe00000000000#64)) (v# 2) (.f64 wZero64))
   -- [l, h, l1, h1, al, l0, h0, P, S, z, …]
-  (.let_ "l" (.ite (.ult (.bits64 (v# 17)) (.word 0x3f70200000000000#64)) (.f64 wZero64) (v# 1))
-  (.let_ "" (.ite (.ult (.bits64 (v# 18)) (.word 0x3f70200000000000#64)) (v# 3) (v# 1))
+  (.let_ "h" (.ite (.ult (.bits64 (v# 17)) (.word 0x3f70200000000000#64)) (.f64 wZero64) (v# 1))
+  (.let_ "l" (.ite (.ult (.bits64 (v# 18)) (.word 0x3f70200000000000#64)) (v# 3) (v# 1))
   (.add64 (v# 1) (.fma64 (v# 9) (.f64 wIPh) (.fma64 (.mul64 (v# 9) (v# 8)) (v# 7) (v# 0))))))))))))))))))))))
 
 /-- On tables given as variables, so that `rfl` never unfolds them. -/

@@ -44,7 +44,7 @@ variable {Γ : List Ty}
 
 /-- `constPair64`. -/
 def constPair64IR (a b : BitVec 64 × BitVec 64) (x : Exp Γ .f64) : Exp Γ (.tup [.f64, .f64]) :=
-  .let_ "" (.bits64 x)
+  .let_ "ux" (.note (.rem "Within an ulp of +-1/2: constant ends, by the sign of x.") (.bits64 x))
     (.tcons (.ofBits64 (.ite (.ult (.word 0x7fffffffffffffff#64) (v# 0)) (.word a.1) (.word b.1)))
       (.tcons (.ofBits64 (.ite (.ult (.word 0x7fffffffffffffff#64) (v# 0)) (.word a.2) (.word b.2))) .tnil))
 

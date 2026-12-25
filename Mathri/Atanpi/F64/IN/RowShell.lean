@@ -178,13 +178,14 @@ def rowInF (lo len : BitVec 64) (P : Binary64 → Binary64 × Binary64 × Binary
 /-- The program: `P` on `[|x|'s word, x's word, x]`, `S` the program of the slow path. -/
 def rowInIR (lo len : BitVec 64) (P : Exp [.u64, .u64, .f64] (.tup [.f64, .f64, .f64])) 
     (S : {Γ : List Ty} → Exp Γ .f64 → Exp Γ (.tup [.f64, .f64])) : Exp [.f64] (.tup [.f64, .f64]) :=
-  .let_ "" (.bits64 (v# 0))
-  (.let_ "" (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  .let_ "ux" (.bits64 (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.expect (.ult (.isub (v# 0) (.word lo)) (.word len)) true)
     -- [mm, L, s, ax, ux, x]
-    (.unpack P
+    (.unpack (names := ["s", "L", "mm"]) P
     -- [w, mm, L, s, ax, ux, x]
-    (.let_ "w" (.fma64 (v# 0) (.f64 wMarg) (nbrHalfIR wNbr12 (v# 2)))
+    (.let_ "w" (.note (.rem "w: half an ulp of s less the error of the kernel. The ends if s + (L -+ w) are neighbours.")
+        (.fma64 (v# 0) (.f64 wMarg) (nbrHalfIR wNbr12 (v# 2))))
     -- [lo, w, mm, L, s, ax, ux, x]
     (.let_ "lo" (.add64 (v# 3) (.sub64 (v# 2) (v# 0)))
     -- [hi, lo, w, mm, L, s, ax, ux, x]
@@ -207,7 +208,7 @@ theorem rowInIR_run {lo len : BitVec 64} {P : Exp [.u64, .u64, .f64] (.tup [.f64
     · rw [ite_eq_left h]
       refine (a64ite_T _ ?_).trans ?_
       · exact decide_eq_true h
-      · change Exp.evalP _ (Exp.let_ "" _ (Exp.let_ "" _ (Exp.let_ _ _ _))) (Env.pushT (P.evalP _
+      · change Exp.evalP _ (Exp.let_ _ _ (Exp.let_ _ _ (Exp.let_ _ _ _))) (Env.pushT (P.evalP _
           (.cons (absW x) (.cons (bits64 x) (.cons x .nil)))) _) = _
         rw [hP]
         exact nbrEndSIR_eval (z := slow x) (rowEnds (p x).1 (p x).2.1 (p x).2.2).1

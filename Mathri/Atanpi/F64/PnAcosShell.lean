@@ -53,7 +53,7 @@ def acp64IRk (K : (Γ : List Ty) → Exp (.f64 :: .u64 :: Γ) .f64) : Exp [.f64]
     (.ite (.note (.rem "|x| < 2^-55: acos(x)/pi rounds to 1/2.")
         (.ult (v# 0) (.word 0x3c80000000000000#64)))
       (.f64 wHalf64)
-      (.let_ "a" (.ofBits64 (v# 0)) (.let_ "" (v# 2) (.let_ "" (v# 1) (K _)))))
+      (.let_ "a" (.ofBits64 (v# 0)) (.let_ "ux" (v# 2) (.let_ "a" (v# 1) (K _)))))
     (.ite (.note (.rem "x = 1 gives 0, x = -1 gives 1; |x| > 1 and NaN give NaN.")
         (.ult (v# 0) (.word 0x3ff0000000000001#64)))
       (.ite (.ult (v# 1) (.word 0x8000000000000000#64)) (.f64 wZero64) (.f64 wOne64))

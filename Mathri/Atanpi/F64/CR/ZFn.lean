@@ -155,7 +155,7 @@ def atanpi64ZIR (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) (rest : Exp [.f
     (.ite (.expect (.ult (v# 0) (.word 0x3f70200000000000#64)) false)
       -- [ux, ax, ux, x], then [a, ux, ax, ux, x]
       (.let_ "ux" (v# 1) (a64ZSelIR wCy acc (.let_ "a" (.ofBits64 (v# 1)) ap64KZ0IR)))
-      (.let_ "" (v# 1)
+      (.let_ "ux" (v# 1)
         (a64ZSelIR wCz acc
           (.let_ "a" (.ofBits64 (v# 1)) (ap64KZIR F64.CR.ZData.Th F64.CR.ZData.Tl)))))
     (.note (.rem "\nOther inputs: |x| < 2^-27 or |x| >= 255, infinities and NaN.")

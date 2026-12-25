@@ -39,10 +39,10 @@ def quickOddF (lo len : BitVec 64) (K rest : Binary64 → Binary64) (x : Binary6
 /-- The program: the core on `[a, |x|'s word, x's word, x]`, `out` on `[|x|'s word, x's word, x]`. -/
 def quickOddIR (lo len : BitVec 64) (K : Exp [.f64, .u64, .u64, .f64] .f64)
     (out : Exp [.u64, .u64, .f64] .f64) : Exp [.f64] .f64 :=
-  .let_ "" (.bits64 (v# 0))
-  (.let_ "" (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  .let_ "ux" (.bits64 (v# 0))
+  (.let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.expect (.ult (.isub (v# 0) (.word lo)) (.word len)) true)
-    (a64SgnIR (.let_ "" (.ofBits64 (.ite (.ult (.isub (v# 0) (.word lo)) (.word len)) (v# 0) (.word lo))) K)
+    (a64SgnIR (.let_ "a" (.ofBits64 (.ite (.ult (.isub (v# 0) (.word lo)) (.word len)) (v# 0) (.word lo))) K)
       (v# 1))
     out))
 
@@ -50,7 +50,7 @@ private theorem coreArg_eval {lo len : BitVec 64} {K : Exp [.f64, .u64, .u64, .f
     {k : Binary64 → Binary64} (pool : Nat → Binary32)
     (hK : ∀ (a : Binary64) (ρ : Env [.u64, .u64, .f64]), K.evalP pool (.cons a ρ) = k a)
     (w : BitVec 64) (ρ : Env [.u64, .f64]) (h : (w - lo).toNat < len.toNat) :
-    (Exp.let_ "" (.ofBits64 (.ite (.ult (.isub (v# 0) (.word lo)) (.word len)) (v# 0) (.word lo))) K).evalP
+    (Exp.let_ "a" (.ofBits64 (.ite (.ult (.isub (v# 0) (.word lo)) (.word len)) (v# 0) (.word lo))) K).evalP
       pool (.cons w ρ) = k (d64 w.toNat) := by
   rw [a64let_eval, hK]
   refine congrArg (fun v : BitVec 64 => k (d64 v.toNat)) ?_
@@ -83,13 +83,15 @@ theorem quickOddIR_eval {lo len : BitVec 64} {K : Exp [.f64, .u64, .u64, .f64] .
 
 /-- `atanpi` off `[lo, hi)`, `lo ≤ 2^-28`, `2^54 ≤ hi`, on `[|x|'s word, x's word, x]`. -/
 def atanpiOutIR (lo : BitVec 64) : Exp [.u64, .u64, .f64] .f64 :=
-  .ite (.ult (v# 0) (.word lo)) (.div64 (v# 2) (.f64 wPIh))
+  .ite (.note (.rem "Outside the range of the core: x/pi for a tiny x, +-1/2 for a huge one, NaN.")
+      (.ult (v# 0) (.word lo))) (.div64 (v# 2) (.f64 wPIh))
     (.ite (.expect (.ult (v# 0) (.word 0x7ff0000000000001#64)) true) (a64SgnIR (.f64 wHalf64) (v# 1))
       (.ofBits64 (.word 0x7ff8000000000000#64)))
 
 /-- `asinpi` off `[2^-26, 1)`, on `[|x|'s word, x's word, x]`. -/
 def asinpiOutIR : Exp [.u64, .u64, .f64] .f64 :=
-  .ite (.ult (v# 0) (.word 0x3e50000000000000#64)) (.div64 (v# 2) (.f64 wPIh))
+  .ite (.note (.rem "|x| < 2^-26: x/pi. +-1 gives +-1/2; |x| > 1 and NaN give NaN.")
+      (.ult (v# 0) (.word 0x3e50000000000000#64))) (.div64 (v# 2) (.f64 wPIh))
     (.ite (.expect (.ult (v# 0) (.word 0x3ff0000000000001#64)) true) (a64SgnIR (.f64 wHalf64) (v# 1))
       (.flag .invalid (v# 2) (.ofBits64 (.word 0x7ff8000000000000#64))))
 

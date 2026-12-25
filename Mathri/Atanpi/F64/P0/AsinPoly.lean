@@ -131,6 +131,7 @@ def pe (y : Binary64) : Binary64 :=
 
 /-- The program, on `[w]`. -/
 def peB : Exp [.f64] .f64 :=
+  .note (.rem "arcsin(z)/pi = z*(K + g(z^2)), K = RN(1/pi): g(w) by Estrin's scheme.") <|
   .let_ "p0_0" (.fma64 (v# 0) (.f64 wD1) (.f64 wD0))
   (.let_ "p0_1" (.fma64 (v# 1) (.f64 wD3) (.f64 wD2))
   (.let_ "p0_2" (.fma64 (v# 2) (.f64 wD5) (.f64 wD4))

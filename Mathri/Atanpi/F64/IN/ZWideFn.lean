@@ -38,7 +38,8 @@ variable {Γ : List Ty}
 /-- The program of `ap64KY`, on `[a]`. -/
 def ap64KYIR (Th Tl : List (BitVec 64)) : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
   -- [tw, a, …]
-  .let_ "tw" (.and (.iadd (.bits64 (v# 0)) (.word 0x200000000000#64)) (.word 0xffffc00000000000#64))
+  .let_ "tw" (.note (.rem "a < 255: t near a, z = (a - t)/(1 + a*t); from 255 on z = -1/a and 1/2 for the table.")
+      (.and (.iadd (.bits64 (v# 0)) (.word 0x200000000000#64)) (.word 0xffffc00000000000#64)))
   -- [t, tw, a, …]
   (.let_ "t" (.ofBits64 (v# 0))
   -- [j, t, tw, a, …]
@@ -50,17 +51,17 @@ def ap64KYIR (Th Tl : List (BitVec 64)) : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :
   -- [dl0, dh0, n0, j, t, tw, a, …]
   (.let_ "dl0" (.fma64 (v# 5) (v# 3) (.sub64 (.f64 wOne64) (v# 0)))
   -- [l0, h0, dl0, dh0, n0, j, t, tw, a, …]
-  (.let_ "l0" (.ofBits64 (.table "" Th (v# 3)))
+  (.let_ "h0" (.ofBits64 (.table "" Th (v# 3)))
   (.let_ "l0" (.ofBits64 (.table "" Tl (v# 4)))
   -- [dl, l0, h0, dl0, dh0, n0, j, t, tw, a, …] and so on
   (.let_ "dl" (.ite (.ult (.bits64 (v# 8)) (.word 0x406fe00000000000#64)) (v# 2) (.f64 wZero64))
-  (.let_ "dl" (.ite (.ult (.bits64 (v# 9)) (.word 0x406fe00000000000#64)) (v# 4) (v# 9))
-  (.let_ "dh" (.ite (.ult (.bits64 (v# 10)) (.word 0x406fe00000000000#64)) (v# 6) (.f64 wMOneW))
-  (.let_ "n" (.ite (.ult (.bits64 (v# 11)) (.word 0x406fe00000000000#64)) (v# 3) (.f64 wZero64))
-  (.let_ "l" (.ite (.ult (.bits64 (v# 12)) (.word 0x406fe00000000000#64)) (v# 5) (.f64 wHalf64))
+  (.let_ "dh" (.ite (.ult (.bits64 (v# 9)) (.word 0x406fe00000000000#64)) (v# 4) (v# 9))
+  (.let_ "n" (.ite (.ult (.bits64 (v# 10)) (.word 0x406fe00000000000#64)) (v# 6) (.f64 wMOneW))
+  (.let_ "l" (.ite (.ult (.bits64 (v# 11)) (.word 0x406fe00000000000#64)) (v# 3) (.f64 wZero64))
+  (.let_ "h" (.ite (.ult (.bits64 (v# 12)) (.word 0x406fe00000000000#64)) (v# 5) (.f64 wHalf64))
   -- [h, l, n, dh, dl, …]
   -- [zh, h, l, n, dh, dl, …]
-  (.let_ "h" (.div64 (v# 2) (v# 3))
+  (.let_ "zh" (.div64 (v# 2) (v# 3))
   -- [S, zh, h, l, n, dh, dl, …]
   (.let_ "S" (.mul64 (v# 0) (v# 0))
   -- [P, S, zh, h, l, n, dh, dl, …]

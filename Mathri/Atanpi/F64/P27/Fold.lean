@@ -55,12 +55,13 @@ def foldK (c : Bool) (F : Binary64 → Binary64) (a : Binary64) : Binary64 :=
 /-- `foldK`, on `[a, …]`. -/
 def foldKIR {Γ : List Ty} (c : Bool) (pB : Exp [.f64] .f64) (pname : String) : Exp (.f64 :: Γ) .f64 :=
   -- [q, a], [C, q, a], [z, C, q, a], [S, z, C, …]
-  .let_ "q" (.div64 (.f64 wMOneW) (v# 0))
-  (.let_ "" (.ite (.lt64 (.f64 wOne64) (v# 1)) (.f64 wHalf64) (.f64 wZero64))
-  (.let_ "" (.ite (.lt64 (.f64 wOne64) (v# 2)) (v# 1) (v# 2))
-  (.let_ "" (match c with
+  .let_ "q" (.note (.rem "atan(a)/pi = C + z*F(z^2): z = a, C = 0 up to 1; z = -1/a, C = 1/2 above.")
+      (.div64 (.f64 wMOneW) (v# 0)))
+  (.let_ "C" (.ite (.lt64 (.f64 wOne64) (v# 1)) (.f64 wHalf64) (.f64 wZero64))
+  (.let_ "z" (.ite (.lt64 (.f64 wOne64) (v# 2)) (v# 1) (v# 2))
+  (.let_ "S" (match c with
     | false => .mul64 (v# 0) (v# 0)
-    | true => .let_ "" (.mul64 (v# 0) (v# 0)) (.ite (.lt64 (v# 0) (.f64 wP100)) (.f64 wZero64) (v# 0)))
+    | true => .let_ "S0" (.mul64 (v# 0) (v# 0)) (.ite (.lt64 (v# 0) (.f64 wP100)) (.f64 wZero64) (v# 0)))
   (.fma64 (v# 1) (.call (ps := [.f64]) pname .hot pB (.tcons (v# 0) .tnil)) (v# 2)))))
 
 theorem foldKIR_eval {Γ : List Ty} {pB : Exp [.f64] .f64} {F : Binary64 → Binary64}

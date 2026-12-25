@@ -77,7 +77,7 @@ def ap64SelIR (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64)
   -- [ub, lb, e, l, h, ux, …]
   (.let_ "ub" (.add64 (v# 3) (.add64 (v# 2) (v# 1)))
   (.ite (.ult (.word 0#64) (.xor (.bits64 (v# 1)) (.bits64 (v# 0))))
-    (.let_ "" (v# 5) (.note (.rem "The two bounds round differently: the accurate path decides.")
+    (.let_ "ux" (v# 5) (.note (.rem "The two bounds round differently: the accurate path decides.")
         (acc _)))
     (a64SgnIR (v# 1) (v# 5))))))
 
@@ -96,7 +96,7 @@ def atanpiColdIR (D : ArcAccData) (z : Bool := false) : Exp [.u64] .f64 :=
         (.note
           (.rem "|x| < 2^-60: x/pi (atanpi(x) up to a relative x^2/3), with the underflow flag.")
         (tinyIR z _)) (.flag .underflow (v# 0) (v# 0))))
-    (.let_ "" (v# 1)
+    (.let_ "ux" (v# 1)
         (.note
           (.rem "|x| >= 2^-60: atan's accurate path times 1/pi, rounded or, for _in, truncated.")
         (atanpiAccIR D _ z))))

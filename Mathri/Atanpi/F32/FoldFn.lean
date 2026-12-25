@@ -52,13 +52,13 @@ def g3IR (c0 c1 c2 c3 : Nat) {Γ : List Ty} : Exp (.f32 :: Γ) .f32 :=
   .fma (.mul (v# 0) (v# 0)) (.fma (v# 0) (.f32 c3) (.f32 c2)) (.fma (v# 0) (.f32 c1) (.f32 c0))
 
 def g6IR (c0 c1 c2 c3 c4 c5 c6 : Nat) {Γ : List Ty} : Exp (.f32 :: Γ) .f32 :=
-  .let_ "" (.mul (v# 0) (v# 0))
+  .let_ "s" (.mul (v# 0) (v# 0))
   (.fma (.mul (v# 0) (v# 0))
     (.fma (v# 0) (.f32 c6) (.fma (v# 1) (.f32 c5) (.f32 c4)))
     (.fma (v# 0) (.fma (v# 1) (.f32 c3) (.f32 c2)) (.fma (v# 1) (.f32 c1) (.f32 c0))))
 
 def g8IR (c0 c1 c2 c3 c4 c5 c6 c7 c8 : Nat) {Γ : List Ty} : Exp (.f32 :: Γ) .f32 :=
-  .let_ "" (.mul (v# 0) (v# 0))
+  .let_ "s" (.mul (v# 0) (v# 0))
   (.fma (.mul (v# 0) (v# 0))
     (.fma (v# 0) (.fma (v# 0) (.f32 c8) (.fma (v# 1) (.f32 c7) (.f32 c6)))
       (.fma (v# 1) (.f32 c5) (.f32 c4)))
@@ -99,7 +99,8 @@ def foldS (G : Binary32 → Binary32) (c0 : Nat) (hi : BitVec 32) (half : Bool) 
 /-- The core for SPMD code, on `[a, ax, ux, x]`. -/
 def foldKIR (g : {Γ : List Ty} → Exp (.f32 :: Γ) .f32) : Exp [.f32, .u32, .u32, .f32] .f32 :=
   -- [r, a, ax, …], [t, r, a, ax, …], [nt, t, r, a, ax, …]
-  .let_ "r" (.div (.f32 0x3f800000) (v# 0))
+  .let_ "r" (.note (.rem "atan(a)/pi = C + m*G(w): m = a, C = 0 up to 1; m = -1/a, C = 1/2 above; w = m^2.")
+      (.div (.f32 0x3f800000) (v# 0)))
   (.let_ "t" (.ite (.ult (.word 0x3f800000#32) (v# 2)) (v# 0) (v# 1))
   (.let_ "nt" (.neg (v# 0))
   -- [m, nt, t, r, a, ax, …], [C, m, nt, t, r, a, ax, …]
@@ -107,14 +108,15 @@ def foldKIR (g : {Γ : List Ty} → Exp (.f32 :: Γ) .f32) : Exp [.f32, .u32, .u
   (.let_ "C" (.ite (.ult (.word 0x3f800000#32) (v# 5)) (.f32 0x3f000000) (.f32 0))
   -- [s, C, m, nt, t, …], [w, s, C, m, …], [G, w, s, C, m, …]
   (.let_ "s" (.ite (.lt (v# 3) (.f32 0x38000000)) (.f32 0) (v# 3))
-  (.let_ "" (.mul (v# 0) (v# 0))
-  (.let_ "" g
+  (.let_ "w" (.mul (v# 0) (v# 0))
+  (.let_ "G" g
   (.fma (v# 4) (v# 0) (v# 3)))))))))
 
 /-- The core for scalar code, on `[a, ax, ux, x]`. -/
 def foldKSIR (g : {Γ : List Ty} → Exp (.f32 :: Γ) .f32) : Exp [.f32, .u32, .u32, .f32] .f32 :=
   -- [r, a, ax, …], [t, r, a, ax, …], [nt, t, r, a, ax, …]
-  .let_ "r" (.div (.f32 0x3f800000) (v# 0))
+  .let_ "r" (.note (.rem "atan(a)/pi = C + m*G(w): m = a, C = 0 up to 1; m = -1/a, C = 1/2 above; w = m^2.")
+      (.div (.f32 0x3f800000) (v# 0)))
   (.let_ "t" (.ite (.ult (.word 0x3f800000#32) (v# 2)) (v# 0) (v# 1))
   (.let_ "nt" (.neg (v# 0))
   -- [m, nt, t, r, a, ax, …], [C, m, nt, t, r, a, ax, …]
@@ -122,16 +124,17 @@ def foldKSIR (g : {Γ : List Ty} → Exp (.f32 :: Γ) .f32) : Exp [.f32, .u32, .
   (.let_ "C" (.ite (.ult (.word 0x3f800000#32) (v# 5)) (.f32 0x3f000000) (.f32 0))
   -- [w, C, m, nt, t, …], [G, w, C, m, …]
   (.let_ "w" (.mul (v# 3) (v# 3))
-  (.let_ "" g
+  (.let_ "G" g
   (.fma (v# 3) (v# 0) (v# 2))))))))
 
 /-- The end of the scalar shell: a tiny `a`, a huge one, on `[ax, ux, x]`. -/
 def outIR (c0 : Nat) (half : Bool) : Exp [.u32, .u32, .f32] .f32 :=
   .ite (.ult (v# 0) (.word 0x39800000#32)) (tinyIR c0)
-    (.ite (.expect (.ult (v# 0) (.word 0x7f800001#32)) true)
+    (.ite (.note (.rem "Huge |x| and infinities: next to +-1/2. NaN gives NaN.")
+        (.expect (.ult (v# 0) (.word 0x7f800001#32)) true))
       (match half with
         | true => .ofBits (.xor (.word 0x3f000000#32) (.and (v# 1) (.word 0x80000000#32)))
-        | false => .let_ "" (.ofBits (v# 0))
+        | false => .let_ "a" (.note (.rem "Huge |x|: 1/2 - G(0)/a.") (.ofBits (v# 0)))
           (signedIR (.fma (.neg (.div (.f32 0x3f800000) (v# 0))) (.f32 c0) (.f32 0x3f000000))))
       (.ofBits (.word 0x7fc00000#32)))
 
@@ -141,10 +144,10 @@ def foldFnV (name : String) (g : {Γ : List Ty} → Exp (.f32 :: Γ) .f32) : Fn1
 
 /-- `atanpif`, for scalar code. -/
 def foldFnS (name : String) (c0 : Nat) (len : BitVec 32) (half : Bool) (g : {Γ : List Ty} → Exp (.f32 :: Γ) .f32) : Fn1 :=
-  ⟨name, .let_ "" (.bits (v# 0))
-    (.let_ "" (.and (v# 0) (.word 0x7fffffff#32))
+  ⟨name, .let_ "ux" (.bits (v# 0))
+    (.let_ "ax" (.and (v# 0) (.word 0x7fffffff#32))
     (.ite (.expect (.ult (.isub (v# 0) (.word 0x39800000#32)) (.word len)) true)
-      (.let_ "" (.ofBits (v# 0)) (signedIR (foldKSIR g))) (outIR c0 half)))⟩
+      (.let_ "a" (.ofBits (v# 0)) (signedIR (foldKSIR g))) (outIR c0 half)))⟩
 
 /-! ## The programs compute the models -/
 
