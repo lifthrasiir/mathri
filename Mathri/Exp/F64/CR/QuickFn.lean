@@ -76,8 +76,7 @@ def quickEKerIR (T : List (BitVec 64)) {τ : Ty} (k : Exp QuickECtx τ) : Exp [.
   (.note (.rem "r = x - k*log(2)/512 by two FMAs.") <|
     .let_ "r" (.fma64 (.neg64 (v# 0)) (.f64 wQL2L) (.fma64 (.neg64 (v# 0)) (.f64 wQL2H) (v# 2)))
   -- v: [v, r, k, s, x]
-  (.note (.rem "2^(k/512) from a table by the bits of s, polynomial, rounding test,") <|
-    .note (.rem "and the slow path when the test fails.") <|
+  (.note (.rem "2^(k/512) from a table by the bits of s, and a polynomial in r.") <|
     .let_ "v" (.bits64 (v# 2))
     (quickTabIR T
       -- r2: [r2, tr, t, i, v, r, k, s, x]
