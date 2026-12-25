@@ -383,21 +383,15 @@ private theorem inv_a {a : Binary32} (fa : Fin32 a) (h : 1 < val a) :
 
 omit hg in
 /-- `a/1`. -/
-private theorem quo_lo {a : Binary32} (fa : Fin32 a) (a0 : 0 ≤ val a) (h : val a ≤ 1) :
-    Fin32 (quo a false) ∧ val (quo a false) = val a := by
-  obtain ⟨f1, v1⟩ := k1
-  simp only [quo, Bool.false_eq_true, ↓reduceIte]
-  have fd : Fin32 (a / c32 0x3f800000) := div_fin fa f1 (by rw [v1]; exact one_ne_zero) (big (by
-    rw [v1, div_one, abs_of_nonneg a0]; exact h.trans (by norm_num)))
-  refine ⟨fd, ?_⟩
-  rw [div_val f1 fd, v1, div_one]; exact roundAt_of_onGrid (onGrid_val fa)
+private theorem quo_lo {a : Binary32} (fa : Fin32 a) :
+    Fin32 (quo a false) ∧ val (quo a false) = val a := ⟨fa, rfl⟩
 
 omit hg in
-private theorem quo_fin {a : Binary32} {hi : Bool} (fa : Fin32 a) (a0 : 0 ≤ val a)
+private theorem quo_fin {a : Binary32} {hi : Bool} (fa : Fin32 a)
     (hh : hi = true ↔ 1 < val a) : Fin32 (quo a hi) := by
   cases hi with
   | true => exact (inv_a fa (hh.1 rfl)).1
-  | false => exact (quo_lo fa a0 (not_lt.1 fun h => Bool.false_ne_true (hh.2 h))).1
+  | false => exact fa
 
 /-- **The core** at a finite `a`, `q` for `1/a` or `a`, `s` for `q` or `0`. -/
 private theorem foldG_ok (hp : 4 * e + 115 / 100 ≤ (2 : ℝ) ^ p) {a s q : Binary32} {hi : Bool} (fa : Fin32 a)
@@ -609,9 +603,9 @@ theorem foldV_spec (hp : 4 * e + 115 / 100 ≤ (2 : ℝ) ^ p)
   have k15 : Fin32 (c32 0x38000000) ∧ val (c32 0x38000000) = 1 / 2 ^ 15 := by
     have := of_decodes (w := 0x38000000) (q := 1 / 2 ^ 15) (by decide +kernel); push_cast at this; exact this
   have ft : Fin32 (quo (ofAx (wordOf x &&& 0x7fffffff#32)) (hiB (wordOf x &&& 0x7fffffff#32))) :=
-    quo_fin fa a0 hh
+    quo_fin fa hh
   refine foldG_ok hg hp fa a0 hh (fun h => by rw [h]; rfl)
-    (fun h => by rw [h]; exact quo_lo fa a0 (not_lt.1 fun h' => Bool.false_ne_true (h ▸ hh.2 h'))) ?_
+    (fun h => by rw [h]; exact quo_lo fa) ?_
   by_cases h : quo (ofAx (wordOf x &&& 0x7fffffff#32)) (hiB (wordOf x &&& 0x7fffffff#32)) < c32 0x38000000
   · rw [ite_eq_left h]
     exact .inr ⟨rfl, by rw [← k15.2]; exact ((lt_iff ft k15.1).1 h).le⟩

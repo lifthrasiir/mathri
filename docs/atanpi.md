@@ -55,15 +55,6 @@ The programs with FMA beside those before them, in round-to-nearest, **nanosecon
 | `_in`, before | 37.0 / 18.40 | 41.8 / 12.78 | 44.0 / 7.99 | 76.9 / 7.09 |
 | `_in` | 17.0 / 7.07 | 18.4 / 4.31 | 20.6 / 2.59 | 29.1 / 2.11 |
 
-The same `_in` on other inputs:
-
-| Inputs | scalar | `_x2` | `_x4` | `_x8` |
-|---|---|---|---|---|
-| `|x| ≤ 1000`, before | 33.5 / 18.93 | 41.1 / 14.92 | 45.6 / 7.96 | 80.1 / 7.69 |
-| `|x| ≤ 1000` | 18.3 / 9.57 | 20.2 / 5.90 | 23.0 / 3.42 | 33.9 / 2.67 |
-| finite, log-uniform, before | 22.1 / 17.24 | 39.8 / 17.17 | 72.5 / 16.77 | 158.9 / 19.60 |
-| finite, log-uniform | 14.2 / 9.95 | 27.2 / 10.93 | 47.9 / 10.97 | 105.8 / 13.99 |
-
 The programs without FMA beside those before them, on the same machine, `-march=x86-64-v2` (SSE4.1, the minimum of 24 runs), nanoseconds, latency / throughput per element:
 
 | Function | scalar | `_x2` |
@@ -112,7 +103,8 @@ Within 2<sup>27</sup> ulp, with FMA: one division, one polynomial and no table (
 
 `mathri_atanpi_cr` (`Mathri/Atanpi/F64/CR/Fn.lean`) is correctly rounded under the axiom `Mathri.TMD.atanpi_tmd` (`Mathri/Atanpi/F64/CR/TMD.lean`, `k = 119`):
 
-    |x| < 2^-27:          the accurate path (cold function atanpi_accurate)
+    |x| < 2^-27:          x/π by a double-double and Ziv's test on 2^-1018 ≤ |x| < 2^-32,
+                          else the accurate path (cold function atanpi_accurate)
     2^-27 ≤ |x| < 2^54:   (p, s) = ap64MulZ(K'(a)), K' the fast pair of atan_cr;
                           ±RN(p + s) when p + (s ∓ p·2^-62) agree, else the accurate path
     |x| ≥ 2^54, ±∞:       ±1/2
@@ -127,6 +119,13 @@ The scalar program with FMA runs the first stage of `atan_cr` ([atan.md](atan.md
 
 The error bounds and the constants of the test are `atan`'s, and so is the share of the inputs that fail it (0.012%). [`tools/gen_atanpi64_z.py`](../tools/gen_atanpi64_z.py) writes the table, which Lean checks against `atan`'s times a rational within `2^-128` of `1/π` (`Mathri/Atanpi/F64/CR/ZTab.lean`). The theorem is `Mathri.Atanpi.F64.CR.ZGen.cr`; the SPMD versions run the program above.
 
+Nearly half of the binary64 numbers are tiny, and in SPMD code the accurate path is called lane by lane. So for `2^-1018 ≤ |x| < 2^-32` `x/π` comes first (`Mathri/Atanpi/F64/TnFn.lean`, `TnSpec.lean`), in the branch of the tiny inputs alone:
+
+    X = x·2^K, 1 ≤ |X| < 2, by the word;   h = RN(X·K0),  l = (X·K0 - h) + X·K1,   K0 + K1 ≈ 1/π
+    RN(h + l) by Ziv's test, else the accurate path;   times 2^-K by the word
+
+`atanpi x` is `x/π` within `2^-65`, relatively. Nothing underflows, as `X` is near 1, and the last step is exact, as the results are normal. `asinpi_cr` runs the same steps, and so do the FMA-free programs, with an exact product by splitting. The interval versions with FMA take the neighbour test for Ziv's (`Mathri.Atanpi.tnSlowF`). On tiny inputs SPMD code takes a third of its former time or less.
+
 The accurate path (`Mathri/Atanpi/F64/LinAcc.lean`, a straight-line word program) has two parts:
 
 - From `2^-60`: `atan`'s accurate value `V` (within `2^-138·arctan|x|·2^190 + 10`), times `IP = ⌊2^192/π⌋` and shifted, gives `N` within `2^-124` relative of `atanpi|x|·2^224`. `c64Bits` rounds it to nearest (`Mathri.Atanpi.pi_out_round`, `Mathri/Atanpi/F64/AccSpec.lean`), inside the axiom's `2^-119`.
@@ -134,7 +133,7 @@ The accurate path (`Mathri/Atanpi/F64/LinAcc.lean`, a straight-line word program
 
 ## `mathri_atanpi_in`
 
-With FMA the fast path (`Mathri/Atanpi/F64/IN/Quick.lean`, `ZGen.lean`) is the first stage of `mathri_atanpi_cr`, `s + L`, and one test, on `2^-122 ≤ |x| < 2^54/π`. From `|x| = 255` on, beyond the table, it takes the same steps on `-1/|x|` over `1/2` (`ap64KY`, `ZWideFn.lean`, `ZWideSpec.lean`), chosen by selects. With `w` a little less than half an ulp of `s`, `lo = s + (L - w)` and `hi = s + (L + w)`: when they are neighbours in one binade, `atanpi x` is strictly between them (`Mathri/F64/NbrS.lean`). From `2^54/π` on the ends are `[1/2 - 2^-54, 1/2]` (`Const.lean`, `ConstSpec.lean`). About 0.1% of the inputs fail the test and, with those below `2^-122`, take the program below, called cold, which alone needs the axiom and is the one without FMA.
+With FMA the fast path (`Mathri/Atanpi/F64/IN/Quick.lean`, `ZGen.lean`) is the first stage of `mathri_atanpi_cr`, `s + L`, and one test, on `2^-122 ≤ |x| < 2^54/π`. From `|x| = 255` on, beyond the table, it takes the same steps on `-1/|x|` over `1/2` (`ap64KY`, `ZWideFn.lean`, `ZWideSpec.lean`), chosen by selects. With `w` a little less than half an ulp of `s`, `lo = s + (L - w)` and `hi = s + (L + w)`: when they are neighbours in one binade, `atanpi x` is strictly between them (`Mathri/F64/NbrS.lean`). From `2^54/π` on the ends are `[1/2 - 2^-54, 1/2]` (`Const.lean`, `ConstSpec.lean`). About 0.1% of the inputs fail the test and take the program below, called cold, which alone needs the axiom and is the one without FMA. An `x` below `2^-122` tries [`x/π`](#mathri_atanpi_cr) before it.
 
 
 `mathri_atanpi_in` (`Mathri/Atanpi/F64/IN/Fn.lean`) gives a strict enclosure, under the axiom `Mathri.TMD.atanpi_in_tmd` (`Mathri/Atanpi/F64/IN/TMD.lean`, no binary64 within `2^-118·|atanpi x|`). In the directed modes `mathri_atanpi_cr` returns the end the mode selects (the `dirs64` entry `"atanpi"`).

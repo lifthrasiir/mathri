@@ -5,7 +5,8 @@ and MathriIR programs (`asinpi64CRIR`, `acospi64CRIR`), and the programs compute
 `asinpi`:
 * `2^-26 ≤ |x| < 1`: `asin`'s fast pair on the square-root reduction (`Mathri.Atan.sqAsinCRF`)
   times `1/π` (`ap64MulZ`), with Ziv's test at `2^-62` (`ap64Sel`), else the accurate path;
-* `|x| < 2^-26`: the accurate path, the cold function `asinpi_accurate` (`asinpiColdIR`): the tiny
+* `|x| < 2^-26`: a path of its own (`accT`, `Mathri.Atanpi.tnAccF` in front of the accurate one);
+* the accurate path is the cold function `asinpi_accurate` (`asinpiColdIR`): the tiny
   path of `atanpi` below `2^-60` (`asinpi x = x/π` within `2^-121`), above it `asin`'s accurate path
   times `1/π` (`asinpiAccIR`);
 * `±1`: `±1/2`; off `[-1, 1]` and NaN: NaN, raising invalid on a finite input.
@@ -36,10 +37,10 @@ def ap64SelU (k : Binary64 × Binary64) (acc : BitVec 64 → Binary64) (x : Bina
   if 0 < (bits64 (ap64Ziv k).1 ^^^ bits64 (ap64Ziv k).2).toNat then acc (bits64 x)
   else (ap64Ziv k).1
 
-/-- `asinpi` `cr`, around the accurate path `acc`. -/
-def asinpi64CRF (fm : Bool) (acc : BitVec 64 → Binary64) (x : Binary64) : Binary64 :=
+/-- `asinpi` `cr`, around the accurate path `acc` and the path `accT` below `2^-26`. -/
+def asinpi64CRF (fm : Bool) (acc accT : BitVec 64 → Binary64) (x : Binary64) : Binary64 :=
   if (absW x).toNat < wOne64 then
-    if (absW x).toNat < 0x3e50000000000000 then acc (bits64 x)
+    if (absW x).toNat < 0x3e50000000000000 then accT (bits64 x)
     else ap64Sel (ap64MulZ fm (sqAsinCRF fm (d64 (absW x).toNat))) acc x
   else if (absW x).toNat < wOne64 + 1 then a64Sgn (d64 wHalf64) x
   else d64 wNaN64
@@ -90,14 +91,14 @@ def acospiColdIR (D : ArcAccData) (z : Bool := false) : Exp [.u64] .f64 :=
   acospiAccIR D _ z
 
 /-- `asinpi` `cr`. -/
-def asinpi64CRIR (fm : Bool) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) : Exp [.f64] .f64 :=
+def asinpi64CRIR (fm : Bool) (acc accT : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) : Exp [.f64] .f64 :=
   -- [ux, x], then [ax, ux, x]
   .let_ (.bits64 (v# 0))
   (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.ult (v# 0) (.word 0x3ff0000000000000#64))
     (.ite (.ult (v# 0) (.word 0x3e50000000000000#64))
       -- [ux, ax, ux, x]
-      (.let_ (v# 1) (acc _))
+      (.let_ (v# 1) (accT _))
       -- [ux, ax, ux, x], then [a, ux, ax, ux, x]
       (.let_ (v# 1) (ap64SelIR acc (ap64MulZIR fm (.let_ (.ofBits64 (v# 1)) (sqAsinCRIR fm))))))
     (.ite (.ult (v# 0) (.word 0x3ff0000000000001#64)) (a64SgnIR (.f64 wHalf64) (v# 1))
@@ -161,16 +162,16 @@ private theorem ap64SelIR_eval' {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
 
 end
 
-theorem asinpi64CRIR_run {fm : Bool} {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
-    {accF : BitVec 64 → Binary64} (hacc : ArcAccIR acc accF) (name : String) :
-    (⟨name, asinpi64CRIR fm acc⟩ : Fn1D).run = asinpi64CRF fm accF := by
+theorem asinpi64CRIR_run {fm : Bool} {acc accT : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
+    {accF accTF : BitVec 64 → Binary64} (hacc : ArcAccIR acc accF) (haccT : ArcAccIR accT accTF) (name : String) :
+    (⟨name, asinpi64CRIR fm acc accT⟩ : Fn1D).run = asinpi64CRF fm accF accTF := by
   funext x
   unfold Fn1D.run Exp.eval asinpi64CRIR asinpi64CRF
   rw [a64let_eval, a64let_eval]
   by_cases h1 : (absW x).toNat < wOne64
   · iteT h1; rw [ite_eq_left h1]
     by_cases h3 : (absW x).toNat < 0x3e50000000000000
-    · iteT h3; rw [ite_eq_left h3, a64let_eval]; exact hacc _ _ _
+    · iteT h3; rw [ite_eq_left h3, a64let_eval]; exact haccT _ _ _
     · iteF h3; rw [ite_eq_right h3, a64let_eval]
       exact ap64SelIR_eval' hacc _ x _ (ap64MulZIR_eval fm _ _
         ((a64let_eval _ _ _ _).trans (sqAsinCRIR_eval fm _ _)))

@@ -5,7 +5,8 @@ The correctly rounded binary64 `atanpi` as a Lean model (`atanpi64CRF`) and as a
 * `|x| ≥ 2^54` and `±∞`: `±1/2`; NaN: NaN.
 * `2^-27 ≤ |x| < 2^54`: `atan`'s fast pair (`Mathri.Atan.a64AtanF`) times `1/π` (`ap64MulZ`), with
   Ziv's test at `2^-62` (`ap64Sel`); the accurate path when the test fails.
-* `|x| < 2^-27`: the accurate path, the cold function `atanpi_accurate` (`atanpiColdIR`): below
+* `|x| < 2^-27`: a path of its own (`accT`, `Mathri.Atanpi.tnAccF` in front of the accurate one);
+* the accurate path is the cold function `atanpi_accurate` (`atanpiColdIR`): below
   `2^-60` the tiny path (`Mathri.Atanpi.tinyIR`, with the underflow flag), above it `atan`'s
   accurate path times `1/π` (`atanpiAccIR`).
 -/
@@ -43,11 +44,11 @@ def ap64Sel (k : Binary64 × Binary64) (acc : BitVec 64 → Binary64) (x : Binar
   if 0 < (bits64 (ap64Ziv k).1 ^^^ bits64 (ap64Ziv k).2).toNat then acc (bits64 x)
   else a64Sgn (ap64Ziv k).1 x
 
-/-- `atanpi` `cr`, around the accurate path `acc`. -/
-def atanpi64CRF (fm : Bool) (W : A64CRWords) (acc : BitVec 64 → Binary64) (x : Binary64) : Binary64 :=
+/-- `atanpi` `cr`, around the accurate path `acc` and the path `accT` below `2^-27`. -/
+def atanpi64CRF (fm : Bool) (W : A64CRWords) (acc accT : BitVec 64 → Binary64) (x : Binary64) : Binary64 :=
   if (absW x).toNat < 0x7ff0000000000001 then
     if (absW x).toNat < 0x4350000000000000 then
-      if (absW x).toNat < 0x3e40000000000000 then acc (bits64 x)
+      if (absW x).toNat < 0x3e40000000000000 then accT (bits64 x)
       else ap64Sel (ap64MulZ fm (a64AtanF fm W (d64 (absW x).toNat))) acc x
     else a64Sgn (d64 wHalf64) x
   else d64 wNaN64
@@ -91,7 +92,7 @@ def atanpiColdIR (D : ArcAccData) (z : Bool := false) : Exp [.u64] .f64 :=
     (.let_ (v# 1) (atanpiAccIR D _ z)))
 
 /-- `atanpi` `cr`: the scalar program, or with `spmd` the SPMD one. -/
-def atanpi64CRIR (fm : Bool) (W : A64CRWords) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64)
+def atanpi64CRIR (fm : Bool) (W : A64CRWords) (acc accT : (Γ : List Ty) → Exp (.u64 :: Γ) .f64)
     (spmd : Bool := false) : Exp [.f64] .f64 :=
   -- [ux, x], then [ax, ux, x]
   .let_ (.bits64 (v# 0))
@@ -100,7 +101,7 @@ def atanpi64CRIR (fm : Bool) (W : A64CRWords) (acc : (Γ : List Ty) → Exp (.u6
     (.ite (.ult (v# 0) (.word 0x4350000000000000#64))
       (.ite (.ult (v# 0) (.word 0x3e40000000000000#64))
         -- [ux, ax, ux, x]
-        (.let_ (v# 1) (acc _))
+        (.let_ (v# 1) (accT _))
         -- [ux, ax, ux, x], then [a, ux, ax, ux, x]
         (.let_ (v# 1) (ap64SelIR acc (ap64MulZIR fm
           (.let_ (.ofBits64 (v# 1)) (if spmd then a64AtanFVIR fm W else a64AtanFIR fm W))))))
@@ -145,9 +146,10 @@ private theorem ap64SelIR_eval {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
 
 end
 
-private theorem atanpi64CRIR_eval {fm : Bool} (W : A64CRWords) {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
-    {accF : BitVec 64 → Binary64} (hacc : ArcAccIR acc accF) (spmd : Bool) (x : Binary64) :
-    (atanpi64CRIR fm W acc spmd).evalP a64Pool (.cons x .nil) = atanpi64CRF fm W accF x := by
+private theorem atanpi64CRIR_eval {fm : Bool} (W : A64CRWords)
+    {acc accT : (Γ : List Ty) → Exp (.u64 :: Γ) .f64} {accF accTF : BitVec 64 → Binary64}
+    (hacc : ArcAccIR acc accF) (haccT : ArcAccIR accT accTF) (spmd : Bool) (x : Binary64) :
+    (atanpi64CRIR fm W acc accT spmd).evalP a64Pool (.cons x .nil) = atanpi64CRF fm W accF accTF x := by
   unfold atanpi64CRIR atanpi64CRF
   rw [a64let_eval, a64let_eval]
   by_cases h1 : (absW x).toNat < 0x7ff0000000000001
@@ -155,7 +157,7 @@ private theorem atanpi64CRIR_eval {fm : Bool} (W : A64CRWords) {acc : (Γ : List
     by_cases h2 : (absW x).toNat < 0x4350000000000000
     · iteT h2; rw [ite_eq_left h2]
       by_cases h3 : (absW x).toNat < 0x3e40000000000000
-      · iteT h3; rw [ite_eq_left h3, a64let_eval]; exact hacc _ _ _
+      · iteT h3; rw [ite_eq_left h3, a64let_eval]; exact haccT _ _ _
       · iteF h3; rw [ite_eq_right h3, a64let_eval]
         exact ap64SelIR_eval hacc _ x _ (ap64MulZIR_eval fm _ _ (by
           cases spmd
@@ -164,10 +166,10 @@ private theorem atanpi64CRIR_eval {fm : Bool} (W : A64CRWords) {acc : (Γ : List
     · iteF h2; rw [ite_eq_right h2]; rfl
   · iteF h1; rw [ite_eq_right h1]; rfl
 
-theorem atanpi64CRIR_run {fm : Bool} (W : A64CRWords) {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
-    {accF : BitVec 64 → Binary64} (hacc : ArcAccIR acc accF) (name : String) (spmd : Bool := false) :
-    (⟨name, atanpi64CRIR fm W acc spmd⟩ : Fn1D).run = atanpi64CRF fm W accF :=
-  funext (atanpi64CRIR_eval (fm := fm) W hacc spmd)
+theorem atanpi64CRIR_run {fm : Bool} (W : A64CRWords) {acc accT : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
+    {accF accTF : BitVec 64 → Binary64} (hacc : ArcAccIR acc accF) (haccT : ArcAccIR accT accTF) (name : String) (spmd : Bool := false) :
+    (⟨name, atanpi64CRIR fm W acc accT spmd⟩ : Fn1D).run = atanpi64CRF fm W accF accTF :=
+  funext (atanpi64CRIR_eval (fm := fm) W hacc haccT spmd)
 
 /-- What the cold accurate path computes, as a function of the word. -/
 def atanpiColdF (D : ArcAccData) (w : BitVec 64) (z : Bool := false) : Binary64 :=

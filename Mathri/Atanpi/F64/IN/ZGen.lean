@@ -2,7 +2,7 @@
 `mathri_atanpi_in` with FMA: the first stage of `mathri_atanpi_cr` (`Mathri.Atanpi.ap64KZ0`, and `ap64KY`, which
 continues `ap64KZ` beyond the table) and the neighbour test (`Mathri.Atanpi.quickInF`) on
 `2^-122 ≤ |x| < 2^54/π`, constants from there on, where the value is within an ulp of `±1/2`
-(`Mathri.Atanpi.constF64`), and the program of `Mathri.Atanpi.F64.IN.Gen` as the slow path, which alone needs
+(`Mathri.Atanpi.constF64`), `x/π` below (`Mathri.Atanpi.tnSlowF`), and the program of `Mathri.Atanpi.F64.IN.Gen` as the slow path, which alone needs
 the axiom `Mathri.TMD.atanpi_in_tmd`. About 0.1% of the inputs take it.
 -/
 module
@@ -12,10 +12,12 @@ public import Mathri.Atanpi.F64.IN.Const
 public import Mathri.Atanpi.F64.IN.Gen
 public import Mathri.Atanpi.F64.IN.Quick
 public import Mathri.Atanpi.F64.IN.ZWideFn
+public import Mathri.Atanpi.F64.TnFn
 import Mathri.Atanpi.F64.CR.ZKerF
 import Mathri.Atanpi.F64.IN.ConstSpec
 import Mathri.Atanpi.F64.IN.ZWideSpec
 import Mathri.Atanpi.F64.P0.Spec
+import Mathri.Atanpi.F64.TnSpec
 import Mathri.Atan.F64.FnEval
 import Mathri.Atan.F64.SpecWord
 
@@ -110,29 +112,29 @@ private theorem pair_near {x : Binary64} (hx : Fin64 x)
 /-- `mathri_atanpi_in` with FMA. -/
 def atanpi_in : CertifiedAtanpiIn where
   fn := ⟨"mathri_atanpi_in", quickInIR 0x3850000000000000#64 0x0ae45f306dc9c883#64 wNbr
-    (pairIR F64.CR.ZData.Th F64.CR.ZData.Tl) (constSlow64IR 0x43345f306dc9c883#64 0x3cbba0cf9236377d#64
-      (0xbfe0000000000000#64, 0xbfdfffffffffffff#64) (0x3fdfffffffffffff#64, 0x3fe0000000000000#64)
-      Gen.atanpi_in.fn "atanpi_in_full")⟩
+    (pairIR F64.CR.ZData.Th F64.CR.ZData.Tl) (tnSlowIR false (constSlow64IR 0x43345f306dc9c883#64
+      0x3cbba0cf9236377d#64 (0xbfe0000000000000#64, 0xbfdfffffffffffff#64)
+      (0x3fdfffffffffffff#64, 0x3fe0000000000000#64) Gen.atanpi_in.fn "atanpi_in_full"))⟩
   theorem_ := "Mathri.Atanpi.F64.IN.ZGen.atanpi_in"
   sound := by
-    rw [quickInIR_run (rest64_const _ _ _ _ _ _) _ (pairIR_eval _ _ _)]
+    rw [quickInIR_run (rest64_tn false (rest64_const _ _ _ _ _ _)) _ (pairIR_eval _ _ _)]
     obtain ⟨h, h1, h2, h3, h4⟩ := Gen.atanpi_in.sound
     have l : (0x43345f306dc9c883#64).toNat = 0x43345f306dc9c883 ∧
       (0x3cbba0cf9236377d#64).toNat = 0x3cbba0cf9236377d := ⟨rfl, rfl⟩
     have l' : (0x3850000000000000#64).toNat = 0x3850000000000000 ∧
       (0x0ae45f306dc9c883#64).toNat = 0x0ae45f306dc9c883 := ⟨rfl, rfl⟩
-    have out : ∀ x : Binary64, ¬ (0x3850000000000000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 ∧
+    have out : ∀ x : Binary64, ¬ (2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 ∧
         ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x7ff0000000000000) →
         quickInF 0x3850000000000000#64 0x0ae45f306dc9c883#64 wNbr
-          (pair F64.CR.ZData.Th F64.CR.ZData.Tl) (constF64 0x43345f306dc9c883#64 0x3cbba0cf9236377d#64
-            (0xbfe0000000000000#64, 0xbfdfffffffffffff#64) (0x3fdfffffffffffff#64, 0x3fe0000000000000#64)
-            Gen.atanpi_in.fn.run) x = Gen.atanpi_in.fn.run x := fun x hx => by
-      rw [quickInF_out _ _ _ (by decide) (by rw [l'.1, l'.2]; omega)]
+          (pair F64.CR.ZData.Th F64.CR.ZData.Tl) (tnSlowF false (constF64 0x43345f306dc9c883#64
+            0x3cbba0cf9236377d#64 (0xbfe0000000000000#64, 0xbfdfffffffffffff#64)
+            (0x3fdfffffffffffff#64, 0x3fe0000000000000#64) Gen.atanpi_in.fn.run)) x = Gen.atanpi_in.fn.run x := fun x hx => by
+      rw [quickInF_out _ _ _ (by decide) (by rw [l'.1, l'.2]; omega), tnSlowF_out _ _ (by omega)]
       exact constF64_slow (by decide) _ _ _ (by rw [l.1, l.2]; omega)
     refine ⟨fun x hx => ?_, ?_, ?_, fun x hx => ?_, fun x hx h0 => ?_⟩
     · exact quickInF_encl (D := 139 * 2 ^ 36) (by decide) (by norm_num) (by norm_num)
         (lam := 1 / 2 ^ 15) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-        (by decide) (fun k0 k1 => pair_near hx k0 k1) (atanpi_const hx (h x hx))
+        (by decide) (fun k0 k1 => pair_near hx k0 k1) (tnSlowF_spec false tnReal_atanpi (atanpi_const hx (h x hx)))
     · rw [out _ (by rw [sp64_inf_val]; omega)]; exact h1
     · rw [out _ (by rw [sp64_ninf_val]; omega)]; exact h2
     · rw [out x (by have := sp64_nan_word hx; omega)]; exact h3 x hx

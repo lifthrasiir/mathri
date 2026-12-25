@@ -45,11 +45,11 @@ The programs with FMA beside those before them, in round-to-nearest, **nanosecon
 | Function | scalar | `_x4` | `_x8` | `_x16` |
 |---|---|---|---|---|
 | `_p14`, before | 11.7 / 2.31 | 12.9 / 0.70 | 12.9 / 0.41 | 17.4 / 0.31 |
-| `_p13` | 10.3 / 1.96 | 13.1 / 0.61 | 13.3 / 0.36 | 16.8 / 0.29 |
+| `_p13` | 10.3 / 1.96 | 12.0 / 0.56 | 12.1 / 0.33 | 15.2 / 0.26 |
 | `_p5`, before | 12.8 / 2.93 | 14.3 / 0.85 | 14.5 / 0.49 | 18.8 / 0.37 |
-| `_p5` | 11.2 / 2.40 | 14.3 / 0.74 | 14.5 / 0.42 | 18.1 / 0.34 |
+| `_p5` | 11.2 / 2.40 | 13.1 / 0.68 | 13.1 / 0.39 | 16.8 / 0.31 |
 | `_p3`, before | as `_cr` | 16.8 / 1.16 | 16.7 / 0.61 | 21.9 / 0.46 |
-| `_p3` | as `_cr` | 14.8 / 0.82 | 15.7 / 0.46 | 18.9 / 0.37 |
+| `_p3` | as `_cr` | 14.0 / 0.77 | 14.1 / 0.44 | 17.5 / 0.35 |
 | `_p0`, before (`_cr`) | as `_cr` | 26.6 / 1.75 | 37.3 / 1.24 | 43.9 / 1.22 |
 | `_p0` | as `_cr` | 20.1 / 1.12 | 27.3 / 0.85 | 33.3 / 0.84 |
 | `_in`, before | 24.2 / 6.31 | 30.6 / 2.46 | 42.0 / 1.81 | 49.5 / 1.40 |
@@ -91,7 +91,7 @@ The program above has no FMA: it is the FMA-free `cr`, and with FMA the SPMD one
 | `mathri_atanpif_p5` | 6 | 2<sup>5</sup> ulp | 14 ulp |
 | `mathri_atanpif_p3` | 8 | 2<sup>3</sup> ulp | 3 ulp |
 
-`G ≈ arctan(√w)/(π·√w)` has `1/π` in the coefficients ([`tools/gen_asinpif_poly.py`](../tools/gen_asinpif_poly.py) writes it with the check of its error). In SPMD code every choice is a select (`…V`); scalar code has a branch for a tiny and one for a huge `a`, and computes `1/a` before it knows whether it needs it.
+`G ≈ arctan(√w)/(π·√w)` has `1/π` in the coefficients ([`tools/gen_asinpif_poly.py`](../tools/gen_asinpif_poly.py) writes it with the check of its error). In SPMD code every choice is a select (`…V`); scalar code has a branch for a tiny and one for a huge `a`. `1/a` is computed for every `a` and then chosen or not, so the division does not wait for the comparison.
 
 `mathri_atanpif_p0` in SPMD code is the binary64 `mathri_atanpi_p27` ([atanpi.md](atanpi.md)) at the binary32 input, rounded (`Mathri/Atanpi/F32/P0/Cast.lean`, `CastInst.lean`): 2<sup>27</sup> ulp of binary64 is at most half an ulp of binary32, so it is faithful. In scalar code `_cr` is as fast, and `_p0` to `_p3` run it.
 
