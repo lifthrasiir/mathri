@@ -95,7 +95,7 @@ def tgCrFn (nf : Bool) : Fn1D := ⟨"mathri_tgamma_cr", tgCrProg nf⟩
 
 theorem tgCellBody_nofail : tgCellBody.hasFail = false := by
   have h : ∀ Γ : List Ty, (tgAccIR Mathri.Pow.F64.CR.AccData.D Γ).hasFail = false := fun Γ =>
-    lgEngineIR_hasFail _ _ fun _ => Lin.compile_nf _ (fun _ _ h => h) _ _ _
+    lgEngineC_hasFail _ _ (Lin.compile_nf _ (fun _ _ h => h) _ _ _)
   simp only [tgCellBody, tgL64IR, tgL64B, tgSignIRB, absD, Exp.hasFail, h, Bool.or_false]
 
 theorem tgCellCall_nofail {Γ : List Ty} (x : Exp Γ .f64) (h : x.hasFail = false) :
